@@ -1,40 +1,68 @@
-// Docked bottom panel (U05): the dock chrome (tab strip with badges, panel menu, snap heights, maximise, resize) under the main view; its content,
+// Docked bottom panel (U05): the dock chrome (selection strip with snap heights, maximise, float and close; tab strip with icons and badges; More menu; resize) under the main view; its content,
 // BottomBody, is a lazy chunk loaded when the dock is first opened. Ctrl+J toggles it; the open tab and the height are remembered per main view.
-import React, { lazy, useRef, useState } from 'react';
+// The DOM is the mock's #bottom: .bsel, .btabs (tabs, divider, More and its menu in one strip), .bbody. As in the mock a narrow strip clips what does not fit (keyboard focus, the Alt+Shift keys and
+// a right click on the strip, which opens More, still reach every tab).
+import React, { lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { G } from './glyphs.jsx';
-import { usePanels, overloadDays } from './adapter.js';
+import { usePanels, overloadDays, selectedIds } from './adapter.js';
+import { activityFacts } from './inspectorFeed.js';
 import { problemsOf } from './problemsFeed.js';
 import { useRuns } from './runs.js';
 import { LazyBody } from './LazyBody.jsx';
 import { BOTTOM_KEYS, chordTab } from './keys.js';
-import { BOTTOM_TABS, BOTTOM_MIN, SNAPS, snapBottom, resetBottom, nextHeight } from '../logic/panels.js';
+import { BOTTOM_TABS, BOTTOM_MIN, SNAPS, snapBottom, resetBottom } from '../logic/panels.js';
 import * as PB from '../logic/problems.js';
 import * as I from '../logic/inspector.js';
 
 const BottomBody = lazy(() => import('./BottomBody.jsx'));
-const TAB_KEY = { pred: 'ws.bp.tab_pred', succ: 'ws.bp.tab_succ', assign: 'ws.bp.tab_assign', report: 'ws.bp.tab_report', problems: 'ws.bp.tab_problems', log: 'ws.bp.tab_log', resources: 'ws.bp.tab_resources', eva: 'ws.bp.tab_eva', console: 'ws.bp.tab_console', notes: 'ws.bp.tab_notes' };
+const TAB_KEY = { pred: 'ws.bp.tab_pred', succ: 'ws.bp.tab_succ', assign: 'ws.bp.tab_assign', general: 'ws.bp.tab_general', status: 'ws.bp.tab_status', report: 'ws.bp.tab_report', problems: 'ws.bp.tab_problems', log: 'ws.bp.tab_log', resources: 'ws.bp.tab_resources', eva: 'ws.bp.tab_eva', console: 'ws.bp.tab_console', notes: 'ws.bp.tab_notes' };
+const TAB_ICON = { pred: 'predin', succ: 'succout', assign: 'users', general: 'info', status: 'check', problems: 'alert', log: 'history', report: 'doc', resources: 'bars', eva: 'trend', console: 'term', notes: 'note' };
+const MORE = ['eva', 'console', 'notes']; // these tabs open from the More menu
 const KEY_OF = Object.fromEntries(Object.entries(BOTTOM_KEYS).map(([k, t]) => [t, 'Alt+Shift+' + k]));
-const Badge = ({ n, tone, t }) => (n > 0 ? <b className={'bd ' + tone} data-testid={t}>{n}</b> : null);
+const Badge = ({ n, tone, t }) => (n > 0 ? <span className={'bdg' + (tone === 'bad' ? ' b' : tone === 'warn' ? ' w' : '')} data-testid={t}>{n}</span> : null);
 
-function TabBadges({ id, pc, over, logN, notesN }) {
-  if (id === 'problems') return <><Badge n={pc.error} tone="bad" t="bp-badge-errors" /><Badge n={pc.warn} tone="warn" t="bp-badge-warnings" /></>;
-  if (id === 'resources') return <Badge n={over} tone="warn" t="bp-badge-overload" />;
-  if (id === 'log') return <Badge n={logN} tone="nt" t="bp-badge-log" />;
-  if (id === 'notes') return <Badge n={notesN} tone="nt" t="bp-badge-notes" />;
+// the mock's badges and no others: the links and resources of the selected activity, and one count on Problems (orange, red when an error is among them);
+// the split into errors / warnings, the over-capacity days, the log entries and the notes are in the tab's tooltip
+function TabBadges({ id, pc, cnt }) {
+  if (cnt[id]) return <Badge n={cnt[id]} tone="cnt" t={'bp-badge-' + id} />;
+  if (id === 'problems') return <Badge n={pc.error + pc.warn} tone={pc.error ? 'bad' : 'warn'} t="bp-badge-problems" />;
   return null;
 }
 
-export default function BottomPanel({ app }) {
-  const P = usePanels(), st = P.get('bottom'), view = app.state.tab, mem = P.view('bottom', view);
-  const runs = useRuns(app);   // records runs even while the dock is closed
-  const [live, setLive] = useState(null), [menu, setMenu] = useState(false), host = useRef(null);
-  if (!st.open) return null;
+function Dock({ app, P, st, runs }) {
+  const view = app.state.tab, mem = P.view('bottom', view);
+  const [live, setLive] = useState(null), [clip, setClip] = useState([]), [menu, setMenu] = useState(false), host = useRef(null), popEl = useRef(null), [popMax, setPopMax] = useState(0), [custom, setCustom] = useState(false);
+  const tabsEl = useRef(null);
   const shown = BOTTOM_TABS.filter(t => !st.hidden.includes(t));
   const tab = shown.includes(mem.tab) ? mem.tab : shown[0], h = Math.max(BOTTOM_MIN, mem.h || st.h);
   const pc = PB.counts(problemsOf(app)), over = overloadDays(app);
   let logN = 0, notesN = 0;
   try { logN = app.histInfo ? app.histInfo().count | 0 : 0; notesN = I.notesOf(app.wsApi().ext('U05'), '_project').length; } catch { /* history or notes not ready */ }
+  // the one selected activity: the selection strip and the counts on Predecessors / Successors / Assignments
+  const ids = selectedIds(app), f = ids.length === 1 ? activityFacts(app, ids[0]) : null, a = f && f.a, links = a ? I.linkRows(app.project, a.id) : null;
+  const cnt = a ? { pred: links.preds.length, succ: links.succs.length, assign: Object.keys(a.req || {}).length } : {};
+  const badges = (k) => <TabBadges id={k} pc={pc} cnt={cnt} />;
+  const counts = { problems: pc.error + pc.warn ? tr('ws.bp.tt_problems', { e: pc.error, w: pc.warn }) : '', resources: over ? tr(over === 1 ? 'ws.bp.tt_over_1' : 'ws.bp.tt_over', { n: over }) : '', log: logN ? tr(logN === 1 ? 'ws.bp.tt_log_1' : 'ws.bp.tt_log', { n: logN }) : '', notes: notesN ? tr(notesN === 1 ? 'ws.bp.tt_notes_1' : 'ws.bp.tt_notes', { n: notesN }) : '' };
+  const tabTitle = (k) => { const d = [...'0123456789'].find(x => chordTab(x) === k); return tr(TAB_KEY[k]) + (counts[k] ? ' (' + counts[k] + ')' : '') + ' · ' + KEY_OF[k] + (d ? ' · Ctrl+J ' + d : ''); };
+  const strip = shown.filter(k => !MORE.includes(k));
+  useEffect(() => { // as the mock: a click outside the strip, or Escape, closes More
+    if (!menu) return undefined;
+    const off = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !(tabsEl.current && tabsEl.current.contains(e.target))) setMenu(false); };
+    window.addEventListener('pointerdown', off); window.addEventListener('keydown', off);
+    return () => { window.removeEventListener('pointerdown', off); window.removeEventListener('keydown', off); };
+  }, [menu]);
+  useLayoutEffect(() => { // tabs the strip clips (as the mock) stay reachable: the menu lists them under its divider
+    if (!menu || !tabsEl.current) return;
+    const lim = tabsEl.current.getBoundingClientRect().right + 1;
+    setClip(strip.filter(k => { const b = tabsEl.current.querySelector('[data-testid="bp-tab-' + k + '"]'); return b && b.getBoundingClientRect().right > lim; }));
+  }, [menu, strip.join()]);
+  useLayoutEffect(() => { // the menu never runs past the window: what does not fit scrolls inside it, so every row stays reachable by the pointer
+    if (!menu) return undefined;
+    const fit = () => { const el = popEl.current; if (el) setPopMax(Math.max(80, Math.floor(window.innerHeight - 8 - el.getBoundingClientRect().top))); };
+    fit(); window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [menu, custom, tab, h]);
   const hostH = () => { const el = host.current && host.current.parentElement; return el ? el.clientHeight : 800; };
   const setH = (px) => { const s = snapBottom(px, hostH()); P.patchView('bottom', view, { tab, h: s.h }); P.patch('bottom', { h: s.h, max: false }); };
   const drag = (e) => {
@@ -44,39 +72,62 @@ export default function BottomPanel({ app }) {
     const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); setLive(null); P.patchView('bottom', view, { tab, h: cur }); P.patch('bottom', { h: cur }); };
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
   };
+  const item = (k, go) => <button type="button" className="mi" role="menuitemradio" aria-checked={tab === k ? 'true' : 'false'} key={k} data-testid={(go ? 'bp-menu-go-' : 'bp-tab-') + k} title={tabTitle(k)} onClick={() => { setMenu(false); P.patchView('bottom', view, { tab: k }); }}><G n={TAB_ICON[k]} s={14} />{tr(TAB_KEY[k])}{badges(k)}</button>;
   return (
     <section className={'ws-bottom' + (st.max ? ' max' : '')} ref={host} style={st.max ? undefined : { height: live ? live.h : h }} data-testid="bp-panel" data-tab={tab} data-h={Math.round(live ? live.h : h)} aria-label={tr('ws.bp.title')}>
-      <div className="ws-bp-grip" onPointerDown={drag} role="separator" aria-orientation="horizontal" aria-label={tr('ws.bp.resize')} title={tr('ws.bp.grip_hint')} data-testid="bp-grip" onDoubleClick={() => { const n = Math.abs(h - Math.round(hostH() / 2)) <= 18 && !st.max ? { max: true } : { max: false, h: Math.round(hostH() / 2) }; P.patch('bottom', n); if (n.h) P.patchView('bottom', view, { tab, h: n.h }); }}>{live && live.snap ? <span className="snap" data-testid="bp-snap">{live.snap}%</span> : null}</div>
-      <div className="ws-bp-hd">
-        <div className="ws-bp-tabs" role="tablist">
-          {shown.map(k => <button type="button" key={k} role="tab" aria-selected={tab === k ? 'true' : 'false'} data-testid={'bp-tab-' + k} title={tr(TAB_KEY[k]) + ' · ' + KEY_OF[k] + ' · Ctrl+J ' + [...'0123456789'].find(d => chordTab(d) === k)} onClick={() => P.patchView('bottom', view, { tab: k })}>{tr(TAB_KEY[k])}<TabBadges id={k} pc={pc} over={over} logN={logN} notesN={notesN} /></button>)}
-        </div>
-        <div className="ws-bp-tools">
-          <div style={{ position: 'relative' }}>
-            <button type="button" className={'ib' + (menu ? ' on' : '')} title={tr('ws.bp.menu')} aria-label={tr('ws.bp.menu')} aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} data-testid="bp-menu" onClick={() => setMenu(m => !m)}><G n="down" s={14} /></button>
-            {menu ? (
-              <div className="ws-ctx ws-bp-menu" role="menu" data-testid="bp-menu-list" onPointerDown={e => e.stopPropagation()}>
-                {BOTTOM_TABS.map(k => <button type="button" role="menuitemcheckbox" aria-checked={!st.hidden.includes(k) ? 'true' : 'false'} key={k} data-testid={'bp-menu-' + k}
-                  onClick={() => { const hid = st.hidden.includes(k) ? st.hidden.filter(x => x !== k) : [...st.hidden, k]; P.patch('bottom', { hidden: hid }); }}>
-                  <span><i className="ck">{!st.hidden.includes(k) ? <G n="check" s={12} /> : null}</i>{tr(TAB_KEY[k])}</span><span className="kb">{KEY_OF[k]}</span></button>)}
-                <div className="sep" />
-                {[['row', 'ws.bp.follow_row'], ['cursor', 'ws.bp.follow_cursor']].map(([k, key]) => (
-                  <button type="button" role="menuitemcheckbox" aria-checked={st.follow[k] ? 'true' : 'false'} key={k} data-testid={'bp-menu-follow-' + k} onClick={() => P.patch('bottom', { follow: { ...st.follow, [k]: !st.follow[k] } })}>
-                    <span><i className="ck">{st.follow[k] ? <G n="check" s={12} /> : null}</i>{tr(key)}</span></button>))}
-                <div className="sep" />
-                {app.wsFeature && app.wsFeature('U05') ? <button type="button" role="menuitem" data-testid="bp-menu-float" onClick={() => { setMenu(false); P.patch('bottom', { open: false }); app.wsOpen('U05'); }}><span>{tr('ws.bp.float')}</span></button> : null}
-                <button type="button" role="menuitem" data-testid="bp-menu-reset" onClick={() => { setMenu(false); P.patch('bottom', resetBottom()); }}><span>{tr('ws.bp.reset_dock')}</span></button>
-                <button type="button" role="menuitem" data-testid="bp-menu-reset-views" onClick={() => { setMenu(false); P.patch('bottom', { byView: {} }); }}><span>{tr('ws.bp.reset_views')}</span></button>
-                <div className="sep" /><button type="button" role="menuitem" data-testid="bp-menu-toggle" onClick={() => { setMenu(false); P.patch('bottom', { open: false }); }}><span>{tr('ws.bp.hide_dock')}</span><span className="kb">Ctrl+J</span></button>
-              </div>
-            ) : null}
+      <div className="ws-bp-grip" onPointerDown={drag} role="separator" aria-orientation="horizontal" aria-label={tr('ws.bp.resize')} aria-description={tr('ws.bp.grip_hint')} data-testid="bp-grip" onDoubleClick={() => { const n = Math.abs(h - Math.round(hostH() / 2)) <= 18 && !st.max ? { max: true } : { max: false, h: Math.round(hostH() / 2) }; P.patch('bottom', n); if (n.h) P.patchView('bottom', view, { tab, h: n.h }); }}>{live && live.snap ? <span className="snap" data-testid="bp-snap">{live.snap}%</span> : null}</div>
+      <div className="ws-bp-sel" data-testid="bp-sel" title={a ? [a.id, a.name, a.dur + ' ' + I.bpUnit(app, app.unit()), f.start + ' → ' + f.finish, I.pctOf(a) + '% ' + tr('ws.bp.sel_complete'), tr('ws.bp.sel_pred', { n: cnt.pred }), tr('ws.bp.sel_succ', { n: cnt.succ }), tr('ws.bp.sel_res', { n: cnt.assign })].join(' · ') : undefined}>
+        {a ? (
+          <>
+            <span className={'ws-bp-tag' + (f.critical ? ' c' : '')}>{f.critical ? tr('ws.bp.sel_crit') : tr('ws.bp.sel_tf', { v: f.tf })}</span>
+            <span className="aid">{a.id}</span><span className="nm">{a.name}</span>
+            <span className="kv"><b>{a.dur} {I.bpUnit(app, app.unit())}</b> {'·'} {f.start} {'→'} {f.finish} {'·'} <b>{I.pctOf(a)}%</b> {tr('ws.bp.sel_complete')} {'·'} {tr('ws.bp.sel_pred', { n: cnt.pred })} {'·'} {tr('ws.bp.sel_succ', { n: cnt.succ })} {'·'} {tr('ws.bp.sel_res', { n: cnt.assign })}</span>
+          </>
+        ) : <span className="kv">{ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none')}</span>}
+        <span className="sp" />
+        {SNAPS.map(s => <button type="button" key={s} className="ibt" title={tr('ws.bp.snap', { n: s })} aria-label={tr('ws.bp.snap', { n: s })} data-testid={'bp-snap-' + s} onClick={() => setH(Math.round(hostH() * s / 100))}>{s}</button>)}
+        <button type="button" className={'ibt' + (st.max ? ' on' : '')} title={st.max ? tr('ws.win.restore') : tr('ws.win.maximise')} aria-label={st.max ? tr('ws.win.restore') : tr('ws.win.maximise')} data-testid="bp-max" onClick={() => P.patch('bottom', { max: !st.max })}><G n={st.max ? 'restore' : 'max'} s={14} /></button>
+        {app.wsFeature && app.wsFeature('U05') ? <button type="button" className="ibt" title={tr('ws.bp.float')} aria-label={tr('ws.bp.float')} data-testid="bp-float" onClick={() => { P.patch('bottom', { open: false }); app.wsOpen('U05'); }}><G n="float" s={14} /></button> : null}
+        <button type="button" className="ibt" title={tr('ws.nav.close') + ' (Ctrl+J)'} aria-label={tr('ws.nav.close') + ' (Ctrl+J)'} data-testid="bp-close" onClick={() => P.patch('bottom', { open: false })}><G n="close" s={14} /></button>
+      </div>
+      <div className="ws-bp-tabs" role="tablist" ref={tabsEl} onContextMenu={(e) => { e.preventDefault(); setCustom(false); setMenu(true); }}>
+        {strip.map((k, i) => (
+          <React.Fragment key={k}>
+            {k === 'problems' && i ? <span className="dv" role="presentation" /> : null}
+            <button type="button" className="t" role="tab" aria-selected={tab === k ? 'true' : 'false'} data-testid={'bp-tab-' + k} title={tabTitle(k)} onClick={() => P.patchView('bottom', view, { tab: k })}><G n={TAB_ICON[k]} s={15} />{tr(TAB_KEY[k])}{badges(k)}</button>
+          </React.Fragment>
+        ))}
+        <button type="button" className={'t' + (MORE.includes(tab) ? ' on' : '')} title={tr('ws.bp.menu')} aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} data-testid="bp-menu" onClick={() => { setCustom(false); setMenu(m => !m); }}><G n="more" s={14} />{tr('ws.bp.more')}</button>
+        {menu ? (
+          <div className="ws-bp-pop" role="menu" data-testid="bp-menu-list" ref={popEl} style={popMax ? { maxHeight: popMax } : undefined}>
+            {shown.filter(k => MORE.includes(k)).map(k => item(k))}
+            <hr />
+            {clip.length ? <>{clip.map(k => item(k, true))}<hr /></> : null}
+            <button type="button" className="mi" role="menuitem" aria-expanded={custom ? 'true' : 'false'} data-testid="bp-menu-custom" onClick={() => setCustom(c => !c)}><G n="more" s={14} />{tr('ws.bp.customise')}<span className="kb">{custom ? '▴' : '▾'}</span></button>
+            {custom ? <div className="live">
+              {BOTTOM_TABS.map(k => <button type="button" className="mi" role="menuitemcheckbox" aria-checked={!st.hidden.includes(k) ? 'true' : 'false'} key={k} data-testid={'bp-menu-' + k}
+                onClick={() => { const hid = st.hidden.includes(k) ? st.hidden.filter(x => x !== k) : [...st.hidden, k]; P.patch('bottom', { hidden: hid }); }}>
+                <span className="ck">{!st.hidden.includes(k) ? <G n="check" s={12} /> : null}</span>{tr(TAB_KEY[k])}<span className="kb">{KEY_OF[k]}</span></button>)}
+              <hr />
+              {[['row', 'ws.bp.follow_row'], ['cursor', 'ws.bp.follow_cursor']].map(([k, key]) => (
+                <button type="button" className="mi" role="menuitemcheckbox" aria-checked={st.follow[k] ? 'true' : 'false'} key={k} data-testid={'bp-menu-follow-' + k} onClick={() => P.patch('bottom', { follow: { ...st.follow, [k]: !st.follow[k] } })}>
+                  <span className="ck">{st.follow[k] ? <G n="check" s={12} /> : null}</span>{tr(key)}</button>))}
+              <hr />
+              {app.wsFeature && app.wsFeature('U05') ? <button type="button" className="mi" role="menuitem" data-testid="bp-menu-float" onClick={() => { setMenu(false); P.patch('bottom', { open: false }); app.wsOpen('U05'); }}>{tr('ws.bp.float')}</button> : null}
+              <button type="button" className="mi" role="menuitem" data-testid="bp-menu-reset" onClick={() => { setMenu(false); P.patch('bottom', resetBottom()); }}>{tr('ws.bp.reset_dock')}</button>
+              <button type="button" className="mi" role="menuitem" data-testid="bp-menu-reset-views" onClick={() => { setMenu(false); P.patch('bottom', { byView: {} }); }}>{tr('ws.bp.reset_views')}</button>
+              <hr />
+              <button type="button" className="mi" role="menuitem" data-testid="bp-menu-toggle" onClick={() => { setMenu(false); P.patch('bottom', { open: false }); }}>{tr('ws.bp.hide_dock')}<span className="kb">Ctrl+J</span></button>
+            </div> : null}
           </div>
-          {SNAPS.map(s => <button type="button" key={s} className="ib txt" title={tr('ws.bp.snap', { n: s })} aria-label={tr('ws.bp.snap', { n: s })} data-testid={'bp-snap-' + s} onClick={() => setH(Math.round(hostH() * s / 100))}>{s}</button>)}
-          <button type="button" className={'ib' + (st.max ? ' on' : '')} title={st.max ? tr('ws.win.restore') : tr('ws.win.maximise')} aria-label={st.max ? tr('ws.win.restore') : tr('ws.win.maximise')} data-testid="bp-max" onClick={() => P.patch('bottom', { max: !st.max })}><G n={st.max ? 'restore' : 'max'} s={14} /></button>
-          <button type="button" className="ib" title={tr('ws.nav.close')} aria-label={tr('ws.nav.close')} data-testid="bp-close" onClick={() => P.patch('bottom', { open: false })}><G n="close" s={14} /></button>
-        </div>
+        ) : null}
       </div>
       <div className="ws-bp-body"><LazyBody name={tr('ws.bp.title')}><BottomBody app={app} tab={tab} runs={runs} /></LazyBody></div>
     </section>
   );
+}
+
+export default function BottomPanel({ app }) {
+  const P = usePanels(), st = P.get('bottom'), runs = useRuns(app);   // records runs even while the dock is closed
+  return st.open ? <Dock app={app} P={P} st={st} runs={runs} /> : null;
 }
