@@ -26,3 +26,8 @@ export function wbsCodes(project) {
   }
   return out;
 }
+/** The code of the main WBS structure of a Spider file: the head marked RespStruct (script help: "RespStruct - main"), else the first head, else the structure of the first node row. */
+export function mainWbsCode(sp) {
+  const heads = (sp && sp.wbs) || [], h = heads.find(r => String(r.RespStruct) === 'Yes') || heads[0];
+  return h ? String(h.Code) : sp && sp.wbsCont && sp.wbsCont[0] ? String(sp.wbsCont[0].StructCode) : null;
+}

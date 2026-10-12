@@ -13,6 +13,7 @@ import { makeCalendar, makeCalendarWithExceptions, solveCPM } from '../engine/en
 import { branchState, linkLive } from '../analysis/parity/branches.js';
 import { buildSpiderCarry } from './spiderCarry.js';
 import { spiderModelExt } from './spiderModel.js';
+import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
 
 // ----------------------------------------------------------------- helpers
 const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
@@ -220,7 +221,7 @@ export function spiderShiftsFn(model, calCode, fromMs, toMs, warnings = []) {
 // ----------------------------------------------------------------- WBS
 function readWbs(sp, warnings) {
   const conts = sp.wbsCont || [], objs = sp.wbsObjects || [];
-  let structCode = sp.wbs && sp.wbs[0] ? str(sp.wbs[0].Code) : (conts[0] ? str(conts[0].StructCode) : null);
+  const structCode = mainWbsCode(sp);
   const rows = conts.filter(w => !structCode || str(w.StructCode) === structCode);
   // parent inferred from Level (rows come in tree order)
   const nodes = [], stack = [], byCode = new Map();
@@ -233,13 +234,16 @@ function readWbs(sp, warnings) {
     if (stack.length) stack[stack.length - 1].children.push(node); else nodes.push(node);
     stack.push(node); byCode.set(node.code, node);
   }
-  const actWbs = new Map();
+  const actWbs = new Map(), dups = [];
   for (const o of objs) {
     if (structCode && str(o.StructCode) !== structCode) continue;
     const n = byCode.get(str(o.ParentCode));
     if (!n) { warnings.push(`wbsObjects: unknown WBS parent ${o.ParentCode} for ${o.ObjCode}`); continue; }
+    // Spider keeps an object once per structure ("included more than once! It will be excluded"): ASSUMED the first parent stays, the repeats are dropped and named
+    if (actWbs.has(str(o.ObjCode))) { dups.push(str(o.ObjCode)); continue; }
     actWbs.set(str(o.ObjCode), n); n.activities.push(str(o.ObjCode));
   }
+  if (dups.length) warnings.push(`wbsObjects: ${dups.length} activities are included more than once (several parents), the first parent is kept (${dups.slice(0, 5).join(', ')}${dups.length > 5 ? ', ...' : ''})`);
   return { structCode, tree: nodes, actWbs };
 }
 
@@ -262,7 +266,7 @@ export const KEEP_COLS = {
   resourcesSkills: ['Code', 'Name', 'ContentCodes'],
   resourcesMults: ['Code', 'Name', 'ContentCodes'],
   assignsResourcesMults: ['OperCode', 'Code', 'Number', 'NumPlan', 'Load', 'LoadMin', 'Variable'],
-  wbs: ['Code'],
+  wbs: ['Code', 'RespStruct'],
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC', 'Start', 'Fin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv'],
   wbsObjects: ['StructCode', 'ObjCode', 'ParentCode'],
 };
