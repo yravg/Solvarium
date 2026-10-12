@@ -154,6 +154,21 @@ export function segmentsOf(c, s, n) {
 // ASG-003 overlap rule: the calendar an activity works on once the calendars of its used teams (res.teamCal[i], F51) join its own: the key of net.cals, null when they never work together.
 export const teamCalKey = (net, i, codes) => (codes || []).reduce((k, c) => k && net.calWith(k, c), net.tasks[i].cal);
 export const calOfRun = (net, res, i) => net.cals[teamCalKey(net, i, res.teamCal && res.teamCal[i])];
+// ASG-003 teams, the two rules the leveller and the Optimization verifier (spiderOptimize.js) share:
+//  teamDemandsOf: the members of the teams used (priority order, maxTeams kept) replace the demands of the activity; a team books from its start lag to the finish.
+//  teamWeights: the share rule of F51 teamModel (crews.js): the percentage on every team (manual rule), else rate / total rate, rate = member units x productivity.
+//   ASSUMED: productivity 1 when none (F51 reports no-prod), and a team whose lag reaches the finish works no hours, so it takes no volume (the duration is fixed here, F51 derives it from the volume).
+export function teamDemandsOf(teams, model, code) {
+  const d = teams && teams[code]; if (!d || !d.teams || !d.teams.length) return null;
+  const ordered = d.teams.map((x, k) => [x, k]).sort((a, b) => (b[0].priority || 0) - (a[0].priority || 0) || a[1] - b[1]).map(x => x[0]).slice(0, d.maxTeams > 0 ? d.maxTeams : undefined);
+  const fixed = [];
+  for (const tm of ordered) for (const m of tm.members || []) { const r = model.resources.get(m.res); if (!r || !r.use) continue; fixed.push({ res: m.res, units: m.units > 0 ? m.units : 1, lag: tm.lag > 0 ? tm.lag : 0, team: tm.id }); }
+  return { fixed, ordered, volume: d.volume };
+}
+export function teamWeights(ordered, dd) {
+  const man = ordered.every(x => x.share >= 0) && ordered.some(x => x.share > 0);
+  return ordered.map(x => { const win = Math.max(dd - (x.lag > 0 ? x.lag : 0), 0); return win > 0 ? (man ? x.share : (x.members || []).reduce((q, m) => q + (m.units > 0 ? m.units : 1) * (m.prod > 0 ? m.prod : 1), 0)) : 0; });
+}
 export const HAMMOCK_MODES = ['zero', 'quantity', 'workload'];
 export function hammockBooking(net, model, res, mode) {
   if (!HAMMOCK_MODES.includes(mode) || !res || !res.ok) return null;
@@ -449,13 +464,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   let floorS = null;
   const teamInfo = [];
   // opts.teams (ASG-003): the members of the teams replace the demands of the activity; a team books from its start lag to the finish (the teams in priority order, maxTeams kept)
-  const teamsOf = (code) => {
-    const d = o.teams && o.teams[code]; if (!d || !d.teams || !d.teams.length) return null;
-    const ordered = d.teams.map((x, k) => [x, k]).sort((a, b) => (b[0].priority || 0) - (a[0].priority || 0) || a[1] - b[1]).map(x => x[0]).slice(0, d.maxTeams > 0 ? d.maxTeams : undefined);
-    const fixed = [];
-    for (const tm of ordered) for (const m of tm.members || []) { const r = model.resources.get(m.res); if (!r || !r.use) continue; fixed.push({ res: m.res, units: m.units > 0 ? m.units : 1, lag: tm.lag > 0 ? tm.lag : 0, team: tm.id }); }
-    return { fixed, ordered, volume: d.volume };
-  };
+  const teamsOf = (code) => teamDemandsOf(o.teams, model, code);
   // the overlap rule (Spider, CAL-002: an activity with a team works where its calendar and the resource calendars are open; no common working time aborts): the calendar of a
   // team that is used (maxTeams kept) joins the activity calendar. The team calendars of F51 join like resource calendars: the F03 overlap option (activity / code) applies to them too (net.calWith).
   for (let i = 0; o.teams && i < n; i++) {
@@ -573,10 +582,8 @@ export function solveSpiderRsc(net, model, opts = {}) {
     lims.forEach((L, k) => { const a = +L.use[t.code] || 0; if (a < 0 && L.cumulative) drawn[k].push({ s: finish, a }); }); // supply made by the activity (a milestone or an interrupted one too)
     if (dd > 0) floorS = start;
     if (tm) {
-      // Share rule of F51 teamModel (crews.js): the percentage on every team (manual rule), else rate / total rate, rate = member units x productivity. ASSUMED: productivity 1 when none (F51 reports no-prod),
-      // and a team whose lag reaches the finish works no hours, so it takes no volume (the duration is fixed here, F51 derives it from the volume)
-      const man = tm.ordered.every(x => x.share >= 0) && tm.ordered.some(x => x.share > 0);
-      const w1 = tm.ordered.map(x => { const win = Math.max(dd - (x.lag > 0 ? x.lag : 0), 0); return win > 0 ? (man ? x.share : (x.members || []).reduce((q, m) => q + (m.units > 0 ? m.units : 1) * (m.prod > 0 ? m.prod : 1), 0)) : 0; }), tot = w1.reduce((q, v) => q + v, 0);
+      // share rule: teamWeights (above)
+      const w1 = teamWeights(tm.ordered, dd), tot = w1.reduce((q, v) => q + v, 0);
       teamInfo[i] = tm.ordered.map((x, k) => ({ id: x.id, lag: x.lag > 0 ? x.lag : 0, start: x.lag < dd ? c.startAt(w + (x.lag > 0 ? x.lag : 0)) : null, finish, members: (x.members || []).map(m => m.res), ...(tm.volume > 0 && tot > 0 ? { share: tm.volume * w1[k] / tot } : {}) }));
     }
     assigned[i] = dd > 0 ? chosen : []; // what the activity books: its fixed demands, the members of a crew and the member of each skill pool Spider's rule picked
