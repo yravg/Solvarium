@@ -86,7 +86,7 @@ export const SPIDER_TABLES = [
 // table -> key of the Spider JSON export (single object for proj)
 export const TABLE_JSON = {
   proj: 'project', oper: 'activities', link: 'links', calen: 'calendars', week: 'weeks', day: 'days', except: 'excepts', calen_except: 'calendarsExcepts',
-  res: 'resources', assign: 'assigns', res_cost: 'resourcesCosts', resmult: 'resourcesMults', respool: 'resourcesSkills', assignresmult: 'assignsResourcesMults',
+  res: 'resources', assign: 'assigns', res_cost: 'resourcesCosts', resmult: 'resourcesMults', respool: 'resourcesSkills', assignresmult: 'assignsResourcesMults', assignrespool: 'assignsResourcesSkills',
   wbs: 'wbs', wbs_cont: 'wbsCont', wbs_obj: 'wbsObjects', obs_cont: 'obsCont', cost: 'costs',
 };
 // tables that stay raw (parked, written back unchanged) but whose rows are also handed to io/spiderModel.js, which loads them into the window models

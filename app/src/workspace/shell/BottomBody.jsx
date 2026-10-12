@@ -27,7 +27,7 @@ function Report({ app, runs }) {
   const pf = planFacts(app), pc = PB.counts(problemsOf(app));
   const m = RP.reportModel({ plan: pf && { ...pf.plan, unit: I.bpUnit(app, pf.plan.unit) }, cpmSpan: pf && pf.cpmSpan, runs: RP.withDeltas(runs), problems: pc, stamp: app.calcStamp ? app.calcStamp() : '' });
   const hist = m.runs.slice(0, 8), dd = app.displayData(), P = usePanels();
-  const over = dd ? H.overloaded(H.resourceLoad(app.project, dd.usage, dd.makespan)) : [];
+  const over = dd ? H.overloaded(H.resourceLoad(app.project, dd.usage, dd.makespan, app.startUTC && app.startUTC())) : [];
   const goTab = (t) => { P.patchView('bottom', app.state.tab, { tab: t }); P.patch('bottom', { open: true }); };
   // the mock's six tiles first (Problems counts every finding), then the live-only comparisons
   const rows = ['plan', 'finish', 'duration', 'critical', 'overload', 'problems', 'vs_prev', 'vs_cpm', 'activities'].map(k => m.rows.find(r => r.key === k)).filter(Boolean);
@@ -136,7 +136,7 @@ function Resources({ app }) {
   const dd = app.displayData(), [sel, setSel] = useState(null), P = usePanels(), follow = P.get('bottom').follow, [cursor] = useBus('ganttCursor', null);
   const ids = selectedIds(app), a = ids.length === 1 ? app.project.activities.find(x => x.id === ids[0]) : null;
   if (!dd) return <Main><div className="ws-bp-empty">{tr('ws.bp.no_plan')}</div></Main>;
-  const rows = H.resourceLoad(app.project, dd.usage, dd.makespan);
+  const rows = H.resourceLoad(app.project, dd.usage, dd.makespan, app.startUTC && app.startUTC());
   if (!rows.length) return <Main><div className="ws-bp-empty">{tr('ws.insp.no_resources')}</div></Main>;
   const rid = rows.some(r => r.id === sel) ? sel : (a && Object.keys(a.req || {}).find(k => rows.some(r => r.id === k))) || (rows.find(r => r.over > 0) || rows[0]).id;
   const cur = rows.find(r => r.id === rid);
@@ -305,7 +305,7 @@ function Assignments({ app }) {
     <Selected app={app}>{(id) => {
       const p = app.project, a = p.activities.find(x => x.id === id), res = p.resources || [], used = Object.keys(a.req || {}), f = activityFacts(app, id);
       if (!used.length) return <Main><div className="ws-bp-empty" data-testid="bp-assign-none">{tr('ws.insp.no_resources')}</div></Main>;
-      const dd = app.displayData(), load = dd ? H.resourceLoad(p, dd.usage, dd.makespan) : [], cur = load.find(r => used.includes(r.id));
+      const dd = app.displayData(), load = dd ? H.resourceLoad(p, dd.usage, dd.makespan, app.startUTC && app.startUTC()) : [], cur = load.find(r => used.includes(r.id));
       return (
         <Main side={cur ? (
           <div className="ws-bp-side" data-testid="bp-assign-load">

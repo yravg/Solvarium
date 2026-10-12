@@ -58,9 +58,9 @@ export default function F14Window({ api, props }) {
   // ---- rows of the Gantt tab by group
   const rowsBy = () => {
     if (!cur) return [];
-    if (group === 'centre') return centres.map(c => { const rs = cur.res.filter(r => c.members.includes(r.id)); const g = LD.sumGroup(rs, c.mode === 'sum' && c.limit != null ? c.limit : null); return { id: 'c:' + c.id, name: c.name || c.id, sub: c.members.join('+'), color: '#7D5BA6', cap: g.cap, peak: g.peak, over: g.overDays, series: g.series, avail: g.avail, group: true }; });
-    if (group === 'department') return LD.departmentsOf(R).map(d => { const rs = cur.res.filter(r => d.ids.includes(r.id)); const g = LD.sumGroup(rs); return { id: 'd:' + d.name, name: ['labour', 'nonlabour', 'material'].includes(d.name) ? t('ws.f14.dept_' + d.name) : d.name, sub: d.ids.join('+'), color: '#14332C', cap: g.cap, peak: g.peak, over: g.overDays, series: g.series, avail: g.avail, group: true }; });
-    return cur.res.map(r => ({ id: r.id, name: r.name, sub: r.id, color: r.color, cap: Math.min(...r.avail.slice(0, cur.span + 1)), peak: r.peak, over: r.counted ? r.overDays : 0, series: r.series, avail: r.avail, counted: r.counted, res: r }));
+    if (group === 'centre') return centres.map(c => { const rs = cur.res.filter(r => c.members.includes(r.id)); const g = LD.sumGroup(rs, c.mode === 'sum' && c.limit != null ? c.limit : null); return { id: 'c:' + c.id, name: c.name || c.id, sub: c.members.join('+'), color: '#7D5BA6', cap: g.cap, deficit: g.deficit, peak: g.peak, over: g.overDays, series: g.series, avail: g.avail, group: true }; });
+    if (group === 'department') return LD.departmentsOf(R).map(d => { const rs = cur.res.filter(r => d.ids.includes(r.id)); const g = LD.sumGroup(rs); return { id: 'd:' + d.name, name: ['labour', 'nonlabour', 'material'].includes(d.name) ? t('ws.f14.dept_' + d.name) : d.name, sub: d.ids.join('+'), color: '#14332C', cap: g.cap, deficit: g.deficit, peak: g.peak, over: g.overDays, series: g.series, avail: g.avail, group: true }; });
+    return cur.res.map(r => ({ id: r.id, name: r.name, sub: r.id, color: r.color, cap: r.capAtPeak, deficit: r.counted ? r.deficit : 0, peak: r.peak, over: r.counted ? r.overDays : 0, series: r.series, avail: r.avail, counted: r.counted, res: r }));
   };
   const rows = rowsBy();
   const strip = React.useMemo(() => {
@@ -189,7 +189,7 @@ function GanttTab({ t, p, cur, rows, strip, bucket, mode, hpd, day0, df, open, s
         <Axis span={span} ppd={ppd} day0={day0} strip={strip} onStrip={onStrip} t={t} />
         {rows.map(r => {
           const isOpen = !!open[r.id] && !r.group, L = isOpen ? lanes(r.id) : { placed: [], n: 0 };
-          const deficit = Math.max(0, r.peak - r.cap);
+          const deficit = r.deficit;
           return (
             <React.Fragment key={r.id}>
               <div style={{ position: 'sticky', left: 0, background: r.over ? 'rgba(217,72,43,.07)' : 'var(--card)', zIndex: 2, borderRight: '1px solid var(--line)', borderTop: '1px solid var(--track)', padding: '6px 8px', display: 'grid', gridTemplateColumns: '1fr 38px 38px 44px', alignItems: 'center', fontSize: 12 }} data-testid={'f14-row-' + r.id}>
