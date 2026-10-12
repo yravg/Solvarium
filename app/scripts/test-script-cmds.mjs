@@ -387,6 +387,28 @@ await t('F18 limits on the day grid: named as not applied', () => {
   ok(r.exit === 1 && /Spider profile/.test(msg(r)), 'the day-grid levelling has no funding / material limit: the run says so');
 });
 
+// ---------------------------------------------------------------- optional real-export gate (the owner's Spider RSC exports, keys spider-rsc-*; SKIPs without)
+// No claim of "same as Spider" is made here: a Spider RSC export does not say which method and options made it. The gate checks that the script commands run on a real
+// export and that PREVVER starts from the previous levelling and reproduces its finish; the finish of the export is printed for the owner to compare.
+console.log('real-export gate (AIRL_SPIDER_DIR, keys spider-rsc-*)');
+{
+  const { existsSync, readFileSync } = await import('node:fs');
+  const { spiderRscFixture, SPIDER_RSC_KEYS } = await import('./fixtures.mjs');
+  const SP = await import('../src/io/spider.js');
+  const found = SPIDER_RSC_KEYS.map(k => [k, spiderRscFixture(k)]).filter(([, f]) => existsSync(f));
+  if (!found.length) console.log('  - SKIP: no Spider RSC exports (set AIRL_SPIDER_DIR and map spider-rsc-a ... in scripts/fixtures.local.json or AIRL_SPIDER_MAP)');
+  for (const [key, file] of found) {
+    await t(key + ': PROJSETSCHED STANDARD, then PREVVER, on the real export', () => {
+      const spj = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')), { project } = SP.spiderToProject(spj);
+      const s = createSession({ E, fs: memFs(), now: () => Date.UTC(2024, 0, 3, 9, 0), user: 'ana', project, code: 'X', ver: '1' });
+      const r = s.run(['PROJSETSCHED (TYPE : STANDARD);', 'PROJCALCSCHEDRES ();', 'PROJSETSCHED (TYPE : PREVVER);', 'PROJCALCSCHEDRES ();'].join(String.fromCharCode(10)));
+      const [a, b] = r.reports.filter(x => x.command === 'PROJCALCSCHEDRES');
+      ok(r.exit < 2 && a && b, 'both levellings ran [' + r.log.filter(e => e.status === 'error').map(e => e.message).join(' / ') + ']');
+      if (a && b) { eq(b.finish, a.finish, 'PREVVER reproduces the finish of the previous levelling'); console.log('      finish ' + a.finish + ' (' + a.makespan + ' wd); the export holds ' + ((spj.obsCont || [])[0] || {}).AsapFin + ' (method and options of the export are not recorded)'); }
+    });
+  }
+}
+
 // ---------------------------------------------------------------- end
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);
