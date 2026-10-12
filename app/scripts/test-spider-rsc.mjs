@@ -442,27 +442,36 @@ t('priority model: relative Prior outranks the field and does not propagate; pha
 });
 
 // ---------------------------------------------------------------- 6e. minimize parallel activities (RCS-013): opts.minimizeParallel
-// ASSUMPTION (PRD 6.9 names the option, "Minimize parallel activities (variable workload)", and gives no rule; nothing in the exports uses it): when ON the leveller
-// places the activities as a sequence: no activity starts before the start of the one placed just before it, so a lower-priority activity never fills a hole that
-// lies ahead of an already placed one and fewer activities run side by side. OFF (default) is the original earliest-feasible-start scheme, byte for byte.
+// Spider documents the option only by name and by scope: "Minimize parallel activities (variable assignments)" (Scheduling options), MINPARALL "packs variable load onto
+// higher priority" (RULES R28, medium confidence), PRD 6.9 "(variable workload)". No rule text exists. Every probe of the Spider probes pack ran with MINPARALL = Y, and on
+// the 50 RSC runs without a variable assignment the leveller without the option reproduces Spider's dates (measured 2026-10-12), so the option must do nothing there.
+// ASSUMED: it acts on the activities that carry a variable assignment (Variable = Yes). Such an activity is placed as part of a sequence: it does not start before the
+// start of the activity placed just before it, so it never fills a hole ahead of work that is already placed (where it would run next to it at a reduced load) and fewer
+// activities run side by side. Every other activity, and OFF (default), keep the earliest-feasible-start scheme, byte for byte.
 // Hand calculation (CAL Mon-Fri 08:00-12:00 + 13:00-17:00, 8 h a day; Monday 2024-01-01; RX capacity 1; field asapStart DESCENDING so the later early start goes first):
 //  P 24 h (Prior 9, no resource) -> A 16 h (RX); B 16 h (RX) and C 8 h (RX) have no predecessor. Placement order: P (Prior 9 breaks the Mon tie), then A (early start Thu
 //  beats Mon in descending order), then C (shorter than B), then B.
 //  OFF: P Mon 08:00 - Wed 17:00. A Thu 08:00 - Fri 17:00. C Mon 08:00 - 17:00 (RX is free Mon, A is on Thu). B: Mon taken by C, jump to Mon 17:00, rolls to Tue 08:00 - Wed 17:00,
 //       the hole before A holds it. Project finish Fri 17:00.
-//  ON : P Mon 08:00. A Thu 08:00 - Fri 17:00. C may not start before A's start (Thu 08:00): RX is held until Fri 17:00, so Mon 8 Jan 08:00 - 17:00. B may not start before C's
-//       start (Mon 8 Jan): RX is held Mon 8, so Tue 9 Jan 08:00 - Wed 10 Jan 17:00. Project finish Wed 10 Jan 17:00.
-const MP = () => build({ acts: [act('P', 24, { Prior: '9' }), act('A', 16), act('B', 16), act('C', 8)], links: [link('P', 'A')], over: { ...RX(), assigns: [asg('A', 'RX'), asg('B', 'RX'), asg('C', 'RX')] } });
-t('minimize parallel: ON runs the activities as a sequence (no back-filling of a hole ahead of a placed one); OFF is unchanged', () => {
+//  ON, B and C variable: P Mon 08:00. A Thu 08:00 - Fri 17:00. C may not start before A's start (Thu 08:00): RX is held until Fri 17:00, so Mon 8 Jan 08:00 - 17:00. B may not
+//       start before C's start (Mon 8 Jan): RX is held Mon 8, so Tue 9 Jan 08:00 - Wed 10 Jan 17:00. Project finish Wed 10 Jan 17:00.
+//  ON, only C variable: C as above (Mon 8 Jan). B has no variable assignment, so it still fills the hole: RX is free Mon 1 (C moved away), B Mon 1 08:00 - Tue 2 17:00.
+//  ON, nobody variable: = OFF.
+const MP = (vars = ['B', 'C']) => build({ acts: [act('P', 24, { Prior: '9' }), act('A', 16), act('B', 16), act('C', 8)], links: [link('P', 'A')], over: { ...RX(), assigns: ['A', 'B', 'C'].map(c => ({ ...asg(c, 'RX'), ...(vars.includes(c) ? { Variable: 'Yes' } : {}) })) } });
+t('minimize parallel: ON sequences the activities with a variable assignment (no back-filling of a hole ahead of a placed one); everything else and OFF unchanged', () => {
   const O = { field: 'asapStart', direction: 'desc' };
+  const rows = (r) => JSON.stringify(['P', 'A', 'C', 'B'].map(c => sf(r, c)));
+  const OFF = JSON.stringify(['2024-01-01 08:00 > 2024-01-03 17:00', '2024-01-04 08:00 > 2024-01-05 17:00', '2024-01-01 08:00 > 2024-01-01 17:00', '2024-01-02 08:00 > 2024-01-03 17:00']);
   const off = level(MP(), O);
-  eq(JSON.stringify(['P', 'A', 'C', 'B'].map(c => sf(off, c))), JSON.stringify(['2024-01-01 08:00 > 2024-01-03 17:00', '2024-01-04 08:00 > 2024-01-05 17:00', '2024-01-01 08:00 > 2024-01-01 17:00', '2024-01-02 08:00 > 2024-01-03 17:00']), 'OFF: P Mon-Wed, A Thu-Fri, C Mon, B Tue-Wed (the hole before A)');
+  eq(rows(off), OFF, 'OFF: P Mon-Wed, A Thu-Fri, C Mon, B Tue-Wed (the hole before A)');
   eq(JSON.stringify(off.r.order.map(i => off.net.tasks[i].code)), '["P","A","C","B"]', 'placement order P, A, C, B');
   const same = level(MP(), { ...O, minimizeParallel: false });
   eq(JSON.stringify([off.r.S, off.r.F]), JSON.stringify([same.r.S, same.r.F]), 'option false = option absent');
   const on = level(MP(), { ...O, minimizeParallel: true });
-  eq(JSON.stringify(['P', 'A', 'C', 'B'].map(c => sf(on, c))), JSON.stringify(['2024-01-01 08:00 > 2024-01-03 17:00', '2024-01-04 08:00 > 2024-01-05 17:00', '2024-01-08 08:00 > 2024-01-08 17:00', '2024-01-09 08:00 > 2024-01-10 17:00']), 'ON: C and B wait behind A, in placement order');
+  eq(rows(on), JSON.stringify(['2024-01-01 08:00 > 2024-01-03 17:00', '2024-01-04 08:00 > 2024-01-05 17:00', '2024-01-08 08:00 > 2024-01-08 17:00', '2024-01-09 08:00 > 2024-01-10 17:00']), 'ON, B and C variable: they wait behind A, in placement order');
   eq(iso(on.r.finish), '2024-01-10 17:00', 'ON finish Wed 10 Jan 17:00');
+  eq(rows(level(MP([]), { ...O, minimizeParallel: true })), OFF, 'ON without a variable assignment = OFF (Spider ran every probe with MINPARALL = Y and matched the plain leveller)');
+  eq(rows(level(MP(['C']), { ...O, minimizeParallel: true })), JSON.stringify(['2024-01-01 08:00 > 2024-01-03 17:00', '2024-01-04 08:00 > 2024-01-05 17:00', '2024-01-08 08:00 > 2024-01-08 17:00', '2024-01-01 08:00 > 2024-01-02 17:00']), 'ON, only C variable: C waits behind A, B (fixed load) still fills the hole on Mon-Tue');
 });
 
 // ---------------------------------------------------------------- 6f. variable load (RCS-014 / RCS-003): opts.loadProfile

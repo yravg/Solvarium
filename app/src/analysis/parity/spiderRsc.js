@@ -42,7 +42,7 @@
 //     on the activity calendar. Total float = late start minus early start, working hours of the activity calendar, clamped at 0.
 //     Hammocks are left unset. SS / FF / SF are not constraints of this pass. Priority is not changed here.
 
-import { parseSpiderJSON } from '../../io/spider.js';
+import { parseSpiderJSON, spiderVariableLoad } from '../../io/spider.js';
 import { networkFromSpider } from './network.js';
 import { solveTimeCpm, fitContinuous } from './timeCpm.js';
 
@@ -60,7 +60,7 @@ export function parseContentCodes(value) {
   return items;
 }
 
-export { spiderVariableLoad } from '../../io/spider.js'; // assignments with a variable load (not modelled; the screens count them)
+export { spiderVariableLoad }; // assignments with a variable load (not modelled; the screens count them)
 
 // Resources, demands (fixed + skill pools) per activity code, activity priority (Prior) and ASAP / ALAP flag.
 export function readSpiderResourceModel(input) {
@@ -80,7 +80,7 @@ export function readSpiderResourceModel(input) {
   const multRows = {}, assignRows = {};
   for (const r of sp.assignsResourcesMults || []) (multRows[String(r.OperCode)] = multRows[String(r.OperCode)] || []).push(r);
   for (const r of sp.assigns || []) (assignRows[String(r.OperCode)] = assignRows[String(r.OperCode)] || []).push(r);
-  const demands = new Map(), prior = new Map(), alap = new Map();
+  const demands = new Map(), prior = new Map(), alap = new Map(), variable = new Set(spiderVariableLoad(sp).items.map(x => x.activity));
   for (const a of sp.activities || []) {
     const code = String(a.Code);
     prior.set(code, num(a.Prior, 0));
@@ -96,7 +96,7 @@ export function readSpiderResourceModel(input) {
     };
     for (const mr of multRows[code] || []) for (const it of mults.get(String(mr.Code)) || []) { if (it.kind === 'R') addFixed(it.code, it.units, it.load); else if (it.kind === 'P') addPool(it.code, it.units, it.load); }
     if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '') continue; addFixed(String(r.ResCode), num(r.Number, 1), num(r.Load, 100)); }
-    demands.set(code, { fixed, pools });
+    demands.set(code, { fixed, pools, variable: variable.has(code) }); // variable: an assignment with Variable = Yes; only minimizeParallel reads it
   }
   return { resources, skills, demands, prior, alap };
 }
@@ -324,8 +324,8 @@ export function solveSpiderRsc(net, model, opts = {}) {
       continue;
     }
     const w0 = wLogic(i);
-    // minimizeParallel (assumption, no Spider rule): activities are placed as a sequence, none starts before the one placed just before it
-    let w = o.minimizeParallel && dd > 0 && floorS != null ? Math.max(w0, c.idx(floorS)) : w0, start, finish, chosen = [], lastRes = null;
+    // minimizeParallel, ASSUMED (Spider gives the option's name and its scope, variable assignments, but no rule): an activity with a variable assignment is placed as part of a sequence, it does not start before the one placed just before it
+    let w = o.minimizeParallel && dem.variable && dd > 0 && floorS != null ? Math.max(w0, c.idx(floorS)) : w0, start, finish, chosen = [], lastRes = null;
     const blockers = [];
     let partsOf = new Map(); // per fixed demand: the stretches it books when that is not the whole activity (load profile steps, team window)
     const tm = dd > 0 ? teamsOf(t.code) : null, fixedD = tm ? tm.fixed : dem.fixed;

@@ -389,6 +389,7 @@ const S = {
   'ws.rcs.lim_no_mat': ['No materials in F59', 'Tidak ada material di F59'],
   'ws.rcs.lim_bad': ['Not added: needs a new ID, a material for a material limit, and periods with real dates (from before to) and a cap of 0 or more.', 'Tidak ditambahkan: perlu ID baru, material untuk batas material, dan periode dengan tanggal nyata (dari sebelum sampai) serta batas 0 atau lebih.'],
   'ws.rcs.min_parallel': ['Minimize parallel activities', 'Minimalkan aktivitas paralel'],
+  'ws.rcs.min_parallel_sub': ['Acts on activities with a variable assignment (Variable = Yes); the others are levelled as usual', 'Berlaku untuk aktivitas dengan penugasan variabel (Variable = Yes); yang lain di-level seperti biasa'],
   'ws.rcs.teams_opt': ['Level with the teams (F51 / F11)', 'Leveling dengan tim (F51 / F11)'],
   'ws.rcs.teams_note': ['The members of each team replace the assignments of the activity; a team starts after its lag, the highest priority teams stay under the team cap. An activity with an assignment that has no team is levelled as before.', 'Anggota tiap tim menggantikan penugasan aktivitas; tim mulai setelah lag-nya, tim berprioritas tertinggi tetap di bawah batas tim. Aktivitas dengan penugasan tanpa tim dileveling seperti biasa.'],
   'ws.rcs.ref_check': ['Check', 'Pemeriksaan'],
