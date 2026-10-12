@@ -2,6 +2,7 @@
 // native .sprj (the decoder emits the same JSON shape, spiderToProject loads it). Hand-built tables with invented names; the .sprj gate reads the probe pack
 // (AIRL_SPRJ_DIR, same default as test-sprj.mjs) and SKIPS without it. Nothing from a real file is copied into the repo.
 // ASSUMED: an enumerated value of a user field that holds control characters or is longer than 200 characters is decoder noise, not a value (seen in one real .sprj).
+// The hand-built noise check below is the CI guard for that rule. The probe pack has no .sprj with a noisy dictionary: the real-file regression only shows with AIRL_SPRJ_DIR on the owner's folder that holds one.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { spiderModelExt, SPIDER_IMPORT_MAP } from '../src/io/spiderModel.js';

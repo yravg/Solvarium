@@ -227,11 +227,14 @@ function patchCarry(carry, sp, order) {
   for (const [name, t] of Object.entries(out)) {
     const key = TABLE_JSON[name]; if (!key || !KEYS[name] || !MAPPED.has(name) || name === 'proj' || name === 'obs_cont' || !Array.isArray(sp[key])) continue;
     const alias = ALIAS[name] || {}, cols = KEEP_COLS[key] || null, whole = !cols;
-    const src = new Map(); for (const r of sp[key]) src.set(KEYS[name].map(k => r[k] ?? '').join('\u0001'), r);
+    // rows sharing a key (two links between the same activities) are matched in order: the n-th row of the set with the n-th row of the source
+    const nth = () => { const n = new Map(); return (k) => { const i = n.get(k) || 0; n.set(k, i + 1); return i ? k + '\u0002' + i : k; }; };
+    const srcKey = nth(), rowKey = nth();
+    const src = new Map(); for (const r of sp[key]) src.set(srcKey(KEYS[name].map(k => r[k] ?? '').join('\u0001')), r);
     const seen = new Set();
     const keep = [];
     for (const r of t.rows) {
-      const k = keyOf(name, t.fields, r), s = src.get(k);
+      const k = rowKey(keyOf(name, t.fields, r)), s = src.get(k);
       if (!s) { if (COMPLETE.has(name)) { patched.removed++; continue; } keep.push(r); continue; }
       seen.add(k);
       t.fields.forEach((f, i) => {
@@ -256,12 +259,13 @@ const carryOf = (project) => (project && project.ext && project.ext.F13 && proje
 /**
  * The options an export uses: what the planner chose, else what the carried table set was read as (so an untouched set is written back as it came),
  * else Spider's own. Doc: PROJFILEEXPORT writes TSV in cp1252 with CRLF (Spider-Scheduling-Options 2); the real Spider 26 export has no byte order mark.
- * ASSUMED: a project with no table set behind it is written the way 23.08 writes it (cp1252, tab, CRLF, M-D-Y), whatever the later versions do for non-ASCII text.
- * -> { delimiter, encoding, bom, eol, dateOrder, prefix } (prefix null = <project code>_, PROJFILEEXPORT's default)
+ * ASSUMED: a project with no table set behind it is written the way 23.08 writes it (cp1252, tab, CRLF, M-D-Y), whatever the later versions do for non-ASCII text;
+ * Spider itself writes the system ANSI code page (not a fixed cp1252), so projectToTsv falls back to UTF-8 when the default would turn text into '?'.
+ * -> { delimiter, encoding, bom, eol, dateOrder, prefix, pinned (the encoding was chosen: by the planner or the carried set) } (prefix null = <project code>_, PROJFILEEXPORT's default)
  */
 export function tsvEffective(project, o = {}) {
-  const c = carryOf(project), encoding = o.encoding || (c && ENC_OF[c.encoding]) || 'cp1252';
-  return { delimiter: o.delimiter || (c && c.delimiter) || '\t', encoding, bom: o.bom != null ? !!o.bom : encoding === 'utf-8' && !!c && c.encoding === 'UTF-8 BOM',
+  const c = carryOf(project), pinned = o.encoding || (c && ENC_OF[c.encoding]) || null, encoding = pinned || 'cp1252';
+  return { pinned: !!pinned, delimiter: o.delimiter || (c && c.delimiter) || '\t', encoding, bom: o.bom != null ? !!o.bom : encoding === 'utf-8' && !!c && c.encoding === 'UTF-8 BOM',
     eol: o.eol || (c && c.eol) || 'CRLF', dateOrder: toOrder(o.dateOrder) || (c && c.dateOrder) || 'MDY', prefix: o.prefix != null ? o.prefix : c ? c.prefix : null };
 }
 
@@ -283,7 +287,7 @@ export function projectToTsv(project, opts = {}) {
     if (carry.dateOrder !== order) reorder(tables, carry.dateOrder, order); // carried cells hold the carry's own order
   } else if (sp) {
     source = 'spider-source'; tables = spiderJsonToTables(sp, order);
-    warnings.push('This project did not come from a table set: the tables hold only the columns Solvarium keeps from the Spider file.');
+    warnings.push('This project did not come from a table set: the tables hold only the columns Solvarium keeps from the Spider file, and the cost, material and structure tables (cost, oper_cost, res_cost, mat, obs, rbs, mbs ...) are not written.');
   } else {
     source = 'day-grid';
     const json = parseSpiderJSON(projectToSpiderJSON(project, null, { bom: false, day0: project.startDate }));
@@ -305,6 +309,11 @@ export function projectToTsv(project, opts = {}) {
     const text = [t.fields.map(esc).join(delimiter), ...t.rows.map(r => r.map(esc).join(delimiter))].join(eol) + eol;
     const enc = encodeTsvText(text, eff.encoding, { bom: eff.bom }); enc.lossy.forEach(c => lossy.add(c));
     files.push({ name: prefix + name + (delimiter === '\t' ? '.txt' : delimiter === ',' ? '.csv' : '.txt'), text, bytes: enc.bytes, table: name, rows: t.rows.length });
+  }
+  if (lossy.size && !eff.pinned) { // the default would lose text: write UTF-8 (no BOM, like Spider) and say so
+    warnings.push('cp1252 cannot hold ' + [...lossy].slice(0, 8).join(' ') + ': the tables are written in UTF-8 instead (Spider reads the system code page; choose cp1252 to force it)');
+    lossy.clear();
+    for (const f of files) f.bytes = encodeTsvText(f.text, 'utf-8', { bom: false }).bytes;
   }
   if (lossy.size) warnings.push('cp1252 cannot hold ' + [...lossy].slice(0, 8).join(' ') + ': written as ?');
   // an unknown table file makes CREATEPROJFILE stop with a critical error (Spider-Scheduling-Options 1): name it, the planner decides

@@ -3,7 +3,7 @@
 // tab-delimited, cp1252 + CRLF, dates in the date-order setting, PROJFILEEXPORT names files `<code>_<table>.txt`, an unknown table file stops CREATEPROJFILE.
 // Facts taken from a real Spider 26 export (gate below, SKIPs without it): no BOM, an empty prefix, CR and LF inside a cell become one space each,
 // day times are written ' 8:00', the header order of every table. Hand-built tables otherwise; nothing from a real file is copied into the repo.
-// ASSUMED: with no Spider source to follow, the file is written in cp1252 (documented for 23.08) and the D-M-Y / M-D-Y choice stays the planner's.
+// ASSUMED: with no Spider source to follow, the file is written in cp1252 (documented for 23.08; Spider itself writes the system code page) unless that would turn text into '?', then UTF-8; the D-M-Y / M-D-Y choice stays the planner's.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { build, act, link } from './spider-synth.mjs';
@@ -46,6 +46,13 @@ console.log('— a set read from Spider comes back as it was read (carry) —');
   eq(tsvEffective(r.project, { encoding: 'utf-8', dateOrder: 'MDY' }).dateOrder, 'MDY', 'an explicit choice still wins');
 }
 
+{ // two links between the same pair of activities (Start-Start with a lag, Finish-Start) are two rows of the carried set, not one
+  const j = build({ acts: [act('A', 16), act('B', 8), act('C', 8)], links: [link('A', 'C'), link('A', 'C', 'SS', 1, 'Day'), link('B', 'C')] });
+  const files = filesOf(spiderJsonToTables(clone(j), 'MDY'), { prefix: 'dl_' }), r = readTsvSet(files, { dateOrder: 'MDY' });
+  const out = projectToTsv(r.project, {}), was = files.find(f => /link/.test(f.name)), now = out.files.find(f => f.table === 'link');
+  check(r.ok && Buffer.from(now.bytes).equals(Buffer.from(was.bytes)), 'duplicate-pair links: written back byte for byte (' + (out.report.patched ? out.report.patched.cells : '-') + ' cells patched)');
+}
+
 console.log('— the window path: buildExport with no option typed —');
 {
   const files = filesOf(spiderJsonToTables(clone(synth()), 'DMY'), { prefix: 'p_' });
@@ -75,6 +82,17 @@ console.log('— a project that did not come from a table set —');
   const tm = out.tables.day.rows.map(r => r[2] + '|' + r[3]);
   check(tm.length > 0 && tm.every(v => /^( \d|\d\d):\d\d\|( \d|\d\d):\d\d$/.test(v)), 'day times are hour padded to two characters like Spider (" 8:00")');
   eq(projectToTsv(day, { prefix: 'x_' }).files[0].name.slice(0, 2), 'x_', 'an explicit prefix wins');
+}
+
+{ // ASSUMED default is cp1252, but never at the price of the text: a name cp1252 cannot hold switches the default to UTF-8 (no BOM) and says so
+  const thai = E.datasets.construction(); thai.activities[0].name = 'งานฐานราก Фундамент';
+  const o = projectToTsv(thai, {}), oper = o.files.find(f => f.table === 'oper');
+  check(!o.report.lossy.length && new TextDecoder().decode(oper.bytes).includes('งานฐานราก Фундамент') && oper.bytes[0] === 0x43, 'a name cp1252 cannot hold keeps its text: UTF-8 without BOM by default');
+  check(o.report.warnings.some(w => /UTF-8/.test(w)), 'and the report says the default became UTF-8');
+  const back = readTsvSet(o.files.map(f => ({ name: f.name, bytes: f.bytes })), { dateOrder: 'MDY' });
+  check(back.ok && back.project.activities.some(x => x.name === 'งานฐานราก Фундамент'), 'export -> import returns the same name');
+  const c = projectToTsv(thai, { encoding: 'cp1252' });
+  check(c.report.lossy.length > 0 && c.files.find(f => f.table === 'oper').bytes.includes(0x3F), 'an explicit cp1252 choice is honoured and warns about the lost characters');
 }
 
 console.log('— a project that came from a Spider file (spider-source) —');
@@ -139,6 +157,22 @@ console.log('— real Spider export (gate) —');
     check(!probs.length, `${key}: Spider-source columns are real field codes in header order, row counts equal${probs.length ? ' — ' + probs.slice(0, 4).join(' | ') : ''}`);
   }
   if (!ran) console.log('SKIP  no real table export found: the byte-for-byte gate did not run');
+}
+
+console.log('— probe pack (gate: every raw export set written back byte for byte) —');
+{
+  const root = (process.env.AIRL_SPRJ_DIR || 'E:/devReference/Spider Import/Grok files/Spider-Probes-Pack/Spider-Probes-Pack') + '/exports';
+  if (!existsSync(root)) console.log('SKIP  no probe pack at ' + root + ' (AIRL_SPRJ_DIR)');
+  else {
+    let n = 0; const bad = [];
+    for (const a of readdirSync(root)) for (const b of readdirSync(root + '/' + a)) {
+      const dir = root + '/' + a + '/' + b + '/raw'; if (!existsSync(dir)) continue; n++;
+      const files = readdirSync(dir).filter(x => x.toLowerCase().endsWith('.txt')).map(name => ({ name, bytes: new Uint8Array(readFileSync(dir + '/' + name)) }));
+      const r = readTsvSet(files, {}), out = r.ok && projectToTsv(r.project, {});
+      if (!r.ok || out.files.length !== files.length || files.some(f => { const o = out.files.find(x => x.name === f.name); return !o || !Buffer.from(o.bytes).equals(Buffer.from(f.bytes)); })) bad.push(a + '/' + b);
+    }
+    check(n > 0 && !bad.length, n + ' probe-pack sets written back byte for byte' + (bad.length ? ' — differ: ' + bad.slice(0, 5) : ''));
+  }
 }
 
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');

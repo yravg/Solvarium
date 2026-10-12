@@ -109,6 +109,15 @@ const byCode = Object.fromEntries(rows(out2, 'TASK').map(t => [t.task_code, t]))
 same(['A', 'B', 'C'].map(c => [byCode[c].duration_type, byCode[c].complete_pct_type, byCode[c].priority_type]), [['DT_FixedUnits', 'CP_Phys', 'PT_High'], ['DT_FixedUnits', 'CP_Phys', 'PT_High'], ['DT_FixedUnits', 'CP_Phys', 'PT_High']], 'TASK duration_type, complete_pct_type and priority_type come back from the source file');
 const rs = Object.fromEntries(rows(out2, 'RSRC').map(r => [r.rsrc_short_name, r]));
 same([rs.CR.rsrc_type, rs.CE.rsrc_type, rs.CR.def_qty_per_hr, rs.CE.def_qty_per_hr], ['RT_Labor', 'RT_Mat', '2', '1'], 'RSRC rsrc_type (the import kept it) and def_qty_per_hr (= the capacity)');
+{ // a default the day grid cannot hold (0.5, or one that differs from the rate-table maximum) stays as the source has it; the planner's own capacity change is written
+  const s2 = parseXER(srcText), rr = Object.fromEntries(rows(s2, 'RSRC').map(r => [r.rsrc_short_name, r]));
+  rr.CR.def_qty_per_hr = '0.5'; rr.CE.def_qty_per_hr = '4';
+  s2.tables.RSRCRATE = { fields: ['rsrc_id', 'max_qty_per_hr'], rows: [{ rsrc_id: rr.CE.rsrc_id, max_qty_per_hr: '8' }] };
+  const t2 = writeXER(s2), q = xerToProject(t2, { targetIsBaseline: true }), r2 = E.solveCPM(q.project);
+  const defs = (project) => Object.fromEntries(rows(parseXER(projectToXER(project, r2, { cpm: r2, start: '2026-01-05', source: t2, taskIdMap: q.meta.taskIdMap })), 'RSRC').map(r => [r.rsrc_short_name, r.def_qty_per_hr]));
+  same(defs(q.project), { CE: '4', CR: '0.5' }, 'RSRC def_qty_per_hr: the source default is kept (0.5 is not rounded to 1, 4 is not replaced by the rate maximum 8)');
+  same(defs({ ...q.project, resources: q.project.resources.map(r => r.id === 'CR' ? { ...r, cap: 3 } : r) }), { CE: '4', CR: '3' }, 'RSRC def_qty_per_hr: a capacity the planner changed is written');
+}
 const tr = rows(out2, 'TASKRSRC').find(r => r.task_id === byCode.A.task_id);
 same([tr.act_reg_qty, tr.remain_qty, tr.target_qty], ['6', '12', '24'], 'TASKRSRC: actual quantity back, remaining quantity = rate x remaining hours, target unchanged');
 const trB = rows(out2, 'TASKRSRC').find(r => r.task_id === byCode.B.task_id);
