@@ -67,7 +67,7 @@ export function checkAborts(project, ctx = {}) {
   rules.push(rule('linkCycle', 'check', loops.map(l => ({ ids: l.slice(), vals: { path: [...l, l[0]].join(' -> '), n: l.length } }))));
   rules.push(ctx.method === 'previous'
     ? rule('prevVersionMissing', 'check', ctx.previousVersion ? [] : [{ ids: [], vals: {} }])
-    : rule('prevVersionMissing', 'na', [], 'only for the Previous version levelling method, which Solvarium does not have'));
+    : rule('prevVersionMissing', 'na', [], 'only for the Previous version levelling method'));
   // the portfolio flag of the project properties (F23, project.ext.F23.portfolio): a member of a portfolio that names none
   const pf = project && project.ext && project.ext.F23 && project.ext.F23.portfolio;
   rules.push(rule('portfolioNoPortfolio', 'check', pf && pf.member && !String(pf.name || '').trim() ? [{ ids: [], vals: {} }] : []));
@@ -113,18 +113,20 @@ function overlap(a, b) {
   return out;
 }
 
-/** Resource overloads of a day-grid shaped plan ({ usage, makespan }): per resource the days over capacity, the peak and the first / last such day. */
+/** Resource overloads of a day-grid shaped plan ({ usage, makespan }): per resource the days over capacity, the peak and the first / last such day.
+ *  capOf(resource, day) is the Number of that day (a Spider availability period raises or lowers it); capOf(resource) the highest Number; none = the base cap. */
 export function overloadRows(project, plan, capOf = null) {
   const out = [];
   if (!plan || !plan.usage) return out;
   for (const r of project.resources || []) {
     const u = plan.usage[r.id]; if (!u) continue;
-    const cap = capOf ? capOf(r) : r.cap;
+    const capAt = (t) => (capOf ? capOf(r, t) : r.cap);
     let days = 0, peak = 0, from = -1, to = -1, sum = 0;
     for (let t = 0; t <= (plan.makespan || 0) && t < u.length; t++) {
+      const cap = capAt(t);
       if (u[t] > cap + 1e-9) { days++; sum += u[t] - cap; peak = Math.max(peak, u[t]); if (from < 0) from = t; to = t; }
     }
-    if (days) out.push({ res: r.id, name: r.name || r.id, cap, peak: Math.round(peak * 100) / 100, days, excess: Math.round(sum * 100) / 100, from, to });
+    if (days) out.push({ res: r.id, name: r.name || r.id, cap: capAt(from), peak: Math.round(peak * 100) / 100, days, excess: Math.round(sum * 100) / 100, from, to });
   }
   return out;
 }

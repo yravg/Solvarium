@@ -51,7 +51,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-04 | Availability periods reach the leveller only as zero-quantity exceptions. A period that lowers Number (3 of 5) is shown but not enforced (`periods.js` header) | `periods.js`, `spiderRsc.js` reads constant Number | L |
+| W-04 | CLOSED 13 Oct 2026 (the older text was stale: dce4c2af already levelled against F57 periods). A period that lowers Number (5 to 3) holds activities back exactly, and now the Optimization verifier and the day-grid overloads, the F10 overload / over-assigned warnings and the peak-workload rows read the Number of the period too (`capacityAt`, `spiderCapOf`, `test:spider-avail`). Open: the Spider-native `resourcesPeriods` table (no rows in any export, columns unknown), the F14 Resource loading window (`loading.js`) still counts against the base Number | `periods.js`, `spiderRsc.js`, `spiderOptimize.js`, `spiderLevel.js` | - |
 | W-05 | `NumPlan` / `NumFact`, `WorkLoadAvailability`, `f_NumberDeficit` as columns. Deficit only in `loading.js` | `loading.js` | S |
 
 ### F57 Resource periods and overtime
@@ -60,7 +60,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 |---|---|---|---|
 | W-06 | Overtime "cost-time" mode stored and shown, no engine reads it (`overtime.js`) | `overtime.js` | M |
 | W-07 | Productivity periods: month % and dated only, no general recurring periods (RES-005) | `periods.js` | M |
-| W-08 | Cost periods reach cost, availability periods do not reach RCS | see W-04 | - |
+| W-08 | Cost periods reach cost; availability periods reach the Spider RCS (W-04 closed) | see W-04 | - |
 
 ### F21 WBS and structures
 
@@ -82,14 +82,14 @@ Columns: id, missing against PRD, model or engine that exists, size.
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-15 | Material-constrained scheduling is an outer SNET-delay loop, not inside the leveller (RCS-004) | `constrain.js`, `materials.js` | L |
+| W-15 | CLOSED 13 Oct 2026 on the Spider profile: F18 Level materials puts the F59 stock balance inside the leveller (`limitUse.js` -> `spiderRsc.js`, `test:spider-matfund`); the outer SNET loop stays as the day-grid fallback. Open: cost centres, portfolio expenses | `constrain.js`, `materials.js` | - |
 | W-16 | No material, user-field or cash-flow pane in the Gantt lower panes (HIS-001, GNT-001). Histograms exist in F14 | F14 | M |
 
 ### F64 Funding, F73 Investment
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-17 | Cost-constrained scheduling is the same outer loop (FIN-002) | `constrain.js`, `finance.js` | L |
+| W-17 | CLOSED 13 Oct 2026 on the Spider profile: F18 Level funding (F64 tranches and limit against F32 cost) inside the leveller; `test:spider-matfund` | `constrain.js`, `finance.js` | - |
 | W-18 | Currency export as multipliers only warns (FIN-006, G-17) | `finance.js` | S |
 | W-19 | `PROJCALCIRR`, `PROJCALCMIRR`, `PROJCALCPAYBACK` unsupported though F73 computes them | `finance.js`, `financeCommands.js` | S |
 
@@ -106,7 +106,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-24 | Cost and materials page of RCS options | `constrain.js` | L |
+| W-24 | Cost and materials page of RCS options (13 Oct 2026: stock and funding levelling are F18 flags, the F68 page links to them; cost centres and portfolio expenses still absent) | `constrain.js` | M |
 | W-25 | "As part of portfolio", "update comparison with baseline", "disable interruptions"; continuous performance field fixed 80 and disabled | `interruptions.js` | M |
 | W-26 | Optimization / Optimization Plus on Spider path are variants, not time-budgeted (RCS-011) | `bestOfDispatchVariants` | M |
 | W-27 | Skill priority order and skill fixing by WBS; `SM_FIXSKILLS` only reports | `crews.js` | M |
@@ -204,10 +204,10 @@ Second pass: see the section at the end.
 | Rank | Gap | Why | Size |
 |---|---|---|---|
 | 1 | W-31 / W-32 Spider TSV and .sprj import load 16 of 77 tables | Real Spider projects open with empty costs, materials, user fields, teams, OBS/RBS/MBS. Models exist in 5 sibling windows | L |
-| 2 | W-04 Availability periods not enforced by levelling | Silent wrong schedule. Periods model exists | L |
+| 2 | W-04 Availability periods not enforced by levelling (closed 13 Oct 2026) | was a silent wrong schedule; see the W-04 row | - |
 | 3 | W-20 Backward scheduling and ALAP | Core Spider feature; disabled in F19 | L |
 | 4 | RCS priorities: effective, relative, phase | Changes who gets scarce resources; results differ from Spider | M |
-| 5 | W-15 / W-17 / W-24 Material, cost, funding limits inside RCS | Outer SNET loop cannot trade activities against each other | L |
+| 5 | W-15 / W-17 closed 13 Oct 2026 (W-24 open: cost centres, portfolio) | stock and funding inside the Spider leveller; the outer loop is the day-grid fallback | L |
 | 6 | W-29 / W-30 Teams and interruptions in leveller | Shift and split work routine; data accepted, ignored | L |
 | 7 | W-52 / W-14 Generic table for every object | Spider is table-first; columns and modifiers exist | M |
 | 8 | W-42 Comparison across cost, material, period, overtime | Monthly cost control staple | M |
