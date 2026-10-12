@@ -349,7 +349,7 @@ ok(await pg.isVisible('[data-testid="spider-varload-chip"]') && /1 variable load
 ok(/not model/i.test(await pg.getAttribute('[data-testid="spider-varload-chip"]', 'title')) && /A \/ R1/.test(await pg.getAttribute('[data-testid="spider-varload-chip"]', 'title')), 'its title lists them and says the profile is not modelled');
 await pg.click('[data-testid="level-caret"]');
 ok(/not modelled/i.test(await text('[data-testid="level-menu"]')) && /skill-pool member/i.test(await text('[data-testid="level-menu"]')), 'the Level menu help states it plainly');
-await pg.click('.menu-backdrop');
+await pg.click('.menu-backdrop', { position: { x: 40, y: 700 } }); // the open Level menu now spans the viewport centre: click the backdrop clear of it
 await importProject(file('synthetic-spider-3.json', mainFile()));
 await tab('Gantt'); await pg.waitForSelector('[data-testid="gt-row-A"]');
 ok(!(await pg.isVisible('[data-testid="spider-varload-chip"]')), 'no chip on a project without one');
