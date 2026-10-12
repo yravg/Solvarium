@@ -4149,7 +4149,7 @@ export default {
   "spider.rscdrag_mode_workers": "pekerja latar belakang",
   "spider.rscdrag_mode_inline": "dalam potongan pendek di halaman",
   "spider.level_clear": "Hapus rencana Spider",
-  "spider.level_note": "AIRL, pengoptimal, dan agen tidak berubah: Level · AIRL tetap satu klik. Penggunaan menghitung anggota kru dan anggota kelompok keahlian yang dipilih aturan Spider. Beban yang berubah menurut waktu tidak dimodelkan: dicatat sebesar Jumlah × Beban selama seluruh durasi.",
+  "spider.level_note": "AIRL, pengoptimal, dan agen tidak berubah: Level · AIRL tetap satu klik. Penggunaan menghitung anggota kru dan anggota kelompok keahlian yang dipilih aturan Spider. Beban variabel (Variable = Yes) dicatat sebesar minimumnya lalu mengambil kapasitas yang bebas; pada baris kru, kelompok keahlian, aktivitas split atau Productivity dicatat sebesar Jumlah × Beban selama seluruh durasi.",
   "spider.varload_chip": "{n} beban variabel",
   "spider.varload_title": "{n} penugasan dengan beban yang berubah menurut waktu ({list}). Solvarium tidak memodelkan profil waktu beban variabel: perataan mencatat Jumlah × Beban selama seluruh durasi.",
   "spider.level_done": "{name} · rentang {h} jam (CPM {cpm} jam) · {ms} md",

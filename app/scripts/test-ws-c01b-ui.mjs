@@ -23,7 +23,7 @@ const file = build({
   acts: [act('S', 0, { Name: 'Notice to proceed' }), act('A', 16, { Name: 'Bulk excavation' }), act('B', 20, { Name: 'Site clearing' }), act('C', 8, { Name: 'Piling works' })],
   links: [link('S', 'A'), link('S', 'B'), link('A', 'C'), link('B', 'C')],
   over: {
-    assigns: [{ OperCode: 'A', ResCode: 'R1', Number: '1' }, { OperCode: 'B', ResCode: 'R2', Number: '1' }],
+    assigns: [{ OperCode: 'A', ResCode: 'R1', Number: '1', Load: '100' }, { OperCode: 'B', ResCode: 'R2', Number: '1', Load: '100' }],
     costs: [{ Code: 'LAB', Name: 'Labour', Cost: '10' }, { Code: 'EQP', Name: 'Equipment', Cost: '5' }],
     costCenters: [{ Code: 'CC1', Name: 'Direct' }], costCentersCont: [{ CentCode: 'CC1', ObjCode: 'LAB', ObjType: 'C' }],
     activitiesCosts: [{ OperCode: 'A', CostCode: 'LAB', Fix: '100', Hour: '2' }],

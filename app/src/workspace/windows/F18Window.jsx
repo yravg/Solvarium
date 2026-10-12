@@ -141,7 +141,7 @@ export default function F18Window({ api, close }) {
           <Sec title={t('ws.rcs.honours')} testid="f18-honours">
             <table className="c4-tbl"><tbody>
               {Object.entries(RCS_SUPPORT).map(([k, v]) => (
-                <tr key={k}><td>{t('ws.rcs.h_' + lc(k))}</td><td>{v === 'yes' ? <Chip kind="good">{t('ws.c4.yes')}</Chip> : <Chip kind="na">{t('ws.c4.not_in_engine')}</Chip>}</td>
+                <tr key={k}><td>{t('ws.rcs.h_' + lc(k))}</td><td>{v === 'yes' ? <Chip kind="good">{t('ws.c4.yes')}</Chip> : v === 'partial' ? <Chip kind="warn" title={t('ws.rcs.h_' + lc(k) + '_partial')}>{t('ws.c4.partial')}</Chip> : <Chip kind="na">{t('ws.c4.not_in_engine')}</Chip>}</td>
                   <td className="c4-muted">{counts[k] != null ? t('ws.rcs.in_file', { n: counts[k] }) : ''}</td></tr>
               ))}
             </tbody></table>
