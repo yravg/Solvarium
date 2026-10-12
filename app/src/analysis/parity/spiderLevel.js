@@ -33,7 +33,8 @@ const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 const cleanPriorityModel = (m) => {
   if (!m || typeof m !== 'object') return null;
   const phase = {}; if (m.phase && typeof m.phase === 'object') for (const [k, v] of Object.entries(m.phase)) if (fin(v)) phase[k] = v;
-  const out = { ...(m.effective === true ? { effective: true } : {}), ...(Object.keys(phase).length ? { phase } : {}) };
+  const rel = {}; if (m.relative && typeof m.relative === 'object') for (const [k, v] of Object.entries(m.relative)) if (fin(v)) rel[k] = v;
+  const out = { ...(Object.keys(rel).length ? { relative: rel } : {}), ...(m.effective === true ? { effective: true } : {}), ...(Object.keys(phase).length ? { phase } : {}) };
   return Object.keys(out).length ? out : null;
 };
 const cleanTeams = (t) => {
@@ -53,7 +54,7 @@ export function normalizeLevelOptions(o = {}) {
     direction: LEVEL_DIRECTIONS.includes(o.direction) ? o.direction : 'asc',
     variant: LEVEL_VARIANTS.includes(o.variant) ? o.variant : 'advance',
     ...(o.minimizeParallel === true ? { minimizeParallel: true } : {}), // RCS-013, opt-in
-    ...(cleanPriorityModel(o.priorityModel) ? { priorityModel: cleanPriorityModel(o.priorityModel) } : {}), // RCS-002, opt-in (relative values have no source in the app)
+    ...(cleanPriorityModel(o.priorityModel) ? { priorityModel: cleanPriorityModel(o.priorityModel) } : {}), // RCS-002, opt-in (relative: the Prior of an activity ahead of the field, set by the parity harness for PRIOROPER Y; no window sets it)
     ...(cleanTeams(o.teams) ? { teams: cleanTeams(o.teams) } : {}), // ASG-003, opt-in (engine form, from F51 / F11)
     ...(cleanLimits(o.limits).length ? { limits: cleanLimits(o.limits) } : {}), // RCS-015, opt-in (the engine form: use per activity, periods in instants)
     ...(o.previous && o.previous.starts && typeof o.previous.starts === 'object' ? { previous: o.previous } : {}), // RCS-009: levelling from a chosen version
@@ -114,11 +115,12 @@ export function runSpiderLevel(project, o = {}) {
     const rows = new Map();
     tasks.forEach((t, i) => {
       if (res.S[i] == null) return;
-      const tf = augTF && augTF[i] != null ? augTF[i] / U : null;
+      const tf = augTF && augTF[i] != null ? augTF[i] / U : null, alap = model.alap.get(t.code) === true;
       rows.set(t.code, {
         i, code: t.code, name: t.name, hammock: t.type === 'hammock', S: res.S[i], F: res.F[i], dur: t.dur / U,
         delay: res.delay[i] ? { ...res.delay[i], driver: res.delay[i].driver || null } : null,
-        cpmES: res.cpm.ES[i], cpmEF: res.cpm.EF[i], cpmTfH: res.cpm.TF[i] == null ? null : res.cpm.TF[i] / U,
+        cpmES: alap ? res.cpm.LS[i] : res.cpm.ES[i], cpmEF: alap ? res.cpm.LF[i] : res.cpm.EF[i], // Spider EarlyStart / EarlyFin of an ALAP-flagged activity are its CPM late dates (probes RSC22, RSC39)
+        cpmTfH: res.cpm.TF[i] == null ? null : res.cpm.TF[i] / U,
         rcTfH: tf, rcCritical: tf != null && tf <= 0.01 && t.type !== 'hammock',
       });
     });
