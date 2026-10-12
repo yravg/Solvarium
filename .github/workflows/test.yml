@@ -406,6 +406,9 @@ jobs:
       - name: "reports: every report offline in the single-file build (test:reports-offline)"
         if: ${{ !cancelled() }}
         run: npm run test:reports-offline
+      - name: "export: PNG / JPEG / PDF with the real canvas (test:export-raster)"
+        if: ${{ !cancelled() }}
+        run: npm run test:export-raster
       - name: screenshots on failure
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4

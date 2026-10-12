@@ -110,6 +110,14 @@ await t('PNG and JPEG: scale, quality, one file or a zip per page', async () => 
   eq(Object.keys(unzipSync(mr.bytes)).slice(0, 2), ['Riverside-gantt-A3-p1.jpg', 'Riverside-gantt-A3-p2.jpg'], 'files in the zip');
 });
 
+await t('PDF header {date} is the local calendar day, like the F47 print preview', () => {
+  // Pacific/Auckland is UTC+13 in October: 2026-10-12T20:00Z is 2026-10-13 09:00 there, so the UTC day (12th) would be wrong
+  const RealDate = Date, tz = process.env.TZ; process.env.TZ = 'Pacific/Auckland';
+  globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [RealDate.UTC(2026, 9, 12, 20, 0, 0)])); } };
+  try { const svg = buildExport(ctx, 'pdf', {}).raster.pages[0].svg; ok(svg.includes('2026-10-13') && !svg.includes('2026-10-12'), 'header shows 2026-10-13'); }
+  finally { globalThis.Date = RealDate; if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; }
+});
+
 await t('PDF: sheet size from the print setup, header and footer, fit to pages', async () => {
   // A3 landscape: floor(420 x 96 / 25.4) = 1587, floor(297 x 96 / 25.4) = 1122 px; at scale 2 the picture is 3174 x 2244 px; 1587 px = 1190.25 pt
   const b = buildExport(ctx, 'pdf', { scale: 2 }), n = b.raster.pages.length;
