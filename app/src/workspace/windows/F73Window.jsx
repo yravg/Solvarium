@@ -103,7 +103,7 @@ export default function F73Window({ api }) {
     const vals = [...an.rows.map(r => r.net), ...an.rows.map(r => r.cumPv)], lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
     const tk = ticks(lo, hi, 4), bot = Math.min(lo, tk.list[0]), top = Math.max(hi, tk.list[tk.list.length - 1]);
     const y = (v) => T + (top - v) / ((top - bot) || 1) * ih, bw = n ? iw / n : iw, xc = (i) => L + bw * i + bw / 2;
-    const pb = an.payback, pbx = pb == null ? null : L + (pb - (st.at === 'start' ? -1 : 0)) * bw + bw / 2;
+    const pb = an.payback, pbx = pb == null ? null : L + pb * bw + bw / 2; // payback is elapsed periods from period 0 whatever the start / end option (npvIrr.js paybackSolve), the same axis as the bars
     return (
       <Sec title={t('ws.inv.chart')} sub={t('ws.inv.chart_sub')} testid="f73-chart-sec">
         {n ? <svg className="c6-chart" viewBox={'0 0 ' + W + ' ' + H} data-testid="f73-chart" role="img" aria-label={t('ws.inv.chart')}>
