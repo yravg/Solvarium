@@ -19,6 +19,7 @@ import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { runSpiderLevel, levelledForApp, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderCostRollup } from '../../analysis/parity/spiderProject.js';
 import { readSkills } from './crews.js';
+import * as K from './financeCommands.js';
 import { syncSpiderSource } from '../../io/spiderEdit.js';
 import { serializeProject, reviveProject } from '../../projects/store.js';
 import { simulate } from '../../analysis/risk/mc.js';
@@ -83,7 +84,7 @@ export function createSession(env = {}) {
   const readText = (p) => { const b = readB(p); return b ? dec(b) : null; };
 
   const cur = () => S.project || fail('no open project: CREATEPROJFILE or OPENFILE first');
-  const openProject = (P, code, ver) => { S.project = P; S.code = String(code || P.key || 'PROJ'); S.ver = String(ver || '1'); S.open[S.code] = { project: P, ver: S.ver }; S.plan = null; S.cost = null; S.monitor = { include: null, rows: null }; };
+  const openProject = (P, code, ver) => { S.project = P; S.code = String(code || P.key || 'PROJ'); S.ver = String(ver || '1'); S.open[S.code] = { project: P, ver: S.ver }; S.plan = null; S.cost = null; S.fin = null; S.monitor = { include: null, rows: null }; };
   const edit = (fn) => { const P = cur(), Q = fn({ ...P }) || P; const sync = syncSpiderSource(Q); S.project = sync.project; if (S.code && S.open[S.code]) S.open[S.code].project = S.project; S.plan = null; S.cost = null; return sync; };
   const calOf = (P) => P.calendars[P.defaultCal];
   const std = () => { const P = S.project; return { CurrentDate: fmtScriptDate(new Date(now())), DataDate: P ? fmtScriptDate(new Date(Date.parse(P.startDate + 'T00:00:00Z') + (P.dataDate | 0) * DAY)) : '', ProjCode: S.code || '' }; };
@@ -351,6 +352,23 @@ export function createSession(env = {}) {
     },
   };
   for (const n of ['PROJSETCOST', 'PROJSETSCHEDCOST', 'PROJSETSCHEDCOSTCENT', 'PROJSETSCHEDMAT', 'PROJSETSCHEDMATCENT', 'PROJSETSCHEDMATSET']) KNOWN[n] = (st) => { Object.assign(S.fileOptions, st.opts); return { notes: ['options kept'] }; };
+  // investment analysis (F73): the three set commands change one settings object (S.fin, starting from the project's F73 settings), the three calculations read it
+  const finSet = (st) => {
+    const P = cur(), base = S.fin || K.normalizeInvestment(P.ext && P.ext.F73, P).settings;
+    const args = [...st.pos, ...st.optKeys.map(k => k + ' : ' + st.opts[k])].join(', ');
+    const r = K.runCommands(st.name + ' (' + args + ')', base, () => ({ components: [] })); if (r.errors.length) fail(r.errors.join('; '));
+    S.fin = r.settings; return { notes: r.output };
+  };
+  KNOWN.PROJSETCOST = (st) => { Object.assign(S.fileOptions, st.opts); return finSet(st); };
+  KNOWN.PROJSETNPV = finSet; KNOWN.PROJSETPAYBACK = finSet;
+  const invest = (name, pick) => () => {
+    const P = cur(), cpm = E.solveCPM(P); if (!cpm.ok) fail('CPM failed: ' + (cpm.error || 'logic loop'));
+    const { settings, result: r } = K.analyseProject(P, cpm, P.startDate, S.fin), line = K.resultLine(name, r, settings), [value, info] = pick(r);
+    return { report: value, warnings: info.status === 'ok' ? [] : [line], notes: [line] };
+  };
+  KNOWN.PROJCALCIRR = invest('PROJCALCIRR', r => [{ irr: r.irr, irrStatus: r.irrInfo.status, roots: r.irrInfo.roots, irrAnnual: r.irrAnnual }, r.irrInfo]);
+  KNOWN.PROJCALCMIRR = invest('PROJCALCMIRR', r => [{ mirr: r.mirr, mirrStatus: r.mirrInfo.status, financeRate: r.financeRate, reinvestRate: r.reinvestRate }, r.mirrInfo]);
+  KNOWN.PROJCALCPAYBACK = invest('PROJCALCPAYBACK', r => [{ payback: r.payback, paybackStatus: r.paybackInfo.status, discountedPayback: r.discountedPayback, discountedPaybackStatus: r.discountedPaybackInfo.status }, r.paybackInfo]);
   KNOWN.PROJSETCALCRESRES = (st) => { const P = cur(), ids = (P.resources || []).map(r => r.id); S.calcResSel = st.pos.filter(c => ids.includes(c)); return { warnings: st.pos.filter(c => !ids.includes(c)).map(c => 'no resource ' + c) }; };
   KNOWN.SM_FIXSKILLS = () => {
     const P = cur(), ids = new Set((P.resources || []).map(r => r.id)), problems = [];
