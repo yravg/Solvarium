@@ -56,6 +56,9 @@ the generic menu skips an event whose default was prevented.
 
 ## Seeing the result
 
+Mock parity: `UI_URL=http://localhost:33033 node scripts/ui-parity.mjs [top|left|right|bottom|all]` (`npm run test:ui-parity`) compares the live app with `docs/prds/four-panel-layout-mock.html` panel by panel on a Spider project from the Project folders shelf (SKIPs, exit 0, without one; ribbon mode and viewport are set the same in both). Rows are data in `app/scripts/parity/<panel>.mjs`: [id, mock selector, live selector, props, opts], 1 px tolerance. It prints `PASS|FAIL panel/mode row mock=... live=...` and exits 1 on a FAIL. A live extra after the mock part is allowed; an extra that moves a mock box fails. On a FAIL re-measure by hand first: it is a table error or a real gap.
+
+
 `npm run dev` (port 33033) locally, or the preview deployment (docs/ops/DEPLOY.md). Every feature opens from the Project Window.
 
 ## Build clusters (who builds what)
