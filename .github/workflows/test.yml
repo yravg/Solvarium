@@ -136,6 +136,7 @@ jobs:
       - run: npm run test:spider-rsc
       # probe-pack parity: the Spider profile vs Spider's own GUI exports (report only; SKIPs without the owner's Spider-Probes-Pack, PROBE_PACK sets the path)
       - run: npm run test:probe-parity
+      - run: npm run test:probe-mode
       # the Spider engine inside the app: edits that keep the Spider source live, the RSC run and its day-grid adapter, the parity card model, the Gantt columns, the saved profile
       - run: npm run test:spider-app
       - run: npm run test:sprj
