@@ -238,6 +238,7 @@ function decodeRows(d, t, keyname) {
         LagUnit: b0 & 1 ? (b0 & 2 ? '% of volume' : 'Unit of volume') : (b0 & 2 ? 'Day' : 'Hour'), Severity: b0 & 4 ? 'Strict' : 'Not earlier than' };
       for (const [f, v] of Object.entries(mv)) if (!(f in row)) row[f] = v;
       row.f_Double = dbl ? 'Yes' : 'No';
+      if (dbl && !('f_LagUnit2' in row)) row.f_LagUnit2 = mv.LagUnit; // ASSUMED: an absent second unit equals the first (CPM27: both Day, export f_LagUnit2 Day; the knowledge default Hour is wrong there)
     } else if (keyname === 'assigns') row.Variable = rec.marker[0] & 0x02 ? 'Yes' : 'No';
     if (row.DPH === undefined) delete row.DPH;
     for (const k of ['tag_1_5', 'tag_2_5', 'tag_19_5']) delete left[k];
@@ -328,7 +329,7 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
   // weeks -> days ; calendars -> weekCode / exceptions
   const days = [];
   for (const r of named.weeks || []) {
-    const bl = r.blob, w = r.row, secs = bl.slice(3), tot = {};
+    const bl = r.blob, w = r.row, secs = bl.slice(3), tot = {}, split = new Set();
     if (!secs.length) { // no seconds blob: the working time is stored as text, e.g. MonTime = " 8:00 - 18:00; "
       WEEKDAYS.forEach((wd, dn) => {
         for (const m of String(w[wd + 'Time'] ?? '').matchAll(/(\d+):(\d\d)\s*-\s*(\d+):(\d\d)/g)) days.push({ WeekCode: w.Code ?? '', DayNumber: String(dn + 1), Start: hm(+m[1] * 3600 + +m[2] * 60), Fin: hm(+m[3] * 3600 + +m[4] * 60) });
@@ -338,13 +339,17 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
       const s0 = secs[i], s1 = secs[i + 1];
       let spans;
       if (mod(s0, 86400) === 0 && s1 - s0 >= 7 * 86400 && mod(s1, 86400) === 0) spans = [1, 2, 3, 4, 5, 0, 6].map((dn) => [dn, 0, 86400]); // continuous week
-      else { const dn = Math.floor(s0 / 86400); spans = [[dn, mod(s0, 86400), s1 - dn * 86400]]; }
+      else {
+        const dn = Math.floor(s0 / 86400), a0 = mod(s0, 86400), a1 = s1 - dn * 86400;
+        // a shift across midnight (Mon 20:00-28:00) is two day rows in Spider's own export (Mon 20:00-24:00, Tue 00:00-04:00) and the week hours follow the split
+        if (a1 > 86400) { spans = [[dn, a0, 86400], [(dn + 1) % 7, 0, a1 - 86400]]; split.add(dn).add((dn + 1) % 7); } else spans = [[dn, a0, a1]];
+      }
       for (const [dn, a0, a1] of spans) {
         days.push({ WeekCode: w.Code ?? '', DayNumber: String(dn + 1), Start: hm(a0), Fin: hm(a1) });
         tot[dn] = (tot[dn] || 0) + (a1 - a0) / 3600;
       }
     }
-    for (const [dn, h] of Object.entries(tot).sort((a, c) => a[0] - c[0])) if (!(WEEKDAYS[mod(+dn, 7)] in w)) w[WEEKDAYS[mod(+dn, 7)]] = fmtNum(h);
+    for (const [dn, h] of Object.entries(tot).sort((a, c) => a[0] - c[0])) if (split.has(+dn) || !(WEEKDAYS[mod(+dn, 7)] in w)) w[WEEKDAYS[mod(+dn, 7)]] = fmtNum(h);
   }
   out.days = days;
   const calExc = [], excRows = named.excepts || [];
@@ -493,7 +498,7 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
     if (!used.has(dd) && ['DurPlan', 'VolPlan', 'DPH', 'Alap', 'FactStart'].every((c) => codes.has(c)) && !d.tables.some((tb) => tb.kind === 111 && tb.records.length)) errors.push('an activities dictionary was found but no activities table was read (unknown table header?)');
   }
   if (!(named.activities || []).length && !errors.length) errors.push('no activities table in this file');
-  if ((named.links || []).some((r) => r.row.f_Double === 'Yes')) warnings.push('a double link was read: its second lag unit and type are not decoded (one sample only), the knowledge default is shown');
+  if ((named.links || []).some((r) => r.row.f_Double === 'Yes')) warnings.push('a double link was read: its second lag type is not decoded (one sample only, default Time), an absent second unit is taken from the first lag');
   out._decoder = { version: SPRJ_DECODER_VERSION, status: errors.length ? 'ERROR' : warnings.length ? 'WARN' : 'OK', errors, warnings,
     defaulted: Object.fromEntries(Object.entries(defaulted).map(([k, v]) => [k, [...v].sort()])), assumed_scheduling_defaults: assume, derivedActuals: actuals };
   return out;
