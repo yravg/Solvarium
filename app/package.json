@@ -167,6 +167,7 @@
     "test:ws-c01": "node scripts/test-ws-c01.mjs",
     "test:ws-c01-ui": "node scripts/test-ws-c01-ui.mjs",
     "test:table-generic": "node scripts/test-table-generic.mjs",
+    "test:oper-fields": "node scripts/test-oper-fields.mjs",
     "test:table-generic-ui": "node scripts/test-table-generic-ui.mjs",
     "test:ws-c02": "node scripts/test-ws-c02.mjs",
     "test:ws-c02-ui": "node scripts/test-ws-c02-ui.mjs",
