@@ -18,7 +18,6 @@ const rel = (f) => relative(APP, f).split(sep).join('/');
 export const KEEP = {
   'src/agent/knowledge/sanitize.js': 'T-04-06 knowledge-pack deny list; Node-side, used by scripts/build-agent-knowledge.mjs and test-agent-roster (the page only reads the finished packs)',
   'src/agent/liveTrain.js': 'Node-only pack versioning (node:fs), used by scripts/train-apply.mjs',
-  'src/analysis/optimize/objective.js': 'OPT-004 objective builder + strict mode (origin/main ed226bd4); used by scripts/test-objective and the benchmarks, no screen yet',
   'src/agent/lookaheadChat.js': 'FEAT-25 chat lookahead; written with its hook point for agentChat.agentSend, not wired yet (test-lookahead)',
   'src/agent/progressAttach.js': 'FEAT-12 progress return from the chat paperclip; hook point onAgAttach written down, not wired yet (test-progress-attach)',
   'src/i18n/fontFaces.eager.js': 'eager twin of fontFaces.lazy.js: perf.config.mjs aliases it in (single-file build, a loader not in lazyModules)',

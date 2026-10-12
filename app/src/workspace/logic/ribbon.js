@@ -18,7 +18,7 @@ export const ICONS = {
   m_project: 'M2 4h5l1 2h6v7H2z', m_gantt: 'M2 4h6M5 8h7M3 12h5', m_action: 'M3 13l1-3 7-7 2 2-7 7z', m_filter: 'M2 3h12l-4 5v5l-2-1V8z', m_calc: 'M3 2h10v12H3zM5 4h6M5 8h2M9 8h2M5 11h2M9 11h2',
   m_view: 'M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5zM8 6a2 2 0 100 4 2 2 0 000-4', m_window: 'M2 3h12v10H2zM2 6h12', m_help: 'M6 6a2 2 0 114 0c0 1.5-2 1.5-2 3M8 12v.5',
 };
-const SCREEN_ICON = { projects: 'proj', dash: 'dash', data: 'data', gantt: 'predin', sim: 'sim', timecost: 'clock', assurance: 'shield', forensics: 'cmp', drag: 'drag', valid: 'valid', risk: 'mc', agent: 'ag', models: 'mod', how: 'how', reports: 'rep' };
+const SCREEN_ICON = { projects: 'proj', dash: 'dash', data: 'data', gantt: 'predin', sim: 'sim', timecost: 'clock', assurance: 'shield', forensics: 'cmp', drag: 'drag', valid: 'valid', risk: 'mc', agent: 'ag', models: 'mod', how: 'how', reports: 'rep', planlab: 'flag' };
 // one glyph per sub-screen, none shared with the screens, features or global buttons of the same group
 const SUB_ICON = { 'assurance:parity': 'eye', 'assurance:quality': 'tag', 'assurance:scorecard': 'bars', 'assurance:metrics': 'calc', 'assurance:ribbon': 'display', 'assurance:cleanse': 'route', 'assurance:benchmark': 'search',
   'forensics:compare': 'views', 'forensics:windows': 'max', 'forensics:halfstep': 'predin', 'forensics:tia': 'alert', 'forensics:trend': 'level', 'forensics:eot': 'clock',
