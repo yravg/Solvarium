@@ -136,6 +136,9 @@ function stepsOf(segs, U, prof) {
 
 const partOf = (segs, pct = 100) => ({ segs, pct, s: segs[0][0], f: segs[segs.length - 1][1] });
 
+// the Number of a resource at instant t: the F57 availability period covering it, else the base Number (what firstConflict levels against)
+export const capacityAt = (r, t) => { let c = r.capacity; if (r.avail) for (const p of r.avail) if (p.s <= t && t < p.f) c = p.cap; return c; };
+
 function firstConflict(segs, occ, req, cap, spanOcc, av = null) {
   const live = (o, l, r) => (spanOcc ? o.s < r && o.f > l : o.segs.some(([x, y]) => x < r && y > l));
   const capOf = (l) => { let c = cap, end = null; if (av) for (const p of av) if (p.s <= l && l < p.f) { c = p.cap; end = p.f; } return { c, end }; };
