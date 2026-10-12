@@ -2,7 +2,8 @@
 // Spider, P6) with where they differ, the RCS page (the AIRL search settings and the Spider RSC field) and the imported P6 SCHEDOPTIONS. Options the
 // engines do not have are shown and marked, never faked. The record is saved on the project (api.setExt('F19')) and so with every version.
 import React from 'react';
-import { normalizeCalcOptions, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, p6Options, p6WhatIf } from '../logic/calcOptions.js';
+import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, p6Options, p6WhatIf } from '../logic/calcOptions.js';
+import { mostLikelyOf } from '../logic/switches.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { checkpointG1 } from '../logic/levelBench.js';
@@ -25,7 +26,8 @@ const sameRcs = (a, b) => ['rule', 'objective', 'effort', 'iters', 'samples', 's
 export default function F19Window({ api, props, close }) {
   const t = api.t, app = api.app;
   useAppRev(api);
-  const saved = normalizeCalcOptions(api.ext('F19'));
+  const mlOn = !!(mostLikelyOf(app.project) || {}).on; // the F61 record / Spider source is the one switch (applyCalcRecord)
+  const saved = { ...normalizeCalcOptions(api.ext('F19')), mostLikely: mlOn };
   const savedRcs = (api.ext('F19') || {}).rcs || null;
   const [page, setPage] = React.useState((props && props.page) || 'general');
   const asked = props && props.page;
@@ -47,7 +49,8 @@ export default function F19Window({ api, props, close }) {
   // Apply: the record on the project (one Undo step) and the search settings into the engine
   const apply = () => {
     const rec = { ...normalizeCalcOptions(d), rcs: { ...d.rcs } };
-    api.setExt('F19', rec, t('ws.opts.title'));
+    if (rec.mostLikely !== mlOn) { const r = api.commit(applyCalcRecord(app.project, rec), t('ws.opts.title')); if (r && r.error) api.toast(r.error); } // the branches change: one commit, CPM re-solved
+    else api.setExt('F19', rec, t('ws.opts.title'));
     const live = liveRcs(app), r = d.rcs;
     if (r.rule !== live.rule && app.setRule) app.setRule(r.rule);
     if (app.setTweak) app.setTweak({ ...(app.tw ? app.tw() : {}), rule: r.rule, searchEffort: r.effort, saIterations: r.iters, saSamples: r.samples, seed: r.seed, showDependencyLinks: r.links });
@@ -198,9 +201,9 @@ export default function F19Window({ api, props, close }) {
             </Sec>
             <Sec title={t('ws.opts.restore')}>
               <Radio value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} options={[{ v: 'none', label: t('ws.opts.r_none') }, { v: 'inProgress', label: t('ws.opts.r_prog'), no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} />
-              <Check off checked={false} label={t('ws.opts.adjust')} sub={tag('adjustDurations')} />
-              <Check off checked={false} label={t('ws.opts.cancel_adjust')} sub={tag('cancelAdjust')} />
-              <Check off checked={false} label={t('ws.opts.most_likely')} sub={tag('mostLikely')} />
+              <Check off={!spider} checked={d.adjustDurations} onChange={(v) => set({ adjustDurations: v })} label={t('ws.opts.adjust')} sub={spider ? t('ws.opts.adjust_sub') : t('ws.opts.spider_only')} testid="f19-adjust" />
+              <Check off={!spider} checked={d.cancelAdjust} onChange={(v) => set({ cancelAdjust: v })} label={t('ws.opts.cancel_adjust')} sub={spider ? t('ws.opts.cancel_adjust_sub') : t('ws.opts.spider_only')} testid="f19-cancel-adjust" />
+              <Check checked={d.mostLikely} onChange={(v) => set({ mostLikely: v })} label={t('ws.opts.most_likely')} sub={t('ws.opts.most_likely_sub')} testid="f19-most-likely" />
               <Check checked={d.fillDelay} onChange={(v) => set({ fillDelay: v })} label={t('ws.opts.fill_delay')} sub={t('ws.opts.fill_delay_sub')} testid="f19-fill-delay" />
             </Sec>
             <Sec title={t('ws.opts.p6_lag_float')} testid="f19-lagfloat">

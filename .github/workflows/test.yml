@@ -79,6 +79,8 @@ jobs:
       - run: npm run test:ws-w1
       - run: npm run test:ws-w2
       - run: npm run test:ws-c04
+      # F19 Adjust durations / Cancel adjustment (SCH-012) and Select most likely schedule (MC-002) drive the Spider minute CPM and the day grid
+      - run: npm run test:adjust-mostlikely
       - run: npm run test:ws-whytrace
       - run: npm run test:ws-c01
       - run: npm run test:ws-c02
