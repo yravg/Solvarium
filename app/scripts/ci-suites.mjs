@@ -21,7 +21,7 @@ export const NOT_IN_CI = {
   'test:e2e': 'alias of the four test-e2e-*.mjs flows, each its own step in the e2e job',
   'test:models-ui': UI + '; needs a connected model provider',
   'test:ui-parity': UI + '; also needs a Spider 1km_road_*.json in the Project folders shelf (SKIPs without) and docs/prds/four-panel-layout-mock.html',
-  'test:ws-c01-ui': UI, 'test:ws-c02-ui': UI, 'test:ws-c03-ui': UI, 'test:ws-c04-ui': UI, 'test:ws-c05-ui': UI,
+  'test:ws-c01-ui': UI, 'test:table-generic-ui': UI, 'test:ws-c02-ui': UI, 'test:ws-c03-ui': UI, 'test:ws-c04-ui': UI, 'test:ws-c05-ui': UI,
   'test:ws-c06-ui': UI, 'test:ws-c07-ui': UI, 'test:ws-c08-ui': UI, 'test:ws-c09-ui': UI, 'test:ws-c10-ui': UI,
   'test:ws-c11-ui': UI, 'test:ws-c12-ui': UI, 'test:ws-pls-ui': UI, 'test:ws-w1-ui': UI, 'test:ws-w2-ui': UI, 'test:ws-w3-ui': UI,
   // the benchmarks and real-file gates of the 5 Oct merge: they read the owner's datasets (OneDrive P6 / Spider folders), minutes each

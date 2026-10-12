@@ -80,7 +80,7 @@ const S = {
 
   // F09 Table engine
   'ws.f09.no_project': ['No project is open.', 'Tidak ada proyek yang terbuka.'],
-  'ws.f09.view_activities': ['Activities', 'Aktivitas'], 'ws.f09.view_links': ['Links', 'Tautan'], 'ws.f09.view_resources': ['Resources', 'Sumber daya'], 'ws.f09.view_calendars': ['Calendars', 'Kalender'], 'ws.f09.view_assignments': ['Assignments', 'Penugasan'],
+  'ws.f09.view_activities': ['Activities', 'Aktivitas'], 'ws.f09.view_links': ['Links', 'Tautan'], 'ws.f09.view_resources': ['Resources', 'Sumber daya'], 'ws.f09.view_calendars': ['Calendars', 'Kalender'], 'ws.f09.view_assignments': ['Assignments', 'Penugasan'], 'ws.f09.view_materials': ['Materials', 'Material'], 'ws.f09.view_components': ['Cost components', 'Komponen biaya'], 'ws.f09.view_centres': ['Cost centres', 'Pusat biaya'],
   'ws.f09.select_fields': ['Select fields...', 'Pilih isian...'], 'ws.f09.autofit_all': ['Autofit all', 'Paskan semua'], 'ws.f09.fill': ['Fill', 'Isi'], 'ws.f09.search': ['Search / replace', 'Cari / ganti'], 'ws.f09.filter': ['Filter...', 'Filter...'],
   'ws.f09.structure_tip': ['Group rows by WBS phase', 'Kelompokkan baris menurut fase WBS'], 'ws.f09.pending': ['{n} edit(s) pending', '{n} suntingan tertunda'], 'ws.f09.revert': ['Revert', 'Kembalikan'], 'ws.f09.apply': ['Apply & re-solve', 'Terapkan & hitung ulang'],
   'ws.f09.apply_label': ['Table edits ({n})', 'Suntingan tabel ({n})'], 'ws.f09.applied': ['{n} edit(s) applied as one undo step.', '{n} suntingan diterapkan sebagai satu langkah urung.'], 'ws.f09.apply_failed': ['Not applied: {e}', 'Tidak diterapkan: {e}'],
@@ -99,7 +99,11 @@ const S = {
   'ws.f09.m_sort_asc': ['Sort ascending', 'Urutkan naik'], 'ws.f09.m_sort_desc': ['Sort descending', 'Urutkan turun'], 'ws.f09.m_sort_initial': ['Initial order', 'Urutan awal'], 'ws.f09.m_filter': ['Filter by value...', 'Filter menurut nilai...'],
   'ws.f09.n_rows': ['{n} rows', '{n} baris'], 'ws.f09.n_selected': ['{n} rows selected', '{n} baris dipilih'], 'ws.f09.min': ['min', 'min'], 'ws.f09.max': ['max', 'maks'], 'ws.f09.avg': ['avg', 'rata'],
   'ws.f09.non_numeric': ['non-numeric column: count only', 'kolom non-angka: hanya jumlah'], 'ws.f09.copy_total_hint': ['Ctrl+Shift+C copies {v}', 'Ctrl+Shift+C menyalin {v}'],
-  'ws.f09.clear': ['Clear', 'Hapus'], 'ws.f09.sorted': ['Sorted by {f}', 'Diurutkan menurut {f}'], 'ws.f09.windowed': ['rows {a}-{b} of {n} · {c} columns · windowed', 'baris {a}-{b} dari {n} · {c} kolom · berjendela'],
+  'ws.f09.clear': ['Clear', 'Hapus'], 'ws.f09.sorted': ['Sorted by {f}', 'Diurutkan menurut {f}'],
+  'ws.f09.m_then_asc': ['Then by, ascending', 'Lalu menurut, naik'], 'ws.f09.m_then_desc': ['Then by, descending', 'Lalu menurut, turun'], 'ws.f09.m_replace_col': ['Replace in column...', 'Ganti di kolom...'],
+  'ws.f09.find_in': ['Replace in {f}', 'Ganti di {f}'], 'ws.f09.change_in': ['Change values in {f}', 'Ubah nilai di {f}'], 'ws.f09.find_text': ['Find', 'Cari'], 'ws.f09.value_from': ['Value', 'Nilai'], 'ws.f09.replace_with': ['Replace with', 'Ganti dengan'], 'ws.f09.value_to': ['New value', 'Nilai baru'],
+  'ws.f09.match_case': ['Match case', 'Cocokkan huruf besar/kecil'], 'ws.f09.n_cells': ['{n} cell(s)', '{n} sel'], 'ws.f09.replace_all': ['Replace all', 'Ganti semua'], 'ws.f09.change_all': ['Change all', 'Ubah semua'],
+  'ws.f09.replaced': ['{n} cell(s) changed.', '{n} sel diubah.'], 'ws.f09.not_editable': ['{f} is computed: nothing to change here.', '{f} dihitung: tidak ada yang bisa diubah di sini.'], 'ws.f09.windowed': ['rows {a}-{b} of {n} · {c} columns · windowed', 'baris {a}-{b} dari {n} · {c} kolom · berjendela'],
   'ws.f09.close': ['Close', 'Tutup'], 'ws.f09.chooser_sub': ['{n} of {of} fields shown', '{n} dari {of} isian tampil'], 'ws.f09.search_fields': ['Search code or name', 'Cari kode atau nama'],
   'ws.f09.g_primary': ['Primary', 'Utama'], 'ws.f09.g_assign': ['Resource assignments', 'Penugasan sumber daya'], 'ws.f09.g_materials': ['Materials consumption', 'Pemakaian material'], 'ws.f09.g_reserves': ['Reserves (float)', 'Cadangan (float)'],
   'ws.f09.g_investment': ['Investment and cost', 'Investasi dan biaya'], 'ws.f09.g_eva': ['Earned value analysis', 'Analisis nilai hasil'], 'ws.f09.g_risk': ['Risk analysis', 'Analisis risiko'], 'ws.f09.g_other': ['Other', 'Lainnya'], 'ws.f09.g_user': ['User defined', 'Didefinisikan pengguna'],
