@@ -127,6 +127,7 @@ From `app/`:
   adaptive priority weights and operators, and problem-class detection that
   routes classic RCPSP to the fast memetic optimizer. Surgery and Job-shop
   datasets. `arclPlace` must equal `airl` on plain projects (`test:arcl`).
+  `airl` splits a Split activity around a resource shortage only when the F69 interruption option is allow / restrict (`test:airl-split`); off = whole.
 - `src/App.jsx` — one class component holding all state/logic (ported from the
   Claude Design prototype's DC class). `renderVals()` computes a flat values
   object `v`; views are dumb renderers of `v`. Dynamic styles are CSS strings
