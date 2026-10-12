@@ -4,7 +4,7 @@
 //
 //   explainWhy({ project, cpm, plan, id, field, spiderRow }) -> { ok, id, name, field, day, early, placedLater, reason, links, driver, upstream,
 //                                                                    constraints, calendar, resource, formula, cost, intervals }
-//   delayReasons({ project, cpm, plan, spiderRows })        -> { byId: Map id -> reason, counts: { resource, link, constraint, empty, total } }
+//   delayReasons({ project, cpm, plan, spiderRows })        -> { byId: Map id -> reason, counts: { resource, limit, link, constraint, empty, total } }
 //   workingIntervals(project, plan, id)                     -> { runs: [{ from, to, days, hours }], days, hours, gaps: [{ from, to }] }
 //   reasonText(reason, fmt)                                 -> the short text of the "Reason of delay" column
 //
@@ -218,6 +218,7 @@ export function explainWhy({ project, cpm, plan, id, field = 'start', spiderRow 
   let reason = '';
   if (!done && S > (project.dataDate | 0)) {
     if (placedLater > 0) reason = 'resource';
+    else if (spiderRow && spiderRow.delay && spiderRow.delay.kind === 'limit') reason = 'limit'; // RCS-015: a funding / material limit held the start
     else if (bindingC) reason = 'constraint';
     else if (driving.length && pr.es > (project.dataDate | 0)) reason = 'link';
   }
@@ -225,6 +226,7 @@ export function explainWhy({ project, cpm, plan, id, field = 'start', spiderRow 
   let resource = null;
   if (ev && placedLater > 0) resource = resourceReason(project, pl, byId, a, ev, evIdx.get(id));
   else if (spiderRow && spiderRow.delay && spiderRow.delay.kind === 'resource') resource = { spider: true, resource: spiderRow.delay.resource, name: spiderRow.delay.resourceName || spiderRow.delay.resource, blockers: [{ id: spiderRow.delay.blocker }], blockerCodes: (spiderRow.delay.blockers || []).map(b => b.code || b.blocker).filter(Boolean), delayH: spiderRow.delay.delayMs == null ? null : spiderRow.delay.delayMs / 3600000, freeFrom: S };
+  if (!resource && reason === 'limit') { const d = spiderRow.delay; resource = { spider: true, limit: true, resource: d.resource, name: d.resource, blockers: [], delayH: d.delayMs == null ? null : d.delayMs / 3600000, period: { from: d.from, to: d.to }, freeFrom: S }; }
   const calendar = {
     id: cal.id, name: cal.name || cal.id, week: Array.from(cal.week || []).map(Boolean), hoursPerDay: cal.hoursPerDay || 8,
     day: field === 'finish' ? Math.max(S, F - 1) : S,
@@ -239,7 +241,7 @@ export function explainWhy({ project, cpm, plan, id, field = 'start', spiderRow 
     upstream: upstreamOf(project, pl, byId, id), constraints: pr.constraints, bindingConstraint: bindingC,
     calendar, resource, intervals: workingIntervals(project, pl, id), cost: costOf(project, a),
   };
-  out.formula = { precedence: pr.logicEs, constraint: bindingC ? bindingC.startAt : null, resource: resource && !resource.spider ? S : null, start: S };
+  out.formula = { precedence: pr.logicEs, constraint: bindingC ? bindingC.startAt : null, resource: resource ? S : null, start: S };
   return out;
 }
 
@@ -251,7 +253,7 @@ export { reasonText } from './whyReason.js';
  */
 export function delayReasons({ project, cpm, plan, spiderRows = null }) {
   const byId = byIdOf(project), pl = plan || cpm;
-  const out = new Map(), counts = { resource: 0, link: 0, constraint: 0, empty: 0, total: 0 };
+  const out = new Map(), counts = { resource: 0, limit: 0, link: 0, constraint: 0, empty: 0, total: 0 };
   if (!pl || !pl.S) return { byId: out, counts };
   const levelled = !!(pl.events && pl !== cpm), evIdx = levelled ? firstEventIndex(pl) : null;
   for (const a of project.activities) {
@@ -262,6 +264,7 @@ export function delayReasons({ project, cpm, plan, spiderRows = null }) {
     if (sr && sr.delay) {
       const d = sr.delay;
       if (d.kind === 'resource') r = { kind: 'resource', resource: d.resource, resourceName: d.resourceName, blocker: d.blocker, wd: d.delayMs ? Math.max(1, Math.round(d.delayMs / 86400000)) : 0 };
+      else if (d.kind === 'limit') r = { kind: 'limit', resource: d.resource, from: d.from, to: d.to, delayMs: d.delayMs };
       else if (d.driver) r = { kind: 'link', pred: d.driver.pred, linkType: d.driver.type, lag: d.driver.lag || 0 };
     } else if (!sr) {
       const st = statusOf(a), DD = project.dataDate | 0;

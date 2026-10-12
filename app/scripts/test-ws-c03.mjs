@@ -496,7 +496,7 @@ async function versionKeeps(key, value) {
   eq(wb.resource.histogram.filter(h => h.day >= 0 && h.day <= 4).map(h => h.used), [1, 1, 1, 0, 0], 'F53: the usage strip: A holds X on days 0 to 2, free from 3');
   eq(explainWhy({ project: pr, cpm: cp, plan: lv, id: 'C' }).upstream, [{ id: 'A', via: 'resource' }, { id: 'B', via: 'link' }, { id: 'C', via: 'end' }], 'F53: the driving chain of C: A holds the crane for B (resource), B drives C (link)');
   const dr = delayReasons({ project: pr, cpm: cp, plan: lv });
-  eq(dr.counts, { resource: 1, link: 1, constraint: 0, empty: 1, total: 3 }, 'F53: reasons: A none (starts at the project start), B resource, C link');
+  eq(dr.counts, { resource: 1, limit: 0, link: 1, constraint: 0, empty: 1, total: 3 }, 'F53: reasons: A none (starts at the project start), B resource, C link');
   eq(reasonText(dr.byId.get('B')), 'resource · X ← A +3wd', 'F53: the column text names the resource, the holder and the delay');
   eq(reasonText(dr.byId.get('C')), 'link · B FS', 'F53: link reason names the driving predecessor');
   eq(reasonText(dr.byId.get('A')), '', 'F53: an activity at the project start has no reason');
@@ -511,7 +511,7 @@ async function versionKeeps(key, value) {
   eq([wC.reason, wC.bindingConstraint, wC.constraints[0].effect], ['link', null, 'equals'], 'F53: SNET 4 on C equals its precedence date and does not bind: the reason is the link');
   eq([wD.reason, wD.constraints[0].effect, wD.constraints[0].binding], ['link', 'late', false], 'F53: SNLT acts on the late dates only, never as the reason for a start');
   eq([wE.reason, wE.bindingConstraint.effect, wE.S], ['constraint', 'pins-earlier', 2], 'F53: a mandatory start before the logic pins the activity earlier');
-  eq(delayReasons({ project: pc, cpm: cc }).counts, { resource: 0, link: 2, constraint: 2, empty: 1, total: 5 }, 'F53: reasons on the constraint project: 2 constraint, 2 link, 1 none');
+  eq(delayReasons({ project: pc, cpm: cc }).counts, { resource: 0, limit: 0, link: 2, constraint: 2, empty: 1, total: 5 }, 'F53: reasons on the constraint project: 2 constraint, 2 link, 1 none');
   eq(reasonText(delayReasons({ project: pc, cpm: cc }).byId.get('B'), (d) => 'D' + d), 'constraint · SNET D10', 'F53: constraint text names type and date');
   // calendar: five-day week, A(7) Monday start, runs Mon-Fri then Mon-Tue; B follows on Wednesday
   const pk = mk(wk5, [A('A', 7), A('B', 3, [L('A')]), A('C', 2, [L('B')]), A('S', 5), A('W', 2, [L('S')])]);
@@ -544,7 +544,7 @@ async function versionKeeps(key, value) {
   // Spider RSC rows: their own delay record is the reason
   const rows = new Map([['A', { delay: null }], ['B', { delay: { kind: 'resource', resource: 'LAB', resourceName: 'Labour', blocker: 'A', delayMs: 3 * 86400000 } }], ['C', { delay: { kind: 'logic', driver: { pred: 'B', type: 'FS', lag: 0 } } }]]);
   const rs = delayReasons({ project: pr, cpm: cp, plan: cp, spiderRows: rows });
-  eq([rs.byId.get('B').kind, rs.byId.get('B').resource, rs.byId.get('B').wd, rs.byId.get('C').kind, rs.byId.get('C').pred, rs.counts], ['resource', 'LAB', 3, 'link', 'B', { resource: 1, link: 1, constraint: 0, empty: 1, total: 3 }], 'F53: a Spider RSC run supplies its own reason: resource LAB blocked by A, then the logic driver');
+  eq([rs.byId.get('B').kind, rs.byId.get('B').resource, rs.byId.get('B').wd, rs.byId.get('C').kind, rs.byId.get('C').pred, rs.counts], ['resource', 'LAB', 3, 'link', 'B', { resource: 1, limit: 0, link: 1, constraint: 0, empty: 1, total: 3 }], 'F53: a Spider RSC run supplies its own reason: resource LAB blocked by A, then the logic driver');
   eq(explainWhy({ project: pr, cpm: cp, plan: cp, id: 'B', spiderRow: rows.get('B') }).resource.resource, 'LAB', 'F53: the trace of a Spider-levelled activity names the Spider resource');
   ok(explainWhy({ project: pr, cpm: cp, id: 'nope' }).ok === false, 'F53: an unknown activity is refused, not guessed');
   // the Riverside demo: reasons are consistent with the engine events (delayed > 0 <=> resource)

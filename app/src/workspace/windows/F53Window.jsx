@@ -84,7 +84,7 @@ export default function F53Window({ api, props }) {
 
       {tab === 'reasons' ? (
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '12px 16px' }} data-testid="f53-reasons">
-          <Section title={t('ws.f53.reasons_title')} hint={counts ? t('ws.f53.reasons_hint', { n: counts.total, r: counts.resource, l: counts.link, c: counts.constraint, e: counts.empty }) : ''}
+          <Section title={t('ws.f53.reasons_title')} hint={counts ? t('ws.f53.reasons_hint', { n: counts.total, r: counts.resource + (counts.limit || 0), l: counts.link, c: counts.constraint, e: counts.empty }) : ''}
             right={<Seg testid="f53-filter" value={filter} onChange={setFilter} options={[{ value: 'all', label: t('ws.f53.f_all') }, ...REASONS.map(k => ({ value: k, label: t('ws.f53.r_' + (k === 'empty' ? 'none_short' : k)) }))]} />}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr><th style={th}>{t('ws.f53.col_id')}</th><th style={th}>{t('ws.f53.col_name')}</th><th style={th}>{t('ws.f53.col_start')}</th><th style={th}>{t('ws.f53.col_reason')}</th></tr></thead>
