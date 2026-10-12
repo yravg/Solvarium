@@ -106,14 +106,14 @@ t('priority: Prior (higher first) breaks ties of the field', () => {
   eq(get('A').S + ' > ' + get('A').F, '2024-01-01 08:00 > 2024-01-02 17:00', 'A (Prior 5) first: Mon 08:00 -> Tue 17:00');
   eq(get('B').S + ' > ' + get('B').F, '2024-01-03 08:00 > 2024-01-03 17:00', 'B after A: Wed 08:00 -> 17:00');
 });
-t('priority: Prior does not outrank the field and is not propagated to predecessors', () => {
+t('priority: Prior does not outrank the field', () => {
   // P (4 h) -> A (8 h, Prior 9); B (8 h, Prior 0) independent; A and B share RX. Field Start [ALAP]: B starts Mon 08:00, A could only start Mon 13:00
   const spj = build({ acts: [act('P', 4), act('A', 8, { Prior: '9' }), act('B', 8)], links: [link('P', 'A')], over: { ...RX(), assigns: [asg('A', 'RX'), asg('B', 'RX')] } });
   const { get, r } = level(spj);
   eq(get('B').S + ' > ' + get('B').F, '2024-01-01 08:00 > 2024-01-01 17:00', 'B (earlier early start, Prior 0) goes first');
   eq(get('A').S + ' > ' + get('A').F, '2024-01-02 08:00 > 2024-01-02 17:00', 'A (Prior 9) waits: logic start Mon 13:00, blocked until Mon 17:00, starts Tue 08:00');
   eq(get('P').S, '2024-01-01 08:00', 'P is not pulled forward or held back by the Prior of its successor');
-  eq(r.priority.own[0], 0, 'own Prior of P stays 0 (no propagation)');
+  eq(r.priority.own[0], 0, 'own Prior of P stays 0 as read (the effective value is separate)');
 });
 t('priority field: alapStart ascending / descending and the default (early start, then Prior, shorter duration, float)', () => {
   // A (8 h) -> D (40 h, no resource); B (8 h) alone; A and B share RX. A is critical (late start earlier than B's)
@@ -404,24 +404,25 @@ t('availability: F57 -> applyAvailability -> source.schedmate -> the levelling (
 // ---------------------------------------------------------------- 6d. priority model (RCS-002): opts.priorityModel = { effective, relative: {code: n}, phase: {code: n} }
 // ASSUMPTIONS (PRD 6.9 gives the words, not a key layout; the day-grid AIRL model in workspace/logic/engineOptions.js priorityOrder is the precedent):
 //  * effective: the Prior breaking ties of the field becomes max(own, effective Prior of every logic successor); hammocks are skipped. Default (option absent) is
-//    the own Prior, unchanged, byte for byte.
+//    effective on (RSC30 export); effective:false = the own Prior, the old key.
 //  * relative: a per-activity value (the caller passes {code: n}); it does NOT propagate and outranks the priority field (always observed). Higher first.
 //  * phase: a per-activity value resolved by the caller from the chosen WBS ({code: n}); superior to everything else (before relative, before the field). Higher first.
 //    The part of the PRD sentence "can interrupt interruptible activities" is not modelled (the leveller places an interruptible activity at its own turn).
 // Hand calculation (CAL Mon-Fri 08:00-12:00 + 13:00-17:00; 2024-01-01 Monday; RX capacity 1 shared by A and D, 8 h each, both early start Mon 08:00):
-//  Default: field ties (Mon 08:00), own Prior D 5 > A 1 -> D Mon 08:00-17:00, A waits -> Tue 08:00-17:00.
-//  effective: A -> B (Prior 9) -> C: A inherits 9 > D 5 -> A Mon, D Tue.
+//  effective (default): A -> B (Prior 9) -> C: A inherits 9 > D 5 -> A Mon, D Tue.
+//  effective:false: field ties (Mon 08:00), own Prior D 5 > A 1 -> D Mon 08:00-17:00, A waits -> Tue 08:00-17:00.
 const PRI = () => build({ acts: [act('A', 8, { Prior: '1' }), act('B', 8, { Prior: '9' }), act('C', 8), act('D', 8, { Prior: '5' })], links: [link('A', 'B'), link('B', 'C')], over: { ...RX(), assigns: [asg('A', 'RX'), asg('D', 'RX')] } });
 const sf = (L, c) => L.get(c).S + ' > ' + L.get(c).F;
-t('priority model: effective Prior propagates to predecessors (A inherits 9 from B and levels before D with 5); default order unchanged', () => {
+t('priority model: effective Prior propagates to predecessors by default (A inherits 9 from B and levels before D with 5); effective:false = own Prior only', () => {
+  const A_FIRST = '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00';
   const dflt = level(PRI());
-  eq(sf(dflt, 'D') + ' | ' + sf(dflt, 'A'), '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00', 'default: D (5) before A (1)');
+  eq(sf(dflt, 'A') + ' | ' + sf(dflt, 'D'), A_FIRST, 'default (RSC30 export: the Prior of a successor reaches its predecessors): A (9) before D (5)');
   const eff = level(PRI(), { priorityModel: { effective: true } });
-  eq(sf(eff, 'A') + ' | ' + sf(eff, 'D'), '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00', 'effective: A (9) before D (5)');
+  eq(JSON.stringify([dflt.r.S, dflt.r.F, dflt.r.order]), JSON.stringify([eff.r.S, eff.r.F, eff.r.order]), 'effective:true = option absent, identical');
   eq(JSON.stringify(eff.r.priority.own), JSON.stringify([1, 9, 0, 5]), 'the own Prior is still reported as read from the file');
   eq(JSON.stringify(eff.r.priority.eff), JSON.stringify([9, 9, 0, 5]), 'effective Prior A 9, B 9, C 0, D 5');
   const off = level(PRI(), { priorityModel: { effective: false } });
-  eq(JSON.stringify([dflt.r.S, dflt.r.F, dflt.r.order]), JSON.stringify([off.r.S, off.r.F, off.r.order]), 'option off = option absent, identical');
+  eq(sf(off, 'D') + ' | ' + sf(off, 'A'), A_FIRST, 'effective:false: own Prior only, D (5) before A (1)');
 });
 // relative / phase: A has no predecessor; D follows P (4 h) so its logic start is Mon 13:00. Field (early start): A Mon 08:00 < D Mon 13:00 -> A first.
 //  Default: A Mon 08:00-17:00; D logic start Mon 13:00, RX busy until Mon 17:00 -> D Tue 08:00-17:00.
