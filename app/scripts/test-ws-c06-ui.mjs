@@ -641,7 +641,7 @@ if (want('F73')) {
   await pg.click(tid('f73-usediscount'));
   // the command line
   const script = await pg.inputValue(tid('f73-script'));
-  ok(/PROJSETCOST \(PERIOD : Y/.test(script) && /PROJCALCIRR/.test(script) && /PROJSETNPV \(INV, D\)/.test(script), 'command-line equivalents of the options in force');
+  ok(/PROJSETCOST \(PERIOD : Y/.test(script) && /PROJCALCIRR/.test(script) && /PROJSETNPV \(INV, COST\)/.test(script), 'command-line equivalents of the options in force');
   await pg.click(tid('f73-run')); await pg.waitForTimeout(300);
   const outText = await text(pg, tid('f73-output'));
   ok(/IRR = 15\.1\d %/.test(await text(pg, tid('f73-output'))) && /MIRR = 12\.8\d %/.test(await text(pg, tid('f73-output'))) && /Payback = 3\.25 periods/.test(await text(pg, tid('f73-output'))), 'PROJCALCIRR / MIRR / PAYBACK reproduce the screen: ' + outText.slice(-170));

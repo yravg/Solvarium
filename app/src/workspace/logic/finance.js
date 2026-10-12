@@ -1,71 +1,41 @@
 // Finance maths (F64: SP-08-08/12/13, SP-18-19/21, SP-20-20/21/44/45; F73: SP-08-10). Pure functions over numbers and dates, no schedule engine.
 //
 //  Investment analysis (NPV / IRR / MIRR / payback) over period cash flows, with every option stated in the result:
-//    period   month | quarter | year       the length of one cash-flow period; rates are % PER PERIOD
+//    period   month | quarter | year       the length of one cash-flow period; rates are % PER PERIOD (rateBasis 'annual': annual rates, converted by npvIrr.periodRate)
 //    method   complex | simple             factor (1 + r)^-t  |  1 / (1 + r t)
 //    at       end | start                  period i is discounted i periods when taken at its END and i - 1 when taken at its START
 //                                          (period 0 is today); so NPV(start) = NPV(end) x (1 + r) on the complex method
-//    payback  first | last                 the first / the last time the cumulative undiscounted flow reaches zero (linear inside the period)
+//    payback  first | last                 the first / the last time the cumulative undiscounted flow reaches zero (linear inside the period, counted in elapsed periods from period 0); the discounted payback is the same on the present values
 //  MIRR compounds the positive flows at the reinvestment rate to the last period and discounts the negative ones at the finance rate to
-//  the first (the usual definition), each rate taken from the component that carries it (capitalisation flag + capitalisation rate).
+//  the first (the usual definition), each rate taken from the component that carries it (capitalisation flag + capitalisation rate; mirrComp names it).
 //  Standard textbook formulas; the PRD prints no worked Spider numbers, so the tests use hand-computed cash flows.
 import { r2, isoToMs, msToIso, dayToIso, isoToDay, validIso, fmtDate } from './ctx.js';
+import { timeOf, factorOf, npv, irrSolve, mirrSolve, paybackSolve, periodRate, annualRate } from './npvIrr.js';
 
 export const PERIODS = ['month', 'quarter', 'year'];
 export const AT = ['end', 'start'];
 
-export const timeOf = (i, at) => (at === 'start' ? i - 1 : i);
-export const factorOf = (ratePct, t, method) => { const r = (+ratePct || 0) / 100; return method === 'simple' ? 1 / (1 + r * t) : Math.pow(1 + r, -t); };
-
-/** NPV of one flow list at one rate. */
-export function npv(flows, ratePct, { at = 'end', method = 'complex' } = {}) {
-  return flows.reduce((s, f, i) => s + f * factorOf(ratePct, timeOf(i, at), method), 0);
-}
-
-/** IRR as a percentage (the rate where NPV = 0) or null when the flows never change sign / no root is found. */
-export function irr(flows, { at = 'end', method = 'complex' } = {}) {
-  if (!(flows.some(f => f > 0) && flows.some(f => f < 0))) return null;
-  const f = (r) => flows.reduce((s, x, i) => s + x * factorOf(r * 100, timeOf(i, at), method), 0);
-  // scan upwards from -90 % for the first sign change, then bisect (robust for conventional and multiple-sign flows)
-  const grid = []; for (let r = -0.9; r < 1; r += 0.01) grid.push(r); for (let r = 1; r <= 100; r *= 1.1) grid.push(r);
-  let lo = null, hi = null, fl = f(grid[0]);
-  if (fl === 0) return grid[0] * 100;
-  for (let i = 1; i < grid.length; i++) { const fv = f(grid[i]); if (fv === 0) return grid[i] * 100; if (fl * fv < 0) { lo = grid[i - 1]; hi = grid[i]; break; } fl = fv; }
-  if (lo == null) return null;
-  let flo = f(lo);
-  for (let k = 0; k < 200; k++) { const mid = (lo + hi) / 2, fm = f(mid); if (fm === 0) { lo = hi = mid; break; } if (flo * fm < 0) hi = mid; else { lo = mid; flo = fm; } }
-  return ((lo + hi) / 2) * 100;
-}
-
-/** MIRR as a percentage. financePct discounts the negative flows to the first period, reinvestPct compounds the positive ones to the last. */
-export function mirr(flows, financePct, reinvestPct) {
-  const n = flows.length - 1; if (n < 1) return null;
-  let pvNeg = 0, fvPos = 0;
-  flows.forEach((x, i) => { if (x < 0) pvNeg += x / Math.pow(1 + financePct / 100, i); else if (x > 0) fvPos += x * Math.pow(1 + reinvestPct / 100, n - i); });
-  if (!(pvNeg < 0) || !(fvPos > 0)) return null;
-  return (Math.pow(fvPos / -pvNeg, 1 / n) - 1) * 100;
-}
-
-/** Payback in periods (the time scale of timeOf) or null when the cumulative flow never reaches zero.
- *  first = the first upward crossing of zero; last = the last one, and only when the cumulative flow ends at or above zero. */
-export function payback(flows, { which = 'first', at = 'end' } = {}) {
-  let cum = 0; const ups = [];
-  for (let i = 0; i < flows.length; i++) {
-    const prev = cum; cum += flows[i];
-    if (i === 0) { if (cum >= 0) ups.push(timeOf(0, at)); continue; }
-    if (prev < 0 && cum >= 0) { const t0 = timeOf(i - 1, at), t1 = timeOf(i, at); ups.push(t0 + ((-prev) / flows[i]) * (t1 - t0)); }
-  }
-  if (!ups.length) return null;
-  return which === 'first' ? ups[0] : (cum >= 0 ? ups[ups.length - 1] : null);
-}
+// the DCF maths lives in npvIrr.js (statuses, discounted payback, annual -> period rates); these keep the number-only API
+export { timeOf, factorOf, npv };
+/** IRR as a percentage, or null when there is none or it is not unique (irrSolve says why). */
+export const irr = (flows, o) => irrSolve(flows, o).rate;
+/** MIRR as a percentage (financePct discounts the negative flows to the first period, reinvestPct compounds the positive ones to the last), or null. */
+export const mirr = (flows, financePct, reinvestPct) => mirrSolve(flows, financePct, reinvestPct).rate;
+/** Payback in periods or null; see paybackSolve. */
+export const payback = (flows, o) => paybackSolve(flows, o).at;
 
 /**
- * Investment analysis. input = { components: [{ name, rate, capitalise, capRate, flows: number[] }], period, method, at, payback }.
- * Returns { rows: [{ i, net, factor, pv, cum, cumPv }], net: number[], npv, irr, mirr, payback, financeRate, reinvestRate, options: [...text], optionText }.
+ * Investment analysis. input = { components: [{ name, rate, capitalise, capRate, flows: number[] }], period, method, at, payback, rateBasis: 'period' | 'annual', paybackComp, mirrComp }.
+ * paybackComp = code of the component whose own flows the payback runs on (default: the net of all); mirrComp = code of the component whose capitalisation rate
+ * (else its rate) is the MIRR reinvestment rate (default: the first capitalised one). Both are ASSUMED readings of PROJSETPAYBACK / CODEMIRR.
+ * Returns { rows: [{ i, net, factor, pv, cum, cumPv }], net: number[], npv, irr, mirr, payback, discountedPayback, irrAnnual, financeRate, reinvestRate,
+ *   irrInfo, mirrInfo, paybackInfo, discountedPaybackInfo (each { status, ... } from npvIrr.js: why a value is missing), options, optionText }.
+ * Rates in the result (financeRate, reinvestRate, irr) are per period; irrAnnual is the IRR as an annual rate when the input rates are annual.
  */
 export function analyse(input) {
-  const o = { period: 'year', method: 'complex', at: 'end', payback: 'first', ...input };
-  const comps = (o.components || []).map(c => ({ rate: 0, capitalise: false, capRate: null, flows: [], ...c }));
+  const o = { period: 'year', method: 'complex', at: 'end', payback: 'first', rateBasis: 'period', ...input };
+  const perPeriod = (r) => (o.rateBasis === 'annual' ? periodRate(r, o.period, o.method) : r);
+  const comps = (o.components || []).map(c => { const x = { rate: 0, capitalise: false, capRate: null, flows: [], ...c }; return { ...x, rate: perPeriod(+x.rate || 0), capRate: x.capRate != null && x.capRate !== '' ? perPeriod(+x.capRate) : x.capRate }; });
   const len = Math.max(0, ...comps.map(c => c.flows.length));
   const net = Array.from({ length: len }, (_, i) => comps.reduce((s, c) => s + (+c.flows[i] || 0), 0));
   let cum = 0, cumPv = 0;
@@ -78,12 +48,17 @@ export function analyse(input) {
   });
   const total = rows.reduce((s, r) => s + r.pv, 0);
   const firstNeg = comps.find(c => !c.capitalise && c.flows.some(x => x < 0)) || comps[0] || { rate: 0 };
-  const cap = comps.find(c => c.capitalise);
+  const byCode = (code) => (code ? comps.find(c => c.code === code || c.name === code) : null), pb = byCode(o.paybackComp);
+  const cap = byCode(o.mirrComp) || comps.find(c => c.capitalise);
   const financeRate = firstNeg.rate || 0, reinvestRate = cap ? (cap.capRate != null && cap.capRate !== '' ? +cap.capRate : cap.rate) : financeRate;
   const optionText = [o.period, o.method, o.at === 'end' ? 'end of period' : 'start of period'];
+  const irrInfo = irrSolve(net, { at: o.at, method: o.method }), mirrInfo = mirrSolve(net, financeRate, reinvestRate);
+  const own = pb ? rows.map((r) => (+pb.flows[r.i] || 0)) : net, ownPv = pb ? rows.map((r) => own[r.i] * factorOf(pb.rate, r.t, o.method)) : rows.map(r => r.pv);
+  const paybackInfo = paybackSolve(own, { which: o.payback }), discountedPaybackInfo = paybackSolve(ownPv, { which: o.payback });
   return {
-    rows, net, npv: total, irr: irr(net, { at: o.at, method: o.method }), mirr: mirr(net, financeRate, reinvestRate),
-    payback: payback(net, { which: o.payback, at: o.at }), financeRate, reinvestRate, options: o,
+    rows, net, npv: total, irr: irrInfo.rate, mirr: mirrInfo.rate, payback: paybackInfo.at, discountedPayback: discountedPaybackInfo.at,
+    irrAnnual: o.rateBasis === 'annual' && irrInfo.rate != null ? annualRate(irrInfo.rate, o.period, o.method) : null,
+    irrInfo, mirrInfo, paybackInfo, discountedPaybackInfo, financeRate, reinvestRate, options: o,
     optionText: optionText.join(' · '),
     paybackText: o.payback === 'first' ? 'first date the cumulative flow reaches zero' : 'last date the cumulative flow reaches zero',
   };
@@ -244,7 +219,7 @@ export const textbookComponents = () => [
 /** The hand calculation of an analysis with one discount rate, as text: NPV = -10,000 + 2,500 / 1.08 + 3,000 / 1.08^2 ... */
 export function handCalculation(analysis) {
   const o = analysis.options, rates = new Set((o.components || []).map(c => c.rate));
-  if (rates.size !== 1 || o.method !== 'complex') return null;
+  if (rates.size !== 1 || o.method !== 'complex' || o.rateBasis === 'annual') return null;
   const r = [...rates][0], f = (1 + r / 100), fmt = (v) => (Math.round(v * 100) / 100).toLocaleString('en-GB', { maximumFractionDigits: 2 });
   let first = true;
   const parts = analysis.net.map((v, i) => { const tt = timeOf(i, o.at); if (v === 0) return null; const den = tt === 0 ? '' : tt === 1 ? ' / ' + f : ' / ' + f + '^' + tt; const sign = first ? (v < 0 ? '-' : '') : (v < 0 ? '- ' : '+ '); first = false; return sign + fmt(Math.abs(v)) + den; }).filter(Boolean);

@@ -15,24 +15,10 @@ import * as K from '../logic/financeCommands.js';
 import { dayToIso, fmtDate, isoToDay } from '../logic/ctx.js';
 import { useSchedule, useExt, Chip, Btn, Del, Sec, Seg, Check, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.jsx';
 
-const normalize = (raw, project) => {
-  const r = raw || {};
-  const demo = project && project.key === 'construction';
-  return {
-    settings: { ...K.defaultSettings(), period: 'year', ...(r.settings || {}) },
-    src: r.src || 'textbook',
-    comps: r.comps || FN.textbookComponents().map(({ flows, ...c }) => c),
-    typed: r.typed || FN.textbookComponents().map(c => c.flows.join(', ')),
-    pay: { ...P.defaultOptions(demo ? 3100000 : 0), ...(r.pay || {}) },
-    generated: r.generated || [],
-  };
-};
-const parseFlows = (txt) => String(txt || '').split(/[\s,;]+/).filter(x => x !== '').map(x => +x.replace(/,/g, '')).map(x => (isFinite(x) ? x : 0));
-
 export default function F73Window({ api }) {
   const t = api.t;
   const S = useSchedule(api);
-  const [ext, save] = useExt(api, 'F73', normalize);
+  const [ext, save] = useExt(api, 'F73', K.normalizeInvestment);
   const [cost] = useExt(api, 'F32', C.normalizeModel);
   const [mats] = useExt(api, 'F59', M.normalizeMaterials);
   const [fund] = useExt(api, 'F64', FN.normalizeFunding);
@@ -52,19 +38,9 @@ export default function F73Window({ api }) {
 
   // ---------------- the cash flows the analysis works on
   const comps = ext.comps;
-  const flowsOf = () => {
-    if (ext.src === 'textbook') return FN.textbookComponents().map((c, i) => ({ ...c, ...(comps[i] ? { rate: comps[i].rate, capitalise: comps[i].capitalise, capRate: comps[i].capRate } : {}) }));
-    if (ext.src === 'typed') return comps.map((c, i) => ({ ...c, flows: parseFlows(ext.typed[i]) }));
-    // the project: payments less cost, by period from the first date
-    const pay = (rows.length ? rows : plan ? plan.rows.map(r => ({ due: r.due, amount: r.amount })) : []).map(r => ({ date: r.due, amount: +r.amount || 0 }));
-    const costs = expense.map(e => ({ date: e.date, amount: -e.amount }));
-    const all = [...pay, ...costs].map(x => x.date).sort(), from = all[0];
-    const i0 = (comps[0] || {}), i1 = (comps[1] || {});
-    return [{ name: i0.name || 'Investment', code: i0.code || 'INV', rate: i0.rate ?? 8, capitalise: !!i0.capitalise, capRate: i0.capRate, flows: from ? FN.periodFlows(costs, st.period, from) : [] },
-      { name: i1.name || 'Receipts', code: i1.code || 'REC', rate: i1.rate ?? 8, capitalise: !!i1.capitalise, capRate: i1.capRate, flows: from ? FN.periodFlows(pay, st.period, from) : [] }];
-  };
+  const flowsOf = () => K.investmentComponents(ext, st, { project, expense, rows, plan });
   const inputComps = React.useMemo(() => K.applyRules(flowsOf(), st), [ext, rows, plan, expense]); // eslint-disable-line react-hooks/exhaustive-deps
-  const an = React.useMemo(() => FN.analyse({ components: inputComps, period: st.period, method: st.method, at: st.at, payback: st.payback }), [inputComps, st]);
+  const an = React.useMemo(() => FN.analyse({ components: inputComps, ...K.optsOf(st) }), [inputComps, st]);
   const hand = FN.handCalculation(an);
   if (!ctx) return <div className="c6" data-testid="f73"><div className="c6-body"><div className="c6-note">{t('ws.cost.no_schedule')}</div></div></div>;
   const unit = st.period === 'month' ? t('ws.inv.u_month') : st.period === 'quarter' ? t('ws.inv.u_quarter') : t('ws.inv.u_year');
@@ -85,6 +61,8 @@ export default function F73Window({ api }) {
       <div className="c6-row" style={{ marginBottom: 6 }}><span className="c6-lbl" style={{ width: 120 }}>{t('ws.inv.payback')}</span>
         <Seg testid="f73-payback" value={st.payback} onChange={v => setSettings({ payback: v })} options={[{ v: 'first', label: t('ws.inv.first') }, { v: 'last', label: t('ws.inv.last') }]} /><span className="c6-note">{t('ws.inv.payback_note')}</span></div>
       <div className="c6-row" style={{ marginBottom: 6 }}><Check checked={st.useDiscount} onChange={v => setSettings({ useDiscount: v })} label={t('ws.inv.use_discount')} testid="f73-usediscount" /></div>
+      <div className="c6-row" style={{ marginBottom: 6 }}><span className="c6-lbl" style={{ width: 120 }}>{t('ws.inv.rate_basis')}</span>
+        <Seg testid="f73-basis" value={st.rateBasis || 'period'} onChange={v => setSettings({ rateBasis: v })} options={[{ v: 'period', label: t('ws.inv.basis_period') }, { v: 'annual', label: t('ws.inv.basis_annual') }]} />{st.rateBasis === 'annual' ? <span className="c6-note">{t('ws.inv.basis_note')}</span> : null}</div>
       <table className="c6-tbl" style={{ marginTop: 6 }} data-testid="f73-comps"><thead><tr><th>{t('ws.cost.component')}</th><th className="n">{t('ws.inv.rate')}</th><th>{t('ws.inv.capitalise')}</th><th className="n">{t('ws.inv.cap_rate')}</th></tr></thead><tbody>
         {comps.map((c, i) => (
           <tr key={i} data-testid={'f73-comp-' + c.code}><td><b>{c.name}</b></td>
@@ -102,14 +80,16 @@ export default function F73Window({ api }) {
 
   const renderResults = () => {
     const finance = (an.options.components[0] || {}).rate;
+    const why = (info) => <Chip kind="bad" testid="f73-why">{t('ws.inv.st_' + info.status.replace(/[A-Z]/g, c => '_' + c.toLowerCase()), { n: info.signChanges, roots: (info.roots || []).map(r => r.toFixed(2) + ' %').join(', ') })}</Chip>;
     const line = (k, label, value, text) => <tr key={k} data-testid={'f73-res-' + k}><td><b>{label}</b></td><td className="n"><b data-testid={'f73-val-' + k}>{value}</b></td><td className="c6-note">{text}</td></tr>;
     return (
       <Sec title={t('ws.inv.results')} sub={t('ws.inv.results_sub')} testid="f73-results">
         <table className="c6-tbl"><thead><tr><th>{t('ws.inv.result')}</th><th className="n">{t('ws.inv.value')}</th><th>{t('ws.inv.options_in_force')}</th></tr></thead><tbody>
           {line('npv', 'NPV', cur + money0(an.npv), optText + ' · ' + inputComps.map(discNote).join(' · '))}
-          {line('irr', 'IRR', pct(an.irr), optText)}
-          {line('mirr', 'MIRR', pct(an.mirr), t('ws.inv.mirr_text', { fin: an.financeRate.toFixed(1), re: an.reinvestRate.toFixed(1) }))}
-          {line('payback', t('ws.inv.payback'), an.payback == null ? t('ws.inv.not_reached') : an.payback.toFixed(2) + ' ' + unit, an.paybackText + ' · ' + t('ws.inv.undiscounted'))}
+          {line('irr', 'IRR', pct(an.irr), an.irr == null ? why(an.irrInfo) : optText + (an.irrAnnual == null ? '' : ' · ' + t('ws.inv.irr_annual', { v: (Math.round(an.irrAnnual * 100) / 100).toFixed(2) })))}
+          {line('mirr', 'MIRR', pct(an.mirr), an.mirr == null ? why(an.mirrInfo) : t('ws.inv.mirr_text', { fin: an.financeRate.toFixed(1), re: an.reinvestRate.toFixed(1) }))}
+          {line('payback', t('ws.inv.payback'), an.payback == null ? t('ws.inv.not_reached') : an.payback.toFixed(2) + ' ' + unit, an.payback == null ? why(an.paybackInfo) : an.paybackText + ' · ' + t('ws.inv.undiscounted'))}
+          {line('dpayback', t('ws.inv.disc_payback'), an.discountedPayback == null ? t('ws.inv.not_reached') : an.discountedPayback.toFixed(2) + ' ' + unit, an.discountedPayback == null ? why(an.discountedPaybackInfo) : an.paybackText + ' · ' + t('ws.inv.discounted'))}
         </tbody></table>
         {hand ? <div className="c6-row" style={{ marginTop: 8, alignItems: 'flex-start' }} data-testid="f73-hand"><Chip kind={hand.matches ? 'good' : 'bad'}>{hand.matches ? t('ws.inv.matches_hand') : t('ws.inv.differs_hand')}</Chip><span className="c6-eq" style={{ flex: 1 }}>{hand.text}</span></div> : null}
         <div className="c6-note" style={{ marginTop: 6 }}>{t('ws.inv.rule_note')}</div>

@@ -69,6 +69,8 @@ jobs:
       - run: npm run test:netlify-auth
       # cluster c06: cost components, centres, materials, funding, investment (pure logic)
       - run: npm run test:ws-c06
+      # P1 NPV / IRR / MIRR / payback: pure DCF module, explicit statuses, PROJCALCIRR / MIRR / PAYBACK in the headless session
+      - run: npm run test:npv-irr
       # deploy kit: scripts parse, no secrets, compose / Caddy / workflow say what docs/ops/DEPLOY.md promises, serve.mjs, and (Docker here) the image builds and the container answers
       - run: npm run test:deploy
       # strict review 2026-10-05 (T-12-07): hostile XER / zip bomb, SSRF guard, auth rate limits, CSP / HSTS, CSRF, approver role
