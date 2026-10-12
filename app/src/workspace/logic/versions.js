@@ -240,6 +240,9 @@ export function testRestore(storage, E, id, now = Date.now()) {
 export async function restoreBackup(store, storage, E, id, { at = Date.now() } = {}) {
   const item = readIdx(storage).items.find(x => x.id === id); if (!item) throw new Error('Backup not found');
   const raw = JSON.parse(storage.getItem(BAK + '.' + id) || 'null'); if (!raw) throw new Error('Backup has no data');
+  return restoreRaw(store, E, item, raw, at);
+}
+async function restoreRaw(store, E, item, raw, at) {
   const row = (await store.projects()).find(p => p.id === item.pid); if (!row) throw new Error('Project ' + item.code + ' is no longer in this storage');
   const latest = row.cutoffs.reduce((a, b) => (a.cutoff_date >= b.cutoff_date ? a : b)), ver = Math.max(...row.cutoffs.map(x => x.ver)) + 1;
   const d = new Date(item.at), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
@@ -287,4 +290,56 @@ export function relinkOptions(baseline, backups, thisCode) {
 export async function relinkFromBackup(store, storage, E, project, baseline, backup, thisCode) {
   const cutoff = await restoreBackup(store, storage, E, backup.id);
   return { cutoff, project: withBaseline(project, { code: baseline.code || thisCode, version: cutoff.ver, storage: baseline.storage }) };
+}
+
+// ---------------------------------------------------------------- IndexedDB journal (NFR-006)
+// localStorage keeps ~5 MB and a project takes ~200 characters per activity, so above LAZY.rows (state/history.js) the 30 s autosave and the backup on save
+// go to IndexedDB. The autosave record has the localStorage shape, so reviveAutoSave / recoveryNote / the F05 recovery banner work unchanged.
+// `idb` is an IDBFactory (indexedDB; a fake in scripts/test-nfr-journal.mjs). Stores: 'data' = payloads, 'rec' = the list rows of backups (no payload).
+// ponytail: the write stringifies the whole project on the page thread (~0.3 s at 100k activities, every 30 s while dirty); a worker if that is felt.
+const JDB = 'airl.journal.v1';
+function jrun(idb, store, mode, fn) {
+  return new Promise((res, rej) => {
+    const o = idb.open(JDB, 1);
+    o.onupgradeneeded = () => { o.result.createObjectStore('data', { keyPath: 'key' }); o.result.createObjectStore('rec', { keyPath: 'key' }); };
+    o.onerror = o.onblocked = () => rej(o.error || new Error('journal blocked'));
+    o.onsuccess = () => {
+      const db = o.result;
+      try {
+        const tx = db.transaction(store, mode); let out;
+        const r = fn(tx.objectStore(store)); r.onsuccess = () => { out = r.result; };
+        tx.oncomplete = () => { db.close(); res(out); };
+        tx.onerror = tx.onabort = () => { db.close(); rej(tx.error || new Error('journal aborted')); };
+      } catch (e) { db.close(); rej(e); }
+    };
+  });
+}
+const jput = (idb, store, v) => jrun(idb, store, 'readwrite', os => os.put(v));
+const jdel = (idb, store, key) => jrun(idb, store, 'readwrite', os => os.delete(key));
+export async function journalAuto(idb, id, { project, startDate = null, edits = 0, labels = [], at = Date.now() }) {
+  try { await jput(idb, 'data', { key: 'auto.' + id, v: 1, at, edits, labels: labels.slice(-5), startDate, project: serializeProject(project) }); return true; } catch { return false; }
+}
+export async function journalReadAuto(idb, id) {
+  try { const r = await jrun(idb, 'data', 'readonly', os => os.get('auto.' + id)); return r && r.v === 1 && r.edits > 0 ? r : null; } catch { return null; }
+}
+export async function journalClearAuto(idb, id) { try { await jdel(idb, 'data', 'auto.' + id); return true; } catch { return false; } }
+// the backup of a version the localStorage backup could not hold; same row fields as makeBackup plus `key`, the newest BACKUP_MAX per project and the retention window
+export async function journalBackup(idb, { pid, code, cid, ver, label, project, startDate = null, at = Date.now(), trigger = 'save' }) {
+  try {
+    const text = serializeProject(project), key = 'bak.' + pid + '.' + cid + '.' + at;
+    const item = { key, pid, code, cid, ver, label, at, trigger: BACKUP_TRIGGERS.includes(trigger) ? trigger : 'save', activities: project.activities.length, bytes: text.length };
+    await jput(idb, 'data', { key, startDate, project: text });
+    await jput(idb, 'rec', item);
+    const mine = (await jrun(idb, 'rec', 'readonly', os => os.getAll())).filter(x => x.pid === pid).sort((a, b) => b.at - a.at);
+    for (const old of mine.filter((x, i) => i >= BACKUP_MAX || at - x.at > RETENTION_DAYS * 86400000)) { await jdel(idb, 'rec', old.key); await jdel(idb, 'data', old.key); }
+    return item;
+  } catch { return null; }
+}
+export async function journalBackups(idb, pid = null, now = Date.now()) {
+  try { return (await jrun(idb, 'rec', 'readonly', os => os.getAll())).filter(x => (pid == null || x.pid === pid) && now - x.at <= RETENTION_DAYS * 86400000).sort((a, b) => b.at - a.at); } catch { return []; }
+}
+export async function restoreJournalBackup(store, idb, E, key, { at = Date.now() } = {}) {
+  const item = (await jrun(idb, 'rec', 'readonly', os => os.get(key))), raw = item && await jrun(idb, 'data', 'readonly', os => os.get(key));
+  if (!item || !raw) throw new Error('Backup not found');
+  return restoreRaw(store, E, item, raw, at);
 }
