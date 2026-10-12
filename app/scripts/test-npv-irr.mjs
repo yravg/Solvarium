@@ -9,6 +9,8 @@ import * as D from '../src/workspace/logic/npvIrr.js';
 import * as FN from '../src/workspace/logic/finance.js';
 import * as K from '../src/workspace/logic/financeCommands.js';
 import * as E from '../src/engine/engine.js';
+import * as C from '../src/workspace/logic/costModel.js';
+import { spiderModelExt } from '../src/io/spiderModel.js';
 import { createSession } from '../src/workspace/logic/cmdSession.js';
 import { entryOf } from '../src/workspace/logic/cmdRegistry.js';
 import { SPIDER_DIR } from './fixtures.mjs';
@@ -46,6 +48,11 @@ eq(irr([100, 50]).status, 'noSignChange', 'all positive'); eq(irr([-1, -2]).stat
 ok(D.describe('irr', 'multiple', { roots: [10, 20] }).includes('10.00') && D.describe('irr', 'noSignChange').length > 10, 'every status has a text');
 for (const s of ['allZero', 'singleFlow', 'noSignChange', 'noRoot', 'multiple']) ok(/\S/.test(D.describe('irr', s, { roots: [1, 2] })), 'irr text ' + s);
 
+// review fix: two roots in one scan cell (and a root on a grid point) are found, not reported as 'noRoot' / a single IRR
+{ let r = irr([-1, 2.208, -1.218812]); eq(r.status, 'multiple', 'roots 10.2 % and 10.6 % share a 1 % cell'); near(r.roots[0], 10.2, 'root 10.2 %', 1e-6); near(r.roots[1], 10.6, 'root 10.6 %', 1e-6);
+  r = irr([-1, 6.1, -9.3]); eq(r.status, 'multiple', 'roots 200 % and 210 % share a x1.1 cell'); near(r.roots[0], 200, 'root 200 %', 1e-6); near(r.roots[1], 210, 'root 210 %', 1e-6);
+  r = irr([-1, 2.205, -1.2155]); eq(r.status, 'multiple', 'a root on a grid point (10 %) and one beside it (10.5 %)'); near(r.roots[0], 10, 'root 10 %', 1e-6); near(r.roots[1], 10.5, 'root 10.5 %', 1e-6); }
+
 // ---- MIRR
 { const f = [-1000, 300, 400, 500, 200], fv = 300 * 1.12 ** 3 + 400 * 1.12 ** 2 + 500 * 1.12 + 200; near(D.mirrSolve(f, 10, 12).rate, ((fv / 1000) ** (1 / 4) - 1) * 100, 'MIRR textbook (finance 10, reinvest 12)'); }
 near(D.mirrSolve([-100, 0, 121], 10, 10).rate, 10, 'MIRR with finance = reinvest = IRR is the IRR');
@@ -55,13 +62,18 @@ eq(D.mirrSolve([0, 0, 0], 8, 10).status, 'noNegative', 'all zeros');
 
 // ---- payback: simple and discounted
 near(D.paybackSolve([-100, 40, 40, 40]).at, 2.5, 'simple payback 2.5 periods'); eq(D.paybackSolve([-100, 40, 40, 40]).status, 'ok', 'ok');
-near(D.paybackSolve(tb).at, 3.25, 'textbook payback 3.25'); near(D.paybackSolve(tb, { at: 'start' }).at, 2.25, 'at start of period: a period earlier');
+near(D.paybackSolve(tb).at, 3.25, 'textbook payback 3.25'); near(D.paybackSolve(tb, { at: 'start' }).at, 3.25, 'the start / end option never moves the payback: elapsed periods from period 0');
 { const f = [-100, 50, 50, 50], pv = f.map((x, i) => x / 1.1 ** i); near(D.paybackSolve(f).at, 2, 'simple payback exactly 2');
   near(D.paybackSolve(pv).at, 2 + (100 - pv[1] - pv[2]) / pv[3], 'discounted payback 2.352...'); }
 eq(D.paybackSolve([-100, 10, 10]).status, 'never', 'never pays back'); eq(D.paybackSolve([-100, 10, 10]).at, null, 'no number');
 eq(D.paybackSolve([0, 0]).status, 'allZero', 'all zeros: no payback'); eq(D.paybackSolve([]).status, 'allZero', 'empty');
 { const f = [-100, 150, -200]; near(D.paybackSolve(f, { which: 'first' }).at, 100 / 150, 'first crossing'); eq(D.paybackSolve(f, { which: 'last' }).status, 'notHeld', 'last: the cumulative flow ends below zero'); }
 near(D.paybackSolve([20, -5, 0]).at, 0, 'positive first flow: paid back at once');
+// review fix: a payback below zero periods means nothing (it used to follow the t = i - 1 shift of the start-of-period convention)
+near(D.paybackSolve([-100, 150], { at: 'start' }).at, 2 / 3, 'start of period: 0.667 elapsed periods, not -0.333');
+near(D.paybackSolve([100, -50, 80], { at: 'start' }).at, 0, 'start of period, positive first flow: 0, not -1');
+ok(FN.analyse({ components: [{ name: 'X', rate: 5, flows: [-100, 150] }], at: 'start' }).payback >= 0, 'analyse(): payback is never negative');
+ok(FN.analyse({ components: [{ name: 'X', rate: 5, flows: [-100, 150] }], at: 'start' }).discountedPayback >= 0, 'analyse(): discounted payback is never negative');
 
 // ---- rate basis (ASSUMED conversion)
 near(D.periodRate(12, 'month'), (1.12 ** (1 / 12) - 1) * 100, 'complex annual -> month'); near(D.periodRate(12, 'month', 'simple'), 1, 'simple annual -> month = a / 12');
@@ -120,10 +132,64 @@ assert.throws(() => D.periodRate(5, 'week'), /period/); n++;
   const r2 = s2.run('PROJSETCOST (PERIOD : Y, USEDISCOUNT : N);\nPROJCALCPAYBACK ();\n');
   near(r2.reports[0].discountedPayback, r2.reports[0].payback, 'USEDISCOUNT : N: discounted payback = simple payback'); eq(r2.log[1].status, 'ok', 'the calculation itself has no warning (PROJSETCOST is a stub for its cost keys, so the run exits 1)');
   const s3 = createSession({ E, project: structuredClone(P), startDate: '2024-07-15' });
-  const r3 = s3.run('PROJSETPAYBACK (*, P, moment : N);\nPROJCALCPAYBACK ();\n'); near(r3.reports[0].payback, 3.25, 'last = first on a single crossing');
+  const r3 = s3.run('PROJSETPAYBACK (*, COMMON, moment : N);\nPROJCALCPAYBACK ();\n'); near(r3.reports[0].payback, 3.25, 'last = first on a single crossing');
   // no cash flow in the project: a visible warning, not a number
   const e = E.buildConstruction(); const s4 = createSession({ E, project: e, startDate: '2024-07-15' });
   const r4 = s4.run('PROJCALCIRR ();\n'); eq(r4.exit, 1, 'warning exit'); eq(r4.reports[0].irr, null, 'no IRR'); ok(r4.reports[0].irrStatus !== 'ok' && /IRR/.test(r4.log[0].warnings.join(' ')), 'the reason is a warning: ' + r4.log[0].warnings.join(' '));
+}
+
+// ---- review fixes: PROJSETNPV / PROJSETPAYBACK / CODEMIRR read the Spider code / type pair
+{
+  const typed = (cs) => (s) => ({ components: K.applyRules(cs, s) }), tbc = FN.textbookComponents(), run = (t) => K.runCommands(t, K.defaultSettings(), typed(tbc));
+  let r = run('PROJSETNPV (X, COMMON)'); eq(r.errors, [], 'the PRD names COMMON: PROJSETNPV (X, COMMON) is accepted'); ok(/not applied/.test(r.output[0]), 'and says it does not apply here: ' + r.output[0]);
+  r = run('PROJSETNPV (INV, D)'); ok(/type must be one of COMMON, COST/.test(r.errors[0]), 'the invented D / N / C reading is gone: ' + r.errors[0]);
+  r = run('PROJSETNPV (INV)'); ok(/needs \(code, type\)/.test(r.errors[0]), 'a missing type is an error');
+  r = run('PROJSETNPV (REC, COST); PROJCALCIRR ()'); eq(r.errors, [], 'COST selects a component'); ok(/^IRR = not defined/.test(r.output[1]), 'only the receipts are analysed: no sign change: ' + r.output[1]);
+  r = run('PROJSETNPV (INV, COST); PROJSETNPV (REC, COST); PROJSETNPV (REC, COST); PROJCALCIRR ()'); eq(r.settings.npv.length, 2, 'selections add up, a repeat is ignored'); ok(/^IRR = 15\.1\d %/.test(r.output[3]), 'both selected = the whole project');
+  r = run('PROJSETNPV (ZZZ, COST); PROJCALCIRR ()'); ok(/PROJSETNPV: no cost component ZZZ/.test(r.errors.join('|')), 'a selection that matches nothing is an error, not a silent fallback');
+  r = run('PROJSETPAYBACK (INV, COST, moment : Y); PROJCALCPAYBACK ()'); ok(/^Payback = not reached/.test(r.output[1]), 'payback of the investment alone: never: ' + r.output[1]);
+  r = run('PROJSETPAYBACK (REC, COST, moment : Y); PROJCALCPAYBACK ()'); ok(/^Payback = 1\.00 periods/.test(r.output[1]), 'payback of the receipts alone: the first flow is above zero: ' + r.output[1]);
+  r = run('PROJSETPAYBACK (*, COMMON, moment : Y); PROJCALCPAYBACK ()'); ok(/^Payback = 3\.25 periods/.test(r.output[1]), '* = the net of all components');
+  r = run('PROJSETPAYBACK (INV, Z, moment : Y)'); ok(/type must be one of/.test(r.errors[0]), 'PROJSETPAYBACK checks the type too');
+  const net = FN.analyse({ components: tbc }).net;
+  r = run('PROJSETCOST (CODEMIRR : INV, TYPEMIRR : COST); PROJCALCMIRR ()'); ok(/reinvest 8 %/.test(r.output[1]), 'CODEMIRR names the reinvestment component: ' + r.output[1]); near(FN.analyse({ components: tbc, mirrComp: 'INV' }).mirr, D.mirrSolve(net, 8, 8).rate, 'MIRR at reinvest = 8 %');
+  r = run('PROJSETCOST (CODEMIRR : ZZZ, TYPEMIRR : COST); PROJCALCMIRR ()'); ok(/CODEMIRR: no cost component ZZZ/.test(r.errors.join('|')), 'CODEMIRR that matches nothing is an error');
+  r = run('PROJSETCOST (TYPEMIRR : Q)'); ok(/TYPEMIRR must be one of/.test(r.errors[0]), 'TYPEMIRR is checked');
+  const cc = K.commandsFor(K.defaultSettings(), ['INV', 'REC']); ok(/PROJSETNPV \(INV, COST\)/.test(cc) && /PROJSETPAYBACK \(\*, COMMON, moment : Y\)/.test(cc), 'Copy commands writes the Spider pair');
+  eq(run(cc).errors, [], 'and the copy runs clean');
+}
+// the same through the headless session: per-project settings, quoted values, unknown keys
+{
+  const P = E.buildConstruction();
+  P.ext = { F73: { src: 'typed', typed: ['-10000, 0, 0, 0, 0, 0', '0, 2500, 3000, 3500, 4000, 2000'],
+    comps: [{ name: 'Investment', code: 'INV', rate: 8, capitalise: false, capRate: null }, { name: 'Receipts', code: 'REC', rate: 8, capitalise: true, capRate: 10 }], settings: { period: 'year' } } };
+  const notes = (r) => r.log.map(l => (l.notes || []).join(' ')).join(' | ');
+  const fresh = createSession({ E, project: structuredClone(P), startDate: '2024-07-15' }).run('PROJCALCIRR ();\n');
+  ok(/complex/.test(notes(fresh)), 'fresh session: complex: ' + notes(fresh));
+  // settings made on project B never reach project A (SETCURRPROJ), nor a project opened afterwards
+  const s = createSession({ E, project: structuredClone(P), startDate: '2024-07-15' });
+  const r = s.run('PROJSAVEAS (PA, 1, out);\nPROJSAVEAS (PB, 1, out);\nPROJSETCOST (PERIOD : Y, SIMPLE : Y);\nPROJCALCIRR ();\nSETCURRPROJ (PA);\nPROJCALCIRR ();\nSETCURRPROJ (PB);\nPROJCALCIRR ();\n');
+  const calc = r.log.filter(l => /^IRR/.test((l.notes || [])[0] || '')).map(l => l.notes[0]);
+  ok(calc.length === 3 && /simple/.test(calc[0]) && /complex/.test(calc[1]) && /simple/.test(calc[2]), 'B keeps its own settings, A does not inherit them: ' + calc.join(' | '));
+  eq(calc[1], /IRR[^\n]*/.exec(notes(fresh))[0], 'project A after SETCURRPROJ = a fresh session on A');
+  const q = createSession({ E, project: structuredClone(P), startDate: '2024-07-15' }).run('PROJSETNPV ("I,N", COST);\n');
+  ok(q.exit < 2 && /I,N/.test(notes(q)), 'a quoted code keeps its comma: ' + notes(q));
+  eq(createSession({ E, project: structuredClone(P), startDate: '2024-07-15' }).run('PROJSETCOST (FOO : 1);\n').exit, 2, 'an unknown PROJSETCOST key stops the script (as the registry key check)');
+  ok(entryOf('PROJSETNPV').status === 'stub' && entryOf('PROJSETPAYBACK').status === 'stub', 'PROJSETNPV / PROJSETPAYBACK are stubs: only COST types are applied');
+}
+
+// ---- review fix: a Spider file carries Discount / f_Capital per cost component and the analysis reads them (no F73 record saved)
+{
+  const sp = spiderModelExt({ costs: [{ Code: 'A', Name: 'A', Cost: '1', Discount: '12', f_Capital: 'Yes', f_UseInSched: 'Yes' }, { Code: 'B', Name: 'B', Cost: '1', Discount: '', f_Capital: 'No', f_UseInSched: 'Yes' }] }, { activities: [], resources: [] });
+  const A = sp.ext.F32.components.find(c => c.code === 'A'), B = sp.ext.F32.components.find(c => c.code === 'B');
+  eq([A.npvRate, A.capital, B.npvRate, B.capital, A.discount], [12, true, 0, false, 0], 'import: Discount -> npvRate, f_Capital -> capital; the price discount (cost totals) is untouched');
+  const mk = (rate, cap) => { const P = E.buildConstruction(), m = C.seedModel(P);
+    m.components = [{ id: 'X1', code: 'X1', name: 'Plant', basis: 'fixed', unitCost: 1, npvRate: rate, capital: cap, sched: true, risk: true, system: null }];
+    m.seq = 1; m.entries = [{ id: 'E1', comp: 'X1', kind: 'activity', obj: P.activities[0].id, fix: 1000, hour: null, vol: null, volume: null, fact: null }]; P.ext = { F32: m }; return P; };
+  const an = (P) => K.analyseProject(P, E.solveCPM(P), '2024-07-15', { ...K.defaultSettings(), period: 'month' }).result;
+  eq(an(mk(12, false)).financeRate, 12, 'a component with Discount 12 is analysed at 12 %, not at 8 %');
+  eq(an(mk(0, false)).financeRate, 8, 'no Spider cost options: the 8 % default stands');
+  const c = an(mk(0, true)); eq([c.financeRate, c.reinvestRate], [0, 0], 'a capitalised Spider component (Discount 0) is the reinvestment line at its own rate');
 }
 
 // ---- gate on the owner's real Spider exports

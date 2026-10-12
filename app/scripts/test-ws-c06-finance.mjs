@@ -77,7 +77,7 @@ function miniProject() {
   const irr = FN.irr(flows); near(FN.npv(flows, irr), 0, 'IRR is the rate where NPV is zero', 1e-6); near(irr, 15.1, 'IRR 15.10 %', 0.05);
   near(FN.mirr(flows, 8, 10), 12.83, 'MIRR 12.83 % (finance 8 %, reinvest 10 %)', 0.01);
   const fvPos = 2500 * 1.1 ** 4 + 3000 * 1.1 ** 3 + 3500 * 1.1 ** 2 + 4000 * 1.1 + 2000; near(FN.mirr(flows, 8, 10), ((fvPos / 10000) ** (1 / 5) - 1) * 100, 'MIRR by the textbook formula', 1e-9);
-  near(FN.payback(flows), 3.25, 'payback 3.25 years (first)'); near(FN.payback(flows, { at: 'start' }), 2.25, 'payback at start of period is a period earlier');
+  near(FN.payback(flows), 3.25, 'payback 3.25 years (first)'); near(FN.payback(flows, { at: 'start' }), 3.25, 'payback counts elapsed periods: the start / end option does not move it');
   const two = [-100, 150, -120, 200];
   near(FN.payback(two, { which: 'first' }), 100 / 150, 'first crossing inside period 1', 1e-9); near(FN.payback(two, { which: 'last' }), 2 + 70 / 200, 'last crossing: +50, -70, then +130 (crosses in period 3)', 1e-9);
   ok(FN.payback([-100, 10, 10]) === null, 'never pays back: null'); ok(FN.irr([100, 50]) === null && FN.irr([-1, -2]) === null, 'no sign change: no IRR'); ok(FN.mirr([-5], 8, 10) === null, 'single flow: no MIRR');
@@ -204,15 +204,15 @@ function miniProject() {
   const get = (s) => ({ components: K.applyRules(comps, s) });
   let r = K.runCommands('PROJSETCOST (PERIOD : Y, USEDISCOUNT : Y, SIMPLE : N, END : Y); PROJCALCIRR (); PROJCALCMIRR (); PROJCALCPAYBACK ();', K.defaultSettings(), get);
   eq(r.errors.length, 0, 'runs without errors: ' + r.errors.join('|')); ok(/IRR = 15\.1\d %/.test(r.output[1]), 'PROJCALCIRR ' + r.output[1]); ok(/MIRR = 12\.8\d %/.test(r.output[2]), 'PROJCALCMIRR ' + r.output[2]); ok(/Payback = 3\.25 periods/.test(r.output[3]), 'PROJCALCPAYBACK ' + r.output[3]);
-  r = K.runCommands('PROJSETCOST (PERIOD : Q, SIMPLE : Y, END : N); PROJSETPAYBACK (*, P, moment : N)', K.defaultSettings(), get); eq(r.settings.period, 'quarter', 'period Q'); eq(r.settings.method, 'simple', 'simple'); eq(r.settings.at, 'start', 'END N = start of period'); eq(r.settings.payback, 'last', 'moment N = last date');
+  r = K.runCommands('PROJSETCOST (PERIOD : Q, SIMPLE : Y, END : N); PROJSETPAYBACK (*, COMMON, moment : N)', K.defaultSettings(), get); eq(r.settings.period, 'quarter', 'period Q'); eq(r.settings.method, 'simple', 'simple'); eq(r.settings.at, 'start', 'END N = start of period'); eq(r.settings.payback, 'last', 'moment N = last date');
   r = K.runCommands('PROJSETCOST (BOGUS : 1); PROJSETCOST (PERIOD : X); PROJSETNPV (REC, Z); PROJNOPE (); PROJSETCOST (END : maybe)', K.defaultSettings(), get); eq(r.errors.length, 5, 'five bad lines, five errors: ' + r.errors.join(' | '));
-  r = K.runCommands('PROJSETCOST (PF : 1.1, CODEEVA : AC, TYPEEVA : 2, CALCEVA : Y, DEFPF : 1, CODEMIRR : REC, TYPEMIRR : C)', K.defaultSettings(), get); eq(Object.keys(r.settings.extra).length, 7, 'the 11 keys are accepted (7 stored beyond the four options)');
-  r = K.runCommands('PROJSETNPV (INV, N); PROJSETNPV (REC, C)', K.defaultSettings(), get); eq(r.settings.rules.INV, 'N', 'PROJSETNPV rule'); const ap = K.applyRules(comps, r.settings); eq(ap[0].rate, 0, 'N = not discounted'); eq(ap[1].capitalise, true, 'C = capitalise');
+  r = K.runCommands('PROJSETCOST (PF : 1.1, CODEEVA : AC, TYPEEVA : 2, CALCEVA : Y, DEFPF : 1, CODEMIRR : REC, TYPEMIRR : COST)', K.defaultSettings(), get); eq(Object.keys(r.settings.extra).length, 7, 'the 11 keys are accepted (7 stored beyond the four options)');
+  r = K.runCommands('PROJSETNPV (INV, COST); PROJSETNPV (X, COMMON)', K.defaultSettings(), get); eq(r.settings.npv.map(f => f.code + ':' + f.type).join(), 'INV:COST,X:COMMON', 'PROJSETNPV (code, type) keeps the Spider pair'); const ap = K.applyRules(comps, r.settings); eq(ap.map(c => c.code).join(), 'INV', 'COST selects the component');
   r = K.runCommands('PROJSETCOST (USEDISCOUNT : N); PROJCALCNPV ()', K.defaultSettings(), get); ok(/NPV = 5000\.00/.test(r.output[1]), 'no discounting: NPV is the plain sum ' + r.output[1]);
   const txt = K.commandsFor({ period: 'month', method: 'simple', at: 'start', payback: 'last', useDiscount: true }, ['INV']); ok(/PERIOD : M/.test(txt) && /SIMPLE : Y/.test(txt) && /END : N/.test(txt) && /moment : N/.test(txt) && /PROJCALCIRR/.test(txt), 'copy commands reproduce the options');
   const rt = K.runCommands(txt, K.defaultSettings(), get); eq(rt.settings.period, 'month', 'round trip period'); eq(rt.settings.at, 'start', 'round trip at'); eq(rt.errors.length, 0, 'round trip runs clean: ' + rt.errors.join('|'));
-  const cc = K.commandsFor(K.defaultSettings(), [{ code: 'INV', capitalise: false }, { code: 'REC', capitalise: true }]); ok(/PROJSETNPV \(INV, D\)/.test(cc) && /PROJSETNPV \(REC, C\)/.test(cc), 'a capitalised component is written as C, so running the default script changes nothing');
-  const same = K.runCommands(cc, K.defaultSettings(), get); eq(K.applyRules(comps, same.settings)[1].capitalise, true, 'the default script keeps the capitalisation');
+  const cc = K.commandsFor(K.defaultSettings(), [{ code: 'INV', capitalise: false }, { code: 'REC', capitalise: true }]); ok(/PROJSETNPV \(INV, COST\)/.test(cc) && /PROJSETNPV \(REC, COST\)/.test(cc), 'the default script selects every component');
+  const same = K.runCommands(cc, K.defaultSettings(), get); eq(K.applyRules(comps, same.settings).map(c => c.code).join(), 'INV,REC', 'so running it changes nothing');
   eq(K.parseCommands('PROJCALCIRR(); // note\nPROJCALCMIRR ();').length, 2, 'comments and spacing');
 }
 

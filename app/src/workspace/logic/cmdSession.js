@@ -84,7 +84,7 @@ export function createSession(env = {}) {
   const readText = (p) => { const b = readB(p); return b ? dec(b) : null; };
 
   const cur = () => S.project || fail('no open project: CREATEPROJFILE or OPENFILE first');
-  const openProject = (P, code, ver) => { S.project = P; S.code = String(code || P.key || 'PROJ'); S.ver = String(ver || '1'); S.open[S.code] = { project: P, ver: S.ver }; S.plan = null; S.cost = null; S.fin = null; S.monitor = { include: null, rows: null }; };
+  const openProject = (P, code, ver) => { S.project = P; S.code = String(code || P.key || 'PROJ'); S.ver = String(ver || '1'); S.open[S.code] = { project: P, ver: S.ver }; S.plan = null; S.cost = null; S.monitor = { include: null, rows: null }; };
   const edit = (fn) => { const P = cur(), Q = fn({ ...P }) || P; const sync = syncSpiderSource(Q); S.project = sync.project; if (S.code && S.open[S.code]) S.open[S.code].project = S.project; S.plan = null; S.cost = null; return sync; };
   const calOf = (P) => P.calendars[P.defaultCal];
   const std = () => { const P = S.project; return { CurrentDate: fmtScriptDate(new Date(now())), DataDate: P ? fmtScriptDate(new Date(Date.parse(P.startDate + 'T00:00:00Z') + (P.dataDate | 0) * DAY)) : '', ProjCode: S.code || '' }; };
@@ -352,18 +352,18 @@ export function createSession(env = {}) {
     },
   };
   for (const n of ['PROJSETCOST', 'PROJSETSCHEDCOST', 'PROJSETSCHEDCOSTCENT', 'PROJSETSCHEDMAT', 'PROJSETSCHEDMATCENT', 'PROJSETSCHEDMATSET']) KNOWN[n] = (st) => { Object.assign(S.fileOptions, st.opts); return { notes: ['options kept'] }; };
-  // investment analysis (F73): the three set commands change one settings object (S.fin, starting from the project's F73 settings), the three calculations read it
+  // investment analysis (F73): the three set commands change one settings object per open project (starting from its F73 settings), the three calculations read it
+  // the settings belong to the open project (S.open[code].fin): another project, a re-open or a close never inherits them
   const finSet = (st) => {
-    const P = cur(), base = S.fin || K.normalizeInvestment(P.ext && P.ext.F73, P).settings;
-    const args = [...st.pos, ...st.optKeys.map(k => k + ' : ' + st.opts[k])].join(', ');
-    const r = K.runCommands(st.name + ' (' + args + ')', base, () => ({ components: [] })); if (r.errors.length) fail(r.errors.join('; '));
-    S.fin = r.settings; return { notes: r.output };
+    const P = cur(), o = S.open[S.code], r = K.applySet(st.name, st.pos, st.opts, (o && o.fin) || K.normalizeInvestment(P.ext && P.ext.F73, P).settings);
+    if (r.errors.length) fail(r.errors.join('; '));
+    if (o) o.fin = r.settings; return { notes: r.output };
   };
   KNOWN.PROJSETCOST = (st) => { Object.assign(S.fileOptions, st.opts); return finSet(st); };
   KNOWN.PROJSETNPV = finSet; KNOWN.PROJSETPAYBACK = finSet;
   const invest = (name, pick) => () => {
     const P = cur(), cpm = E.solveCPM(P); if (!cpm.ok) fail('CPM failed: ' + (cpm.error || 'logic loop'));
-    const { settings, result: r } = K.analyseProject(P, cpm, P.startDate, S.fin), line = K.resultLine(name, r, settings), [value, info] = pick(r);
+    const { settings, result: r } = K.analyseProject(P, cpm, P.startDate, S.open[S.code] && S.open[S.code].fin), line = K.resultLine(name, r, settings), [value, info] = pick(r);
     return { report: value, warnings: info.status === 'ok' ? [] : [line], notes: [line] };
   };
   KNOWN.PROJCALCIRR = invest('PROJCALCIRR', r => [{ irr: r.irr, irrStatus: r.irrInfo.status, roots: r.irrInfo.roots, irrAnnual: r.irrAnnual }, r.irrInfo]);

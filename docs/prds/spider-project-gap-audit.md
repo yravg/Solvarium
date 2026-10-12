@@ -38,7 +38,7 @@ Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/pla
 
 | ID | Pri | Status | Requirement | Gap |
 |---|---|---|---|---|
-| SCR-003 | P1 | partial | Every GUI calculation, import/export, monitoring and structure operation has a script command; GUI-only gaps in Spider (skill fixing, resource dependencies, LOB | PROJCALCIRR, PROJCALCMIRR, PROJCALCPAYBACK, PROJSETNPV, PROJSETPAYBACK implemented 2026-10-12 (npvIrr.js, test:npv-irr). Unsupported: PROJCALCPROB, PROJCALCPROBMC, PROJPORTFOLIODISTRIBUTE*, PROJTRUNCATE, PROJCONSOLIDATEPHASE, PROJDISTRIBUTEPHASE, PROJCREATEPAYMENTPHASE, SETDISTRPROJ, SETPROJMERGEOPTIONS. Stubs: PROJCALCEVA, PROJRECREATETRENDVAR, PROJSETCOST/SCHEDCOST/SCHEDMA |
+| SCR-003 | P1 | partial | Every GUI calculation, import/export, monitoring and structure operation has a script command; GUI-only gaps in Spider (skill fixing, resource dependencies, LOB | PROJCALCIRR, PROJCALCMIRR, PROJCALCPAYBACK run (2026-10-12, npvIrr.js, test:npv-irr; textbook formulas, readings marked ASSUMED, no Spider number to compare with); PROJSETNPV and PROJSETPAYBACK are stubs (the PRD cuts off the list of type values: only COST is applied). Unsupported: PROJCALCPROB, PROJCALCPROBMC, PROJPORTFOLIODISTRIBUTE*, PROJTRUNCATE, PROJCONSOLIDATEPHASE, PROJDISTRIBUTEPHASE, PROJCREATEPAYMENTPHASE, SETDISTRPROJ, SETPROJMERGEOPTIONS. Stubs: PROJCALCEVA, PROJRECREATETRENDVAR, PROJSETCOST/SCHEDCOST/SCHEDMA |
 | CMP-004 | P2 | partial | Project truncation for a period (snapshot project). | Script command PROJTRUNCATE unsupported |
 
 ### ENG (36)

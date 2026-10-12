@@ -40,7 +40,7 @@ export default function F73Window({ api }) {
   const comps = ext.comps;
   const flowsOf = () => K.investmentComponents(ext, st, { project, expense, rows, plan });
   const inputComps = React.useMemo(() => K.applyRules(flowsOf(), st), [ext, rows, plan, expense]); // eslint-disable-line react-hooks/exhaustive-deps
-  const an = React.useMemo(() => FN.analyse({ components: inputComps, period: st.period, method: st.method, at: st.at, payback: st.payback, rateBasis: st.rateBasis }), [inputComps, st]);
+  const an = React.useMemo(() => FN.analyse({ components: inputComps, ...K.optsOf(st) }), [inputComps, st]);
   const hand = FN.handCalculation(an);
   if (!ctx) return <div className="c6" data-testid="f73"><div className="c6-body"><div className="c6-note">{t('ws.cost.no_schedule')}</div></div></div>;
   const unit = st.period === 'month' ? t('ws.inv.u_month') : st.period === 'quarter' ? t('ws.inv.u_quarter') : t('ws.inv.u_year');
