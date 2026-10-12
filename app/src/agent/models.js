@@ -249,7 +249,7 @@ function activityLines(project, chips, cpm, cap = 150) {
  * knowledge network + lessons + template hint + agent pack. `brain` is the
  * App's buildBrain output (may be null), `cpm` a solved schedule (optional).
  */
-export function buildGrounding({ project, message, projectCode = '', brain = null, lessons = [], trainVersion = '', cpm = null }) {
+export function buildGrounding({ project, message, projectCode = '', brain = null, lessons = [], memory = [], trainVersion = '', cpm = null }) {
   const chips = collectChips(project, message);
   const summary = buildProjectSummary(project).text;
   const cls = classifyQuery(message);
@@ -278,6 +278,7 @@ export function buildGrounding({ project, message, projectCode = '', brain = nul
     + block('MENTIONED', chips.map(c => `${c.kind}:${c.id}${c.label && c.label !== c.id ? ' (' + c.label + ')' : ''}`).join(', '))
     + block('KNOWLEDGE NETWORK', netLines.join('\n'))
     + block('EARLIER ON THIS SCOPE', lessons.slice(-add.maxLessons).map(l => `${new Date(l.when).toISOString().slice(0, 10)} · ${l.project} · ${l.request} → ${l.impact}`).join('\n'))
+    + block('EARLIER ON SIMILAR PROJECTS', memory.slice(0, 3).join('\n'))
     + block('TEMPLATE HINT', cls.templateId !== 'understanding-request' ? `${cls.templateId} — ${cls.template ? cls.template.description : ''}` : ''),
   ].filter(s => s != null).join('\n').trim();
   return { system, chips, template: cls.templateId, lessons };
