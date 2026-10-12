@@ -4,6 +4,7 @@
 //   pageSizePx(paper, orientation)  the sheet in px: floor(mm x 96 / 25.4), A3 landscape 1587 x 1122 (= svgExport PAGE_W.A3)
 //   normalizeSetup(s)               unknown paper -> A3, unknown orientation -> landscape, margins 0..50 mm (one decimal), fit N >= 1, header / footer {left, center, right}
 //   printable(setup)                the room inside margins and bands (header and footer take 8 mm each when they hold any text)
+//   layout / filter                 the id of a saved Gantt layout and the name of a saved F24 filter the print applies ('' = none; printView.js)
 //   logo                            a small image (png / jpeg / gif / svg) as a data URL, shown at the left of the header band; anything else is dropped (LOGO_MAX chars)
 //   expandTokens(str, ctx)          {project} {page} {pages} {date} {datadate}; an unknown token stays as written
 //   planPages(setup, content)       scale, room, the columns (across), the bands of rows (down, with the legend flag) and the numbered pages
@@ -23,6 +24,7 @@ const sheetMm = (paper, orientation) => { const [w, h] = MM[paper] || MM.A3; ret
 export function pageSizePx(paper, orientation) { const [w, h] = sheetMm(paper, orientation); return { w: px(w), h: px(h) }; }
 
 const clampMm = (v) => { const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN); return Number.isFinite(n) ? Math.round(Math.min(50, Math.max(0, n)) * 10) / 10 : 10; };
+const ref = (v) => (typeof v === 'string' ? v.slice(0, 80) : ''); // a saved Gantt layout id / F24 filter name (printView.js)
 const trio = (o) => ({ left: String((o && o.left) || ''), center: String((o && o.center) || ''), right: String((o && o.right) || '') });
 
 export function normalizeSetup(s) {
@@ -33,6 +35,7 @@ export function normalizeSetup(s) {
     fit: { mode: f.mode === 'pages' ? 'pages' : 'actual', n: Math.max(1, Math.floor(Number(f.n)) || 1) },
     header: trio(x.header), footer: trio(x.footer), legendLast: x.legendLast !== false, repeatHead: x.repeatHead !== false,
     logo: typeof x.logo === 'string' && x.logo.length <= LOGO_MAX && LOGO.test(x.logo) ? x.logo : '',
+    layout: ref(x.layout), filter: ref(x.filter),
   };
 }
 
