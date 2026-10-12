@@ -26,7 +26,7 @@
 //   super reserve        = w_plain(SuperLF) - w_plain(EF), where SuperLF is a backward pass that ignores SS / SF links:
 //                          FS successor: LS(s) - lag;  FF successor: SuperLF(s) - lag (accumulates);  none: project finish; capped by FinDir.
 //     SuperNeg (own)     = the same with the successor's normal late finish LF(s) instead of SuperLF(s) (no accumulation)
-//   zero-duration activities have no super / flex reserve; a hammock (no successor) has super / flex / free = finish - EF in its plain calendar
+//   zero-duration activities have no super / flex reserve (an isolated one, no link at all, reserves finish - EF); a hammock (no successor) has super / flex / free = finish - EF in its plain calendar
 //   (its free float is that, capped by its total float)
 //   critical             TF <= 0.01 h, critical type 'P' (logic) or 'M' (negative float: a FinDir = NLT that cannot be met; SCH-003, probes CPM20_FNL / CPM48_FNL_pred_chain)
 //   NumDays              days with working time in [ES, EF); f_ReservNumDays in [ES, LS); f_ReservFinNumDays in [EF, LF) (effective calendar)
@@ -102,6 +102,20 @@ export function spiderFloatSet(net, base) {
     SLF[i] = a; NLF[i] = b;
   }
 
+  // A start-to-start link with a VOLUME lag moves with the predecessor's duration (start + k x duration): stretching the predecessor's finish by e moves the successor by k x e,
+  // so the successor's room (to its early start for flex, to its late start for super) bounds e / k. ASSUMED beyond a driving link (probes CPM10, CPM34: room 0, super and flex 0).
+  const volStretch = (i, pc, at) => {
+    // only when every successor link is start-to-start: a finish-driven link (client exports: SS plus FF volume pairs) bounds the finish itself
+    if (!succ[i].length || succ[i].some((l) => l.type !== 'SS')) return null;
+    let m = null;
+    for (const l of succ[i]) {
+      if (!(l.volK > 0) || at[l.to] == null) continue;
+      const v = (pc.idx(at[l.to]) - pc.idx(shift(ES[i], l.lag, lagCal(l)))) / l.volK;
+      m = m == null ? v : Math.min(m, v);
+    }
+    return m;
+  };
+  const capBy = (v, m) => (m == null ? v : Math.min(v, m));
   const rows = new Array(n).fill(null);
   for (let i = 0; i < n; i++) {
     if (!has(i)) continue;
@@ -141,18 +155,21 @@ export function spiderFloatSet(net, base) {
     if (isHam) {
       const v = pc.idx(finish) - pc.idx(EF[i]);
       row.super = row.superOwn = row.flexFin = row.flexStart = v;
-    } else if (isMs) {
-      row.super = row.superOwn = row.flexFin = row.flexStart = 0;
+    } else if (isMs && String(t.spider ? t.spider.dph : 'Milestone') !== 'Duration') { // a Milestone-type activity; a Duration activity of length 0 keeps its reserves (probe CPM17_hour_round)
+      // an isolated milestone (no link at all: a stock / funding date) reserves up to the project finish like a hammock (probes MAT02, COST02: Super = FlexFin = finish - EF); one with a link keeps 0
+      row.super = row.superOwn = row.flexFin = succ[i].length || pred[i].length ? 0 : pc.idx(finish) - pc.idx(EF[i]);
+      row.flexStart = 0;
     } else {
-      row.super = pc.idx(SLF[i]) - pc.idx(EF[i]);
-      row.superOwn = pc.idx(NLF[i]) - pc.idx(EF[i]);
+      const lateRoom = volStretch(i, pc, LS);
+      row.super = capBy(pc.idx(SLF[i]) - pc.idx(EF[i]), lateRoom);
+      row.superOwn = capBy(pc.idx(NLF[i]) - pc.idx(EF[i]), lateRoom);
       let f = null;
       for (const l of succ[i]) {
         if (l.type !== 'FS' && l.type !== 'FF') continue;
         const v = pc.idx(l.type === 'FS' ? ES[l.to] : EF[l.to]) - pc.idx(shift(EF[i], l.lag, lagCal(l)));
         f = f == null ? v : Math.min(f, v);
       }
-      row.flexFin = f == null ? pc.idx(finish) - pc.idx(EF[i]) : f;
+      row.flexFin = capBy(f == null ? pc.idx(finish) - pc.idx(EF[i]) : f, volStretch(i, pc, ES));
       let g = null;
       for (const l of pred[i]) {
         if (l.type !== 'FS' && l.type !== 'SS') continue;
@@ -161,6 +178,8 @@ export function spiderFloatSet(net, base) {
       }
       // no FS / SS predecessor: 0 without any predecessor, else (only FF / SF links) the distance to the project start (the data date)
       if (g == null && pred[i].length && net.dataDate != null) g = net.dataDate;
+      // an activity slid late by its ALAP flag (base.es0 = its ASAP start) measures its flex start from there
+      if (g == null && base.es0 && base.es0[i] != null) g = base.es0[i];
       row.flexStart = g == null ? 0 : Math.max(0, pc.idx(ES[i]) - pc.idx(g));
     }
     // hours and days: total / finish float in the effective mean day, everything else in the plain mean day
@@ -169,7 +188,8 @@ export function spiderFloatSet(net, base) {
     row.finFloatH = H(row.finFloat); row.finFloatD = row.finFloatH / effDay;
     for (const k of ['free', 'flexStart', 'flexFin', 'super', 'superOwn']) { row[k + 'H'] = H(row[k]); row[k + 'D'] = row[k + 'H'] / plainDay; }
     row.critical = row.tf <= (o.criticalUnits != null ? o.criticalUnits : Math.floor(CRIT_H * U + 1e-9));
-    row.critType = row.critical ? (row.tf < 0 ? 'M' : 'P') : null; // M: critical through a deadline (an NLT / FinDir that cannot be met: negative float), P: critical through the logic
+    // Academy 23.08 writes f_Critical=1 for a critical hammock but leaves f_CritType blank (probe CPM22; Spider v26.10 leaves both blank: an edition difference, not modelled)
+    row.critType = row.critical && !isHam ? (row.tf < 0 ? 'M' : 'P') : null; // M: critical through a deadline (an NLT / FinDir that cannot be met: negative float), P: critical through the logic
     // calendar days
     row.numDays = isMs ? 0 : workDays(ec, ES[i], EF[i]);
     row.reservNumDays = row.tf > 0 ? workDays(ec, ES[i], LS[i]) : 0;
@@ -184,18 +204,21 @@ const LITE_BLANK = ['f_ReservNumDays', 'f_ReservFinNumDays', 'ReservSuperH', 'Re
 // the numbers of a row under the names of Spider's ProjTabJSONExport (hours, days); negative families signed, the plain ones clipped at 0
 export function spiderExportFields(r) {
   if (!r) return null;
-  const pos = (x) => Math.max(0, x);
+  const pos = (x) => Math.max(0, x), sg = (x) => (r.backward && x >= 0 ? 0 : x); // r.backward (timeCpm solveSpiderPlaced): the signed f_ReservNeg fields are blank unless negative
   if (r.lite) return { ...Object.fromEntries(LITE_BLANK.map(k => [k, ''])), Reserv: pos(r.tfH), ReservD: pos(r.tfD), ReservFinH: pos(r.finFloatH), ReservFinD: pos(r.finFloatD), f_Critical: r.critical ? '1' : '', NumDays: r.numDays }; // without floats: the rest stays blank, as in Spider
-  return {
+  const x = {
     Reserv: pos(r.tfH), ReservD: pos(r.tfD), f_ReservNumDays: r.reservNumDays,
     ReservFinH: pos(r.finFloatH), ReservFinD: pos(r.finFloatD), f_ReservFinNumDays: r.reservFinNumDays,
     ReservSuperH: pos(r.superH), ReservSuperD: pos(r.superD),
     f_ReservSuperNegH: r.superOwnH, f_ReservSuperNegD: r.superOwnD,
-    f_ReservNegFinH: r.finFloatH, f_ReservNegFinD: r.finFloatD, f_ReservNegStartH: r.hammock ? 0 : r.tfH, f_ReservNegStartD: r.hammock ? 0 : r.tfD, // not written for a hammock
+    f_ReservNegFinH: sg(r.finFloatH), f_ReservNegFinD: sg(r.finFloatD), f_ReservNegStartH: r.hammock ? 0 : sg(r.tfH), f_ReservNegStartD: r.hammock ? 0 : sg(r.tfD), // not written for a hammock
     f_FreeReservH: r.freeH, f_FreeReservD: r.freeD,
     f_FlexFinH: pos(r.flexFinH), f_FlexFinD: pos(r.flexFinD), f_FlexStartH: pos(r.flexStartH), f_FlexStartD: pos(r.flexStartD),
     f_Critical: r.critical ? '1' : '', f_CritType: r.critType || '', NumDays: r.numDays,
   };
+  // WITHOUTFLOAT Y (r.withoutFloat, probe MODE09): Spider keeps only the total / finish float, NumDays, critical and DRAG; Super, Flex, Free, signed and CritType columns are blank (null)
+  if (r.withoutFloat) for (const k of Object.keys(x)) if (/^(ReservSuper|f_ReservSuperNeg|f_ReservNeg|f_FreeReserv|f_Flex)/.test(k) || k === 'f_CritType') x[k] = null;
+  return x;
 }
 
 // Duration of a set of activities (the project, a WBS node): the working time during which at least one of them is being worked on, each

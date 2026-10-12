@@ -236,9 +236,17 @@ function decodeRows(d, t, keyname) {
       const b0 = rec.marker[0], dbl = 'f_Double' in row;
       const mv = { TypeSF: ['Finish-Start', 'Start-Start', 'Finish-Finish', 'Start-Finish'][(b0 >> 4) & 3], LagType: b0 & 1 ? 'Volume' : 'Time',
         LagUnit: b0 & 1 ? (b0 & 2 ? '% of volume' : 'Unit of volume') : (b0 & 2 ? 'Day' : 'Hour'), Severity: b0 & 4 ? 'Strict' : 'Not earlier than' };
+      // a dependency Spider generated in a levelling (f_ResourLink Yes, not used in scheduling): byte 0 bit 6 and byte 1 bit 0 (+ AssIndex 20000), set on all
+      // 12 such links of Bridge_link.001 and on no other link of the 159 probe files. ASSUMED: one sample file, so which bit is which flag cannot be separated.
+      if (b0 & 0x40) mv.f_ResourLink = 'Yes';
+      if (rec.marker[1] & 0x01) mv.f_UseInSched = 'No';
       for (const [f, v] of Object.entries(mv)) if (!(f in row)) row[f] = v;
       row.f_Double = dbl ? 'Yes' : 'No';
-    } else if (keyname === 'assigns') row.Variable = rec.marker[0] & 0x02 ? 'Yes' : 'No';
+      if (dbl && !('f_LagUnit2' in row)) row.f_LagUnit2 = mv.LagUnit; // ASSUMED: an absent second unit equals the first (CPM27: both Day, export f_LagUnit2 Day; the knowledge default Hour is wrong there)
+    } else if (keyname === 'assigns') {
+      row.Variable = rec.marker[0] & 0x02 ? 'Yes' : 'No';
+      if (!('Load' in row)) row.Load = '0'; // no Load stored: Spider reports LoadPlan 0 and the assignment books nothing (probes RSC09 / RSC40 / RSC41)
+    }
     if (row.DPH === undefined) delete row.DPH;
     for (const k of ['tag_1_5', 'tag_2_5', 'tag_19_5']) delete left[k];
     return { row, user, left, blob: blobInts(rec.blob), marker: rec.marker };
@@ -264,6 +272,7 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
     scenario_projects: [0x6b, 0x177, 0x17a].filter((t) => pt.has(t)).map((t) => ptag(t)) };
   const proj = { Code: ptag(0x47) || String(opts.name || '').split('.')[0], Version: String(ptag(0x43, pr.formatVersion)), Name: ptag(0x2) || pr.projectName };
   if (pt.has(0x53)) proj.CurTime = ptag(0x53);
+  if (pt.has(0x54)) proj.DirTime = ptag(0x54); // target finish, unix seconds like CurTime (probes CPM24 / MODE02)
   if (pt.has(0x269)) proj.dataChanged = ptag(0x269);
   out.project = proj;
   for (const st of ['wbs', 'rbs', 'obs', 'mbs']) out[st] = [{ Code: 'struct_main', Name: 'Structure Main' }];
@@ -328,7 +337,7 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
   // weeks -> days ; calendars -> weekCode / exceptions
   const days = [];
   for (const r of named.weeks || []) {
-    const bl = r.blob, w = r.row, secs = bl.slice(3), tot = {};
+    const bl = r.blob, w = r.row, secs = bl.slice(3), tot = {}, split = new Set();
     if (!secs.length) { // no seconds blob: the working time is stored as text, e.g. MonTime = " 8:00 - 18:00; "
       WEEKDAYS.forEach((wd, dn) => {
         for (const m of String(w[wd + 'Time'] ?? '').matchAll(/(\d+):(\d\d)\s*-\s*(\d+):(\d\d)/g)) days.push({ WeekCode: w.Code ?? '', DayNumber: String(dn + 1), Start: hm(+m[1] * 3600 + +m[2] * 60), Fin: hm(+m[3] * 3600 + +m[4] * 60) });
@@ -338,13 +347,17 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
       const s0 = secs[i], s1 = secs[i + 1];
       let spans;
       if (mod(s0, 86400) === 0 && s1 - s0 >= 7 * 86400 && mod(s1, 86400) === 0) spans = [1, 2, 3, 4, 5, 0, 6].map((dn) => [dn, 0, 86400]); // continuous week
-      else { const dn = Math.floor(s0 / 86400); spans = [[dn, mod(s0, 86400), s1 - dn * 86400]]; }
+      else {
+        const dn = Math.floor(s0 / 86400), a0 = mod(s0, 86400), a1 = s1 - dn * 86400;
+        // a shift across midnight (Mon 20:00-28:00) is two day rows in Spider's own export (Mon 20:00-24:00, Tue 00:00-04:00) and the week hours follow the split
+        if (a1 > 86400) { spans = [[dn, a0, 86400], [(dn + 1) % 7, 0, a1 - 86400]]; split.add(dn).add((dn + 1) % 7); } else spans = [[dn, a0, a1]];
+      }
       for (const [dn, a0, a1] of spans) {
         days.push({ WeekCode: w.Code ?? '', DayNumber: String(dn + 1), Start: hm(a0), Fin: hm(a1) });
         tot[dn] = (tot[dn] || 0) + (a1 - a0) / 3600;
       }
     }
-    for (const [dn, h] of Object.entries(tot).sort((a, c) => a[0] - c[0])) if (!(WEEKDAYS[mod(+dn, 7)] in w)) w[WEEKDAYS[mod(+dn, 7)]] = fmtNum(h);
+    for (const [dn, h] of Object.entries(tot).sort((a, c) => a[0] - c[0])) if (split.has(+dn) || !(WEEKDAYS[mod(+dn, 7)] in w)) w[WEEKDAYS[mod(+dn, 7)]] = fmtNum(h);
   }
   out.days = days;
   const calExc = [], excRows = named.excepts || [];
@@ -403,10 +416,12 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
       for (const [m, vals] of Object.entries(r.left.mats || {})) {
         const o = mk(r.row, matCode(+m)), plan = vals[0x1001], fact = vals[0x2001];
         for (const [t, k] of [[0x3401, 'Hour'], [0x3441, 'HourPes'], [0x3481, 'HourExp'], [0x34C1, 'HourOpt'], [0x4401, 'PerVolume'], [0x4441, 'PerVolumePes'], [0x4481, 'PerVolumeExp'], [0x44C1, 'PerVolumeOpt']]) if (t in vals) o[k] = fmtNum(vals[t]);
-        if (plan !== undefined) o.Plan = fmtNum(plan);
+        // 0x0001 Fix input (a supply is a negative Fix, probes MAT02..MAT05): a file that stores only the input has no Plan, the planned amount is then the Fix
+        for (const [t, k] of [[1, 'Fix'], [65, 'FixPes'], [129, 'FixExp'], [193, 'FixOpt']]) if (t in vals) o[k] = fmtNum(vals[t]);
+        if (plan !== undefined) o.Plan = fmtNum(plan); else if (1 in vals) o.Plan = o.Fix;
         if (fact !== undefined) o.Fact = fmtNum(fact);
-        o.Total = fmtNum((plan ?? 0) + (fact ?? 0));
-        if (plan !== undefined || fact !== undefined || 0x3401 in vals || 0x4401 in vals) rows.push(o);
+        o.Total = fmtNum((plan ?? vals[1] ?? 0) + (fact ?? 0));
+        if (plan !== undefined || fact !== undefined || 1 in vals || 0x3401 in vals || 0x4401 in vals) rows.push(o);
       }
     }
     return rows;
@@ -493,7 +508,7 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
     if (!used.has(dd) && ['DurPlan', 'VolPlan', 'DPH', 'Alap', 'FactStart'].every((c) => codes.has(c)) && !d.tables.some((tb) => tb.kind === 111 && tb.records.length)) errors.push('an activities dictionary was found but no activities table was read (unknown table header?)');
   }
   if (!(named.activities || []).length && !errors.length) errors.push('no activities table in this file');
-  if ((named.links || []).some((r) => r.row.f_Double === 'Yes')) warnings.push('a double link was read: its second lag unit and type are not decoded (one sample only), the knowledge default is shown');
+  if ((named.links || []).some((r) => r.row.f_Double === 'Yes')) warnings.push('a double link was read: its second lag type is not decoded (one sample only, default Time), an absent second unit is taken from the first lag');
   out._decoder = { version: SPRJ_DECODER_VERSION, status: errors.length ? 'ERROR' : warnings.length ? 'WARN' : 'OK', errors, warnings,
     defaulted: Object.fromEntries(Object.entries(defaulted).map(([k, v]) => [k, [...v].sort()])), assumed_scheduling_defaults: assume, derivedActuals: actuals };
   return out;

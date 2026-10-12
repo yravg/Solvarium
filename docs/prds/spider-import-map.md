@@ -93,6 +93,8 @@ Other details: `costs` -> F32 components (id sp_<code>, basis fixed, unit cost =
 | assignsResourcesMultsMaterials | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | assignsResourcesMultsMatSets | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | assignsResourcesMultsCenters | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
+| structure_5, structure_6 | unnamed structure tables the .sprj decoder carries (one root row: Code, Name, Calen; present in 155 of the 159 probe-pack files); the planner screens do not read them; kept in the carried file for a lossless re-export |
+| actionsLog | Spider change log (4 of 159 files, shape not learned); not imported, kept in the carried file |
 | assignsResourcesSkills | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | assignsResourcesSkillsCosts | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | assignsResourcesSkillsMaterials | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
