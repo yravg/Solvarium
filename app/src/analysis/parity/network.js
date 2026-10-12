@@ -293,6 +293,7 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
       // (f_InterruptNotLong in f_InterruptNotLongUnit Hour | Day, in units), f_ContinuousWork = Yes (no calendar break inside the activity)
       ...(String(a.Split) === 'Yes' ? { split: true, minChunk: Math.max(chunkU(nm(a.f_InterruptNotLong), a.f_InterruptNotLongUnit, cal), projChunk ? chunkU(projChunk.minChunk, projChunk.minChunkUnit, cal) : 0) } : {}),
       ...(String(a.f_ContinuousWork) === 'Yes' ? { continuous: true } : {}),
+      ...(dph === 'Hammock' && String(a.f_IsSatellite) === 'Yes' ? { satellite: true } : {}), // ACT-005: the main is named below, once the links are read
       ...(status === 'NotStart' && !cancelled ? stagesOf(code, cal, durU) : {}), // planned stages: a rigid pattern in the leveller (spiderRsc.js)
       ownCal: calFor([known(a.Calen) || projCalCode]), // the activity's own calendar without its resources' (the drag calendar, spiderDrag.js)
       spider: { dph, durH, adjusted: String(a.f_Adjusted) === 'Yes', minDurH: minDur.get(code) || 0, prior: nm(a.Prior), alap: String(a.Alap || 'ASAP'), calen: String(a.Calen || projCalCode), resources: model.assigns[code] || [], ES: ms(a.AsapStart) ?? ms(a.Start), EF: ms(a.AsapFin) ?? ms(a.Fin), LS: ms(a.AlapStart), LF: ms(a.AlapFin), TFh: h(a.Reserv), FFh: h(a.f_FreeReservH), critical: a.f_Critical === '1' },
@@ -341,6 +342,14 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
       links.push({ from: a, to: b, type, lag: Math.round(second.lagH * U), cal: calFor([lc2]), double: true, ...(second.volLag ? { volK: second.volLag.k, volRef: b } : {}) });
     }
   }
+  // ACT-005 satellite hammock (f_IsSatellite = Yes): it follows its main activity, interruptions included (spiderRsc.js hands it the main's working pieces).
+  // ASSUMED: Spider's export names no main field, so the main is the one non-hammock activity that supplies every link of the satellite; else it stays an ordinary hammock.
+  tasks.forEach((t, i) => {
+    if (!t.satellite) return;
+    const from = [...new Set(links.filter(l => l.to === i).map(l => l.from))];
+    if (from.length === 1 && tasks[from[0]].type !== 'hammock') t.main = from[0];
+    else warnings.push(`satellite ${t.code}: its links must all come from one activity (its main); treated as an ordinary hammock`);
+  });
   const hasSucc = new Uint8Array(tasks.length), hasPred = new Uint8Array(tasks.length);
   for (const l of links) { hasSucc[l.from] = 1; hasPred[l.to] = 1; }
   // the effective calendar `key` AND the calendar `code` (ASG-003: the calendar of a team joins the overlap in the leveller); null when `code` is not in the file or never works with it
