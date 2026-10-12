@@ -74,12 +74,14 @@ RSC (rsc_adv unless noted)
 - CPMV2 `1km_road.002`: large real-size project (cpm_v2_check), options as stored; (a/d).
 
 Harness-side decisions (cause c, documented in the code):
-- Project row of a levelled run (obs_cont level 1): Fin / DurPlan / NumDays are not scored. In RSC01 the row shows 23/01 while the last activity is levelled to 26/01, in RSC06 26/01 vs 27/01. Start is scored. `--verbose` prints the note.
+- Project row of a levelled run (obs_cont level 1): Fin / DurPlan / NumDays are not scored in plain resource runs. In RSC01 the row shows 23/01 while the last activity is levelled to 26/01, in RSC06 26/01 vs 27/01. Start is scored. `--verbose` prints the note. In the v26 material / cost limit runs the row does carry the levelled finish to the minute (MAT02, MAT05, COMBO01: export 16:59, activity 16:59:58), so Fin is scored there, floored to the minute like Start.
 - `norm/usage.csv` is pack-derived, not ground truth; resource usage is checked through `res.txt` and `assign.txt`.
 - Cost and material time-phased reports: no first-principles engine, not compared.
 
 Assumed rules (cause d) the harness states per probe in `assumed`: `MINPARALL Y` is not passed to the engine (engine default is the
 sequence rule; the 61 exact RSC probes use it, so it matches Spider on those); rows with reconstructed settings are flagged.
+
+Material / funding limits: the engine derives them from the file (`analysis/parity/spiderLimits.js`, option `fileLimits` = the MAT / TOTALCOST / COST flags of the run, which the file does not keep; the harness passes them for v26 runs only). ASSUMED, no probe shows it: a Fix consumer leads its supply by 2 s (MAT02 only); a supplier that resource levelling pushes later supplies at its levelled start and is placed before its consumer (all probe suppliers are free milestones); a consumption with no supply at all is not a limit (no levelled probe has one).
 
 ## Resume
 
