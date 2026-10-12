@@ -417,7 +417,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
         if (sum + a > p.cap + 1e-9) { const sup = drawn[k].reduce((m, d) => (d.a < 0 && d.s > st && d.s < m ? d.s : m), p.to); if (next == null || sup < next) next = sup; } // a supplier already placed that finishes later also ends the wait
       }
       // ASSUMED (Spider does not document it): a strict cumulative limit (L.strict, the funding kind) whose violated period is the last one never lets the activity fit; flagged `short`, the start is not jumped past every period (that would silently start it unconstrained years later). A material stock (not strict) keeps the jump past the last delivery
-      if (next != null) return { next, id: L.id, k, label: L.label, lead: ld, ...(L.cumulative && L.strict && next >= Math.max(...L.periods.map(p => p.to)) ? { short: true } : {}) };
+      if (next != null) return { next, id: L.id, k, label: L.label, lead: ld, ...(L.strict || /^(Object|Cost component)/.test(L.label || '') ? { fund: true } : {}), ...(L.cumulative && L.strict && next >= Math.max(...L.periods.map(p => p.to)) ? { short: true } : {}) };
     }
     return null;
   };
@@ -536,7 +536,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
           const lj = lims.length ? limitJump(t.code, w, c, openLim) : null;
           if (!lj) break;
           if (lj.next >= LIMIT_OPEN) { limitWarnings.push({ act: t.code, limit: lj.id }); openLim.add(lj.k); continue; } // never replenished: reported, the other limits still apply (RCS-004, MAT-003)
-          blockers.push({ code: null, resource: lj.id, conflicts: [], limit: true, label: lj.label, ...(lj.short ? { short: true } : {}) });
+          blockers.push({ code: null, resource: lj.id, conflicts: [], limit: true, label: lj.label, ...(lj.fund ? { fund: true } : {}), ...(lj.short ? { short: true } : {}) });
           if (lj.short) break; // left at its earliest start, delay.limitShort says the limit is never met
           const lw = c.idx(lj.next) - lj.lead; w = lw > w ? lw : w + 1;
           continue;
@@ -575,7 +575,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     if (blockers.length) {
       // the reason is the binding (last) jump; when several resources block at once Spider names the scarcest one (smallest capacity, ties in
       // demand order): road stb names bld (1) over grd (2), road rds names bl1 (1) over trc (9)
-      const same = blockers.filter(b => !!b.limit === !!blockers[0].limit), last = same[same.length - 1]; // the first jump decides what the activity waited for (COMBO01: a resource first, then the stock -> Resource), the last jump of that kind names it
+      const same = blockers.filter(b => !!b.limit === !!blockers[0].limit), last = blockers[blockers.length - 1].fund ? blockers[blockers.length - 1] : same[same.length - 1]; // a funding limit that binds last names the delay (COMBO02 C: Cost component, ASSUMED);  the first jump decides what the activity waited for (COMBO01: a resource first, then the stock -> Resource), the last jump of that kind names it
       let named = last.conflicts.length ? last.conflicts[0] : { resource: last.resource, blocker: last.code };
       for (const cf of last.conflicts) if (model.resources.get(cf.resource).capacity < model.resources.get(named.resource).capacity) named = cf;
       delay[i] = { kind: last.limit ? 'limit' : 'resource', resource: named.resource, resourceName: (model.resources.get(named.resource) || model.skills.get(named.resource) || {}).name || named.resource, blocker: named.blocker, blockers, from: logicStart[i], to: start, delayMs: start - logicStart[i], assignments: chosen, ...(blockers.some(b => b.short) ? { limitShort: true } : {}), ...(last.limit ? { limit: { id: last.resource, label: last.label } } : {}) };

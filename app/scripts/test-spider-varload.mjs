@@ -127,7 +127,7 @@ t('a floor of 0 (NumberMin 0 or LoadMin 0) is no range: the activity still waits
 // Spider books an assignment with a blank Load as 0 (RSC09 B, RSC40 B and C, RSC41 X). cap 1: A (Number 1, Load 100, 16 h) and B (Number 1, Load blank, 16 h): B asks for
 // nothing and runs beside A, Mon-Tue both. With Load 100 it waits (Wed-Thu). The Resources view agrees: B has 0 hours.
 t('a blank Load books nothing: the row never competes for capacity', () => {
-  const net = (load) => build({ acts: [act('A', 16), act('B', 16)], assigns: [asg('A', 'R', 1), asg('B', 'R', 1, { Load: load })], cap: 1 });
+  const net = (load) => build({ acts: [act('A', 16), act('B', 16)], assigns: [asg('A', 'R', 1), asg('B', 'R', 1, { Load: load, ...(load === '' ? { LoadPlan: '0' } : {}) })], cap: 1 }); // Spider's blank Load comes with LoadPlan 0 (probes RSC09, RSC40; the reduced source drops the blank)
   const blank = level(net(''), { field: 'alapStart' }), full = level(net('100'), { field: 'alapStart' });
   eq(blank.sf('B'), '2024-01-01 08:00 > 2024-01-02 17:00', 'blank Load: B Mon - Tue, beside A');
   eq(full.sf('B'), '2024-01-03 08:00 > 2024-01-04 17:00', 'Load 100: B Wed - Thu, behind A');
