@@ -446,7 +446,7 @@ export default function InspectorBody({ app, v, tab, shownId, detail, primary = 
   // Filters, Display and Agent need no selected activity; the Agent is the one home of the Gantt agent chat.
   if (docked && tab === 'filters') return <DockFilters app={app} />;
   if (docked && tab === 'display') return <DockDisplay app={app} />;
-  if (tab === 'agent') return v ? (docked ? <DockAgent v={v} act={selAct(app, shownId)} sampleId={(app.project.activities[13] || {}).id} /> : <AgentTab v={v} compact act={selAct(app, shownId)} />) : null;
+  if (tab === 'agent') return v ? (docked ? <DockAgent v={v} app={app} act={selAct(app, shownId)} sampleId={(app.project.activities[13] || {}).id} /> : <AgentTab v={v} compact act={selAct(app, shownId)} />) : null;
   const ids = selectedIds(app), id = shownId || ids[0] || null;
   if (docked && ((ids.length > 1 && !shownId) || !id || !app.project.activities.some(x => x.id === id))) return <DockEmpty app={app} tab={tab} ids={shownId ? [] : ids} />;
   if (ids.length > 1 && !shownId) return <div className="ws-ins-multi" data-testid="insp-multi"><b>{tr('ws.insp.many', { n: ids.length })}</b>{ids.slice(0, 40).map(x => { const a = app.project.activities.find(y => y.id === x); return <button type="button" className="row" key={x} onClick={() => app.wsApi().select([x])}><b className="aid">{x}</b> {a ? a.name : ''}</button>; })}</div>;

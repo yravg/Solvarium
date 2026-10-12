@@ -19,6 +19,10 @@
 .ws-pan-hd .ttl em { font: 500 11px var(--font-mono); color: var(--muted); font-style: normal; overflow: hidden; text-overflow: ellipsis; }
 .ws-pan-hd .ib { background: none; border: 0; border-radius: 6px; width: 26px; height: 26px; padding: 1px 6px; display: inline-grid; place-items: center; color: var(--muted); }
 .ws-pan-hd .ib:hover { background: var(--card-2); color: var(--text); }
+.ws-pan-hd .ib.on { background: var(--accent-soft); color: var(--accent-ink); } /* Agent pane: History open, Suggestions on */
+.ws-pan-hd .ib.busy svg { animation: dk-spin 1s linear infinite; }
+@keyframes dk-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ws-pan-hd .ib.busy svg { animation: none; } }
 .ws-pmenu { width: 250px; min-width: 220px; padding: 6px; box-sizing: border-box; max-height: calc(100vh - 16px); overflow-y: auto; box-shadow: 0 14px 40px rgba(20,40,32,.28); }
 .ws-pmenu .hd { padding: 4px 8px 6px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
 .ws-pmenu button { display: flex; width: 100%; height: 38px; justify-content: flex-start; align-items: center; gap: 8px; background: none; border: 0; border-radius: 7px; padding: 6px 8px; text-align: left; font: inherit; color: var(--muted); } /* the mock's menu sits inside #rbar, so its rows take .rbar button: 38 px tall, muted */
@@ -121,6 +125,12 @@
 .ws-insp .dk-live .err { color: var(--bad); }
 .ws-insp .dk-live.mx { margin: -2px 0 8px; }
 .ws-insp .dk-pre { margin: 0; white-space: pre-wrap; font: 10.5px var(--font-mono); max-height: 160px; overflow: auto; }
+.ws-insp .dk-chat .m.err { color: var(--bad); }
+/* the Agent pane's History view: the Agent tab's history rows, one Fork button beside the delete cross */
+.ws-insp .dk-hist .rail-filter { display: block; width: calc(100% - 4px); box-sizing: border-box; margin: 0 2px 6px; }
+.ws-insp .dk-hist .hist-row { padding-right: 66px; }
+.ws-insp .hist-f { position: absolute; right: 28px; top: 5px; height: 20px; padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--card); color: var(--muted); font: 10px var(--font-mono); cursor: pointer; }
+.ws-insp .hist-f:hover { background: var(--card-2); color: var(--text); }
 .ws-insp-win { display: flex; flex-direction: column; height: 100%; background: var(--panel); }
 .ws-ins-id { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0 4px; }
 .ws-ins-id b { font: 700 15px var(--font-mono); }

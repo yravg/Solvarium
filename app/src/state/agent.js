@@ -145,6 +145,12 @@ export const agentActions = {
     const f = this.sessions.fork(ag.sessionId, idx);
     if (f) this.agentSessionOpen(f.id);
   },
+  // The dock's History row: a copy of the whole chat, opened (agentFork copies the open chat up to one reply)
+  agentSessionFork(id) {
+    const s = this.state.agent.busy ? null : this.sessions.get(id); if (!s) return;
+    const f = this.sessions.fork(id, s.turns.length - 1);
+    if (f) this.agentSessionOpen(f.id);
+  },
   async agentBuildBrain() {
     const tag = this.agentProjectTag();
     const entries = [{ code: tag.project, name: this.project.name, version: tag.version || 'current', project: this.project }];
