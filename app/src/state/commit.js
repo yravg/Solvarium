@@ -5,6 +5,7 @@
 // Returns { ok, cpm, project } or { ok: false, error } (then nothing has changed).
 
 import { validateProject, issueText, newIssues } from '../engine/validate.js';
+import { editRefusal } from '../workspace/logic/editions.js'; // W-58: the edition's cap / Free Viewer rule, off unless an edition is chosen
 
 /** Derived fields of the App that every edit drops (a fresh object per call: the caches are mutated in place elsewhere). */
 export const CLEARED_ON_EDIT = () => ({ _opt: null, conv: [], log: [], _dragCache: {}, _critCache: null, _bk: null });
@@ -36,6 +37,8 @@ const call = (v, ...a) => (typeof v === 'function' ? v(...a) : v);
  */
 export function commitEdit(app, label, project, opts = {}) {
   if (!app || !project) return { ok: false, error: 'no project' };
+  const why = editRefusal(app.project, project);
+  if (why) return { ok: false, error: why };
   const E = app.E;
   let cpm = opts.cpm;
   if (cpm === undefined) cpm = E.solveCPM(project);

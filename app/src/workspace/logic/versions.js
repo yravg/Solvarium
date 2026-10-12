@@ -12,6 +12,7 @@
 import { versionLabel, nextPeriod, serializeProject, reviveProject, isDemoGalleryProject, latestCutoff } from '../../projects/store.js';
 import { projectToSpiderTabText } from '../../io/spider.js';
 import { bestEffort } from '../../util/safe.js';
+import { saveRefusal } from './editions.js';
 
 export const FORMAT = 1;
 export const KIND = 'schedmate-version';
@@ -172,6 +173,8 @@ export async function saveAs(store, o) {
   const code = String(o.code || '').trim().toUpperCase();
   if (!CODE.test(code)) throw new Error('Code: letters, digits and - only (max 16)');
   if (o.date && !validIso(o.date)) throw new Error('Date must be yyyy-mm-dd');
+  const why = saveRefusal(o.project); // W-58: edition cap / Free Viewer; null unless an edition is chosen
+  if (why) throw new Error(why);
   let project = o.project;
   if (o.noCosts) project = stripCosts(project);
   const rows = await store.projects();
