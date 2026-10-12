@@ -116,6 +116,7 @@
     "test:probe-rscB": "node scripts/test-probe-rscB.mjs",
     "test:probe-mode": "node scripts/test-probe-mode.mjs",
     "test:probe-matcost": "node scripts/test-probe-matcost.mjs",
+    "test:probe-v26": "node scripts/test-probe-v26.mjs",
     "nightly:local": "node scripts/nightly-local.mjs",
     "test:spider-finmat": "node scripts/test-spider-finmat.mjs",
     "test:netlify-auth": "node scripts/test-netlify-auth.mjs",
