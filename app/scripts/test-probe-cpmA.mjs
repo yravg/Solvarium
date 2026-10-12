@@ -45,6 +45,15 @@ t('Productivity: no DurPlan in the file, the duration is VolPlan / (Number x Loa
   const h = run([act('P', 0, { DPH: 'Productivity', VolPlan: '80' }), act('L', 24)], [], { assigns: [{ OperCode: 'P', ResCode: 'R', Number: '1', Load: '50', Prod: '5' }] });
   eq(h.get('P').EF, '2024-01-04 17:00', 'ASSUMED: Load 50 halves the rate, 80 / 2.5 = 32 h');
 });
+t('Productivity: two members of one skill pool are alternatives, only one counts (RSC14: 100 / 10 = 10 h)', () => {
+  const { get } = run([act('A', 0, { DPH: 'Productivity', VolPlan: '100' }), act('L', 24)], [], {
+    resources: [{ Code: 'R1', Name: 'R1', Calen: 'CAL', Number: '1' }, { Code: 'R2', Name: 'R2', Calen: 'CAL', Number: '1' }],
+    resourcesSkills: [{ Code: 'S', Name: 'Skill S' }], resourcesSkillsCont: [{ ResPoolCode: 'S', ResCode: 'R1', ObjType: 'R', Load: '100' }, { ResPoolCode: 'S', ResCode: 'R2', ObjType: 'R', Load: '100' }],
+    assigns: [{ OperCode: 'A', ResCode: 'R1', Number: '1', Load: '100', Prod: '10' }, { OperCode: 'A', ResCode: 'R2', Number: '1', Load: '100', Prod: '10' }] });
+  eq(get('A').EF, '2024-01-02 10:00', 'A: 10 h, not 100 / 20 = 5 h');
+  const two = run([act('A', 0, { DPH: 'Productivity', VolPlan: '100' }), act('L', 24)], [], { resources: [{ Code: 'R1', Name: 'R1', Calen: 'CAL', Number: '1' }, { Code: 'R2', Name: 'R2', Calen: 'CAL', Number: '1' }], assigns: [{ OperCode: 'A', ResCode: 'R1', Number: '1', Prod: '10' }, { OperCode: 'A', ResCode: 'R2', Number: '1', Prod: '10' }] });
+  eq(two.get('A').EF, '2024-01-01 14:00', 'ASSUMED: two resources outside any pool work together, 100 / 20 = 5 h (08:00 plus lunch)');
+});
 t('percent volume lag of a Productivity reference scales with the derived duration', () => {
   const { get } = run([act('A', 0, { DPH: 'Productivity', VolPlan: '100' }), act('B', 16)], [link('A', 'B', 'SS', { LagType: 'Volume', LagUnit: '% of volume', Lag: '50' })], { assigns: [{ OperCode: 'A', ResCode: 'R', Number: '1', Prod: '10' }] });
   eq(get('A').EF, '2024-01-02 10:00', 'A: 100 / 10 = 10 h');
