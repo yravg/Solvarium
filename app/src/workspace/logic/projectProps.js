@@ -20,7 +20,7 @@ import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { DEFAULT_BASIS } from './critThreshold.js';
 import { runScheme, DEFAULT_SCHEME } from '../../analysis/quality/metrics.js';
 import { scheduleOf } from '../../analysis/quality/schedule.js';
-import { impactBand } from '../../analysis/risk/register.js';
+import { impactBand } from '../../analysis/risk/bands.js';
 
 export const PROPS_DEFAULTS = Object.freeze({
   dataTime: '08:00', targetTime: '08:00', critical: { hours: 0, basis: DEFAULT_BASIS }, defaultDur: 5, autoRecalc: true,
