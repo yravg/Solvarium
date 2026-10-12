@@ -4,7 +4,7 @@ Source: `E:\devReference\grok-review Spider Project\PRD Spider Project.html` (21
 
 Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/plans/spider-gantt-parity.prd.md`) was written from the help file and covered only the Gantt pages. The Spider PRD was never audited row by row against the repo until now.
 
-**Totals:** done 111, partial 94, missing 8 of 213.
+**Totals:** done 111, partial 95, missing 7 of 213.
 
 ## Not done, by track
 
@@ -75,7 +75,7 @@ Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/pla
 | SCH-011 | P1 | partial | Interruptible activities, continuous minimum, restrict/disable interruptions, work-interruption stages, continuous-work flag. | Spider leveller: Split activities pause around shortages (activity + project minimum, restrict, disable), planned stages free their lags, working pieces booked and shown (parity/levB, test-spider-interrupt). Open: skill-pool activities stay whole, funding / material shortage interruptions, relative-priority interrupts (relprio branch), no real Spider export with an actual interruption |
 | SCH-013 | P1 | partial | “Fill Reason for delay” populates a reason field per activity (resource, link/lag, constraint). | Reason is derived in levelling/Why trace, not stored as a per-activity reason field for CPM (resource/link/constraint) |
 | SCH-014 | P1 | missing | Incremental recalculation: editing one activity re-runs CPM in ≤ 50 ms for 5,000 activities (OURS target); “Recalculate diagrams automatically” project flag. | No incremental recalc nor 50 ms/5,000-activity budget gate; no incremental CPM |
-| ACT-005 | P2 | missing | Aggregated/satellite activities: a satellite hammock follows its main activity including interruptions. | Satellite/aggregated hammocks absent |
+| ACT-005 | P2 | partial | Aggregated/satellite activities: a satellite hammock follows its main activity including interruptions. | Satellite hammock (f_IsSatellite) follows its main: pieces, Gantt cut, resource booking, F04 flag (parity/levB, test-satellite). Open: Spider names no main field (ASSUMED: the one activity all its links come from), aggregated activities (f_Aggregated, Aggregate phase) not modelled, no real-export gate |
 | FIN-002 | P2 | partial | Cost-constrained (financing) scheduling in Pro. | Cost-constrained scheduling not confirmed to move activities |
 | MAT-003 | P2 | partial | Material-constrained scheduling with warnings when the balance goes negative. | Warnings exist; real constrained scheduling (activities delayed) not confirmed |
 | RCS-009 | P2 | missing | Previous version support keeps the activity order from a chosen version file (code, version, storage). | Previous-version priority order not implemented |

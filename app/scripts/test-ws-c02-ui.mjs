@@ -224,6 +224,13 @@ if (want('F04')) {
   await pg.click('[data-testid="f04-row-H"]');
   ok(/HS 01\/01\/2024 08:00 → HF 12\/01\/2024 17:00 = 80 h/.test(await text('[data-testid="f04-span"]')), 'hammock span drl start -> snb finish = 80 h (' + await text('[data-testid="f04-span"]') + ')');
   ok(/80 h/.test(await text('[data-testid="f04-hammock"]')), 'resource-hours follow the span (R3 x 1 x 100 % = 80 h)');
+  // ACT-005: the satellite flag is stored in the Spider source; H has links from two activities, so it names no main and says so
+  await pg.click('[data-testid="f04-satellite"]');
+  await pg.waitForFunction(() => window.__wsApp.project.spiderSource.activities.find(r => r.Code === 'H').f_IsSatellite === 'Yes');
+  ok(await pg.isVisible('[data-testid="f04-sat-nomain"]'), 'satellite with links from two activities: the panel says it has no single main');
+  await pg.click('[data-testid="f04-satellite"]');
+  await pg.waitForFunction(() => window.__wsApp.project.spiderSource.activities.find(r => r.Code === 'H').f_IsSatellite === 'No');
+  ok(!(await pg.isVisible('[data-testid="f04-sat-nomain"]')), 'unticked: the note goes and the source says No');
   await pg.click('[data-testid="f04-row-drl"]');
   await blurFill('[data-testid="f04-vol"]', 5000);
   await blurFill('[data-testid="f04-unit"]', 'm2');

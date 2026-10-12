@@ -457,6 +457,7 @@ export function spiderToProject(textOrObj, opts = {}) {
       id: code, name: str(a.Name, code), dur, preds: [], req: {}, cal: cals[str(a.Calen)] ? str(a.Calen) : defaultCal, crash: null,
       wbs: wbs.actWbs.get(code)?.path || '',
       ...(dph === 'Hammock' ? { kind: 'LOE', dph: 'Hammock' } : dph === 'Productivity' ? { dph: 'Productivity' } : {}),
+      ...(dph === 'Hammock' && str(a.f_IsSatellite) === 'Yes' ? { satellite: true } : {}), // ACT-005: follows its main activity (workspace/logic/activityTypes.js satelliteMain)
       ...(num(a.VolPlan) > 0 && (a.Unit || dph === 'Productivity') ? { vol: { plan: num(a.VolPlan), done: num(a.VolDone), unit: str(a.Unit) } } : {}),
       ...(dph === 'Switch' ? { dph: 'Switch', sw: { state: str(a.f_SwitchState, 'Yes') === 'No' ? 'No' : 'Yes', ...(a.f_SwitchCondition ? { formula: str(a.f_SwitchCondition) } : {}) } } : {}),
       ...(dph === 'Trigger' ? { dph: 'Trigger', trig: { prob: num(a.f_TriggerProb), mc: str(a.f_DoMC, 'Yes') !== 'No' } } : {}),
