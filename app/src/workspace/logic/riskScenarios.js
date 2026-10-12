@@ -1,17 +1,18 @@
 // F60 risk scenarios: three versions of one project (optimistic / most likely / pessimistic). The most likely version is the project itself;
-// the other two are stored as overrides in project.ext.F60 (durations, activities that exist only there, activities left out) and evaluated
+// the other two are stored as overrides in project.ext.F60 (durations, resource rates, volumes, activities that exist only there, activities left out) and evaluated
 // through the SAME engine CPM (engine.js solveCPM) - never a second calculation. Pure functions: every edit returns a new project, so a window
 // commits it with one api.commit (one undo step).
 import * as E from '../../engine/engine.js';
 import { applyStructural } from '../../agent/agent.js';
 import { cloneProject, cloneAct, withHorizon } from './projectEdit.js';
+import * as RM from './resModel.js';
 
 export const WHICH = ['opt', 'exp', 'pes'];
 export const SYNC_FIELDS = ['status', 'actStart', 'actFinish', 'remain'];
 
 // ------------------------------------------------------------------ stored data
-const blank = () => ({ durs: {}, add: [], remove: [] });
-/** ext.F60 normalised: { opt, pes: { durs, add, remove }, codes, versions }. */
+const blank = () => ({ durs: {}, rates: {}, vols: {}, add: [], remove: [] });
+/** ext.F60 normalised: { opt, pes: { durs, rates (resource id -> rate per day), vols (activity id -> { vol, unit }), add, remove }, codes, versions }. */
 export function scenOf(project) {
   const x = (project.ext && project.ext.F60) || {};
   return { opt: { ...blank(), ...x.opt }, pes: { ...blank(), ...x.pes }, codes: { ...x.codes }, versions: { ...x.versions } };
@@ -20,7 +21,7 @@ const put = (project, s) => ({ ...project, ext: { ...(project.ext || {}), F60: s
 const edit = (project, which, fn) => {
   if (which !== 'opt' && which !== 'pes') return project;
   const s = scenOf(project), v = s[which];
-  s[which] = fn({ ...v, durs: { ...v.durs }, add: v.add.map(cloneAct), remove: [...v.remove] });
+  s[which] = fn({ ...v, durs: { ...v.durs }, rates: { ...v.rates }, vols: { ...v.vols }, add: v.add.map(cloneAct), remove: [...v.remove] });
   return put(project, s);
 };
 
@@ -30,6 +31,16 @@ export const setDur = (project, which, id, dur) => edit(project, which, (v) => {
   if (a) a.dur = n;
   else if (dur == null || dur === '') delete v.durs[id];
   else v.durs[id] = n;
+  return v;
+});
+/** A resource rate (per day) in one variant; null / undefined clears it. */
+export const setRate = (project, which, resId, rate) => edit(project, which, (v) => {
+  if (rate == null || rate === '') delete v.rates[resId]; else if (+rate >= 0) v.rates[resId] = +rate;
+  return v;
+});
+/** An activity volume in one variant ({ vol, unit }); null / undefined clears it. The duration is a separate override (setDur). */
+export const setVol = (project, which, id, vol) => edit(project, which, (v) => {
+  if (vol == null || !(+vol.vol >= 0)) delete v.vols[id]; else v.vols[id] = { vol: +vol.vol, unit: vol.unit || '' };
   return v;
 });
 /** An activity that exists only in this variant (a risk-response activity in the pessimistic plan). */
@@ -49,6 +60,8 @@ export function variantProject(project, which) {
   for (const id of v.remove) if (p.activities.some(a => a.id === id)) p = applyStructural(p, { type: 'remove', id });
   // finished work is history: a scenario value does not change it
   p.activities = [...p.activities.map(a => (a.id in v.durs && a.status !== 'Complete' ? { ...a, dur: v.durs[a.id] } : a)), ...v.add.map(cloneAct)];
+  if (Object.keys(v.rates).length) p.resources = (p.resources || []).map(r => (r.id in v.rates ? { ...r, rate: v.rates[r.id] } : r));
+  for (const [id, x] of Object.entries(v.vols)) { const r = RM.setVolume(p, id, x.vol, x.unit); if (r.project) p = r.project; }
   return withHorizon(E, p, project);
 }
 

@@ -64,6 +64,7 @@ const S = {
   'f12_tbl_links': ['Links', 'Hubungan'],
   'f12_tbl_resources': ['Resources', 'Sumber daya'],
   'f12_tbl_assignments': ['Assignments', 'Penugasan'],
+  'f12_tbl_costs': ['Cost components and currency multipliers', 'Komponen biaya dan pengali mata uang'],
   'f12_tbl_n': ['{n} rows', '{n} baris'],
   'f12_tbl_open_gantt': ['Open the Gantt to export what it shows', 'Buka Gantt untuk mengekspor yang tampil'],
   'f12_copy_doc': ['Copy as new document', 'Salin sebagai dokumen baru'],
