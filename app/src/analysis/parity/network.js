@@ -8,6 +8,7 @@ import { parseXER, parseP6Date } from '../../io/xer.js';
 import { parseSpiderJSON, parseSpiderDate, readSpiderCalendarModel, spiderShiftsFn, intersectShifts, SPIDER_VIRTUAL } from '../../io/spider.js';
 import { readSchedOptions, pickProject, projectSelection } from '../../io/schedOptions.js';
 import { WorkCalendar } from './timeCpm.js';
+import { milestoneKind } from '../../engine/engine.js';
 import { branchState, linkLive } from './branches.js';
 
 const DAY = 86400000;
@@ -148,7 +149,7 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
     const hpd = calMeta[cal].hoursPerDay;
     const dur = a.status === 'Active' && a.remain != null ? a.remain : a.dur;
     return {
-      id: a.id, code: a.id, name: a.name || a.id, type: a.kind === 'LOE' ? 'loe' : a.dur === 0 ? 'finish' : 'task', status: a.status || 'NotStart', cal,
+      id: a.id, code: a.id, name: a.name || a.id, type: a.kind === 'LOE' ? 'loe' : milestoneKind(a) || 'task', status: a.status || 'NotStart', cal,
       dur: Math.round(dur * hpd * U), actStart: a.status ? dayMs(a.actStart) + 8 * 3600000 : null, actEnd: a.status === 'Complete' ? cals[cal].finishAt(cals[cal].idx(dayMs(a.actFinish))) : null,
       cstr: [], extES: null, extLF: null,
     };
