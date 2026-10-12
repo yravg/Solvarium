@@ -123,7 +123,7 @@ export async function exportVersionMSP(E, store, cid, o) {
   if (!r.text) return { ...r, name };
   const rep = { warnings: [] };
   const text = writeMSPXML(parseXER(r.text), { report: rep });
-  const TXT = { 'msp-loe': 'Level-of-effort / WBS-summary activities, written as plain tasks', 'msp-constraint': 'Start On / Finish On or secondary constraints, written as Must Start / Must Finish or left out', 'msp-ext-links': 'Inter-project links, not carried by MS Project XML' };
+  const TXT = { 'msp-loe': 'Level-of-effort / WBS-summary activities, written as plain tasks', 'msp-constraint': 'Start On / Finish On or secondary constraints, written as Must Start / Must Finish or left out', 'msp-ext-links': 'Inter-project links, not carried by MS Project XML', 'msp-udf': 'User fields and activity codes, not written to MS Project XML' };
   const warnings = rep.warnings.map(w => ({ code: w.code, ids: w.ids, text: TXT[w.code] + ' (' + w.ids.length + '): ' + w.ids.slice(0, 10).join(', ') + (w.ids.length > 10 ? ', …' : '') }));
   return { ...r, name, text, check: { ...r.check, warnings: [...r.check.warnings, ...warnings] } };
 }
