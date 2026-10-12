@@ -6,6 +6,7 @@ import { zipSync, strToU8 } from 'fflate';
 import { safeUnzip } from '../../io/safeZip.js';
 import { spiderToProject, formatSpiderDate, parseSpiderDate, projectToSpiderJSON, parseSpiderJSON, KEEP_COLS } from '../../io/spider.js';
 import { SPIDER_TABLES, TABLE_JSON, JSON_TABLE, MAPPED, MODEL_TABLES, MINIMAL_SET, tableInfo, tableStatus } from './spiderSchema.js';
+import { spiderOrder } from './spiderColumns.js';
 
 export const CARRY_MAX_CHARS = 1200000; // the carry is saved with every version (browser storage): above this only the report is kept
 const DATE_RE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/;
@@ -143,7 +144,7 @@ export function readTables(files, opts = {}) {
     if (tables[table]) { ignored.push({ file: file.replace(/^.*[\\/]/, ''), reason: 'second file for table ' + table }); continue; }
     tables[table] = { fields, rows, file: file.replace(/^.*[\\/]/, '') };
   }
-  return { prefix, tables, ignored, encoding: [...encs][0] || 'UTF-8', encodings: [...encs], eol: [...eols][0] || 'CRLF', delimiter };
+  return { prefix, tables, ignored, encoding: [...encs].find(e => e !== 'UTF-8') || 'UTF-8', encodings: [...encs], eol: [...eols][0] || 'CRLF', delimiter };
 }
 
 const sizeOf = (tables) => { let n = 0; for (const t of Object.values(tables)) { n += t.fields.join('\t').length; for (const r of t.rows) n += r.reduce((s, v) => s + v.length + 1, 0); } return n; };
@@ -204,13 +205,19 @@ export function spiderJsonToTables(sp, order = 'MDY') {
     const name = JSON_TABLE[key]; if (!name) continue;
     const rows = key === 'project' ? [val] : Array.isArray(val) ? val : []; if (key !== 'project' && !Array.isArray(val)) continue;
     const back = Object.fromEntries(Object.entries(ALIAS[name] || {}).map(([a, b]) => [b, a]));
-    let fields = unionFields(rows).map(f => back[f] || f);
+    let fields = spiderOrder(name, unionFields(rows).map(f => back[f] || f));
     if (!fields.length) fields = (tableInfo(name) || { first: [] }).first.slice();
     tables[name] = { fields, rows: rows.map(r => fields.map(f => cellOut(name, f, r[(ALIAS[name] && ALIAS[name][f]) || f], order))) };
   }
   return tables;
 }
-const cellOut = (table, f, v, order) => { if (v == null) return ''; const s = String(v); if (table === 'proj' && f === 'CurTime' && /^\d{9,11}$/.test(s)) return fromCanon(formatSpiderDate(new Date(+s * 1000)), order); return order === 'DMY' && CANON_RE.test(s) ? fromCanon(s, 'DMY') : s; };
+// Spider writes the hour of a day time padded to two characters (' 8:00', real export)
+const cellOut = (table, f, v, order) => {
+  if (v == null) return ''; const s = String(v);
+  if (table === 'day' && (f === 'Start' || f === 'Fin')) return s.replace(/^\s*(\d:)/, ' $1');
+  if (table === 'proj' && f === 'CurTime' && /^\d{9,11}$/.test(s)) return fromCanon(formatSpiderDate(new Date(+s * 1000)), order);
+  return order === 'DMY' && CANON_RE.test(s) ? fromCanon(s, 'DMY') : s;
+};
 const keyOf = (name, fields, r) => (KEYS[name] || []).map(k => r[fields.indexOf(k)] ?? '').join('\u0001');
 
 /** apply the edits the Spider source holds on top of the carried raw tables: changed cells patched, new rows appended, deleted rows dropped */
@@ -241,15 +248,31 @@ function patchCarry(carry, sp, order) {
 }
 const reorder = (tables, from, to) => { if (from === to) return tables; for (const t of Object.values(tables)) t.rows = t.rows.map(r => r.map(v => { const d = typeof v === 'string' && v.length >= 6 ? parseCell(v) : null; return d ? fromCanon(canon(d, from), to) : v; })); return tables; };
 
+const ENC_OF = { 'UTF-8': 'utf-8', 'UTF-8 BOM': 'utf-8', 'UTF-16LE': 'utf-16le', 'UTF-16BE': 'utf-16le', cp1252: 'cp1252' };
+// tables Spider reads only with a feature (Appendix C notes, PRD 14.2): not in the 77-table list, still known to CREATEPROJFILE
+const FEATURE_TABLE = /^(fact|trenddif|signal|matset|projport|pbs|respool|resmult)/;
+const carryOf = (project) => (project && project.ext && project.ext.F13 && project.ext.F13.tables ? project.ext.F13 : null);
+
 /**
- * The project as a Spider table set. opts: { prefix, delimiter ('\t' | ',' | ';'), encoding ('utf-8' | 'cp1252' | 'utf-16le'), bom, eol ('CRLF' | 'LF'), dateOrder, minimal }.
+ * The options an export uses: what the planner chose, else what the carried table set was read as (so an untouched set is written back as it came),
+ * else Spider's own. Doc: PROJFILEEXPORT writes TSV in cp1252 with CRLF (Spider-Scheduling-Options 2); the real Spider 26 export has no byte order mark.
+ * ASSUMED: a project with no table set behind it is written the way 23.08 writes it (cp1252, tab, CRLF, M-D-Y), whatever the later versions do for non-ASCII text.
+ * -> { delimiter, encoding, bom, eol, dateOrder, prefix } (prefix null = <project code>_, PROJFILEEXPORT's default)
+ */
+export function tsvEffective(project, o = {}) {
+  const c = carryOf(project), encoding = o.encoding || (c && ENC_OF[c.encoding]) || 'cp1252';
+  return { delimiter: o.delimiter || (c && c.delimiter) || '\t', encoding, bom: o.bom != null ? !!o.bom : encoding === 'utf-8' && !!c && c.encoding === 'UTF-8 BOM',
+    eol: o.eol || (c && c.eol) || 'CRLF', dateOrder: toOrder(o.dateOrder) || (c && c.dateOrder) || 'MDY', prefix: o.prefix != null ? o.prefix : c ? c.prefix : null };
+}
+
+/**
+ * The project as a Spider table set. opts: { prefix, delimiter ('\t' | ',' | ';'), encoding ('utf-8' | 'cp1252' | 'utf-16le'), bom, eol ('CRLF' | 'LF'), dateOrder, minimal }; see tsvEffective for the defaults.
  * With a carry (the project came from a TSV set) and nothing edited, every cell is written back as read (0 differing cells); edited cells are patched.
  * Without one the tables are written from the Spider source, or from the day grid.
- * -> { files: [{ name, text, bytes }], tables, report: { source: 'carry' | 'spider-source' | 'day-grid', patched, lossy, empty, warnings } }
+ * -> { files: [{ name, text, bytes }], tables, report: { source: 'carry' | 'spider-source' | 'day-grid', patched, lossy, empty, unknownTables, warnings } }
  */
 export function projectToTsv(project, opts = {}) {
-  const carry = project.ext && project.ext.F13 && project.ext.F13.tables ? project.ext.F13 : null;
-  const order = toOrder(opts.dateOrder) || (carry && carry.dateOrder) || 'MDY', delimiter = opts.delimiter || (carry && carry.delimiter) || '\t';
+  const carry = carryOf(project), eff = tsvEffective(project, opts), order = eff.dateOrder, delimiter = eff.delimiter;
   const warnings = [];
   let tables, source, patched = null;
   const sp = project.spiderSource && project.spiderSource.activities ? project.spiderSource : null;
@@ -268,20 +291,26 @@ export function projectToTsv(project, opts = {}) {
     warnings.push('The day-grid project is written as a Spider table set (durations in hours, one shift a day): Spider-only attributes do not exist in it.');
   }
   const names = opts.minimal ? MINIMAL_SET : Object.keys(tables).sort((a, b) => (MINIMAL_SET.indexOf(a) < 0 ? 99 : MINIMAL_SET.indexOf(a)) - (MINIMAL_SET.indexOf(b) < 0 ? 99 : MINIMAL_SET.indexOf(b)) || a.localeCompare(b));
-  const all = opts.minimal ? names : [...new Set([...names, ...MINIMAL_SET])];
-  const empty = [], eol = (opts.eol || (carry && carry.eol) || 'CRLF') === 'LF' ? '\n' : '\r\n', prefix = opts.prefix != null ? opts.prefix : (carry && carry.prefix) || (String(project.name || 'project').replace(/[^\w.-]+/g, '_').slice(0, 24) + '_');
-  const esc = (v) => { const s = String(v ?? ''); return delimiter === '\t' ? s.replace(/[\t\r\n]+/g, ' ') : /["\r\n]/.test(s) || s.includes(delimiter) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  // a carried set is written back with the files it came with (no empty tables added); any other source gets the minimal set filled in
+  const all = opts.minimal || carry ? names : [...new Set([...names, ...MINIMAL_SET])];
+  const pc = tables.proj && tables.proj.rows[0] && tables.proj.rows[0][tables.proj.fields.indexOf('Code')];
+  const empty = [], eol = eff.eol === 'LF' ? '\n' : '\r\n', prefix = eff.prefix != null ? eff.prefix : String(pc || project.name || 'project').replace(/[^\w.-]+/g, '_').slice(0, 40) + '_';
+  // Spider turns each CR and each LF inside a cell into one space (a CRLF becomes two), real export
+  const esc = (v) => { const s = String(v ?? ''); return delimiter === '\t' ? s.replace(/[\t\r\n]/g, ' ') : /["\r\n]/.test(s) || s.includes(delimiter) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const files = [], lossy = new Set(), outTables = {};
   for (const name of all) {
     const t = tables[name] || { fields: (tableInfo(name) || { first: [] }).first.slice(), rows: [] };
     if (!t.rows.length) empty.push(name);
     outTables[name] = t;
     const text = [t.fields.map(esc).join(delimiter), ...t.rows.map(r => r.map(esc).join(delimiter))].join(eol) + eol;
-    const enc = encodeTsvText(text, opts.encoding || 'utf-8', { bom: opts.bom !== false }); enc.lossy.forEach(c => lossy.add(c));
+    const enc = encodeTsvText(text, eff.encoding, { bom: eff.bom }); enc.lossy.forEach(c => lossy.add(c));
     files.push({ name: prefix + name + (delimiter === '\t' ? '.txt' : delimiter === ',' ? '.csv' : '.txt'), text, bytes: enc.bytes, table: name, rows: t.rows.length });
   }
   if (lossy.size) warnings.push('cp1252 cannot hold ' + [...lossy].slice(0, 8).join(' ') + ': written as ?');
-  return { files, tables: outTables, report: { source, patched, empty, lossy: [...lossy], warnings, order, delimiter, prefix } };
+  // an unknown table file makes CREATEPROJFILE stop with a critical error (Spider-Scheduling-Options 1): name it, the planner decides
+  const unknownTables = Object.keys(tables).filter(n => !tableInfo(n) && !FEATURE_TABLE.test(n));
+  for (const n of unknownTables) warnings.push('Table ' + n + ' is not a Spider table: CREATEPROJFILE stops at an unknown table file, so remove ' + prefix + n + ' from the folder before loading it in Spider.');
+  return { files, tables: outTables, report: { source, patched, empty, lossy: [...lossy], unknownTables, warnings, order, delimiter, prefix } };
 }
 
 /** the files of an export as one .zip (Uint8Array) */

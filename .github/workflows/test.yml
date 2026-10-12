@@ -127,6 +127,8 @@ jobs:
       - run: npm run test:spider-import-portfolio
       # W-31 / W-32: costs, cost centres, materials, user fields and teams of a Spider file (JSON and .sprj) reach F32 / F58 / F59 / F49 / F51 (synthetic; the .sprj probe pack is optional)
       - run: npm run test:spider-import-tables
+      # W-33: the Spider table set written back as PROJFILEEXPORT writes it (carry byte for byte, header order, padded day times, one space per CR/LF, unknown table warning); real-export gate SKIPs without fixtures
+      - run: npm run test:spider-tsv-export
       # the complete Spider float set (total / finish / free / super / flex, hours and days, negative families, calendar days, project duration) and the Spider source kept on the project
       # FinMat (PRD 18.13): financing instalments into F64, Time x Location layouts into F72 (synthetic; shapes assumed)
       - run: npm run test:spider-finmat
