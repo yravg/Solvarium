@@ -69,7 +69,7 @@ export function mspxmlToTables(text) {
     const type = { actv_code_type_id: 9200 + OCT.size + 1, actv_short_len: 1, seq_num: OCT.size + 1, actv_code_type: name, proj_id: '', wbs_id: '', actv_code_type_scope: 'AS_Global' }, byValue = new Map();
     for (const v of kidsOf(kid(oc, 'Values'), 'Value')) {
       const desc = txt(v, 'Description'); if (!desc) continue;
-      const row = { actv_code_id: 9300 + ACV.length + 1, parent_actv_code_id: txt(v, 'ParentValueID'), actv_code_type_id: type.actv_code_type_id, actv_code_name: desc, short_name: desc, seq_num: ACV.length + 1 };
+      const row = { actv_code_id: 9300 + ACV.length + 1, parent_actv_code_id: txt(v, 'ParentValueID'), actv_code_type_id: type.actv_code_type_id, actv_code_name: desc, short_name: txt(v, 'Value') || desc, seq_num: ACV.length + 1 }; // ASSUMED: a value's <Value> is its short code, <Description> its name
       byValue.set(txt(v, 'ValueID'), row); ACV.push(row); type.actv_short_len = Math.max(type.actv_short_len, desc.length);
     }
     for (const r of byValue.values()) r.parent_actv_code_id = byValue.has(r.parent_actv_code_id) ? byValue.get(r.parent_actv_code_id).actv_code_id : '';
@@ -175,8 +175,9 @@ function userFieldsExt(px, idOf) {
 // it); a WBS summary's <WBS> holds the P6 WBS short name. MSP has no level-of-effort or WBS-summary activity type, no
 // secondary constraint and no external (inter-project) links: those are written as plain tasks / left out and named in
 // report.warnings ({ code, ids }). P6 'Start On' / 'Finish On' go out as Must Start On / Must Finish On. User fields and activity codes (UDF / ACTV
-// tables) are read from MS Project XML but not written back: MS Project binds an ExtendedAttribute to a numbered field slot (FieldID) that is not
-// verified here, so they are named in the 'msp-udf' warning.
+// tables) are written as ExtendedAttribute / OutlineCode (W-35): a field takes the next free slot of its kind (Text1-10, Number1-5, Start1-10, Finish1-10, Outline Code1-10);
+// those that find none are named in the 'msp-udf' warning. ASSUMED (no real MS Project file with custom fields here): the FieldID of each slot (MS Project's field
+// numbering, Text1 188743731 and Number1 188743767 are the sure ones), and a task's outline code value is the ValueID.
 const X = (v) => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 const E = (n, v) => (v == null || v === '' ? '' : '<' + n + '>' + X(v) + '</' + n + '>');
 const mdate = (v) => { const m = String(v || '').match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/); return m ? m[1] + 'T' + m[2] + ':00' : (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v + 'T00:00:00' : ''); };
@@ -236,7 +237,35 @@ export function writeMSPXML(px, { report, msp = {} } = {}) {
   const extOnly = T('TASKPRED').filter(r => (mine.has(r.task_id) !== mine.has(r.pred_task_id)));
   if (extOnly.length) { const code = new Map(tasks.map(t => [t.task_id, t.task_code])); warn('msp-ext-links', [...new Set(extOnly.map(r => code.get(r.task_id) || code.get(r.pred_task_id) || r.task_id))]); }
   const loeIds = tasks.filter(t => t.task_type === 'TT_LOE' || t.task_type === 'TT_WBS').map(t => t.task_code); warn('msp-loe', loeIds);
-  warn('msp-udf', [...T('UDFTYPE').filter(u => !u.table_name || u.table_name === 'TASK').map(u => u.udf_type_label || u.udf_type_name), ...T('ACTVTYPE').map(t => t.actv_code_type)]);
+  // ---- user fields and activity codes: only those a leaf task of this project carries
+  const SLOTS = { Text: [10, 188743731, 3], Start: [10, 188743732, 3], Finish: [10, 188743733, 3], Number: [5, 188743767, 1] }, slotN = {}, lost = [], udf = new Map(), occ = new Map();
+  const same = (a, b) => String(a) === String(b), pid1 = (r) => !r.proj_id || r.proj_id === pid;
+  const vals = T('UDFVALUE').filter(v => mine.has(v.fk_id) && pid1(v));
+  for (const u of T('UDFTYPE').filter(u => !u.table_name || u.table_name === 'TASK')) {
+    if (!vals.some(v => same(v.udf_type_id, u.udf_type_id))) continue;
+    const kind = /^FT_(INT|FLOAT|DOUBLE|MONEY)/.test(u.logical_data_type) ? 'Number' : u.logical_data_type === 'FT_START_DATE' ? 'Start' : u.logical_data_type === 'FT_END_DATE' ? 'Finish' : 'Text';
+    const n = (slotN[kind] = (slotN[kind] || 0) + 1), [max, first, step] = SLOTS[kind], alias = u.udf_type_label || u.udf_type_name;
+    if (n > max) { lost.push(alias); continue; }
+    udf.set(String(u.udf_type_id), { id: first + step * (n - 1), name: kind + n, alias, kind });
+  }
+  const put = (task, xml) => (occ.get(task) || occ.set(task, []).get(task)).push(xml);
+  for (const v of vals) {
+    const d = udf.get(String(v.udf_type_id)); if (!d) continue;
+    const x = d.kind === 'Number' ? v.udf_number : d.kind === 'Text' ? v.udf_text || v.udf_number || v.udf_date : mdate(v.udf_date);
+    if (x !== '' && x != null) put(v.fk_id, '<ExtendedAttribute><FieldID>' + d.id + '</FieldID>' + E('Value', x) + '</ExtendedAttribute>');
+  }
+  const actv = T('TASKACTV').filter(a => mine.has(a.task_id) && pid1(a)), codes = new Map();
+  let ocN = 0;
+  for (const t of T('ACTVTYPE').slice().sort((a, b) => num(a.seq_num) - num(b.seq_num))) {
+    if (!actv.some(a => same(a.actv_code_type_id, t.actv_code_type_id))) continue;
+    if (++ocN > 10) { lost.push(t.actv_code_type); continue; }
+    codes.set(String(t.actv_code_type_id), { id: 188744000 + ocN - 1, name: 'Outline Code' + ocN, alias: t.actv_code_type, values: T('ACTVCODE').filter(c => same(c.actv_code_type_id, t.actv_code_type_id)) });
+  }
+  for (const a of actv) { const c = codes.get(String(a.actv_code_type_id)); if (c && c.values.some(v => same(v.actv_code_id, a.actv_code_id))) put(a.task_id, '<ExtendedAttribute><FieldID>' + c.id + '</FieldID>' + E('Value', a.actv_code_id) + '</ExtendedAttribute>'); }
+  warn('msp-udf', lost);
+  const defXml = (codes.size ? '<OutlineCodes>' + [...codes.values()].map(c => '<OutlineCode><FieldID>' + c.id + '</FieldID><FieldName>' + c.name + '</FieldName>' + E('Alias', c.alias) + '<Values>'
+    + c.values.map(v => '<Value>' + E('ValueID', v.actv_code_id) + E('ParentValueID', v.parent_actv_code_id) + E('Value', v.short_name) + E('Description', v.actv_code_name || v.short_name) + '</Value>').join('') + '</Values></OutlineCode>').join('') + '</OutlineCodes>' : '')
+    + (udf.size ? '<ExtendedAttributes>' + [...udf.values()].map(d => '<ExtendedAttribute><FieldID>' + d.id + '</FieldID><FieldName>' + d.name + '</FieldName>' + E('Alias', d.alias) + '</ExtendedAttribute>').join('') + '</ExtendedAttributes>' : '');
   const softCstr = tasks.filter(t => t.cstr_type === 'CS_MSO' || t.cstr_type === 'CS_MEO' || t.cstr_type2).map(t => t.task_code); warn('msp-constraint', softCstr);
 
   // Lags: P6 holds hours on its lag calendar (predecessor / successor / 24 h / project default); MS Project (and this reader) count a
@@ -271,7 +300,7 @@ export function writeMSPXML(px, { report, msp = {} } = {}) {
       + '<PercentComplete>' + pct + '</PercentComplete>' + E('ActualStart', mdate(aS)) + E('ActualFinish', mdate(aF)) + E('RemainingDuration', mdur(mile ? 0 : rem))
       + '<ConstraintType>' + (cs != null ? cs : 0) + '</ConstraintType>' + (calUid.has(String(t.clndr_id)) ? '<CalendarUID>' + X(t.clndr_id) + '</CalendarUID>' : '') + (cs != null && cs !== 1 ? E('ConstraintDate', mdate(t.cstr_date)) : '') + (asDeadline ? E('Deadline', mdate(t.cstr_date)) : '')
       + (msp.costs && msp.costs[t.task_code] != null ? E('Cost', Math.round(num(msp.costs[t.task_code]) * 100)) : '') // MSPDI keeps a cost in hundredths of the currency unit
-      + '<PhysicalPercentComplete>' + pct + '</PhysicalPercentComplete>' + links + bl + '</Task>';
+      + '<PhysicalPercentComplete>' + pct + '</PhysicalPercentComplete>' + links + (occ.get(t.task_id) || []).join('') + bl + '</Task>';
   };
   const emit = (w, level, outline) => { // summary task for the WBS node, its activities, then its child nodes
     const isRoot = w === root || w === null;
@@ -301,5 +330,5 @@ export function writeMSPXML(px, { report, msp = {} } = {}) {
     + E('Name', proj.proj_short_name || 'Project') + E('Title', proj.proj_short_name || 'Project') + '<ScheduleFromStart>1</ScheduleFromStart>' + E('StartDate', mdate(proj.plan_start_date)) + E('FinishDate', mdate(proj.scd_end_date || proj.plan_end_date))
     + (/^[A-Z]{3}$/.test(cur) ? E('CurrencyCode', cur) : '') + E('CalendarUID', defCal) + '<DefaultStartTime>08:00:00</DefaultStartTime><DefaultFinishTime>17:00:00</DefaultFinishTime><MinutesPerDay>' + (msp.minutesPerDay || Math.round(defHpd * 60)) + '</MinutesPerDay><MinutesPerWeek>' + (msp.minutesPerWeek || Math.round(defHpd * 60 * 5)) + '</MinutesPerWeek><DaysPerMonth>' + (msp.daysPerMonth || 20) + '</DaysPerMonth>'
     + E('StatusDate', mdate(proj.last_recalc_date)) + E('CurrentDate', mdate(proj.last_recalc_date));
-  return head + '<Calendars>' + calXml + '</Calendars><Tasks>' + out.join('') + '</Tasks>' + (resXml ? '<Resources>' + resXml + '</Resources>' : '') + (asgXml ? '<Assignments>' + asgXml + '</Assignments>' : '') + '</Project>';
+  return head + defXml + '<Calendars>' + calXml + '</Calendars><Tasks>' + out.join('') + '</Tasks>' + (resXml ? '<Resources>' + resXml + '</Resources>' : '') + (asgXml ? '<Assignments>' + asgXml + '</Assignments>' : '') + '</Project>';
 }
