@@ -14,6 +14,7 @@ import { networkFromXer } from '../../analysis/parity/network.js';
 import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { normalizeLimits } from './limitUse.js';
+import { mostLikelyOf, setMostLikely } from './switches.js';
 export { normalizeLimits };
 
 export const CALC_DEFAULTS = Object.freeze({
@@ -22,9 +23,10 @@ export const CALC_DEFAULTS = Object.freeze({
   chainPeaks: true, chainCosts: true, showBefore: false, openReport: true, p6: {},
 });
 export const CALC_SUPPORT = {
+  // adjustDurations / cancelAdjust reach the Spider minute CPM too (spiderF19Options adjust; test-adjust-mostlikely); mostLikely drives the branches of both engines (applyCalcRecord)
   // direction backward (from the project DirTime), asap alap and restoreBroken inProgress reach the Spider minute CPM (analysis/parity/api.js spiderF19Options; test-ws-c04): on the Spider profile only
   scope: { all: 'same', afterDataDate: 'yes', afterDate: 'yes' }, direction: { forward: 'yes', backward: 'yes' }, asap: { asap: 'yes', alap: 'yes' },
-  restoreBroken: { none: 'yes', inProgress: 'yes' }, adjustDurations: 'no', cancelAdjust: 'no', mostLikely: 'no', fillDelay: 'yes',
+  restoreBroken: { none: 'yes', inProgress: 'yes' }, adjustDurations: 'yes', cancelAdjust: 'yes', mostLikely: 'yes', fillDelay: 'yes',
   chainPeaks: 'yes', chainCosts: 'yes', showBefore: 'yes', openReport: 'yes',
 };
 const pick = (v, allowed, d) => (allowed.includes(v) ? v : d);
@@ -44,6 +46,14 @@ export function normalizeCalcOptions(rec) {
       ...(Number.isFinite(p6.criticalHours) && p6.criticalHours >= 0 ? { criticalHours: p6.criticalHours } : {}),
     },
   };
+}
+
+/** The F19 record on the project, as one project (one undo step). "Select most likely schedule" is the `on` switch of the F61 record (switches.js; rule and
+ *  threshold stay there): it is baked into the day grid and the Spider source, so every engine takes the same branches. Other options are read from the record. */
+export function applyCalcRecord(project, rec) {
+  const ml = mostLikelyOf(project), on = rec.mostLikely === true;
+  const p = !!(ml && ml.on) === on ? project : setMostLikely(project, { rule: 'most_likely', threshold: 50, ...ml, on }).project;
+  return { ...p, ext: { ...(p.ext || {}), F19: rec } };
 }
 
 // The order of work of one calculation (Spider PRD 6.1); `on` per step for the plan on screen
