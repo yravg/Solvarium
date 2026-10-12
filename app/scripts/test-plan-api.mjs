@@ -18,7 +18,7 @@ const memory = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m
 
 const mailer = memoryMailer();
 const db = await openTestDb();
-const srv = createServer(createApp({ db, mailer }));
+const srv = createServer(createApp({ db, mailer, admins: ['admin@example.com'] }));
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
 const call = async (method, path, body, session) => {
@@ -185,6 +185,23 @@ try {
     const eL = await refusal(free.saveVersion(l3.cutoffs[0].id, {}));
     ok(eL && /read-only/.test(eL.message) && (await free.saveVersion(l1.cutoffs[0].id, {})).ver === 2, 'local plan rules: after a downgrade the newest project is read-only and the first still saves');
   }
+
+  console.log('admin plan limits (SCHEDMATE_ADMIN_EMAILS, server/plans.mjs adminPlanRoutes) — instance-wide, never gated by org ROLES');
+  ok((await call('GET', '/api/admin/plans')).status === 401, 'signed out: sign in first');
+  ok((await call('GET', '/api/admin/plans', null, ana)).status === 404, 'a signed-in non-admin gets 404, same as the route not existing (fails closed)');
+  ok((await call('PUT', '/api/admin/plans/free', { activeLimit: 1, archivesPerWeek: 1 }, ana)).status === 404, 'a non-admin cannot write it either, even as the owner of an organisation');
+  const admin = await signIn('admin@example.com'); // ADMIN_APP's admins: ['admin@example.com'] below
+  const list0 = await call('GET', '/api/admin/plans', null, admin);
+  ok(list0.status === 200 && list0.body.plans.length === 3 && list0.body.plans.find(p => p.tier === 'free').activeLimit === 2, 'an admin reads the seeded tiers: free starts at active_limit 2');
+  const put1 = await call('PUT', '/api/admin/plans/free', { activeLimit: 3, archivesPerWeek: 4 }, admin);
+  ok(put1.status === 200 && put1.body.activeLimit === 3 && put1.body.archivesPerWeek === 4, 'an admin raises the free tier to 3 active / 4 archives per week');
+  ok((await call('GET', `/api/orgs/${org}/plan`, null, ana)).body.limit === 3, 'every account already on that tier reads the new limit immediately (Org A is still free)');
+  const put2 = await call('PUT', '/api/admin/plans/pro', { activeLimit: '', archivesPerWeek: null }, admin);
+  ok(put2.status === 200 && put2.body.activeLimit === null && put2.body.archivesPerWeek === null, 'blank (or null) round-trips as unlimited: the plans table\'s own NULL convention');
+  ok((await call('PUT', '/api/admin/plans/free', { activeLimit: -1, archivesPerWeek: 2 }, admin)).status === 400, 'a negative limit is refused (400)');
+  ok((await call('PUT', '/api/admin/plans/free', { activeLimit: 'x', archivesPerWeek: 2 }, admin)).status === 400, 'a non-numeric limit is refused (400)');
+  ok((await call('PUT', '/api/admin/plans/bogus', { activeLimit: 1, archivesPerWeek: 1 }, admin)).status === 404, 'an unknown tier is refused (404)');
+  await call('PUT', '/api/admin/plans/free', { activeLimit: 2, archivesPerWeek: 2 }, admin); // restore: the rest of this file assumes the seeded free plan
 
   console.log('who may act');
   const view = await browser(vi, org);
