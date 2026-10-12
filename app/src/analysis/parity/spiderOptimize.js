@@ -6,7 +6,7 @@
 // What it is: the serial priority-list kernel of spiderRsc.js (solveSpiderRsc) placed with a priority order the search chooses
 // (opts.priorityValues = one rank per task), so every start still comes from Spider's rules: effective calendars (activity AND resource
 // calendars, lunch shifts), the data date and StartDir floors, link lags in their calendars, capacity = Number, demand = Number x Load / 100,
-// crews, skill pools (first allowed member that fits the whole duration), hammocks after the fact, a start that rolls to the next shift and
+// crews, teams (ASG-003: team calendar overlap, members from their start lag, shared-volume split, the same helpers the leveller uses), skill pools (first allowed member that fits the whole duration), hammocks after the fact, a start that rolls to the next shift and
 // a finish that stays at shift end. The search only decides WHICH eligible activity the kernel places next. It never relaxes a constraint:
 // the best schedule is re-checked by verifySpiderSchedule (calendar instants, precedence with lags, floors, capacity per working segment,
 // pool members allowed) before it is returned, and a schedule that fails the check is refused (ok: false), never reported.
@@ -20,7 +20,7 @@
 // Objective: the working time of the project calendar between the first start and the last finish (Spider's project window), ties by the
 // mean working index of the finishes (a schedule that finishes its activities earlier on average is preferred among equal windows).
 import { mulberry32 } from '../../engine/engine.js';
-import { solveSpiderRsc, segmentsOf, capacityAt, DISPATCH_VARIANTS } from './spiderRsc.js';
+import { solveSpiderRsc, segmentsOf, capacityAt, calOfRun, teamDemandsOf, teamWeights, DISPATCH_VARIANTS } from './spiderRsc.js';
 
 export const OPT_SEED = 12, OPT_ITERS = 1500;
 
@@ -30,7 +30,8 @@ export function verifySpiderSchedule(net, model, res) {
   if (!res || !res.ok) return { ok: false, problems: ['no schedule'] };
   const { tasks, links, cals } = net, n = tasks.length;
   const isHam = (i) => tasks[i].type === 'hammock';
-  const calOf = (i) => cals[tasks[i].cal];
+  const calOf = (i) => calOfRun(net, res, i); // the activity calendar joined by the calendars of its teams (ASG-003), as the leveller placed it
+  const teamsOpt = res.options && res.options.teams, teamOf = (i) => (tasks[i].status !== 'Complete' && durOf(i) > 0 ? teamDemandsOf(teamsOpt, model, tasks[i].code) : null);
   const lagCal = (l) => (l.cal && cals[l.cal]) || cals[net.options.projCal] || calOf(l.from);
   const shift = (v, lag, c) => (lag ? c.add(v, lag, false) : v);
   const durOf = (i) => Math.max(0, res.options && res.options.dur && i in res.options.dur ? res.options.dur[i] : tasks[i].dur);
@@ -66,16 +67,22 @@ export function verifySpiderSchedule(net, model, res) {
   const occ = new Map();
   for (let i = 0; i < n; i++) {
     if (isHam(i) || durOf(i) <= 0) continue;
-    const dem = model.demands.get(tasks[i].code) || { fixed: [], pools: [] };
-    const booked = res.assigned && res.assigned[i] ? res.assigned[i] : dem.fixed;
+    const dem = model.demands.get(tasks[i].code) || { fixed: [], pools: [] }, tm = teamOf(i), fixedD = tm ? tm.fixed : dem.fixed; // teams: their members replace the demands of the activity
+    const booked = res.assigned && res.assigned[i] ? res.assigned[i] : fixedD;
     // every fixed demand is booked with its units, every pool demand with an allowed member
-    for (const a of dem.fixed) if (!booked.some(b => b.res === a.res && !b.pool && Math.abs(b.units - a.units) < 1e-9)) problems.push(`${tasks[i].code}: fixed demand ${a.res} x ${a.units} not booked`);
+    for (const a of fixedD) if (!booked.some(b => b.res === a.res && !b.pool && Math.abs(b.units - a.units) < 1e-9)) problems.push(`${tasks[i].code}: fixed demand ${a.res} x ${a.units} not booked`);
     for (const p of dem.pools) { const b = booked.find(x => x.pool === p.pool); if (!b) problems.push(`${tasks[i].code}: skill pool ${p.pool} not booked`); else if (!p.allowed.includes(b.res)) problems.push(`${tasks[i].code}: pool ${p.pool} member ${b.res} is not allowed`); }
     for (const b of booked) {
       if (!occ.has(b.res)) occ.set(b.res, []);
       // a variable assignment books the units of each of its steps (RCS-014), anything else its flat units over the whole activity
       if (b.steps) for (const st of b.steps) occ.get(b.res).push({ i, u: st.u, segs: (segsOf[i] || []).map(([a, e]) => [Math.max(a, st.s), Math.min(e, st.f)]).filter(([a, e]) => e > a) });
+      else if (b.lag > 0) { const c = calOf(i); occ.get(b.res).push({ i, u: b.units, segs: b.lag < durOf(i) ? segmentsOf(c, c.startAt(c.idx(res.S[i]) + b.lag), durOf(i) - b.lag) : [] }); } // a team books from its start lag to the finish
       else occ.get(b.res).push({ i, u: b.units, segs: segsOf[i] || [] });
+    }
+    // shared volume: the share of every team is the one the F51 rule gives (teamWeights), and the shares add up to the volume
+    if (tm && tm.volume > 0 && res.teams && res.teams[i]) {
+      const w1 = teamWeights(tm.ordered, durOf(i)), tot = w1.reduce((q, v) => q + v, 0);
+      if (tot > 0) res.teams[i].forEach((x, k) => { const want = tm.volume * w1[k] / tot; if (Math.abs((x.share || 0) - want) > 1e-9 * Math.max(1, tm.volume)) problems.push(`${tasks[i].code}: team ${x.id} has volume share ${x.share}, the rule gives ${want}`); });
     }
   }
   for (const [rc, list] of occ) {

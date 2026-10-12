@@ -48,7 +48,7 @@ console.log('— tables that stay parked —');
 const why = (k) => SPIDER_IMPORT_MAP[k] && SPIDER_IMPORT_MAP[k].status === 'parked' && SPIDER_IMPORT_MAP[k].why;
 check(/Monte Carlo/.test(why('monteCarlo')) && /trend/.test(why('trendsProbability')), 'monteCarlo and trends say they are Spider\'s own results (F43 / F62 compute theirs)');
 const counts = {}; for (const v of Object.values(SPIDER_IMPORT_MAP)) counts[v.status] = (counts[v.status] || 0) + 1;
-check(counts.schedule === 19 && counts.imported === 40 && counts.parked === 102, `import map totals 19 / 40 / 102 (docs/prds/spider-import-map.md), got ${counts.schedule} / ${counts.imported} / ${counts.parked}`);
+check(counts.schedule === 20 && counts.imported === 40 && counts.parked === 101, `import map totals 20 / 40 / 101 (docs/prds/spider-import-map.md), got ${counts.schedule} / ${counts.imported} / ${counts.parked}`);
 
 console.log('— real .sprj files —');
 const DIR = process.env.AIRL_SPRJ_DIR || 'E:/devReference/Spider Import/Grok files/Spider-Probes-Pack/Spider-Probes-Pack';

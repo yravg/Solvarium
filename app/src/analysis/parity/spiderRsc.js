@@ -51,6 +51,7 @@
 import { parseSpiderJSON, spiderLoad, spiderVarMin, spiderVariableLoad } from '../../io/spider.js';
 import { networkFromSpider } from './network.js';
 import { solveTimeCpm, fitContinuous } from './timeCpm.js';
+import { resourceRates, orderPoolMembers, directSkillAssigns } from './spiderPools.js';
 
 const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
 
@@ -60,7 +61,10 @@ export function parseContentCodes(value) {
   for (const raw of String(value || '').split('|')) {
     const p = raw.trim().split(/\s+/).filter(Boolean);
     if (!p.length) continue;
-    if (p[0] === 'R') { if (p.length >= 2) items.push({ kind: 'R', code: p[1], units: 1, load: p.length >= 3 ? num(p[2], 100) : 100 }); continue; }
+    if (p[0] === 'R') { // skill member "R code prior load" (prior blank: "R code  load"); a 3-token form "R code load" is the load alone
+      if (p.length >= 2) { const q = raw.trim().split(' '), pr = q.length >= 4 && q[2] !== '' ? num(q[2], null) : null; items.push({ kind: 'R', code: p[1], units: 1, load: q.length >= 4 ? num(q[3], 100) : p.length >= 3 ? num(p[2], 100) : 100, ...(pr != null ? { prior: pr } : {}) }); }
+      continue;
+    }
     if (p.length >= 3) items.push({ kind: p[2], code: p[1], units: num(p[0], 1), load: p.length >= 4 ? num(p[3], 100) : 100 });
   }
   return items;
@@ -79,9 +83,9 @@ export function readSpiderResourceModel(input) {
   // F57 availability (source.schedmate.availability = { code: [{ s, f, cap }] }, written by workspace/logic/periods.js applyAvailability); absent = constant Number
   const av = (sp.schedmate && sp.schedmate.availability) || {};
   for (const [code, list] of Object.entries(av)) if (resources.has(code) && Array.isArray(list) && list.length) resources.get(code).avail = list;
-  const skills = new Map();
+  const skills = new Map(), rates = resourceRates(sp);
   for (const s of sp.resourcesSkills || []) {
-    const allowed = parseContentCodes(s.ContentCodes).filter(i => i.kind === 'R' && resources.has(i.code) && resources.get(i.code).use).map(i => i.code);
+    const allowed = orderPoolMembers(parseContentCodes(s.ContentCodes).filter(i => i.kind === 'R' && resources.has(i.code) && resources.get(i.code).use), rates); // Prior, then the cheaper one (spiderPools.js)
     skills.set(String(s.Code), { code: String(s.Code), name: String(s.Name || s.Code), allowed });
   }
   const mults = new Map();
@@ -89,6 +93,7 @@ export function readSpiderResourceModel(input) {
   const multRows = {}, assignRows = {};
   for (const r of sp.assignsResourcesMults || []) (multRows[String(r.OperCode)] = multRows[String(r.OperCode)] || []).push(r);
   for (const r of sp.assigns || []) (assignRows[String(r.OperCode)] = assignRows[String(r.OperCode)] || []).push(r);
+  const directSkills = directSkillAssigns(sp);
   const hamMin = new Map(); // RCS-012: hammock code -> resource -> { quantity, workload } = NumberMin / Number and LoadMin / Load of its assignment (null: blank)
   const demands = new Map(), prior = new Map(), alap = new Map(), variable = new Set(spiderVariableLoad(sp).items.map(x => x.activity));
   for (const a of sp.activities || []) {
@@ -106,7 +111,10 @@ export function readSpiderResourceModel(input) {
       pools.push({ pool, allowed: [...new Set([...preferred, ...p.allowed])], units: u });
     };
     for (const mr of multRows[code] || []) for (const it of mults.get(String(mr.Code)) || []) { if (it.kind === 'R') addFixed(it.code, it.units, it.load); else if (it.kind === 'P') addPool(it.code, it.units, it.load); }
-    if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '' || spiderLoad(r) <= 0) continue; addFixed(String(r.ResCode), num(r.Number, 1), spiderLoad(r), spiderVarMin(r, a)); } // Load 0 books nothing
+    // a skill assigned straight to the activity (assignrespool): a pool demand; the assigns rows of its members are the pick Spider stored, not a second demand (spiderPools.js)
+    const own = new Set();
+    for (const r of directSkills.get(code) || []) { const l = spiderLoad(r); if (!skills.has(String(r.Code)) || l <= 0) continue; addPool(String(r.Code), num(r.Number, 1), l); for (const m of skills.get(String(r.Code)).allowed) own.add(m); }
+    if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '' || spiderLoad(r) <= 0 || own.has(String(r.ResCode))) continue; addFixed(String(r.ResCode), num(r.Number, 1), spiderLoad(r), spiderVarMin(r, a)); } // Load 0 books nothing
     demands.set(code, { fixed, pools, variable: variable.has(code) }); // variable: an assignment with Variable = Yes; only minimizeParallel reads it
     if (String(a.DPH || '').toLowerCase() === 'hammock') {
       const ratio = (min, of) => (String(min ?? '').trim() !== '' && num(of) > 0 ? Math.min(Math.max(num(min) / num(of), 0), 1) : null);
@@ -146,6 +154,21 @@ export function segmentsOf(c, s, n) {
 // ASG-003 overlap rule: the calendar an activity works on once the calendars of its used teams (res.teamCal[i], F51) join its own: the key of net.cals, null when they never work together.
 export const teamCalKey = (net, i, codes) => (codes || []).reduce((k, c) => k && net.calWith(k, c), net.tasks[i].cal);
 export const calOfRun = (net, res, i) => net.cals[teamCalKey(net, i, res.teamCal && res.teamCal[i])];
+// ASG-003 teams, the two rules the leveller and the Optimization verifier (spiderOptimize.js) share:
+//  teamDemandsOf: the members of the teams used (priority order, maxTeams kept) replace the demands of the activity; a team books from its start lag to the finish.
+//  teamWeights: the share rule of F51 teamModel (crews.js): the percentage on every team (manual rule), else rate / total rate, rate = member units x productivity.
+//   ASSUMED: productivity 1 when none (F51 reports no-prod), and a team whose lag reaches the finish works no hours, so it takes no volume (the duration is fixed here, F51 derives it from the volume).
+export function teamDemandsOf(teams, model, code) {
+  const d = teams && teams[code]; if (!d || !d.teams || !d.teams.length) return null;
+  const ordered = d.teams.map((x, k) => [x, k]).sort((a, b) => (b[0].priority || 0) - (a[0].priority || 0) || a[1] - b[1]).map(x => x[0]).slice(0, d.maxTeams > 0 ? d.maxTeams : undefined);
+  const fixed = [];
+  for (const tm of ordered) for (const m of tm.members || []) { const r = model.resources.get(m.res); if (!r || !r.use) continue; fixed.push({ res: m.res, units: m.units > 0 ? m.units : 1, lag: tm.lag > 0 ? tm.lag : 0, team: tm.id }); }
+  return { fixed, ordered, volume: d.volume };
+}
+export function teamWeights(ordered, dd) {
+  const man = ordered.every(x => x.share >= 0) && ordered.some(x => x.share > 0);
+  return ordered.map(x => { const win = Math.max(dd - (x.lag > 0 ? x.lag : 0), 0); return win > 0 ? (man ? x.share : (x.members || []).reduce((q, m) => q + (m.units > 0 ? m.units : 1) * (m.prod > 0 ? m.prod : 1), 0)) : 0; });
+}
 export const HAMMOCK_MODES = ['zero', 'quantity', 'workload'];
 export function hammockBooking(net, model, res, mode) {
   if (!HAMMOCK_MODES.includes(mode) || !res || !res.ok) return null;
@@ -441,13 +464,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   let floorS = null;
   const teamInfo = [];
   // opts.teams (ASG-003): the members of the teams replace the demands of the activity; a team books from its start lag to the finish (the teams in priority order, maxTeams kept)
-  const teamsOf = (code) => {
-    const d = o.teams && o.teams[code]; if (!d || !d.teams || !d.teams.length) return null;
-    const ordered = d.teams.map((x, k) => [x, k]).sort((a, b) => (b[0].priority || 0) - (a[0].priority || 0) || a[1] - b[1]).map(x => x[0]).slice(0, d.maxTeams > 0 ? d.maxTeams : undefined);
-    const fixed = [];
-    for (const tm of ordered) for (const m of tm.members || []) { const r = model.resources.get(m.res); if (!r || !r.use) continue; fixed.push({ res: m.res, units: m.units > 0 ? m.units : 1, lag: tm.lag > 0 ? tm.lag : 0, team: tm.id }); }
-    return { fixed, ordered, volume: d.volume };
-  };
+  const teamsOf = (code) => teamDemandsOf(o.teams, model, code);
   // the overlap rule (Spider, CAL-002: an activity with a team works where its calendar and the resource calendars are open; no common working time aborts): the calendar of a
   // team that is used (maxTeams kept) joins the activity calendar. The team calendars of F51 join like resource calendars: the F03 overlap option (activity / code) applies to them too (net.calWith).
   for (let i = 0; o.teams && i < n; i++) {
@@ -565,10 +582,8 @@ export function solveSpiderRsc(net, model, opts = {}) {
     lims.forEach((L, k) => { const a = +L.use[t.code] || 0; if (a < 0 && L.cumulative) drawn[k].push({ s: finish, a }); }); // supply made by the activity (a milestone or an interrupted one too)
     if (dd > 0) floorS = start;
     if (tm) {
-      // Share rule of F51 teamModel (crews.js): the percentage on every team (manual rule), else rate / total rate, rate = member units x productivity. ASSUMED: productivity 1 when none (F51 reports no-prod),
-      // and a team whose lag reaches the finish works no hours, so it takes no volume (the duration is fixed here, F51 derives it from the volume)
-      const man = tm.ordered.every(x => x.share >= 0) && tm.ordered.some(x => x.share > 0);
-      const w1 = tm.ordered.map(x => { const win = Math.max(dd - (x.lag > 0 ? x.lag : 0), 0); return win > 0 ? (man ? x.share : (x.members || []).reduce((q, m) => q + (m.units > 0 ? m.units : 1) * (m.prod > 0 ? m.prod : 1), 0)) : 0; }), tot = w1.reduce((q, v) => q + v, 0);
+      // share rule: teamWeights (above)
+      const w1 = teamWeights(tm.ordered, dd), tot = w1.reduce((q, v) => q + v, 0);
       teamInfo[i] = tm.ordered.map((x, k) => ({ id: x.id, lag: x.lag > 0 ? x.lag : 0, start: x.lag < dd ? c.startAt(w + (x.lag > 0 ? x.lag : 0)) : null, finish, members: (x.members || []).map(m => m.res), ...(tm.volume > 0 && tot > 0 ? { share: tm.volume * w1[k] / tot } : {}) }));
     }
     assigned[i] = dd > 0 ? chosen : []; // what the activity books: its fixed demands, the members of a crew and the member of each skill pool Spider's rule picked
