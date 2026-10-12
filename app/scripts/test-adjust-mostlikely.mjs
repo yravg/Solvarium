@@ -1,14 +1,23 @@
 // F19 "Adjust durations" / "Cancel adjustment" (SCH-012) and "Select most likely schedule" (MC-002): the options drive the calculation.
 // Synthetic Spider JSON (scripts/spider-synth.mjs: 2024-01-01 is a Monday, CAL = Mon-Fri 08-12 + 13-17, 8 h a day); every moment below is
-// hand-computed in the comment next to it. No owner export carries a project calculated with and without the option, so there is no real-export gate:
-// the rules are the Spider PRD 6.7 sentence ("may start earlier and last longer, at reduced workload, if that shortens the project") and the stretch
-// rule settled on the Duration Adjustment export (spiderDrag.js rule 4, test-spider-golden). Option off = the code path of before (byte-identical).
+// hand-computed in the comment next to it. Option off = the code path of before (byte-identical). The rules: the Spider PRD 6.7 sentence ("may
+// start earlier and last longer, at reduced workload, if that shortens the project") and the stretch rule settled on the Duration Adjustment export
+// (spiderDrag.js rule 4, test-spider-golden).
+// Scope: Adjust reaches the Spider minute CPM view (dates, floats, DRAG). It is NOT applied in resource levelling (RSC / Level): no source gives that
+// rule (HANDOFF 'Duration Adjustment': one sample, 64 h in the CPM, 24 h levelled, rule underivable); a check below pins it.
+// Optional real-export gate (key spider-adjust-cpm: Duration Adjustment_CPM.json, AIRL_SPIDER_DIR + AIRL_SPIDER_MAP) SKIPs without it. That file already
+// stores the ADJUSTED result (DurPlan 64 h), so its dates cannot tell Adjust on from off; its exported DRAG (8, -, 8) can.
 //
 // Usage: npm run test:adjust-mostlikely
 import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
 import * as SW from '../src/workspace/logic/switches.js';
+import { existsSync, readFileSync } from 'node:fs';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { reviewModel } from '../src/workspace/logic/floatReview.js';
+import { spiderFixture } from './fixtures.mjs';
 import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT } from '../src/workspace/logic/calcOptions.js';
 import { build, act, link, iso } from './spider-synth.mjs';
 
@@ -25,9 +34,9 @@ const fin = (p) => iso(spiderAnalysis(p).finish);
 // P 16 h (Mon 1 - Tue 2 Jan, ends 17:00) and Q 40 h (ends Fri 5 Jan 17:00) start together. X is adjustable (f_Adjusted), FS after P and FF with Q;
 // its workload is 8 h at 100 % load (the shortest it can last), so the window between its start bound (Tue 17:00 = worked hour 16) and its
 // finish bound (Fri 17:00 = worked hour 40) is 24 h.
-const adjFile = (xH, qH = 40) => build({
+const adjFile = (xH, qH = 40, workload = true) => build({
   acts: [act('P', 16), act('Q', qH), act('X', xH, { f_Adjusted: 'Yes' })], links: [link('P', 'X', 'FS'), link('Q', 'X', 'FF')],
-  over: { assigns: [{ OperCode: 'X', ResCode: 'R2', Number: '1', Load: '100', LoadMin: '100', WorkLoadPlan: '8', DurPlan: String(xH) }] },
+  over: { assigns: !workload ? [] : [{ OperCode: 'X', ResCode: 'R2', Number: '1', Load: '100', LoadMin: '100', WorkLoadPlan: '8', DurPlan: String(xH) }] },
 });
 t('Adjust durations: a short adjustable activity starts earlier and lasts longer (8 h -> 24 h)', () => {
   const p = spider(adjFile(8));
@@ -47,6 +56,14 @@ t('Adjust durations: never shorter than the workload at the highest load (floor 
   eq(dates(p, 'X'), '2024-01-03 08:00 -> 2024-01-05 12:00', 'off: 20 h from Wed 3 Jan 08:00 ends Fri 5 Jan 12:00');
   eq(dates(withF19(p, { adjustDurations: true }), 'X'), '2024-01-03 08:00 -> 2024-01-03 17:00', 'on: window 0, floor 8 h: Wed 3 Jan 08:00 - 17:00');
 });
+t('Adjust durations: no workload (no assignment) = no known shortest duration, never below the stored one (ASSUMED)', () => {
+  const p = spider(adjFile(20, 16, false)); // window 0 (Q ends Tue 17:00)
+  eq(dates(withF19(p, { adjustDurations: true }), 'X'), '2024-01-03 08:00 -> 2024-01-05 12:00', 'window 0: stays 20 h, Wed 3 Jan 08:00 - Fri 5 Jan 12:00 (does not collapse to 0 h)');
+  const q = spider(adjFile(40, 40, false)); // window 24 h, stored 40 h
+  eq(dates(withF19(q, { adjustDurations: true }), 'X'), dates(q, 'X'), 'window 24 h below the stored 40 h: not shrunk without a workload');
+  const g = spider(adjFile(8, 40, false)); // window 24 h, stored 8 h
+  eq(dates(withF19(g, { adjustDurations: true }), 'X'), '2024-01-03 08:00 -> 2024-01-05 17:00', 'window 24 h above the stored 8 h: still stretched to the window');
+});
 t('Cancel adjustment: the activity goes back to its own duration, whatever "Adjust durations" says', () => {
   const p = spider(adjFile(40));
   const both = withF19(p, { adjustDurations: true, cancelAdjust: true });
@@ -58,6 +75,24 @@ t('Adjust durations off: byte-identical Spider analysis', () => {
   const p = spider(adjFile(40)), a = spiderAnalysis(p), b = spiderAnalysis(withF19(p, {}));
   eq(JSON.stringify(b.rows), JSON.stringify(a.rows), 'rows identical with a default F19 record');
   eq(JSON.stringify(spiderAnalysis(withF19(p, { cancelAdjust: true })).rows), JSON.stringify(a.rows), 'rows identical with cancel only');
+});
+
+// The DRAG column and the float review follow the Adjust option, like the schedule on the same screen (state/spider.js, floatReview.js, reserveView.js).
+// Hand-computed on adjFile(40) (P 16 h, Q 40 h, X 40 h adjustable, floor 8 h): Adjust off, finish Tue 9 Jan 17:00; removing P lets X start Mon 1 Jan and end with
+// Q (Fri 5 Jan 17:00): 16 h; removing Q frees the FF bound but X still ends Jan 9: 0; removing X leaves Q: 16 h. Adjust on, finish Fri 5 Jan 17:00: removing P
+// changes nothing (window already starts at the data date's work: 0); removing Q leaves X its 8 h floor (Wed 3 Jan 17:00): 16 h; removing X: 0.
+t('DRAG follows the Adjust option: its base finish is the finish the screen shows', () => {
+  const p = spider(adjFile(40)), want = { off: [16, 0, 16], on: [0, 16, 0] };
+  for (const [k, rec] of [['off', {}], ['on', { adjustDurations: true }]]) {
+    const q = withF19(p, rec), a = spiderAnalysis(q), d = computeSpiderDrag(a.net, { adjust: !!a.net.options.adjust });
+    eq(iso(d.base.finish), iso(a.finish), `${k}: drag base finish = schedule finish (${iso(a.finish)})`);
+    eq(reviewModel(q, '2024-01-01').rows.map(r => r.dragH).join(), want[k].join(), `${k}: review drag hours P, Q, X = ${want[k]}`);
+  }
+});
+t('Adjust is a CPM option: resource levelling (Level / RSC) does not apply it (no source for that rule)', () => {
+  const p = spider(adjFile(40)), off = runSpiderLevel(p, {}), on = runSpiderLevel(withF19(p, { adjustDurations: true }), {});
+  eq(iso(on.finish) + ' ' + iso(on.cpmFinish), iso(off.finish) + ' ' + iso(off.cpmFinish), 'levelled finish and logic bound are the plan of the file whether Adjust is on or off');
+  ok(iso(spiderAnalysis(withF19(p, { adjustDurations: true })).finish) !== iso(on.cpmFinish), 'the CPM view with Adjust on is shorter than the level run (the documented scope)');
 });
 
 // ---------------------------------------------------------------- Select most likely schedule
@@ -100,6 +135,21 @@ t('Select most likely schedule: off again restores the branch; the F19 record an
 // ---------------------------------------------------------------- what the dialog may claim
 t('F19 support flags: yes only for what is wired', () => {
   eq([CALC_SUPPORT.adjustDurations, CALC_SUPPORT.cancelAdjust, CALC_SUPPORT.mostLikely].join(), 'yes,yes,yes', 'adjust, cancel and most likely are effective');
+});
+
+// ---------------------------------------------------------------- optional gate: the owner's Duration Adjustment CPM export
+t('real export (Duration Adjustment CPM): Adjust on reproduces the exported dates and DRAG; the dates alone cannot tell on from off', () => {
+  const f = spiderFixture('spider-adjust-cpm');
+  if (!existsSync(f)) { console.log('  - SKIP: no Duration Adjustment export (AIRL_SPIDER_DIR + AIRL_SPIDER_MAP key spider-adjust-cpm)'); return; }
+  const spj = JSON.parse(readFileSync(f, 'utf8')), p = spider(spj);
+  const dragOf = (rec) => reviewModel(withF19(p, rec), '2020-01-20').rows.map(r => r.dragH);
+  for (const [k, rec] of [['off', {}], ['on', { adjustDurations: true }]]) {
+    const a = spiderAnalysis(withF19(p, rec)), bad = a.net.tasks.filter((x, i) => a.res.ES[i] !== x.spider.ES || a.res.EF[i] !== x.spider.EF).length;
+    eq(bad, 0, `Adjust ${k}: every start and finish equals Spider's AsapStart / AsapFin (the file stores the adjusted 64 h)`);
+  }
+  const want = spj.activities.map(x => (x.f_DRAGH === '' || x.f_DRAGH == null ? 0 : +x.f_DRAGH)), got = dragOf({ adjustDurations: true });
+  eq(got.map(Math.round).join(), want.join(), 'Adjust on: DRAG hours equal the exported f_DRAGH');
+  ok(dragOf({}).map(Math.round).join() !== want.join(), 'Adjust off: DRAG is plain removal and differs from the export');
 });
 
 console.log(`\n${passes} passed, ${fails} failed`);

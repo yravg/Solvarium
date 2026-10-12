@@ -39,7 +39,7 @@ export function daygridAnalysis(project, startDate) {
 }
 
 export function daygridDrag(a, calendar = 'activity') {
-  const r = computeSpiderDrag(a.net, { calendar }), m = new Map();
+  const r = computeSpiderDrag(a.net, { calendar, adjust: !!a.net.options.adjust }), m = new Map();
   a.net.tasks.forEach((t, i) => { if (r.hours[i] != null) m.set(t.code, { h: r.hours[i], d: r.days[i] }); });
   return m;
 }
