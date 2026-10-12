@@ -1,0 +1,81 @@
+// NFR-001 / 002 / 004 gates (PRD 19): bit-identical results on every machine, and the speed budgets that CI can hold.
+//  1. determinism.golden.json carries the Spider minute CPM, a contended Spider RSC run, Optimization Plus and a seeded 300-activity Spider
+//     levelling next to the day-grid hashes; the hashes of this machine equal the file (CI repeats that on ubuntu / windows / macos, Node 22 / 24).
+//  2. the same hashes come out under other time zones and locales (a hash that moved with TZ would be a cross-OS failure waiting to happen),
+//     the minute CPM does not depend on the order of the rows in the file, and the Spider engine modules use no clock, random or locale API.
+//  3. budgets: 10k CPM <= 1 s, 100k CPM <= 10 s, a one-activity edit echo <= 50 ms (day grid at 5,000 and Spider minute CPM at 2,000, median),
+//     RCS 5,000 x 100 <= 5 s on the day grid and on the Spider minute levelling.
+//     The Spider edit-echo gate runs at 2,000 activities, NOT the PRD's 5,000 (5,000 has not been measured), and the budgets are
+//     wall-clock, so they are not part of the OS/Node matrix: that job sets NFR_BUDGETS=off and the single-runner nfr-speed job runs them with NFR_SLACK=3.
+// Usage: node scripts/test-nfr-gates.mjs      (on a slow or loaded machine, NFR_SLACK=3 widens every budget threefold; NFR_BUDGETS=off skips them)
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import * as E from '../src/engine/engine.js';
+import * as SP from '../src/io/spider.js';
+import { synthDayProject, runBench } from '../src/workspace/logic/perfMonitor.js';
+import { levelJob, levelOptions } from '../src/analysis/parity/spiderLevel.js';
+import { networkFromSpider, solveTimeCpm } from '../src/analysis/parity/api.js';
+import { currentHashes, spiderFixture } from './test-determinism-x.mjs';
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };
+const here = (p) => fileURLToPath(new URL(p, import.meta.url));
+const SLACK = Math.max(1, Number(process.env.NFR_SLACK) || 1);
+
+// ---------------------------------------------------------------- 1. golden hashes
+console.log('golden hashes');
+const golden = JSON.parse(readFileSync(here('../determinism.golden.json'), 'utf8')), got = currentHashes();
+for (const k of ['spiderCpm', 'spiderRsc', 'spiderOpt', 'spiderSynth']) ok(/^[0-9a-f]{8,}/.test(String(golden[k])), k + ' is in determinism.golden.json (' + golden[k] + ')');
+ok(JSON.stringify(got) === JSON.stringify(golden), 'every hash of this machine equals the golden file' + (JSON.stringify(got) === JSON.stringify(golden) ? '' : ' ' + JSON.stringify(got)));
+ok(new Set(['spiderCpm', 'spiderRsc', 'spiderOpt', 'spiderSynth', 'spider'].map(k => got[k])).size === 5, 'the five Spider hashes differ from each other (none is a constant)');
+
+// ---------------------------------------------------------------- 2. OS independence
+console.log('time zone and locale');
+const probe = (env) => spawnSync(process.execPath, ['-e', 'process.stdout.write(String(new Date(2024,6,15,12).getTimezoneOffset()) + "|" + (1234.5).toLocaleString())'], { env: { ...process.env, ...env }, encoding: 'utf8' }).stdout;
+for (const env of [{ TZ: 'Pacific/Auckland', LC_ALL: 'de_DE.UTF-8', LANG: 'de_DE.UTF-8' }, { TZ: 'America/Los_Angeles', LC_ALL: 'tr_TR.UTF-8', LANG: 'tr_TR.UTF-8' }, { TZ: 'Asia/Kolkata', LC_ALL: 'C', LANG: 'C' }]) {
+  const zone = probe(env).split('|')[0];
+  ok(zone !== probe({ TZ: 'UTC' }).split('|')[0], env.TZ + ' really moves the local clock here (offset ' + zone + ' min), so the run below is not vacuous');
+  const r = spawnSync(process.execPath, [here('./test-determinism-x.mjs')], { env: { ...process.env, ...env }, encoding: 'utf8' });
+  ok(r.status === 0, 'all hashes equal the golden file under TZ=' + env.TZ + ' LANG=' + env.LANG + (r.status === 0 ? '' : '\n' + r.stdout));
+}
+console.log('row order and forbidden APIs');
+{
+  const fx = spiderFixture(), rev = { ...fx, activities: fx.activities.slice().reverse(), links: fx.links.slice().reverse() };
+  const dates = (spj) => { const net = networkFromSpider(spj, { unit: 60000 }), r = solveTimeCpm(net); return net.tasks.map((t, i) => t.code + ':' + [r.ES[i], r.EF[i], r.LS[i], r.LF[i], r.TF[i]]).sort().join('|'); };
+  ok(dates(fx) === dates(rev), 'the Spider minute CPM gives the same dates when activities and links come in the reverse order');
+}
+{
+  const banned = /Math\.random|Date\.now|new Date\(\)|toLocale|Intl\.|performance\.now|getTimezoneOffset|\.get(Hours|Minutes|Date|Day|FullYear|Month)\(/;
+  for (const f of ['timeCpm', 'network', 'spiderRsc', 'spiderLevel', 'spiderFloats', 'spiderOptimize', 'rscDragCore']) {
+    const bad = readFileSync(here('../src/analysis/parity/' + f + '.js'), 'utf8').split('\n').map((l, i) => [i + 1, l.replace(/\/\/.*$/, '')]).filter(([, l]) => banned.test(l));
+    ok(!bad.length, f + '.js uses no clock, random, locale or local-time API' + (bad.length ? ' (line ' + bad[0][0] + ')' : ''));
+  }
+}
+
+// ---------------------------------------------------------------- 3. budgets
+if (process.env.NFR_BUDGETS === 'off') console.log('budgets skipped (NFR_BUDGETS=off): the nfr-speed job holds them');
+else {
+  console.log('budgets');
+  const med = (f, k = 21, warm = 3) => { for (let i = 0; i < warm; i++) f(); const a = []; for (let i = 0; i < k; i++) { const t = performance.now(); f(); a.push(performance.now() - t); } return a.sort((x, y) => x - y)[k >> 1]; };
+  const within = (label, ms, budget) => ok(ms <= budget * SLACK, label + ': ' + Math.round(ms * 10) / 10 + ' ms, budget ' + budget * SLACK + ' ms');
+  within('NFR-001 CPM 10,000 activities', runBench(E, 'cpm10k').ms.max, 1000);
+  within('NFR-001 CPM 100,000 activities', runBench(E, 'cpm100k').ms.max, 10000);
+  within('NFR-002 AIRL 5,000 activities x 100 resources', runBench(E, 'rcs5k100').ms.max, 5000);
+  {
+    const p = synthDayProject(E, 5000); let k = 0; E.solveCPM(p);
+    within('edit echo, day grid 5,000 activities (median of 21)', med(() => { const i = (k++ * 7919) % p.activities.length; E.solveCPM({ ...p, activities: p.activities.map((a, j) => (j === i ? { ...a, dur: a.dur + 1 } : a)) }); }), 50);
+  }
+  {
+    const text = SP.projectToSpiderJSON(synthDayProject(E, 2000), null, { day0: '2024-07-15', hoursPerDay: 8 }), src = SP.spiderToProject(text).project.spiderSource;
+    within('edit echo, Spider minute CPM with floats, 2,000 activities (median of 21)', med(() => solveTimeCpm(networkFromSpider(src, { unit: 1000 }))), 50);
+  }
+  {
+    const text = SP.projectToSpiderJSON(synthDayProject(E, 5000, { resources: 100 }), null, { day0: '2024-07-15', hoursPerDay: 8 });
+    const t0 = performance.now(), out = levelJob({ source: text, unit: 1000, options: levelOptions({}) }).out, ms = performance.now() - t0;
+    ok(out.ok, 'Spider RSC levels 5,000 activities x 100 resources' + (out.ok ? '' : ': ' + out.error));
+    within('NFR-002 Spider RSC 5,000 activities x 100 resources', ms, 5000);
+  }
+}
+console.log(fails ? fails + ' FAILED' : 'all passed');
+process.exit(fails ? 1 : 0);
