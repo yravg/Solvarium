@@ -256,7 +256,7 @@ export default function F09Window({ api, props }) {
               <th key={c.id} className={frozen.includes(i) ? 'frz' + (i === frozen[frozen.length - 1] ? ' frzlast' : '') : ''} style={frozen.includes(i) ? { left: xs[i], position: 'sticky' } : { position: 'sticky' }} data-testid={'f09-h-' + c.id}
                 onContextMenu={e => { e.preventDefault(); setMenu({ c: i, x: Math.min(e.clientX - root.current.getBoundingClientRect().left, root.current.clientWidth - 250), y: 64 }); }}>
                 <div className="h" onClick={e => { setCur({ r: cur.r, c: i }); setMenu(menu && menu.c === i ? null : { c: i, x: Math.min(e.clientX - root.current.getBoundingClientRect().left, root.current.clientWidth - 250), y: 64 }); }} title={c.f.name + ' · ' + c.f.alt}>
-                  {label(c)}{c.f.unit ? <span style={{ textTransform: 'none' }}> {c.f.unit}</span> : null}{sort && sort.key === c.key ? (sort.dir === 'desc' ? ' ▼' : ' ▲') : ''}<span style={{ marginLeft: 'auto', opacity: .5 }}>▾</span></div>
+                  {label(c)}{c.f.unit ? <span style={{ textTransform: 'none' }}> {c.f.unit}</span> : null}{c.f.unitCost ? <span className="c01-chip" data-testid={'f09-uc-' + c.id} data-uc={c.f.unitCost} title={T('uc_' + c.f.unitCost)} aria-label={T('uc_' + c.f.unitCost)} style={{ marginLeft: 4, fontSize: 9, textTransform: 'none' }}>{T('uc_' + c.f.unitCost + '_mark')}</span> : null}{sort && sort.key === c.key ? (sort.dir === 'desc' ? ' ▼' : ' ▲') : ''}<span style={{ marginLeft: 'auto', opacity: .5 }}>▾</span></div>
                 <span className="rz" onPointerDown={e => resizeDown(i, e)} onDoubleClick={() => autofitCol(i)} />
               </th>])}
             {rightPad > 0 ? <th /> : null}

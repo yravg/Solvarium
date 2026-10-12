@@ -51,7 +51,7 @@ export const BOUND = {
   OPENFILE: ['implemented', 'opens a Solvarium project file (.sprj.json) written by PROJSAVEAS, or a Spider JSON / tables export; a binary .sprj opens from Projects, Open file'],
   PROJSAVEAS: ['implemented', 'writes <code>.<ver>.sprj.json to the storage folder; the file reopens with OPENFILE'],
   PROJSAVE: ['implemented', 'saves under the code and version the project already has'],
-  PROJSAVEWITHOUTCOSTS: ['stub', 'saves like PROJSAVE; cost columns are not stripped'],
+  PROJSAVEWITHOUTCOSTS: ['implemented', 'writes <code>.<ver>.sprj.json without any cost data (rates, cost records, prices); refuses the open version, which keeps its costs'],
   CLOSE: ['implemented', 'closes the current project; the session keeps the files it wrote'],
   CLOSEALL: ['implemented', 'SAVE : Y saves first, N discards'],
   PROJCLOSE: ['implemented', 'same as CLOSE'],

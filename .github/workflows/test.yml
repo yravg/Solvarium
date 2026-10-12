@@ -77,6 +77,7 @@ jobs:
       - run: npm run test:ws-c02
       - run: npm run test:parity-structs
       - run: npm run test:parity-structs-props
+      - run: npm run test:cost-tables
       - run: npm run test:res-periods
       - run: npm run test:ws-c07
       - run: npm run test:ws-c03

@@ -38,6 +38,7 @@
   "test:ws-c02",
   "test:parity-structs",
   "test:parity-structs-props",
+  "test:cost-tables",
   "test:res-periods",
   "test:ws-c07",
   "test:ws-c03",
