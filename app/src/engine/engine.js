@@ -1548,10 +1548,10 @@ export function scheduleCSV(project, cpm, leveled) {
 }
 
 // Zero-duration activity kind: 'start' (P6 TT_Mile, dated by its start) or 'finish' (TT_FinMile, dated by its finish); null for work.
-// An imported a.p6.type wins; otherwise predecessors decide, the rule the MSP importer already uses.
+// The kind the importer kept (a.msKind from TT_Mile / TT_FinMile) wins; otherwise predecessors decide, the rule the MSP importer already uses.
 // ASSUMED: without an imported type a milestone with no predecessor is a start milestone (Spider has one Milestone type; its dates come from its own source).
 export const milestoneKind = (a) => (a.dur > 0 ? null
-  : a.p6 && a.p6.type === 'TT_FinMile' ? 'finish' : a.p6 && a.p6.type === 'TT_Mile' ? 'start' : (a.preds || []).length ? 'finish' : 'start');
+  : a.msKind || ((a.preds || []).length ? 'finish' : 'start'));
 
 // Primavera P6 .xer (tab-separated). Project day 0 is mapped onto opts.start
 // (ISO date or Date; default: today). opts.hoursPerDay (default 8) sets
