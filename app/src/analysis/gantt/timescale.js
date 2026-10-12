@@ -53,7 +53,7 @@ const dayLab = (d, fmt) => (fmt ? fmt(d.getTime()) : d.getUTCDate() + ' ' + MON[
  * → { top:[{key,x,w,label}], bottom:[{key,x,w,label,bg}], vlines:[{key,x,color}] }
  * The two tiers follow the zoom: hour → day/hour, day → month/day, week → month/week, month → year/month, coarser → year/quarter.
  */
-export function buildTiers({ day0, win, ppd, weekNumbering = 'date', monthNumbering = 'calendar', dayFmt, monthName: mname, isWorkDay }) {
+export function buildTiers({ day0, win, ppd, weekNumbering = 'date', monthNumbering = 'calendar', dayFmt, monthName: mname, isWorkDay, shade = true }) {
   const top = [], bottom = [], vlines = [];
   const DT = t => new Date(day0 + t * DAY);
   const mkUnits = (unit) => {
@@ -85,7 +85,7 @@ export function buildTiers({ day0, win, ppd, weekNumbering = 'date', monthNumber
   if (topUnit === 'day') {
     for (const u of mkUnits('day')) {
       push(top, u, 'd', dayLab(u.d, dayFmt), null);
-      for (let h = 0; h < 24; h += ppd >= 160 ? 1 : 3) push(bottom, { t0: u.t0 + h / 24, t1: u.t0 + (h + (ppd >= 160 ? 1 : 3)) / 24 }, 'h', String(h).padStart(2, '0'), { bg: h < 7 || h >= 19 ? '#EDE3D0' : 'transparent' });
+      for (let h = 0; h < 24; h += ppd >= 160 ? 1 : 3) push(bottom, { t0: u.t0 + h / 24, t1: u.t0 + (h + (ppd >= 160 ? 1 : 3)) / 24 }, 'h', String(h).padStart(2, '0'), { bg: shade && (h < 7 || h >= 19 || (isWorkDay && !isWorkDay(u.t0))) ? '#EDE3D0' : 'transparent' });
       vlines.push({ key: 'v' + u.t0, x: +(u.t0 * ppd).toFixed(1), color: '#D8CDB8' });
     }
     return { top, bottom, vlines };

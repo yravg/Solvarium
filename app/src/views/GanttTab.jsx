@@ -492,6 +492,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   {pn.note ? <div data-testid="gantt-panel-note" style={{ marginTop: 4, color: '#8A8264' }}>{pn.note}</div> : null}
                 </div>
                 <svg width={v.gtChartW} height={pn.h} style={{ flex: 'none', display: 'block' }}>
+                  {(pn.overBands || []).map(ob => <rect key={ob.key} data-testid="gantt-panel-over" x={ob.x} y="0" width={ob.w} height={pn.h} fill="rgba(217,72,43,.10)" />)}
                   {(pn.axis || []).map((t, i) => <g key={'ax' + i} data-testid={'gantt-panel-axis-' + pn.key}><line x1="0" x2={v.gtChartW} y1={t.y} y2={t.y} stroke="#16261F" strokeWidth="0.5" opacity="0.12" /><text x="3" y={Math.max(9, t.y - 2)} fontSize="8.5" fontFamily="IBM Plex Mono, monospace" fill="#8A8264">{t.label}</text></g>)}
                   {pn.capY != null ? <line x1="0" x2={v.gtChartW} y1={pn.capY} y2={pn.capY} stroke="#16261F" strokeDasharray="3 3" opacity="0.4" /> : null}
                   {pn.paths.map(q => (q.d ? <path key={q.key} d={q.d} fill="none" stroke={q.color} strokeWidth="1.6" /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={q.color} />))}
