@@ -28,9 +28,9 @@ Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/pla
 
 | ID | Pri | Status | Requirement | Gap |
 |---|---|---|---|---|
-| RSK-002 | P0 | partial | Analyze risks: calculate all three and build per-parameter distributions for project, phases and activities (dates, durations, costs, materials, centres, numeri | Per-phase/activity distributions for centres/materials/user fields unverified |
-| RSK-007 | P0 | partial | Success-probability trends per version (dates and costs), re-creatable; lower-pane chart in the Gantt window. | Lower-pane rendering in Gantt window not confirmed |
-| RSK-005 | P1 | partial | Buffers (time, cost) per activity, phase and project; buffer consumption indicators. | Cost buffers/phase consumption indicators unverified |
+| RSK-002 | P0 | built | Analyze risks: calculate all three and build per-parameter distributions for project, phases and activities (dates, durations, costs, materials, centres, numeri | Closed 2026-10-13 (parity/scripts): per-parameter triples for centres, materials, user fields; test:risk-parity; no real Spider export |
+| RSK-007 | P0 | built | Success-probability trends per version (dates and costs), re-creatable; lower-pane chart in the Gantt window. | Closed 2026-10-13 (parity/scripts): trendprob lower pane in the Gantt |
+| RSK-005 | P1 | built | Buffers (time, cost) per activity, phase and project; buffer consumption indicators. | Closed 2026-10-13 (parity/scripts): verified by test:risk-parity |
 | MC-002 | P2 | partial | Triggers (probabilistic events) and “Select most likely schedule”. | Select-most-likely-schedule is an option flag; engine effect unverified |
 | REF-005 | P2 | partial | Opt/ML/Pess reference books to generate scenario versions. | No Opt/ML/Pess reference BOOKS (refBooks has none); generation by factors, not by book |
 
