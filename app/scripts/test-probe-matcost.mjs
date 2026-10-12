@@ -5,6 +5,7 @@
 import { existsSync } from 'node:fs';
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 
 let fails = 0, passes = 0;
@@ -32,6 +33,19 @@ await t('isolated milestone: super and flex finish reserve = finish - EF (probe 
 await t('milestone with a link keeps super / flex 0 (18 owner milestone rows)', () => {
   const { F } = run(build({ acts: [act('A', 8), act('M', 0), act('L', 40)], links: [link('A', 'M')] }));
   const m = F('M'); near(m.superH, 0, 'M super 0'); near(m.flexFinH, 0, 'M flex finish 0');
+});
+
+// ---------------------------------------------------------------- 2. delay reason: of equal finish-start drivers Spider names the last link
+// Probes COST02 / COST04 rsc_cost, RSC05 rsc_adv: A(16 h) and B(16 h) both end Tue 17:00, both link FS to C; the export names "Activity B" (the later link), never A.
+const levelled = (acts, links) => runSpiderLevel({ spiderSource: build({ acts, links }) }, { field: 'start', direction: 'asc', variant: 'advance', unit: 1000 });
+await t('levelled delay reason: tied finish-start predecessors name the last link (probes COST02, COST04, RSC05)', () => {
+  const r = levelled([act('A', 16), act('B', 16), act('C', 8)], [link('A', 'C'), link('B', 'C')]);
+  ok(r.ok, 'levelled');
+  const d = r.rows.get('C').delay;
+  eq(d.kind, 'logic', 'C is held by the logic'); eq(d.driver && d.driver.pred + ' ' + d.driver.type, 'B FS', 'C driver = B FS (last of the tied links)');
+});
+await t('levelled delay reason: a later finish still wins over link order', () => {
+  eq(levelled([act('A', 24), act('B', 16), act('C', 8)], [link('A', 'C'), link('B', 'C')]).rows.get('C').delay.driver.pred, 'A', 'C driver = A (finishes last)');
 });
 
 console.log(`\n${passes} passed, ${fails} failed`);
