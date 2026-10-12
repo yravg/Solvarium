@@ -81,6 +81,7 @@ jobs:
       - run: npm run test:ws-c10
       - run: npm run test:stakeholder-matrix
       - run: npm run test:sample-sets
+      - run: npm run test:rcs-relprio
       - run: npm run test:ws-u08-bring
       - run: npm run test:acceptance
       - run: npm run test:ws-c12
@@ -127,7 +128,6 @@ jobs:
       # the complete Spider float set (total / finish / free / super / flex, hours and days, negative families, calendar days, project duration) and the Spider source kept on the project
       # FinMat (PRD 18.13): financing instalments into F64, Time x Location layouts into F72 (synthetic; shapes assumed)
       - run: npm run test:spider-finmat
-      - run: npm run test:rcs-relprio
       - run: npm run test:spider-floats
       # Spider resource-constrained scheduling (RSC Advance) on the minute CPM: synthetic hand-computed levelling (real exports are optional and skip here)
       - run: npm run test:spider-rsc

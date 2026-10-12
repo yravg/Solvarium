@@ -52,7 +52,7 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
     }
   }
   const seed = (app.tw ? app.tw().seed : null) ?? 12;
-  const extras = profile === 'spider' ? rcsLevelExtras(rcs, limitsForEngine(rcs.limits, api), { phase: rcs.phasePriority ? phaseValues(app.project) : null, relative: rcs.relativePriority ? relativeValues(app.project) : null, teams: rcs.teams ? teamsForEngine(app.project) : null }) : {};
+  const extras = profile === 'spider' ? rcsLevelExtras(rcs, limitsForEngine(rcs.limits, api), { phase: rcs.phasePriority ? phaseValues(app.project) : null, relative: relativeValues(app.project), teams: rcs.teams ? teamsForEngine(app.project) : null }) : {};
   const from = rcs.method === 'previous' && prevRun ? { previous: previousVersionOf(prevRun) } : {};
   const t0 = now();
   const big = app.project.activities.length >= 2000;
