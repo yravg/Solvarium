@@ -5,16 +5,27 @@
 // Additional structures (ext.F21.structures) are { code, name, type: OBS | RBS | MBS | PBS | WBS, kind, hidden }:
 //   kind 'manual'     nodes [{ code, name, parent }] and one membership per activity: a.struct[structCode] = nodeCode (at most one node per structure)
 //   kind 'resources'  RBS derived from the main resource of each activity (largest demand), Unassigned otherwise
-//   kind 'fields'     built from field values: byFields { fields: [key, ...], delimiter, filter: { field, value } | null, sort: 'asc' | 'desc', includeNew }
-//                     regenerated whenever the values change; includeNew = false freezes the members at build time (byFields.members)
+//   kind 'fields'     built from field values: byFields { fields: [key, ...], delimiter, filter: { field, value } | null, sort: 'asc' | 'desc', includeNew,
+//                     byFormula, useFilter, filterName } regenerated whenever the values change; includeNew = false freezes the members at build time
+//                     (byFields.members). byFormula: every entry of fields is an F49 formula and its value names the node at that level (ASSUMED: Spider's wbs
+//                     head also has a separate Formula column; its meaning is undocumented, so an import keeps its text as spider.formula and does not run it). useFilter +
+//                     filterName: only the activities that pass that saved filter (F24) are members (Spider f_UseFilter + f_FilterCode).
+//   kind 'programme'  the PBS of the project's programme (ext.F75.prog) as a read-only tree for the selector bar; its objects are member projects
+// main: true on a structure = Spider RespStruct ("main"): one main structure per type. Spider says a main structure must be complete, but not which objects
+// it counts; a real export has an OBS that is main and lists resources only, so no completeness check is made (ASSUMED: none).
 // Phase attributes (ext.F21.attrs[structCode][nodeCode]): priority, manager, costs / mats [{ name, plan, fact, total, contr, risk }].
 // Roll-ups: start, finish, duration, cost (activity cost + phase-level entries, each counted once), volume (key-volume rule), resource-hours.
 // When the project carries a Spider source the main WBS is written to its wbsCont / wbsObjects (export and re-import keep codes and tree).
 import { dphOf, volumeOf, hpdFor } from './activityTypes.js';
 import { cloneSrc } from './c02common.js';
-import { wbsPaths, wbsCodes } from './wbsCodes.js';
+import { wbsPaths, wbsCodes, mainWbsCode } from './wbsCodes.js';
+import { compile, evaluate } from './formula.js';
+import { computeTable, STANDARD, extOf as userFieldsOf } from './userFields.js';
+import { evalFilter, savedOf } from './filterBuilder.js';
+import * as E from '../../engine/engine.js';
 
 export const MAIN = 'struct_main';
+export const PBS = 'struct_pbs';
 const SEP = ' / ';
 const n = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
 const ext = (p) => (p.ext && p.ext.F21) || {};
@@ -51,6 +62,11 @@ export function structureList(project) {
   const list = extra || [{ code: 'struct_rbs', name: 'RBS 1', type: 'RBS', kind: 'resources' }];
   return [{ code: MAIN, name: 'WBS 1', type: 'WBS', kind: 'main' }, ...list];
 }
+// the selector bar: the structures and, when the project carries a programme with PBS nodes, its PBS
+export function selectorList(project) {
+  const prog = ((project.ext || {}).F75 || {}).prog;
+  return [...structureList(project), ...(prog && prog.pbs && prog.pbs.length ? [{ code: PBS, name: prog.name, type: 'PBS', kind: 'programme' }] : [])];
+}
 export const structLabel = (s) => s.name + ' (Code: ' + s.code + ')';
 export const FIELDS = {
   discipline: { label: 'Discipline (activity code name)', of: (a) => (a.codes || [])[0] || null },
@@ -62,7 +78,37 @@ export const FIELDS = {
   status: { label: 'Status', of: (a) => a.status || 'NotStart' },
 };
 export const fieldValue = (project, a, key) => (FIELDS[key] ? FIELDS[key].of(a, project) : ((a.fields || {})[key] ?? null));
-export function treeOf(project, s) {
+const nodeName = (v) => (v == null || v === '' || v instanceof Error ? 'Other' : String(v));
+const formulaNames = (project) => [...STANDARD, ...userFieldsOf(project).fields.map(d => d.code), ...Object.keys(FIELDS)];
+// the node names of one activity in a structure by fields, one per entry of byFields.fields
+function partsFn(project, bf) {
+  const list = bf.fields || [];
+  if (!bf.byFormula) return (a) => list.map(k => nodeName(fieldValue(project, a, k)));
+  const tab = computeTable(project), cs = list.map(t => compile(t, { fields: formulaNames(project) }));
+  return (a) => cs.map(c => {
+    if (!c.ok) return 'Other';
+    const row = tab.values.get(a.id) || {}, std = tab.std.get(a.id) || {};
+    const r = evaluate(c.ast, { get: (k) => (k in row ? row[k] : k in std ? std[k] : fieldValue(project, a, k)) });
+    return nodeName(r.ok ? r.value : null);
+  });
+}
+// null, or why a structure by fields cannot be built (a formula that does not compile, a saved filter that is not there)
+function checkByFields(project, bf) {
+  if (bf.byFormula) for (const t of bf.fields || []) {
+    const c = compile(t, { fields: formulaNames(project) });
+    if (!c.ok) return 'Formula "' + t + '": error at position ' + c.error.pos + ': ' + c.error.message;
+    if (c.aggs && c.aggs.length) return 'Formula "' + t + '": an aggregate is not allowed, a structure formula reads one activity';
+  }
+  if (bf.useFilter && !savedOf(project).some(x => x.name === bf.filterName)) return 'no saved filter ' + (bf.filterName || '(none chosen)');
+  return null;
+}
+// the CPM context a saved filter reads (critical, float, dates), solved once per project object; a project that does not solve filters on its plain fields
+const cpmCache = new WeakMap();
+function filterCtx(project) {
+  if (!cpmCache.has(project)) { let cpm; try { cpm = E.solveCPM(project); } catch { /* not schedulable: plain fields only */ } cpmCache.set(project, { E, cpm: cpm && cpm.ok === false ? undefined : cpm, day0: Date.parse(project.startDate || '2024-07-15') }); }
+  return cpmCache.get(project);
+}
+export function treeOf(project, s, ctx) {
   if (!s || s.kind === 'main') return mainTree(project);
   if (s.kind === 'resources') {
     const res = project.resources || [], nodes = res.map(r => ({ code: r.id, path: r.id, name: r.name || r.id, parent: null, acts: [] })), loose = [];
@@ -84,9 +130,13 @@ export function treeOf(project, s) {
       return byPath.get(path);
     };
     let acts = project.activities.filter(a => !bf.filter || !bf.filter.field || String(fieldValue(project, a, bf.filter.field) ?? '') === String(bf.filter.value));
+    // f_UseFilter. ASSUMED: a saved filter deleted afterwards no longer narrows the structure (it shows every activity)
+    const sv = bf.useFilter && savedOf(project).find(x => x.name === bf.filterName);
+    if (sv) { const ids = evalFilter(project, sv.def, ctx || filterCtx(project)).ids; acts = acts.filter(a => ids.has(a.id)); }
     if (frozen) acts = acts.filter(a => a.id in frozen);
+    const partsOf = frozen ? null : partsFn(project, bf);
     for (const a of acts) {
-      const parts = frozen ? frozen[a.id] : (bf.fields || []).map(f => { const v = fieldValue(project, a, f); return v == null || v === '' ? 'Other' : String(v); });
+      const parts = frozen ? frozen[a.id] : partsOf(a);
       if (!parts || !parts.length) { loose.push(a.id); continue; }
       ensure(parts).acts.push(a.id);
     }
@@ -94,6 +144,10 @@ export function treeOf(project, s) {
     const dir = bf.sort === 'desc' ? -1 : 1;
     nodes.sort((x, y) => ((x.name === 'Other') - (y.name === 'Other')) || (x.path < y.path ? -dir : x.path > y.path ? dir : 0));
     return finishTree(nodes, loose, s);
+  }
+  if (s.kind === 'programme') {
+    const prog = project.ext.F75.prog;
+    return finishTree(prog.pbs.map(x => ({ code: x.id, path: x.id, name: x.name, parent: x.parent || null, acts: [], projects: prog.members.filter(m => m.node === x.id).map(m => ({ code: m.id, name: m.name })) })), [], s);
   }
   // manual
   const nodes = (s.nodes || []).map(x => ({ ...x, path: x.code, acts: [] })), byCode = new Map(nodes.map(x => [x.code, x])), loose = [];
@@ -103,10 +157,11 @@ export function treeOf(project, s) {
 // the members of a manual node that are not activities (resources of an OBS / RBS, materials of an MBS, as a Spider file lists them): [{ code, name, type }]
 export function nodeObjects(project, node) {
   const acts = new Set(project.activities.map(a => String(a.id))), res = new Map((project.resources || []).map(r => [String(r.id), r])), mats = ((project.ext || {}).F59 || {}).materials || [];
-  return (node.objs || []).filter(c => !acts.has(String(c))).map(c => {
+  const projects = (node.projects || []).map(p => ({ code: p.code, name: p.name, type: 'project' }));
+  return [...projects, ...(node.objs || []).filter(c => !acts.has(String(c))).map(c => {
     const r = res.get(String(c)), m = !r && mats.find(x => x.id === c || x.code === c);
     return r ? { code: String(c), name: r.name || String(c), type: 'resource' } : m ? { code: String(c), name: m.name || String(c), type: 'material' } : { code: String(c), name: String(c), type: 'object' };
-  });
+  })];
 }
 // one activity, the node it sits in for every structure (the WBS-OBS cross view)
 export function membership(project, a) {
@@ -228,6 +283,8 @@ export function setPhaseAttrs(project, structCode, nodeCode, attrs) {
 }
 // additional structures
 export function addStructure(project, { name, type = 'OBS', kind = 'manual', byFields = null }) {
+  const bad = kind === 'fields' && byFields && checkByFields(project, byFields);
+  if (bad) return { error: bad };
   const list = structureList(project).slice(1);
   let i = 1; while (list.some(s => s.code === 'struct_' + type.toLowerCase() + i)) i++;
   const s = { code: 'struct_' + type.toLowerCase() + i, name: name || type + ' ' + i, type, kind, ...(kind === 'manual' ? { nodes: [] } : {}), ...(byFields ? { byFields } : {}) };
@@ -235,13 +292,23 @@ export function addStructure(project, { name, type = 'OBS', kind = 'manual', byF
   return { project: withExt(project, { structures: [...list, s], active: s.code }), code: s.code };
 }
 function freeze(project, bf) {
-  const out = {}; for (const a of project.activities) out[a.id] = (bf.fields || []).map(f => { const v = fieldValue(project, a, f); return v == null || v === '' ? 'Other' : String(v); }); return out;
+  const parts = partsFn(project, bf), out = {}; for (const a of project.activities) out[a.id] = parts(a); return out;
 }
 export function updateStructure(project, code, patch) {
   if (code === MAIN) return { error: 'the main WBS is the activities\' own phases' };
+  if (code === PBS) return { error: 'the PBS belongs to the programme: edit it in the programme window' };
   const list = structureList(project).slice(1);
   if (!list.some(s => s.code === code)) return { error: 'no structure ' + code };
   return { project: withExt(project, { structures: list.map(s => (s.code === code ? { ...s, ...patch } : s)) }) };
+}
+// RespStruct = main, one per type. The main WBS is the activities' own phases, so it is main already and an additional WBS cannot replace it.
+// ASSUMED: no completeness check. Spider's "must be complete" does not say which objects it counts, and a real export has a main OBS that lists only
+// resources (every activity is outside its nodes), so the per-activity reading was wrong.
+export function setMainStructure(project, code) {
+  const list = structureList(project).slice(1), s = list.find(x => x.code === code);
+  if (!s) return { error: code === MAIN ? 'the main WBS is main already' : 'no structure ' + code };
+  if (s.type === 'WBS') return { error: s.name + ' is an additional WBS: the main WBS is the activities\' own phases and stays main' };
+  return { project: withExt(project, { structures: list.map(x => (x.code === code ? { ...x, main: true } : x.type === s.type && x.main ? { ...x, main: false } : x)) }) };
 }
 export function addNode(project, code, { name, parent = null }) {
   const s = structureList(project).find(x => x.code === code);
@@ -293,7 +360,7 @@ export function updatePhaseFromProject(project, path, other) {
 function mirrorWbs(before, p) {
   if (!p.spiderSource) return p;
   const src = cloneSrc(p.spiderSource), t = mainTree(p);
-  const sc = (src.wbs && src.wbs[0] && String(src.wbs[0].Code)) || (src.wbsCont && src.wbsCont[0] && String(src.wbsCont[0].StructCode)) || MAIN;
+  const sc = mainWbsCode(src) || MAIN;
   if (!src.wbs || !src.wbs.length) src.wbs = [{ Code: sc }];
   const others = (src.wbsCont || []).filter(r => String(r.StructCode) !== sc), otherObj = (src.wbsObjects || []).filter(r => String(r.StructCode) !== sc);
   src.wbsCont = [...others, ...t.nodes.map(x => ({ StructCode: sc, Code: x.code, Name: x.name, Level: String(x.level) }))];

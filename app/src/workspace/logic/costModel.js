@@ -9,7 +9,9 @@
 //          | 'ld' delay penalty (working days past the deadline x rate): the three costs the app already had, so nothing changes.
 //   unitCost is a multiplier; a negative unit cost is income / funding. periods: dated rates (absolute rate or % change).
 //   funding: true marks a funding component (its amounts are money IN, not expense: F64); currency: a code of the F64 currency table ('' = the project currency).
-//   sched: counts in cost-constrained scheduling (TD is off by default: delaying work cannot reduce a time-related cost); risk: counts in the cost-risk run.
+//   sched: counts in cost-constrained scheduling (TD is off by default: delaying work cannot reduce a time-related cost); risk: counts in the cost-risk run
+//   (f_UseInRisk) and doMC in its Monte Carlo (f_DoMC): a component takes part only with both on. calcOvertime (f_CalcOvertime): the F57 overtime tiers
+//   scale this component's resource cost (resModel.otFactor); off = no surcharge on it. Components of older versions read both on.
 // Entry      { id, comp, kind, obj, fix, hour, vol, volume, fact }
 //   kind 'activity' (obj = id) | 'resource' (res id) | 'assignment' ('act|res') | 'material' (mat id) | 'phase' (wbs name) | 'project'.
 //   Total of an entry = Fix + Hour x hours + PerVolume x volume, less the component's discount, priced DAY BY DAY at the rate in force.
@@ -41,7 +43,7 @@ export function seedComponents(project) {
     { id: 'RES', code: 'RES', name: 'Resource hire (rate card)', basis: 'hour', unitCost: 0, system: 'res', sched: true, risk: true },
   ];
   if (num(project.penaltyPerDay) > 0) out.push({ id: 'LD', code: 'LD', name: 'Delay penalty (LDs)', basis: 'wd', unitCost: num(project.penaltyPerDay), system: 'ld', sched: false, risk: true });
-  return out.map(c => ({ discount: 0, capital: false, quantity: 0, formula: '', funding: false, currency: '', ...c }));
+  return out.map(c => ({ discount: 0, capital: false, quantity: 0, formula: '', funding: false, currency: '', calcOvertime: true, doMC: true, ...c }));
 }
 export function seedModel(project) { return { ...emptyModel(), components: seedComponents(project) }; }
 
@@ -49,7 +51,7 @@ export function seedModel(project) { return { ...emptyModel(), components: seedC
 export function normalizeModel(raw, project) {
   if (!raw || typeof raw !== 'object') return seedModel(project || {});
   const m = { ...emptyModel(), ...raw, options: { ...defaultOptions(), ...(raw.options || {}) } };
-  m.components = (raw.components || []).map(c => ({ discount: 0, capital: false, quantity: 0, formula: '', sched: true, risk: true, system: null, unitCost: 0, basis: 'fixed', funding: false, currency: '', ...c }));
+  m.components = (raw.components || []).map(c => ({ discount: 0, capital: false, quantity: 0, formula: '', sched: true, risk: true, calcOvertime: true, doMC: true, system: null, unitCost: 0, basis: 'fixed', funding: false, currency: '', ...c }));
   m.entries = (raw.entries || []).map(e => ({ fix: 0, hour: null, vol: null, volume: null, fact: null, ...e }));
   m.periods = raw.periods || {}; m.userFields = raw.userFields || {}; m.volumes = raw.volumes || {};
   return m;
@@ -62,7 +64,7 @@ export function addComponent(model, patch = {}) {
   const { id, seq } = nextId(model, 'C');
   const code = patch.code || id;
   if (model.components.some(c => c.code.toLowerCase() === String(code).toLowerCase())) return { ok: false, error: 'component code ' + code + ' is already used' };
-  const c = { id, code, name: patch.name || code, basis: 'fixed', unitCost: 1, quantity: 0, formula: '', discount: 0, capital: false, sched: true, risk: true, system: null, funding: false, currency: '', ...patch, id, code };
+  const c = { id, code, name: patch.name || code, basis: 'fixed', unitCost: 1, quantity: 0, formula: '', discount: 0, capital: false, sched: true, risk: true, calcOvertime: true, doMC: true, system: null, funding: false, currency: '', ...patch, id, code };
   return { ok: true, id, model: { ...model, seq, components: [...model.components, c] } };
 }
 export function updateComponent(model, id, patch) {
@@ -423,12 +425,12 @@ export function houseAModel() {
 
 // ---------------------------------------------------------------- for the other cost screens
 /**
- * The cost items of the components flagged use-in-risk, in the shape the cost-risk run reads (views/analysis/risk/common.jsx pricedCost):
+ * The cost items of the components flagged use-in-risk and Monte Carlo (f_UseInRisk and f_DoMC, both on), in the shape the cost-risk run reads (views/analysis/risk/common.jsx pricedCost):
  * { items: { [activityId]: { timeDep, fixed } }, total }. timeDep = lines priced per working day or per hour (they follow the sampled duration),
  * fixed = lines priced as a fixed amount, per volume or as an estimate; project-level lines (time-related cost) are returned as `projectLevel`.
  */
 export function riskItems(calc, model) {
-  const use = new Map(model.components.filter(c => c.risk).map(c => [c.id, c]));
+  const use = new Map(model.components.filter(c => c.risk && c.doMC !== false).map(c => [c.id, c]));
   const items = {}; let total = 0, projectLevel = 0;
   for (const ln of calc.lines) {
     const c = use.get(ln.comp); if (!c || !(ln.total > 0)) continue;
