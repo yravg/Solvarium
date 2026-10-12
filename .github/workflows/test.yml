@@ -88,6 +88,7 @@ jobs:
       - run: npm run test:ws-c01
       - run: npm run test:ws-c02
       - run: npm run test:ws-c07
+      - run: npm run test:export-raster
       - run: npm run test:ws-c03
       - run: npm run test:lob-balance
       - run: npm run test:ws-c09
@@ -425,6 +426,9 @@ jobs:
       - name: "reports: every report offline in the single-file build (test:reports-offline)"
         if: ${{ !cancelled() }}
         run: npm run test:reports-offline
+      - name: "export: PNG / JPEG / PDF with the real canvas (test:export-raster)"
+        if: ${{ !cancelled() }}
+        run: npm run test:export-raster
       - name: screenshots on failure
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
