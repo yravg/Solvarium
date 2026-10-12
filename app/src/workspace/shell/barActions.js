@@ -48,7 +48,8 @@ export function runAct(app, act, o = {}) {
       const tabs = (o.tabs || []).map(t => t.key);
       return tabs.length && app.setState({ tab: cycleTab(tabs, st.tab, act.do === 'next-view' ? 1 : -1), menu: null });
     }
-    case 'close-all': return Object.keys((st.ws && st.ws.wins) || {}).forEach(k => app.wsClose(k));
+    case 'close-all': return app.wsCloseAll();
+    case 'cascade': case 'tile': return app.wsArrange(act.do);
     case 'help': return openHelp('help');
     case 'clear-filter': bus.set('filter', null); return bus.set('filterDef', null);
     case 'view-menu': return app.setState({ menu: 'ws-view' });

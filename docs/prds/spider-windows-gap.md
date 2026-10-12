@@ -83,7 +83,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 | # | Missing | Exists | Size |
 |---|---|---|---|
 | W-15 | CLOSED 13 Oct 2026 on the Spider profile: F18 Level materials puts the F59 stock balance inside the leveller (`limitUse.js` -> `spiderRsc.js`, `test:spider-matfund`); the outer SNET loop stays as the day-grid fallback. Open: cost centres, portfolio expenses | `constrain.js`, `materials.js` | - |
-| W-16 | No material, user-field or cash-flow pane in the Gantt lower panes (HIS-001, GNT-001). Histograms exist in F14 | F14 | M |
+| W-16 | DONE (ASSUMED rules in `ganttPanes.js`): material balance, user-field and cash-flow lower panes in the Gantt (F07 lists them; diagrams tab picks the material and the field). Histograms exist in F14 | F14 | M |
 
 ### F64 Funding, F73 Investment
 

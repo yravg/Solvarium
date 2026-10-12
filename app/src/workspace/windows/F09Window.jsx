@@ -1,7 +1,8 @@
 // F09 Table: one windowed table for every object view (activities, links, resources, calendars, assignments) on the field catalogue of
 // logic/tableEngine.js. Field chooser with groups, alternative names and modifiers; header menu; frozen ID / name; inline editors with the
 // reason in the cell when a value is refused; a selection gutter with statistics; Spider keys (Enter / F2 edit, Esc cancel, Ins new row,
-// Del delete rows, Ctrl+W autofit). Edits collect in a draft and "Apply & re-solve" commits them as ONE api.commit (one undo step).
+// Del delete rows, Ctrl+W autofit); multi-column sort (Then by), fill / propagate / series and change values / replace in a column on every view
+// (activities, links, resources, calendars, assignments, materials, cost components, cost centres). Edits collect in a draft and "Apply & re-solve" commits them as ONE api.commit (one undo step).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useC01Css } from '../components/c01css.js';
 import { useBus, bus } from '../components/useBus.js';
@@ -9,9 +10,12 @@ import SelectorBar from '../components/SelectorBar.jsx';
 import { VIEWS, GROUPS, EXP_MODS, CMP_MODS, RISK_MODS, DEFAULT_COLS, catalog, buildRows, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
 import { computeTable } from '../logic/userFields.js';
 import { freeFloats } from '../../analysis/gantt/layers.js';
-import { insertRow, deleteRows, copyRows, cutRows, pasteRows, pasteText, rowsToTsv, fill, propagateDown, distribute, dragFill } from '../logic/bulkEdit.js';
+import { insertRow, deleteRows, copyRows, cutRows, pasteRows, pasteText, rowsToTsv, fill, propagateDown, distribute, dragFill, columnMatches, replaceColumn } from '../logic/bulkEdit.js';
+import { rowWindow } from '../logic/scheduleView.js';
 
 const ROW_H = 26, GUT_W = 46, OVER = 8;
+// change values = the whole cell equals the value (exact); replace = part of a cell
+const findOpts = (f) => ({ find: f.find, replace: f.replace, matchCase: f.mode === 'change' || f.matchCase, whole: f.mode === 'change' ? 'cell' : 'none' });
 const DAY0 = Date.UTC(2024, 6, 15);
 
 export default function F09Window({ api, props }) {
@@ -24,7 +28,9 @@ export default function F09Window({ api, props }) {
   const [tblBus, setTblBus] = useBus('table.' + view, null);
   const tbl = tblBus || prefs.get('table.' + view, null) || { cols: DEFAULT_COLS[view].map(id => ({ id })), structure: view === 'activities' ? 'wbs' : 'none', level: null, collapsed: {}, altNames: false };
   const setTbl = (patch) => { const next = { ...tbl, ...patch }; prefs.set('table.' + view, next); setTblBus(next); };
-  const [sort, setSort] = useBus('sort.' + view, null);
+  const [sort, setSort] = useBus('sort.' + view, null); // one { key, dir, col } or a list of them (Then by)
+  const sorts = [].concat(sort || []);
+  const [find, setFind] = useState(null); // the replace / change-values bar: { mode: 'replace' | 'change', key, find, replace, matchCase }
   const [filter, setFilter] = useBus('filter', null);
   const [draft, setDraft] = useState(null); // { project, base, n }
   const [sel, setSel] = useState({ ids: [], anchor: null });
@@ -55,7 +61,9 @@ export default function F09Window({ api, props }) {
   const cols = tbl.cols.map(c => { const m = parseCol(c.id), f = fields.find(x => x.key === m.key); return f ? { ...m, id: c.id, f, w: c.w || f.w, title: c.title || '' } : null; }).filter(Boolean);
   const filterIds = view === 'activities' && filter && filter.ids ? new Set(filter.ids) : view === 'links' && filter && filter.links ? new Set(filter.links) : null;
   const rows = useMemo(() => (project ? buildRows(view, project, { filterIds, sort, structure: tbl.structure, collapsed: tbl.collapsed, level: tbl.level, fields }, ctx) : []), [project, view, filterIds && [...filterIds].join(), sort, tbl.structure, tbl.collapsed, tbl.level, fields, ctx]);
+  const found = useMemo(() => (project && find && find.find ? columnMatches(view, project, find.key, rows.filter(x => x.kind === 'row').map(x => x.row.id), findOpts(find), ctx) : []), [project, view, rows, find, ctx]);
   const fctx = { fmtDay: api.app && api.app.fmtDate ? (d) => api.app.fmtDate(d) : null, day0, currency: (project && project.currency) || '£' };
+  useEffect(() => { setFind(null); }, [view]);
   useEffect(() => { bus.set('tableSel', { view, ids: sel.ids, key: cols[cur.c] ? cols[cur.c].key : null }); }, [view, sel.ids.join(), cur.c]);
   useEffect(() => {
     const el = wrap.current; if (!el) return undefined;
@@ -105,7 +113,7 @@ export default function F09Window({ api, props }) {
     const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   };
-  const sortBy = (key, dir, col) => setSort(dir ? { key, dir, col: col ? { exp: col.exp, cmp: col.cmp } : {} } : null);
+  const sortBy = (key, dir, col, then) => { const s = dir ? { key, dir, col: col ? { exp: col.exp, cmp: col.cmp } : {} } : null; setSort(s && then && sorts.length ? [...sorts.filter(x => x.key !== key), s] : s); };
 
   // ---- selection
   const clickRow = (r, e) => {
@@ -117,9 +125,10 @@ export default function F09Window({ api, props }) {
   };
   const clickCell = (r, c, e) => { setCur({ r, c }); setCellErr(null); setMenu(null); clickRow(r, e); root.current && root.current.focus(); };
 
-  // ---- keys (Spider conventions)
+  // ---- keys (Spider conventions); the replace bar's inputs keep their own keys and paste
+  const inBar = (e) => !!(e.target.closest && e.target.closest('[data-testid="f09-find"]'));
   const onKey = (e) => {
-    if (editing || chooser) return;
+    if (editing || chooser || inBar(e)) return;
     const k = e.key, ctl = e.ctrlKey || e.metaKey;
     if (menu && (k === 'Insert' || k === 'Delete')) { e.preventDefault(); const c = menu.c; setMenu(null); if (k === 'Insert') setChooser(true); else hideCol(c); return; } // on a column: Ins shows columns, Del hides it
     const go = (r, c) => { e.preventDefault(); const rr = Math.max(0, Math.min(rows.length - 1, r)), cc = Math.max(0, Math.min(cols.length - 1, c)); setCur({ r: rr, c: cc }); if (!e.shiftKey) clickRow(rr, {}); else clickRow(rr, { shiftKey: true }); ensureVisible(rr); };
@@ -134,11 +143,11 @@ export default function F09Window({ api, props }) {
     else if (ctl && e.shiftKey && (k === 'c' || k === 'C')) { e.preventDefault(); const st = statsNow(); if (st && st.sum != null) { copyText(String(st.sum)); setMsg(T('copied_total', { v: st.sum })); } }
     else if (ctl && (k === 'c' || k === 'C') && view === 'activities') { e.preventDefault(); const ids = selIds(); bus.set('clip', copyRows(project, ids)); const tsv = rowsToTsv(project, ids, cols.map(c => c.key), ctx); bus.set('clipText', tsv); copyText(tsv); setMsg(T('copied_rows', { n: ids.length })); }
     else if (ctl && (k === 'x' || k === 'X') && view === 'activities' && !ro) { e.preventDefault(); const ids = selIds(); if (!ids.length) return; const r = cutRows(project, ids); bus.set('clip', r.payload); const tsv = rowsToTsv(project, ids, cols.map(c => c.key), ctx); bus.set('clipText', tsv); copyText(tsv); put(r.project, 1, T('cut_rows', { ids: ids.join(', ') })); setSel({ ids: [], anchor: null }); }
-    else if (ctl && (k === 'd' || k === 'D') && view === 'activities' && !ro) { e.preventDefault(); const clip = bus.get('clip'); const row = rowAt(cur.r); if (clip && row) { const r = pasteRows(project, clip, row.id, { sameLevel: true }); put(r.project, 1, T('pasted', { ids: r.ids.join(', ') })); } else fillSel(); }
-    else if (ctl && (k === 'f' || k === 'F')) { e.preventDefault(); api.open('F26', { tab: 'search', field: cols[cur.c] && cols[cur.c].key }); }
+    else if (ctl && (k === 'd' || k === 'D') && !ro) { e.preventDefault(); const clip = view === 'activities' ? bus.get('clip') : null; const row = rowAt(cur.r); if (clip && row) { const r = pasteRows(project, clip, row.id, { sameLevel: true }); put(r.project, 1, T('pasted', { ids: r.ids.join(', ') })); } else fillSel(); }
+    else if (ctl && (k === 'f' || k === 'F')) { e.preventDefault(); openFind('replace'); }
   };
   const onPaste = (e) => {
-    if (editing || ro || view === 'activities' && !rowAt(cur.r)) return;
+    if (editing || ro || inBar(e) || view === 'activities' && !rowAt(cur.r)) return;
     const text = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
     const clip = bus.get('clip');
     e.preventDefault();
@@ -148,6 +157,16 @@ export default function F09Window({ api, props }) {
     if (r.filled) put(r.project, 1);
     setMsg(T('pasted_text', { n: r.filled, s: r.skipped }) + (r.errors.length ? ' · ' + r.errors[0] : ''));
   };
+  const openFind = (mode, bar) => {
+    const col = cols[cur.c]; if (!col) return;
+    if (mode === 'replace' && view === 'activities' && !bar) { api.open('F26', { tab: 'search', field: col.key }); return; } // activities: the full search window
+    if (!col.f.editable) { setMsg(T('not_editable', { f: col.f.name })); return; }
+    setFind({ mode, key: col.key, find: '', replace: '', matchCase: false });
+  };
+  const applyFind = () => {
+    const ids = rows.filter(x => x.kind === 'row').map(x => x.row.id);
+    bulk(replaceColumn(view, project, find.key, ids, findOpts(find), ctx), T('replaced', { n: found.length }));
+  };
   const copyText = (s) => { try { const r = navigator.clipboard.writeText(s); if (r && r.catch) r.catch(() => {}); } catch { /* clipboard blocked: the text stays in the message */ } };
   const ensureVisible = (r) => { const el = wrap.current; if (!el) return; const y = r * ROW_H; if (y < el.scrollTop) el.scrollTop = y; else if (y + ROW_H * 2 > el.scrollTop + el.clientHeight) el.scrollTop = y - el.clientHeight + ROW_H * 2; };
   const toggleGroup = (path) => setTbl({ collapsed: { ...(tbl.collapsed || {}), [path]: !(tbl.collapsed || {})[path] } });
@@ -155,7 +174,7 @@ export default function F09Window({ api, props }) {
   const statsNow = () => { const col = cols[cur.c]; if (!col) return null; const ids = new Set(selIds()); return stats(rows.filter(x => x.kind === 'row' && ids.has(x.row.id)).map(x => { const v = valueOf(col.f, x.row, col); return v instanceof Error ? null : v; })); };
 
   // ---- windowing: rows by scrollTop, columns by scrollLeft (frozen ones always)
-  const first = Math.max(0, Math.floor(scroll.top / ROW_H) - OVER), last = Math.min(rows.length, Math.ceil((scroll.top + scroll.h) / ROW_H) + OVER);
+  const { from: first, to: last, padTop, padBottom } = rowWindow(rows.length, ROW_H, scroll.top, scroll.h, OVER);
   const frozen = cols.map((c, i) => (c.f.frozen && cols.slice(0, i).every(x => x.f.frozen) ? i : -1)).filter(i => i >= 0);
   const xs = []; let acc = GUT_W; for (const c of cols) { xs.push(acc); acc += c.w; }
   const totalW = acc, frozenW = frozen.reduce((s, i) => s + cols[i].w, 0);
@@ -193,7 +212,7 @@ export default function F09Window({ api, props }) {
         data-testid={'f09-cell-' + row.id + '-' + c.id} title={err ? v.message : undefined}
         onMouseDown={e => clickCell(ri, i, e)} onDoubleClick={() => startEdit(ri, i)}>
         {err ? <span className="c01-msg">#ERR</span> : c.key === 'id' && x.depth ? <span style={{ paddingLeft: 0 }}>{txt}</span> : c.key === 'name' && x.depth ? <span style={{ paddingLeft: (x.depth - 1) * 12 }}>{txt}</span> : txt}
-        {isCur && !ro && c.f.editable && view === 'activities' ? <span data-testid="f09-fillhandle" title={T('drag_fill')} onMouseDown={e => startDragFill(e, ri)} style={{ position: 'absolute', right: 0, bottom: 0, width: 7, height: 7, background: 'var(--accent)', cursor: 'crosshair' }} /> : null}
+        {isCur && !ro && c.f.editable ? <span data-testid="f09-fillhandle" title={T('drag_fill')} onMouseDown={e => startDragFill(e, ri)} style={{ position: 'absolute', right: 0, bottom: 0, width: 7, height: 7, background: 'var(--accent)', cursor: 'crosshair' }} /> : null}
       </td>
     );
   };
@@ -216,10 +235,11 @@ export default function F09Window({ api, props }) {
       [T('m_show'), 'Ins', () => setChooser(true)], [T('m_hide'), 'Del', () => hideCol(c)], [T('m_hide_right'), '', () => hideRight(c)], null,
       [T('m_autofit'), 'Ctrl+W', () => autofitCol(c)], [T('m_autofit_all'), 'Ctrl+Shift+W', autofitAll], null,
       [T('m_props'), 'Alt+Enter', () => { const row = rowAt(cur.r); api.open(view === 'activities' ? 'F01' : 'F09', row ? { id: row.id } : {}); }, view !== 'activities'],
-      [T('m_search'), 'Ctrl+F', () => api.open('F26', { tab: 'search', field: col.key })], [T('m_repeat'), 'F3', () => api.open('F26', { tab: 'search', repeat: true, field: col.key })],
-      [T('m_change'), '', () => api.open('F49', { tab: 'change', field: col.key })], null,
+      [T('m_search'), 'Ctrl+F', () => openFind('replace')], [T('m_repeat'), 'F3', () => api.open('F26', { tab: 'search', repeat: true, field: col.key }), view !== 'activities'],
+      [T('m_replace_col'), '', () => openFind('replace', true)], [T('m_change'), '', () => openFind('change')], null,
       [T('m_fill'), 'Ctrl+D', fillSel, ro || !col.f.editable], [T('m_propagate'), '', () => bulk(propagateDown(view, project, selIds(), col.key, ctx), T('filled')), ro || !col.f.editable], null,
-      [T('m_sort_asc'), 'Alt+O', () => sortBy(col.key, 'asc', col)], [T('m_sort_desc'), '', () => sortBy(col.key, 'desc', col)], [T('m_sort_initial'), 'Alt+Shift+O', () => sortBy(null)],
+      [T('m_sort_asc'), 'Alt+O', () => sortBy(col.key, 'asc', col)], [T('m_sort_desc'), '', () => sortBy(col.key, 'desc', col)],
+      [T('m_then_asc'), '', () => sortBy(col.key, 'asc', col, true)], [T('m_then_desc'), '', () => sortBy(col.key, 'desc', col, true)], [T('m_sort_initial'), 'Alt+Shift+O', () => sortBy(null)],
       [T('m_filter'), 'Alt+V', () => api.open('F24', { field: col.key, value: rowAt(cur.r) ? editText(col.f, rowAt(cur.r), project, ctx) : '' })],
     ];
   })() : [];
@@ -231,14 +251,14 @@ export default function F09Window({ api, props }) {
         <span className="c01-seg" role="tablist">{VIEWS.map(v => <button key={v} type="button" role="tab" aria-selected={v === view} className={v === view ? 'on' : ''} data-testid={'f09-view-' + v} onClick={() => { setView(v); setSel({ ids: [], anchor: null }); setCur({ r: 0, c: 0 }); setEditing(null); }}>{T('view_' + v)}</button>)}</span>
         <button type="button" className="btn sm ink" data-testid="f09-chooser-open" onClick={() => setChooser(true)}>{T('select_fields')}</button>
         <button type="button" className="btn sm" onClick={autofitAll} title="Ctrl+Shift+W">{T('autofit_all')}</button>
-        <span style={{ position: 'relative' }}><button type="button" className="btn sm" disabled={ro || view !== 'activities'} data-testid="f09-fill" onClick={() => setFillMenu(!fillMenu)}>{T('fill')} ▾</button>
+        <span style={{ position: 'relative' }}><button type="button" className="btn sm" disabled={ro} data-testid="f09-fill" onClick={() => setFillMenu(!fillMenu)}>{T('fill')} ▾</button>
           {fillMenu ? <div className="c01-menu" style={{ top: 30, left: 0 }} onMouseLeave={() => setFillMenu(false)}>
             <button type="button" onClick={() => { setFillMenu(false); fillSel(); }}>{T('m_fill')}<kbd>Ctrl+D</kbd></button>
             <button type="button" onClick={() => { setFillMenu(false); bulk(propagateDown(view, project, selIds(), curCol.key, ctx), T('filled')); }}>{T('m_propagate')}</button>
             <button type="button" data-testid="f09-distribute" onClick={() => { setFillMenu(false); const tot = window.prompt(T('distribute_prompt'), st && st.sum != null ? String(st.sum) : ''); if (tot != null) bulk(distribute(view, project, selIds(), curCol.key, tot, ctx), T('filled')); }}>{T('m_distribute')}<kbd>Alt+D</kbd></button>
             <button type="button" onClick={() => { setFillMenu(false); bulk(dragFill(view, project, selIds(), curCol.key, 1, 'increment', ctx), T('filled')); }}>{T('m_series')}</button>
           </div> : null}</span>
-        <button type="button" className="btn sm" onClick={() => api.open('F26', { tab: 'search', field: curCol && curCol.key })}>{T('search')}</button>
+        <button type="button" className="btn sm" onClick={() => openFind('replace')}>{T('search')}</button>
         <button type="button" className="btn sm" onClick={() => api.open('F24', {})}>{T('filter')}</button>
         <label className="c01-check" title={T('structure_tip')}><input type="checkbox" data-testid="f09-wbs" checked={tbl.structure === 'wbs'} onChange={e => setTbl({ structure: e.target.checked ? 'wbs' : 'none' })} />WBS</label>
         <span className="grow" />
@@ -246,6 +266,20 @@ export default function F09Window({ api, props }) {
         <button type="button" className="btn sm" disabled={!draft} data-testid="f09-revert" onClick={() => { setDraft(null); setCellErr(null); setMsg(T('reverted')); }}>{T('revert')}</button>
         <button type="button" className="btn sm primary" disabled={!draft || stale || ro} data-testid="f09-apply" onClick={applyDraft}>{T('apply')}</button>
       </div>
+      {find ? (() => {
+        const ff = fields.find(f => f.key === find.key), change = find.mode === 'change', set = (patch) => setFind({ ...find, ...patch }), close = () => { setFind(null); root.current && root.current.focus(); };
+        const keys = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.key === 'Enter' && found.length && !ro) { e.preventDefault(); applyFind(); } };
+        return (
+          <div className="c01-tb" data-testid="f09-find" role="search">
+            <b>{T(change ? 'change_in' : 'find_in', { f: ff ? ff.name : find.key })}</b>
+            <input className="c01-in" style={{ width: 150 }} autoFocus data-testid="f09-find-from" aria-label={T(change ? 'value_from' : 'find_text')} placeholder={T(change ? 'value_from' : 'find_text')} value={find.find} onChange={e => set({ find: e.target.value })} onKeyDown={keys} />
+            <input className="c01-in" style={{ width: 150 }} data-testid="f09-find-to" aria-label={T(change ? 'value_to' : 'replace_with')} placeholder={T(change ? 'value_to' : 'replace_with')} value={find.replace} disabled={ro} onChange={e => set({ replace: e.target.value })} onKeyDown={keys} />
+            {change ? null : <label className="c01-check"><input type="checkbox" data-testid="f09-find-case" checked={find.matchCase} onChange={e => set({ matchCase: e.target.checked })} />{T('match_case')}</label>}
+            <span className="c01-chip" data-testid="f09-find-count">{T('n_cells', { n: found.length })}</span>
+            <button type="button" className="btn sm primary" disabled={ro || !found.length} data-testid="f09-find-go" onClick={applyFind}>{T(change ? 'change_all' : 'replace_all')}</button>
+            <button type="button" className="btn sm" aria-label={T('close')} data-testid="f09-find-close" onClick={close}>×</button>
+          </div>);
+      })() : null}
       {stale ? <div className="c01-banner bad" style={{ margin: 8 }}>{T('stale')}</div> : null}
       <div className="c01-tw" ref={wrap} data-testid="f09-scroll">
         <table className="c01-gt" style={{ width: totalW }} aria-rowcount={rows.length} aria-colcount={cols.length}>
@@ -256,13 +290,13 @@ export default function F09Window({ api, props }) {
               <th key={c.id} className={frozen.includes(i) ? 'frz' + (i === frozen[frozen.length - 1] ? ' frzlast' : '') : ''} style={frozen.includes(i) ? { left: xs[i], position: 'sticky' } : { position: 'sticky' }} data-testid={'f09-h-' + c.id}
                 onContextMenu={e => { e.preventDefault(); setMenu({ c: i, x: Math.min(e.clientX - root.current.getBoundingClientRect().left, root.current.clientWidth - 250), y: 64 }); }}>
                 <div className="h" onClick={e => { setCur({ r: cur.r, c: i }); setMenu(menu && menu.c === i ? null : { c: i, x: Math.min(e.clientX - root.current.getBoundingClientRect().left, root.current.clientWidth - 250), y: 64 }); }} title={c.f.name + ' · ' + c.f.alt}>
-                  {label(c)}{c.f.unit ? <span style={{ textTransform: 'none' }}> {c.f.unit}</span> : null}{c.f.unitCost ? <span className="c01-chip" data-testid={'f09-uc-' + c.id} data-uc={c.f.unitCost} title={T('uc_' + c.f.unitCost)} aria-label={T('uc_' + c.f.unitCost)} style={{ marginLeft: 4, fontSize: 9, textTransform: 'none' }}>{T('uc_' + c.f.unitCost + '_mark')}</span> : null}{sort && sort.key === c.key ? (sort.dir === 'desc' ? ' ▼' : ' ▲') : ''}<span style={{ marginLeft: 'auto', opacity: .5 }}>▾</span></div>
+                  {label(c)}{c.f.unit ? <span style={{ textTransform: 'none' }}> {c.f.unit}</span> : null}{c.f.unitCost ? <span className="c01-chip" data-testid={'f09-uc-' + c.id} data-uc={c.f.unitCost} title={T('uc_' + c.f.unitCost)} aria-label={T('uc_' + c.f.unitCost)} style={{ marginLeft: 4, fontSize: 9, textTransform: 'none' }}>{T('uc_' + c.f.unitCost + '_mark')}</span> : null}{sorts.some(x => x.key === c.key) ? (sorts.find(x => x.key === c.key).dir === 'desc' ? ' ▼' : ' ▲') + (sorts.length > 1 ? sorts.findIndex(x => x.key === c.key) + 1 : '') : ''}<span style={{ marginLeft: 'auto', opacity: .5 }}>▾</span></div>
                 <span className="rz" onPointerDown={e => resizeDown(i, e)} onDoubleClick={() => autofitCol(i)} />
               </th>])}
             {rightPad > 0 ? <th /> : null}
           </tr></thead>
           <tbody>
-            {first > 0 ? <tr style={{ height: first * ROW_H }}><td colSpan={shownCols.length + 3} style={{ padding: 0, border: 0 }} /></tr> : null}
+            {padTop > 0 ? <tr style={{ height: padTop }}><td colSpan={shownCols.length + 3} style={{ padding: 0, border: 0 }} /></tr> : null}
             {rows.slice(first, last).map((x, k) => {
               const ri = first + k;
               if (x.kind === 'group') return (
@@ -278,7 +312,7 @@ export default function F09Window({ api, props }) {
                   {rightPad > 0 ? <td /> : null}
                 </tr>);
             })}
-            {last < rows.length ? <tr style={{ height: (rows.length - last) * ROW_H }}><td colSpan={shownCols.length + 3} style={{ padding: 0, border: 0 }} /></tr> : null}
+            {padBottom > 0 ? <tr style={{ height: padBottom }}><td colSpan={shownCols.length + 3} style={{ padding: 0, border: 0 }} /></tr> : null}
           </tbody>
         </table>
         {cellErr ? <div className="c01-cellerr" data-testid="f09-cellerr" role="alert" style={{ top: 28 + (cellErr.r + 1) * ROW_H + 2, left: Math.min((xs[cellErr.c] || GUT_W) - (frozen.includes(cellErr.c) ? 0 : 0), totalW - 300) }}>{cellErr.msg} <span className="c01-kbd" style={{ background: 'transparent', color: 'inherit' }}>Esc</span></div> : null}
@@ -288,7 +322,7 @@ export default function F09Window({ api, props }) {
         {st && st.numeric ? <span data-testid="f09-stats">Σ {curCol ? label(curCol) : ''} {st.sum} · {T('min')} {st.min} · {T('max')} {st.max} · {T('avg')} {st.avg}</span> : <span>{T('non_numeric')}</span>}
         {st && st.sum != null ? <span>{T('copy_total_hint', { v: st.sum })}</span> : null}
         {chips.map(ch => <span key={ch.id} className="c01-chip ink" data-testid={'f09-chip-' + ch.id}>{ch.label}<button type="button" aria-label={T('clear')} onClick={() => setFilter(null)}>×</button></span>)}
-        {sort ? <span className="c01-chip">{T('sorted', { f: (fields.find(f => f.key === sort.key) || {}).name || sort.key })}<button type="button" aria-label={T('clear')} data-testid="f09-sort-clear" onClick={() => setSort(null)}>×</button></span> : null}
+        {sorts.length ? <span className="c01-chip">{T('sorted', { f: sorts.map(x => (fields.find(f => f.key === x.key) || {}).name || x.key).join(', ') })}<button type="button" aria-label={T('clear')} data-testid="f09-sort-clear" onClick={() => setSort(null)}>×</button></span> : null}
         <span style={{ marginLeft: 'auto' }}>{T('windowed', { a: rows.length ? first + 1 : 0, b: Math.min(last, rows.length), n: rows.length, c: cols.length })}</span>
         {msg ? <span className="c01-chip" data-testid="f09-msg">{msg}</span> : null}
       </div>

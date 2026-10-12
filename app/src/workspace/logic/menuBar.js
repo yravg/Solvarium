@@ -42,6 +42,7 @@ function cmdOf(t, c, hint) {
 export function buildMenuBar(ctx) {
   const { t } = ctx, m = mk(ctx), P = ctx.panels || {};
   const sep = m.sep;
+  const noWin = (ctx.windows || []).length ? {} : { disabled: true, reason: t('ws.bar.no_windows') };
   const groups = {
     project: [
       { key: 'home', label: t('ws.bar.projects_home'), hint: 'F11', act: { do: 'home' } },
@@ -89,7 +90,9 @@ export function buildMenuBar(ctx) {
       { key: 'next', label: t('ws.bar.next_view'), hint: 'F6', act: { do: 'next-view' }, sep: !!(ctx.windows || []).length },
       { key: 'prev', label: t('ws.bar.prev_view'), hint: 'Shift+F6', act: { do: 'prev-view' } },
       { key: 'home', label: t('ws.bar.projects_home'), hint: 'F11', act: { do: 'home' } },
-      { key: 'closeall', label: t('ws.bar.close_all'), act: { do: 'close-all' }, ...((ctx.windows || []).length ? {} : { disabled: true, reason: t('ws.bar.no_windows') }) },
+      { key: 'closeall', label: t('ws.bar.close_all'), act: { do: 'close-all' }, ...noWin },
+      { key: 'cascade', label: t('ws.bar.cascade'), act: { do: 'cascade' }, ...noWin },
+      { key: 'tile', label: t('ws.bar.tile'), act: { do: 'tile' }, ...noWin },
     ],
     help: [
       { key: 'help', label: t('ws.bar.help'), act: { do: 'help' } },
