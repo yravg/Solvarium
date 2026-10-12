@@ -2,7 +2,7 @@
 // Cancel that keeps the best, what the leveller honours (and what it does not), the script equivalent and Spider's published reference results.
 // Runs through logic/levelRun.js on the app's own engines (AIRL on the day grid, Spider RSC on the Spider profile). Saved with the version (ext F18).
 import React from 'react';
-import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsScriptLine, RCS_METHODS, RCS_SUPPORT, levelledResources } from '../logic/calcOptions.js';
+import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsScriptLine, RCS_METHODS, RCS_SUPPORT, HAMMOCK_MIN, levelledResources } from '../logic/calcOptions.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { peaksOf } from '../logic/calcCommands.js';
 import { referenceRows } from '../logic/levelBench.js';
@@ -184,6 +184,7 @@ export default function F18Window({ api, close }) {
             <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: 0.6 }}>{t('ws.rcs.cont_perf')} <input type="number" value={80} disabled style={{ width: 60 }} title={t('ws.c4.not_in_engine')} /> % <span className="c4-key">{t('ws.c4.not_in_engine')}</span></label>
             <Check off checked={false} label={t('ws.rcs.no_interrupt')} sub={t('ws.c4.not_in_engine')} />
             <Check off={!spider} checked={d.minimizeParallel} onChange={(v) => set({ minimizeParallel: v })} label={t('ws.rcs.min_parallel')} sub={spider ? t('ws.rcs.min_parallel_sub') : t('ws.opts.spider_only')} testid="f18-min-parallel" />
+            <label className="c4-field" data-testid="f18-ham-min">{t('ws.rcs.ham_min')} <select value={d.hammockMin} disabled={!spider} onChange={(e) => set({ hammockMin: e.target.value })} title={spider ? '' : t('ws.opts.spider_only')}>{HAMMOCK_MIN.map(v => <option key={v} value={v}>{t('ws.rcs.ham_' + v)}</option>)}</select> <span className="c4-key">{spider ? t('ws.rcs.ham_min_sub') : t('ws.opts.spider_only')}</span></label>
             <Check off={!spider} checked={d.teams} onChange={(v) => set({ teams: v })} label={t('ws.rcs.teams_opt')} sub={spider ? t('ws.rcs.teams_note') : t('ws.opts.spider_only')} testid="f18-teams-opt" />
             <Check off checked label={t('ws.rcs.create_deps')} sub={t('ws.c4.always') + ' · ' + t('ws.rcs.create_deps_sub')} />
           </Sec>
