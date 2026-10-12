@@ -7,6 +7,9 @@ import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import * as E from '../src/engine/engine.js';
 import * as AT from '../src/workspace/logic/activityTypes.js';
 import { checkWarnings, WARNING_RULES } from '../src/workspace/logic/calcReport.js';
+import { spiderF19Options } from '../src/analysis/parity/api.js';
+import { normalizeCalcOptions } from '../src/workspace/logic/calcOptions.js';
+import { spiderDelayReasons } from '../src/analysis/parity/spiderDelay.js';
 import { spiderExportFields } from '../src/analysis/parity/spiderFloats.js';
 
 let fails = 0, passes = 0;
@@ -78,6 +81,21 @@ t('SCH-008 day grid: a Duration activity whose entered productivity cannot deliv
   eq(rule(R(AT.setProductivity(p, 'A10', 'LAB', 5))).state, 'pass', '2 x 5 = 10 m2/h for 7.5 needed: 75 %, pass');
   const bad = rule(R(AT.setProductivity(p, 'A10', 'LAB', 3)));
   eq(bad.state + ' ' + bad.items[0].ids[0] + ' ' + bad.items[0].vals.workload + ' ' + bad.items[0].vals.hours, 'fail A10 125 40', '2 x 3 = 6 m2/h: 125 % of 40 h');
+});
+
+t('probe CPM21_ALAP: an activity slid late by its ALAP flag reads "ALAP; N days" (N = calendar days from its ASAP start); an ASAP one keeps its link text', () => {
+  const link = (p, s) => ({ PredCode: p, SuccCode: s, TypeSF: 'Finish-Start', Lag: '0', LagUnit: 'Hour', LagCal: 'CAL' });
+  const spj = { ...BASE(), project: { Code: 'SYN', Name: 'S', CurTime: String(Date.UTC(2024, 0, 1, 8) / 1000) }, obsCont: [{ Calen: 'CAL', AsapStart: START }], activities: [act('A', 16), act('B', 8, { Alap: 'ALAP' }), act('C', 8)], links: [link('A', 'C'), link('B', 'C')] };
+  const net = NW.networkFromSpider(spj), res = solveTimeCpm(net), dr = spiderDelayReasons(net, res), ix = (c) => net.tasks.findIndex(t => t.code === c);
+  eq(dr[ix('B')] && dr[ix('B')].text, 'ALAP; 1 days', 'B: ASAP Mon 08:00, placed Tue 08:00');
+  eq(dr[ix('C')] && dr[ix('C')].kind, 'link', 'C keeps its link reason');
+  eq(dr[ix('A')], null, 'A: none');
+});
+
+t('LNK-005 modes: all = in-progress only, exceptInProgress = none (ASSUMED)', () => {
+  const o = (restoreBroken) => spiderF19Options({ ext: { F19: { restoreBroken } } }).restoreBroken;
+  eq([o('none'), o('inProgress'), o('all'), o('exceptInProgress')].join(','), ',inProgress,inProgress,', 'F19 record -> net.options.restoreBroken');
+  eq(normalizeCalcOptions({ restoreBroken: 'all' }).restoreBroken + ' ' + normalizeCalcOptions({ restoreBroken: 'exceptInProgress' }).restoreBroken + ' ' + normalizeCalcOptions({ restoreBroken: 'bogus' }).restoreBroken, 'all exceptInProgress none', 'the F19 record keeps the four modes');
 });
 
 console.log(`\n${fails ? '✗' : '✓'} fix-cpm suite: ${passes} passed, ${fails} failed`);
