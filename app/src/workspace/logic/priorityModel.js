@@ -51,3 +51,11 @@ export function mapUrgencyToPrior(project) {
   const activities = project.activities.map(a => (urg[a.id] != null && a.priority !== num(urg[a.id]) ? (n++, { ...a, priority: num(urg[a.id]) }) : a));
   return n ? { edited: { ...project, activities }, n } : null;
 }
+
+/** The relative priority per activity for the leveller (opts.priorityModel.relative): the f_PriorRelative cell of the Spider source, or an activity's own relPriority (the day-grid field engineOptions.js reads), nonzero only. { code: n } | null. */
+export function relativeValues(project) {
+  const out = {}, n = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
+  for (const r of (project.spiderSource && project.spiderSource.activities) || []) if (n(r.f_PriorRelative)) out[String(r.Code)] = n(r.f_PriorRelative);
+  for (const a of project.activities || []) if (n(a.relPriority)) out[a.id] = n(a.relPriority);
+  return Object.keys(out).length ? out : null;
+}
