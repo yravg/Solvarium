@@ -182,7 +182,7 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
 // task.spider keeps what Spider exported (ES / EF / LS / LF as UTC wall-clock ms, TFh / FFh in hours, critical) for the parity gate.
 // task.cal = the effective calendar (total / finish float, dates), task.plainCal = the activity's own calendar (free float, super / flex reserves and
 // their days, analysis/parity/spiderFloats.js); net.calMeta[key].hoursPerDay = the MeanWorkDay of either.
-export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
+export function networkFromSpider(input, { unit = 60000, forced = null, cpmPools = false } = {}) {
   const sp = parseSpiderJSON(input);
   const warnings = [];
   const model = readSpiderCalendarModel(sp, warnings);
@@ -277,6 +277,21 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     if (!prodRows.has(c)) prodRows.set(c, new Map());
     prodRows.get(c).set(k, Math.max(prodRows.get(c).get(k) || 0, rate));
   });
+  // cpmPools (Spider CPM, resources unlimited): a Productivity activity that has not started is planned with the SLOWEST member of each pool it draws on, at the Number booked on the
+  // pool, and its duration is recomputed from VolPlan whatever DurPlan a levelled file stored (probe cpm_v2_check 1km_road.002: the stored levelled state has drc on exc, Prod 32, DurPlan
+  // 125 h; the CPM export has it on ex1, Prod 27, 4000 / 27 h; trn and pnd are on ex1, the slowest, in both). ASSUMED: "slowest member" is one of four readings that fit (slowest,
+  // cheapest, last of the list, Code ascending); only this one export separates a CPM pick from a levelled one.
+  const cpmPoolAct = new Set(); // Productivity activities planned from a pool member
+  if (cpmPools) {
+    const g = new Map(); // activity -> pool -> { u: booked Number x Load / 100, p: lowest Prod, n: member rows with a Number, m: member rows }
+    for (const r of sp.assigns || []) {
+      const k = poolOf.get(String(r.ResCode)), p = nm(r.Prod); if (k === undefined) continue;
+      const c = String(r.OperCode), e = g.get(c) || g.set(c, new Map()).get(c), q = e.get(k) || e.set(k, { u: 0, p: 0, n: 0, m: 0 }).get(k);
+      q.m++; if (r.Number !== undefined && r.Number !== '') { q.n++; q.u = Math.max(q.u, nm(r.Number) * (spiderLoad(r) / 100)); }
+      if (p > 0) q.p = q.p ? Math.min(q.p, p) : p;
+    }
+    for (const [c, e] of g) { const rows = prodRows.get(c); if (!rows) continue; for (const [k, q] of e) if (q.n === 1 && q.m > 1 && q.u > 0 && q.p > 0) { rows.set(k, q.u * q.p); cpmPoolAct.add(c); } }
+  }
   const prodRate = new Map([...prodRows].map(([c, m]) => [c, [...m.values()].reduce((x, y) => x + y, 0)]));
   const prodH = (a) => (a && String(a.DPH) === 'Productivity' && a.DurPlanD === undefined && prodRate.get(String(a.Code)) > 0 ? nm(a.VolPlan) / prodRate.get(String(a.Code)) : 0);
   for (const r of sp.assigns || []) { const wl = nm(r.WorkLoadPlan); if (wl > 0) { const d = wl / ((nm(r.Number) || 1) * ((nm(r.LoadMin) || 100) / 100)); const c = String(r.OperCode); minDur.set(c, Math.max(minDur.get(c) || 0, d)); } }
@@ -284,12 +299,12 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     const code = String(a.Code), dph = String(a.DPH || (a.DurPlan !== undefined ? 'Duration' : 'Milestone'));
     const cal = calOfAct(a);
     const cancelled = bs.cancelled.has(code);
+    const factS = ms(a.FactStart), factF = ms(a.FactFin);
     // Spider writes DurPlan one second short of the duration it schedules with on some Productivity rows (1 km road ct1 / ct2: DurPlan 32.43222 h, DurPlanD 3.24325 d x MeanWorkDay 10 h
     // = 116757 s, and the dates span 116757 s): DurPlanD x MeanWorkDay of the activity calendar wins when it is within a second of DurPlan, else DurPlan stays the input.
     // ASSUMED (cause d): evidence is two rows of one export; the pack never shows the two disagreeing by more than that second.
     const durDays = a.DurPlanD !== undefined && a.DurPlanD !== '' ? nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8) : null;
-    const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : a.DurPlan !== undefined && a.DurPlan !== '' ? (durDays != null && Math.abs(durDays - nm(a.DurPlan)) * 3600 <= 1.01 ? durDays : nm(a.DurPlan)) : durDays != null ? durDays : prodH(a);
-    const factS = ms(a.FactStart), factF = ms(a.FactFin);
+    const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : cpmPoolAct.has(code) && dph === 'Productivity' && factS == null && prodRate.get(code) > 0 ? Math.ceil(nm(a.VolPlan) / prodRate.get(code) * 3600) / 3600 : a.DurPlan !== undefined && a.DurPlan !== '' ? (durDays != null && Math.abs(durDays - nm(a.DurPlan)) * 3600 <= 1.01 ? durDays : nm(a.DurPlan)) : durDays != null ? durDays : prodH(a);
     let status = 'NotStart', actStart = null, actEnd = null, durU = Math.round(durH * U);
     const timed = dph === 'Duration' || dph === 'Productivity';
     if (timed && factS != null && factF != null && factS <= dataDate && factF <= dataDate) {

@@ -1,0 +1,69 @@
+// parity/fix-cpm regression: Spider CPM (resources unlimited) pool pick for Productivity activities, and the v26 reading of a hammock's critical flag.
+// Synthetic Spider JSON, hand-computed (2024-01-01 is a Monday, calendar 8-12 + 13-17). The probe-backed numbers (cpm_v2_check 1km_road.002, CPM22 v26) are in the harness.
+//
+// Usage: npm run test:fix-cpm
+import * as NW from '../src/analysis/parity/network.js';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { spiderExportFields } from '../src/analysis/parity/spiderFloats.js';
+
+let fails = 0, passes = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
+const t = (name, fn) => { console.log(name); try { fn(); } catch (e) { ok(false, name + ' threw: ' + String((e && e.stack) || e).split('\n').slice(0, 3).join(' | ')); } };
+const eq = (a, b, m) => ok(a === b, `${m}${a === b ? '' : `  [got ${a}, want ${b}]`}`);
+
+const WK5 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const START = '01/01/24  08:00:00';
+const BASE = () => ({
+  weeks: [{ Code: '0', Name: 'Blank week' }, { Code: 'W5', Name: 'Mon-Fri with lunch', MeanWorkDay: '8', WorkDays: '5', WorkHours: '40', ...Object.fromEntries(WK5.map(d => [d, '8'])) }],
+  days: [2, 3, 4, 5, 6].flatMap(n => [['8:00', '12:00'], ['13:00', '17:00']].map(([s, f]) => ({ WeekCode: 'W5', DayNumber: String(n), Start: s, Fin: f }))),
+  calendars: [{ Code: 'CAL', Name: 'Mon-Fri with lunch', MeanWorkDay: '8', WorkDays: '5', WorkHours: '40', Main: 'Main', WeekCode: 'W5', ...Object.fromEntries(WK5.map(d => [d, '8'])) }],
+  excepts: [], calendarsExcepts: [],
+  resources: [{ Code: 'R1', Name: 'R1', Calen: 'CAL', Number: '1' }, { Code: 'R2', Name: 'R2', Calen: 'CAL', Number: '1' }],
+  resourcesSkills: [{ Code: 'S', Name: 'Skill S' }],
+  resourcesSkillsCont: [{ ResPoolCode: 'S', ResCode: 'R1', ObjType: 'R', Load: '100' }, { ResPoolCode: 'S', ResCode: 'R2', ObjType: 'R', Load: '100' }],
+  assigns: [],
+});
+const act = (code, h, x = {}) => ({ Code: code, Name: code, Calen: 'CAL', DPH: h ? 'Duration' : 'Milestone', ...(h ? { DurPlan: String(h) } : {}), ...x });
+const iso = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+function run(acts, links = [], over = {}, opts = {}, tweak = null) {
+  const spj = { ...BASE(), project: { Code: 'SYN', Name: 'Synthetic', CurTime: String(Date.UTC(2024, 0, 1, 8) / 1000) }, obsCont: [{ Calen: 'CAL', AsapStart: START }], activities: acts, links, ...over };
+  const net = NW.networkFromSpider(spj, opts);
+  if (tweak) tweak(net);
+  const res = solveTimeCpm(net), ix = {};
+  net.tasks.forEach((tk, i) => { ix[tk.code] = i; });
+  return (c) => ({ EF: iso(res.EF[ix[c]]), x: spiderExportFields(res.floats[ix[c]]) });
+}
+const pool = (rows) => ({ assigns: rows.map(([r, n, p]) => ({ OperCode: 'A', ResCode: r, ...(n ? { Number: n } : {}), Load: '100', Prod: p })) });
+const prod = (x = {}) => act('A', 0, { DPH: 'Productivity', VolPlan: '100', ...x });
+
+t('cpmPools: the pool is planned with its slowest member at the booked Number; a stored DurPlan is recomputed', () => {
+  // R1 books Number 1 at Prod 10, R2 is the other member at Prod 5: slowest = 5, 100 / 5 = 20 h, stored DurPlan 10 h ignored
+  const rows = pool([['R1', '1', '10'], ['R2', '', '5']]);
+  eq(run([prod({ DurPlan: '10' })], [], rows, { cpmPools: true })('A').EF, '2024-01-03 12:00', 'cpmPools: 20 h = Mon 8 + Tue 8 + Wed 4, ends Wed 12:00');
+  eq(run([prod({ DurPlan: '10' })], [], rows)('A').EF, '2024-01-02 10:00', 'without the option: the stored 10 h stays');
+});
+
+t('cpmPools: duration is ceiled to the second', () => {
+  const rows = pool([['R1', '1', '3'], ['R2', '', '3']]); // 100 / 3 = 33.3333.. h
+  const net = NW.networkFromSpider({ ...BASE(), project: { Code: 'SYN', Name: 'S', CurTime: String(Date.UTC(2024, 0, 1, 8) / 1000) }, obsCont: [{ Calen: 'CAL', AsapStart: START }], activities: [prod()], links: [], ...rows }, { cpmPools: true, unit: 1000 });
+  eq(net.tasks[0].dur, Math.ceil(100 / 3 * 3600), 'dur in seconds = ceil(120000 / 3 s)');
+});
+
+t('cpmPools: several booked members of one pool, or a started activity, keep the stored duration', () => {
+  const two = pool([['R1', '1', '10'], ['R2', '1', '5']]);
+  eq(run([prod({ DurPlan: '10' })], [], two, { cpmPools: true })('A').EF, '2024-01-02 10:00', 'two Numbers on one pool: stored 10 h');
+  const started = pool([['R1', '1', '10'], ['R2', '', '5']]);
+  eq(run([prod({ DurPlan: '10', FactStart: '01/01/24  08:00:00' })], [], started, { cpmPools: true })('A').EF, '2024-01-02 10:00', 'started activity: stored 10 h');
+});
+
+t('hammockCritical = false (v26): a zero-float hammock is not critical; default keeps it critical', () => {
+  const acts = [act('P', 16), { Code: 'H', Name: 'H', Calen: 'CAL', DPH: 'Hammock' }];
+  const L = [{ PredCode: 'P', SuccCode: 'H', TypeSF: 'Start-Start', Lag: '0', LagUnit: 'Hour', LagCal: 'CAL' }, { PredCode: 'P', SuccCode: 'H', TypeSF: 'Finish-Finish', Lag: '0', LagUnit: 'Hour', LagCal: 'CAL' }];
+  eq(run(acts, L)('H').x.f_Critical, '1', 'default: critical');
+  const v26 = run(acts, L, {}, {}, (net) => { net.options = { ...(net.options || {}), hammockCritical: false }; })('H');
+  ok(v26.x.f_Critical !== '1', 'v26: f_Critical blank, got ' + JSON.stringify(v26.x.f_Critical));
+  eq(run(acts, L, {}, {}, (net) => { net.options = { ...(net.options || {}), hammockCritical: false }; })('P').x.f_Critical, '1', 'the driving activity stays critical');
+});
+
+console.log(`\n${fails ? '✗' : '✓'} fix-cpm suite: ${passes} passed, ${fails} failed`);
+process.exit(fails ? 1 : 0);
