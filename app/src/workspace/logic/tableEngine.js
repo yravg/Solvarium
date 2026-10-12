@@ -6,6 +6,7 @@
 //   rowsOf(view, project)               -> the object rows (activities, link rows, resources, calendars, assignment rows), each with a stable `id`
 //   buildRows(view, project, opts, ctx) -> [{ kind: 'row' | 'group', ... }]   opts = { filterIds, sort: { key, dir }, structure: 'wbs'|'none', collapsed, level }
 //   editCell(view, project, rowId, key, text, ctx) -> { project, error }   project = the edited copy (or the input with an error)
+// Object views (materials, cost components, cost centres) are in tableObjects.js; opts.sort is one { key, dir, col } or a list of them (multi-column).
 //   colId / parseCol                   'cost|actual|baseline' <-> { key, exp, cmp }
 //   autofit(field, rows, fmt), stats(values), formatValue(field, v)
 // ctx = { E, cpm, day0, fmtDay(day), unit, compared (a CPM-shaped { S, F } to compare with), spider (true with a Spider source), uf (userFields.computeTable) }
@@ -15,8 +16,9 @@ import { extOf, setUserValue, coerce, display as ufDisplay } from './userFields.
 import { pathChain, levelOf, groupKeyOf } from '../../analysis/gantt/filters.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 import { isoOfDay } from '../../util/dates.js';
+import { OBJECT_VIEWS, objectCols, objectFields, objectRows, editObject } from './tableObjects.js';
 
-export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments'];
+export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', ...OBJECT_VIEWS];
 export const GROUPS = ['primary', 'assign', 'materials', 'reserves', 'investment', 'eva', 'risk', 'other', 'user'];
 export const EXP_MODS = ['plan', 'remaining', 'actual', 'cumulative', 'fixed', 'perHour', 'perVolume', 'profile'];
 export const CMP_MODS = ['current', 'baseline', 'compared', 'difference'];
@@ -155,7 +157,7 @@ export function catalog(view, project, ctx = {}) {
     F('res', 'Resource', 'ResCode', 'primary', 'text', { w: 70 }), F('units', 'Units', 'Number', 'primary', 'number', { editable: true, w: 60 }),
     F('dur', 'Days', 'DurPlan', 'primary', 'duration', { w: 56, unit }), F('unitDays', 'Unit-days', 'Work', 'primary', 'number', { w: 76 }), F('cost', 'Cost', 'Cost', 'investment', 'money', { w: 90 }),
   ];
-  return [];
+  return OBJECT_VIEWS.includes(view) ? objectFields(view, F) : [];
 }
 
 /** The object rows of a view; every row has a stable id. */
@@ -183,7 +185,7 @@ export function rowsOf(view, project, ctx = {}) {
     for (const a of acts) for (const [r, u] of Object.entries(a.req || {})) if (u > 0) { const res = (project.resources || []).find(x => x.id === r) || {}; out.push({ id: a.id + '|' + r, act: a.id, actName: a.name, res: r, units: u, dur: a.dur, unitDays: u * a.dur, cost: u * a.dur * (res.rate || 0), wbs: a.wbs }); }
     return out;
   }
-  return [];
+  return OBJECT_VIEWS.includes(view) ? objectRows(view, project) : [];
 }
 /** Value of a field on a row with the column's modifiers. */
 export function valueOf(field, row, col) {
@@ -262,6 +264,7 @@ export function editCell(view, project, rowId, key, text, ctx = {}) {
     const r = applyProps(project, act, { ...form, req: { ...form.req, [res]: t } }, ctx);
     return r.errors.length ? fail(r.errors[0].msg) : { project: r.project, error: '' };
   }
+  if (OBJECT_VIEWS.includes(view)) return editObject(view, project, rowId, key, t);
   return fail('This table is read-only');
 }
 
@@ -273,19 +276,19 @@ export function buildRows(view, project, opts = {}, ctx = {}) {
   let rows = rowsOf(view, project, ctx);
   if (opts.filterIds) rows = rows.filter(r => opts.filterIds.has(r.id));
   const fields = opts.fields || catalog(view, project, ctx);
-  if (opts.sort && opts.sort.key) {
-    const f = fields.find(x => x.key === opts.sort.key);
-    if (f) {
-      const col = opts.sort.col || {}, dir = opts.sort.dir === 'desc' ? -1 : 1, idx = new Map(rows.map((r, i) => [r.id, i]));
-      const key = (r) => { const v = valueOf(f, r, col); return v instanceof Error ? null : v; };
-      rows = rows.slice().sort((x, y) => {
-        const a = key(x), b = key(y);
-        if (a == null || a === '') return b == null || b === '' ? idx.get(x.id) - idx.get(y.id) : 1;
-        if (b == null || b === '') return -1;
-        const c = typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), undefined, { numeric: true });
-        return c ? c * dir : idx.get(x.id) - idx.get(y.id);
-      });
-    }
+  const keys = [].concat(opts.sort || []).filter(s => s && s.key).map(s => ({ f: fields.find(x => x.key === s.key), col: s.col || {}, dir: s.dir === 'desc' ? -1 : 1 })).filter(k => k.f);
+  if (keys.length) { // blanks last whatever the direction; a tie on every key keeps the initial order
+    const vals = new Map(rows.map((r, i) => [r.id, { i, v: keys.map(k => { const v = valueOf(k.f, r, k.col); return v instanceof Error || v === '' ? null : v; }) }]));
+    rows = rows.slice().sort((x, y) => {
+      const a = vals.get(x.id), b = vals.get(y.id);
+      for (let j = 0; j < keys.length; j++) {
+        const p = a.v[j], q = b.v[j];
+        if (p == null || q == null) { if (p == null && q == null) continue; return p == null ? 1 : -1; }
+        const c = typeof p === 'number' && typeof q === 'number' ? p - q : String(p).localeCompare(String(q), undefined, { numeric: true });
+        if (c) return c * keys[j].dir;
+      }
+      return a.i - b.i;
+    });
   }
   // one-level grouping by activity code, main resource (OBS) or an enumerated user field (the selector bar's code dimensions)
   if (view === 'activities' && opts.structure && opts.structure !== 'wbs' && opts.structure !== 'none') {
@@ -341,4 +344,5 @@ export const DEFAULT_COLS = {
   resources: ['id', 'name', 'cap', 'rate', 'acts', 'unitDays', 'cost'],
   calendars: ['id', 'name', 'week', 'days', 'exceptions', 'used'],
   assignments: ['act', 'actName', 'res', 'units', 'dur', 'unitDays', 'cost'],
+  ...Object.fromEntries(OBJECT_VIEWS.map(v => [v, objectCols(v)])),
 };
