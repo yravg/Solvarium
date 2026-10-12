@@ -170,7 +170,7 @@ export function spiderFloatSet(net, base) {
 export function spiderExportFields(r) {
   if (!r) return null;
   const pos = (x) => Math.max(0, x), sg = (x) => (r.backward && x >= 0 ? 0 : x); // r.backward (timeCpm solveSpiderPlaced): the signed f_ReservNeg fields are blank unless negative
-  return {
+  const x = {
     Reserv: pos(r.tfH), ReservD: pos(r.tfD), f_ReservNumDays: r.reservNumDays,
     ReservFinH: pos(r.finFloatH), ReservFinD: pos(r.finFloatD), f_ReservFinNumDays: r.reservFinNumDays,
     ReservSuperH: pos(r.superH), ReservSuperD: pos(r.superD),
@@ -180,6 +180,9 @@ export function spiderExportFields(r) {
     f_FlexFinH: pos(r.flexFinH), f_FlexFinD: pos(r.flexFinD), f_FlexStartH: pos(r.flexStartH), f_FlexStartD: pos(r.flexStartD),
     f_Critical: r.critical ? '1' : '', f_CritType: r.critType || '', NumDays: r.numDays,
   };
+  // WITHOUTFLOAT Y (r.withoutFloat, probe MODE09): Spider keeps only the total / finish float, NumDays, critical and DRAG; Super, Flex, Free, signed and CritType columns are blank (null)
+  if (r.withoutFloat) for (const k of Object.keys(x)) if (/^(ReservSuper|f_ReservSuperNeg|f_ReservNeg|f_FreeReserv|f_Flex)/.test(k) || k === 'f_CritType') x[k] = null;
+  return x;
 }
 
 // Duration of a set of activities (the project, a WBS node): the working time during which at least one of them is being worked on, each
