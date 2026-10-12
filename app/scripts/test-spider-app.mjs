@@ -610,6 +610,7 @@ await (async () => {
   const m = await new Promise((resolve, reject) => startRscDrag(run, { onDone: resolve, onError: reject }, { spawn: () => null }));
   clearInterval(probe);
   ok(m && m.size === 300, '300 activities done inline');
+  // wall clock: fails when the machine is oversubscribed (about 2 x as many test processes as cores starve the timer), not from the slices; run it alone
   ok(maxGap < 200, 'the longest stretch the page was held: ' + Math.round(maxGap) + ' ms (< 200 ms), ' + ticks + ' timer ticks during the run');
 })();
 
