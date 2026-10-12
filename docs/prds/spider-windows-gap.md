@@ -143,7 +143,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 | # | Missing | Exists | Size |
 |---|---|---|---|
 | W-40 | `PROJCALCEVA` stub although F46 computes ACWP, BCWP, BCWS, CPI, SPI, EAC, TCPI | `eva.js` | S | **DONE 2026-10-13** (parity/scripts): `PROJCALCEVA` and `PROJSETCOST` (PF, DEFPF, TYPEEVA, CODEEVA) call `eva.js`; checked by hand on a synthetic project (`test:script-cmds`), not against a Spider export |
-| W-41 | EVA / variance / SP-trend report templates not built in print path | `eva.js` | M |
+| W-41 | EVA / variance / SP-trend report templates not built in print path | `eva.js` | M | **PARTIAL 2026-10-13** (parity/scripts): the F47 template kinds now include `sptrend` (opens the F62 MC trend report or the F63 export); SP-trend rows (`sp-trend` template, ProbTerm by version) print and export from F62; the F47 report, pivot, variance-run and units tables print through the same print path. Variance and EVA templates already existed. Hand-computed only; not compared with a Spider export |
 
 ### F36 Comparison
 
@@ -167,7 +167,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-50 | Resource availability, Aggregate, transfer to results statistics still `soon` | `reportsMenu.js`, `loading.js` | M |
+| W-50 | Resource availability, Aggregate, transfer to results statistics still `soon` | `reportsMenu.js`, `loading.js` | M | **PARTIAL 2026-10-13** (parity/scripts): `avail` and `aggregate` open F47 tabs (RPT-001, RPT-002) with a day/week/month/quarter/year/custom period grid, XLSX/CSV/Print. Availability report: avail, used, free per resource (F57 periods applied). Aggregate report: resources flagged for aggregate (`aggregate !== false`) grouped by resource centre, plus a total. The Aggregate layout and the per-period min/max/min rule are ASSUMED (docs name only the f_UseInAggregate flag). "Transfer to results statistics" and "Data distribution" stay `soon` |
 | W-51 | Gantt layouts and filters in print preview (GNT-007) | F47 page setup | M |
 
 ### F09 Table, F24 Filters

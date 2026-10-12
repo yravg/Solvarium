@@ -48,8 +48,10 @@ const S = {
   // success probability
   'ws.rpt.l_s3_trends': ['Targets, buffers and trends', 'Target, penyangga, dan tren'],
   'ws.rpt.l_s3_calc': ['Three scenarios results', 'Hasil tiga skenario'],
+  'ws.rpt.l_s3_report': ['Targets, buffers and trends export', 'Ekspor target, penyangga, dan tren'],
   'ws.rpt.l_sm_trends': ['Success probability per version', 'Probabilitas keberhasilan per versi'],
   'ws.rpt.l_sm_results': ['Monte Carlo results', 'Hasil Monte Carlo'],
+  'ws.rpt.l_sm_report': ['Success probability trend report', 'Laporan tren probabilitas keberhasilan'],
   // probability distribution
   'ws.rpt.l_p_finish': ['Finish date distribution', 'Distribusi tanggal selesai'],
   'ws.rpt.l_p_tornado': ['Tornado chart', 'Diagram tornado'],

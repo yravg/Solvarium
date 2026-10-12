@@ -14,11 +14,13 @@ import { runHealth } from '../../agent/dcma.js';
 import { writeXlsx, download, rowsCsv } from '../../analysis/forensics/xlsx.js';
 import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, Check, today, winTip, onCtx, tipProps } from './c10kit.jsx';
 import F47Audience from './F47Audience.jsx';
+import { printHtml } from './c08kit.jsx';
+import * as RF from '../logic/reportFormats.js';
 
 const DAY = 86400000, XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const tp = (k) => tipProps('ws.f47.tip_' + k, 'F47');
 const n0 = (v) => Math.round(v).toLocaleString('en-US');
-const TABS = ['report', 'pivot', 'stats', 'print', 'templates', 'vrun', 'commands', 'audience'];
+const TABS = ['report', 'pivot', 'avail', 'aggregate', 'stats', 'print', 'templates', 'vrun', 'commands', 'audience'];
 const ZOOMS = [50, 75, 100];
 const Sel = ({ value, onChange, options, tipKey, testid, disabled }) => (
   <select className="c10-input" value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} data-testid={testid} {...tp(tipKey)}>
@@ -43,6 +45,7 @@ export default function F47Window({ api, props }) {
   const [store, setStore] = React.useState(() => RT.normalizeStore(api.ext('F47')));
   const [def, setDef] = React.useState(() => RT.normalizeDef(RT.STARTERS[0].def));
   const [pv, setPv] = React.useState({ rowBy: 'res', level: 1, unit: 'month' });
+  const [uunit, setUunit] = React.useState('week'); // the period of the availability and Aggregate tabs
   const [setup, setSetup] = React.useState(() => PS.normalizeSetup(RT.STARTERS.find(x => x.id === 'starter:print:gantt_a3').setup));
   const [pageIdx, setPageIdx] = React.useState(0), [logoErr, setLogoErr] = React.useState('');
   const [zoom, setZoom] = React.useState(50);
@@ -65,6 +68,10 @@ export default function F47Window({ api, props }) {
   const rep = grid.ok ? RG.report(d, placed, grid.periods) : null;
   const pgrid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: pv.unit, custom: d.custom }), [d.start, d.end, pv.unit, customKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const pivot = pgrid.ok && tab === 'pivot' ? RG.pivot2d(RG.place(items, pgrid.periods), pgrid.periods, { rowBy: pv.rowBy, level: Number(pv.level) || 0 }) : null;
+
+  // ---- resource availability and Aggregate: units available / booked / free per resource (centre) and period
+  const ugrid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: uunit, custom: d.custom }), [d.start, d.end, uunit, customKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const units = ugrid.ok && ready && (tab === 'avail' || tab === 'aggregate') ? (tab === 'avail' ? RS.availabilityReport : RS.aggregateReport)(proj, cpm, day0, ugrid.periods) : null;
 
   // ---- statistics and overload
   const stats = React.useMemo(() => {
@@ -108,7 +115,7 @@ export default function F47Window({ api, props }) {
     setMsg({ kind: 'good', text: t(makeCurrent ? 'ws.f47.saved_cur' : 'ws.f47.saved', { name: r.template.name }) });
   };
   const useTpl = (x) => {
-    if (x.kind === 'print') { setSetup(PS.normalizeSetup(x.setup)); setPageIdx(0); setTab('print'); } else if (x.kind === 'report') { setDef(RT.normalizeDef(x.def)); setTab('report'); } else { setRunTpl(x.id); setTab('vrun'); }
+    if (x.kind === 'print') { setSetup(PS.normalizeSetup(x.setup)); setPageIdx(0); setTab('print'); } else if (x.kind === 'sptrend') api.open(x.target.id, x.target.props); else if (x.kind === 'report') { setDef(RT.normalizeDef(x.def)); setTab('report'); } else { setRunTpl(x.id); setTab('vrun'); }
   };
   const allTpl = RT.KINDS.flatMap(k => RT.listTemplates(store, k));
   const current = store.current ? allTpl.find(x => x.id === store.current.templateId) : null;
@@ -130,6 +137,9 @@ export default function F47Window({ api, props }) {
   const setD = (patch) => setDef(s => ({ ...s, ...patch }));
   const setField = (f, on) => setD({ fields: on ? RG.FIELDS[d.object].filter(x => x === f || d.fields.includes(x)) : d.fields.filter(x => x !== f) });
   const outside = placed.reduce((a, it) => a + (it.outside || 0), 0);
+  const customBox = (unit) => (unit === 'custom' ? <Field label={t('ws.f47.lbl_custom')}><input className="c10-input" style={{ width: 220 }} defaultValue={d.custom.join(', ')} onBlur={(e) => setD({ custom: e.target.value.split(/[\s,;]+/).filter(Boolean) })} data-testid="f47-custom" {...tp('custom')} /></Field> : null);
+  // the print path: the rows go through the shared report writer (reportFormats.js) to the browser print dialog, the same page F46 and F62 print from
+  const printRows = (title, rows) => { const b = RF.build(RF.reportFromRows(title, rows, { subtitle: projName }), 'pdf', save(title)); if (b.html) printHtml(b.html); };
 
   const saveBox = (kind) => ( // a function, not a component: an input inside must keep its focus across renders
     <Sec title={t('ws.f47.sec_save')} right={<span className="c4-muted">{t('ws.f47.stored')}</span>} testid="f47-save-box">
@@ -154,7 +164,7 @@ export default function F47Window({ api, props }) {
           <Sel value={d.unit} onChange={(v) => setD({ unit: v })} tipKey="unit" testid="f47-unit" options={unitOpts} />
           <Field label={t('ws.f47.lbl_from')}><input type="date" className="c10-input" value={d.start} onChange={(e) => e.target.value && setD({ start: e.target.value })} data-testid="f47-start" {...tp('start')} /></Field>
           <Field label={t('ws.f47.lbl_to')}><input type="date" className="c10-input" value={d.end} onChange={(e) => e.target.value && setD({ end: e.target.value })} data-testid="f47-end" {...tp('end')} /></Field>
-          {d.unit === 'custom' ? <Field label={t('ws.f47.lbl_custom')}><input className="c10-input" style={{ width: 220 }} defaultValue={d.custom.join(', ')} onBlur={(e) => setD({ custom: e.target.value.split(/[\s,;]+/).filter(Boolean) })} data-testid="f47-custom" {...tp('custom')} /></Field> : null}
+          {customBox(d.unit)}
           <Chip kind={grid.ok ? 'good' : 'bad'} testid="f47-periods">{periodsText}</Chip>
         </div>
         <div className="c10-filters" style={{ marginTop: 8 }}>
@@ -176,6 +186,7 @@ export default function F47Window({ api, props }) {
         <span className="c10-filters">
           <Btn onClick={() => rep && xlsx(RG.tableRows(rep, d, L), 'report-' + d.object, t('ws.f47.sheet_report'))} disabled={!rep} tip="ws.f47.tip_xlsx" testid="f47-xlsx">{t('ws.f47.xlsx')}</Btn>
           <Btn onClick={() => rep && csv(RG.tableRows(rep, d, L), 'report-' + d.object)} disabled={!rep} tip="ws.f47.tip_csv" testid="f47-csv">{t('ws.f47.csv')}</Btn>
+          <Btn onClick={() => rep && printRows(t('ws.f47.sec_report'), RG.tableRows(rep, d, L))} disabled={!rep} tip="ws.f47.tip_print_tbl" testid="f47-print-report">{t('ws.f47.btn_print')}</Btn>
         </span>} testid="f47-report">
         {!rep ? <div className="c10-note" data-testid="f47-err">{errText(grid.error)}</div> : (
           <div className="c10-tbl-wrap">
@@ -211,6 +222,7 @@ export default function F47Window({ api, props }) {
         <Chip kind="good" testid="f47-pv-title">{t('ws.f47.pv_title', { row: t('ws.f47.rb_' + pv.rowBy), per: t('ws.f47.pn_' + pv.unit), m: t('ws.f47.ms_' + d.measure) })}</Chip>
         <Btn onClick={() => pivot && xlsx(RG.pivotRows(pivot, { row: t('ws.f47.rb_' + pv.rowBy), total: t('ws.f47.total') }), 'pivot-' + pv.rowBy + '-' + pv.unit, t('ws.f47.sheet_pivot'))} disabled={!pivot} tip="ws.f47.tip_pv_xlsx" testid="f47-pv-xlsx">{t('ws.f47.xlsx')}</Btn>
         <Btn onClick={() => pivot && csv(RG.pivotRows(pivot, { row: t('ws.f47.rb_' + pv.rowBy), total: t('ws.f47.total') }), 'pivot-' + pv.rowBy + '-' + pv.unit)} disabled={!pivot} tip="ws.f47.tip_pv_csv" testid="f47-pv-csv">{t('ws.f47.csv')}</Btn>
+        <Btn onClick={() => pivot && printRows(t('ws.f47.sec_pivot'), RG.pivotRows(pivot, { row: t('ws.f47.rb_' + pv.rowBy), total: t('ws.f47.total') }))} disabled={!pivot} tip="ws.f47.tip_print_tbl" testid="f47-print-pivot">{t('ws.f47.btn_print')}</Btn>
       </div>
       {!pivot ? <div className="c10-note" style={{ marginTop: 8 }} data-testid="f47-pv-err">{errText(pgrid.error || 'range')}</div> : (
         <>
@@ -229,6 +241,32 @@ export default function F47Window({ api, props }) {
         </>)}
     </Sec>
   );
+
+  const Units = () => {
+    const agg = tab === 'aggregate', UL = { res: t(agg ? 'ws.f47.agg_col' : 'ws.f47.th_res'), measure: t('ws.f47.th_measure'), total: t('ws.f47.agg_total'), noCentre: t('ws.f47.agg_none'), kinds: { avail: t('ws.f47.ur_avail'), used: t('ws.f47.ur_used'), free: t('ws.f47.ur_free') } };
+    const sheet = units ? RS.unitsRows(units, UL) : null, title = t(agg ? 'ws.f47.sec_aggregate' : 'ws.f47.sec_avail'), file = agg ? 'aggregate' : 'availability';
+    const num = (v) => (v == null ? '' : String(Math.round(v * 100) / 100));
+    return (
+      <Sec title={title} right={<span className="c4-muted">{t(agg ? 'ws.f47.agg_sub' : 'ws.f47.avail_sub')}</span>} testid={'f47-' + tab}>
+        <div className="c10-filters">
+          <Sel value={uunit} onChange={setUunit} tipKey="unit" testid="f47-ur-unit" options={unitOpts} />
+          {customBox(uunit)}
+          <Chip kind={ugrid.ok ? 'good' : 'bad'} testid="f47-ur-periods">{ugrid.ok ? t('ws.f47.n_periods', { n: ugrid.periods.length, unit: t('ws.f47.adj_' + uunit) }) : errText(ugrid.error)}</Chip>
+          <Btn onClick={() => sheet && xlsx(sheet, file, title)} disabled={!sheet} tip="ws.f47.tip_xlsx" testid="f47-ur-xlsx">{t('ws.f47.xlsx')}</Btn>
+          <Btn onClick={() => sheet && csv(sheet, file)} disabled={!sheet} tip="ws.f47.tip_csv" testid="f47-ur-csv">{t('ws.f47.csv')}</Btn>
+          <Btn onClick={() => sheet && printRows(title, sheet)} disabled={!sheet} tip="ws.f47.tip_print_tbl" testid="f47-print-units">{t('ws.f47.btn_print')}</Btn>
+        </div>
+        {!sheet ? <div className="c10-note" style={{ marginTop: 8 }} data-testid="f47-ur-err">{errText(ugrid.error || 'range')}</div> : (
+          <div className="c10-tbl-wrap" style={{ marginTop: 8 }}>
+            <table className="c4-tbl" data-testid="f47-ur-table">
+              <thead><tr>{sheet[0].map((h, i) => <th key={i} style={i > 1 ? { textAlign: 'right' } : undefined}>{h}</th>)}</tr></thead>
+              <tbody>{sheet.slice(1).map((r, i) => <tr key={i} data-testid={'f47-ur-row-' + i}>{r.map((c, j) => (j < 2 ? <td key={j}>{j === 0 && units.rows[i].kind !== 'avail' ? '' : c}</td> : <td key={j} style={{ textAlign: 'right', color: units.rows[i].kind === 'free' && c < 0 ? '#b3261e' : undefined }}>{num(c)}</td>))}</tr>)}</tbody>
+            </table>
+          </div>)}
+        <div className="c10-note" style={{ marginTop: 8 }}>{t(agg ? 'ws.f47.agg_note' : 'ws.f47.avail_note')}</div>
+      </Sec>
+    );
+  };
 
   const Stats = () => {
     if (!stats) return null;
@@ -350,7 +388,7 @@ export default function F47Window({ api, props }) {
                         <td>
                           <span className="c10-filters">
                             <Btn onClick={() => useTpl(x)} disabled={!runnable(x) || !a.ok} tip="ws.f47.tip_use" testid={'f47-use-' + x.id}>{t('ws.f47.btn_use')}</Btn>
-                            {x.builtin ? <Btn onClick={() => { const q = RT.duplicateStarter(store, x.id, { name: t('ws.f47.copy_of', { n: x.name }), by: api.role() }); if (!q.error) { persist(q.store, 'Template: ' + q.template.name); setMsg({ kind: 'good', text: t('ws.f47.saved', { name: q.template.name }) }); } }} disabled={!can} tip="ws.f47.tip_dup" testid={'f47-dup-' + x.id}>{t('ws.f47.btn_dup')}</Btn> : (
+                            {x.builtin ? (x.kind === 'sptrend' ? null : <Btn onClick={() => { const q = RT.duplicateStarter(store, x.id, { name: t('ws.f47.copy_of', { n: x.name }), by: api.role() }); if (!q.error) { persist(q.store, 'Template: ' + q.template.name); setMsg({ kind: 'good', text: t('ws.f47.saved', { name: q.template.name }) }); } }} disabled={!can} tip="ws.f47.tip_dup" testid={'f47-dup-' + x.id}>{t('ws.f47.btn_dup')}</Btn>) : (
                               <>
                                 <Btn onClick={() => persist(RT.saveTemplate(store, { ...x, default: !x.default }, { by: api.role() }).store, 'Template default: ' + x.name)} disabled={!can} tip="ws.f47.tip_default" testid={'f47-default-' + x.id}>{t('ws.f47.btn_default')}</Btn>
                                 <Btn onClick={() => persist(RT.setCurrent(store, { kind: x.kind, templateId: x.id, at: today() }), 'Current document: ' + x.name)} disabled={!can} tip="ws.f47.tip_current" testid={'f47-current-' + x.id}>{t('ws.f47.btn_current')}</Btn>
@@ -390,6 +428,7 @@ export default function F47Window({ api, props }) {
           <Field label={t('ws.f47.vrun_rev')}><Sel value={revId} onChange={setRevId} tipKey="vrun_rev" testid="f47-vrun-rev" options={[{ v: '', label: t('ws.f47.vrun_none') }, ...others.map(c => ({ v: String(c.id), label: c.label + ' · ' + c.cutoff_date }))]} /></Field>
           <Btn onClick={() => { const rows = [vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows]; xlsx(rows, 'variance-eva', 'Run'); }} disabled={!okRows.length} tip="ws.f47.tip_vrun_xlsx" testid="f47-vrun-xlsx">XLSX</Btn>
           <Btn onClick={() => csv([vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows], 'variance-eva')} disabled={!okRows.length} tip="ws.f47.tip_vrun_csv" testid="f47-vrun-csv">CSV</Btn>
+          <Btn onClick={() => printRows(vtpl ? vtpl.name : t('ws.f47.sec_vrun'), [vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows])} disabled={!okRows.length} tip="ws.f47.tip_print_tbl" testid="f47-print-vrun">{t('ws.f47.btn_print')}</Btn>
         </div>
         {revErr ? <div className="c10-note" data-testid="f47-vrun-err">{revErr}</div> : null}
         {vrun && !vrun.ok ? <div className="c10-note" style={{ marginTop: 8 }} data-testid="f47-vrun-reason">{t('ws.f47.av_' + vrun.reason) === 'ws.f47.av_' + vrun.reason ? t('ws.f47.vrun_reason', { r: vrun.reason }) : t('ws.f47.av_' + vrun.reason)}</div> : null}
@@ -417,7 +456,7 @@ export default function F47Window({ api, props }) {
     </Sec>
   );
 
-  const body = { report: Report, pivot: Pivot, stats: Stats, print: Print, templates: Templates, vrun: VRun, commands: Commands, audience: () => <F47Audience api={api} /> }[tab];
+  const body = { report: Report, pivot: Pivot, avail: Units, aggregate: Units, stats: Stats, print: Print, templates: Templates, vrun: VRun, commands: Commands, audience: () => <F47Audience api={api} /> }[tab];
   return (
     <div className="c4" data-testid="f47" {...winTip('F47')} onContextMenu={onCtx(api)}>
       <div className="c4-head">

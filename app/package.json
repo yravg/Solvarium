@@ -193,6 +193,7 @@
     "test:pl-analysis": "node scripts/test-pl-analysis.mjs",
     "test:ws-c11": "node --no-warnings scripts/test-ws-c11.mjs && node --no-warnings scripts/test-ws-c11-server.mjs",
     "test:script-cmds": "node --no-warnings scripts/test-script-cmds.mjs",
+    "test:rpt-parity": "node --no-warnings scripts/test-rpt-parity.mjs",
     "test:ws-c11-ui": "node scripts/test-ws-c11-ui.mjs",
     "test:ws-w3": "node scripts/test-ws-w3.mjs",
     "test:ws-w3-ui": "node scripts/test-ws-w3-ui.mjs",
