@@ -22,12 +22,15 @@ export const ROW_ACTION = {
 
 // Why a row is an alternative or the key map differs (rows with status alt, and a note for built rows that need one).
 export const ROW_REASON = {
-  3: ['Ctrl+N opens a browser window; F3 repeats the search here, Shift+F3 goes back.', 'Ctrl+N membuka jendela browser; F3 mengulang pencarian di sini, Shift+F3 mundur.'],
+  3: ['Ctrl+N is reserved by the browser (new window); F3 repeats the search here, Shift+F3 goes back.', 'Ctrl+N dicadangkan browser (jendela baru); F3 mengulang pencarian di sini, Shift+F3 mundur.'],
   7: ['F5 reloads the page; the window host maximises with Alt+Shift+Enter.', 'F5 memuat ulang halaman; jendela dimaksimalkan dengan Alt+Shift+Enter.'],
   11: ['The window host cycles the main views with F6 and Shift+F6.', 'Pengelola jendela berpindah tampilan utama dengan F6 dan Shift+F6.'],
+  22: ['Ctrl+W is reserved by the browser (it closes the tab); Alt+W autofits the column of the Gantt cell you last clicked.', 'Ctrl+W dicadangkan browser (menutup tab); Alt+W mengatur lebar kolom dari sel Gantt yang terakhir diklik.'],
+  24: ['Ctrl+Shift+W is reserved by the browser (it closes the window); Alt+Shift+W autofits every Gantt column.', 'Ctrl+Shift+W dicadangkan browser (menutup jendela); Alt+Shift+W mengatur lebar semua kolom Gantt.'],
   27: ['F11 toggles browser full screen; focus mode is Ctrl+Alt+F (F11 too where the browser lets the page take it).', 'F11 mengaktifkan layar penuh browser; mode fokus adalah Ctrl+Alt+F (juga F11 bila browser mengizinkan).'],
   30: ['Ctrl+Plus and Ctrl+Minus zoom the browser; Alt+Plus and Alt+Minus expand and collapse the WBS.', 'Ctrl+Plus dan Ctrl+Minus memperbesar/memperkecil browser; Alt+Plus dan Alt+Minus membuka/menutup WBS.'],
   32: ['Ctrl+Shift+Plus zooms the browser; Ctrl+Alt+Plus expands the next level.', 'Ctrl+Shift+Plus memperbesar browser; Ctrl+Alt+Plus membuka tingkat berikutnya.'],
+  47: ['Alt+I opens the context inspector; Ctrl+Alt+I inverts the Gantt filter.', 'Alt+I membuka inspektur konteks; Ctrl+Alt+I membalik filter Gantt.'],
   50: ['The scrolling Gantt and tables scroll sideways with Shift+wheel natively.', 'Gantt dan tabel yang dapat digulir bergulir ke samping dengan Shift+roda.'],
   51: ['F2 opens the Project Window; Enter edits the selected activity in the Data tab.', 'F2 membuka Jendela Proyek; Enter mengedit aktivitas terpilih di tab Data.'],
   52: ['Drag a Gantt table header border to resize a column.', 'Seret tepi header tabel Gantt untuk mengubah lebar kolom.'],
@@ -36,15 +39,7 @@ export const ROW_REASON = {
 export const NA_TEXT = {
   'import-text': ['There is no import-from-text dialog; Import schedule file reads .xer, .xml, .xlsx, .json and .sm.', 'Tidak ada dialog impor dari teks; Impor berkas jadwal membaca .xer, .xml, .xlsx, .json dan .sm.'],
   'exit': ['A web app has no Exit; close the browser tab.', 'Aplikasi web tidak punya Keluar; tutup tab browser.'],
-  'autofit': ['Ctrl+W closes the browser tab; Gantt columns resize by dragging a header border.', 'Ctrl+W menutup tab browser; lebar kolom Gantt diubah dengan menyeret tepi header.'],
-  'autofit-all': ['Gantt columns resize by dragging a header border; there is no autofit command yet.', 'Lebar kolom Gantt diubah dengan menyeret tepi header; perintah otomatis belum ada.'],
-  'new-phase': ['WBS phases are edited in the Data tab; there is no phase insert command yet.', 'Fase WBS diedit di tab Data; perintah menyisipkan fase belum ada.'],
-  'new-phase-below': ['WBS phases are edited in the Data tab; there is no phase insert command yet.', 'Fase WBS diedit di tab Data; perintah menyisipkan fase belum ada.'],
   'wbs-level-sel': ['Expand-to-level applies to the whole WBS; a per-phase level is not available.', 'Buka-sampai-tingkat berlaku untuk seluruh WBS; tingkat per fase belum ada.'],
-  'filter-value': ['Filtering by a cell value is not available; use the Gantt filters (Alt+F).', 'Filter menurut nilai sel belum ada; gunakan filter Gantt (Alt+F).'],
-  'filter-invert': ['Use the Invert filter switch in the Gantt settings (Alt+F).', 'Gunakan saklar Balik filter di pengaturan Gantt (Alt+F).'],
-  'hide-selected': ['Use Show only selected (Alt+S) instead.', 'Gunakan Tampilkan hanya yang dipilih (Alt+S).'],
-  'distribute': ['Distribute down needs a resource-loading column; not available yet.', 'Bagikan ke bawah memerlukan kolom beban sumber daya; belum tersedia.'],
 };
 
 // The per-platform conflict table: what the browser does with the key and how this app answers.
@@ -57,8 +52,8 @@ export const PLAT = {
   'F10': ['menu focus', 'Intercepted (script console, F30).', 'Dicegat (konsol skrip, F30).', 'built'],
   'F11': ['full screen', 'Focus mode where the page receives it; Ctrl+Alt+F always.', 'Mode fokus bila halaman menerimanya; Ctrl+Alt+F selalu.', 'alt'],
   'F12': ['developer tools', 'Open from storage where the page receives it; Ctrl+O always.', 'Buka dari penyimpanan bila halaman menerimanya; Ctrl+O selalu.', 'alt'],
-  'Ctrl+W': ['closes the tab', 'Not available (the page cannot intercept it).', 'Tidak tersedia (halaman tidak dapat mencegatnya).', 'na'],
-  'Ctrl+N': ['new window', 'Not available; F3 repeats the search.', 'Tidak tersedia; F3 mengulang pencarian.', 'na'],
+  'Ctrl+W': ['closes the tab', 'Reserved by the browser (the page cannot intercept it); Alt+W autofits a column.', 'Dicadangkan browser (halaman tidak dapat mencegatnya); Alt+W mengatur lebar kolom.', 'na'],
+  'Ctrl+N': ['new window', 'Reserved by the browser (new window); F3 repeats the search.', 'Dicadangkan browser (jendela baru); F3 mengulang pencarian.', 'na'],
   'Ctrl+P': ['print', 'Intercepted (print preview in Reports).', 'Dicegat (pratinjau cetak di Laporan).', 'built'],
   'Ctrl+S': ['save page', 'Intercepted (Save version).', 'Dicegat (Simpan versi).', 'built'],
   'Ctrl+O': ['open file', 'Intercepted (Open from storage).', 'Dicegat (Buka dari penyimpanan).', 'built'],
