@@ -23,6 +23,13 @@ export function push(h, step) {
   h.cursor = h.steps.length;
   return h;
 }
+/** a new step limit (the owner's Undo steps): the oldest steps drop first and the cursor stays on the same step */
+export function setMax(h, max) {
+  h.max = Math.max(1, max | 0);
+  const over = h.steps.length - h.max;
+  if (over > 0) { h.steps.splice(0, over); h.cursor = Math.max(0, h.cursor - over); }
+  return h;
+}
 export const canUndo = (h) => h.cursor > 0;
 export const canRedo = (h) => h.cursor < h.steps.length;
 export const topStep = (h) => (h.cursor > 0 ? h.steps[h.cursor - 1] : null);
