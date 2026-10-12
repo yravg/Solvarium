@@ -80,7 +80,7 @@ function ledger() {
 
 // ---------------------------------------------------------------------------------------------------------------- run options
 // PROJSETSCHED(TYPE:.., PRIORPHASE:.., ...) -> { kv, type, field, direction, resetPrior, unmodelled[], assumed[] }
-const SCRIPT_FIELD = { Start: 'start', AlapStart: 'alapStart', AsapStart: 'asapStart', AlapFin: 'alapFinish', AsapFin: 'asapFinish' };
+const SCRIPT_FIELD = { Start: 'start', AlapStart: 'alapStart', AsapStart: 'asapStart', AlapFin: 'alapFinish', AsapFin: 'asapFinish', DurPlan: 'durPlan' };
 function optionsOf(row) {
   const kv = {};
   for (const p of row.projsetsched.replace(/^\s*PROJSETSCHED\s*\(/i, '').replace(/\)\s*;?\s*$/, '').split(',')) { const i = p.indexOf(':'); if (i > 0) kv[p.slice(0, i).trim()] = p.slice(i + 1).trim(); }
@@ -90,9 +90,9 @@ function optionsOf(row) {
   // a run named *_noprior ran with PRIOROPER N (the Prior of an activity is not a criterion): the engine's switch is to read every Prior as 0
   const priorOper = kv.PRIOROPER ? kv.PRIOROPER === 'Y' : !/noprior/.test(run);
   const field = kv.PRIOR ? SCRIPT_FIELD[kv.PRIOR] : 'start';
-  if (kv.PRIOR && !field) unmodelled.push(`PRIOR: ${kv.PRIOR} (the engine's priority fields are Start, AlapStart, AsapStart, AlapFin, AsapFin)`);
+  if (kv.PRIOR && !field) unmodelled.push(`PRIOR: ${kv.PRIOR} (the engine's priority fields are Start, AlapStart, AsapStart, AlapFin, AsapFin, DurPlan)`);
   for (const [k, v, why] of [['PRIORPHASE', 'Y', 'phase priority needs the phase values of the project'], ['DIRFORW', 'N', 'backward levelling'], ['SPLITDIS', 'Y', 'splitting disabled'], ['WORKMIN', 'Y', 'work minimisation'],
-    ['IGNFACTLINK', 'Y', 'ignore links of actual dates'], ['WITHOUTFLOAT', 'Y', 'calculation without floats'], ['PRIORPOOL', 'Y', 'skill pool priority'], ['MINPARALL', 'N', 'parallel minimisation off: the engine levels as MINPARALL Y']]) if (kv[k] === v) unmodelled.push(`${k}: ${v} (${why})`);
+    ['IGNFACTLINK', 'Y', 'ignore links of actual dates'], ['WITHOUTFLOAT', 'Y', 'calculation without floats'], ['PRIORPOOL', 'Y', 'skill pool priority'], ['MINPARALL', 'N', 'parallel minimisation off: only a variable workload (Variable = Yes) differs, which needs the variable-workload solver']]) if (kv[k] === v) unmodelled.push(`${k}: ${v} (${why})`);
   // MINPARALL Y is the batch default of every run; the engine's minimizeParallel is an assumed sequence rule for variable workloads (RCS-013), not what Spider does on fixed loads
   if (kv.MINPARALL === 'Y') assumed.push('MINPARALL Y not passed to the engine (it is the default of every run; minimizeParallel is an assumed rule for variable workloads)');
   if (/^reconstructed/.test(row.settings_source || '')) assumed.push('options reconstructed from the pipeline (not the executed script): the PROJSETSCHED line may differ from what the GUI run used');
@@ -162,7 +162,7 @@ function compareRsc(L, spj, exp, ctx) {
   const o = ctx.opt, notes = [];
   const src = o.priorOper ? spj : { ...spj, activities: spj.activities.map(a => ({ ...a, Prior: '' })) };
   // (d) ASSUMED: PRIOROPER Y = the Prior of an activity outranks the priority field (RSC02); the engine default keeps Prior as a tie-break (the owner's earlier exports never separate the two), so it is passed as the opt-in priorityModel.relative
-  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000, ...(o.priorOper ? { priorityModel: { relative: Object.fromEntries(spj.activities.filter(a => +a.Prior).map(a => [String(a.Code), +a.Prior])) } } : {}) });
+  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000, allowExported: true, ...(o.priorOper ? { priorityModel: { relative: Object.fromEntries(spj.activities.filter(a => +a.Prior).map(a => [String(a.Code), +a.Prior])) } } : {}) });
   if (!run.ok) throw new Error('RSC failed: ' + run.error);
   const byCode = new Map(exp.map(r => [r.Code, r]));
   const gui = ctx.gui;
@@ -209,10 +209,12 @@ function compareRsc(L, spj, exp, ctx) {
   // resource totals: first use, last use, work (units x working hours)
   const res = table(ctx.dir, 'res');
   if (res) for (const e of res) {
-    const mine = [...run.rows.values()].filter(r => (run.res.assigned[r.i] || []).some(a => a.res === e.Code) && r.F > r.S);
+    // Start / Fin span every activity assigned to the resource, a Load 0 assignment included (it books nothing: RSC41 R1 ends with the Load 0 activity X); the work counts the demand only
+    const direct = new Set((spj.assigns || []).filter(a => String(a.ResCode) === e.Code).map(a => String(a.OperCode)));
+    const mine = [...run.rows.values()].filter(r => (direct.has(run.net.tasks[r.i].code) || (run.res.assigned[r.i] || []).some(a => a.res === e.Code)) && r.F > r.S);
     if (!mine.length) continue;
     L.date('resource ' + e.Code, 'Start', dt(e.Start), Math.min(...mine.map(r => r.S))); L.date('resource ' + e.Code, 'Fin', dt(e.Fin), Math.max(...mine.map(r => r.F)));
-    const work = mine.reduce((s, r) => { const c = run.net.cals[run.net.tasks[r.i].cal], a = run.res.assigned[r.i].filter(x => x.res === e.Code).reduce((q, x) => q + x.units, 0); return s + a * (c.idx(r.F) - c.idx(r.S)) / 3600; }, 0);
+    const work = mine.reduce((s, r) => { const c = run.net.cals[run.net.tasks[r.i].cal], a = (run.res.assigned[r.i] || []).filter(x => x.res === e.Code).reduce((q, x) => q + x.units, 0); return s + a * (c.idx(r.F) - c.idx(r.S)) / 3600; }, 0);
     L.num('resource ' + e.Code, 'WorkLoadSum', nu(e.WorkLoadSum), work);
   }
   return { n: run.net.tasks.length, notes };
@@ -278,7 +280,7 @@ const results = [];
 for (const row of rows) {
   const t0 = Date.now(), r = probe(row); r.ms = Date.now() - t0; results.push(r);
   const mark = { exact: 'EXACT   ', mismatch: 'MISMATCH', skipped: 'SKIP    ' }[r.status];
-  console.log(`${mark} ${r.id}${r.status === 'mismatch' ? `  (${r.nDiff} diffs)` : r.status === 'skipped' ? `  - ${r.reason}` : ''}${r.unmodelled && r.unmodelled.length ? `  [unmodelled: ${r.unmodelled.map(u => u.split(' (')[0]).join(', ')}]` : ''}`);
+  console.log(`${mark} ${r.id}${r.status === 'mismatch' ? `  (${r.nDiff} diffs)` : r.status === 'skipped' ? `  - ${r.reason}` : ''}${r.unmodelled && r.unmodelled.length ? `  [unmodelled: ${r.unmodelled.map(u => u.split(' (')[0]).join(', ')}]${r.status === 'exact' ? ' exact by the default order, option not exercised' : ''}` : ''}`);
   if (r.status === 'mismatch' || VERBOSE) for (const d of r.diffs || []) console.log(`           ${d.code} ${d.field}: expected ${d.expected}, got ${d.got}`);
   if (VERBOSE && r.notes) for (const n of r.notes) console.log(`           note: ${n}`);
 }
