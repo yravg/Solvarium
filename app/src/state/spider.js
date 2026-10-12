@@ -186,7 +186,7 @@ export const spiderActions = {
   },
   spiderDragFill(st) {
     try {
-      const r = computeSpiderDrag(st.a.net, { calendar: st.cal });
+      const r = computeSpiderDrag(st.a.net, { calendar: st.cal, adjust: !!st.a.net.options.adjust });
       const m = new Map();
       st.a.net.tasks.forEach((t, i) => { if (r.hours[i] != null) m.set(t.code, { h: r.hours[i], d: r.days[i] }); });
       st.map = m; st.array = r.hours;

@@ -23,7 +23,7 @@ export const CALC_DEFAULTS = Object.freeze({
   chainPeaks: true, chainCosts: true, showBefore: false, openReport: true, p6: {},
 });
 export const CALC_SUPPORT = {
-  // adjustDurations / cancelAdjust reach the Spider minute CPM too (spiderF19Options adjust; test-adjust-mostlikely); mostLikely drives the branches of both engines (applyCalcRecord)
+  // adjustDurations / cancelAdjust reach the Spider minute CPM view (dates, floats, drag) only, NOT Level / RSC (spiderF19Options adjust; test-adjust-mostlikely); mostLikely drives the branches of both engines (applyCalcRecord)
   // direction backward (from the project DirTime), asap alap and restoreBroken inProgress reach the Spider minute CPM (analysis/parity/api.js spiderF19Options; test-ws-c04): on the Spider profile only
   scope: { all: 'same', afterDataDate: 'yes', afterDate: 'yes' }, direction: { forward: 'yes', backward: 'yes' }, asap: { asap: 'yes', alap: 'yes' },
   restoreBroken: { none: 'yes', inProgress: 'yes' }, adjustDurations: 'yes', cancelAdjust: 'yes', mostLikely: 'yes', fillDelay: 'yes',

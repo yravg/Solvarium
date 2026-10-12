@@ -160,7 +160,7 @@ const S = {
   'ws.opts.adjust': ['Adjust activity durations', 'Sesuaikan durasi aktivitas'],
   'ws.opts.cancel_adjust': ['Cancel activity durations adjustment', 'Batalkan penyesuaian durasi'],
   'ws.opts.most_likely': ['Select most likely schedule', 'Pilih jadwal paling mungkin'],
-  'ws.opts.adjust_sub': ['Activities marked adjustable start earlier and last longer (or shorter, never below their workload at full load) between their links', 'Aktivitas yang dapat disesuaikan mulai lebih awal dan berlangsung lebih lama (atau lebih singkat, tidak kurang dari beban kerja pada beban penuh) di antara relasinya'],
+  'ws.opts.adjust_sub': ['Activities marked adjustable start earlier and last longer (or shorter, never below their workload at full load) between their links. In the schedule, floats and drag; not in resource levelling', 'Aktivitas yang dapat disesuaikan mulai lebih awal dan berlangsung lebih lama (atau lebih singkat, tidak kurang dari beban kerja pada beban penuh) di antara relasinya. Pada jadwal, float dan drag; tidak pada perataan sumber daya'],
   'ws.opts.cancel_adjust_sub': ['Calculate with the durations stored in the file (wins over Adjust)', 'Hitung dengan durasi yang tersimpan di berkas (lebih kuat dari Sesuaikan)'],
   'ws.opts.most_likely_sub': ['A trigger occurs when its probability is above 50 % (rule and threshold: Switch and Trigger window)', 'Pemicu terjadi bila probabilitasnya di atas 50 % (aturan dan ambang: jendela Switch dan Trigger)'],
   'ws.opts.fill_delay': ['Fill in field Reason of delay', 'Isi kolom Alasan penundaan'],
