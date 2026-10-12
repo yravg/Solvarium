@@ -24,17 +24,20 @@ export function activityFacts(app, id) {
   const sv = app.agentSpider();
   if (sv && sv.view.row(id)) {
     const v = sv.view;
-    return { a, start: v.start(id) || '—', finish: v.finish(id) || '—', tf: v.tf(id), critical: v.critical(id), source: v.rsc ? 'spider-rsc' : 'spider', rc: v.rsc ? v.rc(id) : null };
+    const r = v.row(id);
+    return { a, start: v.start(id) || '—', finish: v.finish(id) || '—', ls: r ? v.fmt.date(r.LS) : null, lf: r ? v.fmt.date(r.LF) : null, tf: v.tf(id), critical: v.critical(id), source: v.rsc ? 'spider-rsc' : 'spider', rc: v.rsc ? v.rc(id) : null };
   }
   const S = dd.S[id], F = dd.F[id];
   f.critical = app.critSet(dd).has(id);
   if (S !== undefined) { f.start = app.fmtDate(S); f.finish = app.fmtDate(a.dur > 0 ? F - 1 : F); }
+  const b = app.baseline; // late dates: the day-grid CPM the Gantt already solved (same reading as the bottom Status)
+  if (b && b.LS && b.LS[id] !== undefined) { f.ls = app.fmtDate(b.LS[id]); f.lf = app.fmtDate(a.dur > 0 ? b.LF[id] - 1 : b.LF[id]); }
   const tf = app.baseline.TF[id];
   f.tf = tf === undefined ? '—' : tf + 'd';
   try {
     const mv = dd.kind === 'cpm' && !dd.crashed && !app.spiderOn() ? app.minuteView() : null;
     const mr = mv && mv.passed ? mv.a.byCode.get(id) : null;
-    if (mr) { f = { ...f, start: mv.date(mr.ES), finish: mv.date(mr.EF), tf: mv.work(mr.TF, mr), critical: !!mr.critical, source: 'p6' }; }
+    if (mr) { f = { ...f, start: mv.date(mr.ES), finish: mv.date(mr.EF), ls: mr.LS != null ? mv.date(mr.LS) : null, lf: mr.LF != null ? mv.date(mr.LF) : null, tf: mv.work(mr.TF, mr), critical: !!mr.critical, source: 'p6' }; }
   } catch { /* the day-grid values stand */ }
   const p6 = app.p6DatesRow ? app.p6DatesRow(id) : null; // FEAT-04: the dates of the P6 file, while the planner shows them
   return { a, ...f, ...(p6 ? { p6 } : {}) };

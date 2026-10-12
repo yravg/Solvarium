@@ -17,7 +17,9 @@ await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, nul
 await pg.waitForSelector('[data-ws-harness]', { state: 'attached' }); await pg.waitForFunction(() => window.__wsApi);
 const { id, code } = await pg.evaluate(() => { const p = window.__wsApp.project, a = p.activities.find(x => (x.codes || []).length && x.preds.length); return { id: a.id, code: a.codes[1] }; });
 await pg.evaluate((id) => { document.querySelector('[data-ws-harness]').style.display = 'none'; window.__wsApp.setState({ tab: 'gantt', selection: id }); }, id);
-await pg.keyboard.press('Alt+i');
+// the docked Properties pane shows the mock's cards; the eleven-tab strip lives in the floating U04 window (the dock opens by default: close it first)
+if (await pg.locator('[data-testid^=insp-pane-]').count()) await pg.keyboard.press('Alt+i');
+await pg.evaluate(() => window.__wsApp.wsOpen('U04'));
 await pg.waitForSelector(T('insp-props'));
 ok((await pg.locator('[role=tablist][aria-label="Activity details"] [role=tab]').count()) === 11, 'eleven tabs in the strip');
 await pg.focus(T('insp-d-general'));
@@ -42,10 +44,10 @@ await pg.evaluate(() => window.__wsApp.undoOnce());
 await pg.waitForFunction(([id, v]) => (window.__wsApp.project.activities.find(a => a.id === id).codes || [])[1] === v, [id, code]);
 ok(true, 'Undo restores ' + code);
 await pg.click(T('insp-tab-why')); await pg.waitForSelector(T('insp-why'));
-ok((await pg.getAttribute(T('insp-d-trace'), 'aria-selected')) === 'true', 'the panel tab Why? opens Trace Logic');
+ok(await pg.locator(T('insp-pane-why') + ' ' + T('insp-why')).count() === 1, 'the rail tab Why? opens the Why pane in the dock, its body shown directly (no detail strip there)');
 await pg.evaluate(() => window.__wsApp.setState({ role: 'viewer' }));
 await pg.click(T('insp-d-codes'));
-ok(await pg.locator('[data-testid="insp-pane-why"] [data-testid="insp-code-"]').isDisabled(), 'viewer: the picker is disabled (the Why? pane is open next to Properties)');
+ok(await pg.locator('[data-testid="insp-code-"]').isDisabled(), 'viewer: the picker is disabled');
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 process.exit(fails ? 1 : 0);

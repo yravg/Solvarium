@@ -12,6 +12,8 @@ import ScheduleBuilder from './ScheduleBuilder.jsx';
 import AuditLogView from './AuditLogView.jsx';
 import LazyBoundary from './LazyBoundary.jsx';
 import { tr } from '../i18n/index.js';
+import { PRESETS, fillPreset } from '../agent/presets.js';
+import { G } from '../workspace/shell/glyphs.jsx';
 import { modelLabel } from '../agent/models.js';
 import { canEdit, useRole } from '../projects/role.js';
 
@@ -26,7 +28,7 @@ const plainText = (t) => String(t || '').replace(/\*\*(.+?)\*\*/g, '$1').replace
 const copy = (t) => { try { navigator.clipboard.writeText(t); } catch { /* clipboard blocked */ } };
 
 /** Kit-style assistant toolbar: Copy · Copy MD · Fork, 75 % opacity until hover. */
-function MsgTools({ m }) {
+export function MsgTools({ m }) {
   return (
     <div className="msg-tools">
       <button type="button" onClick={() => copy(plainText(m.text))} title={tr('agenttab.copy_as_plain_text')}>{tr('agenttab.copy')}</button>
@@ -65,7 +67,7 @@ function HistorySection({ sec }) {
   );
 }
 
-function RefChips({ refs }) {
+export function RefChips({ refs }) {
   if (!refs || !refs.length) return null;
   return (
     <div style={{ marginTop: 7, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
@@ -79,7 +81,7 @@ function RefChips({ refs }) {
 const editGrid = { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,72px) 52px 16px 52px', gap: '0 6px' };
 
 /** PlanLab-style proposal: collapsible "✓ N Edits proposed ▾" row, impact line, edits table, Accept/Reject + Scenario footer. */
-function ProposalCard({ p, onDecide, onFocus }) {
+export function ProposalCard({ p, onDecide, onFocus, bare }) { // bare: the dock shows Accept / Reject in the mock's Proposal box, this is the rest
   const [open, setOpen] = useState(false);
   const pending = p.status === 'pending';
   const viewOnly = !canEdit(useRole()); // T-12-04: a viewer sees no Accept
@@ -88,7 +90,7 @@ function ProposalCard({ p, onDecide, onFocus }) {
   const tone = p.status === 'accepted' ? '#2F6B4F' : p.status === 'rejected' ? '#8A8264' : '#16261F';
   const firstId = (p.edits || []).map(e => e.activityId || e.id).find(Boolean);
   return (
-    <div data-testid="agent-proposal" style={{ marginTop: 8, border: '1px solid ' + (p.status === 'accepted' ? '#BCD4C2' : p.status === 'rejected' ? '#E0D6C2' : '#D8CDB8'), borderRadius: 6, background: p.status === 'accepted' ? '#EFF5EE' : '#FFFDF8', overflow: 'hidden' }}>
+    <div data-testid={bare ? 'agent-proposal-more' : 'agent-proposal'} style={{ marginTop: 8, border: '1px solid ' + (p.status === 'accepted' ? '#BCD4C2' : p.status === 'rejected' ? '#E0D6C2' : '#D8CDB8'), borderRadius: 6, background: p.status === 'accepted' ? '#EFF5EE' : '#FFFDF8', overflow: 'hidden' }}>
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
         style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 8, padding: '7px 10px', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
         <span style={{ color: p.status === 'rejected' ? '#B3A88C' : '#2F6B4F', fontSize: 12 }}>{p.status === 'rejected' ? '×' : '✓'}</span>
@@ -124,9 +126,9 @@ function ProposalCard({ p, onDecide, onFocus }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '6px 10px', borderTop: '1px solid #EAE0CC' }}>
         {pending && !p.expired && viewOnly ? <span className="tag" data-testid="agent-view-only" title={tr('roles.viewer_tip')}>{tr('roles.view_only')}</span> : pending && !p.expired && p.planOnly ? <span className="tag" data-testid="agent-plan-only" title={tr('agenttab.plan_only_tip')}>{tr('agenttab.plan_only')}</span> : pending && !p.expired ? (
           <>
-            <button onClick={() => onDecide(p.t, true)} className="btn sm primary" style={{ boxShadow: 'none' }} data-testid="agent-accept" title={tr('agenttab.accept_tip')}>{tr('agenttab.accept')}</button>
+            {bare ? null : <button onClick={() => onDecide(p.t, true)} className="btn sm primary" style={{ boxShadow: 'none' }} data-testid="agent-accept" title={tr('agenttab.accept_tip')}>{tr('agenttab.accept')}</button>}
             <button onClick={() => onDecide(p.t, true, true)} className="btn sm ghost" title={tr('agenttab.accept_draft_tip')} data-testid="agent-accept-draft">{tr('agenttab.accept_draft')}</button>
-            <button onClick={() => onDecide(p.t, false)} className="btn sm ghost">{tr('agenttab.reject')}</button>
+            {bare ? null : <button onClick={() => onDecide(p.t, false)} className="btn sm ghost">{tr('agenttab.reject')}</button>}
             {p.held ? <span className="tag" data-testid="agent-held" style={{ fontSize: 10 }}>{p.held}</span> : null}
           </>
         ) : null}
@@ -161,7 +163,7 @@ function ImpactTable({ impact }) {
 }
 
 /** Catalog of query templates (PlanLab "templates" help); click an example to send it. */
-function TemplatesCard({ onSend, onClose, compact }) {
+export function TemplatesCard({ onSend, onClose, compact }) {
   const [q, setQ] = useState('');
   const f = q.toLowerCase();
   const groups = templateGroups()
@@ -195,7 +197,7 @@ function TemplatesCard({ onSend, onClose, compact }) {
   );
 }
 
-function Thumbs({ msgKey, vote, onFeedback }) {
+export function Thumbs({ msgKey, vote, onFeedback }) {
   if (!onFeedback) return null;
   return (
     <div style={{ display: 'inline-flex', gap: 4, marginTop: 6, alignItems: 'center' }}>
@@ -207,12 +209,20 @@ function Thumbs({ msgKey, vote, onFeedback }) {
   );
 }
 
+// Reply speed (agent/replySpeed.js): pressed = fast. The Agent tab composer and the dock's live block (DockAgent) both render it.
+export function SpeedToggle({ chat, dock }) {
+  if (!chat || !chat.onSpeed) return null;
+  const fast = chat.speed === 'fast';
+  return <button type="button" className={(dock ? 'dk-btn sm' + (fast ? ' pri' : '') : 'btn sm ghost' + (fast ? ' on' : ''))} data-testid="agent-speed" aria-pressed={fast} title={tr('agenttab.speed_tip')} onClick={() => chat.onSpeed(fast ? 'slow' : 'fast')}>{tr('agenttab.speed_fast')}</button>;
+}
+
 const AgentCards = React.lazy(() => import('./AgentCards.jsx')); // question card and key outputs load with the first reply that has one
 
-export default function AgentTab({ v, compact = false }) {
+export default function AgentTab({ v, compact = false, act = null }) {
   const [input, setInput] = useState('');
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [examplesOpen, setExamplesOpen] = useState(false);
+  const [topMenu, setTopMenu] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [building, setBuilding] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
@@ -239,10 +249,10 @@ export default function AgentTab({ v, compact = false }) {
     if (v.agDraft != null) { setInput(v.agDraft); inputRef.current?.focus(); }
   }, [v.agDraftRev]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const anyOpen = examplesOpen || templatesOpen;
+  const anyOpen = examplesOpen || templatesOpen || topMenu;
   useEffect(() => {
     if (!anyOpen) return;
-    const close = () => { setExamplesOpen(false); setTemplatesOpen(false); };
+    const close = () => { setExamplesOpen(false); setTemplatesOpen(false); setTopMenu(false); };
     const onDown = (e) => { if (examplesWrapRef.current && !examplesWrapRef.current.contains(e.target)) close(); };
     const onKey = (e) => { if (e.key === 'Escape') close(); };
     document.addEventListener('mousedown', onDown);
@@ -260,6 +270,8 @@ export default function AgentTab({ v, compact = false }) {
   const scenarios = v.agScenarios || [];
   const isCompact = !!compact;
   const examples = v.agExamples || [];
+  const bound = act ? fillPreset(PRESETS.find(p => p.id === 'why-late'), { activities: [act] }).text : null; // the dock's first suggestion names the selected activity
+  const sugg = [bound, ...examples].filter(Boolean).slice(0, 3);
   const chat = v.agChat || { value: 'rules', options: [], models: [] };
 
   return (
@@ -312,8 +324,9 @@ export default function AgentTab({ v, compact = false }) {
       <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, overflow: 'hidden', borderRadius: isCompact ? 0 : card.borderRadius, border: isCompact ? 'none' : card.border, position: 'relative' }}>
         {building ? <ScheduleBuilder b={v.builder} onClose={() => setBuilding(false)} /> : null}
         {auditOpen ? <AuditLogView project={v.agProjectCode} onClose={() => setAuditOpen(false)} /> : null}
-        <div ref={examplesWrapRef} style={{ padding: isCompact ? '8px 10px 6px' : '10px 14px 7px', display: 'flex', alignItems: 'baseline', gap: isCompact ? 8 : 12, borderBottom: '1px solid #EAE0CC', flexWrap: 'wrap', position: 'relative', zIndex: anyOpen ? 40 : undefined, flex: 'none' }}>
-          <span style={{ fontSize: isCompact ? 13 : 15, fontWeight: 700, color: '#16261F' }}>{tr('agenttab.ai_agents')}</span>
+        <div ref={examplesWrapRef} style={{ padding: isCompact ? '0 10px' : '10px 14px 7px', height: isCompact ? 28 : undefined, display: 'flex', alignItems: isCompact ? 'center' : 'baseline', gap: isCompact ? 8 : 12, borderBottom: '1px solid var(--line)', flexWrap: isCompact ? 'nowrap' : 'wrap', position: 'relative', zIndex: anyOpen ? 40 : undefined, flex: 'none' }}>
+          {!isCompact ? <span style={{ fontSize: 15, fontWeight: 700, color: '#16261F' }}>{tr('agenttab.ai_agents')}</span> : null}
+          {!isCompact ? <>
           <button
             type="button"
             onClick={() => setExamplesOpen(o => !o)}
@@ -340,6 +353,16 @@ export default function AgentTab({ v, compact = false }) {
           >{tr('agenttab.templates')}</button>
           <button type="button" onClick={() => setBuilding(true)} data-testid="agent-build" className="pill on" style={{ fontSize: 11 }}>{tr('builder.open_btn')}</button>
           <button type="button" onClick={() => setAuditOpen(true)} data-testid="agent-audit" className="pill" style={{ fontSize: 11 }}>{tr('audit.open_btn')}</button>
+          </> : null}
+          {isCompact ? <>
+            <button type="button" className="ib" aria-label={tr('ws.ag.menu')} title={tr('ws.ag.menu')} aria-expanded={topMenu} aria-haspopup="menu" data-testid="agent-top-menu" onClick={() => { setTopMenu(o => !o); setExamplesOpen(false); setTemplatesOpen(false); }}>{'\u22ef'}</button>
+            {topMenu ? <div className="ws-ctx" role="menu" style={{ position: 'absolute', top: '100%', right: 8, marginTop: 4, zIndex: 60 }}>
+              <button type="button" role="menuitem" onClick={() => { setTopMenu(false); setExamplesOpen(true); }}>{tr('agenttab.try_examples')}</button>
+              <button type="button" role="menuitem" onClick={() => { setTopMenu(false); setTemplatesOpen(true); }}>{tr('agenttab.templates')}</button>
+              <button type="button" role="menuitem" data-testid="agent-build" onClick={() => { setTopMenu(false); setBuilding(true); }}>{tr('builder.open_btn')}</button>
+              <button type="button" role="menuitem" data-testid="agent-audit" onClick={() => { setTopMenu(false); setAuditOpen(true); }}>{tr('audit.open_btn')}</button>
+            </div> : null}
+          </> : null}
           {templatesOpen ? <TemplatesCard compact={isCompact} onSend={sendText} onClose={() => setTemplatesOpen(false)} /> : null}
           {!isCompact ? (
             <span className="seg" style={{ marginLeft: 6 }}>
@@ -348,7 +371,7 @@ export default function AgentTab({ v, compact = false }) {
             </span>
           ) : null}
           <div style={{ flex: 1 }} />
-          <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.08em', padding: '3px 10px', borderRadius: 12, background: '#F6F0E2', color: v.agStatusColor }}>{v.agStatus}</span>
+          <span style={{ fontFamily: mono, fontSize: isCompact ? 11 : 9.5, fontWeight: 600, letterSpacing: '.08em', padding: '3px 10px', borderRadius: 12, background: '#F6F0E2', color: v.agStatusColor, ...(isCompact ? { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } : {}) }}>{v.agStatus}</span>
           {examplesOpen ? (
             <div
               role="dialog"
@@ -408,18 +431,18 @@ export default function AgentTab({ v, compact = false }) {
         {!isCompact && v.agView === 'network' ? (
           <div style={{ flex: 1, minHeight: 0 }}><BrainView graph={v.agGraph} onFocus={v.onAgFocus} /></div>
         ) : (
-        <div ref={threadRef} style={{ flex: 1, overflowY: 'auto', padding: isCompact ? '10px 10px' : '12px 14px', display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
-          <div style={{ alignSelf: 'flex-start', maxWidth: '90%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8A8264', marginBottom: 4 }}><AgentAvatar size={18} />{tr('agenttab.schedule_agent')}</div>
-            <div style={{ background: '#F6F0E2', border: '1px solid #E4DAC4', borderRadius: '10px 10px 10px 2px', padding: '10px 12px', fontSize: 12.5, lineHeight: 1.55, color: '#16261F' }}>
+        <div ref={threadRef} style={{ flex: 1, overflowY: 'auto', padding: isCompact ? '8px 10px' : '12px 14px', display: 'flex', flexDirection: 'column', gap: isCompact ? 8 : 12, minHeight: 0 }}>
+          <div style={{ alignSelf: isCompact ? 'stretch' : 'flex-start', maxWidth: isCompact ? undefined : '90%' }}>
+            {!isCompact ? <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8A8264', marginBottom: 4 }}><AgentAvatar size={18} />{tr('agenttab.schedule_agent')}</div> : null}
+            <div style={isCompact ? { background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 10, padding: '8px 10px', fontSize: 12, lineHeight: 1.35, color: 'var(--text)' } : { background: '#F6F0E2', border: '1px solid #E4DAC4', borderRadius: '10px 10px 10px 2px', padding: '10px 12px', fontSize: 12, lineHeight: 1.55, color: '#16261F' }}>
               {tr('ws.ag.greeting')}
               <div style={{ marginTop: 6 }}>
-                <button type="button" onClick={() => setSummaryOpen(o => !o)} data-testid="agent-summary-toggle" aria-expanded={summaryOpen} style={{ background: 'none', border: 'none', color: '#2F6B4F', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 12.5, fontWeight: 600 }}>{tr('ws.ag.summary_link')} {summaryOpen ? '▾' : '▸'}</button>
+                <button type="button" onClick={() => setSummaryOpen(o => !o)} data-testid="agent-summary-toggle" aria-expanded={summaryOpen} style={{ background: 'none', border: 'none', color: '#2F6B4F', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 12, fontWeight: 600 }}>{tr('ws.ag.summary_link')} {summaryOpen ? '▾' : '▸'}</button>
               </div>
               {summaryOpen && v.agSummary && v.agSummary() ? (
                 <pre style={{ marginTop: 8, whiteSpace: 'pre-wrap', fontFamily: mono, fontSize: 10.5, color: '#3E4B41', background: '#FFFDF8', border: '1px solid #E4DAC4', borderRadius: 6, padding: 8, maxHeight: 160, overflow: 'auto' }}>{v.agSummary()}</pre>
               ) : null}
-              {v.agMsgs.length === 0 && examples.length ? (
+              {!isCompact && v.agMsgs.length === 0 && examples.length ? (
                 <div style={{ marginTop: 10, borderTop: '1px dashed #E4DAC4', paddingTop: 8 }} data-testid="agent-inline-examples">
                   <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', color: '#8A8264', marginBottom: 5 }}>{tr('agenttab.try_asking')}</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -435,11 +458,22 @@ export default function AgentTab({ v, compact = false }) {
             </div>
           </div>
 
+          {isCompact && v.agMsgs.length === 0 && sugg.length ? (
+            <div data-testid="agent-inline-examples" style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+              {sugg.map((ex, i) => (
+                <button key={'iex' + i} type="button" onClick={() => sendText(ex)} className="hv-paper"
+                  style={{ fontSize: 12, padding: '5px 9px', borderRadius: 9, border: '1px solid var(--line)', background: '#fff', color: 'var(--text)', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
+                  <InlineHashes text={ex} />
+                </button>
+              ))}
+            </div>
+          ) : null}
+
           <PillLabels.Provider value={labelsOf}>
           {v.agMsgs.map(m => m.role === 'user' ? (
             <div key={m.key} style={{ alignSelf: 'stretch' }}>
               <div style={{ fontSize: 11, color: '#8A8264', marginBottom: 4 }}>{tr('agenttab.you')}</div>
-              <div style={{ background: '#FFFDF8', border: '1px solid #E4DAC4', borderRadius: '10px 10px 2px 10px', padding: '8px 12px', fontSize: 12.5, lineHeight: 1.5, color: '#16261F', whiteSpace: 'pre-wrap' }}>
+              <div style={{ background: '#FFFDF8', border: '1px solid #E4DAC4', borderRadius: '10px 10px 2px 10px', padding: '8px 12px', fontSize: 12, lineHeight: 1.5, color: '#16261F', whiteSpace: 'pre-wrap' }}>
                 <InlineHashes text={m.text} />
               </div>
             </div>
@@ -451,7 +485,7 @@ export default function AgentTab({ v, compact = false }) {
                 <span style={{ fontFamily: mono, fontSize: 10, color: '#B3A88C' }}>{formatAgentTime(m.t, m.elapsedMs)}</span>
                 {m.mode && m.mode.startsWith('llm:') ? <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.06em', padding: '1px 6px', borderRadius: 8, background: '#F6F0E2', color: '#8A8264' }}>LLM</span> : null}
               </div>
-              <div style={{ background: m.warn ? '#F7E9DC' : '#F6F0E2', border: '1px solid ' + (m.warn ? '#E4C4A4' : '#E4DAC4'), borderRadius: '10px 10px 10px 2px', padding: '8px 12px', fontSize: 12.5, lineHeight: 1.55, color: '#16261F' }}>
+              <div style={{ background: m.warn ? '#F7E9DC' : '#F6F0E2', border: '1px solid ' + (m.warn ? '#E4C4A4' : '#E4DAC4'), borderRadius: '10px 10px 10px 2px', padding: '8px 12px', fontSize: 12, lineHeight: 1.55, color: '#16261F' }}>
                 <ProcessingSteps steps={m.steps} compact={isCompact} />
                 <Markdown text={m.text} nums={m.nums} onNum={v.onAgNum} />
                 <MatchRows groups={m.matchGroups} onFocus={v.onAgMatchFocus} />
@@ -503,16 +537,16 @@ export default function AgentTab({ v, compact = false }) {
               ) : null}
             </div>
           ) : null}
-          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
-            <button type="button" onClick={() => { setInput(s => (s.endsWith('#') ? s : (s && !/\s$/.test(s) ? s + ' #' : s + '#'))); inputRef.current?.focus(); }}
+          <div style={{ display: 'flex', gap: isCompact ? 6 : 8, alignItems: 'flex-end' }}>
+            {!isCompact ? <button type="button" onClick={() => { setInput(s => (s.endsWith('#') ? s : (s && !/\s$/.test(s) ? s + ' #' : s + '#'))); inputRef.current?.focus(); }}
               title={tr('agenttab.mention_activity_wbs_activity_code')} aria-label={tr('agenttab.mention_activity_wbs_activity_code')}
-              style={{ width: 36, height: 36, borderRadius: 8, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#B4451F', fontWeight: 800, cursor: 'pointer', flex: 'none' }}>#</button>
+              style={{ width: 36, height: 36, borderRadius: 8, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#B4451F', fontWeight: 800, cursor: 'pointer', flex: 'none' }}>#</button> : null}
             <MentionInput
               value={input} onChange={setInput} onSubmit={send} disabled={false}
               groups={groups} compact={isCompact} inputRef={inputRef}
               placeholder={isCompact ? tr('agenttab.ask_or_instruct_use_for_activities_wbs') : tr('agenttab.ask_questions_or_instruct_the_agents_to')}
             />
-            {isCompact ? <button onClick={send} disabled={v.agBusy} aria-label={tr('ws.ag.send')} title={tr('ws.ag.send')} className="btn primary" style={{ width: 44, height: 36, padding: 0, flex: 'none', opacity: v.agBusy ? 0.5 : 1 }}>↑</button> : null}
+            {isCompact ? <button onClick={send} disabled={v.agBusy} aria-label={tr('ws.ag.send')} title={tr('ws.ag.send')} className="btn primary" style={{ width: 32, height: 30, padding: 0, flex: 'none', display: 'inline-grid', placeItems: 'center', opacity: v.agBusy ? 0.5 : 1 }}><G n="chevu" s={14} /></button> : null}
           </div>
           {!isCompact ? (
             <div className="composer-bar">
@@ -538,6 +572,7 @@ export default function AgentTab({ v, compact = false }) {
                   </select>
                 </label>
               ) : null}
+              <SpeedToggle chat={chat} />
               <div style={{ flex: 1 }} />
               <button type="button" className="btn sm ghost" onClick={() => v.onAgCopyPrompt(input)}>{tr('agenttab.copy_prompt')}</button>
               {v.onAgSaveChat ? <button type="button" className="btn sm ghost" onClick={v.onAgSaveChat} disabled={!v.agMsgs.length} title={tr('agenttab.download_this_chat_as_markdown')}>{tr('agenttab.save_md')}</button> : null}
