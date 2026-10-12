@@ -119,7 +119,8 @@ function compareCpm(L, spj, exp, ctx) {
     const x = spiderExportFields(res.floats[i]);
     L.date(t.code, 'AsapStart', dt(e.AsapStart), res.ES[i]); L.date(t.code, 'AsapFin', dt(e.AsapFin), res.EF[i]);
     L.date(t.code, 'AlapStart', dt(e.AlapStart), res.LS[i]); L.date(t.code, 'AlapFin', dt(e.AlapFin), res.LF[i]);
-    const ps = res.placed ? res.placed.ES[i] : res.ES[i], pf = res.placed ? res.placed.EF[i] : res.EF[i];
+    // a started activity: Spider's Start is the ACTUAL start (FactStart); AsapStart is where the remaining work starts (probe cpm_v2_check 1km_road drl / pnd)
+    const ps = t.status === 'Active' && t.actStart != null ? t.actStart : res.placed ? res.placed.ES[i] : res.ES[i], pf = res.placed ? res.placed.EF[i] : res.EF[i];
     L.date(t.code, 'Start', dt(e.Start), ps); L.date(t.code, 'Fin', dt(e.Fin), pf);
     const hs = ['Reserv', 'ReservD', 'ReservFinH', 'ReservFinD', 'f_FreeReservH', 'f_FreeReservD', ...(fam.super ? ['ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD'] : []),
       ...(fam.neg ? ['f_ReservNegFinH', 'f_ReservNegFinD', 'f_ReservNegStartH', 'f_ReservNegStartD'] : []), ...(fam.days ? ['f_ReservNumDays', 'f_ReservFinNumDays'] : []), 'NumDays'];
@@ -132,7 +133,9 @@ function compareCpm(L, spj, exp, ctx) {
   if (p) {
     const base = { ES: res.ES, EF: res.EF, LS: res.LS, LF: res.LF }, s = spiderSummary(net, base);
     const live = net.tasks.map((_, i) => i).filter(i => net.tasks[i].type !== 'hammock' && res.ES[i] != null);
-    L.date('project', 'Start', dt(p.AsapStart), live.length ? Math.min(...live.map(i => res.ES[i])) : null); L.date('project', 'Fin', dt(p.AsapFin), res.finish);
+    // Spider writes the seconds of an activity row, but its summary rows (obs_cont / wbs_cont, level 1) are cut to the minute (probe cpm_v2_check: Fin 13:23:00 for 13:23:22)
+    const mn = (v) => (v == null ? v : Math.floor(v / 60000) * 60000);
+    L.date('project', 'Start', dt(p.AsapStart), live.length ? mn(Math.min(...live.map(i => res.ES[i]))) : null); L.date('project', 'Fin', dt(p.AsapFin), mn(res.finish));
     if (s) { L.num('project', 'DurPlan', nu(p.DurPlan), s.durPlanH); L.num('project', 'DurPlanD', nu(p.DurPlanD), s.durPlanD); L.num('project', 'NumDays', nu(p.NumDays), s.numDays); }
   }
   return { n: net.tasks.length, notes: [], fam };
