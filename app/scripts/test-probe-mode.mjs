@@ -59,6 +59,18 @@ t('CPM24_target: forward direction ignores DirTime (late = early, type P, DRAG =
   eq(b.ES, '2026-01-19 08:00', 'backward without a target: the forward finish is the target, the chain stays at the data date');
 });
 
+t('backward DRAG never goes negative: a target before the data date (infeasible) gives 0, not -16 h', () => {
+  const { get } = run([act('A', 16), act('B', 16)], [link('A', 'B')], { direction: 'backward', targetFinish: Date.UTC(2026, 0, 16, 17) });
+  eq(get('A').dragH + ' ' + get('B').dragH, '0 0', 'f_DRAGH clamped at 0');
+});
+t('MODE09_cpm_withoutfloat: WITHOUTFLOAT keeps Reserv / NumDays / critical / DRAG, blanks the Super, Flex, Free, signed and CritType families', () => {
+  const f = (opts) => { const { res, net } = run([act('A', 8), act('B', 16), act('C', 40)], [link('A', 'B'), link('A', 'C')], opts); return spiderExportFields(res.floats[net.tasks.findIndex(x => x.code === 'B')]); };
+  const on = f({}), off = f({ withoutFloat: true });
+  eq(off.Reserv + ' ' + off.ReservFinH + ' ' + off.f_Critical, on.Reserv + ' ' + on.ReservFinH + ' ' + on.f_Critical, 'Reserv 24, finish float and critical unchanged'); eq(off.Reserv, 24, 'B total float 24 h (as the MODE09 export)');
+  eq(['f_FreeReservH', 'ReservSuperH', 'f_ReservSuperNegH', 'f_FlexStartH', 'f_ReservNegStartH', 'f_ReservNegFinH', 'f_CritType'].map(k => off[k]).join('|'), '||||||', 'all blank (null)');
+  ok(on.f_FreeReservH != null && on.ReservSuperH != null, 'without the option the families are computed');
+});
+
 console.log('pack gate (PROBE_PACK)');
 {
   const PACK = (process.env.PROBE_PACK || 'E:/devReference/Spider Import/Grok files/Spider-Probes-Pack/Spider-Probes-Pack').replace(/\\/g, '/').replace(/\/?$/, '/');
