@@ -539,6 +539,14 @@ if (want('F47')) {
   ok(/^gantt-page-1-of-\d+\.svg$/.test(svgName), 'SVG export of the page: ' + svgName);
   await pg.click(T('f47-print'));
   ok((await text('f47-print-sent')).includes('page'), 'Print builds the document and opens the print dialog');
+  // availability and aggregate reports (RPT-001/002)
+  for (const tb of ['avail', 'aggregate']) {
+    await pg.click(T('tab-' + tb));
+    await pg.waitForSelector(T('f47-ur-table'), { timeout: 10000 });
+    ok((await pg.$$(T('f47-ur-table') + ' tbody tr')).length >= 3 && (await text('f47-ur-periods')).length > 0, tb + ' tab lists resource rows and a period count');
+  }
+  await pg.selectOption(T('f47-ur-unit'), 'month');
+  ok((await text('f47-ur-periods')).length > 0, 'the period grid follows the unit select');
   // templates
   await pg.click(T('tab-templates'));
   ok((await text('f47-count-report')).includes('4') && (await text('f47-count-variance')).includes('2') && (await text('f47-count-eva')).includes('2') && (await text('f47-count-print')).includes('3'), 'View > Templates: Report 4, Variance 2, EVA 2, Print 3');

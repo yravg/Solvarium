@@ -20,7 +20,7 @@
 // Objective: the working time of the project calendar between the first start and the last finish (Spider's project window), ties by the
 // mean working index of the finishes (a schedule that finishes its activities earlier on average is preferred among equal windows).
 import { mulberry32 } from '../../engine/engine.js';
-import { solveSpiderRsc, segmentsOf, DISPATCH_VARIANTS } from './spiderRsc.js';
+import { solveSpiderRsc, segmentsOf, capacityAt, DISPATCH_VARIANTS } from './spiderRsc.js';
 
 export const OPT_SEED = 12, OPT_ITERS = 1500;
 
@@ -82,12 +82,14 @@ export function verifySpiderSchedule(net, model, res) {
     const r = model.resources.get(rc); if (!r) { problems.push(`unknown resource ${rc}`); continue; }
     if (!r.use) continue; // f_UseInSched = No: unlimited
     const pts = new Set(); for (const o of list) for (const [a, b] of o.segs) { pts.add(a); pts.add(b); }
+    for (const p of r.avail || []) { pts.add(p.s); pts.add(p.f); } // the Number changes at the edges of an availability period
     const P = [...pts].sort((a, b) => a - b);
     for (let k = 0; k + 1 < P.length; k++) {
       const l = P[k], rr = P[k + 1];
       let load = 0; const who = [];
       for (const o of list) if (o.segs.some(([a, b]) => a < rr && b > l)) { load += o.u; who.push(tasks[o.i].code); }
-      if (load > r.capacity + 1e-9) { problems.push(`resource ${rc}: ${load} of ${r.capacity} at ${iso(l)} (${who.join(', ')})`); break; }
+      const cap = capacityAt(r, l);
+      if (load > cap + 1e-9) { problems.push(`resource ${rc}: ${load} of ${cap} at ${iso(l)} (${who.join(', ')})`); break; }
     }
   }
   return { ok: !problems.length, problems };

@@ -29,6 +29,7 @@ export default function F34Window({ api, props }) {
   const [run, err, setErr] = useRun();
   const [ok, setOk] = React.useState('');
   const [onlyIn, setOnlyIn] = React.useState(true);
+  const [showSub, setShowSub] = React.useState(() => Object.keys(P.readRecord(api.project()).input.rows).some(k => k.includes('|')));
   const [dlg, setDlg] = React.useState(false);
   const [ao, setAo] = React.useState(defaultApply());
   const [dry, setDry] = React.useState(null);
@@ -44,6 +45,7 @@ export default function F34Window({ api, props }) {
   const shown = onlyIn ? ids : project.activities.filter(P.isWork).map(a => a.id);
   const byId = new Map(project.activities.map(a => [a.id, a]));
   const ctx = { project, plan: rec.plan, archive: rec.archive, mode: rec.input.volMode, ddFrom: per.ddFrom, ddTo: per.ddTo, startDate };
+  const subs = React.useMemo(() => (showSub ? P.subRowsOf(project) : null), [showSub, project]); // eslint-disable-line react-hooks/exhaustive-deps
   const spiderOn = !!(project.spiderSource && app.calcProfile && app.calcProfile() === 'spider');
   // every write reads the CURRENT record, so two quick edits never overwrite each other
   const mutate = (fn, label) => { const cur = P.readRecord(api.project()), next = fn(cur); api.setExt('F34', { plan: next.plan, input: next.input, archive: next.archive }, label); };
@@ -98,6 +100,21 @@ export default function F34Window({ api, props }) {
   const notIn = project.activities.filter(a => P.isWork(a) && a.status !== 'Complete' && !ids.includes(a.id));
   const cost = (v) => money(project.currency, v);
   const archTotals = P.archiveTotals(rec.archive);
+  // assignment, team and material rows under an activity: yellow cells that the activity row sums
+  const subRow = (r, lev, isMat) => {
+    const e = rec.input.rows[r.key] || {}, er = preview.out.errors.find(x => x.field === r.key);
+    const cell = (f) => <Cell value={e[f]} onCommit={v => setEntry(r.key, f, v)} testid={'f34-sub-' + f + '-' + r.key} flag={!!er} title={er ? er.text : undefined} />;
+    return (
+      <tr key={r.key} className="c4-muted" data-testid={'f34-sub-' + r.key}>
+        <td className="c4-mono">{lev + 1}</td><td className="c4-mono">{r.code}</td><td style={{ paddingLeft: (lev + 1) * 10 }}>{r.name}</td>
+        <td><Chip kind="na">{t(isMat ? 'ws.perf.k_mat' : r.kind === 'crew' ? 'ws.perf.k_team' : r.kind === 'skill' ? 'ws.perf.k_skill' : 'ws.perf.k_res')}</Chip></td>
+        <td colSpan={14} />
+        {isMat ? <td colSpan={3} /> : <>{cell('resHours')}{cell('workload')}<td /></>}
+        {isMat ? <>{cell('matConsumed')}{cell('matFixed')}</> : <><td /><td /></>}
+        <td colSpan={2} />
+      </tr>
+    );
+  };
 
   return (
     <div className="c4" data-testid="f34">
@@ -167,6 +184,7 @@ export default function F34Window({ api, props }) {
               <Btn onClick={() => addIds(sel.filter(id => byId.has(id)))} disabled={!sel.length} data-testid="f34-add-sel">{t('ws.perf.add_sel')}</Btn>
               <select value="" onChange={e => { if (e.target.value) addIds([e.target.value]); }} aria-label={t('ws.perf.add')} data-testid="f34-add-pick"><option value="">{t('ws.perf.add')}</option>{notIn.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</select>
               <Check checked={onlyIn} onChange={setOnlyIn} label={t('ws.perf.only_in')} testid="f34-only" />
+              <Check checked={showSub} onChange={setShowSub} label={t('ws.perf.show_sub')} testid="f34-show-sub" />
               <span className="c4-grow" />
               <label className="c4-sub" htmlFor="f34-mode">{t('ws.perf.field')}</label>
               <select id="f34-mode" value={rec.input.volMode} onChange={e => setInput({ volMode: e.target.value }, t('ws.perf.mode_label'))} data-testid="f34-mode">
@@ -193,7 +211,8 @@ export default function F34Window({ api, props }) {
                     const txt = (f) => (fl(f) ? fl(f).text : er(f) ? er(f).text : undefined);
                     const bad = (f) => !!fl(f) || !!er(f);
                     return (
-                      <tr key={id} data-testid={'f34-row-' + id}>
+                      <React.Fragment key={id}>
+                      <tr data-testid={'f34-row-' + id}>
                         <td className="c4-mono">{row.lev}</td><td className="c4-mono">{id}</td><td style={{ paddingLeft: row.lev * 10, minWidth: 190 }}>{a.name}</td><td><Chip kind="na">{kindName(kind)}</Chip></td>
                         <td data-testid={'f34-res-' + id} className="c8-nw">{r ? <><Chip kind={r.status === 'Complete' ? 'good' : r.status === 'Active' ? 'warn' : 'na'}>{r.status}</Chip> {f1(r.pct)}%</> : ''}</td>
                         <td className="n c4-mono" data-testid={'f34-remain-' + id}>{r && r.remainH != null ? f1(r.remainH) : ''}{r && r.remain != null && hpd ? <span className="c4-muted"> ({r.remain} d)</span> : ''}</td>
@@ -208,14 +227,16 @@ export default function F34Window({ api, props }) {
                         <Cell value={e.durSpentH} onCommit={v => setEntry(id, 'durSpentH', v)} testid={'f34-spent-' + id} flag={bad('durSpentH')} title={txt('durSpentH')} />
                         <Cell value={e.durRemainH} onCommit={v => setEntry(id, 'durRemainH', v)} testid={'f34-remh-' + id} flag={bad('durRemainH')} title={txt('durRemainH')} />
                         <Cell value={e.qtyActual} onCommit={v => setEntry(id, 'qtyActual', v)} testid={'f34-qty-' + id} />
-                        <Cell value={e.resHours} onCommit={v => setEntry(id, 'resHours', v)} testid={'f34-reshours-' + id} />
+                        <Cell value={e.resHours} onCommit={v => setEntry(id, 'resHours', v)} testid={'f34-reshours-' + id} flag={bad('resHours')} title={txt('resHours')} />
                         <Cell value={e.workload} onCommit={v => setEntry(id, 'workload', v)} testid={'f34-workload-' + id} flag={bad('workload')} title={txt('workload')} />
                         <td className="n c4-mono">{f1(b.matBefore)}</td>
-                        <Cell value={e.matConsumed} onCommit={v => setEntry(id, 'matConsumed', v)} testid={'f34-matcons-' + id} />
-                        <Cell value={e.matFixed} onCommit={v => setEntry(id, 'matFixed', v)} testid={'f34-matfix-' + id} />
+                        <Cell value={e.matConsumed} onCommit={v => setEntry(id, 'matConsumed', v)} testid={'f34-matcons-' + id} flag={bad('matConsumed')} title={txt('matConsumed')} />
+                        <Cell value={e.matFixed} onCommit={v => setEntry(id, 'matFixed', v)} testid={'f34-matfix-' + id} flag={bad('matFixed')} title={txt('matFixed')} />
                         <Cell value={e.actStart} type="date" onCommit={v => setEntry(id, 'actStart', v)} testid={'f34-astart-' + id} flag={bad('actStart')} title={txt('actStart')} width={118} />
                         <Cell value={e.actFinish} type="date" onCommit={v => setEntry(id, 'actFinish', v)} testid={'f34-afinish-' + id} flag={bad('actFinish')} title={txt('actFinish')} width={118} />
                       </tr>
+                      {subs ? [...(subs.asg.get(id) || []).map(r => subRow(r, row.lev, false)), ...(subs.mat.get(id) || []).map(r => subRow(r, row.lev, true))] : null}
+                      </React.Fragment>
                     );
                   })}
                   {!tree.length ? <tr><td colSpan={cols} className="c4-muted" data-testid="f34-empty">{t('ws.perf.none')}</td></tr> : null}
@@ -244,7 +265,8 @@ export default function F34Window({ api, props }) {
                     {(rec.archive.find(x => x.id === arch) || { rows: [] }).rows.flatMap(f => {
                       const a = byId.get(f.id), isO = open.has(arch + ':' + f.id);
                       const out = [<tr key={f.id} className="c8-click" onClick={() => setOpen(s => { const n = new Set(s); n.has(arch + ':' + f.id) ? n.delete(arch + ':' + f.id) : n.add(arch + ':' + f.id); return n; })} data-testid={'f34-fact-' + f.id}><td className="c4-mono">{f.id}</td><td>{f.name}</td><td className="n c4-mono">{f1(f.volDone)}</td><td className="n c4-mono">{f1(f.volPeriod)}</td><td className="n c4-mono">{f1(f.pct)}</td><td className="n c4-mono">{f1(f.resHours)}</td><td className="n c4-mono">{cost(f.actualCost)}</td></tr>];
-                      if (isO && a) for (const s of P.assignmentSplit(project, a, f)) out.push(<tr key={f.id + s.resource} className="c4-muted" data-testid={'f34-assign-' + f.id + '-' + s.resource}><td /><td>{t('ws.perf.assignment', { res: s.name })}</td><td /><td /><td /><td className="n c4-mono">{f1(s.hours)}</td><td className="n c4-mono">{cost(s.cost)}</td></tr>);
+                      if (isO && a) for (const s of P.assignmentSplit(project, a, f)) out.push(<tr key={f.id + s.resource} className="c4-muted" data-testid={'f34-assign-' + f.id + '-' + s.resource}><td /><td>{t(f.assign && f.assign.length ? 'ws.perf.assignment_in' : 'ws.perf.assignment', { res: s.name })}</td><td /><td /><td /><td className="n c4-mono">{f1(s.hours)}</td><td className="n c4-mono">{cost(s.cost)}</td></tr>);
+                      if (isO) for (const m of f.mats || []) out.push(<tr key={f.id + m.key} className="c4-muted" data-testid={'f34-fmat-' + f.id + '-' + m.code}><td /><td>{t('ws.perf.material', { mat: m.name })}</td><td /><td /><td /><td /><td className="n c4-mono">{cost(m.cost)}</td></tr>);
                       return out;
                     })}
                   </tbody>
@@ -259,8 +281,8 @@ export default function F34Window({ api, props }) {
             <table className="c4-tbl" data-testid="f34-mat">
               <thead><tr><th>{t('ws.perf.code')}</th><th>{t('ws.perf.name')}</th><th className="n">{t('ws.perf.mat_before')}</th><th className="n">{t('ws.perf.mat_cons')}</th><th className="n">{t('ws.perf.mat_fixed')}</th><th className="n">{t('ws.perf.total')}</th></tr></thead>
               <tbody>
-                {project.activities.filter(a => archTotals.has(a.id) || (rec.input.rows[a.id] && (rec.input.rows[a.id].matConsumed || rec.input.rows[a.id].matFixed))).map(a => {
-                  const tt = archTotals.get(a.id) || { matCost: 0 }, e = rec.input.rows[a.id] || {}, cons = +e.matConsumed || 0, fix = +e.matFixed || 0;
+                {project.activities.filter(a => archTotals.has(a.id) || (rec.input.rows[a.id] && (rec.input.rows[a.id].matConsumed || rec.input.rows[a.id].matFixed)) || (resOf.get(a.id) && resOf.get(a.id).matCost)).map(a => {
+                  const tt = archTotals.get(a.id) || { matCost: 0 }, e = rec.input.rows[a.id] || {}, r = resOf.get(a.id), cons = r ? r.matCost - r.matFixed : +e.matConsumed || 0, fix = r ? r.matFixed : +e.matFixed || 0;
                   return <tr key={a.id} data-testid={'f34-matrow-' + a.id}><td className="c4-mono">{a.id}</td><td>{a.name}</td><td className="n c4-mono">{cost(tt.matCost)}</td><td className="n c4-mono">{cost(cons)}</td><td className="n c4-mono">{cost(fix)}</td><td className="n c4-mono">{cost(tt.matCost + cons + fix)}</td></tr>;
                 })}
                 {![...archTotals.values()].some(x => x.matCost) && !Object.values(rec.input.rows).some(e => e.matConsumed || e.matFixed) ? <tr><td colSpan={6} className="c4-muted">{t('ws.perf.no_mat')}</td></tr> : null}

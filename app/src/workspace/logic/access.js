@@ -28,7 +28,7 @@ export const SERVER_ROLE = { owner: 'admin', editor: 'planner', approver: 'viewe
 /** commands the registry shows but this build cannot run: they need a contract (documents, mail, WEB storage) that does not exist here */
 export const GATED = [['DOCCLOSE', 'Close'], ['PROJTABDOCCOPY', 'Copy as new document'], ['SM_NOTIFY', 'Send notifications'], ['PROJTABUPLOADTOWEB', 'Upload to WEB']];
 /** field group of the SM_ commands (what a write touches) */
-const CMD_GROUP = { SM_SETDUR: 'schedule', SM_DELAY: 'schedule', SM_SETLAG: 'schedule', SM_SETDEMAND: 'cost', SM_CREATERESDEPS: 'schedule', SM_FIXSKILLS: 'schedule' };
+const CMD_GROUP = { SM_SETDUR: 'schedule', SM_DELAY: 'schedule', SM_SETLAG: 'schedule', SM_SETDEMAND: 'cost', SM_CREATERESDEPS: 'schedule', SM_FIXSKILLS: 'schedule', SM_FIXSKILLSBYWBS: 'schedule' };
 const rank = (l) => LEVELS.indexOf(l);
 const rowOf = (org, by, action, target, detail, now) => ({ at: new Date(now).toISOString(), user: by, action, target: target || '', detail: detail || '' });
 const withAudit = (org, patch, row) => ({ ...org, ...patch, audit: [...org.audit, row] });

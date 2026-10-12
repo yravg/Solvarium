@@ -2,6 +2,7 @@
 // and the conversions between the dialog and the fields it does have (name, data date, target finish = deadlineWd, main calendar). Pure.
 //
 //   normalizeProps(rec)                       untrusted saved record -> complete record (defaults: 08:00, critical 0 h on finish float, 5 wd, decimals 2 ...)
+//                                             W-01 text fields kept for the dialog only (no engine reads them): defaultTeam, keyNumber, ifcPath, chat, currentUser
 //   dayOf(iso, startIso) / isoOf(day, startIso)    calendar day index of the engine (day 0 = the project start) <-> yyyy-mm-dd
 //   deadlineWdOf(project, finishDay) / finishDayOfWd(project, wd)   the engine's deadlineWd (working days up to and including the finish day) <-> that day
 //   floatRows(app)                            per activity total float and finish float in hours of the CPM on screen (Spider rows, or day grid x 8 h)
@@ -19,7 +20,7 @@ import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { DEFAULT_BASIS } from './critThreshold.js';
 import { runScheme, DEFAULT_SCHEME } from '../../analysis/quality/metrics.js';
 import { scheduleOf } from '../../analysis/quality/schedule.js';
-import { impactBand } from '../../analysis/risk/register.js';
+import { impactBand } from '../../analysis/risk/bands.js';
 
 export const PROPS_DEFAULTS = Object.freeze({
   dataTime: '08:00', targetTime: '08:00', critical: { hours: 0, basis: DEFAULT_BASIS }, defaultDur: 5, autoRecalc: true,
@@ -28,6 +29,7 @@ export const PROPS_DEFAULTS = Object.freeze({
   portfolio: { member: false, name: '', priority: 50, manager: '', include: true, share: false, lock: false },
 });
 const time = (v, d) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? String(v) : d);
+const text = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '');
 const nonNeg = (v, d) => (Number.isFinite(+v) && +v >= 0 && v !== '' && v !== null ? +v : d);
 export function normalizeProps(rec) {
   const r = rec && typeof rec === 'object' ? rec : {}, D = PROPS_DEFAULTS;
@@ -40,6 +42,7 @@ export function normalizeProps(rec) {
     baseline: { code: String(b.code || ''), version: String(b.version || ''), storage: String(b.storage || '') },
     thresholds: { highFloat: nonNeg(th.highFloat, 44), upper: nonNeg(th.upper, 20), average: nonNeg(th.average, 8) },
     risk: { classes: { vhigh: nonNeg(cl.vhigh, 80), high: nonNeg(cl.high, 60), average: nonNeg(cl.average, 40), low: nonNeg(cl.low, 20) }, impact: Array.isArray(rk.impact) && rk.impact.length === 5 ? rk.impact.map(x => nonNeg(x, 1)) : D.risk.impact.slice() },
+    defaultTeam: text(r.defaultTeam), keyNumber: text(r.keyNumber), ifcPath: text(r.ifcPath), chat: r.chat === true, currentUser: text(r.currentUser),
     portfolio: { member: !!pf.member, name: String(pf.name || ''), priority: Math.max(1, Math.min(100, Math.round(nonNeg(pf.priority, 50)) || 50)), manager: String(pf.manager || ''), include: pf.include !== false, share: !!pf.share, lock: !!pf.lock },
   };
 }

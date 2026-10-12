@@ -13,8 +13,9 @@
 import { findLoops } from '../../analysis/quality/integrity.js';
 import { computeCosts } from '../../engine/engine.js';
 import { parseSpiderJSON, spiderVariableLoad } from '../../io/spider.js';
+import { readSkills, whereUsed } from './crews.js';
 
-export const ABORT_RULES = ['negDuration', 'negVolume', 'negProductivity', 'prodNoProductivity', 'hammockNoFinish', 'teamCalendar', 'linkCycle', 'prevVersionMissing', 'portfolioNoPortfolio'];
+export const ABORT_RULES = ['negDuration', 'negVolume', 'negProductivity', 'prodNoProductivity', 'hammockNoFinish', 'teamCalendar', 'skillNoProductivity', 'linkCycle', 'prevVersionMissing', 'portfolioNoPortfolio'];
 export const WARNING_RULES = ['overload', 'overAssigned', 'constraintViolation', 'negativeFloat', 'variableLoad', 'spiderNote', 'materialOverrun'];
 
 const num = (v) => { if (v === undefined || v === null || v === '') return null; const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
@@ -63,15 +64,19 @@ export function checkAborts(project, ctx = {}) {
     const why = 'no Spider source: the day grid has no productivity, hammock or team calendars';
     for (const id of ['negProductivity', 'prodNoProductivity', 'hammockNoFinish', 'teamCalendar']) rules.push(rule(id, 'na', [], why));
   }
+  // a skill of productivity type (F51) whose members carry no productivity cannot derive a duration (Spider PRD 6.1). ASSUMED: "no productivity" = no member has one, and only a skill some activity uses can abort (an unused one derives no duration, and its item would select nothing).
+  const noProd = readSkills(project).filter(k => k.type === 'productivity' && !k.members.some(m => m.prod > 0))
+    .map(k => ({ ids: [...new Set(whereUsed(project, 'skill', k.code).map(u => u.act))], k: k.code + ':', vals: { skill: k.code, name: k.name } })).filter(it => it.ids.length);
+  rules.push(rule('skillNoProductivity', 'check', noProd));
   const loops = acts.length ? findLoops(project) : [];
   rules.push(rule('linkCycle', 'check', loops.map(l => ({ ids: l.slice(), vals: { path: [...l, l[0]].join(' -> '), n: l.length } }))));
   rules.push(ctx.method === 'previous'
     ? rule('prevVersionMissing', 'check', ctx.previousVersion ? [] : [{ ids: [], vals: {} }])
-    : rule('prevVersionMissing', 'na', [], 'only for the Previous version levelling method, which Solvarium does not have'));
+    : rule('prevVersionMissing', 'na', [], 'only for the Previous version levelling method'));
   // the portfolio flag of the project properties (F23, project.ext.F23.portfolio): a member of a portfolio that names none
   const pf = project && project.ext && project.ext.F23 && project.ext.F23.portfolio;
   rules.push(rule('portfolioNoPortfolio', 'check', pf && pf.member && !String(pf.name || '').trim() ? [{ ids: [], vals: {} }] : []));
-  const aborts = rules.flatMap(r => r.items.map(it => ({ rule: r.id, ...it, key: r.id + ':' + it.ids.join(',') })));
+  const aborts = rules.flatMap(r => r.items.map(it => ({ rule: r.id, ...it, key: r.id + ':' + (it.k || '') + it.ids.join(',') })));
   return { rules, aborts };
 }
 
@@ -113,23 +118,25 @@ function overlap(a, b) {
   return out;
 }
 
-/** Resource overloads of a day-grid shaped plan ({ usage, makespan }): per resource the days over capacity, the peak and the first / last such day. */
+/** Resource overloads of a day-grid shaped plan ({ usage, makespan }): per resource the days over capacity, the peak and the first / last such day.
+ *  capOf(resource, day) is the Number of that day (a Spider availability period raises or lowers it); capOf(resource) the highest Number; none = the base cap. */
 export function overloadRows(project, plan, capOf = null) {
   const out = [];
   if (!plan || !plan.usage) return out;
   for (const r of project.resources || []) {
     const u = plan.usage[r.id]; if (!u) continue;
-    const cap = capOf ? capOf(r) : r.cap;
+    const capAt = (t) => (capOf ? capOf(r, t) : r.cap);
     let days = 0, peak = 0, from = -1, to = -1, sum = 0;
     for (let t = 0; t <= (plan.makespan || 0) && t < u.length; t++) {
+      const cap = capAt(t);
       if (u[t] > cap + 1e-9) { days++; sum += u[t] - cap; peak = Math.max(peak, u[t]); if (from < 0) from = t; to = t; }
     }
-    if (days) out.push({ res: r.id, name: r.name || r.id, cap, peak: Math.round(peak * 100) / 100, days, excess: Math.round(sum * 100) / 100, from, to });
+    if (days) out.push({ res: r.id, name: r.name || r.id, cap: capAt(from), peak: Math.round(peak * 100) / 100, days, excess: Math.round(sum * 100) / 100, from, to });
   }
   return out;
 }
 
-/** Warnings of the plan on screen. ctx: { cpm (the CPM the screens show: TF, violations), spider (spiderAnalysis or null), levelled (bool), capOf } */
+/** Warnings of the plan on screen. ctx: { cpm (the CPM the screens show: TF, violations), spider (spiderAnalysis or null), levelled (bool), capOf, limits (F18 limits in engine shape), startMs (activity id -> start in ms) } */
 export function checkWarnings(project, plan, ctx = {}) {
   const rules = [];
   const ov = overloadRows(project, plan, ctx.capOf);
@@ -152,9 +159,26 @@ export function checkWarnings(project, plan, ctx = {}) {
     rules.push(rule('variableLoad', 'na', [], 'no Spider source'));
     rules.push(rule('spiderNote', 'na', [], 'no Spider source'));
   }
-  rules.push(rule('materialOverrun', 'na', [], 'the project model has no materials or cost limits'));
+  rules.push(rule('materialOverrun', 'check', limitOverruns(ctx.limits, ctx.startMs)));
   const warnings = rules.flatMap(r => r.items.map(it => ({ rule: r.id, ...it, key: r.id + ':' + (it.res || '') + it.ids.slice(0, 6).join(',') + (it.vals && it.vals.text ? it.vals.text : '') })));
   return { rules, warnings };
+}
+/**
+ * Material / cost overruns: the F18 limits (limitUse.js limitsForEngine shape: { id, use: { activity: amount }, cumulative, periods: [{ from, to, cap }] } in ms) against the plan on screen.
+ * The whole amount of an activity is drawn at its start (the same rule as the Spider leveller); startOf(id) is that start in ms (null = not scheduled). A draw equal to the cap is fine.
+ */
+export function limitOverruns(limits, startOf) {
+  const out = [], day = (ms) => new Date(ms).toISOString().slice(0, 10);
+  if (!startOf) return out;
+  for (const L of limits || []) {
+    const draws = Object.entries(L.use || {}).filter(([, a]) => a > 0).map(([id, a]) => ({ id, a, s: startOf(id) })).filter(d => d.s != null);
+    for (const p of L.periods || []) {
+      const hit = draws.filter(d => (L.cumulative ? d.s < p.to : d.s >= p.from && d.s < p.to));
+      const used = hit.reduce((q, d) => q + d.a, 0);
+      if (used > p.cap + 1e-9) out.push({ ids: hit.map(d => d.id), res: L.id + '@' + p.from, vals: { limit: L.id, used: Math.round(used * 100) / 100, cap: p.cap, from: day(p.from), to: day(p.to) } });
+    }
+  }
+  return out;
 }
 function idsUsing(project, res, plan, from, to) {
   return (project.activities || []).filter(a => (a.req || {})[res] > 0 && plan.S[a.id] != null && plan.S[a.id] <= to && plan.F[a.id] > from).map(a => a.id);

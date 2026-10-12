@@ -18,6 +18,7 @@ import { tr } from '../i18n/index.js';
 import { toasts } from '../workspace/shell/toastStore.js';
 import { readTenant, saveTenant, ALERTS_FEATURE } from '../workspace/logic/tenantConfig.js';
 import { savedOrg } from '../projects/account.js';
+import { linkFilterText } from '../workspace/logic/ganttPanes.js';
 
 export const wsInitial = () => D.emptyWs();
 const store = () => (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -102,6 +103,8 @@ export const wsWindowActions = {
     return all.includes(ws.focus) ? ws.focus : all[all.length - 1] || null;
   },
   wsClose(idOrKey) { const k = this.wsKeyOf(idOrKey); if (k) this.wsSet(ws => D.closeWin(ws, k)); },
+  // Window > Close all: the windows only. The edits live in the open project, so nothing is lost and no prompt is raised (wsGuard is for leaving the project).
+  wsCloseAll() { this.wsSet(ws => Object.keys(ws.wins).reduce((w, k) => D.closeWin(w, k), ws)); },
   wsGroupOfKey(key) { const ws = this.state.ws; return ws && key ? D.groupOf(ws, key) : null; },
   wsIsOpen(id) { return !!this.wsKeyOf(id); },
   wsRecent() { return lsGet(RECENT_KEY, []); },
@@ -117,6 +120,7 @@ export const wsWindowActions = {
   wsJoin(key, gid) { this.wsSet(ws => D.joinGroup(ws, key, gid)); },
   wsDrop(gid, target, key) { this.wsSet(ws => D.applyDrop(ws, gid, target, this.wsHostSize(), key ? { key } : {})); },
   wsToggleMax(gid) { this.wsSet(ws => D.toggleMax(ws, gid)); },
+  wsArrange(how) { this.wsSet(ws => D.arrange(ws, how, this.wsHostSize())); }, // Window > Cascade / Tile
   wsMin(gid, on) { this.wsSet(ws => D.setMin(ws, gid, on)); },
   // UX-13: a screen switch tucks the floating windows that were already open into the tray (one click brings each back); docked windows
   // and a window opened by the same click stay. `before` = the window keys open before the switch.
@@ -244,8 +248,10 @@ export const wsWindowActions = {
     try { stamp = this.calcStamp ? this.calcStamp() : ''; } catch { stamp = ''; }
     return {
       code: c ? c.code : '', version: c ? c.label : '', name: p ? p.name : '', count: p && p.activities ? p.activities.length : 0,
-      dataDate: a && a.cutoff ? a.cutoff.cutoff_date : '', start: this.state.startDate || '', stamp, dirty: this.wsDirty(), role: this.wsRole(),
+      dataDate: a && a.cutoff ? a.cutoff.cutoff_date : p && p.dataDate > 0 && this.fmtDate ? this.fmtDate(p.dataDate) : '', start: this.state.startDate || '', stamp, dirty: this.wsDirty(), role: this.wsRole(),
       selected: SH.selectionCount(this.state.selection), tab: this.state.tab,
+      // the Gantt link filter (beam of the selected activity / driving links only), shown on the Gantt tab only
+      links: this.state.tab === 'gantt' && this.state.gantt ? linkFilterText({ linkBeam: this.state.gantt.linkBeam ? this.state.selection || '—' : null, drivingOnly: this.state.gantt.linkDrivingOnly }) : '',
     };
   },
 };

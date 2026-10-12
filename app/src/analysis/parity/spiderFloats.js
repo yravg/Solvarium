@@ -28,8 +28,10 @@
 //     SuperNeg (own)     = the same with the successor's normal late finish LF(s) instead of SuperLF(s) (no accumulation)
 //   zero-duration activities have no super / flex reserve; a hammock (no successor) has super / flex / free = finish - EF in its plain calendar
 //   (its free float is that, capped by its total float)
-//   critical             TF <= 0.01 h, critical type 'P'
+//   critical             TF <= 0.01 h, critical type 'P' (logic) or 'M' (negative float: a FinDir = NLT that cannot be met; SCH-003, probes CPM20_FNL / CPM48_FNL_pred_chain)
 //   NumDays              days with working time in [ES, EF); f_ReservNumDays in [ES, LS); f_ReservFinNumDays in [EF, LF) (effective calendar)
+import { mainWbsCode } from '../../workspace/logic/wbsCodes.js';
+
 const DAY = 86400000;
 const CRIT_H = 0.01;
 
@@ -67,6 +69,7 @@ function orderOf(n, links) { // Kahn on the given links; null on a loop
 
 export function spiderFloatSet(net, base) {
   const { tasks, cals } = net, o = net.options || {}, n = tasks.length;
+  const lite = o.withoutFloat === true; // SCH-005: Spider's "without calculating floats" keeps the total and finish float (and the ALAP dates), nothing else (probe MODE09_cpm_withoutfloat)
   const U = 3600000 / net.unit;
   const { ES, EF, LS, LF, finish } = base;
   const durOf = (i) => (base.dur && i in base.dur ? base.dur[i] : tasks[i].dur) || 0;
@@ -80,7 +83,7 @@ export function spiderFloatSet(net, base) {
   const succ = Array.from({ length: n }, () => []), pred = Array.from({ length: n }, () => []);
   const live = net.links.filter(l => !ham(l.from) && !ham(l.to) && ES[l.from] != null && ES[l.to] != null);
   for (const l of live) { succ[l.from].push(l); pred[l.to].push(l); }
-  const order = orderOf(n, live) || Array.from({ length: n }, (_, i) => i);
+  const order = lite ? [] : orderOf(n, live) || Array.from({ length: n }, (_, i) => i);
 
   // super reserve: backward pass in the plain calendar, SS / SF links ignored (the activity may start at its ES and stretch to the finish)
   const SLF = new Array(n).fill(null), NLF = new Array(n).fill(null);
@@ -108,6 +111,16 @@ export function spiderFloatSet(net, base) {
     // total and finish float, signed, in the effective calendar
     row.tf = ec.idx(LS[i]) - ec.idx(ES[i]);
     row.finFloat = ec.idx(LF[i]) - ec.idx(EF[i]);
+    if (lite) {
+      const H = (u) => u / U;
+      row.tfH = H(row.tf); row.tfD = row.tfH / effDay; row.finFloatH = H(row.finFloat); row.finFloatD = row.finFloatH / effDay;
+      row.critical = row.tf <= (o.criticalUnits != null ? o.criticalUnits : Math.floor(CRIT_H * U + 1e-9));
+      row.critType = null; row.lite = true;
+      for (const k of ['free', 'flexStart', 'flexFin', 'super', 'superOwn']) { row[k] = row[k + 'H'] = row[k + 'D'] = null; }
+      row.numDays = isMs ? 0 : workDays(ec, ES[i], EF[i]); row.reservNumDays = row.reservFinNumDays = null;
+      rows[i] = row;
+      continue;
+    }
     // free float: counted in the activity's own (plain) calendar and never larger than its total float (a hammock has no successor: finish - EF)
     const by = { FS: null, SS: null, FF: null, SF: null }; let free = null;
     if (!isHam) {
@@ -156,7 +169,7 @@ export function spiderFloatSet(net, base) {
     row.finFloatH = H(row.finFloat); row.finFloatD = row.finFloatH / effDay;
     for (const k of ['free', 'flexStart', 'flexFin', 'super', 'superOwn']) { row[k + 'H'] = H(row[k]); row[k + 'D'] = row[k + 'H'] / plainDay; }
     row.critical = row.tf <= (o.criticalUnits != null ? o.criticalUnits : Math.floor(CRIT_H * U + 1e-9));
-    row.critType = row.critical ? 'P' : null;
+    row.critType = row.critical ? (row.tf < 0 ? 'M' : 'P') : null; // M: critical through a deadline (an NLT / FinDir that cannot be met: negative float), P: critical through the logic
     // calendar days
     row.numDays = isMs ? 0 : workDays(ec, ES[i], EF[i]);
     row.reservNumDays = row.tf > 0 ? workDays(ec, ES[i], LS[i]) : 0;
@@ -166,10 +179,13 @@ export function spiderFloatSet(net, base) {
   return { rows, finish };
 }
 
+const LITE_BLANK = ['f_ReservNumDays', 'f_ReservFinNumDays', 'ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_ReservNegFinH', 'f_ReservNegFinD', 'f_ReservNegStartH', 'f_ReservNegStartD',
+  'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_CritType'];
 // the numbers of a row under the names of Spider's ProjTabJSONExport (hours, days); negative families signed, the plain ones clipped at 0
 export function spiderExportFields(r) {
   if (!r) return null;
   const pos = (x) => Math.max(0, x);
+  if (r.lite) return { ...Object.fromEntries(LITE_BLANK.map(k => [k, ''])), Reserv: pos(r.tfH), ReservD: pos(r.tfD), ReservFinH: pos(r.finFloatH), ReservFinD: pos(r.finFloatD), f_Critical: r.critical ? '1' : '', NumDays: r.numDays }; // without floats: the rest stays blank, as in Spider
   return {
     Reserv: pos(r.tfH), ReservD: pos(r.tfD), f_ReservNumDays: r.reservNumDays,
     ReservFinH: pos(r.finFloatH), ReservFinD: pos(r.finFloatD), f_ReservFinNumDays: r.reservFinNumDays,
@@ -216,7 +232,7 @@ export function spiderSummary(net, base, idxs) {
 // every WBS node of the retained Spider source: BSC path prefix (children share the parent's BSC + '.'), else the Level order of the rows
 export function wbsSummaries(net, base, source) {
   if (!source || !Array.isArray(source.wbsCont) || !source.wbsCont.length) return [];
-  const struct = (source.wbs && source.wbs[0] && String(source.wbs[0].Code)) || String(source.wbsCont[0].StructCode);
+  const struct = mainWbsCode(source);
   const rows = source.wbsCont.filter(w => String(w.StructCode) === struct);
   const idx = new Map(net.tasks.map((t, i) => [t.code, i]));
   const own = {};

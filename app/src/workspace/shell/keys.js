@@ -28,7 +28,7 @@ export function matchPanelKey(e, ctx = {}) {
   if (c && s && !a && (k === 'j' || k === 'J')) return { do: 'bottom-cycle' };
   if (c && a && !s && e.code && /^Key[A-Z]$/.test(e.code) && INSP_KEYS[e.code.slice(3)]) return { do: 'insp-tab', tab: INSP_KEYS[e.code.slice(3)] };
   if (s && !c && !a && k === 'Escape') return { do: 'bottom-max' };
-  if (a && !c && !s && k === '0') return { do: 'nav' }; // the mock's Navigator shortcut (the Project Window keeps F2 and Ctrl+Shift+P)
+  if (a && !c && !s && k === '0') return { do: 'nav' }; // the mock's Navigator shortcut (the Project Window keeps F2 and Ctrl+Alt+U)
   if (a && !c && !s && /^[1-9]$/.test(k)) return ctx.inDock ? { do: 'pane', n: Number(k) } : { do: 'rail', n: Number(k) }; // in the right dock the digit is its pane (the mock's Alt+1..9), elsewhere the left rail slot
   if (a && !c && !s && (k === 'i' || k === 'I')) return { do: 'inspector' };
   if (c && !a && !s && (k === 'j' || k === 'J')) return { do: 'bottom' };

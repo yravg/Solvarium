@@ -6,7 +6,8 @@
 //     onProgress({ pct, done, total, label })   onDone(run)   run = the recorded run ({ status, method, ms, seed, picked, cancelled, timedOut ... })
 import { evaluate, runCommand, peaksOf, costsOf } from './calcCommands.js';
 import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsLevelExtras, setResourceLevelling, levelledResources } from './calcOptions.js';
-import { previousVersionOf } from '../../analysis/parity/spiderLevel.js';
+import { screenPrevious, resolvePrevious } from './prevVersion.js';
+import { withEngineOptions } from './engineOptions.js';
 import { limitsForEngine } from './limitUse.js';
 import { phaseValues, relativeValues } from './priorityModel.js';
 import { teamsForEngine } from './crews.js';
@@ -26,8 +27,15 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 export function startLevel(api, rcs0, hooks = {}, o = {}) {
   const app = api.app, rcs = normalizeRcsOptions(rcs0);
   const profile = app.calcProfile ? app.calcProfile() : 'day';
-  const prevRun = app.spiderRunOf ? app.spiderRunOf(app.leveled) : null; // the Spider plan on screen = the Previous version
-  const m = rcsMethod(rcs.method, profile, { previous: !!prevRun });
+  // Previous version: a chosen version of the project is read from the store first (async), then this runs again with it as o.previous; none chosen = the plan on screen
+  if (rcs.method === 'previous' && rcs.previousVersion && !o.previous) {
+    let off = false, inner = null;
+    const stop = (extra) => { off = true; if (hooks.onDone) hooks.onDone({ status: 'aborted', method: rcs.method, ...extra }); }; // the run ends once, as in the other modes
+    resolvePrevious(app, rcs, profile).then(p => { if (off) return; try { inner = startLevel(api, rcs, hooks, { ...o, previous: p }); } catch (e) { stop({ error: String((e && e.message) || e) }); } });
+    return { mode: 'pending', cancel() { if (inner) inner.cancel(); else if (!off) stop({ cancelled: true }); } };
+  }
+  const prev = rcs.method === 'previous' ? o.previous || screenPrevious(app, profile) : null;
+  const m = rcsMethod(rcs.method, profile, { previous: !!prev && !prev.error });
   const calc = normalizeCalcOptions(api.ext ? api.ext('F19') : null);
   const done = (run) => {
     if (run && run.status === 'ok') for (const f of levelFollowUps(rcs, calc)) { try { if (f.do === 'gantt' && app.gtSet) app.gtSet(f.key, f.value); else if (f.do === 'open' && api.open) api.open(f.id, f.props); } catch { /* a follow-up never fails the run */ } }
@@ -36,11 +44,13 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
   };
   const record = (extra) => {
     const k = extra.status === 'ok' ? 'level' : undefined, ev = evaluate(app, { kind: k });
-    const r = { ...ev.snap, cmd: 'level', method: rcs.method, ...extra, ...(calc.chainPeaks ? { peaks: peaksOf(app, k) } : {}), ...(calc.chainCosts && extra.status === 'ok' ? { costs: costsOf(app, k) } : {}) };
+    const lw = extra.status === 'ok' && app.spiderRunOf ? (app.spiderRunOf(app.leveled) || {}).limitWarnings : null; // starts a stock or funding limit could not hold back (RCS-004, MAT-003)
+    const r = { ...ev.snap, cmd: 'level', method: rcs.method, ...extra, ...(lw && lw.length ? { limitWarnings: lw } : {}), ...(calc.chainPeaks ? { peaks: peaksOf(app, k) } : {}), ...(calc.chainCosts && extra.status === 'ok' ? { costs: costsOf(app, k) } : {}) };
     return o.log ? o.log.push(r) : r;
   };
   const pre = evaluate(app);
   if (pre.aborts.length) { done(record({ status: 'aborted', ms: null, abortItems: pre.aborts.map(a => ({ rule: a.rule, ids: a.ids, vals: a.vals })) })); return { mode: 'none', cancel() {} }; }
+  if (prev && prev.error) { done(record({ status: 'aborted', ms: null, abortItems: [{ rule: prev.error, ids: [], vals: {} }] })); return { mode: 'none', cancel() {} }; } // Spider aborts when the version is missing
   if (!m.run) { done({ status: 'unsupported', method: rcs.method, note: m.note }); return { mode: 'none', cancel() {} }; }
   // Spider: the resources to level are Spider's own flag on the source (f_UseInSched), changed through the one commit path
   if (profile === 'spider' && app.project.spiderSource) {
@@ -52,8 +62,10 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
     }
   }
   const seed = (app.tw ? app.tw().seed : null) ?? 12;
-  const extras = profile === 'spider' ? rcsLevelExtras(rcs, limitsForEngine(rcs.limits, api), { phase: rcs.phasePriority ? phaseValues(app.project) : null, relative: relativeValues(app.project), teams: rcs.teams ? teamsForEngine(app.project) : null }) : {};
-  const from = rcs.method === 'previous' && prevRun ? { previous: previousVersionOf(prevRun) } : {};
+  const extras = profile === 'spider' ? rcsLevelExtras(rcs, limitsForEngine(rcs.limits, api, rcs), { phase: rcs.phasePriority ? phaseValues(app.project) : null, relative: relativeValues(app.project), teams: rcs.teams ? teamsForEngine(app.project) : null }) : {};
+  const from = prev && prev.spider ? { previous: prev.spider } : {};
+  // day grid: the order of the version is the F18b engine option on this run's project only (never committed)
+  const dayProject = prev && prev.record ? withEngineOptions(app.project, { runMode: 'previous', previousVersion: { on: true, record: prev.record } }) : app.project;
   const t0 = now();
   const big = app.project.activities.length >= 2000;
   if (m.run === 'airl' || m.run === 'spider-advance' || (big && m.run === 'spider-variants')) {
@@ -69,13 +81,13 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
       const p = app.project, order = app.order;
       let off = false;
       const end = (run) => { if (!off) { off = true; done({ status: 'aborted', method: rcs.method, ...run }); } };
-      (m.run === 'airl' ? import('./engineJob.js').then(M => M.engineAsync({ op: 'level', project: p, order }))
+      (m.run === 'airl' ? import('./engineJob.js').then(M => M.engineAsync({ op: 'level', project: dayProject, order }))
         : app.spiderRunAsync({ variant: best ? 'best' : 'advance', field: rcs.field, direction: rcs.direction, ...extras, ...from })).then(
         (plan) => { if (off) return; if (app.project !== p || app.order !== order) return end({ cancelled: true }); off = true; go(plan); },
         (e) => end({ error: String((e && e.message) || e) }));
       return { mode: 'worker', cancel: () => end({ cancelled: true }) };
     }
-    go();
+    go(dayProject !== app.project ? app.safeLevel(app.order, dayProject) : undefined);
     return { mode: 'instant', cancel() {} };
   }
   if (m.run === 'spider-variants') {

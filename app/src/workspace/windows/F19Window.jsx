@@ -67,6 +67,7 @@ export default function F19Window({ api, props, close }) {
   const lastTxt = (r) => (r ? (r.status === 'ok' ? (r.finishText || '') + (r.finishWd != null ? ' · ' + r.finishWd + ' wd' : '') : r.status) : '—');
   const no = (k, v) => { const s = CALC_SUPPORT[k]; const x = typeof s === 'string' ? s : s[v]; return x === 'no'; };
   const tag = (k, v) => { const s = CALC_SUPPORT[k]; const x = typeof s === 'string' ? s : s[v]; return x === 'no' ? t('ws.c4.not_in_engine') : x === 'same' ? t('ws.c4.same_here') : x === 'always' ? t('ws.c4.always') : ''; };
+  const targetField = d.direction === 'backward' && spider ? <label className="c4-field" style={{ marginTop: 6 }}>{t('ws.opts.target')}<input type="datetime-local" value={d.targetFinish || ''} onChange={(e) => set({ targetFinish: e.target.value || null })} data-testid="f19-target" /><span className="c4-note">{t('ws.opts.target_note')}</span></label> : null;
   const levelled = !!app.leveled;
   const flowOn = { validate: 1, durations: 1, forward: 1, backward: 1, hammocks: profile === 'spider' ? 1 : 0, floats: 1, level: levelled ? 1 : 0, peaks: d.chainPeaks ? 1 : 0, costs: d.chainCosts ? 1 : 0 };
   const cmdCard = (cmd, key, label, sub, lastRun) => (
@@ -124,6 +125,7 @@ export default function F19Window({ api, props, close }) {
               <Radio value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} testid="f19-cpm-dir" />
               <div style={{ height: 6 }} />
               <Radio value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} />
+              {targetField}
             </Sec>
           </div>
           <Sec title={t('ws.opts.chain')}>
@@ -197,7 +199,7 @@ export default function F19Window({ api, props, close }) {
               <Radio value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} testid="f19-dir" />
               <div style={{ height: 6 }} />
               <Radio value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} />
-              <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.d_bwd')}, ALAP: {t('ws.c4.not_in_engine')}</div>
+              {targetField}
             </Sec>
             <Sec title={t('ws.opts.restore')}>
               <Radio value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} options={[{ v: 'none', label: t('ws.opts.r_none') }, { v: 'inProgress', label: t('ws.opts.r_prog'), no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} />

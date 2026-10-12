@@ -16,7 +16,7 @@
 // (SP-06-21). That is also what Spider calls WorkLoadPlan; the file's own figure is kept next to ours so a difference is visible.
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
 import { parseContentCodes, stepsWork } from '../../analysis/parity/spiderRsc.js';
-import { calendarFactor, normalizeRule } from './overtime.js';
+import { calendarFactor, normalizeRule, extendShifts } from './overtime.js';
 import { weekShifts } from './calShifts.js';
 
 export const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
@@ -40,9 +40,18 @@ export function otFactor(project, rule, res, calId) {
   let m = factorCache.get(rule); if (!m) { m = new Map(); factorCache.set(rule, m); }
   const k = res.id + '|' + calId + '|' + res.costs.map(c => c.comp + ':' + c.perHour).join(',');
   if (m.has(k)) return m.get(k);
-  const shifts = weekShifts(project, calId), tot = res.costs.reduce((a, c) => a + c.perHour, 0);
-  const f = tot > 0 ? res.costs.reduce((a, c) => a + c.perHour * calendarFactor(rule, shifts, c.comp), 0) / tot : calendarFactor(rule, shifts, '*');
+  // 'cost-time': the work is done in the week extended by the tier windows, so the tier hours are part of the mix
+  const sh0 = weekShifts(project, calId), shifts = rule.applies === 'cost-time' ? extendShifts(rule, sh0) : sh0, tot = res.costs.reduce((a, c) => a + c.perHour, 0);
+  // f_CalcOvertime = No on the cost component (ext.F32, matched by code or name): its hours take no surcharge
+  const noOt = new Set((((extOf(project, 'F32') || {}).components) || []).filter(c => c.calcOvertime === false).flatMap(c => [c.code, c.name]));
+  const f = tot > 0 ? res.costs.reduce((a, c) => a + c.perHour * (noOt.has(c.comp) ? 1 : calendarFactor(rule, shifts, c.comp)), 0) / tot : calendarFactor(rule, shifts, '*');
   m.set(k, f); return f;
+}
+
+/** the work content of an activity whose duration an overtime cost-time apply shortened (periods.js applyOvertimeTime): the hours before it, while the duration is still the one written */
+export function otBaseHours(project, a, hours) {
+  const e = project && project.ext && project.ext.F57 && project.ext.F57.otApplied && project.ext.F57.otApplied[a.id];
+  return e && Math.abs(e.hours - hours) < 1e-6 ? e.baseHours : hours;
 }
 
 export const srcOf = (project) => (project && project.spiderSource) || null;
@@ -103,6 +112,7 @@ export function readResources(project) {
     const perHour = costs ? costs.reduce((s, c) => s + c.perHour, 0) : (r.rate || 0) / (hpd || 8);
     return {
       id: r.id, name: r.name, color: r.color, cap, capDay: r.cap, rate: r.rate || 0, perHour,
+      numPlan: row ? (row.NumPlan !== undefined && row.NumPlan !== '' ? num(row.NumPlan) : (num(row.Number) || r.cap)) : r.cap, numFact: row && row.NumFact !== undefined && row.NumFact !== '' ? num(row.NumFact) : null, // NumPlan / NumFact of the Spider file
       costs: costs || [{ comp: 'Hire', perHour }], costsSet: !!costs,
       calendar, use: row ? str(row.f_UseInSched, 'Yes') !== 'No' : e.use !== false,
       type: e.type || P6_TYPE[r.type] || 'labour', typeSet: !!(e.type || P6_TYPE[r.type]), pool: str(e.pool), peak: e.peak !== false, aggregate: e.aggregate !== false,
@@ -133,7 +143,7 @@ export function readAssignments(project, opts = {}) {
   const rule = otRule(project);
   const costOf = (rid, h, calId) => { const r = res.get(rid) || {}; return h * (r.perHour || 0) * (rule && r.id ? otFactor(project, rule, r, calId) : 1); };
   for (const a of project.activities) {
-    const durH = activityHours(project, a), list = [];
+    const durH = otBaseHours(project, a, activityHours(project, a)), list = [];
     const common = (key, kind, code, name, extra) => {
       const e = xa[key] || {};
       return {
