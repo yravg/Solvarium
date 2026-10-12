@@ -280,7 +280,8 @@ export function readTeams(project, act) {
 /**
  * The F51 teams of the activities as the leveller reads them (opts.teams, spiderRsc.js): the F11 team labels group the plain resource assignments, the F51 lag (hours) becomes engine
  * units (perHour = 3600 for the 1 s unit of runSpiderLevel), the engine takes the HIGHER priority first so a lower F51 number is the negative. The engine replaces ALL demands of the activity by
- * its teams, so an activity with an assignment that has no team (or is a crew / skill pool) is left out and levels flat. { code: { volume?, maxTeams?, teams } } | null
+ * its teams, so an activity with an assignment that has no team (or is a crew / skill pool) is left out and levels flat. The F51 team calendar, the productivity of the assignments and (share
+ * rule 'manual') the percentages ride along when set, so the leveller joins the calendars and splits the volume the way F51 does. { code: { volume?, maxTeams?, teams } } | null
  */
 export function teamsForEngine(project, perHour = 3600) {
   const byAct = new Map();
@@ -291,10 +292,21 @@ export function teamsForEngine(project, perHour = 3600) {
     const rule = teamRule(project, act), vol = volumeOf(project, act);
     out[act] = {
       ...(vol && vol.vol > 0 ? { volume: vol.vol } : {}), ...(rule.maxTeams ? { maxTeams: rule.maxTeams } : {}),
-      teams: readTeams(project, act).map(t => ({ id: t.id, lag: t.lag * perHour, priority: -t.prio, members: t.rows.map(r => ({ res: r.code, units: r.number * r.load / 100 })) })),
+      teams: readTeams(project, act).map(t => ({ id: t.id, lag: t.lag * perHour, priority: -t.prio, ...(t.calendar ? { calendar: t.calendar } : {}), ...(rule.share === 'manual' && t.share != null ? { share: t.share } : {}),
+        members: t.rows.map(r => ({ res: r.code, units: r.number * r.load / 100, ...(r.prod > 0 ? { prod: r.prod } : {}) })) })),
     };
   }
   return Object.keys(out).length ? out : null;
+}
+/**
+ * What the last Spider levelling gave the teams of an activity (run.res.teams, ASG-003), for F51: the start lag in hours, when the team works (UTC wall-clock ms, null when its lag reaches the
+ * finish), its share of the volume and that share in percent. null when the run has no teams for the activity (levelled without "Level with the teams").
+ */
+export function levelledTeams(run, act) {
+  const i = run && run.ok && run.res.teams ? run.net.tasks.findIndex(t => t.code === act) : -1, list = i >= 0 ? run.res.teams[i] : null;
+  if (!list) return null;
+  const perHour = 3600000 / run.unit, tot = list.reduce((s, x) => s + (x.share || 0), 0);
+  return list.map(x => ({ id: x.id, lag: x.lag / perHour, start: x.start, finish: x.finish, members: x.members, share: x.share ?? null, pct: x.share != null && tot > 0 ? x.share / tot * 100 : null }));
 }
 export function setTeam(project, act, id, patch) {
   if (!project.activities.some(a => a.id === act)) return { error: 'unknown' };

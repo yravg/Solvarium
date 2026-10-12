@@ -143,6 +143,10 @@ jobs:
       - run: npm run test:spider-matfund
       # Previous version (a chosen version of the project, or the plan on screen) on the Spider profile and the day grid, Advanced on the day grid (RCS-009 / RCS-001)
       - run: npm run test:prev-version
+      - run: npm run test:hammock-min
+      - run: npm run test:teams-level
+      - run: npm run test:spider-interrupt
+      - run: npm run test:satellite
       # the Spider engine inside the app: edits that keep the Spider source live, the RSC run and its day-grid adapter, the parity card model, the Gantt columns, the saved profile
       - run: npm run test:spider-app
       - run: npm run test:sprj
