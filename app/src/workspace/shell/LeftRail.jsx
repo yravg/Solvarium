@@ -3,7 +3,11 @@
 // unsaved work. Replaces the W1 stub (same data-testids: ws-rail, ws-rail-pin-<id>, ws-rail-slot, drop an entry from the Project Window to pin).
 import React, { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import css from './shell.css?inline';
+import cssLeft from './shell-left.css?inline';
+import cssRight from './shell-right.css?inline';
+import cssBottom from './shell-bottom.css?inline';
+import cssTop from './shell-top.css?inline';
+import cssCommon from './shell-common.css?inline';
 import { injectCss } from '../windows/injectCss.js';
 import { tr } from '../../i18n/index.js';
 import { CATEGORIES } from '../registry.js';
@@ -19,7 +23,8 @@ import './viewSections.js';
 import './viewSectionsRes.js';
 
 // the shell styles ride inside the app script (gzipped there) instead of the uncompressed stylesheet of the single-file build
-injectCss('w2shell', css);
+// one <style>, one panel file each; this order keeps the cascade of the old shell.css (rules of different panels never meet on one element)
+injectCss('w2shell', cssLeft + cssRight + cssBottom + cssTop + cssCommon);
 const Flyout = lazy(() => import('./Flyout.jsx'));
 const catName = (id) => (CATEGORIES.find(c => c.id === id) || { name: id }).name;
 
