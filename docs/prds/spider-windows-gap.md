@@ -91,7 +91,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 |---|---|---|---|
 | W-17 | Cost-constrained scheduling is the same outer loop (FIN-002) | `constrain.js`, `finance.js` | L |
 | W-18 | Currency export as multipliers only warns (FIN-006, G-17) | `finance.js` | S |
-| W-19 | `PROJCALCIRR`, `PROJCALCMIRR`, `PROJCALCPAYBACK` unsupported though F73 computes them | `finance.js`, `financeCommands.js` | S |
+| W-19 | **DONE 2026-10-12** (parity/npvirr): `PROJCALCIRR`, `PROJCALCMIRR`, `PROJCALCPAYBACK` run in the headless session (`cmdSession.js`, `financeCommands.analyseProject`, same flows as F73; PROJSETNPV / PROJSETPAYBACK set the options). DCF maths in `npvIrr.js`: explicit statuses for no sign change, all zeros, single flow, no root and several roots (rate null, roots listed), discounted payback, opt-in annual-to-period rates (ASSUMED, Spider states no conversion). F73 shows the reason a value is missing. `test:npv-irr` (hand-computed textbook cases to 1e-9; no real Spider export to compare with). | `npvIrr.js`, `finance.js`, `financeCommands.js`, `F73Window.jsx` | S |
 
 ### F19 Scheduling options, F10 Calculation report
 
