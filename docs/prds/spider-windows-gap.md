@@ -7,7 +7,7 @@ Result: **71 gaps in 42 windows** (58 in 33 windows in the first pass, 13 more i
 Corrections to the older audit (do not chase):
 - EVA-002 "lower-pane EVA chart not located": it exists. `analysis/gantt/settings.js` `PANELS = cost, scurve, eva, workload, trend, trendscen, trendmc`.
 - Select-fields modifiers exist: `tableEngine.js` `EXP_MODS`, `CMP_MODS`, `RISK_MODS`.
-- MSP resources and assignments are imported (`io/mspxml.js`). User-defined fields and outline codes are read (W-35); writing them back to MS Project XML is open.
+- MSP resources and assignments are imported (`io/mspxml.js`). User-defined fields and outline codes are read and written (W-35).
 - Only three report entries are still `soon` in `logic/reportsMenu.js`: resource availability, Aggregate, transfer to results statistics.
 
 ## Cross-cutting: engine flagged `no` in `calcOptions.js`
@@ -127,7 +127,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 | W-32 | Same loss for native `.sprj`: `io/sprj.js` decodes teams, userFields, materials, costCenters, users, monteCarlo but only scheduling inputs reach `spiderToProject` | `sprj.js`, `sprjKnowledge.js` | L |
 | W-33 | TSV export checked against the Spider doc and a real Spider 26 export (EXP-001, `test:spider-tsv-export`): a carried set is written back byte for byte (all 227 probe-pack exports, gate in the suite), Spider column order, padded day times, unknown-table warning, duplicate-pair links kept; the default encoding is cp1252 (ASSUMED, doc) and falls back to UTF-8 when a name cp1252 cannot hold would turn into `?`. A project without a carried set (Spider source, day grid) now also writes the cost, oper_cost, assign_cost, res_cost, mat, mat_cost, oper_mat, res_mat, assign_mat and obs / rbs / mbs (+ _cont, _obj) tables from F32 / F17 / F59 / F21 (`spiderTsvModel.js`, `test:spider-tsv-model`; input columns only; 36 probes, 267 tables, 1193 cells equal Spider's own export). ASSUMED: the mat_cost shape (no probe holds a priced material). Open: access, config and enumvalue tables are not written, and the WBS tables of a Spider source stay the reduced one. A CREATEPROJFILE load run is still not possible here | `spiderTsv.js`, `spiderColumns.js`, `exportFormats.js`, `fidelity.js` | M |
 | W-34 | Done: the Gantt Export menu has P6 .xer, P6 XML and MS Project XML entries (all open the Export to P6 dialog on their format; `test:msp-fields`) | `state/io.js`, `p6xmlWrite.js`, `xerExport.js` | S |
-| W-35 | Import done (`test:msp-fields`, hand-built file): `ExtendedAttribute` becomes F49 user fields (type from FieldName, ASSUMED) and `OutlineCode` becomes activity codes with their parent tree; the wizard counts them with the other carried data. Open: the writer does not write them back (FieldID slots per field unverified offline; the export warns `msp-udf`), lookup tables are not read (no enum fields), resource and summary-task attributes are skipped with a note | `mspxml.js`, `importWizard.js` | M |
+| W-35 | Import done (`test:msp-fields`, hand-built file): `ExtendedAttribute` becomes F49 user fields (type from FieldName, ASSUMED) and `OutlineCode` becomes activity codes with their parent tree; the wizard counts them with the other carried data. The writer writes them back (`ExtendedAttribute` / `OutlineCode`, first free slot per kind: Text1-10, Number1-5, Start1-10, Finish1-10, Outline Code1-10; the ones past the slots are named in the `msp-udf` warning; a field or code no activity carries is not written). ASSUMED: the FieldID of each slot (Text1 188743731 and Number1 188743767 are known, the rest follow MS Project's numbering from memory; no real MS Project file with custom fields on this machine), an outline code value is the ValueID, `<Value>` its short code and `<Description>` its name. Open: lookup tables are not read (no enum fields), resource and summary-task attributes are skipped with a note | `mspxml.js`, `importWizard.js` | M |
 | W-36 | Real sample datasets not shipped; House A is synthetic (APP-012) | `shippedTemplates.js` | M |
 
 ### F34 Performance input, F67 Distribution
@@ -215,7 +215,7 @@ Second pass: see the section at the end.
 | 10 | W-09 / W-10 Structures by formula, several parents | How large plans are structured | M |
 | 11 | W-50 / W-41 Missing reports and EVA templates | Visible `soon` items | M |
 | 12 | W-56 / W-39 / W-40 / W-19 Script stubs where UI already works | Small fixes, models exist | S-M |
-| 13 | W-35 MSP user fields and outline codes (import done, write-back open) | Migration path loses codes on the way out | S |
+| 13 | W-35 MSP user fields and outline codes (import and write-back done; slot FieldIDs ASSUMED) | Migration path loses codes on the way out | S |
 | 14 | W-01 Project properties fields | Cheap, first dialog users open | S |
 | 15 | W-54 / W-53 User field types, risk modifiers | Cheap, fills field chooser | S |
 
