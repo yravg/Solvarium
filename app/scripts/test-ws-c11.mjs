@@ -687,6 +687,44 @@ await t('F74 users table fields: addresses, notify flags, distribution stamps (W
   eq([pv.send.map(x => x.id), pv.skipped.map(x => x.id + ':' + x.reason)], [['a', 'b'], ['c:notify is off']], 'a user with notify off is skipped by the preview; undefined counts as on');
 });
 
+await t('F74 notice triggers: start / finish rules make pending notices only (W-67)', () => {
+  // Evaluation rule (no Spider spec beyond the PRD sentence; this is SchedMate's own, stated here and in HANDOFF.md):
+  //   event 'starts' of activity a (dur > 0) is due at data date D when a has actStart and D - actStart in [0, N] (basis actual),
+  //   or has none and planned start S with S - D in [0, N] (basis planned). 'finishes': last day = F - 1 (milestone F), same with actFinish / F.
+  //   One notice per rule + activity + event, ever (key rule|id|event), whichever basis fires first. Recipients: rule.to ('all' | ids) that can see the node and do not have notify off.
+  //   Nothing is sent; a notice stays pending until a planner or admin marks it sent.
+  const proj = { activities: [{ id: 'X', name: 'Dig', dur: 3, wbs: 'N1' }, { id: 'Y', name: 'Pour', dur: 2, wbs: 'N2' }, { id: 'Z', name: 'Done', dur: 0, wbs: 'N1' }, { id: 'W', name: 'Wall', dur: 4, wbs: 'N1', actStart: 2 }, { id: 'V', name: 'Vent', dur: 2, wbs: 'N1', actStart: 1, actFinish: 3 }] };
+  const cpm = { S: { X: 5, Y: 6, Z: 8, W: 2, V: 1 }, F: { X: 8, Y: 8, Z: 8, W: 6, V: 3 } };
+  const base = { ...AC.newOrg('H'), users: [{ id: 'a', name: 'A', email: 'a@h.example', role: 'admin' }, { id: 'b', name: 'B', email: 'b@h.example', role: 'viewer' }, { id: 'c', name: 'C', email: 'c@h.example', role: 'viewer', notify: false }], grants: [{ user: 'b', node: 'N2', group: '*', level: 'none' }] };
+  eq(AC.setNoticeRule(base, { id: 'r1', on: 'weekly', within: 2 }, 'a', 1).status, 400, 'on must be starts / finishes / both');
+  eq(AC.setNoticeRule(base, { id: 'r1', on: 'both', within: -1 }, 'a', 1).status, 400, 'within is a whole number of days >= 0');
+  eq(AC.setNoticeRule(base, { id: 'r1', on: 'both', within: 1.5 }, 'a', 1).status, 400, 'not 1.5');
+  eq(AC.setNoticeRule(base, { id: 'r1', on: 'both', within: 2 }, 'b', 1).status, 403, 'a viewer cannot');
+  const withRule = AC.setNoticeRule(base, { id: 'r1', on: 'both', within: 2, to: 'all' }, 'a', 1).org;
+  eq(withRule.noticeRules, [{ id: 'r1', on: 'both', within: 2, to: 'all' }], 'the rule is stored');
+  const due = AC.dueNotices(withRule, proj, cpm, 4);
+  eq(due.map(n => n.day + n.event[0] + n.activity + n.basis[0]), ['2sWa', '2fVa', '5sXp', '5fWp', '6sYp'], 'data date 4, N = 2: hand-computed (V start 3 days ago, X / Y finish and Z are > 2 days away, Z has no start)');
+  eq(due.map(n => n.key), ['r1|W|starts', 'r1|V|finishes', 'r1|X|starts', 'r1|W|finishes', 'r1|Y|starts'], 'keys = rule|activity|event');
+  eq(due.map(n => n.to.join('')), ['ab', 'ab', 'ab', 'ab', 'a'], 'recipients: b cannot see N2, c has notify off');
+  const r = AC.runNoticeRules(withRule, proj, cpm, 4, 'a', 9);
+  eq([r.ok, r.created.length, r.org.notices.length, r.org.notices.every(n => n.status === 'pending')], [true, 5, 5, true], 'run creates 5 pending notices');
+  ok(!/@/.test(JSON.stringify(r.org.notices)) && !r.org.mail.length, 'no address in a notice and no mail was logged or sent');
+  eq(AC.runNoticeRules(r.org, proj, cpm, 4, 'a', 10).created.length, 0, 'idempotent: the same data date creates nothing new');
+  const r5 = AC.runNoticeRules(r.org, proj, cpm, 5, 'a', 11);
+  eq(r5.created.map(n => n.key), ['r1|X|finishes', 'r1|Y|finishes'], 'data date 5: X and Y finish on day 7 and enter the window; Z (day 8) is 3 days away; the rest is already issued');
+  const proj2 = { activities: proj.activities.map(a => (a.id === 'W' ? { ...a, actFinish: 5 } : a)) };
+  eq(AC.runNoticeRules(r5.org, proj2, cpm, 5, 'a', 12).created.length, 0, 'W finishes was issued as planned; its actual finish does not make a second notice');
+  eq(AC.runNoticeRules(r.org, proj, cpm, 4, 'b', 10).status, 403, 'a viewer cannot run rules');
+  const s = AC.setNoticeRule(base, { id: 'r2', on: 'starts', within: 0, to: ['b'] }, 'a', 1).org;
+  eq(AC.dueNotices(s, proj, cpm, 5).map(n => n.key + ':' + n.to.join('')), ['r2|X|starts:b'], 'on starts, N = 0, to one user: only X starts today');
+  eq(AC.dueNotices(s, proj, cpm, 99).length, 0, 'far from every event: nothing due');
+  ok(AC.noticeText(due[2], d => 'day ' + d) === 'X Dig starts (planned) on day 5', 'notice text');
+  const m = AC.markNoticeSent(r.org, 'r1|X|starts', 'a', 20);
+  eq([m.ok, m.org.notices.find(n => n.key === 'r1|X|starts').status, m.org.notices.filter(n => n.status === 'pending').length, m.org.audit.slice(-1)[0].action], [true, 'sent', 4, 'notice-sent'], 'mark sent flips one notice, audited');
+  eq([AC.markNoticeSent(r.org, 'nope', 'a', 20).status, AC.markNoticeSent(r.org, 'r1|X|starts', 'b', 20).status], [404, 403], 'unknown key 404, viewer 403');
+  eq(AC.runNoticeRules(m.org, proj, cpm, 4, 'a', 21).created.length, 0, 'a sent notice is never recreated');
+});
+
 await t('F74 export encryption: AES-GCM with a PBKDF2 key, the passphrase is never stored (SP-04-16)', async () => {
   const X = await import('../src/workspace/logic/exportCrypt.js');
   eq(X.checkPassphrase('short').ok, false, 'a passphrase of 7 characters is refused');
