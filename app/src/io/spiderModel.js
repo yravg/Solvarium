@@ -77,7 +77,9 @@ export function spiderModelExt(sp, project) {
       const id = 'sp_' + safe(code), unit = num(r.Cost, 1);
       compOf.set(code, id);
       m.components.push({ id, code: taken.has(code.toLowerCase()) ? 'sp_' + code : code, name: str(r.Name, code), basis: 'fixed', unitCost: unit, sched: yes(r.f_UseInSched), risk: yes(r.f_UseInRisk), system: null,
-        discount: 0, capital: false, quantity: 0, formula: '', funding: unit < 0, currency: '', ...(yes(r.ByFormula, false) ? { spiderByFormula: true } : {}) });
+        // ASSUMED: Spider's Discount is the component's discount rate for the investment analysis (PRD: "a discount rate and a capitalisation flag"), not a price
+        // reduction, so it goes to npvRate (read by financeCommands.analyseProject) and the F32 totals stay as they were; f_Capital is the capitalisation flag
+        discount: 0, npvRate: num(r.Discount), capital: yes(r.f_Capital, false), quantity: 0, formula: '', funding: unit < 0, currency: '', ...(yes(r.ByFormula, false) ? { spiderByFormula: true } : {}) });
     }
     const add = (e) => { m.seq += 1; m.entries.push({ id: 'E' + m.seq, fix: 0, hour: null, vol: null, volume: null, fact: null, ...e }); };
     for (const r of rowsOf(sp, 'activitiesCosts')) {
