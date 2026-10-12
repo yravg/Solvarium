@@ -18,6 +18,7 @@ import { tr } from '../i18n/index.js';
 import { toasts } from '../workspace/shell/toastStore.js';
 import { readTenant, saveTenant, ALERTS_FEATURE } from '../workspace/logic/tenantConfig.js';
 import { savedOrg } from '../projects/account.js';
+import { linkFilterText } from '../workspace/logic/ganttPanes.js';
 
 export const wsInitial = () => D.emptyWs();
 const store = () => (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -244,8 +245,10 @@ export const wsWindowActions = {
     try { stamp = this.calcStamp ? this.calcStamp() : ''; } catch { stamp = ''; }
     return {
       code: c ? c.code : '', version: c ? c.label : '', name: p ? p.name : '', count: p && p.activities ? p.activities.length : 0,
-      dataDate: a && a.cutoff ? a.cutoff.cutoff_date : '', start: this.state.startDate || '', stamp, dirty: this.wsDirty(), role: this.wsRole(),
+      dataDate: a && a.cutoff ? a.cutoff.cutoff_date : p && p.dataDate > 0 && this.fmtDate ? this.fmtDate(p.dataDate) : '', start: this.state.startDate || '', stamp, dirty: this.wsDirty(), role: this.wsRole(),
       selected: SH.selectionCount(this.state.selection), tab: this.state.tab,
+      // the Gantt link filter (beam of the selected activity / driving links only), shown on the Gantt tab only
+      links: this.state.tab === 'gantt' && this.state.gantt ? linkFilterText({ linkBeam: this.state.gantt.linkBeam ? this.state.selection || '—' : null, drivingOnly: this.state.gantt.linkDrivingOnly }) : '',
     };
   },
 };

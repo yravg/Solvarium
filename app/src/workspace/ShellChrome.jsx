@@ -204,6 +204,7 @@ export function StatusBar({ app, v }) {
       <span className="it" data-testid="ws-sb-sel">{tr('ws.sb.selected', { n: i.selected })}</span>
       {filter ? <span className="it" data-testid="ws-sb-filter" title={filterText}>{filterText}</span> : null}
       {filter && filter.links ? <span className="it" data-testid="ws-sb-linkfilter">{tr('ws.sb.link_filter', { n: filter.links.length })}</span> : null}
+      {i.links ? <span className="it" data-testid="ws-sb-ganttlinks" title={i.links}>{tr('ws.sb.gantt_links', { f: i.links })}</span> : null}
       <button type="button" className={'it' + (i.dirty ? '' : ' ok')} data-testid="ws-sb-dirty" data-dirty={i.dirty ? '1' : '0'} title={tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}>{i.dirty ? tr('ws.sb.dirty') + (dirtyAt.current ? ' ' + hms(dirtyAt.current) : '') : tr('ws.sb.clean')}</button>
       <span className="it" data-testid="ws-sb-engine">{v.statusText}</span>
       {nWin ? <button type="button" className="it" data-testid="ws-sb-windows" onClick={() => app.wsOpen('U02')}>{tr('ws.sb.windows', { n: nWin })}</button> : null}
