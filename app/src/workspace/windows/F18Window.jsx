@@ -8,6 +8,7 @@ import { peaksOf } from '../logic/calcCommands.js';
 import { referenceRows } from '../logic/levelBench.js';
 import { effectivePriorities, phasePriorities, mapUrgencyToPrior } from '../logic/priorityModel.js';
 import { startLevel } from '../logic/levelRun.js';
+import { otherVersions, canPrevious } from '../logic/prevVersion.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderVariableLoad } from '../../io/spider.js';
 import F18Limits from './F18Limits.jsx';
@@ -32,7 +33,8 @@ export default function F18Window({ api, close }) {
   const handle = React.useRef(null);
   const set = (patch) => setD(x => ({ ...x, ...patch }));
   const save = (rec = d) => api.setExt('F18', normalizeRcsOptions(rec));
-  const prevRun = app.spiderRunOf ? app.spiderRunOf(app.leveled) : null, m = rcsMethod(d.method, profile, { previous: !!prevRun });
+  const hasPrev = canPrevious(app, d, profile), m = rcsMethod(d.method, profile, { previous: hasPrev });
+  const versions = otherVersions(app), chosen = versions.find(c => c.id === d.previousVersion), pvCode = app._custom && app._custom.proj ? app._custom.proj.code : '';
   const levelNow = () => {
     save();
     setResult(null);
@@ -84,6 +86,7 @@ export default function F18Window({ api, close }) {
               extra: result.cancelled || result.timedOut ? t('ws.rcs.stopped', { n: result.variantsDone ?? result.iterations ?? '?', total: result.variantsTotal ?? '' }) : '',
             })}
             {result.status === 'ok' ? <> <Btn kind="link" onClick={() => api.open('F44')} data-testid="f18-open-f44">F44</Btn><Btn kind="link" onClick={() => api.open('F10')}>F10</Btn></> : null}
+            {result.status === 'ok' && result.limitWarnings ? <div className="c4-note c4-bad" role="alert" data-testid="f18-limit-warn">{t('ws.rcs.warn_limits', { n: result.limitWarnings.length, acts: result.limitWarnings.map(w => w.act + ' (' + w.limit + ')').join(', ') })}</div> : null}
           </Sec>
         ) : null}
         {page === 'method' ? (
@@ -91,7 +94,7 @@ export default function F18Window({ api, close }) {
             <div className="c4-stamp" data-testid="f18-active">{t('ws.algo.running', { name: t('ws.rcs.m_' + lc(d.method)), profile: t('ws.opts.prof_' + profile), engine: m.run || t('ws.c4.not_in_engine') })}</div>
             <div className="c4-note" data-testid="f18-budget-ours">{t('ws.rcs.budget_ours')}</div>
             {RCS_METHODS.map(k => {
-              const mm = rcsMethod(k, profile, { previous: !!prevRun });
+              const mm = rcsMethod(k, profile, { previous: hasPrev });
               return (
                 <label key={k} className="c4-row" style={{ cursor: 'pointer', alignItems: 'flex-start' }} data-testid={'f18-m-' + k}>
                   <input type="radio" checked={d.method === k} onChange={() => set({ method: k })} style={{ marginTop: 3 }} />
@@ -105,9 +108,13 @@ export default function F18Window({ api, close }) {
             })}
             {d.method === 'previous' ? (
               <div className="c4-grid" style={{ marginTop: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }} data-testid="f18-prev">
-                <label className="c4-field">{t('ws.rcs.pv_code')}<input value={app._custom && app._custom.proj ? app._custom.proj.code : ''} disabled /></label>
-                <label className="c4-field">{t('ws.rcs.pv_version')}<select disabled={!prevRun} title={prevRun ? '' : t('ws.c4.not_in_engine')}><option>{prevRun ? t('ws.rcs.pv_screen') : t('ws.rcs.pv_none')}</option></select></label>
-                <label className="c4-field">{t('ws.rcs.pv_storage')}<select disabled title={t('ws.c4.not_in_engine')}><option>{t('ws.rcs.pv_project')}</option></select></label>
+                <label className="c4-field">{t('ws.rcs.pv_code')}<input value={pvCode} disabled /></label>
+                <label className="c4-field">{t('ws.rcs.pv_version')}<select value={d.previousVersion || ''} onChange={(e) => set({ previousVersion: e.target.value ? +e.target.value : null })} data-testid="f18-prev-version">
+                  <option value="">{canPrevious(app, { previousVersion: null }, profile) ? t('ws.rcs.pv_screen') : t('ws.rcs.pv_none')}</option>
+                  {versions.map(c => <option key={c.id} value={c.id}>{c.label} · {c.cutoff_date}</option>)}
+                  {d.previousVersion && !chosen ? <option value={d.previousVersion}>{t('ws.rcs.pv_gone')}</option> : null}
+                </select></label>
+                <label className="c4-field">{t('ws.rcs.pv_storage')}<select disabled><option>{t('ws.rcs.pv_project')}</option></select></label>
               </div>
             ) : null}
             {d.method === 'previous' ? <div className="c4-note" data-testid="f18-prev-note">{t('ws.rcs.pv_note')}</div> : null}
@@ -135,7 +142,7 @@ export default function F18Window({ api, close }) {
             <Check checked={d.output.compare} onChange={(v) => set({ output: { ...d.output, compare: v } })} label={t('ws.rcs.o_compare')} sub={t('ws.rcs.o_compare_sub')} testid="f18-o-compare" />
             <Check checked={d.showReport} onChange={(v) => set({ showReport: v })} label={t('ws.rcs.show_report')} testid="f18-show-report" />
           </Sec>
-          <Sec title={t('ws.rcs.script')} testid="f18-script"><div className="c4-stamp">{rcsScriptLine(d)}</div></Sec>
+          <Sec title={t('ws.rcs.script')} testid="f18-script"><div className="c4-stamp">{rcsScriptLine(d, chosen ? { code: pvCode, ver: chosen.ver, storage: 'project' } : null)}</div></Sec>
         </>) : null}
         {page === 'prio' ? (<>
           <Sec title={t('ws.rcs.honours')} testid="f18-honours">
@@ -185,6 +192,8 @@ export default function F18Window({ api, close }) {
             <Check off checked={false} label={t('ws.rcs.no_interrupt')} sub={t('ws.c4.not_in_engine')} />
             <Check off={!spider} checked={d.minimizeParallel} onChange={(v) => set({ minimizeParallel: v })} label={t('ws.rcs.min_parallel')} sub={spider ? '' : t('ws.opts.spider_only')} testid="f18-min-parallel" />
             <Check off={!spider} checked={d.teams} onChange={(v) => set({ teams: v })} label={t('ws.rcs.teams_opt')} sub={spider ? t('ws.rcs.teams_note') : t('ws.opts.spider_only')} testid="f18-teams-opt" />
+            <Check off={!spider} checked={d.materials} onChange={(v) => set({ materials: v })} label={t('ws.rcs.mat_opt')} sub={spider ? t('ws.rcs.mat_note') : t('ws.opts.spider_only')} testid="f18-materials-opt" />
+            <Check off={!spider} checked={d.funding} onChange={(v) => set({ funding: v })} label={t('ws.rcs.fund_opt')} sub={spider ? t('ws.rcs.fund_note') : t('ws.opts.spider_only')} testid="f18-funding-opt" />
             <Check off checked label={t('ws.rcs.create_deps')} sub={t('ws.c4.always') + ' · ' + t('ws.rcs.create_deps_sub')} />
           </Sec>
           <F18Limits api={api} spider={spider} limits={d.limits} onChange={(limits) => { set({ limits }); save({ ...d, limits }); }} />

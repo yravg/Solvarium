@@ -18,7 +18,7 @@
 import { networkFromSpider } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
 import { spiderSummary } from './spiderFloats.js';
-import { readSpiderResourceModel, solveSpiderRsc, bestOfDispatchVariants, PRIORITY_FIELDS, rscDrag } from './spiderRsc.js';
+import { readSpiderResourceModel, solveSpiderRsc, bestOfDispatchVariants, PRIORITY_FIELDS, rscDrag, capacityAt } from './spiderRsc.js';
 import { spiderOptimize } from './spiderOptimize.js';
 import { dragMap } from './rscDragCore.js';
 import { wdBefore } from '../../engine/engine.js';
@@ -129,6 +129,7 @@ export function runSpiderLevel(project, o = {}) {
     return {
       ok: true, options, picked, variants, optimised, net, model, res, rows, links, unit, source: src, // source: what the drag workers rebuild the net from
       start: res.start, finish: res.finish, cpmFinish: res.cpm.finish,
+      limitWarnings: res.limitWarnings || [], // starts a stock or funding limit could not hold back for good (RCS-004, MAT-003)
       workingH: (pc.idx(res.finish) - pc.idx(res.start)) / U, // the levelled window in working hours of the project calendar
       cpmWorkingH: (pc.idx(res.cpm.finish) - pc.idx(res.start)) / U, // the same window of the unlevelled CPM
       summary, // { durPlanH, durPlanD, numDays ... } of the levelled plan
@@ -222,9 +223,10 @@ export function levelledForApp(project, run, { day0 }) {
   const makespan = Math.max(0, ...acts.map(a => F[a.id] ?? 0));
   const overloads = [];
   for (const r of project.resources) {
-    const u = usage[r.id], cap = (run.model.resources.get(r.id) || {}).capacity ?? r.cap; let runStart = -1, peak = 0;
+    const u = usage[r.id], m = run.model.resources.get(r.id); let runStart = -1, peak = 0;
+    const capOn = (t) => (m ? capacityAt(m, day0 + t * DAY) : r.cap); // the Number of that day: availability periods are whole days
     for (let t = 0; t <= makespan + 1; t++) {
-      const over = u[t] > cap + 1e-9;
+      const over = u[t] > capOn(t) + 1e-9;
       if (over && runStart < 0) { runStart = t; peak = u[t]; }
       if (over) peak = Math.max(peak, u[t]);
       if (!over && runStart >= 0) { overloads.push({ res: r.id, from: runStart, to: t, peak }); runStart = -1; }
