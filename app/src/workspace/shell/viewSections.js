@@ -13,3 +13,6 @@ registerViewSection({ id: 'w2-panels', order: 35, title: ({ t }) => t('ws.view.s
     { key: 'w2-dens', label: t('ws.hdr.compact'), on: h.density === 'compact', check: true, onClick: () => P.patch('header', { density: h.density === 'compact' ? 'comfortable' : 'compact' }) },
   ];
 } });
+
+// Units (Days · hh:mm · hh:mm:ss) moved here from the ribbon's context row; shown while a Spider or P6 file is open (display only, never recalculates)
+registerViewSection({ id: 'w2-units', order: 36, title: ({ t }) => t('ws.view.units'), items: ({ app, t }) => (app.unitsSwitchVals ? app.unitsSwitchVals(true) || [] : []).map(u => ({ key: 'units:' + u.key, label: u.label, on: u.on, check: true, onClick: u.onClick, disabled: u.off, reason: u.off ? t('ws.hdr.units_off') : undefined })) });

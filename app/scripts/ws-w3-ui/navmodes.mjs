@@ -15,9 +15,12 @@ export default async function navmodes(h) {
     await pg.waitForSelector(T('wq-bc-act'));
     const bc = await pg.locator(T('wq-strip')).boundingBox();
     ok(/A14 Steel frame A/.test(await pg.innerText(T('wq-bc-act'))) && bc.y >= hdr.y + hdr.height - 1, m + ': the breadcrumb shows below the header');
+    if (await pg.locator(T('rb-gtopts')).count()) await pg.click(T('rb-gtopts')); // the quick toggles live in the Gantt options popover (ribbon button in groups mode, the same action from the app in tabs mode)
+    else await app(() => window.__wsApp.setState({ gtOptsOpen: true }));
     await pg.click(T('wq-tg-days'));
     ok(await app(() => window.__wsApp.state.gantt.floatUnit) === 'd', m + ': a quick toggle works');
     await pg.click(T('wq-tg-days'));
+    await pg.keyboard.press('Escape');
     await pg.keyboard.press('Control+Alt+f');
     await pg.waitForSelector(T('wq-focus-pill'));
     ok(await pg.locator('.gtop').isHidden(), m + ': focus mode hides the header');
