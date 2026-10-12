@@ -150,6 +150,8 @@ jobs:
       # the Spider engine inside the app: edits that keep the Spider source live, the RSC run and its day-grid adapter, the parity card model, the Gantt columns, the saved profile
       - run: npm run test:spider-app
       - run: npm run test:sprj
+      # start vs finish milestone (P6 TT_Mile / TT_FinMile) on the day grid and in the XER export; Spider single Milestone checked on its probe exports (SKIP without them)
+      - run: npm run test:finmile
       # the chat agent on a Spider project answers from the Spider CPM / RSC plan the Gantt shows; every other project is byte-identical (golden hashes)
       - run: npm run test:agent-spider
       # P6 parity and the XML importers (no browser; fixture scans skip without AIRL_P6_DIR files)

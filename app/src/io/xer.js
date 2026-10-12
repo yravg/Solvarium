@@ -509,7 +509,7 @@ export function xerToProject(textOrParsed, opts = {}) {
   const project = {
     key: 'custom', name: proj.proj_short_name || 'XER import', unit: 'd', horizon, defaultCal: calInfo[defaultCalP6].id, calendars, resources,
     dataDate: dataDateIdx,
-    activities: activities.map(a => { const { p6, ...rest } = a; return rest; }),
+    activities: activities.map(a => { const { p6, ...rest } = a; return p6.type === 'TT_FinMile' ? { ...rest, msKind: 'finish' } : p6.type === 'TT_Mile' ? { ...rest, msKind: 'start' } : rest; }), // msKind: P6 TT_Mile / TT_FinMile survives the import (milestoneKind, XER export)
     dayCost: 0, deadlineWd: deadlineInfo.wd, deadlineSource: deadlineInfo.source, penaltyPerDay: 0, currency: currencyOf(px) || 'USD',
     schedOptions,
     ...(Object.keys(wbsNames).length ? { wbsNames } : {}),
