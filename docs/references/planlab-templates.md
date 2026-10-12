@@ -103,12 +103,70 @@ owner's rule stands: synthetic projects only, built in this repo.
 | Acceleration levers (shift, work week, crash) | partly covered by crash_advice | pack templates for second shift, extended week, crash cost |
 | Cost of waiting, EOT narrative, forensic windows | analysis intents exist, not offered as templates | pack templates routed to analysis |
 | Sample project types: offshore, refinery, road, high-rise, hospital, data centre, software | catalog has construction, PSPLIB, shipyard, surgery only | `projects/samples.js`: 7 synthetic read-only demos, two with a Spider source |
-| One template works on AIRL levelling and on a Spider project | no test of templates on a Spider project | `scripts/test-template-pack.mjs`: every template filled on every sample, routed, and run on both engines |
+| One template works on AIRL levelling and on a Spider project | no test of templates on a Spider project | `scripts/test-agent-templates.mjs` (`test:agent-templates`): every template filled on nine projects and routed; query, edit and generative templates also sent through `agentSend` on an AIRL-levelled sample and on a Spider RSC sample |
 
 Not copied: PlanLab client names, the viaduct XER, any owner schedule. Not offered: alerts and
 knowledge-base documents (no Solvarium feature behind them yet).
 
-## 5. Build notes
+## 5. Build notes (2026-10-13)
 
-Filled in with the final counts and files once the pack and the samples are merged (section below).
+### 5.1 Template pack
+
+- `app/src/agent/templatePack.js`: 69 templates in ten planner-job categories. Each has an id, a title, a prompt
+  (`text`) with placeholders, an expected `route` and a description. It is appended to `QUERY_TEMPLATES` in
+  `templates.js` (one catalogue: 73 older plus 69 = 142 ids) and its labels join `CATEGORY_LABELS`, so the
+  Templates popover and `allTemplateIds()` show it with no second list. The pack has no cues of its own, so
+  `classifyQuery()` on typed prompts is unchanged.
+- Categories (count): schedule change 9, delay and what-if 6, resources and levelling 7, critical path and float 8,
+  risk 6, cost 5, recovery and crash 6, DCMA and health 7, reporting 8, forensic 7.
+- Routes (count): query 23 (`matchQuery`, read-only), edit 13 (proposal card, Accept), generative 9 (scenario or
+  strategy table), analysis 24 (`analysisTools`, prompt without a `#` mention).
+- Placeholders: `{wbs}` the WBS phase with the most total duration and `{act}` the longest activity (both as `#`
+  mentions); `{actId}` / `{actName}` the same activity as plain text (analysis prompts must not carry a `#`);
+  `{res}` the most-used resource; `{pct}` 10. `fillTemplate(template, project)` returns `{ text, refs }`.
+- Not a template: PlanLab alerts and the knowledge base (no Solvarium feature behind them).
+
+### 5.2 Sample projects
+
+`app/src/projects/samples.js` builds seven synthetic projects in code (deterministic, the note starts with
+"Synthetic.", no file is read). `store.js` lists them on the Demos shelf as `sample-<key>` (read-only clone sources;
+`catalogProject` imports the module on first use).
+
+| Key | Project | Activities | Resources | Spider source |
+|---|---|---|---|---|
+| offshore | Offshore installation campaign (vessels, heavy lift, SIMOPS) | 80 | 7 | no |
+| refinery | Refinery turnaround | 121 | 9 | yes |
+| road | Highway upgrade | 69 | 8 | no |
+| tower | High-rise building (one tower crane) | 127 | 9 | yes |
+| hospital | Hospital fit-out | 64 | 9 | no |
+| datacentre | Data-centre build | 54 | 8 | yes |
+| software | Software release | 57 | 7 | no |
+
+All use FS, SS and FF links with lags (159 lagged links in total) and several working calendars. The three with a
+Spider source open on the Spider profile and run `runSpiderLevel` (Spider RSC); the other four are day-grid projects
+levelled with AIRL.
+
+### 5.3 Tests
+
+`node scripts/test-agent-templates.mjs` (`npm run test:agent-templates`; group `agent`, in FAST and in test.yml):
+
+1. the seven samples open through the Projects store, solve CPM, level with AIRL and replay to the same dates; the
+   Spider ones keep a fresh minute CPM and run Spider RSC on every activity;
+2. pack structure: unique ids, ten categories with at least four templates each, all four routes used, no emoji,
+   only the known placeholders, one catalogue;
+3. 69 templates on 9 projects (the seven samples, Riverside and the Spider demo road) = 621 route checks that mirror
+   the order of `state/agentChat.js` `agentSend`;
+4. execution: the 44 query / edit / generative templates (the order search `res-optimize` excepted, it polls on the
+   page timer) are sent through the real `agentSend` on an AIRL-levelled offshore sample and on a Spider RSC
+   refinery sample and must answer on their route. Analysis answers need the whole App, so they are covered by route.
+
+### 5.4 Wiring left to the owners of the Agent UI
+
+The pack already shows in the Templates popover as extra groups (id and description shown; a click sends
+`examples[0]`). Two optional wirings, in files owned by other agents:
+
+- `views/AgentTab.jsx` `TemplatesCard`: call `templateGroups(project)` instead of `templateGroups()` (add a `project`
+  prop) so a click sends a prompt already pointed at the open project's real phase, activity and resource. Without
+  it a click sends the text with its `{placeholders}`. Show `t.title` next to the id.
+- Dock starters: `packStarters(project)` returns one filled starter per category (`{ id, category, title, route, text }`).
 
