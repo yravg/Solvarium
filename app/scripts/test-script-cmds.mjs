@@ -469,6 +469,48 @@ console.log('real-export gate (AIRL_SPIDER_DIR, keys spider-rsc-*)');
   }
 }
 
+// ---------------------------------------------------------------- PROJMONITORDISTRIBUTE / CONSOLIDATE (FILES, JSON): one performance input file per phase manager, merged back with a conflict report
+await t('PROJMONITORDISTRIBUTEFILES / CONSOLIDATEFILES: a file per phase manager, the returns merged, conflicts and refusals reported', () => {
+  const proj = upd(chain(), 'D', { wbs: 'Fit' }), INC = 'PROJMONITORINCLUDE (START : 15/07/2024, FINISH : 22/07/2024);\n'; // table: A (0-5), B (5-9), D (0-5); C starts on day 9, after the period
+  const { fs, s } = sess(proj, { code: 'P' });
+  const r = s.run(INC + 'SETFILEEXPIMP (MONITOR : out/);\nPROJMONITORDISTRIBUTEFILES ();');
+  eq([r.exit, fs.list().filter(f => f.startsWith('out/'))], [0, ['out/P_M1_Build_monit.txt', 'out/P_M2_Fit_monit.txt']], 'one text file per phase manager: Build is M1, Fit is M2');
+  eq(fs.text('out/P_M1_Build_monit.txt').split('\r\n').filter(Boolean), ['Level\tCode\tName\tVolPlan\tVolDone\tVolRest\tDurDone\tDurRest\tFin', '1\tA\tAct A\t5\t0\t5\t0\t5\t2024-07-19', '1\tB\tAct B\t4\t0\t4\t0\t4\t2024-07-23'], 'M1 holds only its phase: A and B, with the Spider columns');
+  eq(fs.text('out/P_M2_Fit_monit.txt').split('\r\n').filter(Boolean).slice(1), ['1\tD\tAct D\t5\t0\t5\t0\t5\t2024-07-19'], 'M2 holds D');
+  const fill = (path, edit) => fs.writeFile(path, fs.text(path).split('\r\n').map(l => { const c = l.split('\t'); return c[1] && edit[c[1]] ? (c[4] = edit[c[1]], c.join('\t')) : l; }).join('\r\n'));
+  fill('out/P_M1_Build_monit.txt', { A: 5, B: 2 }); fill('out/P_M2_Fit_monit.txt', { D: 2 });
+  const c = s.run('SETFILEEXPIMP (MONITOR : out/);\nPROJMONITORCONSOLIDATEFILES ();\nPROJMONITORAPPLY ();'), cons = rep(c, 'PROJMONITORCONSOLIDATEFILES').consolidate;
+  eq([c.exit, cons.files, cons.rows, cons.refused.length, cons.conflicts.length], [0, 2, 3, 0, 0], 'two files, three rows merged, nothing refused, no conflict');
+  const a = (id) => s.state.project.activities.find(x => x.id === id);
+  eq([a('A').status, a('B').status, a('B').remain, a('D').status, a('D').remain], ['Complete', 'Active', 2, 'Active', 3], 'applied through PROJMONITORAPPLY: A done, B 2 of 4 = 2 wd left, D 2 of 5 = 3 wd left');
+  // a second return of the Build phase that disagrees on A, a row of another phase, an unknown activity and a bad volume
+  fs.writeFile('out/P_M1_Zcopy_monit.txt', fs.text('out/P_M1_Build_monit.txt').split('\r\n').map(l => { const c = l.split('\t'); if (c[1] === 'A') c[4] = '3'; return c.join('\t'); }).join('\r\n') + '1\tD\tAct D\t5\t1\t4\t0\t5\t2024-07-19\r\n1\tZ9\tNo such\t5\t1\t4\t0\t5\t2024-07-19\r\n1\tB\tAct B\t4\tx\t4\t0\t4\t2024-07-23\r\n');
+  const d = s.run('SETFILEEXPIMP (MONITOR : out/);\nPROJMONITORCONSOLIDATEFILES ();'), k = d.reports.filter(y => y.command === 'PROJMONITORCONSOLIDATEFILES').pop().consolidate; // the session keeps the reports of its earlier runs
+  eq([d.exit, k.files, k.rows], [1, 3, 3], 'three files now, still three rows; the run warns (exit 1)');
+  eq(k.conflicts.map(x => [x.code, x.kept, x.dropped]), [['A', 'P_M1_Build_monit.txt', 'P_M1_Zcopy_monit.txt']], 'A returned twice with different figures: the first file is kept, the conflict is named');
+  eq(k.refused.map(x => x.code + ':' + x.reason.split(' ')[0]), ['D:outside', 'Z9:unknown', 'B:VolDone'], 'a row outside the phase of M1, an unknown activity and a non-numeric VolDone are refused and reported');
+  ok(/outside the phase/.test(msg(d)) && /conflict/.test(msg(d)), 'the log carries both');
+});
+
+await t('PROJMONITORDISTRIBUTEJSON / CONSOLIDATEJSON and the bare commands; a manager with no return is named', () => {
+  const proj = upd(chain(), 'D', { wbs: 'Fit' }), INC = 'PROJMONITORINCLUDE (START : 15/07/2024, FINISH : 22/07/2024);\n';
+  const { fs, s } = sess(proj, { code: 'P' });
+  eq(s.run(INC + 'SETFILEEXPIMP (MONITOR : js/);\nPROJMONITORDISTRIBUTEJSON ();').exit, 0, 'DISTRIBUTEJSON runs');
+  const j = JSON.parse(fs.text('js/P_M2_Fit_monit.json'));
+  eq([fs.list().filter(f => f.startsWith('js/')).length, j.manager, j.period, j.rows.map(x => [x.code, x.volPlan, x.volDone])], [2, { id: 'M2', phase: 'Fit' }, { from: '2024-07-15', to: '2024-07-22' }, [['D', 5, 0]]], 'a JSON file per manager with its period and rows');
+  const m1 = JSON.parse(fs.text('js/P_M1_Build_monit.json')); m1.rows.find(x => x.code === 'B').volDone = 2; fs.writeFile('js/P_M1_Build_monit.json', JSON.stringify(m1));
+  // only the Build return comes back: a new session on a file system that holds just that file
+  const only = memFs({ 'js/P_M1_Build_monit.json': fs.text('js/P_M1_Build_monit.json') }), s2 = sess(proj, { code: 'P', fs: only }).s;
+  const c = s2.run(INC + 'SETFILEEXPIMP (MONITOR : js/);\nPROJMONITORCONSOLIDATEJSON ();\nPROJMONITORAPPLY ();'), k = rep(c, 'PROJMONITORCONSOLIDATEJSON').consolidate;
+  eq([c.exit, k.files, k.rows, k.missing], [1, 1, 2, ['M2 (Fit)']], 'one file back: the missing manager is named in a warning');
+  eq(s2.state.project.activities.find(x => x.id === 'B').remain, 2, 'B 2 of 4 applied from the JSON return');
+  // the bare command writes the text files (ASSUMED: the document form is not produced by the session)
+  const b = sess(proj, { code: 'P' }); b.s.run(INC + 'SETFILEEXPIMP (MONITOR : t/);\nPROJMONITORDISTRIBUTE ();');
+  eq(b.fs.list(), ['t/P_M1_Build_monit.txt', 't/P_M2_Fit_monit.txt'], 'PROJMONITORDISTRIBUTE writes the text files');
+  eq(sess(proj).s.run('SETFILEEXPIMP (MONITOR : nothing/);\nPROJMONITORCONSOLIDATE ();').exit, 2, 'CONSOLIDATE with no returned file is an error');
+  eq(['PROJMONITORDISTRIBUTE', 'PROJMONITORDISTRIBUTEFILES', 'PROJMONITORDISTRIBUTEJSON', 'PROJMONITORCONSOLIDATE', 'PROJMONITORCONSOLIDATEFILES', 'PROJMONITORCONSOLIDATEJSON'].map(n => entryOf(n).status), Array(6).fill('implemented'), 'the registry lists all six as implemented');
+});
+
 // ---------------------------------------------------------------- end
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);
