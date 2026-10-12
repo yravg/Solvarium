@@ -270,7 +270,10 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     const code = String(a.Code), dph = String(a.DPH || (a.DurPlan !== undefined ? 'Duration' : 'Milestone'));
     const cal = calOfAct(a);
     const cancelled = bs.cancelled.has(code);
-    const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : a.DurPlan !== undefined && a.DurPlan !== '' ? nm(a.DurPlan) : a.DurPlanD === undefined ? prodH(a) : nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8);
+    // A Productivity activity is calculated in DAYS: its dates follow DurPlanD x MeanWorkDay when both are stored, DurPlan (hours, a display value Spider writes a few seconds
+    // short, probe cpm_v2_check 1km_road ct1 / ct2: 32.43222 h against 3.24325 d = 32.4325 h) is only the fallback. ASSUMED for the other duration types (kept on DurPlan).
+    const prodDays = dph === 'Productivity' && a.DurPlanD !== undefined && a.DurPlanD !== '';
+    const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : prodDays ? nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8) : a.DurPlan !== undefined && a.DurPlan !== '' ? nm(a.DurPlan) : a.DurPlanD === undefined ? prodH(a) : nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8);
     const factS = ms(a.FactStart), factF = ms(a.FactFin);
     let status = 'NotStart', actStart = null, actEnd = null, durU = Math.round(durH * U);
     const timed = dph === 'Duration' || dph === 'Productivity';
@@ -333,13 +336,18 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     };
     const lc = known(l.Calen) || projCalCode;
     const first = lagHours(nm(l.Lag), String(l.LagUnit || 'Hour'), l.LagType, lc, type === 'FF' || type === 'SF' ? sc : pc, type === 'SS');
-    links.push({ from: a, to: b, type, lag: Math.round(first.lagH * U), cal: calFor([lc]), ...(first.fromRem ? { fromRem: true } : {}), ...(first.volLag ? { volK: first.volLag.k, volRef: type === 'FF' || type === 'SF' ? b : a } : {}) });
-    // double link (f_Double = Yes): a second relationship of the same type whose lag (f_LagType2 / f_Lag2 / f_LagUnit2 / f_Calen2) refers to the
-    // SUCCESSOR; it schedules as a second constraint on the pair and the later implied date wins (SP-05-22, SP-06-13; F15)
+    let lagH = first.lagH, vol = first.volLag && { k: first.volLag.k, ref: type === 'FF' || type === 'SF' ? b : a };
+    // double link (f_Double = Yes; probe CPM27_double_lag, doc "P2 not earlier than P1"): P1 = predecessor anchor + first lag; P2 = the successor's own
+    // anchor point + the second lag (f_LagType2 / f_Lag2 / f_LagUnit2 / f_Calen2); P2 >= P1. The pair has ONE constraint, not two: the plain
+    // link is NOT enforced (CPM27: B starts a day before A's finish). FS / SS: succ start = P1 - lag2. FF / SF: succ finish = P1 + lag2.
+    // ASSUMED: the sign for FF / SF (mirror of FS / SS, no export has one), and a second lag in another calendar counts in the link calendar.
+    // A volume lag keeps scaling with its reference (DRAG) only when the other lag is zero.
     if (String(l.f_Double) === 'Yes') {
-      const lc2 = known(l.f_Calen2) || lc, second = lagHours(nm(l.f_Lag2), String(l.f_LagUnit2 || 'Hour'), l.f_LagType2 || 'Time', lc2, sc);
-      links.push({ from: a, to: b, type, lag: Math.round(second.lagH * U), cal: calFor([lc2]), double: true, ...(second.volLag ? { volK: second.volLag.k, volRef: b } : {}) });
+      const lc2 = known(l.f_Calen2) || lc, second = lagHours(nm(l.f_Lag2), String(l.f_LagUnit2 || 'Hour'), l.f_LagType2 || 'Time', lc2, sc), sg = type === 'FS' || type === 'SS' ? -1 : 1;
+      vol = first.volLag && !second.lagH ? vol : second.volLag && !first.lagH ? { k: sg * second.volLag.k, ref: b } : null;
+      lagH += sg * second.lagH;
     }
+    links.push({ from: a, to: b, type, lag: Math.round(lagH * U), cal: calFor([lc]), ...(first.fromRem ? { fromRem: true } : {}), ...(vol ? { volK: vol.k, volRef: vol.ref } : {}) });
   }
   const hasSucc = new Uint8Array(tasks.length), hasPred = new Uint8Array(tasks.length);
   for (const l of links) { hasSucc[l.from] = 1; hasPred[l.to] = 1; }
