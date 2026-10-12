@@ -205,7 +205,7 @@ function stageSegs(c, w, dd, stg) {
     const len = k === stg.length - 1 ? left : Math.round(work * x.pct / 100);
     left -= len;
     const ss = len > 0 ? segmentsOf(c, c.startAt(pos), len) : [];
-    if (ss.length && k && stg[k - 1].lag > 0) gaps.push({ from: segs[segs.length - 1][1], to: ss[0][0], by: [], planned: true });
+    if (ss.length && segs.length && k && stg[k - 1].lag > 0) gaps.push({ from: segs[segs.length - 1][1], to: ss[0][0], by: [], planned: true });
     for (const s of ss) { const p = segs[segs.length - 1]; if (p && p[1] === s[0]) p[1] = s[1]; else segs.push([s[0], s[1]]); }
     pos += len + x.lag;
   });
@@ -389,7 +389,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     return { fixed, ordered, volume: d.volume };
   };
   // the overlap rule (Spider, CAL-002: an activity with a team works where its calendar and the resource calendars are open; no common working time aborts): the calendar of a
-  // team that is used (maxTeams kept) joins the activity calendar. ASSUMED: the team calendars of F51 join like resource calendars, whatever the F03 overlap option says.
+  // team that is used (maxTeams kept) joins the activity calendar. The team calendars of F51 join like resource calendars: the F03 overlap option (activity / code) applies to them too (net.calWith).
   for (let i = 0; o.teams && i < n; i++) {
     const tm = tasks[i].status !== 'Complete' && durOf(i) > 0 ? teamsOf(tasks[i].code) : null; if (!tm) continue;
     let key = tasks[i].cal; const codes = [];
@@ -484,9 +484,10 @@ export function solveSpiderRsc(net, model, opts = {}) {
     S[i] = start; F[i] = finish; done[i] = 1; left--; order.push(i);
     if (dd > 0) floorS = start;
     if (tm) {
-      // ASSUMED (fixed shared duration): a team gets rate x window, rate = member units x productivity (1 when none); with a percentage on every team (F51 manual rule) the percentage; no window, no volume
+      // Share rule of F51 teamModel (crews.js): the percentage on every team (manual rule), else rate / total rate, rate = member units x productivity. ASSUMED: productivity 1 when none (F51 reports no-prod),
+      // and a team whose lag reaches the finish works no hours, so it takes no volume (the duration is fixed here, F51 derives it from the volume)
       const man = tm.ordered.every(x => x.share >= 0) && tm.ordered.some(x => x.share > 0);
-      const w1 = tm.ordered.map(x => { const win = Math.max(dd - (x.lag > 0 ? x.lag : 0), 0); return win > 0 ? (man ? x.share : (x.members || []).reduce((q, m) => q + (m.units > 0 ? m.units : 1) * (m.prod > 0 ? m.prod : 1), 0) * win) : 0; }), tot = w1.reduce((q, v) => q + v, 0);
+      const w1 = tm.ordered.map(x => { const win = Math.max(dd - (x.lag > 0 ? x.lag : 0), 0); return win > 0 ? (man ? x.share : (x.members || []).reduce((q, m) => q + (m.units > 0 ? m.units : 1) * (m.prod > 0 ? m.prod : 1), 0)) : 0; }), tot = w1.reduce((q, v) => q + v, 0);
       teamInfo[i] = tm.ordered.map((x, k) => ({ id: x.id, lag: x.lag > 0 ? x.lag : 0, start: x.lag < dd ? c.startAt(w + (x.lag > 0 ? x.lag : 0)) : null, finish, members: (x.members || []).map(m => m.res), ...(tm.volume > 0 && tot > 0 ? { share: tm.volume * w1[k] / tot } : {}) }));
     }
     assigned[i] = dd > 0 ? chosen : []; // what the activity books: its fixed demands, the members of a crew and the member of each skill pool Spider's rule picked
