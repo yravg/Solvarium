@@ -725,6 +725,61 @@ await t('F74 notice triggers: start / finish rules make pending notices only (W-
   eq(AC.runNoticeRules(m.org, proj, cpm, 4, 'a', 21).created.length, 0, 'a sent notice is never recreated');
 });
 
+await t('F74 areas and GRP-002 distribution / consolidation previews (stored data, nothing sent)', () => {
+  // Rules (SchedMate's own; the Spider PRD gives no wire format): distribution goes to a user's address OUT, consolidation comes from address IN. A user with notify off, no valid address, or
+  // (consolidation) no write right anywhere is skipped with the reason. Distribution is the user's visible nodes, or the whole plan when sendWhole is on (then `exposes` counts the activities the user cannot see).
+  // Conflict report: a node where two or more users that would be consolidated can write the schedule. An area = conditions on activity fields (= <> < <= > >=); an unknown field matches nothing and is named.
+  const proj = { activities: [{ id: 'X', name: 'Dig', dur: 3, wbs: 'N1' }, { id: 'Y', name: 'Pour', dur: 9, wbs: 'N2' }, { id: 'Z', name: 'Done', dur: 5, wbs: 'N1' }] };
+  const mk = (o) => ({ ...AC.newOrg('H'), ...o });
+  const org = mk({ users: [
+    { id: 'a', name: 'A', email: 'a@h.example', role: 'admin', addressOut: 'a-out@h.example', addressIn: 'a-in@h.example' },
+    { id: 'b', name: 'B', email: 'b@h.example', role: 'planner', addressOut: 'b-out@h.example', addressIn: 'b-in@h.example' },
+    { id: 'c', name: 'C', email: 'c@h.example', role: 'viewer', addressOut: 'c-out@h.example', sendWhole: true },
+    { id: 'd', name: 'D', email: 'd@h.example', role: 'viewer', addressOut: 'd-out@h.example', notify: false },
+    { id: 'e', name: 'E', email: 'e@h.example', role: 'planner' },
+    { id: 'f', name: 'F', email: 'f@h.example', role: 'viewer', addressOut: 'bad address' }],
+    grants: [{ user: 'c', node: 'N2', group: '*', level: 'none' }, { user: 'b', node: 'N2', group: '*', level: 'none' }] });
+  const dp = AC.distributionPreview(org, proj), by = (id) => dp.find(r => r.id === id);
+  eq(dp.map(r => r.id + ':' + r.status), ['a:send', 'b:send', 'c:send', 'd:skip', 'e:skip', 'f:skip'], 'distribution: who would get a package');
+  eq([by('a').nodes, by('a').activities, by('b').nodes, by('b').activities], [['N1', 'N2'], 3, ['N1'], 2], 'part = the nodes the user sees');
+  eq([by('c').scope, by('c').activities, by('c').exposes], ['whole', 3, 1], 'send whole = the full plan, and exposes counts what the user cannot see (N2)');
+  eq([by('d').reason, by('e').reason, by('f').reason], ['notify is off', 'no address out', 'address out is not valid'], 'skip reasons');
+  eq(by('a').to, 'a-out@h.example', 'the preview shows the target address (stored data, shown to the admin only)');
+  const cp = AC.consolidationPreview(org, proj);
+  eq(cp.users.map(r => r.id + ':' + r.status + (r.reason ? ':' + r.reason : '')), ['a:receive', 'b:receive', 'c:skip:no address in', 'd:skip:no address in', 'e:skip:no address in', 'f:skip:no address in'], 'consolidation: who would be read back');
+  eq(cp.users[1].nodes, ['N1'], 'a planner merges back only into nodes with write');
+  eq(cp.conflicts, [{ node: 'N1', users: ['a', 'b'] }], 'conflict report: N1 is writable by both receiving users (N2 only by a)');
+  const ro = AC.consolidationPreview(mk({ users: [{ id: 'v', name: 'V', email: 'v@h.example', role: 'viewer', addressIn: 'v@h.example' }] }), proj);
+  eq(ro.users[0].reason, 'no write right', 'a viewer with an address in is skipped: nothing to merge back');
+  // recording: stored stamps and a log row, only for eligible users, planner / admin only
+  const rec = AC.recordDistribution(org, 'sent', ['a', 'b'], proj, 'a', Date.parse('2024-08-12T09:30:00Z'));
+  eq([rec.ok, rec.org.users[0].lastSent, rec.org.users[1].lastSent, rec.org.distributions.length, rec.org.audit.slice(-1)[0].action], [true, '2024-08-12T09:30', '2024-08-12T09:30', 1, 'distribution'], 'sent stamps the users and logs one row');
+  ok(!/@/.test(JSON.stringify(rec.org.distributions)) && !/@/.test(rec.org.audit.slice(-1)[0].detail) && !rec.org.mail.length, 'no address in the log or audit, nothing mailed');
+  eq(AC.recordDistribution(org, 'sent', ['d'], proj, 'a', 1).status, 400, 'a skipped user cannot be recorded as sent');
+  eq(AC.recordDistribution(org, 'received', ['c'], proj, 'a', 1).status, 400, 'nor as received');
+  eq(AC.recordDistribution(org, 'sent', ['a'], proj, 'c', 1).status, 403, 'a viewer cannot record');
+  eq(AC.recordDistribution(org, 'later', ['a'], proj, 'a', 1).status, 400, 'kind is sent or received');
+  eq(AC.recordDistribution(org, 'received', ['b'], proj, 'a', Date.parse('2024-08-13T10:00:00Z')).org.users[1].lastReceived, '2024-08-13T10:00', 'received stamps lastReceived');
+  // areas
+  const ar = AC.setArea(org, { code: 'LONG', name: 'Long work', conds: [{ field: 'dur', cond: '>=', bound: 5 }, { field: 'wbs', cond: '=', bound: 'N1' }] }, 'a', 7);
+  eq([ar.ok, ar.org.areas.length, ar.org.audit.slice(-1)[0].action], [true, 1, 'area'], 'admin adds an area, audited');
+  eq(AC.setArea(org, { code: 'LONG', conds: [] }, 'b', 7).status, 403, 'only an admin');
+  eq(AC.setArea(org, { code: '', conds: [] }, 'a', 7).status, 400, 'a code is required');
+  eq(AC.setArea(org, { code: 'Q', conds: [{ field: 'dur', cond: '~', bound: 1 }] }, 'a', 7).status, 400, 'an unknown condition is refused');
+  eq(AC.setArea(org, { code: 'Q', conds: [{ field: 'dur', cond: '>', bound: 'x' }] }, 'a', 7).status, 400, 'a numeric comparison needs a number');
+  const ax = AC.setArea(ar.org, { code: 'LONG', name: 'Long 2', conds: [{ field: 'dur', cond: '>', bound: 8 }] }, 'a', 8);
+  eq([ax.org.areas.length, ax.org.areas[0].name], [1, 'Long 2'], 'same code replaces');
+  const withUnk = AC.setArea(ar.org, { code: 'EXP', name: 'Expenses', conds: [{ field: 's_sum_E', cond: '<=', bound: 100 }] }, 'a', 9).org;
+  const rep = AC.areaReport(withUnk, proj);
+  eq(rep.map(r => [r.code, r.activities, r.nodes, r.unknown]), [['LONG', 1, ['N1'], []], ['EXP', 0, [], ['s_sum_E']]], 'area report: Z is the only long N1 activity; an unknown field matches nothing and is named');
+  eq(rep[0].users.map(u => u.id + ':' + u.sees), ['a:1', 'b:1', 'c:1', 'd:1', 'e:1', 'f:1'], 'who sees the area activities (hidden nodes count 0)');
+  const hidden = AC.areaReport(AC.setArea(org, { code: 'P', conds: [{ field: 'name', cond: '=', bound: 'Pour' }] }, 'a', 1).org, proj)[0];
+  eq(hidden.users.filter(u => u.sees === 0).map(u => u.id), ['b', 'c'], 'b and c are denied N2, so they see none of the Pour area');
+  eq(AC.nodeGrants(org), [{ node: 'N2', grants: [{ user: 'c', group: '*', level: 'none' }, { user: 'b', group: '*', level: 'none' }] }], 'per-node grants listed by node');
+  eq([AC.removeArea(ax.org, 'LONG', 'a', 9).org.areas.length, AC.removeArea(ax.org, 'LONG', 'b', 9).status, AC.removeArea(ax.org, 'NOPE', 'a', 9).status], [0, 403, 404], 'remove: admin only, unknown 404');
+  eq(org.areas, undefined, 'the input org is never mutated');
+});
+
 await t('F74 export encryption: AES-GCM with a PBKDF2 key, the passphrase is never stored (SP-04-16)', async () => {
   const X = await import('../src/workspace/logic/exportCrypt.js');
   eq(X.checkPassphrase('short').ok, false, 'a passphrase of 7 characters is refused');
