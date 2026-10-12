@@ -66,9 +66,9 @@ Columns: id, missing against PRD, model or engine that exists, size.
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-09 | Structure by formula (`ByFormula`), `RespStruct`, `f_UseFilter` | `formula.js`, `structures.js` byFields | M |
-| W-10 | One node per structure per activity; Spider `wbs_obj` allows several parents | `structures.js` | M |
-| W-11 | PBS lives in F75 `ext.F75`, not a selectable structure in the selector bar (not verified) | F75 | M |
+| W-09 | Structure by formula (`ByFormula`), `RespStruct`, `f_UseFilter` | `formula.js`, `structures.js` byFields. DONE (parity/structs): ByFormula, f_UseFilter, RespStruct main flag; test:parity-structs. Semantics marked ASSUMED in structures.js | M |
+| W-10 | One node per structure per activity; Spider `wbs_obj` allows several parents | `structures.js`. DONE (parity/structs): Spider keeps one parent per structure; import keeps the first and warns | M |
+| W-11 | PBS lives in F75 `ext.F75`, selectable in the selector bar as struct_pbs since parity/structs (read-only tree, projects as objects) | F75 | M |
 
 ### F32 Cost components, F58 Cost centres
 

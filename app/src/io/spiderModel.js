@@ -5,6 +5,7 @@ import { seedModel } from '../workspace/logic/costModel.js';
 import { emptyMaterials } from '../workspace/logic/materials.js';
 import { spiderOrg, spiderProgramme } from './spiderOrg.js';
 import { emptyFunding } from '../workspace/logic/finance.js';
+import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
 
 export const MODEL_EXT_MAX_CHARS = 400000;
 
@@ -175,20 +176,30 @@ export function spiderModelExt(sp, project) {
     ext.F51 = { v: 1, teams }; mark('teams'); imported.push('teams');
   }
 
-  // ---- structures (F21): OBS / RBS / MBS besides the WBS
-  const structures = [];
-  for (const [pre, type] of [['obs', 'OBS'], ['rbs', 'RBS'], ['mbs', 'MBS']]) {
-    const heads = rowsOf(sp, pre), conts = rowsOf(sp, pre + 'Cont'), objs = rowsOf(sp, pre + 'Objects');
+  // ---- structures (F21): OBS / RBS / MBS and the WBS besides the main one (the main WBS is read into the activities' own phases)
+  const structures = [], mainWbs = mainWbsCode(sp);
+  for (const [pre, type] of [['obs', 'OBS'], ['rbs', 'RBS'], ['mbs', 'MBS'], ['wbs', 'WBS']]) {
+    const heads = rowsOf(sp, pre).filter(h => pre !== 'wbs' || str(h.Code) !== mainWbs), conts = rowsOf(sp, pre + 'Cont'), objs = rowsOf(sp, pre + 'Objects');
     if (!conts.length && !objs.length) continue;
-    for (const h of heads.length ? heads : [{ Code: 'struct_main', Name: type }]) {
+    for (const h of heads.length ? heads : pre === 'wbs' ? [] : [{ Code: 'struct_main', Name: type }]) {
       const sc = str(h.Code), code = 'struct_' + pre + (heads.length > 1 ? '_' + safe(sc) : ''), stack = [], nodes = [];
       for (const r of conts.filter(c => str(c.StructCode) === sc)) {
         const lvl = num(r.Level, stack.length + 1); stack.length = Math.max(0, Math.min(stack.length, lvl - 1));
         nodes.push({ code: str(r.Code), name: str(r.Name, r.Code), parent: stack.length ? stack[stack.length - 1] : null, objs: [] }); stack[lvl - 1] = str(r.Code);
       }
       const byCode = new Map(nodes.map(n => [n.code, n]));
-      for (const o of objs.filter(c => str(c.StructCode) === sc)) { const n = byCode.get(str(o.ParentCode)); if (n) n.objs.push(str(o.ObjCode)); }
-      if (nodes.length) structures.push({ code, name: str(h.Name, type), type, kind: 'manual', nodes });
+      // Spider keeps an object once per structure ("included more than once! It will be excluded"): ASSUMED the first parent stays, the repeats are named
+      const seenObj = new Set(), dup = [];
+      for (const o of objs.filter(c => str(c.StructCode) === sc)) {
+        const n = byCode.get(str(o.ParentCode)); if (!n) continue;
+        if (seenObj.has(str(o.ObjCode))) { dup.push(str(o.ObjCode)); continue; }
+        seenObj.add(str(o.ObjCode)); n.objs.push(str(o.ObjCode));
+      }
+      const name = str(h.Name, type), byFormula = yes(h.ByFormula, false), useFilter = yes(h.f_UseFilter, false);
+      if (dup.length) warnings.push(`${pre}Objects: ${dup.length} objects are included more than once (several parents) in the structure ${name}, the first parent is kept (${dup.slice(0, 5).join(', ')}${dup.length > 5 ? ', ...' : ''})`);
+      // the nodes are kept as Spider exported them; rebuilding them from the formula or the filter needs Spider's own field and filter definitions
+      if (byFormula || useFilter) warnings.push(`${pre}: the structure ${name} is built by ${byFormula ? 'formula' : 'filter'} in Spider, it is kept as the exported nodes`);
+      if (nodes.length) structures.push({ code, name, type, kind: 'manual', nodes, ...(yes(h.RespStruct, false) ? { main: true } : {}), ...(byFormula || useFilter ? { spider: { byFormula, useFilter, filterCode: str(h.f_FilterCode), fieldCodes: str(h.FieldCodes) } } : {}) });
     }
   }
   if (structures.length) { ext.F21 = { structures }; mark('obs', 'obsCont', 'obsObjects', 'rbs', 'rbsCont', 'rbsObjects', 'mbs', 'mbsCont', 'mbsObjects'); imported.push('obs'); }
