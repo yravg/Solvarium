@@ -47,7 +47,8 @@ export function setStages(project, id, stages) {
   return { project: mirror(project, p, id) };
 }
 export function setOptions(project, opt) {
-  const v = { mode: ['off', 'allow', 'restrict'].includes(opt.mode) ? opt.mode : 'off', restrictH: n(opt.restrictH) };
+  // minChunk / minChunkUnit: the project-wide "continuous performance not less than" (Spider WORKMIN); the larger of it and the activity's applies
+  const v = { mode: ['off', 'allow', 'restrict'].includes(opt.mode) ? opt.mode : 'off', restrictH: n(opt.restrictH), ...(n(opt.minChunk) > 0 ? { minChunk: n(opt.minChunk), minChunkUnit: opt.minChunkUnit === 'Day' ? 'Day' : 'Hour' } : {}) };
   const p = { ...project, ext: { ...(project.ext || {}), F69: { ...((project.ext || {}).F69 || {}), options: v } } };
   if (!p.spiderSource) return { project: p };
   const src = cloneSrc(p.spiderSource);

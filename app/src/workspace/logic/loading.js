@@ -109,22 +109,24 @@ export function overloadReportMd(model, { project = '', view = 'unleveled', stam
 }
 
 // ------------------------------------------------------------------------------------------------------------ cost and package roll-up
-/** working days of an activity placed at day s (day-grid calendars; the engine's own rule) */
-export function occupiedDays(project, a, s, dur = a.dur) {
+/** working days of an activity placed at day s (day-grid calendars; the engine's own rule); pieces = res.pieces of a levelled plan */
+export function occupiedDays(project, a, s, dur = a.dur, pieces = null) {
   const cal = project.calendars[a.cal || project.defaultCal], out = [];
   if (!cal || dur <= 0) return out;
+  const pc = pieces && pieces[a.id]; // P1: an activity the day-grid levelling split works on the working days of its pieces [s, f), not on the pauses
+  if (pc) return cal.workList.filter(t => pc.some(([x, y]) => t >= x && t < y));
   const i = cal.firstIdxAtOrAfter[Math.max(0, Math.min(s, cal.horizon))];
   for (let k = 0; k < dur && i + k < cal.workList.length; k++) out.push(cal.workList[i + k]);
   return out;
 }
 /** cost per day: the cost of each assignment (hours x cost per hour, resModel rows) spread evenly over the working days of its activity in the plan */
-export function costSeries(project, rows, S, span, resourceIds = null) {
+export function costSeries(project, rows, S, span, resourceIds = null, pieces = null) {
   const series = new Float32Array(span + 1), byAct = new Map(project.activities.map(a => [a.id, a]));
   const perAct = new Map();
   for (const r of rows) { if (resourceIds && !resourceIds.has(r.code) && !(r.members && r.members.some(m => resourceIds.has(m.res)))) continue; perAct.set(r.act, (perAct.get(r.act) || 0) + r.cost); }
   for (const [id, cost] of perAct) {
     const a = byAct.get(id); if (!a || S[id] === undefined) continue;
-    const days = occupiedDays(project, a, S[id]); if (!days.length) continue;
+    const days = occupiedDays(project, a, S[id], a.dur, pieces); if (!days.length) continue;
     const per = cost / days.length;
     for (const t of days) if (t <= span) series[t] += per;
   }
@@ -138,11 +140,11 @@ export function userFieldKeys(project) {
   return [...m.values()];
 }
 /** a numeric user field summed by period: each activity's value spread evenly over its working days in the plan (S = day each activity starts) */
-export function userFieldSeries(project, key, S, span) {
+export function userFieldSeries(project, key, S, span, pieces = null) {
   const series = new Float32Array(span + 1);
   for (const a of project.activities) {
     const v = a.uf && +a.uf[key]; if (!Number.isFinite(v) || !v || S[a.id] === undefined) continue;
-    const days = occupiedDays(project, a, S[a.id]); if (!days.length) continue;
+    const days = occupiedDays(project, a, S[a.id], a.dur, pieces); if (!days.length) continue;
     for (const t of days) if (t <= span) series[t] += v / days.length;
   }
   return series;
