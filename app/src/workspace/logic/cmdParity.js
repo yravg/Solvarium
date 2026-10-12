@@ -1,6 +1,6 @@
 // Script commands that were stubs or unsupported (PRD §17, SCR-003): the handlers bound into the headless session (cmdSession.js).
 // Each one calls the module a window already uses (eva.js, control.js, trendTable.js, ...), never a second calculation. The session hands in `a`, its helpers and state:
-//   a: { S, E, cfg, cur, edit, openProject, calcSched, fail, dayOf, dateOfDay, dayFinish, readB, readDirB, readText, writeB, joinPath, planReport, r2 }
+//   a: { S, E, cfg, cur, edit, openProject, calcSched, fail, dayOf, dateOfDay, dayFinish, readB, readDirB, readText, writeB, joinPath, planReport, r2, projectText }
 // A rule that Spider's documentation does not state is marked ASSUMED: here and in the command note of cmdRegistry.js.
 import { evaCompute } from './eva.js';
 import { truncate } from './control.js';
@@ -8,6 +8,9 @@ import { makeCtx } from './ctx.js';
 import { calcModel, normalizeModel } from './costModel.js';
 import { normalizeCentres } from './costCentres.js';
 import { normalizeMaterials } from './materials.js';
+import { MAIN, mainTree } from './structures.js';
+import { splitPhase, mergePreview, applyMerge } from './measure.js';
+import { defaultOptions, planPayments, addMilestones, rerun } from './payments.js';
 import { revisions, trendObjects, trendTable, varianceTable } from './trendTable.js';
 import { syncSpiderSource } from '../../io/spiderEdit.js';
 import { reviveProject } from '../../projects/store.js';
@@ -89,6 +92,89 @@ export function parityHandlers(a) {
     return { warnings: w, report: { trend: { ...groups[0], more: groups.slice(1) } }, notes: ['variance of ' + groups.length + ' object(s) over ' + revs.length + ' version(s), in working days of the activity calendar'] };
   };
 
+  // ------------------------------------------------ phases: SETDISTRPROJ, SETPROJMERGEOPTIONS, PROJDISTRIBUTEPHASE, PROJCONSOLIDATEPHASE, PROJCREATEPAYMENTPHASE
+  // Spider doc: PROJDISTRIBUTEPHASE / PROJCONSOLIDATEPHASE (phasecode, strcode), PROJCREATEPAYMENTPHASE (phasecode1 .. phasecodeN, strcode); phasecode = phase code, strcode = WBS code.
+  // Only the main WBS (struct_main, "WBS 1") holds phases here. The phase is a project file <code>-<phase code>.<ver>.sprj.json (ASSUMED name; the "." of an outline code becomes "_").
+  const DISTR_KEYS = ['RES', 'MAT', 'COST', 'CALEN', 'OPTIONS'];
+  const yn = (k, v) => { if (!/^[YN]$/i.test(v)) fail(k + ' must be Y or N, not "' + v + '"'); return String(v).toUpperCase() === 'Y'; };
+  const phaseOf = (code, str) => {
+    if (code == null || str == null || code === '' || str === '') fail('needs the phase code and the WBS code: (phasecode, strcode)');
+    if (str !== MAIN && String(str).toLowerCase() !== 'wbs 1') fail('WBS "' + str + '" is not the main WBS (struct_main or WBS 1): only its phases can be distributed');
+    const t = mainTree(cur()), n = t.byCode.get(String(code)) || t.nodes.find(x => x.path === code || x.name === code);
+    return n || fail('no phase "' + code + '" in WBS 1 (outline codes or phase names)');
+  };
+  const subName = (n) => S.code + '-' + n.code.replace(/\./g, '_');
+  const subFile = (n) => a.joinPath('storage', subName(n) + '.' + S.ver + '.sprj.json');
+  const setDistr = (st) => {
+    const o = {}; for (const [k, v] of Object.entries(st.opts)) if (DISTR_KEYS.includes(k)) o[k] = yn(k, v);
+    S.distr = { ...S.distr, ...o }; return { notes: [Object.keys(o).length + ' options kept for PROJDISTRIBUTEPHASE'] };
+  };
+  const MERGE_OBJECT = { MERGE: 'merge changes of existing objects', EXIST: 'leave existing objects, add new ones only', NEW: 'create changed objects as new ones' };
+  const setMerge = (st) => {
+    if (!('OBJECT' in st.opts)) fail('needs OBJECT : MERGE | EXIST | NEW');
+    const v = String(st.opts.OBJECT).toUpperCase(); if (!MERGE_OBJECT[v]) fail('OBJECT must be MERGE, EXIST or NEW, not "' + st.opts.OBJECT + '"');
+    S.merge = { ...S.merge, OBJECT: v }; return { notes: ['OBJECT ' + v + ': ' + MERGE_OBJECT[v]] };
+  };
+  const distribute = (st) => {
+    const P = cur(), n = phaseOf(st.pos[0], st.pos[1]), o = { ...S.distr }, w = [];
+    for (const k of ['MAT', 'COST', 'OPTIONS']) if (o[k]) w.push(k + ' : Y is not applied: the sub-project keeps the whole cost, material and option model of the master');
+    const sp = splitPhase(P, n.path, { baseVersion: S.ver }); if (!sp.carries.activities) fail('the phase "' + n.path + '" holds no activities');
+    const ids = new Set(sp.project.activities.map(x => x.id));
+    const acts = sp.project.activities.map(x => ({ ...x, preds: x.preds.filter(p => ids.has(p.id)) })); // links to work outside the phase stay with the master (the base snapshot keeps them)
+    const used = new Set(acts.flatMap(x => Object.keys(x.req || {}))), cals = new Set([P.defaultCal, ...acts.map(x => x.cal).filter(Boolean)]);
+    const sub = { ...P, activities: acts, spiderSource: undefined, spiderFp: undefined, spiderFpR: undefined,
+      resources: o.RES ? (P.resources || []).filter(r => used.has(r.id)) : P.resources,
+      calendars: o.CALEN ? Object.fromEntries(Object.entries(P.calendars).filter(([k]) => cals.has(k) || (P.resources || []).some(r => r.cal === k && used.has(r.id)))) : P.calendars,
+      ext: { ...(P.ext || {}), F67sub: { master: S.code, masterVer: S.ver, node: n.path, nodeCode: n.code, baseId: sp.baseId, base: sp.base } } };
+    const file = subFile(n); a.writeB(file, a.projectText(sub, subName(n), S.ver));
+    return { warnings: w, report: { distribute: { phase: n.path, code: n.code, file, activities: sp.carries.activities, links: sp.carries.links } }, notes: ['phase ' + n.path + ' written as ' + file] };
+  };
+  const consolidatePhase = (st) => {
+    const P = cur(), n = phaseOf(st.pos[0], st.pos[1]), file = subFile(n), txt = a.readText(file), w = [];
+    if (!txt) fail('no sub-project ' + file + ' (PROJDISTRIBUTEPHASE writes it)');
+    let sub; try { sub = reviveProject(a.E, JSON.stringify(JSON.parse(txt).project)); } catch { fail('the sub-project ' + file + ' cannot be read'); }
+    const f = sub.ext && sub.ext.F67sub; if (!f || f.master !== S.code) fail('the file ' + file + ' is not a sub-project of ' + S.code);
+    const baseIds = new Set(f.base.map(x => x.id)), baseBy = new Map(f.base.map(x => [x.id, x]));
+    const acts = sub.activities.map(x => { const b = baseBy.get(x.id); return b ? { ...x, preds: [...(x.preds || []), ...b.preds.filter(p => !baseIds.has(p.id))] } : x; }); // the links to work outside the phase come back from the base snapshot
+    const sf = { kind: 'schedmate-subfile', node: f.node, baseId: f.baseId, base: f.base, project: { activities: acts } };
+    const pv = mergePreview(P, sf); if (pv.stale) w.push('the master changed since the phase was distributed: both sides are compared with the state at the split');
+    const mode = (S.merge && S.merge.OBJECT) || 'MERGE'; // ASSUMED default: MERGE
+    const created = [];
+    let mp = pv, merged;
+    if (mode === 'EXIST') mp = { ...pv, rows: pv.rows.filter(r => r.kind === 'added') };
+    if (mode === 'NEW') {
+      const ids = [...new Set(pv.rows.filter(r => r.kind === 'changed' || r.kind === 'conflict').map(r => r.id))], taken = new Set(P.activities.map(x => x.id)), add = [];
+      for (const id of ids) { let k = 2; while (taken.has(id + '_' + k)) k++; const nid = id + '_' + k; taken.add(nid); created.push(nid); add.push({ ...acts.find(x => x.id === id), id: nid }); }
+      mp = { ...pv, rows: pv.rows.filter(r => r.kind === 'added') };
+      merged = applyMerge(P, sf, mp); merged = { ...merged, activities: [...merged.activities, ...add] };
+    } else merged = applyMerge(P, sf, mp);
+    const c = (k) => mp.rows.filter(r => r.kind === k).length, conflicts = mode === 'MERGE' ? pv.conflicts : 0;
+    if (conflicts) w.push(conflicts + ' conflict(s): changed on both sides, the master value was kept (' + pv.rows.filter(r => r.kind === 'conflict').map(r => r.item).join('; ') + ')');
+    a.edit(() => merged);
+    return { warnings: w, report: { consolidate: { phase: f.node, changed: c('changed'), added: c('added'), removed: c('removed'), linksAdded: c('link+'), linksRemoved: c('link-'), conflicts, created } }, notes: ['phase ' + f.node + ' merged back (OBJECT : ' + mode + ')'] };
+  };
+  const paymentPhase = (st) => {
+    const P = cur(), w = [], strcode = st.pos[st.pos.length - 1], codes = st.pos.slice(0, -1); if (!codes.length) fail('needs one or more phase codes and the WBS code: (phasecode1, ..., phasecodeN, strcode)');
+    const nodes = codes.map(c => phaseOf(c, strcode)); if (!S.plan) a.calcSched(w);
+    const ext = (P.ext && P.ext.F73) || {}, of = (x) => nodes.find(n => x.wbs === n.path || String(x.wbs || '').startsWith(n.path + ' / '));
+    const sub = { ...P, activities: P.activities.filter(of).map(x => ({ ...x, wbs: of(x).path })) }; // one payment per listed phase, its sub-phases included
+    if (!sub.activities.length) fail('the listed phases hold no activities');
+    const base = makeCtx(P, S.plan.cpm, P.startDate), ctx = { ...base, project: sub };
+    const calc = calcModel(normalizeModel(P.ext && P.ext.F32, P), base, { materials: normalizeMaterials(P.ext && P.ext.F59) });
+    const phaseCost = Object.fromEntries(nodes.map(n => [n.path, (calc.byPhase[n.path] || {}).total || 0]));
+    let contract = +(ext.pay && ext.pay.contract) || 0;
+    if (!(contract > 0)) {
+      contract = a.r2(Object.values(phaseCost).reduce((x, y) => x + y, 0)); if (!(contract > 0)) fail('no contract value (F73 window) and no cost in the listed phases');
+      w.push('no contract value set (F73 window): the payments are the planned costs of the phases (ASSUMED)');
+    }
+    const opts = { ...defaultOptions(contract), ...(ext.pay || {}), contract, mode: 'phases', advance: (ext.pay && ext.pay.advance) || { type: 'pct', value: 0 } };
+    const plan = planPayments(ctx, opts, phaseCost), rows = ext.generated || [];
+    const r = rows.length ? rerun(P, ctx, rows, plan, opts) : addMilestones(P, ctx, plan, opts);
+    a.edit((Q) => ({ ...Q, activities: r.project.activities, ext: { ...(Q.ext || {}), F73: { ...ext, generated: r.rows, pay: opts } } }));
+    return { warnings: w, report: { payments: { phases: nodes.length, contract, total: plan.total, created: r.rows.filter(x => x.source === 'generated').map(x => x.id) } }, notes: [r.rows.length + ' payment milestones in phase ' + opts.phaseName] };
+  };
+
   const kept = (st) => { Object.assign(S.fileOptions, st.opts); return { notes: ['options kept'] }; }; // replaced in the selector stage
-  return { PROJSETSCHEDCOST: kept, PROJSETSCHEDCOSTCENT: kept, PROJSETSCHEDMAT: kept, PROJSETSCHEDMATCENT: kept, PROJSETSCHEDMATSET: kept, PROJSETCOST: setCost, PROJCALCEVA: calcEva, PROJTRUNCATE: truncateCmd, PROJRECREATETRENDVAR: trendVar };
+  return { PROJSETSCHEDCOST: kept, PROJSETSCHEDCOSTCENT: kept, PROJSETSCHEDMAT: kept, PROJSETSCHEDMATCENT: kept, PROJSETSCHEDMATSET: kept, PROJSETCOST: setCost, PROJCALCEVA: calcEva, PROJTRUNCATE: truncateCmd, PROJRECREATETRENDVAR: trendVar,
+    SETDISTRPROJ: setDistr, SETPROJMERGEOPTIONS: setMerge, PROJDISTRIBUTEPHASE: distribute, PROJCONSOLIDATEPHASE: consolidatePhase, PROJCREATEPAYMENTPHASE: paymentPhase };
 }

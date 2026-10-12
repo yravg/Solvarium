@@ -104,6 +104,87 @@ await t('PROJRECREATETRENDVAR: variance of the finish over the saved versions', 
   ok(none.exit === 1 && last(none).status === 'warn' && /only one version/i.test(last(none).warnings.join(' ')), 'one version only: a trend of one point, and the run says so');
 });
 
+// ---------------------------------------------------------------- phase sub-projects: SETDISTRPROJ, SETPROJMERGEOPTIONS, PROJDISTRIBUTEPHASE, PROJCONSOLIDATEPHASE
+const subPath = 'storage/P-1.1.sprj.json';
+const readJson = (fs, path) => JSON.parse(fs.text(path));
+const editFile = (fs, path, fn) => { const j = readJson(fs, path); fn(j.project); fs.writeFile(path, JSON.stringify(j)); };
+const distributed = (script = '', p = chain()) => { const fs = memFs(), { s } = sess(p, { fs }); const r = s.run(script + 'PROJDISTRIBUTEPHASE (1, struct_main);'); return { fs, s, r }; };
+await t('PROJDISTRIBUTEPHASE: the phase becomes a project file of its own', () => {
+  const { fs, s, r } = distributed();
+  eq([r.exit, fs.list()], [0, [subPath]], 'one file <code>-<phase code>.<ver>.sprj.json (ASSUMED name)');
+  const j = readJson(fs, subPath);
+  eq(j.project.activities.map(a => a.id), ['A', 'B', 'C'], 'phase 1 (Build) holds A, B, C; D (Fit) stays out');
+  eq([j.project.ext.F67sub.node, j.project.ext.F67sub.master], ['Build', 'P'], 'the file knows its phase and its master');
+  eq(rep(r, 'PROJDISTRIBUTEPHASE').distribute, { phase: 'Build', code: '1', file: subPath, activities: 3, links: 2 }, 'the report names the file, the activities and the links carried');
+  eq(s.state.code, 'P', 'the master stays the current project');
+  for (const bad of ['PROJDISTRIBUTEPHASE (9, struct_main);', 'PROJDISTRIBUTEPHASE (1, struct_rbs);', 'PROJDISTRIBUTEPHASE (1);']) { const x = sess(chain()).s.run(bad); ok(x.exit === 2 && x.log[0].status === 'error', 'refused: ' + bad + ' [' + x.log[0].message + ']'); }
+  eq(sess(chain(), { fs: memFs() }).s.run('PROJDISTRIBUTEPHASE (Fit, WBS 1);').exit, 0, 'the phase can be named as well as numbered, the structure by its name');
+});
+await t('SETDISTRPROJ: RES, CALEN of the copied sub-projects; MAT, COST, OPTIONS are said not applied', () => {
+  const two = (p) => ({ ...p, resources: [...p.resources, { id: 'X', name: 'Idle', cap: 1, rate: 1 }], calendars: { ...p.calendars, wd5: E.makeCalendar('wd5', '5d', [1, 1, 1, 1, 1, 0, 0], 0, 90) } });
+  const run = (opt, phase) => { const fs = memFs(); sess(two(chain()), { fs }).s.run((opt ? 'SETDISTRPROJ (' + opt + ');' : '') + 'PROJDISTRIBUTEPHASE (' + phase + ', struct_main);'); return readJson(fs, 'storage/P-' + phase + '.1.sprj.json').project; };
+  eq(run('', 1).resources.map(r => r.id), ['R', 'X'], 'no option: the sub-project keeps every resource');
+  eq(run('RES : Y', 1).resources.map(r => r.id), ['R'], 'RES : Y deletes the unused resource X (A uses R)');
+  eq(run('RES : Y', 2).resources, [], 'RES : Y on the Fit phase (D uses no resource): none left');
+  eq(Object.keys(run('CALEN : Y', 1).calendars), ['all7'], 'CALEN : Y deletes the unused calendar wd5');
+  eq(Object.keys(run('CALEN : N', 1).calendars).sort(), ['all7', 'wd5'], 'CALEN : N keeps it');
+  const x = sess(two(chain()), { fs: memFs() }).s.run('SETDISTRPROJ (MAT : Y, COST : Y, OPTIONS : Y);\nPROJDISTRIBUTEPHASE (1, struct_main);');
+  const w = last(x).warnings.join(' ');
+  ok(x.exit === 1 && /MAT/.test(w) && /COST/.test(w) && /OPTIONS/.test(w), 'MAT, COST, OPTIONS : Y are not applied and the run says so');
+  const bad = sess(chain()).s.run('SETDISTRPROJ (RES : maybe);'); ok(bad.exit === 2, 'RES : maybe is refused');
+});
+await t('PROJCONSOLIDATEPHASE: the edited sub-project merges back (OBJECT : MERGE | EXIST | NEW)', () => {
+  const durB = (j) => { j.activities.find(a => a.id === 'B').dur = 6; };
+  const setup = (opt, masterEdit, subEdit) => {
+    const fs = memFs(), { s } = sess(chain(), { fs });
+    s.run('PROJDISTRIBUTEPHASE (1, struct_main);'); editFile(fs, subPath, subEdit);
+    const r = s.run((masterEdit ? masterEdit + ';\n' : '') + (opt ? 'SETPROJMERGEOPTIONS (OBJECT : ' + opt + ');\n' : '') + 'PROJCONSOLIDATEPHASE (1, struct_main);\nPROJCALCSCHED ();');
+    return { s, r, acts: s.state.project.activities };
+  };
+  const dur = (c, id) => c.acts.find(a => a.id === id).dur;
+  let c = setup('', '', durB);
+  eq([c.r.exit, dur(c, 'B'), rep(c.r, 'PROJCALCSCHED').makespan], [0, 6, 14], 'default MERGE: B 4 -> 6 in the sub-file, A 5 + B 6 + C 3 = 14');
+  eq(rep(c.r, 'PROJCONSOLIDATEPHASE').consolidate, { phase: 'Build', changed: 1, added: 0, removed: 0, linksAdded: 0, linksRemoved: 0, conflicts: 0, created: [] }, 'the report counts what was merged');
+  c = setup('MERGE', 'SM_SETDUR (B, 5)', durB);
+  eq([dur(c, 'B'), rep(c.r, 'PROJCONSOLIDATEPHASE').consolidate.conflicts, rep(c.r, 'PROJCALCSCHED').makespan], [5, 1, 13], 'MERGE, B changed in both: the master value stays (ASSUMED), the conflict is counted, 5 + 5 + 3 = 13');
+  ok(c.r.log.some(e => e.command === 'PROJCONSOLIDATEPHASE' && e.status === 'warn' && /conflict/.test(e.warnings.join(' '))), 'a conflict is a warning');
+  const addE = (j) => { j.activities.push({ id: 'E', name: 'Act E', dur: 2, preds: [{ id: 'C', type: 'FS', lag: 0 }], req: {}, crash: null, cal: 'all7', wbs: 'Build' }); durB(j); };
+  c = setup('EXIST', '', addE);
+  eq([c.acts.map(a => a.id).join(''), dur(c, 'B'), rep(c.r, 'PROJCALCSCHED').makespan], ['ABCDE', 4, 14], 'EXIST: B stays 4 (leave existing), the new activity E is added after C: 5 + 4 + 3 + 2 = 14');
+  c = setup('NEW', '', durB);
+  eq([c.acts.map(a => a.id).join(','), dur(c, 'B'), dur(c, 'B_2'), c.acts.find(a => a.id === 'B_2').preds.map(p => p.id).join(), rep(c.r, 'PROJCONSOLIDATEPHASE').consolidate.created], ['A,B,C,D,B_2', 4, 6, 'A', ['B_2']], 'NEW: the changed B is created as a new activity B_2 (ASSUMED name); B stays');
+  c = setup('MERGE', '', (j) => { j.activities = j.activities.filter(a => a.id !== 'C'); });
+  eq([c.acts.map(a => a.id).join(''), rep(c.r, 'PROJCALCSCHED').makespan], ['ABD', 9], 'MERGE: C deleted in the sub-file is deleted in the master, A 5 + B 4 = 9');
+  const x = sess(chain(), { fs: memFs() }).s.run('PROJCONSOLIDATEPHASE (1, struct_main);'); ok(x.exit === 2 && /sub-project/.test(x.log[0].message), 'no sub-project file: refused, named');
+  const y = sess(chain(), { fs: memFs() }).s.run('SETPROJMERGEOPTIONS (OBJECT : SOMETIMES);'); ok(y.exit === 2 && /OBJECT/.test(y.log[0].message), 'OBJECT : SOMETIMES is refused (MERGE, EXIST, NEW)');
+  ok(['PROJDISTRIBUTEPHASE', 'PROJCONSOLIDATEPHASE', 'SETDISTRPROJ', 'SETPROJMERGEOPTIONS'].every(n => entryOf(n).status === 'implemented'), 'registry: implemented');
+});
+
+// ---------------------------------------------------------------- PROJCREATEPAYMENTPHASE
+// resource-priced: A needs 2 x R (5 d x 800 x 2 = 8000), D needs 1 x R (4000). Build ends day 12 (2024-07-27), Fit day 5 (2024-07-20).
+const payProject = (pay) => {
+  const p = chain(), acts = p.activities.map(({ cost, ...a }) => (a.id === 'A' ? { ...a, req: { R: 2 } } : a.id === 'D' ? { ...a, req: { R: 1 } } : a));
+  return { ...p, activities: acts, ext: pay ? { F73: { pay } } : undefined };
+};
+const NOADV = { contract: 3000, advance: { type: 'pct', value: 0 }, delayHours: 0 };
+await t('PROJCREATEPAYMENTPHASE: one payment milestone per phase, in proportion to the phase cost', () => {
+  const { s } = sess(payProject(NOADV));
+  const r = s.run('PROJCREATEPAYMENTPHASE (1, 2, struct_main);\nPROJCALCSCHED ();');
+  const pay = s.state.project.activities.filter(a => a.wbs === 'Payment');
+  eq([r.exit, pay.map(a => [a.id, a.name, a.cstr.day])], [0, [['PAY1', 'Fit', 5], ['PAY2', 'Build', 12]]], 'Fit is paid first (ends day 5 = 2024-07-20), then Build (day 12 = 2024-07-27)');
+  eq(s.state.project.ext.F73.generated.map(g => [g.id, g.amount, g.due]), [['PAY1', 1000, '2024-07-20'], ['PAY2', 2000, '2024-07-27']], 'contract 3000 split 4000 : 8000 = 1000 + 2000, and it adds up to the contract');
+  eq(rep(r, 'PROJCREATEPAYMENTPHASE').payments, { phases: 2, contract: 3000, total: 3000, created: ['PAY1', 'PAY2'] }, 'the report');
+  const again = s.run('PROJCREATEPAYMENTPHASE (1, 2, struct_main);');
+  eq([again.exit, s.state.project.activities.filter(a => a.wbs === 'Payment').length], [0, 2], 're-run replaces its own milestones, it does not stack them');
+  const one = sess(payProject(NOADV)); one.s.run('PROJCREATEPAYMENTPHASE (1, struct_main);');
+  eq(one.s.state.project.ext.F73.generated.map(g => [g.label, g.amount]), [['Build', 3000]], 'only the Build phase listed: one payment, the whole contract');
+  const nc = sess(payProject()), rr = nc.s.run('PROJCREATEPAYMENTPHASE (1, 2, struct_main);');
+  eq(nc.s.state.project.ext.F73.generated.map(g => g.amount), [4000, 8000], 'no contract set: the payments are the phase costs (ASSUMED)');
+  ok(rr.exit === 1 && /contract/.test(last(rr).warnings.join(' ')), 'and the run says that no contract value was set');
+  for (const bad of ['PROJCREATEPAYMENTPHASE (struct_main);', 'PROJCREATEPAYMENTPHASE (9, struct_main);', 'PROJCREATEPAYMENTPHASE (1, struct_rbs);']) { const x = sess(payProject()).s.run(bad); ok(x.exit === 2 && x.log[0].status === 'error', 'refused: ' + bad); }
+  eq(entryOf('PROJCREATEPAYMENTPHASE').status, 'implemented', 'registry: implemented');
+});
+
 // ---------------------------------------------------------------- end
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);
