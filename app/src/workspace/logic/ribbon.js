@@ -1,7 +1,7 @@
 // The ribbon (Option A): the commands of the active header group in labelled clusters. Pure data; Ribbon.jsx draws it and runs `act` through
 // barActions.runAct (or `onClick` when the item brings its own). Every screen of the group is a button in the first cluster, so no tab can be dropped.
 //   item = { key, label, icon, tip, hint?, act?, onClick?, testid?, on?, disabled?, reason?, special?: 'undo' | 'redo' | 'save' | 'dock' }
-import { GROUPS, GO_KEYS } from './headerNav.js';
+import { GROUPS, GO_KEYS, groupOf } from './headerNav.js';
 import { canOpen, CATEGORIES } from '../registry.js';
 import { CALC, buildMenuBar } from './menuBar.js';
 import { AREAS } from '../../analysis/context.js';
@@ -18,12 +18,19 @@ export const ICONS = {
   m_project: 'M2 4h5l1 2h6v7H2z', m_gantt: 'M2 4h6M5 8h7M3 12h5', m_action: 'M3 13l1-3 7-7 2 2-7 7z', m_filter: 'M2 3h12l-4 5v5l-2-1V8z', m_calc: 'M3 2h10v12H3zM5 4h6M5 8h2M9 8h2M5 11h2M9 11h2',
   m_view: 'M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5zM8 6a2 2 0 100 4 2 2 0 000-4', m_window: 'M2 3h12v10H2zM2 6h12', m_help: 'M6 6a2 2 0 114 0c0 1.5-2 1.5-2 3M8 12v.5',
 };
-const SCREEN_ICON = { projects: 'proj', dash: 'dash', data: 'data', gantt: 'gantt', sim: 'sim', timecost: 'costs', assurance: 'valid', forensics: 'cmp', drag: 'drag', valid: 'valid', risk: 'mc', agent: 'ag', models: 'mod', how: 'how', reports: 'rep' };
+const SCREEN_ICON = { projects: 'proj', dash: 'dash', data: 'data', gantt: 'predin', sim: 'sim', timecost: 'clock', assurance: 'shield', forensics: 'cmp', drag: 'drag', valid: 'valid', risk: 'mc', agent: 'ag', models: 'mod', how: 'how', reports: 'rep' };
+// one glyph per sub-screen, none shared with the screens, features or global buttons of the same group
+const SUB_ICON = { 'assurance:parity': 'eye', 'assurance:quality': 'tag', 'assurance:scorecard': 'bars', 'assurance:metrics': 'calc', 'assurance:ribbon': 'display', 'assurance:cleanse': 'route', 'assurance:benchmark': 'search',
+  'forensics:compare': 'views', 'forensics:windows': 'max', 'forensics:halfstep': 'predin', 'forensics:tia': 'alert', 'forensics:trend': 'level', 'forensics:eot': 'clock',
+  'risk:inputs': 'sliders', 'risk:register': 'note', 'risk:results': 'bars', 'risk:paths': 'tree', 'risk:exposure': 'info', 'risk:costrisk': 'dollar', 'risk:scenarios': 'views', 'risk:weather': 'bell', 'risk:benchmark': 'search',
+  'timecost:crash': 'spark', 'timecost:candidates': 'search', 'timecost:network': 'tree', 'reports:reports': 'clip', 'reports:monthly': 'cal', 'reports:trace': 'route', 'reports:agent': 'spark',
+  'projects:home': 'menu', 'projects:portfolio': 'layers', 'projects:setup': 'sliders', 'projects:limits': 'alert' };
 
 // which extra commands each group carries: [cluster id, [item specs]]  (calc:x = calculation command, f:ID = feature window, gv:v = Gantt view, reset)
 const EXTRA = {
   plan: [['project', ['f:F05', 'm:project', 'm:action', 'm:filter']]],
-  schedule: [['calc', [...CALC.map(([c]) => 'calc:' + c), 'm:calc']], ['optimize', ['reset']], ['gantt', ['gv:act', 'gv:tl', 'm:gantt']]],
+  // the mock's Schedule toolbars: Edit (below), Calculate, Layout, Display; the Gantt Menus entry stays in the Menus dropdown
+  schedule: [['calc', [...CALC.map(([c]) => 'calc:' + c), 'm:calc', 'reset', 'cmd:optimize']], ['layout', ['cols', 'gp:rows', 'cmd:sort', 'cmd:filter', 'gp:show', 'gp:time', 'gp:layouts']], ['display', ['gv:act', 'gv:tl', 'gv:res', 'f:F03', 'f:F59', 'sub:logic', 'gtopts']]],
   resources: [['views', ['gv:res']], ['calc', ['calc:level', 'calc:peaks', 'calc:costs']]],
   analyse: [['compare', ['f:F36', 'f:F62', 'f:F54']]],
   risk: [['run', ['f:F43', 'f:F66', 'f:F60', 'f:F63', 'f:F61']]],
@@ -33,11 +40,24 @@ const EXTRA = {
 // Every registry feature is one click from its group: the "Features" submenu lists the registry categories mapped here (all ten are covered, test:ws-w2).
 export const CAT_GROUP = { exchange: 'plan', plan: 'schedule', resources: 'resources', cost: 'resources', control: 'analyse', risk: 'risk', automation: 'assist', workspace: 'assist', help: 'assist', compare: 'report' };
 // short ribbon labels (the full registry name stays the tooltip) for the long feature names
-const SHORT = new Set(['F05', 'F62', 'F54', 'F43', 'F66', 'F60', 'F63', 'F61', 'F47', 'U02']);
+const SHORT = new Set(['F03', 'F59', 'F05', 'F62', 'F54', 'F43', 'F66', 'F60', 'F63', 'F61', 'F47', 'U02']);
 // The Fuse strip under the ribbon: buttons carry the tab names of Deltek Acumen Fuse (product names, not translated), each on the SchedMate screen that does that job: [Fuse tab, tab, sub?].
 const FLOW = [['S1 // Projects', 'projects'], ['S2 // Diagnostics', 'assurance', 'ribbon'], ['S2 // Logic', 'assurance', 'cleanse'], ['S2 // Benchmarking', 'assurance', 'benchmark'], ['S3 // Risk', 'risk', 'inputs'],
   ['S4 // Acceleration', 'timecost', 'crash'], ['S5 // Dashboard', 'dash'], ['Forensics', 'forensics', 'compare'], ['Metrics', 'assurance', 'metrics'], ['Fields', 'data']];
-const FEATURE_ICON = { U01: 'all', F05: 'proj', F36: 'cmp', F62: 'cmp', F54: 'cmp', F43: 'mc', F66: 'mc', F60: 'mc', F63: 'mc', F61: 'mc', U02: 'lay' };
+// registry command id -> [label key suffix, icon, shortcut]; the ribbon button runs the command through barActions 'cmd' (the same run / enabled as the palette)
+const CMD_ITEM = { 'insert-row': ['add', 'plus', 'Ins'], 'delete-rows': ['delete', 'trash', 'Del'], 'link-selected': ['link', 'link', 'Ctrl+L'], 'unlink-selected': ['unlink', 'unlink', 'Ctrl+Shift+L'],
+  'select-all': ['selall', 'check', 'Ctrl+A'], 'open-storage': ['open', 'doc', 'Ctrl+O'], 'print-preview': ['print', 'print', 'Ctrl+P'], 'critical-path': ['crit', 'flag', ''], sort: ['sort', 'sort', 'Alt+O'], filter: ['filters', 'filter', 'Alt+F'], optimize: ['optimize', 'opt', ''] };
+// the mock's Analyse toolbar: [glyph, action]
+const AN = { crit: ['flag', { do: 'cmd', id: 'critical-path' }], drag: ['trend', { do: 'tab', tab: 'drag' }], sim: ['play', { do: 'sub', tab: 'risk', sub: 'results' }], risk: ['shield', { do: 'tab', tab: 'risk' }],
+  dcma: ['check', { do: 'tab', tab: 'valid' }], float: ['clock', { do: 'tab', tab: 'dash' }] };
+const PANEL_ITEM = { rows: ['tree', 'group'], show: ['display', 'bars'], time: ['trend', 'timescale'], layouts: ['eye', 'layouts'] };
+const FEATURE_ICON = { U01: 'all', F05: 'restore', F03: 'cal', F59: 'layers', F36: 'exchange', F62: 'peaks', F54: 'flag', F43: 'alert', F66: 'play', F60: 'layers', F63: 'peaks', F61: 'route', F47: 'note', F55: 'org', F72: 'clock', F53: 'search', F46: 'dollar', U02: 'views' };
+
+// The group whose ribbon shows: the one picked on the tab row (valid while you stay on that screen), else the active screen's group.
+export const ribbonGroup = (app) => {
+  const r = app.state.ribbonGrp, cur = app.state.tab;
+  return r && r.tab === cur ? r.g : groupOf(cur) || 'plan';
+};
 
 export function fuseStrip(ctx, tabs) {
   const { t } = ctx;
@@ -50,7 +70,7 @@ export function ribbonModel(gid, ctx, tabs) {
   const { t } = ctx, g = GROUPS.find(x => x.id === gid) || GROUPS[0];
   const feature = (id) => {
     const f = ctx.features.get(id), name = ctx.nameOf(id);
-    const base = { key: 'f:' + id, label: SHORT.has(id) ? t('ws.rb.s_' + id) : name, icon: FEATURE_ICON[id] || 'fx', tip: name, act: { do: 'open', id } };
+    const base = { key: 'f:' + id, label: SHORT.has(id) ? t('ws.rb.s_' + id) : name, icon: FEATURE_ICON[id] || 'fx', tip: name, act: { do: 'open', id }, testid: 'rb-f-' + id };
     if (!f) return { ...base, disabled: true, reason: t('ws.shell.not_available') };
     const ok = canOpen(f, ctx.role);
     return ok.ok ? base : { ...base, disabled: true, reason: ok.reason };
@@ -67,10 +87,10 @@ export function ribbonModel(gid, ctx, tabs) {
     }
     return out;
   };
-  const item = (spec) => {
+  const item0 = (spec) => {
     if (spec === 'feat') return { key: 'feat', label: t('ws.rb.features'), icon: 'feat', tip: t('ws.rb.features_tip'), rows: featureRows(), testid: 'rb-feat' };
     if (spec.startsWith('m:')) {
-      const id = spec.slice(2), label = t('ws.bar.g_' + id);
+      const id = spec.slice(2), label = id === 'calc' ? t('ws.rb.k_options') : t('ws.bar.g_' + id);
       return { key: spec, label, icon: 'm_' + id, tip: label, rows: menuRows(id), testid: 'rb-m-' + id };
     }
     if (spec.startsWith('f:')) return feature(spec.slice(2));
@@ -82,8 +102,32 @@ export function ribbonModel(gid, ctx, tabs) {
       const v = spec.slice(3), label = t('ws.bar.gantt_' + (v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'act'));
       return { key: spec, label: v === 'tl' ? label : t('ws.rb.gv_' + v), icon: v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'gantt', tip: label, act: { do: 'gantt-view', view: v }, testid: 'rb-gv-' + v };
     }
+    if (spec.startsWith('an:')) { // the mock's Analyse toolbar: each button opens the screen that does the job (label, glyph, action)
+      const k = spec.slice(3), [icon, act] = AN[k];
+      return { key: spec, label: t('ws.rb.k_' + k), icon, tip: t('ws.rb.tip_' + k), act, testid: 'rb-an-' + k };
+    }
+    if (spec.startsWith('file:')) { // the mock's File toolbar: Versions and Baseline are the storage window (F05), Share the publish window (F65)
+      const k = spec.slice(5), win = k === 'share' ? 'F65' : 'F05', f = feature(win);
+      return k === 'export' ? { key: spec, label: t('ws.rb.k_export'), icon: 'dl', tip: t('ws.rb.tip_export'), act: { do: 'export' }, testid: 'rb-file-export' }
+        : { ...f, key: spec, label: t('ws.rb.k_' + k), icon: k === 'versions' ? 'history' : k === 'baseline' ? 'flag' : 'share', tip: t('ws.rb.tip_' + k), testid: 'rb-file-' + k };
+    }
+    if (spec.startsWith('cmd:')) {
+      const id = spec.slice(4), [k, icon, hint] = CMD_ITEM[id], label = t('ws.rb.k_' + k);
+      return { key: spec, label, icon, tip: label + (hint ? ' (' + hint + ')' : ''), hint, act: { do: 'cmd', id }, testid: 'rb-cmd-' + id };
+    }
+    if (spec.startsWith('gp:')) { // a Gantt settings panel tab (Group = rows, Bars = show, Timescale = time) or the panel as it is (Layouts)
+      const k = spec.slice(3), [icon, name] = PANEL_ITEM[k], label = t('ws.rb.k_' + name);
+      return { key: spec, label, icon, tip: label, act: { do: 'gantt-panel', tab: k === 'layouts' ? null : k }, testid: 'rb-gp-' + k };
+    }
+    if (spec === 'cols') return { key: spec, label: t('ws.rb.k_columns'), icon: 'views', tip: t('ws.rb.k_columns'), act: { do: 'gantt-columns' }, testid: 'rb-gp-cols' }; // the column chooser of the Gantt table
+    if (spec === 'fill-down') return { key: spec, label: t('ws.rb.k_filldown'), icon: 'dl', tip: t('ws.rb.k_filldown'), act: { do: 'fill-down' }, testid: 'rb-fill-down', disabled: !ctx.fillCell, reason: t('ws.rb.fill_off') }; // the column command of the grid: needs a clicked cell
+    if (spec === 'gtopts') return { key: spec, label: t('ws.rb.c_gtopts'), icon: 'sliders', tip: t('ws.rb.c_gtopts'), act: { do: 'gantt-opts' }, testid: 'rb-gtopts' }; // the Gantt's own options (links, rows, units, baseline, zoom, SVG): a popover GanttTab draws
+    if (spec === 'sub:logic') return { key: spec, label: t('ws.rb.k_logic'), icon: 'route', tip: t('ws.rb.k_logic'), act: { do: 'sub', tab: 'assurance', sub: 'cleanse' }, testid: 'rb-sub-cleanse' };
     return { key: 'reset', label: t('ws.rb.back_cpm'), icon: 'reset', tip: t('ws.rb.back_cpm_tip'), act: { do: 'reset' }, testid: 'rb-reset' };
   };
+  // the mock's button names are the tooltips (the label under the glyph stays the short one); the shortcut is the live one
+  const NAME = { 'cmd:insert-row': 'add', 'cmd:link-selected': 'link', 'cmd:unlink-selected': 'unlink', 'calc:cpm': 'cpm', 'calc:level': 'level', 'm:calc': 'options', reset: 'back', 'gp:rows': 'group', 'gp:show': 'bars', 'sub:logic': 'logic', 'f:F03': 'calendar', 'f:F59': 'materials' };
+  const item = (spec) => { const r = item0(spec), n = NAME[spec]; return n ? { ...r, tip: t('ws.rb.n_' + n) + (r.hint ? ' (' + r.hint + ')' : '') } : r; };
   const featItem = { key: 'feat', label: t('ws.rb.features'), tip: t('ws.rb.features_tip'), rows: featureRows(), testid: 'rb-feat' };
   const screens = g.tabs.filter(k => tabs[k]).map(k => ({
     key: 'tab:' + k, label: tabs[k].label, icon: SCREEN_ICON[k] || 'fx', tip: tabs[k].label + ' · ' + t('ws.hdr.h_' + k) + (GO_KEYS[k] ? ' (G ' + GO_KEYS[k] + ')' : ''),
@@ -94,24 +138,28 @@ export function ribbonModel(gid, ctx, tabs) {
   const area = g.tabs.includes(ctx.tab) && tabs[ctx.tab] ? AREAS[ctx.tab] : null;
   if (area && area.subs.length > 1) {
     const cur = (ctx.sub || {})[ctx.tab] || area.subs[0].key;
-    clusters.push({ id: 'subs', label: t('ws.rb.c_subs'), items: area.subs.map(x => ({ key: 'sub:' + ctx.tab + ':' + x.key, label: t('shell.sub_' + ctx.tab + '_' + x.key), icon: SCREEN_ICON[ctx.tab] || 'fx', tip: tabs[ctx.tab].label + ' · ' + t('shell.sub_' + ctx.tab + '_' + x.key), act: { do: 'sub', tab: ctx.tab, sub: x.key }, testid: 'rb-sub-' + x.key, on: x.key === cur })) });
+    clusters.push({ id: 'subs', label: t('ws.rb.c_subs'), items: area.subs.map(x => ({ key: 'sub:' + ctx.tab + ':' + x.key, label: t('shell.sub_' + ctx.tab + '_' + x.key), icon: SUB_ICON[ctx.tab + ':' + x.key] || SCREEN_ICON[ctx.tab] || 'fx', tip: tabs[ctx.tab].label + ' · ' + t('shell.sub_' + ctx.tab + '_' + x.key), act: { do: 'sub', tab: ctx.tab, sub: x.key }, testid: 'rb-sub-' + x.key, on: x.key === cur })) });
   }
-  for (const [id, specs] of EXTRA[gid] || []) clusters.push({ id, label: t('ws.rb.c_' + id), items: specs.map(item) });
+  for (const [id, specs] of EXTRA[gid] || []) clusters.push({ id, label: t('ws.rb.c_' + id), items: specs.filter(s => s !== 'gtopts' || ctx.tab === 'gantt').map(item) });
   // the same on every group: Undo / Redo / Save / Dock (the toolbar of the old menu-bar row)
-  clusters.push({ id: 'edit', label: t('ws.rb.c_edit'), items: [{ key: 'undo', special: 'undo' }, { key: 'redo', special: 'redo' }, { key: 'save', special: 'save' }, { key: 'dock', special: 'dock' }] });
+  const base = [{ key: 'undo', special: 'undo' }, { key: 'redo', special: 'redo' }, { key: 'save', special: 'save' }, { key: 'dock', special: 'dock' }];
+  // the mock's Edit toolbar is the same in every group (Fill down runs the column command of the grid's context menu on the clicked cell); Save stays in Menus > Project, Dock is the Panes button of the tool row
+  const edit = { id: 'edit', label: t('ws.rb.c_edit'), items: [...['insert-row', 'delete-rows', 'link-selected', 'unlink-selected'].map(c => item('cmd:' + c)), ...base.slice(0, 2), item('fill-down'), item('cmd:select-all')] };
+  if (gid === 'plan') clusters.push({ id: 'file', label: t('ws.rb.c_file'), items: [item('cmd:open-storage'), base[2], ...['versions', 'baseline', 'export'].map(k => item('file:' + k)), item('cmd:print-preview'), item('file:share')] });
+  if (gid === 'schedule') clusters.splice(clusters.findIndex(c => c.id === 'subs') + 1 || 1, 0, edit); else clusters.push(edit);
+  if (gid === 'analyse') clusters.push({ id: 'analyse', label: t('ws.rb.c_analyse'), items: ['crit', 'drag', 'sim', 'risk', 'dcma', 'float'].map(k => item('an:' + k)) });
   return Object.assign(clusters, { featItem }); // featItem: the Features submenu, drawn as the twelfth button of the Menus grid
 }
 
 // Icon toolbars (Primavera style): one bar per header group, plus Edit. `order` is the user's drag order; unknown ids are dropped and any group not listed goes at the end.
-export function barOrder(order) {
-  const ids = [...GROUPS.map(g => g.id), 'edit'];
+export function barOrder(order, ids = [...GROUPS.map(g => g.id), 'edit']) {
   const keep = [];
   for (const id of Array.isArray(order) ? order : []) if (ids.includes(id) && !keep.includes(id)) keep.push(id);
   return [...keep, ...ids.filter(id => !keep.includes(id))];
 }
 // Move `id` to just before `target`, or just after it. Same id or an unknown id leaves the order as it is.
-export function moveBar(order, id, target, after) {
-  const list = barOrder(order);
+export function moveBar(order, id, target, after, ids) {
+  const list = barOrder(order, ids);
   if (!list.includes(id) || !list.includes(target) || id === target) return list;
   const rest = list.filter(x => x !== id);
   rest.splice(rest.indexOf(target) + (after ? 1 : 0), 0, id);
@@ -126,4 +174,15 @@ export function dropEdge(pt, box, vw) {
   if (pt.x >= vw - 64) return 'right';
   if (pt.y > box.bottom + 20) return 'bottom';
   return null;
+}
+
+// A toolbar id is group.cluster ('schedule.calc'); Edit is one toolbar for every group.
+export const tbId = (gid, c) => (c.id === 'edit' ? 'edit' : gid + '.' + c.id);
+// Maintain (owner order 10 Oct, Primavera style): the top bar shows the same toolbars on every screen. null = the default of the mode.
+export const maintainOn = (rp) => (rp.maintain == null ? !rp.icons : !!rp.maintain);
+// The toolbars of the ribbon as { id, gid, c }. Maintain on: every group's clusters in the fixed group order (Edit once, the Schedule one with the row commands;
+// the sub-screen cluster only for the open screen); off: the clusters of the open group, as before.
+export function toolbarBars(gid, ctx, tabs, maintain) {
+  if (!maintain) return ribbonModel(gid, ctx, tabs).map(c => ({ id: tbId(gid, c), gid, c }));
+  return GROUPS.flatMap(g => ribbonModel(g.id, ctx, tabs).filter(c => c.id !== 'edit' || g.id === 'schedule').map(c => ({ id: tbId(g.id, c), gid: g.id, c })));
 }

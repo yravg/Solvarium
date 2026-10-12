@@ -75,6 +75,7 @@ export const CMD_LABELS = {
   'hotkeys': ['Hotkeys and keyboard settings', 'Pintasan dan pengaturan keyboard'],
   'shortcut-overlay': ['Shortcut overlay', 'Lembar pintasan'],
   'focus-mode': ['Focus mode', 'Mode fokus'],
+  'fold-ribbon': ['Fold or show the ribbon', 'Ciutkan atau tampilkan pita perintah'],
   'back': ['Back (navigation history)', 'Kembali (riwayat navigasi)'],
   'forward': ['Forward (navigation history)', 'Maju (riwayat navigasi)'],
   'help': ['Help for this view', 'Bantuan untuk tampilan ini'],

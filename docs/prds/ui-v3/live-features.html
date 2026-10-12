@@ -7,6 +7,18 @@ details{background:#fff;border:1px solid #e0d6c2;border-radius:8px;margin:8px 0;
 <h1>Record of the live app</h1>
 <p>This is the reference. <code>crawl-live.mjs</code> opened http://localhost:33033 in a browser, visited every header group, screen, sub-screen, tab, popup, menu, rail flyout, panel and the Gantt settings, and wrote down every control it saw: 538 states, 2037 distinct controls. Crawled 2026-10-09T14:54:46.481Z. The crawl never clicks a control whose label sounds like it changes data (save, delete, apply, run, level, optimize ...); those are listed per screen as "not clicked". File names from the project folders are never recorded.</p>
 <p>"In mock" means the label can be reached in <code>four-panel-layout-mock.html</code> on the matching screen (<code>reach.mjs</code>). The mock redraws only the frame of most screens, so most screen content shows as missing: that is the real gap, not a counting error.</p>
+<h2>Frame checklist</h2>
+<p>This is the check against the mock frame, separate from the control crawl below. The same list is written by <code>live-report.mjs</code> the next time the crawl is rebuilt.</p>
+<table class="big"><tr><th>Mock piece</th><th>App</th></tr>
+<tr><td>Header groups switch the screen and that group's toolbar</td><td><span class="p yes">in the app</span></td></tr>
+<tr><td>Quick strip next to the project name</td><td><span class="p yes">in the app</span></td></tr>
+<tr><td>Today, Planner, Reviewer and Presenting next to Quick, with a drill-down of what each opens</td><td><span class="p yes">in the app</span></td></tr>
+<tr><td>Left rail and Navigator: category icons, activity-details toggle, Structure and Level in the scope block, progress, critical and overload cues on each phase</td><td><span class="p yes">in the app</span></td></tr>
+<tr><td>Navigator and the bottom activity details sit flush, without a floating card margin</td><td><span class="p yes">in the app</span></td></tr>
+<tr><td>Right pane rail stays on the edge when the dock is closed, and marks the open pane</td><td><span class="p yes">in the app</span></td></tr>
+<tr><td>Properties and Agent stay open together on a window under about 1470 px</td><td><span class="p yes">in the app</span></td></tr>
+<tr><td>Dragging a toolbar off the row docks it on the left, right, or bottom edge</td><td><span class="p yes">in the app</span></td></tr>
+</table>
 <h2>Summary</h2>
 <table class="big"><tr><th>Surface</th><th>States</th><th>Controls</th><th>Buttons</th><th>Fields</th><th>Columns</th><th>Headings</th><th>In mock</th><th>Missing</th><th>Not clicked</th></tr>
 <tr><td><b>Shell</b> (header, ribbon, rail, status bar: on every surface)</td><td></td><td>66</td><td>65</td><td>1</td><td>0</td><td>0</td><td>66</td><td>0</td><td></td></tr>

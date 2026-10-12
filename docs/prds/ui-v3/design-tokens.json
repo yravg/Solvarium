@@ -23,11 +23,16 @@
     "on-accent": "#FFFFFF",
     "ok": "#2F6B4F",
     "warn": "#C88A2D",
-    "bad": "#B4451F"
+    "bad": "#C4472A",
+    "bad-ink": "#B4451F"
   },
   "font": {
-    "sans": "Space Grotesk, system-ui, sans-serif",
-    "mono": "IBM Plex Mono, ui-monospace, monospace"
+    "sans": "'Space Grotesk', system-ui, 'Segoe UI', sans-serif",
+    "mono": "'IBM Plex Mono', ui-monospace, Consolas, monospace",
+    "base": "12px/1.35",
+    "scale": [9.5, 10, 10.5, 11, 11.5, 12, 12.5, 15, 17, 18],
+    "weight": { "text": 400, "count": 500, "strong": 600, "brand": 700 },
+    "tracking": { "title": ".02em", "section": ".04em", "caption": ".05em", "head": ".06em", "quick": ".07em", "strip": ".12em" }
   },
   "space": [4, 8, 12, 16],
   "radius": { "chrome": 0, "button": 9, "tool": 6, "menu": 12 },

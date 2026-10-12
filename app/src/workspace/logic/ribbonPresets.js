@@ -6,8 +6,8 @@ import { setFuse } from './fusePref.js';
 import { setRibbon } from './ribbonPref.js';
 
 export const RIBBON_PRESETS = [
-  // Full ribbon: today's default — grouped nav, comfortable density, KPI tiles open, ribbon expanded, Fuse strip off.
-  { id: 'full', labelKey: 'ws.hdr.preset_full', header: { nav: 'groups', density: 'comfortable', kpi: 'open' }, fuse: false, ribbon: { collapsed: false, menusHidden: false } },
+  // Full ribbon: today's default — grouped nav, comfortable density, KPI tiles open, ribbon expanded, Fuse strip on.
+  { id: 'full', labelKey: 'ws.hdr.preset_full', header: { nav: 'groups', density: 'comfortable', kpi: 'open' }, fuse: true, ribbon: { collapsed: false, menusHidden: false } },
   // Compact: grouped nav, tight density, KPI as one line, ribbon collapsed to its tab row (peek on hover/focus).
   { id: 'compact', labelKey: 'ws.hdr.preset_compact', header: { nav: 'groups', density: 'compact', kpi: 'line' }, fuse: false, ribbon: { collapsed: true, menusHidden: false } },
   // Classic: flat tab row (pre-grouping layout) plus the Spider/Acumen Fuse tab strip under it, comfortable density.
