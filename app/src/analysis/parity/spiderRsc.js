@@ -42,8 +42,8 @@
 //     with finish semantics. Late start = late finish minus the placed duration on the activity calendar. Total float = late start minus
 //     early start, working hours of the activity calendar, clamped at 0. Hammocks are left unset. SS / FF / SF are not constraints of this
 //     pass. Activities go latest levelled finish first and the late dates are RESOURCE-FEASIBLE (lateFeasible): a late slot that overlaps a
-//     later-placed activity on a resource without spare capacity moves earlier (Spider: Bridge 13 late dates exact). o.resourceLate=false
-//     or a drag run (o.dur) keeps the plain FS pass. Priority is not changed here.
+//     later-placed activity on a resource without spare capacity moves earlier (Spider: Bridge 13 late dates exact).
+//     A drag run (o.dur) keeps the plain FS pass. Priority is not changed here.
 
 import { parseSpiderJSON } from '../../io/spider.js';
 import { networkFromSpider } from './network.js';
@@ -446,7 +446,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   // Resource-feasible late dates (Bridge probe, 36/36 late starts and finishes of rsc_adv/std/stored): the activities are taken latest levelled finish first and each is
   // placed as late as the resources allow, given the late dates already placed. Mirror of the forward search: a conflict moves the late finish back to the latest late
   // start among the blockers at the last violated instant. Off for a what-if duration (drag needs the finish only). ASSUMED: fixed demands, no availability periods.
-  const feas = !o.dur && o.resourceLate !== false, lateOcc = new Map();
+  const feas = !o.dur, lateOcc = new Map();
   while (ready.length) {
     let k = ready.length - 1;
     if (feas) for (let j = 0; j < ready.length; j++) { const a = ready[j], b = ready[k]; if (F[a] > F[b] || (F[a] === F[b] && S[a] > S[b])) k = j; }

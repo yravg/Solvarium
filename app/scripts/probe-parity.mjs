@@ -89,9 +89,9 @@ function optionsOf(row) {
   if (!type) { type = /std/.test(run) ? 'STANDARD' : 'ADVANCED'; assumed.push(`TYPE ${type}: the row has no PROJSETSCHED line, taken from the run name`); }
   // a run named *_noprior ran with PRIOROPER N (the Prior of an activity is not a criterion): the engine's switch is to read every Prior as 0
   const priorOper = kv.PRIOROPER ? kv.PRIOROPER === 'Y' : !/noprior/.test(run);
-  // a bridge run sets TYPE and PRIOROPER only and keeps the priority field stored in the project: AlapStart (ASSUMED; Bridge_noreslinks rsc_adv_noprior is 32/36 with it, 0/36 with Start)
+  // only a bridge rsc_stored run has no PROJSETSCHED line (it runs the settings stored in the project): TYPE, PRIOROPER and the field are ASSUMED there (AlapStart as the other bridge scripts state it; Start gives 0/36 on Bridge_noreslinks rsc_adv_noprior)
   const stored = !kv.PRIOR && /as stored in project/.test(row.gui_only_options || '');
-  if (stored) assumed.push('PRIOR AlapStart: the run keeps the priority field stored in the project, taken as AlapStart');
+  if (stored) assumed.push('PRIOR AlapStart, PRIOROPER Y: the run keeps the settings stored in the project (no PROJSETSCHED line), taken as the other bridge scripts state them');
   const field = kv.PRIOR ? SCRIPT_FIELD[kv.PRIOR] : stored ? 'alapStart' : 'start';
   if (kv.PRIOR && !field) unmodelled.push(`PRIOR: ${kv.PRIOR} (the engine's priority fields are Start, AlapStart, AsapStart, AlapFin, AsapFin)`);
   for (const [k, v, why] of [['PRIORPHASE', 'Y', 'phase priority needs the phase values of the project'], ['DIRFORW', 'N', 'backward levelling'], ['SPLITDIS', 'Y', 'splitting disabled'], ['WORKMIN', 'Y', 'work minimisation'],
@@ -266,6 +266,11 @@ if (!existsSync(PACK + 'MANIFEST.csv')) { console.log(`SKIP  no probe pack at ${
 const wanted = (opt('--group') || '').split(',').map(s => s.trim()).filter(Boolean);
 const pick = (r) => !wanted.length || wanted.some(w => (/^v26$/i.test(w) ? r.edition === 'v26' && r.export_set === 'original' : groupOf(r) === w.toUpperCase() || r.probe_id.toLowerCase().startsWith(w.toLowerCase())));
 const rows = csv(readFileSync(PACK + 'MANIFEST.csv', 'utf8')).filter(pick);
+// a bridge row has no projsetsched in the manifest ("see scripts/"): the executed bridge/scripts/<variant>__<run>.spsc states it (rsc_stored has no such line: it runs the stored settings)
+for (const r of rows) {
+  const f = PACK + `bridge/scripts/${r.probe_id.replace(/^bridge:/, '')}__${r.run}.spsc`;
+  if (!r.projsetsched && /^bridge:/.test(r.probe_id) && existsSync(f)) r.projsetsched = (/^\s*PROJSETSCHED\s*\(.*\)\s*;?\s*$/im.exec(readFileSync(f, 'utf8')) || [''])[0].trim();
+}
 if (!rows.length) { console.log(`no probe matches --group ${wanted.join(',')}`); process.exit(1); }
 
 const results = [];
