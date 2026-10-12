@@ -1,7 +1,7 @@
 // OPT-004 objective builder + OPT-001 strict mode (src/analysis/optimize/objective.js)
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { buildObjective, optimizeObjective, normalizeSpec } from '../src/analysis/optimize/objective.js';
+import { buildObjective, optimizeObjective, normalizeSpec, mobilisation } from '../src/analysis/optimize/objective.js';
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL ' + m); } };
 const j = E.buildFromSMText(readFileSync(new URL('../public/uploads/j30.sm/j301_1.sm', import.meta.url), 'utf8'), 'j301_1');
@@ -36,6 +36,18 @@ ok(bonus.score(c, base.res) < 0, 'early bonus (negative early) lowers the score'
 const costRun = optimizeObjective(c, { makespan: 0, cost: 1 }, { seed: 3, iters: 200, strict: true });
 ok(costRun.ok && costRun.terms.cost <= buildObjective({ cost: 1 }).terms(c, base.res).cost + 1e-6, 'cost objective is not worse on cost than the time plan');
 ok(Number.isFinite(costRun.terms.late), 'late term finite');
+
+// mobilisation (PlanLab: a crew that leaves site and comes back costs a mobilisation each time): bursts of use of a resource, split by more than `gap` idle days
+const mp = { resources: [{ id: 'X' }, { id: 'Y' }, { id: 'Z' }] };
+const mr = { ok: true, makespan: 8, F: {}, usage: { X: { 0: 1, 1: 1, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 1, 8: 1 }, Y: { 0: 2, 1: 2, 2: 2, 3: 0, 4: 0, 5: 2 }, Z: {} } };
+ok(mobilisation(mp, mr, 3).events === 3 && mobilisation(mp, mr, 3).byRes.X === 2 && mobilisation(mp, mr, 3).byRes.Y === 1 && mobilisation(mp, mr, 3).byRes.Z === 0, 'X leaves for 5 idle days (> 3) and returns: 2 mobilisations; Y gaps 2 days: 1; unused Z: 0');
+ok(mobilisation(mp, mr, 5).events === 2 && mobilisation(mp, mr, 1).byRes.Y === 2, 'the gap decides: 5 idle days are not above 5; 2 idle days are above 1');
+ok(mobilisation(mp, mr).events === mobilisation(mp, mr, 5).events, 'default gap is 5 idle days');
+ok(buildObjective({ makespan: 0, mobil: 100, mobilGap: 3 }).score(mp, mr) === 300 && buildObjective({ makespan: 0, mobil: 100, mobilGap: 3 }).terms(mp, mr).mobil === 3, 'objective: weight x events');
+ok(buildObjective({ makespan: 1 }).score(mp, mr) === 8 && buildObjective({}).terms(mp, mr).mobil === 0, 'mobil weight 0 (the default): score unchanged');
+ok(normalizeSpec({ mobil: -5, mobilGap: -2 }).mobil === 0 && normalizeSpec({ mobilGap: 'x' }).mobilGap === 5 && normalizeSpec({ mobilGap: 2.6 }).mobilGap === 3, 'normalize: weight >= 0, gap a whole number >= 0, default 5');
+const mt = optimizeObjective(c, { makespan: 1, mobil: 3 }, { seed: 3, iters: 120 });
+ok(mt.ok && Number.isFinite(mt.terms.mobil) && mt.terms.mobil === mobilisation(c, mt.res, 5).events, 'search with a mobilisation weight reports the events of its plan');
 
 // engine untouched: the clash check baseline still holds on this instance
 const bl = JSON.parse(readFileSync(new URL('../../docs/references/airl-baseline.json', import.meta.url), 'utf8'));
