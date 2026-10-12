@@ -715,6 +715,20 @@ await t('F18 -> Spider RSC: minimize parallel and effective priority reach the l
   ok(best.r.status === 'ok' && best.h.app.calcState().level.minimizeParallel === true, 'Optimization (best of variants) keeps it');
   eq([RCS_SUPPORT.minimizeParallel, RCS_SUPPORT.effectivePriority, RCS_SUPPORT.relativePriority, RCS_SUPPORT.phasePriority, RCS_SUPPORT.variableLoad, RCS_SUPPORT.teams], ['yes', 'yes', 'no', 'yes', 'no', 'yes'], 'flags: yes only for what the window can set and a test proves');
 });
+await t('F18 -> Spider RSC: the hammock minimum reaches the leveller, is reported on the run and shown as an overload; off = unchanged (RCS-012)', () => {
+  // RX capacity 1, A 8 h uses it Mon; hammock H (SS and FF from A, 1 unit of RX): free 0. zero: takes 0; quantity: the whole quantity (no NumberMin) = 1, over by 1
+  const HMP = () => RXP({ acts: [act('A', 8), act('H', 100, { DPH: 'Hammock' })], links: [link('A', 'H', 'SS'), link('A', 'H', 'FF')], assigns: [asg('A', 'RX'), asg('H', 'RX')] });
+  const off = levelWith(HMP(), { method: 'standard' }), on = levelWith(HMP(), { method: 'standard', hammockMin: 'quantity' }), zero = levelWith(HMP(), { method: 'standard', hammockMin: 'zero' });
+  eq(off.run.res.hammocks, undefined, 'off: nothing booked, as before');
+  eq(on.run.res.hammocks.map(h => [h.code, h.use[0].units, h.use[0].over]), [['H', 1, 1]], 'quantity: H books the whole quantity, over by 1');
+  eq(zero.run.res.hammocks.map(h => [h.code, h.use[0].units, h.use[0].over]), [['H', 0, 0]], 'zero: H takes what is free = 0');
+  eq(allSF(on.run), allSF(off.run), 'a hammock stays non-driving: same dates');
+  eq([off.h.app.leveled.overloads.length, zero.h.app.leveled.overloads.length, on.h.app.leveled.overloads.length], [0, 0, 1], 'the plan on screen shows the minimum as an overload of RX');
+  eq(on.h.app.calcState().level.hammockMin, 'quantity', 'kept with the version record');
+  const h = headless(HMP(), { custom: true });
+  startLevel(h.api, { method: 'standard', hammockMin: 'quantity' }, {}); startLevel(h.api, { method: 'standard' }, {});
+  eq(h.app.spiderRunOf(h.app.leveled).res.hammocks, undefined, 'a run without it clears it (the record is explicit)');
+});
 await t('F18 Previous version: levels from the plan on screen; without one it stays unsupported, nothing runs', () => {
   eq(rcsMethod('previous', 'spider').run, null, 'no plan to start from: not available');
   eq(rcsMethod('previous', 'spider', { previous: true }), { run: 'spider-advance', note: 'previous-run' }, 'with a plan on screen: the Spider kernel from its starts');
