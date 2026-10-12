@@ -4,7 +4,9 @@
 // Pure: no React, no app state beyond what `api` returns (project, cpm, startUTC, ext).
 import { calcModel, normalizeModel } from './costModel.js';
 import { consumptionEvents, normalizeMaterials } from './materials.js';
-import { makeCtx, isoToMs, validIso, num } from './ctx.js';
+import { fundingExpense } from './fundingActs.js';
+import { normalizeFunding } from './finance.js';
+import { makeCtx, isoToMs, validIso, num, dayToIso } from './ctx.js';
 
 export const LIMIT_KINDS = ['funding', 'material'];
 
@@ -26,15 +28,27 @@ export function normalizeLimits(raw) {
   return out;
 }
 
+/** What the cost model needs from the open schedule; null without one. */
+function setup(api) {
+  const project = api.project(), cpm = api.cpm();
+  if (!project || !cpm || !cpm.S) return null;
+  let startIso; try { startIso = new Date(api.app.startUTC()).toISOString().slice(0, 10); } catch { startIso = '2024-07-15'; }
+  const ctx = makeCtx(project, cpm, startIso), ext = (id) => (api.ext ? api.ext(id) : null);
+  return { ctx, startIso, ext, cost: normalizeModel(ext('F32'), project), mats: normalizeMaterials(ext('F59')) };
+}
+
+/** The funding the project receives, dated (F64 tranches and money-in cost lines, see fundingActs.fundingExpense), for fundingSchedule.fundingLimit. [] without a schedule. */
+export function fundingInflows(api) {
+  const s = setup(api); if (!s) return [];
+  return fundingExpense(calcModel(s.cost, s.ctx, { materials: s.mats }), s.cost, normalizeFunding(s.ext('F64')), dayToIso, s.startIso).funding;
+}
+
 /** The records as the engine reads them: { id, use: { activityCode: amount }, cumulative, periods: [{ from, to, cap }] } with UTC instants. [] when nothing is set or no schedule is on screen. */
 export function limitsForEngine(limits, api) {
   const L = normalizeLimits(limits);
   if (!L.length) return [];
-  const project = api.project(), cpm = api.cpm();
-  if (!project || !cpm || !cpm.S) return [];
-  let startIso; try { startIso = new Date(api.app.startUTC()).toISOString().slice(0, 10); } catch { startIso = '2024-07-15'; }
-  const ctx = makeCtx(project, cpm, startIso), ext = (id) => (api.ext ? api.ext(id) : null);
-  const cost = normalizeModel(ext('F32'), project), mats = normalizeMaterials(ext('F59'));
+  const s = setup(api); if (!s) return [];
+  const { ctx, cost, mats } = s;
   let fundUse = null;
   const funding = () => {
     if (fundUse) return fundUse;
