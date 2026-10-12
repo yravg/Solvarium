@@ -314,16 +314,18 @@ export function spiderResourceFingerprint(project) {
 // Assignments whose load varies over time (Spider's `Variable = Yes`, on assigns and on the crew rows). source = a Spider export or the source kept on a project
 // (the reduce keeps Variable, NumberMin and LoadMin). `covered`: the RSC leveller books the range (spiderVariableLoad / spiderVarMin); the rest is levelled at Number x Load
 // and stays a warning on the screens: a crew row, a skill pool, a split activity, a duration-from-work (Productivity) activity.
-// Range of a variable assignment row = [min, Number x Load / 100]; min = NumberMin x LoadMin / 100, a blank one read as the maximum. null: no range.
+// Range of a variable assignment row = [min, Number x Load / 100]; min = NumberMin x LoadMin / 100, a blank LoadMin read as the Load. null: no range.
 // ASSUMED: the floor is the product (Spider documents NumberMin and LoadMin as two limits, no export separates the product from either alone).
+// ASSUMED: a blank NumberMin (a source saved before the reduce kept it, or a file without it) is not read as Number: no range, levelled flat and still a warning.
+// ASSUMED: a floor of 0 (NumberMin or LoadMin 0) is no range: no Spider doc or probe lets an activity run its whole duration at 0 units and finish with no work.
+const has = (v) => v !== undefined && v !== null && String(v).trim() !== '';
 const varActivity = (a) => !!a && !/^productivity$/i.test(String(a.DPH || '')) && String(a.Split) !== 'Yes'; // the activities whose variable assignment the leveller books as a range
 export function spiderVarMin(r, act) {
   if (!r || String(r.Variable || '').toLowerCase() !== 'yes' || !varActivity(act)) return null;
-  const has = (v) => v !== undefined && v !== null && String(v).trim() !== '';
-  if (!has(r.NumberMin) && !has(r.LoadMin)) return null;
+  if (!has(r.NumberMin)) return null;
   const nr = (v, d) => (has(v) && Number.isFinite(Number(v)) ? Number(v) : d), n = nr(r.Number, 1), l = nr(r.Load, 100);
-  const lo = Math.max(0, nr(r.NumberMin, n) * nr(r.LoadMin, l) / 100);
-  return lo < n * l / 100 - 1e-9 ? lo : null;
+  const lo = nr(r.NumberMin, n) * nr(r.LoadMin, l) / 100;
+  return lo > 1e-9 && lo < n * l / 100 - 1e-9 ? lo : null;
 }
 export function spiderVariableLoad(input) {
   const sp = parseSpiderJSON(input), acts = new Map((sp.activities || []).map(a => [String(a.Code), a])), items = [], seen = new Set();
@@ -333,7 +335,7 @@ export function spiderVariableLoad(input) {
       const k = tbl + '|' + r.OperCode + '|' + r[key];
       if (!seen.has(k)) {
         seen.add(k);
-        const a = acts.get(String(r.OperCode)), covered = tbl === 'assigns' && varActivity(a);
+        const a = acts.get(String(r.OperCode)), covered = tbl === 'assigns' && varActivity(a) && has(r.NumberMin);
         items.push({ activity: String(r.OperCode), resource: String(r[key]), covered });
       }
     }
@@ -379,7 +381,7 @@ export function migrateSpiderSource(project) {
     const key = r.OperCode + '\u0000' + r.ResCode, n = (req.get(String(r.OperCode)) || {})[r.ResCode];
     if (!(n > 0)) return true; // no demand in the day grid: the row stays without a Number (it asks for nothing)
     if (seen.has(key)) return false; // one row carries the whole demand of the pair (the import summed the rows)
-    seen.add(key); r.Number = String(n); r.NumPlan = r.Number;
+    seen.add(key); r.Number = String(n); r.NumPlan = r.Number; r.Load = '100'; // a blank Load books nothing in Spider
     return true;
   });
   const next = { ...project, spiderSource: out };

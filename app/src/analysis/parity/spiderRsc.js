@@ -61,6 +61,9 @@ export function parseContentCodes(value) {
   return items;
 }
 
+// unit-hours and working hours of a variable assignment's steps [{ s, f, u }] (they cover working time only): hours = what Spider reports as WorkLoadSum, avg = hours / span
+export const stepsWork = (steps) => { let h = 0, w = 0; for (const x of steps) { h += (x.f - x.s) * x.u; w += x.f - x.s; } return { hours: h / 3600000, avg: w ? h / w : 0 }; };
+
 export { spiderVariableLoad } from '../../io/spider.js'; // assignments with a variable load (item.covered = modelled here; the screens count the rest)
 
 // Resources, demands (fixed + skill pools) per activity code, activity priority (Prior) and ASAP / ALAP flag.
@@ -96,7 +99,8 @@ export function readSpiderResourceModel(input) {
       pools.push({ pool, allowed: [...new Set([...preferred, ...p.allowed])], units: u });
     };
     for (const mr of multRows[code] || []) for (const it of mults.get(String(mr.Code)) || []) { if (it.kind === 'R') addFixed(it.code, it.units, it.load); else if (it.kind === 'P') addPool(it.code, it.units, it.load); }
-    if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '') continue; addFixed(String(r.ResCode), num(r.Number, 1), num(r.Load, 100), spiderVarMin(r, a)); }
+    // a row with no Load books nothing: Spider reports LoadPlan 0 and no WorkLoadPlan for it (probes RSC09 B, RSC40 B and C, RSC41 X), so it never competes for capacity
+    if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '' || r.Load === undefined || r.Load === '') continue; addFixed(String(r.ResCode), num(r.Number, 1), num(r.Load, 100), spiderVarMin(r, a)); }
     demands.set(code, { fixed, pools });
   }
   return { resources, skills, demands, prior, alap };
@@ -331,6 +335,9 @@ export function solveSpiderRsc(net, model, opts = {}) {
     let partsOf = new Map(); // per fixed demand: the stretches it books when that is not the whole activity (load profile steps, team window)
     const tm = dd > 0 ? teamsOf(t.code) : null, fixedD = tm ? tm.fixed : dem.fixed;
     // variable workload (RCS-014 / RCS-003): a plain Duration assignment with a range books its floor (a.min) here and is topped up after the placement (top-up pass after the loop)
+    // ASSUMED: !minimizeParallel is the switch. The Spider PRD ties "works at the minimum, absorbs more when free" to Minimize parallel activities (which would make
+    // it the ON behaviour), but the only probe that shows the range at work, RSC23, is titled MINPARALL=N and shows it with the option off; the option is stored in no
+    // file of the pack (.sprj, spider_json, raw config), so the Spider profile cannot read it from the source and takes the F18 setting. Not confirmed against Spider.
     const varOn = !tm && !o.minimizeParallel && o.occupancy === 'work', need = (a) => (varOn && a.min != null ? a.min : a.units);
     const prof = !tm && o.loadProfile && o.loadProfile[t.code] && o.loadProfile[t.code].length ? o.loadProfile[t.code] : null; // fixed demands only; an interruptible activity keeps the flat load
     const sp = dd > 0 && intr && t.split && !t.continuous && !dem.pools.length && !prof && !tm ? placeSplit(i, w) : null;
