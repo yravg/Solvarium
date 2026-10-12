@@ -32,6 +32,7 @@ const S = {
   'ws.sv.set_auto': ['Autosave', 'Simpan otomatis'], 'ws.sv.set_auto_t': ['Keep automatic saves while there are unsaved edits', 'Simpan otomatis selama ada edit yang belum disimpan'],
   'ws.sv.set_max': ['Max automatic saves', 'Maks. simpanan otomatis'], 'ws.sv.set_max_t': ['Automatic saves kept per project, 1 to 50; the oldest go first', 'Simpanan otomatis per proyek, 1 sampai 50; yang terlama dihapus dulu'],
   'ws.sv.set_sec': ['Autosave every (s)', 'Simpan otomatis tiap (dtk)'], 'ws.sv.set_sec_t': ['Seconds between automatic saves, 10 to 600', 'Detik antar simpanan otomatis, 10 sampai 600'],
+  'ws.sv.set_bak': ['Max backups per project', 'Maks. cadangan per proyek'], 'ws.sv.set_bak_t': ['Manual backups (one per Save version) kept per project, 1 to 50, default 8; the oldest go first', 'Cadangan manual (satu per Simpan versi) per proyek, 1 sampai 50, bawaan 8; yang terlama dihapus dulu'],
   'ws.sv.set_note': ['Saved versions are never removed by autosave.', 'Versi yang disimpan tidak pernah dihapus oleh simpan otomatis.'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
