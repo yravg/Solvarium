@@ -74,6 +74,7 @@ jobs:
       - run: npm run test:ws-c04
       - run: npm run test:ws-whytrace
       - run: npm run test:ws-c01
+      - run: npm run test:table-generic
       - run: npm run test:ws-c02
       - run: npm run test:ws-c07
       - run: npm run test:ws-c03
