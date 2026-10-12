@@ -72,11 +72,11 @@ export const BOUND = {
   PROJMONITORAPPLY: ['implemented', 'transfers VolDone / Fin into the activity status and percent'],
   PROJRECREATETRENDVAR: ['implemented', 'finish variance (working days against the previous and the first version) of the saved versions <code>.<ver>.sprj.json in storage plus the open one; the report carries the rows, no document is produced'],
   PROJFILEEXPORT: ['implemented', 'Spider tables <prefix><table>.txt'],
-  PROJSETRISK: ['implemented', 'PROBOPT, USEDIRFIN kept for the risk calculation'],
+  PROJSETRISK: ['implemented', 'PROBOPT Y/N (plan = optimistic or most likely version), USEDIRFIN Y/N (apply the project target finish), MODEL spider | tri | pert | uniform (SchedMate extension) kept for PROJCALCPROB; PROBOPT, USEDIRFIN feed PROJCALCPROB and PROJCALCPROBMC'],
   PROJSETRISKMC: ['implemented', 'NUMBER of iterations, SCHEDULING, DISTRIBUTION, COST kept for the Monte Carlo run'],
   PROJCALCRISKMC: ['implemented', 'seeded Monte Carlo on the activity three-point durations: P50 / P80 finish'],
-  PROJCALCPROB: ['unsupported', 'success probabilities of the general fields are not modelled'],
-  PROJCALCPROBMC: ['unsupported', 'success probabilities of the general fields are not modelled'],
+  PROJCALCPROB: ['implemented', 'success probabilities from the three F60 versions (optimistic, most likely, pessimistic): the probability of the plan finish and of the project target finish (USEDIRFIN), the 75 % finish and cost values, per WBS phase; the curve is the Spider-calibrated one of the F43 window unless PROJSETRISK MODEL names tri, pert or uniform (SchedMate extension); no F60 versions is an error'],
+  PROJCALCPROBMC: ['implemented', 'Monte Carlo (NUMBER iterations of PROJSETRISKMC, session seed) on the F60 three-point durations: the share of runs that finish by the target finish (or the plan finish) and by the plan finish; whole-day durations; cost probability is PROJCALCPROB'],
   PROJCALCLOADOPER: ['implemented', 'workload per activity of the latest plan'],
   PROJCALCIRR: ['unsupported', 'no cash-flow model in the headless session'],
   PROJCALCMIRR: ['unsupported', 'no cash-flow model in the headless session'],
@@ -194,7 +194,7 @@ export function checkArgs(entry, st) {
   return { errors, warnings };
 }
 // keys SchedMate adds to a Spider command (not in its signature); accepted without a warning
-const EXTRA_KEYS = { SETFILEEXPIMP: ['DATEORDER'] };
+const EXTRA_KEYS = { SETFILEEXPIMP: ['DATEORDER'], PROJSETRISK: ['MODEL'] };
 
 /**
  * Refusal of a command for the role and project state, or null. ctx: { role: 'viewer' | 'planner' | 'admin', readOnly, archived, hidden: (code) => bool }.
