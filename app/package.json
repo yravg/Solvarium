@@ -127,6 +127,7 @@
     "test:ws-c01-ui": "node scripts/test-ws-c01-ui.mjs",
     "test:ws-c02": "node scripts/test-ws-c02.mjs",
     "test:ws-c02-ui": "node scripts/test-ws-c02-ui.mjs",
+    "test:parity-structs": "node scripts/test-parity-structs.mjs",
     "test:ws-c07": "node scripts/test-ws-c07.mjs",
     "test:ws-c07-ui": "node scripts/test-ws-c07-ui.mjs",
     "test:ws-c03": "node scripts/test-ws-c03.mjs",
