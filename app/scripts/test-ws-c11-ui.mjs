@@ -569,7 +569,8 @@ try {
     ok(await pg.evaluate(() => window.__wsApi.ext('F74').org.chat.threads.some(t => t.scope === 'node')), 'a WBS node thread is created');
     await tipsOf(pg, '[data-testid="f74"]', 'F74 chat alignment');
     // user folder
-    await pg.click('[data-testid="f74-tab-users"]'); await pg.fill('[data-testid="f74-folder-u2"]', 'D:\\out'); 
+    await pg.click('[data-testid="f74-tab-users"]'); await pg.fill('[data-testid="f74-folder-u2"]', 'D:\\out'); await pg.press('[data-testid="f74-folder-u2"]', 'Tab'); // commits on blur (W-66)
+
     eq(await pg.evaluate(() => window.__wsApi.ext('F74').org.users.find(u => u.id === 'u2').folder), 'D:\\out', 'the remote folder of a user is stored');
     await pg.context().close();
   }
