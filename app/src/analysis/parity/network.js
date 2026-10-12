@@ -300,16 +300,17 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
       p6: null,
     });
   }
-  const links = [], resourceLinks = [];
+  const links = [], resourceLinks = [], startLinks = [];
   for (const l of sp.links || []) {
     const pc = String(l.PredCode), sc = String(l.SuccCode);
     // resource dependencies Spider generated in an earlier levelling (f_ResourLink = Yes, not used in scheduling): kept apart for spiderRsc.js
     if (String(l.f_ResourLink) === 'Yes' && index[pc] != null && index[sc] != null && !SPIDER_VIRTUAL.has(pc) && !SPIDER_VIRTUAL.has(sc)) resourceLinks.push({ from: index[pc], to: index[sc] });
     if (String(l.f_UseInSched === undefined ? 'Yes' : l.f_UseInSched) !== 'Yes') continue;
-    if (SPIDER_VIRTUAL.has(pc) || SPIDER_VIRTUAL.has(sc)) continue;
+    if (SPIDER_VIRTUAL.has(sc)) continue;
+    const fromStart = SPIDER_VIRTUAL.has(pc); // a link out of the automatic 00Str milestone has no logic of its own: kept only to name the delay reason (spiderDelay.js)
     if (!linkLive(bs, { from: pc, to: sc, cond: l.f_LinkCondition })) continue; // a branch not taken, or a cancelled end
     const a = index[pc], b = index[sc];
-    if (a == null || b == null) { warnings.push(`link ${pc}->${sc}: unknown or unsupported activity, dropped`); continue; }
+    if (b == null || (a == null && !fromStart)) { warnings.push(`link ${pc}->${sc}: unknown or unsupported activity, dropped`); continue; }
     const type = { 'Finish-Start': 'FS', 'Start-Start': 'SS', 'Finish-Finish': 'FF', 'Start-Finish': 'SF' }[String(l.TypeSF)] || 'FS';
     // lag -> hours: Time (Hour, Day x MeanWorkDay of the lag calendar) or Volume ('% of volume', 'Unit of volume' of the reference activity)
     const lagHours = (lag, unitName, lagType, lcode, refCode, ss = false) => {
@@ -334,12 +335,13 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     };
     const lc = known(l.Calen) || projCalCode;
     const first = lagHours(nm(l.Lag), String(l.LagUnit || 'Hour'), l.LagType, lc, type === 'FF' || type === 'SF' ? sc : pc, type === 'SS');
-    links.push({ from: a, to: b, type, lag: Math.round(first.lagH * U), cal: calFor([lc]), ...(first.fromRem ? { fromRem: true } : {}), ...(first.volLag ? { volK: first.volLag.k, volRef: type === 'FF' || type === 'SF' ? b : a } : {}) });
+    if (fromStart) { startLinks.push({ to: b, type, lag: Math.round(first.lagH * U), cal: calFor([lc]), raw: l, pred: { code: pc, name: String(((sp.activities || []).find(x => String(x.Code) === pc) || {}).Name || pc) } }); continue; }
+    links.push({ from: a, to: b, type, lag: Math.round(first.lagH * U), cal: calFor([lc]), raw: l, ...(first.fromRem ? { fromRem: true } : {}), ...(first.volLag ? { volK: first.volLag.k, volRef: type === 'FF' || type === 'SF' ? b : a } : {}) });
     // double link (f_Double = Yes): a second relationship of the same type whose lag (f_LagType2 / f_Lag2 / f_LagUnit2 / f_Calen2) refers to the
     // SUCCESSOR; it schedules as a second constraint on the pair and the later implied date wins (SP-05-22, SP-06-13; F15)
     if (String(l.f_Double) === 'Yes') {
       const lc2 = known(l.f_Calen2) || lc, second = lagHours(nm(l.f_Lag2), String(l.f_LagUnit2 || 'Hour'), l.f_LagType2 || 'Time', lc2, sc);
-      links.push({ from: a, to: b, type, lag: Math.round(second.lagH * U), cal: calFor([lc2]), double: true, ...(second.volLag ? { volK: second.volLag.k, volRef: b } : {}) });
+      links.push({ from: a, to: b, type, lag: Math.round(second.lagH * U), cal: calFor([lc2]), raw: l, double: true, ...(second.volLag ? { volK: second.volLag.k, volRef: b } : {}) });
     }
   }
   // ACT-005 satellite hammock (f_IsSatellite = Yes): it follows its main activity, interruptions included (spiderRsc.js hands it the main's working pieces).
@@ -361,7 +363,7 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     return codes.length === base.length ? key : calFor(codes, true);
   };
   const net = {
-    source: 'Spider', unit, dataDate, cals, calMeta, tasks, links, resourceLinks, warnings,
+    source: 'Spider', unit, dataDate, cals, calMeta, tasks, links, startLinks, resourceLinks, warnings,
     options: { profile: 'spider', lagCal: 'rcal_Predecessor', projCal, floatType: 'FT_SF', criticalType: 'CT_TotFloat', criticalUnits: Math.floor(0.01 * U), retained: true, progress: 'Retained logic',
       // F69 scheduling option (source.schedmate.interruptions): null = interruptions disabled (every activity continuous, the default);
       // { mode: 'allow' } = Split activities may be interrupted; { mode: 'restrict', restrictH } = and no pause longer than restrictH working hours

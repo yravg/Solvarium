@@ -481,12 +481,14 @@ export function solveTimeCpm(net, over = {}) {
 // Backward scheduling and ALAP placement (SCH-002, opt-in; net.options.direction 'backward' + targetFinish, or net.options.asap 'alap'; both absent = solveSpiderCpm
 // untouched). The ASAP network (ES / EF / LS / LF / floats) is solved against the target finish (backward only, else the forward finish); res.placed = { ES, EF } is the
 // schedule under the option: the forward pass re-run with every late start as a start floor, so logic and the data date still win and Complete / in-progress work is not moved.
+// Backward: the whole result is the backward-scheduled plan (probe MODE02_cpm_bwd: Start = AsapStart = 27/01, Reserv 0, the chain critical), so the dates, floats and critical flags
+// are those of the placed pass; ASSUMED: an activity with slack sits at its late dates there, so its float against the plan is 0 too (the probe has only a chain).
 function solveSpiderPlaced(net, over, P) {
   const o = net.options, back = o.direction === 'backward';
   if (!back && o.asap !== 'alap') return solveSpiderCpm(net, over, P);
   const res = solveSpiderCpm(net, back && o.targetFinish != null ? { ...over, finishAt: o.targetFinish } : over, P);
-  const placed = solveSpiderCpm(net, { ...over, floats: false, finishAt: res.finish, floor: res.LS }, P);
-  return { ...res, placed: { ES: placed.ES, EF: placed.EF } };
+  const placed = solveSpiderCpm(net, { ...over, floats: back, finishAt: res.finish, floor: res.LS }, P);
+  return { ...(back ? placed : res), placed: { ES: placed.ES, EF: placed.EF } };
 }
 
 function solveSpiderCpm(net, over, P) {
@@ -505,6 +507,8 @@ function solveSpiderCpm(net, over, P) {
   const sAt = (l) => (tasks[l.from].status === 'Active' && tasks[l.from].actStart != null && !l.fromRem ? tasks[l.from].actStart : ES[l.from]);
 
   // ---- forward pass
+  // net.options.scopeFrom (F19 scope "following a date", SCH-002, opt-in): not-started work starts no earlier than that instant; started and complete work is not moved
+  const from = o.scopeFrom != null && o.scopeFrom > dd ? o.scopeFrom : dd;
   for (const i of P.order) {
     if (isHam(i)) continue;
     const t = tasks[i], c = calOf(i), d = durOf(i), sDir = dir(i, 'CS_MSOA');
@@ -528,13 +532,13 @@ function solveSpiderCpm(net, over, P) {
       continue;
     }
     if (d <= 0) {
-      let v = dd; if (sDir != null) v = Math.max(v, sDir);
+      let v = from; if (sDir != null) v = Math.max(v, sDir);
       for (const l of P.pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : sAt(l), l.lag, lagCal(l)));
       if (over.floor && over.floor[i] != null) v = Math.max(v, over.floor[i]);
       ES[i] = EF[i] = settle(c, v, true); wES[i] = c.idx(ES[i]);
       continue;
     }
-    let w = c.idx(dd); if (sDir != null) w = Math.max(w, c.idx(sDir));
+    let w = c.idx(from); if (sDir != null) w = Math.max(w, c.idx(sDir));
     for (const l of P.pred[i]) {
       const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : sAt(l), l.lag, lagCal(l)));
       w = Math.max(w, l.type === 'FF' || l.type === 'SF' ? x - d : x);
@@ -593,10 +597,13 @@ function solveSpiderCpm(net, over, P) {
   for (let i = 0; i < n; i++) {
     if (ES[i] == null) continue;
     if (!isHam(i)) TF[i] = wLS[i] - wES[i];
-    if (set.rows) FF[i] = set.rows[i].free;
+    if (set.rows) FF[i] = set.rows[i].free; // null without floats (net.options.withoutFloat)
   }
 
   const critical = new Uint8Array(n), lim = o.criticalUnits || 0;
   for (let i = 0; i < n; i++) if (TF[i] != null && TF[i] <= lim) critical[i] = 1;
-  return { ok: true, profile: 'spider', ES, EF, LS, LF, TF, FF, critical, floats: set.rows, project: set.rows ? spiderSummary(net, base) : null, startDriven: new Uint8Array(n), drv: Array.from({ length: n }, () => []), order: P.order, finish, lateFrom: finish };
+  // SCH-003: LS / LF above are the ESTIMATED ALAP dates (they honour a FinDir = NLT, so TF goes negative when it cannot be met). The dates Spider calls AlapStart / AlapFin ignore an
+  // NLT that cannot be met: late = early there (Spider probes CPM20_FNL, CPM48_FNL_pred_chain). A met NLT shapes both.
+  const alap = { LS: LS.map((v, i) => (v != null && ES[i] != null && v < ES[i] ? ES[i] : v)), LF: LF.map((v, i) => (v != null && EF[i] != null && v < EF[i] ? EF[i] : v)) };
+  return { ok: true, profile: 'spider', alap, ES, EF, LS, LF, TF, FF, critical, floats: set.rows, project: set.rows ? spiderSummary(net, base) : null, startDriven: new Uint8Array(n), drv: Array.from({ length: n }, () => []), order: P.order, finish, lateFrom: finish };
 }
