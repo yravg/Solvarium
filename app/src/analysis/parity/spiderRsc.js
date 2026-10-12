@@ -133,6 +133,9 @@ export function segmentsOf(c, s, n) {
 //   * minimum: 'zero' = 0; 'quantity' = asked x NumberMin / Number; 'workload' = asked x LoadMin / Load; a blank NumberMin / LoadMin (or a crew row) = the whole asked quantity.
 //   * what the minimum forces above the free capacity is `over`: reported and shown as an overload, never an activity that moves.
 // -> null (mode not one of the three) | [{ code, S, F, hours, use: [{ res, want, free, min, units, over }] }]   free: capacity left over the span (>= 0)
+// ASG-003 overlap rule: the calendar an activity works on once the calendars of its used teams (res.teamCal[i], F51) join its own: the key of net.cals, null when they never work together.
+export const teamCalKey = (net, i, codes) => (codes || []).reduce((k, c) => k && net.calWith(k, c), net.tasks[i].cal);
+export const calOfRun = (net, res, i) => net.cals[teamCalKey(net, i, res.teamCal && res.teamCal[i])];
 export const HAMMOCK_MODES = ['zero', 'quantity', 'workload'];
 export function hammockBooking(net, model, res, mode) {
   if (!HAMMOCK_MODES.includes(mode) || !res || !res.ok) return null;
@@ -140,7 +143,7 @@ export function hammockBooking(net, model, res, mode) {
   const put = (rc, segs, u) => { if (!occ.has(rc)) occ.set(rc, []); occ.get(rc).push({ segs, u }); };
   tasks.forEach((t, i) => {
     const booked = res.assigned && res.assigned[i]; if (t.type === 'hammock' || res.S[i] == null || !booked || !booked.length) return;
-    const c = cals[t.cal], dd = Math.max(0, res.options && res.options.dur && i in res.options.dur ? res.options.dur[i] : t.dur);
+    const c = calOfRun(net, res, i), dd = Math.max(0, res.options && res.options.dur && i in res.options.dur ? res.options.dur[i] : t.dur);
     const segs = res.pieces && res.pieces[i] ? res.pieces[i] : segmentsOf(c, c.startAt(c.idx(res.S[i])), dd);
     for (const b of booked) put(b.res, segs, b.units);
   });
@@ -214,7 +217,7 @@ function firstConflict(segs, occ, req, cap, spanOcc, av = null) {
 
 export const PRIORITY_FIELDS = ['start', 'alapStart', 'asapStart', 'alapFinish', 'asapFinish', 'exportedAlapStart', 'exportedAsapStart'];
 
-// opts: { field = 'start', direction = 'asc', teams = { activityCode: { volume, maxTeams, teams: [{ id, lag, priority, members: [{ res, units }] }] } } (ASG-003), loadProfile = { activityCode: [{ dur, pct }] } (RCS-014, fixed demands), previous = { starts: { code: instant }, dur: { code: units } } (RCS-009, see previousVersionOf in spiderLevel.js), priorityModel = { effective, relative: {code: n}, phase: {code: n} } (RCS-002), resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
+// opts: { field = 'start', direction = 'asc', teams = { activityCode: { volume, maxTeams, teams: [{ id, lag, priority, calendar, share, members: [{ res, units, prod }] }] } } (ASG-003), loadProfile = { activityCode: [{ dur, pct }] } (RCS-014, fixed demands), previous = { starts: { code: instant }, dur: { code: units } } (RCS-009, see previousVersionOf in spiderLevel.js), priorityModel = { effective, relative: {code: n}, phase: {code: n} } (RCS-002), resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
 //         occupancy = 'work' | 'span', priorityValues = [signed field values] (fixed priorities, e.g. kept from a base run),
 //         resourceLinks = [{ from, to }] (task indexes; replaces the resource dependencies of the file),
 //         limits = [{ id, use: { code: amount }, cumulative?, periods: [{ from, to, cap }] }] (RCS-015 funding / material limits inside the leveller; assumptions: test-spider-rsc.mjs 6i) }
@@ -236,7 +239,8 @@ export function solveSpiderRsc(net, model, opts = {}) {
   // starts at the data date and ignores its FS / SS predecessors
   for (const l of links) if (!isHam(l.from) && !isHam(l.to) && tasks[l.to].status !== 'Complete' && !(tasks[l.to].status === 'Active' && (l.type === 'FS' || l.type === 'SS'))) { pred[l.to].push(l); succ[l.from].push(l.to); }
   const startOf = (l) => (tasks[l.from].status === 'Active' && tasks[l.from].actStart != null && !l.fromRem ? tasks[l.from].actStart : S[l.from]); // what a SS / SF successor anchors on
-  const calOf = (i) => cals[tasks[i].cal];
+  const teamCal = {}, teamKey = {}; // ASG-003: per task index the calendars of its used teams and the resulting effective calendar (filled before the placement loop)
+  const calOf = (i) => cals[teamKey[i] || tasks[i].cal];
   const lagCal = (l) => (l.cal && cals[l.cal]) || cals[net.options.projCal] || calOf(l.from);
   const shift = (v, lag, c) => (lag ? c.add(v, lag, false) : v);
   const settle = (c, v) => { const w = c.idx(v), lo = c.finishAt(w), hi = c.startAt(w); return v <= lo || v >= hi ? v : hi; };
@@ -366,6 +370,18 @@ export function solveSpiderRsc(net, model, opts = {}) {
     for (const tm of ordered) for (const m of tm.members || []) { const r = model.resources.get(m.res); if (!r || !r.use) continue; fixed.push({ res: m.res, units: m.units > 0 ? m.units : 1, lag: tm.lag > 0 ? tm.lag : 0, team: tm.id }); }
     return { fixed, ordered, volume: d.volume };
   };
+  // the overlap rule (Spider, CAL-002: an activity with a team works where its calendar and the resource calendars are open; no common working time aborts): the calendar of a
+  // team that is used (maxTeams kept) joins the activity calendar. ASSUMED: the team calendars of F51 join like resource calendars, whatever the F03 overlap option says.
+  for (let i = 0; o.teams && i < n; i++) {
+    const tm = tasks[i].status !== 'Complete' && durOf(i) > 0 ? teamsOf(tasks[i].code) : null; if (!tm) continue;
+    let key = tasks[i].cal; const codes = [];
+    for (const x of tm.ordered) if (x.calendar) {
+      const k = net.calWith(key, x.calendar);
+      if (!k) return { ok: false, error: `activity ${tasks[i].code}: the calendar ${x.calendar} of team ${x.id} is not in the file or never works at the same time as ${key}, scheduling aborted` };
+      key = k; codes.push(x.calendar);
+    }
+    if (codes.length) { teamCal[i] = codes; teamKey[i] = key; }
+  }
   while (left > 0) {
     let pick = -1, pk = null;
     for (let i = 0; i < n; i++) {
@@ -446,7 +462,9 @@ export function solveSpiderRsc(net, model, opts = {}) {
     S[i] = start; F[i] = finish; done[i] = 1; left--; order.push(i);
     if (dd > 0) floorS = start;
     if (tm) {
-      const w1 = tm.ordered.map(x => (x.members || []).reduce((q, m) => q + (m.units > 0 ? m.units : 1), 0) * Math.max(dd - (x.lag > 0 ? x.lag : 0), 0)), tot = w1.reduce((q, v) => q + v, 0);
+      // ASSUMED (fixed shared duration): a team gets rate x window, rate = member units x productivity (1 when none); with a percentage on every team (F51 manual rule) the percentage; no window, no volume
+      const man = tm.ordered.every(x => x.share >= 0) && tm.ordered.some(x => x.share > 0);
+      const w1 = tm.ordered.map(x => { const win = Math.max(dd - (x.lag > 0 ? x.lag : 0), 0); return win > 0 ? (man ? x.share : (x.members || []).reduce((q, m) => q + (m.units > 0 ? m.units : 1) * (m.prod > 0 ? m.prod : 1), 0) * win) : 0; }), tot = w1.reduce((q, v) => q + v, 0);
       teamInfo[i] = tm.ordered.map((x, k) => ({ id: x.id, lag: x.lag > 0 ? x.lag : 0, start: x.lag < dd ? c.startAt(w + (x.lag > 0 ? x.lag : 0)) : null, finish, members: (x.members || []).map(m => m.res), ...(tm.volume > 0 && tot > 0 ? { share: tm.volume * w1[k] / tot } : {}) }));
     }
     assigned[i] = dd > 0 ? chosen : []; // what the activity books: its fixed demands, the members of a crew and the member of each skill pool Spider's rule picked
@@ -509,7 +527,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     TF[i] = rawH < 0 ? 0 : rawH;
     for (const p of fsPred[i]) { pend[p]--; if (pend[p] === 0 && !isHam(p)) ready.push(p); }
   }
-  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions, ...(teamInfo.length ? { teams: teamInfo } : {}) };
+  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions, ...(teamInfo.length ? { teams: teamInfo } : {}), ...(Object.keys(teamCal).length ? { teamCal } : {}) };
 }
 
 // Spider JSON (text or object) -> net + resource model + levelling. opts.net = networkFromSpider options ({ unit: 1000 } for seconds).

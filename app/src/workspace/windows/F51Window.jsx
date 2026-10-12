@@ -265,6 +265,8 @@ function Teams({ api, p, t, save, err, bump, setMsg, initial }) {
   const setR = (patch) => { const r = CR.setTeamRule(api.project(), act, patch); if (r.error) return err(r.error); save(r.project, t('ws.f51.team_label', { act })); };
   const apply = () => { if (!model || !model.ok) return; const r = RM.setActivityHours(api.project(), act, model.hours); if (r.error) return err('hours'); if (save(r.project, t('ws.f51.team_duration_label', { act }))) setMsg(r.rounded ? { tone: 'warn', text: t('ws.f51.rounded', { d: r.dur }) } : null); };
   const modelOf = (id) => (model && model.teams ? model.teams.find(x => x.id === id) : null);
+  const run = api.app && api.app.spiderRunOf ? api.app.spiderRunOf(api.app.leveled) : null, lev = act ? CR.levelledTeams(run, act) : null; // what the Spider leveller gave the teams (ASG-003)
+  const when = (v) => (v == null ? '—' : new Date(v).toISOString().slice(0, 16).replace('T', ' '));
   return (
     <div style={{ flex: 1, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="f51-teams">
       <div style={{ ...S.card, padding: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -300,6 +302,23 @@ function Teams({ api, p, t, save, err, bump, setMsg, initial }) {
             <Sel value={rule.share} onChange={v => setR({ share: v })} width={170} testid="f51-team-rule-share" options={[{ value: 'productivity', label: t('ws.f51.share_prod') }, { value: 'manual', label: t('ws.f51.share_manual') }]} />
             <label style={S.sub}>{t('ws.f51.max_teams')} <NumCell value={rule.maxTeams} onCommit={v => setR({ maxTeams: v })} width={44} testid="f51-team-max" placeholder="—" /></label>
             <span style={S.sub}>{t('ws.f51.cap_note')}</span>
+          </div>
+          <div style={S.card} data-testid="f51-team-levelled">
+            <div style={{ ...S.lbl, padding: '8px 10px 0' }}>{t('ws.f51.lev_title')}</div>
+            {lev ? (
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                <thead><tr>{['team', 'from', 'to', 'volume', 'pct'].map((k, i) => <th key={k} style={{ ...S.th, textAlign: i > 2 ? 'right' : 'left' }}>{t('ws.f51.lev_th_' + k)}</th>)}</tr></thead>
+                <tbody>{lev.map(r => (
+                  <tr key={r.id} data-testid={'f51-lev-' + r.id} style={{ borderTop: '1px solid var(--track)' }}>
+                    <td style={{ ...S.td, fontWeight: 700 }}>{r.id}</td>
+                    <td style={{ ...S.td, fontFamily: mono }}>{when(r.start)}</td>
+                    <td style={{ ...S.td, fontFamily: mono }}>{r.start == null ? '—' : when(r.finish)}</td>
+                    <td style={{ ...S.td, ...S.num }} data-testid={'f51-lev-share-' + r.id}>{r.share == null ? '—' : n1(r.share) + (vol ? ' ' + vol.unit : '')}</td>
+                    <td style={{ ...S.td, ...S.num }} data-testid={'f51-lev-pct-' + r.id}>{r.pct == null ? '—' : n1(r.pct) + ' %'}</td>
+                  </tr>))}</tbody>
+              </table>
+            ) : <div style={{ ...S.sub, padding: 10 }} data-testid="f51-lev-none">{t('ws.f51.lev_none')}</div>}
+            <div style={{ ...S.sub, padding: '4px 10px 8px' }}>{t('ws.f51.lev_note')}</div>
           </div>
           {model && !model.ok ? <div style={S.bad} data-testid="f51-team-error">{t('ws.f51.terr_' + model.error.replace(/-/g, '_'), { team: model.team || '', cal: model.calendar || '', act, total: model.total != null ? n1(model.total) : '' })}</div> : null}
           {model && model.ok ? (

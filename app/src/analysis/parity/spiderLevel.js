@@ -18,7 +18,7 @@
 import { networkFromSpider } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
 import { spiderSummary } from './spiderFloats.js';
-import { readSpiderResourceModel, solveSpiderRsc, bestOfDispatchVariants, PRIORITY_FIELDS, rscDrag, hammockBooking, HAMMOCK_MODES } from './spiderRsc.js';
+import { readSpiderResourceModel, solveSpiderRsc, bestOfDispatchVariants, PRIORITY_FIELDS, rscDrag, hammockBooking, HAMMOCK_MODES, calOfRun } from './spiderRsc.js';
 import { spiderOptimize } from './spiderOptimize.js';
 import { dragMap } from './rscDragCore.js';
 import { wdBefore } from '../../engine/engine.js';
@@ -40,8 +40,9 @@ const cleanTeams = (t) => {
   if (!t || typeof t !== 'object') return null;
   const out = {};
   for (const [code, d] of Object.entries(t)) {
-    const teams = d && Array.isArray(d.teams) ? d.teams.filter(x => x && typeof x.id === 'string' && Array.isArray(x.members) && x.members.length && x.members.every(m => m && typeof m.res === 'string' && fin(m.units) && m.units > 0)
-      && (x.lag === undefined || (fin(x.lag) && x.lag >= 0)) && (x.priority === undefined || fin(x.priority))) : [];
+    const teams = d && Array.isArray(d.teams) ? d.teams.filter(x => x && typeof x.id === 'string' && Array.isArray(x.members) && x.members.length && x.members.every(m => m && typeof m.res === 'string' && fin(m.units) && m.units > 0 && (m.prod === undefined || (fin(m.prod) && m.prod > 0)))
+      && (x.lag === undefined || (fin(x.lag) && x.lag >= 0)) && (x.priority === undefined || fin(x.priority))
+      && (x.calendar === undefined || (typeof x.calendar === 'string' && x.calendar)) && (x.share === undefined || (fin(x.share) && x.share >= 0))) : [];
     if (teams.length) out[code] = { teams, ...(fin(d.volume) ? { volume: d.volume } : {}), ...(Number.isInteger(d.maxTeams) && d.maxTeams > 0 ? { maxTeams: d.maxTeams } : {}) };
   }
   return Object.keys(out).length ? out : null;
@@ -184,7 +185,7 @@ export function spiderUsage(project, run, day0) {
     const r = run.rows.get(t.code), dem = run.model.demands.get(t.code), hb = hamUse.get(t.code);
     const booked = hb || (run.res.assigned && run.res.assigned[i]) || (dem ? dem.fixed : []);
     if (!r || (t.type === 'hammock' && !hb) || !(r.F > r.S) || !booked.length) return;
-    const c = run.net.cals[t.cal];
+    const c = calOfRun(run.net, run.res, i); // the team calendars join the activity calendar (ASG-003)
     for (let k = Math.max(0, bisect(c.starts, r.S) - 1); k < c.starts.length && c.starts[k] < r.F; k++) {
       const a = Math.max(c.starts[k], r.S), b = Math.min(c.ends[k], r.F);
       if (b <= a) continue;
