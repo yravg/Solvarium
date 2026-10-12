@@ -253,6 +253,7 @@
     "test:ui-parity": "node scripts/ui-parity.mjs all",
     "test:spider-app": "node scripts/test-spider-app.mjs",
     "test:sprj": "node scripts/test-sprj.mjs",
+    "test:sprj-assign-pools": "node scripts/test-sprj-assign-pools.mjs",
     "test:finmile": "node scripts/test-finmile.mjs",
     "test:p2-scenarios": "node scripts/test-p2-scenarios.mjs",
     "test:export-raster": "node scripts/test-export-raster.mjs",

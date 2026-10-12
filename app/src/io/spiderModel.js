@@ -21,9 +21,12 @@ const IMPORTED = {
   mbs: 'F21 MBS', mbsCont: 'F21 MBS nodes', mbsObjects: 'F21 MBS objects',
   layouts: 'F72 Time x Location layouts (code and name only; other layouts are Spider screen configuration)',
   users: 'F74 users (role from the right, flags, folder, addresses)', accessRights: 'F74 access rights', accessRightsCont: 'F74 access rights (per-node grants: reported, not read)', areas: 'F74 areas', areasParams: 'F74 area conditions',
+  actionsLog: 'F31 Spider change log (kept as read-only history; newest 500 rows)',
   pbs: 'F75 programme (PBS; unverified shape)', pbsCont: 'F75 PBS nodes (unverified shape)', pbsObjects: 'F75 PBS projects (unverified shape)',
 };
 const PARK = [
+  [/^assignsResourcesSkills/, 'skill assignments (a skill stands for a pool of resources); the app assigns the resources themselves, so it keeps no skill substitution; kept in the carried file for a lossless re-export'],
+  [/^structure_[56]$/, 'two structure tables the .sprj decoder carries outside the Spider JSON key list (one root row: Code, Name, Calen; their meaning is not learned); no window reads them; kept in the carried file'],
   [/^(monteCarlo|trends)/, "Spider's own Monte Carlo samples and trend heads (results of its run); F43 / F60 / F62 compute theirs from the schedule and the saved versions"],
   [/^(performance|reports|statistic|areasStatistics)/, 'results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows)'],
   [/^(printTemplates|filters|markers|standardFields|scripts|formulas|refBooks|signals|piquets|types)/, 'Spider screen or UI configuration with no window in the app'],
@@ -39,6 +42,7 @@ export const SPIDER_IMPORT_MAP = Object.fromEntries(KNOW.keys.map(k => [k,
   SCHEDULE.includes(k) ? { status: 'schedule', target: 'schedule import (project, activities, links, resources, calendars)' }
     : IMPORTED[k] ? { status: 'imported', target: IMPORTED[k] } : { status: 'parked', why: why(k) }]));
 for (const k of Object.keys(IMPORTED)) if (!SPIDER_IMPORT_MAP[k]) SPIDER_IMPORT_MAP[k] = { status: 'imported', target: IMPORTED[k] };
+for (const k of ['structure_5', 'structure_6']) SPIDER_IMPORT_MAP[k] = { status: 'parked', why: why(k) };
 export const EXTRA_KEYS = Object.keys(IMPORTED);
 
 const str = (v, d = '') => (v === undefined || v === null ? d : String(v));
@@ -234,6 +238,14 @@ export function spiderModelExt(sp, project) {
       return { id: a.id, name: a.name, kind: str(r.DPH) === 'Productivity' ? 'productivity' : 'duration', status: pct >= 100 ? 'Complete' : 'Active', pct, volDone: vol, volPeriod: vol, spentH: 0, resHours: num(r.WorkLoadFact), workload: num(r.WorkLoadFact), qtyActual: 0, matCost: 0, matFixed: 0, actualCost: num(r.CostFact), flags: [] };
     }) })).sort((x, y) => (x.finish < y.finish ? -1 : x.finish > y.finish ? 1 : 0)).map((p, i) => ({ id: i + 1, fromVer: null, toVer: null, ...p }));
     if (archive.length) { ext.F34 = { plan: {}, input: { periodEnd: '', volMode: 'cum', ids: [], rows: {} }, archive }; mark('performance'); imported.push('performance'); }
+  }
+
+  // ---- Spider change log (F31): history for the reader, not replayed. ASSUMED: the .sprj log keeps the newest row first, so the first 500 rows are the newest.
+  if (present('actionsLog')) {
+    const all = rowsOf(sp, 'actionsLog'), iso = (t) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s+(\d{1,2}):(\d{2}):(\d{2})/.exec(str(t).trim()); if (!m) return str(t); const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return `${y}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}T${m[4].padStart(2, '0')}:${m[5]}:${m[6]}`; };
+    ext.F31 = { spiderLog: all.slice(0, 500).map(r => ({ time: iso(r.ActionTime), person: str(r.Person), action: str(r.ActionName) })) };
+    if (all.length > 500) warnings.push(`F31: Spider change log has ${all.length} rows, the newest 500 are kept (500 of ${all.length})`);
+    mark('actionsLog'); imported.push('actionsLog');
   }
 
   // ---- project properties (F23): the default team name of the project table
