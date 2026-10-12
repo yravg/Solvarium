@@ -1,4 +1,4 @@
-// F74 users table fields (W-66), [English, Indonesian] pairs. Lazy: loaded with the feature windows (lazy.js).
+// F74 users table fields (W-66) and start / finish notice rules (W-67), [English, Indonesian] pairs. Lazy: loaded with the feature windows (lazy.js).
 const S = {
   'ws.w66.c_in': ['Address in', 'Alamat masuk'],
   'ws.w66.c_out': ['Address out', 'Alamat keluar'],
@@ -9,5 +9,26 @@ const S = {
   'ws.w66.stamp_ph': ['YYYY-MM-DD', 'TTTT-BB-HH'],
   'ws.w66.l_field': ['Edit a user field', 'Ubah isian pengguna'],
   'ws.w66.users_note': ['Addresses, the notify flags and the last sent / received stamps are stored data you edit here. Nothing is sent or merged from this table.', 'Alamat, tanda beri tahu, dan stempel terakhir dikirim / diterima adalah data tersimpan yang Anda ubah di sini. Tidak ada yang dikirim atau digabung dari tabel ini.'],
+  'ws.w66.title': ['Start / finish notice rules', 'Aturan pemberitahuan mulai / selesai'],
+  'ws.w66.note': ['A rule makes a pending notice when an activity starts or finishes (actual date reached, or planned date within N days of the data date), once per activity and event. Nothing is sent: mark a notice sent after you have sent it yourself.', 'Aturan membuat pemberitahuan tertunda saat sebuah aktivitas mulai atau selesai (tanggal aktual tercapai, atau tanggal rencana dalam N hari dari tanggal data), sekali per aktivitas dan peristiwa. Tidak ada yang dikirim: tandai terkirim setelah Anda mengirimnya sendiri.'],
+  'ws.w66.on': ['When', 'Kapan'],
+  'ws.w66.on_starts': ['starts', 'mulai'],
+  'ws.w66.on_finishes': ['finishes', 'selesai'],
+  'ws.w66.on_both': ['starts or finishes', 'mulai atau selesai'],
+  'ws.w66.within': ['Within days', 'Dalam hari'],
+  'ws.w66.add': ['Add rule', 'Tambah aturan'],
+  'ws.w66.l_rule': ['Add a notice rule', 'Tambah aturan pemberitahuan'],
+  'ws.w66.rule': ['{on}, within {n} day(s), to {to}', '{on}, dalam {n} hari, ke {to}'],
+  'ws.w66.to_all': ['all users', 'semua pengguna'],
+  'ws.w66.run': ['Check data date {d}', 'Periksa tanggal data {d}'],
+  'ws.w66.l_run': ['Run the notice rules', 'Jalankan aturan pemberitahuan'],
+  'ws.w66.ran': ['{n} new pending notice(s)', '{n} pemberitahuan tertunda baru'],
+  'ws.w66.pending': ['Pending notices', 'Pemberitahuan tertunda'],
+  'ws.w66.none': ['No notices yet.', 'Belum ada pemberitahuan.'],
+  'ws.w66.to_n': ['{n} recipient(s)', '{n} penerima'],
+  'ws.w66.mark': ['Mark sent', 'Tandai terkirim'],
+  'ws.w66.l_mark': ['Mark a notice sent', 'Tandai pemberitahuan terkirim'],
+  'ws.w66.sent': ['sent', 'terkirim'],
+  'ws.w66.pend': ['pending', 'tertunda'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

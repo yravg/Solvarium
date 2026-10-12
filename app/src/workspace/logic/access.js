@@ -198,6 +198,57 @@ export function sendNotifications(org, preview, o = {}) {
   return { ok: true, org: next, sent, skipped: preview.skipped };
 }
 
+// ---------------------------------------------------------------- start / finish notice rules (W-67)
+// SchedMate's own rule (the Spider PRD only says notices go out on work start / finish; no further spec). Rules live in org.noticeRules, pending notices in org.notices.
+// For a data date D (an argument; no clock here): 'starts' of an activity (dur > 0) is due when it has actStart and D - actStart is in [0, N] (basis actual), or none and planned start S with S - D in [0, N] (planned).
+// 'finishes': last day F - 1 (milestone: F), same with actFinish. One notice per rule + activity + event, ever (key rule|id|event). Nothing is sent: a notice stays pending until a planner or admin marks it sent.
+export const NOTICE_ON = ['starts', 'finishes', 'both'];
+const canNotice = (org, by) => isAdmin(org, by) || (userOf(org, by) && userOf(org, by).role === 'planner');
+export function setNoticeRule(org, rule, by, now = Date.now()) {
+  if (!canNotice(org, by)) return denied('only a planner or admin edits notice rules');
+  const id = String(rule && rule.id || '').trim(), within = rule && rule.within;
+  if (!id || id.includes('|')) return { ok: false, status: 400, error: 'a rule needs an id without "|"' };
+  if (!NOTICE_ON.includes(rule.on)) return { ok: false, status: 400, error: 'on must be starts, finishes or both' };
+  if (!Number.isInteger(within) || within < 0) return { ok: false, status: 400, error: 'within is a whole number of days, 0 or more' };
+  const to = rule.to === 'all' || rule.to == null ? 'all' : Array.isArray(rule.to) ? rule.to.map(String) : null;
+  if (!to) return { ok: false, status: 400, error: 'to is "all" or a list of user ids' };
+  const r = { id, on: rule.on, within, to };
+  return { ok: true, org: withAudit(org, { noticeRules: [...(org.noticeRules || []).filter(x => x.id !== id), r] }, rowOf(org, by, 'notice-rule', id, rule.on + ' within ' + within, now)) };
+}
+/** the notices due at data date `day` that the org has not issued yet, ordered by event day, starts first, activity id. Pure. */
+export function dueNotices(org, project, cpm, day) {
+  const have = new Set((org.notices || []).map(n => n.key)), out = [];
+  for (const rule of org.noticeRules || []) {
+    const ids = rule.to === 'all' ? org.users.map(u => u.id) : rule.to;
+    for (const a of project.activities || []) {
+      const s = cpm.S[a.id], f = cpm.F[a.id]; if (s == null || f == null) continue;
+      const ev = [];
+      if (rule.on !== 'finishes' && a.dur > 0) ev.push(['starts', a.actStart, s]);
+      if (rule.on !== 'starts') { const shift = a.dur > 0 ? 1 : 0; ev.push(['finishes', a.actFinish == null ? null : a.actFinish - shift, f - shift]); }
+      for (const [event, act, plan] of ev) {
+        const key = rule.id + '|' + a.id + '|' + event; if (have.has(key)) continue;
+        const actual = act != null, d = actual ? act : plan, gap = actual ? day - d : d - day;
+        if (gap < 0 || gap > rule.within) continue;
+        const to = ids.filter(id => { const u = userOf(org, id); return u && u.notify !== false && nodeVisible(org, u.id, a.wbs || ''); });
+        out.push({ key, rule: rule.id, activity: a.id, name: a.name, event, day: d, basis: actual ? 'actual' : 'planned', to, status: 'pending', created: day });
+      }
+    }
+  }
+  return out.sort((x, y) => x.day - y.day || (x.event === y.event ? 0 : x.event === 'starts' ? -1 : 1) || (x.activity < y.activity ? -1 : x.activity > y.activity ? 1 : x.key < y.key ? -1 : 1));
+}
+export function runNoticeRules(org, project, cpm, day, by, now = Date.now()) {
+  if (!canNotice(org, by)) return denied('only a planner or admin runs notice rules');
+  const created = dueNotices(org, project, cpm, day);
+  if (!created.length) return { ok: true, org, created };
+  return { ok: true, created, org: withAudit(org, { notices: [...(org.notices || []), ...created] }, rowOf(org, by, 'notice-run', 'day ' + day, created.length + ' pending', now)) };
+}
+export function markNoticeSent(org, key, by, now = Date.now()) {
+  if (!canNotice(org, by)) return denied('only a planner or admin marks a notice sent');
+  const n = (org.notices || []).find(x => x.key === key); if (!n) return { ok: false, status: 404, error: 'no such notice' };
+  return { ok: true, org: withAudit(org, { notices: org.notices.map(x => (x === n ? { ...x, status: 'sent', sentAt: new Date(now).toISOString(), sentBy: by } : x)) }, rowOf(org, by, 'notice-sent', key, '', now)) };
+}
+export const noticeText = (n, fmt) => n.activity + ' ' + n.name + ' ' + n.event + ' (' + n.basis + ') on ' + fmt(n.day);
+
 // ---------------------------------------------------------------- chat threads (off by default; follow the access rights of the node)
 export function setChat(org, enabled, by, now = Date.now()) {
   if (!isAdmin(org, by)) return denied('only an admin switches chat');

@@ -13,7 +13,7 @@ import * as XC from '../logic/exportCrypt.js';
 import * as VM from '../logic/viewerMode.js';
 import { useViewOnly } from '../shell/ViewerBanner.jsx';
 import { Groups, Team } from './F74Team.jsx';
-import { Fld } from './F74Notices.jsx';
+import { Fld, Notices } from './F74Notices.jsx';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Check, download, copyText } from './c11kit.jsx';
 
 const DAY0 = Date.UTC(2024, 6, 15);
@@ -256,6 +256,7 @@ export default function F74Window({ api, props }) {
                     <Btn onClick={() => { setSubject((notice && notice.subject) || ''); setBody((notice && notice.body) || t('f74_intro')); setPicked(null); setConfirmed(false); setSentInfo(null); }} testid="f74-cancel">{t('f74_cancel')}</Btn></Row>
                   {sentInfo ? <div className="c11-note" data-testid="f74-sent">{t('f74_sent', { n: sentInfo.sent, m: sentInfo.skipped })}</div> : null}
                 </Sec>
+                <Notices api={api} org={org} project={project} actorId={actorId} save={save} t={t} fmtDay={fmtDay} />
                 <Sec title={t('f74_maillog')} testid="f74-maillog">
                   {org.mail.length ? <table className="c11-tbl" data-testid="f74-mail-table"><thead><tr><th>{t('f74_c_when')}</th><th>{t('f74_to')}</th><th>{t('f74_subject')}</th><th>{t('f74_c_by')}</th><th>{t('f74_c_delivery')}</th></tr></thead>
                     <tbody>{org.mail.map((m, i) => <tr key={i} data-testid={'f74-mail-' + i}><td className="c11-mono">{m.at.slice(0, 16).replace('T', ' ')}</td><td>{m.to}</td><td>{m.subject}</td><td>{m.by}</td><td><Chip kind={m.delivered ? 'good' : 'warn'}>{m.delivered ? t('f74_delivered') : t('f74_not_sent')}</Chip></td></tr>)}</tbody></table> : <div className="c11-note" data-testid="f74-mail-none">{t('f74_mail_none')}</div>}
