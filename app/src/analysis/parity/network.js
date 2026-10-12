@@ -5,7 +5,7 @@
 //   networkFromSpider(spiderJsonOrText, { unit })  -> net   (Spider profile: effective calendars, hammocks, StartDir / FinDir; Spider dates kept on task.spider)
 //   readSchedOptions(parsed)                      -> [{ key, label, value, field, raw }]  every option from the file
 import { parseXER, parseP6Date } from '../../io/xer.js';
-import { parseSpiderJSON, parseSpiderDate, readSpiderCalendarModel, spiderShiftsFn, intersectShifts, SPIDER_VIRTUAL } from '../../io/spider.js';
+import { parseSpiderJSON, spiderLoad, parseSpiderDate, readSpiderCalendarModel, spiderShiftsFn, intersectShifts, SPIDER_VIRTUAL } from '../../io/spider.js';
 import { readSchedOptions, pickProject, projectSelection } from '../../io/schedOptions.js';
 import { WorkCalendar } from './timeCpm.js';
 import { branchState, linkLive } from './branches.js';
@@ -259,7 +259,7 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
   const prodRows = new Map(); // activity -> Map(pool or row index -> best rate): pool members are alternatives, other rows add up
   (sp.assigns || []).forEach((r, i) => {
     if (r.Number === undefined || r.Number === '') return;
-    const c = String(r.OperCode), rate = nm(r.Number) * (r.Load === undefined || r.Load === '' ? 1 : nm(r.Load) / 100) * nm(r.Prod), k = poolOf.get(String(r.ResCode)) ?? 'row' + i;
+    const c = String(r.OperCode), rate = nm(r.Number) * (spiderLoad(r) / 100) * nm(r.Prod), k = poolOf.get(String(r.ResCode)) ?? 'row' + i;
     if (!prodRows.has(c)) prodRows.set(c, new Map());
     prodRows.get(c).set(k, Math.max(prodRows.get(c).get(k) || 0, rate));
   });

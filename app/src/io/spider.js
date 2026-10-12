@@ -257,7 +257,7 @@ export const KEEP_COLS = {
     'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays'],
   links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink', 'f_LinkCondition', 'f_Double', 'f_LagType2', 'f_Lag2', 'f_LagUnit2', 'f_Calen2', 'f_LinkKind', 'f_Strict', 'f_BrokenLink'],
   resources: ['Code', 'Name', 'Calen', 'Number', 'NumPlan', 'f_UseInSched'],
-  assigns: ['OperCode', 'ResCode', 'Number', 'NumPlan', 'Load', 'LoadMin', 'WorkLoadPlan', 'Variable', 'Prod'],
+  assigns: ['OperCode', 'ResCode', 'Number', 'NumPlan', 'Load', 'LoadPlan', 'LoadMin', 'WorkLoadPlan', 'Variable', 'Prod'],
   // what the resource-constrained scheduling (spiderRsc.js readSpiderResourceModel) reads besides the above: skill pools, crews and their members
   resourcesSkills: ['Code', 'Name', 'ContentCodes'],
   resourcesMults: ['Code', 'Name', 'ContentCodes'],
@@ -310,6 +310,10 @@ export function spiderResourceFingerprint(project) {
   for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return h.toString(16).padStart(8, '0');
 }
+
+// Load (%) of one assigns row: 100 when nothing is stored. Spider's own JSON export of a Load 0 assignment has NO Load key and LoadPlan '0' (probes RSC09 / RSC40 / RSC41),
+// so an absent Load with LoadPlan 0 is 0 (it books nothing), the same as the .sprj decoder writes.
+export const spiderLoad = (r) => { const l = parseFloat(r.Load); return Number.isFinite(l) ? l : parseFloat(r.LoadPlan) === 0 ? 0 : 100; };
 
 // Assignments whose load varies over time (Spider's `Variable = Yes`, on assigns and on the crew rows). The levelling books Number x Load for the whole duration; the
 // time profile of a variable load is not modelled, so the screens say how many there are. source = a Spider export or the source kept on a project (the reduce keeps the Variable column).
