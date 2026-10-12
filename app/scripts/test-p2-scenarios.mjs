@@ -13,6 +13,9 @@ import * as RM from '../src/workspace/logic/resModel.js';
 import * as FN from '../src/workspace/logic/finance.js';
 import * as C from '../src/workspace/logic/costModel.js';
 import { projectTables } from '../src/workspace/logic/tableExport.js';
+import { executeCommand } from '../src/workspace/logic/cmdRef.js';
+import { scenarioTrendPanel } from '../src/workspace/logic/ganttPanes.js';
+import { finishTriples } from '../src/workspace/logic/riskScenarios.js';
 import { createStore } from '../src/projects/store.js';
 
 let fails = 0, passes = 0;
@@ -96,6 +99,36 @@ await t('a bad book is reported, nothing is generated from it; a finished activi
   eq([rateIds(ml.project), ml.rates.exp], [[120, 50], ['EXC']], 'a unit-cost book on the most likely row is applied to the open version');
 });
 
+await t('finished work is history: no factor and no book re-prices it (cost factor, unit-cost book)', () => {
+  const done = { ...base(), activities: base().activities.map(a => (a.id === 'N1' ? { ...a, status: 'Complete' } : a)) };
+  // N1 stays 2 x (2 x 100) = 400 in every version. opt: cost x 0.5 -> N2 4 x 25 = 100, N3 3 x 50 = 150 = 650. pes: cost x 2 -> N2 4 x 100 = 400, N3 3 x 200 = 600 = 1400.
+  const g = generateFromBooks(done, { opt: { cost: 0.5 }, pes: { cost: 2 } }), three = threeVersions(g.project);
+  eq(['opt', 'exp', 'pes'].map(w => three[w].cost), [650, 900, 1400], 'cost of the three versions with N1 complete');
+  eq(['opt', 'exp', 'pes'].map(w => finishTriples(g.project).acts.N1.cost[{ opt: 'o', exp: 'ml', pes: 'p' }[w]]), [400, 400, 400], 'N1 cost in the three-point table');
+  // a unit-cost book on pes (EXC 200, LAB 100): N1 400, N2 4 x 100 = 400, N3 3 x 200 = 600 = 1400
+  const b = threeVersions(generateFromBooks(done, { pes: { book: costBook('PES-COST', [['EXC', 200], ['LAB', 100]]) } }).project);
+  eq(b.pes.cost, 1400, 'unit-cost book: N1 not re-priced');
+});
+
+await t('rates the scenario does not change are not touched or rounded', () => {
+  const p = base(); p.resources = [{ id: 'EXC', name: 'Excavator', cap: 5, rate: 10.125 }, { id: 'LAB', name: 'Labour', cap: 5, rate: 100 / 3 }];
+  const g = generateFromBooks(p, { opt: { mult: 0.5 }, pes: { mult: 2 } });
+  eq([g.rates, scenOf(g.project).opt.rates, scenOf(g.project).pes.rates], [{ opt: [], exp: [], pes: [] }, {}, {}], 'a duration-only scenario has no rate overrides');
+  const q = base(); q.resources = [{ id: 'EXC', name: 'Excavator', cap: 5, rate: 100.456 }, { id: 'LAB', name: 'Labour', cap: 5, rate: 50 }];
+  eq(scenOf(generateFromBooks(q, { pes: { cost: 2 } }).project).pes.rates, { EXC: 200.91, LAB: 100 }, 'a scaled rate is rounded to cents (assumed)');
+});
+
+await t('a duration is rounded once: volume factor and duration factor on a volume without productivity', () => {
+  let p = base(); p = RM.setVolume({ ...p, activities: p.activities.map(a => (a.id === 'N2' ? { ...a, dur: 5 } : a)) }, 'N2', 100, 'm3').project;
+  // N2 5 d x 0.5 (volume) x 0.5 (duration) = 1.25 -> 1 (not 2.5 -> 3, 1.5 -> 2)
+  eq(durs(variantProject(generateFromBooks(p, { opt: { vol: 0.5, mult: 0.5 } }).project, 'opt'))[1], 1, 'N2 in opt');
+});
+
+await t('a cost-only scenario shows on the Gantt trend layer', () => {
+  const g = generateFromBooks(base(), { opt: { cost: 0.8 }, pes: { cost: 1.5 } });
+  ok(scenarioTrendPanel(g.project).series, 'the trend panel has its series');
+});
+
 await t('the three versions are saved through the version store and come back with the same finish and cost', async () => {
   const api = createStore({ E, storage: mem(), fetchText: async () => '' });
   const proj = await api.createProject({ from_template: 'blank' }), cut = proj.cutoffs[0];
@@ -173,6 +206,12 @@ await t('rates are deterministic and versioned with the project', async () => {
   const proj = await api.createProject({ from_template: 'blank' });
   const c = await api.saveVersion(proj.cutoffs[0].id, { project: { ...base(), ext: { F64: m } }, label: 'with rates', cutoff_date: '2030-02-01' });
   eq((await api.loadVersion(c.id)).project.ext.F64, m, 'the currency table (base, reporting currency, dated rates) comes back unchanged from a saved version');
+});
+
+await t('the costs table is read at the report date through Copy as new document', () => {
+  const m = { ...fund(), reportDate: '' }, cost = C.normalizeModel({ components: [{ id: 'C1', code: 'FEUR', name: 'Funding EUR', unitCost: -1, funding: true, currency: 'EUR' }] });
+  const p = { ...base(), ext: { F32: cost, F64: m } }, r = executeCommand('PROJTABDOCCOPY', ['costs'], { project: p, cpm: null, startISO: '2010-01-01' });
+  ok(Object.values(r.doc.rows[0]).includes(-2.7364), 'multiplier -2.7364, the rate in force on 2010-01-01');
 });
 
 // real Spider exports: none carries three scenario versions or CostCur values on this machine
