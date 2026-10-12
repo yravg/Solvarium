@@ -80,6 +80,7 @@ export function readSpiderResourceModel(input) {
   const multRows = {}, assignRows = {};
   for (const r of sp.assignsResourcesMults || []) (multRows[String(r.OperCode)] = multRows[String(r.OperCode)] || []).push(r);
   for (const r of sp.assigns || []) (assignRows[String(r.OperCode)] = assignRows[String(r.OperCode)] || []).push(r);
+  const hamMin = new Map(); // RCS-012: hammock code -> resource -> { quantity, workload } = NumberMin / Number and LoadMin / Load of its assignment (null: blank)
   const demands = new Map(), prior = new Map(), alap = new Map(), variable = new Set(spiderVariableLoad(sp).items.map(x => x.activity));
   for (const a of sp.activities || []) {
     const code = String(a.Code);
@@ -97,8 +98,12 @@ export function readSpiderResourceModel(input) {
     for (const mr of multRows[code] || []) for (const it of mults.get(String(mr.Code)) || []) { if (it.kind === 'R') addFixed(it.code, it.units, it.load); else if (it.kind === 'P') addPool(it.code, it.units, it.load); }
     if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '') continue; addFixed(String(r.ResCode), num(r.Number, 1), num(r.Load, 100)); }
     demands.set(code, { fixed, pools, variable: variable.has(code) }); // variable: an assignment with Variable = Yes; only minimizeParallel reads it
+    if (String(a.DPH || '').toLowerCase() === 'hammock') {
+      const ratio = (min, of) => (String(min ?? '').trim() !== '' && num(of) > 0 ? Math.min(Math.max(num(min) / num(of), 0), 1) : null);
+      hamMin.set(code, new Map((assignRows[code] || []).map(r => [String(r.ResCode), { quantity: ratio(r.NumberMin, r.Number), workload: ratio(r.LoadMin, r.Load ?? 100) }])));
+    }
   }
-  return { resources, skills, demands, prior, alap };
+  return { resources, skills, demands, prior, alap, hamMin };
 }
 
 // working segments [a, b) of an effective calendar from instant s for n units (exported for the feasibility checker of spiderOptimize.js)
@@ -115,6 +120,56 @@ export function segmentsOf(c, s, n) {
     if (use > 0) { out.push([t, t + use * U]); rem -= use; }
     i++; if (i < c.starts.length) t = c.starts[i];
   }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// RCS-012 hammock minimum quantity / workload under levelling. A hammock never drives (the levelling above leaves it out); this is run on a finished result
+// (res.S / F / assigned / pieces) and only reports what the hammock would take from each resource over its span, so it works for every variant of the run.
+// Spider documents the control ("hammock minimum", PRD 6.5: House A, minimum 0 against minimum = quantity changed the cost) and the fields NumberMin
+// ("Quantity [Minimal]") and LoadMin ("Workload [Minimal]"), not the arithmetic. ASSUMED:
+//   * in table order a hammock takes, per assignment, what is asked (Number x Load / 100), at most what the other activities (and the hammocks before it) leave free over
+//     its whole span, constant over the span (a variable share over time is not modelled), and never below its minimum;
+//   * minimum: 'zero' = 0; 'quantity' = asked x NumberMin / Number; 'workload' = asked x LoadMin / Load; a blank NumberMin / LoadMin (or a crew row) = the whole asked quantity.
+//   * what the minimum forces above the free capacity is `over`: reported and shown as an overload, never an activity that moves.
+// -> null (mode not one of the three) | [{ code, S, F, hours, use: [{ res, want, free, min, units, over }] }]   free: capacity left over the span (>= 0)
+export const HAMMOCK_MODES = ['zero', 'quantity', 'workload'];
+export function hammockBooking(net, model, res, mode) {
+  if (!HAMMOCK_MODES.includes(mode) || !res || !res.ok) return null;
+  const { tasks, cals } = net, Uh = 3600000 / net.unit, occ = new Map();
+  const put = (rc, segs, u) => { if (!occ.has(rc)) occ.set(rc, []); occ.get(rc).push({ segs, u }); };
+  tasks.forEach((t, i) => {
+    const booked = res.assigned && res.assigned[i]; if (t.type === 'hammock' || res.S[i] == null || !booked || !booked.length) return;
+    const c = cals[t.cal], dd = Math.max(0, res.options && res.options.dur && i in res.options.dur ? res.options.dur[i] : t.dur);
+    const segs = res.pieces && res.pieces[i] ? res.pieces[i] : segmentsOf(c, c.startAt(c.idx(res.S[i])), dd);
+    for (const b of booked) put(b.res, segs, b.units);
+  });
+  const freeOver = (segs, list, r) => { // the least capacity left over the working segments of the span
+    let free = Infinity;
+    for (const [a, b] of segs) {
+      const pts = new Set([a, b]);
+      for (const e of list) for (const [x, y] of e.segs) if (x < b && y > a) { pts.add(Math.max(a, x)); pts.add(Math.min(b, y)); }
+      if (r.avail) for (const p of r.avail) { if (p.s > a && p.s < b) pts.add(p.s); if (p.f > a && p.f < b) pts.add(p.f); }
+      const P = [...pts].sort((x, y) => x - y);
+      for (let k = 0; k + 1 < P.length; k++) {
+        const l = P[k]; let cap = r.capacity; if (r.avail) for (const p of r.avail) if (p.s <= l && l < p.f) cap = p.cap;
+        free = Math.min(free, cap - list.reduce((s, e) => s + (e.segs.some(([x, y]) => x <= l && y >= P[k + 1]) ? e.u : 0), 0));
+      }
+    }
+    return free === Infinity ? r.capacity : Math.max(0, free);
+  };
+  const out = [];
+  tasks.forEach((t, i) => {
+    if (t.type !== 'hammock' || res.S[i] == null || res.F[i] == null) return;
+    const c = cals[t.cal], n = Math.max(0, c.idx(res.F[i]) - c.idx(res.S[i])), segs = segmentsOf(c, res.S[i], n), dem = model.demands.get(t.code);
+    const use = ((dem && dem.fixed) || []).map(a => {
+      const r = model.resources.get(a.res), ratio = mode === 'zero' ? 0 : (((model.hamMin && model.hamMin.get(t.code) || new Map()).get(a.res) || {})[mode] ?? 1);
+      const free = freeOver(segs, occ.get(a.res) || [], r), min = a.units * ratio, units = Math.min(a.units, Math.max(min, free));
+      if (units > 0) put(a.res, segs, units);
+      return { res: a.res, want: a.units, free, min, units, over: Math.max(0, units - free) };
+    });
+    out.push({ code: t.code, S: res.S[i], F: res.F[i], hours: n / Uh, use });
+  });
   return out;
 }
 
