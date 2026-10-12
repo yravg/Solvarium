@@ -107,6 +107,7 @@
     "test:spider-floats": "node scripts/test-spider-floats.mjs",
     "test:spider-rsc": "node scripts/test-spider-rsc.mjs",
     "test:probe-rscA": "node scripts/test-probe-rscA.mjs",
+    "test:probe-realexp": "node scripts/test-probe-realexp.mjs",
     "test:spider-p6-import": "node scripts/test-spider-p6-import.mjs",
     "test:spider-import-portfolio": "node scripts/test-spider-import-portfolio.mjs",
     "test:spider-parity": "node scripts/test-spider-parity.mjs",
