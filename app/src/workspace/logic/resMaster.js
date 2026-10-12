@@ -4,6 +4,7 @@
 import { srcOf, extOf, withExt, readResources, readAssignments, rollup, hoursPerDay, num, str, round6, activityHours } from './resModel.js';
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
 import { loadingModel, sumGroup } from './loading.js';
+import { availabilityFn } from './periods.js';
 import { bookingsOf } from './plan.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -16,10 +17,13 @@ const f17 = (p) => clone(extOf(p, 'F17') || { v: 1 });
  * One row per resource for the plan on screen (Spider shot 38): quantity, total cost, duration hours (days with the resource at work x hours per day),
  * number of workers (the peak units booked), volume remaining / actual (resource-hours, by progress), actual duration days, start, finish.
  *   plan { usage, S, F, makespan, day0 } (workspace/logic/plan.js usageOf)   assignments = readAssignments(project)
+ * Also NumPlan / NumFact (the file's), WorkLoadAvailability (workloadAvail: the available quantity x the resource calendar's hours over the plan's working days) and
+ * Quantity [Deficit] (deficit: the largest shortfall of the loading, 0 on a levelled plan). ASSUMED: the docs name WorkLoadAvailability without a formula; the plan window is day 0 to its finish.
  */
 export function resourceTable(project, assignments, plan) {
   const res = readResources(project), roll = rollup(project, assignments.rows), hpd = hoursPerDay(project, project.defaultCal);
   const dd = project.dataDate | 0, byAct = new Map(project.activities.map(a => [a.id, a]));
+  const avail = plan ? availabilityFn(project, plan.day0, plan) : undefined, lm = plan ? loadingModel({ project, resources: res, usage: plan.usage || {}, S: plan.S, F: plan.F, makespan: plan.makespan, avail }) : null;
   // remaining fraction of an activity's work: not started 1, active remain / dur, complete 0 (the engine's status model)
   const remFrac = (a) => (!a ? 1 : a.status === 'Complete' ? 0 : a.status === 'Active' && a.dur > 0 ? Math.max(0, Math.min(1, (a.remain ?? a.dur) / a.dur)) : 1);
   return res.map(r => {
@@ -32,7 +36,12 @@ export function resourceTable(project, assignments, plan) {
       const parts = row.members ? row.members.filter(m => m.res === r.id).map(m => m.hours) : row.code === r.id ? [row.hours] : [];
       for (const h of parts) rem += h * remFrac(byAct.get(row.act));
     }
-    return { id: r.id, name: r.name, color: r.color, flags: { use: r.use, peak: r.peak, aggregate: r.aggregate }, type: r.type, pool: r.pool, qty: r.cap, cost: own.cost, perHour: r.perHour, durHours: days * hpd, workers: peak, volRemaining: rem, volActual: own.hours - rem, durDaysActual: actDays, start: first, finish: last };
+    let wl = null;
+    if (plan) {
+      const cal = (project.calendars && (project.calendars[r.calendar] || project.calendars[project.defaultCal])) || null, h = hoursPerDay(project, r.calendar || project.defaultCal);
+      wl = 0; for (let t = 0; t < plan.makespan; t++) if (!cal || cal.isWork[t]) wl += (avail ? avail(r, t) : r.cap) * h;
+    }
+    return { numPlan: r.numPlan, numFact: r.numFact, workloadAvail: wl == null ? null : round6(wl), deficit: lm ? round6(lm.res.find(x => x.id === r.id).maxDeficit) : null, id: r.id, name: r.name, color: r.color, flags: { use: r.use, peak: r.peak, aggregate: r.aggregate }, type: r.type, pool: r.pool, qty: r.cap, cost: own.cost, perHour: r.perHour, durHours: days * hpd, workers: peak, volRemaining: rem, volActual: own.hours - rem, durDaysActual: actDays, start: first, finish: last };
   });
 }
 
@@ -42,8 +51,9 @@ export const POOL_TYPES = ['MO', 'MAQ', 'EQP', 'SRV'];
 export const POOL_NONE = '(none)'; // filter value for resources that have no pool
 /** The table's twelve columns in order, and the two extra ones the chooser can add (pool and type are shown inside the name cell by default). */
 export const TABLE_COLUMNS = ['code', 'name', 'flags', 'qty', 'cost', 'dur', 'workers', 'vol_rem', 'vol_act', 'days_act', 'start', 'finish'];
-export const EXTRA_COLUMNS = ['pool', 'type'];
-const ALL_COLUMNS = [...TABLE_COLUMNS.slice(0, 2), ...EXTRA_COLUMNS, ...TABLE_COLUMNS.slice(2)];
+const NEW_COLUMNS = ['num_plan', 'num_fact', 'wl_avail', 'deficit']; // NumPlan, NumFact, WorkLoadAvailability, Quantity [Deficit]
+export const EXTRA_COLUMNS = ['pool', 'type', ...NEW_COLUMNS];
+export const ALL_COLUMNS = [...TABLE_COLUMNS.slice(0, 2), 'pool', 'type', ...TABLE_COLUMNS.slice(2), ...NEW_COLUMNS];
 const poolRank = (p) => { const i = POOL_TYPES.indexOf(p); return i < 0 ? POOL_TYPES.length : i; };
 /** Pools in use: [{ pool, n }], the standard types first (even at 0), then the others by name, then '' (no pool) when some resource has none. */
 export function poolsOf(table) {
@@ -73,6 +83,7 @@ export function visibleColumns(saved) {
 /** The table as { title, cols: [label], rows } for tableToXlsx / tableToCsv: only the chosen columns of the rows given; dates through fmtDate. */
 export function tableForExport(rows, cols, label, fmtDate) {
   const val = { code: r => r.id, name: r => r.name, pool: r => r.pool || '', type: r => r.type, flags: r => ['use', 'peak', 'aggregate'].map((k, i) => (r.flags[k] ? 'SPA'[i] : '-')).join(''), qty: r => r.qty, cost: r => r.cost, dur: r => r.durHours, workers: r => r.workers,
+    num_plan: r => r.numPlan, num_fact: r => (r.numFact == null ? '' : r.numFact), wl_avail: r => (r.workloadAvail == null ? '' : r.workloadAvail), deficit: r => (r.deficit == null ? '' : r.deficit),
     vol_rem: r => r.volRemaining, vol_act: r => r.volActual, days_act: r => r.durDaysActual, start: r => (r.start == null ? '' : fmtDate(r.start)), finish: r => (r.finish == null ? '' : fmtDate(r.finish)) };
   const use = cols.filter(k => val[k]);
   return { title: 'Resources', cols: use.map(label), rows: rows.map(r => use.map(k => val[k](r))) };

@@ -137,12 +137,14 @@ function Prod({ api, p, t, res, U, day0, save, err, bump, setMsg, app }) {
   const E = app.E;
   const saved = PR.seasonOf(p, res.id);
   const [months, setMonths] = React.useState(saved.months.map(String));
-  const [dated, setDated] = React.useState(saved.dated.map(x => ({ ...x, pct: String(x.pct) })));
-  React.useEffect(() => { setMonths(saved.months.map(String)); setDated(saved.dated.map(x => ({ ...x, pct: String(x.pct) }))); }, [p]);
-  const season = { months: months.map(m => parseFloat(String(m).replace(',', '.'))), dated: dated.map(x => ({ start: x.start, finish: x.finish, pct: parseFloat(String(x.pct).replace(',', '.')) })) };
+  const mkD = (list) => list.map(x => ({ ...x, pct: String(x.pct), repeat: x.repeat || 'none' }));
+  const [dated, setDated] = React.useState(mkD(saved.dated));
+  React.useEffect(() => { setMonths(saved.months.map(String)); setDated(mkD(saved.dated)); }, [p]);
+  const REP = ['none', 'weekly', 'monthly', 'yearly'].map(v => ({ value: v, label: t('ws.f57.rep_' + v) }));
+  const season = { months: months.map(m => parseFloat(String(m).replace(',', '.'))), dated: dated.map(x => ({ start: x.start, finish: x.finish, pct: parseFloat(String(x.pct).replace(',', '.')), repeat: x.repeat })) };
   const check = PR.setSeason(p, res.id, season);
   const draftP = check.project || p;
-  const dirty = JSON.stringify(saved.months.map(String)) !== JSON.stringify(months) || JSON.stringify(saved.dated.map(x => ({ ...x, pct: String(x.pct) }))) !== JSON.stringify(dated);
+  const dirty = JSON.stringify(saved.months.map(String)) !== JSON.stringify(months) || JSON.stringify(mkD(saved.dated)) !== JSON.stringify(dated);
   const driven = PR.drivenBy(p, res.id);
   const seasonKey = JSON.stringify(season);
   const prev = React.useMemo(() => (U && E && !check.error && driven.length ? PR.seasonalEffect(draftP, res.id, { S: U.S }, day0, E) : null), [p, seasonKey, U && U.S, day0]);
@@ -166,11 +168,12 @@ function Prod({ api, p, t, res, U, day0, save, err, bump, setMsg, app }) {
           {dated.map((x, i) => (
             <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4 }} data-testid={'f57-dated-' + i}>
               <input type="date" value={x.start} onChange={e => setDated(d => d.map((r, j) => (j === i ? { ...r, start: e.target.value } : r)))} style={dateIn} /><input type="date" value={x.finish} onChange={e => setDated(d => d.map((r, j) => (j === i ? { ...r, finish: e.target.value } : r)))} style={dateIn} />
+              <Sel value={x.repeat} onChange={v => setDated(d => d.map((r, j) => (j === i ? { ...r, repeat: v } : r)))} options={REP} width={96} testid={'f57-dated-repeat-' + i} />
               <input value={x.pct} onChange={e => setDated(d => d.map((r, j) => (j === i ? { ...r, pct: e.target.value } : r)))} style={{ ...S.input, ...S.num, width: 52 }} /> %
               <button type="button" onClick={() => setDated(d => d.filter((_, j) => j !== i))} style={{ border: 0, background: 'transparent', color: 'var(--muted)', cursor: 'pointer' }}>{'×'}</button>
             </div>
           ))}
-          <Btn onClick={() => setDated(d => [...d, { start: new Date(day0).toISOString().slice(0, 10), finish: new Date(day0 + 6 * DAY).toISOString().slice(0, 10), pct: '80' }])} testid="f57-dated-add">{t('ws.f57.dated_add')}</Btn>
+          <Btn onClick={() => setDated(d => [...d, { start: new Date(day0).toISOString().slice(0, 10), finish: new Date(day0 + 6 * DAY).toISOString().slice(0, 10), pct: '80', repeat: 'none' }])} testid="f57-dated-add">{t('ws.f57.dated_add')}</Btn>
         </div>
         {check.error ? <div style={{ ...S.bad, marginTop: 6 }} data-testid="f57-season-problem">{t('ws.f57.s_problem_' + check.error)}</div> : null}
       </div>
@@ -209,6 +212,9 @@ function Overtime({ api, p, t, save, err, bump, setMsg }) {
   const draftP = !bad ? PR.setOvertime(p, rule).project : p, eff = PR.overtimeEffect(draftP), cur = p.currency || '';
   const apply = () => { const r = PR.setOvertime(api.project(), rule); if (r.error) return err('ot_' + r.error); save(r.project, t('ws.f57.ot_label')); };
   const clear = () => { const r = PR.setOvertime(api.project(), null); save(r.project, t('ws.f57.ot_removed')); };
+  const tEff = PR.overtimeTimeEffect(p), shortened = Object.keys((RM.extOf(p, 'F57') || {}).otApplied || {}).length;
+  const applyTime = () => { const r = PR.applyOvertimeTime(api.project()); if (r.error) return err(r.error); save(r.project, t('ws.f57.ot_time_label', { n: r.rows.length })); };
+  const removeTime = () => { const r = PR.applyOvertimeTime(api.project(), { remove: true }); save(r.project, t('ws.f57.ot_time_removed')); };
   const setTier = (i, patch) => setD(x => ({ ...x, tiers: x.tiers.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
   const toggleDay = (i, day) => setTier(i, { days: d.tiers[i].days.includes(day) ? d.tiers[i].days.filter(x => x !== day) : [...d.tiers[i].days, day].sort() });
   const dirty = JSON.stringify(OT.normalizeRule(rule)) !== JSON.stringify(has ? saved : OT.normalizeRule({ tiers: [], weekly: { regular: 40, pct: 0 } }));
@@ -242,12 +248,18 @@ function Overtime({ api, p, t, save, err, bump, setMsg }) {
           <span style={S.lbl}>{t('ws.f57.applies')}</span>
           {['cost', 'cost-time'].map(v => <label key={v} style={{ fontSize: 12 }}><input type="radio" name="otapplies" checked={d.applies === v} onChange={() => setD({ ...d, applies: v })} data-testid={'f57-applies-' + v} /> {t('ws.f57.applies_' + v.replace('-', '_'))}</label>)}
         </div>
-        {d.applies === 'cost-time' ? <div style={{ ...S.warn, marginTop: 6 }} data-testid="f57-applies-warn">{t('ws.f57.applies_warn')}</div> : null}
+        {d.applies === 'cost-time' ? <div style={{ ...S.sub, marginTop: 6 }} data-testid="f57-applies-warn">{t('ws.f57.applies_warn')}</div> : null}
         {bad ? <div style={{ ...S.bad, marginTop: 6 }} data-testid="f57-ot-problem">{t('ws.f57.ot_problem_' + bad)}</div> : null}
         <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
           <Btn kind="primary" disabled={!!bad || !dirty} onClick={apply} testid="f57-ot-apply">{t('ws.f57.apply')}</Btn>
           <Btn disabled={!has} onClick={clear} testid="f57-ot-clear">{t('ws.f57.ot_clear')}</Btn>
         </div>
+        {saved.applies === 'cost-time' && has || shortened ? (
+          <div style={{ display: 'flex', gap: 6, marginTop: 8, alignItems: 'center', flexWrap: 'wrap' }} data-testid="f57-ot-time">
+            <span style={S.sub}>{t('ws.f57.ot_time_note', { n: tEff.rows.length, m: shortened })}</span>
+            <Btn disabled={dirty || !tEff.rows.length} onClick={applyTime} testid="f57-ot-time-apply">{t('ws.f57.ot_time_apply')}</Btn>
+            <Btn disabled={!shortened} onClick={removeTime} testid="f57-ot-time-remove">{t('ws.f57.ot_time_remove')}</Btn>
+          </div>) : null}
       </div>
       <div style={{ ...S.card, padding: 12 }} data-testid="f57-card">
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
