@@ -458,13 +458,14 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
       const bl = r.blob, mem = idxs(bl, 0), n = mem.length, load = 2 * n + 5, items = [];
       mem.forEach((m, i) => {
         const pool = withNumber && (bl[n + 3 + i] & 0x10000000) !== 0, num = withNumber ? bl[n + 3 + i] & 0x0FFFFFFF : 0, ld = fmtNum(f64(bl[load + 2 * i], bl[load + 2 * i + 1]));
+        const prior = !withNumber && bl[n + 3 + i] > 0 && bl[n + 3 + i] < 100000 ? String(bl[n + 3 + i]) : ''; // a pool member's Prior sits where a crew keeps its number (probes RSC13 1,2 / RSC41 2,1 / RSC43 1,1)
         const code = ccode(pool ? 'resourcesSkills' : 'resources', m);
         if (code === undefined) return;
-        items.push({ code, num, pool, ld });
-        out[cont].push(withNumber ? { ResMultCode: r.row.Code ?? '', ResCode: code, Number: String(num), ObjType: 'R', Load: ld } : { ResPoolCode: r.row.Code ?? '', ResCode: code, ObjType: 'R', Load: ld });
+        items.push({ code, num, pool, ld, prior });
+        out[cont].push(withNumber ? { ResMultCode: r.row.Code ?? '', ResCode: code, Number: String(num), ObjType: 'R', Load: ld } : { ResPoolCode: r.row.Code ?? '', ResCode: code, ...(prior ? { Prior: prior } : {}), ObjType: 'R', Load: ld });
       });
-      // the text the RSC reads: "1 grd R 100 |1 bull P 100" (crew) / "R bld  100 |R bl1  100" (pool)
-      r.row.ContentCodes = items.map((x) => (withNumber ? x.num + ' ' + x.code + ' ' + (x.pool ? 'P' : 'R') + ' ' + x.ld + ' ' : 'R ' + x.code + '  ' + x.ld + ' ')).join('|');
+      // the text the RSC reads: "1 grd R 100 |1 bull P 100" (crew) / "R bld  100 |R bl1 2 100" (pool: code, Prior or blank, load)
+      r.row.ContentCodes = items.map((x) => (withNumber ? x.num + ' ' + x.code + ' ' + (x.pool ? 'P' : 'R') + ' ' + x.ld + ' ' : 'R ' + x.code + ' ' + x.prior + ' ' + x.ld + ' ')).join('|');
       r.row.ContentNames = items.map((x) => nameOf(x.pool ? 'resourcesSkills' : 'resources', x.code)).join('|');
     }
   };
