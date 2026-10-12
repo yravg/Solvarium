@@ -123,6 +123,8 @@
     "test:spider-matfund": "node scripts/test-spider-matfund.mjs",
     "test:prev-version": "node scripts/test-prev-version.mjs",
     "test:hammock-min": "node scripts/test-hammock-min.mjs",
+    "test:uiwire": "node scripts/test-uiwire.mjs",
+    "test:uiwire-ui": "node scripts/test-uiwire-ui.mjs",
     "test:teams-level": "node scripts/test-teams-level.mjs",
     "test:spider-interrupt": "node scripts/test-spider-interrupt.mjs",
     "test:satellite": "node scripts/test-satellite.mjs",

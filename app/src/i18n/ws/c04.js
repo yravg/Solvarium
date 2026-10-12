@@ -339,6 +339,13 @@ const S = {
   'ws.rcs.h_materials': ['Materials (stock balance)', 'Material (saldo stok)'],
   'ws.rcs.h_funding': ['Funding (cumulative expense)', 'Pendanaan (biaya kumulatif)'],
   'ws.rcs.h_previousversion': ['Previous version order', 'Urutan versi sebelumnya'],
+  // parity/fix-uiwire rows. Indonesian below is a machine draft: HUMAN REVIEW needed before it is called final (list: HANDOFF.md, 2026-10-13 parity/fix-uiwire)
+  'ws.rcs.h_prioroper': ['PRIOROPER Y / N (Prior column)', 'PRIOROPER Y / N (kolom Prior)'],
+  'ws.rcs.h_availability': ['Availability periods (F57)', 'Periode ketersediaan (F57)'],
+  'ws.rcs.prior_first': ['Propagated Prior outranks the priority field (PRIOROPER Y)', 'Prior yang dirambatkan mengungguli bidang prioritas (PRIOROPER Y)'],
+  'ws.rcs.prior_first_sub': ['Spider profile. The Prior of a successor, passed to its predecessors, is ranked before the field. Reading of the Bridge probes; the Spider text does not state it (assumed)', 'Profil Spider. Prior penerus, diteruskan ke pendahulunya, diurutkan sebelum bidang. Pembacaan dari probe Bridge; teks Spider tidak menyatakannya (asumsi)'],
+  'ws.rcs.ignore_prior': ['Ignore the Prior column (PRIOROPER N)', 'Abaikan kolom Prior (PRIOROPER N)'],
+  'ws.rcs.ignore_prior_sub': ['Spider profile. Every Prior counts as 0, so it breaks no tie (probe RSC31). Wins over the box above', 'Profil Spider. Setiap Prior dihitung 0 sehingga tidak memutus seri (probe RSC31). Mengungguli kotak di atas'],
   'ws.rcs.in_file': ['{n} in this project', '{n} di proyek ini'],
   'ws.rcs.prio_note': ['Evidence from Spider exports: Prior breaks ties of the priority field, higher first, and is not propagated to predecessors (propagation fails the exports). ARCL urgency 1..3 applies to the ARCL domain datasets only.', 'Bukti dari ekspor Spider: Prior memecah seri bidang prioritas, lebih tinggi dulu, dan tidak diteruskan ke pendahulu. Urgensi ARCL 1..3 hanya untuk dataset domain ARCL.'],
   'ws.rcs.res_level': ['Level', 'Leveling'],
