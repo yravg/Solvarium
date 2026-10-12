@@ -101,6 +101,7 @@
     "test:sch002": "node scripts/test-sch002-f19.mjs",
     "test:sch003": "node scripts/test-sch003-nlt.mjs",
     "test:sch005-013-007": "node scripts/test-sch005-013-007.mjs",
+    "test:cpm-incremental": "node scripts/test-cpm-incremental.mjs",
     "test:spider-golden": "node scripts/test-spider-golden.mjs",
     "test:spider-floats": "node scripts/test-spider-floats.mjs",
     "test:spider-rsc": "node scripts/test-spider-rsc.mjs",
