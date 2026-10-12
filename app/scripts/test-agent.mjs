@@ -375,7 +375,8 @@ const p = E.buildConstruction();
 
   // PlanLab-style chat: templates, processing steps, match groups, mention composer
   const ids = T.allTemplateIds();
-  check('templates: 73 unique ids', ids.length === 73 && new Set(ids).size === 73, ids.length);
+  const PACK = (await import('../src/agent/templatePack.js')).PACK_TEMPLATES.length; // the planner-job pack extends the 73 (test:agent-templates)
+  check('templates: 73 + ' + PACK + ' pack unique ids', ids.length === 73 + PACK && new Set(ids).size === ids.length, ids.length);
   const cls = (m, ctx) => T.classifyQuery(m, ctx).templateId;
   const expect = [
     ['Add 50% to the duration of all #Piling activities', 'duration-percent-increase'],
