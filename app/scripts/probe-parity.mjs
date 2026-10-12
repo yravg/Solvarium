@@ -21,6 +21,7 @@ import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { spiderExportFields, spiderSummary } from '../src/analysis/parity/spiderFloats.js';
 import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
 import { runSpiderLevel, runSpiderRscDrag } from '../src/analysis/parity/spiderLevel.js';
+import { spiderLoad } from '../src/io/spider.js';
 
 const DEFAULT_PACK = 'E:/devReference/Spider Import/Grok files/Spider-Probes-Pack/Spider-Probes-Pack';
 const argv = process.argv.slice(2);
@@ -89,7 +90,10 @@ function optionsOf(row) {
   if (!type) { type = /std/.test(run) ? 'STANDARD' : 'ADVANCED'; assumed.push(`TYPE ${type}: the row has no PROJSETSCHED line, taken from the run name`); }
   // a run named *_noprior ran with PRIOROPER N (the Prior of an activity is not a criterion): the engine's switch is to read every Prior as 0
   const priorOper = kv.PRIOROPER ? kv.PRIOROPER === 'Y' : !/noprior/.test(run);
-  const field = kv.PRIOR ? SCRIPT_FIELD[kv.PRIOR] : 'start';
+  // only a bridge rsc_stored run has no PROJSETSCHED line (it runs the settings stored in the project): TYPE, PRIOROPER and the field are ASSUMED there (AlapStart as the other bridge scripts state it; Start gives 0/36 on Bridge_noreslinks rsc_adv_noprior)
+  const stored = !kv.PRIOR && /as stored in project/.test(row.gui_only_options || '');
+  if (stored) assumed.push('PRIOR AlapStart, PRIOROPER Y: the run keeps the settings stored in the project (no PROJSETSCHED line), taken as the other bridge scripts state them');
+  const field = kv.PRIOR ? SCRIPT_FIELD[kv.PRIOR] : stored ? 'alapStart' : 'start';
   if (kv.PRIOR && !field) unmodelled.push(`PRIOR: ${kv.PRIOR} (the engine's priority fields are Start, AlapStart, AsapStart, AlapFin, AsapFin, DurPlan)`);
   for (const [k, v, why, applies = true] of [['PRIORPHASE', 'Y', 'phase priority needs the phase values of the project'], ['DIRFORW', 'N', 'backward levelling (the backward CPM is modelled: DirTime, sprj tag 0x54)', /rsc/.test(row.run_mode)], ['SPLITDIS', 'Y', 'splitting disabled'], ['WORKMIN', 'Y', 'work minimisation'],
     ['IGNFACTLINK', 'Y', 'ignore links of actual dates'], ['WITHOUTFLOAT', 'Y', 'the rsc comparison scores no extended float family, so the blanks are not checked here (the CPM engine blanks them: cpm probes)', /rsc/.test(row.run_mode)], ['PRIORPOOL', 'Y', 'skill pool priority'], ['MINPARALL', 'N', 'parallel minimisation off: only a variable workload (Variable = Yes) differs, which needs the variable-workload solver']]) if (applies && kv[k] === v) unmodelled.push(`${k}: ${v} (${why})`);
@@ -168,12 +172,18 @@ function reasonOf(s) {
 // the harness only passes the flags of the run. Academy runs ignore the flags (their MAT / COST keys are inert).
 const limitFlags = (o, edition) => (edition === 'v26' && (o.kv.MAT === 'Y' || o.kv.TOTALCOST === 'Y' || o.kv.COST === 'Y') ? { mat: o.kv.MAT === 'Y', totalCost: o.kv.TOTALCOST === 'Y', cost: o.kv.COST === 'Y' } : null);
 
+// PRIOROPER Y: the Prior propagated to the predecessors outranks the priority field (priorityModel.first, Bridge). The other reading, the own Prior ahead of the field (priorityModel.relative, RSC02),
+// gives the same result on RSC02 and breaks RSC30 (probe-pack run, integration-3), so the harness passes `first` only.
+const PRIORITY_MODEL = { first: true };
+
 function compareRsc(L, spj, exp, ctx) {
   const o = ctx.opt, notes = [];
-  const src = o.priorOper ? spj : { ...spj, activities: spj.activities.map(a => ({ ...a, Prior: '' })) };
+  // PROJCALCSCHEDRES recalculates from scratch: the resource dependencies stored by an earlier levelling are dropped (bridge README), they must not feed the priority field
+  const fresh = { ...spj, links: (spj.links || []).filter(l => l.f_ResourLink !== 'Yes') };
+  const src = o.priorOper ? fresh : { ...fresh, activities: fresh.activities.map(a => ({ ...a, Prior: '' })) };
   const fileLimits = limitFlags(o, ctx.edition);
-  // (d) ASSUMED: PRIOROPER Y = the Prior of an activity outranks the priority field (RSC02); the engine default keeps Prior as a tie-break (the owner's earlier exports never separate the two), so it is passed as the opt-in priorityModel.relative
-  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000, allowExported: true, ...(fileLimits ? { fileLimits } : {}), ...(o.priorOper ? { priorityModel: { relative: Object.fromEntries(spj.activities.filter(a => +a.Prior).map(a => [String(a.Code), +a.Prior])) } } : {}) });
+  // (d) ASSUMED: PRIOROPER Y = the Prior of an activity outranks the priority field (see PRIORITY_MODEL)
+  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000, allowExported: true, ...(fileLimits ? { fileLimits } : {}), ...(o.priorOper ? { priorityModel: PRIORITY_MODEL } : {}) });
   if (!run.ok) throw new Error('RSC failed: ' + run.error);
   if (run.options.limits) notes.push('limits from the file: ' + run.options.limits.map(l => l.label).join(', '));
   const byCode = new Map(exp.map(r => [r.Code, r]));
@@ -224,8 +234,8 @@ function compareRsc(L, spj, exp, ctx) {
   // resource totals: first use, last use, work (units x working hours)
   const res = table(ctx.dir, 'res');
   if (res) for (const e of res) {
-    // Start / Fin span every activity assigned to the resource, a Load 0 assignment included (it books nothing: RSC41 R1 ends with the Load 0 activity X); the work counts the demand only
-    const direct = new Set((spj.assigns || []).filter(a => String(a.ResCode) === e.Code).map(a => String(a.OperCode)));
+    // Start / Fin span every activity assigned to the resource, a Load 0 assignment included (it books nothing: RSC41 R1 ends with the Load 0 activity X); an assignment with Load 100 that books nothing is not (Bridge 1.1.1, no Number); the work counts the demand only
+    const direct = new Set((spj.assigns || []).filter(a => String(a.ResCode) === e.Code && spiderLoad(a) === 0).map(a => String(a.OperCode)));
     const mine = [...run.rows.values()].filter(r => (direct.has(run.net.tasks[r.i].code) || (run.res.assigned[r.i] || []).some(a => a.res === e.Code)) && r.F > r.S);
     if (!mine.length) continue;
     L.date('resource ' + e.Code, 'Start', dt(e.Start), Math.min(...mine.map(r => r.S))); L.date('resource ' + e.Code, 'Fin', dt(e.Fin), Math.max(...mine.map(r => r.F)));
@@ -289,6 +299,11 @@ if (!existsSync(PACK + 'MANIFEST.csv')) { console.log(`SKIP  no probe pack at ${
 const wanted = (opt('--group') || '').split(',').map(s => s.trim()).filter(Boolean);
 const pick = (r) => !wanted.length || wanted.some(w => (/^v26$/i.test(w) ? r.edition === 'v26' && r.export_set === 'original' : groupOf(r) === w.toUpperCase() || r.probe_id.toLowerCase().startsWith(w.toLowerCase())));
 const rows = csv(readFileSync(PACK + 'MANIFEST.csv', 'utf8')).filter(pick);
+// a bridge row has no projsetsched in the manifest ("see scripts/"): the executed bridge/scripts/<variant>__<run>.spsc states it (rsc_stored has no such line: it runs the stored settings)
+for (const r of rows) {
+  const f = PACK + `bridge/scripts/${r.probe_id.replace(/^bridge:/, '')}__${r.run}.spsc`;
+  if (!r.projsetsched && /^bridge:/.test(r.probe_id) && existsSync(f)) r.projsetsched = (/^\s*PROJSETSCHED\s*\(.*\)\s*;?\s*$/im.exec(readFileSync(f, 'utf8')) || [''])[0].trim();
+}
 if (!rows.length) { console.log(`no probe matches --group ${wanted.join(',')}`); process.exit(1); }
 
 const results = [];

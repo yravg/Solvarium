@@ -236,6 +236,10 @@ function decodeRows(d, t, keyname) {
       const b0 = rec.marker[0], dbl = 'f_Double' in row;
       const mv = { TypeSF: ['Finish-Start', 'Start-Start', 'Finish-Finish', 'Start-Finish'][(b0 >> 4) & 3], LagType: b0 & 1 ? 'Volume' : 'Time',
         LagUnit: b0 & 1 ? (b0 & 2 ? '% of volume' : 'Unit of volume') : (b0 & 2 ? 'Day' : 'Hour'), Severity: b0 & 4 ? 'Strict' : 'Not earlier than' };
+      // a dependency Spider generated in a levelling (f_ResourLink Yes, not used in scheduling): byte 0 bit 6 and byte 1 bit 0 (+ AssIndex 20000), set on all
+      // 12 such links of Bridge_link.001 and on no other link of the 159 probe files. ASSUMED: one sample file, so which bit is which flag cannot be separated.
+      if (b0 & 0x40) mv.f_ResourLink = 'Yes';
+      if (rec.marker[1] & 0x01) mv.f_UseInSched = 'No';
       for (const [f, v] of Object.entries(mv)) if (!(f in row)) row[f] = v;
       row.f_Double = dbl ? 'Yes' : 'No';
       if (dbl && !('f_LagUnit2' in row)) row.f_LagUnit2 = mv.LagUnit; // ASSUMED: an absent second unit equals the first (CPM27: both Day, export f_LagUnit2 Day; the knowledge default Hour is wrong there)

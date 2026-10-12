@@ -442,6 +442,33 @@ t('priority model: relative Prior outranks the field and does not propagate; pha
   eq(sf(ph2, 'D') + ' | ' + sf(ph2, 'A'), sf(rel, 'D') + ' | ' + sf(rel, 'A'), 'phase {D: 3} alone puts D first, as the relative value did');
 });
 
+// first: the propagated Prior OUTRANKS the field (Bridge probe, Spider v26, PRIOROPER Y: 1.1.1 waits behind the 4.x chain that leads to 8.1.2 with Prior 10, all 5 priority fields).
+// P (4 h) -> A (8 h, Prior 9); B (8 h, no Prior) independent; A and B share RX. Field: B first (Mon 08:00 vs A logic start Mon 13:00). first: A (inherited 9) goes first.
+const PRI3 = () => build({ acts: [act('P', 4), act('A', 8, { Prior: '9' }), act('B', 8)], links: [link('P', 'A')], over: { ...RX(), assigns: [asg('A', 'RX'), asg('B', 'RX')] } });
+t('priority model: first = the effective (propagated) Prior outranks the field; default and effective keep the field first', () => {
+  const dflt = level(PRI3()), eff = level(PRI3(), { priorityModel: { effective: true } }), first = level(PRI3(), { priorityModel: { first: true } });
+  eq(sf(dflt, 'B') + ' | ' + sf(dflt, 'A'), '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00', 'default: B first (field), A Tue');
+  eq(sf(eff, 'B'), sf(dflt, 'B'), 'effective alone only breaks ties of the field: B still first');
+  eq(sf(first, 'A') + ' | ' + sf(first, 'B'), '2024-01-01 13:00 > 2024-01-02 12:00 | 2024-01-02 13:00 > 2024-01-03 12:00', 'first: A (inherited 9) Mon 13:00 -> Tue 12:00, B after it');
+  eq(sf(first, 'P'), '2024-01-01 08:00 > 2024-01-01 12:00', 'P (A predecessor, no shared resource) is not moved');
+  eq(JSON.stringify(first.r.priority.eff), JSON.stringify([9, 9, 0]), 'effective Prior is reported: P 9, A 9, B 0');
+});
+
+// Late dates are resource-feasible (Bridge probe, 36/36 late starts and finishes): the backward pass places the activities latest-finish first, each as late as the
+// resources allow, so an activity that did NOT wait for a resource is still bound by a later activity it cannot share with.
+// X (8 h, RX) and Y (8 h, RX) after P (24 h, no resource): X Mon 08:00-17:00 (no delay), Y Thu 08:00-17:00 (logic start after P), no generated link. Project finish Thu 17:00.
+// Y's late dates are its own. X's late finish would be the project finish, but X and Y cannot share RX: X must end before Y's late start, so Wed 08:00-17:00, float 16 h.
+t('late dates: an activity that cannot share a resource with a later one is bound by its late start', () => {
+  const spj = build({ acts: [act('X', 8), act('P', 24), act('Y', 8)], links: [link('P', 'Y')], over: { ...RX(), assigns: [asg('X', 'RX'), asg('Y', 'RX')] } });
+  const { r, ix } = level(spj);
+  const late = (c) => iso(r.LS[ix[c]]) + ' > ' + iso(r.LF[ix[c]]) + ' tf ' + r.TF[ix[c]];
+  eq(JSON.stringify(r.links), '[]', 'no generated dependency: Y never waited for X');
+  eq(late('Y'), '2024-01-04 08:00 > 2024-01-04 17:00 tf 0', 'Y late Thu 08:00-17:00, float 0 h');
+  eq(late('X'), '2024-01-03 08:00 > 2024-01-03 17:00 tf 16', 'X late Wed 08:00-17:00, float 16 h (not Thu: it cannot overlap Y)');
+  const free = level(build({ acts: [act('X', 8), act('P', 24), act('Y', 8)], links: [link('P', 'Y')], over: { resources: [res('RX', 2)], assigns: [asg('X', 'RX'), asg('Y', 'RX')] } }));
+  eq(iso(free.r.LS[free.ix.X]) + ' tf ' + free.r.TF[free.ix.X], '2024-01-04 08:00 tf 24', 'capacity 2: X and Y can share, X late stays Thu 08:00, float 24 h');
+});
+
 // ---------------------------------------------------------------- 6e. minimize parallel activities (RCS-013): opts.minimizeParallel
 // ASSUMPTION (PRD 6.9 names the option, "Minimize parallel activities (variable workload)", and gives no rule; nothing in the exports uses it): when ON the leveller
 // places the activities as a sequence: no activity starts before the start of the one placed just before it, so a lower-priority activity never fills a hole that
