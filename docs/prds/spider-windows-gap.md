@@ -136,13 +136,13 @@ Columns: id, missing against PRD, model or engine that exists, size.
 |---|---|---|---|
 | W-37 | Input columns for assignments, materials, teams; `Volume [Done from Start]` (PRG-001, PRG-007) | `perfInput.js` | M |
 | W-38 | FTP / SFTP / cloud connectors return `ok:false` (PRG-005); notification firing (GRP-003) | `measure.js` | M |
-| W-39 | `PROJMONITORDISTRIBUTE`, `PROJMONITORCONSOLIDATE`, `PROJTRUNCATE`, `PROJCONSOLIDATEPHASE`, `PROJDISTRIBUTEPHASE`, `PROJCREATEPAYMENTPHASE` unsupported though F67, F54 do the work | F67, F54 `control.js` | M |
+| W-39 | `PROJMONITORDISTRIBUTE`, `PROJMONITORCONSOLIDATE`, `PROJTRUNCATE`, `PROJCONSOLIDATEPHASE`, `PROJDISTRIBUTEPHASE`, `PROJCREATEPAYMENTPHASE` unsupported though F67, F54 do the work | F67, F54 `control.js` | M | **PARTIAL 2026-10-13** (parity/scripts): `PROJTRUNCATE`, `PROJCONSOLIDATEPHASE`, `PROJDISTRIBUTEPHASE`, `PROJCREATEPAYMENTPHASE`, `SETDISTRPROJ`, `SETPROJMERGEOPTIONS` run in the headless session (`cmdParity.js`, `test:script-cmds`, hand-computed); file names, the `_TRUNC` code, the merge defaults and the payment contract are ASSUMED (marked in the code). `PROJMONITORDISTRIBUTE` / `PROJMONITORCONSOLIDATE` are not part of this change. The in-app console list (`cmdRef.js` SPEC) still shows these six as unsupported |
 
 ### F46 Earned value
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-40 | `PROJCALCEVA` stub although F46 computes ACWP, BCWP, BCWS, CPI, SPI, EAC, TCPI | `eva.js` | S |
+| W-40 | `PROJCALCEVA` stub although F46 computes ACWP, BCWP, BCWS, CPI, SPI, EAC, TCPI | `eva.js` | S | **DONE 2026-10-13** (parity/scripts): `PROJCALCEVA` and `PROJSETCOST` (PF, DEFPF, TYPEEVA, CODEEVA) call `eva.js`; checked by hand on a synthetic project (`test:script-cmds`), not against a Spider export |
 | W-41 | EVA / variance / SP-trend report templates not built in print path | `eva.js` | M |
 
 ### F36 Comparison
@@ -151,7 +151,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 |---|---|---|---|
 | W-42 | `diff.js` `CATS` skip resource periods, overtime, cost components / centres / periods, materials | `analysis/forensics/diff.js` | M |
 | W-43 | "Create reference books missing from current" covers only activities and resources | `compare.js` | S |
-| W-44 | Variance-trend report; `PROJRECREATETRENDVAR` stub (CMP-003) | F62 | M |
+| W-44 | Variance-trend report; `PROJRECREATETRENDVAR` stub (CMP-003) | F62 | M | **DONE 2026-10-13** (parity/scripts): `PROJRECREATETRENDVAR` rebuilds the trend table from the saved versions (`trendTable.js`); a project with one version gives a trend of one point and a warning |
 
 ### F43, F60, F63, F66 Risk
 
@@ -159,7 +159,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 |---|---|---|---|
 | W-45 | Curve shapes unpublished (G-05, missing) | `analysis/risk/sample.js` | M |
 | W-46 | Per-phase distributions for centres, materials, user fields; cost buffers per phase (RSK-002, RSK-005; not verified) | F43, F63 | M |
-| W-47 | `PROJCALCPROB`, `PROJCALCPROBMC` unsupported (RSK-009) | F43 | M |
+| W-47 | `PROJCALCPROB`, `PROJCALCPROBMC` unsupported (RSK-009) | F43 | M | **PARTIAL 2026-10-13** (parity/scripts): `PROJCALCPROB` (analytic, model from `PROJSETRISK`) and `PROJCALCPROBMC` (Monte Carlo, whole-day durations) work on the F60 versions; hand-computed on a triangle. Reading of `PROBOPT`, `USEDIRFIN` and the default curve is ASSUMED; not compared with a Spider run |
 | W-48 | "Select most likely schedule" has no engine | `switches.js` | M |
 | W-49 | Opt / ML / Pess reference books (REF-005); scenarios by factor | F60, F48 | M |
 
@@ -188,7 +188,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-56 | `PROJSETSCHED` handles STANDARD / OPTIM only; `PROJSETCOST`, `PROJSETSCHEDCOST`, `PROJSETSCHEDMAT*` stubs | `cmdRegistry.js` `BOUND` | S |
+| W-56 | `PROJSETSCHED` handles STANDARD / OPTIM only; `PROJSETCOST`, `PROJSETSCHEDCOST`, `PROJSETSCHEDMAT*` stubs | `cmdRegistry.js` `BOUND` | S | **PARTIAL 2026-10-13** (parity/scripts): `PROJSETSCHED` checks every key; STANDARD, ADVANCED (same pass as STANDARD, ASSUMED), OPTIM, OPTIMPLUS (ASSUMED), PREVVER reach the Spider levelling together with MINPARALL, PRIORPHASE, PRIOROPER and the F18 limits; the five `PROJSETSCHED*` selectors set the F32 component flags and the materials of the material limits (`cmdSched.js`). Day grid: ADVANCED and PREVVER are errors. SPLITDIS, WORKMIN*, TOTALCOST, WITHOUTFLOAT, DETAIL, IGNFACTLINK and pool priority have no engine and warn when on |
 
 ### Shell F02, F05, F31, F37, F40
 
