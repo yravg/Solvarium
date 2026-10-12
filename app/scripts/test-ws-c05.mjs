@@ -335,7 +335,7 @@ section('F17 properties: decimal quantity, calendar, cost components, flags, not
   eq([rf.peak, rf.aggregate, rf.notify, rf.email, rf.type, rf.pool], [false, false, 'plant desk', 'plant.manager@example.com', 'nonlabour', 'EQP'], 'flags, notify, e-mail, type and pool read back');
   eq(JSON.parse(JSON.stringify(f)).ext.F17.res.R1.peak, false, 'only the "off" flags are stored'); f = MST.setResource(f, 'R1', { peak: true, aggregate: true }).project; ok(!('peak' in f.ext.F17.res.R1) && RM.readResources(f)[0].peak, 'switching back on removes the entry');
   // use in scheduling off: the Spider levelling leaves the resource unlimited (still priced)
-  const pq = SP.spiderToProject(build({ acts: [act('P', 8), act('Q', 8)], over: { resources: [{ Code: 'R1', Name: 'Crew', Calen: 'CAL', Number: '1' }], resourcesCosts: [{ ResCode: 'R1', CostCode: 'x', Hour: '10' }], assigns: [{ OperCode: 'P', ResCode: 'R1', Number: '1' }, { OperCode: 'Q', ResCode: 'R1', Number: '1' }] } })).project;
+  const pq = SP.spiderToProject(build({ acts: [act('P', 8), act('Q', 8)], over: { resources: [{ Code: 'R1', Name: 'Crew', Calen: 'CAL', Number: '1' }], resourcesCosts: [{ ResCode: 'R1', CostCode: 'x', Hour: '10' }], assigns: [{ OperCode: 'P', ResCode: 'R1', Number: '1', Load: '100' }, { OperCode: 'Q', ResCode: 'R1', Number: '1', Load: '100' }] } })).project;
   eq(runSpiderLevel(pq, {}).links.length, 1, 'precondition: capacity 1, P and Q are sequenced');
   const off = MST.setResource(pq, 'R1', { use: false }).project;
   eq(off.spiderSource.resources[0].f_UseInSched, 'No', 'use in scheduling off is written as f_UseInSched = No'); eq(runSpiderLevel(off, {}).links.length, 0, 'not levelled any more: P and Q run together');
@@ -370,7 +370,7 @@ section('F17 flag-effect previews and resource centres');
   eq(MST.readCentres(MST.removeCentre(q, 'GWP').project), [], 'a centre is removed');
   eq(MST.readCentres(MST.removeResource(q, 'PIL', { withAssignments: true }).project)[0].members, ['EXC'], 'removing a resource takes it out of its centres');
   // use in scheduling: levelled finish before / after through a runLevel callback
-  const pq = SP.spiderToProject(build({ acts: [act('P', 8), act('Q', 8)], over: { resources: [{ Code: 'R1', Name: 'Crew', Calen: 'CAL', Number: '1' }], assigns: [{ OperCode: 'P', ResCode: 'R1', Number: '1' }, { OperCode: 'Q', ResCode: 'R1', Number: '1' }] } })).project;
+  const pq = SP.spiderToProject(build({ acts: [act('P', 8), act('Q', 8)], over: { resources: [{ Code: 'R1', Name: 'Crew', Calen: 'CAL', Number: '1' }], assigns: [{ OperCode: 'P', ResCode: 'R1', Number: '1', Load: '100' }, { OperCode: 'Q', ResCode: 'R1', Number: '1', Load: '100' }] } })).project;
   const us = MST.flagPreview(pq, 'R1', 'use', unlev, { runLevel: (pr) => runSpiderLevel(pr, {}) }); eq(us.levelled, { before: 16, after: 8 }, 'Use in scheduling off: levelled 16 working hours -> 8 (as CPM)');
   eq(MST.flagPreview(p, 'EXC', 'use', unlev, { runLevel: () => null }).levelled, null, 'a day-grid project has no Spider levelling to preview');
   // P6 resource codes -> centres (the importer keeps resource.p6Id)
@@ -623,7 +623,7 @@ section('F57 seasonal productivity: durations stretch by the days the season cos
 }
 section('F57 zero availability reaches the Spider calendars (the one thing the engine can use)');
 {
-  const f = build({ acts: [act('P', 24)], over: { resources: [{ Code: 'Q', Name: 'Crane', Calen: 'CAL', Number: '1' }], assigns: [{ OperCode: 'P', ResCode: 'Q', Number: '1' }] } });
+  const f = build({ acts: [act('P', 24)], over: { resources: [{ Code: 'Q', Name: 'Crane', Calen: 'CAL', Number: '1' }], assigns: [{ OperCode: 'P', ResCode: 'Q', Number: '1', Load: '100' }] } });
   const p0 = SP.spiderToProject(f).project, fin = (q) => iso(spiderAnalysis(q).byCode.get('P').EF);
   eq(fin(p0), '2024-01-03 17:00', 'precondition: 24 h from Mon 1 Jan 08:00 end Wed 3 Jan 17:00');
   const withP = PR.setPeriods(p0, 'Q', [{ start: '2024-01-03', finish: '2024-01-03', qty: 0 }, { start: '2024-01-02', finish: '2024-01-02', qty: 2 }]).project;
@@ -639,7 +639,7 @@ section('F57 zero availability reaches the Spider calendars (the one thing the e
 
 section('F57 Save reaches the Spider levelling (savePeriods = setPeriods + applyAvailability)');
 {
-  const f = build({ acts: [act('A', 8)], over: { resources: [{ Code: 'Q', Name: 'Crane', Calen: 'CAL', Number: '2' }], assigns: [{ OperCode: 'A', ResCode: 'Q', Number: '1' }] } });
+  const f = build({ acts: [act('A', 8)], over: { resources: [{ Code: 'Q', Name: 'Crane', Calen: 'CAL', Number: '2' }], assigns: [{ OperCode: 'A', ResCode: 'Q', Number: '1', Load: '100' }] } });
   const p0 = SP.spiderToProject(f).project, start = (q) => iso(runSpiderLevel(q, {}).rows.get('A').S);
   eq(start(p0), '2024-01-01 08:00', 'precondition: no periods, A starts Mon');
   const r = PR.savePeriods(p0, 'Q', [{ start: '2024-01-01', finish: '2024-01-02', qty: 0 }]); ok(!r.error, 'saved');

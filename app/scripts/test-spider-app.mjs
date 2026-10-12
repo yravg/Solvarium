@@ -552,7 +552,7 @@ t('variable load: counted from the file, kept by the source, named in the import
   const none = SP.spiderToProject(usageFile());
   eq(SP.spiderVariableLoad(none.project.spiderSource).n, 0, 'no variable load: 0');
   ok(!none.meta.warnings.some(w => /variable load/.test(w)), 'no warning without one');
-  const f = usageFile({ crewVariable: true, over: { assigns: [{ ...asg('A', 'R1'), Variable: 'Yes' }, { ...asg('E', 'R2'), Variable: 'No' }] } });
+  const f = usageFile({ crewVariable: true, over: { assigns: [{ ...asg('A', 'R1'), Variable: 'Yes', NumberMin: '1', LoadMin: '50' }, { ...asg('E', 'R2'), Variable: 'No' }] } });
   const r = SP.spiderToProject(f);
   const vl = SP.spiderVariableLoad(r.project.spiderSource);
   eq(vl.n, 2, 'one assigns row and one crew row flagged Variable = Yes');
