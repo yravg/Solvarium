@@ -4,10 +4,10 @@
 import { ANALYSIS_TABS } from '../../analysis/context.js';
 
 export const HOME = 'projects';
-export const MAIN_TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', ...ANALYSIS_TABS];
+export const MAIN_TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', ...ANALYSIS_TABS, 'planlab'];
 export const LAB_TABS = ['sim', 'how', 'drag', 'valid'];
 
-// Seven ribbon groups (owner choice, Option A). Every screen is in exactly one; Projects (the home) sits first in Plan.
+// Eight ribbon groups (owner choice, Option A; the eighth is the PlanLab parity tab, F90). Every screen is in exactly one; Projects (the home) sits first in Plan.
 export const GROUPS = [
   { id: 'plan', tabs: ['projects', 'dash', 'data'] },
   { id: 'schedule', tabs: ['gantt', 'sim'] },
@@ -16,6 +16,7 @@ export const GROUPS = [
   { id: 'risk', tabs: ['risk'] },
   { id: 'assist', tabs: ['agent', 'models', 'how'] },
   { id: 'report', tabs: ['reports'] },
+  { id: 'planlab', tabs: ['planlab'] },
 ];
 
 export const groupOf = (tab) => { const g = GROUPS.find(x => x.tabs.includes(tab)); return g ? g.id : null; };
@@ -41,7 +42,7 @@ export function visibleGroups(width, groups = GROUPS) {
 }
 
 // "G" then a letter opens a screen (the key column of the grouped menus). Letters are unique across the screens.
-export const GO_KEYS = { dash: 'D', gantt: 'G', data: 'T', agent: 'A', models: 'M', timecost: 'C', assurance: 'U', risk: 'R', forensics: 'F', reports: 'P', sim: 'I', how: 'H', drag: 'L', valid: 'V' };
+export const GO_KEYS = { dash: 'D', gantt: 'G', data: 'T', agent: 'A', models: 'M', timecost: 'C', assurance: 'U', risk: 'R', forensics: 'F', reports: 'P', planlab: 'B', sim: 'I', how: 'H', drag: 'L', valid: 'V' };
 export const goTab = (letter) => { const L = String(letter || '').toUpperCase(); const e = Object.entries(GO_KEYS).find(([, k]) => k === L); return e ? e[0] : null; };
 
 // Alt+Shift+1..7: the group by position, and the screen it opens (the last used one when it still belongs to the group).

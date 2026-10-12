@@ -7,7 +7,7 @@ import { encodeView, decodeView, shareUrl } from '../workspace/logic/viewState.j
 import { reportFailure } from '../util/safe.js';
 import { tr } from '../i18n/index.js';
 
-const TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'team', 'sim', 'how', 'drag', 'valid', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'mobile']; // mobile: the phone digest (FEAT-10, views/MobileDigest.jsx); team: Settings > Team (T-13-04), reached by link and menu, not a ribbon tab
+const TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'team', 'sim', 'how', 'drag', 'valid', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab', 'mobile']; // mobile: the phone digest (FEAT-10, views/MobileDigest.jsx); team: Settings > Team (T-13-04), reached by link and menu, not a ribbon tab
 
 // UX-08: names people type or bookmark for a screen (the Fuse strip says "Dashboard"); an unknown name opens the Gantt with a toast
 export const TAB_ALIAS = { dashboard: 'dash', home: 'projects', project: 'projects', validation: 'valid', dcma: 'valid', simulate: 'sim', schedule: 'gantt', timeline: 'gantt', report: 'reports', settings: 'team', 'time-cost': 'timecost' };

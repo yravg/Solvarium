@@ -10,6 +10,7 @@ import { createLessons, chipNodeIds } from './agent/brain.js';
 import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
 import { ModelSetupTab, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
+const F90Window = React.lazy(() => import('./workspace/windows/F90Window.jsx')); // PlanLab parity tab (F90), lazy like the other tabs
 const MobileDigest = React.lazy(() => import('./views/MobileDigest.jsx')); // FEAT-10 /#tab=mobile
 import KpiStrip from './views/KpiStrip.jsx';
 import GanttTab from './views/GanttTab.jsx';
@@ -234,7 +235,7 @@ export default class App extends React.Component {
 
     if (!ready) {
       return {
-        ...chrome, kpis: [], stages: [], kpiVisible: !['projects', 'how', 'valid', 'models', 'team', ...ANALYSIS_TABS].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EAE0CC', statusColor: '#5C6B60', refChip: '', engineStatus: 'loading engine.js…',
+        ...chrome, kpis: [], stages: [], kpiVisible: !['projects', 'how', 'valid', 'models', 'team', 'planlab', ...ANALYSIS_TABS].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EAE0CC', statusColor: '#5C6B60', refChip: '', engineStatus: 'loading engine.js…',
         smFileRef: this.smFileRef, importError: '', onImportFile: this.onImportFile, onExportCSV: () => {}, onExportXER: () => {}, exportItems: [], exportOpen: false, onExportToggle: () => {},
         simVisible: true, dragVisible: false, dataVisible: false, validVisible: false, ganttVisible: false, prioRows: [], prioH: 10, ruleLabel: '', gw: 968, gh: 200,
         gBands: [], gGrid: [], gLinks: [], gBars: [], gMilestones: [], gLabels: [], gGhosts: [], hasDeadline: false, dlX: 0, dlLabel: '', showLinks: false,
@@ -557,7 +558,7 @@ export default class App extends React.Component {
 
     return {
       // chrome
-      ...chrome, kpis, playChip: playback ? { label: (playback.playing ? '▶ ' : '⏸ ') + 'Playback ' + playback.date, onClick: goTimecost } : null, stages, kpiVisible: !['projects', 'how', 'valid', 'models', 'team', ...ANALYSIS_TABS].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
+      ...chrome, kpis, playChip: playback ? { label: (playback.playing ? '▶ ' : '⏸ ') + 'Playback ' + playback.date, onClick: goTimecost } : null, stages, kpiVisible: !['projects', 'how', 'valid', 'models', 'team', 'planlab', ...ANALYSIS_TABS].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
       onScenSetBaseline: this.setChangeBaselineNow,
       startDate: st.startDate, startLabel: this.fmtDate(0), onStartDate: (e) => this.setState({ startDate: e.target.value || '2024-07-15' }),
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
@@ -699,6 +700,7 @@ export default class App extends React.Component {
           <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading">{tr('shell.tab_loading')}</div>}>
           {this.state.tab === 'projects' && pv ? <AnalysisShell ctx={this.analysisCtx(v)} home={<ProjectsHome pv={pv} />} /> : null}
           {ANALYSIS_TABS.includes(this.state.tab) ? <AnalysisShell ctx={this.analysisCtx(v)} /> : null}
+          {this.state.tab === 'planlab' ? <F90Window api={this.wsApi()} /> : null}
           {v.simVisible ? <SimulateTab v={v} /> : null}
           {v.agentVisible ? <AgentTab v={v} /> : null}
           {v.modelsVisible ? <ModelSetupTab v={v} /> : null}

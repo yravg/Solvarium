@@ -46,6 +46,7 @@ const S = {
   'ws.tab.risk': ['SolvaRisk', 'SolvaRisk'],
   'ws.tab.timecost': ['SolvaCost', 'SolvaCost'],
   'ws.tab.reports': ['Reports', 'Laporan'],
+  'ws.tab.planlab': ['PlanLab parity', 'Kesetaraan PlanLab'],
   // Gantt chrome
   'ws.gt.mode_act': ['Activities', 'Aktivitas'],
   'ws.gt.mode_res': ['Resources', 'Sumber daya'],
