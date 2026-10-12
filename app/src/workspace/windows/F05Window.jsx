@@ -157,13 +157,17 @@ export default function F05Window({ api, props }) {
   const [bkSel, setBkSel] = React.useState('');
   const bkTab = bkSel || (row && V.rowsIn([row], 'demo').length ? 'demo' : 'my');
   const rowOf = (pid) => rows.find(p => p.id === pid);
-  const backups = ls ? V.listBackups(ls).filter(b => { const r = rowOf(b.pid); return r && V.rowsIn([r], bkTab).length === 1; }) : [];
+  // NFR-006: the backups browser storage could not hold (large projects) are in the IndexedDB journal, listed after the others
+  const [jbak, setJbak] = React.useState([]);
+  React.useEffect(() => { if (tab === 'backups' && typeof indexedDB !== 'undefined') V.journalBackups(indexedDB).then(setJbak); }, [tab, tick, rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const inTab = b => { const r = rowOf(b.pid); return r && V.rowsIn([r], bkTab).length === 1; };
+  const backups = (ls ? V.listBackups(ls).filter(inTab) : []).concat(jbak.filter(inTab));
   const lastTest = ls ? V.lastRestoreTest(ls) : null;
   const autoRow = ls && row ? V.readAutoSave(ls, app.histAutoId ? app.histAutoId() : '') : null;
   const restore = (b) => run(async () => {
     // the open version is backed up first, so a restore can itself be undone from this list
     if (active && project) V.makeBackup(ls, { pid: row.id, code: row.code, cid: active.cutoff.id, ver: active.cutoff.ver, label: active.cutoff.label, project, startDate: app.state.startDate, trigger: 'before-restore' });
-    const c = await V.restoreBackup(store, ls, app.E, b.id); await after(t('ws.ver.restored', { label: c.label }));
+    const c = await (b.key ? V.restoreJournalBackup(store, indexedDB, app.E, b.key) : V.restoreBackup(store, ls, app.E, b.id)); await after(t('ws.ver.restored', { label: c.label }));
   });
   const testB = (b) => run(async () => { const r = V.testRestore(ls, app.E, b.id); bump(); if (!r.ok) throw new Error(t('ws.ver.test_failed', { error: r.error })); setOk(t('ws.ver.test_ok', { n: r.activities })); });
   const exportV = (c) => run(async () => {
@@ -402,8 +406,8 @@ export default function F05Window({ api, props }) {
                 <thead><tr><th>{t('ws.ver.time')}</th><th>{t('ws.ver.version')}</th><th>{t('ws.ver.trigger')}</th><th className="n">{t('ws.ver.acts')}</th><th className="n">{t('ws.ver.size')}</th><th /></tr></thead>
                 <tbody>
                   {backups.map(b => (
-                    <tr key={b.id} data-testid={'f05-bak-' + b.id}><td className="c4-mono">{stamp(b.at)}</td><td>{b.label} <span className="c4-key">{V.versionFileName(b.code, b.ver)}</span></td><td data-testid={'f05-trig-' + b.id}>{t('ws.ver.trig_' + (b.trigger || 'save').replace(/-/g, '_'))}</td><td className="n">{b.activities}</td><td className="n">{Math.round(b.bytes / 1024)} kB</td>
-                      <td><Btn kind="link" onClick={() => restore(b)} data-testid={'f05-restore-' + b.id}>{t('ws.ver.restore')}</Btn><Btn kind="link" onClick={() => testB(b)} data-testid={'f05-test-' + b.id}>{t('ws.ver.test')}</Btn></td></tr>
+                    <tr key={b.key || b.id} data-testid={'f05-bak-' + (b.key || b.id)}><td className="c4-mono">{stamp(b.at)}</td><td>{b.label} <span className="c4-key">{V.versionFileName(b.code, b.ver)}</span></td><td data-testid={'f05-trig-' + (b.key || b.id)}>{t('ws.ver.trig_' + (b.trigger || 'save').replace(/-/g, '_'))}</td><td className="n">{b.activities}</td><td className="n">{Math.round(b.bytes / 1024)} kB</td>
+                      <td><Btn kind="link" onClick={() => restore(b)} data-testid={'f05-restore-' + (b.key || b.id)}>{t('ws.ver.restore')}</Btn>{b.key ? null : <Btn kind="link" onClick={() => testB(b)} data-testid={'f05-test-' + b.id}>{t('ws.ver.test')}</Btn>}</td></tr>
                   ))}
                   {autoRow ? <tr data-testid="f05-bak-auto"><td className="c4-mono">{stamp(autoRow.at)}</td><td>{row.name} <span className="c4-key">{t('ws.ver.auto_edits', { n: autoRow.edits })}</span></td><td>{t('ws.ver.trig_autosave')}</td><td className="n">{project.activities.length}</td><td className="n">-</td>
                     <td><Btn kind="link" onClick={() => run(async () => { const r = app.histRecover(); if (!r.ok) throw new Error(r.error); bump(); })} data-testid="f05-restore-auto">{t('ws.ver.restore')}</Btn></td></tr> : null}

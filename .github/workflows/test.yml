@@ -252,6 +252,8 @@ jobs:
       - run: npm run test:uncertainty
       - run: npm run test:timelapse
       - run: npm run test:portfolio
+      - run: npm run test:portfolio-shared
+      - run: npm run test:nfr-journal
       - run: npm run test:guards
       - run: npm run test:metrics
       - run: npm run test:scorecard
@@ -300,7 +302,7 @@ jobs:
 
   # The API server suites on a real PostgreSQL 16 (decision D1: the VPS database): the same assertions as the SQLite
   # run above, plus the plan 3.2 race (24 parallel imports against the free limit on row locks), pg_dump / pg_restore
-  # W-61 / W-62: the same inputs give the same schedule on every platform. Only the engine and Spider modules are imported, so no
+  # W-61 / W-62 / NFR-004: the same inputs give the same schedule on every platform. Only the engine and Spider modules are imported, so no
   # npm ci: the job takes seconds. Hashes live in app/determinism.golden.json. Windows ARM64 has no hosted runner on a private
   # repository, so that platform stays ci: false in about.js.
   determinism:
@@ -319,6 +321,25 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm run test:determinism-x
+      # NFR-004: the same hashes under other time zones and locales. The wall-clock budgets are not part of this matrix (a slow hosted runner would hide the hash result): see nfr-speed
+      - run: npm run test:nfr-gates
+        env:
+          NFR_BUDGETS: 'off'
+
+  # NFR-001 / 002: speed budgets (10k CPM 1 s, 100k CPM 10 s, edit echo 50 ms at 5,000 day-grid and 2,000 Spider-minute activities, RCS 5k x 100 in 5 s) on one runner, widened threefold for a shared machine
+  nfr-speed:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:nfr-gates
+        env:
+          NFR_SLACK: '3'
 
   # backups and the concurrent first start of the migrations. The service container is throwaway: its password
   # is not a secret and the database is gone when the job ends.

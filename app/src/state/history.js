@@ -123,9 +123,16 @@ export const historyActions = {
       const row = (this.state.projRows || []).find(r => r.id === c.project_id), v = await this.projApi.loadVersion(c.id);
       const steps = wasOpen && this._hist ? this._hist.steps.slice(0, this._hist.cursor) : [];
       const { onVersionSaved } = await versionsMod();
-      if (row) onVersionSaved(this.projApi, localStorage, { row, cutoff: c, project: v.project, startDate: v.startDate, steps, edits: wasOpen ? this._histDirty || 0 : 0 });
+      if (row) {
+        const out = onVersionSaved(this.projApi, localStorage, { row, cutoff: c, project: v.project, startDate: v.startDate, steps, edits: wasOpen ? this._histDirty || 0 : 0 });
+        // NFR-006: browser storage refused the backup (a large project): keep it in the IndexedDB journal
+        if (!out.backup && typeof indexedDB !== 'undefined') {
+          const { journalBackup } = await versionsMod();
+          await journalBackup(indexedDB, { pid: row.id, code: row.code, cid: c.id, ver: c.ver, label: c.label, project: v.project, startDate: v.startDate });
+        }
+      }
     } catch { /* the version is saved; a missing backup shows on the Backups tab */ }
-    if (wasOpen) { this._savedAt = Date.now(); this._histDirty = 0; try { (await versionsMod()).clearAutoSave(localStorage, autoId); } catch { /* no storage */ } this._auto = null; this._recovery = null; }
+    if (wasOpen) { this._savedAt = Date.now(); this._histDirty = 0; try { const V = await versionsMod(); V.clearAutoSave(localStorage, autoId); if (typeof indexedDB !== 'undefined') await V.journalClearAuto(indexedDB, autoId); } catch { /* no storage */ } this._auto = null; this._recovery = null; }
   },
   // ---- autosave every 30 s while there are unsaved edits, and the crash-recovery offer when the version opens again
   histAutoId() { const c = this._custom && this._custom.proj; return c ? c.id + '.' + c.cutoffId : 'scratch'; },
@@ -133,21 +140,28 @@ export const historyActions = {
   // since the last tick. Off in Settings = neither is written. A full storage costs the oldest automatic copy, never a manual save; when it still does not fit
   // the owner is told once (the Save menu keeps saying it). Returns whether the recovery slot was written.
   histAutosave() {
-    const pr = this.histPrefs(), st = store();
-    if (!pr.autoSave || !this.project || !(this._histDirty > 0) || !st) return false;
-    if (this.project.activities.length > LAZY.rows) return false; // IMP-007: ~200 chars per activity never fits localStorage; stringifying it blocks the page for nothing (histSaveInfo().tooLarge says so)
+    const pr = this.histPrefs(), st = store(), idb = typeof indexedDB === 'undefined' ? null : indexedDB;
+    if (!pr.autoSave || !this.project || !(this._histDirty > 0) || (!st && !idb)) return false;
+    const big = this.project.activities.length > LAZY.rows; // IMP-007: ~200 chars per activity never fits localStorage: those go to the IndexedDB journal (NFR-006) or nowhere
+    if (big && !idb) return false;
     if (!this._V) { versionsMod().then(m => { this._V = m; }, () => {}); return false; } // the module loads on the first tick; the next one writes
     const h = this._hist, sig = (h ? h.seq + '.' + h.cursor : '0') + '.' + this._histDirty;
     if (this._auto && this._auto.sig === sig) return this._auto.ok; // nothing changed since the last tick
     const V = this._V, a = this.projActive ? this.projActive() : null, id = this.histAutoId();
     const o = { project: this.project, startDate: this.state.startDate, edits: this._histDirty, labels: h ? h.steps.slice(0, h.cursor).map(s => s.label) : [] };
-    let ok = V.autoSave(st, id, o);
-    if (!ok && a && V.dropOldestAuto(st, a.project.id)) ok = V.autoSave(st, id, o); // the recovery copy outranks the ring
-    // a scratch schedule (not a stored project) has no ring: the recovery slot is all it gets
-    const ring = !a || !!V.autoBackup(st, { pid: a.project.id, code: a.project.code, cid: a.cutoff.id, ver: a.cutoff.ver, label: a.cutoff.label, project: this.project, startDate: this.state.startDate, edits: this._histDirty }, pr.autoMax);
-    this._auto = { at: Date.now(), ok, ring, edits: this._histDirty, sig, err: ok && ring ? '' : 'full' };
-    if (this._auto.err) { if (!this._autoWarned) { this._autoWarned = true; if (this.toastUndo) this.toastUndo(tr('ws.sv.auto_full'), 10000); } } else this._autoWarned = false;
-    return ok;
+    const done = (ok, ring) => { // a full storage costs the oldest automatic copy, never a manual save; the owner is told once
+      this._auto = { at: Date.now(), ok, ring, edits: o.edits, sig, err: ok && ring ? '' : 'full' };
+      if (this._auto.err) { if (!this._autoWarned) { this._autoWarned = true; if (this.toastUndo) this.toastUndo(tr('ws.sv.auto_full'), 10000); } } else this._autoWarned = false;
+      return ok;
+    };
+    let ok = !big && !!st && V.autoSave(st, id, o);
+    if (!ok && !big && st && a && V.dropOldestAuto(st, a.project.id)) ok = V.autoSave(st, id, o); // the recovery copy outranks the ring
+    // a scratch schedule (not a stored project) has no ring: the recovery slot is all it gets; a large project has none either (its copy is the journal)
+    const ring = big || !st || !a || !!V.autoBackup(st, { pid: a.project.id, code: a.project.code, cid: a.cutoff.id, ver: a.cutoff.ver, label: a.cutoff.label, project: this.project, startDate: this.state.startDate, edits: this._histDirty }, pr.autoMax);
+    if (ok || !idb || this._jBusy) return done(ok, ring);
+    // localStorage refused it (quota) or the project is large: the journal. The write is async, so the status strip learns the result when it ends.
+    this._jBusy = true;
+    return V.journalAuto(idb, id, o).then(j => done(j, true)).finally(() => { this._jBusy = false; });
   },
   histArm() { clearInterval(this._autoH); this._autoH = typeof window === 'undefined' ? null : setInterval(() => this.histAutosave(), this.histPrefs().autoSec * 1000); },
   // what the top-bar Save button and its menu show
@@ -175,11 +189,15 @@ export const historyActions = {
       return c;
     } catch (e) { if (this.projErr) this.projErr(e); return null; }
   },
-  histClearAuto() { try { if (this._V) this._V.clearAutoSave(localStorage, this.histAutoId()); } catch { /* no storage */ } this._auto = null; this._recovery = null; },
+  histClearAuto() {
+    try { if (this._V) { this._V.clearAutoSave(localStorage, this.histAutoId()); if (typeof indexedDB !== 'undefined') this._V.journalClearAuto(indexedDB, this.histAutoId()); } } catch { /* no storage */ }
+    this._auto = null; this._recovery = null;
+  },
   async histCheckRecovery() {
     try {
       const V = this._V = this._V || await versionsMod();
-      this._recovery = V.readAutoSave(localStorage, this.histAutoId());
+      const ls = V.readAutoSave(localStorage, this.histAutoId()), jr = typeof indexedDB !== 'undefined' ? await V.journalReadAuto(indexedDB, this.histAutoId()) : null;
+      this._recovery = ls && jr ? (jr.at > ls.at ? jr : ls) : ls || jr; // both can exist (quota refused a later write, or the project grew): the newer one wins
       if (this._recovery) { this.toastUndo(V.recoveryNote(this._recovery) + ' - open Storage to restore or discard', 12000); this.setState(s => ({ editRev: s.editRev + 1 })); }
     } catch { this._recovery = null; }
   },
