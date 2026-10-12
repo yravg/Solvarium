@@ -3,7 +3,15 @@
 //
 // What Spider documents (PRD 8.3, Appendix B): the options (discount by month / quarter / year, simple / complex, start / end of period, payback
 // first / last), a discount rate and a capitalisation flag per cost component, PROJCALCIRR / MIRR / PAYBACK. It prints NO formula and NO worked
-// number, so the formulas below are the textbook ones and every reading Spider does not state is marked ASSUMED.
+// number, so the formulas below are the textbook ones and every reading Spider does not state is marked ASSUMED:
+//   ASSUMED  complex = (1 + r)^-t and simple = 1 / (1 + r t); no source prints either formula.
+//   ASSUMED  period 0 is today and its end-of-period flow is not discounted (t = i); a reading where period 0 ends at t = 1 is equally defensible.
+//   ASSUMED  start of period = t = i - 1 (one period earlier); used for discounting only, never for the payback time.
+//   ASSUMED  the annual -> period rate conversion (periodRate).
+//   ASSUMED  MIRR always compounds (it ignores simple / complex and start / end); its finance rate is the rate of the first non-capitalised component
+//            with a negative flow, its reinvestment rate the rate (or capitalisation rate) of the component named by CODEMIRR, else of the first capitalised one.
+//   ASSUMED  the payback is measured in elapsed periods from period 0 (the period index plus the fraction), whatever the start / end option.
+//   ASSUMED  a first flow above zero has nothing to recover: payback 0.
 //
 //   flows[i]   net cash flow of period i (period 0 = today); rates are percentages
 //   at         end | start      period i is discounted i periods at its END, i - 1 at its START
@@ -45,7 +53,8 @@ const scanGrid = (lo, hi) => {
 };
 
 /**
- * IRR: every rate above -100 % (up to 10,000 %) where NPV = 0, found by scanning for sign changes and bisecting each.
+ * IRR: every rate above -100 % (up to 10,000 %) where NPV = 0, found by scanning for sign changes and bisecting each. Where NPV turns around the scan is
+ * refined, so two roots closer than a scan cell are found; two roots closer than 1/400 of a cell, or a double root (NPV touches zero), can still be missed.
  * -> { status, rate, roots, signChanges }  status: ok (one root; rate) | multiple (several roots; rate null, roots listed) | noRoot (sign changes but NPV never
  * reaches zero) | noSignChange | singleFlow | allZero. Roots are percentages in ascending order.
  */
@@ -63,18 +72,29 @@ export function irrSolve(flows, { at = 'end', method = 'complex' } = {}) {
     if (tmax > 0) lo = Math.max(lo, -1 / tmax + 1e-9);
     if (tmin < 0) hi = Math.min(hi, -1 / tmin - 1e-9);
   }
-  const roots = []; let pr = null, pv = null;
-  for (const r of scanGrid(lo, hi)) {
-    const v = f(r);
-    if (!Number.isFinite(v)) { pr = pv = null; continue; }
-    if (v === 0) roots.push(r);
-    else if (pv != null && pv !== 0 && pv * v < 0) {
-      let a = pr, b = r, fa = pv;
-      for (let k = 0; k < 200; k++) { const m = (a + b) / 2, fm = f(m); if (fm === 0) { a = b = m; break; } if (fa * fm < 0) b = m; else { a = m; fa = fm; } }
-      roots.push((a + b) / 2);
+  // roots of f on a list of points: exact zeros and sign changes (bisected)
+  const scan = (pts) => {
+    const out = []; let pr = null, pv = null;
+    for (const r of pts) {
+      const v = f(r);
+      if (!Number.isFinite(v)) { pr = pv = null; continue; }
+      if (v === 0) out.push(r);
+      else if (pv != null && pv !== 0 && pv * v < 0) {
+        let a = pr, b = r, fa = pv;
+        for (let k = 0; k < 200; k++) { const m = (a + b) / 2, fm = f(m); if (fm === 0) { a = b = m; break; } if (fa * fm < 0) b = m; else { a = m; fa = fm; } }
+        out.push((a + b) / 2);
+      }
+      pr = r; pv = v;
     }
-    pr = r; pv = v;
+    return out;
+  };
+  const grid = scanGrid(lo, hi), vals = grid.map(f), found = scan(grid);
+  // NPV turns around inside a cell: two roots may sit in it (or one on a grid point), so scan that stretch 400 times finer
+  for (let k = 1; k + 1 < grid.length; k++) {
+    const d1 = vals[k] - vals[k - 1], d2 = vals[k + 1] - vals[k];
+    if (Number.isFinite(d1) && Number.isFinite(d2) && d1 * d2 < 0) found.push(...scan(Array.from({ length: 401 }, (_, j) => grid[k - 1] + (grid[k + 1] - grid[k - 1]) * j / 400)));
   }
+  const roots = found.sort((a, b) => a - b).filter((r, k, l) => !k || r - l[k - 1] > 1e-9 * Math.max(1, Math.abs(r)));
   return res(roots.length === 0 ? 'noRoot' : roots.length === 1 ? 'ok' : 'multiple', sc, roots.map(r => r * 100));
 }
 
@@ -92,17 +112,18 @@ export function mirrSolve(flows, financePct, reinvestPct) {
 }
 
 /**
- * Payback in periods (the time scale of timeOf), linear inside the period where the cumulative flow reaches zero. Pass the discounted flows for the
- * discounted payback. first = the first time, last = the last time (only when the cumulative flow ends at or above zero).
- * A first flow above zero has nothing to recover: paid back at once. -> { status, at }  status: ok | never | notHeld | allZero.
+ * Payback in elapsed periods from period 0 (the index, never the start / end shift of timeOf: a payback below zero would mean nothing), linear inside the
+ * period where the cumulative flow reaches zero. Pass the discounted flows for the discounted payback. first = the first time, last = the last time (only
+ * when the cumulative flow ends at or above zero). A first flow above zero has nothing to recover: paid back at once (at its period). -> { status, at }
+ * status: ok | never | notHeld | allZero.
  */
-export function paybackSolve(flows, { which = 'first', at = 'end' } = {}) {
+export function paybackSolve(flows, { which = 'first' } = {}) {
   if (!flows.some(x => x)) return { status: 'allZero', at: null };
   let cum = 0, started = false; const ups = [];
   flows.forEach((x, i) => {
     const prev = cum; cum += x;
-    if (!started && x) { started = true; if (x > 0) ups.push(timeOf(i, at)); return; }
-    if (prev < 0 && cum >= 0) { const t0 = timeOf(i - 1, at), t1 = timeOf(i, at); ups.push(t0 + ((-prev) / x) * (t1 - t0)); }
+    if (!started && x) { started = true; if (x > 0) ups.push(i); return; }
+    if (prev < 0 && cum >= 0) ups.push(i - 1 + (-prev) / x);
   });
   if (!ups.length) return { status: 'never', at: null };
   if (which === 'first') return { status: 'ok', at: ups[0] };

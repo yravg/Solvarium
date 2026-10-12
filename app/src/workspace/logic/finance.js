@@ -5,9 +5,9 @@
 //    method   complex | simple             factor (1 + r)^-t  |  1 / (1 + r t)
 //    at       end | start                  period i is discounted i periods when taken at its END and i - 1 when taken at its START
 //                                          (period 0 is today); so NPV(start) = NPV(end) x (1 + r) on the complex method
-//    payback  first | last                 the first / the last time the cumulative undiscounted flow reaches zero (linear inside the period); the discounted payback is the same on the present values
+//    payback  first | last                 the first / the last time the cumulative undiscounted flow reaches zero (linear inside the period, counted in elapsed periods from period 0); the discounted payback is the same on the present values
 //  MIRR compounds the positive flows at the reinvestment rate to the last period and discounts the negative ones at the finance rate to
-//  the first (the usual definition), each rate taken from the component that carries it (capitalisation flag + capitalisation rate).
+//  the first (the usual definition), each rate taken from the component that carries it (capitalisation flag + capitalisation rate; mirrComp names it).
 //  Standard textbook formulas; the PRD prints no worked Spider numbers, so the tests use hand-computed cash flows.
 import { r2, isoToMs, msToIso, dayToIso, isoToDay, validIso, fmtDate } from './ctx.js';
 import { timeOf, factorOf, npv, irrSolve, mirrSolve, paybackSolve, periodRate, annualRate } from './npvIrr.js';
@@ -25,7 +25,9 @@ export const mirr = (flows, financePct, reinvestPct) => mirrSolve(flows, finance
 export const payback = (flows, o) => paybackSolve(flows, o).at;
 
 /**
- * Investment analysis. input = { components: [{ name, rate, capitalise, capRate, flows: number[] }], period, method, at, payback, rateBasis: 'period' | 'annual' }.
+ * Investment analysis. input = { components: [{ name, rate, capitalise, capRate, flows: number[] }], period, method, at, payback, rateBasis: 'period' | 'annual', paybackComp, mirrComp }.
+ * paybackComp = code of the component whose own flows the payback runs on (default: the net of all); mirrComp = code of the component whose capitalisation rate
+ * (else its rate) is the MIRR reinvestment rate (default: the first capitalised one). Both are ASSUMED readings of PROJSETPAYBACK / CODEMIRR.
  * Returns { rows: [{ i, net, factor, pv, cum, cumPv }], net: number[], npv, irr, mirr, payback, discountedPayback, irrAnnual, financeRate, reinvestRate,
  *   irrInfo, mirrInfo, paybackInfo, discountedPaybackInfo (each { status, ... } from npvIrr.js: why a value is missing), options, optionText }.
  * Rates in the result (financeRate, reinvestRate, irr) are per period; irrAnnual is the IRR as an annual rate when the input rates are annual.
@@ -46,11 +48,13 @@ export function analyse(input) {
   });
   const total = rows.reduce((s, r) => s + r.pv, 0);
   const firstNeg = comps.find(c => !c.capitalise && c.flows.some(x => x < 0)) || comps[0] || { rate: 0 };
-  const cap = comps.find(c => c.capitalise);
+  const byCode = (code) => (code ? comps.find(c => c.code === code || c.name === code) : null), pb = byCode(o.paybackComp);
+  const cap = byCode(o.mirrComp) || comps.find(c => c.capitalise);
   const financeRate = firstNeg.rate || 0, reinvestRate = cap ? (cap.capRate != null && cap.capRate !== '' ? +cap.capRate : cap.rate) : financeRate;
   const optionText = [o.period, o.method, o.at === 'end' ? 'end of period' : 'start of period'];
   const irrInfo = irrSolve(net, { at: o.at, method: o.method }), mirrInfo = mirrSolve(net, financeRate, reinvestRate);
-  const paybackInfo = paybackSolve(net, { which: o.payback, at: o.at }), discountedPaybackInfo = paybackSolve(rows.map(r => r.pv), { which: o.payback, at: o.at });
+  const own = pb ? rows.map((r) => (+pb.flows[r.i] || 0)) : net, ownPv = pb ? rows.map((r) => own[r.i] * factorOf(pb.rate, r.t, o.method)) : rows.map(r => r.pv);
+  const paybackInfo = paybackSolve(own, { which: o.payback }), discountedPaybackInfo = paybackSolve(ownPv, { which: o.payback });
   return {
     rows, net, npv: total, irr: irrInfo.rate, mirr: mirrInfo.rate, payback: paybackInfo.at, discountedPayback: discountedPaybackInfo.at,
     irrAnnual: o.rateBasis === 'annual' && irrInfo.rate != null ? annualRate(irrInfo.rate, o.period, o.method) : null,
