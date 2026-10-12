@@ -10,6 +10,7 @@ import { effectivePriorities, phasePriorities, mapUrgencyToPrior } from '../logi
 import { startLevel } from '../logic/levelRun.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderVariableLoad } from '../../io/spider.js';
+import { setOptions as setInterruptOptions, optionsOf as interruptOptions } from '../logic/interruptions.js';
 import F18Limits from './F18Limits.jsx';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.jsx';
 
@@ -28,9 +29,17 @@ export default function F18Window({ api, close }) {
     return r;
   });
   const [prog, setProg] = React.useState(null);
+  const [imsg, setImsg] = React.useState('');
   const [result, setResult] = React.useState(null);
   const handle = React.useRef(null);
   const set = (patch) => setD(x => ({ ...x, ...patch }));
+  // F69 interruptions option (source.schedmate.interruptions): the project-wide minimum and the disable switch commit like the F69 window does (undo step, source follows)
+  const iopt = interruptOptions(app.project);
+  const setIntr = (patch) => {
+    if (patch.minChunk != null && !(Number(patch.minChunk) >= 0)) { setImsg(t('ws.rcs.cont_perf_err')); return; }
+    const c = api.commit(setInterruptOptions(app.project, { ...iopt, ...patch }).project, t('ws.rcs.intr_label'));
+    setImsg(c && c.ok ? '' : (c && c.error) || t('ws.rcs.intr_failed'));
+  };
   const save = (rec = d) => api.setExt('F18', normalizeRcsOptions(rec));
   const prevRun = app.spiderRunOf ? app.spiderRunOf(app.leveled) : null, m = rcsMethod(d.method, profile, { previous: !!prevRun });
   const levelNow = () => {
@@ -181,8 +190,10 @@ export default function F18Window({ api, close }) {
             <Check off checked={false} label={t('ws.opts.adjust')} sub={t('ws.c4.not_in_engine')} />
             <Check off checked={false} label={t('ws.opts.most_likely')} sub={t('ws.c4.not_in_engine')} />
             <Check checked={calc.fillDelay} onChange={(v) => setCalc({ fillDelay: v })} label={t('ws.opts.fill_delay')} sub={t('ws.opts.fill_delay_sub')} testid="f18-fill-delay" />
-            <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: 0.6 }}>{t('ws.rcs.cont_perf')} <input type="number" value={80} disabled style={{ width: 60 }} title={t('ws.c4.not_in_engine')} /> % <span className="c4-key">{t('ws.c4.not_in_engine')}</span></label>
-            <Check off checked={false} label={t('ws.rcs.no_interrupt')} sub={t('ws.c4.not_in_engine')} />
+            <label className="c4-field" data-testid="f18-cont-perf" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{t('ws.rcs.cont_perf')} <input type="number" min="0" style={{ width: 60 }} data-testid="f18-cont-perf-n" key={'cp' + (iopt.minChunk || 0)} defaultValue={iopt.minChunk || ''} placeholder="0" onKeyDown={(e) => e.key === 'Enter' && e.target.blur()} onBlur={(e) => { if (e.target.value !== String(iopt.minChunk || '')) setIntr({ minChunk: e.target.value === '' ? 0 : Number(e.target.value) }); }} />
+              <select data-testid="f18-cont-perf-u" value={iopt.minChunkUnit || 'Hour'} onChange={(e) => setIntr({ minChunkUnit: e.target.value })}><option value="Hour">{t('ws.rcs.cont_hours')}</option><option value="Day">{t('ws.rcs.cont_days')}</option></select> <span className="c4-key">{t('ws.rcs.cont_perf_sub')}</span></label>
+            <Check checked={iopt.mode === 'off'} onChange={(v) => setIntr({ mode: v ? 'off' : 'allow' })} label={t('ws.rcs.no_interrupt')} sub={t('ws.rcs.no_interrupt_sub')} testid="f18-no-interrupt" />
+            {imsg ? <div className="c4-note" role="alert" data-testid="f18-intr-msg" style={{ color: 'var(--bad, #b3261e)' }}>{imsg}</div> : null}
             <Check off={!spider} checked={d.minimizeParallel} onChange={(v) => set({ minimizeParallel: v })} label={t('ws.rcs.min_parallel')} sub={spider ? t('ws.rcs.min_parallel_sub') : t('ws.opts.spider_only')} testid="f18-min-parallel" />
             <label className="c4-field" data-testid="f18-ham-min">{t('ws.rcs.ham_min')} <select value={d.hammockMin} disabled={!spider} onChange={(e) => set({ hammockMin: e.target.value })} title={spider ? '' : t('ws.opts.spider_only')}>{HAMMOCK_MIN.map(v => <option key={v} value={v}>{t('ws.rcs.ham_' + v)}</option>)}</select> <span className="c4-key">{spider ? t('ws.rcs.ham_min_sub') : t('ws.opts.spider_only')}</span></label>
             <Check off={!spider} checked={d.teams} onChange={(v) => set({ teams: v })} label={t('ws.rcs.teams_opt')} sub={spider ? t('ws.rcs.teams_note') : t('ws.opts.spider_only')} testid="f18-teams-opt" />

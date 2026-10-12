@@ -194,6 +194,23 @@ function stepsOf(segs, U, prof) {
 
 const partOf = (segs, pct = 100) => ({ segs, pct, s: segs[0][0], f: segs[segs.length - 1][1] });
 
+// F69 work interruption stages: the working pieces of a rigid pattern starting at working index w. dd includes the lags (Spider: the duration counts them), the work
+// is dd minus the lags split by the stage volumes (the last stage takes the rounding rest); a lag is dd-calendar working time in which nothing works.
+// gaps = the planned pauses between two stages ({ from, to, by: [], planned: true }); calendar breaks inside a stage are not pauses.
+function stageSegs(c, w, dd, stg) {
+  const work = dd - stg.reduce((q, x) => q + x.lag, 0), segs = [], gaps = [];
+  let pos = w, left = work;
+  stg.forEach((x, k) => {
+    const len = k === stg.length - 1 ? left : Math.round(work * x.pct / 100);
+    left -= len;
+    const ss = len > 0 ? segmentsOf(c, c.startAt(pos), len) : [];
+    if (ss.length && k && stg[k - 1].lag > 0) gaps.push({ from: segs[segs.length - 1][1], to: ss[0][0], by: [], planned: true });
+    for (const s of ss) { const p = segs[segs.length - 1]; if (p && p[1] === s[0]) p[1] = s[1]; else segs.push([s[0], s[1]]); }
+    pos += len + x.lag;
+  });
+  return { segs, gaps };
+}
+
 function firstConflict(segs, occ, req, cap, spanOcc, av = null) {
   const live = (o, l, r) => (spanOcc ? o.s < r && o.f > l : o.segs.some(([x, y]) => x < r && y > l));
   const capOf = (l) => { let c = cap, end = null; if (av) for (const p of av) if (p.s <= l && l < p.f) { c = p.cap; end = p.f; } return { c, end }; };
@@ -401,7 +418,10 @@ export function solveSpiderRsc(net, model, opts = {}) {
     let partsOf = new Map(); // per fixed demand: the stretches it books when that is not the whole activity (load profile steps, team window)
     const tm = dd > 0 ? teamsOf(t.code) : null, fixedD = tm ? tm.fixed : dem.fixed;
     const prof = !tm && o.loadProfile && o.loadProfile[t.code] && o.loadProfile[t.code].length ? o.loadProfile[t.code] : null; // fixed demands only; an interruptible activity keeps the flat load
-    const sp = dd > 0 && intr && t.split && !t.continuous && !dem.pools.length && !prof && !tm ? placeSplit(i, w) : null;
+    // planned work interruption stages (F69 table): a rigid pattern of working pieces and lags, whether or not the project allows levelling interruptions. ASSUMED: nothing works in a lag,
+    // so the resources are free there; a conflict moves the whole pattern by the length of the blocking stretch (Spider gives no rule); fixed demands only, and only while the duration is the planned one.
+    const stg = dd > 0 && t.stages && dd === t.dur && !t.continuous && !dem.pools.length && !prof && !tm ? t.stages : null;
+    const sp = dd > 0 && !stg && intr && t.split && !t.continuous && !dem.pools.length && !prof && !tm ? placeSplit(i, w) : null;
     if (dd <= 0) {
       let v = floorOf(i);
       for (const l of pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? F[l.from] : startOf(l), l.lag, lagCal(l)));
@@ -415,7 +435,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
       for (let guard = 0; guard < 100000; guard++) {
         if (t.continuous) w = fitContinuous(c, w, dd); // F69: no calendar break inside a continuous activity
         start = c.startAt(w); finish = c.finishAt(w + dd);
-        const segs = segmentsOf(c, start, dd), steps = prof ? stepsOf(segs, c.unit, prof) : null;
+        const segs = stg ? stageSegs(c, w, dd, stg).segs : segmentsOf(c, start, dd), steps = prof ? stepsOf(segs, c.unit, prof) : null;
         let blk = null; chosen = []; const fails = [];
         partsOf = new Map();
         for (const a of fixedD) {
@@ -448,11 +468,12 @@ export function solveSpiderRsc(net, model, opts = {}) {
         }
         blockers.push({ code: blk.blocker, resource: lastRes, conflicts: fails });
         const nw = c.idx(blk.next);
-        w = nw > w ? nw : w + 1;
+        w = stg ? w + Math.max(1, nw - c.idx(blk.at)) : nw > w ? nw : w + 1;
       }
       logicStart[i] = c.startAt(w0);
       lims.forEach((L, k) => { const a = +L.use[t.code] || 0; if (a > 0) drawn[k].push({ s: start, a }); });
-      const segs = segmentsOf(c, start, dd);
+      const sg = stg ? stageSegs(c, w, dd, stg) : null, segs = sg ? sg.segs : segmentsOf(c, start, dd);
+      if (sg) { start = segs[0][0]; finish = segs[segs.length - 1][1]; pieces[i] = segs; interruptions[i] = sg.gaps; }
       for (const a of chosen) {
         if (!occ.has(a.res)) occ.set(a.res, []);
         if (partsOf.has(a)) for (const st of partsOf.get(a)) occ.get(a.res).push({ s: st.s, f: st.f, u: a.units * st.pct / 100, code: t.code, segs: st.segs });
