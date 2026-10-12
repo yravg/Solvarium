@@ -32,6 +32,18 @@ export function phasePriorities(project) {
   return mainTree(project).nodes.map(n => { const v = attrs[n.code] && attrs[n.code].priority; return { path: n.path, code: n.code, priority: v == null || v === '' ? null : num(v) }; });
 }
 
+/** The phase priority per activity for the leveller (opts.priorityModel.phase): the priority of the nearest WBS phase that sets one, up the tree. { code: n } | null when no phase sets one. */
+export function phaseValues(project) {
+  const t = mainTree(project), attrs = (((project.ext || {}).F21 || {}).attrs || {})[MAIN] || {}, out = {};
+  for (const nd of t.nodes) {
+    for (let x = nd; x; x = x.parent ? t.byCode.get(x.parent) : null) {
+      const v = attrs[x.code] && attrs[x.code].priority;
+      if (v != null && v !== '' && Number.isFinite(+v)) { for (const id of nd.acts) out[id] = +v; break; }
+    }
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 export function mapUrgencyToPrior(project) {
   const urg = (project.domain && project.domain.urgency) || null;
   if (!urg) return null;
