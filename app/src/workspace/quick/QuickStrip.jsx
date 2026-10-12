@@ -10,6 +10,7 @@ import * as O from '../logic/appOps.js';
 import { sumDuration } from '../logic/selectionOps.js';
 import { RIGHT_ACTIONS, crumbLabel, scheduleSwitcher } from '../logic/headerNav.js';
 import { G } from '../shell/glyphs.jsx';
+import SaveBar from './SaveBar.jsx';
 
 const MAX_ITEMS = 14;
 
@@ -77,6 +78,7 @@ export default function QuickStrip({ app, history, rev }) {
         </span>
       ) : null}
       <span className="acts" role="group" aria-label={tr('ws.ui6.actions')} data-testid="wq-actions">
+        <SaveBar app={app} q={q} a={a} />
         {RIGHT_ACTIONS.filter(k => k !== 'share').map(k => <button key={k} type="button" className="btn ghost" data-testid={'wq-act-' + k} title={tr('ws.ui6.act_' + k + '_t')} disabled={k === 'clone' && !a} aria-pressed={k === 'ai' ? (st.tab === 'gantt' ? agentDockOn(P.get('insp')) : !!(st.agent && st.agent.drawerOpen)) : undefined} onClick={() => acts[k]()}>{k === 'clone' ? <span className="ico-lo"><G n="doc" s={14} /></span> : <G n={{ changes: 'history', ai: 'spark' }[k]} s={14} />}<span className="lbl">{tr('ws.ui6.act_' + k)}</span></button>)}
         <button type="button" className="btn" data-testid="wq-act-panes" title={tr('ws.insp.panes_short')} onClick={() => app._wsPanesMenu && app._wsPanesMenu()}><G n="panes" s={14} />{tr('ws.insp.panes_short')} <G n="chevd" s={11} /></button>
         <button type="button" className="btn pri" data-testid="wq-act-share" title={tr('ws.ui6.act_share_t')} onClick={() => acts.share()}><G n="share" s={14} />{tr('ws.ui6.act_share')}</button>

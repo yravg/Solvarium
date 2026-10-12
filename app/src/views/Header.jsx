@@ -24,6 +24,7 @@ import QuickPins from '../workspace/shell/QuickPins.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
 import { usePanels } from '../workspace/shell/adapter.js';
 import UndoMenu from './UndoMenu.jsx';
+import SaveSettings from './SaveSettings.jsx';
 import ViewerBanner, { useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 import TrialExpired from './TrialBits.jsx';
 
@@ -71,12 +72,12 @@ function ModelReadout({ c, onSetup, short }) {
 }
 
 // T-17-01: Settings behind the avatar. Language is its first section.
-function SettingsMenu() {
+function SettingsMenu({ app }) {
   const [open, setOpen] = useState(false);
   return (
     <div style={{ position: 'relative' }}>
       <button type="button" className="avatar" data-testid="settings-toggle" title={tr('shell.settings')} aria-label={tr('shell.settings')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen(o => !o)} style={{ border: 0, cursor: 'pointer' }}>SM</button>
-      {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 260 }}><div className="menu-hd">{tr('shell.settings')}</div><LangSettings /><SheetAskSetting /><LearnedExport /><AccountSettings /><button type="button" className="export-item" data-testid="settings-team" title={tr('team.open_tip')} onClick={() => { setOpen(false); window.location.hash = '#tab=team'; }}>{tr('team.open')}</button><button type="button" className="export-item" data-testid="settings-help" onClick={() => { setOpen(false); openHelp('help'); }}>{tr('ws.hdr.help_in_menu')}</button></div> : null}
+      {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 260, maxHeight: 'calc(100vh - 70px)', overflowY: 'auto' }}><div className="menu-hd">{tr('shell.settings')}</div><SaveSettings app={app} /><LangSettings /><SheetAskSetting /><LearnedExport /><AccountSettings /><button type="button" className="export-item" data-testid="settings-team" title={tr('team.open_tip')} onClick={() => { setOpen(false); window.location.hash = '#tab=team'; }}>{tr('team.open')}</button><button type="button" className="export-item" data-testid="settings-help" onClick={() => { setOpen(false); openHelp('help'); }}>{tr('ws.hdr.help_in_menu')}</button></div> : null}
     </div>
   );
 }
@@ -218,7 +219,7 @@ export default function Header({ v, pv, app }) {
           <button type="button" onClick={() => openHelp('help')} className="btn ghost" data-testid="help-link" title={tr('help.help_link_title')}>{tr('help.help')}</button>
           <LangPick testid="header-lang-pick" />
           <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} />
-          <SettingsMenu />
+          <SettingsMenu app={app} />
           <AccountMenu />
         </div>
         <div className="gt-rule" />
@@ -330,7 +331,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <button type="button" onClick={() => openHelp('help')} className="btn icon" data-testid="help-link" title={tr('help.help_link_title')} aria-label={tr('help.help')}><G n="help" s={14} /></button>
           <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} short />
           <LangToggle testid="header-lang-toggle" />
-          <SettingsMenu />
+          <SettingsMenu app={app} />
           <AccountMenu />
         </div>
         <div className="gt-tabs" data-nav="groups">
