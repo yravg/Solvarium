@@ -36,6 +36,14 @@ export const CATALOG = [
   { key: 'demo-spider-3', code: 'SP-ROAD-3', name: 'Spider Demo: 1km road #3', shelf: 'demos', industry: 'Construction · civils', desc: 'Spider Project 1km road construction — 5-period benchmark, resource-constrained leveling comparison.', spiderJson: 'spider-demo/1km_road_3.json', location: 'Spider Demo' },
   { key: 'demo-spider-4', code: 'SP-ROAD-4', name: 'Spider Demo: 1km road #4', shelf: 'demos', industry: 'Construction · civils', desc: 'Spider Project 1km road construction — 5-period benchmark, resource-constrained leveling comparison.', spiderJson: 'spider-demo/1km_road_4.json', location: 'Spider Demo' },
   { key: 'demo-spider-5', code: 'SP-ROAD-5', name: 'Spider Demo: 1km road #5', shelf: 'demos', industry: 'Construction · civils', desc: 'Spider Project 1km road construction — 5-period benchmark, resource-constrained leveling comparison.', spiderJson: 'spider-demo/1km_road_5.json', location: 'Spider Demo' },
+  // synthetic sample projects (projects/samples.js): one per project type, the three marked Spider carry a Spider source (Spider RSC)
+  { key: 'sample-offshore', code: 'SMP-OFF', name: 'Offshore installation campaign', shelf: 'demos', industry: 'Offshore · T&I with vessels', desc: '80 activities, 3 platforms, pipelines, heavy-lift and pipelay vessels, 7-day calendar.', sample: 'offshore', location: 'Sample' },
+  { key: 'sample-refinery', code: 'SMP-REF', name: 'Refinery turnaround', shelf: 'demos', industry: 'Process · shutdown · Spider source', desc: '121 activities, 9 craft pools, 6-day week. Opens with a Spider source (Spider RSC).', sample: 'refinery', location: 'Sample' },
+  { key: 'sample-road', code: 'SMP-RD', name: 'Highway upgrade', shelf: 'demos', industry: 'Construction · civils', desc: '69 activities, 6 segments, 2 bridges, one paving crew, 6-day week.', sample: 'road', location: 'Sample' },
+  { key: 'sample-tower', code: 'SMP-HR', name: 'High-rise building', shelf: 'demos', industry: 'Construction · buildings · Spider source', desc: '127 activities, 16 floors on one tower crane. Opens with a Spider source (Spider RSC).', sample: 'tower', location: 'Sample' },
+  { key: 'sample-hospital', code: 'SMP-HSP', name: 'Hospital fit-out', shelf: 'demos', industry: 'Healthcare · fit-out', desc: '64 activities, 5 clinical zones, infection-control hold points, medical gas.', sample: 'hospital', location: 'Sample' },
+  { key: 'sample-datacentre', code: 'SMP-DC', name: 'Data-centre build', shelf: 'demos', industry: 'Industrial · data centre · Spider source', desc: '54 activities, 4 data halls, 5-level commissioning. Opens with a Spider source (Spider RSC).', sample: 'datacentre', location: 'Sample' },
+  { key: 'sample-software', code: 'SMP-SW', name: 'Software release', shelf: 'demos', industry: 'Software · release train', desc: '57 activities, 6 epics, QA cycles, go / no-go gate, hypercare.', sample: 'software', location: 'Sample' },
 ];
 export const catalogEntry = (key) => CATALOG.find(c => c.key === key) || null;
 export const isTutorial = (p) => /^TUT/.test(p.code || '') || /tutorial/i.test(p.name || '');
@@ -185,6 +193,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
   const catalogProject = async (entry) => {
     if (entry.key === 'blank') return blankProject(E);
     if (entry.dataset) return E.datasets[entry.dataset]();
+    if (entry.sample) return (await import('./samples.js')).buildSample(entry.sample);
     if (entry.spiderJson) {
       const text = await fetchText(entry.spiderJson);
       const { project } = spiderToProject(text, {});
