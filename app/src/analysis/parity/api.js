@@ -17,6 +17,7 @@
 // Cached per (project object, source text, unit), so calling it from every render is cheap.
 import { networkFromXer, networkFromProject, networkFromSpider } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
+import { makeSpiderSolver } from './spiderDrag.js';
 import { spiderExportFields, wbsSummaries } from './spiderFloats.js';
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
 import { runParity } from './parity.js';
@@ -92,12 +93,14 @@ function build(source, net, res, parity, unit) {
 // Pure: no state, no storage. The views call it; nothing here changes the day-grid engine.
 const spiderCache = new WeakMap();
 // The F19 record kept on the project (project.ext.F19) -> net.options of the Spider CPM: only the opt-in values that differ from Spider's default are set
-// (restoreBroken 'inProgress', direction 'backward' + targetFinish = project DirTime, unix seconds like CurTime, asap 'alap'); none = no key = the old code path.
+// (restoreBroken 'inProgress', direction 'backward' + targetFinish = project DirTime, unix seconds like CurTime, asap 'alap', adjust = "Adjust durations" without
+// "Cancel adjustment": f_Adjusted activities are stretched / shrunk between their bounds, spiderDrag.js rule 4); none = no key = the old code path.
 // ponytail: DirTime is read as unix seconds (the PRD names the field, not its format); a non-numeric value means no target.
 export function spiderF19Options(project) {
   const f = (project && project.ext && project.ext.F19) || {}, out = {};
   if (f.restoreBroken === 'inProgress') out.restoreBroken = 'inProgress';
   if (f.asap === 'alap') out.asap = 'alap';
+  if (f.adjustDurations === true && f.cancelAdjust !== true) out.adjust = true; // ASSUMED: Cancel adjustment = the durations stored in the source (Spider's export keeps no separate original)
   if (f.direction === 'backward') {
     out.direction = 'backward';
     const dt = project.spiderSource.project && project.spiderSource.project.DirTime, n = dt != null && String(dt).trim() !== '' ? Number(dt) : NaN;
@@ -116,7 +119,7 @@ export function spiderAnalysis(project, o = {}) {
   try {
     const net = networkFromSpider(src, { unit });
     Object.assign(net.options, f19);
-    const res = solveTimeCpm(net);
+    const res = f19.adjust ? makeSpiderSolver(net).solve() : solveTimeCpm(net);
     if (!res.ok) out = { ok: false, source: 'spider', unit, error: res.error, loops: res.loops || [] };
     else {
       const rows = [], byCode = new Map();
