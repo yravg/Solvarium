@@ -100,6 +100,7 @@
     "test:spider-golden": "node scripts/test-spider-golden.mjs",
     "test:spider-floats": "node scripts/test-spider-floats.mjs",
     "test:spider-rsc": "node scripts/test-spider-rsc.mjs",
+    "test:spider-varload": "node scripts/test-spider-varload.mjs",
     "test:spider-p6-import": "node scripts/test-spider-p6-import.mjs",
     "test:spider-import-portfolio": "node scripts/test-spider-import-portfolio.mjs",
     "test:spider-parity": "node scripts/test-spider-parity.mjs",
