@@ -14,7 +14,9 @@ import MentionInput from './MentionInput.jsx';
 import ScheduleBuilder from './ScheduleBuilder.jsx';
 import AuditLogView from './AuditLogView.jsx';
 import LazyBoundary from './LazyBoundary.jsx';
-import { ProposalCard, MsgTools, RefChips, SpeedToggle, TemplatesCard, Thumbs } from './AgentTab.jsx';
+import { ProposalCard, MsgTools, RefChips, SpeedToggle, TemplatesCard, Thumbs, HistorySection } from './AgentTab.jsx';
+import { runDockInsights } from './DockAgentHead.jsx';
+import { useBus } from '../workspace/components/useBus.js';
 
 const AgentCards = React.lazy(() => import('./AgentCards.jsx'));
 const hash = (s) => (/\s/.test(s) ? '#"' + s + '"' : '#' + s);
@@ -38,7 +40,20 @@ function Prop({ m, v, onDecide }) {
   );
 }
 
-export default function DockAgent({ v, act, sampleId }) {
+// The History view of the pane (header button, DockAgentHead.jsx): the sessions of the Agent tab's history rail, with Fork per chat; opening, forking or New returns to the thread.
+function DockHistory({ v, app, close }) {
+  const secs = (v.agHistory || []).map(sec => ({ ...sec, groups: sec.groups.map(g => ({ ...g, items: g.items.map(s => ({ ...s, onOpen: () => { s.onOpen(); close(); }, onFork: () => { app.agentSessionFork(s.id); close(); } })) })) }));
+  return (
+    <div className="dk-ascroll dk-hist" data-testid="agent-dock-history-list">
+      <div className="dk-fh"><b>{tr('agenttab.history')}</b><span className="dk-sp" /><button type="button" className="dk-btn sm" data-testid="agent-dock-new" onClick={() => { v.onAgSessionNew(); close(); }}>{tr('agenttab.new_2')}</button></div>
+      <input value={v.agSessionQuery || ''} onChange={v.onAgSessionQuery} placeholder={tr('agenttab.search_chats')} aria-label={tr('agenttab.search_chats')} className="rail-filter" data-testid="agent-dock-history-search" />
+      {secs.map(sec => <HistorySection key={sec.key} sec={sec} />)}
+    </div>
+  );
+}
+
+export default function DockAgent({ v, app, act, sampleId }) {
+  const [hist, setHist] = useBus('agentDockHist', false), [ins] = useBus('agentInsights', null);
   const [input, setInput] = useState(''), [tool, setTool] = useState(null), [building, setBuilding] = useState(false), [auditing, setAuditing] = useState(false), [summary, setSummary] = useState(false);
   const inputRef = useRef(null), threadRef = useRef(null);
   useEffect(() => { if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight; }, [v.agMsgs.length, v.agBusy]);
@@ -51,6 +66,7 @@ export default function DockAgent({ v, act, sampleId }) {
   const id = act && act.id ? hash(act.id) : null; // the mock asks about a fixed sample activity first (#A14, the 14th) and about the selected one second
   const qs = [sampleId && tr('ws.dk.ag_q1', { id: hash(sampleId) }), id && tr('ws.dk.ag_q2', { id }), tr('ws.dk.ag_q3')].filter(Boolean);
   const scenarios = v.agScenarios || [], examples = v.agExamples || [];
+  if (hist) return <DockHistory v={v} app={app} close={() => setHist(false)} />;
   return (
     <>
       <div className="dk-ascroll" ref={threadRef}>
@@ -63,6 +79,7 @@ export default function DockAgent({ v, act, sampleId }) {
                 {m.proposal ? <Prop m={m} v={v} onDecide={v.onAgentDecide} /> : null}
                 <div className="dk-live mx">
                   <span className="dk-muted">{m.agentLabel || tr('agenttab.schedule_agent')} {formatAgentTime(m.t, m.elapsedMs)}{m.mode && m.mode.startsWith('llm:') ? ' LLM' : ''}</span>
+                  {m.raw && m.raw.generated ? <span className="dk-tag" data-testid="agent-generated" title={tr('ws.dk.ag_gen_tip')}>{tr('ws.dk.ag_gen')}</span> : null}
                   <ProcessingSteps steps={m.steps} compact />
                   <MatchRows groups={m.matchGroups} onFocus={v.onAgMatchFocus} />
                   <LazyBoundary name="Cards"><AgentCards m={m} v={v} /></LazyBoundary>
@@ -74,6 +91,8 @@ export default function DockAgent({ v, act, sampleId }) {
               </React.Fragment>
             ))}
             {v.agBusy ? <div className="m" data-testid="agent-busy"><ProcessingSteps steps={v.agBusySteps} active compact />{v.agStream ? <div data-testid="agent-stream" aria-live="polite"><Markdown text={v.agStream} /></div> : null}</div> : null}
+            {ins && ins.busy ? <div className="m" data-testid="agent-insights-busy" role="status">{tr('ws.dk.ag_running')}</div> : null}
+            {ins && ins.err ? <div className="m err" data-testid="agent-insights-error" role="alert">{tr('ws.dk.ag_err', { msg: ins.err })}</div> : null}
             {v.agMsgs.length ? null : <div className="qs" data-testid="agent-inline-examples">{qs.map(q => <button type="button" key={q} onClick={() => ask(q)}>{q}</button>)}</div>}
           </div>
         </PillLabels.Provider>
@@ -86,6 +105,7 @@ export default function DockAgent({ v, act, sampleId }) {
               <button type="button" className="dk-btn sm" data-testid="agent-build" onClick={() => setBuilding(true)}>{tr('builder.open_btn')}</button>
               <button type="button" className="dk-btn sm" data-testid="agent-audit" onClick={() => setAuditing(true)}>{tr('audit.open_btn')}</button>
               <button type="button" className="dk-btn sm" data-testid="agent-summary-toggle" aria-expanded={summary} onClick={() => setSummary(s => !s)}>{tr('ws.ag.summary_link')}</button>
+              <button type="button" className="dk-btn sm" data-testid="agent-insights-run" title={tr('ws.dk.ag_gen_tip')} disabled={v.agBusy || !!(ins && ins.busy)} onClick={() => runDockInsights(app, false)}>{tr('ws.dk.ag_run')}</button>
               <SpeedToggle chat={v.agChat} dock />
             </div>
             {tool === 'examples' ? examples.map((ex, i) => <button type="button" key={i} className="dk-btn sm" onClick={() => ask(ex)}><InlineHashes text={ex} /></button>) : null}

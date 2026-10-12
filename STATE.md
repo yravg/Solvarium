@@ -13,6 +13,7 @@ Updated: 2026-10-12.
 - PRD audit (`docs/prds/spider-project-gap-audit.md`): done 111, partial 94.
 
 - Top panel vs `four-panel-layout-mock.html`: gaps 1-5 closed (42cb0bd2); `ui-parity all` 327 / 327. Layout pill sits after QUICK; in a crowded header it hides its name first (caret stays), and shows a short clickable name only when pins would be shed anyway (`hdr-tight` / `hdr-name` in `QuickPins.fit`). Open, not from this work: `test-ws-w3-ui` f28 (palette 'formulas' reason), `test-io-ui` spj KPI-text check, `test-analysis-ui` riskparity page crash.
+- Dock Agent pane (UI-AGENT-DOCK): header History button (chats list in the dock: open, fork, search, new, delete) and Suggestions / sync toggle (off by default, `airl.agent.insights.v1`; a project with no agent chat gets one "Insights" chat from rules, never edits). `agent/insights.js`, `test:agent-insights`, `test:agent-dock-ui`.
 
 ## Earlier work this month
 - Native .sprj import (`io/sprj.js`, `test:sprj`); P6 profile wiring (`test:p6-wiring`); AIRL engine guards (`test:engine-guards`); F01 gap list (`docs/prds/f01-activity-properties-gap.md`).

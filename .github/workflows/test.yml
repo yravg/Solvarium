@@ -52,6 +52,7 @@ jobs:
       - run: npm run test:coord
       - run: npm run test:reports-menu
       - run: npm run test:agent-sessions
+      - run: npm run test:agent-insights
       - run: npm run test:agent-roster
       - run: npm run test:system-one
       - run: npm run test:shell

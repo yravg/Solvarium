@@ -25,7 +25,7 @@ export function createSessions(storage, now = () => Date.now()) {
       const list = read(); const s = list.find(x => x.id === id); if (!s) return null;
       s.turns = turns; s.updated = now();
       const first = turns.find(t => t.role === 'user');
-      s.title = first ? (s.preset ? s.preset + ': ' : '') + String(first.text).slice(0, 60) : '';
+      s.title = (first ? (s.preset ? s.preset + ': ' : '') + String(first.text).slice(0, 60) : turns.some(t => t.generated === 'insights') ? 'Insights' : '') + (s.forkOf ? ' (fork)' : ''); // 'Insights' = a chat the dock started with generated insights (agent/insights.js); a fork stays marked (fork())
       return write(list) ? s : null;
     },
     setTags(id, text) {
