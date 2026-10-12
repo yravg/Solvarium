@@ -104,26 +104,41 @@ export const historyActions = {
       const row = (this.state.projRows || []).find(r => r.id === c.project_id), v = await this.projApi.loadVersion(c.id);
       const steps = wasOpen && this._hist ? this._hist.steps.slice(0, this._hist.cursor) : [];
       const { onVersionSaved } = await versionsMod();
-      if (row) onVersionSaved(this.projApi, localStorage, { row, cutoff: c, project: v.project, startDate: v.startDate, steps });
+      if (row) {
+        const out = onVersionSaved(this.projApi, localStorage, { row, cutoff: c, project: v.project, startDate: v.startDate, steps });
+        // NFR-006: browser storage refused the backup (a large project): keep it in the IndexedDB journal
+        if (!out.backup && typeof indexedDB !== 'undefined') {
+          const { journalBackup } = await versionsMod();
+          await journalBackup(indexedDB, { pid: row.id, code: row.code, cid: c.id, ver: c.ver, label: c.label, project: v.project, startDate: v.startDate });
+        }
+      }
     } catch { /* the version is saved; a missing backup shows on the Backups tab */ }
-    if (wasOpen) { this._histDirty = 0; try { (await versionsMod()).clearAutoSave(localStorage, autoId); } catch { /* no storage */ } this._auto = null; this._recovery = null; }
+    if (wasOpen) { this._histDirty = 0; try { const V = await versionsMod(); V.clearAutoSave(localStorage, autoId); if (typeof indexedDB !== 'undefined') await V.journalClearAuto(indexedDB, autoId); } catch { /* no storage */ } this._auto = null; this._recovery = null; }
   },
   // ---- autosave every 30 s while there are unsaved edits, and the crash-recovery offer when the version opens again
   histAutoId() { const c = this._custom && this._custom.proj; return c ? c.id + '.' + c.cutoffId : 'scratch'; },
   histAutosave() {
     if (!this.project || !(this._histDirty > 0) || typeof localStorage === 'undefined') return false;
-    if (this.project.activities.length > LAZY.rows) return false; // IMP-007: ~200 chars per activity never fits localStorage; stringifying it blocks the page for nothing
+    const big = this.project.activities.length > LAZY.rows; // IMP-007: ~200 chars per activity never fits localStorage: those go to the IndexedDB journal (NFR-006) or nowhere
+    if (big && typeof indexedDB === 'undefined') return false;
     const steps = this._hist ? this._hist.steps.slice(0, this._hist.cursor).map(s => s.label) : [];
     if (!this._V) { versionsMod().then(m => { this._V = m; }, () => {}); return false; } // the module loads on the first tick; the next one writes
-    const ok = this._V.autoSave(localStorage, this.histAutoId(), { project: this.project, startDate: this.state.startDate, edits: this._histDirty, labels: steps });
+    const rec = { project: this.project, startDate: this.state.startDate, edits: this._histDirty, labels: steps };
+    const ok = !big && this._V.autoSave(localStorage, this.histAutoId(), rec);
     this._auto = { at: Date.now(), ok, edits: this._histDirty };
-    return ok;
+    if (ok || typeof indexedDB === 'undefined' || this._jBusy) return ok;
+    // localStorage refused it (quota) or the project is large: the journal. The write is async, so the status strip learns the result when it ends.
+    this._jBusy = true;
+    return this._V.journalAuto(indexedDB, this.histAutoId(), rec).then(j => { this._auto = { at: Date.now(), ok: j, edits: rec.edits }; return j; }).finally(() => { this._jBusy = false; });
   },
-  histClearAuto() { try { if (this._V) this._V.clearAutoSave(localStorage, this.histAutoId()); } catch { /* no storage */ } this._auto = null; this._recovery = null; },
+  histClearAuto() {
+    try { if (this._V) { this._V.clearAutoSave(localStorage, this.histAutoId()); if (typeof indexedDB !== 'undefined') this._V.journalClearAuto(indexedDB, this.histAutoId()); } } catch { /* no storage */ }
+    this._auto = null; this._recovery = null;
+  },
   async histCheckRecovery() {
     try {
       const V = this._V = this._V || await versionsMod();
-      this._recovery = V.readAutoSave(localStorage, this.histAutoId());
+      this._recovery = V.readAutoSave(localStorage, this.histAutoId()) || (typeof indexedDB !== 'undefined' ? await V.journalReadAuto(indexedDB, this.histAutoId()) : null);
       if (this._recovery) { this.toastUndo(V.recoveryNote(this._recovery) + ' - open Storage to restore or discard', 12000); this.setState(s => ({ editRev: s.editRev + 1 })); }
     } catch { this._recovery = null; }
   },
