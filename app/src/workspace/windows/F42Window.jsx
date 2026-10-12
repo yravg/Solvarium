@@ -80,8 +80,9 @@ export default function F42Window({ api }) {
     <Sec title={t('ws.f42.gallery')} right={<span className="c4-muted">{t('ws.f42.gallery_sub')}</span>} testid="f42-gallery">
       <div className="c10-two">{WORKFLOWS.map(w => (
         <div key={w.id} className="c10-card" data-testid={'f42-wf-' + w.id}>
-          <h5>{t('ws.f42.wf_' + w.id)} <Chip kind={w.fixture ? 'good' : 'warn'}>{w.fixture ? t('ws.f42.available') : t('ws.f42.fixture_needed')}</Chip></h5>
+          <h5>{t('ws.f42.wf_' + w.id)} <Chip kind={w.fixture ? 'good' : 'warn'}>{w.fixture ? t('ws.f42.available') : t('ws.f42.fixture_needed')}</Chip>{w.partial && <> <Chip kind="bad" testid={'f42-partial-' + w.id}>{t('ws.f42.partial')}</Chip></>}</h5>
           {w.steps.map(s => <div key={s.key} style={{ fontSize: 12 }}>{s.hot ? <span className="c10-kbd">{s.hot}</span> : null} {t('ws.f42.ws_' + s.key)} <span className="c4-muted">→ {s.win ? s.win : SCR[s.tab]}</span></div>)}
+          {w.partial && <div className="c10-note" data-testid={'f42-missing-' + w.id}>{t('ws.f42.missing', { s: t('ws.f42.missing_' + w.partial) })}</div>}
           <div className="c4-muted" style={{ fontSize: 11, marginTop: 4 }}>{t('ws.f42.expected')}</div>
           {w.expected.map(x => <div key={x} className="c4-mono" style={{ fontSize: 12 }}>{x}</div>)}
           <Btn tip="ws.f42.tip_open_wf" onClick={() => setOpen(open === w.id ? null : w.id)} testid={'f42-open-' + w.id}>{t('ws.f42.open_wf')}</Btn>

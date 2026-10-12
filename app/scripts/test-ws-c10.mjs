@@ -455,9 +455,28 @@ section('tutorials: stages, asserted values, gallery, walk, FinMat, personas');
   eq(bad.filter(x => !x.ok).map(x => x.k), ['duration'], 'a changed value turns its row red');
   ok(r.critical.length > 5 && r.critical[0].es === 0 && r.critical.every((a, i, arr) => !i || arr[i - 1].es <= a.es), 'critical activities in start order');
   // gallery
-  eq(TU.WORKFLOWS.map(w => w.id), ['cf1', 'lvl', 'ctl', 'sdpm'], 'four walkthroughs');
-  eq(TU.WORKFLOWS.filter(w => !w.fixture).map(w => w.id), ['ctl', 'sdpm'], 'control and SDPM need a fixture');
-  eq(TU.WORKFLOWS[0].steps.map(x => x.hot), ['F9', 'F8', 'Ctrl+F8'], 'the House A walkthrough names its keys');
+  // W-63: every section of PRD 18 has a guide (18.1 is the first-project tutorial above); order = the PRD's order of sections
+  eq(TU.WORKFLOWS.map(w => w.id), ['u1', 'tam', 'u3', 'u4', 'u5', 'u6', 'u7', 'cf1', 'lvl', 'ctl', 'u11', 'sdpm', 'finmat', 'batch', 'tsv'], 'fifteen walkthroughs for sections 18.2 to 18.15 (18.9 has two)');
+  eq(['18.1', ...new Set(TU.WORKFLOWS.map(w => w.prd))], Array.from({ length: 15 }, (_, i) => '18.' + (i + 1)), 'all 15 sections of PRD 18 are guided');
+  eq(TU.WORKFLOWS.filter(w => w.fixture).map(w => w.id), ['cf1', 'lvl'], 'only the two House A walkthroughs have a fixture');
+  eq(TU.WORKFLOWS.filter(w => w.partial).map(w => [w.id, w.partial]), [['tam', 'matrix'], ['finmat', 'mpparts']], 'two are partial and name the missing step');
+  // hand-written step order per new workflow: each step opens a window that exists (features/<ID>.js) or a tab of the app
+  const want = {
+    u1: ['F40', 'projects', 'F23', 'F19'], tam: ['F49', 'F52', 'F24'], u3: ['F21', 'F15', 'F61'], u4: ['F03', 'F01', 'F48', 'F06'], u5: ['F17', 'F51', 'F57', 'F59', 'F58'],
+    u6: ['F11', 'F14', 'F68', 'F32'], u7: ['F32', 'F64', 'F73'], u11: ['F54', 'F84', 'F36', 'F62'], finmat: ['F16', 'F45', 'F10'], batch: ['F30', 'F71', 'F65'], tsv: ['F13', 'F45'],
+  };
+  for (const [id, order] of Object.entries(want)) eq(TU.WORKFLOWS.find(w => w.id === id).steps.map(x => x.win || x.tab), order, 'steps of ' + id);
+  const feats = readdirSync(join(root, 'src/workspace/features')), TABS = ['projects', 'data', 'gantt', 'sim', 'timecost', 'risk', 'reports', 'dash', 'assurance'];
+  for (const w of TU.WORKFLOWS) {
+    ok(w.steps.length >= 2 && (w.fixture || w.expected.length), 'workflow ' + w.id + ' has steps');
+    ok(c10.en['ws.f42.wf_' + w.id] && c10.id['ws.f42.wf_' + w.id], 'title ' + w.id);
+    for (const s of w.steps) {
+      ok(s.win ? feats.includes(s.win + '.js') : TABS.includes(s.tab), w.id + ' step ' + s.key + ' targets a real window or tab');
+      ok(c10.en['ws.f42.ws_' + s.key] && c10.id['ws.f42.ws_' + s.key], 'step label ' + s.key);
+    }
+    if (w.partial) ok(c10.en['ws.f42.missing_' + w.partial] && c10.id['ws.f42.missing_' + w.partial], 'missing step text ' + w.partial);
+  }
+  eq(TU.WORKFLOWS.find(w => w.id === 'cf1').steps.map(x => x.hot), ['F9', 'F8', 'Ctrl+F8'], 'the House A walkthrough names its keys');
   // House A walk: A 4,208 h x 42.75 = 179,892.00; B 6,248 x 38.50 = 240,548.00; C 1,264 x 64.60 = 81,654.40; total 502,094.40
   const w = TU.casaWalk();
   eq([w.ok, w.finish, w.wd, w.items], [true, '22/09/2009 17:00', 82, 31], 'walk: finish, working days, items');
