@@ -27,6 +27,7 @@ import { simulate } from '../../analysis/risk/mc.js';
 import { pct } from '../../analysis/risk/sample.js';
 import { readMember, consolidate } from './portfolio.js';
 import { parityHandlers } from './cmdParity.js';
+import { readRecord, evaluateRow, planOf, hpdOf } from './perfInput.js';
 import { schedHandlers } from './cmdSched.js';
 import { deadlineWdOf } from './projectProps.js';
 import { isoAddDays as addDays } from '../../util/dates.js'; // CODE-17
@@ -287,33 +288,51 @@ export function createSession(env = {}) {
       if (s0 == null || f0 == null || Number.isNaN(f0)) fail('START / FINISH are not dates (dd/mm/yyyy), PERIOD is a number of days');
       const inProg = !/^N/i.test(o.SCHEDULING || 'Y'), c = planCpm();
       const ids = P.activities.filter(a => a.status !== 'Complete' && ((c.ES[a.id] <= f0 && c.EF[a.id] > s0) || (inProg && a.status === 'Active'))).map(a => a.id);
-      S.monitor.include = ids; return { warnings: w, notes: [ids.length + ' activities in the performance input table'] };
+      S.monitor.include = ids; S.monitor.period = { from: s0, to: f0 }; return { warnings: w, notes: [ids.length + ' activities in the performance input table'] };
     },
     PROJMONITORFILEEXPORT: (st) => {
       const P = cur(), w = []; if (!S.plan) calcSched(w); if (!S.monitor.include) KNOWN.PROJMONITORINCLUDE({ opts: {} });
-      const c = planCpm(), rows = [['Level', 'Code', 'Name', 'VolPlan', 'VolDone', 'VolRest', 'DurDone', 'DurRest', 'Fin']];
-      for (const a of P.activities.filter(x => S.monitor.include.includes(x.id))) { const d = a.dur || 0, done = a.status === 'Active' ? Math.max(0, d - (a.remain ?? d)) : 0; rows.push(['1', a.id, a.name || a.id, d, done, d - done, done, d - done, dateOfDay(P, Math.max(0, c.EF[a.id] - 1))]); }
+      const c = planCpm(), plan = readRecord(P).plan, rows = [['Level', 'Code', 'Name', 'VolPlan', 'VolDone', 'VolRest', 'DurDone', 'DurRest', 'Fin']];
+      for (const a of P.activities.filter(x => S.monitor.include.includes(x.id))) { const b = monBase(P, a, plan, c); rows.push(['1', a.id, a.name || a.id, b.V, b.volDone, b.volRest, b.durDone, b.durRest, b.fin]); }
       const path = monitorPath(st.pos[0]); writeB(path, rows.map(r => r.join('\t')).join('\r\n') + '\r\n'); return { warnings: w, notes: [rows.length - 1 + ' rows written to ' + path] };
     },
     PROJMONITORFILEIMPORT: (st) => {
       cur(); const path = monitorPath(st.pos[0]), t = readText(path); if (t == null) fail('file not found: ' + path);
-      const lines = t.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean), head = lines[0].split('\t'), ix = (n) => head.indexOf(n);
+      const lines = t.replace(/^﻿/, '').split(/\r?\n/).filter(Boolean), head = lines[0].split('\t'), ix = (n) => head.indexOf(n);
       if (ix('Code') < 0 || ix('VolDone') < 0) fail('not a Performance Input table (Code and VolDone columns)');
-      S.monitor.rows = lines.slice(1).map(l => { const c = l.split('\t'); return { code: c[ix('Code')], volPlan: +c[ix('VolPlan')] || 0, volDone: +c[ix('VolDone')] || 0, fin: ix('Fin') >= 0 ? c[ix('Fin')] : '' }; });
+      S.monitor.rows = lines.slice(1).map(l => { const c = l.split('\t'), num = (n) => (ix(n) >= 0 && c[ix(n)] !== '' && Number.isFinite(+c[ix(n)]) ? +c[ix(n)] : null);
+        return { code: c[ix('Code')], volPlan: num('VolPlan') || 0, volDone: num('VolDone') || 0, volRest: num('VolRest'), durDone: num('DurDone'), durRest: num('DurRest'), workload: num('WorkLoadDone'), fin: ix('Fin') >= 0 ? c[ix('Fin')] : '' }; });
       return { notes: [S.monitor.rows.length + ' rows read from ' + path] };
     },
+    // The progress rules are F34's (perfInput.evaluateRow): Duration = volume done + actual finish (DurDone / WorkLoadDone ignored and flagged), Productivity = volume done and
+    // remaining (DurRest ignored and flagged), remaining duration from the remaining volume. The data date stays (the script sets CURTIME itself); the period is the INCLUDE one.
     PROJMONITORAPPLY: () => {
       const rows = S.monitor.rows; if (!rows) fail('PROJMONITORFILEIMPORT first');
-      const w = []; if (!S.plan) calcSched(w); const c = planCpm(), by = new Map(rows.map(r => [r.code, r])); let n = 0;
+      const w = []; if (!S.plan) calcSched(w); const c = planCpm(), P0 = cur(), rec = readRecord(P0), plan = { ...rec.plan }, by = new Map(rows.map(r => [r.code, r]));
+      const dd = P0.dataDate | 0, per = S.monitor.period || { from: dd, to: dd + 14 }, ctx = { project: P0, plan, archive: [], mode: 'cum', ddFrom: per.from, ddTo: per.to, startDate: P0.startDate };
+      const res = new Map(), errs = [], diff = (x, y) => x != null && Math.abs(x - y) > 1e-6;
+      for (const a of P0.activities) {
+        const r = by.get(a.id); if (!r || !(a.dur > 0)) continue;
+        const b = monBase(P0, a, rec.plan, c), hpd = hpdOf(P0, a), fin = r.fin && r.fin !== b.fin ? dayOf(P0, r.fin) : null;
+        // ASSUMED: every column is on every row of the file, so a column is an input only when the planner changed it from what the export wrote (Fin: from the planned finish);
+        // VolRest counts only when it contradicts VolPlan - VolDone (it then re-estimates a Productivity activity, and is flagged on a Duration one)
+        const rest = diff(r.volRest, b.volRest) && diff(r.volRest, r.volPlan - r.volDone) ? r.volRest : null, spent = diff(r.durDone, b.durDone) ? r.durDone * hpd : null, remainH = diff(r.durRest, b.durRest) ? r.durRest * hpd : null;
+        if (!(diff(r.volDone, b.volDone) || rest != null || spent != null || remainH != null || fin != null || r.workload > 0)) continue;
+        if (planOf(a, rec.plan).vol == null && r.volPlan > 0) plan[a.id] = { ...plan[a.id], vol: r.volPlan };
+        const x = evaluateRow(a, { volDone: r.volDone, volRem: rest, durSpentH: spent, durRemainH: remainH, workload: r.workload > 0 ? r.workload : null, actFinish: fin != null ? dateOfDay(P0, fin) : '' }, ctx);
+        if (!x) continue;
+        for (const e of x.errors) errs.push(a.id + ': ' + e.text);
+        for (const f of x.flags) w.push(a.id + ': ' + f.text);
+        if (x.changed && x.status !== 'NotStart') res.set(a.id, { ...x, finGiven: fin != null });
+      }
+      if (errs.length) fail(errs.join('; '));
       const sync = edit((P) => { P.activities = P.activities.map(a => {
-        const r = by.get(a.id); if (!r || !(a.dur > 0)) return a;
-        const d = a.dur, done = Math.min(d, Math.max(0, r.volPlan > 0 ? r.volDone / r.volPlan * d : r.volDone));
-        if (done <= 0) return a; n++;
-        if (done >= d) { const fin = r.fin ? dayOf(P, r.fin) : null; return { ...a, status: 'Complete', actStart: c.ES[a.id], actFinish: fin != null ? fin + 1 : c.EF[a.id], remain: 0 }; }
-        return { ...a, status: 'Active', actStart: c.ES[a.id], remain: Math.max(1, Math.round(d - done)) };
+        const x = res.get(a.id); if (!x) return a;
+        const base = { ...a, status: x.status, p6: { ...(a.p6 || {}), phys: x.pct }, actStart: a.actStart ?? c.ES[a.id] };
+        return x.status === 'Complete' ? { ...base, actFinish: x.finGiven ? x.actFinish : c.EF[a.id], remain: 0 } : { ...base, remain: x.remain };
       }); return P; });
       if (S.project.spiderSource && sync.unsupported.length) w.push('progress is not carried into the Spider source: the Spider view is stale');
-      return { warnings: w, notes: [n + ' activities updated'] };
+      return { warnings: w, notes: [res.size + ' activities updated'] };
     },
     PROJFILEEXPORT: (st) => {
       const P = cur(), raw = String(st.pos[0] || '').replace(/\\/g, '/'), cut = raw.lastIndexOf('/'), dir = cut >= 0 ? raw.slice(0, cut) : '', prefix = cut >= 0 ? raw.slice(cut + 1) : raw;
@@ -402,6 +421,10 @@ export function createSession(env = {}) {
   };
   const intOf = (v, what) => { const n = Number(v); if (!Number.isInteger(n)) fail(what + ' must be a whole number of working days, not "' + v + '"'); return n; };
   const actOf = (code) => cur().activities.find(a => a.id === code) || fail('no activity ' + code);
+  // the figures a Performance Input row starts from, as PROJMONITORFILEEXPORT writes them: volume by the F34 plan (else the duration), durations in working days, Fin = the planned finish
+  const r6 = (x) => Math.round(x * 1e6) / 1e6;
+  const monBase = (P, a, plan, c) => { const d = a.dur || 0, done = a.status === 'Active' ? Math.max(0, d - (a.remain ?? d)) : 0, V = planOf(a, plan).vol ?? d, vd = d > 0 ? V * done / d : 0;
+    return { V, volDone: r6(vd), volRest: r6(V - vd), durDone: done, durRest: d - done, fin: dateOfDay(P, Math.max(0, c.EF[a.id] - 1)) }; };
   const monitorPath = (p) => { const raw = String(p || '').replace(/\\/g, '/'); return (raw && !raw.endsWith('/') ? raw : raw) + (S.code || 'PROJ') + '_monit.txt'; };
   function projectText(P, code, ver, prev) { return JSON.stringify({ kind: 'schedmate-project', code, ver: String(ver), saved: new Date(now()).toISOString(), project: JSON.parse(serializeProject(P)), ...(prev ? { prev } : {}) }); }
   function writeProj(P, code, ver, storage) {
