@@ -138,7 +138,7 @@ await t('negative float: signed total / finish / start / super reserves under a 
   eq(R('A').LF, '2024-01-01 17:00', 'A late finish = FinDir Mon 17:00'); eq(R('A').EF, '2024-01-02 17:00', 'A early finish unchanged (soft ceiling)');
   const a = F('A');
   near(a.tfH, -8, 'A total float -8 h'); near(a.finFloatH, -8, 'A finish float -8 h'); near(a.tfD, -1, 'A total float -1 day'); near(a.superH, -8, 'A super reserve -8 h (signed)'); near(a.superOwnH, -8, 'A super reserve (own) -8 h');
-  eq(a.critical, true, 'A is critical'); eq(a.critType, 'P', 'critical type P');
+  eq(a.critical, true, 'A is critical'); eq(a.critType, 'M', 'critical type M (negative float: Spider probes CPM20_FNL / CPM48_FNL_pred_chain, test-sch003-nlt.mjs)');
   const ex = SPF().spiderExportFields(a);
   near(ex.Reserv, 0, 'export Reserv is clipped at 0'); near(ex.f_ReservNegStartH, -8, 'f_ReservNegStartH -8'); near(ex.f_ReservNegFinH, -8, 'f_ReservNegFinH -8'); near(ex.f_ReservSuperNegH, -8, 'f_ReservSuperNegH -8'); near(ex.ReservSuperH, 0, 'ReservSuperH clipped at 0');
   near(F('L').tfH, 0, 'L total float 0');

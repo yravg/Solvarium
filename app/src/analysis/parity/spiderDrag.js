@@ -39,14 +39,14 @@ export function makeSpiderSolver(net, { adjust = true } = {}) {
   const lagCal = (l) => (l.cal && cals[l.cal]) || cals[o.projCal] || cals[tasks[l.from].cal];
   const shift = (v, lag, c) => (lag ? c.add(v, lag, false) : v);
 
-  const run = (dur) => {
+  const run = (dur, lite) => { // lite: the removal re-solves of the drag loop only read dates and the finish, never a float (SCH-005)
     for (const k of volLinks) { const l = work.links[k]; if (l.volRef in dur) l.lag = Math.round(l.volK * dur[l.volRef]); else l.lag = net.links[k].lag; }
-    return solveTimeCpm(work, { dur });
+    return solveTimeCpm(work, lite ? { dur, floats: false } : { dur });
   };
   // removed: index whose duration was forced to 0 by the caller (a removed stretched activity has no workload left, floor 0)
   const solve = (over = {}, removed = null) => {
     const dur = { ...(over.dur || {}) };
-    let res = run(dur);
+    let res = run(dur, removed != null);
     for (let it = 0; res.ok && adjList.length && it <= adjList.length + 1; it++) {
       let changed = false;
       adjList.forEach((i, n) => {
@@ -63,7 +63,7 @@ export function makeSpiderSolver(net, { adjust = true } = {}) {
         if (want !== cur) { dur[i] = want; changed = true; }
       });
       if (!changed) break;
-      res = run(dur);
+      res = run(dur, removed != null);
     }
     return res;
   };

@@ -116,7 +116,7 @@ export const ganttViewActions = {
       const eW = { id: cwv('id', 40), name: cwv('name', nameW), code: cwv('code', codeW), dur: cwv('dur', durW), sd: cwv('sd', dateW), fd: cwv('fd', dateW), tf: cwv('tf', tfW), chg: cwv('chg', chgW), rname: cwv('rname', resNameW), cap: cwv('cap', 46), peak: cwv('peak', 46), over: cwv('over', 52), util: cwv('util', 166), qty: cwv('qty', 64), rdur: cwv('rdur', 52), cost: cwv('cost', 72) };
       const view = view0;
       // the Spider columns the chooser selected (a levelled Spider plan adds RC float and the delay reason)
-      const spKeys = sdv && view === 'act' ? [...CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.spiderCols.includes(k)), ...(sdv.run ? LEVEL_ONLY_COLS : [])] : dgOk && view === 'act' ? CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.reserveCols.includes(k)) : [];
+      const spKeys = sdv && view === 'act' ? [...CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.spiderCols.includes(k)), ...(sdv.run ? LEVEL_ONLY_COLS : gs.spiderCols.includes('dly') ? ['dly'] : [])] : dgOk && view === 'act' ? CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.reserveCols.includes(k)) : [];
       const whyOn = view === 'act' && gs.whyCol, whyMap = whyOn ? (this.whyReasons() || {}).byId : null; // F53: the reason-of-delay column follows the plan on screen
       if (whyOn && !spKeys.includes('why')) spKeys.push('why');
       const spCols = spKeys.map(k => ({ k, key: 'sp_' + k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), w: cwv('sp_' + k, SPIDER_COLS[k].w), num: SPIDER_COLS[k].num }));
@@ -190,7 +190,7 @@ export const ganttViewActions = {
         // F52: the value the signal reads for this activity (float in working days, duration, % complete or a coded user value)
         const sigVal = !sigDef ? null : sigDef.field === 'tf' ? (sr ? sr.tfD : dsr ? dsr.tfD : bl.TF[a.id]) : sigDef.field === 'ff' ? (ffMap ? ffMap[a.id] : null) : sigDef.field === 'dur' ? a.dur : sigDef.field === 'pct' ? progressPct(a, gs.progressField, { bac: hasBac ? 1 : 0 }) : sigDef.field === 'user' ? (a.sig == null ? null : a.sig) : null;
         const sigMark = sigDef && sigVal != null ? markerOf(sigDef, sigVal) : null;
-        const spOpt = { unit: spU, drag: sdv && sdv.run ? sdv.run.drag : spDrag && spDrag.map, pending: !!(spDrag && spDrag.pending) || (!!sdv && !!sdv.run && !sdv.run.drag), rc: spRc, delayText: lr ? this.spiderDelayText(lr) : '' };
+        const spOpt = { unit: spU, drag: sdv && sdv.run ? sdv.run.drag : spDrag && spDrag.map, pending: !!(spDrag && spDrag.pending) || (!!sdv && !!sdv.run && !sdv.run.drag), rc: spRc, delayText: lr ? this.spiderDelayText(lr) : sr && sr.delayReason ? sr.delayReason.text : '' };
         const sigCell = () => (sigMark ? { text: sigMark.glyph + ' ' + sigMark.code, num: sigVal, color: sigMark.color, title: sigDef.code + ' · ' + sigVal } : { text: '—', num: null, color: '#8A8264' });
         const whyCell = () => {
           const r = whyMap && whyMap.get(a.id), text = reasonText(r, (d) => this.fmtDate(d));
@@ -711,7 +711,7 @@ export const ganttViewActions = {
           dragCals: ['activity', 'project', '24h'].map(k => ({ key: k, label: tr('spider.dragcal_' + k), on: gs.dragCal === k, onClick: () => this.gtSet('dragCal', k) })),
           onReset: () => { this.gtSet('reserveCols', []); this.gtSet('floatUnit', 'h'); this.gtSet('dragCal', 'activity'); },
         } : sdv ? {
-          items: [...CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) || sdv.run).map(k => ({ key: k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), on: LEVEL_ONLY_COLS.includes(k) ? true : gs.spiderCols.includes(k), locked: LEVEL_ONLY_COLS.includes(k), onClick: () => this.gtToggleIn('spiderCols', k) })), ...p6Item],
+          items: [...CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) || sdv.run || k === 'dly').map(k => ({ key: k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), on: sdv.run && LEVEL_ONLY_COLS.includes(k) ? true : gs.spiderCols.includes(k), locked: !!sdv.run && LEVEL_ONLY_COLS.includes(k), onClick: () => this.gtToggleIn('spiderCols', k) })), ...p6Item],
           dragCals: ['activity', 'project', '24h'].map(k => ({ key: k, label: tr('spider.dragcal_' + k), on: gs.dragCal === k, onClick: () => this.gtSet('dragCal', k) })),
           onReset: () => { this.gtSet('spiderCols', ['ff', 'drag', 'crit']); this.gtSet('floatUnit', 'h'); this.gtSet('dragCal', 'activity'); },
         } : null,
