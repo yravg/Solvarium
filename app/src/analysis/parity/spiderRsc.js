@@ -191,10 +191,11 @@ export function solveSpiderRsc(net, model, opts = {}) {
   const own = tasks.map(t => model.prior.get(t.code) || 0);
   // RCS-002 priority model (opts.priorityModel; absent = the original key, nothing below runs):
   //   effective: the Prior that breaks ties of the field is max(own, effective Prior of every logic successor)
+  //   first: the effective Prior OUTRANKS the field (Bridge probe, Spider v26 with PRIOROPER Y; ASSUMED to be what the Spider option does for every project, the JSON export carries no PRIOROPER). Opt-in, not the default.
   //   relative {code: n}: outranks the field, not propagated; phase {code: n}: superior to relative and to the field. Higher first (assumptions: test-spider-rsc.mjs 6d)
   const pm = o.priorityModel || null;
   let eff = null;
-  if (pm && pm.effective) {
+  if (pm && (pm.effective || pm.first)) {
     eff = own.slice();
     const outs = succ.map(s => s.length), stack = [];
     for (let i = 0; i < n; i++) if (!outs[i]) stack.push(i);
@@ -219,6 +220,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   if (o.previous && o.previous.starts && !o.priorityValues) tasks.forEach((t, i) => { const p = o.previous.starts[t.code], d = o.previous.dur && o.previous.dur[t.code]; if (p != null && (d == null || d === durOf(i))) fv[i] = dir * p; });
   const keyOf = (i) => {
     const k = [fv[i], -(eff || own)[i], durOf(i), logic.TF[i] ?? 0, i];
+    if (pm && pm.first) k.unshift(-eff[i]); // Spider with PRIOROPER Y: the propagated Prior outranks the field (Bridge probe, every priority field); opt-in
     if (relV) k.unshift(relV[i]);
     if (phaseV) k.unshift(phaseV[i]);
     return k;
