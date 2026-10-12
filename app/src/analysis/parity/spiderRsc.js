@@ -296,7 +296,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     for (const l of pred[i]) {
       const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? F[l.from] : startOf(l), l.lag, lagCal(l)));
       const v = l.type === 'FF' || l.type === 'SF' ? x - dd : x;
-      if (v > w || (v === w && drv == null)) { w = v; drv = l; }
+      if (v >= w) { w = v; drv = l; } // a tie between links names the last one (probes COST02, COST04, RSC05: B of the tied A, B)
     }
     driver[i] = drv;
     return w;
