@@ -1,0 +1,84 @@
+/* shell-bottom.css: Bottom panel: dock (tabs, selection strip, Problems / Resources / Report / Log / Console / Notes bodies). Loaded in this order by LeftRail.jsx: left, right, bottom, top, common (the order keeps the cascade of the old shell.css). */
+/* bottom panel */
+.ws-bottom { flex: none; position: relative; display: flex; flex-direction: column; min-height: 0; margin: 0; background: var(--panel); border: 0; border-top: 1px solid var(--line); border-radius: 0; overflow: visible; font-family: var(--font-sans); }
+.ws-bottom.max { flex: 1 1 auto; margin-top: 6px; }
+.ws-center:has(.ws-bottom.max) > .ws-main { display: none; }
+.ws-bp-grip { position: absolute; left: 0; right: 0; top: -3px; height: 6px; cursor: row-resize; z-index: 5; }
+.ws-bp-grip:hover { background: var(--accent-soft); }
+.ws-bp-grip .snap { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); background: var(--ink); color: var(--on-ink-2); font: 700 10px var(--font-mono); padding: 2px 7px; border-radius: 99px; z-index: 5; }
+.ws-bp-sel { flex: none; display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 10px; background: var(--card); border-bottom: 1px solid var(--line); overflow: hidden; white-space: nowrap; font: 12px/1.35 var(--font-sans); }
+.ws-bp-sel .nm { font-weight: 600; } .ws-bp-sel .sp { flex: 1; }
+.ws-bp-sel .kv { font: 11px/1.35 var(--font-mono); color: var(--muted); } .ws-bp-sel .kv b { color: var(--text); font-weight: 600; }
+.ws-bp-tag { font: 600 10px var(--font-mono); padding: 1px 6px; border-radius: 5px; background: var(--card-2); color: var(--muted); }
+.ws-bp-tag.c { background: var(--bad); color: #fff; } .ws-bp-tag.ok { background: var(--ok); color: #fff; }
+.ws-bp-sel .aid, .ws-bp-body .aid { font: 11px/1.35 var(--font-mono); color: var(--bad); padding: 0; }
+.ws-bp-sel .ibt { background: none; border: 0; border-radius: 6px; width: 26px; height: 26px; display: inline-grid; place-items: center; color: var(--muted); font: inherit; cursor: pointer; }
+.ws-bp-sel .ibt:hover { background: var(--card-2); color: var(--text); } .ws-bp-sel .ibt.on { color: var(--accent-ink); background: var(--accent-soft); }
+.ws-bp-tabs { flex: none; display: flex; align-items: center; gap: 1px; padding: 0 6px; height: 34px; border-bottom: 1px solid var(--line); position: relative; font: 12px/1.35 var(--font-sans); }
+.ws-bp-tabs > button.t { background: none; border: 0; border-bottom: 2px solid transparent; height: 33px; padding: 0 10px; color: var(--muted); display: flex; gap: 6px; align-items: center; white-space: nowrap; font: inherit; cursor: pointer; }
+.ws-bp-tabs > button.t:hover { color: var(--text); } .ws-bp-tabs > button.t.on, .ws-bp-tabs > button.t[aria-selected="true"] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+.ws-bp-tabs .dv { width: 1px; height: 18px; background: var(--line-2); margin: 0 6px; }
+.bdg { font: 600 10px var(--font-mono); border-radius: 9px; padding: 0 5px; background: var(--card-2); color: var(--muted); min-width: 16px; text-align: center; font-weight: 600; }
+.bdg.w { background: var(--warn); color: #fff; } .bdg.b { background: var(--bad); color: #fff; }
+.ws-bp-pop { overflow-y: auto; position: absolute; right: 8px; top: 34px; min-width: 170px; z-index: 40; background: var(--panel); color: var(--text); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 14px 40px rgba(20,40,32,.28); padding: 6px; font: 12px/1.35 var(--font-sans); }
+.ws-bp-pop button.mi { display: flex; width: 100%; gap: 8px; align-items: center; background: none; border: 0; border-radius: 7px; padding: 6px 8px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.ws-bp-pop button.mi:hover { background: var(--card-2); }
+.ws-bp-pop .ck { width: 14px; color: var(--accent-ink); } .ws-bp-pop .kb { margin-left: auto; font: 10px var(--font-mono); color: var(--muted); }
+.ws-bp-pop hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+/* Customise opened: the menu stays inside the window, BottomPanel sets max-height and what does not fit scrolls (the mock's own three-row box has nothing to scroll) */
+.ws-bp-body { flex: 1; min-height: 0; overflow: auto; display: flex; font-size: 12px; }
+.ws-bp-main { flex: 1; min-width: 0; overflow: auto; } .ws-bp-main .sp { flex: 1; }
+.ws-bp-side { flex: none; width: 340px; border-left: 1px solid var(--line); padding: 8px 10px; overflow: auto; background: var(--card); }
+.ws-bp-side h4 { margin: 0 0 6px; font-size: 11px; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; }
+.ws-bp-side svg { font: 10px var(--font-mono); }
+.ws-bp-side .ws-hist { display: inline; background: none; border: 0; border-radius: 0; }
+.ws-bp-side .bx rect { fill: #fff; stroke: #d8cdb8; } .ws-bp-side .bx.crit rect { stroke: #c4472a; } .ws-bp-side .bx text { fill: var(--text); }
+.ws-bp-side .bx[role="button"] { cursor: pointer; } .ws-bp-side .bx.me rect { fill: #e1f5f4; stroke: #0EA5A4; }
+.ws-bp-side path { fill: none; stroke: #b3a88c; stroke-width: 1.5; } .ws-bp-side path.drv { stroke: #c4472a; }
+.ws-bp-side .lg { color: var(--muted); margin-top: 6px; }
+.ws-bp-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); flex: none; } .ws-bp-dot.res { margin-right: 6px; }
+.ws-bp-err { padding: 6px 10px; color: var(--bad); font-weight: 600; }
+.ws-bp-win { display: flex; flex-direction: column; height: 100%; background: var(--panel); font-family: var(--font-sans); }
+.ws-bp-report .tiles, .ws-bp-eva .tiles { display: flex; gap: 8px; padding: 10px; flex-wrap: wrap; }
+.tile { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 8px 12px; min-width: 130px; }
+.tile > span { display: block; font-size: 10.5px; color: var(--muted); }
+.tile > b { font-size: 15px; }
+.tile.good .v { color: var(--ok-ink); } .tile.bad .v { color: var(--bad-ink); } .tile.warn .v { color: var(--warn-ink); }
+.ws-bp-stamp { padding: 0 10px; font: 10.5px var(--font-mono); color: var(--muted); }
+.ws-bp-report .over-list, .ws-bp-report .ws-bp-h, .ws-bp-report .ws-bp-table { margin-left: 10px; margin-right: 10px; width: calc(100% - 20px); }
+.ws-bp-h { margin: 12px 0 4px; font: 700 10px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.ws-bp-table { width: 100%; border-collapse: collapse; }
+.ws-bp-table th { position: sticky; top: 0; background: var(--card); text-align: left; font: 600 10px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 5px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ws-bp-table td { padding: 5px 10px; border-bottom: 1px solid #f0eadb; white-space: nowrap; } .ws-bp-table td.m { font: 11px/1.35 var(--font-mono); } .ws-bp-table td.bad { color: var(--bad); font-weight: 600; } .ws-bp-table td.good { color: var(--ok-ink); font-weight: 600; }
+.ws-bp-table tbody tr:hover, .ws-bp-table tr.sel { background: var(--card); } .ws-bp-table tr.click { cursor: pointer; } .ws-bp-table tr.cur { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-soft); }
+.ws-bp-table input.lag { width: 54px; border: 1px solid var(--line-2); border-radius: 6px; padding: 1px 5px; font: 12px/1.35 var(--font-mono); background: #fff; color: inherit; }
+.ws-bp-empty { color: var(--muted); padding: 14px; }
+.ws-bp-problems .tools { padding: 6px 10px; display: flex; gap: 6px; align-items: center; }
+.ws-bp-problems .tools input[type="search"] { flex: 0 1 150px; min-width: 0; font: 500 11px/1.35 var(--font-sans); padding: 1px 7px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--card); color: var(--text); }
+.ws-bp-problems .tools .sp { display: flex; min-width: 0; } /* the live-only filter sits in the mock's empty stretch before Next, so Next and Copy keep their x */
+.ws-bp-chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 2px 10px; font: 11px/1.35 var(--font-sans); color: var(--text); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer; }
+.ws-bp-chip.on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.ws-bp-main .sev { font: 600 10px var(--font-mono); border-radius: 5px; padding: 1px 6px; background: var(--warn); color: #fff; } .ws-bp-main .sev.e { background: var(--bad); }
+.ws-bp-main .ttl { cursor: pointer; } .ws-bp-main .ids .aid { margin-right: 6px; cursor: pointer; } .ws-bp-main .ids .more { font: 10px var(--font-mono); color: var(--muted); }
+.ws-bp-main .btn { font: 12px/1.35 var(--font-sans); } .ws-bp-main .btn.sm { font-size: 11px; }
+.ws-bp-log .undo { display: flex; align-items: center; gap: 10px; padding: 6px 10px; }
+.ws-bp-log .ws-bp-h { margin-left: 10px; margin-right: 10px; }
+.ws-bp-log tr.undone td { color: var(--muted); }
+.muted { color: var(--muted); }
+.ws-bp-side .cap { padding-bottom: 4px; }
+.ws-bp-kv { display: grid; grid-template-columns: 140px 1fr 140px 1fr; gap: 6px 14px; padding: 12px; }
+.ws-bp-kv dt { color: var(--muted); } .ws-bp-kv dd { margin: 0; font-family: var(--font-mono); }
+.fbar { height: 8px; border-radius: 5px; background: var(--card-2); overflow: hidden; width: 160px; display: inline-block; vertical-align: middle; } .fbar i { display: block; height: 100%; background: var(--ok); }
+.ws-bp-console { display: flex; flex-direction: column; min-height: 80px; padding: 8px 12px; font: 12px var(--font-mono); }
+.ws-bp-notes { padding: 8px 12px; }
+.ws-bp-console .out { flex: 1; overflow: auto; padding-bottom: 6px; white-space: pre-wrap; } .ws-bp-console .in { color: var(--text); font-weight: 600; } .ws-bp-console .err { color: var(--accent-ink); } .ws-bp-console .out > div { padding: 1px 0; }
+.ws-bp-console input { padding: 6px 9px; border: 1px solid var(--line-2); border-radius: 8px; background: #FFFDF6; font: 12px var(--font-mono); color: var(--text); }
+.ws-bp-notes .comp { display: flex; gap: 8px; align-items: flex-start; } .ws-bp-notes textarea { flex: 1; min-height: 44px; padding: 6px 9px; font: 12.5px var(--font-sans); border: 1px solid var(--line-2); border-radius: 8px; background: #FFFDF6; }
+.ws-bp-notes .note { display: flex; gap: 10px; align-items: flex-start; padding: 6px 2px; border-bottom: 1px solid var(--line); } .ws-bp-notes .note time { font: 10.5px var(--font-mono); color: var(--muted); flex: none; padding-top: 2px; } .ws-bp-notes .note .tx { flex: 1; white-space: pre-wrap; }
+
+/* U05: the Gantt cursor day in the Resources tab, the Problems filter / current row, resources over the limit in the report */
+.ws-bp-side .cursor-read { margin: 4px 0 6px; font: 500 11px var(--font-mono); color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.ws-bp-side .cursor-read b { color: var(--text); }
+.ws-bp-side .cursor-read .bad { color: var(--accent); }
+.ws-bp-report .over-list { margin-top: 8px; display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; }
+.ws-bp-report .over-list .r { display: flex; gap: 10px; align-items: center; }

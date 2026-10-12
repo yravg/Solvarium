@@ -64,7 +64,7 @@ export default function LayoutPresets({ app, tabs }) {
     setCur(s.prev);
     if (s.tab && s.tab !== app.state.tab && tabs[s.tab]) tabs[s.tab].onClick();
   };
-  React.useEffect(() => { // Presenting also hides the 48 px rail and the folded inspector strip (shell.css [data-presenting])
+  React.useEffect(() => { // Presenting also hides the 48 px rail and the folded inspector strip (shell-common.css [data-presenting])
     document.documentElement.toggleAttribute('data-presenting', cur === 'presenting');
     return () => document.documentElement.removeAttribute('data-presenting');
   }, [cur]);
