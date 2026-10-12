@@ -3,13 +3,14 @@
 // location axis, a series per trade. X is the quantity metric of the chart (Spider: "slope = production rate", PRD 11.2); the days are the plan the Gantt shows.
 //
 //   locationsOf(model)                  the locations: the intervals between the control points, from the axis minimum (none = the whole axis)
-//   tradesOf(model)                     one row per series in order of first work: { series, qty, time, rate, first, last, n }; time = union of the busy days
+//   tradesOf(model)                     one row per series in order of first work: { series, qty, time, rate, first, last, n }; time = working days of the union of the blocks (rate = quantity per working day, as the slope in lob.js)
 //   locationTable(model, locs)          { series: [cell per location | null] }, cell { qty, start, finish, xStart, xFinish }: the start and finish line
 //   bufferRows(trades, table, { buffer })  between successive trades: gap per location, min / max, relation, shift to the target buffer, rate matching
 //   balanceAt(model, locs, day)         quantity done / remaining per trade and per location at a day, and the quantity lead of each trade over the next
 //   lobBalance(model, { day, buffer })  all of the above in one record (the window and lobScene use it)
 //
-// ASSUMED (not in the Spider documentation, which only states slope = production rate and that converging lines are team clashes): the trade order
+// ASSUMED (not in the Spider documentation, which only states slope = production rate and that converging lines are team clashes): the busy time of a trade
+// (the union of its blocks in working days; overlapping blocks count once, pro rata), the trade order
 // (by first work), the buffer as start of the follower minus finish of the leader in the same location, the relation from the first to the last common
 // location, and the rate matching (the follower at the leader's rate keeps the buffer constant; shift = target buffer - minimum buffer).
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
@@ -20,7 +21,7 @@ const segsOf = (model) => model.segments.filter(s => !s.free).sort(byTime);
 export function locationsOf({ points = [], axis }) {
   const edges = [axis.xmin];
   for (const p of points) if (p.x > edges[edges.length - 1]) edges.push(p.x);
-  if (edges.length === 1) edges.push(axis.xmax);
+  if (edges.length === 1 || axis.xmax > edges[edges.length - 1]) edges.push(axis.xmax); // the last location runs to the axis maximum: the points are captions on the axis
   return edges.slice(1).map((hi, i) => ({ id: i, lo: edges[i], hi, name: (points.find(p => p.x === hi) || {}).caption || 'L' + (i + 1) }));
 }
 
@@ -28,8 +29,8 @@ export function tradesOf(model) {
   const by = new Map();
   for (const s of segsOf(model)) { if (!by.has(s.series)) by.set(s.series, []); by.get(s.series).push(s); }
   const rows = [...by].map(([series, ss]) => {
-    let time = 0, end = -Infinity; // the segments are sorted by start: the union of [t1, t2]
-    for (const s of ss) { time += Math.max(0, s.t2 - Math.max(s.t1, end)); end = Math.max(end, s.t2); }
+    let time = 0, end = -Infinity; // the segments are sorted by start: the union of [t1, t2], counted in working days (s.dur, the slope of lob.js) pro rata to the elapsed days it adds
+    for (const s of ss) { time += (s.dur * Math.max(0, s.t2 - Math.max(s.t1, end))) / (s.t2 - s.t1); end = Math.max(end, s.t2); }
     const qty = ss.reduce((q, s) => q + Math.abs(s.x2 - s.x1), 0);
     return { series, qty: r6(qty), time: r6(time), rate: time > 0 ? r6(qty / time) : 0, first: r6(ss[0].t1), last: r6(end), n: ss.length };
   });
