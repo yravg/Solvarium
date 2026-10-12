@@ -10,7 +10,7 @@ injectCss('w1win', css);
 
 const KEYS = [
   ['Alt+Shift+Arrows', 'ws.wm.key_move'], ['Ctrl+Alt+1..9', 'ws.wm.key_focus'], ['Alt+Shift+Enter', 'ws.wm.key_max'],
-  ['Esc', 'ws.wm.key_esc'], ['F2 · Ctrl+Shift+P', 'ws.wm.key_pw'], ['F6 · Shift+F6', 'ws.wm.key_views'],
+  ['Esc', 'ws.wm.key_esc'], ['F2 · Ctrl+Alt+U', 'ws.wm.key_pw'], ['F6 · Shift+F6', 'ws.wm.key_views'],
 ];
 
 export default function U02Window({ api, props }) {

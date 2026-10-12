@@ -2,7 +2,7 @@
 // (Spider's hot keys, every screen's hotkey, the user's remaps), the overlays (command palette Ctrl+K, shortcut overlay ?, go to Ctrl+G,
 // find bar Ctrl+F / F7, context menu), the mini toolbar over a selection, multi-select (Ctrl / Shift + click on Gantt rows), the
 // breadcrumb strip with back / forward, focus mode and the first-run hint. It renders nothing it does not need: the strip is one row.
-// Keys the window host owns (F2, F6, Alt+arrows in a window, Ctrl+Alt+n, Alt+Shift+Enter, Ctrl+Shift+P) are left to it.
+// Keys the window host owns (F2, F6, Alt+arrows in a window, Ctrl+Alt+n, Alt+Shift+Enter, Ctrl+Alt+U, F11) are left to it.
 import { matchPanelKey } from '../shell/keys.js';
 import { matchShellKey } from '../logic/shell.js';
 import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
