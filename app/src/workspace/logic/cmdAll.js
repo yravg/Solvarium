@@ -194,7 +194,7 @@ export const ROWS = [
   ["PROJRECREATETRENDVAR", "", "recreate variance trends"],
   ["PROJSAVE", "", "save project"],
   ["PROJSAVEAS", "code, ver, storage", "save project with a new name/version number; code - project code, ver - project version, storage - storage name"],
-  ["PROJSAVEWITHOUTCOSTS", "", "save project without costs; code - project code, ver - project version, storage - storage name"],
+  ["PROJSAVEWITHOUTCOSTS", "code, ver, storage", "save project without costs; code - project code, ver - project version, storage - storage name"],
   ["PROJSCHEDSTATISTIC", "", "schedule statistics"],
   ["PROJSETBASEPROJ", "code, ver, storage", "set project baseline; code - project code, ver - project version, storage - storage name"],
   ["PROJSETCALCRES", "ALL : all", "calculate resource peak workload; all - Y/N - calculate all the resources"],
