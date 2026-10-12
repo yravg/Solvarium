@@ -69,6 +69,7 @@
   "test:pl-analysis",
   "test:ws-c11",
   "test:script-cmds",
+  "test:rpt-parity",
   "test:ws-w3",
   "test:cpm-float-calendars",
   "test:spider-minute-cpm",

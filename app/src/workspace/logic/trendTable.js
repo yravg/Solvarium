@@ -96,6 +96,7 @@ export const TEMPLATES = [
   { id: 'variance-trend', name: 'Variance trend · monthly', outputs: ['DOCX', 'PDF', 'MD', 'CSV', 'XLSX'] },
   { id: 'finish-trend', name: 'Finish trend by milestone', outputs: ['DOCX', 'PDF', 'MD', 'CSV', 'XLSX'] },
   { id: 'eva-series', name: 'EVA series SPI / CPI / SPI(t)', outputs: ['DOCX', 'PDF', 'MD', 'CSV', 'XLSX'] },
+  { id: 'sp-trend', name: 'Success probability trend (ProbTerm by version)', outputs: ['DOCX', 'PDF', 'MD', 'CSV', 'XLSX'] },
 ];
 const wd = (n) => (n == null ? '—' : (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n) + ' wd');
 const f3 = (v) => (v == null ? '—' : v.toFixed(3));
@@ -103,6 +104,7 @@ export const OUTPUT_IDS = ['docx', 'pdf', 'xlsx', 'md', 'csv'];
 // rows of a template (arrays of cells, first row = header)
 export function reportRows(id, stored, series) {
   if (id === 'eva-series') return [['Version', 'Data date', ...SERIES_DEFS.map(s => s.label)], ...series.map(s => [s.label, s.cutoff, ...SERIES_DEFS.map(d => f3(s[d.key]))])];
+  if (id === 'sp-trend') return [['Version', 'Object', 'Date', 'ProbTerm', 'Method'], ...stored.table.flatMap(g => g.points.map(p => [p.version, g.object.code, p.date, p.probTerm || '—', p.method]))];
   if (id === 'finish-trend') return [['Version', ...stored.table.map(g => g.object.code + ' ' + g.object.title)], ...stored.table[0].points.map((p, k) => [p.version, ...stored.table.map(g => (g.points[k] ? g.points[k].date : ''))])];
   const rows = [['Object', 'Version', 'Date', 'Δ previous', 'Δ baseline', 'Δ contract', 'Method']];
   for (const g of stored.variance) for (const r of g.rows) rows.push([g.object.code, r.version, r.date, wd(r.dPrev), wd(r.dBase), wd(r.dContract), r.method]);
