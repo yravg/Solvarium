@@ -11,8 +11,8 @@ export const WHICH = ['opt', 'exp', 'pes'];
 export const SYNC_FIELDS = ['status', 'actStart', 'actFinish', 'remain'];
 
 // ------------------------------------------------------------------ stored data
-const blank = () => ({ durs: {}, rates: {}, vols: {}, add: [], remove: [] });
-/** ext.F60 normalised: { opt, pes: { durs, rates (resource id -> rate per day), vols (activity id -> { vol, unit }), add, remove }, codes, versions }. */
+const blank = () => ({ durs: {}, rates: {}, vols: {}, add: [], remove: [], dayCost: null });
+/** ext.F60 normalised: { opt, pes: { durs, rates (resource id -> rate per day), vols (activity id -> { vol, unit }), add, remove, dayCost (indirect cost per working day, null = the ML one) }, codes, versions }. */
 export function scenOf(project) {
   const x = (project.ext && project.ext.F60) || {};
   return { opt: { ...blank(), ...x.opt }, pes: { ...blank(), ...x.pes }, codes: { ...x.codes }, versions: { ...x.versions } };
@@ -38,6 +38,8 @@ export const setRate = (project, which, resId, rate) => edit(project, which, (v)
   if (rate == null || rate === '') delete v.rates[resId]; else if (+rate >= 0) v.rates[resId] = +rate;
   return v;
 });
+/** The indirect day cost of one variant (REF-005: the cost factor scales it with the rates); null / undefined clears it. */
+export const setDayCost = (project, which, c) => edit(project, which, (v) => ({ ...v, dayCost: c == null || c === '' || !(+c >= 0) ? null : +c }));
 /** An activity volume in one variant ({ vol, unit }); null / undefined clears it. The duration is a separate override (setDur). */
 export const setVol = (project, which, id, vol) => edit(project, which, (v) => {
   if (vol == null || !(+vol.vol >= 0)) delete v.vols[id]; else v.vols[id] = { vol: +vol.vol, unit: vol.unit || '' };
@@ -61,6 +63,7 @@ export function variantProject(project, which) {
   // finished work is history: a scenario value does not change it
   p.activities = [...p.activities.map(a => (a.id in v.durs && a.status !== 'Complete' ? { ...a, dur: v.durs[a.id] } : a)), ...v.add.map(cloneAct)];
   if (Object.keys(v.rates).length) p.resources = (p.resources || []).map(r => (r.id in v.rates ? { ...r, rate: v.rates[r.id] } : r));
+  if (v.dayCost != null) p.dayCost = v.dayCost;
   for (const [id, x] of Object.entries(v.vols)) { const r = RM.setVolume(p, id, x.vol, x.unit); if (r.project) p = r.project; }
   return withHorizon(E, p, project);
 }
