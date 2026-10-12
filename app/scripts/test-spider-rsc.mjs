@@ -469,6 +469,17 @@ t('late dates: an activity that cannot share a resource with a later one is boun
   eq(iso(free.r.LS[free.ix.X]) + ' tf ' + free.r.TF[free.ix.X], '2024-01-04 08:00 tf 24', 'capacity 2: X and Y can share, X late stays Thu 08:00, float 24 h');
 });
 
+// parallel: true = the Bridge probe scheme (Spider v26, 12 runs): among the ready activities the one that can START earliest (calendar day) goes first, the key breaks the tie.
+// ASSUMED which Spider runs use it: the older owner exports (spider-rsc-d, -i, -j, -l) need the plain priority list, so it is opt-in (the probe harness sets it).
+// A (8 h) -> X (16 h, RX) -> Z (24 h): X has the smaller late start. Y (16 h, RX) has no successor and is ready Mon; X is ready Tue. RX capacity 1, field alapStart.
+//  list (default): X first, Tue 08:00 -> Wed 17:00, Y waits behind it, Thu. parallel: Y (can start Mon) first, Mon -> Tue, X waits, Wed.
+t('parallel scheme: the activity that can start earliest goes first, the priority list only breaks the tie (opt-in)', () => {
+  const mk = () => build({ acts: [act('A', 8), act('X', 16), act('Z', 24), act('Y', 16)], links: [link('A', 'X'), link('X', 'Z')], over: { ...RX(), assigns: [asg('X', 'RX'), asg('Y', 'RX')] } });
+  const list = level(mk(), { field: 'alapStart' }), par = level(mk(), { field: 'alapStart', parallel: true });
+  eq(iso(list.r.S[list.ix.X]) + ' | ' + iso(list.r.S[list.ix.Y]), '2024-01-02 08:00 | 2024-01-04 08:00', 'list: X (smaller late start) first, Y behind it');
+  eq(iso(par.r.S[par.ix.Y]) + ' | ' + iso(par.r.S[par.ix.X]), '2024-01-01 08:00 | 2024-01-03 08:00', 'parallel: Y (can start Mon) first, X waits to Wed');
+});
+
 // ---------------------------------------------------------------- 6e. minimize parallel activities (RCS-013): opts.minimizeParallel
 // Spider documents the option only by name and by scope: "Minimize parallel activities (variable assignments)" (Scheduling options), MINPARALL "packs variable load onto
 // higher priority" (RULES R28, medium confidence), PRD 6.9 "(variable workload)". No rule text exists. Every probe of the Spider probes pack ran with MINPARALL = Y, and on
