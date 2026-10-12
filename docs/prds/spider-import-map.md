@@ -2,7 +2,7 @@
 
 Every table of a Spider file (JSON export keys, also what the native .sprj decoder emits) and where it goes in the app. Code: app/src/io/spiderModel.js (`SPIDER_IMPORT_MAP`, one test asserts every key of `sprjKnowledge.js` is listed). Calculated columns (Plan, Total, Pes, Exp, Opt) are never imported; the app recomputes them. Resource costs are not copied into F32 entries (the rate card already carries them).
 
-Totals: 19 schedule, 31 imported into models, 108 parked.
+Totals: 19 schedule, 39 imported into models (31 + users, accessRights, accessRightsCont, areas, areasParams, pbs, pbsCont, pbsObjects), 103 parked.
 
 ## Schedule (already imported before this work)
 
@@ -59,6 +59,14 @@ Totals: 19 schedule, 31 imported into models, 108 parked.
 | mbs | F21 MBS |
 | mbsCont | F21 MBS nodes |
 | mbsObjects | F21 MBS objects |
+| users | F74 organisation users (W-68): id = Code, name, role (RightCode starting `Admin` = admin, any other right = viewer), spiderRight, rightName, flags notify / sendWhole / remote (f_UseRemoteConnection) / openPortfolio (f_OpenPortfolio), folder, notes, addressIn, addressOut only where the file has the column; e-mail stays empty |
+| accessRights | F74 `org.rights` (code, name) |
+| accessRightsCont | F74: not read. No export we hold has rows and its columns are unknown; a warning says per-node grants were not imported |
+| areas | F74 `org.areas` (code, name, conditions); no screen reads them yet |
+| areasParams | F74 area conditions (field, comparison, bound) |
+| pbs | F75 programme name (W-70, UNVERIFIED shape) |
+| pbsCont | F75 PBS nodes nested by Level (UNVERIFIED shape) |
+| pbsObjects | F75 programme members: project code under its PBS node, no schedule file bound, so each reads as a failed row until the planner binds one (UNVERIFIED shape) |
 | teams | F51 teams |
 | performance | F34 performance archive: one period per input time, activity rows only (volume, work load, actual cost); F46 reads it as actual cost |
 
@@ -123,7 +131,6 @@ Other details: `costs` -> F32 components (id sp_<code>, basis fixed, unit cost =
 | markers | Spider screen or UI configuration with no window in the app |
 | standardFields | Spider screen or UI configuration with no window in the app |
 | triggers | risk register tables; the risk window reads the Monte Carlo inputs of the activities |
-| users | multi-user and access settings: the app has its own sign-in and roles |
 | layouts | Spider screen or UI configuration with no window in the app |
 | printTemplates | Spider screen or UI configuration with no window in the app |
 | refBooks | Spider screen or UI configuration with no window in the app |
@@ -131,8 +138,6 @@ Other details: `costs` -> F32 components (id sp_<code>, basis fixed, unit cost =
 | interruptionsCont | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | signals | Spider screen or UI configuration with no window in the app |
 | signalsIntervals | Spider screen or UI configuration with no window in the app |
-| areas | multi-user and access settings: the app has its own sign-in and roles |
-| areasParams | multi-user and access settings: the app has its own sign-in and roles |
 | overTimes | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | overTimesCosts | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | resOverTimes | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
@@ -145,8 +150,6 @@ Other details: `costs` -> F32 components (id sp_<code>, basis fixed, unit cost =
 | risksExcepts | risk register tables; the risk window reads the Monte Carlo inputs of the activities |
 | risksResourcesProduction | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | risksPeriodsCosts | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
-| accessRights | multi-user and access settings: the app has its own sign-in and roles |
-| accessRightsCont | multi-user and access settings: the app has its own sign-in and roles |
 | wbsCosts | calculated roll-up (Plan / Total) of a structure or object; the app recomputes it |
 | wbsMaterials | calculated roll-up (Plan / Total) of a structure or object; the app recomputes it |
 | wbsMatSets | calculated roll-up (Plan / Total) of a structure or object; the app recomputes it |
@@ -190,3 +193,5 @@ Checked against the JSON exports of the same saved projects (`test-sprj.mjs`, 10
 Decoded (decoder gap fixed): assignment Number / Load / TeamCode; cost inputs Fix, Hour, PerVolume (tag 0x2001 is Fact, the cost row is `(blob[1] & 0xFFFF) - 0x3F00`, not the table order); user field definitions and values (dictionary entries whose caption tag precedes the code tag, tag >= 0xFC00); material rows (tag 0x7000 + material row: resourcesMaterials, activitiesMaterials, assignsMaterials, teamsMaterials, wbsMaterials, obsMaterials, materialsCosts); Cont tables out of the parent blobs (costCentersCont, resCentersCont, resourcesMultsCont with ContentCodes, resourcesSkillsCont, wbsObjects / obsObjects / mbsObjects with node Level).
 Format limits (not stored in a .sprj, Spider calculates them): Plan / Total columns of cost rows at the state of the saved file, start and finish dates, DurPlan of a Productivity activity. A Productivity assignment may carry no Number tag; the decoder then leaves Number out (it does not invent 1).
 Not decoded, no evidence yet: assignsHierarchy (derived from assigns and crews, 124 rows in the export), performanceMaterials (tag 0x7000 typ 1, meaning unclear), interruptionsCont.
+
+W-70 / W-68 (2026-10-12): users, access rights, areas and the PBS are imported by `src/io/spiderOrg.js`, test `test:spider-import-portfolio`. Evidence: the five shipped demos carry one user, one area (2 conditions) and one access right, `accessRightsCont` empty, and NO pbs / portfolio table (not in the 142 learned keys either; `f_OpenPortfolio` is only a user flag). The pbs / pbsCont / pbsObjects shape is an assumption (like obs / obsCont / obsObjects) tested on a hand-built table: unverified against a real portfolio export. Not done: distribution and consolidation (GRP-002), per-node access grants, a screen for areas, showing the new user fields in F74.

@@ -3,6 +3,7 @@
 // Calculated columns (Plan, Total, Pes, Exp, Opt) are never imported: the app computes them. Only INPUT columns are read.
 import { seedModel } from '../workspace/logic/costModel.js';
 import { emptyMaterials } from '../workspace/logic/materials.js';
+import { spiderOrg, spiderProgramme } from './spiderOrg.js';
 
 export const MODEL_EXT_MAX_CHARS = 400000;
 
@@ -16,13 +17,14 @@ const IMPORTED = {
   userFields: 'F49 user fields', userFieldsValues: 'F49 user field values', fieldsEnumerableValues: 'F49 enumerated values',
   performance: 'F34 performance archive (actual volume, work load and cost per input)', teams: 'F51 teams', obs: 'F21 OBS', obsCont: 'F21 OBS nodes', obsObjects: 'F21 OBS objects', rbs: 'F21 RBS', rbsCont: 'F21 RBS nodes', rbsObjects: 'F21 RBS objects',
   mbs: 'F21 MBS', mbsCont: 'F21 MBS nodes', mbsObjects: 'F21 MBS objects',
+  users: 'F74 users (role from the right, flags, folder, addresses)', accessRights: 'F74 access rights', accessRightsCont: 'F74 access rights (per-node grants: reported, not read)', areas: 'F74 areas', areasParams: 'F74 area conditions',
+  pbs: 'F75 programme (PBS; unverified shape)', pbsCont: 'F75 PBS nodes (unverified shape)', pbsObjects: 'F75 PBS projects (unverified shape)',
 };
 const PARK = [
   [/^(performance|trends|reports|statistic|monteCarlo|areasStatistics)/, 'results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows)'],
   [/^(layouts|printTemplates|filters|markers|standardFields|scripts|formulas|refBooks|signals|piquets|types)/, 'Spider screen or UI configuration with no window in the app'],
   [/(Periods|Production|OverTimes|Skills|Mults|interruptions)/i, 'time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export'],
   [/(Costs|Materials|MatSets|Centers)$/, 'calculated roll-up (Plan / Total) of a structure or object; the app recomputes it'],
-  [/^(users|accessRights|areas)/, 'multi-user and access settings: the app has its own sign-in and roles'],
   [/^(risks|riskExcepts|triggers)/, 'risk register tables; the risk window reads the Monte Carlo inputs of the activities'],
   [/Fields$/, 'column layout of a Spider table'],
 ];
@@ -180,6 +182,12 @@ export function spiderModelExt(sp, project) {
     }
   }
   if (structures.length) { ext.F21 = { structures }; mark('obs', 'obsCont', 'obsObjects', 'rbs', 'rbsCont', 'rbsObjects', 'mbs', 'mbsCont', 'mbsObjects'); imported.push('obs'); }
+
+  // ---- users, access rights, areas (F74) and the PBS (F75)
+  const org = spiderOrg(sp, project);
+  if (org) { ext.F74 = { org: org.org }; warnings.push(...org.warnings); mark('users', 'accessRights', 'accessRightsCont', 'areas', 'areasParams'); imported.push('users'); }
+  const pg = spiderProgramme(sp, project);
+  if (pg) { ext.F75 = { prog: pg.prog }; warnings.push(...pg.warnings); mark('pbs', 'pbsCont', 'pbsObjects'); imported.push('pbs'); }
 
   // ---- performance actuals (F34 archive): one period per input time, the activity rows only (rows with a ResCode are the same work split by resource).
   // The archive is what F46 reads as actual cost and what the next input counts from. Spider's volume is cumulative at the row's Fin.
