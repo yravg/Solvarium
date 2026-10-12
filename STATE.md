@@ -17,10 +17,11 @@ Updated: 2026-10-13.
 - Dock Agent pane (UI-AGENT-DOCK): header History button (chats list in the dock: open, fork, search, new, delete) and Suggestions / sync toggle (off by default, `airl.agent.insights.v1`; a project with no agent chat gets one "Insights" chat from rules, never edits). `agent/insights.js`, `test:agent-insights`, `test:agent-dock-ui`.
 
 - PlanLab parity tab (F90, 8th header group, a1eab967 / c8036011 / af468172): 176 PlanLab features = 122 Existing, 31 Partial, 18 Missing, 5 Added now (`docs/references/planlab-feature-matrix.md`, backlog on top: rationale on accepted changes, client comment link, .mpp reader). `test:ws-planlab` 1584, `test-planlab-tab-ui`. Red, not from it: test-ws-w2-ui (Agent proposal step), test-review-ux (7).
+- Agent: Jev (TypeSafe System One) is a confidence-gated decision route before the chat model (570146b3); agent memory (`agent/memory/`, ring of 5,000 + 65 seeds) is recalled in replies and grounding, and learns Accept / Reject / Undo (55c1cbb4). Planner-job template pack (142 templates, ten categories) and seven synthetic samples fill their prompts from the open project, in the Agent tab and the dock (a1a8cf37). Open: PRD with design artifacts; Jev for lag / resource / Spider RSC edits.
 
 ## Earlier work this month
 - Native .sprj import (`io/sprj.js`, `test:sprj`); P6 profile wiring (`test:p6-wiring`); AIRL engine guards (`test:engine-guards`); F01 gap list (`docs/prds/f01-activity-properties-gap.md`).
-- Red on main, not from this work: test:dead (OnboardingPanel, reportsMenu exports), test:safe (190 > 185 empty catches), ci-suites for test:coord / test:reports-menu at last report.
+- Red on main, not from this work: test:dead (OnboardingPanel, reportsMenu exports), test:safe (187 > 185 empty catches), ci-suites for test:coord / test:reports-menu at last report. Fast gate 2026-10-13: 12 of 214 red, from uncommitted edits of other sessions (`engine.js` guards: tia, crash, demo-data, analysis-quality; `spiderRsc.js` pool: spider-rsc, ws-c05, acceptance, spider-app 2 of 244; `server/index.mjs` ROUTES: ws-c11-server) or Docker (deploy, security-ops).
 
 ## Roadmap and owner decisions
 - Roadmap artifact: https://claude.ai/artifact/DeTvLBHAU8RfP7d5NRk6sa (v11: Spider gap stream on Timeline, new risk and decision on Risks). Dates and scope are the owner's.
