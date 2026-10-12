@@ -68,6 +68,7 @@ await t('material Fix: the whole amount in stock at the start, the start is 2 wo
   eq(d && d.kind, 'limit', 'A delay kind limit'); eq(d && d.limit && d.limit.label, 'Material "Mat M" (Code: M)', 'A names the material');
   near(days(r, 'A'), 1 + (8 * 3600 + 59 * 60 + 58) / 86400, 'A delay in 24-hour days = 1.37497685', 1e-9);
   eq(r.rows.get('B').delay.kind, 'logic', 'B is held by its link');
+  eq(r.res.LS[r.rows.get('S').i], at(3), 'S late start = its own date: the milestone feeding a stock snaps to the next working start, not to 17:00 of the day before');
 });
 await t('material Hour: no epsilon, the start is the supply that completes the amount (probe MAT04)', () => {
   const r = lvl([act('S1', 0), act('S2', 0, { StartDir: sd(2024, 1, 8, 8) }), act('A', 40), act('B', 8)], [link('A', 'B')],
@@ -91,6 +92,12 @@ await t('funding: the whole cost at the start from the cumulative funding, no ep
   eq(r.rows.get('C').S, at(10), 'C follows B');
   near(r.rows.get('A').rcTfH, 40, 'A float 40 h (bounded by C)'); near(r.rows.get('F1').rcTfH, 40, 'F1 float 40 h (its funding is A)');
   near(r.rows.get('B').rcTfH, 0, 'B critical'); near(r.rows.get('F2').rcTfH, 0, 'F2 critical');
+});
+
+await t('material produced by an activity with a duration: supplied at its start, the consumer does not wait for its finish (probe MAT03)', () => {
+  const r = lvl([act('A', 16), act('B', 16)], [], [{ id: 'M', label: 'Material "Mat M" (Code: M)', use: { B: 50 }, lead: { B: 2000 }, supplies: [{ code: 'A', time: at(1), amount: 50 }] }]);
+  eq(r.rows.get('B').S, at(1), 'B starts with A'); eq(r.res.LS[r.rows.get('A').i], at(1), 'A late start = the data date (start-to-start stock link, not finish-to-start)');
+  near(r.rows.get('A').rcTfH, 0, 'A critical'); near(r.rows.get('B').rcTfH, 0, 'B critical');
 });
 
 // ---------------------------------------------------------------- 4. pack gate: the .sprj material Fix input (skips without the probe pack)
