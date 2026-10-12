@@ -164,10 +164,10 @@ function ImpactTable({ impact }) {
 }
 
 /** Catalog of query templates (PlanLab "templates" help); click an example to send it. */
-export function TemplatesCard({ onSend, onClose, compact }) {
+export function TemplatesCard({ onSend, onClose, compact, project }) {
   const [q, setQ] = useState('');
   const f = q.toLowerCase();
-  const groups = templateGroups()
+  const groups = templateGroups(project) // with a project, a click sends the prompt filled with its real phase, activity and resource
     .map(g => ({ ...g, items: g.items.filter(t => !f || t.id.includes(f) || t.description.toLowerCase().includes(f)) }))
     .filter(g => g.items.length);
   return (
@@ -364,7 +364,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
               <button type="button" role="menuitem" data-testid="agent-audit" onClick={() => { setTopMenu(false); setAuditOpen(true); }}>{tr('audit.open_btn')}</button>
             </div> : null}
           </> : null}
-          {templatesOpen ? <TemplatesCard compact={isCompact} onSend={sendText} onClose={() => setTemplatesOpen(false)} /> : null}
+          {templatesOpen ? <TemplatesCard compact={isCompact} project={v.agProject} onSend={sendText} onClose={() => setTemplatesOpen(false)} /> : null}
           {!isCompact ? (
             <span className="seg" style={{ marginLeft: 6 }}>
               <button type="button" className={'pill' + (v.agView !== 'network' ? ' on' : '')} onClick={() => v.onAgView('thread')}>{tr('agenttab.thread')}</button>
