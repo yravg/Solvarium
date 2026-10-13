@@ -1,6 +1,7 @@
 // UI smoke for the levelling / calculation boards L-01..L-13 (mock solvarium-ui-mock-levelling-calc), in the workspace dev harness (dev server, UI_URL). Synthetic: the harness demo project.
 // Usage: node node_modules/vite/bin/vite.js --port 33281 & UI_URL=http://localhost:33281 node scripts/test-ui-l-ui.mjs
 import { chromium } from 'playwright';
+import { build, act } from './spider-synth.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
@@ -192,7 +193,22 @@ console.log('L-06 previous-version picker: code, storage, version, order read, s
   await pg.selectOption('[data-testid="f18-prev-version"]', val);
   await pg.waitForSelector('[data-testid="f18-prev-read"]', { timeout: 15000 });
   ok(/ROAD1 · .* activities, \d+ matched by ID/.test(await txt(pg, '[data-testid="f18-prev-read"]')), 'order read line: ' + (await txt(pg, '[data-testid="f18-prev-read"]')));
-  ok(await ev(pg, () => document.querySelector('[data-testid="f18-prev-storage"]').querySelector('option[value="file"]').disabled), 'Storage "File" is listed and disabled (not built)');
+  // Storage = File: a Spider project file (synthetic JSON built here) is read in the browser; the open project's first 3 activities are in it
+  ok(await pg.isEnabled('[data-testid="f18-prev-storage"] option[value="file"]'), 'Storage "File" is a live choice');
+  await pg.selectOption('[data-testid="f18-prev-storage"]', 'file');
+  ok(!(await vis(pg, '[data-testid="f18-prev-code"]')) && await vis(pg, '[data-testid="f18-prev-file"]'), 'File storage: the Code and Version fields give way to a file picker');
+  ok(/No file chosen/.test(await txt(pg, '[data-testid="f18-prev-file-name"]')), 'no file yet: says so');
+  const ids = await ev(pg, () => window.__wsApp.project.activities.slice(0, 3).map(a => a.id));
+  const buffer = Buffer.from(JSON.stringify(build({ acts: ids.map(id => act(id, 8)), links: [] })));
+  await pg.setInputFiles('[data-testid="f18-prev-file-input"]', { name: 'earlier.json', mimeType: 'application/json', buffer });
+  await pg.waitForFunction(() => /earlier\.json/.test(document.querySelector('[data-testid="f18-prev-read"]')?.innerText || ''), null, { timeout: 15000 });
+  ok(/earlier\.json · \d+ activities, 3 matched by ID/.test(await txt(pg, '[data-testid="f18-prev-read"]')), 'file order read line: ' + (await txt(pg, '[data-testid="f18-prev-read"]')));
+  ok(/earlier\.json/.test(await txt(pg, '[data-testid="f18-prev-file-name"]')), 'the file name is shown');
+  await pg.setInputFiles('[data-testid="f18-prev-file-input"]', { name: 'junk.json', mimeType: 'application/json', buffer: Buffer.from('{"x":1}') });
+  await pg.waitForSelector('[data-testid="f18-prev-file-err"]', { timeout: 5000 });
+  ok(/junk\.json not read/.test(await txt(pg, '[data-testid="f18-prev-file-err"]')), 'an unreadable file: error under the field, shown to the user');
+  await pg.selectOption('[data-testid="f18-prev-storage"]', 'project');
+  ok(await vis(pg, '[data-testid="f18-prev-code"]'), 'back to Project: Code and Version again');
   await pg.context().close();
 }
 
