@@ -185,6 +185,7 @@ export default async function u06(h) {
   ok(await pg.locator(T('wq-find')).count() === 0, 'Esc closes the find bar');
 
   // breadcrumb + history
+  const vp0 = pg.viewportSize(); await pg.setViewportSize({ width: 1900, height: vp0.height }); // the Gantt toolbar in the strip squeezes the breadcrumb to ~12 px per segment at 1500 px: give it room to be clicked
   await pg.click(T('gt-row-A14'));
   await pg.waitForSelector(T('wq-bc-act'));
   ok(/Superstructure/.test(await pg.innerText(T('wq-bc-wbs'))) && /A14 Steel frame A/.test(await pg.innerText(T('wq-bc-act'))), 'breadcrumb: project > WBS > activity');
@@ -203,6 +204,7 @@ export default async function u06(h) {
   await pg.waitForFunction(() => window.__wsApp.state.selection === 'A15');
   ok(true, 'Alt+Right goes forward to A15');
   ok(await pg.isDisabled(T('wq-forward')), 'forward is disabled at the end of the history');
+  await pg.setViewportSize(vp0);
   await pg.click(T('wq-back'), { button: 'right' });
   ok(await pg.locator('[data-testid^="wq-cm-h"]').count() >= 3, 'the history list shows the steps');
   await pg.keyboard.press('Escape');

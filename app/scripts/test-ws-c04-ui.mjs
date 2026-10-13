@@ -33,7 +33,7 @@ const browser = await chromium.launch();
 const errors = [];
 async function page() {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); localStorage.setItem('airl.ws.F10.showReports', 'false'); } catch { /* none */ } }); // a run opens the report in the real dock too (default); the harness overlay would then have two [data-testid=f10-*] and a click lands on the covered dock copy
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -340,7 +340,7 @@ console.log('F41 levelling benchmark vs Spider');
   ok(/PSPLIB 4\/4/.test(await text(pg, '[data-testid="f41-chip-psplib"]')), 'the warm-started j12051_2 search passes (at most 227 d): PSPLIB 4/4');
   await pg.click('[data-testid="f41-replay"]');
   await pg.waitForFunction(() => /replayed through plain airl\(\): 227 d/.test((document.querySelector('[data-testid="f41"] .c4-sub') || {}).textContent || ''), null, { timeout: 15000 });
-  ok(/audit passed/.test(await text(pg, '[data-testid="f41"] .c4-sub')) && /SchedMate 227/.test(await text(pg, '[data-testid="f41-j120-ours"]')), 'Replay best order: 227 d, the audit passed');
+  ok(/audit passed/.test(await text(pg, '[data-testid="f41"] .c4-sub')) && /Solvarium 227/.test(await text(pg, '[data-testid="f41-j120-ours"]')), 'Replay best order: 227 d, the audit passed');
   await pg.click('[data-testid="f41-overlay-open"]');
   await pg.waitForFunction(() => window.__wsApp.state.tab === 'gantt' && window.__wsApp.leveled, null, { timeout: 15000 });
   ok(await app(pg, () => window.__wsApp.state.gantt.showCompared === true && window.__wsApp.state.gantt.compareKey === 'baseline'), 'Open overlay on Gantt: the levelled plan with the CPM ghost');
@@ -444,7 +444,8 @@ console.log('F25 performance, capacity and determinism');
   await pg.fill('[data-testid="f25-mc-iters"]', '100000');
   await pg.click('[data-testid="f25-mc-start"]');
   await pg.waitForSelector('[data-testid="f25-mc-cancel"]');
-  await pg.waitForTimeout(400);
+  // Cancel before the first block is back answers 'cancelled before the first iteration' (mcPool): wait for progress, not a fixed 400 ms (worker start-up varies with load)
+  await pg.waitForFunction(() => { const i = document.querySelector('[data-ws-harness] [data-testid="f25-mc-state"] .c4-bar i'); return i && parseFloat(i.style.width) > 0; }, null, { timeout: 20000 });
   await pg.click('[data-testid="f25-mc-cancel"]');
   await pg.waitForSelector('[data-testid="f25-mc-result"]', { timeout: 20000 });
   ok(/Cancelled: the first \d+ of 100000 iterations are kept/.test(await text(pg, '[data-testid="f25-mc-result"]')) || /Done/.test(await text(pg, '[data-testid="f25-mc-result"]')), 'F25 Monte Carlo: ' + await text(pg, '[data-testid="f25-mc-result"]'));
@@ -467,7 +468,7 @@ console.log('F25 footer indicator and auto-recalc');
   await pg.evaluate(() => { const so = window.setTimeout; window.__stOrig = so; window.setTimeout = (f, ms, ...a) => so(f, ms === 0 ? 700 : ms, ...a); });
   await pg.evaluate(() => window.__wsApi.open('F10'));
   await pg.waitForSelector('[data-testid="f10-cpm"]');
-  await pg.click('[data-testid="f10-cpm"]');
+  await pg.dispatchEvent('[data-testid="f10-cpm"]', 'click'); // this report opens in the real dock under the harness overlay: no pointer hit-test
   await pg.waitForFunction(() => document.querySelector('[data-testid="ws-sb-calc"]').dataset.state === 'calculating');
   ok(/CPM · 30 act/.test(await text(pg, '[data-testid="ws-sb-calc"]')) && await pg.isVisible('[data-testid="ws-sb-calc-cancel"]'), 'calculating: ' + await text(pg, '[data-testid="ws-sb-calc"]'));
   await pg.click('[data-testid="ws-sb-calc-cancel"]');

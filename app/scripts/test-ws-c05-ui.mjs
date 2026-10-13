@@ -280,7 +280,7 @@ await pg.click('[data-testid="f57-p-apply"]'); await pg.waitForTimeout(300);
 ok((await pg.evaluate(() => window.__wsApp.project.ext.F57.avail.CRP.map(x => x.qty + x.repeat).join())) === '3yearly,5none', 'Apply: the periods are stored on the project (ext.F57.avail)');
 await pg.fill('[data-testid="f57-p-finish-1"]', '2024-09-01'); ok(/before it starts/.test(await text('[data-testid="f57-p-problem"]')) && await pg.isDisabled('[data-testid="f57-p-apply"]'), 'a period that finishes before it starts is refused: ' + await text('[data-testid="f57-p-problem"]'));
 await pg.click('[data-testid="f57-p-cancel"]');
-ok(/not enforced/.test(await text('[data-testid="f57-engine-note"]')), 'the window says the levelling does not enforce changing quantities');
+ok(/Spider levelling enforces them when Saved; the day-grid levelling does not/.test(await text('[data-testid="f57-engine-note"]')), 'the window says the day-grid levelling does not enforce changing quantities, the Spider levelling does once Saved (W-04)');
 // seasonal productivity: A26 (CRP) is driven by its productivity; November at 90 % stretches 6 wd to 7 and uses up its 1 wd of float
 await pg.evaluate(() => { window.__wsApi.setExt('F11', { v: 1, asg: { 'A26|r|CRP': { prod: 5 } } }, 'test prod'); });
 await pg.waitForTimeout(300);
