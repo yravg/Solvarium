@@ -329,6 +329,8 @@
     "test:billing-providers": "node --no-warnings scripts/test-billing-providers.mjs",
     "test:help": "node scripts/test-help.mjs",
     "test:locale-parity": "node scripts/test-locale-parity.mjs",
+    "test:jsx-literals": "node scripts/test-jsx-literals.mjs",
+    "test:i18n-parity-rows": "node scripts/test-i18n-parity-rows.mjs",
     "test:security": "node --no-warnings scripts/test-security.mjs",
     "test:key-storage": "node --no-warnings scripts/test-key-storage.mjs",
     "test:a11y-i18n": "node scripts/test-a11y-i18n.mjs",

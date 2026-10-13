@@ -8,6 +8,8 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { parse } from '@babel/parser';
 import _traverse from '@babel/traverse';
 import en from '../src/i18n/en.js';
+import wsShell from '../src/i18n/ws/index.js';
+import wsLazy from '../src/i18n/ws/lazy.js';
 import id from '../src/i18n/id.js';
 import { GLOSSARY, glossaryGuard, guardTranslation } from '../src/i18n/glossary.js';
 import { fmt, localeFromNavigator, LOCALES, translationCoverage } from '../src/i18n/index.js';
@@ -176,7 +178,8 @@ console.log('machine-drafted tables for the ten locales (T-17-05)');
   for (const c of drafts) {
     const tb = await M.loadTable(c);
     const keys = tb ? Object.keys(tb) : [];
-    const bad = keys.filter(k => !(k in en) || !String(tb[k]).trim() || slots(tb[k]) !== slots(en[k]) || !glossaryGuard(en[k], tb[k]).ok);
+    const enAll = { ...en, ...wsShell.en, ...wsLazy.en }; // locale tables may carry feature-window (ws.*) rows too
+    const bad = keys.filter(k => !(k in enAll) || !String(tb[k]).trim() || slots(tb[k]) !== slots(enAll[k]) || !glossaryGuard(enAll[k], tb[k]).ok);
     ok(tb && keys.length >= 150 && !bad.length && M.isFallback(c) === false && M.isDraft(c), c + ': ' + keys.length + ' keys, slots and glossary terms intact' + (bad.length ? ' · bad ' + bad.slice(0, 3).join() : ''));
     // the Spider engine screens (spider.*) are translated in every table, not left to the English fallback
     const spiderKeys = Object.keys(en).filter(k => k.startsWith('spider.')), noSpider = spiderKeys.filter(k => !(k in tb));
