@@ -10,6 +10,7 @@
 //
 // ctx = { t, features: Map(id -> descriptor), nameOf(id), role, canUndo, canRedo, windows: [{ key, id, name, on }], panels, tab, focusKey }
 import { canOpen, ROLES } from '../registry.js';
+import { lockOf } from './editions.js';
 
 export const GROUP_IDS = ['project', 'gantt', 'action', 'filter', 'calc', 'risk', 'reports', 'compare', 'view', 'window', 'help'];
 export const CALC = [['cpm', 'F9'], ['level', 'Ctrl+F9'], ['peaks', 'Ctrl+F8'], ['costs', 'F8']];
@@ -20,8 +21,8 @@ function mk(ctx) {
   const feature = (id, hint) => {
     const f = ctx.features.get(id), name = ctx.nameOf(id);
     if (!f) return { key: 'f:' + id, label: name, act: { do: 'open', id }, disabled: true, reason: t('ws.shell.not_available'), ...(hint ? { hint } : {}) };
-    const g = canOpen(f, ctx.role);
-    return { key: 'f:' + id, label: name, act: { do: 'open', id }, ...(hint ? { hint } : {}), ...(g.ok ? {} : { disabled: true, reason: g.reason }) };
+    const g = canOpen(f, ctx.role), lk = g.edition ? lockOf(id, name) : null; // E-01: an edition-locked entry stays focusable and opens the locked screen
+    return { key: 'f:' + id, label: name, act: { do: 'open', id }, ...(hint ? { hint } : {}), ...(lk ? { locked: lk.tag, reason: lk.tip } : g.ok ? {} : { disabled: true, reason: g.reason }) };
   };
   const tab = (k, label, hint) => ({ key: 'tab:' + k, label, act: { do: 'tab', tab: k }, on: ctx.tab === k, ...(hint ? { hint } : {}) });
   const cmd = ([c, hint]) => ({ key: 'calc:' + c, label: t('ws.bar.c_' + c), hint, act: { do: 'calc', cmd: c } });
@@ -186,7 +187,7 @@ export function toolbarModel(ctx) {
     ...CALC.map(([c, hint]) => ({ key: 'calc:' + c, label: t('ws.bar.c_' + c), hint, act: { do: 'calc', cmd: c } })),
     { key: 'sep1', sep: true },
     { key: 'undo', label: t('ws.bar.undo'), act: { do: 'undo' }, hint: 'Ctrl+Z', ...m.undo() },
-    { key: 'save', label: t('ws.bar.save'), act: { do: 'save' }, ...(viewer ? { disabled: true, reason: t('ws.bar.viewer_ro') } : {}) },
+    { key: 'save', label: t('ws.bar.save'), act: { do: 'save' }, ...(viewer ? { disabled: true, reason: t('ws.bar.viewer_ro') } : ctx.saveOff ? { disabled: true, reason: ctx.saveOff } : {}) }, // E-03: over the cap, the refusal text is the reason
     { key: 'dock', label: t('ws.bar.dock'), menu: 'dock', ...(focused ? {} : { disabled: true, reason: t('ws.bar.no_windows') }) },
   ];
 }
