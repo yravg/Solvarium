@@ -260,7 +260,7 @@ if (want('F42')) {
   await pg.click(T('tab-gallery'));
   ok((await pg.$$('[data-testid^="f42-wf-"]')).length === 15, 'fifteen walkthroughs');
   ok((await text('f42-wf-cf1')).includes('82 wd'), 'House A walkthrough states its expected 82 wd');
-  ok((await text('f42-wf-ctl')).includes('needs the real file'), 'control walkthrough says it needs the real file');
+  ok((await text('f42-wf-ctl')).includes('sample dataset'), 'control walkthrough offers a sample dataset (I-07: no real file needed)');
   await pg.click(T('f42-open-lvl'));
   await pg.click(T('f42-do-lvl-compare'));
   ok((await pg.evaluate(() => window.__wsApp.state.tab)) === 'assurance', 'a walkthrough step opens its screen');
