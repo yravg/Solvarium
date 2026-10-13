@@ -135,7 +135,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 | # | Missing | Exists | Size |
 |---|---|---|---|
 | W-37 | Input columns for assignments, materials, teams; `Volume [Done from Start]` (PRG-001, PRG-007) | `perfInput.js` | M |
-| W-38 | FTP / SFTP / cloud connectors return `ok:false` (PRG-005); notification firing (GRP-003) | `measure.js` | M |
+| W-38 | FTP / SFTP / cloud connectors return `ok:false` (PRG-005); notification firing (GRP-003) | `measure.js` | M | **PARTIAL 2026-10-13** (parity/ui-I, I-05: the F67 Targets tab keeps FTP / FTPS / SFTP / cloud targets on the server (`app/storagetargets.mjs`, secrets never reach the page or the project) and Test connection really signs in for FTP / FTPS; SFTP reads the banner only; no upload yet, `measure.js` channels still `ok:false`) |
 | W-39 | `PROJMONITORDISTRIBUTE`, `PROJMONITORCONSOLIDATE`, `PROJTRUNCATE`, `PROJCONSOLIDATEPHASE`, `PROJDISTRIBUTEPHASE`, `PROJCREATEPAYMENTPHASE` unsupported though F67, F54 do the work | F67, F54 `control.js` | M | **PARTIAL 2026-10-13** (parity/scripts): `PROJTRUNCATE`, `PROJCONSOLIDATEPHASE`, `PROJDISTRIBUTEPHASE`, `PROJCREATEPAYMENTPHASE`, `SETDISTRPROJ`, `SETPROJMERGEOPTIONS` run in the headless session (`cmdParity.js`, `test:script-cmds`, hand-computed); file names, the `_TRUNC` code, the merge defaults and the payment contract are ASSUMED (marked in the code). `PROJMONITORDISTRIBUTE` / `CONSOLIDATE` (and `FILES`, `JSON`) run in the session (parity/ff-progress, `cmdSession.js`, `test:script-cmds`): one file per phase manager, merged back with a conflict report; file names and the merge rule are ASSUMED. The in-app console list (`cmdRef.js` SPEC) still shows these six as unsupported |
 
 ### F46 Earned value
