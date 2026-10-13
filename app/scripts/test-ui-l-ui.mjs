@@ -15,8 +15,8 @@ const page = async () => {
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
   return pg;
 };
-const open = async (pg, fid, sel) => {
-  await pg.goto(BASE + '/ws-harness.html?f=' + fid);
+const open = async (pg, fid, sel, props) => {
+  await pg.goto(BASE + '/ws-harness.html?f=' + fid + (props ? '&props=' + encodeURIComponent(JSON.stringify(props)) : ''));
   await pg.waitForSelector('[data-ws-harness] ' + sel, { timeout: 90000 });
   await pg.waitForTimeout(500);
 };
@@ -47,6 +47,27 @@ console.log('L-01 day-grid target field, validation, last backward line');
   ok(/Backward · ALAP/.test(await txt(pg, '[data-testid="f19-lb-mode"]')), 'last backward line: ' + (await txt(pg, '[data-testid="f19-lb-mode"]')));
   ok(/Margin \+\d+ d/.test(await txt(pg, '[data-testid="f19-lb-margin"]')), 'margin chip: ' + (await txt(pg, '[data-testid="f19-lb-margin"]')));
   await pg.context().close();
+}
+
+console.log('L-02 restore radios and unknown saved value; L-03 Without calculating floats on the CPM page');
+{
+  const pg = await page();
+  await open(pg, 'F19', '.c4');
+  ok(await ev(pg, () => ['all', 'exceptInProgress', 'inProgress', 'none'].every(m => !!document.querySelector('[data-testid="f19-restore-' + m + '"]'))), 'four restore radios in the group');
+  ok(!(await vis(pg, '[data-testid="f19-restore-unknown"]')), 'no note for a valid value');
+  await ev(pg, () => { const a = window.__wsApp; a.project.ext = { ...(a.project.ext || {}), F19: { restoreBroken: 'later' } }; a.setState({ _l02: Date.now() }); });
+  await pg.waitForSelector('[data-testid="f19-restore-unknown"]', { timeout: 5000 });
+  ok(/later/.test(await txt(pg, '[data-testid="f19-restore-unknown"]')), 'a saved value outside the four: one-line note names it');
+  await pg.context().close();
+  const p2 = await page();
+  await open(p2, 'F19', '.c4', { page: 'cpm' });
+  ok(await vis(p2, '[data-testid="f19-cpm-nofloats"]'), 'CPM page: Without calculating floats under the algorithm choice');
+  const before = await ev(p2, () => window.__wsApp.project.ext && window.__wsApp.project.ext.F06 && window.__wsApp.project.ext.F06.floats);
+  await p2.click('[data-testid="f19-cpm-nofloats"]'); await p2.waitForTimeout(400);
+  ok(await ev(p2, () => window.__wsApp.project.ext.F06.floats) === false && before !== false, 'ticking stores ext.F06 floats = false (one commit, the Reserves value)');
+  await p2.click('[data-testid="f19-cpm-nofloats"]'); await p2.waitForTimeout(400);
+  ok(await ev(p2, () => window.__wsApp.project.ext.F06.floats) !== false, 'unticking brings it back');
+  await p2.context().close();
 }
 
 await browser.close();

@@ -182,6 +182,9 @@ const S = {
   'ws.opts.lb_fin': ['Calculated finish', 'Selesai terhitung'],
   'ws.opts.lb_margin': ['Margin {sign}{n} d', 'Margin {sign}{n} h'],
   'ws.opts.lb_open': ['Open result', 'Buka hasil'],
+  // L-02 / L-03 (ui-L): Indonesian is a machine draft, flagged for human review.
+  'ws.opts.restore_unknown': ['A saved value of restoreBroken ("{v}") is not one of the four. The window shows None and Apply writes "none".', 'Nilai tersimpan restoreBroken ("{v}") bukan salah satu dari empat. Jendela menampilkan Tidak ada dan Terapkan menulis "none".'],
+  'ws.opts.rv_nofloats_same': ['Same setting as Reserves > Without calculating floats. One stored value, two places.', 'Pengaturan yang sama dengan Cadangan > Tanpa menghitung float. Satu nilai tersimpan, dua tempat.'],
   'ws.opts.dg_title': ['Placed dates (day grid)', 'Tanggal terpasang (grid hari)'],
   'ws.opts.dg_head_bwd': ['Backward from the target: the project finishes {fin}. {n} activities.', 'Mundur dari target: proyek selesai {fin}. {n} aktivitas.'],
   'ws.opts.dg_head_alap': ['ALAP: every activity as late as its float allows, the project finishes {fin}. {n} activities.', 'ALAP: setiap aktivitas sepenuhnya mundur sesuai float, proyek selesai {fin}. {n} aktivitas.'],

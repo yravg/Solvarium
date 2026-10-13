@@ -1,6 +1,7 @@
 // Pure logic behind the levelling / calculation UI boards L-01..L-13 (mock solvarium-ui-mock-levelling-calc). No DOM, synthetic data only.
 // Usage: node scripts/test-ui-l.mjs
 import { loadKit } from './agent-harness.mjs';
+import { restoreUnknown } from '../src/workspace/logic/calcOptions.js';
 import { targetCheck, backwardSummary, dayGridPlan } from '../src/workspace/logic/dayGridCalc.js';
 import c04 from '../src/i18n/ws/c04.js';
 
@@ -36,6 +37,12 @@ await t('L-01 last backward calculation line from the placed plan', () => {
 });
 
 await t('L-01 i18n', () => i18n(['ws.opts.target_hint', 'ws.opts.target_bad', 'ws.opts.target_early', 'ws.opts.target_date_note', 'ws.opts.lb_title', 'ws.opts.lb_mode', 'ws.opts.lb_fin', 'ws.opts.lb_margin', 'ws.opts.lb_open'], 'L-01'));
+
+await t('L-02 saved restoreBroken value that is not one of the four', () => {
+  eq([restoreUnknown(null), restoreUnknown({}), restoreUnknown({ restoreBroken: 'all' }), restoreUnknown({ restoreBroken: 'none' })], [null, null, null, null], 'absent or valid: no note');
+  eq(restoreUnknown({ restoreBroken: 'later' }), 'later', 'unknown value is returned for the note');
+});
+await t('L-02 / L-03 i18n', () => i18n(['ws.opts.restore_unknown', 'ws.opts.rv_nofloats_same'], 'L-02/03'));
 
 console.log(fails ? `\n✗ ui-l suite FAILED (${fails} failed, ${passes} passed)` : `\n✓ ui-l suite passed (${passes} checks)`);
 process.exit(fails ? 1 : 0);
