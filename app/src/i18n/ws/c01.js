@@ -421,6 +421,11 @@ const S = {
   'ws.f01.cc_view': ['Unit cost view', 'Tampilan biaya satuan'], 'ws.f01.cc_note': ['CST-004. Entries whose component sits in a cost centre that ignores unit cost show under Unit cost ignored; a component with no centre counts as applied.', 'CST-004. Entri yang komponennya ada di pusat biaya yang mengabaikan biaya satuan tampil di Biaya satuan diabaikan; komponen tanpa pusat dianggap diterapkan.'],
   'ws.f01.mat_balance': ['balance warning only', 'hanya peringatan saldo'], 'ws.f01.mat_balance_t': ['A negative balance is a warning; the schedule ignores it.', 'Saldo negatif hanya peringatan; jadwal mengabaikannya.'],
   'ws.f01.mat_add_btn': ['Add material', 'Tambah material'],
+  'ws.f01.rt_label': ['Use relative priority and target dates', 'Pakai prioritas relatif dan tanggal target'],
+  'ws.f01.rt_help': ['Off by default (recommended while you compare with an earlier plan). On: an activity with a higher relative priority is placed first when Level runs, and the Calculated data page shows target start and finish variance in days (plan minus target; positive = later). Takes effect at the next Level run. The Spider levelling already uses the relative priority.',
+    'Mati secara bawaan (disarankan selagi membandingkan dengan rencana lama). Aktif: aktivitas dengan prioritas relatif lebih tinggi ditempatkan lebih dulu saat Level berjalan, dan halaman Data terhitung menampilkan selisih mulai dan selesai terhadap target dalam hari (rencana dikurangi target; positif = lebih lambat). Berlaku pada Level berikutnya. Level Spider sudah memakai prioritas relatif.'],
+  'ws.f01.rt_applied': ['used by Level', 'dipakai Level'], 'ws.f01.rt_applied_t': ['Relative priority is placed ahead of the other priority keys when Level runs.', 'Prioritas relatif didahulukan dari kunci prioritas lain saat Level berjalan.'],
+  'ws.f01.calc_g_target': ['Target variance', 'Selisih terhadap target'], 'ws.f01.calc_tgtstartvar': ['Start vs target start', 'Mulai vs target mulai'], 'ws.f01.calc_tgtfinvar': ['Finish vs target finish', 'Selesai vs target selesai'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }

@@ -13,6 +13,7 @@ import { defaultNewActivity, cloneProject, isoOfDay } from '../logic/projectEdit
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { calcMoreOf, linksOf, additionalOf } from '../logic/activityCalc.js';
+import { useRelTarget } from '../logic/engineOptions.js';
 import * as ST from '../logic/structures.js';
 import { linkOf } from '../logic/userFields.js';
 import { varLoadModel } from '../logic/varLoad.js';
@@ -151,16 +152,19 @@ export default function F01Window({ api, props, close }) {
   const OFF_HINTS = ['spider', 'level', 'f73', 'mc', 'no-budget', 'baseline-unsolved', 'no-cost-model', 'no-cost', 'no-basis-cost', 'no-volume', 'no-material-budget'];
   const offCell = (r) => <span className="c01-muted" data-testid={'f01-off-' + r.key} title={T(r.hint && OFF_HINTS.includes(r.hint) ? 'off_' + r.hint.replace(/-/g, '_') : 'off_other')}>{T('engine_off')}</span>;
   const GROUP1 = ['tf', 'ff', 'finfloat', 'super', 'flexstart', 'flexfin', 'drag', 'crittype'];
+  const relTarget = useRelTarget(project);
+  const setRelTarget = (v) => api.setExt('F01', { ...(api.ext('F01') || {}), useRelTarget: v }, T('rt_label'));
   const calcMore = () => {
     const run = api.app && api.app.spiderRunOf ? api.app.spiderRunOf(api.app.leveled) : null, lrow = run && run.rows ? run.rows.get(id) : null;
     const ds = !run && srow && api.app.spiderDragState ? api.app.spiderDragState() : null;
-    const rows = calcMoreOf(project, id, { srow, drag: run ? run.drag : ds && ds.map, dragPending: run ? !run.drag : !!(ds && ds.pending), hasRun: !!run, delayText: lrow && api.app.spiderDelayText ? api.app.spiderDelayText(lrow) : '', startDate: day0 });
+    const rows = calcMoreOf(project, id, { srow, drag: run ? run.drag : ds && ds.map, dragPending: run ? !run.drag : !!(ds && ds.pending), hasRun: !!run, cpm, useTargets: relTarget, delayText: lrow && api.app.spiderDelayText ? api.app.spiderDelayText(lrow) : '', startDate: day0 });
     const group = (title, list, tid) => (
       <div className="c01-box" style={{ marginTop: 10 }} data-testid={tid}><div className="c01-lbl" style={{ marginBottom: 6 }}>{title}</div>
         <table className="c01-tbl"><tbody>{list.map(r => (<tr key={r.key}><td>{T('calc_' + r.key)}</td><td className="num" data-testid={'f01-cm-' + r.key}>{r.off ? offCell(r) : r.pending ? '…' : r.text}</td></tr>))}</tbody></table></div>);
     return (<div data-testid="f01-calc-more">
       {group(T('calc_g_dates'), rows.filter(r => GROUP1.includes(r.key)), 'f01-calc-g1')}
-      {group(T('calc_g_value'), rows.filter(r => !GROUP1.includes(r.key)), 'f01-calc-g2')}</div>);
+      {group(T('calc_g_value'), rows.filter(r => !GROUP1.includes(r.key) && !/^tgt/.test(r.key)), 'f01-calc-g2')}
+      {relTarget ? group(T('calc_g_target'), rows.filter(r => /^tgt/.test(r.key)), 'f01-calc-g3') : null}</div>);
   };
   const copyCalc = () => {
     const txt = [...document.querySelectorAll('[data-ws-f01-calc] tr')].map(tr => [...tr.children].map(c => c.textContent.trim()).join('\t')).join('\n');
@@ -220,7 +224,7 @@ export default function F01Window({ api, props, close }) {
           {fld('factStart', inp('factStart', { type: 'date' }))}
           {fld('factFin', inp('factFin', { type: 'date' }))}
           {fld('priority', inp('priority', { num: true }))}
-          {fld('relPriority', <>{inp('relPriority', { num: true })}<span className="c01-chip dash" data-testid="f01-relPriority-off" title={T('engine_off')}>{T('engine_off')}</span></>, { label: newLbl('relPriority') })}
+          {fld('relPriority', <>{inp('relPriority', { num: true })}{relTarget ? <span className="c01-chip" data-testid="f01-relPriority-on" title={T('rt_applied_t')}>{T('rt_applied')}</span> : <span className="c01-chip dash" data-testid="f01-relPriority-off" title={T('engine_off')}>{T('engine_off')}</span>}</>, { label: newLbl('relPriority') })}
           {fld('dph', <>
             <span className="c01-seg" role="radiogroup" aria-label={T('f_dph')} data-testid="f01-dph" style={{ display: 'flex', flexWrap: 'wrap' }}>{KINDS.map(v => { const lk = kindLocked(v, edition) && cur.dph !== v; return (
               <button type="button" key={v} role="radio" aria-checked={cur.dph === v} className={cur.dph === v ? 'on' : ''} disabled={ro || lk} title={lk ? T('kind_lock', { ed: edName }) : undefined} data-testid={'f01-dph-' + v} onClick={() => set('dph', v)}>{T('dph_' + v)}</button>); })}</span>
@@ -253,9 +257,13 @@ export default function F01Window({ api, props, close }) {
           {fld('mcflag', <div className="c01-row" style={{ minHeight: 30 }}>{chk('mc')}</div>, { label: T('f_mc') })}
           <div className="c01-f span3"><label className="c01-check"><input type="checkbox" checked={!!cur.fontDefault} disabled={ro} onChange={e => setForm({ ...cur, fontDefault: e.target.checked, font: e.target.checked ? '' : cur.font })} />{T('f_fontDefault')}</label></div>
         </div>
+        <div className="c01-box" style={{ marginTop: 12 }} data-testid="f01-reltarget">
+          <label className="c01-check"><input type="checkbox" data-testid="f01-useRelTarget" checked={relTarget} disabled={ro} aria-describedby="f01-rt-help" onChange={e => setRelTarget(e.target.checked)} />{T('rt_label')}</label>
+          <div className="c01-muted" id="f01-rt-help" style={{ marginTop: 4 }} data-testid="f01-rt-help">{T('rt_help')}</div>
+        </div>
         <div className="c01-box" style={{ marginTop: 12 }} data-testid="f01-gated">
           <div className="c01-lbl" style={{ marginBottom: 6 }}>{T('gated_title')}</div>
-          <div className="c01-row">{engineGated(project, id).map(g => <span key={g.key} className="c01-chip" data-testid={'f01-gated-' + g.key} title={T('engine_off')}>{T('gated_' + g.key)}{g.value ? ': ' + g.value : ''} · <i>{T('engine_off')}</i></span>)}</div>
+          <div className="c01-row">{engineGated(project, id).filter(g => !(relTarget && g.key === 'relPriority')).map(g => <span key={g.key} className="c01-chip" data-testid={'f01-gated-' + g.key} title={T('engine_off')}>{T('gated_' + g.key)}{g.value ? ': ' + g.value : ''} · <i>{T('engine_off')}</i></span>)}</div>
         </div>
         <div className="c01-box" style={{ marginTop: 12 }}>
           <div className="c01-lbl" style={{ marginBottom: 6 }}>{T('state_title')}</div>
