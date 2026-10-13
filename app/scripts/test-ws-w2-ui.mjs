@@ -461,7 +461,7 @@ try {
       rbReach.add((await (await b.locator('span').count() ? b.locator('span').first() : b).innerText()).replace(/[▾\s]+$/, '').trim());
       if (await b.getAttribute('aria-haspopup') === 'menu' && /^rb-(m|feat)/.test(tid || '')) {
         await b.click();
-        for (const l of await pg.locator('[data-testid^="rb-menu-"] .lb').allInnerTexts()) rbReach.add(l.trim());
+        for (const l of await pg.locator('[data-testid^="rb-menu-"] .lb').evaluateAll(els => els.map(e => (e.firstChild || e).textContent))) rbReach.add(l.trim()); // the label alone: an entry's note (S-04) sits in an <em> after it
         await pg.evaluate(() => window.__wsApp.setState({ menu: null }));
       }
     }

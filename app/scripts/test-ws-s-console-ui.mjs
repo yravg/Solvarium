@@ -170,6 +170,94 @@ console.log('S-03 script bindings (F71 Bindings tab)');
   await pg.context().close();
 }
 
+console.log('S-04 risk menu and Risk results (F98)');
+{
+  const pg = await page(true);
+  await pg.goto(BASE); await pg.waitForSelector('.gtop');
+  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+  await pg.waitForSelector('[data-testid="rb-menus-btn"], [data-testid="bar-risk"]', { timeout: 20000 });
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' })); await pg.waitForTimeout(300);
+  // the ribbon builds its Menus dropdown when it opens: close it first so every call sees the current project
+  const menu = async () => { await pg.evaluate(() => window.__wsApp.setState({ menu: null })); await pg.waitForTimeout(250); if (await has(pg, '[data-testid="rb-menus-btn"]')) await pg.click('[data-testid="rb-menus-btn"]'); await pg.click('[data-testid="bar-risk"]'); await pg.waitForSelector('[data-testid="bar-menu-risk"] [role="menuitem"]'); };
+  await menu();
+  const top = await pg.$$eval('[data-testid="bar-menu-risk"] > [role="menuitem"]', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+  ok(top.some(x => /^Three scenarios/.test(x)) && top.some(x => /^Monte Carlo/.test(x)) && top.some(x => /^Risk impact/.test(x)) && top.some(x => /^Delete risk results/.test(x)), 'Risk menu: three submenus and Delete risk results: ' + top.join(' | '));
+  await pg.hover('[data-testid="bar-item-rk:mc"]');
+  await pg.waitForSelector('[data-testid="bar-sub-rk:mc"]');
+  const mc = await text(pg, '[data-testid="bar-sub-rk:mc"]');
+  ok(/Set project values/.test(mc) && /Delete Monte Carlo/.test(mc), 'Monte Carlo submenu opens on hover: ' + mc);
+  ok(await pg.isDisabled('[data-testid="bar-item-rk:setvals"]') && /No Monte Carlo run/i.test(await text(pg, '[data-testid="bar-item-rk:setvals"]')), 'with no run, Set values is off and the reason is printed under it');
+  await pg.keyboard.press('Escape');
+  ok(!await has(pg, '[data-testid="bar-sub-rk:mc"]') && await has(pg, '[data-testid="bar-menu-risk"]'), 'Esc closes the submenu first, the menu stays');
+  await pg.keyboard.press('Escape');
+  ok(!await has(pg, '[data-testid="bar-menu-risk"]'), 'second Esc closes the menu');
+  await shot(pg, 'S-04-menu-empty');
+  // seed: two runs on real activity ids, fixed targets
+  const seed = await pg.evaluate(() => {
+    const a = window.__wsApp, ids = a.project.activities.filter(x => x.status !== 'Complete' && x.dur > 0).slice(0, 3).map(x => x.id), inputs = {};
+    ids.forEach(id => { const d = a.project.activities.find(x => x.id === id).dur; inputs[id] = { o: Math.max(1, d - 1), ml: d, p: d + 4, dist: 'tri' }; });
+    const run = (n) => ({ at: '2026-01-14T10:00:00.000Z', iterations: n, p: { 10: 100, 50: 120, 80: 140, 90: 160 }, cost: { 50: 1e6, 80: 1.1e6 }, inputs: { settings: {}, inputs } });
+    a.wsSetExt('F66', { runs: [run(1000), run(500)], trends: [] }); a.wsSetExt('F63', { fixed: { x: 1 }, trends: [] });
+    return { ids, before: ids.map(id => a.project.activities.find(x => x.id === id).dur) };
+  });
+  await pg.waitForTimeout(400);
+  await menu();
+  await pg.hover('[data-testid="bar-item-rk:mc"]'); await pg.waitForSelector('[data-testid="bar-sub-rk:mc"]');
+  ok(await pg.isEnabled('[data-testid="bar-item-rk:setvals"]') && await pg.isEnabled('[data-testid="bar-item-rk:delmc"]'), 'with runs stored, Set values and Delete runs are on');
+  await pg.hover('[data-testid="bar-item-rk:scen"]'); await pg.waitForSelector('[data-testid="bar-sub-rk:scen"]');
+  ok(await pg.isDisabled('[data-testid="bar-item-rk:export"]') && await pg.isDisabled('[data-testid="bar-item-rk:setopt"]') && await pg.isEnabled('[data-testid="bar-item-rk:import"]'), 'with no optimistic / pessimistic set, Export and Set-to are off, Import is on');
+  // set values dialog
+  await pg.hover('[data-testid="bar-item-rk:mc"]'); await pg.click('[data-testid="bar-item-rk:setvals"]');
+  await pg.waitForSelector('[data-testid="rr-sv"]');
+  ok(await pg.locator('[data-testid="rr-sv-run"] option').count() === 2 && await pg.locator('[data-testid="rr-sv-table"] tbody tr').count() === 3, 'Set values: two runs to pick, table of finish / duration / cost');
+  await pg.check('[data-testid="rr-sv-p80"]', { force: true });
+  await pg.waitForTimeout(200);
+  await shot(pg, 'S-04');
+  await pg.click('[data-testid="rr-sv-apply"]');
+  await pg.waitForSelector('#rr-msg, [data-testid="rr-msg"]', { timeout: 10000 }).catch(() => {});
+  const after = await pg.evaluate((ids) => ids.map(id => window.__wsApp.project.activities.find(x => x.id === id).dur), seed.ids);
+  ok(after.some((d, i) => d !== seed.before[i]) && after.every((d, i) => d >= seed.before[i]), 'Apply writes the P80 durations into the plan: ' + seed.before + ' -> ' + after);
+  await pg.click('[data-testid="hdr-undo"]'); await pg.waitForTimeout(400);
+  const undone = await pg.evaluate((ids) => ids.map(id => window.__wsApp.project.activities.find(x => x.id === id).dur), seed.ids);
+  ok(undone.join() === seed.before.join(), 'one Undo restores every duration');
+  // delete dialog
+  await menu(); await pg.click('[data-testid="bar-item-rk:delall"]');
+  await pg.waitForSelector('[data-testid="rr-dl"]');
+  ok(await pg.isChecked('[data-testid="rr-dl-mc"]') && await pg.isChecked('[data-testid="rr-dl-impact"]') && await pg.isDisabled('[data-testid="rr-dl-scen"]'), 'Delete dialog opens with every stored set ticked; the empty one is off');
+  await pg.uncheck('[data-testid="rr-dl-impact"]', { force: true });
+  ok(await pg.isEnabled('[data-testid="rr-dl-go"]'), 'one set ticked: Delete is on');
+  await pg.click('[data-testid="rr-dl-go"]'); await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => window.__wsApp.project.ext.F66.runs.length === 0 && !!window.__wsApp.project.ext.F63.fixed), 'only the ticked set goes: runs deleted, fixed targets stay');
+  // import dialog: a file with two scenarios is refused, three map
+  await menu(); await pg.hover('[data-testid="bar-item-rk:scen"]'); await pg.click('[data-testid="bar-item-rk:import"]');
+  await pg.waitForSelector('[data-testid="rr-im"]');
+  const bad = JSON.stringify({ scenarios: [{ name: 'a', durations: {} }, { name: 'b', durations: {} }] });
+  await pg.setInputFiles('[data-testid="rr-im-input"]', { name: 'two.json', mimeType: 'application/json', buffer: Buffer.from(bad) });
+  await pg.waitForSelector('[data-testid="rr-im-refused"]', { timeout: 10000 });
+  ok(/3|three/i.test(await text(pg, '[data-testid="rr-im-refused"]')) && await pg.isDisabled('[data-testid="rr-im-go"]'), 'a file with two scenarios is refused and Import stays off: ' + await text(pg, '[data-testid="rr-im-refused"]'));
+  const good = await pg.evaluate(() => { const id = window.__wsApp.project.activities.find(x => x.status !== 'Complete' && x.dur > 1).id, d = window.__wsApp.project.activities.find(x => x.id === id).dur;
+    return JSON.stringify({ scenarios: [{ name: 'Opt', durations: { [id]: d - 1 } }, { name: 'ML', durations: {} }, { name: 'Pes', durations: { [id]: d + 3 } }] }); });
+  await pg.setInputFiles('[data-testid="rr-im-input"]', { name: 'three.json', mimeType: 'application/json', buffer: Buffer.from(good) });
+  await pg.waitForSelector('[data-testid="rr-im-table"]', { timeout: 10000 });
+  ok(await pg.locator('[data-testid="rr-im-table"] tbody tr').count() === 3 && await pg.isEnabled('[data-testid="rr-im-go"]'), 'three scenarios map to Optimistic / Most likely / Pessimistic and Import is on');
+  await pg.click('[data-testid="rr-im-go"]'); await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => { const s = window.__wsApp.project.ext.F60; return !!s && Object.keys(s.opt.durs).length === 1 && Object.keys(s.pes.durs).length === 1; }), 'Import writes the optimistic and pessimistic durations to the stored versions');
+  await pg.keyboard.press('Escape');
+  await menu(); await pg.hover('[data-testid="bar-item-rk:scen"]');
+  ok(await pg.isEnabled('[data-testid="bar-item-rk:export"]') && await pg.isEnabled('[data-testid="bar-item-rk:setopt"]'), 'after the import, Export and Set project to optimistic are on');
+  await pg.keyboard.press('Escape'); await pg.keyboard.press('Escape');
+  // export is a placeholder: every control is off
+  await menu(); await pg.hover('[data-testid="bar-item-rk:scen"]'); await pg.click('[data-testid="bar-item-rk:export"]');
+  await pg.waitForSelector('[data-testid="rr-ex"]');
+  ok(await pg.isDisabled('[data-testid="rr-ex-go"]') && await has(pg, '[data-testid="rr-ex-why"]'), 'Export is a placeholder: the button is off and the reason is printed');
+  // viewer lock
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pg.waitForTimeout(400);
+  await pg.keyboard.press('Escape');
+  await menu();
+  ok(await pg.isDisabled('[data-testid="bar-item-rk:delall"]') && /needs planner/i.test(await text(pg, '[data-testid="bar-item-rk:delall"]')), 'a viewer cannot delete risk results and the reason is under the item: ' + await text(pg, '[data-testid="bar-item-rk:delall"]'));
+  await pg.context().close();
+}
+
 await browser.close();
 if (errors.length) { console.log('page errors:\n  ' + errors.join('\n  ')); fails++; } else console.log('no page errors');
 console.log(fails ? '\nFAILED' : '\nall passed');
