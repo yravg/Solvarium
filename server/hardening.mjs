@@ -20,6 +20,7 @@ export const RULES = [
   ['inbound', 'POST', /^\/api\/alerts\/inbound$/, 120, MIN],
   ['trigger', 'POST', /^\/api\/triggers\//, 60, MIN],
   ['ai', 'POST', /^\/api\/ai\/(chat|setup\/test)$/, 30, MIN],
+  ['licence', 'POST', /^\/api\/licence\/check$/, 30, MIN], // E-02: guessing keys
   ['report', 'POST', /^\/api\/orgs\/[\w-]+\/reports\//, 20, MIN],
   ['write', null, /^\/api\//, 600, MIN], // everything else under /api: a generous ceiling per address
 ];
