@@ -18,6 +18,31 @@ const MAX_PASSES = 25;
 /** which engine answers: the saved choice, or Spider while a Spider source exists, else the day grid */
 export const adjustEngineOf = (rec, hasSpider) => (rec && rec.adjustEngine === 'airl') || !hasSpider ? 'airl' : 'spider';
 
+/** L-04: which store says who is left out. 'list' = the F19 exclude list (today, the default); 'flag' = the "Adjustable" flag of F01 (activity.adjustable === false is left out).
+ *  ASSUMED: a flag is only ever stored as false, a missing flag means adjustable (so a project without flags behaves exactly as before). Recommended: 'flag' (the flag is visible on the activity). */
+export const adjustSourceOf = (rec) => (rec && rec.adjustSource === 'flag' ? 'flag' : 'list');
+export const adjustSkip = (project, rec) => new Set(adjustSourceOf(rec) === 'flag' ? ((project && project.activities) || []).filter(a => a.adjustable === false).map(a => a.id) : Array.isArray(rec && rec.adjustExclude) ? rec.adjustExclude : []);
+
+/** One activity switched on / off in BOTH stores (F01 flag edit; F19 in 'flag' mode passes list: false and the list follows at Apply). -> project */
+export function setAdjustable(project, id, on, { list = true } = {}) {
+  const f19 = (project.ext && project.ext.F19) || {}, cur = Array.isArray(f19.adjustExclude) ? f19.adjustExclude : [];
+  const acts = project.activities.map(a => { if (a.id !== id || (a.adjustable !== false) === on) return a; const { adjustable, ...rest } = a; return on ? rest : { ...rest, adjustable: false }; });
+  const next = on ? cur.filter(x => x !== id) : cur.includes(id) ? cur : [...cur, id];
+  return { ...project, activities: acts, ...(list && next.length !== cur.length ? { ext: { ...(project.ext || {}), F19: { ...f19, adjustExclude: next } } } : {}) };
+}
+
+/** F19 Apply: both stores agree on the winner's answer. 'flag' mode: the list becomes the flagged ids; 'list' mode: the flags follow the list. -> { project, rec } (same objects when nothing changes) */
+export function alignAdjust(project, rec) {
+  const acts = project.activities || [];
+  if (adjustSourceOf(rec) === 'flag') {
+    const list = acts.filter(a => a.adjustable === false).map(a => a.id), same = list.length === (rec.adjustExclude || []).length && list.every((x, i) => x === rec.adjustExclude[i]);
+    return same ? { project, rec } : { project, rec: { ...rec, adjustExclude: list } };
+  }
+  const off = new Set(rec.adjustExclude || []);
+  if (acts.every(a => (a.adjustable === false) === off.has(a.id))) return { project, rec };
+  return { project: { ...project, activities: acts.map(a => { const want = off.has(a.id); if ((a.adjustable === false) === want) return a; const { adjustable, ...rest } = a; return want ? { ...rest, adjustable: false } : rest; }) }, rec };
+}
+
 /** the activities the rule can stretch (see the header), as { id, name, dur } */
 export function adjustEligible(project) {
   const acts = (project && project.activities) || [], byId = new Map(acts.map(a => [a.id, a]));
@@ -29,7 +54,7 @@ export function adjustEligible(project) {
 
 export function dayAdjust(project, rec = (project && project.ext && project.ext.F19) || {}) {
   if (!project || !Array.isArray(project.activities) || rec.adjustDurations !== true || rec.cancelAdjust === true || adjustEngineOf(rec, !!project.spiderSource) !== 'airl') return null;
-  const skip = new Set(Array.isArray(rec.adjustExclude) ? rec.adjustExclude : []), list = adjustEligible(project).filter(e => !skip.has(e.id));
+  const skip = adjustSkip(project, rec), list = adjustEligible(project).filter(e => !skip.has(e.id));
   if (!list.length) return { rows: [], durOverride: {}, converged: true };
   const byId = new Map(project.activities.map(a => [a.id, a])), calOf = (a) => project.calendars[a.cal || project.defaultCal], DD = project.dataDate | 0;
   const floorOf = (e) => (rec.adjustShrink === true ? 1 : e.dur);
