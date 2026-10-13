@@ -766,6 +766,19 @@ const ROWS = [
   ['ws.inv.nf_close', 'Close', 'Tutup'],
   ['ws.inv.nf_state', 'Fields chosen: {n}', 'Bidang dipilih: {n}'],
   ['ws.inv.nf_state_all', 'all components', 'semua komponen'],
+  // fin-fin: F-01 export options (F64), F-04 apply all field types (F73)
+  ['ws.fin.xo_label', 'Spider export options', 'Opsi ekspor Spider'],
+  ['ws.fin.xo_apply', 'Write multipliers in the Spider cost table', 'Tulis pengali di tabel biaya Spider'],
+  ['ws.fin.xo_apply_help', 'Off: the cost table keeps each unit cost as stored. On: foreign-currency components are written with unit cost times the rate at the export date. Recommended for a multi-currency project. A carried table set is written as it was read.', 'Mati: tabel biaya menyimpan biaya satuan apa adanya. Hidup: komponen mata uang asing ditulis dengan biaya satuan dikali kurs pada tanggal ekspor. Disarankan untuk proyek multi-mata uang. Set tabel terbawa ditulis seperti saat dibaca.'],
+  ['ws.fin.xo_err', 'When a currency has no rate', 'Bila mata uang tanpa kurs'],
+  ['ws.fin.xo_err_block', 'Block export', 'Blokir ekspor'],
+  ['ws.fin.xo_err_list', 'Write and list the errors', 'Tulis dan daftarkan galat'],
+  ['ws.fin.xo_err_help', 'Block: nothing is written until every rate exists. Write and list: the file is written, the rows without a rate keep their stored cost (blank multiplier in the CSV) and are listed. Recommended: write and list.', 'Blokir: tidak ada yang ditulis sampai semua kurs ada. Tulis dan daftarkan: berkas ditulis, baris tanpa kurs mempertahankan biaya tersimpan (pengali kosong di CSV) dan didaftarkan. Disarankan: tulis dan daftarkan.'],
+  ['ws.fin.xo_listed', '{n} row without a rate is listed, not converted: {list}.', '{n} baris tanpa kurs didaftarkan, tidak dikonversi: {list}.'],
+  ['ws.inv.nf_all_label', 'Apply all field types', 'Terapkan semua jenis field'],
+  ['ws.inv.nf_all_help', 'Off: only COST fields change the NPV; the other types are kept and marked not applied. On: COSTCENT, MAT, MATCENT, MATSET and COMMON fields are applied too, and the type list below becomes selectable. Saved with this analysis. Recommended when you value a cost centre or a material.', 'Mati: hanya field COST yang mengubah NPV; jenis lain disimpan dan ditandai tidak diterapkan. Hidup: field COSTCENT, MAT, MATCENT, MATSET, dan COMMON juga diterapkan, dan daftar jenis di bawah dapat dipilih. Disimpan bersama analisis ini. Disarankan saat menilai pusat biaya atau material.'],
+  ['ws.inv.nf_all_note', 'Pick a type, then tick its fields. Fields of different types add up. COMMON * is every component. The flows of COSTCENT, MAT, MATCENT and MATSET are ASSUMED (see HANDOFF).', 'Pilih jenis, lalu centang field-nya. Field berbagai jenis dijumlahkan. COMMON * adalah semua komponen. Arus COSTCENT, MAT, MATCENT, dan MATSET adalah ASUMSI (lihat HANDOFF).'],
+  ['ws.inv.nf_every', 'Every component', 'Semua komponen'],
   // @@END
 ];
 export default { en: Object.fromEntries(ROWS.map(r => [r[0], r[1]])), id: Object.fromEntries(ROWS.map(r => [r[0], r[2]])) };
