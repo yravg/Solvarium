@@ -86,8 +86,8 @@ function Detail({ row, cmds, km, platform, api }) {
   const f50 = api.prefs('F50').get('hotkeys', {}) || {}, cb = closeBinding(cmds, km, f50), key = K.formatCombo(CLOSE_KEY, platform);
   const cf = cb.conflict, cfText = !cf ? '' : tr('ws.uia.a4_cf_' + cf.kind, { key, name: cf.label, what: cf.label, cmd: cf.label });
   const x = row.n === 48, f4 = row.n === 5, f10 = row.n === 23;
-  const why = x ? tr('ws.uia.a4_exit_why') : f4 ? tr('ws.uia.a4_f4_why') : f10 ? tr('ws.s5.a4_f10_why') : tr('ws.uia.a4_lvl_why');
-  const here = x ? (cb.on ? tr('ws.uia.a4_x_bound') : cf ? cfText : tr('ws.uia.a4_x_free')) : f4 || f10 ? row.ours : '-';
+  const why = x ? tr('ws.uia.a4_exit_why') : f4 ? tr('ws.uia.a4_f4_why') : f10 ? tr('ws.s5.a4_f10_why') : km.scheme() === 'spider' ? tr('ws.uia.a4_sel_why') : tr('ws.uia.a4_lvl_why');
+  const here = x ? (cb.on ? tr('ws.uia.a4_x_bound') : cf ? cfText : tr('ws.uia.a4_x_free')) : f4 || f10 || row.status === 'built' ? row.ours : '-';
   return (
     <section className="card" style={{ marginTop: 10 }} aria-labelledby="f28-detail-h" data-testid="f28-detail">
       <h4 id="f28-detail-h" style={{ margin: '0 0 6px' }}>{tr('ws.uia.a4_sel', { key: row.keys.split(' / ')[0] })}</h4>
@@ -103,7 +103,7 @@ function Detail({ row, cmds, km, platform, api }) {
           <div className="note">{tr('ws.uia.a4_opt')}</div>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
             {cb.on
-              ? <button type="button" className="btn sm" data-testid="f28-unbind-x" onClick={() => km.reset('close-project')}>{tr('ws.uia.a4_unbind')}</button>
+              ? <button type="button" className="btn sm" data-testid="f28-unbind-x" onClick={() => (km.scheme() === 'spider' ? km.set('close-project', []) : km.reset('close-project'))}>{tr('ws.uia.a4_unbind')}</button>
               : <button type="button" className="btn sm" disabled={!!cf} aria-describedby={cf ? 'f28-x-why' : undefined} data-testid="f28-bind-x" onClick={() => km.set('close-project', [CLOSE_KEY])}>{tr('ws.uia.a4_bind')}</button>}
             <span className="note" data-testid="f28-x-state">{cb.on ? tr('ws.uia.a4_opt_on') : tr('ws.uia.a4_opt_off')}</span>
           </div>
@@ -120,6 +120,7 @@ function Keyboard({ cmds, km, platform, app }) {
   const fileRef = useRef(null);
   const list = cmds.filter(c => c.kind === 'cmd' && c.run && !c.owner);
   const eff = (c) => K.effectiveKeys(c, km);
+  const spider = km.scheme() === 'spider';
   const onCap = (e, c) => {
     e.preventDefault(); e.stopPropagation();
     if (e.key === 'Escape') { setEdit(null); return; }
@@ -156,24 +157,29 @@ function Keyboard({ cmds, km, platform, app }) {
         <button type="button" className="btn sm" data-testid="f28-import" onClick={() => fileRef.current && fileRef.current.click()}>{tr('ws.kb.import')}</button>
         <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: 'none' }} data-testid="f28-import-file" onChange={e => { importFile(e.target.files[0]); e.target.value = ''; }} />
       </div>
+      <div role="group" aria-labelledby="f28-scheme-h" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 6 }} data-testid="f28-scheme">
+        <strong id="f28-scheme-h">{tr('ws.uia.a4_scheme')}</strong>
+        {K.HOTKEY_SCHEMES.map(k => <button type="button" key={k} className="chip" aria-pressed={km.scheme() === k ? 'true' : 'false'} data-testid={'f28-scheme-' + k} onClick={() => km.setScheme(k)}>{tr('ws.uia.a4_scheme_' + k)}</button>)}
+      </div>
+      <p className="note" style={{ margin: '0 0 10px' }} data-testid="f28-scheme-note">{tr(spider ? 'ws.uia.a4_scheme_note_spider' : 'ws.uia.a4_scheme_note_solvarium')}</p>
       {msg ? <div className="ok" role="status" data-testid="f28-msg" style={{ marginBottom: 10 }}>{msg}</div> : null}
       <table data-testid="f28-keyboard">
         <thead><tr><th>{tr('ws.kb.col_cmd')}</th><th>{tr('ws.kb.col_default')}</th><th>{tr('ws.kb.col_yours')}</th><th>{tr('ws.kb.col_parity')}</th><th /></tr></thead>
         <tbody>
           {list.map(c => {
-            const custom = km.has(c.id), mine = eff(c), cap = edit && edit.id === c.id;
+            const custom = km.has(c.id), mine = eff(c), dk = K.defaultKeys(c, km), cap = edit && edit.id === c.id;
             return (
               <React.Fragment key={c.id}>
                 <tr data-testid={'f28-kb-' + c.id}>
                   <td>{c.label}<span className="why">{c.groupLabel}</span></td>
-                  <td>{(c.keys || []).length ? c.keys.map(k => <React.Fragment key={k}><kbd>{K.formatCombo(k, platform)}</kbd>{' '}</React.Fragment>) : <span className="note">-</span>}</td>
+                  <td>{dk.length ? dk.map(k => <React.Fragment key={k}><kbd>{K.formatCombo(k, platform)}</kbd>{' '}</React.Fragment>) : <span className="note">-</span>}</td>
                   <td>
                     {cap ? (
                       <input className="capture" data-wq-capture="1" readOnly autoFocus value={edit.combo ? K.formatCombo(edit.combo, platform) : ''} placeholder={tr('ws.kb.press')} aria-label={tr('ws.kb.press')} data-testid="f28-capture"
                         onKeyDown={e => onCap(e, c)} onBlur={() => { if (!edit.other) setEdit(null); }} />
                     ) : mine.length ? mine.map(k => <React.Fragment key={k}><kbd data-testid={'f28-yours-' + c.id}>{K.formatCombo(k, platform)}</kbd>{' '}</React.Fragment>) : <span className="note">-</span>}
                   </td>
-                  <td><span className="st" data-testid={'f28-parity-' + c.id}>{custom ? tr('ws.kb.parity_diff') : (c.keys || []).length ? tr('ws.kb.parity_same') : tr('ws.kb.parity_none')}</span></td>
+                  <td><span className="st" data-testid={'f28-parity-' + c.id}>{custom ? tr('ws.kb.parity_diff') : dk.length ? tr('ws.kb.parity_same') : tr('ws.kb.parity_none')}</span></td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     <button type="button" className="btn sm" data-testid={'f28-change-' + c.id} onClick={() => setEdit({ id: c.id, combo: '' })}>{tr('ws.kb.change')}</button>{' '}
                     {custom ? <button type="button" className="btn sm" data-testid={'f28-reset-' + c.id} onClick={() => km.reset(c.id)}>{tr('ws.kb.reset')}</button> : null}
