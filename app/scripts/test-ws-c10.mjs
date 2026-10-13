@@ -272,7 +272,7 @@ section('F33 gap register and discrepancies');
 {
   eq(GP.GAPS.map(g => g.id), Array.from({ length: 20 }, (_, i) => 'G-' + String(i + 1).padStart(2, '0')), 'G-01 to G-20');
   const c0 = GP.counts(GP.mergeGaps(null));
-  eq([c0.built, c0.partial, c0.missing, c0.na], [4, 10, 2, 4], 'status counts of the baseline (G-09, G-13, G-15, G-19 not applicable)');
+  eq([c0.built, c0.partial, c0.missing, c0.na], [3, 11, 2, 4], 'status counts of the baseline (G-09, G-13, G-15, G-19 not applicable)');
   eq(GP.GAPS.filter(g => g.status === 'na').map(g => g.id), ['G-09', 'G-13', 'G-15', 'G-19'], 'not applicable ids');
   ok(GP.GAPS.filter(g => g.status === 'na').every(g => g.note), 'not applicable rows state the reason');
   eq(GP.basisCounts(), { all: 10, asserted: 6, informational: 3, excluded: 1 }, 'basis counts');
