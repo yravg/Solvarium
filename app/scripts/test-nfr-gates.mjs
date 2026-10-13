@@ -5,8 +5,9 @@
 //     the minute CPM does not depend on the order of the rows in the file, and the Spider engine modules use no clock, random or locale API.
 //  3. budgets: 10k CPM <= 1 s, 100k CPM <= 10 s, a one-activity edit echo <= 50 ms (day grid at 5,000 and Spider minute CPM at 2,000, median),
 //     RCS 5,000 x 100 <= 5 s on the day grid and on the Spider minute levelling.
-//     The Spider edit-echo gate runs at 2,000 activities against the PRD's 50 ms, and at 5,000 against 4x that (the Spider minute CPM has no
-//     incremental kernel yet: a 5,000-activity re-solve takes about 70 ms, so the PRD's 50 ms at 5,000 is NOT met and the output says so). The budgets are
+//     The Spider edit-echo gate runs at 2,000 activities against the PRD's 50 ms, and at 5,000 against 4x that for the full re-solve (about 70 ms: the
+//     PRD's 50 ms is NOT met by a full solve and the output says so). The incremental paths (SCH-014: engine.solveCPMFrom through commitEdit on the day
+//     grid, timeCpm.solveTimeCpmFrom on the Spider profile) are gated at the PRD's 50 ms at 5,000. The budgets are
 //     wall-clock, so they are not part of the OS/Node matrix: that job sets NFR_BUDGETS=off and the single-runner nfr-speed job runs them with NFR_SLACK=3.
 // Usage: node scripts/test-nfr-gates.mjs      (on a slow or loaded machine, NFR_SLACK=3 widens every budget threefold; NFR_BUDGETS=off skips them)
 import { readFileSync } from 'node:fs';
@@ -17,6 +18,8 @@ import * as SP from '../src/io/spider.js';
 import { synthDayProject, runBench } from '../src/workspace/logic/perfMonitor.js';
 import { levelJob, levelOptions } from '../src/analysis/parity/spiderLevel.js';
 import { networkFromSpider, solveTimeCpm } from '../src/analysis/parity/api.js';
+import { solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';
+import { commitEdit } from '../src/state/commit.js';
 import { currentHashes, spiderFixture } from './test-determinism-x.mjs';
 
 let fails = 0;
@@ -66,6 +69,21 @@ else {
   {
     const p = synthDayProject(E, 5000); let k = 0; E.solveCPM(p);
     within('edit echo, day grid 5,000 activities (median of 21)', med(() => { const i = (k++ * 7919) % p.activities.length; E.solveCPM({ ...p, activities: p.activities.map((a, j) => (j === i ? { ...a, dur: a.dur + 1 } : a)) }); }), 50);
+  }
+  {
+    // SCH-014 / W-23: the incremental path of the edit echo, at 5,000 activities, against the PRD's 50 ms
+    const p0 = synthDayProject(E, 5000), n = p0.activities.length;
+    const app = { E, project: p0, baseline: E.solveCPM(p0), order: null, _undo: null, leveled: null, snapUndo() {}, toastUndo() {}, spiderRunOf: () => null, spiderOn: () => false, spiderSyncEdit: (p) => p, stopLoop() {}, setState() {}, parityStale() {}, pushUpdate() {}, spiderLevelRun() {} };
+    let k = 0, bad = 0;
+    const m = med(() => { const i = (k++ * 7919) % n, p = app.project, acts = p.activities.slice(); acts[i] = { ...acts[i], dur: Math.max(1, acts[i].dur + (k % 2 ? 1 : -1)) }; if (!commitEdit(app, 'Edit', { ...p, activities: acts }).ok) bad++; });
+    ok(!bad && app.baseline.incremental, 'the commit path ran the dirty-set solve (incremental marker set, ' + bad + ' refused)');
+    within('SCH-014 edit echo, day grid 5,000 activities, commitEdit incremental (median of 21)', m, 50);
+    const net0 = networkFromSpider(SP.parseSpiderJSON(SP.projectToSpiderJSON(p0, null, { day0: '2024-07-15', hoursPerDay: 8 })), { unit: 1000 }), hour = 3600000 / net0.unit;
+    let prev = solveTimeCpm(net0), cur = net0, j = 0;
+    const ms = med(() => { const i = (j++ * 7919) % n, tasks = cur.tasks.slice(); tasks[i] = { ...tasks[i], dur: Math.max(hour, tasks[i].dur + (j % 2 ? hour : -hour)) }; cur = { ...cur, tasks }; prev = solveTimeCpmFrom(prev, cur); });
+    ok(prev.incremental, 'the Spider re-solve ran the dirty-set pass');
+    within('SCH-014 edit echo, Spider minute CPM with floats, 5,000 activities, solveTimeCpmFrom (median of 21)', ms, 50);
+    console.log('  note SCH-014 at 5,000 activities: day grid commitEdit ' + Math.round(m * 10) / 10 + ' ms, Spider solveTimeCpmFrom ' + Math.round(ms * 10) / 10 + ' ms (net rebuild networkFromSpider and the spiderSummary recompute are outside this figure)');
   }
   {
     const text = SP.projectToSpiderJSON(synthDayProject(E, 2000), null, { day0: '2024-07-15', hoursPerDay: 8 }), src = SP.spiderToProject(text).project.spiderSource;

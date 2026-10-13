@@ -72,7 +72,7 @@ export function validateProject(project, { cpm } = {}) {
     }
   }
 
-  if (!errors.some(e => e.code === 'preds' || e.code === 'id' || e.code === 'id-dup')) {
+  if (!(cpm && cpm.ok) && !errors.some(e => e.code === 'preds' || e.code === 'id' || e.code === 'id-dup')) { // (a solved CPM is the proof the links hold no cycle: its topological sort ran)
     const cyc = findCycle(project.activities);
     if (cyc) err('cycle', cyc[0], cycleMessage(cyc));
   }

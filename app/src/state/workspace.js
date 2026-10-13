@@ -32,7 +32,7 @@ export const workspaceActions = {
     if (why) return { ok: false, error: why };
     if (edited.activities.length > LAZY.rows && edited.activities.length <= LAZY.worker && typeof Worker !== 'undefined') return this.wsCommitBig(edited, label);
     const t0 = now();
-    const cpm = E.solveCPM(edited);
+    const cpm = E.solveCPMFrom && this.baseline ? E.solveCPMFrom(this.baseline, edited) : E.solveCPM(edited); // SCH-014: from the schedule on screen
     const ms = Math.round((now() - t0) * 10) / 10;
     if (!cpm.ok) return { ok: false, error: cpm.error || 'schedule cannot be solved' };
     // auto-recalc off: the diagrams (F55) keep showing the last calculation until the next one; the status bar says "edited"
