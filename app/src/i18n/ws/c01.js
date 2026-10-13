@@ -81,7 +81,7 @@ const S = {
   // F09 Table engine
   'ws.f09.no_project': ['No project is open.', 'Tidak ada proyek yang terbuka.'],
   'ws.f09.view_activities': ['Activities', 'Aktivitas'], 'ws.f09.view_links': ['Links', 'Tautan'], 'ws.f09.view_resources': ['Resources', 'Sumber daya'], 'ws.f09.view_calendars': ['Calendars', 'Kalender'], 'ws.f09.view_assignments': ['Assignments', 'Penugasan'],
-  'ws.f09.view_costComponents': ['Cost components', 'Komponen biaya'], 'ws.f09.view_costCentres': ['Cost centres', 'Pusat biaya'], 'ws.f09.view_materials': ['Materials', 'Material'],
+  'ws.f09.view_costComponents': ['Cost components', 'Komponen biaya'], 'ws.f09.view_costCentres': ['Cost centres', 'Pusat biaya'], 'ws.f09.view_materials': ['Materials', 'Material'], 'ws.f09.view_project': ['Project', 'Proyek'],
   'ws.f09.uc_applied': ['Unit cost applied: money, quantity x unit cost', 'Biaya satuan dipakai: uang, kuantitas x biaya satuan'], 'ws.f09.uc_ignored': ['Unit cost ignored: the quantity before the unit cost', 'Biaya satuan diabaikan: kuantitas sebelum biaya satuan'],
   'ws.f09.uc_applied_mark': ['x uc', 'x bs'], 'ws.f09.uc_ignored_mark': ['qty', 'kuant.'],
   'ws.f09.select_fields': ['Select fields...', 'Pilih isian...'], 'ws.f09.autofit_all': ['Autofit all', 'Paskan semua'], 'ws.f09.fill': ['Fill', 'Isi'], 'ws.f09.search': ['Search / replace', 'Cari / ganti'], 'ws.f09.filter': ['Filter...', 'Filter...'],
