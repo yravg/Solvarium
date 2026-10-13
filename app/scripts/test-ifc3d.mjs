@@ -44,6 +44,12 @@ const wall = [
   near([...s.o, ...s.u, ...s.v, ...s.w], [0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4], 'IfcBoundingBox: corner + dimensions');
 }
 {
+  const circ = [...wall.slice(0, 3), "#50=IFCCIRCLEPROFILEDEF(.AREA.,$,$,1.5);", "#51=IFCEXTRUDEDAREASOLID(#50,$,$,6.);", "#52=IFCSHAPEREPRESENTATION(#99,'Body','SweptSolid',(#51));", "#53=IFCPRODUCTDEFINITIONSHAPE($,$,(#52));", "#54=IFCCOLUMN('g4',$,'Round column',$,$,#12,#53,$);"];
+  const r = readIfc(step(circ)), b = r.boxes[0];
+  ok(r.boxes.length === 1 && r.noGeometry === 0, 'a circle profile extrusion (round column) gets a box', r);
+  near([...b.o, ...b.u, ...b.v, ...b.w], [-1.5, -1.5, 0, 3, 0, 0, 0, 3, 0, 0, 0, 6], 'circle: the square box around the radius, extruded along Z');
+}
+{
   const many = []; for (let i = 0; i < MAX_BOXES + 5; i++) many.push('#' + (100 + i) + "=IFCWALL('g',$,'W" + i + "',$,$,#12,#23,$);");
   const r = readIfc(step([...wall.slice(0, -1), ...many]));
   ok(r.boxes.length === MAX_BOXES && r.truncated === true && r.total === MAX_BOXES + 5, 'boxes are capped at MAX_BOXES and the cut is reported');
