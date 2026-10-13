@@ -2,7 +2,7 @@
 
 Every table of a Spider file (JSON export keys, also what the native .sprj decoder emits) and where it goes in the app. Code: app/src/io/spiderModel.js (`SPIDER_IMPORT_MAP`, one test asserts every key of `sprjKnowledge.js` is listed). Calculated columns (Plan, Total, Pes, Exp, Opt) are never imported; the app recomputes them. Resource costs are not copied into F32 entries (the rate card already carries them).
 
-Totals: 20 schedule, 40 imported into models (31 + layouts, users, accessRights, accessRightsCont, areas, areasParams, pbs, pbsCont, pbsObjects), 101 parked. Test: `test:spider-import-tables`.
+Totals: 20 schedule, 41 imported into models (31 + layouts, users, accessRights, accessRightsCont, areas, areasParams, pbs, pbsCont, pbsObjects, actionsLog), 104 parked (the 161 Spider JSON keys plus actionsLog, structure_3, structure_5 and structure_6, the four tables only the .sprj decoder fills). The real-file gate of the test fails when the decoder fills a table that is not in this map; its INFO line lists the parked tables that hold rows in the 159-file probe pack (reports 159, printTemplates 159, structure_5 / structure_6 155, assignsResourcesSkills 10, teamsCosts 7, trendsProbability, wbsMaterials, obsMaterials, monteCarlo, teamsMaterials 4 each). Test: `test:spider-import-tables`.
 
 ## Schedule (already imported before this work)
 
@@ -69,6 +69,7 @@ Totals: 20 schedule, 40 imported into models (31 + layouts, users, accessRights,
 | pbsCont | F75 PBS nodes nested by Level (UNVERIFIED shape) |
 | pbsObjects | F75 programme members: project code under its PBS node, no schedule file bound, so each reads as a failed row until the planner binds one (UNVERIFIED shape) |
 | teams | F51 teams |
+| actionsLog | F31 `spiderLog` (time as ISO, person, action): Spider's change log kept as read-only history, the newest 500 rows (ASSUMED newest first, as the .sprj stores it; 4 probe files, 44 rows in the road project), a warning counts the rest. Nothing replays it |
 | performance | F34 performance archive: one period per input time, activity rows only (volume, work load, actual cost); F46 reads it as actual cost |
 | layouts | F72 Time x Location layouts (code and name only; PRD 18.13, shape assumed) |
 
@@ -94,8 +95,7 @@ Other details: `costs` -> F32 components (id sp_<code>, basis fixed, unit cost =
 | assignsResourcesMultsMaterials | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | assignsResourcesMultsMatSets | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | assignsResourcesMultsCenters | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
-| structure_5, structure_6 | unnamed structure tables the .sprj decoder carries (one root row: Code, Name, Calen; present in 155 of the 159 probe-pack files); the planner screens do not read them; kept in the carried file for a lossless re-export |
-| actionsLog | Spider change log (4 of 159 files, shape not learned); not imported, kept in the carried file |
+| structure_3, structure_5, structure_6 | the structure tables (kind 118) of a .sprj that are not the WBS, OBS, MBS or RBS (one root row: Code, Name, Calen; structure_3 in 159 of the 159 probe-pack files, root `Project 1`; structure_5 in 116; structure_6 in 155). The decoder names a kind-118 table by position for the first two (WBS, OBS) and by the root name for the others: `All materials` is `mbsCont`, `All risks` is `rbsCont` (the RBS root, equal to Spider's own `rbs_cont` row in all 36 probes with an export; test-sprj-structures.mjs). Their meaning is not learned, so no window reads them; kept in the carried file |
 | assignsResourcesSkillsCosts | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | assignsResourcesSkillsMaterials | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | assignsResourcesSkillsMatSets | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
@@ -196,7 +196,7 @@ The parity PRD lists Spider's internal table names as "parked"; the JSON export 
 
 Still parked, on purpose: `monteCarlo` (10,000 sample rows per run: ObjCode, StructCode, DurPlanD, f_InArea) and `trendsProbability` / `trendsVariance` (heads only: f_UniId, Code, Name) are results of Spider's own run. F43 / F60 keep a stored run per saved version (`risk-result`, stamped with the schedule it ran on) and F62 builds its trend from those versions, so a loaded Spider run would carry a stamp that matches no day-grid schedule. `types`, `risks`, `triggers` hold no rows in any export we have (columns unknown). The 10,000 samples are a ready reference distribution for a future Monte Carlo parity card.
 
-Found on a real .sprj (a road project with an enumerable user field): the decoder read binary table-column bytes as enumerated values, the F49 piece went over the 400,000 character guard and the whole user-field model was dropped. `spiderModel.js` now skips an enumerated value that holds control characters or is longer than 200 characters and warns with the count (ASSUMED rule; the decoder itself is unchanged, its enum scan in `parseDictionaries` has no end marker for that file).
+Found on a real .sprj (a road project with an enumerable user field): the decoder read binary table-column bytes as enumerated values, the F49 piece went over the 400,000 character guard and the whole user-field model was dropped. `spiderModel.js` now skips an enumerated value that holds control characters or is longer than 200 characters and warns with the count (ASSUMED rule; the decoder itself is unchanged, its enum scan in `parseDictionaries` has no end marker for that file). Decoder side (13 Oct 2026, round 2): `sprj.js` `parseDictionaries` no longer runs past a missing `ff ff ff 7f` end marker; it stops at the first value with control characters (binary table data or the next entry) and keeps the clean values read so far. The defect file is an owner file (not in the probe pack, not readable offline here): none of the 345 readable .sprj has an entry without its marker and all 345 decode byte-identical before and after, so the guard is proven on a hand-built shape only (`test:sprj-enum-scan`).
 
 ## Native .sprj decoder: what it reads, 10 Oct 2026
 

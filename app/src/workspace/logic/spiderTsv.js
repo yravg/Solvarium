@@ -7,6 +7,7 @@ import { safeUnzip } from '../../io/safeZip.js';
 import { spiderToProject, formatSpiderDate, parseSpiderDate, projectToSpiderJSON, parseSpiderJSON, KEEP_COLS } from '../../io/spider.js';
 import { SPIDER_TABLES, TABLE_JSON, JSON_TABLE, MAPPED, MODEL_TABLES, MINIMAL_SET, tableInfo, tableStatus } from './spiderSchema.js';
 import { spiderOrder } from './spiderColumns.js';
+import { modelTables, mergeByCode } from './spiderTsvModel.js';
 
 export const CARRY_MAX_CHARS = 1200000; // the carry is saved with every version (browser storage): above this only the report is kept
 const DATE_RE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/;
@@ -287,13 +288,14 @@ export function projectToTsv(project, opts = {}) {
     if (carry.dateOrder !== order) reorder(tables, carry.dateOrder, order); // carried cells hold the carry's own order
   } else if (sp) {
     source = 'spider-source'; tables = spiderJsonToTables(sp, order);
-    warnings.push('This project did not come from a table set: the tables hold only the columns Solvarium keeps from the Spider file, and the cost, material and structure tables (cost, oper_cost, res_cost, mat, obs, rbs, mbs ...) are not written.');
+    warnings.push('This project did not come from a table set: the tables hold only the columns Solvarium keeps from the Spider file; the cost, material and structure tables are written from the cost, material and structure models (input columns only).');
   } else {
     source = 'day-grid';
     const json = parseSpiderJSON(projectToSpiderJSON(project, null, { bom: false, day0: project.startDate }));
     tables = spiderJsonToTables(json, order);
     warnings.push('The day-grid project is written as a Spider table set (durations in hours, one shift a day): Spider-only attributes do not exist in it.');
   }
+  if (!carry) { const m = modelTables(project); for (const [n, t] of Object.entries(m.tables)) if (!tables[n] || !tables[n].rows.length) tables[n] = t; else if (n === 'obs_cont') tables[n] = mergeByCode(n, tables[n], t); warnings.push(...m.warnings); } // cost, material and structure tables from the models (EXP-001)
   const names = opts.minimal ? MINIMAL_SET : Object.keys(tables).sort((a, b) => (MINIMAL_SET.indexOf(a) < 0 ? 99 : MINIMAL_SET.indexOf(a)) - (MINIMAL_SET.indexOf(b) < 0 ? 99 : MINIMAL_SET.indexOf(b)) || a.localeCompare(b));
   // a carried set is written back with the files it came with (no empty tables added); any other source gets the minimal set filled in
   const all = opts.minimal || carry ? names : [...new Set([...names, ...MINIMAL_SET])];
