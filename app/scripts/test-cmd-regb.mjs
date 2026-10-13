@@ -229,6 +229,42 @@ await t('structures: PROJSTRUCTCREATECODES / PROJSTRUCTUPDATECODES (structure by
   }
 });
 
+// ---------------------------------------------------------------- spend report: the other row sets (ASSUMED layouts; the numbers come from the engine verified on MAT01)
+await t('spend report: PROJMAKESPENDREPOPER / PHASE / OBS / RES and PROJSETSPENDREPPAR', () => {
+  for (const n of ['PROJMAKESPENDREPOPER', 'PROJMAKESPENDREPPHASE', 'PROJMAKESPENDREPOBS', 'PROJMAKESPENDREPRES', 'PROJSETSPENDREPPAR']) ok(entryOf(n).status !== 'unsupported', n + ' is bound');
+  const rep = (make) => { const g = go(memFs(), 'PROJSETSPENDREPRESET ();\nPROJSETSPENDREPCOMMON (DurSum, WorkLoadSum);\nPROJSETSPENDREP (PERIOD : DAY);\n' + make, { project: strP() }), d = curDoc(g.s); return { g, tab: d && docTable(d), codes: d ? docTable(d).rows.map(r => r[0]) : [] }; };
+  const days = (tab, row, col) => tab.rows[row].slice(2).filter((v, i) => tab.cols[i + 2].endsWith(col) && v !== '').length;
+  let r = rep('PROJMAKESPENDREPOPER (A, D);');
+  ok(r.g.r.exit === 0, 'OPER runs ' + (r.g.r.exit ? why(r.g.r) : '')); eq(r.codes, ['A', 'R', 'D'], 'OPER: a row per activity, with the assignment rows of that activity');
+  if (r.tab) eq([days(r.tab, 0, '_DurSum'), days(r.tab, 2, '_DurSum')], [5, 5], 'A and D each occupy their 5 working days');
+  r = rep('PROJMAKESPENDREPRES (R);'); eq(r.codes, ['R'], 'RES: a row per resource'); if (r.tab) eq(days(r.tab, 0, '_WorkLoadSum'), 5, 'R works on A for 5 days');
+  r = rep('PROJMAKESPENDREPPHASE (2, 1.1, struct_main);'); eq(r.codes, ['2', '1.1', 'C'], 'PHASE: the chosen phases, each with its activities');
+  r = rep('PROJMAKESPENDREPOBS (struct_obs1);'); eq(r.codes, ['OBS1', 'A', 'R', 'B', 'OBS2'], 'OBS: the nodes of the OBS with their activities');
+  for (const [sc, re, m] of [['PROJMAKESPENDREPOBS (struct_main);', /is a WBS, not OBS/, 'OBS on the WBS'], ['PROJMAKESPENDREPOPER (ZZ);', /no activity ZZ/, 'an activity that is not there'], ['PROJMAKESPENDREPRES (ZZ);', /no resource ZZ/, 'a resource that is not there'],
+    ['PROJMAKESPENDREPPHASE (9, struct_main);', /no group 9/, 'a phase that is not there'], ['PROJMAKESPENDREPOPER ();', /at least one/, 'no code at all']]) {
+    const e = rep(sc); ok(e.g.r.exit === 2 && re.test(lastLog(e.g.r).message), m + ' is an error' + (e.g.r.exit === 2 ? '' : ' [exit ' + e.g.r.exit + ']'));
+  }
+  // PROJSETSPENDREPPAR sets the same parameters one by one
+  const viaPar = go(memFs(), 'PROJSETSPENDREPRESET ();\nPROJSETSPENDREPPAR (COMMON : DurSum, RES : R);\nPROJSETSPENDREP (PERIOD : DAY);\nPROJMAKESPENDREPOPER (A);', { project: strP() });
+  const viaSet = go(memFs(), 'PROJSETSPENDREPRESET ();\nPROJSETSPENDREPCOMMON (DurSum);\nPROJSETSPENDREPRES (R);\nPROJSETSPENDREP (PERIOD : DAY);\nPROJMAKESPENDREPOPER (A);', { project: strP() });
+  ok(viaPar.r.exit === 0 && JSON.stringify(docTable(curDoc(viaPar.s))) === JSON.stringify(docTable(curDoc(viaSet.s))), 'PAR (COMMON, RES) gives the table of the single commands ' + (viaPar.r.exit ? why(viaPar.r) : ''));
+  const w = go(memFs(), 'PROJSETSPENDREPPAR (BASELINE : x);', { project: strP() }); ok(w.r.exit === 1 && /BASELINE/.test(lastLog(w.r).warnings.join(' ')), 'a PAR key the report does not use is a warning');
+});
+
+await t('PROJIMPORTFACT reads the performance archive of another project version', () => {
+  ok(entryOf('PROJIMPORTFACT').status !== 'unsupported', 'PROJIMPORTFACT is bound');
+  const per = (id, start) => ({ id, start, finish: start, fromVer: null, toVer: null, rows: [{ id: 'A', volDone: 1 }] });
+  const withArchive = (p, archive) => ({ ...p, ext: { ...(p.ext || {}), F34: { plan: {}, input: { periodEnd: '', volMode: 'cum', ids: [], rows: {} }, archive } } });
+  const fs = memFs(); saved(fs, 'SRC', 1, withArchive(chain(), [per(1, '2024-07-15'), per(2, '2024-07-22')]));
+  let g = go(fs, 'PROJIMPORTFACT (SRC, 1, storage);', { project: withArchive(chain(), [per(1, '2024-07-15')]) });
+  const arch = g.s.state.project.ext.F34.archive;
+  ok(g.r.exit === 0 && arch.length === 2 && arch.map(x => x.start).join() === '2024-07-15,2024-07-22' && arch.map(x => x.id).join() === '1,2', 'periods the open project does not have are added, the ones it has are kept ' + (g.r.exit ? why(g.r) : ''));
+  g = go(fs, 'PROJIMPORTFACT (SRC, 1, storage);'); ok(g.r.exit === 0 && g.s.state.project.ext.F34.archive.length === 2, 'a project without an archive takes the archive of the source');
+  g = go(fs, 'PROJIMPORTFACT (SRC, 1, storage);\nPROJIMPORTFACT (SRC, 1, storage);'); ok(g.s.state.project.ext.F34.archive.length === 2, 'importing twice adds nothing');
+  fails2(fs, 'PROJIMPORTFACT (NOPE, 1, storage);', /not found/, 'a project that is not there is an error');
+  saved(fs, 'EMPTY', 1, chain()); g = go(fs, 'PROJIMPORTFACT (EMPTY, 1, storage);'); ok(g.r.exit === 1 && /no performance archive/.test(lastLog(g.r).warnings.join(' ')), 'a source without an archive is a warning');
+});
+
 console.log(`
 ${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
