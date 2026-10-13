@@ -47,7 +47,7 @@ export async function checkLicence(token, { machine, now = Date.now(), publicKey
       const res = await fetchFn('/api/licence/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: t, machine }) });
       const j = res && res.ok ? await res.json() : null;
       if (j && typeof j.ok === 'boolean' && (j.ok ? typeof j.edition === 'string' : typeof j.code === 'string')) return { ...j, via: 'server' };
-    } catch { /* no server: check on this device */ }
+    } catch (e) { bestEffort('licence: no server, check on this device')(e); }
   }
   return { ...(await verifyLicence(t, publicKey, { now, machine })), via: 'device' };
 }

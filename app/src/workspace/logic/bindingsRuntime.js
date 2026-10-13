@@ -14,6 +14,7 @@ import { bindingsOf, rank, createGuard, fire } from './bindingsCore.js';
 import { runProposal } from './scriptBindings.js';
 import { visibleScripts } from './scriptLib.js';
 import { demoFs } from './cmdDemo.js';
+import { bestEffort } from '../../util/safe.js';
 addStrings(sbind);
 
 const guard = createGuard();
@@ -21,7 +22,7 @@ const pending = [], subs = new Set();
 /** proposals waiting for Accept (one per binding), newest last; the Bindings tab lists them */
 export const pendingList = () => pending.slice();
 export const subscribe = (f) => { subs.add(f); return () => subs.delete(f); };
-const notify = () => subs.forEach(f => { try { f(); } catch { /* a bad listener never breaks the others */ } });
+const notify = () => subs.forEach(f => { try { f(); } catch (e) { bestEffort('a bad listener never breaks the others')(e); } });
 export const dropPending = (id) => { const i = pending.findIndex(p => p.id === id); if (i >= 0) { pending.splice(i, 1); notify(); } };
 
 /** the scripts a binding can pick: project scripts, then the signed-in user's */

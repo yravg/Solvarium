@@ -4,6 +4,7 @@
 import React from 'react';
 import * as AC from '../logic/access.js';
 import * as DP from '../logic/distPack.js';
+import { bestEffort } from '../../util/safe.js';
 import { CHANNELS } from '../logic/measure.js';
 import { Chip, Btn, Sec, Row, download } from './c11kit.jsx';
 import { nodeName } from './F74Areas.jsx';
@@ -45,7 +46,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
   const refused = good.flatMap((r, fi) => r.check.rows.filter(x => x.why === 'no_write').map(x => ({ ...x, who: r.pkg.user.name, fi })));
 
   const pickDir = async (which) => {
-    try { const h = await window.showDirectoryPicker({ mode: which === 'out' ? 'readwrite' : 'read' }); dirs[which] = h; setNames(n => ({ ...n, [which]: h.name })); setRes(null); } catch { /* the person closed the picker */ }
+    try { const h = await window.showDirectoryPicker({ mode: which === 'out' ? 'readwrite' : 'read' }); dirs[which] = h; setNames(n => ({ ...n, [which]: h.name })); setRes(null); } catch (e) { bestEffort('the person closed the picker')(e); }
   };
   const write = async () => {
     const ids = chosen('sent', dist); if (!ids.length || prog) return;
