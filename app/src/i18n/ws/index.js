@@ -17,5 +17,6 @@ import uiaMenu from './uiaMenu.js';
 import srisk from './srisk.js';
 import sscript from './sscript.js';
 import sproject from './sproject.js';
-const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock, undosave, ugg, uiaMenu, srisk, sscript, sproject];
+import edshell from './edshell.js';
+const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock, undosave, ugg, uiaMenu, srisk, sscript, sproject, edshell];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

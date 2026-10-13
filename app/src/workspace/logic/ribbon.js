@@ -3,6 +3,7 @@
 //   item = { key, label, icon, tip, hint?, act?, onClick?, testid?, on?, disabled?, reason?, special?: 'undo' | 'redo' | 'save' | 'dock' }
 import { GROUPS, GO_KEYS, groupOf } from './headerNav.js';
 import { canOpen, CATEGORIES } from '../registry.js';
+import { lockOf } from './editions.js';
 import { CALC, buildMenuBar } from './menuBar.js';
 import { AREAS } from '../../analysis/context.js';
 
@@ -73,6 +74,7 @@ export function ribbonModel(gid, ctx, tabs) {
     const base = { key: 'f:' + id, label: SHORT.has(id) ? t('ws.rb.s_' + id) : name, icon: FEATURE_ICON[id] || 'fx', tip: name, act: { do: 'open', id }, testid: 'rb-f-' + id };
     if (!f) return { ...base, disabled: true, reason: t('ws.shell.not_available') };
     const ok = canOpen(f, ctx.role);
+    if (ok.edition) { const lk = lockOf(id, name); if (lk) return { ...base, locked: lk.tag, tip: lk.tip, reason: lk.tip }; } // E-01: stays focusable, Enter opens the locked screen
     return ok.ok ? base : { ...base, disabled: true, reason: ok.reason };
   };
   let bar = null;

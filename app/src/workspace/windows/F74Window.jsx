@@ -10,11 +10,14 @@ import { TOKEN_RULES } from '../logic/hostedApi.js';
 import { dayOfIso, isoOfDay } from '../logic/projectEdit.js';
 import * as AC from '../logic/access.js';
 import * as XC from '../logic/exportCrypt.js';
+import * as LG from '../logic/loginGate.js';
 import * as VM from '../logic/viewerMode.js';
 import { useViewOnly } from '../shell/ViewerBanner.jsx';
 import { Groups, Team } from './F74Team.jsx';
 import { Fld, Notices } from './F74Notices.jsx';
-import { Areas, Distribution } from './F74Areas.jsx';
+import { Areas } from './F74Areas.jsx';
+import { Distribution } from './F74Distribute.jsx';
+import { GrantImport } from './F74Grants.jsx';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Check, download, copyText } from './c11kit.jsx';
 
 const DAY0 = Date.UTC(2024, 6, 15);
@@ -41,6 +44,9 @@ export default function F74Window({ api, props }) {
   const actorId = actor ? actor.id : '';
   const viewing = useViewOnly();
   const [passIn, setPassIn] = React.useState(''), [passRev, setPassRev] = React.useState(0), [passMsg, setPassMsg] = React.useState(null);
+  const [recv, setRecv] = React.useState([]); // E-06: returned files read on the Distribution tab, kept while you look at other tabs
+  const [grantOpen, setGrantOpen] = React.useState(false); // E-08: grants from a CSV file
+  const [pwUser, setPwUser] = React.useState(''), [pwIn, setPwIn] = React.useState(''); // E-05: the sign-in passphrase of a user (Admin only)
 
   const save = (r, label) => {
     if (!r.ok) { setMsg({ ok: false, status: r.status, text: r.error || r.reason }); return false; }
@@ -49,6 +55,13 @@ export default function F74Window({ api, props }) {
   const isAdm = !!actor && actor.role === 'admin';
   const edit = (uid, patch) => save(AC.setUserField(org, uid, patch, actorId), t('ws.w66.l_field'));
   const store = (o, label) => save({ ok: true, org: o }, label);
+  const pwTarget = org ? (org.users.find(u => u.id === pwUser) || org.users[0] || {}).id : '';
+  const setPw = async () => {
+    if (pwIn.length < LG.MIN_PASS) { setMsg({ ok: false, status: 400, text: api.t('ws.login.e_short', { n: LG.MIN_PASS }) }); return; }
+    const rec = await LG.makePass(pwIn), cur = (api.ext('F74') || {}).org || org; // hashing is async: write on the organisation as it is now
+    if (save(AC.setUserPass(cur, pwTarget, rec, actorId), api.t('ws.login.l_set'))) setPwIn('');
+  };
+  const clearPw = () => save(AC.setUserPass((api.ext('F74') || {}).org || org, pwTarget, null, actorId), api.t('ws.login.l_clear'));
   const loadDemo = () => { store(AC.demoOrg(), t('f74_l_demo')); setBy('u1'); };
   const createOrg = () => { const o = AC.newOrg(orgName); o.users = [{ id: 'u1', name: 'Me', email: '', role: 'admin' }]; store(o, t('f74_l_create')); setBy('u1'); };
 
@@ -156,7 +169,7 @@ export default function F74Window({ api, props }) {
 
             {tab === 'users' ? (
               <Sec title={t('f74_users')} testid="f74-users">
-                <table className="c11-tbl" data-testid="f74-user-table"><thead><tr><th>{t('f74_c_code')}</th><th>{t('f74_c_name')}</th><th>{t('f74_c_role')}</th><th>{t('f74_c_email')}</th><th>{t('f74_c_addr')}</th><th>{t('f74_c_notify')}</th><th>{t('ws.w66.c_whole')}</th><th>{t('ws.w66.c_in')}</th><th>{t('ws.w66.c_out')}</th><th>{t('f74_c_folder')}</th><th>{t('ws.w66.c_sent')}</th><th>{t('ws.w66.c_recv')}</th><th>{t('f74_c_dist')}</th><th>{t('f74_c_access')}</th></tr></thead>
+                <table className="c11-tbl" data-testid="f74-user-table"><thead><tr><th>{t('f74_c_code')}</th><th>{t('f74_c_name')}</th><th>{t('f74_c_role')}</th><th>{t('f74_c_email')}</th><th>{t('f74_c_addr')}</th><th>{t('f74_c_notify')}</th><th>{t('ws.w66.c_whole')}</th><th>{t('ws.w66.c_in')}</th><th>{t('ws.w66.c_out')}</th><th>{t('f74_c_folder')}</th><th>{t('ws.w66.c_sent')}</th><th>{t('ws.w66.c_recv')}</th><th>{t('f74_c_dist')}</th><th>{t('f74_c_access')}</th><th>{api.t('ws.login.c_pass')}</th></tr></thead>
                   <tbody>{org.users.map(u => {
                     const dom = (org.security.allowedDomains || []), inn = u.email && dom.length ? dom.includes(u.email.split('@')[1].toLowerCase()) : null;
                     return (
@@ -174,16 +187,27 @@ export default function F74Window({ api, props }) {
                         <td><Fld value={u.lastReceived} commit={v => edit(u.id, { lastReceived: v })} disabled={!isAdm} label={t('ws.w66.c_recv')} testid={'f74-lastrecv-' + u.id} width={130} placeholder={t('ws.w66.stamp_ph')} /></td>
                         <td className="c11-mono">{lastOf(org.mail, m => m.user === u.id)}</td>
                         <td className="c11-mono">{lastOf(org.audit, r => r.user === u.id)}</td>
+                        <td><Chip kind={u.pass ? 'good' : 'na'} testid={'f74-pass-' + u.id}>{api.t(u.pass ? 'ws.login.p_set' : 'ws.login.p_none')}</Chip></td>
                       </tr>);
                   })}</tbody></table>
                 <div className="c11-note">{t('f74_users_note')}</div>
+                <Sec title={api.t('ws.login.pw_h')} testid="f74-pw">
+                  <Row><Lab label={api.t('ws.login.pw_user')}><select value={pwTarget} onChange={e => setPwUser(e.target.value)} disabled={!isAdm} data-testid="f74-pw-user">{org.users.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Lab>
+                    <Lab label={api.t('ws.login.pw_in')}><input type="password" value={pwIn} onChange={e => setPwIn(e.target.value)} autoComplete="new-password" disabled={!isAdm} data-testid="f74-pw-in" /></Lab>
+                    <Btn kind="primary" onClick={setPw} disabled={!isAdm || !pwIn} testid="f74-pw-set">{api.t('ws.login.pw_set')}</Btn>
+                    <Btn onClick={clearPw} disabled={!isAdm || !((org.users.find(u => u.id === pwTarget) || {}).pass)} testid="f74-pw-clear">{api.t('ws.login.pw_clear')}</Btn></Row>
+                  <div className="c11-note">{api.t('ws.login.pw_note')}</div>
+                  {org.users.filter(u => u.role === 'admin').length < org.security.minAdmins ? <div className="c11-note" data-testid="f74-pw-admins">{api.t('ws.login.pw_admins', { n: org.users.filter(u => u.role === 'admin').length, min: org.security.minAdmins })}</div> : null}
+                </Sec>
                 <div className="c11-note">{t('ws.w66.users_note')}</div>
               </Sec>) : null}
 
             {tab === 'access' ? (
               <Sec title={t('f74_access')} testid="f74-access" right={<label className="c11-lab" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><span>{t('f74_node')}</span>
-                <select value={node} onChange={e => setNode(e.target.value)} data-testid="f74-node"><option value="*">{t('f74_all_nodes')}</option>{nodes.map(n => <option key={n} value={n}>{n}</option>)}</select></label>}>
+                <select value={node} onChange={e => setNode(e.target.value)} data-testid="f74-node"><option value="*">{t('f74_all_nodes')}</option>{nodes.map(n => <option key={n} value={n}>{n}</option>)}</select>
+                <Btn onClick={() => setGrantOpen(o => !o)} disabled={!isAdm} testid="f74-grant-open" aria-expanded={grantOpen} title={isAdm ? api.t('ws.grant.open_tip') : api.t('ws.grant.admin_only')}>{api.t('ws.grant.open')}</Btn></label>}>
                 <div className="c11-note">{t('f74_access_note')}</div>
+                {grantOpen ? <GrantImport api={api} org={org} nodes={nodes} actorId={actorId} isAdm={isAdm} store={store} onClose={() => setGrantOpen(false)} /> : null}
                 <table className="c11-tbl" data-testid="f74-matrix"><thead><tr><th>{t('f74_c_name')}</th>{AC.GROUPS.map(g => <th key={g}>{t('f74_g_' + g)}</th>)}<th /></tr></thead>
                   <tbody>{mx.map(r => (
                     <tr key={r.user} data-testid={'f74-mrow-' + r.user}><td>{r.name} <span className="c11-note">({r.role})</span></td>
@@ -194,7 +218,7 @@ export default function F74Window({ api, props }) {
               </Sec>) : null}
 
             {tab === 'groups' ? <Groups api={api} org={org} actorId={actorId} save={save} nodes={nodes} /> : null}
-            {tab === 'dist' ? <Distribution org={org} project={project} actorId={actorId} save={save} isAdm={isAdm} t={api.t} /> : null}
+            {tab === 'dist' ? <Distribution api={api} org={org} project={project} actorId={actorId} save={save} isAdm={isAdm} canSend={isAdm || (!!actor && actor.role === 'planner')} t={api.t} recv={recv} setRecv={setRecv} goUsers={() => setTab('users')} /> : null}
             {tab === 'areas' ? <Areas org={org} project={project} actorId={actorId} save={save} isAdm={isAdm} t={api.t} /> : null}
             {tab === 'team' ? <Team api={api} /> : null}
 

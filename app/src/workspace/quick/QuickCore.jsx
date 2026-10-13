@@ -104,7 +104,7 @@ export default function QuickAccess({ app, v }) {
       }
       const list = build(), hit = (K.bindingIndex(list, keymap).get(combo) || [])[0];
       if (!hit || hit.owner || (!hit.run && (matchShellKey(e) || (e.target && e.target.closest && e.target.closest('[data-ws-gid], [data-ws-harness]'))))) return; // a not-available command (Spider's Shift+Alt+1 level, Ctrl+W autofit) never takes a key the window host runs (Alt+Shift+1 opens a header group) or a focused window handles (F09 Ctrl+W)
-      const own = e.target && e.target.closest && (e.target.closest('[data-testid="f71"]') ? ['F10'] : e.target.closest('[data-testid="f21-keys"]') ? ['Alt+Ins', 'Ctrl+Alt+Ins'] : e.target.closest('[data-testid="f24"]') ? ['Alt+C'] : e.target.closest('[data-testid="f14-root"]') ? ['Ctrl+F8'] : e.target.closest('[data-testid="f11-root"]') ? ['Ctrl+S'] : e.target.closest('[data-testid="f10"]') ? ['F8', 'F9', 'Ctrl+F8', 'Ctrl+F9'] : e.target.closest('[data-testid^="gt-bar-"]') ? ['Shift+F10', 'Enter', 'Ctrl+D', 'Ctrl+X', 'Ctrl+V'] : null);
+      const own = e.target && e.target.closest && (e.target.closest('[data-testid="f71"]') ? ['F10'] : e.target.closest('[data-testid="f21-keys"], [data-testid="pbs-table-tab"]') ? ['Alt+Ins', 'Ctrl+Alt+Ins'] : e.target.closest('[data-testid="f24"]') ? ['Alt+C'] : e.target.closest('[data-testid="f14-root"]') ? ['Ctrl+F8'] : e.target.closest('[data-testid="f11-root"]') ? ['Ctrl+S'] : e.target.closest('[data-testid="f10"]') ? ['F8', 'F9', 'Ctrl+F8', 'Ctrl+F9'] : e.target.closest('[data-testid^="gt-bar-"]') ? ['Shift+F10', 'Enter', 'Ctrl+D', 'Ctrl+X', 'Ctrl+V'] : null);
       if (own && own.includes(combo)) return; // the phase window (F21: Alt+Ins, Ctrl+Alt+Ins), the script editor (F10), the calculation report (F8 / F9) and a focused Gantt bar (Shift+F10, Enter opens Properties, Ctrl+D / X / V) run these keys themselves, with their own progress toast
       if (hit.plainOnly) {
         const el = document.activeElement, idle = !el || el === document.body || (el.closest && !!el.closest('[data-testid="gantt-scroll"]') && !K.isTypingTarget(el));
@@ -219,7 +219,7 @@ export default function QuickAccess({ app, v }) {
   useEffect(() => { if (!qs.note) return undefined; const t = setTimeout(() => getQuick().undoNote(null), 9000); return () => clearTimeout(t); }, [qs.note]);
   useEffect(() => {
     // only on a workspace with nothing open: a role change in a busy workspace locks the layout (above) but moves nothing
-    if (!ready || effRole !== 'viewer' || Object.keys((app.state.ws && app.state.ws.wins) || {}).length) return;
+    if (!ready || effRole !== 'viewer' || app.state.tab === 'projects' || Object.keys((app.state.ws && app.state.ws.wins) || {}).length) return; // Projects home is no project to arrange (E-05: sign-out lands there as a viewer)
     let done = false; try { done = !!sessionStorage.getItem('airl.ws.U09.viewer'); sessionStorage.setItem('airl.ws.U09.viewer', '1'); } catch (e) { bestEffort('no session storage: apply once per mount')(e); }
     if (!done && app.wsApi().prefs('U09').get('active', null) !== 'viewer') applyBuiltin(app, 'viewer');
   }, [ready, effRole]);
