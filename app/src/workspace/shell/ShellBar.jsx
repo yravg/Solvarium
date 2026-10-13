@@ -11,6 +11,7 @@ import { usePanels } from './adapter.js';
 import { runAct } from './barActions.js';
 import { LayoutChip } from '../ShellChrome.jsx';
 import * as D from '../logic/dock.js';
+import { saveRefusal } from '../logic/editions.js';
 
 export function ctxOf(app, v, P) {
   const ws = app.state.ws || D.emptyWs(), reg = new Map(((app._wsFeatureList && app._wsFeatureList.length ? app._wsFeatureList : FEATURES) || []).concat(app._wsExtra || []).map(f => [f.id, f]));
@@ -18,7 +19,7 @@ export function ctxOf(app, v, P) {
   try { const i = app.histInfo ? app.histInfo() : null; if (i) h = { canUndo: !!i.canUndo || !!app._undo, canRedo: !!i.canRedo }; } catch { /* history not ready */ }
   const p = P.all();
   return {
-    t: tr, features: reg, nameOf: (id) => (reg.get(id) ? reg.get(id).name : (app.wsFeatureName ? app.wsFeatureName(id) : id)), role: app.wsRole(), ...h, fillCell: app.gtFillReady && app.gtFillReady(),
+    t: tr, features: reg, nameOf: (id) => (reg.get(id) ? reg.get(id).name : (app.wsFeatureName ? app.wsFeatureName(id) : id)), role: app.wsRole(), ...h, fillCell: app.gtFillReady && app.gtFillReady(), saveOff: saveRefusal(app.project),
     windows: D.visibleOrder(ws).map(k => ({ key: k, id: ws.wins[k].id, name: app.wsFeatureName(ws.wins[k].id), on: ws.focus === k })),
     panels: { nav: p.nav.open && !p.nav.folded, insp: p.insp.open, bottom: p.bottom.open, status: ws.panels.status !== false, max: !!p.header.max }, tab: app.state.tab, focusKey: ws.focus,
   };
