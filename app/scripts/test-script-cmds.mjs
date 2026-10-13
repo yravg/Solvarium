@@ -7,6 +7,7 @@ import * as E from '../src/engine/engine.js';
 import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';
 import { entryOf } from '../src/workspace/logic/cmdRegistry.js';
 import { reviveProject } from '../src/projects/store.js';
+import { rcsLevelExtras } from '../src/workspace/logic/calcOptions.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); c ? passes++ : fails++; };
@@ -327,7 +328,7 @@ await t('PROJSETSCHED: PRIORPHASE, PRIOROPER, MINPARALL, PREVVER reach the Spide
   const none = levelled(spSess(true), 'PROJSETSCHED (PRIORPHASE : Y);');
   ok(none.r.exit === 1 && /PRIORPHASE/.test(msg(none.r)) && none.run.links[0].pred === 'B', 'no phase has a priority: the run says so and levels as usual');
   const op = levelled(spSess(true), 'PROJSETSCHED (PRIOROPER : Y, MINPARALL : Y);');
-  eq([op.run.options.priorityModel, op.run.options.minimizeParallel], [{ effective: true }, true], 'PRIOROPER : Y is the effective-priority model, MINPARALL : Y minimises parallel work');
+  eq([op.run.options.priorityModel, op.run.options.minimizeParallel], [{ first: true }, true], 'PRIOROPER : Y is priorityModel.first (as the F18 box), MINPARALL : Y minimises parallel work');
   // PREVVER: the order of the previous levelling is kept, although the options now say B first
   const s = spSess(true, phased);
   s.run('PROJSETSCHED (PRIORPHASE : Y);\nPROJCALCSCHEDRES ();');
@@ -353,6 +354,11 @@ await t('PROJSETSCHED: PRIOR defaults to AlapStart (RSC03), PRIOROPER : N ignore
   eq([pl('').run.links.map(l => l.pred + '>' + l.succ), pl('PROJSETSCHED (PRIOROPER : Y);').run.links.map(l => l.pred + '>' + l.succ)], [['B>A'], ['B>A']], 'Prior 10 before Prior 1, with PRIOROPER : Y and without the key');
   const off = pl('PROJSETSCHED (PRIOROPER : N);');
   eq([off.run.links.map(l => l.pred + '>' + l.succ), off.run.options.ignorePrior, off.r.exit], [['A>B'], true, 0], 'PRIOROPER : N: the Prior column is ignored, A first (probe RSC31)');
+  // P (4 h) > A (8 h, Prior 9); B (8 h) free; A and B share R2; Start field: B first. PRIOROPER Y = `first` (the F18 box, harness-proved on Bridge / RSC02 / RSC30): A's propagated Prior outranks the field
+  const fst = { acts: [act('P', 4), act('A', 8, { Prior: '9' }), act('B', 8)], links: [link('P', 'A')] }, fl = (script) => levelled(spSess(onR2('A', 'B'), null, fst), script), ord = (r) => r.run.links.map(l => l.pred + '>' + l.succ);
+  const y = fl('PROJSETSCHED (PRIOR : Start, PRIOROPER : Y);'), n = fl('PROJSETSCHED (PRIOR : Start, PRIOROPER : N);');
+  eq([ord(fl('PROJSETSCHED (PRIOR : Start);')), ord(y), ord(n)], [['B>A'], ['A>B'], ['B>A']], 'PRIOROPER : Y puts A (inherited Prior 9) ahead of the Start field, absent key and N keep B first');
+  eq([y.run.options.priorityModel, rcsLevelExtras({ priorFirst: true }).priorityModel.first, rcsLevelExtras({ priorFirst: true, ignorePrior: true }).priorityModel.first], [{ first: true }, true, undefined], 'script PRIOROPER : Y and the F18 Y box give the same priority model; the F18 N box beats Y');
 });
 
 await t('PROJSETSCHED TYPE : PREVVER names the preceding version with PROJSETPRECPROJ', () => {
