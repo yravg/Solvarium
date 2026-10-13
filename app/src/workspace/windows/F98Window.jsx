@@ -1,8 +1,8 @@
 // F98 Risk results (board S-04): the four dialogs reached from the Risk menu - Set project values from Monte Carlo, Import three scenarios, Export three
-// scenarios (a placeholder: the engine has no export command) and Delete risk results. Logic in logic/riskResults.js; every write saves a version first and is one
+// scenarios (a JSON file in the import format) and Delete risk results. Logic in logic/riskResults.js; every write saves a version first and is one
 // api.commit (one Undo step). Opened with props { dlg: 'setvalues' | 'import' | 'export' | 'delete', only?: 'mc' | 'impact' }.
 import React from 'react';
-import { Chip, Btn, Sec, Check, useRev } from './c07kit.jsx';
+import { Chip, Btn, Sec, Check, useRev, download } from './c07kit.jsx';
 import { setupOf } from '../logic/mcSetup.js';
 import * as R from '../logic/riskResults.js';
 
@@ -139,20 +139,26 @@ function ImportScen({ api, t, project, startIso, locked }) {
   );
 }
 
-function ExportScen({ api, t }) {
+function ExportScen({ api, t, project, startIso }) {
+  const [opt, setOpt] = React.useState({ dates: true, costs: false, loads: false }), [msg, setMsg] = React.useState('');
+  const go = () => {
+    const x = R.exportScenarios(project, opt, startIso, { opt: t('slot_opt'), exp: t('slot_exp'), pes: t('slot_pes') });
+    download(api, x.name, x.text, 'application/json'); setMsg(t('ex_done', { f: x.name }));
+  };
   return (
     <div data-testid="rr-ex">
       <Sec title={t('ex_what')} testid="rr-ex-what">
-        {['dates', 'costs', 'loads'].map(k => <Check key={k} off checked={k === 'dates'} label={t('ex_' + k)} testid={'rr-ex-' + k} />)}
+        <Check checked off label={t('ex_durs')} testid="rr-ex-durs" />
+        {['dates', 'costs', 'loads'].map(k => <Check key={k} checked={opt[k]} onChange={on => { setOpt({ ...opt, [k]: on }); setMsg(''); }} label={t('ex_' + k)} testid={'rr-ex-' + k} />)}
       </Sec>
       <div className="c7-lab">{t('ex_format')}
         <span className="c7-seg" role="radiogroup" aria-label={t('ex_format')}>
-          {['JSON', 'Excel', 'HTML'].map(f => <label key={f}><input type="radio" name="rr-fmt" disabled checked={f === 'JSON'} readOnly data-testid={'rr-ex-fmt-' + f.toLowerCase()} />{f}</label>)}
+          {['JSON', 'Excel', 'HTML'].map(f => <label key={f}><input type="radio" name="rr-fmt" disabled={f !== 'JSON'} checked={f === 'JSON'} readOnly data-testid={'rr-ex-fmt-' + f.toLowerCase()} />{f}</label>)}
         </span></div>
-      <Note kind="warn" id="rr-ex-warn">{'⚠ ' + t('ex_warn')}</Note>
+      <div className="c7-note" data-testid="rr-ex-note">{t('ex_note')}</div>
+      {msg ? <Note kind="good" id="rr-msg">{msg}</Note> : null}
       <Foot t={t} api={api}>
-        <Btn kind="primary" disabled title={t('ex_off')} data-testid="rr-ex-go">{t('ex_btn')}</Btn>
-        <span className="c7-note" data-testid="rr-ex-why">{t('ex_off')}</span>
+        <Btn kind="primary" onClick={go} data-testid="rr-ex-go">{t('ex_btn')}</Btn>
       </Foot>
     </div>
   );

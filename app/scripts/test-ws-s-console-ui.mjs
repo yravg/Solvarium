@@ -246,10 +246,15 @@ console.log('S-04 risk menu and Risk results (F98)');
   await menu(); await pg.hover('[data-testid="bar-item-rk:scen"]');
   ok(await pg.isEnabled('[data-testid="bar-item-rk:export"]') && await pg.isEnabled('[data-testid="bar-item-rk:setopt"]'), 'after the import, Export and Set project to optimistic are on');
   await pg.keyboard.press('Escape'); await pg.keyboard.press('Escape');
-  // export is a placeholder: every control is off
+  // export: a JSON file in the import format; dates ticked by default, Excel and HTML off
   await menu(); await pg.hover('[data-testid="bar-item-rk:scen"]'); await pg.click('[data-testid="bar-item-rk:export"]');
   await pg.waitForSelector('[data-testid="rr-ex"]');
-  ok(await pg.isDisabled('[data-testid="rr-ex-go"]') && await has(pg, '[data-testid="rr-ex-why"]'), 'Export is a placeholder: the button is off and the reason is printed');
+  ok(await pg.isEnabled('[data-testid="rr-ex-go"]') && await pg.isChecked('[data-testid="rr-ex-dates"]') && await pg.isDisabled('[data-testid="rr-ex-fmt-excel"]') && await pg.isDisabled('[data-testid="rr-ex-fmt-html"]') && await pg.isChecked('[data-testid="rr-ex-fmt-json"]'), 'Export is on: dates ticked, JSON the only format');
+  await pg.check('[data-testid="rr-ex-costs"]', { force: true });
+  const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 10000 }), pg.click('[data-testid="rr-ex-go"]')]);
+  const fs = await import('node:fs'), body = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+  ok(/^scenarios-.*\.json$/.test(dl.suggestedFilename()) && body.scenarios.map(x => x.slot).join() === 'opt,exp,pes' && body.scenarios.every(x => x.finish && x.cost && Object.keys(x.durations).length > 3), 'the download holds the three scenarios with durations, finish and cost: ' + dl.suggestedFilename());
+  ok(/Saved scenarios-/.test(await text(pg, '[data-testid="rr-msg"]')), 'the dialog says what was saved');
   // viewer lock
   await pg.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pg.waitForTimeout(400);
   await pg.keyboard.press('Escape');
@@ -286,9 +291,16 @@ console.log('S-05 Action > Script submenu and Execute script (F100)');
   await pg.click('[data-testid="xs-cancel"]'); await pg.waitForTimeout(300);
   await menu();
   ok(await pg.isEnabled('[data-testid="bar-item-as:fav"]') && /^Run favourite: /.test(await text(pg, '[data-testid="bar-item-as:fav"]')), 'after starring, Run favourite is on and names the script: ' + await text(pg, '[data-testid="bar-item-as:fav"]'));
+  ok(/starred in the library/.test(await text(pg, '[data-testid="bar-item-as:fav"]')), 'the Menus dropdown prints the note under the enabled item, like the classic menu: ' + await text(pg, '[data-testid="bar-item-as:fav"]'));
   await pg.click('[data-testid="bar-item-as:fav"]');
   await pg.waitForSelector('[data-testid="f71-exit"]', { timeout: 15000 });
   ok(/\d/.test(await text(pg, '[data-testid="f71-exit"]')) && !/^Scratch|^Untitled/i.test(await text(pg, '[data-testid="f71-name"]')), 'Run favourite opens the editor on that script and runs it: exit ' + await text(pg, '[data-testid="f71-exit"]') + ', ' + await text(pg, '[data-testid="f71-name"]'));
+  // F10 runs the favourite from anywhere, not only inside F71
+  await pg.evaluate(() => window.__wsApp.wsClose('F71')); await pg.waitForTimeout(500);
+  ok(await pg.locator('[data-testid="f71-exit"]').count() === 0, 'F71 is closed before the F10 check');
+  await pg.keyboard.press('F10');
+  await pg.waitForSelector('[data-testid="f71-exit"]', { timeout: 15000 });
+  ok(/\d/.test(await text(pg, '[data-testid="f71-exit"]')) && !/^Scratch|^Untitled/i.test(await text(pg, '[data-testid="f71-name"]')), 'F10 with the editor closed opens it on the favourite and runs it: ' + await text(pg, '[data-testid="f71-name"]'));
   // from file
   await menu(); await pg.click('[data-testid="bar-item-as:file"]');
   await pg.waitForSelector('[data-testid="xs-file"]');
@@ -315,6 +327,16 @@ console.log('S-05 Action > Script submenu and Execute script (F100)');
   ok(await pg.isDisabled('[data-testid="bar-item-as:new"]') && /needs planner/i.test(await text(pg, '[data-testid="bar-item-as:new"]')), 'a viewer cannot make a new script and the reason is under the item');
   await pg.click('[data-testid="bar-item-as:proj"]'); await pg.waitForSelector('[data-testid="xs-lock"]');
   ok(await has(pg, '[data-testid="xs-lock"]'), 'the project dialog says the viewer lock in words');
+  await pg.context().close();
+}
+
+console.log('S-05 F10 in the hotkey sheet (F28)');
+{
+  const pg = await page();
+  await pg.goto(BASE + '/ws-harness.html?f=F28'); await pg.waitForSelector('[data-testid="f28"]', { timeout: 30000 }); await pg.waitForTimeout(300);
+  ok(await pg.locator('[data-testid="f28-row-23"]').getAttribute('data-status') === 'built', 'the sheet lists F10 as built');
+  await pg.locator('[data-testid="f28-detail-btn-23"]').first().click(); await pg.waitForTimeout(300);
+  ok(/Selected: F10/i.test(await text(pg, '[data-testid="f28-detail"]')) && /favourite/i.test(await text(pg, '[data-testid="f28-detail-why"]')), 'its detail says what F10 does: ' + await text(pg, '[data-testid="f28-detail-why"]'));
   await pg.context().close();
 }
 

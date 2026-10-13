@@ -229,6 +229,19 @@ await t('S-04 risk results: state, set values, import, delete, set to version', 
   const again = R.applyImport(imp.project, R.parseScenarios(file({ A: 3 }, {}, {}), imp.project, ''), true);
   eq([S.scenOf(again.project).opt.durs, S.scenOf(again.project).pes.durs], [{ A: 3 }, {}], 'Replace clears the old set first');
   eq(RM.riskState(imp.project).scen, true, 'a stored set makes Export and the set-to-version items available');
+  // export three scenarios (JSON, the import format; Excel and HTML are not offered)
+  const xp = R.exportScenarios(imp.project, { dates: true, costs: true, loads: true }, '2024-07-15', { opt: 'Opt', exp: 'ML', pes: 'Pes' });
+  eq(xp.file.scenarios.map(x => [x.slot, x.name]), [['opt', 'Opt'], ['exp', 'ML'], ['pes', 'Pes']], 'the file holds the three scenarios in order, each with its slot and name');
+  eq(xp.file.scenarios.map(x => x.durations), [{ A: 4, B: 3, C: 3, D: 5 }, { A: 5, B: 4, C: 3, D: 5 }, { A: 7, B: 6, C: 3, D: 5 }], 'durations of every open activity in each version');
+  eq(xp.file.scenarios.map(x => x.finish), ['2024-07-24', '2024-07-26', '2024-07-30'], 'dates: the CPM finish of each version (same as the import table)');
+  ok(xp.file.scenarios.every(x => x.cost && x.cost.total > 0) && JSON.stringify(xp.file.scenarios.map(x => x.loads.R)) === '[4,5,7]', 'costs and loads are added when ticked');
+  const bare = R.exportScenarios(imp.project, {}, '2024-07-15');
+  ok(bare.file.scenarios.every(x => x.finish === undefined && x.cost === undefined && x.loads === undefined) && /\.json$/.test(bare.name), 'nothing ticked: durations only; the name is a .json');
+  const back = R.parseScenarios(xp.text, imp.project, '2024-07-15');
+  ok(back.ok && back.rows.map(r => r.slot).join() === 'opt,exp,pes' && back.unknown === 0 && back.mlDiff === 0, 'the exported file imports again as it is');
+  eq(back.rows.map(r => r.finish), xp.file.scenarios.map(x => x.finish), 'round trip: the Finish column equals the exported finish');
+  const done = { ...imp.project, activities: imp.project.activities.map(x => (x.id === 'C' ? { ...x, status: 'Complete' } : x)) };
+  ok(R.exportScenarios(done, {}, '').file.scenarios.every(x => !('C' in x.durations)), 'finished work is history: not exported');
   // set the project to a version
   const so = R.setToVersion(imp.project, 'opt');
   eq(so.changed.map(c => [c.id, c.from, c.to]), [['A', 5, 4], ['B', 4, 3]], 'set to optimistic writes the optimistic durations');
