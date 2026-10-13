@@ -18,6 +18,8 @@ const PATHS = {
   doc: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
   trend: '<path d="M3 17l5-6 4 3 6-8"/><path d="M14 6h4v4"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',
   chevd: '<path d="M6 9l6 6 6-6"/>',
   chevr: '<path d="M9 6l6 6-6 6"/>',
   chevl: '<path d="M15 6l-6 6 6 6"/>',

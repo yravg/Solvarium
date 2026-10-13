@@ -4,6 +4,7 @@ import React, { useLayoutEffect, useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import { Icon } from '../icons.jsx';
+import { G } from './glyphs.jsx';
 import { FEATURES } from '../features.js';
 import { buildMenuBar, toolbarModel, dockItems } from '../logic/menuBar.js';
 import { usePanels } from './adapter.js';
@@ -43,8 +44,8 @@ export function Pop({ anchor, items, onPick, onClose, testid, width = 260 }) {
         <React.Fragment key={it.key}>
           {it.hd ? <div className="menu-hd" role="presentation">{it.hd}</div> : null}
           {it.sep ? <div className="msep" /> : null}
-          <button type="button" role="menuitem" className="export-item" disabled={it.disabled} title={it.disabled ? it.reason : undefined} data-testid={'bar-item-' + it.key} onClick={() => onPick(it)}>
-            <span className="ck">{it.on ? <Icon n="check" s={12} /> : null}</span><span className="lb">{it.label}</span>{it.hint ? <span className="ht">{it.hint}</span> : null}
+          <button type="button" role="menuitem" className={'export-item' + (it.locked ? ' locked' : '')} disabled={it.disabled} aria-disabled={it.locked ? 'true' : undefined} title={it.disabled || it.locked ? it.reason : undefined} data-testid={'bar-item-' + it.key} onClick={() => onPick(it)}>
+            <span className="ck">{it.on ? <Icon n="check" s={12} /> : null}</span><span className="lb">{it.label}</span>{it.locked ? <span className="ht lk"><G n="lock" s={10} />{it.locked}</span> : it.hint ? <span className="ht">{it.hint}</span> : null}
           </button>
         </React.Fragment>
       ))}
