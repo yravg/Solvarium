@@ -21,6 +21,9 @@ import { teamsByMethod, teamAllocations } from '../src/workspace/logic/teamResul
 import { teamsForEngine } from '../src/workspace/logic/crews.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import * as SPI from '../src/io/spider.js';
+import { demoProgramme, demoLoader } from '../src/workspace/logic/portfolioDemo.js';
+import { readMember, setPriority } from '../src/workspace/logic/portfolio.js';
+import { portfolioPage, inPortfolio } from '../src/workspace/logic/portfolioPage.js';
 import { build as sbuild, act as sact } from './spider-synth.mjs';
 
 let fails = 0, passes = 0;
@@ -216,6 +219,35 @@ await t('L-13 teamAllocations: members, dates, load against cap, none without a 
 });
 await t('L-13 i18n', () => {
   i18n(['ws.rcs.tm_hd', 'ws.rcs.tm_by_method', 'ws.rcs.tm_alloc', 'ws.rcs.tm_alloc_hd', 'ws.rcs.tm_honoured', 'ws.rcs.tm_ignored', 'ws.rcs.tm_why_day', 'ws.rcs.tm_why_off', 'ws.rcs.tm_why_none', 'ws.rcs.tm_off', 'ws.rcs.tm_none_defined', 'ws.rcs.tm_no_run', 'ws.rcs.tm_from', 'ws.rcs.tm_col_team', 'ws.rcs.tm_col_act', 'ws.rcs.tm_col_members', 'ws.rcs.tm_col_start', 'ws.rcs.tm_col_finish', 'ws.rcs.tm_col_load', 'ws.rcs.tm_over', 'ws.rcs.tm_open_f51', 'ws.rcs.tm_method'], 'L-13');
+});
+
+// L-07 Portfolio page: the F75 record seen from F18
+await t('L-07 portfolioPage: scope, mode, shares, ranked rows with offset and shared pools, ties, single member', () => {
+  const loader = demoLoader(E), mk = (prog) => Object.fromEntries(prog.members.map(m => [m.id, readMember(E, m, loader)]));
+  let prog = demoProgramme(); const facts = mk(prog);
+  let v = portfolioPage(prog, facts, { project: {} });
+  eq([v.scope, v.mode, v.share, v.single, v.inPortfolio], ['own', 'member', { materials: false, financing: false }, false, false], 'default: this project only, whole members, nothing shared, not in a portfolio');
+  eq(v.rows.map(r => [r.id, r.priority]), [['depot', 1], ['road', 2], ['land', 3], ['util', null]], 'rows ranked by priority, unranked last');
+  ok(v.rows.find(r => r.id === 'land').offset > 0, 'Landscape starts later than its own start (the link to the Depot)');
+  eq([v.rows.find(r => r.id === 'road').pools, v.rows.find(r => r.id === 'land').pools], [['LAB'], ['LAB']], 'Road works and Landscape share the LAB pool');
+  eq(v.rows.find(r => r.id === 'util').pools, [], 'a failed read has no pools');
+  eq(v.ties, [], 'no tie');
+  eq(portfolioPage(setPriority(prog, 'land', 2), facts, { project: {} }).ties, [{ priority: 2, names: ['Riverside Road works', 'Riverside Landscape'] }], 'a tie names both projects');
+  prog = { ...prog, sharedLevelling: true, levelMode: 'activity', sharedMaterials: true };
+  v = portfolioPage(prog, facts, { project: {} });
+  eq([v.scope, v.mode, v.share.materials, v.share.financing], ['members', 'activity', true, false], 'record flags are read back');
+  eq(portfolioPage({ ...prog, members: [prog.members[0]] }, facts, {}).single, true, 'one member is flagged');
+  eq(portfolioPage(null, {}, {}).rows, [], 'no programme: no rows');
+});
+await t('L-07 inPortfolio: a member listing the open project, or the F23 flag with a name', () => {
+  eq(inPortfolio({}), false, 'no ext');
+  eq(inPortfolio({ ext: { F75: { prog: { members: [{ id: 'open', src: 'open' }] } } } }), true, 'F75 lists the open project');
+  eq(inPortfolio({ ext: { F75: { prog: { members: [{ id: 'depot', src: 'depot' }] } } } }), false, 'F75 programme without the open project');
+  eq(inPortfolio({ ext: { F23: { portfolio: { member: true, name: 'P1' } } } }), true, 'F23 member flag with a name');
+  eq(inPortfolio({ ext: { F23: { portfolio: { member: true, name: ' ' } } } }), false, 'F23 member flag without a name');
+});
+await t('L-07 i18n', () => {
+  i18n(['ws.rcs.p_port', 'ws.rcs.pf_hd', 'ws.rcs.pf_own', 'ws.rcs.pf_together', 'ws.rcs.pf_whole', 'ws.rcs.pf_activity', 'ws.rcs.pf_in', 'ws.rcs.pf_project', 'ws.rcs.pf_prio', 'ws.rcs.pf_offset', 'ws.rcs.pf_pools', 'ws.rcs.pf_mat', 'ws.rcs.pf_mat_sub', 'ws.rcs.pf_fin', 'ws.rcs.pf_fin_sub', 'ws.rcs.pf_same', 'ws.rcs.pf_not_in', 'ws.rcs.pf_one', 'ws.rcs.pf_tie', 'ws.rcs.pf_in_why', 'ws.rcs.pf_locked', 'ws.rcs.pf_over', 'ws.rcs.pf_act_err', 'ws.rcs.pf_no_prog', 'ws.rcs.pf_open_f75', 'ws.rcs.pf_open_f23', 'ws.rcs.pf_base_hd', 'ws.rcs.pf_base', 'ws.rcs.pf_base_sub', 'ws.rcs.pf_base_na', 'ws.rcs.pf_this'], 'L-07 i18n');
 });
 
 console.log(fails ? `\n✗ ui-l suite FAILED (${fails} failed, ${passes} passed)` : `\n✓ ui-l suite passed (${passes} checks)`);
