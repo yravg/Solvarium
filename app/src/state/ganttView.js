@@ -594,8 +594,7 @@ export const ganttViewActions = {
             const r = evaPanel(p, bl, { bacOf, pctOf });
             const ev = r.series && earnedSeries(p, bacOf, pctOf); // F07: BCWP over time from the actuals, not only the one point at the data date
             if (ev) r.series = [r.series[0], { name: 'EV', color: '#2F6B4F', pts: ev }, ...r.series.slice(1)];
-            const ac = r.series && actualCostSeries(p, startIso); // EVA-002: ACWP from the F34 archive (the only actual cost the app stores)
-            if (ac) r.series = [...r.series, { name: 'AC', color: evaColor('acwp', '#1A56C8'), pts: ac }];
+            const ac = r.series && actualCostSeries(p, startIso); if (ac) r.series = [...r.series, { name: 'AC', color: evaColor('acwp', '#1A56C8'), pts: ac }]; // EVA-002: ACWP from the F34 archive
             return r;
           },
           workload: () => workloadPanel(p, dd.usage, win, gs.panelRes, gs.histMode, gs.histCentre), trend: () => trendPanel(this._gtTrend || []), trendscen: () => scenarioTrendPanel(p), trendprob: () => probTrendPanel(p), trendmc: () => mcTrendPanel(p),
