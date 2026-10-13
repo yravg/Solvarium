@@ -46,6 +46,7 @@
 // Levelling is likewise not modelled: parity.js rejects a file whose remaining early starts differ from its early starts (levelled in P6).
 
 import { spiderFloatSet, spiderSummary } from './spiderFloats.js';
+import { posHeap } from '../../engine/posHeap.js';
 
 const DAY = 86400000;
 
@@ -175,7 +176,7 @@ function prepared(net) {
   if (!order) { drive = live.filter(l => !(done(l.from) && done(l.to))); order = topoOrder(n, drive); }
   const pred = Array.from({ length: n }, () => []), succ = Array.from({ length: n }, () => []);
   for (const l of drive) { pred[l.to].push(l); succ[l.from].push(l); }
-  return (net._prep = { order, pred, succ, loops: order ? [] : loopMembers(n, drive) });
+  return (net._prep = { order, pred, succ, loops: order ? [] : loopMembers(n, drive), filtered: drive !== live });
 }
 
 export function solveTimeCpm(net, over = {}) {
@@ -493,7 +494,7 @@ function solveSpiderPlaced(net, over, P) {
   const o = net.options, back = o.direction === 'backward', target = back && o.targetFinish != null;
   // An activity flagged ALAP (Alap column) is planned at its late dates in the CPM itself (probe CPM21_ALAP: ES = LS, TF 0, flexStart = the distance to the ASAP start):
   // solve the ASAP network once, then re-run with the flagged activities' late starts as start floors. over.es0 keeps the ASAP starts for the flex start.
-  const slide = (i) => { const t = net.tasks[i], a = t.spider && t.spider.alap; return typeof a === 'string' && a.toUpperCase() === 'ALAP' && t.status !== 'Complete' && t.status !== 'Active'; };
+  const slide = (i) => isSlide(net.tasks[i]);
   if (net.tasks.some((_, i) => slide(i))) {
     const r0 = solveSpiderCpm(net, { ...over, floats: false, ...(back && o.targetFinish != null ? { finishAt: o.targetFinish } : {}) }, P);
     over = { ...over, es0: r0.ES, floor: r0.LS.map((v, i) => (slide(i) ? v : over.floor ? over.floor[i] : null)) };
@@ -510,7 +511,50 @@ function solveSpiderPlaced(net, over, P) {
   return { ...res, placed: { ES: placed.ES, EF: placed.EF } };
 }
 
-function solveSpiderCpm(net, over, P) {
+// SCH-014 / W-23: the Spider minute CPM continued from an earlier solve. `prev` = a solveTimeCpm / solveTimeCpmFrom result (profile 'spider', plain call) for an EARLIER version of `net`;
+// `net` shares its options, calendars, data date and unit with that version and differs by tasks and links replaced by NEW objects (an edit of a duration, a status, a calendar, a
+// constraint; a link added, removed or re-lagged): unchanged tasks and links are the same objects. The dates are recomputed on the dirty set by the very node rules the full solve runs
+// (fwdNode / bwdNode below), the float set on the rows the change reaches (spiderFloats.js); the result equals solveTimeCpm(net) field for field (scripts/test-cpm-incr-prop.mjs).
+// What the dirty-set pass does not model is solved in full, silently: another option / calendar book / data date / unit, tasks added or removed, a task that changes type, an ALAP-flagged
+// or backward / ALAP-placed schedule, a bulk edit, solver overrides, a `prev` that was not made here. It never answers differently from solveTimeCpm(net).
+const SPIDER_STATE = new WeakMap(); // result -> { net, P, wES, wLS, finish0, fst }: what solveTimeCpmFrom needs from the solve it continues
+const isSlide = (t) => { const a = t.spider && t.spider.alap; return typeof a === 'string' && a.toUpperCase() === 'ALAP' && t.status !== 'Complete' && t.status !== 'Active'; };
+function spiderIncPrepare(prev, net) {
+  const st = prev && SPIDER_STATE.get(prev);
+  const o = net.options;
+  if (!st || !o || o.profile !== 'spider' || o.direction === 'backward' || o.asap === 'alap' || !prev.floats) return null;
+  const n0 = st.net, T0 = n0.tasks, T1 = net.tasks, n = T1.length;
+  if (n0.options !== o || n0.cals !== net.cals || n0.calMeta !== net.calMeta || n0.dataDate !== net.dataDate || n0.unit !== net.unit || T0.length !== n) return null;
+  const changed = [];
+  for (let i = 0; i < n; i++) if (T1[i] !== T0[i]) {
+    const a = T0[i], b = T1[i];
+    if (a.code !== b.code || a.type !== b.type || isSlide(b)) return null;
+    if (st.P.filtered && (a.status === 'Complete') !== (b.status === 'Complete')) return null; // the links the earlier order left out (completed to completed, to break a loop) may now count
+    changed.push(i);
+  }
+  const added = [], removed = [];
+  if (net.links !== n0.links) {
+    const old = new Set(n0.links), cur = new Set(net.links);
+    for (const l of net.links) if (!old.has(l)) added.push(l);
+    for (const l of n0.links) if (!cur.has(l)) removed.push(l);
+  }
+  if ((changed.length + added.length + removed.length > 8) && (changed.length + added.length + removed.length) * 4 > n) return null; // a bulk edit: the full solve is as fast
+  let P = st.P;
+  if (added.length || removed.length) { net._prep = undefined; P = prepared(net); if (!P.order || P.filtered || st.P.filtered) return null; } else net._prep = P;
+  const ends = new Set(); // the tasks whose own link lists changed, on either end
+  for (const l of added) { ends.add(l.from); ends.add(l.to); }
+  for (const l of removed) { ends.add(l.from); ends.add(l.to); }
+  return { res: prev, st, P, changed, added, removed, ends: [...ends] };
+}
+export function solveTimeCpmFrom(prev, net, over = {}) {
+  const inc = Object.keys(over).length === 0 ? spiderIncPrepare(prev, net) : null;
+  if (!inc) return solveTimeCpm(net, over);
+  const res = solveSpiderCpm(net, over, inc.P, inc);
+  if (net.options.withoutFloat && res.floats) for (const f of res.floats) if (f) f.withoutFloat = true;
+  return res;
+}
+
+function solveSpiderCpm(net, over, P, inc = null) {
   const { tasks, cals } = net, o = net.options, n = tasks.length, dd = net.dataDate;
   const durOf = (i) => Math.max(0, over.dur && i in over.dur ? over.dur[i] : tasks[i].dur);
   const calOf = (i) => cals[tasks[i].cal];
@@ -519,21 +563,23 @@ function solveSpiderCpm(net, over, P) {
   const isHam = (i) => tasks[i].type === 'hammock';
   const dir = (i, type) => { for (const k of tasks[i].cstr || []) if (k.type === type && k.t != null) return k.t; return null; };
   const settle = (c, v, fwd) => { const w = c.idx(v), lo = c.finishAt(w), hi = c.startAt(w); return v <= lo || v >= hi ? v : fwd ? hi : lo; };
-  const ES = new Array(n).fill(null), EF = new Array(n).fill(null), LS = new Array(n).fill(null), LF = new Array(n).fill(null);
-  const wES = new Array(n).fill(null), wLS = new Array(n).fill(null), TF = new Array(n).fill(null), FF = new Array(n).fill(null);
+  // an incremental solve starts from copies of the earlier result: that result stays as it was
+  const cp = (a) => (inc ? a.slice() : new Array(n).fill(null));
+  const ES = cp(inc && inc.res.ES), EF = cp(inc && inc.res.EF), LS = cp(inc && inc.res.LS), LF = cp(inc && inc.res.LF);
+  const wES = cp(inc && inc.st.wES), wLS = cp(inc && inc.st.wLS), TF = cp(inc && inc.res.TF), FF = cp(inc && inc.res.FF);
   // the start a SS / SF successor anchors on: the actual start of a started activity (its ES is where the remaining work starts)
   // (a volume SS lag from a started activity counts from where its remaining work starts: link.fromRem, networkFromSpider)
   const sAt = (l) => (tasks[l.from].status === 'Active' && tasks[l.from].actStart != null && !l.fromRem ? tasks[l.from].actStart : ES[l.from]);
 
-  // ---- forward pass
+  // ---- forward pass. fwdNode(i) is the one node rule: the full pass runs it down the order, the incremental pass on the dirty nodes only
   // net.options.scopeFrom (F19 scope "following a date", SCH-002, opt-in): not-started work starts no earlier than that instant; started and complete work is not moved
   const from = o.scopeFrom != null && o.scopeFrom > dd ? o.scopeFrom : dd;
-  for (const i of P.order) {
-    if (isHam(i)) continue;
+  const fwdNode = (i) => {
+    if (isHam(i)) return;
     const t = tasks[i], c = calOf(i), d = durOf(i), sDir = dir(i, 'CS_MSOA');
     if (t.status === 'Complete' && t.actEnd != null) {
       ES[i] = t.actStart ?? t.actEnd; EF[i] = t.actEnd; wES[i] = c.idx(ES[i]);
-      continue;
+      return;
     }
     if (t.status === 'Active' && t.actStart != null) {
       // Spider: the remaining work starts at the data date and only the finish side of the logic (FF, SF) can hold it back
@@ -548,14 +594,14 @@ function solveSpiderCpm(net, over, P) {
       if (t.continuous && d > 0) w = fitContinuous(c, w, d);
       wES[i] = w; ES[i] = c.startAt(w);
       EF[i] = d > 0 ? c.finishAt(w + d) : c.startAt(w);
-      continue;
+      return;
     }
     if (d <= 0) {
       let v = from; if (sDir != null) v = Math.max(v, sDir);
       for (const l of P.pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : sAt(l), l.lag, lagCal(l)));
       if (over.floor && over.floor[i] != null) v = Math.max(v, over.floor[i]);
       ES[i] = EF[i] = settle(c, v, true); wES[i] = c.idx(ES[i]);
-      continue;
+      return;
     }
     let w = c.idx(from); if (sDir != null) w = Math.max(w, c.idx(sDir));
     for (const l of P.pred[i]) {
@@ -565,22 +611,35 @@ function solveSpiderCpm(net, over, P) {
     if (over.floor && over.floor[i] != null) w = Math.max(w, c.idx(over.floor[i])); // ALAP placement (solveSpiderPlaced)
     if (tasks[i].continuous) w = fitContinuous(c, w, d); // F69: no calendar break inside a continuous activity
     wES[i] = w; ES[i] = c.startAt(w); EF[i] = c.finishAt(w + d);
+  };
+  let pos = null;
+  if (inc) { pos = P._pos; if (!pos) { pos = P._pos = new Int32Array(n); P.order.forEach((t, k) => { pos[t] = k; }); } }
+  if (!inc) for (const i of P.order) fwdNode(i);
+  else {
+    const heap = posHeap(1), queued = new Uint8Array(n), mark = (i) => { if (!queued[i]) { queued[i] = 1; heap.push(pos[i]); } };
+    for (const i of inc.changed) { mark(i); for (const l of P.succ[i]) mark(l.to); } // a successor reads the changed task's status and calendar too
+    for (const i of inc.ends) mark(i);
+    while (heap.size) {
+      const i = P.order[heap.pop()], a = ES[i], b = EF[i], w = wES[i];
+      fwdNode(i);
+      if (ES[i] !== a || EF[i] !== b || wES[i] !== w) { for (const l of P.succ[i]) mark(l.to); }
+    }
   }
   let finish = -Infinity;
   for (let i = 0; i < n; i++) if (EF[i] != null && !isHam(i)) finish = Math.max(finish, EF[i]);
   if (finish === -Infinity) finish = dd;
   if (over.finishAt != null) finish = over.finishAt; // backward scheduling: the target finish is the ceiling of the backward pass
 
-  // ---- backward pass
-  for (let k = P.order.length - 1; k >= 0; k--) {
-    const i = P.order[k]; if (isHam(i)) continue;
+  // ---- backward pass (bwdNode(i): the one node rule, as above)
+  const bwdNode = (i) => {
+    if (isHam(i)) return;
     const c = calOf(i), d = durOf(i), succ = P.succ[i], fDir = dir(i, 'CS_MEOB');
     const anchorOf = (l) => (l.type === 'FS' || l.type === 'SS' ? LS[l.to] : LF[l.to]);
     if (d <= 0) {
       const ts = [finish]; if (fDir != null) ts.push(fDir);
       for (const l of succ) ts.push(shift(anchorOf(l), -l.lag, lagCal(l)));
       LS[i] = LF[i] = settle(c, Math.min(...ts), false); wLS[i] = c.idx(LS[i]);
-      continue;
+      return;
     }
     const cands = [c.idx(finish)]; if (fDir != null) cands.push(c.idx(fDir));
     // the lag runs back in the LINK calendar to the LATEST instant that still meets the successor (a lag calendar flat over the activity's working time, CPM40: the
@@ -589,6 +648,18 @@ function solveSpiderCpm(net, over, P) {
     let wLF = Math.min(...cands);
     if (tasks[i].continuous) wLF = fitContinuousBack(c, wLF, d);
     wLS[i] = wLF - d; LF[i] = c.finishAt(wLF); LS[i] = c.startAt(wLS[i]);
+  };
+  if (!inc || finish !== inc.st.finish0) { // (every node's latest finish is capped by the project finish: when it moved, walk them all)
+    for (let k = P.order.length - 1; k >= 0; k--) bwdNode(P.order[k]);
+  } else {
+    const heap = posHeap(-1), queued = new Uint8Array(n), mark = (i) => { if (!queued[i]) { queued[i] = 1; heap.push(pos[i]); } };
+    for (const i of inc.changed) mark(i);
+    for (const i of inc.ends) mark(i);
+    while (heap.size) {
+      const i = P.order[heap.pop()], a = LS[i], b = LF[i], w = wLS[i];
+      bwdNode(i);
+      if (LS[i] !== a || LF[i] !== b || wLS[i] !== w) { for (const l of P.pred[i]) mark(l.from); }
+    }
   }
 
   // ---- hammocks: dates from the predecessors, never drive
@@ -614,7 +685,7 @@ function solveSpiderCpm(net, over, P) {
   // ---- the float set (analysis/parity/spiderFloats.js): total / finish / free / flex / super reserves in hours and days, calendar days, criticality
   // over.floats === false skips it (callers that only need the dates and the finish, like a drag loop re-solving per activity)
   const base = { ES, EF, LS, LF, finish, dur: over.dur, es0: over.es0 };
-  const set = over.floats === false ? { rows: null } : spiderFloatSet(net, base);
+  const set = over.floats === false ? { rows: null } : spiderFloatSet(net, base, inc && { rows: inc.res.floats, st: inc.st.fst, prev: inc.res, prevFinish: inc.st.finish0, changed: inc.changed, ends: inc.ends });
   for (let i = 0; i < n; i++) {
     if (ES[i] == null) continue;
     if (!isHam(i)) TF[i] = wLS[i] - wES[i];
@@ -626,5 +697,8 @@ function solveSpiderCpm(net, over, P) {
   // SCH-003: LS / LF above are the ESTIMATED ALAP dates (they honour a FinDir = NLT, so TF goes negative when it cannot be met). The dates Spider calls AlapStart / AlapFin ignore an
   // NLT that cannot be met: late = early there (Spider probes CPM20_FNL, CPM48_FNL_pred_chain). A met NLT shapes both.
   const alap = { LS: LS.map((v, i) => (v != null && ES[i] != null && v < ES[i] ? ES[i] : v)), LF: LF.map((v, i) => (v != null && EF[i] != null && v < EF[i] ? EF[i] : v)) };
-  return { ok: true, profile: 'spider', alap, es0: over.es0 || null, ES, EF, LS, LF, TF, FF, critical, floats: set.rows, project: set.rows ? spiderSummary(net, base) : null, startDriven: new Uint8Array(n), drv: Array.from({ length: n }, () => []), order: P.order, finish, lateFrom: finish };
+  const res = { ok: true, profile: 'spider', alap, es0: over.es0 || null, ES, EF, LS, LF, TF, FF, critical, floats: set.rows, project: set.rows ? spiderSummary(net, base) : null, startDriven: new Uint8Array(n), drv: Array.from({ length: n }, () => []), order: P.order, finish, lateFrom: finish };
+  if (inc) Object.defineProperty(res, 'incremental', { value: true }); // (not enumerable: the result is the full solve's, field for field; tests read this to see the dirty-set pass ran)
+  if (!over.dur && !over.floor && !over.es0 && over.finishAt == null && over.floats !== false && set.rows) SPIDER_STATE.set(res, { net, P, wES, wLS, finish0: finish, fst: set.st });
+  return res;
 }

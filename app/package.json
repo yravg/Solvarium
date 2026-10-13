@@ -122,6 +122,7 @@
     "test:fix-cpm": "node scripts/test-fix-cpm.mjs",
     "test:sch005-013-007": "node scripts/test-sch005-013-007.mjs",
     "test:cpm-incremental": "node scripts/test-cpm-incremental.mjs",
+    "test:cpm-incr-prop": "node scripts/test-cpm-incr-prop.mjs",
     "test:spider-golden": "node scripts/test-spider-golden.mjs",
     "test:spider-floats": "node scripts/test-spider-floats.mjs",
     "test:spider-rsc": "node scripts/test-spider-rsc.mjs",
