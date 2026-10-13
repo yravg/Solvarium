@@ -69,13 +69,15 @@ ok(await pg.isVisible('[data-testid="f01-var-warn"]'), 'variable load warning sh
 await apply();
 const g = await asg('Q', 'R1');
 ok(g && Number(g.Load) === 60 && Number(g.LoadMin) === 30 && String(g.Variable) === 'Yes', 'Load 60 / LoadMin 30 / Variable Yes in the Spider assigns');
-await pg.click('[data-testid="f01-calc-workload-R1"]');
+await pg.click('[data-testid="f01-ressel-R1"]');
+await pg.click('[data-testid="f01-calc-workload"]');
 ok(/workload R1 =/.test(await T('[data-testid="f01-calc-msg"]')) || /Cannot calculate/.test(await T('[data-testid="f01-calc-msg"]')), 'Calculate workload answers (value or the missing input)');
 await pg.selectOption('[data-testid="f01-addres"]', 'R2');
 await pg.waitForSelector('[data-testid="f01-asgrow-R2"]');
 await apply();
 ok(!!(await asg('Q', 'R2')), 'assignment R2 added');
-await pg.click('[data-testid="f01-asg-remove-R2"]');
+await pg.click('[data-testid="f01-ressel-R2"]');
+await pg.click('[data-testid="f01-asg-remove"]');
 await apply();
 ok(!(await asg('Q', 'R2')), 'assignment R2 removed');
 

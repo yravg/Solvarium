@@ -195,6 +195,7 @@
     "test:f01-data-ui": "node scripts/test-f01-data-ui.mjs",
     "test:f01-pages": "node scripts/test-f01-pages.mjs",
     "test:f01-pages-ui": "node scripts/test-f01-pages-ui.mjs",
+    "test:f01-res-ui": "node scripts/test-f01-res-ui.mjs",
     "test:f23-additional-ui": "node scripts/test-f23-additional-ui.mjs",
     "test:ws-c02": "node scripts/test-ws-c02.mjs",
     "test:ws-c02-ui": "node scripts/test-ws-c02-ui.mjs",
