@@ -24,8 +24,12 @@ export function spendReport(P, cpm, def, layout) {
   const ctx = makeCtx(P, cpm, P.startDate), day0 = epochDay(ctx.startIso), warnings = [];
   const byAct = new Map(P.activities.map(a => [a.id, a]));
   // the period grid spans the working days any activity occupies
-  const days = new Map();
-  for (const a of P.activities) { const S = cpm.S && cpm.S[a.id]; if (S !== undefined) days.set(a.id, a.dur > 0 ? occupiedDays(P, a, S, a.dur, cpm.pieces).map(t => day0 + t) : [day0 + S]); } // a milestone sits on its one day
+  const days = new Map(), sh = new Map(); // sh: a Spider plan splits an amount by the working time of each day (weights w, hours h), else equally
+  for (const a of P.activities) {
+    const S = cpm.S && cpm.S[a.id], sl = cpm.slices && cpm.slices.get(a.id), tot = sl ? sl.reduce((s, x) => s + x[1], 0) : 0;
+    if (sl) { days.set(a.id, sl.map(x => day0 + x[0])); sh.set(a.id, { w: sl.map(x => (tot ? x[1] / tot : 1 / sl.length)), h: sl.map(x => x[1] / 3600000) }); }
+    else if (S !== undefined) days.set(a.id, a.dur > 0 ? occupiedDays(P, a, S, a.dur, cpm.pieces).map(t => day0 + t) : [day0 + S]);
+  } // a milestone sits on its one day
   const all = [...days.values()].flat();
   if (!all.length) return { ok: true, cols: ['Code', 'Name'], rows: layout.map(r => [r.code, r.name]), warnings: ['no activity has working days: the report has no period columns'] };
   const lo = all.reduce((m, x) => (x < m ? x : m), Infinity), hi = all.reduce((m, x) => (x > m ? x : m), -Infinity), g = periodGrid({ start: isoOfDay(lo), end: isoOfDay(hi), unit: UNIT[def.unit] || 'day' });
@@ -49,12 +53,13 @@ export function spendReport(P, cpm, def, layout) {
   const resOf = (b, r) => b.res[r] || (b.res[r] = { dur: zero(), vol: zero(), work: zero(), cost: {}, tot: zero() });
   for (const a of P.activities) {
     const ds = days.get(a.id) || [], b = get(a.id), vol = volOf(a.id), hpd = hpdOf(ctx, a);
-    for (const d of ds) { add(b.dur, d, a.dur > 0 ? hpd : 0); if (vol) add(b.vol, d, vol.vol / ds.length); }
+    const s = sh.get(a.id), w = (i) => (s ? s.w[i] : 1 / ds.length);
+    ds.forEach((d, i) => { add(b.dur, d, a.dur > 0 ? (s ? s.h[i] : hpd) : 0); if (vol) add(b.vol, d, vol.vol * w(i)); });
   }
   for (const it of costItems(P, cpm, day0, { measure: 'hours' })) {
     const a = byAct.get(it.act), b = get(it.act), r = resOf(b, it.res), ds = days.get(it.act) || [], vol = volOf(it.act), hpd = a ? hpdOf(ctx, a) : 8;
-    const per = ds.length ? it.value / ds.length : 0;
-    for (const d of ds) { add(r.work, d, per); add(r.dur, d, hpd); if (vol) add(r.vol, d, vol.vol / ds.length); }
+    const s = sh.get(it.act), w = (i) => (s ? s.w[i] : 1 / ds.length);
+    ds.forEach((d, i) => { add(r.work, d, it.value * w(i)); add(r.dur, d, s ? s.h[i] : hpd); if (vol) add(r.vol, d, vol.vol * w(i)); });
   }
   for (const e of consumptionEvents(mm, ctx)) { const code = matCode.get(e.mat); if (code == null || !byAct.has(e.act)) continue; add((get(e.act).mat[code] || (get(e.act).mat[code] = zero())), day0 + e.t, e.qty); }
   for (const ln of model.lines) {
