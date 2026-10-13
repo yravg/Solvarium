@@ -82,6 +82,8 @@ export function applyMatch(A, cur, plan, opts = {}) {
   if (ext.F49) ext.F49 = { ...ext.F49, values: remapKeys(ext.F49.values) };
   let f16 = ext.F16 ? { ...ext.F16, uids: remapKeys(ext.F16.uids), codes: remapKeys(ext.F16.codes), values: remapKeys(ext.F16.values), ...(ext.F16.risks ? { risks: ext.F16.risks.map(x => ({ ...x, acts: (x.acts || []).map(mapId) })) } : {}) } : null;
   const uids = {}; for (const [id, u] of Object.entries(fileUids)) uids[mapId(id)] = u;
+  const firstBy = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); if (!m.has(k)) m.set(k, x); } return m; };   // one pass, not a find() per activity
+  const curById = firstBy(cur.activities, x => x.id);
 
   if (renumber) { // the open activities the file does not have stay, flagged
     const ids = new Set(acts.map(a => a.id)), calOk = (c) => file.calendars && file.calendars[c], rOk = new Set((file.resources || []).map(r => r.id));
@@ -90,13 +92,13 @@ export function applyMatch(A, cur, plan, opts = {}) {
     if (!f49.fields.some(f => f.code === ABSENT_FIELD)) f49.fields.push(textField(ABSENT_FIELD, 'MSP status'));
     const kept = new Set();
     for (const id of plan.absent) {
-      const o = cur.activities.find(x => x.id === id); if (!o || ids.has(id)) continue;
+      const o = curById.get(id); if (!o || ids.has(id)) continue;
       acts.push({ ...o, preds: [], req: Object.fromEntries(Object.entries(o.req || {}).filter(([k]) => rOk.has(k))), cal: calOk(o.cal) ? o.cal : file.defaultCal });
       ids.add(id); kept.add(id);
       f49.values[id] = { ...(f49.values[id] || {}), ...((cur.ext && cur.ext.F49 && cur.ext.F49.values && cur.ext.F49.values[id]) || {}), [ABSENT_FIELD]: 'not in file' };
       if (cu[id] != null) uids[id] = cu[id];
     }
-    for (const a of acts) { const o = kept.has(a.id) ? cur.activities.find(x => x.id === a.id) : null; if (o) a.preds = (o.preds || []).filter(l => ids.has(l.id)).map(l => ({ ...l })); }
+    for (const a of acts) { const o = kept.has(a.id) ? curById.get(a.id) : null; if (o) a.preds = (o.preds || []).filter(l => ids.has(l.id)).map(l => ({ ...l })); }
     ext.F49 = f49;
   }
   if (opts.uid && opts.uid.on) {
@@ -108,7 +110,8 @@ export function applyMatch(A, cur, plan, opts = {}) {
   if (opts.wbs && opts.wbs.on) {
     const set = (opts.wbs.set || NEW_SET).trim() || NEW_SET, k = f16 || { v: 1, source: 'MSP', userFields: [], values: {}, codeTypes: [], codes: {}, uids: {}, counts: {} };
     const codes = { ...k.codes }, vals = new Set();
-    for (const a of acts) { const src = file.activities.find(x => mapId(x.id) === a.id); if (!src) continue; const v = wbsCode(src, +opts.wbs.levels || 0, opts.wbs.sep); if (v) { codes[a.id] = { ...(codes[a.id] || {}), [set]: v }; vals.add(v); } }
+    const srcByTarget = firstBy(file.activities, x => mapId(x.id));
+    for (const a of acts) { const src = srcByTarget.get(a.id); if (!src) continue; const v = wbsCode(src, +opts.wbs.levels || 0, opts.wbs.sep); if (v) { codes[a.id] = { ...(codes[a.id] || {}), [set]: v }; vals.add(v); } }
     const types = (k.codeTypes || []).filter(t => t.name !== set), old = (k.codeTypes || []).find(t => t.name === set);
     f16 = keptCounts({ ...k, codes, codeTypes: [...types, { id: set, name: set, values: [...new Set([...(old ? old.values : []), ...vals])] }] });
   }

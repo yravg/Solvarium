@@ -72,7 +72,8 @@ export function parsePreds(text, selfId, ids) {
     const tok = raw.trim(); if (!tok) continue;
     let id = ids.has(tok) ? tok : lower.get(tok.toLowerCase()), type = 'FS', lag = 0;
     if (!id) {
-      const m = /^(.*?)\s*(FS|SS|FF|SF)?\s*([+-]\s*\d+)?$/i.exec(tok), base = m && m[1].trim();
+      // runs of spaces are folded and a long cell is not tried: the pattern backtracks badly on both (a crafted cell froze the page)
+      const m = tok.length > 200 ? null : /^(.*?)\s*(FS|SS|FF|SF)?\s*([+-]\s*\d+)?$/i.exec(tok.replace(/\s+/g, ' ')), base = m && m[1].trim();
       id = base && (ids.has(base) ? base : lower.get(base.toLowerCase()));
       if (id) { type = (m[2] || 'FS').toUpperCase(); lag = m[3] ? parseInt(m[3].replace(/\s/g, ''), 10) : 0; }
     }

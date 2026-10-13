@@ -50,6 +50,7 @@ const S = {
   'ws.imx.tx_sep_comma': ['Comma (,)', 'Koma (,)'], 'ws.imx.tx_sep_fixed': ['Fixed (2+ spaces)', 'Tetap (2+ spasi)'],
   'ws.imx.tx_order': ['Date order', 'Urutan tanggal'], 'ws.imx.tx_header': ['First row is the header', 'Baris pertama adalah judul'], 'ws.imx.tx_size': ['{l} lines · {c} columns', '{l} baris · {c} kolom'],
   'ws.imx.tx_empty': ['Paste or drop text first.', 'Tempel atau lepas teks dahulu.'],
+  'ws.imx.tx_too_big': ['This file is larger than 5 MB. Paste only the rows you need.', 'Berkas ini lebih dari 5 MB. Tempel hanya baris yang diperlukan.'],
   'ws.imx.tx_cols_note': ['Each column of the text fills one field of the activity. The Activity ID decides whether a row adds or updates.', 'Setiap kolom teks mengisi satu kolom aktivitas. ID aktivitas menentukan apakah baris menambah atau memperbarui.'],
   'ws.imx.tx_col_in': ['Column in text', 'Kolom dalam teks'], 'ws.imx.tx_col_sample': ['Sample', 'Contoh'], 'ws.imx.tx_col_maps': ['Maps to', 'Dipetakan ke'], 'ws.imx.tx_maps_for': ['Field for column {col}', 'Kolom aktivitas untuk kolom {col}'],
   'ws.imx.tx_t_skip': ['Skip this column', 'Lewati kolom ini'], 'ws.imx.tx_t_id': ['Activity ID (match key)', 'ID aktivitas (kunci pencocokan)'], 'ws.imx.tx_t_name': ['Activity name', 'Nama aktivitas'],
