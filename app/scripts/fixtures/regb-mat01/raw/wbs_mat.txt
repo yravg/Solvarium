@@ -1,0 +1,2 @@
+PhaseCode	MatCode	StructCode	Plan	Fact	Total	Contr	Risk	Prob
+Project1	M	struct_main	160		160			

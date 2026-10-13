@@ -1,0 +1,2 @@
+StructCode	Code	Name	Level	BSC	Type	Notes	Folder	Start	Fin	CostPlan	CostFact	CostTotal	AsapStart	AsapFin	AlapStart	AlapFin	FactStart	FactFin	DurPlan	DurPlanD	DurFact	DurFactD	DurSum	DurSumD	Calen	SumVol	f_RowColor	f_FontColor	Color	f_UniId
+struct_main	Project1	All materials	1	0				10/06/26  08:00:00	10/07/26  17:00:00				10/06/26  08:00:00	10/07/26  17:00:00											1	No				26

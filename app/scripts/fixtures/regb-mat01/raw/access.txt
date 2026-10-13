@@ -1,0 +1,2 @@
+Code	Name	Folder	Notes	ContentNames	ContentCodes	f_RowColor	f_FontColor	f_UniId
+Admin	Administrator access rights							31
