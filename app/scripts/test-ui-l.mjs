@@ -166,7 +166,7 @@ await t('L-06 versionsOfCode / findCutoff / matchStats / resolvePrevious across 
   eq(await resolvePrevious(h, { previousVersion: 99999 }, 'day'), { error: 'prevVersionMissing' }, 'gone version still aborts');
 });
 await t('L-06 i18n', () => {
-  i18n(['ws.rcs.pv_changed', 'ws.rcs.pv_code_hint', 'ws.rcs.pv_file', 'ws.rcs.pv_file_na', 'ws.rcs.pv_loading', 'ws.rcs.pv_count', 'ws.rcs.pv_no_versions', 'ws.rcs.pv_not_found', 'ws.rcs.pv_read', 'ws.rcs.pv_read_ok', 'ws.rcs.pv_read_poor', 'ws.rcs.pv_poor'], 'L-06');
+  i18n(['ws.rcs.pv_changed', 'ws.rcs.pv_code_hint', 'ws.rcs.pv_file', 'ws.rcs.pv_file_note', 'ws.rcs.pv_browse', 'ws.rcs.pv_file_none', 'ws.rcs.pv_file_err', 'ws.rcs.pv_file_again', 'ws.rcs.pv_read_file', 'ws.rcs.pv_loading', 'ws.rcs.pv_count', 'ws.rcs.pv_no_versions', 'ws.rcs.pv_not_found', 'ws.rcs.pv_read', 'ws.rcs.pv_read_ok', 'ws.rcs.pv_read_poor', 'ws.rcs.pv_poor'], 'L-06');
 });
 
 // L-11 variable load: per-row effect, the range of the activity, Number min above Number

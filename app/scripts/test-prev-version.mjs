@@ -22,7 +22,7 @@ import { loadKit } from './agent-harness.mjs';
 import { createStore } from '../src/projects/store.js';
 import { saveSpiderCalc } from '../src/projects/spiderCalc.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
-import { otherVersions } from '../src/workspace/logic/prevVersion.js';
+import { otherVersions, readPrevFile } from '../src/workspace/logic/prevVersion.js';
 import { normalizeRcsOptions, rcsMethod, rcsScriptLine, RCS_SUPPORT } from '../src/workspace/logic/calcOptions.js';
 import { runSpiderLevel, previousVersionOf } from '../src/analysis/parity/spiderLevel.js';
 
@@ -148,6 +148,37 @@ await t('day grid: Advanced runs the AIRL pass', async () => {
   const b = await run(h, { method: 'standard' });
   eq([a.status, a.engineRun, s === JSON.stringify(h.app.leveled.S)], ['ok', 'airl', true], 'same plan as Standard (the documented probes)');
   ok(b.status === 'ok', 'standard ran');
+});
+// ---------------------------------------------------------------- Storage = File (L-06): the previous version is read from a Spider project file
+// The same hand calculation as the version store (A Mon, C Tue-Wed, B Thu): the file holds version 1 (C 8 h), the open version has C 16 h.
+// ASSUMED: a file carries no placement order either, so it is levelled with the default options on load (a .sprj keeps no saved levelling).
+const spFile = (cH) => new TextEncoder().encode(JSON.stringify(build({ acts: [act('A', 8), act('B', 8), act('C', cH)], links: [], over: { resources: [{ Code: 'R1', Name: 'R1', Number: '1', Calen: 'CAL' }], assigns: ['A', 'B', 'C'].map(c => ({ OperCode: c, ResCode: 'R1', Number: '1', Load: '100' })) } }))).buffer;
+await t('file: a Spider project file gives the same order as the same version from the store', async () => {
+  const { h } = await openWith([spmk(16)]);
+  const rd = readPrevFile('v1.json', spFile(8));
+  ok(rd.ok && rd.project.activities.length === 3, 'the file is read: ' + JSON.stringify(rd.error || rd.project.activities.length));
+  const r = await run(h, { method: 'previous', previousFile: 'v1.json' });
+  eq([r.status, r.engineRun], ['ok', 'spider-advance'], 'the run is recorded');
+  eq(['A', 'B', 'C'].map(c => day(h.app.spiderRunOf(h.app.leveled), c)).join(' '), '01-01 01-04 01-02', 'with the file: A Mon, C Tue-Wed, B Thu (as with version 1 from the store)');
+});
+await t('file: a file that was not read, or an unreadable one, aborts the run', async () => {
+  const { h } = await openWith([spmk(16)]);
+  const none = await run(h, { method: 'previous', previousFile: 'never-picked.sprj' });
+  eq([none.status, (none.abortItems || []).map(a => a.rule)], ['aborted', ['prevVersionMissing']], 'a file name nobody read: prevVersionMissing');
+  const empty = await run(h, { method: 'previous', previousFile: '' });
+  eq([empty.status, (empty.abortItems || []).map(a => a.rule)], ['aborted', ['prevVersionMissing']], 'Storage File with no file picked: prevVersionMissing');
+  const bad = readPrevFile('junk.json', new TextEncoder().encode('{"x":1}').buffer);
+  ok(!bad.ok && /activities/.test(bad.error), 'a file that is not a schedule is refused with the reader message: ' + bad.error);
+  eq((await run(h, { method: 'previous', previousFile: 'junk.json' })).status, 'aborted', 'and cannot be run');
+  ok(!h.app.leveled, 'nothing was levelled');
+});
+await t('file: the day grid reads the order of a file too; the record keeps the name only', async () => {
+  const { h } = await openWith([dmk([1, 2, 3])]);
+  ok(readPrevFile('d.json', spFile(8)).ok, 'file read');
+  const r = await run(h, { method: 'previous', previousFile: 'd.json' });
+  eq([r.status, r.engineRun], ['ok', 'airl'], 'day grid: the AIRL pass in the file order');
+  eq([normalizeRcsOptions({ previousFile: 'a.sprj' }).previousFile, normalizeRcsOptions({ previousFile: '' }).previousFile, normalizeRcsOptions({ previousFile: 5 }).previousFile, normalizeRcsOptions(null).previousFile], ['a.sprj', '', null, null], 'previousFile: a name, "" = File chosen with none picked, else null (the version store)');
+  ok(/PROJSETPRECPROJ\(a\.sprj, 0, file\)/.test(rcsScriptLine({ method: 'previous', previousFile: 'a.sprj' }, { code: 'a.sprj', ver: 0, storage: 'file' })), 'script line names the file');
 });
 await t('flags: previousVersion stays yes', () => { eq(RCS_SUPPORT.previousVersion, 'yes', 'previousVersion flag'); });
 

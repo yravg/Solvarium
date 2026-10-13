@@ -6,7 +6,9 @@
 //   versionsOfCode(rows, code, openId) the versions stored under a project code (any project of the store; the open version is left out), { found, row, versions }
 //   findCutoff(rows, id)               { row, cutoff } of a version id in any project, or null
 //   matchStats(prev, open)             how many activities of the open project the version has by ID: { n, matched, missing }
-//   resolvePrevious(app, rcs, profile) the chosen version (rcs.previousVersion = its cutoff id), read from the store: same shapes, or { error: 'prevVersionMissing' }
+//   readPrevFile(name, buf)            Storage = File: read a schedule file (.sprj / Spider JSON) and keep it for this session: { ok, project } | { ok: false, error }
+//   prevFileProject(name)              the project readPrevFile kept under that name, or null
+//   resolvePrevious(app, rcs, profile) the chosen version (rcs.previousVersion = its cutoff id) read from the store, or the file rcs.previousFile (a name, read before): same shapes, or { error: 'prevVersionMissing' }
 //
 // A stored version keeps no placement order, so it is recomputed from the version (ASSUMED, see scripts/test-prev-version.mjs): on the Spider profile it is levelled with the
 // choice saved with that version, on the day grid with the rule order of the open session. { spider } goes to the Spider RSC as opts.previous (spiderRsc.js), { record }
@@ -14,6 +16,7 @@
 import { levelWithOptions, snapshotVersion } from './engineOptions.js';
 import { runSpiderLevel, previousVersionOf } from '../../analysis/parity/spiderLevel.js';
 import { loadSpiderCalc } from '../../projects/spiderCalc.js';
+import { readSchedule } from '../../io/readSchedule.js';
 
 export const otherVersions = (app) => {
   const a = app.projActive && app.projActive();
@@ -36,7 +39,7 @@ export function matchStats(prev, open) {
 
 const onScreen = (app, profile) => (profile === 'spider' ? app.spiderRunOf && app.spiderRunOf(app.leveled) : app.leveled && app.leveled.events && app.leveled);
 /** can a Previous version run start: a version is chosen, or a plan is on screen */
-export const canPrevious = (app, rcs, profile) => !!(rcs.previousVersion || onScreen(app, profile));
+export const canPrevious = (app, rcs, profile) => !!(rcs.previousVersion || rcs.previousFile != null || onScreen(app, profile));
 
 export function screenPrevious(app, profile) {
   const s = onScreen(app, profile);
@@ -46,20 +49,43 @@ export function screenPrevious(app, profile) {
   return record ? { record } : null;
 }
 
+// Storage = File: the file is read once when it is picked and kept here by name (the saved options hold the name only; after a reload the file is picked again,
+// until then the run aborts as Spider's does with a missing file).
+const files = new Map();
+export function readPrevFile(name, buf) {
+  try {
+    const r = readSchedule(buf, name);
+    if (r.kind === 'SM' || !r.project) throw new Error('not a schedule file Solvarium can read as a version');
+    files.set(name, r.project);
+    return { ok: true, project: r.project };
+  } catch (e) { files.delete(name); return { ok: false, error: String((e && e.message) || e) }; }
+}
+export const prevFileProject = (name) => files.get(name) || null;
+
+// ASSUMED: neither a stored version nor a file keeps the placement order, so it is recomputed from the project: the Spider profile levels it with the choice saved with
+// the version (a file has none: the default options), the day grid with the rule order of the open session.
+function previousOf(app, project, profile, level, meta) {
+  if (profile === 'spider') {
+    if (!project.spiderSource) return null;
+    const run = runSpiderLevel(project, level);
+    return run.ok ? { spider: previousVersionOf(run) } : null;
+  }
+  const record = snapshotVersion(levelWithOptions(app.E, project, app.E.makeOrder(project, app.orderRule || 'LST')), meta);
+  return record ? { record } : null;
+}
+
 export async function resolvePrevious(app, rcs, profile) {
   const gone = { error: 'prevVersionMissing' };
-  if (!app.projApi) return gone;
   try {
+    if (rcs.previousFile != null) { // Storage = File
+      const project = prevFileProject(rcs.previousFile);
+      return (project && previousOf(app, project, profile, {}, { code: rcs.previousFile, version: '0', storage: 'file' })) || gone;
+    }
+    if (!app.projApi) return gone;
     const found = findCutoff(await app.projApi.projects(), rcs.previousVersion), cut = found && found.cutoff;
     if (!cut) return gone;
     const { project } = await app.projApi.loadVersion(cut.id);
-    if (profile === 'spider') {
-      if (!project.spiderSource) return gone;
-      const { on: _on, ...level } = (loadSpiderCalc(app.projApi, cut.id) || { level: {} }).level, run = runSpiderLevel(project, level);
-      return run.ok ? { spider: previousVersionOf(run) } : gone;
-    }
-    const res = levelWithOptions(app.E, project, app.E.makeOrder(project, app.orderRule || 'LST'));
-    const record = snapshotVersion(res, { code: found.row.code, version: cut.label, storage: 'project' });
-    return record ? { record } : gone;
+    const { on: _on, ...level } = (loadSpiderCalc(app.projApi, cut.id) || { level: {} }).level;
+    return previousOf(app, project, profile, level, { code: found.row.code, version: cut.label, storage: 'project' }) || gone;
   } catch { return gone; }
 }

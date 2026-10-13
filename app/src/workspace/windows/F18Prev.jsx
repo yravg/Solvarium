@@ -1,8 +1,8 @@
-// F18 Method page: the Previous version picker (RCS-009, board L-06). Code names a project of the version store (this one by default), Storage is the store ("File" is
-// not built: Solvarium reads no version from a file), Version lists the cut-offs of that code. The "Order read" line loads the chosen version and counts the activities
+// F18 Method page: the Previous version picker (RCS-009, board L-06). Code names a project of the version store (this one by default), Storage is the store or a File
+// (a Spider project file picked here and read in the browser, logic/prevVersion.js readPrevFile), Version lists the cut-offs of that code. The "Order read" line loads the chosen version and counts the activities
 // of the open project it has by ID, so a wrong project is seen before the run.
 import React from 'react';
-import { versionsOfCode, findCutoff, matchStats } from '../logic/prevVersion.js';
+import { versionsOfCode, findCutoff, matchStats, readPrevFile, prevFileProject } from '../logic/prevVersion.js';
 import { Chip } from './c04kit.jsx';
 
 /** the store rows (null while read) and the chosen version's order read: { id, ok, ver, verNo, code, n, matched, missing } (null when none is chosen) */
@@ -20,7 +20,9 @@ export function usePrevInfo(api, d) {
     app.projApi.loadVersion(f.cutoff.id).then(({ project }) => live && setInfo({ id: f.cutoff.id, ok: true, ver: f.cutoff.label, verNo: f.cutoff.ver, code: f.row.code, ...matchStats(project, app.project) })).catch(() => live && setInfo({ id: f.cutoff.id, ok: false }));
     return () => { live = false; };
   }, [rows, d.previousVersion]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { rows, info };
+  const file = d.previousFile ? prevFileProject(d.previousFile) : null; // Storage = File: the file read when it was picked, so no async step
+  const fileInfo = React.useMemo(() => (file ? { ok: true, file: true, ver: d.previousFile, code: d.previousFile, ...matchStats(file, app.project) } : null), [file, app.project]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { rows, info: d.previousFile !== null ? fileInfo : info };
 }
 
 export default function F18Prev({ api, d, set, hasScreen, rows, info }) {
@@ -36,30 +38,51 @@ export default function F18Prev({ api, d, set, hasScreen, rows, info }) {
   };
   const loading = rows === null, bad = !loading && !vc.found && code.trim() !== '';
   const norm = (s) => String(s || '').trim().toUpperCase();
+  const isFile = d.previousFile !== null, [fileErr, setFileErr] = React.useState('');
+  const browse = async (e) => { // the file is read here, in the browser; only its name goes into the saved options
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    const r = readPrevFile(f.name, await f.arrayBuffer());
+    setFileErr(r.ok ? '' : t('ws.rcs.pv_file_err', { name: f.name, error: r.error }));
+    set({ previousFile: r.ok ? f.name : '' });
+  };
+  const loaded = isFile && d.previousFile && prevFileProject(d.previousFile);
   return (
     <div style={{ marginTop: 8 }} data-testid="f18-prev">
       <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
-        <label className="c4-field">{t('ws.rcs.pv_code')} {norm(code) !== norm(openCode) ? <Chip kind="warn" testid="f18-prev-changed">{t('ws.rcs.pv_changed')}</Chip> : null}
-          <input value={code} list="f18-prev-codes" onChange={(e) => pick(e.target.value)} aria-invalid={bad || undefined} aria-describedby="f18-prev-hint" data-testid="f18-prev-code" />
-          <datalist id="f18-prev-codes">{known.map(r => <option key={r.id} value={r.code} />)}</datalist></label>
-        <label className="c4-field">{t('ws.rcs.pv_storage')}
-          <select value="project" onChange={() => {}} data-testid="f18-prev-storage"><option value="project">{t('ws.rcs.pv_project')}</option><option value="file" disabled>{t('ws.rcs.pv_file')}</option></select></label>
-        <label className="c4-field">{t('ws.rcs.pv_version')}
-          <select value={d.previousVersion || ''} disabled={loading || !vc.versions.length && !d.previousVersion && !hasScreen} onChange={(e) => set({ previousVersion: e.target.value ? +e.target.value : null })} data-testid="f18-prev-version">
-            <option value="">{hasScreen ? t('ws.rcs.pv_screen') : t('ws.rcs.pv_none')}</option>
-            {vc.versions.map(c => <option key={c.id} value={c.id}>{c.label} · {c.cutoff_date}</option>)}
-            {d.previousVersion && !chosen && !loading ? <option value={d.previousVersion}>{t('ws.rcs.pv_gone')}</option> : null}
-          </select></label>
+        {isFile ? null : (
+          <label className="c4-field">{t('ws.rcs.pv_code')} {norm(code) !== norm(openCode) ? <Chip kind="warn" testid="f18-prev-changed">{t('ws.rcs.pv_changed')}</Chip> : null}
+            <input value={code} list="f18-prev-codes" onChange={(e) => pick(e.target.value)} aria-invalid={bad || undefined} aria-describedby="f18-prev-hint" data-testid="f18-prev-code" />
+            <datalist id="f18-prev-codes">{known.map(r => <option key={r.id} value={r.code} />)}</datalist></label>
+        )}
+        <label className="c4-field">{t('ws.rcs.pv_storage')} {isFile ? <Chip kind="warn" testid="f18-prev-storage-changed">{t('ws.rcs.pv_changed')}</Chip> : null}
+          <select value={isFile ? 'file' : 'project'} onChange={(e) => set({ previousFile: e.target.value === 'file' ? '' : null })} data-testid="f18-prev-storage"><option value="project">{t('ws.rcs.pv_project')}</option><option value="file">{t('ws.rcs.pv_file')}</option></select></label>
+        {isFile ? (
+          <div className="c4-field" data-testid="f18-prev-file">{t('ws.rcs.pv_file')}
+            <span className="c4-row" style={{ gap: 8 }}>
+              <span data-testid="f18-prev-file-name">{d.previousFile || t('ws.rcs.pv_file_none')}</span>
+              <label className="c4-btn" style={{ cursor: 'pointer' }}>{t('ws.rcs.pv_browse')}
+                <input type="file" accept=".sprj,.json" onChange={browse} style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }} data-testid="f18-prev-file-input" /></label>
+            </span></div>
+        ) : (
+          <label className="c4-field">{t('ws.rcs.pv_version')}
+            <select value={d.previousVersion || ''} disabled={loading || !vc.versions.length && !d.previousVersion && !hasScreen} onChange={(e) => set({ previousVersion: e.target.value ? +e.target.value : null })} data-testid="f18-prev-version">
+              <option value="">{hasScreen ? t('ws.rcs.pv_screen') : t('ws.rcs.pv_none')}</option>
+              {vc.versions.map(c => <option key={c.id} value={c.id}>{c.label} · {c.cutoff_date}</option>)}
+              {d.previousVersion && !chosen && !loading ? <option value={d.previousVersion}>{t('ws.rcs.pv_gone')}</option> : null}
+            </select></label>
+        )}
       </div>
       <div className="c4-note" id="f18-prev-hint" role="status" data-testid="f18-prev-state">
-        {loading ? t('ws.rcs.pv_loading', { code }) : bad ? <span className="c4-bad" role="alert" data-testid="f18-prev-notfound">{t('ws.rcs.pv_not_found', { code: code.trim() })}</span>
-          : vc.found && !vc.versions.length ? t('ws.rcs.pv_no_versions', { code: vc.row.code }) : vc.found ? t('ws.rcs.pv_count', { n: vc.versions.length }) : t('ws.rcs.pv_code_hint')}
+        {isFile ? (fileErr ? <span className="c4-bad" role="alert" data-testid="f18-prev-file-err">{fileErr}</span> : d.previousFile && !loaded ? <span className="c4-bad" role="alert" data-testid="f18-prev-file-again">{t('ws.rcs.pv_file_again', { name: d.previousFile })}</span> : t('ws.rcs.pv_file_note'))
+          : loading ? t('ws.rcs.pv_loading', { code }) : bad ? <span className="c4-bad" role="alert" data-testid="f18-prev-notfound">{t('ws.rcs.pv_not_found', { code: code.trim() })}</span>
+            : vc.found && !vc.versions.length ? t('ws.rcs.pv_no_versions', { code: vc.row.code }) : vc.found ? t('ws.rcs.pv_count', { n: vc.versions.length }) : t('ws.rcs.pv_code_hint')}
       </div>
-      <div className="c4-note" data-testid="f18-prev-file-na">{t('ws.rcs.pv_file_na')}</div>
       {info && info.ok ? (
         <div className="c4-row" style={{ gap: 8 }} data-testid="f18-prev-read">
           <Chip kind={info.missing.length ? 'warn' : 'good'}>{info.missing.length ? t('ws.rcs.pv_read_poor', { matched: info.matched, n: info.n }) : t('ws.rcs.pv_read')}</Chip>
-          <span>{t('ws.rcs.pv_read_ok', { code: info.code, ver: info.ver, n: info.n, matched: info.matched })}</span>
+          <span>{info.file ? t('ws.rcs.pv_read_file', { name: info.ver, n: info.n, matched: info.matched }) : t('ws.rcs.pv_read_ok', { code: info.code, ver: info.ver, n: info.n, matched: info.matched })}</span>
         </div>
       ) : null}
       {info && info.ok && info.missing.length ? <div className="c4-note c4-bad" role="alert" data-testid="f18-prev-poor">{t('ws.rcs.pv_poor', { k: info.missing.length, ver: info.ver })}</div> : null}
