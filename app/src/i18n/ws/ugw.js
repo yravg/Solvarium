@@ -21,8 +21,6 @@ const S = {
   'ws.f07.scheme_spider': ['Spider-like', 'Mirip Spider'],
   'ws.f07.scheme_note': ['Solvarium is the current look (default and recommended until the real Spider colours are typed). Spider-like uses the Spider hex column below; only the hammock purple is read from Spider, the other seven are ASSUMED. Every value stays editable.', 'Solvarium adalah tampilan saat ini (bawaan dan disarankan sampai warna Spider asli diketik). Mirip Spider memakai kolom hex Spider di bawah; hanya ungu hammock yang dibaca dari Spider, tujuh lainnya ASUMSI. Semua nilai tetap dapat diubah.'],
   'ws.f07.spider_reset': ['Reset Spider-like values', 'Atur ulang nilai mirip Spider'],
-  'ws.f07.phase_comments': ['Comment count on phase rows', 'Jumlah komentar pada baris fase'],
-  'ws.f07.phase_comments_hint': ['Shows how many team comments each WBS phase has, when signed in to an organisation. Off by default.', 'Menampilkan jumlah komentar tim pada tiap fase WBS, saat masuk ke organisasi. Mati secara bawaan.'],
   'ws.f07.cmp_none': ['not captured', 'belum dicatat'],
   'ws.f07.low': ['low', 'rendah'],
   'ws.f07.low_hint': ['Under 3:1 on the chart paper (WCAG 1.4.11): the bar may be hard to see.', 'Di bawah 3:1 pada kertas bagan (WCAG 1.4.11): batang bisa sulit terlihat.'],
