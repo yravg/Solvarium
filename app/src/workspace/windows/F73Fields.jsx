@@ -34,7 +34,7 @@ export default function F73Fields({ t, components, settings, onApply, onClose, o
             <div role="group" aria-label={t('ws.inv.nf_all_label')} data-testid="f73-nf-all-box"><Check checked={all} onChange={setAll} label={t('ws.inv.nf_all_label')} testid="f73-nf-all" />
               <p className="c6-note">{t('ws.inv.nf_all_help')}</p></div>
             <p className="c6-note">{t(all ? 'ws.inv.nf_all_note' : 'ws.inv.nf_type_note')}</p></section>
-          <section className="c6-sec" aria-labelledby="f73-nf-h2"><h4 id="f73-nf-h2">{t('ws.inv.nf_comps')}<span className="c6-sub">{t('ws.inv.nf_comps_sub')}</span></h4>
+          <section className="c6-sec" aria-labelledby="f73-nf-h2"><h4 id="f73-nf-h2">{t(all ? 'ws.inv.nf_fields' : 'ws.inv.nf_comps')}<span className="c6-sub">{all ? t('ws.inv.nf_comps_type', { type: mode }) : t('ws.inv.nf_comps_sub')}</span></h4>
             <table className="c6-tbl" data-testid="f73-nf-comps"><thead><tr><th><span className="sr-only">{t('ws.inv.nf_use')}</span></th><th>{t('ws.fin.code')}</th><th>{t('ws.inv.nf_name')}</th><th className="n">{t('ws.inv.nf_rate')}</th></tr></thead><tbody>
               {cands.map(c => (
                 <tr key={c.code}><td><input type="checkbox" checked={NF.isOn(chosen, mode, c.code)} onChange={e => toggle(c.code, e.target.checked)} aria-label={t('ws.inv.nf_include', { name: c.all ? t('ws.inv.nf_every') : c.name })} data-testid={'f73-nf-pick-' + (mode === 'COST' ? '' : mode + '-') + c.code} /></td>
@@ -42,6 +42,7 @@ export default function F73Fields({ t, components, settings, onApply, onClose, o
               {stale.map(code => (
                 <tr key={code} className="err"><td><input type="checkbox" checked onChange={() => toggle(code, false)} aria-label={t('ws.inv.nf_include', { name: code })} data-testid={'f73-nf-pick-' + (mode === 'COST' ? '' : mode + '-') + code} /></td><td className="c6-mono"><b>{code}</b></td><td colSpan={2} className="c6-bad">{'–'}</td></tr>))}
             </tbody></table>
+            {all && !cands.length ? <p className="c6-note" data-testid="f73-nf-notype">{t('ws.inv.nf_no_type', { type: mode })}</p> : null}
             <p className="c6-note" role="status" data-testid="f73-nf-none">{t(chosen.length ? 'ws.inv.nf_none' : 'ws.inv.nf_empty')}</p>
             <Err text={bad} testid="f73-nf-err" /></section>
           <section className="c6-sec" aria-labelledby="f73-nf-h3"><h4 id="f73-nf-h3">{t('ws.inv.nf_cmds')}</h4>

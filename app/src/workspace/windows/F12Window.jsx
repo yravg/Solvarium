@@ -61,7 +61,7 @@ export default function F12Window({ api, props }) {
   const tableTitle = (id) => (id === 'gantt' ? (onScreen && onScreen.title) : tables[id] && tables[id].title);
 
   const doExport = async () => {
-    let r = buildExport(ctx, fmt, o);
+    let r; try { r = buildExport(ctx, fmt, o); } catch (e) { api.toast(String((e && e.message) || e)); return; } // a writer may refuse with a reason (F-01: a currency without a rate)
     if (!r.ok) { api.toast(t('f12_blocked')); return; }
     if (r.raster) { // PNG / JPEG / PDF: the browser draws the SVG pages
       setBusy(true);

@@ -91,6 +91,8 @@ if (want('F-04')) {
   ok(!(await pg.isVisible(tid('f73-nf-pick-MAT-CEM'))), 'off: no material field in the list');
   await pg.focus(tid('f73-nf-all')); await pg.keyboard.press('Space'); await pg.waitForTimeout(200);
   ok(await pg.isChecked(tid('f73-nf-all')) && !(await pg.isDisabled(tid('f73-nf-type-MAT'))) && !/Not applied/.test(await text(pg, tid('f73-nf-types'))), 'the keyboard turns it on: every type is selectable and Applied');
+  await pg.check(tid('f73-nf-type-COSTCENT')); await pg.waitForTimeout(150);
+  ok(await pg.isVisible(tid('f73-nf-notype')) && /COSTCENT/.test(await text(pg, tid('f73-nf-notype'))), 'a type with no field in the project says so instead of an empty table');
   await pg.check(tid('f73-nf-type-MAT')); await pg.waitForSelector(tid('f73-nf-pick-MAT-CEM'));
   await pg.check(tid('f73-nf-pick-MAT-CEM')); await pg.waitForTimeout(200);
   ok((await text(pg, tid('f73-nf-cmds'))) === 'PROJSETNPV (CEM, MAT);', 'ticking CEM under MAT writes PROJSETNPV (CEM, MAT);');
