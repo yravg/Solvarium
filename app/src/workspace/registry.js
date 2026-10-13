@@ -54,9 +54,14 @@ export function defineFeature(d) {
 
 export const roleRank = (r) => Math.max(0, ROLES.indexOf(r));
 // Whether a role may open the feature: { ok, reason }. A gated feature is never openable until its gate lifts.
+// W-58: an edition gate (installed by logic/editions.js) returns a reason string for a feature the installed edition lacks, else null. None installed = nothing gated.
+let editionGate = null;
+export const setEditionGate = (fn) => { editionGate = typeof fn === 'function' ? fn : null; };
 export function canOpen(feature, role) {
   if (feature.state === 'gated') return { ok: false, reason: (feature.gate && feature.gate.reason) || 'gated' };
   if (roleRank(role) < roleRank(feature.minRole)) return { ok: false, reason: 'needs the ' + feature.minRole + ' role' };
+  const ed = editionGate && editionGate(feature);
+  if (ed) return { ok: false, reason: ed, edition: true };
   return { ok: true, reason: '' };
 }
 
