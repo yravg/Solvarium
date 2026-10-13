@@ -94,6 +94,13 @@ await t('funding: the whole cost at the start from the cumulative funding, no ep
   near(r.rows.get('B').rcTfH, 0, 'B critical'); near(r.rows.get('F2').rcTfH, 0, 'F2 critical');
 });
 
+await t('hidden stock links: a material binds every supply its draw overlaps (MAT04), a cost limit only the supply under the START of the draw (ASSUMED, COMBO02 rescost / resmatcost)', () => {
+  const sup = [{ code: 'S1', time: at(1), amount: 40 }, { code: 'S2', time: at(8), amount: 60 }];
+  const from = (id, label) => { const r = lvl([act('S1', 0), act('S2', 0, { StartDir: sd(2024, 1, 8, 8) }), act('A', 8)], [], [{ id, label, use: { A: 100 }, supplies: sup }]); return r.res.limitLinks.map(l => r.rows.get('S1').i === l.from ? 'S1' : 'S2').join(); };
+  eq(from('M', 'Material "Mat M" (Code: M)'), 'S1,S2', 'material: both supplies');
+  eq(from('TOTAL', 'Object "Total cost"'), 'S1', 'cost limit: the supply under the start of the draw only');
+});
+
 await t('material produced by an activity with a duration: supplied at its start, the consumer does not wait for its finish (probe MAT03)', () => {
   const r = lvl([act('A', 16), act('B', 16)], [], [{ id: 'M', label: 'Material "Mat M" (Code: M)', use: { B: 50 }, lead: { B: 2000 }, supplies: [{ code: 'A', time: at(1), amount: 50 }] }]);
   eq(r.rows.get('B').S, at(1), 'B starts with A'); eq(r.res.LS[r.rows.get('A').i], at(1), 'A late start = the data date (start-to-start stock link, not finish-to-start)');
