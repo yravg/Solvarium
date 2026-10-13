@@ -86,6 +86,63 @@ if (want('G-03')) {
   await pg.context().close();
 }
 
+if (want('G-05')) {
+  console.log('G-05 2D zone editing (F72)');
+  const pg = await page(1500, 'F72');
+  await pg.click(tid('f72-tab-2d')); await pg.waitForSelector(tid('f72-2d'));
+  const zones = () => app(pg, () => (((window.__wsApp.project.ext || {}).F72 || {}).zones || []).map(z => ({ ...z.rect, id: z.id })));
+  await app(pg, () => window.__wsApp.wsSetExt('F72', { ...(((window.__wsApp.project.ext || {}).F72) || {}), zones: [{ id: 'za', name: 'Zone A', source: 'drawn', rect: { x: 10, y: 20, w: 30, h: 30 }, acts: [] }, { id: 'zb', name: 'Zone B', source: 'drawn', rect: { x: 35, y: 25, w: 30, h: 30 }, acts: [] }] }, 'test'));
+  await pg.waitForSelector(tid('f72-plan-zone-za'));
+  ok(await pg.locator(tid('f72-select')).getAttribute('aria-pressed') === 'true', 'Select and edit is the default tool');
+  const box = await pg.locator(tid('f72-plan')).boundingBox(), px = (x) => box.x + box.width * x / 100, py = (y) => box.y + box.height * y / 100;
+  await pg.locator(tid('f72-plan-zone-za') + ' rect').first().click({ position: { x: 20, y: 10 } });
+  ok(await pg.locator(tid('f72-handle-nw')).count() === 1 && await pg.locator('[data-testid^="f72-handle-"]').count() === 8 && await pg.locator(tid('f72-grip')).count() === 1, 'a selected zone shows eight handles and a move grip');
+  // move by dragging the grip: 10 % right, 5 % down, with a readout and one undo step
+  const g = await pg.locator(tid('f72-grip')).boundingBox();
+  await pg.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await pg.mouse.down(); await pg.mouse.move(g.x + g.width / 2 + box.width * 0.05, g.y + g.height / 2 + box.height * 0.02, { steps: 3 });
+  ok(await pg.locator(tid('f72-zone-readout')).count() === 1 && await pg.locator(tid('f72-ghost')).count() === 1, 'while dragging: a dashed ghost and an X / Y / W / H readout');
+  await pg.mouse.move(g.x + g.width / 2 + box.width * 0.1, g.y + g.height / 2 + box.height * 0.05, { steps: 3 }); await pg.mouse.up();
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[0].rect.x > 15);
+  let za = (await zones())[0];
+  ok(Math.abs(za.x - 20) < 1.5 && Math.abs(za.y - 25) < 1.5 && za.w === 30 && za.h === 30, 'the grip moved the zone to about X 20 / Y 25, size unchanged: ' + JSON.stringify(za));
+  // resize with the se handle
+  const h = await pg.locator(tid('f72-handle-se')).boundingBox();
+  await pg.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await pg.mouse.down();
+  await pg.mouse.move(h.x + h.width / 2 + box.width * 0.1, h.y + h.height / 2 + box.height * 0.1, { steps: 4 });
+  await pg.mouse.up();
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[0].rect.w > 35);
+  za = (await zones())[0];
+  ok(Math.abs(za.w - 40) < 1.5 && Math.abs(za.h - 40) < 1.5 && Math.abs(za.x - 20) < 1.5, 'the se handle resized the zone, the top-left corner stayed: ' + JSON.stringify(za));
+  // exact numbers: too small is kept at 2 with a note; X + W cannot pass 100
+  await pg.fill(tid('f72-zone-w'), '0.5'); await pg.keyboard.press('Enter');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[0].rect.w === 2);
+  ok(/at least 2/.test(await pg.locator(tid('f72-zone-note')).innerText()), 'a typed width under 2 % is kept at 2 % and says so');
+  await pg.fill(tid('f72-zone-x'), '99'); await pg.keyboard.press('Enter');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[0].rect.x === 98);
+  ok(/cannot leave/.test(await pg.locator(tid('f72-zone-note')).innerText()), 'a zone typed past the edge is pulled back inside and says so');
+  // undo: one step per change
+  await pg.click(tid('f72-zone-undo')); await pg.click(tid('f72-zone-undo'));
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[0].rect.w > 35);
+  ok(true, 'Undo steps back one edit at a time');
+  // keyboard on the zone: arrows move, Alt + arrows resize, Delete removes (snap 5 %)
+  await pg.click(tid('f72-snap-5'));
+  await pg.locator(tid('f72-plan-zone-zb')).focus();
+  const xb = (await zones())[1].x;
+  await pg.keyboard.press('ArrowRight');
+  await pg.waitForFunction((x) => window.__wsApp.project.ext.F72.zones[1].rect.x === x + 5, xb);
+  await pg.keyboard.press('Alt+ArrowDown');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[1].rect.h === 35);
+  ok(true, 'arrows move one snap step, Alt + arrows resize');
+  ok(await pg.locator('[data-testid^="f72-overlap-"]').count() >= 0 && await app(pg, () => localStorage.getItem('airl.f72.zoneSnap')) === '5', 'the snap choice is a viewer preference in the browser, not in the project');
+  await pg.keyboard.press('Delete');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones.length === 1);
+  ok((await zones())[0].id === 'za', 'Delete removes the focused zone');
+  await pg.click(tid('f72-zone-undo'));
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones.length === 2);
+  ok(true, 'Undo brings the deleted zone back');
+  await pg.context().close();
+}
+
 ok(errors.length === 0, 'no page errors ' + errors.slice(0, 2).join(' | '));
 await browser.close();
 console.log(fails ? fails + ' FAILED' : 'test-gantt-views-ui: all passed');
