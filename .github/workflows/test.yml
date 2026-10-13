@@ -49,6 +49,7 @@ jobs:
       - run: npm run test:save-undo
       - run: npm run test:editions
       - run: npm run test:edition-gating
+      - run: npm run test:licence
       - run: npm run test:ref005
       - run: npm run test:table-objects
       - run: npm run test:arcl
