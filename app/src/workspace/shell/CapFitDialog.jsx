@@ -1,0 +1,78 @@
+// E-03: "Delete to fit the edition cap". Opened from the read-only banner. The planner checks the activities to remove (quick picks help), sees the
+// links that go with them, and one commit through the normal edit path removes them: one undo step, one row in the updates feed, all or nothing.
+// Rules and wording of the refusal stay in logic/editions.js; the maths of the pick is logic/capFit.js.
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { tr } from '../../i18n/index.js';
+import { readEdition } from '../logic/editions.js';
+import { capState, fitRows, pickIds, fitPlan, fitReady } from '../logic/capFit.js';
+
+export default function CapFitDialog({ app, onClose }) {
+  const project = app.project, st = React.useMemo(() => capState(readEdition(globalThis.localStorage), project), [project]);
+  const rows = React.useMemo(() => fitRows(project), [project]);
+  const [sel, setSel] = React.useState(() => new Set());
+  const [err, setErr] = React.useState('');
+  const first = React.useRef(null);
+  React.useEffect(() => {
+    if (first.current) first.current.focus();
+    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); onClose(); } };
+    window.addEventListener('keydown', esc, true);
+    return () => window.removeEventListener('keydown', esc, true);
+  }, []);
+  const plan = React.useMemo(() => fitPlan(project, [...sel]), [project, sel]);
+  const { ready, need } = fitReady(st, sel.size);
+  const toggle = (id) => setSel(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const pick = (kind) => setSel(new Set(pickIds(project, kind, st.mustDelete)));
+  const go = () => {
+    const r = app.wsCommit(plan.project, tr('ws.cap.label', { n: plan.removed }));
+    if (r && r.ok) { onClose(); return; }
+    setErr(r && r.error ? r.error : tr('ws.cap.failed'));
+  };
+  const status = (s) => tr('ws.cap.st_' + (s === 'NotStart' ? 'notstart' : s === 'Active' ? 'active' : 'done'));
+  return createPortal(
+    <div className="ws-modal-scrim" data-testid="cap-fit-scrim">
+      <div className="ws-modal ws-cap" role="dialog" aria-modal="true" aria-labelledby="cap-fit-title" data-testid="cap-fit">
+        <h3 id="cap-fit-title">{tr('ws.cap.title')}</h3>
+        <div className="ws-cap-kpis">
+          <div><span>{tr('ws.cap.k_acts')}</span><b data-testid="cap-k-acts">{st.count}</b></div>
+          <div><span>{tr('ws.cap.k_cap')}</span><b>{st.cap}</b></div>
+          <div><span>{tr('ws.cap.k_must')}</span><b data-testid="cap-k-must">{st.mustDelete}</b></div>
+          <div><span>{tr('ws.cap.k_sel')}</span><b data-testid="cap-k-sel">{tr('ws.cap.sel_of', { n: sel.size, m: st.mustDelete })}</b></div>
+        </div>
+        <div className={'ws-cap-bar' + (ready ? ' ok' : '')} role="progressbar" aria-label={tr('ws.cap.bar')} aria-valuemin="0" aria-valuemax={st.mustDelete} aria-valuenow={Math.min(sel.size, st.mustDelete)}>
+          <i style={{ width: Math.min(100, st.mustDelete ? (sel.size / st.mustDelete) * 100 : 0) + '%' }} />
+        </div>
+        <p className="ws-cap-note" data-testid="cap-need">{need ? tr('ws.cap.need', { n: need }) : tr('ws.cap.enough')} {tr('ws.cap.ms', { n: st.milestones, m: st.count })}</p>
+        <div className="ws-cap-picks">
+          <span>{tr('ws.cap.pick')}</span>
+          <button type="button" className="btn sm" ref={first} data-testid="cap-pick-last" onClick={() => pick('last')}>{tr('ws.cap.p_last', { n: st.mustDelete })}</button>
+          <button type="button" className="btn sm" data-testid="cap-pick-notstarted" onClick={() => pick('notStarted')}>{tr('ws.cap.p_notstarted')}</button>
+          <button type="button" className="btn sm" data-testid="cap-pick-nopreds" onClick={() => pick('noPreds')}>{tr('ws.cap.p_nopreds')}</button>
+          <button type="button" className="btn sm ghost" data-testid="cap-pick-clear" onClick={() => setSel(new Set())}>{tr('ws.cap.clear')}</button>
+        </div>
+        <div className="ws-cap-list">
+          <table aria-label={tr('ws.cap.list')}>
+            <thead><tr><th><span className="sr-only">{tr('ws.cap.del')}</span></th><th>ID</th><th>{tr('ws.cap.c_act')}</th><th>{tr('ws.cap.c_status')}</th><th>{tr('ws.cap.c_links')}</th></tr></thead>
+            <tbody>
+              {rows.map(r => (
+                <tr key={r.id} className={sel.has(r.id) ? 'sel' : ''}>
+                  <td><input type="checkbox" checked={sel.has(r.id)} onChange={() => toggle(r.id)} aria-label={tr('ws.cap.del_id', { id: r.id })} data-testid={'cap-row-' + r.id} /></td>
+                  <td className="m">{r.id}</td><td>{r.name}{r.milestone ? ' (' + tr('ws.cap.milestone') + ')' : ''}</td><td>{status(r.status)}</td><td className="n">{r.links}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="ws-cap-note" role="note" data-testid="cap-impact">{tr('ws.cap.impact', { n: plan.removed, l: plan.linksGone })}</p>
+        {err ? <p className="ws-cap-err" role="alert" data-testid="cap-err">{err} {tr('ws.cap.unchanged')}</p> : null}
+        <div className="acts">
+          <span className="ws-cap-why" data-testid="cap-why">{ready ? '' : tr('ws.cap.need_more', { n: need })}</span>
+          <button type="button" className="btn" data-testid="cap-cancel" onClick={onClose}>{tr('ws.un.cancel')}</button>
+          <button type="button" className="btn" data-testid="cap-edition" onClick={() => { onClose(); app.wsOpen('F37'); }}>{tr('ws.cap.edition')}</button>
+          <button type="button" className="btn primary" disabled={!ready} aria-disabled={!ready} data-testid="cap-delete" onClick={go}>{tr('ws.cap.delete', { n: ready ? sel.size : st.mustDelete })}</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

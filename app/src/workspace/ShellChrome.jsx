@@ -1,6 +1,6 @@
 // Project shell chrome (F02): the header's Project Window button and View menu, the status bar, and a left rail stub that shows the
 // rail pins (logic/pins.js) and their drop slot. W2 owns the real left rail; until it lands this stub keeps the pin contract visible.
-import { readEdition } from './logic/editions.js';
+import { readEdition, capOf } from './logic/editions.js';
 import { readLicence, statusLine } from './logic/licenceStore.js';
 import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
@@ -190,11 +190,12 @@ export function HeaderButtons({ app, v }) {
 // The status bar (SP-17-08): project [version] name, data date, selection, unsaved flag, engine state, calculation stamp, app version.
 // E-01: the edition and licence on this device (nothing under the open edition, which enforces nothing). Click opens Licence and activation.
 function EditionItem({ app }) {
-  const rec = readEdition(typeof localStorage !== 'undefined' ? localStorage : null), st = statusLine(rec, readLicence(typeof localStorage !== 'undefined' ? localStorage : null));
+  const store = typeof localStorage !== 'undefined' ? localStorage : null, rec = readEdition(store), st = statusLine(rec, readLicence(store));
   if (!st) return null;
-  const to = st.expires || '', who = st.holder || '';
-  const lic = !who ? tr('ws.ed.sb_nolic') : !to ? tr('ws.ed.sb_lic_perp', { who }) : tr(st.expired ? 'ws.ed.sb_lic_exp' : 'ws.ed.sb_lic', { who, to });
-  return <button type="button" className="it" data-testid="ws-sb-edition" title={tr('ws.ed.sb_t')} onClick={() => app.wsOpen('F97')}>{tr('ws.ed.sb', { ed: tr('ws.ed.tag_' + st.edition) })} · {lic}</button>;
+  const to = st.expires || '', who = st.holder || '', keyed = st.edition !== 'free' && st.edition !== 'viewer'; // Free and Viewer need no key
+  const lic = !keyed ? '' : ' · ' + (!who ? tr('ws.ed.sb_nolic') : !to ? tr('ws.ed.sb_lic_perp', { who }) : tr(st.expired ? 'ws.ed.sb_lic_exp' : 'ws.ed.sb_lic', { who, to }));
+  const cap = capOf(rec), n = app.project && app.project.activities ? app.project.activities.length : 0;
+  return <button type="button" className="it" data-testid="ws-sb-edition" title={tr('ws.ed.sb_t')} onClick={() => app.wsOpen('F97')}>{tr('ws.ed.sb', { ed: tr('ws.ed.tag_' + st.edition) })}{lic}{cap != null ? ' · ' + tr('ws.cap.sb', { n, cap }) : ''}</button>;
 }
 
 export function StatusBar({ app, v }) {

@@ -67,6 +67,32 @@ console.log('Locked screen and licence key');
   ok(true, 'the lock lifted on the open window without a reload');
   await ctx.close();
 }
+
+// E-03: Free edition over the cap: banner, delete-to-fit dialog, one commit, banner gone (synthetic: the cap is set below the demo's size, no client data)
+console.log('Activity cap');
+{
+  const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'free', cap: 5 })); localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true })); } catch {} });
+  const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
+  await pg.goto(BASE); await pg.waitForSelector('.gtop');
+  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+  await pg.waitForSelector('[data-testid="edition-banner-fit"]', { timeout: 20000 });
+  ok(/Read-only/.test(await pg.textContent('[data-testid="edition-banner"]')), 'over the cap: read-only banner with its reason');
+  ok(/\/ 5 activities/.test(await pg.textContent('[data-testid="ws-sb-edition"]')), 'status bar shows the activity count against the cap');
+  await pg.click('[data-testid="edition-banner-fit"]');
+  await pg.waitForSelector('[data-testid="cap-fit"]');
+  const must = parseInt(await pg.textContent('[data-testid="cap-k-must"]'), 10);
+  ok(must > 0 && await pg.isDisabled('[data-testid="cap-delete"]'), 'Delete waits for enough to be selected (' + must + ' needed)');
+  await pg.click('[data-testid="cap-pick-last"]');
+  ok(!(await pg.isDisabled('[data-testid="cap-delete"]')) && new RegExp('^' + must + ' of ' + must).test(await pg.textContent('[data-testid="cap-k-sel"]')), 'the quick pick selects exactly the surplus');
+  await pg.click('[data-testid="cap-pick-clear"]');
+  ok(await pg.isDisabled('[data-testid="cap-delete"]'), 'clearing the selection locks Delete again');
+  await pg.click('[data-testid="cap-pick-notstarted"]'); await pg.click('[data-testid="cap-delete"]');
+  await pg.waitForSelector('[data-testid="cap-fit"]', { state: 'detached' });
+  await pg.waitForSelector('[data-testid="edition-banner-fit"]', { state: 'detached', timeout: 15000 });
+  ok(/5 \/ 5 activities/.test(await pg.textContent('[data-testid="ws-sb-edition"]')), 'one commit brought the project to the cap; the banner is gone');
+  await ctx.close();
+}
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors[0] : ''));
 await b.close();
 console.log(`\ntest-edition-gating-ui: ${fails} failed`);
