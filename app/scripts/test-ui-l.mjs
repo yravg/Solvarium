@@ -24,6 +24,8 @@ import * as SPI from '../src/io/spider.js';
 import { demoProgramme, demoLoader } from '../src/workspace/logic/portfolioDemo.js';
 import { readMember, setPriority } from '../src/workspace/logic/portfolio.js';
 import { portfolioPage, inPortfolio } from '../src/workspace/logic/portfolioPage.js';
+import { spiderF19Options } from '../src/analysis/parity/api.js';
+import { dayAdjust, adjustEligible, adjustEngineOf } from '../src/workspace/logic/dayAdjust.js';
 import { build as sbuild, act as sact } from './spider-synth.mjs';
 
 let fails = 0, passes = 0;
@@ -248,6 +250,31 @@ await t('L-07 inPortfolio: a member listing the open project, or the F23 flag wi
 });
 await t('L-07 i18n', () => {
   i18n(['ws.rcs.p_port', 'ws.rcs.pf_hd', 'ws.rcs.pf_own', 'ws.rcs.pf_together', 'ws.rcs.pf_whole', 'ws.rcs.pf_activity', 'ws.rcs.pf_in', 'ws.rcs.pf_project', 'ws.rcs.pf_prio', 'ws.rcs.pf_offset', 'ws.rcs.pf_pools', 'ws.rcs.pf_mat', 'ws.rcs.pf_mat_sub', 'ws.rcs.pf_fin', 'ws.rcs.pf_fin_sub', 'ws.rcs.pf_same', 'ws.rcs.pf_not_in', 'ws.rcs.pf_one', 'ws.rcs.pf_tie', 'ws.rcs.pf_in_why', 'ws.rcs.pf_locked', 'ws.rcs.pf_over', 'ws.rcs.pf_act_err', 'ws.rcs.pf_no_prog', 'ws.rcs.pf_open_f75', 'ws.rcs.pf_open_f23', 'ws.rcs.pf_base_hd', 'ws.rcs.pf_base', 'ws.rcs.pf_base_sub', 'ws.rcs.pf_base_na', 'ws.rcs.pf_this'], 'L-07 i18n');
+});
+
+await t('L-04 day-grid Adjust durations: stretch between the start bound and the finish bound', () => {
+  // P 2 d and Q 5 d start together; X (stored 1 d) follows P (FS) and finishes with Q (FF): start bound day 2, finish bound day 5, window 3 working days.
+  const adj = (xDur, f19, extra = {}) => { const p = proj(f19); return { ...p, ...extra, activities: [{ id: 'P', dur: 2 }, { id: 'Q', dur: 5 }, { id: 'X', dur: xDur, preds: [{ id: 'P', type: 'FS', lag: 0 }, { id: 'Q', type: 'FF', lag: 0 }] }].map(a => ({ preds: [], req: {}, crash: null, cal: 'c', name: 'Act ' + a.id, ...a })) }; };
+  const on = { adjustDurations: true };
+  eq(adjustEligible(adj(1)).map(e => e.id), ['X'], 'only X has a start-side and a finish-side predecessor');
+  eq(dayAdjust(adj(1)), null, 'Adjust off: nothing asked');
+  eq(dayAdjust(adj(1, { adjustDurations: true, cancelAdjust: true })), null, 'Cancel adjustment wins over Adjust');
+  eq(dayAdjust(adj(1, on, { spiderSource: {} })), null, 'a Spider project keeps the Spider engine by default');
+  eq(adjustEngineOf({}, true), 'spider', 'Spider source: default engine Spider'); eq(adjustEngineOf({}, false), 'airl', 'no Spider source: the day grid');
+  const r = dayAdjust(adj(1, on));
+  eq([r.durOverride, r.converged], [{ X: 3 }, true], 'X stretches from 1 d to the 3 d window');
+  eq(r.rows, [{ id: 'X', name: 'Act X', stored: 1, adjusted: 3, window: 3, state: 'stretched' }], 'the table row: stored 1, adjusted 3');
+  const g = dayGridPlan(adj(1, on), START);
+  eq([g.placed.S.X, g.placed.F.X, g.placed.makespan], [2, 5, 5], 'the plan on screen: X from day 2 to day 5, finish unchanged');
+  eq(dayGridPlan(adj(1), START), null, 'Adjust off: no day-grid plan (the plain CPM stays)');
+  eq(dayAdjust(adj(4, on)).rows.map(x => [x.adjusted, x.state]), [[4, 'kept']], 'a window shorter than the stored duration: the stored one is kept');
+  eq(dayAdjust(adj(4, { ...on, adjustShrink: true })).rows.map(x => [x.adjusted, x.state]), [[3, 'shortened']], 'option shorten: it follows the window');
+  eq(dayAdjust(adj(1, { ...on, adjustExclude: ['X'] })).rows, [], 'an unticked activity is left alone');
+  eq(dayAdjust(adj(1, { ...on, adjustEngine: 'airl' }, { spiderSource: {} })).durOverride, { X: 3 }, 'airl chosen on a Spider project: the day-grid pass runs');
+  eq(dayAdjust(proj({ adjustDurations: true })).rows, [], 'no eligible activity: empty table, durations as stored');
+  const sp = (f19) => spiderF19Options({ ext: { F19: f19 }, spiderSource: { project: {} } });
+  eq([sp({ adjustDurations: true }).adjust, sp({ adjustDurations: true, adjustEngine: 'airl' }).adjust], [true, undefined], 'Spider engine: the Spider minute CPM adjusts; engine airl: it leaves the Spider view alone');
+  i18n(['adj_ro', 'adj_over', 'adj_over_note', 'adj_spider', 'adj_airl', 'adj_need_chip', 'adj_need_spider', 'adj_spider_note', 'adj_shrink', 'adj_shrink_sub', 'adj_none', 'adj_col_in', 'adj_col_act', 'adj_col_stored', 'adj_col_adj', 'adj_col_win', 'adj_kept', 'adj_conv'].map(k => 'ws.opts.' + k), 'L-04');
 });
 
 console.log(fails ? `\n✗ ui-l suite FAILED (${fails} failed, ${passes} passed)` : `\n✓ ui-l suite passed (${passes} checks)`);

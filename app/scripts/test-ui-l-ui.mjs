@@ -306,6 +306,36 @@ console.log('L-08 cost-centre budget limit (Spider profile, synthetic file)');
   await pg.context().close();
 }
 
+console.log('L-04 Adjust activity durations on the day grid (F19)');
+{
+  const pg = await page();
+  await open(pg, 'F19', '.c4');
+  await ev(pg, async () => {
+    const E = await import('/src/engine/engine.js'), H = 60;
+    const acts = [{ id: 'P', dur: 2 }, { id: 'Q', dur: 5 }, { id: 'X', dur: 1, preds: [{ id: 'P', type: 'FS', lag: 0 }, { id: 'Q', type: 'FF', lag: 0 }] }].map(a => ({ preds: [], req: {}, crash: null, cal: 'c', name: 'Act ' + a.id, ...a }));
+    const project = { key: 'custom', name: 'adj', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', '7 days', [1, 1, 1, 1, 1, 1, 1], 0, H) }, resources: [], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '', activities: acts };
+    window.__wsApp.finishImport('SM', 'adjust.sm', project, { warnings: [] }, null);
+  });
+  await pg.waitForTimeout(800);
+  ok(!(await vis(pg, '[data-testid="f19-adj"]')), 'Adjust off: the engine choice and the table are hidden');
+  await pg.click('[data-testid="f19-adjust"]');
+  await pg.waitForSelector('[data-testid="f19-adj-table"]');
+  ok(await pg.isDisabled('[data-testid="f19-adj-engine-spider"]') && await pg.isChecked('[data-testid="f19-adj-engine-airl"]'), 'no Spider file: the Spider engine is off, the day grid is chosen');
+  ok(await vis(pg, '[data-testid="f19-adj-need"]') && /Spider file needed/.test(await txt(pg, '[data-testid="f19-adj-need"]')), 'the reason shows: Spider file needed');
+  ok(/3 d/.test(await txt(pg, '[data-testid="f19-adj-new-X"]')) && /1 d/.test(await txt(pg, '[data-testid="f19-adj-row-X"]')), 'table: X stored 1 d, adjusted 3 d');
+  await pg.click('[data-testid="f19-adj-in-X"]');
+  ok(/—/.test(await txt(pg, '[data-testid="f19-adj-new-X"]')), 'an unticked activity is left as stored');
+  await pg.click('[data-testid="f19-adj-in-X"]');
+  await pg.click('[data-testid="f19-cancel-adjust"]');
+  ok(/Cancel adjustment wins/.test(await txt(pg, '[data-testid="f19-adj-over"]')), 'both ticked: the override is stated in words');
+  await pg.click('[data-testid="f19-cancel-adjust"]');
+  await pg.click('[data-testid="f19-apply"]'); await pg.waitForTimeout(600);
+  ok(await ev(pg, () => { const f = window.__wsApi.ext('F19'); return f.adjustDurations === true && f.adjustEngine === 'spider' && Array.isArray(f.adjustExclude); }), 'Apply saves the record (default engine value kept)');
+  const plan = await ev(pg, () => { const d = window.__wsApp.displayData(); return { s: d.S.X, f: d.F.X, m: d.makespan }; });
+  ok(plan.s === 2 && plan.f === 5 && plan.m === 5, 'the plan on screen: X day 2 to day 5, finish 5: ' + JSON.stringify(plan));
+  await pg.context().close();
+}
+
 await browser.close();
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 console.log(fails ? `\n✗ ui-l-ui FAILED (${fails})` : '\n✓ ui-l-ui passed');

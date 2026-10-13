@@ -12,6 +12,7 @@ import { effectiveReview, applyReview, BASES, DRAG_CALS } from '../logic/critThr
 import { determinism } from '../logic/perfMonitor.js';
 import { costsOf } from '../logic/calcCommands.js';
 import { calcCommand } from './F10Window.jsx';
+import F19Adjust from './F19Adjust.jsx';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.jsx';
 import { isoOfDay } from '../../util/dates.js';
 
@@ -225,8 +226,7 @@ export default function F19Window({ api, props, close }) {
               <Radio value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} options={RESTORE_MODES.map(m => ({ v: m.v, label: t(m.key) }))} testid="f19-restore" />
               <div className="c4-note" style={{ marginTop: 4 }} data-testid="f19-restore-note">{t(spider ? 'ws.opts.restore_note' : 'ws.opts.restore_note_day')}</div>
               {restoreUnknown(api.ext('F19')) ? <div className="c4-note c4-warn" role="status" data-testid="f19-restore-unknown">{t('ws.opts.restore_unknown', { v: restoreUnknown(api.ext('F19')) })}</div> : null}
-              <Check off={!spider} checked={d.adjustDurations} onChange={(v) => set({ adjustDurations: v })} label={t('ws.opts.adjust')} sub={spider ? t('ws.opts.adjust_sub') : t('ws.opts.spider_only')} testid="f19-adjust" />
-              <Check off={!spider} checked={d.cancelAdjust} onChange={(v) => set({ cancelAdjust: v })} label={t('ws.opts.cancel_adjust')} sub={spider ? t('ws.opts.cancel_adjust_sub') : t('ws.opts.spider_only')} testid="f19-cancel-adjust" />
+              <F19Adjust api={api} d={d} set={set} hasSpider={!!(app.project && app.project.spiderSource)} />
               <Check checked={d.mostLikely} onChange={(v) => set({ mostLikely: v })} label={t('ws.opts.most_likely')} sub={t('ws.opts.most_likely_sub')} testid="f19-most-likely" />
               <Check checked={d.fillDelay} onChange={(v) => set({ fillDelay: v })} label={t('ws.opts.fill_delay')} sub={t('ws.opts.fill_delay_sub')} testid="f19-fill-delay" />
             </Sec>
