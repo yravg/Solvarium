@@ -7,9 +7,10 @@
 //   applyValues(project, run, p)                { project, changed, snapshot } durations at the p-th percentile of the run's own inputs
 //   parseScenarios(text, project, startIso)     the scenarios file -> { ok, rows (slot, name, durs, finish), unknown, mlDiff } or { ok:false, error }
 //   applyImport(project, parsed, replace)       optimistic and pessimistic durations written to ext.F60
+//   exportScenarios(project, opts, startIso, names)   the three versions as a JSON file in the import format -> { name, file, text }
 //   deleteModel(project) / applyDelete(project, keys)   the three result sets and their removal
 //   setToVersion(project, which)                the project's durations set to the optimistic / pessimistic version
-// ASSUMED (no Spider documentation or probe): P50 / P80 / P90 are the percentiles offered; "set values" writes activity durations, not project dates
+// ASSUMED (no Spider documentation or probe): P50 / P80 / P90 are the percentiles offered; the export is JSON only, carries the import format plus optional finish / cost / loads per scenario; "set values" writes activity durations, not project dates
 // (the project has no finish field); the scenarios file format below; "impact results" = the targets Analyze risks fixed (ext.F63.fixed).
 import { setupOf, setProjectValues } from './mcSetup.js';
 import { scenOf, setDur, variantProject, evaluate, WHICH } from './riskScenarios.js';
@@ -85,6 +86,22 @@ export function applyImport(project, parsed, replace) {
   const by = new Map(project.activities.map(a => [a.id, a]));
   for (const w of ['opt', 'pes']) for (const [id, d] of Object.entries(parsed.rows.find(r => r.slot === w).durs)) if (d !== by.get(id).dur) { p = setDur(p, w, id, d); n++; }
   return { ok: true, project: p, n };
+}
+
+// ------------------------------------------------------------------ export three scenarios (JSON only; the file imports again as it is)
+/** opts = { dates, costs, loads }. Durations are always written (activities of the open plan that are not finished: the import format). Extra keys are ignored by parseScenarios. */
+export function exportScenarios(project, opts = {}, startIso = '', names = {}) {
+  const base = project.activities.filter(a => a.status !== 'Complete').map(a => a.id);
+  const scenarios = WHICH.map(w => {
+    const v = variantProject(project, w), by = new Map(v.activities.map(a => [a.id, a])), ev = evaluate(v, project), o = { slot: w, name: names[w] || w, durations: {} };
+    for (const id of base) if (by.has(id)) o.durations[id] = by.get(id).dur;
+    if (opts.dates && ev.ok) { o.finish = isoOf(finishDayOf(ev.finish), startIso); o.durationWd = ev.wd; }
+    if (opts.costs && ev.ok) o.cost = { direct: Math.round(ev.direct), indirect: Math.round(ev.indirect), total: Math.round(ev.cost) };
+    if (opts.loads) { o.loads = {}; for (const a of v.activities) for (const [r, n] of Object.entries(a.req || {})) o.loads[r] = (o.loads[r] || 0) + (a.dur || 0) * (+n || 0); } // unit-days per resource
+    return o;
+  });
+  const file = { scenarios };
+  return { name: 'scenarios-' + (String(project.name || 'project').replace(/[^\w.-]+/g, '-').slice(0, 40) || 'project') + '.json', file, text: JSON.stringify(file, null, 2) };
 }
 
 // ------------------------------------------------------------------ delete risk results
