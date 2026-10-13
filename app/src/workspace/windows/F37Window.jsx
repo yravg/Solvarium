@@ -4,6 +4,7 @@
 import React from 'react';
 import { FREE_PLAN, planStatus as realStatus, fmtDmyHm } from '../../analysis/reports/plan.js';
 import { catalogue, tierTable, ACADEMIC, capStatement, projectRows, downgradePreview, padRows, ERROR_CODES, httpFor, importCheck, archivesFromRows, capWhatIf, VIEWER, EDITION_MATRIX, EDITIONS, DECISIONS, auditRows } from '../logic/plansView.js';
+import { EDITIONS as EDS, readEdition, writeEdition, featureOn } from '../logic/editions.js';
 import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, copyText, winTip, onCtx, tipProps } from './c10kit.jsx';
 
 const CAPS = [{ v: 'none', label: 'ws.f37.wi_c_none' }, { v: '40', label: '40' }, { v: '200', label: '200' }];
@@ -19,6 +20,8 @@ export default function F37Window({ api }) {
   const [code, setCode] = React.useState('NEW-1');
   const [dry, setDry] = React.useState(null);
   const [copied, setCopied] = React.useState(false);
+  const [ed, setEd] = React.useState(() => readEdition(globalThis.localStorage));
+  const setEdition = (patch) => { setEd(writeEdition(globalThis.localStorage, patch)); api.app.setState(st => ({ edRev: (st.edRev || 0) + 1 })); }; // the banner and the guards read the storage
 
   const rows = (api.app.state && api.app.state.projRows) || [];
   const now = Date.now();
@@ -178,6 +181,20 @@ export default function F37Window({ api }) {
         </div>
         <div className="c4-muted" style={{ marginTop: 6 }} data-testid="f37-role">{t('ws.f37.your_role', { r: api.role() })}</div>
         <div className="c10-note" style={{ marginTop: 8 }}>{t('ws.f37.v_note')}</div>
+      </Sec>
+      <Sec title={t('ws.f37.sec_edsel')} right={<span className="c4-muted">{t('ws.f37.edsel_sub')}</span>} testid="f37-edsel">
+        <div className="c10-filters">
+          <label className="c4-muted" {...tipProps('ws.f37.tip_ed_edition', 'F37:edition')}>{t('ws.f37.edsel_edition')}{' '}
+            <select value={ed.edition} onChange={(e) => setEdition({ edition: e.target.value })} data-testid="f37-edsel-edition">
+              {EDS.map(e => <option key={e} value={e}>{t('ws.f37.edsel_' + e)}</option>)}
+            </select></label>
+          {ed.edition === 'free' ? <label className="c4-muted" {...tipProps('ws.f37.tip_ed_cap', 'F37:edition')}>{t('ws.f37.edsel_cap')}{' '}
+            <input type="number" min="1" max="100000" value={ed.cap} onChange={(e) => setEdition({ cap: e.target.value })} style={{ width: 80 }} data-testid="f37-edsel-cap" /></label> : null}
+          {ed.edition === 'viewer' ? <label className="c4-muted" {...tipProps('ws.f37.tip_ed_progress', 'F37:edition')}>
+            <input type="checkbox" checked={ed.progressEntry} onChange={(e) => setEdition({ progressEntry: e.target.checked })} data-testid="f37-edsel-progress" /> {t('ws.f37.edsel_progress')}</label> : null}
+        </div>
+        <div className="c4-muted" style={{ marginTop: 6 }} data-testid="f37-edsel-flags">{t('ws.f37.edsel_on', { f: EDITION_MATRIX.filter(r => featureOn(ed, r.id)).map(r => t('ws.f37.e_' + r.id)).join(' · ') })}</div>
+        <div className="c10-note" style={{ marginTop: 8 }}>{t('ws.f37.edsel_note')}</div>
       </Sec>
       <Sec title={t('ws.f37.sec_ed')} right={<span className="c4-muted">{t('ws.f37.ed_sub')}</span>} testid="f37-editions">
         <div className="c10-tbl-wrap"><table className="c4-tbl" data-testid="f37-edition-table">

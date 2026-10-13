@@ -306,12 +306,12 @@ function Loading({ app, id }) {
   const rid = rids.includes(sel) ? sel : rids[0];
   if (!a || !dd) return <div className="ws-ins-empty">{tr('ws.insp.gone')}</div>;
   if (!rid) return <div className="ws-ins-note" data-testid="insp-loading">{tr('ws.insp.no_resources')}</div>;
-  const row = H.resourceLoad(app.project, dd.usage, dd.makespan).find(r => r.id === rid);
+  const row = H.resourceLoad(app.project, dd.usage, dd.makespan, app.startUTC && app.startUTC()).find(r => r.id === rid);
   const mark = new Set(app.occupied(a, dd.S[id] === undefined ? 0 : dd.S[id]));
   return (
     <div className="ws-ins-loading" data-testid="insp-loading">
       <div className="seg">{rids.map(r => <button type="button" key={r} className={'pill' + (r === rid ? ' on' : '')} data-testid={'insp-load-' + r} onClick={() => setSel(r)}>{r}</button>)}</div>
-      <Histogram series={row.series} cap={row.cap} color={row.color} mark={mark} testid="insp-hist" />
+      <Histogram series={row.series} cap={row.cap} avail={row.avail} color={row.color} mark={mark} testid="insp-hist" />
       <div className="ws-ins-note" data-testid="insp-load-note">{tr('ws.insp.load_note', { name: row.name, peak: row.peak, cap: row.cap, over: row.over })}</div>
     </div>
   );

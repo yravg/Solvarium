@@ -79,7 +79,7 @@ export function propsOf(project, id, ctx = {}) {
     factStart: iso(st.factStart), factFin: st.factFin == null ? '' : iso(st.factFin - 1),
     volume: s(volPlan), volDone: s(volDone), volRem: volPlan === '' ? '' : s(Math.max(0, (+volPlan || 0) - (+volDone || 0))), volUnit: s(a.volUnit != null ? a.volUnit : a.spider && a.spider.unit ? a.spider.unit : ''),
     priority: s(a.priority != null ? a.priority : ''), dph, dur: s(a.dur), remain: s(a.status === 'Active' ? (a.remain != null ? a.remain : a.dur) : a.status === 'Complete' ? 0 : a.dur),
-    cal: s(a.cal || project.defaultCal), alap: cstrs(a).some(c => c.type === 'ALAP'), scalable: !!a.scalable, keyVolume: !!a.keyVolume,
+    cal: s(a.cal || project.defaultCal), alap: cstrs(a).some(c => c.type === 'ALAP'), scalable: !!a.scalable, keyVolume: !!a.keyVol,
     color: s(a.color), font: s(a.font), fontDefault: !a.font, notes: s(a.notes), wbs: s(a.wbs),
     targetStart: iso(a.targetStart), targetFin: a.targetFin == null ? '' : iso(a.targetFin - 1), riskCode: s(a.riskCode), mc: dph === 'Trigger' ? trig.mc !== false : !!a.mc,
     req: Object.fromEntries((project.resources || []).map(r => [r.id, s(rowOf[r.id] ? rowOf[r.id].number : (a.req || {})[r.id] || '')])),
@@ -155,7 +155,7 @@ export function applyProps(project, id, form, ctx = {}) {
   if (diff('wbs')) { const w = String(form.wbs).split('/').map(x => x.trim()).filter(Boolean).join(' / '); if (w) a.wbs = w; else delete a.wbs; changed.push('wbs'); if (ctx.spider) notCarried.push('wbs'); }
   for (const k of ['volUnit', 'color', 'font', 'notes']) if (diff(k)) { const v = String(form[k]); if (v) a[k] = v; else delete a[k]; changed.push(k); }
   if (form.fontDefault === true && a.font) { delete a.font; if (!changed.includes('font')) changed.push('font'); }
-  for (const k of ['scalable', 'keyVolume']) if (form[k] !== undefined && !!form[k] !== !!base[k]) { if (form[k]) a[k] = true; else delete a[k]; changed.push(k); }
+  for (const [k, prop] of [['scalable', 'scalable'], ['keyVolume', 'keyVol']]) if (form[k] !== undefined && !!form[k] !== !!base[k]) { if (form[k]) a[prop] = true; else delete a[prop]; changed.push(k); } // keyVol is the flag F04 and the structures read
   for (const k of ['volume', 'priority']) if (diff(k)) {
     const n = num(form[k]);
     if (n === null) { delete a[k]; changed.push(k); } else if (Number.isNaN(n) || n < 0) err(k, (k === 'volume' ? 'Volume' : 'Priority') + ' must be a number of 0 or more'); else { a[k] = n; changed.push(k); }

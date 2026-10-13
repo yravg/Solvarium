@@ -21,6 +21,9 @@ import * as CM from './costModel.js';
 import * as CC from './costCentres.js';
 import * as MT from './materials.js';
 import { withExt } from './resModel.js';
+import { actRowOf } from './c02common.js';
+import { switchState } from './switches.js';
+import { evaCompute } from './eva.js';
 
 export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials'];
 const COST_VIEWS = ['costComponents', 'costCentres', 'materials'];
@@ -96,6 +99,43 @@ function cmpDay(p, a, cur, kind, mod, ctx) {
   return kind === 'dur' ? cur - ref : (cur >= ref ? workDaysBetween(calOf(p, a), ref, cur) : -workDaysBetween(calOf(p, a), cur, ref)); // difference in working days, + = later
 }
 
+// F23 / ACT-002: the Spider `oper` fields (PRD 5.3) that the day grid or the Spider source holds, read-only here (written in F01 / F04 / F69).
+// Model first (the day-grid flag), then the Spider source row; a project with neither reads No / blank.
+const evaCache = new WeakMap();
+const evaRows = (project, cpm) => { if (!cpm || !cpm.S) return new Map(); // like the cost columns: nothing until the schedule is solved
+  let m = evaCache.get(project); if (!m) { let r; try { r = evaCompute({ project }); } catch { r = null; } m = new Map(r && r.ok ? r.activities.map(x => [x.id, x]) : []); evaCache.set(project, m); } return m; };
+function operFields(F, project, ctx, cpm) {
+  const cell = (a, col) => { const r = project.spiderSource && actRowOf(project.spiderSource, a.id); return r && r[col] != null ? String(r[col]) : ''; };
+  const flag = (a, model, col) => (model !== undefined ? yn(!!model) : /^(yes|true|1)$/i.test(cell(a, col)) ? 'Yes' : 'No');
+  const num = (model, a, col) => { if (model != null) return model; const c = cell(a, col); return c !== '' && Number.isFinite(Number(c)) ? Number(c) : null; };
+  const intr = (a) => a.intr;
+  const iso = (d) => (d == null ? '' : isoOfDay(ctx.day0 || 0, d));
+  const early = (key, name, alt, pick, last) => F(key, name, alt, 'primary', 'date', { w: 84, get: (a) => { const v = cpm[pick] ? cpm[pick][a.id] : null; return v == null ? null : last && a.dur > 0 ? v - 1 : v; } });
+  const eva = (key, name, alt, k) => F(key, name, alt, 'eva', k === 'cpi' || k === 'spi' ? 'number' : 'money', { w: 84, get: (a) => { const x = evaRows(project, cpm).get(a.id); return x && x[k] != null ? x[k] : null; } });
+  return [
+    F('split', 'Split', 'Split', 'other', 'enum', { w: 60, options: YN, get: (a) => flag(a, intr(a) && intr(a).split, 'Split') }),
+    F('contWork', 'Continuous work', 'f_ContinuousWork', 'other', 'enum', { w: 70, options: YN, get: (a) => flag(a, intr(a) && intr(a).continuous, 'f_ContinuousWork') }),
+    F('minChunk', 'Min. chunk', 'f_InterruptNotLong', 'other', 'number', { w: 64, get: (a) => num(intr(a) && intr(a).minChunk > 0 ? intr(a).minChunk : null, a, 'f_InterruptNotLong') }),
+    F('minChunkUnit', 'Min. chunk unit', 'f_InterruptNotLongUnit', 'other', 'text', { w: 64, get: (a) => (intr(a) && intr(a).minChunk > 0 ? intr(a).minChunkUnit || 'Hour' : cell(a, 'f_InterruptNotLongUnit')) }),
+    F('relPrior', 'Relative priority', 'f_PriorRelative', 'other', 'number', { w: 64, get: (a) => num(a.relPriority, a, 'f_PriorRelative') }),
+    F('adjusted', 'Adjusted duration', 'f_Adjusted', 'other', 'text', { w: 64, get: (a) => cell(a, 'f_Adjusted') }), // the day grid has no adjusted-duration flag: source only
+    F('multSpend', 'Scalable (MultSpend)', 'MultSpend', 'other', 'enum', { w: 70, options: YN, get: (a) => flag(a, a.scalable, 'MultSpend') }),
+    F('keyVol', 'Key volume', 'f_KeyVolume', 'other', 'enum', { w: 64, options: YN, get: (a) => flag(a, a.keyVol, 'f_KeyVolume') }),
+    F('satellite', 'Satellite', 'f_IsSatellite', 'other', 'enum', { w: 64, options: YN, get: (a) => flag(a, a.satellite, 'f_IsSatellite') }),
+    F('canceled', 'Cancelled', 'f_Canceled', 'other', 'enum', { w: 64, options: YN, get: (a) => flag(a, a.cancelled, 'f_Canceled') }),
+    F('targetStart', 'Target start', 'TargetStart', 'primary', 'isodate', { w: 96, get: (a) => iso(a.targetStart) }),
+    F('targetFin', 'Target finish', 'TargetFin', 'primary', 'isodate', { w: 96, get: (a) => (a.targetFin == null ? '' : iso(a.targetFin - 1)) }), // stored exclusive, shown as the last working day
+    F('riskCode', 'Risk code', 'RiskCode', 'risk', 'text', { w: 70, get: (a) => (a.riskCode == null ? '' : String(a.riskCode)) }),
+    F('doMC', 'In Monte Carlo', 'f_DoMC', 'risk', 'enum', { w: 70, options: YN, get: (a) => flag(a, dphOf(a) === 'Trigger' ? (a.trig || {}).mc !== false : a.mc, 'f_DoMC') }),
+    F('trigProb', 'Trigger probability', 'f_TriggerProb', 'risk', 'number', { w: 70, get: (a) => (dphOf(a) === 'Trigger' && a.trig && a.trig.prob != null ? +a.trig.prob : null) }),
+    F('swState', 'Switch state', 'f_SwitchState', 'other', 'text', { w: 70, get: (a) => (dphOf(a) === 'Switch' ? switchState(project, a) : '') }),
+    F('formula', 'Switch formula', 'Formula', 'other', 'text', { w: 140, get: (a) => (a.sw && a.sw.mode === 'formula' && a.sw.formula) || '' }),
+    early('asapStart', 'ASAP start', 'AsapStart', 'ES'), early('asapFin', 'ASAP finish', 'AsapFin', 'EF', true),
+    early('alapStart', 'ALAP start', 'AlapStart', 'LS'), early('alapFin', 'ALAP finish', 'AlapFin', 'LF', true),
+    eva('acwp', 'ACWP', 'ACWP', 'acwp'), eva('bcwp', 'BCWP', 'BCWP', 'bcwp'), eva('bcws', 'BCWS', 'BCWS', 'bcws'), eva('cv', 'Cost variance', 'CV', 'cv'), eva('cpi', 'CPI', 'CPI', 'cpi'), eva('spi', 'SPI', 'SPI', 'spi'),
+  ];
+}
+
 /** The field catalogue of a view. Every field: key (stable), name, alt (Spider field name), group, type, editable, default width. */
 export function catalog(view, project, ctx = {}) {
   const F = (key, name, alt, group, type, o = {}) => ({ key, name, alt, group, type, num: type === 'number' || type === 'duration' || type === 'money', editable: false, w: 90, mods: {}, ...o });
@@ -143,6 +183,7 @@ export function catalog(view, project, ctx = {}) {
       F('codes', 'Activity code', 'Code1', 'other', 'text', { w: 90, get: (a) => (a.codes || [])[1] || (a.codes || [])[0] || '' }),
       F('preds', 'Predecessors', 'Preds', 'other', 'text', { w: 120, get: (a) => (a.preds || []).map(l => l.id + ((l.type && l.type !== 'FS') ? l.type : '') + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '')).join(', ') }),
       F('change', 'Change', 'Change', 'other', 'duration', { w: 64, unit, get: (a) => (ctx.compared && ctx.compared.F && cpm.F && ctx.compared.F[a.id] != null ? cmpDay(project, a, Fi(a), 'finish', 'difference', { ...ctx, compared: ctx.compared }) : null) }),
+      ...operFields(F, project, ctx, cpm),
     ];
     const sv = list.find(f => f.key === 'sv'); sv.get = (a) => { const ev = list.find(f => f.key === 'ev').get(a, {}), pv = list.find(f => f.key === 'pv').get(a, {}); return ev - pv; };
     for (const r of project.resources || []) list.push(F('req.' + r.id, r.id + ' u', 'Number:' + r.id, 'assign', 'number', { editable: true, w: 56, res: r.id, get: (a) => (a.req || {})[r.id] || 0 }));

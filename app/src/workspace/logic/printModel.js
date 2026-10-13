@@ -1,7 +1,7 @@
 // F47 print preview, the content: the day-grid CPM as the model analysis/gantt/svgExport.js draws (table columns, month and week scale, bars, milestones,
 // legend), the page plan of printSetup.js, and one SVG per page. The SVG export is the renderer, so the preview geometry is the export geometry: the table
 // repeats on every page, the chart is cut into columns, the legend sits on the last page.
-//   ganttModel(project, cpm, { day0, title, ppd })  rows (a phase row per top WBS level, then its activities), cols, top / bottom scale, chartW, legend
+//   ganttModel(project, cpm, { day0, title, ppd, extra, ids })  extra = more table columns, ids = the activities kept (printView.js); rows (a phase row per top WBS level, then its activities), cols, top / bottom scale, chartW, legend
 //   plan(model, setup)                              printSetup.planPages over the model's measures
 //   renderPage(model, plan, page)                   the SVG of one page; pageText(plan, n) = "n of N"
 import { ganttSvg } from '../../analysis/gantt/svgExport.js';
@@ -12,19 +12,21 @@ const ROW_H = 20, HEAD_H = 46, LEGEND_H = 22, COLS = [{ label: 'ID', w: 60 }, { 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const CRIT = '#D9482B', BAR = '#14332C', MS = '#16261F';
 
-export function ganttModel(project, cpm, { day0, title = '', ppd = 6, cols = COLS } = {}) {
+export function ganttModel(project, cpm, { day0, title = '', ppd = 6, extra = [], ids = null } = {}) {
+  const cols = extra.length ? [...COLS, ...extra] : COLS, pad = extra.map(() => '');
   const days = Math.max(1, Math.ceil(cpm.makespan || 0)), tf = (a) => Math.round((cpm.TF && cpm.TF[a.id]) || 0);
   const groups = [];
   for (const a of project.activities) {
+    if (ids && !ids.has(a.id)) continue;
     const g = wbsLevel(a.wbs, 1); let x = groups.find(y => y.name === g);
     if (!x) groups.push(x = { name: g, acts: [] });
     x.acts.push(a);
   }
   const rows = [];
   for (const g of groups) {
-    rows.push({ kind: 'group', h: ROW_H, cells: [g.name, '', ''] });
+    rows.push({ kind: 'group', h: ROW_H, cells: [g.name, '', '', ...pad] });
     for (const a of g.acts) {
-      const s = cpm.S[a.id] * ppd, f = cpm.F[a.id] * ppd, base = { kind: 'act', h: ROW_H, cells: [a.id, a.name, String(a.dur)] };
+      const s = cpm.S[a.id] * ppd, f = cpm.F[a.id] * ppd, base = { kind: 'act', h: ROW_H, cells: [a.id, a.name, String(a.dur), ...extra.map(e => e.of(a))] };
       rows.push(a.dur > 0 ? { ...base, bar: { x: s, w: Math.max(2, f - s), color: tf(a) === 0 ? CRIT : BAR } } : { ...base, bar: null, ms: { x: s, color: MS } });
     }
   }
