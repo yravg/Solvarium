@@ -18,5 +18,6 @@ import kb from './kb.js';
 import pl2s from './pl2s.js';
 import w66 from './w66.js';
 import grp002 from './grp002.js';
-const ALL = [w3, pls, alerts, kb, pl2s, w66, grp002, c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12];
+import imex from './imex.js';
+const ALL = [w3, pls, alerts, kb, pl2s, w66, grp002, imex, c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

@@ -57,7 +57,13 @@ export const REPORTS_MENU = [
     open('p_tornado', 'R3', ['MC-003', 'RSK-008'], win('F66', { tab: 'tornado' })),
     open('p_gantt', 'R3', ['MC-003'], win('F66', { tab: 'gantt' })),
   ]),
-  sub('ddist', 'R3', ['MC-003'], []),
+  sub('ddist', 'R3', ['MC-003'], [
+    open('d_finish', 'R3', ['MC-003'], win('F66', { tab: 'results', dist: 'finish' })),
+    open('d_cum', 'R3', ['MC-003'], win('F66', { tab: 'results', dist: 'finish', cum: true })),
+    open('d_cost', 'R3', ['MC-003'], win('F66', { tab: 'results', dist: 'cost' })),
+    soon('d_dur', 'R3', ['MC-003']),
+    soon('d_res', 'R3', ['MC-003']),
+  ]),
   open('overbar', 'R1', ['RES-001', 'HIS-001'], win('F14', { tab: 'gantt' })),
   open('stats', 'R1', ['RPT-002'], win('F47', { tab: 'stats' })),
   open('avail', 'R1', ['RPT-002', 'RES-005'], win('F47', { tab: 'avail' })),
@@ -66,7 +72,7 @@ export const REPORTS_MENU = [
   open('copycrit', 'R4', ['RSK-006'], win('F63', { tab: 'critical' })),
   open('aggregate', 'R2', ['RPT-002'], win('F47', { tab: 'aggregate' })),
   open('pivot2d', 'R2', ['RPT-002'], win('F47', { tab: 'pivot' })),
-  soon('transfer', 'R4', ['RPT-002']),
+  open('transfer', 'R4', ['RPT-002'], win('F47', { tab: 'stats', transfer: true })),
 ].map((it, i) => (i === 6 || i === 8 || i === 11 ? { ...it, sep: true } : it));
 // separators: a rule above item 7 (Data distribution), 9 (Schedule statistics) and 12 (Create project truncation), as in the Spider menu
 

@@ -103,7 +103,7 @@ eq([byId.aggregate.status, R.actOf(byId.aggregate)], ['open', { do: 'open', id: 
 eq(R.actOf(byId.overrep), { do: 'open', id: 'F14', props: { tab: 'report' } }, 'the overload report is still its own entry');
 eq(R.actOf(byId.sm_report), { do: 'open', id: 'F62', props: { tab: 'reports', tpl: 'sp-trend' } }, 'SP trends by Monte Carlo: the report template');
 eq(R.actOf(byId.s3_report), { do: 'open', id: 'F63', props: { tab: 'export' } }, 'SP trends by three scenarios: the export');
-eq(all.filter(i => i.status === 'soon').map(i => i.id), ['ddist', 'transfer'], 'still soon: Data distribution on the graph, Transfer data to results statistics');
+eq(all.filter(i => i.status === 'soon').map(i => i.id), ['d_dur', 'd_res'], 'still soon: duration and resource-peak distributions (per-iteration values are not kept); Transfer and the finish / cost distributions are open (test:imex)');
 
 console.log('Part 7: F47 window wiring');
 const w = src('workspace/windows/F47Window.jsx');
