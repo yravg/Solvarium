@@ -100,5 +100,34 @@ console.log('Part I-02: data distribution');
   ok(tr.status === 'open' && R.actOf(tr).id === 'F47' && R.actOf(tr).props.transfer === true, 'Transfer to results statistics is an open entry that opens the F47 dialog');
 }
 
+// =============================================================================================================== I-07
+console.log('Part I-07: sample datasets for ctl, sdpm, finmat');
+{
+  const S = await import('../src/workspace/logic/sampleSets.js');
+  const TU = await import('../src/workspace/logic/tutorials.js');
+  const { spiderToProject } = await import('../src/io/spider.js');
+  const { spiderAnalysis } = await import('../src/analysis/parity/api.js');
+  const { default: c01 } = await import('../src/i18n/ws/c01.js');
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+  const load = (key, i = 0) => spiderToProject(JSON.parse(S.SAMPLES[key].files()[i].text)).project;
+  eq(S.SAMPLES.ctl.files().map(f => f.name), ['sample-ctl-m1.json', 'sample-ctl-m2.json', 'sample-ctl-m3.json', 'sample-ctl-m4.json'], 'ctl: four update files');
+  eq([0, 1, 2, 3].map(i => iso(spiderAnalysis(load('ctl', i)).finish)), ['2024-08-07 17:00', '2024-08-08 17:00', '2024-08-09 17:00', '2024-08-12 17:00'], 'ctl: finish moves one working day per update (18, 19, 20, 21 wd)');
+  const sd = spiderAnalysis(load('sdpm'));
+  eq(iso(sd.finish), '2024-08-01 17:00', 'sdpm: with option 2 the finish is 14 wd (Thu 01-Aug)');
+  const sdj = JSON.parse(S.SAMPLES.sdpm.files()[0].text); sdj.links = sdj.links.filter(l => l.PredCode !== 'D' || l.SuccCode !== 'B2'); sdj.activities = sdj.activities.filter(a => a.Code !== 'B2'); sdj.links = sdj.links.filter(l => l.PredCode !== 'B2' && l.SuccCode !== 'B2');
+  eq(iso(spiderAnalysis(spiderToProject(sdj).project).finish), '2024-07-30 17:00', 'sdpm: without option 2 the finish is 12 wd (Tue 30-Jul): the branch costs 2 wd');
+  ok(/p 0.7/.test(S.SAMPLES.sdpm.files()[0].text) && /p 0.3/.test(S.SAMPLES.sdpm.files()[0].text), 'sdpm: the branch probabilities are in the names');
+  const mj = JSON.parse(S.SAMPLES.finmat.files()[0].text);
+  eq([mj.activities.length, mj.resources.length, mj.assigns.length], [12, 3, 14], 'finmat stand-in: 12 activities, 3 resources, 14 assignments');
+  eq(iso(spiderAnalysis(load('finmat')).finish), '2024-08-23 17:00', 'finmat stand-in: critical path 30 wd (Fri 23-Aug)');
+  ok(S.isStandIn(mj) && !S.isStandIn({ project: { Code: 'SW001' } }) && !S.isStandIn(null), 'a STANDIN- code marks the stand-in');
+  const chk = TU.finMatCheck(mj);
+  ok(chk.ok && chk.standIn && chk.rows.every(r => r.ok), 'the FinMat check passes the stand-in against its own counts (not red against 54 / 9 / 137)');
+  const real = TU.finMatCheck({ project: { Code: 'SW' }, activities: mj.activities, resources: mj.resources, assigns: mj.assigns });
+  ok(!real.ok && !real.standIn, 'the same data without the stand-in code is red against 54 / 9 / 137');
+  eq(TU.WORKFLOWS.filter(w => !w.fixture && !w.sample).map(w => w.id), ['tam'], 'only tam (stakeholder matrix) still has neither sample nor fixture');
+  ok(['ws.f42.sample_ctl', 'ws.f42.sample_sdpm', 'ws.f42.sample_finmat', 'ws.f42.standin', 'ws.f42.sample_err'].every(k => c01.en[k] && c01.id[k] && c01.en[k] !== c01.id[k]), 'EN + ID strings of the three cards, the stand-in chip and the error');
+}
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);

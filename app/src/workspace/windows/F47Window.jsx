@@ -297,7 +297,7 @@ export default function F47Window({ api, props }) {
             {s.bands.map(b => <Chip key={b.id} kind={b.id === 'zero' ? 'bad' : b.id === 'neg' ? 'bad' : 'good'} testid={'f47-band-' + b.id}>{t('ws.f47.band_' + b.id)} {b.count}</Chip>)}
           </div>
         </Sec>
-        <Sec title={t('ws.imx.st_title')} right={<Btn onClick={() => setTransfer(true)} testid="f47-transfer-open">{t('ws.imx.tr_open_btn')}</Btn>} testid="f47-results-stats">
+        <Sec title={t('ws.imx.st_title')} right={<Btn tip="ws.imx.tip_transfer" onClick={() => setTransfer(true)} testid="f47-transfer-open">{t('ws.imx.tr_open_btn')}</Btn>} testid="f47-results-stats">
           {statsOf(store).length ? <StatsTable t={t} rows={statsOf(store)} /> : <div className="c10-note" data-testid="f47-stats-empty">{t('ws.imx.st_empty')}</div>}
         </Sec>
         <Sec title={t('ws.f47.sec_overload')} right={<span className="c4-muted">{t('ws.f47.overload_sub')}</span>} testid="f47-overload">
