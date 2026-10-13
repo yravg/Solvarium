@@ -115,9 +115,12 @@
 /* the strip sheds labels, never wraps: segment labels first, then the quiet actions, then the playback label */
 /* the mock's view segment: Activities, Resources, Timeline and Materials all labelled; below 1700 px the row has no room for the last two, which stay in the ribbon Display group and the Project Window */
 @media (max-width: 1699px) { .wq-strip .gt-toolbar.tool .seg [data-testid="gantt-mode-tl"], .wq-strip .gt-toolbar.tool .seg [data-testid="gantt-mode-mat"] { display: none; } }
-@media (max-width: 1279px) { .wq-strip [data-testid="gantt-modes"] .lbl { display: none; } .wq-strip [data-testid="gantt-modes"] button { height: calc(1.35em + 10px); } }
-@media (max-width: 1479px) { .wq-strip .acts .btn.ghost .lbl { display: none; } .wq-strip .acts .btn.ghost .ico-lo { display: inline-flex; } .wq-strip .acts .btn.ghost { padding: 4px 7px; height: calc(1.35em + 10px); } }
-@media (max-width: 1399px) { .wq-strip [data-testid="gantt-play-strip"] .lbl { display: none; } .wq-strip [data-testid="gantt-play-strip"] { height: calc(1.35em + 10px); } }
+/* under 1600 px the trail keeps room (the Gantt toolbar in the strip used to squeeze each segment to ~12 px): it gets a floor, the segments ellipsize, and the toolbar and actions fold their labels below */
+@media (max-width: 1599px) { .wq-strip .crumbs { min-width: 240px; } .wq-strip .crumbs .seg { min-width: 44px; } }
+@media (max-width: 1499px) { .wq-strip .crumbs { min-width: 160px; } }
+@media (max-width: 1599px) { .wq-strip [data-testid="gantt-modes"] .lbl { display: none; } .wq-strip [data-testid="gantt-modes"] button { height: calc(1.35em + 10px); } }
+@media (max-width: 1599px) { .wq-strip .acts .btn.ghost .lbl { display: none; } .wq-strip .acts .btn.ghost .ico-lo { display: inline-flex; } .wq-strip .acts .btn.ghost { padding: 4px 7px; height: calc(1.35em + 10px); } }
+@media (max-width: 1599px) { .wq-strip [data-testid="gantt-play-strip"] .lbl { display: none; } .wq-strip [data-testid="gantt-play-strip"] { height: calc(1.35em + 10px); } }
 .wq-strip .bdg { font-size: 10px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; }
 .wq-strip .acts { display: inline-flex; align-items: center; gap: 6px; flex: none; }
 /* UI-SAVE-UNDO: Undo and Save split buttons and the save status, left of Changes (same ghost buttons as the other right actions) */
