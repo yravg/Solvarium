@@ -47,6 +47,7 @@ const CSS = `
 .c01-chip.ink { background: var(--ink); color: var(--on-ink-2); border-color: var(--ink); }
 .c01-chip.ok { background: #E4F0E8; color: var(--ok-ink); border-color: #BBD6C4; }
 .c01-chip.warn { background: #FBF1DF; color: #7A5314; border-color: #E6CD9C; }
+.c01-tbl tr.c01-sel-row td { background: var(--card-2); }
 .c01-chip.dash { border-style: dashed; background: transparent; color: var(--muted); }
 .c01-chip.bad { background: #FBE6DF; color: var(--bad-ink); border-color: #EDBBA9; }
 .c01-chip button { border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0 0 0 2px; font: inherit; }
