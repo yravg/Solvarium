@@ -1,0 +1,79 @@
+// Script bindings at run time (board S-03): the app calls `fireEvent(api, ev)` when a trigger happens, and the bindings that match run their library script in
+// proposal mode on a copy. Where the app calls it (all through `app.wsBind(ev)` in state/wsWindows.js, which loads this file only when the project has an enabled
+// binding for that trigger):
+//   calc_before / calc_after   workspace/windows/F10Window.jsx calcCommand / endRun (CPM and Level)
+//   baseline_before / _after   state/scenarios.js setChangeBaselineNow
+//   win_open / win_close       state/wsWindows.js wsOpen / wsClose
+//   menu                       a bound item in the menu bar (menuBar.js ctx.bound -> barActions.js 'binding')
+//   key                        workspace/WindowHost.jsx keydown (app.wsBindKey)
+// ASSUMED: a "before" trigger fires when the action starts and does not hold it back (the calculation / the baseline save go on at once); a binding never fires on the
+// Bindings window itself (F71) so a proposal that opens it cannot raise the next event.
+import { addStrings } from '../../i18n/index.js';
+import sbind from '../../i18n/ws/sbind.js';
+import { bindingsOf, rank, createGuard, fire } from './bindingsCore.js';
+import { runProposal } from './scriptBindings.js';
+import { visibleScripts } from './scriptLib.js';
+import { demoFs } from './cmdDemo.js';
+addStrings(sbind);
+
+const guard = createGuard();
+const pending = [], subs = new Set();
+/** proposals waiting for Accept (one per binding), newest last; the Bindings tab lists them */
+export const pendingList = () => pending.slice();
+export const subscribe = (f) => { subs.add(f); return () => subs.delete(f); };
+const notify = () => subs.forEach(f => { try { f(); } catch { /* a bad listener never breaks the others */ } });
+export const dropPending = (id) => { const i = pending.findIndex(p => p.id === id); if (i >= 0) { pending.splice(i, 1); notify(); } };
+
+/** the scripts a binding can pick: project scripts, then the signed-in user's */
+export const libraryOf = (api) => visibleScripts((api.ext('F71') || {}).scripts, api.prefs('F71').get('scripts', []));
+const nameOf = (b, lib) => b.name || (lib.find(s => s.id === b.script) || {}).name || b.script;
+const recordRun = (api, id, info) => { const p = api.prefs('F71'); p.set('bindRuns', { ...p.get('bindRuns', {}), [id]: { at: new Date().toISOString().slice(0, 16).replace('T', ' '), ...info } }); };
+const envOf = (api) => ({ E: api.engine(), project: api.project(), startDate: api.app.state.startDate, fs: demoFs(), user: (() => { try { return api.app.wsShellInfo().user; } catch { return 'me'; } })(), role: api.role() });
+
+/** run a binding's script as a proposal; nothing is changed. -> { script, ...runProposal } or { missing: true } */
+export function dryRun(api, b, ev = {}) {
+  const s = libraryOf(api).find(x => x.id === b.script);
+  return s ? { script: s, ...runProposal(b, s, envOf(api), { trigger: b.trigger, window: String(b.where || '').replace(/^window:/, ''), ...ev }) } : { missing: true };
+}
+
+/** put a proposal's result on the open project (the F71 Accept path: one undo step, the script's audit rows join the trail) */
+export function applyProposal(api, p) {
+  const P = api.project();
+  if (P !== p.base) { api.toast(api.t('ws.s3.rt_stale')); return false; }
+  const same = p.after.activities.length === P.activities.length && p.after.activities.every(a => P.activities.some(b => b.id === a.id));
+  if (!same) { api.toast(api.t('ws.s3.rt_refused')); return false; }
+  const prev = (P.ext && P.ext.F35 && P.ext.F35.audit) || [];
+  const r = api.commit({ ...p.after, ext: { ...(P.ext || {}), F35: { ...((P.ext && P.ext.F35) || {}), audit: [...prev, ...p.audit].slice(-200) } } }, api.t('ws.s3.accept') + ': ' + p.name);
+  if (r && r.ok === false) return false;
+  api.toast(api.t('ws.s3.rt_applied', { n: p.name, k: p.rows.length }));
+  return true;
+}
+
+function runOne(api, b, ev) {
+  const t = api.t, lib = libraryOf(api), name = nameOf(b, lib), r = dryRun(api, b, ev);
+  if (r.missing) { api.toast(t('ws.s3.rt_missing', { n: name })); recordRun(api, b.id, { exit: 2, message: t('ws.s3.rt_missing', { n: name }) }); return { exit: 2 }; }
+  recordRun(api, b.id, { exit: r.exit, message: r.message });
+  if (r.exit === 2) { api.toast(t('ws.s3.rt_failed', { n: name, x: r.exit, m: r.message })); return { exit: r.exit }; }
+  if (!r.changed) { api.toast(t('ws.s3.rt_nochange', { n: name })); return { exit: r.exit, changed: 0 }; }
+  const p = { id: b.id, name, script: r.script.name, trigger: b.trigger, rows: r.rows, after: r.after, audit: r.audit, base: api.project(), at: Date.now() };
+  if (b.mode === 'ask') {
+    const yes = typeof window !== 'undefined' && window.confirm(t('ws.s3.rt_ask', { n: name, s: p.script, k: r.rows.length }));
+    if (yes) applyProposal(api, p); else api.toast(t('ws.s3.rt_declined', { n: name }));
+    return { exit: r.exit, changed: r.rows.length, applied: !!yes };
+  }
+  // proposal (and silent, which validate() allows only for read-only scripts and so never gets here with changes): wait for Accept in the Bindings tab
+  const i = pending.findIndex(x => x.id === b.id); if (i >= 0) pending.splice(i, 1);
+  pending.push(p); notify();
+  api.toast(t('ws.s3.rt_proposal', { n: name, k: r.rows.length }));
+  return { exit: r.exit, changed: r.rows.length, proposed: true };
+}
+
+/** an event happened: run every enabled binding that matches. A viewer never runs one. Returns the dispatcher's list of results. */
+export function fireEvent(api, ev) {
+  if (ev.window === 'F71' || rank(api.role()) < rank('planner')) return [];
+  const bindings = bindingsOf(api.project());
+  if (!bindings.length) return [];
+  const out = fire({ project: api.project().name, ...ev }, { bindings, guard, run: (b) => runOne(api, b, ev) });
+  if (out.some(o => o.proposed)) api.open('F71', { tab: 'bindings' });
+  return out;
+}

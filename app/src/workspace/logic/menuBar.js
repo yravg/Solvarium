@@ -99,7 +99,9 @@ export function buildMenuBar(ctx) {
       m.feature('F27'), m.feature('F38'), m.feature('F42'), m.feature('F28'), m.feature('F29'),
     ],
   };
-  return GROUP_IDS.map(id => ({ id, label: t('ws.bar.g_' + id), items: groups[id].filter(Boolean) }));
+  // items an admin bound to a script (S-03 Bindings): added at the end of their menu; a viewer sees them off
+  const bound = (ctx.bound || []).map((b, i) => ({ g: b.where, it: { key: 'bind:' + b.id, label: b.arg, sep: ctx.bound.findIndex(x => x.where === b.where) === i, act: { do: 'binding', menu: b.where, label: String(b.arg).trim() }, ...(canEdit(ctx.role) ? {} : { disabled: true, reason: t('ws.bar.viewer_ro') }) } }));
+  return GROUP_IDS.map(id => ({ id, label: t('ws.bar.g_' + id), items: [...groups[id].filter(Boolean), ...bound.filter(x => x.g === id).map(x => x.it)] }));
 }
 
 /** Toolbar: the four calculation commands, Undo, Save and the Dock menu of the focused window. */

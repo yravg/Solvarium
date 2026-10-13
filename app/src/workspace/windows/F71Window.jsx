@@ -14,6 +14,7 @@ import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Check, copyText } fro
 import { addStrings } from '../../i18n/index.js';
 import pl3c from '../../i18n/ws/pl3c.js';
 import { auditOrg } from '../../projects/auditLog.js';
+import BindingsTab from './F71Bindings.jsx';
 import { orgRequest, collabClient, workflowOf, workflowId } from '../logic/collab.js';
 addStrings(pl3c);
 
@@ -189,7 +190,7 @@ export default function F71Window({ api, props }) {
               <button type="button" role="menuitem" onClick={() => setTab('library')} data-testid="f71-act-lib">{t('act_lib')}</button>
             </div>) : null}
         </div></div>
-      <Tabs tabs={[['editor', t('tab_editor')], ['library', t('tab_library')], ['record', t('tab_record')], ['batch', t('tab_batch')]]} value={tab} onChange={setTab} testid="f71-tab" />
+      <Tabs tabs={[['editor', t('tab_editor')], ['library', t('tab_library')], ['record', t('tab_record')], ['batch', t('tab_batch')], ['bindings', <>{api.t('ws.s3.tab')} <Chip kind="info">{api.t('ws.s3.new_chip')}</Chip></>]]} value={tab} onChange={setTab} testid="f71-tab" />
       <div className="c11-body">
         {tab === 'editor' ? (
           <>
@@ -279,6 +280,8 @@ export default function F71Window({ api, props }) {
             <pre className="c11-code" data-testid="f71-rec-text" style={{ minHeight: 90 }}>{rec.lines.length ? rec.lines.join('\n') : t('rec_empty')}</pre>
             {rec.skipped ? <div className="c11-note" data-testid="f71-rec-skipped">{t('p_skipped', { n: rec.skipped })}</div> : null}
           </Sec>) : null}
+
+        {tab === 'bindings' ? <BindingsTab api={api} lib={lib} openLibrary={() => setTab('library')} /> : null}
 
         {tab === 'batch' ? (
           <Sec title={t('batch')} testid="f71-batchbox" right={<Btn kind="primary" onClick={runBatches} testid="f71-batch-run">{t('batch_run')}</Btn>}>

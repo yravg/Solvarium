@@ -154,9 +154,11 @@ export const scenarioActions = {
   },
   setChangeBaselineNow() {
     if (!this.project || !this.baseline) return;
+    if (this.wsBind) this.wsBind({ trigger: 'baseline_before' }); // script bindings (S-03): the save goes on at once
     this.changeBaseline = this.snapshotChangeBaseline(this.project, this.curSchedule());
     this.setState(s => ({ scenRev: (s.scenRev || 0) + 1 }));
     this.pushUpdate('data', 'Change baseline set', 'Gantt Change column vs current schedule');
+    if (this.wsBind) this.wsBind({ trigger: 'baseline_after' });
   },
   // ---------- schedule health = the active metric set (T-24-09, T-26-11) ----------
   activeScheme() {
