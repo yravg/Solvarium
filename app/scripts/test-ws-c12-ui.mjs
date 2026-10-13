@@ -391,7 +391,7 @@ if (run('F56')) {
   ok(await gen('f56-critprev-hatched', 'rect[fill^="url(#h"]') === 3 && await gen('f56-critprev-outline', 'rect[stroke-width="3"]') === 3 && await gen('f56-critprev-colour', 'rect[fill^="url(#h"]') === 0 && await gen('f56-critprev-colour', 'rect[stroke-width="3"]') === 0, 'Riverside A4, A7, A9 (critical): hatched has 3 stripe overlays, outline 3 outlines, colour only none');
   ok(/A4, A7, A9/.test(await text(pg, 'f56-crit')), 'the critical path of the preview is A4, A7, A9');
   await app(pg, () => window.__wsApp.setState({ tab: 'gantt' })); await pg.waitForTimeout(1500);
-  const gantt = () => app(pg, () => { const s = [...document.querySelectorAll('[style*="repeating-linear-gradient"]')].length, o = [...document.querySelectorAll('[style*="0px 0px 0px 3px"], [style*="0 0 0 3px"]')].length; return { s, o }; });
+  const gantt = () => app(pg, () => { const s = [...document.querySelectorAll('[style*="repeating-linear-gradient"]')].length, o = [...document.querySelectorAll('[data-testid^="gt-bar-"][style*="0px 0px 0px 3px"], [data-testid^="gt-bar-"][style*="0 0 0 3px"]')].length; return { s, o }; }); // bars only: a critical milestone diamond always carries its own 3 px ring (QA-19), whatever the critical style
   const g0 = await gantt();
   await click(pg, 'f56-cs-hatched');
   const g1 = await gantt();
