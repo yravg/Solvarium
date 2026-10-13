@@ -35,17 +35,25 @@ import { mainWbsCode } from '../../workspace/logic/wbsCodes.js';
 const DAY = 86400000;
 const CRIT_H = 0.01;
 
-// distinct days that hold working time of `cal` inside [a, b)
+// distinct days that hold working time of `cal` inside [a, b). Linear scan over the segments in range for short spans; the segments strictly inside the range are counted from a per-calendar
+// prefix of distinct days (cal._wdD, built once), so a reserve across a whole project costs O(log n), not O(segments) (SCH-014: 5,000 activities re-solved in under 50 ms).
 function workDays(cal, a, b) {
   if (!(b > a)) return 0;
-  let lo = 0, hi = cal.starts.length;
-  while (lo < hi) { const m = (lo + hi) >> 1; if (cal.ends[m] <= a) lo = m + 1; else hi = m; }
+  const S = cal.starts, E = cal.ends;
+  let lo = 0, hi = S.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (E[m] <= a) lo = m + 1; else hi = m; }
+  let kk = lo; { let l2 = lo, h2 = S.length; while (l2 < h2) { const m = (l2 + h2) >> 1; if (S[m] < b) l2 = m + 1; else h2 = m; } kk = l2; }
+  const dayLo = (k) => Math.floor(Math.max(a, S[k]) / DAY), dayHi = (k) => Math.floor((Math.min(b, E[k]) - 1) / DAY);
   let n = 0, last = null;
-  for (let k = lo; k < cal.starts.length && cal.starts[k] < b; k++) {
-    const s = Math.max(a, cal.starts[k]), e = Math.min(b, cal.ends[k]);
-    if (!(e > s)) continue;
-    for (let d = Math.floor(s / DAY); d <= Math.floor((e - 1) / DAY); d++) if (d !== last) { n++; last = d; }
-  }
+  const seg = (k) => { const d1 = dayLo(k), d2 = dayHi(k); if (d2 < d1 || !(Math.min(b, E[k]) > Math.max(a, S[k]))) return; n += d2 - d1 + 1 - (d1 === last ? 1 : 0); last = d2; };
+  if (kk - lo <= 2) { for (let k = lo; k < kk; k++) seg(k); return n; }
+  let D = cal._wdD;
+  if (!D) { D = cal._wdD = new Int32Array(S.length); let c = 0, ld = null; for (let k = 0; k < S.length; k++) { const d1 = Math.floor(S[k] / DAY), d2 = Math.floor((E[k] - 1) / DAY); if (d2 >= d1) { c += d2 - d1 + 1 - (d1 === ld ? 1 : 0); ld = d2; } D[k] = c; } }
+  seg(lo);
+  const m1 = lo + 1, m2 = kk - 2; // segments m1..m2 lie wholly inside [a, b): they start at or after the end of segment lo (> a) and end before the start of kk - 1 (< b)
+  const f1 = Math.floor(S[m1] / DAY), l1 = Math.floor((E[m1 - 1] - 1) / DAY), shared = f1 === l1 ? 1 : 0; // day shared with the segment before, which D left out of m1
+  n += D[m2] - D[m1 - 1] + shared - (f1 === last ? 1 : 0); last = Math.floor((E[m2] - 1) / DAY);
+  seg(kk - 1);
   return n;
 }
 
@@ -150,7 +158,7 @@ export function spiderFloatSet(net, base) {
     const fdir = dir(i, 'CS_MEOB'); // a FinDir is a deadline: the free float stops there too (hammock with FinDir: 0, not 64 h to the project finish)
     if (fdir != null) free = Math.min(free, pc.idx(fdir) - pc.idx(EF[i]));
     row.free = Math.max(0, Math.min(free, row.tf));
-    row.freeBy = Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v == null ? null : v / U]));
+    row.freeBy = { FS: by.FS == null ? null : by.FS / U, SS: by.SS == null ? null : by.SS / U, FF: by.FF == null ? null : by.FF / U, SF: by.SF == null ? null : by.SF / U };
     // super and flex: plain calendar, none for a zero-duration activity, a hammock sits at the project finish
     if (isHam) {
       const v = pc.idx(finish) - pc.idx(EF[i]);
@@ -186,9 +194,11 @@ export function spiderFloatSet(net, base) {
     const H = (u) => u / U;
     row.tfH = H(row.tf); row.tfD = row.tfH / effDay;
     row.finFloatH = H(row.finFloat); row.finFloatD = row.finFloatH / effDay;
-    for (const k of ['free', 'flexStart', 'flexFin', 'super', 'superOwn']) { row[k + 'H'] = H(row[k]); row[k + 'D'] = row[k + 'H'] / plainDay; }
-    row.critical = row.tf <= (o.criticalUnits != null ? o.criticalUnits : Math.floor(CRIT_H * U + 1e-9));
-    // Academy 23.08 writes f_Critical=1 for a critical hammock but leaves f_CritType blank (probe CPM22; Spider v26.10 leaves both blank: an edition difference, not modelled)
+    row.freeH = H(row.free); row.freeD = row.freeH / plainDay; row.flexStartH = H(row.flexStart); row.flexStartD = row.flexStartH / plainDay; row.flexFinH = H(row.flexFin); row.flexFinD = row.flexFinH / plainDay; // explicit keys: row[k + 'H'] put the row in dictionary mode (5k rows, SCH-014)
+    row.superH = H(row.super); row.superD = row.superH / plainDay; row.superOwnH = H(row.superOwn); row.superOwnD = row.superOwnH / plainDay;
+    row.critical = row.tf <= (o.criticalUnits != null ? o.criticalUnits : Math.floor(CRIT_H * U + 1e-9)) && !(isHam && o.hammockCritical === false);
+    // Academy 23.08 writes f_Critical=1 for a critical hammock but leaves f_CritType blank; Spider v26.10 leaves both blank (probe CPM22 cpm vs v26_cpm; CPM50 is Academy only).
+    // net.options.hammockCritical = false is the v26 reading, opt-in (the edition is in neither a .sprj nor an export we read). ASSUMED from the one v26 hammock probe.
     row.critType = row.critical && !isHam ? (row.tf < 0 ? 'M' : 'P') : null; // M: critical through a deadline (an NLT / FinDir that cannot be met: negative float), P: critical through the logic
     // calendar days
     row.numDays = isMs ? 0 : workDays(ec, ES[i], EF[i]);

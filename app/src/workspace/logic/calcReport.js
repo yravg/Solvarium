@@ -14,9 +14,10 @@ import { findLoops } from '../../analysis/quality/integrity.js';
 import { computeCosts } from '../../engine/engine.js';
 import { parseSpiderJSON, spiderVariableLoad } from '../../io/spider.js';
 import { readSkills, whereUsed } from './crews.js';
+import { dphOf, volumeOf, workloadOf } from './activityTypes.js';
 
 export const ABORT_RULES = ['negDuration', 'negVolume', 'negProductivity', 'prodNoProductivity', 'hammockNoFinish', 'teamCalendar', 'skillNoProductivity', 'linkCycle', 'prevVersionMissing', 'portfolioNoPortfolio'];
-export const WARNING_RULES = ['overload', 'overAssigned', 'constraintViolation', 'negativeFloat', 'variableLoad', 'spiderNote', 'materialOverrun'];
+export const WARNING_RULES = ['overload', 'overAssigned', 'constraintViolation', 'negativeFloat', 'variableLoad', 'spiderNote', 'materialOverrun', 'workloadOver'];
 
 const num = (v) => { if (v === undefined || v === null || v === '') return null; const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
 const srcOf = (project) => {
@@ -160,6 +161,14 @@ export function checkWarnings(project, plan, ctx = {}) {
     rules.push(rule('spiderNote', 'na', [], 'no Spider source'));
   }
   rules.push(rule('materialOverrun', 'check', limitOverruns(ctx.limits, ctx.startMs)));
+  // SCH-008: a Duration activity with a volume whose entered productivity cannot deliver it in the set duration (workload above 100 %); the schedule is still produced
+  const wlOver = [];
+  for (const a of project.activities || []) {
+    if (dphOf(a) !== 'Duration') continue;
+    const w = workloadOf(project, a);
+    if (w && w.over) wlOver.push({ ids: [a.id], vals: { id: a.id, name: a.name || '', workload: Math.round(w.workload * 100) / 100, vol: volumeOf(a).rem, hours: w.hours } });
+  }
+  rules.push(rule('workloadOver', 'check', wlOver));
   const warnings = rules.flatMap(r => r.items.map(it => ({ rule: r.id, ...it, key: r.id + ':' + (it.res || '') + it.ids.slice(0, 6).join(',') + (it.vals && it.vals.text ? it.vals.text : '') })));
   return { rules, warnings };
 }

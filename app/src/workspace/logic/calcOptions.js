@@ -27,7 +27,7 @@ export const CALC_SUPPORT = {
   // direction backward (from the F19 target finish, else the project DirTime), asap alap, restoreBroken inProgress and scope afterDate reach the Spider minute CPM (analysis/parity/api.js spiderF19Options;
   // test-ws-c04, test-sch002-f19): on the Spider profile only. scope 'all' = 'same': Spider's own text is "all activities from the data date" (Scheduling Engine PRD Addendum, SCH-OPT-012).
   scope: { all: 'same', afterDataDate: 'yes', afterDate: 'yes' }, direction: { forward: 'yes', backward: 'yes' }, asap: { asap: 'yes', alap: 'yes' },
-  restoreBroken: { none: 'yes', inProgress: 'yes' }, adjustDurations: 'yes', cancelAdjust: 'yes', mostLikely: 'yes', fillDelay: 'yes',
+  restoreBroken: { none: 'yes', inProgress: 'yes', all: 'yes', exceptInProgress: 'yes' }, adjustDurations: 'yes', cancelAdjust: 'yes', mostLikely: 'yes', fillDelay: 'yes',
   chainPeaks: 'yes', chainCosts: 'yes', showBefore: 'yes', openReport: 'yes',
 };
 const pick = (v, allowed, d) => (allowed.includes(v) ? v : d);
@@ -41,7 +41,7 @@ export function normalizeCalcOptions(rec) {
   const p6 = r.p6 && typeof r.p6 === 'object' ? r.p6 : {};
   return {
     scope: pick(r.scope, ['all', 'afterDataDate', 'afterDate'], D.scope), scopeDay: day,
-    direction: pick(r.direction, ['forward', 'backward'], D.direction), targetFinish: localDateTime(r.targetFinish), asap: pick(r.asap, ['asap', 'alap'], D.asap), restoreBroken: pick(r.restoreBroken, ['none', 'inProgress'], D.restoreBroken),
+    direction: pick(r.direction, ['forward', 'backward'], D.direction), targetFinish: localDateTime(r.targetFinish), asap: pick(r.asap, ['asap', 'alap'], D.asap), restoreBroken: pick(r.restoreBroken, ['none', 'inProgress', 'all', 'exceptInProgress'], D.restoreBroken),
     adjustDurations: !!r.adjustDurations, cancelAdjust: !!r.cancelAdjust, mostLikely: !!r.mostLikely, fillDelay: r.fillDelay !== false,
     chainPeaks: r.chainPeaks !== false, chainCosts: r.chainCosts !== false, showBefore: !!r.showBefore, openReport: r.openReport !== false,
     p6: {
