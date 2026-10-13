@@ -554,7 +554,7 @@ await t('F74 users, invites, notifications, chat, security (SP-01-10, SP-19-10, 
   eq(pb.body, 'Hello\n\n- d7: X Dig finishes', 'the exact message');
   eq(AC.personalNotice(ho, 'b', 'Hello', AC.periodEvents(hp, hc, 6, 6), (d) => 'd' + d).body, null, 'nothing to report: no message');
   eq(AC.GATED.map(([n]) => entryOf(n).name), ['DOCCLOSE', 'PROJTABDOCCOPY', 'SM_NOTIFY', 'PROJTABUPLOADTOWEB'], 'Close, Copy as new document, Send notifications, Upload to WEB are listed in the registry');
-  eq(['DOCCLOSE', 'SM_NOTIFY', 'PROJTABUPLOADTOWEB'].map(n => entryOf(n).status), ['unsupported', 'unsupported', 'unsupported'], 'Close, Send notifications and Upload to WEB do not run from a script (the Organisation window shows them disabled; Copy as new document runs from c07)');
+  eq(['DOCCLOSE', 'SM_NOTIFY', 'PROJTABUPLOADTOWEB'].map(n => entryOf(n).status), ['implemented', 'unsupported', 'unsupported'], 'Close runs from a script (it closes the current document); Send notifications and Upload to WEB do not run from a script (the Organisation window shows them disabled; Copy as new document runs from c07)');
 });
 
 await t('F71 macro table: standard macros, own macros with their source, bad lines (SP-15-08)', () => {
