@@ -268,6 +268,7 @@
     "test:cmd-regb": "node --no-warnings scripts/test-cmd-regb.mjs",
     "test:rpt-parity": "node --no-warnings scripts/test-rpt-parity.mjs",
     "test:imex": "node --no-warnings scripts/test-imex.mjs",
+    "test:storage-targets": "node --no-warnings scripts/test-storage-targets.mjs",
     "test:risk-parity": "node --no-warnings scripts/test-risk-parity.mjs",
     "test:ws-c11-ui": "node scripts/test-ws-c11-ui.mjs",
     "test:ws-w3": "node scripts/test-ws-w3.mjs",
