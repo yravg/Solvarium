@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PANELS, PANE_H, normalizeSettings } from '../src/analysis/gantt/settings.js';
-import { acwpPanel } from '../src/workspace/logic/ganttPanes.js';
+import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, spiderPresetOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider } from '../src/workspace/logic/ganttPanes.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -47,6 +47,28 @@ console.log('G-04 ACWP pane');
   eq([noEv.read.ev, noEv.read.cv, noEv.read.cpi], [null, null, null], 'no progress yet: CV and CPI are unknown, not zero');
   const g = read('state/ganttView.js'), v = read('views/GanttTab.jsx');
   ok(/acwp: \(\) => acwpPanel/.test(g) && /gantt-panel-readout/.test(v) && /strokeDasharray=\{q\.dash/.test(v), 'the Gantt draws the pane, the readout and the dash styles');
+}
+
+console.log('G-03 legend colours vs Spider');
+{
+  const sp0 = spiderPresetOf({});
+  eq(PALETTE_KEYS.filter(k => sp0[k]), ['hammock'], 'only the hammock Spider hex (#B08CD8) is known; the other seven are not captured (not invented)');
+  eq(compareHex(PALETTE_DEFAULT.hammock, sp0.hammock), 'match', 'hammock default matches Spider');
+  eq([compareHex('#aabbcc', '#AABBCC'), compareHex('#aabbcc', '#112233'), compareHex('#aabbcc', '')], ['match', 'differs', 'none'], 'compare is case-blind: match | differs | none');
+  const sp = spiderPresetOf({ F07: { spiderPreset: { normal: '#112233', critical: 'bad', root: '#abcdef' } } });
+  eq([sp.normal, sp.critical, sp.root], ['#112233', '', '#ABCDEF'], 'typed hex validated (bad ignored) and upper-cased');
+  eq(Object.values(paletteLayers({})), PALETTE_KEYS.map(() => 'default'), 'no project colours: every element is on the default layer');
+  eq(paletteLayers({ F07: { palette: { critical: '#000000' } } }).critical, 'project', 'a project colour wins its layer');
+  ok(!canApplySpider(sp0) && spiderKnown(sp0) === 1, 'Apply is blocked until all eight Spider hex are captured');
+  const full = Object.fromEntries(PALETTE_KEYS.map((k, i) => [k, '#0' + (i + 1) + '0A0B']));
+  ok(canApplySpider(full), 'all eight captured: Apply allowed');
+  eq(applySpider(null, sp0), null, 'applySpider returns null when a value is missing (nothing written)');
+  const f = applySpider({ spiderPreset: full, keep: 1 }, full);
+  eq([Object.keys(f.palette).length, f.keep, f.palette.normal], [8, 1, '#010A0B'], 'applySpider writes all eight colours and keeps the rest of the F07 record');
+  ok(paperContrast('#FBF7EE') < LOW_CONTRAST && paperContrast('#14332C') > 10, 'contrast on the paper: paper on paper is low, the dark phase bar is high');
+  ok(PALETTE_KEYS.filter(k => paperContrast(PALETTE_DEFAULT[k]) < LOW_CONTRAST).length >= 1, 'at least one default colour is flagged low (baseline sand), so the badge has a real case');
+  const w = read('workspace/windows/F07Window.jsx');
+  ok(/f07-spider-apply/.test(w) && /f07-cmp-/.test(w) && /f07-low-/.test(w), 'F07 window carries Spider hex, Compare badge, low badge and Apply');
 }
 
 console.log(n + ' checks');
