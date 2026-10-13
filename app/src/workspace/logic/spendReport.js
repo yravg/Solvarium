@@ -68,11 +68,15 @@ export function spendReport(P, cpm, def, layout) {
     ds.forEach((d, i) => { add(r.work, d, it.value * w(i)); add(r.dur, d, s ? s.h[i] : hpd); if (vol) add(r.vol, d, vol.vol * volW(i)); });
   }
   for (const e of consumptionEvents(mm, ctx)) { const code = matCode.get(e.mat); if (code == null || !byAct.has(e.act)) continue; add((get(e.act).mat[code] || (get(e.act).mat[code] = zero())), day0 + e.t, e.qty); }
+  // the rate card line of an assignment (hours x the resource's cost per hour) belongs to the cost components the file gives that resource (resourcesCosts -> F17), in the share of their hourly rates (COST03 / COST04 exports)
+  const rateComps = new Set(cm.components.filter(c => c.system === 'res').map(c => c.id)), f17 = (P.ext && P.ext.F17 && P.ext.F17.res) || {};
+  const rateSplit = (rid) => { const cs = (f17[rid] && f17[rid].costs) || [], tot = cs.reduce((s, c) => s + (+c.perHour || 0), 0); return tot > 0 ? cs.filter(c => compCode.has(c.comp)).map(c => [compCode.get(c.comp), c.perHour / tot]) : []; };
   for (const ln of model.lines) {
     const code = compCode.get(ln.comp), [aid, rid] = String(ln.obj || '').split('|'), b = byAct.has(aid) ? get(aid) : null; if (!b) continue;
+    const split = rid && rateComps.has(ln.comp) ? rateSplit(rid) : [];
     for (const [t, v] of ln.daily) {
       add(b.tot, day0 + t, v); add(b.cost[code] || (b.cost[code] = zero()), day0 + t, v);
-      if (rid) { const r = resOf(b, rid); add(r.tot, day0 + t, v); add(r.cost[code] || (r.cost[code] = zero()), day0 + t, v); }
+      if (rid) { const r = resOf(b, rid); add(r.tot, day0 + t, v); add(r.cost[code] || (r.cost[code] = zero()), day0 + t, v); for (const [cc, sh] of split) { add(b.cost[cc] || (b.cost[cc] = zero()), day0 + t, v * sh); add(r.cost[cc] || (r.cost[cc] = zero()), day0 + t, v * sh); } }
     }
   }
 
