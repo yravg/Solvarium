@@ -7,8 +7,6 @@ import { centreOfLine } from './costCentres.js';
 import { consumptionEvents, priceAt } from './materials.js';
 import { dayToIso } from './ctx.js';
 
-export const TYPED = ['COSTCENT', 'MAT', 'MATCENT', 'MATSET'];
-
 export function typeFields({ calc, cmodel, centres, mats, ctx }) {
   const funding = new Set(cmodel.components.filter(c => c.funding).map(c => c.id));
   const costLines = calc.lines.filter(l => !funding.has(l.comp));
