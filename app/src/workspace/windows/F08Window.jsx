@@ -2,6 +2,7 @@
 // the golden dataset card (counts, minute CPM, hammock hours and cost), sw001 and workflow files the user loads, success-metric gauges,
 // the requirement-id resolver and the fixture generator with the licence record. Absent fixtures print SKIP.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { REGISTER, EXPECT, runAll, summarize, goldenReport, resolveReq, metrics, LICENCES, toMarkdown, fmtMs } from '../logic/acceptance.js';
 import { houseALike, goldenText } from '../logic/goldenSet.js';
 import { benchSynthetic } from '../logic/levelBench.js';
@@ -102,7 +103,7 @@ export default function F08Window({ api }) {
               </div>
               <div className="c10-tbl-wrap" style={{ marginTop: 8 }}>
                 <table className="c4-tbl" data-testid="f08-table">
-                  <thead><tr><th /><th>AT</th><th>{t('ws.f08.col_req')}</th><th>{t('ws.f08.col_source')}</th><th>{t('ws.f08.col_script')}</th><th>{t('ws.f08.col_check')}</th><th>{t('ws.f08.col_expected')}</th><th>{t('ws.f08.col_class')}</th><th>{t('ws.f08.col_basis')}</th><th>{t('ws.f08.col_status')}</th></tr></thead>
+                  <thead><tr><th aria-label={tr('ws.au.col_actions')} /><th>AT</th><th>{t('ws.f08.col_req')}</th><th>{t('ws.f08.col_source')}</th><th>{t('ws.f08.col_script')}</th><th>{t('ws.f08.col_check')}</th><th>{t('ws.f08.col_expected')}</th><th>{t('ws.f08.col_class')}</th><th>{t('ws.f08.col_basis')}</th><th>{t('ws.f08.col_status')}</th></tr></thead>
                   <tbody>
                     {shown.map(r => (
                       <tr key={r.id} className="clk" aria-selected={sel.includes(r.id)} data-testid={'f08-row-' + r.id} onClick={() => toggle(r.id)}>

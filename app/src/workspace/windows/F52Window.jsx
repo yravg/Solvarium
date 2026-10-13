@@ -1,6 +1,7 @@
 // F52 Signals, markers, type styles and indicator tiles. One definition (a signal) serves table cells, Gantt bars, bands and the dashboard tiles;
 // a types table gives the six DPH types a colour and a line form. Everything is saved on the project (ext.F52), so it travels with every version.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { signalsOf, DEFAULT_SIGNALS, validateSignal, signalFromRule, signalFor, markerOf, markersSvg, typesOf, DPH_TYPES, LINE_FORMS, ICON_NAMES, ICONS, VIEW_OTHER, describeSignal } from '../logic/signals.js';
 import { indicatorTiles } from '../logic/indicators.js';
 import { ruleFor, presetRule } from '../../analysis/gantt/colors.js';
@@ -120,16 +121,16 @@ export default function F52Window({ api, props }) {
             </div>
             <Section title={t('ws.f52.intervals')} hint={t('ws.f52.intervals_hint')}>
               <table data-testid="f52-intervals" style={{ borderCollapse: 'collapse', width: '100%' }}>
-                <thead><tr><th style={th}>#</th><th style={th}>{t('ws.f52.from')}</th><th style={th}>{t('ws.f52.to')}</th><th style={th}>{t('ws.f52.icode')}</th><th style={th}>{t('ws.f52.colour')}</th><th style={th}>{t('ws.f52.icon')}</th><th style={th} /></tr></thead>
+                <thead><tr><th style={th}>#</th><th style={th}>{t('ws.f52.from')}</th><th style={th}>{t('ws.f52.to')}</th><th style={th}>{t('ws.f52.icode')}</th><th style={th}>{t('ws.f52.colour')}</th><th style={th}>{t('ws.f52.icon')}</th><th style={th} aria-label={tr('ws.au.col_actions')} /></tr></thead>
                 <tbody>{(cur.intervals || []).map((it, i) => (
                   <tr key={i} data-testid={'f52-int-' + i}>
                     <td style={td}>{i + 1}</td>
-                    <td style={td}><input style={{ ...inputStyle, width: 70 }} data-testid={'f52-from-' + i} defaultValue={it.from == null ? '' : it.from} key={'f' + sel + i + (it.from == null ? '' : it.from)} onBlur={e => { const v = num(e.target.value); if (v !== it.from) edit(d => { d.intervals[i].from = v; }); }} /></td>
-                    <td style={td}><input style={{ ...inputStyle, width: 70 }} data-testid={'f52-to-' + i} defaultValue={it.to == null ? '' : it.to} key={'t' + sel + i + (it.to == null ? '' : it.to)} onBlur={e => { const v = num(e.target.value); if (v !== it.to) edit(d => { d.intervals[i].to = v; }); }} /></td>
-                    <td style={td}><input style={{ ...inputStyle, width: 54 }} data-testid={'f52-icode-' + i} value={it.code || ''} onChange={e => edit(d => { d.intervals[i].code = e.target.value; })} /></td>
-                    <td style={td}><input type="color" data-testid={'f52-color-' + i} value={(it.color || '#888888').toLowerCase()} onChange={e => edit(d => { d.intervals[i].color = e.target.value; })} style={{ width: 30, height: 22, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4 }} /></td>
+                    <td style={td}><input style={{ ...inputStyle, width: 70 }} aria-label={t('ws.f52.from')} data-testid={'f52-from-' + i} defaultValue={it.from == null ? '' : it.from} key={'f' + sel + i + (it.from == null ? '' : it.from)} onBlur={e => { const v = num(e.target.value); if (v !== it.from) edit(d => { d.intervals[i].from = v; }); }} /></td>
+                    <td style={td}><input style={{ ...inputStyle, width: 70 }} aria-label={t('ws.f52.to')} data-testid={'f52-to-' + i} defaultValue={it.to == null ? '' : it.to} key={'t' + sel + i + (it.to == null ? '' : it.to)} onBlur={e => { const v = num(e.target.value); if (v !== it.to) edit(d => { d.intervals[i].to = v; }); }} /></td>
+                    <td style={td}><input style={{ ...inputStyle, width: 54 }} aria-label={t('ws.f52.icode')} data-testid={'f52-icode-' + i} value={it.code || ''} onChange={e => edit(d => { d.intervals[i].code = e.target.value; })} /></td>
+                    <td style={td}><input type="color" aria-label={t('ws.f52.colour')} data-testid={'f52-color-' + i} value={(it.color || '#888888').toLowerCase()} onChange={e => edit(d => { d.intervals[i].color = e.target.value; })} style={{ width: 30, height: 22, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4 }} /></td>
                     <td style={td}>
-                      <select data-testid={'f52-icon-' + i} style={inputStyle} value={it.icon || ''} onChange={e => edit(d => { d.intervals[i].icon = e.target.value || null; })}>
+                      <select aria-label={t('ws.f52.icon')} data-testid={'f52-icon-' + i} style={inputStyle} value={it.icon || ''} onChange={e => edit(d => { d.intervals[i].icon = e.target.value || null; })}>
                         <option value="">{t('ws.f52.icon_none')}</option>{ICON_NAMES.map(n => <option key={n} value={n}>{ICONS[n]} {n}</option>)}
                       </select>
                     </td>

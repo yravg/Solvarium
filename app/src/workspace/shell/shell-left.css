@@ -117,6 +117,7 @@ button.ws-nav-chip:disabled { opacity: .5; cursor: default; }
 .ws-nav-find { flex: none; display: flex; align-items: center; gap: 6px; margin: 8px 8px 4px; border: 1px solid var(--line-2); border-radius: 9px; padding: 4px 8px; background: #fff; color: var(--muted); }
 .ws-nav-find input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 1px 2px; border-radius: 0; font: inherit; color: inherit; }
 .ws-nav-find input:focus { outline: none; }
+.ws-nav-find:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .ws-nav-row.sel .cnt { color: #dffffd; }
 .ws-nav-row.sel .mini { background: rgba(255,255,255,.35); }
 .ws-nav-row.sel .mini i { background: #fff; }

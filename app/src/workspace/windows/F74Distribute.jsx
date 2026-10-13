@@ -2,6 +2,7 @@
 // Merge (by node, one choice per conflict, a version saved first, one undo step). Transport: files by hand, or a shared folder through the browser's folder access where it exists. No mail
 // provider and no FTP connector exist in this app, so those two are shown locked with their reason. Logic: logic/distPack.js and logic/access.js. Strings: i18n/ws/e8.js.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import * as AC from '../logic/access.js';
 import * as DP from '../logic/distPack.js';
 import { bestEffort } from '../../util/safe.js';
@@ -140,7 +141,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
           </Sec>
           <Sec title={t('ws.grp002.dist')} testid="f74-dist">
             <div className="c11-note">{t('ws.grp002.dist_note')}</div>
-            <table className="c11-tbl" data-testid="f74-dist-table"><thead><tr><th /><th>{t('ws.grp002.c_user')}</th><th>{t('ws.grp002.c_status')}</th><th>{t('ws.grp002.c_to')}</th><th>{t('ws.grp002.c_scope')}</th><th>{t('ws.grp002.c_nodes')}</th><th>{t('ws.grp002.c_acts')}</th><th>{t('ws.dist.c_file')}</th><th>{t('ws.w66.c_sent')}</th></tr></thead>
+            <table className="c11-tbl" data-testid="f74-dist-table"><thead><tr><th aria-label={tr('ws.au.col_actions')} /><th>{t('ws.grp002.c_user')}</th><th>{t('ws.grp002.c_status')}</th><th>{t('ws.grp002.c_to')}</th><th>{t('ws.grp002.c_scope')}</th><th>{t('ws.grp002.c_nodes')}</th><th>{t('ws.grp002.c_acts')}</th><th>{t('ws.dist.c_file')}</th><th>{t('ws.w66.c_sent')}</th></tr></thead>
               <tbody>{dist.map(r => (
                 <tr key={r.id} data-testid={'f74-dist-' + r.id} data-status={r.status}>
                   <td><input type="checkbox" checked={r.status === 'send' && chosen('sent', dist).includes(r.id)} disabled={r.status !== 'send'} onChange={() => toggle('sent', dist, r.id)} aria-label={r.name} data-testid={'f74-dist-pick-' + r.id} /></td>
@@ -189,7 +190,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
             </div>
             {note && step === 'receive' ? <div className="c11-note" role="alert" data-testid="f74-recv-note">{note.text}</div> : null}
             {items.length ? (
-              <table className="c11-tbl" data-testid="f74-recv-table"><thead><tr><th>{t('ws.dist.r_file')}</th><th>{t('ws.grp002.c_user')}</th><th>{t('ws.grp002.c_status')}</th><th>{t('ws.dist.r_changes')}</th><th /></tr></thead>
+              <table className="c11-tbl" data-testid="f74-recv-table"><thead><tr><th>{t('ws.dist.r_file')}</th><th>{t('ws.grp002.c_user')}</th><th>{t('ws.grp002.c_status')}</th><th>{t('ws.dist.r_changes')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                 <tbody>{items.map((r, i) => {
                   const bad = r.error ? t('ws.dist.e_' + r.error) : r.check.problems.length ? t('ws.dist.e_' + r.check.problems[0]) : '';
                   return (
@@ -205,7 +206,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
           </Sec>
           <Sec title={t('ws.grp002.cons')} testid="f74-cons">
             <div className="c11-note">{t('ws.grp002.cons_note')}</div>
-            <table className="c11-tbl" data-testid="f74-cons-table"><thead><tr><th /><th>{t('ws.grp002.c_user')}</th><th>{t('ws.grp002.c_status')}</th><th>{t('ws.grp002.c_from')}</th><th>{t('ws.grp002.c_writes')}</th><th>{t('ws.w66.c_recv')}</th></tr></thead>
+            <table className="c11-tbl" data-testid="f74-cons-table"><thead><tr><th aria-label={tr('ws.au.col_actions')} /><th>{t('ws.grp002.c_user')}</th><th>{t('ws.grp002.c_status')}</th><th>{t('ws.grp002.c_from')}</th><th>{t('ws.grp002.c_writes')}</th><th>{t('ws.w66.c_recv')}</th></tr></thead>
               <tbody>{cons.users.map(r => (
                 <tr key={r.id} data-testid={'f74-cons-' + r.id} data-status={r.status}>
                   <td><input type="checkbox" checked={r.status === 'receive' && chosen('received', cons.users).includes(r.id)} disabled={r.status !== 'receive'} onChange={() => toggle('received', cons.users, r.id)} aria-label={r.name} data-testid={'f74-cons-pick-' + r.id} /></td>

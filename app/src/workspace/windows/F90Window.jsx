@@ -129,7 +129,7 @@ export default function F90Window({ api }) {
               <tbody>
                 {backlog(FEATURES).map((r, n) => (
                   <tr key={r.id} data-testid={'f90-backlog-' + r.id}>
-                    <td className="n">{n + 1}</td>
+                    <th scope="row" className="n">{n + 1}</th>
                     <td>{t('ws.plp.t.' + r.id)}<div className="c4-note">{t('ws.plp.w.' + r.id)}</div></td>
                     <td><Chip kind="warn">{t('ws.plp.e.' + r.effort)}</Chip></td>
                     <td><Chip>{t('ws.plp.val.' + r.value)}</Chip></td>

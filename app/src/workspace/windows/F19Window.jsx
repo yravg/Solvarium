@@ -2,6 +2,7 @@
 // Spider, P6) with where they differ, the RCS page (the AIRL search settings and the Spider RSC field) and the imported P6 SCHEDOPTIONS. Options the
 // engines do not have are shown and marked, never faked. The record is saved on the project (api.setExt('F19')) and so with every version.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, RESTORE_MODES, restoreUnknown, restoreAffects, p6Options, p6WhatIf } from '../logic/calcOptions.js';
 import { dayGridPlan, targetCheck, backwardSummary } from '../logic/dayGridCalc.js';
 import { mostLikelyOf } from '../logic/switches.js';
@@ -270,7 +271,7 @@ export default function F19Window({ api, props, close }) {
             </div>
           </Sec>
           <Sec title={t('ws.opts.diff_head')} testid="f19-diffs">
-            <table className="c4-tbl"><thead><tr><th /><th>P6</th><th>Spider</th></tr></thead>
+            <table className="c4-tbl"><thead><tr><th aria-label={tr('ws.au.col_actions')} /><th>P6</th><th>Spider</th></tr></thead>
               <tbody>{PROFILE_DIFFS.map(k0 => { const k = k0.toLowerCase(); return <tr key={k}><td><b>{t('ws.opts.diff_' + k)}</b></td><td>{t('ws.opts.diff_' + k + '_p6')}</td><td>{t('ws.opts.diff_' + k + '_sp')}</td></tr>; })}</tbody></table>
           </Sec>
         </>) : null}

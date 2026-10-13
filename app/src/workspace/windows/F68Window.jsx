@@ -5,6 +5,7 @@
 // logic/constrain.js delays the causing activity with an SNET constraint, previewed first and applied as one commit. Actual material costs are
 // kept on the project (project.ext.F59.actuals) and feed earned-value actual cost. Logic: logic/materials.js, logic/constrain.js.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import * as M from '../logic/materials.js';
 import * as X from '../logic/constrain.js';
 import { dayToIso, fmtDate, bucketLabel } from '../logic/ctx.js';
@@ -130,7 +131,7 @@ export default function F68Window({ api }) {
     const tk = ticks(min, max, 4), top = tk.list[tk.list.length - 1] || max, bot = Math.min(0, tk.list[0]);
     const y = (v) => T + (top - v) / ((top - bot) || 1) * ih, bw = fl.length ? iw / fl.length : iw;
     return (
-      <Sec title={t('ws.bal.flows')} sub={t('ws.bal.flows_sub')} testid="f68-flows" right={<Sel value={fm} options={mats.materials.map(x => ({ v: x.id, label: x.code + ' ' + x.name }))} onChange={setFlowMat} testid="f68-flow-mat" width={190} />}>
+      <Sec title={t('ws.bal.flows')} sub={t('ws.bal.flows_sub')} testid="f68-flows" right={<Sel label={t('ws.bal.flows')} value={fm} options={mats.materials.map(x => ({ v: x.id, label: x.code + ' ' + x.name }))} onChange={setFlowMat} testid="f68-flow-mat" width={190} />}>
         {fl.length ? (<>
           <svg className="c6-chart" viewBox={'0 0 ' + Wf + ' ' + Hf} data-testid="f68-flow-chart">
             {tk.list.map(v => <g key={v}><line x1={L} x2={Wf - R} y1={y(v)} y2={y(v)} stroke="#E0D6C2" /><text x={L - 4} y={y(v) + 3} textAnchor="end">{kfmt(v)}</text></g>)}
@@ -176,7 +177,7 @@ export default function F68Window({ api }) {
         {big && !force ? <div className="c6-row"><span className="c6-note">{t('ws.bal.big')}</span><Btn onClick={() => setForce(true)} testid="f68-preview-run">{t('ws.bal.preview_run')}</Btn></div> : null}
         {!mats.entries.length ? <div className="c6-note">{t('ws.bal.none')}</div> : p && !p.ok ? <Err text={p.error} /> : p ? (
           <>
-            <table className="c6-tbl" data-testid="f68-preview-table"><thead><tr><th /><th className="n">{t('ws.bal.off_today')}</th><th className="n">{t('ws.bal.on_preview')}</th></tr></thead><tbody>
+            <table className="c6-tbl" data-testid="f68-preview-table"><thead><tr><th aria-label={tr('ws.au.col_actions')} /><th className="n">{t('ws.bal.off_today')}</th><th className="n">{t('ws.bal.on_preview')}</th></tr></thead><tbody>
               {p.delays.length ? p.delays.map(d => { const a = ctx.byId.get(d.act); return (<React.Fragment key={d.act}>
                 <tr data-testid={'f68-prev-start-' + d.act}><td>{d.act} {t('ws.bal.start')}</td><td className="n">{dateOf(Math.floor(base.S[d.act]))}</td><td className="n c6-bad"><b>{dateOf(Math.floor(aft.S[d.act]))}</b></td></tr>
                 <tr><td>{d.act} {t('ws.bal.finish')}</td><td className="n">{dateOf(Math.ceil(base.F[d.act]))}</td><td className="n">{dateOf(Math.ceil(aft.F[d.act]))}</td></tr></React.Fragment>); })
@@ -207,7 +208,7 @@ export default function F68Window({ api }) {
   const renderActuals = () => (
     <Sec title={t('ws.bal.actuals')} sub={lastActual ? t('ws.bal.actuals_to', { period: lastActual }) : t('ws.bal.actuals_sub')} testid="f68-actuals"
       right={<Btn onClick={() => download(api, 'actual-material-costs.csv', csvOf([['material', 'period', 'qty', 'unit cost', 'cost', 'source'], ...actualRows.map(r => [(matBy[r.mat] || {}).code, r.period, r.qty, r.unitCost == null ? '' : r.unitCost, (+r.cost).toFixed(2), r.source])]))} testid="f68-actuals-csv">CSV</Btn>}>
-      <table className="c6-tbl" data-testid="f68-actual-table"><thead><tr><th>{t('ws.mat.material')}</th><th>{t('ws.cost.period')}</th><th className="n">{t('ws.bal.act_qty')}</th><th>{t('ws.mat.unit')}</th><th className="n">{t('ws.bal.unit_cost')}</th><th className="n">{t('ws.bal.act_cost')}</th><th>{t('ws.bal.source')}</th><th /></tr></thead><tbody>
+      <table className="c6-tbl" data-testid="f68-actual-table"><thead><tr><th>{t('ws.mat.material')}</th><th>{t('ws.cost.period')}</th><th className="n">{t('ws.bal.act_qty')}</th><th>{t('ws.mat.unit')}</th><th className="n">{t('ws.bal.unit_cost')}</th><th className="n">{t('ws.bal.act_cost')}</th><th>{t('ws.bal.source')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead><tbody>
         {actualRows.map(r => { const x = matBy[r.mat] || {}; return (
           <tr key={r.id} className={r.real ? '' : 'sub'} data-testid={'f68-actual-' + (r.real ? r.id : 'planned-' + x.code + '-' + r.period)}><td>{x.name}</td><td className="c6-mono">{r.period}</td><td className="n">{fq(r.qty)}</td><td className="c6-mono">{x.unit}</td><td className="n">{r.unitCost == null ? (r.qty ? money(r.cost / r.qty) : '–') : money(r.unitCost)}</td><td className="n"><b>{money(r.cost)}</b></td>
             <td><Chip kind={r.real ? (r.source === 'hand' ? 'good' : 'ink') : ''}>{r.real ? t('ws.bal.src_' + (r.source === 'hand' ? 'hand' : 'template')) : t('ws.bal.src_planned')}</Chip></td>
@@ -219,8 +220,8 @@ export default function F68Window({ api }) {
       <div className="c6-row" style={{ marginTop: 8 }}>
         <Sel value={naMat} options={mats.materials.map(x => ({ v: x.id, label: x.code }))} onChange={v => setNa(a => ({ ...a, mat: v }))} width={90} testid="f68-na-mat" title={t('ws.tipfix.material')} />
         <input type="month" className="c6-in" style={{ width: 130, border: '1px solid var(--line-2)' }} value={na.period} onChange={e => setNa(a => ({ ...a, period: e.target.value }))} data-testid="f68-na-period" title={t('ws.tipfix.period')} />
-        <input className="c6-in n" style={{ width: 80, border: '1px solid var(--line-2)' }} value={na.qty} onChange={e => setNa(a => ({ ...a, qty: e.target.value }))} placeholder={t('ws.bal.act_qty')} data-testid="f68-na-qty" />
-        <input className="c6-in n" style={{ width: 90, border: '1px solid var(--line-2)' }} value={na.unitCost} onChange={e => setNa(a => ({ ...a, unitCost: e.target.value }))} placeholder={t('ws.bal.unit_cost')} data-testid="f68-na-unit" />
+        <input className="c6-in n" style={{ width: 80, border: '1px solid var(--line-2)' }} aria-label={t('ws.bal.act_qty')} value={na.qty} onChange={e => setNa(a => ({ ...a, qty: e.target.value }))} placeholder={t('ws.bal.act_qty')} data-testid="f68-na-qty" />
+        <input className="c6-in n" style={{ width: 90, border: '1px solid var(--line-2)' }} aria-label={t('ws.bal.unit_cost')} value={na.unitCost} onChange={e => setNa(a => ({ ...a, unitCost: e.target.value }))} placeholder={t('ws.bal.unit_cost')} data-testid="f68-na-unit" />
         <Btn onClick={() => { const r = edit(m => M.addActual(m, { mat: naMat, period: na.period, qty: na.qty, unitCost: na.unitCost === '' ? null : na.unitCost }), t('ws.bal.add_actual')); if (!r) setNa({ mat: naMat, period: '', qty: '', unitCost: '' }); }} disabled={!naMat} testid="f68-na-add">+ {t('ws.bal.row')}</Btn>
       </div>
       <div className="c6-row" style={{ marginTop: 8, alignItems: 'flex-start' }}>
@@ -241,7 +242,7 @@ export default function F68Window({ api }) {
       <div className="c6-row" style={{ padding: '4px 0' }}><Check checked={!!(fin && fin.constrained)} disabled label={<><b>{t('ws.bal.rcs_components')}</b> <span className="c6-muted">{t('ws.bal.rcs_components_sub')}</span></>} testid="f68-rcs-components" /><span className="c6-grow" /><Btn kind="sm" onClick={() => api.open('F64')}>F64</Btn></div>
       <div className="c6-row" style={{ padding: '4px 0' }}><Check checked={false} disabled label={<><b>{t('ws.bal.rcs_centres')}</b> <span className="c6-muted">{t('ws.bal.rcs_centres_sub')}</span></>} testid="f68-rcs-centres" /></div>
       <div className="c6-row" style={{ padding: '4px 0' }}><Check checked={limit.amount > 0} disabled label={<><b>{t('ws.bal.rcs_total')}</b> <span className="c6-muted">{t('ws.bal.rcs_total_sub')}</span></>} testid="f68-rcs-total" /></div>
-      <div className="c6-row" style={{ marginTop: 6 }}><span className="c6-lbl">{t('ws.bal.limit')}</span><Num value={limit.amount || null} dec={2} grouped width={110} testid="f68-limit" onCommit={v => { setFin({ limit: { ...limit, amount: v == null ? 0 : v } }, t('ws.bal.limit')); return null; }} />
+      <div className="c6-row" style={{ marginTop: 6 }}><span className="c6-lbl">{t('ws.bal.limit')}</span><Num label={t('ws.bal.limit')} value={limit.amount || null} dec={2} grouped width={110} testid="f68-limit" onCommit={v => { setFin({ limit: { ...limit, amount: v == null ? 0 : v } }, t('ws.bal.limit')); return null; }} />
         <Seg testid="f68-limit-period" value={limit.period || 'month'} onChange={v => setFin({ limit: { ...limit, period: v } }, t('ws.bal.limit'))} options={[{ v: 'week', label: t('ws.bal.per_week') }, { v: 'month', label: t('ws.bal.per_month') }]} /></div>
       <div className="c6-note" style={{ marginTop: 6 }}>{t('ws.bal.rcs_note')}</div>
       <div className="c6-note" style={{ marginTop: 6 }} data-testid="f68-rcs-spider">{t('ws.bal.rcs_spider')} <Btn kind="sm" onClick={() => api.open('F18')}>F18</Btn></div>

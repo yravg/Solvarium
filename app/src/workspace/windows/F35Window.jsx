@@ -2,6 +2,7 @@
 // (role, read-only, archived, hidden node); the families reference; and the bridge that turns an agent proposal into a script, runs it (or previews it
 // with --dry-run) on a copy under the chosen role and state, and shows the audit rows it writes.
 import React from 'react';
+import { pressable } from '../logic/gridA11y.js';
 import { registry, GROUPS, FAMILY_IDS, PRIORITY_21, familyCounts, statusCounts, appendixEntries, policyOf } from '../logic/cmdRegistry.js';
 import { createSession, memFs, logLine } from '../logic/cmdSession.js';
 import { proposalToScript } from '../logic/scriptLib.js';
@@ -103,7 +104,7 @@ export default function F35Window({ api, props }) {
           <div className="c11-scroll" style={{ maxHeight: 340 }}>
             <table className="c11-tbl" data-testid="f35-table"><thead><tr><th>{t('f35_c_cmd')}</th><th>{t('f35_c_family')}</th><th>{t('f35_c_status')}</th><th>{t('f35_c_role')}</th><th>{t('f35_c_effect')}</th></tr></thead>
               <tbody>{(all ? list : list.slice(0, LIMIT)).map(e => (
-                <tr key={e.name + e.overload} className={'click' + (e.priority ? ' pri' : '') + (cur && e.name === cur.name ? ' sel' : '')} data-testid={'f35-cmd-' + e.name} data-priority={e.priority ? '1' : '0'} data-status={e.status} onClick={() => setSel(e.name)}>
+                <tr key={e.name + e.overload} className={'click' + (e.priority ? ' pri' : '') + (cur && e.name === cur.name ? ' sel' : '')} data-testid={'f35-cmd-' + e.name} data-priority={e.priority ? '1' : '0'} data-status={e.status} {...pressable(() => setSel(e.name))}>
                   <td className="c11-mono">{e.name}{e.priority ? <> <Chip kind="info">{t('f35_p21')}</Chip></> : null}</td><td>{e.family}</td><td><Chip kind={ST[e.status]}>{t('f35_st_' + e.status)}</Chip></td><td>{e.minRole}</td><td>{e.effect}</td></tr>))}</tbody></table>
             {!all && list.length > LIMIT ? <div style={{ padding: 6 }}><Btn onClick={() => setAll(true)} testid="f35-more">{t('f35_more', { n: list.length - LIMIT })}</Btn></div> : null}
           </div>
@@ -136,7 +137,7 @@ export default function F35Window({ api, props }) {
             {cur ? (() => { const v = policyOf(cur, ctxOf(), { pos: hiddenIds.trim() ? hiddenIds.split(/[\s,;]+/).filter(Boolean).slice(0, 1) : [], opts: {} }); return <div className={'c11-note'} style={{ marginTop: 6 }} data-testid="f35-verdict" data-status={v ? v.status : 200}>{v ? v.status + ' - ' + v.reason : t('f35_verdict_ok', { name: cur.name })}</div>; })() : null}
           </Sec>
           <Sec title={t('f35_families')} testid="f35-families">
-            <div className="c11-scroll" style={{ maxHeight: 210 }}><table className="c11-tbl"><tbody>{GROUPS.map(g => <tr key={g[0]} className={'click' + (grp === g[0] ? ' sel' : '')} data-testid={'f35-grp-' + g[0]} onClick={() => setGrp(grp === g[0] ? '' : g[0])}><td>{g[1]}</td><td className="n">{groupCounts[g[0]] || 0}</td></tr>)}</tbody></table></div>
+            <div className="c11-scroll" style={{ maxHeight: 210 }}><table className="c11-tbl"><tbody>{GROUPS.map(g => <tr key={g[0]} className={'click' + (grp === g[0] ? ' sel' : '')} data-testid={'f35-grp-' + g[0]} {...pressable(() => setGrp(grp === g[0] ? '' : g[0]))}><td>{g[1]}</td><td className="n">{groupCounts[g[0]] || 0}</td></tr>)}</tbody></table></div>
           </Sec>
         </div>
 

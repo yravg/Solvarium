@@ -21,7 +21,7 @@ export default function F92Window({ api, props }) {
   const has = (id) => !!(app.wsFeature && app.wsFeature(id));
   return (
     <div className="w3" data-testid="f92">
-      <div className="w3-tabs" role="tablist">
+      <div className="w3-tabs" role="tablist" aria-label={tr('ws.a11y.sections')}>
         {PAGES.map(p => <button type="button" key={p} role="tab" className="w3-tab" aria-selected={page === p ? 'true' : 'false'} data-testid={'f92-tab-' + p} onClick={() => setPage(p)}>{tr(TAB_KEY[p])}</button>)}
       </div>
       <div className="w3-body" role="tabpanel">
@@ -63,7 +63,7 @@ function Api({ app, has }) {
       <h3>{tr('ws.uiam.api')}</h3>
       <p className="note">{tr('ws.uia.a5_api_lead')}</p>
       <table>
-        <thead><tr><th>{tr('ws.uia.a5_api_sec')}</th><th>{tr('ws.uia.a5_api_from')}</th><th /></tr></thead>
+        <thead><tr><th>{tr('ws.uia.a5_api_sec')}</th><th>{tr('ws.uia.a5_api_from')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
         <tbody>{rows.map(r => (
           <tr key={r.id} data-testid={'f92-api-' + r.id}>
             <td>{tr('ws.uia.a5_api_' + r.id + '_s')}</td>

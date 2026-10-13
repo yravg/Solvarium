@@ -3,6 +3,8 @@
 // simple-sum limits and a histogram against the limit, and the Resources sub-view menu (multi-resources, skills, periods, overtime, production open
 // their own windows). Data model and numbers: workspace/logic/resMaster.js, resModel.js, loading.js.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
+import { pressable } from '../logic/gridA11y.js';
 import * as RM from '../logic/resModel.js';
 import * as MST from '../logic/resMaster.js';
 import * as LD from '../logic/loading.js';
@@ -147,7 +149,7 @@ export default function F17Window({ api, props }) {
                   {g.pool == null ? null : <div style={{ display: 'flex', gap: 10, padding: '4px 8px', background: 'var(--track)', fontSize: 11, fontWeight: 700, borderTop: '1px solid var(--line)' }} data-testid={'f17-group-' + (g.pool || 'none')}>
                     <span>{g.pool || t('ws.f17.pool_none')}</span><span style={{ fontWeight: 400, color: 'var(--muted)' }}>{g.rows.length}</span><span style={{ flex: 1 }} /><span style={{ fontFamily: mono }} data-testid={'f17-group-cost-' + (g.pool || 'none')}>{cur}{n0(g.cost)}</span></div>}
                   {g.rows.map(r => (
-                    <div key={r.id} onClick={() => setSel(r.id)} data-testid={'f17-row-' + r.id} data-sel={sel === r.id ? '1' : undefined} style={{ display: 'grid', gridTemplateColumns: COLS, alignItems: 'center', borderTop: '1px solid var(--track)', cursor: 'pointer', background: sel === r.id ? 'var(--accent-soft)' : 'transparent' }}>
+                    <div key={r.id} {...pressable(() => setSel(r.id))} data-testid={'f17-row-' + r.id} data-sel={sel === r.id ? '1' : undefined} style={{ display: 'grid', gridTemplateColumns: COLS, alignItems: 'center', borderTop: '1px solid var(--track)', cursor: 'pointer', background: sel === r.id ? 'var(--accent-soft)' : 'transparent' }}>
                       {cols.map(k => cell(k, r))}
                     </div>
                   ))}
@@ -256,7 +258,7 @@ function Properties({ api, p, t, r, row, plan, apply, setMsg, bump, app, cur, on
       <div style={{ borderTop: '1px solid var(--line)', paddingTop: 6 }}>
         <div style={S.lbl}>{t('ws.f17.costs')}</div>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-          <thead><tr><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f17.cost_comp')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f17.cost_hour')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f17.cost_day', { h: n1(hpd) })}</th><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f17.cost_basis')}</th><th /></tr></thead>
+          <thead><tr><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f17.cost_comp')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f17.cost_hour')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f17.cost_day', { h: n1(hpd) })}</th><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f17.cost_basis')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>
             {d.costs.map((c, i) => (
               <tr key={i} data-testid={'f17-cost-' + i}>

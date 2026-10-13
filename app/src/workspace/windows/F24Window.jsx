@@ -83,7 +83,7 @@ export default function F24Window({ api, props, close }) {
   };
   const saved = savedOf(project);
   return (
-    <div className="c01" onKeyDown={onKey} tabIndex={0} data-testid="f24" style={{ outline: 'none' }}>
+    <div className="c01" onKeyDown={onKey} tabIndex={0} data-testid="f24">
       <div className="c01-head"><b>{T('title')}</b><span className="sub">{T('sub')}</span><span className="grow" /><span className="c01-kbd" style={{ color: 'var(--ink-muted)', background: 'transparent', borderColor: 'var(--ink-line)' }}>Alt+F</span>{close ? <button type="button" className="x" aria-label={T('close')} onClick={close}>×</button> : null}</div>
       <div className="c01-page" style={{ padding: '10px 14px' }}>
         <div className="c01-split">
@@ -105,14 +105,14 @@ export default function F24Window({ api, props, close }) {
             </div>
             <div className="c01-row" style={{ margin: '6px 0' }}>
               <span className="c01-lbl">{T('topology')}</span>
-              <select className="c01-in" style={{ width: 260 }} value={topology} data-testid="f24-topology" onChange={e => setTopology(e.target.value)}>
+              <select className="c01-in" style={{ width: 260 }} value={topology} aria-label={T('topology')} data-testid="f24-topology" onChange={e => setTopology(e.target.value)}>
                 <option value="">{T('topo_none')}</option><option value="noPred">{T('topo_nopred', { n: open.noPred.size })}</option><option value="noSucc">{T('topo_nosucc', { n: open.noSucc.size })}</option>
                 <option value="driving">{T('topo_driving')}</option><option value="mandatory">{T('topo_mandatory')}</option>
               </select>
             </div>
             <div className="c01-row" style={{ margin: '6px 0' }}>
               <span className="c01-lbl">{T('lookahead')}</span>
-              <select className="c01-in" style={{ width: 200 }} value={la} data-testid="f24-lookahead" onChange={e => setLa(+e.target.value)}><option value={0}>{T('topo_none')}</option>{WEEKS.map(w => <option key={w} value={w}>{T('la_weeks', { n: w })}</option>)}</select>
+              <select className="c01-in" style={{ width: 200 }} value={la} aria-label={T('lookahead')} data-testid="f24-lookahead" onChange={e => setLa(+e.target.value)}><option value={0}>{T('topo_none')}</option>{WEEKS.map(w => <option key={w} value={w}>{T('la_weeks', { n: w })}</option>)}</select>
               {la ? <button type="button" className="btn sm" data-testid="f24-lookahead-xlsx" onClick={() => { const c = cpm || {}, l = lookahead(project, { S: c.ES || c.S || {}, F: c.EF || c.F || {}, critical: c.critical, TF: c.TF }, { weeks: la, startISO: (api.app && api.app.state && api.app.state.startDate) || undefined }); download((project.name || 'schedule').replace(/[^\w.-]+/g, '_') + '-lookahead-' + la + 'w.xlsx', writeXlsx([lookaheadSheet(l, project.name)]), XLSX_MIME); }}>{T('la_xlsx')}</button> : null}
             </div>
             <div className="c01-row"><label className="c01-check"><input type="checkbox" checked={invert} onChange={e => setInvert(e.target.checked)} data-testid="f24-invert" />{T('invert')}</label><label className="c01-check"><input type="checkbox" checked={combine} onChange={e => setCombine(e.target.checked)} />{T('combine')}</label></div>

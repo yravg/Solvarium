@@ -2,6 +2,7 @@
 // results (criticality, histogram + cumulative, finish-cost scatter, P10-P90, data table), tornados, the risk Gantt, risk events with the trigger
 // chart, periods and areas, common risks, the Risk menu edits and the determinism check. The simulation is the seeded src/analysis/risk/mc.js.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, runStats, subjectsOf, metricsOf, readout, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, snapshotOf, compareRuns, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
 import { finishTriples } from '../logic/riskScenarios.js';
 import { detectBuffers, zeroBuffers } from '../../analysis/risk/qsra.js';
@@ -191,12 +192,12 @@ export default function F66Window({ api, props }) {
               <Radio value={s.base} onChange={v => upd({ base: v }, t('ws.mc.s_base'))} testid="f66-base" options={['scenarios', 'template', 'manual'].map(b => ({ v: b, label: t('ws.mc.base_' + b) }))} />
               {s.base === 'template' ? <div style={{ display: 'flex', gap: 6, marginTop: 6, alignItems: 'center', fontSize: 12 }}>
                 O x<Num value={s.tpl.lo} step={0.05} width={60} onChange={v => upd({ tpl: { ...s.tpl, lo: v } })} testid="f66-tpl-lo" /> P x<Num value={s.tpl.hi} step={0.05} width={60} onChange={v => upd({ tpl: { ...s.tpl, hi: v } })} testid="f66-tpl-hi" /></div> : null}
-              <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center', fontSize: 12 }}>{t('ws.mc.s_dist')}<Sel value={s.dist} onChange={v => upd({ dist: v })} testid="f66-dist" options={['tri', 'pert', 'logn'].map(d => ({ v: d, label: DIST_LABELS[d] }))} /></div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center', fontSize: 12 }}>{t('ws.mc.s_dist')}<Sel label={t('ws.mc.s_dist')} value={s.dist} onChange={v => upd({ dist: v })} testid="f66-dist" options={['tri', 'pert', 'logn'].map(d => ({ v: d, label: DIST_LABELS[d] }))} /></div>
             </Sec>
             <Sec title={t('ws.mc.s_run')}>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, flexWrap: 'wrap' }}>
-                {t('ws.mc.s_iter')}<Num value={s.iterations} min={100} max={100000} width={80} onChange={v => upd({ iterations: v })} testid="f66-iter" />
-                {t('ws.mc.s_seed')}<Num value={s.seed} width={80} onChange={v => upd({ seed: v })} testid="f66-seed" /></div>
+                {t('ws.mc.s_iter')}<Num label={t('ws.mc.s_iter')} value={s.iterations} min={100} max={100000} width={80} onChange={v => upd({ iterations: v })} testid="f66-iter" />
+                {t('ws.mc.s_seed')}<Num label={t('ws.mc.s_seed')} value={s.seed} width={80} onChange={v => upd({ seed: v })} testid="f66-seed" /></div>
               <Check checked={s.stop.on} onChange={v => upd({ stop: { ...s.stop, on: v } }, t('ws.k3.stop'))} label={t('ws.k3.stop')} sub={t('ws.k3.stop_sub')} testid="f66-stop" />
               {s.stop.on ? <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 }}>{t('ws.k3.stop_tol')}<Num value={s.stop.tolWd} min={0} max={100} width={60} onChange={v => upd({ stop: { ...s.stop, tolWd: v } }, t('ws.k3.stop'))} testid="f66-stop-tol" /></div> : null}
               <Check checked={s.corr.groups} onChange={v => upd({ corr: { ...s.corr, groups: v } })} label={t('ws.mc.c_groups')} testid="f66-c-groups" />
@@ -211,15 +212,15 @@ export default function F66Window({ api, props }) {
                 return <tr key={f} data-testid={'f66-field-' + f}><td><b>{t('ws.mc.field_' + f)}</b></td>
                   {['o', 'ml', 'p'].map(k => <td key={k} className="n">{tp ? (f === 'cost' ? money(cur, tp[k]) : tp[k] + ' wd') : '—'}</td>)}
                   <td>{f === 'cost' ? <span className="c4-muted">{t('ws.mc.sup_derived')}</span> : f === 'duration'
-                    ? <Sel value={s.dist} onChange={v => upd({ dist: v })} testid={'f66-fd-' + f} options={['tri', 'pert', 'logn'].map(d => ({ v: d, label: DIST_LABELS[d] }))} />
-                    : <Sel value={s.fieldDist[f] || s.dist} onChange={v => upd({ fieldDist: { ...s.fieldDist, [f]: v } }, t('ws.mc.f_dist'))} testid={'f66-fd-' + f} options={['tri', 'pert', 'logn'].map(d => ({ v: d, label: DIST_LABELS[d] }))} />}</td>
+                    ? <Sel label={t('ws.mc.f_dist') + ' ' + f} value={s.dist} onChange={v => upd({ dist: v })} testid={'f66-fd-' + f} options={['tri', 'pert', 'logn'].map(d => ({ v: d, label: DIST_LABELS[d] }))} />
+                    : <Sel label={t('ws.mc.f_dist') + ' ' + f} value={s.fieldDist[f] || s.dist} onChange={v => upd({ fieldDist: { ...s.fieldDist, [f]: v } }, t('ws.mc.f_dist'))} testid={'f66-fd-' + f} options={['tri', 'pert', 'logn'].map(d => ({ v: d, label: DIST_LABELS[d] }))} />}</td>
                   <td><Chip kind={FIELD_SUPPORT[f] === 'none' ? 'na' : 'good'}>{t('ws.mc.sup_' + FIELD_SUPPORT[f])}</Chip>{FIELD_SUPPORT[f] === 'none' ? <> <Chip kind="warn">{t('ws.mc.f_stored')}</Chip></> : null}</td></tr>;
               })}</tbody></table>
             <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.mc.f_note')}</div>
           </Sec>
           <Sec title={t('ws.mc.s_acts') + ' · ' + Object.keys(live.inputs).length + '/' + Object.keys(all).length} testid="f66-acts"
             right={<Btn kind="link" onClick={() => upd({ select: null }, t('ws.mc.select'))} data-testid="f66-select-all">{t('ws.mc.all')}</Btn>}>
-            <table className="c4-tbl"><thead><tr><th /><th>ID</th><th className="n">O</th><th className="n">ML</th><th className="n">P</th></tr></thead>
+            <table className="c4-tbl"><thead><tr><th aria-label={tr('ws.au.col_actions')} /><th>ID</th><th className="n">O</th><th className="n">ML</th><th className="n">P</th></tr></thead>
               <tbody>{Object.keys(s.base === 'manual' ? { ...all, ...s.inputs } : all).map(id => {
                 const r = s.base === 'manual' ? (s.inputs[id] || all[id]) : all[id], on = !!live.inputs[id];
                 return <tr key={id} data-testid={'f66-in-' + id}><td><input type="checkbox" checked={on} onChange={() => toggleSel(id)} data-testid={'f66-sel-' + id} /></td><td><b>{id}</b> <span className="c4-muted">{names.get(id)}</span></td>
@@ -268,7 +269,7 @@ export default function F66Window({ api, props }) {
 
         {tab === 'risks' ? (<>
           <Sec title={t('ws.mc.e_events')} testid="f66-events">
-            <table className="c4-tbl"><thead><tr><th>ID</th><th>{t('ws.qs.e_type')}</th><th>{t('ws.mc.e_acts')}</th><th className="n">%</th><th className="n">{t('ws.qs.e_post')}</th><th className="n">O</th><th className="n">ML</th><th className="n">P</th><th className="n">{t('ws.mc.e_cost')}</th><th /></tr></thead>
+            <table className="c4-tbl"><thead><tr><th>ID</th><th>{t('ws.qs.e_type')}</th><th>{t('ws.mc.e_acts')}</th><th className="n">%</th><th className="n">{t('ws.qs.e_post')}</th><th className="n">O</th><th className="n">ML</th><th className="n">P</th><th className="n">{t('ws.mc.e_cost')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
               <tbody>{s.events.map(e => <tr key={e.id} data-testid={'f66-ev-' + e.id}><td><b>{e.id}</b></td><td>{e.type}</td><td>{e.acts.join(', ')}</td><td className="n">{e.prob}</td><td className="n"><Num value={e.postProb} width={50} min={0} max={100} nullable disabled={ro} onChange={v => upd({ events: s.events.map(x => (x.id === e.id ? { ...x, postProb: v } : x)) }, t('ws.qs.e_post'))} testid={'f66-ev-post-' + e.id} /></td><td className="n">{e.o}</td><td className="n">{e.ml}</td><td className="n">{e.p}</td><td className="n">{e.cost}</td>
                 <td><Btn kind="link" onClick={() => upd({ events: s.events.filter(x => x.id !== e.id) }, t('ws.mc.rm_event'))}>{t('ws.mc.remove')}</Btn></td></tr>)}</tbody></table>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 8, fontSize: 12 }}>
@@ -285,7 +286,7 @@ export default function F66Window({ api, props }) {
               {t('ws.mc.cr_upper')}<Num value={s.limits.upper} width={52} onChange={v => upd({ limits: { ...s.limits, upper: v } })} testid="f66-lim-upper" />
               {t('ws.mc.cr_avg')}<Num value={s.limits.average} width={52} onChange={v => upd({ limits: { ...s.limits, average: v } })} testid="f66-lim-avg" />
               {t('ws.mc.cr_classes')}{s.classes.map((c, i) => <Num key={i} value={c} width={46} min={0} max={100} onChange={v => upd({ classes: s.classes.map((x, j) => (j === i ? v : x)) })} testid={'f66-cls-' + i} />)}</div>
-            <table className="c4-tbl" style={{ marginTop: 6 }}><thead><tr><th>ID</th><th className="n">%</th><th>{t('ws.mc.cr_class')}</th><th className="n">{t('ws.mc.cr_impact')}</th><th className="n">{t('ws.mc.cr_score')}</th><th>{t('ws.mc.cr_level')}</th><th /></tr></thead>
+            <table className="c4-tbl" style={{ marginTop: 6 }}><thead><tr><th>ID</th><th className="n">%</th><th>{t('ws.mc.cr_class')}</th><th className="n">{t('ws.mc.cr_impact')}</th><th className="n">{t('ws.mc.cr_score')}</th><th>{t('ws.mc.cr_level')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
               <tbody>{commonRisks(s).map(r => <tr key={r.id} data-testid={'f66-cr-' + r.id}><td><b>{r.id}</b></td><td className="n">{r.prob}</td><td>{r.cls}</td><td className="n">{r.impact}</td><td className="n">{r.score}</td><td><Chip kind={r.level === 'upper' ? 'bad' : r.level === 'average' ? 'warn' : 'good'}>{t('ws.mc.lv_' + r.level)}</Chip></td><td>{r.common ? <Chip>{t('ws.mc.cr_common')}</Chip> : null}</td></tr>)}</tbody></table>
           </Sec>
           {view ? (<>

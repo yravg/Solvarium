@@ -1,5 +1,6 @@
 // F18 Scheduling options page: teams in the levelling result (board L-13). Two tabs: which methods read the teams, and what the last run gave each team.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { teamsByMethod, teamAllocations } from '../logic/teamResults.js';
 import { Btn, Chip, Sec, Tabs } from './c04kit.jsx';
 
@@ -15,7 +16,7 @@ export default function F18Teams({ api, d, spider, result }) {
     <Sec title={t('ws.rcs.tm_hd')} testid="f18-teams-res">
       <Tabs tabs={[{ v: 'tm-method', label: t('ws.rcs.tm_by_method') }, { v: 'tm-alloc', label: t('ws.rcs.tm_alloc') }]} value={tab} onChange={setTab} />
       {tab === 'tm-method' ? (
-        <table className="c4-tbl" data-testid="f18-tm-methods"><thead><tr><th>{t('ws.rcs.tm_method')}</th><th /></tr></thead>
+        <table className="c4-tbl" data-testid="f18-tm-methods"><thead><tr><th>{t('ws.rcs.tm_method')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>{teamsByMethod(spider ? 'spider' : 'day', d.teams).map(r => (
             <tr key={r.method} data-testid={'f18-tm-m-' + r.method}><td>{t('ws.rcs.m_' + r.method.toLowerCase())}</td>
               <td>{r.honoured ? <Chip kind="good">{t('ws.rcs.tm_honoured')}</Chip> : <Chip kind="na">{t('ws.rcs.tm_ignored')}</Chip>} {r.why ? <span className="c4-muted">{t('ws.rcs.tm_why_' + r.why)}</span> : null}</td></tr>))}</tbody></table>

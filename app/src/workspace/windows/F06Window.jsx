@@ -1,6 +1,7 @@
 // F06 Float, drag and criticality columns: the review window. The numbers are the Spider float set (workspace/logic/floatReview.js);
 // the threshold, basis, unit and drag calendar are saved on the project (ext.F06) and the Gantt reads the threshold.
 import React from 'react';
+import { pressable } from '../logic/gridA11y.js';
 import { reviewModel, consistency, fnltExample, dragSamples, dragTable } from '../logic/floatReview.js';
 import { offPageThen } from '../logic/offPage.js';
 import { tableToCsv, tableToXlsx } from '../logic/tableExport.js';
@@ -119,12 +120,12 @@ export default function F06Window({ api }) {
           <table data-testid="f06-table" style={{ borderCollapse: 'collapse', width: '100%' }}>
             <thead>
               <tr>
-                <th style={{ ...thStyle, textAlign: 'left', cursor: 'pointer' }} onClick={() => sortBy('id')}>{t('ws.f06.col_id')}</th>
+                <th style={{ ...thStyle, textAlign: 'left', cursor: 'pointer' }} {...pressable(() => sortBy('id'))}>{t('ws.f06.col_id')}</th>
                 <th style={{ ...thStyle, textAlign: 'left' }}>{t('ws.f06.col_name')}</th>
-                {noFloats ? null : COLS.filter(c => c.k !== 'drag').map(c => <th key={c.k} style={{ ...thStyle, cursor: 'pointer' }} onClick={() => sortBy(c.k)} data-testid={'f06-head-' + c.k}>{t(c.label)}</th>)}
-                <th style={{ ...thStyle, cursor: 'pointer' }} onClick={() => sortBy('drag')} data-testid="f06-head-drag">{t('ws.f06.col_drag')}</th>
+                {noFloats ? null : COLS.filter(c => c.k !== 'drag').map(c => <th key={c.k} style={{ ...thStyle, cursor: 'pointer' }} {...pressable(() => sortBy(c.k))} data-testid={'f06-head-' + c.k}>{t(c.label)}</th>)}
+                <th style={{ ...thStyle, cursor: 'pointer' }} {...pressable(() => sortBy('drag'))} data-testid="f06-head-drag">{t('ws.f06.col_drag')}</th>
                 <th style={{ ...thStyle, textAlign: 'left' }} data-testid="f06-head-acal">{t('ws.f06.col_acal')}</th>
-                <th style={{ ...thStyle, textAlign: 'center', cursor: 'pointer' }} onClick={() => sortBy('crit')}>{t('ws.f06.col_crit')}</th>
+                <th style={{ ...thStyle, textAlign: 'center', cursor: 'pointer' }} {...pressable(() => sortBy('crit'))}>{t('ws.f06.col_crit')}</th>
                 <th style={{ ...thStyle, textAlign: 'center' }}>{t('ws.f06.col_type')}</th>
                 <th style={{ ...thStyle, textAlign: 'center' }}>{t('ws.f06.col_marks')}</th>
               </tr>
@@ -133,7 +134,7 @@ export default function F06Window({ api }) {
               {rows.map(r => {
                 const on = sel.includes(r.id);
                 return (
-                  <tr key={r.id} data-testid={'f06-row-' + r.id} onClick={() => api.select(on ? [] : [r.id])} style={{ background: on ? '#EFE6D4' : undefined, cursor: 'pointer' }}>
+                  <tr key={r.id} data-testid={'f06-row-' + r.id} {...pressable(() => api.select(on ? [] : [r.id]))} style={{ background: on ? '#EFE6D4' : undefined, cursor: 'pointer' }}>
                     <td style={{ ...tdStyle, textAlign: 'left', color: r.critical ? C.red : C.soft, fontWeight: 600 }}>{r.id}</td>
                     <td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit', fontSize: 12, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</td>
                     {noFloats ? null : COLS.filter(c => c.k !== 'drag').map(c => {

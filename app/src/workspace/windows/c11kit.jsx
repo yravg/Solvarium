@@ -5,6 +5,7 @@
 //           the control is and its shortcut.
 //   Menus:  data-ctx lists the actions of the control (longest slug prefix of the window's `ctx` map); right-click opens them in a small menu.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import css from './c11.css?inline';
 import { injectCss } from './injectCss.js';
 import c11 from '../../i18n/ws/c11.js';
@@ -41,7 +42,7 @@ export function Check({ checked, onChange, label, off, testid }) {
 }
 export function Tabs({ tabs, value, onChange, testid }) {
   return (
-    <div className="c11-tabs" role="tablist" data-testid={testid}>
+    <div className="c11-tabs" role="tablist" aria-label={tr('ws.a11y.sections')} data-testid={testid}>
       {tabs.map(([id, label]) => <button key={id} type="button" role="tab" className="c11-tab" aria-selected={id === value} onClick={() => onChange(id)} data-testid={testid + '-' + id}>{label}</button>)}
     </div>
   );

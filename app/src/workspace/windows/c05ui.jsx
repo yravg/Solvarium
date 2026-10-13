@@ -1,6 +1,7 @@
 // Small shared pieces of the c05 windows (F11 F14 F17 F51 F57): live re-render, committed cells, buttons, tabs. Plain React, inline styles on the
 // app's CSS variables (styles.css), so a theme change reaches the windows. No state of its own beyond a cell's draft text.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { fmtNum, parseNum } from '../../i18n/format.js';
 
 export const mono = "'IBM Plex Mono', monospace";
@@ -46,7 +47,7 @@ export const Pill = ({ children, tone, title, testid }) => {
   return <span title={title} data-testid={testid} style={{ fontFamily: mono, fontSize: 10, fontWeight: 600, padding: '1px 7px', borderRadius: 10, border: '1px solid ' + c, color: c, whiteSpace: 'nowrap' }}>{children}</span>;
 };
 export const Tabs = ({ items, value, onChange, testid }) => (
-  <div role="tablist" style={{ display: 'flex', gap: 2, flexWrap: 'wrap' }} data-testid={testid}>
+  <div role="tablist" aria-label={tr('ws.a11y.sections')} style={{ display: 'flex', gap: 2, flexWrap: 'wrap' }} data-testid={testid}>
     {items.map(it => (
       <button key={it.id} type="button" role="tab" aria-selected={value === it.id} disabled={it.disabled} data-testid={(testid || 'tab') + '-' + it.id} onClick={() => onChange(it.id)}
         style={{ font: 'inherit', fontSize: 12, fontWeight: 600, padding: '5px 11px', borderRadius: 7, border: '1px solid ' + (value === it.id ? 'var(--accent)' : 'transparent'), background: value === it.id ? 'var(--accent-soft)' : 'transparent', color: it.disabled ? 'var(--dim)' : 'var(--text)', cursor: it.disabled ? 'default' : 'pointer' }}>
@@ -89,8 +90,8 @@ export function TextCell({ value, onCommit, width = 70, disabled, title, testid,
 export const Check = ({ checked, onChange, disabled, title, testid }) => (
   <input type="checkbox" checked={!!checked} disabled={disabled} title={title} data-testid={testid} onChange={e => onChange(e.target.checked)} />
 );
-export const Sel = ({ value, onChange, options, width, disabled, testid, title }) => (
-  <select value={value} disabled={disabled} data-testid={testid} title={title} onChange={e => onChange(e.target.value)} style={{ ...S.input, width, padding: '3px 4px' }}>
+export const Sel = ({ value, onChange, options, width, disabled, testid, title, label }) => (
+  <select aria-label={label} value={value} disabled={disabled} data-testid={testid} title={title} onChange={e => onChange(e.target.value)} style={{ ...S.input, width, padding: '3px 4px' }}>
     {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
   </select>
 );

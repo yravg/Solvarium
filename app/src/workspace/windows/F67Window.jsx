@@ -2,6 +2,7 @@
 // Performance Input draft, review, and Apply; plus the sub-file split and three-way merge with a conflict report. Logic: workspace/logic/measure.js.
 // The round record lives on the project (ext.F67), so it is saved with every version; the schedule changes only through F34's Apply (perfApply.js).
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import * as M from '../logic/measure.js';
 import * as P from '../logic/perfInput.js';
 import { applyPeriod } from '../logic/perfApply.js';
@@ -179,7 +180,7 @@ export default function F67Window({ api, props }) {
           <>
             <div className="c8-scroll" style={{ flexShrink: 0 }}>
               <table className="c4-tbl" data-testid="f67-managers">
-                <thead><tr><th>{t('ws.round.manager')}</th><th>{t('ws.round.phase')}</th><th>{t('ws.round.address')}</th><th>{t('ws.round.access')}</th><th>{t('ws.round.channel')}</th><th>{t('ws.round.state')}</th><th /></tr></thead>
+                <thead><tr><th>{t('ws.round.manager')}</th><th>{t('ws.round.phase')}</th><th>{t('ws.round.address')}</th><th>{t('ws.round.access')}</th><th>{t('ws.round.channel')}</th><th>{t('ws.round.state')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                 <tbody>
                   {mgrs.map(m => {
                     const back = round.returns[m.id];

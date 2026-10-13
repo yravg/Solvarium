@@ -2,6 +2,7 @@
 // Clear, Select), the duration editor with activities that exist only in some versions, side-by-side results with the goal summary and buffers,
 // Save as scenario (CODE_opt / CODE_exp / CODE_pes saved versions), and Synchronize actual data. Every number is the engine CPM (riskScenarios.js).
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { WHICH, scenOf, setDur, addActivity, removeActivity, setCodes, setVersions, variantProject, threeVersions, onlyIn, orderIssues, syncActuals } from '../logic/riskScenarios.js';
 import { scenarioVersionPlan, bindVersion, generateFromFactors, generateFromBooks, bookPreview, previewActivity, booksOf, withBooks, resolveBooks, linkedScenarios, syncVersionsPlan, syncVersions, goalSummary } from '../logic/riskVersions.js';
 import { targetRows, DEFAULT_PROB } from '../logic/riskTargets.js';
@@ -140,13 +141,13 @@ export default function F60Window({ api }) {
       <div className="c4-body">
         {tab === 'settings' ? (<>
           <Sec title={t('ws.scn.settings')} testid="f60-settings">
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, marginBottom: 6 }}>{t('ws.scn.code')}<Txt value={code} onChange={v => put(setCodes(project, { base: v.trim().toUpperCase() }), t('ws.scn.code'))} width={90} testid="f60-code" /></div>
-            <table className="c4-tbl"><thead><tr><th>{t('ws.scn.row')}</th><th>{t('ws.scn.version')}</th><th className="n">{t('ws.scn.ver')}</th><th>{t('ws.scn.storage')}</th><th /></tr></thead>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, marginBottom: 6 }}>{t('ws.scn.code')}<Txt label={t('ws.scn.code')} value={code} onChange={v => put(setCodes(project, { base: v.trim().toUpperCase() }), t('ws.scn.code'))} width={90} testid="f60-code" /></div>
+            <table className="c4-tbl"><thead><tr><th>{t('ws.scn.row')}</th><th>{t('ws.scn.version')}</th><th className="n">{t('ws.scn.ver')}</th><th>{t('ws.scn.storage')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
               <tbody>{WHICH.map(w => {
                 const bound = S.versions[w];
                 return <tr key={w} data-testid={'f60-row-' + w}><td><b>{t('ws.scn.w_' + w)}</b> <span className="c4-mono c4-muted">{code}{w === 'opt' ? '_opt' : w === 'pes' ? '_pes' : '_exp'}</span></td>
                   <td>
-                    <Sel value={bound ? String(bound) : ''} onChange={v => select(w, v)} testid={'f60-select-' + w} options={[{ v: '', label: t('ws.scn.none') }, ...rows.flatMap(p => (p.cutoffs || []).map(c => ({ v: String(c.id), label: p.code + ' · ' + c.label })))]} />
+                    <Sel label={t('ws.scn.version') + ' ' + t('ws.scn.w_' + w)} value={bound ? String(bound) : ''} onChange={v => select(w, v)} testid={'f60-select-' + w} options={[{ v: '', label: t('ws.scn.none') }, ...rows.flatMap(p => (p.cutoffs || []).map(c => ({ v: String(c.id), label: p.code + ' · ' + c.label })))]} />
                   </td>
                   <td className="n c4-mono" data-testid={'f60-ver-' + w}>{bound && verOf(bound) ? verOf(bound).ver + ' · ' + verOf(bound).cutoff_date : '—'}</td>
                   <td>{bound ? <Chip kind="good">{t('ws.scn.st_version', { v: labelOf(bound) })}</Chip> : <Chip>{t(w === 'exp' ? 'ws.scn.st_open' : 'ws.scn.st_ext')}</Chip>}</td>
@@ -156,7 +157,7 @@ export default function F60Window({ api }) {
           </Sec>
           <Sec title={t('ws.scn.sync')} testid="f60-sync">
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>{t('ws.scn.sync_from')}
-              <Sel value={src} onChange={setSrc} testid="f60-sync-src" options={[{ v: '', label: t('ws.scn.none') }, ...((active ? active.project.cutoffs : []) || []).filter(c => c.id !== (active && active.cutoff.id)).map(c => ({ v: String(c.id), label: c.label + ' · ' + c.cutoff_date }))]} />
+              <Sel label={t('ws.scn.sync_from')} value={src} onChange={setSrc} testid="f60-sync-src" options={[{ v: '', label: t('ws.scn.none') }, ...((active ? active.project.cutoffs : []) || []).filter(c => c.id !== (active && active.cutoff.id)).map(c => ({ v: String(c.id), label: c.label + ' · ' + c.cutoff_date }))]} />
               <Btn onClick={sync} disabled={ro || !src} data-testid="f60-sync-go">{t('ws.scn.sync_go')}</Btn></div>
             <div style={{ marginTop: 6 }}><Radio value={syncTo} onChange={setSyncTo} testid="f60-sync-to" options={[{ v: 'new', label: t('ws.scn.sync_to_new') }, { v: 'open', label: t('ws.scn.sync_to_open') }]} /></div>
             <div className="c4-note" style={{ marginTop: 4 }}>{t(syncTo === 'new' ? 'ws.scn.sync_note_new' : 'ws.scn.sync_note')}</div>
@@ -171,20 +172,20 @@ export default function F60Window({ api }) {
             <table className="c4-tbl"><thead><tr><th>{t('ws.scn.row')}</th><th>{t('ws.scn.books_book')}</th><th>{t('ws.scn.books_cbook')}</th><th className="n">{t('ws.scn.books_mult')}</th><th className="n">{t('ws.scn.books_vol')}</th><th className="n">{t('ws.scn.books_cost')}</th><th>{t('ws.scn.books_gen')}</th></tr></thead>
               <tbody>{WHICH.map(w => (
                 <tr key={w} data-testid={'f60-bk-' + w}><td><b>{t('ws.scn.w_' + w)}</b></td>
-                  <td><Sel value={bk[w].book} onChange={v => setBk(x => ({ ...x, [w]: { ...x[w], book: v } }))} testid={'f60-bk-book-' + w} options={[{ v: '', label: t(w === 'exp' ? 'ws.scn.books_none_ml' : 'ws.scn.books_none') }, ...books.map(b => ({ v: b.id, label: b.code + ' v' + b.version }))]} /></td>
-                  <td><Sel value={bk[w].costBook} onChange={v => setBk(x => ({ ...x, [w]: { ...x[w], costBook: v } }))} testid={'f60-bk-cbook-' + w} options={[{ v: '', label: '—' }, ...books.filter(b => b.kind === 'unitcost').map(b => ({ v: b.id, label: b.code + ' v' + b.version }))]} /></td>
-                  <td className="n">{w === 'exp' ? <span className="c4-mono">x 1.00</span> : <Num value={bk[w].mult} step={0.01} min={0.01} width={64} onChange={v => setBk(x => ({ ...x, [w]: { ...x[w], mult: v } }))} testid={'f60-bk-mult-' + w} />}</td>
-                  {['vol', 'cost'].map(k => <td key={k} className="n">{w === 'exp' ? <span className="c4-mono">x 1.00</span> : <Num value={bk[w][k]} step={0.01} min={0.01} width={64} onChange={v => setBk(x => ({ ...x, [w]: { ...x[w], [k]: v } }))} testid={'f60-bk-' + k + '-' + w} />}</td>)}
+                  <td><Sel label={t('ws.scn.books_book') + ' ' + t('ws.scn.w_' + w)} value={bk[w].book} onChange={v => setBk(x => ({ ...x, [w]: { ...x[w], book: v } }))} testid={'f60-bk-book-' + w} options={[{ v: '', label: t(w === 'exp' ? 'ws.scn.books_none_ml' : 'ws.scn.books_none') }, ...books.map(b => ({ v: b.id, label: b.code + ' v' + b.version }))]} /></td>
+                  <td><Sel label={t('ws.scn.books_cbook') + ' ' + t('ws.scn.w_' + w)} value={bk[w].costBook} onChange={v => setBk(x => ({ ...x, [w]: { ...x[w], costBook: v } }))} testid={'f60-bk-cbook-' + w} options={[{ v: '', label: '—' }, ...books.filter(b => b.kind === 'unitcost').map(b => ({ v: b.id, label: b.code + ' v' + b.version }))]} /></td>
+                  <td className="n">{w === 'exp' ? <span className="c4-mono">x 1.00</span> : <Num label={t('ws.scn.books_mult') + ' ' + t('ws.scn.w_' + w)} value={bk[w].mult} step={0.01} min={0.01} width={64} onChange={v => setBk(x => ({ ...x, [w]: { ...x[w], mult: v } }))} testid={'f60-bk-mult-' + w} />}</td>
+                  {['vol', 'cost'].map(k => <td key={k} className="n">{w === 'exp' ? <span className="c4-mono">x 1.00</span> : <Num label={t('ws.scn.books_' + (k === 'vol' ? 'vol' : 'cost')) + ' ' + t('ws.scn.w_' + w)} value={bk[w][k]} step={0.01} min={0.01} width={64} onChange={v => setBk(x => ({ ...x, [w]: { ...x[w], [k]: v } }))} testid={'f60-bk-' + k + '-' + w} />}</td>)}
                   <td className="c4-mono">{code}{w === 'opt' ? '_opt' : w === 'pes' ? '_pes' : '_exp'}</td></tr>))}</tbody></table>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12, marginTop: 6 }}>
               {t('ws.scn.books_preview')}
-              <Sel value={prevId || ''} onChange={setPvAct} testid="f60-bk-act" options={project.activities.map(a => ({ v: a.id, label: a.id + ' ' + a.name }))} />
+              <Sel label={t('ws.scn.books_preview')} value={prevId || ''} onChange={setPvAct} testid="f60-bk-act" options={project.activities.map(a => ({ v: a.id, label: a.id + ' ' + a.name }))} />
               <span className="c4-mono" data-testid="f60-bk-preview">{prev.map(x => t('ws.scn.w_' + x.which) + ' ' + x.before + ' -> ' + x.after + ' wd').join(' · ')}</span>
               <Btn onClick={genBooks} disabled={ro} data-testid="f60-bk-go">{t('ws.scn.books_go')}</Btn></div>
             <div className="c4-note" style={{ marginTop: 4 }}>{books.length ? t('ws.scn.books_note') : t('ws.scn.books_empty')}</div>
           </Sec>
           <Sec title={t('ws.scn.links_title')} testid="f60-links">
-            <table className="c4-tbl"><thead><tr><th>{t('ws.scn.row')}</th><th>{t('ws.scn.links_code')}</th><th className="n">{t('ws.scn.links_ver')}</th><th>{t('ws.scn.links_state')}</th><th /></tr></thead>
+            <table className="c4-tbl"><thead><tr><th>{t('ws.scn.row')}</th><th>{t('ws.scn.links_code')}</th><th className="n">{t('ws.scn.links_ver')}</th><th>{t('ws.scn.links_state')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
               <tbody>{links.map(l => (
                 <tr key={l.which} data-testid={'f60-link-' + l.which} data-status={l.status}><td><b>{t('ws.scn.w_' + l.which)}</b></td><td className="c4-mono">{l.code || '—'}</td><td className="n c4-mono">{l.ver || '—'}</td>
                   <td>{t('ws.scn.links_' + l.status)}</td>
@@ -193,7 +194,7 @@ export default function F60Window({ api }) {
           </Sec>
           <Sec title={t('ws.scn.gen_title')} testid="f60-gen">
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, flexWrap: 'wrap' }}>
-              {t('ws.scn.gen_lo')}<Num value={fac.lo} step={0.05} width={60} onChange={v => setFac({ ...fac, lo: v })} testid="f60-fac-lo" />{t('ws.scn.gen_hi')}<Num value={fac.hi} step={0.05} width={60} onChange={v => setFac({ ...fac, hi: v })} testid="f60-fac-hi" />{t('ws.scn.gen_min')}<Num value={fac.minDur} width={50} onChange={v => setFac({ ...fac, minDur: v })} />
+              {t('ws.scn.gen_lo')}<Num label={t('ws.scn.gen_lo')} value={fac.lo} step={0.05} width={60} onChange={v => setFac({ ...fac, lo: v })} testid="f60-fac-lo" />{t('ws.scn.gen_hi')}<Num label={t('ws.scn.gen_hi')} value={fac.hi} step={0.05} width={60} onChange={v => setFac({ ...fac, hi: v })} testid="f60-fac-hi" />{t('ws.scn.gen_min')}<Num label={t('ws.scn.gen_min')} value={fac.minDur} width={50} onChange={v => setFac({ ...fac, minDur: v })} />
               <Btn onClick={gen} disabled={ro} data-testid="f60-gen-go">{t('ws.scn.generate')}</Btn></div>
             <div className="c4-note" style={{ marginTop: 4 }}>{t('ws.scn.gen_note')}</div>
           </Sec>
@@ -202,7 +203,7 @@ export default function F60Window({ api }) {
         {tab === 'edit' ? (<>
           <Sec title={t('ws.scn.edit_title')} testid="f60-edit">
             {issues.length ? <div className="c4-note c4-bad" data-testid="f60-issues">{t('ws.scn.issues', { list: issues.map(i => i.id + ' ' + (i.kind === 'optAboveMl' ? 'O>ML' : 'P<ML')).join(', ') })}</div> : null}
-            <table className="c4-tbl"><thead><tr><th>ID</th><th className="n">{t('ws.scn.w_opt')}</th><th className="n">{t('ws.scn.w_exp')}</th><th className="n">{t('ws.scn.w_pes')}</th><th /></tr></thead>
+            <table className="c4-tbl"><thead><tr><th>ID</th><th className="n">{t('ws.scn.w_opt')}</th><th className="n">{t('ws.scn.w_exp')}</th><th className="n">{t('ws.scn.w_pes')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
               <tbody>{project.activities.map(a => {
                 const done = a.status === 'Complete', cell = (w) => {
                   const v = S[w].durs[a.id], out = S[w].remove.includes(a.id);
@@ -217,9 +218,9 @@ export default function F60Window({ api }) {
           </Sec>
           <Sec title={t('ws.scn.add_title')} testid="f60-addact">
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
-              <Sel value={which} onChange={setWhich} testid="f60-add-which" options={[{ v: 'opt', label: t('ws.scn.w_opt') }, { v: 'pes', label: t('ws.scn.w_pes') }]} />
+              <Sel label={t('ws.scn.add_title')} value={which} onChange={setWhich} testid="f60-add-which" options={[{ v: 'opt', label: t('ws.scn.w_opt') }, { v: 'pes', label: t('ws.scn.w_pes') }]} />
               <Txt value={draft.id} onChange={v => setDraft({ ...draft, id: v })} width={70} placeholder="ID" testid="f60-add-id" /><Txt value={draft.name} onChange={v => setDraft({ ...draft, name: v })} width={130} placeholder={t('ws.scn.name')} />
-              <Num value={draft.dur} min={0} width={52} onChange={v => setDraft({ ...draft, dur: v })} testid="f60-add-dur" /><Txt value={draft.preds} onChange={v => setDraft({ ...draft, preds: v })} width={100} placeholder={t('ws.scn.preds')} testid="f60-add-preds" />
+              <Num label={tr('ws.au.duration')} value={draft.dur} min={0} width={52} onChange={v => setDraft({ ...draft, dur: v })} testid="f60-add-dur" /><Txt value={draft.preds} onChange={v => setDraft({ ...draft, preds: v })} width={100} placeholder={t('ws.scn.preds')} testid="f60-add-preds" />
               <Btn onClick={addAct} disabled={ro} data-testid="f60-add-go">{t('ws.scn.add')}</Btn></div>
           </Sec>
         </>) : null}
