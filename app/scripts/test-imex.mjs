@@ -276,5 +276,30 @@ console.log('Part I-04: MSP UID key, WBS to code, re-import summary');
   ok(need.every(k => imex.en[k] && imex.id[k]), 'EN + ID strings of the MSP match card');
 }
 
+// =============================================================================================================== I-06
+console.log('Part I-06: web viewer site model');
+{
+  const W = await import('../src/workspace/logic/webSite.js'), MM = await import('../src/workspace/logic/measure.js');
+  const mgrs = MM.defaultManagers(project), round = { id: 'R-01', dataDate: '2026-10-12' };
+  const users = [{ user: 'm1', password: 'secret-code-1', managerId: mgrs[0].id, name: 'Manager One', access: 'enter' }];
+  const s = W.siteFrom(project, round, mgrs, users, { startDate: '2026-10-12' });
+  eq(Object.keys(s.rows), [mgrs[0].id], 'rows only for managers that have a user');
+  ok(s.rows[mgrs[0].id].length > 0 && s.rows[mgrs[0].id].every(r => r.id && /^\d{4}-\d\d-\d\d$/.test(r.planStart) && r.now === 0), 'a row per open activity with plan dates and the progress now');
+  const work = project.activities.filter(a => a.dur > 0 && a.kind !== 'LOE' && a.kind !== 'WBS');
+  eq(s.gantt.length, work.length, 'the read-only Gantt has every work activity');
+  ok(s.kpi.finish >= s.gantt.reduce((m, g) => (g.start > m ? g.start : m), '') && s.kpi.pct === 0 && s.kpi.criticalLeft > 0 && s.kpi.dataDate === '2026-10-12', 'KPIs: finish is the latest finish, 0 percent done, critical activities left');
+  eq(s.users[0], { user: 'm1', password: 'secret-code-1', managerId: mgrs[0].id, name: 'Manager One', access: 'enter' }, 'the user goes to the server with the code (the server hashes it)');
+  const done = { ...project, activities: project.activities.map((a, i) => (i === 2 ? { ...a, status: 'Complete' } : a)) };
+  ok(W.siteFrom(done, round, mgrs, users, { startDate: '2026-10-12' }).kpi.pct > 0, 'a completed activity raises the percent complete');
+  eq(W.returnFor({ entries: [{ id: 'A', pct: 5, note: 'late' }, { id: 'B', actStart: '2026-10-01' }, { id: 'C', pct: 0 }] }), { entries: [{ id: 'A', pct: 5 }, { id: 'B', actStart: '2026-10-01' }, { id: 'C', pct: 0 }], notes: [{ id: 'A', note: 'late' }] }, 'a server return becomes F67 entries; notes are kept apart');
+  eq(W.returnFor(null), { entries: [], notes: [] }, 'no return, no entries');
+  const code = W.accessCode(12, (k) => Uint32Array.from({ length: k }, (_, i) => i * 7919));
+  ok(code.length === 12 && !/[0O1lI]/.test(code), 'an access code has no look-alike characters');
+  ok(W.accessCode().length === 12 && W.accessCode() !== W.accessCode(), 'a real code is 12 characters and differs every time');
+  eq([W.siteSlug('Bridge Plan 2027!'), W.siteSlug('  '), W.siteSlug('A'), W.siteSlug('x'.repeat(80)).length], ['bridge-plan-2027', 'plan', 'ax', 40], 'the address from a project name');
+  const imex = await import('../src/i18n/ws/imex.js').then(m => m.default || m);
+  ok(['ws.imx.hv_title', 'ws.imx.hv_publish', 'ws.imx.hv_fetch', 'ws.imx.hv_no_server', 'ws.imx.hv_intro', 'ws.imx.hv_codes_note', 'ws.imx.hv_assumed'].every(k => imex.en[k] && imex.id[k]), 'EN + ID strings of the viewer section');
+}
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);

@@ -10,7 +10,7 @@ const BLANK = { id: '', name: '', type: 'sftp', host: '', port: '', user: '', fo
 const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 const where = (x) => (x.type === 'cloud' ? (x.bucket ? x.bucket + ' · ' : '') + (x.url || '') : x.host + ':' + x.port + (x.folder ? ' ' + x.folder : ''));
 
-async function call(method, path, body, signal) {
+export async function call(method, path, body, signal) {
   const r = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, signal });
   const txt = await r.text();
   let o = null; try { o = JSON.parse(txt); } catch { /* the dev server answers a page for an unknown path */ }

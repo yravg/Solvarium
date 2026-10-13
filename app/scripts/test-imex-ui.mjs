@@ -1,5 +1,5 @@
 // UI smoke of the import / export / print boards (mock solvarium-ui-mock-import-export-print) through the workspace dev harness. Synthetic data only (the harness demo project).
-// I-01 Transfer to results statistics (F47 dialog), I-02 Data distribution (F66 results), I-05 storage targets (needs the dev server: set SCHEDMATE_TARGETS_FILE to a scratch file).
+// I-01 Transfer to results statistics (F47 dialog), I-02 Data distribution (F66 results), I-05 storage targets and I-06 hosted web viewer (need the dev server with SCHEDMATE_TARGETS_FILE and SCHEDMATE_WEB_FILE set to scratch files).
 // Usage: UI_URL=http://localhost:33185 node scripts/test-imex-ui.mjs      (npx vite --port 33185 first)
 import net from 'node:net';
 import { chromium } from 'playwright';
@@ -250,6 +250,68 @@ try {
   await pg.waitForSelector(T('f67-tg-empty'), { timeout: 10000 });
   ok(bodies.length > 5 && !bodies.join('\n').includes(PW), 'no server answer of this run held the password (' + bodies.length + ' answers)');
   fake.close();
+
+  console.log('I-06 hosted web viewer (F67 Web tab publishes, the page signs in and takes entries)');
+  await ctx.request.delete(BASE + '/api/web-viewer/smoke-site');   // a clean start when an earlier run stopped half way
+  await openWin('F67', { tab: 'web' });
+  await pg.click(T('f67-new'));
+  await pg.waitForSelector(T('f67-hv'), { timeout: 20000 });
+  ok(!(await pg.isVisible(T('f67-hv-noserver'))) && await pg.isVisible(T('f67-hv-users')), 'the Web tab offers the hosted viewer when the server layer is there');
+  await pg.fill(T('f67-hv-slug'), 'smoke-site');
+  ok(/\/view\/smoke-site$/.test(await text('f67-hv-url')), 'the page address is shown');
+  await pg.click(T('f67-hv-publish'));
+  await pg.waitForSelector(T('f67-hv-error'), { timeout: 10000 });
+  ok(/at least one manager/.test(await text('f67-hv-error')), 'Publish without a code says what is missing');
+  await pg.click(T('f67-hv-gen-M1'));
+  const code = await pg.inputValue(T('f67-hv-code-M1')), user = await pg.inputValue(T('f67-hv-user-M1'));
+  ok(code.length === 12 && /^[a-zA-Z2-9]+$/.test(code), 'Generate fills a 12 character code without look-alike characters');
+  await pg.click(T('f67-hv-publish'));
+  await pg.waitForFunction(() => /waiting/.test((document.querySelector('[data-testid="f67-hv-state-M1"]') || {}).innerText || ''), null, { timeout: 15000 });
+  ok(!(await pg.isDisabled(T('f67-hv-fetch'))) && await pg.isVisible(T('f67-hv-open')), 'published: the manager waits, Open page and Take returns are on');
+  const mgrActs = await pg.evaluate(() => { const r = window.__wsApp.project.ext.F67.rounds[0], p = window.__wsApp.project; return { phase: r.managers[0].phase, n: p.activities.filter(a => a.dur > 0 && a.status !== 'Complete' && String(a.wbs || '').split(' / ')[0] === r.managers[0].phase).length }; });
+  const vctx = await browser.newContext({ viewport: { width: 1100, height: 800 } }), vp = await vctx.newPage();
+  const verrors = []; vp.on('pageerror', e => verrors.push(e.message)); vp.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) verrors.push(m.text().slice(0, 160)); });
+  await vp.goto(BASE + '/view/smoke-site');
+  await vp.waitForSelector('#f-login');
+  ok(await vp.isHidden('#v-main'), 'the page opens on the sign-in form, no plan data before sign-in');
+  await vp.fill('#u', user); await vp.fill('#pw', 'wrong-password');
+  await vp.click('#go'); await vp.waitForSelector('#login-err:not([hidden])', { timeout: 10000 });
+  ok(/not right/.test(await vp.innerText('#login-err')), 'a wrong password shows one error that does not say which part failed');
+  await vp.fill('#pw', code); await vp.check('#show');
+  ok(await vp.getAttribute('#pw', 'type') === 'text', 'Show password reveals the field');
+  await vp.click('#go'); await vp.waitForSelector('#v-main:not([hidden])', { timeout: 10000 });
+  ok(await vp.isHidden('#v-login'), 'after sign-in the sign-in form is gone');
+  ok(await vp.locator('#rows tr').count() === mgrActs.n && mgrActs.n > 0, 'My activities lists exactly the open activities of the manager phase (' + mgrActs.n + ')');
+  await vp.locator('#rows .pick').first().click();
+  await vp.fill('#e-pct', '40'); await vp.fill('#e-note', 'Rebar late <b>1</b> day');
+  ok(/Submit 1 change$/.test(await vp.innerText('#submit')), 'the submit button counts the changes');
+  await vp.click('#draft'); await vp.waitForSelector('#banner:not([hidden])', { timeout: 10000 });
+  ok(/Draft saved/.test(await vp.innerText('#banner')), 'Save draft keeps the entry on the server');
+  await vp.fill('#e-pct', '140'); await vp.click('#submit');
+  await vp.waitForSelector('#e-err:not([hidden])', { timeout: 10000 });
+  ok(/0 to 100/.test(await vp.innerText('#e-err')), 'a percent above 100 is refused with a message');
+  await vp.fill('#e-pct', '40'); await vp.click('#submit');
+  await vp.waitForFunction(() => /Submitted 1 changes/.test((document.getElementById('banner') || {}).innerText || ''), null, { timeout: 10000 });
+  await vp.click('#t-gantt');
+  ok(await vp.locator('#gantt rect').count() > 2 && await vp.locator('#kpis .kpi').count() === 4, 'the Gantt and dashboard page draws read-only bars and four KPIs');
+  await vp.setViewportSize({ width: 390, height: 800 });
+  ok(await vp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'phone width: the page does not scroll sideways');
+  await vp.click('#t-act');
+  ok((await vp.evaluate(() => document.getElementById('out').getBoundingClientRect().height)) >= 44, 'phone width: the buttons are at least 44 px tall');
+  await pg.click(T('f67-hv-fetch'));
+  await pg.waitForFunction(() => { const r = window.__wsApp.project.ext.F67.rounds[0]; return r.returns && r.returns.M1; }, null, { timeout: 15000 });
+  const ret = await pg.evaluate(() => window.__wsApp.project.ext.F67.rounds[0].returns.M1);
+  ok(ret.channel === 'web' && ret.entries.length === 1 && ret.entries[0].pct === 40, 'Take returns stages the entry as an F67 return (percent 40)', JSON.stringify(ret.entries));
+  ok((await text('f67-hv-notes')).includes('<b>1</b>'), 'the note shows as plain text, not as markup');
+  ok(await vp.evaluate(() => document.body.innerHTML.includes('<b>1</b>') === false), 'the note is not rendered as markup on the page either');
+  await vp.click('#out');
+  await vp.waitForSelector('#v-login:not([hidden])');
+  ok(await vp.evaluate(() => fetch(location.pathname + '/api/data', { credentials: 'same-origin' }).then(r => r.status)) === 401, 'after Sign out the session is gone');
+  ok(verrors.length === 0, 'no errors on the viewer page', verrors.join(' | '));
+  await pg.click(T('f67-hv-unpublish')); await pg.click(T('f67-hv-unpublish'));
+  await pg.waitForFunction(() => /not published/.test((document.querySelector('[data-testid="f67-hv-state-M1"]') || {}).innerText || ''), null, { timeout: 10000 });
+  ok(await vp.evaluate(() => fetch(location.pathname).then(r => r.status)) === 404, 'Take down: the page is gone');
+  await vctx.close();
 } catch (e) {
   console.log('  ✗ ' + (e && e.message ? e.message.split('\n')[0] : e)); fails++;
 }
