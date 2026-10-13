@@ -19,6 +19,7 @@ const DRAG_PX = 4;
 const CSS = `
 .gt-bar{outline:none}
 .gt-bar:focus-visible{box-shadow:0 0 0 2px #16261F,0 0 0 4px #F2EBDD!important}
+.gt-stage:focus-visible{outline:2px solid #16261F;outline-offset:1px}
 .gt-bar .gt-lh{position:absolute;right:-12px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#16261F;border:1.5px solid #FBF7EE;opacity:0;cursor:crosshair;transition:opacity .12s;z-index:6}
 .gt-bar:hover .gt-lh,.gt-bar:focus .gt-lh,.gt-armed .gt-lh{opacity:.9}
 .gt-linkto{outline:2px solid #2F6B4F!important;outline-offset:2px}

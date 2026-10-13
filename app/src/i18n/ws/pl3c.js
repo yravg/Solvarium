@@ -83,5 +83,11 @@ const S = {
   'ws.pl3c.chk_local': ['Not signed in to an organisation: these checks are kept in this browser only.', 'Belum masuk ke organisasi: pemeriksaan ini hanya disimpan di peramban ini.'],
   'ws.pl3c.chk_conflict': ['Someone else changed the checks meanwhile. Their list is loaded; make your change again.', 'Orang lain mengubah pemeriksaan sementara itu. Daftar mereka dimuat; ulangi perubahan Anda.'],
   'ws.pl3c.chk_fail': ['The server did not save the checks: {e}', 'Server tidak menyimpan pemeriksaan: {e}'],
+  'ws.pl3c.phase_off': ['(no phases)', '(tidak ada fase)'],
+  'ws.pl3c.phase_none': ['"A phase" is disabled: this project has no phases (WBS). Add a WBS or comment on an activity.', '"Fase" nonaktif: proyek ini tidak punya fase (WBS). Tambahkan WBS atau beri komentar pada aktivitas.'],
+  'ws.pl3c.phase_is': ['The phase is a WBS node: {n} activities ({ids}).', 'Fase adalah satu simpul WBS: {n} aktivitas ({ids}).'],
+  'ws.pl3c.phase_old_server': ['The server refused the post. This server is older than the app and does not know phase threads yet. The text stays in the box.', 'Server menolak kiriman. Server ini lebih lama dari aplikasi dan belum mengenal utas fase. Teks tetap ada di kotak.'],
+  'ws.pl3c.post_to': ['Posts to {t}, visible to the team.', 'Dikirim ke {t}, terlihat oleh tim.'],
+  'ws.pl3c.chars': ['{n} of {max} characters.', '{n} dari {max} karakter.'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

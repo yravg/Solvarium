@@ -18,6 +18,7 @@ import { costPanel } from '../../analysis/gantt/resource.js';
 import { materialSeries, normalizeMaterials } from './materials.js';
 import { fundingSchedule } from './finance.js';
 import { dayOf } from './projectProps.js';
+import { ratio as ratioOf } from './a11y.js';
 
 export const PALETTE_KEYS = ['normal', 'critical', 'group', 'root', 'hammock', 'baseline', 'actual', 'resource'];
 // defaults = what the Gantt drew before the palette existed, plus Spider's hammock purple (legend value #B08CD8)
@@ -30,6 +31,40 @@ export function paletteOf(ext) {
   for (const p of [userPref('palette', null), ext && ext.F07 && ext.F07.palette]) if (p && typeof p === 'object') for (const k of PALETTE_KEYS) if (HEX.test(p[k])) out[k] = p[k].toUpperCase();
   return out;
 }
+// ---------------------------------------------------------------- G-03 legend colours against Spider
+// Spider's own legend hex values are not in the repo except the hammock purple (the PALETTE_DEFAULT comment). The Spider column starts empty: the
+// owner types the values once (ext.F07.spiderPreset, ASSUMED storage), the window compares them and "Apply Spider colours" writes all eight in one step.
+export const SPIDER_KNOWN = Object.freeze({ hammock: '#B08CD8' });
+export const CHART_PAPER = '#FBF7EE'; // the light paper the Gantt chart is drawn on in both themes (GanttTab chart background)
+export const LOW_CONTRAST = 3; // WCAG 1.4.11 graphics: a bar colour under 3:1 on the paper is flagged "low"
+
+/** The Spider hex of every palette element: typed values (validated) over the one known value; '' = not captured. */
+export function spiderPresetOf(ext) {
+  const typed = (ext && ext.F07 && ext.F07.spiderPreset) || {};
+  const out = {};
+  for (const k of PALETTE_KEYS) out[k] = HEX.test(typed[k]) ? typed[k].toUpperCase() : (SPIDER_KNOWN[k] || '');
+  return out;
+}
+/** 'none' (Spider value not captured) | 'match' | 'differs' */
+export const compareHex = (ours, spider) => (!HEX.test(spider) ? 'none' : String(ours).toUpperCase() === spider.toUpperCase() ? 'match' : 'differs');
+/** Which layer decides each colour: 'project' (ext.F07.palette), 'user' (the F40 colours) or 'default'. */
+export function paletteLayers(ext) {
+  const own = (ext && ext.F07 && ext.F07.palette) || {}, user = userPref('palette', null) || {}, out = {};
+  for (const k of PALETTE_KEYS) out[k] = HEX.test(own[k]) ? 'project' : HEX.test(user[k]) ? 'user' : 'default';
+  return out;
+}
+/** Contrast of a bar colour on the chart paper (1 to 21). */
+export const paperContrast = (hex) => ratioOf(hex, CHART_PAPER);
+/** How many of the eight Spider values are known, and whether Apply may run (all eight). */
+export const spiderKnown = (preset) => PALETTE_KEYS.filter(k => HEX.test(preset && preset[k])).length;
+export const canApplySpider = (preset) => spiderKnown(preset) === PALETTE_KEYS.length;
+/** The F07 record after "Apply Spider colours": all eight palette colours from the preset (null when a value is missing). */
+export function applySpider(f07, preset) {
+  if (!canApplySpider(preset)) return null;
+  const palette = {}; for (const k of PALETTE_KEYS) palette[k] = preset[k].toUpperCase();
+  return { ...(f07 || {}), palette };
+}
+
 // the data-date line, the root (summary) row of the table and whether the line is dashed; same layers (user pref 'lines', project ext.F40.lines)
 export const LINE_DEFAULT = Object.freeze({ dataDate: '#D9482B', rootRow: '#EFE6D4', dash: false });
 export function lineColorsOf(ext) {
@@ -172,6 +207,35 @@ export function actualCostSeries(project, startIso) {
   const pts = [{ t: 0, v: 0 }]; let v = 0;
   for (const x of per) { v = Math.round((v + x.c) * 100) / 100; if (x.t === pts[pts.length - 1].t) pts[pts.length - 1].v = v; else pts.push({ t: x.t, v }); }
   return pts;
+}
+
+/** Value of a series at day t: the last point at or before t (null before the first). */
+const valueAt = (pts, t) => { let v = null; for (const q of pts || []) if (q.t <= t) v = q.v; return v; };
+/**
+ * G-04 Actual cost pane (ACWP): cumulative actual cost on the Gantt axis with BCWP and BCWS as the references, and the readout at the data date.
+ * eva = the EVA pane result (series PV, EV) built by the caller; the actual cost is the F34 archive (actualCostSeries) or, without an archive,
+ * the actual cost the P6 import read per activity (a.actCost, one point at the data date).
+ * -> { series:[AC, EV, PV], read:{ ac, ev, pv, cv, cpi, over, dd } } | { note }
+ */
+export function acwpPanel(project, startIso, eva, colors = {}) {
+  if (!eva || !eva.series) return { note: (eva && eva.note) || 'cost not set up (F42)' };
+  const dd = project.dataDate | 0;
+  let ac = actualCostSeries(project, startIso), point = false;
+  if (!ac) {
+    const tot = (project.activities || []).reduce((s, a) => s + (+a.actCost || 0), 0);
+    if (!(tot > 0 && dd > 0)) return { note: 'no actual cost' };
+    ac = [{ t: dd, v: Math.round(tot * 100) / 100 }]; point = true;
+  }
+  const pv = eva.series.find(q => q.name === 'PV'), ev = eva.series.find(q => q.name === 'EV');
+  const at = (pts) => (pts && pts.length ? (pts.length === 1 ? pts[0].v : valueAt(pts, dd)) : null);
+  const a = at(ac), e = at(ev && ev.pts), b = at(pv && pv.pts);
+  const r2 = (x) => Math.round(x * 100) / 100;
+  const read = { dd, ac: a, ev: e, pv: b, cv: a != null && e != null ? r2(e - a) : null, cpi: a > 0 && e != null ? r2(e / a) : null };
+  read.over = read.cv != null && read.cv < 0;
+  const series = [{ name: 'AC', color: colors.ac || '#1A56C8', pts: ac, point }];
+  if (ev) series.push({ name: 'EV', color: colors.ev || '#2F6B4F', pts: ev.pts, point: !!ev.point, dash: '6 3' });
+  if (pv) series.push({ name: 'PV', color: colors.pv || '#B3A88C', pts: pv.pts, dash: '2 3' });
+  return { series, read };
 }
 
 // ---------------------------------------------------------------- the two SP-trend panes (F07 board: "SP trend, 3 scenarios" and "SP trend, Monte Carlo")
