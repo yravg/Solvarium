@@ -1,7 +1,7 @@
 // A-04 F13 tab "Import from text" (the F4 key): paste lines, pick the separator, see each line checked with its reason, import the valid ones as ONE undo step.
-// Rules and parsing: logic/importText.js (the cell rules of F09). A viewer can open the dialog; Import is off with the reason as text.
+// Rules and parsing: logic/importLines.js (the cell rules of F09). A viewer can open the dialog; Import is off with the reason as text.
 import React from 'react';
-import { parseImport, splitLines, MAX_LINES } from '../logic/importText.js';
+import { parseImport, splitLines, MAX_LINES } from '../logic/importLines.js';
 import { Btn, Sec } from './c07kit.jsx';
 
 const BIG = 80; // above this many lines the check runs after a short pause and the dialog says "Reading N lines ..."

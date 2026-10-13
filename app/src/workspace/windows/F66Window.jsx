@@ -6,6 +6,7 @@ import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, runStats, 
 import { finishTriples } from '../logic/riskScenarios.js';
 import { detectBuffers, zeroBuffers } from '../../analysis/risk/qsra.js';
 import F66Qsra from './F66Qsra.jsx';
+import F66Dist from './F66Dist.jsx';
 import { useAppRev, showInGantt, Chip, Btn, Sec, Kpi, Check, Radio, Tabs, Bar, money } from './c09kit.jsx';
 import { Num, Sel, Txt, saveText, HBars } from './c09kit.jsx';
 import { addStrings } from '../../i18n/index.js';
@@ -241,6 +242,7 @@ export default function F66Window({ api, props }) {
             {(() => { const rs = runStats(view.res); return <div className="c4-stamp" data-testid="f66-runstats">{t('ws.k3.stats', { n: rs.iterations.toLocaleString('en-US'), of: rs.of.toLocaleString('en-US'), how: t(rs.converged ? 'ws.k3.how_conv' : 'ws.k3.how_cap'), s: rs.ms == null ? '—' : (rs.ms / 1000).toFixed(1), d: f1(rs.precisionWd) })}</div>; })()}
             {rd.unit === 'wd' ? <div style={{ marginTop: 8 }}><Hist bins={histogramWd(view.res, 24, k)} p={sum.p} /></div> : null}
           </Sec>
+          <F66Dist api={api} res={view.res} initial={props} />
           <div className="c4-grid">
             <Sec title={t('ws.mc.r_crit')} testid="f66-crit">
               {Object.keys(view.res.crit).sort((a, b) => view.res.crit[b] - view.res.crit[a]).slice(0, 8).map(id => <div key={id} className="c4-row" data-testid={'f66-crit-' + id}><b>{id}</b><span className="c4-muted">{names.get(id)}</span><span className="c4-grow" /><span className="c4-mono">{critText(view.res, id)}</span></div>)}

@@ -17,6 +17,8 @@ import { runHealth } from '../../agent/dcma.js';
 import { writeXlsx, download, rowsCsv } from '../../analysis/forensics/xlsx.js';
 import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, Check, today, winTip, onCtx, tipProps } from './c10kit.jsx';
 import F47Audience from './F47Audience.jsx';
+import F47Transfer, { StatsTable } from './F47Transfer.jsx';
+import { statsOf } from '../logic/resultsStats.js';
 import { printHtml } from './c08kit.jsx';
 import * as RF from '../logic/reportFormats.js';
 
@@ -57,6 +59,8 @@ export default function F47Window({ api, props }) {
   const [scope, setScope] = React.useState('project');
   const [recipient, setRecipient] = React.useState('');
   const [msg, setMsg] = React.useState(null); // { kind: 'good' | 'bad', text }
+  const [transfer, setTransfer] = React.useState(!!(props && props.transfer)); // I-01: the Transfer to results statistics dialog
+  React.useEffect(() => { if (props && props.transfer) { setTab('stats'); setTransfer(true); } }, [props]);
   const [sent, setSent] = React.useState(null);
   const [res, setRes] = React.useState({ kind: 'report', recipient: '' });
   const [runTpl, setRunTpl] = React.useState('starter:variance:finish_by_phase'), [revId, setRevId] = React.useState(''), [rev, setRev] = React.useState(null), [revErr, setRevErr] = React.useState('');
@@ -293,6 +297,9 @@ export default function F47Window({ api, props }) {
             {s.bands.map(b => <Chip key={b.id} kind={b.id === 'zero' ? 'bad' : b.id === 'neg' ? 'bad' : 'good'} testid={'f47-band-' + b.id}>{t('ws.f47.band_' + b.id)} {b.count}</Chip>)}
           </div>
         </Sec>
+        <Sec title={t('ws.imx.st_title')} right={<Btn tip="ws.imx.tip_transfer" onClick={() => setTransfer(true)} testid="f47-transfer-open">{t('ws.imx.tr_open_btn')}</Btn>} testid="f47-results-stats">
+          {statsOf(store).length ? <StatsTable t={t} rows={statsOf(store)} /> : <div className="c10-note" data-testid="f47-stats-empty">{t('ws.imx.st_empty')}</div>}
+        </Sec>
         <Sec title={t('ws.f47.sec_overload')} right={<span className="c4-muted">{t('ws.f47.overload_sub')}</span>} testid="f47-overload">
           <div className="c4-kpis">
             <Kpi label={t('ws.f47.ov_resdays')} value={String(o.resDays)} sub={t('ws.f47.resource_days')} testid="f47-ov-resdays" />
@@ -479,6 +486,7 @@ export default function F47Window({ api, props }) {
       <div className="c4-body">
         <Tabs value={tab} onChange={setTab} tabs={TABS.map(v => ({ v, label: t('ws.f47.tab_' + v) }))} />
         {ready ? body() : <div className="c10-note" data-testid="f47-no-plan">{t('ws.f47.no_plan')}</div>}
+        {transfer && ready ? <F47Transfer api={api} ctx={{ project: proj, cpm, plan: api.app.leveled || null, day0 }} rows={statsOf(store)} onClose={() => setTransfer(false)} onSaved={(stats) => { setStore(s => ({ ...s, stats })); setTransfer(false); }} /> : null}
       </div>
     </div>
   );

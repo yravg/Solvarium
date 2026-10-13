@@ -28,6 +28,8 @@ export default function F36Window({ api, props }) {
   const [chip, setChip] = React.useState('all');
   const [onlyMoved, setOnlyMoved] = React.useState(true);
   const [create, setCreate] = React.useState(false);
+  const [catView, setCatView] = React.useState('all'); // I-08: the category the table is narrowed to
+  const [skip, setSkip] = React.useState(() => new Set()); // I-08: reference-book rows the person unticked
   const swap = !!rec.swap, settings = { ...C.defaultFieldSettings(), ...rec.fields };
   React.useEffect(() => { app.projLoad && app.projLoad(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -63,14 +65,18 @@ export default function F36Window({ api, props }) {
   const setField = (key, patch) => saveRec({ ...rec, fields: { ...settings, [key]: { ...settings[key], ...patch } } }, t('ws.cmp.fields_label'));
   const keep = () => saveRec(C.withResult(C.readResults(api.project()), kind, C.resultRecord(kind, d)), t('ws.cmp.keep_label'));
   const drop = (k) => saveRec(C.dropResult(C.readResults(api.project()), k), t('ws.cmp.drop_label'));
-  const missing = cmpSide ? C.createMissing(project, cmpSide) : { created: [], books: C.NO_BOOKS() };
+  const missing = cmpSide ? C.createMissing(project, cmpSide, { skip }) : { created: [], books: C.NO_BOOKS() };
+  const bookRows = cmpSide ? C.bookRows(project, cmpSide.project) : [], viewer = api.role() === 'viewer';
+  const setCatOn = (k, on) => saveRec({ ...rec, fields: C.setCat(settings, k, on) }, t('ws.cmp.fields_label'));
+  const rail = d ? C.catRail(d.changes, settings) : [];
+  const toggleBook = (key, on) => setSkip(s => { const n = new Set(s); if (on) n.delete(key); else n.add(key); return n; });
   const bookList = Object.entries(missing.books).flatMap(([k, l]) => l.map(c => k + ' ' + c)), nothing = !missing.created.length && !bookList.length;
   const doCreate = () => run(async () => {
     const r = api.commit(missing.project, t('ws.cmp.create_label', { n: missing.created.length + bookList.length }));
     if (!r.ok) throw new Error(r.error);
     setOk((missing.created.length ? t('ws.cmp.created', { n: missing.created.length, ids: missing.created.join(', ') }) + ' ' : '') + (bookList.length ? t('ws.cmp.created_books', { n: bookList.length, list: bookList.join(', ') }) : '')); setCreate(false);
   });
-  const shownRows = d ? d.changes.filter(r => (chip === 'all' || r.chip === chip || r.status === chip)) : [];
+  const shownRows = d ? d.changes.filter(r => (chip === 'all' || r.chip === chip || r.status === chip) && (catView === 'all' || r.cat === catView)) : [];
   const byCat = C.CATS.map(([k, label]) => ({ k, label, rows: shownRows.filter(r => r.cat === k) })).filter(c => c.rows.length);
   const plans = C.planFinishes({ cpm: app.baseline, lev: app.leveled, startDate, wd: project.defaultCal === 'wd5', label: t('ws.cmp.levelled') });
   const reasonText = pick.reason ? t('ws.cmp.r_' + pick.reason.replace('-', '_')) : '';
@@ -147,7 +153,20 @@ export default function F36Window({ api, props }) {
               <span className="c4-grow" />
               <Btn onClick={keep} data-testid="f36-keep">{t('ws.cmp.keep')}</Btn>
             </div>
-            <div className="c8-scroll" style={{ maxHeight: 280, minHeight: 120, flexShrink: 0 }}>
+            <div className="imx-cmp">
+              <nav className="imx-rail" aria-label={t('ws.imx.cat_title')} data-testid="f36-rail">
+                <div className="imx-rail-h">{t('ws.imx.cat_title')}</div>
+                <button type="button" className={'imx-cat' + (catView === 'all' ? ' on' : '')} aria-pressed={catView === 'all'} onClick={() => setCatView('all')} data-testid="f36-cat-all"><span>{t('ws.cmp.s_all')}</span><b>{d.total}</b></button>
+                {rail.map(c => (
+                  <div key={c.k} className="imx-catrow">
+                    <input type="checkbox" checked={c.on} disabled={!c.switchable || viewer} onChange={e => setCatOn(c.k, e.target.checked)} aria-label={t('ws.imx.cat_compare', { cat: c.label })} title={c.switchable ? undefined : t('ws.imx.cat_always')} data-testid={'f36-cat-box-' + c.k} />
+                    <button type="button" className={'imx-cat' + (catView === c.k ? ' on' : '') + (c.on ? '' : ' off')} aria-pressed={catView === c.k} onClick={() => setCatView(catView === c.k ? 'all' : c.k)} data-testid={'f36-cat-' + c.k}>
+                      <span>{c.label}{c.isNew ? <> <Chip kind="good">{t('ws.imx.cat_new')}</Chip></> : null}</span><b data-testid={'f36-cat-n-' + c.k}>{c.n == null ? '—' : c.n}</b>
+                    </button>
+                  </div>))}
+                <div className="c4-muted imx-rail-note">{t('ws.imx.cat_note')}</div>
+              </nav>
+              <div className="c8-scroll" style={{ maxHeight: 280, minHeight: 120, flexShrink: 0, flex: 1 }}>
               <table className="c4-tbl" data-testid="f36-table">
                 <thead><tr><th>{t('ws.cmp.status')}</th><th>ID</th><th>{t('ws.cmp.item')}</th><th>{t('ws.cmp.field')}</th><th>{d.from}</th><th>{d.to}</th><th>{t('ws.cmp.delta')}</th><th>{t('ws.cmp.note')}</th></tr></thead>
                 <tbody>
@@ -156,6 +175,7 @@ export default function F36Window({ api, props }) {
                   {!byCat.length ? <tr><td colSpan={8} className="c4-muted" data-testid="f36-nodiff">{t('ws.cmp.identical')}</td></tr> : null}
                 </tbody>
               </table>
+              </div>
             </div>
 
             <Sec title={t('ws.cmp.gantt')} testid="f36-gantt" right={<Check checked={onlyMoved} onChange={setOnlyMoved} label={t('ws.cmp.only_moved')} testid="f36-moved" />}>
@@ -184,7 +204,20 @@ export default function F36Window({ api, props }) {
               {create ? (
                 <div className="c8-bar" style={{ marginTop: 6 }}>
                   <span className="c4-note" data-testid="f36-create-n">{nothing ? t('ws.cmp.create_none') : [missing.created.length ? t('ws.cmp.create_list', { n: missing.created.length, ids: missing.created.slice(0, 12).join(', ') }) : '', bookList.length ? t('ws.cmp.create_books', { n: bookList.length, list: bookList.slice(0, 12).join(', ') }) : ''].filter(Boolean).join(' ')}</span>
-                  <Btn kind="primary" onClick={doCreate} disabled={nothing} data-testid="f36-create-go">{t('ws.cmp.create_go')}</Btn>
+                  <Btn kind="primary" onClick={doCreate} disabled={nothing || viewer} title={viewer ? t('ws.imx.cat_viewer') : undefined} data-testid="f36-create-go">{t('ws.cmp.create_go')}</Btn>
+                </div>
+              ) : null}
+              {create && bookRows.length ? (
+                <div className="c10-tbl-wrap" style={{ marginTop: 6 }}>
+                  <div className="c4-muted" style={{ fontSize: 11.5 }}>{t('ws.imx.bk_note')}</div>
+                  <table className="c4-tbl" data-testid="f36-book-rows">
+                    <thead><tr><th scope="col">{t('ws.imx.bk_pick')}</th><th scope="col">{t('ws.imx.bk_book')}</th><th scope="col">{t('ws.imx.bk_code')}</th><th scope="col">{t('ws.cmp.item')}</th><th scope="col">{t('ws.imx.bk_also')}</th></tr></thead>
+                    <tbody>{bookRows.map(r => (
+                      <tr key={r.key} data-testid={'f36-book-' + r.key}>
+                        <td><input type="checkbox" checked={!skip.has(r.key)} disabled={viewer} onChange={e => toggleBook(r.key, e.target.checked)} aria-label={t('ws.imx.bk_row', { book: t('ws.imx.bk_' + r.book), code: r.code })} data-testid={'f36-book-box-' + r.key} /></td>
+                        <td>{t('ws.imx.bk_' + r.book)}</td><td className="c4-mono">{r.code}</td><td>{r.name}</td><td className="c4-muted">{r.also}</td>
+                      </tr>))}</tbody>
+                  </table>
                 </div>
               ) : null}
             </Sec>

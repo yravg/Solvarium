@@ -59,8 +59,10 @@ Section 3 "Gaps to close", by priority: P0 backward scheduling (SCH-002) partial
 | MS Project XML: ExtendedAttribute and OutlineCode import, MSP export entry | IMP-002, W-34, W-35 | partial | `test-msp-fields` (user fields and outline codes written; slot FieldIDs ASSUMED, outline value = ValueID); field-name mapping ASSUMED; links, resources and assignments of MSP XML still unconfirmed |
 | Export: XER, P6 XML, MSP XML, Excel, iCalendar, HTML, PDF, self-contained HTML | EXP-002 to EXP-005 | closed | `test:xer`, `test:xml`, `test:ws-c07`, `test-xer-fidelity`, `test-xer-tz` |
 | FTP and SFTP upload | - | closed | `server/transport.mjs` (WEB-001, the HTTP API, is partial in the audit) |
-| XER field parity beyond the added fields | - | open | needs a real P6 export to compare |
-| Embedded web viewer with login | WEB-002 | open | audit row missing |
+| FTP / SFTP / cloud targets (F67 Targets tab) | W-38 | partial | `test:storage-targets` (server, fake FTP / SSH / HTTP, no secret in any answer), `test-imex-ui` I-05; SFTP login, host key check and sending a form are open |
+| XER field parity table in the export dialog (F12) | - | partial | `xerParity` measures 19 fields by writing a test project and reading it back (14 written, 1 approximated, 4 dropped); `test:imex` Part I-09, `test-imex-ui` I-09. A comparison with a real P6 export is still open |
+| IFC 4D binding (F12 tab) | W-65 | partial | `ifcBind.js` reads an IFC STEP text file (element classes, groups), binds groups to activities by hand or by name, 4D date colours groups by schedule dates; no 3D view, no IFCZIP / ifcXML, geometry not read |
+| Embedded web viewer with login | WEB-002 | partial | `app/webviewer.mjs` hosts /view/<slug> (sign-in, own activities only, draft / submit, read-only Gantt), F67 Web tab publishes and takes returns; `test:web-viewer`, `test-imex-ui` I-06. Dev / preview server only, not mounted in `deploy/serve.mjs`; remaining duration not collected |
 
 ## 9. Resources, crews, skills, teams
 
@@ -188,7 +190,7 @@ Agent parity-w4-audit2, 13 Oct 2026, rows APP-005 to GRP-004 of `spider-project-
 | TBL-001 | stale, done | Fill down, multi-sort, F09 row window; `test:ws-c03`, `test:ws-c03-ui` |
 | UI-005, WBS-004, GNT-003, CST-004, APP-009 | stale, done | `test:gantt-lowerpanes`, `test:ws-w3`, `test:cost-tables` |
 | LOB-003 | stale, done | F72 2D zones section of `test:ws-c03-ui` |
-| IMP-002 | stale, done | `test:audit2-rows` (link lags, resources, assignments, baseline, outline WBS, MSP UID in `F16.uids`) |
+| IMP-002 | stale, done | `test:audit2-rows` (link lags, resources, assignments, baseline, outline WBS, MSP UID in `F16.uids`); parity/ui-I I-04 (2026-10-13): re-import dialog in the F16 MSP step, match key Activity ID / MSP UID / Name + WBS, UID stored in the user field MSP_UID, WBS path to an activity code set, absent activities kept and flagged (`mspMatch.js`, `test:imex`); the layout is ASSUMED (Spider F12 undocumented) |
 | LOB-002 | built | play, pause and "time per second" rate on the 2D tab of F72 (the chart tab had them); `test:ws-c03-ui` |
 | REF-001 | built | script, filter, formula, report books as typed text tables (`TEXT_KINDS`); `test:audit2-rows`, `test:ws-c12` |
 

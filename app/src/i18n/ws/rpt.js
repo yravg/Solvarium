@@ -56,6 +56,12 @@ const S = {
   'ws.rpt.l_p_finish': ['Finish date distribution', 'Distribusi tanggal selesai'],
   'ws.rpt.l_p_tornado': ['Tornado chart', 'Diagram tornado'],
   'ws.rpt.l_p_gantt': ['Risk Gantt (criticality)', 'Gantt risiko (kekritisan)'],
+  // data distribution on the graph (I-02)
+  'ws.rpt.l_d_finish': ['Finish date histogram', 'Histogram tanggal selesai'],
+  'ws.rpt.l_d_cum': ['Cumulative probability of finish', 'Probabilitas kumulatif selesai'],
+  'ws.rpt.l_d_cost': ['Cost distribution', 'Distribusi biaya'],
+  'ws.rpt.l_d_dur': ['Activity duration distribution', 'Distribusi durasi aktivitas'],
+  'ws.rpt.l_d_res': ['Resource peak distribution', 'Distribusi puncak sumber daya'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }
