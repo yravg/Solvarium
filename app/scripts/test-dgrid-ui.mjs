@@ -85,11 +85,11 @@ console.log('F19 day grid: radios, placed dates, Gantt, Why column');
   let tIdx = pick.ms + 9; while (tIdx % 7 >= 5) tIdx--; // the data date is a Monday: keep the target on a working day
   const delta = tIdx + 1 - pick.ms;
   const tgt = await ev(pg, (n) => { const a = window.__wsApp, d = new Date(Date.parse(a.state.startDate + 'T00:00:00Z') + n * 86400000); return d.toISOString().slice(0, 10) + 'T17:00'; }, tIdx);
-  await pg.fill('[data-testid="f19-target"]', tgt);
+  await pg.fill('[data-testid="f19-target"]', tgt.slice(0, 10)); // L-01: a date only on the day grid, stored as the end of that day
   await pg.click('[data-testid="f19-asap-asap"]');
   await pg.click('[data-testid="f19-apply"]'); await pg.waitForTimeout(500);
   const bwd = await ev(pg, (id) => { const a = window.__wsApp, d = a.displayData(); return { s: d.S[id], ms: d.makespan, ext: a.project.ext.F19 }; }, pick.f);
-  ok(bwd.ext.direction === 'backward' && bwd.ext.targetFinish === tgt && bwd.ms === tIdx + 1, `backward to ${tgt} (day ${tIdx}): finish day ${bwd.ms} = end of that day`);
+  ok(bwd.ext.direction === 'backward' && bwd.ext.targetFinish === tgt.slice(0, 10) + 'T23:59' && bwd.ms === tIdx + 1, `backward to ${tgt} (day ${tIdx}): finish day ${bwd.ms} = end of that day`);
   ok(bwd.s === pick.es + delta, `${pick.f} placed ${bwd.s} = ES ${pick.es} + ${delta}`);
   const fin = await txt(pg, '[data-testid="f19-dg-delay-00Fin"]');
   ok(fin === `Target finish; ${delta} days`, '00Fin row: ' + fin);

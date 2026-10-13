@@ -3,7 +3,7 @@
 // engines do not have are shown and marked, never faked. The record is saved on the project (api.setExt('F19')) and so with every version.
 import React from 'react';
 import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, RESTORE_MODES, p6Options, p6WhatIf } from '../logic/calcOptions.js';
-import { dayGridPlan } from '../logic/dayGridCalc.js';
+import { dayGridPlan, targetCheck, backwardSummary } from '../logic/dayGridCalc.js';
 import { mostLikelyOf } from '../logic/switches.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
@@ -49,6 +49,7 @@ export default function F19Window({ api, props, close }) {
 
   // Apply: the record on the project (one Undo step) and the search settings into the engine
   const apply = () => {
+    if (badTarget) return;
     const rec = { ...normalizeCalcOptions(d), rcs: { ...d.rcs } };
     if (rec.mostLikely !== mlOn) { const r = api.commit(applyCalcRecord(app.project, rec), t('ws.opts.title')); if (r && r.error) api.toast(r.error); } // the branches change: one commit, CPM re-solved
     else api.setExt('F19', rec, t('ws.opts.title'));
@@ -58,7 +59,7 @@ export default function F19Window({ api, props, close }) {
     if (r.objective !== live.objective) app.setState({ objective: r.objective });
     bump();
   };
-  const run = (cmd) => { apply(); setTimeout(() => calcCommand(api, cmd, setBusy, () => bump()), 0); };
+  const run = (cmd) => { if (badTarget) return; apply(); setTimeout(() => calcCommand(api, cmd, setBusy, () => bump()), 0); };
   const onKey = (e) => {
     if (e.key === 'F9') { e.preventDefault(); run(e.ctrlKey ? 'level' : 'cpm'); }
     else if (e.key === 'F8') { e.preventDefault(); run(e.ctrlKey ? 'peaks' : 'costs'); }
@@ -68,10 +69,19 @@ export default function F19Window({ api, props, close }) {
   const lastTxt = (r) => (r ? (r.status === 'ok' ? (r.finishText || '') + (r.finishWd != null ? ' · ' + r.finishWd + ' wd' : '') : r.status) : '—');
   const no = (k, v) => { const s = CALC_SUPPORT[k]; const x = typeof s === 'string' ? s : s[v]; return x === 'no'; };
   const tag = (k, v) => { const s = CALC_SUPPORT[k]; const x = typeof s === 'string' ? s : s[v]; return x === 'no' ? t('ws.c4.not_in_engine') : x === 'same' ? t('ws.c4.same_here') : x === 'always' ? t('ws.c4.always') : ''; };
-  const targetField = d.direction === 'backward' && !p6prof ? <label className="c4-field" style={{ marginTop: 6 }}>{t('ws.opts.target')}<input type="datetime-local" value={d.targetFinish || ''} onChange={(e) => set({ targetFinish: e.target.value || null })} data-testid="f19-target" /><span className="c4-note">{t(spider ? 'ws.opts.target_note' : 'ws.opts.target_note_day')}</span></label> : null;
+  const dayProf = profile === 'day', fwdFin = app.baseline ? app.baseline.makespan : 0;
+  const tc = dayProf && d.direction === 'backward' ? targetCheck(app.state.startDate, d.targetFinish, fwdFin) : { state: 'empty' };
+  const badTarget = tc.state === 'invalid'; // L-01: Apply and the run commands stay off until the date is valid
+  const tcInfo = tc.state === 'empty' && dayProf ? <div className="c4-note" data-testid="f19-target-hint">{t('ws.opts.target_hint', { fin: app.fmtDate(Math.max(0, fwdFin - 1)) })}</div>
+    : badTarget ? <div className="c4-note c4-bad" role="alert" data-testid="f19-target-bad">{t('ws.opts.target_bad', { date: app.fmtDate(0) })}</div>
+    : tc.state === 'early' ? <div className="c4-note c4-warn" role="status" data-testid="f19-target-early">{t('ws.opts.target_early', { target: d.targetFinish.slice(0, 10), n: tc.late })}</div> : null;
+  const targetField = d.direction === 'backward' && !p6prof ? <label className="c4-field" style={{ marginTop: 6 }}>{t('ws.opts.target')}
+    {dayProf ? <input type="date" value={d.targetFinish ? d.targetFinish.slice(0, 10) : ''} aria-invalid={badTarget || undefined} onChange={(e) => set({ targetFinish: e.target.value ? e.target.value + 'T23:59' : null })} data-testid="f19-target" />
+      : <input type="datetime-local" value={d.targetFinish || ''} onChange={(e) => set({ targetFinish: e.target.value || null })} data-testid="f19-target" />}
+    <span className="c4-note">{t(spider ? 'ws.opts.target_note' : 'ws.opts.target_note_day')}</span>{tcInfo}</label> : null;
   const levelled = !!app.leveled;
   const dg = profile === 'day' ? dayGridPlan(app.project, app.state.startDate) : null; // the SAVED record's placed dates (Apply first)
-  const dgResult = dg ? <DgResult dg={dg} t={t} fmt={(day) => app.fmtDate(day)} stale={dirty} /> : null;
+  const dgResult = dg ? <><LastBackward dg={dg} t={t} fmt={(day) => app.fmtDate(day)} /><DgResult dg={dg} t={t} fmt={(day) => app.fmtDate(day)} stale={dirty} /></> : null;
   const flowOn = { validate: 1, durations: 1, forward: 1, backward: 1, hammocks: profile === 'spider' ? 1 : 0, floats: 1, level: levelled ? 1 : 0, peaks: d.chainPeaks ? 1 : 0, costs: d.chainCosts ? 1 : 0 };
   const cmdCard = (cmd, key, label, sub, lastRun) => (
     <div className="c4-sec" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -105,7 +115,7 @@ export default function F19Window({ api, props, close }) {
         {dirty ? <span className="c4-sub c4-warn" data-testid="f19-dirty">{t('ws.opts.unsaved')}</span> : savedRcs ? <span className="c4-sub c4-good" data-testid="f19-saved">{t('ws.opts.applied')}</span> : <span className="c4-sub">{t('ws.opts.defaults')}</span>}
         <Btn onClick={() => setD(x => ({ ...normalizeCalcOptions(null), p6: {}, rcs: { rule: 'LST', objective: 'time', effort: 'standard', iters: null, samples: null, seed: 12, links: true } }))} data-testid="f19-reset">{t('ws.c4.reset')}</Btn>
         <Btn onClick={() => close && close()} data-testid="f19-cancel">{t('ws.c4.cancel')}</Btn>
-        <Btn kind="primary" onClick={apply} data-testid="f19-apply">{t('ws.c4.apply')}</Btn>
+        <Btn kind="primary" onClick={apply} disabled={badTarget} title={badTarget ? t('ws.opts.target_bad', { date: app.fmtDate(0) }) : undefined} data-testid="f19-apply">{t('ws.c4.apply')}</Btn>
       </div>
       <Tabs tabs={pages} value={page} onChange={setPage} />
       <div className="c4-body">
@@ -322,6 +332,22 @@ function DgResult({ dg, t, fmt, stale }) {
             {rows.map(r => <tr key={r.id} data-testid={'f19-dg-row-' + r.id}><td><b>{r.id}</b> {r.name}</td><td>{fmt(r.asapS)}</td><td>{fmt(r.S)}</td><td>{fmt(r.F > r.S ? r.F - 1 : r.F)}</td><td>{r.tf}</td><td data-testid={'f19-dg-delay-' + r.id}>{r.text}</td></tr>)}
             <tr data-testid="f19-dg-row-00Fin"><td><b>{'00Fin'}</b></td><td>{fmt(Math.max(0, fin.asapS - 1))}</td><td>{fmt(Math.max(0, fin.S - 1))}</td><td>{fmt(Math.max(0, fin.S - 1))}</td><td /><td data-testid="f19-dg-delay-00Fin">{fin.text}</td></tr>
           </tbody></table>
+      </div>
+    </Sec>
+  );
+}
+
+// L-01: one line under Direction: what the saved backward / ALAP record gives, so the outcome is visible without opening the result
+function LastBackward({ dg, t, fmt }) {
+  const b = backwardSummary(dg);
+  if (!b) return null;
+  const dir = t(b.backward ? 'ws.opts.lb_bwd' : 'ws.opts.lb_fwd'), type = b.alap ? 'ALAP' : 'ASAP';
+  return (
+    <Sec title={t('ws.opts.lb_title')} testid="f19-lb">
+      <div className="c4-row" style={{ gap: 10, flexWrap: 'wrap' }}>
+        <span className="c4-mono" data-testid="f19-lb-mode">{t('ws.opts.lb_mode', { dir, type, target: b.targetDay == null ? '—' : fmt(b.targetDay - 1) })}</span>
+        <span>{t('ws.opts.lb_fin')} <b data-testid="f19-lb-fin">{fmt(Math.max(0, b.calcFinish - 1))}</b></span>
+        {b.margin != null ? <Chip kind={b.margin >= 0 ? 'good' : 'bad'} testid="f19-lb-margin">{t('ws.opts.lb_margin', { sign: b.margin >= 0 ? '+' : '−', n: Math.abs(b.margin) })}</Chip> : null}
       </div>
     </Sec>
   );
