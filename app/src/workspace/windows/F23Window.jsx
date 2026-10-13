@@ -3,7 +3,7 @@
 // risks (probability classes re-banding the risk register live) and the New project step. Fields the day-grid project has go through api.commit
 // (one Undo step, saved with the version); the rest is the F23 record on the project (project.ext.F23); code / version / notes go to the Projects store.
 import React from 'react';
-import { limitStrip, dcmaBands, timeUnits, portfolioView, rebandTable, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, rebandRegister, RISK_CLASSES, newProjectPayload, NEW_PROJECT_TEMPLATES } from '../logic/projectProps.js';
+import { limitStrip, dcmaBands, timeUnits, portfolioView, rebandTable, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, rebandRegister, RISK_CLASSES, newProjectPayload, checkProjectCode, NEW_PROJECT_TEMPLATES } from '../logic/projectProps.js';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, signed } from './c04kit.jsx';
 import { normDepth } from '../logic/undoHistory.js';
 
@@ -37,7 +37,15 @@ export default function F23Window({ api, props }) {
   const variance = deadlineWd != null && fin != null ? Math.round((deadlineWd - fin) * 10) / 10 : null;
   const register = ((app.state.an || {}).risk || {}).register || [];
   const bands = rebandRegister(register, r.risk.classes);
+  // T-05 Additional page: a project code is checked while typing (ASSUMED rules); Save stays off while any rule fails, and a viewer edits nothing
+  const ro = api.role() === 'viewer';
+  const others = (app.state.projRows || []).filter(x => !cp || x.id !== cp.id).map(x => x.code);
+  const codeChk = cp ? checkProjectCode(d.code, others) : null, baseChk = checkProjectCode(r.baseline.code, [], { unique: false, allowEmpty: true });
+  const errN = (codeChk && !codeChk.ok ? 1 : 0) + (baseChk.ok ? 0 : 1);
+  const errTxt = t(errN === 1 ? 'ws.props.err_1' : 'ws.props.err_n', { n: errN });
+  const why = (c, nm) => t('ws.props.cr_' + c.key, { c: c.bad, n: nm });
   const save = async () => {
+    if (errN || ro) return;
     const dd = dayOf(d.dataDate, start), edited = { ...p };
     let sched = false;
     if (d.name && d.name !== p.name) { edited.name = d.name; sched = true; }
@@ -87,10 +95,11 @@ export default function F23Window({ api, props }) {
       <div className="c4-head">
         <span className="c4-title">{t('ws.props.title')}</span><Chip>{cp ? cp.code + ' · ' + cp.label : p.name}</Chip>
         <span className="c4-grow" />{msg ? <span className="c4-sub" data-testid="f23-msg">{msg}</span> : null}
-        {page !== 'new' ? <Btn kind="primary" onClick={save} data-testid="f23-save">{t('ws.c4.save')}</Btn> : null}
+        {page !== 'new' ? <Btn kind="primary" onClick={save} disabled={!!errN || ro} title={ro ? t('ws.props.viewer') : errN ? t('ws.props.save_off', { e: errTxt }) : ''} data-testid="f23-save">{t('ws.c4.save')}</Btn> : null}
       </div>
       <Tabs tabs={pages} value={page} onChange={setPage} />
-      <div className="c4-body">
+      <fieldset className="c4-body" disabled={ro} style={{ border: 0, margin: 0, minWidth: 0 }}>
+        {ro ? <div className="c4-note" role="status" data-testid="f23-viewer"><b>{t('ws.props.viewer_hd')}</b> {t('ws.props.viewer')}</div> : null}
         {page === 'general' ? (<>
           <Sec>
             <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
@@ -151,16 +160,26 @@ export default function F23Window({ api, props }) {
               <div className="c4-note">{t('ws.props.stored_note')}</div>
             </Sec>
             <Sec title={t('ws.props.baseline')}>
-              {['code', 'version', 'storage'].map(k => <label key={k} className="c4-field">{t('ws.props.' + k)}<input value={r.baseline[k]} onChange={(e) => setRec({ baseline: { ...r.baseline, [k]: e.target.value } })} /></label>)}
+              {['version', 'storage'].map(k => <label key={k} className="c4-field">{t('ws.props.' + k)}<input value={r.baseline[k]} onChange={(e) => setRec({ baseline: { ...r.baseline, [k]: e.target.value } })} /></label>)}
             </Sec>
           </div>
-          <Sec title={t('ws.props.more_hd')} testid="f23-more">
-            <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
-              {[['defaultTeam', 'team'], ['keyNumber', 'key'], ['ifcPath', 'ifc'], ['currentUser', 'user']].map(([k, id]) => <label key={k} className="c4-field">{t('ws.props.m_' + id)}<input value={r[k]} onChange={(e) => setRec({ [k]: e.target.value })} data-testid={'f23-m-' + id} /></label>)}
-              <label className="c4-field">{t('ws.props.m_depth')}<input type="number" min="1" max="100000" defaultValue={logDepth} key={logDepth} onBlur={(e) => { if (+e.target.value !== logDepth) api.setExt('F31', { ...(api.ext('F31') || {}), depth: normDepth(e.target.value) }, t('ws.props.m_depth')); }} data-testid="f23-m-depth" /></label>
+          <Sec title={t('ws.props.more_hd')} testid="f23-more" right={<span className="c4-note"><Chip kind="dash" testid="f23-stored-hd">{t('ws.props.stored_only')}</Chip> {t('ws.props.stored_only_note')}</span>}>
+            <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))' }}>
+              {[['defaultTeam', 'team'], ['keyNumber', 'key'], ['ifcPath', 'ifc'], ['currentUser', 'user']].map(([k, id]) => <div key={k} style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}><label className="c4-field" style={{ flex: 1 }}>{t('ws.props.m_' + id)}<input value={r[k]} onChange={(e) => setRec({ [k]: e.target.value })} data-testid={'f23-m-' + id} /></label><Chip kind="dash" testid={'f23-stored-' + id}>{t('ws.props.stored_only')}</Chip></div>)}
+              <label className="c4-field">{t('ws.props.m_depth')}<input type="number" min="1" max="100000" defaultValue={logDepth} key={logDepth} onBlur={(e) => { if (+e.target.value !== logDepth) api.setExt('F31', { ...(api.ext('F31') || {}), depth: normDepth(e.target.value) }, t('ws.props.m_depth')); }} data-testid="f23-m-depth" /><span className="c4-note">{t('ws.props.m_depth_note')}</span></label>
             </div>
-            <Check checked={r.chat} onChange={(v) => setRec({ chat: v })} label={t('ws.props.m_chat')} testid="f23-m-chat" />
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Check checked={r.chat} onChange={(v) => setRec({ chat: v })} label={t('ws.props.m_chat')} testid="f23-m-chat" /><Chip kind="dash" testid="f23-stored-chat">{t('ws.props.stored_only')}</Chip></div>
             <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.props.more_note')}</div>
+          </Sec>
+          <Sec title={t('ws.props.pcode_hd')} right={<Chip kind="warn">{t('ws.props.assumed')}</Chip>} testid="f23-pcode">
+            <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))' }}>
+              <label className="c4-field">{t('ws.props.code')}<input value={d.code} disabled={!cp} aria-invalid={!!(codeChk && !codeChk.ok)} className={codeChk && !codeChk.ok ? 'bad' : ''} onChange={(e) => set({ code: e.target.value })} data-testid="f23-pcode-input" />
+                {codeChk && !codeChk.ok ? <span className="c4-bad" role="alert" data-testid="f23-pcode-err">{why(codeChk, d.code)}</span> : null}</label>
+              <label className="c4-field">{t('ws.props.baseline_code')}<input value={r.baseline.code} aria-invalid={!baseChk.ok} className={!baseChk.ok ? 'bad' : ''} onChange={(e) => setRec({ baseline: { ...r.baseline, code: e.target.value } })} data-testid="f23-pcode-base" />
+                {!baseChk.ok ? <span className="c4-bad" role="alert" data-testid="f23-pcode-base-err">{why(baseChk, r.baseline.code)}</span> : null}</label>
+            </div>
+            {cp ? <ul className="c4-rules" data-testid="f23-pcode-rules">{[['len', t('ws.props.rule_len', { n: 20 })], ['chars', t('ws.props.rule_chars')], ['unique', t('ws.props.rule_unique')]].map(([k, txt]) => { const ok = codeChk.rules[k]; return <li key={k} data-testid={'f23-rule-' + k} data-ok={ok ? 'true' : 'false'} aria-label={txt + ': ' + (ok ? t('ws.props.rule_met') : t('ws.props.rule_not_met'))}><span aria-hidden="true" className={ok ? 'ok' : 'no'}>{ok ? '\u2713' : '\u2717'}</span> {txt}</li>; })}</ul>
+              : <div className="c4-note" data-testid="f23-pcode-unsaved">{t('ws.props.pcode_unsaved')}</div>}
           </Sec>
           <Sec title={t('ws.props.dcma_hd')} testid="f23-dcma">
             <table className="c4-tbl"><thead><tr><th>{t('ws.props.dcma_metric')}</th><th className="n">{t('ws.props.band_pass')}</th><th className="n">{t('ws.props.band_warn')}</th><th>{t('ws.props.band_now')}</th></tr></thead>
@@ -269,7 +288,8 @@ export default function F23Window({ api, props }) {
             </div>
           </Sec>
         ) : null}
-      </div>
+      </fieldset>
+      {errN ? <div className="c4-foot" role="status" data-testid="f23-foot"><b className="c4-bad">{errTxt}</b> {t('ws.props.foot_fix')}</div> : null}
     </div>
   );
 }

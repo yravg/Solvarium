@@ -31,3 +31,21 @@ A page marked "hidden" shows `none` when the open project has no such data (`pag
 - Engine-side fields of page 1 (Split, continuous work, adjustable duration, relative priority): show read-only with "engine support off" until the owner decides the engine item.
 
 Each page ships with `applyProps` tests first (`test:ws-c01`), then the UI check in `scripts/test-ws-c01-ui.mjs`. Test on a Spider project (`SP Demo/1km_road_*.json`), not Riverside 30.
+
+## T-07 Data page (parity/ui-T, 2026-10-13)
+
+Page 1 now has the six-way kind row (Switch and Trigger locked on Free and Lite, ASSUMED), Volume [Remaining] (editable until progress exists, then derived; none for Milestone and Trigger), relative priority (stored on the activity, shown with the engine-support-off chip, not carried to a Spider source), Target start and finish (the error reads "Target finish is before target start.") and a Risk code list read from the carried `risks` table (Code column, ASSUMED). Tests: `test:f01-data`, `test:f01-data-ui`. Still open: Split, continuous-work minimum and adjustable duration (engine support off, read-only chips), time of day in the target dates (the day grid holds days).
+
+## T-06 Links, Additional, References, Calculated data pages (parity/ui-T, 2026-10-13)
+
+Links: one table for predecessors (type and lag edit; unit, calendar, condition, second lag, Left, Driving, State read-only), a pick radio plus Remove link with its reason text, successors read-only with the same columns, the mock lag error text. Additional: contract flag, one node per manual structure (assignMember moves the activity), work interruption stages as an editable table (volume plus lag in days, volumes must add up to the plan, stored as % through setStages). References: editable rows of kind, target and note (document links: http, https, mailto or no scheme, Ctrl+Click opens; activity targets must exist), stored on `a.refs`, engine off. Calculated data: two groups (Dates and float, Value and risk), Copy values, solved chip.
+
+ASSUMED: stage lag is in days (the mock shows hours; the model keeps days); reference kinds are Document and Activity; the unit label for day-grid links is Working days. Not built: the phase manager select (no candidate list is documented), editing unit / calendar / condition / second lag (the engines do not run them), the Loading skeletons.
+Tests: `test:f01-pages` (28 checks), `test:f01-pages-ui` (UI map).
+
+## T-08 Resources, Production, Cost components, Materials pages (parity/ui-T, 2026-10-13)
+
+Resources: a toolbar above the table (Add assignment, Remove, Calculate workload, Calculate productivity) works on the picked row; the buttons that cannot run say why as text (nothing picked; no volume or duration on the Data page); Calculate buttons are hidden for a viewer; the engine support off chip sits in the toolbar and next to each Variable box; the long per-row buttons that overflowed are gone. Production: the derived table is labelled read-only. Cost components: a Unit cost applied / ignored view (CST-004) filters the cost entries by the centre of their component. Materials: the engine-off chip "balance warning only"; with no project materials the page shows an empty state with Add material.
+
+ASSUMED: a component with no cost centre counts as unit cost applied; Remove drops the picked assignment together with its edited Prod / Load / Team values; the type key column keeps its name (the mock calls it Assigned as and lists only Resource; crews and skills are in the Crews list below the table). Not built: Team as a select (no team list is documented), the Material Plan total column (no per-activity plan total exists in the model), the Loading skeletons.
+Tests: `test:f01-res-ui` (UI map), the cost view check in `test-ws-c01b-ui`.

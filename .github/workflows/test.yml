@@ -94,6 +94,9 @@ jobs:
       - run: npm run test:ws-c01
       - run: npm run test:table-generic
       - run: npm run test:oper-fields
+      - run: npm run test:table-views
+      - run: npm run test:f01-data
+      - run: npm run test:f01-pages
       - run: npm run test:ws-c02
       - run: npm run test:parity-structs
       - run: npm run test:parity-structs-props
