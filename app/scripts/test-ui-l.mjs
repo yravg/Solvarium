@@ -17,6 +17,11 @@ import { versionsOfCode, findCutoff, matchStats, resolvePrevious } from '../src/
 import { createStore } from '../src/projects/store.js';
 import { varLoadModel } from '../src/workspace/logic/varLoad.js';
 import { applyProps, propsOf } from '../src/workspace/logic/activityProps.js';
+import { teamsByMethod, teamAllocations } from '../src/workspace/logic/teamResults.js';
+import { teamsForEngine } from '../src/workspace/logic/crews.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import * as SPI from '../src/io/spider.js';
+import { build as sbuild, act as sact } from './spider-synth.mjs';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -188,6 +193,29 @@ await t('L-11 validation: Number min and Load min cannot be above their full val
 });
 await t('L-11 i18n', () => {
   i18n(['ws.f01.res_effect', 'ws.f01.eff_applied', 'ws.f01.eff_stored', 'ws.f01.eff_fixed', 'ws.f01.range_hd', 'ws.f01.range_setting', 'ws.f01.range_units', 'ws.f01.range_numload', 'ws.f01.range_dur', 'ws.f01.range_full', 'ws.f01.range_min', 'ws.f01.range_note', 'ws.f01.min_hint'], 'L-11', c01);
+});
+
+// L-13 teams in the result: teams by method, the allocations of the last run, over cap
+await t('L-13 teamsByMethod: honoured on the Spider profile with the option on, else why not', () => {
+  eq(teamsByMethod('spider', true).map(r => [r.method, r.honoured]), [['standard', true], ['advanced', true], ['optimization', true], ['optimizationPlus', true], ['previous', true]], 'Spider + option: every method reads the teams (variants take the same opts.teams)');
+  eq(teamsByMethod('spider', false)[0], { method: 'standard', honoured: false, why: 'off' }, 'option off: not honoured, why off');
+  eq(teamsByMethod('day', true)[0], { method: 'standard', honoured: false, why: 'day' }, 'day grid: why day');
+});
+await t('L-13 teamAllocations: members, dates, load against cap, none without a run', () => {
+  const res = (code, number) => ({ Code: code, Name: 'Res ' + code, Number: String(number), Calen: 'CAL' });
+  const asg = (op, rc, x = {}) => ({ OperCode: op, ResCode: rc, Number: '1', Load: '100', ...x });
+  const spj = sbuild({ acts: [sact('X', 16, { VolPlan: '60' })], over: { resources: [res('RX', 1), res('RY', 2)], assigns: [asg('X', 'RX', { TeamCode: 'T1' }), asg('X', 'RY', { TeamCode: 'T2', Number: '3' })], teams: [{ OperCode: 'X', Code: 'T1', Name: 'T1' }, { OperCode: 'X', Code: 'T2', Name: 'T2' }] } });
+  const P = SPI.spiderToProject(spj).project, run = runSpiderLevel(P, { teams: teamsForEngine(P) });
+  ok(run.ok, 'levels with the teams: ' + (run.error || ''));
+  const a = teamAllocations(P, run);
+  eq([a.defined, a.rows.map(r => [r.act, r.team, r.members.map(m => m.res + 'x' + m.units).join(), r.load, r.cap, r.over])], [1, [['X', 'T1', 'RXx1', 1, 1, false], ['X', 'T2', 'RYx3', 3, 2, true]]], 'T1 1 of 1; T2 needs 3 of 2: over cap');
+  ok(a.rows.every(r => Number.isFinite(r.start) && r.finish >= r.start), 'start and finish are the team dates of the run');
+  const none = teamAllocations(P, runSpiderLevel(P, {}));
+  eq([none.defined, none.rows.length], [1, 0], 'a run without the teams option: teams defined, no allocations');
+  eq(teamAllocations({ activities: [{ id: 'A', name: 'A' }], resources: [] }, null), { defined: 0, rows: [] }, 'no teams in the project');
+});
+await t('L-13 i18n', () => {
+  i18n(['ws.rcs.tm_hd', 'ws.rcs.tm_by_method', 'ws.rcs.tm_alloc', 'ws.rcs.tm_alloc_hd', 'ws.rcs.tm_honoured', 'ws.rcs.tm_ignored', 'ws.rcs.tm_why_day', 'ws.rcs.tm_why_off', 'ws.rcs.tm_why_none', 'ws.rcs.tm_off', 'ws.rcs.tm_none_defined', 'ws.rcs.tm_no_run', 'ws.rcs.tm_from', 'ws.rcs.tm_col_team', 'ws.rcs.tm_col_act', 'ws.rcs.tm_col_members', 'ws.rcs.tm_col_start', 'ws.rcs.tm_col_finish', 'ws.rcs.tm_col_load', 'ws.rcs.tm_over', 'ws.rcs.tm_open_f51', 'ws.rcs.tm_method'], 'L-13');
 });
 
 console.log(fails ? `\n✗ ui-l suite FAILED (${fails} failed, ${passes} passed)` : `\n✓ ui-l suite passed (${passes} checks)`);
