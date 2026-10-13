@@ -151,6 +151,7 @@ jobs:
       - run: npm run test:rpt-parity
       - run: npm run test:imex
       - run: npm run test:storage-targets
+      - run: npm run test:web-viewer
       - run: npm run test:risk-parity
       - run: npm run test:ws-w3
       - run: npm run test:ws-planlab

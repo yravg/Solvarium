@@ -18,6 +18,7 @@ graft
 **/*.local.json
 **/model-setup.local.json*
 **/storage-targets.local.json*
+**/web-viewer.local.json*
 **/library.local.json
 **/fixtures.local.json
 **/.env

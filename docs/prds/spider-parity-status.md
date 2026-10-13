@@ -61,7 +61,7 @@ Section 3 "Gaps to close", by priority: P0 backward scheduling (SCH-002) partial
 | FTP and SFTP upload | - | closed | `server/transport.mjs` (WEB-001, the HTTP API, is partial in the audit) |
 | FTP / SFTP / cloud targets (F67 Targets tab) | W-38 | partial | `test:storage-targets` (server, fake FTP / SSH / HTTP, no secret in any answer), `test-imex-ui` I-05; SFTP login, host key check and sending a form are open |
 | XER field parity beyond the added fields | - | open | needs a real P6 export to compare |
-| Embedded web viewer with login | WEB-002 | open | audit row missing |
+| Embedded web viewer with login | WEB-002 | partial | `app/webviewer.mjs` hosts /view/<slug> (sign-in, own activities only, draft / submit, read-only Gantt), F67 Web tab publishes and takes returns; `test:web-viewer`, `test-imex-ui` I-06. Dev / preview server only, not mounted in `deploy/serve.mjs`; remaining duration not collected |
 
 ## 9. Resources, crews, skills, teams
 

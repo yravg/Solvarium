@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { folderLibrary } from './library.mjs';
 import { modelSetup } from './modelsetup.mjs';
 import { storageTargets } from './storagetargets.mjs';
+import { webViewer } from './webviewer.mjs';
 import { buildInfo } from './buildinfo.mjs';
 import { PERF, perfAliases, perfOutput, perfHtml } from './perf.config.mjs';
 
@@ -21,7 +22,7 @@ const dropLocalData = {
 };
 
 export default defineConfig({
-  plugins: [react(), dropLocalData, folderLibrary, modelSetup, storageTargets, perfHtml(single)],
+  plugins: [react(), dropLocalData, folderLibrary, modelSetup, storageTargets, webViewer, perfHtml(single)],
   resolve: { alias: perfAliases(single) },
   // T-11-02: the footer shows the deployed version and commit.
   define: { __SM_VERSION__: JSON.stringify(info.version), __SM_COMMIT__: JSON.stringify(info.commit) },
