@@ -85,6 +85,8 @@
     "test:edition-gating-ui": "node scripts/test-edition-gating-ui.mjs",
     "test:licence": "node scripts/test-licence.mjs",
     "test:cap-fit": "node scripts/test-cap-fit.mjs",
+    "test:pbs-edit": "node scripts/test-pbs-edit.mjs",
+    "test:pbs-ui": "node scripts/test-pbs-ui.mjs",
     "test:ref005": "node scripts/test-ref005.mjs",
     "test:table-objects": "node scripts/test-table-objects.mjs",
     "test:arcl": "node scripts/test-arcl.mjs",
