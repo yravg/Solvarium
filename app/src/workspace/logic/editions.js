@@ -59,7 +59,7 @@ export const FEATURE_FLAG = Object.freeze({ F51: 'crews', F43: 'risk', F60: 'ris
 /** the "not in your edition" text for a window, or null when the edition has it (open / free / viewer have every flag) */
 export function editionBlock(rec, featureId) {
   const flag = FEATURE_FLAG[featureId];
-  return !flag || featureOn(rec, flag) ? null : tr('ws.ed.not_in', { f: tr('ws.f37.e_' + flag), ed: tr('ws.f37.edsel_' + rec.edition) });
+  return !flag || featureOn(rec, flag) ? null : tr('ws.ed.not_in', { f: tr('ws.ed.flag_' + flag), ed: tr('ws.ed.name_' + rec.edition) });
 }
 // registry.canOpen asks this for every menu / ribbon / launcher / palette entry and for the open itself; the edition is read per call, so a change in F37 applies at once
 setEditionGate((f) => editionBlock(readEdition(ls()), f.id));

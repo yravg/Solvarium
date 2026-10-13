@@ -167,5 +167,13 @@ const S = {
   'ws.a11y.not_connected': ['not connected', 'tidak terhubung'],
   'ws.a11y.check_ok': ['passed', 'lulus'],
   'ws.a11y.check_bad': ['needs attention', 'perlu perhatian'],
+  // W-58 edition gate: the reason of a window the edition does not have. Shell strings (bundled), because menus and the ribbon build the reason before the lazy window strings load.
+  'ws.ed.not_in': ['Not in your edition: {f} is not part of {ed}. Pick another edition in Plans and editions.', 'Tidak ada di edisi Anda: {f} bukan bagian dari {ed}. Pilih edisi lain di Paket dan edisi.'],
+  'ws.ed.flag_optimisation': ['Optimisation with financial and supply constraints', 'Optimasi dengan kendala keuangan dan pasokan'],
+  'ws.ed.flag_crews': ['Multi-resources (crews), variable load', 'Multi-sumber daya (kru), beban variabel'],
+  'ws.ed.flag_risk': ['Risk simulation, buffers, trends', 'Simulasi risiko, buffer, tren'],
+  'ws.ed.flag_portfolio': ['Portfolio and group work over LAN / Internet', 'Portofolio dan kerja kelompok lewat LAN / Internet'],
+  'ws.ed.flag_web_api': ['Web server and API server', 'Server web dan server API'],
+  'ws.ed.name_pro': ['the Pro edition', 'edisi Pro'], 'ws.ed.name_standard': ['the Standard edition', 'edisi Standar'], 'ws.ed.name_lite': ['the Lite edition', 'edisi Lite'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
