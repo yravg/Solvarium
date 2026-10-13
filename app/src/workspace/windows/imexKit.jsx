@@ -1,0 +1,38 @@
+// Shared bits of the import / export / print boards (I-01 .. I-09): the in-window dialog on the shared modal scrim, and a few plain helpers.
+import React from 'react';
+import { createPortal } from 'react-dom';
+import './imex.css';
+import { tr } from '../../i18n/index.js';
+
+/** A modal dialog on the shared scrim (ws.css .ws-modal-scrim): Escape closes it, focus goes in on open and comes back on close. width in px. */
+export function Dialog({ title, sub, chip, onClose, children, width = 640, testid }) {
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    const prev = document.activeElement;
+    if (ref.current) ref.current.focus();
+    return () => { if (prev && prev.focus) { try { prev.focus(); } catch { /* element gone */ } } };
+  }, []);
+  const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); } };
+  return createPortal(
+    <div className="ws-modal-scrim imx-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="ws-modal c4 imx-dlg" ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} data-testid={testid} style={{ width: 'min(' + width + 'px, calc(100vw - 32px))' }} onKeyDown={key}>
+        <div className="imx-dlg-h">
+          <h3>{title}</h3>{sub ? <span className="c4-muted">{sub}</span> : null}<span className="c4-grow" />{chip || null}
+          <button type="button" className="c4-btn link" onClick={onClose} aria-label={tr('ws.imx.close')} data-testid={testid ? testid + '-x' : undefined}>×</button>
+        </div>
+        <div className="imx-dlg-b">{children}</div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** a labelled note line ("ASSUMED ..." strings are plain text in the product: the tag is shown only in the review mock) */
+export const Note = ({ children, testid }) => <div className="c10-note" data-testid={testid}>{children}</div>;
+
+/** a select with the c10 look */
+export const Select = ({ value, onChange, options, label, testid, disabled }) => (
+  <select className="c10-input" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} data-testid={testid} disabled={disabled}>
+    {options.map(o => <option key={o.v} value={o.v} disabled={o.off}>{o.label}</option>)}
+  </select>
+);
