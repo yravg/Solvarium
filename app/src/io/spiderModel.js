@@ -197,7 +197,7 @@ export function spiderModelExt(sp, project) {
     if (!conts.length && !objs.length) continue;
     for (const h of heads.length ? heads : pre === 'wbs' ? [] : [{ Code: 'struct_main', Name: type }]) {
       const sc = str(h.Code), code = 'struct_' + pre + (heads.length > 1 ? '_' + safe(sc) : ''), stack = [], nodes = [];
-      for (const r of conts.filter(c => (str(c.StructCode) || 'struct_main') === sc)) {
+      for (const r of conts.filter(c => (str(c.StructCode) || 'struct_main') === sc && str(c.Code))) { // a row without Code is no node (a node with Code '' was its own parent: ST.finishTree looped)
         const lvl = num(r.Level, stack.length + 1); stack.length = Math.max(0, Math.min(stack.length, lvl - 1));
         nodes.push({ code: str(r.Code), name: str(r.Name, r.Code), parent: stack.length ? stack[stack.length - 1] : null, objs: [] }); stack[lvl - 1] = str(r.Code);
       }
