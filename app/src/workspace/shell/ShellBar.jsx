@@ -125,7 +125,7 @@ export default function ShellBar({ app, v }) {
             {open === 'bar:dock' ? <Pop anchor={{ current: refs.current.dock }} items={dockItems(ctx)} onPick={pick} testid="bar-menu-dock" width={170} /> : null}
           </React.Fragment>
         ) : (
-          <button type="button" key={b.key} className="tbtn" disabled={b.disabled} title={b.disabled ? b.reason : (b.hint ? b.label + ' (' + b.hint + ')' : b.label)} data-testid={'bar-tb-' + b.key.replace(':', '-')} onClick={() => runAct(app, b.act, { tabs })}>
+          <button type="button" key={b.key} className="tbtn" disabled={b.disabled} aria-disabled={b.locked ? 'true' : undefined} title={b.disabled || b.locked ? b.reason : (b.hint ? b.label + ' (' + b.hint + ')' : b.label)} data-testid={'bar-tb-' + b.key.replace(':', '-')} onClick={() => { if (!b.locked) runAct(app, b.act, { tabs }); }}>
             {b.label}{b.hint && b.act.do === 'calc' ? <kbd>{b.hint}</kbd> : null}
           </button>
         ))}

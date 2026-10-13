@@ -366,7 +366,7 @@ export function Ribbon({ app, v, tabs, extra, m }) {
   const special = (it) => {
     if (it.special === 'undo') return app ? <UndoMenu key="undo" app={app} ribbon /> : null;
     if (it.special === 'redo') return <button key="redo" type="button" className="cmd rb-cmd" data-testid="rb-redo" disabled={!rd} aria-label={tr('ws.bar.redo')} title={tr('ws.bar.redo') + ' (Ctrl+Y)'} onClick={() => runAct(app, { do: 'redo' })}><G n="redo" s={18} /><span>{tr('ws.bar.redo')}</span></button>;
-    if (it.special === 'save') return <button key="save" type="button" className="cmd rb-cmd" data-testid="bar-tb-save" disabled={!ready || save.disabled} title={save.disabled ? save.reason : tr('ws.bar.save')} onClick={() => runAct(app, { do: 'save' })}><G n="save" s={18} /><span>{tr('ws.bar.save')}</span></button>;
+    if (it.special === 'save') return <button key="save" type="button" className="cmd rb-cmd" data-testid="bar-tb-save" disabled={!ready || save.disabled} aria-disabled={save.locked ? 'true' : undefined} title={save.disabled || save.locked ? save.reason : tr('ws.bar.save')} onClick={() => { if (!save.locked) runAct(app, { do: 'save' }); }}><G n="save" s={18} /><span>{tr('ws.bar.save')}</span></button>;
     return (
       <React.Fragment key="dock">
         <button type="button" ref={el => { m.refs.current.dock = el; }} className={'cmd rb-cmd' + (m.open === 'bar:dock' ? ' on' : '')} data-testid="bar-tb-dock" disabled={!ready || dock.disabled} title={dock.disabled ? dock.reason : tr('ws.bar.dock')} aria-haspopup="menu" onClick={() => m.toggle('bar:dock')}><G n="panes" s={18} /><span>{tr('ws.bar.dock')} {'▾'}</span></button>

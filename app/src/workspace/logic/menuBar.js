@@ -187,7 +187,7 @@ export function toolbarModel(ctx) {
     ...CALC.map(([c, hint]) => ({ key: 'calc:' + c, label: t('ws.bar.c_' + c), hint, act: { do: 'calc', cmd: c } })),
     { key: 'sep1', sep: true },
     { key: 'undo', label: t('ws.bar.undo'), act: { do: 'undo' }, hint: 'Ctrl+Z', ...m.undo() },
-    { key: 'save', label: t('ws.bar.save'), act: { do: 'save' }, ...(viewer ? { disabled: true, reason: t('ws.bar.viewer_ro') } : ctx.saveOff ? { disabled: true, reason: ctx.saveOff } : {}) }, // E-03: over the cap, the refusal text is the reason
+    { key: 'save', label: t('ws.bar.save'), act: { do: 'save' }, ...(viewer ? { disabled: true, reason: t('ws.bar.viewer_ro') } : ctx.saveOff ? { locked: true, reason: ctx.saveOff } : {}) }, // E-03: over the cap Save stays focusable (aria-disabled) and the refusal text is its reason
     { key: 'dock', label: t('ws.bar.dock'), menu: 'dock', ...(focused ? {} : { disabled: true, reason: t('ws.bar.no_windows') }) },
   ];
 }
