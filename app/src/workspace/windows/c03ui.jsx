@@ -76,7 +76,7 @@ export function useAppRev(api) {
   React.useEffect(() => {
     let last = null;
     const check = () => {
-      const app = api.app, st = app.state || {}, key = [app.project, st.editRev, st.calcRev, app.baseline, st.gantt, st.selection, st.tab, app.leveled, st.role];
+      const app = api.app, st = app.state || {}, key = [app.project, st.editRev, st.calcRev, app.baseline, st.gantt, st.selection, st.tab, app.leveled, st.role, st.an && st.an.timecost];
       if (!last || key.some((k, i) => k !== last[i])) { last = key; tick(); }
     };
     const off = appSubscribe(api.app, check);
