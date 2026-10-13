@@ -42,6 +42,9 @@ project
 hub-project
 docs
 server
+# the sandbox image (deploy/sandbox/Dockerfile) copies these two
+!server/sandbox.mjs
+!server/sandboxRunner.mjs
 *.png
 *.md
 # the Help screen imports it at build time (app/src/help/HelpHost.jsx ?raw)
