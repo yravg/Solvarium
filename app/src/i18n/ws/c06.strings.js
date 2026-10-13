@@ -709,6 +709,7 @@ const ROWS = [
   ['ws.fin.no_foreign', 'No foreign currencies. Add one (EUR, €) to start a rate table.', 'Belum ada mata uang asing. Tambahkan satu (EUR, €) untuk memulai tabel kurs.'],
   ['ws.fin.base_locked', 'Base and Reporting are locked until one exists.', 'Dasar dan Pelaporan terkunci sampai ada satu mata uang asing.'],
   ['ws.fin.rates_count', '{n} rates', '{n} kurs'],
+  ['ws.fin.rates_count_one', '1 rate', '1 kurs'],
   ['ws.fin.mult_title', 'Export multipliers', 'Pengali ekspor'],
   ['ws.fin.mult_sub', 'Spider compatibility', 'Kompatibilitas Spider'],
   ['ws.fin.export_date', 'Export date', 'Tanggal ekspor'],
