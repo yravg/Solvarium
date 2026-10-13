@@ -261,6 +261,7 @@ t('Spider RSC run: options, determinism, best of variants, the same through the 
   ok(JSON.stringify([...opt.rows.values()].map(r => [r.S, r.F])) === JSON.stringify([...opt2.rows.values()].map(r => [r.S, r.F])), 'the pass is deterministic');
   eq(normalizeLevelOptions({ variant: 'optimise' }).variant, 'optimise', "variant 'optimise' is a saved option");
   eq(normalizeLevelOptions({}).variant, 'advance', 'the default stays RSC Advance');
+  eq([normalizeLevelOptions({ useLoadMin: true }).useLoadMin, normalizeLevelOptions({ useLoadMin: 'yes' }).useLoadMin, normalizeLevelOptions({}).useLoadMin].join(), 'true,,', 'useLoadMin (RCS-014) is opt-in, booleans only');
   ok(JSON.stringify([...runSpiderLevel(project, {}).rows.values()].map(r => [r.S, r.F])) === JSON.stringify([...adv.rows.values()].map(r => [r.S, r.F])), 'RSC Advance is unchanged beside the pass');
   const rev = reviveProject(E, serializeProject(project));
   ok(runSpiderLevel(rev, {}).finish === adv.finish, 'a project revived from a saved version levels to the same finish');
