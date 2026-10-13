@@ -7,6 +7,7 @@ import * as TE from '../src/workspace/logic/tableEngine.js';
 import { propsOf, applyProps } from '../src/workspace/logic/activityProps.js';
 import * as AT from '../src/workspace/logic/activityTypes.js';
 import { evaCompute } from '../src/workspace/logic/eva.js';
+import { readFileSync } from 'node:fs';
 import * as SP from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
@@ -108,4 +109,7 @@ eq(TE.rowsOf('project', P0, {}).map(r => [r.npv, r.irr, r.mirr, r.probTerm]), [[
 ok(prow.id === 'project' && TE.DEFAULT_COLS.project.every(k => pv.some(f => f.key === k)), 'one project row, default columns exist');
 const an0 = analyseProject(P0, cpm, isoOfDay(day0, 0)).result;
 eq([prow.npv, prow.irr, prow.mirr, prow.probTerm], [an0.npv, an0.irr, an0.mirr, pct('ProbTerm', tk)], 'project row = the F73 analysis and the P80 of the first tracked finish');
+// F09 must not run the drag synchronously in render (a CPM re-solve per activity): it reads the app's deferred spiderDragState, like the Gantt and F01
+const f09 = readFileSync(new URL('../src/workspace/windows/F09Window.jsx', import.meta.url), 'utf8');
+ok(!f09.includes('spiderDragNow') && f09.includes('spiderDragState'), 'F09 reads the deferred drag (spiderDragState), never the blocking spiderDragNow');
 console.log(n + ' checks passed');
