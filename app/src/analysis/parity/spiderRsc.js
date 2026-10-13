@@ -320,6 +320,12 @@ export function solveSpiderRsc(net, model, opts = {}) {
       default: return (model.alap.get(t.code) ? aug.LS : aug.ES)[i]; // 'start' = Start [ALAP]
     }
   };
+  // ASSUMED (probe COMBO02 rescost, Spider-observed): with material/funding limits and an AlapStart list, Spider orders by the resource-feasible late start of the resource-only levelling,
+  // not by the unlimited CPM late start. One extra pass with the limits off supplies it; a documented Spider rule is missing (see docs/prds/spider-probe-baseline.md).
+  if (o.limits && o.limits.length && !o.priorityValues && o.field === 'alapStart') {
+    const b = solveSpiderRsc(net, model, { ...opts, limits: undefined });
+    if (b.ok && b.LS) o.priorityValues = b.LS.map((v, i) => dir * (v ?? aug.LS[i]));
+  }
   const fv = o.priorityValues ? o.priorityValues.slice() : tasks.map((_, i) => dir * (fieldOf(i) ?? 0));
   // opts.previous (RCS-009): the order of a chosen version, { starts: { code: instant }, dur: { code: units } }; the start of the version replaces the field value of an
   // activity it has and whose duration is unchanged, any other activity keeps its own key

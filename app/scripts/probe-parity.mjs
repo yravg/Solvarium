@@ -269,7 +269,7 @@ function inputOf(row, ctx) {
 }
 
 function skipReason(row) {
-  if (row.export_set.startsWith('v26_material')) return 'duplicate of the original row: the raw export is identical, only the time-phased cost / material report is added (no engine counterpart)';
+  if (row.export_set.startsWith('v26_material')) return 'duplicate of the original row (verified byte-identical raw tables except proj.txt path/timestamps); the time-phased cost / material report is the only addition (no engine counterpart)';
   if (!row.export_paths) return 'no export recorded (' + (row.recorded === 'no' ? 'the run could not be made' : 'no files') + ')';
   if (/^(as_imported|as_stored)$/.test(row.run)) return 'no calculation was run for this export (the stored dates of the file)';
   if (/PREVVER/.test(row.projsetsched)) return '(c) previous-version levelling needs the earlier version the export does not carry';

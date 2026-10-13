@@ -114,6 +114,18 @@ await t('consumption without any supply: the consumer is not held (ASSUMED: no p
   eq(r.rows.get('A').S, at(1), 'A starts at the data date'); eq(r.rows.get('A').delay && r.rows.get('A').delay.kind, 'logic', 'no limit reason');
 });
 
+await t('limits change the dispatch order: the priority list is the resource-feasible late start of the resource-only levelling (probe COMBO02 rescost)', () => {
+  // R has 2 units; A (16 h) B (16 h) C (24 h) all feed D, F2 (funding 1000, Wed Jan 10) ends the project. CPM late starts: C Thu Jan 4 < A = B Fri Jan 5, so a plain CPM list is C, A, B and the cost limit
+  // would let C take the whole first funding (A and B wait for F2). Spider starts A and B and holds C: the list is A, C, B (late starts 5 Jan 1 / 4 Jan 3 of the resource-only levelling: A Jan 3, C Jan 4, B Jan 5).
+  const asg = (op) => ({ OperCode: op, ResCode: 'RX', Number: '1', Load: '100' });
+  const r = runSpiderLevel({ spiderSource: build({ acts: [act('F1', 0), act('F2', 0, { StartDir: sd(2024, 1, 10, 8) }), act('A', 16), act('B', 16), act('C', 24), act('D', 8)], links: [link('A', 'D'), link('B', 'D'), link('C', 'D')],
+    over: { resources: [{ Code: 'RX', Name: 'RX', Calen: 'CAL', Number: '2' }], assigns: [asg('A'), asg('B'), asg('C')] } }) },
+  { field: 'alapStart', direction: 'asc', variant: 'advance', unit: 1000, limits: [{ id: 'TOTAL', label: 'Object "Total cost"', use: { A: 500, B: 500, C: 1000 }, supplies: [{ code: 'F1', time: at(1), amount: 1000 }, { code: 'F2', time: at(10), amount: 1000 }] }] });
+  ok(r.ok, 'levelled ' + (r.error || ''));
+  eq(r.rows.get('A').S, at(1), 'A starts at the data date'); eq(r.rows.get('B').S, at(1), 'B starts at the data date (funded by the first tranche)');
+  eq(r.rows.get('C').S, at(10), 'C waits for the second funding'); eq(days(r, 'C'), 9, 'C waits 9 days'); eq(r.rows.get('D').S, at(15), 'D after C');
+});
+
 // The limits come from the file itself (option fileLimits = the MAT / TOTALCOST / COST flags of the run), no harness in between: what the app calls.
 const fromFile = (over, fileLimits, acts, links = []) => runSpiderLevel({ spiderSource: build({ acts, links, over }) }, { field: 'alapStart', direction: 'asc', variant: 'advance', unit: 1000, fileLimits });
 await t('limits derived from the file: material rows (a negative Fix supplies) give the MAT02 result with no limits passed in', () => {
