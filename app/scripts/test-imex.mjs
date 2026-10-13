@@ -301,5 +301,56 @@ console.log('Part I-06: web viewer site model');
   ok(['ws.imx.hv_title', 'ws.imx.hv_publish', 'ws.imx.hv_fetch', 'ws.imx.hv_no_server', 'ws.imx.hv_intro', 'ws.imx.hv_codes_note', 'ws.imx.hv_assumed'].every(k => imex.en[k] && imex.id[k]), 'EN + ID strings of the viewer section');
 }
 
+// =============================================================================================================== I-09
+console.log('Part I-09: XER field parity (measured) and IFC 4D binding');
+{
+  const XP = await import('../src/workspace/logic/xerParity.js');
+  const r = XP.xerParity({ E });
+  eq(r.rows.map(x => x.id), XP.CATALOG.map(c => c.id), 'one row per catalog entry, in order');
+  ok(r.rows.every(x => XP.STATES.includes(x.state) && x.table && x.cols), 'every row has a table, columns and one of three states');
+  eq(r.counts.written + r.counts.approximated + r.counts.dropped, r.rows.length, 'the counts add up to the rows');
+  const st = Object.fromEntries(r.rows.map(x => [x.id, x.state]));
+  // what the writer does today, measured from a test project; a writer change that moves a row must move this list on purpose
+  eq(['activity', 'links', 'cstr1', 'cstr2', 'status', 'remain', 'float', 'calendar', 'wbs', 'resource', 'assign', 'udf', 'codes', 'currency'].map(k => st[k]), Array(14).fill('written'), 'activity, links, both constraints, status, remaining, float, calendars, WBS, resources, assignments, user fields, codes and currency are written');
+  eq(st.rate, 'approximated', 'a rate that does not divide by the 8 h day is rounded to 4 decimals');
+  eq(['notes', 'steps', 'actcost', 'sched'].map(k => st[k]), Array(4).fill('dropped'), 'notes, steps, actual cost and scheduling options are not written by a fresh export');
+  const again = XP.xerParity({ E });
+  eq(again.rows, r.rows, 'the measurement is repeatable');
+  const imex = await import('../src/i18n/ws/imex.js').then(m => m.default || m);
+  ok(XP.CATALOG.every(c => imex.en['ws.imx.xp_f_' + c.id] && imex.id['ws.imx.xp_f_' + c.id]), 'every parity row has an EN + ID label');
+  ok(['rate', 'notes', 'steps', 'actcost', 'sched', 'udf', 'codes'].every(k => imex.en['ws.imx.xp_n_' + k] && imex.id['ws.imx.xp_n_' + k]), 'every row note has EN + ID text');
+}
+{
+  const B = await import('../src/workspace/logic/ifcBind.js');
+  const step = (rows) => "ISO-10303-21;\nHEADER;\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n" + rows.join('\n') + "\nENDSEC;\nEND-ISO-10303-21;";
+  const ifc = step(["#1=IFCPILE('g1',#2,'Bored pile A:12',$,$,#3,#4,$,.NOTDEFINED.);", "#5=IFCPILE('g2',$,'Bored pile A:13',$);", "#6=IFCCOLUMN('g3',#2,'Pier P1 column',$);",
+    "#7=IFCWALLSTANDARDCASE('g4',$,'It''s a wall 7',$);", "#8=IFCPROJECT('x',$,'Proj');", "#9=IFCBEAM('g5',$,$,$);"]);
+  const g = B.readIfc(ifc);
+  eq([g.schema, g.total, g.groups.length], ['IFC4', 5, 4], 'schema, elements counted (the project entity is not an element) and groups');
+  eq(g.groups.find(x => x.cls === 'IfcPile'), { key: 'IfcPile|Bored pile A', name: 'Bored pile A', cls: 'IfcPile', n: 2 }, 'two piles with trailing numbers form one group');
+  ok(g.groups.some(x => x.name === "It's a wall" && x.cls === 'IfcWall'), 'a doubled quote is read as one quote and the standard-case suffix is dropped from the class');
+  ok(g.groups.some(x => x.name === '(no name)' && x.cls === 'IfcBeam'), 'an element with no name is grouped as (no name)');
+  for (const bad of ['', 'hello', "ISO-10303-21;\nFILE_SCHEMA(('AUTOMOTIVE'));"]) { let e = ''; try { B.readIfc(bad); } catch (x) { e = x.message; } ok(/not an IFC STEP file/.test(e), 'refused: ' + JSON.stringify(bad.slice(0, 20))); }
+  let big = ''; try { B.readIfc('x'.repeat(B.MAX_BYTES + 1)); } catch (x) { big = x.message; } eq(big, 'too large', 'a text over the limit is refused');
+  const acts = [{ id: 'BR-020', name: 'Bored piles A install', dur: 5 }, { id: 'BR-060', name: 'Pier P1 column', dur: 3 }, { id: 'BR-061', name: 'Pier P1 column cap', dur: 2 }];
+  const auto = B.autoBind(g.groups, acts);
+  eq(auto['IfcPile|Bored pile A'], 'BR-020', 'auto-bind: the pile group takes the piles activity (plural folded)');
+  ok(!('IfcWall|It\'s a wall' in auto) && !('IfcBeam|(no name)' in auto), 'auto-bind: no shared word, no binding');
+  eq(auto['IfcColumn|Pier P1 column'], undefined, 'auto-bind: a tie between two activities binds nothing');
+  const rows = B.bindRows(g.groups, { 'IfcPile|Bored pile A': 'BR-020', 'IfcColumn|Pier P1 column': 'GONE' }, acts);
+  eq([rows.bound, rows.unbound, rows.total], [2, 3, 5], 'bound and unbound count elements; an activity that is gone counts as unbound');
+  eq(rows.rows.map(x => x.state), ['unbound', 'stale', 'bound', 'unbound'], 'states per row (beam, column, pile, wall)');
+  ok(rows.rows.find(x => x.activity === 'GONE').state === 'stale', 'a binding to a removed activity is stale');
+  const net = { S: { 'BR-020': 2, 'BR-060': 7, M: 4 }, F: { 'BR-020': 7, 'BR-060': 10, M: 4 } };
+  eq([0, 2, 6, 7, 20].map(d => B.stateAt(acts[0], net, d)), ['notstarted', 'progress', 'progress', 'done', 'done'], 'an activity is not started before its start, in progress until its finish, done from the finish');
+  eq([3, 4].map(d => B.stateAt({ id: 'M', dur: 0 }, net, d)), ['notstarted', 'done'], 'a milestone is done on its day');
+  eq(B.stateAt({ id: 'none', dur: 3 }, net, 5), 'notstarted', 'an activity the CPM does not place is not started');
+  const f = B.fourD(B.bindRows(g.groups, { 'IfcPile|Bored pile A': 'BR-020' }, acts).rows, acts, net, 8);
+  eq(f.counts, { done: 2, progress: 0, notstarted: 0, unbound: 3 }, '4D at day 8: the bound pile group is done (2 elements), the rest unbound');
+  ok(B.fourD(B.bindRows(g.groups, {}, acts).rows, acts, net, 0).counts.unbound === 5, '4D with no binding: every element unbound');
+  const imex = await import('../src/i18n/ws/imex.js').then(m => m.default || m);
+  ok(['if_title', 'if_open', 'if_auto', 'if_intro', 'if_none', 'if_assumed', 'if_bad', 'if_big', 'if_tiles', 'xp_title', 'xp_intro', 'xp_tab_export', 'xp_tab_ifc'].every(k => imex.en['ws.imx.' + k] && imex.id['ws.imx.' + k]), 'EN + ID strings of the I-09 screens');
+}
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);
