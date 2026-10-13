@@ -98,3 +98,16 @@ select.c6-in { padding: 3px 2px; cursor: pointer; }
 .c6-in.carry::placeholder { color: var(--muted, #8A8264); opacity: 1; }
 .c6-in:focus-visible { outline: 2px solid var(--accent, #D9482B); outline-offset: 1px; }
 .c6-tbl td.c6-mono { white-space: nowrap; }
+/* F-04 NPV cash-flow fields dialog (F73) */
+.c6 { position: relative; }
+.c6-over { position: absolute; inset: 0; z-index: 20; background: rgba(20, 30, 26, .42); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.c6-dlg { background: var(--panel, #FBF7EE); border: 1px solid var(--c6-line); border-radius: 10px; width: min(640px, 100%); max-height: 100%; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0, 0, 0, .28); }
+.c6-dlg:focus-visible { outline: 2px solid var(--accent, #D9482B); }
+.c6-dlg-body { overflow: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.c6-dlg-ft { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-top: 1px solid var(--c6-line); background: var(--c6-card); border-radius: 0 0 10px 10px; }
+.c6-types { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.c6-ty { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border: 1px solid transparent; border-radius: 6px; cursor: default; }
+.c6-ty.on { background: #F1F7F2; border-color: #B9D2C2; }
+.c6-ty.off { opacity: .75; }
+.c6-ty .tc { width: 82px; font-weight: 700; }
+.c6-ty .tn { flex: 1; }

@@ -72,6 +72,33 @@ if (want('F-01')) {
   await pg.context().close();
 }
 
+// ---------------------------------------------------------------- F-04 NPV cash-flow fields dialog (F73)
+console.log('F-04 NPV type list');
+if (want('F-04')) {
+  const pg = await page(); await open(pg, 'F73');
+  const num = async (id) => parseFloat((await text(pg, tid(id))).replace(/[^\d.-]/g, ''));
+  const allNpv = await num('f73-val-npv');
+  ok(/all components/.test(await text(pg, tid('f73-nf-state'))), 'before: the chip says all components');
+  await pg.click(tid('f73-nf-open')); await pg.waitForSelector(tid('f73-nf'));
+  ok(await pg.getAttribute(tid('f73-nf'), 'role') === 'dialog', 'the dialog has role=dialog');
+  ok(await pg.isChecked(tid('f73-nf-type-COST')) && !(await pg.isDisabled(tid('f73-nf-type-COST'))), 'COST is the one applied type');
+  ok(await pg.isDisabled(tid('f73-nf-type-COMMON')) && /Not applied/.test(await text(pg, tid('f73-nf-types'))), 'the other types are greyed and say Not applied');
+  ok(/No field chosen/.test(await text(pg, tid('f73-nf-cmds'))), 'no tick: the commands box says every component is analysed');
+  await pg.click(tid('f73-nf-pick-REC')); await pg.waitForTimeout(150);
+  ok((await text(pg, tid('f73-nf-cmds'))) === 'PROJSETNPV (REC, COST);', 'ticking REC writes PROJSETNPV (REC, COST);');
+  const chosen = await num('f73-nf-pv-chosen'), all = await num('f73-nf-pv-all');
+  ok(Math.abs(all - allNpv) <= 1 && chosen !== all, 'preview: all components = the window NPV (' + all + '), REC alone differs (' + chosen + ')');
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
+  ok(!(await pg.isVisible(tid('f73-nf'))) && await app(pg, () => { const e = window.__wsApp.project.ext && window.__wsApp.project.ext.F73; return !e || !e.settings.npv || e.settings.npv.length === 0; }), 'Escape closes the dialog and saves nothing');
+  await pg.click(tid('f73-nf-open')); await pg.click(tid('f73-nf-pick-REC')); await pg.click(tid('f73-nf-apply')); await pg.waitForTimeout(400);
+  ok(!(await pg.isVisible(tid('f73-nf'))), 'Apply closes the dialog');
+  ok(await app(pg, () => JSON.stringify(window.__wsApp.project.ext.F73.settings.npv)) === '[{"code":"REC","type":"COST"}]', 'Apply writes settings.npv = REC / COST');
+  ok(Math.abs((await num('f73-val-npv')) - chosen) <= 1 && /Fields chosen: 1/.test(await text(pg, tid('f73-nf-state'))), 'the window NPV now equals the REC-only preview; the chip says Fields chosen: 1');
+  await pg.click(tid('f73-nf-open')); await pg.click(tid('f73-nf-pick-REC')); await pg.click(tid('f73-nf-apply')); await pg.waitForTimeout(400);
+  ok(Math.abs((await num('f73-val-npv')) - allNpv) <= 1, 'unticking everything restores the all-components NPV');
+  await pg.context().close();
+}
+
 console.log(errors.length ? 'page errors:\n  ' + errors.join('\n  ') : 'no page errors');
 if (errors.length) fails++;
 await browser.close();
