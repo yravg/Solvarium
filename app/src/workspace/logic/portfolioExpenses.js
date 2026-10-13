@@ -1,0 +1,112 @@
+// F-03 (F78 "Expenses by cost centre"): the cost centres of every programme member side by side. Pure; the window prints what this returns.
+//   readMemberCost(E, spec, loader)    one member: its CPM, cost calculation (F32) and cost centres (F58), or a failed row { status:'failed', error }
+//   expenses(reads, { basis, period }) the matrix: one row per centre code (components below), one column per member, Portfolio total, Share %, cash flow per period
+//   expensesCsv(view)                  the matrix as rows for csvOf (c06kit)
+// A failed member stays a column and is left out of every sum. Member dates are the ones each project has today (no programme levelling).
+// ASSUMED: centres of different members are matched by centre code; Share % is a spend centre over the spend centres' total (derived rows have none);
+// a member without a data date books nothing as Actual; a member with no saved cost data is read with the seeded cost model and the suggested centres plus a derived Total cost.
+import { makeCtx, bucketOf, bucketLabel, r2 } from './ctx.js';
+import { calcModel, normalizeModel } from './costModel.js';
+import { normalizeCentres, suggestCentres, addCentre, centreValues, centreOfLine } from './costCentres.js';
+import { dayNum } from './portfolio.js';
+
+export const BASES = ['planned', 'actual', 'total'];
+export const PERIODS = ['month', 'quarter'];
+const KIND = { month: 'monthly', quarter: 'quarterly' };
+
+/** Centres of a member: its saved F58 centres, else suggested ones with a derived Total cost over the base centres. */
+function centresOf(project, cmodel) {
+  const saved = normalizeCentres(project.ext && project.ext.F58);
+  if (saved.centres.length) return saved;
+  const s = suggestCentres(project, cmodel);
+  return addCentre(s, { code: 'TOT', name: 'Total cost', short: 'Tot', derived: s.centres.map(c => ({ centre: c.id, sign: 1 })) }).model;
+}
+
+export function readMemberCost(E, spec, loader) {
+  try {
+    const project = loader(spec), cpm = E.solveCPM(project);
+    if (!cpm || cpm.ok === false) throw new Error((cpm && cpm.error) || 'the schedule has a logic loop');
+    const startIso = spec.start || project.startDate || '2024-07-15', dd = spec.dataDate ? Math.max(0, dayNum(spec.dataDate) - dayNum(startIso)) : 0;
+    const p = { ...project, dataDate: dd }, cmodel = normalizeModel(project.ext && project.ext.F32, p), ctx = makeCtx(p, cpm, startIso);
+    return { status: 'ok', id: spec.id, name: spec.name || project.name, hasDd: dd > 0, dd, startIso, calc: calcModel(cmodel, ctx), cm: centresOf(project, cmodel) };
+  } catch (e) { return { status: 'failed', id: spec.id, name: spec.name, error: String((e && e.message) || e) }; }
+}
+
+const lineValue = (basis) => (l) => (basis === 'actual' ? l.actual : basis === 'planned' ? l.planned : l.total);
+const sum = (a) => a.reduce((s, v) => s + v, 0);
+
+/** Per base centre, then derived in dependency order: { [centreId]: Map(bucketKey -> money) } and the bucket start dates. */
+function centreSeries(r, basis, kind, from) {
+  const by = new Map(r.cm.centres.map(c => [c.id, c])), out = {};
+  for (const c of r.cm.centres) if (!c.derived) out[c.id] = new Map();
+  for (const l of r.calc.lines) {
+    const id = centreOfLine(r.cm.centres, l); if (!id) continue;
+    for (const [t, v] of l.daily) {
+      if (basis === 'actual' ? t >= r.dd : basis === 'planned' ? t < r.dd : false) continue;
+      const b = bucketOf(r.startIso, t, kind); from.set(b.key, b.from);
+      out[id].set(b.key, (out[id].get(b.key) || 0) + v);
+    }
+  }
+  const resolve = (c) => {
+    if (out[c.id]) return out[c.id];
+    const m = out[c.id] = new Map();
+    for (const p of c.derived || []) {
+      const src = by.get(p.centre); if (!src) continue;
+      for (const [k, v] of resolve(src)) m.set(k, (m.get(k) || 0) + (p.sign || 1) * v);
+    }
+    return m;
+  };
+  for (const c of r.cm.centres) resolve(c);
+  return out;
+}
+
+export function expenses(reads, o = {}) {
+  const basis = BASES.includes(o.basis) ? o.basis : 'total', period = PERIODS.includes(o.period) ? o.period : 'month', kind = KIND[period], lv = lineValue(basis);
+  const okr = reads.filter(r => r.status === 'ok');
+  const members = reads.map(r => ({ id: r.id, name: r.name, status: r.status, error: r.error || null, hasDd: r.status === 'ok' ? r.hasDd : false }));
+  const blank = { basis, period, members, rows: [], spendTotal: 0, series: null, empty: true, actualOff: okr.length > 0 && !okr.some(r => r.hasDd) };
+  if (!okr.length) return blank;
+
+  const rows = [], byCode = new Map();
+  const rowOf = (c) => {
+    let w = byCode.get(c.code);
+    if (!w) { w = { code: c.code, name: c.name, derived: !!c.derived, spend: !c.derived && c.incSpend !== false, cells: {}, total: 0, share: null, comps: [] }; byCode.set(c.code, w); rows.push(w); }
+    return w;
+  };
+  const compOf = (w, code, name) => { let c = w.comps.find(x => x.code === code); if (!c) { c = { code, name, cells: {}, total: 0 }; w.comps.push(c); } return c; };
+  for (const r of okr) {
+    const vals = centreValues({ ...r.calc, lines: r.calc.lines.map(l => ({ ...l, total: lv(l) })) }, r.cm);
+    const compName = new Map(r.calc.model.components.map(c => [c.id, c]));
+    for (const c of r.cm.centres) {
+      const w = rowOf(c); w.cells[r.id] = vals[c.id].value;
+      if (c.derived) continue;
+      const mine = new Map();
+      for (const l of r.calc.lines) if (centreOfLine(r.cm.centres, l) === c.id) mine.set(l.comp, (mine.get(l.comp) || 0) + lv(l));
+      for (const [id, v] of mine) { const k = compName.get(id) || { code: id, name: id }; compOf(w, k.code, k.name).cells[r.id] = v; }
+    }
+  }
+  rows.sort((a, b) => (a.derived ? 1 : 0) - (b.derived ? 1 : 0));
+  const ids = reads.map(r => r.id), fill = (cells) => { for (const r of reads) cells[r.id] = r.status === 'ok' ? cells[r.id] || 0 : null; return sum(ids.map(i => cells[i] || 0)); };
+  for (const w of rows) { w.total = fill(w.cells); for (const c of w.comps) c.total = fill(c.cells); }
+  const spendTotal = sum(rows.filter(w => w.spend).map(w => w.total));
+  for (const w of rows) if (w.spend && spendTotal) w.share = (w.total / spendTotal) * 100;
+
+  // cash flow per period: the last derived row (Cash flow), else the spend centres
+  const target = [...rows].reverse().find(w => w.derived) || null, from = new Map(), per = [];
+  for (const r of okr) {
+    const s = centreSeries(r, basis, kind, from), pick = target ? r.cm.centres.filter(c => c.code === target.code) : r.cm.centres.filter(c => !c.derived && c.incSpend !== false);
+    const m = new Map();
+    for (const c of pick) for (const [k, v] of s[c.id] || []) m.set(k, (m.get(k) || 0) + v);
+    per.push(m);
+  }
+  const keys = [...new Set(per.flatMap(m => [...m.keys()]))].sort();
+  const cols = keys.map(k => ({ key: k, from: from.get(k), label: bucketLabel({ key: k, from: from.get(k) }, kind) }));
+  const series = { code: target ? target.code : null, name: target ? target.name : null, cols, values: keys.map(k => sum(per.map(m => m.get(k) || 0))) };
+  return { basis, period, members, rows, spendTotal, series, empty: !rows.length, actualOff: blank.actualOff };
+}
+
+/** [header, ...one row per centre] for csvOf; a failed member is blank, not zero. */
+export function expensesCsv(view) {
+  return [['Centre', 'Name', ...view.members.map(m => m.name), 'Portfolio', 'Share %'],
+    ...view.rows.map(w => [w.code, w.name, ...view.members.map(m => (w.cells[m.id] == null ? '' : r2(w.cells[m.id]))), r2(w.total), w.share == null ? '' : Math.round(w.share * 10) / 10])];
+}

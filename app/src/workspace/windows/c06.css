@@ -128,3 +128,4 @@ select.c6-in { padding: 3px 2px; cursor: pointer; }
 .c6-tbl tbody th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 400; color: inherit; text-align: left; padding: 3px 6px; border-bottom: 1px solid rgba(0,0,0,.05); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c6-tbl tr.tot th[scope="row"] { font-weight: 700; background: var(--c6-soft); border-top: 1px solid var(--c6-line-2, #D8CDB8); }
 .c6-tbl tr.sub th[scope="row"] { color: #5C5640; font-size: 11.5px; }
+.c6-h { margin: 14px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #8A8264); font-weight: 700; }

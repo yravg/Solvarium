@@ -11,6 +11,9 @@ import { makeCtx, dayToIso } from '../src/workspace/logic/ctx.js';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
 import * as PV from '../src/workspace/logic/periodsView.js';
+import * as PX from '../src/workspace/logic/portfolioExpenses.js';
+import * as G from '../src/workspace/logic/costCentres.js';
+import { demoLoader, demoProgramme } from '../src/workspace/logic/portfolioDemo.js';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -186,6 +189,69 @@ const near = (a, b, m, tol = 1e-9) => { assert.ok(Math.abs(a - b) <= tol, (m || 
   eq(rc.fed, true, 'a material entry feeds the cost row'); eq(rc.codes, ['MAT'], 'and names the cost row');
   near(rc.costRow, fedCalc.components[matId].total, 'cost row = what the cost model booked for MAT', 0.01);
   near(rc.diff, rc.costRow - rc.materials, 'diff = cost row - material costs', 0.01);
+}
+
+// ============================================================ F-03 cost-centre expenses over a programme (F78)
+{
+  // each member carries the House A estimate (amounts, 5 centres, Total cost and Cash flow derived), scaled; the util member cannot be read
+  const SCALE = { depot: 1, road: 2, land: 0.5 }, dl = demoLoader(E);
+  const loader = (spec) => {
+    const p = dl(spec), k = SCALE[spec.id] || 1, cm = C.houseAModel();
+    cm.components = cm.components.map(c => (c.basis === 'amount' ? { ...c, quantity: c.quantity * k } : c));
+    return { ...p, ext: { F32: cm, F58: G.houseACentres(cm) } };
+  };
+  const prog = demoProgramme(), reads = prog.members.map(m => PX.readMemberCost(E, m, loader));
+  eq(reads.map(r => r.status), ['ok', 'ok', 'ok', 'failed'], 'three members read, the unreadable one stays a failed row');
+  ok(/checksum/.test(reads[3].error), 'the failed row keeps the reason');
+  const V = PX.expenses(reads, { basis: 'total', period: 'month' }), row = (c) => V.rows.find(r => r.code === c);
+  eq(V.members.map(m => m.status), ['ok', 'ok', 'ok', 'failed'], 'columns: failed member stays, flagged');
+  eq(V.rows.map(r => r.code), ['INV', 'OPE', 'DES', 'RES', 'FIN', 'CT', 'FC'], 'rows follow the centre order; derived rows last');
+  eq(V.rows.map(r => !!r.derived), [false, false, false, false, false, true, true], 'Total cost and Cash flow are flagged derived');
+  near(row('INV').cells.depot, 43600, 'depot Investimento = C1 + C2 (hand check)', 0.01);
+  near(row('INV').cells.road, 87200, 'road works are 2x', 0.01);
+  near(row('INV').cells.land, 21800, 'landscape is 0.5x', 0.01);
+  eq(row('INV').cells.util, null, 'a failed member has no figure in any row');
+  near(row('INV').total, 43600 * 3.5, 'portfolio total leaves the failed member out', 0.01);
+  near(row('CT').cells.depot, 51690, 'Total cost = INV + OPE + DES + RES (hand check)', 0.01);
+  near(row('FC').cells.depot, 51690 - 55000, 'Cash flow = Total cost + Financing', 0.01);
+  near(row('CT').total, 51690 * 3.5, 'derived total adds the members read', 0.01);
+  near(row('FC').total, (51690 - 55000) * 3.5, 'cash flow total', 0.01);
+  near(V.rows.filter(r => !r.derived && r.spend).reduce((s, r) => s + r.share, 0), 100, 'shares of the spend centres add to 100', 1e-6);
+  near(row('INV').share, 43600 / 51690 * 100, 'share = centre / spend total', 1e-6);
+  eq(row('CT').share, null, 'a derived row has no share');
+  eq(row('INV').comps.map(c => c.code), ['C1', 'C2'], 'a centre expands into its components');
+  near(row('INV').comps[0].cells.depot, 40100, 'component figure', 0.01);
+  eq(row('CT').comps, [], 'a derived row has no components');
+  // basis: Actual + Planned = Total; the data date splits it
+  const A = PX.expenses(reads, { basis: 'actual' }), P = PX.expenses(reads, { basis: 'planned' });
+  for (const c of ['INV', 'CT', 'FC']) near(A.rows.find(r => r.code === c).total + P.rows.find(r => r.code === c).total, row(c).total, 'Actual + Planned = Total, ' + c, 0.01);
+  ok(A.rows.find(r => r.code === 'INV').cells.depot > 0 && A.rows.find(r => r.code === 'INV').cells.depot < 43600, 'depot has money before its data date and after it');
+  eq(A.actualOff, false, 'Actual is available when members have a data date');
+  // a member with no data date books nothing as Actual
+  const noDd = prog.members.map(m => (m.id === 'land' ? { ...m, dataDate: null } : m)).map(m => PX.readMemberCost(E, m, loader));
+  eq(noDd[2].hasDd, false, 'land has no data date'); eq(PX.expenses(noDd, { basis: 'actual' }).rows[0].cells.land, 0, 'no data date: nothing actual');
+  near(PX.expenses(noDd, { basis: 'planned' }).rows[0].cells.land, 21800, 'no data date: all planned');
+  const none = PX.expenses(prog.members.map(m => ({ ...m, dataDate: null })).map(m => PX.readMemberCost(E, m, loader)), { basis: 'total' });
+  eq(none.actualOff, true, 'no member has a data date: Actual is off');
+  // cash flow per period: the series adds up to the Cash flow row, months and quarters
+  const sum = (a) => a.reduce((s, v) => s + v, 0);
+  eq(V.series.code, 'FC', 'the chart follows the last derived row');
+  near(sum(V.series.values), row('FC').total, 'monthly cash flow adds up to the row total', 0.01);
+  const Q = PX.expenses(reads, { basis: 'total', period: 'quarter' });
+  near(sum(Q.series.values), row('FC').total, 'quarterly cash flow adds up to the row total', 0.01);
+  ok(Q.series.cols.length < V.series.cols.length, 'quarters are fewer than months');
+  eq(V.series.cols[0].key, '2024-07', 'first month is the earliest member start');
+  // all members failed / no programme
+  const bad = PX.expenses([reads[3]], {}); eq(bad.rows, [], 'only failed members: no rows'); eq(bad.empty, true, 'and the view says empty');
+  eq(PX.expenses([], {}).empty, true, 'no members: empty');
+  // members without any cost data fall back to the seeded model and suggested centres
+  const plain = PX.expenses(prog.members.slice(0, 2).map(m => PX.readMemberCost(E, m, dl)), { basis: 'total' });
+  ok(plain.rows.some(r => r.code === 'TOT' && r.derived) && plain.rows.find(r => r.code === 'TOT').total > 0, 'no cost data: suggested centres plus a derived Total cost');
+  // csv
+  const rows = PX.expensesCsv(V);
+  eq(rows[0], ['Centre', 'Name', 'Riverside Depot', 'Riverside Road works', 'Riverside Landscape', 'Riverside Utilities', 'Portfolio', 'Share %'], 'csv header');
+  eq(rows[rows.length - 1].slice(0, 2), ['FC', 'Fluxo de Caixa'], 'csv ends on the last derived row');
+  eq(rows[1][5], '', 'csv: a failed member is blank, not zero');
 }
 
 console.log('ws-finui: ' + n + ' checks ok');

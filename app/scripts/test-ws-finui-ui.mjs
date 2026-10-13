@@ -160,6 +160,59 @@ if (want('F-02')) {
   await pm.context().close();
 }
 
+// ---------------------------------------------------------------- F-03 expenses by cost centre over a programme (F78)
+console.log('F-03 cost-centre expenses');
+if (want('F-03')) {
+  const pg = await page(); await open(pg, 'F78');
+  const money = (v) => parseFloat(String(v).replace(/[^\d.-]/g, ''));
+  ok(await pg.isVisible(tid('f78-empty')) && await pg.isDisabled(tid('f78-csv')), 'no programme: the empty state offers the portfolio, no CSV');
+  await pg.click(tid('f78-open-portfolio')).catch(() => {});
+  await app(pg, async () => { const D = await import('/src/workspace/logic/portfolioDemo.js'); window.__wsApi.setExt('F75', { prog: D.demoProgramme() }, 'Load demo'); });
+  await pg.waitForSelector(tid('f78-table'), { timeout: 10000 });
+  ok(/Not levelled/.test(await text(pg, tid('f78-not-levelled'))), 'chip: Not levelled');
+  ok(/Riverside programme/.test(await text(pg, tid('f78-programme'))) && /4 members/.test(await text(pg, '.c6-sub')), 'programme and member count in the header');
+  ok(/checksum/.test(await text(pg, tid('f78-failed-util'))) && /Left out of every total/.test(await text(pg, tid('f78-failed-util'))), 'the unreadable member is a red alert and stays a column');
+  ok(/not read/.test(await text(pg, tid('f78-col-util'))), 'its column says not read');
+  ok(await pg.isVisible(tid('f78-derived-TOT')), 'Total cost is a derived row');
+  const cells = [];
+  for (const id of ['depot', 'road', 'land']) cells.push(money(await text(pg, tid('f78-cell-TOT-' + id))));
+  const tot = money(await text(pg, tid('f78-total-TOT')));
+  ok(cells.every(v => v > 0) && Math.abs(cells.reduce((a, b) => a + b, 0) - tot) <= 2, 'Portfolio total ' + tot + ' = the three members read ' + cells.join(' + '));
+  ok(/–/.test(await text(pg, tid('f78-cell-TOT-util'))), 'the failed member shows no figure');
+  // expand a centre into its components
+  ok(!(await pg.isVisible('[data-testid^="f78-comp-"]')), 'components start closed');
+  await pg.click(tid('f78-twist-PRE')); ok(await pg.isVisible('[data-testid^="f78-comp-PRE-"]'), 'a centre expands into its components');
+  ok((await pg.getAttribute(tid('f78-twist-PRE'), 'aria-expanded')) === 'true', 'the expander says it is open');
+  // basis: Actual + Planned = Total
+  ok(!(await pg.isDisabled(tid('f78-basis-actual'))), 'members have data dates: Actual is enabled');
+  await pg.click(tid('f78-basis-actual')); await pg.waitForTimeout(200); const act = money(await text(pg, tid('f78-total-TOT')));
+  await pg.click(tid('f78-basis-planned')); await pg.waitForTimeout(200); const pla = money(await text(pg, tid('f78-total-TOT')));
+  ok(Math.abs(act + pla - tot) <= 2 && act > 0 && pla > 0, 'Actual ' + act + ' + Planned ' + pla + ' = Total ' + tot);
+  await pg.click(tid('f78-basis-total'));
+  // period toggle changes the chart
+  ok(/per month/i.test(await text(pg, tid('f78-chart-title'))) && await pg.isVisible(tid('f78-chart')), 'cash-flow chart per month');
+  await pg.click(tid('f78-period-quarter')); await pg.waitForTimeout(200);
+  ok(/per quarter/i.test(await text(pg, tid('f78-chart-title'))) && /Q\d/.test(await text(pg, tid('f78-chart'))), 'quarters relabel the chart');
+  const dl = pg.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+  await pg.click(tid('f78-csv')); const d = await dl;
+  ok(!!d && /expenses-by-centre-total-quarter/.test(d.suggestedFilename()), 'Export CSV downloads the matrix' + (d ? ' (' + d.suggestedFilename() + ')' : ''));
+  // other views stay reachable
+  await pg.click(tid('f78-tab-period')); await pg.waitForTimeout(500);
+  ok(await pg.locator('.c6').count() >= 1, 'By project and Per period open the existing windows');
+  await pg.context().close();
+
+  // no data dates anywhere: Actual is off and says why
+  const pn = await page(); await open(pn, 'F78');
+  await app(pn, async () => { const D = await import('/src/workspace/logic/portfolioDemo.js'); const p = D.demoProgramme(); p.members = p.members.map(m => ({ ...m, dataDate: null })); window.__wsApi.setExt('F75', { prog: p }, 'Load demo'); });
+  await pn.waitForSelector(tid('f78-table'), { timeout: 10000 });
+  ok(await pn.isDisabled(tid('f78-basis-actual')) && /no member has a data date/.test(await text(pn, tid('f78-actual-off'))), 'no data date on any member: Actual is disabled and says why');
+  // only a failed member: nothing to add up
+  await app(pn, async () => { const D = await import('/src/workspace/logic/portfolioDemo.js'); const p = D.demoProgramme(); p.members = p.members.filter(m => m.id === 'util'); window.__wsApi.setExt('F75', { prog: p }, 'Only failed'); });
+  await pn.waitForSelector(tid('f78-no-data'), { timeout: 10000 });
+  ok(await pn.isDisabled(tid('f78-csv')) && await pn.isVisible(tid('f78-failed-util')), 'only a failed member: the reason shows, nothing is added up, no CSV');
+  await pn.context().close();
+}
+
 console.log(errors.length ? 'page errors:\n  ' + errors.join('\n  ') : 'no page errors');
 if (errors.length) fails++;
 await browser.close();
