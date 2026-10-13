@@ -43,7 +43,7 @@ Options: the row's `PROJSETSCHED` line (TYPE, PRIOR field, ORDERASC, PRIOROPER; 
 | CPMV2 | 4 | 0 | 3 | 1 |
 | ALL | 323 | 149 | 76 | 98 |
 
-Skipped (98): 76 `v26_material` duplicate rows (raw export identical to the original row, only a time-phased cost/material report is added),
+Skipped (98): 76 `v26_material` duplicate rows (verified: raw tables byte-identical to the original row except proj.txt path/timestamps; only a time-phased cost/material report is added),
 17 OPTIM/OPTIMPLUS runs (cause c: a heuristic search the export cannot express, the pack rates it closeness only), 4 `as_imported`/`as_stored`
 (no calculation run), 1 run that could not be made.
 
@@ -117,6 +117,8 @@ Open for the next session: the engine books both members of a skill pool whose r
 Note for the bridge group: `bridge_noreslinks` (rsc_adv_prior, rsc_std_prior, rsc_stored) goes from 198 to 200 diffs with this branch. All three were mismatched before and stay so; the first diffs of activity 1.2.1 moved closer to Spider (AlapStart 2023-10-21, was 2023-11-23, expected 2023-09-19). No row went from exact to non-exact. `npm run test:spider-parity` rewrites the tracked `app/bench/spider-parity.json`: do not commit it. `test:safe` (empty catch blocks 187 > 185) and `test:dead` (server/node_modules junction) fail for reasons outside this branch.
 
 Material / funding limits: the engine derives them from the file (`analysis/parity/spiderLimits.js`, option `fileLimits` = the MAT / TOTALCOST / COST flags of the run, which the file does not keep; the harness passes them for v26 runs only). ASSUMED, no probe shows it: a Fix consumer leads its supply by 2 s (MAT02 only); a supplier that resource levelling pushes later supplies at its levelled start and is placed before its consumer (all probe suppliers are free milestones); a consumption with no supply at all is not a limit (no levelled probe has one).
+
+Dispatch order with limits (ASSUMED, COMBO02 `rescost`/`resmatcost` only): with a limit and an AlapStart list, the priority list is the late start of a resource-only levelling (limits off), not the unlimited CPM late start. Evidence: COMBO02 CPM late start puts C first and the engine let C take the whole funding; Spider starts A and B and holds C, and the A, C, B order reproduces every A/B/C/D Start, Finish and delay reason. Not documented by Spider; the same idea may explain some Bridge `noprior` mismatches (told parity-fix-bridge). Still open on COMBO02: F2/S2 AlapStart and Reserv (expected F2 late 01/29 and Reserv 8) and a 2 s lead that leaks into S2 late dates (08:00:02 against 08:00), and the delay reason of A in `resmatcost`.
 
 ## Real exports to the second (probe-realexp)
 
