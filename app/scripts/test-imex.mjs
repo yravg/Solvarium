@@ -211,5 +211,70 @@ console.log('Part I-03: import from text');
   ok(need.every(k => imex.en[k] && imex.id[k]), 'EN + ID strings of the dialog');
 }
 
+// =============================================================================================================== I-04
+console.log('Part I-04: MSP UID key, WBS to code, re-import summary');
+{
+  const M = await import('../src/workspace/logic/mspMatch.js');
+  const { mspxmlToProject } = await import('../src/io/mspxml.js');
+  const { mspUserData } = await import('../src/workspace/logic/importWizard.js');
+  const task = (uid, name, wbs, lvl, sum, pred) => '<Task><UID>' + uid + '</UID><ID>' + uid + '</ID><Name>' + name + '</Name><Type>0</Type><IsNull>0</IsNull><WBS>' + wbs + '</WBS><OutlineNumber>' + wbs + '</OutlineNumber><OutlineLevel>' + lvl + '</OutlineLevel><Summary>' + sum + '</Summary>'
+    + (sum ? '' : '<Duration>PT40H0M0S</Duration>') + (pred ? '<PredecessorLink><PredecessorUID>' + pred + '</PredecessorUID><Type>1</Type><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>' : '') + '</Task>';
+  const xml = (tasks) => '<?xml version="1.0"?><Project xmlns="http://schemas.microsoft.com/project"><SaveVersion>14</SaveVersion><Name>Synth</Name><StartDate>2026-01-05T08:00:00</StartDate><Tasks>' + task(0, 'Synth', '0', 0, 1) + tasks + '</Tasks></Project>';
+  const load = (tasks) => { const r = mspxmlToProject(xml(tasks)), ud = mspUserData(r.px, r.meta.taskIdMap || {}); r.project.ext = { ...(r.project.ext || {}), F16: ud }; return { project: r.project, userData: ud, counts: { activities: r.project.activities.length }, name: 'f.xml' }; };
+  // v1: UID 11 Pile A (1.1.1), 12 Pile B (1.1.2), 13 Deck (1.2), 14 Parapet (1.3); Parapet leaves in v2
+  const v1 = load(task(1, 'Civil', '1', 1, 1) + task(2, 'Piling', '1.1', 2, 1) + task(11, 'Pile A', '1.1.1', 3, 0) + task(12, 'Pile B', '1.1.2', 3, 0, 11) + task(13, 'Deck', '1.2', 2, 0, 12) + task(14, 'Parapet', '1.3', 2, 0, 13));
+  // v2: a task inserted under Piling renumbers what follows it; UID 12 is renamed; UID 15 is new; UID 14 is gone
+  const v2 = load(task(1, 'Civil', '1', 1, 1) + task(2, 'Piling', '1.1', 2, 1) + task(11, 'Pile A', '1.1.1', 3, 0) + task(15, 'Test pile', '1.1.2', 3, 0, 11) + task(12, 'Pile B revised', '1.1.3', 3, 0, 15) + task(13, 'Deck', '1.2', 2, 0, 12));
+  const cur = v1.project;
+  eq(cur.activities.map(a => a.id), ['1.1.1', '1.1.2', '1.2', '1.3'], 'v1: activity ids are the MSP WBS codes');
+  eq(M.openUids(cur), { '1.1.1': '11', '1.1.2': '12', '1.2': '13', '1.3': '14' }, 'the open schedule carries the UIDs of the first import');
+
+  const byId = M.matchPlan(cur, v2.project, 'id', v2.userData.uids);
+  eq([byId.counts.matched, byId.counts.new, byId.counts.absent], [3, 1, 1], 'key Activity ID: 1.1.2 now means another task, so ids tie wrong tasks (3 matched by id, 1 new, 1 absent)');
+  ok(byId.rows.find(r => r.act === '1.1.2').state === 'matched' && byId.rows.find(r => r.act === '1.1.2').reason === 'name', 'key Activity ID: the wrong tie shows as a name conflict');
+
+  const pu = M.matchPlan(cur, v2.project, 'uid', v2.userData.uids);
+  eq([pu.counts.matched, pu.counts.new, pu.counts.absent], [3, 1, 1], 'key UID: 3 matched, 1 new, 1 absent');
+  ok(pu.counts.conflicts === 2, 'key UID: 2 conflicts (the renamed task, and the new task whose id is held by a matched one)');
+  const t12 = pu.rows.find(r => r.uid === '12'), t15 = pu.rows.find(r => r.uid === '15');
+  ok(t12.state === 'matched' && t12.target === '1.1.2' && t12.reason === 'name' && t12.curName === 'Pile B', 'UID 12 keeps the open id 1.1.2 although the file now says 1.1.3, and the name differs');
+  ok(t15.state === 'new' && t15.reason === 'id' && t15.target === '1.1.2~2', 'UID 15 is new but the file gives it id 1.1.2, which UID 12 holds: it gets a free suffix');
+  eq(pu.absent, ['1.3'], 'the Parapet is in the project, not in the file');
+
+  const nm = M.matchPlan(cur, v2.project, 'name', v2.userData.uids);
+  eq([nm.counts.matched, nm.counts.new, nm.counts.absent], [2, 2, 2], 'key Name + WBS: the renamed and the inserted task are not matched, so Pile B is absent');
+  const none = M.matchPlan({ ...cur, ext: {} }, v2.project, 'uid', v2.userData.uids);
+  eq([none.counts.matched, none.counts.new], [0, 4], 'key UID on an open schedule with no UIDs matches nothing');
+  const dup = load(task(21, 'Same', '1', 1, 0) + task(22, 'Same', '2', 1, 0));
+  const dp = M.matchPlan({ ...dup.project, activities: dup.project.activities.map(a => ({ ...a, wbs: '' })) }, { ...dup.project, activities: dup.project.activities.map(a => ({ ...a, wbs: '' })) }, 'name', dup.userData.uids);
+  ok(dp.counts.conflicts >= 1 && dp.rows.some(r => r.reason === 'dup-open'), 'two open activities with one name + WBS key: a duplicate-key conflict, not a silent pick');
+
+  const full = M.applyMatch(v2, cur, pu, { keepNames: false, uid: { on: true }, wbs: { on: true, set: 'WBS-MSP', sep: '.', levels: 0 } });
+  const P = full.A.project;
+  eq(P.activities.map(a => a.id).sort(), ['1.1.1', '1.1.2', '1.1.2~2', '1.2', '1.3'], 'applied: renumbered to the open ids, the absent activity kept');
+  eq(P.activities.find(a => a.id === '1.1.2').name, 'Pile B revised', 'the name follows the file');
+  eq(P.activities.find(a => a.id === '1.1.2').preds.map(l => l.id), ['1.1.2~2'], 'links follow the renumbering (UID 12 now follows the new test pile)');
+  eq(P.activities.find(a => a.id === '1.2').preds.map(l => l.id), ['1.1.2'], 'the Deck still follows UID 12');
+  eq(P.activities.find(a => a.id === '1.3').preds.map(l => l.id), ['1.2'], 'the kept Parapet keeps its link to the Deck');
+  eq(P.ext.F49.values['1.3'].MSP_STATUS, 'not in file', 'the kept activity is flagged in the user field MSP_STATUS');
+  eq([P.ext.F49.values['1.1.2'].MSP_UID, P.ext.F49.values['1.1.2~2'].MSP_UID, P.ext.F49.values['1.3'].MSP_UID], ['12', '15', '14'], 'the UID is stored in the user field MSP_UID (kept activity: its old UID)');
+  eq(P.ext.F16.uids['1.1.2'], '12', 'ext.F16.uids follows the renumbering');
+  eq([P.ext.F16.codes['1.1.1']['WBS-MSP'], P.ext.F16.codes['1.2']['WBS-MSP']], ['1.1', '1'], 'WBS code set: the summary path of each activity (dotted codes are not joined twice)');
+  eq(P.ext.F16.codeTypes.find(t => t.name === 'WBS-MSP').values.slice().sort(), ['1', '1.1'], 'the code set lists its values');
+  ok(!cur.ext || !cur.ext.F49 || !JSON.stringify(cur.ext.F49).includes('MSP_STATUS'), 'the open project is not touched');
+  const keepNm = M.applyMatch(v2, cur, pu, { keepNames: true });
+  eq(keepNm.A.project.activities.find(a => a.id === '1.1.2').name, 'Pile B', 'Keep project names: the name stays');
+  const idKey = M.applyMatch(v2, cur, byId, {});
+  eq(idKey.A.project.activities.map(a => a.id), v2.project.activities.map(a => a.id), 'key Activity ID: no renumbering and no kept activities (today)');
+  ok(!idKey.A.project.ext.F49, 'key Activity ID with no options adds no user field');
+  eq(M.wbsCode({ wbs: 'A / B / C' }, 2, '-'), 'A-B', 'a code that is not dotted joins the levels with the separator');
+  eq(M.wbsCode({ wbs: '1 / 1.1 / 1.1.4' }, 2, '.'), '1.1', 'levels limits the path');
+  eq(M.wbsCode({ wbs: '' }, 0, '.'), '', 'no summary path, no code');
+  eq(M.wbsDepth(v2.project.activities), 2, 'depth of the summary path');
+  const need = ['ws.imx.mm_h1', 'ws.imx.mm_k_id', 'ws.imx.mm_k_uid', 'ws.imx.mm_k_name', 'ws.imx.mm_h2', 'ws.imx.mm_h3', 'ws.imx.mm_matched', 'ws.imx.mm_new', 'ws.imx.mm_absent', 'ws.imx.mm_conflicts', 'ws.imx.mm_no_uid'];
+  const imex = await import('../src/i18n/ws/imex.js').then(m => m.default || m);
+  ok(need.every(k => imex.en[k] && imex.id[k]), 'EN + ID strings of the MSP match card');
+}
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);
