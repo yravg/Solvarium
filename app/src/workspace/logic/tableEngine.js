@@ -285,7 +285,10 @@ export function catalog(view, project, ctx = {}) {
   ];
   if (view === 'materialSets') return [
     F('code', 'Code', 'Code', 'primary', 'text', { editable: true, w: 70, frozen: true }), F('name', 'Material set', 'Name', 'primary', 'text', { editable: true, w: 200, frozen: true }),
-    F('members', 'Materials', 'Members', 'materials', 'text', { w: 220 }), F('count', 'Count', 'MemberCount', 'materials', 'number', { w: 60 }), F('cost', 'Cost', 'CostPlan', 'materials', 'money', { w: 90 }),
+    F('members', 'Materials', 'Members', 'materials', 'text', { w: 220 }), F('count', 'Items', 'MemberCount', 'materials', 'number', { w: 60 }), F('cost', 'Cost', 'CostPlan', 'materials', 'money', { w: 90 }),
+    // T-02: contents = "name per-unit-quantity, ..." (edited as text or in the Edit contents popover), used by = activities that book the set, unit cost = one unit of the set at the material prices
+    F('contents', 'Contents', 'Contents', 'materials', 'text', { editable: true, w: 240 }), F('usedBy', 'Used by', 'UsedBy', 'materials', 'text', { w: 100 }),
+    F('unitCost', 'Unit cost', 'UnitCost', 'materials', 'money', { w: 90, dec: 2 }),
   ];
   if (view === 'users') {
     const txt = (key, name, alt, w) => F(key, name, alt, 'primary', 'text', { editable: true, w });
@@ -359,8 +362,11 @@ export function rowsOf(view, project, ctx = {}) {
     const sum = k ? new Map(MT.summarize(k.mats, k.cx).map(r => [r.id, r])) : new Map();
     if (view === 'materialSets') {
       const mm = MT.normalizeMaterials(ext.F59), codeOf = (id) => (mm.materials.find(x => x.id === id) || {}).code || id;
+      const nameOf = (id) => (mm.materials.find(x => x.id === id) || {}).name || codeOf(id), priceOf = (id) => (mm.materials.find(x => x.id === id) || {}).price || 0;
+      const users = (id) => { if (!k) return null; const acts = new Set(); for (const e of mm.entries) if (e.mat === id) for (const v of MT.entryEvents(mm, k.cx, e)) acts.add(v.act); return acts.size + (acts.size === 1 ? ' activity' : ' activities'); };
       return mm.sets.map(s => { const ms = Array.isArray(s.members) ? s.members : [];
-        return { id: s.id, code: s.code, name: s.name, members: ms.map(codeOf).join(', '), count: ms.length, cost: k ? ms.reduce((t, id) => t + ((sum.get(id) || {}).cost || 0), 0) : null }; });
+        return { id: s.id, code: s.code, name: s.name, members: ms.map(codeOf).join(', '), count: ms.length, cost: k ? ms.reduce((t, id) => t + ((sum.get(id) || {}).cost || 0), 0) : null,
+          contents: ms.map(id => nameOf(id) + ' ' + MT.setQty(s, id).toFixed(2)).join(', '), usedBy: users(s.id), unitCost: ms.reduce((t, id) => t + MT.setQty(s, id) * priceOf(id), 0) }; });
     }
     return MT.normalizeMaterials(ext.F59).materials.map(m => { const r = sum.get(m.id);
       return { id: m.id, code: m.code, name: m.name, unit: m.unit, type: m.type, opening: m.opening, price: m.price, consumption: r ? r.consumption : null, supply: r ? r.supply : null, cost: r ? r.cost : null, deficit: r ? r.deficit : null, flag: m.flag || '' }; });
@@ -381,7 +387,7 @@ export function formatValue(field, v, ctx = {}) {
   if (field.uf) return ufDisplay(field.uf, v);
   if (field.type === 'date') return ctx.fmtDay ? ctx.fmtDay(v) : isoOf(v, ctx.day0 || 0);
   if (field.type === 'bool') return v ? 'Yes' : 'No';
-  if (field.type === 'money') return (ctx.currency || '') + Math.round(v).toLocaleString('en-GB');
+  if (field.type === 'money') return (ctx.currency || '') + (field.dec ? v.toLocaleString('en-GB', { minimumFractionDigits: field.dec, maximumFractionDigits: field.dec }) : Math.round(v).toLocaleString('en-GB'));
   if (typeof v === 'number') return String(Math.round(v * 100) / 100);
   if (field.type === 'enum' && field.options) { const o = field.options.find(x => String(x.value) === String(v)); return o ? (field.key === 'cal' ? String(v) : o.label) : String(v); }
   return String(v);
@@ -461,6 +467,28 @@ function editUserRow(project, rowId, key, t, ctx) {
   return r.ok ? { project: withExt(project, 'F74', { ...project.ext.F74, org: r.org }), error: '' } : fail(r.error);
 }
 
+/** "Asphalt 1.00, Bitumen 0.06" -> [{ mat, qty }]: a material by name or code, then its quantity per unit of the set (no number = 1). Names with a comma cannot be typed here (use the Edit contents popover). */
+export function parseContents(model, text) {
+  const items = [];
+  const find = (label) => model.materials.find(x => x.name.toLowerCase() === label || x.code.toLowerCase() === label);
+  for (const part of String(text).split(',').map(x => x.trim()).filter(Boolean)) {
+    const whole = find(part.toLowerCase()), m = /^(.*\S)\s+(\S+)$/.exec(part), mat = whole || (m && find(m[1].toLowerCase()));
+    if (!mat) return { error: 'No material named ' + part };
+    items.push({ mat: mat.id, qty: whole ? 1 : m[2] });
+  }
+  return { items };
+}
+/** Set a kit's contents from the popover: [{ mat, qty }] in one go. */
+export function setSetContents(project, setId, items) {
+  const r = MT.setContents(MT.normalizeMaterials((project.ext || {}).F59), setId, items);
+  return r.ok ? { project: withExt(project, 'F59', r.model), error: '' } : { project, error: r.error };
+}
+/** A new empty set (code and name = its id, like the F59 window): the Add set button of the empty state. */
+export function addSetRow(project) {
+  const r = MT.sets.add(MT.normalizeMaterials((project.ext || {}).F59), {});
+  return r.ok ? { project: withExt(project, 'F59', r.model), id: r.id, error: '' } : { project, error: r.error };
+}
+
 // A cost-table cell goes through the model's own update function, so the table refuses what the F32 / F58 / F59 windows refuse; the whole model is written back.
 function editCostRow(view, project, rowId, key, t, ctx) {
   const fail = (error) => ({ project, error });
@@ -475,7 +503,7 @@ function editCostRow(view, project, rowId, key, t, ctx) {
   let id, r;
   if (view === 'costComponents') { id = 'F32'; r = CM.updateComponent(CM.normalizeModel(ext.F32, project), rowId, { [key]: val }); }
   else if (view === 'costCentres') { id = 'F58'; r = CC.updateCentre(CC.normalizeCentres(ext.F58), rowId, key === 'mode' ? { ignoreUnitCost: /^i/i.test(t) } : { [key]: val }); }
-  else if (view === 'materialSets') { id = 'F59'; r = MT.sets.update(MT.normalizeMaterials(ext.F59), rowId, { [key]: val }); }
+  else if (view === 'materialSets') { id = 'F59'; const mm = MT.normalizeMaterials(ext.F59); if (key === 'contents') { const it = parseContents(mm, t); if (it.error) return fail(it.error); r = MT.setContents(mm, rowId, it.items); } else r = MT.sets.update(mm, rowId, { [key]: val }); }
   else { id = 'F59'; r = MT.updateMaterial(MT.normalizeMaterials(ext.F59), rowId, { [key]: val }); }
   return r.ok ? { project: withExt(project, id, r.model), error: '' } : fail(r.error);
 }
@@ -559,7 +587,7 @@ export const DEFAULT_COLS = {
   costComponents: ['code', 'name', 'basis', 'unitCost', 'quantity', 'discount', 'formula', 'planned', 'actual', 'total', 'qty', 'formulaTotal'],
   costCentres: ['code', 'name', 'incSpend', 'incProfit', 'mode', 'members', 'derived', 'value', 'qty', 'formulaTotal', 'shown'],
   materials: ['code', 'name', 'unit', 'type', 'opening', 'price', 'consumption', 'supply', 'cost', 'deficit'],
-  materialSets: ['code', 'name', 'members', 'count', 'cost'],
+  materialSets: ['code', 'name', 'contents', 'count', 'usedBy', 'unitCost'],
   users: ['id', 'name', 'role', 'email', 'folder', 'notify', 'sendWhole', 'remote', 'openPortfolio', 'lastSent', 'lastReceived'],
   project: ['name', 'npv', 'irr', 'mirr', 'probTerm'],
 };

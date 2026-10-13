@@ -186,6 +186,7 @@
     "test:table-generic": "node scripts/test-table-generic.mjs",
     "test:oper-fields": "node scripts/test-oper-fields.mjs",
     "test:table-generic-ui": "node scripts/test-table-generic-ui.mjs",
+    "test:table-sets-ui": "node scripts/test-table-sets-ui.mjs",
     "test:ws-c02": "node scripts/test-ws-c02.mjs",
     "test:ws-c02-ui": "node scripts/test-ws-c02-ui.mjs",
     "test:parity-structs": "node scripts/test-parity-structs.mjs",
