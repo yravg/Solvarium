@@ -43,8 +43,19 @@ export function modelTables(project) {
     put('cost', comps.map((c) => ({ Code: c.code, Name: c.name, Cost: c.unitCost, ByFormula: yn(c.spiderByFormula), Discount: nz(c.npvRate), f_Capital: c.capital ? 'Yes' : '', f_CalcOvertime: yn(c.calcOvertime !== false), f_UseInSched: yn(c.sched), f_UseInRisk: yn(c.risk) })));
     const entry = (e, extra) => ({ ...extra, CostCode: code.get(e.comp), Hour: e.hour == null ? '' : s(e.hour), Fix: nz(e.fix) });
     const ok = (e) => code.has(e.comp) && (nz(e.fix) !== '' || e.hour != null);
-    put('oper_cost', F32.entries.filter((e) => e.kind === 'activity' && ok(e)).map((e) => entry(e, { OperCode: e.obj })));
-    put('assign_cost', F32.entries.filter((e) => e.kind === 'assignment' && ok(e)).map((e) => { const [o, r] = String(e.obj).split('|'); return entry(e, { OperCode: o, ResCode: r }); }));
+    const opers = F32.entries.filter((e) => e.kind === 'activity' && ok(e)).map((e) => entry(e, { OperCode: e.obj }));
+    const assigns = F32.entries.filter((e) => e.kind === 'assignment' && ok(e)).map((e) => { const [o, r] = String(e.obj).split('|'); return entry(e, { OperCode: o, ResCode: r }); });
+    // Calculated rows: Spider lists an (activity, cost) row and an (activity, resource, cost) row for every assignment of a resource that has a cost rate (res_cost),
+    // input columns blank (real exports COST03_per_hour, COST04_res_cost_financing; the other 34 v26 probes have no rated assignment). Plan / Total stay out:
+    // rate x workload is exact on those probes and on Thesis_Bridge but not on 1km_road / FinMat (other cost parts on the same row), so it is not derivable here.
+    // ASSUMED: every assignment (units > 0) of a rated resource is listed, a zero-duration one included (no probe has one).
+    const haveO = new Set(opers.map((r) => r.OperCode + '|' + r.CostCode)), haveA = new Set(assigns.map((r) => r.OperCode + '|' + r.ResCode + '|' + r.CostCode));
+    for (const a of (project && project.activities) || []) for (const [rid, u] of Object.entries(a.req || {})) if (u > 0) for (const c of ((F17 && F17.res && F17.res[rid]) || {}).costs || []) {
+      const cc = code.get(c.comp); if (!cc || c.perHour == null || c.perHour === '') continue;
+      if (!haveO.has(a.id + '|' + cc)) { haveO.add(a.id + '|' + cc); opers.push({ OperCode: a.id, CostCode: cc, Hour: '', Fix: '' }); }
+      if (!haveA.has(a.id + '|' + rid + '|' + cc)) { haveA.add(a.id + '|' + rid + '|' + cc); assigns.push({ OperCode: a.id, ResCode: rid, CostCode: cc, Hour: '', Fix: '' }); }
+    }
+    put('oper_cost', opers); put('assign_cost', assigns);
   }
   if (F17 && F17.res) put('res_cost', Object.entries(F17.res).flatMap(([rid, v]) => (v.costs || []).filter((c) => code.has(c.comp)).map((c) => ({ ResCode: rid, CostCode: code.get(c.comp), Hour: c.perHour }))));
 
