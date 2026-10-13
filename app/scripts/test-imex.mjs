@@ -168,5 +168,48 @@ console.log('Part I-08: F36 category rail and per-row reference books');
   ok(need.every(k => imex.en[k] && imex.id[k]), 'EN + ID strings of the rail and the book table');
 }
 
+console.log('Part I-03: import from text');
+{
+  const T = await import('../src/workspace/logic/importText.js');
+  const { default: imex } = await import('../src/i18n/ws/imex.js');
+  const base = E.buildFromSMText(readFileSync(join(app, 'public/uploads/j30.sm/j3010_1.sm'), 'utf8'), 'Fixture');
+  const res0 = (base.resources || [])[0].id, day0 = Date.UTC(2026, 9, 12), ctx = { E, day0 };
+  const exist = base.activities[2].id;
+  const text = ['Code\tTask\tDur\tStart\tPred\tRes', 'BR-010\tSite mobilisation\t5\t04/01/27\t\t' + res0, 'BR-020\tBored piling\t12\t11/01/27\tBR-010\t' + res0, exist + '\tRenamed\t6\t\t\t',
+    'BR-040\tAbutment wall\t8\t04/02/27\tBR-020FS+2\t', 'BR-050\tGirder launching\t6\t31/13/27\tBR-040\t' + res0, 'BR-060\tDeck slab\t8\t17/02/27\tNOPE\tGHOST'].join('\n');
+  const P0 = T.parseText(text);
+  eq([P0.sep, P0.cols, P0.body.length, P0.lines], ['tab', 6, 6, 7], 'parseText: tab detected, 6 columns, header taken off, 7 lines');
+  eq(T.guessTargets(P0.headers), ['id', 'name', 'dur', 'snet', 'preds', 'res'], 'guessTargets reads the header names');
+  eq(T.parseText('a;b;c\n1;"x;y";3', { header: false }).body, [['a', 'b', 'c'], ['1', 'x;y', '3']], 'quoted ; stays in one cell');
+  eq(T.parseText('Code  Task   Dur\nA1    Dig    4').body, [['A1', 'Dig', '4']], 'fixed columns split on runs of two or more spaces');
+  eq(T.parseText('a,b\n1,2', { header: true }).sep, ',', 'comma detected');
+  eq(['04/01/27', '31/13/27', '29/02/27', '29/02/28', '2027-01-04', '1/2/27'].map(s => T.parseDate(s, 'DMY')), ['2027-01-04', null, null, '2028-02-29', '2027-01-04', '2027-02-01'], 'parseDate: real calendar dates only, ISO always');
+  eq([T.parseDate('04/01/27', 'MDY'), T.parseDate('27/01/04', 'YMD'), T.parseDate('27/13/04', 'DMY')], ['2027-04-01', '2027-01-04', null], 'the date order decides');
+  const map = T.guessTargets(P0.headers), P = T.plan(base, P0.body, map, { order: 'DMY', ctx });
+  eq(P.rows.map(r => r.status), ['new', 'new', 'update', 'new', 'error', 'error'], 'review: new, new, update (existing id), new, two rows with errors');
+  eq(P.counts, { rows: 6, ready: 4, errors: 2, new: 3, update: 1, same: 0 }, 'counts');
+  ok(P.rows[4].errors[0] === "Start '31/13/27' is not a D-M-Y date", 'the bad date is named as in the mock: ' + P.rows[4].errors[0]);
+  ok(P.rows[5].errors.some(e => e === 'Predecessor NOPE is unknown') && P.rows[5].errors.some(e => e === 'Resource GHOST is unknown'), 'an unknown predecessor and an unknown resource are listed with the row');
+  ok(/^name .*→Renamed, dur \d+→6$/.test(P.rows[2].note), 'the update names what changes: ' + P.rows[2].note);
+  eq(T.plan(base, P0.body, ['skip', 'skip', 'dur', 'skip', 'skip', 'skip']).mapError, 'key', 'no Activity ID and no name column is a mapping error');
+  const dup = T.plan(base, [['X1', 'a'], ['X1', 'b']], ['id', 'name']);
+  ok(dup.rows[1].status === 'error' && /repeats row 1/.test(dup.rows[1].errors[0]), 'an Activity ID twice in the text is an error on the second row');
+  ok(T.plan(base, [['', 'Only a name']], ['id', 'name']).rows[0].status === 'new' && T.plan(base, [['ZZ9', '']], ['id', 'name']).rows[0].status === 'error', 'a name alone adds; a new id without a name is refused');
+  ok(T.plan(base, [[exist, '']], ['id', 'name']).rows[0].status === 'same', 'an existing id with nothing different is "same": nothing to write');
+  const n0 = base.activities.length;
+  const W = T.apply(base, P, { mode: 'both', ctx });
+  ok(W.ok && W.added.join() === 'BR-010,BR-020,BR-040' && W.updated.join() === exist && W.failed.length === 0, 'apply (add and update, skip errors) writes 3 new rows and 1 update: ' + JSON.stringify(W.failed));
+  const a2 = W.project.activities.find(a => a.id === 'BR-020');
+  ok(W.project.activities.length === n0 + 3 && a2.dur === 12 && a2.preds.some(l => l.id === 'BR-010') && (a2.req || {})[res0] === 1, 'the new row has its duration, its link to a row of the same text and the resource');
+  ok(W.project.activities.find(a => a.id === 'BR-040').preds.some(l => l.id === 'BR-020' && l.lag === 2), 'link text with a lag (FS+2) is read');
+  ok(W.project.activities.find(a => a.id === exist).name === 'Renamed' && W.project.activities.find(a => a.id === exist).dur === 6, 'the existing activity takes the new name and duration');
+  ok(base.activities.length === n0 && !base.activities.some(a => a.id === 'BR-010'), 'the open project is not touched');
+  eq(T.apply(base, P, { mode: 'add', ctx }).updated, [], 'mode "add new only" updates nothing');
+  eq(T.apply(base, P, { mode: 'update', ctx }).added, [], 'mode "update matching only" adds nothing');
+  ok(!T.apply(base, P, { skipErrors: false, ctx }).ok && T.apply(base, P, { skipErrors: false, ctx }).failed.length === 2, 'with "skip rows with errors" off, errors stop the import and are listed');
+  const need = ['ws.imx.tx_title', 'ws.imx.tx_s1', 'ws.imx.tx_s2', 'ws.imx.tx_s3', 'ws.imx.tx_import', 'ws.imx.tx_empty', 'ws.imx.tx_map_err', 'ws.imx.tx_viewer', 'ws.imx.tx_t_skip', 'ws.imx.tx_t_id', 'ws.imx.tx_t_res'];
+  ok(need.every(k => imex.en[k] && imex.id[k]), 'EN + ID strings of the dialog');
+}
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);
