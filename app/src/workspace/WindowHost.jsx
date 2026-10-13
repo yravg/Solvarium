@@ -162,6 +162,7 @@ export default function WindowHost({ app, v, children }) {
   // Keyboard: F2 / Ctrl+Alt+U Project Window, F11 Main window, F6 views, Alt(+Shift)+arrows snap, Ctrl+Alt+n focus, Alt+Shift+Enter maximise, Esc.
   useEffect(() => {
     const onKey = (e) => {
+      if (app.wsBindKey && app.wsBindKey(e)) return; // a key combination bound to a script (S-03)
       const a = SH.matchShellKey(e);
       if (!a) return;
       const st = app.state, cur = st.ws || D.emptyWs();

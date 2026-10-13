@@ -103,6 +103,73 @@ console.log('S-02 general report (F99)');
   await pg.context().close();
 }
 
+console.log('S-03 script bindings (F71 Bindings tab)');
+{
+  const pg = await page(true);
+  await open(pg, 'F71', { tab: 'bindings' });
+  await pg.evaluate(() => {
+    const a = window.__wsApp, id = a.project.activities[0].id;
+    a.setState({ role: 'admin' });
+    a.wsSetExt('F71', { scripts: [{ id: 'sc-ro', name: 'check_floats', owner: 'ana', text: 'PROJCALCSCHED ();', scope: 'project' }, { id: 'sc-w', name: 'recalc_and_report', owner: 'ana', text: 'SM_SETDUR (' + id + ', 99);', scope: 'project' }, { id: 'sc-bad', name: 'bad_ref', owner: 'ana', text: 'SM_SETDUR (NOPE, 9);', scope: 'project' }] }, 'seed');
+  });
+  await pg.waitForTimeout(500);
+  ok(await has(pg, '[data-testid="f71-bind-empty"]') && /No bindings yet/.test(await text(pg, '[data-testid="f71-bind-empty"]')), 'empty state names what a binding is');
+  ok(/Bindings\s+New/i.test(await text(pg, '[data-testid="f71-tab-bindings"]')), 'the tab carries the New chip');
+  // loop: a writing script after the plan is calculated
+  await pg.click('[data-testid="f71-bind-add"]');
+  await pg.selectOption('[data-testid="f71-bind-script"]', 'sc-w');
+  ok(/This binding would loop\. recalc_and_report writes the plan, and the trigger is "After plan calculated"\./.test(await text(pg, '[data-testid="f71-bind-err-loop"]')) && await pg.isDisabled('[data-testid="f71-bind-save"]'), 'loop error names script and trigger, Save is off: ' + await text(pg, '[data-testid="f71-bind-err-loop"]'));
+  ok(await pg.$eval('[data-testid="f71-bind-mode"] option[value="silent"]', o => o.disabled) && /Silent only for read-only scripts/.test(await text(pg, '[data-testid="f71-bind-silent-note"]')), 'Run silently is off for a script that writes');
+  ok(await pg.isChecked('[data-testid="f71-bind-noloop"]') && await pg.isDisabled('[data-testid="f71-bind-noloop"]'), 'Do not re-trigger is on and cannot be switched off');
+  await pg.selectOption('[data-testid="f71-bind-trigger"]', 'win_open');
+  ok(!await has(pg, '[data-testid="f71-bind-err-loop"]') && await pg.isEnabled('[data-testid="f71-bind-save"]'), 'the same script on a window event does not loop');
+  await pg.selectOption('[data-testid="f71-bind-where"]', 'window:F10');
+  await pg.click('[data-testid="f71-bind-test-draft"]');
+  await pg.waitForSelector('[data-testid="f71-bind-test-result"]', { timeout: 10000 });
+  ok(/1 change\(s\) proposed, none applied/.test(await text(pg, '[data-testid="f71-bind-test-result"]')), 'test run shows the proposal and applies nothing: ' + await text(pg, '[data-testid="f71-bind-test-result"]'));
+  ok(await pg.evaluate(() => window.__wsApp.project.activities[0].dur !== 99), 'the project is untouched by the test run');
+  await pg.click('[data-testid="f71-bind-save"]');
+  ok(await pg.locator('[data-testid^="f71-bind-state-"]').count() === 1 && /On/.test(await text(pg, '[data-testid^="f71-bind-state-"]')), 'saved: the row shows On');
+  const rowTxt = await text(pg, '[data-testid="f71-bind-table"] tbody tr');
+  ok(/Window opened/.test(rowTxt) && /F10/.test(rowTxt) && /recalc_and_report/.test(rowTxt) && /Proposal/.test(rowTxt), 'row: trigger, where, script, mode: ' + rowTxt);
+  // a menu item and a key need admin; the key must have Ctrl or Alt
+  await pg.click('[data-testid="f71-bind-add"]');
+  await pg.selectOption('[data-testid="f71-bind-script"]', 'sc-ro');
+  await pg.selectOption('[data-testid="f71-bind-trigger"]', 'key'); await pg.fill('[data-testid="f71-bind-key"]', 'R');
+  ok(/Ctrl or Alt/.test(await text(pg, '[data-testid="f71-bind-err-key_combo"]')), 'a key without Ctrl or Alt is refused');
+  await pg.fill('[data-testid="f71-bind-key"]', 'ctrl+alt+k');
+  await pg.click('[data-testid="f71-bind-save"]');
+  await pg.click('[data-testid="f71-bind-add"]');
+  await pg.selectOption('[data-testid="f71-bind-script"]', 'sc-ro');
+  await pg.selectOption('[data-testid="f71-bind-trigger"]', 'menu'); await pg.selectOption('[data-testid="f71-bind-where"]', 'reports'); await pg.fill('[data-testid="f71-bind-label"]', 'Monthly pack');
+  await pg.click('[data-testid="f71-bind-save"]');
+  ok(await pg.locator('[data-testid^="f71-bind-state-"]').count() === 3, 'three bindings listed');
+  // runtime: the window event raises a proposal that waits for Accept
+  const before = await pg.evaluate(() => window.__wsApp.project.activities[0].dur);
+  await pg.evaluate(() => window.__wsApp.wsOpen('F10'));
+  await pg.waitForSelector('[data-testid^="f71-bind-accept-"]', { timeout: 15000 });
+  ok(/Proposals waiting \(1\)/i.test(await text(pg, '[data-testid="f71-bind-pending"]')) && await pg.evaluate(() => window.__wsApp.project.activities[0].dur) === before, 'opening F10 raised one proposal; nothing changed yet');
+  await shot(pg, 'S-03');
+  await pg.click('[data-testid^="f71-bind-accept-"]');
+  await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => window.__wsApp.project.activities[0].dur) === 99 && !await has(pg, '[data-testid="f71-bind-pending"]'), 'Accept applies the change (one commit) and clears the proposal');
+  // the key combination takes its key; another key is left alone
+  const key = await pg.evaluate(() => { let stop = false; const took = window.__wsApp.wsBindKey({ ctrlKey: true, altKey: true, shiftKey: false, metaKey: false, key: 'k', preventDefault() { stop = true; } }); return [took, stop, window.__wsApp.wsBindKey({ ctrlKey: true, altKey: false, key: 'j', preventDefault() {} })]; });
+  ok(key[0] === true && key[1] === true && key[2] === false, 'Ctrl+Alt+K is taken by its binding, Ctrl+J is not');
+  // a failing script: the last run is reported on the row
+  await pg.evaluate(() => { const a = window.__wsApp, e = a.project.ext.F71; a.wsSetExt('F71', { ...e, bindings: [{ id: 'bnd-bad', name: 'bad_ref', trigger: 'win_close', where: '', arg: '', script: 'sc-bad', mode: 'proposal', enabled: true }] }, 'seed'); });
+  await pg.evaluate(() => window.__wsApp.wsOpen('F12')); await pg.evaluate(() => window.__wsApp.wsClose('F12')); await pg.waitForTimeout(800);
+  ok(/Last run failed \(exit 2\)/.test(await text(pg, '[data-testid="f71-bind-failed-bnd-bad"]').catch(() => '-')), 'a failed run is shown on the row');
+  // missing script
+  await pg.evaluate(() => { const a = window.__wsApp, e = a.project.ext.F71; a.wsSetExt('F71', { ...e, bindings: [{ ...e.bindings[0], script: 'gone' }] }, 'seed'); });
+  await pg.waitForTimeout(800);
+  ok(/Script missing/.test(await text(pg, '[data-testid="f71-bind-state-bnd-bad"]')) && await has(pg, '[data-testid="f71-bind-fix-bnd-bad"]'), 'a deleted script shows Script missing with a Fix button');
+  // role locked
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pg.waitForTimeout(600);
+  ok(await has(pg, '[data-testid="f71-bind-lock"]') && await pg.isDisabled('[data-testid="f71-bind-add"]'), 'a viewer sees the lock note and cannot add');
+  await pg.context().close();
+}
+
 await browser.close();
 if (errors.length) { console.log('page errors:\n  ' + errors.join('\n  ')); fails++; } else console.log('no page errors');
 console.log(fails ? '\nFAILED' : '\nall passed');

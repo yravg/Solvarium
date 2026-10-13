@@ -34,6 +34,7 @@ export function runAct(app, act, o = {}) {
         return c.run(app);
       });
     case 'export': return app.setState(st => ({ exportOpen: !st.exportOpen })); // the header's Export menu
+    case 'binding': return app.wsBind({ trigger: 'menu', menu: act.menu, label: act.label }); // a menu item bound to a script (S-03)
     case 'undo': return app.undo && app.undo();
     case 'redo': return app.redo && app.redo();
     case 'save': {
