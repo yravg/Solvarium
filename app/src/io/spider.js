@@ -274,7 +274,8 @@ export const KEEP_COLS = {
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC', 'Start', 'Fin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv'],
   wbsObjects: ['StructCode', 'ObjCode', 'ParentCode'],
 };
-// material and cost rows of the file (analysis/parity/spiderLimits.js reads them for a MAT / TOTALCOST / COST : Y levelling): kept only when the file has them, so a project without materials or costs keeps the source it had
+// material and cost rows of the file (analysis/parity/spiderLimits.js reads them for a MAT / TOTALCOST / COST : Y levelling), kept apart under `fileRows` and only when the file has them:
+// a project without materials or costs keeps the source it had, and the Spider writer never sees them as tables of the source
 export const KEEP_IF_PRESENT = {
   materials: ['Code', 'Name'],
   activitiesMaterials: ['OperCode', 'MatCode', 'Fix', 'Hour', 'Plan'],
@@ -298,7 +299,7 @@ function reduceTables(sp, cols) {
     const rows = Array.isArray(sp[table]) ? sp[table] : [];
     out[table] = (table === 'project' || table === 'obsCont' ? rows.slice(0, 1) : rows).map(r => pick(r, cs));
   }
-  if (cols === KEEP_COLS) for (const [table, cs] of Object.entries(KEEP_IF_PRESENT)) if (Array.isArray(sp[table]) && sp[table].length) out[table] = sp[table].map(r => pick(r, cs));
+  if (cols === KEEP_COLS) for (const [table, cs] of Object.entries(KEEP_IF_PRESENT)) if (Array.isArray(sp[table]) && sp[table].length) (out.fileRows = out.fileRows || {})[table] = sp[table].map(r => pick(r, cs));
   for (const table of KEEP_WHOLE) out[table] = Array.isArray(sp[table]) ? sp[table].map(r => ({ ...r })) : [];
   if (sp.schedmate && typeof sp.schedmate === 'object') out.schedmate = JSON.parse(JSON.stringify(sp.schedmate)); // Solvarium calculation options (overlap rule, most likely schedule)
   return out;

@@ -36,7 +36,7 @@ export function buildSpiderCarry(sp, keep, keepWhole = []) {
 export function spiderFromSource(source, carry) {
   const out = {}, whole = (carry && !carry.dropped && carry.whole) || {}, extras = (carry && !carry.dropped && carry.extras) || {};
   for (const key of Object.keys(source)) {
-    if (key === 'v' || key === 'kept') continue;
+    if (key === 'v' || key === 'kept' || key === 'fileRows') continue; // fileRows: the limit rows of a reduced source, the carry holds the whole tables
     const v = source[key];
     if (key === 'project') { out.project = { ...(whole.project || {}), ...(v || {}) }; continue; }
     if (SLICED.has(key)) { const rest = Array.isArray(whole[key]) ? whole[key] : []; out[key] = (v || []).map((r, i) => ({ ...(rest[i] || {}), ...r })).concat(rest.slice((v || []).length)); continue; }
