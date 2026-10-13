@@ -2,7 +2,7 @@
 // Spider, P6) with where they differ, the RCS page (the AIRL search settings and the Spider RSC field) and the imported P6 SCHEDOPTIONS. Options the
 // engines do not have are shown and marked, never faked. The record is saved on the project (api.setExt('F19')) and so with every version.
 import React from 'react';
-import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, RESTORE_MODES, restoreUnknown, p6Options, p6WhatIf } from '../logic/calcOptions.js';
+import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, RESTORE_MODES, restoreUnknown, restoreAffects, p6Options, p6WhatIf } from '../logic/calcOptions.js';
 import { dayGridPlan, targetCheck, backwardSummary } from '../logic/dayGridCalc.js';
 import { mostLikelyOf } from '../logic/switches.js';
 import { createRunLog } from '../logic/calcReport.js';
@@ -36,6 +36,7 @@ export default function F19Window({ api, props, close }) {
   React.useEffect(() => { if (asked) setPage(asked); }, [asked]);
   const [d, setD] = React.useState(() => ({ ...saved, rcs: { ...liveRcs(app) } }));
   const [busy, setBusy] = React.useState(null);
+  const affects = React.useMemo(() => restoreAffects(app.project, d.restoreBroken), [app.project, d.restoreBroken]); // L-02: live count of what the chosen restore touches
   const [det, setDet] = React.useState(null);
   const [, bump] = React.useReducer(n => n + 1, 0);
   const set = (patch) => setD(x => ({ ...x, ...patch }));
@@ -224,6 +225,7 @@ export default function F19Window({ api, props, close }) {
             </Sec>
             <Sec title={t('ws.opts.restore')}>
               <Radio value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} options={RESTORE_MODES.map(m => ({ v: m.v, label: t(m.key) }))} testid="f19-restore" />
+              <div className="c4-note" style={{ marginTop: 4 }} data-testid="f19-restore-affects" role="status">{d.restoreBroken === 'none' ? t('ws.opts.restore_affects_none') : t('ws.opts.restore_affects', { links: affects.links, acts: affects.acts, p: affects.onProgress, o: affects.onOther })}</div>
               <div className="c4-note" style={{ marginTop: 4 }} data-testid="f19-restore-note">{t(spider ? 'ws.opts.restore_note' : 'ws.opts.restore_note_day')}</div>
               {restoreUnknown(api.ext('F19')) ? <div className="c4-note c4-warn" role="status" data-testid="f19-restore-unknown">{t('ws.opts.restore_unknown', { v: restoreUnknown(api.ext('F19')) })}</div> : null}
               <F19Adjust api={api} d={d} set={set} hasSpider={!!(app.project && app.project.spiderSource)} />
