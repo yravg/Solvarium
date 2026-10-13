@@ -150,7 +150,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 | # | Missing | Exists | Size |
 |---|---|---|---|
 | W-42 | `diff.js` `CATS` skip resource periods, overtime, cost components / centres / periods, materials | `analysis/forensics/diff.js` | M |
-| W-43 | "Create reference books missing from current" covers only activities and resources | `compare.js` | S |
+| W-43 | "Create reference books missing from current" covers only activities and resources | `compare.js` | S | **PARTIAL 2026-10-13** (parity/ui-I, I-08): the create option now also lists each reference-book row (calendars, components, materials, sets, centres, fields) with a tick per row (`bookRows`, `createMissing(..., { skip })`); the category rail with NEW chips and per-category switches is in F36 (`catRail`, `setCat`). The per-row choice is new and not documented by Spider: ASSUMED. |
 | W-44 | Variance-trend report; `PROJRECREATETRENDVAR` stub (CMP-003) | F62 | M | **DONE 2026-10-13** (parity/scripts): `PROJRECREATETRENDVAR` rebuilds the trend table from the saved versions (`trendTable.js`); a project with one version gives a trend of one point and a warning |
 
 ### F43, F60, F63, F66 Risk

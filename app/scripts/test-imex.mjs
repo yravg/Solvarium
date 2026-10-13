@@ -129,5 +129,44 @@ console.log('Part I-07: sample datasets for ctl, sdpm, finmat');
   ok(['ws.f42.sample_ctl', 'ws.f42.sample_sdpm', 'ws.f42.sample_finmat', 'ws.f42.standin', 'ws.f42.sample_err'].every(k => c01.en[k] && c01.id[k] && c01.en[k] !== c01.id[k]), 'EN + ID strings of the three cards, the stand-in chip and the error');
 }
 
+
+console.log('Part I-08: F36 category rail and per-row reference books');
+{
+  const C = await import('../src/workspace/logic/compare.js');
+  const { riverside, edit } = await import('./forensics-fixture.mjs');
+  const { defaultFieldSettings } = await import('../src/analysis/forensics/diff.js');
+  const { default: imex } = await import('../src/i18n/ws/imex.js');
+  const base = riverside();
+  const mk = (ext) => edit(base, (q) => { q.ext = ext; });
+  const A = mk({ F32: { components: [{ id: 'C1', code: 'C1', name: 'Cable', basis: 'hour', unitCost: 10 }], entries: [], periods: {} }, F59: { materials: [{ id: 'M1', code: 'CEM', name: 'Cement', unit: 't', price: 100 }], sets: [], centres: [], prices: {}, entries: [] } });
+  const B = mk({ F32: { components: [{ id: 'C1', code: 'C1', name: 'Cable', basis: 'hour', unitCost: 12 }, { id: 'C2', code: 'C2', name: 'Pipe', basis: 'fixed', unitCost: 3 }], entries: [], periods: {} },
+    F59: { materials: [{ id: 'M1', code: 'CEM', name: 'Cement', unit: 't', price: 100 }, { id: 'M2', code: 'SND', name: 'Sand', unit: 't', price: 20 }], sets: [{ id: 'S1', code: 'KIT', name: 'Kit', members: ['M2'] }], centres: [], prices: {}, entries: [] } });
+  const sa = C.sideOf('A', A, '2024-07-15'), sb = C.sideOf('B', B, '2024-07-15');
+  const d = C.runCompare(sa, sb, { settings: defaultFieldSettings() });
+  const rail = C.catRail(d.changes, defaultFieldSettings());
+  ok(rail.length === C.CATS.length && rail.every(r => r.k && r.label), 'one rail entry per comparison category');
+  eq(rail.filter(r => r.isNew).map(r => r.k), ['resperiods', 'overtime', 'costs', 'materials'], 'the four table categories are flagged NEW');
+  ok(rail.filter(r => !r.switchable).every(r => r.on && r.n != null), 'a category with no switchable field is always on and always counted');
+  const costs = rail.find(r => r.k === 'costs');
+  ok(costs.switchable && costs.on && costs.n === d.changes.filter(r => r.cat === 'costs').length && costs.n > 0, 'costs: switchable, on, and its count equals its rows');
+  const off = C.setCat(defaultFieldSettings(), 'costs', false);
+  const rail2 = C.catRail(d.changes, off);
+  ok(!rail2.find(r => r.k === 'costs').on && rail2.find(r => r.k === 'costs').n === null, 'switching a category off marks it off and drops its count');
+  ok(C.runCompare(sa, sb, { settings: off }).changes.every(r => r.cat !== 'costs'), 'the compare run leaves an unticked category out');
+  eq(C.catRail(d.changes, C.setCat(off, 'costs', true)).find(r => r.k === 'costs').n, costs.n, 'ticking it again restores the rows');
+  ok(JSON.stringify(defaultFieldSettings()) === JSON.stringify(defaultFieldSettings()) && C.setCat(defaultFieldSettings(), 'costs', false) !== defaultFieldSettings(), 'setCat returns a new object and never mutates the defaults');
+  const rows = C.bookRows(A, sb.project);
+  eq(rows.map(r => r.key).sort(), ['components:C2', 'materials:SND', 'sets:KIT'], 'bookRows lists the reference-book rows only the compared version has');
+  ok(rows.find(r => r.key === 'materials:SND').name === 'Sand' && /set KIT/.test(rows.find(r => r.key === 'materials:SND').also), 'a material row names itself and the set that carries it');
+  const all = C.createMissing(A, sb);
+  const skipped = C.createMissing(A, sb, { skip: new Set(['components:C2']) });
+  const codes = (r) => Object.entries(r.books).flatMap(([k, l]) => l.map(c => k + ':' + c)).sort();
+  ok(codes(all).includes('components:C2') && !codes(skipped).includes('components:C2') && codes(skipped).includes('materials:SND'), 'an unticked row is not created, the others still are');
+  ok(codes(C.createMissing(A, sb, { skip: new Set(rows.map(r => r.key)) })).length === 0, 'skipping every row creates no book entry');
+  ok(all.project !== A && !(A.ext.F32.components.some(c => c.code === 'C2')), 'create works on a copy: the open project is not touched');
+  const need = ['ws.imx.cat_title', 'ws.imx.cat_compare', 'ws.imx.cat_new', 'ws.imx.cat_always', 'ws.imx.cat_note', 'ws.imx.cat_viewer', 'ws.imx.bk_note', 'ws.imx.bk_pick', 'ws.imx.bk_row', 'ws.imx.bk_components', 'ws.imx.bk_materials', 'ws.imx.bk_sets', 'ws.imx.bk_calendars', 'ws.imx.bk_centres', 'ws.imx.bk_fields'];
+  ok(need.every(k => imex.en[k] && imex.id[k]), 'EN + ID strings of the rail and the book table');
+}
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);
