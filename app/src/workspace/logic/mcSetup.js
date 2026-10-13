@@ -209,18 +209,28 @@ export function commonRisks(setup) {
 }
 
 // ------------------------------------------------------------------ Risk menu
-/** Set project values from the Monte Carlo fields: every input's duration becomes the p-th percentile, rounded to whole days. One edit. from = the inputs of a stored run (default: the setup now). */
+/** S-04 which project fields "Set project values" may write: an allowlist stored as ext.F66.write. Default = today (durations only).
+ *  ASSUMED: no Spider evidence which fields Monte Carlo may write; the three modes are a safe default plus two opt-ins. A resource cost follows the duration by itself
+ *  (units x rate x duration), so "cost" means the fixed cost on the activity, scaled by the same ratio as the duration. The run samples durations only, so "any numeric
+ *  field" offers volume and productivity in the list but has nothing to write for them yet. */
+export const WRITE_MODES = ['dur', 'durcost', 'any'];
+export const ALLOW = { dur: ['duration'], durcost: ['duration', 'cost'], any: ['duration', 'cost', 'volume', 'productivity'] };
+export const writeModeOf = (project) => { const w = project && project.ext && project.ext.F66 && project.ext.F66.write; return WRITE_MODES.includes(w) ? w : 'dur'; };
+/** Set project values from the Monte Carlo fields: every input's duration becomes the p-th percentile, rounded to whole days. One edit. from = the inputs of a stored run (default: the setup now).
+ *  -> { project, changed: [{id, from, to}], costChanged: [{id, from, to}] } (costChanged is empty unless the write mode allows cost). */
 export function setProjectValues(project, setup, p = 50, from) {
-  const inputs = from || inputsOf(project, setup).inputs, q = Math.min(0.999, Math.max(0.001, p / 100)), changed = [];
+  const inputs = from || inputsOf(project, setup).inputs, q = Math.min(0.999, Math.max(0.001, p / 100)), changed = [], costChanged = [], withCost = ALLOW[writeModeOf(project)].includes('cost');
   const activities = project.activities.map((a) => {
     const r = inputs[a.id];
     if (!r || a.status === 'Complete') return a;
     const v = Math.max(0, Math.round(inverse(r, q))), key = a.status === 'Active' ? 'remain' : 'dur', cur = key === 'remain' ? (a.remain ?? a.dur) : a.dur;
     if (v === cur) return a;
     changed.push({ id: a.id, from: cur, to: v });
-    return { ...a, [key]: v };
+    const x = { ...a, [key]: v };
+    if (withCost && a.fixedCost > 0 && cur > 0) { x.fixedCost = Math.round(a.fixedCost * v / cur * 100) / 100; costChanged.push({ id: a.id, from: a.fixedCost, to: x.fixedCost }); }
+    return x;
   });
-  return { project: { ...project, activities }, changed };
+  return { project: { ...project, activities }, changed, costChanged };
 }
 /** Export MC data to Three scenarios: the optimistic / pessimistic version of every input becomes its lo-th / hi-th percentile (whole days, kept inside ML). */
 export function exportToScenarios(project, setup, { lo = 10, hi = 90 } = {}) {
