@@ -12,6 +12,7 @@ import { getQuick } from './quick.js';
 import * as O from './appOps.js';
 import { GROUPS, CMD_LABELS } from './commandLabels.js';
 import { PRESETS } from './presets.js';
+import { canOpen } from '../registry.js';
 import { getDocTabs, compareTarget, openBeside } from './docTabs.js';
 import { applyBuiltin } from './presetOps.js';
 import { withAliases } from './paletteAliases.js';
@@ -273,6 +274,7 @@ export function buildCommands(ctx) {
     let why = null;
     if (f.state === 'gated') why = (f.gate && f.gate.reason) || tr('ws.cmd.reason_gated');
     else if ((rank[role] || 0) < (rank[f.minRole] || 0)) why = tr('ws.cmd.reason_role', { role: f.minRole });
+    else { const g = canOpen(f, role); if (!g.ok) why = g.reason; } // W-58: the edition gate
     out.push(mk({
       id: 'open:' + f.id, kind: 'feature', featureId: f.id, label: f.name, group: 'screens', groupLabel: tr('ws.grp.screens'), keys: f.hotkey && !covered.has(f.id) && !taken.has(canon(f.hotkey)) ? [canon(f.hotkey)] : [], sharedKey: f.hotkey && !covered.has(f.id) && taken.has(canon(f.hotkey)) ? canon(f.hotkey) : '',
       keywords: [f.id, ...(f.keywords || [])], run: (a) => a.wsOpen(f.id), enabled: () => why, owner: f.id === 'U01' ? 'shell' : f.id === 'F28' ? 'quick' : null,
