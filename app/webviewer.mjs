@@ -21,6 +21,7 @@ import { isLocal } from './storagetargets.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FILE = process.env.SCHEDMATE_WEB_FILE || path.join(HERE, 'web-viewer.local.json');
 const scrypt = promisify(crypto.scrypt);
+const MAIL_MAX = 120;   // an e-mail is longer than a user name (40)
 const SLUG = /^[a-z0-9][a-z0-9-]{1,39}$/, USER = /^[A-Za-z0-9._@-]{2,40}$/, ISO = /^\d{4}-\d{2}-\d{2}$/, EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const SESSION_MS = 8 * 3600e3, LOCK_N = 5, LOCK_MS = 10 * 60e3, BURST_N = 20, BURST_MS = 60e3, MAX_FAILS = 10000, MAX_PUT = 5e6, MAX_POST = 1e5;
 const bad = (m, status = 400) => Object.assign(new Error(m), { status });
@@ -41,7 +42,7 @@ export const publicSite = (slug, x) => ({
 export const productVerifier = (env = process.env, fetchImpl = globalThis.fetch) => {
   const base = String(env.SCHEDMATE_API_URL || '').replace(/\/+$/, '');
   if (!/^https?:\/\//.test(base)) return null;
-  return async (email, password) => { const r = await fetchImpl(base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }), signal: AbortSignal.timeout(8000) }); return r.ok; };
+  return async (email, password) => { const r = await fetchImpl(base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }), signal: AbortSignal.timeout(8000) }); if (r.status >= 500) throw new Error('product server ' + r.status); return r.ok; };   // a server fault is not a wrong password: no strike for the user
 };
 const hashPw = async (pw, salt) => (await scrypt(pw, salt, 32)).toString('hex');
 const eq = (a, b) => { const x = Buffer.from(a, 'hex'), y = Buffer.from(b, 'hex'); return x.length === y.length && crypto.timingSafeEqual(x, y); };
@@ -82,9 +83,9 @@ async function buildSite(prev, body, canUsers = false) {
   const users = Object.create(null);
   if (!Array.isArray(body.users) || body.users.length > 200) throw bad('The users are not valid.');
   for (const u of body.users) {
-    const user = auth === 'users' ? s(u.user, 40).toLowerCase() : s(u.user, 40);
-    if (!USER.test(user)) throw bad('A user name is 2 to 40 letters, digits or . _ @ -');
-    if (auth === 'users' && !EMAIL.test(user)) throw bad('Product users sign in with an e-mail: ' + user + ' is not one.');
+    const user = auth === 'users' ? s(u.user, MAIL_MAX).toLowerCase() : s(u.user, 40);
+    if (auth === 'users') { if (!EMAIL.test(user)) throw bad('Product users sign in with an e-mail: ' + user + ' is not one.'); }
+    else if (!USER.test(user)) throw bad('A user name is 2 to 40 letters, digits or . _ @ -');
     if (users[user]) throw bad('The user name ' + user + ' is used twice.');
     if (!rows[u.managerId]) throw bad('The user ' + user + ' has no manager rows.');
     if (!['enter', 'view'].includes(u.access)) throw bad('The access of ' + user + ' is enter or view.');
@@ -149,7 +150,7 @@ export function webViewerMiddleware(file = FILE, allow = isLocal, verify = produ
       const ck = 'sm_view_' + slug, now = Date.now(), tok = cookieOf(req, ck), sess = sessions.get(tok);
       if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'cross-site' });
       if (call === 'login' && req.method === 'POST') {
-        const byUsers = site.auth === 'users', b = await readBody(req, MAX_POST), user = byUsers ? s(b.user, 40).toLowerCase() : s(b.user, 40), addr = req.socket.remoteAddress || '', key = slug + '|' + user + '|' + addr, ipKey = 'ip|' + slug + '|' + addr;
+        const byUsers = site.auth === 'users', b = await readBody(req, MAX_POST), user = byUsers ? s(b.user, MAIL_MAX).toLowerCase() : s(b.user, 40), addr = req.socket.remoteAddress || '', key = slug + '|' + user + '|' + addr, ipKey = 'ip|' + slug + '|' + addr;
         for (const [k, v] of fails) if (now - v.first > v.win) fails.delete(k);
         // a user is locked after LOCK_N failures; one address after BURST_N failures in a minute whatever the user names (a flood of names costs a scrypt each)
         const hit = (k, n) => { const f = fails.get(k); return f && f.n >= n ? f : null; }, blocked = hit(key, LOCK_N) || hit(ipKey, BURST_N) || (fails.size >= MAX_FAILS ? { first: now, win: BURST_MS } : null);

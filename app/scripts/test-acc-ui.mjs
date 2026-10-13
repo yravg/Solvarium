@@ -83,6 +83,11 @@ try {
     await pg.waitForSelector(T('login-email'));
     ok(await pg.isChecked(T('login-mode-server')) && await pg.locator(T('login-user')).count() === 0, 'Server accounts: e-mail + password replace the name list');
     ok(/Recommended: Server accounts/i.test(await pg.innerText(T('login-mode-help'))), 'a server answers here: the helper recommends Server accounts');
+    const onTid = () => pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-testid'));
+    ok(await onTid() === 'login-mode-server', 'the focus stays on the radio after the switch (the new fields do not steal it)', await onTid());
+    await pg.keyboard.press('ArrowLeft'); await pg.waitForSelector(T('login-user'));
+    ok(await pg.isChecked(T('login-mode-device')) && await onTid() === 'login-mode-device', 'the arrow key goes back to Device gate and keeps the focus on the radio', await onTid());
+    await pg.keyboard.press('ArrowRight'); await pg.waitForSelector(T('login-email'));
     await pg.fill(T('login-email'), 'nobody@example.com'); await pg.fill(T('login-pass'), 'right-pass-1'); await pg.click(T('login-submit'));
     await pg.waitForSelector(T('login-err'));
     ok(/not a user of/i.test(await pg.innerText(T('login-err'))) && signedOut === 1, 'a server account that is not a project user is refused in text and its session ended');
@@ -117,8 +122,11 @@ try {
     await p2.reload(); await p2.waitForFunction(() => window.__wsApi && window.__wsApp && window.__wsApp.state.ready, null, { timeout: 30000 });
     await p2.waitForSelector(T('f67-new'), { timeout: 20000 }); await p2.click(T('f67-new'));
     await p2.waitForSelector(T('f67-hv-auth'), { timeout: 20000 });
-    ok(await p2.isChecked(T('f67-hv-auth-users')), 'hosted: Product users is the recommended default');
-    ok(/Recommended: Product users/i.test(await p2.innerText(T('f67-hv-auth-help'))), 'the helper recommends it');
+    ok(await p2.isChecked(T('f67-hv-auth-codes')) && !(await p2.isDisabled(T('f67-hv-auth-users'))), 'hosted: Access codes stays the default (today), Product users is offered');
+    ok(/Recommended: Product users/i.test(await p2.innerText(T('f67-hv-auth-help'))), 'the helper recommends Product users');
+    await p2.focus(T('f67-hv-auth-users')); await p2.keyboard.press('Space');
+    await p2.waitForSelector('input[data-testid^="f67-hv-mail-"]');
+    ok(await p2.isChecked(T('f67-hv-auth-users')), 'Space on Product users switches to the e-mail column (keyboard)');
     const mail = await p2.locator('input[data-testid^="f67-hv-mail-"]').first();
     await mail.fill('ann@example.com');
     ok(await p2.locator('input[data-testid^="f67-hv-code-"]').count() === 0, 'no access-code column in users mode');
