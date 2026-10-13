@@ -24,6 +24,10 @@ export const orgRequest = (fetchImpl = globalThis.fetch) => async (method, path,
   } catch (e) { return { status: 0, body: { error: String((e && e.message) || e) } }; }
 };
 
+/** G-06: the activities a phase (a WBS node) holds, for the line under the Phase select. */
+export const phaseInfo = (node) => (node ? { n: node.all.length, ids: node.all.slice(0, 6).join(', ') + (node.all.length > 6 ? ', ...' : '') } : null);
+/** G-06: a server older than the app refuses a phase target with its own list of targets, which has no phase in it. */
+export const oldServerRefusal = (kind, status, error) => kind === 'phase' && status === 400 && /target is/i.test(error || '') && !/phase/i.test(error);
 export const targetOf = (kind, id) => (kind === 'schedule' ? 'schedule' : kind + ':' + String(id).replace(/[^\w.:-]/g, '_').slice(0, 80));
 export function threads(comments) {
   const roots = comments.filter(c => c.parentId == null).map(c => ({ ...c, replies: [] })), by = new Map(roots.map(r => [r.id, r]));
