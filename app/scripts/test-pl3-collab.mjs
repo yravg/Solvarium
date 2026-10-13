@@ -260,7 +260,7 @@ try {
     ok(/data-testid="f71-wf-save"[^>]*disabled/.test(f71) && f71.includes(pl3c.en['ws.pl3c.wf_none']) && /data-testid="f71-wf-run"/.test(f71), 'F71 shows Save as workflow and Re-run on the server; signed out they are off and the note says why');
     const f85 = (await ssr('F85'))(makeApi(app(p)), { tab: 'own' });
     ok(/data-testid="f85-own-where"/.test(f85) && f85.includes(pl3c.en['ws.pl3c.chk_local'].replace(/'/g, '&#x27;')), 'F85 Own checks says where the checks are kept (signed out: this browser)');
-    const used = ['F74Team.jsx', 'F71Window.jsx', 'F85Window.jsx', 'F74Window.jsx', 'F65Window.jsx'].flatMap(w => [...src('workspace/windows/' + w).matchAll(/(?:ws\.pl3c\.|\bp\(')([a-z_0-9]+)'/g)].map(m => 'ws.pl3c.' + m[1])).filter(k => !k.endsWith('_')).concat(['no_approve', 'all_nodes', 'approve', 'refuse', 'on_schedule', 'on_activity', 'on_thread', 'conf_mine', 'conf_theirs', 'live_by', 'live_team', 'live_conflict', 'live_failed', 'live_moved', 'merged'].map(k => 'ws.pl3c.' + k));
+    const used = ['F74Team.jsx', 'F71Window.jsx', 'F85Window.jsx', 'F74Window.jsx', 'F65Window.jsx'].flatMap(w => [...src('workspace/windows/' + w).matchAll(/(?:ws\.pl3c\.|\bp\(')([a-z_0-9]+)'/g)].map(m => 'ws.pl3c.' + m[1])).filter(k => !k.endsWith('_')).concat(['no_approve', 'all_nodes', 'approve', 'refuse', 'on_schedule', 'on_activity', 'on_phase', 'on_thread', 'conf_mine', 'conf_theirs', 'live_by', 'live_team', 'live_conflict', 'live_failed', 'live_moved', 'merged'].map(k => 'ws.pl3c.' + k));
     eq(used.filter(k => !(k in pl3c.en && k in pl3c.id)), [], 'every string of these screens exists in English and Indonesian');
     eq(Object.keys(pl3c.en).filter(k => !used.includes(k)), [], 'no unused string');
   }

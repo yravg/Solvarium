@@ -13,7 +13,7 @@
 import { HttpError } from './auth.mjs';
 
 const PRESENCE_MS = 45000, MAX_BODY = 4000, PING_MS = 25000, MAX_STREAMS = 6;
-const TARGET = /^(schedule|activity:[\w.:-]{1,80}|thread:[\w.:-]{1,80})$/;
+const TARGET = /^(schedule|activity:[\w.:-]{1,80}|phase:[\w.:-]{1,80}|thread:[\w.:-]{1,80})$/; // GRP-004: phase:<WBS code> is the chat of a phase
 
 /** @ana or @ana@acme.com in a text -> the member user ids it names (local part or full e-mail, case-insensitive). */
 export function mentionsIn(text, members) {
@@ -79,7 +79,7 @@ export function createCollab({ db, auth, now = () => Date.now(), pingMs = PING_M
       if (!text) throw new HttpError(400, 'Write the comment first.');
       if (text.length > MAX_BODY) throw new HttpError(413, 'A comment is at most ' + MAX_BODY + ' characters.');
       if (!project) throw new HttpError(400, 'Name the schedule the comment belongs to.');
-      if (!TARGET.test(target)) throw new HttpError(400, 'The target is schedule, activity:<id> or thread:<id>.');
+      if (!TARGET.test(target)) throw new HttpError(400, 'The target is schedule, activity:<id>, phase:<code> or thread:<id>.');
       if (parentId != null) {
         const p = await db.get('SELECT id, project FROM comments WHERE id = ? AND account_id = ?', Number(parentId), org);
         if (!p || p.project !== String(project)) throw new HttpError(404, 'The comment you reply to is not here.');
