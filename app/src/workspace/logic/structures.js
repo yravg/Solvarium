@@ -47,12 +47,21 @@ export function mainTree(project) {
   for (const a of project.activities) { const x = a.wbs && byPath.get(a.wbs); if (x) x.acts.push(a.id); else loose.push(a.id); }
   return finishTree(nodes, loose, { code: MAIN, name: 'WBS 1', type: 'WBS', kind: 'main' });
 }
+const ROOT = Symbol('root'); // the key of the top level: a node whose code is '' must not be its own top level
 function finishTree(nodes, loose, struct) {
   const byCode = new Map(nodes.map(x => [x.code, x]));
-  const kids = new Map(); for (const x of nodes) { const k = x.parent || ''; (kids.get(k) || kids.set(k, []).get(k)).push(x); }
+  // A parent chain that closes on itself (a node under itself, A under B under A; imported structure rows) would recurse for ever below. Cut it at the node
+  // that closes it (that node becomes a top-level node, nothing is dropped); one pass, each node is walked once.
+  const seenUp = new Set();
+  for (const x of nodes) {
+    const walked = []; let p = x;
+    while (p && !seenUp.has(p)) { seenUp.add(p); walked.push(p); p = p.parent ? byCode.get(p.parent) : null; }
+    if (p && walked.includes(p)) walked[walked.length - 1].parent = null;
+  }
+  const kids = new Map(); for (const x of nodes) { const k = x.parent || ROOT; (kids.get(k) || kids.set(k, []).get(k)).push(x); }
   const all = (x) => (x._all || (x._all = [...x.acts, ...(kids.get(x.code) || []).flatMap(all)]));
   // depth-first order, parents before children (the table order)
-  const order = []; const walk = (k, lvl) => { for (const x of kids.get(k) || []) { x.level = lvl; order.push(x); walk(x.code, lvl + 1); } }; walk('', 1);
+  const order = []; const walk = (k, lvl) => { for (const x of kids.get(k) || []) { x.level = lvl; order.push(x); walk(x.code, lvl + 1); } }; walk(ROOT, 1);
   for (const x of order) { x.all = all(x); x.children = (kids.get(x.code) || []).map(c => c.code); }
   return { struct, nodes: order, byCode, loose };
 }

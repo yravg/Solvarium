@@ -409,17 +409,23 @@ const MOJIBAKE = /[¨¸À-ÿ]{2,}/;
 let cp1251;
 const fixCyrillic = (v) => (typeof v === 'string' && MOJIBAKE.test(v) ? v.replace(new RegExp(MOJIBAKE.source, 'g'), (run) => (cp1251 = cp1251 || new TextDecoder('windows-1251')).decode(Uint8Array.from(run, (c) => c.charCodeAt(0)))) : v);
 const fixCyrillicRow = (r) => { let out = r; for (const k in r) { const f = fixCyrillic(r[k]); if (f !== r[k]) { if (out === r) out = { ...r }; out[k] = f; } } return out; };
+const OBJECT_KEYS = new Set(['project', 'schedmate']); // the two top-level keys that are objects, not row lists
 /** the Spider tables with their cp1251 mojibake repaired; objects and rows without any are returned as they are */
 export function repairSpiderText(sp) {
+  if (!sp || typeof sp !== 'object' || Array.isArray(sp)) throw new Error('not a Spider export: expected a JSON object whose tables are arrays of rows');
   let out = sp;
+  const set = (k, v) => { if (out === sp) out = { ...sp }; if (v === undefined) delete out[k]; else out[k] = v; };
   for (const k in sp) {
     const t = sp[k]; if (k[0] === '_') continue;
-    const f = Array.isArray(t) ? t.map((r) => (r && typeof r === 'object' ? fixCyrillicRow(r) : r)) : t && typeof t === 'object' ? fixCyrillicRow(t) : t;
-    if (Array.isArray(t) ? f.some((r, i) => r !== t[i]) : f !== t) { if (out === sp) out = { ...sp }; out[k] = f; }
+    if (OBJECT_KEYS.has(k) ? !t || typeof t !== 'object' || Array.isArray(t) && k === 'schedmate' : !Array.isArray(t)) { set(k, OBJECT_KEYS.has(k) ? {} : undefined); continue; } // a table that is not an array is no table (the readers default to [])
+    const rows = Array.isArray(t) ? t.filter((r) => r && typeof r === 'object') : t; // a null / scalar row is no row
+    const f = Array.isArray(rows) ? rows.map(fixCyrillicRow) : fixCyrillicRow(rows);
+    if (Array.isArray(rows) ? rows.length !== t.length || f.some((r, i) => r !== rows[i]) : f !== t) set(k, f);
   }
   return out;
 }
 
+const HORIZON_MAX_DAYS = 73000; // 200 years of day grid
 export function spiderToProject(textOrObj, opts = {}) {
   const sp = repairSpiderText(parseSpiderJSON(textOrObj));
   const warnings = [], skipped = [];
@@ -463,14 +469,14 @@ export function spiderToProject(textOrObj, opts = {}) {
     links: (sp.links || []).filter(l => str(l.f_UseInSched, 'Yes') === 'Yes' && str(l.f_ResourLink) !== 'Yes').map(l => ({ from: str(l.PredCode), to: str(l.SuccCode), cond: l.f_LinkCondition })),
     mostLikely: sp.schedmate && sp.schedmate.mostLikely,
   });
+  const dayOfDate = (v) => { const d = parseSpiderDate(v); return d ? dayIndex(d, day0Midnight) : null; };
   for (const a of rows) {
     const code = str(a.Code);
     const dph = str(a.DPH, a.DurPlan !== undefined ? 'Duration' : 'Milestone');
     spiderDates[code] = {
       start: str(a.Start), fin: str(a.Fin), asapStart: str(a.AsapStart), asapFin: str(a.AsapFin),
       alapStart: str(a.AlapStart), alapFin: str(a.AlapFin), startDir: str(a.StartDir), finDir: str(a.FinDir), reservD: num(a.ReservD, null), dragH: a.f_DRAGH !== undefined ? num(a.f_DRAGH) : null,
-      startDay: a.Start ? dayIndex(parseSpiderDate(a.Start), day0Midnight) : null,
-      finDay: a.Fin ? dayIndex(parseSpiderDate(a.Fin), day0Midnight) : null,
+      startDay: dayOfDate(a.Start), finDay: dayOfDate(a.Fin), // null for a blank or unreadable date
       dph, alap: str(a.Alap, 'ASAP'),
     };
     if (SKIP_DPH.has(dph)) { skipped.push({ code, name: str(a.Name), reason: `DPH=${dph}` }); continue; }
@@ -602,7 +608,9 @@ export function spiderToProject(textOrObj, opts = {}) {
   const fins = rows.map(a => parseSpiderDate(a.Fin)).filter(Boolean);
   const spanDays = fins.length ? dayIndex(new Date(Math.max(...fins.map(d => d.getTime()))), day0Midnight) + 1 : 0;
   const sumDur = acts.reduce((s, a) => s + a.dur + a.preds.reduce((q, p) => q + Math.max(0, p.lag), 0), 0);
-  const horizon = opts.horizon || Math.max(60, spanDays * 2, Math.ceil(sumDur * 1.6) + 10);
+  const wantH = opts.horizon || Math.max(60, spanDays * 2, Math.ceil(sumDur * 1.6) + 10);
+  const horizon = Math.min(wantH, HORIZON_MAX_DAYS); // a duration, lag or date in the far future (junk or a typo) must not allocate a calendar of millions of days
+  if (horizon < wantH) warnings.push(`schedule horizon capped at ${HORIZON_MAX_DAYS} days (the file asks for ${Number.isFinite(wantH) ? wantH : 'an unbounded span'}): check durations, lags and dates`);
   const d0w = weekdayMonFirst(day0Midnight);
   const calendars = {};
   const excByCal = opts.exceptions === false ? {} : readExceptions(sp, day0Midnight, horizon, warnings);
