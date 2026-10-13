@@ -406,7 +406,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 {win && win.padTop ? <div style={{ height: win.padTop }} /> : null}
                 {drawn.map((r, k) => r.isGroup ? (
                   <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
-                    <div role="gridcell" dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: '#EFE6D4', paddingInlineStart: (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
+                    <div role="gridcell" dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: 'var(--card-2)', paddingInlineStart: (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
                       <span style={{ width: v.gtGrpNameW, flex: 'none', display: 'flex', alignItems: 'baseline', gap: 7, padding: '0 6px 0 10px', minWidth: 0 }}>
                         <span title={typeof r.gName === 'string' ? r.gName : undefined} style={{ fontSize: 11.5, fontWeight: 700, color: v.gtPhaseText || '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.gName}</span>
                         <span style={{ fontFamily: mono, fontSize: 8.5, color: '#8A8264', whiteSpace: 'nowrap' }}>{r.gCount}</span>
