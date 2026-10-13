@@ -1,0 +1,67 @@
+// F10 section "Calculation result · day grid" (L-05): the outcome of the last day-grid calculation, from the plan on screen. Model: logic/dgResult.js.
+// The Spider and P6 profiles show their own results elsewhere, so this section is the day grid's only; an aborted run shows the abort block above instead.
+import React from 'react';
+import { dayGridPlan } from '../logic/dayGridCalc.js';
+import { dgResultModel } from '../logic/dgResult.js';
+import { effectiveReview } from '../logic/critThreshold.js';
+import { showInGantt, Chip, Btn, Sec, Tabs, signed } from './c04kit.jsx';
+
+const CAP = 200; // rows drawn; Show in Gantt still selects every activity
+
+export default function F10DgResult({ api, last, aborted }) {
+  const t = api.t, app = api.app, p = app.project;
+  const [tab, setTab] = React.useState('dg-act');
+  if (!p || aborted || (app.calcProfile ? app.calcProfile() : 'day') !== 'day') return null;
+  const title = t('ws.calc.dg_title');
+  if (!last || !app.baseline) return <Sec title={title} testid="f10-dg"><div className="c4-note" data-testid="f10-dg-empty">{t('ws.calc.dg_empty')}</div></Sec>;
+  const floats = effectiveReview(p).floats !== false, dg = dayGridPlan(p, app.state.startDate), fmt = (d) => app.fmtDate(d);
+  const m = dgResultModel({ project: p, cpm: app.baseline, dg, drag: floats ? app.dragTable('cpm') : null, floats });
+  if (!m) return null;
+  const dir = t(m.mode.backward ? 'ws.opts.lb_bwd' : 'ws.opts.lb_fwd'), type = m.mode.alap ? 'ALAP' : 'ASAP';
+  const tfText = (r) => (r.tf == null ? '—' : r.tf < 0 ? t('ws.calc.dg_behind', { n: signed(r.tf) }) : t('ws.calc.dg_wd', { n: r.tf }));
+  const shown = m.rows.slice(0, CAP), late = m.bold === 'late', B = (on, v) => (on ? <b>{v}</b> : v);
+  const kpi = (k, v, id) => <div className="c4-kpi" data-testid={'f10-dg-' + id}><span>{t('ws.calc.dg_' + k)}</span><b>{v}</b></div>;
+  return (
+    <Sec title={<>{title} {m.floatsOff ? <Chip kind="na" testid="f10-dg-floatsoff">{t('ws.calc.dg_floats_off')}</Chip> : null}</>} testid="f10-dg">
+      <div className="c4-row" style={{ justifyContent: 'flex-end' }}><Btn onClick={() => showInGantt(api, m.rows.map(r => r.id))} data-testid="f10-dg-show">{t('ws.calc.show')}</Btn></div>
+      <div className="c4-kpis" data-testid="f10-dg-kpis">
+        {kpi('mode', t('ws.calc.dg_mode_text', { dir, type }), 'mode')}
+        {m.target != null ? kpi('target', fmt(Math.max(0, m.target - 1)), 'target') : null}
+        {kpi('finish', fmt(m.finish), 'finish')}
+        {m.margin != null ? <div className="c4-kpi" data-testid="f10-dg-margin"><span>{t('ws.calc.dg_margin')}</span><b className={m.margin < 0 ? 'c4-bad' : ''}>{m.margin < 0 ? '−' : '+'}{Math.abs(m.margin)} d</b></div> : null}
+        {kpi('critical', t('ws.calc.dg_critical_n', { k: m.critical, n: m.total }), 'critical')}
+      </div>
+      <Tabs tabs={[{ v: 'dg-act', label: t('ws.calc.dg_tab_act') }, { v: 'dg-sum', label: t('ws.calc.dg_tab_sum') }, { v: 'dg-warn', label: t('ws.calc.dg_tab_warn') + (m.negative.length ? ' ' + m.negative.length : '') }]} value={tab} onChange={setTab} />
+      {tab === 'dg-act' ? (<>
+        <div className="c4-key" style={{ margin: '6px 0 4px' }}>{t(late ? 'ws.calc.dg_act_hd_late' : 'ws.calc.dg_act_hd_early')}</div>
+        <div style={{ maxHeight: 260, overflow: 'auto' }}>
+          <table className="c4-tbl" data-testid="f10-dg-table">
+            <thead><tr>{['id', 'act', 'dur', 'es', 'ef', 'ls', 'lf', 'tf', 'drag', 'crit'].map(c => <th key={c} className={c === 'dur' || c === 'tf' || c === 'drag' ? 'n' : ''}>{t('ws.calc.dg_c_' + c)}</th>)}</tr></thead>
+            <tbody>{shown.map(r => (
+              <tr key={r.id} data-testid={'f10-dg-row-' + r.id} style={r.critical ? { boxShadow: 'inset 3px 0 0 #A83F1C' } : undefined}>
+                <td><b>{r.id}</b></td><td>{r.name}</td><td className="n">{r.dur}</td>
+                <td className="c4-mono">{B(!late, fmt(r.es))}</td><td className="c4-mono">{B(!late, fmt(r.ef))}</td><td className="c4-mono">{B(late, fmt(r.ls))}</td><td className="c4-mono">{B(late, fmt(r.lf))}</td>
+                <td className={'n' + (r.tf != null && r.tf < 0 ? ' c4-bad' : '')} data-testid={'f10-dg-tf-' + r.id}>{tfText(r)}</td>
+                <td className="n">{r.drag == null ? '—' : r.drag + ' d'}</td>
+                <td><Chip kind={r.critical ? 'bad' : 'na'}>{r.critical ? '× ' : '− '}{t(r.critical ? 'ws.calc.dg_crit' : 'ws.calc.dg_notcrit')}</Chip></td>
+              </tr>))}</tbody>
+          </table>
+        </div>
+        {m.rows.length > CAP ? <div className="c4-note" data-testid="f10-dg-cap">{t('ws.calc.dg_cap', { n: CAP, total: m.rows.length })}</div> : null}
+        {m.target != null ? <div className="c4-note">{t('ws.calc.dg_foot')}</div> : null}
+      </>) : null}
+      {tab === 'dg-sum' ? (
+        <table className="c4-tbl" data-testid="f10-dg-summary"><tbody>
+          <tr><td>{t('ws.calc.dg_sum_act')}</td><td className="n">{m.total}</td></tr>
+          <tr><td>{t('ws.calc.dg_critical')}</td><td className="n">{m.critical}</td></tr>
+          <tr><td>{t('ws.calc.dg_sum_neg')}</td><td className="n">{m.negative.length}</td></tr>
+          <tr><td>{t('ws.calc.dg_sum_drag')}</td><td className="n">{m.rows.filter(r => r.drag != null).length}</td></tr>
+        </tbody></table>
+      ) : null}
+      {tab === 'dg-warn' ? (m.negative.length ? (
+        <table className="c4-tbl" data-testid="f10-dg-neg"><thead><tr><th>{t('ws.calc.dg_c_id')}</th><th>{t('ws.calc.dg_c_lf')}</th><th className="n">{t('ws.calc.dg_c_tf')}</th></tr></thead>
+          <tbody>{m.negative.map(r => <tr key={r.id}><td><b>{r.id}</b></td><td className="c4-mono">{fmt(r.lf)}</td><td className="n c4-bad">{tfText(r)}</td></tr>)}</tbody></table>
+      ) : <div className="c4-note" data-testid="f10-dg-neg-none">{t('ws.calc.dg_neg_none')}</div>) : null}
+    </Sec>
+  );
+}

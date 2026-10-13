@@ -70,6 +70,37 @@ console.log('L-02 restore radios and unknown saved value; L-03 Without calculati
   await p2.context().close();
 }
 
+console.log('L-05 day-grid calculation result section (F10)');
+{
+  const pg = await page();
+  await open(pg, 'F10', '.c4');
+  const f10 = pg.locator('[data-testid="f10"]').first();
+  ok(await f10.locator('[data-testid="f10-dg"]').count() === 1, 'the Calculation result section is in F10 on the day grid');
+  const n = await ev(pg, () => window.__wsApp.project.activities.length);
+  ok(await f10.locator('[data-testid^="f10-dg-row-"]').count() === n, 'one row per activity: ' + n);
+  ok(/\d+ of \d+/.test(await txt(pg, '[data-testid="f10-dg-critical"]')), 'critical KPI: ' + await txt(pg, '[data-testid="f10-dg-critical"]'));
+  ok(/Forward · ASAP/.test(await txt(pg, '[data-testid="f10-dg-mode"]')), 'mode KPI on a plain run: ' + await txt(pg, '[data-testid="f10-dg-mode"]'));
+  await pg.click('[data-testid="f10-dg-show"]'); await pg.waitForTimeout(400);
+  ok(await ev(pg, () => { const w = window.__wsApp; return (w.wsApi().selection() || []).length; }) === n, 'Show in Gantt selects every activity (' + n + ')');
+  await pg.context().close();
+  const p2 = await page();
+  await open(p2, 'F10', '.c4');
+  await ev(p2, () => { const a = window.__wsApp; a.project.ext = { ...(a.project.ext || {}), F06: { ...((a.project.ext || {}).F06 || {}), floats: false } }; a.setState({ _l05: Date.now() }); });
+  await p2.waitForSelector('[data-testid="f10-dg-floatsoff"]', { timeout: 5000 });
+  const firstTf = await txt(p2, '[data-testid^="f10-dg-tf-"]');
+  ok(firstTf === '—', 'floats off: chip shown, float column prints an em dash (' + firstTf + ')');
+  await p2.context().close();
+  const p3 = await page();
+  await open(p3, 'F10', '.c4');
+  const ms = await ev(p3, () => { const a = window.__wsApp, start = a.state.startDate; a.project.ext = { ...(a.project.ext || {}), F19: { direction: 'backward', asap: 'alap', targetFinish: new Date(Date.parse(start + 'T00:00:00Z') + 20 * 86400000).toISOString().slice(0, 10) + 'T23:59' } }; a.setState({ _l05b: Date.now() }); return a.baseline.makespan; });
+  await p3.waitForTimeout(500);
+  ok(/Backward · ALAP/.test(await txt(p3, '[data-testid="f10-dg-mode"]')), 'backward target: mode KPI ' + await txt(p3, '[data-testid="f10-dg-mode"]') + ' (forward finish ' + ms + ')');
+  ok(await vis(p3, '[data-testid="f10-dg-margin"]') && await vis(p3, '[data-testid="f10-dg-target"]'), 'target and margin KPIs appear with a target');
+  await p3.click('[data-testid="tab-dg-warn"]');
+  ok(await vis(p3, '[data-testid="f10-dg-neg"]') || await vis(p3, '[data-testid="f10-dg-neg-none"]'), 'Warnings tab: negative float rows or the none line');
+  await p3.context().close();
+}
+
 console.log('L-10 warning click-through (F10)');
 {
   const pg = await page();
