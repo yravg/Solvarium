@@ -30,7 +30,7 @@ const SUB_ICON = { 'assurance:parity': 'eye', 'assurance:quality': 'tag', 'assur
 const EXTRA = {
   plan: [['project', ['f:F05', 'm:project', 'm:action', 'm:filter']]],
   // the mock's Schedule toolbars: Edit (below), Calculate, Layout, Display; the Gantt Menus entry stays in the Menus dropdown
-  schedule: [['calc', [...CALC.map(([c]) => 'calc:' + c), 'm:calc', 'reset', 'cmd:optimize']], ['layout', ['cols', 'gp:rows', 'cmd:sort', 'cmd:filter', 'gp:show', 'gp:time', 'gp:layouts']], ['display', ['gv:act', 'gv:tl', 'gv:res', 'f:F03', 'f:F59', 'sub:logic', 'gtopts']]],
+  schedule: [['calc', [...CALC.map(([c]) => 'calc:' + c), 'm:calc', 'reset', 'cmd:optimize']], ['layout', ['cols', 'gp:rows', 'cmd:sort', 'cmd:filter', 'gp:show', 'gp:time', 'gp:layouts']], ['display', ['gv:act', 'gv:tl', 'gv:res', 'gv:mat', 'f:F03', 'f:F59', 'sub:logic', 'gtopts']]],
   resources: [['views', ['gv:res']], ['calc', ['calc:level', 'calc:peaks', 'calc:costs']]],
   analyse: [['compare', ['f:F36', 'f:F62', 'f:F54']]],
   risk: [['run', ['f:F43', 'f:F66', 'f:F60', 'f:F63', 'f:F61']]],
@@ -99,8 +99,8 @@ export function ribbonModel(gid, ctx, tabs) {
       return { key: spec, label, icon: c, tip: label + ' (' + hint + ')', hint, act: { do: 'calc', cmd: c }, testid: 'bar-tb-calc-' + c };
     }
     if (spec.startsWith('gv:')) {
-      const v = spec.slice(3), label = t('ws.bar.gantt_' + (v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'act'));
-      return { key: spec, label: v === 'tl' ? label : t('ws.rb.gv_' + v), icon: v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'gantt', tip: label, act: { do: 'gantt-view', view: v }, testid: 'rb-gv-' + v };
+      const v = spec.slice(3), label = v === 'mat' ? t('ws.gt.mode_mat') : t('ws.bar.gantt_' + (v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'act'));
+      return { key: spec, label: v === 'tl' || v === 'mat' ? label : t('ws.rb.gv_' + v), icon: v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'gantt', tip: label, act: { do: 'gantt-view', view: v }, testid: 'rb-gv-' + v };
     }
     if (spec.startsWith('an:')) { // the mock's Analyse toolbar: each button opens the screen that does the job (label, glyph, action)
       const k = spec.slice(3), [icon, act] = AN[k];
