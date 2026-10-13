@@ -160,8 +160,8 @@ export function runSpiderLevel(project, o = {}) {
  *  order (priority model, minimise parallel, limits, teams). A drag that dropped them would measure another plan than the one on screen. */
 export function dragOptionsOf(run) {
   if (run.optimised) return { priorityValues: run.optimised.priorityValues };
-  const { field, direction } = run.picked || run.options, { minimizeParallel, priorityModel, limits, teams, parallel } = run.options;
-  return { field, direction, ...(parallel ? { parallel } : {}), ...(minimizeParallel ? { minimizeParallel } : {}), ...(priorityModel ? { priorityModel } : {}), ...(limits ? { limits } : {}), ...(teams ? { teams } : {}) };
+  const { field, direction } = run.picked || run.options, { minimizeParallel, priorityModel, limits, teams, parallel, ignorePrior } = run.options;
+  return { field, direction, ...(parallel ? { parallel } : {}), ...(ignorePrior ? { ignorePrior } : {}), ...(minimizeParallel ? { minimizeParallel } : {}), ...(priorityModel ? { priorityModel } : {}), ...(limits ? { limits } : {}), ...(teams ? { teams } : {}) };
 }
 
 /** RSC drag of one run (removal + full re-levelling, rscDrag): { h, d } per activity code. Heavy: O(activities) levellings, all in one go. The app runs it

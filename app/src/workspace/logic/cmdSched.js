@@ -97,10 +97,10 @@ export function schedHandlers(a) {
     const spec = { variant: type === 'OPTIM' ? 'best' : type === 'OPTIMPLUS' ? 'optimise' : 'advance', field, direction: yes('ORDERASC', 'Y') ? 'asc' : 'desc' };
     if (yes('MINPARALL')) spec.minimizeParallel = true;
     const pm = {};
-    // PRIOROPER : N = the Prior column is ignored (probe RSC31). ASSUMED: Y propagates the Prior to the predecessors (the doc says "may propagate"; spiderRsc.js: without the key the Prior is a plain tie-break, which the Bridge export needs), so Y is the effective-priority model
-    if (sc.PRIOROPER === 'N') spec.ignorePrior = true; else if (yes('PRIOROPER')) pm.effective = true;
+    // PRIOROPER : N = the Prior column is ignored (probe RSC31). Y = priorityModel.first, the same as the F18 PRIOROPER Y box (the harness proved it reproduces Spider PRIOROPER Y on Bridge / RSC02 / RSC30: the propagated Prior outranks the field); without the key the Prior is a plain tie-break
+    if (sc.PRIOROPER === 'N') spec.ignorePrior = true; else if (yes('PRIOROPER')) pm.first = true;
     if (yes('PRIORPHASE')) { const ph = phaseValues(P); if (ph) pm.phase = ph; else warn.push('PRIORPHASE : Y, but no phase of the main WBS has a priority (F21): not applied'); }
-    if (pm.effective || pm.phase) spec.priorityModel = pm;
+    if (pm.first || pm.phase) spec.priorityModel = pm;
     if (type === 'PREVVERSION') {
       if (S.prec) { // Spider doc: PROJSETPRECPROJ (code, ver, storage) names the preceding version; its levelling is the one saved with it (PROJSAVEAS after a levelling)
         if (S.prec.prev) spec.previous = S.prec.prev;
