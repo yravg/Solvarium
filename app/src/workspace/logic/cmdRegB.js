@@ -13,12 +13,12 @@ import { structHandlers } from './cmdRegBStruct.js';
 const yn = (fail, k, v) => { if (!/^[YN]$/i.test(String(v))) fail(k + ' must be Y or N, not "' + v + '"'); return /^Y/i.test(String(v)); };
 
 export function regBHandlers(a) {
-  const { S, cur, fail } = a;
+  const { S, cfg, cur, fail } = a;
 
   // ------------------------------------------------ General Report (PROJSETSPENDREP*, PROJMAKESPENDREP*)
   // The parameters accumulate in S.spend until PROJSETSPENDREPRESET; PROJMAKESPENDREPWBS builds the table, stores it as a document and makes it current (the
   // PRD: "Report becomes current document afterwards"), so DOCFILEEXPORT / DOCJSONEXPORT write it. ASSUMED: document code SPENDREP_<structure code>.
-  const fresh = () => ({ unit: 'DAY', cumulative: false, mats: [], costs: [], common: [], res: {}, delBlankRow: false, delBlankCol: false, plan: true, actual: true, fromTo: false, from: '', to: '', ignored: [] });
+  const fresh = () => ({ unit: 'DAY', cumulative: false, mats: [], costs: [], common: [], res: {}, delBlankRow: false, delBlankCol: false, plan: true, actual: true, fromTo: false, from: '', to: '', userFields: false, ignored: [] });
   const sp = () => (S.spend || (S.spend = fresh()));
   const codes = (st) => st.pos.map(String);
   const known = (list, what, have) => list.map(c => { if (!have.includes(c)) fail(what + ' "' + c + '" is not in the project (have: ' + (have.join(', ') || 'none') + ')'); return c; });
@@ -44,7 +44,7 @@ export function regBHandlers(a) {
       else if (k === 'DATETO') d.to = isoDate(k, v);
       else if (k === 'ACTUAL') d.actual = yn(fail, k, v);
       else if (k === 'PLAN') d.plan = yn(fail, k, v);
-      else if (k === 'USERFIELDS') { if (yn(fail, k, v)) d.ignored.push(k); } // Y: kept, not applied (no export shows how a user field spreads over periods: owner decision)
+      else if (k === 'USERFIELDS') { const y = yn(fail, k, v); d.userFields = y && !!(cfg && cfg.spendUserFields); if (y && !d.userFields) d.ignored.push(k); } // Y: applied only when the session switch is on (the window's User fields checkbox), else kept and warned as before
       else d.ignored.push(k); // REVPOSITIVE, DELONLYCHILDBLANKROW and the layout keys: kept, not applied
     }
     if (!d.plan && !d.actual) fail('ACTUAL and PLAN cannot both be N: the report would have no data');
