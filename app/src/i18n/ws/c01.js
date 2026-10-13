@@ -346,6 +346,9 @@ const S = {
   'ws.f01.ref_structs': ['Structures', 'Struktur'],
   // T-03 analysis, Monte Carlo and investment columns
   'ws.f09.band_activities': ['Activity', 'Aktivitas'], 'ws.f09.needs_mc_run': ['needs MC run', 'perlu run MC'], 'ws.f09.risk_values': ['Risk modifier values', 'Nilai pengubah risiko'],
+  'ws.f09.colour_of': ['Colour ({code})', 'Warna ({code})'], 'ws.f09.hex': ['Hex', 'Hex'], 'ws.f09.hex_err': ['Use 3 or 6 hex digits, for example #1E88E5.', 'Pakai 3 atau 6 digit hex, misalnya #1E88E5.'], 'ws.f09.use_type_colour': ['Use type colour', 'Pakai warna tipe'],
+  'ws.f09.none': ['none', 'tidak ada'], 'ws.f09.not_a_link': ['not a link', 'bukan tautan'], 'ws.f09.link_hint': ['Ctrl+Click opens the link in a new tab', 'Ctrl+Klik membuka tautan di tab baru'],
+  'ws.f09.type_colour_ro': ['Type colour is read-only here. Change it in the type table.', 'Warna tipe hanya-baca di sini. Ubah di tabel tipe.'], 'ws.f09.colour_note': ['Colour: click opens picker', 'Warna: klik membuka pemilih'], 'ws.f09.link_note': ['Link: Ctrl+Click opens', 'Tautan: Ctrl+Klik membuka'],
   'ws.f09.assumed_chip': ['ASSUMED', 'ASUMSI'], 'ws.f09.modifier': ['Modifier', 'Pengubah'], 'ws.f09.shown_as': ['Shown as', 'Ditampilkan sebagai'], 'ws.f09.not_in_mc': ['Not in Monte Carlo.', 'Tidak ada di Monte Carlo.'],
   'ws.f09.ro_cols': ['read-only columns', 'kolom hanya-baca'], 'ws.f09.mc_run': ['MC run: {n} iterations', 'Run MC: {n} iterasi'],
   'ws.f09.analysis_note': ['Analysis: computed on re-solve', 'Analisis: dihitung saat hitung ulang'], 'ws.f09.mc_note': ['Monte Carlo: from last run', 'Monte Carlo: dari run terakhir'],
