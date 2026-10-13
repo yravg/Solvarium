@@ -1825,3 +1825,16 @@ S-02 General Report builder (F99, `generalReport.js`, `spendReport.js`, `cmdRegB
 - ASSUMED (marked in code): the layouts of DEPT / PROJ / MAT (no Spider export of those makers; PROJ reports only the open project, MAT a row per material with only its consumption), the dd/mm/yyyy date form, ACTUAL / PLAN split at the data date.
 - Open, needs the owner: USERFIELDS stays kept and warned (no Spider export shows how user fields spread over periods), shown as a disabled control with that reason. Still unbound and named in the window: PBS / MULTIPROJ (need the programme, F-03), MBS / MATGROUP (need material groups on the rows), every `...PATT` (need saved report templates).
 - Not mine: `test-ws-c11-server` fails "ROUTES lists exactly the routes the server registers" (server route list drift).
+
+## 2026-10-13/14, build-4
+
+Built (commits 303eb7f5 E-03, 3341bdd9 G-06, b8e464d1 imex suite, then the register commit):
+- E-03: the edition banner lists the locked edit tools (Add activity, Edit, Link, Save) as focusable `aria-disabled` buttons that show the reason on focus or hover; the toolbar and ribbon Save use the same locked pattern instead of `disabled`. `capState` / `capHint` / `lockedTools` live in `editions.js` (re-exported by `capFit.js`, so the eager shell does not pull payments.js); the F37 edition item says "near the cap" from 90 % of the cap; the delete-to-fit dialog shows a loading skeleton while it counts. Tests: `test:cap-fit` (38 checks), `test-edition-gating-ui`.
+- G-06: optional comment count badge on Gantt phase rows (`PhaseComments.jsx`, `commentCounts` in `collab.js`); one click opens that phase thread in F74 Team (`init` prop). Shown only where the count is above 0 and the project has a collaboration client. Tests: `test:gantt-views`, `test-gantt-views-ui`.
+- `test:imex-ui` registered in package.json and NOT_IN_CI (UI reason; needs `SCHEDMATE_TARGETS_FILE` and `SCHEDMATE_WEB_FILE`).
+- Gap audit: EDN-004 and EDN-007 moved to done (Totals now done 147, partial 69). EDN-002 stays partial (default edition `open` enforces nothing, decision D4; 40 or 200 is an open owner decision), EDN-001 stays partial (engine enforces only the cap and the viewer mode). G-10 and G-15 are NOT flipped. No pinned count changed: `test-gap-status`, `test-ws-c10` and `test-ws-c10-ui` pins (3/11/2/4) read `gaps.js`, which was not edited.
+- `spider-parity-status.md`: WEB-002 row now says it is mounted in `deploy/serve.mjs`; the stale "still missing" line corrected.
+
+ASSUMED: the 90 % hint threshold; `BIG_PROJECT` = 2000 activities before the skeleton shows (small projects render at once); locked tool set add / edit / link / save; phase comment count includes replies; badge only when n > 0.
+
+Open: the locked-tool buttons are a list in the banner, not the Gantt toolbar (Gantt files off limits); G-06 needs a server that stores `phase:<code>` targets; `test-imex-ui` I-05 / I-06 need the scratch-file env; `test-ws-c10-ui` "control walkthrough says it needs the real file" fails here because the real P6 fixture exists on this machine (environment, not code).
