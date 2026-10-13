@@ -62,7 +62,7 @@ Section 3 "Gaps to close", by priority: P0 backward scheduling (SCH-002) partial
 | FTP / SFTP / cloud targets (F67 Targets tab) | W-38 | partial | `test:storage-targets` (server, fake FTP / SSH / HTTP, no secret in any answer), `test-imex-ui` I-05; SFTP login, host key check and sending a form are open |
 | XER field parity table in the export dialog (F12) | - | partial | `xerParity` measures 19 fields by writing a test project and reading it back (14 written, 1 approximated, 4 dropped); `test:imex` Part I-09, `test-imex-ui` I-09. A comparison with a real P6 export is still open |
 | IFC 4D binding (F12 tab) | W-65 | partial | `ifcBind.js` reads an IFC STEP text file (element classes, groups), binds groups to activities by hand or by name, 4D date colours groups by schedule dates; no 3D view, no IFCZIP / ifcXML, geometry not read |
-| Embedded web viewer with login | WEB-002 | partial | `app/webviewer.mjs` hosts /view/<slug> (sign-in, own activities only, draft / submit, read-only Gantt), F67 Web tab publishes and takes returns; `test:web-viewer`, `test-imex-ui` I-06. Dev / preview server only, not mounted in `deploy/serve.mjs`; remaining duration not collected |
+| Embedded web viewer with login | WEB-002 | partial | `app/webviewer.mjs` hosts /view/<slug> (sign-in, own activities only, draft / submit, read-only Gantt), F67 Web tab publishes and takes returns; `test:web-viewer`, `test-imex-ui` I-06. Mounted in `deploy/serve.mjs` (`/api/web-viewer`, `/view/`) as well as the dev / preview server; remaining duration not collected |
 
 ## 9. Resources, crews, skills, teams
 
@@ -115,7 +115,7 @@ Missing items named by the PRD, and the recommended build order, with today's st
 | Phase 3: RCS-009, RCS-012, SCH-014, ACT-005 | assumed, assumed, partial, partial | |
 | Phase 4: W-52 generic table, W-42 comparison, W-37 performance input, script stubs, reports | partial | `TBL-001`, `RPT-001`, `RPT-002` remain partial in the audit |
 
-Rows still `missing` in the audit: WEB-002 (embedded web viewer), NFR-014 (licence keys).
+Rows still `missing` in the audit: none (WEB-002 and NFR-014 are partial since parity/w4-audit1).
 
 ## Non-functional gates
 
