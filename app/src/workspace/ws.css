@@ -123,6 +123,9 @@
 .ws-viewmenu .export-item .lb, .ws-layoutmenu .export-item .lb, .ws-barmenu .export-item .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-viewmenu .export-item .ht, .ws-layoutmenu .export-item .ht, .ws-barmenu .export-item .ht { margin-left: auto; font: 400 10px var(--font-mono); color: var(--muted); }
 .ws-viewmenu .msep, .ws-layoutmenu .msep, .ws-barmenu .msep { height: 1px; background: var(--line); margin: 4px 0; }
+.ws-barmenu .export-item .lb em { display: block; font-style: normal; font-size: 11px; color: var(--muted); white-space: normal; }
+.ws-barmenu .export-item .ar { margin-left: auto; color: var(--muted); }
+.ws-barmenu .export-item[aria-expanded="true"] { background: var(--card-2, var(--line)); }
 .ws-barmenu, .ws-layoutmenu { max-height: 70vh; overflow: auto; }
 
 /* status bar */

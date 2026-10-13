@@ -43,6 +43,67 @@ function cmdOf(t, c, hint) {
   return { key: 'calc:' + c, label: t('ws.bar.m_' + c), hint, act: { do: 'calc', cmd: c } };
 }
 
+// Action > Script (board S-05): New script, Execute from file / from project (F100), Run favourite, Open Script editor (F71). An item that cannot be used says why under its label (`note`).
+function scriptMenu(m, ctx) {
+  const t = ctx.t, s5 = (k, v) => t('ws.s5.' + k, v), sc = ctx.script || { n: 0, fav: null, pick: true }, viewer = !canEdit(ctx.role), sep = m.sep, fav = sc.fav;
+  const it = (key, label, note, act) => ({ key, label, note, act });
+  const off = (x, why) => ({ ...x, disabled: true, reason: why, note: why });
+  const dlg = (key, label, note, d) => it(key, label, note, { do: 'open', id: 'F100', props: { dlg: d } });
+  const favIt = !fav ? off(it('as:fav', s5('m_fav0'), '', { do: 'script', what: 'fav' }), s5('n_fav_off'))
+    : !fav.canRun ? off(it('as:fav', s5('m_fav', { name: fav.name }), '', { do: 'script', what: 'fav' }), s5('n_fav_role', { r: fav.needs }))
+      : { ...it('as:fav', s5('m_fav', { name: fav.name }), s5('n_fav'), { do: 'script', what: 'fav' }), hint: 'F10' };
+  return {
+    key: 'as:script', label: s5('m_script'), act: { do: 'submenu' }, sub: [
+      viewer ? off(it('as:new', s5('m_new'), '', { do: 'script', what: 'new' }), s5('n_new_off')) : it('as:new', s5('m_new'), s5('n_new'), { do: 'script', what: 'new' }),
+      sep(sc.pick ? dlg('as:file', s5('m_file'), s5('n_file'), 'file') : off(dlg('as:file', s5('m_file'), '', 'file'), s5('n_file_off'))),
+      sc.n ? dlg('as:proj', s5('m_proj'), s5('n_proj'), 'project') : off(dlg('as:proj', s5('m_proj'), '', 'project'), s5('n_proj_off')),
+      sep(favIt),
+      { ...m.feature('F71', 'F71'), label: s5('m_editor') },
+    ],
+  };
+}
+
+// Project > Send notifications / Create standard reference books (board S-06): two dialogs of F101, in a group after Export. Notify is off when nobody has an address.
+function projectItems(m, ctx) {
+  const t = ctx.t, s6 = (k) => t('ws.s6.' + k), ppl = ctx.proj ? ctx.proj.people : 1, it = (key, label, note, dlg) => ({ key, label, note, act: { do: 'open', id: 'F101', props: { dlg } } });
+  const nf = it('pj:notify', s6('m_notify'), s6('n_notify'), 'notify');
+  return [m.sep(ppl ? nf : { ...nf, disabled: true, reason: s6('n_notify_off'), note: s6('n_notify_off') }), it('pj:books', s6('m_books'), s6('n_books'), 'books')];
+}
+
+// Risk menu (board S-04): Three scenarios / Monte Carlo / Risk impact submenus. A write item is off for a viewer; an item that has nothing to work on says so under its label (`note`).
+function riskMenu(m, ctx) {
+  const t = ctx.t, s4 = (k, v) => t('ws.s4.' + k, v), r = ctx.risk || {}, viewer = !canEdit(ctx.role), sep = m.sep;
+  const off = (it, why) => ({ ...it, disabled: true, reason: why, note: why });
+  const dlg = (key, label, note, d, extra) => ({ key, label, note, act: { do: 'open', id: 'F98', props: { dlg: d, ...extra } } });
+  const write = (it, ok, why) => (viewer ? off(it, s4('n_viewer')) : ok ? it : off(it, why));
+  const sub = (key, label, items) => ({ key, label, act: { do: 'submenu' }, sub: items });
+  const setTo = (w) => write({ key: 'rk:set' + w, label: s4('m_set' + w), note: s4('n_set' + w), act: { do: 'risk-set', which: w } }, r[w], s4('n_set' + w + '_off'));
+  return [
+    sub('rk:scen', s4('m_scen'), [
+      { ...m.feature('F60', 'F60'), label: s4('m_scen_win') },
+      sep(write(dlg('rk:import', s4('m_import'), s4('n_import'), 'import'), true)),
+      r.scen ? dlg('rk:export', s4('m_export'), s4('n_export'), 'export') : off(dlg('rk:export', s4('m_export')), s4('n_export_off')),
+      sep(setTo('opt')), setTo('pes'),
+    ]),
+    sub('rk:mc', s4('m_mc'), [
+      m.feature('F66', 'F66'),
+      sep(write(dlg('rk:setvals', s4('m_setvals'), s4('n_setvals'), 'setvalues'), r.runs > 0, s4('n_setvals_off'))),
+      sep(write(dlg('rk:delmc', s4('m_delmc'), s4('n_delmc', { n: r.runs | 0 }), 'delete', { only: 'mc' }), r.runs + r.trends > 0, s4('n_delmc_off'))),
+    ]),
+    sub('rk:impact', s4('m_impact'), [
+      { ...m.feature('F43', 'F43'), key: 'rk:imp', label: s4('m_impwin'), act: { do: 'open', id: 'F43', props: { tab: 'analyze' } } },
+      { ...m.feature('F36'), key: 'rk:cmp', label: s4('m_cmpbase'), note: s4('n_cmpbase') },
+      sep(write(dlg('rk:delimp', s4('m_delimp'), s4('dl_imp_n'), 'delete', { only: 'impact' }), r.impact > 0, s4('n_delimp_off'))),
+    ]),
+  ];
+}
+
+function delAll(ctx) {
+  const t = ctx.t, it = { key: 'rk:delall', label: t('ws.s4.m_delall'), note: t('ws.s4.n_delall'), act: { do: 'open', id: 'F98', props: { dlg: 'delete' } } };
+  const why = !canEdit(ctx.role) ? t('ws.s4.n_viewer') : (ctx.risk || {}).stored > 0 ? '' : t('ws.s4.n_delall_off');
+  return why ? { ...it, disabled: true, reason: why, note: why } : it;
+}
+
 export function buildMenuBar(ctx) {
   const { t } = ctx, m = mk(ctx), P = ctx.panels || {};
   const sep = m.sep;
@@ -53,6 +114,7 @@ export function buildMenuBar(ctx) {
       { key: 'new', label: t('ws.bar.new_project'), act: { do: 'new-project' } },
       m.feature('F05'), m.feature('F23'),
       sep(m.feature('F16')), m.feature('F12'),
+      ...projectItems(m, ctx),
       sep({ key: 'close', label: t('ws.bar.close_project'), act: { do: 'close-project' } }),
     ],
     gantt: [
@@ -66,6 +128,7 @@ export function buildMenuBar(ctx) {
       { key: 'undo', label: t('ws.bar.undo'), hint: 'Ctrl+Z', act: { do: 'undo' }, ...m.undo() },
       { key: 'redo', label: t('ws.bar.redo'), hint: 'Ctrl+Y', act: { do: 'redo' }, ...m.redo() },
       sep(m.feature('F26')), m.feature('F09'), m.feature('F01'), m.feature('F15'), m.feature('F21'), m.feature('F49'), m.feature('F31'),
+      sep(scriptMenu(m, ctx)),
     ],
     filter: [m.feature('F24'), m.feature('F20'), { key: 'clear', label: t('ws.bar.clear_filter'), act: { do: 'clear-filter' } }],
     // Spider's Calculation menu: each algorithm has its options, then the command that runs it.
@@ -77,8 +140,8 @@ export function buildMenuBar(ctx) {
       sep(m.feature('F10')), m.feature('F44'), m.feature('F25'),
       ...REPORTS.map((r, i) => (i ? repOf(m, t, r) : sep(repOf(m, t, r)))),
     ],
-    risk: [m.tab('risk', t('ws.bar.risk_view')), sep(m.feature('F43')), m.feature('F66'), m.feature('F60'), m.feature('F63'), m.feature('F61')],
-    reports: [m.tab('reports', t('ws.bar.reports_view')), sep(m.feature('F47')), m.feature('F55'), m.feature('F72'), m.feature('F53'), m.feature('F46')],
+    risk: [m.tab('risk', t('ws.bar.risk_view')), sep(m.feature('F43', 'F43')), ...riskMenu(m, ctx), sep(m.feature('F63', 'F63')), m.feature('F61', 'F61'), sep(delAll(ctx))],
+    reports: [m.tab('reports', t('ws.bar.reports_view')), sep(m.feature('F47')), m.feature('F99'), m.feature('F55'), m.feature('F72'), m.feature('F53'), m.feature('F46')],
     compare: [m.feature('F36'), m.feature('F62'), m.feature('F54')],
     view: [
       { key: 'pw', label: t('ws.view.project_window'), hint: 'F2', act: { do: 'open', id: 'U01' } },
@@ -109,7 +172,9 @@ export function buildMenuBar(ctx) {
       sep(m.feature('F27')), m.feature('F38'), m.feature('F42'), m.feature('F28'), m.feature('F29'),
     ],
   };
-  return GROUP_IDS.map(id => ({ id, label: t('ws.bar.g_' + id), items: groups[id].filter(Boolean) }));
+  // items an admin bound to a script (S-03 Bindings): added at the end of their menu; a viewer sees them off
+  const bound = (ctx.bound || []).map((b, i) => ({ g: b.where, it: { key: 'bind:' + b.id, label: b.arg, sep: ctx.bound.findIndex(x => x.where === b.where) === i, act: { do: 'binding', menu: b.where, label: String(b.arg).trim() }, ...(canEdit(ctx.role) ? {} : { disabled: true, reason: t('ws.bar.viewer_ro') }) } }));
+  return GROUP_IDS.map(id => ({ id, label: t('ws.bar.g_' + id), items: [...groups[id].filter(Boolean), ...bound.filter(x => x.g === id).map(x => x.it)] }));
 }
 
 /** Toolbar: the four calculation commands, Undo, Save and the Dock menu of the focused window. */

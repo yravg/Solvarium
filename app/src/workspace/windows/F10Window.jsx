@@ -18,12 +18,13 @@ const snapKey = (s) => [s.kind, s.status, s.finishWd, s.cost, s.critical, s.over
 function endRun(api, run, cmd) {
   calcState.end();
   if (!run || run.status === 'aborted') return;
-  if (cmd === 'cpm' || cmd === 'level') api.app._calcSnap = null;
+  if (cmd === 'cpm' || cmd === 'level') { api.app._calcSnap = null; if (api.app.wsBind) api.app.wsBind({ trigger: 'calc_after' }); } // script bindings (S-03)
   calcState.calculated({ kind: cmd, ms: run.ms == null ? null : run.ms, n: api.app.project ? api.app.project.activities.length : null });
 }
 
 /** run a calculation command from any c04 window: options first when asked, the report panel afterwards when asked. Returns the run (or null). */
 export function calcCommand(api, cmd, setBusy, onRun) {
+  if ((cmd === 'cpm' || cmd === 'level') && api.app.wsBind) api.app.wsBind({ trigger: 'calc_before' }); // script bindings (S-03): the calculation goes on at once
   const prefs = api.prefs('F10');
   const log = createRunLog(prefs, runKey(api));
   const opts = normalizeCalcOptions(api.ext('F19'));
