@@ -42,3 +42,10 @@ Links: one table for predecessors (type and lag edit; unit, calendar, condition,
 
 ASSUMED: stage lag is in days (the mock shows hours; the model keeps days); reference kinds are Document and Activity; the unit label for day-grid links is Working days. Not built: the phase manager select (no candidate list is documented), editing unit / calendar / condition / second lag (the engines do not run them), the Loading skeletons.
 Tests: `test:f01-pages` (28 checks), `test:f01-pages-ui` (UI map).
+
+## T-08 Resources, Production, Cost components, Materials pages (parity/ui-T, 2026-10-13)
+
+Resources: a toolbar above the table (Add assignment, Remove, Calculate workload, Calculate productivity) works on the picked row; the buttons that cannot run say why as text (nothing picked; no volume or duration on the Data page); Calculate buttons are hidden for a viewer; the engine support off chip sits in the toolbar and next to each Variable box; the long per-row buttons that overflowed are gone. Production: the derived table is labelled read-only. Cost components: a Unit cost applied / ignored view (CST-004) filters the cost entries by the centre of their component. Materials: the engine-off chip "balance warning only"; with no project materials the page shows an empty state with Add material.
+
+ASSUMED: a component with no cost centre counts as unit cost applied; Remove drops the picked assignment together with its edited Prod / Load / Team values; the type key column keeps its name (the mock calls it Assigned as and lists only Resource; crews and skills are in the Crews list below the table). Not built: Team as a select (no team list is documented), the Material Plan total column (no per-activity plan total exists in the model), the Loading skeletons.
+Tests: `test:f01-res-ui` (UI map), the cost view check in `test-ws-c01b-ui`.
