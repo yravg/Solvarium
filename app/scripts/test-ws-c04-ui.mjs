@@ -224,7 +224,7 @@ console.log('F18 / F19 board additions');
   await app(pg, () => { const a = window.__wsApp, o = a.wsOpen; a.opened = []; a.wsOpen = (id, props) => { a.opened.push([id, props]); return o && o.call(a, id, props); }; });
   ok(/SEED 12 · RULE LST/.test(await text(pg, '[data-testid="f18-facts"]')), 'F18 header facts: ' + await text(pg, '[data-testid="f18-facts"]'));
   await pg.click('[data-testid="f18-m-previous"] input');
-  ok(await pg.locator('[data-testid="f18-prev"] select[disabled]').count() === 1 && await pg.locator('[data-testid="f18-prev-version"]').isEnabled() && /version store/.test(await text(pg, '[data-testid="f18-prev-note"]')), 'Previous version: Code / Version / Storage fields, the version list is live (the plan on screen or a stored Update), storage is the project');
+  ok(await pg.locator('[data-testid="f18-prev-code"]').isEnabled() && await pg.$eval('[data-testid="f18-prev-storage"] option[value="file"]', o => o.disabled) && await pg.locator('[data-testid="f18-prev-version"]').count() === 1 && /version store/.test(await text(pg, '[data-testid="f18-prev-note"]')), 'Previous version: Code / Version / Storage fields, the version list is live (the plan on screen or a stored Update), storage is the project (File not built), Code editable (L-06)');
   await pg.click('[data-testid="f18-m-standard"] input');
   await pg.click('[data-testid="tab-general"]');
   for (const k of ['detailed', 'split', 'peaks', 'costs', 'compare']) ok(await pg.locator('[data-testid="f18-o-' + k + '"]').count() === 1, 'General: Output has ' + k);

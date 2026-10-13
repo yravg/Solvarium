@@ -8,7 +8,8 @@ import { peaksOf } from '../logic/calcCommands.js';
 import { referenceRows } from '../logic/levelBench.js';
 import { effectivePriorities, phasePriorities, mapUrgencyToPrior, relativeValues } from '../logic/priorityModel.js';
 import { startLevel } from '../logic/levelRun.js';
-import { otherVersions, canPrevious } from '../logic/prevVersion.js';
+import { canPrevious } from '../logic/prevVersion.js';
+import F18Prev, { usePrevInfo } from './F18Prev.jsx';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderVariableLoad } from '../../io/spider.js';
 import { setOptions as setInterruptOptions, optionsOf as interruptOptions } from '../logic/interruptions.js';
@@ -45,7 +46,7 @@ export default function F18Window({ api, props, close }) {
   };
   const save = (rec = d) => api.setExt('F18', normalizeRcsOptions(rec));
   const hasPrev = canPrevious(app, d, profile), m = rcsMethod(d.method, profile, { previous: hasPrev });
-  const versions = otherVersions(app), chosen = versions.find(c => c.id === d.previousVersion), pvCode = app._custom && app._custom.proj ? app._custom.proj.code : '';
+  const pv = usePrevInfo(api, d);
   const levelNow = () => {
     save();
     setResult(null);
@@ -117,17 +118,7 @@ export default function F18Window({ api, props, close }) {
                 </label>
               );
             })}
-            {d.method === 'previous' ? (
-              <div className="c4-grid" style={{ marginTop: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }} data-testid="f18-prev">
-                <label className="c4-field">{t('ws.rcs.pv_code')}<input value={pvCode} disabled /></label>
-                <label className="c4-field">{t('ws.rcs.pv_version')}<select value={d.previousVersion || ''} onChange={(e) => set({ previousVersion: e.target.value ? +e.target.value : null })} data-testid="f18-prev-version">
-                  <option value="">{canPrevious(app, { previousVersion: null }, profile) ? t('ws.rcs.pv_screen') : t('ws.rcs.pv_none')}</option>
-                  {versions.map(c => <option key={c.id} value={c.id}>{c.label} · {c.cutoff_date}</option>)}
-                  {d.previousVersion && !chosen ? <option value={d.previousVersion}>{t('ws.rcs.pv_gone')}</option> : null}
-                </select></label>
-                <label className="c4-field">{t('ws.rcs.pv_storage')}<select disabled><option>{t('ws.rcs.pv_project')}</option></select></label>
-              </div>
-            ) : null}
+            {d.method === 'previous' ? <F18Prev api={api} d={d} set={set} hasScreen={canPrevious(app, { previousVersion: null }, profile)} rows={pv.rows} info={pv.info} /> : null}
             {d.method === 'previous' ? <div className="c4-note" data-testid="f18-prev-note">{t('ws.rcs.pv_note')}</div> : null}
           </Sec>
         ) : null}
@@ -153,7 +144,7 @@ export default function F18Window({ api, props, close }) {
             <Check checked={d.output.compare} onChange={(v) => set({ output: { ...d.output, compare: v } })} label={t('ws.rcs.o_compare')} sub={t('ws.rcs.o_compare_sub')} testid="f18-o-compare" />
             <Check checked={d.showReport} onChange={(v) => set({ showReport: v })} label={t('ws.rcs.show_report')} testid="f18-show-report" />
           </Sec>
-          <Sec title={t('ws.rcs.script')} testid="f18-script"><div className="c4-stamp">{rcsScriptLine(d, chosen ? { code: pvCode, ver: chosen.ver, storage: 'project' } : null)}</div></Sec>
+          <Sec title={t('ws.rcs.script')} testid="f18-script"><div className="c4-stamp">{rcsScriptLine(d, pv.info && pv.info.ok && pv.info.id === d.previousVersion ? { code: pv.info.code, ver: pv.info.verNo, storage: 'project' } : null)}</div></Sec>
         </>) : null}
         {page === 'prio' ? (<>
           <Sec title={t('ws.rcs.honours')} testid="f18-honours">

@@ -163,6 +163,39 @@ console.log('L-09 Calculation menu report entries (main app shell)');
   await ctx.close();
 }
 
+console.log('L-06 previous-version picker: code, storage, version, order read, states');
+{
+  const pg = await page();
+  await open(pg, 'F18', '.c4');
+  await ev(pg, async () => {
+    const a = window.__wsApp;
+    await a.projApi.createProject({ from_template: 'demo-riv', code: 'BRIDGE-24', cutoff_date: '2024-07-15' });
+    await a.projApi.createProject({ from_template: 'demo-riv', code: 'ROAD1', cutoff_date: '2024-07-15' });
+    const rows = await a.projLoad(), p = rows.find(x => x.code === 'BRIDGE-24');
+    await a.projOpen(p, p.cutoffs[p.cutoffs.length - 1].id);
+    await a.projApi.saveVersion(p.cutoffs[0].id, { project: JSON.parse(JSON.stringify(a.project)) });
+    await a.projLoad();
+  });
+  await pg.click('[data-testid="f18-m-previous"]');
+  await pg.waitForSelector('[data-testid="f18-prev-version"]');
+  await pg.waitForFunction(() => /found|stored version/.test(document.querySelector('[data-testid="f18-prev-state"]').innerText), null, { timeout: 8000 });
+  ok(await pg.inputValue('[data-testid="f18-prev-code"]') === 'BRIDGE-24', 'Code starts as this project code');
+  ok(!(await vis(pg, '[data-testid="f18-prev-changed"]')), 'no CHANGED tag on the open code');
+  ok(await pg.isEnabled('[data-testid="f18-prev-code"]'), 'Code is editable');
+  ok(/1 versions found/.test(await txt(pg, '[data-testid="f18-prev-state"]')), 'own versions counted: ' + (await txt(pg, '[data-testid="f18-prev-state"]')));
+  await pg.fill('[data-testid="f18-prev-code"]', 'ROAD2');
+  ok(/No project with code ROAD2/.test(await txt(pg, '[data-testid="f18-prev-notfound"]')), 'unknown code: error under the field');
+  ok(await vis(pg, '[data-testid="f18-prev-changed"]'), 'CHANGED tag when the code differs');
+  await pg.fill('[data-testid="f18-prev-code"]', 'ROAD1');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f18-prev-version"]').options.length > 1);
+  const val = await ev(pg, () => [...document.querySelector('[data-testid="f18-prev-version"]').options].find(o => o.value).value);
+  await pg.selectOption('[data-testid="f18-prev-version"]', val);
+  await pg.waitForSelector('[data-testid="f18-prev-read"]', { timeout: 15000 });
+  ok(/ROAD1 · .* activities, \d+ matched by ID/.test(await txt(pg, '[data-testid="f18-prev-read"]')), 'order read line: ' + (await txt(pg, '[data-testid="f18-prev-read"]')));
+  ok(await ev(pg, () => document.querySelector('[data-testid="f18-prev-storage"]').querySelector('option[value="file"]').disabled), 'Storage "File" is listed and disabled (not built)');
+  await pg.context().close();
+}
+
 await browser.close();
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 console.log(fails ? `\n✗ ui-l-ui FAILED (${fails})` : '\n✓ ui-l-ui passed');
