@@ -3,6 +3,8 @@
 // selected activity; a selection change with unsaved edits asks first (Apply & switch / Discard / Stay).
 import React, { useEffect, useMemo, useState } from 'react';
 import PropertyDialog from '../components/PropertyDialog.jsx';
+import { kindLocked, volRemOf, riskCodes } from '../logic/activityProps.js';
+import { readEdition } from '../logic/editions.js';
 import { checkCode, activityState, propsOf, applyProps, pagesFor, calculatedOf, calcAssignment, engineGated, floatCells, costCentreOf, costFormulaComps, STATE_KEYS } from '../logic/activityProps.js';
 import * as RM from '../logic/resModel.js';
 import * as CR from '../logic/crews.js';
@@ -14,7 +16,7 @@ import { calcMoreOf, linksOf, additionalOf } from '../logic/activityCalc.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
 const PAGE_FIELDS = {
-  data: ['name', 'code', 'shortName', 'typeCode', 'snet', 'fnlt', 'factStart', 'factFin', 'volume', 'volUnit', 'priority', 'dph', 'dur', 'cal', 'alap', 'scalable', 'keyVolume', 'color', 'font', 'fontDefault', 'volDone', 'targetStart', 'targetFin', 'riskCode', 'mc'],
+  data: ['relPriority', 'name', 'code', 'shortName', 'typeCode', 'snet', 'fnlt', 'factStart', 'factFin', 'volume', 'volUnit', 'priority', 'dph', 'dur', 'cal', 'alap', 'scalable', 'keyVolume', 'color', 'font', 'fontDefault', 'volDone', 'targetStart', 'targetFin', 'riskCode', 'mc'],
   additional: ['wbs'], links: ['preds'], resources: ['req', 'asg', 'crews'], switch: ['swState', 'swMode', 'swFormula', 'trigProb', 'trigMc', 'trigDesc', 'cond'], production: ['prodEvents'], costs: ['crashCut', 'crashCost', 'costEntries'], materials: ['matEntries'], materialSets: ['matEntries'], performance: ['remain', 'factStart', 'factFin', 'volDone', 'perf'], notes: ['notes'], userFields: ['uf'],
 };
 
@@ -102,7 +104,7 @@ export default function F01Window({ api, props, close }) {
   const pages = pagesFor(project, id, project.ext).map(p => ({ ...p, label: T('page_' + p.id), dirty: (PAGE_FIELDS[p.id] || []).some(k => dirtyKeys.includes(k)), tag: p.readOnly ? T('read_only') : p.id === 'links' ? String((act.preds || []).length) : p.id === 'resources' ? String(Object.keys(act.req || {}).length) : '' }));
   const ro = readOnly;
   const inp = (k, o = {}) => (
-    <input className={'c01-in' + (o.num ? ' num' : '') + (fieldErr(k) ? ' bad' : '')} data-testid={'f01-' + k} value={cur[k]} disabled={ro || o.disabled} type={o.type || 'text'}
+    <input className={'c01-in' + (o.num ? ' num' : '') + (fieldErr(k) ? ' bad' : '') + (dirtyKeys.includes(k) && !fieldErr(k) ? ' edited' : '')} data-testid={'f01-' + k} value={cur[k]} disabled={ro || o.disabled} type={o.type || 'text'}
       onChange={e => set(k, e.target.value)} aria-label={T('f_' + k)} aria-invalid={!!fieldErr(k)} placeholder={o.ph || ''} />
   );
   const fld = (k, node, o = {}) => (
@@ -182,6 +184,11 @@ export default function F01Window({ api, props, close }) {
     );
   };
 
+  const KINDS = ['Duration', 'Productivity', 'Milestone', 'Hammock', 'Switch', 'Trigger'];
+  const edition = (() => { try { return readEdition(window.localStorage).edition; } catch { return 'open'; } })();
+  const edName = api.t('ws.ed.name_' + edition), kindLock = KINDS.some(k => kindLocked(k, edition));
+  const vr = volRemOf(cur), codes = riskCodes(project);
+  const newLbl = (k) => <>{T('f_' + k)} <span className="c01-new">{T('new_chip')}</span></>;
   const body = {
     data: () => (
       <>
@@ -198,12 +205,19 @@ export default function F01Window({ api, props, close }) {
           {fld('factStart', inp('factStart', { type: 'date' }))}
           {fld('factFin', inp('factFin', { type: 'date' }))}
           {fld('priority', inp('priority', { num: true }))}
+          {fld('relPriority', <>{inp('relPriority', { num: true })}<span className="c01-chip dash" data-testid="f01-relPriority-off" title={T('engine_off')}>{T('engine_off')}</span></>, { label: newLbl('relPriority') })}
+          {fld('dph', <>
+            <span className="c01-seg" role="radiogroup" aria-label={T('f_dph')} data-testid="f01-dph" style={{ display: 'flex', flexWrap: 'wrap' }}>{KINDS.map(v => { const lk = kindLocked(v, edition) && cur.dph !== v; return (
+              <button type="button" key={v} role="radio" aria-checked={cur.dph === v} className={cur.dph === v ? 'on' : ''} disabled={ro || lk} title={lk ? T('kind_lock', { ed: edName }) : undefined} data-testid={'f01-dph-' + v} onClick={() => set('dph', v)}>{T('dph_' + v)}</button>); })}</span>
+            {kindLock ? <span className="c01-muted" data-testid="f01-kind-lock">{T('kind_lock', { ed: edName })}</span> : null}
+          </>, { span: 3, label: <>{T('f_dph')} <span className="c01-new">{T('new_chip')}</span> <span className="c01-muted">{T('kind_hint')}</span></> })}
           {fld('volume', inp('volume', { num: true }), { label: T('f_volume').replace(/ \[.*\]$/, '') })}
           {fld('volDone', inp('volDone', { num: true }))}
-          {fld('volRem', <div className="c01-ro c01-mono" data-testid="f01-volRem">{cur.volume === '' ? '—' : String(Math.max(0, (+cur.volume || 0) - (+cur.volDone || 0))) + (cur.volUnit ? ' ' + cur.volUnit : '')}</div>, { label: T('f_volrem') })}
+          {fld('volRem', <>
+            <input className={'c01-in num c01-mono' + (vr.editable && dirtyKeys.includes('volume') ? ' edited' : '')} data-testid="f01-volRem" value={vr.value} disabled={ro || !vr.editable} aria-label={T('f_volrem')} onChange={e => set('volume', e.target.value)} />
+            <span className="c01-muted" data-testid="f01-volRem-why">{T('volrem_' + vr.why)}</span></>, { label: newLbl('volRem') })}
           {fld('volUnit', inp('volUnit', { ph: 'm3' }))}
           {fld('flags', <div className="c01-row" style={{ minHeight: 30 }}>{chk('scalable')}{chk('keyVolume')}</div>, { label: T('f_flags') })}
-          {fld('dph', <select className="c01-in" data-testid="f01-dph" value={cur.dph} disabled={ro} onChange={e => set('dph', e.target.value)}>{['Duration', 'Productivity', 'Milestone', 'Hammock', 'Switch', 'Trigger'].map(v => <option key={v} value={v}>{T('dph_' + v)}</option>)}</select>)}
           {fld('dur', <div className="c01-row" style={{ flexWrap: 'nowrap' }}>
             {hours ? <input className="c01-in num" data-testid="f01-dur-h" value={String(r2(hrsOf(cur.dur)))} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => { const h = +e.target.value; set('dur', Number.isFinite(h) ? String(realH && h === realH ? act.dur : Math.max(0, Math.round(h / hpd))) : cur.dur); }} />
               : <input className={'c01-in num' + (fieldErr('dur') ? ' bad' : '')} data-testid="f01-dur" value={cur.dur} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => set('dur', e.target.value)} />}
@@ -215,9 +229,12 @@ export default function F01Window({ api, props, close }) {
           {fld('cal', <select className="c01-in" data-testid="f01-cal" value={cur.cal} disabled={ro} onChange={e => set('cal', e.target.value)}>{cals.map(c => <option key={c.id} value={c.id}>{c.id + ' · ' + (c.name || c.id)}</option>)}</select>)}
           {fld('alap', seg('alap', [[false, 'ASAP'], [true, 'ALAP']]))}
           {fld('color', <div className="c01-row" style={{ flexWrap: 'nowrap' }}><input type="color" aria-label={T('f_color')} value={/^#[0-9a-f]{6}$/i.test(cur.color) ? cur.color : '#d9482b'} disabled={ro} onChange={e => set('color', e.target.value)} style={{ width: 34, height: 30, border: 0, background: 'none', padding: 0 }} /><input className="c01-in" data-testid="f01-font" value={cur.font} disabled={ro || cur.fontDefault} placeholder="Space Grotesk 12" aria-label={T('f_font')} onChange={e => set('font', e.target.value)} /></div>)}
-          {fld('targetStart', inp('targetStart', { type: 'date' }))}
-          {fld('targetFin', inp('targetFin', { type: 'date' }))}
-          {fld('riskCode', inp('riskCode'))}
+          {fld('targetStart', inp('targetStart', { type: 'date' }), { label: newLbl('targetStart') })}
+          {fld('targetFin', inp('targetFin', { type: 'date' }), { label: newLbl('targetFin') })}
+          {fld('riskCode', <>
+            <select className={'c01-in' + (dirtyKeys.includes('riskCode') ? ' edited' : '')} data-testid="f01-riskCode" value={cur.riskCode} disabled={ro} aria-label={T('f_riskCode')} onChange={e => set('riskCode', e.target.value)}>
+              <option value="">{T('none')}</option>{codes.map(c => <option key={c} value={c}>{c}</option>)}{cur.riskCode && !codes.includes(cur.riskCode) ? <option value={cur.riskCode}>{cur.riskCode}</option> : null}</select>
+            {codes.length ? null : <span className="c01-muted" data-testid="f01-risk-empty">{T('risk_empty')}</span>}</>, { label: newLbl('riskCode') })}
           {fld('mcflag', <div className="c01-row" style={{ minHeight: 30 }}>{chk('mc')}</div>, { label: T('f_mc') })}
           <div className="c01-f span3"><label className="c01-check"><input type="checkbox" checked={!!cur.fontDefault} disabled={ro} onChange={e => setForm({ ...cur, fontDefault: e.target.checked, font: e.target.checked ? '' : cur.font })} />{T('f_fontDefault')}</label></div>
         </div>

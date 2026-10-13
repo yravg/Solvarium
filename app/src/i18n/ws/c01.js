@@ -27,7 +27,7 @@ const S = {
   'ws.f01.f_snet': ['Start [NET] ▲', 'Mulai [NET] ▲'], 'ws.f01.f_fnlt': ['Finish [NLT] ▼', 'Selesai [NLT] ▼'], 'ws.f01.f_early': ['Early dates · CPM', 'Tanggal awal · CPM'],
   'ws.f01.f_factstart': ['FactStart', 'FactStart'], 'ws.f01.f_factfin': ['FactFin', 'FactFin'], 'ws.f01.f_priority': ['Priority', 'Prioritas'],
   'ws.f01.f_volume': ['Volume [Remaining]', 'Volume [Sisa]'], 'ws.f01.f_volunit': ['Volume unit', 'Satuan volume'], 'ws.f01.f_flags': ['Flags', 'Penanda'],
-  'ws.f01.f_scalable': ['Scalable', 'Dapat diskalakan'], 'ws.f01.f_keyvolume': ['Key volume', 'Volume kunci'], 'ws.f01.f_dph': ['Type DPH', 'Tipe DPH'],
+  'ws.f01.f_scalable': ['Scalable', 'Dapat diskalakan'], 'ws.f01.f_keyvolume': ['Key volume', 'Volume kunci'], 'ws.f01.f_dph': ['Activity kind', 'Jenis aktivitas'],
   'ws.f01.f_dur': ['Duration', 'Durasi'], 'ws.f01.f_teams': ['Duration of teams, total', 'Durasi tim, total'], 'ws.f01.f_cal': ['Calendar', 'Kalender'],
   'ws.f01.f_alap': ['Scheduling', 'Penjadwalan'], 'ws.f01.f_color': ['Colour · font', 'Warna · huruf'], 'ws.f01.f_font': ['Font', 'Huruf'], 'ws.f01.f_fontdefault': ['Font by default', 'Huruf bawaan'],
   'ws.f01.f_notes': ['Notes', 'Catatan'], 'ws.f01.f_wbs': ['WBS / phase', 'WBS / fase'], 'ws.f01.f_remain': ['Duration · remaining', 'Durasi · sisa'],
@@ -377,6 +377,12 @@ const S = {
   'ws.f09.empty_t': ['{v} has no rows in this project', '{v} tidak punya baris di proyek ini'], 'ws.f09.empty_sub': ['Open a project that has rows here, or import one. Nothing to edit here.', 'Buka proyek yang punya baris di sini, atau impor satu. Tidak ada yang disunting di sini.'],
   'ws.f09.empty_none': ['{v} has no engine data', '{v} tidak punya data mesin'], 'ws.f09.empty_none_sub': ['Its columns are not documented, so nothing is shown.', 'Kolomnya belum terdokumentasi, jadi tidak ada yang ditampilkan.'],
   'ws.f09.pro_edition': ['Available in Pro edition', 'Tersedia di edisi Pro'], 'ws.f09.pro_only': ['This view is available in the Pro edition.', 'Tampilan ini tersedia di edisi Pro.'],
+  // T-07 Data page
+  'ws.f01.new_chip': ['NEW', 'BARU'], 'ws.f01.kind_hint': ['Switch, Trigger', 'Sakelar, Pemicu'], 'ws.f01.f_relpriority': ['Relative priority', 'Prioritas relatif'],
+  'ws.f01.kind_lock': ['Switch and Trigger kinds need the Pro edition. Current edition: {ed}.', 'Jenis Sakelar dan Pemicu butuh edisi Pro. Edisi saat ini: {ed}.'],
+  'ws.f01.volrem_plan': ['Equals plan until progress is entered.', 'Sama dengan rencana sampai progres diisi.'], 'ws.f01.volrem_progress': ['Follows Performance once progress is entered.', 'Mengikuti Kinerja setelah progres diisi.'],
+  'ws.f01.volrem_novol': ['Disabled: Milestone and Trigger have no volume.', 'Nonaktif: Milestone dan Pemicu tidak punya volume.'],
+  'ws.f01.risk_empty': ['No risk codes in this project. Add them in F23 Risks.', 'Tidak ada kode risiko di proyek ini. Tambahkan di F23 Risiko.'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }
