@@ -34,6 +34,9 @@ export function runAct(app, act, o = {}) {
         return c.run(app);
       });
     case 'export': return app.setState(st => ({ exportOpen: !st.exportOpen })); // the header's Export menu
+    case 'script': return app.wsOpen('F71', act.what === 'fav' ? { run: { fav: true }, nonce: Date.now() } : { blank: true, nonce: Date.now() }); // Action > Script (S-05): the favourite runs in F71, New script opens it on an empty script
+    case 'risk-set': return import('../logic/riskResults.js').then(m => m.runSetToVersion(app.wsApi(), act.which)); // Risk > Three scenarios > Set project to optimistic / pessimistic (S-04)
+    case 'binding': return app.wsBind({ trigger: 'menu', menu: act.menu, label: act.label }); // a menu item bound to a script (S-03)
     case 'undo': return app.undo && app.undo();
     case 'redo': return app.redo && app.redo();
     case 'save': {

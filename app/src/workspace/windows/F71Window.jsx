@@ -8,17 +8,17 @@ import { userPref } from '../../util/userPrefs.js';
 import { entryOf } from '../logic/cmdRegistry.js';
 import { createSession, logLine } from '../logic/cmdSession.js';
 import { parityOf, cliLine } from '../logic/cmdCli.js';
-import { demoFs, SCRIPT_1, SCRIPT_2, NIGHTLY, MONTHLY } from '../logic/cmdDemo.js';
+import { demoFs, NIGHTLY, MONTHLY } from '../logic/cmdDemo.js';
+import { seedScripts } from '../logic/scriptRun.js';
 import { diagnose, completions, highlightLines, newScript, upsert, remove, visibleScripts, diffRows, diffToLines, runBatch } from '../logic/scriptLib.js';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Check, copyText } from './c11kit.jsx';
 import { addStrings } from '../../i18n/index.js';
 import pl3c from '../../i18n/ws/pl3c.js';
 import { auditOrg } from '../../projects/auditLog.js';
+import BindingsTab from './F71Bindings.jsx';
 import { orgRequest, collabClient, workflowOf, workflowId } from '../logic/collab.js';
 addStrings(pl3c);
 
-const SEED_AT = Date.UTC(2024, 0, 1);
-const seedScripts = (owner) => [newScript('House A script 1', SCRIPT_1, owner, 'user', SEED_AT), newScript('House A script 2 (Standard)', SCRIPT_2, owner, 'user', SEED_AT + 1)];
 const BATCH = [['nightly', 'Nightly recalculation', NIGHTLY], ['monthly', 'Monthly control', MONTHLY], ['publish', 'Publish to web', 'PROJTABUPLOADTOWEB ();\n']];
 const EXIT_KIND = { 0: 'good', 1: 'warn', 2: 'bad' };
 const fsFor = () => demoFs();
@@ -35,6 +35,7 @@ export default function F71Window({ api, props }) {
   const ext = api.ext('F71') || {}, projectScripts = ext.scripts || [];
   const [runs, setRuns] = React.useState(() => pf.get('runs', {}));
   const [fav, setFav] = React.useState(() => pf.get('fav', ''));
+  React.useEffect(() => { const f = pf.get('fav', ''); if (f !== fav) setFav(f); }, [rev]); // eslint-disable-line react-hooks/exhaustive-deps -- the favourite can be set from the Execute script dialog (F100)
   const lib = visibleScripts(projectScripts, userScripts).map(s => ({ ...s, lastRun: (runs[s.id] || {}).at || null, lastExit: (runs[s.id] || {}).exit ?? null }));
   const [sel, setSel] = React.useState((props && props.script) || ((pf.get('scripts', null) || seedScripts(user))[0] || {}).id || '');
   const cur = lib.find(s => s.id === sel) || null;
@@ -69,7 +70,7 @@ export default function F71Window({ api, props }) {
     setDirty(false); api.toast(t('lib_saved'));
   };
   const create = (name, body) => { const s = newScript(name || t('lib_untitled') + ' ' + (userScripts.length + 1), body || '', user, 'user', Date.now()); saveUser([...userScripts, s]); setSel(s.id); setText(s.text); setDirty(false); setRes(null); setTab('editor'); return s; };
-  React.useEffect(() => { if (props && props.insert) create(props.insertName || '', props.insert); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- F70 'Insert into script' opens this editor with a new script
+  React.useEffect(() => { if (!props) return; if (props.insert || props.blank) create(props.insertName || '', props.insert || ''); if (props.run) autoRun(props.run); }, [props && props.nonce]); // eslint-disable-line react-hooks/exhaustive-deps -- F70 'Insert into script' and Action > Script (S-05, with a nonce so an open window takes it again)
   const share = () => {
     if (!cur || !admin) { api.toast(t('lib_admin_only')); return; }
     if (cur.scope === 'user') { const s = { ...cur, text, scope: 'project' }; delete s.lastRun; delete s.lastExit; saveUser(remove(userScripts, cur.id)); writeProject(upsert(projectScripts, s), t('lib_label_share')); }
@@ -108,11 +109,11 @@ export default function F71Window({ api, props }) {
 
   // ---- run / step / stop
   const envFor = () => ({ E, project: api.project(), startDate: api.app.state.startDate, fs: fsFor(), macros: macroMap, user, role: api.role() });
-  const finishRun = (sess, r) => {
+  const finishRun = (sess, r, body = text) => {
     const before = api.project(), after = sess.project(), d = diffRows(before, after);
     const same = after && before && after.activities.length === before.activities.length && after.activities.every(a => before.activities.some(b => b.id === a.id));
-    let parity = null; try { parity = parityOf(E, text, fsFor, { macros: macroMap, project: before, startDate: api.app.state.startDate }); } catch { parity = null; }
-    setRes({ exit: r.exit, log: r.log, audit: r.audit, stats: r.stats, after, rows: d.rows, skipped: d.skipped, same: !!same, parity, applied: false, text });
+    let parity = null; try { parity = parityOf(E, body, fsFor, { macros: macroMap, project: before, startDate: api.app.state.startDate }); } catch { parity = null; }
+    setRes({ exit: r.exit, log: r.log, audit: r.audit, stats: r.stats, after, rows: d.rows, skipped: d.skipped, same: !!same, parity, applied: false, text: body });
     if (cur) setRunInfo(cur.id, r.exit);
   };
   const run = () => { stepRef.current = null; setStepper(null); const sess = createSession(envFor()); const r = sess.run(text, { file: 'script' }); finishRun(sess, r); };
@@ -133,7 +134,18 @@ export default function F71Window({ api, props }) {
     const r = sr.sess.finish(); stepRef.current = null; setStepper(null);
     setRes({ exit: 2, log: [...r.log, { n: r.log.length + 1, line: 0, command: '', status: 'error', message: t('stopped'), warnings: [], notes: [] }], audit: [], stats: r.stats, after: null, rows: [], skipped: 0, same: false, parity: null, applied: false, text, stopped: true });
   };
-  const runFav = () => { const s = lib.find(x => x.id === fav); if (!s) { api.toast(t('no_fav')); return; } openScript(s.id); setTimeout(() => { setText(s.text); const sess = createSession(envFor()); const r = sess.run(s.text, { file: 'script' }); finishRun(sess, r); }, 0); };
+  // Action > Script (S-05): the menu and the F100 dialogs open this window with props.run = { fav | script | text, name?, now? }. One path: the script is shown in the editor and run, the
+  // result is the usual proposal; now = apply it as one Undo step when the run did not stop on an error (autoNow, taken in the effect on res below).
+  const autoNow = React.useRef(false);
+  const autoRun = (r) => {
+    const s = r.fav ? lib.find(x => x.id === fav) : r.script ? lib.find(x => x.id === r.script) : null, body = r.text != null ? r.text : s ? s.text : null;
+    if (body == null) { api.toast(t('no_fav')); return; }
+    if (s) openScript(s.id); else { setSel(''); setText(body); setDirty(false); setRes(null); stepRef.current = null; setStepper(null); setTab('editor'); }
+    autoNow.current = !!r.now;
+    setTimeout(() => { setText(body); const sess = createSession(envFor()); const x = sess.run(body, { file: 'script' }); finishRun(sess, x, body); }, 0);
+  };
+  const runFav = () => autoRun({ fav: true });
+  React.useEffect(() => { if (autoNow.current && res && !res.applied) { autoNow.current = false; if (res.exit < 2) accepted(); } }, [res]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const accepted = () => {
     if (!res || !res.after || !res.same || !res.rows.length || res.applied) return;
@@ -189,7 +201,7 @@ export default function F71Window({ api, props }) {
               <button type="button" role="menuitem" onClick={() => setTab('library')} data-testid="f71-act-lib">{t('act_lib')}</button>
             </div>) : null}
         </div></div>
-      <Tabs tabs={[['editor', t('tab_editor')], ['library', t('tab_library')], ['record', t('tab_record')], ['batch', t('tab_batch')]]} value={tab} onChange={setTab} testid="f71-tab" />
+      <Tabs tabs={[['editor', t('tab_editor')], ['library', t('tab_library')], ['record', t('tab_record')], ['batch', t('tab_batch')], ['bindings', <>{api.t('ws.s3.tab')} <Chip kind="info">{api.t('ws.s3.new_chip')}</Chip></>]]} value={tab} onChange={setTab} testid="f71-tab" />
       <div className="c11-body">
         {tab === 'editor' ? (
           <>
@@ -279,6 +291,8 @@ export default function F71Window({ api, props }) {
             <pre className="c11-code" data-testid="f71-rec-text" style={{ minHeight: 90 }}>{rec.lines.length ? rec.lines.join('\n') : t('rec_empty')}</pre>
             {rec.skipped ? <div className="c11-note" data-testid="f71-rec-skipped">{t('p_skipped', { n: rec.skipped })}</div> : null}
           </Sec>) : null}
+
+        {tab === 'bindings' ? <BindingsTab api={api} lib={lib} openLibrary={() => setTab('library')} /> : null}
 
         {tab === 'batch' ? (
           <Sec title={t('batch')} testid="f71-batchbox" right={<Btn kind="primary" onClick={runBatches} testid="f71-batch-run">{t('batch_run')}</Btn>}>

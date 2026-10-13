@@ -209,9 +209,9 @@ export function commonRisks(setup) {
 }
 
 // ------------------------------------------------------------------ Risk menu
-/** Set project values from the Monte Carlo fields: every input's duration becomes the p-th percentile, rounded to whole days. One edit. */
-export function setProjectValues(project, setup, p = 50) {
-  const { inputs } = inputsOf(project, setup), q = Math.min(0.999, Math.max(0.001, p / 100)), changed = [];
+/** Set project values from the Monte Carlo fields: every input's duration becomes the p-th percentile, rounded to whole days. One edit. from = the inputs of a stored run (default: the setup now). */
+export function setProjectValues(project, setup, p = 50, from) {
+  const inputs = from || inputsOf(project, setup).inputs, q = Math.min(0.999, Math.max(0.001, p / 100)), changed = [];
   const activities = project.activities.map((a) => {
     const r = inputs[a.id];
     if (!r || a.status === 'Complete') return a;

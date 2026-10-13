@@ -9,7 +9,7 @@ import { loadWsStrings } from '../strings.js';
 import { makeApi } from '../api.js';
 import { collectFeatures } from '../registry.js';
 
-const feats = collectFeatures(import.meta.glob('../features/[FU][0-9][0-9].js', { eager: true }));
+const feats = collectFeatures(import.meta.glob('../features/[FU][0-9][0-9]*.js', { eager: true }));
 const q = new URLSearchParams(location.search);
 const fid = q.get('f') || (feats[0] && feats[0].id);
 let props = {}; try { props = JSON.parse(q.get('props') || '{}'); } catch { /* ignore */ }

@@ -210,6 +210,8 @@
     "test:res-skills": "node scripts/test-res-skills.mjs",
     "test:ws-c07": "node scripts/test-ws-c07.mjs",
     "test:ws-c07-ui": "node scripts/test-ws-c07-ui.mjs",
+    "test:ws-s-console": "node scripts/test-ws-s-console.mjs",
+    "test:ws-s-console-ui": "node scripts/test-ws-s-console-ui.mjs",
     "test:ws-c03": "node scripts/test-ws-c03.mjs",
     "test:lob-balance": "node scripts/test-lob-balance.mjs",
     "test:ws-c03-ui": "node scripts/test-ws-c03-ui.mjs",
