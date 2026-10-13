@@ -152,6 +152,46 @@ try {
   await pg.click(T('f16-text-open')); await pg.waitForSelector(T('f16-text'));
   await pg.keyboard.press('Escape');
   ok(await pg.locator(T('f16-text')).count() === 0, 'Esc closes the dialog');
+
+  console.log('I-04 MSP UID key and WBS to code');
+  const mspTask = (uid, name, wbs, lvl, sum, pred) => '<Task><UID>' + uid + '</UID><ID>' + uid + '</ID><Name>' + name + '</Name><Type>0</Type><IsNull>0</IsNull><WBS>' + wbs + '</WBS><OutlineNumber>' + wbs + '</OutlineNumber><OutlineLevel>' + lvl + '</OutlineLevel><Summary>' + sum + '</Summary>'
+    + (sum ? '' : '<Duration>PT40H0M0S</Duration>') + (pred ? '<PredecessorLink><PredecessorUID>' + pred + '</PredecessorUID><Type>1</Type><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>' : '') + '</Task>';
+  const mspFile = (name, tasks) => ({ name, mimeType: 'text/xml', buffer: Buffer.from('<?xml version="1.0"?><Project xmlns="http://schemas.microsoft.com/project"><SaveVersion>14</SaveVersion><Name>Synth</Name><StartDate>2026-01-05T08:00:00</StartDate><Tasks>' + mspTask(0, 'Synth', '0', 0, 1) + tasks + '</Tasks></Project>') });
+  const v1 = mspFile('v1.xml', mspTask(1, 'Civil', '1', 1, 1) + mspTask(2, 'Piling', '1.1', 2, 1) + mspTask(11, 'Pile A', '1.1.1', 3, 0) + mspTask(12, 'Pile B', '1.1.2', 3, 0, 11) + mspTask(13, 'Deck', '1.2', 2, 0, 12) + mspTask(14, 'Parapet', '1.3', 2, 0, 13));
+  const v2 = mspFile('v2.xml', mspTask(1, 'Civil', '1', 1, 1) + mspTask(2, 'Piling', '1.1', 2, 1) + mspTask(11, 'Pile A', '1.1.1', 3, 0) + mspTask(15, 'Test pile', '1.1.2', 3, 0, 11) + mspTask(12, 'Pile B revised', '1.1.3', 3, 0, 15) + mspTask(13, 'Deck', '1.2', 2, 0, 12));
+  await openWin('F16');
+  await pg.setInputFiles(T('f16-drop-input'), v1);
+  await pg.waitForSelector(T('f16-msp-card'));
+  ok(await pg.isDisabled(T('mm-key-uid')) && await pg.isVisible(T('mm-no-uid')), 'the open demo has no MSP UIDs: the UID key is off and the strip says why');
+  ok(await pg.isChecked(T('mm-key-id')), 'the default key is Activity ID (today)');
+  await pg.click(T('f16-to-dry')); await pg.click(T('f16-import'));
+  await pg.waitForFunction(() => window.__wsApp.project.activities.length === 4, null, { timeout: 15000 });
+  ok(await pg.evaluate(() => window.__wsApp.project.activities.map(a => a.id).join()) === '1.1.1,1.1.2,1.2,1.3' && !(await pg.evaluate(() => !!(window.__wsApp.project.ext || {}).F49)), 'first import with the defaults: the file as is, no user field added');
+  await pg.click(T('f16-cancel'));
+  await pg.setInputFiles(T('f16-drop-input'), v2);
+  await pg.waitForSelector(T('f16-msp-card'));
+  ok(!(await pg.isDisabled(T('mm-key-uid'))), 'the open schedule now carries UIDs: the UID key is on');
+  const n = async (k) => (await text('mm-n-' + k)).match(/^\d+/)[0];
+  ok(await n('matched') === '3', 'key Activity ID: 3 matched by id (the wrong tie shows as a conflict)', await text('mm-n-matched'));
+  await pg.click(T('mm-key-uid'));
+  ok([await n('matched'), await n('new'), await n('absent'), await n('conflicts')].join() === '3,1,1,2', 'key UID: matched 3, new 1, in project not in file 1, conflicts 2');
+  ok(/kept at the end/.test(await text('mm-absent-note')), 'the absent activity is kept and flagged');
+  ok(/Pile B/.test(await text('mm-name-conflict')) && await pg.isVisible(T('mm-keep-names')), 'the name conflict is named and Keep project names is offered');
+  ok(/Pile B revised.*renamed.*1\.1\.2/.test(await text('mm-row-1.1.3')), 'preview: the renamed task (file WBS 1.1.3) keeps the open id 1.1.2', await text('mm-row-1.1.3'));
+  await pg.selectOption(T('mm-uid-field'), 'MSP_UID');
+  await pg.click(T('mm-wbs-on'));
+  ok(/1\.1/.test(await text('mm-row-1.1.1')), 'WBS to code: the preview shows the code value');
+  await pg.selectOption(T('mm-levels'), '1');
+  ok(/ 1$/.test(await text('mm-row-1.1.1')), 'Levels 1 limits the code to the first level');
+  await pg.selectOption(T('mm-levels'), '0');
+  await pg.click(T('f16-to-dry')); await pg.click(T('f16-import'));
+  await pg.waitForFunction(() => window.__wsApp.project.activities.length === 5, null, { timeout: 15000 });
+  const got = await pg.evaluate(() => { const p = window.__wsApp.project, a = id => p.activities.find(x => x.id === id), v = p.ext.F49.values; return { ids: p.activities.map(x => x.id).sort().join(), name: a('1.1.2').name, link: a('1.1.2').preds.map(l => l.id).join(), uid: v['1.1.2'].MSP_UID + '/' + v['1.1.2~2'].MSP_UID, st: v['1.3'].MSP_STATUS, code: p.ext.F16.codes['1.1.1']['WBS-MSP'] }; });
+  ok(got.ids === '1.1.1,1.1.2,1.1.2~2,1.2,1.3' && got.name === 'Pile B revised' && got.link === '1.1.2~2', 'Import: renumbered to the open ids, links follow, the name follows the file', JSON.stringify(got));
+  ok(got.uid === '12/15' && got.st === 'not in file' && got.code === '1.1', 'Import: UID field, the absent activity flagged, the WBS code set filled', JSON.stringify(got));
+  await pg.click(T('f16-undo'));
+  await pg.waitForFunction(() => window.__wsApp.project.activities.length === 4, null, { timeout: 10000 });
+  ok(await pg.evaluate(() => window.__wsApp.project.activities.map(a => a.id).join()) === '1.1.1,1.1.2,1.2,1.3', 'Undo import brings the first import back');
 } catch (e) {
   console.log('  ✗ ' + (e && e.message ? e.message.split('\n')[0] : e)); fails++;
 }
