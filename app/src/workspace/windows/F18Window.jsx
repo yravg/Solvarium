@@ -10,6 +10,7 @@ import { effectivePriorities, phasePriorities, mapUrgencyToPrior, relativeValues
 import { startLevel } from '../logic/levelRun.js';
 import { canPrevious } from '../logic/prevVersion.js';
 import F18Prev, { usePrevInfo } from './F18Prev.jsx';
+import F18Teams from './F18Teams.jsx';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderVariableLoad } from '../../io/spider.js';
 import { setOptions as setInterruptOptions, optionsOf as interruptOptions } from '../logic/interruptions.js';
@@ -204,6 +205,7 @@ export default function F18Window({ api, props, close }) {
             <Check off={!spider} checked={d.funding} onChange={(v) => set({ funding: v })} label={t('ws.rcs.fund_opt')} sub={spider ? t('ws.rcs.fund_note') : t('ws.opts.spider_only')} testid="f18-funding-opt" />
             <Check off checked label={t('ws.rcs.create_deps')} sub={t('ws.c4.always') + ' · ' + t('ws.rcs.create_deps_sub')} />
           </Sec>
+          <F18Teams api={api} d={d} spider={spider} result={result} />
           <F18Limits api={api} spider={spider} limits={d.limits} onChange={(limits) => { set({ limits }); save({ ...d, limits }); }} />
         </>) : null}
         {page === 'res' ? (

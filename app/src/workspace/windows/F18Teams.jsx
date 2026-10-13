@@ -1,0 +1,39 @@
+// F18 Scheduling options page: teams in the levelling result (board L-13). Two tabs: which methods read the teams, and what the last run gave each team.
+import React from 'react';
+import { teamsByMethod, teamAllocations } from '../logic/teamResults.js';
+import { Btn, Chip, Sec, Tabs } from './c04kit.jsx';
+
+const day = (ms) => (Number.isFinite(ms) ? new Date(ms).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' }) : '—');
+
+export default function F18Teams({ api, d, spider, result }) {
+  const t = api.t, app = api.app, [tab, setTab] = React.useState('tm-alloc');
+  const run = spider && app.spiderRunOf ? app.spiderRunOf(app.leveled) : null;
+  const model = React.useMemo(() => teamAllocations(app.project, run), [app.project, run]);
+  const over = model.rows.filter(r => r.over);
+  const note = !spider ? t('ws.opts.spider_only') : !d.teams ? t('ws.rcs.tm_off') : !model.defined ? null : !model.rows.length ? t('ws.rcs.tm_no_run') : null;
+  return (
+    <Sec title={t('ws.rcs.tm_hd')} testid="f18-teams-res">
+      <Tabs tabs={[{ v: 'tm-method', label: t('ws.rcs.tm_by_method') }, { v: 'tm-alloc', label: t('ws.rcs.tm_alloc') }]} value={tab} onChange={setTab} />
+      {tab === 'tm-method' ? (
+        <table className="c4-tbl" data-testid="f18-tm-methods"><thead><tr><th>{t('ws.rcs.tm_method')}</th><th /></tr></thead>
+          <tbody>{teamsByMethod(spider ? 'spider' : 'day', d.teams).map(r => (
+            <tr key={r.method} data-testid={'f18-tm-m-' + r.method}><td>{t('ws.rcs.m_' + r.method.toLowerCase())}</td>
+              <td>{r.honoured ? <Chip kind="good">{t('ws.rcs.tm_honoured')}</Chip> : <Chip kind="na">{t('ws.rcs.tm_ignored')}</Chip>} {r.why ? <span className="c4-muted">{t('ws.rcs.tm_why_' + r.why)}</span> : null}</td></tr>))}</tbody></table>
+      ) : (
+        <div data-testid="f18-tm-alloc">
+          <b>{t('ws.rcs.tm_alloc_hd')}</b>
+          {note ? <div className="c4-note" role="status" data-testid="f18-tm-note">{note}</div> : null}
+          {spider && d.teams && !model.defined ? <div className="c4-note" data-testid="f18-tm-none">{t('ws.rcs.tm_none_defined')} <Btn kind="link" onClick={() => api.open('F51')} data-testid="f18-tm-f51">{t('ws.rcs.tm_open_f51')}</Btn></div> : null}
+          {model.rows.length ? (<>
+            <div className="c4-note" data-testid="f18-tm-from">{t('ws.rcs.tm_from', { method: result && result.method ? t('ws.rcs.m_' + String(result.method).toLowerCase()) : '—' })}</div>
+            <table className="c4-tbl"><thead><tr><th>{t('ws.rcs.tm_col_team')}</th><th>{t('ws.rcs.tm_col_act')}</th><th>{t('ws.rcs.tm_col_members')}</th><th>{t('ws.rcs.tm_col_start')}</th><th>{t('ws.rcs.tm_col_finish')}</th><th className="n">{t('ws.rcs.tm_col_load')}</th></tr></thead>
+              <tbody>{model.rows.map(r => (
+                <tr key={r.act + '|' + r.team} data-testid={'f18-tm-row-' + r.act + '-' + r.team}><td><b>{r.team}</b></td><td>{r.act} <span className="c4-muted">{r.name}</span></td>
+                  <td>{r.members.map(m => m.res + (m.units !== 1 ? ' ×' + m.units : '')).join(', ')}</td><td>{day(r.start)}</td><td>{day(r.finish)}</td><td className={'n' + (r.over ? ' c4-bad' : '')}>{r.load} / {r.cap}</td></tr>))}</tbody></table>
+          </>) : null}
+          {over.map(r => <div key={r.act + r.team} className="c4-note c4-bad" role="alert" data-testid={'f18-tm-over-' + r.act + '-' + r.team}>{t('ws.rcs.tm_over', { team: r.team, act: r.act, load: r.load, cap: r.cap })}</div>)}
+        </div>
+      )}
+    </Sec>
+  );
+}

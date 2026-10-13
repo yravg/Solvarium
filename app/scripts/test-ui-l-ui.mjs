@@ -216,6 +216,33 @@ console.log('L-11 variable load: Effect column, range block, Number min validati
   await pg.context().close();
 }
 
+console.log('L-13 teams in the levelling result (Spider profile, synthetic file)');
+{
+  const pg = await page();
+  await open(pg, 'F18', '.c4');
+  await ev(pg, async () => {
+    const { build, act } = await import('/scripts/spider-synth.mjs'), { spiderToProject } = await import('/src/io/spider.js');
+    const res = (code, number) => ({ Code: code, Name: 'Res ' + code, Number: String(number), Calen: 'CAL' }), asg = (op, rc, x = {}) => ({ OperCode: op, ResCode: rc, Number: '1', Load: '100', ...x });
+    const spj = build({ acts: [act('X', 16, { VolPlan: '60' })], over: { resources: [res('RX', 1), res('RY', 2)], assigns: [asg('X', 'RX', { TeamCode: 'T1' }), asg('X', 'RY', { TeamCode: 'T2', Number: '3' })], teams: [{ OperCode: 'X', Code: 'T1', Name: 'T1' }, { OperCode: 'X', Code: 'T2', Name: 'T2' }] } });
+    const { project, meta } = spiderToProject(spj, {});
+    window.__wsApp.finishImport('SPJ', 'Teams synthetic.json', project, meta, null);
+  });
+  await pg.waitForTimeout(800);
+  await pg.click('[data-testid="tab-sched"]');
+  await pg.waitForSelector('[data-testid="f18-teams-res"]');
+  ok(/Tick Level with the teams/.test(await txt(pg, '[data-testid="f18-tm-note"]')), 'option off: the tab says Teams are off: ' + (await txt(pg, '[data-testid="f18-tm-note"]')));
+  await pg.click('[data-testid="f18-teams-opt"]');
+  await pg.click('[data-testid="f18-level"]');
+  await pg.waitForSelector('[data-testid="f18-result"]', { timeout: 30000 });
+  await pg.waitForSelector('[data-testid="f18-tm-row-X-T1"]', { timeout: 10000 });
+  ok(/RX/.test(await txt(pg, '[data-testid="f18-tm-row-X-T1"]')) && /1 \/ 1/.test(await txt(pg, '[data-testid="f18-tm-row-X-T1"]')), 'T1 row: members and load against cap: ' + (await txt(pg, '[data-testid="f18-tm-row-X-T1"]')));
+  ok(/RY ×3/.test(await txt(pg, '[data-testid="f18-tm-row-X-T2"]')) && /3 \/ 2/.test(await txt(pg, '[data-testid="f18-tm-row-X-T2"]')), 'T2 row: 3 units of 2');
+  ok(await vis(pg, '[data-testid="f18-tm-over-X-T2"]'), 'over cap: an alert names the team');
+  await pg.click('[data-testid="tab-tm-method"]');
+  ok(/honours teams/.test(await txt(pg, '[data-testid="f18-tm-m-standard"]')) && /honours teams/.test(await txt(pg, '[data-testid="f18-tm-m-optimization"]')), 'Teams by method: Standard and Optimization honour teams');
+  await pg.context().close();
+}
+
 await browser.close();
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 console.log(fails ? `\n✗ ui-l-ui FAILED (${fails})` : '\n✓ ui-l-ui passed');
