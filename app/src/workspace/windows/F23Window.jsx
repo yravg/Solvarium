@@ -89,7 +89,7 @@ export default function F23Window({ api, props }) {
     } catch (e) { setMsg(String((e && e.message) || e)); }
   };
   const num = (v, f) => <input type="number" min="0" value={v} onChange={(e) => f(e.target.value === '' ? 0 : +e.target.value)} style={{ width: 80 }} />;
-  const pages = [{ v: 'general', label: t('ws.props.p_general') }, { v: 'additional', label: t('ws.props.p_additional') }, { v: 'portfolio', label: t('ws.props.p_portfolio') }, { v: 'risks', label: t('ws.props.p_risks') }, { v: 'new', label: t('ws.props.new') }];
+  const pages = [{ v: 'general', label: t('ws.props.p_general') }, { v: 'calc', label: t('ws.props.p_calc') }, { v: 'additional', label: t('ws.props.p_additional') }, { v: 'portfolio', label: t('ws.props.p_portfolio') }, { v: 'risks', label: t('ws.props.p_risks') }, { v: 'new', label: t('ws.props.new') }];
   return (
     <div className="c4" data-testid="f23">
       <div className="c4-head">
@@ -152,6 +152,12 @@ export default function F23Window({ api, props }) {
             <Check checked={r.autoRecalc} onChange={(v) => setRec({ autoRecalc: v })} label={t('ws.props.auto')} sub={t('ws.props.auto_sub')} testid="f23-auto" />
           </Sec>
         </>) : null}
+        {page === 'calc' ? (
+          <Sec title={t('ws.props.calc_hd')} testid="f23-calc">
+            <Check checked={r.autoRecalc} onChange={(v) => setRec({ autoRecalc: v })} label={t('ws.props.auto')} sub={t('ws.props.calc_auto_sub')} testid="f23-calc-auto" />
+            <Check checked={r.incremental} off={api.role() === 'viewer'} onChange={(v) => setRec({ incremental: v })} label={<>{t('ws.props.incr')} <Chip kind="good">{t('ws.props.tag_new')}</Chip></>} sub={api.role() === 'viewer' ? t('ws.props.incr_viewer') : t('ws.props.incr_sub')} testid="f23-incr" />
+          </Sec>
+        ) : null}
         {page === 'additional' ? (<>
           <div className="c4-grid">
             <Sec title={t('ws.props.format')}>

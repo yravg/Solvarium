@@ -77,6 +77,7 @@ export default function ContextMenu({ menu, onClose, onDone }) {
             title={it.disabled ? it.reason : undefined} onMouseEnter={() => { if (it.disabled) return; setAt(i); if (it.sub) openSub(i); else if (sub) setSub(null); }} onClick={() => run(it, i)}>
             <span className="ck">{it.on ? '\u2713' : ''}</span>
             <span className="l">{it.label}</span>
+            {it.badge ? <span className="nw">{it.badge}</span> : null}
             {it.disabled && it.reason ? <span className="r">{it.reason}</span> : it.hint ? <kbd>{it.hint}</kbd> : null}
             {it.sub ? <span className="sub" aria-hidden="true">{'\u25B8'}</span> : null}
           </button>

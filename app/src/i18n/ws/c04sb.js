@@ -18,6 +18,25 @@ const T = [
   ['ws.sb.calc_rcs', 'RCS', 'RCS'],
   ['ws.sb.delay_limit', 'limit {id} reached: waits {d} d', 'batas {id} tercapai: menunggu {d} h'],
   ['ws.sb.calc_level', 'RCS', 'RCS'],
+  // L-12 (ui-L): Incremental CPM switch, popover and last-run lines. Indonesian is a machine draft, flagged for human review.
+  ['ws.sb.incr', 'incremental', 'inkremental'],
+  ['ws.sb.incr_title', 'Incremental CPM: after an edit, recalculate only the activities it can affect. Click for details.', 'CPM inkremental: setelah edit, hitung ulang hanya aktivitas yang bisa terpengaruh. Klik untuk rincian.'],
+  ['ws.sb.incr_inactive', 'Incremental is meaningful only with auto-recalc on, so it is inactive now', 'Inkremental hanya bermakna saat hitung otomatis aktif, jadi sekarang tidak berlaku'],
+  ['ws.sb.calc_cpm_incr', 'CPM incremental', 'CPM inkremental'],
+  ['ws.sb.incr_hd', 'Calculation', 'Perhitungan'],
+  ['ws.sb.incr_auto', 'Recalculate diagrams automatically', 'Hitung ulang diagram otomatis'],
+  ['ws.sb.incr_auto_sub', 'Project property. Off: edits wait for F9.', 'Properti proyek. Mati: edit menunggu F9.'],
+  ['ws.sb.incr_label', 'Incremental CPM', 'CPM inkremental'],
+  ['ws.sb.incr_sub', 'After an edit, recalculate only the activities it can affect.', 'Setelah edit, hitung ulang hanya aktivitas yang bisa terpengaruh.'],
+  ['ws.sb.incr_last', 'Last calculation', 'Perhitungan terakhir'],
+  ['ws.sb.incr_time', 'Time', 'Waktu'],
+  ['ws.sb.incr_lastfull', 'Last full CPM', 'CPM penuh terakhir'],
+  ['ws.sb.incr_full_btn', 'Full recalculation', 'Hitung ulang penuh'],
+  ['ws.sb.incr_mode_incr', 'incremental', 'inkremental'],
+  ['ws.sb.incr_mode_full', 'full', 'penuh'],
+  ['ws.sb.incr_fell_back', 'full (incremental could not be used for this edit)', 'penuh (inkremental tidak bisa dipakai untuk edit ini)'],
+  ['ws.sb.incr_touched', '{ms} ms · {k} of {n} act touched', '{ms} md · {k} dari {n} akt tersentuh'],
+  ['ws.sb.incr_viewer', 'Read-only for viewers.', 'Hanya baca untuk penonton.'],
 ];
 
 export default { en: Object.fromEntries(T.map(([k, e]) => [k, e])), id: Object.fromEntries(T.map(([k, , i]) => [k, i])) };

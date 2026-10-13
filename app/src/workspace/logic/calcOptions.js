@@ -19,11 +19,11 @@ export { normalizeLimits };
 
 export const CALC_DEFAULTS = Object.freeze({
   scope: 'afterDataDate', scopeDay: null, direction: 'forward', targetFinish: null, asap: 'asap', restoreBroken: 'none',
-  adjustDurations: false, cancelAdjust: false, mostLikely: false, fillDelay: true,
+  adjustDurations: false, cancelAdjust: false, adjustEngine: 'spider', adjustShrink: false, adjustExclude: [], mostLikely: false, fillDelay: true,
   chainPeaks: true, chainCosts: true, showBefore: false, openReport: true, p6: {},
 });
 export const CALC_SUPPORT = {
-  // adjustDurations / cancelAdjust reach the Spider minute CPM view (dates, floats, drag) only, NOT Level / RSC (spiderF19Options adjust; test-adjust-mostlikely); mostLikely drives the branches of both engines (applyCalcRecord)
+  // adjustDurations / cancelAdjust reach the Spider minute CPM view (dates, floats, drag) or, with adjustEngine 'airl', the day-grid plan (logic/dayAdjust.js, L-04), NOT Level / RSC (spiderF19Options adjust; test-adjust-mostlikely); mostLikely drives the branches of both engines (applyCalcRecord)
   // direction backward (from the F19 target finish, else the project DirTime), asap alap, restoreBroken inProgress and scope afterDate reach the Spider minute CPM (analysis/parity/api.js spiderF19Options;
   // test-ws-c04, test-sch002-f19): on the Spider profile only. scope 'all' = 'same': Spider's own text is "all activities from the data date" (Scheduling Engine PRD Addendum, SCH-OPT-012).
   scope: { all: 'same', afterDataDate: 'yes', afterDate: 'yes' }, direction: { forward: 'yes', backward: 'yes' }, asap: { asap: 'yes', alap: 'yes' },
@@ -32,6 +32,8 @@ export const CALC_SUPPORT = {
 };
 // Restore broken dependencies (LNK-005), in the order of the Spider PRD: All / Except in-progress / In-progress only / None. Label keys are the F15 ones; the Spider mapping is in analysis/parity/api.js spiderF19Options (ASSUMED).
 export const RESTORE_MODES = [{ v: 'all', key: 'ws.links.r_all' }, { v: 'exceptInProgress', key: 'ws.links.r_except' }, { v: 'inProgress', key: 'ws.opts.r_prog' }, { v: 'none', key: 'ws.opts.r_none' }];
+/** L-02: the saved restoreBroken value when it is not one of the four (the window shows None and Apply writes 'none'), else null */
+export const restoreUnknown = (rec) => { const v = rec && rec.restoreBroken; return v == null || RESTORE_MODES.some(m => m.v === v) ? null : String(v); };
 const pick = (v, allowed, d) => (allowed.includes(v) ? v : d);
 const localDateTime = (v) => { // a real wall-clock instant 'YYYY-MM-DDTHH:mm' (the F19 target finish), else null
   const ms = typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? Date.parse(v + ':00Z') : NaN;
@@ -44,7 +46,8 @@ export function normalizeCalcOptions(rec) {
   return {
     scope: pick(r.scope, ['all', 'afterDataDate', 'afterDate'], D.scope), scopeDay: day,
     direction: pick(r.direction, ['forward', 'backward'], D.direction), targetFinish: localDateTime(r.targetFinish), asap: pick(r.asap, ['asap', 'alap'], D.asap), restoreBroken: pick(r.restoreBroken, ['none', 'inProgress', 'all', 'exceptInProgress'], D.restoreBroken),
-    adjustDurations: !!r.adjustDurations, cancelAdjust: !!r.cancelAdjust, mostLikely: !!r.mostLikely, fillDelay: r.fillDelay !== false,
+    adjustDurations: !!r.adjustDurations, cancelAdjust: !!r.cancelAdjust, adjustEngine: r.adjustEngine === 'airl' ? 'airl' : 'spider', adjustShrink: !!r.adjustShrink,
+    adjustExclude: Array.isArray(r.adjustExclude) ? r.adjustExclude.filter(x => typeof x === 'string') : [], mostLikely: !!r.mostLikely, fillDelay: r.fillDelay !== false,
     chainPeaks: r.chainPeaks !== false, chainCosts: r.chainCosts !== false, showBefore: !!r.showBefore, openReport: r.openReport !== false,
     p6: {
       ...(['Retained logic', 'Progress override'].includes(p6.progress) ? { progress: p6.progress } : {}),

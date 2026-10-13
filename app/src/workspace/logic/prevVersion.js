@@ -3,6 +3,9 @@
 //   otherVersions(app)                 the other versions of the open project, newest first (the version store: Spider's "storage")
 //   canPrevious(app, rcs, profile)     a version is chosen or a plan is on screen
 //   screenPrevious(app, profile)       the plan on screen as a previous version: { spider: { starts, dur } } | { record } | null
+//   versionsOfCode(rows, code, openId) the versions stored under a project code (any project of the store; the open version is left out), { found, row, versions }
+//   findCutoff(rows, id)               { row, cutoff } of a version id in any project, or null
+//   matchStats(prev, open)             how many activities of the open project the version has by ID: { n, matched, missing }
 //   resolvePrevious(app, rcs, profile) the chosen version (rcs.previousVersion = its cutoff id), read from the store: same shapes, or { error: 'prevVersionMissing' }
 //
 // A stored version keeps no placement order, so it is recomputed from the version (ASSUMED, see scripts/test-prev-version.mjs): on the Spider profile it is levelled with the
@@ -17,6 +20,20 @@ export const otherVersions = (app) => {
   return a ? a.project.cutoffs.filter(c => c.id !== a.cutoff.id).sort((x, y) => y.ver - x.ver) : [];
 };
 
+const norm = (s) => String(s || '').trim().toUpperCase();
+export function versionsOfCode(rows, code, openId) {
+  const row = rows.find(r => norm(r.code) === norm(code));
+  return { found: !!row, row, versions: row ? row.cutoffs.filter(c => c.id !== openId).sort((x, y) => y.ver - x.ver) : [] };
+}
+export function findCutoff(rows, id) {
+  for (const row of rows) { const cutoff = row.cutoffs.find(c => c.id === id); if (cutoff) return { row, cutoff }; }
+  return null;
+}
+export function matchStats(prev, open) {
+  const have = new Set(prev.activities.map(a => a.id)), missing = open.activities.filter(a => !have.has(a.id)).map(a => a.id);
+  return { n: open.activities.length, matched: open.activities.length - missing.length, missing };
+}
+
 const onScreen = (app, profile) => (profile === 'spider' ? app.spiderRunOf && app.spiderRunOf(app.leveled) : app.leveled && app.leveled.events && app.leveled);
 /** can a Previous version run start: a version is chosen, or a plan is on screen */
 export const canPrevious = (app, rcs, profile) => !!(rcs.previousVersion || onScreen(app, profile));
@@ -30,9 +47,11 @@ export function screenPrevious(app, profile) {
 }
 
 export async function resolvePrevious(app, rcs, profile) {
-  const gone = { error: 'prevVersionMissing' }, cut = otherVersions(app).find(c => c.id === rcs.previousVersion);
-  if (!cut || !app.projApi) return gone;
+  const gone = { error: 'prevVersionMissing' };
+  if (!app.projApi) return gone;
   try {
+    const found = findCutoff(await app.projApi.projects(), rcs.previousVersion), cut = found && found.cutoff;
+    if (!cut) return gone;
     const { project } = await app.projApi.loadVersion(cut.id);
     if (profile === 'spider') {
       if (!project.spiderSource) return gone;
@@ -40,7 +59,7 @@ export async function resolvePrevious(app, rcs, profile) {
       return run.ok ? { spider: previousVersionOf(run) } : gone;
     }
     const res = levelWithOptions(app.E, project, app.E.makeOrder(project, app.orderRule || 'LST'));
-    const record = snapshotVersion(res, { code: app.projActive().project.code, version: cut.label, storage: 'project' });
+    const record = snapshotVersion(res, { code: found.row.code, version: cut.label, storage: 'project' });
     return record ? { record } : gone;
   } catch { return gone; }
 }

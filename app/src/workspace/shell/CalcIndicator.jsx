@@ -1,22 +1,32 @@
 // F25 footer calculation indicator in the status bar: idle (the last-run stamp), calculating (what, how many activities, seconds, Cancel) and edited (auto-recalc
 // off: click to run the CPM). The "auto-recalc" chip is the project flag of the project properties (ext.F23.autoRecalc). State: workspace/logic/calcState.js.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
-import { calcState, indicatorModel } from '../logic/calcState.js';
+import { calcState, indicatorModel, incrementalOf } from '../logic/calcState.js';
 import { autoRecalcOf } from '../../state/workspace.js';
 
 const hms = (at) => { const d = new Date(at); const p = (n) => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); };
 const num = (n) => (n == null ? '—' : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
 const what = (k) => tr('ws.sb.calc_' + k);
+const edit = (app, patch) => { const api = app.wsApi(), cur = (app.project && app.project.ext && app.project.ext.F23) || {}; api.setExt('F23', { ...cur, ...patch }, tr('ws.sb.calc_auto')); };
 
 export default function CalcIndicator({ app }) {
   const [, tick] = useState(0);
   useEffect(() => calcState.subscribe(() => tick(n => n + 1)), []);
   const busy = calcState.get().status === 'calculating';
   useEffect(() => { if (!busy) return undefined; const h = setInterval(() => tick(n => n + 1), 200); return () => clearInterval(h); }, [busy]);
-  const auto = autoRecalcOf(app.project), m = indicatorModel(calcState.get(), { autoRecalc: auto, now: Date.now() });
+  const [pop, setPop] = useState(false), box = useRef(null);
+  const auto = autoRecalcOf(app.project), incr = incrementalOf(app.project), m = indicatorModel(calcState.get(), { autoRecalc: auto, incremental: incr, now: Date.now() });
+  const ro = app.wsApi().role() === 'viewer';
+  useEffect(() => { // the popover closes on Escape and on a click outside it
+    if (!pop) return undefined;
+    const key = (e) => { if (e.key === 'Escape') setPop(false); }, down = (e) => { if (box.current && !box.current.contains(e.target)) setPop(false); };
+    document.addEventListener('keydown', key); document.addEventListener('mousedown', down);
+    return () => { document.removeEventListener('keydown', key); document.removeEventListener('mousedown', down); };
+  }, [pop]);
   const run = () => import('../windows/F10Window.jsx').then(x => x.calcCommand(app.wsApi(), 'cpm'));
-  const toggle = () => { const api = app.wsApi(), cur = (app.project && app.project.ext && app.project.ext.F23) || {}; api.setExt('F23', { ...cur, autoRecalc: !auto }, tr('ws.sb.calc_auto')); };
+  const toggle = () => edit(app, { autoRecalc: !auto });
+  const L = m.last, kindText = (l) => (l.kind === 'cpm' && l.mode === 'incremental' ? tr('ws.sb.calc_cpm_incr') : what(l.kind));
   return (
     <>
       {m.kind === 'calculating' ? (
@@ -30,12 +40,33 @@ export default function CalcIndicator({ app }) {
         </button>
       ) : (
         <span className="it" data-testid="ws-sb-calc" data-state="idle" title={tr('ws.sb.calc_idle_title')}>
-          <i className="dot" />{m.last ? tr('ws.sb.calc_idle', { time: hms(m.last.at), kind: what(m.last.kind), ms: m.last.ms == null ? '' : ' ' + m.last.ms + ' ms', n: num(m.last.n) }) : tr('ws.sb.calc_none')}
+          <i className="dot" />{m.last ? tr('ws.sb.calc_idle', { time: hms(m.last.at), kind: kindText(m.last), ms: m.last.ms == null ? '' : ' ' + m.last.ms + ' ms', n: num(m.last.n) }) : tr('ws.sb.calc_none')}
         </span>
       )}
       <button type="button" className="it lnk" data-testid="ws-sb-auto" aria-pressed={auto} title={tr('ws.sb.calc_auto_title')} style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer', opacity: auto ? 1 : 0.6 }} onClick={toggle}>
         {tr('ws.sb.calc_auto')} {auto ? tr('ws.sb.calc_on') : tr('ws.sb.calc_off')}
       </button>
+      <span ref={box} style={{ display: 'inline-flex' }}>
+        <button type="button" className={'it lnk ws-incr' + (m.incrActive ? '' : ' inactive')} data-testid="ws-sb-incr" data-state={m.incrActive ? 'on' : incr ? 'inactive' : 'off'} aria-pressed={incr} aria-haspopup="dialog" aria-expanded={pop ? 'true' : 'false'}
+          title={incr && !auto ? tr('ws.sb.incr_inactive') : tr('ws.sb.incr_title')} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setPop(x => (x ? false : { x: Math.max(8, Math.min(r.left, window.innerWidth - 332)), y: window.innerHeight - r.top + 6 })); }}>
+          {tr('ws.sb.incr')} {incr ? tr('ws.sb.calc_on') : tr('ws.sb.calc_off')} <span className="nw">{tr('ws.bar.new')}</span>
+        </button>
+        {pop ? (
+          <div className="ws-act ws-incr-pop" style={{ left: pop.x, bottom: pop.y, right: 'auto' }} role="dialog" aria-label={tr('ws.sb.incr_hd')} data-testid="ws-incr-pop">
+            <div className="hd"><b>{tr('ws.sb.incr_hd')}</b></div>
+            <div className="sec">
+              <label className="chk"><input type="checkbox" checked={auto} disabled={ro} data-testid="ws-incr-auto" onChange={toggle} /><span>{tr('ws.sb.incr_auto')}<small>{tr('ws.sb.incr_auto_sub')}</small></span></label>
+              <label className="chk"><input type="checkbox" checked={incr} disabled={ro} data-testid="ws-incr-on" onChange={() => edit(app, { incremental: !incr })} /><span>{tr('ws.sb.incr_label')} <span className="nw">{tr('ws.bar.new')}</span><small>{ro ? tr('ws.sb.incr_viewer') : tr('ws.sb.incr_sub')}</small></span></label>
+              <dl className="kv" data-testid="ws-incr-last">
+                <dt>{tr('ws.sb.incr_last')}</dt><dd data-testid="ws-incr-last-v">{L ? hms(L.at) + ' · ' + (L.mode === 'incremental' ? tr('ws.sb.incr_mode_incr') : incr && L.edit ? tr('ws.sb.incr_fell_back') : tr('ws.sb.incr_mode_full')) : tr('ws.sb.calc_none')}</dd>
+                <dt>{tr('ws.sb.incr_time')}</dt><dd data-testid="ws-incr-time">{L ? tr('ws.sb.incr_touched', { ms: L.ms == null ? '—' : L.ms, k: L.mode === 'incremental' ? L.touched : num(L.n), n: num(L.n) }) : '—'}</dd>
+                <dt>{tr('ws.sb.incr_lastfull')}</dt><dd data-testid="ws-incr-lastfull">{m.lastFull ? hms(m.lastFull.at) + (m.lastFull.ms == null ? '' : ' · ' + m.lastFull.ms + ' ms') : '—'}</dd>
+              </dl>
+              <button type="button" className="btn" data-testid="ws-incr-full" onClick={() => { run(); setPop(false); }}>{tr('ws.sb.incr_full_btn')} <kbd>F9</kbd></button>
+            </div>
+          </div>
+        ) : null}
+      </span>
     </>
   );
 }
