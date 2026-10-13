@@ -53,6 +53,17 @@ t('RSC30: equal effective Prior breaks by the own Prior (A -> B 9 and C 9: the o
   eq(d.at('C'), '2024-01-01 08:00 > 2024-01-01 17:00', 'C (own 9) before A (effective 9, own 1)');
 });
 
+// PRIOROPER: ignorePrior beats first, and the drag re-levels with both (P (4 h) > D (8 h, Prior 9) and A (8 h) on RX: Start field puts A first, first puts D first)
+t('RSC drag carries ignorePrior and first; ignorePrior beats first', () => {
+  const mk = (o) => runSpiderLevel({ spiderSource: build({ acts: [act('A', 8), act('P', 4), act('D', 8, { Prior: '9' })], links: [link('P', 'D')], assigns: [asg('A', 'RX'), asg('D', 'RX')] }) }, { unit: 60000, field: 'start', ...o });
+  const first = (r) => r.res.S[r.net.tasks.findIndex(x => x.code === 'D')] < r.res.S[r.net.tasks.findIndex(x => x.code === 'A')];
+  const f = mk({ priorityModel: { first: true } }), both = mk({ priorityModel: { first: true }, ignorePrior: true });
+  ok(first(f) && !first(both), 'first puts D before A; ignorePrior wins over first');
+  const o = dragOptionsOf(both);
+  eq(JSON.stringify([o.ignorePrior, o.priorityModel && o.priorityModel.first]), '[true,true]', 'dragOptionsOf carries ignorePrior and first');
+  eq(runSpiderRscDrag(both).get('A').h, runSpiderRscDrag(mk({ ignorePrior: true })).get('A').h, 'the drag of first + ignorePrior equals the drag of ignorePrior alone');
+});
+
 // ---- 2. drag keeps the options of the run. P (4 h) -> D (8 h); A (8 h); RX shared by A and D. Default: A first; phase {D: 3}: D first.
 const PH = () => ({ spiderSource: build({ acts: [act('A', 8), act('P', 4), act('D', 8)], links: [link('P', 'D')], assigns: [asg('A', 'RX'), asg('D', 'RX')] }) });
 t('RSC drag re-levels with the priority model of the run', () => {
