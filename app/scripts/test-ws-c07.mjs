@@ -829,6 +829,10 @@ await t('Strings: every key the windows use exists in English and Indonesian wit
   for (const f of ['id', 'name', 'duration', 'start', 'finish', 'float', 'progress']) used.add('f16_f_' + f);
   for (const f of ['phase', 'structure', 'compare', 'export', 'view', 'docs', 'ref']) used.add('f70_fam_' + f);
   for (const s of ['implemented', 'stub', 'unsupported']) used.add('f70_st_' + s);
+  for (const g of ['OPEN', 'SCHED', 'CALC', 'RISK', 'MON', 'STRUCT', 'EXPORT', 'REPORT', 'COMPARE', 'VIEW', 'REF', 'DOC', 'EXT', 'OTHER']) used.add('f70_g_' + g);
+  for (const r of ['viewer', 'planner', 'admin']) used.add('f70_role_' + r);
+  for (const r of ['nobinding', 'screen', 'other']) used.add('f70_why_' + r);
+  for (const r of ['read', 'write']) used.add('f70_eff_' + r);
   for (const s of ['carry', 'spider', 'day']) used.add('f13_source_' + s);
   for (const k of ['duration', 'lag', 'deadline']) used.add('f12_conv_' + k);
   for (const k of ['auto', 'learned', 'manual', 'unmapped']) used.add('f16_tag_' + k);
