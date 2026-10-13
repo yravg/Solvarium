@@ -123,4 +123,4 @@ try {
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
-process.exit(fails ? 1 : 0);
+process.exitCode = fails ? 1 : 0; // no process.exit: it can abort libuv on Windows while handles close (UV_HANDLE_CLOSING)
