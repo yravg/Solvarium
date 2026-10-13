@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useC01Css } from '../components/c01css.js';
 import { useBus, bus } from '../components/useBus.js';
 import SelectorBar from '../components/SelectorBar.jsx';
-import { CATALOGUE, CAT_VIEWS, OLD_VIEWS, PRO_VIEWS, viewDef } from '../logic/tableViews.js';
+import { CATALOGUE, CAT_VIEWS, OLD_VIEWS, PRO_VIEWS, RAW_EDIT, viewDef, rawDoc, rawEditable } from '../logic/tableViews.js';
 import { readEdition } from '../logic/editions.js';
 import { GROUPS, defaultCols, viewCount, EXP_MODS, CMP_MODS, RISK_MODS, catalog, buildRows, setSetContents, addSetRow, riskModifierValues, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
 import { normColor, linkOf } from '../logic/userFields.js';
@@ -70,7 +70,7 @@ export default function F09Window({ api, props }) {
   const riskRes = api.app && api.app.state && api.app.state.an && api.app.state.an.risk ? api.app.state.an.risk.result || null : null; // the live Monte Carlo result
   const ctx = useMemo(() => {
     if (!project) return {};
-    const c = { E, cpm, day0, unit: api.unit(), spider: !!project.spiderSource, compared: api.app && api.app.changeBaseline ? api.app.changeBaseline : null };
+    const c = { E, cpm, day0, unit: api.unit(), spider: !!project.spiderSource, rawEdit: ((project.ext || {}).F09 || {}).rawEdit || 'ro', compared: api.app && api.app.changeBaseline ? api.app.changeBaseline : null };
     c.ff = cpm && cpm.ES && cpm.EF ? freeFloats(project, cpm) : null;
     c.uf = computeTable(project, { cpm, day0 });
     try { c.by = api.prefs('F74').get('by', '') || ''; } catch { c.by = ''; } // W-14: the users table acts as the user chosen in F74
@@ -357,14 +357,30 @@ export default function F09Window({ api, props }) {
           <div className="c01-legend" data-testid="f09-legend"><span><i className="c01-dot model" aria-hidden="true" />{T('state_model')}</span><span><i className="c01-dot raw" aria-hidden="true" />{T('state_raw')}</span><span><i className="c01-dot none" aria-hidden="true" />{T('state_none')}</span></div>
         </div>
         <div className="c01-main">
-      {(() => { const d = viewDef(view); if (!d) return null; const rawish = d.state !== 'model'; return (
+      {(() => { const d = viewDef(view); if (!d) return null; const rawish = d.state !== 'model';
+        const mode = ctx.rawEdit || 'ro', can = d.state === 'raw' ? rawEditable(view, mode, project, d.key) : null, doc = rawish ? rawDoc(view) : null, rd = doc ? [doc.cols.join(', '), ...doc.cont.map(c => c.table + ': ' + c.cols.join(', '))].join(' · ') : '';
+        const setRawEdit = (v) => { const ext = { ...(api.ext('F09') || {}) }; if (v === 'ro') delete ext.rawEdit; else ext.rawEdit = v; const r = api.setExt('F09', Object.keys(ext).length ? ext : null, T('rawedit_label')); if (r && r.ok === false) setMsg(r.error || ''); };
+        return (<>
         <div className="c01-vh" data-testid="f09-vhead">
           <b>{T('view_' + view)}</b>
           {!OLD_VIEWS.includes(view) && view !== 'materialSets' && view !== 'users' && view !== 'project' ? <span className="c01-chip ok">{T('new_chip')}</span> : null}
-          {rawish ? <span className="c01-chip" style={{ borderStyle: 'dashed' }} data-testid="f09-state-chip">{T(d.state === 'raw' ? 'chip_raw' : 'chip_none')}</span> : null}
+          {rawish ? <span className="c01-chip" style={{ borderStyle: 'dashed' }} data-testid="f09-state-chip">{T(d.state === 'raw' ? (can.ok ? 'chip_raw_edit' : 'chip_raw') : 'chip_none')}</span> : null}
           <span className="c01-muted">{T(view === 'teams' ? 'vnote_teams' : d.state === 'raw' ? 'vnote_raw' : d.state === 'none' ? 'vnote_none' : 'vnote_model', { t: d.table })}</span>
-          {d.state === 'raw' ? <span className="c01-rawnote" data-testid="f09-raw-note">{T('raw_note')}<span className="c01-muted" data-testid="f09-apply-why">{T('apply_why')}</span></span> : null}
-        </div>); })()}
+          {d.state === 'raw' ? <span className="c01-rawnote" data-testid="f09-raw-note">{T(can.ok ? 'raw_note_edit' : 'raw_note')}{can.ok ? null : <span className="c01-muted" data-testid="f09-apply-why">{T('apply_why')}</span>}</span> : null}
+        </div>
+        {rawish ? (
+          <div className="c01-vh" data-testid="f09-rawbar">
+            <span className="c01-muted" data-testid="f09-raw-doc">{T('raw_doc_' + doc.src, { cols: rd })}</span>
+            {d.state === 'raw' ? (<>
+              <label className="c01-muted" htmlFor={descId + '-rawedit'}>{T('rawedit_label')}</label>
+              <select id={descId + '-rawedit'} className="c01-in" style={{ width: 'auto' }} data-testid="f09-rawedit" value={mode} disabled={ro || !!draft} aria-describedby={descId + '-rawhelp'} onChange={e => setRawEdit(e.target.value)}>
+                {RAW_EDIT.map(v => <option key={v} value={v}>{T('rawedit_' + v)}</option>)}
+              </select>
+              <span className="c01-muted" id={descId + '-rawhelp'} data-testid="f09-rawedit-help">{T(draft ? 'rawedit_pending' : 'rawedit_help')}</span>
+              {mode !== 'ro' && !can.ok ? <span className="c01-rawnote" role="status" data-testid="f09-raw-why">{T(can.why)}</span> : null}
+            </>) : null}
+          </div>) : null}
+        </>); })()}
       {view === 'materialSets' || view === 'users' ? (() => {
         const mats = ((project && project.ext && project.ext.F59 && project.ext.F59.materials) || []), ids = selIds(), why = !mats.length ? T('sets_no_materials') : ids.length !== 1 ? T('sets_select_first') : '';
         const openPop = () => { const set = project.ext.F59.sets.find(x => x.id === ids[0]); if (!set) return; setPop({ id: set.id, code: set.code, err: '', items: (set.members || []).map(m => ({ mat: m, qty: set.qty && Number.isFinite(Number(set.qty[m])) ? set.qty[m] : 1 })) }); };
