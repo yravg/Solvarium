@@ -105,6 +105,31 @@ if (want('F-04')) {
   await pg.close();
 }
 
+// ---------------------------------------------------------------- T-03 F09 per-activity investment columns
+console.log('T-03 F09 per-activity columns');
+if (want('T-03')) {
+  const pg = await page(); await open(pg, 'F09').catch(async () => { await pg.waitForSelector('[data-ws-harness="F09"] .c01', { timeout: 60000 }); });
+  await app(pg, () => { for (const k of Object.keys(localStorage)) if (k.startsWith('airl.ws.F09')) localStorage.removeItem(k); });
+  await pg.goto(BASE + '/ws-harness.html?f=F09'); await pg.waitForSelector('[data-ws-harness="F09"] .c01', { timeout: 60000 });
+  const [A, B] = await app(pg, () => window.__wsApp.project.activities.slice(0, 2).map(a => a.id));
+  await app(pg, (b) => window.__wsApi.setExt('F73', { src: 'project', settings: { period: 'month', useDiscount: false }, generated: [{ id: b, label: 'Final payment', amount: 5000000, due: '2030-01-15', kind: 'final', source: 'manual' }] }, 'test'), B);
+  await pg.waitForTimeout(500);
+  await pg.click(tid('f09-chooser-open')); await pg.waitForSelector(tid('f09-chooser'));
+  ok(await pg.isVisible(tid('f09-invest')) && !(await pg.isChecked(tid('f09-invest'))) && /Recommended/.test(await text(pg, tid('f09-chooser'))), 'the toggle is shown, default off, helper text names the recommended value');
+  await pg.click(tid('f09-group-btn-investment'));
+  ok(!(await pg.$(tid('f09-pick-actNpv'))), 'off: the Investment group has no per-activity columns');
+  await pg.focus(tid('f09-invest')); await pg.keyboard.press('Space'); await pg.waitForTimeout(300);
+  ok(await pg.isChecked(tid('f09-invest')) && await pg.isVisible(tid('f09-pick-actNpv')) && await pg.isVisible(tid('f09-pick-actIrr')) && await pg.isVisible(tid('f09-pick-actMirr')), 'the keyboard turns it on: NPV, IRR, MIRR of the activity can be picked');
+  for (const k of ['actNpv', 'actIrr', 'actMirr']) await pg.check(tid('f09-pick-' + k));
+  await pg.click(tid('f09-chooser-close')); await pg.waitForTimeout(400);
+  const cell = (id, col) => tid('f09-cell-' + id + '-' + col);
+  const va = await text(pg, cell(A, 'actNpv')), vb = await text(pg, cell(B, 'actNpv'));
+  ok(/\d/.test(vb) && va === '', 'the activity with a payment shows its NPV (' + vb + '), one with no amounts is blank');
+  ok((await text(pg, cell(B, 'actIrr'))) !== '' && (await text(pg, cell(A, 'actIrr'))) === '', 'IRR exists only where the flows change sign (the activity with the payment)');
+  ok(await app(pg, () => Object.keys(localStorage).some(k => /F09/.test(k) && /"invest":true/.test(localStorage.getItem(k)))), 'the toggle is saved with the table preferences');
+  await pg.close();
+}
+
 console.log(errors.length ? 'page errors:\n  ' + errors.join('\n  ') : 'no page errors');
 await browser.close();
 if (errors.length) fails++;

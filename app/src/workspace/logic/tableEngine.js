@@ -28,7 +28,7 @@ import { actRowOf } from './c02common.js';
 import { switchState } from './switches.js';
 import { evaCompute } from './eva.js';
 import { setUserField, setRole, ROLES as USER_ROLES } from './access.js';
-import { analyseProject } from './financeCommands.js';
+import { analyseProject, analyseActivities } from './financeCommands.js';
 import { percentiles, probBy } from '../../analysis/risk/sensitivity.js';
 import { viewDef, rawTable, rawCell, rawCount } from './tableViews.js';
 
@@ -67,6 +67,14 @@ function costOf(project, ctx) {
   const calc = CM.calcModel(cm, cx, { materials: mats });
   const out = { cpm, cx, cm, cent, mats, calc, cv: CC.centreValues(calc, cent), roll: new Map(CC.rollup(calc, cent, 'activity').rows.map(r => [r.key, r.cells])) };
   costCache.set(project, out); return out;
+}
+// T-03: the per-activity investment columns (ctx.invest, the "Per-activity investment columns" toggle of the chooser), one analysis per project and schedule
+const invCache = new WeakMap();
+function invOf(project, ctx) {
+  const cpm = ctx.cpm; if (!cpm || !cpm.S) return null;
+  const hit = invCache.get(project); if (hit && hit.cpm === cpm) return hit.map;
+  let map = null; try { map = analyseActivities(project, cpm, isoOfDay(ctx.day0 != null ? ctx.day0 : 0, 0)); } catch { map = null; }
+  invCache.set(project, { cpm, map }); return map;
 }
 const yn = (v) => (v ? 'Yes' : 'No');
 const YN = [{ value: 'Yes', label: 'Yes' }, { value: 'No', label: 'No' }];
@@ -232,6 +240,8 @@ export function catalog(view, project, ctx = {}) {
     // CST-004: one money column per base cost centre (Spider CentCost); the mark says whether the centre applies the unit cost or ignores it (quantity)
     for (const c of CC.normalizeCentres((project.ext || {}).F58).centres) if (!c.derived) list.push(F('cent.' + c.id, c.name, 'CentCost:' + c.code, 'investment', 'money', {
       w: 90, unitCost: c.ignoreUnitCost ? 'ignored' : 'applied', get: (a) => { const k = costOf(project, ctx), v = k && (k.roll.get(a.id) || {})[c.id]; return v == null ? null : v; } }));
+    if (ctx.invest) for (const [k, name, alt, type] of [['actNpv', 'NPV, activity', 'ActNPV', 'money'], ['actIrr', 'IRR, activity, % per period', 'ActIRR', 'number'], ['actMirr', 'MIRR, activity, % per period', 'ActMIRR', 'number']])
+      list.push(F(k, name, alt, 'investment', type, { w: 100, get: (a) => { const m = invOf(project, ctx), r = m && m.get(a.id), v = r && r[k.slice(3).toLowerCase()]; return v == null || !Number.isFinite(v) ? null : v; } }));
     const ext = extOf(project);
     for (const d of ext.fields) list.push(F('uf.' + d.code, d.name, d.code, 'user', d.type === 'number' || d.type === 'signal' ? 'number' : d.type === 'date' ? 'isodate' : d.type === 'enum' ? 'enum' : d.type === 'color' || d.type === 'link' ? d.type : 'text', {
       editable: !d.byFormula, w: 96, uf: d, options: d.type === 'enum' ? (d.options || []).map(o => ({ value: String(o.value), label: o.label || String(o.value) })) : undefined,
