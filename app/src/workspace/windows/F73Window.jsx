@@ -14,6 +14,7 @@ import * as P from '../logic/payments.js';
 import * as K from '../logic/financeCommands.js';
 import * as NF from '../logic/npvFields.js';
 import F73Fields from './F73Fields.jsx';
+import { bestEffort } from '../../util/safe.js';
 import { dayToIso, fmtDate, isoToDay } from '../logic/ctx.js';
 import { useSchedule, useExt, Chip, Btn, Del, Sec, Seg, Check, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.jsx';
 
@@ -139,7 +140,7 @@ export default function F73Window({ api }) {
     <Sec title={t('ws.inv.commands')} sub={t('ws.inv.commands_sub')} testid="f73-commands">
       <textarea className="c6-code" style={{ width: '100%', minHeight: 92, border: 'none', resize: 'vertical' }} value={scriptText} onChange={e => setScript(e.target.value)} spellCheck={false} data-testid="f73-script" title={t('ws.tipfix.script')} />
       <div className="c6-row" style={{ marginTop: 6 }}><Btn kind="primary" onClick={runScript} testid="f73-run">{t('ws.inv.run')}</Btn><Btn onClick={() => { setScript(null); setOut(null); }} testid="f73-reset">{t('ws.inv.reset')}</Btn>
-        <Btn onClick={() => { try { navigator.clipboard.writeText(K.commandsFor(st, codes)); } catch { /* clipboard blocked */ } setNote(t('ws.inv.copied')); }} testid="f73-copy">{t('ws.inv.copy')}</Btn></div>
+        <Btn onClick={() => { try { navigator.clipboard.writeText(K.commandsFor(st, codes)); } catch (e) { bestEffort('clipboard blocked')(e); } setNote(t('ws.inv.copied')); }} testid="f73-copy">{t('ws.inv.copy')}</Btn></div>
       {out ? <div style={{ marginTop: 6 }} data-testid="f73-output">{out.output.map((l, i) => <div key={i} className="c6-eq" style={{ marginBottom: 2 }}>{l}</div>)}{out.errors.map((l, i) => <div key={'e' + i} className="c6-err" style={{ marginBottom: 2 }} data-testid="f73-cmd-error">{l}</div>)}</div> : null}
       <div className="c6-note" style={{ marginTop: 6 }}>{t('ws.inv.commands_note')}</div>
     </Sec>
@@ -235,7 +236,7 @@ export default function F73Window({ api }) {
       </div>
       {fields ? <F73Fields t={t} components={flowsOf()} settings={st} onClose={() => setFields(false)}
         onApply={(codes) => { setSettings({ npv: NF.withPicked(st, codes).npv }, t('ws.inv.nf_title')); setFields(false); }}
-        onCopy={(text) => { try { navigator.clipboard.writeText(text); } catch { /* clipboard blocked */ } setNote(t('ws.inv.copied')); }} /> : null}
+        onCopy={(text) => { try { navigator.clipboard.writeText(text); } catch (e) { bestEffort('clipboard blocked')(e); } setNote(t('ws.inv.copied')); }} /> : null}
     </div>
   );
 }

@@ -46,7 +46,7 @@ eq(both, ign, 'both boxes = ignorePrior alone');
 ok(ign !== first, 'ignorePrior changes the plan against priorFirst');
 
 console.log('every RCS_SUPPORT flag that is not "no" has a control in the F18 window');
-const win = fs.readFileSync(new URL('../src/workspace/windows/F18Window.jsx', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/workspace/windows/F18Limits.jsx', import.meta.url), 'utf8');
+const win = fs.readFileSync(new URL('../src/workspace/windows/F18Window.jsx', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/workspace/windows/F18Limits.jsx', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/workspace/windows/F18Prev.jsx', import.meta.url), 'utf8');
 // flag -> the data-testid of its control (an F18 control, F18Limits, or the window that owns the data: link testid in F18Window)
 const CONTROL = {
   renewable: 'f18-res-', prior: 'f18-field', eventDriven: 'f18-method', limits: 'f18-limits', materials: 'f18-materials-opt', funding: 'f18-funding-opt', effectivePriority: 'f18-eff-opt', phasePriority: 'f18-phase-opt',
