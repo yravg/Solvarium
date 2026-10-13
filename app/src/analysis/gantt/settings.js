@@ -14,7 +14,9 @@ export const COLOR_FIELDS = ['none', 'tf', 'wbs', 'res', 'type', 'cal', 'pct'];
 export const COLOR_PRESETS = ['criticality', 'float', 'wbs', 'resource', 'none'];
 export const STRUCTURES = ['wbs', 'code', 'obs'];
 export const OPEN_FILTERS = ['none', 'noPred', 'noSucc', 'danglingStart', 'danglingFinish'];
-export const PANELS = ['cost', 'scurve', 'eva', 'workload', 'trend', 'trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow'];
+export const PANELS = ['cost', 'scurve', 'eva', 'acwp', 'workload', 'trend', 'trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow'];
+/** Panes that need more than the default pane height (the ACWP readout has three lines and a three-entry legend). */
+export const PANE_H = Object.freeze({ acwp: 120 });
 export const HIST_MODES = ['units', 'hours'];
 export const HIST_BUCKETS = ['day', 'week', 'month'];
 export const PAGE_SIZES = ['none', 'A3', 'A1'];
