@@ -130,7 +130,7 @@ const CSS = `
 .c01-dot.none { border: 1.5px dotted var(--muted); }
 .c01-new { font: 700 9px var(--font-mono); color: var(--accent); letter-spacing: .06em; }
 .c01-lock { color: var(--muted); flex: none; }
-.c01-legend { display: flex; flex-direction: column; gap: 3px; padding: 8px 4px 0; font: 10.5px var(--font-mono); color: var(--muted); }
+.c01-legend { position: sticky; bottom: -8px; background: var(--card-2); display: flex; flex-direction: column; gap: 3px; padding: 8px 4px 8px; border-top: 1px solid var(--line); font: 10.5px var(--font-mono); color: var(--muted); }
 .c01-legend span { display: flex; align-items: center; gap: 7px; }
 .c01-vh { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--panel); }
 .c01-rawnote { flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--accent); background: var(--card-2); border-radius: 8px; padding: 7px 10px; font-size: 12px; }
