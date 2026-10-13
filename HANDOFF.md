@@ -1845,3 +1845,13 @@ Open: the locked-tool buttons are a list in the banner, not the Gantt toolbar (G
 - Verified: probe harness 318 exact / 0 mismatch; fast gate 301 of 303 (deploy docker layer exit 134 = Docker Desktop memory; nfr-gates timing passes alone).
 - Open: singlefile budget (3.29 MB vs 3.0 MB, owner call, RELEASE.md table); vite warns evalset.broad.js imports missing resolveWhatIf, materials.js:36 duplicate key (not from this work).
 - Nothing pushed. Backup of main's uncommitted files: E:\devSchedule\backups\main-tree-uncommitted-2026-10-13.patch.
+
+## 2026-10-14, fin-rep (branch parity/fin-rep)
+
+Built (each behind a switch whose default keeps today's output; stored with the project, Undo restores):
+- S-02 General Report (F99) "User fields" checkbox (`gr-userfields`, script line `USERFIELDS : Y`, `spendReport.js` def.userFields). Default off. Recommended: on when the project has a number user field (F49); disabled with the reason printed when it has none.
+- S-04 Monte Carlo write allowlist (F98 Set project values, `rr-sv-write`, `ext.F66.write`): durations only (default = today, recommended) / durations and costs (fixed cost scaled with the duration, note counts the costs) / any numeric field (volume and productivity are offered but the run samples durations only, nothing to write yet).
+- T-07 Activity properties, Data page (F01) switch `f01-useRelTarget` (`ext.F01.useRelTarget`, default off): relative priority feeds the day-grid AIRL priority list as a tiebreak (`engineOptions.js`; only when some activity has one), target start/finish give two variance rows on Calculated data (plan minus target, days). The "engine support off" chip becomes "applied" when on.
+ASSUMED: all three rules (no Spider export shows them); the sign of the target variance (positive = later than target); fixed cost scales by the duration ratio.
+Open: S-05 had no leftover in this branch. "Any numeric field" write has nothing to write beyond duration and fixed cost until the run samples volume / productivity.
+Verified: test:fin-rep 48, test-fin-rep-ui (synthetic construction demo) all ok, test-safe, shell, uiwire, jsx-literals, ci-suites, check-dead, engine, i18n-parity-rows, a11y-i18n, locale-parity, rcs-relprio, mc-whatif, analysis-risk/costrisk, ws-c06-finance, ws-finui, f01-data/pages, vite build.
