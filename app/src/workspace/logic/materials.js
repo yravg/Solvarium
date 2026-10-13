@@ -51,7 +51,7 @@ export function removeMaterial(model, id) {
 }
 const grp = (key, p) => ({
   add(model, patch = {}) { const { id, seq } = nid(model, p), code = patch.code || id; if (model[key].some(x => x.code.toLowerCase() === String(code).toLowerCase())) return { ok: false, error: 'code ' + code + ' is already used' }; return { ok: true, id, model: { ...model, seq, [key]: [...model[key], { name: code, members: [], ...patch, id, code }] } }; },
-  update(model, id, patch) { if (!model[key].some(x => x.id === id)) return { ok: false, error: 'not found: ' + id }; return { ok: true, model: { ...model, [key]: model[key].map(x => (x.id === id ? { ...x, ...patch } : x)) } }; },
+  update(model, id, patch) { if (!model[key].some(x => x.id === id)) return { ok: false, error: 'not found: ' + id }; if ('code' in patch && model[key].some(x => x.id !== id && x.code.toLowerCase() === String(patch.code).toLowerCase())) return { ok: false, error: 'code ' + patch.code + ' is already used' }; return { ok: true, model: { ...model, [key]: model[key].map(x => (x.id === id ? { ...x, ...patch } : x)) } }; },
   remove(model, id) { return { ...model, [key]: model[key].filter(x => x.id !== id), entries: key === 'sets' ? model.entries.filter(e => e.mat !== id) : model.entries }; },
 });
 export const sets = grp('sets', 'S'), centres = grp('centres', 'G');
