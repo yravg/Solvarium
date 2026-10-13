@@ -136,14 +136,14 @@ t('F18 effective priority box: unchecked = own Prior only (explicit effective:fa
   eq(level(spj, { priorityModel: rcsLevelExtras({ effectivePriority: true }).priorityModel }).at('A'), '2024-01-01 08:00 > 2024-01-01 17:00', 'on: A inherits 9 from B');
 });
 
-// ---- 8. resource-order late dates need only the next conflicting activity (the rest follows by transitivity); a 3-unit resource keeps both X->Y1 and X->Y2
+// ---- 8. late dates behind a resource order: the resource-feasible late slot decides, no generated link (1km_road.002 rsc_adv_alapstart); a 3-unit X still may not overlap Y1 / Y2
 t('late dates behind a resource order: 1-unit chain and a 3-unit resource', () => {
   const chain = level(build({ acts: [act('A', 8), act('B', 8), act('C', 8)], assigns: ['A', 'B', 'C'].map(c => asg(c, 'RX')) }));
   eq(chain.late('A') + ' | ' + chain.late('C'), '2024-01-01 08:00 > 2024-01-01 17:00 tf 0 | 2024-01-03 08:00 > 2024-01-03 17:00 tf 0', 'A..C one per day, no float');
   const spj = build({ cap: 3, acts: [act('X', 8, { Prior: '9' }), act('Y1', 8), act('Y2', 8), act('Z', 16)], links: [link('Y2', 'Z')], assigns: [asg('X', 'RX', 100, 3), asg('Y1', 'RX'), asg('Y2', 'RX')] });
   const d = level(spj);
   eq(d.at('X') + ' | ' + d.at('Y1') + ' | ' + d.at('Y2'), '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00', 'X alone on Mon, Y1 and Y2 together Tue');
-  eq(d.late('X') + ' | ' + d.late('Y2'), '2024-01-01 08:00 > 2024-01-01 17:00 tf 0 | 2024-01-02 08:00 > 2024-01-02 17:00 tf 0', 'Y2 is critical (Z behind it) and bounds X');
+  eq(d.late('X') + ' | ' + d.late('Y2'), '2024-01-03 08:00 > 2024-01-03 17:00 tf 16 | 2024-01-02 08:00 > 2024-01-02 17:00 tf 0', 'Y2 is critical (Z behind it); X (3 units) needs no link to it: the resource-feasible late slot is Wed, beside nothing (ASSUMED, 1km_road.002 rsc_adv_alapstart: Spider has no resource link)');
 });
 
 console.log(fails ? `\nFAIL ${fails} check(s)` : '\nprobe-rscB suite passed');
