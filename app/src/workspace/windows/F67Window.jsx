@@ -8,6 +8,7 @@ import { applyPeriod } from '../logic/perfApply.js';
 import { nextPeriod, fmtDate } from '../../projects/store.js';
 import { writeXlsx, download } from '../../analysis/forensics/xlsx.js';
 import F67Targets from './F67Targets.jsx';
+import F67Viewer from './F67Viewer.jsx';
 import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, downloadText, stamp, copyToClipboard } from './c08kit.jsx';
 
 const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '—');
@@ -308,6 +309,7 @@ export default function F67Window({ api, props }) {
             <div className="c4-note">{t('ws.round.web_note')}</div>
           </Sec>
         ) : null}
+        {round && tab === 'web' ? <F67Viewer api={api} project={project} round={round} mgrs={mgrs} startDate={startDate} plan={plan} stage={stage} setOk={setOk} /> : null}
       </div>
     </div>
   );

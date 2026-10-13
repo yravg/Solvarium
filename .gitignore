@@ -10,6 +10,8 @@
 /app/model-setup.local.json.tmp
 /app/storage-targets.local.json
 /app/storage-targets.local.json.tmp
+/app/web-viewer.local.json
+/app/web-viewer.local.json.tmp
 
 # Ad-hoc screenshots from UI sessions.
 /app/*.png
