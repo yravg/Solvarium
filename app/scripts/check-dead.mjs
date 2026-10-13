@@ -23,7 +23,6 @@ export const KEEP = {
   'src/i18n/fontFaces.eager.js': 'eager twin of fontFaces.lazy.js: perf.config.mjs aliases it in (single-file build, a loader not in lazyModules)',
   'src/views/analysis/areas.eager.js': 'eager twin of areas.lazy.js (perf.config.mjs alias)',
   'src/views/tabs.eager.js': 'eager twin of tabs.lazy.js (perf.config.mjs alias)',
-  'src/workspace/logic/licenceKey.js': 'NFR-014 offline licence tokens (WebCrypto Ed25519); applying a verified token to editions.js and the F37 activation field are the editions owner (W-58), test-audit1-gaps',
   'src/workspace/logic/opc.js': 'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
 };
 // Dead exports kept on purpose ('<file>:<name>').

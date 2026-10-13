@@ -83,6 +83,7 @@
     "test:editions": "node scripts/test-editions.mjs",
     "test:edition-gating": "node scripts/test-edition-gating.mjs",
     "test:edition-gating-ui": "node scripts/test-edition-gating-ui.mjs",
+    "test:licence": "node scripts/test-licence.mjs",
     "test:ref005": "node scripts/test-ref005.mjs",
     "test:table-objects": "node scripts/test-table-objects.mjs",
     "test:arcl": "node scripts/test-arcl.mjs",
