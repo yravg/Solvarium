@@ -265,6 +265,9 @@ jobs:
       - run: npm run test:p2-scenarios
       - run: npm run test:gantt-layers
       - run: npm run test:locale-parity
+      # i18n completeness: no new hard-coded JSX text; every parity row exists in all 12 locales
+      - run: npm run test:jsx-literals
+      - run: npm run test:i18n-parity-rows
       # QA-20: suites that ran only locally (CLAUDE.md gates and the rest of the Node-only test:* scripts)
       - run: npm run test:ci-suites
       # CODE-15: the parallel grouped runner finds every suite (the test:fast alias; a local speed-up, CI keeps one step per suite)
