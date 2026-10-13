@@ -31,3 +31,7 @@ A page marked "hidden" shows `none` when the open project has no such data (`pag
 - Engine-side fields of page 1 (Split, continuous work, adjustable duration, relative priority): show read-only with "engine support off" until the owner decides the engine item.
 
 Each page ships with `applyProps` tests first (`test:ws-c01`), then the UI check in `scripts/test-ws-c01-ui.mjs`. Test on a Spider project (`SP Demo/1km_road_*.json`), not Riverside 30.
+
+## T-07 Data page (parity/ui-T, 2026-10-13)
+
+Page 1 now has the six-way kind row (Switch and Trigger locked on Free and Lite, ASSUMED), Volume [Remaining] (editable until progress exists, then derived; none for Milestone and Trigger), relative priority (stored on the activity, shown with the engine-support-off chip, not carried to a Spider source), Target start and finish (the error reads "Target finish is before target start.") and a Risk code list read from the carried `risks` table (Code column, ASSUMED). Tests: `test:f01-data`, `test:f01-data-ui`. Still open: Split, continuous-work minimum and adjustable duration (engine support off, read-only chips), time of day in the target dates (the day grid holds days).
