@@ -1,5 +1,7 @@
 // Project shell chrome (F02): the header's Project Window button and View menu, the status bar, and a left rail stub that shows the
 // rail pins (logic/pins.js) and their drop slot. W2 owns the real left rail; until it lands this stub keeps the pin contract visible.
+import { readEdition } from './logic/editions.js';
+import { readLicence, statusLine } from './logic/licenceStore.js';
 import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { tr, useLocale, setLocale } from '../i18n/index.js';
@@ -186,6 +188,15 @@ export function HeaderButtons({ app, v }) {
 }
 
 // The status bar (SP-17-08): project [version] name, data date, selection, unsaved flag, engine state, calculation stamp, app version.
+// E-01: the edition and licence on this device (nothing under the open edition, which enforces nothing). Click opens Licence and activation.
+function EditionItem({ app }) {
+  const rec = readEdition(typeof localStorage !== 'undefined' ? localStorage : null), st = statusLine(rec, readLicence(typeof localStorage !== 'undefined' ? localStorage : null));
+  if (!st) return null;
+  const to = st.expires || '', who = st.holder || '';
+  const lic = !who ? tr('ws.ed.sb_nolic') : !to ? tr('ws.ed.sb_lic_perp', { who }) : tr(st.expired ? 'ws.ed.sb_lic_exp' : 'ws.ed.sb_lic', { who, to });
+  return <button type="button" className="it" data-testid="ws-sb-edition" title={tr('ws.ed.sb_t')} onClick={() => app.wsOpen('F97')}>{tr('ws.ed.sb', { ed: tr('ws.ed.tag_' + st.edition) })} · {lic}</button>;
+}
+
 export function StatusBar({ app, v }) {
   const [filter] = useBus('filter', null), dirtyAt = useRef(0); // hooks first: the early return below must not change their number
   const ver = tr('app.version', { version: APP_VERSION, commit: APP_COMMIT });
@@ -202,6 +213,7 @@ export function StatusBar({ app, v }) {
       <span className="it" data-testid="ws-sb-project" title={i.name}><b>{i.code ? i.code + (i.version ? ' [' + i.version + ']' : '') : i.name}</b>{i.code ? <span>{i.name}</span> : null}</span>
       <span className="it" data-testid="ws-sb-date">{i.dataDate ? tr('ws.sb.data_date', { d: i.dataDate }) : tr('ws.sb.start', { d: i.start })}</span>
       <span className="it" data-testid="ws-sb-sel">{tr('ws.sb.selected', { n: i.selected })}</span>
+      <EditionItem app={app} />
       {filter ? <span className="it" data-testid="ws-sb-filter" title={filterText}>{filterText}</span> : null}
       {filter && filter.links ? <span className="it" data-testid="ws-sb-linkfilter">{tr('ws.sb.link_filter', { n: filter.links.length })}</span> : null}
       {i.links ? <span className="it" data-testid="ws-sb-ganttlinks" title={i.links}>{tr('ws.sb.gantt_links', { f: i.links })}</span> : null}

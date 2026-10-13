@@ -77,7 +77,7 @@ export const wsWindowActions = {
     const f = this.wsFeature(id);
     if (!f) { this.wsToast(tr('ws.w1.unknown_feature', { id })); return { ok: false, error: 'unknown feature' }; }
     const g = canOpen(f, this.wsRole());
-    if (!g.ok) { this.wsToast(tr('ws.w1.cannot_open', { name: f.name, reason: g.reason })); return { ok: false, error: g.reason }; }
+    if (!g.ok && !g.edition) { this.wsToast(tr('ws.w1.cannot_open', { name: f.name, reason: g.reason })); return { ok: false, error: g.reason }; }
     if (id !== 'U01') lsSet(RECENT_KEY, pushRecent(lsGet(RECENT_KEY, []), id)); // the launcher itself is not a "recent screen"
     if (typeof f.load !== 'function') {
       try { f.open(this.wsApi(), props); } catch (e) { this.wsToast(tr('ws.w1.open_failed', { name: f.name, reason: (e && e.message) || String(e) })); return { ok: false, error: String(e) }; }
