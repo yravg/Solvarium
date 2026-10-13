@@ -269,3 +269,32 @@
 .dist-res.bad { border-color: var(--bad); color: var(--bad-ink); }
 .dist-drop { border: 1.5px dashed var(--line-2); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; font-size: 12px; }
 .dist-drop.over { border-color: var(--accent); background: var(--accent-soft); }
+
+/* E-07: Navigation switch and the Spider-style tree (shown instead of the grouped ribbon) */
+.gt-tabs .rb-seg.nav-seg { display: flex; align-items: center; } .nav-seg-l { padding: 0 6px 0 9px; font: 400 11px/1.35 var(--font-sans); color: var(--ink-muted); }
+/* the tab row is full below 1700 px (the Layout pop-over sits in the meta bar and needs its room): glyphs only, the name stays as aria-label and title */
+.nav-seg button { display: inline-flex; align-items: center; gap: 5px; }
+@media (max-width: 1699px) { .nav-seg-l, .nav-seg-t { display: none; } }
+.navtree { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); border-bottom: 1px solid var(--line); background: var(--panel); max-height: 300px; min-height: 180px; font: 12px/1.4 var(--font-sans); color: var(--text); }
+.nt-left { border-right: 1px solid var(--line); background: var(--card); overflow: auto; padding: 6px 8px; } .nt-hd { font: 600 10px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 4px 4px 6px; }
+.nt-tree, .nt-tree ul { list-style: none; margin: 0; padding: 0; } .nt-sec { margin-bottom: 4px; }
+.nt-row { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 6px; cursor: default; border: 1px solid transparent; } .nt-row:hover { background: var(--card-2); }
+.nt-row.l1 { font-weight: 600; } .nt-row.l2 { padding-left: 22px; } .nt-row.l3 { padding-left: 40px; color: var(--muted); }
+.nt-row.sel { background: var(--accent-soft); border-color: var(--accent); } .nt-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.nt-row.failed .nt-lb { text-decoration: none; } .nt-car { width: 14px; height: 14px; display: inline-grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; flex: none; }
+.nt-lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .nt-n { font: 10px var(--font-mono); color: var(--muted); }
+.nt-bad { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 10px; border: 1px solid #b4443a; color: #b4443a; font-size: 10px; white-space: nowrap; }
+.nt-err { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 3px 0 4px 22px; padding: 6px 8px; border: 1px solid #b4443a; border-radius: 6px; font-size: 11px; color: #b4443a; } .nt-err span { flex: 1 1 100%; }
+.nt-load { margin: 2px 0 4px 22px; font-size: 11px; color: var(--muted); } .nt-load i { display: block; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--line) 25%, var(--accent-soft) 50%, var(--line) 75%); background-size: 200% 100%; animation: nt-sk 1.1s linear infinite; margin-bottom: 3px; }
+@keyframes nt-sk { to { background-position: -200% 0; } } @media (prefers-reduced-motion: reduce) { .nt-load i { animation: none; } }
+.nt-none { margin: 2px 0 4px 22px; font-size: 11px; color: var(--muted); } .nt-act { display: flex; gap: 6px; margin-top: 6px; }
+.nt-pane { overflow: auto; padding: 8px 14px; min-width: 0; } .nt-empty { padding: 20px 4px; color: var(--muted); }
+.nt-ph { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .nt-ph b { font-size: 15px; } .nt-sp { flex: 1; } .nt-sub { color: var(--muted); }
+.nt-chip { padding: 0 7px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--card-2); font-size: 10.5px; } .nt-chip.ok { border-color: var(--accent); background: var(--accent-soft); }
+.nt-note { margin: 4px 0 8px; color: var(--muted); font-size: 11px; }
+.nt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.nt-card { border: 1px solid var(--line-2); border-radius: 8px; background: var(--card); padding: 6px 10px 8px; } .nt-card h4 { margin: 0 0 4px; font: 600 10px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.nt-ls { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.nt-l { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px; border: 0; background: none; color: var(--accent-ink); font: inherit; cursor: pointer; border-radius: 4px; text-align: left; } .nt-l:hover { text-decoration: underline; } .nt-l.on { font-weight: 700; } .nt-l:focus-visible { outline: 2px solid var(--accent); }
+.nt-l.locked { border: 1px dashed var(--line-2); color: var(--muted); background: var(--card-2); padding: 2px 8px; } .nt-pro { font-size: 10px; padding: 0 5px; border: 1px solid var(--line-2); border-radius: 8px; }
+@media (max-width: 760px) { .navtree { grid-template-columns: minmax(0, 1fr); max-height: 420px; } .nt-left { border-right: 0; border-bottom: 1px solid var(--line); } }
