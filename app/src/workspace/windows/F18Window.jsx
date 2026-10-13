@@ -11,6 +11,7 @@ import { startLevel } from '../logic/levelRun.js';
 import { canPrevious } from '../logic/prevVersion.js';
 import F18Prev, { usePrevInfo } from './F18Prev.jsx';
 import F18Teams from './F18Teams.jsx';
+import F18Portfolio from './F18Portfolio.jsx';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderVariableLoad } from '../../io/spider.js';
 import { setOptions as setInterruptOptions, optionsOf as interruptOptions } from '../logic/interruptions.js';
@@ -63,7 +64,7 @@ export default function F18Window({ api, props, close }) {
   const counts = src ? { crews: (src.resourcesMults || []).length, skills: (src.resourcesSkills || []).length, resourceCalendars: (src.resources || []).filter(r => r.Calen).length, prior: (src.activities || []).filter(a => parseFloat(a.Prior) > 0).length, relativePriority: Object.keys(relativeValues(app.project) || {}).length, variableLoad: vl.n } : {};
   const peaks = React.useMemo(() => peaksOf(app, 'cpm'), [app.project]); // eslint-disable-line react-hooks/exhaustive-deps
   const resRows = spider && src ? (src.resources || []).map(r => ({ id: String(r.Code), name: String(r.Name || r.Code), cap: r.Number })) : (app.project.resources || []).map(r => ({ id: r.id, name: r.name, cap: r.cap }));
-  const pages = [{ v: 'method', label: t('ws.rcs.p_method') }, { v: 'general', label: t('ws.rcs.p_general') }, { v: 'prio', label: t('ws.rcs.p_prio') }, { v: 'sched', label: t('ws.rcs.p_sched') }, { v: 'res', label: t('ws.rcs.p_res') }];
+  const pages = [{ v: 'method', label: t('ws.rcs.p_method') }, { v: 'general', label: t('ws.rcs.p_general') }, { v: 'prio', label: t('ws.rcs.p_prio') }, { v: 'sched', label: t('ws.rcs.p_sched') }, { v: 'res', label: t('ws.rcs.p_res') }, { v: 'port', label: t('ws.rcs.p_port') }];
   const calc = normalizeCalcOptions(api.ext('F19')), setCalc = (patch) => api.setExt('F19', { ...(api.ext('F19') || {}), ...normalizeCalcOptions({ ...calc, ...patch }) }, t('ws.opts.title'));
   const eprio = React.useMemo(() => effectivePriorities(app.project), [app.project]); // eslint-disable-line react-hooks/exhaustive-deps
   const prows = [...eprio].filter(([, v]) => v.own > 0 || v.eff > 0).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.eff - a.eff || a.id.localeCompare(b.id, undefined, { numeric: true }));
@@ -208,6 +209,7 @@ export default function F18Window({ api, props, close }) {
           <F18Teams api={api} d={d} spider={spider} result={result} />
           <F18Limits api={api} spider={spider} limits={d.limits} onChange={(limits) => { set({ limits }); save({ ...d, limits }); }} />
         </>) : null}
+        {page === 'port' ? <F18Portfolio api={api} /> : null}
         {page === 'res' ? (
           <Sec title={t('ws.rcs.p_res')} testid="f18-res">
             <table className="c4-tbl"><thead><tr><th>{t('ws.calc.col_res')}</th><th className="n">{t('ws.calc.col_cap')}</th><th className="n">{t('ws.calc.col_peak_cpm')}</th><th>{t('ws.rcs.res_level')}</th></tr></thead>

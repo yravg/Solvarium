@@ -243,6 +243,36 @@ console.log('L-13 teams in the levelling result (Spider profile, synthetic file)
   await pg.context().close();
 }
 
+console.log('L-07 Portfolio page on F18 (the F75 record)');
+{
+  const pg = await page();
+  await open(pg, 'F18', '.c4');
+  await pg.click('[data-testid="tab-port"]');
+  ok(await vis(pg, '[data-testid="f18-pf-notin"]'), 'no programme: "not in a portfolio" state');
+  ok(await pg.$eval('[data-testid="f18-pf-scope-members"]', e => e.disabled), 'Level together is off with the reason');
+  ok(await pg.isDisabled('[data-testid="f18-pf-base-opt"]') && /Not in Solvarium/.test(await txt(pg, '[data-testid="f18-pf-base"]')), 'baseline comparison: disabled, Not in Solvarium');
+  await ev(pg, async () => {
+    const { demoProgramme } = await import('/src/workspace/logic/portfolioDemo.js'), p = demoProgramme();
+    window.__wsApi.setExt('F75', { prog: { ...p, members: [...p.members, { id: 'open', name: 'Open project', src: 'open', version: 'Update 1', dataDate: null, start: window.__wsApp.state.startDate, progress: 0, node: null }] } }, 'test');
+  });
+  await pg.waitForSelector('[data-testid="f18-pf-scope-members"]:not([disabled])', { timeout: 10000 });
+  ok(!(await vis(pg, '[data-testid="f18-pf-notin"]')), 'a programme that lists the open project: Level together is available');
+  await pg.click('[data-testid="f18-pf-scope-members"]');
+  await pg.waitForSelector('[data-testid="f18-pf-table"]');
+  ok(await ev(pg, () => window.__wsApi.ext('F75').prog.sharedLevelling === true), 'the choice is written to the F75 record');
+  ok(/\+\d+ d/.test(await txt(pg, '[data-testid="f18-pf-off-land"]')), 'Landscape has a start offset: ' + (await txt(pg, '[data-testid="f18-pf-off-land"]')));
+  ok(/LAB/.test(await txt(pg, '[data-testid="f18-pf-row-road"]')), 'Road works row lists the shared LAB pool');
+  ok(await pg.isDisabled('[data-testid="f18-pf-mat"]'), 'materials sharing waits for Activity by activity');
+  await pg.click('[data-testid="f18-pf-mode-activity"]');
+  await pg.waitForSelector('[data-testid="f18-pf-mat"]:not([disabled])', { timeout: 5000 }).catch(() => {});
+  ok(!(await pg.isDisabled('[data-testid="f18-pf-mat"]')), 'Activity by activity: sharing materials can be ticked');
+  await pg.selectOption('[data-testid="f18-pf-prio-land"]', '2');
+  await pg.waitForSelector('[data-testid="f18-pf-tie-2"]', { timeout: 5000 });
+  ok(/Riverside Road works \/ Riverside Landscape share priority 2/.test(await txt(pg, '[data-testid="f18-pf-tie-2"]')), 'tie: the alert names both projects');
+  ok(await ev(pg, () => window.__wsApi.ext('F75').prog.priority.land === 2 && window.__wsApi.ext('F75').prog.levelMode === 'activity'), 'priority and mode are in the F75 record');
+  await pg.context().close();
+}
+
 await browser.close();
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 console.log(fails ? `\n✗ ui-l-ui FAILED (${fails})` : '\n✓ ui-l-ui passed');
