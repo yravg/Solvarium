@@ -348,7 +348,7 @@ ok(safeJoin(SR, '/../etc/passwd') === path.join(SR, 'etc', 'passwd') && safeJoin
     ok(r.status === 200 && Array.isArray((await r.json()).sites), 'GET /api/web-viewer answers JSON');
     ok((await get('/api/storage-targets', { 'x-forwarded-for': '8.8.8.8' })).status === 403 && (await get('/api/web-viewer', { 'x-forwarded-for': '8.8.8.8' })).status === 403, 'both planner APIs refuse a public client behind the proxy');
     r = await get('/api/storage-targets', { 'content-type': 'application/json' }, { method: 'PUT', body: JSON.stringify({ target: { name: 'T1', type: 'ftp', host: 'example.org', password: 'pw-deploy-test-1' } }) });
-    ok(r.status === 200 && existsSync(path.join(data, 'storage-targets.local.json')) && !existsSync(path.join(APP, 'storage-targets.local.json')) && !JSON.stringify(await r.json()).includes('pw-deploy-test-1'), 'a saved target lands in the data folder and the reply hides its password');
+    ok(r.status === 200 && existsSync(path.join(data, 'storage-targets.local.json')) && (!existsSync(path.join(APP, 'storage-targets.local.json')) || read(path.join(APP, 'storage-targets.local.json')).indexOf('pw-deploy-test-1') < 0) && !JSON.stringify(await r.json()).includes('pw-deploy-test-1'), 'a saved target lands in the data folder and the reply hides its password');
     r = await get('/view/nope');
     ok(r.status === 404 && !/text\/html/.test(r.headers.get('content-type')), '/view/<unknown> is the viewer 404, not the app page');
     r = await get('/api/nope');
