@@ -3,6 +3,8 @@
 import { loadKit } from './agent-harness.mjs';
 import { restoreUnknown } from '../src/workspace/logic/calcOptions.js';
 import { targetCheck, backwardSummary, dayGridPlan } from '../src/workspace/logic/dayGridCalc.js';
+import { buildMenuBar } from '../src/workspace/logic/menuBar.js';
+import w1 from '../src/i18n/ws/w1.js';
 import c04 from '../src/i18n/ws/c04.js';
 
 let fails = 0, passes = 0;
@@ -43,6 +45,19 @@ await t('L-02 saved restoreBroken value that is not one of the four', () => {
   eq(restoreUnknown({ restoreBroken: 'later' }), 'later', 'unknown value is returned for the note');
 });
 await t('L-02 / L-03 i18n', () => i18n(['ws.opts.restore_unknown', 'ws.opts.rv_nofloats_same'], 'L-02/03'));
+
+await t('L-09 Calculation menu: four report entries after a separator, greyed with a reason when the window is missing', () => {
+  const feat = (id) => ({ id, name: 'Name ' + id, category: 'plan', state: 'available', minRole: 'viewer' });
+  const mk = (ids, role = 'planner') => { const reg = new Map(ids.map(i => [i, feat(i)])); return buildMenuBar({ t: (k) => w1.en[k] || k, features: reg, nameOf: (i) => 'Name ' + i, role, canUndo: false, canRedo: false, windows: [], panels: {}, tab: 'gantt' }).find(g => g.id === 'calc').items; };
+  const items = mk(['F19', 'F18', 'F10', 'F44', 'F25', 'F55', 'F17', 'F14']), rep = items.filter(i => String(i.key).startsWith('rep:'));
+  eq(rep.map(i => i.label), ['Phase dates', 'Department dates', 'Resource dates', 'Scheduled resource workloads'], 'labels, in order, after the Calculation entries');
+  eq(rep.map(i => [i.act.id, i.act.props || null]), [['F55', { view: 'wbs' }], ['F55', { view: 'obs' }], ['F17', null], ['F14', { tab: 'hist' }]], 'each opens an existing window on one view');
+  eq([rep[0].sep, rep[1].sep, items.indexOf(rep[0]) > items.findIndex(i => i.key === 'f:F25')], [true, undefined, true], 'one separator before the group, last in the group');
+  ok(rep.every(i => i.badge === 'NEW' && !i.disabled), 'marked NEW and enabled when the window exists');
+  const gone = mk(['F19', 'F18', 'F10', 'F44', 'F25', 'F17', 'F14']).filter(i => String(i.key).startsWith('rep:'));
+  ok(gone.filter(i => i.disabled).map(i => i.act.id).join() === 'F55,F55' && gone.filter(i => i.disabled).every(i => /not available/i.test(i.reason) || i.reason), 'a missing window: the entry is greyed and carries a reason');
+  eq(w1.en['ws.bar.rep_phase'] && w1.id['ws.bar.rep_phase'] && w1.id['ws.bar.new'] ? 1 : 0, 1, 'EN and ID labels exist');
+});
 
 console.log(fails ? `\n✗ ui-l suite FAILED (${fails} failed, ${passes} passed)` : `\n✓ ui-l suite passed (${passes} checks)`);
 process.exit(fails ? 1 : 0);

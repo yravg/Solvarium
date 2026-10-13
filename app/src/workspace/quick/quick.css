@@ -65,6 +65,7 @@
 .wq-cm-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; background: transparent; border-radius: 7px; text-align: left; font: 400 12px/1.35 var(--font-sans); color: var(--text); cursor: pointer; }
 .wq-cm-item .ck { width: 14px; flex: none; color: var(--accent-ink); font-size: 11px; }
 .wq-cm-item .l { flex: 1; min-width: 0; }
+.wq-cm-item .nw { padding: 0 5px; border-radius: 3px; font: 600 9px var(--font-mono); letter-spacing: .04em; color: var(--accent-ink); background: var(--accent-soft); }
 .wq-cm-item .r { font-size: 10.5px; color: var(--dim); max-width: 140px; text-align: right; }
 .wq-cm-item.at { background: var(--accent-soft); }
 .wq-cm-item.off { color: var(--dim); cursor: default; }

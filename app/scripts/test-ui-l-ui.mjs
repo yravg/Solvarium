@@ -70,6 +70,23 @@ console.log('L-02 restore radios and unknown saved value; L-03 Without calculati
   await p2.context().close();
 }
 
+console.log('L-09 Calculation menu report entries (main app shell)');
+{
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  const pg = await ctx.newPage();
+  pg.on('pageerror', e => { if (!/chunk missing/.test(e.message)) errors.push(e.message); });
+  await pg.goto(BASE); await pg.waitForSelector('.gtop'); await pg.waitForSelector('[data-testid="ws-status"]', { timeout: 30000 });
+  const openCalc = async () => { if (!(await pg.locator('[data-testid="rb-menus-menu"]').count())) await pg.click('[data-testid="rb-menus-btn"]'); await pg.hover('[data-testid="bar-calc"]'); await pg.waitForSelector('[data-testid="bar-item-rep:phase"]'); };
+  await openCalc();
+  const ph = await txt(pg, '[data-testid="bar-item-rep:phase"]'); ok(/Phase dates/.test(ph) && /NEW|BARU/.test(ph), 'Phase dates is listed in the Calculation menu with a NEW tag: ' + ph);
+  ok(await pg.locator('[data-testid^="bar-item-rep:"]').count() === 4, 'four report entries');
+  await pg.click('[data-testid="bar-item-rep:phase"]');
+  await pg.waitForSelector('[data-testid="ws-win-F55"]', { timeout: 15000 });
+  ok(await vis(pg, '[data-testid="ws-win-F55"]'), 'Phase dates opens the diagram window');
+  await ctx.close();
+}
+
 await browser.close();
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 console.log(fails ? `\n✗ ui-l-ui FAILED (${fails})` : '\n✓ ui-l-ui passed');
