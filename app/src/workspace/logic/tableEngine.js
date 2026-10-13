@@ -24,9 +24,14 @@ import { withExt } from './resModel.js';
 import { actRowOf } from './c02common.js';
 import { switchState } from './switches.js';
 import { evaCompute } from './eva.js';
+import { setUserField, setRole, ROLES as USER_ROLES } from './access.js';
 
-export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials'];
-const COST_VIEWS = ['costComponents', 'costCentres', 'materials'];
+export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials', 'materialSets', 'users'];
+const COST_VIEWS = ['costComponents', 'costCentres', 'materials', 'materialSets'];
+// W-14: the users table reads and writes the organisation of F74 (ext.F74.org) through access.js, so every edit keeps its admin check and audit row. ctx.by = who the F74 window acts as.
+const orgOf = (project) => { const o = project.ext && project.ext.F74 && project.ext.F74.org; return o && Array.isArray(o.users) ? o : null; };
+const isAdminBy = (org, by) => !!by && org.users.some(u => u && (u.id === by || u.email === by) && u.role === 'admin');
+const USER_FLAGS = ['notify', 'sendWhole', 'remote', 'openPortfolio'], USER_PRIVATE = ['email', 'addressIn', 'addressOut', 'notes'];
 export const GROUPS = ['primary', 'assign', 'materials', 'reserves', 'investment', 'eva', 'risk', 'other', 'user'];
 export const EXP_MODS = ['plan', 'remaining', 'actual', 'cumulative', 'fixed', 'perHour', 'perVolume', 'profile'];
 export const CMP_MODS = ['current', 'baseline', 'compared', 'difference'];
@@ -251,6 +256,20 @@ export function catalog(view, project, ctx = {}) {
     F('consumption', 'Consumption', 'Consumption', 'materials', 'number', { w: 90 }), F('supply', 'Supply', 'Supply', 'materials', 'number', { w: 80 }),
     F('cost', 'Cost', 'CostPlan', 'materials', 'money', { w: 90 }), F('deficit', 'Deficit', 'Deficit', 'materials', 'number', { w: 80 }), F('flag', 'Flag', 'Flag', 'materials', 'text', { editable: true, w: 80 }),
   ];
+  if (view === 'materialSets') return [
+    F('code', 'Code', 'Code', 'primary', 'text', { editable: true, w: 70, frozen: true }), F('name', 'Material set', 'Name', 'primary', 'text', { editable: true, w: 200, frozen: true }),
+    F('members', 'Materials', 'Members', 'materials', 'text', { w: 220 }), F('count', 'Count', 'MemberCount', 'materials', 'number', { w: 60 }), F('cost', 'Cost', 'CostPlan', 'materials', 'money', { w: 90 }),
+  ];
+  if (view === 'users') {
+    const txt = (key, name, alt, w) => F(key, name, alt, 'primary', 'text', { editable: true, w });
+    return [
+      F('id', 'ID', 'Code', 'primary', 'text', { w: 60, frozen: true }), F('name', 'User', 'Name', 'primary', 'text', { w: 160, frozen: true }),
+      F('role', 'Role', 'Role', 'primary', 'enum', { editable: true, w: 90, options: USER_ROLES.map(v => ({ value: v, label: v })) }),
+      txt('email', 'E-mail', 'Email', 180), txt('folder', 'Folder', 'Folder', 140), txt('addressIn', 'Address in', 'AddressIn', 160), txt('addressOut', 'Address out', 'AddressOut', 160), txt('notes', 'Notes', 'Notes', 160),
+      yesNo('notify', 'Notify', 'Notify'), yesNo('sendWhole', 'Send whole', 'SendWhole'), yesNo('remote', 'Remote', 'Remote'), yesNo('openPortfolio', 'Open portfolio', 'OpenPortfolio'),
+      txt('lastSent', 'Last sent', 'LastSent', 120), txt('lastReceived', 'Last received', 'LastReceived', 120),
+    ];
+  }
   return [];
 }
 
@@ -279,6 +298,14 @@ export function rowsOf(view, project, ctx = {}) {
     for (const a of acts) for (const [r, u] of Object.entries(a.req || {})) if (u > 0) { const res = (project.resources || []).find(x => x.id === r) || {}; out.push({ id: a.id + '|' + r, act: a.id, actName: a.name, res: r, units: u, dur: a.dur, unitDays: u * a.dur, cost: u * a.dur * (res.rate || 0), wbs: a.wbs }); }
     return out;
   }
+  if (view === 'users') {
+    const org = orgOf(project); if (!org) return [];
+    const admin = isAdminBy(org, ctx.by); // ASSUMED: addresses and notes are shown to an admin only (the F74 window shows them to the admin)
+    return org.users.filter(u => u && typeof u === 'object').map(u => { const r = { id: u.id, name: u.name || '', role: u.role || '', folder: u.folder || '', lastSent: u.lastSent || '', lastReceived: u.lastReceived || '' };
+      for (const k of USER_PRIVATE) r[k] = admin ? u[k] || '' : '';
+      for (const k of USER_FLAGS) r[k] = yn(!!u[k]);
+      return r; });
+  }
   if (COST_VIEWS.includes(view)) {
     const ext = project.ext || {}, k = costOf(project, ctx);
     if (view === 'costComponents') return CM.normalizeModel(ext.F32, project).components.map(c => {
@@ -295,6 +322,11 @@ export function rowsOf(view, project, ctx = {}) {
           value: k ? v.value : null, qty: k ? v.qty : null, formulaTotal: v.formulaTotal == null ? null : v.formulaTotal, shown: k ? v.shown : null }; });
     }
     const sum = k ? new Map(MT.summarize(k.mats, k.cx).map(r => [r.id, r])) : new Map();
+    if (view === 'materialSets') {
+      const mm = MT.normalizeMaterials(ext.F59), codeOf = (id) => (mm.materials.find(x => x.id === id) || {}).code || id;
+      return mm.sets.map(s => { const ms = Array.isArray(s.members) ? s.members : [];
+        return { id: s.id, code: s.code, name: s.name, members: ms.map(codeOf).join(', '), count: ms.length, cost: k ? ms.reduce((t, id) => t + ((sum.get(id) || {}).cost || 0), 0) : null }; });
+    }
     return MT.normalizeMaterials(ext.F59).materials.map(m => { const r = sum.get(m.id);
       return { id: m.id, code: m.code, name: m.name, unit: m.unit, type: m.type, opening: m.opening, price: m.price, consumption: r ? r.consumption : null, supply: r ? r.supply : null, cost: r ? r.cost : null, deficit: r ? r.deficit : null, flag: m.flag || '' }; });
   }
@@ -378,7 +410,20 @@ export function editCell(view, project, rowId, key, text, ctx = {}) {
     return r.errors.length ? fail(r.errors[0].msg) : { project: r.project, error: '' };
   }
   if (COST_VIEWS.includes(view)) return editCostRow(view, project, rowId, key, t, ctx);
+  if (view === 'users') return editUserRow(project, rowId, key, t, ctx);
   return fail('This table is read-only');
+}
+
+// A users-table cell goes through access.js (admin only, one audit row each); the whole organisation is written back into ext.F74.
+function editUserRow(project, rowId, key, t, ctx) {
+  const fail = (error) => ({ project, error });
+  const f = catalog('users', project, ctx).find(x => x.key === key), org = orgOf(project);
+  if (!f || !f.editable) return fail((f ? f.name : key) + ' cannot be edited here');
+  if (!org) return fail('This project has no users yet (Users and access, F74)');
+  if (!ctx.by) return fail('Choose who you act as in Users and access (F74) before editing users');
+  if (f.options === YN && !/^(yes|no)$/i.test(t)) return fail(f.name + ' is Yes or No');
+  const r = key === 'role' ? setRole(org, rowId, t, ctx.by) : setUserField(org, rowId, { [key]: f.options === YN ? /^y/i.test(t) : t }, ctx.by);
+  return r.ok ? { project: withExt(project, 'F74', { ...project.ext.F74, org: r.org }), error: '' } : fail(r.error);
 }
 
 // A cost-table cell goes through the model's own update function, so the table refuses what the F32 / F58 / F59 windows refuse; the whole model is written back.
@@ -390,11 +435,12 @@ function editCostRow(view, project, rowId, key, t, ctx) {
   if (f.type === 'number' || f.key === 'price') { const n = Number(t); if (t === '' || !Number.isFinite(n)) return fail(f.name + ' must be a number'); if (view === 'materials' && n < 0) return fail(f.name + ' must be 0 or more'); }
   if (f.options === YN && !/^(yes|no)$/i.test(t)) return fail(f.name + ' is Yes or No');
   if (key === 'mode' && !/^(applied|ignored)$/i.test(t)) return fail('Unit cost is Applied or Ignored');
-  if ((key === 'name' || (view === 'costComponents' && key === 'code')) && !t) return fail('A ' + (key === 'name' ? 'name' : 'code') + ' is required');
+  if ((key === 'name' || ((view === 'costComponents' || view === 'materialSets') && key === 'code')) && !t) return fail('A ' + (key === 'name' ? 'name' : 'code') + ' is required');
   const val = f.options === YN ? /^y/i.test(t) : f.type === 'number' || key === 'price' ? Number(t) : t;
   let id, r;
   if (view === 'costComponents') { id = 'F32'; r = CM.updateComponent(CM.normalizeModel(ext.F32, project), rowId, { [key]: val }); }
   else if (view === 'costCentres') { id = 'F58'; r = CC.updateCentre(CC.normalizeCentres(ext.F58), rowId, key === 'mode' ? { ignoreUnitCost: /^i/i.test(t) } : { [key]: val }); }
+  else if (view === 'materialSets') { id = 'F59'; r = MT.sets.update(MT.normalizeMaterials(ext.F59), rowId, { [key]: val }); }
   else { id = 'F59'; r = MT.updateMaterial(MT.normalizeMaterials(ext.F59), rowId, { [key]: val }); }
   return r.ok ? { project: withExt(project, id, r.model), error: '' } : fail(r.error);
 }
@@ -478,4 +524,6 @@ export const DEFAULT_COLS = {
   costComponents: ['code', 'name', 'basis', 'unitCost', 'quantity', 'discount', 'formula', 'planned', 'actual', 'total', 'qty', 'formulaTotal'],
   costCentres: ['code', 'name', 'incSpend', 'incProfit', 'mode', 'members', 'derived', 'value', 'qty', 'formulaTotal', 'shown'],
   materials: ['code', 'name', 'unit', 'type', 'opening', 'price', 'consumption', 'supply', 'cost', 'deficit'],
+  materialSets: ['code', 'name', 'members', 'count', 'cost'],
+  users: ['id', 'name', 'role', 'email', 'folder', 'notify', 'sendWhole', 'remote', 'openPortfolio', 'lastSent', 'lastReceived'],
 };

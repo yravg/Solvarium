@@ -10,6 +10,7 @@
 import { bestEffort } from '../../util/safe.js';
 import { tr } from '../../i18n/index.js';
 import { EDITION_MATRIX } from './plansView.js';
+import { setEditionGate } from '../registry.js';
 
 export const KEY = 'airl.edition.v1';
 export const EDITIONS = ['open', 'free', 'viewer', 'pro', 'standard', 'lite'];
@@ -48,6 +49,20 @@ export function featureOn(rec, flag) {
   const col = MATRIX_COL[rec && rec.edition], row = EDITION_MATRIX.find(r => r.id === flag);
   return col == null || !row ? true : !!row.flags[col];
 }
+
+/**
+ * W-58 window gating: which F37 matrix flag each window needs. ASSUMED mapping (the matrix names capabilities, not windows): crews = F51; risk = F43 analyse, F60 scenarios,
+ * F63 targets / buffers / trends, F66 Monte Carlo; portfolio = F75 and the F67 measurement round (group work); web_api = F65 publish / web viewer and F30 CLI / API console;
+ * optimisation with financial and supply constraints = F64 funding and F68 material balance. 'exchange' is on in every column, so no window needs it. Windows not listed are never gated.
+ */
+export const FEATURE_FLAG = Object.freeze({ F51: 'crews', F43: 'risk', F60: 'risk', F63: 'risk', F66: 'risk', F75: 'portfolio', F67: 'portfolio', F65: 'web_api', F30: 'web_api', F64: 'optimisation', F68: 'optimisation' });
+/** the "not in your edition" text for a window, or null when the edition has it (open / free / viewer have every flag) */
+export function editionBlock(rec, featureId) {
+  const flag = FEATURE_FLAG[featureId];
+  return !flag || featureOn(rec, flag) ? null : tr('ws.ed.not_in', { f: tr('ws.ed.flag_' + flag), ed: tr('ws.ed.name_' + rec.edition) });
+}
+// registry.canOpen asks this for every menu / ribbon / launcher / palette entry and for the open itself; the edition is read per call, so a change in F37 applies at once
+setEditionGate((f) => (FEATURE_FLAG[f.id] ? editionBlock(readEdition(ls()), f.id) : null)); // an unmapped window never reads the storage
 
 const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(key => [key, x[key]])) : x));
 const without = (o, keys) => { const c = { ...o }; for (const k of keys) delete c[k]; return c; };

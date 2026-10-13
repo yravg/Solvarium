@@ -1,0 +1,72 @@
+// W-58 edition gating of windows, menus, ribbon, launcher and palette: the registry's canOpen asks the installed edition. Opt-in: no edition (open), free and viewer gate nothing.
+// Flags per window are the ASSUMED mapping in logic/editions.js FEATURE_FLAG; the per-edition truth comes from the F37 matrix (EDITION_MATRIX). Run from app/: node scripts/test-edition-gating.mjs
+import assert from 'node:assert/strict';
+// no import of i18n/ws/register.js (the lazy window strings): the reason must read from the bundled shell strings, as in the browser menus built before the lazy chunk loads
+import { loadFeatures } from './lib-workspace.mjs';
+import { CATALOG } from '../src/workspace/catalog.js';
+import { canOpen } from '../src/workspace/registry.js';
+import * as E from '../src/workspace/logic/editions.js';
+import { EDITION_MATRIX } from '../src/workspace/logic/plansView.js';
+import { buildEntries } from '../src/workspace/logic/projectWindow.js';
+import { buildMenuBar } from '../src/workspace/logic/menuBar.js';
+import { ribbonModel } from '../src/workspace/logic/ribbon.js';
+import { GROUPS } from '../src/workspace/logic/headerNav.js';
+
+let n = 0;
+const ok = (c, m) => { assert.ok(c, m); n++; };
+const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
+const features = (await loadFeatures()).map(x => x.d);
+const byId = new Map(features.map(f => [f.id, f]));
+const use = (edition) => { globalThis.localStorage = { getItem: (k) => (k === E.KEY ? JSON.stringify({ edition }) : null), setItem() {} }; };
+const none = () => { delete globalThis.localStorage; };
+
+// every mapped window exists and every flag is a matrix row
+for (const [id, flag] of Object.entries(E.FEATURE_FLAG)) { ok(byId.has(id), id + ' is a registered window'); ok(EDITION_MATRIX.some(r => r.id === flag), id + ' flag ' + flag); }
+
+// default and every non-flag edition: nothing gated, the reasons are empty
+none();
+for (const f of features) eq(canOpen(f, 'admin'), { ok: true, reason: '' }, 'no storage ' + f.id);
+for (const ed of ['open', 'free', 'viewer']) { use(ed); for (const f of features) eq(canOpen(f, 'admin').ok, true, ed + ' ' + f.id); }
+
+// pro / standard / lite: a mapped window is closed exactly when the matrix column lacks its flag; every other window stays open
+const col = { pro: 0, standard: 1, lite: 3 };
+for (const [ed, i] of Object.entries(col)) {
+  use(ed);
+  for (const f of features) {
+    const flag = E.FEATURE_FLAG[f.id], row = EDITION_MATRIX.find(r => r.id === flag);
+    const want = !flag || row.flags[i];
+    const g = canOpen(f, 'admin');
+    eq(g.ok, want, ed + ' ' + f.id);
+    if (!want) ok(g.edition === true && /edition/i.test(g.reason) && !g.reason.startsWith('ws.'), 'visible reason ' + g.reason);
+  }
+}
+for (const id of Object.keys(E.FEATURE_FLAG)) ok(E.editionBlock(E.clean({ edition: 'pro' }), id) === null, 'pro has crews/risk/portfolio/web/optimisation');
+use('lite'); ok(!canOpen(byId.get('F51'), 'admin').ok && !canOpen(byId.get('F66'), 'admin').ok && !canOpen(byId.get('F75'), 'admin').ok);
+ok(canOpen(byId.get('F12'), 'admin').ok && canOpen(byId.get('F18'), 'admin').ok, 'exchange and basic levelling stay open in Lite');
+
+// the surfaces: launcher entry, menu bar entry, ribbon entry all carry the disabled state and the reason
+const standardGated = Object.keys(E.FEATURE_FLAG).filter(id => !EDITION_MATRIX.find(r => r.id === E.FEATURE_FLAG[id]).flags[1]);
+ok(standardGated.length > 0, 'Standard lacks something');
+use('standard');
+const entries = buildEntries(CATALOG, features, 'admin');
+for (const id of standardGated) { const e = entries.find(x => x.id === id); ok(e && !e.openable && /edition/i.test(e.reason), 'launcher ' + id); }
+ok(entries.find(x => x.id === 'F12').openable, 'launcher keeps F12');
+const ctx = { t: (k) => k, features: byId, nameOf: (id) => (byId.get(id) || {}).name || id, role: 'admin', canUndo: false, canRedo: false, windows: [], panels: {}, tab: 'gantt', focusKey: null };
+const items = buildMenuBar(ctx).flatMap(g => g.items || []);
+const menuHit = items.filter(it => it.key && it.key.startsWith('f:') && standardGated.includes(it.key.slice(2)));
+for (const it of menuHit) ok(it.disabled === true && /edition/i.test(it.reason), 'menu ' + it.key);
+const rctx = { ...ctx, t: (k) => k };
+let ribbonHits = 0;
+for (const g of GROUPS) {
+  for (const r of ribbonModel(g.id, rctx, {}).featItem.rows) if (/^f:/.test(r.key) && standardGated.includes(r.key.slice(2))) { ok(r.disabled === true && /edition/i.test(r.reason), 'ribbon ' + r.key); ribbonHits++; }
+}
+ok(ribbonHits === standardGated.length, 'every gated window is listed once in a ribbon Features submenu');
+use('lite');
+const liteRisk = buildMenuBar(ctx).find(g => g.id === 'risk').items.filter(it => /^f:F(43|60|63|66)$/.test(it.key));
+eq(liteRisk.length, 4, 'Risk menu lists the four risk windows');
+for (const it of liteRisk) ok(it.disabled === true && /edition/i.test(it.reason), 'Lite menu ' + it.key);
+ok(buildMenuBar(ctx).find(g => g.id === 'risk').items.find(it => it.key === 'f:F61').disabled !== true, 'F61 (switches) is not a risk-simulation flag');
+use('pro'); ok(buildMenuBar(ctx).find(g => g.id === 'risk').items.filter(it => /^f:F(43|60|63|66)$/.test(it.key)).every(it => !it.disabled), 'Pro keeps them');
+console.log('ribbon entries gated: ' + ribbonHits);
+none();
+console.log('test-edition-gating: ' + n + ' checks passed');

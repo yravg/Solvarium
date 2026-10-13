@@ -83,7 +83,7 @@ From `app/`:
   deterministic for a seed, budget, exclusion and time windows respected, off the page from 2,000 activities). Must stay green.
 - Spider parity run suites (waves 1-3 and round 2; all in `npm test` through `ci-suites.mjs` FAST and in `test.yml`; `npm run <name>`, or `node scripts/<file>.mjs` from `app/`):
   CPM and options `test:sch002` (F19 direction, target, ASAP / ALAP), `test:sch003` (NLT, negative float), `test:sch005-013-007` (without floats, delay reason, report), `test:adjust-mostlikely`;
-  levelling `test:spider-varload`, `test:hammock-min`, `test:teams-level`, `test:spider-interrupt`, `test:satellite`, `test:rcs-relprio`; cost and finance `test:npv-irr`, `test:funding-cashflow`, `test:cost-tables`, `test:res-periods`, `test:finmile`;
+  levelling `test:spider-varload`, `test:hammock-min`, `test:teams-level`, `test:spider-interrupt`, `test:satellite`, `test:rcs-relprio`; cost and finance `test:npv-irr`, `test:funding-cashflow`, `test:cost-tables`, `test:res-periods`, `test:finmile`; editions and tables `test:edition-gating` (`-ui` runs against a dev server), `test:ref005`, `test:table-objects`;
   tables, portfolio, UI `test:compare-objects`, `test:portfolio-shared`, `test:portfolio-activity`, `test:table-generic`, `test:parity-structs`, `test:parity-structs-props`, `test:lob-balance`, `test:gantt-lowerpanes`, `test:window-commands`;
   scripts, reports, risk, export `test:script-cmds`, `test:rpt-parity`, `test:risk-parity`, `test:p2-scenarios`, `test:export-raster`; Spider app `test:spider-noleak` (no growth across edits), `test:spider-progress`;
   probe packs (synthetic or `AIRL_SPIDER_DIR`, skip without) `test:probe-realexp`, `-cpmA`, `-cpmB`, `-rscB`, `-mode`, `-matcost`, `-v26`.
