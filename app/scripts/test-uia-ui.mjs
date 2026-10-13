@@ -269,7 +269,7 @@ if (run('A03')) {
   eq(await pg.locator('[data-testid="f50r-tbl"] tbody tr').first().locator('td').nth(3).getAttribute('dir'), 'rtl', 'Arabic cells carry dir=rtl');
   eq(await pg.evaluate(() => document.querySelector('[data-testid="f50"]').closest('[dir]')?.getAttribute('dir') || 'ltr'), 'ltr', 'the window keeps its own direction');
   // a machine text with a wrong placeholder: Error chip, Accept off with its reason
-  await pg.evaluate(async () => { const I = await import('/src/i18n/index.js'); I.TABLES.ru['ws.bar.tile'] = 'Мозаика {x}'; });
+  await pg.evaluate(async () => { const I = await import('/src/i18n/index.js'); await I.loadTable('ru'); I.TABLES.ru['ws.bar.tile'] = 'Мозаика {x}'; });
   await click(pg, 'f50r-loc-ru'); await pg.selectOption(sel('f50r-view'), 'all'); await pg.fill(sel('f50r-q'), 'ws.bar.tile'); await pg.waitForTimeout(250);
   ok(/Error/.test(await text(pg, 'f50r-st-ws.bar.tile')) && await pg.isDisabled(sel('f50r-accept-ws.bar.tile')), 'a wrong placeholder in the draft: Error chip, Accept off');
   ok(/Placeholder \{x\} is not in the source/.test(await text(pg, 'f50r-err-ws.bar.tile')) && /Fix the placeholder first/.test(await text(pg, 'f50r-row-ws.bar.tile')), 'the error and the way out are stated: ' + await text(pg, 'f50r-err-ws.bar.tile'));
@@ -396,6 +396,7 @@ if (run('A05')) {
   eq(labels.slice(0, 5).map(s => s.replace(/\s+/g, ' ').trim()), ['Help', 'Hotkeys', 'API description', "What's new", 'Support'], 'Help menu: the four new entries follow Help');
   ok(labels.length === 10 && /Glossary/.test(labels[5]) && /About/.test(labels[9]), 'and the five that were there are still listed: ' + labels.length + ' entries');
   await click(pm, 'bar-item-hp:news');
+  await pm.waitForTimeout(400);
   ok(await has(pm, 'ws-win-F92') && await has(pm, 'f92-news'), "What's new opens the Help pages window on its page");
   ok(/Version /.test(await text(pm, 'f92-news-ver')) && await has(pm, 'f92-wn-window') && await has(pm, 'f92-wn-print') && await has(pm, 'f92-wn-hotkeys'), 'it lists the three highlights');
   await openHelp(); await click(pm, 'bar-item-hp:support');

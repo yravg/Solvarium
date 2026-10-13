@@ -2,6 +2,7 @@
 // every WBS phase and every activity; a value gives its probability; the curve model page compares the models with Spider's published points.
 // The three-point values come from the three versions (F60); targets are fixed for the trend and buffers in F63.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { a20Fixture, targetRows, probOfValue, fixTargets, exportRows, toCsv, toMarkdown, DEFAULT_PROB, clampProb } from '../logic/riskTargets.js';
 import { MODELS, MODEL_LABELS, A20_REFERENCE, compareModels, cdf } from '../logic/riskCurves.js';
 import { parameterGroups, cleanChosen, addChosen, removeChosen, DEFAULT_CHOSEN, calcRows, analysisReport, itemOf } from '../logic/riskParams.js';
@@ -59,17 +60,17 @@ export default function F43Window({ api, props }) {
         {tab === 'targets' ? (<>
           <Sec title={t('ws.risk.params')} testid="f43-params">
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
-              {t('ws.risk.prob')}<Num value={prob} min={0} max={100} width={60} onChange={v => save({ prob: v }, t('ws.risk.prob'))} testid="f43-prob" /><span>%</span>
+              {t('ws.risk.prob')}<Num label={t('ws.risk.prob')} value={prob} min={0} max={100} width={60} onChange={v => save({ prob: v }, t('ws.risk.prob'))} testid="f43-prob" /><span>%</span>
               {[50, 70, 75, 80, 90].map(q => <Btn key={q} kind={prob === q ? 'primary' : undefined} onClick={() => save({ prob: q }, t('ws.risk.prob'))} data-testid={'f43-q' + q}>P{q}</Btn>)}
-              {t('ws.risk.model')}<Sel value={model} onChange={v => save({ model: v })} testid="f43-model" options={MODELS.map(m => ({ v: m, label: MODEL_LABELS[m] }))} />
-              {t('ws.risk.plan')}<Sel value={base} onChange={v => save({ base: v })} testid="f43-base" options={[{ v: 'ml', label: t('ws.risk.plan_ml') }, { v: 'opt', label: t('ws.risk.plan_opt') }]} /></div>
+              {t('ws.risk.model')}<Sel label={t('ws.risk.model')} value={model} onChange={v => save({ model: v })} testid="f43-model" options={MODELS.map(m => ({ v: m, label: MODEL_LABELS[m] }))} />
+              {t('ws.risk.plan')}<Sel label={t('ws.risk.plan')} value={base} onChange={v => save({ base: v })} testid="f43-base" options={[{ v: 'ml', label: t('ws.risk.plan_ml') }, { v: 'opt', label: t('ws.risk.plan_opt') }]} /></div>
             <div style={{ marginTop: 8 }}><Radio value={kind} onChange={setKind} testid="f43-kind" options={[{ v: 'project', label: t('ws.risk.k_project') }, { v: 'wbs', label: t('ws.risk.k_wbs') }, { v: 'act', label: t('ws.risk.k_act') }, { v: 'all', label: t('ws.risk.k_all') }]} /></div>
           </Sec>
           <Sec title={t('ws.risk.table') + ' · ' + shown.length} testid="f43-table">
             <table className="c4-tbl"><thead><tr><th>{t('ws.risk.param')}</th><th className="n">%</th><th className="n">{t('ws.risk.f_plan')}</th><th className="n">{t('ws.risk.f_target')}</th><th className="n">{t('ws.risk.f_buffer')}</th><th className="n">{t('ws.risk.c_plan')}</th><th className="n">{t('ws.risk.c_target')}</th><th className="n">{t('ws.risk.c_buffer')}</th></tr></thead>
               <tbody>{shown.map(r => (
                 <tr key={r.key} data-testid={'f43-row-' + r.key}><td><b>{r.kind === 'project' ? t('ws.risk.k_project') : r.id}</b> <span className="c4-muted">{r.kind === 'project' ? r.name : r.kind === 'wbs' ? '' : r.name}</span></td>
-                  <td className="n"><Num value={Math.round(r.prob * 100) / 100} min={0} max={100} width={54} onChange={v => setRowProb(r.key, v)} testid={'f43-p-' + r.key} />{r.key in probs ? <Btn kind="link" onClick={() => resetRow(r.key)}>x</Btn> : null}</td>
+                  <td className="n"><Num label={t('ws.risk.prob') + ' ' + (r.id || r.key)} value={Math.round(r.prob * 100) / 100} min={0} max={100} width={54} onChange={v => setRowProb(r.key, v)} testid={'f43-p-' + r.key} />{r.key in probs ? <Btn kind="link" onClick={() => resetRow(r.key)}>x</Btn> : null}</td>
                   {r.finish ? <><td className="n">{f2(r.finish.plan)}</td><td className="n" data-testid={'f43-ft-' + r.key}><b>{f2(r.finish.target)}</b></td><td className="n">{f2(r.finish.buffer)}</td>
                     <td className="n">{f2(r.cost.plan)}</td><td className="n" data-testid={'f43-ct-' + r.key}><b>{f2(r.cost.target)}</b></td><td className="n">{f2(r.cost.buffer)}</td></> : <td colSpan="6" className="c4-muted">{t('ws.risk.no_three')}</td>}</tr>))}</tbody></table>
             <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.risk.note', { cur: cur || '' })}</div>
@@ -82,7 +83,7 @@ export default function F43Window({ api, props }) {
               {t('ws.risk.show_groups')}
               <Sel value={grp} onChange={setGrp} testid="f43-groups" options={[{ v: 'all', label: t('ws.risk.g_all') }, ...groups.map(g => ({ v: g.id, label: t('ws.risk.g_' + g.id) + ' ' + g.items.length }))]} />
             </div>
-            <table className="c4-tbl" style={{ marginTop: 6 }}><thead><tr><th>{t('ws.risk.param')}</th><th>{t('ws.risk.group')}</th><th /></tr></thead>
+            <table className="c4-tbl" style={{ marginTop: 6 }}><thead><tr><th>{t('ws.risk.param')}</th><th>{t('ws.risk.group')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
               <tbody>{groups.filter(g => grp === 'all' || g.id === grp).flatMap(g => g.items.map(it => {
                 const on = chosen.some(c => c.id === it.id);
                 return <tr key={it.id} data-testid={'f43-item-' + it.id}><td>{it.label || t('ws.risk.p_' + it.id)} {it.calc ? null : <Chip kind="na">{t('ws.risk.not_calc')}</Chip>}</td><td className="c4-muted">{t('ws.risk.g_' + g.id)}</td>
@@ -90,7 +91,7 @@ export default function F43Window({ api, props }) {
               }))}</tbody></table>
           </Sec>
           <Sec title={t('ws.risk.chosen_title') + ' · ' + chosen.length} testid="f43-chosen">
-            <table className="c4-tbl"><thead><tr><th>{t('ws.risk.param')}</th><th className="n">{t('ws.risk.req_prob')}</th><th /></tr></thead>
+            <table className="c4-tbl"><thead><tr><th>{t('ws.risk.param')}</th><th className="n">{t('ws.risk.req_prob')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
               <tbody>{chosen.map(c => (
                 <tr key={c.id} data-testid={'f43-chosen-' + c.id}><td>{labelOf(c.id)}</td>
                   <td className="n"><Num value={c.prob} min={0} max={100} width={60} onChange={v => save({ chosen: chosen.map(y => (y.id === c.id ? { ...y, prob: v } : y)) }, t('ws.risk.req_prob'))} testid={'f43-cp-' + c.id} /> %</td>

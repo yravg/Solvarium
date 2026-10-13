@@ -3,6 +3,7 @@
 // links, paste at the same level, text from Excel), new row / delete rows (bridging) / new phase. The rows: the table's selection (F09), else the
 // Gantt selection, or a typed list ("A4..A9, A12"). Every operation is ONE api.commit = one undo step. Logic: workspace/logic/bulkEdit.js.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { tr } from '../../i18n/index.js';
 import { useC01Css } from '../components/c01css.js';
 import { bus } from '../components/useBus.js';
 import { parseIds, textFields, searchMatches, replaceMatches, GROUP_FIELDS, groupValues, applyGroup, fill, propagateDown, distribute, dragFill, copyRows, cutRows, pasteRows, pasteText, rowsToTsv, insertRow, deleteRows, newPhase } from '../logic/bulkEdit.js';
@@ -80,15 +81,15 @@ export default function F26Window({ api, props, close }) {
     search: () => (
       <>
         <div className="c01-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
-          <div className="c01-f"><label>{T('find')}</label><input className="c01-in" value={find} data-testid="f26-find" onChange={e => { setFind(e.target.value); setCursor(-1); }} autoFocus /></div>
-          <div className="c01-f"><label>{T('replace_with')}</label><input className="c01-in" value={repl} disabled={ro} data-testid="f26-replace" onChange={e => setRepl(e.target.value)} /></div>
+          <div className="c01-f"><label>{T('find')}</label><input className="c01-in" value={find} aria-label={T('find')} data-testid="f26-find" onChange={e => { setFind(e.target.value); setCursor(-1); }} autoFocus /></div>
+          <div className="c01-f"><label>{T('replace_with')}</label><input className="c01-in" value={repl} disabled={ro} aria-label={T('replace_with')} data-testid="f26-replace" onChange={e => setRepl(e.target.value)} /></div>
         </div>
         <div className="c01-row" style={{ margin: '10px 0' }}>
           <span className="c01-lbl">{T('scope')}</span>
           <span className="c01-seg">{['column', 'table', 'project'].map(s => <button key={s} type="button" className={scope === s ? 'on' : ''} data-testid={'f26-scope-' + s} onClick={() => setScope(s)}>{T('scope_' + s)}</button>)}</span>
           {scope === 'column' ? <select className="c01-in" style={{ width: 160 }} value={field} onChange={e => setField(e.target.value)} data-testid="f26-field">{textFields(project).map(f => <option key={f.key} value={f.key}>{f.label}</option>)}</select> : null}
           <label className="c01-check"><input type="checkbox" checked={matchCase} onChange={e => setMatchCase(e.target.checked)} data-testid="f26-case" />{T('match_case')}</label>
-          <select className="c01-in" style={{ width: 150 }} value={whole} onChange={e => setWhole(e.target.value)} data-testid="f26-whole"><option value="none">{T('w_none')}</option><option value="cell">{T('w_cell')}</option><option value="word">{T('w_word')}</option></select>
+          <select className="c01-in" style={{ width: 150 }} value={whole} onChange={e => setWhole(e.target.value)} aria-label={tr('ws.au.whole')} data-testid="f26-whole"><option value="none">{T('w_none')}</option><option value="cell">{T('w_cell')}</option><option value="word">{T('w_word')}</option></select>
         </div>
         <table className="c01-tbl" data-testid="f26-matches"><thead><tr><th>ID</th><th>{T('field')}</th><th>{T('before')}</th><th>{T('after')}</th></tr></thead>
           <tbody>{matches.slice(0, 200).map((m, i) => <tr key={m.id + m.field} style={i === cursor ? { background: 'var(--accent-soft)' } : null}><td className="c01-mono">{m.id}</td><td>{m.label}</td><td>{m.before}</td><td><b>{m.after}</b></td></tr>)}</tbody></table>
@@ -177,9 +178,9 @@ export default function F26Window({ api, props, close }) {
     group: <button type="button" className="btn sm primary" disabled={ro || !gPreview || !gPreview.rows.length || gPreview.errors.length > 0} data-testid="f26-g-apply" onClick={() => { if (commit(gPreview.project, T('l_group', { n: gPreview.rows.length }))) setGroup({}); }}>{T('apply_group', { n: gPreview ? gPreview.rows.length : 0 })}</button>,
   };
   return (
-    <div className="c01" tabIndex={0} onKeyDown={onKey} data-testid="f26" style={{ outline: 'none' }}>
+    <div className="c01" tabIndex={0} onKeyDown={onKey} data-testid="f26">
       <div className="c01-head"><b>{T('title')}</b><span className="sub">{T('sub')}</span><span className="grow" />{close ? <button type="button" className="x" aria-label={T('close')} onClick={close}>×</button> : null}</div>
-      <div className="c01-tb"><span className="c01-seg" role="tablist">{TABS.map(t => <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} data-testid={'f26-tab-' + t} onClick={() => setTab(t)}>{T('tab_' + t)}</button>)}</span>
+      <div className="c01-tb"><span className="c01-seg" role="tablist" aria-label={tr('ws.a11y.sections')}>{TABS.map(t => <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} data-testid={'f26-tab-' + t} onClick={() => setTab(t)}>{T('tab_' + t)}</button>)}</span>
         {ro ? <span className="c01-chip warn">{T('viewer')}</span> : null}</div>
       <div className="c01-page">{body[tab]()}</div>
       <div className="c01-foot"><span className="note" data-testid="f26-msg">{tab === 'search' ? (find ? T('count', { n: matches.length }) + ' · ' : '') + msg : msg}</span>{foot[tab] || null}</div>

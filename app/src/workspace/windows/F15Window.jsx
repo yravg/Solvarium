@@ -2,6 +2,7 @@
 // the CPM on screen, double flag, successor start), the link properties with the second relationship and the P1 / P2 diagram, add with cycle
 // refusal (the path is named), the reference-activity rule, restore of broken dependencies, resource dependencies and work interruptions.
 import React, { useMemo, useState } from 'react';
+import { tr } from '../../i18n/index.js';
 import * as LK from '../logic/links.js';
 import { solve, fmtWhen } from '../logic/c02common.js';
 import { tableToCsv } from '../logic/tableExport.js';
@@ -129,8 +130,8 @@ export default function F15Window({ api, props }) {
       </div>
       <div style={{ display: 'flex', gap: 6, alignItems: 'end', marginTop: 6, flexWrap: 'wrap' }}>
         <Seg testid="f15-new-type" value={nl.type} onChange={t => setNl({ ...nl, type: t })} options={['FS', 'SS', 'FF', 'SF'].map(t => ({ k: t, label: t }))} />
-        <input style={{ ...inp, width: 56, textAlign: 'right' }} data-testid="f15-new-lag" value={nl.lagVal} onChange={e => setNl({ ...nl, lagVal: e.target.value })} />
-        <select style={inp} value={nl.lagUnit} onChange={e => setNl({ ...nl, lagUnit: e.target.value })}>{['Day', 'Hour', '% of volume', 'Unit of volume'].map(u => <option key={u} value={u}>{T('u_' + UNIT_KEY[u])}</option>)}</select>
+        <input style={{ ...inp, width: 56, textAlign: 'right' }} aria-label={tr('ws.au.lag_value')} data-testid="f15-new-lag" value={nl.lagVal} onChange={e => setNl({ ...nl, lagVal: e.target.value })} />
+        <select style={inp} aria-label={tr('ws.au.lag_unit')} value={nl.lagUnit} onChange={e => setNl({ ...nl, lagUnit: e.target.value })}>{['Day', 'Hour', '% of volume', 'Unit of volume'].map(u => <option key={u} value={u}>{T('u_' + UNIT_KEY[u])}</option>)}</select>
         <Btn kind="primary" testid="f15-new-add" disabled={!nl.pred || !nl.succ} onClick={() => {
           const r = LK.addLink(project, { pred: nl.pred, succ: nl.succ, type: nl.type, lagVal: Number(nl.lagVal) || 0, lagUnit: nl.lagUnit, run: api.app && api.app.spiderRunOf ? api.app.spiderRunOf(api.app.leveled) : null });
           if (r.error) { setMsg({ kind: 'bad', text: r.error }); return; }

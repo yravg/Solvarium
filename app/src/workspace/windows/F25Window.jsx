@@ -2,6 +2,7 @@
 // paints), run control (worker vs inline, the optimiser with a time budget, Pause / Resume, Stop keeping the best), UI responsiveness of the open
 // project, capacity limits, browser storage, repeated-run determinism (and Monte Carlo on 1 vs 3 workers), money / time precision, the last run.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { BENCHES, runBench, determinism, detRow, spiderHash, capacityRows, storageUsage, moneyCheck, synthDayProject } from '../logic/perfMonitor.js';
 import { BIG, offPage } from '../logic/offPage.js';
 import { createRunLog } from '../logic/calcReport.js';
@@ -124,7 +125,7 @@ export default function F25Window({ api }) {
         </div>
         <Sec title={t('ws.perf.benches')} testid="f25-benches">
           {busy ? <div style={{ marginBottom: 6 }}><span className="c4-sub">{t('ws.perf.running')}: {t('ws.perf.b_' + busy.id)}</span><Bar pct={(busy.done / busy.total) * 100} /></div> : null}
-          <table className="c4-tbl"><thead><tr><th>{t('ws.perf.c_bench')}</th><th>{t('ws.perf.c_size')}</th><th className="n">{t('ws.perf.c_result')}</th><th className="n">{t('ws.perf.c_budget')}</th><th>{t('ws.perf.c_used')}</th><th>{t('ws.perf.c_status')}</th><th /></tr></thead>
+          <table className="c4-tbl"><thead><tr><th>{t('ws.perf.c_bench')}</th><th>{t('ws.perf.c_size')}</th><th className="n">{t('ws.perf.c_result')}</th><th className="n">{t('ws.perf.c_budget')}</th><th>{t('ws.perf.c_used')}</th><th>{t('ws.perf.c_status')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
             <tbody>{BENCHES.map(b => { const r = bench[b.id]; return (
               <tr key={b.id} data-testid={'f25-b-' + b.id}><td><b>{t('ws.perf.b_' + b.id)}</b></td>
                 <td className="c4-mono">{r ? r.n.toLocaleString('en-GB') + ' act · ' + r.links.toLocaleString('en-GB') + ' links' + (b.resources ? ' · ' + b.resources + ' res' : '') : b.n.toLocaleString('en-GB') + ' act'}</td>
@@ -140,7 +141,7 @@ export default function F25Window({ api }) {
             <div className="c4-field">{t('ws.perf.optimiser')}</div>
             {spider ? <div className="c4-note">{t('ws.perf.opt_day_only')}</div> : (
               <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginTop: 4 }}>
-                <input type="number" min="1" value={budget} onChange={(e) => setBudget(Math.max(1, +e.target.value || 10))} style={{ width: 60 }} data-testid="f25-budget" /> s
+                <input type="number" min="1" value={budget} onChange={(e) => setBudget(Math.max(1, +e.target.value || 10))} style={{ width: 60 }} aria-label={tr('ws.au.budget_s')} data-testid="f25-budget" /> s
                 {!searching ? <Btn kind="primary" onClick={startOpt} data-testid="f25-opt-start">{t('ws.perf.start')}</Btn>
                   : <><Btn onClick={() => app.runOptimize()} data-testid="f25-opt-pause">{paused ? t('ws.perf.resume') : t('ws.perf.pause')}</Btn><Btn onClick={() => optH.current && optH.current.cancel()} data-testid="f25-opt-stop">{t('ws.perf.stop_keep')}</Btn></>}
               </div>)}
@@ -149,7 +150,7 @@ export default function F25Window({ api }) {
           </Sec>
           <Sec title={t('ws.perf.mc')} testid="f25-mc">
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-              <input type="number" min="100" max="100000" step="100" value={mcIters} onChange={(e) => setMcIters(Math.max(100, Math.min(100000, parseInt(e.target.value, 10) || 5000)))} style={{ width: 90 }} data-testid="f25-mc-iters" /> {t('ws.perf.mc_iters')}
+              <input type="number" min="100" max="100000" step="100" value={mcIters} onChange={(e) => setMcIters(Math.max(100, Math.min(100000, parseInt(e.target.value, 10) || 5000)))} style={{ width: 90 }} aria-label={tr('ws.au.mc_iters')} data-testid="f25-mc-iters" /> {t('ws.perf.mc_iters')}
               {!(mc && mc.running) ? <Btn kind="primary" onClick={startMc} data-testid="f25-mc-start">{t('ws.perf.start')}</Btn> : <Btn onClick={() => mcH.current && mcH.current.cancel()} data-testid="f25-mc-cancel">{t('ws.perf.mc_cancel')}</Btn>}
             </div>
             {mc ? <div style={{ marginTop: 6 }} data-testid="f25-mc-state"><Bar pct={mc.pct} />

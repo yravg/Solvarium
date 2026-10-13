@@ -185,7 +185,7 @@ export default function F56Window({ api, close }) {
             <tbody>
               {AY.MOTION.map(m => (
                 <tr key={m.id} data-testid={'f56-mot-' + m.id}>
-                  <td className="c4-mono">{m.id}</td><td>{t('ws.c12.f56_mot_' + m.key)}</td><td className="c4-mono">{m.ms ? m.ms + ' ms' : '—'}</td>
+                  <th scope="row" className="c4-mono">{m.id}</th><td>{t('ws.c12.f56_mot_' + m.key)}</td><td className="c4-mono">{m.ms ? m.ms + ' ms' : '—'}</td>
                   <td><Chip kind={reduced ? 'good' : 'na'}>{reduced ? t('ws.c12.f56_mot_stopped') : t('ws.c12.f56_mot_runs')}</Chip></td>
                 </tr>
               ))}
@@ -199,7 +199,7 @@ export default function F56Window({ api, close }) {
             <tbody>
               {AY.KEYMAP.map(k => {
                 const hit = !k.ev ? null : (k.via === 'shell' ? matchShellKey(k.ev) : keyCommand(k.ev)) === k.action;
-                return <tr key={k.id} data-testid={'f56-key-' + k.id}><td className="c4-mono">{k.keys}</td><td>{t('ws.c12.f56_key_' + k.id)}</td><td>{hit == null ? null : <Chip kind={hit ? 'good' : 'bad'}>{hit ? t('ws.c12.f56_key_ok') : t('ws.c12.f56_key_bad')}</Chip>}</td></tr>;
+                return <tr key={k.id} data-testid={'f56-key-' + k.id}><th scope="row" className="c4-mono">{k.keys}</th><td>{t('ws.c12.f56_key_' + k.id)}</td><td>{hit == null ? null : <Chip kind={hit ? 'good' : 'bad'}>{hit ? t('ws.c12.f56_key_ok') : t('ws.c12.f56_key_bad')}</Chip>}</td></tr>;
               })}
             </tbody>
           </table>

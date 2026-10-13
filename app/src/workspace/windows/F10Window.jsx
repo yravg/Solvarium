@@ -1,6 +1,7 @@
 // F10 Calculation report panel: aborts (no schedule), warnings (schedule produced), the change against the run before, the rules checked, the run
 // history and the calculation stamp. Live on the plan on screen (calcCommands.evaluate) and on the runs the commands record (calcReport.createRunLog).
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { evaluate, runCommandAsync } from '../logic/calcCommands.js';
 import F10DgResult from './F10DgResult.jsx';
 import { warnTarget } from '../logic/warnTarget.js';
@@ -167,7 +168,7 @@ export default function F10Window({ api }) {
         <div className="c4-grid">
           <Sec title={prev ? t('ws.calc.delta', { n: prev.n }) : t('ws.calc.delta', { n: '—' })} testid="f10-delta">
             {prev && last ? (
-              <table className="c4-tbl"><thead><tr><th /><th className="n">{t('ws.calc.run_n', { n: prev.n })}</th><th className="n">{t('ws.calc.run_n', { n: last.n })}</th><th className="n">Δ</th></tr></thead><tbody>
+              <table className="c4-tbl"><thead><tr><th aria-label={tr('ws.au.col_actions')} /><th className="n">{t('ws.calc.run_n', { n: prev.n })}</th><th className="n">{t('ws.calc.run_n', { n: last.n })}</th><th className="n">Δ</th></tr></thead><tbody>
                 {[['f_finish', 'finishWd', 1], ['f_cost', 'cost', 2], ['f_crit', 'critical', 0], ['f_over', 'overResDays', 0]].map(([lab, k, dg]) => (
                   <tr key={k} data-testid={'f10-delta-' + k}><td>{t('ws.calc.' + lab)}</td>
                     <td className="n">{k === 'cost' ? money(cur, prev[k]) : prev[k] ?? '—'}</td><td className="n">{k === 'cost' ? money(cur, last[k]) : last[k] ?? '—'}</td>

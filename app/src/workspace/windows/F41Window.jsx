@@ -1,6 +1,8 @@
 // F41 Levelling benchmark vs Spider: SchedMate's levelling against stored Spider results with tolerances (synthetic RSC exports and the open project
 // through spiderParity.js, House A from the user's own file, the PSPLIB invariants), the goal meter of G2, the days strip, CSV and Markdown.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
+import { pressable } from '../logic/gridA11y.js';
 import { benchSynthetic, benchOpenProject, benchHouseA, benchPsplib, goalMeter, benchCsv, benchMarkdown, SYNTHETIC_RSC, runBenchSearch, suiteChips } from '../logic/levelBench.js';
 import { replayJ12051 } from '../logic/levelResults.js';
 import { calcCommand } from './F10Window.jsx';
@@ -108,7 +110,7 @@ export default function F41Window({ api }) {
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 4 }}>
               <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{t('ws.bench.scenario')}
                 <select value={scen} onChange={(e) => { setScen(e.target.value); if (casa) setCasa({ ...casa, scen: e.target.value }); }} data-testid="f41-scen">{['s1', 's2', 's3'].map(s => <option key={s} value={s}>{s}</option>)}</select></label>
-              <input type="file" accept=".json" onChange={(e) => load(e.target.files && e.target.files[0])} data-testid="f41-file" style={{ fontSize: 11 }} />
+              <input type="file" accept=".json" onChange={(e) => load(e.target.files && e.target.files[0])} aria-label={tr('ws.au.bench_file')} data-testid="f41-file" style={{ fontSize: 11 }} />
               {app.project && app.project.spiderSource ? <Btn kind="link" onClick={useOpen}>{t('ws.bench.fx_open')}</Btn> : null}
             </div>
           </Sec>
@@ -132,12 +134,12 @@ export default function F41Window({ api }) {
           <table className="c4-tbl">
             <thead>
               <tr><th>#</th><th>{t('ws.bench.c_set')}</th><th>{t('ws.bench.c_method')}</th><th colSpan={3}>{t('ws.bench.c_spider')}</th><th colSpan={2}>{t('ws.bench.c_ours')}</th><th className="n">{t('ws.bench.c_delta')}</th><th>{t('ws.bench.c_tol')}</th><th>{t('ws.bench.c_res')}</th></tr>
-              <tr><th /><th /><th /><th>{t('ws.bench.c_date')}</th><th className="n">{t('ws.bench.c_days')}</th><th className="n">{t('ws.bench.c_cost')}</th><th>{t('ws.bench.c_date')}</th><th className="n">{t('ws.bench.c_days')}</th><th /><th /><th /></tr>
+              <tr><th aria-label={tr('ws.au.col_actions')} /><th aria-label={tr('ws.au.col_actions')} /><th aria-label={tr('ws.au.col_actions')} /><th>{t('ws.bench.c_date')}</th><th className="n">{t('ws.bench.c_days')}</th><th className="n">{t('ws.bench.c_cost')}</th><th>{t('ws.bench.c_date')}</th><th className="n">{t('ws.bench.c_days')}</th><th aria-label={tr('ws.au.col_actions')} /><th aria-label={tr('ws.au.col_actions')} /><th aria-label={tr('ws.au.col_actions')} /></tr>
             </thead>
             <tbody>{rows.map((r, i) => {
               const d = r.spider.days && r.ours.days != null ? Math.round((r.ours.days - r.spider.days) * 100) / 100 : null;
               return (
-                <tr key={r.id} data-testid={'f41-row-' + r.id} onClick={() => setSel(r.id)} style={{ cursor: 'pointer', background: sel === r.id ? '#F3E5C3' : undefined }} aria-selected={sel === r.id}>
+                <tr key={r.id} data-testid={'f41-row-' + r.id} {...pressable(() => setSel(r.id))} style={{ cursor: 'pointer', background: sel === r.id ? '#F3E5C3' : undefined }} aria-selected={sel === r.id}>
                   <td className="n">{i + 1}</td><td>{r.set}</td><td><b>{label(r)}</b>{noteTxt(r) ? <div className="c4-key">{noteTxt(r)}</div> : null}</td>
                   <td className="c4-mono">{r.spider.date || '—'}</td><td className="n">{r.spider.days ?? '—'}</td><td className="n">{r.spider.cost != null ? 'R$' + r.spider.cost.toLocaleString('en-GB', { minimumFractionDigits: 2 }) : '—'}</td>
                   <td className="c4-mono">{r.ours.date || '—'}</td><td className="n"><b>{r.ours.days ?? '—'}</b></td>

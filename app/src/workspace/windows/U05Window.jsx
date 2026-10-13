@@ -9,7 +9,7 @@ export default function U05Window({ api }) {
   const [tab, setTab] = useState('report'), app = api.app, runs = useRuns(app);
   return (
     <div className="ws-bp-win" data-testid="bp-window">
-      <div className="ws-nav-tabs" role="tablist">{BOTTOM_TABS.map(k => <button type="button" key={k} role="tab" aria-selected={tab === k ? 'true' : 'false'} data-testid={'bpw-tab-' + k} onClick={() => setTab(k)}>{tr('ws.bp.tab_' + k)}</button>)}</div>
+      <div className="ws-nav-tabs" role="tablist" aria-label={tr('ws.a11y.sections')}>{BOTTOM_TABS.map(k => <button type="button" key={k} role="tab" aria-selected={tab === k ? 'true' : 'false'} data-testid={'bpw-tab-' + k} onClick={() => setTab(k)}>{tr('ws.bp.tab_' + k)}</button>)}</div>
       <div className="ws-bp-body"><BottomBody app={app} tab={tab} runs={runs} /></div>
     </div>
   );

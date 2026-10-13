@@ -3,6 +3,7 @@
 // shift, the critical path comparison, one search over activities / codes / resources / WBS and the left views, floating Effort and Cost
 // cards. Pure logic: workspace/logic/scheduleView.js. A row click selects the activity everywhere (api.select); edits go through api.commit.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { useAppRev, Btn, Chip, Sec, Tabs, Kpi, signed } from './c04kit.jsx';
 import { changeRows, critCompare, fragnetView, searchSchedule, leftView, LEFT_VIEWS, kpiCards, rowWindow, gridKey } from '../logic/scheduleView.js';
 import { editActivity } from '../logic/inspector.js';
@@ -95,7 +96,7 @@ export default function F84Window({ api, props }) {
             ) : null}
             <div ref={gridRef} tabIndex={0} role="grid" aria-label={t('ws.pl2s.tab_chg')} aria-rowcount={rows.length} onKeyDown={onKey} onScroll={e => setTop(e.currentTarget.scrollTop)} data-testid="f84-grid" style={{ maxHeight: VIEW_H, overflowY: 'auto' }} {...api.tip(t('ws.pl2s.grid_tip'), ['Up', 'Down', 'Enter', 'Esc', 'Ctrl+Z'])}>
               <table className="c4-tbl">
-                <thead><tr><th /><th>{t('ws.pl2s.col_id')}</th><th>{t('ws.pl2s.col_name')}</th><th>{t('ws.pl2s.col_dur')}</th><th>{t('ws.pl2s.col_start')}</th><th>{t('ws.pl2s.col_finish')}</th><th>{t('ws.pl2s.col_change')}</th><th style={{ width: 160 }}>{t('ws.pl2s.col_bar')}</th></tr></thead>
+                <thead><tr><th aria-label={tr('ws.au.col_actions')} /><th>{t('ws.pl2s.col_id')}</th><th>{t('ws.pl2s.col_name')}</th><th>{t('ws.pl2s.col_dur')}</th><th>{t('ws.pl2s.col_start')}</th><th>{t('ws.pl2s.col_finish')}</th><th>{t('ws.pl2s.col_change')}</th><th style={{ width: 160 }}>{t('ws.pl2s.col_bar')}</th></tr></thead>
                 <tbody>
                   {win.padTop ? <tr style={{ height: win.padTop }}><td colSpan={8} /></tr> : null}
                   {rows.slice(win.from, win.to).map((r, i) => {
@@ -126,7 +127,7 @@ export default function F84Window({ api, props }) {
         {tab === 'crit' && cc ? (
           <Sec title={t('ws.pl2s.crit_title', { a: cc.counts.a, b: cc.counts.b, both: cc.counts.both })}>
             <table className="c4-tbl" data-testid="f84-crit">
-              <thead><tr><th>{t('ws.pl2s.col_id')}</th><th>{t('ws.pl2s.col_name')}</th><th>{t('ws.pl2s.crit_a', { name: refOpt.label })}</th><th>{t('ws.pl2s.crit_b')}</th><th /></tr></thead>
+              <thead><tr><th>{t('ws.pl2s.col_id')}</th><th>{t('ws.pl2s.col_name')}</th><th>{t('ws.pl2s.crit_a', { name: refOpt.label })}</th><th>{t('ws.pl2s.crit_b')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
               <tbody>{cc.rows.map(r => (
                 <tr key={r.id} onClick={() => pick(r.id)} aria-selected={sel.includes(r.id)} data-testid={'f84-crit-' + r.id} style={{ cursor: 'pointer' }}>
                   <td className="c4-mono">{r.id}</td><td>{r.name}</td><td>{r.inA ? '●' : ''}</td><td>{r.inB ? '●' : ''}</td>

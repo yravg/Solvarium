@@ -3,6 +3,7 @@
 // sent, a security card, chat threads that are off by default, the audit log and the commands that stay disabled until their contract exists).
 // The organisation lives in ext.F74.org of the project (api.setExt), so it travels with every saved version. All rules are in logic/access.js.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { createSession, logLine } from '../logic/cmdSession.js';
 import { demoFs } from '../logic/cmdDemo.js';
 import { entryOf } from '../logic/cmdRegistry.js';
@@ -208,7 +209,7 @@ export default function F74Window({ api, props }) {
                 <Btn onClick={() => setGrantOpen(o => !o)} disabled={!isAdm} testid="f74-grant-open" aria-expanded={grantOpen} title={isAdm ? api.t('ws.grant.open_tip') : api.t('ws.grant.admin_only')}>{api.t('ws.grant.open')}</Btn></label>}>
                 <div className="c11-note">{t('f74_access_note')}</div>
                 {grantOpen ? <GrantImport api={api} org={org} nodes={nodes} actorId={actorId} isAdm={isAdm} store={store} onClose={() => setGrantOpen(false)} /> : null}
-                <table className="c11-tbl" data-testid="f74-matrix"><thead><tr><th>{t('f74_c_name')}</th>{AC.GROUPS.map(g => <th key={g}>{t('f74_g_' + g)}</th>)}<th /></tr></thead>
+                <table className="c11-tbl" data-testid="f74-matrix"><thead><tr><th>{t('f74_c_name')}</th>{AC.GROUPS.map(g => <th key={g}>{t('f74_g_' + g)}</th>)}<th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                   <tbody>{mx.map(r => (
                     <tr key={r.user} data-testid={'f74-mrow-' + r.user}><td>{r.name} <span className="c11-note">({r.role})</span></td>
                       {r.cells.map(c => <td key={c.group}><select value={c.level} onChange={e => setCell(r.user, c.group, e.target.value)} data-source={c.source} data-level={c.level} data-testid={'f74-cell-' + r.user + '-' + c.group} data-user={r.user}
@@ -252,7 +253,7 @@ export default function F74Window({ api, props }) {
                   <Lab label={t('f74_c_role')}><select value={invRole} onChange={e => setInvRole(e.target.value)} data-testid="f74-inv-role">{AC.ROLES.map(r => <option key={r} value={r}>{r}</option>)}</select></Lab>
                   <Btn kind="primary" onClick={() => { if (save(AC.invite(org, { email: invEmail, role: invRole }, actorId), t('f74_l_invite'))) setInvEmail(''); }} testid="f74-inv-send">{t('f74_invite')}</Btn></Row>
                 <div className="c11-note">{t('f74_invite_note')}</div>
-                <table className="c11-tbl" data-testid="f74-inv-table"><thead><tr><th>{t('f74_c_email')}</th><th>{t('f74_c_role')}</th><th>{t('f74_status')}</th><th>{t('f74_link')}</th><th /></tr></thead>
+                <table className="c11-tbl" data-testid="f74-inv-table"><thead><tr><th>{t('f74_c_email')}</th><th>{t('f74_c_role')}</th><th>{t('f74_status')}</th><th>{t('f74_link')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                   <tbody>{org.invites.map((i, k) => (
                     <tr key={i.token} data-testid={'f74-inv-' + k} data-name={i.email} data-status={i.status}><td>{i.email}</td><td>{i.role}</td><td><Chip kind={i.status === 'pending' ? 'warn' : i.status === 'accepted' ? 'good' : 'na'}>{t('f74_s_' + i.status)}</Chip></td><td className="c11-mono">/invite/{i.token}</td>
                       <td>{i.status === 'pending' ? <><input type="text" value={invName} onChange={e => setInvName(e.target.value)} aria-label={t('f74_c_name')} style={{ width: 80 }} data-testid={'f74-inv-name-' + k} />

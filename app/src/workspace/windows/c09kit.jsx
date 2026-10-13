@@ -7,7 +7,7 @@ export { useAppRev, showInGantt, Chip, Btn, Sec, Kpi, Check, Radio, Tabs, Bar, s
 const IN = { fontSize: 12.5, padding: '3px 6px', border: '1px solid #D8CDB8', borderRadius: 5, background: '#fff', color: 'inherit' };
 /** A number input that commits on blur / Enter (so one typing session is one edit); invalid text goes back to the stored value. */
 // nullable: an empty field is "no value" (onChange(null)); otherwise an empty field is a typing error and the stored value comes back
-export function Num({ value, onChange, width = 72, testid, disabled, min, max, step, nullable }) {
+export function Num({ value, onChange, width = 72, testid, disabled, min, max, step, nullable, label }) {
   const [v, setV] = React.useState(value == null ? '' : String(value));
   React.useEffect(() => setV(value == null ? '' : String(value)), [value]);
   const done = () => {
@@ -16,15 +16,15 @@ export function Num({ value, onChange, width = 72, testid, disabled, min, max, s
     if (v.trim() === '' || !Number.isFinite(n) || (min != null && n < min) || (max != null && n > max)) return setV(value == null ? '' : String(value));
     if (n !== value) onChange(n);
   };
-  return <input type="number" style={{ ...IN, width }} value={v} disabled={disabled} min={min} max={max} step={step} data-testid={testid} onChange={e => setV(e.target.value)} onBlur={done} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
+  return <input type="number" style={{ ...IN, width }} value={v} disabled={disabled} min={min} max={max} step={step} aria-label={label} data-testid={testid} onChange={e => setV(e.target.value)} onBlur={done} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
 }
-export const Sel = ({ value, options, onChange, testid, disabled }) => (
-  <select style={IN} value={value} disabled={disabled} data-testid={testid} onChange={e => onChange(e.target.value)}>{options.map(o => <option key={o.v} value={o.v}>{o.label}</option>)}</select>
+export const Sel = ({ value, options, onChange, testid, disabled, label }) => (
+  <select style={IN} value={value} disabled={disabled} aria-label={label} data-testid={testid} onChange={e => onChange(e.target.value)}>{options.map(o => <option key={o.v} value={o.v}>{o.label}</option>)}</select>
 );
-export const Txt = ({ value, onChange, width = 110, testid, placeholder }) => {
+export const Txt = ({ value, onChange, width = 110, testid, placeholder, label }) => {
   const [v, setV] = React.useState(value == null ? '' : String(value));
   React.useEffect(() => setV(value == null ? '' : String(value)), [value]);
-  return <input type="text" style={{ ...IN, width }} value={v} placeholder={placeholder} data-testid={testid} onChange={e => setV(e.target.value)} onBlur={() => v !== value && onChange(v)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
+  return <input type="text" style={{ ...IN, width }} value={v} placeholder={placeholder} aria-label={label} data-testid={testid} onChange={e => setV(e.target.value)} onBlur={() => v !== value && onChange(v)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
 };
 
 export const saveText = (api, name, text, mime = 'text/csv') => api.app.downloadText(name, text, mime);

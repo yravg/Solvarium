@@ -1,5 +1,6 @@
 // F74 tabs for the areas (F74 area: areas, areasParams, per-node grants) (the Distribution tab moved to F74Distribute.jsx, E-06). Logic: logic/access.js. Strings: i18n/ws/grp002.js.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import * as AC from '../logic/access.js';
 import { Chip, Btn, Sec, Row, Lab } from './c11kit.jsx';
 
@@ -14,7 +15,7 @@ export function Areas({ org, project, actorId, save, isAdm, t }) {
     <>
       <Sec title={t('ws.grp002.areas')} testid="f74-areas">
         <div className="c11-note">{t('ws.grp002.areas_note')}</div>
-        {rep.length ? <table className="c11-tbl" data-testid="f74-area-table"><thead><tr><th>{t('ws.grp002.c_code')}</th><th>{t('ws.grp002.c_name')}</th><th>{t('ws.grp002.c_conds')}</th><th>{t('ws.grp002.c_acts')}</th><th>{t('ws.grp002.c_nodes')}</th><th>{t('ws.grp002.c_sees')}</th><th /></tr></thead>
+        {rep.length ? <table className="c11-tbl" data-testid="f74-area-table"><thead><tr><th>{t('ws.grp002.c_code')}</th><th>{t('ws.grp002.c_name')}</th><th>{t('ws.grp002.c_conds')}</th><th>{t('ws.grp002.c_acts')}</th><th>{t('ws.grp002.c_nodes')}</th><th>{t('ws.grp002.c_sees')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>{rep.map(r => (
             <tr key={r.code} data-testid={'f74-area-' + r.code}>
               <td className="c11-mono">{r.code}</td><td>{r.name}</td>

@@ -2,6 +2,7 @@
 // the main calendar, resource calendars with the overlap rule, the minute-resolution result and the non-work shading preview.
 // Edits collect in a draft book; Apply writes the day grid and the Spider source together through api.commit (one undo step).
 import React, { useMemo, useState } from 'react';
+import { tr } from '../../i18n/index.js';
 import * as CB from '../logic/calendarBook.js';
 import { solve, effect, fmtWhen, setDateConstraint, dateConstraints } from '../logic/c02common.js';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Menu, Check, DayBar, inp, lbl, mono } from './c02ui.jsx';
@@ -247,7 +248,7 @@ export default function F03Window({ api }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
           <Panel testid="f03-table" title={view === 'calendars' ? T('v_calendars') : view === 'weeks' ? T('v_weeks') : T('v_exceptions')} bodyStyle={{ padding: 0 }}
             sub={view === 'calendars' ? T('table_hint') : null}>
-            <div tabIndex={0} onKeyDown={view === 'calendars' ? onKey : undefined} style={{ outline: 'none' }}>
+            <div tabIndex={0} onKeyDown={view === 'calendars' ? onKey : undefined}>
               {view === 'calendars' ? (
                 <Table cols={calCols} rows={rows.map(r => ({ ...r, id: r.code }))} selected={sel.length ? sel : cur ? [cur.code] : []} rowTestid={r => 'f03-row-' + r.code}
                   onSelect={(k, e) => setSel(e && (e.ctrlKey || e.metaKey) ? (sel.includes(k) ? sel.filter(x => x !== k) : [...sel, k]) : [k])}
@@ -270,7 +271,7 @@ export default function F03Window({ api }) {
                 <option value="">{T('activity')}</option>{project.activities.map(a => <option key={a.id} value={a.id}>{a.id} · {a.name}</option>)}
               </select>
               <Seg testid="f03-cstr-type" value={cx.type} onChange={k => setCx({ ...cx, type: k })} options={[{ k: 'SNET', label: 'NET', title: T('net_t') }, { k: 'FNLT', label: 'NLT', title: T('nlt_t') }]} />
-              <input type="date" style={{ ...inp, width: 128 }} data-testid="f03-cstr-date" value={cx.date} onChange={e => setCx({ ...cx, date: e.target.value })} />
+              <input type="date" style={{ ...inp, width: 128 }} aria-label={tr('ws.au.cstr_date')} data-testid="f03-cstr-date" value={cx.date} onChange={e => setCx({ ...cx, date: e.target.value })} />
               <Btn kind="ink" testid="f03-cstr-set" disabled={!cx.id || !cx.date || dirty} title={dirty ? T('cstr_dirty') : ''} onClick={() => {
                 const r = api.commit(setDateConstraint(project, cx.id, cx.type, cx.date, { startIso }), T('cstr_label', { id: cx.id, type: cx.type === 'SNET' ? 'NET' : 'NLT', date: cx.date }));
                 setMsg(r && r.ok ? { kind: 'ok', text: T('cstr_set') } : { kind: 'bad', text: (r && r.error) || T('commit_failed') });

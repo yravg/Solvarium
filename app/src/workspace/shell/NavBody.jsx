@@ -280,7 +280,7 @@ export default function NavBody({ app, tabOverride, onCount }) {
   useEffect(() => { if (onCount) onCount(N.visibleCount(app.project, focus ? focus.ids : null, shown)); }, [app.project, focus, shown]);
   return (
     <div className="ws-nav-body" data-testid="nav-body">
-      <div className="ws-nav-tabs" role="tablist">
+      <div className="ws-nav-tabs" role="tablist" aria-label={tr('ws.a11y.sections')}>
         {NAV_TABS.map(k => <button type="button" key={k} role="tab" aria-selected={tab === k ? 'true' : 'false'} data-testid={'nav-tab-' + k} onClick={() => P.patch('nav', { tab: k })}><G n={TAB_IC[k]} s={14} />{tr(TAB_KEY[k])}</button>)}
       </div>
       <div className="ws-nav-find"><G n="search" s={14} />
