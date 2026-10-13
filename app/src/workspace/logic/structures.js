@@ -11,7 +11,9 @@
 //                     head also has a separate Formula column; its meaning is undocumented, so an import keeps its text as spider.formula and does not run it). useFilter +
 //                     filterName: only the activities that pass that saved filter (F24) are members (Spider f_UseFilter + f_FilterCode).
 //   kind 'programme'  the PBS of the project's programme (ext.F75.prog) as a read-only tree for the selector bar; its objects are member projects
-// main: true on a structure = Spider RespStruct ("main"): one main structure per type. Spider says a main structure must be complete, but not which objects
+// Evidence (eng-C, 2026-10-13): in the 1km_road / Project_1 / FinMat JSON exports (13 files) every wbs head has ByFormula = No and an empty Formula, every obs / rbs / mbs head
+// RespStruct = Yes, and two additional WBS heads RespStruct = No; ByFormula = Yes occurs only on cost components and user fields. So the structure formula is unproven (ASSUMED).
+// main: true on a structure = Spider RespStruct ("main"): one main structure per type (verified: Yes on the main head, No on the extra WBS heads). Spider says a main structure must be complete, but not which objects
 // it counts; a real export has an OBS that is main and lists resources only, so no completeness check is made (ASSUMED: none).
 // Phase attributes (ext.F21.attrs[structCode][nodeCode]): priority, manager, costs / mats [{ name, plan, fact, total, contr, risk }].
 // Roll-ups: start, finish, duration, cost (activity cost + phase-level entries, each counted once), volume (key-volume rule), resource-hours.
