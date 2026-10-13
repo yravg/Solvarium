@@ -460,11 +460,33 @@ export function solveSpiderRsc(net, model, opts = {}) {
     }
     if (codes.length) { teamCal[i] = codes; teamKey[i] = key; }
   }
+  // opts.parallel (Bridge probe, Spider v26): the ready activity that can START earliest (calendar day, resources included) goes first, the key breaks the tie. ASSUMED which
+  // Spider runs use it: the older owner exports (spider-rsc-d/-i/-j/-l) fit the plain priority list only, so the list stays the default.
+  const feasDay = (i) => {
+    const c = calOf(i), dd = durOf(i), t = tasks[i], dem = model.demands.get(t.code) || { fixed: [], pools: [] }, span = o.occupancy === 'span';
+    if (t.status === 'Complete') return -Infinity;
+    let w = wLogic(i);
+    if (dd > 0) for (let g = 0; g < 100000; g++) {
+      const segs = segmentsOf(c, c.startAt(w), dd), chosen = []; let blk = null;
+      for (const a of dem.fixed) { const r = model.resources.get(a.res), cf = firstConflict(segs, occ.get(a.res) || [], a.units, r.capacity, span, r.avail, a.ch); if (cf) { blk = cf; break; } chosen.push(a); }
+      if (!blk) for (const p of dem.pools) {
+        let best = null;
+        for (const rc of p.allowed) { const mine = chosen.filter(x => x.res === rc).map(x => ({ s: 0, f: 0, u: x.units, ch: x.ch, code: t.code, segs })), cf = firstConflict(segs, [...(occ.get(rc) || []), ...mine], p.units, model.resources.get(rc).capacity, span, model.resources.get(rc).avail); if (!cf) { best = null; break; } if (!best || cf.next < best.next) best = cf; }
+        if (best) { blk = best; break; }
+      }
+      if (!blk) break;
+      const nw = c.idx(blk.next); w = nw > w ? nw : w + 1;
+    }
+    return Math.floor(c.startAt(w) / 864e5);
+  };
+  const tiers = (phaseV ? 1 : 0) + (relV ? 1 : 0) + (pm && pm.first && !o.ignorePrior ? 1 : 0);
   while (left > 0) {
     let pick = -1, pk = null;
     for (let i = 0; i < n; i++) {
       if (isHam(i) || done[i] || !pred[i].every(l => done[l.from])) continue;
-      const k = keyOf(i); if (pk == null || cmp(k, pk) < 0) { pick = i; pk = k; }
+      const k = keyOf(i);
+      if (o.parallel) k.splice(tiers, 0, feasDay(i));
+      if (pk == null || cmp(k, pk) < 0) { pick = i; pk = k; }
     }
     if (pick < 0) return { ok: false, error: 'RSC stalled' };
     // a consumer of a stock goes after the producers of it: a ready supplier is placed first, its levelled start is the supply time (ASSUMED, no probe has a constrained supplier)
@@ -673,7 +695,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   // Resource-feasible late dates (Bridge probe, 36/36 late starts and finishes of rsc_adv/std/stored): the activities are taken latest levelled finish first and each is
   // placed as late as the resources allow, given the late dates already placed. Mirror of the forward search: a conflict moves the late finish back to the latest late
   // start among the blockers at the last violated instant. Off for a what-if duration (drag needs the finish only). ASSUMED: fixed demands, no availability periods.
-  const feas = !o.dur, lateOcc = new Map();
+  const feas = !o.dur, lateOcc = new Map(), lateU = (a) => (!o.minimizeParallel && o.occupancy === 'work' && a.min != null ? a.min : a.units); // a ranged variable load books its floor, as in the forward pass (RSC23: B shares R with A)
   while (ready.length) {
     let k = ready.length - 1;
     if (feas) for (let j = 0; j < ready.length; j++) { const a = ready[j], b = ready[k]; if (F[a] > F[b] || (F[a] === F[b] && S[a] > S[b])) k = j; }
@@ -699,14 +721,14 @@ export function solveSpiderRsc(net, model, opts = {}) {
             if (!(cap > 0) || !ov.length) continue;
             for (const t of [LS[i], ...ov.map(b => b.ls).filter(x => x > LS[i])].sort((x, y) => y - x)) {
               const act = ov.filter(b => b.ls <= t && b.lf > t);
-              if (act.reduce((q, b) => q + b.u, 0) + a.units > cap + 1e-9) { const m = Math.max(...act.map(b => b.ls)); jump = jump == null ? m : Math.min(jump, m); break; }
+              if (act.reduce((q, b) => q + b.u, 0) + lateU(a) > cap + 1e-9) { const m = Math.max(...act.map(b => b.ls)); jump = jump == null ? m : Math.min(jump, m); break; }
             }
           }
           const nf = jump == null ? null : c.finishAt(c.idx(jump));
           if (nf == null || nf >= LF[i]) break;
           LF[i] = nf; LS[i] = c.add(nf, -d, true);
         }
-        for (const a of assigned[i]) { if (!lateOcc.has(a.res)) lateOcc.set(a.res, []); lateOcc.get(a.res).push({ ls: LS[i], lf: LF[i], u: a.units }); }
+        for (const a of assigned[i]) { if (!lateOcc.has(a.res)) lateOcc.set(a.res, []); lateOcc.get(a.res).push({ ls: LS[i], lf: LF[i], u: lateU(a) }); }
       }
     }
     const rawH = S[i] == null ? 0 : (c.idx(LS[i]) - c.idx(S[i])) / Uh;

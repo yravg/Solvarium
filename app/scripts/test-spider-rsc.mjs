@@ -469,6 +469,17 @@ t('late dates: an activity that cannot share a resource with a later one is boun
   eq(iso(free.r.LS[free.ix.X]) + ' tf ' + free.r.TF[free.ix.X], '2024-01-04 08:00 tf 24', 'capacity 2: X and Y can share, X late stays Thu 08:00, float 24 h');
 });
 
+// parallel: true = the Bridge probe scheme (Spider v26, 12 runs): among the ready activities the one that can START earliest (calendar day) goes first, the key breaks the tie.
+// ASSUMED which Spider runs use it: the older owner exports (spider-rsc-d, -i, -j, -l) need the plain priority list, so it is opt-in (the probe harness sets it).
+// A (8 h) -> X (16 h, RX) -> Z (24 h): X has the smaller late start. Y (16 h, RX) has no successor and is ready Mon; X is ready Tue. RX capacity 1, field alapStart.
+//  list (default): X first, Tue 08:00 -> Wed 17:00, Y waits behind it, Thu. parallel: Y (can start Mon) first, Mon -> Tue, X waits, Wed.
+t('parallel scheme: the activity that can start earliest goes first, the priority list only breaks the tie (opt-in)', () => {
+  const mk = () => build({ acts: [act('A', 8), act('X', 16), act('Z', 24), act('Y', 16)], links: [link('A', 'X'), link('X', 'Z')], over: { ...RX(), assigns: [asg('X', 'RX'), asg('Y', 'RX')] } });
+  const list = level(mk(), { field: 'alapStart' }), par = level(mk(), { field: 'alapStart', parallel: true });
+  eq(iso(list.r.S[list.ix.X]) + ' | ' + iso(list.r.S[list.ix.Y]), '2024-01-02 08:00 | 2024-01-04 08:00', 'list: X (smaller late start) first, Y behind it');
+  eq(iso(par.r.S[par.ix.Y]) + ' | ' + iso(par.r.S[par.ix.X]), '2024-01-01 08:00 | 2024-01-03 08:00', 'parallel: Y (can start Mon) first, X waits to Wed');
+});
+
 // ---------------------------------------------------------------- 6e. minimize parallel activities (RCS-013): opts.minimizeParallel
 // Spider documents the option only by name and by scope: "Minimize parallel activities (variable assignments)" (Scheduling options), MINPARALL "packs variable load onto
 // higher priority" (RULES R28, medium confidence), PRD 6.9 "(variable workload)". No rule text exists. Every probe of the Spider probes pack ran with MINPARALL = Y, and on
@@ -521,6 +532,14 @@ t('variable load: B starts the day the load of A drops; no profile = flat load',
   eq(sf(on, 'B'), '2024-01-03 08:00 > 2024-01-04 17:00', 'ON: B starts Wed 3 Jan, the day the load drops');
   const none = level(VL(), { loadProfile: {} });
   eq(JSON.stringify([off.r.S, off.r.F]), JSON.stringify([none.r.S, none.r.F]), 'empty profile = option absent');
+});
+
+// Late dates of a ranged variable load (RSC23): the backward pass books the FLOOR of the range, like the forward pass, so B (1 unit) shares R (capacity 2) with A (2, min 1).
+// A 32 h (R 2, min 1) -> C 8 h; B 16 h (R 1), B -> C. Mon 1 Jan: A Mon-Thu (1 unit beside B, 2 alone), B Mon-Tue, C Fri. B late: Wed 3 - Thu 4 Jan, float 16 h (not before A).
+t('variable load: the late dates of a ranged load book its floor (B late beside A, not before it)', () => {
+  const spj = build({ acts: [act('A', 32), act('B', 16), act('C', 8)], links: [link('A', 'C'), link('B', 'C')], over: { resources: [res('R', 2)], assigns: [{ ...asg('A', 'R', 2), Variable: 'Yes', NumberMin: '1', LoadMin: '50' }, asg('B', 'R')] } });
+  const { r, ix } = level(spj);
+  eq(iso(r.LS[ix.B]) + ' tf ' + r.TF[ix.B], '2024-01-03 08:00 tf 16', 'B late Wed 3 Jan 08:00, float 16 h');
 });
 
 // ---------------------------------------------------------------- 6g. teams (ASG-003): opts.teams
