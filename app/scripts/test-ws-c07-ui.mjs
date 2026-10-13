@@ -342,7 +342,7 @@ console.log('F70 command reference');
   ok(await app(pg, () => (window.__wsApp.state.ws && JSON.stringify(window.__wsApp.state.ws).includes('F12')) || false), 'its UI equivalent opens (F12)');
   await pg.click('[data-testid="f70-fam-structure"]'); await pg.click('[data-testid="f70-cmd-PROJFOLDGROUP"]');
   ok(/unsupported/i.test(await text(pg, '[data-testid="f70-card-status"]')) && /WBS.*F21/.test(await text(pg, '[data-testid="f70-card-err"]')), 'unsupported: the error names the screen to use (F21)');
-  await pg.fill('[data-testid="f70-search"]', 'COPYPHASE'); ok(/^1 commands shown/.test(await text(pg, '[data-testid="f70-shown"]')), 'search narrows the list');
+  await pg.click('[data-testid="f70-fam-phase"]'); await pg.fill('[data-testid="f70-search"]', 'COPYPHASE'); ok(/^1 commands shown/.test(await text(pg, '[data-testid="f70-shown"]')), 'search narrows the list');
   await pg.fill('[data-testid="f70-search"]', ''); await pg.selectOption('[data-testid="f70-status-filter"]', 'implemented');
   ok(await pg.locator('[data-testid^="f70-cmd-"] .c7-chip.bad').count() === 0, 'status filter: only implemented commands');
   await shot(pg, 'F70');
