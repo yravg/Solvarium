@@ -29,7 +29,7 @@ export const STATES = ['available', 'new', 'gated'];
 export function validateFeature(d) {
   const e = [];
   if (!d || typeof d !== 'object') return ['descriptor is not an object'];
-  if (!/^(F\d{2}|U\d{2})$/.test(d.id || '')) e.push('id must be Fnn or Unn');
+  if (!/^(F\d{2,3}|U\d{2})$/.test(d.id || '')) e.push('id must be Fnn, Fnnn or Unn');
   if (!d.name || typeof d.name !== 'string') e.push('name missing');
   if (!CATEGORY_IDS.includes(d.category)) e.push('category must be one of ' + CATEGORY_IDS.join(', '));
   if (d.state && !STATES.includes(d.state)) e.push('state must be one of ' + STATES.join(', '));
