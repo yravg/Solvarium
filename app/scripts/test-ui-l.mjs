@@ -5,6 +5,7 @@ import { restoreUnknown } from '../src/workspace/logic/calcOptions.js';
 import { targetCheck, backwardSummary, dayGridPlan } from '../src/workspace/logic/dayGridCalc.js';
 import { buildMenuBar } from '../src/workspace/logic/menuBar.js';
 import w1 from '../src/i18n/ws/w1.js';
+import { warnTarget } from '../src/workspace/logic/warnTarget.js';
 import c04 from '../src/i18n/ws/c04.js';
 
 let fails = 0, passes = 0;
@@ -58,6 +59,20 @@ await t('L-09 Calculation menu: four report entries after a separator, greyed wi
   ok(gone.filter(i => i.disabled).map(i => i.act.id).join() === 'F55,F55' && gone.filter(i => i.disabled).every(i => /not available/i.test(i.reason) || i.reason), 'a missing window: the entry is greyed and carries a reason');
   eq(w1.en['ws.bar.rep_phase'] && w1.id['ws.bar.rep_phase'] && w1.id['ws.bar.new'] ? 1 : 0, 1, 'EN and ID labels exist');
 });
+
+await t('L-10 warning -> destination', () => {
+  const P = { activities: [{ id: 'A1' }, { id: 'A2' }], resources: [{ id: 'CRANE' }] };
+  eq(warnTarget({ rule: 'overload', res: 'CRANE', ids: ['A1'], vals: {} }, P), { type: 'resource', dest: 'f17', open: { id: 'F17', props: { tab: 'resources', id: 'CRANE' } }, gone: false, obj: 'CRANE' }, 'resource overload -> F17 row');
+  eq(warnTarget({ rule: 'overAssigned', ids: ['A2'] }, P).open, { id: 'F01', props: { id: 'A2', page: 'resources' } }, 'over-assigned -> F01 Resources page');
+  eq(warnTarget({ rule: 'constraintViolation', ids: ['A1'] }, P), { type: 'activity', dest: 'gantt', ids: ['A1'], gone: false, obj: 'A1' }, 'constraint -> Gantt');
+  const nf = warnTarget({ rule: 'negativeFloat', ids: ['A1', 'A2'], vals: { n: 2, worst: -5 } }, P);
+  eq([nf.type, nf.dest, nf.n, nf.ids], ['activities', 'gantt_n', 2, ['A1', 'A2']], 'negative float -> Show N in Gantt');
+  eq(warnTarget({ rule: 'materialOverrun', ids: [], vals: { limit: 'FUND' } }, P).open, { id: 'F18', props: { page: 'sched' } }, 'limit overrun -> F18 scheduling page');
+  eq(warnTarget({ rule: 'spiderNote', ids: [], vals: { text: 'x' } }, P), null, 'a Spider note has no object');
+  eq(warnTarget({ rule: 'workloadOver', ids: ['GONE'] }, P).gone, true, 'an activity deleted since the run: gone');
+  eq(warnTarget({ rule: 'overload', res: 'NOPE', ids: [] }, P).gone, true, 'a resource deleted since the run: gone');
+});
+await t('L-10 i18n', () => i18n(['ws.calc.dest_gantt', 'ws.calc.dest_gantt_n', 'ws.calc.dest_f17', 'ws.calc.dest_f01', 'ws.calc.dest_f18', 'ws.calc.ty_resource', 'ws.calc.ty_activity', 'ws.calc.ty_activities', 'ws.calc.ty_assignment', 'ws.calc.ty_project', 'ws.calc.selected', 'ws.calc.gone', 'ws.calc.recalc_first', 'ws.calc.warn_hint', 'ws.calc.warn_cap'], 'L-10'));
 
 console.log(fails ? `\n✗ ui-l suite FAILED (${fails} failed, ${passes} passed)` : `\n✓ ui-l suite passed (${passes} checks)`);
 process.exit(fails ? 1 : 0);

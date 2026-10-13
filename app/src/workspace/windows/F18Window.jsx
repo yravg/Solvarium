@@ -19,12 +19,12 @@ import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c0
 const HONOUR_OPEN = { crews: 'F51', skills: 'F51', teams: 'F51', resourceCalendars: 'F17', variableLoad: 'F11', relativePriority: 'F01', availability: 'F57', delayReason: 'F44', resourceDeps: 'F44' };
 const lc = (s) => String(s).toLowerCase().replace(/-/g, '_');
 
-export default function F18Window({ api, close }) {
+export default function F18Window({ api, props, close }) {
   const t = api.t, app = api.app;
   useAppRev(api);
   const profile = app.calcProfile ? app.calcProfile() : 'day', spider = profile === 'spider';
   const src = app.project && app.project.spiderSource;
-  const [page, setPage] = React.useState('method');
+  const [page, setPage] = React.useState((props && props.page) || 'method'); // props.page: L-10 warning click-through
   const [d, setD] = React.useState(() => {
     const r = normalizeRcsOptions(api.ext('F18'));
     const lv = levelledResources(app.project); // the source is the truth for resources to level

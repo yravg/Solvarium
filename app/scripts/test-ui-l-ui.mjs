@@ -9,7 +9,7 @@ const browser = await chromium.launch();
 const errors = [];
 const page = async () => {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); localStorage.setItem('airl.ws.F10.showReports', 'false'); } catch { /* none */ } }); // a run also opens the report in the dock: one copy only
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -68,6 +68,20 @@ console.log('L-02 restore radios and unknown saved value; L-03 Without calculati
   await p2.click('[data-testid="f19-cpm-nofloats"]'); await p2.waitForTimeout(400);
   ok(await ev(p2, () => window.__wsApp.project.ext.F06.floats) !== false, 'unticking brings it back');
   await p2.context().close();
+}
+
+console.log('L-10 warning click-through (F10)');
+{
+  const pg = await page();
+  await open(pg, 'F10', '.c4');
+  await pg.click('[data-testid="f10-cpm"]'); await pg.waitForTimeout(600);
+  const row = pg.locator('[data-testid="f10"]').first().locator('[data-testid="f10-warn-overload"]').first();
+  ok(await row.evaluate(e => e.tagName) === 'BUTTON', 'an overload warning is a button');
+  ok(/Resource/.test(await row.innerText()) && /Open in Resource table \(F17\)/.test(await row.innerText()), 'row shows the type chip and the destination: ' + (await row.innerText()).replace(/\s+/g, ' '));
+  await row.click(); await pg.waitForTimeout(500);
+  ok(/Selected: .* → Open in Resource table \(F17\)/.test(await txt(pg, '[data-testid="f10-warn-picked"]')), 'Selected line read out: ' + await txt(pg, '[data-testid="f10-warn-picked"]'));
+  ok(await ev(pg, () => !!document.querySelector('[data-testid="ws-win-F17"]')), 'the Resource table window opened');
+  await pg.context().close();
 }
 
 console.log('L-09 Calculation menu report entries (main app shell)');
