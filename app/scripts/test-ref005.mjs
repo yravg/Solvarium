@@ -69,4 +69,8 @@ eq(linkedScenarios({ spiderRefs: { OptCode: 'RD_opt', OptVer: '9' } }, store)[0]
 eq(linkedScenarios({ spiderRefs: { OptCode: 'RD_opt' } }, store)[0].cutoffId, 11, 'blank version = latest data date');
 eq(linkedScenarios({}, store).map(x => x.status), ['none', 'none', 'none'], 'no references');
 eq(linkedScenarios({ spiderRefs: refs }, null).map(x => x.status), ['missing', 'missing', 'missing'], 'empty store never throws');
+// review fixes: a version that is not a number matches nothing (it used to fall back to the latest); a refused second book leaves the open version untouched
+eq(linkedScenarios({ spiderRefs: { OptCode: 'RD_opt', OptVer: 'v2' } }, store)[0].status, 'missing_ver', 'a non-numeric version is not the latest');
+const calBook = NB.newBook({ code: 'CAL', kind: 'calendar', rows: [{ key: 'wd5', value: 8, unit: 'h/day' }] }), mlBad = generateFromBooks(p, { exp: { books: [pb, calBook] } });
+eq([mlBad.problems.map(x => x.which), durs(mlBad.project), mlBad.mlChanged], [['exp'], durs(p), []], 'ML row: book 2 refused, book 1 is not half applied');
 console.log('test-ref005: ' + n + ' checks passed');

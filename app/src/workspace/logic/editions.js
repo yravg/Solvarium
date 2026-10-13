@@ -62,7 +62,7 @@ export function editionBlock(rec, featureId) {
   return !flag || featureOn(rec, flag) ? null : tr('ws.ed.not_in', { f: tr('ws.ed.flag_' + flag), ed: tr('ws.ed.name_' + rec.edition) });
 }
 // registry.canOpen asks this for every menu / ribbon / launcher / palette entry and for the open itself; the edition is read per call, so a change in F37 applies at once
-setEditionGate((f) => editionBlock(readEdition(ls()), f.id));
+setEditionGate((f) => (FEATURE_FLAG[f.id] ? editionBlock(readEdition(ls()), f.id) : null)); // an unmapped window never reads the storage
 
 const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(key => [key, x[key]])) : x));
 const without = (o, keys) => { const c = { ...o }; for (const k of keys) delete c[k]; return c; };
