@@ -34,4 +34,12 @@ Object.assign(REGB_BOUND, {
   PROJMONITORDOCIMPORT: ['implemented', 'ASSUMED: filename is the code of a session document with the columns of the text export'],
   PROJMONITORREMOVEOPER: ['implemented', 'takes activities out of the performance input table (and out of imported rows)'],
   PROJSETMONITORFILEIMPORT: ['stub', 'Y / N options are kept in the session, not used by PROJMONITORAPPLY (it applies the F34 progress rules)'],
+  PROJMOVEOBJECTS: ['implemented', 'ASSUMED: objects are activities, the group is a phase of the main WBS (outline code) or a node of a manual structure; the structure type must fit; derived structures (resources, fields, programme) are refused'],
+  PROJEXCLUDEOBJECTS: ['implemented', 'ASSUMED: takes activities out of the main WBS (they stay in the project outside any phase) or out of a manual structure'],
+  PROJDELETEGROUPS: ['implemented', 'ASSUMED: deletes a phase or node that holds no objects (an error otherwise); main WBS and manual structures only'],
+  PROJEXCLUDEGROUPS: ['implemented', 'ASSUMED: removes a phase or node with its sub-groups; its objects stay in the project outside the structure; main WBS and manual structures only'],
+  PROJMOVEGROUPSLEVELSAME: ['implemented', 'ASSUMED: the groups take the parent of the destination group (main WBS paths follow, codes are kept)'],
+  PROJMOVEGROUPSLEVELLOWER: ['implemented', 'ASSUMED: the groups become children of the destination group (main WBS paths follow, codes are kept)'],
+  PROJSTRUCTCREATECODES: ['implemented', 'ASSUMED: a structure by fields (F21) with the given code, name, type and field codes; the source structure only has to exist, delimiter / sort / filter are the window defaults'],
+  PROJSTRUCTUPDATECODES: ['implemented', 'ASSUMED: replaces the field list of a structure by fields; an empty list changes nothing (the tree is built from the data on every read)'],
 });
