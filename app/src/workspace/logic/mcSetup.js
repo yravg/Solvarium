@@ -227,7 +227,7 @@ export function setProjectValues(project, setup, p = 50, from) {
     if (v === cur) return a;
     changed.push({ id: a.id, from: cur, to: v });
     const x = { ...a, [key]: v };
-    if (withCost && a.fixedCost > 0 && cur > 0) { x.fixedCost = Math.round(a.fixedCost * v / cur * 100) / 100; costChanged.push({ id: a.id, from: a.fixedCost, to: x.fixedCost }); }
+    if (withCost && a.fixedCost > 0 && a.dur > 0) { x.fixedCost = Math.round(a.fixedCost * (key === 'remain' ? a.dur - cur + v : v) / a.dur * 100) / 100; costChanged.push({ id: a.id, from: a.fixedCost, to: x.fixedCost }); }
     return x;
   });
   return { project: { ...project, activities }, changed, costChanged };
