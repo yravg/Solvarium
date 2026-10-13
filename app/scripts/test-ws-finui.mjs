@@ -6,6 +6,11 @@ import * as FN from '../src/workspace/logic/finance.js';
 import * as CT from '../src/workspace/logic/currencyTable.js';
 import * as K from '../src/workspace/logic/financeCommands.js';
 import * as NF from '../src/workspace/logic/npvFields.js';
+import * as E from '../src/engine/engine.js';
+import { makeCtx, dayToIso } from '../src/workspace/logic/ctx.js';
+import * as C from '../src/workspace/logic/costModel.js';
+import * as M from '../src/workspace/logic/materials.js';
+import * as PV from '../src/workspace/logic/periodsView.js';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -88,6 +93,99 @@ const near = (a, b, m, tol = 1e-9) => { assert.ok(Math.abs(a - b) <= tol, (m || 
   near(+/NPV = (-?[\d.]+)/.exec(run.output.join(' '))[1], NF.preview(comps, st0, ['INV', 'FEE']).chosen.npv, 'the command prints the preview NPV', 0.005);
   eq(NF.unknown(comps, { ...st0, npv: [{ code: 'XYZ', type: 'COST' }] }), 'PROJSETNPV: no cost component XYZ', 'a stale code is named (checkSelection)');
   eq(NF.unknown(comps, st1), null, 'known codes pass');
+}
+
+// ============================================================ F-02 cost component and material periods
+{
+  const START = '2024-07-15', mkCtx = (dd) => { const p = { ...E.buildConstruction(), dataDate: dd }; return makeCtx(p, E.solveCPM(p), START); };
+  const build = (ctx) => {
+    let m = C.seedModel(ctx.project);
+    m = C.addComponent(m, { code: 'ACM', name: 'Site cabin', basis: 'amount', quantity: 1, unitCost: 1200 }).model;
+    const mat = C.addComponent(m, { code: 'MAT', name: 'Materials', basis: 'volume', unitCost: 1 }); m = mat.model;
+    return { m, matId: mat.id };
+  };
+  const ctx0 = mkCtx(0), ctx30 = mkCtx(30), { m: model, matId } = build(ctx0), calc0 = C.calcModel(model, ctx0), calc30 = C.calcModel(model, ctx30);
+  const sum = (a) => a.reduce((s, v) => s + v, 0);
+
+  const V = PV.componentPeriods(calc30, ctx30, { period: 'month', basis: 'total' });
+  ok(V.ok && !V.empty, 'periods: a view exists for a project with cost');
+  eq(V.cols.map(c => c.key).slice(0, 3), ['2024-07', '2024-08', '2024-09'], 'month columns run in order from the first cost day');
+  eq(V.cols.every((c, i) => i === 0 || c.key > V.cols[i - 1].key), true, 'no month is skipped or repeated');
+  near(V.grand, calc30.total.total, 'periods: the grand total is the cost model total (to the cent)', 0.01);
+  near(sum(V.rows.map(r => r.total)), V.grand, 'rows add up to the grand total', 0.01);
+  near(V.rows.find(r => r.code === 'ACM').total, 1200, 'a 1,200 amount component totals 1,200 across the periods', 0.01);
+  // the amount is spread evenly over the project's working days: each month holds its share of days
+  const days = [...calc30.daily.keys()], perDay = 1200 / days.length, jul = days.filter(t => dayToIso(START, t).startsWith('2024-07')).length;
+  near(V.rows.find(r => r.code === 'ACM').cells[0], perDay * jul, 'July holds its working days x the daily share (hand check)', 0.01);
+
+  // phases: actual before the data date, planned after, split where it falls
+  eq(V.cols.map(c => c.phase).slice(0, 3), ['actual', 'split', 'planned'], 'phase labels: data date ' + dayToIso(START, 30) + ' splits the month it falls in');
+  eq(V.cols[V.cols.length - 1].phase, 'planned', 'the last period is planned');
+  const A = PV.componentPeriods(calc30, ctx30, { period: 'month', basis: 'actual' }), P = PV.componentPeriods(calc30, ctx30, { period: 'month', basis: 'planned' });
+  near(A.grand, calc30.total.actual, 'basis Actual = the booked cost before the data date', 0.01);
+  near(P.grand, calc30.total.planned, 'basis Planned = the cost from the data date', 0.01);
+  near(A.grand + P.grand, V.grand, 'Actual + Planned = Total', 0.01);
+  ok(A.cols.every((c, i) => c.phase !== 'planned' || A.totals[i] === 0), 'Actual basis holds no money in a planned period');
+  near(sum(A.totals), A.grand, 'column totals add up', 0.01);
+  eq(V.cum[V.cum.length - 1], V.grand, 'cumulative ends at the grand total');
+  near(V.peak.value, Math.max(...V.totals), 'peak = the largest period', 0.001);
+
+  // no data date: everything is planned
+  const W = PV.componentPeriods(calc0, ctx0, { period: 'month', basis: 'actual' });
+  eq(W.grand, 0, 'no data date: nothing is actual'); eq(PV.componentPeriods(calc0, ctx0, { period: 'month' }).cols.every(c => c.phase === 'planned'), true, 'no data date: every period is planned');
+
+  // every period gives the same money
+  const grands = PV.PERIODS.map(p => PV.componentPeriods(calc30, ctx30, { period: p }).grand);
+  ok(grands.every(v => Math.abs(v - grands[0]) < 1e-6), 'week, month, quarter and year hold the same total');
+  ok(PV.componentPeriods(calc30, ctx30, { period: 'week' }).cols.length > V.cols.length, 'week gives more columns than month');
+  eq(PV.componentPeriods(calc30, ctx30, { period: 'year' }).cols.map(c => c.key), ['2024'], 'year: one column for a 2024 project');
+
+  // too many columns is refused with the numbers
+  const big = PV.componentPeriods(calc30, ctx30, { period: 'week', max: 10 });
+  ok(!big.ok && big.error === 'too_fine' && big.n === 11 && big.max === 10, 'a period that gives too many columns is refused: ' + JSON.stringify([big.error, big.n, big.max]));
+  eq(PV.MAX_COLS, 104, 'ASSUMED column limit 104');
+
+  // nothing to show
+  const none = C.calcModel(C.emptyModel(), ctx0);
+  ok(PV.componentPeriods(none, ctx0).empty === true, 'no cost components: empty view');
+  const CS = PV.chartSeries(V, 1);
+  eq(CS.shown.length, 1, 'chart: keep=1 draws one component'); eq(CS.shown[0].total, Math.max(...V.rows.map(r => r.total)), 'chart: the largest component is the one drawn');
+  near(CS.other.cells.reduce((s, v) => s + v, 0) + CS.shown[0].total, V.grand, 'chart: the rest group completes the total', 0.01);
+  eq(PV.chartSeries(V, 99).other, null, 'chart: nothing left over when every component fits');
+  // csv shape
+  const rows = PV.periodsCsv(V);
+  eq(rows[0].slice(0, 3), ['Component', 'Name', V.cols[0].label], 'csv header'); eq(rows[rows.length - 2][0], 'Total', 'csv: Total row'); eq(rows.every(r => r.length === rows[0].length), true, 'csv: every row has the same width');
+
+  // ---- materials
+  const mats = M.riversideExample(), MP = PV.materialPeriods(mats, ctx0, { period: 'month' }), S = M.summarize(mats, ctx0);
+  ok(MP.ok && !MP.empty, 'materials: consumption pivoted');
+  const byCode = Object.fromEntries(S.map(r => [r.mat.code, r]));
+  for (const r of MP.rows) {
+    near(r.qtyTotal, byCode[r.code].consumption, r.code + ' quantity total = consumption of the balance page', 1e-6);
+    near(r.costTotal, byCode[r.code].cost, r.code + ' cost total = cost plan of the balance page', 0.01);
+    near(sum(r.qty), r.qtyTotal, r.code + ' periods add up', 1e-6);
+  }
+  near(MP.grand, sum(S.map(r => r.cost)), 'grand cost = sum of the material costs', 0.02);
+  ok(!MP.rows.some(r => r.code === 'KIT'), 'a set (kit) is split into its members, never a row of its own');
+  // price in force: concrete changes price on 2024-09-02
+  const c30 = MP.rows.find(r => r.code === 'C30'), i0 = MP.cols.findIndex(c => c.key === '2024-08'), i1 = MP.cols.findIndex(c => c.key === '2024-09');
+  if (i0 >= 0 && c30.qty[i0] > 0) near(c30.cost[i0] / c30.qty[i0], 115, 'C30 priced at 115 before the dated change', 0.01);
+  if (i1 >= 0 && c30.qty[i1] > 0) ok(c30.cost[i1] / c30.qty[i1] >= 115 - 1e-9, 'C30 priced at the price in force in September');
+  // basis follows the data date
+  const MA = PV.materialPeriods(mats, ctx30, { period: 'month', basis: 'actual' }), MPl = PV.materialPeriods(mats, ctx30, { period: 'month', basis: 'planned' }), MT = PV.materialPeriods(mats, ctx30, { period: 'month' });
+  near((MA.empty ? 0 : MA.grand) + (MPl.empty ? 0 : MPl.grand), MT.grand, 'materials: Actual + Planned = Total', 0.02);
+  ok(PV.materialPeriods(M.emptyMaterials(), ctx0).empty, 'no consumption: empty view');
+  const mrows = PV.periodsCsv(MP, { kind: 'cost' });
+  eq(mrows[0].slice(0, 4), ['Material', 'Name', 'Unit', 'Price'], 'materials csv header'); eq(mrows[mrows.length - 1][0], 'Total', 'materials csv ends with the total');
+
+  // ---- reconciliation of the cost row that prices materials
+  eq(PV.reconcileMaterials(calc0, MP).fed, false, 'no cost entry prices a material: nothing to reconcile');
+  const c30id = mats.materials.find(x => x.code === 'C30').id;
+  const m2 = C.addEntry(model, { comp: matId, kind: 'material', obj: c30id }).model;
+  const fedCalc = C.calcModel(m2, ctx0, { materials: mats }), rc = PV.reconcileMaterials(fedCalc, MP);
+  eq(rc.fed, true, 'a material entry feeds the cost row'); eq(rc.codes, ['MAT'], 'and names the cost row');
+  near(rc.costRow, fedCalc.components[matId].total, 'cost row = what the cost model booked for MAT', 0.01);
+  near(rc.diff, rc.costRow - rc.materials, 'diff = cost row - material costs', 0.01);
 }
 
 console.log('ws-finui: ' + n + ' checks ok');
