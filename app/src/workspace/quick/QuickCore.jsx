@@ -219,7 +219,7 @@ export default function QuickAccess({ app, v }) {
   useEffect(() => { if (!qs.note) return undefined; const t = setTimeout(() => getQuick().undoNote(null), 9000); return () => clearTimeout(t); }, [qs.note]);
   useEffect(() => {
     // only on a workspace with nothing open: a role change in a busy workspace locks the layout (above) but moves nothing
-    if (!ready || effRole !== 'viewer' || Object.keys((app.state.ws && app.state.ws.wins) || {}).length) return;
+    if (!ready || effRole !== 'viewer' || app.state.tab === 'projects' || Object.keys((app.state.ws && app.state.ws.wins) || {}).length) return; // Projects home is no project to arrange (E-05: sign-out lands there as a viewer)
     let done = false; try { done = !!sessionStorage.getItem('airl.ws.U09.viewer'); sessionStorage.setItem('airl.ws.U09.viewer', '1'); } catch (e) { bestEffort('no session storage: apply once per mount')(e); }
     if (!done && app.wsApi().prefs('U09').get('active', null) !== 'viewer') applyBuiltin(app, 'viewer');
   }, [ready, effRole]);

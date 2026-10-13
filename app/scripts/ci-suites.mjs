@@ -30,7 +30,7 @@ export const NOT_IN_CI = {
   'test:save-undo-ui': UI, 'test:uiwire-ui': UI,
   'test:ui-parity': UI + '; also needs a Spider 1km_road_*.json in the Project folders shelf (SKIPs without) and docs/prds/four-panel-layout-mock.html',
   'test:ws-c01-ui': UI, 'test:table-generic-ui': UI, 'test:ws-c02-ui': UI, 'test:ws-c03-ui': UI, 'test:ws-c04-ui': UI, 'test:dgrid-ui': UI, 'test:ws-c05-ui': UI,
-  'test:ws-c06-ui': UI, 'test:ws-c07-ui': UI, 'test:ws-c08-ui': UI, 'test:ws-c09-ui': UI, 'test:edition-gating-ui': UI, 'test:pbs-ui': UI, 'test:ws-c10-ui': UI,
+  'test:ws-c06-ui': UI, 'test:ws-c07-ui': UI, 'test:ws-c08-ui': UI, 'test:ws-c09-ui': UI, 'test:edition-gating-ui': UI, 'test:pbs-ui': UI, 'test:login-ui': UI, 'test:ws-c10-ui': UI,
   'test:agent-dock-ui': UI, 'test:ws-c11-ui': UI, 'test:ws-c12-ui': UI, 'test:ws-pls-ui': UI, 'test:ws-w1-ui': UI, 'test:ws-w2-ui': UI, 'test:ws-w3-ui': UI,
   'test:planlab-tab-ui': UI + '; Spider 1km_road_*.json from the Project folders shelf (SKIPs without)',
   // the benchmarks and real-file gates of the 5 Oct merge: they read the owner's datasets (OneDrive P6 / Spider folders), minutes each
