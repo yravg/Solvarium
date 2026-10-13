@@ -18,7 +18,7 @@ ok(gapDrift(changed, { 'SIG-001': 'done' }).some(r => r.id === 'G-11') && g11.st
 
 const real = auditStatuses(readFileSync(new URL('../../docs/prds/spider-project-gap-audit.md', import.meta.url), 'utf8'));
 ok(Object.keys(real).length >= 200, 'the audit file gives its requirement rows (' + Object.keys(real).length + ')');
-const ACKNOWLEDGED = ['G-02', 'G-05', 'G-06', 'G-08', 'G-16'];
+const ACKNOWLEDGED = ['G-02', 'G-05', 'G-06', 'G-08'];
 eq(gapDrift(mergeGaps({}), real).map(r => r.id), ACKNOWLEDGED, 'no register status drifts from the audit beyond the acknowledged rows');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
