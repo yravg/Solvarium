@@ -27,6 +27,7 @@ const S = {
   'ws.cap.sel_of': ['{n} of {m}', '{n} dari {m}'], 'ws.cap.bar': ['Selected to delete', 'Dipilih untuk dihapus'],
   'ws.cap.need': ['Select {n} more.', 'Pilih {n} lagi.'], 'ws.cap.enough': ['Enough selected.', 'Sudah cukup dipilih.'],
   'ws.cap.ms': ['Milestones count against the cap ({n} of the {m}).', 'Milestone dihitung dalam batas ({n} dari {m}).'],
+  'ws.cap.ms_off': ['Milestones are not counted against the cap ({n} in this project); delete work activities.', 'Milestone tidak dihitung dalam batas ({n} di proyek ini); hapus aktivitas kerja.'],
   'ws.cap.pick': ['Pick:', 'Pilih:'], 'ws.cap.p_last': ['The last {n} by ID', '{n} terakhir menurut ID'], 'ws.cap.p_notstarted': ['Not started first', 'Belum mulai dulu'],
   'ws.cap.p_nopreds': ['No predecessors', 'Tanpa pendahulu'], 'ws.cap.clear': ['Clear', 'Kosongkan'],
   'ws.cap.list': ['Activities to delete', 'Aktivitas yang dihapus'], 'ws.cap.del': ['Delete', 'Hapus'], 'ws.cap.del_id': ['Delete {id}', 'Hapus {id}'],
@@ -47,6 +48,10 @@ const S = {
   'ws.ed.banner_cap': ['Read-only: this project has {n} activities and the edition cap is {cap}. Delete activities to fit the cap, or change the edition in Plans and editions.', 'Hanya-baca: proyek ini memiliki {n} aktivitas dan batas edisi adalah {cap}. Hapus aktivitas hingga sesuai batas, atau ganti edisi di Paket dan edisi.'],
   'ws.ed.banner_viewer': ['Free Viewer: you can open, filter, report and print. Changes are off{p}.', 'Penampil Gratis: Anda dapat membuka, menyaring, melaporkan dan mencetak. Perubahan nonaktif{p}.'],
   'ws.ed.banner_viewer_p': [' except progress entry', ' kecuali entri progres'],
+  'ws.ed.banner_cap_ms': [' Only work activities are counted; milestones are not.', ' Hanya aktivitas kerja yang dihitung; milestone tidak.'], // G-15
+  'ws.ed.banner_lapsed_readonly': ['The licence key has expired: this copy is read-only until a new key is activated in Licence and activation.', 'Kunci lisensi telah kedaluwarsa: salinan ini hanya-baca sampai kunci baru diaktifkan di Lisensi dan aktivasi.'], // E-02
+  'ws.ed.banner_lapsed_grace': ['The licence key has expired. Editing stays on for {n} more day(s), then this copy turns read-only. Activate a new key in Licence and activation.', 'Kunci lisensi telah kedaluwarsa. Penyuntingan tetap aktif {n} hari lagi, lalu salinan ini hanya-baca. Aktifkan kunci baru di Lisensi dan aktivasi.'],
+  'ws.ed.banner_lapsed_block': ['The licence key has expired: this copy is read-only and the paid windows are locked until a new key is activated in Licence and activation.', 'Kunci lisensi telah kedaluwarsa: salinan ini hanya-baca dan jendela berbayar terkunci sampai kunci baru diaktifkan di Lisensi dan aktivasi.'],
   // E-05 login gate: the dialog on opening a project with users, the summary row and the status-bar item (read at project open, so eager)
   'ws.login.title': ['Sign in to {name}', 'Masuk ke {name}'], 'ws.login.note': ['This project has users. Sign in to open it. Your access rights apply from the moment you sign in.', 'Proyek ini punya pengguna. Masuk untuk membukanya. Hak akses Anda berlaku sejak Anda masuk.'],
   'ws.login.user': ['User', 'Pengguna'], 'ws.login.pass': ['Passphrase', 'Frasa sandi'], 'ws.login.nopass': ['Users have no passphrase today. The field only appears when an Admin has set one for that user.', 'Pengguna belum punya frasa sandi. Kolom ini baru muncul bila Admin menetapkannya untuk pengguna itu.'],
