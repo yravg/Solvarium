@@ -107,6 +107,31 @@ try {
   ok(thrown && thrown.status === 400, 'an empty patch is a 400');
   const fc = await probeFtp({ type: 'ftp', host: '127.0.0.1', port: ftpPort, user: 'planner', password: PW, folder: '' }, { ms: 2000 });
   ok(fc.ok && !/found/.test(fc.detail), 'no folder: signed in only');
+  console.log('Part E: a secret never follows a changed destination; this computer only; no line breaks');
+  const got = []; // what an attacker-run FTP server receives
+  const evil = net.createServer(s => { s.setEncoding('utf8'); s.write('220 evil\r\n'); s.on('data', d => d.split('\r\n').filter(Boolean).forEach(l => { got.push(l); s.write(l.startsWith('USER') ? '331 pw\r\n' : '530 no\r\n'); })); });
+  const evilPort = await listen(evil);
+  r = await put({ name: 'Prod', type: 'ftp', host: '127.0.0.1', port: ftpPort, user: 'planner', password: PW });
+  const pid = r.j.savedId;
+  await call('POST', '/api/storage-targets/test', { id: pid, target: { host: '127.0.0.1', port: evilPort } });
+  ok(!got.some(l => l.includes(PW)), 'SEC-01: /test with a changed port does not send the stored password to the new place (' + got.join(' | ') + ')');
+  r = await put({ id: pid, port: evilPort });
+  ok(r.j.targets.find(t => t.id === pid).passwordSet === false, 'SEC-01: saving a changed destination without a new password drops the stored one');
+  r = await put({ id: pid, port: evilPort, password: 'new-pass-1' });
+  ok(r.j.targets.find(t => t.id === pid).passwordSet === true, 'SEC-01: a new password given with the change is kept');
+  r = await put({ name: 'Cl', type: 'cloud', url: 'http://127.0.0.1:' + cloudPort + '/', token: TOK });
+  const cidE = r.j.savedId;
+  r = await put({ id: cidE, url: 'http://127.0.0.1:' + evilPort + '/' });
+  ok(r.j.targets.find(t => t.id === cidE).tokenSet === false, 'SEC-01: a changed endpoint drops the stored token');
+  for (const k of ['password', 'passphrase', 'token']) { r = await put({ name: 'X' + k, type: k === 'token' ? 'cloud' : 'sftp', host: 'h', url: 'http://127.0.0.1:1/', [k]: 'a\r\nSTOR evil' }); ok(r.status === 400, 'SEC-03: a ' + k + ' with a line break is refused'); }
+  const stray = await fetch(base + '/api/storage-targets', { headers: { 'x-forwarded-for': '8.8.8.8' } });
+  ok(stray.status === 403, 'SEC-02: a request that carries X-Forwarded-For is refused');
+  for (const site of ['same-site', 'cross-site']) { r = await call('GET', '/api/storage-targets', null, { 'sec-fetch-site': site }); ok(r.status === 403, 'SEC-02: Sec-Fetch-Site ' + site + ' is refused'); }
+  r = await call('GET', '/api/storage-targets', null, { 'sec-fetch-site': 'same-origin' });
+  ok(r.status === 200, 'SEC-02: same-origin is let through');
+  const mw2 = storageTargetsMiddleware(file, {}, () => false), api2 = http.createServer((q, s) => mw2(q, s, () => { s.statusCode = 404; s.end(); })), b2 = 'http://127.0.0.1:' + await listen(api2);
+  ok((await fetch(b2 + '/api/storage-targets')).status === 403, 'SEC-02: the guard can be replaced (deploy passes its own) and then decides');
+  api2.close(); evil.close();
   const need = ['ws.imx.tg_tab', 'ws.imx.tg_list', 'ws.imx.tg_add', 'ws.imx.tg_edit', 'ws.imx.tg_test', 'ws.imx.tg_save', 'ws.imx.tg_delete', 'ws.imx.tg_secret_note', 'ws.imx.tg_empty', 'ws.imx.tg_no_server', 'ws.imx.tg_sftp_note'];
   const imex = await import('../src/i18n/ws/imex.js').then(m => m.default || m);
   ok(need.every(k => imex.en[k] && imex.id[k]), 'EN + ID strings of the Targets tab');
