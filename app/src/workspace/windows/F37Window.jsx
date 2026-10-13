@@ -190,9 +190,12 @@ export default function F37Window({ api }) {
             </select></label>
           {ed.edition === 'free' ? <label className="c4-muted" {...tipProps('ws.f37.tip_ed_cap', 'F37:edition')}>{t('ws.f37.edsel_cap')}{' '}
             <input type="number" min="1" max="100000" value={ed.cap} onChange={(e) => setEdition({ cap: e.target.value })} style={{ width: 80 }} data-testid="f37-edsel-cap" /></label> : null}
+          {ed.edition === 'free' ? <label className="c4-muted" {...tipProps('ws.f37.tip_ed_ms', 'F37:edition')}>
+            <input type="checkbox" checked={ed.countMilestones} onChange={(e) => setEdition({ countMilestones: e.target.checked })} aria-describedby="f37-edsel-ms-help" data-testid="f37-edsel-ms" /> {t('ws.f37.edsel_ms')}</label> : null}
           {ed.edition === 'viewer' ? <label className="c4-muted" {...tipProps('ws.f37.tip_ed_progress', 'F37:edition')}>
             <input type="checkbox" checked={ed.progressEntry} onChange={(e) => setEdition({ progressEntry: e.target.checked })} data-testid="f37-edsel-progress" /> {t('ws.f37.edsel_progress')}</label> : null}
         </div>
+        {ed.edition === 'free' ? <div className="c4-muted" style={{ marginTop: 6 }} id="f37-edsel-ms-help" data-testid="f37-edsel-ms-help">{t(ed.countMilestones ? 'ws.f37.edsel_ms_on' : 'ws.f37.edsel_ms_off')} {t('ws.f37.edsel_ms_rec')}</div> : null}
         <div className="c4-muted" style={{ marginTop: 6 }} data-testid="f37-edsel-flags">{t('ws.f37.edsel_on', { f: EDITION_MATRIX.filter(r => featureOn(ed, r.id)).map(r => t('ws.f37.e_' + r.id)).join(' · ') })}</div>
         <div className="c10-note" style={{ marginTop: 8 }}>{t('ws.f37.edsel_note')}</div>
       </Sec>

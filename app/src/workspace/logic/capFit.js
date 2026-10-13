@@ -1,6 +1,7 @@
 // E-03 delete-to-fit for the activity cap of the Free edition. Pure: reads a project and the edition record, returns what the dialog shows and the project
 // with the chosen activities removed. editions.js owns the rule (capOf, checkEdit lets a smaller project through); this file only helps to get down to it.
-// ASSUMED: milestones (duration 0) count against the cap (gap G-15); links to a deleted activity are removed and nothing is re-wired (payments.removeActivities);
+// Milestones (duration 0) count against the cap by default (gap G-15); the edition option countMilestones=false counts work activities only, and the quick picks then skip milestones (they free no room);
+// ASSUMED: links to a deleted activity are removed and nothing is re-wired (payments.removeActivities);
 // the quick picks and the "links lost" column are ours (Spider's own cap dialog is not documented).
 import { capState, isMilestone } from './editions.js';
 import { removeActivities } from './payments.js';
@@ -26,8 +27,8 @@ export function fitRows(project) {
  * Quick picks. 'last': the last n by project order; 'notStarted': not-started activities from the end first, then the rest from the end; 'noPreds': activities
  * without predecessors (not started first, from the end). Always n ids (fewer only when the project has fewer). The planner reviews the checked list.
  */
-export function pickIds(project, kind, n) {
-  const list = acts(project), want = Math.max(0, n | 0);
+export function pickIds(project, kind, n, skipMilestones = false) {
+  const list = skipMilestones ? acts(project).filter(a => !isMilestone(a)) : acts(project), want = Math.max(0, n | 0);
   const back = (xs) => xs.slice().reverse();
   let order;
   if (kind === 'notStarted') order = [...back(list.filter(a => !started(a))), ...back(list.filter(started))];
