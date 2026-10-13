@@ -607,7 +607,8 @@ export function solveSpiderRsc(net, model, opts = {}) {
         const es = c.startAt(c.idx(start) + leadOf(L, t.code)); drawn[k].push({ s: es, a, i });
         // hidden dependency supplier -> consumer for the resource-constrained float (probes COST02, MAT05): FIFO, the lag is the lead when the start is before the supply;
         // a producer with a duration supplies at its start (start-to-start, probe MAT03: the consumer does not wait for its finish)
-        if (L.ev) { const d0 = taken[k]; taken[k] += a; for (const e of L.ev) if (e.from < taken[k] && e.to > d0 && limIx.has(e.code) && limIx.get(e.code) !== i) { if (leadOf(L, t.code) && e.time >= start && durOf(limIx.get(e.code)) === 0 && !atSupply.has(i) && !fundingOn) atSupply.set(i, L); limLinks.push({ from: limIx.get(e.code), to: i, type: durOf(limIx.get(e.code)) > 0 ? 'SS' : 'FS', lag: Math.min(0, c.idx(start) - c.idx(e.time)), cal: net.options.projCal, limit: L.id }); } }
+        // ASSUMED (probes COMBO02 rescost / resmatcost / resmatcostcomp vs MAT04): a cost limit (fund) binds only the supply under the START of the draw, its lag is at most the Fix lead; a material binds every supply the draw overlaps
+        if (L.ev) { const d0 = taken[k], fund = L.strict || /^(Object|Cost component)/.test(L.label || ''); taken[k] += a; for (const e of L.ev) if ((fund ? e.from <= d0 && d0 < e.to : e.from < taken[k] && e.to > d0) && limIx.has(e.code) && limIx.get(e.code) !== i) { if (leadOf(L, t.code) && e.time >= start && durOf(limIx.get(e.code)) === 0 && !atSupply.has(i) && !fundingOn) atSupply.set(i, L); limLinks.push({ from: limIx.get(e.code), to: i, type: durOf(limIx.get(e.code)) > 0 ? 'SS' : 'FS', lag: fund ? Math.max(-leadOf(L, t.code), Math.min(0, c.idx(start) - c.idx(e.time))) : Math.min(0, c.idx(start) - c.idx(e.time)), cal: net.options.projCal, limit: L.id }); } }
       });
       const sg = stg ? stageSegs(c, w, dd, stg) : null, segs = sg ? sg.segs : segmentsOf(c, start, dd);
       if (sg) { start = segs[0][0]; finish = segs[segs.length - 1][1]; pieces[i] = segs; interruptions[i] = sg.gaps; }
@@ -697,7 +698,9 @@ export function solveSpiderRsc(net, model, opts = {}) {
   // back on the activity calendar. TF is working hours, clamped at 0. No f_ReservNeg on this result. Hammocks stay null.
   const fsSucc = Array.from({ length: n }, () => []);
   for (const l of links) if (!isHam(l.from) && !isHam(l.to) && tasks[l.to].status !== 'Complete') fsSucc[l.from].push(l);
-  for (const l of gen) if (!isHam(l.from) && !isHam(l.to)) fsSucc[l.from].push({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal });
+  // ASSUMED (probe 1km_road.002 rsc_adv_alapstart: Spider has no resource-link row and drc finishes AFTER its forward successor snb starts): the resource-feasible late dates below place an activity
+  // after its forward blocker themselves (same capacity test as the forward pass, channels included, RSC42), so the generated links bind only a what-if duration (drag), which skips that search.
+  for (const l of gen) if (o.dur && !back && !isHam(l.from) && !isHam(l.to)) fsSucc[l.from].push({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal });
   // resource order (RSC35 / RSC36 exports): an activity that was placed before another one that it cannot share a resource with (units together above the
   // capacity) is also bound by the late start of that one, not only by the generated dependency that fixed its start. ASSUMED reading of Spider's late dates.
   // OPT-IN (resourceOrder: true): the resource-feasible late dates below (lateFeasible, the default) reproduce RSC35 / RSC36 and the 36 Bridge late dates; these links on top of them break Bridge (3.2.1).
@@ -764,7 +767,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
             if (!(cap > 0) || !ov.length) continue;
             for (const t of [LS[i], ...ov.map(b => b.ls).filter(x => x > LS[i])].sort((x, y) => y - x)) {
               const act = ov.filter(b => b.ls <= t && b.lf > t);
-              if (act.reduce((q, b) => q + b.u, 0) + lateU(a) > cap + 1e-9) { const m = Math.max(...act.map(b => b.ls)); if (jump == null || m < jump) { jump = m; jr = { res: a.res, by: act.find(b => b.ls === m).i }; } break; }
+              if (!fits(act, lateU(a), lateU(a) === a.units ? a.ch : null, cap)) { const m = Math.max(...act.map(b => b.ls)); if (jump == null || m < jump) { jump = m; jr = { res: a.res, by: act.find(b => b.ls === m).i }; } break; }
             }
           }
           const nf = jump == null ? null : c.finishAt(c.idx(jump));
@@ -772,7 +775,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
           LF[i] = nf; LS[i] = c.add(nf, -d, true); lastJump = jr;
         }
         if (back && lastJump) moves.push({ i, ...lastJump }); // placed before the activity that held the resource at its last jump
-        for (const a of assigned[i]) { if (!lateOcc.has(a.res)) lateOcc.set(a.res, []); lateOcc.get(a.res).push({ i, ls: LS[i], lf: LF[i], u: lateU(a) }); }
+        for (const a of assigned[i]) { if (!lateOcc.has(a.res)) lateOcc.set(a.res, []); lateOcc.get(a.res).push({ i, ls: LS[i], lf: LF[i], u: lateU(a), ch: lateU(a) === a.units ? a.ch : null }); }
       }
     }
     const rawH = S[i] == null ? 0 : (c.idx(LS[i]) - c.idx(S[i])) / Uh;
