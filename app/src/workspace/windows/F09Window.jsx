@@ -55,6 +55,7 @@ export default function F09Window({ api, props }) {
     const c = { E, cpm, day0, unit: api.unit(), spider: !!project.spiderSource, compared: api.app && api.app.changeBaseline ? api.app.changeBaseline : null };
     c.ff = cpm && cpm.ES && cpm.EF ? freeFloats(project, cpm) : null;
     c.uf = computeTable(project, { cpm, day0 });
+    try { c.by = api.prefs('F74').get('by', '') || ''; } catch { c.by = ''; } // W-14: the users table acts as the user chosen in F74
     return c;
   }, [project, cpm, day0]);
   const fields = useMemo(() => (project ? catalog(view, project, ctx) : []), [view, project, ctx]);
