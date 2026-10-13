@@ -190,12 +190,12 @@ function Books({ api, t, ro, say, books, setBooks }) {
             <tbody>{cur.rows.map((r, i) => (
               <tr key={i} data-ctx="c12.bookrow">
                 <td><Txt value={r.key} onChange={(v) => row(i, { key: v.toUpperCase() })} width={90} testid={'f48-key-' + i} /></td>
-                <td className="n"><Num value={r.value} onChange={(v) => row(i, { value: v })} width={80} min={0} testid={'f48-val-' + i} /></td>
+                <td className="n">{NB.TEXT_KINDS.includes(cur.kind) ? <Txt value={String(r.value ?? '')} onChange={(v) => row(i, { value: v })} width={220} testid={'f48-val-' + i} /> : <Num value={r.value} onChange={(v) => row(i, { value: v })} width={80} min={0} testid={'f48-val-' + i} />}</td>
                 <td><Txt value={r.unit} onChange={(v) => row(i, { unit: v })} width={70} testid={'f48-unit-' + i} /></td>
                 <td><Txt value={r.note} onChange={(v) => row(i, { note: v })} width={170} testid={'f48-note-' + i} /></td>
                 <td><Btn kind="link" onClick={() => upd(b => ({ ...b, rows: b.rows.filter((_, j) => j !== i) }))} disabled={ro} data-testid={'f48-row-del-' + i} {...tp(api, 'book.row_remove')}>{t('ws.c12.f48_remove')}</Btn></td>
               </tr>))}</tbody></table>
-          <Btn onClick={() => upd(b => ({ ...b, rows: [...b.rows, { key: '', value: 1, unit: '', note: '' }] }))} disabled={ro} data-testid="f48-row-add" {...tp(api, 'book.row_add')}>{t('ws.c12.f48_add_row')}</Btn>
+          <Btn onClick={() => upd(b => ({ ...b, rows: [...b.rows, { key: '', value: NB.TEXT_KINDS.includes(b.kind) ? '' : 1, unit: '', note: '' }] }))} disabled={ro} data-testid="f48-row-add" {...tp(api, 'book.row_add')}>{t('ws.c12.f48_add_row')}</Btn>
           {probs.length ? <ul className="c4-bad" style={{ margin: '8px 0 0', paddingLeft: 18 }} data-testid="f48-book-problems">{probs.map((p, i) => <li key={i}>{t('ws.c12.f48_e_' + p.code) + (p.detail ? ': ' + p.detail : '')}</li>)}</ul> : <div className="c4-good" style={{ marginTop: 6 }}>{t('ws.c12.f48_book_ok')}</div>}
         </Sec>) : null}
     </>
