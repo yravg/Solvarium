@@ -2,18 +2,12 @@
 // with the chosen activities removed. editions.js owns the rule (capOf, checkEdit lets a smaller project through); this file only helps to get down to it.
 // ASSUMED: milestones (duration 0) count against the cap (gap G-15); links to a deleted activity are removed and nothing is re-wired (payments.removeActivities);
 // the quick picks and the "links lost" column are ours (Spider's own cap dialog is not documented).
-import { capOf } from './editions.js';
+import { capState, isMilestone } from './editions.js';
 import { removeActivities } from './payments.js';
 
 const acts = (p) => (p && Array.isArray(p.activities) ? p.activities : []);
-const isMilestone = (a) => !(a.dur > 0);
+export { capState, capHint, lockedTools, LOCKED_TOOLS } from './editions.js'; // the shell reads these without pulling in the delete maths
 const started = (a) => !!a.status && a.status !== 'NotStart';
-
-/** where the open project stands against the cap: cap null = no cap under this edition */
-export function capState(rec, project) {
-  const cap = capOf(rec), list = acts(project), n = list.length;
-  return { cap, count: n, over: cap != null && n > cap, atCap: cap != null && n === cap, mustDelete: cap == null ? 0 : Math.max(0, n - cap), milestones: list.filter(isMilestone).length };
-}
 
 /** links that go with each activity: its own predecessors plus the links that name it as a predecessor */
 export function linkCounts(project) {
@@ -56,3 +50,7 @@ export function fitReady(state, selected) {
   const need = Math.max(0, state.mustDelete - selected);
   return { ready: state.cap != null && state.mustDelete > 0 && need === 0, need };
 }
+
+/** ASSUMED: from this many activities the counts and the link impact show a skeleton for the first paint (the same size the generative engine moves off the page) */
+export const BIG_PROJECT = 2000;
+export const isBig = (project) => acts(project).length >= BIG_PROJECT;

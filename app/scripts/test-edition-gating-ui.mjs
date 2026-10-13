@@ -82,6 +82,15 @@ console.log('Activity cap');
   await pg.waitForSelector('[data-testid="edition-banner-fit"]', { timeout: 20000 });
   ok(/Read-only/.test(await pg.textContent('[data-testid="edition-banner"]')), 'over the cap: read-only banner with its reason');
   ok(/\/ 5 activities/.test(await pg.textContent('[data-testid="ws-sb-edition"]')), 'status bar shows the activity count against the cap');
+  // E-03 locked edit tools: visible, focusable (aria-disabled, not removed), the cap refusal is read on focus and a click changes nothing
+  for (const k of ['add', 'edit', 'link', 'save']) ok(await pg.getAttribute('[data-testid="edition-lock-' + k + '"]', 'aria-disabled') === 'true' && !(await pg.$eval('[data-testid="edition-lock-' + k + '"]', el => el.disabled)), 'locked tool ' + k + ' stays focusable');
+  ok((await pg.textContent('[data-testid="edition-lock-why"]')) === '', 'no reason shown until a locked tool is focused');
+  await pg.focus('[data-testid="edition-lock-add"]');
+  ok(/This edition allows 5 activities and this project would have \d+\. Delete activities to fit the cap before editing\./.test(await pg.textContent('[data-testid="edition-lock-why"]')), 'focus shows the cap refusal text');
+  const before = await pg.evaluate(() => window.__wsApp.project.activities.length);
+  await pg.click('[data-testid="edition-lock-add"]', { force: true });
+  ok(before === await pg.evaluate(() => window.__wsApp.project.activities.length), 'a click on a locked tool changes nothing');
+  ok(await pg.getAttribute('[data-testid="bar-tb-save"]', 'aria-disabled') === 'true' && /This edition allows 5/.test(await pg.getAttribute('[data-testid="bar-tb-save"]', 'title')), 'the toolbar Save is aria-disabled with the refusal text, not removed');
   await pg.click('[data-testid="edition-banner-fit"]');
   await pg.waitForSelector('[data-testid="cap-fit"]');
   const must = parseInt(await pg.textContent('[data-testid="cap-k-must"]'), 10);
@@ -94,6 +103,43 @@ console.log('Activity cap');
   await pg.waitForSelector('[data-testid="cap-fit"]', { state: 'detached' });
   await pg.waitForSelector('[data-testid="edition-banner-fit"]', { state: 'detached', timeout: 15000 });
   ok(/5 \/ 5 activities/.test(await pg.textContent('[data-testid="ws-sb-edition"]')), 'one commit brought the project to the cap; the banner is gone');
+  await ctx.close();
+}
+
+// E-03 hint at 90 % of the cap (ASSUMED) and the loading skeleton for a big project
+console.log('Cap hint and skeleton');
+{
+  const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } });
+  const setEd = (cap) => ctx.addInitScript((c) => { try { if (!localStorage.getItem('airl.edition.v1')) localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'free', cap: c })); localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true })); } catch {} }, cap);
+  await setEd(100000);
+  const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
+  await pg.goto(BASE); await pg.waitForSelector('.gtop');
+  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+  await pg.waitForSelector('[data-testid="ws-sb-edition"]', { timeout: 20000 });
+  ok(!/near the cap/.test(await pg.textContent('[data-testid="ws-sb-edition"]')), 'far under the cap: the status bar shows the count only');
+  const n = await pg.evaluate(() => window.__wsApp.project.activities.length);
+  await pg.evaluate((n) => { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'free', cap: Math.floor(n * 10 / 9) })); }, n);
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+  await pg.waitForSelector('[data-testid="ws-sb-edition"]', { timeout: 20000 });
+  ok(/near the cap/.test(await pg.textContent('[data-testid="ws-sb-edition"]')) && /Near the cap: \d+ of \d+ activities/.test(await pg.getAttribute('[data-testid="ws-sb-edition"]', 'title')), 'at 90 % of the cap the status bar carries the hint');
+  ok(await pg.locator('[data-testid="edition-banner"]').count() === 0, 'under the cap there is no banner');
+  // 2,100 synthetic activities over a cap of 40: the dialog paints a skeleton, then the rows
+  await pg.evaluate(() => { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'free', cap: 40 })); });
+  await pg.evaluate(() => {
+    const app = window.__wsApp, P = JSON.parse(JSON.stringify({ ...app.project, calendars: undefined })), cal = app.project.calendars, acts = [];
+    for (let c = 0; acts.length < 2100; c++) for (const a of P.activities) if (acts.length < 2100) acts.push({ ...a, id: c + '-' + a.id, preds: a.preds.map(p => ({ ...p, id: c + '-' + p.id })) });
+    app.setCustom('PRJ', 'Synthetic 2100', { ...P, calendars: cal, name: 'Synthetic 2100', activities: acts }, {});
+    app.initDataset('custom', false);
+  });
+  await pg.waitForSelector('[data-testid="edition-banner-fit"]', { timeout: 30000 });
+  await pg.evaluate(() => { window.__skel = []; new MutationObserver(() => { if (document.querySelector('[data-testid="cap-skeleton"]')) window.__skel.push(document.querySelector('[data-testid="cap-delete"]').disabled); }).observe(document.body, { childList: true, subtree: true }); });
+  await pg.click('[data-testid="edition-banner-fit"]');
+  await pg.waitForSelector('[data-testid="cap-fit"]');
+  await pg.waitForSelector('[data-testid="cap-row-' + '0-' + (await pg.evaluate(() => window.__wsApp.project.activities[0].id.replace(/^\d+-/, ''))) + '"]', { timeout: 30000 });
+  const skel = await pg.evaluate(() => window.__skel);
+  ok(skel.length > 0 && skel.every(Boolean), 'a big project shows the skeleton first, with Delete locked');
+  ok(await pg.locator('[data-testid="cap-skeleton"]').count() === 0, 'the skeleton is gone once the rows are in');
   await ctx.close();
 }
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors[0] : ''));

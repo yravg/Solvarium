@@ -5,22 +5,25 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import { readEdition } from '../logic/editions.js';
-import { capState, fitRows, pickIds, fitPlan, fitReady } from '../logic/capFit.js';
+import { capState, fitRows, pickIds, fitPlan, fitReady, isBig } from '../logic/capFit.js';
 
 export default function CapFitDialog({ app, onClose }) {
   const project = app.project, st = React.useMemo(() => capState(readEdition(globalThis.localStorage), project), [project]);
-  const rows = React.useMemo(() => fitRows(project), [project]);
+  // a big project paints a skeleton first (counts and link impact), then the rows; the buttons stay locked meanwhile
+  const [loaded, setLoaded] = React.useState(() => !isBig(project));
+  React.useEffect(() => { if (loaded) return undefined; const t = setTimeout(() => setLoaded(true), 0); return () => clearTimeout(t); }, [loaded]);
+  const rows = React.useMemo(() => (loaded ? fitRows(project) : []), [project, loaded]);
   const [sel, setSel] = React.useState(() => new Set());
   const [err, setErr] = React.useState('');
   const first = React.useRef(null);
+  React.useEffect(() => { if (loaded && first.current) first.current.focus(); }, [loaded]);
   React.useEffect(() => {
-    if (first.current) first.current.focus();
     const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); onClose(); } };
     window.addEventListener('keydown', esc, true);
     return () => window.removeEventListener('keydown', esc, true);
   }, []);
-  const plan = React.useMemo(() => fitPlan(project, [...sel]), [project, sel]);
-  const { ready, need } = fitReady(st, sel.size);
+  const plan = React.useMemo(() => (loaded ? fitPlan(project, [...sel]) : { removed: 0, linksGone: 0 }), [project, sel, loaded]);
+  const { ready: fits, need } = fitReady(st, sel.size), ready = fits && loaded;
   const toggle = (id) => setSel(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const pick = (kind) => setSel(new Set(pickIds(project, kind, st.mustDelete)));
   const go = () => {
@@ -45,12 +48,13 @@ export default function CapFitDialog({ app, onClose }) {
         <p className="ws-cap-note" data-testid="cap-need">{need ? tr('ws.cap.need', { n: need }) : tr('ws.cap.enough')} {tr('ws.cap.ms', { n: st.milestones, m: st.count })}</p>
         <div className="ws-cap-picks">
           <span>{tr('ws.cap.pick')}</span>
-          <button type="button" className="btn sm" ref={first} data-testid="cap-pick-last" onClick={() => pick('last')}>{tr('ws.cap.p_last', { n: st.mustDelete })}</button>
-          <button type="button" className="btn sm" data-testid="cap-pick-notstarted" onClick={() => pick('notStarted')}>{tr('ws.cap.p_notstarted')}</button>
-          <button type="button" className="btn sm" data-testid="cap-pick-nopreds" onClick={() => pick('noPreds')}>{tr('ws.cap.p_nopreds')}</button>
+          <button type="button" className="btn sm" ref={first} disabled={!loaded} data-testid="cap-pick-last" onClick={() => pick('last')}>{tr('ws.cap.p_last', { n: st.mustDelete })}</button>
+          <button type="button" className="btn sm" disabled={!loaded} data-testid="cap-pick-notstarted" onClick={() => pick('notStarted')}>{tr('ws.cap.p_notstarted')}</button>
+          <button type="button" className="btn sm" disabled={!loaded} data-testid="cap-pick-nopreds" onClick={() => pick('noPreds')}>{tr('ws.cap.p_nopreds')}</button>
           <button type="button" className="btn sm ghost" data-testid="cap-pick-clear" onClick={() => setSel(new Set())}>{tr('ws.cap.clear')}</button>
         </div>
-        <div className="ws-cap-list">
+        <div className="ws-cap-list" aria-busy={loaded ? undefined : 'true'}>
+          {loaded ? null : <div className="ws-cap-skel" role="status" data-testid="cap-skeleton"><i /><i /><i /><span>{tr('ws.cap.counting')}</span></div>}
           <table aria-label={tr('ws.cap.list')}>
             <thead><tr><th><span className="sr-only">{tr('ws.cap.del')}</span></th><th>ID</th><th>{tr('ws.cap.c_act')}</th><th>{tr('ws.cap.c_status')}</th><th>{tr('ws.cap.c_links')}</th></tr></thead>
             <tbody>
@@ -63,7 +67,7 @@ export default function CapFitDialog({ app, onClose }) {
             </tbody>
           </table>
         </div>
-        <p className="ws-cap-note" role="note" data-testid="cap-impact">{tr('ws.cap.impact', { n: plan.removed, l: plan.linksGone })}</p>
+        <p className="ws-cap-note" role="note" data-testid="cap-impact">{loaded ? tr('ws.cap.impact', { n: plan.removed, l: plan.linksGone }) : ''}</p>
         {err ? <p className="ws-cap-err" role="alert" data-testid="cap-err">{err} {tr('ws.cap.unchanged')}</p> : null}
         <div className="acts">
           <span className="ws-cap-why" data-testid="cap-why">{ready ? '' : tr('ws.cap.need_more', { n: need })}</span>

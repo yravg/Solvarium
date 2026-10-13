@@ -1,7 +1,7 @@
 // E-03 delete-to-fit for the activity cap (logic/capFit.js). Every expected value is worked out by hand. Run from app/: node scripts/test-cap-fit.mjs
 import assert from 'node:assert/strict';
 import '../src/i18n/ws/register.js';
-import { capState, linkCounts, fitRows, pickIds, fitPlan, fitReady } from '../src/workspace/logic/capFit.js';
+import { capState, linkCounts, fitRows, pickIds, fitPlan, fitReady, capHint, lockedTools, isBig, BIG_PROJECT } from '../src/workspace/logic/capFit.js';
 import { checkEdit, checkSave, bannerText } from '../src/workspace/logic/editions.js';
 
 let n = 0;
@@ -58,5 +58,18 @@ eq(fitted.activities.length, 4);
 eq(checkSave(rec, fitted).ok, true);
 eq(checkEdit(rec, fitted, { ...fitted, name: 'Q' }).ok, true);
 eq(bannerText(rec, fitted), null);
+
+// E-03 hint at 90 % of the cap (ASSUMED): from ceil(0.9 x cap) up to the cap, never over it, none without a cap
+eq(capHint(capState({ edition: 'free', cap: 40 }, { activities: Array.from({ length: 35 }, (_, i) => act('X' + i)) })), null);
+eq(capHint(capState({ edition: 'free', cap: 40 }, { activities: Array.from({ length: 36 }, (_, i) => act('X' + i)) })), { n: 36, cap: 40 });
+eq(capHint(capState({ edition: 'free', cap: 40 }, { activities: Array.from({ length: 40 }, (_, i) => act('X' + i)) })), { n: 40, cap: 40 });
+eq(capHint(capState({ edition: 'free', cap: 40 }, { activities: Array.from({ length: 41 }, (_, i) => act('X' + i)) })), null); // over: the banner speaks
+eq(capHint(capState({ edition: 'pro' }, P)), null);
+// the edit tools that stay visible but locked while over the cap (the mock: Add activity, Edit, Link, Save); none under the cap
+eq(lockedTools(capState({ edition: 'free', cap: 4 }, P)), ['add', 'edit', 'link', 'save']);
+eq(lockedTools(capState({ edition: 'free', cap: 6 }, P)), []);
+eq(lockedTools(capState({ edition: 'pro' }, P)), []);
+// big projects get a skeleton for the counts
+eq([isBig(P), isBig({ activities: Array.from({ length: BIG_PROJECT }, (_, i) => act('B' + i)) }), isBig(null)], [false, true, false]);
 
 console.log('test-cap-fit: ' + n + ' checks passed');

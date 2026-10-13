@@ -1,6 +1,6 @@
 // Project shell chrome (F02): the header's Project Window button and View menu, the status bar, and a left rail stub that shows the
 // rail pins (logic/pins.js) and their drop slot. W2 owns the real left rail; until it lands this stub keeps the pin contract visible.
-import { readEdition, capOf } from './logic/editions.js';
+import { readEdition, capOf, capState, capHint } from './logic/editions.js';
 import { readLicence, statusLine } from './logic/licenceStore.js';
 import { LoginItem } from './shell/LoginGate.jsx';
 import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -196,7 +196,8 @@ function EditionItem({ app }) {
   const to = st.expires || '', who = st.holder || '', keyed = st.edition !== 'free' && st.edition !== 'viewer'; // Free and Viewer need no key
   const lic = !keyed ? '' : ' · ' + (!who ? tr('ws.ed.sb_nolic') : !to ? tr('ws.ed.sb_lic_perp', { who }) : tr(st.expired ? 'ws.ed.sb_lic_exp' : 'ws.ed.sb_lic', { who, to }));
   const cap = capOf(rec), n = app.project && app.project.activities ? app.project.activities.length : 0;
-  return <button type="button" className="it" data-testid="ws-sb-edition" title={tr('ws.ed.sb_t')} onClick={() => app.wsOpen('F97')}>{tr('ws.ed.sb', { ed: tr('ws.ed.tag_' + st.edition) })}{lic}{cap != null ? ' · ' + tr('ws.cap.sb', { n, cap }) : ''}</button>;
+  const near = capHint(capState(rec, app.project)); // E-03: from 90 % of the cap, a quiet hint
+  return <button type="button" className="it" data-testid="ws-sb-edition" title={near ? tr('ws.cap.hint', near) : tr('ws.ed.sb_t')} onClick={() => app.wsOpen('F97')}>{tr('ws.ed.sb', { ed: tr('ws.ed.tag_' + st.edition) })}{lic}{cap != null ? ' · ' + tr('ws.cap.sb', { n, cap }) + (near ? ' (' + tr('ws.cap.near') + ')' : '') : ''}</button>;
 }
 
 export function StatusBar({ app, v }) {
