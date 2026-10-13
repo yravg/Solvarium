@@ -102,7 +102,9 @@ export function verifySpiderSchedule(net, model, res) {
   return { ok: !problems.length, problems };
 }
 
-/** The search. opts: { seed = 12, iters = 1500, kernel = {} (options handed to solveSpiderRsc: resourceDependencies, occupancy, dur ...) } */
+/** The search. opts: { seed = 12, iters = 1500, kernel = {} (options handed to solveSpiderRsc: resourceDependencies, occupancy, dur ...),
+ *  shouldStop = (iteration, evaluated) => boolean (RCS-011: the caller's time budget or Cancel; the kernel reads no clock, NFR-004. When it answers true the
+ *  search ends and the best schedule found so far is returned with stopped: true; a count-based hook keeps the run deterministic) } */
 export function spiderOptimize(net, model, opts = {}) {
   const seed = opts.seed ?? OPT_SEED, iters = opts.iters ?? OPT_ITERS, kernel = opts.kernel || {};
   if (!net.options || net.options.profile !== 'spider') return { ok: false, error: 'a Spider net (networkFromSpider) is required' };
@@ -128,7 +130,7 @@ export function spiderOptimize(net, model, opts = {}) {
   if (!seeds.length) return { ok: false, error: 'no dispatch variant could be levelled' };
   seeds.sort((a, b) => a.e.score - b.e.score);
   const base = seeds[0];
-  let best = base.e, cur = base.e, evaluated = seeds.length;
+  let best = base.e, cur = base.e, evaluated = seeds.length, stopped = false;
   const rnd = mulberry32(seed);
   const span0 = Math.max(1, best.units);
   let T = Math.max(1, span0 * 0.06);
@@ -136,6 +138,7 @@ export function spiderOptimize(net, model, opts = {}) {
   // the activities worth moving: those a resource delayed and the chain that ends at the finish; falls back to every activity
   const pool = (e) => { const out = []; for (const i of real) { const d = e.res.delay[i]; if (d && d.kind === 'resource') out.push(i); if (e.res.F[i] === e.res.finish) out.push(i); } return out.length ? out : real; };
   for (let it = 0; it < iters; it++) {
+    if (opts.shouldStop && opts.shouldStop(it, evaluated)) { stopped = true; break; }
     const ord = cur.order.slice(), idx = new Map(ord.map((i, k) => [i, k]));
     const cand = pool(cur), a = cand[Math.floor(rnd() * cand.length)], i = idx.get(a);
     const roll = rnd();
@@ -157,7 +160,7 @@ export function spiderOptimize(net, model, opts = {}) {
   if (!verify.ok) return { ok: false, error: 'the best schedule fails the feasibility check: ' + verify.problems.slice(0, 3).join(' | '), verify };
   return {
     ok: true, res: best.res, order: best.order.slice(), priorityValues: rankOf(best.order), workingUnits: best.units, workingH: best.units / U,
-    evaluated, seed, iters, seeds: seeds.map(s => ({ name: s.name, workingUnits: s.units, workingH: s.units / U })), base: base.name, baseWorkingH: base.units / U,
+    evaluated, stopped, seed, iters, seeds: seeds.map(s => ({ name: s.name, workingUnits: s.units, workingH: s.units / U })), base: base.name, baseWorkingH: base.units / U,
     improved: best.units < base.units, verify,
   };
 }
