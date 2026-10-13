@@ -249,7 +249,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             </button>
           ) : null}
           <div className="seg" data-testid="gantt-modes">
-            {v.gtModeChips.map(mc => <button key={mc.key} type="button" className={mc.on ? 'on' : ''} data-testid={'gantt-mode-' + mc.key} onClick={mc.onClick} title={mc.label} aria-label={mc.label}>{MODE_IC[mc.key] ? <G n={MODE_IC[mc.key]} s={14} /> : null}<span className="lbl">{mc.label}</span></button>)}
+            {v.gtModeChips.map(mc => <button key={mc.key} type="button" className={mc.on ? 'on' : ''} data-testid={'gantt-mode-' + mc.key} onClick={mc.onClick} title={mc.reason || mc.label} aria-label={mc.label} aria-pressed={!!mc.on} disabled={!!mc.off}>{MODE_IC[mc.key] ? <G n={MODE_IC[mc.key]} s={14} /> : null}<span className="lbl">{mc.label}</span></button>)}
           </div>
           {v.gtActMode ? <WsEmbed app={app} kind="filters" mode="gantt" /> : null}
           {v.gtActMode && v.gtLayoutPick ? (
@@ -488,14 +488,15 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                     <button type="button" data-testid={'gantt-panel-close-' + pn.key} title={tr('ws.f07.pane_close')} onClick={pn.onClose} style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 12, color: '#8A8264', padding: '0 2px', lineHeight: 1 }}>✕</button>
                   </div>
                   {pn.legend && pn.legend.length ? <div data-testid={'gantt-panel-legend-' + pn.key} style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 10px', marginTop: 4, fontSize: 10.5 }}>
-                    {pn.legend.map((l, i) => <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 10, height: 3, background: l.color, borderRadius: 1 }} />{l.name}</span>)}</div> : null}
-                  {pn.note ? <div data-testid="gantt-panel-note" style={{ marginTop: 4, color: '#8A8264' }}>{pn.note}</div> : null}
+                    {pn.legend.map((l, i) => <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{l.dash ? <svg width="14" height="4" aria-hidden="true"><line x1="0" x2="14" y1="2" y2="2" stroke={l.color} strokeWidth="2" strokeDasharray={l.dash} /></svg> : <span style={{ width: 10, height: 3, background: l.color, borderRadius: 1 }} />}{l.name}</span>)}</div> : null}
+                  {pn.readout ? <div data-testid="gantt-panel-readout" style={{ marginTop: 4, fontSize: 10.5, lineHeight: 1.4 }}><div>{pn.readout.nums}</div><div style={{ fontWeight: 600 }}>{pn.readout.cv}</div>{pn.readout.over ? <div data-testid="gantt-panel-over-budget" style={{ color: '#B4451F' }}>{pn.readout.over}</div> : null}</div> : null}
+                  {pn.note ? <div data-testid="gantt-panel-note" style={{ marginTop: 4, color: '#8A8264' }}>{pn.note}{pn.onNote ? <> <button type="button" className="btn ghost" data-testid="gantt-panel-note-open" onClick={pn.onNote} style={{ padding: '0 4px', fontSize: 10.5 }}>{tr('ws.gt.acwp_open')}</button></> : null}</div> : null}
                 </div>
                 <svg width={v.gtChartW} height={pn.h} style={{ flex: 'none', display: 'block' }}>
                   {(pn.overBands || []).map(ob => <rect key={ob.key} data-testid="gantt-panel-over" x={ob.x} y="0" width={ob.w} height={pn.h} fill="rgba(217,72,43,.10)" />)}
                   {(pn.axis || []).map((t, i) => <g key={'ax' + i} data-testid={'gantt-panel-axis-' + pn.key}><line x1="0" x2={v.gtChartW} y1={t.y} y2={t.y} stroke="#16261F" strokeWidth="0.5" opacity="0.12" /><text x="3" y={Math.max(9, t.y - 2)} fontSize="8.5" fontFamily="IBM Plex Mono, monospace" fill="#8A8264">{t.label}</text></g>)}
                   {pn.capY != null ? <line x1="0" x2={v.gtChartW} y1={pn.capY} y2={pn.capY} stroke="#16261F" strokeDasharray="3 3" opacity="0.4" /> : null}
-                  {pn.paths.map(q => (q.d ? <path key={q.key} d={q.d} fill="none" stroke={q.color} strokeWidth="1.6" /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={q.color} />))}
+                  {pn.paths.map(q => (q.d ? <path key={q.key} d={q.d} fill="none" stroke={q.color} strokeWidth="1.6" strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={q.color} />))}
                 </svg>
               </div>
             ))}

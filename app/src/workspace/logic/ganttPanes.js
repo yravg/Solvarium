@@ -174,6 +174,35 @@ export function actualCostSeries(project, startIso) {
   return pts;
 }
 
+/** Value of a series at day t: the last point at or before t (null before the first). */
+const valueAt = (pts, t) => { let v = null; for (const q of pts || []) if (q.t <= t) v = q.v; return v; };
+/**
+ * G-04 Actual cost pane (ACWP): cumulative actual cost on the Gantt axis with BCWP and BCWS as the references, and the readout at the data date.
+ * eva = the EVA pane result (series PV, EV) built by the caller; the actual cost is the F34 archive (actualCostSeries) or, without an archive,
+ * the actual cost the P6 import read per activity (a.actCost, one point at the data date).
+ * -> { series:[AC, EV, PV], read:{ ac, ev, pv, cv, cpi, over, dd } } | { note }
+ */
+export function acwpPanel(project, startIso, eva, colors = {}) {
+  if (!eva || !eva.series) return { note: (eva && eva.note) || 'cost not set up (F42)' };
+  const dd = project.dataDate | 0;
+  let ac = actualCostSeries(project, startIso), point = false;
+  if (!ac) {
+    const tot = (project.activities || []).reduce((s, a) => s + (+a.actCost || 0), 0);
+    if (!(tot > 0 && dd > 0)) return { note: 'no actual cost' };
+    ac = [{ t: dd, v: Math.round(tot * 100) / 100 }]; point = true;
+  }
+  const pv = eva.series.find(q => q.name === 'PV'), ev = eva.series.find(q => q.name === 'EV');
+  const at = (pts) => (pts && pts.length ? (pts.length === 1 ? pts[0].v : valueAt(pts, dd)) : null);
+  const a = at(ac), e = at(ev && ev.pts), b = at(pv && pv.pts);
+  const r2 = (x) => Math.round(x * 100) / 100;
+  const read = { dd, ac: a, ev: e, pv: b, cv: a != null && e != null ? r2(e - a) : null, cpi: a > 0 && e != null ? r2(e / a) : null };
+  read.over = read.cv != null && read.cv < 0;
+  const series = [{ name: 'AC', color: colors.ac || '#1A56C8', pts: ac, point }];
+  if (ev) series.push({ name: 'EV', color: colors.ev || '#2F6B4F', pts: ev.pts, point: !!ev.point, dash: '6 3' });
+  if (pv) series.push({ name: 'PV', color: colors.pv || '#B3A88C', pts: pv.pts, dash: '2 3' });
+  return { series, read };
+}
+
 // ---------------------------------------------------------------- the two SP-trend panes (F07 board: "SP trend, 3 scenarios" and "SP trend, Monte Carlo")
 // Duration (blue) and Expenses (magenta) of the optimistic / most likely / pessimistic versions (F60, each through the engine CPM) and of the
 // stored Monte Carlo runs (F66, P50). Both quantities are drawn as a percentage of the first reference (the most likely version, the first run)

@@ -1,7 +1,7 @@
 // F07 Gantt view: the control window of the Gantt surface. Every control writes one key of st.gantt (analysis/gantt/settings.js, saved with a layout)
 // or the project palette (ext.F07.palette); the Gantt itself (views/GanttTab.jsx) does the drawing: split panes, bar encoding, links, assignment rows.
 import React from 'react';
-import { normalizeSettings, ZOOMS, PANELS } from '../../analysis/gantt/settings.js';
+import { normalizeSettings, ZOOMS, PANELS, PANE_H } from '../../analysis/gantt/settings.js';
 import { PALETTE_KEYS, PALETTE_DEFAULT, paletteOf, dcmaCounts, beamOf } from '../logic/ganttPanes.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, useAppRev, isViewer } from './c03ui.jsx';
 
@@ -67,12 +67,12 @@ export default function F07Window({ api }) {
               const on = gs.panels.includes(k), idx = gs.panels.indexOf(k);
               return (
                 <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0' }}>
-                  <Check label={t('ws.f07.pane_' + k)} on={on} testid={'f07-pane-' + k} disabled={!on && gs.panels.length >= MAX_PANES} onChange={() => togglePane(k)} />
+                  <Check label={t('ws.f07.pane_' + k)} on={on} testid={'f07-pane-' + k} disabled={!on && gs.panels.length >= MAX_PANES} hint={!on && gs.panels.length >= MAX_PANES ? t('ws.f07.pane_limit', { max: MAX_PANES }) : undefined} onChange={() => togglePane(k)} />
                   <span style={{ flex: 1 }} />
                   {on ? <>
                     <button type="button" className="btn ghost" style={{ padding: '1px 6px' }} disabled={idx === 0} onClick={() => movePane(k, -1)} title={t('ws.f07.pane_up')} data-testid={'f07-pane-up-' + k}>↑</button>
                     <button type="button" className="btn ghost" style={{ padding: '1px 6px' }} disabled={idx === gs.panels.length - 1} onClick={() => movePane(k, 1)} title={t('ws.f07.pane_down')}>↓</button>
-                    <NumInput testid={'f07-pane-h-' + k} value={gs.panelHs[k] || gs.panelH} min={20} max={600} step={4} width={62} onCommit={(h) => setH(k, h)} /><span style={{ fontSize: 11, color: C.muted }}>px</span>
+                    <NumInput testid={'f07-pane-h-' + k} value={gs.panelHs[k] || PANE_H[k] || gs.panelH} min={20} max={600} step={4} width={62} onCommit={(h) => setH(k, h)} /><span style={{ fontSize: 11, color: C.muted }}>px</span>
                   </> : null}
                 </div>
               );

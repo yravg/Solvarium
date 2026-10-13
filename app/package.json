@@ -236,6 +236,8 @@
     "test:pl4-gantt": "node scripts/test-pl4-gantt.mjs",
     "test:pl5-gantt": "node scripts/test-pl5-gantt.mjs",
     "test:gantt-lowerpanes": "node scripts/test-gantt-lowerpanes.mjs",
+    "test:gantt-views": "node scripts/test-gantt-views.mjs",
+    "test:gantt-views-ui": "node scripts/test-gantt-views-ui.mjs",
     "test:audit1-gaps": "node scripts/test-audit1-gaps.mjs",
     "test:window-commands": "node scripts/test-window-commands.mjs",
     "test:pl5-inspect": "node scripts/test-pl5-inspect.mjs",
