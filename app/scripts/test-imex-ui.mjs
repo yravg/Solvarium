@@ -84,6 +84,42 @@ try {
     ok(names.length === n && name.test(names[0]), id + ': ' + n + ' file(s) downloaded', names.join());
   }
   ok(/stand-in|Stand-in/.test(await text('f42-sample-finmat')), 'the FinMat card says it is a stand-in', await text('f42-sample-finmat'));
+
+  console.log('I-08 F36 comparison: category rail and per-row books');
+  await openWin('F36');
+  const mk = await pg.evaluate(async () => {
+    const a = window.__wsApp, p = await a.projApi.createProject({ from_template: 'demo-riv', code: 'DEMO-RIV', cutoff_date: '2024-07-15' });
+    await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === p.id), p.cutoffs[0].id);
+    await new Promise(r => setTimeout(r, 400));
+    const api = window.__wsApi, pr = api.project(), { normalizeModel } = await import('/src/workspace/logic/costModel.js');
+    const m = normalizeModel(undefined, pr), gone = m.components[0].code; // the compared version must have SAVED its F32 for Create to read it
+    api.commit({ ...pr, ext: { ...(pr.ext || {}), F32: m } }, 'F32 saved');
+    await a.projSaveVersion((a.projActive()).cutoff.id); // Update 2 holds every component
+    const p2 = api.project();
+    api.commit({ ...p2, activities: p2.activities.map(x => (x.id === 'A4' ? { ...x, dur: x.dur + 4 } : x)), ext: { ...(p2.ext || {}), F23: { baseline: { code: 'DEMO-RIV', version: '2', storage: 'local' } }, F32: { ...m, components: m.components.slice(1) } } }, 'A4 +4, one component fewer');
+    return { gone };
+  });
+  await pg.waitForSelector(T('f36-table'), { timeout: 20000 });
+  ok(await pg.isVisible(T('f36-rail')), 'the category rail is shown beside the table');
+  ok(await pg.locator(T('f36-rail') + ' .imx-catrow').count() >= 10, 'the rail lists every category');
+  ok(await pg.isVisible(T('f36-cat-box-costs')) && /NEW/.test(await text('f36-cat-costs')), 'a new category carries the NEW chip');
+  ok(await pg.isDisabled(T('f36-cat-box-rollup')), 'an always-compared category has a disabled box');
+  const n0 = +(await text('f36-cat-n-inputs'));
+  ok(n0 >= 1 && /Original duration/.test(await text('f36-table')), 'inputs: the A4 duration change is counted and listed (' + n0 + ')');
+  await pg.click(T('f36-cat-box-inputs')); await pg.waitForTimeout(400);
+  ok(await text('f36-cat-n-inputs') === '—' && !/Original duration/.test(await text('f36-table')), 'unticking a category drops its count and its rows');
+  await pg.click(T('f36-cat-box-inputs')); await pg.waitForTimeout(400);
+  ok(+(await text('f36-cat-n-inputs')) === n0 && /Original duration/.test(await text('f36-table')), 'ticking it again restores them');
+  await pg.click(T('f36-cat-inputs')); await pg.waitForTimeout(250);
+  ok(await pg.getAttribute(T('f36-cat-inputs'), 'aria-pressed') === 'true' && await pg.locator('[data-testid^="f36-row-"]:not([data-testid="f36-row-inputs"])').count() === 0, 'clicking a name narrows the table to that category');
+  await pg.click(T('f36-cat-all'));
+  await pg.click(T('f36-create-opt')); await pg.waitForSelector(T('f36-book-rows'), { timeout: 10000 });
+  ok(await pg.isVisible(T('f36-book-components:' + mk.gone)), 'the create option lists the component only the compared version has');
+  await pg.uncheck(T('f36-book-box-components:' + mk.gone), { force: true });
+  ok(!(await text('f36-create-n')).includes(mk.gone), 'an unticked row leaves the create summary');
+  await pg.check(T('f36-book-box-components:' + mk.gone), { force: true });
+  await pg.click(T('f36-create-go')); await pg.waitForSelector(T('f36-ok'), { timeout: 10000 });
+  ok(await pg.evaluate((c) => window.__wsApp.project.ext.F32.components.some(x => x.code === c), mk.gone), 'Create adds the ticked row to the open project');
 } catch (e) {
   console.log('  ✗ ' + (e && e.message ? e.message.split('\n')[0] : e)); fails++;
 }
