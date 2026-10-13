@@ -143,18 +143,20 @@ export default function F12Window({ api, props }) {
             {fmt === 'ics' ? (
               <>
                 <div className="c7-note">{t('f12_ics_n')}</div>
-                <div className="c7-row" data-testid="f12-ics-res">{res.map(r => <label key={r.id} className="c7-check"><input type="checkbox" checked={pick.includes(r.id)} onChange={e => setO({ resources: e.target.checked ? [...pick, r.id] : pick.filter(x => x !== r.id) })} data-testid={'f12-ics-' + r.id} />{r.id} {r.name}</label>)}</div>
+                <div className="c7-row"><label className="c7-lab">{t('f12_ics_scope')}<select value={o.scope} onChange={e => setO({ scope: e.target.value })} data-testid="f12-ics-scope"><option value="resources">{t('f12_ics_scope_res')}</option><option value="activities">{t('f12_ics_scope_act')}</option></select></label>
+                  {o.scope === 'activities' ? <label className="c7-lab">{t('f12_ics_prodid')}<select value={o.prodid} onChange={e => setO({ prodid: e.target.value })} data-testid="f12-ics-prodid"><option value="solvarium">Solvarium</option><option value="spider">Spider Project</option></select></label> : null}</div>
+                {o.scope === 'activities' ? null : <div className="c7-row" data-testid="f12-ics-res">{res.map(r => <label key={r.id} className="c7-check"><input type="checkbox" checked={pick.includes(r.id)} onChange={e => setO({ resources: e.target.checked ? [...pick, r.id] : pick.filter(x => x !== r.id) })} data-testid={'f12-ics-' + r.id} />{r.id} {r.name}</label>)}</div>}
                 <div className="c7-row">
                   <label className="c7-lab">{t('f12_from')}<input type="date" value={o.from || ctx.startISO} onChange={e => setO({ from: e.target.value })} data-testid="f12-ics-from" /></label>
                   <label className="c7-lab">{t('f12_to')}<input type="date" value={o.to || ''} onChange={e => setO({ to: e.target.value || null })} data-testid="f12-ics-to" /></label>
                   <label className="c7-lab">{t('f12_tz')}<input type="text" placeholder="Asia/Jakarta" value={o.tz} onChange={e => setO({ tz: e.target.value })} data-testid="f12-ics-tz" /></label>
                 </div>
                 <div className="c7-row"><label className="c7-lab">{t('f12_ics_dates')}<select value={o.dates} onChange={e => setO({ dates: e.target.value })} data-testid="f12-ics-dates"><option value="auto">{t('f12_dates_auto')}</option><option value="cpm">{t('f12_dates_cpm')}</option><option value="levelled" disabled={!hasLev}>{t('f12_dates_lev')}{hasLev ? '' : ' (' + t('f12_dates_nolev') + ')'}</option></select></label></div>
-                <Check checked={o.zip} onChange={v => setO({ zip: v })} label={t('f12_ics_zip')} testid="f12-ics-zip" />
-                <IcsPreview rows={pick.length ? icsPreview(ctx, pick[0], { from: o.from || ctx.startISO, to: o.to, sched: icsSched(ctx, o.dates) }) : []} name={(res.find(r => r.id === pick[0]) || {}).name || pick[0]} t={t} />
+                {o.scope === 'activities' ? null : <Check checked={o.zip} onChange={v => setO({ zip: v })} label={t('f12_ics_zip')} testid="f12-ics-zip" />}
+                {o.scope === 'activities' ? null : <IcsPreview rows={pick.length ? icsPreview(ctx, pick[0], { from: o.from || ctx.startISO, to: o.to, sched: icsSched(ctx, o.dates) }) : []} name={(res.find(r => r.id === pick[0]) || {}).name || pick[0]} t={t} />}
               </>
             ) : null}
-            {fmt === 'html' && o.scope !== 'table' ? <div className="c7-note">{t('f12_html_n')}</div> : null}
+            {fmt === 'html' && o.scope !== 'table' ? <><div className="c7-note">{t('f12_html_n')}</div><Check checked={o.interactive} onChange={v => setO({ interactive: v })} label={t('f12_html_interactive')} sub={t('f12_html_interactive_sub')} testid="f12-html-interactive" /></> : null}
           </Sec>
 
           <Sec title={t('f12_report')} kind={report.errors.length ? 'bad' : report.warnings.length || report.lost.length ? 'warn' : 'good'} testid="f12-report" right={<Chip kind={report.ok ? 'good' : 'bad'} testid="f12-status">{report.ok ? (report.warnings.length ? t('f12_ok_warn', { n: report.warnings.length }) : t('f12_ok')) : t('f12_errors', { n: report.errors.length })}</Chip>}>
