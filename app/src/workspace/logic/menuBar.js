@@ -73,7 +73,7 @@ export function buildMenuBar(ctx) {
       sep(m.feature('F10')), m.feature('F44'), m.feature('F25'),
     ],
     risk: [m.tab('risk', t('ws.bar.risk_view')), sep(m.feature('F43')), m.feature('F66'), m.feature('F60'), m.feature('F63'), m.feature('F61')],
-    reports: [m.tab('reports', t('ws.bar.reports_view')), sep(m.feature('F47')), m.feature('F55'), m.feature('F72'), m.feature('F53'), m.feature('F46')],
+    reports: [m.tab('reports', t('ws.bar.reports_view')), sep(m.feature('F47')), m.feature('F99'), m.feature('F55'), m.feature('F72'), m.feature('F53'), m.feature('F46')],
     compare: [m.feature('F36'), m.feature('F62'), m.feature('F54')],
     view: [
       { key: 'pw', label: t('ws.view.project_window'), hint: 'F2', act: { do: 'open', id: 'U01' } },

@@ -758,6 +758,15 @@ export const CATALOG = [
   "cluster": "pl10"
  },
  {
+  "id": "F99",
+  "name": "General Report: the spend report builder, controls to script lines, preview and export",
+  "short": "General Report",
+  "category": "compare",
+  "tier": 3,
+  "stories": 0,
+  "cluster": "ui-s"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",
