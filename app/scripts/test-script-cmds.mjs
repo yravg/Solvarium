@@ -329,6 +329,7 @@ await t('PROJSETSCHED: PRIORPHASE, PRIOROPER, MINPARALL, PREVVER reach the Spide
   ok(none.r.exit === 1 && /PRIORPHASE/.test(msg(none.r)) && none.run.links[0].pred === 'B', 'no phase has a priority: the run says so and levels as usual');
   const op = levelled(spSess(true), 'PROJSETSCHED (PRIOROPER : Y, MINPARALL : Y);');
   eq([op.run.options.priorityModel, op.run.options.minimizeParallel], [{ first: true }, undefined], 'PRIOROPER : Y is priorityModel.first (as the F18 box); MINPARALL : Y does not sequence work (probes RSC09 Y and RSC23 N both run variable work in parallel)');
+  ok(op.r.exit === 1 && /MINPARALL : Y is not applied/.test(msg(op.r)) && /F18/.test(msg(op.r)), 'MINPARALL : Y on the Spider profile: the run says it is not applied and names the F18 option');
   // PREVVER: the order of the previous levelling is kept, although the options now say B first
   const s = spSess(true, phased);
   s.run('PROJSETSCHED (PRIORPHASE : Y);\nPROJCALCSCHEDRES ();');
