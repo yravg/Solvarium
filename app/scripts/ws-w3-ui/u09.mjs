@@ -116,9 +116,8 @@ export default async function u09(h) {
   await pg.waitForFunction(() => !document.documentElement.classList.contains('ws-focus'));
   ok(true, 'Ctrl+Alt+F toggles focus mode; the pill has an Exit button');
   await pg.keyboard.press('F11');
-  await pg.waitForFunction(() => document.documentElement.classList.contains('ws-focus'));
-  await pg.keyboard.press('Escape');
-  ok(true, 'F11 enters focus mode where the page receives it');
+  await pg.waitForTimeout(300);
+  ok(!(await pg.evaluate(() => document.documentElement.classList.contains('ws-focus'))), 'F11 is the Main window command now (APP-004); focus mode keeps Ctrl+Alt+F');
   // the palette reaches the presets
   await pg.keyboard.press('Control+k');
   await pg.fill(T('wq-palette-input'), 'preset cost');
