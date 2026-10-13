@@ -42,7 +42,7 @@ const pick = (all, one, v) => (v === 'all' ? [all + ' ();'] : Array.isArray(v) &
 export function scriptLines(def, project) {
   // options at their default are left out, so a report that uses none of the new ones keeps the script it always had
   const o = ['PERIOD : ' + def.unit, ...(def.range ? ['FROMTO : Y', ...(def.from ? ['DATEFROM : ' + def.from] : []), ...(def.to ? ['DATETO : ' + def.to] : [])] : []), 'CUMULATIVE : ' + yn(def.cumulative),
-    ...(def.actual ? [] : ['ACTUAL : N']), ...(def.plan ? [] : ['PLAN : N']), ...(def.userFields ? ['USERFIELDS : Y'] : []), 'DELBLANKROW : ' + yn(def.delBlankRow), 'DELBLANKCOL : ' + yn(def.delBlankCol)];
+    ...(def.actual ? [] : ['ACTUAL : N']), ...(def.plan ? [] : ['PLAN : N']), ...(def.userFields && ((project && project.ext && project.ext.F49 && project.ext.F49.fields) || []).some(f => f.type === 'number') ? ['USERFIELDS : Y'] : []), 'DELBLANKROW : ' + yn(def.delBlankRow), 'DELBLANKCOL : ' + yn(def.delBlankCol)];
   const L = ['PROJSETSPENDREPRESET ();', 'PROJSETSPENDREP (' + o.join(', ') + ');',
     ...pick('PROJSETSPENDREPMATALL', 'PROJSETSPENDREPMAT', def.mats), ...pick('PROJSETSPENDREPCOSTALL', 'PROJSETSPENDREPCOST', def.costs)];
   if (def.common.length) L.push('PROJSETSPENDREPCOMMON (' + COMMON_FIELDS.filter(f => def.common.includes(f)).join(', ') + ');');
