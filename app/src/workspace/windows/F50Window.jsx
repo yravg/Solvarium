@@ -3,9 +3,11 @@
 // with the parity status. Every rule: logic/locale.js. The language itself is i18n setLocale; the date order is project.ext.F50 (undo); keys are api.prefs('F50').
 import React from 'react';
 import * as E from '../../engine/engine.js';
-import { LOCALES, LOADERS, loadTable, setLocale, useLocale } from '../../i18n/index.js';
+import { LOCALES, LOADERS, TABLES, loadTable, setLocale, useLocale } from '../../i18n/index.js';
 import * as L from '../logic/locale.js';
-import { useAppRev, Chip, Btn, Sec, Radio, Num, usePref, tp } from './c12kit.jsx';
+import { signedCodes } from '../logic/transReview.js';
+import F50Review from './F50Review.jsx';
+import { useAppRev, Chip, Btn, Sec, Radio, Num, Tabs, usePref, tp } from './c12kit.jsx';
 
 const mono = { fontFamily: 'var(--font-mono, monospace)', fontSize: 11.5 };
 const DAY = 86400000;
@@ -17,8 +19,10 @@ export default function F50Window({ api, close }) {
   const project = api.project(), ext = project.ext || {};
   const [keys, setKeys] = usePref(api, 'F50', 'hotkeys', {});
   const [amount, setAmount] = React.useState(1234.56);
+  const [tab, setTab] = React.useState('lang');
+  const [review, setReview] = usePref(api, 'F50', 'review', {}), [signed, setSigned] = usePref(api, 'F50', 'signed', []);   // A-03: decisions per locale, locales marked reviewed
   React.useEffect(() => { Object.keys(LOADERS).forEach(c => loadTable(c)); }, []);   // the machine-draft tables load so each coverage is measured, not assumed
-  const cov = L.coverageRows();
+  const cov = L.coverageRows(TABLES, signedCodes(TABLES, review, signed));
   const V = L.validateHotkeys(keys);
   const order = L.orderOf(project);
   const setOrder = (v) => { api.setExt('F50', L.orderPatch(ext.F50, v === 'lang' ? null : v), t('ws.c12.f50_ord_commit')); if (api.app.forceUpdate) api.app.forceUpdate(); };
@@ -42,7 +46,8 @@ export default function F50Window({ api, close }) {
       <div className="c4-head"><span className="c4-title">{t('ws.c12.f50_title')}</span><span className="c4-sub">{t('ws.c12.f50_sub')}</span><span className="c4-grow" />
         <Btn data-testid="f50-reset" disabled={ro || (!Object.keys(keys || {}).length && !order)} onClick={resetAll} {...tp(api, 'f50.reset')}>{t('ws.c12.f50_reset')}</Btn>
         {close ? <Btn data-testid="f50-close" onClick={close} {...tp(api, 'f50.close')}>{t('ws.c12.f50_close')}</Btn> : null}</div>
-      <div className="c4-body">
+      <Tabs tabs={[{ v: 'lang', label: t('ws.uia.a3_tab_lang') }, { v: 'review', label: <>{t('ws.uia.a3_tab')} <Chip kind="na">{t('ws.uia.a3_new')}</Chip></> }]} value={tab} onChange={setTab} />
+      {tab === 'review' ? <div className="c4-body"><F50Review api={api} ro={ro} review={review} setReview={setReview} signed={signed} setSigned={setSigned} /></div> : <div className="c4-body">
         <div className="c4-note" data-testid="f50-summary" {...tp(api, 'f50.summary')}>{t('ws.c12.f50_summary', { os: sum.os, ui: (LOCALES.find(l => l.code === sum.ui) || { name: sum.ui }).name, order: sum.order === 'lang' ? t('ws.c12.f50_ord_follow') : sum.order + ' (' + sum.sample + ')' })}</div>
         <Sec title={t('ws.c12.f50_lang_title')} testid="f50-lang" right={<>
           <Btn data-testid="f50-keys-spider" onClick={() => { const n = { ...L.SPIDER_ANALOGUE }; setKeys(n); L.installHotkeys(); }} {...tp(api, 'f50.keys_spider')}>{t('ws.c12.f50_keys_spider')}</Btn>
@@ -125,7 +130,7 @@ export default function F50Window({ api, close }) {
                 <td><Chip kind={g.ok === true ? 'good' : g.ok === false ? 'bad' : 'na'}>{g.ok === true ? t('ws.c12.f50_gate_pass') : g.ok === false ? t('ws.c12.f50_gate_fail') : t('ws.c12.f50_gate_ci')}</Chip></td></tr>))}</tbody></table>
           <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.c12.f50_par_cmd')}</div>
         </Sec>
-      </div>
+      </div>}
     </div>
   );
 }

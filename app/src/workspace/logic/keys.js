@@ -139,7 +139,7 @@ export const effectiveKeys = (cmd, keymap) => {
 // combo -> the commands bound to it (after the user's remaps). A command listed twice for the same combo counts once.
 export function bindingIndex(commands, keymap) {
   const idx = new Map();
-  for (const c of commands) for (const k of effectiveKeys(c, keymap)) {
+  for (const c of commands) for (const k of (c.status === 'na' && !c.run ? [] : effectiveKeys(c, keymap))) { // a not-available command holds no key: a user binding of its Spider key (Alt+X) is free
     const l = idx.get(k) || [];
     if (!l.includes(c)) l.push(c);
     idx.set(k, l);
