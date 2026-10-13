@@ -1,0 +1,2 @@
+Code	Name	Notes	RespStruct	f_IncNewObjectsAuto	FieldCodes	StructCode	f_FilterCode	f_UseFilter	f_UseHier	f_HierDelimiter	UpdateNameGroups	SkipBlankValues	Sort	f_FilterDescr	f_FilterType	f_CopyStructCode	f_RowColor	f_FontColor	f_UniId
+struct_main	Structure Main		Yes	Yes				No	No		No	No	No						21

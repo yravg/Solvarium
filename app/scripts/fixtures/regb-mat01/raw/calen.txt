@@ -1,0 +1,2 @@
+Code	Name	MeanWorkDay	WorkDays	WorkHours	Main	Folder	Notes	WeekCode	WeekName	Mon	Tue	Wed	Thu	Fri	Sat	Sun	ContentNames	ContentCodes	Type	f_CompStatus	f_CompStatusCompared	f_RowColor	f_FontColor	f_UniId
+1	Std 5x8 (08-12,13-17)	8	5	40	Main			w1	Std 5x8 (08-12,13-17)	8	8	8	8	8										57

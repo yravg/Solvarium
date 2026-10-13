@@ -229,11 +229,19 @@ export function newPhase(project, { at, below = false, name = 'New phase' }) {
 export function renamePhase(project, path, name) {
   const nm = String(name || '').trim();
   if (!nm || nm.includes('/')) return { error: 'a phase name is not empty and has no /' };
-  const to = parentPath(path) ? parentPath(path) + SEP + nm : nm;
+  return relocate(project, path, parentPath(path) ? parentPath(path) + SEP + nm : nm);
+}
+// a phase and everything under it takes a new path (rename or move); its codes stay, they are the node's identity
+function relocate(project, path, to) {
   if (to !== path && allPaths(project).includes(to)) return { error: 'a phase ' + to + ' exists' };
   const codes = wbsCodes(project);
   const p = setWbs(project, a => renamePrefix(a.wbs, path, to));
   return finalize(project, withExt(p, { codes: rekey(codes, path, to), empty: (ext(project).empty || []).map(e => renamePrefix(e, path, to)) }));
+}
+// move a phase under `parent` ('' = the top level)
+export function movePhase(project, path, parent) {
+  if (parent === path || parent.startsWith(path + SEP)) return { error: 'phase ' + path + ' cannot move inside itself' };
+  return relocate(project, path, (parent ? parent + SEP : '') + leafName(path));
 }
 export function moveActivities(project, ids, path) {
   if (path && !allPaths(project).includes(path)) return { error: 'no phase ' + path };

@@ -1,0 +1,2 @@
+StructCode	ObjCode	ParentCode
+struct_main	R	Project1

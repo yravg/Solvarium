@@ -1,0 +1,3 @@
+Code	Name	MeanWorkDay	WorkDays	WorkHours	Folder	Notes	Mon	Tue	Wed	Thu	Fri	Sat	Sun	f_CompStatus	f_CompStatusCompared	f_RowColor	f_FontColor	f_UniId
+0	Blank																	55
+w1	Std 5x8 (08-12,13-17)	8	5	40			8	8	8	8	8							56

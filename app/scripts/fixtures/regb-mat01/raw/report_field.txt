@@ -1,0 +1,21 @@
+RepCode	ObjType	FieldCode	Width	f_ColumnPlace
+TotalCost	O	Code	105	Left part
+TotalCost	O	Name	300	Left part
+AllCostComponents	O	Code	105	Left part
+AllCostComponents	O	Name	300	Left part
+AllMaterials	O	Code	105	Left part
+AllMaterials	O	Name	300	Left part
+AllResourcesQuantity	O	Code	105	Left part
+AllResourcesQuantity	O	Name	300	Left part
+AllResourceHours	O	Code	105	Left part
+AllResourceHours	O	Name	300	Left part
+ResourcesOverLoad	O	Code	105	Left part
+ResourcesOverLoad	O	Name	300	Left part
+ResourcesAvailability	O	Code	105	Left part
+ResourcesAvailability	O	Name	300	Left part
+ks6	O	Code	105	Left part
+ks6	O	Name	300	Left part
+ks3	O	Code	105	Left part
+ks3	O	Name	300	Left part
+ks2	O	Code	105	Left part
+ks2	O	Name	300	Left part
