@@ -9,6 +9,9 @@ const S = {
   'ws.gt.acwp_cv': ['CV {cv} · CPI {cpi}', 'CV {cv} · CPI {cpi}'],
   'ws.gt.acwp_over': ['Over budget at {date}', 'Melebihi anggaran pada {date}'],
   'ws.gt.acwp_open': ['Open Performance Input', 'Buka Input Kinerja'],
+  // G-06 Phase comment count (Gantt option phaseComments, Rows tab of the settings panel and F07)
+  'ws.f07.phase_comments': ['Comment count on phase rows', 'Jumlah komentar pada baris fase'],
+  'ws.f07.phase_comments_hint': ['Shows how many team comments each WBS phase has, when signed in to an organisation. Off by default.', 'Menampilkan jumlah komentar tim pada tiap fase WBS, saat masuk ke organisasi. Mati secara bawaan.'],
   // G-02 Interruptions (One bar / Pieces / Detailed)
   'ws.gt.intr_label': ['Interruptions', 'Interupsi'],
   'ws.gt.intr_bar': ['One bar', 'Satu batang'],

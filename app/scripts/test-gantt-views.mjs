@@ -11,6 +11,7 @@ import { stageCheck, interruptionsAvailable, interruptGeometry, interruptItems, 
 import { PANELS, PANE_H, INTERRUPT_MODES, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } from '../src/workspace/logic/zoneEdit.js';
 import { phaseInfo, oldServerRefusal, targetOf, commentCounts } from '../src/workspace/logic/collab.js';
+import shell from '../src/i18n/ws/index.js';
 import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, SPIDER_ASSUMED, spiderPresetOf, spiderSourceOf, legendSchemeOf, paletteOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider } from '../src/workspace/logic/ganttPanes.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -188,6 +189,7 @@ console.log('G-06 phase comments');
   eq(commentCounts(null), {}, 'no rows, no counts');
   const gt = read('views/GanttTab.jsx');
   ok(/data-testid="gantt-phase-comments"/.test(gt) && /usePhaseComments/.test(gt), 'a Gantt phase row shows its comment count and opens the thread');
+  ok(!!shell.en['ws.f07.phase_comments'] && !!shell.id['ws.f07.phase_comments_hint'], 'the Gantt settings panel reads the phase comment strings from the shell bundle (the F07 window chunk is not loaded then)');
   const w = read('workspace/windows/F74Team.jsx');
   ok(/disabled=\{k === 'phase' && !phases\.length\}/.test(w) && /f74-com-foot/.test(w) && /oldServerRefusal/.test(w), 'Team: phase option off without a WBS, footer, older-server sentence');
 }

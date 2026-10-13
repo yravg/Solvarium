@@ -165,7 +165,7 @@ function builtins() {
   }));
   const wbsLevelsSel = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => mk({
     id: 'wbs-level-sel-' + n, group: 'rows', labelOf: () => label('wbs-level-sel', { n }), spiderRow: 38,
-    run: (app) => { goTab(app, 'gantt'); app.gtCollapseCmd({ level: n, selected: true }); }, enabled: needProject, // the F39 command: level N for the selected phase only
+    run: (app) => { goTab(app, 'gantt'); app.gtCollapseCmd({ level: n, selected: true }); }, enabled: needProject, onlyTab: 'gantt', // the F39 command: level N for the selected phase only; the key works on the Gantt only (elsewhere Shift+Alt+1..7 still open the header groups)
   }));
   return [
     // File

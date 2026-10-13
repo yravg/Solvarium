@@ -1858,3 +1858,6 @@ ASSUMED: the seven non-hammock Spider legend colours (normal #2F67B0, critical #
 Open: the real Spider hex values for those seven colours (read them from a Spider screenshot or file when available and replace `SPIDER_ASSUMED`).
 
 Toggles and defaults: `legendScheme` solvarium, `phaseComments` off, hotkey scheme solvarium.
+
+### 2026-10-14, rev-gnt (review of fin-gnt)
+Fixed: the phase comment strings (`ws.f07.phase_comments*`) moved from ugw.js (F07 window chunk) to ugg.js (shell bundle) because the Gantt settings panel showed raw keys until F07 had been opened; the Spider hotkey scheme no longer takes Shift+Alt+1..7 from the header-group keys off the Gantt (command flag `onlyTab: 'gantt'`, honoured by QuickCore); importing a keymap file without a scheme returns to Solvarium. Open for the owner: G-06 `phaseComments` defaults OFF, today (final5b) the count shows whenever the user is signed in to an organisation; set DEFAULT_SETTINGS.phaseComments to true if that must stay. `ws.f07.pane_trendscen / pane_trendprob / panelMat*` strings used by state/ganttLayouts.js are still only in the lazy ugw.js (same raw-key risk, not touched).
