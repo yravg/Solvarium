@@ -5,6 +5,8 @@ import { analyze, loadImport, restoreAppState, MAP_FIELDS, errorCount, fileCheck
 import { saveLearned, loadLearned, exportLearned } from '../../io/xlsxAiMap.js';
 import { excelGrid, setHeaderTarget } from '../logic/importMapping.js';
 import { tieOpenEnds, repairProject } from '../logic/importRepair.js';
+import F16Text from './F16Text.jsx';
+import { tipProps } from './c10kit.jsx';
 import { useT, Chip, Btn, Sec, Check, Kpi, Findings, DropZone, download } from './c07kit.jsx';
 
 const KIND_CHIP = { XER: 'good', P6XML: 'good', MSPXML: 'info', SPJ: 'warn', JSONT: 'warn', XLSX: 'info', TSV: 'warn', SM: 'na' };
@@ -20,6 +22,7 @@ export default function F16Window({ api }) {
   const [saved, setSaved] = React.useState(false);
   const [open, setOpen] = React.useState({});
   const [ack, setAck] = React.useState(false);
+  const [textOpen, setTextOpen] = React.useState(false); // I-03: the Import from text dialog
   const [asProject, setAsProject] = React.useState(false);
   const [showAll, setShowAll] = React.useState(false);
   const [repair, setRepair] = React.useState(null); // null = offered, 'applied' | 'kept'
@@ -50,11 +53,13 @@ export default function F16Window({ api }) {
 
   return (
     <div className="c7" data-testid="f16">
+      {textOpen ? <F16Text api={api} onClose={() => setTextOpen(false)} /> : null}
       <div className="c7-head"><span className="c7-title">{t('f16_title')}</span>
         <div className="c7-steps" role="tablist" data-testid="f16-steps">
           {[[1, t('f16_s1')], [2, t('f16_s2')], [3, t('f16_s3')]].map(([n, l]) => <button key={n} type="button" role="tab" className="c7-step" aria-selected={step === n} disabled={!files || (n === 3 && !(A && A.ok))} onClick={() => setStep(n)} data-testid={'f16-step-' + n}>{n} · {l}</button>)}
         </div>
         <span className="c7-grow" />{A && A.ok ? <Chip kind={KIND_CHIP[A.kind] || 'na'} testid="f16-kind">{A.label}</Chip> : null}
+        <Btn onClick={() => setTextOpen(true)} data-testid="f16-text-open" {...tipProps('ws.imx.tip_tx_open')}>{api.t('ws.imx.tx_open')}</Btn>
         <Btn onClick={cancel} data-testid="f16-cancel">{t('f16_cancel')}</Btn></div>
       <div className="c7-body">
         <DropZone onFiles={onFiles} label={files ? t('f16_replace') : t('f16_drop')} accept=".xer,.xml,.p6xml,.json,.xlsx,.xlsm,.sm,.txt,.tsv,.zip,.exe" testid="f16-drop" />
