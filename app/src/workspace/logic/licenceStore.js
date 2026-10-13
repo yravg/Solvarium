@@ -4,13 +4,13 @@
 // and the accepted key kept per device (airl.licence.v1). Editions apply on this device: the page can be edited by its user, so this is the vendor's
 // seal on who may switch a paid edition on, not tamper-proof access control (the hosted server is where entitlements are enforced).
 // ASSUMED: the machine ID is a random per-device value 'SV-XXXX-XXXX' kept in this browser's storage (the engine takes "whatever string the caller derives");
-// the request file is a small JSON the vendor reads; an expired key leaves the edition unchanged until a new key is activated (mock E-02, owner decision open);
+// the request file is a small JSON the vendor reads; what an expired key does is the `onExpiry` option of the edition record (editions.js effectiveEdition; default 'keep' = the edition stays until a new key is activated);
 // Remove licence returns the edition to 'open' (the default; mock E-01 asks the owner: Open or Free).
 import { verifyLicence } from './licenceKey.js';
-import { writeEdition } from './editions.js';
+import { writeEdition, LICENCE_KEY } from './editions.js';
 import { bestEffort } from '../../util/safe.js';
 
-export const KEY = 'airl.licence.v1', MACHINE_KEY = 'airl.machine.v1';
+export const KEY = LICENCE_KEY, MACHINE_KEY = 'airl.machine.v1';
 export const FALLBACK_EDITION = 'open';
 const DAY = 86400000;
 const HEX = '0123456789ABCDEF';
