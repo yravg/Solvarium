@@ -146,5 +146,20 @@ t('late dates behind a resource order: 1-unit chain and a 3-unit resource', () =
   eq(d.late('X') + ' | ' + d.late('Y2'), '2024-01-03 08:00 > 2024-01-03 17:00 tf 16 | 2024-01-02 08:00 > 2024-01-02 17:00 tf 0', 'Y2 is critical (Z behind it); X (3 units) needs no link to it: the resource-feasible late slot is Wed, beside nothing (ASSUMED, 1km_road.002 rsc_adv_alapstart: Spider has no resource link)');
 });
 
+// ---- 9. 1km_road.002 rsc_adv_alapstart (opts.parallel = the MINPARALL Y runs; ASSUMED, one sample each, the default list is untouched)
+t('parallel: of several resources that block together the first in the demand order is the delay reason (rds: wrk, not bl1); the default names the scarcest', () => {
+  const spj = build({ acts: [act('A', 8), act('B', 8)], assigns: [asg('A', 'RY', 100, 5), asg('A', 'RX'), asg('B', 'RY', 100, 5), asg('B', 'RX')] });
+  spj.resources.push({ Code: 'RY', Name: 'RY', Number: '8', Calen: 'CAL' });
+  const named = (o) => level(spj, o).r.delay[1].resource;
+  eq(named({ parallel: true }), 'RY', 'parallel: RY (8 units, first in the demand order)');
+  eq(named({}), 'RX', 'default: RX (1 unit, the scarcest)');
+});
+t('parallel: an Active activity keeps the link its actual start breaks as the delay driver (pnd: drl SS); the default names none', () => {
+  const spj = build({ acts: [act('P', 8, { FactStart: '01/01/24  08:00:00' }), act('Q', 8, { FactStart: '01/01/24  08:00:00' })], links: [{ ...link('P', 'Q'), TypeSF: 'Start-Start', Lag: '8' }], assigns: [] }); // Q started with P, its SS 8 h link says later
+  const drv = (o) => { const d = level(spj, o).r.delay[1]; return d && d.driver ? d.driver.pred + ' ' + d.driver.type : 'none'; };
+  eq(drv({ parallel: true }), 'P SS', 'parallel: P SS');
+  eq(drv({}), 'none', 'default: none');
+});
+
 console.log(fails ? `\nFAIL ${fails} check(s)` : '\nprobe-rscB suite passed');
 process.exit(fails ? 1 : 0);
