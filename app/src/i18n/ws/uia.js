@@ -43,6 +43,8 @@ const S = {
   'ws.uia.a1_pair_muted': ['Muted on card', 'Redup pada kartu'],
   'ws.uia.a1_pair_muted_panel': ['Muted on panel', 'Redup pada panel'],
   'ws.uia.a1_pair_muted_card2': ['Muted on card 2', 'Redup pada kartu 2'],
+  'ws.uia.a1_pair_text_track': ['Text on progress track', 'Teks pada lintasan progres'],
+  'ws.uia.a1_pair_muted_track': ['Muted on progress track', 'Redup pada lintasan progres'],
   'ws.uia.a1_pair_dim': ['Dim on panel', 'Pudar pada panel'],
   'ws.uia.a1_pair_dim_card': ['Dim on card', 'Pudar pada kartu'],
   'ws.uia.a1_pair_critical': ['Critical (accent text) on panel', 'Kritis (teks aksen) pada panel'],
