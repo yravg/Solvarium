@@ -27,7 +27,7 @@ import { switchState } from './switches.js';
 import { evaCompute } from './eva.js';
 import { setUserField, setRole, ROLES as USER_ROLES } from './access.js';
 import { analyseProject } from './financeCommands.js';
-import { percentiles } from '../../analysis/risk/sensitivity.js';
+import { percentiles, probBy } from '../../analysis/risk/sensitivity.js';
 
 export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials', 'materialSets', 'users', 'project'];
 const COST_VIEWS = ['costComponents', 'costCentres', 'materials', 'materialSets'];
@@ -35,7 +35,7 @@ const COST_VIEWS = ['costComponents', 'costCentres', 'materials', 'materialSets'
 const orgOf = (project) => { const o = project.ext && project.ext.F74 && project.ext.F74.org; return o && Array.isArray(o.users) ? o : null; };
 const isAdminBy = (org, by) => !!by && org.users.some(u => u && (u.id === by || u.email === by) && u.role === 'admin');
 const USER_FLAGS = ['notify', 'sendWhole', 'remote', 'openPortfolio'], USER_PRIVATE = ['email', 'addressIn', 'addressOut', 'notes'];
-export const GROUPS = ['primary', 'assign', 'materials', 'reserves', 'investment', 'eva', 'risk', 'other', 'user'];
+export const GROUPS = ['primary', 'assign', 'materials', 'reserves', 'mc', 'investment', 'eva', 'risk', 'other', 'user'];
 export const EXP_MODS = ['plan', 'remaining', 'actual', 'cumulative', 'fixed', 'perHour', 'perVolume', 'profile'];
 export const CMP_MODS = ['current', 'baseline', 'compared', 'difference'];
 // the first three are the three-point values; the last five are Spider's Select-fields risk modifiers (PRD 12.1). All need a Monte Carlo run (modAvailability.risk): names only.
@@ -109,8 +109,11 @@ function cmpDay(p, a, cur, kind, mod, ctx) {
 
 // F23 / ACT-002: the Spider `oper` fields (PRD 5.3) that the day grid or the Spider source holds, read-only here (written in F01 / F04 / F69).
 // Model first (the day-grid flag), then the Spider source row; a project with neither reads No / blank.
-const p80Cache = new WeakMap(); // a Monte Carlo result -> its P80 finish per tracked activity (sorting 5000 iterations once, not per cell)
-const p80Of = (risk, k) => { let m = p80Cache.get(risk); if (!m) p80Cache.set(risk, m = new Map()); if (!m.has(k)) m.set(k, percentiles(risk, k)[80]); return m.get(k); };
+const pctCache = new WeakMap(); // a Monte Carlo result -> its finish percentiles per tracked activity (sorting 5000 iterations once, not per cell)
+const pctsOf = (risk, k) => { let m = pctCache.get(risk); if (!m) pctCache.set(risk, m = new Map()); if (!m.has(k)) m.set(k, percentiles(risk, k)); return m.get(k); };
+const p80Of = (risk, k) => pctsOf(risk, k)[80];
+/** T-03 "Risk modifier values" of the chooser: one row per risk of the Monte Carlo run, shown with its name in brackets. ASSUMED: the value is the probability of the risk, "+12.0 % (R1)"; Spider's own format is not documented. */
+export const riskModifierValues = (risk) => (risk && Array.isArray(risk.events) ? risk.events.slice(0, 50).map(e => ({ name: String(e.id), shown: '+' + (Number(e.prob) || 0).toFixed(1) + ' % (' + e.id + ')' })) : []);
 const evaCache = new WeakMap();
 const evaRows = (project, cpm) => { if (!cpm || !cpm.S) return new Map(); // like the cost columns: nothing until the schedule is solved
   let m = evaCache.get(project); if (!m) { let r; try { r = evaCompute({ project }); } catch { r = null; } m = new Map(r && r.ok ? r.activities.map(x => [x.id, x]) : []); evaCache.set(project, m); } return m; };
@@ -132,13 +135,19 @@ function operFields(F, project, ctx, cpm) {
     spf('flexStartH', 'Flex start, hours', 'f_FlexStartH', 'number'), spf('flexStartD', 'Flex start, days', 'f_FlexStartD', 'number'),
     spf('flexFinH', 'Flex finish, hours', 'f_FlexFinH', 'number'), spf('flexFinD', 'Flex finish, days', 'f_FlexFinD', 'number'),
     spf('superH', 'Super reserve, hours', 'ReservSuperH', 'number'), spf('superD', 'Super reserve, days', 'ReservSuperD', 'number'),
+    spf('finFloatH', 'Finish float, hours', 'ReservFinH', 'number'), spf('finFloatD', 'Finish float, days', 'ReservFinD', 'number'),
     // ASSUMED: Spider writes f_SwitchCondition "Yes" on every activity row (1711 of 1711 in the real exports) and the PRD does not say what it means: shown as the Switch
     // formula when there is one, else the source cell, else "Yes" (unconditionally on).
     F('swCond', 'Switch condition', 'f_SwitchCondition', 'other', 'text', { w: 120, get: (a) => (dphOf(a) === 'Switch' && a.sw && a.sw.mode === 'formula' && a.sw.formula) || cell(a, 'f_SwitchCondition') || 'Yes' }),
     // Monte Carlo result of the open version: the share of iterations in which the activity is critical (Spider 0..1) and, for a tracked activity, its P80 finish.
     // ASSUMED: ProbTerm = the P80 date of the simulated finish, shown as the last working day like Fin (the trend table takes the same P80); Spider's own activity ProbTerm is blank in every export.
-    F('critIndex', 'Criticality index', 'f_CritIndex', 'risk', 'number', { w: 70, get: (a) => { const c = ctx.risk && ctx.risk.crit; return c && c[a.id] != null ? c[a.id] : null; } }),
-    F('probTerm', 'Probable term (P80)', 'ProbTerm', 'risk', 'isodate', { w: 96, get: (a) => { const k = tracked(a); if (k < 0) return ''; const p = p80Of(ctx.risk, k); return p == null ? '' : iso(a.dur > 0 ? p - 1 : p); } }),
+    F('critIndex', 'Criticality index', 'f_CritIndex', 'reserves', 'number', { w: 70, mc: true, get: (a) => { const c = ctx.risk && ctx.risk.crit; return c && c[a.id] != null ? c[a.id] : null; } }),
+    F('probTerm', 'Probable term (P80)', 'ProbTerm', 'mc', 'isodate', { w: 96, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return ''; const p = p80Of(ctx.risk, k); return p == null ? '' : iso(a.dur > 0 ? p - 1 : p); } }),
+    // T-03 Monte Carlo group: the P50 / P80 finish of a tracked activity (last working day) and the probability of meeting its term. ASSUMED: field names f_P50Fin / f_P80Fin / f_ProbTermPct are ours (Spider has none documented);
+    // "term" = the target finish when the activity has one, else its CPM finish; the value is the share of iterations that finish on or before it, in percent.
+    F('mcP50', 'P50 finish', 'f_P50Fin', 'mc', 'isodate', { w: 96, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return ''; const p = pctsOf(ctx.risk, k)[50]; return p == null ? '' : iso(a.dur > 0 ? p - 1 : p); } }),
+    F('mcP80', 'P80 finish', 'f_P80Fin', 'mc', 'isodate', { w: 96, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return ''; const p = p80Of(ctx.risk, k); return p == null ? '' : iso(a.dur > 0 ? p - 1 : p); } }),
+    F('probTermPct', 'Prob. term, %', 'f_ProbTermPct', 'mc', 'number', { w: 80, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return null; const t = a.targetFin != null ? a.targetFin - 1 : cpm.F && cpm.F[a.id] != null ? cpm.F[a.id] - 1 : null; const p = t == null ? null : probBy(ctx.risk, k, t); return p == null ? null : Math.round(p * 10000) / 100; } }),
     F('split', 'Split', 'Split', 'other', 'enum', { w: 60, options: YN, get: (a) => flag(a, intr(a) && intr(a).split, 'Split') }),
     F('contWork', 'Continuous work', 'f_ContinuousWork', 'other', 'enum', { w: 70, options: YN, get: (a) => flag(a, intr(a) && intr(a).continuous, 'f_ContinuousWork') }),
     F('minChunk', 'Min. chunk', 'f_InterruptNotLong', 'other', 'number', { w: 64, get: (a) => num(intr(a) && intr(a).minChunk > 0 ? intr(a).minChunk : null, a, 'f_InterruptNotLong') }),

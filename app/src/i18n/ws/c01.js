@@ -108,8 +108,8 @@ const S = {
   'ws.f09.match_case': ['Match case', 'Cocokkan huruf besar/kecil'], 'ws.f09.n_cells': ['{n} cell(s)', '{n} sel'], 'ws.f09.replace_all': ['Replace all', 'Ganti semua'], 'ws.f09.change_all': ['Change all', 'Ubah semua'],
   'ws.f09.replaced': ['{n} cell(s) changed.', '{n} sel diubah.'], 'ws.f09.not_editable': ['{f} is computed: nothing to change here.', '{f} dihitung: tidak ada yang bisa diubah di sini.'], 'ws.f09.windowed': ['rows {a}-{b} of {n} · {c} columns · windowed', 'baris {a}-{b} dari {n} · {c} kolom · berjendela'],
   'ws.f09.close': ['Close', 'Tutup'], 'ws.f09.chooser_sub': ['{n} of {of} fields shown', '{n} dari {of} isian tampil'], 'ws.f09.search_fields': ['Search code or name', 'Cari kode atau nama'],
-  'ws.f09.g_primary': ['Primary', 'Utama'], 'ws.f09.g_assign': ['Resource assignments', 'Penugasan sumber daya'], 'ws.f09.g_materials': ['Materials consumption', 'Pemakaian material'], 'ws.f09.g_reserves': ['Reserves (float)', 'Cadangan (float)'],
-  'ws.f09.g_investment': ['Investment and cost', 'Investasi dan biaya'], 'ws.f09.g_eva': ['Earned value analysis', 'Analisis nilai hasil'], 'ws.f09.g_risk': ['Risk analysis', 'Analisis risiko'], 'ws.f09.g_other': ['Other', 'Lainnya'], 'ws.f09.g_user': ['User defined', 'Didefinisikan pengguna'],
+  'ws.f09.g_primary': ['Primary', 'Utama'], 'ws.f09.g_assign': ['Resource assignments', 'Penugasan sumber daya'], 'ws.f09.g_materials': ['Materials consumption', 'Pemakaian material'], 'ws.f09.g_reserves': ['Analysis', 'Analisis'], 'ws.f09.g_mc': ['Monte Carlo', 'Monte Carlo'],
+  'ws.f09.g_investment': ['Investment', 'Investasi'], 'ws.f09.g_eva': ['Earned value analysis', 'Analisis nilai hasil'], 'ws.f09.g_risk': ['Risk analysis', 'Analisis risiko'], 'ws.f09.g_other': ['Other', 'Lainnya'], 'ws.f09.g_user': ['User defined', 'Didefinisikan pengguna'],
   'ws.f09.g_none': ['No fields of this group in this project', 'Tidak ada isian kelompok ini di proyek ini'], 'ws.f09.g_materials_none': ['This project has no materials', 'Proyek ini tidak memiliki material'], 'ws.f09.g_risk_none': ['Risk fields need a Monte Carlo run', 'Isian risiko memerlukan run Monte Carlo'],
   'ws.f09.alt_names': ['Show alternative names', 'Tampilkan nama alternatif'], 'ws.f09.code': ['Code', 'Kode'], 'ws.f09.name': ['Name', 'Nama'], 'ws.f09.group': ['Group', 'Kelompok'], 'ws.f09.read_only': ['read-only', 'hanya-baca'],
   'ws.f09.shown_cols': ['Shown columns · order · width px', 'Kolom tampil · urutan · lebar px'], 'ws.f09.width': ['Width', 'Lebar'], 'ws.f09.up': ['Move up', 'Naikkan'], 'ws.f09.down': ['Move down', 'Turunkan'],
@@ -344,6 +344,11 @@ const S = {
   'ws.f01.ad_stage': ['Stage', 'Tahap'], 'ws.f01.ad_lag': ['lag', 'jeda'],
   'ws.f01.ref_docs': ['Documents', 'Dokumen'],
   'ws.f01.ref_structs': ['Structures', 'Struktur'],
+  // T-03 analysis, Monte Carlo and investment columns
+  'ws.f09.band_activities': ['Activity', 'Aktivitas'], 'ws.f09.needs_mc_run': ['needs MC run', 'perlu run MC'], 'ws.f09.risk_values': ['Risk modifier values', 'Nilai pengubah risiko'],
+  'ws.f09.assumed_chip': ['ASSUMED', 'ASUMSI'], 'ws.f09.modifier': ['Modifier', 'Pengubah'], 'ws.f09.shown_as': ['Shown as', 'Ditampilkan sebagai'], 'ws.f09.not_in_mc': ['Not in Monte Carlo.', 'Tidak ada di Monte Carlo.'],
+  'ws.f09.ro_cols': ['read-only columns', 'kolom hanya-baca'], 'ws.f09.mc_run': ['MC run: {n} iterations', 'Run MC: {n} iterasi'],
+  'ws.f09.analysis_note': ['Analysis: computed on re-solve', 'Analisis: dihitung saat hitung ulang'], 'ws.f09.mc_note': ['Monte Carlo: from last run', 'Monte Carlo: dari run terakhir'],
   // T-02 material sets and users tabs
   'ws.f09.new_chip': ['NEW', 'BARU'], 'ws.f09.edit_contents': ['Edit contents...', 'Sunting isi...'], 'ws.f09.contents_of': ['Contents of {code}', 'Isi {code}'],
   'ws.f09.col_material': ['Material', 'Material'], 'ws.f09.per_unit': ['Per unit', 'Per satuan'], 'ws.f09.add_material': ['Add material...', 'Tambah material...'], 'ws.f09.done': ['Done', 'Selesai'],
