@@ -99,7 +99,7 @@ function optionsOf(row) {
   if (stored) assumed.push('PRIOR AlapStart, PRIOROPER Y: the run keeps the settings stored in the project (no PROJSETSCHED line), taken as the other bridge scripts state them');
   const field = kv.PRIOR ? SCRIPT_FIELD[kv.PRIOR] : stored ? 'alapStart' : 'start';
   if (kv.PRIOR && !field) unmodelled.push(`PRIOR: ${kv.PRIOR} (the engine's priority fields are Start, AlapStart, AsapStart, AlapFin, AsapFin, DurPlan)`);
-  for (const [k, v, why, applies = true] of [['PRIORPHASE', 'Y', 'phase priority needs the phase values of the project'], ['DIRFORW', 'N', 'backward levelling (the backward CPM is modelled: DirTime, sprj tag 0x54)', /rsc/.test(row.run_mode)], ['SPLITDIS', 'Y', 'splitting disabled'], ['WORKMIN', 'Y', 'work minimisation'],
+  for (const [k, v, why, applies = true] of [['PRIORPHASE', 'Y', 'phase priority needs the phase values of the project'], ['SPLITDIS', 'Y', 'splitting disabled'], ['WORKMIN', 'Y', 'work minimisation'],
     ['IGNFACTLINK', 'Y', 'ignore links of actual dates'], ['WITHOUTFLOAT', 'Y', 'the rsc comparison scores no extended float family, so the blanks are not checked here (the CPM engine blanks them: cpm probes)', /rsc/.test(row.run_mode)], ['PRIORPOOL', 'Y', 'skill pool priority'], ['MINPARALL', 'N', 'parallel minimisation off: only a variable workload (Variable = Yes) differs, which needs the variable-workload solver']]) if (applies && kv[k] === v) unmodelled.push(`${k}: ${v} (${why})`);
   // MINPARALL Y is the batch default of every run; the engine's minimizeParallel is an assumed sequence rule for variable workloads (RCS-013), not what Spider does on fixed loads
   if (kv.MINPARALL === 'Y') assumed.push('MINPARALL Y not passed to the engine (it is the default of every run; minimizeParallel is an assumed rule for variable workloads)');
@@ -183,6 +183,9 @@ const limitFlags = (o, edition) => (edition === 'v26' && (o.kv.MAT === 'Y' || o.
 // gives the same result on RSC02 and breaks RSC30 (probe-pack run, integration-3), so the harness passes `first` only.
 const PRIORITY_MODEL = { first: true };
 
+// DIRFORW N: levelling from the project DirTime (unix seconds like CurTime, the engine works in ms), the late dates are the schedule (spiderRsc.js opts.backward)
+const backwardOf = (o, spj) => (o.kv.DIRFORW === 'N' && spj.project && spj.project.DirTime != null ? { backward: true, targetFinish: Number(spj.project.DirTime) * 1000 } : {});
+
 function compareRsc(L, spj, exp, ctx) {
   const o = ctx.opt, notes = [];
   // PROJCALCSCHEDRES recalculates from scratch: the resource dependencies stored by an earlier levelling are dropped (bridge README), they must not feed the priority field
@@ -191,7 +194,7 @@ function compareRsc(L, spj, exp, ctx) {
   const fileLimits = limitFlags(o, ctx.edition);
   // parallel: the earliest start goes first (the Bridge probes; the older owner exports keep the list, see spiderRsc.js)
   // (d) ASSUMED: PRIOROPER Y = the Prior of an activity outranks the priority field (see PRIORITY_MODEL)
-  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: o.optim ? 'optimise' : 'advance', unit: 1000, allowExported: true, parallel: true, ...(fileLimits ? { fileLimits } : {}), ...(o.priorOper ? { priorityModel: PRIORITY_MODEL } : {}) });
+  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: o.optim ? 'optimise' : 'advance', unit: 1000, allowExported: true, parallel: true, ...backwardOf(o, spj), ...(fileLimits ? { fileLimits } : {}), ...(o.priorOper ? { priorityModel: PRIORITY_MODEL } : {}) });
   if (!run.ok) throw new Error('RSC failed: ' + run.error);
   if (run.options.limits) notes.push('limits from the file: ' + run.options.limits.map(l => l.label).join(', '));
   const byCode = new Map(exp.map(r => [r.Code, r]));
