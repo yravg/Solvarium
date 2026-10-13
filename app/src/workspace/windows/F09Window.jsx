@@ -7,7 +7,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useC01Css } from '../components/c01css.js';
 import { useBus, bus } from '../components/useBus.js';
 import SelectorBar from '../components/SelectorBar.jsx';
-import { VIEWS, GROUPS, EXP_MODS, CMP_MODS, RISK_MODS, DEFAULT_COLS, catalog, buildRows, setSetContents, addSetRow, riskModifierValues, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
+import { CATALOGUE, CAT_VIEWS, OLD_VIEWS, PRO_VIEWS, viewDef } from '../logic/tableViews.js';
+import { readEdition } from '../logic/editions.js';
+import { GROUPS, defaultCols, viewCount, EXP_MODS, CMP_MODS, RISK_MODS, catalog, buildRows, setSetContents, addSetRow, riskModifierValues, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
 import { normColor, linkOf } from '../logic/userFields.js';
 import { computeTable } from '../logic/userFields.js';
 import { freeFloats } from '../../analysis/gantt/layers.js';
@@ -25,10 +27,13 @@ export default function F09Window({ api, props }) {
   const T = (k, v) => api.t('ws.f09.' + k, v);
   const [, setTick] = useState(0);
   useEffect(() => { const h = setInterval(() => setTick(n => n + 1), 400); return () => clearInterval(h); }, []);
-  const [view, setView] = useState((props && props.view) || 'activities');
+  const [view, setView] = useState((props && viewDef(props.view) ? props.view : (props && props.view)) || 'activities');
   const prefs = api.prefs('F09');
+  const live = api.project();
   const [tblBus, setTblBus] = useBus('table.' + view, null);
-  const tbl = tblBus || prefs.get('table.' + view, null) || { cols: DEFAULT_COLS[view].map(id => ({ id })), structure: view === 'activities' ? 'wbs' : 'none', level: null, collapsed: {}, altNames: false };
+  const dflt = { cols: defaultCols(view, live || {}, {}).map(id => ({ id })), structure: view === 'activities' ? 'wbs' : 'none', level: null, collapsed: {}, altNames: false };
+  const saved = tblBus || prefs.get('table.' + view, null);
+  const tbl = saved && !(saved.cols && !saved.cols.length && dflt.cols.length) ? saved : dflt;
   const setTbl = (patch) => { const next = { ...tbl, ...patch }; prefs.set('table.' + view, next); setTblBus(next); };
   const [sort, setSort] = useBus('sort.' + view, null); // one { key, dir, col } or a list of them (Then by)
   const sorts = [].concat(sort || []);
@@ -44,12 +49,15 @@ export default function F09Window({ api, props }) {
   const [menu, setMenu] = useState(null); // { c, x, y }
   const [fillMenu, setFillMenu] = useState(false);
   const [chooser, setChooser] = useState(false);
+  const [catOpen, setCatOpen] = useState(() => { const g = (CAT_VIEWS.find(v => v.id === ((props && props.view) || 'activities')) || {}).group; return g ? { [g]: true } : { act: true }; }); // T-01 catalogue pane: the open groups
+  const counts = useMemo(() => Object.fromEntries(CAT_VIEWS.map(v => [v.id, live ? (() => { try { return viewCount(v.id, live); } catch { return 0; } })() : 0])), [live]);
+  const edition = (() => { try { return readEdition(window.localStorage).edition; } catch { return 'open'; } })();
+  const locked = (id) => PRO_VIEWS.includes(id) && (edition === 'free' || edition === 'lite'); // ASSUMED: Free and Lite have no Archive (the mock names Archive only)
   const [scroll, setScroll] = useState({ top: 0, left: 0, h: 400, w: 800 });
   const [msg, setMsg] = useState('');
   const [dragTick, setDragTick] = useState(0); // bumps when the app's deferred Spider drag is ready
   const [drag, setDrag] = useState(null); // drag-fill: { from, to }
   const wrap = useRef(null), root = useRef(null);
-  const live = api.project();
   const ro = api.role() === 'viewer';
   const day0 = api.app && api.app.startUTC ? api.app.startUTC() : DAY0;
   const E = api.engine();
@@ -72,7 +80,8 @@ export default function F09Window({ api, props }) {
   }, [project, cpm, day0, riskRes, dragTick]);
   useEffect(() => { if (!ctx.dragPending) return; const h = setTimeout(() => setDragTick(t => t + 1), 0); return () => clearTimeout(h); }, [ctx, dragTick]);
   const fields = useMemo(() => (project ? catalog(view, project, ctx) : []), [view, project, ctx]);
-  const cols = tbl.cols.map(c => { const m = parseCol(c.id), f = fields.find(x => x.key === m.key); return f ? { ...m, id: c.id, f, w: c.w || f.w, title: c.title || '' } : null; }).filter(Boolean);
+  const cols0 = tbl.cols.map(c => { const m = parseCol(c.id), f = fields.find(x => x.key === m.key); return f ? { ...m, id: c.id, f, w: c.w || f.w, title: c.title || '' } : null; }).filter(Boolean);
+  const cols = !cols0.length && fields.length ? dflt.cols.map(c => { const m = parseCol(c.id), f = fields.find(x => x.key === m.key); return f ? { ...m, id: c.id, f, w: f.w, title: '' } : null; }).filter(Boolean) : cols0;
   const filterIds = view === 'activities' && filter && filter.ids ? new Set(filter.ids) : view === 'links' && filter && filter.links ? new Set(filter.links) : null;
   const rows = useMemo(() => (project ? buildRows(view, project, { filterIds, sort, structure: tbl.structure, collapsed: tbl.collapsed, level: tbl.level, fields }, ctx) : []), [project, view, filterIds && [...filterIds].join(), sort, tbl.structure, tbl.collapsed, tbl.level, fields, ctx]);
   const found = useMemo(() => (project && find && find.find ? columnMatches(view, project, find.key, rows.filter(x => x.kind === 'row').map(x => x.row.id), findOpts(find), ctx) : []), [project, view, rows, find, ctx]);
@@ -285,7 +294,6 @@ export default function F09Window({ api, props }) {
     <div className="c01" ref={root} tabIndex={0} onKeyDown={onKey} onPaste={onPaste} data-testid="f09" style={{ position: 'relative', outline: 'none' }}>
       {view === 'activities' || view === 'assignments' ? <SelectorBar api={api} compact tableView={view} onTableView={(v) => { setView(v); setSel({ ids: [], anchor: null }); setCur({ r: 0, c: 0 }); }} onMsg={setMsg} /> : null}
       <div className="c01-tb">
-        <span className="c01-seg" role="tablist">{VIEWS.map(v => <button key={v} type="button" role="tab" aria-selected={v === view} className={v === view ? 'on' : ''} data-testid={'f09-view-' + v} onClick={() => { setView(v); setSel({ ids: [], anchor: null }); setCur({ r: 0, c: 0 }); setEditing(null); }}>{T('view_' + v)}</button>)}</span>
         <button type="button" className="btn sm ink" data-testid="f09-chooser-open" onClick={() => setChooser(true)}>{T('select_fields')}</button>
         <button type="button" className="btn sm" onClick={autofitAll} title="Ctrl+Shift+W">{T('autofit_all')}</button>
         <span style={{ position: 'relative' }}><button type="button" className="btn sm" disabled={ro} data-testid="f09-fill" onClick={() => setFillMenu(!fillMenu)}>{T('fill')} ▾</button>
@@ -303,8 +311,32 @@ export default function F09Window({ api, props }) {
         {mcCols && riskRes && riskRes.iterations ? <span className="c01-chip ok" data-testid="f09-mc-run">{T('mc_run', { n: Number(riskRes.iterations).toLocaleString('en-GB') })}</span> : null}
         {draft ? <span className="c01-chip warn" data-testid="f09-pending">{T('pending', { n: draft.n })}</span> : null}
         <button type="button" className="btn sm" disabled={!draft} data-testid="f09-revert" onClick={() => { setDraft(null); setCellErr(null); setMsg(T('reverted')); }}>{T('revert')}</button>
-        <button type="button" className="btn sm primary" disabled={!draft || stale || ro} data-testid="f09-apply" onClick={applyDraft}>{T('apply')}</button>
+        {ro ? null : <button type="button" className="btn sm primary" disabled={!draft || stale} data-testid="f09-apply" onClick={applyDraft}>{T('apply')}</button>}
       </div>
+      <div className="c01-body">
+        <div className="c01-cat" data-testid="f09-cat" role="navigation" aria-label={T('cat_label')}>
+          {CATALOGUE.map(g => { const open = !!catOpen[g.id]; return (
+            <div key={g.id} className="c01-catg">
+              <button type="button" className="c01-cath" aria-expanded={open} data-testid={'f09-cat-' + g.id} onClick={() => setCatOpen({ ...catOpen, [g.id]: !open })}><span aria-hidden="true">{open ? '▾' : '▸'}</span><b>{T('grp_' + g.id)}</b><span className="n">{g.views.length}</span></button>
+              {open ? g.views.map(v => { const lk = locked(v.id), on = v.id === view; return (
+                <button key={v.id} type="button" className={'c01-catv' + (on ? ' on' : '')} aria-current={on ? 'page' : undefined} aria-disabled={lk || undefined} data-testid={'f09-view-' + v.id} data-state={v.state}
+                  aria-label={T('view_' + v.id) + ', ' + T('state_' + v.state)} onClick={() => { if (lk) { setMsg(T('pro_only')); return; } setView(v.id); setSel({ ids: [], anchor: null }); setCur({ r: 0, c: 0 }); setEditing(null); setPop(null); setCellErr(null); setCpick(null); }}>
+                  <span className={'c01-dot ' + v.state} aria-hidden="true" />
+                  <span className="c01-catn"><b>{T('view_' + v.id)}</b>{lk ? <span className="c01-mono">{T('pro_edition')}</span> : <span className="c01-mono">{v.table}{v.state === 'none' ? '' : ' · ' + counts[v.id]}</span>}</span>
+                  {lk ? <svg className="c01-lock" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1" /><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" /></svg> : !OLD_VIEWS.includes(v.id) && v.id !== 'materialSets' && v.id !== 'users' && v.id !== 'project' ? <span className="c01-new">{T('new_chip')}</span> : null}
+                </button>); }) : null}
+            </div>); })}
+          <div className="c01-legend" data-testid="f09-legend"><span><i className="c01-dot model" aria-hidden="true" />{T('state_model')}</span><span><i className="c01-dot raw" aria-hidden="true" />{T('state_raw')}</span><span><i className="c01-dot none" aria-hidden="true" />{T('state_none')}</span></div>
+        </div>
+        <div className="c01-main">
+      {(() => { const d = viewDef(view); if (!d) return null; const rawish = d.state !== 'model'; return (
+        <div className="c01-vh" data-testid="f09-vhead">
+          <b>{T('view_' + view)}</b>
+          {!OLD_VIEWS.includes(view) && view !== 'materialSets' && view !== 'users' && view !== 'project' ? <span className="c01-chip ok">{T('new_chip')}</span> : null}
+          {rawish ? <span className="c01-chip" style={{ borderStyle: 'dashed' }} data-testid="f09-state-chip">{T(d.state === 'raw' ? 'chip_raw' : 'chip_none')}</span> : null}
+          <span className="c01-muted">{T(view === 'teams' ? 'vnote_teams' : d.state === 'raw' ? 'vnote_raw' : d.state === 'none' ? 'vnote_none' : 'vnote_model', { t: d.table })}</span>
+          {d.state === 'raw' ? <span className="c01-rawnote" data-testid="f09-raw-note">{T('raw_note')}<span className="c01-muted" data-testid="f09-apply-why">{T('apply_why')}</span></span> : null}
+        </div>); })()}
       {view === 'materialSets' || view === 'users' ? (() => {
         const mats = ((project && project.ext && project.ext.F59 && project.ext.F59.materials) || []), ids = selIds(), why = !mats.length ? T('sets_no_materials') : ids.length !== 1 ? T('sets_select_first') : '';
         const openPop = () => { const set = project.ext.F59.sets.find(x => x.id === ids[0]); if (!set) return; setPop({ id: set.id, code: set.code, err: '', items: (set.members || []).map(m => ({ mat: m, qty: set.qty && Number.isFinite(Number(set.qty[m])) ? set.qty[m] : 1 })) }); };
@@ -330,7 +362,10 @@ export default function F09Window({ api, props }) {
           </div>);
       })() : null}
       {stale ? <div className="c01-banner bad" style={{ margin: 8 }}>{T('stale')}</div> : null}
-      <div className="c01-tw" ref={wrap} data-testid="f09-scroll">
+      {view !== 'materialSets' && !rows.length && (viewDef(view) || {}).state !== 'model' ? <div className="c01-tw" ref={wrap} data-testid="f09-scroll"><div className="c01-state" data-testid="f09-empty" style={{ textAlign: 'center', padding: 24, display: 'block' }}>
+        <b>{T((viewDef(view) || {}).state === 'none' ? 'empty_none' : 'empty_t', { v: T('view_' + view) })}</b>
+        <div className="c01-muted" style={{ margin: '4px 0 0' }}>{T((viewDef(view) || {}).state === 'none' ? 'empty_none_sub' : 'empty_sub')}</div>
+      </div></div> : <div className="c01-tw" ref={wrap} data-testid="f09-scroll">
         <table className="c01-gt" style={{ width: totalW }} aria-rowcount={rows.length} aria-colcount={cols.length}>
           <colgroup><col style={{ width: GUT_W }} />{shownCols.map(([c, i], k) => (k === frozen.length && leftPad > 0 ? [<col key="lp" style={{ width: leftPad }} />, <col key={c.id} style={{ width: c.w }} />] : <col key={c.id} style={{ width: c.w }} />))}{rightPad > 0 ? <col style={{ width: rightPad }} /> : null}</colgroup>
           <thead>{band ? <tr data-testid="f09-band">
@@ -370,7 +405,7 @@ export default function F09Window({ api, props }) {
         </table>
         {cpick ? <ColorPop T={T} pick={cpick} setPick={setCpick} typeBtn={!!cols[cpick.c] && cols[cpick.c].f.key === 'color'} code={String((rowAt(cpick.r) || {}).id || '')} onCommit={commitColor} style={{ top: 28 + bandH + (cpick.r + 1) * ROW_H + 4, left: Math.max(GUT_W, Math.min(xs[cpick.c] || GUT_W, totalW - 260)) }} /> : null}
         {cellErr ? <div className="c01-cellerr" data-testid="f09-cellerr" role="alert" style={{ top: 28 + bandH + (cellErr.r + 1) * ROW_H + 2, left: Math.min((xs[cellErr.c] || GUT_W) - (frozen.includes(cellErr.c) ? 0 : 0), totalW - 300) }}>{cellErr.msg} <span className="c01-kbd" style={{ background: 'transparent', color: 'inherit' }}>Esc</span></div> : null}
-      </div>
+      </div>}
       <div className="c01-sb" data-testid="f09-status">
         <span className="c01-chip ink" data-testid="f09-selcount">{T('n_selected', { n: nSel })}</span>
         {st && st.numeric ? <span data-testid="f09-stats">Σ {curCol ? label(curCol) : ''} {st.sum} · {T('min')} {st.min} · {T('max')} {st.max} · {T('avg')} {st.avg}</span> : <span>{T('non_numeric')}</span>}
@@ -381,6 +416,8 @@ export default function F09Window({ api, props }) {
         {sorts.length ? <span className="c01-chip">{T('sorted', { f: sorts.map(x => (fields.find(f => f.key === x.key) || {}).name || x.key).join(', ') })}<button type="button" aria-label={T('clear')} data-testid="f09-sort-clear" onClick={() => setSort(null)}>×</button></span> : null}
         <span style={{ marginLeft: 'auto' }}>{T('windowed', { a: rows.length ? first + 1 : 0, b: Math.min(last, rows.length), n: rows.length, c: cols.length })}</span>
         {msg ? <span className="c01-chip" data-testid="f09-msg">{msg}</span> : null}
+      </div>
+        </div>
       </div>
       {menu ? <div className="c01-menu" style={{ left: Math.max(4, menu.x), top: menu.y }} data-testid="f09-menu" onMouseLeave={() => setMenu(null)}>
         {menuItems.map((m, i) => (m ? <button key={i} type="button" disabled={!!m[3]} onClick={() => { setMenu(null); m[2](); }}>{m[0]}{m[1] ? <kbd>{m[1]}</kbd> : null}</button> : <hr key={i} />))}

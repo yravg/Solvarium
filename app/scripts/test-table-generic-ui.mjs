@@ -10,6 +10,13 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 920 } });
 await ctx.addInitScript(() => localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })));
 const pg = await ctx.newPage();
+const goView = async (v) => { // T-01: a view lives in a group of the catalogue pane; open groups until its button shows
+  for (const g of ['act', 'res', 'cal', 'cost', 'str', 'risk', 'admin']) {
+    if (await pg.$('[data-testid="f09-view-' + v + '"]')) break;
+    const b = await pg.$('[data-testid="f09-cat-' + g + '"]'); if (b && (await b.getAttribute('aria-expanded')) !== 'true') await b.click();
+  }
+  await pg.click('[data-testid="f09-view-' + v + '"]');
+};
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT_AUTHORITY_INVALID|Failed to load resource|ECONNREFUSED|ERR_CONNECTION/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -52,7 +59,7 @@ ok(await T(cell('A3', 'dur')) === '6', 'Revert drops them');
 await pg.click('[data-testid="f09-find-close"]');
 
 console.log('resources: propagate downward');
-await pg.click('[data-testid="f09-view-resources"]');
+await goView('resources');
 await pg.click(cell('LAB', 'rate'));
 await pg.click(cell('PIL', 'rate'), { modifiers: ['Shift'] });
 await pg.click('[data-testid="f09-fill"]');
@@ -65,7 +72,7 @@ await app(() => window.__wsApp.undo());
 console.log('object tables: materials');
 await app(() => window.__wsApp.wsSetExt('F59', { v: 1, seq: 2, sets: [], centres: [], prices: {}, entries: [], deliveries: [], actuals: [], budgets: {}, constrained: false, applied: [],
   materials: [{ id: 'M1', code: 'CEM', name: 'Cement', unit: 'bag', type: 'consumable', price: 5, opening: 0, flag: '' }, { id: 'M2', code: 'SND', name: 'Sand', unit: 'm3', type: 'consumable', price: 12, opening: 0, flag: '' }] }, 'test materials'));
-await pg.click('[data-testid="f09-view-materials"]');
+await goView('materials');
 await pg.waitForSelector(cell('M2', 'price'));
 ok(await T(cell('M1', 'name')) === 'Cement' && /^[^0-9]?12$/.test(await T(cell('M2', 'price'))), 'the materials of F59 are rows of the table');
 await pg.dblclick(cell('M2', 'price')); await pg.fill('[data-testid="f09-editor"]', 'abc'); await pg.keyboard.press('Enter');
@@ -80,9 +87,9 @@ await pg.fill('[data-testid="f09-find-from"]', 'cement'); await pg.fill('[data-t
 await pg.click('[data-testid="f09-find-go"]');
 ok(await T(cell('M1', 'name')) === 'Binder', 'Search / replace on a non-activity table replaces in the column');
 await pg.click('[data-testid="f09-find-close"]');
-await pg.click('[data-testid="f09-view-costComponents"]');
+await goView('costComponents');
 ok(await pg.isVisible(cell('FX', 'name')), 'cost components view lists the default components');
-await pg.click('[data-testid="f09-view-costCentres"]');
+await goView('costCentres');
 ok(/of 0/.test(await T('[data-testid="f09-status"]')), 'cost centres view: empty without centres, no crash');
 
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
