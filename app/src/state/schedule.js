@@ -9,6 +9,7 @@ import { shiftRes } from '../analysis/timecost/playback.js';
 import { thresholdCritical } from '../workspace/logic/critThreshold.js';
 import { levelWithOptions } from '../workspace/logic/engineOptions.js';
 import { levelAroundLOE, loeHold, reserveLOE, cpmWithLOE } from '../workspace/logic/loeLoading.js';
+import { dayGridPlan } from '../workspace/logic/dayGridCalc.js';
 
 export const scheduleActions = {
   // ---------- dataset / schedule state ----------
@@ -348,6 +349,9 @@ export const scheduleActions = {
       const sd = this.spiderDisplay({ kind: 'cpm' }), d = sd && this.spiderCpmDays(sd.a);
       if (d) return { ...out, S: { ...r.S, ...d.S }, F: { ...r.F, ...d.F }, makespan: d.makespan };
     }
+    // Day-grid profile, F19 direction backward / ASAP-ALAP (SCH-002, opt-in): the bars and the table show the placed dates (res.placed); floats, critical path and links stay the ASAP network's
+    const g = out.kind === 'cpm' && this.calcProfile() === 'day' ? dayGridPlan(this.project, this.state.startDate) : null;
+    if (g) return { ...out, S: { ...r.S, ...g.placed.S }, F: { ...r.F, ...g.placed.F }, makespan: g.placed.makespan, usage: g.placed.usage || out.usage, overloads: g.placed.overloads || out.overloads, placedPlan: g };
     return out;
   },
   // Main Gantt follows the crash step (opt-in, ctx.an.timecost.showCrashed): the active crash state's solved CPM replaces the baseline
