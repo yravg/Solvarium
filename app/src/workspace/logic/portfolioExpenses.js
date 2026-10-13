@@ -2,13 +2,17 @@
 //   readMemberCost(E, spec, loader)    one member: its CPM, cost calculation (F32) and cost centres (F58), or a failed row { status:'failed', error }
 //   expenses(reads, { basis, period }) the matrix: one row per centre code (components below), one column per member, Portfolio total, Share %, cash flow per period
 //   expensesCsv(view)                  the matrix as rows for csvOf (c06kit)
+//   expOptsOf(raw)                     F-03 toggles kept on ext.F78, default off = the view above byte for byte: levelled (cash flow follows the F75 plan incl. W-69 shared materials / financing),
+//                                      convert (members in another currency converted with the dated F64 rates). levelShifts(prog, facts, reads) -> the per-activity day shifts for `levelled`.
 // A failed member stays a column and is left out of every sum. Member dates are the ones each project has today (no programme levelling).
 // ASSUMED: centres of different members are matched by centre code; Share % is a spend centre over the spend centres' total (derived rows have none);
+// F-03 levelled: the baseline of a shift is the member's own solveCPM dates, so in activity mode a shift also carries the difference between that and the merged AIRL plan; money outside an activity (estimates) moves with the member;
 // a member without a data date books nothing as Actual; a member with no saved cost data is read with the seeded cost model and the suggested centres plus a derived Total cost.
-import { makeCtx, bucketOf, bucketLabel, r2 } from './ctx.js';
+import { makeCtx, bucketOf, bucketLabel, r2, dayToIso } from './ctx.js';
+import { convert, baseCodeOf } from './finance.js';
 import { calcModel, normalizeModel } from './costModel.js';
 import { normalizeCentres, suggestCentres, addCentre, centreValues, centreOfLine } from './costCentres.js';
-import { dayNum } from './portfolio.js';
+import { dayNum, planDates } from './portfolio.js';
 
 export const BASES = ['planned', 'actual', 'total'];
 export const PERIODS = ['month', 'quarter'];
@@ -28,7 +32,7 @@ export function readMemberCost(E, spec, loader) {
     if (!cpm || cpm.ok === false) throw new Error((cpm && cpm.error) || 'the schedule has a logic loop');
     const startIso = spec.start || project.startDate || '2024-07-15', dd = spec.dataDate ? Math.max(0, dayNum(spec.dataDate) - dayNum(startIso)) : 0;
     const p = { ...project, dataDate: dd }, cmodel = normalizeModel(project.ext && project.ext.F32, p), ctx = makeCtx(p, cpm, startIso);
-    return { status: 'ok', id: spec.id, name: spec.name || project.name, hasDd: dd > 0, dd, startIso, calc: calcModel(cmodel, ctx), cm: centresOf(project, cmodel) };
+    return { status: 'ok', id: spec.id, name: spec.name || project.name, hasDd: dd > 0, dd, startIso, cur: project.currency || null, S: cpm.S, calc: calcModel(cmodel, ctx), cm: centresOf(project, cmodel) };
   } catch (e) { return { status: 'failed', id: spec.id, name: spec.name, error: String((e && e.message) || e) }; }
 }
 
@@ -36,14 +40,14 @@ const lineValue = (basis) => (l) => (basis === 'actual' ? l.actual : basis === '
 const sum = (a) => a.reduce((s, v) => s + v, 0);
 
 /** Per base centre, then derived in dependency order: { [centreId]: Map(bucketKey -> money) } and the bucket start dates. */
-function centreSeries(r, basis, kind, from) {
+function centreSeries(r, basis, kind, from, shiftOf) {
   const by = new Map(r.cm.centres.map(c => [c.id, c])), out = {};
   for (const c of r.cm.centres) if (!c.derived) out[c.id] = new Map();
   for (const l of r.calc.lines) {
     const id = centreOfLine(r.cm.centres, l); if (!id) continue;
     for (const [t, v] of l.daily) {
       if (basis === 'actual' ? t >= r.dd : basis === 'planned' ? t < r.dd : false) continue;
-      const b = bucketOf(r.startIso, t, kind); from.set(b.key, b.from);
+      const b = bucketOf(r.startIso, t + (shiftOf ? shiftOf(l.act) : 0), kind); from.set(b.key, b.from);
       out[id].set(b.key, (out[id].get(b.key) || 0) + v);
     }
   }
@@ -60,10 +64,40 @@ function centreSeries(r, basis, kind, from) {
   return out;
 }
 
-export function expenses(reads, o = {}) {
+export const expOptsOf = (raw) => ({ levelled: !!raw && raw.levelled === true, convert: !!raw && raw.convert === true });
+
+/** F-03 levelled: the days a member's activity moves on the plan F75 shows (whole-member offset, or per activity from the activity-level merged schedule incl. shared materials / financing). */
+export function levelShifts(prog, facts, reads) {
+  const plan = planDates(prog, facts); if (!plan.ok) return { ok: false, error: plan.error };
+  const sh = plan.shared || {}, act = sh.activity && sh.S ? sh : null, out = {};
+  for (const m of prog.members) {
+    const d = plan.dates[m.id], f = facts[m.id], own = (reads.find(r => r.id === m.id) || {}).S; if (!d || !f || f.status !== 'ok' || !own) continue;
+    const off = act ? dayNum(f.start) - act.base : 0;
+    out[m.id] = (id) => (act && id != null && act.S[m.id + '/' + id] != null && own[id] != null ? act.S[m.id + '/' + id] - off - own[id] : d.offset);
+  }
+  return { ok: true, shifts: out, activityError: sh.activityError || null, fit: sh.fit || null };
+}
+
+/** F-03 convert: one read with every line's money at the dated rate of its day (a hand-entered actual is already spread over its days). 'norate' / 'same' leave the read as it is. */
+function convertRead(r, cv) {
+  const from = r.cur ? baseCodeOf(null, r.cur) : null;
+  if (!from || from === 'BASE' || from === cv.target) return { r, conv: 'same' };
+  const memo = new Map(), f = (t) => { if (!memo.has(t)) { const c = convert(1, from, cv.target, dayToIso(r.startIso, t), cv.currencies, cv.base); memo.set(t, c.error ? null : c.amount); } return memo.get(t); };
+  if (f(0) == null) return { r, conv: 'norate', from };
+  const lines = r.calc.lines.map(l => {
+    const daily = (l.daily && l.daily.length ? l.daily : [[0, l.total]]).map(([t, v]) => [t, v * (f(t) ?? f(0))]);
+    const actual = sum(daily.filter(([t]) => t < r.dd).map(([, v]) => v)), planned = sum(daily.filter(([t]) => t >= r.dd).map(([, v]) => v));
+    return { ...l, daily, actual, planned, total: actual + planned, qty: l.qty };
+  });
+  return { r: { ...r, calc: { ...r.calc, lines } }, conv: 'converted', from };
+}
+
+export function expenses(reads0, o = {}) {
+  let reads = reads0; const convs = {};
+  if (o.convert) reads = reads0.map(r => { if (r.status !== 'ok') return r; const c = convertRead(r, o.convert); convs[r.id] = { conv: c.conv, from: c.from || null }; return c.r; });
   const basis = BASES.includes(o.basis) ? o.basis : 'total', period = PERIODS.includes(o.period) ? o.period : 'month', kind = KIND[period], lv = lineValue(basis);
   const okr = reads.filter(r => r.status === 'ok');
-  const members = reads.map(r => ({ id: r.id, name: r.name, status: r.status, error: r.error || null, hasDd: r.status === 'ok' ? r.hasDd : false }));
+  const members = reads.map(r => ({ id: r.id, name: r.name, status: r.status, error: r.error || null, hasDd: r.status === 'ok' ? r.hasDd : false, ...(convs[r.id] || {}) }));
   const blank = { basis, period, members, rows: [], spendTotal: 0, series: null, empty: true, actualOff: okr.length > 0 && !okr.some(r => r.hasDd) };
   if (!okr.length) return blank;
 
@@ -94,7 +128,7 @@ export function expenses(reads, o = {}) {
   // cash flow per period: the last derived row (Cash flow), else the spend centres
   const target = [...rows].reverse().find(w => w.derived) || null, from = new Map(), per = [];
   for (const r of okr) {
-    const s = centreSeries(r, basis, kind, from), pick = target ? r.cm.centres.filter(c => c.code === target.code) : r.cm.centres.filter(c => !c.derived && c.incSpend !== false);
+    const s = centreSeries(r, basis, kind, from, o.shifts && o.shifts[r.id]), pick = target ? r.cm.centres.filter(c => c.code === target.code) : r.cm.centres.filter(c => !c.derived && c.incSpend !== false);
     const m = new Map();
     for (const c of pick) for (const [k, v] of s[c.id] || []) m.set(k, (m.get(k) || 0) + v);
     per.push(m);

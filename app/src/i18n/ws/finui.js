@@ -75,5 +75,23 @@ const S = {
   'ws.fin.xo_err_list': ['Write and list the errors', 'Tulis dan daftarkan galat'],
   'ws.fin.xo_err_help': ['Block: nothing is written until every rate exists. Write and list: the file is written, the rows without a rate keep their stored cost (blank multiplier in the CSV) and are listed. Recommended: write and list.', 'Blokir: tidak ada yang ditulis sampai semua kurs ada. Tulis dan daftarkan: berkas ditulis, baris tanpa kurs mempertahankan biaya tersimpan (pengali kosong di CSV) dan didaftarkan. Disarankan: tulis dan daftarkan.'],
   'ws.fin.xo_listed': ['{n} row without a rate is listed, not converted: {list}.', '{n} baris tanpa kurs didaftarkan, tidak dikonversi: {list}.'],
+  // fin-fin F-03: F78 options
+  'ws.exp.o_label': ['Programme options', 'Opsi program'],
+  'ws.exp.o_level': ['Use the levelled programme plan', 'Gunakan rencana program yang diratakan'],
+  'ws.exp.o_level_help': ['Off: each member keeps the dates it has today. On: the cash flow follows the plan of the Portfolio window with its shared levelling, activity mode, shared materials and shared financing. Recommended. Amounts do not change, only the periods they fall in.', 'Mati: tiap anggota memakai tanggalnya saat ini. Hidup: arus kas mengikuti rencana jendela Portofolio beserta perataan bersama, mode aktivitas, material bersama, dan pendanaan bersama. Disarankan. Jumlah tidak berubah, hanya periodenya.'],
+  'ws.exp.levelled': ['Levelled plan', 'Rencana diratakan'],
+  'ws.exp.levelled_hint': ['Cash flow periods follow the levelled programme plan. Plan inputs: {inputs}.', 'Periode arus kas mengikuti rencana program yang diratakan. Masukan rencana: {inputs}.'],
+  'ws.exp.in_links': ['cross-project links only', 'hanya tautan antarproyek'],
+  'ws.exp.in_levelling': ['shared levelling', 'perataan bersama'],
+  'ws.exp.in_activity': ['activity level', 'tingkat aktivitas'],
+  'ws.exp.in_materials': ['shared materials', 'material bersama'],
+  'ws.exp.in_financing': ['shared financing', 'pendanaan bersama'],
+  'ws.exp.level_err': ['The levelled plan could not be used: {error}. Member dates are shown.', 'Rencana yang diratakan tidak dapat dipakai: {error}. Tanggal anggota ditampilkan.'],
+  'ws.exp.level_fallback': ['Activity levelling was not used ({error}); the whole-member plan is shown.', 'Perataan aktivitas tidak dipakai ({error}); rencana per anggota ditampilkan.'],
+  'ws.exp.o_conv': ['Convert member currencies', 'Konversi mata uang anggota'],
+  'ws.exp.o_conv_help': ['Off: all members are added as they are. On: a member in another currency is converted into the base currency of the Currencies window (F64), day by day, with its dated rates. A member with no rate stays unconverted and is marked. Recommended for a multi-currency programme.', 'Mati: semua anggota dijumlahkan apa adanya. Hidup: anggota dengan mata uang lain dikonversi ke mata uang dasar jendela Mata uang (F64), hari demi hari, dengan kurs bertanggal. Anggota tanpa kurs tidak dikonversi dan ditandai. Disarankan untuk program multi-mata uang.'],
+  'ws.exp.conv_done': ['Converted from {from}', 'Dikonversi dari {from}'],
+  'ws.exp.conv_norate': ['No {from} rate: not converted', 'Tanpa kurs {from}: tidak dikonversi'],
+  'ws.exp.note_converted': ['Members in another currency are converted into {base} with the dated rates of the Currencies window (F64).', 'Anggota dengan mata uang lain dikonversi ke {base} dengan kurs bertanggal jendela Mata uang (F64).'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
