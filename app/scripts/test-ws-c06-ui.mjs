@@ -359,10 +359,12 @@ if (want('F59')) {
   const under = await pg.locator(tid('gantt-mat-row')).count();
   ok(under >= 3, 'Gantt Activities mode: material rows under the bars (' + under + ')');
   ok(await pg.locator(tid('gantt-mat-row')).filter({ hasText: 'C30' }).count() >= 2, 'a material row names its material and quantity (C30 on A12 and A13)');
-  await pg.click('button:text-is("Materials")'); await pg.waitForTimeout(500);
+  // the quick strip hides the Timeline and Materials mode chips under 1700 px (quick.css); at this 1560 px viewport the ribbon Display group is the way to Materials mode
+  ok(!(await pg.locator(tid('gantt-mode-mat')).isVisible()), 'at 1560 px the strip has no Materials chip (the ribbon button is the way)');
+  await pg.click(tid('rb-gv-mat')); await pg.waitForTimeout(500);
   ok(await pg.locator('[data-testid="gt-row-A12"]').count() === 1 && await pg.locator('[data-testid="gt-row-A1"]').count() === 0, 'Materials mode lists only the activities that use material');
   ok(await pg.locator('[data-rowkey^="matsum_"]').count() >= 1 && /min/.test(await text(pg, '[data-rowkey^="matsum_"]')), 'Materials mode: a balance summary row per material');
-  await pg.click('button:text-is("Activities")'); await app(pg, () => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), showMaterials: false } }))); await pg.waitForTimeout(300);
+  await pg.click(tid('gantt-mode-act')); await app(pg, () => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), showMaterials: false } }))); await pg.waitForTimeout(300);
   ok(await pg.locator(tid('gantt-mat-row')).count() === 0, 'switched off: no material rows');
   await pg.keyboard.press('Control+m'); await pg.waitForTimeout(300);
   ok(await pg.locator(tid('gantt-mat-row')).count() > 0, 'Ctrl+M on the Gantt turns them on again');
