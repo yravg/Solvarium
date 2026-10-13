@@ -89,6 +89,8 @@
     "test:pbs-ui": "node scripts/test-pbs-ui.mjs",
     "test:login-gate": "node scripts/test-login-gate.mjs",
     "test:login-ui": "node scripts/test-login-ui.mjs",
+    "test:dist-pack": "node scripts/test-dist-pack.mjs",
+    "test:dist-ui": "node scripts/test-dist-ui.mjs",
     "test:ref005": "node scripts/test-ref005.mjs",
     "test:table-objects": "node scripts/test-table-objects.mjs",
     "test:arcl": "node scripts/test-arcl.mjs",

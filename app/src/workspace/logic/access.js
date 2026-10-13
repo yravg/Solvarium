@@ -385,6 +385,15 @@ export function recordDistribution(org, kind, ids, project, by, now = Date.now()
   return { ok: true, org: withAudit(org, { users: org.users.map(u => (list.includes(u.id) ? { ...u, [key]: at } : u)), distributions: [...(org.distributions || []), { at, kind, users: list, by }] }, rowOf(org, by, 'distribution', kind, list.length + ' user(s)', now)) };
 }
 
+/** E-06: after an Admin merged the returned files into the plan: stamp lastReceived of the users whose file was used and keep one log row. A user who is not in the organisation is refused. */
+export function recordMerge(org, ids, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin merges returned files');
+  const list = [...new Set(ids || [])];
+  if (!list.length || list.some(id => !org.users.some(u => u.id === id))) return { ok: false, status: 400, error: 'a merge names users of this organisation' };
+  const at = stampOf(now);
+  return { ok: true, org: withAudit(org, { users: org.users.map(u => (list.includes(u.id) ? { ...u, lastReceived: at } : u)), distributions: [...(org.distributions || []), { at, kind: 'received', users: list, by }] }, rowOf(org, by, 'merge', 'received', list.length + ' file(s)', now)) };
+}
+
 /** a user sees the threads of the nodes where they can read the notes */
 export const visibleThreads = (org, userId) => (org.chat.enabled ? org.chat.threads.filter(t => levelOf(org, userId, t.node, 'notes') !== 'none') : []);
 

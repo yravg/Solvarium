@@ -378,10 +378,13 @@ try {
     // distribution and areas (GRP-002): previews and stored data, nothing sent
     await pg.click('[data-testid="f74-tab-dist"]');
     const nu = await pg.evaluate(() => window.__wsApi.ext('F74').org.users.length);
-    ok(await n(pg, '[data-testid="f74-dist-table"] tbody tr') === nu && await n(pg, '[data-testid="f74-cons-table"] tbody tr') === nu, 'distribution and consolidation list every user');
-    ok(await n(pg, '[data-testid="f74-conflict-none"]') + await n(pg, '[data-testid="f74-conflicts"]') === 1, 'the conflict report is shown');
+    ok(await n(pg, '[data-testid="f74-dist-table"] tbody tr') === nu, 'distribution lists every user (step 1, Send)');
     ok(await n(pg, '[data-testid^="f74-dist-why-"]') >= 1, 'a user the preview would skip carries the reason');
     await tipsOf(pg, '[data-testid="f74"]', 'F74 distribution');
+    await pg.click('[data-testid="f74-dist-step-receive"]'); // E-06: the consolidation preview and the conflict report are on step 2
+    ok(await n(pg, '[data-testid="f74-cons-table"] tbody tr') === nu, 'consolidation lists every user (step 2, Receive)');
+    ok(await n(pg, '[data-testid="f74-conflict-none"]') + await n(pg, '[data-testid="f74-conflicts"]') === 1, 'the conflict report is shown');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 consolidation');
     await pg.click('[data-testid="f74-tab-areas"]');
     ok(await n(pg, '[data-testid="f74-area-none"]') === 1, 'no areas on the demo organisation');
     await pg.fill('[data-testid="f74-area-code"]', 'LONG'); await pg.fill('[data-testid="f74-area-bound"]', '5'); await pg.click('[data-testid="f74-area-add"]');
