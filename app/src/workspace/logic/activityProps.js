@@ -15,6 +15,9 @@ import { freeFloats } from '../../analysis/gantt/layers.js';
 import { moveKept } from '../../agent/agent.js';
 import * as AT from './activityTypes.js';
 import * as SW from './switches.js';
+import * as ST from './structures.js';
+import * as IN from './interruptions.js';
+import { linkOf } from './userFields.js';
 import * as RM from './resModel.js';
 import * as CR from './crews.js';
 import { calculate } from './assignCalc.js';
@@ -24,6 +27,7 @@ import * as CM from './costModel.js';
 import * as MT from './materials.js';
 import * as PI from './perfInput.js';
 import { spiderCell } from '../../analysis/gantt/spiderCols.js';
+import { rawTable } from './tableViews.js';
 
 export const CODE_CHARS = 'letters, digits, # $ % & @ _ - ~ and dots';
 const CODE_RE = /^[A-Za-z0-9#$%&@_\-~.]+$/;
@@ -59,6 +63,7 @@ export const dphOf = (a) => (a.dph === 'Switch' || a.dph === 'Trigger' ? a.dph :
 const s = (v) => (v == null ? '' : String(v));
 
 /** The form of one activity (every value a string or boolean, so a field compares as typed). */
+const spiderRel = (project, id) => { const r = project.spiderSource ? actRowOf(project.spiderSource, id) : null; return r && r.f_PriorRelative != null ? r.f_PriorRelative : ''; };
 export function propsOf(project, id, ctx = {}) {
   const a = project.activities.find(x => x.id === id);
   if (!a) return null;
@@ -78,9 +83,12 @@ export function propsOf(project, id, ctx = {}) {
     snet: iso(cstrDay(a, 'SNET')), fnlt: fnlt == null ? '' : iso(fnlt - 1),
     factStart: iso(st.factStart), factFin: st.factFin == null ? '' : iso(st.factFin - 1),
     volume: s(volPlan), volDone: s(volDone), volRem: volPlan === '' ? '' : s(Math.max(0, (+volPlan || 0) - (+volDone || 0))), volUnit: s(a.volUnit != null ? a.volUnit : a.spider && a.spider.unit ? a.spider.unit : ''),
-    priority: s(a.priority != null ? a.priority : ''), dph, dur: s(a.dur), remain: s(a.status === 'Active' ? (a.remain != null ? a.remain : a.dur) : a.status === 'Complete' ? 0 : a.dur),
+    priority: s(a.priority != null ? a.priority : ''), relPriority: s(a.relPriority != null ? a.relPriority : spiderRel(project, id)), dph, dur: s(a.dur), remain: s(a.status === 'Active' ? (a.remain != null ? a.remain : a.dur) : a.status === 'Complete' ? 0 : a.dur),
     cal: s(a.cal || project.defaultCal), alap: cstrs(a).some(c => c.type === 'ALAP'), scalable: !!a.scalable, keyVolume: !!a.keyVol,
-    color: s(a.color), font: s(a.font), fontDefault: !a.font, notes: s(a.notes), wbs: s(a.wbs),
+    color: s(a.color), font: s(a.font), fontDefault: !a.font, notes: s(a.notes), wbs: s(a.wbs), contract: !!a.contract,
+    struct: Object.fromEntries(ST.structureList(project).filter(x => x.kind === 'manual').map(x => [x.code, s((a.struct || {})[x.code])])),
+    stages: IN.stageRows(project, a).map(r => ({ vol: s(+(r.pct * (+volPlan || 100) / 100).toFixed(6)), lag: s(r.lag) })),
+    refs: (a.refs || []).map(r => ({ kind: s(r.kind), target: s(r.target), note: s(r.note) })),
     targetStart: iso(a.targetStart), targetFin: a.targetFin == null ? '' : iso(a.targetFin - 1), riskCode: s(a.riskCode), mc: dph === 'Trigger' ? trig.mc !== false : !!a.mc,
     req: Object.fromEntries((project.resources || []).map(r => [r.id, s(rowOf[r.id] ? rowOf[r.id].number : (a.req || {})[r.id] || '')])),
     asg: Object.fromEntries(Object.entries(rowOf).map(([rid, r]) => [rid, { prod: s(r.prod), load: s(r.load), loadMin: s(r.loadMin), variable: !!r.variable, numberMin: s(r.numberMin), team: s(r.team), typeKey: s(r.typeKey) }])),
@@ -124,10 +132,22 @@ export function calcAssignment(project, id, form, rid, calc) {
   return calculate({ vol: vol > 0 ? vol : null, hours, number: num(form.req && form.req[rid]), load: num(row.load), prod: num(row.prod) }, calc);
 }
 
+/** ASSUMED: the Pro edition gate of the Data page kind row (the mock names Switch and Trigger; which kinds need Pro is not documented). Free and Lite lock them. */
+export const PRO_KINDS = ['Switch', 'Trigger'];
+export const kindLocked = (kind, edition) => PRO_KINDS.includes(kind) && (edition === 'free' || edition === 'lite');
+/** Volume [Remaining] of the Data page form: { value, editable, why }. Editable (it writes the plan volume) until progress exists, then it follows Performance; Milestone and Trigger have no volume. */
+export function volRemOf(form) {
+  if (form.dph === 'Milestone' || form.dph === 'Trigger') return { value: '0', editable: false, why: 'novol' };
+  if (+form.volDone > 0) return { value: String(Math.max(0, (+form.volume || 0) - (+form.volDone || 0))), editable: false, why: 'progress' };
+  return { value: String(form.volume), editable: true, why: 'plan' };
+}
+/** The risk codes a project defines (the carried `risks` table, Code column; ASSUMED: the first column when none is named Code). */
+export const riskCodes = (project) => { const t = rawTable(project, 'risks'); if (!t) return []; const f = t.fields.includes('Code') ? 'Code' : t.fields[0]; return [...new Set(t.rows.map(r => String(r.c[f] == null ? '' : r.c[f]).trim()).filter(Boolean))]; };
+
 /** The Data-page fields the engine does not run (Split, continuous work, adjustable duration, relative priority): shown read-only, never faked.
  *  Values come from the Spider source when the project has one. */
 export function engineGated(project, id) {
-  const row = project.spiderSource ? actRowOf(project.spiderSource, id) : null, v = (k) => (row && row[k] != null ? String(row[k]) : '');
+  const row = project.spiderSource ? actRowOf(project.spiderSource, id) : null, own = project.activities.find(x => x.id === id), v = (k) => (k === 'f_PriorRelative' && own && own.relPriority != null ? String(own.relPriority) : row && row[k] != null ? String(row[k]) : '');
   return [['split', 'Split'], ['continuous', 'f_ContinuousWork'], ['adjust', 'f_Adjusted'], ['relPriority', 'f_PriorRelative']].map(([key, col]) => ({ key, value: v(col), engine: 'off' }));
 }
 
@@ -160,6 +180,28 @@ export function applyProps(project, id, form, ctx = {}) {
     const n = num(form[k]);
     if (n === null) { delete a[k]; changed.push(k); } else if (Number.isNaN(n) || n < 0) err(k, (k === 'volume' ? 'Volume' : 'Priority') + ' must be a number of 0 or more'); else { a[k] = n; changed.push(k); }
     if (ctx.spider && k === 'priority') notCarried.push('priority');
+  }
+  if (diff('relPriority')) { // stored on the activity and ignored by the schedule (engine support off); the Spider source does not carry it
+    const n = num(form.relPriority);
+    if (n === null) { delete a.relPriority; changed.push('relPriority'); } else if (Number.isNaN(n)) err('relPriority', 'Relative priority must be a number'); else { a.relPriority = n; changed.push('relPriority'); }
+    if (ctx.spider) notCarried.push('relPriority');
+  }
+  // Additional page: contract flag, one node per manual structure (the old node loses the activity), work interruption stages (volumes that add up to the plan), References page rows
+  if (form.contract !== undefined && !!form.contract !== !!base.contract) { if (form.contract) a.contract = true; else { delete a.contract; delete a.contractDate; } changed.push('contract'); }
+  for (const [code, node] of Object.entries(form.struct || {})) if (String(node) !== String((base.struct || {})[code])) { changed.push('struct'); if (ctx.spider) notCarried.push('struct'); later.push(['struct', (q) => ST.assignMember(q, code, id, String(node))]); }
+  if (form.stages !== undefined && JSON.stringify(form.stages) !== JSON.stringify(base.stages)) {
+    const plan = num(form.volume !== undefined ? form.volume : base.volume) || 0, rows = form.stages, vol = (x) => num(x.vol), lagOf = (x) => num(x.lag);
+    if (!rows.length) { changed.push('stages'); later.push(['stages', (q) => IN.setStages(q, id, null)]); }
+    else if (!(plan > 0)) err('stages', 'Set the plan volume before editing stages.');
+    else if (rows.some(x => vol(x) === null || Number.isNaN(vol(x)) || vol(x) <= 0)) err('stages', 'Each stage needs a volume above 0.');
+    else if (rows.some(x => lagOf(x) === null || Number.isNaN(lagOf(x)) || lagOf(x) < 0 || Math.round(lagOf(x)) !== lagOf(x))) err('stages', 'A stage lag is a whole number of days, 0 or more.');
+    else if (Math.abs(rows.reduce((t, x) => t + vol(x), 0) - plan) > 1e-6) err('stages', 'Stages must add up to the plan volume (' + plan + ').');
+    else { changed.push('stages'); later.push(['stages', (q) => IN.setStages(q, id, rows.map(x => ({ pct: vol(x) * 100 / plan, lag: lagOf(x) })))]); }
+  }
+  if (form.refs !== undefined && JSON.stringify(form.refs) !== JSON.stringify(base.refs)) {
+    const ids = new Set(project.activities.map(x => x.id)), bad = form.refs.find(r => !['document', 'activity'].includes(r.kind) || !String(r.target).trim() || (r.kind === 'activity' && (!ids.has(r.target) || r.target === id)) || (r.kind === 'document' && linkOf(r.target).kind === 'unsafe'));
+    if (bad) err('refs', !String(bad.target).trim() ? 'A reference needs a target.' : bad.kind === 'document' ? 'A document link can be http, https, mailto or an address without a scheme.' : 'The target must be another activity of this project.');
+    else { if (form.refs.length) a.refs = form.refs.map(r => ({ kind: r.kind, target: String(r.target).trim(), ...(String(r.note).trim() ? { note: String(r.note).trim() } : {}) })); else delete a.refs; changed.push('refs'); }
   }
   // type and duration (Duration / Milestone / Hammock = level of effort on the day grid)
   let dur = a.dur;
@@ -258,7 +300,8 @@ export function applyProps(project, id, form, ctx = {}) {
         const lag = num(l.lag);
         if (!ids.has(l.id) || l.id === id) { err('preds', 'Unknown predecessor ' + l.id); continue; }
         if (!['FS', 'SS', 'FF', 'SF'].includes(l.type || 'FS')) { err('preds', 'Link type must be FS, SS, FF or SF'); continue; }
-        if (lag === null || Number.isNaN(lag) || Math.round(lag) !== lag) { err('preds', 'Lag of ' + l.id + ' must be whole working days'); continue; }
+        if (lag === null || Number.isNaN(lag)) { err('preds', 'Lag must be a number. Use a negative number for lead.'); continue; }
+        if (Math.round(lag) !== lag) { err('preds', 'Lag of ' + l.id + ' must be whole working days'); continue; }
         const old = (a.preds || []).find(x => x.id === l.id && (x.type || 'FS') === (l.type || 'FS'));
         out.push({ ...(old || {}), id: l.id, type: l.type || 'FS', lag });
       }
@@ -277,7 +320,7 @@ export function applyProps(project, id, form, ctx = {}) {
     changed.push(k); if (ctx.spider) notCarried.push(k);
     if (!String(form[k] || '').trim()) delete a[k]; else { const d = dayOf(k); if (d != null) a[k] = k === 'targetFin' ? d + 1 : d; }
   }
-  if ((diff('targetStart') || diff('targetFin')) && a.targetStart != null && a.targetFin != null && a.targetFin <= a.targetStart) err('targetFin', 'Target finish must be on or after target start');
+  if ((diff('targetStart') || diff('targetFin')) && a.targetStart != null && a.targetFin != null && a.targetFin <= a.targetStart) err('targetFin', 'Target finish is before target start.');
   if (diff('riskCode')) { const v = String(form.riskCode).trim(); if (v) a.riskCode = v; else delete a.riskCode; changed.push('riskCode'); if (ctx.spider) notCarried.push('riskCode'); }
   if (form.mc !== undefined && !!form.mc !== !!base.mc) {
     changed.push('mc');

@@ -176,6 +176,14 @@ t('W-03 a duplicate keeps the notes; the day-grid book (no Spider source) keeps 
 });
 
 // ---------------------------------------------------------------- real-export gate (SKIPs without the owner's export)
+t('T-05 project code rules (ASSUMED): 1 to 20 characters, letters digits - _, unique in the portfolio', () => {
+  const k = (c, o, x) => PP.checkProjectCode(c, o, x);
+  ok(k('ROAD-1_a').ok && k('A').ok && k('X'.repeat(20)).ok, 'valid codes: letters, digits, - and _, 1 to 20 characters');
+  eq([k('1km road').key, k('1km road').bad, k('a.b').key, k('a.b').bad, k('').key, k('X'.repeat(21)).key], ['space', ' ', 'char', '.', 'empty', 'long'], 'the first failing rule names the problem and the bad character');
+  eq(k('1km road').rules, { len: true, chars: false, unique: true }, 'each rule is reported on its own (the mock ticks and crosses)');
+  eq([k('road-1', ['ROAD-1', 'X']).key, k('road-1', ['ROAD-1']).rules.unique, k('road-2', ['ROAD-1']).ok, k('road-1', ['ROAD-1'], { unique: false }).ok], ['dup', false, true, true], 'unique in the portfolio, compared in upper case; the baseline code skips this rule');
+  ok(k('', [], { allowEmpty: true }).ok && !k(' ', [], { allowEmpty: true }).ok, 'an optional field may stay empty, a blank is a space and fails');
+});
 t('Real Spider export: cost.txt flags read as the file says', () => {
   const f = spiderFixture('spider-costflags');
   if (!existsSync(f)) { skips++; console.log('  - SKIP (no AIRL_SPIDER_DIR / key spider-costflags)'); return; }

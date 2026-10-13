@@ -49,9 +49,11 @@ export function removeMaterial(model, id) {
   return { ...model, materials: model.materials.filter(x => x.id !== id), entries: model.entries.filter(e => e.mat !== id), deliveries: model.deliveries.filter(d => d.mat !== id),
     actuals: model.actuals.filter(a => a.mat !== id), sets: model.sets.map(drop), centres: model.centres.map(drop), prices, budgets };
 }
+// T-02 mock wording for a duplicate set code (the same pattern as the activity code check); centres keep the old text.
+const dup = (key, code) => (key === 'sets' ? 'Code ' + code + ' is already used by another set.' : 'code ' + code + ' is already used');
 const grp = (key, p) => ({
-  add(model, patch = {}) { const { id, seq } = nid(model, p), code = patch.code || id; if (model[key].some(x => x.code.toLowerCase() === String(code).toLowerCase())) return { ok: false, error: 'code ' + code + ' is already used' }; return { ok: true, id, model: { ...model, seq, [key]: [...model[key], { name: code, members: [], ...patch, id, code }] } }; },
-  update(model, id, patch) { if (!model[key].some(x => x.id === id)) return { ok: false, error: 'not found: ' + id }; if ('code' in patch && model[key].some(x => x.id !== id && x.code.toLowerCase() === String(patch.code).toLowerCase())) return { ok: false, error: 'code ' + patch.code + ' is already used' }; return { ok: true, model: { ...model, [key]: model[key].map(x => (x.id === id ? { ...x, ...patch } : x)) } }; },
+  add(model, patch = {}) { const { id, seq } = nid(model, p), code = patch.code || id; if (model[key].some(x => x.code.toLowerCase() === String(code).toLowerCase())) return { ok: false, error: dup(key, code) }; return { ok: true, id, model: { ...model, seq, [key]: [...model[key], { name: code, members: [], ...patch, id, code }] } }; },
+  update(model, id, patch) { if (!model[key].some(x => x.id === id)) return { ok: false, error: 'not found: ' + id }; if ('code' in patch && model[key].some(x => x.id !== id && x.code.toLowerCase() === String(patch.code).toLowerCase())) return { ok: false, error: dup(key, patch.code) }; return { ok: true, model: { ...model, [key]: model[key].map(x => (x.id === id ? { ...x, ...patch } : x)) } }; },
   remove(model, id) { return { ...model, [key]: model[key].filter(x => x.id !== id), entries: key === 'sets' ? model.entries.filter(e => e.mat !== id) : model.entries }; },
 });
 export const sets = grp('sets', 'S'), centres = grp('centres', 'G');
@@ -135,12 +137,27 @@ function entryTargets(ctx, e) {
 // sh = sliceShares(ctx, a): the working time per day of a Spider plan, else null (equal days)
 const place = (days, timing, sh) => (timing === 'start' ? [[days[0], 1]] : timing === 'finish' ? [[days[days.length - 1], 1]] : days.map((t, i) => [t, sh ? sh.w[i] : 1 / days.length]));
 
+/** Quantity of a member per ONE unit of its set (a kit): set.qty[matId], default 1. ASSUMED: Spider matSetsCont carries a quantity per member; the field name and the default 1 are not documented. */
+export const setQty = (set, matId) => { const q = set && set.qty ? Number(set.qty[matId]) : NaN; return Number.isFinite(q) ? q : 1; };
+/** Replace a set's contents with [{ mat, qty }]: members and quantities together; a quantity must be a number above zero, a material may appear once. */
+export function setContents(model, setId, items) {
+  const cur = model.sets.find(x => x.id === setId); if (!cur) return { ok: false, error: 'not found: ' + setId };
+  const members = [], qty = {};
+  for (const it of items) {
+    if (!model.materials.some(m => m.id === it.mat)) return { ok: false, error: 'no material ' + it.mat };
+    if (members.includes(it.mat)) return { ok: false, error: 'material ' + it.mat + ' appears twice' };
+    const q = Number(it.qty); if (it.qty === '' || !Number.isFinite(q) || !(q > 0)) return { ok: false, error: 'quantity per unit must be a number above zero' };
+    members.push(it.mat); qty[it.mat] = q;
+  }
+  return { ok: true, model: { ...model, sets: model.sets.map(x => (x.id === setId ? { ...x, members, qty } : x)) } };
+}
+
 /** Members a material id stands for: the material itself, or every member of a set (a kit). */
 export const membersOf = (model, id) => { const s = model.sets.find(x => x.id === id); return s ? s.members.slice() : [id]; };
 
 export function entryEvents(model, ctx, e) {
   const tg = entryTargets(ctx, e); if (!tg) return [];
-  const out = [], mats = membersOf(model, e.mat);
+  const out = [], mats = membersOf(model, e.mat), kit = model.sets.find(x => x.id === e.mat);
   for (const g of tg) {
     if (!g.days.length) continue;
     const parts = [];   // [[t, qty]]
@@ -148,7 +165,7 @@ export function entryEvents(model, ctx, e) {
     else if (e.mode === 'hour') g.days.forEach((t, i) => parts.push([t, num(e.rate) * (g.sh ? g.sh.h[i] * g.h / hpdOf(ctx, g.act) : g.h)]));
     else if (e.mode === 'volume') for (const [t, w] of place(g.days, e.timing, g.sh)) parts.push([t, num(e.rate) * g.vol * w]);
     else if (e.mode === 'profile') { parts.push([g.days[0], num(e.atStart)]); parts.push([g.days[g.days.length - 1], num(e.atFinish)]); }
-    for (const [t, q] of parts) if (q !== 0) for (const m of mats) out.push({ mat: m, act: g.act.id, t, qty: q, entry: e.id, mode: e.mode });
+    for (const [t, q] of parts) if (q !== 0) for (const m of mats) out.push({ mat: m, act: g.act.id, t, qty: kit ? q * setQty(kit, m) : q, entry: e.id, mode: e.mode });
   }
   return out;
 }

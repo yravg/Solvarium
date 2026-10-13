@@ -13,7 +13,9 @@
 //   sp(id) (spiderAnalysis row of an activity), drag(id) ({ h, d } Spider drag), risk (the live Monte Carlo result): the last three are lazy, read only when a column needs them }
 import { applyProps, propsOf, activityState, dphOf } from './activityProps.js';
 import { cloneProject, workDaysBetween } from './projectEdit.js';
-import { extOf, setUserValue, coerce, display as ufDisplay } from './userFields.js';
+import { extOf, setUserValue, coerce, normColor, display as ufDisplay } from './userFields.js';
+import { typeColor } from './signals.js';
+import { paletteOf } from './ganttPanes.js';
 import { pathChain, levelOf, groupKeyOf } from '../../analysis/gantt/filters.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 import { isoOfDay } from '../../util/dates.js';
@@ -27,15 +29,17 @@ import { switchState } from './switches.js';
 import { evaCompute } from './eva.js';
 import { setUserField, setRole, ROLES as USER_ROLES } from './access.js';
 import { analyseProject } from './financeCommands.js';
-import { percentiles } from '../../analysis/risk/sensitivity.js';
+import { percentiles, probBy } from '../../analysis/risk/sensitivity.js';
+import { viewDef, rawTable, rawCell, rawCount } from './tableViews.js';
 
-export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials', 'materialSets', 'users', 'project'];
+export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials', 'materialSets', 'users', 'project', 'teams'];
+// T-01: the other views of the catalogue pane (tableViews.js) are raw: parked Spider tables shown read-only from the import carry, so they have no saved layout of their own
 const COST_VIEWS = ['costComponents', 'costCentres', 'materials', 'materialSets'];
 // W-14: the users table reads and writes the organisation of F74 (ext.F74.org) through access.js, so every edit keeps its admin check and audit row. ctx.by = who the F74 window acts as.
 const orgOf = (project) => { const o = project.ext && project.ext.F74 && project.ext.F74.org; return o && Array.isArray(o.users) ? o : null; };
 const isAdminBy = (org, by) => !!by && org.users.some(u => u && (u.id === by || u.email === by) && u.role === 'admin');
 const USER_FLAGS = ['notify', 'sendWhole', 'remote', 'openPortfolio'], USER_PRIVATE = ['email', 'addressIn', 'addressOut', 'notes'];
-export const GROUPS = ['primary', 'assign', 'materials', 'reserves', 'investment', 'eva', 'risk', 'other', 'user'];
+export const GROUPS = ['primary', 'assign', 'materials', 'reserves', 'mc', 'investment', 'eva', 'risk', 'other', 'user'];
 export const EXP_MODS = ['plan', 'remaining', 'actual', 'cumulative', 'fixed', 'perHour', 'perVolume', 'profile'];
 export const CMP_MODS = ['current', 'baseline', 'compared', 'difference'];
 // the first three are the three-point values; the last five are Spider's Select-fields risk modifiers (PRD 12.1). All need a Monte Carlo run (modAvailability.risk): names only.
@@ -109,8 +113,11 @@ function cmpDay(p, a, cur, kind, mod, ctx) {
 
 // F23 / ACT-002: the Spider `oper` fields (PRD 5.3) that the day grid or the Spider source holds, read-only here (written in F01 / F04 / F69).
 // Model first (the day-grid flag), then the Spider source row; a project with neither reads No / blank.
-const p80Cache = new WeakMap(); // a Monte Carlo result -> its P80 finish per tracked activity (sorting 5000 iterations once, not per cell)
-const p80Of = (risk, k) => { let m = p80Cache.get(risk); if (!m) p80Cache.set(risk, m = new Map()); if (!m.has(k)) m.set(k, percentiles(risk, k)[80]); return m.get(k); };
+const pctCache = new WeakMap(); // a Monte Carlo result -> its finish percentiles per tracked activity (sorting 5000 iterations once, not per cell)
+const pctsOf = (risk, k) => { let m = pctCache.get(risk); if (!m) pctCache.set(risk, m = new Map()); if (!m.has(k)) m.set(k, percentiles(risk, k)); return m.get(k); };
+const p80Of = (risk, k) => pctsOf(risk, k)[80];
+/** T-03 "Risk modifier values" of the chooser: one row per risk of the Monte Carlo run, shown with its name in brackets. ASSUMED: the value is the probability of the risk, "+12.0 % (R1)"; Spider's own format is not documented. */
+export const riskModifierValues = (risk) => (risk && Array.isArray(risk.events) ? risk.events.slice(0, 50).map(e => ({ name: String(e.id), shown: '+' + (Number(e.prob) || 0).toFixed(1) + ' % (' + e.id + ')' })) : []);
 const evaCache = new WeakMap();
 const evaRows = (project, cpm) => { if (!cpm || !cpm.S) return new Map(); // like the cost columns: nothing until the schedule is solved
   let m = evaCache.get(project); if (!m) { let r; try { r = evaCompute({ project }); } catch { r = null; } m = new Map(r && r.ok ? r.activities.map(x => [x.id, x]) : []); evaCache.set(project, m); } return m; };
@@ -132,13 +139,19 @@ function operFields(F, project, ctx, cpm) {
     spf('flexStartH', 'Flex start, hours', 'f_FlexStartH', 'number'), spf('flexStartD', 'Flex start, days', 'f_FlexStartD', 'number'),
     spf('flexFinH', 'Flex finish, hours', 'f_FlexFinH', 'number'), spf('flexFinD', 'Flex finish, days', 'f_FlexFinD', 'number'),
     spf('superH', 'Super reserve, hours', 'ReservSuperH', 'number'), spf('superD', 'Super reserve, days', 'ReservSuperD', 'number'),
+    spf('finFloatH', 'Finish float, hours', 'ReservFinH', 'number'), spf('finFloatD', 'Finish float, days', 'ReservFinD', 'number'),
     // ASSUMED: Spider writes f_SwitchCondition "Yes" on every activity row (1711 of 1711 in the real exports) and the PRD does not say what it means: shown as the Switch
     // formula when there is one, else the source cell, else "Yes" (unconditionally on).
     F('swCond', 'Switch condition', 'f_SwitchCondition', 'other', 'text', { w: 120, get: (a) => (dphOf(a) === 'Switch' && a.sw && a.sw.mode === 'formula' && a.sw.formula) || cell(a, 'f_SwitchCondition') || 'Yes' }),
     // Monte Carlo result of the open version: the share of iterations in which the activity is critical (Spider 0..1) and, for a tracked activity, its P80 finish.
     // ASSUMED: ProbTerm = the P80 date of the simulated finish, shown as the last working day like Fin (the trend table takes the same P80); Spider's own activity ProbTerm is blank in every export.
-    F('critIndex', 'Criticality index', 'f_CritIndex', 'risk', 'number', { w: 70, get: (a) => { const c = ctx.risk && ctx.risk.crit; return c && c[a.id] != null ? c[a.id] : null; } }),
-    F('probTerm', 'Probable term (P80)', 'ProbTerm', 'risk', 'isodate', { w: 96, get: (a) => { const k = tracked(a); if (k < 0) return ''; const p = p80Of(ctx.risk, k); return p == null ? '' : iso(a.dur > 0 ? p - 1 : p); } }),
+    F('critIndex', 'Criticality index', 'f_CritIndex', 'reserves', 'number', { w: 70, mc: true, get: (a) => { const c = ctx.risk && ctx.risk.crit; return c && c[a.id] != null ? c[a.id] : null; } }),
+    F('probTerm', 'Probable term (P80)', 'ProbTerm', 'mc', 'isodate', { w: 96, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return ''; const p = p80Of(ctx.risk, k); return p == null ? '' : iso(a.dur > 0 ? p - 1 : p); } }),
+    // T-03 Monte Carlo group: the P50 / P80 finish of a tracked activity (last working day) and the probability of meeting its term. ASSUMED: field names f_P50Fin / f_P80Fin / f_ProbTermPct are ours (Spider has none documented);
+    // "term" = the target finish when the activity has one, else its CPM finish; the value is the share of iterations that finish on or before it, in percent.
+    F('mcP50', 'P50 finish', 'f_P50Fin', 'mc', 'isodate', { w: 96, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return ''; const p = pctsOf(ctx.risk, k)[50]; return p == null ? '' : iso(a.dur > 0 ? p - 1 : p); } }),
+    F('mcP80', 'P80 finish', 'f_P80Fin', 'mc', 'isodate', { w: 96, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return ''; const p = p80Of(ctx.risk, k); return p == null ? '' : iso(a.dur > 0 ? p - 1 : p); } }),
+    F('probTermPct', 'Prob. term, %', 'f_ProbTermPct', 'mc', 'number', { w: 80, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return null; const t = a.targetFin != null ? a.targetFin - 1 : cpm.F && cpm.F[a.id] != null ? cpm.F[a.id] - 1 : null; const p = t == null ? null : probBy(ctx.risk, k, t); return p == null ? null : Math.round(p * 10000) / 100; } }),
     F('split', 'Split', 'Split', 'other', 'enum', { w: 60, options: YN, get: (a) => flag(a, intr(a) && intr(a).split, 'Split') }),
     F('contWork', 'Continuous work', 'f_ContinuousWork', 'other', 'enum', { w: 70, options: YN, get: (a) => flag(a, intr(a) && intr(a).continuous, 'f_ContinuousWork') }),
     F('minChunk', 'Min. chunk', 'f_InterruptNotLong', 'other', 'number', { w: 64, get: (a) => num(intr(a) && intr(a).minChunk > 0 ? intr(a).minChunk : null, a, 'f_InterruptNotLong') }),
@@ -192,7 +205,9 @@ export function catalog(view, project, ctx = {}) {
       F('state', 'State', 'State', 'primary', 'text', { w: 86, get: (a) => ({ notStarted: 'Not started', inProgress: 'In progress', interrupted: 'Interrupted', completed: 'Completed', cancelled: 'Cancelled' })[activityState(a, project).key] }),
       F('factStart', 'FactStart', 'FactStart', 'primary', 'isodate', { editable: true, w: 96, form: 'factStart' }),
       F('factFin', 'FactFin', 'FactFin', 'primary', 'isodate', { editable: true, w: 96, form: 'factFin' }),
-      F('color', 'Colour', 'Color', 'primary', 'color', { editable: true, w: 70, form: 'color' }),
+      F('color', 'Colour', 'Color', 'primary', 'color', { editable: true, w: 96, form: 'color' }),
+      // T-04: the colour of the activity type (F52 table, else the bar palette) beside the own colour that overrides it. ASSUMED: Spider stores a colour number, shown here as hex; read-only (the type table owns it).
+      F('typeColor', 'Type colour', 'f_TypeColor', 'primary', 'color', { w: 104, why: 'type_colour_ro', get: (a) => typeColor(project.ext, a, paletteOf(project.ext)) }),
       F('notes', 'Notes', 'Notes', 'primary', 'text', { editable: true, w: 160, form: 'notes' }),
       F('tf', 'TF', 'Reserv', 'reserves', 'duration', { w: 48, unit, get: (a) => (cpm.TF ? cpm.TF[a.id] : null) }),
       F('ff', 'Free float', 'f_FreeReservH', 'reserves', 'duration', { short: 'FF', w: 56, unit, get: (a) => (ctx.ff ? ctx.ff[a.id] : null) }),
@@ -218,9 +233,9 @@ export function catalog(view, project, ctx = {}) {
     for (const c of CC.normalizeCentres((project.ext || {}).F58).centres) if (!c.derived) list.push(F('cent.' + c.id, c.name, 'CentCost:' + c.code, 'investment', 'money', {
       w: 90, unitCost: c.ignoreUnitCost ? 'ignored' : 'applied', get: (a) => { const k = costOf(project, ctx), v = k && (k.roll.get(a.id) || {})[c.id]; return v == null ? null : v; } }));
     const ext = extOf(project);
-    for (const d of ext.fields) list.push(F('uf.' + d.code, d.name, d.code, 'user', d.type === 'number' || d.type === 'signal' ? 'number' : d.type === 'date' ? 'isodate' : d.type === 'enum' ? 'enum' : 'text', {
+    for (const d of ext.fields) list.push(F('uf.' + d.code, d.name, d.code, 'user', d.type === 'number' || d.type === 'signal' ? 'number' : d.type === 'date' ? 'isodate' : d.type === 'enum' ? 'enum' : d.type === 'color' || d.type === 'link' ? d.type : 'text', {
       editable: !d.byFormula, w: 96, uf: d, options: d.type === 'enum' ? (d.options || []).map(o => ({ value: String(o.value), label: o.label || String(o.value) })) : undefined,
-      get: (a) => { const v = ctx.uf ? (ctx.uf.values.get(a.id) || {})[d.code] : (ext.values[a.id] || {})[d.code]; return v instanceof Error ? v : v; },
+      get: (a) => { if (d.type === 'link') return (ext.values[a.id] || {})[d.code] ?? ''; /* T-04: the stored text, so an unsafe address from an import shows as plain text, not #ERR */ return ctx.uf ? (ctx.uf.values.get(a.id) || {})[d.code] : (ext.values[a.id] || {})[d.code]; },
     }));
     for (const f of list) { const rn = ext.renames[f.alt] || ext.renames[f.name]; if (rn && rn.alt) f.name = rn.alt; if (rn && rn.short) f.short = rn.short;
       const el = rn && rn.enumLabels; if (!el) continue; // enum labels of a standard field: display only, stored values keep the standard name
@@ -285,7 +300,10 @@ export function catalog(view, project, ctx = {}) {
   ];
   if (view === 'materialSets') return [
     F('code', 'Code', 'Code', 'primary', 'text', { editable: true, w: 70, frozen: true }), F('name', 'Material set', 'Name', 'primary', 'text', { editable: true, w: 200, frozen: true }),
-    F('members', 'Materials', 'Members', 'materials', 'text', { w: 220 }), F('count', 'Count', 'MemberCount', 'materials', 'number', { w: 60 }), F('cost', 'Cost', 'CostPlan', 'materials', 'money', { w: 90 }),
+    F('members', 'Materials', 'Members', 'materials', 'text', { w: 220 }), F('count', 'Items', 'MemberCount', 'materials', 'number', { w: 60 }), F('cost', 'Cost', 'CostPlan', 'materials', 'money', { w: 90 }),
+    // T-02: contents = "name per-unit-quantity, ..." (edited as text or in the Edit contents popover), used by = activities that book the set, unit cost = one unit of the set at the material prices
+    F('contents', 'Contents', 'Contents', 'materials', 'text', { editable: true, w: 240 }), F('usedBy', 'Used by', 'UsedBy', 'materials', 'text', { w: 100 }),
+    F('unitCost', 'Unit cost', 'UnitCost', 'materials', 'money', { w: 90, dec: 2 }),
   ];
   if (view === 'users') {
     const txt = (key, name, alt, w) => F(key, name, alt, 'primary', 'text', { editable: true, w });
@@ -297,13 +315,42 @@ export function catalog(view, project, ctx = {}) {
       txt('lastSent', 'Last sent', 'LastSent', 120), txt('lastReceived', 'Last received', 'LastReceived', 120),
     ];
   }
+  if (view === 'teams') { // T-01: one row per activity; the team name is the only editable cell. ASSUMED (mock): the rest is read-only here.
+    const act = catalog('activities', project, ctx), pick = (k) => { const f = act.find(x => x.key === k); return { ...f, editable: false, form: undefined, why: 'teams_ro', mods: {} }; };
+    return [{ ...pick('id'), frozen: true }, { ...pick('name'), frozen: true }, F('team', 'Team', 'Name', 'primary', 'text', { editable: true, w: 110, get: (a) => (teamOf(project, a.id) || {}).name || '' }),
+      pick('dph'), pick('volume'), pick('dur'), pick('start'), pick('finish')];
+  }
+  const def = viewDef(view);
+  if (def && def.state === 'raw') { // T-01: a parked table: every column of the carried rows as read, text or number, never editable
+    const t = rawTable(project, def.key); if (!t) return [];
+    const sample = t.rows.slice(0, 200);
+    return t.fields.map((f, i) => { const vals = sample.map(r => r.c[f]).filter(v => v != null && v !== '');
+      return F('c.' + f, f, f, 'primary', 'text', { w: Math.min(220, Math.max(64, f.length * 8 + 24)), frozen: i === 0, why: 'raw_ro', exact: true, num: !!vals.length && vals.every(v => typeof rawCell(v) === 'number'), get: (r) => rawCell(r.c[f]) }); });
+  }
   return [];
+}
+
+/** The team of an activity: its first team of ext.F51 (by code), else the first team label of its assignments (ext.F11); null when it has none. */
+function teamOf(project, id) {
+  const ext = project.ext || {}, rec = ((ext.F51 || {}).teams || {})[id] || {}, codes = Object.keys(rec).sort();
+  if (codes.length) return { code: codes[0], name: (rec[codes[0]] && rec[codes[0]].name) || codes[0], saved: true };
+  const lab = Object.entries((ext.F11 || {}).asg || {}).filter(([k, v]) => v && v.team && k.startsWith(id + '|')).map(([, v]) => String(v.team)).sort()[0];
+  return lab ? { code: lab, name: lab, saved: false } : null;
+}
+/** Rename the team of an activity (the only edit of the Teams view); the activity must already have a team. */
+function editTeamRow(project, rowId, t) {
+  const tm = teamOf(project, rowId);
+  if (!tm) return { project, error: 'This activity has no team. Give one of its assignments a team first' };
+  if (!t) return { project, error: 'A team needs a name' };
+  const ext = project.ext || {}, f51 = ext.F51 || { v: 1 }, teams = f51.teams || {}, rec = teams[rowId] || {};
+  return { project: { ...project, ext: { ...ext, F51: { ...f51, teams: { ...teams, [rowId]: { ...rec, [tm.code]: { ...(rec[tm.code] || { lag: 0 }), name: t } } } } } }, error: '' };
 }
 
 /** The object rows of a view; every row has a stable id. */
 export function rowsOf(view, project, ctx = {}) {
   const acts = project.activities || [], byId = new Map(acts.map(a => [a.id, a]));
-  if (view === 'activities') return acts;
+  if (view === 'activities' || view === 'teams') return acts;
+  { const def = viewDef(view); if (def && def.state === 'raw') { const t = rawTable(project, def.key); return t ? t.rows : []; } }
   if (view === 'links') {
     const out = [], cpm = ctx.cpm, prepared = cpm && cpm.ES && cpm.RS ? { project, cpm, byId } : null;
     for (const a of acts) {
@@ -359,8 +406,11 @@ export function rowsOf(view, project, ctx = {}) {
     const sum = k ? new Map(MT.summarize(k.mats, k.cx).map(r => [r.id, r])) : new Map();
     if (view === 'materialSets') {
       const mm = MT.normalizeMaterials(ext.F59), codeOf = (id) => (mm.materials.find(x => x.id === id) || {}).code || id;
+      const nameOf = (id) => (mm.materials.find(x => x.id === id) || {}).name || codeOf(id), priceOf = (id) => (mm.materials.find(x => x.id === id) || {}).price || 0;
+      const users = (id) => { if (!k) return null; const acts = new Set(); for (const e of mm.entries) if (e.mat === id) for (const v of MT.entryEvents(mm, k.cx, e)) acts.add(v.act); return acts.size + (acts.size === 1 ? ' activity' : ' activities'); };
       return mm.sets.map(s => { const ms = Array.isArray(s.members) ? s.members : [];
-        return { id: s.id, code: s.code, name: s.name, members: ms.map(codeOf).join(', '), count: ms.length, cost: k ? ms.reduce((t, id) => t + ((sum.get(id) || {}).cost || 0), 0) : null }; });
+        return { id: s.id, code: s.code, name: s.name, members: ms.map(codeOf).join(', '), count: ms.length, cost: k ? ms.reduce((t, id) => t + ((sum.get(id) || {}).cost || 0), 0) : null,
+          contents: ms.map(id => nameOf(id) + ' ' + MT.setQty(s, id).toFixed(2)).join(', '), usedBy: users(s.id), unitCost: ms.reduce((t, id) => t + MT.setQty(s, id) * priceOf(id), 0) }; });
     }
     return MT.normalizeMaterials(ext.F59).materials.map(m => { const r = sum.get(m.id);
       return { id: m.id, code: m.code, name: m.name, unit: m.unit, type: m.type, opening: m.opening, price: m.price, consumption: r ? r.consumption : null, supply: r ? r.supply : null, cost: r ? r.cost : null, deficit: r ? r.deficit : null, flag: m.flag || '' }; });
@@ -381,7 +431,8 @@ export function formatValue(field, v, ctx = {}) {
   if (field.uf) return ufDisplay(field.uf, v);
   if (field.type === 'date') return ctx.fmtDay ? ctx.fmtDay(v) : isoOf(v, ctx.day0 || 0);
   if (field.type === 'bool') return v ? 'Yes' : 'No';
-  if (field.type === 'money') return (ctx.currency || '') + Math.round(v).toLocaleString('en-GB');
+  if (field.type === 'money') return (ctx.currency || '') + (field.dec ? v.toLocaleString('en-GB', { minimumFractionDigits: field.dec, maximumFractionDigits: field.dec }) : Math.round(v).toLocaleString('en-GB'));
+  if (field.exact) return String(v);
   if (typeof v === 'number') return String(Math.round(v * 100) / 100);
   if (field.type === 'enum' && field.options) { const o = field.options.find(x => String(x.value) === String(v)); return o ? (field.key === 'cal' ? String(v) : o.label) : String(v); }
   return String(v);
@@ -408,12 +459,12 @@ export function editCell(view, project, rowId, key, text, ctx = {}) {
     if (!f || !f.editable) return fail((f ? f.name : key) + ' is computed: it cannot be edited here');
     if (f.uf) {
       if (t !== '') { const v = coerce(f.uf, t); if (v instanceof Error) return fail(v.message); if (f.uf.type === 'enum' && !(f.uf.options || []).some(o => String(o.value) === t)) return fail('"' + t + '" is not a value of ' + f.uf.code); }
-      return { project: setUserValue(project, rowId, f.uf.code, t), error: '' };
+      return { project: setUserValue(project, rowId, f.uf.code, f.uf.type === 'color' && t !== '' ? normColor(t) : t), error: '' };
     }
     const form = propsOf(project, rowId, ctx); if (!form) return fail('Unknown activity ' + rowId);
     if (f.res) { const r = applyProps(project, rowId, { ...form, req: { ...form.req, [f.res]: t } }, ctx); return r.errors.length ? fail(r.errors[0].msg) : { project: r.project, error: '' }; }
-    const val = f.key === 'alap' ? (/^alap$/i.test(t) ? true : /^asap$/i.test(t) || t === '' ? false : null) : t;
-    if (val === null) return fail('Scheduling is ASAP or ALAP');
+    const val = f.key === 'alap' ? (/^alap$/i.test(t) ? true : /^asap$/i.test(t) || t === '' ? false : null) : f.key === 'color' && t !== '' ? normColor(t) : t;
+    if (val === null) return fail(f.key === 'alap' ? 'Scheduling is ASAP or ALAP' : 'Use 3 or 6 hex digits, for example #1E88E5.');
     if (f.key === 'cal' && !(project.calendars || {})[t]) return fail('Unknown calendar ' + t);
     if (f.key === 'dph' && !['Duration', 'Productivity', 'Milestone', 'Hammock'].includes(t)) return fail('Type is Duration, Productivity, Milestone or Hammock');
     const r = applyProps(project, rowId, { ...form, [f.form]: val }, ctx);
@@ -446,6 +497,7 @@ export function editCell(view, project, rowId, key, text, ctx = {}) {
   }
   if (COST_VIEWS.includes(view)) return editCostRow(view, project, rowId, key, t, ctx);
   if (view === 'users') return editUserRow(project, rowId, key, t, ctx);
+  if (view === 'teams') return key === 'team' ? editTeamRow(project, rowId, t) : fail('Teams edits only the team name');
   return fail('This table is read-only');
 }
 
@@ -459,6 +511,28 @@ function editUserRow(project, rowId, key, t, ctx) {
   if (f.options === YN && !/^(yes|no)$/i.test(t)) return fail(f.name + ' is Yes or No');
   const r = key === 'role' ? setRole(org, rowId, t, ctx.by) : setUserField(org, rowId, { [key]: f.options === YN ? /^y/i.test(t) : t }, ctx.by);
   return r.ok ? { project: withExt(project, 'F74', { ...project.ext.F74, org: r.org }), error: '' } : fail(r.error);
+}
+
+/** "Asphalt 1.00, Bitumen 0.06" -> [{ mat, qty }]: a material by name or code, then its quantity per unit of the set (no number = 1). Names with a comma cannot be typed here (use the Edit contents popover). */
+export function parseContents(model, text) {
+  const items = [];
+  const find = (label) => model.materials.find(x => x.name.toLowerCase() === label || x.code.toLowerCase() === label);
+  for (const part of String(text).split(',').map(x => x.trim()).filter(Boolean)) {
+    const whole = find(part.toLowerCase()), m = /^(.*\S)\s+(\S+)$/.exec(part), mat = whole || (m && find(m[1].toLowerCase()));
+    if (!mat) return { error: 'No material named ' + part };
+    items.push({ mat: mat.id, qty: whole ? 1 : m[2] });
+  }
+  return { items };
+}
+/** Set a kit's contents from the popover: [{ mat, qty }] in one go. */
+export function setSetContents(project, setId, items) {
+  const r = MT.setContents(MT.normalizeMaterials((project.ext || {}).F59), setId, items);
+  return r.ok ? { project: withExt(project, 'F59', r.model), error: '' } : { project, error: r.error };
+}
+/** A new empty set (code and name = its id, like the F59 window): the Add set button of the empty state. */
+export function addSetRow(project) {
+  const r = MT.sets.add(MT.normalizeMaterials((project.ext || {}).F59), {});
+  return r.ok ? { project: withExt(project, 'F59', r.model), id: r.id, error: '' } : { project, error: r.error };
 }
 
 // A cost-table cell goes through the model's own update function, so the table refuses what the F32 / F58 / F59 windows refuse; the whole model is written back.
@@ -475,7 +549,7 @@ function editCostRow(view, project, rowId, key, t, ctx) {
   let id, r;
   if (view === 'costComponents') { id = 'F32'; r = CM.updateComponent(CM.normalizeModel(ext.F32, project), rowId, { [key]: val }); }
   else if (view === 'costCentres') { id = 'F58'; r = CC.updateCentre(CC.normalizeCentres(ext.F58), rowId, key === 'mode' ? { ignoreUnitCost: /^i/i.test(t) } : { [key]: val }); }
-  else if (view === 'materialSets') { id = 'F59'; r = MT.sets.update(MT.normalizeMaterials(ext.F59), rowId, { [key]: val }); }
+  else if (view === 'materialSets') { id = 'F59'; const mm = MT.normalizeMaterials(ext.F59); if (key === 'contents') { const it = parseContents(mm, t); if (it.error) return fail(it.error); r = MT.setContents(mm, rowId, it.items); } else r = MT.sets.update(mm, rowId, { [key]: val }); }
   else { id = 'F59'; r = MT.updateMaterial(MT.normalizeMaterials(ext.F59), rowId, { [key]: val }); }
   return r.ok ? { project: withExt(project, id, r.model), error: '' } : fail(r.error);
 }
@@ -550,6 +624,24 @@ export function stats(values) {
   const sum = nums.reduce((s, v) => s + v, 0);
   return { n: values.length, numeric: nums.length, sum: Math.round(sum * 1e6) / 1e6, min: Math.min(...nums), max: Math.max(...nums), avg: Math.round(sum / nums.length * 100) / 100 };
 }
+/** the columns a view starts with: the listed ones, or (a raw table) its first twelve fields */
+export const defaultCols = (view, project, ctx) => DEFAULT_COLS[view] || catalog(view, project, ctx).slice(0, 12).map(f => f.key);
+/** the row count the catalogue pane shows next to a view (cheap: no schedule, no cost roll-up) */
+export function viewCount(view, project) {
+  const ext = project.ext || {}, acts = project.activities || [];
+  if (view === 'activities' || view === 'teams') return acts.length;
+  if (view === 'links') return acts.reduce((s, a) => s + (a.preds || []).length, 0);
+  if (view === 'resources') return (project.resources || []).length;
+  if (view === 'calendars') return Object.keys(project.calendars || {}).length;
+  if (view === 'assignments') return acts.reduce((s, a) => s + Object.values(a.req || {}).filter(u => u > 0).length, 0);
+  if (view === 'costComponents') return CM.normalizeModel(ext.F32, project).components.length;
+  if (view === 'costCentres') return CC.normalizeCentres(ext.F58).centres.length;
+  if (view === 'materials') return MT.normalizeMaterials(ext.F59).materials.length;
+  if (view === 'materialSets') return MT.normalizeMaterials(ext.F59).sets.length;
+  if (view === 'users') { const o = orgOf(project); return o ? o.users.filter(u => u && typeof u === 'object').length : 0; }
+  if (view === 'project') return 1;
+  return rawCount(project, view);
+}
 export const DEFAULT_COLS = {
   activities: ['id', 'name', 'dur', 'start', 'finish', 'tf', 'ff', 'cost'],
   links: ['from', 'fromName', 'to', 'toName', 'type', 'lag', 'driving'],
@@ -559,7 +651,8 @@ export const DEFAULT_COLS = {
   costComponents: ['code', 'name', 'basis', 'unitCost', 'quantity', 'discount', 'formula', 'planned', 'actual', 'total', 'qty', 'formulaTotal'],
   costCentres: ['code', 'name', 'incSpend', 'incProfit', 'mode', 'members', 'derived', 'value', 'qty', 'formulaTotal', 'shown'],
   materials: ['code', 'name', 'unit', 'type', 'opening', 'price', 'consumption', 'supply', 'cost', 'deficit'],
-  materialSets: ['code', 'name', 'members', 'count', 'cost'],
+  materialSets: ['code', 'name', 'contents', 'count', 'usedBy', 'unitCost'],
   users: ['id', 'name', 'role', 'email', 'folder', 'notify', 'sendWhole', 'remote', 'openPortfolio', 'lastSent', 'lastReceived'],
   project: ['name', 'npv', 'irr', 'mirr', 'probTerm'],
+  teams: ['id', 'name', 'team', 'dph', 'volume', 'dur', 'start', 'finish'],
 };
