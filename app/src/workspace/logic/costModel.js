@@ -292,15 +292,15 @@ export function calcModel(rawModel, ctx, opts = {}) {
     const hourOv = e.hour != null && e.hour !== '' ? +e.hour : null, volOv = e.vol != null && e.vol !== '' ? +e.vol : null;
     tg.forEach((g, gi) => {
       const n = Math.max(1, g.days.length), cw = g.act && g.act.curve ? curveWeights(g.act.curve, g.days.length) : null;
-      const sh = g.act && !g.material ? sliceShares(ctx, g.act) : null, hp = sh ? hpdOf(ctx, g.act) : 8, wk = (k) => (sh ? sh.w[k] : 1 / n); // a Spider plan: each day takes its share of the working time
+      const sh = g.act && !g.material ? sliceShares(ctx, g.act) : null, hp = sh ? hpdOf(ctx, g.act) : 8, part = (x, k) => (sh ? x * sh.w[k] : x / n); // a Spider plan: each day takes its share of the working time; the day grid keeps x / n, bit for bit
       const daily = g.days.map((t, k) => {
         const r = rateAt(model, c, t, startIso);
         const h = sh ? sh.h[k] * g.hours(t) / hp : g.hours(t);
-        const fixAmt = num(e.fix) * (c.basis === 'fixed' ? r : 1) * wk(k);
+        const fixAmt = part(num(e.fix) * (c.basis === 'fixed' ? r : 1), k);
         const hourAmt = (hourOv != null ? hourOv : c.basis === 'hour' ? r : 0) * h;
-        const volAmt = (volOv != null ? volOv : c.basis === 'volume' ? r : 0) * g.vol * wk(k);
+        const volAmt = part((volOv != null ? volOv : c.basis === 'volume' ? r : 0) * g.vol, k);
         const wdAmt = c.basis === 'wd' ? r : 0;
-        const q = (c.basis === 'fixed' ? num(e.fix) * wk(k) : 0) + (hourOv != null || c.basis === 'hour' ? h : 0) + (volOv != null || c.basis === 'volume' ? g.vol * wk(k) : 0) + (c.basis === 'wd' ? 1 : 0);
+        const q = (c.basis === 'fixed' ? part(num(e.fix), k) : 0) + (hourOv != null || c.basis === 'hour' ? h : 0) + (volOv != null || c.basis === 'volume' ? part(g.vol, k) : 0) + (c.basis === 'wd' ? 1 : 0);
         const f = cw ? cw[k] : 1;
         return [t, (fixAmt + hourAmt + volAmt + wdAmt) * (g.weight || (g.material ? 1 : 1)) * f, q * (g.weight || 1) * f];
       });
