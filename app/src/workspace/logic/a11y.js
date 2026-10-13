@@ -37,7 +37,9 @@ export const normTheme = (v) => (THEMES.includes(v) ? v : 'light');
 export const CHROME = '.gtop .gt-row, .pop, .export-menu, .import-panel, .toast, .btn.ink, .pill.on, .seg .pill.on';
 export const NESTED = '.gtop .gt-row .pop, .gtop .gt-row .export-menu, .gtop .gt-row .import-panel, .gtop .gt-row .btn.ink, .gtop .gt-row .pill.on';
 export const FILTER = 'invert(1) hue-rotate(180deg)';
-const DARK = 'html { filter: ' + FILTER + '; background: #fff; }\n' + CHROME + ' { filter: ' + FILTER + '; }\n' + NESTED + ' { filter: none; }\nimg, video { filter: ' + FILTER + '; }';
+// the filter makes the header row a stacking context: lifted over the menu backdrop and the ribbon so its popovers stay readable and clickable
+export const LIFT = '.gtop .gt-row { position: relative; z-index: 50; }';
+const DARK = 'html { filter: ' + FILTER + '; background: #fff; }\n' + CHROME + ' { filter: ' + FILTER + '; }\n' + LIFT + '\n' + NESTED + ' { filter: none; }\nimg, video { filter: ' + FILTER + '; }';
 /** The CSS of a theme: '' for light; the filter for dark; the same inside prefers-color-scheme for system. */
 export function themeCss(theme) {
   const t = normTheme(theme);
