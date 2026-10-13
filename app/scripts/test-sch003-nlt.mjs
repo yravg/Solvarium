@@ -71,5 +71,11 @@ t('no NLT: nothing changes (critical type P, ALAP dates = late dates)', () => {
   eq(alap(a, 'A'), '2026-01-22 08:00 > 2026-01-23 17:00', 'A AlapStart / AlapFin = late dates');
 });
 
+t('ASSUMED (no probe, no document): a float of exactly 0 under a binding NLT is critical type P (M needs a negative float)', () => {
+  const a = run([act('A', 16, { FinDir: sd(2026, 1, 20, 17) }), act('L', 40)]); // NLT = the early finish of A: late finish = early finish, float 0
+  const r = a.byCode.get('A');
+  eq([r.tfH, r.critical, r.critType, r.fields.f_CritType, r.fields.f_Critical], [0, true, 'P', 'P', '1'], 'A: float 0, critical, type P');
+});
+
 console.log(fails ? `\n✗ sch003 suite FAILED (${fails} failed, ${passes} passed)` : `\n✓ sch003 suite passed (${passes} checks)`);
 process.exit(fails ? 1 : 0);

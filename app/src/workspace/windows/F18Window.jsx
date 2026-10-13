@@ -2,7 +2,7 @@
 // Cancel that keeps the best, what the leveller honours (and what it does not), the script equivalent and Spider's published reference results.
 // Runs through logic/levelRun.js on the app's own engines (AIRL on the day grid, Spider RSC on the Spider profile). Saved with the version (ext F18).
 import React from 'react';
-import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsScriptLine, RCS_METHODS, RCS_SUPPORT, HAMMOCK_MIN, levelledResources } from '../logic/calcOptions.js';
+import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsScriptLine, RCS_METHODS, RCS_SUPPORT, HAMMOCK_MIN, RESTORE_MODES, levelledResources } from '../logic/calcOptions.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { peaksOf } from '../logic/calcCommands.js';
 import { referenceRows } from '../logic/levelBench.js';
@@ -198,7 +198,7 @@ export default function F18Window({ api, close }) {
             <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.s_note')}</div>
           </Sec>
           <Sec title={t('ws.rcs.p_sched')} testid="f18-sched">
-            <Radio value={calc.restoreBroken} onChange={(v) => setCalc({ restoreBroken: v })} options={[{ v: 'none', label: t('ws.opts.r_none') }, { v: 'inProgress', label: t('ws.opts.r_prog'), no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} testid="f18-restore" />
+            <Radio value={calc.restoreBroken} onChange={(v) => setCalc({ restoreBroken: v })} options={RESTORE_MODES.map(m => ({ v: m.v, label: t(m.key) }))} testid="f18-restore" />
             <Check off checked={false} label={t('ws.opts.adjust')} sub={t('ws.c4.not_in_engine')} />
             <Check off checked={false} label={t('ws.opts.most_likely')} sub={t('ws.c4.not_in_engine')} />
             <Check checked={calc.fillDelay} onChange={(v) => setCalc({ fillDelay: v })} label={t('ws.opts.fill_delay')} sub={t('ws.opts.fill_delay_sub')} testid="f18-fill-delay" />
