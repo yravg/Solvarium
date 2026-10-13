@@ -40,6 +40,7 @@ export default function F99Window({ api }) {
   const mats = ((project.ext && project.ext.F59 && project.ext.F59.materials) || []).map(m => m.code);
   const costs = ((project.ext && project.ext.F32 && project.ext.F32.components) || []).filter(c => String(c.id).startsWith('sp_')).map(c => c.code);
   const resIds = (project.resources || []).map(r => r.id);
+  const ufNum = ((project.ext && project.ext.F49 && project.ext.F49.fields) || []).filter(f => f.type === 'number').length;
   const problem = G.problem(def, project), script = G.scriptLines(def, project).join('\n');
   const err = res && !res.ok ? res : null;
 
@@ -120,11 +121,11 @@ export default function F99Window({ api }) {
             <Check checked={def.delBlankRow} onChange={v => set({ delBlankRow: v })} label={t('del_rows')} testid="gr-delrow" />
             <Check checked={def.delBlankCol} onChange={v => set({ delBlankCol: v })} label={t('del_cols')} testid="gr-delcol" />
           </fieldset>
-          <div className="c7-sec" style={{ margin: 0 }}>
-            <h4>{t('kept')}</h4>
-            {G.KEPT.map(k => <Check key={k} off checked={false} label={t('kept_' + k)} testid={'gr-kept-' + k} />)}
-            <div className="c7-note">{t('kept_note')}</div>
-          </div>
+          <fieldset className="c7-sec" disabled={dis} style={{ margin: 0 }}>
+            <h4>{t('uf_h')}</h4>
+            <Check checked={def.userFields && ufNum > 0} off={!ufNum} onChange={v => set({ userFields: v })} label={t('userfields')} sub={t('userfields_sub')} testid="gr-userfields" />
+            <div className="c7-note" data-testid="gr-userfields-why">{ufNum ? t('userfields_rec', { n: ufNum }) : t('userfields_none')}</div>
+          </fieldset>
         </div>
         <div className="c7-main">
           {problem ? <div className="c7-sec warn" role="status" data-testid="gr-problem">{'! ' + t('err_' + problem)}</div> : null}
