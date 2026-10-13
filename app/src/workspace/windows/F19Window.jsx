@@ -320,7 +320,7 @@ function DgResult({ dg, t, fmt, stale }) {
         <table className="c4-tbl" data-testid="f19-dg-table"><thead><tr><th>{t('ws.opts.dg_act')}</th><th>{t('ws.opts.dg_asap')}</th><th>{t('ws.opts.dg_start')}</th><th>{t('ws.opts.dg_fin')}</th><th>{t('ws.opts.dg_float')}</th><th>{t('ws.opts.dg_delay')}</th></tr></thead>
           <tbody>
             {rows.map(r => <tr key={r.id} data-testid={'f19-dg-row-' + r.id}><td><b>{r.id}</b> {r.name}</td><td>{fmt(r.asapS)}</td><td>{fmt(r.S)}</td><td>{fmt(r.F > r.S ? r.F - 1 : r.F)}</td><td>{r.tf}</td><td data-testid={'f19-dg-delay-' + r.id}>{r.text}</td></tr>)}
-            <tr data-testid="f19-dg-row-00Fin"><td><b>00Fin</b></td><td>{fmt(Math.max(0, fin.asapS - 1))}</td><td>{fmt(Math.max(0, fin.S - 1))}</td><td>{fmt(Math.max(0, fin.S - 1))}</td><td /><td data-testid="f19-dg-delay-00Fin">{fin.text}</td></tr>
+            <tr data-testid="f19-dg-row-00Fin"><td><b>{'00Fin'}</b></td><td>{fmt(Math.max(0, fin.asapS - 1))}</td><td>{fmt(Math.max(0, fin.S - 1))}</td><td>{fmt(Math.max(0, fin.S - 1))}</td><td /><td data-testid="f19-dg-delay-00Fin">{fin.text}</td></tr>
           </tbody></table>
       </div>
     </Sec>
