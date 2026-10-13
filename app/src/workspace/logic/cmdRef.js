@@ -29,7 +29,7 @@ PROJCREATEPAYMENTPHASE: ['F73', 'Script session; screen: Payment schedule genera
   PROJCOMPAREPROJ: ['gantt', 'Compare with another version of this project only', 'stub'],
   PROJMSPXMLEXPORT: ['F12', 'Export > MS Project XML', 'implemented'], PROJFILEEXPORT: ['F12', 'Export > Spider tables', 'implemented'], PROJJSONEXPORT: ['F12', 'Export > JSON', 'implemented'],
   PROJTABEXCELEXPORT: ['F12', 'Export > Excel (a table)', 'implemented'], PROJTABHTMLEXPORT: ['F12', 'Export > HTML (a table)', 'implemented'], PROJTABJSONEXPORT: ['F12', 'Export > JSON (a table)', 'implemented'],
-  PROJTABTEXTEXPORT: ['F12', 'Export > CSV (a table)', 'implemented'], PROJTABFILEEXPORT: ['F12', 'Export > CSV (a table)', 'stub'], PROJSETP3EEXPORT: ['F12', 'Export > XER options', 'stub'],
+  PROJTABTEXTEXPORT: ['F12', 'Export > CSV (a table)', 'implemented'], PROJTABFILEEXPORT: ['F12', 'Export > CSV (a table)', 'implemented'], PROJSETP3EEXPORT: ['F12', 'Export > XER options', 'stub'],
   CREATEPROJFILE: ['F13', 'Import > Spider tables', 'implemented'], CREATEPROJJSON: ['F16', 'Import wizard', 'implemented'], CREATEPROJMSPXML: ['F16', 'Import wizard', 'implemented'], CREATEPROJPRMXER: ['F16', 'Import wizard', 'implemented'],
   SETFILEEXPIMP: ['F13', 'Spider tables: delimiter, encoding, date order', 'implemented'],
   PROJTABHIDECOLUMNS: ['gantt', 'Gantt column chooser (the Gantt table only)', 'stub'], PROJTABSHOWCOLUMNS: ['gantt', 'Gantt column chooser (the Gantt table only)', 'stub'], PROJTABSORT: ['gantt', 'Gantt header sort (the Gantt table only)', 'stub'],
@@ -47,7 +47,7 @@ PROJCREATEPAYMENTPHASE: ['F73', 'Script session; screen: Payment schedule genera
   DOCSAVE: ['F70', 'Documents are saved with the project', 'implemented'], DOCSAVEAS: ['F70', 'Document sheet', 'implemented'], DOCSETPROP: ['F70', 'Document sheet', 'implemented'], DOCSHOW: ['F70', 'Document sheet', 'implemented'], DOCCLOSE: ['F70', 'Document sheet', 'implemented'],
   PROJAPPLYREF: ['F70', 'Reference book result (this window)', 'implemented'], PROJAPPLYREFALL: ['F70', 'Reference book result (this window)', 'stub'],
 };
-const RUNNABLE = new Set(['PROJCOPYPHASEASPROJ', 'PROJUPDATEPHASEBYPROJ', 'PROJINSPROJASPHASE', 'SETCOPYPROJ', 'PROJMSPXMLEXPORT', 'PROJFILEEXPORT', 'PROJJSONEXPORT', 'PROJTABEXCELEXPORT', 'PROJTABHTMLEXPORT', 'PROJTABJSONEXPORT', 'PROJTABTEXTEXPORT', 'CREATEPROJFILE', 'CREATEPROJJSON', 'CREATEPROJMSPXML', 'CREATEPROJPRMXER', 'SETFILEEXPIMP',
+const RUNNABLE = new Set(['PROJCOPYPHASEASPROJ', 'PROJUPDATEPHASEBYPROJ', 'PROJINSPROJASPHASE', 'SETCOPYPROJ', 'PROJMSPXMLEXPORT', 'PROJFILEEXPORT', 'PROJJSONEXPORT', 'PROJTABEXCELEXPORT', 'PROJTABHTMLEXPORT', 'PROJTABJSONEXPORT', 'PROJTABTEXTEXPORT', 'PROJTABFILEEXPORT', 'CREATEPROJFILE', 'CREATEPROJJSON', 'CREATEPROJMSPXML', 'CREATEPROJPRMXER', 'SETFILEEXPIMP',
   'CREATEDOCNEW', 'CREATEDOCTEXT', 'CREATEDOCJSON', 'DELETEDOC', 'DOCADDFIELD', 'DOCDELFIELD', 'DOCSETKEYFIELD', 'DOCAPPLYFILTERVALUES', 'DOCCLEARFILTER', 'DOCINVERTFILTER', 'DOCRUNFORMULA', 'DOCCOMPAREDOC', 'DOCDELCOMPARE', 'DOCMERGEDOC', 'DOCAPPLYCURRPROJTAB', 'DOCAPPLYPROJTAB', 'DOCHIDECOLUMNS', 'DOCSHOWCOLUMNS', 'DOCCLEARCOLUMNS',
   'DOCDELETEOBJECTSALL', 'DOCDELETEOBJECTSFILTERED', 'DOCEXCELEXPORT', 'DOCHTMLEXPORT', 'DOCJSONEXPORT', 'DOCTEXTEXPORT', 'DOCFILEEXPORT', 'DOCSAVEAS', 'DOCSETPROP', 'PROJAPPLYREF', 'PROJTABDOCCOPY']);
 
@@ -80,7 +80,7 @@ const RUN = {
   PROJMSPXMLEXPORT: (a, c) => withName(fileOut(buildExport(c, 'msp', {})), a[0]),
   PROJFILEEXPORT: (a, c) => fileOut(buildExport(c, 'tsv', { ...(c.state && c.state.fileOptions || {}), prefix: a[0] != null ? a[0] : undefined })),
   PROJJSONEXPORT: (a, c) => withName(fileOut(buildExport(c, 'json', {})), a[0]),
-  PROJTABEXCELEXPORT: (a, c) => tableExp('xlsx')(a, c), PROJTABHTMLEXPORT: (a, c) => tableExp('html')(a, c), PROJTABJSONEXPORT: (a, c) => tableExp('json')(a, c), PROJTABTEXTEXPORT: (a, c) => tableExp('csv')(a, c),
+  PROJTABEXCELEXPORT: (a, c) => tableExp('xlsx')(a, c), PROJTABHTMLEXPORT: (a, c) => tableExp('html')(a, c), PROJTABJSONEXPORT: (a, c) => tableExp('json')(a, c), PROJTABTEXTEXPORT: (a, c) => tableExp('csv')(a, c), PROJTABFILEEXPORT: (a, c) => tableExp('csv')(a, c),
   SETFILEEXPIMP: (a, c) => { const o = kv(a), s = state(c); s.fileOptions = { ...s.fileOptions, ...(o.TEXT ? { dir: o.TEXT, delimiter: '\t' } : {}), ...(o.DELIMITER ? { delimiter: o.DELIMITER === 'TAB' ? '\t' : o.DELIMITER } : {}), ...(o.DATEORDER ? { dateOrder: o.DATEORDER } : {}) }; return { ok: true, options: s.fileOptions }; },
   CREATEPROJFILE: (a, c) => { const files = c.readDir ? c.readDir(state(c).fileOptions.dir) : c.files; if (!files || !files.length) return { ok: false, error: 'no table files: SETFILEEXPIMP(TEXT: dir) first' }; const r = readTsvSet(files, { dateOrder: state(c).fileOptions.dateOrder }); return r.ok ? { ok: true, project: r.project, summary: r.summary } : { ok: false, error: r.error }; },
   CREATEPROJJSON: (a, c) => readOne(a[0], c), CREATEPROJMSPXML: (a, c) => readOne(a[0], c), CREATEPROJPRMXER: (a, c) => readOne(a[0], c),

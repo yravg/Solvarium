@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';
 import { entryOf } from '../src/workspace/logic/cmdRegistry.js';
 import { docTable } from '../src/workspace/logic/docSheets.js';
+import * as ST from '../src/workspace/logic/structures.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); c ? passes++ : fails++; };
@@ -146,6 +147,86 @@ await t('Performance Input table: JSON / document export and import, REMOVEOPER'
   fails2(fs, PRE + 'PROJMONITORDOCIMPORT (NOPE);', /NOPE/, 'a document that is not there is an error');
   g = go(fs, 'PROJSETMONITORFILEIMPORT (DURATION : Y, COST : N);'); ok(g.r.exit === 1 && /not used/.test(lastLog(g.r).warnings.join(' ')), 'PROJSETMONITORFILEIMPORT keeps the options and says the apply rules do not use them');
   fails2(fs, 'PROJSETMONITORFILEIMPORT (DURATION : maybe);', /Y or N/, 'an option that is not Y or N is an error');
+});
+
+await t('PROJTABFILEEXPORT writes a project table as CSV, like PROJTABTEXTEXPORT', () => {
+  ok(entryOf('PROJTABFILEEXPORT').status === 'implemented', 'PROJTABFILEEXPORT is implemented');
+  const fs = memFs(), g = go(fs, 'PROJTABFILEEXPORT (links);');
+  ok(g.r.exit === 0 && g.r.files.length === 1, 'one file is written ' + (g.r.exit ? why(g.r) : ''));
+  const f = g.r.files[0], text = f && fs.text(f.name || f.path || f);
+  const lines = String(text).split(String.fromCharCode(10)).map(l => l.trim()).filter(Boolean);
+  ok(lines.length === 3, 'header plus the two links of the chain (' + lines.length + ' lines)');
+  fails2(memFs(), 'PROJTABFILEEXPORT (nope);', /unknown table/, 'an unknown table is an error');
+});
+
+// ---------------------------------------------------------------- structures (ASSUMED semantics: the PRD text of these commands is cut off)
+const strP = () => {
+  let p = chain(); p = upd(upd(upd(p, 'A', { wbs: 'Ph1' }), 'B', { wbs: 'Ph1' }), 'C', { wbs: 'Ph1 / Sub' });
+  p = ST.newPhase(p, { at: 'Ph1', name: 'Ph2' }).project; // empty top-level phase, outline code 2
+  p = ST.addStructure(p, { name: 'Org', type: 'OBS' }).project;
+  p = ST.addNode(p, 'struct_obs1', { name: 'Team 1' }).project; p = ST.addNode(p, 'struct_obs1', { name: 'Team 2' }).project; // OBS1, OBS2
+  return ST.assignMember(ST.assignMember(p, 'struct_obs1', 'A', 'OBS1').project, 'struct_obs1', 'B', 'OBS1').project;
+};
+const strRun = (script) => {
+  const g = go(memFs(), script, { project: strP() }), P = g.s.state.project, act = (id) => P.activities.find(a => a.id === id);
+  return { ...g, P, wbs: (id) => act(id).wbs, own: (id) => (act(id).struct || {}).struct_obs1, nodes: () => ST.structureList(P).find(s => s.code === 'struct_obs1').nodes };
+};
+
+await t('structures: PROJMOVEOBJECTS / PROJEXCLUDEOBJECTS on the main WBS and a manual structure', () => {
+  for (const n of ['PROJMOVEOBJECTS', 'PROJEXCLUDEOBJECTS']) ok(entryOf(n).status !== 'unsupported', n + ' is bound');
+  let g = strRun('PROJMOVEOBJECTS (A, D, 2, struct_main, WBS);');
+  ok(g.r.exit === 0 && g.wbs('A') === 'Ph2' && g.wbs('D') === 'Ph2' && g.wbs('B') === 'Ph1', 'objects move to the destination phase (outline code 2) ' + (g.r.exit ? why(g.r) : ''));
+  g = strRun('PROJEXCLUDEOBJECTS (B, struct_main, WBS);'); ok(g.r.exit === 0 && g.wbs('B') === undefined && g.wbs('A') === 'Ph1', 'an excluded object leaves the main WBS');
+  g = strRun('PROJMOVEOBJECTS (A, OBS2, struct_obs1, OBS);'); ok(g.r.exit === 0 && g.own('A') === 'OBS2' && g.own('B') === 'OBS1', 'objects move to a node of a manual structure');
+  g = strRun('PROJEXCLUDEOBJECTS (A, struct_obs1, OBS);'); ok(g.r.exit === 0 && g.own('A') === undefined && g.own('B') === 'OBS1', 'an excluded object leaves the manual structure');
+  for (const [sc, re, m] of [['PROJMOVEOBJECTS (A, 9, struct_main, WBS);', /no group 9/, 'a destination group that is not there'], ['PROJMOVEOBJECTS (ZZ, 2, struct_main, WBS);', /no object ZZ/, 'an object that is not there'],
+    ['PROJMOVEOBJECTS (A, 2, struct_main, OBS);', /is a WBS, not OBS/, 'a type that does not fit the structure'], ['PROJMOVEOBJECTS (A, 2, nope, WBS);', /no structure nope/, 'a structure that is not there'],
+    ['PROJMOVEOBJECTS (A, B, struct_rbs, RBS);', /derived/, 'a structure that is derived from resources']]) {
+    const e = strRun(sc); ok(e.r.exit === 2 && re.test(lastLog(e.r).message), m + ' is an error' + (e.r.exit === 2 ? '' : ' [exit ' + e.r.exit + ']'));
+  }
+});
+
+await t('structures: PROJDELETEGROUPS / PROJEXCLUDEGROUPS', () => {
+  for (const n of ['PROJDELETEGROUPS', 'PROJEXCLUDEGROUPS']) ok(entryOf(n).status !== 'unsupported', n + ' is bound');
+  let g = strRun('PROJDELETEGROUPS (2, struct_main, WBS);'); ok(g.r.exit === 0 && !ST.mainTree(g.P).nodes.some(x => x.code === '2'), 'an empty phase is deleted ' + (g.r.exit ? why(g.r) : ''));
+  g = strRun('PROJDELETEGROUPS (1, struct_main, WBS);'); ok(g.r.exit === 2 && /still holds/.test(lastLog(g.r).message), 'a phase with objects is not deleted');
+  g = strRun('PROJEXCLUDEGROUPS (1, struct_main, WBS);');
+  ok(g.r.exit === 0 && ST.mainTree(g.P).nodes.map(x => x.code).join() === '2' && g.wbs('A') === undefined && g.wbs('C') === undefined, 'an excluded phase leaves with its sub-phases, its objects stay in the project outside any phase ' + (g.r.exit ? why(g.r) : ''));
+  g = strRun('PROJEXCLUDEGROUPS (OBS1, struct_obs1, OBS);');
+  eq([g.r.exit, g.nodes().map(x => x.code), g.own('A')], [0, ['OBS2'], undefined], 'an excluded node leaves a manual structure and frees its members');
+  g = strRun('PROJDELETEGROUPS (OBS2, struct_obs1, OBS);'); eq([g.r.exit, g.nodes().map(x => x.code)], [0, ['OBS1']], 'an empty node is deleted from a manual structure');
+  g = strRun('PROJDELETEGROUPS (OBS1, struct_obs1, OBS);'); ok(g.r.exit === 2 && /still holds/.test(lastLog(g.r).message), 'a node with members is not deleted');
+  g = strRun('PROJDELETEGROUPS (7, struct_main, WBS);'); ok(g.r.exit === 2 && /no group 7/.test(lastLog(g.r).message), 'a group that is not there is an error');
+});
+
+await t('structures: PROJMOVEGROUPSLEVELSAME / PROJMOVEGROUPSLEVELLOWER', () => {
+  for (const n of ['PROJMOVEGROUPSLEVELSAME', 'PROJMOVEGROUPSLEVELLOWER']) ok(entryOf(n).status !== 'unsupported', n + ' is bound');
+  let g = strRun('PROJMOVEGROUPSLEVELLOWER (2, 1, struct_main, WBS);');
+  ok(g.r.exit === 0 && ST.mainTree(g.P).nodes.find(x => x.code === '2').parent === '1', 'LOWER makes the group a child of the destination ' + (g.r.exit ? why(g.r) : ''));
+  g = strRun('PROJMOVEGROUPSLEVELSAME (1.1, 2, struct_main, WBS);');
+  const n11 = ST.mainTree(g.P).nodes.find(x => x.code === '1.1');
+  ok(g.r.exit === 0 && n11 && n11.parent === null && g.wbs('C') === 'Sub', 'SAME puts the group at the level of the destination (here the top), its objects follow ' + (g.r.exit ? why(g.r) : ''));
+  g = strRun('PROJMOVEGROUPSLEVELLOWER (1, 1.1, struct_main, WBS);'); ok(g.r.exit === 2 && /inside itself/.test(lastLog(g.r).message), 'a group cannot move inside itself');
+  g = strRun('PROJMOVEGROUPSLEVELLOWER (OBS2, OBS1, struct_obs1, OBS);'); eq([g.r.exit, g.nodes().map(x => x.parent)], [0, [null, 'OBS1']], 'LOWER on a manual structure sets the parent node');
+  g = strRun('PROJMOVEGROUPSLEVELLOWER (OBS2, OBS1, struct_obs1, OBS);\nPROJMOVEGROUPSLEVELSAME (OBS2, OBS1, struct_obs1, OBS);'); eq([g.r.exit, g.nodes().map(x => x.parent)], [0, [null, null]], 'SAME on a manual structure gives the group the parent of the destination');
+  g = strRun('PROJMOVEGROUPSLEVELLOWER (OBS2, OBS1, struct_obs1, OBS);\nPROJMOVEGROUPSLEVELLOWER (OBS1, OBS2, struct_obs1, OBS);'); ok(g.r.exit === 2 && /inside itself/.test(lastLog(g.r).message), 'a node cannot move below its own child');
+});
+
+await t('structures: PROJSTRUCTCREATECODES / PROJSTRUCTUPDATECODES (structure by fields)', () => {
+  for (const n of ['PROJSTRUCTCREATECODES', 'PROJSTRUCTUPDATECODES']) ok(entryOf(n).status !== 'unsupported', n + ' is bound');
+  const by = (g, code) => ST.structureList(g.P).find(x => x.code === code);
+  let g = strRun('PROJSTRUCTCREATECODES (, BYST, By status, OBS, status);');
+  const s = g.r.exit === 0 && by(g, 'BYST');
+  ok(s && s.kind === 'fields' && s.type === 'OBS' && s.name === 'By status' && s.byFields.fields.join() === 'status', 'a structure by fields with the given code, name, type and fields ' + (g.r.exit ? why(g.r) : ''));
+  ok(s && ST.treeOf(g.P, s).nodes.map(x => x.name).join() === 'NotStart', 'its tree groups the activities by the field');
+  g = strRun('PROJSTRUCTCREATECODES (, BYST, By status, OBS, status);\nPROJSTRUCTUPDATECODES (BYST, OBS, mainRes, status);');
+  eq([g.r.exit, (by(g, 'BYST') || { byFields: {} }).byFields.fields], [0, ['mainRes', 'status']], 'update replaces the field list');
+  g = strRun('PROJSTRUCTCREATECODES (, BYST, By status, OBS, status);\nPROJSTRUCTUPDATECODES (BYST, OBS);'); ok(g.r.exit === 0 && by(g, 'BYST').byFields.fields.join() === 'status', 'an empty field list keeps the fields (the structure is rebuilt from them)');
+  for (const [sc, re, m] of [['PROJSTRUCTCREATECODES (, BYST, X, OBS, nofield);', /field "nofield"/, 'a field that is not there'], ['PROJSTRUCTCREATECODES (, BYST, X, OBS);', /at least one field/, 'no field at all'],
+    ['PROJSTRUCTCREATECODES (, struct_rbs, X, OBS, status);', /already/, 'a code that is taken'], ['PROJSTRUCTCREATECODES (, B1, X, QBS, status);', /structure type/, 'a type that is not WBS, OBS, RBS, MBS or PBS'],
+    ['PROJSTRUCTCREATECODES (nope, B1, X, OBS, status);', /no structure nope/, 'a source structure that is not there'], ['PROJSTRUCTUPDATECODES (struct_obs1, OBS, status);', /not a structure by fields/, 'a structure that is not by fields']]) {
+    const e = strRun(sc); ok(e.r.exit === 2 && re.test(lastLog(e.r).message), m + ' is an error' + (e.r.exit === 2 ? '' : ' [exit ' + e.r.exit + '] ' + why(e.r)));
+  }
 });
 
 console.log(`
