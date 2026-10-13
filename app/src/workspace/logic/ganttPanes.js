@@ -39,7 +39,6 @@ export function paletteOf(ext) {
 // (today's, the default) and the Spider-like one; "Apply Spider colours" copies the eight values into the project palette.
 export const SPIDER_KNOWN = Object.freeze({ hammock: '#B08CD8' });
 export const SPIDER_ASSUMED = Object.freeze({ normal: '#2F67B0', critical: '#C8372D', group: '#1F2A44', root: '#2B2B2B', baseline: '#7A8FA3', actual: '#5F7F5F', resource: '#2E8F86' });
-export const LEGEND_SCHEMES = ['solvarium', 'spider'];
 export const CHART_PAPER = '#FBF7EE'; // the light paper the Gantt chart is drawn on in both themes (GanttTab chart background)
 export const LOW_CONTRAST = 3; // WCAG 1.4.11 graphics: a bar colour under 3:1 on the paper is flagged "low"
 
