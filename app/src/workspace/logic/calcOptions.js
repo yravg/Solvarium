@@ -75,13 +75,14 @@ export const PROFILE_DIFFS = ['calendar', 'float', 'finishLimit', 'lag', 'hammoc
 // ---------------------------------------------------------------- F18
 export const HAMMOCK_MIN = ['off', 'zero', 'quantity', 'workload'];
 export const RCS_METHODS = ['standard', 'advanced', 'optimization', 'optimizationPlus', 'previous'];
-export const RCS_DEFAULTS = Object.freeze({ method: 'standard', previousVersion: null, field: 'start', direction: 'asc', budgetMs: 0, minimizeParallel: false, hammockMin: 'off', priorFirst: false, ignorePrior: false, effectivePriority: false, phasePriority: false, teams: false, materials: false, funding: false, limits: [], levelRes: {}, showReport: true, showBefore: false, output: { detailed: false, compare: false } });
+export const RCS_DEFAULTS = Object.freeze({ method: 'standard', previousVersion: null, previousFile: null, field: 'start', direction: 'asc', budgetMs: 0, minimizeParallel: false, hammockMin: 'off', priorFirst: false, ignorePrior: false, effectivePriority: false, phasePriority: false, teams: false, materials: false, funding: false, limits: [], levelRes: {}, showReport: true, showBefore: false, output: { detailed: false, compare: false } });
 export function normalizeRcsOptions(rec) {
   const r = rec && typeof rec === 'object' ? rec : {}, D = RCS_DEFAULTS;
   const levelRes = {};
   if (r.levelRes && typeof r.levelRes === 'object') for (const [k, v] of Object.entries(r.levelRes)) if (v === false) levelRes[k] = false;
   return {
     method: pick(r.method, RCS_METHODS, D.method), previousVersion: Number.isInteger(r.previousVersion) && r.previousVersion > 0 ? r.previousVersion : D.previousVersion, // Previous version (RCS-009): a version of this project (cutoff id); null = the plan on screen
+    previousFile: typeof r.previousFile === 'string' ? r.previousFile.slice(0, 260) : D.previousFile, // Storage = File (L-06): the name of the Spider project file read as the previous version, '' = File chosen and none picked yet, null = the version store (its content lives in memory only: prevVersion.js)
     field: pick(r.field, LEVEL_FIELDS, D.field), direction: pick(r.direction, ['asc', 'desc'], D.direction),
     budgetMs: Number.isFinite(r.budgetMs) ? (r.budgetMs > 0 ? Math.max(500, Math.min(600000, Math.round(r.budgetMs))) : 0) : D.budgetMs, // RCS-011: 0 = no wall-clock cut (Spider has none: the run ends on its fixed work, so the result is the same on every machine); a budget is a Solvarium option and a run it cut says timedOut
     hammockMin: pick(r.hammockMin, HAMMOCK_MIN, D.hammockMin), // RCS-012: the hammock minimum under levelling (Spider profile), 'off' = hammocks book nothing

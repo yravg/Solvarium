@@ -146,7 +146,7 @@ export default function F18Window({ api, props, close }) {
             <Check checked={d.output.compare} onChange={(v) => set({ output: { ...d.output, compare: v } })} label={t('ws.rcs.o_compare')} sub={t('ws.rcs.o_compare_sub')} testid="f18-o-compare" />
             <Check checked={d.showReport} onChange={(v) => set({ showReport: v })} label={t('ws.rcs.show_report')} testid="f18-show-report" />
           </Sec>
-          <Sec title={t('ws.rcs.script')} testid="f18-script"><div className="c4-stamp">{rcsScriptLine(d, pv.info && pv.info.ok && pv.info.id === d.previousVersion ? { code: pv.info.code, ver: pv.info.verNo, storage: 'project' } : null)}</div></Sec>
+          <Sec title={t('ws.rcs.script')} testid="f18-script"><div className="c4-stamp">{rcsScriptLine(d, d.previousFile ? { code: d.previousFile, ver: 0, storage: 'file' } : pv.info && pv.info.ok && pv.info.id === d.previousVersion ? { code: pv.info.code, ver: pv.info.verNo, storage: 'project' } : null)}</div></Sec>
         </>) : null}
         {page === 'prio' ? (<>
           <Sec title={t('ws.rcs.honours')} testid="f18-honours">

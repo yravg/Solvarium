@@ -27,8 +27,8 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 export function startLevel(api, rcs0, hooks = {}, o = {}) {
   const app = api.app, rcs = normalizeRcsOptions(rcs0);
   const profile = app.calcProfile ? app.calcProfile() : 'day';
-  // Previous version: a chosen version of the project is read from the store first (async), then this runs again with it as o.previous; none chosen = the plan on screen
-  if (rcs.method === 'previous' && rcs.previousVersion && !o.previous) {
+  // Previous version: a chosen version of the project is read from the store (or the file picked) first (async), then this runs again with it as o.previous; none chosen = the plan on screen
+  if (rcs.method === 'previous' && (rcs.previousVersion || rcs.previousFile !== null) && !o.previous) {
     let off = false, inner = null;
     const stop = (extra) => { off = true; if (hooks.onDone) hooks.onDone({ status: 'aborted', method: rcs.method, ...extra }); }; // the run ends once, as in the other modes
     resolvePrevious(app, rcs, profile).then(p => { if (off) return; try { inner = startLevel(api, rcs, hooks, { ...o, previous: p }); } catch (e) { stop({ error: String((e && e.message) || e) }); } });
