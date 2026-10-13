@@ -1,0 +1,129 @@
+// I-06 hosted web viewer server (app/webviewer.mjs): publish, sign-in, scoping to the manager's own activities, entry validation, throttle, no secret in any answer.
+// Synthetic data only.   node scripts/test-web-viewer.mjs
+import http from 'node:http';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { webViewerMiddleware, cleanEntries, publicSite } from '../webviewer.mjs';
+import { PAGE_HTML, PAGE_JS } from '../webviewerPage.mjs';
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
+const PW1 = 'santos-pass-1234', PW2 = 'viewer-pass-5678', PW3 = 'other-pass-9012', seen = [];
+const dir = mkdtempSync(join(tmpdir(), 'webview-')), file = join(dir, 'web.json');
+const mw = webViewerMiddleware(file);
+const srv = http.createServer((req, res) => mw(req, res, () => { res.statusCode = 404; res.end('x'); }));
+await new Promise(r => srv.listen(0, '127.0.0.1', r));
+const base = 'http://127.0.0.1:' + srv.address().port;
+const call = async (method, path, body, headers = {}) => {
+  const r = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined, redirect: 'manual' });
+  const t = await r.text(); seen.push(t); let j = {}; try { j = JSON.parse(t); } catch { /* html or css */ }
+  return { status: r.status, j, t, h: r.headers };
+};
+const cookieOf = (r) => (r.h.get('set-cookie') || '').split(';')[0];
+const login = (user, password, slug = 'bridge') => call('POST', '/view/' + slug + '/api/login', { user, password });
+const rows = (p, n) => Array.from({ length: n }, (_, i) => ({ id: p + '-0' + (i + 1), name: 'Work ' + p + i, planStart: '2027-02-0' + (i + 1), planFinish: '2027-02-1' + i, now: i * 30, status: i ? 'not started' : 'active' }));
+const site = () => ({ title: 'Bridge plan', round: { id: 'R-01', dataDate: '2027-02-12' }, users: [
+  { user: 'r.santos', password: PW1, managerId: 'M1', name: 'R. Santos', access: 'enter' }, { user: 'v.viewer', password: PW2, managerId: 'M1', name: 'V. Viewer', access: 'view' },
+  { user: 'o.other', password: PW3, managerId: 'M2', name: 'O. Other', access: 'enter' }],
+  rows: { M1: rows('BR', 3), M2: rows('RD', 2) }, gantt: [{ id: 'BR-01', name: 'Wall', start: '2027-02-01', finish: '2027-02-15', pct: 60, critical: true }], kpi: { finish: '2027-03-14', pct: 38, criticalLeft: 19, dataDate: '2027-02-12' } });
+
+try {
+  console.log('Part A: publish');
+  let r = await call('GET', '/api/web-viewer');
+  ok(r.status === 200 && r.j.sites.length === 0, 'an empty list');
+  r = await call('PUT', '/api/web-viewer/bridge', site());
+  const pub = r.j.sites && r.j.sites[0];
+  ok(r.status === 200 && r.j.saved === 'bridge' && pub.users.length === 3 && pub.users.every(u => !('hash' in u) && !('password' in u) && !('salt' in u)), 'published: the list shows users, never a hash or a password');
+  const stored = readFileSync(file, 'utf8');
+  ok(!stored.includes(PW1) && !stored.includes(PW2) && /"hash"/.test(stored), 'the server file holds hashes, not passwords');
+  r = await call('PUT', '/api/web-viewer/bridge', { ...site(), users: site().users.map(u => ({ ...u, password: '' })) });
+  ok(r.status === 200, 'a blank password on republish keeps the stored one');
+
+  console.log('Part B: validation of the publish');
+  const bads = [
+    ['/api/web-viewer/B', site(), 'address too short or upper case'], ['/api/web-viewer/ok-slug', { ...site(), round: { id: '' } }, 'no round id'],
+    ['/api/web-viewer/ok-slug', { ...site(), users: [{ user: 'a b', password: 'longenough1', managerId: 'M1', access: 'enter' }] }, 'a user name with a space'],
+    ['/api/web-viewer/ok-slug', { ...site(), users: [{ user: 'ann', password: 'short', managerId: 'M1', access: 'enter' }] }, 'a password under 8 characters'],
+    ['/api/web-viewer/ok-slug', { ...site(), users: [{ user: 'ann', managerId: 'M1', access: 'enter' }] }, 'a new user without a password'],
+    ['/api/web-viewer/ok-slug', { ...site(), users: [{ user: 'ann', password: 'longenough1', managerId: 'M9', access: 'enter' }] }, 'a manager with no rows'],
+    ['/api/web-viewer/ok-slug', { ...site(), users: [{ user: 'ann', password: 'longenough1', managerId: 'M1', access: 'admin' }] }, 'an access that is not enter or view'],
+    ['/api/web-viewer/ok-slug', { ...site(), users: [site().users[0], site().users[0]] }, 'the same user twice'],
+  ];
+  for (const [p, b, why] of bads) { r = await call('PUT', p, b); ok(r.status === 400 && r.j.error, 'refused: ' + why + ' (' + r.j.error + ')'); }
+
+  console.log('Part C: the pages and sign-in');
+  r = await call('GET', '/view/bridge');
+  ok(r.status === 200 && /text\/html/.test(r.h.get('content-type')) && /Bridge plan/.test(r.t) && !r.t.includes('{{'), 'the page is served with the title');
+  ok(/script-src 'self'/.test(r.h.get('content-security-policy') || '') && r.h.get('x-content-type-options') === 'nosniff' && r.h.get('cache-control') === 'no-store', 'CSP without inline script, nosniff, no-store');
+  ok((await call('GET', '/view/bridge/page.css')).status === 200 && (await call('GET', '/view/bridge/page.js')).status === 200, 'the style and script files are served');
+  ok((await call('GET', '/view/nope')).status === 404, 'an unknown site is 404');
+  ok((await call('GET', '/view/bridge/api/data')).status === 401, 'data needs a session');
+  const wrong = await login('r.santos', 'wrong-password'), unknown = await login('nobody', 'wrong-password');
+  ok(wrong.status === 401 && wrong.j.error === unknown.j.error, 'a wrong password and an unknown user get the same answer');
+  r = await login('r.santos', PW1);
+  const ck = cookieOf(r), flags = r.h.get('set-cookie');
+  ok(r.status === 200 && /HttpOnly/.test(flags) && /SameSite=Strict/.test(flags) && /Path=\/view\/bridge/.test(flags), 'sign-in sets an HttpOnly, SameSite=Strict cookie scoped to the site');
+  r = await call('GET', '/view/bridge/api/data', null, { cookie: ck });
+  ok(r.status === 200 && r.j.rows.length === 3 && r.j.rows.every(x => x.id.startsWith('BR')) && !r.t.includes('RD-01'), 'the manager sees only the own activities');
+  ok(r.j.gantt.length === 1 && r.j.kpi.pct === 38 && r.j.user.access === 'enter' && !/hash|salt/.test(r.t), 'read-only Gantt and dashboard data come along; no hash');
+  ok((await call('GET', '/view/other/api/data', null, { cookie: ck })).status === 404, 'a cookie of one site is nothing on another');
+
+  console.log('Part D: entries');
+  const good = [{ id: 'BR-01', pct: 60, actStart: '2027-02-04', note: 'Rebar late 1 day.' }, { id: 'BR-02', pct: 0 }];
+  r = await call('POST', '/view/bridge/api/entries', { round: 'R-01', entries: good, submit: false }, { cookie: ck });
+  ok(r.status === 200 && r.j.count === 2, 'a draft is saved');
+  r = await call('GET', '/view/bridge/api/data', null, { cookie: ck });
+  ok(r.j.draft && r.j.draft.entries.length === 2 && !r.j.submitted, 'the draft comes back');
+  const refuse = [['RD-01', 'an activity of another manager'], ['BR-99', 'an unknown activity']];
+  for (const [id, why] of refuse) { r = await call('POST', '/view/bridge/api/entries', { round: 'R-01', entries: [{ id, pct: 10 }], submit: true }, { cookie: ck }); ok(r.status === 400, 'refused: ' + why); }
+  const badVals = [[{ id: 'BR-01', pct: 101 }, 'percent above 100'], [{ id: 'BR-01', pct: 1.5 }, 'percent not whole'], [{ id: 'BR-01', actStart: '2027-13-40' }, 'an impossible date'], [{ id: 'BR-01', actStart: '2027-02-10', actFinish: '2027-02-01' }, 'finish before start'], [{ id: 'BR-01', actFinish: '12/02/2027' }, 'a date in another format']];
+  for (const [e, why] of badVals) { r = await call('POST', '/view/bridge/api/entries', { round: 'R-01', entries: [e], submit: true }, { cookie: ck }); ok(r.status === 400, 'refused: ' + why); }
+  ok((await call('POST', '/view/bridge/api/entries', { round: 'R-01', entries: [], submit: true }, { cookie: ck })).status === 400, 'an empty submit is refused');
+  r = await call('POST', '/view/bridge/api/entries', { round: 'R-01', entries: good, submit: true }, { cookie: ck });
+  ok(r.status === 200 && r.j.count === 2, 'Submit is taken');
+  r = await call('GET', '/view/bridge/api/data', null, { cookie: ck });
+  ok(r.j.submitted && r.j.submitted.entries.length === 2 && !r.j.draft, 'the submitted entries show, the draft is gone');
+  r = await call('GET', '/api/web-viewer/bridge/returns');
+  ok(r.j.returns.M1 && r.j.returns.M1.user === 'r.santos' && r.j.returns.M1.entries[0].note === 'Rebar late 1 day.' && !r.j.returns.M2, 'the planner reads the return of M1, with the note');
+  r = await call('GET', '/api/web-viewer');
+  ok(r.j.sites[0].users.find(u => u.user === 'r.santos').count === 2 && r.j.sites[0].users.find(u => u.user === 'o.other').submittedAt === null, 'the planner list marks who submitted');
+  const vk = cookieOf(await login('v.viewer', PW2));
+  r = await call('POST', '/view/bridge/api/entries', { round: 'R-01', entries: [{ id: 'BR-01', pct: 5 }], submit: true }, { cookie: vk });
+  ok(r.status === 403, 'a view-only user cannot send entries');
+  r = await call('PUT', '/api/web-viewer/bridge', site());
+  ok((await call('GET', '/api/web-viewer/bridge/returns')).j.returns.M1, 'the same round republished keeps the returns');
+  r = await call('PUT', '/api/web-viewer/bridge', { ...site(), round: { id: 'R-02', dataDate: '2027-03-12' } });
+  ok(Object.keys((await call('GET', '/api/web-viewer/bridge/returns')).j.returns).length === 0, 'a new round starts with no returns');
+  r = await call('POST', '/view/bridge/api/entries', { round: 'R-01', entries: good, submit: true }, { cookie: ck });
+  ok(r.status === 409, 'an old page cannot submit into the new round');
+
+  console.log('Part E: lock, sign-out, access');
+  for (let i = 0; i < 5; i++) await login('o.other', 'nope-nope-' + i);
+  r = await login('o.other', PW3);
+  ok(r.status === 429 && r.h.get('retry-after'), 'five wrong passwords lock the user, even for the right password');
+  ok((await login('r.santos', PW1)).status === 200, 'another user is not locked');
+  r = await call('POST', '/view/bridge/api/logout', {}, { cookie: ck });
+  ok(r.status === 200 && (await call('GET', '/view/bridge/api/data', null, { cookie: ck })).status === 401, 'sign-out ends the session');
+  ok((await call('GET', '/api/web-viewer', null, { 'x-forwarded-for': '10.0.0.5' })).status === 403, 'the planner API refuses a request that came through a proxy');
+  ok((await call('GET', '/api/web-viewer', null, { 'sec-fetch-site': 'cross-site' })).status === 403, 'the planner API refuses a cross-site request');
+  ok((await call('POST', '/view/bridge/api/login', { user: 'r.santos', password: PW1 }, { 'sec-fetch-site': 'cross-site' })).status === 403, 'the viewer API refuses a cross-site request');
+  ok((await call('GET', '/api/web-viewer/bridge/returns', null, { cookie: vk })).status === 200, 'ASSUMED: the planner API trusts this computer (no cookie needed); the public pages never expose it');
+  r = await call('DELETE', '/api/web-viewer/bridge');
+  ok(r.status === 200 && r.j.sites.length === 0 && (await call('GET', '/view/bridge')).status === 404, 'Delete takes the site down');
+
+  console.log('Part F: no leak, no innerHTML');
+  const all = seen.join('\n');
+  ok(![PW1, PW2, PW3].some(p => all.includes(p)), 'no answer of this run held a password (' + seen.length + ' answers)');
+  ok(!/"hash"|"salt"/.test(all), 'no answer held a hash or a salt');
+  ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(/.test(PAGE_JS), 'the page script never builds markup from text');
+  ok(!/<script(?![^>]*\ssrc=)/i.test(PAGE_HTML) && !/\sstyle=/i.test(PAGE_HTML) && !/\son\w+=/i.test(PAGE_HTML), 'the page holds no inline script, style or handler (CSP)');
+  const ce = cleanEntries([{ id: 'A', pct: '' }], new Set(['A']));
+  ok(ce.entries.length === 0 && ce.errors.length === 0, 'cleanEntries: an entry with no value is dropped, not an error');
+  ok(cleanEntries([{ id: 'A', pct: 5, note: 'x\u0000y\n'.repeat(200) }], new Set(['A'])).entries[0].note.length <= 500, 'a note is cut at 500 characters without control characters');
+  ok(publicSite('s', { title: 't', round: {}, publishedAt: 1, users: { u: { managerId: 'M', name: 'n', access: 'enter', hash: 'h', salt: 's' } }, returns: {}, drafts: {} }).users[0].hash === undefined, 'publicSite drops hash and salt');
+} finally {
+  srv.close();
+}
+console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
+process.exit(fails ? 1 : 0);

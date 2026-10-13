@@ -18,7 +18,7 @@ import '../src/i18n/ws/w3reg.js'; // the w3 strings are a lazy table: register t
 import * as E from '../src/engine/engine.js';
 import * as C from '../src/workspace/logic/commands.js';
 import * as K from '../src/workspace/logic/keys.js';
-import * as IT from '../src/workspace/logic/importText.js';
+import * as IT from '../src/workspace/logic/importLines.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + m); c ? passes++ : fails++; };

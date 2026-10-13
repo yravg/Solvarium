@@ -7,6 +7,8 @@ import * as P from '../logic/perfInput.js';
 import { applyPeriod } from '../logic/perfApply.js';
 import { nextPeriod, fmtDate } from '../../projects/store.js';
 import { writeXlsx, download } from '../../analysis/forensics/xlsx.js';
+import F67Targets from './F67Targets.jsx';
+import F67Viewer from './F67Viewer.jsx';
 import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, downloadText, stamp, copyToClipboard } from './c08kit.jsx';
 
 const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '—');
@@ -165,13 +167,14 @@ export default function F67Window({ api, props }) {
         <input type="date" value={newDd || nextPeriod(baseDd)} onChange={e => setNewDd(e.target.value)} aria-label={t('ws.round.data_date')} data-testid="f67-new-dd" style={{ font: 'inherit', padding: '3px 6px', border: '1px solid #D8CDB8', borderRadius: 5 }} />
         <Btn kind="primary" onClick={newRound} data-testid="f67-new">{t('ws.round.new')}</Btn>
       </div>
-      <Tabs value={tab} onChange={setTab} tabs={['dist', 'cons', 'sub', 'web'].map(k => ({ v: k, label: t('ws.round.tab_' + k) }))} />
+      <Tabs value={tab} onChange={setTab} tabs={['dist', 'cons', 'sub', 'web', 'targets'].map(k => ({ v: k, label: k === 'targets' ? t('ws.imx.tg_tab') : t('ws.round.tab_' + k) }))} />
       <div className="c4-body">
         {err ? <div className="c8-banner bad" role="alert" data-testid="f67-error"><span>{err}</span><span className="c4-grow" /><Btn onClick={() => setErr('')}>{t('ws.ver.dismiss')}</Btn></div> : null}
         {ok ? <div className="c8-banner good" data-testid="f67-ok"><span>{ok}</span><span className="c4-grow" /><Btn onClick={() => setOk('')}>{t('ws.ver.dismiss')}</Btn></div> : null}
         {round ? <div className="c4-flow" data-testid="f67-steps">{steps.map(([k, n, of, label], i) => <span key={k} className={n ? 'on' : ''} data-testid={'f67-step-' + k}>{i + 1} {label}: {n}/{of}</span>)}</div> : null}
-        {!round && tab !== 'sub' ? <Sec><div className="c4-note" data-testid="f67-noround">{t('ws.round.no_round')}</div></Sec> : null}
+        {!round && tab !== 'sub' && tab !== 'targets' ? <Sec><div className="c4-note" data-testid="f67-noround">{t('ws.round.no_round')}</div></Sec> : null}
 
+        {tab === 'targets' ? <F67Targets api={api} /> : null}
         {round && tab === 'dist' ? (
           <>
             <div className="c8-scroll" style={{ flexShrink: 0 }}>
@@ -306,6 +309,7 @@ export default function F67Window({ api, props }) {
             <div className="c4-note">{t('ws.round.web_note')}</div>
           </Sec>
         ) : null}
+        {round && tab === 'web' ? <F67Viewer api={api} project={project} round={round} mgrs={mgrs} startDate={startDate} plan={plan} stage={stage} setOk={setOk} /> : null}
       </div>
     </div>
   );
