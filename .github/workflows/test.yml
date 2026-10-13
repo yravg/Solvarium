@@ -158,6 +158,8 @@ jobs:
       - run: npm run test:sch005-013-007
       # SCH-014 / NFR-001 / NFR-002: incremental CPM equals a full solve on random networks; CPM and levelling timings fail only above 3x the PRD budget
       - run: npm run test:cpm-incremental
+      # SCH-014 / W-23: the dirty-set day-grid CPM (solveCPMFrom) equals the full solve key for key on PSPLIB fixtures, random networks, 5,000 activities and the Spider exports (env)
+      - run: npm run test:cpm-incr-prop
       - run: npm run test:spider-golden
       # Spider exports of imported P6 files: duplicated week rows read once (synthetic; the owner's SP-from-P6 files are optional and skip here)
       - run: npm run test:spider-p6-import

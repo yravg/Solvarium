@@ -9,6 +9,7 @@
 // d working days at-or-after s; finish = day after the last occupied day
 // (exclusive). Milestones (d=0) have finish == start.
 // ============================================================================
+import { posHeap } from './posHeap.js';
 
 // ----------------------------------------------------------- RNG (seeded)
 export function mulberry32(seed) {
@@ -417,27 +418,77 @@ function floatWd(cal, from, to) { return wdAt(cal, to) - wdAt(cal, from); }
 //   opts.asap 'alap': res.placed = every not-started activity at its late start (the forward pass re-run with each LS as a start floor, so logic still wins when the float is negative).
 //   ES / EF / LS / LF / TF always describe the ASAP network (float = late start - early start); only res.placed moves. ASSUMED: backward + alap = alap (the PRD gives the flags, not the rule).
 // opts.floor (a day, or { id: day }) and opts.placing are the internal start floor and flag of that re-run.
-export function solveCPM(project, opts = {}) {
+export function solveCPM(project, opts = {}) { return cpmSolve(project, opts, null); }
+
+// SCH-014: the same solve, continued from an earlier one. `prev` = a solveCPM / solveCPMFrom result for an EARLIER version of `project` (an edit of some activities: a duration,
+// a link, a calendar, a status, a constraint, a demand ...). Only the activities whose objects changed, and what their dates reach forward and backward, are recomputed by the
+// very node rules the full solve runs; resource usage moves by the difference; the result equals the full solve's (key order included, scripts/test-cpm-incr-prop.mjs).
+// What the dirty-set pass does not model solves in full, silently: a different calendar book / data date / horizon, activities added, removed or reordered, level-of-effort
+// or ALAP activities, fractional demands, solver options, a bulk edit, a `prev` that was not made here. It never answers differently from solveCPM(project).
+export function solveCPMFrom(prev, project, opts = {}) {
+  const inc = prev && Object.keys(opts).length === 0 ? incPrepare(prev, project) : null;
+  return cpmSolve(project, opts, inc);
+}
+const CPM_STATE = new WeakMap(); // result -> { project, acts, map, RLS, makespan0, order, succLinks, unsafe, cstr, intReq, oos }: what solveCPMFrom needs from the solve it continues
+const anyCstr = (acts) => { for (const a of acts) if ((a.cstr && a.cstr.type) || (a.cstr2 && a.cstr2.type)) return true; return false; };
+const incUnsafe = (acts) => { for (const a of acts) if ((a.cstr && a.cstr.type === 'ALAP') || (a.cstr2 && a.cstr2.type === 'ALAP')) return true; return false; }; // the ALAP pass reads the whole network
+const intReqs = (a) => { if (a.req) for (const k in a.req) if (!Number.isInteger(a.req[k])) return false; return true; }; // an Int16Array add of a fraction is not undone by its subtraction
+const samePreds = (x, y) => { if (x === y) return true; if (!x || !y || x.length !== y.length) return false; for (let i = 0; i < x.length; i++) if (x[i].id !== y[i].id || x[i].type !== y[i].type || x[i].lag !== y[i].lag) return false; return true; };
+function succLinksOf(acts) {
+  const m = new Map(acts.map(a => [a.id, []]));
+  for (const a of acts) for (const p of a.preds) if (m.has(p.id)) m.get(p.id).push({ succ: a.id, link: p });
+  return m;
+}
+function incPrepare(prev, project) {
+  const st = CPM_STATE.get(prev);
+  if (!st || !prev.ok || !st.intReq || st.oos !== 'retained' || !project || !Array.isArray(project.activities)) return null;
+  const P0 = st.project, A0 = st.acts, A1 = project.activities, n = A1.length;
+  if (P0.dataDate !== project.dataDate || P0.calendars !== project.calendars || P0.defaultCal !== project.defaultCal || P0.horizon !== project.horizon || A0.length !== n) return null;
+  const changed = [];
+  for (let i = 0; i < n; i++) if (A1[i] !== A0[i]) { if (A1[i].id !== A0[i].id || !intReqs(A1[i]) || isLOE(A1[i]) !== isLOE(A0[i])) return null; changed.push(i); }
+  if (changed.length > 8 && changed.length * 4 > n) return null; // a bulk edit: the full solve is as fast
+  if (st.unsafe || incUnsafe(A1) || anyCstr(A1) !== st.cstr) return null; // a first (or last) date constraint lets late dates run below day 0 for the whole network
+  let linksChanged = false;
+  for (const i of changed) if (!samePreds(A0[i].preds, A1[i].preds)) { linksChanged = true; break; }
+  let order = st.order, succLinks = st.succLinks;
+  if (linksChanged) { order = topoOrder(A1); if (!order) return null; succLinks = succLinksOf(A1); }
+  const pos = new Map(); order.forEach((id, k) => pos.set(id, k));
+  return { res: prev, st, order, pos, succLinks, changed, orderChanged: linksChanged && order.some((id, k) => id !== st.order[k]), A0, resChanged: P0.resources !== project.resources };
+}
+function cpmSolve(project, opts, inc) {
   const durOv = opts.durOverride || {};
   const oos = opts.outOfSequence || 'retained';
   const DD = project.dataDate | 0;
   const acts = project.activities;
   const map = byId(project);
-  const order = topoOrder(acts);
+  const order = inc ? inc.order : topoOrder(acts);
   if (!order) { const cycle = findCycle(acts); return { ok: false, error: cycle ? cycleMessage(cycle) : 'Precedence cycle detected', cycle }; }
   const D = id => (id in durOv ? durOv[id] : map.get(id).dur);
-  const ES = {}, EF = {}, S = {}, F = {}, RS = {}, REM = {};
+  // an incremental solve starts from copies of the earlier result: that result stays as it was. The copy walks the keys in the order the earlier solve gave them (forward values in
+  // topological order, backward ones in reverse, hammocks last): about 6x quicker than { ...o } on 5,000 keys, and the same property order.
+  let fkeys = null, bkeys = null;
+  if (inc) {
+    const lo = inc.st.order.filter(id => isLOE(inc.st.map.get(id))), nl = inc.st.order.filter(id => !isLOE(inc.st.map.get(id)));
+    fkeys = nl.concat(lo); bkeys = nl.reverse().concat(lo);
+  }
+  const from = (k) => {
+    if (!inc) return {};
+    const o = k === 'RLS' ? inc.st.RLS : inc.res[k], keys = k === 'LF' || k === 'LS' || k === 'RLS' || k === 'TF' ? bkeys : fkeys, r = {};
+    for (let i = 0; i < keys.length; i++) r[keys[i]] = o[keys[i]];
+    return r;
+  };
+  let ES = from('ES'), EF = from('EF'), S = from('S'), F = from('F'), RS = from('RS'), REM = from('REM');
   const violations = [];
   const loes = [];
-  // ---- forward pass
-  for (const id of order) {
+  // ---- forward pass. fwd(id, vio) is the one node rule: the full pass runs it down the order, the incremental pass on the dirty nodes only
+  const fwd = (id, vio) => {
     const a = map.get(id), cal = calOf(project, a), st = statusOf(a);
-    if (isLOE(a)) { loes.push(id); continue; }
+    if (isLOE(a)) { if (!inc) loes.push(id); return; }
     const d = D(id);
     if (st === 'Complete') { // frozen at actuals
       const s = a.actStart ?? DD, f = Math.max(s, a.actFinish ?? addWork(cal, s, d));
       ES[id] = s; EF[id] = f; S[id] = s; F[id] = f; RS[id] = f; REM[id] = 0;
-      continue;
+      return;
     }
     const rem = st === 'Active' ? Math.max(0, a.remain ?? d) : d;
     let logic = 0;
@@ -451,42 +502,74 @@ export function solveCPM(project, opts = {}) {
       const s = a.actStart ?? DD, rs = Math.max(DD, logic, s);
       ES[id] = s; S[id] = s; RS[id] = rs; REM[id] = rem;
       EF[id] = rem > 0 ? addWork(cal, rs, rem) : rs; F[id] = EF[id];
-      continue;
+      return;
     }
     const es0 = Math.max(DD, logic, opts.floor ? (typeof opts.floor === 'number' ? opts.floor : opts.floor[id] || 0) : 0);
-    let { es, efFixed } = applyForwardCstr(a, cal, d, es0, violations);
+    let { es, efFixed } = applyForwardCstr(a, cal, d, es0, vio);
     if (d > 0 && noSplit(a)) es = wholeStart(cal, es, d);
     ES[id] = es; EF[id] = efFixed != null ? efFixed : addWork(cal, es, d);
     S[id] = d > 0 ? snapStart(cal, es, d) : es; F[id] = EF[id]; RS[id] = S[id]; REM[id] = d;
+  };
+  let fwdMoved = null; // incremental: the ids whose forward values moved
+  if (!inc) for (const id of order) fwd(id, violations);
+  else {
+    const vioBy = new Map(); // a node's violations are the ones of its own rule: kept for the nodes not recomputed, replaced for the others
+    for (const v of inc.res.violations) { const l = vioBy.get(v.id); if (l) l.push(v); else vioBy.set(v.id, [v]); }
+    fwdMoved = new Set();
+    const heap = posHeap(1), queued = new Set(), mark = (id) => { if (!queued.has(id)) { queued.add(id); heap.push(inc.pos.get(id)); } };
+    for (const i of inc.changed) { const id = acts[i].id; mark(id); for (const { succ } of inc.succLinks.get(id)) mark(succ); } // a successor reads the changed node's calendar and kind too
+    while (heap.size) {
+      const id = order[heap.pop()], o0 = ES[id], o1 = EF[id], o2 = S[id], o3 = F[id], o4 = RS[id], o5 = REM[id], vio = [];
+      fwd(id, vio);
+      if (vio.length) vioBy.set(id, vio); else vioBy.delete(id);
+      if (ES[id] !== o0 || EF[id] !== o1 || S[id] !== o2 || F[id] !== o3 || RS[id] !== o4 || REM[id] !== o5) { fwdMoved.add(id); for (const { succ } of inc.succLinks.get(id)) mark(succ); }
+    }
+    if (vioBy.size) for (const id of order) { const l = vioBy.get(id); if (l) violations.push(...l); }
   }
-  let makespan = acts.reduce((m, a) => (isLOE(a) ? m : Math.max(m, EF[a.id])), 0); // not Math.max(...list): the spread overflows the stack above about 120,000 activities
+  if (inc) for (const id of order) if (isLOE(map.get(id))) loes.push(id); // (the spans are placed again below, in the order the full pass finds them)
+  let makespan = acts.reduce((m, a) => (isLOE(a) ? m : Math.max(m, EF[a.id])), 0);
+  const makespan0 = makespan; // before the LOE spans // not Math.max(...list): the spread overflows the stack above about 120,000 activities
   // ---- backward pass
-  const succLinks = new Map(acts.map(a => [a.id, []]));
-  for (const a of acts) for (const p of a.preds) if (succLinks.has(p.id)) succLinks.get(p.id).push({ succ: a.id, link: p });
-  const LF = {}, LS = {}, RLS = {}, TF = {};
+  const succLinks = inc ? inc.succLinks : succLinksOf(acts);
+  let LF = from('LF'), LS = from('LS'), RLS = from('RLS'), TF = from('TF');
   const target = opts.direction === 'backward' && Number.isFinite(opts.targetFinish) ? opts.targetFinish : null;
   const allowNeg = projectHasConstraints(project) || target != null;
   const skipLate = (sa) => isLOE(sa) || isComplete(sa);
   const lateStartOf = (sid) => (isActive(map.get(sid)) ? RLS[sid] : LS[sid]);
   const lateFinishOf = (sid) => LF[sid];
-  for (let k = order.length - 1; k >= 0; k--) {
-    const id = order[k], a = map.get(id), cal = calOf(project, a), st = statusOf(a);
-    if (isLOE(a)) continue;
-    if (st === 'Complete') { LS[id] = S[id]; LF[id] = F[id]; RLS[id] = F[id]; TF[id] = 0; continue; }
+  const bwd = (id) => {
+    const a = map.get(id), cal = calOf(project, a), st = statusOf(a);
+    if (isLOE(a)) return;
+    if (st === 'Complete') { LS[id] = S[id]; LF[id] = F[id]; RLS[id] = F[id]; TF[id] = 0; return; }
     const d = st === 'Active' ? REM[id] : D(id);
     let lf = latestFinishFromSuccs(project, map, id, succLinks.get(id), target != null ? target : makespan, lateStartOf, lateFinishOf, d, skipLate, allowNeg);
-    if (st === 'Active') { LF[id] = lf; RLS[id] = lsFromLf(cal, lf, d); LS[id] = S[id]; TF[id] = floatWd(cal, EF[id], LF[id]); continue; }
+    if (st === 'Active') { LF[id] = lf; RLS[id] = lsFromLf(cal, lf, d); LS[id] = S[id]; TF[id] = floatWd(cal, EF[id], LF[id]); return; }
     let ls = lsFromLf(cal, lf, d);
     ({ ls, lf } = applyBackwardCstr(a, cal, d, ls, lf));
     if (d > 0 && noSplit(a)) { const w = wholeStartBack(cal, ls, d); if (w !== ls) { ls = w; lf = addWork(cal, w, d); } }
     if (ls < 0 && !allowNeg) ls = 0; // legacy clamp; negative float only through date constraints
     LF[id] = lf; LS[id] = ls; RLS[id] = ls;
     TF[id] = floatWd(cal, ES[id], LS[id]);
+  };
+  if (!inc || makespan !== inc.st.makespan0) for (let k = order.length - 1; k >= 0; k--) bwd(order[k]); // every node's latest finish is capped by the project finish: it moved, so walk them all
+  else {
+    const heap = posHeap(-1), queued = new Set(), mark = (id) => { if (!queued.has(id) && map.has(id)) { queued.add(id); heap.push(inc.pos.get(id)); } };
+    for (const i of inc.changed) { const id = acts[i].id; mark(id); for (const p of acts[i].preds) mark(p.id); for (const p of inc.A0[i].preds) mark(p.id); } // a link or a successor's kind moves a predecessor's late dates
+    for (const id of fwdMoved) mark(id); // float reads the node's own early dates
+    while (heap.size) {
+      const id = order[heap.pop()], o0 = LF[id], o1 = LS[id], o2 = RLS[id], o3 = TF[id];
+      bwd(id);
+      if (LF[id] !== o0 || LS[id] !== o1 || RLS[id] !== o2 || TF[id] !== o3) for (const p of map.get(id).preds) mark(p.id);
+    }
+  }
+  if (inc && inc.orderChanged) { // the same numbers, in the key order a full solve gives (forward objects in topological order, backward ones in reverse)
+    const fw = (o) => { const r = {}; for (const id of order) if (!isLOE(map.get(id))) r[id] = o[id]; return r; }, bw = (o) => { const r = {}; for (let k = order.length - 1; k >= 0; k--) if (!isLOE(map.get(order[k]))) r[order[k]] = o[order[k]]; return r; };
+    ES = fw(ES); EF = fw(EF); S = fw(S); F = fw(F); RS = fw(RS); REM = fw(REM); LF = bw(LF); LS = bw(LS); RLS = bw(RLS); TF = bw(TF);
   }
   // ---- ALAP (P6: as late as possible without delaying any successor's early dates,
   // i.e. free float is consumed; no successors → at the late finish). Reverse topo
   // order so chained ALAP activities move together.
-  for (let k = order.length - 1; k >= 0; k--) {
+  if (!inc) for (let k = order.length - 1; k >= 0; k--) { // (an incremental solve has no ALAP activity: incPrepare)
     const id = order[k], a = map.get(id);
     if (isLOE(a) || statusOf(a) !== 'NotStart' || !hasCstr(a, 'ALAP')) continue;
     const cal = calOf(project, a), d = D(id);
@@ -517,13 +600,28 @@ export function solveCPM(project, opts = {}) {
     const r = solveCPM(project, { ...opts, direction: undefined, asap: undefined, targetFinish: undefined, floor, placing: true });
     if (r.ok) placed = { S: r.S, F: r.F, makespan: r.makespan };
   }
-  const usage = computeUsage(project, S, F, durOv, { RS, REM });
-  return {
+  let usage;
+  if (inc && !inc.resChanged) { // the earlier usage, moved by what the changed activities booked before and book now
+    usage = {};
+    for (const r of project.resources) usage[r.id] = inc.res.usage[r.id].slice();
+    const old = new Map(inc.changed.map(i => [inc.A0[i].id, inc.A0[i]]));
+    for (const id of fwdMoved) if (!old.has(id)) old.set(id, map.get(id));
+    for (const id of new Set([...fwdMoved, ...inc.changed.map(i => acts[i].id)])) {
+      bookUsage(project, usage, old.get(id), inc.res.S, durOv, { RS: inc.res.RS, REM: inc.res.REM }, -1);
+      bookUsage(project, usage, map.get(id), S, durOv, { RS, REM }, 1);
+    }
+  } else usage = computeUsage(project, S, F, durOv, { RS, REM });
+  const res = {
     ok: true, mode: 'cpm', S, F, ES, EF, LS, LF, TF, critical, makespan, ...(placed ? { placed } : {}),
     makespanWd: wdBefore(project.calendars[project.defaultCal], makespan),
-    usage, overloads: findOverloads(project, usage, makespan), order: order,
+    usage, overloads: findOverloads(project, usage, makespan), order: inc && order === inc.st.order ? order.slice() : order,
     dataDate: DD, RS, REM, loeDur, violations,
   };
+  if (inc) Object.defineProperty(res, 'incremental', { value: true }); // (not enumerable: the result is the full solve's, key for key; tests read this to see the dirty-set pass ran)
+  if (!Object.keys(durOv).length && !opts.direction && !opts.asap && !opts.floor && !opts.placing) {
+    CPM_STATE.set(res, { project, acts, map, RLS, makespan0, order: res.order.slice(), succLinks, oos, cstr: allowNeg, unsafe: inc ? false : incUnsafe(acts), intReq: inc ? inc.st.intReq : acts.every(intReqs) });
+  }
+  return res;
 }
 
 // Resource usage. ext {RS, REM}: in-progress activities consume their remaining
@@ -533,18 +631,20 @@ function computeUsage(project, S, F, durOv = {}, ext = null) {
   const H = project.horizon;
   const usage = {};
   for (const r of project.resources) usage[r.id] = new Int16Array(H + 2);
-  for (const a of project.activities) {
-    if (isLOE(a) || isComplete(a)) continue;
-    let d = (a.id in durOv ? durOv[a.id] : a.dur), s = S[a.id];
-    if (isActive(a)) { d = ext && ext.REM ? ext.REM[a.id] : Math.max(0, a.remain ?? d); s = ext && ext.RS ? ext.RS[a.id] : Math.max(project.dataDate | 0, s); }
-    if (d <= 0) continue;
-    const days = occupiedDays(calOf(project, a), s, d);
-    for (const [rid, units] of Object.entries(a.req || {})) {
-      if (!units || !usage[rid]) continue;
-      for (const t of days) usage[rid][t] += units;
-    }
-  }
+  for (const a of project.activities) bookUsage(project, usage, a, S, durOv, ext, 1);
   return usage;
+}
+// what one activity books on the usage arrays (sign -1 takes it back: solveCPMFrom)
+function bookUsage(project, usage, a, S, durOv, ext, sign) {
+  if (isLOE(a) || isComplete(a)) return;
+  let d = (a.id in durOv ? durOv[a.id] : a.dur), s = S[a.id];
+  if (isActive(a)) { d = ext && ext.REM ? ext.REM[a.id] : Math.max(0, a.remain ?? d); s = ext && ext.RS ? ext.RS[a.id] : Math.max(project.dataDate | 0, s); }
+  if (d <= 0) return;
+  const days = occupiedDays(calOf(project, a), s, d);
+  for (const [rid, units] of Object.entries(a.req || {})) {
+    if (!units || !usage[rid]) continue;
+    for (const t of days) usage[rid][t] += sign * units;
+  }
 }
 
 function findOverloads(project, usage, makespan) {
@@ -716,8 +816,8 @@ export function airlCritical(project, res) {
 }
 
 // ----------------------------------------------------------- Priority rules
-export function makeOrder(project, rule, seed = 1) {
-  const cpm = cpmOrThrow(project);
+export function makeOrder(project, rule, seed = 1, solved = null) { // solved: the solveCPM result of this very project, when the caller has it (saves the second full solve)
+  const cpm = solved && solved.ok ? solved : cpmOrThrow(project);
   const acts = project.activities.slice();
   const rnd = mulberry32(seed);
   let tsucc = null;                                   // MTS: transitive successor count per activity
@@ -736,8 +836,10 @@ export function makeOrder(project, rule, seed = 1) {
     RND: () => rnd(),
   }[rule] || (a => cpm.LS[a.id]);
   const tie = rule === 'MTS' ? (a => cpm.LS[a.id]) : (a => cpm.ES[a.id]);
-  acts.sort((a, b) => key(a) - key(b) || tie(a) - tie(b) || (a.id > b.id ? 1 : -1));
-  return acts.map(a => a.id);
+  if (rule === 'RND') { acts.sort((a, b) => key(a) - key(b) || tie(a) - tie(b) || (a.id > b.id ? 1 : -1)); return acts.map(a => a.id); } // (the random key is drawn per comparison: the sort order is part of the seed)
+  const rows = acts.map(a => ({ id: a.id, k: key(a), t: tie(a) })); // the keys once, not on every comparison of the sort
+  rows.sort((a, b) => a.k - b.k || a.t - b.t || (a.id > b.id ? 1 : -1));
+  return rows.map(a => a.id);
 }
 
 // ----------------------------------------------------------- Costs
