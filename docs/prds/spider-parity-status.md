@@ -59,6 +59,7 @@ Section 3 "Gaps to close", by priority: P0 backward scheduling (SCH-002) partial
 | MS Project XML: ExtendedAttribute and OutlineCode import, MSP export entry | IMP-002, W-34, W-35 | partial | `test-msp-fields` (user fields and outline codes written; slot FieldIDs ASSUMED, outline value = ValueID); field-name mapping ASSUMED; links, resources and assignments of MSP XML still unconfirmed |
 | Export: XER, P6 XML, MSP XML, Excel, iCalendar, HTML, PDF, self-contained HTML | EXP-002 to EXP-005 | closed | `test:xer`, `test:xml`, `test:ws-c07`, `test-xer-fidelity`, `test-xer-tz` |
 | FTP and SFTP upload | - | closed | `server/transport.mjs` (WEB-001, the HTTP API, is partial in the audit) |
+| FTP / SFTP / cloud targets (F67 Targets tab) | W-38 | partial | `test:storage-targets` (server, fake FTP / SSH / HTTP, no secret in any answer), `test-imex-ui` I-05; SFTP login, host key check and sending a form are open |
 | XER field parity beyond the added fields | - | open | needs a real P6 export to compare |
 | Embedded web viewer with login | WEB-002 | open | audit row missing |
 

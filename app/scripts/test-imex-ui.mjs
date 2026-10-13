@@ -1,6 +1,7 @@
 // UI smoke of the import / export / print boards (mock solvarium-ui-mock-import-export-print) through the workspace dev harness. Synthetic data only (the harness demo project).
-// I-01 Transfer to results statistics (F47 dialog), I-02 Data distribution (F66 results).
+// I-01 Transfer to results statistics (F47 dialog), I-02 Data distribution (F66 results), I-05 storage targets (needs the dev server: set SCHEDMATE_TARGETS_FILE to a scratch file).
 // Usage: UI_URL=http://localhost:33185 node scripts/test-imex-ui.mjs      (npx vite --port 33185 first)
+import net from 'node:net';
 import { chromium } from 'playwright';
 
 const BASE = process.env.UI_URL || 'http://localhost:33185';
@@ -192,6 +193,63 @@ try {
   await pg.click(T('f16-undo'));
   await pg.waitForFunction(() => window.__wsApp.project.activities.length === 4, null, { timeout: 10000 });
   ok(await pg.evaluate(() => window.__wsApp.project.activities.map(a => a.id).join()) === '1.1.1,1.1.2,1.2,1.3', 'Undo import brings the first import back');
+
+  console.log('I-05 FTP SFTP cloud targets (F67 Targets tab, secrets on the server)');
+  const PW = 'pw-Zx9-secret-77', bodies = [];
+  pg.on('response', async r => { if (/\/api\/storage-targets/.test(r.url())) { try { bodies.push(await r.text()); } catch { /* none */ } } });
+  const fake = net.createServer(s => {
+    s.setEncoding('utf8'); s.write('220 Fake FTP\r\n'); let user = '';
+    s.on('data', d => d.split('\r\n').filter(Boolean).forEach(line => {
+      const [c, ...a] = line.split(' '), arg = a.join(' ');
+      if (c === 'USER') { user = arg; s.write('331 pw\r\n'); } else if (c === 'PASS') s.write(user === 'planner' && arg === PW ? '230 in\r\n' : '530 no\r\n');
+      else if (c === 'CWD') s.write(arg === '/plans' ? '250 ok\r\n' : '550 none\r\n'); else if (c === 'QUIT') { s.write('221 bye\r\n'); s.end(); } else s.write('502 no\r\n');
+    }));
+  });
+  const fport = await new Promise(r => fake.listen(0, '127.0.0.1', () => r(fake.address().port)));
+  await openWin('F67', { tab: 'targets' });
+  await pg.waitForSelector(T('f67-tg'), { timeout: 20000 });
+  ok(await pg.isVisible(T('f67-tg-empty')) && !(await pg.isVisible(T('f67-tg-noserver'))), 'the Targets tab reads the server: an empty list says so');
+  ok(!(await pg.isVisible(T('f67-noround'))), 'the no-round note does not cover the Targets tab');
+  await pg.click(T('f67-tg-add'));
+  await pg.selectOption(T('f67-tg-type'), 'ftp');
+  ok(await pg.isVisible(T('f67-tg-ftp-note')), 'plain FTP warns that the password travels unencrypted');
+  await pg.fill(T('f67-tg-name'), 'Site office'); await pg.fill(T('f67-tg-host'), '127.0.0.1'); await pg.fill(T('f67-tg-port'), String(fport));
+  await pg.fill(T('f67-tg-user'), 'planner'); await pg.fill(T('f67-tg-password'), PW); await pg.fill(T('f67-tg-folder'), '/plans');
+  ok(await pg.getAttribute(T('f67-tg-password'), 'type') === 'password', 'the password field is masked');
+  await pg.click(T('f67-tg-save'));
+  await pg.waitForSelector('[data-testid^="f67-tg-row-"]', { timeout: 10000 });
+  ok(await pg.inputValue(T('f67-tg-password')) === '' && /set, leave blank/.test(await pg.getAttribute(T('f67-tg-password'), 'placeholder')), 'after Save the password field is empty and says it is set');
+  ok(!(await pg.content()).includes(PW), 'the password is nowhere in the page');
+  await pg.click(T('f67-tg-test'));
+  await pg.waitForSelector(T('f67-tg-result'), { timeout: 15000 });
+  ok(/Signed in/.test(await text('f67-tg-result')) && /folder \/plans found/.test(await text('f67-tg-result')), 'Test connection signs in and finds the folder', await text('f67-tg-result'));
+  ok(/✓/.test(await pg.innerText('[data-testid^="f67-tg-last-"]')), 'the list keeps the result as the last test');
+  await pg.fill(T('f67-tg-folder'), '/nowhere'); await pg.click(T('f67-tg-test'));
+  await pg.waitForFunction(() => /cannot be opened/.test((document.querySelector('[data-testid="f67-tg-result"]') || {}).innerText || ''), null, { timeout: 15000 });
+  ok(/Failed/.test(await text('f67-tg-result')), 'an unsaved wrong folder is tested as typed and reported as failed');
+  await pg.fill(T('f67-tg-folder'), '/plans');
+  await pg.click(T('f67-tg-clear-password'));
+  await pg.waitForFunction(() => !document.querySelector('[data-testid="f67-tg-clear-password"]'), null, { timeout: 10000 });
+  ok(true, 'Clear removes the stored password (the Clear button goes)');
+  await pg.fill(T('f67-tg-password'), 'wrong'); await pg.click(T('f67-tg-test'));
+  await pg.waitForFunction(() => /Sign-in refused/.test((document.querySelector('[data-testid="f67-tg-result"]') || {}).innerText || ''), null, { timeout: 15000 });
+  ok(!/wrong/.test(await text('f67-tg-result')), 'a refused sign-in does not echo the password');
+  await pg.click(T('f67-tg-add')); await pg.selectOption(T('f67-tg-type'), 'sftp');
+  ok(await pg.isVisible(T('f67-tg-sftp-note')) && await pg.isVisible(T('f67-tg-hostkey')), 'SFTP shows the host key field and says what the test covers');
+  await pg.selectOption(T('f67-tg-auth'), 'key');
+  ok(await pg.isVisible(T('f67-tg-keyfile')) && await pg.isVisible(T('f67-tg-passphrase')) && !(await pg.isVisible(T('f67-tg-password'))), 'SFTP key sign-in: key file and passphrase instead of a password');
+  await pg.selectOption(T('f67-tg-type'), 'cloud');
+  ok(await pg.isVisible(T('f67-tg-url')) && await pg.isVisible(T('f67-tg-token')) && !(await pg.isVisible(T('f67-tg-host'))), 'Cloud shows the endpoint URL, bucket and token');
+  await pg.fill(T('f67-tg-name'), 'Bad cloud'); await pg.fill(T('f67-tg-url'), 'http://example.org/x'); await pg.click(T('f67-tg-save'));
+  await pg.waitForSelector(T('f67-tg-error'), { timeout: 10000 });
+  ok(/https|endpoint/i.test(await text('f67-tg-error')), 'a non-https cloud endpoint is refused with a message', await text('f67-tg-error'));
+  await pg.click('[data-testid^="f67-tg-row-"]');
+  await pg.click(T('f67-tg-delete'));
+  ok(/Click again/.test(await text('f67-tg-delete')), 'Delete asks once more');
+  await pg.click(T('f67-tg-delete'));
+  await pg.waitForSelector(T('f67-tg-empty'), { timeout: 10000 });
+  ok(bodies.length > 5 && !bodies.join('\n').includes(PW), 'no server answer of this run held the password (' + bodies.length + ' answers)');
+  fake.close();
 } catch (e) {
   console.log('  ✗ ' + (e && e.message ? e.message.split('\n')[0] : e)); fails++;
 }
