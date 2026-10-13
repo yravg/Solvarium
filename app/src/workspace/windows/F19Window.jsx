@@ -2,7 +2,7 @@
 // Spider, P6) with where they differ, the RCS page (the AIRL search settings and the Spider RSC field) and the imported P6 SCHEDOPTIONS. Options the
 // engines do not have are shown and marked, never faked. The record is saved on the project (api.setExt('F19')) and so with every version.
 import React from 'react';
-import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, RESTORE_MODES, p6Options, p6WhatIf } from '../logic/calcOptions.js';
+import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, RESTORE_MODES, restoreUnknown, p6Options, p6WhatIf } from '../logic/calcOptions.js';
 import { dayGridPlan, targetCheck, backwardSummary } from '../logic/dayGridCalc.js';
 import { mostLikelyOf } from '../logic/switches.js';
 import { createRunLog } from '../logic/calcReport.js';
@@ -79,6 +79,9 @@ export default function F19Window({ api, props, close }) {
     {dayProf ? <input type="date" value={d.targetFinish ? d.targetFinish.slice(0, 10) : ''} aria-invalid={badTarget || undefined} onChange={(e) => set({ targetFinish: e.target.value ? e.target.value + 'T23:59' : null })} data-testid="f19-target" />
       : <input type="datetime-local" value={d.targetFinish || ''} onChange={(e) => set({ targetFinish: e.target.value || null })} data-testid="f19-target" />}
     <span className="c4-note">{t(spider ? 'ws.opts.target_note' : 'ws.opts.target_note_day')}</span>{tcInfo}</label> : null;
+  // L-03: one stored value (ext.F06 floats) behind the Reserves page and the CPM page
+  const rvAll = effectiveReview(app.project);
+  const setRv = (patch) => { const r = api.commit(applyReview(app.project, patch), t('ws.opts.p_reserves')); if (r && r.ok && patch.unit && app.gtSet) app.gtSet('floatUnit', patch.unit); if (r && r.ok && patch.dragCal && app.gtSet) app.gtSet('dragCal', patch.dragCal); };
   const levelled = !!app.leveled;
   const dg = profile === 'day' ? dayGridPlan(app.project, app.state.startDate) : null; // the SAVED record's placed dates (Apply first)
   const dgResult = dg ? <><LastBackward dg={dg} t={t} fmt={(day) => app.fmtDate(day)} /><DgResult dg={dg} t={t} fmt={(day) => app.fmtDate(day)} stale={dirty} /></> : null;
@@ -127,6 +130,8 @@ export default function F19Window({ api, props, close }) {
               {algo('cpm-p6', profile === 'p6', t('ws.algo.cpm_p6'), t('ws.algo.cpm_p6_d'), () => app.setCalcProfile('p6'), avail.xer ? null : 'P6 XER')}
             </div>
             <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.algo.switch')}</div>
+            <Check checked={rvAll.floats === false} onChange={(v) => setRv({ floats: !v })} label={t('ws.opts.rv_nofloats')} sub={t('ws.opts.rv_nofloats_hint')} testid="f19-cpm-nofloats" />
+            <div className="c4-note">{t('ws.opts.rv_nofloats_same')}</div>
           </Sec>
           <div className="c4-grid">
             <Sec title={t('ws.opts.scope')} testid="f19-cpm-scope">
@@ -219,6 +224,7 @@ export default function F19Window({ api, props, close }) {
             <Sec title={t('ws.opts.restore')}>
               <Radio value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} options={RESTORE_MODES.map(m => ({ v: m.v, label: t(m.key) }))} testid="f19-restore" />
               <div className="c4-note" style={{ marginTop: 4 }} data-testid="f19-restore-note">{t(spider ? 'ws.opts.restore_note' : 'ws.opts.restore_note_day')}</div>
+              {restoreUnknown(api.ext('F19')) ? <div className="c4-note c4-warn" role="status" data-testid="f19-restore-unknown">{t('ws.opts.restore_unknown', { v: restoreUnknown(api.ext('F19')) })}</div> : null}
               <Check off={!spider} checked={d.adjustDurations} onChange={(v) => set({ adjustDurations: v })} label={t('ws.opts.adjust')} sub={spider ? t('ws.opts.adjust_sub') : t('ws.opts.spider_only')} testid="f19-adjust" />
               <Check off={!spider} checked={d.cancelAdjust} onChange={(v) => set({ cancelAdjust: v })} label={t('ws.opts.cancel_adjust')} sub={spider ? t('ws.opts.cancel_adjust_sub') : t('ws.opts.spider_only')} testid="f19-cancel-adjust" />
               <Check checked={d.mostLikely} onChange={(v) => set({ mostLikely: v })} label={t('ws.opts.most_likely')} sub={t('ws.opts.most_likely_sub')} testid="f19-most-likely" />
@@ -235,7 +241,7 @@ export default function F19Window({ api, props, close }) {
             </Sec>
           </div>
         </>) : null}
-        {page === 'reserves' ? (() => { const rv = effectiveReview(app.project), setRv = (patch) => { const r = api.commit(applyReview(app.project, patch), t('ws.opts.p_reserves')); if (r && r.ok && patch.unit && app.gtSet) app.gtSet('floatUnit', patch.unit); if (r && r.ok && patch.dragCal && app.gtSet) app.gtSet('dragCal', patch.dragCal); }; return (
+        {page === 'reserves' ? (() => { const rv = effectiveReview(app.project); return (
           <Sec title={t('ws.opts.p_reserves')} testid="f19-reserves">
             <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
               <label className="c4-field">{t('ws.opts.rv_threshold')}<input type="number" min="0" step="0.5" value={rv.thresholdH} onChange={(e) => setRv({ thresholdH: Math.max(0, +e.target.value || 0) })} data-testid="f19-rv-threshold" /></label>
