@@ -95,9 +95,11 @@ export default function F09Window({ api, props }) {
   // A-02 roving tabindex: only the cursor cell is a tab stop; while the keyboard is in the grid, focus follows the cursor (also after a re-render or a scroll mounts it)
   useEffect(() => {
     if (menu && kbMenu.current) { kbMenu.current = false; const b = root.current && root.current.querySelector('[data-testid="f09-menu"] button:not(:disabled)'); if (b) b.focus(); return; }
-    if (!kbd.current || editing || menu || chooser) return;
+    if (!kbd.current || editing || menu || chooser || cpick || pop) return;
+    const a = document.activeElement;
+    if (a && a !== document.body && a !== root.current && !(wrap.current && wrap.current.contains(a))) return;   // focus is on a toolbar / catalogue control: leave it there
     const el = wrap.current && wrap.current.querySelector('[data-cur="1"]');
-    if (el && document.activeElement !== el) el.focus({ preventScroll: true });
+    if (el && a !== el) el.focus({ preventScroll: true });
   });
   useEffect(() => {
     const el = wrap.current; if (!el) return undefined;
@@ -177,7 +179,7 @@ export default function F09Window({ api, props }) {
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMenu(null); kbd.current = true; root.current.focus(); }
   };
   const onKey = (e) => {
-    if (editing || chooser || cpick || inBar(e)) return;
+    if (editing || chooser || cpick || pop || inBar(e)) return;
     const k = e.key, ctl = e.ctrlKey || e.metaKey;
     if (menu && (k === 'Insert' || k === 'Delete')) { e.preventDefault(); const c = menu.c; setMenu(null); if (k === 'Insert') setChooser(true); else hideCol(c); return; } // on a column: Ins shows columns, Del hides it
     if (e.target.closest && e.target.closest('[data-testid="f09-menu"]')) return;   // the menu's own keys (arrows, Esc, Enter on an item)
@@ -468,7 +470,7 @@ function LinkText({ T, v }) {
   const l = linkOf(v);
   if (l.kind === 'none') return null;
   if (l.kind === 'unsafe') return <span><span className="c01-mono">{l.text}</span> <span className="c01-chip bad" data-testid="f09-notlink">{T('not_a_link')}</span></span>;
-  return <a href={l.href} target="_blank" rel="noopener noreferrer" className="c01-link" data-testid="f09-link" title={T('link_hint')} onClick={e => { if (!(e.ctrlKey || e.metaKey)) e.preventDefault(); }}>{l.text}</a>;
+  return <a href={l.href} target="_blank" rel="noopener noreferrer" tabIndex={-1} className="c01-link" data-testid="f09-link" title={T('link_hint')} onClick={e => { if (!(e.ctrlKey || e.metaKey)) e.preventDefault(); }}>{l.text}</a>;
 }
 // T-04 colour picker: 16 swatches, a hex box (3 or 6 digits) and, on the activity Colour column, "Use type colour". A swatch or Enter commits one draft edit; Esc closes.
 function ColorPop({ T, pick, setPick, typeBtn, code, onCommit, style }) {
