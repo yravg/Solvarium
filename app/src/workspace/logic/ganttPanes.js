@@ -18,6 +18,7 @@ import { costPanel } from '../../analysis/gantt/resource.js';
 import { materialSeries, normalizeMaterials } from './materials.js';
 import { fundingSchedule } from './finance.js';
 import { dayOf } from './projectProps.js';
+import { ratio as ratioOf } from './a11y.js';
 
 export const PALETTE_KEYS = ['normal', 'critical', 'group', 'root', 'hammock', 'baseline', 'actual', 'resource'];
 // defaults = what the Gantt drew before the palette existed, plus Spider's hammock purple (legend value #B08CD8)
@@ -30,6 +31,40 @@ export function paletteOf(ext) {
   for (const p of [userPref('palette', null), ext && ext.F07 && ext.F07.palette]) if (p && typeof p === 'object') for (const k of PALETTE_KEYS) if (HEX.test(p[k])) out[k] = p[k].toUpperCase();
   return out;
 }
+// ---------------------------------------------------------------- G-03 legend colours against Spider
+// Spider's own legend hex values are not in the repo except the hammock purple (the PALETTE_DEFAULT comment). The Spider column starts empty: the
+// owner types the values once (ext.F07.spiderPreset, ASSUMED storage), the window compares them and "Apply Spider colours" writes all eight in one step.
+export const SPIDER_KNOWN = Object.freeze({ hammock: '#B08CD8' });
+export const CHART_PAPER = '#FBF7EE'; // the light paper the Gantt chart is drawn on in both themes (GanttTab chart background)
+export const LOW_CONTRAST = 3; // WCAG 1.4.11 graphics: a bar colour under 3:1 on the paper is flagged "low"
+
+/** The Spider hex of every palette element: typed values (validated) over the one known value; '' = not captured. */
+export function spiderPresetOf(ext) {
+  const typed = (ext && ext.F07 && ext.F07.spiderPreset) || {};
+  const out = {};
+  for (const k of PALETTE_KEYS) out[k] = HEX.test(typed[k]) ? typed[k].toUpperCase() : (SPIDER_KNOWN[k] || '');
+  return out;
+}
+/** 'none' (Spider value not captured) | 'match' | 'differs' */
+export const compareHex = (ours, spider) => (!HEX.test(spider) ? 'none' : String(ours).toUpperCase() === spider.toUpperCase() ? 'match' : 'differs');
+/** Which layer decides each colour: 'project' (ext.F07.palette), 'user' (the F40 colours) or 'default'. */
+export function paletteLayers(ext) {
+  const own = (ext && ext.F07 && ext.F07.palette) || {}, user = userPref('palette', null) || {}, out = {};
+  for (const k of PALETTE_KEYS) out[k] = HEX.test(own[k]) ? 'project' : HEX.test(user[k]) ? 'user' : 'default';
+  return out;
+}
+/** Contrast of a bar colour on the chart paper (1 to 21). */
+export const paperContrast = (hex) => ratioOf(hex, CHART_PAPER);
+/** How many of the eight Spider values are known, and whether Apply may run (all eight). */
+export const spiderKnown = (preset) => PALETTE_KEYS.filter(k => HEX.test(preset && preset[k])).length;
+export const canApplySpider = (preset) => spiderKnown(preset) === PALETTE_KEYS.length;
+/** The F07 record after "Apply Spider colours": all eight palette colours from the preset (null when a value is missing). */
+export function applySpider(f07, preset) {
+  if (!canApplySpider(preset)) return null;
+  const palette = {}; for (const k of PALETTE_KEYS) palette[k] = preset[k].toUpperCase();
+  return { ...(f07 || {}), palette };
+}
+
 // the data-date line, the root (summary) row of the table and whether the line is dashed; same layers (user pref 'lines', project ext.F40.lines)
 export const LINE_DEFAULT = Object.freeze({ dataDate: '#D9482B', rootRow: '#EFE6D4', dash: false });
 export function lineColorsOf(ext) {
