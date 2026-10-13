@@ -57,3 +57,20 @@ export function dayGridPlan(project, startISO) {
   cache.set(project, { sig, v });
   return v;
 }
+
+/** L-01 target field state on the day grid: empty (a hint) | invalid (not after the data date: blocks Apply) | early (before the forward finish by `late` days: a warning) | ok (`margin` days).
+ *  ASSUMED: "after the data date" = a later calendar date than the data date; the margin is in grid days (the engine's makespan unit), the mock writes wd. */
+export function targetCheck(startISO, targetFinish, fwdMakespan) {
+  if (!targetFinish) return { state: 'empty' };
+  const d0 = utcOfIso(startISO), t = utcOfIso(targetFinish);
+  if (d0 == null || t == null || t <= d0) return { state: 'invalid' };
+  const late = fwdMakespan - targetDay(startISO, targetFinish);
+  return late > 0 ? { state: 'early', late } : { state: 'ok', margin: -late };
+}
+
+/** L-01 "Last backward calculation" line, read from the placed plan of the saved record: null when the plan is absent */
+export function backwardSummary(dg) {
+  if (!dg) return null;
+  const tgt = dg.opts.targetFinish == null ? null : dg.opts.targetFinish, calcFinish = dg.res.makespan;
+  return { backward: dg.opts.direction === 'backward', alap: dg.opts.asap === 'alap', targetDay: tgt, calcFinish, margin: tgt == null ? null : tgt - calcFinish };
+}

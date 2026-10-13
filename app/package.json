@@ -178,6 +178,8 @@
     "test:ws-c04": "node scripts/test-ws-c04.mjs",
     "test:dgrid": "node scripts/test-dgrid.mjs",
     "test:dgrid-ui": "node scripts/test-dgrid-ui.mjs",
+    "test:ui-l": "node scripts/test-ui-l.mjs",
+    "test:ui-l-ui": "node scripts/test-ui-l-ui.mjs",
     "test:adjust-mostlikely": "node scripts/test-adjust-mostlikely.mjs",
     "test:ws-whytrace": "node scripts/test-ws-whytrace.mjs",
     "test:ws-c04-ui": "node scripts/test-ws-c04-ui.mjs",
