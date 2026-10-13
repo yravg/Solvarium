@@ -627,7 +627,7 @@ if (want('F73')) {
   await pg.click(tid('f73-method-complex'));
   await pg.click(tid('f73-at-start')); await pg.waitForTimeout(300);
   const startNpv = f.reduce((a, v, i) => a + v / Math.pow(1.08, i), 0) * 1.08;
-  ok(Math.abs(parseFloat((await val('npv')).replace(/[^\d.-]/g, '')) - Math.round(startNpv)) <= 1 && /^2\.25/.test(await val('payback')), 'at start of period: NPV x 1.08 = ' + Math.round(startNpv) + ', payback 2.25');
+  ok(Math.abs(parseFloat((await val('npv')).replace(/[^\d.-]/g, '')) - Math.round(startNpv)) <= 1 && /^3\.25/.test(await val('payback')), 'at start of period: NPV x 1.08 = ' + Math.round(startNpv) + ', payback stays 3.25 (elapsed periods from period 0, npvIrr.js)');
   await pg.click(tid('f73-at-end'));
   await set(pg, tid('f73-rate-REC'), '10');
   const r10 = -10000 + [2500, 3000, 3500, 4000, 2000].reduce((a, v, i) => a + v / Math.pow(1.08, 0) / Math.pow(1.1, i + 1), 0);
