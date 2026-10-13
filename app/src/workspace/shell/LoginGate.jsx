@@ -5,6 +5,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import { getRole, setRole } from '../../projects/role.js';
+import { bestEffort } from '../../util/safe.js';
 import { makeApi } from '../api.js';
 import * as LG from '../logic/loginGate.js';
 
@@ -23,7 +24,7 @@ let serverSigned = null;
 function checkServer(done) {
   if (serverSigned != null || typeof fetch !== 'function') return;
   serverSigned = false;
-  fetch('/api/auth/me', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).then(me => { if (me && me.user) { serverSigned = true; done(); } }).catch(() => {});
+  fetch('/api/auth/me', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).then(me => { if (me && me.user) { serverSigned = true; done(); } }).catch(bestEffort('hosted session check failed: the local gate applies'));
 }
 const useSession = () => { const [, tick] = React.useReducer(n => n + 1, 0); React.useEffect(() => LG.subscribe(tick), []); return tick; };
 
