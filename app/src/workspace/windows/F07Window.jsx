@@ -1,17 +1,40 @@
 // F07 Gantt view: the control window of the Gantt surface. Every control writes one key of st.gantt (analysis/gantt/settings.js, saved with a layout)
 // or the project palette (ext.F07.palette); the Gantt itself (views/GanttTab.jsx) does the drawing: split panes, bar encoding, links, assignment rows.
 import React from 'react';
-import { normalizeSettings, ZOOMS, PANELS } from '../../analysis/gantt/settings.js';
-import { PALETTE_KEYS, PALETTE_DEFAULT, paletteOf, dcmaCounts, beamOf } from '../logic/ganttPanes.js';
-import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, useAppRev, isViewer } from './c03ui.jsx';
+import { normalizeSettings, ZOOMS, PANELS, PANE_H } from '../../analysis/gantt/settings.js';
+import { PALETTE_KEYS, PALETTE_DEFAULT, paletteOf, dcmaCounts, beamOf, spiderPresetOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, CHART_PAPER, spiderKnown, canApplySpider, applySpider } from '../logic/ganttPanes.js';
+import { addStrings } from '../../i18n/index.js';
+import strings from '../../i18n/ws/ugw.js';
+import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, thStyle, tdStyle, useAppRev, isViewer } from './c03ui.jsx';
 
+addStrings(strings);
 const MAX_PANES = 4;
+const HEX_HINT = '#RRGGBB';
 
 function Check({ label, on, onChange, disabled, testid, hint }) {
   return (
     <label title={hint} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0', cursor: disabled ? 'default' : 'pointer', color: disabled ? C.dim : C.text }}>
       <input type="checkbox" data-testid={testid} checked={!!on} disabled={disabled} onChange={e => onChange(e.target.checked)} />{label}
     </label>
+  );
+}
+
+// G-03: a Spider hex typed once; committed on blur or Enter, a bad value keeps the old one and says why, empty = not captured
+function SpiderHex({ k, value, disabled, onCommit, t }) {
+  const [txt, setTxt] = React.useState(value), [bad, setBad] = React.useState(false);
+  React.useEffect(() => { setTxt(value); setBad(false); }, [value]);
+  const commit = () => {
+    const v = txt.trim();
+    if (v === (value || '')) { setBad(false); return; }
+    if (v === '' || /^#[0-9a-fA-F]{6}$/.test(v)) { setBad(false); onCommit(k, v.toUpperCase()); } else setBad(true);
+  };
+  return (
+    <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2 }}>
+      <input data-testid={'f07-spider-' + k} value={txt} placeholder={HEX_HINT} disabled={disabled} aria-label={t('ws.f07.col_spider_hex') + ' ' + t('ws.f07.pal_' + k)} aria-invalid={bad || undefined}
+        onChange={e => setTxt(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') commit(); }}
+        style={{ ...inputStyle, width: 86, fontFamily: mono, fontSize: 11, padding: '3px 6px', borderColor: bad ? C.red : C.line2 }} />
+      {bad ? <span data-testid={'f07-spider-err-' + k} role="alert" style={{ fontSize: 10.5, color: '#B4451F', maxWidth: 190 }}>{t('ws.f07.spider_bad')}</span> : null}
+    </span>
   );
 }
 
@@ -32,6 +55,17 @@ export default function F07Window({ api }) {
     api.setExt('F07', { ...ext, palette: { ...(ext.palette || {}), [k]: v } }, t('ws.f07.title'));
   };
   const resetPal = () => { if (!canEdit) return; const ext = { ...(api.ext('F07') || {}) }; delete ext.palette; api.setExt('F07', Object.keys(ext).length ? ext : null, t('ws.f07.title')); };
+  const spider = spiderPresetOf(project && project.ext), layers = paletteLayers(project && project.ext);
+  const [applied, setApplied] = React.useState(false);
+  const setSpider = (k, v) => {
+    if (!canEdit) return;
+    const ext = api.ext('F07') || {}, sp = { ...(ext.spiderPreset || {}) };
+    if (v) sp[k] = v; else delete sp[k];
+    const next = { ...ext, spiderPreset: sp }; if (!Object.keys(sp).length) delete next.spiderPreset;
+    api.setExt('F07', Object.keys(next).length ? next : null, t('ws.f07.title'));
+  };
+  const applySp = () => { const next = canEdit && applySpider(api.ext('F07'), spider); if (!next) return; api.setExt('F07', next, t('ws.f07.spider_apply')); setApplied(true); };
+  const undoSp = () => { app.undo(); setApplied(false); };
   // handlers read the settings fresh: two quick clicks must not both act on the render before them
   const cur = () => normalizeSettings(app.state.gantt || {});
   const togglePane = (k) => {
@@ -67,12 +101,12 @@ export default function F07Window({ api }) {
               const on = gs.panels.includes(k), idx = gs.panels.indexOf(k);
               return (
                 <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0' }}>
-                  <Check label={t('ws.f07.pane_' + k)} on={on} testid={'f07-pane-' + k} disabled={!on && gs.panels.length >= MAX_PANES} onChange={() => togglePane(k)} />
+                  <Check label={t('ws.f07.pane_' + k)} on={on} testid={'f07-pane-' + k} disabled={!on && gs.panels.length >= MAX_PANES} hint={!on && gs.panels.length >= MAX_PANES ? t('ws.f07.pane_limit', { max: MAX_PANES }) : undefined} onChange={() => togglePane(k)} />
                   <span style={{ flex: 1 }} />
                   {on ? <>
                     <button type="button" className="btn ghost" style={{ padding: '1px 6px' }} disabled={idx === 0} onClick={() => movePane(k, -1)} title={t('ws.f07.pane_up')} data-testid={'f07-pane-up-' + k}>↑</button>
                     <button type="button" className="btn ghost" style={{ padding: '1px 6px' }} disabled={idx === gs.panels.length - 1} onClick={() => movePane(k, 1)} title={t('ws.f07.pane_down')}>↓</button>
-                    <NumInput testid={'f07-pane-h-' + k} value={gs.panelHs[k] || gs.panelH} min={20} max={600} step={4} width={62} onCommit={(h) => setH(k, h)} /><span style={{ fontSize: 11, color: C.muted }}>px</span>
+                    <NumInput testid={'f07-pane-h-' + k} value={gs.panelHs[k] || PANE_H[k] || gs.panelH} min={20} max={600} step={4} width={62} onCommit={(h) => setH(k, h)} /><span style={{ fontSize: 11, color: C.muted }}>px</span>
                   </> : null}
                 </div>
               );
@@ -81,17 +115,38 @@ export default function F07Window({ api }) {
           </div>
         </Section>
 
+        <div style={{ gridColumn: '1 / -1' }}>
         <Section title={t('ws.f07.legend')} hint={t('ws.f07.legend_hint')} right={<button type="button" className="btn ghost" data-testid="f07-pal-reset" onClick={resetPal} disabled={!canEdit}>{t('ws.f07.pal_reset')}</button>}>
-          <div data-testid="f07-legend" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 14px' }}>
-            {PALETTE_KEYS.map(k => (
-              <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
-                <input type="color" data-testid={'f07-pal-' + k} value={pal[k].toLowerCase()} disabled={!canEdit} onChange={e => setPal(k, e.target.value)} style={{ width: 26, height: 20, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4, background: 'none' }} />
-                <span style={{ flex: 1 }}>{t('ws.f07.pal_' + k)}</span>
-                <span style={{ fontFamily: mono, fontSize: 10, color: pal[k] === PALETTE_DEFAULT[k] ? C.dim : C.amber }}>{pal[k]}</span>
-              </label>
-            ))}
+          <div style={{ fontSize: 11, color: C.muted, marginBottom: 6 }} data-testid="f07-pal-layers">{t('ws.f07.pal_layers')}</div>
+          <div style={{ overflowX: 'auto' }}>
+            <table data-testid="f07-legend" style={{ borderCollapse: 'collapse', width: '100%' }}>
+              <thead><tr>{['pick', 'element', 'hex', 'spider_hex', 'compare', 'paper'].map(h => <th key={h} style={{ ...thStyle, textAlign: 'left' }}>{t('ws.f07.col_' + h)}</th>)}</tr></thead>
+              <tbody>
+                {PALETTE_KEYS.map(k => {
+                  const cmp = compareHex(pal[k], spider[k]), cr = paperContrast(pal[k]), low = cr < LOW_CONTRAST;
+                  return (
+                    <tr key={k}>
+                      <td style={{ ...tdStyle, textAlign: 'left' }}><input type="color" data-testid={'f07-pal-' + k} aria-label={t('ws.f07.pal_' + k)} value={pal[k].toLowerCase()} disabled={!canEdit} onChange={e => setPal(k, e.target.value)} style={{ width: 26, height: 20, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4, background: 'none' }} /></td>
+                      <td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit', fontSize: 12 }}>{t('ws.f07.pal_' + k)}{k === 'hammock' && !hasLoe ? <span style={{ color: C.muted }}> ({t('ws.f07.none_in_project')})</span> : null}</td>
+                      <td style={{ ...tdStyle, textAlign: 'left' }}><span data-testid={'f07-hex-' + k} style={{ fontFamily: mono, fontSize: 11, color: pal[k] === PALETTE_DEFAULT[k] ? C.soft : '#7A5314' }}>{pal[k]}</span> <span data-testid={'f07-layer-' + k} style={{ fontSize: 10.5, color: C.muted }}>{t('ws.f07.layer_' + layers[k])}{layers[k] === 'project' ? ' ' + t('ws.f07.edited') : ''}</span></td>
+                      <td style={{ ...tdStyle, textAlign: 'left' }}><SpiderHex k={k} value={spider[k]} disabled={!canEdit} onCommit={setSpider} t={t} /></td>
+                      <td style={{ ...tdStyle, textAlign: 'left' }}><Badge tone={cmp === 'match' ? 'ok' : cmp === 'differs' ? 'warn' : 'muted'} testid={'f07-cmp-' + k}>{t('ws.f07.cmp_' + cmp)}</Badge></td>
+                      <td style={{ ...tdStyle, textAlign: 'left' }}><span data-testid={'f07-contrast-' + k}>{cr.toFixed(1)}:1</span>{low ? <> <Badge tone="warn" testid={'f07-low-' + k} title={t('ws.f07.low_hint')}>{t('ws.f07.low')}</Badge></> : null}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', marginTop: 8, fontSize: 11, color: C.soft }} data-testid="f07-legend-items">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+            <button type="button" className="btn" data-testid="f07-spider-apply" disabled={!canEdit || !canApplySpider(spider)} onClick={applySp}>{t('ws.f07.spider_apply')}</button>
+            {applied ? <button type="button" className="btn ghost" data-testid="f07-spider-undo" onClick={undoSp}>{t('ws.f07.undo')}</button> : null}
+          </div>
+          <div role="status" data-testid="f07-spider-note" style={{ fontSize: 11, color: C.muted, marginTop: 6 }}>
+            {applied ? t('ws.f07.spider_applied') : canApplySpider(spider) ? t('ws.f07.spider_ready') : t('ws.f07.spider_need', { n: spiderKnown(spider), m: PALETTE_KEYS.length })}
+          </div>
+          <div style={{ fontSize: 11, color: C.soft, marginTop: 8 }}>{t('ws.f07.fixed_shapes')}</div>
+          <div data-testid="f07-legend-items" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', marginTop: 6, padding: '6px 10px', background: CHART_PAPER, border: '1px solid ' + C.line, borderRadius: 6, fontSize: 11, color: '#3E4B41' }}>
             <span><i style={{ display: 'inline-block', width: 12, height: 8, background: pal.normal, borderRadius: 2, marginRight: 4 }} />{t('ws.f07.pal_normal')}</span>
             <span><i style={{ display: 'inline-block', width: 12, height: 8, background: pal.critical, borderRadius: 2, marginRight: 4 }} />{t('ws.f07.pal_critical')}</span>
             <span><i style={{ display: 'inline-block', width: 12, height: 6, background: pal.group, borderRadius: 1, marginRight: 4 }} />{t('ws.f07.pal_group')}</span>
@@ -100,6 +155,7 @@ export default function F07Window({ api }) {
             <span>▲ NET ▼ NLT · ◆ {t('ws.f07.lg_milestone')} · {t('ws.f07.lg_datadate')}</span>
           </div>
         </Section>
+        </div>
 
         <Section title={t('ws.f07.scale')} hint={t('ws.f07.scale_hint')}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
