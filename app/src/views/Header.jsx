@@ -26,6 +26,7 @@ import { usePanels } from '../workspace/shell/adapter.js';
 import UndoMenu from './UndoMenu.jsx';
 import SaveSettings from './SaveSettings.jsx';
 import ViewerBanner, { EditionBanner, useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
+import LoginGate from '../workspace/shell/LoginGate.jsx';
 import TrialExpired from './TrialBits.jsx';
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
@@ -238,6 +239,7 @@ export default function Header({ v, pv, app }) {
       </div>
       <ViewerBanner />
       <EditionBanner app={app} />
+      <LoginGate app={app} />
       <TrialExpired />
     </div>
   );
@@ -347,6 +349,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
       </div>
       <ViewerBanner />
       <EditionBanner app={app} />
+      <LoginGate app={app} />
       <TrialExpired />
     </div>
   );

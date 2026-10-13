@@ -1,0 +1,69 @@
+// E-05 Login gate (GRP-001): a project whose organisation lists users asks who is opening it. Pure rules plus one WebCrypto hash; the session is module state.
+// What this is, and is not: a gate on THIS DEVICE. The organisation lives in the project file (ext.F74.org), so the passphrase hash travels with it and the data is
+// not encrypted by it. It stops a casual "act as" pick, it does not protect the file. Where a server session exists (hosted account) the server's role applies and the
+// gate does not show; the server checks every request (server/auth.mjs). Nothing here is claimed as access control.
+// ASSUMED: a passphrase per user (the engine has no user secret) stored as a salted PBKDF2-SHA-256 record { s, i, h } on the user, 8+ characters, set by an Admin in F74;
+// a user without one is picked by name; "Open as viewer" is open to anyone and read-only; no lockout after wrong tries; Cancel returns to Projects home;
+// the four field-group levels shown after sign-in are the highest the user holds on any node of the project; user role -> app role: admin owner, planner editor,
+// approver approver, viewer viewer. Spider's own login dialog is not documented.
+import { GROUPS, levelOf, visibleNodes } from './access.js';
+
+export const MIN_PASS = 8, ITER = 150000;
+export const APP_ROLE = { admin: 'owner', planner: 'editor', approver: 'approver', viewer: 'viewer' };
+const LV = ['none', 'read', 'write'];
+
+const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); };
+const unb64 = (s) => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
+async function derive(pass, salt, iter) {
+  const c = globalThis.crypto; if (!c || !c.subtle) throw new Error('this browser has no WebCrypto');
+  const base = await c.subtle.importKey('raw', new TextEncoder().encode(String(pass)), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await c.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, 256));
+}
+/** the stored record of a passphrase: { s: salt, i: iterations, h: hash }, all base64 / number; never the passphrase */
+export async function makePass(pass) {
+  if (String(pass || '').length < MIN_PASS) throw new Error('a passphrase is at least ' + MIN_PASS + ' characters');
+  const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  return { s: b64(salt), i: ITER, h: b64(await derive(pass, salt, ITER)) };
+}
+/** does `pass` match the record? the compare reads every byte */
+export async function checkPass(rec, pass) {
+  if (!rec || typeof rec.s !== 'string' || typeof rec.h !== 'string') return false;
+  try {
+    const got = await derive(pass, unb64(rec.s), rec.i | 0 || ITER), want = unb64(rec.h);
+    let d = got.length ^ want.length; for (let k = 0; k < got.length; k++) d |= got[k] ^ want[k];
+    return d === 0;
+  } catch { return false; }
+}
+
+export const nodesOf = (project) => [...new Set(((project && project.activities) || []).map(a => a.wbs || ''))];
+/** the gate shows only for an organisation that lists at least one user */
+export const gateNeeded = (org) => !!org && Array.isArray(org.users) && org.users.length > 0;
+/** the people in the picker: { id, name, role, secret (a passphrase is set), access (sees at least one node of the project) } */
+export function choices(org, nodes) {
+  return org.users.map(u => ({ id: u.id, name: u.name, role: u.role, secret: !!u.pass, access: !nodes.length || visibleNodes(org, u.id, nodes).length > 0 }));
+}
+/** the four field groups with the highest level the user holds on any node: { schedule, cost, progress, notes } */
+export function levels(org, userId, nodes) {
+  const ns = nodes.length ? nodes : ['*'], out = {};
+  for (const g of GROUPS) out[g] = ns.reduce((best, n) => { const l = levelOf(org, userId, n, g); return LV.indexOf(l) > LV.indexOf(best) ? l : best; }, 'none');
+  return out;
+}
+/** -> { ok: true, user } | { ok: false, code: 'nouser' | 'noaccess' | 'empty' | 'pass', name } */
+export async function signIn(org, userId, pass, nodes) {
+  const u = org.users.find(x => x.id === userId); if (!u) return { ok: false, code: 'nouser', name: '' };
+  if (nodes.length && !visibleNodes(org, u.id, nodes).length) return { ok: false, code: 'noaccess', name: u.name };
+  if (u.pass) {
+    if (!String(pass || '')) return { ok: false, code: 'empty', name: u.name };
+    if (!(await checkPass(u.pass, pass))) return { ok: false, code: 'pass', name: u.name };
+  }
+  return { ok: true, user: u };
+}
+
+// ---------------------------------------------------------------- the session of this tab (memory only: a reload asks again)
+let sess = null; const subs = new Set();
+const ping = () => subs.forEach(f => f());
+export const subscribe = (f) => { subs.add(f); return () => subs.delete(f); };
+/** { key, userId | null (opened as viewer), name, role } or null */
+export const getSession = () => sess;
+export const startSession = (key, user) => { sess = user ? { key, userId: user.id, name: user.name, role: user.role } : { key, userId: null, name: '', role: 'viewer' }; ping(); return sess; };
+export const endSession = () => { if (!sess) return; sess = null; ping(); };

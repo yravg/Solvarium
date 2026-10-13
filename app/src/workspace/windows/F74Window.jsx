@@ -10,6 +10,7 @@ import { TOKEN_RULES } from '../logic/hostedApi.js';
 import { dayOfIso, isoOfDay } from '../logic/projectEdit.js';
 import * as AC from '../logic/access.js';
 import * as XC from '../logic/exportCrypt.js';
+import * as LG from '../logic/loginGate.js';
 import * as VM from '../logic/viewerMode.js';
 import { useViewOnly } from '../shell/ViewerBanner.jsx';
 import { Groups, Team } from './F74Team.jsx';
@@ -41,6 +42,7 @@ export default function F74Window({ api, props }) {
   const actorId = actor ? actor.id : '';
   const viewing = useViewOnly();
   const [passIn, setPassIn] = React.useState(''), [passRev, setPassRev] = React.useState(0), [passMsg, setPassMsg] = React.useState(null);
+  const [pwUser, setPwUser] = React.useState(''), [pwIn, setPwIn] = React.useState(''); // E-05: the sign-in passphrase of a user (Admin only)
 
   const save = (r, label) => {
     if (!r.ok) { setMsg({ ok: false, status: r.status, text: r.error || r.reason }); return false; }
@@ -49,6 +51,13 @@ export default function F74Window({ api, props }) {
   const isAdm = !!actor && actor.role === 'admin';
   const edit = (uid, patch) => save(AC.setUserField(org, uid, patch, actorId), t('ws.w66.l_field'));
   const store = (o, label) => save({ ok: true, org: o }, label);
+  const pwTarget = org ? (org.users.find(u => u.id === pwUser) || org.users[0] || {}).id : '';
+  const setPw = async () => {
+    if (pwIn.length < LG.MIN_PASS) { setMsg({ ok: false, status: 400, text: api.t('ws.login.e_short', { n: LG.MIN_PASS }) }); return; }
+    const rec = await LG.makePass(pwIn), cur = (api.ext('F74') || {}).org || org; // hashing is async: write on the organisation as it is now
+    if (save(AC.setUserPass(cur, pwTarget, rec, actorId), api.t('ws.login.l_set'))) setPwIn('');
+  };
+  const clearPw = () => save(AC.setUserPass((api.ext('F74') || {}).org || org, pwTarget, null, actorId), api.t('ws.login.l_clear'));
   const loadDemo = () => { store(AC.demoOrg(), t('f74_l_demo')); setBy('u1'); };
   const createOrg = () => { const o = AC.newOrg(orgName); o.users = [{ id: 'u1', name: 'Me', email: '', role: 'admin' }]; store(o, t('f74_l_create')); setBy('u1'); };
 
@@ -156,7 +165,7 @@ export default function F74Window({ api, props }) {
 
             {tab === 'users' ? (
               <Sec title={t('f74_users')} testid="f74-users">
-                <table className="c11-tbl" data-testid="f74-user-table"><thead><tr><th>{t('f74_c_code')}</th><th>{t('f74_c_name')}</th><th>{t('f74_c_role')}</th><th>{t('f74_c_email')}</th><th>{t('f74_c_addr')}</th><th>{t('f74_c_notify')}</th><th>{t('ws.w66.c_whole')}</th><th>{t('ws.w66.c_in')}</th><th>{t('ws.w66.c_out')}</th><th>{t('f74_c_folder')}</th><th>{t('ws.w66.c_sent')}</th><th>{t('ws.w66.c_recv')}</th><th>{t('f74_c_dist')}</th><th>{t('f74_c_access')}</th></tr></thead>
+                <table className="c11-tbl" data-testid="f74-user-table"><thead><tr><th>{t('f74_c_code')}</th><th>{t('f74_c_name')}</th><th>{t('f74_c_role')}</th><th>{t('f74_c_email')}</th><th>{t('f74_c_addr')}</th><th>{t('f74_c_notify')}</th><th>{t('ws.w66.c_whole')}</th><th>{t('ws.w66.c_in')}</th><th>{t('ws.w66.c_out')}</th><th>{t('f74_c_folder')}</th><th>{t('ws.w66.c_sent')}</th><th>{t('ws.w66.c_recv')}</th><th>{t('f74_c_dist')}</th><th>{t('f74_c_access')}</th><th>{api.t('ws.login.c_pass')}</th></tr></thead>
                   <tbody>{org.users.map(u => {
                     const dom = (org.security.allowedDomains || []), inn = u.email && dom.length ? dom.includes(u.email.split('@')[1].toLowerCase()) : null;
                     return (
@@ -174,9 +183,18 @@ export default function F74Window({ api, props }) {
                         <td><Fld value={u.lastReceived} commit={v => edit(u.id, { lastReceived: v })} disabled={!isAdm} label={t('ws.w66.c_recv')} testid={'f74-lastrecv-' + u.id} width={130} placeholder={t('ws.w66.stamp_ph')} /></td>
                         <td className="c11-mono">{lastOf(org.mail, m => m.user === u.id)}</td>
                         <td className="c11-mono">{lastOf(org.audit, r => r.user === u.id)}</td>
+                        <td><Chip kind={u.pass ? 'good' : 'na'} testid={'f74-pass-' + u.id}>{api.t(u.pass ? 'ws.login.p_set' : 'ws.login.p_none')}</Chip></td>
                       </tr>);
                   })}</tbody></table>
                 <div className="c11-note">{t('f74_users_note')}</div>
+                <Sec title={api.t('ws.login.pw_h')} testid="f74-pw">
+                  <Row><Lab label={api.t('ws.login.pw_user')}><select value={pwTarget} onChange={e => setPwUser(e.target.value)} disabled={!isAdm} data-testid="f74-pw-user">{org.users.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Lab>
+                    <Lab label={api.t('ws.login.pw_in')}><input type="password" value={pwIn} onChange={e => setPwIn(e.target.value)} autoComplete="new-password" disabled={!isAdm} data-testid="f74-pw-in" /></Lab>
+                    <Btn kind="primary" onClick={setPw} disabled={!isAdm || !pwIn} testid="f74-pw-set">{api.t('ws.login.pw_set')}</Btn>
+                    <Btn onClick={clearPw} disabled={!isAdm || !((org.users.find(u => u.id === pwTarget) || {}).pass)} testid="f74-pw-clear">{api.t('ws.login.pw_clear')}</Btn></Row>
+                  <div className="c11-note">{api.t('ws.login.pw_note')}</div>
+                  {org.users.filter(u => u.role === 'admin').length < org.security.minAdmins ? <div className="c11-note" data-testid="f74-pw-admins">{api.t('ws.login.pw_admins', { n: org.users.filter(u => u.role === 'admin').length, min: org.security.minAdmins })}</div> : null}
+                </Sec>
                 <div className="c11-note">{t('ws.w66.users_note')}</div>
               </Sec>) : null}
 

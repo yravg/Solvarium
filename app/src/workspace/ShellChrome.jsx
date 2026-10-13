@@ -2,6 +2,7 @@
 // rail pins (logic/pins.js) and their drop slot. W2 owns the real left rail; until it lands this stub keeps the pin contract visible.
 import { readEdition, capOf } from './logic/editions.js';
 import { readLicence, statusLine } from './logic/licenceStore.js';
+import { LoginItem } from './shell/LoginGate.jsx';
 import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { tr, useLocale, setLocale } from '../i18n/index.js';
@@ -215,6 +216,7 @@ export function StatusBar({ app, v }) {
       <span className="it" data-testid="ws-sb-date">{i.dataDate ? tr('ws.sb.data_date', { d: i.dataDate }) : tr('ws.sb.start', { d: i.start })}</span>
       <span className="it" data-testid="ws-sb-sel">{tr('ws.sb.selected', { n: i.selected })}</span>
       <EditionItem app={app} />
+      <LoginItem app={app} />
       {filter ? <span className="it" data-testid="ws-sb-filter" title={filterText}>{filterText}</span> : null}
       {filter && filter.links ? <span className="it" data-testid="ws-sb-linkfilter">{tr('ws.sb.link_filter', { n: filter.links.length })}</span> : null}
       {i.links ? <span className="it" data-testid="ws-sb-ganttlinks" title={i.links}>{tr('ws.sb.gantt_links', { f: i.links })}</span> : null}
