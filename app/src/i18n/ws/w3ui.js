@@ -90,10 +90,10 @@ export default {
   'ws.kb.f_all': ['All', 'Semua'],
   'ws.kb.f_built': ['Built', 'Tersedia'],
   'ws.kb.f_alt': ['Alt key', 'Tombol lain'],
-  'ws.kb.f_na': ['Not available', 'Belum tersedia'],
+  'ws.kb.f_na': ['Not applicable', 'Tidak berlaku'],
   'ws.kb.st_built': ['built', 'tersedia'],
   'ws.kb.st_alt': ['alt key', 'tombol lain'],
-  'ws.kb.st_na': ['not available', 'belum tersedia'],
+  'ws.kb.st_na': ['not applicable', 'tidak berlaku'],
   'ws.kb.plat_win': ['Windows / Linux', 'Windows / Linux'],
   'ws.kb.plat_mac': ['macOS', 'macOS'],
 

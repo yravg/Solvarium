@@ -3,11 +3,12 @@
 // mirror all read this list. Commands come from three places: the built-ins below (Spider's menus and hot keys, SP-17-01), the
 // feature registry (workspace/features/*.js: one "open" command per screen, keyed by its hotkey) and the View menu sections
 // (logic/viewMenu.js) plus the main tabs. Pure JS (the App instance is duck-typed): node tests build it on a stub app.
-import { tr } from '../../i18n/index.js';
+import { tr, LOCALES } from '../../i18n/index.js';
 import { setLocale } from '../../i18n/index.js';
+import { normCombo } from './locale.js';
 import { openHelp } from '../../help/open.js';
 import { buildViewMenu } from './viewMenu.js';
-import { canon, formatCombo } from './keys.js';
+import { canon, formatCombo, conflictsFor } from './keys.js';
 import { getQuick } from './quick.js';
 import * as O from './appOps.js';
 import { GROUPS, CMD_LABELS } from './commandLabels.js';
@@ -103,7 +104,7 @@ export const SPIDER_ROWS = [
   { n: 2, keys: ['Ctrl+S'], cmds: ['save-version'], status: 'built' },
   { n: 3, keys: ['F3', 'Ctrl+N'], cmds: ['find-next', 'find-prev'], status: 'alt', alt: ['F3', 'Shift+F3'] },
   { n: 4, keys: ['Ctrl+O', 'F12'], cmds: ['open-storage'], status: 'built' },
-  { n: 5, keys: ['F4'], cmds: ['import-text'], status: 'na' },
+  { n: 5, keys: ['F4'], cmds: ['import-text'], status: 'built' }, // A-04: the F13 'Import from text' tab
   { n: 6, keys: ['Ctrl+Shift+O', 'Ctrl+F12'], cmds: ['open-file'], status: 'built' },
   { n: 7, keys: ['F5'], cmds: ['maximise'], status: 'alt', alt: ['Alt+Shift+Enter'] },
   { n: 8, keys: ['Ctrl+P'], cmds: ['print-preview'], status: 'built' },
@@ -146,7 +147,7 @@ export const SPIDER_ROWS = [
   { n: 45, keys: ['Alt+H'], cmds: ['hide-selected'], status: 'built' },
   { n: 46, keys: ['Alt+C'], cmds: ['filter-clear'], status: 'built' },
   { n: 47, keys: ['Alt+I'], cmds: ['filter-invert'], status: 'alt', alt: ['Ctrl+Alt+I'] },
-  { n: 48, keys: ['Alt+X', 'Alt+F4'], cmds: ['exit'], status: 'na' },
+  { n: 48, keys: ['Alt+X', 'Alt+F4'], cmds: ['exit'], status: 'na', via: 'close-project' }, // A-04: a user binding of Alt+X to Close project turns the row into an alternative
   { n: 49, keys: ['Alt+Shift+E', 'Alt+Shift+R'], cmds: ['lang-en', 'lang-ru'], status: 'built' },
   { n: 50, keys: ['Shift+wheel'], cmds: [], status: 'built', native: true },
   { n: 51, keys: ['Enter', 'F2'], cmds: ['edit-cell'], status: 'alt', alt: ['Enter'] },
@@ -167,8 +168,9 @@ function builtins() {
     mk({ id: 'open-storage', group: 'file', keys: ['Ctrl+O', 'F12'], run: (app) => goTab(app, 'projects') }),
     mk({ id: 'open-file', group: 'file', keys: ['Ctrl+Shift+O', 'Ctrl+F12'], run: (app) => { if (app.smFileRef && app.smFileRef.current) app.smFileRef.current.click(); }, enabled: needEdit }),
     mk({ id: 'print-preview', group: 'file', keys: ['Ctrl+P'], run: (app) => app.wsOpen('F47', { tab: 'print' }) }), // GNT-007: the F47 print preview (page setup, layout, filter)
-    na('import-text', 'file', ['F4'], naText('import-text')),
+    mk({ id: 'import-text', group: 'file', keys: ['F4'], run: (app) => app.wsOpen('F13', { tab: 'text' }), enabled: needProject }), // A-04: the dialog opens for a viewer too; its Import is off
     na('exit', 'file', ['Alt+X', 'Alt+F4'], naText('exit')),
+    mk({ id: 'close-project', group: 'file', run: (app) => app.wsCloseProject(), enabled: needProject }), // unbound by default; F28 offers Alt+X for it (A-04)
     mk({ id: 'lang-en', group: 'file', keys: ['Alt+Shift+E'], run: () => setLocale('en') }),
     mk({ id: 'lang-ru', group: 'file', keys: ['Alt+Shift+R'], run: () => setLocale('ru') }),
     mk({ id: 'lang-id', group: 'file', keys: ['Alt+Shift+I'], keywords: ['english', 'indonesia', 'bahasa', 'inggris', 'language'], run: () => setLocale('id') }),
@@ -356,8 +358,22 @@ export function sheetRows(cmds, keymap, platform = 'win') {
     const cs = r.cmds.map(id => byId.get(id)).filter(Boolean);
     const bound = cs.flatMap(c => ((keymap && keymap.custom(c.id)) || c.keys || []).map(canon));
     const reason = ROW_REASON[r.n] ? tr('ws.rowr.' + r.n) : r.status === 'na' ? naText(r.cmds[0]) : '';
+    const viaKey = r.via && ((keymap && keymap.custom(r.via)) || []).map(canon).find(k => canon(r.keys[0]) === k); // a user binding of the row's own key to another command
+    if (viaKey) return { n: r.n, keys: fmt(r.keys), action: tr('ws.row.' + r.n), status: 'alt', cmds: r.cmds, ours: '', alt: fmt([viaKey]), reason: tr('ws.uia.a4_alt_x') };
     return { n: r.n, keys: fmt(r.keys), action: tr('ws.row.' + r.n), status: r.status, cmds: r.cmds, ours: fmt(bound.filter((k, i) => bound.indexOf(k) === i)), alt: r.alt ? fmt(r.alt) : '', reason };
   });
+}
+
+// ---------- A-04: the owner option "bind Alt+X to Close project" (off until chosen; a user binding in the keymap, so Reset and the JSON export carry it) ----------
+export const CLOSE_KEY = 'Alt+X';
+/** { on } when the user bound Alt+X to Close project, else { on: false, conflict }: conflict is null when the key is free, or { kind: 'lang' | 'shell' | 'browser' | 'cmd', label } naming what holds it (f50 = the F50 language keys { code: combo }). */
+export function closeBinding(cmds, keymap, f50 = {}) {
+  if (((keymap && keymap.custom('close-project')) || []).map(canon).includes(canon(CLOSE_KEY))) return { on: true, conflict: null };
+  const code = Object.keys(f50 || {}).find(c => normCombo(f50[c]) === CLOSE_KEY), loc = LOCALES.find(l => l.code === code);
+  if (loc) return { on: false, conflict: { kind: 'lang', label: loc.name } };
+  const cf = conflictsFor(CLOSE_KEY, 'close-project', cmds, keymap);
+  const conflict = cf.shell ? { kind: 'shell', label: cf.shell.label } : cf.browser ? { kind: 'browser', label: CLOSE_KEY } : cf.commands[0] ? { kind: 'cmd', label: cf.commands[0].label } : null;
+  return { on: false, conflict };
 }
 
 // ---------- the shortcut overlay (U12): every bound key grouped by area ----------

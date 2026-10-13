@@ -285,6 +285,101 @@ if (run('A03')) {
   await pv.close();
 }
 
+// ---------------------------------------------------------------- A-04
+console.log('A-04 Hotkeys F4, Alt+X, Shift+Alt+1 (F13 text import, F28 sheet)');
+if (run('A04')) {
+  const openT = async (pg, fid, tid) => { await pg.goto(BASE + '/ws-harness.html?f=' + fid); await pg.waitForSelector(sel(tid), { timeout: 30000 }); await pg.waitForTimeout(300); };
+  const SAMPLE = '1.7.1\tAbutment A backfill\t6\n1.7.2\tAbutment B backfill\t6\n1.8.1\tSurfacing\tx';
+  const pg = await page();
+  await openT(pg, 'F13', 'f13');
+  ok(await has(pg, 'f13-tab-import') && await has(pg, 'f13-tab-text') && await has(pg, 'f13-tab-export') && await has(pg, 'f13-tab-schema'), 'F13 keeps its tabs and gains Import from text');
+  await click(pg, 'f13-tab-text');
+  ok(await has(pg, 'f13t'), 'the Import from text dialog opens');
+  ok(/nothing pasted/.test(await text(pg, 'f13t-why')) && await pg.isDisabled(sel('f13t-import')) && /^Import$/.test(await text(pg, 'f13t-import')), 'empty: Import is off and the reason is text: ' + await text(pg, 'f13t-why'));
+  const n0 = await pg.evaluate(() => window.__wsApp.project.activities.length);
+  await pg.fill(sel('f13t-in'), SAMPLE); await pg.waitForTimeout(300);
+  eq(await pg.locator('[data-testid^="f13t-row-"]').count(), 3, 'three lines are listed');
+  ok(/OK/.test(await text(pg, 'f13t-chk-1')) && /OK/.test(await text(pg, 'f13t-chk-2')), 'lines 1 and 2 are OK');
+  ok(/whole number of working days/.test(await text(pg, 'f13t-chk-3')), 'line 3 says why: ' + await text(pg, 'f13t-chk-3'));
+  eq(await pg.locator(sel('f13t-bad')).getAttribute('role'), 'alert', 'the refused line is an alert');
+  ok(/Line 3 cannot be imported/.test(await text(pg, 'f13t-bad')) && /2 of 3 lines ready/.test(await text(pg, 'f13t-status')), 'the summary reads 2 of 3 lines ready: ' + await text(pg, 'f13t-status'));
+  ok(!(await pg.isDisabled(sel('f13t-import'))) && /Import 2 activities/.test(await text(pg, 'f13t-import')), 'Import 2 activities is on');
+  // separator and header
+  await pg.selectOption(sel('f13t-sep'), 'semicolon'); await pg.waitForTimeout(250);
+  ok(await pg.isDisabled(sel('f13t-import')), 'a wrong separator reads no line as ready and Import goes off');
+  await pg.selectOption(sel('f13t-sep'), 'tab'); await pg.setChecked(sel('f13t-header'), true); await pg.waitForTimeout(250);
+  eq(await pg.locator('[data-testid^="f13t-row-"]').count(), 2, 'First line is a header drops the first line');
+  await pg.setChecked(sel('f13t-header'), false); await pg.waitForTimeout(250);
+  // import as one undo step
+  await click(pg, 'f13t-import');
+  eq(await pg.evaluate(() => window.__wsApp.project.activities.length), n0 + 2, 'Import adds only the two valid activities');
+  eq(await pg.evaluate(() => window.__wsApp.project.activities.slice(-2).map(a => a.id + ':' + a.dur).join()), '1.7.1:6,1.7.2:6', 'with the ids and durations of the lines');
+  eq(await pg.inputValue(sel('f13t-in')), '', 'the box is emptied after the import');
+  await pg.evaluate(() => window.__wsApp.undo()); await pg.waitForTimeout(300);
+  eq(await pg.evaluate(() => window.__wsApp.project.activities.length), n0, 'one Undo takes both activities back');
+  // loading state for a long paste
+  const big = Array.from({ length: 240 }, (_, i) => 'L' + i + '\tAct ' + i + '\t' + (i % 9)).join('\n');
+  const busy = await pg.evaluate(async (b) => {
+    const ta = document.querySelector('[data-testid="f13t-in"]'), set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+    set.call(ta, b); ta.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 20));
+    return (document.querySelector('[data-testid="f13t-why"]') || {}).textContent || '';
+  }, big);
+  ok(/Reading 240 lines/.test(busy), 'a long paste shows Reading 240 lines ...: ' + busy);
+  await pg.waitForFunction(() => /240 of 240 lines ready/.test((document.querySelector('[data-testid="f13t-status"]') || {}).textContent || ''), null, { timeout: 15000 });
+  ok(!(await pg.isDisabled(sel('f13t-import'))) && /Import 240 activities/.test(await text(pg, 'f13t-import')), 'then 240 of 240 lines are ready');
+  await pg.close();
+
+  // viewer: the dialog opens, Import is off with the reason as text
+  const pv = await page(); await openT(pv, 'F13', 'f13');
+  await pv.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pv.waitForTimeout(400);
+  await click(pv, 'f13-tab-text'); await pv.fill(sel('f13t-in'), SAMPLE); await pv.waitForTimeout(300);
+  ok(await pv.isDisabled(sel('f13t-import')) && /Viewer role: read-only. F4 opens the dialog but Import is off/.test(await text(pv, 'f13t-why')), 'viewer: Import is off: ' + await text(pv, 'f13t-why'));
+  await pv.close();
+
+  // F28 sheet
+  const ps = await page(); await openT(ps, 'F28', 'f28');
+  const rowStatus = (n) => ps.locator(sel('f28-row-' + n)).getAttribute('data-status');
+  eq(await rowStatus(5), 'built', 'row 5 (F4 Import from text) is built');
+  eq([await rowStatus(48), await rowStatus(38)], ['na', 'na'], 'Alt+X and Shift+Alt+1 are not applicable');
+  const naChip = await text(ps, 'f28-filter-na');
+  const naRows = await ps.locator('[data-testid^="f28-row-"][data-status="na"]').count();
+  ok(/^Not applicable \d+$/.test(naChip) && +naChip.split(' ').pop() === naRows, 'the filter chip says Not applicable and counts the real rows: ' + naChip);
+  await click(ps, 'f28-filter-na');
+  ok(await has(ps, 'f28-row-48') && await has(ps, 'f28-row-38') && !(await has(ps, 'f28-row-5')), 'the filter lists the not applicable rows');
+  await click(ps, 'f28-filter-all');
+  // F4 detail
+  await click(ps, 'f28-detail-btn-5');
+  ok(/Selected: F4/i.test(await text(ps, 'f28-detail')) && /built/.test(await text(ps, 'f28-detail-status')), 'row 5 detail: ' + await text(ps, 'f28-detail-status'));
+  ok(await has(ps, 'f28-open-f4'), 'row 5 detail offers to open the dialog');
+  // Shift+Alt+1
+  await click(ps, 'f28-detail-btn-38');
+  ok(/stays unbound/.test(await text(ps, 'f28-detail-why')) && /not applicable/.test(await text(ps, 'f28-detail-status')) && !(await has(ps, 'f28-bind-x')), 'Shift+Alt+1 stays not applicable, with the reason and no binding option');
+  // Alt+X option
+  await click(ps, 'f28-detail-btn-48');
+  ok(/Selected: Alt\+X/i.test(await text(ps, 'f28-detail')) && /Exit/.test(await text(ps, 'f28-detail-action')) && /nothing to exit/.test(await text(ps, 'f28-detail-why')), 'Alt+X detail: ' + await text(ps, 'f28-detail-why'));
+  ok(/Unbound, so a user binding in F50 will not clash/.test(await text(ps, 'f28-detail-here')) && /Off until the owner chooses/.test(await text(ps, 'f28-x-state')), 'unbound, option off');
+  ok(!(await ps.isDisabled(sel('f28-bind-x'))) && /Bind to Close project/.test(await text(ps, 'f28-bind-x')), 'Bind to Close project is available');
+  await click(ps, 'f28-bind-x');
+  eq(await rowStatus(48), 'alt', 'bound: row 48 is an Alternative');
+  ok(/Alt\+X closes the project/.test(await text(ps, 'f28-row-48')),'the row says what Alt+X does: ' + await text(ps, 'f28-row-48'));
+  ok(/Bound to Close project/.test(await text(ps, 'f28-detail-here')) && /On: Alt\+X closes the project/.test(await text(ps, 'f28-x-state')), 'the detail says it is bound');
+  await click(ps, 'f28-tab-keyboard');
+  ok(/Alt\+X/.test(await text(ps, 'f28-kb-close-project')) && /Close project/.test(await text(ps, 'f28-kb-close-project')), 'Keyboard tab lists Close project with Alt+X');
+  ok(JSON.stringify(await ps.evaluate(() => Object.entries(JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /keymap/i.test(k))) || '{}')))).includes('close-project'), 'the binding is stored with the keymap');
+  await click(ps, 'f28-tab-keys'); await click(ps, 'f28-detail-btn-48'); await click(ps, 'f28-unbind-x');
+  eq(await rowStatus(48), 'na', 'Unbind puts the row back to not applicable');
+  await ps.close();
+
+  // key conflict with an F50 language key
+  const pc = await page(() => { try { localStorage.setItem('airl.ws.F50.hotkeys', JSON.stringify({ id: 'Alt+X' })); } catch { /* none */ } });
+  await openT(pc, 'F28', 'f28'); await click(pc, 'f28-detail-btn-48');
+  ok(/Alt\+X is already your F50 language key for Bahasa Indonesia/.test(await text(pc, 'f28-x-conflict')), 'conflict: ' + await text(pc, 'f28-x-conflict'));
+  eq(await pc.locator(sel('f28-x-conflict')).getAttribute('role'), 'alert', 'the conflict is an alert');
+  ok(await pc.isDisabled(sel('f28-bind-x')) && /already your F50 language key/.test(await text(pc, 'f28-detail-here')), 'Bind is off while the key is a language key');
+  await pc.close();
+}
+
 console.log(errors.length ? 'page errors:\n  ' + errors.join('\n  ') : 'no page errors');
 if (errors.length) fails++;
 await browser.close();
