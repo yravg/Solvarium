@@ -5,6 +5,7 @@ import { executeCommand } from './cmdRef.js';
 import { fromTable, docTable } from './docSheets.js';
 import { scenOf, setDur, threeVersions, onlyIn, orderIssues } from './riskScenarios.js';
 import { runCompare, sideOf, resultRecord } from './compare.js';
+import { readRecord, withRecord } from './perfInput.js';
 
 /** a table as the current document of the session (the PRD: "becomes the current document afterwards") */
 export function putDoc(S, table, code, key) {
@@ -96,6 +97,18 @@ export function sessionHandlers(a) {
       return L().KNOWN.OPENFILE({ pos: [L().joinPath(m.ref.dir, m.ref.code + '.' + m.ref.ver + '.sprj.json')] });
     },
     OPENDOC: docOf, SETCURRDOC: docOf,
+    // ASSUMED: the performance archive (F34) of the other version is merged in: a period (start and finish) the open project does not have is added with the next free id, a period it has is kept
+    PROJIMPORTFACT: (st) => {
+      const r = loadVersion(need(st, st.name), st.pos[1], st.pos[2], 'source project'), src = readRecord(r.project).archive;
+      if (!src.length) return { warnings: ['project ' + st.pos[0] + ' ' + r.ver + ' has no performance archive: nothing imported'] };
+      let added = 0;
+      L().edit((Q) => {
+        const rec = readRecord(Q), have = new Set(rec.archive.map(p => p.start + '|' + p.finish)); let id = Math.max(0, ...rec.archive.map(p => p.id || 0));
+        const more = src.filter(p => !have.has(p.start + '|' + p.finish)).map(p => ({ ...p, id: ++id })); added = more.length;
+        return withRecord(Q, { ...rec, archive: [...rec.archive, ...more] });
+      });
+      return { notes: [added + ' of ' + src.length + ' periods imported from ' + st.pos[0] + ' ' + r.ver] };
+    },
     SAVEALL: () => { const all = Object.entries(S.open); for (const [code, o] of all) L().writeProj(o.project, code, o.ver); return { notes: [all.length + ' projects saved'] }; },
     // ASSUMED: the docs say only "increase project version by 1": the open version label moves, nothing is written (PROJSAVE writes the new version)
     PROJVERINC: () => {
