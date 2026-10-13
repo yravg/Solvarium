@@ -65,7 +65,7 @@ export function parseBooks(text) {
   if (!list) return { books: [], problems: [{ code: 'not_book', detail: '' }] };
   const books = [], problems = [];
   for (const b of list) {
-    const c = { ...newBook({ code: b && b.code, name: b && b.name, kind: b && b.kind, version: (b && b.version) || 1, organisation: b && b.organisation, rows: ((b && b.rows) || []).map(r => ({ key: String(r.key || '').trim().toUpperCase(), value: TEXT_KINDS.includes(b && b.kind) ? String(r.value == null ? '' : r.value) : num(r.value), unit: String(r.unit || ''), note: String(r.note || '') })) }), attached: (b && b.attached) || [] };
+    const c = { ...newBook({ code: b && b.code, name: b && b.name, kind: b && b.kind, version: (b && b.version) || 1, organisation: b && b.organisation, rows: !(b && b.rows) ? [] : Array.isArray(b.rows) ? b.rows.map(r => (r = r || {}, { key: String(r.key || '').trim().toUpperCase(), value: TEXT_KINDS.includes(b.kind) ? String(r.value == null ? '' : r.value) : num(r.value), unit: String(r.unit || ''), note: String(r.note || '') })) : b.rows /* not a list: the gate reports no_rows, an import never throws */ }), attached: (b && b.attached) || [] };
     const bad = validateBook(c);
     if (bad.length) problems.push(...bad.map(x => ({ ...x, detail: c.code + (x.detail ? ': ' + x.detail : '') }))); else books.push(c);
   }

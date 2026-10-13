@@ -53,6 +53,7 @@ console.log('REF-001 reference books of text');
   eq(std.map(x => x.kind), NB.KINDS, 'one starter book per kind');
   ok(std.every(x => NB.validateBook(x).length === 0), 'every starter passes the gate');
   eq(NB.applyNorms({ activities: [] }, b).problems.map(p => p.code), ['not_applicable'], 'a text book is stored, not applied (ASSUMED: the PRD gives no application rule)');
+  eq([{ books: [{ code: 'a', kind: 'filter', rows: [null] }] }, { books: [{ code: 'a', kind: 'filter', rows: 'x' }] }].map(o => NB.parseBooks(o).problems.map(p => p.code).join()), ['row_key,row_value', 'no_rows'], 'a malformed import (null row, rows not a list) is reported, not thrown');
   eq(NB.validateBook(NB.newBook({ code: 'P', kind: 'productivity', rows: [{ key: 'ZEM_EX', value: 'text' }] })).map(p => p.code), ['row_value'], 'a numeric book still needs a number above 0');
 }
 
