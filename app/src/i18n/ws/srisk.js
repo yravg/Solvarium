@@ -57,9 +57,9 @@ const S = {
   'im_done': ['Imported the optimistic and pessimistic versions ({n} durations).', 'Mengimpor versi optimistis dan pesimistis ({n} durasi).'], 'im_label': ['Import three scenarios', 'Impor tiga skenario'],
   // export
   'ex_title': ['Export three scenarios', 'Ekspor tiga skenario'], 'ex_what': ['What to export', 'Yang diekspor'],
-  'ex_dates': ['Dates and durations', 'Tanggal dan durasi'], 'ex_costs': ['Costs', 'Biaya'], 'ex_loads': ['Resource loads', 'Beban sumber daya'], 'ex_format': ['Format', 'Format'],
-  'ex_warn': ['Export has no engine feature yet. The button is a placeholder until a scenario export command exists.', 'Ekspor belum punya fitur di mesin. Tombol ini hanya penanda sampai ada perintah ekspor skenario.'],
-  'ex_btn': ['Export', 'Ekspor'], 'ex_off': ['Off: scenario export is not implemented in the engine.', 'Mati: ekspor skenario belum ada di mesin.'],
+  'ex_dates': ['Finish date of each version', 'Tanggal selesai tiap versi'], 'ex_costs': ['Costs (direct, indirect, total)', 'Biaya (langsung, tidak langsung, total)'], 'ex_loads': ['Resource loads (unit-days)', 'Beban sumber daya (satuan-hari)'], 'ex_format': ['Format', 'Format'],
+  'ex_durs': ['Durations (always included, so the file imports again)', 'Durasi (selalu ikut, supaya berkas bisa diimpor lagi)'], 'ex_note': ['One JSON file with the three versions in the import format. Excel and HTML are not available yet.', 'Satu berkas JSON berisi tiga versi dalam format impor. Excel dan HTML belum tersedia.'],
+  'ex_btn': ['Export', 'Ekspor'], 'ex_done': ['Saved {f}.', 'Tersimpan {f}.'],
   // delete
   'dl_title': ['Delete risk results', 'Hapus hasil risiko'], 'dl_what': ['Delete', 'Hapus'],
   'dl_mc': ['Monte Carlo runs', 'Proses Monte Carlo'], 'dl_mc_n': ['{n} runs, last {d}', '{n} proses, terakhir {d}'], 'dl_mc_t': ['{n} trend points', '{n} titik tren'], 'dl_mc_none': ['none stored', 'tidak ada tersimpan'],
