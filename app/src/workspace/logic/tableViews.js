@@ -117,6 +117,6 @@ export function editRawCell(project, id, rowId, colKey, text, mode) {
     return { project: { ...project, ext: { ...ext, F13: { ...ext.F13, tables: { ...ext.F13.tables, [name]: { ...hit, rows } } } } }, error: '' };
   }
   const objAt = hit.map((r, i) => (r && typeof r === 'object' ? i : -1)).filter(i => i >= 0)[idx];
-  const rows = hit.map((r, i) => (i === objAt ? { ...r, [field]: typeof r[field] === 'number' && t !== '' ? Number(t) : t } : r));
+  const rows = hit.map((r, i) => (i === objAt ? { ...r, [field]: typeof r[field] === 'number' && NUMBER.test(t) ? Number(t) : t } : r));
   return { project: { ...project, ext: { ...ext, F13j: { ...ext.F13j, whole: { ...ext.F13j.whole, [d.key]: rows } } } }, error: '' };
 }
