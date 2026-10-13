@@ -65,6 +65,14 @@ function segmentsIn(cal, a, b, out) {
   for (let k = lo; k < cal.starts.length && cal.starts[k] < b; k++) { const s = Math.max(a, cal.starts[k]), e = Math.min(b, cal.ends[k]); if (e > s) out.push([s, e]); }
 }
 
+// working time of a span per wall-clock day, in the calendar cal: [[epochDay, ms]], ascending; a span with no length is one entry with 0 ms on its day
+export function workPerDay(cal, a, b) {
+  if (!(b > a)) return [[Math.floor(a / DAY), 0]];
+  const segs = [], out = new Map(); segmentsIn(cal, a, b, segs);
+  for (const [s, e] of segs) for (let d = Math.floor(s / DAY); d <= Math.floor((e - 1) / DAY); d++) out.set(d, (out.get(d) || 0) + Math.min(e, (d + 1) * DAY) - Math.max(s, d * DAY));
+  return out.size ? [...out].sort((x, y) => x[0] - y[0]) : [[Math.floor(a / DAY), 0]];
+}
+
 const meanDay = (net, key, fallback = 8) => { const m = net.calMeta && net.calMeta[key]; return m && m.hoursPerDay > 0 ? m.hoursPerDay : fallback; };
 
 function orderOf(n, links) { // Kahn on the given links; null on a loop

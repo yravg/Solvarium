@@ -42,6 +42,7 @@ export function actDays(ctx, a) {
   if (!a || !ctx.cpm || ctx.cpm.S == null) return [];
   const S = ctx.cpm.S[a.id], F = ctx.cpm.F[a.id];
   if (S == null || F == null) return [];
+  const sl = ctx.cpm.slices && ctx.cpm.slices.get(a.id); if (sl) return sl.map(x => x[0]); // a Spider plan: the days that hold working time of the activity
   const s = Math.floor(S), f = Math.ceil(F), cal = calOf(ctx, a), out = [];
   if (!runs(ctx, a) || f <= s) return [s];
   for (let t = s; t < f; t++) if (!cal || t > cal.horizon || cal.isWork[t]) out.push(t);
