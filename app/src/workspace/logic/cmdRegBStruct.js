@@ -12,7 +12,7 @@ const subtree = (nodes, code) => { const out = new Set([code]); let grew = true;
 const unassign = (a, code) => { const st = { ...(a.struct || {}) }; delete st[code]; return { ...a, struct: st }; };
 
 export function structHandlers(a) {
-  const { fail } = a, edit = (fn) => a.lib().edit(fn);
+  const { S, fail } = a, edit = (fn) => a.lib().edit(fn);
   const cur = () => a.cur();
   const run = (r) => { if (r.error) fail(r.error); return r.project; };
   const strOf = (P, code, type) => {
@@ -97,14 +97,26 @@ export function structHandlers(a) {
       if (src) strOf(P, src);
       if (ST.structureList(P).some(x => x.code === code) || code === ST.PBS) fail('structure code ' + code + ' is already used');
       if (!fields.length) fail('a structure by fields needs at least one field code');
-      const byFields = { fields: fieldList(P, fields), delimiter: ' > ', filter: null, sort: 'asc', includeNew: true };
+      const o = S.structOpts || {}, byFields = { fields: fieldList(P, fields), delimiter: ' > ', filter: null, sort: 'asc', includeNew: true, ...(o.filter ? { useFilter: true, filterName: o.filter } : {}) };
       edit(P0 => {
         const added = ST.addStructure(P0, { name: name || code, type: T, kind: 'fields', byFields });
         if (added.error) fail(added.error);
         const renamed = run(ST.updateStructure(added.project, added.code, { code })); // the generated code gives way to the one asked for
         return { ...renamed, ext: { ...renamed.ext, F21: { ...renamed.ext.F21, active: code } } };
       });
-      return src ? { warnings: ['source structure ' + src + ' is not used: the new structure covers every activity'] } : {};
+      const w = [...(src ? ['source structure ' + src + ' is not used: the new structure covers every activity'] : []), ...['skipBlank', 'shortNames'].filter(k => o[k]).map(k => k.toUpperCase() + ' : Y is not applied: a blank value is a group named Other, group names are not shortened')];
+      return w.length ? { warnings: w } : {};
+    },
+    // ASSUMED: the settings stay in the session for every PROJSTRUCTCREATECODES after it; FILTER is the name of a saved filter (F24) that limits the members, SKIPBLANK and SHORTNAMES
+    // have no counterpart in structures by fields and are named in a warning when they are Y
+    PROJSETSTRUCTCREATECODES: (st) => {
+      const o = { ...(S.structOpts || {}) }, yn = (k, v) => { if (!/^[YN]$/i.test(String(v))) fail(k + ' must be Y or N, not "' + v + '"'); return /^Y/i.test(String(v)); };
+      for (const [k, v] of Object.entries(st.opts)) {
+        if (k === 'FILTER') o.filter = String(v);
+        else if (k === 'SKIPBLANK') o.skipBlank = yn(k, v);
+        else if (k === 'SHORTNAMES') o.shortNames = yn(k, v);
+      }
+      S.structOpts = o; return {};
     },
     // (code, type, field1, ..., fieldN); an empty list keeps the fields (the tree of a structure by fields is built from the data on every read)
     PROJSTRUCTUPDATECODES: (st) => {
