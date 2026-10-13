@@ -30,7 +30,7 @@ export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignme
 const COST_VIEWS = ['costComponents', 'costCentres', 'materials', 'materialSets'];
 // W-14: the users table reads and writes the organisation of F74 (ext.F74.org) through access.js, so every edit keeps its admin check and audit row. ctx.by = who the F74 window acts as.
 const orgOf = (project) => { const o = project.ext && project.ext.F74 && project.ext.F74.org; return o && Array.isArray(o.users) ? o : null; };
-const isAdminBy = (org, by) => !!by && org.users.some(u => (u.id === by || u.email === by) && u.role === 'admin');
+const isAdminBy = (org, by) => !!by && org.users.some(u => u && (u.id === by || u.email === by) && u.role === 'admin');
 const USER_FLAGS = ['notify', 'sendWhole', 'remote', 'openPortfolio'], USER_PRIVATE = ['email', 'addressIn', 'addressOut', 'notes'];
 export const GROUPS = ['primary', 'assign', 'materials', 'reserves', 'investment', 'eva', 'risk', 'other', 'user'];
 export const EXP_MODS = ['plan', 'remaining', 'actual', 'cumulative', 'fixed', 'perHour', 'perVolume', 'profile'];
@@ -301,7 +301,7 @@ export function rowsOf(view, project, ctx = {}) {
   if (view === 'users') {
     const org = orgOf(project); if (!org) return [];
     const admin = isAdminBy(org, ctx.by); // ASSUMED: addresses and notes are shown to an admin only (the F74 window shows them to the admin)
-    return org.users.map(u => { const r = { id: u.id, name: u.name || '', role: u.role || '', folder: u.folder || '', lastSent: u.lastSent || '', lastReceived: u.lastReceived || '' };
+    return org.users.filter(u => u && typeof u === 'object').map(u => { const r = { id: u.id, name: u.name || '', role: u.role || '', folder: u.folder || '', lastSent: u.lastSent || '', lastReceived: u.lastReceived || '' };
       for (const k of USER_PRIVATE) r[k] = admin ? u[k] || '' : '';
       for (const k of USER_FLAGS) r[k] = yn(!!u[k]);
       return r; });
@@ -324,7 +324,7 @@ export function rowsOf(view, project, ctx = {}) {
     const sum = k ? new Map(MT.summarize(k.mats, k.cx).map(r => [r.id, r])) : new Map();
     if (view === 'materialSets') {
       const mm = MT.normalizeMaterials(ext.F59), codeOf = (id) => (mm.materials.find(x => x.id === id) || {}).code || id;
-      return mm.sets.map(s => { const ms = s.members || [];
+      return mm.sets.map(s => { const ms = Array.isArray(s.members) ? s.members : [];
         return { id: s.id, code: s.code, name: s.name, members: ms.map(codeOf).join(', '), count: ms.length, cost: k ? ms.reduce((t, id) => t + ((sum.get(id) || {}).cost || 0), 0) : null }; });
     }
     return MT.normalizeMaterials(ext.F59).materials.map(m => { const r = sum.get(m.id);

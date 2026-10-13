@@ -64,11 +64,13 @@ export function generateFromBooks(project, rows = {}) {
   const problems = [];
   let ml = project, mlChanged = [];
   // REF-005: a scenario row carries one book (`book`) or a list (`books`: e.g. a productivity book and a unit-cost book); they apply in order
+  let mp = ml, mch = [];
   for (const mb of rowBooks(rows.exp)) {
-    const r = useBook(ml, mb);
-    if (r.problems.length) { problems.push(...r.problems.map(x => ({ which: 'exp', ...x }))); break; }
-    ml = r.project; mlChanged.push(...(r.durations || []).filter(d => !d.skipped && d.after !== d.before).map(d => d.act));
+    const r = useBook(mp, mb);
+    if (r.problems.length) { problems.push(...r.problems.map(x => ({ which: 'exp', ...x }))); mp = null; break; }
+    mp = r.project; mch.push(...(r.durations || []).filter(d => !d.skipped && d.after !== d.before).map(d => d.act));
   }
+  if (mp) { ml = mp; mlChanged = mch; } // a refused book leaves the open version as it was, like a single book
   let p = ml;
   const changed = { opt: [], pes: [] }, rates = { opt: [], exp: dropRate(project, ml), pes: [] };
   for (const w of ['opt', 'pes']) {
@@ -148,6 +150,7 @@ export function linkedScenarios(project, rows) {
     const row = (rows || []).find(p => p.code === code && !p.archived_at);
     if (!row || !(row.cutoffs || []).length) return { ...base, status: 'missing' };
     const n = /^\d+$/.test(ver) ? +ver : null;
+    if (ver && n == null) return { ...base, status: 'missing_ver' }; // a version that is not a number matches nothing; it must not fall back to the latest
     const cut = n != null ? row.cutoffs.find(c => c.ver === n) : [...row.cutoffs].sort((a, b) => (a.cutoff_date < b.cutoff_date ? 1 : -1))[0];
     return cut ? { ...base, status: 'found', projectId: row.id, cutoffId: cut.id, label: cut.label } : { ...base, status: 'missing_ver' };
   });
