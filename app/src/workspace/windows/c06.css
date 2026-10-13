@@ -90,3 +90,11 @@ select.c6-in { padding: 3px 2px; cursor: pointer; }
 .c6-banner { padding: 8px 14px 6px; flex: none; background: var(--c6-card); border-bottom: 1px solid var(--c6-line); }
 .c6-btn.accent:hover:not(:disabled) { background: var(--accent-2, #C13E24); border-color: var(--accent-2, #C13E24); }
 .c6-btn.primary:hover:not(:disabled) { background: #1D4038; }
+/* F-01 dated rate table (F64 Currencies) */
+.c6-cols.f01 { grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); }
+@media (max-width: 860px) { .c6-cols.f01 { grid-template-columns: minmax(0, 1fr); } }
+.c6-tbl td.mk { width: 16px; color: var(--accent, #D9482B); padding: 0; }
+.c6-tbl tr.err td { background: #FCF1EC; }
+.c6-in.carry::placeholder { color: var(--muted, #8A8264); opacity: 1; }
+.c6-in:focus-visible { outline: 2px solid var(--accent, #D9482B); outline-offset: 1px; }
+.c6-tbl td.c6-mono { white-space: nowrap; }
