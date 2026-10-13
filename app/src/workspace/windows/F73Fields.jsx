@@ -13,7 +13,7 @@ export default function F73Fields({ t, components, settings, onApply, onClose, o
     <div className="c6-over" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="c6-dlg" role="dialog" aria-modal="true" aria-labelledby="f73-nf-title" tabIndex={-1} ref={box} data-testid="f73-nf"
         onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}>
-        <div className="c6-head"><span className="c6-title" id="f73-nf-title">{t('ws.inv.nf_title')}</span><span className="c6-sub c6-mono">PROJSETNPV</span><span className="c6-grow" />
+        <div className="c6-head"><span className="c6-title" id="f73-nf-title">{t('ws.inv.nf_title')}</span><span className="c6-sub c6-mono">{'PROJSETNPV'}</span><span className="c6-grow" />
           <button type="button" className="c6-x" aria-label={t('ws.inv.nf_close')} onClick={onClose} data-testid="f73-nf-x">{'×'}</button></div>
         <div className="c6-dlg-body">
           <section className="c6-sec" aria-labelledby="f73-nf-h1"><h4 id="f73-nf-h1">{t('ws.inv.nf_type')}</h4>
