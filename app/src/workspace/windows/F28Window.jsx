@@ -97,7 +97,7 @@ function Detail({ row, cmds, km, platform, api }) {
         <dt className="note">{tr('ws.uia.a4_d_why')}</dt><dd style={{ margin: 0 }} data-testid="f28-detail-why">{why}</dd>
         <dt className="note">{tr('ws.uia.a4_d_here')}</dt><dd style={{ margin: 0 }} data-testid="f28-detail-here">{here}</dd>
       </dl>
-      {f4 ? <div style={{ marginTop: 8 }}><button type="button" className="btn sm" data-testid="f28-open-f4" onClick={() => api.app.wsOpen('F13', { tab: 'text' })}>{tr('ws.uia.a4_open_dlg')}</button></div> : null}
+      {f4 ? <div style={{ marginTop: 8 }}><button type="button" className="btn sm" data-testid="f28-open-f4" onClick={() => api.app.wsOpen('F16', { textOpen: true })}>{tr('ws.uia.a4_open_dlg')}</button></div> : null}
       {x ? (
         <div style={{ marginTop: 8 }}>
           <div className="note">{tr('ws.uia.a4_opt')}</div>
