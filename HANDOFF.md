@@ -1838,3 +1838,10 @@ Built (commits 303eb7f5 E-03, 3341bdd9 G-06, b8e464d1 imex suite, then the regis
 ASSUMED: the 90 % hint threshold; `BIG_PROJECT` = 2000 activities before the skeleton shows (small projects render at once); locked tool set add / edit / link / save; phase comment count includes replies; badge only when n > 0.
 
 Open: the locked-tool buttons are a list in the banner, not the Gantt toolbar (Gantt files off limits); G-06 needs a server that stores `phase:<code>` targets; `test-imex-ui` I-05 / I-06 need the scratch-file env; `test-ws-c10-ui` "control walkthrough says it needs the real file" fails here because the real P6 fixture exists on this machine (environment, not code).
+
+## 2026-10-14 parity/final5b gate close-out
+- Merged ui-S and ui-E into parity/final5b; review findings (31) fixed; build wave L-06, L-02, S-02 makers, S-04 export, S-05, E-03, G-06; machine drafts for 1,642 ws.* keys in 10 locales (needs human review, docs/prds/i18n-human-review.md).
+- Gate fixes: probe-spend.mjs treats exit 1 (warn) as a report (MINPARALL warning, 93badc47); F97 catalog entry, hostedApi ROUTES, deploy test stale file, .dockerignore keeps sandbox modules, test pins (uia, w2, c10); font subsets rebuilt (limit 520 KB); Indonesian glossary rows.
+- Verified: probe harness 318 exact / 0 mismatch; fast gate 301 of 303 (deploy docker layer exit 134 = Docker Desktop memory; nfr-gates timing passes alone).
+- Open: singlefile budget (3.29 MB vs 3.0 MB, owner call, RELEASE.md table); vite warns evalset.broad.js imports missing resolveWhatIf, materials.js:36 duplicate key (not from this work).
+- Nothing pushed. Backup of main's uncommitted files: E:\devSchedule\backups\main-tree-uncommitted-2026-10-13.patch.
