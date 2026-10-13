@@ -5,9 +5,11 @@ import React from 'react';
 import { demoLoader, demoProgramme } from '../logic/portfolioDemo.js';
 import * as PF from '../logic/portfolio.js';
 import { entryOf } from '../logic/cmdRegistry.js';
+import F75Pbs from './F75Pbs.jsx';
+import { canEditNow } from '../logic/appOps.js';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Kpi, Check, Row, Lab, download, copyText } from './c11kit.jsx';
 
-const TABS = ['gantt', 'tree', 'links', 'dash', 'report', 'commands'];
+const TABS = ['gantt', 'pbs', 'tree', 'links', 'dash', 'report', 'commands'];
 const HC = { good: '#3C8B5A', warn: '#C98B1E', bad: '#B5432F' };
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const cite = (c) => c.version + ', ' + c.dataDate;
@@ -83,7 +85,7 @@ export default function F75Window({ api }) {
         <div className="c11-body"><Sec title={t('f75_none')} testid="f75-empty"><div className="c11-note">{t('f75_none_note')}</div>
           <Row><Btn kind="primary" onClick={loadDemo} testid="f75-demo">{t('f75_demo')}</Btn><Btn onClick={create} testid="f75-new">{t('f75_new')}</Btn></Row></Sec></div>) : (
         <>
-          <Tabs tabs={TABS.map(id => [id, t('f75_tab_' + id)])} value={tab} onChange={setTab} testid="f75-tab" />
+          <Tabs tabs={TABS.map(id => [id, id === 'pbs' ? api.t('ws.pbs.tab') : t('f75_tab_' + id)])} value={tab} onChange={setTab} testid="f75-tab" />
           <div className="c11-body">
             {msg ? <Row><Chip kind={msg.ok ? 'good' : 'bad'} testid="f75-msg">{msg.text}</Chip></Row> : null}
 
@@ -121,6 +123,8 @@ export default function F75Window({ api }) {
                 <Row>{g.map(r => <React.Fragment key={r.id}>{r.status === 'failed' ? <Btn onClick={() => setRetry(n => n + 1)} testid={'f75-retry-' + r.id} data-id={r.id}>{t('f75_retry') + ' ' + r.name}</Btn> : null}<Btn onClick={() => openMember(prog.members.find(m => m.id === r.id))} testid={'f75-open-' + r.id} data-id={r.id}>{(r.status === 'failed' ? t('f75_open_anyway') : t('f75_open')) + ' ' + r.name}</Btn></React.Fragment>)}</Row>
                 <div className="c11-note">{t('f75_gantt_note')}</div>
               </Sec>) : null}
+
+            {tab === 'pbs' ? <F75Pbs api={api} prog={prog} facts={facts} save={save} canEdit={canEditNow(api.app)} retry={() => setRetry(n => n + 1)} onOpen={openMember} /> : null}
 
             {tab === 'tree' ? (
               <>
