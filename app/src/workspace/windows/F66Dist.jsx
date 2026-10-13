@@ -36,8 +36,8 @@ export default function F66Dist({ api, res, initial }) {
         <Check checked={cum} onChange={setCum} label={t('ws.imx.dd_cum')} testid="f66-dist-cum" />
         <Check checked={marks} onChange={setMarks} label={t('ws.imx.dd_marks')} testid="f66-dist-marks" />
         <span className="c4-grow" />
-        <Btn onClick={copy} testid="f66-dist-copy">{t('ws.imx.dd_copy')}</Btn>
-        <Btn onClick={png} testid="f66-dist-png">{t('ws.imx.dd_png')}</Btn>
+        <Btn tip="ws.imx.tip_dd_copy" onClick={copy} testid="f66-dist-copy">{t('ws.imx.dd_copy')}</Btn>
+        <Btn tip="ws.imx.tip_dd_png" onClick={png} testid="f66-dist-png">{t('ws.imx.dd_png')}</Btn>
       </div>
       {msg ? <div className="c10-note" role="status" data-testid="f66-dist-msg">{msg}</div> : null}
       <div style={{ overflowX: 'auto', marginTop: 8 }} data-testid="f66-dist-chart" dangerouslySetInnerHTML={{ __html: svg }} />

@@ -81,7 +81,7 @@ export default function F47Transfer({ api, ctx, rows, onClose, onSaved }) {
         {!ls.ok ? (
           <div className="imx-fail" id="tr-label-msg" role="alert" data-testid="tr-label-msg">
             {ls.reason === 'empty' ? t('ws.imx.err_empty') : t('ws.imx.err_exists')}
-            {ls.reason === 'exists' ? <> <Btn onClick={() => go(true)} disabled={!!blocked} testid="tr-replace">{t('ws.imx.tr_replace')}</Btn></> : null}
+            {ls.reason === 'exists' ? <> <Btn tip="ws.imx.tip_replace" onClick={() => go(true)} disabled={!!blocked} testid="tr-replace">{t('ws.imx.tr_replace')}</Btn></> : null}
           </div>) : <span id="tr-label-msg" />}
       </Sec>
       <Sec title={t('ws.imx.tr_s2')}>
@@ -93,10 +93,10 @@ export default function F47Transfer({ api, ctx, rows, onClose, onSaved }) {
       {blocked ? <div className="c10-note" role="status" data-testid="tr-blocked">{blocked}</div> : null}
       {err ? <div className="imx-fail" role="alert" data-testid="tr-err">{err}</div> : null}
       <div className="imx-acts">
-        <Btn kind="primary" onClick={() => go(false)} disabled={!!blocked || !ls.ok} testid="tr-go">{t('ws.imx.tr_go', { n: 1 })}</Btn>
-        <Btn onClick={onClose} testid="tr-cancel">{t('ws.imx.cancel')}</Btn>
+        <Btn tip="ws.imx.tip_go" kind="primary" onClick={() => go(false)} disabled={!!blocked || !ls.ok} testid="tr-go">{t('ws.imx.tr_go', { n: 1 })}</Btn>
+        <Btn tip="ws.imx.tip_cancel" onClick={onClose} testid="tr-cancel">{t('ws.imx.cancel')}</Btn>
         <span className="c4-grow" />
-        <Btn kind="link" onClick={onClose} testid="tr-open-stats">{t('ws.imx.tr_open')}</Btn>
+        <Btn tip="ws.imx.tip_open_stats" kind="link" onClick={onClose} testid="tr-open-stats">{t('ws.imx.tr_open')}</Btn>
       </div>
     </Dialog>
   );

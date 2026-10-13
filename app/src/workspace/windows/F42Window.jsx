@@ -88,7 +88,7 @@ export default function F42Window({ api }) {
           {w.partial && <div className="c10-note" data-testid={'f42-missing-' + w.id}>{t('ws.f42.missing', { s: t('ws.f42.missing_' + w.partial) })}</div>}
           <div className="c4-muted" style={{ fontSize: 11, marginTop: 4 }}>{t('ws.f42.expected')}</div>
           {w.expected.map(x => <div key={x} className="c4-mono" style={{ fontSize: 12 }}>{x}</div>)}
-          {w.sample && <div className="c10-filters" data-testid={'f42-sample-' + w.id}><Btn tip="ws.f42.tip_sample" onClick={() => SAMPLES[w.sample].files().forEach(f => download(api, f.name, f.text != null ? f.text : f.bytes, f.mime))} testid={'f42-sample-dl-' + w.id}>{t('ws.f42.sample_dl')}</Btn><span className="c4-muted" style={{ fontSize: 11 }}>{t('ws.f42.sample_' + w.sample)}</span></div>}
+          {w.sample && <div className="c10-filters" data-testid={'f42-sample-' + w.id}><Btn tip="ws.f42.tip_sample" onClick={() => { try { SAMPLES[w.sample].files().forEach(f => download(api, f.name, f.text != null ? f.text : f.bytes, f.mime)); } catch { api.toast(t('ws.f42.sample_err', { id: w.id })); } }} testid={'f42-sample-dl-' + w.id}>{t('ws.f42.sample_dl')}</Btn><span className="c4-muted" style={{ fontSize: 11 }}>{t('ws.f42.sample_' + w.sample)}</span></div>}
           <Btn tip="ws.f42.tip_open_wf" onClick={() => setOpen(open === w.id ? null : w.id)} testid={'f42-open-' + w.id}>{t('ws.f42.open_wf')}</Btn>
           {open === w.id && <div className="c10-filters" data-testid={'f42-steps-' + w.id}>{w.steps.map(s => <Btn key={s.key} tip="ws.f42.tip_step" hot={s.hot} onClick={() => go(s)} testid={'f42-do-' + w.id + '-' + s.key}>{t('ws.f42.ws_' + s.key)}</Btn>)}</div>}
         </div>))}</div>
@@ -124,7 +124,7 @@ export default function F42Window({ api }) {
       <div className="c10-filters" style={{ marginTop: 8 }}>
         <label className="c4-muted" {...tipProps('ws.f42.tip_mp_file')}>{t('ws.f42.mp_file')} <input type="file" accept=".json" onChange={loadMp} data-testid="f42-mp-file" /></label>
       </div>
-      {mp && <div style={{ marginTop: 6 }} data-testid="f42-mp-check">{mp.bad ? <Chip kind="bad">{t('ws.f42.mp_bad')}</Chip> : mp.rows.map(r => <Chip key={r.k} kind={r.ok ? 'good' : 'bad'}>{t('ws.f42.mpc_' + r.k)} {r.actual} / {r.expected}</Chip>)}</div>}
+      {mp && <div style={{ marginTop: 6 }} data-testid="f42-mp-check">{mp.standIn ? <Chip kind="na" testid="f42-mp-standin">{t('ws.f42.standin')}</Chip> : null}{mp.bad ? <Chip kind="bad">{t('ws.f42.mp_bad')}</Chip> : mp.rows.map(r => <Chip key={r.k} kind={r.ok ? 'good' : 'bad'}>{t('ws.f42.mpc_' + r.k)} {r.actual} / {r.expected}</Chip>)}</div>}
     </Sec>
   );
 
