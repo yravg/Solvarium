@@ -603,7 +603,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   globalThis.localStorage ||= { getItem: () => null, setItem() {}, removeItem() {} };
   const { collectFeatures } = await import(new URL('registry.js', root));
   const mods = {};
-  for (const f of fs.readdirSync(new URL('features/', root)).filter(f => /^[FU]\d\d\.js$/.test(f))) mods['./features/' + f] = await import(new URL('features/' + f, root));
+  for (const f of fs.readdirSync(new URL('features/', root)).filter(f => /^[FU]\d{2,3}\.js$/.test(f))) mods['./features/' + f] = await import(new URL('features/' + f, root));
   const feats = collectFeatures(mods);
   const app = { project: null, state: { tab: 'gantt', ws: { wins: {}, groups: [], panels: {} } }, wsRole: () => 'planner', wsLayouts: () => [], wsRecent: () => [], wsFeatureName: id => id, projActive: () => null };
   const cmds = C.buildCommands({ app, features: feats, views: [{ key: 'gantt', label: 'Gantt' }], role: 'planner' });

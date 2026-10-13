@@ -258,6 +258,66 @@ console.log('S-04 risk menu and Risk results (F98)');
   await pg.context().close();
 }
 
+console.log('S-05 Action > Script submenu and Execute script (F100)');
+{
+  const pg = await page(true);
+  await pg.goto(BASE); await pg.waitForSelector('.gtop');
+  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+  await pg.waitForSelector('[data-testid="rb-menus-btn"], [data-testid="bar-action"]', { timeout: 20000 });
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' })); await pg.waitForTimeout(300);
+  const menu = async () => { await pg.evaluate(() => window.__wsApp.setState({ menu: null })); await pg.waitForTimeout(250); if (await has(pg, '[data-testid="rb-menus-btn"]')) await pg.click('[data-testid="rb-menus-btn"]'); await pg.click('[data-testid="bar-action"]'); await pg.waitForSelector('[data-testid="bar-menu-action"] [role="menuitem"]'); await pg.hover('[data-testid="bar-item-as:script"]'); await pg.waitForSelector('[data-testid="bar-sub-as:script"]'); };
+  await menu();
+  const sub = await pg.$$eval('[data-testid="bar-sub-as:script"] [role="menuitem"]', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+  ok(/^New script/.test(sub[0]) && /^Execute script from file/.test(sub[1]) && /^Execute script from project/.test(sub[2]) && /^Run favourite/.test(sub[3]) && /^Open Script editor/.test(sub[4]), 'Script submenu: new, from file, from project, favourite, editor: ' + sub.join(' | '));
+  ok(await pg.isDisabled('[data-testid="bar-item-as:fav"]') && /no favourite/i.test(await text(pg, '[data-testid="bar-item-as:fav"]')), 'with no favourite, Run favourite is off and the reason is printed under it');
+  await shot(pg, 'S-05-menu');
+  // from project: pick a library script, star it
+  await pg.click('[data-testid="bar-item-as:proj"]');
+  await pg.waitForSelector('[data-testid="xs-table"]');
+  const rows = await pg.locator('[data-testid^="xs-row-"]').count();
+  ok(rows >= 2 && await pg.isDisabled('[data-testid="xs-run"]') && await has(pg, '[data-testid="xs-why"]'), 'project dialog lists the library; Run is off until a script is picked (' + rows + ' scripts)');
+  const first = await pg.getAttribute('[data-testid^="xs-row-"]', 'data-testid');
+  const fid = first.replace('xs-row-', '');
+  await pg.click('[data-testid="xs-pick-' + fid + '"]');
+  ok(/Selected:/.test(await text(pg, '[data-testid="xs-sel"]')), 'picking a script shows what it is: ' + await text(pg, '[data-testid="xs-sel"]'));
+  await pg.click('[data-testid="xs-fav"]'); await pg.waitForTimeout(300);
+  ok((await text(pg, '[data-testid="xs-star-' + fid + '"]')) === '★', 'Set as favourite stars the row');
+  await shot(pg, 'S-05-project');
+  await pg.click('[data-testid="xs-cancel"]'); await pg.waitForTimeout(300);
+  await menu();
+  ok(await pg.isEnabled('[data-testid="bar-item-as:fav"]') && /^Run favourite: /.test(await text(pg, '[data-testid="bar-item-as:fav"]')), 'after starring, Run favourite is on and names the script: ' + await text(pg, '[data-testid="bar-item-as:fav"]'));
+  await pg.click('[data-testid="bar-item-as:fav"]');
+  await pg.waitForSelector('[data-testid="f71-exit"]', { timeout: 15000 });
+  ok(/\d/.test(await text(pg, '[data-testid="f71-exit"]')) && !/^Scratch|^Untitled/i.test(await text(pg, '[data-testid="f71-name"]')), 'Run favourite opens the editor on that script and runs it: exit ' + await text(pg, '[data-testid="f71-exit"]') + ', ' + await text(pg, '[data-testid="f71-name"]'));
+  // from file
+  await menu(); await pg.click('[data-testid="bar-item-as:file"]');
+  await pg.waitForSelector('[data-testid="xs-file"]');
+  ok(await pg.isDisabled('[data-testid="xs-run"]') && await pg.isDisabled('[data-testid="xs-editor"]'), 'file dialog: Run and Open in editor are off until a file is chosen');
+  await pg.setInputFiles('[data-testid="xs-file-input"]', { name: 'big.spd', mimeType: 'text/plain', buffer: Buffer.alloc(256 * 1024 + 10, 'a') });
+  await pg.waitForSelector('[data-testid="xs-err"]');
+  ok(/256 KB/.test(await text(pg, '[data-testid="xs-err"]')) && await pg.isDisabled('[data-testid="xs-run"]'), 'a file over 256 KB is refused in words: ' + await text(pg, '[data-testid="xs-err"]'));
+  await pg.setInputFiles('[data-testid="xs-file-input"]', { name: 'portfolio.spd', mimeType: 'text/plain', buffer: Buffer.from('PROJDELRISK ();\nCREATEPORTFOLIOFILE ();\n') });
+  await pg.waitForSelector('[data-testid="xs-preview"]');
+  ok(/not/.test(await text(pg, '[data-testid="xs-check-line"]')) && /CREATEPORTFOLIOFILE/.test(await text(pg, '[data-testid="xs-check-line"]')), 'the check names the command the run stops at: ' + await text(pg, '[data-testid="xs-check-line"]'));
+  ok(/planner/.test(await text(pg, '[data-testid="xs-needs"]')) && await pg.isChecked('[data-testid="xs-mode-prop"]'), 'role needed is shown; Proposal first is the default mode');
+  await shot(pg, 'S-05-file');
+  await pg.setInputFiles('[data-testid="xs-file-input"]', { name: 'ok.spd', mimeType: 'text/plain', buffer: Buffer.from('PROJDELRISK ();\n') });
+  await pg.waitForFunction(() => /1 commands?, all implemented/.test(document.querySelector('[data-testid="xs-check-line"]').textContent));
+  await pg.click('[data-testid="xs-run"]');
+  await pg.waitForSelector('[data-testid="f71-exit"]', { timeout: 15000 });
+  ok(await pg.locator('[data-testid="xs"]').count() === 0 && (await pg.inputValue('[data-testid="f71-editor"]')).trim() === 'PROJDELRISK ();', 'Run closes the dialog; the file text is in the editor, not saved to the library, and has run');
+  // new script
+  await menu(); await pg.click('[data-testid="bar-item-as:new"]'); await pg.waitForTimeout(500);
+  ok((await pg.inputValue('[data-testid="f71-editor"]')) === '', 'New script opens the editor on an empty script');
+  // viewer
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pg.waitForTimeout(400);
+  await menu();
+  ok(await pg.isDisabled('[data-testid="bar-item-as:new"]') && /needs planner/i.test(await text(pg, '[data-testid="bar-item-as:new"]')), 'a viewer cannot make a new script and the reason is under the item');
+  await pg.click('[data-testid="bar-item-as:proj"]'); await pg.waitForSelector('[data-testid="xs-lock"]');
+  ok(await has(pg, '[data-testid="xs-lock"]'), 'the project dialog says the viewer lock in words');
+  await pg.context().close();
+}
+
 await browser.close();
 if (errors.length) { console.log('page errors:\n  ' + errors.join('\n  ')); fails++; } else console.log('no page errors');
 console.log(fails ? '\nFAILED' : '\nall passed');

@@ -776,6 +776,15 @@ export const CATALOG = [
   "cluster": "ui-s"
  },
  {
+  "id": "F100",
+  "name": "Execute script: run a script from a file or from the project library",
+  "short": "Execute script",
+  "category": "automation",
+  "tier": 3,
+  "stories": 0,
+  "cluster": "ui-s"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",

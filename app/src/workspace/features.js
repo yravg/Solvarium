@@ -2,4 +2,4 @@
 // the windows they point to are lazy chunks, so this file stays small. Node tests do not import this file (no import.meta.glob).
 import { collectFeatures } from './registry.js';
 
-export const FEATURES = collectFeatures(import.meta.glob('./features/[FU][0-9][0-9].js', { eager: true }));
+export const FEATURES = collectFeatures(import.meta.glob('./features/[FU][0-9][0-9]*.js', { eager: true }));
