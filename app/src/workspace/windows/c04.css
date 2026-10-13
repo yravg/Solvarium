@@ -16,6 +16,10 @@
 .c4-sec.good { border-color: #B9D2C2; background: #F1F7F2; }
 .c4-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid rgba(0,0,0,.05); }
 .c4-row:first-of-type { border-top: none; }
+.c4-rowbtn { width: 100%; background: none; border: none; border-top: 1px solid rgba(0,0,0,.05); font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.c4-rowbtn:hover:not(:disabled) { background: rgba(0,0,0,.04); }
+.c4-rowbtn:disabled { opacity: .55; cursor: not-allowed; }
+.c4-link { color: var(--accent-ink, #B4451F); font-weight: 600; font-size: 12px; white-space: nowrap; }
 .c4-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-2, #D8CDB8); background: #fff; color: var(--text, #16261F); padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; }
 .c4-btn:hover { background: #F6F0E2; }
 .c4-btn.primary { background: var(--ink, #14332C); border-color: var(--ink, #14332C); color: #F2EBDD; }
