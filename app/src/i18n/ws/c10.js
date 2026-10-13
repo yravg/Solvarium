@@ -694,6 +694,7 @@ const P = {
   'ws.f47.tip_current': ['Make this the current document of the project', 'Jadikan dokumen aktif proyek'], 'ws.f47.tip_remove': ['Remove this template from the project', 'Hapus templat ini dari proyek'], 'ws.f47.tip_res_kind': ['The kind of template to resolve', 'Jenis templat yang dicari'], 'ws.f47.tip_res_recipient': ['A recipient name: its template wins over the project one', 'Nama penerima: templatnya didahulukan dari templat proyek'],
   // @@c10-more@@
   // W-58 editions (workspace/logic/editions.js)
+  'ws.ed.not_in': ['Not in your edition: {f} is not part of {ed}. Pick another edition in Plans and editions.', 'Tidak ada di edisi Anda: {f} bukan bagian dari {ed}. Pilih edisi lain di Paket dan edisi.'],
   'ws.ed.err_cap': ['This edition allows {cap} activities and this project would have {n}. Delete activities to fit the cap before editing.', 'Edisi ini mengizinkan {cap} aktivitas dan proyek ini akan memiliki {n}. Hapus aktivitas hingga sesuai batas sebelum mengedit.'],
   'ws.ed.err_viewer': ['Free Viewer: this edition opens, filters, reports and prints. Only progress entry can change the schedule.', 'Penampil Gratis: edisi ini membuka, menyaring, melaporkan dan mencetak. Hanya entri progres yang dapat mengubah jadwal.'],
   'ws.ed.err_viewer_save': ['Free Viewer cannot save. Turn on progress entry to save progress.', 'Penampil Gratis tidak dapat menyimpan. Aktifkan entri progres untuk menyimpan progres.'],
