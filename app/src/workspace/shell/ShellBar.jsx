@@ -10,6 +10,10 @@ import { usePanels } from './adapter.js';
 import { runAct } from './barActions.js';
 import { LayoutChip } from '../ShellChrome.jsx';
 import * as D from '../logic/dock.js';
+import { bindingsOf } from '../logic/bindingsCore.js';
+import { riskState } from '../logic/riskMenu.js';
+import { scriptState } from '../logic/scriptRun.js';
+import { menuState as projectMenuState } from '../logic/projectMenu.js';
 
 export function ctxOf(app, v, P) {
   const ws = app.state.ws || D.emptyWs(), reg = new Map(((app._wsFeatureList && app._wsFeatureList.length ? app._wsFeatureList : FEATURES) || []).concat(app._wsExtra || []).map(f => [f.id, f]));
@@ -20,34 +24,53 @@ export function ctxOf(app, v, P) {
     t: tr, features: reg, nameOf: (id) => (reg.get(id) ? reg.get(id).name : (app.wsFeatureName ? app.wsFeatureName(id) : id)), role: app.wsRole(), ...h, fillCell: app.gtFillReady && app.gtFillReady(),
     windows: D.visibleOrder(ws).map(k => ({ key: k, id: ws.wins[k].id, name: app.wsFeatureName(ws.wins[k].id), on: ws.focus === k })),
     panels: { nav: p.nav.open && !p.nav.folded, insp: p.insp.open, bottom: p.bottom.open, status: ws.panels.status !== false, max: !!p.header.max }, tab: app.state.tab, focusKey: ws.focus,
+    bound: bindingsOf(app.project).filter(b => b.enabled && b.trigger === 'menu'), risk: riskState(app.project), script: scriptState(app.wsApi()), proj: projectMenuState(app.wsApi()),
   };
 }
 
 export function Pop({ anchor, items, onPick, onClose, testid, width = 260 }) {
-  const [pos, setPos] = useState(null), box = useRef(null);
+  const [pos, setPos] = useState(null), [sub, setSub] = useState(null), box = useRef(null); // sub = { key, left, top, focus } the open submenu (one level; S-04, S-05)
   useLayoutEffect(() => { const r = anchor.current && anchor.current.getBoundingClientRect(); if (r) setPos({ left: Math.min(r.left, window.innerWidth - width - 8), top: r.bottom + 2 }); }, []);
-  useLayoutEffect(() => { if (!pos || !box.current) return; const over = box.current.getBoundingClientRect().right - (window.innerWidth - 8); if (over > 0) setPos(p => ({ ...p, left: Math.max(8, p.left - over) })); }, [!!pos]); // a long entry never pushes the menu off the screen
+  useLayoutEffect(() => { if (!pos || !box.current) return; const over = box.current.getBoundingClientRect().right - (window.innerWidth - 8); if (over > 0) setPos(p => ({ ...p, left: Math.max(8, p.left - over) })); }, [!!pos]); // a long entry widens the box: pull it back inside the window
   // opened from the keyboard: focus lands on the first entry; Arrow keys walk the entries, Esc closes and returns to the opener
   useEffect(() => { const a = anchor.current; if (pos && a && a.matches && a.matches(':focus-visible')) { const f = box.current && box.current.querySelector('button:not(:disabled)'); if (f) f.focus(); } }, [!!pos]);
+  const subBox = () => box.current && box.current.querySelector(':scope > [data-sub]');
+  useEffect(() => { if (sub && sub.focus) { const f = subBox() && subBox().querySelector('button:not(:disabled)'); if (f) f.focus(); } }, [sub]);
+  const openSub = (it, el, focus) => {
+    const r = el.getBoundingClientRect(), left = r.right + width > window.innerWidth - 8 ? Math.max(8, r.left - width) : r.right - 2;
+    setSub({ key: it.key, left, top: r.top - 4, focus: !!focus });
+  };
+  const closeSub = () => { const k = sub && sub.key; setSub(null); const o = k && box.current && box.current.querySelector('[data-testid="bar-item-' + k + '"]'); if (o) o.focus(); };
   const key = (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (onClose) onClose(); if (anchor.current) anchor.current.focus(); return; }
+    const inSub = !!(e.target.closest && e.target.closest('[data-sub]'));
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (sub) { closeSub(); return; } if (onClose) onClose(); if (anchor.current) anchor.current.focus(); return; }
+    if (e.key === 'ArrowRight' && !inSub && e.target.dataset && e.target.dataset.hasSub) { e.preventDefault(); const it = items.find(x => 'bar-item-' + x.key === e.target.dataset.testid); if (it && !it.disabled) openSub(it, e.target, true); return; }
+    if (e.key === 'ArrowLeft' && inSub) { e.preventDefault(); closeSub(); return; }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     e.preventDefault();
-    const row = [...box.current.querySelectorAll('button:not(:disabled)')], i = row.indexOf(document.activeElement);
+    const menu = document.activeElement && document.activeElement.closest ? document.activeElement.closest('[role="menu"]') : box.current;
+    const row = [...menu.querySelectorAll(':scope > button:not(:disabled)')], i = row.indexOf(document.activeElement);
     row[(i + (e.key === 'ArrowDown' ? 1 : -1) + row.length) % row.length].focus();
   };
   if (!pos) return null;
+  const rows = (list, nested) => list.map(it => (
+    <React.Fragment key={it.key}>
+      {it.hd ? <div className="menu-hd" role="presentation">{it.hd}</div> : null}
+      {it.sep ? <div className="msep" /> : null}
+      <button type="button" role="menuitem" className="export-item" disabled={it.disabled} title={it.disabled ? it.reason : undefined} data-testid={'bar-item-' + it.key}
+        {...(it.sub ? { 'aria-haspopup': 'menu', 'aria-expanded': sub && sub.key === it.key ? 'true' : 'false', 'data-has-sub': '1' } : {})}
+        onMouseEnter={nested ? undefined : (e) => { if (it.sub && !it.disabled) openSub(it, e.currentTarget, false); else if (sub) setSub(null); }}
+        onClick={(e) => (it.sub ? (sub && sub.key === it.key ? setSub(null) : openSub(it, e.currentTarget, true)) : onPick(it))}>
+        <span className="ck">{it.on ? <Icon n="check" s={12} /> : null}</span>
+        <span className="lb">{it.label}{it.note ? <em>{it.note}</em> : null}</span>{it.hint ? <span className="ht">{it.hint}</span> : null}{it.sub ? <span className="ar" aria-hidden="true">{'\u25B8'}</span> : null}
+      </button>
+    </React.Fragment>
+  ));
+  const subIt = sub && items.find(x => x.key === sub.key);
   return createPortal(
     <div ref={box} onKeyDown={key} className="export-menu ws-barmenu" role="menu" data-testid={testid} style={{ position: 'fixed', left: pos.left, top: pos.top, right: 'auto', zIndex: 95, minWidth: width, maxHeight: window.innerHeight - pos.top - 12, overflowY: 'auto' }}>
-      {items.map(it => (
-        <React.Fragment key={it.key}>
-          {it.hd ? <div className="menu-hd" role="presentation">{it.hd}</div> : null}
-          {it.sep ? <div className="msep" /> : null}
-          <button type="button" role="menuitem" className="export-item" disabled={it.disabled} title={it.disabled ? it.reason : undefined} data-testid={'bar-item-' + it.key} onClick={() => onPick(it)}>
-            <span className="ck">{it.on ? <Icon n="check" s={12} /> : null}</span><span className="lb">{it.label}</span>{it.hint ? <span className="ht">{it.hint}</span> : null}
-          </button>
-        </React.Fragment>
-      ))}
+      {rows(items, false)}
+      {subIt ? <div data-sub="1" className="export-menu ws-barmenu" role="menu" aria-label={subIt.label} data-testid={'bar-sub-' + subIt.key} style={{ position: 'fixed', left: sub.left, top: sub.top, right: 'auto', zIndex: 96, minWidth: width, maxHeight: window.innerHeight - sub.top - 12, overflowY: 'auto' }}>{rows(subIt.sub, true)}</div> : null}
     </div>,
     document.body,
   );

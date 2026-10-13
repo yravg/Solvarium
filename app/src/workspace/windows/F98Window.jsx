@@ -1,0 +1,213 @@
+// F98 Risk results (board S-04): the four dialogs reached from the Risk menu - Set project values from Monte Carlo, Import three scenarios, Export three
+// scenarios (a placeholder: the engine has no export command) and Delete risk results. Logic in logic/riskResults.js; every write saves a version first and is one
+// api.commit (one Undo step). Opened with props { dlg: 'setvalues' | 'import' | 'export' | 'delete', only?: 'mc' | 'impact' }.
+import React from 'react';
+import { Chip, Btn, Sec, Check, useRev } from './c07kit.jsx';
+import { setupOf } from '../logic/mcSetup.js';
+import * as R from '../logic/riskResults.js';
+
+const TITLE = { setvalues: 'sv_title', import: 'im_title', export: 'ex_title', delete: 'dl_title' };
+const day = (iso) => (iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit', timeZone: 'UTC' }) : '—');
+const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-GB', { maximumFractionDigits: 1 });
+const money = (n) => (n == null ? '—' : n.toLocaleString('en-GB'));
+const Note = ({ kind, id, children }) => <div className={'c7-sec' + (kind ? ' ' + kind : '')} role={kind === 'bad' ? 'alert' : 'status'} data-testid={id}>{children}</div>;
+
+function Foot({ t, api, children }) {
+  return <div className="c7-row" style={{ marginTop: 10 }}>{children}<Btn onClick={() => api.close('F98')} data-testid="rr-cancel">{t('cancel')}</Btn></div>;
+}
+
+function SetValues({ api, t, project, startIso, locked }) {
+  const runs = setupOf(project).runs, [ri, setRi] = React.useState(runs.length - 1), [p, setP] = React.useState(80);
+  const [prev, setPrev] = React.useState(false), [busy, setBusy] = React.useState(false), [msg, setMsg] = React.useState(''), [err, setErr] = React.useState('');
+  const run = runs[Math.min(ri, runs.length - 1)];
+  const pcts = run ? R.percentilesOf(run) : [], pp = pcts.includes(p) ? p : pcts[0];
+  const model = React.useMemo(() => (run && pp ? R.valuesModel(project, run, pp, startIso) : null), [project, run, pp, startIso]);
+  const ap = React.useMemo(() => (run && pp ? R.applyValues(project, run, pp) : null), [project, run, pp]);
+  const after = React.useMemo(() => (ap && ap.changed.length && prev ? R.afterWd(ap.project) : null), [ap, prev]);
+  if (!runs.length) {
+    return <div data-testid="rr-sv-empty"><Note id="rr-sv-empty-note">{t('sv_empty')}</Note><Foot t={t} api={api}><Btn kind="primary" onClick={() => api.open('F66', { tab: 'setup' })} data-testid="rr-open-f66">{t('open_f66')}</Btn></Foot></div>;
+  }
+  const cell = (r) => {
+    if (r.key === 'finish') return [day(r.now), day(r.mc), r.change == null ? '—' : t('days', { n: sgn(r.change) })];
+    if (r.key === 'duration') return [r.now == null ? '—' : t('wd', { n: r.now }), r.mc == null ? '—' : t('wd', { n: r.mc }), r.change == null ? '—' : t('wd', { n: sgn(r.change) })];
+    return [money(r.now), money(r.mc), r.pct == null ? '—' : sgn(r.pct) + ' %'];
+  };
+  const apply = async () => {
+    setErr(''); setMsg('');
+    if (model.refused) { setErr(t('sv_before_dd')); return; }
+    setBusy(true);
+    try {
+      if (!(await R.saveFirst(api)).ok) { setErr(t('save_failed')); return; }
+      const r = R.applyValues(api.project(), run, pp);
+      if (!r.changed.length) { setMsg(t('sv_none', { p: pp })); return; }
+      const c = api.commit(r.project, t('sv_label', { p: pp }));
+      if (c && c.ok === false) { setErr(String(c.error)); return; }
+      setMsg(t('sv_applied', { n: r.changed.length, p: pp })); setPrev(false);
+    } finally { setBusy(false); }
+  };
+  const n = ap ? ap.changed.length : 0;
+  return (
+    <div data-testid="rr-sv">
+      <label className="c7-lab">{t('sv_run')}
+        <select value={Math.min(ri, runs.length - 1)} onChange={e => { setRi(+e.target.value); setPrev(false); }} data-testid="rr-sv-run" disabled={busy}>
+          {runs.map((r, i) => i).reverse().map(i => <option key={i} value={i}>{t('sv_run_l', { n: i + 1, d: day((runs[i].at || '').slice(0, 10)), i: (runs[i].iterations || 0).toLocaleString('en-GB') })}</option>)}
+        </select></label>
+      <div className="c7-lab">{t('sv_use')}
+        <span className="c7-seg" role="radiogroup" aria-label={t('sv_use')}>
+          {R.PCTS.map(q => <label key={q}><input type="radio" name="rr-p" disabled={!pcts.includes(q) || busy} checked={pp === q} onChange={() => { setP(q); setPrev(false); }} data-testid={'rr-sv-p' + q} />{'P' + q}</label>)}
+        </span></div>
+      {model ? (
+        <Sec title={t('sv_table')} testid="rr-sv-sec">
+          <table className="c7-tbl" data-testid="rr-sv-table"><caption className="c7-vh">{t('sv_table')}</caption>
+            <thead><tr><th scope="col">{t('c_value')}</th><th scope="col" className="n">{t('c_now')}</th><th scope="col" className="n">{t('c_mc', { p: pp })}</th><th scope="col" className="n">{t('c_change')}</th></tr></thead>
+            <tbody>{model.rows.map(r => { const c = cell(r); return <tr key={r.key} data-testid={'rr-sv-row-' + r.key}><th scope="row">{t('r_' + r.key)}</th><td className="n">{c[0]}</td><td className="n">{c[1]}</td><td className="n">{c[2]}</td></tr>; })}</tbody>
+          </table>
+        </Sec>
+      ) : null}
+      <div className="c7-note" data-testid="rr-sv-note">{t('sv_note', { n, p: pp })}</div>
+      {!ap || !ap.snapshot ? <div className="c7-note" data-testid="rr-sv-nosnap">{t('sv_nosnap')}</div> : null}
+      {prev && ap ? (
+        <Sec title={t('sv_prop_title', { n })} testid="rr-sv-proposal">
+          <table className="c7-tbl"><caption className="c7-vh">{t('sv_prop_title', { n })}</caption><tbody>
+            {ap.changed.slice(0, 12).map(c => <tr key={c.id}><td className="c7-mono">{c.id}</td><td className="n">{c.from} → {c.to}</td></tr>)}</tbody></table>
+          {n > 12 ? <div className="c7-note">{t('sv_prop_more', { n: n - 12 })}</div> : null}
+          {after != null ? <div className="c7-note" data-testid="rr-sv-after">{t('sv_after', { n: after })}</div> : null}
+        </Sec>
+      ) : null}
+      {busy ? <Note id="rr-busy">{t('busy')}</Note> : null}
+      {err ? <Note kind="bad" id="rr-err">{'! ' + err}</Note> : null}
+      {msg ? <Note kind="good" id="rr-msg">{msg}</Note> : null}
+      <Foot t={t} api={api}>
+        <Btn kind="primary" onClick={apply} disabled={locked || busy || n === 0} title={locked ? t('lock') : n === 0 ? t('sv_none', { p: pp }) : undefined} data-testid="rr-sv-apply">{t('sv_apply', { n })}</Btn>
+        <Btn onClick={() => setPrev(v => !v)} disabled={n === 0 || busy} data-testid="rr-sv-preview">{prev ? t('sv_hide') : t('sv_preview')}</Btn>
+      </Foot>
+    </div>
+  );
+}
+
+function ImportScen({ api, t, project, startIso, locked }) {
+  const [file, setFile] = React.useState(null), [replace, setReplace] = React.useState(false), [busy, setBusy] = React.useState(false), [msg, setMsg] = React.useState(''), [err, setErr] = React.useState('');
+  const [over, setOver] = React.useState(false), pick = React.useRef(null);
+  const parsed = React.useMemo(() => (file ? R.parseScenarios(file.text, project, startIso) : null), [file, project, startIso]);
+  const take = async (list) => { const f = list && list[0]; if (!f) return; setMsg(''); setErr(''); setFile({ name: f.name, text: await f.text() }); };
+  const refusal = parsed && !parsed.ok ? t('im_err_' + parsed.error, { n: parsed.n, id: parsed.id }) : '';
+  const go = async () => {
+    setErr(''); setMsg('');
+    if (!parsed || !parsed.ok) return;
+    if (!R.applyImport(project, parsed, replace).ok) { setErr(t('im_err_exists')); return; }
+    setBusy(true);
+    try {
+      if (!(await R.saveFirst(api)).ok) { setErr(t('save_failed')); return; }
+      const r = R.applyImport(api.project(), parsed, replace);
+      if (!r.ok) { setErr(t('im_err_' + r.error)); return; }
+      const c = api.commit(r.project, t('im_label'));
+      if (c && c.ok === false) { setErr(String(c.error)); return; }
+      setMsg(t('im_done', { n: r.n })); setFile(null);
+    } finally { setBusy(false); }
+  };
+  return (
+    <div data-testid="rr-im">
+      <div className={'c7-drop' + (over ? ' over' : '')} data-testid="rr-im-drop" onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+        onDrop={e => { e.preventDefault(); setOver(false); take(e.dataTransfer.files); }}>
+        <div>{t('im_drop')}</div>
+        <div style={{ marginTop: 8 }}>
+          <Btn onClick={() => pick.current && pick.current.click()} disabled={locked || busy} data-testid="rr-im-pick">{t('im_choose')}</Btn>
+          <input ref={pick} type="file" accept=".json,application/json" style={{ display: 'none' }} aria-label={t('im_choose')} data-testid="rr-im-input" onChange={e => { take(e.target.files); e.target.value = ''; }} />
+          {file && parsed && parsed.ok ? <span className="c7-note" data-testid="rr-im-found">{' ' + t('im_found', { f: file.name, n: 3 })}</span> : null}
+        </div>
+      </div>
+      {parsed && parsed.ok ? (
+        <Sec title={t('im_map')} testid="rr-im-map">
+          <table className="c7-tbl" data-testid="rr-im-table"><caption className="c7-vh">{t('im_map')}</caption>
+            <thead><tr><th scope="col">{t('c_slot')}</th><th scope="col">{t('c_file')}</th><th scope="col" className="n">{t('c_finish')}</th></tr></thead>
+            <tbody>{parsed.rows.map((r, i) => <tr key={r.slot} data-testid={'rr-im-row-' + r.slot}><th scope="row">{t('slot_' + r.slot)}</th><td>{r.name || t('im_scn', { n: i + 1 })}</td><td className="n">{day(r.finish)}</td></tr>)}</tbody>
+          </table>
+          {parsed.unknown ? <div className="c7-note" data-testid="rr-im-unknown">{t('im_unknown', { n: parsed.unknown })}</div> : null}
+          {parsed.mlDiff ? <div className="c7-note" data-testid="rr-im-mldiff">{t('im_ml_diff', { n: parsed.mlDiff })}</div> : null}
+        </Sec>
+      ) : null}
+      <Check checked={replace} onChange={setReplace} label={t('im_replace')} sub={t('im_replace_note')} testid="rr-im-replace" off={locked || busy} />
+      <div className="c7-note" data-testid="rr-im-format">{t('im_format')}</div>
+      {refusal ? <Note kind="bad" id="rr-im-refused">{'! ' + refusal}</Note> : null}
+      {busy ? <Note id="rr-busy">{t('im_busy')}</Note> : null}
+      {err ? <Note kind="bad" id="rr-err">{'! ' + err}</Note> : null}
+      {msg ? <Note kind="good" id="rr-msg">{msg}</Note> : null}
+      <Foot t={t} api={api}>
+        <Btn kind="primary" onClick={go} disabled={locked || busy || !parsed || !parsed.ok} title={locked ? t('lock') : undefined} data-testid="rr-im-go">{t('im_import')}</Btn>
+      </Foot>
+    </div>
+  );
+}
+
+function ExportScen({ api, t }) {
+  return (
+    <div data-testid="rr-ex">
+      <Sec title={t('ex_what')} testid="rr-ex-what">
+        {['dates', 'costs', 'loads'].map(k => <Check key={k} off checked={k === 'dates'} label={t('ex_' + k)} testid={'rr-ex-' + k} />)}
+      </Sec>
+      <div className="c7-lab">{t('ex_format')}
+        <span className="c7-seg" role="radiogroup" aria-label={t('ex_format')}>
+          {['JSON', 'Excel', 'HTML'].map(f => <label key={f}><input type="radio" name="rr-fmt" disabled checked={f === 'JSON'} readOnly data-testid={'rr-ex-fmt-' + f.toLowerCase()} />{f}</label>)}
+        </span></div>
+      <Note kind="warn" id="rr-ex-warn">{'⚠ ' + t('ex_warn')}</Note>
+      <Foot t={t} api={api}>
+        <Btn kind="primary" disabled title={t('ex_off')} data-testid="rr-ex-go">{t('ex_btn')}</Btn>
+        <span className="c7-note" data-testid="rr-ex-why">{t('ex_off')}</span>
+      </Foot>
+    </div>
+  );
+}
+
+function DeleteResults({ api, t, project, only, locked }) {
+  const model = R.deleteModel(project), has = model.filter(m => m.n > 0).map(m => m.key);
+  const [sel, setSel] = React.useState(() => (only ? [only].filter(k => has.includes(k)) : has));
+  const [busy, setBusy] = React.useState(false), [msg, setMsg] = React.useState(''), [err, setErr] = React.useState('');
+  const keys = sel.filter(k => has.includes(k));
+  const go = async () => {
+    setErr(''); setMsg(''); setBusy(true);
+    try {
+      if (!(await R.saveFirst(api)).ok) { setErr(t('save_failed')); return; }
+      const c = api.commit(R.applyDelete(api.project(), keys), t('dl_label'));
+      if (c && c.ok === false) { setErr(String(c.error)); return; }
+      setMsg(t('dl_done', { n: keys.length })); setSel([]);
+    } finally { setBusy(false); }
+  };
+  const note = (m) => (m.key === 'scen' ? t('dl_scen_n')
+    : m.key === 'mc' ? (m.n ? t('dl_mc_n', { n: m.runs, d: day((m.last || '').slice(0, 10)) }) + (m.trends ? ', ' + t('dl_mc_t', { n: m.trends }) : '') : t('dl_mc_none'))
+      : m.n ? t('dl_imp_n') : t('dl_imp_none'));
+  return (
+    <div data-testid="rr-dl">
+      <Sec title={t('dl_what')} testid="rr-dl-what">
+        {model.map(m => <Check key={m.key} off={locked || busy || m.n === 0} checked={keys.includes(m.key)} onChange={on => setSel(on ? [...sel, m.key] : sel.filter(k => k !== m.key))}
+          label={t('dl_' + (m.key === 'mc' ? 'mc' : m.key === 'scen' ? 'scen' : 'imp'))} sub={note(m)} testid={'rr-dl-' + m.key} />)}
+      </Sec>
+      {has.length ? null : <Note id="rr-dl-none">{t('dl_none')}</Note>}
+      <Note kind="warn" id="rr-dl-warn">{'⚠ ' + t('dl_warn')}</Note>
+      {busy ? <Note id="rr-busy">{t('busy')}</Note> : null}
+      {err ? <Note kind="bad" id="rr-err">{'! ' + err}</Note> : null}
+      {msg ? <Note kind="good" id="rr-msg">{msg}</Note> : null}
+      <Foot t={t} api={api}>
+        <Btn kind="primary" onClick={go} disabled={locked || busy || !keys.length} title={locked ? t('lock') : undefined} data-testid="rr-dl-go">{t('dl_btn', { n: keys.length })}</Btn>
+      </Foot>
+    </div>
+  );
+}
+
+export default function F98Window({ api, props }) {
+  const t = React.useCallback((k, v) => api.t('ws.s4.' + k, v), [api]);
+  useRev(api);
+  const project = api.project();
+  if (!project) return <div className="c7" data-testid="rr"><div className="c7-body"><div className="c7-sec" data-testid="rr-noproject">{t('no_project')}</div></div></div>;
+  const dlg = TITLE[props && props.dlg] ? props.dlg : 'setvalues', locked = api.role() === 'viewer', startIso = (api.app.state && api.app.state.startDate) || '';
+  const common = { api, t, project, startIso, locked };
+  return (
+    <div className="c7" data-testid="rr" data-dlg={dlg}>
+      <div className="c7-head"><span className="c7-title" data-testid="rr-title">{t(TITLE[dlg])}</span><span className="c7-grow" /><Chip kind="na" testid="rr-project">{project.name}</Chip></div>
+      <div className="c7-main" style={{ padding: 12 }}>
+        {locked && dlg !== 'export' ? <Note kind="warn" id="rr-lock">{'🔒 ' + t('lock')}</Note> : null}
+        {dlg === 'setvalues' ? <SetValues {...common} key={dlg} /> : dlg === 'import' ? <ImportScen {...common} key={dlg} /> : dlg === 'export' ? <ExportScen {...common} key={dlg} />
+          : <DeleteResults {...common} only={props && props.only} key={dlg + (props && props.only)} />}
+      </div>
+    </div>
+  );
+}

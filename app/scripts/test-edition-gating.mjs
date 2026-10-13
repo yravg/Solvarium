@@ -62,11 +62,11 @@ for (const g of GROUPS) {
 }
 ok(ribbonHits === standardGated.length, 'every gated window is listed once in a ribbon Features submenu');
 use('lite');
-const liteRisk = buildMenuBar(ctx).find(g => g.id === 'risk').items.filter(it => /^f:F(43|60|63|66)$/.test(it.key));
+const liteRisk = buildMenuBar(ctx).find(g => g.id === 'risk').items.flatMap(it => [it, ...(it.sub || [])]).filter(it => /^f:F(43|60|63|66)$/.test(it.key));
 eq(liteRisk.length, 4, 'Risk menu lists the four risk windows');
 for (const it of liteRisk) ok(it.disabled === true && /edition/i.test(it.reason), 'Lite menu ' + it.key);
-ok(buildMenuBar(ctx).find(g => g.id === 'risk').items.find(it => it.key === 'f:F61').disabled !== true, 'F61 (switches) is not a risk-simulation flag');
-use('pro'); ok(buildMenuBar(ctx).find(g => g.id === 'risk').items.filter(it => /^f:F(43|60|63|66)$/.test(it.key)).every(it => !it.disabled), 'Pro keeps them');
+ok(buildMenuBar(ctx).find(g => g.id === 'risk').items.flatMap(it => [it, ...(it.sub || [])]).find(it => it.key === 'f:F61').disabled !== true, 'F61 (switches) is not a risk-simulation flag');
+use('pro'); ok(buildMenuBar(ctx).find(g => g.id === 'risk').items.flatMap(it => [it, ...(it.sub || [])]).filter(it => /^f:F(43|60|63|66)$/.test(it.key)).every(it => !it.disabled), 'Pro keeps them');
 console.log('ribbon entries gated: ' + ribbonHits);
 none();
 console.log('test-edition-gating: ' + n + ' checks passed');
