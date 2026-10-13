@@ -53,6 +53,7 @@ export function normalizeLevelOptions(o = {}) {
     direction: LEVEL_DIRECTIONS.includes(o.direction) ? o.direction : 'asc',
     variant: LEVEL_VARIANTS.includes(o.variant) ? o.variant : 'advance',
     ...(o.minimizeParallel === true ? { minimizeParallel: true } : {}), // RCS-013, opt-in
+    ...(o.useLoadMin === true ? { useLoadMin: true } : {}), // RCS-014, opt-in: a Variable = Yes assignment books LoadMin
     ...(cleanPriorityModel(o.priorityModel) ? { priorityModel: cleanPriorityModel(o.priorityModel) } : {}), // RCS-002, opt-in (relative values have no source in the app)
     ...(cleanTeams(o.teams) ? { teams: cleanTeams(o.teams) } : {}), // ASG-003, opt-in (engine form, from F51 / F11)
     ...(cleanLimits(o.limits).length ? { limits: cleanLimits(o.limits) } : {}), // RCS-015, opt-in (the engine form: use per activity, periods in instants)
@@ -74,7 +75,7 @@ export const levelOptions = (o = {}) => (o.allowExported && PRIORITY_FIELDS.incl
  *  float of the logic network plus the dependencies it generated. { ok, res, variants, picked, augTF } | { ok: false, error } */
 export function solveSpiderLevel(net, model, options) {
   let res, variants = null, picked = null, optimised = null;
-  const extra = { ...(options.minimizeParallel ? { minimizeParallel: true } : {}), ...(options.priorityModel ? { priorityModel: options.priorityModel } : {}), ...(options.limits ? { limits: options.limits } : {}), ...(options.teams ? { teams: options.teams } : {}) }; // the opt-in options: none = the old call
+  const extra = { ...(options.minimizeParallel ? { minimizeParallel: true } : {}), ...(options.priorityModel ? { priorityModel: options.priorityModel } : {}), ...(options.limits ? { limits: options.limits } : {}), ...(options.teams ? { teams: options.teams } : {}), ...(options.useLoadMin ? { useLoadMin: true } : {}) };
   if (options.variant === 'optimise') {
     const o = spiderOptimize(net, model, {});
     if (!o.ok) return { ok: false, error: o.error || 'the optimiser pass found no feasible schedule' };
