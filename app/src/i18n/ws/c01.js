@@ -401,6 +401,15 @@ const S = {
   'ws.f01.calc_ro': ['read-only, from the last solve', 'hanya baca, dari solusi terakhir'], 'ws.f01.calc_copy': ['Copy values', 'Salin nilai'], 'ws.f01.calc_copied': ['Copied', 'Tersalin'], 'ws.f01.calc_solved': ['solved', 'terhitung'],
   'ws.f01.calc_nothing': ['Nothing here can be typed over.', 'Tidak ada yang bisa diketik di sini.'],
   'ws.f01.calc_g_dates': ['Dates and float', 'Tanggal dan float'], 'ws.f01.calc_g_value': ['Value and risk', 'Nilai dan risiko'],
+  // T-08 Resources, Production, Cost components, Materials pages
+  'ws.f01.res_pick': ['Select assignment {id}', 'Pilih penugasan {id}'], 'ws.f01.res_pick_why': ['Select an assignment first to remove it or to calculate.', 'Pilih penugasan dulu untuk menghapus atau menghitung.'],
+  'ws.f01.res_prod_why': ['Calculate productivity is disabled: it needs a volume and a duration on the Data page.', 'Hitung produktivitas nonaktif: butuh volume dan durasi di halaman Data.'],
+  'ws.f01.res_ro': ['Read-only: the tables cannot be edited and the Calculate buttons are hidden.', 'Hanya baca: tabel tidak bisa disunting dan tombol Hitung disembunyikan.'],
+  'ws.f01.res_new_note': ['Prod, Load, Variable with minimum, Team and type key. Crews and skills come from the resource model.', 'Prod, Beban, Variabel dengan minimum, Tim dan kunci tipe. Kru dan keterampilan berasal dari model sumber daya.'],
+  'ws.f01.prod_derived': ['Derived (read-only)', 'Turunan (hanya baca)'],
+  'ws.f01.cc_view': ['Unit cost view', 'Tampilan biaya satuan'], 'ws.f01.cc_note': ['CST-004. Entries whose component sits in a cost centre that ignores unit cost show under Unit cost ignored; a component with no centre counts as applied.', 'CST-004. Entri yang komponennya ada di pusat biaya yang mengabaikan biaya satuan tampil di Biaya satuan diabaikan; komponen tanpa pusat dianggap diterapkan.'],
+  'ws.f01.mat_balance': ['balance warning only', 'hanya peringatan saldo'], 'ws.f01.mat_balance_t': ['A negative balance is a warning; the schedule ignores it.', 'Saldo negatif hanya peringatan; jadwal mengabaikannya.'],
+  'ws.f01.mat_add_btn': ['Add material', 'Tambah material'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }
