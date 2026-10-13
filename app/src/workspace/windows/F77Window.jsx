@@ -1,0 +1,132 @@
+// F77 Cost and material periods (board F-02): the cost calculation of F32 and the material consumption of F59 pivoted by week / month / quarter / year,
+// with basis total / planned / actual and the data-date split. Reads only; nothing is edited here. Logic: workspace/logic/periodsView.js.
+import React from 'react';
+import * as C from '../logic/costModel.js';
+import * as M from '../logic/materials.js';
+import * as PV from '../logic/periodsView.js';
+import { dayToIso, fmtDate } from '../logic/ctx.js';
+import { useSchedule, useExt, Btn, Chip, Tabs, Seg, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.jsx';
+
+const KEEP = 4; // components drawn in the chart; the rest are one group (the table lists all)
+const VW = 840, VH = 126, X0 = 56, X1 = 830, BASE = 104, TOP = 6;
+
+function Chart({ t, view, ctx, period }) {
+  const cs = PV.chartSeries(view, KEEP), n = view.cols.length;
+  const segs = [...cs.shown.map((r, i) => ({ key: r.id, cls: 's' + (i + 1), cells: r.cells })), ...(cs.other ? [{ key: '~other', cls: 's5', cells: cs.other.cells }] : [])];
+  const hi = Math.max(1, ...view.totals), tk = ticks(0, hi, 3), top = Math.max(hi, tk.list[tk.list.length - 1]), y = (v) => BASE - (v / top) * (BASE - TOP);
+  const slot = (X1 - X0) / n, bw = Math.max(2, Math.min(62, slot * 0.54)), step = Math.ceil(n / 12);
+  const cx = (i) => X0 + slot * i + slot / 2;
+  const alt = t('ws.per.chart_alt', { period: t('ws.per.p_' + period).toLowerCase(), from: view.cols[0].label, to: view.cols[n - 1].label, peak: view.peak.label, value: money0(view.peak.value) });
+  const ddi = ctx.dd > 0 ? view.cols.findIndex(c => c.phase !== 'actual') : -1;
+  const ddx = ddi < 0 ? null : view.cols[ddi].phase === 'split' ? cx(ddi) : X0 + slot * ddi;
+  return (
+    <svg viewBox={'0 0 ' + VW + ' ' + VH} className="c6-chart" role="img" aria-label={alt} data-testid="f77-chart">
+      <defs>
+        <pattern id="f77-pt-s1" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" style={{ fill: 'var(--s1)' }} /></pattern>
+        <pattern id="f77-pt-s2" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" style={{ fill: 'var(--s2)' }} /></pattern>
+        <pattern id="f77-pt-s3" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style={{ fill: 'var(--s3)' }} /><line x1="0" y1="0" x2="0" y2="6" style={{ stroke: 'var(--panel, #FBF7EE)', strokeWidth: 2 }} /></pattern>
+        <pattern id="f77-pt-s4" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" style={{ fill: 'var(--s4)' }} /><circle cx="3" cy="3" r="1.1" style={{ fill: 'var(--panel, #FBF7EE)' }} /></pattern>
+        <pattern id="f77-pt-s5" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" style={{ fill: 'var(--s5)' }} /></pattern>
+      </defs>
+      <line x1={X0} x2={X1} y1={BASE} y2={BASE} className="ax" />
+      <text x={X0 - 4} y="12" textAnchor="end">{kfmt(top)}</text>
+      {view.cols.map((c, i) => {
+        let acc = 0;
+        return (
+          <g key={c.key}>
+            {segs.map(sg => { const v = Math.max(0, sg.cells[i]); if (!(v > 0)) return null; const y1 = y(acc + v), h = y(acc) - y1; acc += v; return <rect key={sg.key} x={cx(i) - bw / 2} y={y1} width={bw} height={h} className={sg.cls} style={{ fill: 'url(#f77-pt-' + sg.cls + ')' }} />; })}
+            {i % step === 0 ? <text x={cx(i)} y="118" textAnchor="middle">{c.label}</text> : null}
+          </g>
+        );
+      })}
+      {ddx != null ? <><line x1={ddx} x2={ddx} y1="0" y2={BASE} className="dd" /><text x={ddx + 4} y="12" className="ddt">{t('ws.per.dd_line', { date: fmtDate(dayToIso(ctx.startIso, ctx.dd)) })}</text></> : null}
+    </svg>
+  );
+}
+
+export default function F77Window({ api, props }) {
+  const t = api.t, S = useSchedule(api);
+  const [cost] = useExt(api, 'F32', C.normalizeModel);
+  const [mats] = useExt(api, 'F59', M.normalizeMaterials);
+  const [tab, setTab] = React.useState('cost'), [basis, setBasis] = React.useState('total'), [period, setPeriod] = React.useState('month'), [show, setShow] = React.useState('qty');
+  const ctx = S.ctx, project = S.project, max = (props && +props.maxCols) || PV.MAX_COLS;
+  const hasDd = !!ctx && ctx.dd > 0, eff = !hasDd && basis === 'actual' ? 'total' : basis;
+  const calc = React.useMemo(() => (ctx ? C.calcModel(cost, ctx, { materials: mats }) : null), [cost, ctx, mats]);
+  const cv = React.useMemo(() => (calc ? PV.componentPeriods(calc, ctx, { period, basis: eff, max }) : null), [calc, ctx, period, eff, max]);
+  const mv = React.useMemo(() => (ctx ? PV.materialPeriods(mats, ctx, { period, basis: eff, max }) : null), [mats, ctx, period, eff, max]);
+  if (!ctx || !calc) return <div className="c6" data-testid="f77"><div className="c6-body"><div className="c6-note">{t('ws.per.no_schedule')}</div></div></div>;
+  const cur = (project && project.currency) || '£';
+  const view = tab === 'cost' ? cv : mv;
+  const tooFine = view && !view.ok ? t('ws.per.too_fine', { period: t('ws.per.p_' + period), n: view.n, max: view.max }) : null;
+  const phase = (c) => t('ws.per.ph_' + c.phase);
+  const exportCsv = () => {
+    if (!view || !view.ok || view.empty) return;
+    download(api, 'periods-' + (tab === 'cost' ? 'cost' : 'materials-' + show) + '-' + period + '-' + eff + '.csv', csvOf(PV.periodsCsv(view, { kind: show })));
+  };
+  const th = (c) => <th key={c.key} className="n" scope="col">{c.label}<br /><span className="ph" data-testid={'f77-ph-' + c.key}>{phase(c)}</span></th>;
+  const qty = (v) => (v === 0 ? <span className="c6-muted">{'–'}</span> : Number(v.toFixed(2)).toLocaleString('en-GB'));
+  const cash = (v) => (v === 0 ? <span className="c6-muted">{'–'}</span> : money0(v));
+
+  const renderCost = () => {
+    if (cv.empty) return (
+      <div className="c6-body" data-testid="f77-empty"><p className="c6-note">{t('ws.per.empty')}</p><div className="c6-row"><Btn kind="sm" onClick={() => api.open('F32')} testid="f77-open-cost">{t('ws.per.open_cost')}</Btn></div></div>);
+    const cs = PV.chartSeries(cv, KEEP);
+    return (
+      <div className="c6-body">
+        <Chart t={t} view={cv} ctx={ctx} period={period} />
+        <div className="c6-legend" data-testid="f77-legend">
+          {cs.shown.map((r, i) => <span key={r.id}><i className={'sw s' + (i + 1)} />{r.code} {r.name}</span>)}
+          {cs.other ? <span><i className="sw s5" />{t('ws.per.other', { n: cs.other.n })}</span> : null}
+        </div>
+        <div className="c6-scroll"><table className="c6-tbl fixed" style={{ minWidth: 190 + (cv.cols.length + 1) * 78 }} aria-label={t('ws.per.cost_table')} data-testid="f77-cost-table">
+          <colgroup><col style={{ width: 190 }} />{cv.cols.map(c => <col key={c.key} style={{ width: 78 }} />)}<col style={{ width: 90 }} /></colgroup>
+          <thead><tr><th scope="col">{t('ws.per.col_component')}</th>{cv.cols.map(th)}<th className="n" scope="col">{t('ws.per.col_total')}</th></tr></thead>
+          <tbody>
+            {cv.rows.map(r => <tr key={r.id} data-testid={'f77-row-' + r.code}><th scope="row"><b className="c6-mono">{r.code}</b> {r.name}</th>{r.cells.map((v, i) => <td key={i} className="n">{money0(v)}</td>)}<td className="n"><b>{money0(r.total)}</b></td></tr>)}
+            <tr className="tot" data-testid="f77-total"><th scope="row">{t('ws.per.row_total')}</th>{cv.totals.map((v, i) => <td key={i} className="n">{money0(v)}</td>)}<td className="n" data-testid="f77-grand">{money0(cv.grand)}</td></tr>
+            <tr className="sub"><th scope="row">{t('ws.per.row_cum')}</th>{cv.cum.map((v, i) => <td key={i} className="n">{money0(v)}</td>)}<td /></tr>
+          </tbody></table></div>
+        <p className="c6-note">{t('ws.per.note_phase')}{cs.other ? ' ' + t('ws.per.note_chart', { n: KEEP }) : ''}</p>
+      </div>);
+  };
+
+  const renderMaterials = () => {
+    if (mv.empty) return (
+      <div className="c6-body" data-testid="f77-mat-empty"><p className="c6-note">{t('ws.per.mat_empty')}</p><div className="c6-row"><Btn kind="sm" onClick={() => api.open('F59')} testid="f77-open-mat">{t('ws.per.open_mat')}</Btn></div></div>);
+    const rc = PV.reconcileMaterials(calc, mv), cols = mv.cols;
+    const chip = rc.fed ? (rc.match ? <Chip kind="good" testid="f77-rec">{t('ws.per.rec_ok', { code: rc.codes.join(', '), value: money0(rc.materials) })}</Chip>
+      : <Chip kind="warn" testid="f77-rec">{t('ws.per.rec_diff', { code: rc.codes.join(', '), cost: money0(rc.costRow), mat: money0(rc.materials), diff: money0(rc.diff) })}</Chip>)
+      : <Chip testid="f77-rec">{t('ws.per.rec_none', { value: money0(rc.materials) })}</Chip>;
+    return (
+      <div className="c6-body">
+        <div className="c6-row"><span className="c6-lbl">{t('ws.per.show')}</span>
+          <Seg testid="f77-show" value={show} onChange={setShow} options={[{ v: 'qty', label: t('ws.per.show_qty') }, { v: 'cost', label: t('ws.per.show_cost') + ' (' + cur + ')' }]} />{chip}</div>
+        <div className="c6-scroll"><table className="c6-tbl fixed" style={{ minWidth: 300 + (cols.length + 1) * 78 }} aria-label={t(show === 'qty' ? 'ws.per.qty_table' : 'ws.per.mat_cost_table')} data-testid="f77-mat-table">
+          <colgroup><col style={{ width: 190 }} /><col style={{ width: 50 }} /><col style={{ width: 70 }} />{cols.map(c => <col key={c.key} style={{ width: 78 }} />)}<col style={{ width: 90 }} /></colgroup>
+          <thead><tr><th scope="col">{t('ws.per.m_material')}</th><th scope="col">{t('ws.per.m_unit')}</th><th className="n" scope="col">{t('ws.per.m_price')}</th>{cols.map(th)}<th className="n" scope="col">{t('ws.per.col_total')}</th></tr></thead>
+          <tbody>
+            {mv.rows.map(r => <tr key={r.id} data-testid={'f77-mrow-' + r.code}><th scope="row"><b className="c6-mono">{r.code}</b> {r.name}</th><td className="c6-mono">{r.unit}</td><td className="n">{r.price}</td>
+              {(show === 'qty' ? r.qty : r.cost).map((v, i) => <td key={i} className="n">{show === 'qty' ? qty(v) : cash(v)}</td>)}<td className="n"><b>{show === 'qty' ? qty(r.qtyTotal) : money0(r.costTotal)}</b></td></tr>)}
+            {show === 'cost' ? <tr className="tot" data-testid="f77-mat-total"><th scope="row">{t('ws.per.row_total')}</th><td /><td />{mv.costTotals.map((v, i) => <td key={i} className="n">{money0(v)}</td>)}<td className="n" data-testid="f77-mat-grand">{money0(mv.grand)}</td></tr> : null}
+          </tbody></table></div>
+        <p className="c6-note">{t('ws.per.mat_note')}</p>
+        <div className="c6-row"><Btn kind="sm" onClick={() => api.open('F68')} testid="f77-open-balance">{t('ws.per.open_balance')}</Btn></div>
+      </div>);
+  };
+
+  return (
+    <div className="c6" data-testid="f77">
+      <div className="c6-head"><span className="c6-title">{t('ws.per.title')}</span><span className="c6-sub">{(project && project.name) || ''} · {cur} · {t('ws.per.data_date')} {hasDd ? fmtDate(dayToIso(S.startIso, ctx.dd)) : '–'}</span><span className="c6-grow" />
+        <Btn kind="sm" onClick={exportCsv} disabled={!view || !view.ok || view.empty} testid="f77-csv">{t('ws.per.export')}</Btn></div>
+      <div className="c6-toolbar">
+        <span className="c6-lbl">{t('ws.per.basis')}</span>
+        <Seg testid="f77-basis" value={eff} onChange={setBasis} options={[{ v: 'total', label: t('ws.per.b_total') }, { v: 'planned', label: t('ws.per.b_planned') }, { v: 'actual', label: t('ws.per.b_actual'), off: !hasDd, title: hasDd ? '' : t('ws.per.actual_off') }]} />
+        <span className="c6-lbl">{t('ws.per.period')}</span>
+        <Seg testid="f77-period" value={period} onChange={setPeriod} options={PV.PERIODS.map(p => ({ v: p, label: t('ws.per.p_' + p) }))} />
+        {hasDd ? null : <span className="c6-note" data-testid="f77-actual-off">{t('ws.per.actual_off')}</span>}
+      </div>
+      <Tabs tabs={[{ v: 'cost', label: t('ws.per.tab_cost') }, { v: 'mat', label: t('ws.per.tab_mat') }]} value={tab} onChange={setTab} prefix="f77-tab" />
+      {tooFine ? <div className="c6-body"><Err text={tooFine} testid="f77-too-fine" /></div> : tab === 'cost' ? renderCost() : renderMaterials()}
+    </div>
+  );
+}
