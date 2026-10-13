@@ -381,6 +381,8 @@ jobs:
         run: SINGLE_DIST=dist-single npm run test:singlefile-size
       - name: dist carries no client data
         run: test ! -e dist/data
+      # finish wave: Adjustable flag vs F19 exclude list (L-04), update baseline comparison (L-07), Verify against teams (L-13); synthetic
+      - run: npm run test:fin-lev
 
   # The API server suites on a real PostgreSQL 16 (decision D1: the VPS database): the same assertions as the SQLite
   # run above, plus the plan 3.2 race (24 parallel imports against the free limit on row locks), pg_dump / pg_restore
