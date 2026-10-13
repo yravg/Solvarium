@@ -9,14 +9,14 @@
 // ASSUMED (Spider's IFC 4D layout and an IFC reader are not documented or chosen): STEP text (.ifc) only, no IFCZIP / ifcXML; an element is an entity of a
 // building-element class whose 3rd attribute is its name; a group is class + name with trailing instance numbers cut; a bound activity is done at its finish.
 // ASSUMED (extents, no Spider evidence): supported schemas are IFC2X3, IFC4 and IFC4X3 with their addenda (IFC4X1 / IFC4X2 / IFC2X_PLATFORM are refused); an element box comes from its
-// ObjectPlacement chain (IfcLocalPlacement / IfcAxis2Placement3D) and the first Body item that is an IfcExtrudedAreaSolid over an IfcRectangleProfileDef, or an IfcBoundingBox; any other
+// ObjectPlacement chain (IfcLocalPlacement / IfcAxis2Placement3D) and the first Body item that is an IfcExtrudedAreaSolid over an IfcRectangleProfileDef or IfcCircleProfileDef (the circle gives its square bounding box), or an IfcBoundingBox; any other
 // geometry (breps, swept discs, mapped items, linear placements) gives no box and is counted in `noGeometry`; at most MAX_BOXES boxes are kept.
 export const MAX_BYTES = 25 * 1024 * 1024;
 export const MAX_BOXES = 4000;
 export const IFC_SCHEMAS = ['IFC2X3', 'IFC4', 'IFC4X3'];
 /** a FILE_SCHEMA name of the support list, with or without an addendum suffix (IFC4_ADD2_TC1, IFC4X3_ADD2) */
 export const schemaSupported = (s) => /^IFC(?:2X3|4X3|4)(?:_[A-Z0-9_]+)?$/i.test(String(s || ''));
-const GEOM = new Set(['IFCCARTESIANPOINT', 'IFCDIRECTION', 'IFCAXIS2PLACEMENT3D', 'IFCAXIS2PLACEMENT2D', 'IFCLOCALPLACEMENT', 'IFCPRODUCTDEFINITIONSHAPE', 'IFCSHAPEREPRESENTATION', 'IFCEXTRUDEDAREASOLID', 'IFCRECTANGLEPROFILEDEF', 'IFCRECTANGLEHOLLOWPROFILEDEF', 'IFCBOUNDINGBOX']);
+const GEOM = new Set(['IFCCARTESIANPOINT', 'IFCDIRECTION', 'IFCAXIS2PLACEMENT3D', 'IFCAXIS2PLACEMENT2D', 'IFCLOCALPLACEMENT', 'IFCPRODUCTDEFINITIONSHAPE', 'IFCSHAPEREPRESENTATION', 'IFCEXTRUDEDAREASOLID', 'IFCRECTANGLEPROFILEDEF', 'IFCRECTANGLEHOLLOWPROFILEDEF', 'IFCCIRCLEPROFILEDEF', 'IFCCIRCLEHOLLOWPROFILEDEF', 'IFCBOUNDINGBOX']);
 const ELEMENT = /^IFC(?:BUILDINGELEMENTPROXY|WALL|WALLSTANDARDCASE|COLUMN|COLUMNSTANDARDCASE|BEAM|BEAMSTANDARDCASE|SLAB|SLABSTANDARDCASE|FOOTING|PILE|MEMBER|MEMBERSTANDARDCASE|PLATE|PLATESTANDARDCASE|ROOF|STAIR|STAIRFLIGHT|RAMP|RAMPFLIGHT|DOOR|WINDOW|CURTAINWALL|COVERING|RAILING|BUILDINGELEMENTPART|REINFORCINGBAR|REINFORCINGMESH|PIPESEGMENT|DUCTSEGMENT|CABLECARRIERSEGMENT|FURNISHINGELEMENT|CIVILELEMENT|GEOGRAPHICELEMENT|EARTHWORKSELEMENT|PAVEMENT|KERB|RAIL|TRACK|BEARING|SIGN|SIGNAL|DEEPFOUNDATION|BUILTELEMENT)$/;
 export const classLabel = (cls) => { const s = String(cls || '').replace(/^IFC/i, ''); return 'Ifc' + s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };
 
@@ -112,7 +112,7 @@ function extents(src, idx, els) {
     if (!up) return own;
     const parent = placed(up, depth + 1); return parent ? compose(parent, own) : null;
   };
-  const body = (shapeId, world) => {   // the first extruded rectangle or bounding box among the element's representations -> [o, u, v, w] in the world
+  const body = (shapeId, world) => {   // the first extruded rectangle or circle, or bounding box, among the element's representations -> [o, u, v, w] in the world
     const pds = ent(shapeId); if (!pds || pds.t !== 'IFCPRODUCTDEFINITIONSHAPE') return null;
     for (const rid of refsOf(pds.a[2])) {
       const rep = ent(rid); if (!rep || rep.t !== 'IFCSHAPEREPRESENTATION') continue;
@@ -124,8 +124,8 @@ function extents(src, idx, els) {
         }
         if (it.t !== 'IFCEXTRUDEDAREASOLID') continue;
         const prof = ent(refOf(it.a[0])), pos = axis3(refOf(it.a[1])) || IDENT, d = dir(refOf(it.a[2])) || [0, 0, 1], depth = Number(it.a[3]) || 0;
-        if (!prof || !/^IFCRECTANGLE(HOLLOW)?PROFILEDEF$/.test(prof.t)) continue;
-        const px = Number(prof.a[3]) || 0, py = Number(prof.a[4]) || 0, p2 = ent(refOf(prof.a[2])), c = (p2 && p2.t === 'IFCAXIS2PLACEMENT2D' && point(refOf(p2.a[0]))) || [0, 0, 0];
+        if (!prof || !/^IFC(?:RECTANGLE|CIRCLE)(HOLLOW)?PROFILEDEF$/.test(prof.t)) continue;
+        const round = /CIRCLE/.test(prof.t), px = (Number(prof.a[3]) || 0) * (round ? 2 : 1), py = round ? px : Number(prof.a[4]) || 0, p2 = ent(refOf(prof.a[2])), c = (p2 && p2.t === 'IFCAXIS2PLACEMENT2D' && point(refOf(p2.a[0]))) || [0, 0, 0];
         const F = compose(world, pos);
         return [apply(F, [c[0] - px / 2, c[1] - py / 2, 0]).map((v, i) => v + F.p[i]), apply(F, [px, 0, 0]), apply(F, [0, py, 0]), apply(F, [d[0] * depth, d[1] * depth, d[2] * depth])];
       }
