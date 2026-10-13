@@ -33,8 +33,8 @@ export function darkFilter(hex) {
 // ---------------------------------------------------------------- theme
 export const THEMES = ['light', 'dark', 'system'];
 export const normTheme = (v) => (THEMES.includes(v) ? v : 'light');
-// the elements that are dark in every theme: filtered twice, so they keep the dark chrome (header row, menus, toast)
-export const CHROME = '.gtop .gt-row, .pop, .export-menu, .import-panel, .toast, .btn.ink, .pill.on, .seg .pill.on';
+// the elements that are dark in every theme: filtered twice, so they keep the dark chrome (header row, status bar, menus, toast)
+export const CHROME = '.gtop .gt-row, .ws-status, .pop, .export-menu, .import-panel, .toast, .btn.ink, .pill.on, .seg .pill.on';
 export const NESTED = '.gtop .gt-row .pop, .gtop .gt-row .export-menu, .gtop .gt-row .import-panel, .gtop .gt-row .btn.ink, .gtop .gt-row .pill.on';
 export const FILTER = 'invert(1) hue-rotate(180deg)';
 // the filter makes the header row a stacking context: lifted over the menu backdrop and the ribbon so its popovers stay readable and clickable
@@ -48,7 +48,7 @@ export function themeCss(theme) {
 
 // the page tokens of src/styles.css :root (the test compares them with the stylesheet, so they cannot drift)
 // A-01: the shipped default meets AA 4.5:1 on every text pair (muted, dim, accent text and the button fill were darkened); ORIGINAL_TOKENS is the earlier palette, one click away (aa = false)
-export const TOKENS = Object.freeze({ panel: '#FBF7EE', card: '#F6F0E2', text: '#16261F', muted: '#746D54', dim: '#746D5B', accent: '#0A7473', onAccent: '#FFFFFF', accentInk: '#0A7473', ink: '#14332C', onInk: '#F2EBDD', card2: '#EFE6D4', line: '#E0D6C2' });
+export const TOKENS = Object.freeze({ panel: '#FBF7EE', card: '#F6F0E2', text: '#16261F', muted: '#6A634B', dim: '#6C6655', accent: '#0A7473', onAccent: '#FFFFFF', accentInk: '#0A7473', ink: '#14332C', onInk: '#F2EBDD', card2: '#EFE6D4', line: '#E0D6C2' });
 export const ORIGINAL_TOKENS = Object.freeze({ ...TOKENS, muted: '#8A8264', dim: '#B3A88C', accent: '#0EA5A4', accentInk: '#0B7F7E' });
 /** the token overrides that give back the original palette (what the contrast table shows for it) */
 export const ORIGINAL_OVER = Object.freeze(Object.fromEntries(Object.keys(TOKENS).filter(k => TOKENS[k] !== ORIGINAL_TOKENS[k]).map(k => [k, ORIGINAL_TOKENS[k]])));

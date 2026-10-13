@@ -29,10 +29,10 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 
 /* ---- Hub-style chrome (header island, tabs, KPI tiles, footer, popovers) in the original Solvarium palette ---- */
 :root {
-  --ink: #14332C; --ink-2: #0E241F; --ink-line: #2C5247; --ink-line-2: #4A6E62; --on-ink: #E8DCC8; --on-ink-2: #F2EBDD; --ink-muted: #9DB4A8;
+  --ink: #14332C; --ink-2: #0E241F; --ink-line: #2C5247; --ink-line-2: #4A6E62; --on-ink: #E8DCC8; --on-ink-2: #F2EBDD; --ink-muted: #9DB4A8; --ink-ok: #7BE0D6; --ink-warn: #F2B45B;
   --panel: #FBF7EE; --card: #F6F0E2; --card-2: #EFE6D4; --track: #EAE0CC; --line: #E0D6C2; --line-2: #D8CDB8;
   --accent: #0A7473; --accent-2: #085F5E; --accent-soft: rgba(10,116,115,.14); --on-accent: #FFFFFF; --accent-ink: #0A7473;
-  --text: #16261F; --muted: #746D54; --dim: #746D5B; --ok-ink: #2F6B4F; --warn-ink: #8A5A00; --bad-ink: #A83E1A; --ok: #2F6B4F; --warn: #C88A2D; --bad: #C4472A;
+  --text: #16261F; --muted: #6A634B; --dim: #6C6655; --ok-ink: #2F6B4F; --warn-ink: #8A5A00; --bad-ink: #A83E1A; --ok: #2F6B4F; --warn: #C88A2D; --bad: #C4472A;
   --shadow-pop: 0 12px 40px rgba(20,40,32,.35); --font-sans: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif; --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
   --ease: cubic-bezier(.22,.61,.36,1);
 }
@@ -132,7 +132,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .pop select { text-align: start; width: 130px; }
 .pop .seg { background: var(--ink-2); }
 .pop .seg .pill { color: var(--ink-muted); }
-.pop .seg .pill.on { background: var(--card-2); color: var(--ink); }
+.pop .seg .pill.on { background: var(--card-2); color: var(--text); }
 .pop .pill { border-color: var(--ink-line); color: var(--ink-muted); }
 .pop .pill.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .export-menu { position: absolute; right: 0; top: 46px; width: 320px; background: var(--panel); color: var(--text); border-radius: 10px; box-shadow: 0 14px 40px rgba(20, 40, 32, .28); z-index: 50; padding: 6px; min-width: 220px; animation: pop .2s var(--ease); display: flex; flex-direction: column; border: 1px solid var(--line-2); }
@@ -314,7 +314,7 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .kpis-chips .kc:hover { background: #1D4038; }
 .kpis-chips .kc .k { font: 400 10px/1.35 var(--font-mono); color: var(--ink-muted); white-space: nowrap; }
 .kpis-chips .kc .v { font: 600 12.5px/1.35 var(--font-mono); color: var(--on-ink); white-space: nowrap; }
-.kpis-chips .kc.warn .v { color: #f2b45b; }
+.kpis-chips .kc.warn .v { color: var(--ink-warn); }
 .kpis-chips .kc.next .k { color: var(--accent); } /* the suggested next step: the label takes the accent colour, the row keeps the mock widths */
 /* T-02-10: header row 1 copies the mock's .hdr declarations literally (padding-sized controls, not fixed heights) */
 .gtop[data-nav="groups"] .gt-row .logo { gap: 8px; font: 700 15px/1.35 var(--font-sans); }
@@ -354,7 +354,7 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .gtop[data-nav="groups"] .hdr-meta button.tchip, .gtop[data-nav="groups"] .hdr-meta .kpi-date { cursor: pointer; }
 .gtop[data-nav="groups"] .hdr-meta button.tchip:hover, .gtop[data-nav="groups"] .hdr-meta .kpi-date:hover { border-color: var(--on-ink-2); background: var(--ink-2); color: var(--on-ink); }
 .gtop[data-nav="groups"] .hdr-meta button.tchip.open { border-color: var(--accent); }
-.gtop[data-nav="groups"] .hdr-meta .stages.tchip { color: #7be0d6; } /* the mock's one teal chip "Leveled · Optimized" (.chip.acc), whatever stage is reached */
+.gtop[data-nav="groups"] .hdr-meta .stages.tchip { color: var(--ink-ok); } /* the mock's one teal chip "Leveled · Optimized" (.chip.acc), whatever stage is reached */
 .gtop[data-nav="groups"] .hdr-meta .stages { gap: 0; }
 .hdr-meta .stages .arr { margin: 0 3px; opacity: 1; }
 .hdr-meta .ws-hbtn { background: transparent; color: var(--on-ink); border-color: var(--ink-line-2); height: 22px; font-size: 11px; padding: 0 7px; margin: 0; }
