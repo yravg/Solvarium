@@ -30,6 +30,8 @@ export const CALC_SUPPORT = {
   restoreBroken: { none: 'yes', inProgress: 'yes', all: 'yes', exceptInProgress: 'yes' }, adjustDurations: 'yes', cancelAdjust: 'yes', mostLikely: 'yes', fillDelay: 'yes',
   chainPeaks: 'yes', chainCosts: 'yes', showBefore: 'yes', openReport: 'yes',
 };
+// Restore broken dependencies (LNK-005), in the order of the Spider PRD: All / Except in-progress / In-progress only / None. Label keys are the F15 ones; the Spider mapping is in analysis/parity/api.js spiderF19Options (ASSUMED).
+export const RESTORE_MODES = [{ v: 'all', key: 'ws.links.r_all' }, { v: 'exceptInProgress', key: 'ws.links.r_except' }, { v: 'inProgress', key: 'ws.opts.r_prog' }, { v: 'none', key: 'ws.opts.r_none' }];
 const pick = (v, allowed, d) => (allowed.includes(v) ? v : d);
 const localDateTime = (v) => { // a real wall-clock instant 'YYYY-MM-DDTHH:mm' (the F19 target finish), else null
   const ms = typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? Date.parse(v + ':00Z') : NaN;

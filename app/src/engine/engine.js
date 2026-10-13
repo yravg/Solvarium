@@ -515,7 +515,7 @@ export function solveCPM(project, opts = {}) {
     if (opts.asap === 'alap') { floor = {}; for (const a of acts) if (!isLOE(a) && statusOf(a) === 'NotStart') floor[a.id] = LS[a.id]; }
     else { let s0 = Infinity; for (const a of acts) if (!isLOE(a) && statusOf(a) === 'NotStart') s0 = Math.min(s0, LS[a.id]); floor = s0 < Infinity && s0 > DD ? s0 : 0; }
     const r = solveCPM(project, { ...opts, direction: undefined, asap: undefined, targetFinish: undefined, floor, placing: true });
-    if (r.ok) placed = { S: r.S, F: r.F, makespan: r.makespan };
+    if (r.ok) placed = { S: r.S, F: r.F, makespan: r.makespan, usage: r.usage, overloads: r.overloads }; // usage / overloads: the histogram of the placed dates
   }
   const usage = computeUsage(project, S, F, durOv, { RS, REM });
   return {
