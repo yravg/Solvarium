@@ -1,0 +1,3 @@
+OperCode	TeamCode	ResPoolCode	ResMultCode	ResCode	AssIndex	AssMultIndex	AssPoolIndex
+A	1						
+A	1			R			

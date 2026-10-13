@@ -16,6 +16,7 @@
 //   effect: 'read' | 'write' | 'admin'  ->  minRole viewer | planner | admin  (the registry roles of workspace/registry.js)
 import { ROWS } from './cmdAll.js';
 import { commandByName as refByName } from './cmdRef.js';
+import { REGB_BOUND } from './cmdRegBStatus.js';
 
 export const FAMILY_IDS = ['PROJ', 'DOC', 'CREATE', 'OTHER', 'SET'];
 const familyOf = (n) => (n.startsWith('PROJ') ? 'PROJ' : n.startsWith('DOC') ? 'DOC' : n.startsWith('CREATE') ? 'CREATE' : n.startsWith('SET') ? 'SET' : 'OTHER');
@@ -46,6 +47,7 @@ export const PRIORITY_21 = ['SETFILEEXPIMP', 'CREATEPROJFILE', 'PROJCALCSCHED', 
 // ---------------------------------------------------------------- script status of the commands the headless session binds (cmdSession.js has the handlers)
 // [status, note]. A command not listed here takes the status of the c07 document / export runner (cmdRef.js), else it is unsupported.
 export const BOUND = {
+  ...REGB_BOUND,
   SETFILEEXPIMP: ['implemented', 'TEXT, MONITOR, DELIMITER and DATEORDER are used; every other key of the 29 is kept in the session and reported'],
   CREATEPROJFILE: ['implemented', 'reads the Spider tables of the TEXT folder (project and Spider source)'],
   OPENFILE: ['implemented', 'opens a Solvarium project file (.sprj.json) written by PROJSAVEAS, or a Spider JSON / tables export; a binary .sprj opens from Projects, Open file'],

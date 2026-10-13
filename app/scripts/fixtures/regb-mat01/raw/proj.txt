@@ -1,0 +1,2 @@
+Code	Name	ProjVer	Storage	CurTime	DirTime	Notes	BaseCode	BaseVer	BaseStorage	ResThresh	DefOperDur	DefOperDurUnit	DefTeamName	PesCode	PesVer	PesPath	ExpCode	ExpVer	ExpPath	OptCode	OptVer	OptPath	f_TimeDataChanged	f_TimeScheduleCalculation	f_TimeCostCalculation
+MAT01_consume	material consumption per hour	1	Z:\workspace\spider\engine\scratch\pack13\sprj_copies\v26	01/19/26  08:00:00			MAT01_consume	0	My projects			D			0			0			0		10/06/26  17:28:14	10/06/26  17:28:14	10/06/26  17:28:14

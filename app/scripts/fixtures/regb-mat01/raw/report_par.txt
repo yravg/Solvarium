@@ -1,0 +1,6 @@
+RepCode	Name	Step1Code	Step1Type	Step2Code	Step2Type	Step3Code	Step3Type	Step4Code	Step4Type	Width	Calen	Source	Alap	sf_CreditPercent	f_Credit	Inc	f_Demand	f_OverTimeOnly	SpendType	BaseType	FromTo	Start	Fin	StartVar	FinVar	f_PeriodVar	WithPlan	WithFact	AtBegin	f_TotalOnly	Color	f_ColorInc	f_RowColor
+ks6	Volume			VolSum	G								No		No	Template	No	No	Total	No	Template					By template	Template	Template	Template	No	32768	255	65280
+ks6	Total cost			CostTotal	G								No		No	Template	No	No	Total	No	Template					By template	Template	Template	Template	No	11534336	255	65280
+ks3	Total cost			CostTotal	G								No		No	Template	No	No	Total	No	Template					By template	Template	Template	Template	No	16711680	255	65280
+ks2	Volume			VolSum	G								No		No	Template	No	No	Total	No	Template					By template	Template	Template	Template	No	65535	255	65280
+ks2	Total cost			CostTotal	G								No		No	Template	No	No	Total	No	Template					By template	Template	Template	Template	No	16711935	255	65280
