@@ -73,7 +73,9 @@ console.log('L-04 Adjustable flag column in F01, source switch in F19, both stor
   await pg.waitForSelector('[data-testid="f19-adj-table"]');
   ok(await pg.isChecked('[data-testid="f19-adj-source-list"]'), 'the default source is the list (today)');
   ok(/Recommended: the flag/.test(await txt(pg, '[data-testid="f19-adj-source-note"]')), 'the helper names the recommended value');
-  await pg.click('[data-testid="f19-adj-source-flag"]');
+  await pg.click('[data-testid="f19-adj-in-X"]'); await pg.click('[data-testid="f19-adj-source-flag"]'); await pg.waitForTimeout(400);
+  ok(await ev(pg, () => window.__wsApp.project.activities.find(a => a.id === 'X').adjustable === false) && !(await pg.isChecked('[data-testid="f19-adj-in-X"]')), 'list -> flag before Apply: the list exclusion moves into the flag, not lost');
+  await pg.click('[data-testid="f19-adj-in-X"]'); await pg.waitForTimeout(400);
   await pg.click('[data-testid="f19-adj-in-X"]'); await pg.waitForTimeout(400); // flag mode: the box is the F01 flag, saved at once
   ok(await ev(pg, () => window.__wsApp.project.activities.find(a => a.id === 'X').adjustable === false), 'flag mode: unticking sets adjustable = false on the activity');
   ok(/—/.test(await txt(pg, '[data-testid="f19-adj-new-X"]')), 'the table shows X left as stored');
@@ -112,11 +114,13 @@ console.log('L-13 Honour teams (recommended note) and the Verify tab (Spider pro
   await pg.click('[data-testid="tab-tm-verify"]');
   await pg.click('[data-testid="f18-tm-verify-run"]');
   ok(/Not verified/.test(await txt(pg, '[data-testid="f18-tm-v-result"]')) && /levelled without the teams/.test(await txt(pg, '[data-testid="f18-tm-v-checked"]')) && await vis(pg, '[data-testid="f18-tm-v-unread"]'), 'a plan levelled without teams: not verified, and it says why: ' + await txt(pg, '[data-testid="f18-tm-v-result"]'));
+  ok(/\bbad\b/.test(await ev(pg, () => document.querySelector('[data-testid="f18-tm-v-result"] .c4-chip').className)), 'a failed Verify shows the bad chip');
   await pg.click('[data-testid="tab-tm-alloc"]');
   await pg.click('[data-testid="f18-teams-opt"]');
   await pg.click('[data-testid="f18-level"]');
   await pg.waitForSelector('[data-testid="f18-tm-row-X-T1"]', { timeout: 20000 });
   await pg.click('[data-testid="tab-tm-verify"]');
+  ok(await pg.locator('[data-testid="f18-tm-v-result"]').count() === 0, 'a new Level run clears the old Verify result');
   await pg.click('[data-testid="f18-tm-verify-run"]');
   ok(/^Verified/.test(await txt(pg, '[data-testid="f18-tm-v-result"]')) && /levelled with the teams/.test(await txt(pg, '[data-testid="f18-tm-v-checked"]')), 'levelled with teams: Verified: ' + await txt(pg, '[data-testid="f18-tm-v-result"]'));
   await pg.context().close();
