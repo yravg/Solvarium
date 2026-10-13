@@ -81,6 +81,8 @@ const CSS = `
 .c01-gt tr.grp td { background: var(--card-2); font-weight: 700; }
 .c01-gt tr.sel td { background: #FBEEE6; }
 .c01-gt td.cur { box-shadow: inset 0 0 0 2px var(--accent); }
+.c01-gt td:focus, .c01-gt th:focus { outline: none; }
+.c01-gt td:focus-visible, .c01-gt th:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .c01-gt td.edited { background: #FFF7E0; }
 .c01-gt td.gut { position: sticky; left: 0; z-index: 2; background: var(--card); text-align: right; font: 600 10.5px var(--font-mono); color: var(--muted); cursor: pointer; border-right: 1px solid var(--line-2); }
 .c01-gt tr.sel td.gut { background: var(--ink); color: var(--on-ink-2); }
