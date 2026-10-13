@@ -10,6 +10,7 @@ import { analyze } from './importWizard.js';
 import { copyPhaseAsProject, updatePhaseByProject, insertProjectAsPhase } from './phaseOps.js';
 import * as DS from './docSheets.js';
 import { applyBook } from './refBooks.js';
+import { entryOf } from './cmdRegistry.js'; // import cycle: only called at run time
 
 export { CATALOGUE_SIZE };
 export const FAMILIES = [
@@ -50,6 +51,16 @@ PROJCREATEPAYMENTPHASE: ['F73', 'Script session; screen: Payment schedule genera
 const RUNNABLE = new Set(['PROJCOPYPHASEASPROJ', 'PROJUPDATEPHASEBYPROJ', 'PROJINSPROJASPHASE', 'SETCOPYPROJ', 'PROJMSPXMLEXPORT', 'PROJFILEEXPORT', 'PROJJSONEXPORT', 'PROJTABEXCELEXPORT', 'PROJTABHTMLEXPORT', 'PROJTABJSONEXPORT', 'PROJTABTEXTEXPORT', 'CREATEPROJFILE', 'CREATEPROJJSON', 'CREATEPROJMSPXML', 'CREATEPROJPRMXER', 'SETFILEEXPIMP',
   'CREATEDOCNEW', 'CREATEDOCTEXT', 'CREATEDOCJSON', 'DELETEDOC', 'DOCADDFIELD', 'DOCDELFIELD', 'DOCSETKEYFIELD', 'DOCAPPLYFILTERVALUES', 'DOCCLEARFILTER', 'DOCINVERTFILTER', 'DOCRUNFORMULA', 'DOCCOMPAREDOC', 'DOCDELCOMPARE', 'DOCMERGEDOC', 'DOCAPPLYCURRPROJTAB', 'DOCAPPLYPROJTAB', 'DOCHIDECOLUMNS', 'DOCSHOWCOLUMNS', 'DOCCLEARCOLUMNS',
   'DOCDELETEOBJECTSALL', 'DOCDELETEOBJECTSFILTERED', 'DOCEXCELEXPORT', 'DOCHTMLEXPORT', 'DOCJSONEXPORT', 'DOCTEXTEXPORT', 'DOCFILEEXPORT', 'DOCSAVEAS', 'DOCSETPROP', 'PROJAPPLYREF', 'PROJTABDOCCOPY']);
+
+for (const n of ['DOCSHOW', 'DOCCLOSE', 'DOCSAVE', 'DOCAPPLYCURRPROJ', 'DOCAPPLYPROJ', 'DOCSETMERGE', 'DOCSETCOMPARE', 'DOCSETCOMPAREFIELD', 'DOCSETCOMPAREFIELDALL', 'DOCSETCONNECTINGFIELDS', 'DOCCLEARCONNECTINGFIELDS', 'DOCSETTRANSFERFIELDS',
+  'DOCCLEARTRANSFERFIELDS', 'DOCFIELDSETPROP', 'DOCADDROWSDOC', 'DOCADDCOLUMNDOC', 'DOCAPPLYDOC']) RUNNABLE.add(n);
+Object.assign(SPEC, { // regA
+  DOCAPPLYPROJ: ['F70', 'Document sheet > Apply', 'implemented'], DOCSETMERGE: ['F70', 'Document sheet > Merge', 'implemented'], DOCSETCOMPARE: ['F70', 'Document sheet > Compare', 'stub'],
+  DOCSETCOMPAREFIELD: ['F70', 'Document sheet > Compare', 'implemented'], DOCSETCOMPAREFIELDALL: ['F70', 'Document sheet > Compare', 'implemented'],
+  DOCSETCONNECTINGFIELDS: ['F70', 'Document sheet > Fields', 'implemented'], DOCCLEARCONNECTINGFIELDS: ['F70', 'Document sheet > Fields', 'implemented'],
+  DOCSETTRANSFERFIELDS: ['F70', 'Document sheet > Merge', 'implemented'], DOCCLEARTRANSFERFIELDS: ['F70', 'Document sheet > Merge', 'implemented'], DOCFIELDSETPROP: ['F70', 'Document sheet > Fields', 'implemented'],
+  DOCADDROWSDOC: ['F70', 'Document sheet > Merge', 'implemented'], DOCADDCOLUMNDOC: ['F70', 'Document sheet > Merge', 'implemented'], DOCAPPLYDOC: ['F70', 'Document sheet > Merge', 'implemented'],
+});
 
 /** every command of a family (all of them with no id): { name, params, description, family, ui: { feature, label }, status, runnable } */
 export function commands(family = null) {
@@ -96,8 +107,8 @@ const RUN = {
   DOCSETKEYFIELD: (a, c) => ({ ok: true, doc: put(state(c), DS.setKey(doc(state(c)), a[0])) }),
   DOCAPPLYFILTERVALUES: (a, c) => ({ ok: true, doc: put(state(c), DS.applyFilter(doc(state(c)), a[0], a[1], a[2])) }), DOCCLEARFILTER: (a, c) => ({ ok: true, doc: put(state(c), DS.clearFilter(doc(state(c)))) }), DOCINVERTFILTER: (a, c) => ({ ok: true, doc: put(state(c), DS.invertFilter(doc(state(c)))) }),
   DOCRUNFORMULA: (a, c) => { const r = DS.runFormula(doc(state(c)), a[0]); put(state(c), r.doc); return { ok: !r.errors.length, doc: r.doc, changed: r.changed, errors: r.errors.map(e => 'row ' + e.row + ' ' + e.key + ': ' + e.message), error: r.errors.length ? r.errors.length + ' rows failed' : undefined }; },
-  DOCCOMPAREDOC: (a, c) => { const s = state(c), other = s.docs[a[0]]; if (!other) return { ok: false, error: 'no document ' + a[0] }; s.cmp = DS.compareDocs(doc(s), other); return { ok: true, compare: s.cmp }; }, DOCDELCOMPARE: (a, c) => { state(c).cmp = null; return { ok: true }; },
-  DOCMERGEDOC: (a, c) => { const s = state(c), other = s.docs[a[0]]; if (!other) return { ok: false, error: 'no document ' + a[0] }; const r = DS.mergeDocs(doc(s), other); put(s, r.doc); return { ok: true, doc: r.doc, added: r.added }; },
+  DOCCOMPAREDOC: (a, c) => { const s = state(c), other = findDoc(c, a[0]); s.cmp = DS.compareDocs(doc(s), other, { fields: s.cmpFields }); return { ok: true, compare: s.cmp }; }, DOCDELCOMPARE: (a, c) => { state(c).cmp = null; return { ok: true }; },
+  DOCMERGEDOC: (a, c) => { const s = state(c), other = findDoc(c, a[0]), r = DS.mergeDocs(doc(s), other, mergeOpts(s)); put(s, r.doc); return { ok: true, doc: r.doc, added: r.added }; },
   DOCHIDECOLUMNS: (a, c) => ({ ok: true, doc: put(state(c), DS.hideColumns(doc(state(c)), a)) }), DOCSHOWCOLUMNS: (a, c) => ({ ok: true, doc: put(state(c), DS.showColumns(doc(state(c)), a.filter(x => !/^\d$/.test(x)))) }), DOCCLEARCOLUMNS: (a, c) => ({ ok: true, doc: put(state(c), DS.clearColumns(doc(state(c)))) }),
   DOCDELETEOBJECTSALL: (a, c) => ({ ok: true, doc: put(state(c), DS.deleteRows(doc(state(c)), 'all')) }), DOCDELETEOBJECTSFILTERED: (a, c) => ({ ok: true, doc: put(state(c), DS.deleteRows(doc(state(c)), 'filtered')) }),
   DOCEXCELEXPORT: (a, c) => docExp('xlsx')(a, c), DOCHTMLEXPORT: (a, c) => docExp('html')(a, c), DOCJSONEXPORT: (a, c) => docExp('json')(a, c), DOCTEXTEXPORT: (a, c) => docExp('text')(a, c), DOCFILEEXPORT: (a, c) => docExp('text')(a, c),
@@ -111,13 +122,63 @@ const RUN = {
   DOCAPPLYCURRPROJTAB: (a, c) => applyDoc(a[0], c), DOCAPPLYPROJTAB: (a, c) => applyDoc(a[3] || 'ACTIVITIES', c),
   PROJAPPLYREF: (a, c) => { const book = state(c).books[a[0]]; if (!book) return { ok: false, error: 'no reference book ' + a[0] + ' (load it in the Reference book panel)' }; const r = applyBook(c.project, book); return r.problems.length ? { ok: false, error: 'plan gate failed: ' + r.problems.join('; ') } : { ok: true, project: r.project, changes: r.changes, hash: r.hash }; },
 };
+// ---------------------------------------------------------------- regA: the document commands that carry options, and the rest of the F70 document family
+const up = (x) => String(x).trim().toUpperCase();
+/** a document by code (and version when given): the session's first, else the ones saved with the project (ext.F70.docs); throws when there is none */
+function findDoc(c, code, ver) {
+  const s = state(c), hit = (d) => d && d.code === String(code) && (ver == null || ver === '' || String(d.ver) === String(ver));
+  const d = [s.docs[code], ...((c.project && c.project.ext && c.project.ext.F70 && c.project.ext.F70.docs) || [])].find(hit);
+  if (!d) throw new Error(ver ? 'no document ' + code + ' version ' + ver : 'no document ' + code);
+  return d;
+}
+const yn = (v) => /^Y/i.test(v);
+/** options of DOCMERGEDOC: DOCSETMERGE and DOCSETTRANSFERFIELDS (every one on / every field when never set) */
+const mergeOpts = (s) => ({ ...(s.mergeOpts || {}), fields: s.transfer || null });
+const needCodes = (a, what) => { if (!a.length) throw new Error(what + ' needs at least one field code'); return a.map(up); };
+Object.assign(RUN, {
+  DOCSHOW: (a, c) => ({ ok: true, doc: doc(state(c)) }), // headless: nothing to open, the call checks that a document is current
+  DOCCLOSE: (a, c) => { const s = state(c); doc(s); s.cur = null; return { ok: true }; }, // the document stays in the session and, if saved, in the project
+  DOCSAVE: (a, c) => {
+    const d = doc(state(c)); if (!c.project) return { ok: false, error: 'DOCSAVE needs an open project to keep the document with' };
+    const f = { docs: [], books: [], audit: [], ...((c.project.ext || {}).F70 || {}) }, docs = f.docs.some(x => x.code === d.code) ? f.docs.map(x => (x.code === d.code ? d : x)) : [...f.docs, d];
+    return { ok: true, project: { ...c.project, ext: { ...(c.project.ext || {}), F70: { ...f, docs } } } };
+  },
+  DOCAPPLYCURRPROJ: (a, c) => applyDoc('ACTIVITIES', c),
+  DOCAPPLYPROJ: (a, c) => { // ASSUMED: the stored project is the file <storage>/<code>.<ver>.sprj.json that PROJSAVEAS writes; the open project is not touched
+    const f = c.loadStored && c.loadStored(a[0], a[1] || '1', a[2]); if (!f) return { ok: false, error: 'no stored project ' + a[0] };
+    const r = applyDoc('ACTIVITIES', { ...c, project: f.project }); return r.ok ? { ok: true, applied: r.applied, skipped: r.skipped, files: [f.dump(r.project)] } : r;
+  },
+  DOCSETMERGE: (a, c) => { // NEWROW, NEWCOL, EXISTROWEXISTCOL, EXISTROWNEWCOL (Y/N); a key not given keeps its value (all on at first)
+    const o = kv(a), s = state(c), m = { ...(s.mergeOpts || {}) }, keys = { NEWROW: 'newRow', NEWCOL: 'newCol', EXISTROWEXISTCOL: 'existRowExistCol', EXISTROWNEWCOL: 'existRowNewCol' };
+    for (const [k, to] of Object.entries(keys)) if (o[k] !== undefined) m[to] = yn(o[k]);
+    s.mergeOpts = m; return { ok: true, options: m };
+  },
+  DOCSETCOMPARE: (a, c) => { const o = kv(a), s = state(c); s.cmpOpts = { baseline: yn(o.BASELINE) }; return { ok: true, options: s.cmpOpts }; }, // stub: kept, not applied (the PRD does not say which columns "remaining - actual" takes)
+  DOCSETCOMPAREFIELD: (a, c) => { const d = doc(state(c)), cs = needCodes(a, 'DOCSETCOMPAREFIELD'); for (const x of cs) if (!d.fields.some(f => f.code === x)) throw new Error('no field ' + x); state(c).cmpFields = new Set(cs); return { ok: true }; },
+  DOCSETCOMPAREFIELDALL: (a, c) => { state(c).cmpFields = null; return { ok: true }; },
+  DOCSETCONNECTINGFIELDS: (a, c) => ({ ok: true, doc: put(state(c), DS.setConnecting(doc(state(c)), needCodes(a, 'DOCSETCONNECTINGFIELDS'))) }),
+  DOCCLEARCONNECTINGFIELDS: (a, c) => ({ ok: true, doc: put(state(c), DS.setConnecting(doc(state(c)), [])) }),
+  DOCSETTRANSFERFIELDS: (a, c) => { state(c).transfer = new Set(needCodes(a, 'DOCSETTRANSFERFIELDS')); return { ok: true }; },
+  DOCCLEARTRANSFERFIELDS: (a, c) => { state(c).transfer = null; return { ok: true }; },
+  DOCFIELDSETPROP: (a, c) => ({ ok: true, doc: put(state(c), DS.setFieldProp(doc(state(c)), a[0], a[1], a[2])) }),
+  DOCADDROWSDOC: (a, c) => { const s = state(c), r = DS.mergeDocs(doc(s), findDoc(c, a[0], a[1]), { newCol: false, existRowExistCol: false, existRowNewCol: false, fields: s.transfer || null }); put(s, r.doc); return { ok: true, doc: r.doc, added: r.added }; },
+  DOCADDCOLUMNDOC: (a, c) => { // (doccode, ver, storage, code1, name1, newcode1, ...): the column is filled by the pairing key; rows are not added
+    const rest = a.slice(3); if (!rest.length || rest.length % 3) throw new Error('DOCADDCOLUMNDOC takes columns in threes after the document: code, name, new code');
+    const other = findDoc(c, a[0], a[1]), cols = []; for (let i = 0; i < rest.length; i += 3) cols.push({ code: rest[i], name: rest[i + 1], newCode: rest[i + 2] });
+    return { ok: true, doc: put(state(c), DS.addColumnsFrom(doc(state(c)), other, cols)) };
+  },
+  DOCAPPLYDOC: (a, c) => { // ASSUMED: the current document is merged into the named one (merge options and transfer fields apply); the named one is kept in the session, the current one stays current
+    const s = state(c), target = findDoc(c, a[0], a[1]), r = DS.mergeDocs(target, doc(s), mergeOpts(s)); s.docs[target.code] = r.doc; return { ok: true, doc: r.doc, added: r.added };
+  },
+});
+
 function readOne(name, c) {
   const bytes = c.readFile && c.readFile(name); if (!bytes) return { ok: false, error: 'file not found: ' + name };
   const A = analyze({ files: [{ name, bytes }] }, { E: c.E }); return A.ok ? { ok: true, project: A.project, summary: A.counts, findings: A.findings.map(f => f.code + ' (' + f.count + ')') } : { ok: false, error: A.error };
 }
 function applyDoc(tab, c) {
   if (String(tab || 'ACTIVITIES').toUpperCase() !== 'ACTIVITIES') return { ok: false, error: 'only the ACTIVITIES table can be applied to; "' + tab + '" has no document target here' };
-  const d = doc(state(c)), p = DS.applyPreview(c.project, d), r = DS.applyAccepted(c.project, p.rows);
+  const d = doc(state(c)), p = DS.applyPreview(c.project, d, { fields: state(c).transfer }), r = DS.applyAccepted(c.project, p.rows);
   return { ok: true, project: r.project, applied: r.applied, skipped: p.skipped };
 }
 
@@ -125,7 +186,11 @@ function applyDoc(tab, c) {
 export function executeCommand(name, args = [], ctx = {}) {
   const c = commandByName(name); if (!c) return { ok: false, error: 'unknown command ' + String(name).toUpperCase() };
   if (c.status === 'unsupported') return { ok: false, unsupported: true, error: c.name + ' is not supported: use ' + c.ui.label + ' (' + c.ui.feature + ')' };
-  if (!c.runnable) return { ok: false, screenOnly: true, error: c.name + ' has no script binding yet: do it in ' + c.ui.label + ' (' + c.ui.feature + ')' };
+  if (!c.runnable) {
+    const e = entryOf(c.name); // the script registry may bind a command that this single-command console does not run (it needs the session's project and state)
+    const scripted = e && e.status !== 'unsupported';
+    return { ok: false, screenOnly: true, error: c.name + (scripted ? ' runs in a script session (' + e.status + '), not as a single console command: the screen is ' : ' has no script binding yet: do it in ') + c.ui.label + ' (' + c.ui.feature + ')' };
+  }
   state(ctx);
   try { return { command: c.name, ...RUN[c.name](args.map(x => String(x).trim()), ctx) }; } catch (e) { return { ok: false, error: c.name + ': ' + ((e && e.message) || e) }; }
 }

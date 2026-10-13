@@ -20,6 +20,21 @@ export function delField(doc, code) {
   return { ...doc, fields: doc.fields.filter(f => f.code !== c), rows: doc.rows.map(r => { const { [c]: _, ...rest } = r; return rest; }), hidden: doc.hidden.filter(h => h !== c), key: doc.key === c ? '' : doc.key };
 }
 export const setKey = (doc, code) => { const c = up(code); if (!doc.fields.some(f => f.code === c)) throw new Error('no field ' + c); return { ...doc, key: c }; };
+/** DOCFIELDSETPROP: NAME (the label) and TYPE (TEXT | NUM | TIME; the values stay as they are) */
+export function setFieldProp(doc, code, pcode, val) {
+  const c = up(code), p = up(pcode); if (!doc.fields.some(f => f.code === c)) throw new Error('no field ' + c);
+  if (p !== 'NAME' && p !== 'TYPE') throw new Error('field property must be NAME or TYPE, not "' + pcode + '"');
+  if (p === 'TYPE' && !TYPES.includes(up(val))) throw new Error('type must be TEXT, NUM or TIME');
+  return { ...doc, fields: doc.fields.map(f => (f.code === c ? (p === 'NAME' ? { ...f, name: String(val) } : { ...f, type: up(val) }) : f)) };
+}
+/** DOCSETCONNECTINGFIELDS: the fields that pair the rows of two documents (compare, merge); [] clears. ASSUMED: one field is the key field too */
+export function setConnecting(doc, codes) {
+  const cs = codes.map(up); for (const c of cs) if (!doc.fields.some(f => f.code === c)) throw new Error('no field ' + c);
+  return { ...doc, connect: cs, ...(cs.length === 1 ? { key: cs[0] } : {}) };
+}
+// the fields that pair rows: the connecting fields of a, else of b, else the key field; a row's key is their values joined
+const pairBy = (a, b) => { const f = (a.connect && a.connect.length ? a.connect : b.connect && b.connect.length ? b.connect : [a.key || b.key]).filter(Boolean); if (!f.length) throw new Error('set a key field first'); return f; };
+const rowKey = (f, r) => f.map(c => String(r[c] ?? '')).join(' | ');
 export function fromTable(table, { code = 'DOC', key = null } = {}) {
   const fields = table.cols.map((label, i) => ({ code: up(String(label).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'COL' + (i + 1)), name: String(label), type: typeOfColumn(table.rows.map(r => r[i])) }));
   const seen = new Set(); fields.forEach(f => { let c = f.code, n = 2; while (seen.has(c)) c = f.code + '_' + n++; f.code = c; seen.add(c); });
@@ -92,35 +107,45 @@ export function runFormula(doc, text) {
 }
 
 // ---------------------------------------------------------------- compare and merge
-/** two documents by key: { changed: [{ key, field, a, b }], added (in b only), removed (in a only), rows } */
-export function compareDocs(a, b) {
-  const k = a.key || b.key; if (!k) throw new Error('set a key field first');
-  const A = new Map(a.rows.map(r => [String(r[k]), r])), B = new Map(b.rows.map(r => [String(r[k]), r])), changed = [];
-  const fields = a.fields.filter(f => f.code !== k && b.fields.some(x => x.code === f.code));
+/** two documents by key (or connecting fields): { changed: [{ key, field, a, b }], added (in b only), removed (in a only), rows }; opts.fields (a Set) limits the compared fields */
+export function compareDocs(a, b, opts = {}) {
+  const kf = pairBy(a, b);
+  const A = new Map(a.rows.map(r => [rowKey(kf, r), r])), B = new Map(b.rows.map(r => [rowKey(kf, r), r])), changed = [];
+  const fields = a.fields.filter(f => !kf.includes(f.code) && b.fields.some(x => x.code === f.code) && (!opts.fields || opts.fields.has(f.code)));
   for (const [key, ra] of A) { const rb = B.get(key); if (!rb) continue; for (const f of fields) if (String(ra[f.code] ?? '') !== String(rb[f.code] ?? '')) changed.push({ key, field: f.code, a: ra[f.code], b: rb[f.code] }); }
   return { changed, added: [...B.keys()].filter(x => !A.has(x)), removed: [...A.keys()].filter(x => !B.has(x)), rows: new Set(changed.map(c => c.key)).size };
 }
-/** DOCMERGEDOC: b into a by key. opts = { newRow, newCol, existRowExistCol } (all on by default; existRowExistCol = overwrite) */
+/** DOCMERGEDOC: b into a by key. opts = { newRow, newCol, existRowExistCol (overwrite), existRowNewCol (fill a column the merge added), fields (a Set: the fields of b that move) }, all on by default */
 export function mergeDocs(a, b, opts = {}) {
-  const o = { newRow: true, newCol: true, existRowExistCol: true, ...opts }, k = a.key || b.key; if (!k) throw new Error('set a key field first');
-  let d = a; const added = { rows: 0, cols: 0, cells: 0 };
-  if (o.newCol) for (const f of b.fields) if (!d.fields.some(x => x.code === f.code)) { d = addField(d, f.code, f.name, f.type); added.cols++; }
-  const idx = new Map(d.rows.map((r, i) => [String(r[k]), i])), rows = d.rows.map(r => ({ ...r }));
+  const o = { newRow: true, newCol: true, existRowExistCol: true, existRowNewCol: true, fields: null, ...opts }, kf = pairBy(a, b), moves = (c) => kf.includes(c) || !o.fields || o.fields.has(c);
+  let d = a; const added = { rows: 0, cols: 0, cells: 0 }, fresh = new Set();
+  if (o.newCol) for (const f of b.fields) if (!d.fields.some(x => x.code === f.code) && moves(f.code)) { d = addField(d, f.code, f.name, f.type); fresh.add(f.code); added.cols++; }
+  const idx = new Map(d.rows.map((r, i) => [rowKey(kf, r), i])), rows = d.rows.map(r => ({ ...r }));
   for (const rb of b.rows) {
-    const key = String(rb[k]), at = idx.get(key);
-    if (at == null) { if (o.newRow) { rows.push({ ...Object.fromEntries(d.fields.map(f => [f.code, ''])), ...Object.fromEntries(Object.entries(rb).filter(([c]) => d.fields.some(f => f.code === c))) }); added.rows++; } continue; }
-    for (const f of d.fields) { if (f.code === k || rb[f.code] === undefined) continue; if (rows[at][f.code] === '' || o.existRowExistCol) if (String(rows[at][f.code]) !== String(rb[f.code])) { rows[at][f.code] = rb[f.code]; added.cells++; } }
+    const key = rowKey(kf, rb), at = idx.get(key);
+    if (at == null) { if (o.newRow) { rows.push({ ...Object.fromEntries(d.fields.map(f => [f.code, ''])), ...Object.fromEntries(Object.entries(rb).filter(([c]) => d.fields.some(f => f.code === c) && moves(c))) }); added.rows++; } continue; }
+    for (const f of d.fields) { if (kf.includes(f.code) || rb[f.code] === undefined || !moves(f.code)) continue; if (fresh.has(f.code) ? o.existRowNewCol : o.existRowExistCol) if (String(rows[at][f.code]) !== String(rb[f.code])) { rows[at][f.code] = rb[f.code]; added.cells++; } }
   }
   return { doc: { ...d, rows }, added };
+}
+/** DOCADDCOLUMNDOC: columns of b added to a under new codes, filled by the pairing key. cols = [{ code, name, newCode }] */
+export function addColumnsFrom(a, b, cols) {
+  const kf = pairBy(a, b), src = new Map(b.rows.map(r => [rowKey(kf, r), r])); let d = a;
+  for (const c of cols) {
+    const f = b.fields.find(x => x.code === up(c.code)); if (!f) throw new Error('the other document has no field ' + up(c.code));
+    d = addField(d, c.newCode, c.name || f.name, f.type);
+  }
+  const rows = d.rows.map(r => { const rb = src.get(rowKey(kf, r)); return rb ? { ...r, ...Object.fromEntries(cols.map(c => [up(c.newCode), rb[up(c.code)] ?? ''])) } : r; });
+  return { ...d, rows };
 }
 
 // ---------------------------------------------------------------- apply to the activity table
 const TARGETS = { ID: null, NAME: 'name', WBS: 'wbs', DUR: 'dur', NEWDUR: 'dur', DURATION: 'dur' };
 /** preview: one proposal per visible row and mapped field: [{ id, field ('name' | 'wbs' | 'dur'), code, before, after, decision: 'accept' | 'skip' }] */
-export function applyPreview(project, doc, { map = null, only = null } = {}) {
+export function applyPreview(project, doc, { map = null, only = null, fields = null } = {}) {
   const k = doc.key; if (!k) throw new Error('set a key field first');
   const byId = new Map(project.activities.map(a => [a.id, a])), out = [], skipped = [];
-  const m = map || Object.fromEntries(doc.fields.filter(f => f.code !== k && TARGETS[f.code]).map(f => [f.code, TARGETS[f.code]]));
+  const m = map || Object.fromEntries(doc.fields.filter(f => f.code !== k && TARGETS[f.code] && (!fields || fields.has(f.code))).map(f => [f.code, TARGETS[f.code]]));
   for (const i of visibleRows(doc)) {
     const r = doc.rows[i], a = byId.get(String(r[k])); if (!a) { skipped.push(String(r[k])); continue; }
     for (const [code, field] of Object.entries(m)) {
