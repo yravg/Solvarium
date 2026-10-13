@@ -55,6 +55,18 @@ const S = {
   // E-05 login gate: the dialog on opening a project with users, the summary row and the status-bar item (read at project open, so eager)
   'ws.login.title': ['Sign in to {name}', 'Masuk ke {name}'], 'ws.login.note': ['This project has users. Sign in to open it. Your access rights apply from the moment you sign in.', 'Proyek ini punya pengguna. Masuk untuk membukanya. Hak akses Anda berlaku sejak Anda masuk.'],
   'ws.login.user': ['User', 'Pengguna'], 'ws.login.pass': ['Passphrase', 'Frasa sandi'], 'ws.login.nopass': ['Users have no passphrase today. The field only appears when an Admin has set one for that user.', 'Pengguna belum punya frasa sandi. Kolom ini baru muncul bila Admin menetapkannya untuk pengguna itu.'],
+  'ws.login.mode': ['Sign in with', 'Masuk dengan'], 'ws.login.mode_device': ['Device gate', 'Gerbang perangkat'], 'ws.login.mode_server': ['Server accounts', 'Akun server'], // E-05
+  'ws.login.mode_help_device': ["Pick your name from this project's users (a passphrase if an Admin set one). Checked on this device only.", 'Pilih nama Anda dari pengguna proyek ini (frasa sandi bila Admin menetapkannya). Hanya diperiksa di perangkat ini.'],
+  'ws.login.mode_help_server': ['Use the e-mail and password of your account on the server. The e-mail must belong to a user of this project, whose rights then apply.', 'Pakai e-mail dan kata sandi akun Anda di server. E-mail harus milik pengguna proyek ini, yang haknya berlaku.'],
+  'ws.login.mode_rec': ['Recommended: Server accounts when a server is configured, otherwise the device gate.', 'Disarankan: Akun server bila server dikonfigurasi, jika tidak gerbang perangkat.'],
+  'ws.login.mode_rec_srv': ['Recommended: Server accounts (a server answers here).', 'Disarankan: Akun server (ada server yang menjawab di sini).'],
+  'ws.login.email': ['E-mail', 'E-mail'], 'ws.login.spass': ['Password', 'Kata sandi'],
+  'ws.login.server': ['The server checks your password. Your rights come from the users of this project.', 'Server memeriksa kata sandi Anda. Hak Anda berasal dari pengguna proyek ini.'],
+  'ws.login.e_noserver': ['No server answers here. Switch to the device gate.', 'Tidak ada server yang menjawab di sini. Pindah ke gerbang perangkat.'],
+  'ws.login.e_sempty': ['Enter the e-mail and the password of your server account.', 'Masukkan e-mail dan kata sandi akun server Anda.'],
+  'ws.login.e_spass': ['The server did not accept that e-mail and password.', 'Server tidak menerima e-mail dan kata sandi itu.'],
+  'ws.login.e_snot': ['{name} is not a user of {proj}. Ask an Admin to add this e-mail.', '{name} bukan pengguna {proj}. Minta Admin menambahkan e-mail ini.'],
+  'ws.login.e_sdown': ['The server could not be reached: {text}', 'Server tidak dapat dihubungi: {text}'],
   'ws.login.local': ['This sign-in works on this device only. The project file still holds its data. A hosted organisation signs in on the server.', 'Masuk ini hanya berlaku di perangkat ini. Berkas proyek tetap menyimpan datanya. Organisasi hosting masuk di server.'],
   'ws.login.e_pass': ['That passphrase does not match {name}. Try again, or ask an Admin to reset it.', 'Frasa sandi itu tidak cocok dengan {name}. Coba lagi, atau minta Admin menyetel ulang.'], 'ws.login.e_empty': ['Enter the passphrase of {name}.', 'Masukkan frasa sandi {name}.'],
   'ws.login.e_noaccess': ['{name} has no access to {proj}. Ask an Admin.', '{name} tidak punya akses ke {proj}. Tanyakan ke Admin.'], 'ws.login.e_nouser': ['That user is not in this organisation.', 'Pengguna itu tidak ada di organisasi ini.'],

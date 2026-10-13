@@ -7,7 +7,14 @@
 // the four field-group levels shown after sign-in are the highest the user holds on any node of the project; user role -> app role: admin owner, planner editor,
 // approver approver, viewer viewer. Spider's own login dialog is not documented.
 import { GROUPS, levelOf, visibleNodes } from './access.js';
+import { readAccount, login, signOut } from '../../projects/account.js';
+import { bestEffort } from '../../util/safe.js';
 
+// Two ways to sign in, a switch in the dialog kept per device (prefs F74 'gateMode'): 'device' (default, everything above) or 'server' (the e-mail and password of an
+// account on the server, checked by /api/auth/login; the e-mail must be a user of the project's organisation, whose rights then apply). Recommended: 'server' where a
+// server is configured, else 'device'. ASSUMED: users are matched to server accounts by e-mail; a server account that is not listed is signed out again at once.
+export const GATE_MODES = ['device', 'server'];
+export const cleanMode = (m) => (GATE_MODES.includes(m) ? m : 'device');
 export const MIN_PASS = 8, ITER = 150000;
 export const APP_ROLE = { admin: 'owner', planner: 'editor', approver: 'approver', viewer: 'viewer' };
 const LV = ['none', 'read', 'write'];
@@ -56,6 +63,23 @@ export async function signIn(org, userId, pass, nodes) {
     if (!String(pass || '')) return { ok: false, code: 'empty', name: u.name };
     if (!(await checkPass(u.pass, pass))) return { ok: false, code: 'pass', name: u.name };
   }
+  return { ok: true, user: u };
+}
+
+/** does a server with accounts answer here? (false on the dev server, the single file and offline) */
+export async function serverAvailable(fetchImpl = globalThis.fetch) { return (await readAccount({ fetchImpl })).state !== 'none'; }
+/** server mode: -> { ok: true, user } | { ok: false, code: 'sempty' | 'spass' | 'sdown' | 'snot' | 'noaccess', name, text? }; the server checks the password, the organisation decides the rights */
+export async function signInServer(org, email, pass, nodes, fetchImpl = globalThis.fetch) {
+  const mail = String(email || '').trim().toLowerCase();
+  if (!mail || !String(pass || '')) return { ok: false, code: 'sempty', name: mail };
+  try { await login(mail, String(pass), fetchImpl); } catch (e) {
+    const text = String((e && e.message) || e);
+    return /^wrong email or password/i.test(text) ? { ok: false, code: 'spass', name: mail } : { ok: false, code: 'sdown', name: mail, text };
+  }
+  const u = org.users.find(x => String(x.email || '').trim().toLowerCase() === mail);
+  const refuse = async (r) => { try { await signOut(fetchImpl); } catch (e) { bestEffort('login gate: could not end the server session of a refused account')(e); } return r; };
+  if (!u) return refuse({ ok: false, code: 'snot', name: mail });
+  if (nodes.length && !visibleNodes(org, u.id, nodes).length) return refuse({ ok: false, code: 'noaccess', name: u.name });
   return { ok: true, user: u };
 }
 
