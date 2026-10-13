@@ -354,6 +354,7 @@ function LastBackward({ dg, t, fmt }) {
         <span className="c4-mono" data-testid="f19-lb-mode">{t('ws.opts.lb_mode', { dir, type, target: b.targetDay == null ? '—' : fmt(b.targetDay - 1) })}</span>
         <span>{t('ws.opts.lb_fin')} <b data-testid="f19-lb-fin">{fmt(Math.max(0, b.calcFinish - 1))}</b></span>
         {b.margin != null ? <Chip kind={b.margin >= 0 ? 'good' : 'bad'} testid="f19-lb-margin">{t('ws.opts.lb_margin', { sign: b.margin >= 0 ? '+' : '−', n: Math.abs(b.margin) })}</Chip> : null}
+        <Btn kind="link" onClick={() => { const el = document.querySelector('[data-testid="f19-dg"]'); if (el) el.scrollIntoView({ block: 'nearest' }); }} data-testid="f19-lb-open">{t('ws.opts.lb_open')}</Btn>
       </div>
     </Sec>
   );
