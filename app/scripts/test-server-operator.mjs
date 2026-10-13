@@ -51,6 +51,6 @@ try {
   ok(rows.map(r => r.subject).join() === 'record list,record list,project/p1', 'each row names what was read');
   let refused = false; try { await db.run('UPDATE audit_log SET message = ? WHERE action = ?', 'x', 'operator-access'); } catch { refused = true; }
   ok(refused, 'the rows cannot be edited afterwards, even from SQL');
-} finally { srv.close(); }
+} finally { srv.close(); await db.close(); }
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
-process.exit(fails ? 1 : 0);
+process.exitCode = fails ? 1 : 0; // no process.exit: leaving while the database worker closes aborts libuv on Windows (UV_HANDLE_CLOSING)
