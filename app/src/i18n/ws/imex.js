@@ -28,6 +28,10 @@ const S = {
   'ws.imx.dd_bins': ['Bins', 'Wadah'], 'ws.imx.dd_cum': ['Cumulative line', 'Garis kumulatif'], 'ws.imx.dd_marks': ['Percentile markers', 'Penanda persentil'],
   'ws.imx.dd_copy': ['Copy as table', 'Salin sebagai tabel'], 'ws.imx.dd_png': ['Export PNG', 'Ekspor PNG'], 'ws.imx.dd_copied': ['Table copied', 'Tabel disalin'],
   'ws.imx.dd_copy_fail': ['The clipboard is not available here', 'Papan klip tidak tersedia di sini'], 'ws.imx.dd_png_fail': ['The picture could not be drawn', 'Gambar tidak dapat dibuat'],
+  'ws.imx.tip_transfer': ['Write one run (CPM, levelled plan or Monte Carlo) as a row of the results statistics', 'Tulis satu hasil (CPM, rencana diratakan atau Monte Carlo) sebagai baris statistik hasil'],
+  'ws.imx.tip_replace': ['Replace the row that has this label', 'Ganti baris yang memakai label ini'], 'ws.imx.tip_go': ['Add the row to the results statistics of this project', 'Tambahkan baris ke statistik hasil proyek ini'],
+  'ws.imx.tip_cancel': ['Close without writing anything', 'Tutup tanpa menulis apa pun'], 'ws.imx.tip_open_stats': ['Close the dialog and read the statistics table', 'Tutup dialog dan baca tabel statistik'],
+  'ws.imx.tip_dd_copy': ['Copy the percentile rows and the bins as tab separated text', 'Salin baris persentil dan wadah sebagai teks dipisah tab'], 'ws.imx.tip_dd_png': ['Download the chart as a picture', 'Unduh grafik sebagai gambar'],
   'ws.imx.dd_pct': ['Percentile', 'Persentil'], 'ws.imx.dd_vs': ['vs plan', 'terhadap rencana'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

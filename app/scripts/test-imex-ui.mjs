@@ -72,6 +72,18 @@ try {
   await pg.click(T('f66-dist-png'));
   const file = await dl.catch(() => null);
   ok(!!file && /^mc-distribution-.*\.png$/.test(file.suggestedFilename()), 'Export PNG downloads a picture', file && file.suggestedFilename());
+
+  console.log('I-07 Sample datasets');
+  await openWin('F42');
+  await pg.click(T('tab-gallery'));
+  await pg.waitForSelector(T('f42-gallery'));
+  for (const [id, n, name] of [['ctl', 4, /^sample-ctl-m1.json$/], ['sdpm', 1, /^sample-sdpm.json$/], ['finmat', 1, /^sample-finmat.json$/]]) {
+    ok(await pg.isVisible(T('f42-sample-dl-' + id)), 'the ' + id + ' card has a Download sample button');
+    const names = []; const on = (d) => names.push(d.suggestedFilename()); pg.on('download', on);
+    await pg.click(T('f42-sample-dl-' + id)); await pg.waitForTimeout(600); pg.off('download', on);
+    ok(names.length === n && name.test(names[0]), id + ': ' + n + ' file(s) downloaded', names.join());
+  }
+  ok(/stand-in|Stand-in/.test(await text('f42-sample-finmat')), 'the FinMat card says it is a stand-in', await text('f42-sample-finmat'));
 } catch (e) {
   console.log('  ✗ ' + (e && e.message ? e.message.split('\n')[0] : e)); fails++;
 }

@@ -20,7 +20,7 @@ const load = (key, i = 0) => spiderToProject(JSON.parse(S.SAMPLES[key].files()[i
 const an = (key, i = 0) => spiderAnalysis(load(key, i));
 
 // every workflow without a House A fixture has a sample; the sample key exists; deterministic bytes
-eq(Object.keys(S.SAMPLE_OF), ['u1', 'u3', 'u4', 'u5', 'u6', 'u7', 'u11', 'batch', 'tsv'], 'nine workflows get a sample');
+eq(Object.keys(S.SAMPLE_OF), ['u1', 'u3', 'u4', 'u5', 'u6', 'u7', 'u11', 'batch', 'tsv', 'ctl', 'sdpm', 'finmat'], 'twelve workflows get a sample (ctl, sdpm, finmat: I-07, test:imex)');
 for (const [id, key] of Object.entries(S.SAMPLE_OF)) {
   ok(S.SAMPLES[key], id + ' -> ' + key);
   const a = S.SAMPLES[key].files(), b = S.SAMPLES[key].files();
@@ -52,8 +52,8 @@ eq(S.SAMPLES.upd.files().map(f => JSON.parse(f.text).project.Code), ['SAMPLE-PRO
 }
 
 // the gallery: nine workflows have a sample; EN + ID labels for the download buttons
-eq(TU.WORKFLOWS.filter(w => w.sample).map(w => w.id), ['u1', 'u3', 'u4', 'u5', 'u6', 'u7', 'u11', 'batch', 'tsv'], 'workflows with a sample');
-eq(TU.WORKFLOWS.filter(w => w.fixture || w.sample).length, 11, 'cf1, lvl and nine samples; ctl, sdpm and finmat have none');
+eq(TU.WORKFLOWS.filter(w => w.sample).map(w => w.id), ['u1', 'u3', 'u4', 'u5', 'u6', 'u7', 'ctl', 'u11', 'sdpm', 'finmat', 'batch', 'tsv'], 'workflows with a sample');
+eq(TU.WORKFLOWS.filter(w => w.fixture || w.sample).length, 14, 'cf1, lvl and twelve samples: every workflow has one');
 for (const k of ['sample_dl', 'sample_hint', 'tip_sample', 'sample_chip']) ok(c01.en['ws.f42.' + k] && c01.id['ws.f42.' + k] && c01.en['ws.f42.' + k] !== c01.id['ws.f42.' + k], 'EN + ID ws.f42.' + k);
 for (const key of Object.keys(S.SAMPLES)) ok(c01.en['ws.f42.sample_' + key] && c01.id['ws.f42.sample_' + key], 'label for sample ' + key);
 console.log(`sample sets: ${n} checks passed`);
