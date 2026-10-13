@@ -442,7 +442,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     const M = { ...L, cumulative: true, sup }; flow(M); return M;
   }).filter(Boolean), drawn = lims.map(() => []), taken = lims.map(() => 0), limitWarnings = [], limLinks = [], atSupply = new Map();
   // ASSUMED: the 0-day material reason of a Fix consumer that starts at its stock is absent while a cost limit (Object / Cost component) is active: COMBO02 resmatcost + resmatcostcomp A none, material-only runs name it
-  const fundingOn = lims.some(L => L.strict || /^(Object|Cost component)/.test(L.label || ''));
+  const isFund = (L) => L.strict || /^(Object|Cost component)/.test(L.label || ''), fundingOn = lims.some(isFund);
   const leadOf = (L, code) => (L.lead && L.lead[code] > 0 ? Math.round(L.lead[code] / net.unit) : 0);
   // skip: limits already reported open for this activity (never replenished): the others still hold it back
   const limitJump = (code, w, c, skip) => {
@@ -457,7 +457,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
         if (sum + a > p.cap + 1e-9) { const sup = drawn[k].reduce((m, d) => (d.a < 0 && d.s > st && d.s < m ? d.s : m), p.to); if (next == null || sup < next) next = sup; } // a supplier already placed that finishes later also ends the wait
       }
       // ASSUMED (Spider does not document it): a strict cumulative limit (L.strict, the funding kind) whose violated period is the last one never lets the activity fit; flagged `short`, the start is not jumped past every period (that would silently start it unconstrained years later). A material stock (not strict) keeps the jump past the last delivery
-      if (next != null) return { next, id: L.id, k, label: L.label, lead: ld, ...(L.strict || /^(Object|Cost component)/.test(L.label || '') ? { fund: true } : {}), ...(L.cumulative && L.strict && next >= Math.max(...L.periods.map(p => p.to)) ? { short: true } : {}) };
+      if (next != null) return { next, id: L.id, k, label: L.label, lead: ld, ...(isFund(L) ? { fund: true } : {}), ...(L.cumulative && L.strict && next >= Math.max(...L.periods.map(p => p.to)) ? { short: true } : {}) };
     }
     return null;
   };
@@ -608,7 +608,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
         // hidden dependency supplier -> consumer for the resource-constrained float (probes COST02, MAT05): FIFO, the lag is the lead when the start is before the supply;
         // a producer with a duration supplies at its start (start-to-start, probe MAT03: the consumer does not wait for its finish)
         // ASSUMED (probes COMBO02 rescost / resmatcost / resmatcostcomp vs MAT04): a cost limit (fund) binds only the supply under the START of the draw, its lag is at most the Fix lead; a material binds every supply the draw overlaps
-        if (L.ev) { const d0 = taken[k], fund = L.strict || /^(Object|Cost component)/.test(L.label || ''); taken[k] += a; for (const e of L.ev) if ((fund ? e.from <= d0 && d0 < e.to : e.from < taken[k] && e.to > d0) && limIx.has(e.code) && limIx.get(e.code) !== i) { if (leadOf(L, t.code) && e.time >= start && durOf(limIx.get(e.code)) === 0 && !atSupply.has(i) && !fundingOn) atSupply.set(i, L); limLinks.push({ from: limIx.get(e.code), to: i, type: durOf(limIx.get(e.code)) > 0 ? 'SS' : 'FS', lag: fund ? Math.max(-leadOf(L, t.code), Math.min(0, c.idx(start) - c.idx(e.time))) : Math.min(0, c.idx(start) - c.idx(e.time)), cal: net.options.projCal, limit: L.id }); } }
+        if (L.ev) { const d0 = taken[k], fund = isFund(L); taken[k] += a; for (const e of L.ev) if ((fund ? e.from <= d0 && d0 < e.to : e.from < taken[k] && e.to > d0) && limIx.has(e.code) && limIx.get(e.code) !== i) { if (leadOf(L, t.code) && e.time >= start && durOf(limIx.get(e.code)) === 0 && !atSupply.has(i) && !fundingOn) atSupply.set(i, L); limLinks.push({ from: limIx.get(e.code), to: i, type: durOf(limIx.get(e.code)) > 0 ? 'SS' : 'FS', lag: fund ? Math.max(-leadOf(L, t.code), Math.min(0, c.idx(start) - c.idx(e.time))) : Math.min(0, c.idx(start) - c.idx(e.time)), cal: net.options.projCal, limit: L.id }); } }
       });
       const sg = stg ? stageSegs(c, w, dd, stg) : null, segs = sg ? sg.segs : segmentsOf(c, start, dd);
       if (sg) { start = segs[0][0]; finish = segs[segs.length - 1][1]; pieces[i] = segs; interruptions[i] = sg.gaps; }
