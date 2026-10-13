@@ -6,6 +6,7 @@ import { makeCtx } from './ctx.js';
 import { levelledForApp } from '../../analysis/parity/spiderLevel.js';
 import { spendReport, COMMON_FIELDS, PERIODS } from './spendReport.js';
 import { sessionHandlers, putDoc } from './cmdRegBSession.js';
+import { structHandlers } from './cmdRegBStruct.js';
 
 const yn = (fail, k, v) => { if (!/^[YN]$/i.test(String(v))) fail(k + ' must be Y or N, not "' + v + '"'); return /^Y/i.test(String(v)); };
 
@@ -61,6 +62,7 @@ export function regBHandlers(a) {
   };
   return {
     ...sessionHandlers(a),
+    ...structHandlers(a),
     PROJSETSPENDREPRESET: () => { S.spend = fresh(); return {}; },
     PROJSETSPENDREP: setSpend,
     PROJSETSPENDREPMATALL: () => { sp().mats = matsOf(); return {}; },
