@@ -125,7 +125,7 @@ if (run('F48')) {
   await click(pg, 'f48-book-STD-PROD');
   await click(pg, 'f48-attach');
   const bks = await app(pg, () => JSON.parse(localStorage.getItem('airl.ws.F48.books')));
-  ok(bks.length === 6 && bks.find(b => b.code === 'STD-PROD').attached.length === 1, 'six books stored, STD-PROD attached to this project');
+  ok(bks.length === 10 && bks.find(b => b.code === 'STD-PROD').attached.length === 1, 'ten standard books stored (audit2 added script, filter, formula, report), STD-PROD attached to this project');
   await click(pg, 'f48-row-add'); await fill(pg, 'f48-key-3', 'bad key');
   ok(await has(pg, 'f48-book-problems') && await pg.locator(sel('f48-bump')).isDisabled(), 'a bad key shows the problem and blocks a new version');
   await fill(pg, 'f48-key-3', 'zem_ex'); await fill(pg, 'f48-val-3', 5);
