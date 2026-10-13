@@ -379,5 +379,20 @@ await t('A-05 the window is wired and its strings exist in en and id', () => {
   eq(['ws.uiam.hotkeys', 'ws.uiam.api', 'ws.uiam.news', 'ws.uiam.support'].filter(k => I.tr(k) === k), [], 'the four menu labels resolve in the bundled shell table');
 });
 
+// ---------------------------------------------------------------- fin-a11y A-01 residue
+await t('A-01 the Gantt table text colours: every legacy hex reads AA on the table fill and on the selected row, in any theme (a token)', () => {
+  const light = tok(rootOf(), 'card-2'), panel = tok(rootOf(), 'panel');
+  const legacy = ['#8A8264', '#9A9A92', '#B3A88C', '#D9482B', '#B4451F'];
+  ok(typeof AY.aaInk === 'function', 'aaInk exists');
+  for (const c of legacy) {
+    const out = AY.aaInk(c), m = /^var\(--([a-z-]+)\)$/.exec(out);
+    ok(!!m, c + ' -> ' + out + ' (a theme token, not a hex)');
+    if (m) ok(AY.ratio(tok(rootOf(), m[1]), panel) >= 4.5 && AY.ratio(tok(rootOf(), m[1]), light) >= 4.5, c + ' -> ' + m[1] + ' is AA on panel and on the selected row');
+  }
+  eq(AY.aaInk('#3E4B41'), '#3E4B41', 'a colour that already passes is kept'); eq(AY.aaInk(undefined), undefined, 'undefined stays');
+  const gt = read('../src/views/GanttTab.jsx');
+  eq(['r.changeColor', 'r.idColor', 'r.nameColor', 'r.tfColor', 'cell ? cell.color', 'cell && cell.color'].filter(f => !gt.includes('aaInk(' + f)), [], 'the Gantt table cells route their text colour through aaInk');
+});
+
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);

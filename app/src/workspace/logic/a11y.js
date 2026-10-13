@@ -167,6 +167,10 @@ export const scalePx = (n, scale) => Math.round(n * scale / 100) / (scale / 100)
 /** The page's minimum width (App root minWidth); under it the page scrolls sideways. */
 export const MIN_WIDTH = 1340;
 
+/** A-01: the hard-coded text colours of the Gantt table (data inks that read 2.1 to 4.0 on the cream fill) as the theme token that is AA on every surface; any other colour is kept. */
+const AA_INK = Object.freeze({ '#8A8264': 'var(--muted)', '#9A9A92': 'var(--muted)', '#B3A88C': 'var(--muted)', '#D9482B': 'var(--bad-ink)', '#B4451F': 'var(--bad-ink)' });
+export const aaInk = (c) => (typeof c === 'string' && AA_INK[c.toUpperCase()]) || c;
+
 /** the defaults of the F56 window (Reset to defaults) and which of a set of values differ from them */
 export const DEFAULTS = Object.freeze({ theme: 'light', critStyle: 'colour', aa: true, motion: 'auto', scale: 100 });
 export const changedFrom = (v) => Object.keys(DEFAULTS).filter(k => k in (v || {}) && v[k] !== DEFAULTS[k]);
