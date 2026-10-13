@@ -56,6 +56,13 @@ console.log('L-02 restore radios and unknown saved value; L-03 Without calculati
   await open(pg, 'F19', '.c4');
   ok(await ev(pg, () => ['all', 'exceptInProgress', 'inProgress', 'none'].every(m => !!document.querySelector('[data-testid="f19-restore-' + m + '"]'))), 'four restore radios in the group');
   ok(!(await vis(pg, '[data-testid="f19-restore-unknown"]')), 'no note for a valid value');
+  // "Affects now": a started activity behind an unfinished FS predecessor is one broken link, counted for the chosen restore
+  ok(/Affects now: 0 \(None\)/.test(await txt(pg, '[data-testid="f19-restore-affects"]')), 'None: Affects now 0');
+  await ev(pg, () => { const a = window.__wsApp, b = a.project.activities.find(x => (x.preds || []).some(p => (p.type || 'FS') === 'FS')); a.project = { ...a.project, activities: a.project.activities.map(x => (x === b ? { ...x, status: 'Active' } : { ...x, status: x.status === 'Complete' ? 'NotStart' : x.status })) }; a.setState({ _l02a: Date.now() }); });
+  await pg.click('[data-testid="f19-restore-all"]');
+  ok(/Affects now: [1-9]\d* broken links on [1-9]\d* activities \([1-9]\d* in progress, 0 completed\)/.test(await txt(pg, '[data-testid="f19-restore-affects"]')), 'All: the count follows the plan: ' + (await txt(pg, '[data-testid="f19-restore-affects"]')));
+  await pg.click('[data-testid="f19-restore-exceptInProgress"]');
+  ok(/Affects now: 0 broken links/.test(await txt(pg, '[data-testid="f19-restore-affects"]')), 'Except in-progress: none of them (the started one is in progress)');
   await ev(pg, () => { const a = window.__wsApp; a.project.ext = { ...(a.project.ext || {}), F19: { restoreBroken: 'later' } }; a.setState({ _l02: Date.now() }); });
   await pg.waitForSelector('[data-testid="f19-restore-unknown"]', { timeout: 5000 });
   ok(/later/.test(await txt(pg, '[data-testid="f19-restore-unknown"]')), 'a saved value outside the four: one-line note names it');

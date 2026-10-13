@@ -15,6 +15,7 @@ import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { normalizeLimits } from './limitUse.js';
 import { mostLikelyOf, setMostLikely } from './switches.js';
+import { findOutOfSequence } from '../../analysis/quality/integrity.js';
 export { normalizeLimits };
 
 export const CALC_DEFAULTS = Object.freeze({
@@ -34,6 +35,15 @@ export const CALC_SUPPORT = {
 export const RESTORE_MODES = [{ v: 'all', key: 'ws.links.r_all' }, { v: 'exceptInProgress', key: 'ws.links.r_except' }, { v: 'inProgress', key: 'ws.opts.r_prog' }, { v: 'none', key: 'ws.opts.r_none' }];
 /** L-02: the saved restoreBroken value when it is not one of the four (the window shows None and Apply writes 'none'), else null */
 export const restoreUnknown = (rec) => { const v = rec && rec.restoreBroken; return v == null || RESTORE_MODES.some(m => m.v === v) ? null : String(v); };
+/** L-02: how many broken links a restore choice touches on the plan now. ASSUMED (no Spider text): a broken link is an out-of-sequence one (findOutOfSequence: the successor started while an FS predecessor is unfinished
+ *  or an SS predecessor unstarted); 'inProgress' = those on activities in progress, 'exceptInProgress' = those on the others (completed), 'all' = both. -> { links, onProgress, onOther, acts } */
+export function restoreAffects(project, mode) {
+  const by = new Map(((project && project.activities) || []).map(a => [a.id, a]));
+  const keep = mode === 'all' ? () => true : mode === 'inProgress' ? (a) => a.status !== 'Complete' : mode === 'exceptInProgress' ? (a) => a.status === 'Complete' : () => false;
+  const hit = (project ? findOutOfSequence(project) : []).filter(l => keep(by.get(l.to)));
+  const onOther = hit.filter(l => by.get(l.to).status === 'Complete').length;
+  return { links: hit.length, onProgress: hit.length - onOther, onOther, acts: new Set(hit.map(l => l.to)).size };
+}
 const pick = (v, allowed, d) => (allowed.includes(v) ? v : d);
 const localDateTime = (v) => { // a real wall-clock instant 'YYYY-MM-DDTHH:mm' (the F19 target finish), else null
   const ms = typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? Date.parse(v + ':00Z') : NaN;

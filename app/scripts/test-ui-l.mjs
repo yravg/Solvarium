@@ -1,7 +1,7 @@
 // Pure logic behind the levelling / calculation UI boards L-01..L-13 (mock solvarium-ui-mock-levelling-calc). No DOM, synthetic data only.
 // Usage: node scripts/test-ui-l.mjs
 import { loadKit } from './agent-harness.mjs';
-import { restoreUnknown } from '../src/workspace/logic/calcOptions.js';
+import { restoreUnknown, restoreAffects } from '../src/workspace/logic/calcOptions.js';
 import { targetCheck, backwardSummary, dayGridPlan } from '../src/workspace/logic/dayGridCalc.js';
 import { buildMenuBar } from '../src/workspace/logic/menuBar.js';
 import w1 from '../src/i18n/ws/w1.js';
@@ -65,7 +65,20 @@ await t('L-02 saved restoreBroken value that is not one of the four', () => {
   eq([restoreUnknown(null), restoreUnknown({}), restoreUnknown({ restoreBroken: 'all' }), restoreUnknown({ restoreBroken: 'none' })], [null, null, null, null], 'absent or valid: no note');
   eq(restoreUnknown({ restoreBroken: 'later' }), 'later', 'unknown value is returned for the note');
 });
-await t('L-02 / L-03 i18n', () => i18n(['ws.opts.restore_unknown', 'ws.opts.rv_nofloats_same'], 'L-02/03'));
+await t('L-02 Affects now: broken links (out of sequence) per restore choice', () => {
+  // ASSUMED: a broken link = the successor started while an FS predecessor is unfinished or an SS predecessor unstarted (findOutOfSequence); Restore touches those.
+  // P1 not started; P2 in progress; D complete. A (active): FS<-P1. B (active): SS<-P1 and FS<-P2. C (complete): FS<-P1. F (not started): FS<-P1, never broken.
+  const a = (id, status, preds = []) => ({ id, status, preds: preds.map(([pid, type]) => ({ id: pid, type })) });
+  const proj = { activities: [a('P1', 'NotStart'), a('P2', 'Active'), a('D', 'Complete'), a('A', 'Active', [['P1', 'FS']]), a('B', 'Active', [['P1', 'SS'], ['P2', 'FS']]), a('C', 'Complete', [['P1', 'FS']]), a('F', 'NotStart', [['P1', 'FS']])] };
+  const n = (mode) => restoreAffects(proj, mode);
+  eq(n('none'), { links: 0, onProgress: 0, onOther: 0, acts: 0 }, 'None touches nothing');
+  eq(n('inProgress'), { links: 3, onProgress: 3, onOther: 0, acts: 2 }, 'In-progress only: A, B (3 links on 2 activities)');
+  eq(n('exceptInProgress'), { links: 1, onProgress: 0, onOther: 1, acts: 1 }, 'Except in-progress: the completed C');
+  eq(n('all'), { links: 4, onProgress: 3, onOther: 1, acts: 3 }, 'All: every broken link');
+  eq(restoreAffects({ activities: [] }, 'all'), { links: 0, onProgress: 0, onOther: 0, acts: 0 }, 'no activities: zero');
+  eq(restoreAffects(null, 'all').links, 0, 'no project: zero');
+});
+await t('L-02 / L-03 i18n', () => i18n(['ws.opts.restore_unknown', 'ws.opts.rv_nofloats_same', 'ws.opts.restore_affects', 'ws.opts.restore_affects_none'], 'L-02/03'));
 
 await t('L-09 Calculation menu: four report entries after a separator, greyed with a reason when the window is missing', () => {
   const feat = (id) => ({ id, name: 'Name ' + id, category: 'plan', state: 'available', minRole: 'viewer' });
