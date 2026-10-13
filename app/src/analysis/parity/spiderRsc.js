@@ -314,6 +314,9 @@ export function solveSpiderRsc(net, model, opts = {}) {
   // progress (same rules as solveSpiderCpm): a Complete activity keeps its actuals and takes no logic; the remaining work of an Active one
   // starts at the data date and ignores its FS / SS predecessors
   for (const l of links) if (!isHam(l.from) && !isHam(l.to) && tasks[l.to].status !== 'Complete' && !(tasks[l.to].status === 'Active' && (l.type === 'FS' || l.type === 'SS'))) { pred[l.to].push(l); succ[l.from].push(l.to); }
+  // the FS / SS links an Active activity ignores (its actual start stands): with opts.parallel Spider still names the latest of them as the delay reason (1km_road.002 rsc_adv_alapstart pnd: Main link drl SS 50 % of volume, broken by the actual start)
+  const brokenIn = Array.from({ length: n }, () => []);
+  if (o.parallel) for (const l of links) if (!isHam(l.from) && !isHam(l.to) && tasks[l.to].status === 'Active' && (l.type === 'FS' || l.type === 'SS')) brokenIn[l.to].push(l);
   const startOf = (l) => (tasks[l.from].status === 'Active' && tasks[l.from].actStart != null && !l.fromRem ? tasks[l.from].actStart : S[l.from]); // what a SS / SF successor anchors on
   const teamCal = {}, teamKey = {}; // ASG-003: per task index the calendars of its used teams and the resulting effective calendar (filled before the placement loop)
   const calOf = (i) => cals[teamKey[i] || tasks[i].cal];
@@ -475,6 +478,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
       const v = l.type === 'FF' || l.type === 'SF' ? x - dd : x;
       if (v >= w) { w = v; drv = l; } // ASSUMED (d): a tie between logic links shows the last one in the table (RSC05); the pack cannot tell it from the highest predecessor code
     }
+    if (!drv && brokenIn[i].length) { let bx = -Infinity; for (const l of brokenIn[i]) { const x = c.idx(shift(l.type === 'FS' ? F[l.from] : startOf(l), l.lag, lagCal(l))); if (Number.isFinite(x) && x > bx) { bx = x; drv = l; } } }
     driver[i] = drv;
     return w;
   };
@@ -632,9 +636,10 @@ export function solveSpiderRsc(net, model, opts = {}) {
       // demand order): road stb names bld (1) over grd (2), road rds names bl1 (1) over trc (9)
       const same = blockers.filter(b => !!b.limit === !!blockers[0].limit), last = blockers[blockers.length - 1].fund ? blockers[blockers.length - 1] : same[same.length - 1]; // a funding limit that binds last names the delay (COMBO02 C: Cost component, ASSUMED);  the first jump decides what the activity waited for (COMBO01: a resource first, then the stock -> Resource), the last jump of that kind names it
       let named = last.conflicts.length ? last.conflicts[0] : { resource: last.resource, blocker: last.code };
-      for (const cf of last.conflicts) if (model.resources.get(cf.resource).capacity < model.resources.get(named.resource).capacity) named = cf;
+      // ASSUMED (1km_road.002, one sample each): in the MINPARALL Y runs (opts.parallel) the first failing resource in the demand order is named (rds: wrk, not bl1); the stored-settings list run names the scarcest (rds: bl1, trn: grd). No static rule fits both
+      for (const cf of o.parallel ? [] : last.conflicts) if (model.resources.get(cf.resource).capacity < model.resources.get(named.resource).capacity) named = cf;
       delay[i] = { kind: last.limit ? 'limit' : 'resource', resource: named.resource, resourceName: (model.resources.get(named.resource) || model.skills.get(named.resource) || {}).name || named.resource, blocker: named.blocker, blockers, from: logicStart[i], to: start, delayMs: start - logicStart[i], assignments: chosen, ...(blockers.some(b => b.short) ? { limitShort: true } : {}), ...(last.limit ? { limit: { id: last.resource, label: last.label } } : {}) };
-    } else if (atSupply.has(i) && start === logicStart[i]) { // a Fix consumer that starts when its stock arrives: Spider still names the material, 0 days (probes MAT05 B, COMBO01 A; assumed)
+    } else if (atSupply.has(i) && start === logicStart[i] && !o.optim) { // a Fix consumer that starts when its stock arrives: Spider still names the material, 0 days (probes MAT05 B, COMBO01 A; assumed). Not in an Optimization run: COMBO01 / COMBO02 optplus name nothing for A
       const L = atSupply.get(i); delay[i] = { kind: 'limit', resource: L.id, resourceName: L.id, blocker: null, blockers: [], from: logicStart[i], to: start, delayMs: 0, assignments: chosen, limit: { id: L.id, label: L.label } };
     } else if (dd > 0 || driver[i]) delay[i] = { kind: 'logic', driver: driver[i] ? { pred: tasks[driver[i].from].code, type: driver[i].type, lag: driver[i].lag } : null, assignments: chosen };
   }
