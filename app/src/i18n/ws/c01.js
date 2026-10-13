@@ -383,6 +383,24 @@ const S = {
   'ws.f01.volrem_plan': ['Equals plan until progress is entered.', 'Sama dengan rencana sampai progres diisi.'], 'ws.f01.volrem_progress': ['Follows Performance once progress is entered.', 'Mengikuti Kinerja setelah progres diisi.'],
   'ws.f01.volrem_novol': ['Disabled: Milestone and Trigger have no volume.', 'Nonaktif: Milestone dan Pemicu tidak punya volume.'],
   'ws.f01.risk_empty': ['No risk codes in this project. Add them in F23 Risks.', 'Tidak ada kode risiko di proyek ini. Tambahkan di F23 Risiko.'],
+  // T-06 Links page
+  'ws.f01.lt_fs': ['Finish-Start', 'Selesai-Mulai'], 'ws.f01.lt_ss': ['Start-Start', 'Mulai-Mulai'], 'ws.f01.lt_ff': ['Finish-Finish', 'Selesai-Selesai'], 'ws.f01.lt_sf': ['Start-Finish', 'Mulai-Selesai'],
+  'ws.f01.lk_activity': ['Activity', 'Aktivitas'], 'ws.f01.lk_left': ['Left', 'Sisa'], 'ws.f01.lk_unit_wd': ['Working days', 'Hari kerja'], 'ws.f01.lk_pick': ['Select link {id}', 'Pilih tautan {id}'], 'ws.f01.lk_goto': ['Go to {id}', 'Ke {id}'],
+  'ws.f01.lk_remove': ['Remove link', 'Hapus tautan'], 'ws.f01.lk_remove_why': ['Disabled: select a link first.', 'Nonaktif: pilih tautan dulu.'],
+  'ws.f01.lk_empty': ['{id} has no predecessors', '{id} tidak punya pendahulu'], 'ws.f01.lk_empty_hint': ['Add a link or draw one on the chart.', 'Tambah tautan atau gambar di bagan.'],
+  'ws.f01.lk_lag_err': ['Lag must be a number. Use a negative number for lead.', 'Jeda harus berupa angka bulat. Pakai angka negatif untuk lead.'],
+  'ws.f01.lk_computed': ['Type and lag edit here. Unit, calendar, condition, second lag, Left, Driving and State are read-only.', 'Tipe dan jeda disunting di sini. Satuan, kalender, kondisi, jeda kedua, Sisa, Penentu dan Status hanya baca.'],
+  'ws.f01.lk_new_cols': ['columns:', 'kolom:'],
+  // T-06 Additional, References, Calculated pages
+  'ws.f01.ad_hint': ['structures and interruptions', 'struktur dan interupsi'], 'ws.f01.ad_one_node': ['One node per structure. Choosing a node moves the activity; the old node loses it.', 'Satu simpul per struktur. Memilih simpul memindahkan aktivitas; simpul lama kehilangannya.'],
+  'ws.f01.ad_stage_vol': ['Volume', 'Volume'], 'ws.f01.ad_stage_lag': ['Lag after (days)', 'Jeda sesudah (hari)'], 'ws.f01.ad_stage_add': ['Add stage', 'Tambah tahap'],
+  'ws.f01.ad_stage_sum': ['Stages must add up to the plan volume ({v} {u}).', 'Tahap harus berjumlah volume rencana ({v} {u}).'],
+  'ws.f01.ref_hint': ['documents and other activities', 'dokumen dan aktivitas lain'], 'ws.f01.ref_list': ['References', 'Referensi'], 'ws.f01.ref_kind': ['Kind', 'Jenis'], 'ws.f01.ref_target': ['Target', 'Target'], 'ws.f01.ref_note': ['Note', 'Catatan'],
+  'ws.f01.ref_k_document': ['Document', 'Dokumen'], 'ws.f01.ref_k_activity': ['Activity', 'Aktivitas'], 'ws.f01.ref_empty': ['No references yet.', 'Belum ada referensi.'], 'ws.f01.ref_add': ['Add reference', 'Tambah referensi'],
+  'ws.f01.ref_open_hint': ['Document links open on Ctrl+Click.', 'Tautan dokumen terbuka dengan Ctrl+Klik.'], 'ws.f01.not_a_link': ['not a link', 'bukan tautan'],
+  'ws.f01.calc_ro': ['read-only, from the last solve', 'hanya baca, dari solusi terakhir'], 'ws.f01.calc_copy': ['Copy values', 'Salin nilai'], 'ws.f01.calc_copied': ['Copied', 'Tersalin'], 'ws.f01.calc_solved': ['solved', 'terhitung'],
+  'ws.f01.calc_nothing': ['Nothing here can be typed over.', 'Tidak ada yang bisa diketik di sini.'],
+  'ws.f01.calc_g_dates': ['Dates and float', 'Tanggal dan float'], 'ws.f01.calc_g_value': ['Value and risk', 'Nilai dan risiko'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }

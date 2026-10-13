@@ -59,8 +59,8 @@ ok(/RC/.test(ss) && /Hour/.test(ss) && /2 Hour · C24/.test(ss), 'B->C: calendar
 ok(/Always/.test(await T('[data-testid="f01-lk-cond-A-FS"]')), 'condition Always');
 ok(/Off the schedule/.test(await T('[data-testid="f01-lk-state-B-FF"]')), 'unused link listed as off the schedule');
 ok(/engine support off/.test(await T('[data-testid="f01-off-remainingLag"]')), 'remaining lag: engine support off');
-const drives = await pg.$$eval('[data-testid="f01-links-more"] tbody tr', rs => rs.map(r => r.children[3].textContent.trim()));
-ok(drives.includes('Yes'), 'a driving link marked Yes: ' + drives.join(','));
+const drives = await pg.$$eval('[data-testid^="f01-lk-drive-"]', rs => rs.map(r => r.textContent.trim()));
+ok(drives.some(d => /Yes/.test(d)), 'a driving link marked Yes: ' + drives.join(','));
 
 console.log('additional and references');
 await page('additional');
