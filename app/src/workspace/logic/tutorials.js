@@ -2,7 +2,7 @@
 // asserts at its last step (computed by the engine on the Riverside demo, compared with the asserted constants), the workflow gallery, the House A s1 walk (read from the
 // synthetic golden set), the FinMat import report and the six personas. Pure: the window supplies the engine, the project and the navigation.
 import { houseALike } from './goldenSet.js';
-import { SAMPLE_OF } from './sampleSets.js';
+import { SAMPLE_OF, isStandIn, STANDIN_MP } from './sampleSets.js';
 import { goldenReport, importCounts, EXPECT, fmtMs } from './acceptance.js';
 
 // ---- tutorial (SP-18-01)
@@ -81,9 +81,9 @@ export const MP_PARTS = [
 ];
 /** a loaded FinMat-shaped Spider JSON against the counts the PRD gives: activities, resources, assignments */
 export function finMatCheck(json) {
-  const c = importCounts(json), want = EXPECT.mp;
+  const c = importCounts(json), standIn = isStandIn(json), want = standIn ? STANDIN_MP : EXPECT.mp; // I-07: the sample stand-in is checked against its own counts
   const rows = [['activities', want.activities, c.activities], ['resources', want.resources, c.resources], ['assigns', want.assigns, c.assigns]].map(([k, e, a]) => ({ k, expected: e, actual: a, ok: e === a }));
-  return { rows, ok: rows.every(r => r.ok) };
+  return { rows, ok: rows.every(r => r.ok), standIn };
 }
 
 // ---- personas (SP-01-11): default tab and panels per role of the person; Viewer is bound to the viewer role

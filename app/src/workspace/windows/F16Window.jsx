@@ -5,6 +5,10 @@ import { analyze, loadImport, restoreAppState, MAP_FIELDS, errorCount, fileCheck
 import { saveLearned, loadLearned, exportLearned } from '../../io/xlsxAiMap.js';
 import { excelGrid, setHeaderTarget } from '../logic/importMapping.js';
 import { tieOpenEnds, repairProject } from '../logic/importRepair.js';
+import F16Text from './F16Text.jsx';
+import F16Msp, { MSP_DEFAULTS, mspOpts } from './F16Msp.jsx';
+import * as MM from '../logic/mspMatch.js';
+import { tipProps } from './c10kit.jsx';
 import { useT, Chip, Btn, Sec, Check, Kpi, Findings, DropZone, download } from './c07kit.jsx';
 
 const KIND_CHIP = { XER: 'good', P6XML: 'good', MSPXML: 'info', SPJ: 'warn', JSONT: 'warn', XLSX: 'info', TSV: 'warn', SM: 'na' };
@@ -20,6 +24,8 @@ export default function F16Window({ api }) {
   const [saved, setSaved] = React.useState(false);
   const [open, setOpen] = React.useState({});
   const [ack, setAck] = React.useState(false);
+  const [textOpen, setTextOpen] = React.useState(false); // I-03: the Import from text dialog
+  const [msp, setMsp] = React.useState(MSP_DEFAULTS); // I-04: match key, UID field and WBS code of an MS Project file
   const [asProject, setAsProject] = React.useState(false);
   const [showAll, setShowAll] = React.useState(false);
   const [repair, setRepair] = React.useState(null); // null = offered, 'applied' | 'kept'
@@ -34,7 +40,13 @@ export default function F16Window({ api }) {
   };
   const onFiles = (fs) => { setStep(1); const a = run(fs, {}); if (a.ok) setStep(1); };
   const again = (patch) => run(files, { ...opts, ...patch });
-  const importNow = (toProject) => { try { setRepair(null); setAsProject(!!toProject); setSnap(loadImport(app, A, { toProject })); api.toast(t('f16_imported', { n: A.counts.activities })); } catch (e) { api.toast(String(e.message || e)); } };
+  const importNow = (toProject) => { try { setRepair(null); setAsProject(!!toProject); setSnap(loadImport(app, mspApplied(toProject), { toProject })); api.toast(t('f16_imported', { n: A.counts.activities })); } catch (e) { api.toast(String(e.message || e)); } };
+  // I-04: the MSP card's choices; with the defaults (key Activity ID, nothing stored) the import is exactly the file
+  const mspApplied = (toProject) => {
+    if (toProject || A.kind !== 'MSPXML' || (msp.key === 'id' && msp.uid === 'off' && !msp.wbsOn)) return A;
+    const cur = api.project();
+    return MM.applyMatch(A, cur, MM.matchPlan(cur, A.project, msp.key, (A.userData && A.userData.uids) || {}), mspOpts(msp)).A;
+  };
   const undo = () => { if (snap) { restoreAppState(app, snap); setSnap(null); api.toast(t('f16_undone')); } };
   const cancel = () => { setFiles(null); setA(null); setStep(1); setSnap(null); };
   const saveTemplate = () => { if (A && A.mapping && A.mapping.template) { saveLearned(A.mapping.template, { file: A.name, rows: A.counts ? A.counts.activities : 0 }); setSaved(true); } };
@@ -50,11 +62,13 @@ export default function F16Window({ api }) {
 
   return (
     <div className="c7" data-testid="f16">
+      {textOpen ? <F16Text api={api} onClose={() => setTextOpen(false)} /> : null}
       <div className="c7-head"><span className="c7-title">{t('f16_title')}</span>
         <div className="c7-steps" role="tablist" data-testid="f16-steps">
           {[[1, t('f16_s1')], [2, t('f16_s2')], [3, t('f16_s3')]].map(([n, l]) => <button key={n} type="button" role="tab" className="c7-step" aria-selected={step === n} disabled={!files || (n === 3 && !(A && A.ok))} onClick={() => setStep(n)} data-testid={'f16-step-' + n}>{n} · {l}</button>)}
         </div>
         <span className="c7-grow" />{A && A.ok ? <Chip kind={KIND_CHIP[A.kind] || 'na'} testid="f16-kind">{A.label}</Chip> : null}
+        <Btn onClick={() => setTextOpen(true)} data-testid="f16-text-open" {...tipProps('ws.imx.tip_tx_open')}>{api.t('ws.imx.tx_open')}</Btn>
         <Btn onClick={cancel} data-testid="f16-cancel">{t('f16_cancel')}</Btn></div>
       <div className="c7-body">
         <DropZone onFiles={onFiles} label={files ? t('f16_replace') : t('f16_drop')} accept=".xer,.xml,.p6xml,.json,.xlsx,.xlsm,.sm,.txt,.tsv,.zip,.exe" testid="f16-drop" />
@@ -100,6 +114,7 @@ export default function F16Window({ api }) {
                   {A.kind === 'XER' || A.kind === 'P6XML' || A.kind === 'MSPXML' ? ' ' + t('f16_sp_types', { t: Object.entries(A.specifics.taskTypes || {}).map(([k, v]) => k + ' ' + v).join(', ') || '-' }) : ''}
                 </div>
               ) : null}
+              {A.ok && A.kind === 'MSPXML' && !A.guard ? <F16Msp api={api} A={A} st={msp} setSt={setMsp} /> : null}
               {A.warnings.length ? <div className="c7-note" data-testid="f16-warnings">{t('f16_warnings', { n: A.warnings.length })}: {A.warnings.slice(0, 4).join(' · ')}</div> : null}
               <div className="c7-row">{hasGrid ? <Btn kind={A.needsMapping ? 'primary' : ''} onClick={() => setStep(2)} data-testid="f16-to-map">{t('f16_to_map')}</Btn> : null}
                 {A.ok ? <Btn kind="primary" onClick={() => setStep(3)} data-testid="f16-to-dry">{t('f16_to_dry')}</Btn> : null}</div>

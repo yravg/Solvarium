@@ -37,13 +37,37 @@ const res = () => doc('SAMPLE-RES', 'Sample project (resources)', [act('START', 
   ['T1', 'T2', 'T3'].flatMap(t => [fs('START', t), fs(t, 'END')]),
   { resources: [{ Code: 'CRANE', Name: 'Crane', Number: '1', Calen: 'CAL' }, { Code: 'CREW', Name: 'Crew', Number: '4', Calen: 'CAL' }], assigns: ['T1', 'T2', 'T3'].flatMap(t => [{ OperCode: t, ResCode: 'CRANE', Number: '1', Load: '100' }, { OperCode: t, ResCode: 'CREW', Number: '2', Load: '100' }]) });
 
+// ctl (18.10, I-07): four updates m1..m4 of the props chain, Build 10, 11, 12, 13 wd -> 18, 19, 20, 21 wd -> finish Wed 07-Aug, Thu 08-Aug, Fri 09-Aug, Mon 12-Aug 17:00.
+//   ASSUMED: Spider's control (EVA) sample is not documented; like the `upd` pair the updates differ in the Build duration only (no progress fields: the importer carries none).
+const ctl = (k) => { const d = props(9 + k); d.project = { ...d.project, Code: 'SAMPLE-CTL', Name: 'Sample project (control, update m' + k + ')' }; return d; };
+// sdpm (18.12, I-07): the wbs shape with a probabilistic branch after the decision D. Option 1 (p 0.7) is 6 wd, option 2 (p 0.3) is 8 wd: finish 14 wd with option 2, 12 wd without it.
+//   ASSUMED: the Spider JSON has no probability field here, so the probability is written in the branch name.
+const sdpm = () => { const d = wbs(); d.project = { ...d.project, Code: 'SAMPLE-SDPM', Name: 'Sample project (probabilistic branch)' }; d.activities.find(a => a.Code === 'B1').Name = 'Option 1 works (p 0.7)'; d.activities.find(a => a.Code === 'B2').Name = 'Option 2 works (p 0.3)'; return d; };
+// finmat (18.13, I-07): a STAND-IN for the vendor workbook, never its data: 12 activities, 3 resources, 14 assignments. The code starts with STANDIN- so the FinMat check (tutorials.js finMatCheck)
+//   compares it with these counts, not with the 54 / 9 / 137 of the real file. Counted like the vendor file (importCounts skips milestones): S and END are 1 wd tasks. Critical path S-T1-T2-T3-T4-T6-T7-T9-T10-END = 1+3+4+2+5+2+4+6+2+1 = 30 wd -> Fri 23-Aug-2024 17:00.
+export const STANDIN_MP = { activities: 12, resources: 3, assigns: 14 };
+export const isStandIn = (json) => !!(json && json.project && /^STANDIN-/.test(String(json.project.Code || '')));
+const finmat = () => {
+  const dur = [3, 4, 2, 5, 3, 2, 4, 3, 6, 2], T = (i) => 'T' + (i + 1);
+  const acts = [act('S', 'Mobilise', 1), ...dur.map((d, i) => act(T(i), 'Block ' + (i + 1), d)), act('END', 'Handover', 1)];
+  const edges = [['S', 'T1'], ['T1', 'T2'], ['T2', 'T3'], ['T3', 'T4'], ['T3', 'T5'], ['T4', 'T6'], ['T5', 'T6'], ['T6', 'T7'], ['T7', 'T8'], ['T7', 'T9'], ['T8', 'T10'], ['T9', 'T10'], ['T10', 'END']];
+  const as = (o, r, n) => ({ OperCode: o, ResCode: r, Number: String(n), Load: '100' });
+  const d = doc('STANDIN-FINMAT', 'Stand-in for the FinMat workbook (not vendor data)', acts, edges.map(([a, b]) => fs(a, b)),
+    { resources: [{ Code: 'CRANE', Name: 'Crane', Number: '1', Calen: 'CAL' }, { Code: 'CREW', Name: 'Crew', Number: '4', Calen: 'CAL' }, { Code: 'MIX', Name: 'Mixer', Number: '2', Calen: 'CAL' }],
+      assigns: [...dur.map((_, i) => as(T(i), 'CREW', 2)), as('T2', 'CRANE', 1), as('T5', 'CRANE', 1), as('T7', 'MIX', 1), as('T9', 'MIX', 1)] });
+  return d;
+};
+
 const json = (name, d) => ({ name, text: JSON.stringify(d, null, 1), mime: 'application/json' });
 export const SAMPLES = {
   props: { files: () => [json('sample-props.json', props())] },
   wbs: { files: () => [json('sample-wbs.json', wbs())] },
   cal: { files: () => [json('sample-cal.json', cal())] },
   res: { files: () => [json('sample-res.json', res())] },
+  ctl: { files: () => [1, 2, 3, 4].map(k => json('sample-ctl-m' + k + '.json', ctl(k))) },
+  sdpm: { files: () => [json('sample-sdpm.json', sdpm())] },
+  finmat: { files: () => [json('sample-finmat.json', finmat())] },
   upd: { files: () => [json('sample-update-1.json', props(10)), json('sample-update-2.json', props(13))] }, // update 2: Build 3 d longer -> finish Mon 12-Aug
   tsv: { files: () => [{ name: 'sample-wbs-tables.zip', bytes: tsvZip(projectToTsv(spiderToProject(wbs()).project).files), mime: 'application/zip' }] },
 };
-export const SAMPLE_OF = { u1: 'props', u3: 'wbs', u4: 'cal', u5: 'res', u6: 'res', u7: 'res', u11: 'upd', batch: 'props', tsv: 'tsv' };
+export const SAMPLE_OF = { u1: 'props', u3: 'wbs', u4: 'cal', u5: 'res', u6: 'res', u7: 'res', u11: 'upd', batch: 'props', tsv: 'tsv', ctl: 'ctl', sdpm: 'sdpm', finmat: 'finmat' };
