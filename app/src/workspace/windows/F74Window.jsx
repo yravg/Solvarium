@@ -15,7 +15,8 @@ import * as VM from '../logic/viewerMode.js';
 import { useViewOnly } from '../shell/ViewerBanner.jsx';
 import { Groups, Team } from './F74Team.jsx';
 import { Fld, Notices } from './F74Notices.jsx';
-import { Areas, Distribution } from './F74Areas.jsx';
+import { Areas } from './F74Areas.jsx';
+import { Distribution } from './F74Distribute.jsx';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Check, download, copyText } from './c11kit.jsx';
 
 const DAY0 = Date.UTC(2024, 6, 15);
@@ -42,6 +43,7 @@ export default function F74Window({ api, props }) {
   const actorId = actor ? actor.id : '';
   const viewing = useViewOnly();
   const [passIn, setPassIn] = React.useState(''), [passRev, setPassRev] = React.useState(0), [passMsg, setPassMsg] = React.useState(null);
+  const [recv, setRecv] = React.useState([]); // E-06: returned files read on the Distribution tab, kept while you look at other tabs
   const [pwUser, setPwUser] = React.useState(''), [pwIn, setPwIn] = React.useState(''); // E-05: the sign-in passphrase of a user (Admin only)
 
   const save = (r, label) => {
@@ -212,7 +214,7 @@ export default function F74Window({ api, props }) {
               </Sec>) : null}
 
             {tab === 'groups' ? <Groups api={api} org={org} actorId={actorId} save={save} nodes={nodes} /> : null}
-            {tab === 'dist' ? <Distribution org={org} project={project} actorId={actorId} save={save} isAdm={isAdm} t={api.t} /> : null}
+            {tab === 'dist' ? <Distribution api={api} org={org} project={project} actorId={actorId} save={save} isAdm={isAdm} canSend={isAdm || (!!actor && actor.role === 'planner')} t={api.t} recv={recv} setRecv={setRecv} goUsers={() => setTab('users')} /> : null}
             {tab === 'areas' ? <Areas org={org} project={project} actorId={actorId} save={save} isAdm={isAdm} t={api.t} /> : null}
             {tab === 'team' ? <Team api={api} /> : null}
 
