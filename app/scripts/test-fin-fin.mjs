@@ -9,6 +9,10 @@ import * as PX from '../src/workspace/logic/portfolioExpenses.js';
 import * as PF from '../src/workspace/logic/portfolio.js';
 import { demoLoader, demoProgramme } from '../src/workspace/logic/portfolioDemo.js';
 import { dayToIso } from '../src/workspace/logic/ctx.js';
+import * as K from '../src/workspace/logic/financeCommands.js';
+import * as NF from '../src/workspace/logic/npvFields.js';
+import * as C from '../src/workspace/logic/costModel.js';
+import * as M from '../src/workspace/logic/materials.js';
 
 let fail = 0;
 const check = (ok, msg) => { if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); };
@@ -68,6 +72,38 @@ check(Math.abs(sumOf(vl) - sumOf(v0)) < 0.01 && vl.rows.every((r, i) => r.total 
 const wa = { ...wp, members: wp.members.filter((m) => m.id !== 'util'), levelMode: 'activity', sharedMaterials: true, sharedFinancing: true }, LA = PX.levelShifts(wa, facts, reads);
 check(LA.ok && !LA.activityError && typeof LA.shifts.land === 'function' && LA.shifts.land('A') >= 0, 'levelled: activity mode (shared materials and financing on) gives per-activity shifts');
 check(Math.abs(sumOf(PX.expenses(reads, { shifts: LA.shifts })) - sumOf(v0)) < 0.01, 'levelled: activity mode moves the money, never changes the amount');
+
+console.log('— F-04: NPV field types behind "Apply all field types" —');
+const mkP = () => {
+  const P = E.buildConstruction(), m = C.seedModel(P), a0 = P.activities[0].id, a1 = P.activities[2].id;
+  m.components = [{ id: 'X1', code: 'X1', name: 'Plant', basis: 'fixed', unitCost: 1, npvRate: 1, capital: false, sched: true, risk: true, system: null }, { id: 'X2', code: 'X2', name: 'Labour', basis: 'fixed', unitCost: 1, npvRate: 0, capital: false, sched: true, risk: true, system: null }];
+  m.seq = 2; m.entries = [{ id: 'E1', comp: 'X1', kind: 'activity', obj: a0, fix: 5000, hour: null, vol: null, volume: null, fact: null }, { id: 'E2', comp: 'X2', kind: 'activity', obj: a1, fix: 3000, hour: null, vol: null, volume: null, fact: null }];
+  let mm = M.emptyMaterials(); mm = M.addMaterial(mm, { code: 'CEM', name: 'Cement', price: 10 }).model; mm = M.addMaterial(mm, { code: 'SND', name: 'Sand', price: 4 }).model;
+  mm = M.addEntry(mm, { mat: 'M1', kind: 'activity', obj: a0, mode: 'fixed', qty: 100 }).model; mm = M.addEntry(mm, { mat: 'M2', kind: 'activity', obj: a1, mode: 'fixed', qty: 50 }).model;
+  const ks = M.sets.add(mm, { code: 'KIT', name: 'Kit' }); mm = M.setMember(ks.model, 'sets', ks.id, 'M1', true);
+  const kc = M.centres.add(mm, { code: 'CTR', name: 'Centre' }); mm = M.setMember(kc.model, 'centres', kc.id, 'M2', true);
+  P.ext = { F32: m, F58: { v: 1, seq: 2, centres: [{ id: 'G1', code: 'PLT', name: 'Plant centre', members: [{ type: 'component', id: 'X1' }] }, { id: 'G2', code: 'LAB', name: 'Labour centre', members: [{ type: 'component', id: 'X2' }] }, { id: 'G3', code: 'ALL', name: 'Both', derived: [{ centre: 'G1', sign: 1 }, { centre: 'G2', sign: 1 }] }] }, F59: mm };
+  return P;
+};
+const P4 = mkP(), cpm4 = E.solveCPM(P4), st4 = { ...K.defaultSettings(), period: 'month', useDiscount: false };
+const an4 = (npv, extra = {}) => K.analyseProject(P4, cpm4, '2024-07-15', { ...st4, npv, ...extra }).result.npv;
+const all4 = an4([]);
+check(an4([{ code: 'PLT', type: 'COSTCENT' }]) === all4 && an4([{ code: 'CEM', type: 'MAT' }, { code: 'X', type: 'COMMON' }]) === all4, 'default: the other types are kept and not applied, the result is the all-components one');
+check(Math.abs(an4([{ code: 'X1', type: 'COST' }]) - -5000) < 0.01, 'COST X1 alone is -5000 (hand check, no discounting)');
+const ON = { applyTypes: true };
+check(Math.abs(an4([{ code: 'PLT', type: 'COSTCENT' }], ON) - -5000) < 0.01, 'COSTCENT PLT = the cost lines of its component: -5000');
+check(Math.abs(an4([{ code: 'ALL', type: 'COSTCENT' }], ON) - -8000) < 0.01, 'a derived centre sums its parts with their signs: -8000');
+check(Math.abs(an4([{ code: 'CEM', type: 'MAT' }], ON) - -1000) < 0.01, 'MAT CEM = 100 x 10: -1000');
+check(Math.abs(an4([{ code: 'KIT', type: 'MATSET' }], ON) - -1000) < 0.01 && Math.abs(an4([{ code: 'CTR', type: 'MATCENT' }], ON) - -200) < 0.01, 'MATSET KIT (cement) -1000 and MATCENT CTR (sand 50 x 4) -200');
+check(Math.abs(an4([{ code: 'PLT', type: 'COSTCENT' }, { code: 'CEM', type: 'MAT' }], ON) - -6000) < 0.01, 'fields of different types add up: -6000');
+check(an4([{ code: '*', type: 'COMMON' }], ON) === all4 && Math.abs(an4([{ code: 'X2', type: 'COMMON' }], ON) - -3000) < 0.01, 'COMMON * is every component, COMMON X2 that component');
+let err4 = null; try { an4([{ code: 'NOPE', type: 'MAT' }], ON); } catch (e) { err4 = e.message; }
+check(err4 === 'PROJSETNPV: no MAT field NOPE', 'a stale code of a new type is named: ' + err4);
+const comps4 = K.investmentComponents(K.normalizeInvestment({ src: 'project' }, P4), st4, { project: P4, expense: [{ date: '2024-07-15', amount: 10 }], rows: [], plan: null, fields: [{ type: 'MAT', code: 'CEM', name: 'Cement', items: [{ date: '2024-07-15', amount: -1 }] }] });
+check(NF.candidates(comps4, 'MAT').map((c) => c.code).join() === 'CEM' && NF.candidates(comps4, 'COST').every((c) => !c.fieldType) && NF.candidates(comps4, 'COMMON')[0].code === '*', 'candidates: COST the components, COMMON adds *, MAT the field');
+check(NF.fieldTypes(true).every((x) => x.applied) && NF.FIELD_TYPES.filter((x) => x.applied).map((x) => x.type).join() === 'COST', 'fieldTypes: all applied on, only COST off');
+const wf = NF.withFields({ ...st4, npv: [{ code: 'M', type: 'MAT' }] }, [{ code: 'X1', type: 'COST' }], false);
+check(JSON.stringify(wf.npv) === '[{"code":"M","type":"MAT"},{"code":"X1","type":"COST"}]' && wf.applyTypes === undefined && NF.withFields(st4, [{ code: 'M', type: 'MAT' }], true).applyTypes === true, 'withFields: off keeps the old Apply, on writes the list and the switch');
 
 if (fail) { console.log(`\n${fail} FAILED`); process.exit(1); }
 console.log('\nall fin-fin checks passed');
