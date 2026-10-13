@@ -410,6 +410,7 @@ let cp1251;
 const fixCyrillic = (v) => (typeof v === 'string' && MOJIBAKE.test(v) ? v.replace(new RegExp(MOJIBAKE.source, 'g'), (run) => (cp1251 = cp1251 || new TextDecoder('windows-1251')).decode(Uint8Array.from(run, (c) => c.charCodeAt(0)))) : v);
 const fixCyrillicRow = (r) => { let out = r; for (const k in r) { const f = fixCyrillic(r[k]); if (f !== r[k]) { if (out === r) out = { ...r }; out[k] = f; } } return out; };
 const OBJECT_KEYS = new Set(['project', 'schedmate']); // the two top-level keys that are objects, not row lists
+const ROW_TABLES = new Set(['weeks', 'days', 'calendars', 'excepts', 'calendarsExcepts', 'activities', 'links', 'assigns', 'assignsResourcesMults', 'resources', 'resourcesCosts', 'obsCont', 'wbsCont', 'wbsObjects', 'workInterruptions']); // the tables the readers loop over with '|| []'
 /** the Spider tables with their cp1251 mojibake repaired; objects and rows without any are returned as they are */
 export function repairSpiderText(sp) {
   if (!sp || typeof sp !== 'object' || Array.isArray(sp)) throw new Error('not a Spider export: expected a JSON object whose tables are arrays of rows');
@@ -417,7 +418,8 @@ export function repairSpiderText(sp) {
   const set = (k, v) => { if (out === sp) out = { ...sp }; if (v === undefined) delete out[k]; else out[k] = v; };
   for (const k in sp) {
     const t = sp[k]; if (k[0] === '_') continue;
-    if (OBJECT_KEYS.has(k) ? !t || typeof t !== 'object' || Array.isArray(t) && k === 'schedmate' : !Array.isArray(t)) { set(k, OBJECT_KEYS.has(k) ? {} : undefined); continue; } // a table that is not an array is no table (the readers default to [])
+    if (OBJECT_KEYS.has(k) ? !t || typeof t !== 'object' || Array.isArray(t) && k === 'schedmate' : ROW_TABLES.has(k) && !Array.isArray(t)) { set(k, OBJECT_KEYS.has(k) ? {} : undefined); continue; } // a reader table that is not an array is no table (the readers default to [])
+    if (!Array.isArray(t) && !OBJECT_KEYS.has(k)) { const f = t && typeof t === 'object' ? fixCyrillicRow(t) : t; if (f !== t) set(k, f); continue; } // any other key (kind, name, performanceInputSettings) is carried to the re-export as it came
     const rows = Array.isArray(t) ? t.filter((r) => r && typeof r === 'object') : t; // a null / scalar row is no row
     const f = Array.isArray(rows) ? rows.map(fixCyrillicRow) : fixCyrillicRow(rows);
     if (Array.isArray(rows) ? rows.length !== t.length || f.some((r, i) => r !== rows[i]) : f !== t) set(k, f);
