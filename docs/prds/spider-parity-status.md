@@ -24,7 +24,7 @@ Tally of the audit table behind this file: 216 rows, done 120, partial 94, missi
 | Interruptible activities | SCH-011 | partial | Spider leveller splits around shortages (`test:spider-interrupt`). Open: skill-pool activities, funding / material shortage interruptions, no real export with an interruption |
 | Reason for delay per activity | SCH-013 | partial | Spider text from the link that holds the start (F19 `fillDelay`, probes CPM01-CPM44, `test:sch005-013-007`); resource and constraint reasons only in the Why trace |
 | Incremental recalculation, 50 ms for 5,000 activities | SCH-014 | partial | dirty-set recalculation built (parity/w4-incr): day grid `solveCPMFrom` (engine.js) reached through `commitEdit` and `wsCommit`, 5,000 activities: commitEdit median about 20-28 ms (was 81), solve alone about 13 ms; Spider profile `solveTimeCpmFrom` (timeCpm.js) with an incremental float set (spiderFloats.js), 5,000 activities: about 11-18 ms (full re-solve 66-104 ms). Results are byte-identical to the full solve (`test:cpm-incr-prop`, random chained edits on j301_1, j12051_2, synthetic 5k and the spider-client-* exports when the env is set); gated at the PRD 50 ms in `test:nfr-gates` and `test:cpm-incremental`. Not reached at app level for the Spider echo: `networkFromSpider` costs about 64 ms at 5,000 activities, `syncSpiderSource` 39-65 ms at 1-2k, `spiderSummary` is still a full recompute (about 7 ms), and the app drops the Spider source above about 1.2M characters, so the screen path keeps the full re-solve. Before: Spider float set 2x faster (fix-cpm), 10k full 564 -> 187 ms |
-| Adjustable durations, Cancel adjustment | SCH-012 | partial | Spider minute CPM only (F19 Adjust durations); levelling ignores it; Cancel adjustment is ASSUMED |
+| Adjustable durations, Cancel adjustment | SCH-012 | partial | Spider minute CPM, plus the day grid by choice (F19 `adjustEngine`, board L-04, ASSUMED rule: stretch between the start and finish bound, floor = stored duration); levelling ignores it; Cancel adjustment is ASSUMED |
 | Float set, criticality threshold, hammocks, branches | SCH-004, SCH-006, SCH-009, SCH-010 | closed | `test:spider-floats`, `test:ws-c02` |
 
 Section 3 "Gaps to close", by priority: P0 backward scheduling (SCH-002) partial, P0 NLT and negative float (SCH-003) partial, P1 without-floats DRAG (SCH-005) partial, P1 report click-through (SCH-007) partial, P1 delay reason (SCH-013) partial, P2 incremental recalculation (SCH-014) open, P2 adjustable durations (SCH-012) partial.
@@ -36,7 +36,7 @@ Section 3 "Gaps to close", by priority: P0 backward scheduling (SCH-002) partial
 | Methods Standard, Advanced, Optimization, Optimization Plus, Previous version | RCS-001 | partial | `test:prev-version`; Advanced on the day grid runs the AIRL pass (Spider's operator is unpublished); Optimization(+) are our own variants (the harness runs the 17 OPTIM / OPTIMPLUS rows through the engine's `optimise` variant: 15 exact, ASSUMED coincidence) |
 | Priority model: effective, phase, relative priority | RCS-002 | assumed | `test-ws-c04`, `test-rcs-relprio`; relative priority sign and order ASSUMED (no export carries a value). Project priority in portfolios open |
 | Renewable resources, skills, crews, teams, variable workload, minimize parallel | RCS-003 | partial | `RCS_SUPPORT.variableLoad = partial`; skill fixing by WBS not evidenced |
-| Materials, material sets, cost components, funding inside the leveller | RCS-004 | partial | F18 Level materials / Level funding, `test:spider-matfund`, `test:funding-cashflow`. Open: cost centres (no cap source), portfolio expenses |
+| Materials, material sets, cost components, funding inside the leveller | RCS-004 | partial | F18 Level materials / Level funding, `test:spider-matfund`, `test:funding-cashflow`. Cost-centre budget limit built (L-08, ASSUMED cap definition). Open: portfolio expenses |
 | Funding limits inside the leveller | RCS-015 | assumed | F18 "Funding and material limits"; expense arithmetic ASSUMED |
 | Cost-constrained and material-constrained scheduling | FIN-002, MAT-003 | assumed | `test:spider-matfund`, F18; arithmetic ASSUMED |
 | Previous version support | RCS-009 | assumed | order recomputed from the chosen version (ASSUMED); MODE07 real-export check pending |
@@ -102,7 +102,7 @@ Missing items named by the PRD, and the recommended build order, with today's st
 
 | PRD item | Status | Note |
 |---|---|---|
-| RCS-004 materials, cost components inside the leveller | partial | cost centres and portfolio expenses open |
+| RCS-004 materials, cost components inside the leveller | partial | cost-centre budget limit built (ASSUMED cap), portfolio expenses open |
 | SCH-014 incremental recalculation | partial | engine paths 11-28 ms at 5,000 (target 50 ms met); the Spider screen echo still pays the net rebuild and source sync |
 | ACT-005 aggregated / satellite | partial | satellite only |
 | RCS-009 previous version | assumed | |

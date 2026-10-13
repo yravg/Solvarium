@@ -9,6 +9,7 @@
 // restoreBroken has no separate effect here (the day grid always runs retained logic, which is Spider's "in-progress" restore), so it is not read; the 00Fin row text is ours.
 import * as E from '../../engine/engine.js';
 import { utcOfIso } from '../../util/dates.js';
+import { dayAdjust } from './dayAdjust.js';
 
 const DAY = 86400000;
 export const alapText = (days) => 'ALAP; ' + days + ' days';
@@ -33,15 +34,16 @@ export function dayGridOpts(project, startISO) {
 const cache = new WeakMap();
 export function dayGridPlan(project, startISO) {
   if (!project || !Array.isArray(project.activities)) return null;
-  const opts = dayGridOpts(project, startISO);
-  if (!opts) return null;
+  const adj = dayAdjust(project), o0 = dayGridOpts(project, startISO); // L-04: Adjust durations on the day grid re-solves with the adjusted durations (durOverride); the plan is then the CPM itself unless direction / ALAP also place it
+  if (!o0 && !(adj && adj.rows.length)) return null;
+  const opts = adj && adj.rows.length ? { ...(o0 || {}), durOverride: adj.durOverride } : o0;
   const sig = JSON.stringify(opts), hit = cache.get(project);
   if (hit && hit.sig === sig) return hit.v;
   let v = null;
   try {
     const res = E.solveCPM(project, opts);
-    if (res.ok && res.placed) {
-      const pl = res.placed, delays = new Map(), rows = [];
+    if (res.ok && (res.placed || opts.durOverride)) {
+      const pl = res.placed || { S: res.S, F: res.F, makespan: res.makespan, usage: res.usage, overloads: res.overloads }, delays = new Map(), rows = [];
       for (const a of project.activities) {
         if (pl.S[a.id] === undefined || res.S[a.id] === undefined) continue;
         const slid = pl.S[a.id] - res.S[a.id];
@@ -51,9 +53,26 @@ export function dayGridPlan(project, startISO) {
       const late = opts.targetFinish != null ? pl.makespan - res.makespan : 0;
       // the virtual finish milestone (Spider 00Fin): held to the target finish when that is later than the forward finish. ASSUMED text; no export has a 00Fin row.
       const fin = { code: '00Fin', asapS: res.makespan, S: pl.makespan, target: opts.targetFinish == null ? null : opts.targetFinish, text: late > 0 ? 'Target finish; ' + late + ' days' : '' };
-      v = { opts, res, placed: pl, plan: { S: pl.S, F: pl.F, makespan: pl.makespan, mode: 'cpm' }, delays, rows, fin };
+      v = { opts, adj, res, placed: pl, plan: { S: pl.S, F: pl.F, makespan: pl.makespan, mode: 'cpm' }, delays, rows, fin };
     }
   } catch { v = null; }
   cache.set(project, { sig, v });
   return v;
+}
+
+/** L-01 target field state on the day grid: empty (a hint) | invalid (not after the data date: blocks Apply) | early (before the forward finish by `late` days: a warning) | ok (`margin` days).
+ *  ASSUMED: "after the data date" = a later calendar date than the data date; the margin is in grid days (the engine's makespan unit), the mock writes wd. */
+export function targetCheck(startISO, targetFinish, fwdMakespan) {
+  if (!targetFinish) return { state: 'empty' };
+  const d0 = utcOfIso(startISO), t = utcOfIso(targetFinish);
+  if (d0 == null || t == null || t <= d0) return { state: 'invalid' };
+  const late = fwdMakespan - targetDay(startISO, targetFinish);
+  return late > 0 ? { state: 'early', late } : { state: 'ok', margin: -late };
+}
+
+/** L-01 "Last backward calculation" line, read from the placed plan of the saved record: null when the plan is absent */
+export function backwardSummary(dg) {
+  if (!dg) return null;
+  const tgt = dg.opts.targetFinish == null ? null : dg.opts.targetFinish, calcFinish = dg.res.makespan;
+  return { backward: dg.opts.direction === 'backward', alap: dg.opts.asap === 'alap', targetDay: tgt, calcFinish, margin: tgt == null ? null : tgt - calcFinish };
 }

@@ -5,19 +5,22 @@ import { normalizeLimits, fundingInflows, limitsForEngine } from '../logic/limit
 import { fundingLimit } from '../logic/fundingSchedule.js';
 import { dayToIso } from '../logic/ctx.js';
 import { normalizeMaterials } from '../logic/materials.js';
+import { normalizeCentres } from '../logic/costCentres.js';
 import { Btn, Sec, Check } from './c04kit.jsx';
 
-const blank = (mat) => ({ id: '', kind: 'funding', mat, cumulative: false, periods: [{ from: '', to: '', cap: '' }] });
+const blank = (mat, cc) => ({ id: '', kind: 'funding', mat, cc, cumulative: false, periods: [{ from: '', to: '', cap: '' }] });
 
 export default function F18Limits({ api, spider, limits, onChange }) {
   const t = api.t, mats = normalizeMaterials(api.ext('F59')).materials;
-  const [nl, setNl] = React.useState(() => blank(mats[0] ? mats[0].id : ''));
+  const centres = normalizeCentres(api.ext('F58')).centres.filter(c => !c.derived); // only a base centre draws cost lines (limitUse.js)
+  const [nl0, setNl] = React.useState(() => blank(mats[0] ? mats[0].id : '', ''));
+  const nl = centres.some(c => c.id === nl0.cc) ? nl0 : { ...nl0, cc: centres[0] ? centres[0].id : '' }; // centres may be defined after the form opened: the select shows the first one, so the record must hold it
   const [bad, setBad] = React.useState(false); // false, true (the form is invalid) or the key of the message to show
   const patchP = (i, patch) => setNl(x => ({ ...x, periods: x.periods.map((p, k) => (k === i ? { ...p, ...patch } : p)) }));
   const add = () => {
     const one = normalizeLimits([nl]);
     if (one.length !== 1 || limits.some(l => l.id === one[0].id)) { setBad(true); return; }
-    setBad(false); onChange([...limits, one[0]]); setNl(blank(nl.mat));
+    setBad(false); onChange([...limits, one[0]]); setNl(blank(nl.mat, nl.cc));
   };
   const off = !spider;
   // RCS-015: the F64 funding schedule (tranches and money-in cost lines) as a cumulative funding limit, replacing a limit of the same ID
@@ -34,7 +37,7 @@ export default function F18Limits({ api, spider, limits, onChange }) {
       {limits.length ? (
         <table className="c4-tbl"><tbody>{limits.map(l => (
           <tr key={l.id} data-testid={'f18-lim-' + l.id}>
-            <td><b>{l.id}</b> <span className="c4-muted">{t('ws.rcs.lim_' + l.kind)}{l.kind === 'material' ? ' ' + ((mats.find(m => m.id === l.mat) || {}).code || l.mat) : ''}{l.cumulative ? ' · ' + t('ws.rcs.lim_cum') : ''}</span></td>
+            <td><b>{l.id}</b> <span className="c4-muted">{t('ws.rcs.lim_' + l.kind)}{l.kind === 'material' ? ' ' + ((mats.find(m => m.id === l.mat) || {}).code || l.mat) : l.kind === 'costcentre' ? ' ' + ((centres.find(c => c.id === l.cc) || {}).code || l.cc) : ''}{l.cumulative ? ' · ' + t('ws.rcs.lim_cum') : ''}</span></td>
             <td>{l.periods.map(p => p.from + ' - ' + p.to + ': ' + p.cap).join(' | ')}</td>
             <td><Btn onClick={() => onChange(limits.filter(x => x.id !== l.id))} data-testid={'f18-lim-rm-' + l.id}>{t('ws.rcs.lim_remove')}</Btn></td>
           </tr>))}</tbody></table>
@@ -43,12 +46,18 @@ export default function F18Limits({ api, spider, limits, onChange }) {
         <label className="c4-field">{t('ws.rcs.lim_id')}<input value={nl.id} disabled={off} onChange={(e) => setNl({ ...nl, id: e.target.value })} data-testid="f18-lim-id" /></label>
         <label className="c4-field">{t('ws.rcs.lim_kind')}
           <select value={nl.kind} disabled={off} onChange={(e) => setNl({ ...nl, kind: e.target.value })} data-testid="f18-lim-kind">
-            <option value="funding">{t('ws.rcs.lim_funding')}</option><option value="material">{t('ws.rcs.lim_material')}</option>
+            <option value="funding">{t('ws.rcs.lim_funding')}</option><option value="material">{t('ws.rcs.lim_material')}</option><option value="costcentre">{t('ws.rcs.lim_costcentre')}</option>
           </select></label>
         {nl.kind === 'material' ? (
           <label className="c4-field">{t('ws.rcs.lim_mat')}
             <select value={nl.mat} disabled={off || !mats.length} onChange={(e) => setNl({ ...nl, mat: e.target.value })} data-testid="f18-lim-mat">
               {mats.length ? mats.map(m => <option key={m.id} value={m.id}>{m.code} {m.name}</option>) : <option value="">{t('ws.rcs.lim_no_mat')}</option>}
+            </select></label>
+        ) : null}
+        {nl.kind === 'costcentre' ? (
+          <label className="c4-field">{t('ws.rcs.lim_cc')}
+            <select value={nl.cc} disabled={off || !centres.length} onChange={(e) => setNl({ ...nl, cc: e.target.value })} data-testid="f18-lim-cc">
+              {centres.length ? centres.map(c => <option key={c.id} value={c.id}>{c.code || c.id} {c.name}</option>) : <option value="">{t('ws.rcs.lim_no_cc')}</option>}
             </select></label>
         ) : null}
       </div>
@@ -57,7 +66,7 @@ export default function F18Limits({ api, spider, limits, onChange }) {
         <div key={i} className="c4-row" style={{ gap: 8 }} data-testid={'f18-lim-p' + i}>
           <label className="c4-field">{t('ws.rcs.lim_from')}<input type="date" value={p.from} disabled={off} onChange={(e) => patchP(i, { from: e.target.value })} data-testid={'f18-lim-from' + i} /></label>
           <label className="c4-field">{t('ws.rcs.lim_to')}<input type="date" value={p.to} disabled={off} onChange={(e) => patchP(i, { to: e.target.value })} data-testid={'f18-lim-to' + i} /></label>
-          <label className="c4-field">{t('ws.rcs.lim_cap')}<input type="number" min="0" value={p.cap} disabled={off} onChange={(e) => patchP(i, { cap: e.target.value })} data-testid={'f18-lim-cap' + i} /></label>
+          <label className="c4-field">{t(nl.kind === 'costcentre' ? 'ws.rcs.lim_budget' : 'ws.rcs.lim_cap')}<input type="number" min="0" value={p.cap} disabled={off} onChange={(e) => patchP(i, { cap: e.target.value })} data-testid={'f18-lim-cap' + i} /></label>
         </div>
       ))}
       <div className="c4-row" style={{ gap: 8, marginTop: 6 }}>

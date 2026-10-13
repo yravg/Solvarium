@@ -1,0 +1,29 @@
+// L-05: the day-grid calculation result as one model (F10 section "Calculation result"): the KPI row, one row per activity, the negative-float rows and the summary counts.
+//
+//   dgResultModel({ project, cpm, dg, drag, floats })  ->  null (no CPM) | {
+//     mode: { backward, alap },              the F19 direction / ASAP-ALAP of the saved record (both false = plain forward ASAP)
+//     target: day | null, finish: day (grid day the calculated finish falls on, end-of-day), margin: days | null, critical: n, total: n,
+//     bold: 'early' | 'late',                which dates are the scheduled ones: the late dates under ALAP, the early dates otherwise
+//     floatsOff: bool,                       Without calculating floats: the float and drag columns print an em dash
+//     rows: [{ id, name, dur, es, ef, ls, lf, tf, drag, critical }]   days; ef / lf are the last day worked (exclusive ends minus one for a task), tf null when floats are off
+//     negative: [{ id, lf, tf }]             rows with a total float below zero (the target is before the finish), worst first
+//   }
+//
+// ASSUMED (the mock is hand-worked sample data, Spider documents no result layout): float is the engine's total float, which is against the target finish when
+// one is set (the solve is given the target); the unit label is wd as in the mock; drag is the removal drag of the CPM drag table in days, blank for a milestone.
+export function dgResultModel({ project, cpm, dg, drag, floats = true }) {
+  if (!project || !cpm || !cpm.ok) return null;
+  const src = dg && dg.res ? dg.res : cpm, byDrag = new Map(((drag && drag.rows) || []).map(r => [r.id, r.drag]));
+  const alap = !!(dg && dg.opts.asap === 'alap'), backward = !!(dg && dg.opts.direction === 'backward');
+  const last = (a, x) => (a.dur > 0 && x > 0 ? x - 1 : x);
+  const rows = project.activities.filter(a => src.ES[a.id] !== undefined).map(a => ({
+    id: a.id, name: a.name || a.id, dur: a.dur, es: src.ES[a.id], ef: last(a, src.EF[a.id]), ls: src.LS[a.id], lf: last(a, src.LF[a.id]),
+    tf: floats ? src.TF[a.id] : null, drag: floats && byDrag.get(a.id) > 0 ? byDrag.get(a.id) : null, critical: src.critical instanceof Set ? src.critical.has(a.id) : !!(src.critical && src.critical[a.id]),
+  }));
+  const target = dg && dg.opts.targetFinish != null ? dg.opts.targetFinish : null;
+  return {
+    mode: { backward, alap }, target, finish: Math.max(0, src.makespan - 1), margin: target == null ? null : target - src.makespan,
+    critical: rows.filter(r => r.critical).length, total: rows.length, bold: alap || backward ? 'late' : 'early', floatsOff: !floats, rows,
+    negative: rows.filter(r => r.tf != null && r.tf < 0).sort((x, y) => x.tf - y.tf),
+  };
+}
