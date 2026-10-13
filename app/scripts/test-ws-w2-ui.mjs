@@ -425,7 +425,7 @@ try {
   await openRiverside(); await gotoTab('Gantt');
   await pg.click(T('hdr-layout')); await pg.waitForSelector(T('hdr-layout-pop'));
   await pg.click(T('hdr-mapping-d') + ' summary');
-  ok(await pg.locator(T('hdr-mapping') + ' tbody tr').count() === 15 && /Schedule › Gantt/.test(await txt(T('hdr-map-gantt'))) && /Resources › SolvaCost/.test(await txt(T('hdr-map-timecost'))) && /Analyse › Validation/.test(await txt(T('hdr-map-valid'))), 'the mapping table lists all 15 tabs and Lab entries with their group');
+  ok(await pg.locator(T('hdr-mapping') + ' tbody tr').count() === 16 && /Schedule › Gantt/.test(await txt(T('hdr-map-gantt'))) && /Resources › SolvaCost/.test(await txt(T('hdr-map-timecost'))) && /Analyse › Validation/.test(await txt(T('hdr-map-valid'))), 'the mapping table lists all 16 tabs (PlanLab joined) and Lab entries with their group');
   await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape');
   await pg.waitForSelector('.gt-tabs button:text-is("Gantt")');
   ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 0 && await pg.locator('.ribbon').count() === 0 && await pg.locator(T('hdr-search')).count() === 1 && await pg.locator(T('level-airl')).count() === 1, 'flat navigation stays available as header.nav tabs: the tab row, no ribbon, Search and Level still once');
@@ -493,7 +493,7 @@ try {
   await pg.setViewportSize({ width: 1100, height: 900 }); await pg.waitForTimeout(300);
   ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 4 && await pg.locator(T('hdr-more')).count() === 1, 'at 1100 px: four groups and a More menu');
   await pg.click(T('hdr-more'));
-  ok(await pg.locator(T('hdr-menu-grp-more') + ' .grp-item').count() === 5 && /Reports/.test(await txt(T('hdr-menu-grp-more'))), 'More holds the other three groups (Risk, Assist, Report: five screens)');
+  ok(await pg.locator(T('hdr-menu-grp-more') + ' .grp-item').count() === 6 && /Reports/.test(await txt(T('hdr-menu-grp-more'))) && /PlanLab/.test(await txt(T('hdr-menu-grp-more'))), 'More holds the other four groups (Risk, Assist, Report, PlanLab: six screens)');
   await pg.click(T('hdr-menu-grp-more') + ' ' + T('hdr-item-reports')); await pg.waitForTimeout(150);
   ok(await app(() => window.__wsApp.state.tab) === 'reports' && await pg.getAttribute(T('hdr-more'), 'aria-selected') === 'true', 'a screen under More opens and More shows as the active group');
   // the shell works down to 1024 px with no page-level sideways scroll; Help, Layout and Undo (Edit toolbar; Save is in the Plan File toolbar) stay on screen
