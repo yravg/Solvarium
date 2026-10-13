@@ -214,3 +214,28 @@ export function analyseProject(project, cpm, startIso, settings) {
   const bad = checkSelection(comps, st); if (bad) throw new Error(bad);
   return { settings: st, result: analyse({ components: comps, ...optsOf(st) }) };
 }
+
+/**
+ * T-03: NPV, IRR and MIRR of every activity from its own cash flow: the cost lines it carries (spread by day, actuals included, funding components excluded) as outflows and
+ * the payment milestones the F73 generator made on it (ext.F73.generated) as inflows, by analysis period from its first dated amount. -> Map(activity id -> { npv, irr, mirr });
+ * an activity with no dated amount is absent, and irr / mirr are null when the flows have no sign change or no unique rate (analyse says why).
+ * ASSUMED: the rates are the project analysis' (investment line for the costs, receipts line for the payments, settings.useDiscount off = 0), each activity discounted to the
+ * period of its own first amount (not the project's first period), and the F73 field selection does not apply (an activity has no components to pick).
+ */
+export function analyseActivities(project, cpm, startIso, settings) {
+  const x = project.ext || {}, ext = normalizeInvestment(x.F73 || { src: 'project' }, project), st = settings || ext.settings;
+  const ctx = makeCtx(project, cpm, startIso);
+  const cost = C.normalizeModel(x.F32, project), calc = C.calcModel(cost, ctx, { materials: M.normalizeMaterials(x.F59) });
+  const funding = new Set(cost.components.filter(c => c.funding).map(c => c.id)), by = new Map();
+  const add = (id, item) => { if (!by.has(id)) by.set(id, []); by.get(id).push(item); };
+  for (const l of calc.lines) if (l.act != null && !funding.has(l.comp)) for (const [t, v] of l.daily) if (v > 0) add(l.act, { date: dayToIso(startIso, t), amount: -v, rec: false });
+  for (const r of ext.generated) if (r.id != null) add(r.id, { date: r.due, amount: +r.amount || 0, rec: true });
+  const i0 = ext.comps[0] || {}, i1 = ext.comps[1] || {}, rate = (c) => (st.useDiscount ? c.rate ?? 8 : 0), out = new Map();
+  for (const [id, items] of by) {
+    const from = items.map(i => i.date).sort()[0], flows = (rec) => FN.periodFlows(items.filter(i => i.rec === rec), st.period, from);
+    const r = analyse({ components: [{ name: 'Investment', code: 'INV', rate: rate(i0), capitalise: !!i0.capitalise, capRate: i0.capRate, flows: flows(false) },
+      { name: 'Receipts', code: 'REC', rate: rate(i1), capitalise: !!i1.capitalise, capRate: i1.capRate, flows: flows(true) }], period: st.period, method: st.method, at: st.at, rateBasis: st.rateBasis });
+    out.set(id, { npv: r.npv, irr: r.irr, mirr: r.mirr });
+  }
+  return out;
+}
