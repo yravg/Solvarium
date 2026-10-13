@@ -199,7 +199,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   // every command has a handler (or the window host owns it) or a "not available" reason
   const cov = C.coverage(cmds);
   ok(cov.missingReason.length === 0, 'every command without a handler has a reason: ' + cov.missingReason.join());
-  ok(cov.handled + cov.unavailable === cov.builtins && cov.unavailable === 3 && cov.handled >= 70, 'coverage counts: ' + JSON.stringify({ h: cov.handled, u: cov.unavailable }));
+  ok(cov.handled + cov.unavailable === cov.builtins && cov.unavailable === 2 && cov.handled >= 70, 'coverage counts: ' + JSON.stringify({ h: cov.handled, u: cov.unavailable }));
   for (const c of cmds) ok(typeof c.label === 'string' && c.label && !/^ws\./.test(c.label), 'command ' + c.id + ' has a real label, got "' + c.label + '"');
 
   // the 52 Spider rows (KEY-001): a test walks the key map and fails on an unmapped row
@@ -253,9 +253,10 @@ const byId = new Map(cmds.map(c => [c.id, c]));
     ok(!C.stateOf(byId.get('filter-value'), mkApp({ gtFillReady: () => false })).ok, 'filter by value needs a clicked cell');
     const rows60 = C.sheetRows(cmds, null), row = (n) => rows60.find(r => r.n === n);
     for (const n of [33, 35, 41, 44, 45]) ok(row(n).status === 'built' && !row(n).reason, 'row ' + n + ' is built');
+    ok(byId.get('import-text').run && byId.get('import-text').keys[0] === 'F4' && row(5).status === 'built', 'A-04: F4 imports from text now (row 5 built)');
     for (const n of [22, 24, 47]) ok(row(n).status === 'alt' && row(n).alt && row(n).reason, 'row ' + n + ' is an alternative key with its reason');
     // what is left: a true reason, never "no command yet" for a thing that exists
-    for (const id of ['import-text', 'exit', 'wbs-level-sel']) { const c = byId.get(id); ok(c.status === 'na' && c.reason && !c.run && !C.stateOf(c, gapp).ok, id + ' stays not available with a reason'); }
+    for (const id of ['exit', 'wbs-level-sel']) { const c = byId.get(id); ok(c.status === 'na' && c.reason && !c.run && !C.stateOf(c, gapp).ok, id + ' stays not available with a reason'); }
     ok(!rows60.some(r => /not available yet|no autofit command|no phase insert command|Filtering by a cell value is not available|Use Show only selected (Alt+S) instead/.test(r.reason)), 'no sheet text denies a command that exists');
     // browser-reserved keys are never bound: Ctrl+W, Ctrl+Shift+W, Ctrl+N stay with the browser and say so
     const bound = new Set(cmds.flatMap(c => c.keys || []));

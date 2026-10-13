@@ -2,6 +2,7 @@
 //   A-01  default contrast to AA, the IDE colour themes (every one AA on what it really applies), the contrast choice
 //   A-02  screen-reader names, ARIA indexes and cursor keys of the F09 grid
 //   A-03  Review translations in F50: placeholders, decisions, batch accept, sign-off, export
+//   A-04  F4 import from text, the Alt+X option, the three sheet rows
 // Usage: node scripts/test-uia.mjs   (npm run test:uia)
 import fs from 'node:fs';
 import '../src/i18n/ws/register.js';
@@ -13,6 +14,11 @@ import * as GA from '../src/workspace/logic/gridA11y.js';
 import * as TR from '../src/workspace/logic/transReview.js';
 import * as L from '../src/workspace/logic/locale.js';
 import * as I from '../src/i18n/index.js';
+import '../src/i18n/ws/w3reg.js'; // the w3 strings are a lazy table: register them like the app does
+import * as E from '../src/engine/engine.js';
+import * as C from '../src/workspace/logic/commands.js';
+import * as K from '../src/workspace/logic/keys.js';
+import * as IT from '../src/workspace/logic/importText.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + m); c ? passes++ : fails++; };
@@ -227,6 +233,88 @@ await t('A-03 the tab is wired and its strings exist in en and id', () => {
   eq([...used].filter(k => !uia.en['ws.uia.' + k] || !uia.id['ws.uia.' + k]), [], 'every a3 string used exists in en and id (' + used.size + ')');
   const a3 = Object.keys(uia.en).filter(k => k.startsWith('ws.uia.a3_'));
   eq(a3.filter(k => TR.slots(uia.en[k]).join() !== TR.slots(uia.id[k]).join()), [], 'en and id carry the same {slots} (' + a3.length + ' strings)');
+});
+
+// ---------------------------------------------------------------- A-04
+await t('A-04 import from text (F4): lines, separators, checks, one copy of the project', () => {
+  const p0 = E.buildConstruction(), n0 = p0.activities.length, ctx = { E };
+  eq(IT.splitLines('a\tb\tc\r\n\r\n1\t2\t3\n', 'tab').map(l => [l.line, l.cells]), [[1, ['a', 'b', 'c']], [3, ['1', '2', '3']]], 'blank lines are dropped, the line number is the line of the pasted text');
+  eq(IT.splitLines('ID;Name;Dur\nA;b;3', 'semicolon', true).map(l => l.cells), [['A', 'b', '3']], 'the header line is skipped');
+  eq(IT.splitLines('x, y ,3', 'comma')[0].cells, ['x', 'y', '3'], 'cells are trimmed');
+  eq(IT.splitLines('', 'tab'), [], 'nothing pasted, no lines');
+
+  const txt = '1.7.1\tAbutment A backfill\t6\n1.7.2\tAbutment B backfill\t6\n1.8.1\tSurfacing\tx\n';
+  const r = IT.parseImport(p0, txt, { ctx });
+  eq([r.ready, r.total, r.rows.map(x => x.ok)], [2, 3, [true, true, false]], 'two of three lines are ready');
+  ok(/whole number of working days/.test(r.rows[2].error), 'a bad duration says why, with the same words as a typed cell: ' + r.rows[2].error);
+  eq(p0.activities.length, n0, 'the project that was checked is not changed');
+  eq(r.project.activities.slice(n0).map(a => [a.id, a.name, a.dur, a.preds.length]), [['1.7.1', 'Abutment A backfill', 6, 0], ['1.7.2', 'Abutment B backfill', 6, 0]], 'only the ready lines are added, at the end, without links');
+  ok(E.solveCPM(r.project).ok !== false, 'the project with the new activities still solves');
+
+  const d = IT.parseImport(p0, p0.activities[0].id + '\tDup\t2\nZ1\tOne\t1\nZ1\tTwo\t2\n\tNo id\t1\nZ2\t\t3\nZ3\tDefault duration\t\n', { ctx });
+  eq(d.rows.map(x => x.ok), [false, true, false, false, false, true], 'existing id, repeated id, empty id and empty name are refused; an empty duration is allowed');
+  eq(d.rows.map(x => x.error).filter(Boolean), ['ID already exists in the project', 'ID repeats line 2', 'ID is empty', 'A name is required'], 'each refusal has its own reason');
+  eq(d.project.activities.find(a => a.id === 'Z3').dur, 5, 'an empty duration takes the project default (5 days)');
+  eq(IT.parseImport({ ...p0, defaultDur: 7 }, 'Q1\tN\t\n', { ctx }).project.activities.pop().dur, 7, 'the project default duration is used when it is set');
+  const big = IT.parseImport(p0, Array.from({ length: IT.MAX_LINES + 1 }, (_, i) => 'B' + i + '\tn\t1').join('\n'), { ctx });
+  ok(big.tooMany && big.ready === 0 && big.rows.length === 0 && big.project.activities.length === n0, 'more than ' + IT.MAX_LINES + ' lines: nothing is read');
+  const sc = IT.parseImport(p0, 'ID;Name;Dur\nS1;Semi;4', { sep: 'semicolon', header: true, ctx });
+  eq([sc.ready, sc.project.activities.pop().dur], [1, 4], 'semicolon separator with a header line');
+  const t0 = Date.now();
+  ok(IT.parseImport(p0, Array.from({ length: 240 }, (_, i) => 'P' + i + '\tAct ' + i + '\t' + (i % 9)).join('\n'), { ctx }).ready === 240 && Date.now() - t0 < 5000, '240 lines are read in ' + (Date.now() - t0) + ' ms');
+});
+
+await t('A-04 the hotkey sheet: F4 built, Alt+X an owner option, Shift+Alt+1 stays not applicable', () => {
+  const cmds = C.buildCommands({ app: {}, features: [], views: [], role: 'planner' }), byId = new Map(cmds.map(c => [c.id, c]));
+  const row = (km, n) => C.sheetRows(cmds, km).find(r => r.n === n);
+  ok(byId.get('import-text').run && byId.get('import-text').keys.join() === 'F4' && !byId.get('import-text').reason, 'F4 is the import-text command with a handler');
+  ok(K.canon('F4') === 'F4' && !K.isBrowserKey('F4') && !K.isShellKey('F4') && !K.isBrowserKey('Alt+X') && !K.isShellKey('Alt+X'), 'F4 and Alt+X are neither browser nor shell keys (ASSUMED check in the mock)');
+  eq([row(null, 5).status, row(null, 5).ours], ['built', 'F4'], 'row 5: built, bound to F4');
+  eq([row(null, 48).status, row(null, 38).status], ['na', 'na'], 'Alt+X and Shift+Alt+1 are not applicable by default');
+  ok(row(null, 48).reason && row(null, 38).reason, 'both keep a reason');
+  const cov = C.coverage(cmds);
+  eq(cov.unavailable, 2, 'two commands are not available (exit, level for selected phases)');
+  eq(K.duplicateBindings(cmds, null).map(x => x.combo), [], 'no default key is bound twice with F4 added');
+
+  const km = K.createKeymap(null);
+  eq(C.closeBinding(cmds, km, {}), { on: false, conflict: null }, 'Alt+X is free by default, the option is off');
+  eq(row(km, 48).status, 'na', 'while off the row stays not applicable');
+  km.set('close-project', ['Alt+X']);
+  eq(C.closeBinding(cmds, km, {}).on, true, 'bound: the option is on');
+  const alt = row(km, 48);
+  eq([alt.status, alt.alt, alt.reason === uia.en['ws.uia.a4_alt_x']], ['alt', 'Alt+X', true], 'bound: row 48 becomes an Alternative with the Alt+X key and its reason');
+  ok(!K.duplicateBindings(cmds, km).length, 'the binding creates no duplicate');
+  km.reset('close-project');
+  eq(row(km, 48).status, 'na', 'Reset puts the row back to not applicable');
+  eq(row(km, 38).status, 'na', 'Shift+Alt+1 is not touched by any option');
+
+  eq(C.closeBinding(cmds, km, { id: 'Alt+X' }).conflict, { kind: 'lang', label: 'Bahasa Indonesia' }, 'an F50 language key on Alt+X blocks the binding and names the language');
+  eq(C.closeBinding(cmds, km, { es: 'alt + x' }).conflict.label, 'Español', 'the F50 key is read the way F50 reads it');
+  eq(C.closeBinding(cmds, km, { id: 'Alt+Shift+I' }).conflict, null, 'another F50 key does not block');
+  const k2 = K.createKeymap(null); k2.set('undo', ['Alt+X']);
+  eq(C.closeBinding(cmds, k2, {}).conflict, { kind: 'cmd', label: byId.get('undo').label }, 'a user key on another command blocks and names it');
+  const k3 = K.createKeymap(null); k3.set('close-project', ['Alt+X']);
+  eq(C.closeBinding(cmds, k3, { id: 'Alt+X' }).on, true, 'an existing binding reads as on');
+  ok(byId.get('close-project').run && byId.get('close-project').keys.length === 0 && !byId.get('close-project').reason, 'Close project is a command with no default key');
+  let closed = 0; byId.get('close-project').run({ wsCloseProject: () => { closed++; } });
+  eq(closed, 1, 'Close project calls the app close (it asks to save first)');
+  let opened = null; byId.get('import-text').run({ wsOpen: (id, props) => { opened = [id, props]; } });
+  eq(opened, ['F13', { tab: 'text' }], 'F4 opens the F13 Import from text tab');
+  ok(C.stateOf(byId.get('import-text'), { project: null }).reason && C.stateOf(byId.get('import-text'), { project: {} }).ok, 'F4 needs a project; a viewer is not refused (Import is what is off)');
+});
+
+await t('A-04 the dialog and the sheet are wired and their strings exist in en and id', () => {
+  const win = read('../src/workspace/windows/F13Window.jsx'), txt = read('../src/workspace/windows/F13Text.jsx'), f28 = read('../src/workspace/windows/F28Window.jsx');
+  for (const [re, m] of [[/F13Text/, 'F13 mounts the text tab'], [/\['text', api\.t\('ws\.uia\.a4_tab'\)\]/, 'F13 lists the tab'], [/tab === 'text'/, 'F13 renders it']]) ok(re.test(win), m);
+  for (const [re, m] of [[/api\.commit\(res\.project/, 'import is one commit, one undo step'], [/api\.role\(\) === 'viewer'/, 'a viewer cannot import'], [/role="alert"/, 'refused lines are an alert'], [/role="status"/, 'the ready count is a live status'], [/aria-describedby=\{why/, 'the Import button names its reason'], [/aria-hidden="true">✕/, 'the icon is hidden from the reader, the reason is text']]) ok(re.test(txt), m);
+  for (const [re, m] of [[/closeBinding\(cmds, km, f50\)/, 'the option reads the F50 language keys'], [/km\.set\('close-project', \[CLOSE_KEY\]\)/, 'Bind writes a keymap binding'], [/disabled=\{!!cf\}/, 'Bind is off while a key conflict exists'], [/role="alert" id="f28-x-why"/, 'the conflict is an alert']]) ok(re.test(f28), m);
+  const used = new Set([...(txt.matchAll(/'(a4_[a-z0-9_]+)'/g)), ...f28.matchAll(/ws.uia.(a4_[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_')));
+  used.add('a4_tab'); // used by F13Window
+  for (const k of ['a4_sep_tab', 'a4_sep_semicolon', 'a4_sep_comma', 'a4_cf_lang', 'a4_cf_shell', 'a4_cf_browser', 'a4_cf_cmd', 'a4_alt_x']) used.add(k);
+  eq([...used].filter(k => !uia.en['ws.uia.' + k] || !uia.id['ws.uia.' + k]), [], 'every a4 string used exists in en and id (' + used.size + ')');
+  const a4 = Object.keys(uia.en).filter(k => k.startsWith('ws.uia.a4_'));
+  eq(a4.filter(k => TR.slots(uia.en[k]).join() !== TR.slots(uia.id[k]).join()), [], 'en and id carry the same {slots} (' + a4.length + ' strings)');
+  eq(a4.filter(k => !used.has(k.slice('ws.uia.'.length))), [], 'no a4 string is unused');
 });
 
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
