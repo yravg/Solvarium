@@ -2,6 +2,7 @@
 // history and the calculation stamp. Live on the plan on screen (calcCommands.evaluate) and on the runs the commands record (calcReport.createRunLog).
 import React from 'react';
 import { evaluate, runCommandAsync } from '../logic/calcCommands.js';
+import { warnTarget } from '../logic/warnTarget.js';
 import { createRunLog, runDelta, resolvedItems } from '../logic/calcReport.js';
 import { normalizeCalcOptions, normalizeRcsOptions } from '../logic/calcOptions.js';
 import { startLevel } from '../logic/levelRun.js';
@@ -75,6 +76,8 @@ export default function F10Window({ api }) {
   const prefs = api.prefs('F10');
   const [, bump] = React.useReducer(n => n + 1, 0);
   const [busy, setBusy] = React.useState(null);
+  const [pickedW, setPickedW] = React.useState(null); // L-10: the warning row last opened (its line is read out for screen readers)
+  const [tyOff, setTyOff] = React.useState(() => new Set());
   const key = runKey(api);
   const log = React.useMemo(() => createRunLog(prefs, key), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const ev = React.useMemo(() => evaluate(api.app), [rev]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -132,14 +135,31 @@ export default function F10Window({ api }) {
           ))}
         </Sec>
         <Sec title={<>{t('ws.calc.warnings')} <Chip kind={warnRows.length ? 'warn' : 'good'}>{warnRows.length}</Chip></>} kind={warnRows.length ? 'warn' : null} testid="f10-warnings">
-          {warnRows.length ? warnRows.slice(0, 60).map(w => (
-            <div className="c4-row" key={w.key} data-testid={'f10-warn-' + w.rule}>
-              <span className="c4-warn">!</span><span>{itemText(w.rule, w)}</span>
-              {w.rule === 'overload' && w.vals.from >= 0 && api.app.fmtDate ? <span className="c4-muted c4-mono">{api.app.fmtDate(w.vals.from)} – {api.app.fmtDate(w.vals.to + 1)}</span> : null}
-              <span className="c4-grow" />
-              {w.ids.length ? <Btn kind="link" onClick={() => showInGantt(api, w.ids)}>{t('ws.calc.show')}</Btn> : null}
-            </div>
-          )) : <div className="c4-note">{t('ws.calc.none_warnings')}</div>}
+          {warnRows.length ? (() => {
+            const rows = warnRows.map(w => ({ w, g: warnTarget(w, api.app.project) })), types = [...new Set(rows.map(r => r.g && r.g.type).filter(Boolean))];
+            const shown = rows.filter(r => !(r.g && tyOff.has(r.g.type))), go = (r) => {
+              const g = r.g; if (!g || g.gone) return;
+              if (g.open) { api.open(g.open.id, g.open.props); if (g.type === 'resource' || g.type === 'assignment') api.select(r.w.ids.slice(0, 1)); } else showInGantt(api, g.ids);
+              setPickedW(t('ws.calc.selected', { obj: g.obj, dest: t('ws.calc.dest_' + g.dest, { n: g.n }) }));
+            };
+            return (<>
+              <div className="c4-note">{t('ws.calc.warn_hint')}</div>
+              {warnRows.length > 60 ? <div className="c4-row" style={{ flexWrap: 'wrap', gap: 6 }} data-testid="f10-warn-types">{types.map(ty => <button key={ty} type="button" className={'c4-chip' + (tyOff.has(ty) ? ' na' : ' warn')} aria-pressed={!tyOff.has(ty)} onClick={() => setTyOff(x => { const n = new Set(x); n.has(ty) ? n.delete(ty) : n.add(ty); return n; })}>{t('ws.calc.ty_' + ty)}</button>)}</div> : null}
+              {shown.slice(0, 60).map(({ w, g }) => {
+                const body = (<>
+                  {g ? <Chip kind={g.gone ? 'na' : 'warn'}>{t('ws.calc.ty_' + g.type)}</Chip> : <span className="c4-warn">!</span>}
+                  <span>{itemText(w.rule, w)}{g && g.gone ? <i className="c4-muted"> {t('ws.calc.gone')}</i> : null}</span>
+                  {w.rule === 'overload' && w.vals.from >= 0 && api.app.fmtDate ? <span className="c4-muted c4-mono">{api.app.fmtDate(w.vals.from)} – {api.app.fmtDate(w.vals.to + 1)}</span> : null}
+                  <span className="c4-grow" />
+                  {g ? <span className="c4-link">{g.gone ? t('ws.calc.recalc_first') : t('ws.calc.dest_' + g.dest, { n: g.n }) + ' ›'}</span> : null}
+                </>);
+                return g ? <button type="button" key={w.key} className="c4-row c4-rowbtn" disabled={g.gone} onClick={() => go({ w, g })} data-testid={'f10-warn-' + w.rule}>{body}</button>
+                  : <div className="c4-row" key={w.key} data-testid={'f10-warn-' + w.rule}>{body}</div>;
+              })}
+              {warnRows.length > 60 ? <div className="c4-note" data-testid="f10-warn-cap">{t('ws.calc.warn_cap', { n: 60, total: warnRows.length })}</div> : null}
+              {pickedW ? <div className="c4-mono" role="status" data-testid="f10-warn-picked">{pickedW}</div> : null}
+            </>);
+          })() : <div className="c4-note">{t('ws.calc.none_warnings')}</div>}
         </Sec>
         <div className="c4-grid">
           <Sec title={prev ? t('ws.calc.delta', { n: prev.n }) : t('ws.calc.delta', { n: '—' })} testid="f10-delta">
