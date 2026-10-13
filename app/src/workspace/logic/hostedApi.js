@@ -117,6 +117,10 @@ export const ROUTES = [
   R('GET', '/api/orgs/:org/webhooks', 'webhooks of the organisation and the events they can ask for (never the secret)', 'session', 'owner', 'public', [200, 401, 403, 404]),
   R('POST', '/api/orgs/:org/webhooks', 'add a webhook: an https URL that gets a signed POST per event; the signing secret is shown once', 'session', 'owner', 'public', [200, 400, 401, 403, 404]),
   R('DELETE', '/api/orgs/:org/webhooks/:id', 'remove a webhook', 'session', 'owner', 'public', [200, 401, 403, 404]),
+  R('GET', '/api/admin/plans', 'plan tier limits (instance admins listed in SCHEDMATE_ADMIN_EMAILS only; anyone else gets 404)', 'session', null, 'plan', [200, 401, 404]),
+  R('PUT', '/api/admin/plans/:tier', 'set the active-project and archives-per-week limits of a plan tier (instance admins only)', 'session', null, 'plan', [200, 400, 401, 404]),
+  R('GET', '/api/licence/status', 'whether the vendor public key for licence checks is configured', 'none', null, 'system', [200]),
+  R('POST', '/api/licence/check', 'check an offline licence key against the vendor public key; the verdict is in the body', 'none', null, 'system', [200, 400]),
   R('GET', '/api/openapi.json', 'this listing as OpenAPI 3', 'none', null, 'system', [200]),
 ];
 
