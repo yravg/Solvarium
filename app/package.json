@@ -83,6 +83,7 @@
     "test:editions": "node scripts/test-editions.mjs",
     "test:edition-gating": "node scripts/test-edition-gating.mjs",
     "test:ref005": "node scripts/test-ref005.mjs",
+    "test:table-objects": "node scripts/test-table-objects.mjs",
     "test:arcl": "node scripts/test-arcl.mjs",
     "test:airl-split": "node scripts/test-airl-split.mjs",
     "test:shell": "node scripts/test-shell.mjs",
