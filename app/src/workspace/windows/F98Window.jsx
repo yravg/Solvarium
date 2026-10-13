@@ -64,7 +64,12 @@ function SetValues({ api, t, project, startIso, locked }) {
           </table>
         </Sec>
       ) : null}
-      <div className="c7-note" data-testid="rr-sv-note">{t('sv_note', { n, p: pp })}</div>
+      <label className="c7-lab">{t('sv_write')}
+        <select value={R.writeModeOf(project)} onChange={e => api.setExt('F66', R.setWriteMode(project, e.target.value).ext.F66, t('sv_write'))} disabled={locked || busy} aria-describedby="rr-sv-write-help" data-testid="rr-sv-write">
+          {R.WRITE_MODES.map(m => <option key={m} value={m}>{t('sv_write_' + m)}</option>)}
+        </select></label>
+      <div className="c7-note" id="rr-sv-write-help" data-testid="rr-sv-write-help">{t('sv_write_help')}</div>
+      <div className="c7-note" data-testid="rr-sv-note">{t('sv_note', { n, p: pp })}{ap && ap.costChanged.length ? ' ' + t('sv_cost_note', { n: ap.costChanged.length }) : ''}</div>
       {!ap || !ap.snapshot ? <div className="c7-note" data-testid="rr-sv-nosnap">{t('sv_nosnap')}</div> : null}
       {prev && ap ? (
         <Sec title={t('sv_prop_title', { n })} testid="rr-sv-proposal">
