@@ -20,7 +20,7 @@ export const NOT_IN_CI = {
   'test:risks': ANALYSIS, 'test:costrisk': ANALYSIS, 'test:scenarios': ANALYSIS, 'test:analysis-ui': ANALYSIS,
   'test:e2e': 'alias of the four test-e2e-*.mjs flows, each its own step in the e2e job',
   'test:models-ui': UI + '; needs a connected model provider',
-  'test:save-undo-ui': UI,
+  'test:save-undo-ui': UI, 'test:uiwire-ui': UI,
   'test:ui-parity': UI + '; also needs a Spider 1km_road_*.json in the Project folders shelf (SKIPs without) and docs/prds/four-panel-layout-mock.html',
   'test:ws-c01-ui': UI, 'test:table-generic-ui': UI, 'test:ws-c02-ui': UI, 'test:ws-c03-ui': UI, 'test:ws-c04-ui': UI, 'test:ws-c05-ui': UI,
   'test:ws-c06-ui': UI, 'test:ws-c07-ui': UI, 'test:ws-c08-ui': UI, 'test:ws-c09-ui': UI, 'test:ws-c10-ui': UI,

@@ -180,6 +180,8 @@ jobs:
       # Previous version (a chosen version of the project, or the plan on screen) on the Spider profile and the day grid, Advanced on the day grid (RCS-009 / RCS-001)
       - run: npm run test:prev-version
       - run: npm run test:hammock-min
+      # F18 PRIOROPER boxes reach the engine, every RCS_SUPPORT flag has a control or an Open link (parity/fix-uiwire)
+      - run: npm run test:uiwire
       - run: npm run test:teams-level
       - run: npm run test:spider-interrupt
       - run: npm run test:satellite
