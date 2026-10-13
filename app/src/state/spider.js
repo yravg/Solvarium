@@ -9,7 +9,7 @@
 //   spiderVals(st)           v.spider for the screens (profile chooser, stamp, stale notice, Level menu, parity card)
 //
 // No second calculation: this file only decides which engine's numbers a screen shows. The day grid, AIRL and the agent are untouched.
-import { spiderAnalysis } from '../analysis/parity/api.js';
+import { spiderAnalysis, spiderF19Options } from '../analysis/parity/api.js';
 import { computeSpiderDrag } from '../analysis/parity/spiderDrag.js';
 import { spiderParity, spiderParityRsc, PARITY_FIELDS } from '../analysis/parity/spiderParity.js';
 import { runSpiderLevel, levelledForApp, cpmForApp, LEVEL_FIELDS } from '../analysis/parity/spiderLevel.js';
@@ -29,6 +29,8 @@ const uncoveredVarLoad = (src) => { const items = spiderVariableLoad(src).items.
 
 const PROFILE_KEY = { day: 'spider.profile_day', spider: 'spider.profile_spider', p6: 'spider.profile_p6' };
 const NO_LEVEL = Object.freeze({ on: false, field: 'start', direction: 'asc', variant: 'advance' });
+// F19 direction backward + a target (the F19 field, else the project DirTime) = Spider DIRFORW N: the levelling runs from the target. Explicit both ways, so a switch back to forward clears the saved option.
+const f19Direction = (project) => { const f = spiderF19Options(project); return f.direction === 'backward' && f.targetFinish != null ? { backward: true, targetFinish: f.targetFinish } : { backward: false, targetFinish: undefined }; };
 const runs = new WeakMap(); // leveled plan (day-grid shape) -> the Spider run that made it
 
 export const spiderActions = {
@@ -209,7 +211,7 @@ export const spiderActions = {
     if (!made && this.project.activities.length >= 2000) return this.spiderLevelAsync(opts, { silent, write });
     if (this._spDragJob) this.spiderRscDragCancel(); // the plan it was computing for is replaced
     const c = this.calcState();
-    const { on: _on, ...kept } = c.level, o = { ...kept, ...opts }; // the version's last levelling (field, direction, variant, opt-in options) under the new ones
+    const { on: _on, ...kept } = c.level, o = { ...kept, ...f19Direction(this.project), ...opts }; // the version's last levelling (field, direction, variant, opt-in options) under the new ones
     const run = made || runSpiderLevel(this.project, o);
     if (!run.ok) { this.toastUndo(tr('spider.level_failed', { reason: run.error || '' })); return; }
     if (!silent) this.snapUndo('Spider RSC');
@@ -230,7 +232,7 @@ export const spiderActions = {
   spiderRunAsync(opts = {}, project = this.project) {
     const c = this.calcState();
     const { on: _on, ...kept } = c.level;
-    return levelAsync(project, { ...kept, ...opts });
+    return levelAsync(project, { ...kept, ...f19Direction(project), ...opts });
   },
   /** Level in the worker, then put the plan on screen through spiderLevelRun. A schedule that changed meanwhile, or a newer request, drops the answer. */
   spiderLevelAsync(opts = {}, how = {}) {
