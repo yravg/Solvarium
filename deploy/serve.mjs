@@ -7,8 +7,11 @@
 // Why this and not `vite preview`: preview is a development tool. It needs vite and every devDependency installed
 // in the runtime image, sends no compression, no long cache for hashed files and no security headers. This file
 // has no npm dependency (node:http only), serves dist/ with brotli / gzip and immutable caching for /assets/*,
-// and mounts the SAME two API modules the dev and preview servers mount (app/modelsetup.mjs, app/library.mjs),
-// so what runs in production is the code that is tested in development. See docs/ops/DEPLOY.md.
+// and mounts the SAME API modules the dev and preview servers mount (app/modelsetup.mjs, app/library.mjs, app/storagetargets.mjs,
+// app/webviewer.mjs), so what runs in production is the code that is tested in development. See docs/ops/DEPLOY.md.
+// The storage-targets and web-viewer planner APIs (/api/storage-targets, /api/web-viewer) answer only when modelSetupWriteAllowed() does, for every
+// method (admin token, front-door password, or a private-network client); their files live in SCHEDMATE_DATA_DIR. The sites a planner publishes are
+// public pages under /view/<slug> with their own sign-in (behind the front door's basic auth too, unless the proxy exempts /view/).
 //
 // Environment (all optional):
 //   PORT / HOST                  listen address, default 33033 on 0.0.0.0
@@ -135,6 +138,12 @@ export async function createApp(opts = {}) {
   if (dataDir) mkdirSync(dataDir, { recursive: true });
   const modelFile = dataDir ? path.join(dataDir, 'model-setup.local.json') : undefined;
   const modelApi = modelSetupMiddleware(modelFile);
+  // F67 server routes (storage targets, hosted web viewer): their local-only guard is replaced by the model setup rule, with the method forced to a write
+  const { storageTargetsMiddleware } = await imp('storagetargets.mjs');
+  const { webViewerMiddleware } = await imp('webviewer.mjs');
+  const plannerAllowed = (req) => modelSetupWriteAllowed({ method: 'POST', headers: req.headers, socket: req.socket });
+  const targetsApi = storageTargetsMiddleware(dataDir ? path.join(dataDir, 'storage-targets.local.json') : undefined, {}, plannerAllowed);
+  const viewerApi = webViewerMiddleware(dataDir ? path.join(dataDir, 'web-viewer.local.json') : undefined, plannerAllowed);
 
   // The folder library lists server-side files. It is only mounted when a folder was handed over explicitly.
   let libraryApi = null;
@@ -202,6 +211,9 @@ export async function createApp(opts = {}) {
         if (!libraryApi) return sendJson(res, 404, { error: 'folder library is off on this server' });
         return libraryApi(req, res, () => sendJson(res, 404, { error: 'not found' }));
       }
+      const notFound = () => sendJson(res, 404, { error: 'not found' });
+      if (pathname.startsWith('/api/storage-targets')) return Promise.resolve(targetsApi(req, res, notFound)).catch(fail);
+      if (pathname.startsWith('/api/web-viewer') || pathname.startsWith('/view/')) return Promise.resolve(viewerApi(req, res, notFound)).catch(fail);
       if (pathname.startsWith('/api/')) {
         if ((pathname.startsWith('/api/model-setup') || pathname === '/api/llm/chat') && !modelSetupWriteAllowed(req)) {
           return sendJson(res, 403, { error: 'Changing the model setup needs the admin token (SCHEDMATE_ADMIN_TOKEN) or the password at the front door (AUTH_MODE=on).' });
