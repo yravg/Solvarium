@@ -5,7 +5,7 @@ a { color: #0b7f7e; text-decoration: none; }
 a:hover { color: #0ea5a4; text-decoration: underline; }
 button { font: inherit; }
 input, select { font-family: var(--font-mono); font-size: inherit; line-height: inherit; }
-input:focus, select:focus { outline: 2px solid #0ea5a4; outline-offset: -1px; }
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: #D4C7AC; border-radius: 6px; border: 2px solid #F2EBDD; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -31,11 +31,13 @@ input:focus, select:focus { outline: 2px solid #0ea5a4; outline-offset: -1px; }
 :root {
   --ink: #14332C; --ink-2: #0E241F; --ink-line: #2C5247; --ink-line-2: #4A6E62; --on-ink: #E8DCC8; --on-ink-2: #F2EBDD; --ink-muted: #9DB4A8;
   --panel: #FBF7EE; --card: #F6F0E2; --card-2: #EFE6D4; --track: #EAE0CC; --line: #E0D6C2; --line-2: #D8CDB8;
-  --accent: #0EA5A4; --accent-2: #0b8a89; --accent-soft: rgba(14,165,164,.14); --on-accent: #FFFFFF; --accent-ink: #0B7F7E;
-  --text: #16261F; --muted: #8A8264; --dim: #B3A88C; --ok-ink: #2F6B4F; --warn-ink: #C88A2D; --bad-ink: #B4451F; --ok: #2F6B4F; --warn: #C88A2D; --bad: #C4472A;
+  --accent: #0A7473; --accent-2: #085F5E; --accent-soft: rgba(10,116,115,.14); --on-accent: #FFFFFF; --accent-ink: #0A7473;
+  --text: #16261F; --muted: #746D54; --dim: #746D5B; --ok-ink: #2F6B4F; --warn-ink: #8A5A00; --bad-ink: #A83E1A; --ok: #2F6B4F; --warn: #C88A2D; --bad: #C4472A;
   --shadow-pop: 0 12px 40px rgba(20,40,32,.35); --font-sans: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif; --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
   --ease: cubic-bezier(.22,.61,.36,1);
 }
+/* A-01: the dark chrome keeps the bright brand teal (the AA accent above is for text and fills on the light panels) */
+.gtop, .pop, .export-menu, .import-panel, .toast, .btn.ink, .pill.on { --accent: #0EA5A4; --accent-2: #0b8a89; --accent-soft: rgba(14,165,164,.14); --accent-ink: #0B7F7E; }
 @keyframes pulseDot { 0%,100% { box-shadow: 0 0 0 0 rgba(14,165,164,.35); } 50% { box-shadow: 0 0 0 5px rgba(14,165,164,0); } }
 @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
 
