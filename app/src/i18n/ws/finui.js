@@ -93,5 +93,9 @@ const S = {
   'ws.exp.conv_done': ['Converted from {from}', 'Dikonversi dari {from}'],
   'ws.exp.conv_norate': ['No {from} rate: not converted', 'Tanpa kurs {from}: tidak dikonversi'],
   'ws.exp.note_converted': ['Members in another currency are converted into {base} with the dated rates of the Currencies window (F64).', 'Anggota dengan mata uang lain dikonversi ke {base} dengan kurs bertanggal jendela Mata uang (F64).'],
+  'ws.inv.nf_all_label': ['Apply all field types', 'Terapkan semua jenis field'],
+  'ws.inv.nf_all_help': ['Off: only COST fields change the NPV; the other types are kept and marked not applied. On: COSTCENT, MAT, MATCENT, MATSET and COMMON fields are applied too, and the type list below becomes selectable. Saved with this analysis. Recommended when you value a cost centre or a material.', 'Mati: hanya field COST yang mengubah NPV; jenis lain disimpan dan ditandai tidak diterapkan. Hidup: field COSTCENT, MAT, MATCENT, MATSET, dan COMMON juga diterapkan, dan daftar jenis di bawah dapat dipilih. Disimpan bersama analisis ini. Disarankan saat menilai pusat biaya atau material.'],
+  'ws.inv.nf_all_note': ['Pick a type, then tick its fields. Fields of different types add up. COMMON * is every component. The flows of COSTCENT, MAT, MATCENT and MATSET are ASSUMED (see HANDOFF).', 'Pilih jenis, lalu centang field-nya. Field berbagai jenis dijumlahkan. COMMON * adalah semua komponen. Arus COSTCENT, MAT, MATCENT, dan MATSET adalah ASUMSI (lihat HANDOFF).'],
+  'ws.inv.nf_every': ['Every component', 'Semua komponen'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

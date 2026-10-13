@@ -73,6 +73,38 @@ if (want('F-03')) {
   await pg.close();
 }
 
+// ---------------------------------------------------------------- F-04 F73 NPV field types behind "Apply all field types"
+console.log('F-04 F73 field types');
+if (want('F-04')) {
+  const pg = await page(); await open(pg, 'F73');
+  await app(pg, async () => { // the project source, one material (100 x 10) on the first activity
+    const M = await import('/src/workspace/logic/materials.js'); const a = window.__wsApp; let mm = M.emptyMaterials();
+    mm = M.addMaterial(mm, { code: 'CEM', name: 'Cement', price: 10 }).model; mm = M.addEntry(mm, { mat: 'M1', kind: 'activity', obj: a.project.activities[0].id, mode: 'fixed', qty: 100 }).model;
+    window.__wsApi.setExt('F59', mm, 'test'); window.__wsApi.setExt('F73', { src: 'project' }, 'test');
+  });
+  await pg.waitForTimeout(500);
+  const num = async (id) => parseFloat((await text(pg, tid(id))).replace(/[^\d.-]/g, ''));
+  const allNpv = await num('f73-val-npv');
+  await pg.click(tid('f73-nf-open')); await pg.waitForSelector(tid('f73-nf'));
+  ok(await pg.isVisible(tid('f73-nf-all')) && !(await pg.isChecked(tid('f73-nf-all'))) && /Recommended/.test(await text(pg, tid('f73-nf-all-box'))), 'the toggle is shown, default off, helper text names the recommended value');
+  ok(await pg.isDisabled(tid('f73-nf-type-MAT')) && /Not applied/.test(await text(pg, tid('f73-nf-types'))), 'off: the other types are greyed and Not applied, as before');
+  ok(!(await pg.isVisible(tid('f73-nf-pick-MAT-CEM'))), 'off: no material field in the list');
+  await pg.focus(tid('f73-nf-all')); await pg.keyboard.press('Space'); await pg.waitForTimeout(200);
+  ok(await pg.isChecked(tid('f73-nf-all')) && !(await pg.isDisabled(tid('f73-nf-type-MAT'))) && !/Not applied/.test(await text(pg, tid('f73-nf-types'))), 'the keyboard turns it on: every type is selectable and Applied');
+  await pg.check(tid('f73-nf-type-MAT')); await pg.waitForSelector(tid('f73-nf-pick-MAT-CEM'));
+  await pg.check(tid('f73-nf-pick-MAT-CEM')); await pg.waitForTimeout(200);
+  ok((await text(pg, tid('f73-nf-cmds'))) === 'PROJSETNPV (CEM, MAT);', 'ticking CEM under MAT writes PROJSETNPV (CEM, MAT);');
+  ok(Math.abs((await num('f73-nf-pv-chosen')) - -1000) <= 1, 'preview: the cement field is 100 x 10 = -1000 (' + await text(pg, tid('f73-nf-pv-chosen')) + ')');
+  await pg.click(tid('f73-nf-apply')); await pg.waitForTimeout(400);
+  const saved = await app(pg, () => window.__wsApp.project.ext.F73.settings);
+  ok(saved.applyTypes === true && JSON.stringify(saved.npv) === '[{"code":"CEM","type":"MAT"}]', 'Apply saves the switch and the list on the project: ' + JSON.stringify({ a: saved.applyTypes, n: saved.npv }));
+  ok(Math.abs((await num('f73-val-npv')) - -1000) <= 1, 'the window NPV is the cement field alone');
+  await pg.click(tid('f73-nf-open')); await pg.uncheck(tid('f73-nf-all')); await pg.click(tid('f73-nf-apply')); await pg.waitForTimeout(400);
+  const off = await app(pg, () => window.__wsApp.project.ext.F73.settings);
+  ok(off.applyTypes !== true && Math.abs((await num('f73-val-npv')) - allNpv) <= 1, 'switch off and Apply: the window is back to the all-components NPV');
+  await pg.close();
+}
+
 console.log(errors.length ? 'page errors:\n  ' + errors.join('\n  ') : 'no page errors');
 await browser.close();
 if (errors.length) fails++;
