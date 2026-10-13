@@ -38,6 +38,12 @@ export function activityVolume(ctx, a) {
 }
 
 /** Day indexes the activity runs on: the working days of its calendar in [S, F); a milestone or a zero-length run is the one day S. [] when unscheduled. */
+// A Spider plan carries the working time of each activity per day (ctx.cpm.slices, set by the script report): an amount is split by it (shares w, hours h), else equally over the days
+export function sliceShares(ctx, a) {
+  const sl = ctx.cpm && ctx.cpm.slices && ctx.cpm.slices.get(a.id); if (!sl) return null;
+  const tot = sl.reduce((s, x) => s + x[1], 0);
+  return { w: sl.map(x => (tot ? x[1] / tot : 1 / sl.length)), h: sl.map(x => x[1] / 3600000) };
+}
 export function actDays(ctx, a) {
   if (!a || !ctx.cpm || ctx.cpm.S == null) return [];
   const S = ctx.cpm.S[a.id], F = ctx.cpm.F[a.id];
