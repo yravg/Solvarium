@@ -143,6 +143,49 @@ if (want('G-05')) {
   await pg.context().close();
 }
 
+if (want('G-06')) {
+  console.log('G-06 phase comments (F74 Team)');
+  const sent = [], store = [];
+  let oldServer = false;
+  const pg = await page(1500, 'F74');
+  await pg.route('**/api/orgs/**', async (route) => {
+    const rq = route.request(), u = new URL(rq.url()), json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    if (u.pathname.endsWith('/comments') && rq.method() === 'GET') { const t = u.searchParams.get('target'); return json(200, { comments: store.filter(c => c.target === t) }); }
+    if (u.pathname.endsWith('/comments') && rq.method() === 'POST') {
+      const b = rq.postDataJSON(); sent.push(b);
+      if (oldServer) return json(400, { error: 'The target is schedule, activity:<id> or thread:<id>.' });
+      store.push({ id: store.length + 1, project: b.project, target: b.target, parentId: null, author: 'Enrico', userId: 'u1', body: b.body, mentions: [], at: '2026-01-10T08:30:00Z' }); return json(200, store[store.length - 1]);
+    }
+    if (u.pathname.endsWith('/presence')) return json(200, { present: [] });
+    if (u.pathname.includes('/access-requests')) return json(200, { requests: [] });
+    return json(404, { error: 'not here' });
+  });
+  await app(pg, async () => { const m = await import('/src/projects/auditLog.js'); m.setAuditContext({ org: 4821, user: 'Enrico' }); window.__wsApp.setState(s => ({ editRev: (s.editRev || 0) + 1 })); });
+  await pg.waitForSelector(tid('f74-com-kind'), { timeout: 20000 });
+  const hasPhases = await pg.locator(tid('f74-com-kind') + ' option[value="phase"]').evaluate(o => !o.disabled);
+  ok(hasPhases && await pg.locator(tid('f74-com-nophase')).count() === 0, 'the Comment on list offers "A phase" when the project has a WBS');
+  await pg.selectOption(tid('f74-com-kind'), 'phase');
+  const code = await pg.locator(tid('f74-com-phase')).inputValue();
+  ok(/WBS node: \d+ activities/.test(await pg.locator(tid('f74-com-phase-info')).innerText()), 'the Phase select names the phase and says how many activities it holds (' + code + ')');
+  ok(await pg.locator(tid('f74-com-post')).isDisabled(), 'Post is disabled until there is text');
+  await pg.fill(tid('f74-com-text'), 'Pond sign-off is done');
+  ok(/phase .+, visible to the team/.test(await pg.locator(tid('f74-com-foot')).innerText()) && /21 of 4000 characters/.test(await pg.locator(tid('f74-com-foot')).innerText()), 'the footer says where the post goes and counts characters: ' + (await pg.locator(tid('f74-com-foot')).innerText()));
+  await pg.click(tid('f74-com-post'));
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f74-com-text"]').value === '', null, { timeout: 5000 });
+  ok(sent.length === 1 && sent[0].target === 'phase:' + code, 'the post goes to the target phase:' + code);
+  await pg.waitForSelector(tid('f74-com-1'));
+  // an older server refuses the phase target: a clear sentence, the text stays
+  oldServer = true;
+  await pg.fill(tid('f74-com-text'), 'second note'); await pg.click(tid('f74-com-post'));
+  await pg.waitForFunction(() => /older than the app/.test((document.querySelector('[data-testid="f74-team-msg"]') || {}).innerText || ''), null, { timeout: 5000 });
+  ok(await pg.locator(tid('f74-com-text')).inputValue() === 'second note', 'an older server: the refusal says it does not know phase threads and the text stays in the box');
+  // a project without a WBS: the option is off and the note says why
+  await app(pg, () => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map(x => ({ ...x, wbs: '' })) }, 'test'); });
+  await pg.waitForSelector(tid('f74-com-nophase'), { timeout: 8000 });
+  ok(await pg.locator(tid('f74-com-kind') + ' option[value="phase"]').evaluate(o => o.disabled), 'no WBS: "A phase" is disabled and the note says so');
+  await pg.context().close();
+}
+
 ok(errors.length === 0, 'no page errors ' + errors.slice(0, 2).join(' | '));
 await browser.close();
 console.log(fails ? fails + ' FAILED' : 'test-gantt-views-ui: all passed');
