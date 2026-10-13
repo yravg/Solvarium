@@ -104,6 +104,7 @@ try {
   const half = await rectOf('U01');
   ok(Math.abs(half.x - L.x) <= 1 && Math.abs(half.width - L.width / 2) <= 2, 'Alt+Shift+Left snaps to the left half');
   await pg.click('[data-testid="ws-tab-U02"]');
+  await pg.waitForSelector('[data-testid="wm"]', { state: 'visible' }); await pg.waitForSelector('[data-testid="shell"]', { state: 'hidden' }); // the tab swaps the window after a render, not inside the click
   ok(await pg.isVisible('[data-testid="wm"]') && !(await pg.isVisible('[data-testid="shell"]')), 'clicking a tab shows that window');
   await shot(pg, '04-tab-group');
 
@@ -162,6 +163,7 @@ try {
   ok(await win('U01').isVisible(), 'F2 opens the Project Window');
 
   // ---- drag an entry onto the left rail to pin it ----
+  await pg.locator('[data-testid="pw-entry-U02"]').scrollIntoViewIfNeeded(); // the entry sits under the viewport edge in the 900 px window: a drag started there never begins
   const src = await pg.locator('[data-testid="pw-entry-U02"]').boundingBox();
   await pg.mouse.move(src.x + 40, src.y + 10); await pg.mouse.down(); await pg.mouse.move(src.x + 60, src.y + 20, { steps: 4 });
   const slot = pg.locator('[data-testid="ws-rail-slot"]');
