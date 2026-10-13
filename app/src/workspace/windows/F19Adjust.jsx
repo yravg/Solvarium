@@ -2,7 +2,7 @@
 // Spider is the default while the project has a Spider file), the option to shorten, and the table of stored vs adjusted durations so a changed duration is never silent.
 // Reads and writes the draft record `d` of the F19 window; the computation is logic/dayAdjust.js.
 import React from 'react';
-import { adjustEligible, adjustEngineOf, adjustSkip, adjustSourceOf, dayAdjust, setAdjustable } from '../logic/dayAdjust.js';
+import { adjustEligible, adjustEngineOf, adjustSkip, adjustSourceOf, alignAdjust, dayAdjust, setAdjustable } from '../logic/dayAdjust.js';
 import { normalizeCalcOptions } from '../logic/calcOptions.js';
 import { Chip, Check, Radio } from './c04kit.jsx';
 
@@ -19,6 +19,12 @@ export default function F19Adjust({ api, d, set, hasSpider }) {
     const r = api.commit(setAdjustable(project, id, on, { list: false }), t('ws.opts.adjust'));
     if (r && r.error) api.toast(r.error);
   };
+  // switching the source never loses the other store: list -> flag writes the draft list into the flags first, flag -> list takes the flagged ids as the list
+  const pickSource = (v) => {
+    if (v === source) return;
+    if (v === 'flag') { const al = alignAdjust(project, normalizeCalcOptions(d)); if (al.project !== project) { const r = api.commit(al.project, t('ws.opts.adjust')); if (r && r.error) return api.toast(r.error); } return set({ adjustSource: v }); }
+    set({ adjustSource: v, adjustExclude: project.activities.filter(a => a.adjustable === false).map(a => a.id) });
+  };
   return (
     <>
       <Check off={locked} checked={d.adjustDurations} onChange={(v) => set({ adjustDurations: v })} label={t('ws.opts.adjust')} sub={locked ? t('ws.opts.adj_ro') : overridden ? t('ws.opts.adj_over') : t('ws.opts.adjust_sub')} testid="f19-adjust" />
@@ -31,7 +37,7 @@ export default function F19Adjust({ api, d, set, hasSpider }) {
           {!hasSpider ? <div className="c4-note" role="status" data-testid="f19-adj-need"><Chip kind="na">{t('ws.opts.adj_need_chip')}</Chip> {t('ws.opts.adj_need_spider')}</div> : null}
           {engine === 'spider' ? <div className="c4-note" data-testid="f19-adj-spider-note">{t('ws.opts.adj_spider_note')}</div> : (<>
             <Check off={locked} checked={d.adjustShrink} onChange={(v) => set({ adjustShrink: v })} label={t('ws.opts.adj_shrink')} sub={t('ws.opts.adj_shrink_sub')} testid="f19-adj-shrink" />
-            <Radio value={source} onChange={(v) => set({ adjustSource: v })} testid="f19-adj-source"
+            <Radio value={source} onChange={pickSource} testid="f19-adj-source"
               options={['list', 'flag'].map(v => ({ v, label: t('ws.opts.adj_source_' + v), no: locked }))} />
             <div className="c4-note" data-testid="f19-adj-source-note">{t('ws.opts.adj_source')}: {t('ws.opts.adj_source_sub')}</div>
             {!eligible.length ? <div className="c4-note" role="status" data-testid="f19-adj-none">{t('ws.opts.adj_none')}</div> : (
