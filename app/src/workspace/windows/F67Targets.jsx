@@ -3,6 +3,7 @@
 // the tab says so and offers nothing to store. ASSUMED field list (Spider's F67 Web page is not documented here); no upload is built, only the test.
 import React from 'react';
 import { Btn, Chip, Sec } from './c08kit.jsx';
+import { bestEffort } from '../../util/safe.js';
 
 const TYPES = [['ftp', 'FTP'], ['ftps', 'FTPS'], ['sftp', 'SFTP'], ['cloud', 'tg_t_cloud']];
 const PORT = { ftp: 21, ftps: 990, sftp: 22 };
@@ -13,7 +14,7 @@ const where = (x) => (x.type === 'cloud' ? (x.bucket ? x.bucket + ' · ' : '') +
 export async function call(method, path, body, signal) {
   const r = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, signal });
   const txt = await r.text();
-  let o = null; try { o = JSON.parse(txt); } catch { /* the dev server answers a page for an unknown path */ }
+  let o = null; try { o = JSON.parse(txt); } catch (e) { bestEffort('storage targets: the dev server answers a page for an unknown path')(e); }
   if (!o || typeof o !== 'object') throw Object.assign(new Error('no server'), { off: true });
   if (!r.ok) throw new Error(o.error || 'HTTP ' + r.status);
   return o;

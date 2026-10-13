@@ -352,5 +352,26 @@ console.log('Part I-09: XER field parity (measured) and IFC 4D binding');
   ok(['if_title', 'if_open', 'if_auto', 'if_intro', 'if_none', 'if_assumed', 'if_bad', 'if_big', 'if_tiles', 'xp_title', 'xp_intro', 'xp_tab_export', 'xp_tab_ifc'].every(k => imex.en['ws.imx.' + k] && imex.id['ws.imx.' + k]), 'EN + ID strings of the I-09 screens');
 }
 
+// SEC-08 / SEC-09 / SEC-11: hostile input stays linear (each case was quadratic or cubic and froze the tab)
+{
+  const B = await import('../src/workspace/logic/ifcBind.js'), T = await import('../src/workspace/logic/importText.js'), M = await import('../src/workspace/logic/mspMatch.js');
+  const timed = (f) => { const t0 = performance.now(); const r = f(); return [r, performance.now() - t0]; };
+  const hostile = "ISO-10303-21;\nHEADER;FILE_SCHEMA(('IFC4'));ENDSEC;\nDATA;\n" + '#1=IFCWALL(((\n'.repeat(6000);
+  const [g, t1] = timed(() => B.readIfc(hostile));
+  ok(t1 < 1000 && g.total === 0, 'SEC-08: 6000 unclosed IFC entities are read in bounded time (' + Math.round(t1) + ' ms)');
+  const mixed = "ISO-10303-21;\nHEADER;FILE_SCHEMA(('IFC4'));ENDSEC;\nDATA;\n#1=IFCWALL('g',$,'Wall 1',$);\n#2=IFCWALL(((\n#3=IFCWALL('g',$,'Wall 2',$);\n#4=IFCSLAB('g',$,'Slab A',$);";
+  ok(B.readIfc(mixed).total === 1, 'SEC-08: a valid entity before the broken one still counts');
+  const ids = new Set(['a', 'b']);
+  const [pp, t2] = timed(() => T.parsePreds('a' + ' '.repeat(3000) + 'x', 'z', ids));
+  ok(t2 < 500 && pp.errors.length === 1, 'SEC-09: a predecessor cell with 3000 inner spaces is refused fast (' + Math.round(t2) + ' ms)');
+  eq(T.parsePreds('a  FS  +2, b SS', 'z', ids).links, [{ id: 'a', type: 'FS', lag: 2 }, { id: 'b', type: 'SS', lag: 0 }], 'SEC-09: ordinary link text with spaces still parses');
+  const N = 8000, mk = (p) => Array.from({ length: N }, (_, i) => ({ id: p + i, name: 'Task ' + i, wbs: 'A / B' + (i % 7), dur: 1, preds: [], req: {} }));
+  const cur = { activities: mk('C'), calendars: {}, resources: [], defaultCal: 'x' }, file = { activities: mk('F').map((a, i) => ({ ...a, name: 'Task ' + i })), calendars: {}, resources: [], defaultCal: 'x' };
+  const uids = Object.fromEntries(file.activities.map((a, i) => [a.id, String(i)]));
+  const plan0 = M.matchPlan(cur, file, 'name', uids), A = { project: file, userData: { uids }, counts: {} };
+  const [ap, t3] = timed(() => M.applyMatch(A, cur, plan0, { wbs: { on: true } }));
+  ok(t3 < 600 && ap.A.project.activities.length === N, 'SEC-11: applyMatch with the WBS code set on ' + N + ' activities is linear (' + Math.round(t3) + ' ms)');
+}
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);

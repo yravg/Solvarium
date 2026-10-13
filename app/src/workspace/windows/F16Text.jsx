@@ -6,10 +6,11 @@ import * as TX from '../logic/importText.js';
 import { Chip, Btn, Check } from './c10kit.jsx';
 import { Dialog, Select, Note } from './imexKit.jsx';
 import { logAudit } from '../../projects/auditLog.js';
+import { bestEffort } from '../../util/safe.js';
 
-const STORE = 'airl.import.textMaps.v1';
-const loadMaps = () => { try { const v = JSON.parse(localStorage.getItem(STORE) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
-const saveMaps = (m) => { try { localStorage.setItem(STORE, JSON.stringify(m)); return true; } catch { return false; } };
+const STORE = 'airl.import.textMaps.v1', MAX_DROP = 5e6;   // a dropped file larger than this is refused (every edit re-reviews every row)
+const loadMaps = () => { try { const v = JSON.parse(localStorage.getItem(STORE) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { bestEffort('import text: saved column maps unreadable')(e); return {}; } };
+const saveMaps = (m) => { try { localStorage.setItem(STORE, JSON.stringify(m)); return true; } catch (e) { bestEffort('import text: storage blocked, the column map is not kept')(e); return false; } };
 const SHOWN = 60;
 
 export default function F16Text({ api, onClose }) {
@@ -33,7 +34,7 @@ export default function F16Text({ api, onClose }) {
   const P = React.useMemo(() => (parsed.body.length ? TX.plan(project, parsed.body, mapping, { order, ctx }) : null), [parsed, mapping, order, project, ctx]);
   const n = P ? TX.eligible(P, mode).length : 0;
   const setTarget = (i, v) => setPicked(mapping.map((x, k) => (k === i ? v : x)));
-  const onDrop = async (e) => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f && f.text) { setText(await f.text()); setPicked(null); } };
+  const onDrop = async (e) => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f && f.text) { if (f.size > MAX_DROP) { setErr(t('ws.imx.tx_too_big')); return; } setErr(''); setText(await f.text()); setPicked(null); } };
   const sample = (i) => (parsed.body[0] ? parsed.body[0][i] : '');
   const saveMap = () => { const name = mapName.trim(); if (!name) return; const next = { ...maps, [name]: { mapping, sep, order, header } }; if (saveMaps(next)) { setMaps(next); api.toast(t('ws.imx.tx_saved', { name })); } };
   const loadMap = (name) => { const m = maps[name]; if (!m) return; setSep(m.sep); setOrder(m.order); setHeader(m.header); setPicked(m.mapping); setMapName(name); };
@@ -43,7 +44,7 @@ export default function F16Text({ api, onClose }) {
     if (!W.ok) { setErr(W.failed.slice(0, 3).map(f => t('ws.imx.tx_row_err', { n: f.n, msg: f.msg })).join(' · ')); return; }
     const r = api.commit(W.project, t('ws.imx.tx_label', { a: W.added.length, u: W.updated.length }));
     if (!r.ok) { setErr(String(r.error || t('ws.imx.tx_locked'))); return; }
-    try { logAudit('import', { subject: t('ws.imx.tx_title'), message: t('ws.imx.tx_label', { a: W.added.length, u: W.updated.length }), kind: 'text', activities: W.added.length + W.updated.length }); } catch { /* audit log unavailable */ }
+    try { logAudit('import', { subject: t('ws.imx.tx_title'), message: t('ws.imx.tx_label', { a: W.added.length, u: W.updated.length }), kind: 'text', activities: W.added.length + W.updated.length }); } catch (e) { bestEffort('import text: audit log unavailable')(e); }
     api.toast(W.failed.length ? t('ws.imx.tx_done_part', { a: W.added.length, u: W.updated.length, f: W.failed.length }) : t('ws.imx.tx_done', { a: W.added.length, u: W.updated.length }));
     onClose();
   };

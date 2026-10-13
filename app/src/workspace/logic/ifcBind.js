@@ -10,10 +10,13 @@ export const MAX_BYTES = 25 * 1024 * 1024;
 const ELEMENT = /^IFC(?:BUILDINGELEMENTPROXY|WALL|WALLSTANDARDCASE|COLUMN|COLUMNSTANDARDCASE|BEAM|BEAMSTANDARDCASE|SLAB|SLABSTANDARDCASE|FOOTING|PILE|MEMBER|MEMBERSTANDARDCASE|PLATE|PLATESTANDARDCASE|ROOF|STAIR|STAIRFLIGHT|RAMP|RAMPFLIGHT|DOOR|WINDOW|CURTAINWALL|COVERING|RAILING|BUILDINGELEMENTPART|REINFORCINGBAR|REINFORCINGMESH|PIPESEGMENT|DUCTSEGMENT|CABLECARRIERSEGMENT|FURNISHINGELEMENT|CIVILELEMENT|GEOGRAPHICELEMENT|EARTHWORKSELEMENT|PAVEMENT|KERB|RAIL|TRACK|BEARING|SIGN|SIGNAL|DEEPFOUNDATION|BUILTELEMENT)$/;
 export const classLabel = (cls) => { const s = String(cls || '').replace(/^IFC/i, ''); return 'Ifc' + s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };
 
-// the first `n` top-level attributes of one STEP entity, from just after its '(': a string as text, anything else (#ref, $, *, a list) as null
+// the first `n` top-level attributes of one STEP entity, from just after its '(': a string as text, anything else (#ref, $, *, a list) as null.
+// -> { out, end }: `end` is where the scan stopped, so the caller resumes there (an unclosed list on every line would otherwise be re-read to the end of the file
+// once per entity); a single entity is read for at most SCAN characters.
+const SCAN = 100000;
 function attrs(t, i, n) {
-  const out = []; let depth = 0;
-  while (i < t.length && out.length < n) {
+  const out = [], stop = Math.min(t.length, i + SCAN); let depth = 0;
+  while (i < stop && out.length < n) {
     const c = t[i];
     if (c === "'") {
       let s = ''; i++;
@@ -24,7 +27,7 @@ function attrs(t, i, n) {
     else if (c === ',' || /\s/.test(c)) i++;
     else { while (i < t.length && !/[,()'\s]/.test(t[i])) i++; if (!depth) out.push(null); }
   }
-  return out;
+  return { out, end: i };
 }
 const groupName = (name) => String(name || '').replace(/[\s:#_-]*\d+$/, '').replace(/[\s:#_-]*\d+$/, '').trim();
 
@@ -37,7 +40,8 @@ export function readIfc(text) {
   const re = /#\d+\s*=\s*(IFC[A-Z0-9]+)\s*\(/g; let m;
   while ((m = re.exec(src))) {
     if (!ELEMENT.test(m[1])) continue;
-    const a = attrs(src, re.lastIndex, 3);                 // GlobalId, OwnerHistory, Name
+    const { out: a, end } = attrs(src, re.lastIndex, 3);   // GlobalId, OwnerHistory, Name
+    re.lastIndex = Math.max(re.lastIndex, end);
     if (a.length < 3) { skipped++; continue; }
     const cls = classLabel(m[1].replace(/STANDARDCASE$/, '')), name = groupName(a[2]) || '(no name)', key = cls + '|' + name;
     const g = groups.get(key) || { key, name, cls, n: 0 }; g.n++; groups.set(key, g); total++;
