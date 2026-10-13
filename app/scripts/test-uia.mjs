@@ -1,5 +1,6 @@
 // Settings / i18n / a11y boards A-01 .. A-05 (mock solvarium-ui-mock-settings-i18n-a11y): the pure logic behind each.
 //   A-01  default contrast to AA, the IDE colour themes (every one AA on what it really applies), the contrast choice
+//   A-02  screen-reader names, ARIA indexes and cursor keys of the F09 grid
 // Usage: node scripts/test-uia.mjs   (npm run test:uia)
 import fs from 'node:fs';
 import '../src/i18n/ws/register.js';
@@ -7,6 +8,7 @@ import * as AY from '../src/workspace/logic/a11y.js';
 import * as TH from '../src/workspace/logic/themes.js';
 import { appearanceCss, contrastCss } from '../src/workspace/logic/appearance.js';
 import uia from '../src/i18n/ws/uia.js';
+import * as GA from '../src/workspace/logic/gridA11y.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + m); c ? passes++ : fails++; };
@@ -86,6 +88,50 @@ await t('A-01 strings: every ws.uia.a1_* key the windows use exists in en and id
   for (const k of [...keys]) if (k.endsWith('_')) keys.delete(k);   // a prefix of a built key, covered by the loops above
   const miss = [...keys].filter(k => !uia.en['ws.uia.' + k] || !uia.id['ws.uia.' + k]);
   eq(miss, [], 'no missing string (' + keys.size + ' keys)');
+});
+
+// ---------------------------------------------------------------- A-02
+const en = (k, v) => String(uia.en[k] || k).replace(/\{(\w+)\}/g, (_, n) => (v && v[n] != null ? v[n] : '{' + n + '}'));
+await t('A-02 cell names follow the pattern of the mock, word for word', () => {
+  const base = { field: 'Duration', text: '8', unit: 'wd', row: '1.2.1 Excavate pile caps', r: 2, n: 36, editable: true, ro: false, critical: true };
+  eq(GA.cellName(en, base), 'Duration, 8 working days, 1.2.1 Excavate pile caps, row 3 of 36, editable, critical', 'editable value');
+  eq(GA.cellName(en, { ...base, field: 'Total float', text: '0', unit: 'd', editable: false }), 'Total float, 0 days, 1.2.1 Excavate pile caps, row 3 of 36, calculated, critical', 'calculated value');
+  eq(GA.cellName(en, { ...base, critical: false, ro: true }), 'Duration, 8 working days, 1.2.1 Excavate pile caps, row 3 of 36, read only', 'viewer: read only, not critical');
+  eq(GA.cellName(en, { ...base, text: '', unit: undefined, critical: false }), 'Duration, empty, 1.2.1 Excavate pile caps, row 3 of 36, editable', 'an empty value is announced as empty');
+  eq(GA.cellName(en, { ...base, text: '12', unit: 'h' }).split(',')[1], ' 12 hours', 'hours');
+});
+await t('A-02 column headers: position counts the gutter, sort is spoken and mapped to aria-sort', () => {
+  eq(GA.headerName(en, { name: 'Start', c: 3, cols: 7, dir: 'asc' }), 'Start, column 5 of 8, sorted ascending', 'Start, column 5 of 8, sorted ascending');
+  eq(GA.headerName(en, { name: 'Finish', c: 4, cols: 7 }), 'Finish, column 6 of 8', 'unsorted: no sort words');
+  eq(GA.headerName(en, { name: 'Dur', c: 2, cols: 7, dir: 'desc' }), 'Dur, column 4 of 8, sorted descending', 'descending');
+  eq([GA.ariaSort('asc'), GA.ariaSort('desc'), GA.ariaSort(undefined)], ['ascending', 'descending', 'none'], 'aria-sort values');
+  eq([GA.rowIndex(0), GA.colIndex(0), GA.rowCount(36), GA.colCount(7)], [2, 2, 37, 8], 'the header is row 1 and the gutter column 1');
+  eq([GA.rowLabel({ id: '1.2.1', name: 'Excavate pile caps' }), GA.rowLabel({ id: 'A1', name: 'A1' }), GA.rowLabel({ id: 'X' })], ['1.2.1 Excavate pile caps', 'A1', 'X'], 'row label: id and name, once when equal');
+  eq([GA.isRowHeaderKey('id'), GA.isRowHeaderKey('name'), GA.isRowHeaderKey('dur')], [true, true, false], 'ID and Name are the row headers');
+});
+await t('A-02 the keys of the mock: every one moves the cursor where it says', () => {
+  const size = { rows: 36, cols: 7, page: 10 }, at = (key, r, c, ctl, sh) => GA.moveCursor(key, { r, c }, size, ctl, sh);
+  eq(at('ArrowDown', 5, 2), { r: 6, c: 2 }, 'down'); eq(at('ArrowUp', 5, 2), { r: 4, c: 2 }, 'up'); eq(at('ArrowRight', 5, 2), { r: 5, c: 3 }, 'right'); eq(at('ArrowLeft', 5, 2), { r: 5, c: 1 }, 'left');
+  eq(at('Home', 5, 4), { r: 5, c: 0 }, 'Home: first cell in the row'); eq(at('End', 5, 1), { r: 5, c: 6 }, 'End: last cell in the row');
+  eq(at('Home', 5, 4, true), { r: 0, c: 0 }, 'Ctrl+Home: first cell in the grid'); eq(at('End', 5, 1, true), { r: 35, c: 6 }, 'Ctrl+End: last cell in the grid');
+  eq(at('PageDown', 5, 2), { r: 14, c: 2 }, 'PageDown: one screen less one row, so the last row stays in view'); eq(at('PageUp', 20, 2), { r: 11, c: 2 }, 'PageUp');
+  eq(at('PageDown', 30, 2), { r: 35, c: 2 }, 'PageDown stops at the last row'); eq(at('PageUp', 3, 2), { r: 0, c: 2 }, 'PageUp stops at the first row');
+  eq(at('ArrowUp', 0, 0), { r: 0, c: 0 }, 'edges: no wrap'); eq(at('ArrowRight', 35, 6), { r: 35, c: 6 }, 'edges: no wrap (right)');
+  eq(at('Tab', 5, 2), { r: 5, c: 3 }, 'Tab: next cell (ASSUMED: stays in the grid, F6 leaves)'); eq(at('Tab', 5, 2, false, true), { r: 5, c: 1 }, 'Shift+Tab: previous cell'); eq(at('Tab', 35, 6), { r: 35, c: 6 }, 'Tab stops at the last cell');
+  eq(at('a', 1, 1), null, 'a letter is not a cursor key');
+  eq(GA.moveCursor('PageDown', { r: 0, c: 0 }, { rows: 3, cols: 2, page: 1 }), { r: 1, c: 0 }, 'a one-row screen still moves one row');
+  eq(GA.moveCursor('ArrowDown', { r: 0, c: 0 }, { rows: 0, cols: 0, page: 1 }), { r: 0, c: 0 }, 'an empty grid keeps the cursor at 0,0');
+});
+await t('A-02 F09Window wiring: grid roles, indexes, names, roving tabindex, the new keys, the way out', () => {
+  const src = read('../src/workspace/windows/F09Window.jsx');
+  for (const [re, m] of [[/role="grid"/, 'table role=grid'], [/aria-rowcount=\{rowCount\(rows\.length\)\}/, 'aria-rowcount from the helper'], [/aria-colcount=\{colCount\(cols\.length\)\}/, 'aria-colcount from the helper'], [/aria-rowindex=\{rowIndex\(ri\)\}/, 'absolute aria-rowindex'],
+    [/aria-colindex=\{colIndex\(i\)\}/, 'absolute aria-colindex'], [/aria-sort=\{ariaSort/, 'aria-sort'], [/aria-selected=\{sel\.ids\.includes/, 'aria-selected on rows'], [/aria-expanded=\{!x\.closed\}/, 'aria-expanded on group rows'],
+    [/aria-label=\{cellName\(/, 'a name per cell'], [/'rowheader'/, 'ID and Name are row headers'], [/tabIndex=\{isCur \? 0 : -1\}/, 'roving tabindex'], [/aria-busy=/, 'aria-busy'], [/aria-describedby=\{descId\}/, 'description names F6'],
+    [/moveCursor\(k, cur/, 'cursor keys from the pure helper'], [/k === 'ContextMenu'/, 'the Menu key opens the column menu'], [/a2_editing/, 'the editor is named'], [/role="status" data-testid="f09-msg"/, 'messages are a live region']]) ok(re.test(src), m);
+  ok(/F6/.test(uia.en['ws.uia.a2_grid_desc']) && /F6/.test(uia.id['ws.uia.a2_grid_desc']), 'the description names F6 as the way out, in en and id');
+  const keys = [...src.matchAll(/ws\.uia\.(a2_[a-z0-9_]+)/g)].map(m => m[1]), used = new Set([...keys, ...[...src.matchAll(/U\('(a2_[a-z0-9_]+)'/g)].map(m => m[1])]);
+  for (const k of ['a2_unit_wd', 'a2_unit_d', 'a2_unit_h', 'a2_row_of', 'a2_col_of', 'a2_sorted_asc', 'a2_sorted_desc', 'a2_editable', 'a2_calculated', 'a2_readonly', 'a2_critical', 'a2_empty_value']) used.add(k);
+  eq([...used].filter(k => !uia.en['ws.uia.' + k] || !uia.id['ws.uia.' + k]), [], 'every a2 string exists in en and id (' + used.size + ')');
 });
 
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
