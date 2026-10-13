@@ -197,6 +197,8 @@ export const ganttLayoutActions = {
       rows: [
         choice('structure', 'structure', [['wbs', T('st.wbs') + (struct.wbs ? '' : ' — ' + T('st.na')), !struct.wbs], ['code', T('st.code') + (struct.code ? '' : ' — ' + T('st.na')), !struct.code], ['obs', T('st.obs') + (struct.obs ? '' : ' — ' + T('st.na')), !struct.obs]]),
         num('expandLevel', 'expandLevel', 0, 12), num('hideFrom', 'hideFrom', 1, 12), num('hideUpTo', 'hideUpTo', 1, 12),
+        { type: 'toggle', key: 'phaseComments', label: tr('ws.f07.phase_comments'), on: !!s.phaseComments, onClick: () => this.gtSet('phaseComments', !s.phaseComments) },
+        { type: 'note', text: tr('ws.f07.phase_comments_hint') },
         choice('openFilter', 'openFilter', [['none', T('of.none')], ['noPred', T('of.noPred')], ['noSucc', T('of.noSucc')], ['danglingStart', T('of.danglingStart')], ['danglingFinish', T('of.danglingFinish')]]),
         { type: 'note', text: T('of.note') },
         { type: 'select', key: 'filterRes', label: T('filterRes'), value: s.filterRes, options: rOpts.map(([v, l]) => ({ value: v, label: l })), onChange: (v) => this.gtSet('filterRes', v) },
