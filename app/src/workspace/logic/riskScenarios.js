@@ -15,7 +15,7 @@ const blank = () => ({ durs: {}, rates: {}, vols: {}, add: [], remove: [], dayCo
 /** ext.F60 normalised: { opt, pes: { durs, rates (resource id -> rate per day), vols (activity id -> { vol, unit }), add, remove, dayCost (indirect cost per working day, null = the ML one) }, codes, versions }. */
 export function scenOf(project) {
   const x = (project.ext && project.ext.F60) || {};
-  return { opt: { ...blank(), ...x.opt }, pes: { ...blank(), ...x.pes }, codes: { ...x.codes }, versions: { ...x.versions } };
+  return { opt: { ...blank(), ...x.opt }, pes: { ...blank(), ...x.pes }, codes: { ...x.codes }, versions: { ...x.versions }, ...(x.books ? { books: x.books } : {}) };
 }
 const put = (project, s) => ({ ...project, ext: { ...(project.ext || {}), F60: s } });
 const edit = (project, which, fn) => {
