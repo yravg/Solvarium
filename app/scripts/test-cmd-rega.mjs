@@ -173,6 +173,25 @@ await t('DOCAPPLYPROJ: the document goes into a stored project file', () => {
   ok(y.r.exit === 2 && /NOPE/.test(bad(y.r)), 'a project file that does not exist is an error');
 });
 
+await t('connecting fields: a deleted field leaves the list; a field the other document lacks is an error; NAME needs a value', () => {
+  let x = two('DOCSETCONNECTINGFIELDS (ID, NOTE);\nDOCDELFIELD (NOTE);');
+  eq(c07(x).docs.D1.connect, ['ID'], 'DOCDELFIELD takes the field out of the connecting fields');
+  x = sess({ empty: false });
+  x.fs.writeFile('p.json', jdoc('P', ['ID', 'G', 'V'], [{ ID: 'A', G: 'g', V: 1 }]));
+  x.fs.writeFile('q.json', jdoc('Q', ['ID', 'V'], [{ ID: 'A', V: 2 }]));
+  x.r = x.s.run('CREATEDOCJSON (q.json);\nCREATEDOCJSON (p.json);\nDOCSETCONNECTINGFIELDS (ID, G);\nDOCCOMPAREDOC (Q);');
+  ok(x.r.exit === 2 && /G is not in both/.test(bad(x.r)), 'compare with a document that lacks a connecting field is an error: ' + bad(x.r));
+  x = two('DOCFIELDSETPROP (DUR, NAME);');
+  ok(x.r.exit === 2 && /NAME needs a value/.test(bad(x.r)), 'DOCFIELDSETPROP NAME with no value is an error, not the name "undefined"');
+});
+await t('DOCAPPLYPROJ: a dry run writes nothing to the storage', () => {
+  const fs = memFs();
+  run(DOC + 'DOCRUNFORMULA (NEWDUR = DUR * 3);\nPROJSAVEAS (STO, 1, storage);', { fs });
+  const before = fs.text('storage/STO.1.sprj.json');
+  const x = run(DOC + 'DOCRUNFORMULA (NEWDUR = DUR * 3);\nDOCAPPLYPROJ (STO, 1, storage);', { fs, env: { dryRun: true } });
+  ok(x.r.exit === 0 && fs.text('storage/STO.1.sprj.json') === before, 'the stored file is as it was');
+});
+
 // ---------------------------------------------------------------- projects and portfolios
 await t('CREATEPROJNEW: an empty project becomes the current one', () => {
   const x = run('CREATEPROJNEW (NEW1, 2, storage);\nPROJSAVE ();', { empty: true }), P = x.s.state.project;

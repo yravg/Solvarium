@@ -124,7 +124,8 @@ const RUN = {
 };
 // ---------------------------------------------------------------- regA: the document commands that carry options, and the rest of the F70 document family
 const up = (x) => String(x).trim().toUpperCase();
-/** a document by code (and version when given): the session's first, else the ones saved with the project (ext.F70.docs); throws when there is none */
+/** ASSUMED: the storage-name parameter of the DOC...DOC commands has no meaning here (documents live in the session and in the project's ext.F70.docs), so it is ignored.
+ *  a document by code (and version when given): the session's first, else the ones saved with the project (ext.F70.docs); throws when there is none */
 function findDoc(c, code, ver) {
   const s = state(c), hit = (d) => d && d.code === String(code) && (ver == null || ver === '' || String(d.ver) === String(ver));
   const d = [s.docs[code], ...((c.project && c.project.ext && c.project.ext.F70 && c.project.ext.F70.docs) || [])].find(hit);
@@ -137,8 +138,8 @@ const mergeOpts = (s) => ({ ...(s.mergeOpts || {}), fields: s.transfer || null }
 const needCodes = (a, what) => { if (!a.length) throw new Error(what + ' needs at least one field code'); return a.map(up); };
 Object.assign(RUN, {
   DOCSHOW: (a, c) => ({ ok: true, doc: doc(state(c)) }), // headless: nothing to open, the call checks that a document is current
-  DOCCLOSE: (a, c) => { const s = state(c); doc(s); s.cur = null; return { ok: true }; }, // the document stays in the session and, if saved, in the project
-  DOCSAVE: (a, c) => {
+  DOCCLOSE: (a, c) => { const s = state(c); doc(s); s.cur = null; return { ok: true }; }, // ASSUMED: Spider's close drops the document window only; the document stays in the session and, if saved, in the project
+  DOCSAVE: (a, c) => { // ASSUMED: saving a document means keeping it with the open project (ext.F70.docs), where the F70 window reads it
     const d = doc(state(c)); if (!c.project) return { ok: false, error: 'DOCSAVE needs an open project to keep the document with' };
     const f = { docs: [], books: [], audit: [], ...((c.project.ext || {}).F70 || {}) }, docs = f.docs.some(x => x.code === d.code) ? f.docs.map(x => (x.code === d.code ? d : x)) : [...f.docs, d];
     return { ok: true, project: { ...c.project, ext: { ...(c.project.ext || {}), F70: { ...f, docs } } } };
@@ -148,7 +149,7 @@ Object.assign(RUN, {
     const f = c.loadStored && c.loadStored(a[0], a[1] || '1', a[2]); if (!f) return { ok: false, error: 'no stored project ' + a[0] };
     const r = applyDoc('ACTIVITIES', { ...c, project: f.project }); return r.ok ? { ok: true, applied: r.applied, skipped: r.skipped, files: [f.dump(r.project)] } : r;
   },
-  DOCSETMERGE: (a, c) => { // NEWROW, NEWCOL, EXISTROWEXISTCOL, EXISTROWNEWCOL (Y/N); a key not given keeps its value (all on at first)
+  DOCSETMERGE: (a, c) => { // NEWROW, NEWCOL, EXISTROWEXISTCOL, EXISTROWNEWCOL (Y/N); a key not given keeps its value (all on at first). ASSUMED: EXISTROWNEWCOL fills a column this merge adds into rows that already exist; EXISTROWEXISTCOL overwrites cells of columns both documents have
     const o = kv(a), s = state(c), m = { ...(s.mergeOpts || {}) }, keys = { NEWROW: 'newRow', NEWCOL: 'newCol', EXISTROWEXISTCOL: 'existRowExistCol', EXISTROWNEWCOL: 'existRowNewCol' };
     for (const [k, to] of Object.entries(keys)) if (o[k] !== undefined) m[to] = yn(o[k]);
     s.mergeOpts = m; return { ok: true, options: m };

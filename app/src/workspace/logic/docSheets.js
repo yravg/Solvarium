@@ -17,13 +17,14 @@ export function addField(doc, code, name, type = 'TEXT') {
 }
 export function delField(doc, code) {
   const c = up(code); if (!doc.fields.some(f => f.code === c)) throw new Error('no field ' + c);
-  return { ...doc, fields: doc.fields.filter(f => f.code !== c), rows: doc.rows.map(r => { const { [c]: _, ...rest } = r; return rest; }), hidden: doc.hidden.filter(h => h !== c), key: doc.key === c ? '' : doc.key };
+  return { ...doc, fields: doc.fields.filter(f => f.code !== c), rows: doc.rows.map(r => { const { [c]: _, ...rest } = r; return rest; }), hidden: doc.hidden.filter(h => h !== c), key: doc.key === c ? '' : doc.key, ...(doc.connect ? { connect: doc.connect.filter(x => x !== c) } : {}) };
 }
 export const setKey = (doc, code) => { const c = up(code); if (!doc.fields.some(f => f.code === c)) throw new Error('no field ' + c); return { ...doc, key: c }; };
 /** DOCFIELDSETPROP: NAME (the label) and TYPE (TEXT | NUM | TIME; the values stay as they are) */
 export function setFieldProp(doc, code, pcode, val) {
   const c = up(code), p = up(pcode); if (!doc.fields.some(f => f.code === c)) throw new Error('no field ' + c);
   if (p !== 'NAME' && p !== 'TYPE') throw new Error('field property must be NAME or TYPE, not "' + pcode + '"');
+  if (p === 'NAME' && (val == null || !String(val).trim())) throw new Error('NAME needs a value');
   if (p === 'TYPE' && !TYPES.includes(up(val))) throw new Error('type must be TEXT, NUM or TIME');
   return { ...doc, fields: doc.fields.map(f => (f.code === c ? (p === 'NAME' ? { ...f, name: String(val) } : { ...f, type: up(val) }) : f)) };
 }
@@ -33,7 +34,11 @@ export function setConnecting(doc, codes) {
   return { ...doc, connect: cs, ...(cs.length === 1 ? { key: cs[0] } : {}) };
 }
 // the fields that pair rows: the connecting fields of a, else of b, else the key field; a row's key is their values joined
-const pairBy = (a, b) => { const f = (a.connect && a.connect.length ? a.connect : b.connect && b.connect.length ? b.connect : [a.key || b.key]).filter(Boolean); if (!f.length) throw new Error('set a key field first'); return f; };
+const pairBy = (a, b) => {
+  const c = a.connect && a.connect.length ? a.connect : b.connect && b.connect.length ? b.connect : null, f = (c || [a.key || b.key]).filter(Boolean); if (!f.length) throw new Error('set a key field first');
+  for (const x of c || []) if (![a, b].every(d => d.fields.some(g => g.code === x))) throw new Error('connecting field ' + x + ' is not in both documents');
+  return f;
+};
 const rowKey = (f, r) => f.map(c => String(r[c] ?? '')).join(' | ');
 export function fromTable(table, { code = 'DOC', key = null } = {}) {
   const fields = table.cols.map((label, i) => ({ code: up(String(label).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'COL' + (i + 1)), name: String(label), type: typeOfColumn(table.rows.map(r => r[i])) }));
