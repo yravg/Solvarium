@@ -9,7 +9,7 @@ import { readTsvSet } from './spiderTsv.js';
 import { analyze } from './importWizard.js';
 import { copyPhaseAsProject, updatePhaseByProject, insertProjectAsPhase } from './phaseOps.js';
 import * as DS from './docSheets.js';
-import { applyBook } from './refBooks.js';
+import { applyBook, nextVersion } from './refBooks.js';
 
 export { CATALOGUE_SIZE };
 export const FAMILIES = [
@@ -45,11 +45,11 @@ PROJCREATEPAYMENTPHASE: ['F73', 'Script session; screen: Payment schedule genera
   DOCDELETEOBJECTSALL: ['F70', 'Document sheet', 'implemented'], DOCDELETEOBJECTSFILTERED: ['F70', 'Document sheet', 'implemented'],
   DOCEXCELEXPORT: ['F70', 'Document sheet > Export', 'implemented'], DOCHTMLEXPORT: ['F70', 'Document sheet > Export', 'implemented'], DOCJSONEXPORT: ['F70', 'Document sheet > Export', 'implemented'], DOCTEXTEXPORT: ['F70', 'Document sheet > Export', 'implemented'], DOCFILEEXPORT: ['F70', 'Document sheet > Export', 'implemented'],
   DOCSAVE: ['F70', 'Documents are saved with the project', 'implemented'], DOCSAVEAS: ['F70', 'Document sheet', 'implemented'], DOCSETPROP: ['F70', 'Document sheet', 'implemented'], DOCSHOW: ['F70', 'Document sheet', 'implemented'], DOCCLOSE: ['F70', 'Document sheet', 'implemented'],
-  PROJAPPLYREF: ['F70', 'Reference book result (this window)', 'implemented'], PROJAPPLYREFALL: ['F70', 'Reference book result (this window)', 'stub'],
+  PROJAPPLYREF: ['F70', 'Reference book result (this window)', 'implemented'], PROJAPPLYREFALL: ['F70', 'Reference book result (this window)', 'implemented'], PROJUPDATEREF: ['F70', 'Reference book > Update version', 'implemented'],
 };
 const RUNNABLE = new Set(['PROJCOPYPHASEASPROJ', 'PROJUPDATEPHASEBYPROJ', 'PROJINSPROJASPHASE', 'SETCOPYPROJ', 'PROJMSPXMLEXPORT', 'PROJFILEEXPORT', 'PROJJSONEXPORT', 'PROJTABEXCELEXPORT', 'PROJTABHTMLEXPORT', 'PROJTABJSONEXPORT', 'PROJTABTEXTEXPORT', 'PROJTABFILEEXPORT', 'CREATEPROJFILE', 'CREATEPROJJSON', 'CREATEPROJMSPXML', 'CREATEPROJPRMXER', 'SETFILEEXPIMP',
   'CREATEDOCNEW', 'CREATEDOCTEXT', 'CREATEDOCJSON', 'DELETEDOC', 'DOCADDFIELD', 'DOCDELFIELD', 'DOCSETKEYFIELD', 'DOCAPPLYFILTERVALUES', 'DOCCLEARFILTER', 'DOCINVERTFILTER', 'DOCRUNFORMULA', 'DOCCOMPAREDOC', 'DOCDELCOMPARE', 'DOCMERGEDOC', 'DOCAPPLYCURRPROJTAB', 'DOCAPPLYPROJTAB', 'DOCHIDECOLUMNS', 'DOCSHOWCOLUMNS', 'DOCCLEARCOLUMNS',
-  'DOCDELETEOBJECTSALL', 'DOCDELETEOBJECTSFILTERED', 'DOCEXCELEXPORT', 'DOCHTMLEXPORT', 'DOCJSONEXPORT', 'DOCTEXTEXPORT', 'DOCFILEEXPORT', 'DOCSAVEAS', 'DOCSETPROP', 'PROJAPPLYREF', 'PROJTABDOCCOPY']);
+  'DOCDELETEOBJECTSALL', 'DOCDELETEOBJECTSFILTERED', 'DOCEXCELEXPORT', 'DOCHTMLEXPORT', 'DOCJSONEXPORT', 'DOCTEXTEXPORT', 'DOCFILEEXPORT', 'DOCSAVEAS', 'DOCSETPROP', 'PROJAPPLYREF', 'PROJAPPLYREFALL', 'PROJUPDATEREF', 'PROJTABDOCCOPY']);
 
 /** every command of a family (all of them with no id): { name, params, description, family, ui: { feature, label }, status, runnable } */
 export function commands(family = null) {
@@ -110,6 +110,19 @@ const RUN = {
   },
   DOCAPPLYCURRPROJTAB: (a, c) => applyDoc(a[0], c), DOCAPPLYPROJTAB: (a, c) => applyDoc(a[3] || 'ACTIVITIES', c),
   PROJAPPLYREF: (a, c) => { const book = state(c).books[a[0]]; if (!book) return { ok: false, error: 'no reference book ' + a[0] + ' (load it in the Reference book panel)' }; const r = applyBook(c.project, book); return r.problems.length ? { ok: false, error: 'plan gate failed: ' + r.problems.join('; ') } : { ok: true, project: r.project, changes: r.changes, hash: r.hash }; },
+  // ASSUMED: "all" = every book loaded in the session, in the order loaded, each on what the previous left; the plan gate of any book stops the run and applies nothing
+  PROJAPPLYREFALL: (a, c) => {
+    const codes = Object.keys(state(c).books); if (!codes.length) return { ok: false, error: 'no reference book is loaded' };
+    let project = c.project, changes = [], hash = null;
+    for (const k of codes) { const r = RUN.PROJAPPLYREF([k], { ...c, project }); if (!r.ok) return { ok: false, error: 'book ' + k + ': ' + r.error }; project = r.project; changes = changes.concat(r.changes); hash = hash ? [hash[0], r.hash[1]] : r.hash; }
+    return { ok: true, project, changes, hash };
+  },
+  // ASSUMED: "update version number" = the next version label of refBooks.nextVersion, as the Reference book panel does
+  PROJUPDATEREF: (a, c) => {
+    const s = state(c), bad = a.find(k => !s.books[k]); if (bad !== undefined) return { ok: false, error: 'no reference book ' + bad };
+    for (const k of a) s.books[k] = { ...s.books[k], version: nextVersion(s.books[k].version) };
+    return { ok: true };
+  },
 };
 function readOne(name, c) {
   const bytes = c.readFile && c.readFile(name); if (!bytes) return { ok: false, error: 'file not found: ' + name };
