@@ -188,7 +188,7 @@ Agent parity-w4-audit2, 13 Oct 2026, rows APP-005 to GRP-004 of `spider-project-
 | TBL-001 | stale, done | Fill down, multi-sort, F09 row window; `test:ws-c03`, `test:ws-c03-ui` |
 | UI-005, WBS-004, GNT-003, CST-004, APP-009 | stale, done | `test:gantt-lowerpanes`, `test:ws-w3`, `test:cost-tables` |
 | LOB-003 | stale, done | F72 2D zones section of `test:ws-c03-ui` |
-| IMP-002 | stale, done | `test:audit2-rows` (link lags, resources, assignments, baseline, outline WBS, MSP UID in `F16.uids`) |
+| IMP-002 | stale, done | `test:audit2-rows` (link lags, resources, assignments, baseline, outline WBS, MSP UID in `F16.uids`); parity/ui-I I-04 (2026-10-13): re-import dialog in the F16 MSP step, match key Activity ID / MSP UID / Name + WBS, UID stored in the user field MSP_UID, WBS path to an activity code set, absent activities kept and flagged (`mspMatch.js`, `test:imex`); the layout is ASSUMED (Spider F12 undocumented) |
 | LOB-002 | built | play, pause and "time per second" rate on the 2D tab of F72 (the chart tab had them); `test:ws-c03-ui` |
 | REF-001 | built | script, filter, formula, report books as typed text tables (`TEXT_KINDS`); `test:audit2-rows`, `test:ws-c12` |
 
