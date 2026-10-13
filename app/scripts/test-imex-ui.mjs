@@ -208,6 +208,7 @@ try {
   const fport = await new Promise(r => fake.listen(0, '127.0.0.1', () => r(fake.address().port)));
   await openWin('F67', { tab: 'targets' });
   await pg.waitForSelector(T('f67-tg'), { timeout: 20000 });
+  await pg.waitForSelector(T('f67-tg-empty') + ',' + T('f67-tg-noserver'), { timeout: 10000 }).catch(() => {});   // the list is fetched after the tab shows
   ok(await pg.isVisible(T('f67-tg-empty')) && !(await pg.isVisible(T('f67-tg-noserver'))), 'the Targets tab reads the server: an empty list says so');
   ok(!(await pg.isVisible(T('f67-noround'))), 'the no-round note does not cover the Targets tab');
   await pg.click(T('f67-tg-add'));
