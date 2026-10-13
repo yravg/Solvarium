@@ -9,7 +9,8 @@
 // opts.sort is one { key, dir, col } or a list of them (multi-column).
 //   colId / parseCol                   'cost|actual|baseline' <-> { key, exp, cmp }
 //   autofit(field, rows, fmt), stats(values), formatValue(field, v)
-// ctx = { E, cpm, day0, fmtDay(day), unit, compared (a CPM-shaped { S, F } to compare with), spider (true with a Spider source), uf (userFields.computeTable) }
+// ctx = { E, cpm, day0, fmtDay(day), unit, compared (a CPM-shaped { S, F } to compare with), spider (true with a Spider source), uf (userFields.computeTable),
+//   sp(id) (spiderAnalysis row of an activity), drag(id) ({ h, d } Spider drag), risk (the live Monte Carlo result): the last three are lazy, read only when a column needs them }
 import { applyProps, propsOf, activityState, dphOf } from './activityProps.js';
 import { cloneProject, workDaysBetween } from './projectEdit.js';
 import { extOf, setUserValue, coerce, display as ufDisplay } from './userFields.js';
@@ -25,8 +26,10 @@ import { actRowOf } from './c02common.js';
 import { switchState } from './switches.js';
 import { evaCompute } from './eva.js';
 import { setUserField, setRole, ROLES as USER_ROLES } from './access.js';
+import { analyseProject } from './financeCommands.js';
+import { percentiles } from '../../analysis/risk/sensitivity.js';
 
-export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials', 'materialSets', 'users'];
+export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials', 'materialSets', 'users', 'project'];
 const COST_VIEWS = ['costComponents', 'costCentres', 'materials', 'materialSets'];
 // W-14: the users table reads and writes the organisation of F74 (ext.F74.org) through access.js, so every edit keeps its admin check and audit row. ctx.by = who the F74 window acts as.
 const orgOf = (project) => { const o = project.ext && project.ext.F74 && project.ext.F74.org; return o && Array.isArray(o.users) ? o : null; };
@@ -106,6 +109,8 @@ function cmpDay(p, a, cur, kind, mod, ctx) {
 
 // F23 / ACT-002: the Spider `oper` fields (PRD 5.3) that the day grid or the Spider source holds, read-only here (written in F01 / F04 / F69).
 // Model first (the day-grid flag), then the Spider source row; a project with neither reads No / blank.
+const p80Cache = new WeakMap(); // a Monte Carlo result -> its P80 finish per tracked activity (sorting 5000 iterations once, not per cell)
+const p80Of = (risk, k) => { let m = p80Cache.get(risk); if (!m) p80Cache.set(risk, m = new Map()); if (!m.has(k)) m.set(k, percentiles(risk, k)[80]); return m.get(k); };
 const evaCache = new WeakMap();
 const evaRows = (project, cpm) => { if (!cpm || !cpm.S) return new Map(); // like the cost columns: nothing until the schedule is solved
   let m = evaCache.get(project); if (!m) { let r; try { r = evaCompute({ project }); } catch { r = null; } m = new Map(r && r.ok ? r.activities.map(x => [x.id, x]) : []); evaCache.set(project, m); } return m; };
@@ -117,7 +122,23 @@ function operFields(F, project, ctx, cpm) {
   const iso = (d) => (d == null ? '' : isoOfDay(ctx.day0 || 0, d));
   const early = (key, name, alt, pick, last) => F(key, name, alt, 'primary', 'date', { w: 84, get: (a) => { const v = cpm[pick] ? cpm[pick][a.id] : null; return v == null ? null : last && a.dur > 0 ? v - 1 : v; } });
   const eva = (key, name, alt, k) => F(key, name, alt, 'eva', k === 'cpi' || k === 'spi' ? 'number' : 'money', { w: 84, get: (a) => { const x = evaRows(project, cpm).get(a.id); return x && x[k] != null ? x[k] : null; } });
+  // Spider analysis columns (read-only, from results the app already computed; blank without that result)
+  const spf = (key, name, alt, type) => F(key, name, alt, 'reserves', type, { w: 70, get: (a) => { const r = ctx.sp ? ctx.sp(a.id) : null, v = r && r.fields ? r.fields[alt] : null; return v == null || v === '' ? null : v; } });
+  const dragF = (key, name, alt, k) => F(key, name, alt, 'reserves', 'number', { w: 70, get: (a) => { const d = ctx.drag ? ctx.drag(a.id) : null; return d && d[k] != null ? d[k] : null; } });
+  const tracked = (a) => (ctx.risk && ctx.risk.tracked ? ctx.risk.tracked.indexOf(a.id) : -1);
   return [
+    spf('critType', 'Critical type', 'f_CritType', 'text'),
+    dragF('dragH', 'Drag, hours', 'f_DRAGH', 'h'), dragF('dragD', 'Drag, days', 'f_DRAGD', 'd'),
+    spf('flexStartH', 'Flex start, hours', 'f_FlexStartH', 'number'), spf('flexStartD', 'Flex start, days', 'f_FlexStartD', 'number'),
+    spf('flexFinH', 'Flex finish, hours', 'f_FlexFinH', 'number'), spf('flexFinD', 'Flex finish, days', 'f_FlexFinD', 'number'),
+    spf('superH', 'Super reserve, hours', 'ReservSuperH', 'number'), spf('superD', 'Super reserve, days', 'ReservSuperD', 'number'),
+    // ASSUMED: Spider writes f_SwitchCondition "Yes" on every activity row (1711 of 1711 in the real exports) and the PRD does not say what it means: shown as the Switch
+    // formula when there is one, else the source cell, else "Yes" (unconditionally on).
+    F('swCond', 'Switch condition', 'f_SwitchCondition', 'other', 'text', { w: 120, get: (a) => (dphOf(a) === 'Switch' && a.sw && a.sw.mode === 'formula' && a.sw.formula) || cell(a, 'f_SwitchCondition') || 'Yes' }),
+    // Monte Carlo result of the open version: the share of iterations in which the activity is critical (Spider 0..1) and, for a tracked activity, its P80 finish.
+    // ASSUMED: ProbTerm = the P80 date of the simulated finish, shown as the last working day like Fin (the trend table takes the same P80); Spider's own activity ProbTerm is blank in every export.
+    F('critIndex', 'Criticality index', 'f_CritIndex', 'risk', 'number', { w: 70, get: (a) => { const c = ctx.risk && ctx.risk.crit; return c && c[a.id] != null ? c[a.id] : null; } }),
+    F('probTerm', 'Probable term (P80)', 'ProbTerm', 'risk', 'isodate', { w: 96, get: (a) => { const k = tracked(a); if (k < 0) return ''; const p = p80Of(ctx.risk, k); return p == null ? '' : iso(a.dur > 0 ? p - 1 : p); } }),
     F('split', 'Split', 'Split', 'other', 'enum', { w: 60, options: YN, get: (a) => flag(a, intr(a) && intr(a).split, 'Split') }),
     F('contWork', 'Continuous work', 'f_ContinuousWork', 'other', 'enum', { w: 70, options: YN, get: (a) => flag(a, intr(a) && intr(a).continuous, 'f_ContinuousWork') }),
     F('minChunk', 'Min. chunk', 'f_InterruptNotLong', 'other', 'number', { w: 64, get: (a) => num(intr(a) && intr(a).minChunk > 0 ? intr(a).minChunk : null, a, 'f_InterruptNotLong') }),
@@ -229,6 +250,12 @@ export function catalog(view, project, ctx = {}) {
     F('res', 'Resource', 'ResCode', 'primary', 'text', { w: 70 }), F('units', 'Units', 'Number', 'primary', 'number', { editable: true, w: 60 }),
     F('dur', 'Days', 'DurPlan', 'primary', 'duration', { w: 56, unit }), F('unitDays', 'Unit-days', 'Work', 'primary', 'number', { w: 76 }), F('cost', 'Cost', 'Cost', 'investment', 'money', { w: 90 }),
   ];
+  // the project row: the investment analysis (F73 settings, over the cost model) and the Monte Carlo P80 of the project finish; read-only
+  if (view === 'project') return [
+    F('name', 'Project', 'Name', 'primary', 'text', { w: 220, frozen: true }),
+    F('npv', 'NPV', 'NPV', 'investment', 'money', { w: 100 }), F('irr', 'IRR, % per period', 'IRR', 'investment', 'number', { w: 100 }), F('mirr', 'MIRR, % per period', 'MIRR', 'investment', 'number', { w: 100 }),
+    F('probTerm', 'Probable term (P80)', 'ProbTerm', 'risk', 'isodate', { w: 100 }),
+  ];
   // the cost tables (W-14): the columns mirror the F32 / F58 / F59 windows; unitCost = whether the column is money with the unit cost applied or the quantity before it
   const yesNo = (key, name, alt) => F(key, name, alt, 'primary', 'enum', { editable: true, w: 70, options: YN });
   if (view === 'costComponents') return [
@@ -305,6 +332,14 @@ export function rowsOf(view, project, ctx = {}) {
       for (const k of USER_PRIVATE) r[k] = admin ? u[k] || '' : '';
       for (const k of USER_FLAGS) r[k] = yn(!!u[k]);
       return r; });
+  }
+  if (view === 'project') {
+    // ASSUMED: no export holds project NPV / IRR / MIRR (Spider's columns are blank in every probe), so these are the F73 analysis as the PROJCALC commands read it: IRR and MIRR in
+    // percent per analysis period (F73 shows the same); blank when there is no schedule or the analysis names something the project lacks.
+    let r = null; if (ctx.cpm && ctx.cpm.S) try { r = analyseProject(project, ctx.cpm, isoOfDay(ctx.day0 != null ? ctx.day0 : 0, 0)).result; } catch { r = null; }
+    const k = ctx.risk && ctx.risk.tracked && ctx.risk.tracked.length ? p80Of(ctx.risk, 0) : null, last = acts.find(a => a.id === (ctx.risk && ctx.risk.tracked || [])[0]);
+    const n = (v) => (v == null || !Number.isFinite(v) ? null : v);
+    return [{ id: 'project', name: project.name || 'Project', npv: r ? n(r.npv) : null, irr: r ? n(r.irr) : null, mirr: r ? n(r.mirr) : null, probTerm: k == null ? '' : isoOfDay(ctx.day0 || 0, last && last.dur > 0 ? k - 1 : k) }];
   }
   if (COST_VIEWS.includes(view)) {
     const ext = project.ext || {}, k = costOf(project, ctx);
@@ -526,4 +561,5 @@ export const DEFAULT_COLS = {
   materials: ['code', 'name', 'unit', 'type', 'opening', 'price', 'consumption', 'supply', 'cost', 'deficit'],
   materialSets: ['code', 'name', 'members', 'count', 'cost'],
   users: ['id', 'name', 'role', 'email', 'folder', 'notify', 'sendWhole', 'remote', 'openPortfolio', 'lastSent', 'lastReceived'],
+  project: ['name', 'npv', 'irr', 'mirr', 'probTerm'],
 };

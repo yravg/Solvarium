@@ -10,6 +10,7 @@ import SelectorBar from '../components/SelectorBar.jsx';
 import { VIEWS, GROUPS, EXP_MODS, CMP_MODS, RISK_MODS, DEFAULT_COLS, catalog, buildRows, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
 import { computeTable } from '../logic/userFields.js';
 import { freeFloats } from '../../analysis/gantt/layers.js';
+import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { insertRow, deleteRows, copyRows, cutRows, pasteRows, pasteText, rowsToTsv, fill, propagateDown, distribute, dragFill, columnMatches, replaceColumn } from '../logic/bulkEdit.js';
 import { rowWindow } from '../logic/scheduleView.js';
 
@@ -42,6 +43,7 @@ export default function F09Window({ api, props }) {
   const [chooser, setChooser] = useState(false);
   const [scroll, setScroll] = useState({ top: 0, left: 0, h: 400, w: 800 });
   const [msg, setMsg] = useState('');
+  const [dragTick, setDragTick] = useState(0); // bumps when the app's deferred Spider drag is ready
   const [drag, setDrag] = useState(null); // drag-fill: { from, to }
   const wrap = useRef(null), root = useRef(null);
   const live = api.project();
@@ -50,14 +52,22 @@ export default function F09Window({ api, props }) {
   const E = api.engine();
   const project = draft ? draft.project : live;
   const cpm = useMemo(() => { if (!draft) return api.cpm(); const r = E && E.solveCPM(draft.project); return r && r.ok ? r : api.cpm(); }, [draft, live, api.cpm()]);
+  const riskRes = api.app && api.app.state && api.app.state.an && api.app.state.an.risk ? api.app.state.an.risk.result || null : null; // the live Monte Carlo result
   const ctx = useMemo(() => {
     if (!project) return {};
     const c = { E, cpm, day0, unit: api.unit(), spider: !!project.spiderSource, compared: api.app && api.app.changeBaseline ? api.app.changeBaseline : null };
     c.ff = cpm && cpm.ES && cpm.EF ? freeFloats(project, cpm) : null;
     c.uf = computeTable(project, { cpm, day0 });
     try { c.by = api.prefs('F74').get('by', '') || ''; } catch { c.by = ''; } // W-14: the users table acts as the user chosen in F74
+    // lazy results of the open version for the Spider analysis / drag / Monte Carlo columns (computed by the first cell that reads them)
+    // the drag is the app's deferred job (a CPM re-solve per activity: spiderDragState fills it after the render, as the Gantt and F01 do); blank while it is pending, the tick re-reads it
+    const app = api.app; let an0; const an = () => (an0 === undefined ? (an0 = project.spiderSource ? spiderAnalysis(project) : null) : an0);
+    c.sp = (id) => { const a = an(); return a && a.ok ? a.byCode.get(id) : null; };
+    c.drag = (id) => { const a = an(), st = a && a.ok && app && app.spiderDragState && !draft ? app.spiderDragState() : null; if (st && st.pending) c.dragPending = true; return st && st.map ? st.map.get(id) : null; };
+    c.risk = riskRes;
     return c;
-  }, [project, cpm, day0]);
+  }, [project, cpm, day0, riskRes, dragTick]);
+  useEffect(() => { if (!ctx.dragPending) return; const h = setTimeout(() => setDragTick(t => t + 1), 0); return () => clearTimeout(h); }, [ctx, dragTick]);
   const fields = useMemo(() => (project ? catalog(view, project, ctx) : []), [view, project, ctx]);
   const cols = tbl.cols.map(c => { const m = parseCol(c.id), f = fields.find(x => x.key === m.key); return f ? { ...m, id: c.id, f, w: c.w || f.w, title: c.title || '' } : null; }).filter(Boolean);
   const filterIds = view === 'activities' && filter && filter.ids ? new Set(filter.ids) : view === 'links' && filter && filter.links ? new Set(filter.links) : null;
