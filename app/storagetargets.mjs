@@ -12,6 +12,8 @@ import { keyHint } from './src/agent/models.js';
 
 const FILE = fileURLToPath(new URL('./storage-targets.local.json', import.meta.url));
 export const TYPES = ['ftp', 'ftps', 'sftp', 'cloud'];
+/** this computer only: a loopback socket and no proxy header (a tunnel or proxy in front would make every client look local) */
+export const isLocal = (req) => !req.headers['x-forwarded-for'] && !req.headers['x-real-ip'] && /^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(req.socket.remoteAddress || '');
 export const DEFAULT_PORT = { ftp: 21, ftps: 990, sftp: 22 };
 const SECRETS = ['password', 'passphrase', 'token'];
 const MAX = 50;
@@ -66,8 +68,13 @@ function build(cur, p) {
     else for (const k of ['auth', 'keyFile', 'hostKey']) delete next[k];
     delete next.url; delete next.bucket;
   }
+  // a stored secret goes only to the place it was saved for: a changed destination keeps none unless the request brings a new one
+  const dest = (t) => [t.type, t.host, t.port, t.user, t.url, t.bucket, t.keyFile].join('|'), moved = cur && dest(cur) !== dest(next);
   for (const k of SECRETS) {
-    if (typeof p[k] === 'string' && p[k] !== '') next[k] = p[k].slice(0, 2000);
+    const given = typeof p[k] === 'string' && p[k] !== '';
+    if (given && /[\r\n\0]/.test(p[k])) bad('the ' + k + ' cannot hold line breaks');
+    if (moved && !given) delete next[k];
+    if (given) next[k] = p[k].slice(0, 2000);
     if (Array.isArray(p.clear) && p.clear.includes(k)) delete next[k];
     if ((k === 'token') !== (type === 'cloud') && k !== 'passphrase') delete next[k];
   }
@@ -183,12 +190,13 @@ function readBody(req) {
   });
 }
 
-export function storageTargetsMiddleware(file = process.env.SCHEDMATE_TARGETS_FILE || FILE, deps = {}) {
+export function storageTargetsMiddleware(file = process.env.SCHEDMATE_TARGETS_FILE || FILE, deps = {}, allow = isLocal) {
   return async function serve(req, res, next) {
     const url = new URL(req.url, 'http://local');
     if (!url.pathname.startsWith('/api/storage-targets')) return next();
     const send = (code, j) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(j)); };
-    if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'cross-site' });
+    const site = req.headers['sec-fetch-site'];
+    if ((site && site !== 'same-origin' && site !== 'none') || !allow(req)) return send(403, { error: 'This computer only' });
     try {
       const cfg = loadTargets(file);
       if (url.pathname === '/api/storage-targets' && req.method === 'GET') return send(200, publicTargets(cfg));
@@ -204,7 +212,7 @@ export function storageTargetsMiddleware(file = process.env.SCHEDMATE_TARGETS_FI
         if (body.id != null && !stored) return send(400, { error: 'unknown target' });
         const merged = build(stored, body.target && typeof body.target === 'object' ? { ...body.target, id: undefined } : {});
         const r = await testTarget(merged, deps);
-        if (stored && !body.target) { const next = { targets: cfg.targets.map(t => (t.id === stored.id ? { ...t, lastTest: { at: r.at, ok: r.ok, level: r.level || '', detail: r.detail, ms: r.ms } } : t)) }; saveTargets(next, file); return send(200, { ...r, cfg: publicTargets(next) }); }
+        if (stored && !body.target) { const next = { targets: loadTargets(file).targets.map(t => (t.id === stored.id ? { ...t, lastTest: { at: r.at, ok: r.ok, level: r.level || '', detail: r.detail, ms: r.ms } } : t)) }; saveTargets(next, file); return send(200, { ...r, cfg: publicTargets(next) }); }
         return send(200, r);
       }
       return send(404, { error: 'not found' });
