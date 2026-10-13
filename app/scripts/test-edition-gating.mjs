@@ -54,19 +54,29 @@ ok(entries.find(x => x.id === 'F12').openable, 'launcher keeps F12');
 const ctx = { t: (k) => k, features: byId, nameOf: (id) => (byId.get(id) || {}).name || id, role: 'admin', canUndo: false, canRedo: false, windows: [], panels: {}, tab: 'gantt', focusKey: null };
 const items = buildMenuBar(ctx).flatMap(g => g.items || []);
 const menuHit = items.filter(it => it.key && it.key.startsWith('f:') && standardGated.includes(it.key.slice(2)));
-for (const it of menuHit) ok(it.disabled === true && /edition/i.test(it.reason), 'menu ' + it.key);
+for (const it of menuHit) ok(it.disabled !== true && it.locked && /edition/i.test(it.reason), 'menu ' + it.key);
 const rctx = { ...ctx, t: (k) => k };
 let ribbonHits = 0;
 for (const g of GROUPS) {
-  for (const r of ribbonModel(g.id, rctx, {}).featItem.rows) if (/^f:/.test(r.key) && standardGated.includes(r.key.slice(2))) { ok(r.disabled === true && /edition/i.test(r.reason), 'ribbon ' + r.key); ribbonHits++; }
+  for (const r of ribbonModel(g.id, rctx, {}).featItem.rows) if (/^f:/.test(r.key) && standardGated.includes(r.key.slice(2))) { ok(r.disabled !== true && r.locked && /edition/i.test(r.reason), 'ribbon ' + r.key); ribbonHits++; }
 }
 ok(ribbonHits === standardGated.length, 'every gated window is listed once in a ribbon Features submenu');
 use('lite');
 const liteRisk = buildMenuBar(ctx).find(g => g.id === 'risk').items.filter(it => /^f:F(43|60|63|66)$/.test(it.key));
 eq(liteRisk.length, 4, 'Risk menu lists the four risk windows');
-for (const it of liteRisk) ok(it.disabled === true && /edition/i.test(it.reason), 'Lite menu ' + it.key);
+for (const it of liteRisk) ok(it.disabled !== true && it.locked && /edition/i.test(it.reason), 'Lite menu ' + it.key);
 ok(buildMenuBar(ctx).find(g => g.id === 'risk').items.find(it => it.key === 'f:F61').disabled !== true, 'F61 (switches) is not a risk-simulation flag');
 use('pro'); ok(buildMenuBar(ctx).find(g => g.id === 'risk').items.filter(it => /^f:F(43|60|63|66)$/.test(it.key)).every(it => !it.disabled), 'Pro keeps them');
 console.log('ribbon entries gated: ' + ribbonHits);
+
+// E-01: lockOf names the lowest edition that has the window; an available window has no lock; includedIn / lockedFlags follow the matrix
+use('standard');
+const lk = E.lockOf('F64', 'Optimisation');
+ok(lk && lk.flag === 'optimisation' && lk.inc.join() === 'pro' && /Optimisation/.test(lk.tip) && /Pro/.test(lk.tip) && /Standard/.test(lk.tip), 'lockOf F64 on Standard: ' + (lk && lk.tip));
+ok(E.lockOf('F51', 'Crews') === null && E.lockOf('F12', 'x') === null, 'lockOf: available or unmapped = null');
+eq(E.includedIn('crews').join(), 'standard,pro', 'crews in Standard and Pro'); eq(E.lockedFlags('lite').length, 5, 'Lite leaves five flags locked');
+ok(canOpen(byId.get('F64'), 'admin').edition === true, 'canOpen flags edition blocks so wsOpen can tell them apart');
+use('open'); ok(E.lockOf('F64', 'Optimisation') === null, 'open edition locks nothing');
+// the locked-screen rule: wsOpen lets an edition block through (the window shows the screen), any other refusal still refuses
 none();
 console.log('test-edition-gating: ' + n + ' checks passed');

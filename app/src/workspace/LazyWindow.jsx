@@ -2,6 +2,8 @@
 import { loadWsStrings } from './strings.js';
 import React, { Suspense, useState } from 'react';
 import { tr } from '../i18n/index.js';
+import { lockOf } from './logic/editions.js';
+import EditionLocked from './shell/EditionLocked.jsx';
 
 const cache = new Map();
 function lazyOf(feature, attempt) {
@@ -30,6 +32,8 @@ class Boundary extends React.Component {
 export default function LazyWindow({ feature, api, win, props, close }) {
   const [attempt, setAttempt] = useState(0);
   if (!feature || typeof feature.load !== 'function') return <div className="ws-failed"><b>{tr('ws.win.missing', { id: (win && win.id) || '' })}</b></div>;
+  const lock = lockOf(feature.id, feature.name); // E-01: re-read each render, so a licence activated meanwhile lifts the lock
+  if (lock) return <EditionLocked feature={feature} lock={lock} api={api} close={close} />;
   const C = lazyOf(feature, attempt);
   return (
     <Boundary key={attempt} id={feature.id} name={feature.name} onRetry={() => setAttempt(a => a + 1)}>
