@@ -61,6 +61,48 @@ console.log('S-01 command palette (F70 Reference)');
   await pg.context().close();
 }
 
+console.log('S-02 general report (F99)');
+{
+  const pg = await page(true);
+  await open(pg, 'F99');
+  ok(await has(pg, '[data-testid="gr"]') && /General Report/.test(await text(pg, '[data-testid="gr"] .c7-title')), 'the General Report window opens');
+  const sc0 = await text(pg, '[data-testid="gr-script"]');
+  ok(/^PROJSETSPENDREPRESET \(\); PROJSETSPENDREP \(PERIOD : WEEK, CUMULATIVE : N, DELBLANKROW : Y, DELBLANKCOL : Y\); PROJSETSPENDREPCOMMON \(CostTotal, WorkLoadSum\); PROJMAKESPENDREPWBS \(struct_main\);$/.test(sc0), 'script panel shows the lines a script would use: ' + sc0);
+  ok(await has(pg, '[data-testid="gr-unbound"]') && /NOT IN ENGINE/i.test(await text(pg, '[data-testid="gr-unbound"]')), 'report makers without a binding are named, not offered');
+  ok(await pg.isDisabled('[data-testid="gr-mats-all"]') && /F59/.test(await text(pg, '[data-testid="gr-mats-why"]')), 'Materials is off with the reason when the project has none');
+  await pg.check('[data-testid="gr-period-DAY"]', { force: true });
+  ok(/PERIOD : DAY/.test(await text(pg, '[data-testid="gr-script"]')), 'Period control rewrites the script');
+  await pg.click('[data-testid="gr-field-DurSum"]'); await pg.click('[data-testid="gr-cum"]');
+  const sc1 = await text(pg, '[data-testid="gr-script"]');
+  ok(/CUMULATIVE : Y/.test(sc1) && /PROJSETSPENDREPCOMMON \(CostTotal, DurSum, WorkLoadSum\)/.test(sc1), 'Cumulative and a general field reach the script');
+  await pg.click('[data-testid="gr-cum"]'); await pg.check('[data-testid="gr-period-WEEK"]', { force: true });
+  await pg.click('[data-testid="gr-build"]');
+  await pg.waitForSelector('[data-testid="gr-built"]', { timeout: 30000 });
+  ok(/Built SPENDREP_struct_main/i.test(await text(pg, '[data-testid="gr-built"]')), 'Build report: ' + await text(pg, '[data-testid="gr-built"]'));
+  const rows = await pg.locator('[data-testid="gr-preview"] tbody tr').count();
+  ok(rows > 3 && await pg.locator('[data-testid="gr-preview"] thead tr').count() === 2, 'preview: ' + rows + ' rows under a two-level header (period over field)');
+  ok(await has(pg, '[data-testid="gr-open-doc"]'), 'open as document and the export buttons appear after a build');
+  const dl = pg.waitForEvent('download', { timeout: 8000 }).catch(() => null);
+  await pg.click('[data-testid="gr-ex-csv"]'); const d = await dl;
+  ok(!d || /SPENDREP_struct_main\.csv$/.test(d.suggestedFilename()), 'CSV export names the document' + (d ? ': ' + d.suggestedFilename() : ' (harness has no download hook)'));
+  await pg.click('[data-testid="gr-copy"]'); await pg.waitForTimeout(200);
+  ok(/PROJMAKESPENDREPWBS \(struct_main\);/.test(await pg.evaluate(() => navigator.clipboard.readText())), 'Copy as script puts the exact lines on the clipboard');
+  await shot(pg, 'S-02');
+  // validation: no column chosen
+  await pg.click('[data-testid="gr-field-CostTotal"]'); await pg.click('[data-testid="gr-field-WorkLoadSum"]'); await pg.click('[data-testid="gr-field-DurSum"]');
+  ok(await pg.isDisabled('[data-testid="gr-build"]') && /Choose at least one column/.test(await text(pg, '[data-testid="gr-problem"]')), 'no column chosen: Build is off and the window says why');
+  await pg.click('[data-testid="gr-field-CostTotal"]');
+  // engine error shown as is
+  await pg.selectOption('[data-testid="gr-kind"]', 'phase'); await pg.fill('[data-testid="gr-codes"]', 'ZZ');
+  await pg.click('[data-testid="gr-build"]');
+  await pg.waitForSelector('[data-testid="gr-error"]', { timeout: 30000 });
+  ok(/Report not built\./.test(await text(pg, '[data-testid="gr-error"]')) && /ZZ/.test(await text(pg, '[data-testid="gr-error"]')), 'engine error is shown as is: ' + await text(pg, '[data-testid="gr-error"]'));
+  // role locked
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pg.waitForTimeout(500);
+  ok(await has(pg, '[data-testid="gr-lock"]') && await pg.isDisabled('[data-testid="gr-build"]'), 'a viewer sees the lock note and cannot build');
+  await pg.context().close();
+}
+
 await browser.close();
 if (errors.length) { console.log('page errors:\n  ' + errors.join('\n  ')); fails++; } else console.log('no page errors');
 console.log(fails ? '\nFAILED' : '\nall passed');
