@@ -71,7 +71,7 @@ export function normalizeLevelOptions(o = {}) {
 /** Options with the limits of the file (options.fileLimits = which of MAT, TOTALCOST, COST the run has on; Spider v26 only, the caller knows the edition); explicit options.limits win. */
 export const withFileLimits = (src, net, options) => {
   if (!options.fileLimits || options.limits) return options;
-  const limits = spiderFileLimits(src, net, options.fileLimits);
+  const limits = spiderFileLimits(src.fileRows ? { ...src, ...src.fileRows } : src, net, options.fileLimits); // fileRows: the material / cost rows a reduced project source keeps (io/spider.js)
   return limits ? { ...options, limits } : options;
 };
 

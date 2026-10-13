@@ -4,6 +4,8 @@
 import { structureList, treeOf } from './structures.js';
 import { makeCtx } from './ctx.js';
 import { levelledForApp } from '../../analysis/parity/spiderLevel.js';
+import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { workPerDay } from '../../analysis/parity/spiderFloats.js';
 import { spendReport, COMMON_FIELDS, PERIODS } from './spendReport.js';
 import { sessionHandlers, putDoc } from './cmdRegBSession.js';
 import { structHandlers } from './cmdRegBStruct.js';
@@ -36,7 +38,13 @@ export function regBHandlers(a) {
     return d.ignored.length ? { warnings: ['not applied by the report: ' + [...new Set(d.ignored)].join(', ')] } : {};
   };
   // the day-grid shape of the plan on screen: the CPM, or the Spider levelled plan (S / F / pieces); ASSUMED: an AIRL plan reports its own S / F when it has them
-  const planGrid = (P) => { const pl = S.plan; if (pl.kind === 'rsc' && pl.run) return levelledForApp(P, pl.run, { day0: Date.parse(P.startDate + 'T00:00:00Z') }); if (pl.kind === 'airl' && pl.res && pl.res.S) return pl.res; return a.planCpm(); };
+  // a Spider plan also carries the working time of each activity per day (slices: id -> [[project day, ms]]): the report splits an amount by it, as Spider does (MAT02, CPM42)
+  const withSlices = (P, grid, net, span) => {
+    const day0 = Date.parse(P.startDate + 'T00:00:00Z') / 86400000, slices = new Map();
+    net.tasks.forEach((t) => { const [s, e] = span(t.code); if (s != null && e != null) slices.set(t.code, workPerDay(net.cals[t.cal], s, e).map(([d, ms]) => [d - day0, ms])); });
+    return { ...grid, slices };
+  };
+  const planGrid = (P) => { const pl = S.plan; if (pl.kind === 'rsc' && pl.run) return withSlices(P, levelledForApp(P, pl.run, { day0: Date.parse(P.startDate + 'T00:00:00Z') }), pl.run.net, c => { const r = pl.run.rows.get(c); return r ? [r.S, r.F] : []; }); if (pl.kind === 'airl' && pl.res && pl.res.S) return pl.res; if (pl.engine === 'spider') { const an = spiderAnalysis(P); return withSlices(P, a.planCpm(), an.net, c => { const r = an.byCode.get(c); return r ? [r.ES, r.EF] : []; }); } return a.planCpm(); };
   // the table of the report becomes the current document; ASSUMED layouts of the row sets other than WBS (the engine under them is the one checked against MAT01):
   // a structure (WBS, OBS): its groups, each followed by its activities and their assignments; PHASE: the chosen groups of a structure; OPER: the chosen activities;
   // RES: the chosen resources, each over every activity that needs it
