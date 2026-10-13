@@ -1,0 +1,55 @@
+// UI smoke for the levelling / calculation boards L-01..L-13 (mock solvarium-ui-mock-levelling-calc), in the workspace dev harness (dev server, UI_URL). Synthetic: the harness demo project.
+// Usage: node node_modules/vite/bin/vite.js --port 33281 & UI_URL=http://localhost:33281 node scripts/test-ui-l-ui.mjs
+import { chromium } from 'playwright';
+
+const BASE = process.env.UI_URL || 'http://localhost:33033';
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const browser = await chromium.launch();
+const errors = [];
+const page = async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  const pg = await ctx.newPage();
+  pg.on('pageerror', e => errors.push(e.message));
+  pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+  return pg;
+};
+const open = async (pg, fid, sel) => {
+  await pg.goto(BASE + '/ws-harness.html?f=' + fid);
+  await pg.waitForSelector('[data-ws-harness] ' + sel, { timeout: 90000 });
+  await pg.waitForTimeout(500);
+};
+const ev = (pg, fn, arg) => pg.evaluate(fn, arg);
+const txt = async (pg, sel) => (await pg.innerText(sel)).replace(/\s+/g, ' ').trim();
+const vis = (pg, sel) => pg.isVisible(sel);
+
+console.log('L-01 day-grid target field, validation, last backward line');
+{
+  const pg = await page();
+  await open(pg, 'F19', '.c4');
+  await pg.click('[data-testid="f19-dir-backward"]');
+  ok(/^date$/.test(await ev(pg, () => document.querySelector('[data-testid="f19-target"]').type)), 'the target is a date field on the day grid');
+  ok(/forward finish/i.test(await txt(pg, '[data-testid="f19-target-hint"]')), 'empty target: hint names the forward finish');
+  const fin = await ev(pg, () => { const a = window.__wsApp; return { ms: a.baseline.makespan, start: a.state.startDate }; });
+  const iso = (n) => new Date(Date.parse(fin.start + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+  await pg.fill('[data-testid="f19-target"]', iso(-3));
+  ok(/must be after the data date/i.test(await txt(pg, '[data-testid="f19-target-bad"]')), 'a date before the data date: error shown');
+  ok(await pg.isDisabled('[data-testid="f19-apply"]'), 'Apply is off until the date is valid');
+  await pg.fill('[data-testid="f19-target"]', iso(Math.max(1, fin.ms - 3)));
+  ok(await vis(pg, '[data-testid="f19-target-early"]'), 'a target before the forward finish: warning, not blocking');
+  ok(await pg.isEnabled('[data-testid="f19-apply"]'), 'Apply is on for a warning');
+  await pg.fill('[data-testid="f19-target"]', iso(fin.ms + 4));
+  ok(!(await vis(pg, '[data-testid="f19-target-early"]')) && !(await vis(pg, '[data-testid="f19-target-bad"]')), 'a later target: no message');
+  await pg.click('[data-testid="f19-asap-alap"]');
+  await pg.click('[data-testid="f19-apply"]'); await pg.waitForTimeout(500);
+  await pg.waitForSelector('[data-testid="f19-lb"]', { timeout: 5000 });
+  ok(/Backward · ALAP/.test(await txt(pg, '[data-testid="f19-lb-mode"]')), 'last backward line: ' + (await txt(pg, '[data-testid="f19-lb-mode"]')));
+  ok(/Margin \+\d+ d/.test(await txt(pg, '[data-testid="f19-lb-margin"]')), 'margin chip: ' + (await txt(pg, '[data-testid="f19-lb-margin"]')));
+  await pg.context().close();
+}
+
+await browser.close();
+ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+console.log(fails ? `\n✗ ui-l-ui FAILED (${fails})` : '\n✓ ui-l-ui passed');
+process.exit(fails ? 1 : 0);
