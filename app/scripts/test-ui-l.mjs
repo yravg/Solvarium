@@ -7,6 +7,7 @@ import { buildMenuBar } from '../src/workspace/logic/menuBar.js';
 import w1 from '../src/i18n/ws/w1.js';
 import { warnTarget } from '../src/workspace/logic/warnTarget.js';
 import c04 from '../src/i18n/ws/c04.js';
+import c01 from '../src/i18n/ws/c01.js';
 import sb from '../src/i18n/ws/c04sb.js';
 import { incrementalOf, createCalcState, indicatorModel } from '../src/workspace/logic/calcState.js';
 import { normalizeProps } from '../src/workspace/logic/projectProps.js';
@@ -14,13 +15,15 @@ import { solveFrom } from '../src/state/commit.js';
 import { dgResultModel } from '../src/workspace/logic/dgResult.js';
 import { versionsOfCode, findCutoff, matchStats, resolvePrevious } from '../src/workspace/logic/prevVersion.js';
 import { createStore } from '../src/projects/store.js';
+import { varLoadModel } from '../src/workspace/logic/varLoad.js';
+import { applyProps, propsOf } from '../src/workspace/logic/activityProps.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
 const eq = (a, b, m) => { const g = JSON.stringify(a), w = JSON.stringify(b); ok(g === w, m + (g === w ? '' : `  [got ${g}, want ${w}]`)); };
 const t = async (name, fn) => { console.log(name); try { await fn(); } catch (e) { ok(false, name + ' threw: ' + String((e && e.stack) || e).split('\n').slice(0, 4).join(' | ')); } };
 const ph = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
-const i18n = (keys, m) => { eq(keys.filter(k => !c04.en[k] || !c04.id[k]), [], m + ': keys in en and id'); eq(keys.filter(k => c04.en[k] && c04.id[k] && ph(c04.en[k]) !== ph(c04.id[k])), [], m + ': placeholders match'); };
+const i18n = (keys, m, c = c04) => { eq(keys.filter(k => !c.en[k] || !c.id[k]), [], m + ': keys in en and id'); eq(keys.filter(k => c.en[k] && c.id[k] && ph(c.en[k]) !== ph(c.id[k])), [], m + ': placeholders match'); };
 
 const kit = await loadKit({}), E = kit.E;
 const H = 60, START = '2024-01-01';
@@ -154,6 +157,37 @@ await t('L-06 versionsOfCode / findCutoff / matchStats / resolvePrevious across 
 });
 await t('L-06 i18n', () => {
   i18n(['ws.rcs.pv_changed', 'ws.rcs.pv_code_hint', 'ws.rcs.pv_file', 'ws.rcs.pv_file_na', 'ws.rcs.pv_loading', 'ws.rcs.pv_count', 'ws.rcs.pv_no_versions', 'ws.rcs.pv_not_found', 'ws.rcs.pv_read', 'ws.rcs.pv_read_ok', 'ws.rcs.pv_read_poor', 'ws.rcs.pv_poor'], 'L-06');
+});
+
+// L-11 variable load: per-row effect, the range of the activity, Number min above Number
+const vproj = (withSrc) => {
+  const p = mk(['A'], [20]); p.resources = [{ id: 'W', name: 'Welding crew', cap: 5, rate: 0, color: '#000' }, { id: 'C', name: 'Crane', cap: 1, rate: 0, color: '#000' }];
+  p.activities[0].req = { W: 3, C: 1 };
+  if (withSrc) p.spiderSource = { activities: [{ Code: 'A', Name: 'A' }], assigns: [{ OperCode: 'A', ResCode: 'W', Number: '3', Load: '100', Variable: 'Yes', NumberMin: '2', LoadMin: '75' }, { OperCode: 'A', ResCode: 'C', Number: '1', Load: '100', Variable: 'No' }], resources: [] };
+  return p;
+};
+await t('L-11 varLoadModel: effect per row, range with the duration at the minimum', () => {
+  const form = { req: { W: '3', C: '1' }, asg: { W: { load: '100', loadMin: '75', numberMin: '2', variable: true }, C: { load: '100', loadMin: '', numberMin: '', variable: false } } };
+  const m = varLoadModel(vproj(true), 'A', form);
+  eq(m.rows.map(r => [r.rid, r.state]), [['W', 'applied'], ['C', 'fixed']], 'Spider source: a covered variable row is applied, a fixed row is fixed load');
+  eq(m.rows[0].range, { full: { number: 3, load: 100, units: 3, dur: 20 }, min: { number: 2, load: 75, units: 1.5, dur: 40 } }, 'workload 60 unit-days: 20 d at 3 units, 40 d at 1.5 (the mock numbers)');
+  eq(m.stored, 0, 'no stored-only row: no global warning');
+  const day = varLoadModel(vproj(false), 'A', form);
+  eq([day.rows[0].state, day.stored, day.rows[0].range && day.rows[0].range.min.units], ['stored', 1, 1.5], 'day grid: stored, not modelled; the global warning counts it');
+  eq(varLoadModel(vproj(true), 'A', { ...form, asg: { ...form.asg, W: { ...form.asg.W, numberMin: '' } } }).rows[0].state, 'stored', 'a blank Number min: no range, stored only (ASSUMED rule of spiderVarMin)');
+});
+await t('L-11 validation: Number min and Load min cannot be above their full value', () => {
+  const P = vproj(false), g = propsOf(P, 'A', {}), ctx = { spider: false };
+  const row = (patch) => ({ ...g, asg: { ...g.asg, W: { ...(g.asg.W || {}), load: '100', prod: '', variable: true, team: '', typeKey: '', numberMin: '', loadMin: '', ...patch } } });
+  const bad = applyProps(P, 'A', row({ numberMin: '4' }), ctx);
+  ok(bad.errors.some(e => e.field === 'asg.W' && /Number min cannot be above Number \(3\)/.test(e.msg)), 'Number min 4 above Number 3: ' + JSON.stringify(bad.errors.map(e => e.msg)));
+  const bad2 = applyProps(P, 'A', row({ loadMin: '90', load: '80' }), ctx);
+  ok(bad2.errors.some(e => e.field === 'asg.W' && /Load min cannot be above Load/.test(e.msg)), 'Load min 90 above Load 80');
+  const good = applyProps(P, 'A', row({ numberMin: '2', loadMin: '75' }), ctx);
+  ok(!good.errors.length, 'a valid range is accepted: ' + JSON.stringify(good.errors));
+});
+await t('L-11 i18n', () => {
+  i18n(['ws.f01.res_effect', 'ws.f01.eff_applied', 'ws.f01.eff_stored', 'ws.f01.eff_fixed', 'ws.f01.range_hd', 'ws.f01.range_setting', 'ws.f01.range_units', 'ws.f01.range_numload', 'ws.f01.range_dur', 'ws.f01.range_full', 'ws.f01.range_min', 'ws.f01.range_note', 'ws.f01.min_hint'], 'L-11', c01);
 });
 
 console.log(fails ? `\n✗ ui-l suite FAILED (${fails} failed, ${passes} passed)` : `\n✓ ui-l suite passed (${passes} checks)`);

@@ -196,6 +196,26 @@ console.log('L-06 previous-version picker: code, storage, version, order read, s
   await pg.context().close();
 }
 
+console.log('L-11 variable load: Effect column, range block, Number min validation');
+{
+  const pg = await page();
+  await open(pg, 'F01', '[data-testid="f01-pick"]', { id: 'A4' });
+  await pg.click('[data-testid="f01-page-resources"]');
+  ok(/fixed load/.test(await txt(pg, '[data-testid="f01-eff-EXC"]')), 'a fixed assignment reads "fixed load"');
+  ok(!(await vis(pg, '[data-testid="f01-var-warn"]')), 'no global warning while nothing is variable');
+  await pg.fill('[data-testid="f01-asg-numberMin-EXC"]', '1');
+  ok(/Variable is ticked/.test(await txt(pg, '[data-testid="f01-min-hint"]')), 'Number min without Variable: hint, field stays editable');
+  await pg.check('[data-testid="f01-asg-variable-EXC"]');
+  ok(/stored, not modelled/.test(await txt(pg, '[data-testid="f01-eff-EXC"]')), 'day-grid project: Effect says stored, not modelled');
+  ok(await vis(pg, '[data-testid="f01-var-warn"]'), 'the global warning shows for a stored row');
+  ok(/1 × 100 %/.test(await txt(pg, '[data-testid="f01-range-EXC"]')) && /Lower load, longer duration/.test(await txt(pg, '[data-testid="f01-range-EXC"]')), 'range block: ' + (await txt(pg, '[data-testid="f01-range-EXC"]')).slice(0, 120));
+  await pg.fill('[data-testid="f01-asg-numberMin-EXC"]', '9');
+  await pg.waitForSelector('[data-testid="f01-asg-err-EXC"]', { timeout: 5000 });
+  ok(/Number min cannot be above Number \(2\)/.test(await txt(pg, '[data-testid="f01-asg-err-EXC"]')), 'Number min above Number: error, Apply blocked');
+  ok(await pg.isDisabled('[data-testid="f01-apply"]'), 'Apply is off');
+  await pg.context().close();
+}
+
 await browser.close();
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 console.log(fails ? `\n✗ ui-l-ui FAILED (${fails})` : '\n✓ ui-l-ui passed');
