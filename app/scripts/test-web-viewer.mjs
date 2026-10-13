@@ -166,6 +166,8 @@ try {
   const v2 = productVerifier({ SCHEDMATE_API_URL: 'https://api.example.com/' }, fakeFetch);
   ok(await v2('a@b.co', 'right-pass-1') === true && asked.u === 'https://api.example.com/api/auth/login' && asked.body.email === 'a@b.co', 'productVerifier posts e-mail + password to /api/auth/login');
   ok(await v2('a@b.co', 'nope') === false, 'productVerifier: a refused login is false');
+  const v5 = productVerifier({ SCHEDMATE_API_URL: 'https://api.example.com' }, async () => ({ ok: false, status: 502 }));
+  ok(await v5('a@b.co', 'x').then(() => false, () => true), 'productVerifier: a 5xx is an error (503 to the visitor, no strike), not a wrong password');
   let down = false; const calls = [];
   const verify = async (e, p) => { calls.push(e); if (down) throw new Error('down'); return p === 'right-pass-1'; };
   const file2 = join(dir, 'web2.json'), mw2 = webViewerMiddleware(file2, undefined, verify);
@@ -178,6 +180,8 @@ try {
     const us = [{ user: 'Ann@Example.com', managerId: 'M1', name: 'Ann', access: 'enter' }, { user: 'vic@example.com', managerId: 'M1', name: 'Vic', access: 'view' }];
     r = await c2('PUT', '/api/web-viewer/acct', { ...site(), auth: 'users', users: [{ user: 'ann', managerId: 'M1', access: 'enter' }] });
     ok(r.status === 400 && /e-mail/.test(r.j.error), 'a user name that is no e-mail is refused in users mode');
+    r = await c2('PUT', '/api/web-viewer/acct', { ...site(), auth: 'users', users: [{ user: 'ann+plan@' + 'long-department-name'.repeat(3) + '.example.com', managerId: 'M1', name: 'Ann', access: 'enter' }] });
+    ok(r.status === 200, 'users mode takes a + in the e-mail and one longer than 40 characters (' + (r.j.error || '') + ')');
     r = await c2('PUT', '/api/web-viewer/acct', { ...site(), auth: 'users', users: us });
     ok(r.status === 200 && r.j.sites[0].auth === 'users' && r.j.sites[0].users.length === 2, 'published in users mode with no password');
     ok(!/"hash"|"salt"/.test(readFileSync(file2, 'utf8')), 'users mode keeps no hash or salt, only the allowlist');
