@@ -21,6 +21,7 @@ import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { spiderExportFields, spiderSummary } from '../src/analysis/parity/spiderFloats.js';
 import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
 import { runSpiderLevel, runSpiderRscDrag } from '../src/analysis/parity/spiderLevel.js';
+import { stepsWork } from '../src/analysis/parity/spiderRsc.js';
 import { spiderLoad } from '../src/io/spider.js';
 
 const DEFAULT_PACK = 'E:/devReference/Spider Import/Grok files/Spider-Probes-Pack/Spider-Probes-Pack';
@@ -82,6 +83,9 @@ function ledger() {
 // ---------------------------------------------------------------------------------------------------------------- run options
 // PROJSETSCHED(TYPE:.., PRIORPHASE:.., ...) -> { kv, type, field, direction, resetPrior, unmodelled[], assumed[] }
 const SCRIPT_FIELD = { Start: 'start', AlapStart: 'alapStart', AsapStart: 'asapStart', AlapFin: 'alapFinish', AsapFin: 'asapFinish', DurPlan: 'durPlan' };
+// Optimization / Optimization Plus: Spider's search is not published, but the runs repeat byte for byte (original vs v26_material re-run, 9 projects) and the engine's own
+// deterministic stand-in (variant 'optimise' = the shortest of the dispatch variants) gives the same result on 15 of 17 probes. ASSUMED: that is a coincidence of the small probe projects, not Spider's search.
+const isOptim = (row) => /OPTIM/.test(row.projsetsched) || /^(rsc_optim|rsc_optimplus|v26_rsc_optim|v26_rsc_optimplus)/.test(row.run);
 function optionsOf(row) {
   const kv = {};
   for (const p of row.projsetsched.replace(/^\s*PROJSETSCHED\s*\(/i, '').replace(/\)\s*;?\s*$/, '').split(',')) { const i = p.indexOf(':'); if (i > 0) kv[p.slice(0, i).trim()] = p.slice(i + 1).trim(); }
@@ -99,8 +103,9 @@ function optionsOf(row) {
     ['IGNFACTLINK', 'Y', 'ignore links of actual dates'], ['WITHOUTFLOAT', 'Y', 'the rsc comparison scores no extended float family, so the blanks are not checked here (the CPM engine blanks them: cpm probes)', /rsc/.test(row.run_mode)], ['PRIORPOOL', 'Y', 'skill pool priority'], ['MINPARALL', 'N', 'parallel minimisation off: only a variable workload (Variable = Yes) differs, which needs the variable-workload solver']]) if (applies && kv[k] === v) unmodelled.push(`${k}: ${v} (${why})`);
   // MINPARALL Y is the batch default of every run; the engine's minimizeParallel is an assumed sequence rule for variable workloads (RCS-013), not what Spider does on fixed loads
   if (kv.MINPARALL === 'Y') assumed.push('MINPARALL Y not passed to the engine (it is the default of every run; minimizeParallel is an assumed rule for variable workloads)');
+  if (isOptim(row)) assumed.push("OPTIM / OPTIMPLUS: run as the engine's 'optimise' variant (the shortest of the dispatch variants, a stand-in of ours, not Spider's search)");
   if (/^reconstructed/.test(row.settings_source || '')) assumed.push('options reconstructed from the pipeline (not the executed script): the PROJSETSCHED line may differ from what the GUI run used');
-  return { kv, type, field: field || 'start', direction: kv.ORDERASC === 'N' ? 'desc' : 'asc', priorOper, unmodelled, assumed };
+  return { kv, type, field: field || 'start', direction: kv.ORDERASC === 'N' ? 'desc' : 'asc', priorOper, optim: isOptim(row), unmodelled, assumed };
 }
 
 // ---------------------------------------------------------------------------------------------------------------- the two engines
@@ -182,8 +187,9 @@ function compareRsc(L, spj, exp, ctx) {
   const fresh = { ...spj, links: (spj.links || []).filter(l => l.f_ResourLink !== 'Yes') };
   const src = o.priorOper ? fresh : { ...fresh, activities: fresh.activities.map(a => ({ ...a, Prior: '' })) };
   const fileLimits = limitFlags(o, ctx.edition);
+  // parallel: the earliest start goes first (the Bridge probes; the older owner exports keep the list, see spiderRsc.js)
   // (d) ASSUMED: PRIOROPER Y = the Prior of an activity outranks the priority field (see PRIORITY_MODEL)
-  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000, allowExported: true, ...(fileLimits ? { fileLimits } : {}), ...(o.priorOper ? { priorityModel: PRIORITY_MODEL } : {}) });
+  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: o.optim ? 'optimise' : 'advance', unit: 1000, allowExported: true, parallel: true, ...(fileLimits ? { fileLimits } : {}), ...(o.priorOper ? { priorityModel: PRIORITY_MODEL } : {}) });
   if (!run.ok) throw new Error('RSC failed: ' + run.error);
   if (run.options.limits) notes.push('limits from the file: ' + run.options.limits.map(l => l.label).join(', '));
   const byCode = new Map(exp.map(r => [r.Code, r]));
@@ -239,7 +245,7 @@ function compareRsc(L, spj, exp, ctx) {
     const mine = [...run.rows.values()].filter(r => (direct.has(run.net.tasks[r.i].code) || (run.res.assigned[r.i] || []).some(a => a.res === e.Code)) && r.F > r.S);
     if (!mine.length) continue;
     L.date('resource ' + e.Code, 'Start', dt(e.Start), Math.min(...mine.map(r => r.S))); L.date('resource ' + e.Code, 'Fin', dt(e.Fin), Math.max(...mine.map(r => r.F)));
-    const work = mine.reduce((s, r) => { const c = run.net.cals[run.net.tasks[r.i].cal], a = (run.res.assigned[r.i] || []).filter(x => x.res === e.Code).reduce((q, x) => q + x.units, 0); return s + a * (c.idx(r.F) - c.idx(r.S)) / 3600; }, 0);
+    const work = mine.reduce((s, r) => { const c = run.net.cals[run.net.tasks[r.i].cal], a = (run.res.assigned[r.i] || []).filter(x => x.res === e.Code), span = (c.idx(r.F) - c.idx(r.S)) / 3600; return s + a.reduce((q, x) => q + (x.steps ? stepsWork(x.steps).hours : x.units * span), 0); }, 0); // a topped-up variable load works its steps (RSC23)
     L.num('resource ' + e.Code, 'WorkLoadSum', nu(e.WorkLoadSum), work);
   }
   return { n: run.net.tasks.length, notes };
@@ -266,7 +272,6 @@ function skipReason(row) {
   if (row.export_set.startsWith('v26_material')) return 'duplicate of the original row: the raw export is identical, only the time-phased cost / material report is added (no engine counterpart)';
   if (!row.export_paths) return 'no export recorded (' + (row.recorded === 'no' ? 'the run could not be made' : 'no files') + ')';
   if (/^(as_imported|as_stored)$/.test(row.run)) return 'no calculation was run for this export (the stored dates of the file)';
-  if (/^(rsc_optim|rsc_optimplus|v26_rsc_optim|v26_rsc_optimplus)/.test(row.run) || /OPTIM/.test(row.projsetsched)) return '(c) Spider Optimization / Optimization Plus is a heuristic search the export cannot express; the pack rates it closeness only';
   if (/PREVVER/.test(row.projsetsched)) return '(c) previous-version levelling needs the earlier version the export does not carry';
   return null;
 }
