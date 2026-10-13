@@ -36,11 +36,11 @@ export default function F99Window({ api }) {
   if (!project) return <div className="c7" data-testid="gr"><div className="c7-body"><div className="c7-sec" data-testid="gr-noproject">{t('no_project')}</div></div></div>;
 
   const set = (patch) => setDef(d => ({ ...d, ...patch }));
-  const structs = G.structuresOf(project), unbound = G.unboundMakers();
+  const structs = G.structuresOf(project, def.kind), unbound = G.unboundMakers();
   const mats = ((project.ext && project.ext.F59 && project.ext.F59.materials) || []).map(m => m.code);
   const costs = ((project.ext && project.ext.F32 && project.ext.F32.components) || []).filter(c => String(c.id).startsWith('sp_')).map(c => c.code);
   const resIds = (project.resources || []).map(r => r.id);
-  const problem = G.problem(def), script = G.scriptLines(def, project).join('\n');
+  const problem = G.problem(def, project), script = G.scriptLines(def, project).join('\n');
   const err = res && !res.ok ? res : null;
 
   const build = () => {
@@ -56,7 +56,13 @@ export default function F99Window({ api }) {
   const exp = (fmt, ext) => download(api, res.doc.code + '.' + ext, toBytes(exportDoc(res.doc, fmt)));
   const tb = res && res.ok ? docTable(res.doc) : null;
   const groups = tb ? G.headerGroups(tb.cols) : [];
-  const codesKey = def.kind === 'phase' ? 'codes_phase' : def.kind === 'oper' ? 'codes_oper' : 'codes_res';
+  // a department report follows an OBS, so the picker lists only those; the open project has one code, which is filled in
+  const pickKind = (kind) => setDef(d => {
+    const own = G.structuresOf(project, kind);
+    return { ...d, kind, structure: own.some(x => x.code === d.structure) ? d.structure : (own[0] || {}).code || d.structure, codes: kind === 'proj' ? project.key || '' : kind === d.kind ? d.codes : '' };
+  });
+  const codesKey = 'codes_' + def.kind;
+  const hint = def.kind === 'res' ? resIds : def.kind === 'mat' ? mats : [];
   const dis = locked || busy;
 
   return (
@@ -72,19 +78,19 @@ export default function F99Window({ api }) {
           {locked ? <div className="c7-sec warn" role="status" data-testid="gr-lock">{'🔒 ' + t('locked')}</div> : null}
           <fieldset className="c7-sec" disabled={dis} style={{ margin: 0 }}>
             <label className="c7-lab">{t('report_on')}
-              <select value={def.kind} onChange={e => set({ kind: e.target.value })} aria-label={t('kind')} data-testid="gr-kind">
+              <select value={def.kind} onChange={e => pickKind(e.target.value)} aria-label={t('kind')} data-testid="gr-kind">
                 {G.KINDS.map(k => <option key={k} value={k}>{t('kind_' + k)}</option>)}
                 {unbound.length ? <optgroup label={t('grp_unbound')}>{unbound.map(n => <option key={n} value={'x:' + n} disabled>{n}</option>)}</optgroup> : null}
               </select></label>
-            {def.kind === 'struct' || def.kind === 'phase'
+            {def.kind === 'struct' || def.kind === 'phase' || def.kind === 'dept'
               ? <label className="c7-lab">{t('structure')}
                 <select ref={structRef} value={def.structure} onChange={e => set({ structure: e.target.value })} data-testid="gr-structure">
                   {structs.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}</select></label> : null}
             {def.kind !== 'struct'
               ? <label className="c7-lab">{t(codesKey)}
                 <input type="text" value={def.codes} placeholder={t('codes_ph')} onChange={e => set({ codes: e.target.value })} data-testid="gr-codes" />
-                {def.kind === 'res' && resIds.length ? <span className="c7-note">{resIds.join(', ')}</span> : null}</label> : null}
-            {unbound.length ? <div className="c7-note" data-testid="gr-unbound"><Chip kind="na">{t('unbound')}</Chip> {t('unbound_n', { n: unbound.length, names: unbound.slice(0, 6).join(', ') + (unbound.length > 6 ? ', ...' : '') })}</div> : null}
+                {hint.length ? <span className="c7-note">{hint.join(', ')}</span> : null}</label> : null}
+            {unbound.length ? <div className="c7-note" data-testid="gr-unbound"><Chip kind="na">{t('unbound')}</Chip> {t('unbound_n', { n: unbound.length, names: unbound.slice(0, 6).join(', ') + (unbound.length > 6 ? ', ...' : '') })} {t('unbound_why')}</div> : null}
           </fieldset>
           <fieldset className="c7-sec" disabled={dis} style={{ margin: 0 }}>
             <div className="c7-lab">{t('period')}
@@ -92,6 +98,12 @@ export default function F99Window({ api }) {
                 {G.PERIODS.map(p => <label key={p}><input type="radio" name="gr-period" checked={def.unit === p} onChange={() => set({ unit: p })} data-testid={'gr-period-' + p} />{t('p_' + p)}</label>)}
               </span></div>
             <Check checked={def.cumulative} onChange={v => set({ cumulative: v })} label={t('cumulative')} sub={t('cumulative_sub')} testid="gr-cum" />
+            <Check checked={def.plan} onChange={v => set({ plan: v })} label={t('plan')} sub={t('plan_sub')} testid="gr-plan" />
+            <Check checked={def.actual} onChange={v => set({ actual: v })} label={t('actual')} sub={t('actual_sub')} testid="gr-actual" />
+            <Check checked={def.range} onChange={v => set({ range: v })} label={t('range')} sub={t('range_sub')} testid="gr-range" />
+            {def.range ? <div className="c7-row">
+              <label className="c7-lab">{t('from')}<input type="date" value={def.from} max={def.to || undefined} onChange={e => set({ from: e.target.value })} data-testid="gr-from" /></label>
+              <label className="c7-lab">{t('to')}<input type="date" value={def.to} min={def.from || undefined} onChange={e => set({ to: e.target.value })} data-testid="gr-to" /></label></div> : null}
           </fieldset>
           <fieldset className="c7-sec" disabled={dis} style={{ margin: 0 }}>
             <h4>{t('columns')}</h4>

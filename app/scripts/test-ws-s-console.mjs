@@ -95,6 +95,51 @@ await t('S-02 general report: controls become script lines, one session builds t
   ok(G.unboundMakers().length > 0 && G.unboundMakers().every(n => /^PROJMAKESPENDREP/.test(n)), 'makers without a script binding come from the live registry');
 });
 
+await t('S-02 general report: date range, plan / actual, DEPT / PROJ / MAT makers, USERFIELDS stays off', async () => {
+  const G = await import('../src/workspace/logic/generalReport.js');
+  const ST = await import('../src/workspace/logic/structures.js');
+  const { docTable } = await import('../src/workspace/logic/docSheets.js');
+  const def = G.defaults();
+  eq([def.plan, def.actual, def.range, def.from, def.to], [true, true, false, '', ''], 'plan and actual on, no date range by default');
+  eq(G.KINDS, ['struct', 'phase', 'dept', 'oper', 'proj', 'mat', 'res'], 'the makers bound in the engine are offered');
+  eq(G.KEPT, ['USERFIELDS'], 'only USERFIELDS stays kept, not applied (owner decision)');
+  eq(G.scriptLines({ ...def, plan: true, actual: true, range: false, from: '2024-07-17', to: '2024-07-18' }, chain())[1], 'PROJSETSPENDREP (PERIOD : WEEK, CUMULATIVE : N, DELBLANKROW : Y, DELBLANKCOL : Y);', 'options at their defaults leave the script unchanged (the dates are ignored while the range is off)');
+  eq(G.scriptLines({ ...def, range: true, from: '2024-07-17', to: '2024-07-18', actual: false }, chain())[1],
+    'PROJSETSPENDREP (PERIOD : WEEK, FROMTO : Y, DATEFROM : 2024-07-17, DATETO : 2024-07-18, CUMULATIVE : N, ACTUAL : N, DELBLANKROW : Y, DELBLANKCOL : Y);', 'range and actual reach the script in the engine order');
+  eq(G.scriptLines({ ...def, range: true, from: '2024-07-17', plan: false }, chain())[1], 'PROJSETSPENDREP (PERIOD : WEEK, FROMTO : Y, DATEFROM : 2024-07-17, CUMULATIVE : N, PLAN : N, DELBLANKROW : Y, DELBLANKCOL : Y);', 'one bound only: the other is left out');
+  eq(G.scriptLines({ ...def, kind: 'dept', codes: 'OBS1', structure: 'struct_obs1' }, chain()).pop(), 'PROJMAKESPENDREPDEPT (OBS1, struct_obs1);', 'departments maker: codes, then the OBS');
+  eq(G.scriptLines({ ...def, kind: 'proj', codes: 'P' }, chain()).pop(), 'PROJMAKESPENDREPPROJ (P);', 'projects maker');
+  eq(G.scriptLines({ ...def, kind: 'mat', codes: 'M1 M2' }, chain()).pop(), 'PROJMAKESPENDREPMAT (M1, M2);', 'materials maker');
+  eq(G.problem({ ...def, range: true }), 'range', 'a range with no date');
+  eq(G.problem({ ...def, range: true, from: '2024-07-20', to: '2024-07-18' }), 'range', 'a range that ends before it starts');
+  eq(G.problem({ ...def, range: true, to: '2024-07-18' }), '', 'one bound is enough');
+  eq(G.problem({ ...def, plan: false, actual: false }), 'plan_actual', 'plan and actual both off');
+  eq(G.problem({ ...def, kind: 'proj' }), 'codes', 'projects need a code');
+  eq(G.problem({ ...def, kind: 'mat', codes: 'M1' }), 'mat_cols', 'a materials report needs a material column');
+  eq(G.problem({ ...def, kind: 'mat', codes: 'M1', mats: 'all' }), '', 'a materials report with material columns is valid');
+  eq(G.problem({ ...def, kind: 'dept', codes: 'OBS1' }, chain()), 'obs', 'departments need an OBS structure in the project');
+  eq(G.structuresOf(chain(), 'dept'), [], 'no OBS, nothing to pick for departments');
+  let p = ST.addStructure(chain(), { name: 'Org', type: 'OBS' }).project;
+  p = ST.addNode(p, 'struct_obs1', { name: 'Team 1' }).project;
+  p = ST.assignMember(ST.assignMember(p, 'struct_obs1', 'A', 'OBS1').project, 'struct_obs1', 'B', 'OBS1').project;
+  eq(G.structuresOf(p, 'dept').map(s => s.code), ['struct_obs1'], 'departments follow the OBS structures only');
+  eq(G.problem({ ...def, kind: 'dept', codes: 'OBS1' }, p), '', 'with an OBS the departments report is valid');
+  const rows = (d, project) => { const r = G.buildReport({ unit: 'DAY', ...d }, renv({ project })); return { r, tab: r.ok ? docTable(r.doc) : null }; };
+  const dept = rows({ ...def, kind: 'dept', codes: 'OBS1', structure: 'struct_obs1', common: ['DurSum'] }, p);
+  ok(dept.r.ok && dept.tab.rows.map(x => x[0])[0] === 'OBS1', 'departments report builds through the session' + (dept.r.ok ? '' : ': ' + dept.r.error));
+  const pj = rows({ ...def, kind: 'proj', codes: p.key, common: ['DurSum'] }, p);
+  ok(pj.r.ok && pj.tab.rows[0][0] === p.key, 'projects report builds for the open project' + (pj.r.ok ? '' : ': ' + pj.r.error));
+  ok(!rows({ ...def, kind: 'proj', codes: 'ZZ' }, p).r.ok, 'a project that is not open is the engine error, shown as is');
+  const all = rows({ ...def, common: ['DurSum'], unit: 'DAY' }, p), cut = rows({ ...def, common: ['DurSum'], unit: 'DAY', range: true, from: '2024-07-17', to: '2024-07-18' }, p);
+  eq(cut.tab.cols.slice(2), ['_07_17_24_DurSum', '_07_18_24_DurSum'], 'the date range keeps only its days');
+  ok(all.tab.cols.length > cut.tab.cols.length, 'the report without a range has more columns');
+  const only = rows({ ...def, common: ['DurSum'], unit: 'DAY', plan: false }, { ...p, dataDate: 5, activities: p.activities.map(a => (a.id === 'A' ? { ...a, status: 'Complete', actStart: 0, actFinish: 5 } : a)) });
+  ok(only.r.ok && only.tab.cols.slice(2).every(c => /^_07_(1[5-9])_24/.test(c)), 'plan off: only the days before the data date');
+  // ASSUMED: USERFIELDS has no Spider evidence on how user fields spread over periods, so the window never sends it
+  ok(!G.scriptLines({ ...def, kind: 'struct' }, chain()).join('\n').includes('USERFIELDS'), 'the window never sends USERFIELDS');
+  ok(G.unboundMakers().every(n => !/^PROJMAKESPENDREP(DEPT|PROJ|MAT)$/.test(n)), 'the three new makers are no longer listed as unbound');
+});
+
 // ---------------------------------------------------------------- S-03 script bindings
 await t('S-03 bindings: model, role rules, loop guard, matching, dispatcher', async () => {
   const B = await import('../src/workspace/logic/scriptBindings.js');
