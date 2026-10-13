@@ -273,6 +273,39 @@ console.log('L-07 Portfolio page on F18 (the F75 record)');
   await pg.context().close();
 }
 
+console.log('L-08 cost-centre budget limit (Spider profile, synthetic file)');
+{
+  const pg = await page();
+  await open(pg, 'F18', '.c4');
+  await pg.click('[data-testid="tab-sched"]');
+  await pg.waitForSelector('[data-testid="f18-limits"]');
+  ok(await pg.isDisabled('[data-testid="f18-lim-kind"]'), 'day grid: the limit form is off (Spider profile only)');
+  await ev(pg, async () => {
+    const { build, act } = await import('/scripts/spider-synth.mjs'), { spiderToProject } = await import('/src/io/spider.js');
+    const { project, meta } = spiderToProject(build({ acts: [act('X', 5)] }), {});
+    window.__wsApp.finishImport('SPJ', 'Budget synthetic.json', project, meta, null);
+  });
+  await pg.waitForTimeout(800);
+  await pg.click('[data-testid="tab-sched"]');
+  await pg.waitForSelector('[data-testid="f18-limits"]');
+  await pg.selectOption('[data-testid="f18-lim-kind"]', 'costcentre');
+  ok(await pg.isDisabled('[data-testid="f18-lim-cc"]') && /No cost centres defined/.test(await txt(pg, '[data-testid="f18-lim-cc"]')), 'no F58 centre: the select is off and says so');
+  await ev(pg, () => window.__wsApi.setExt('F58', { v: 1, seq: 2, centres: [{ id: 'c1', code: 'G1', name: 'Groundworks', members: [] }, { id: 'c2', code: 'D1', name: 'Derived', members: [], derived: [{ centre: 'c1', sign: 1 }] }] }, 'test'));
+  await pg.waitForSelector('[data-testid="f18-lim-cc"]:not([disabled])', { timeout: 5000 });
+  ok(await pg.$$eval('[data-testid="f18-lim-cc"] option', o => o.length === 1 && /G1/.test(o[0].textContent)), 'the select lists base centres only (a derived centre draws nothing)');
+  ok(/Budget/.test(await txt(pg, '[data-testid="f18-lim-p0"]')), 'the cap field reads Budget');
+  await pg.fill('[data-testid="f18-lim-id"]', 'gw');
+  await pg.fill('[data-testid="f18-lim-from0"]', '2024-01-01'); await pg.fill('[data-testid="f18-lim-to0"]', '2024-01-08'); await pg.fill('[data-testid="f18-lim-cap0"]', '-500');
+  await pg.click('[data-testid="f18-lim-add"]');
+  ok(await vis(pg, '[data-testid="f18-lim-bad"]') && await vis(pg, '[data-testid="f18-lim-none"]'), 'a negative budget is rejected with an alert');
+  await pg.fill('[data-testid="f18-lim-cap0"]', '500');
+  await pg.click('[data-testid="f18-lim-add"]');
+  await pg.waitForSelector('[data-testid="f18-lim-gw"]');
+  ok(/Cost-centre budget G1/.test(await txt(pg, '[data-testid="f18-lim-gw"]')) && /500/.test(await txt(pg, '[data-testid="f18-lim-gw"]')), 'the row names the kind, the centre and the cap: ' + (await txt(pg, '[data-testid="f18-lim-gw"]')));
+  ok(await ev(pg, () => window.__wsApi.ext('F18').limits.some(l => l.id === 'gw' && l.kind === 'costcentre' && l.cc === 'c1')), 'the limit is saved in the F18 record with the centre id');
+  await pg.context().close();
+}
+
 await browser.close();
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 console.log(fails ? `\n✗ ui-l-ui FAILED (${fails})` : '\n✓ ui-l-ui passed');
