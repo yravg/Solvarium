@@ -123,7 +123,7 @@ The PRD section 19 gates run in `test:nfr-gates` (golden hashes, TZ and locale, 
 
 Wave 4 audit1 (parity/w4-audit1, 13 Oct 2026): the partial and missing rows of the first half of `spider-project-gap-audit.md` (R1 to APP-003, plus WEB-002 and NFR-014), each checked against the code and the tests. Delta to the tally in section 1 (not edited there, the second-half audit adds its own): done +9, partial -7, missing -2. After this audit alone: 216 rows, done 129, partial 86, missing 1 (SCH-014). Skipped because another Wave 4 owner has them: SCH-014, SCR-003, CMP-004 (cmdRegistry), SCH-002, LNK-005, SCH-005 (F19 day-grid wiring), REF-005 and the editions rows. RSK-002, RSK-005 and RSK-007 are `built` already and FIN-002, MAT-003, RCS-015 `done`: unchanged.
 
-Built in this pass, each with a failing test first in `test:audit1-gaps` (41 checks): the ACWP line of the Gantt EVA pane, the `spiderOptimize` `shouldStop` hook, and `licenceKey.js`. No Spider rule was invented: the licence token format, the `shouldStop` hook and the ACWP default colour are ours and not from Spider, and the audit rows say so.
+Built in this pass, each with a failing test first in `test:audit1-gaps` (48 checks): the ACWP line of the Gantt EVA pane, the `spiderOptimize` `shouldStop` hook, and `licenceKey.js`. No Spider rule was invented: the licence token format, the `shouldStop` hook and the ACWP default colour are ours and not from Spider, and the audit rows say so.
 
 | Row | Before | After | Verified or done | Blocker |
 |---|---|---|---|---|
