@@ -35,6 +35,10 @@ const S = {
   'ws.cap.impact': ['{n} selected: {l} links go with them. This is one undo step. Links to deleted activities are removed; the rest are not re-wired.', '{n} dipilih: {l} tautan ikut hilang. Ini satu langkah urungkan. Tautan ke aktivitas yang dihapus dihapus; sisanya tidak disambung ulang.'],
   'ws.cap.need_more': ['Select {n} more activities to continue.', 'Pilih {n} aktivitas lagi untuk melanjutkan.'], 'ws.cap.delete': ['Delete {n} activities', 'Hapus {n} aktivitas'],
   'ws.cap.sb': ['{n} / {cap} activities', '{n} / {cap} aktivitas'],
+  'ws.cap.tools': ['Edit tools, locked over the cap', 'Alat edit, terkunci di atas batas'], 'ws.cap.t_add': ['Add activity', 'Tambah aktivitas'], 'ws.cap.t_edit': ['Edit', 'Ubah'], 'ws.cap.t_link': ['Link', 'Tautan'],
+  'ws.cap.hint': ['Near the cap: {n} of {cap} activities. A project over the cap opens read-only.', 'Mendekati batas: {n} dari {cap} aktivitas. Proyek di atas batas dibuka hanya-baca.'],
+  'ws.cap.near': ['near the cap', 'dekat batas'],
+  'ws.cap.counting': ['Counting activities and links…', 'Menghitung aktivitas dan tautan…'],
   // moved from c10.js: read at first paint (the banner and the edit refusals), before the lazy chunk loads
   'ws.ed.err_cap': ['This edition allows {cap} activities and this project would have {n}. Delete activities to fit the cap before editing.', 'Edisi ini mengizinkan {cap} aktivitas dan proyek ini akan memiliki {n}. Hapus aktivitas hingga sesuai batas sebelum mengedit.'],
   'ws.ed.err_viewer': ['Free Viewer: this edition opens, filters, reports and prints. Only progress entry can change the schedule.', 'Penampil Gratis: edisi ini membuka, menyaring, melaporkan dan mencetak. Hanya entri progres yang dapat mengubah jadwal.'],

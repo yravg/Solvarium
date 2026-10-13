@@ -43,6 +43,8 @@ const ls = () => { try { return globalThis.localStorage || null; } catch { retur
 
 export const capOf = (rec) => (rec && rec.edition === 'free' ? rec.cap : null);
 const count = (p) => (p && p.activities ? p.activities.length : 0);
+const acts = (p) => (p && Array.isArray(p.activities) ? p.activities : []);
+export const isMilestone = (a) => !(a.dur > 0);
 
 /** a feature flag of the F37 matrix (optimisation, crews, risk, portfolio, web_api, exchange); true when the edition has none or the flag is unknown */
 export function featureOn(rec, flag) {
@@ -125,3 +127,17 @@ export function bannerText(rec, project) {
   const cap = capOf(rec), n = count(project);
   return cap != null && n > cap ? tr('ws.ed.banner_cap', { cap, n }) : null;
 }
+/** where the open project stands against the cap: cap null = no cap under this edition */
+export function capState(rec, project) {
+  const cap = capOf(rec), list = acts(project), n = list.length;
+  return { cap, count: n, over: cap != null && n > cap, atCap: cap != null && n === cap, mustDelete: cap == null ? 0 : Math.max(0, n - cap), milestones: list.filter(isMilestone).length };
+}
+
+/** ASSUMED (the mock marks it optional): a quiet hint from 90 % of the cap up to the cap itself; over the cap the read-only banner speaks instead */
+export function capHint(state) {
+  return state.cap != null && !state.over && state.count > 0 && state.count * 10 >= state.cap * 9 ? { n: state.count, cap: state.cap } : null;
+}
+
+/** the edit tools that stay visible but locked while the project is over the cap (they refuse with the cap text; Delete, print and reports stay on) */
+export const LOCKED_TOOLS = ['add', 'edit', 'link', 'save'];
+export const lockedTools = (state) => (state.over ? LOCKED_TOOLS : []);
