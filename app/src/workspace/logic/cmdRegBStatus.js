@@ -2,7 +2,7 @@
 const GR = 'General Report parameter, kept in the session until PROJSETSPENDREPRESET';
 export const REGB_BOUND = {
   PROJSETSPENDREPRESET: ['implemented', 'clears the General Report parameters'],
-  PROJSETSPENDREP: ['implemented', 'PERIOD DAY | WEEK | MONTH | QUARTER | YEAR (ASSUMED values), CUMULATIVE, DELBLANKROW, DELBLANKCOL are applied; FROMTO, DATEFROM, DATETO, ACTUAL, PLAN, USERFIELDS, REVPOSITIVE, DELONLYCHILDBLANKROW are kept and warned as not applied'],
+  PROJSETSPENDREP: ['implemented', 'PERIOD DAY | WEEK | MONTH | QUARTER | YEAR (ASSUMED values), CUMULATIVE, DELBLANKROW, DELBLANKCOL, FROMTO + DATEFROM + DATETO (YYYY-MM-DD or DD/MM/YYYY; ASSUMED: only the days of the range are reported), ACTUAL and PLAN (ASSUMED: actual = before the data date, plan = from it) are applied; USERFIELDS : Y, REVPOSITIVE, DELONLYCHILDBLANKROW are kept and warned as not applied'],
   PROJSETSPENDREPMATALL: ['implemented', GR + ': all materials'], PROJSETSPENDREPMAT: ['implemented', GR + ': the listed materials'],
   PROJSETSPENDREPCOSTALL: ['implemented', GR + ': all cost components'], PROJSETSPENDREPCOST: ['implemented', GR + ': the listed cost components'],
   PROJSETSPENDREPCOMMONALL: ['implemented', GR + ': CostTotal, DurSum, WorkLoadSum, VolSum (ASSUMED: the PRD list is cut off)'], PROJSETSPENDREPCOMMON: ['implemented', GR + ': the listed general fields'],
@@ -45,6 +45,9 @@ Object.assign(REGB_BOUND, {
   PROJMAKESPENDREPOBS: ['implemented', 'ASSUMED layout: as the WBS report over an OBS (nodes, their activities and assignments); the numbers come from the engine checked on MAT01 for the WBS report'],
   PROJMAKESPENDREPPHASE: ['implemented', 'ASSUMED layout: the chosen groups of a structure, each with its sub-groups, activities and assignments'],
   PROJMAKESPENDREPOPER: ['implemented', 'ASSUMED layout: a row per chosen activity followed by its assignments'],
+  PROJMAKESPENDREPDEPT: ['implemented', 'ASSUMED layout: as PHASE over an OBS (a department is an OBS node): the chosen departments with their sub-groups, activities and assignments'],
+  PROJMAKESPENDREPPROJ: ['implemented', 'ASSUMED: one row per chosen project, which can only be the open project (no other project is loaded in the session)'],
+  PROJMAKESPENDREPMAT: ['implemented', 'ASSUMED layout: a row per chosen material with its consumption per period; cost and hours are not split by material, so those columns stay blank'],
   PROJMAKESPENDREPRES: ['implemented', 'ASSUMED layout: a row per chosen resource over every activity that needs it; volume is the sum over those activities'],
   PROJSETSPENDREPPAR: ['implemented', 'ASSUMED: RES, MAT, COST and COMMON act as the single SET commands; the other keys are named in a warning'],
   PROJIMPORTFACT: ['implemented', 'ASSUMED: merges the performance archive (F34) of the other version: periods (start, finish) the open project lacks are added with new ids, the ones it has are kept'],

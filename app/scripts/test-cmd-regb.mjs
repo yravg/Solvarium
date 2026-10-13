@@ -307,6 +307,55 @@ await t('structures: a field named like an Object member is refused', () => {
   ok(g.r.exit === 2 && /field "constructor"/.test(lastLog(g.r).message), 'constructor is not a field' + (g.r.exit === 2 ? '' : ' [exit ' + g.r.exit + ']'));
 });
 
+// ---------------------------------------------------------------- S-02: PLAN / ACTUAL, FROMTO + DATEFROM / DATETO, the DEPT / PROJ / MAT makers
+await t('spend report options: PLAN, ACTUAL and FROMTO are applied; the defaults change nothing', () => {
+  const P = upd({ ...chain(), dataDate: 5 }, 'A', { status: 'Complete', actStart: 0, actFinish: 5 }); // A is done on days 0..4 (2024-07-15..19): actual; the rest runs from the data date (07-20): plan
+  const rep = (opts, make = 'PROJMAKESPENDREPWBS (struct_main);') => { const g = go(memFs(), 'PROJSETSPENDREPRESET ();\nPROJSETSPENDREPCOMMON (DurSum);\nPROJSETSPENDREP (PERIOD : DAY, ' + opts + ');\n' + make, { project: P }), d = curDoc(g.s); return { g, tab: d && docTable(d) }; };
+  const base = rep('CUMULATIVE : N'), same = rep('CUMULATIVE : N, FROMTO : N, ACTUAL : Y, PLAN : Y, DATEFROM : 2024-07-17, DATETO : 2024-07-18');
+  ok(base.g.r.exit === 0 && JSON.stringify(base.tab) === JSON.stringify(same.tab), 'ACTUAL Y, PLAN Y, FROMTO N (dates ignored) give the table of no option at all');
+  const days = (r) => r.tab.cols.slice(2).map(c => c.slice(1, 9));
+  const act = rep('ACTUAL : Y, PLAN : N'), plan = rep('ACTUAL : N, PLAN : Y');
+  ok(act.g.r.exit === 0 && plan.g.r.exit === 0, 'ACTUAL / PLAN run' + (act.g.r.exit ? ' ' + why(act.g.r) : ''));
+  eq([days(act)[0], days(act).pop()], ['07_15_24', '07_19_24'], 'ACTUAL only: the days before the data date');
+  eq([days(plan)[0], days(plan).pop()], ['07_20_24', '07_26_24'], 'PLAN only: the days from the data date');
+  eq(days(base).length, days(act).length + days(plan).length, 'the two halves add up to the whole report');
+  const both = rep('ACTUAL : N, PLAN : N'); ok(both.g.r.exit === 2 && /ACTUAL and PLAN/.test(lastLog(both.g.r).message), 'ACTUAL N and PLAN N together is an error: ' + (both.g.r.exit === 2 ? '' : 'exit ' + both.g.r.exit));
+  const r1 = rep('FROMTO : Y, DATEFROM : 2024-07-17, DATETO : 2024-07-18'), r2 = rep('FROMTO : Y, DATEFROM : 17/07/2024, DATETO : 18/07/2024');
+  eq(r1.tab && days(r1), ['07_17_24', '07_18_24'], 'FROMTO Y: only the days of the range (ISO dates)');
+  ok(r2.tab && JSON.stringify(r1.tab) === JSON.stringify(r2.tab), 'dd/mm/yyyy dates give the same table');
+  eq(rep('FROMTO : Y, DATEFROM : 2024-07-25').tab.cols.slice(2).map(c => c.slice(1, 9)).slice(0, 2), ['07_25_24', '07_26_24'], 'one bound only: the other side is open');
+  for (const [o, re, m] of [['FROMTO : Y', /DATEFROM or DATETO/, 'FROMTO Y with no date'], ['FROMTO : Y, DATEFROM : 2024-07-20, DATETO : 2024-07-18', /before/, 'from after to'],
+    ['FROMTO : Y, DATEFROM : soon', /DATEFROM/, 'a date that is none'], ['FROMTO : Y, DATEFROM : 31/02/2024', /DATEFROM/, 'a day that does not exist']]) {
+    const e = rep(o); ok(e.g.r.exit === 2 && re.test(lastLog(e.g.r).message), m + ' is an error' + (e.g.r.exit === 2 ? '' : ' [exit ' + e.g.r.exit + ']'));
+  }
+  const w = rep('USERFIELDS : Y'); ok(w.g.r.exit === 1 && /USERFIELDS/.test(w.g.r.log.flatMap(l => l.warnings || []).join(' ')), 'USERFIELDS Y is still named in a warning (kept, not applied)');
+  const n = rep('USERFIELDS : N'); ok(n.g.r.exit === 0, 'USERFIELDS N is the default: no warning');
+});
+
+await t('spend report: PROJMAKESPENDREPDEPT / PROJ / MAT', () => {
+  for (const n of ['PROJMAKESPENDREPDEPT', 'PROJMAKESPENDREPPROJ', 'PROJMAKESPENDREPMAT']) ok(entryOf(n).status !== 'unsupported', n + ' is bound');
+  const rep = (make) => { const g = go(memFs(), 'PROJSETSPENDREPRESET ();\nPROJSETSPENDREPCOMMON (DurSum);\nPROJSETSPENDREP (PERIOD : DAY);\n' + make, { project: strP() }), d = curDoc(g.s); return { g, tab: d && docTable(d), codes: d ? docTable(d).rows.map(r => r[0]) : [] }; };
+  eq(rep('PROJMAKESPENDREPDEPT (OBS1, struct_obs1);').codes, ['OBS1', 'A', 'R', 'B'], 'DEPT: the chosen department of an OBS with its activities and assignments');
+  eq(rep('PROJMAKESPENDREPDEPT (OBS2, struct_obs1);').codes, ['OBS2'], 'a department with no work is a row of its own (blank rows are kept unless DELBLANKROW)');
+  for (const [sc, re, m] of [['PROJMAKESPENDREPDEPT (OBS1, struct_main);', /is a WBS, not OBS/, 'DEPT on the WBS'], ['PROJMAKESPENDREPDEPT (ZZ, struct_obs1);', /no group ZZ/, 'a department that is not there'], ['PROJMAKESPENDREPDEPT (struct_obs1);', /at least one/, 'no department at all'],
+    ['PROJMAKESPENDREPPROJ (ZZ);', /project "ZZ" is not the open project/, 'a project that is not open'], ['PROJMAKESPENDREPPROJ ();', /at least one/, 'no project code'], ['PROJMAKESPENDREPMAT (ZZ);', /material "ZZ" is not in the project/, 'a material that is not there']]) {
+    const e = rep(sc); ok(e.g.r.exit === 2 && re.test(lastLog(e.g.r).message), m + ' is an error: ' + (e.g.r.exit === 2 ? '' : 'exit ' + e.g.r.exit + ' ') + (lastLog(e.g.r).message || ''));
+  }
+  const pj = rep('PROJMAKESPENDREPPROJ (P);'), wbs = rep('PROJMAKESPENDREPWBS (struct_main);');
+  eq(pj.codes, ['P'], 'PROJ: one row for the open project');
+  ok(pj.tab && wbs.tab && pj.tab.cols.every((c, i) => c === wbs.tab.cols[i]), 'PROJ has the period columns of the WBS report');
+  // MAT on the MAT01 export: the row of material M carries the consumption of the project row of the Spider export, and no other column
+  const s = sess(), r = s.run(SETUP + 'PROJSETSPENDREPRESET ();\nPROJSETSPENDREPMATALL ();\nPROJSETSPENDREPCOMMONALL ();\nPROJSETSPENDREP (PERIOD : DAY);\nPROJMAKESPENDREPMAT (M);\n'), d = curDoc(s);
+  ok(r.exit === 0 && !!d, 'MAT runs on MAT01' + (r.exit ? ' ' + why(r) : ''));
+  if (d) {
+    const got = docTable(d), want = tsv('spendrep_wbs_day.txt'), g = new Map(got.cols.map((c, i) => [c, i])), w = new Map(want.cols.map((c, i) => [c, i]));
+    eq(got.rows.map(x => x[0]), ['M'], 'MAT: a row per chosen material');
+    const mcols = want.cols.filter(c => /_M$/.test(c));
+    ok(mcols.length > 0 && mcols.every(c => g.has(c) && sameNum(got.rows[0][g.get(c)], want.rows[0][w.get(c)])), 'the M cells equal the Spider project row (' + mcols.length + ' columns)');
+    ok(got.cols.filter(c => !/^Code$|^Name$|_M$/.test(c)).every(c => got.rows[0][g.get(c)] === ''), 'every other column of a material row is blank (ASSUMED)');
+  }
+});
+
 console.log(`
 ${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
