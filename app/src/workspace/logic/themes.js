@@ -57,7 +57,7 @@ export function derive(sd) {
   const [ar, ag, ab] = rgb(accent);
   return {
     panel, card, 'card-2': card2, track, line, 'line-2': line2, text, muted, dim, accent, 'accent-2': mix(accent, dark ? '#FFFFFF' : '#000000', 0.2), 'accent-soft': 'rgba(' + ar + ',' + ag + ',' + ab + ',.16)',
-    'on-accent': onAccent, 'accent-ink': accent, ink, 'ink-2': ink2, 'ink-line': mix(ink, onInk, 0.18), 'ink-line-2': mix(ink, onInk, 0.3), 'on-ink': onInk, 'on-ink-2': onInk, 'ink-muted': inkMuted,
+    'on-accent': onAccent, 'accent-ink': accent, ink, 'ink-2': ink2, 'ink-line': mix(ink, onInk, 0.18), 'ink-line-2': mix(ink, onInk, 0.3), 'on-ink': onInk, 'on-ink-2': onInk, 'ink-muted': inkMuted, 'ink-ok': fixOn('#7BE0D6', [ink, ink2], need), 'ink-warn': fixOn('#F2B45B', [ink, ink2], need),
     'ok-ink': ok, 'warn-ink': warn, 'bad-ink': bad, ok, warn, bad,
   };
 }
@@ -69,31 +69,38 @@ export const byId = (id) => NAMED.find(t => t.id === id) || null;
 /** true when the theme id (named, or light / dark / system with `sys` = the OS prefers dark) paints the page dark */
 export const isDarkTheme = (id, sys = false) => { const t = byId(id); return t ? t.dark : id === 'dark' || (id === 'system' && sys); };
 
-// the variables the filter does not touch (the chrome family is counter-filtered twice)
-const CHROME_VARS = ['ink', 'ink-2', 'ink-line', 'ink-line-2', 'on-ink', 'on-ink-2', 'ink-muted'];
+// the chrome family: inside the counter-filtered chrome (filtered twice) these hold the shown colours; everywhere else they are a preimage like every other variable
+const CHROME_VARS = ['ink', 'ink-2', 'ink-line', 'ink-line-2', 'on-ink', 'on-ink-2', 'ink-muted', 'ink-ok', 'ink-warn'];
 const isRgba = (v) => v.startsWith('rgba');
-const throughFilter = (t, k, v) => t.dark && !CHROME_VARS.includes(k) && !isRgba(v);
-/** the :root values: for a dark theme the filter's preimage (the filter turns it into `shown`), the chrome family as is */
+const preimage = (v) => (isRgba(v) ? v.replace(/rgba\((\d+),(\d+),(\d+)/, (_, r, g, b) => 'rgba(' + rgb(darkFilter(toHex([+r, +g, +b]))).join(',')) : darkFilter(v));
+/** the :root values: for a dark theme the filter's preimage (the filter turns it into `shown`); the ink family too, so an ink fill outside the chrome (status bar, ribbon, selected chips) is dark with its own light text */
 export function rootVars(id) {
   const t = byId(id); if (!t) return {};
-  return Object.fromEntries(Object.entries(t.shown).map(([k, v]) => [k, throughFilter(t, k, v) ? darkFilter(v) : v]));
+  return Object.fromEntries(Object.entries(t.shown).map(([k, v]) => [k, t.dark ? preimage(v) : v]));
 }
-/** what the page really shows for each variable once the theme's CSS is applied (the filter run on the :root value of a dark theme) */
+/** what the page really shows for each variable once the theme's CSS is applied (the filter run on the :root value of a dark theme; the chrome family as the chrome shows it, exactly) */
 export function applied(id) {
   const t = byId(id); if (!t) return {};
-  return Object.fromEntries(Object.entries(rootVars(id)).map(([k, v]) => [k, throughFilter(t, k, v) ? darkFilter(v) : v]));
+  return Object.fromEntries(Object.entries(rootVars(id)).map(([k, v]) => [k, CHROME_VARS.includes(k) || isRgba(v) ? t.shown[k] : t.dark ? darkFilter(v) : v]));
 }
 const decl = (o) => Object.entries(o).map(([k, v]) => '--' + k + ': ' + v + ';').join(' ');
+// the filter turns a dark window shadow into a light glow over the status bar and the neighbouring labels: write the shadow as white, which the filter turns back into black
+const WIN_SHADOW = '.ws-win, .ws-win.focused, .ws-win.dragging { box-shadow: 0 22px 60px -24px rgba(255, 255, 255, .55), 0 2px 8px rgba(255, 255, 255, .1); }';
+// A popover nested in the counter-filtered header row is filtered twice, so it shows its variables as written and its hard-coded inline colours as authored (light-theme colours):
+// it keeps a light panel in every dark theme, with the Solvarium light tokens derived to AA (a theme's own preimage is not AA-checked as a pair), the ink family dark as shown.
+const NESTED_LIGHT = Object.freeze(derive({ id: 'nested', kind: 'light', bg: '#FBF7EE', fg: '#16261F', accent: '#0A7473', ink: '#14332C', onInk: '#F2EBDD' }));
 /** The CSS of a named theme. Light: one :root rule. Dark: the root filter of the Solvarium dark theme, the preimage variables, and inside the counter-filtered chrome the shown colours. */
 export function themeCssNamed(id) {
   const t = byId(id); if (!t) return '';
   const root = ':root { ' + decl(rootVars(id)) + ' }';
   // the chrome (ink fill) keeps its own accent, moved until it reads on the ink, with the text colour that reads on that accent (the page accent was fixed against the light surfaces)
   const sh = t.shown, need = t.hc ? 7 : 4.5, ca = fixOn(sh.accent, [sh.ink, sh['ink-2']], need), [cr, cg, cb] = rgb(ca);
-  const accent = { accent: ca, 'accent-2': mix(ca, t.dark ? '#FFFFFF' : '#000000', 0.2), 'accent-soft': 'rgba(' + cr + ',' + cg + ',' + cb + ',.16)', 'accent-ink': ca, 'on-accent': ratio('#FFFFFF', ca) >= ratio('#000000', ca) ? '#FFFFFF' : '#000000' };
+  const accent = { accent: ca, 'accent-2': t.dark ? fixOn(mix(ca, '#FFFFFF', 0.2), [mix(sh.ink, ca, 0.16), mix(sh['ink-2'], ca, 0.16)], need) : mix(ca, '#000000', 0.2), 'accent-soft': 'rgba(' + cr + ',' + cg + ',' + cb + ',.16)', 'accent-ink': ca, 'on-accent': ratio('#FFFFFF', ca) >= ratio('#000000', ca) ? '#FFFFFF' : '#000000' };
   if (!t.dark) return root + '\n.gtop, ' + CHROME + ' { ' + decl(accent) + ' }\n.export-menu, .import-panel { ' + decl({ accent: sh.accent, 'accent-2': sh['accent-2'], 'accent-soft': sh['accent-soft'], 'accent-ink': sh['accent-ink'], 'on-accent': sh['on-accent'] }) + ' }';   // the menus on a panel fill keep the page accent
-  const own = Object.fromEntries(Object.entries(t.shown).filter(([k]) => !CHROME_VARS.includes(k)));
-  return [root, 'html { filter: ' + FILTER + '; background: ' + darkFilter(t.shown.panel) + '; }', CHROME + ' { filter: ' + FILTER + '; ' + decl({ ...own, ...accent }) + ' }', LIFT, NESTED + ' { filter: none; ' + decl(rootVars(id)) + ' }', 'img, video { filter: ' + FILTER + '; }'].join('\n');
+  // the ribbon below the header row (not counter-filtered) reads .gtop's own accent, which styles.css sets to the bright brand teal: give it the same accent as a preimage
+  const pre = { accent: darkFilter(accent.accent), 'accent-2': darkFilter(accent['accent-2']), 'accent-soft': 'rgba(' + rgb(darkFilter(ca)).join(',') + ',.16)', 'accent-ink': darkFilter(accent['accent-ink']), 'on-accent': darkFilter(accent['on-accent']) };
+  const own = t.shown, inkShown = Object.fromEntries(CHROME_VARS.map(k => [k, t.shown[k]]));
+  return [root, 'html .gtop { ' + decl(pre) + ' }', 'html { filter: ' + FILTER + '; background: ' + darkFilter(t.shown.panel) + '; }', CHROME + ' { filter: ' + FILTER + '; ' + decl({ ...own, ...accent }) + ' }', LIFT, WIN_SHADOW, NESTED + ' { filter: none; ' + decl({ ...NESTED_LIGHT, ...inkShown, ...accent }) + ' }', '.gtop .gt-row .export-menu, .gtop .gt-row .import-panel { ' + decl(Object.fromEntries(['accent', 'accent-2', 'accent-soft', 'accent-ink', 'on-accent'].map(k => [k, NESTED_LIGHT[k]]))) + ' }', 'img, video { filter: ' + FILTER + '; }'].join('\n');
 }
 
 // ---------------------------------------------------------------- audit

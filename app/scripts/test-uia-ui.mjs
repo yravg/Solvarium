@@ -39,8 +39,8 @@ if (run('A01')) {
   await open(pg, 'F56');
   ok(await has(pg, 'f56-cd') && await has(pg, 'f56-ide'), 'the contrast default and the colour themes sections are on the F56 window');
   ok(await has(pg, 'f56-cd-notice'), 'first run: the one-time notice says text colours were darkened');
-  eq(await token(pg, '--muted'), '#746D54', 'the page ships the AA muted token');
-  ok(/4\.55/.test(await text(pg, 'f56-cd-after')) && /3\.39/.test(await text(pg, 'f56-cd-before')), 'before / after boxes show the numbers of the mock (3.39 fails, 4.55 passes)');
+  eq(await token(pg, '--muted'), '#6A634B', 'the page ships the AA muted token');
+  ok(/5\.28/.test(await text(pg, 'f56-cd-after')) && /3\.39/.test(await text(pg, 'f56-cd-before')), 'before / after boxes show the numbers of the mock (3.39 fails, 5.28 passes)');
   await click(pg, 'f56-cd-notice-ok');
   ok(!(await has(pg, 'f56-cd-notice')) && await pref(pg, 'F56', 'aaNotice') === true, 'OK dismisses the notice and remembers it');
   await click(pg, 'f56-cdm-original');
