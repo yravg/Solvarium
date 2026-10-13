@@ -36,7 +36,7 @@ Section 3 "Gaps to close", by priority: P0 backward scheduling (SCH-002) partial
 | Methods Standard, Advanced, Optimization, Optimization Plus, Previous version | RCS-001 | partial | `test:prev-version`; Advanced on the day grid runs the AIRL pass (Spider's operator is unpublished); Optimization(+) are our own variants (the harness runs the 17 OPTIM / OPTIMPLUS rows through the engine's `optimise` variant: 15 exact, ASSUMED coincidence) |
 | Priority model: effective, phase, relative priority | RCS-002 | assumed | `test-ws-c04`, `test-rcs-relprio`; relative priority sign and order ASSUMED (no export carries a value). Project priority in portfolios open |
 | Renewable resources, skills, crews, teams, variable workload, minimize parallel | RCS-003 | partial | `RCS_SUPPORT.variableLoad = partial`; skill fixing by WBS not evidenced |
-| Materials, material sets, cost components, funding inside the leveller | RCS-004 | partial | F18 Level materials / Level funding, `test:spider-matfund`, `test:funding-cashflow`. Open: cost centres (no cap source), portfolio expenses |
+| Materials, material sets, cost components, funding inside the leveller | RCS-004 | partial | F18 Level materials / Level funding, `test:spider-matfund`, `test:funding-cashflow`. Cost-centre budget limit built (L-08, ASSUMED cap definition). Open: portfolio expenses |
 | Funding limits inside the leveller | RCS-015 | assumed | F18 "Funding and material limits"; expense arithmetic ASSUMED |
 | Cost-constrained and material-constrained scheduling | FIN-002, MAT-003 | assumed | `test:spider-matfund`, F18; arithmetic ASSUMED |
 | Previous version support | RCS-009 | assumed | order recomputed from the chosen version (ASSUMED); MODE07 real-export check pending |
@@ -100,7 +100,7 @@ Missing items named by the PRD, and the recommended build order, with today's st
 
 | PRD item | Status | Note |
 |---|---|---|
-| RCS-004 materials, cost components inside the leveller | partial | cost centres and portfolio expenses open |
+| RCS-004 materials, cost components inside the leveller | partial | cost-centre budget limit built (ASSUMED cap), portfolio expenses open |
 | SCH-014 incremental recalculation | partial | engine paths 11-28 ms at 5,000 (target 50 ms met); the Spider screen echo still pays the net rebuild and source sync |
 | ACT-005 aggregated / satellite | partial | satellite only |
 | RCS-009 previous version | assumed | |
