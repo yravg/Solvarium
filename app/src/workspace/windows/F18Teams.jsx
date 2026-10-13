@@ -10,7 +10,7 @@ export default function F18Teams({ api, d, spider, result }) {
   const run = spider && app.spiderRunOf ? app.spiderRunOf(app.leveled) : null;
   const model = React.useMemo(() => teamAllocations(app.project, run), [app.project, run]);
   const over = model.rows.filter(r => r.over);
-  const note = !spider ? t('ws.opts.spider_only') : !d.teams ? t('ws.rcs.tm_off') : !model.defined ? null : !model.rows.length ? t('ws.rcs.tm_no_run') : null;
+  const note = !spider ? t('ws.opts.spider_only') : !model.defined ? null : !d.teams ? t('ws.rcs.tm_off') : !model.rows.length ? t('ws.rcs.tm_no_run') : null;
   return (
     <Sec title={t('ws.rcs.tm_hd')} testid="f18-teams-res">
       <Tabs tabs={[{ v: 'tm-method', label: t('ws.rcs.tm_by_method') }, { v: 'tm-alloc', label: t('ws.rcs.tm_alloc') }]} value={tab} onChange={setTab} />
@@ -23,7 +23,7 @@ export default function F18Teams({ api, d, spider, result }) {
         <div data-testid="f18-tm-alloc">
           <b>{t('ws.rcs.tm_alloc_hd')}</b>
           {note ? <div className="c4-note" role="status" data-testid="f18-tm-note">{note}</div> : null}
-          {spider && d.teams && !model.defined ? <div className="c4-note" data-testid="f18-tm-none">{t('ws.rcs.tm_none_defined')} <Btn kind="link" onClick={() => api.open('F51')} data-testid="f18-tm-f51">{t('ws.rcs.tm_open_f51')}</Btn></div> : null}
+          {spider && !model.defined ? <div className="c4-note" data-testid="f18-tm-none">{t('ws.rcs.tm_none_defined')} <Btn kind="link" onClick={() => api.open('F51')} data-testid="f18-tm-f51">{t('ws.rcs.tm_open_f51')}</Btn></div> : null}
           {model.rows.length ? (<>
             <div className="c4-note" data-testid="f18-tm-from">{t('ws.rcs.tm_from', { method: result && result.method ? t('ws.rcs.m_' + String(result.method).toLowerCase()) : '—' })}</div>
             <table className="c4-tbl"><thead><tr><th>{t('ws.rcs.tm_col_team')}</th><th>{t('ws.rcs.tm_col_act')}</th><th>{t('ws.rcs.tm_col_members')}</th><th>{t('ws.rcs.tm_col_start')}</th><th>{t('ws.rcs.tm_col_finish')}</th><th className="n">{t('ws.rcs.tm_col_load')}</th></tr></thead>
