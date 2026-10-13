@@ -633,6 +633,13 @@ const S = {
   // ---- F23 project properties
   'ws.props.title': ['Project properties', 'Properti proyek'],
   'ws.props.p_general': ['General', 'Umum'],
+  'ws.props.p_calc': ['Calculation', 'Perhitungan'],
+  'ws.props.calc_hd': ['Calculation', 'Perhitungan'],
+  'ws.props.calc_auto_sub': ['Project property. Off: edits wait for F9.', 'Properti proyek. Mati: edit menunggu F9.'],
+  'ws.props.incr': ['Incremental CPM', 'CPM inkremental'],
+  'ws.props.incr_viewer': ['Read-only for viewers.', 'Hanya baca untuk penonton.'],
+  'ws.props.tag_new': ['NEW', 'BARU'],
+  'ws.props.incr_sub': ['Same setting as the status-bar popover.', 'Pengaturan yang sama dengan popover bilah status.'],
   'ws.props.p_additional': ['Additional', 'Tambahan'],
   'ws.props.p_portfolio': ['Portfolio', 'Portofolio'],
   'ws.props.p_risks': ['Common risks', 'Risiko umum'],

@@ -7,6 +7,10 @@ import { buildMenuBar } from '../src/workspace/logic/menuBar.js';
 import w1 from '../src/i18n/ws/w1.js';
 import { warnTarget } from '../src/workspace/logic/warnTarget.js';
 import c04 from '../src/i18n/ws/c04.js';
+import sb from '../src/i18n/ws/c04sb.js';
+import { incrementalOf, createCalcState, indicatorModel } from '../src/workspace/logic/calcState.js';
+import { normalizeProps } from '../src/workspace/logic/projectProps.js';
+import { solveFrom } from '../src/state/commit.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -73,6 +77,38 @@ await t('L-10 warning -> destination', () => {
   eq(warnTarget({ rule: 'overload', res: 'NOPE', ids: [] }, P).gone, true, 'a resource deleted since the run: gone');
 });
 await t('L-10 i18n', () => i18n(['ws.calc.dest_gantt', 'ws.calc.dest_gantt_n', 'ws.calc.dest_f17', 'ws.calc.dest_f01', 'ws.calc.dest_f18', 'ws.calc.ty_resource', 'ws.calc.ty_activity', 'ws.calc.ty_activities', 'ws.calc.ty_assignment', 'ws.calc.ty_project', 'ws.calc.selected', 'ws.calc.gone', 'ws.calc.recalc_first', 'ws.calc.warn_hint', 'ws.calc.warn_cap'], 'L-10'));
+
+await t('L-12 incremental option: default on, off only when stored false, and what an edit solve uses', () => {
+  eq([incrementalOf(proj()), incrementalOf(proj({})), incrementalOf({ ext: { F23: { incremental: false } } }), incrementalOf({ ext: { F23: { incremental: true } } })], [true, true, false, true], 'incrementalOf: on unless ext.F23.incremental === false');
+  eq([normalizeProps({}).incremental, normalizeProps({ incremental: false }).incremental, normalizeProps({ incremental: 0 }).incremental], [true, false, true], 'F23 record: default on, only false switches it off');
+  const p0 = proj(), base = E.solveCPM(p0), edit = (extra) => ({ ...p0, activities: p0.activities.map(a => (a.id === 'B' ? { ...a, dur: 2 } : a)), ...(extra ? { ext: extra } : {}) }); // an edit shares the calendars with the project on screen
+  const inc = solveFrom(E, base, edit());
+  ok(inc.incremental === true && inc.touched >= 1 && inc.touched < 3, 'on: the edit solves from the schedule on screen, touched ' + inc.touched + ' of 3');
+  const full = solveFrom(E, base, edit({ F23: { incremental: false } }));
+  ok(!full.incremental && full.touched === undefined, 'off: a full solve (no dirty-set pass)');
+  eq(JSON.stringify(E.solveCPM(edit())), JSON.stringify(inc), 'the incremental result equals the full solve, key for key');
+});
+await t('L-12 calc state: last run mode and touched count, last full run, indicator model', () => {
+  let n = 1000; const st = createCalcState({ now: () => n });
+  st.edited({ autoRecalc: true, ms: 3, n: 11, mode: 'incremental', touched: 4 });
+  eq([st.get().last.mode, st.get().last.touched, st.get().lastFull], ['incremental', 4, null], 'an incremental edit: mode and touched kept, no full run yet');
+  n = 2000; st.edited({ autoRecalc: true, ms: 11, n: 11, mode: 'full' });
+  eq([st.get().last.mode, st.get().lastFull.ms, st.get().lastFull.at], ['full', 11, 2000], 'a full solve stamps the last full run');
+  n = 3000; st.calculated({ kind: 'cpm', ms: 9, n: 11 });
+  eq([st.get().last.mode, st.get().lastFull.at], ['full', 3000], 'F9 (calculated) is a full run');
+  st.edited({ autoRecalc: false });
+  eq(st.get().last.at, 3000, 'auto-recalc off: the stamp stays, the footer says edited');
+  const m = indicatorModel(st.get(), { autoRecalc: false, incremental: true, now: 3500 });
+  eq([m.kind, m.incrOn, m.incrActive], ['edited', true, false], 'incremental on but inactive while auto-recalc is off');
+  eq(indicatorModel(st.get(), { autoRecalc: true, incremental: true, now: 3500 }).incrActive, true, 'active with auto-recalc on');
+  eq(indicatorModel(st.get(), { autoRecalc: true, incremental: false, now: 3500 }).incrActive, false, 'off when the option is off');
+});
+await t('L-12 i18n', () => {
+  i18n(['ws.props.p_calc', 'ws.props.incr_sub', 'ws.props.calc_hd', 'ws.props.calc_auto_sub', 'ws.props.incr', 'ws.props.incr_viewer', 'ws.props.tag_new'], 'L-12 F23');
+  const k = ['ws.sb.incr', 'ws.sb.incr_title', 'ws.sb.incr_inactive', 'ws.sb.calc_cpm_incr', 'ws.sb.incr_hd', 'ws.sb.incr_auto', 'ws.sb.incr_auto_sub', 'ws.sb.incr_label', 'ws.sb.incr_sub', 'ws.sb.incr_last', 'ws.sb.incr_time', 'ws.sb.incr_lastfull', 'ws.sb.incr_full_btn', 'ws.sb.incr_mode_incr', 'ws.sb.incr_mode_full', 'ws.sb.incr_fell_back', 'ws.sb.incr_touched', 'ws.sb.incr_viewer'];
+  eq(k.filter(x => !sb.en[x] || !sb.id[x]), [], 'L-12 status bar: keys in en and id');
+  eq(k.filter(x => sb.en[x] && sb.id[x] && ph(sb.en[x]) !== ph(sb.id[x])), [], 'L-12 status bar: placeholders match');
+});
 
 console.log(fails ? `\n✗ ui-l suite FAILED (${fails} failed, ${passes} passed)` : `\n✓ ui-l suite passed (${passes} checks)`);
 process.exit(fails ? 1 : 0);
