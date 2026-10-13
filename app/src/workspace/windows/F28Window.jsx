@@ -39,7 +39,7 @@ export default function F28Window({ api, props }) {
   );
 }
 
-const DETAIL_ROWS = [5, 38, 48]; // A-04: the three rows of the board: F4 (built), Shift+Alt+1 and Alt+X (not applicable)
+const DETAIL_ROWS = [5, 23, 38, 48]; // A-04: the rows of the board: F4 and F10 (built), Shift+Alt+1 and Alt+X (not applicable)
 
 function Sheet({ cmds, km, platform, api }) {
   const [q, setQ] = useState('');
@@ -85,9 +85,9 @@ function Sheet({ cmds, km, platform, api }) {
 function Detail({ row, cmds, km, platform, api }) {
   const f50 = api.prefs('F50').get('hotkeys', {}) || {}, cb = closeBinding(cmds, km, f50), key = K.formatCombo(CLOSE_KEY, platform);
   const cf = cb.conflict, cfText = !cf ? '' : tr('ws.uia.a4_cf_' + cf.kind, { key, name: cf.label, what: cf.label, cmd: cf.label });
-  const x = row.n === 48, f4 = row.n === 5;
-  const why = x ? tr('ws.uia.a4_exit_why') : f4 ? tr('ws.uia.a4_f4_why') : tr('ws.uia.a4_lvl_why');
-  const here = x ? (cb.on ? tr('ws.uia.a4_x_bound') : cf ? cfText : tr('ws.uia.a4_x_free')) : f4 ? row.ours : '-';
+  const x = row.n === 48, f4 = row.n === 5, f10 = row.n === 23;
+  const why = x ? tr('ws.uia.a4_exit_why') : f4 ? tr('ws.uia.a4_f4_why') : f10 ? tr('ws.s5.a4_f10_why') : tr('ws.uia.a4_lvl_why');
+  const here = x ? (cb.on ? tr('ws.uia.a4_x_bound') : cf ? cfText : tr('ws.uia.a4_x_free')) : f4 || f10 ? row.ours : '-';
   return (
     <section className="card" style={{ marginTop: 10 }} aria-labelledby="f28-detail-h" data-testid="f28-detail">
       <h4 id="f28-detail-h" style={{ margin: '0 0 6px' }}>{tr('ws.uia.a4_sel', { key: row.keys.split(' / ')[0] })}</h4>
