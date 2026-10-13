@@ -13,6 +13,7 @@ import { synthDayProject } from '../src/workspace/logic/perfMonitor.js';
 import { spiderToProject, parseSpiderJSON, projectToSpiderJSON } from '../src/io/spider.js';
 import { networkFromSpider } from '../src/analysis/parity/network.js';
 import { solveTimeCpm, solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';
+import { benchSpiderFile } from './spider-bench-synth.mjs';
 import { SPIDER_KEYS, SPIDER_CPM_FLOAT_KEYS, spiderFixture } from './fixtures.mjs';
 
 let fails = 0;
@@ -49,7 +50,7 @@ function edit(project, prev, r) {
 
 function run(name, project0, reps, seed, { minShare = 0.5 } = {}) {
   const r = rngf(seed);
-  let cur = project0, prev = E.solveCPM(cur), bad = null, inc = 0, n = 0, failed = 0, full = 0;
+  let cur = project0, prev = E.solveCPM(cur), bad = null, inc = 0, n = 0, failed = 0;
   if (!prev.ok) { ok(false, name + ': the base project does not solve: ' + prev.error); return; }
   for (let rep = 0; rep < reps && !bad; rep++) {
     const { project, how } = edit(cur, prev, r);
@@ -60,7 +61,6 @@ function run(name, project0, reps, seed, { minShare = 0.5 } = {}) {
     if (ta !== tb) bad = `edit ${rep} (${how.join('+')}): differs in ${firstDiff(ta, tb)}`;
     if (!b.ok) { failed++; continue; } // a refused edit (a cycle): the chain goes on from the last good solve
     cur = project; prev = a;
-    full += 0;
   }
   ok(!bad, `${name}: ${n} chained edits, the incremental result equals the full solve${bad ? ' - ' + bad : ''}`);
   ok(inc >= n * minShare, `${name}: the dirty-set pass ran on ${inc} of ${n} edits (${failed} refused)`);
@@ -122,6 +122,10 @@ function netEdit(net, prev, r) {
     else if (u < 0.78 && cals.length > 1 && t.type !== 'hammock') { const c = cals[pick(cals.length)]; tasks[i] = { ...t, cal: c, plainCal: c }; how.push('cal'); }
     else if (u < 0.86 && t.type !== 'hammock') { tasks[i] = { ...t, cstr: [...(t.cstr || []), { type: r() < 0.6 ? 'CS_MSOA' : 'CS_MEOB', t: net.dataDate + (1 + pick(40)) * 86400000 }] }; how.push('cstr'); }
     else if (u < 0.92 && t.type !== 'hammock') { tasks[i] = { ...t, continuous: !t.continuous }; how.push('continuous'); }
+    else if (u < 0.97 && t.type !== 'hammock') { // progress: not started / in progress / complete (the instants are days before the data date)
+      const st = ['NotStart', 'Active', 'Complete'][pick(3)], d0 = net.dataDate - (2 + pick(5)) * 86400000;
+      tasks[i] = { ...t, status: st, actStart: st === 'NotStart' ? null : d0, actEnd: st === 'Complete' ? d0 + 86400000 : null }; how.push('status');
+    }
     else if (t.type !== 'hammock') { tasks[i] = { ...t, dur: t.dur + hour }; how.push('dur+1'); }
   }
   return { net: { ...net, tasks, links }, how };
@@ -164,6 +168,17 @@ console.log('solveTimeCpmFrom (Spider profile) equals solveTimeCpm, field for fi
     n++; srun(key + ' (' + net.tasks.length + ' tasks)', net, 60, 50 + n, { minShare: 0.2 });
   }
   if (!n) console.log('  - SKIP: no Spider exports (set AIRL_SPIDER_DIR and AIRL_SPIDER_MAP)');
+}
+
+// a loop that only runs through completed work is left out of the order; reopening one of those activities makes it a loop again: the full solve refuses it, so must the dirty-set pass
+console.log('the Spider order left out completed-to-completed links');
+{
+  const net = networkFromSpider(benchSpiderFile(40), { unit: 60000 }), l = net.links[0], day = 86400000;
+  const tasks = net.tasks.map((t, i) => (i === l.from || i === l.to ? { ...t, status: 'Complete', actStart: net.dataDate - 3 * day, actEnd: net.dataDate - 2 * day } : t));
+  const done = { ...net, tasks, links: [...net.links, { ...l, from: l.to, to: l.from }], _prep: undefined }, r0 = solveTimeCpm(done);
+  const open = { ...done, tasks: tasks.map((t, i) => (i === l.to ? { ...t, status: 'NotStart', actStart: null, actEnd: null } : t)), _prep: undefined };
+  const a = solveTimeCpmFrom(r0, open), b = solveTimeCpm({ ...open, _prep: undefined });
+  ok(r0.ok && !b.ok && !a.ok && a.error === b.error, 'reopening an activity of a loop through completed work: refused, as the full solve does');
 }
 
 console.log(fails ? `\n${fails} failed` : '\nall passed');
