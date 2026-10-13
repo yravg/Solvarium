@@ -24,6 +24,7 @@ import * as CM from './costModel.js';
 import * as MT from './materials.js';
 import * as PI from './perfInput.js';
 import { spiderCell } from '../../analysis/gantt/spiderCols.js';
+import { rawTable } from './tableViews.js';
 
 export const CODE_CHARS = 'letters, digits, # $ % & @ _ - ~ and dots';
 const CODE_RE = /^[A-Za-z0-9#$%&@_\-~.]+$/;
@@ -59,6 +60,7 @@ export const dphOf = (a) => (a.dph === 'Switch' || a.dph === 'Trigger' ? a.dph :
 const s = (v) => (v == null ? '' : String(v));
 
 /** The form of one activity (every value a string or boolean, so a field compares as typed). */
+const spiderRel = (project, id) => { const r = project.spiderSource ? actRowOf(project.spiderSource, id) : null; return r && r.f_PriorRelative != null ? r.f_PriorRelative : ''; };
 export function propsOf(project, id, ctx = {}) {
   const a = project.activities.find(x => x.id === id);
   if (!a) return null;
@@ -78,7 +80,7 @@ export function propsOf(project, id, ctx = {}) {
     snet: iso(cstrDay(a, 'SNET')), fnlt: fnlt == null ? '' : iso(fnlt - 1),
     factStart: iso(st.factStart), factFin: st.factFin == null ? '' : iso(st.factFin - 1),
     volume: s(volPlan), volDone: s(volDone), volRem: volPlan === '' ? '' : s(Math.max(0, (+volPlan || 0) - (+volDone || 0))), volUnit: s(a.volUnit != null ? a.volUnit : a.spider && a.spider.unit ? a.spider.unit : ''),
-    priority: s(a.priority != null ? a.priority : ''), dph, dur: s(a.dur), remain: s(a.status === 'Active' ? (a.remain != null ? a.remain : a.dur) : a.status === 'Complete' ? 0 : a.dur),
+    priority: s(a.priority != null ? a.priority : ''), relPriority: s(a.relPriority != null ? a.relPriority : spiderRel(project, id)), dph, dur: s(a.dur), remain: s(a.status === 'Active' ? (a.remain != null ? a.remain : a.dur) : a.status === 'Complete' ? 0 : a.dur),
     cal: s(a.cal || project.defaultCal), alap: cstrs(a).some(c => c.type === 'ALAP'), scalable: !!a.scalable, keyVolume: !!a.keyVol,
     color: s(a.color), font: s(a.font), fontDefault: !a.font, notes: s(a.notes), wbs: s(a.wbs),
     targetStart: iso(a.targetStart), targetFin: a.targetFin == null ? '' : iso(a.targetFin - 1), riskCode: s(a.riskCode), mc: dph === 'Trigger' ? trig.mc !== false : !!a.mc,
@@ -124,10 +126,22 @@ export function calcAssignment(project, id, form, rid, calc) {
   return calculate({ vol: vol > 0 ? vol : null, hours, number: num(form.req && form.req[rid]), load: num(row.load), prod: num(row.prod) }, calc);
 }
 
+/** ASSUMED: the Pro edition gate of the Data page kind row (the mock names Switch and Trigger; which kinds need Pro is not documented). Free and Lite lock them. */
+export const PRO_KINDS = ['Switch', 'Trigger'];
+export const kindLocked = (kind, edition) => PRO_KINDS.includes(kind) && (edition === 'free' || edition === 'lite');
+/** Volume [Remaining] of the Data page form: { value, editable, why }. Editable (it writes the plan volume) until progress exists, then it follows Performance; Milestone and Trigger have no volume. */
+export function volRemOf(form) {
+  if (form.dph === 'Milestone' || form.dph === 'Trigger') return { value: '0', editable: false, why: 'novol' };
+  if (+form.volDone > 0) return { value: String(Math.max(0, (+form.volume || 0) - (+form.volDone || 0))), editable: false, why: 'progress' };
+  return { value: String(form.volume), editable: true, why: 'plan' };
+}
+/** The risk codes a project defines (the carried `risks` table, Code column; ASSUMED: the first column when none is named Code). */
+export const riskCodes = (project) => { const t = rawTable(project, 'risks'); if (!t) return []; const f = t.fields.includes('Code') ? 'Code' : t.fields[0]; return [...new Set(t.rows.map(r => String(r.c[f] == null ? '' : r.c[f]).trim()).filter(Boolean))]; };
+
 /** The Data-page fields the engine does not run (Split, continuous work, adjustable duration, relative priority): shown read-only, never faked.
  *  Values come from the Spider source when the project has one. */
 export function engineGated(project, id) {
-  const row = project.spiderSource ? actRowOf(project.spiderSource, id) : null, v = (k) => (row && row[k] != null ? String(row[k]) : '');
+  const row = project.spiderSource ? actRowOf(project.spiderSource, id) : null, own = project.activities.find(x => x.id === id), v = (k) => (k === 'f_PriorRelative' && own && own.relPriority != null ? String(own.relPriority) : row && row[k] != null ? String(row[k]) : '');
   return [['split', 'Split'], ['continuous', 'f_ContinuousWork'], ['adjust', 'f_Adjusted'], ['relPriority', 'f_PriorRelative']].map(([key, col]) => ({ key, value: v(col), engine: 'off' }));
 }
 
@@ -160,6 +174,11 @@ export function applyProps(project, id, form, ctx = {}) {
     const n = num(form[k]);
     if (n === null) { delete a[k]; changed.push(k); } else if (Number.isNaN(n) || n < 0) err(k, (k === 'volume' ? 'Volume' : 'Priority') + ' must be a number of 0 or more'); else { a[k] = n; changed.push(k); }
     if (ctx.spider && k === 'priority') notCarried.push('priority');
+  }
+  if (diff('relPriority')) { // stored on the activity and ignored by the schedule (engine support off); the Spider source does not carry it
+    const n = num(form.relPriority);
+    if (n === null) { delete a.relPriority; changed.push('relPriority'); } else if (Number.isNaN(n)) err('relPriority', 'Relative priority must be a number'); else { a.relPriority = n; changed.push('relPriority'); }
+    if (ctx.spider) notCarried.push('relPriority');
   }
   // type and duration (Duration / Milestone / Hammock = level of effort on the day grid)
   let dur = a.dur;
@@ -277,7 +296,7 @@ export function applyProps(project, id, form, ctx = {}) {
     changed.push(k); if (ctx.spider) notCarried.push(k);
     if (!String(form[k] || '').trim()) delete a[k]; else { const d = dayOf(k); if (d != null) a[k] = k === 'targetFin' ? d + 1 : d; }
   }
-  if ((diff('targetStart') || diff('targetFin')) && a.targetStart != null && a.targetFin != null && a.targetFin <= a.targetStart) err('targetFin', 'Target finish must be on or after target start');
+  if ((diff('targetStart') || diff('targetFin')) && a.targetStart != null && a.targetFin != null && a.targetFin <= a.targetStart) err('targetFin', 'Target finish is before target start.');
   if (diff('riskCode')) { const v = String(form.riskCode).trim(); if (v) a.riskCode = v; else delete a.riskCode; changed.push('riskCode'); if (ctx.spider) notCarried.push('riskCode'); }
   if (form.mc !== undefined && !!form.mc !== !!base.mc) {
     changed.push('mc');
