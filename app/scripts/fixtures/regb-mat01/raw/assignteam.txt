@@ -1,0 +1,2 @@
+OperCode	Code	OperName	Name	Type	Folder	Notes	DurPlan	DurPlanD	NumDays	VolPlan	AssIndex	AsapStart	AsapFin	AlapStart	AlapFin	Reserv	ReservD	FixPercent	UnitPercent	Fixed	CostPlan	CostFact	CostTotal	Prior	f_UseCalen	Calen	TargetStart	TargetFin	LagType	Lag	LagUnit	f_CompStatus	f_CompStatusCompared	f_Error	f_RowColor	f_FontColor	Color	f_UniId
+A	1	Act A	Team 1				16	2	2	100		01/19/26  08:00:00	01/20/26  17:00:00	01/19/26  08:00:00	01/20/26  17:00:00				Unit of volume	No					By default				Time		Hour							58

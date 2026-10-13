@@ -27,6 +27,7 @@ import { simulate } from '../../analysis/risk/mc.js';
 import { pct } from '../../analysis/risk/sample.js';
 import { readMember, consolidate } from './portfolio.js';
 import { parityHandlers } from './cmdParity.js';
+import { regBHandlers } from './cmdRegB.js';
 import { readRecord, evaluateRow, planOf, hpdOf } from './perfInput.js';
 import { defaultManagers, phaseOf } from './measure.js';
 import { schedHandlers } from './cmdSched.js';
@@ -378,6 +379,7 @@ export function createSession(env = {}) {
   };
   Object.assign(KNOWN, sched.handlers);
   Object.assign(KNOWN, parityHandlers({ S, E, cfg, cur, edit, openProject, calcSched, planCpm, fail, dayOf, dateOfDay, dayFinish, readB, readDirB, readText, writeB, joinPath, planReport, r2, projectText }));
+  Object.assign(KNOWN, regBHandlers({ S, cur, fail, calcSched, planCpm }));
   // investment analysis (F73): the three set commands change one settings object per open project (starting from its F73 settings), the three calculations read it
   // the settings belong to the open project (S.open[code].fin): another project, a re-open or a close never inherits them
   const finSet = (st) => {

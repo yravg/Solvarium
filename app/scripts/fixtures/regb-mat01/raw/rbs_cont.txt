@@ -1,0 +1,2 @@
+StructCode	Code	Name	Level	BSC	Type	Notes	Folder	AsapStart	AsapFin	f_RowColor	f_FontColor	Color	f_UniId
+struct_main	Project1	All risks	1	0									28

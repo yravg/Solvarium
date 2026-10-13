@@ -1,0 +1,2 @@
+OperCode	MatCode	Hour	Plan	Fact	Total	Fix	Contr	Risk	Prob	StartProf	FinProf	PerVolume	FixPes	FixExp	FixOpt	HourPes	HourExp	HourOpt	PerVolumePes	PerVolumeExp	PerVolumeOpt
+A	M	10	160		160																
