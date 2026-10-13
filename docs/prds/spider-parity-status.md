@@ -118,3 +118,55 @@ Rows still `missing` in the audit: SCH-014 (above), WEB-002 (embedded web viewer
 ## Non-functional gates
 
 The PRD section 19 gates run in `test:nfr-gates` (golden hashes, TZ and locale, budgets, the 5,000-activity Spider echo) and `test:nfr-capacity` (100,000 activities, 10,000 resources, 1,000 user fields, 100 structures). `.github/workflows/test.yml` runs both in the `nfr-speed` job (ubuntu, Node 22, `NFR_SLACK=3`) and the 6-cell determinism matrix (3 OS x 2 Node) in the `determinism` job. They have not been run on GitHub Actions from this machine; only the local runs are confirmed. The 5,000-activity echo does not meet the PRD's 50 ms (see SCH-014).
+
+## Wave 4 audit (first half)
+
+Wave 4 audit1 (parity/w4-audit1, 13 Oct 2026): the partial and missing rows of the first half of `spider-project-gap-audit.md` (R1 to APP-003, plus WEB-002 and NFR-014), each checked against the code and the tests. Delta to the tally in section 1 (not edited there, the second-half audit adds its own): done +9, partial -7, missing -2. After this audit alone: 216 rows, done 129, partial 86, missing 1 (SCH-014). Skipped because another Wave 4 owner has them: SCH-014, SCR-003, CMP-004 (cmdRegistry), SCH-002, LNK-005, SCH-005 (F19 day-grid wiring), REF-005 and the editions rows. RSK-002, RSK-005 and RSK-007 are `built` already and FIN-002, MAT-003, RCS-015 `done`: unchanged.
+
+Built in this pass, each with a failing test first in `test:audit1-gaps` (41 checks): the ACWP line of the Gantt EVA pane, the `spiderOptimize` `shouldStop` hook, and `licenceKey.js`. No Spider rule was invented: the licence token format, the `shouldStop` hook and the ACWP default colour are ours and not from Spider, and the audit rows say so.
+
+| Row | Before | After | Verified or done | Blocker |
+|---|---|---|---|---|
+| RPT-002 | partial | done | Aggregate and availability reports exist (`reportStats.js`, F47 tabs, Reports menu); `test:rpt-parity` |  |
+| PRG-001 | partial | done | assignment, material and team rows of F34; `test:perf-subrows` |  |
+| RPT-001 | partial | done | custom period grid, SP-trend, variance and EVA templates and the Run tab; stale F47 header fixed; `test:rpt-parity` | Monte Carlo command family in print is not built (no row asks for it) |
+| EVA-002 | partial | done | built: ACWP line in the Gantt EVA pane (`actualCostSeries`, F34 archive); `test:audit1-gaps` | default BCWP / BCWS colours differ from the PRD (editable in F40) |
+| NFR-001 | partial | done | budgets gated in `test:nfr-gates` (10k 1 s, 100k 10 s); measured 132 ms and 1.6 s | reference laptop not available, CI budget is the gate |
+| NFR-004 | partial | done | `test:determinism-x` runs on 3 OS x 2 Node in CI; Windows run green here | Linux and macOS jobs not run in this session |
+| NFR-007 | partial | done | `test:nfr-capacity` (100k activities, 10k resources, 1,000 fields, 100 structures) and `test:nfr-journal` (500 projects) |  |
+| RES-005 | partial | done | recurring productivity periods, `test:res-periods` | recurrence units ASSUMED |
+| SCH-008 | partial | done | `activityTypes.productivityDuration` / `workloadOf`, workloadOver warning; `test:fix-cpm` |  |
+| NFR-014 | missing | partial | built: `licenceKey.js`, offline Ed25519 licence tokens (edition, expiry, machine); `test:audit1-gaps` | owner decision (vendor key pair, issuing tool); applying a token to `editions.js` is the editions owner's |
+| WEB-002 | missing | partial | the F65 viewer page, offline ZIP and HTTP target exist; the first text ignored them | owner decision (hosting generated HTML on the app origin) and WEB-001 (no input write endpoint) |
+| RCS-011 | partial | partial | built: `spiderOptimize` `shouldStop` hook, best-so-far with `stopped: true`; the variants search already had budget and Cancel | owner decision: a clock budget for Optimization Plus is machine-dependent (NFR-004); worker must carry it as data |
+| NFR-002 | partial | partial | 5k x 100 gated; budget and Cancel exist for the variants search | same as RCS-011 |
+| FLD-002 | partial | partial | types, rollup, change values, formulas, risk, comparison verified | needs Spider evidence: user fields in Monte Carlo |
+| FRM-001 | partial | partial | function tables, DurSum second argument, dependency order and cycles verified | needs Spider evidence: the real function list (PRD 12.2 gives none) |
+| RCS-003 | partial | partial | skill order and skill fixing by WBS verified (`test:res-skills`, `test:res-periods`) | variable workload and minimize parallel: see RCS-013 / RCS-014 |
+| SCH-007 | partial | partial | all PRD 6.1 abort and warning rules listed in `calcReport.js`; click-to-select wired in F10 | click-through not exercised in a browser |
+| CMP-003 | partial | partial | variance trends and templates exist | PROJRECREATETRENDVAR stub is in `cmdRegistry.js` (other owner) |
+| PRG-003 | partial | partial | remaining duration from volume hand-tested (`test:perf-subrows`) | needs Spider evidence for the documented deviation |
+| ACT-001 | partial | partial | day-grid Productivity back-calculation verified | needs Spider evidence: finish-milestone typing |
+| ACT-002 | partial | partial | unchanged | day-grid ASAP / ALAP is F19 day-grid wiring (other owner) |
+| ASG-003 | partial | partial | verifier checks team shares (`test:res-skills` part 3) | needs Spider evidence: no export with a team |
+| MC-002 | partial | partial | unchanged | needs Spider evidence (probability threshold) |
+| NFR-006 | partial | partial | unchanged | out of scope web (Backup folder, atomic file write) |
+| NFR-010 | partial | partial | roles are also enforced in logic (`access.js`) | out of scope web (localhost token server); owner decision (file encryption) |
+| GRP-001 | partial | partial | none / read / write enforced in logic | owner decision (login gate, role mapping); needs Spider evidence (`accessRightsCont`) |
+| GRP-002 | partial | partial | unchanged | out of scope web / owner decision (transport) |
+| PRT-001 | partial | partial | unchanged | owner decision (in-leveller portfolio RCS); needs Spider evidence (pbs) |
+| RCS-001 | partial | partial | unchanged | needs Spider evidence (Advanced operator); owner decision (Optimization variants) |
+| RCS-002 | partial | partial | unchanged | needs Spider evidence: project priority in portfolios |
+| RCS-004 | partial | partial | unchanged | owner decision (cost-centre cap), W-69 |
+| SCH-003 | partial | partial | unchanged | needs Spider evidence: probe for float 0 under NLT and RSC with a missed NLT |
+| SCH-011 | partial | partial | unchanged | needs Spider evidence: an export with an interruption |
+| SCH-013 | partial | partial | unchanged | needs Spider evidence: resource and constraint reason texts |
+| SCH-012 | partial | partial | unchanged | needs Spider evidence: levelled stretch rule |
+| ACT-005 | partial | partial | unchanged | needs Spider evidence: satellite main field, aggregate phase |
+| RCS-009 | partial | partial | unchanged | needs Spider evidence: MODE07 export |
+| RCS-012 | partial | partial | unchanged | needs Spider evidence: the arithmetic |
+| RCS-013 | partial | partial | unchanged | needs Spider evidence: the rule |
+| RCS-014 | partial | partial | unchanged | needs Spider evidence: a longer duration at lower load would contradict probes RSC09 / RSC23 |
+| APP-001 | partial | partial | unchanged | owner decision (web shell versus Spider tree) |
+| APP-002 | partial | partial | unchanged | owner decision (ribbon versus 11 menus) |
+| APP-003 | partial | partial | single shared project store | no browser sync test: Playwright Chromium is not installed on this machine |
