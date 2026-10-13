@@ -1845,3 +1845,16 @@ Open: the locked-tool buttons are a list in the banner, not the Gantt toolbar (G
 - Verified: probe harness 318 exact / 0 mismatch; fast gate 301 of 303 (deploy docker layer exit 134 = Docker Desktop memory; nfr-gates timing passes alone).
 - Open: singlefile budget (3.29 MB vs 3.0 MB, owner call, RELEASE.md table); vite warns evalset.broad.js imports missing resolveWhatIf, materials.js:36 duplicate key (not from this work).
 - Nothing pushed. Backup of main's uncommitted files: E:\devSchedule\backups\main-tree-uncommitted-2026-10-13.patch.
+
+## 2026-10-14, fin-gnt (branch parity/fin-gnt)
+
+Built:
+- G-03 Gantt legend colours. `ganttPanes.js`: `SPIDER_KNOWN` (hammock #B08CD8, the only Spider hex known) and `SPIDER_ASSUMED` (seven recommended values). F07 has the switch "Legend colours: Solvarium / Spider-like" (`ext.F07.legendScheme`, default Solvarium = today's palette byte for byte; Recommended: Spider-like when the plan is compared with Spider output). Apply Spider colours is enabled from the start, every value is editable, "Reset Spider-like values" restores the recommended ones; assumed values are marked "assumed" in the Compare column.
+- G-06 phase comment count: Gantt option `phaseComments` (`analysis/gantt/settings.js`, default off, saved with a layout), toggle in the Gantt options Rows tab and in F07.
+- A-04 hotkey scheme: `keys.js` `HOTKEY_SCHEMES`, `createKeymap().scheme() / setScheme()` (stored `airl.ws.keyscheme.v1:<user>`, in the keymap export). Switch "Hotkey scheme: Solvarium / Spider" at the top of the F28 Keyboard tab, default Solvarium (no key changes today; Recommended: Solvarium). The Spider scheme adds default keys Alt+X (Close project) and Shift+Alt+1..9 (new commands `wbs-level-sel-N` = F39 level N for the selected phase only). They are ordinary default keys: remappable or clearable in the Keyboard tab (a user binding wins over the scheme key), conflicts are detected as for any key, the sheet shows rows 38 / 48 as built / alternative under the Spider scheme.
+
+ASSUMED: the seven non-hammock Spider legend colours (normal #2F67B0, critical #C8372D, group #1F2A44, root #2B2B2B, baseline #7A8FA3, actual #5F7F5F, resource #2E8F86); Spider's Alt+X (Exit) maps to Close project in a web app.
+
+Open: the real Spider hex values for those seven colours (read them from a Spider screenshot or file when available and replace `SPIDER_ASSUMED`).
+
+Toggles and defaults: `legendScheme` solvarium, `phaseComments` off, hotkey scheme solvarium.

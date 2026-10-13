@@ -182,6 +182,12 @@ const S = {
   'ws.uia.a4_cf_browser': ['{key} is reserved by the browser.', '{key} dicadangkan browser.'],
   'ws.uia.a4_cf_cmd': ['{key} already runs {cmd}.', '{key} sudah menjalankan {cmd}.'],
   'ws.uia.a4_lvl_why': ['Shift+Alt+1 stays unbound: the level is one setting for the whole WBS, a per-phase level is a feature, not a binding.', 'Shift+Alt+1 tetap tanpa tombol: tingkat adalah satu pengaturan untuk seluruh WBS, tingkat per fase adalah fitur, bukan pengikatan tombol.'],
+  'ws.uia.a4_scheme': ['Hotkey scheme', 'Skema tombol pintas'],
+  'ws.uia.a4_scheme_solvarium': ['Solvarium', 'Solvarium'],
+  'ws.uia.a4_scheme_spider': ['Spider', 'Spider'],
+  'ws.uia.a4_scheme_note_solvarium': ['Solvarium keys, as always. Choose Spider to bind Alt+X (Close project) and Shift+Alt+1 to 9 (level for the selected phase) by default. Every key can still be changed below.', 'Tombol Solvarium seperti biasa. Pilih Spider untuk mengikat Alt+X (Tutup proyek) dan Shift+Alt+1 sampai 9 (tingkat untuk fase terpilih) secara bawaan. Setiap tombol tetap bisa diubah di bawah.'],
+  'ws.uia.a4_scheme_note_spider': ['Spider scheme: Alt+X closes the project (a web app has nothing to exit; this is an assumption) and Shift+Alt+1 to 9 expand the selected phase to that level. Every key can be changed or cleared below.', 'Skema Spider: Alt+X menutup proyek (aplikasi web tidak punya Keluar; ini asumsi) dan Shift+Alt+1 sampai 9 membuka fase terpilih ke tingkat itu. Setiap tombol bisa diubah atau dikosongkan di bawah.'],
+  'ws.uia.a4_sel_why': ['Spider scheme: Shift+Alt+1 to 9 expand the selected phase to that level; the rest of the WBS stays as it is.', 'Skema Spider: Shift+Alt+1 sampai 9 membuka fase terpilih ke tingkat itu; sisa WBS tidak berubah.'],
   'ws.uia.a4_f4_why': ['F4 opens the Import from text dialog (Import wizard window: separator, column map, review).', 'F4 membuka dialog Impor dari teks (jendela Wizard Impor: pemisah, pemetaan kolom, tinjauan).'],
   'ws.uia.a4_open_dlg': ['Open the dialog', 'Buka dialognya'],
   // ---- A-05 Help pages (F92); the menu labels are ws.uiam.* in ./uiaMenu.js

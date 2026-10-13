@@ -379,6 +379,33 @@ if (run('A04')) {
   eq(await pc.locator(sel('f28-x-conflict')).getAttribute('role'), 'alert', 'the conflict is an alert');
   ok(await pc.isDisabled(sel('f28-bind-x')) && /already your F50 language key/.test(await text(pc, 'f28-detail-here')), 'Bind is off while the key is a language key');
   await pc.close();
+
+  // hotkey scheme switch (Solvarium default / Spider)
+  const pk = await page(); await openT(pk, 'F28', 'f28');
+  const rs = (n) => pk.locator(sel('f28-row-' + n)).getAttribute('data-status');
+  await click(pk, 'f28-tab-keyboard');
+  eq([await pk.locator(sel('f28-scheme-solvarium')).getAttribute('aria-pressed'), await pk.locator(sel('f28-scheme-spider')).getAttribute('aria-pressed')], ['true', 'false'], 'scheme switch: Solvarium is the default');
+  ok(/Every key can still be changed/.test(await text(pk, 'f28-scheme-note')) && /Hotkey scheme/.test(await text(pk, 'f28-scheme')), 'helper text and label are shown');
+  ok(!/Alt\+X/.test(await text(pk, 'f28-kb-close-project')), 'Solvarium: Close project has no key');
+  await click(pk, 'f28-scheme-spider');
+  eq(await pk.locator(sel('f28-scheme-spider')).getAttribute('aria-pressed'), 'true', 'Spider chip is pressed');
+  ok(/Alt\+X/.test(await text(pk, 'f28-kb-close-project')) && /Shift\+Alt\+1|Alt\+Shift\+1/.test(await text(pk, 'f28-kb-wbs-level-sel-1')), 'Spider: Alt+X and Shift+Alt+1 are the default keys in the Keyboard tab');
+  ok(/Spider scheme/.test(await text(pk, 'f28-scheme-note')), 'the helper text follows the scheme');
+  await pk.locator(sel('f28-change-wbs-level-sel-2')).click(); await pk.waitForTimeout(200);
+  await pk.keyboard.press('Alt+Shift+1'); await pk.waitForTimeout(300);
+  ok(/Level 1 for selected phases only|Tingkat 1/.test(await text(pk, 'f28-conflict')), 'remapping onto a Spider scheme key names the conflict: ' + await text(pk, 'f28-conflict'));
+  await click(pk, 'f28-cancel');
+  await click(pk, 'f28-tab-keys');
+  eq([await rs(48), await rs(38)], ['alt', 'built'], 'Spider: row 48 is an alternative, row 38 is built');
+  await click(pk, 'f28-detail-btn-38');
+  ok(/expand the selected phase/.test(await text(pk, 'f28-detail-why')), 'row 38 detail explains the Spider keys');
+  await click(pk, 'f28-detail-btn-48'); await click(pk, 'f28-unbind-x');
+  eq(await rs(48), 'na', 'Spider: Unbind clears the Alt+X key (the scheme default does not come back)');
+  ok(await pk.evaluate(() => Object.keys(localStorage).some(k => /keyscheme/.test(k) && localStorage.getItem(k) === 'spider')), 'the scheme is stored');
+  await click(pk, 'f28-tab-keyboard'); await click(pk, 'f28-scheme-solvarium');
+  await click(pk, 'f28-tab-keys');
+  eq(await rs(38), 'na', 'back to Solvarium: row 38 is not applicable again');
+  await pk.close();
 }
 
 

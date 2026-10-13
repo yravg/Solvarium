@@ -1,6 +1,7 @@
 // Keyboard model of the workspace (F28 / U12): key combos as canonical strings ('Ctrl+Shift+P', 'F9', 'Alt+1'), reading a
 // KeyboardEvent, the user's remapped keys per user (localStorage, exportable), the keys other layers own (the window host, the
 // browser) and conflict detection. Pure JS: node tests drive it with plain objects and a memory storage.
+import { bestEffort } from '../../util/safe.js';
 
 const ORDER = ['Ctrl', 'Alt', 'Shift', 'Meta'];
 const NAMED = { Escape: 'Esc', ' ': 'Space', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down', Delete: 'Del', Insert: 'Ins', Backspace: 'BkSp', '+': 'Plus', '-': 'Minus', '*': 'Star', Return: 'Enter' };
@@ -90,9 +91,23 @@ export const isBrowserKey = (combo) => BROWSER_KEYS.some(k => sameCombo(k, combo
 
 // ---------- user keymap: { commandId: ['Ctrl+Alt+P'] } per user ----------
 export const keymapKey = (user) => 'airl.ws.keymap.v1:' + user;
+export const schemeKey = (user) => 'airl.ws.keyscheme.v1:' + user;
+// A-04: the hotkey scheme. 'solvarium' (default) = the keys the app has always had. 'spider' adds the keys below as DEFAULT keys of two commands the
+// Spider sheet lists (rows 38 and 48), so they show in the Keyboard tab, can be remapped or cleared there, and take part in conflict detection.
+// ASSUMED: Spider's Alt+X is Exit; a web app has no Exit, so the Spider scheme maps it to Close project (it asks to save first). Shift+Alt+N is Spider's own
+// "level N for the selected phase only".
+export const HOTKEY_SCHEMES = ['solvarium', 'spider'];
+export const SPIDER_SCHEME_KEYS = Object.freeze({
+  'close-project': ['Alt+X'],
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ['wbs-level-sel-' + n, ['Shift+Alt+' + n]])),
+});
 export function createKeymap(storage, user = 'local') {
-  let map = {};
-  try { const v = JSON.parse(storage && storage.getItem(keymapKey(user))); if (v && typeof v === 'object' && !Array.isArray(v)) map = clean(v); } catch { /* none saved */ }
+  let map = {}, scheme = 'solvarium';
+  try {
+    const sc = storage && storage.getItem(schemeKey(user)); if (HOTKEY_SCHEMES.includes(sc)) scheme = sc;
+    const v = JSON.parse(storage && storage.getItem(keymapKey(user))); if (v && typeof v === 'object' && !Array.isArray(v)) map = clean(v);
+  } catch { /* none saved */ }
+  const saveScheme = () => { try { storage && storage.setItem(schemeKey(user), scheme); } catch (e) { bestEffort('hotkey scheme: storage blocked, kept for this session')(e); } };
   let ver = 0;
   const subs = new Set();
   const save = () => { try { storage && storage.setItem(keymapKey(user), JSON.stringify(map)); } catch { /* storage blocked: kept for this session */ } };
@@ -108,13 +123,20 @@ export function createKeymap(storage, user = 'local') {
       map = { ...map, [id]: list }; save(); emit();
     },
     reset(id) { if (id == null) map = {}; else { map = { ...map }; delete map[id]; } save(); emit(); },
-    exportJson: () => JSON.stringify({ v: 1, app: 'schedmate', keys: map }, null, 2),
+    scheme: () => scheme,
+    setScheme(next) {
+      if (!HOTKEY_SCHEMES.includes(next) || next === scheme) return;
+      scheme = next; saveScheme(); emit();
+    },
+    exportJson: () => JSON.stringify({ v: 1, app: 'schedmate', keys: map, ...(scheme === 'solvarium' ? {} : { scheme }) }, null, 2),
     // returns { ok, count, error }
     importJson(text) {
       let d;
       try { d = JSON.parse(text); } catch { return { ok: false, count: 0, error: 'not JSON' }; }
       if (!d || typeof d !== 'object' || d.v !== 1 || !d.keys || typeof d.keys !== 'object') return { ok: false, count: 0, error: 'not a Solvarium keymap' };
-      map = clean(d.keys); save(); emit();
+      map = clean(d.keys); save();
+      if (HOTKEY_SCHEMES.includes(d.scheme)) { scheme = d.scheme; saveScheme(); }
+      emit();
       return { ok: true, count: Object.keys(map).length, error: '' };
     },
     subscribe(f) { subs.add(f); return () => subs.delete(f); },
@@ -130,10 +152,12 @@ function clean(raw) {
   return out;
 }
 
+// The default keys of a command in the active scheme (the Spider scheme adds SPIDER_SCHEME_KEYS).
+export const defaultKeys = (cmd, keymap) => (keymap && keymap.scheme && keymap.scheme() === 'spider' && SPIDER_SCHEME_KEYS[cmd.id]) || cmd.keys || [];
 // The keys a command answers to now: the user's, else its defaults.
 export const effectiveKeys = (cmd, keymap) => {
   const own = keymap && keymap.custom(cmd.id);
-  return (own || cmd.keys || []).map(canon).filter(Boolean);
+  return (own || defaultKeys(cmd, keymap)).map(canon).filter(Boolean);
 };
 
 // combo -> the commands bound to it (after the user's remaps). A command listed twice for the same combo counts once.
