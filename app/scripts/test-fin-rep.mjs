@@ -27,7 +27,9 @@ await t('S-02 USERFIELDS: off by default, applied behind the switch', async () =
   eq(def.userFields, false, 'the switch is off in the window defaults');
   eq(G.KEPT, [], 'nothing is "kept, not applied" any more: USERFIELDS has a switch');
   ok(!G.scriptLines(def, chain()).join('\n').includes('USERFIELDS'), 'off: the script is the one it always was');
-  ok(G.scriptLines({ ...def, userFields: true }, chain()).some(l => /USERFIELDS : Y/.test(l)), 'on: the script says USERFIELDS : Y');
+  ok(!G.scriptLines({ ...def, userFields: true }, chain()).join('\n').includes('USERFIELDS'), 'on but no number user field: the script (like the checkbox) leaves it out');
+  const F49s = { fields: [{ code: 'UF1', type: 'number' }], values: {}, renames: {} };
+  ok(G.scriptLines({ ...def, userFields: true }, chain({ ext: { F49: F49s } })).some(l => /USERFIELDS : Y/.test(l)), 'on with a number user field: the script says USERFIELDS : Y');
   const F49 = { fields: [{ code: 'UF1', name: 'Budget', type: 'number', sumToPhase: 'sum' }, { code: 'UF2', name: 'Score', type: 'number', sumToPhase: '' }, { code: 'UT', name: 'Note', type: 'text' }],
     values: { A: { UF1: 10, UF2: 3, UT: 'x' }, B: { UF1: 4 } }, renames: {} };
   const withUf = chain({ ext: { F49 } });
@@ -47,7 +49,7 @@ await t('S-02 USERFIELDS: off by default, applied behind the switch', async () =
   ok(ph && ph[col('_07_15_24_UF2')] === '', 'a field without a roll-up leaves the phase row blank');
   eq(on.warnings, [], 'switch on: no "not applied" warning');
   const noNum = G.buildReport({ ...def, userFields: true }, renv({ project: chain({ ext: { F49: { fields: [{ code: 'UT', type: 'text' }], values: {}, renames: {} } } }), spendUserFields: true }));
-  ok(noNum.ok && noNum.warnings.some(w => /number user field/.test(w)), 'no number user field in the project: said in a warning');
+  ok(noNum.ok && !noNum.script.includes('USERFIELDS') && noNum.warnings.length === 0, 'no number user field in the project: the report is the plain one, no stray warning');
   // a script alone still behaves as before (USERFIELDS : Y kept and warned): test-cmd-regb.mjs
 });
 
@@ -78,6 +80,8 @@ await t('S-04 Monte Carlo write allowlist: durations by default, costs and any n
   const MC = await import('../src/workspace/logic/mcSetup.js');
   const direct = MC.setProjectValues(R.setWriteMode(pr, 'durcost'), MC.setupOf(pr), 80, run.inputs.inputs);
   eq(direct.project.activities.find(a => a.id === 'A').fixedCost, 140, 'mcSetup.setProjectValues honours the same setting');
+  const act = R.setWriteMode({ ...pr, activities: pr.activities.map(x => (x.id === 'A' ? { ...x, status: 'Active', remain: 2 } : x)) }, 'durcost');
+  eq(MC.setProjectValues(act, MC.setupOf(act), 80, run.inputs.inputs).project.activities.find(x => x.id === 'A').fixedCost, 200, 'an Active activity keeps the cost of the part done: 100 x (5 - 2 + 7) / 5');
   eq(MC.setProjectValues(pr, MC.setupOf(pr), 80, run.inputs.inputs).project.activities.find(a => a.id === 'A').fixedCost, 100, '... and writes no cost without it');
 });
 
