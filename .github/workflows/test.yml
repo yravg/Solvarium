@@ -149,6 +149,9 @@ jobs:
       - run: npm run test:cpm-float-calendars
       # Spider Project CPM on the minute CPM: synthetic Spider JSON, hand-computed moments (real exports are optional and skip here)
       - run: npm run test:spider-minute-cpm
+      # the minute CPM reproduces itself from inputs alone (no calculated Spider result leaks in) and honours progress / data date
+      - run: npm run test:spider-noleak
+      - run: npm run test:spider-progress
       - run: npm run test:sch002
       - run: npm run test:sch003
       - run: npm run test:fix-cpm
@@ -291,6 +294,8 @@ jobs:
       - run: npm run test:timelapse
       - run: npm run test:portfolio
       - run: npm run test:portfolio-shared
+      # W-69: portfolio levelling at activity level (opt-in levelMode)
+      - run: npm run test:portfolio-activity
       - run: npm run test:nfr-journal
       - run: npm run test:guards
       - run: npm run test:metrics
@@ -364,7 +369,7 @@ jobs:
         env:
           NFR_BUDGETS: 'off'
 
-  # NFR-001 / 002: speed budgets (10k CPM 1 s, 100k CPM 10 s, edit echo 50 ms at 5,000 day-grid and 2,000 Spider-minute activities, RCS 5k x 100 in 5 s) on one runner, widened threefold for a shared machine
+  # NFR-001 / 002 / 003 / 007: speed budgets (10k CPM 1 s, 100k CPM 10 s, edit echo 50 ms at 5,000 day-grid and 2,000 Spider-minute activities and 4x that at 5,000 Spider-minute, RCS 5k x 100 in 5 s) and the capacity gate on one runner, widened threefold for a shared machine
   nfr-speed:
     runs-on: ubuntu-latest
     defaults:
@@ -376,6 +381,10 @@ jobs:
         with:
           node-version: 22
       - run: npm run test:nfr-gates
+        env:
+          NFR_SLACK: '3'
+      # NFR-007: 100,000 activities, 10,000 resources, 1,000 user fields (10,000 rows), 100 structures; ceilings about 3x the local measurement
+      - run: npm run test:nfr-capacity
         env:
           NFR_SLACK: '3'
 

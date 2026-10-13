@@ -23,6 +23,7 @@ import { compile, evaluate } from './formula.js';
 import { computeTable, STANDARD, extOf as userFieldsOf } from './userFields.js';
 import { evalFilter, savedOf } from './filterBuilder.js';
 import * as E from '../../engine/engine.js';
+import { bestEffort } from '../../util/safe.js';
 
 export const MAIN = 'struct_main';
 export const PBS = 'struct_pbs';
@@ -105,7 +106,7 @@ function checkByFields(project, bf) {
 // the CPM context a saved filter reads (critical, float, dates), solved once per project object; a project that does not solve filters on its plain fields
 const cpmCache = new WeakMap();
 function filterCtx(project) {
-  if (!cpmCache.has(project)) { let cpm; try { cpm = E.solveCPM(project); } catch { /* not schedulable: plain fields only */ } cpmCache.set(project, { E, cpm: cpm && cpm.ok === false ? undefined : cpm, day0: Date.parse(project.startDate || '2024-07-15') }); }
+  if (!cpmCache.has(project)) { let cpm; try { cpm = E.solveCPM(project); } catch (e) { bestEffort('not schedulable: plain fields only')(e); } cpmCache.set(project, { E, cpm: cpm && cpm.ok === false ? undefined : cpm, day0: Date.parse(project.startDate || '2024-07-15') }); }
   return cpmCache.get(project);
 }
 export function treeOf(project, s, ctx) {

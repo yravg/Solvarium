@@ -17,11 +17,13 @@ export const FAMILIES = [
   { id: 'view', label: 'Table and Gantt view' }, { id: 'docs', label: 'Documents' }, { id: 'ref', label: 'Reference books' },
 ];
 const FAM_UI = { phase: ['F21', 'WBS / phases'], structure: ['F21', 'WBS / phases and structures'], compare: ['F36', 'Comparison'], export: ['F12', 'Export dialog'], view: ['F09', 'Table engine'], docs: ['F70', 'Document sheet'], ref: ['F48', 'Reference books'] };
-// per command: [feature or tab, label, status]; anything not listed is unsupported with its family screen
+// per command: [feature or tab, label, status]; anything not listed is unsupported with its family screen.
+// 'implemented' with no `runnable` = the script session (cmdSession.js / cmdRegistry BOUND) runs it; this console only names the screen. Keep in step with cmdRegistry BOUND.
 const SPEC = {
   PROJCOPYPHASEASPROJ: ['F70', 'Phase round trip (this window)', 'implemented'], PROJUPDATEPHASEBYPROJ: ['F70', 'Phase round trip (this window)', 'implemented'], PROJINSPROJASPHASE: ['F70', 'Phase round trip (this window)', 'implemented'],
-  PROJTRUNCATE: ['F54', 'Monthly control cycle > new baseline', 'unsupported'], PROJCONSOLIDATEPHASE: ['F67', 'Measurement round > merge back', 'unsupported'], PROJDISTRIBUTEPHASE: ['F67', 'Measurement round > sub-file split', 'unsupported'],
-PROJCREATEPAYMENTPHASE: ['F73', 'Payment schedule generator', 'unsupported'], SETDISTRPROJ: ['F67', 'Measurement round > sub-file options', 'unsupported'], SETPROJMERGEOPTIONS: ['F67', 'Measurement round > merge options', 'unsupported'],
+  PROJTRUNCATE: ['F54', 'Script session; screen: Monthly control cycle > new baseline', 'implemented'], PROJCONSOLIDATEPHASE: ['F67', 'Script session; screen: Measurement round > merge back', 'implemented'], PROJDISTRIBUTEPHASE: ['F67', 'Script session; screen: Measurement round > sub-file split', 'implemented'],
+PROJCREATEPAYMENTPHASE: ['F73', 'Script session; screen: Payment schedule generator', 'implemented'], SETDISTRPROJ: ['F67', 'Script session; screen: Measurement round > sub-file options', 'implemented'], SETPROJMERGEOPTIONS: ['F67', 'Script session; screen: Measurement round > merge options', 'implemented'],
+  PROJADDPROJ: ['F75', 'Script session; screen: Portfolio > add project', 'implemented'],
   SETCOPYPROJ: ['F70', 'Copy options: multiplier and prefix / suffix only', 'stub'],
   PROJCOMPAREBASEPROJ: ['gantt', 'Gantt > Compare > CPM baseline', 'implemented'], PROJCOMPAREPREVPROJ: ['gantt', 'Gantt > Compare > a saved version', 'implemented'], PROJDELCOMPARE: ['gantt', 'Gantt > Compare > none', 'implemented'],
   PROJCOMPAREPROJ: ['gantt', 'Compare with another version of this project only', 'stub'],
