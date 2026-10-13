@@ -59,12 +59,12 @@ export function Pop({ anchor, items, onPick, onClose, testid, width = 260 }) {
     <React.Fragment key={it.key}>
       {it.hd ? <div className="menu-hd" role="presentation">{it.hd}</div> : null}
       {it.sep ? <div className="msep" /> : null}
-      <button type="button" role="menuitem" className="export-item" disabled={it.disabled} title={it.disabled ? it.reason : undefined} data-testid={'bar-item-' + it.key}
+      <button type="button" role="menuitem" className={'export-item' + (it.locked ? ' locked' : '')} disabled={it.disabled} aria-disabled={it.locked ? 'true' : undefined} title={it.disabled || it.locked ? it.reason : undefined} data-testid={'bar-item-' + it.key}
         {...(it.sub ? { 'aria-haspopup': 'menu', 'aria-expanded': sub && sub.key === it.key ? 'true' : 'false', 'data-has-sub': '1' } : {})}
         onMouseEnter={nested ? undefined : (e) => { if (it.sub && !it.disabled) openSub(it, e.currentTarget, false); else if (sub) setSub(null); }}
         onClick={(e) => (it.sub ? (sub && sub.key === it.key ? setSub(null) : openSub(it, e.currentTarget, true)) : onPick(it))}>
         <span className="ck">{it.on ? <Icon n="check" s={12} /> : null}</span>
-        <span className="lb">{it.label}{it.note ? <em>{it.note}</em> : null}</span>{it.hint ? <span className="ht">{it.hint}</span> : null}{it.sub ? <span className="ar" aria-hidden="true">{'\u25B8'}</span> : null}
+        <span className="lb">{it.label}{it.note ? <em>{it.note}</em> : null}</span>{it.locked ? <span className="ht lk"><G n="lock" s={10} />{it.locked}</span> : it.hint ? <span className="ht">{it.hint}</span> : null}{it.sub ? <span className="ar" aria-hidden="true">{'\u25B8'}</span> : null}
       </button>
     </React.Fragment>
   ));
