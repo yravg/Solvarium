@@ -160,10 +160,11 @@ export function earnedSeries(project, bacOf, pctOf) {
  * -> [{ t, v }] or null when no period carries a cost.
  */
 export function actualCostSeries(project, startIso) {
-  const arch = (project && project.ext && project.ext.F34 && project.ext.F34.archive) || [];
+  const a0 = project && project.ext && project.ext.F34 && project.ext.F34.archive, arch = Array.isArray(a0) ? a0 : []; // imported ext is untrusted: a malformed archive draws no line, it does not break the Gantt
   const per = [];
   for (const p of arch) {
-    const t = dayOf(p.finish, startIso), c = (p.rows || []).reduce((s, f) => s + (+f.actualCost || 0), 0);
+    if (!p || typeof p !== 'object') continue;
+    const t = dayOf(p.finish, startIso), c = (Array.isArray(p.rows) ? p.rows : []).reduce((s, f) => s + ((f && +f.actualCost) || 0), 0);
     if (t != null && t >= 0) per.push({ t, c });
   }
   if (!per.some(x => x.c > 0)) return null;
