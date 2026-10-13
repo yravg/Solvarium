@@ -15,6 +15,7 @@ export const FAST = [
   'test:probe-matcost', 'test:probe-v26', 'test:rcs-relprio', 'test:npv-irr', 'test:funding-cashflow', 'test:adjust-mostlikely', 'test:table-generic', 'test:parity-structs', 'test:parity-structs-props',
   'test:cost-tables', 'test:res-periods', 'test:lob-balance', 'test:gantt-lowerpanes', 'test:window-commands', 'test:script-cmds', 'test:rpt-parity', 'test:risk-parity', 'test:finmile',
   'test:p2-scenarios', 'test:export-raster',
+  'test:jsx-literals', 'test:i18n-parity-rows',
   'test:ci-suites', 'test:dead', 'test:ids', 'test:safe',
 ];
 
