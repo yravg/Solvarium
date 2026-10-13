@@ -179,7 +179,7 @@ if (run('A03')) {
   ok(await has(pg, 'f50-review') && !(await has(pg, 'f50-lang')), 'the review tab replaces the body');
   eq(await pg.locator('[data-testid^="f50r-loc-"]').count(), 10, 'ten draft locales are listed');
   ok(!(await has(pg, 'f50r-loc-en')) && !(await has(pg, 'f50r-loc-id')), 'en and id are not in the list (they are the reviewed sources)');
-  await pg.waitForFunction(() => /\/ 2\d\d done/.test((document.querySelector('[data-testid="f50r-prog-es"]') || {}).textContent || ''), null, { timeout: 15000 });
+  await pg.waitForFunction(() => /\/ \d+ done/.test((document.querySelector('[data-testid="f50r-prog-es"]') || {}).textContent || ''), null, { timeout: 15000 });
   const total = +/\/ (\d+) done/.exec(await text(pg, 'f50r-prog-es'))[1];
   ok(total > 200, 'es: 0 of ' + total + ' done: ' + await text(pg, 'f50r-prog-es'));
   await click(pg, 'f50r-loc-es');
