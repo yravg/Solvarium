@@ -274,6 +274,13 @@ export const KEEP_COLS = {
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC', 'Start', 'Fin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv'],
   wbsObjects: ['StructCode', 'ObjCode', 'ParentCode'],
 };
+// material and cost rows of the file (analysis/parity/spiderLimits.js reads them for a MAT / TOTALCOST / COST : Y levelling): kept only when the file has them, so a project without materials or costs keeps the source it had
+export const KEEP_IF_PRESENT = {
+  materials: ['Code', 'Name'],
+  activitiesMaterials: ['OperCode', 'MatCode', 'Fix', 'Hour', 'Plan'],
+  costs: ['Code', 'Name'],
+  activitiesCosts: ['OperCode', 'CostCode', 'Fix', 'Hour'],
+};
 export const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsExcepts', 'workInterruptions']; // small tables, every column (workInterruptions: F69 stages)
 // A very large project must not make every saved version overflow the browser's storage (the server takes 8 MB per project record):
 // above SOFT the columns Spider exported for display are dropped (the analysis is unchanged, only `exported` is empty), above MAX nothing is kept.
@@ -291,6 +298,7 @@ function reduceTables(sp, cols) {
     const rows = Array.isArray(sp[table]) ? sp[table] : [];
     out[table] = (table === 'project' || table === 'obsCont' ? rows.slice(0, 1) : rows).map(r => pick(r, cs));
   }
+  if (cols === KEEP_COLS) for (const [table, cs] of Object.entries(KEEP_IF_PRESENT)) if (Array.isArray(sp[table]) && sp[table].length) out[table] = sp[table].map(r => pick(r, cs));
   for (const table of KEEP_WHOLE) out[table] = Array.isArray(sp[table]) ? sp[table].map(r => ({ ...r })) : [];
   if (sp.schedmate && typeof sp.schedmate === 'object') out.schedmate = JSON.parse(JSON.stringify(sp.schedmate)); // Solvarium calculation options (overlap rule, most likely schedule)
   return out;

@@ -121,6 +121,8 @@ export function schedHandlers(a) {
       const cpm = a.E.solveCPM(P), api = { project: () => P, cpm: () => cpm, app: { startUTC: () => Date.parse(P.startDate + 'T00:00:00Z') }, ext: (id) => (P.ext || {})[id] };
       const l = limitsForEngine(lim, api); if (l.length) spec.limits = l; else warn.push('the funding / material limits could not be applied (no schedule to read the amounts from)');
     }
+    // MAT / TOTALCOST / COST : Y named in the script with no limit in the Level window: the limits come from the material and cost rows of the Spider file (analysis/parity/spiderLimits.js, probes MAT02..COMBO02). ASSUMED: the flags are read on a v26 file only in the harness; here any Spider source
+    if (!spec.limits && P.spiderSource && (sc.MAT === 'Y' || sc.TOTALCOST === 'Y' || sc.COST === 'Y')) spec.fileLimits = { mat: sc.MAT === 'Y', totalCost: sc.TOTALCOST === 'Y', cost: sc.COST === 'Y' };
     return spec;
   };
 
