@@ -29,6 +29,7 @@ import { PlayBar, GanttSCurve } from './GanttPlay.jsx';
 import GanttInteract from './GanttInteract.jsx';
 import GanttColChooser from './GanttColChooser.jsx';
 import { useWsStrings } from '../workspace/strings.js';
+import usePhaseComments from '../workspace/shell/PhaseComments.jsx';
 import { keyCommand, animateRows, flipDeltas, zoomAt, FLASH_MS, ROW_MS } from '../workspace/logic/motion.js';
 import { rowTops, rowWindowVar } from '../analysis/gantt/rowWindow.js';
 import { gridAction, activeRowKey } from '../workspace/logic/gridNav.js';
@@ -47,6 +48,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   // F07: one vertical cursor over the chart area and every lower pane, with the date read-out (DOM updates through refs: no re-render per mouse move)
   const curLine = React.useRef(null), curTag = React.useRef(null), curStat = React.useRef(null), vRef = React.useRef(v);
   vRef.current = v;
+  const phc = usePhaseComments(app, ((app.state.gantt || {}).structure || 'wbs') === 'wbs'); // G-06: the optional comment count on a phase row
   const cursorMove = (e) => {
     const cv = vRef.current; if (!cv.gtShowCursor || !cv.gtActMode || !curLine.current) return;
     const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left - cv.gtTableW;
@@ -408,6 +410,8 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       <span style={{ width: v.gtGrpNameW, flex: 'none', display: 'flex', alignItems: 'baseline', gap: 7, padding: '0 6px 0 10px', minWidth: 0 }}>
                         <span title={typeof r.gName === 'string' ? r.gName : undefined} style={{ fontSize: 11.5, fontWeight: 700, color: v.gtPhaseText || '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.gName}</span>
                         <span style={{ fontFamily: mono, fontSize: 8.5, color: '#8A8264', whiteSpace: 'nowrap' }}>{r.gCount}</span>
+                        {phc && phc.count(r.gKey) ? <button type="button" data-testid="gantt-phase-comments" title={tr('ws.gt.phase_com', { n: phc.count(r.gKey) })} aria-label={tr('ws.gt.phase_com', { n: phc.count(r.gKey) })} onClick={e => { e.stopPropagation(); app.wsOpen('F74', { tab: 'team', kind: 'phase', phase: phc.code(r.gKey) }); }}
+                          style={{ flex: 'none', border: '1px solid #D8CDB8', borderRadius: 8, background: '#FBF7EE', color: '#5C6B60', fontFamily: mono, fontSize: 8.5, padding: '0 5px', cursor: 'pointer' }}>{phc.count(r.gKey)}</button> : null}
                       </span>
                       <span style={{ width: v.gtCodeW || 48, flex: 'none' }} />
                       <span style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, fontWeight: 600, color: '#16261F' }}>{r.dur}</span>

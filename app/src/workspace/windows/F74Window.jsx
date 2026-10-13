@@ -160,7 +160,7 @@ export default function F74Window({ api, props }) {
               <Btn onClick={createOrg} testid="f74-new">{t('f74_new')}</Btn></Row>
             {notice ? <div className="c11-note" data-testid="f74-notice-wait">{t('f74_notice_wait')}</div> : null}
           </Sec>
-          <Team api={api} />
+          <Team api={api} init={props} />
         </div>) : (
         <>
           <Tabs tabs={TABS.map(id => [id, OWN_TAB[id] ? api.t(OWN_TAB[id]) : t('f74_tab_' + id)])} value={tab} onChange={setTab} testid="f74-tab" />
@@ -220,7 +220,7 @@ export default function F74Window({ api, props }) {
             {tab === 'groups' ? <Groups api={api} org={org} actorId={actorId} save={save} nodes={nodes} /> : null}
             {tab === 'dist' ? <Distribution api={api} org={org} project={project} actorId={actorId} save={save} isAdm={isAdm} canSend={isAdm || (!!actor && actor.role === 'planner')} t={api.t} recv={recv} setRecv={setRecv} goUsers={() => setTab('users')} /> : null}
             {tab === 'areas' ? <Areas org={org} project={project} actorId={actorId} save={save} isAdm={isAdm} t={api.t} /> : null}
-            {tab === 'team' ? <Team api={api} /> : null}
+            {tab === 'team' ? <Team api={api} init={props} /> : null}
 
             {tab === 'viewer' ? (
               <>
