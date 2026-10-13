@@ -11,7 +11,9 @@ import { strFromU8 } from 'fflate';
 import { safeUnzip } from '../../io/safeZip.js';
 import { toU8, parseSharedStrings, listSheets, parseSheet } from '../../io/xlsxGantt.js';
 
-export const KINDS = ['productivity', 'consumption', 'unitcost', 'crew', 'calendar', 'phase'];
+// text kinds (PRD 13.1 REF-001): scripts, filters, formulas and report templates are stored as named text rows (key = name, value = the text); ASSUMED: the PRD gives no rule to apply them
+export const TEXT_KINDS = ['script', 'filter', 'formula', 'report'];
+export const KINDS = ['productivity', 'consumption', 'unitcost', 'crew', 'calendar', 'phase', ...TEXT_KINDS];
 const KEYED = ['productivity', 'consumption']; // activity type + '_' + resource / material type
 const KEY = /^[A-Z0-9]+_[A-Z0-9]+$/;
 const num = (v) => { const x = Number(v); return Number.isFinite(x) ? x : NaN; };
@@ -32,7 +34,7 @@ export function validateBook(b) {
     else if (KEYED.includes(b.kind) && !KEY.test(key)) add('row_key_form', key);
     else if (seen.has(key)) add('row_dup', key);
     seen.add(key);
-    if (!(num(r.value) > 0)) add('row_value', key || String(i + 1));
+    if (TEXT_KINDS.includes(b.kind) ? !String(r.value == null ? '' : r.value).trim() : !(num(r.value) > 0)) add('row_value', key || String(i + 1));
   });
   return p;
 }
@@ -48,6 +50,10 @@ export function standardBooks(project) {
     mk('STD-CREW', 'Standard crews', 'crew', [{ key: 'CRW_A', value: 4, unit: 'people', note: 'concrete gang' }, { key: 'CRW_B', value: 6, unit: 'people', note: 'excavation team' }]),
     mk('STD-CAL', 'Standard calendars', 'calendar', calendars.length ? calendars : [{ key: 'wd5', value: 8, unit: 'h/day' }]),
     mk('STD-PHASE', 'Standard phase durations', 'phase', [{ key: 'GRND', value: 20, unit: 'wd', note: 'groundworks' }, { key: 'SUPR', value: 35, unit: 'wd', note: 'superstructure' }]),
+    mk('STD-SCRIPT', 'Standard scripts', 'script', [{ key: 'MONTHLY CLOSE', value: 'PROJCALC; PROJSAVE', note: 'calculate and save' }]),
+    mk('STD-FILTER', 'Standard filters', 'filter', [{ key: 'CRITICAL OPEN', value: 'Critical = Yes and Status <> Complete', note: 'open critical activities' }]),
+    mk('STD-FORMULA', 'Standard formulas', 'formula', [{ key: 'COST PER DAY', value: 'CostPlan / DurPlanD', note: 'a user field formula' }]),
+    mk('STD-REPORT', 'Standard report templates', 'report', [{ key: 'WEEKLY STATUS', value: 'Activities by phase, week grid, totals', note: 'tabular template' }]),
   ];
 }
 
@@ -59,7 +65,7 @@ export function parseBooks(text) {
   if (!list) return { books: [], problems: [{ code: 'not_book', detail: '' }] };
   const books = [], problems = [];
   for (const b of list) {
-    const c = { ...newBook({ code: b && b.code, name: b && b.name, kind: b && b.kind, version: (b && b.version) || 1, organisation: b && b.organisation, rows: ((b && b.rows) || []).map(r => ({ key: String(r.key || '').trim().toUpperCase(), value: num(r.value), unit: String(r.unit || ''), note: String(r.note || '') })) }), attached: (b && b.attached) || [] };
+    const c = { ...newBook({ code: b && b.code, name: b && b.name, kind: b && b.kind, version: (b && b.version) || 1, organisation: b && b.organisation, rows: ((b && b.rows) || []).map(r => ({ key: String(r.key || '').trim().toUpperCase(), value: TEXT_KINDS.includes(b && b.kind) ? String(r.value == null ? '' : r.value) : num(r.value), unit: String(r.unit || ''), note: String(r.note || '') })) }), attached: (b && b.attached) || [] };
     const bad = validateBook(c);
     if (bad.length) problems.push(...bad.map(x => ({ ...x, detail: c.code + (x.detail ? ': ' + x.detail : '') }))); else books.push(c);
   }
