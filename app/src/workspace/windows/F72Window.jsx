@@ -71,6 +71,16 @@ export default function F72Window({ api, props }) {
   const put = (patch) => app.setState(s => ({ an: { ...s.an, timecost: { ...(s.an.timecost || {}), playDay0: s.startDate, playEnd: t1, playMs: 1000, ...patch } } }));
   const play = () => put(tc.playing ? { playing: false, playT: scrub == null ? t0 : scrub } : { playing: true, playT: scrub == null || scrub >= t1 ? 0 : scrub, playStep: tc.playStep || 7 });
   const step = tc.playStep || 7;
+  // LOB-002: Play / Reset / time per second, shared by the time-location and the 2D view (one playback clock, an.timecost)
+  const playCtl = (
+    <>
+      <button type="button" className="btn ink" data-testid="f72-play-btn" onClick={play}>{tc.playing ? t('ws.f72.pause') : t('ws.f72.play')}</button>
+      <button type="button" className="btn" data-testid="f72-reset" onClick={() => app.setState(s => ({ an: { ...s.an, timecost: { ...(s.an.timecost || {}), playing: false, playT: null } } }))}>{t('ws.f72.reset')}</button>
+      <label style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 6 }}>{t('ws.f72.per_second')}
+        <select data-testid="f72-rate" style={inputStyle} value={step} onChange={e => put({ playStep: +e.target.value })}>{[[1, t('ws.f72.r_day')], [7, t('ws.f72.r_week')], [14, t('ws.f72.r_2weeks')], [30, t('ws.f72.r_month')]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+      </label>
+    </>
+  );
 
   const setStyle = (v, patch) => { if (patch.color) patch = { ...patch, color: patch.color.toUpperCase() }; const ss = latest().seriesStyle || {}; save({ seriesStyle: { ...ss, [v]: { ...(ss[v] || {}), ...patch } } }, t('ws.f72.series')); };
   const setPoint = (i, patch) => save({ points: setupOf({ F72: latest() }).points.map((p, k) => (k === i ? { ...p, ...patch } : p)) }, t('ws.f72.points'));
@@ -261,11 +271,7 @@ export default function F72Window({ api, props }) {
             <div data-testid="lob-tip" style={{ padding: '4px 14px', fontSize: 11.5, color: C.soft, minHeight: 20, borderTop: '1px solid ' + C.line, background: C.card }}>{hover ? segTip(hover) : (model ? t('ws.f72.status', { n: model.segments.length, total: model.total, c: model.clashes.length, u: model.unplaced.length }) : '')}</div>
             <div data-testid="f72-play" style={{ padding: '8px 14px', borderTop: '1px solid ' + C.line, background: '#FFFDF7', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.12em', color: C.muted }}>{t('ws.f72.playback')}</span>
-              <button type="button" className="btn ink" data-testid="f72-play-btn" onClick={play}>{tc.playing ? t('ws.f72.pause') : t('ws.f72.play')}</button>
-              <button type="button" className="btn" data-testid="f72-reset" onClick={() => app.setState(s => ({ an: { ...s.an, timecost: { ...(s.an.timecost || {}), playing: false, playT: null } } }))}>{t('ws.f72.reset')}</button>
-              <label style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 6 }}>{t('ws.f72.per_second')}
-                <select data-testid="f72-rate" style={inputStyle} value={step} onChange={e => put({ playStep: +e.target.value })}>{[[1, t('ws.f72.r_day')], [7, t('ws.f72.r_week')], [14, t('ws.f72.r_2weeks')], [30, t('ws.f72.r_month')]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-              </label>
+              {playCtl}
               <input type="range" data-testid="f72-scrub" min={0} max={t1} step={1} value={scrub == null ? t0 : scrub} onChange={e => put({ playing: false, playT: +e.target.value })} style={{ flex: 1, minWidth: 140 }} aria-label={t('ws.f72.scrub')} />
               <span data-testid="f72-date" style={{ fontFamily: mono, fontSize: 11.5, minWidth: 82 }}>{scrub == null ? '—' : fmt(scrub)}</span>
               <span style={{ fontSize: 11, color: C.muted }}>{t('ws.f72.shared')}</span>
@@ -478,6 +484,7 @@ export default function F72Window({ api, props }) {
               </div>
               <div style={{ fontSize: 11.5, color: C.muted, marginTop: 6 }}>{t('ws.f72.status_note')}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
+                {playCtl}
                 <input type="range" data-testid="f72-scrub2" min={0} max={t1} step={1} value={scrub == null ? t0 : scrub} onChange={e => put({ playing: false, playT: +e.target.value })} style={{ flex: 1 }} aria-label={t('ws.f72.scrub')} />
                 <span style={{ fontFamily: mono, fontSize: 11.5 }} data-testid="f72-date2">{fmt(day)}</span>
               </div>

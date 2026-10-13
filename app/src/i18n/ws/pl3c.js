@@ -44,6 +44,8 @@ const S = {
   'ws.pl3c.on': ['Comment on', 'Komentari'],
   'ws.pl3c.on_schedule': ['The schedule', 'Jadwal'],
   'ws.pl3c.on_activity': ['An activity', 'Kegiatan'],
+  'ws.pl3c.on_phase': ['A phase', 'Fase'],
+  'ws.pl3c.phase': ['Phase', 'Fase'],
   'ws.pl3c.on_thread': ['An agent chat', 'Percakapan agen'],
   'ws.pl3c.activity': ['Activity', 'Kegiatan'],
   'ws.pl3c.thread': ['Agent chat', 'Percakapan agen'],

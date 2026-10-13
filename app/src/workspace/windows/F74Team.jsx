@@ -9,6 +9,7 @@ import strings from '../../i18n/ws/pl3c.js';
 import { auditOrg, auditUser } from '../../projects/auditLog.js';
 import { useRole } from '../../projects/role.js';
 import * as AC from '../logic/access.js';
+import { mainTree } from '../logic/structures.js';
 import { orgRequest, collabClient, targetOf, threads, liveChannel, savedByOther } from '../logic/collab.js';
 import { Chip, Btn, Sec, Row, Lab, Check } from './c11kit.jsx';
 addStrings(strings);
@@ -74,11 +75,12 @@ export function Team({ api, client: given, org = auditOrg() }) {
   const acts = api.project().activities || [], chats = api.app.sessions ? api.app.sessions.list() : [];
   const [msg, setMsg] = React.useState(null);
   const [reqs, setReqs] = React.useState([]), [grant, setGrant] = React.useState({});
-  const [kind, setKind] = React.useState('schedule'), [actId, setActId] = React.useState(''), [chatId, setChatId] = React.useState('');
+  const [kind, setKind] = React.useState('schedule'), [actId, setActId] = React.useState(''), [chatId, setChatId] = React.useState(''), [phaseId, setPhaseId] = React.useState('');
+  const phases = React.useMemo(() => mainTree(api.project()).nodes, [api.project()]); // GRP-004: the chat of a phase = the WBS node code
   const [rows, setRows] = React.useState([]), [text, setText] = React.useState(''), [parent, setParent] = React.useState(null);
   const [present, setPresent] = React.useState([]), [changed, setChanged] = React.useState(null), [live, setLive] = React.useState(false);
   const [askOrg, setAskOrg] = React.useState(''), [askRole, setAskRole] = React.useState('viewer'), [askNote, setAskNote] = React.useState('');
-  const ref = kind === 'activity' ? actId || (acts[0] || {}).id : kind === 'thread' ? chatId || (chats[0] || {}).id : '';
+  const ref = kind === 'activity' ? actId || (acts[0] || {}).id : kind === 'phase' ? phaseId || (phases[0] || {}).code : kind === 'thread' ? chatId || (chats[0] || {}).id : '';
   const target = kind === 'schedule' || ref ? targetOf(kind, ref) : null;
   const said = (r, okText) => { setMsg({ ok: r.ok, text: r.ok ? okText : r.error }); return r.ok; };
 
@@ -152,8 +154,9 @@ export function Team({ api, client: given, org = auditOrg() }) {
 
       {org != null ? (
         <Sec title={p('com')} testid="f74-comments">
-          <Row><Lab label={p('on')}><select value={kind} onChange={e => { setKind(e.target.value); setParent(null); }} data-testid="f74-com-kind">{['schedule', 'activity', 'thread'].map(k => <option key={k} value={k}>{p('on_' + k)}</option>)}</select></Lab>
+          <Row><Lab label={p('on')}><select value={kind} onChange={e => { setKind(e.target.value); setParent(null); }} data-testid="f74-com-kind">{['schedule', 'activity', 'phase', 'thread'].map(k => <option key={k} value={k}>{p('on_' + k)}</option>)}</select></Lab>
             {kind === 'activity' ? <Lab label={p('activity')}><select value={ref || ''} onChange={e => { setActId(e.target.value); setParent(null); }} data-testid="f74-com-act">{acts.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</select></Lab> : null}
+            {kind === 'phase' ? <Lab label={p('phase')}><select value={ref || ''} onChange={e => { setPhaseId(e.target.value); setParent(null); }} data-testid="f74-com-phase">{phases.map(x => <option key={x.code} value={x.code}>{x.code} {x.name}</option>)}</select></Lab> : null}
             {kind === 'thread' ? (chats.length ? <Lab label={p('thread')}><select value={ref || ''} onChange={e => { setChatId(e.target.value); setParent(null); }} data-testid="f74-com-chat">{chats.map(s => <option key={s.id} value={s.id}>{s.title || s.id}</option>)}</select></Lab> : <span className="c11-note" data-testid="f74-com-nochat">{p('no_threads')}</span>) : null}</Row>
           {threads(rows).map(cm => <div key={cm.id} className="c11-kpi" style={{ margin: '6px 0' }}>{line(cm, false)}{cm.replies.map(r => line(r, true))}</div>)}
           {target && !rows.length ? <div className="c11-note" data-testid="f74-com-none">{p('com_empty')}</div> : null}
