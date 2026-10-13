@@ -19,6 +19,7 @@ import { toasts } from '../workspace/shell/toastStore.js';
 import { readTenant, saveTenant, ALERTS_FEATURE } from '../workspace/logic/tenantConfig.js';
 import { savedOrg } from '../projects/account.js';
 import { linkFilterText } from '../workspace/logic/ganttPanes.js';
+import { bindingsOf, comboOf, normCombo } from '../workspace/logic/bindingsCore.js';
 
 export const wsInitial = () => D.emptyWs();
 const store = () => (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -81,6 +82,7 @@ export const wsWindowActions = {
     if (id !== 'U01') lsSet(RECENT_KEY, pushRecent(lsGet(RECENT_KEY, []), id)); // the launcher itself is not a "recent screen"
     if (typeof f.load !== 'function') {
       try { f.open(this.wsApi(), props); } catch (e) { this.wsToast(tr('ws.w1.open_failed', { name: f.name, reason: (e && e.message) || String(e) })); return { ok: false, error: String(e) }; }
+      this.wsBind({ trigger: 'win_open', window: id });
       return { ok: true };
     }
     const key = D.nextKey((this.state && this.state.ws) || D.emptyWs(), f);
@@ -94,7 +96,24 @@ export const wsWindowActions = {
       }
       return ws;
     });
+    this.wsBind({ trigger: 'win_open', window: id });
     return { ok: true, key };
+  },
+  // Script bindings (S-03): an event happened; the bindings that match run their script as a proposal. The runtime (and the script engine under it) loads only when the
+  // project has an enabled binding for this trigger, so a project without bindings pays nothing.
+  wsBind(ev) {
+    if (!bindingsOf(this.project).some(b => b.enabled && b.trigger === ev.trigger)) return null;
+    return import('../workspace/logic/bindingsRuntime.js').then(m => m.fireEvent(this.wsApi(), ev)).catch(() => []);
+  },
+  // a keydown that is a bound key combination: swallowed here, the binding runs (WindowHost calls this before the shell keys). Returns true when it took the key.
+  wsBindKey(e) {
+    if (!(e.ctrlKey || e.altKey)) return false;
+    const combo = comboOf(e), hit = bindingsOf(this.project).some(b => b.enabled && b.trigger === 'key' && normCombo(b.arg) === combo);
+    if (!hit) return false;
+    e.preventDefault();
+    const ws = this.state.ws, win = ws && ws.focus && ws.wins[ws.focus];
+    this.wsBind({ trigger: 'key', key: combo, window: win ? win.id : '' });
+    return true;
   },
   wsKeyOf(idOrKey) {
     const ws = this.state.ws || D.emptyWs();
@@ -102,7 +121,7 @@ export const wsWindowActions = {
     const all = Object.keys(ws.wins).filter(k => ws.wins[k].id === idOrKey);
     return all.includes(ws.focus) ? ws.focus : all[all.length - 1] || null;
   },
-  wsClose(idOrKey) { const k = this.wsKeyOf(idOrKey); if (k) this.wsSet(ws => D.closeWin(ws, k)); },
+  wsClose(idOrKey) { const k = this.wsKeyOf(idOrKey); if (k) { const w = this.state.ws.wins[k]; this.wsSet(ws => D.closeWin(ws, k)); if (w) this.wsBind({ trigger: 'win_close', window: w.id }); } },
   // Window > Close all: the windows only. The edits live in the open project, so nothing is lost and no prompt is raised (wsGuard is for leaving the project).
   wsCloseAll() { this.wsSet(ws => Object.keys(ws.wins).reduce((w, k) => D.closeWin(w, k), ws)); },
   wsGroupOfKey(key) { const ws = this.state.ws; return ws && key ? D.groupOf(ws, key) : null; },
