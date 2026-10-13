@@ -603,3 +603,12 @@ JSX files: 0 new hard-coded literals were added by the parity run. `npm run test
 | `ws.scn.books_note` | Livros de produtividade e de custo unitário da lista Livros de referência (F48). Um livro ML é aplicado à versão aberta. Otim. e Pess.: os volumes vezes o fator de volume (a duração acompanha), depois o livro (normas ou tarifas de recursos), depois as tarifas vezes o fator de custo, depois as durações vezes o fator de duração, arredondadas à grade de dias. O trabalho concluído não muda. | existing row reworded by the parity run; long explanatory text, check meaning end to end |
 | `ws.scn.books_done` | Gerado: {opt} durações otimistas e {pes} pessimistas definidas, {ml} durações mais prováveis do livro ML, {rates} tarifas de recursos alteradas. | existing row reworded by the parity run |
 | `ws.f47.pv_rows` | {shown} de {of} atividades impressas | existing row reworded by the parity run |
+
+## Ten-locale drafts of the later parity UI rows (build-5, 2026-10-13)
+
+1643 `ws.*` rows added after the 286 above (every ws key that the parity UI waves added between commit a479b463 and 14dcbb85: import/export `ws.imx`, `ws.uia`, `ws.f09`, `ws.dist`, `ws.pbs`, `ws.tip`, `ws.rcs`, `ws.f01`, `ws.lic`, `ws.grant`, `ws.ed`, `ws.calc`, `ws.login`, `ws.per`, `ws.opts`, `ws.tree`, `ws.exp`, `ws.cap`, `ws.props`, `ws.gt` and smaller groups) existed only in en and id; they are now machine drafts in es, fr, pt, ru, zh-CN, ja, hi, ar, bn and ur.
+
+- Text: `app/src/i18n/<code>.js`, under the comment `build-5 (2026-10-13)` at the end of each file. Key list: appended to `app/scripts/i18n-parity-keys.json`, so `test:i18n-parity-rows` now guards 1929 rows (slots and glossary terms kept in all 12 locales).
+- They are not reviewed: no locale joins `REVIEWED`, and the A-03 screen (F50 Review translations) lists every one as Draft until a person accepts, edits or flags it. Reviewers: one native reader per locale, the same 1643 keys. The English source of each row is the `en` table.
+- Unit wording chosen by the drafts to check: working days (`wd`) as "j ouvrés" (fr), "du" (pt); French uses "Marge totale" and "Fin au plus tôt" in places where other locales keep Early/Late terms in English.
+- Keys added after commit 14dcbb85 by other agents are not covered.
