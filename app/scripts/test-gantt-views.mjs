@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PANELS, PANE_H, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } from '../src/workspace/logic/zoneEdit.js';
+import { phaseInfo, oldServerRefusal, targetOf } from '../src/workspace/logic/collab.js';
 import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, spiderPresetOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider } from '../src/workspace/logic/ganttPanes.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -101,6 +102,18 @@ console.log('G-05 2D zone editing');
   const w = read('workspace/windows/F72Window.jsx');
   ok(/f72-select/.test(w) && /f72-handle-/.test(w) && /f72-zone-undo/.test(w) && /f72-snap/.test(w) && /onZoneKey/.test(w), 'F72 2D tab carries the Select and edit tool, handles, snap, undo and keyboard');
   ok(/const editOk = !viewer && !!plan/.test(w) && /\{editOk && !draw && sz/.test(w), 'a viewer, or a project without a calculated plan, gets no handles and read-only X / Y / W / H');
+}
+
+console.log('G-06 phase comments');
+{
+  eq(phaseInfo({ all: ['drl', 'drc', 'pnd', 'trn'] }), { n: 4, ids: 'drl, drc, pnd, trn' }, 'a phase names its activities');
+  eq(phaseInfo({ all: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }), { n: 7, ids: 'a, b, c, d, e, f, ...' }, 'a long phase lists the first six and says there are more');
+  eq(phaseInfo(undefined), null, 'no phase, no line');
+  eq(targetOf('phase', 'DRN'), 'phase:DRN', 'the thread of a phase is the target phase:<WBS code>');
+  ok(oldServerRefusal('phase', 400, 'The target is schedule, activity:<id> or thread:<id>.'), 'an older server refusal of a phase target is recognised');
+  ok(!oldServerRefusal('phase', 400, 'The target is schedule, activity:<id>, phase:<code> or thread:<id>.') && !oldServerRefusal('activity', 400, 'The target is schedule, activity:<id> or thread:<id>.') && !oldServerRefusal('phase', 500, 'The target is x'), 'a current server, another target kind or another status is a plain error');
+  const w = read('workspace/windows/F74Team.jsx');
+  ok(/disabled=\{k === 'phase' && !phases\.length\}/.test(w) && /f74-com-foot/.test(w) && /oldServerRefusal/.test(w), 'Team: phase option off without a WBS, footer, older-server sentence');
 }
 
 console.log(n + ' checks');
