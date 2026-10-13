@@ -72,4 +72,36 @@ LG.endSession(); LG.endSession(); // the second one is a no-op
 eq([LG.getSession(), pings], [null, 3]);
 off(); LG.startSession('P1', null); eq(pings, 3); LG.endSession();
 
+// ---- server accounts (the switch next to the device gate): the server checks the password, the organisation's users decide the rights
+const calls = [];
+const fakeServer = (accepts, down) => async (url, o = {}) => {
+  calls.push(url + (o.body ? ' ' + o.body : ''));
+  const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
+  if (down) throw new TypeError('fetch failed');
+  if (url === '/api/auth/me') return reply(401, { error: 'Sign in first.' });
+  if (url === '/api/auth/login') { const b = JSON.parse(o.body); return b.password === accepts ? reply(200, { user: { email: b.email } }) : reply(401, { error: 'Wrong email or password.' }); }
+  if (url === '/api/auth/signout') return reply(200, { signedOut: true });
+  return reply(404, { error: 'Not found.' });
+};
+const sorg = { ...org, users: org.users.map(u => (u.id === 'u2' ? { ...u, email: 'Ben@Example.com' } : u)) };
+eq([LG.GATE_MODES, LG.cleanMode('server'), LG.cleanMode('x'), LG.cleanMode(undefined)], [['device', 'server'], 'server', 'device', 'device']); // default = the device gate
+eq(await LG.serverAvailable(fakeServer('pw')), true); // 401 with a JSON body = a server with accounts
+eq(await LG.serverAvailable(async () => ({ ok: true, status: 200, json: async () => { throw new Error('html'); } })), false); // a static host answers with HTML
+eq(await LG.serverAvailable(async () => { throw new TypeError('offline'); }), false);
+eq(await LG.serverAvailable(null), false);
+const fx = fakeServer('s3cret-pass');
+eq(await LG.signInServer(sorg, ' ben@example.COM ', 's3cret-pass', open, fx), { ok: true, user: sorg.users[1] }); // e-mail matched without case or spaces
+ok(calls.includes('/api/auth/login {"email":"ben@example.com","password":"s3cret-pass"}'), 'the server gets the normalised e-mail');
+eq((await LG.signInServer(sorg, 'ben@example.com', 'nope', open, fx)).code, 'spass');
+eq((await LG.signInServer(sorg, '', 'x', open, fx)).code, 'sempty'); eq((await LG.signInServer(sorg, 'ben@example.com', '', open, fx)).code, 'sempty');
+const down = await LG.signInServer(sorg, 'ben@example.com', 'x', open, fakeServer('x', true));
+eq([down.ok, down.code], [false, 'sdown']); ok(/fetch failed/.test(down.text), 'a server that cannot be reached says why');
+calls.length = 0;
+eq((await LG.signInServer(sorg, 'stranger@example.com', 's3cret-pass', open, fx)).code, 'snot'); // a real account that is not a user of this project
+ok(calls.some(c => c.startsWith('/api/auth/signout')), 'a refused account is signed out of the server again');
+calls.length = 0;
+eq(await LG.signInServer({ ...sorg, users: sorg.users.map(u => (u.id === 'u3' ? { ...u, email: 'chen@example.com' } : u)) }, 'chen@example.com', 's3cret-pass', shut, fx), { ok: false, code: 'noaccess', name: 'Chen Wei' }); // rights still decide
+ok(calls.some(c => c.startsWith('/api/auth/signout')), 'no access: signed out of the server too');
+eq((await LG.signIn(set.org, 'u2', 'correct horse', open)).ok, true); // the device gate is untouched
+
 console.log(`test-login-gate: ${n} checks passed`);
