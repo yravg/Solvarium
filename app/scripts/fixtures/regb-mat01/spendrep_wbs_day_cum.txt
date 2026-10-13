@@ -1,0 +1,4 @@
+Code	Name	_01_19_26_M	_01_19_26_Cost	_01_19_26_CostTotal	_01_19_26_DurSum	_01_19_26_WorkLoadSum	_01_19_26_VolSum	_01_19_26_R_WorkLoadSum	_01_20_26_M	_01_20_26_Cost	_01_20_26_CostTotal	_01_20_26_DurSum	_01_20_26_WorkLoadSum	_01_20_26_VolSum	_01_20_26_R_WorkLoadSum
+Project1	Project 1	80			8	8		8	160			16	16		16
+A	Act A	80			8	8	50	8	160			16	16	100	16
+R	Res R				8	8	50	8				16	16	100	16

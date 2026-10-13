@@ -1,0 +1,5 @@
+Code	Value	ObjType
+f_LinkKind	Mandatory	L
+f_LinkKind	Discretionary	L
+f_LinkKind	External	L
+f_LinkKind	Temporary	L
