@@ -17,8 +17,10 @@ export const PERF = {
     'src/views/tabs.lazy.js',           // Models, Team, Simulate, How it works, Drag Lab, Data, Validation, Dashboard tabs (React.lazy)
   ],
   // Latin UI fonts: 'self' = @font-face from the bundled CSS (no third-party request, font-display swap; QA-15),
-  // 'google' = the old render-blocking Google Fonts stylesheet in index.html.
-  uiFonts: 'self',
+  // 'google' = the old render-blocking Google Fonts stylesheet in index.html,
+  // 'system' = no web font: the stacks fall to system-ui / Segoe UI and Consolas, which is what the four-panel mock
+  // (docs/prds/four-panel-layout-mock.html) renders, since it names the two families and loads neither. Owner, 2026-10-10.
+  uiFonts: 'system',
   // Self-hosted faces preloaded by index.html (uiFonts 'self'); [] = let the CSS discover them.
   preloadFonts: [],
   // Vite's modulepreload polyfill (a few hundred bytes in the entry). Chrome / Edge / Firefox / Safari 17+ preload natively.
@@ -61,6 +63,7 @@ export const perfHtml = (single) => ({
     // the edition marker scripts/build-singlefile.mjs checks: only the one-entry edition can be inlined into one file
     html = html.replace('<!--sm-fonts-->', '<meta name="sm-edition" content="' + (single ? 'single' : 'web') + '" />\n  <!--sm-fonts-->');
     if (PERF.uiFonts === 'google') return html.replace('<!--sm-fonts-->', '<link rel="preconnect" href="https://fonts.googleapis.com" />\n  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />\n  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />');
+    if (PERF.uiFonts === 'system') return html.replace('<!--sm-fonts-->', '');
     // 'self': the @font-face rules inline (no request before first paint) and a preload of the two faces the first screen draws
     const css = readFileSync(here('public/fonts/fonts.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').trim();
     const pre = PERF.preloadFonts.map(f => `<link rel="preload" href="/fonts/${f}" as="font" type="font/woff2" crossorigin />`).join('\n  ');
