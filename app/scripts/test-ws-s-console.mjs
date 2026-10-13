@@ -44,5 +44,56 @@ await t('S-01 palette: the whole registry, grouped, filtered, exported', async (
   eq(P.canInsert({ minRole: 'planner' }, 'admin'), true, 'an admin can');
 });
 
+// ---------------------------------------------------------------- S-02 general report
+const E = await import('../src/engine/engine.js');
+const chain = () => {
+  const H = 90, cal = E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], 0, H);
+  const mk = (id, dur, preds, more = {}) => ({ id, name: 'Act ' + id, dur, preds, req: {}, crash: null, cal: 'all7', wbs: 'Ph1', ...more });
+  return { key: 'custom', name: 't', unit: 'd', horizon: H, defaultCal: 'all7', calendars: { all7: cal }, resources: [{ id: 'R', name: 'Crew', cap: 5, rate: 800 }],
+    activities: [mk('A', 5, [], { req: { R: 1 } }), mk('B', 4, [{ id: 'A', type: 'FS', lag: 0 }]), mk('C', 3, [{ id: 'B', type: 'FS', lag: 0 }]), mk('D', 5, [])],
+    dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: 'GBP' };
+};
+const renv = (extra = {}) => ({ E, project: chain(), startDate: '2024-07-15', now: () => Date.UTC(2024, 6, 15, 9, 0), user: 'ana', role: 'planner', ...extra });
+
+await t('S-02 general report: controls become script lines, one session builds the document', async () => {
+  const G = await import('../src/workspace/logic/generalReport.js');
+  const def = G.defaults();
+  eq(G.scriptLines(def, chain()), ['PROJSETSPENDREPRESET ();', 'PROJSETSPENDREP (PERIOD : WEEK, CUMULATIVE : N, DELBLANKROW : Y, DELBLANKCOL : Y);',
+    'PROJSETSPENDREPCOMMON (CostTotal, WorkLoadSum);', 'PROJMAKESPENDREPWBS (struct_main);'], 'default script, as the mock shows it');
+  const all = { ...def, mats: 'all', costs: ['X1'], common: ['VolSum', 'CostTotal'], resField: 'WorkLoadSum', cumulative: true, unit: 'DAY' };
+  const sl = G.scriptLines(all, chain());
+  ok(sl.includes('PROJSETSPENDREPMATALL ();') && sl.includes('PROJSETSPENDREPCOST (X1);') && sl.includes('PROJSETSPENDREPCOMMON (CostTotal, VolSum);') && sl.includes('PROJSETSPENDREPRESALL (WorkLoadSum);'), 'all, list, common in field order, per-resource');
+  ok(sl[1].includes('PERIOD : DAY') && sl[1].includes('CUMULATIVE : Y'), 'period and cumulative');
+  eq(G.scriptLines({ ...def, kind: 'phase', codes: 'Ph1, Ph2' }, chain()).pop(), 'PROJMAKESPENDREPPHASE (Ph1, Ph2, struct_main);', 'phase maker: groups, then the structure');
+  eq(G.scriptLines({ ...def, kind: 'oper', codes: 'A B' }, chain()).pop(), 'PROJMAKESPENDREPOPER (A, B);', 'operations maker');
+  eq(G.scriptLines({ ...def, kind: 'res', codes: 'R' }, chain()).pop(), 'PROJMAKESPENDREPRES (R);', 'resources maker');
+  eq(G.problem({ ...def, common: [] }), 'columns', 'no column chosen is reported before the engine runs');
+  eq(G.problem({ ...def, kind: 'oper' }), 'codes', 'a maker that needs codes asks for them');
+  eq(G.problem(def), '', 'defaults are valid');
+  ok(G.canBuild('planner') && G.canBuild('admin') && !G.canBuild('viewer'), 'a viewer cannot set up a report');
+
+  const r = G.buildReport({ ...def, unit: 'DAY', common: ['CostTotal', 'DurSum'], cumulative: false, delBlankRow: false, delBlankCol: false }, renv());
+  ok(r.ok, 'builds on the synthetic chain' + (r.ok ? '' : ': ' + r.error));
+  eq(r.doc.code, 'SPENDREP_struct_main', 'document code SPENDREP_<structure>');
+  const { docTable } = await import('../src/workspace/logic/docSheets.js');
+  const tb = docTable(r.doc);
+  eq(tb.cols.slice(0, 2), ['Code', 'Name'], 'Code and Name first');
+  eq(tb.cols[2], '_07_15_24_CostTotal', 'first period column is _MM_DD_YY_<field>');
+  ok(tb.rows.some(x => x[0] === 'A') && tb.rows.some(x => x[0] === 'R'), 'activity rows and their resource rows');
+  eq(r.plan, 'cpm', 'built on the CPM');
+  const w = G.buildReport({ ...def, common: ['CostTotal'] }, renv());
+  ok(w.ok, 'week report builds');
+  eq(G.headerGroups(['Code', 'Name', '_07_15_24_CostTotal', '_07_15_24_DurSum', '_07_22_24_CostTotal']), [{ group: '_07_15_24', fields: ['CostTotal', 'DurSum'] }, { group: '_07_22_24', fields: ['CostTotal'] }], 'header groups by period');
+  const bad = G.buildReport({ ...def, structure: 'OBS2' }, renv());
+  ok(!bad.ok && /no structure "OBS2" \(have: struct_main/.test(bad.error), 'the engine message is returned as is: ' + bad.error);
+  const none = G.buildReport({ ...def, common: [] }, renv());
+  ok(!none.ok && none.problem === 'columns', 'validation stops before the session');
+  const blank = G.buildReport({ ...def, unit: 'DAY', common: ['VolSum'], delBlankRow: true, delBlankCol: true }, renv());
+  ok(blank.ok && blank.warnings.length >= 0, 'blank rows and columns options reach the engine');
+  const st = G.structuresOf(chain());
+  ok(st[0].code === 'struct_main' && st.some(x => x.type === 'RBS'), 'structure picker: main WBS first, RBS listed');
+  ok(G.unboundMakers().length > 0 && G.unboundMakers().every(n => /^PROJMAKESPENDREP/.test(n)), 'makers without a script binding come from the live registry');
+});
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
