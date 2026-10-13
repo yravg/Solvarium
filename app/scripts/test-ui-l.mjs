@@ -11,6 +11,7 @@ import sb from '../src/i18n/ws/c04sb.js';
 import { incrementalOf, createCalcState, indicatorModel } from '../src/workspace/logic/calcState.js';
 import { normalizeProps } from '../src/workspace/logic/projectProps.js';
 import { solveFrom } from '../src/state/commit.js';
+import { dgResultModel } from '../src/workspace/logic/dgResult.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -77,6 +78,23 @@ await t('L-10 warning -> destination', () => {
   eq(warnTarget({ rule: 'overload', res: 'NOPE', ids: [] }, P).gone, true, 'a resource deleted since the run: gone');
 });
 await t('L-10 i18n', () => i18n(['ws.calc.dest_gantt', 'ws.calc.dest_gantt_n', 'ws.calc.dest_f17', 'ws.calc.dest_f01', 'ws.calc.dest_f18', 'ws.calc.ty_resource', 'ws.calc.ty_activity', 'ws.calc.ty_activities', 'ws.calc.ty_assignment', 'ws.calc.ty_project', 'ws.calc.selected', 'ws.calc.gone', 'ws.calc.recalc_first', 'ws.calc.warn_hint', 'ws.calc.warn_cap'], 'L-10'));
+
+await t('L-05 result model: KPI row, rows, ALAP late dates, floats off, negative float', () => {
+  const p = proj(), base = E.solveCPM(p);
+  eq(dgResultModel({ project: p, cpm: { ok: false } }), null, 'no CPM: no model (the panel shows its empty state)');
+  const m = dgResultModel({ project: p, cpm: base, dg: null, drag: E.computeDragTable(p, {}) });
+  eq([m.mode, m.target, m.finish, m.margin, m.critical, m.total, m.bold, m.floatsOff], [{ backward: false, alap: false }, null, 2, null, 2, 3, 'early', false], 'forward ASAP: no target, finish = last day of A,C (day 2), A and C critical, early dates bold');
+  eq(m.rows.map(r => [r.id, r.dur, r.es, r.ef, r.ls, r.lf, r.tf, r.drag, r.critical]), [['A', 2, 0, 1, 0, 1, 0, 2, true], ['B', 1, 0, 0, 2, 2, 2, null, false], ['C', 1, 2, 2, 2, 2, 0, 1, true]], 'rows: dates in last-day terms, float, drag only where it removes time');
+  const f = dgResultModel({ project: p, cpm: base, drag: E.computeDragTable(p, {}), floats: false });
+  eq([f.floatsOff, f.rows.every(r => r.tf === null && r.drag === null), f.rows[0].ef], [true, true, 1], 'floats off: float and drag blank, dates stay');
+  const bw = proj({ direction: 'backward', targetFinish: '2024-01-06T23:59' }), dg = dayGridPlan(bw, START);
+  const b = dgResultModel({ project: bw, cpm: E.solveCPM(bw), dg, drag: E.computeDragTable(bw, {}) });
+  eq([b.mode, b.bold, b.target, b.margin], [{ backward: true, alap: false }, 'late', 6, 6 - b.finish - 1], 'backward with a target: late dates bold, margin = target - calculated finish');
+  const tight = proj({ direction: 'backward', targetFinish: '2024-01-02T23:59' }), dt = dayGridPlan(tight, START);
+  const n = dgResultModel({ project: tight, cpm: E.solveCPM(tight), dg: dt, drag: null });
+  ok(n.negative.length >= 1 && n.negative.every(r => r.tf < 0) && n.margin < 0, 'a target before the finish: negative float rows and a negative margin (' + JSON.stringify(n.negative.map(r => [r.id, r.tf])) + ')');
+});
+await t('L-05 i18n', () => i18n(['ws.calc.dg_title', 'ws.calc.dg_mode', 'ws.calc.dg_target', 'ws.calc.dg_finish', 'ws.calc.dg_margin', 'ws.calc.dg_critical', 'ws.calc.dg_critical_n', 'ws.calc.dg_tab_act', 'ws.calc.dg_tab_sum', 'ws.calc.dg_tab_warn', 'ws.calc.dg_act_hd_late', 'ws.calc.dg_act_hd_early', 'ws.calc.dg_c_id', 'ws.calc.dg_c_act', 'ws.calc.dg_c_dur', 'ws.calc.dg_c_es', 'ws.calc.dg_c_ef', 'ws.calc.dg_c_ls', 'ws.calc.dg_c_lf', 'ws.calc.dg_c_tf', 'ws.calc.dg_c_drag', 'ws.calc.dg_c_crit', 'ws.calc.dg_crit', 'ws.calc.dg_notcrit', 'ws.calc.dg_wd', 'ws.calc.dg_behind', 'ws.calc.dg_floats_off', 'ws.calc.dg_empty', 'ws.calc.dg_foot', 'ws.calc.dg_neg_none', 'ws.calc.dg_sum_act', 'ws.calc.dg_sum_neg', 'ws.calc.dg_sum_drag', 'ws.calc.dg_cap', 'ws.calc.dg_mode_text'], 'L-05'));
 
 await t('L-12 incremental option: default on, off only when stored false, and what an edit solve uses', () => {
   eq([incrementalOf(proj()), incrementalOf(proj({})), incrementalOf({ ext: { F23: { incremental: false } } }), incrementalOf({ ext: { F23: { incremental: true } } })], [true, true, false, true], 'incrementalOf: on unless ext.F23.incremental === false');

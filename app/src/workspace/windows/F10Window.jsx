@@ -2,6 +2,7 @@
 // history and the calculation stamp. Live on the plan on screen (calcCommands.evaluate) and on the runs the commands record (calcReport.createRunLog).
 import React from 'react';
 import { evaluate, runCommandAsync } from '../logic/calcCommands.js';
+import F10DgResult from './F10DgResult.jsx';
 import { warnTarget } from '../logic/warnTarget.js';
 import { createRunLog, runDelta, resolvedItems } from '../logic/calcReport.js';
 import { normalizeCalcOptions, normalizeRcsOptions } from '../logic/calcOptions.js';
@@ -119,6 +120,7 @@ export default function F10Window({ api }) {
       <div className="c4-body">
         {aborted ? <Sec kind="bad" testid="f10-noschedule"><b>{good ? t('ws.calc.no_schedule', { n: good.n }) : t('ws.calc.no_schedule_first')}</b></Sec>
           : abortRows.length ? <Sec kind="bad" testid="f10-noschedule"><b>{t('ws.calc.blocked')}</b></Sec> : null}
+        <F10DgResult api={api} last={last} aborted={aborted || abortRows.length > 0} />
         <Sec title={<>{t('ws.calc.aborts')} <Chip kind={abortRows.length ? 'bad' : 'good'}>{abortRows.length}</Chip></>} kind={abortRows.length ? 'bad' : null} testid="f10-aborts">
           {abortRows.length ? abortRows.filter(a => a.rule !== 'linkCycle').map(a => (
             <div className="c4-row" key={a.key} data-testid={'f10-abort-' + a.rule}>
