@@ -219,6 +219,7 @@ export function spiderFloatSet(net, base, inc = null) {
     // Academy 23.08 writes f_Critical=1 for a critical hammock but leaves f_CritType blank; Spider v26.10 leaves both blank (probe CPM22 cpm vs v26_cpm; CPM50 is Academy only).
     // net.options.hammockCritical = false is the v26 reading, opt-in (the edition is in neither a .sprj nor an export we read). ASSUMED from the one v26 hammock probe.
     row.critType = row.critical && !isHam ? (row.tf < 0 ? 'M' : 'P') : null; // M: critical through a deadline (an NLT / FinDir that cannot be met: negative float), P: critical through the logic
+    // ASSUMED (SCH-003, parity/w4-dgrid): a float of exactly 0 under a binding NLT stays P (CPM20_FNL and CPM48 are both below 0; no probe or document states the 0 case); pinned in test-sch003-nlt.
     // calendar days
     row.numDays = isMs ? 0 : workDays(ec, ES[i], EF[i]);
     row.reservNumDays = row.tf > 0 ? workDays(ec, ES[i], LS[i]) : 0;

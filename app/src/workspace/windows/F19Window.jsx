@@ -2,7 +2,8 @@
 // Spider, P6) with where they differ, the RCS page (the AIRL search settings and the Spider RSC field) and the imported P6 SCHEDOPTIONS. Options the
 // engines do not have are shown and marked, never faked. The record is saved on the project (api.setExt('F19')) and so with every version.
 import React from 'react';
-import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, p6Options, p6WhatIf } from '../logic/calcOptions.js';
+import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, RESTORE_MODES, p6Options, p6WhatIf } from '../logic/calcOptions.js';
+import { dayGridPlan } from '../logic/dayGridCalc.js';
 import { mostLikelyOf } from '../logic/switches.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
@@ -39,7 +40,7 @@ export default function F19Window({ api, props, close }) {
   const set = (patch) => setD(x => ({ ...x, ...patch }));
   const setR = (patch) => setD(x => ({ ...x, rcs: { ...x.rcs, ...patch } }));
   const dirty = JSON.stringify(normalizeCalcOptions(d)) !== JSON.stringify(saved) || !sameRcs(d.rcs, liveRcs(app)) || (!!savedRcs && !sameRcs(d.rcs, savedRcs));
-  const profile = app.calcProfile ? app.calcProfile() : 'day', spider = profile === 'spider';
+  const profile = app.calcProfile ? app.calcProfile() : 'day', spider = profile === 'spider', p6prof = profile === 'p6';
   const avail = app.calcAvail ? app.calcAvail() : { spider: false, xer: false };
   const xer = app._custom && app.project && app.project.key === 'custom' ? app._custom.xer : null;
   const day0 = app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15);
@@ -67,8 +68,10 @@ export default function F19Window({ api, props, close }) {
   const lastTxt = (r) => (r ? (r.status === 'ok' ? (r.finishText || '') + (r.finishWd != null ? ' · ' + r.finishWd + ' wd' : '') : r.status) : '—');
   const no = (k, v) => { const s = CALC_SUPPORT[k]; const x = typeof s === 'string' ? s : s[v]; return x === 'no'; };
   const tag = (k, v) => { const s = CALC_SUPPORT[k]; const x = typeof s === 'string' ? s : s[v]; return x === 'no' ? t('ws.c4.not_in_engine') : x === 'same' ? t('ws.c4.same_here') : x === 'always' ? t('ws.c4.always') : ''; };
-  const targetField = d.direction === 'backward' && spider ? <label className="c4-field" style={{ marginTop: 6 }}>{t('ws.opts.target')}<input type="datetime-local" value={d.targetFinish || ''} onChange={(e) => set({ targetFinish: e.target.value || null })} data-testid="f19-target" /><span className="c4-note">{t('ws.opts.target_note')}</span></label> : null;
+  const targetField = d.direction === 'backward' && !p6prof ? <label className="c4-field" style={{ marginTop: 6 }}>{t('ws.opts.target')}<input type="datetime-local" value={d.targetFinish || ''} onChange={(e) => set({ targetFinish: e.target.value || null })} data-testid="f19-target" /><span className="c4-note">{t(spider ? 'ws.opts.target_note' : 'ws.opts.target_note_day')}</span></label> : null;
   const levelled = !!app.leveled;
+  const dg = profile === 'day' ? dayGridPlan(app.project, app.state.startDate) : null; // the SAVED record's placed dates (Apply first)
+  const dgResult = dg ? <DgResult dg={dg} t={t} fmt={(day) => app.fmtDate(day)} stale={dirty} /> : null;
   const flowOn = { validate: 1, durations: 1, forward: 1, backward: 1, hammocks: profile === 'spider' ? 1 : 0, floats: 1, level: levelled ? 1 : 0, peaks: d.chainPeaks ? 1 : 0, costs: d.chainCosts ? 1 : 0 };
   const cmdCard = (cmd, key, label, sub, lastRun) => (
     <div className="c4-sec" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -122,12 +125,13 @@ export default function F19Window({ api, props, close }) {
               <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.s_note')}</div>
             </Sec>
             <Sec title={t('ws.opts.direction')}>
-              <Radio value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} testid="f19-cpm-dir" />
+              <Radio value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-cpm-dir" />
               <div style={{ height: 6 }} />
-              <Radio value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} />
+              <Radio value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-asap" />
               {targetField}
             </Sec>
           </div>
+          {dgResult}
           <Sec title={t('ws.opts.chain')}>
             <Check checked={d.chainPeaks} onChange={(v) => set({ chainPeaks: v })} label={t('ws.opts.chain_peaks')} sub="Ctrl+F8" testid="f19-cpm-chain-peaks" />
             <Check checked={d.chainCosts} onChange={(v) => set({ chainCosts: v })} label={t('ws.opts.chain_costs')} sub="F8" testid="f19-cpm-chain-costs" />
@@ -194,15 +198,17 @@ export default function F19Window({ api, props, close }) {
               <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.s_note')}</div>
             </Sec>
           </div>
+          {dgResult}
           <div className="c4-grid">
             <Sec title={t('ws.opts.direction')}>
-              <Radio value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} testid="f19-dir" />
+              <Radio value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-dir" />
               <div style={{ height: 6 }} />
-              <Radio value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} />
+              <Radio value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-asap" />
               {targetField}
             </Sec>
             <Sec title={t('ws.opts.restore')}>
-              <Radio value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} options={[{ v: 'none', label: t('ws.opts.r_none') }, { v: 'inProgress', label: t('ws.opts.r_prog'), no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} />
+              <Radio value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} options={RESTORE_MODES.map(m => ({ v: m.v, label: t(m.key) }))} testid="f19-restore" />
+              <div className="c4-note" style={{ marginTop: 4 }} data-testid="f19-restore-note">{t(spider ? 'ws.opts.restore_note' : 'ws.opts.restore_note_day')}</div>
               <Check off={!spider} checked={d.adjustDurations} onChange={(v) => set({ adjustDurations: v })} label={t('ws.opts.adjust')} sub={spider ? t('ws.opts.adjust_sub') : t('ws.opts.spider_only')} testid="f19-adjust" />
               <Check off={!spider} checked={d.cancelAdjust} onChange={(v) => set({ cancelAdjust: v })} label={t('ws.opts.cancel_adjust')} sub={spider ? t('ws.opts.cancel_adjust_sub') : t('ws.opts.spider_only')} testid="f19-cancel-adjust" />
               <Check checked={d.mostLikely} onChange={(v) => set({ mostLikely: v })} label={t('ws.opts.most_likely')} sub={t('ws.opts.most_likely_sub')} testid="f19-most-likely" />
@@ -300,5 +306,23 @@ export default function F19Window({ api, props, close }) {
         {busy ? <div className="c4-toast" data-testid="f19-toast"><span>{t('ws.c4.calculating', { what: t('ws.c4.what_' + (busy.cmd || 'level')) })} {busy.done != null ? busy.done + ' / ' + busy.total : ''}</span><div style={{ width: 120 }}><Bar pct={busy.pct} /></div><Btn onClick={() => busy.cancel()}>{t('ws.c4.cancel')}</Btn></div> : null}
       </div>
     </div>
+  );
+}
+
+
+// SCH-002 on the day grid: the placed dates the Gantt shows (backward from a target finish, ALAP), one row per activity and the virtual 00Fin row. Floats are the ASAP network's, or against the target when one is set.
+function DgResult({ dg, t, fmt, stale }) {
+  const { rows, fin, opts } = dg;
+  return (
+    <Sec title={t('ws.opts.dg_title')} testid="f19-dg">
+      <div className="c4-note" data-testid="f19-dg-head">{t(opts.direction === 'backward' ? 'ws.opts.dg_head_bwd' : 'ws.opts.dg_head_alap', { fin: fmt(Math.max(0, fin.S - 1)), n: rows.length })}{stale ? ' · ' + t('ws.opts.dg_stale') : ''}</div>
+      <div style={{ maxHeight: 230, overflow: 'auto', marginTop: 6 }}>
+        <table className="c4-tbl" data-testid="f19-dg-table"><thead><tr><th>{t('ws.opts.dg_act')}</th><th>{t('ws.opts.dg_asap')}</th><th>{t('ws.opts.dg_start')}</th><th>{t('ws.opts.dg_fin')}</th><th>{t('ws.opts.dg_float')}</th><th>{t('ws.opts.dg_delay')}</th></tr></thead>
+          <tbody>
+            {rows.map(r => <tr key={r.id} data-testid={'f19-dg-row-' + r.id}><td><b>{r.id}</b> {r.name}</td><td>{fmt(r.asapS)}</td><td>{fmt(r.S)}</td><td>{fmt(r.F > r.S ? r.F - 1 : r.F)}</td><td>{r.tf}</td><td data-testid={'f19-dg-delay-' + r.id}>{r.text}</td></tr>)}
+            <tr data-testid="f19-dg-row-00Fin"><td><b>00Fin</b></td><td>{fmt(Math.max(0, fin.asapS - 1))}</td><td>{fmt(Math.max(0, fin.S - 1))}</td><td>{fmt(Math.max(0, fin.S - 1))}</td><td /><td data-testid="f19-dg-delay-00Fin">{fin.text}</td></tr>
+          </tbody></table>
+      </div>
+    </Sec>
   );
 }
