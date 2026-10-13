@@ -30,7 +30,7 @@ import { evaCompute } from './eva.js';
 import { setUserField, setRole, ROLES as USER_ROLES } from './access.js';
 import { analyseProject } from './financeCommands.js';
 import { percentiles, probBy } from '../../analysis/risk/sensitivity.js';
-import { viewDef, rawTable, rawCell, rawCount } from './tableViews.js';
+import { viewDef, rawTable, rawCell, rawCount, rawEditable, editRawCell } from './tableViews.js';
 
 export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials', 'materialSets', 'users', 'project', 'teams'];
 // T-01: the other views of the catalogue pane (tableViews.js) are raw: parked Spider tables shown read-only from the import carry, so they have no saved layout of their own
@@ -323,9 +323,9 @@ export function catalog(view, project, ctx = {}) {
   const def = viewDef(view);
   if (def && def.state === 'raw') { // T-01: a parked table: every column of the carried rows as read, text or number, never editable
     const t = rawTable(project, def.key); if (!t) return [];
-    const sample = t.rows.slice(0, 200);
+    const sample = t.rows.slice(0, 200), ed = rawEditable(def.id, ctx.rawEdit, project, def.key); // ext.F09.rawEdit is the switch: 'ro' (default) keeps every column read-only
     return t.fields.map((f, i) => { const vals = sample.map(r => r.c[f]).filter(v => v != null && v !== '');
-      return F('c.' + f, f, f, 'primary', 'text', { w: Math.min(220, Math.max(64, f.length * 8 + 24)), frozen: i === 0, why: 'raw_ro', exact: true, num: !!vals.length && vals.every(v => typeof rawCell(v) === 'number'), get: (r) => rawCell(r.c[f]) }); });
+      return F('c.' + f, f, f, 'primary', 'text', { w: Math.min(220, Math.max(64, f.length * 8 + 24)), frozen: i === 0, editable: ed.ok, why: ed.ok ? undefined : ed.why, exact: true, num: !!vals.length && vals.every(v => typeof rawCell(v) === 'number'), get: (r) => rawCell(r.c[f]) }); });
   }
   return [];
 }
@@ -498,6 +498,7 @@ export function editCell(view, project, rowId, key, text, ctx = {}) {
   if (COST_VIEWS.includes(view)) return editCostRow(view, project, rowId, key, t, ctx);
   if (view === 'users') return editUserRow(project, rowId, key, t, ctx);
   if (view === 'teams') return key === 'team' ? editTeamRow(project, rowId, t) : fail('Teams edits only the team name');
+  { const def = viewDef(view); if (def && def.state === 'raw') return editRawCell(project, view, rowId, key, t, ctx.rawEdit); }
   return fail('This table is read-only');
 }
 
