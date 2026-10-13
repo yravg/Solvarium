@@ -100,7 +100,7 @@ export default async function f28(h) {
   ok(/Cmd/.test(await pg.innerText(T('f28-pc-Ctrl+S'))) && /Ctrl to Cmd/.test(await pg.innerText(T('f28-mac-note'))), 'macOS shows Cmd');
   await pg.click(T('f28-plat-win'));
   await pg.click(T('f28-tab-registry'));
-  ok(Number(await pg.innerText(T('f28-cov-handled'))) >= 70 && Number(await pg.innerText(T('f28-cov-na'))) >= 3 && await pg.locator(T('f28-doc-api')).count() === 1, 'registry coverage and the data structure / API page');
+  ok(Number(await pg.innerText(T('f28-cov-handled'))) >= 70 && Number(await pg.innerText(T('f28-cov-na'))) >= 2 && await pg.locator(T('f28-doc-api')).count() === 1, 'registry coverage and the data structure / API page');
   await h.shot('f28-registry');
   await pg.click(T('ws-close-F28')).catch(() => {});
   await pg.waitForTimeout(100);
@@ -123,7 +123,7 @@ export default async function f28(h) {
   await pg.keyboard.press('Escape'); // Alt+2 is also the rail's slot-2 key (U03): its flyout opens beside the Gantt's own expand
   await app(() => window.__wsApp.setState(s => ({ gantt: { ...s.gantt, expandLevel: null, collapsed: {} } })));
   await pg.keyboard.press('F4');
-  await pg.waitForFunction(() => /import-from-text/.test(document.body.innerText));
-  ok(true, 'a Spider key that is not available says why (F4)');
+  await pg.waitForSelector(T('f13t'), { timeout: 30000 });
+  ok(true, 'F4 opens the Import from text dialog (A-04)'); await app(() => window.__wsApp.wsClose('F13'));
   ok(before === await h.makespan(), 'navigation keys leave the schedule alone');
 }

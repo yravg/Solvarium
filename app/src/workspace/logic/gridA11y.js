@@ -1,0 +1,63 @@
+// A-02 (F09 Table): what a screen reader announces for a cell and a column, the ARIA indexes of a windowed grid, and the cursor keys of the grid
+// (arrows, Home / End, Ctrl+Home / Ctrl+End, PageUp / PageDown). Pure: no React, no DOM. F09Window.jsx renders what these functions return.
+//
+// Indexes: the header is row 1 and the row-number gutter is column 1, so the first data cell is aria-rowindex 2 / aria-colindex 2 whatever part of the
+// windowed table is in the DOM. The spoken "row 3 of 36" counts data rows only (the header is not a row of data).
+// ASSUMED: Tab stays cell to cell (Spider and spreadsheet habit); F6 (the shell's next-view key) is the advised way out (WCAG 2.1.2), named in the grid's description.
+
+export const rowIndex = (r) => r + 2;
+export const colIndex = (c) => c + 2;
+/** aria-rowcount / aria-colcount: the data rows plus the header, the columns plus the gutter. */
+export const rowCount = (nRows) => nRows + 1;
+export const colCount = (nCols) => nCols + 1;
+
+/**
+ * The cell the cursor lands on after a key, or null when the key is not a cursor key. pos = { r, c }, size = { rows, cols, page }
+ * (page = rows per screen). Moves stop at the edges; Tab is the same as the horizontal arrows (ASSUMED above).
+ */
+export function moveCursor(key, pos, size, ctl = false, shift = false) {
+  const last = { r: Math.max(0, size.rows - 1), c: Math.max(0, size.cols - 1) }, page = Math.max(1, (size.page | 0) - 1);
+  const clamp = (r, c) => ({ r: Math.max(0, Math.min(last.r, r)), c: Math.max(0, Math.min(last.c, c)) });
+  switch (key) {
+    case 'ArrowDown': return clamp(pos.r + 1, pos.c);
+    case 'ArrowUp': return clamp(pos.r - 1, pos.c);
+    case 'ArrowRight': return clamp(pos.r, pos.c + 1);
+    case 'ArrowLeft': return clamp(pos.r, pos.c - 1);
+    case 'Tab': return clamp(pos.r, pos.c + (shift ? -1 : 1));
+    case 'Home': return ctl ? clamp(0, 0) : clamp(pos.r, 0);
+    case 'End': return ctl ? clamp(last.r, last.c) : clamp(pos.r, last.c);
+    case 'PageDown': return clamp(pos.r + page, pos.c);
+    case 'PageUp': return clamp(pos.r - page, pos.c);
+    default: return null;
+  }
+}
+
+/** The unit as a spoken word: the engine's 'wd' / 'd' / 'h' (anything else is spoken as it is written). */
+export function unitWord(t, unit) {
+  return unit === 'wd' ? t('ws.uia.a2_unit_wd') : unit === 'd' ? t('ws.uia.a2_unit_d') : unit === 'h' ? t('ws.uia.a2_unit_h') : (unit || '');
+}
+
+/**
+ * The accessible name of a data cell: "Duration, 8 working days, 1.2.1 Excavate pile caps, row 3 of 36, editable, critical".
+ * o = { field, text, unit, row (label of the row: id and name), r (0-based), n (rows), editable, ro (viewer), critical }.
+ */
+export function cellName(t, o) {
+  const value = (o.text === '' || o.text == null) ? t('ws.uia.a2_empty_value') : o.text + (o.unit ? ' ' + unitWord(t, o.unit) : '');
+  const state = o.ro ? t('ws.uia.a2_readonly') : o.editable ? t('ws.uia.a2_editable') : t('ws.uia.a2_calculated');
+  return [o.field, value, o.row, t('ws.uia.a2_row_of', { r: o.r + 1, n: o.n }), state, o.critical ? t('ws.uia.a2_critical') : ''].filter(Boolean).join(', ');
+}
+
+/** aria-sort value of a column: 'ascending' | 'descending' | 'none'. dir = the sort direction of the column ('asc' | 'desc') or falsy. */
+export const ariaSort = (dir) => (dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none');
+
+/** "Start, column 5 of 8, sorted ascending" (c = 0-based data column; the gutter is column 1 of the count). */
+export function headerName(t, o) {
+  const s = o.dir === 'asc' ? t('ws.uia.a2_sorted_asc') : o.dir === 'desc' ? t('ws.uia.a2_sorted_desc') : '';
+  return [t('ws.uia.a2_col_of', { name: o.name, c: colIndex(o.c), n: colCount(o.cols) }), s].filter(Boolean).join(', ');
+}
+
+/** The label of a row for a cell name: the id and the name, once when they are the same. */
+export const rowLabel = (row) => { const id = row && row.id != null ? String(row.id) : '', nm = row && row.name != null ? String(row.name) : ''; return !nm || nm === id ? id : (id ? id + ' ' : '') + nm; };
+
+/** The columns whose cells are row headers: a cell reads together with its activity. */
+export const isRowHeaderKey = (key) => key === 'id' || key === 'name';

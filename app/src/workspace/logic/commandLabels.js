@@ -19,6 +19,7 @@ export const CMD_LABELS = {
   'print-preview': ['Print preview (Reports)', 'Pratinjau cetak (Laporan)'],
   'import-text': ['Import from text', 'Impor dari teks'],
   'exit': ['Exit', 'Keluar'],
+  'close-project': ['Close project', 'Tutup proyek'],
   'lang-en': ['Interface language: English', 'Bahasa antarmuka: Inggris'],
   'lang-ru': ['Interface language: Russian', 'Bahasa antarmuka: Rusia'],
   'lang-id': ['Interface language: Bahasa Indonesia', 'Bahasa antarmuka: Bahasa Indonesia'],

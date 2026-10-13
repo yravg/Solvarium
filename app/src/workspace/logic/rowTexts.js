@@ -37,7 +37,6 @@ export const ROW_REASON = {
 };
 
 export const NA_TEXT = {
-  'import-text': ['There is no import-from-text dialog; Import schedule file reads .xer, .xml, .xlsx, .json and .sm.', 'Tidak ada dialog impor dari teks; Impor berkas jadwal membaca .xer, .xml, .xlsx, .json dan .sm.'],
   'exit': ['A web app has no Exit; close the browser tab.', 'Aplikasi web tidak punya Keluar; tutup tab browser.'],
   'wbs-level-sel': ['Expand-to-level applies to the whole WBS; a per-phase level is not available.', 'Buka-sampai-tingkat berlaku untuk seluruh WBS; tingkat per fase belum ada.'],
 };

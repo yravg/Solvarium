@@ -34,8 +34,8 @@ export function darkFilter(hex) {
 export const THEMES = ['light', 'dark', 'system'];
 export const normTheme = (v) => (THEMES.includes(v) ? v : 'light');
 // the elements that are dark in every theme: filtered twice, so they keep the dark chrome (header row, menus, toast)
-const CHROME = '.gtop .gt-row, .pop, .export-menu, .import-panel, .toast, .btn.ink, .pill.on, .seg .pill.on';
-const NESTED = '.gtop .gt-row .pop, .gtop .gt-row .export-menu, .gtop .gt-row .import-panel, .gtop .gt-row .btn.ink, .gtop .gt-row .pill.on';
+export const CHROME = '.gtop .gt-row, .pop, .export-menu, .import-panel, .toast, .btn.ink, .pill.on, .seg .pill.on';
+export const NESTED = '.gtop .gt-row .pop, .gtop .gt-row .export-menu, .gtop .gt-row .import-panel, .gtop .gt-row .btn.ink, .gtop .gt-row .pill.on';
 export const FILTER = 'invert(1) hue-rotate(180deg)';
 const DARK = 'html { filter: ' + FILTER + '; background: #fff; }\n' + CHROME + ' { filter: ' + FILTER + '; }\n' + NESTED + ' { filter: none; }\nimg, video { filter: ' + FILTER + '; }';
 /** The CSS of a theme: '' for light; the filter for dark; the same inside prefers-color-scheme for system. */
@@ -45,7 +45,13 @@ export function themeCss(theme) {
 }
 
 // the page tokens of src/styles.css :root (the test compares them with the stylesheet, so they cannot drift)
-export const TOKENS = Object.freeze({ panel: '#FBF7EE', card: '#F6F0E2', text: '#16261F', muted: '#8A8264', dim: '#B3A88C', accent: '#0EA5A4', onAccent: '#FFFFFF', accentInk: '#0B7F7E', ink: '#14332C', onInk: '#F2EBDD', card2: '#EFE6D4', line: '#E0D6C2' });
+// A-01: the shipped default meets AA 4.5:1 on every text pair (muted, dim, accent text and the button fill were darkened); ORIGINAL_TOKENS is the earlier palette, one click away (aa = false)
+export const TOKENS = Object.freeze({ panel: '#FBF7EE', card: '#F6F0E2', text: '#16261F', muted: '#746D54', dim: '#746D5B', accent: '#0A7473', onAccent: '#FFFFFF', accentInk: '#0A7473', ink: '#14332C', onInk: '#F2EBDD', card2: '#EFE6D4', line: '#E0D6C2' });
+export const ORIGINAL_TOKENS = Object.freeze({ ...TOKENS, muted: '#8A8264', dim: '#B3A88C', accent: '#0EA5A4', accentInk: '#0B7F7E' });
+/** the token overrides that give back the original palette (what the contrast table shows for it) */
+export const ORIGINAL_OVER = Object.freeze(Object.fromEntries(Object.keys(TOKENS).filter(k => TOKENS[k] !== ORIGINAL_TOKENS[k]).map(k => [k, ORIGINAL_TOKENS[k]])));
+/** The :root rule of the original palette (the page tokens, plus the hover and soft accent that follow --accent). */
+export const originalCss = () => ':root { --muted: ' + ORIGINAL_TOKENS.muted + ' !important; --dim: ' + ORIGINAL_TOKENS.dim + ' !important; --accent: ' + ORIGINAL_TOKENS.accent + ' !important; --accent-ink: ' + ORIGINAL_TOKENS.accentInk + ' !important; --accent-2: #0b8a89 !important; --accent-soft: rgba(14,165,164,.14) !important; }';
 /** token colours as one theme shows them (dark = the filter result; the chrome tokens ink / onInk are counter-filtered, so they stay). */
 export function tokenColors(theme, over) {
   const t = { ...TOKENS, ...(over || {}) };
@@ -79,7 +85,8 @@ export function contrastRows(o = {}) {
   const rows = [];
   for (const [id, f, b] of TEXT_ROWS) {
     const light = ratio(T.light[f], T.light[b]), dark = ratio(T.dark[f], T.dark[b]);
-    rows.push({ id, kind: 'text', need: 4.5, light, dark, pass: { light: light >= 4.5, dark: dark >= 4.5 }, fix: light >= 4.5 ? '' : suggestFix(T.light[f], T.light[b], 4.5) });
+    const orig = ratio(ORIGINAL_TOKENS[f], ORIGINAL_TOKENS[b]);   // the earlier palette, light theme (A-01 audit column)
+    rows.push({ id, kind: 'text', need: 4.5, light, dark, orig, origPass: orig >= 4.5, pass: { light: light >= 4.5, dark: dark >= 4.5 }, fix: light >= 4.5 ? '' : suggestFix(T.light[f], T.light[b], 4.5) });
   }
   for (const k of SCHED_KEYS) {
     if (!S.light[k]) continue;
@@ -159,5 +166,5 @@ export const scalePx = (n, scale) => Math.round(n * scale / 100) / (scale / 100)
 export const MIN_WIDTH = 1340;
 
 /** the defaults of the F56 window (Reset to defaults) and which of a set of values differ from them */
-export const DEFAULTS = Object.freeze({ theme: 'light', critStyle: 'colour', aa: false, motion: 'auto', scale: 100 });
+export const DEFAULTS = Object.freeze({ theme: 'light', critStyle: 'colour', aa: true, motion: 'auto', scale: 100 });
 export const changedFrom = (v) => Object.keys(DEFAULTS).filter(k => k in (v || {}) && v[k] !== DEFAULTS[k]);

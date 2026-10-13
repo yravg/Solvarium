@@ -5,6 +5,7 @@ import React from 'react';
 import { analyze, loadImport, restoreAppState } from '../logic/importWizard.js';
 import { projectToTsv, readTsvSet, diffTables, tsvZip, tsvEffective } from '../logic/spiderTsv.js';
 import { SPIDER_TABLES, MAPPED, IGNORED, MINIMAL_SET } from '../logic/spiderSchema.js';
+import F13Text from './F13Text.jsx';
 import { useT, useRev, Chip, Btn, Sec, Check, Kpi, Tabs, Findings, DropZone, download } from './c07kit.jsx';
 
 export default function F13Window({ api, props }) {
@@ -43,7 +44,7 @@ export default function F13Window({ api, props }) {
   return (
     <div className="c7" data-testid="f13">
       <div className="c7-head"><span className="c7-title">{t('f13_title')}</span><span className="c7-sub">{t('f13_sub')}</span><span className="c7-grow" />{carry ? <Chip kind="good" testid="f13-carry">{t('f13_carry', { n: Object.keys(carry.tables).length })}</Chip> : null}</div>
-      <Tabs tabs={[['import', t('f13_tab_import')], ['export', t('f13_tab_export')], ['schema', t('f13_tab_schema')]]} value={tab} onChange={setTab} testid="f13-tab" />
+      <Tabs tabs={[['import', t('f13_tab_import')], ['text', api.t('ws.uia.a4_tab')], ['export', t('f13_tab_export')], ['schema', t('f13_tab_schema')]]} value={tab} onChange={setTab} testid="f13-tab" />
       <div className="c7-body">
         {tab === 'import' ? (
           <>
@@ -78,6 +79,8 @@ export default function F13Window({ api, props }) {
             ) : null}
           </>
         ) : null}
+
+        {tab === 'text' ? <F13Text api={api} /> : null}
 
         {tab === 'export' ? (
           <>

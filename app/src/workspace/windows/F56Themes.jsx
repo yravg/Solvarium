@@ -1,0 +1,101 @@
+// A-01 parts of the F56 window: the contrast default (original palette / AA for everyone / AA when the system asks), the before / after swatches, the one-time
+// notice, and the colour theme picker (the IDE list of logic/themes.js). Presentational: F56Window owns the stored prefs.
+import React from 'react';
+import * as AY from '../logic/a11y.js';
+import * as TH from '../logic/themes.js';
+import { Chip, Btn, Sec, Radio } from './c12kit.jsx';
+
+export const CONTRAST_MODES = ['original', 'aa', 'system'];
+
+// the sample rows of the before / after boxes: fixed swatches (not live tokens), so they read the same in light and dark
+const SAMPLE = [['name', 'text', 'panel'], ['dur', 'muted', 'card'], ['crit', 'accent', 'panel'], ['calc', 'dim', 'panel'], ['btn', 'onAccent', 'accent']];
+function Box({ id, title, tokens, t, pass }) {
+  const T = tokens, r = (f, b) => AY.ratio(T[f], T[b]);
+  return (
+    <div style={{ background: T.panel, color: T.text, border: '1px solid ' + T.line, borderRadius: 8, padding: '8px 10px' }} data-testid={'f56-cd-' + id}>
+      <div className="c4-key" style={{ color: T.muted, marginBottom: 4 }}>{title} <span style={{ fontWeight: 700 }}>({pass ? t('ws.uia.a1_passes') : t('ws.uia.a1_fails')})</span></div>
+      {SAMPLE.map(([k, f, b]) => {
+        const v = r(f, b), ok = v >= 4.5;
+        const label = k === 'name' ? t('ws.uia.a1_s_name') : k === 'dur' ? t('ws.uia.a1_s_dur') : k === 'crit' ? t('ws.uia.a1_s_crit') : k === 'calc' ? t('ws.uia.a1_s_calc') : null;
+        return (
+          <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '2px 0' }}>
+            {label ? <span style={{ color: T[f], fontWeight: k === 'crit' ? 700 : 400, flex: 1 }}>{label}</span> : <span style={{ background: T.accent, color: T.onAccent, borderRadius: 7, padding: '3px 10px', fontWeight: 700, fontSize: 12 }}>{t('ws.uia.a1_s_btn')}</span>}
+            {label ? null : <span style={{ flex: 1 }} />}
+            <span className="c4-mono" style={{ border: '1px solid ' + T.line, borderRadius: 4, padding: '0 5px', fontSize: 11, color: T.text }} data-testid={'f56-cd-' + id + '-' + k}>{v.toFixed(2)} : 1 {ok ? '✓' : '✕'}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The contrast default: three choices, the switch row and the two sample boxes. mode = the effective choice (original | aa | system). */
+export function ContrastDefault({ t, mode, setMode, aaOn, sums, status, notice, onNotice, tipAa, children }) {
+  const opt = (v) => ({
+    v, label: <span><b>{t('ws.uia.a1_opt_' + v)}</b><small style={{ display: 'block', fontWeight: 400 }}>{t('ws.uia.a1_opt_' + v + '_sub', sums)}</small></span>, title: t('ws.uia.a1_opt_' + v),
+  });
+  return (
+    <Sec title={t('ws.uia.a1_default_title')} testid="f56-cd" right={children}>
+      {notice ? (
+        <div className="c4-sec warn" role="status" style={{ marginBottom: 8 }} data-testid="f56-cd-notice">
+          <div>{t('ws.uia.a1_notice')}</div>
+          <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+            <Btn data-testid="f56-cd-notice-ok" onClick={() => onNotice(false)}>{t('ws.uia.a1_notice_ok')}</Btn>
+            <Btn data-testid="f56-cd-notice-orig" onClick={() => onNotice(true)}>{t('ws.uia.a1_use_original')}</Btn>
+          </div>
+        </div>
+      ) : null}
+      <Radio testid="f56-cdm" value={mode} onChange={setMode} options={CONTRAST_MODES.map(opt)} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '8px 0' }} {...(tipAa || {})}>
+        <Chip kind={aaOn ? 'good' : 'na'} testid="f56-cd-state">{aaOn ? t('ws.uia.a1_on') : t('ws.uia.a1_off')}</Chip>
+        {mode !== 'original' ? <Btn kind="link" data-testid="f56-cd-original" onClick={() => setMode('original')}>{t('ws.uia.a1_use_original')}</Btn> : <Btn kind="link" data-testid="f56-cd-aa" onClick={() => setMode('aa')}>{t('ws.uia.a1_use_aa')}</Btn>}
+        <span className="c4-note">{t('ws.uia.a1_switch_note')}</span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
+        <Box id="before" title={t('ws.uia.a1_before')} tokens={AY.ORIGINAL_TOKENS} t={t} pass={false} />
+        <Box id="after" title={t('ws.uia.a1_after')} tokens={AY.TOKENS} t={t} pass />
+      </div>
+      <div role="status" aria-live="polite" className="c4-note" style={{ marginTop: 6 }} data-testid="f56-cd-status">{status}</div>
+    </Sec>
+  );
+}
+
+const KIND = { dark: 'a1_kind_dark', light: 'a1_kind_light', 'hc-dark': 'a1_kind_hc', 'hc-light': 'a1_kind_hc' };
+
+/** The IDE theme list as one radio group of cards; `value` = the stored theme (light | dark | system | a theme id). */
+export function ThemePicker({ t, value, onPick, preview }) {
+  const rows = React.useMemo(() => Object.fromEntries(TH.NAMED.map(th => [th.id, TH.auditTheme(th.id)])), []);
+  const cur = TH.byId(value);
+  return (
+    <Sec title={t('ws.uia.a1_themes_title')} testid="f56-ide" right={<Chip kind="good" testid="f56-ide-count">{t('ws.uia.a1_themes_ok', { n: TH.NAMED.filter(th => rows[th.id].every(r => r.pass)).length, m: TH.NAMED.length })}</Chip>}>
+      <div className="c4-note" style={{ marginBottom: 6 }}>{t('ws.uia.a1_themes_note')}</div>
+      <div role="radiogroup" aria-label={t('ws.uia.a1_themes_title')} data-testid="f56-ide-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 8 }}>
+        {TH.NAMED.map(th => {
+          const s = th.shown, min = Math.min(...rows[th.id].filter(r => r.kind === 'text').map(r => r.ratio)), on = th.id === value;
+          return (
+            <button key={th.id} type="button" role="radio" aria-checked={on} className="c4-btn" data-testid={'f56-ide-' + th.id} data-theme-id={th.id} onClick={() => onPick(th.id)}
+              style={{ display: 'block', textAlign: 'left', padding: 6, borderWidth: 2, borderColor: on ? 'var(--accent)' : undefined, height: 'auto' }}>
+              <span style={{ display: 'flex', height: 26, borderRadius: 4, overflow: 'hidden', border: '1px solid #8886' }} aria-hidden="true">
+                {[s.ink, s.panel, s.card, s['card-2'], s.text, s.accent].map((c, i) => <span key={i} style={{ flex: 1, background: c }} />)}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 5, flexWrap: 'wrap' }}>
+                <b>{th.name}</b>
+                <Chip kind="na">{t('ws.uia.' + KIND[th.kind])}</Chip>
+              </span>
+              <span className="c4-mono" style={{ fontSize: 11 }} data-testid={'f56-ide-min-' + th.id}>{t('ws.uia.a1_min', { r: min.toFixed(2), need: th.hc ? 7 : 4.5 })} {'✓'}</span>
+            </button>
+          );
+        })}
+      </div>
+      {cur ? <figure style={{ margin: '8px 0 0', padding: 6, border: '2px solid var(--accent)', borderRadius: 8, maxWidth: 320 }} data-testid="f56-ide-fig">{preview(cur.id)}<figcaption className="c4-note" style={{ marginTop: 4 }}>{cur.name}</figcaption></figure> : null}
+      {cur ? (
+        <table className="c4-tbl" style={{ marginTop: 8 }} data-testid="f56-ide-table">
+          <thead><tr><th>{t('ws.c12.f56_con_item')}</th><th>{t('ws.c12.f56_con_need')}</th><th>{cur.name}</th></tr></thead>
+          <tbody>
+            {rows[cur.id].map(r => <tr key={r.id} data-testid={'f56-ide-row-' + r.id}><td>{t('ws.uia.a1_pair_' + r.id)}</td><td className="c4-mono">{r.need}:1</td><td><Chip kind={r.pass ? 'good' : 'bad'}>{r.ratio.toFixed(2)}:1 {r.pass ? '✓' : '✕'}</Chip></td></tr>)}
+          </tbody>
+        </table>
+      ) : null}
+    </Sec>
+  );
+}

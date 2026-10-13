@@ -1,9 +1,9 @@
 // F28 Hotkeys and keyboard (the command palette itself is the Ctrl+K overlay, workspace/quick/Palette.jsx): the Spider 17.6 hotkey sheet
 // (52 rows with the live status), Settings > Keyboard (remap with conflict warnings, reset to Spider defaults, JSON export / import),
 // the per-platform conflict table, and the command registry coverage with the data structure and API description (Help).
-import React, { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { tr } from '../../i18n/index.js';
-import { buildCommands, sheetRows, coverage, platformConflicts } from '../logic/commands.js';
+import { buildCommands, sheetRows, coverage, platformConflicts, closeBinding, CLOSE_KEY } from '../logic/commands.js';
 import * as K from '../logic/keys.js';
 import { TABLES, ENDPOINTS } from '../logic/dataDoc.js';
 import { injectCss } from './injectCss.js';
@@ -17,7 +17,9 @@ export default function F28Window({ api, props }) {
   const app = api.app, km = K.getKeymap();
   useSyncExternalStore(km.subscribe, km.version, km.version);
   const prefs = api.prefs('F28');
-  const [tab, setTab] = useState((props && props.tab) || 'keys');
+  const wantTab = props && props.tab;
+  const [tab, setTab] = useState(wantTab || 'keys');
+  useEffect(() => { if (wantTab) setTab(wantTab); }, [props]); // Help > Hotkeys while the sheet is already open
   const [platform, setPlatformState] = useState(prefs.get('platform', detect));
   const setPlatform = (p) => { prefs.set('platform', p); setPlatformState(p); };
   const cmds = useMemo(() => buildCommands({ app, features: app.wsFeatures(), views: [], role: api.role() }), [km.version(), platform]);
@@ -28,7 +30,7 @@ export default function F28Window({ api, props }) {
         {tabs.map(([k, label]) => <button type="button" key={k} role="tab" className="w3-tab" aria-selected={tab === k ? 'true' : 'false'} data-testid={'f28-tab-' + k} onClick={() => setTab(k)}>{tr(label)}</button>)}
       </div>
       <div className="w3-body">
-        {tab === 'keys' ? <Sheet cmds={cmds} km={km} platform={platform} /> : null}
+        {tab === 'keys' ? <Sheet cmds={cmds} km={km} platform={platform} api={api} /> : null}
         {tab === 'keyboard' ? <Keyboard cmds={cmds} km={km} platform={platform} app={app} /> : null}
         {tab === 'platforms' ? <Platforms platform={platform} setPlatform={setPlatform} /> : null}
         {tab === 'registry' ? <Registry cmds={cmds} /> : null}
@@ -37,8 +39,11 @@ export default function F28Window({ api, props }) {
   );
 }
 
-function Sheet({ cmds, km, platform }) {
+const DETAIL_ROWS = [5, 38, 48]; // A-04: the three rows of the board: F4 (built), Shift+Alt+1 and Alt+X (not applicable)
+
+function Sheet({ cmds, km, platform, api }) {
   const [q, setQ] = useState('');
+  const [open, setOpen] = useState(null); // the row whose detail is shown
   const [f, setF] = useState('all');
   const rows = useMemo(() => sheetRows(cmds, km, platform), [cmds, km.version(), platform]);
   const t = q.trim().toLowerCase();
@@ -64,14 +69,48 @@ function Sheet({ cmds, km, platform }) {
             <tr key={r.n} data-testid={'f28-row-' + r.n} data-status={r.status}>
               <td className="n">{r.n}</td>
               <td>{r.keys.split(' / ').map(k => <React.Fragment key={k}><kbd>{k}</kbd>{' '}</React.Fragment>)}</td>
-              <td>{r.action}{r.reason ? <span className="why">{r.reason}</span> : null}</td>
+              <td>{r.action}{r.reason ? <span className="why">{r.reason}</span> : null}{DETAIL_ROWS.includes(r.n) ? <> <button type="button" className="btn sm" aria-pressed={open === r.n ? 'true' : 'false'} data-testid={'f28-detail-btn-' + r.n} onClick={() => setOpen(open === r.n ? null : r.n)}>{tr('ws.uia.a4_details')}</button></> : null}</td>
               <td><span className={'st ' + r.status}><i />{tr('ws.kb.st_' + r.status)}</span></td>
               <td>{r.status === 'na' ? <span className="note">-</span> : (r.alt || r.ours || '').split(' / ').filter(Boolean).slice(0, 4).map(k => <React.Fragment key={k}><kbd>{k}</kbd>{' '}</React.Fragment>)}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      {open ? <Detail row={rows.find(r => r.n === open)} cmds={cmds} km={km} platform={platform} api={api} /> : null}
     </>
+  );
+}
+
+// A-04: what the three rows mean and what the user can do about them. Alt+X is an owner option: a keymap binding to Close project, off until chosen.
+function Detail({ row, cmds, km, platform, api }) {
+  const f50 = api.prefs('F50').get('hotkeys', {}) || {}, cb = closeBinding(cmds, km, f50), key = K.formatCombo(CLOSE_KEY, platform);
+  const cf = cb.conflict, cfText = !cf ? '' : tr('ws.uia.a4_cf_' + cf.kind, { key, name: cf.label, what: cf.label, cmd: cf.label });
+  const x = row.n === 48, f4 = row.n === 5;
+  const why = x ? tr('ws.uia.a4_exit_why') : f4 ? tr('ws.uia.a4_f4_why') : tr('ws.uia.a4_lvl_why');
+  const here = x ? (cb.on ? tr('ws.uia.a4_x_bound') : cf ? cfText : tr('ws.uia.a4_x_free')) : f4 ? row.ours : '-';
+  return (
+    <section className="card" style={{ marginTop: 10 }} aria-labelledby="f28-detail-h" data-testid="f28-detail">
+      <h4 id="f28-detail-h" style={{ margin: '0 0 6px' }}>{tr('ws.uia.a4_sel', { key: row.keys.split(' / ')[0] })}</h4>
+      <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 12px' }}>
+        <dt className="note">{tr('ws.uia.a4_d_action')}</dt><dd style={{ margin: 0 }} data-testid="f28-detail-action">{row.action}</dd>
+        <dt className="note">{tr('ws.uia.a4_d_status')}</dt><dd style={{ margin: 0 }} data-testid="f28-detail-status">{tr('ws.kb.st_' + row.status)}</dd>
+        <dt className="note">{tr('ws.uia.a4_d_why')}</dt><dd style={{ margin: 0 }} data-testid="f28-detail-why">{why}</dd>
+        <dt className="note">{tr('ws.uia.a4_d_here')}</dt><dd style={{ margin: 0 }} data-testid="f28-detail-here">{here}</dd>
+      </dl>
+      {f4 ? <div style={{ marginTop: 8 }}><button type="button" className="btn sm" data-testid="f28-open-f4" onClick={() => api.app.wsOpen('F13', { tab: 'text' })}>{tr('ws.uia.a4_open_dlg')}</button></div> : null}
+      {x ? (
+        <div style={{ marginTop: 8 }}>
+          <div className="note">{tr('ws.uia.a4_opt')}</div>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
+            {cb.on
+              ? <button type="button" className="btn sm" data-testid="f28-unbind-x" onClick={() => km.reset('close-project')}>{tr('ws.uia.a4_unbind')}</button>
+              : <button type="button" className="btn sm" disabled={!!cf} aria-describedby={cf ? 'f28-x-why' : undefined} data-testid="f28-bind-x" onClick={() => km.set('close-project', [CLOSE_KEY])}>{tr('ws.uia.a4_bind')}</button>}
+            <span className="note" data-testid="f28-x-state">{cb.on ? tr('ws.uia.a4_opt_on') : tr('ws.uia.a4_opt_off')}</span>
+          </div>
+          {cf && !cb.on ? <div className="warn" role="alert" id="f28-x-why" data-testid="f28-x-conflict" style={{ marginTop: 6 }}><span aria-hidden="true">&#10005;</span><span>{cfText}</span></div> : null}
+        </div>
+      ) : null}
+    </section>
   );
 }
 
