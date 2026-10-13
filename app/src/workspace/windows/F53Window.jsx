@@ -26,6 +26,7 @@ export default function F53Window({ api, props }) {
   const reasons = app.whyReasons();
   const w = app.whyPlan();
   const counts = reasons ? reasons.counts : null;
+  const kinds = counts && counts.alap ? [...REASONS, 'alap'] : REASONS; // ALAP (F19, day grid) only when some activity slid late
 
   const jump = (nid) => { setId(nid); setTab('why'); app.setState(s => (s.selection === nid ? null : { selection: nid })); };
   const rows = acts.filter(a => reasons && reasons.byId.has(a.id)).map(a => ({ a, r: reasons.byId.get(a.id) })).filter(x => filter === 'all' || (x.r.kind || 'empty') === filter);
@@ -67,7 +68,7 @@ export default function F53Window({ api, props }) {
             <Section title={t('ws.f53.summary')} hint={t('ws.f53.summary_hint', { n: counts ? counts.total : 0 })}>
               {counts ? (
                 <div data-testid="f53-counts" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {REASONS.map(k => <Badge key={k} tone={k === 'resource' || k === 'limit' ? 'bad' : k === 'constraint' ? 'warn' : k === 'link' ? 'muted' : 'ok'} testid={'f53-count-' + k}>{t('ws.f53.r_' + (k === 'empty' ? 'none_short' : k))} {counts[k]}</Badge>)}
+                  {kinds.map(k => <Badge key={k} tone={k === 'resource' || k === 'limit' ? 'bad' : k === 'constraint' ? 'warn' : k === 'link' || k === 'alap' ? 'muted' : 'ok'} testid={'f53-count-' + k}>{t('ws.f53.r_' + (k === 'empty' ? 'none_short' : k))} {counts[k]}</Badge>)}
                 </div>) : null}
               <div style={{ fontSize: 11.5, color: C.muted, marginTop: 8 }}>{t('ws.f53.summary_note')}</div>
             </Section>
@@ -84,8 +85,8 @@ export default function F53Window({ api, props }) {
 
       {tab === 'reasons' ? (
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '12px 16px' }} data-testid="f53-reasons">
-          <Section title={t('ws.f53.reasons_title')} hint={counts ? t('ws.f53.reasons_hint', { n: counts.total, r: counts.resource + (counts.limit || 0), l: counts.link, c: counts.constraint, e: counts.empty }) : ''}
-            right={<Seg testid="f53-filter" value={filter} onChange={setFilter} options={[{ value: 'all', label: t('ws.f53.f_all') }, ...REASONS.map(k => ({ value: k, label: t('ws.f53.r_' + (k === 'empty' ? 'none_short' : k)) }))]} />}>
+          <Section title={t('ws.f53.reasons_title')} hint={counts ? t('ws.f53.reasons_hint', { n: counts.total, r: counts.resource + (counts.limit || 0), l: counts.link, c: counts.constraint, e: counts.empty, a: counts.alap ? ' · ALAP ' + counts.alap : '' }) : ''}
+            right={<Seg testid="f53-filter" value={filter} onChange={setFilter} options={[{ value: 'all', label: t('ws.f53.f_all') }, ...kinds.map(k => ({ value: k, label: t('ws.f53.r_' + (k === 'empty' ? 'none_short' : k)) }))]} />}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr><th style={th}>{t('ws.f53.col_id')}</th><th style={th}>{t('ws.f53.col_name')}</th><th style={th}>{t('ws.f53.col_start')}</th><th style={th}>{t('ws.f53.col_reason')}</th></tr></thead>
               <tbody>{rows.map(({ a, r }) => (

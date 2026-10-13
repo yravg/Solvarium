@@ -1,0 +1,59 @@
+// F19 direction / ASAP-ALAP on the day grid (SCH-002, opt-in): the engine's solveCPM(project, { direction, targetFinish, asap }) puts the schedule on screen in res.placed
+// (engine.js header); this module turns the saved F19 record into those options and reads the placed dates for the Gantt table, the Why column and the F19 result table.
+//
+//   dayGridOpts(project, startISO)   -> { direction?, targetFinish?, asap? } | null   null = the record asks for nothing (forward, ASAP): the plain CPM stays the plan
+//   dayGridPlan(project, startISO)   -> null | { opts, res, placed, plan (the placed dates as a plan object), delays: Map id -> calendar days, rows, fin }   cached per project object
+//   alapText(days)                   -> 'ALAP; N days' (Spider probe CPM21_ALAP: N = calendar days from the ASAP start)
+//
+// Pure. ASSUMED (no probe or document states these for the day grid): the target finish is the END of the chosen day (target day = its index + 1); backward + ALAP = ALAP (engine);
+// restoreBroken has no separate effect here (the day grid always runs retained logic, which is Spider's "in-progress" restore), so it is not read; the 00Fin row text is ours.
+import * as E from '../../engine/engine.js';
+import { utcOfIso } from '../../util/dates.js';
+
+const DAY = 86400000;
+export const alapText = (days) => 'ALAP; ' + days + ' days';
+
+/** the day index (0 = project day 0) of the end of the chosen day, or null */
+export function targetDay(startISO, targetFinish) {
+  const d0 = utcOfIso(startISO), t = utcOfIso(targetFinish);
+  return d0 == null || t == null ? null : Math.max(0, Math.round((t - d0) / DAY)) + 1;
+}
+
+export function dayGridOpts(project, startISO) {
+  const f = (project && project.ext && project.ext.F19) || {}, o = {}; // the raw record: calcOptions.js (spider and P6 readers) stays out of the main bundle
+  if (f.asap === 'alap') o.asap = 'alap';
+  if (f.direction === 'backward') {
+    o.direction = 'backward';
+    const t = targetDay(startISO || project.startDate, f.targetFinish);
+    if (t != null) o.targetFinish = t;
+  }
+  return o.asap || o.direction ? o : null;
+}
+
+const cache = new WeakMap();
+export function dayGridPlan(project, startISO) {
+  if (!project || !Array.isArray(project.activities)) return null;
+  const opts = dayGridOpts(project, startISO);
+  if (!opts) return null;
+  const sig = JSON.stringify(opts), hit = cache.get(project);
+  if (hit && hit.sig === sig) return hit.v;
+  let v = null;
+  try {
+    const res = E.solveCPM(project, opts);
+    if (res.ok && res.placed) {
+      const pl = res.placed, delays = new Map(), rows = [];
+      for (const a of project.activities) {
+        if (pl.S[a.id] === undefined || res.S[a.id] === undefined) continue;
+        const slid = pl.S[a.id] - res.S[a.id];
+        if (opts.asap === 'alap' && slid > 0) delays.set(a.id, slid);
+        rows.push({ id: a.id, name: a.name || a.id, asapS: res.S[a.id], asapF: res.F[a.id], S: pl.S[a.id], F: pl.F[a.id], tf: res.TF[a.id], text: delays.has(a.id) ? alapText(slid) : '' });
+      }
+      const late = opts.targetFinish != null ? pl.makespan - res.makespan : 0;
+      // the virtual finish milestone (Spider 00Fin): held to the target finish when that is later than the forward finish. ASSUMED text; no export has a 00Fin row.
+      const fin = { code: '00Fin', asapS: res.makespan, S: pl.makespan, target: opts.targetFinish == null ? null : opts.targetFinish, text: late > 0 ? 'Target finish; ' + late + ' days' : '' };
+      v = { opts, res, placed: pl, plan: { S: pl.S, F: pl.F, makespan: pl.makespan, mode: 'cpm' }, delays, rows, fin };
+    }
+  } catch { v = null; }
+  cache.set(project, { sig, v });
+  return v;
+}

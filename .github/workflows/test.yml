@@ -154,6 +154,7 @@ jobs:
       - run: npm run test:spider-progress
       - run: npm run test:sch002
       - run: npm run test:sch003
+      - run: npm run test:dgrid
       - run: npm run test:fix-cpm
       - run: npm run test:sch005-013-007
       # SCH-014 / NFR-001 / NFR-002: incremental CPM equals a full solve on random networks; CPM and levelling timings fail only above 3x the PRD budget
