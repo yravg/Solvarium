@@ -5,7 +5,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PANELS, PANE_H, normalizeSettings } from '../src/analysis/gantt/settings.js';
+import * as E from '../src/engine/engine.js';
+import * as IN from '../src/workspace/logic/interruptions.js';
+import { stageCheck, interruptionsAvailable, interruptGeometry, interruptItems, MERGE_PX } from '../src/analysis/gantt/interrupt.js';
+import { PANELS, PANE_H, INTERRUPT_MODES, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } from '../src/workspace/logic/zoneEdit.js';
 import { phaseInfo, oldServerRefusal, targetOf } from '../src/workspace/logic/collab.js';
 import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, spiderPresetOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider } from '../src/workspace/logic/ganttPanes.js';
@@ -102,6 +105,62 @@ console.log('G-05 2D zone editing');
   const w = read('workspace/windows/F72Window.jsx');
   ok(/f72-select/.test(w) && /f72-handle-/.test(w) && /f72-zone-undo/.test(w) && /f72-snap/.test(w) && /onZoneKey/.test(w), 'F72 2D tab carries the Select and edit tool, handles, snap, undo and keyboard');
   ok(/const editOk = !viewer && !!plan/.test(w) && /\{editOk && !draw && sz/.test(w), 'a viewer, or a project without a calculated plan, gets no handles and read-only X / Y / W / H');
+}
+
+console.log('G-02 interruption rendering');
+{
+  eq(INTERRUPT_MODES, ['bar', 'pieces', 'detailed'], 'three modes');
+  eq(normalizeSettings({}).interruptions, 'bar', 'the default is One bar: the AIRL look is unchanged');
+  eq(normalizeSettings({ interruptions: 'pieces' }).interruptions, 'pieces', 'a layout keeps Pieces');
+  eq(normalizeSettings({ interruptions: 'wild' }).interruptions, 'bar', 'an unknown mode falls back to One bar');
+  const p0 = E.buildConstruction();
+  eq(interruptionsAvailable(p0), { ok: false, reason: 'none' }, 'no stages and nothing may split: the control is off with a reason');
+  const split = { ...p0, activities: p0.activities.map(a => (a.id === 'A12' ? { ...a, intr: { split: true } } : a)) };
+  eq(interruptionsAvailable(split), { ok: false, reason: 'option' }, 'may split but the project option is off: the control says so');
+  eq(interruptionsAvailable(IN.setOptions(split, { mode: 'allow' }).project), { ok: true, reason: null }, 'the option on: the control is live');
+  const p = IN.setStages(p0, 'A12', [{ pct: 40, lag: 2 }, { pct: 35, lag: 1 }, { pct: 25, lag: 0 }]).project, A12 = p.activities.find(a => a.id === 'A12');
+  ok(interruptionsAvailable(p).ok && stageCheck(A12).ok && stageCheck(p0.activities[0]) === null, 'stages make the control live; an activity without stages has no check');
+  const c = E.solveCPM(p), dd = { S: c.S, F: c.F, kind: 'cpm' }, ppd = 20, g = interruptGeometry(p, A12, dd, E, ppd);
+  eq(g.stages.map(x => x.pct), [40, 35, 25], 'three stage pieces, in order');
+  ok(g.stages[0].s === c.S.A12 && g.stages.every((x, i, a) => x.f > x.s && (!i || x.s >= a[i - 1].f)), 'the pieces start at the activity and do not overlap');
+  eq(g.lags.map(x => x.days), [2, 1], 'one lag box per stage lag (days from the table)');
+  ok(g.lags.every((l, i) => l.x0 === g.stages[i].f && l.x1 === g.stages[i + 1].s), 'a lag box fills exactly the gap between two pieces');
+  eq(g.pauses, [], 'no levelling pause on a plain CPM run');
+  ok(!g.bad && !g.merged, 'valid stages at 20 px a day are not merged');
+  ok(g.stages[0].workD > 0 && Math.abs(g.stages.reduce((t, x) => t + x.workD, 0) - (A12.intr.workDur)) < 1e-6, 'work days of the stages add up to the activity work');
+  const tr = (k, v) => k + (v ? ' ' + JSON.stringify(v) : ''), o = { mode: 'detailed', ppd, yPad: 4, barH: 14, color: '#1F7A5C', id: 'A12', date: d => 'd' + d, t: tr };
+  const det = interruptItems(g, o), kinds = (it) => it.map(x => x.kind);
+  eq(det.length, 7, 'Detailed: 3 stage pieces, 2 lag boxes and 2 joining lines, nothing else');
+  const pcs = interruptItems(g, { ...o, mode: 'pieces' });
+  eq(kinds(pcs), ['join', 'join'], 'Pieces: only the thin line across every pause');
+  ok(det.filter(x => x.kind === 'stage').every(x => x.focus && /"k":\d,"n":3,"pct":\d+/.test(x.title)), 'every stage piece is focusable and its tooltip carries the stage, the count and the share');
+  ok(det.filter(x => x.kind === 'lag').every(x => /"d":"\d/.test(x.title) && /dashed/.test(x.style) && /repeating-linear-gradient/.test(x.style)) && /^\d\.\d d$/.test(det.find(x => x.kind === 'lag').text), 'a lag box is hatched with a dashed edge and named in days (label when wide, tooltip always): not colour only');
+  const last = det.filter(x => x.kind === 'stage')[2];
+  ok(/intr_stage_tip_last/.test(last.title), 'the last stage has no lag sentence');
+  // zoomed out: the gaps are under MERGE_PX pixels, the pieces merge into one bar with ticks and a label
+  const far = interruptGeometry(p, A12, dd, E, 0.4), mer = interruptItems(far, { ...o, ppd: 0.4 });
+  ok(far.merged && MERGE_PX === 3, 'a gap under 3 px merges the pieces');
+  eq(kinds(mer).sort(), ['merged', 'tick', 'tick'], 'merged: thin ticks and an "N stages" label, no boxes');
+  ok(/"n":3/.test(mer.find(x => x.kind === 'merged').text), 'the label counts the stages');
+  eq(kinds(interruptItems(far, { ...o, ppd: 0.4, mode: 'pieces' })), ['tick', 'tick'], 'Pieces zoomed out: ticks only');
+  // stages that do not add up: no pattern, a text marker (imported data can be wrong)
+  const badP = { ...p, activities: p.activities.map(a => (a.id === 'A12' ? { ...a, intr: { ...a.intr, stages: [{ pct: 40, lag: 2 }, { pct: 35, lag: 1 }, { pct: 20, lag: 0 }] } } : a)) };
+  const bg = interruptGeometry(badP, badP.activities.find(a => a.id === 'A12'), dd, E, ppd);
+  eq(stageCheck(badP.activities.find(a => a.id === 'A12')), { n: 3, sum: 95, ok: false }, 'stages that add to 95 % fail the check');
+  eq([bg.stages.length, bg.lags.length, bg.bad], [0, 0, { n: 3, sum: 95 }], 'no pieces and no lag boxes for a bad table');
+  const bi = interruptItems(bg, o);
+  ok(bi.length === 1 && bi[0].kind === 'bad' && /sum/.test(bi[0].text) && /intr_bad_title/.test(bi[0].title), 'the marker has text and a tooltip, not only colour');
+  eq(stageCheck({ intr: { stages: [{ pct: 100, lag: 0 }] } }).ok, false, 'one stage is not a pattern (the importer needs two)');
+  // levelling pauses of the AIRL run are labelled as pauses and joined with a dotted line
+  const air = { ...dd, kind: 'airl', res: { pieces: { A12: [[c.S.A12, c.S.A12 + 2], [c.S.A12 + 4, c.F.A12]] } } };
+  const ag = interruptGeometry(p0, p0.activities.find(a => a.id === 'A12'), air, E, ppd);
+  eq(ag.pauses, [{ x0: c.S.A12 + 2, x1: c.S.A12 + 4 }], 'a split activity reports its pause');
+  const ai = interruptItems(ag, o);
+  ok(ai.some(x => x.kind === 'pause' && /pause/.test(x.text)) && ai.some(x => x.kind === 'join' && /dotted/.test(x.style)), 'Detailed: the pause is labelled and joined with a dotted line');
+  ok(interruptGeometry(p0, p0.activities[0], dd, E, ppd) === null, 'an ordinary activity has nothing to draw');
+  const src = read('state/ganttView.js'), tab = read('views/GanttTab.jsx');
+  ok(/gs\.interruptions !== 'bar'/.test(src) && /ig && ig\.bad/.test(src), 'ganttView draws extras only outside One bar');
+  ok(/data-testid="gt-intr"/.test(tab) && /aria-pressed=\{c\.on/.test(tab) && /disabled=\{v\.gtIntr\.off\}/.test(tab), 'the control is a group of pressed buttons, disabled with a reason');
 }
 
 console.log('G-06 phase comments');
