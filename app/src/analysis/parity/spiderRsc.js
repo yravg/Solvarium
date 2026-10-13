@@ -296,8 +296,13 @@ export function solveSpiderRsc(net, model, opts = {}) {
   const o = { field: 'start', direction: 'asc', resourceDependencies: true, occupancy: 'work', ...opts };
   if (!net.options || net.options.profile !== 'spider') return { ok: false, error: 'a Spider net (networkFromSpider) is required' };
   const { tasks, links, cals } = net, n = tasks.length;
+  // opts.backward + opts.targetFinish (Spider DIRFORW N, probe RSC33 rsc_adv_bwd; opt-in, absent = nothing below changes): levelling from the target finish, see the late pass
+  const back = o.backward === true, tgt = o.targetFinish ?? net.options.targetFinish;
+  if (back && tgt == null) return { ok: false, error: 'backward levelling needs a target finish (opts.targetFinish or the project DirTime)' };
+  if (back && ((o.limits && o.limits.length) || o.teams || (o.interruptions !== undefined ? o.interruptions : net.options.interruptions))) return { ok: false, error: 'backward levelling does not combine with limits, teams or interruptions' };
+  const netC = back ? { ...net, _prep: undefined, options: { ...net.options, direction: 'backward', targetFinish: tgt } } : net;
   const durOf = (i) => Math.max(0, o.dur && i in o.dur ? o.dur[i] : tasks[i].dur);
-  const cpmOf = (ls) => solveTimeCpm(ls === links ? net : { ...net, _prep: undefined, links: ls }, o.dur ? { dur: o.dur } : {});
+  const cpmOf = (ls) => solveTimeCpm(ls === links ? netC : { ...netC, _prep: undefined, links: ls }, o.dur ? { dur: o.dur } : {});
   const logic = cpmOf(links);
   if (!logic.ok) return { ok: false, error: logic.error };
   const rlSrc = o.resourceLinks || net.resourceLinks;
@@ -653,7 +658,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   }
   if (topped.size) for (let i = 0; i < n; i++) if (assigned[i]) assigned[i] = assigned[i].map(a => (topped.has(a) ? { ...a, steps: topped.get(a) } : a));
   // hammocks: from the levelled predecessors, never drive (ES = earliest start-side predecessor, EF = latest finish-side one)
-  for (let i = 0; i < n; i++) {
+  const placeHammocks = () => { for (let i = 0; i < n; i++) {
     if (!isHam(i)) continue;
     const c = calOf(i); let s = null, f = null;
     for (const l of links) {
@@ -669,18 +674,20 @@ export function solveSpiderRsc(net, model, opts = {}) {
       pieces[i] = mp.map(([a, b]) => [Math.max(a, S[i]), Math.min(b, F[i])]).filter(([a, b]) => b > a);
       interruptions[i] = (interruptions[m] || []).filter(g => g.to > S[i] && g.from < F[i]);
     }
-  }
+  } };
+  placeHammocks();
   // generated finish-to-start resource dependencies: blocker -> delayed activity, unless a logic FS link already says so
   const code2i = new Map(tasks.map((t, i) => [t.code, i])), fsPairs = new Set(links.filter(l => l.type === 'FS').map(l => l.from + '>' + l.to));
   const gen = [], seen = new Set();
-  for (const i of order) {
+  for (const i of back ? [] : order) { // backward: the dependencies come from the late pass below
     const d = delay[i]; if (!d || d.kind !== 'resource' || d.blocker == null) continue; // blocker null: the shortage is an availability period
     const b = code2i.get(d.blocker), key = b + '>' + i;
     if (fsPairs.has(key) || seen.has(key)) continue;
     seen.add(key); gen.push({ from: b, to: i, pred: d.blocker, succ: tasks[i].code, resource: d.resource, delayMs: d.delayMs });
   }
-  let finish = -Infinity, start0 = Infinity;
-  for (let i = 0; i < n; i++) if (!isHam(i) && F[i] != null && tasks[i].status !== 'Complete') { finish = Math.max(finish, F[i]); start0 = Math.min(start0, S[i]); }
+  let finish, start0;
+  const spanOf = () => { finish = -Infinity; start0 = Infinity; for (let i = 0; i < n; i++) if (!isHam(i) && F[i] != null && tasks[i].status !== 'Complete') { finish = Math.max(finish, F[i]); start0 = Math.min(start0, S[i]); } };
+  spanOf();
   // Backward pass. FS logic links and the generated resource links. Terminal late finish is the project finish.
   // Elsewhere it is the earliest successor late start (lag on the link calendar). Late start walks the placed duration
   // back on the activity calendar. TF is working hours, clamped at 0. No f_ReservNeg on this result. Hammocks stay null.
@@ -714,16 +721,21 @@ export function solveSpiderRsc(net, model, opts = {}) {
   const fsPred = Array.from({ length: n }, () => []), pend = new Array(n).fill(0), ready = [];
   for (let i = 0; i < n; i++) for (const l of fsSucc[i]) { fsPred[l.to].push(i); pend[i]++; }
   for (let i = 0; i < n; i++) if (!isHam(i) && pend[i] === 0) ready.push(i);
-  const projF = finish === -Infinity ? net.dataDate : finish, Uh = 3600000 / net.unit;
+  const projF = back ? tgt : finish === -Infinity ? net.dataDate : finish, Uh = 3600000 / net.unit;
   // Resource-feasible late dates (Bridge probe, 36/36 late starts and finishes of rsc_adv/std/stored): the activities are taken latest levelled finish first and each is
   // placed as late as the resources allow, given the late dates already placed. Mirror of the forward search: a conflict moves the late finish back to the latest late
   // start among the blockers at the last violated instant. Off for a what-if duration (drag needs the finish only). ASSUMED: fixed demands, no availability periods.
-  const feas = !o.dur, lateOcc = new Map(), lateU = (a) => (!o.minimizeParallel && o.occupancy === 'work' && a.min != null ? a.min : a.units); // a ranged variable load books its floor, as in the forward pass (RSC23: B shares R with A)
+  const feas = !o.dur || back, lateOcc = new Map(), lateU = (a) => (!o.minimizeParallel && o.occupancy === 'work' && a.min != null ? a.min : a.units); // a ranged variable load books its floor, as in the forward pass (RSC23: B shares R with A)
+  // Backward levelling (opts.backward): these resource-feasible late dates ARE the schedule. The activities are taken in priority order (the key of the forward pass, from the
+  // backward CPM) instead of latest levelled finish, so the first in the list takes the latest slot and the others go before it (RSC33: A, first in the list, 27-29 Jan, B before it 23-26 Jan).
+  const lateOrder = [], moves = [];
   while (ready.length) {
     let k = ready.length - 1;
-    if (feas) for (let j = 0; j < ready.length; j++) { const a = ready[j], b = ready[k]; if (F[a] > F[b] || (F[a] === F[b] && S[a] > S[b])) k = j; }
+    if (back) { let pk = null; ready.forEach((x, j) => { const kx = keyOf(x); if (pk == null || cmp(kx, pk) < 0) { k = j; pk = kx; } }); }
+    else if (feas) for (let j = 0; j < ready.length; j++) { const a = ready[j], b = ready[k]; if (F[a] > F[b] || (F[a] === F[b] && S[a] > S[b])) k = j; }
     const i = ready.splice(k, 1)[0], c = calOf(i), d = durOf(i), outs = fsSucc[i];
     if (tasks[i].status === 'Complete') continue; // no late dates behind the data date (its predecessor links were left out above)
+    lateOrder.push(i);
     const anchors = outs.filter(l => LS[l.to] != null);
     const ss = anchors.filter(l => l.type === 'SS'), fa = anchors.filter(l => l.type !== 'SS'); // SS: only the hidden stock links of a producer with a duration
     let wLF = c.idx(projF);
@@ -737,29 +749,52 @@ export function solveSpiderRsc(net, model, opts = {}) {
       LS[i] = c.add(LF[i], -d, true);
       if (ss.length) { const cap = Math.min(...ss.map(l => c.snapStart(shift(LS[l.to], -l.lag, lagCal(l))))); if (cap < LS[i]) { LS[i] = cap; LF[i] = c.add(cap, d, false); } }
       if (feas && assigned[i] && assigned[i].length) {
+        let lastJump = null;
         for (let guard = 0; guard < 10000; guard++) {
-          let jump = null;
+          let jump = null, jr = null;
           for (const a of assigned[i]) {
             const cap = (model.resources.get(a.res) || {}).capacity, ov = (lateOcc.get(a.res) || []).filter(b => b.ls < LF[i] && b.lf > LS[i]);
             if (!(cap > 0) || !ov.length) continue;
             for (const t of [LS[i], ...ov.map(b => b.ls).filter(x => x > LS[i])].sort((x, y) => y - x)) {
               const act = ov.filter(b => b.ls <= t && b.lf > t);
-              if (act.reduce((q, b) => q + b.u, 0) + lateU(a) > cap + 1e-9) { const m = Math.max(...act.map(b => b.ls)); jump = jump == null ? m : Math.min(jump, m); break; }
+              if (act.reduce((q, b) => q + b.u, 0) + lateU(a) > cap + 1e-9) { const m = Math.max(...act.map(b => b.ls)); if (jump == null || m < jump) { jump = m; jr = { res: a.res, by: act.find(b => b.ls === m).i }; } break; }
             }
           }
           const nf = jump == null ? null : c.finishAt(c.idx(jump));
           if (nf == null || nf >= LF[i]) break;
-          LF[i] = nf; LS[i] = c.add(nf, -d, true);
+          LF[i] = nf; LS[i] = c.add(nf, -d, true); lastJump = jr;
         }
-        for (const a of assigned[i]) { if (!lateOcc.has(a.res)) lateOcc.set(a.res, []); lateOcc.get(a.res).push({ ls: LS[i], lf: LF[i], u: lateU(a) }); }
+        if (back && lastJump) moves.push({ i, ...lastJump }); // placed before the activity that held the resource at its last jump
+        for (const a of assigned[i]) { if (!lateOcc.has(a.res)) lateOcc.set(a.res, []); lateOcc.get(a.res).push({ i, ls: LS[i], lf: LF[i], u: lateU(a) }); }
       }
     }
     const rawH = S[i] == null ? 0 : (c.idx(LS[i]) - c.idx(S[i])) / Uh;
     TF[i] = rawH < 0 ? 0 : rawH;
     for (const p of fsPred[i]) { pend[p]--; if (pend[p] === 0 && !isHam(p)) ready.push(p); }
   }
+  if (back) {
+    // The late dates are the dates. A started activity keeps its actuals. Every start is its resource-feasible late start, so the float is 0 (ASSUMED, one probe: RSC33 Reserv blank, all critical).
+    // The dependency runs from the activity placed earlier in time to the one that held the resource (RSC33 B -> A); the delay reason sits on the later one, its days = the start of the later activity
+    // minus the start of the earlier one (ASSUMED: one probe, 4 days = A 27 Jan - B 23 Jan; B.EarlyStart - B.Start gives the same). The rest of the forward pass (pieces, topped-up loads) is dropped.
+    for (let i = 0; i < n; i++) {
+      if (isHam(i) || LS[i] == null || tasks[i].status === 'Active') continue;
+      S[i] = LS[i]; F[i] = LF[i]; TF[i] = 0; pieces[i] = interruptions[i] = null;
+      if (assigned[i]) assigned[i] = assigned[i].map(({ steps: _s, ...a }) => a);
+    }
+    placeHammocks(); spanOf();
+    order.length = 0; order.push(...lateOrder);
+    delay.fill(null); gen.length = 0;
+    const seenB = new Set();
+    for (const m of moves) {
+      const key = m.i + '>' + m.by, ms = LS[m.by] - LS[m.i], cur = delay[m.by];
+      if (seenB.has(key)) continue;
+      seenB.add(key); gen.push({ from: m.i, to: m.by, pred: tasks[m.i].code, succ: tasks[m.by].code, resource: m.res, delayMs: ms });
+      if (!cur || ms > cur.delayMs) delay[m.by] = { kind: 'resource', resource: m.res, resourceName: (model.resources.get(m.res) || model.skills.get(m.res) || {}).name || m.res, blocker: tasks[m.i].code, blockers: [], from: LS[m.i], to: LS[m.by], delayMs: ms, assignments: assigned[m.by] || [] };
+    }
+    for (let i = 0; i < n; i++) if (!isHam(i) && !delay[i] && durOf(i) > 0 && tasks[i].status !== 'Complete') { wLogic(i); delay[i] = { kind: 'logic', driver: driver[i] ? { pred: tasks[driver[i].from].code, type: driver[i].type, lag: driver[i].lag } : null, assignments: assigned[i] || [] }; }
+  }
   const limitShort = order.filter(i => delay[i] && delay[i].limitShort).map(i => tasks[i].code); // RCS-015: activities the funding / material limit never covers
-  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, ...(limitShort.length ? { limitShort } : {}), assigned, links: gen, orderLinks, limitLinks: limLinks, lateFeasible: feas, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions, ...(limitWarnings.length ? { limitWarnings } : {}), ...(teamInfo.length ? { teams: teamInfo } : {}), ...(Object.keys(teamCal).length ? { teamCal } : {}) };
+  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, ...(limitShort.length ? { limitShort } : {}), assigned, links: gen, orderLinks, limitLinks: limLinks, lateFeasible: feas, ...(back ? { backward: true } : {}), order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions, ...(limitWarnings.length ? { limitWarnings } : {}), ...(teamInfo.length ? { teams: teamInfo } : {}), ...(Object.keys(teamCal).length ? { teamCal } : {}) };
 }
 
 // Spider JSON (text or object) -> net + resource model + levelling. opts.net = networkFromSpider options ({ unit: 1000 } for seconds).
@@ -792,6 +827,8 @@ export function rscDragPrepare(net, model, o = {}) {
 }
 export function rscDragOne(ctx, i) {
   const res = solveSpiderRsc(ctx.net, ctx.model, { ...ctx.o, dur: { ...(ctx.o.dur || {}), [i]: 0 } });
+  // backward levelling (probe RSC33 rsc_adv_bwd): the finish is pinned at the target, the drag is how far the project START moves later, counted from the data date (as spiderDrag.js, clamped at 0)
+  if (ctx.base.backward) return res.ok ? Math.max(0, ctx.pc.idx(res.start) - ctx.pc.idx(ctx.net.dataDate)) : null;
   return res.ok ? ctx.pc.idx(ctx.base.finish) - ctx.pc.idx(res.finish) : null;
 }
 export function rscDrag(net, model, opts = {}) {
