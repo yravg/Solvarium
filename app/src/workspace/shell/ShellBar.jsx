@@ -13,6 +13,7 @@ import * as D from '../logic/dock.js';
 import { bindingsOf } from '../logic/bindingsCore.js';
 import { riskState } from '../logic/riskMenu.js';
 import { scriptState } from '../logic/scriptRun.js';
+import { menuState as projectMenuState } from '../logic/projectMenu.js';
 
 export function ctxOf(app, v, P) {
   const ws = app.state.ws || D.emptyWs(), reg = new Map(((app._wsFeatureList && app._wsFeatureList.length ? app._wsFeatureList : FEATURES) || []).concat(app._wsExtra || []).map(f => [f.id, f]));
@@ -23,7 +24,7 @@ export function ctxOf(app, v, P) {
     t: tr, features: reg, nameOf: (id) => (reg.get(id) ? reg.get(id).name : (app.wsFeatureName ? app.wsFeatureName(id) : id)), role: app.wsRole(), ...h, fillCell: app.gtFillReady && app.gtFillReady(),
     windows: D.visibleOrder(ws).map(k => ({ key: k, id: ws.wins[k].id, name: app.wsFeatureName(ws.wins[k].id), on: ws.focus === k })),
     panels: { nav: p.nav.open && !p.nav.folded, insp: p.insp.open, bottom: p.bottom.open, status: ws.panels.status !== false, max: !!p.header.max }, tab: app.state.tab, focusKey: ws.focus,
-    bound: bindingsOf(app.project).filter(b => b.enabled && b.trigger === 'menu'), risk: riskState(app.project), script: scriptState(app.wsApi()),
+    bound: bindingsOf(app.project).filter(b => b.enabled && b.trigger === 'menu'), risk: riskState(app.project), script: scriptState(app.wsApi()), proj: projectMenuState(app.wsApi()),
   };
 }
 

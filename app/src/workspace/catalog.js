@@ -785,6 +785,15 @@ export const CATALOG = [
   "cluster": "ui-s"
  },
  {
+  "id": "F101",
+  "name": "Project menu: send notifications and create standard reference books",
+  "short": "Project menu dialogs",
+  "category": "plan",
+  "tier": 3,
+  "stories": 0,
+  "cluster": "ui-s"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",
