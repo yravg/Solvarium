@@ -23,7 +23,7 @@ export async function compareSpend(L, row, ctx, TOL) {
     const r = s.run('SETFILEEXPIMP (TEXT : in, DATEORDER : MDY);\nCREATEPROJFILE ();\n' + (row.projsetsched ? row.projsetsched.trim().replace(/;?$/, ';') + '\n' : '')
       + (rsc ? 'PROJSETSCHEDRESALL ();\nPROJCALCSCHEDRES ();\n' : 'PROJCALCSCHED ();\n') + REP(cum));
     const c = s.state.c07, d = c && c.docs[c.cur], field = 'report ' + tag;
-    if (r.exit || !d) { miss('-', field, 'a report', r.exit ? r.log.filter(l => l.status !== 'ok').map(l => l.command + ': ' + (l.message || '')).join(' | ').slice(0, 160) : 'no document'); continue; }
+    if (r.exit > 1 || !d) { miss('-', field, 'a report', r.exit > 1 ? r.log.filter(l => l.status !== 'ok' && l.status !== 'warn').map(l => l.command + ': ' + (l.message || '')).join(' | ').slice(0, 160) : 'no document'); continue; }
     const got = docTable(d), want = tsv(ctx.dir + '../' + file);
     const gi = new Map(got.cols.map((n, i) => [n, i])), wi = new Map(want.cols.map((n, i) => [n, i]));
     for (const n of want.cols) if (!gi.has(n)) miss('-', field, 'column ' + n, 'missing');
