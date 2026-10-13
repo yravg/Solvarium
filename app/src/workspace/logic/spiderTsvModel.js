@@ -1,0 +1,76 @@
+// The cost, material and structure tables of a Spider table set, written from the window models (F32 costs, F17 resource rates, F59 materials, F21 structures)
+// for a project that has no carried table set to follow (EXP-001, W-33). The inverse of io/spiderModel.js: only INPUT columns are written; Plan, Total and the
+// calculated dates of a structure are Spider's own calculation. Pure: no DOM, no React. Docs: docs/prds/spider-import-map.md.
+import { spiderOrder } from './spiderColumns.js';
+
+const s = (v) => (v == null ? '' : String(v));
+const yn = (b) => (b ? 'Yes' : 'No');
+const nz = (v) => (v == null || v === '' || Number(v) === 0 ? '' : String(v));
+const table = (name, objs) => { // rows as objects -> { fields (Spider header order), rows }
+  const f = []; for (const o of objs) for (const k of Object.keys(o)) if (!f.includes(k)) f.push(k);
+  const fields = spiderOrder(name, f); return { fields, rows: objs.map((o) => fields.map((k) => s(o[k]))) };
+};
+const STRUCT = { OBS: 'obs', RBS: 'rbs', MBS: 'mbs' };
+
+/** rows of `gen` joined into `base` by Code: blank cells of a base row are filled from the generated row, rows the base lacks are appended (columns in Spider order) */
+export function mergeByCode(name, base, gen) {
+  const fields = spiderOrder(name, [...new Set([...base.fields, ...gen.fields])]), ib = base.fields.indexOf('Code'), ig = gen.fields.indexOf('Code');
+  const cell = (t, r, f) => { const i = t.fields.indexOf(f); return i < 0 ? '' : r[i] ?? ''; };
+  const byCode = new Map(gen.rows.map((r) => [r[ig], r])), have = new Set(base.rows.map((r) => r[ib]));
+  const rows = base.rows.map((r) => { const g = byCode.get(r[ib]); return fields.map((f) => cell(base, r, f) || (g ? cell(gen, g, f) : '')); });
+  for (const r of gen.rows) if (!have.has(r[ig])) rows.push(fields.map((f) => cell(gen, r, f)));
+  return { fields, rows };
+}
+
+/**
+ * -> { tables: { name: { fields, rows } }, warnings }. Only tables that have rows are returned.
+ * ASSUMED: a material price is a mat_cost row (MatCode, CostCode, Fix); the cost it is under is the one it was read from (`costCode` of the material), else the first
+ * cost component written. No probe file holds a priced material, so the shape follows Appendix C (MatCode, CostCode, Fix) and is not checked against Spider.
+ */
+export function modelTables(project) {
+  const ext = (project && project.ext) || {}, F32 = ext.F32, F17 = ext.F17, F59 = ext.F59, F21 = ext.F21, warnings = [], out = {};
+  const put = (name, objs) => { if (objs.length) out[name] = table(name, objs); };
+
+  // ---- costs (F32): the components a Spider file can hold (imported ones, and any a cost entry uses); the system rate-card, time and penalty ones are the app's own
+  const code = new Map();
+  if (F32 && Array.isArray(F32.components)) {
+    const used = new Set((F32.entries || []).map((e) => e.comp));
+    const comps = F32.components.filter((c) => !c.system && (String(c.id).startsWith('sp_') || used.has(c.id)));
+    for (const c of comps) {
+      code.set(c.id, c.code);
+      if (c.basis && c.basis !== 'fixed' && !String(c.id).startsWith('sp_')) warnings.push(`Cost component ${c.code}: Spider's cost table holds a unit cost only, the ${c.basis} basis is not written.`);
+    }
+    put('cost', comps.map((c) => ({ Code: c.code, Name: c.name, Cost: c.unitCost, ByFormula: yn(c.spiderByFormula), Discount: nz(c.npvRate), f_Capital: c.capital ? 'Yes' : '', f_CalcOvertime: yn(c.calcOvertime !== false), f_UseInSched: yn(c.sched), f_UseInRisk: yn(c.risk) })));
+    const entry = (e, extra) => ({ ...extra, CostCode: code.get(e.comp), Hour: e.hour == null ? '' : s(e.hour), Fix: nz(e.fix) });
+    const ok = (e) => code.has(e.comp) && (nz(e.fix) !== '' || e.hour != null);
+    put('oper_cost', F32.entries.filter((e) => e.kind === 'activity' && ok(e)).map((e) => entry(e, { OperCode: e.obj })));
+    put('assign_cost', F32.entries.filter((e) => e.kind === 'assignment' && ok(e)).map((e) => { const [o, r] = String(e.obj).split('|'); return entry(e, { OperCode: o, ResCode: r }); }));
+  }
+  if (F17 && F17.res) put('res_cost', Object.entries(F17.res).flatMap(([rid, v]) => (v.costs || []).filter((c) => code.has(c.comp)).map((c) => ({ ResCode: rid, CostCode: code.get(c.comp), Hour: c.perHour }))));
+
+  // ---- materials (F59)
+  if (F59 && Array.isArray(F59.materials)) {
+    const mc = new Map(F59.materials.map((m) => [m.id, m.code]));
+    put('mat', F59.materials.map((m) => ({ Code: m.code, Name: m.name, Unit: m.unit })));
+    const firstCost = [...code.values()][0];
+    put('mat_cost', F59.materials.filter((m) => Number(m.price) > 0 && (m.costCode || firstCost)).map((m) => ({ MatCode: m.code, CostCode: m.costCode || firstCost, Fix: m.price })));
+    if (F59.materials.some((m) => Number(m.price) > 0 && !(m.costCode || firstCost))) warnings.push('A material price is not written: the project has no cost component to put it under.');
+    const entry = (e, extra) => ({ ...extra, MatCode: mc.get(e.mat), Hour: nz(e.rate), Fix: nz(e.qty) });
+    const ofKind = (k) => (F59.entries || []).filter((e) => e.kind === k && mc.has(e.mat));
+    put('oper_mat', ofKind('activity').map((e) => entry(e, { OperCode: e.obj })));
+    put('res_mat', ofKind('resource').map((e) => entry(e, { ResCode: e.obj })));
+    put('assign_mat', ofKind('assignment').map((e) => { const [o, r] = String(e.obj).split('|'); return entry(e, { OperCode: o, ResCode: r }); }));
+  }
+
+  // ---- OBS / RBS / MBS (F21); the WBS tables come from the Spider source. A structure code `struct_<kind>` is Spider's `struct_main`.
+  for (const [type, pre] of Object.entries(STRUCT)) {
+    const list = ((F21 && F21.structures) || []).filter((x) => x.type === type);
+    const sc = (x) => (x.code === 'struct_' + pre ? 'struct_main' : x.code.replace(new RegExp('^struct_' + pre + '_'), ''));
+    // every Spider export holds the main OBS and MBS (struct_main) even when empty; the RBS only appears with a resource structure (76 of 227 probe runs)
+    put(pre, list.length ? list.map((x) => ({ Code: sc(x), Name: x.name, RespStruct: x.main || sc(x) === 'struct_main' ? 'Yes' : '' })) : pre === 'rbs' ? [] : [{ Code: 'struct_main', Name: 'Structure Main', RespStruct: 'Yes' }]);
+    const depth = (x, n) => { let d = 1, p = n.parent; const by = new Map(x.nodes.map((q) => [q.code, q])); while (p && by.has(p) && d < 64) { d++; p = by.get(p).parent; } return d; };
+    put(pre + '_cont', list.flatMap((x) => x.nodes.map((n) => ({ StructCode: sc(x), Code: n.code, Name: n.name, Level: depth(x, n) }))));
+    put(pre + '_obj', list.flatMap((x) => x.nodes.flatMap((n) => (n.objs || []).map((o) => ({ StructCode: sc(x), ObjCode: o, ParentCode: n.code })))));
+  }
+  return { tables: out, warnings };
+}

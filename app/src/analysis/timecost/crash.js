@@ -101,13 +101,20 @@ export function p6DrivingCheck(project, res, p6) {
   if (!flagged || !flagged.size) return null;
   const live = project.activities.filter(a => !done(a) && a.kind !== 'LOE');
   if (!live.length) return null;
-  const last = Math.max(...live.map(a => res.EF[a.id]));
-  const sm = new Set();
-  for (const a of live) if (res.EF[a.id] === last) for (const id of drivingNet(project, res, a.id).acts) sm.add(id);
-  const liveIds = new Set(live.map(a => a.id));
-  const onlySm = [...sm].filter(id => liveIds.has(id) && !flagged.has(id)).sort();
+  const sm = drivingSet(project, res), liveIds = new Set(live.map(a => a.id));
+  const onlySm = [...sm].filter(id => !flagged.has(id)).sort();
   const onlyP6 = [...flagged].filter(id => liveIds.has(id) && !sm.has(id)).sort();
-  return { ok: !onlySm.length && !onlyP6.length, onlySm, onlyP6, sm: [...sm].filter(id => liveIds.has(id)).length, p6: [...flagged].filter(id => liveIds.has(id)).length };
+  return { ok: !onlySm.length && !onlyP6.length, onlySm, onlyP6, sm: sm.size, p6: [...flagged].filter(id => liveIds.has(id)).length };
+}
+
+/** The live (not complete, not LOE) activities on the longest path to the project finish: every activity that finishes last, traced back through the tight links.
+ *  This is the set P6 flags driving_path_flag = Y (the four client files and the P6 demo files, test-xer-task-fields.mjs). res = a CPM result. → Set of ids */
+export function drivingSet(project, res) {
+  const live = project.activities.filter(a => !done(a) && a.kind !== 'LOE'), out = new Set();
+  if (!live.length) return out;
+  const last = Math.max(...live.map(a => res.EF[a.id])), liveIds = new Set(live.map(a => a.id));
+  for (const a of live) if (res.EF[a.id] === last) for (const id of drivingNet(project, res, a.id).acts) if (liveIds.has(id)) out.add(id);
+  return out;
 }
 
 // ---- Dinic max-flow; returns { flow, side } (side = source side of the min cut), flow INF when no finite cut
