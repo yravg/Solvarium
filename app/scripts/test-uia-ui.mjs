@@ -1,6 +1,7 @@
 // UI smoke of the settings / i18n / a11y boards A-01 .. A-05 in the workspace dev harness (dev server, UI_URL). Synthetic data only: the harness demo project.
 //   ONLY=A01,A02 runs some sections.
 // Usage: npx vite --port 33711 & UI_URL=http://localhost:33711 node scripts/test-uia-ui.mjs
+import fs from 'node:fs';
 import { chromium } from 'playwright';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
@@ -162,6 +163,126 @@ if (run('A02')) {
   eq(await pg.locator('[data-testid="f09-grid"] th[tabindex="0"]').count(), 1, 'one focusable header stays so the keyboard is not lost');
   eq(await attr('[data-testid="f09-grid"]', 'aria-rowcount'), '1', 'announced as a grid with 0 data rows');
   await pg.close();
+}
+
+// ---------------------------------------------------------------- A-03
+console.log('A-03 Review translations (F50)');
+if (run('A03')) {
+  const pg = await page();
+  await open(pg, 'F50');
+  const attr = (loc, a) => pg.locator(loc).first().getAttribute(a);
+  ok(await has(pg, 'tab-lang') && await has(pg, 'tab-review'), 'F50 has the Languages and Review translations tabs');
+  ok(await has(pg, 'f50-lang') && await has(pg, 'f50-order'), 'the Languages tab keeps every section');
+  ok(/new/.test(await text(pg, 'tab-review')), 'the review tab is marked new: ' + await text(pg, 'tab-review'));
+  await click(pg, 'tab-review');
+  ok(await has(pg, 'f50-review') && !(await has(pg, 'f50-lang')), 'the review tab replaces the body');
+  eq(await pg.locator('[data-testid^="f50r-loc-"]').count(), 10, 'ten draft locales are listed');
+  ok(!(await has(pg, 'f50r-loc-en')) && !(await has(pg, 'f50r-loc-id')), 'en and id are not in the list (they are the reviewed sources)');
+  await pg.waitForFunction(() => /\/ 2\d\d done/.test((document.querySelector('[data-testid="f50r-prog-es"]') || {}).textContent || ''), null, { timeout: 15000 });
+  const total = +/\/ (\d+) done/.exec(await text(pg, 'f50r-prog-es'))[1];
+  ok(total > 200, 'es: 0 of ' + total + ' done: ' + await text(pg, 'f50r-prog-es'));
+  await click(pg, 'f50r-loc-es');
+  eq(await attr(sel('f50r-loc-es'), 'aria-pressed'), 'true', 'the picked locale is aria-pressed');
+  const n = async (s) => +(await text(pg, 'f50r-n-' + s));
+  eq([await n('draft'), await n('accepted'), await n('edited'), await n('flagged')], [total, 0, 0, 0], 'every string starts as Draft');
+  ok(/Cannot mark reviewed: \d+ strings are still Draft \(\d+\) or Flagged \(0\)/.test(await text(pg, 'f50r-reason')) && await pg.isDisabled(sel('f50r-mark')), 'Mark reviewed is off and the reason is shown as text: ' + await text(pg, 'f50r-reason'));
+  ok(/Español/.test(await text(pg, 'f50r-mark')), 'the button names the locale: ' + await text(pg, 'f50r-mark'));
+
+  // accept one
+  const rows = pg.locator('[data-testid^="f50r-row-"]');
+  const k1 = (await rows.nth(0).getAttribute('data-testid')).slice('f50r-row-'.length);
+  await click(pg, 'f50r-accept-' + k1);
+  eq([await n('accepted'), await n('draft')], [1, total - 1], 'Accept moves one string to Accepted');
+  ok(!(await has(pg, 'f50r-row-' + k1)), 'it leaves the Draft and flagged view');
+  ok(/accepted/.test(JSON.stringify(await pref(pg, 'F50', 'review'))) && (await pref(pg, 'F50', 'review')).es[k1].s === 'accepted', 'the decision is stored per locale in the F50 pref');
+
+  // edit with a placeholder check
+  await pg.fill(sel('f50r-q'), '{'); await pg.waitForTimeout(250);
+  const k2 = (await rows.nth(0).getAttribute('data-testid')).slice('f50r-row-'.length);
+  await click(pg, 'f50r-edit-' + k2);
+  await pg.fill(sel('f50r-edit'), 'sin marcador'); await pg.waitForTimeout(150);
+  ok(/Placeholder \{\w+\} is missing/.test(await text(pg, 'f50r-edit-msg')) && await pg.isDisabled(sel('f50r-save')), 'an edit that drops a placeholder is flagged and Save is off: ' + await text(pg, 'f50r-edit-msg'));
+  eq(await attr(sel('f50r-edit-msg'), 'role'), 'alert', 'the placeholder error is an alert');
+  const src = await pg.evaluate((k) => document.querySelector('[data-testid="f50r-row-' + k + '"]').children[2].textContent, k2);
+  await pg.fill(sel('f50r-edit'), 'Texto nuevo ' + (src.match(/\{\w+\}/g) || []).join(' ')); await pg.waitForTimeout(150);
+  ok(!(await pg.isDisabled(sel('f50r-save'))), 'with the placeholders back, Save is on');
+  await click(pg, 'f50r-save');
+  eq(await n('edited'), 1, 'the edit counts as Edited');
+  await pg.fill(sel('f50r-q'), ''); await pg.waitForTimeout(200);
+
+  // flag
+  const k3 = (await rows.nth(0).getAttribute('data-testid')).slice('f50r-row-'.length);
+  await click(pg, 'f50r-flag-' + k3);
+  await pg.fill(sel('f50r-note'), 'too long for the chip'); await click(pg, 'f50r-save');
+  eq(await n('flagged'), 1, 'Flag parks a string');
+  await pg.selectOption(sel('f50r-view'), 'all'); await pg.waitForTimeout(250);
+  ok(/too long for the chip/.test(await text(pg, 'f50r-row-' + k3)) && /Flagged/.test(await text(pg, 'f50r-st-' + k3)), 'the flagged row shows its note and chip');
+  ok(/\(was "/.test(await text(pg, 'f50r-row-' + k2)) && /Edited/.test(await text(pg, 'f50r-st-' + k2)), 'the edited row shows the text it replaced');
+  await pg.selectOption(sel('f50r-view'), 'edited'); await pg.waitForTimeout(250);
+  eq(await pg.locator('[data-testid^="f50r-row-"]').count(), 1, 'the Edited view shows only the edit');
+  await click(pg, 'f50r-undo-' + k2);
+  eq(await n('edited'), 0, 'Undo takes the edit back to Draft');
+  await pg.selectOption(sel('f50r-view'), 'open'); await pg.waitForTimeout(250);
+
+  // filters
+  const groups = await pg.locator(sel('f50r-group') + ' option').count();
+  ok(groups > 2, 'group filter lists the groups (' + (groups - 1) + ')');
+  await pg.selectOption(sel('f50r-group'), { index: 1 }); await pg.waitForTimeout(250);
+  const g1 = await pg.inputValue(sel('f50r-group'));
+  ok(await pg.locator('[data-testid^="f50r-row-"]').evaluateAll((els, g) => els.length > 0 && els.every(e => e.dataset.testid.startsWith('f50r-row-' + g + '.')), g1), 'the group filter narrows to ' + g1);
+  await pg.selectOption(sel('f50r-group'), ''); await pg.fill(sel('f50r-q'), 'zzzz-no-such'); await pg.waitForTimeout(250);
+  ok(await has(pg, 'f50r-empty') && /No strings match/.test(await text(pg, 'f50r-empty')), 'a search with no hit says so');
+  await pg.fill(sel('f50r-q'), ''); await pg.waitForTimeout(200);
+
+  // batch: pick two and accept
+  const ids = await pg.locator('[data-testid^="f50r-row-"]').evaluateAll(els => els.slice(0, 2).map(e => e.dataset.testid.slice('f50r-row-'.length)));
+  for (const k of ids) await pg.locator(sel('f50r-row-' + k) + ' input[type=checkbox]').check();
+  ok(/\(2\)/.test(await text(pg, 'f50r-accept-sel')), 'Accept selected counts the picks: ' + await text(pg, 'f50r-accept-sel'));
+  await click(pg, 'f50r-accept-sel');
+  ok(/Accepted 2/.test(await text(pg, 'f50r-msg')), 'the batch result is announced: ' + await text(pg, 'f50r-msg'));
+  eq(await n('accepted'), 3, 'three accepted in all');
+
+  // accept everything left (pick-all per page), then the sign-off
+  for (let i = 0; i < 6 && !(await has(pg, 'f50r-empty')); i++) { await pg.locator(sel('f50r-pick-all')).check(); await click(pg, 'f50r-accept-sel'); }
+  ok(await has(pg, 'f50r-empty') && /✓ Español: \d+ of \d+ strings accepted/.test(await text(pg, 'f50r-empty')), 'all reviewed: ' + await text(pg, 'f50r-empty'));
+  eq([await n('draft'), await n('flagged')], [0, 0], 'no Draft or Flagged left');
+  ok(!(await pg.isDisabled(sel('f50r-mark'))), 'Mark Español reviewed is on');
+  const dl = pg.waitForEvent('download', { timeout: 8000 });
+  await click(pg, 'f50r-export');
+  const d = await dl; ok(/translation-review-es\.json$/.test(d.suggestedFilename()), 'export downloads: ' + d.suggestedFilename());
+  const json = JSON.parse(fs.readFileSync(await d.path(), 'utf8'));
+  ok(json.format === 'schedmate-translation-review' && json.locale === 'es' && json.counts.draft === 0 && json.counts.accepted + json.counts.edited === total && !json.reviewed, 'the JSON carries the counts and decisions (' + Object.keys(json.decisions).length + ' keys)');
+  await click(pg, 'f50r-mark');
+  ok(/Reopen Español review/.test(await text(pg, 'f50r-mark')) && /Marked reviewed/.test(await text(pg, 'f50r-reason')), 'marked: ' + await text(pg, 'f50r-reason'));
+  ok(/reviewed/.test(await text(pg, 'f50r-loc-es')), 'the locale list shows reviewed');
+  await click(pg, 'tab-lang');
+  ok(/reviewed/.test(await text(pg, 'f50-status-es')) && /machine draft/.test(await text(pg, 'f50-status-fr')), 'Languages tab: es reviewed, fr still a machine draft');
+  ok(JSON.stringify(await pref(pg, 'F50', 'signed')) === '["es"]', 'the sign-off is stored');
+  await click(pg, 'tab-review'); await click(pg, 'f50r-loc-es'); await click(pg, 'f50r-mark');
+  await click(pg, 'tab-lang');
+  ok(/machine draft/.test(await text(pg, 'f50-status-es')), 'Reopen puts the chip back to machine draft');
+  await click(pg, 'tab-review');
+
+  // right-to-left locale
+  await click(pg, 'f50r-loc-ar'); await pg.selectOption(sel('f50r-view'), 'all'); await pg.waitForTimeout(250);
+  eq(await pg.locator('[data-testid="f50r-tbl"] tbody tr').first().locator('td').nth(3).getAttribute('dir'), 'rtl', 'Arabic cells carry dir=rtl');
+  eq(await pg.evaluate(() => document.querySelector('[data-testid="f50"]').closest('[dir]')?.getAttribute('dir') || 'ltr'), 'ltr', 'the window keeps its own direction');
+  // a machine text with a wrong placeholder: Error chip, Accept off with its reason
+  await pg.evaluate(async () => { const I = await import('/src/i18n/index.js'); I.TABLES.ru['ws.bar.tile'] = 'Мозаика {x}'; });
+  await click(pg, 'f50r-loc-ru'); await pg.selectOption(sel('f50r-view'), 'all'); await pg.fill(sel('f50r-q'), 'ws.bar.tile'); await pg.waitForTimeout(250);
+  ok(/Error/.test(await text(pg, 'f50r-st-ws.bar.tile')) && await pg.isDisabled(sel('f50r-accept-ws.bar.tile')), 'a wrong placeholder in the draft: Error chip, Accept off');
+  ok(/Placeholder \{x\} is not in the source/.test(await text(pg, 'f50r-err-ws.bar.tile')) && /Fix the placeholder first/.test(await text(pg, 'f50r-row-ws.bar.tile')), 'the error and the way out are stated: ' + await text(pg, 'f50r-err-ws.bar.tile'));
+  await pg.close();
+
+  // viewer: read only
+  const pv = await page(); await open(pv, 'F50');
+  await pv.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pv.waitForTimeout(400);
+  await click(pv, 'tab-review'); await click(pv, 'f50r-loc-fr');
+  const kv = (await pv.locator('[data-testid^="f50r-row-"]').first().getAttribute('data-testid')).slice('f50r-row-'.length);
+  ok(await pv.isDisabled(sel('f50r-accept-' + kv)) && await pv.isDisabled(sel('f50r-edit-' + kv)) && await pv.isDisabled(sel('f50r-flag-' + kv)) && await pv.isDisabled(sel('f50r-accept-sel')) && await pv.isDisabled(sel('f50r-mark')), 'viewer: Accept, Edit, Flag, batch and Mark are off');
+  ok(/Viewer role: read-only/.test(await text(pv, 'f50r-reason')), 'viewer: the reason is text: ' + await text(pv, 'f50r-reason'));
+  ok(!(await pv.isDisabled(sel('f50r-export'))), 'viewer: export stays available');
+  await pv.close();
 }
 
 console.log(errors.length ? 'page errors:\n  ' + errors.join('\n  ') : 'no page errors');

@@ -109,9 +109,9 @@ export function installHotkeys(win = typeof window !== 'undefined' ? window : nu
 }
 
 // ---------------------------------------------------------------- coverage and parity
-/** One row per language: own name, reviewed or machine draft, done / total keys, percent, whether its table is loaded. */
-export function coverageRows(tables = TABLES) {
-  return translationCoverage(tables).map(r => ({ ...r, reviewed: REVIEWED.includes(r.code) }));
+/** One row per language: own name, reviewed (source constant, or signed off in the A-03 review) or machine draft, done / total keys, percent, whether its table is loaded. */
+export function coverageRows(tables = TABLES, signed = []) {
+  return translationCoverage(tables).map(r => ({ ...r, reviewed: REVIEWED.includes(r.code) || signed.includes(r.code) }));
 }
 /** The reviewed languages against the English key set: { ok, missing: { code: [keys] } } (the local twin of test:locale-parity's key check). */
 export function parityStatus(tables = TABLES) {
