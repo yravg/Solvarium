@@ -17,6 +17,7 @@ import { threeVersions, scenOf } from './riskScenarios.js';
 import { costPanel } from '../../analysis/gantt/resource.js';
 import { materialSeries, normalizeMaterials } from './materials.js';
 import { fundingSchedule } from './finance.js';
+import { dayOf } from './projectProps.js';
 
 export const PALETTE_KEYS = ['normal', 'critical', 'group', 'root', 'hammock', 'baseline', 'actual', 'resource'];
 // defaults = what the Gantt drew before the palette existed, plus Spider's hammock purple (legend value #B08CD8)
@@ -149,6 +150,26 @@ export function earnedSeries(project, bacOf, pctOf) {
     }
     pts.push({ t, v });
   }
+  return pts;
+}
+
+/**
+ * Actual cost over time (ACWP, EVA-002): the cumulative actualCost of the F34 performance archive, one point per applied period at its finish
+ * date (day 0 = startIso), starting from 0 at day 0. The archive is the only place the app stores actual cost, so the line is a step-wise
+ * polyline through the period ends (the days between two periods are interpolated, not known). Periods with an unreadable finish are skipped.
+ * -> [{ t, v }] or null when no period carries a cost.
+ */
+export function actualCostSeries(project, startIso) {
+  const arch = (project && project.ext && project.ext.F34 && project.ext.F34.archive) || [];
+  const per = [];
+  for (const p of arch) {
+    const t = dayOf(p.finish, startIso), c = (p.rows || []).reduce((s, f) => s + (+f.actualCost || 0), 0);
+    if (t != null && t >= 0) per.push({ t, c });
+  }
+  if (!per.some(x => x.c > 0)) return null;
+  per.sort((a, b) => a.t - b.t);
+  const pts = [{ t: 0, v: 0 }]; let v = 0;
+  for (const x of per) { v = Math.round((v + x.c) * 100) / 100; if (x.t === pts[pts.length - 1].t) pts[pts.length - 1].v = v; else pts.push({ t: x.t, v }); }
   return pts;
 }
 
