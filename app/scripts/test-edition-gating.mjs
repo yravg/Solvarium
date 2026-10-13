@@ -74,7 +74,7 @@ use('standard');
 const lk = E.lockOf('F64', 'Optimisation');
 ok(lk && lk.flag === 'optimisation' && lk.inc.join() === 'pro' && /Optimisation/.test(lk.tip) && /Pro/.test(lk.tip) && /Standard/.test(lk.tip), 'lockOf F64 on Standard: ' + (lk && lk.tip));
 ok(E.lockOf('F51', 'Crews') === null && E.lockOf('F12', 'x') === null, 'lockOf: available or unmapped = null');
-eq(E.includedIn('crews').join(), 'standard,pro', 'crews in Standard and Pro'); eq(E.lockedFlags('lite').length, 5, 'Lite leaves five flags locked');
+eq(E.includedIn('crews').join(), 'standard,pro', 'crews in Standard and Pro'); eq(E.lockedFlags('lite').length, 6, 'Lite leaves six flags locked (the five Spider rows and the assumed bim row, I-09)');
 ok(canOpen(byId.get('F64'), 'admin').edition === true, 'canOpen flags edition blocks so wsOpen can tell them apart');
 use('open'); ok(E.lockOf('F64', 'Optimisation') === null, 'open edition locks nothing');
 // the locked-screen rule: wsOpen lets an edition block through (the window shows the screen), any other refusal still refuses

@@ -1845,3 +1845,13 @@ Open: the locked-tool buttons are a list in the banner, not the Gantt toolbar (G
 - Verified: probe harness 318 exact / 0 mismatch; fast gate 301 of 303 (deploy docker layer exit 134 = Docker Desktop memory; nfr-gates timing passes alone).
 - Open: singlefile budget (3.29 MB vs 3.0 MB, owner call, RELEASE.md table); vite warns evalset.broad.js imports missing resolveWhatIf, materials.js:36 duplicate key (not from this work).
 - Nothing pushed. Backup of main's uncommitted files: E:\devSchedule\backups\main-tree-uncommitted-2026-10-13.patch.
+
+## 2026-10-14, fin-bim
+Built (I-09, 3D IFC viewer in F12 Export, IFC 4D binding pane):
+- `workspace/logic/ifcBind.js`: IFC schema check (`IFC2X3`, `IFC4`, `IFC4X3` and their addenda; anything else is refused with its name and the supported list, the project is left untouched) and element extents (IFCEXTRUDEDAREASOLID rectangle / circle profiles plus local placements, read from the already imported STEP text).
+- `workspace/logic/ifcView.js` (pure projection, depth sort, hit test, state colour at the 4D date) and `windows/F12Ifc3d.jsx` (dependency-free canvas: drag orbit, wheel zoom, keyboard arrows / +/- / Home, click selects the group in the table, reduced motion respected, Reset view). Colours come from theme tokens.
+- Toggle "Schematic / 3D" (radio group `f12-ifc-view`): stored as `ext.F12.ifc.view`, default `tiles` (today's output). Recommended: `3d` when the file has geometry. Geometry is never stored in the project; after a reload the 3D view asks to open the file again.
+- BIM edition lock: new `flagRefusal(flag, rec)` in `editions.js`; the `bim` matrix row (`plansView.js`) gates binding and the 3D view in the IFC pane with the standard "Not in your edition" text. Default edition `open` enforces nothing, so nothing changes by default.
+- Suites: `test:ifc3d` (FAST, pure logic + strings), `test:ifc3d-ui` (NOT_IN_CI, synthetic IFC built in the test, 25 checks).
+ASSUMED: supported schema list and refused ones (IFC4X1 / IFC4X2 / IFC2X_PLATFORM); boxes from extruded rectangle / circle profiles only (no meshes, no IFCBUILDINGELEMENTPROXY brep); `bim` row is Pro and Standard, not Lite; state colours (not started / in progress / done) at the 4D date.
+Open: no real-model test (only synthetic IFC); elements with swept disk, brep or mapped geometry are listed as "have no box"; test-imex-ui not re-run (needs SCHEDMATE_TARGETS_FILE).

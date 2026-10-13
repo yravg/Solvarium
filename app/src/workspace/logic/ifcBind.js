@@ -1,12 +1,22 @@
 // I-09 IFC 4D binding, the part that needs no 3D engine: read the element list of an IFC file (STEP text), group the elements, bind each group to an
-// activity, and say for a date which groups are done, in progress or not started. Nothing here draws geometry and nothing changes the schedule.
-//   readIfc(text)                     -> { schema, total, groups: [{ key, name, cls, n }], skipped }
+// activity, and say for a date which groups are done, in progress or not started. Nothing here draws and nothing changes the schedule. The 3D viewer
+// (F12Ifc3d.jsx, camera maths in ifcView.js) draws the element boxes that readIfc extracts below.
+//   readIfc(text)                     -> { schema, total, groups: [{ key, name, cls, n }], skipped, boxes: [{ k, o, u, v, w }], truncated, noGeometry }
+//                                        boxes = one parallelepiped per element (corner o + edge vectors u, v, w, file units; never persisted); schemaSupported() gates the read
 //   autoBind(groups, activities)      -> { [groupKey]: activityId }   by words of the group name and the class
 //   bindRows(groups, bind, activities)-> [{ ...group, activity, state: 'bound' | 'unbound' | 'stale' }] and counts
 //   stateAt(activity, cpm, day)       -> 'done' | 'progress' | 'notstarted'
 // ASSUMED (Spider's IFC 4D layout and an IFC reader are not documented or chosen): STEP text (.ifc) only, no IFCZIP / ifcXML; an element is an entity of a
 // building-element class whose 3rd attribute is its name; a group is class + name with trailing instance numbers cut; a bound activity is done at its finish.
+// ASSUMED (extents, no Spider evidence): supported schemas are IFC2X3, IFC4 and IFC4X3 with their addenda (IFC4X1 / IFC4X2 / IFC2X_PLATFORM are refused); an element box comes from its
+// ObjectPlacement chain (IfcLocalPlacement / IfcAxis2Placement3D) and the first Body item that is an IfcExtrudedAreaSolid over an IfcRectangleProfileDef, or an IfcBoundingBox; any other
+// geometry (breps, swept discs, mapped items, linear placements) gives no box and is counted in `noGeometry`; at most MAX_BOXES boxes are kept.
 export const MAX_BYTES = 25 * 1024 * 1024;
+export const MAX_BOXES = 4000;
+export const IFC_SCHEMAS = ['IFC2X3', 'IFC4', 'IFC4X3'];
+/** a FILE_SCHEMA name of the support list, with or without an addendum suffix (IFC4_ADD2_TC1, IFC4X3_ADD2) */
+export const schemaSupported = (s) => /^IFC(?:2X3|4X3|4)(?:_[A-Z0-9_]+)?$/i.test(String(s || ''));
+const GEOM = new Set(['IFCCARTESIANPOINT', 'IFCDIRECTION', 'IFCAXIS2PLACEMENT3D', 'IFCAXIS2PLACEMENT2D', 'IFCLOCALPLACEMENT', 'IFCPRODUCTDEFINITIONSHAPE', 'IFCSHAPEREPRESENTATION', 'IFCEXTRUDEDAREASOLID', 'IFCRECTANGLEPROFILEDEF', 'IFCRECTANGLEHOLLOWPROFILEDEF', 'IFCBOUNDINGBOX']);
 const ELEMENT = /^IFC(?:BUILDINGELEMENTPROXY|WALL|WALLSTANDARDCASE|COLUMN|COLUMNSTANDARDCASE|BEAM|BEAMSTANDARDCASE|SLAB|SLABSTANDARDCASE|FOOTING|PILE|MEMBER|MEMBERSTANDARDCASE|PLATE|PLATESTANDARDCASE|ROOF|STAIR|STAIRFLIGHT|RAMP|RAMPFLIGHT|DOOR|WINDOW|CURTAINWALL|COVERING|RAILING|BUILDINGELEMENTPART|REINFORCINGBAR|REINFORCINGMESH|PIPESEGMENT|DUCTSEGMENT|CABLECARRIERSEGMENT|FURNISHINGELEMENT|CIVILELEMENT|GEOGRAPHICELEMENT|EARTHWORKSELEMENT|PAVEMENT|KERB|RAIL|TRACK|BEARING|SIGN|SIGNAL|DEEPFOUNDATION|BUILTELEMENT)$/;
 export const classLabel = (cls) => { const s = String(cls || '').replace(/^IFC/i, ''); return 'Ifc' + s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };
 
@@ -36,18 +46,98 @@ export function readIfc(text) {
   if (src.length > MAX_BYTES) throw new Error('too large');
   if (!/^\s*ISO-10303-21/.test(src.slice(0, 200)) || !/FILE_SCHEMA\s*\(\s*\(\s*'IFC/i.test(src.slice(0, 20000))) throw new Error('not an IFC STEP file');
   const schema = (src.slice(0, 20000).match(/FILE_SCHEMA\s*\(\s*\(\s*'([^']*)'/i) || [])[1] || '';
-  const groups = new Map(); let total = 0, skipped = 0;
-  const re = /#\d+\s*=\s*(IFC[A-Z0-9]+)\s*\(/g; let m;
+  if (!schemaSupported(schema)) throw Object.assign(new Error('unsupported schema ' + schema + ' (supported: ' + IFC_SCHEMAS.join(', ') + ')'), { code: 'schema', schema });
+  const groups = new Map(), idx = new Map(), els = []; let total = 0, skipped = 0;
+  const re = /#(\d+)\s*=\s*(IFC[A-Z0-9]+)\s*\(/g; let m;
   while ((m = re.exec(src))) {
-    if (!ELEMENT.test(m[1])) continue;
-    const { out: a, end } = attrs(src, re.lastIndex, 3);   // GlobalId, OwnerHistory, Name
+    if (GEOM.has(m[2])) { idx.set(+m[1], re.lastIndex); continue; }
+    if (!ELEMENT.test(m[2])) continue;
+    const at = re.lastIndex, { out: a, end } = attrs(src, at, 3);   // GlobalId, OwnerHistory, Name
     re.lastIndex = Math.max(re.lastIndex, end);
     if (a.length < 3) { skipped++; continue; }
-    const cls = classLabel(m[1].replace(/STANDARDCASE$/, '')), name = groupName(a[2]) || '(no name)', key = cls + '|' + name;
+    const cls = classLabel(m[2].replace(/STANDARDCASE$/, '')), name = groupName(a[2]) || '(no name)', key = cls + '|' + name;
     const g = groups.get(key) || { key, name, cls, n: 0 }; g.n++; groups.set(key, g); total++;
+    if (els.length < MAX_BOXES) els.push({ k: key, at });
     if (groups.size > 5000) throw new Error('too many element groups');
   }
-  return { schema, total, groups: [...groups.values()].sort((x, y) => x.cls.localeCompare(y.cls) || x.name.localeCompare(y.name)), skipped };
+  const { boxes, noGeometry } = extents(src, idx, els);
+  return { schema, total, groups: [...groups.values()].sort((x, y) => x.cls.localeCompare(y.cls) || x.name.localeCompare(y.name)), skipped, boxes, truncated: total > els.length, noGeometry };
+}
+
+// ---------------------------------------------------------------- element extents (I-09 3D viewer)
+// top-level attributes of one entity as raw tokens ('#12', '$', '(#20)', "'Body'", '4.'); `s` starts just after the entity's '('
+function splitArgs(s) {
+  const out = []; let d = 0, q = false, from = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { if (c === "'") q = false; continue; }
+    if (c === "'") q = true;
+    else if (c === '(') d++;
+    else if (c === ')') { if (!d) { out.push(s.slice(from, i).trim()); return out; } d--; }
+    else if (c === ',' && !d) { out.push(s.slice(from, i).trim()); from = i + 1; }
+  }
+  out.push(s.slice(from).trim()); return out;
+}
+const refOf = (t) => { const m = /^#(\d+)$/.exec(t || ''); return m ? +m[1] : 0; };
+const refsOf = (t) => (String(t || '').match(/#\d+/g) || []).map(x => +x.slice(1));
+const numsOf = (t) => { const v = String(t || '').replace(/[()]/g, '').split(',').map(Number); return [v[0] || 0, v[1] || 0, v[2] || 0]; };
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const r3 = (x) => Math.round(x * 1000) / 1000 + 0;
+// a frame is { p, X, Y, Z }: its origin and axes. apply() takes a vector of the frame to its parent; compose() puts a child frame into its parent's.
+const apply = (f, v) => [0, 1, 2].map(i => f.X[i] * v[0] + f.Y[i] * v[1] + f.Z[i] * v[2]);
+const compose = (f, c) => { const o = apply(f, c.p); return { p: [f.p[0] + o[0], f.p[1] + o[1], f.p[2] + o[2]], X: apply(f, c.X), Y: apply(f, c.Y), Z: apply(f, c.Z) }; };
+const IDENT = { p: [0, 0, 0], X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] };
+
+function extents(src, idx, els) {
+  let noSemi = Infinity;   // once a ';' is missing after position i it is missing after every later one: no rescan per entity
+  const ent = (id) => {
+    const at = idx.get(id); if (at == null) return null;
+    let j = at >= noSemi ? -1 : src.indexOf(';', at);
+    if (j < 0) { noSemi = Math.min(noSemi, at); j = src.length; }
+    return { t: src.slice(src.lastIndexOf('=', at) + 1, at - 1).trim(), a: splitArgs(src.slice(at, Math.min(j, at + 20000))) };
+  };
+  const point = (id) => { const e = ent(id); return e && e.t === 'IFCCARTESIANPOINT' ? numsOf(e.a[0]) : null; };
+  const dir = (id) => { const e = ent(id); return e && e.t === 'IFCDIRECTION' ? numsOf(e.a[0]) : null; };
+  const axis3 = (id) => {   // IfcAxis2Placement3D(Location, Axis, RefDirection); Axis and RefDirection default to Z and X
+    const e = ent(id); if (!e || e.t !== 'IFCAXIS2PLACEMENT3D') return null;
+    const Z = unit(dir(refOf(e.a[1])) || [0, 0, 1]), x = dir(refOf(e.a[2])) || [1, 0, 0], d = dot(x, Z);
+    const X = unit([x[0] - d * Z[0], x[1] - d * Z[1], x[2] - d * Z[2]]);
+    return { p: point(refOf(e.a[0])) || [0, 0, 0], X, Y: cross(Z, X), Z };
+  };
+  const placed = (id, depth = 0) => {   // IfcLocalPlacement(PlacementRelTo, RelativePlacement) as a frame in the world; null for any other placement
+    const e = depth < 32 ? ent(id) : null; if (!e || e.t !== 'IFCLOCALPLACEMENT') return null;
+    const own = axis3(refOf(e.a[1])), up = refOf(e.a[0]); if (!own) return null;
+    if (!up) return own;
+    const parent = placed(up, depth + 1); return parent ? compose(parent, own) : null;
+  };
+  const body = (shapeId, world) => {   // the first extruded rectangle or bounding box among the element's representations -> [o, u, v, w] in the world
+    const pds = ent(shapeId); if (!pds || pds.t !== 'IFCPRODUCTDEFINITIONSHAPE') return null;
+    for (const rid of refsOf(pds.a[2])) {
+      const rep = ent(rid); if (!rep || rep.t !== 'IFCSHAPEREPRESENTATION') continue;
+      for (const iid of refsOf(rep.a[3])) {
+        const it = ent(iid); if (!it) continue;
+        if (it.t === 'IFCBOUNDINGBOX') {
+          const c = point(refOf(it.a[0])), [x, y, z] = [1, 2, 3].map(i => Number(it.a[i]) || 0); if (!c) continue;
+          return [apply(world, c).map((v, i) => v + world.p[i]), apply(world, [x, 0, 0]), apply(world, [0, y, 0]), apply(world, [0, 0, z])];
+        }
+        if (it.t !== 'IFCEXTRUDEDAREASOLID') continue;
+        const prof = ent(refOf(it.a[0])), pos = axis3(refOf(it.a[1])) || IDENT, d = dir(refOf(it.a[2])) || [0, 0, 1], depth = Number(it.a[3]) || 0;
+        if (!prof || !/^IFCRECTANGLE(HOLLOW)?PROFILEDEF$/.test(prof.t)) continue;
+        const px = Number(prof.a[3]) || 0, py = Number(prof.a[4]) || 0, p2 = ent(refOf(prof.a[2])), c = (p2 && p2.t === 'IFCAXIS2PLACEMENT2D' && point(refOf(p2.a[0]))) || [0, 0, 0];
+        const F = compose(world, pos);
+        return [apply(F, [c[0] - px / 2, c[1] - py / 2, 0]).map((v, i) => v + F.p[i]), apply(F, [px, 0, 0]), apply(F, [0, py, 0]), apply(F, [d[0] * depth, d[1] * depth, d[2] * depth])];
+      }
+    }
+    return null;
+  };
+  const boxes = []; let noGeometry = 0;
+  for (const el of els) {
+    const a = splitArgs(src.slice(el.at, el.at + 4000)), world = placed(refOf(a[5])), b = world && body(refOf(a[6]), world);   // ObjectPlacement, Representation
+    if (b) boxes.push({ k: el.k, o: b[0].map(r3), u: b[1].map(r3), v: b[2].map(r3), w: b[3].map(r3) }); else noGeometry++;
+  }
+  return { boxes, noGeometry };
 }
 
 // ---------------------------------------------------------------- binding

@@ -95,6 +95,7 @@ export const EDITION_MATRIX = [
   { id: 'portfolio', flags: [true, false, false, false] },
   { id: 'web_api', flags: [true, true, false, false] },
   { id: 'exchange', flags: [true, true, true, true] },
+  { id: 'bim', flags: [true, true, false, false] },   // I-09, ASSUMED columns: IFC 4D binding and the 3D viewer
 ];
 export const EDITIONS = ['pro', 'plus', 'desktop', 'lite'];
 

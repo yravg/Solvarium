@@ -381,7 +381,9 @@
     "test:mobile": "node scripts/test-mobile.mjs",
     "test:activity-comments": "node scripts/test-activity-comments.mjs",
     "test:curves": "node scripts/test-curves.mjs",
-    "test:rtl": "node scripts/test-rtl.mjs"
+    "test:rtl": "node scripts/test-rtl.mjs",
+    "test:ifc3d": "node --no-warnings scripts/test-ifc3d.mjs",
+    "test:ifc3d-ui": "node scripts/test-ifc3d-ui.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
