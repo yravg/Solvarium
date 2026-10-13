@@ -14,11 +14,11 @@ const HC = { good: '#3C8B5A', warn: '#C98B1E', bad: '#B5432F' };
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const cite = (c) => c.version + ', ' + c.dataDate;
 
-export default function F75Window({ api }) {
+export default function F75Window({ api, props }) {
   const t = useT(api); useRev(api);
   const root = React.useRef(null);
   const E = api.engine(), project = api.project(), ext = api.ext('F75') || {}, prog = ext.prog || null;
-  const [tab, setTab] = React.useState('gantt');
+  const [tab, setTab] = React.useState(props && TABS.includes(props.tab) ? props.tab : 'gantt'); // E-07: the Spider tree opens a tab directly
   const [table, setTable] = React.useState(false);
   const [sel, setSel] = React.useState('');
   const [msg, setMsg] = React.useState(null);

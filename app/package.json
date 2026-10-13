@@ -91,6 +91,8 @@
     "test:login-ui": "node scripts/test-login-ui.mjs",
     "test:dist-pack": "node scripts/test-dist-pack.mjs",
     "test:dist-ui": "node scripts/test-dist-ui.mjs",
+    "test:nav-mode": "node scripts/test-nav-mode.mjs",
+    "test:navtree-ui": "node scripts/test-navtree-ui.mjs",
     "test:ref005": "node scripts/test-ref005.mjs",
     "test:table-objects": "node scripts/test-table-objects.mjs",
     "test:arcl": "node scripts/test-arcl.mjs",
