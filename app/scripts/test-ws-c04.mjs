@@ -790,6 +790,22 @@ await t('F18 limits: validated at the boundary, amounts read from the F32 / F59 
   eq(RCS_SUPPORT.limits, 'yes', 'flag yes: proven above through startLevel');
 });
 
+// ---- L-08 cost-centre budget limit: the money booked to one F58 centre per activity, capped per period (same mechanics as the funding limit; the cap source is ASSUMED, limitUse.js)
+await t('F18 cost-centre limit: kind costcentre needs a centre; the use is the activity cost booked to that centre; the plan moves like the funding limit', () => {
+  const withCentres = (centres) => { const p = FDP(); return { ...p, ext: { ...p.ext, F58: { v: 1, seq: centres.length, centres } } }; };
+  const centre = (id, comps) => ({ id, code: 'CC-' + id, name: 'Centre ' + id, members: comps.map(c => ({ type: 'component', id: c })) });
+  const CCL = { id: 'cc', kind: 'costcentre', cc: 'G1', cumulative: false, periods: LW };
+  eq(normalizeLimits([CCL, { id: 'no', kind: 'costcentre', periods: LW }, { id: 'blank', kind: 'costcentre', cc: '', periods: LW }]).map(x => [x.id, x.cc]), [['cc', 'G1']], 'a cost-centre limit keeps its centre; one without a centre is dropped');
+  const p = withCentres([centre('G1', ['FX']), centre('G2', ['NOPE'])]), h = headless(p, { custom: true });
+  eq(limitsForEngine([CCL], h.api)[0].use, { A: 60, B: 50, C: 30 }, 'use = the cost of the activities booked to the centre');
+  eq(limitsForEngine([{ ...CCL, cc: 'G2' }], h.api)[0].use, {}, 'a centre that books nothing: no use');
+  eq(limitsForEngine([{ ...CCL, cc: 'GONE' }], h.api)[0].use, {}, 'a centre that no longer exists: no use, no crash');
+  eq(limitsForEngine([CCL], headless(FDP(), { custom: true }).api)[0].use, {}, 'no centres in the project: no use');
+  const on = levelWith(withCentres([centre('G1', ['FX'])]), { method: 'standard', limits: [CCL] });
+  eq(abc(on.run), '2024-01-01 2024-01-08 2024-01-01', 'B (60+50 > 100) moves to Mon 8, C fills week 1, like the funding limit');
+  eq([on.run.rows.get('B').delay.kind, on.run.rows.get('B').delay.resource], ['limit', 'cc'], 'delay reason names the cost-centre limit');
+});
+
 // ---- RCS-002 phase priority and ASG-003 teams in the window (hand calculations: test-spider-rsc.mjs 6d and 6g; Monday 2024-01-01, 8 h days)
 const PHP = () => {
   const p = RXP({ acts: [act('A', 8), act('B', 8), act('C', 8)], assigns: [asg('A', 'RX'), asg('B', 'RX'), asg('C', 'RX')] });

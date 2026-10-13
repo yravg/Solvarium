@@ -8,7 +8,10 @@ import { peaksOf } from '../logic/calcCommands.js';
 import { referenceRows } from '../logic/levelBench.js';
 import { effectivePriorities, phasePriorities, mapUrgencyToPrior, relativeValues } from '../logic/priorityModel.js';
 import { startLevel } from '../logic/levelRun.js';
-import { otherVersions, canPrevious } from '../logic/prevVersion.js';
+import { canPrevious } from '../logic/prevVersion.js';
+import F18Prev, { usePrevInfo } from './F18Prev.jsx';
+import F18Teams from './F18Teams.jsx';
+import F18Portfolio from './F18Portfolio.jsx';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderVariableLoad } from '../../io/spider.js';
 import { setOptions as setInterruptOptions, optionsOf as interruptOptions } from '../logic/interruptions.js';
@@ -19,12 +22,12 @@ import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c0
 const HONOUR_OPEN = { crews: 'F51', skills: 'F51', teams: 'F51', resourceCalendars: 'F17', variableLoad: 'F11', relativePriority: 'F01', availability: 'F57', delayReason: 'F44', resourceDeps: 'F44' };
 const lc = (s) => String(s).toLowerCase().replace(/-/g, '_');
 
-export default function F18Window({ api, close }) {
+export default function F18Window({ api, props, close }) {
   const t = api.t, app = api.app;
   useAppRev(api);
   const profile = app.calcProfile ? app.calcProfile() : 'day', spider = profile === 'spider';
   const src = app.project && app.project.spiderSource;
-  const [page, setPage] = React.useState('method');
+  const [page, setPage] = React.useState((props && props.page) || 'method'); // props.page: L-10 warning click-through
   const [d, setD] = React.useState(() => {
     const r = normalizeRcsOptions(api.ext('F18'));
     const lv = levelledResources(app.project); // the source is the truth for resources to level
@@ -45,7 +48,7 @@ export default function F18Window({ api, close }) {
   };
   const save = (rec = d) => api.setExt('F18', normalizeRcsOptions(rec));
   const hasPrev = canPrevious(app, d, profile), m = rcsMethod(d.method, profile, { previous: hasPrev });
-  const versions = otherVersions(app), chosen = versions.find(c => c.id === d.previousVersion), pvCode = app._custom && app._custom.proj ? app._custom.proj.code : '';
+  const pv = usePrevInfo(api, d);
   const levelNow = () => {
     save();
     setResult(null);
@@ -61,7 +64,7 @@ export default function F18Window({ api, close }) {
   const counts = src ? { crews: (src.resourcesMults || []).length, skills: (src.resourcesSkills || []).length, resourceCalendars: (src.resources || []).filter(r => r.Calen).length, prior: (src.activities || []).filter(a => parseFloat(a.Prior) > 0).length, relativePriority: Object.keys(relativeValues(app.project) || {}).length, variableLoad: vl.n } : {};
   const peaks = React.useMemo(() => peaksOf(app, 'cpm'), [app.project]); // eslint-disable-line react-hooks/exhaustive-deps
   const resRows = spider && src ? (src.resources || []).map(r => ({ id: String(r.Code), name: String(r.Name || r.Code), cap: r.Number })) : (app.project.resources || []).map(r => ({ id: r.id, name: r.name, cap: r.cap }));
-  const pages = [{ v: 'method', label: t('ws.rcs.p_method') }, { v: 'general', label: t('ws.rcs.p_general') }, { v: 'prio', label: t('ws.rcs.p_prio') }, { v: 'sched', label: t('ws.rcs.p_sched') }, { v: 'res', label: t('ws.rcs.p_res') }];
+  const pages = [{ v: 'method', label: t('ws.rcs.p_method') }, { v: 'general', label: t('ws.rcs.p_general') }, { v: 'prio', label: t('ws.rcs.p_prio') }, { v: 'sched', label: t('ws.rcs.p_sched') }, { v: 'res', label: t('ws.rcs.p_res') }, { v: 'port', label: t('ws.rcs.p_port') }];
   const calc = normalizeCalcOptions(api.ext('F19')), setCalc = (patch) => api.setExt('F19', { ...(api.ext('F19') || {}), ...normalizeCalcOptions({ ...calc, ...patch }) }, t('ws.opts.title'));
   const eprio = React.useMemo(() => effectivePriorities(app.project), [app.project]); // eslint-disable-line react-hooks/exhaustive-deps
   const prows = [...eprio].filter(([, v]) => v.own > 0 || v.eff > 0).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.eff - a.eff || a.id.localeCompare(b.id, undefined, { numeric: true }));
@@ -117,17 +120,7 @@ export default function F18Window({ api, close }) {
                 </label>
               );
             })}
-            {d.method === 'previous' ? (
-              <div className="c4-grid" style={{ marginTop: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }} data-testid="f18-prev">
-                <label className="c4-field">{t('ws.rcs.pv_code')}<input value={pvCode} disabled /></label>
-                <label className="c4-field">{t('ws.rcs.pv_version')}<select value={d.previousVersion || ''} onChange={(e) => set({ previousVersion: e.target.value ? +e.target.value : null })} data-testid="f18-prev-version">
-                  <option value="">{canPrevious(app, { previousVersion: null }, profile) ? t('ws.rcs.pv_screen') : t('ws.rcs.pv_none')}</option>
-                  {versions.map(c => <option key={c.id} value={c.id}>{c.label} · {c.cutoff_date}</option>)}
-                  {d.previousVersion && !chosen ? <option value={d.previousVersion}>{t('ws.rcs.pv_gone')}</option> : null}
-                </select></label>
-                <label className="c4-field">{t('ws.rcs.pv_storage')}<select disabled><option>{t('ws.rcs.pv_project')}</option></select></label>
-              </div>
-            ) : null}
+            {d.method === 'previous' ? <F18Prev api={api} d={d} set={set} hasScreen={canPrevious(app, { previousVersion: null }, profile)} rows={pv.rows} info={pv.info} /> : null}
             {d.method === 'previous' ? <div className="c4-note" data-testid="f18-prev-note">{t('ws.rcs.pv_note')}</div> : null}
           </Sec>
         ) : null}
@@ -153,7 +146,7 @@ export default function F18Window({ api, close }) {
             <Check checked={d.output.compare} onChange={(v) => set({ output: { ...d.output, compare: v } })} label={t('ws.rcs.o_compare')} sub={t('ws.rcs.o_compare_sub')} testid="f18-o-compare" />
             <Check checked={d.showReport} onChange={(v) => set({ showReport: v })} label={t('ws.rcs.show_report')} testid="f18-show-report" />
           </Sec>
-          <Sec title={t('ws.rcs.script')} testid="f18-script"><div className="c4-stamp">{rcsScriptLine(d, chosen ? { code: pvCode, ver: chosen.ver, storage: 'project' } : null)}</div></Sec>
+          <Sec title={t('ws.rcs.script')} testid="f18-script"><div className="c4-stamp">{rcsScriptLine(d, pv.info && pv.info.ok && pv.info.id === d.previousVersion ? { code: pv.info.code, ver: pv.info.verNo, storage: 'project' } : null)}</div></Sec>
         </>) : null}
         {page === 'prio' ? (<>
           <Sec title={t('ws.rcs.honours')} testid="f18-honours">
@@ -213,8 +206,10 @@ export default function F18Window({ api, close }) {
             <Check off={!spider} checked={d.funding} onChange={(v) => set({ funding: v })} label={t('ws.rcs.fund_opt')} sub={spider ? t('ws.rcs.fund_note') : t('ws.opts.spider_only')} testid="f18-funding-opt" />
             <Check off checked label={t('ws.rcs.create_deps')} sub={t('ws.c4.always') + ' · ' + t('ws.rcs.create_deps_sub')} />
           </Sec>
+          <F18Teams api={api} d={d} spider={spider} result={result} />
           <F18Limits api={api} spider={spider} limits={d.limits} onChange={(limits) => { set({ limits }); save({ ...d, limits }); }} />
         </>) : null}
+        {page === 'port' ? <F18Portfolio api={api} /> : null}
         {page === 'res' ? (
           <Sec title={t('ws.rcs.p_res')} testid="f18-res">
             <table className="c4-tbl"><thead><tr><th>{t('ws.calc.col_res')}</th><th className="n">{t('ws.calc.col_cap')}</th><th className="n">{t('ws.calc.col_peak_cpm')}</th><th>{t('ws.rcs.res_level')}</th></tr></thead>

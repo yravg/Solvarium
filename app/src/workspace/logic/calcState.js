@@ -2,9 +2,12 @@
 // (calcCommand: begin / progress / end, wsCommit: edited, a finished run: calculated) and the status bar reads.
 //
 //   createCalcState({ now })   -> { get, begin, progress, end, cancel, calculated, edited, subscribe }
-//   indicatorModel(state, { autoRecalc, now })  -> { kind: 'idle' | 'calculating' | 'edited', last, label, n, elapsedS, pct, canCancel, dirty }
+//   indicatorModel(state, { autoRecalc, incremental, now })  -> { kind: 'idle' | 'calculating' | 'edited', last, lastFull, label, n, elapsedS, pct, canCancel, dirty, incrOn, incrActive }
+//   incrementalOf(project)     the Incremental CPM option (ext.F23.incremental, L-12): on unless stored false. Off = every edit solves in full.
+//   last = { kind, ms, n, at, mode: 'incremental' | 'full', touched? (incremental), edit? (a full solve made by an edit, not by F9: with the option on that is a fall back) }; lastFull = the last run that was a full solve ({ ms, n, at }).
+export const incrementalOf = (project) => !(project && project.ext && project.ext.F23 && project.ext.F23.incremental === false);
 export function createCalcState({ now = () => Date.now() } = {}) {
-  let st = { status: 'idle', label: '', n: null, pct: 0, since: 0, cancel: null, last: null, dirty: false };
+  let st = { status: 'idle', label: '', n: null, pct: 0, since: 0, cancel: null, last: null, lastFull: null, dirty: false };
   const subs = new Set();
   const set = (patch) => { st = { ...st, ...patch }; subs.forEach(f => { try { f(); } catch { /* a bad listener never breaks the others */ } }); };
   return {
@@ -14,16 +17,17 @@ export function createCalcState({ now = () => Date.now() } = {}) {
     end: () => set({ status: 'idle', cancel: null, pct: 0 }),
     cancel: () => { const f = st.cancel; if (f) f(); },
     /** a calculation finished: the last-run stamp, and the schedule is up to date */
-    calculated: ({ kind, ms = null, n = null, at = now() }) => set({ last: { kind, ms, n, at }, dirty: false }),
+    calculated: ({ kind, ms = null, n = null, at = now() }) => set({ last: { kind, ms, n, at, mode: 'full' }, ...(kind === 'cpm' ? { lastFull: { ms, n, at } } : {}), dirty: false }),
     /** the project was edited: with auto-recalc the CPM re-ran (stamp it), without it the footer says edited until the next calculation */
-    edited: ({ autoRecalc, ms = null, n = null, at = now() }) => (autoRecalc ? set({ last: { kind: 'cpm', ms, n, at }, dirty: false }) : set({ dirty: true })),
+    edited: ({ autoRecalc, ms = null, n = null, at = now(), mode = 'full', touched = null }) => (autoRecalc
+      ? set({ last: { kind: 'cpm', ms, n, at, mode, ...(mode === 'incremental' ? { touched } : { edit: true }) }, ...(mode === 'full' ? { lastFull: { ms, n, at } } : {}), dirty: false }) : set({ dirty: true })),
     subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
   };
 }
 
-export function indicatorModel(st, { autoRecalc = true, now = Date.now() } = {}) {
+export function indicatorModel(st, { autoRecalc = true, incremental = true, now = Date.now() } = {}) {
   const kind = st.status === 'calculating' ? 'calculating' : st.dirty && !autoRecalc ? 'edited' : 'idle';
-  return { kind, last: st.last, label: st.label, n: st.n, pct: st.pct, elapsedS: kind === 'calculating' ? Math.round((now - st.since) / 100) / 10 : 0, canCancel: kind === 'calculating' && !!st.cancel, dirty: !!st.dirty };
+  return { kind, last: st.last, lastFull: st.lastFull, incrOn: incremental, incrActive: incremental && autoRecalc, label: st.label, n: st.n, pct: st.pct, elapsedS: kind === 'calculating' ? Math.round((now - st.since) / 100) / 10 : 0, canCancel: kind === 'calculating' && !!st.cancel, dirty: !!st.dirty };
 }
 
 /** the app-wide instance the commands and the status bar share */

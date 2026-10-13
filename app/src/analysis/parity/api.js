@@ -107,7 +107,7 @@ export function spiderF19Options(project) {
   if (f.fillDelay === false) out.fillDelay = false; // SCH-013: F19 "Fill reason for delay" off
   if (project && project.ext && project.ext.F06 && project.ext.F06.floats === false) out.withoutFloat = true; // SCH-005: F06 "without calculating floats"
   if (f.asap === 'alap') out.asap = 'alap';
-  if (f.adjustDurations === true && f.cancelAdjust !== true) out.adjust = true; // ASSUMED: Cancel adjustment = the durations stored in the source (Spider's export keeps no separate original)
+  if (f.adjustDurations === true && f.cancelAdjust !== true && f.adjustEngine !== 'airl') out.adjust = true; // adjustEngine 'airl' (L-04): the day grid does it (workspace/logic/dayAdjust.js) // ASSUMED: Cancel adjustment = the durations stored in the source (Spider's export keeps no separate original)
   if (f.direction === 'backward') {
     out.direction = 'backward';
     const own = typeof f.targetFinish === 'string' ? Date.parse(f.targetFinish + ':00Z') : NaN;

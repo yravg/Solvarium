@@ -1,0 +1,56 @@
+// F18 Portfolio page (board L-07): portfolio levelling next to the other levelling options. It edits the record of the Portfolio window (ext.F75.prog), so there is one source of
+// truth; the plan it produces is the one F75 shows. "Update baseline comparison" has no engine: shown disabled.
+import React from 'react';
+import { demoLoader } from '../logic/portfolioDemo.js';
+import { readMember, setPriority } from '../logic/portfolio.js';
+import { portfolioPage } from '../logic/portfolioPage.js';
+import { Btn, Check, Chip, Radio, Sec } from './c04kit.jsx';
+
+export default function F18Portfolio({ api }) {
+  const t = api.t, app = api.app, E = api.engine(), ext = api.ext('F75') || {}, prog = ext.prog || null, locked = api.role() === 'viewer';
+  const loader = React.useMemo(() => { const dl = demoLoader(E); return (spec) => (spec.src === 'open' ? { ...app.project, startDate: app.state.startDate } : dl(spec)); }, [E, app.project]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sig = prog ? JSON.stringify(prog.members) : '';
+  const facts = React.useMemo(() => (prog ? Object.fromEntries(prog.members.map(m => [m.id, readMember(E, m, loader)])) : {}), [sig, E, loader]); // eslint-disable-line react-hooks/exhaustive-deps
+  const v = portfolioPage(prog, facts, { project: app.project }), together = v.scope === 'members';
+  const save = (p) => api.setExt('F75', { ...ext, prog: p }, t('ws.rcs.pf_hd'));
+  const canTogether = !!prog && v.inPortfolio;
+  return (
+    <>
+      <Sec title={t('ws.rcs.pf_hd')} testid="f18-pf">
+        <Radio value={v.scope} onChange={(x) => prog && save({ ...prog, sharedLevelling: x === 'members' })} testid="f18-pf-scope"
+          options={[{ v: 'own', label: t('ws.rcs.pf_own'), no: locked || !prog }, { v: 'members', label: t('ws.rcs.pf_together'), no: locked || !canTogether, title: canTogether ? '' : t('ws.rcs.pf_not_in') }]} />
+        {!v.inPortfolio ? <div className="c4-note" role="status" data-testid="f18-pf-notin">{t('ws.rcs.pf_not_in')} {!prog ? t('ws.rcs.pf_no_prog') : null}
+          <Btn kind="link" onClick={() => api.open('F23', { page: 'portfolio' })} data-testid="f18-pf-f23">{t('ws.rcs.pf_open_f23')}</Btn>
+          <Btn kind="link" onClick={() => api.open('F75')} data-testid="f18-pf-f75">{t('ws.rcs.pf_open_f75')}</Btn></div> : null}
+        {locked ? <div className="c4-note" role="status" data-testid="f18-pf-locked">{t('ws.rcs.pf_locked')}</div> : null}
+        {together && prog ? (<>
+          <div style={{ marginLeft: 22 }}>
+            <Radio value={v.mode} onChange={(x) => save({ ...prog, levelMode: x === 'activity' ? 'activity' : undefined })} testid="f18-pf-mode"
+              options={[{ v: 'member', label: t('ws.rcs.pf_whole'), no: locked }, { v: 'activity', label: t('ws.rcs.pf_activity'), no: locked }]} />
+            <table className="c4-tbl" data-testid="f18-pf-table"><thead><tr><th>{t('ws.rcs.pf_in')}</th><th>{t('ws.rcs.pf_project')}</th><th>{t('ws.rcs.pf_prio')}</th><th>{t('ws.rcs.pf_offset')}</th><th>{t('ws.rcs.pf_pools')}</th></tr></thead>
+              <tbody>{v.rows.map(r => (
+                <tr key={r.id} data-testid={'f18-pf-row-' + r.id}>
+                  <td><input type="checkbox" checked disabled title={t('ws.rcs.pf_in_why')} aria-label={t('ws.rcs.pf_in') + ' ' + r.name} data-testid={'f18-pf-in-' + r.id} /></td>
+                  <td><b>{r.name}</b> {r.own ? <span className="c4-muted">{t('ws.rcs.pf_this')}</span> : null}</td>
+                  <td><select value={r.priority == null ? '' : r.priority} disabled={locked} aria-label={t('ws.rcs.pf_prio') + ' ' + r.name} onChange={(e) => e.target.value && save(setPriority(prog, r.id, +e.target.value))} data-testid={'f18-pf-prio-' + r.id}>
+                    {r.priority == null ? <option value="">—</option> : null}
+                    {Array.from({ length: Math.max(v.rows.length, r.priority || 0) }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select></td>
+                  <td className="c4-mono" data-testid={'f18-pf-off-' + r.id}>{r.offset == null ? '—' : (r.offset > 0 ? '+' : '') + r.offset + ' d'}</td>
+                  <td>{r.pools.join(', ') || '—'}</td></tr>))}</tbody></table>
+            <Check checked={v.share.materials} off={locked || v.mode !== 'activity'} onChange={(x) => save({ ...prog, sharedMaterials: x })} label={t('ws.rcs.pf_mat')} sub={t('ws.rcs.pf_mat_sub')} testid="f18-pf-mat" />
+            <Check checked={v.share.financing} off={locked || v.mode !== 'activity'} onChange={(x) => save({ ...prog, sharedFinancing: x })} label={t('ws.rcs.pf_fin')} sub={t('ws.rcs.pf_fin_sub')} testid="f18-pf-fin" />
+            <div className="c4-note" data-testid="f18-pf-same">{t('ws.rcs.pf_same')}</div>
+          </div>
+          {v.single ? <div className="c4-note" role="status" data-testid="f18-pf-one">{t('ws.rcs.pf_one')}</div> : null}
+          {v.ties.map(x => <div key={x.priority} className="c4-note c4-bad" role="alert" data-testid={'f18-pf-tie-' + x.priority}>{t('ws.rcs.pf_tie', { names: x.names.join(' / '), n: x.priority })}</div>)}
+          {v.over ? <div className="c4-note c4-bad" role="alert" data-testid="f18-pf-over">{t('ws.rcs.pf_over', { n: v.over })}</div> : null}
+          {v.activityError ? <div className="c4-note c4-bad" role="alert" data-testid="f18-pf-acterr">{t('ws.rcs.pf_act_err', { e: v.activityError })}</div> : null}
+        </>) : null}
+      </Sec>
+      <Sec title={t('ws.rcs.pf_base_hd')} testid="f18-pf-base">
+        <Check off checked={false} label={t('ws.rcs.pf_base')} sub={t('ws.rcs.pf_base_sub')} testid="f18-pf-base-opt" />
+        <Chip kind="na">{t('ws.c4.not_in_engine')}</Chip> <span className="c4-muted">{t('ws.rcs.pf_base_na')}</span>
+      </Sec>
+    </>
+  );
+}

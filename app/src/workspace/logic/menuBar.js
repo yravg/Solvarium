@@ -35,6 +35,10 @@ function optOf(m, t, family, id, page) {
   const it = m.feature(id);
   return { ...it, key: 'opt:' + family, label: t('ws.bar.opt_' + family), act: { do: 'open', id, ...(page ? { props: { page } } : {}) } };
 }
+// L-09 report entries of the Calculation menu: an existing window opened on one view; greyed with its reason when that window is not registered.
+// ASSUMED targets (the mock leaves them open): phase -> F55 WBS view, department -> F55 OBS view, resource dates -> F17 (start / finish per resource), workloads -> F14 history tab (its default histogram type is resource).
+const REPORTS = [['phase', 'F55', { view: 'wbs' }], ['dept', 'F55', { view: 'obs' }], ['resdates', 'F17'], ['workloads', 'F14', { tab: 'hist' }]];
+const repOf = (m, t, [k, id, props]) => ({ ...m.feature(id), key: 'rep:' + k, label: t('ws.bar.rep_' + k), badge: t('ws.bar.new'), act: { do: 'open', id, ...(props ? { props } : {}) } });
 function cmdOf(t, c, hint) {
   return { key: 'calc:' + c, label: t('ws.bar.m_' + c), hint, act: { do: 'calc', cmd: c } };
 }
@@ -71,6 +75,7 @@ export function buildMenuBar(ctx) {
       sep(optOf(m, t, 'costs', 'F19', 'costs')), cmdOf(t, 'costs', 'F8'),
       sep(optOf(m, t, 'peaks', 'F19', 'peaks')), cmdOf(t, 'peaks', 'Ctrl+F8'),
       sep(m.feature('F10')), m.feature('F44'), m.feature('F25'),
+      ...REPORTS.map((r, i) => (i ? repOf(m, t, r) : sep(repOf(m, t, r)))),
     ],
     risk: [m.tab('risk', t('ws.bar.risk_view')), sep(m.feature('F43')), m.feature('F66'), m.feature('F60'), m.feature('F63'), m.feature('F61')],
     reports: [m.tab('reports', t('ws.bar.reports_view')), sep(m.feature('F47')), m.feature('F55'), m.feature('F72'), m.feature('F53'), m.feature('F46')],
