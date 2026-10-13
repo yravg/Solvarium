@@ -11,6 +11,7 @@ import { useT, useRev, Chip, Btn, Sec, Check, Kpi, Tabs, Findings, DropZone, dow
 export default function F13Window({ api, props }) {
   const t = useT(api), app = api.app, rev = useRev(api);
   const [tab, setTab] = React.useState((props && props.tab) || 'import');
+  React.useEffect(() => { if (props && props.tab) setTab(props.tab); }, [props]); // F4 / menu entries open this window again on another tab
   const [files, setFiles] = React.useState(null);
   const [order, setOrder] = React.useState('');
   const [A, setA] = React.useState(null);
