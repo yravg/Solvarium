@@ -1,8 +1,8 @@
 // F47 Report templates, period grids, print preview and page setup. The designer (object, fields, grouping, totals, period grid, measure), the 2D field x period
 // pivot, schedule statistics and the resource overload report, the print preview (paper, margins, fit to N pages, header / footer tokens, repeated header row and
 // time scale, legend on the last page) on the geometry of the SVG export, and the templates stored with the project (project.ext.F47, per project or per recipient).
-// The numbers come from logic/reportGrid.js, reportStats.js, printSetup.js, printModel.js and reportTemplates.js; what is not built (variance / EVA runs, the
-// SP-trend and Monte Carlo command families) says so here. The print preview applies a saved Gantt layout (scale, columns) and a saved F24 filter (rows): logic/printView.js.
+// The numbers come from logic/reportGrid.js, reportStats.js, printSetup.js, printModel.js and reportTemplates.js; variance and EVA templates run on the Run tab (logic/reportVariance.js), SP-trend templates open F62;
+// the Monte Carlo command family is not built here. The print preview applies a saved Gantt layout (scale, columns) and a saved F24 filter (rows): logic/printView.js.
 import React from 'react';
 import * as RG from '../logic/reportGrid.js';
 import * as RS from '../logic/reportStats.js';
