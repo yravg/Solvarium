@@ -12,6 +12,8 @@ import * as FN from '../logic/finance.js';
 import * as FA from '../logic/fundingActs.js';
 import * as P from '../logic/payments.js';
 import * as K from '../logic/financeCommands.js';
+import * as NF from '../logic/npvFields.js';
+import F73Fields from './F73Fields.jsx';
 import { dayToIso, fmtDate, isoToDay } from '../logic/ctx.js';
 import { useSchedule, useExt, Chip, Btn, Del, Sec, Seg, Check, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.jsx';
 
@@ -23,7 +25,7 @@ export default function F73Window({ api }) {
   const [mats] = useExt(api, 'F59', M.normalizeMaterials);
   const [fund] = useExt(api, 'F64', FN.normalizeFunding);
   const [msg, setMsg] = React.useState(null), [note, setNote] = React.useState(null);
-  const [script, setScript] = React.useState(null), [out, setOut] = React.useState(null);
+  const [script, setScript] = React.useState(null), [out, setOut] = React.useState(null), [fields, setFields] = React.useState(false);
   const [man, setMan] = React.useState({ label: '', due: '' });
   const ctx = S.ctx, project = S.project;
   const st = ext.settings, o = { ...P.defaultOptions(), ...ext.pay };
@@ -61,6 +63,9 @@ export default function F73Window({ api }) {
       <div className="c6-row" style={{ marginBottom: 6 }}><span className="c6-lbl" style={{ width: 120 }}>{t('ws.inv.payback')}</span>
         <Seg testid="f73-payback" value={st.payback} onChange={v => setSettings({ payback: v })} options={[{ v: 'first', label: t('ws.inv.first') }, { v: 'last', label: t('ws.inv.last') }]} /><span className="c6-note">{t('ws.inv.payback_note')}</span></div>
       <div className="c6-row" style={{ marginBottom: 6 }}><Check checked={st.useDiscount} onChange={v => setSettings({ useDiscount: v })} label={t('ws.inv.use_discount')} testid="f73-usediscount" /></div>
+      <div className="c6-row" style={{ marginBottom: 6 }}><span className="c6-lbl" style={{ width: 120 }}>{t('ws.inv.nf_title')}</span>
+        <Btn kind="sm" onClick={() => setFields(true)} title={t('ws.inv.nf_btn_tip')} testid="f73-nf-open">{t('ws.inv.nf_btn')}</Btn>
+        <Chip testid="f73-nf-state">{NF.picked(st).length ? t('ws.inv.nf_state', { n: NF.picked(st).length }) : t('ws.inv.nf_state_all')}</Chip></div>
       <div className="c6-row" style={{ marginBottom: 6 }}><span className="c6-lbl" style={{ width: 120 }}>{t('ws.inv.rate_basis')}</span>
         <Seg testid="f73-basis" value={st.rateBasis || 'period'} onChange={v => setSettings({ rateBasis: v })} options={[{ v: 'period', label: t('ws.inv.basis_period') }, { v: 'annual', label: t('ws.inv.basis_annual') }]} />{st.rateBasis === 'annual' ? <span className="c6-note">{t('ws.inv.basis_note')}</span> : null}</div>
       <table className="c6-tbl" style={{ marginTop: 6 }} data-testid="f73-comps"><thead><tr><th>{t('ws.cost.component')}</th><th className="n">{t('ws.inv.rate')}</th><th>{t('ws.inv.capitalise')}</th><th className="n">{t('ws.inv.cap_rate')}</th></tr></thead><tbody>
@@ -228,6 +233,9 @@ export default function F73Window({ api }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>{renderGenerator()}</div>
         </div>
       </div>
+      {fields ? <F73Fields t={t} components={flowsOf()} settings={st} onClose={() => setFields(false)}
+        onApply={(codes) => { setSettings({ npv: NF.withPicked(st, codes).npv }, t('ws.inv.nf_title')); setFields(false); }}
+        onCopy={(text) => { try { navigator.clipboard.writeText(text); } catch { /* clipboard blocked */ } setNote(t('ws.inv.copied')); }} /> : null}
     </div>
   );
 }

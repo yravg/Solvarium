@@ -90,3 +90,42 @@ select.c6-in { padding: 3px 2px; cursor: pointer; }
 .c6-banner { padding: 8px 14px 6px; flex: none; background: var(--c6-card); border-bottom: 1px solid var(--c6-line); }
 .c6-btn.accent:hover:not(:disabled) { background: var(--accent-2, #C13E24); border-color: var(--accent-2, #C13E24); }
 .c6-btn.primary:hover:not(:disabled) { background: #1D4038; }
+/* F-01 dated rate table (F64 Currencies) */
+.c6-cols.f01 { grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); }
+@media (max-width: 860px) { .c6-cols.f01 { grid-template-columns: minmax(0, 1fr); } }
+.c6-tbl td.mk { width: 16px; color: var(--accent, #D9482B); padding: 0; }
+.c6-tbl tr.err td { background: #FCF1EC; }
+.c6-in.carry::placeholder { color: var(--muted, #8A8264); opacity: 1; }
+.c6-in:focus-visible { outline: 2px solid var(--accent, #D9482B); outline-offset: 1px; }
+.c6-tbl td.c6-mono { white-space: nowrap; }
+/* F-04 NPV cash-flow fields dialog (F73) */
+.c6 { position: relative; }
+.c6-over { position: absolute; inset: 0; z-index: 20; background: rgba(20, 30, 26, .42); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.c6-dlg { background: var(--panel, #FBF7EE); border: 1px solid var(--c6-line); border-radius: 10px; width: min(640px, 100%); max-height: 100%; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0, 0, 0, .28); }
+.c6-dlg:focus-visible { outline: 2px solid var(--accent, #D9482B); }
+.c6-dlg-body { overflow: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.c6-dlg-ft { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-top: 1px solid var(--c6-line); background: var(--c6-card); border-radius: 0 0 10px 10px; }
+.c6-types { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.c6-ty { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border: 1px solid transparent; border-radius: 6px; cursor: default; }
+.c6-ty.on { background: #F1F7F2; border-color: #B9D2C2; }
+.c6-ty.off { opacity: .75; }
+.c6-ty .tc { width: 82px; font-weight: 700; }
+.c6-ty .tn { flex: 1; }
+/* F-02 periods window (F77) and F-03 expenses window (F78): toolbar, series tokens, chart marks */
+.c6 { --s1: #14332C; --s2: #0B7F7E; --s3: #C88A2D; --s4: #7B4F94; --s5: #9A917A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .c6 { --s1: #9DB4A8; --s2: #2DC4C3; --s3: #E2B055; --s4: #C9A0DC; --s5: #8A9A92; } }
+:root[data-theme="dark"] .c6 { --s1: #9DB4A8; --s2: #2DC4C3; --s3: #E2B055; --s4: #C9A0DC; --s5: #8A9A92; }
+.c6-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 14px; border-bottom: 1px solid var(--c6-line); background: var(--c6-card); flex: none; }
+.c6-tbl .ph { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--muted, #8A8264); }
+.c6-chart .ax { stroke: var(--edge, #8F8668); }
+.c6-chart .dd { stroke: var(--accent, #D9482B); stroke-dasharray: 4 3; }
+.c6-chart .ddt { fill: var(--accent, #D9482B); font-weight: 700; }
+.c6-chart .val { fill: var(--text, #16261F); font-weight: 600; }
+.c6 .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 5px; vertical-align: -2px; border: 1px solid var(--edge, #8F8668); }
+.c6 .sw.s1 { background: var(--s1); } .c6 .sw.s2 { background: var(--s2); } .c6 .sw.s5 { background: var(--s5); }
+.c6 .sw.s3 { background: repeating-linear-gradient(45deg, var(--s3) 0 3px, var(--panel, #FBF7EE) 3px 5px); }
+.c6 .sw.s4 { background: radial-gradient(var(--panel, #FBF7EE) 1px, var(--s4) 1.4px) 0 0 / 5px 5px; }
+.c6-tbl tbody th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 400; color: inherit; text-align: left; padding: 3px 6px; border-bottom: 1px solid rgba(0,0,0,.05); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c6-tbl tr.tot th[scope="row"] { font-weight: 700; background: var(--c6-soft); border-top: 1px solid var(--c6-line-2, #D8CDB8); }
+.c6-tbl tr.sub th[scope="row"] { color: #5C5640; font-size: 11.5px; }
+.c6-h { margin: 14px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #8A8264); font-weight: 700; }
