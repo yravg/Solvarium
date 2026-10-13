@@ -34,12 +34,12 @@ const tok = (root, k) => new RegExp('--' + k + ': (#[0-9A-Fa-f]{6})').exec(root)
 // ---------------------------------------------------------------- A-01
 await t('A-01 the shipped default meets AA 4.5:1 on all text pairs', () => {
   const root = rootOf();
-  eq([tok(root, 'muted'), tok(root, 'dim'), tok(root, 'accent'), tok(root, 'accent-ink')].map(s => s.toUpperCase()), ['#746D54', '#746D5B', '#0A7473', '#0A7473'], 'the stylesheet carries the AA tokens');
+  eq([tok(root, 'muted'), tok(root, 'dim'), tok(root, 'accent'), tok(root, 'accent-ink')].map(s => s.toUpperCase()), ['#6A634B', '#6C6655', '#0A7473', '#0A7473'], 'the stylesheet carries the AA tokens');
   const rows = AY.contrastRows({}), by = Object.fromEntries(rows.map(r => [r.id, r])), text = rows.filter(r => r.kind === 'text');
   ok(text.length >= 8, text.length + ' text pairs');
   ok(text.every(r => r.pass.light && r.pass.dark), 'every text pair passes in the light and in the dark theme');
-  near(by.muted.light, 4.55, 0.01, 'muted on card 4.55');
-  near(by.dim.light, 4.81, 0.01, 'dim on panel 4.81');
+  near(by.muted.light, 5.28, 0.01, 'muted on card 5.28');
+  near(by.dim.light, 5.35, 0.01, 'dim on panel 5.35');
 });
 await t('A-01 the original palette stays one click away and shows what failed', () => {
   const rows = AY.contrastRows({}), by = Object.fromEntries(rows.map(r => [r.id, r]));
@@ -77,6 +77,12 @@ await t('A-01 a dark theme is the filter applied to a preimage: applied == shown
   }
   eq(TH.isDarkTheme('monokai'), true, 'monokai is dark'); eq(TH.isDarkTheme('system', true), true, 'system follows the OS'); eq(TH.isDarkTheme('light'), false, 'light is not');
   eq(TH.themeCssNamed('nope'), '', 'an unknown id adds nothing');
+});
+await t('A-01 the chrome (header, tabs, status bar) is AA on what it really shows in every named theme', () => {
+  for (const th of TH.NAMED) {
+    const a = TH.applied(th.id), bad = [['on-ink', 'ink'], ['on-ink-2', 'ink-2'], ['ink-ok', 'ink'], ['ink-warn', 'ink'], ['ink-muted', 'ink']].filter(([f, b]) => AY.ratio(a[f], a[b]) < 4.5).map(p => p.join(' on '));
+    eq(bad, [], th.name + ': chrome text pairs');
+  }
 });
 await t('A-01 the page css: a named theme replaces the contrast choice; the original palette and the system option are rules', () => {
   eq(appearanceCss(none, none, none), '', 'nothing stored = no css (AA is the stylesheet)');

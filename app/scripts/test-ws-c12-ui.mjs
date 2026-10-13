@@ -407,7 +407,7 @@ if (run('F56')) {
   ok(nm && /A4/.test(nm) && /Bulk excavation/.test(nm) && /TF: 0d/.test(nm), 'the real Gantt bar for A4 carries a name with its dates and float: ' + nm);
 
   // contrast table
-  ok(await text(pg, 'f56-con-l-muted') === '4.55:1' && await text(pg, 'f56-con-l-body') !== '' && /^\d+\.\d\d:1$/.test(await text(pg, 'f56-con-d-g_normal')), 'muted text on the card is 4.55:1 (A-01: AA is the default); every row has a light and a dark ratio');
+  ok(await text(pg, 'f56-con-l-muted') === '5.28:1' && await text(pg, 'f56-con-l-body') !== '' && /^\d+\.\d\d:1$/.test(await text(pg, 'f56-con-d-g_normal')), 'muted text on the card is 4.55:1 (A-01: AA is the default); every row has a light and a dark ratio');
   ok(/\d+ of \d+ pass/i.test(await text(pg, 'f56-con-light')) && await has(pg, 'f56-con-g_critical') && await has(pg, 'f56-con-g_dataDate'), 'one row per schedule colour (critical, data date ...) with a pass count per theme');
   ok(/^#[0-9A-F]{6}$/.test(await text(pg, 'f56-con-fix-g_baseline')) && await text(pg, 'f56-con-fix-body') === '—' && await text(pg, 'f56-con-fix-muted') === '—', 'a failing colour shows the nearest pass; a passing one shows a dash');
   const before = await text(pg, 'f56-con-light');
@@ -417,7 +417,7 @@ if (run('F56')) {
   ok(/^#8a8264$/i.test(mutedNow), 'the page token really changed: --muted ' + mutedNow);
   ok(await text(pg, 'f56-con-l-muted') === '3.39:1' && before !== await text(pg, 'f56-con-light'), 'the table now shows the original palette failing: ' + await text(pg, 'f56-con-light'));
   await click(pg, 'f56-aa');
-  ok(!/--muted/.test(await css()) && await text(pg, 'f56-con-l-muted') === '4.55:1', 'on again: the AA value returns');
+  ok(!/--muted/.test(await css()) && await text(pg, 'f56-con-l-muted') === '5.28:1', 'on again: the AA value returns');
 
   // reduced motion
   ok(await pg.locator(sel('f56-mot-table') + ' tr').count() === 4 && /MOT-001/.test(await text(pg, 'f56-mot-MOT-001')) && /MOT-004/.test(await text(pg, 'f56-mot-MOT-004')), 'MOT-001 to MOT-004 are listed');
