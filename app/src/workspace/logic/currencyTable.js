@@ -47,11 +47,11 @@ export function setRateCell(m, code, date, text) {
 }
 
 /** The export as the Spider writer would produce it at `dateIso`: exportMultipliers rows + status (base | sign | kept | error) + chip counts. */
-export function multiplierPreview(costModel, baseCode, currencies, dateIso) {
+export function multiplierPreview(costModel, baseCode, currencies, dateIso, { onError = 'block' } = {}) {
   const rows = exportMultipliers(costModel, baseCode, currencies, dateIso).map(r => ({ ...r, status: r.error ? 'error' : r.kept ? 'kept' : r.currency === baseCode ? 'base' : 'sign' }));
   const errors = rows.filter(r => r.status === 'error').length;
-  // ASSUMED (owner decision open): the CSV is withheld while any row is an error; no guess is made for a currency without a rate.
-  return { rows, counts: { components: rows.length, kept: rows.filter(r => r.status === 'kept').length, errors }, blocked: errors > 0 };
+  // ASSUMED (owner decision open): by default the CSV is withheld while any row is an error; no guess is made for a currency without a rate. onError 'list' (F-01 toggle) writes it with the error rows listed.
+  return { rows, counts: { components: rows.length, kept: rows.filter(r => r.status === 'kept').length, errors }, blocked: errors > 0 && onError !== 'list' };
 }
 /** ASSUMED: columns are the exportMultipliers fields; the layout of the Spider CostCur columns is undocumented. null while blocked. */
 export function multipliersCsv(preview, dateIso) {
