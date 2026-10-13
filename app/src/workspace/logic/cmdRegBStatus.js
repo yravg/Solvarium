@@ -8,7 +8,7 @@ export const REGB_BOUND = {
   PROJSETSPENDREPCOMMONALL: ['implemented', GR + ': CostTotal, DurSum, WorkLoadSum, VolSum (ASSUMED: the PRD list is cut off)'], PROJSETSPENDREPCOMMON: ['implemented', GR + ': the listed general fields'],
   PROJSETSPENDREPRESALL: ['implemented', GR + ': one general field (default WorkLoadSum) of every resource (columns <Res>_<field>)'],
   PROJSETSPENDREPRESCOMMON: ['implemented', GR + ': one general field of one resource'], PROJSETSPENDREPRES: ['implemented', GR + ': the workload (WorkLoadSum) of the listed resources (ASSUMED)'],
-  PROJMAKESPENDREPWBS: ['implemented', 'builds the General Report of a structure (rows: node, its activities, their resources; columns per period) and makes it the current document; checked cell by cell against Spider exports of one probe (MAT01); a levelled (Spider RSC) plan is reported on its levelled dates; 100 of 152 probe runs match cell by cell, the rest differ in cost attribution to Spider cost components, financing sign, half-day durations and some resource volumes'],
+  PROJMAKESPENDREPWBS: ['implemented', 'builds the General Report of a structure (rows: node, its activities, their resources; columns per period) and makes it the current document; checked cell by cell against Spider exports of one probe (MAT01); a levelled (Spider RSC) plan is reported on its levelled dates; one-off measurement on the probe pack, no suite repeats it (ASSUMED figure): 100 of 152 runs matched cell by cell, the rest differ in cost attribution to Spider cost components, financing sign, half-day durations and some resource volumes'],
 };
 Object.assign(REGB_BOUND, {
   OPENPROJ: ['implemented', 'opens storage/<code>.<ver>.sprj.json (ver -1 = the highest whole-number version found)'],

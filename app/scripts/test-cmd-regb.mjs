@@ -105,6 +105,9 @@ await t('risk versions: PROJSETOPTPROJ / PROJSETPESSPROJ / PROJCALCRISK / PROJDE
   eq([f60.opt.durs, f60.pes.durs], [{ A: 3 }, {}], 'only the activities whose duration differs are stored as overrides (F60)');
   const d = go(fs, 'PROJSETOPTPROJ (OPT, 1, storage);\nPROJCALCRISK ();\nPROJDELRISK ();');
   ok(d.r.exit === 0 && d.s.state.riskResult === null && d.s.state.project.ext.F60.opt.durs.A === 3, 'PROJDELRISK clears the kept result, the version stays' + (d.r.exit ? why(d.r) : ''));
+  saved(fs, 'SAME', 1, chain());
+  const re = go(fs, 'PROJSETOPTPROJ (OPT, 1, storage);\nPROJSETOPTPROJ (SAME, 1, storage);');
+  eq(re.s.state.project.ext.F60.opt.durs, {}, 'a second PROJSETOPTPROJ replaces the overrides of the first, it does not add to them');
   fails2(fs, 'PROJSETOPTPROJ (NOPE, 1, storage);', /NOPE/, 'a version file that is not there is an error');
   const w = go(fs, 'PROJSETOPTPROJ (PES, 1, storage);\nPROJCALCRISK ();');
   ok(w.r.exit === 1 && /A: optimistic 8 above most likely 5/.test(lastLog(w.r).warnings.join(' ')), 'an optimistic duration above the most likely one is a warning: ' + lastLog(w.r).warnings.join(' | '));
@@ -289,6 +292,19 @@ await t('structures: PROJSETSTRUCTCREATECODES settings (FILTER applies, SKIPBLAN
   ok(g.r.exit === 1 && /SKIPBLANK/.test(g.r.log.map(l => l.warnings.join(' ')).join(' ')) && /SHORTNAMES/.test(g.r.log.map(l => l.warnings.join(' ')).join(' ')), 'SKIPBLANK : Y and SHORTNAMES : Y are named in a warning, the structure is still built');
   g = run('PROJSETSTRUCTCREATECODES (SKIPBLANK : maybe);'); ok(g.r.exit === 2 && /Y or N/.test(lastLog(g.r).message), 'a setting that is not Y or N is an error');
   g = run('PROJSETSTRUCTCREATECODES (FILTER : NOPE);\nPROJSTRUCTCREATECODES (, BYST, By status, OBS, status);'); ok(g.r.exit === 2 && /no saved filter NOPE/.test(lastLog(g.r).message), 'a filter that is not saved is an error when the structure is built');
+});
+
+// a big project: the period grid reads the first and last working day without spreading 150 000 days into Math.min (RangeError)
+await t('spend report: a project with 150 000 activity days reports', () => {
+  const p = chain(), many = Array.from({ length: 1700 }, (_, i) => ({ id: 'X' + i, name: 'X' + i, dur: 90, preds: [], req: {}, crash: null, cal: 'all7' }));
+  const g = go(memFs(), 'PROJSETSPENDREPRESET ();\nPROJSETSPENDREPCOMMON (DurSum);\nPROJSETSPENDREP (PERIOD : YEAR);\nPROJMAKESPENDREPOPER (X0);', { project: { ...p, activities: many } });
+  ok(g.r.exit === 0, 'the report of 1700 x 90 days runs' + (g.r.exit ? ' ' + why(g.r) : ''));
+});
+
+// Object.prototype names are not fields: a structure made on one would break its tree on every read
+await t('structures: a field named like an Object member is refused', () => {
+  const g = strRun('PROJSTRUCTCREATECODES (, BYX, X, OBS, constructor);');
+  ok(g.r.exit === 2 && /field "constructor"/.test(lastLog(g.r).message), 'constructor is not a field' + (g.r.exit === 2 ? '' : ' [exit ' + g.r.exit + ']'));
 });
 
 console.log(`

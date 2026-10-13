@@ -78,7 +78,7 @@ export function structHandlers(a) {
   };
 
   // structure by fields
-  const fieldList = (P, fields) => fields.map(f => { if (!ST.FIELDS[f] && !P.activities.some(x => x.fields && f in x.fields)) fail('field "' + f + '" is not one of ' + [...Object.keys(ST.FIELDS), 'a user field'].join(', ')); return f; });
+  const fieldList = (P, fields) => fields.map(f => { if (!Object.hasOwn(ST.FIELDS, f) && !P.activities.some(x => x.fields && Object.hasOwn(x.fields, f))) fail('field "' + f + '" is not one of ' + [...Object.keys(ST.FIELDS), 'a user field'].join(', ')); return f; });
 
   return {
     PROJMOVEOBJECTS: (st) => apply(st, true, moveObjects),
