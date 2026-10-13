@@ -522,7 +522,7 @@ const S = {
   'ws.rcs.pf_no_prog': ['No programme yet. Create or open one in Portfolio (F75).', 'Belum ada program. Buat atau buka di Portofolio (F75).'],
   'ws.rcs.pf_open_f75': ['Open F75', 'Buka F75'],
   'ws.rcs.pf_open_f23': ['Open F23', 'Buka F23'],
-  'ws.rcs.pf_base_hd': ['Baseline comparison', 'Perbandingan baseline'],
+  'ws.rcs.pf_base_hd': ['Baseline comparison', 'Perbandingan Baseline'],
   'ws.rcs.pf_base': ['Update baseline comparison after calculation', 'Perbarui perbandingan baseline setelah perhitungan'],
   'ws.rcs.pf_base_sub': ['After a run, Comparison (F36) takes this calculation as the current plan.', 'Setelah berjalan, Perbandingan (F36) memakai perhitungan ini sebagai rencana saat ini.'],
   'ws.rcs.pf_base_na': ['No engine for this yet. ASSUMED meaning.', 'Belum ada mesin untuk ini. Arti ASUMSI.'],
@@ -851,7 +851,7 @@ const S = {
   'ws.props.n_above': ['{n} activities', '{n} aktivitas'],
   // T-05 Additional page: stored-only chips, project code rules (ASSUMED), viewer lock
   'ws.props.stored_only': ['stored only', 'hanya disimpan'], 'ws.props.stored_only_note': ['marks values that nothing reads yet', 'menandai nilai yang belum dibaca apa pun'], 'ws.props.m_depth_note': ['Used by the logbook (F31).', 'Dipakai logbook (F31).'],
-  'ws.props.pcode_hd': ['Project code', 'Kode proyek'], 'ws.props.assumed': ['ASSUMED', 'ASUMSI'], 'ws.props.baseline_code': ['Baseline code', 'Kode baseline'], 'ws.props.pcode_unsaved': ['Save the project first to give it a code.', 'Simpan proyek dulu untuk memberinya kode.'],
+  'ws.props.pcode_hd': ['Project code', 'Kode proyek'], 'ws.props.assumed': ['ASSUMED', 'ASUMSI'], 'ws.props.baseline_code': ['Baseline code', 'Kode Baseline'], 'ws.props.pcode_unsaved': ['Save the project first to give it a code.', 'Simpan proyek dulu untuk memberinya kode.'],
   'ws.props.rule_len': ['1 to {n} characters', '1 sampai {n} karakter'], 'ws.props.rule_chars': ['Letters, digits, - and _ only', 'Hanya huruf, angka, - dan _'], 'ws.props.rule_unique': ['Not used by another project in the portfolio', 'Tidak dipakai proyek lain di portofolio'],
   'ws.props.rule_met': ['met', 'terpenuhi'], 'ws.props.rule_not_met': ['not met', 'tidak terpenuhi'],
   'ws.props.cr_empty': ['Code is empty. Use 1 to 20 letters, digits, - or _.', 'Kode kosong. Pakai 1 sampai 20 huruf, angka, - atau _.'], 'ws.props.cr_long': ['Code is longer than 20 characters.', 'Kode lebih dari 20 karakter.'],

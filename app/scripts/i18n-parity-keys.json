@@ -1915,4 +1915,15 @@
 "ws.uiam.api",
 "ws.uiam.hotkeys",
 "ws.uiam.news",
-"ws.uiam.support"]
+"ws.uiam.support",
+"ws.imx.mm_absent_replaced",
+"ws.imx.mm_c_id",
+"ws.imx.mm_k_id",
+"ws.imx.mm_k_id_s",
+"ws.imx.mm_name_diff",
+"ws.imx.tx_cols_note",
+"ws.imx.tx_map_err",
+"ws.imx.tx_t_id",
+"ws.imx.xp_f_activity",
+"ws.props.baseline_code",
+"ws.rcs.pf_base_hd"]
