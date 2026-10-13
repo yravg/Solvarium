@@ -9,6 +9,7 @@ import * as TE from '../src/workspace/logic/tableEngine.js';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
 import * as A from '../src/workspace/logic/access.js';
+import { makeCtx } from '../src/workspace/logic/ctx.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -36,7 +37,7 @@ function withMats() {
 
 t('W-14 material sets are a view: one row per set, members by code, summed cost', () => {
   const { p, mix, emp } = withMats();
-  ok(TE.VIEWS.includes('materialSets') && TE.DEFAULT_COLS.materialSets.length === 5, 'view and default columns registered');
+  ok(TE.VIEWS.includes('materialSets') && TE.DEFAULT_COLS.materialSets.length === 6, 'view and default columns registered');
   eq(rowsOf('materialSets', p).map(r => r.id), [mix, emp], 'two sets in model order');
   eq(['code', 'name', 'members', 'count'].map(k => cell('materialSets', p, mix, k)), ['MIX', 'Concrete mix', 'CEM, SAN', 2], 'master data and members by code');
   eq(cell('materialSets', p, mix, 'cost'), 370, 'cost = CEM 3 x 90 + SAN 5 x 20 = 370');
@@ -47,7 +48,7 @@ t('W-14 material set edits follow the F59 model rules', () => {
   const { p, mix } = withMats();
   const r = edit('materialSets', p, mix, 'name', 'Mix 25');
   eq([r.error, cell('materialSets', r.project, mix, 'name')], ['', 'Mix 25'], 'name edited');
-  eq(edit('materialSets', p, mix, 'code', 'emp').error, 'code emp is already used', 'a duplicate code is refused, case-insensitive');
+  eq(edit('materialSets', p, mix, 'code', 'emp').error, 'Code emp is already used by another set.', 'a duplicate code is refused, case-insensitive');
   eq(cell('materialSets', edit('materialSets', p, mix, 'code', 'MIX2').project, mix, 'code'), 'MIX2', 'a free code is accepted');
   ok(/computed|cannot be edited/.test(edit('materialSets', p, mix, 'cost', '1').error), 'a calculated column is read only');
   eq(p.ext.F59.sets[0].name, 'Concrete mix', 'the source project is not mutated');
@@ -92,6 +93,31 @@ t('review: malformed objects in an imported project do not throw', () => {
   eq(rowsOf('users', q, 'u1').map(r => r.id), ['u1', 'u2', 'u3'], 'a null user row is skipped');
   const m = withMats(), s0 = m.p.ext.F59.sets[0], bad = { ...m.p, ext: { ...m.p.ext, F59: { ...m.p.ext.F59, sets: [{ ...s0, members: 'CEM' }] } } };
   eq(cell('materialSets', bad, s0.id, 'count'), 0, 'a set whose members are not a list has none');
+});
+
+// T-02 mock board: contents (name + quantity per unit), used by, unit cost, the kit quantity in the events, the Edit contents popover.
+// ASSUMED: the quantity per unit of a set member lives in set.qty[materialId] (default 1); Spider's matSetsCont field name is not documented.
+t('T-02 material sets: contents, used by, unit cost, kit quantity', () => {
+  const { p, mix, emp } = withMats(), [cem, san] = p.ext.F59.materials.map(x => x.id);
+  eq(TE.DEFAULT_COLS.materialSets, ['code', 'name', 'contents', 'count', 'usedBy', 'unitCost'], 'the mock columns are the defaults');
+  eq(['contents', 'unitCost'].map(k => cell('materialSets', p, mix, k)), ['Cement 1.00, Sand 1.00', 110], 'default quantity 1: unit cost = 90 + 20');
+  const q = TE.setSetContents(p, mix, [{ mat: cem, qty: 1 }, { mat: san, qty: '0.5' }]);
+  eq([q.error, cell('materialSets', q.project, mix, 'contents'), cell('materialSets', q.project, mix, 'unitCost')], ['', 'Cement 1.00, Sand 0.50', 100], 'popover edit: 90 + 0.5 x 20 = 100');
+  eq(TE.setSetContents(p, mix, [{ mat: cem, qty: 0 }]).error, 'quantity per unit must be a number above zero', 'a quantity of 0 is refused');
+  eq(TE.setSetContents(p, mix, [{ mat: cem, qty: 1 }, { mat: cem, qty: 2 }]).error, 'material ' + cem + ' appears twice', 'a material once per set');
+  const t1 = edit('materialSets', p, mix, 'contents', 'Cement 2, SAN 0.25');
+  eq([t1.error, cell('materialSets', t1.project, mix, 'contents')], ['', 'Cement 2.00, Sand 0.25'], 'typed contents: name or code, then the quantity');
+  eq(edit('materialSets', p, mix, 'contents', 'Gravel 1').error, 'No material named Gravel 1', 'an unknown material is named');
+  eq(edit('materialSets', p, mix, 'contents', 'Cement, Sand').error, '', 'no number = 1');
+  eq(cell('materialSets', p, emp, 'unitCost'), 0, 'an empty set costs nothing per unit');
+  // a kit booked on A4 for 2 units: events carry 2 x the member quantity (no qty map = 2 each, unchanged); CEM also has its own 3 on A4
+  const book = (pp) => ({ ...pp, ext: { ...pp.ext, F59: M.addEntry(M.normalizeMaterials(pp.ext.F59), { mat: mix, kind: 'activity', obj: 'A4', mode: 'fixed', qty: 2, timing: 'even' }).model } });
+  const pb = book(p), pq = book(q.project);
+  eq(cell('materialSets', pb, mix, 'usedBy'), '1 activity', 'used by counts the activities that book the set');
+  eq(cell('materialSets', p, mix, 'usedBy'), '0 activities', 'a set nobody books');
+  const qty = (pp, mat, act) => M.consumptionEvents(pp.ext.F59, makeCtx(pp, E.solveCPM(pp), pp.startDate)).filter(e => e.mat === mat && e.act === act).reduce((s, e) => s + e.qty, 0);
+  eq([qty(pb, cem, 'A4'), qty(pb, san, 'A4')], [5, 2], 'default kit: 2 per member');
+  eq([qty(pq, cem, 'A4'), qty(pq, san, 'A4')], [5, 1], 'kit with SAN 0.5 per unit: 2 x 1 and 2 x 0.5');
 });
 
 console.log(`\ntest-table-objects: ${passes} passed, ${fails} failed`);
