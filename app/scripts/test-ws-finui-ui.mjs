@@ -99,6 +99,67 @@ if (want('F-04')) {
   await pg.context().close();
 }
 
+// ---------------------------------------------------------------- F-02 cost and material periods (F77)
+console.log('F-02 cost and material periods');
+if (want('F-02')) {
+  const pg = await page(); await open(pg, 'F77');
+  const money = (s) => parseFloat(String(s).replace(/[^\d.-]/g, ''));
+  ok(await pg.isDisabled(tid('f77-basis-actual')) && /Actual is disabled/.test(await text(pg, tid('f77-actual-off'))), 'no data date: Actual is disabled and says why');
+  ok(/jul-24/i.test(await text(pg, tid('f77-cost-table'))) && /Planned/.test(await text(pg, tid('f77-ph-2024-07'))), 'month columns start in July and are labelled Planned');
+  const grand0 = money(await text(pg, tid('f77-grand')));
+  const calcTotal = await app(pg, async () => { const C = await import('/src/workspace/logic/costModel.js'), X = await import('/src/workspace/logic/ctx.js'); const a = window.__wsApp, p = a.project;
+    const ctx = X.makeCtx(p, a.cpm || a.baseline, '2024-07-15'); return Math.round(C.calcModel(C.normalizeModel(p.ext && p.ext.F32, p), ctx).total.total); });
+  ok(Math.abs(grand0 - calcTotal) <= 1, 'the grand total equals the F32 cost calculation (' + grand0 + ' vs ' + calcTotal + ')');
+  await pg.click(tid('f77-period-week')); await pg.waitForTimeout(200);
+  ok(Math.abs(money(await text(pg, tid('f77-grand'))) - grand0) <= 1, 'Week holds the same total as Month');
+  await pg.click(tid('f77-period-year')); await pg.waitForTimeout(200);
+  ok(/2024/.test(await text(pg, tid('f77-cost-table'))) && Math.abs(money(await text(pg, tid('f77-grand'))) - grand0) <= 1, 'Year: one column, same total');
+  await pg.click(tid('f77-period-month'));
+  // data date: Actual comes alive, the split shows in the header
+  await app(pg, () => { const a = window.__wsApp; a.wsCommit({ ...a.project, dataDate: 30 }, 'Data date'); }); await pg.waitForTimeout(500);
+  ok(!(await pg.isDisabled(tid('f77-basis-actual'))), 'a data date enables Actual');
+  const phs = [await text(pg, tid('f77-ph-2024-07')), await text(pg, tid('f77-ph-2024-08')), await text(pg, tid('f77-ph-2024-09'))];
+  ok(phs.join() === 'Actual,Split,Planned', 'phase labels under the month headers: ' + phs.join());
+  ok(await pg.isVisible(tid('f77-chart')) && /Data date/.test(await text(pg, tid('f77-chart'))), 'the chart marks the data date');
+  const tot = money(await text(pg, tid('f77-grand')));
+  await pg.click(tid('f77-basis-actual')); await pg.waitForTimeout(200); const act = money(await text(pg, tid('f77-grand')));
+  await pg.click(tid('f77-basis-planned')); await pg.waitForTimeout(200); const pla = money(await text(pg, tid('f77-grand')));
+  ok(Math.abs(act + pla - tot) <= 2 && act > 0 && pla > 0, 'Actual ' + act + ' + Planned ' + pla + ' = Total ' + tot);
+  await pg.click(tid('f77-basis-total'));
+  const dl = pg.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+  await pg.click(tid('f77-csv')); const d = await dl;
+  ok(!!d && /periods-cost-month-total/.test(d.suggestedFilename()), 'Export CSV downloads the cost table' + (d ? ' (' + d.suggestedFilename() + ')' : ''));
+  await pg.context().close();
+
+  // materials, the too-fine validation (maxCols prop) and the empty states, on a fresh page
+  const pm = await page(); await open(pm, 'F77', { maxCols: 10 });
+  await pm.click(tid('f77-period-week')); await pm.waitForTimeout(200);
+  ok(/columns here \(limit 10\)/.test(await text(pm, tid('f77-too-fine'))), 'too many columns: the validation names the count and the limit: ' + await text(pm, tid('f77-too-fine')));
+  ok(await pm.isDisabled(tid('f77-csv')), 'no CSV while the period is refused');
+  await pm.click(tid('f77-period-month')); await pm.waitForTimeout(200);
+  ok(await pm.isVisible(tid('f77-cost-table')), 'a wider period brings the table back');
+  await pm.click(tid('f77-tab-mat')); await pm.waitForTimeout(200);
+  ok(await pm.isVisible(tid('f77-mat-empty')) && await pm.isVisible(tid('f77-open-mat')), 'no materials: the empty state offers Open materials');
+  await app(pm, async () => { const M = await import('/src/workspace/logic/materials.js'), C = await import('/src/workspace/logic/costModel.js'); const a = window.__wsApp, ex = M.riversideExample();
+    window.__wsApi.setExt('F59', ex, 'Riverside materials');
+    let m = C.normalizeModel(a.project.ext && a.project.ext.F32, a.project); const mc = C.addComponent(m, { code: 'MAT', name: 'Materials', basis: 'volume', unitCost: 1 }); m = mc.model;
+    for (const mat of ex.materials) m = C.addEntry(m, { comp: mc.id, kind: 'material', obj: mat.id }).model;
+    window.__wsApi.setExt('F32', m, 'MAT component'); });
+  await pm.waitForTimeout(500);
+  ok(await pm.isVisible(tid('f77-mrow-C30')) && await pm.isVisible(tid('f77-mrow-R50')), 'material rows C30 and R50 are listed');
+  ok(/^Cost row MAT/.test(await text(pm, tid('f77-rec'))) || /Cost row MAT is/.test(await text(pm, tid('f77-rec'))), 'the reconciliation chip names the cost row MAT: ' + await text(pm, tid('f77-rec')));
+  const q = money(await text(pm, tid('f77-mrow-C30')).then(x => x.split(' ').pop()));
+  await pm.click(tid('f77-show-cost')); await pm.waitForTimeout(200);
+  const grand = money(await text(pm, tid('f77-mat-grand')));
+  const sumCost = await app(pm, async () => { const M = await import('/src/workspace/logic/materials.js'), X = await import('/src/workspace/logic/ctx.js'); const a = window.__wsApp;
+    return Math.round(M.summarize(a.project.ext.F59, X.makeCtx(a.project, a.cpm || a.baseline, '2024-07-15')).reduce((s, r) => s + r.cost, 0)); });
+  ok(Math.abs(grand - sumCost) <= 2 && q > 0, 'Cost view: the Total row ' + grand + ' = the material costs ' + sumCost + '; C30 quantity total ' + q);
+  const dl2 = pm.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+  await pm.click(tid('f77-csv')); const d2 = await dl2;
+  ok(!!d2 && /materials-cost-month/.test(d2.suggestedFilename()), 'Export CSV downloads the material cost table' + (d2 ? ' (' + d2.suggestedFilename() + ')' : ''));
+  await pm.context().close();
+}
+
 console.log(errors.length ? 'page errors:\n  ' + errors.join('\n  ') : 'no page errors');
 if (errors.length) fails++;
 await browser.close();

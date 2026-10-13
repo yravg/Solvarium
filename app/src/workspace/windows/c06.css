@@ -111,3 +111,20 @@ select.c6-in { padding: 3px 2px; cursor: pointer; }
 .c6-ty.off { opacity: .75; }
 .c6-ty .tc { width: 82px; font-weight: 700; }
 .c6-ty .tn { flex: 1; }
+/* F-02 periods window (F77) and F-03 expenses window (F78): toolbar, series tokens, chart marks */
+.c6 { --s1: #14332C; --s2: #0B7F7E; --s3: #C88A2D; --s4: #7B4F94; --s5: #9A917A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .c6 { --s1: #9DB4A8; --s2: #2DC4C3; --s3: #E2B055; --s4: #C9A0DC; --s5: #8A9A92; } }
+:root[data-theme="dark"] .c6 { --s1: #9DB4A8; --s2: #2DC4C3; --s3: #E2B055; --s4: #C9A0DC; --s5: #8A9A92; }
+.c6-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 14px; border-bottom: 1px solid var(--c6-line); background: var(--c6-card); flex: none; }
+.c6-tbl .ph { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--muted, #8A8264); }
+.c6-chart .ax { stroke: var(--edge, #8F8668); }
+.c6-chart .dd { stroke: var(--accent, #D9482B); stroke-dasharray: 4 3; }
+.c6-chart .ddt { fill: var(--accent, #D9482B); font-weight: 700; }
+.c6-chart .val { fill: var(--text, #16261F); font-weight: 600; }
+.c6 .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 5px; vertical-align: -2px; border: 1px solid var(--edge, #8F8668); }
+.c6 .sw.s1 { background: var(--s1); } .c6 .sw.s2 { background: var(--s2); } .c6 .sw.s5 { background: var(--s5); }
+.c6 .sw.s3 { background: repeating-linear-gradient(45deg, var(--s3) 0 3px, var(--panel, #FBF7EE) 3px 5px); }
+.c6 .sw.s4 { background: radial-gradient(var(--panel, #FBF7EE) 1px, var(--s4) 1.4px) 0 0 / 5px 5px; }
+.c6-tbl tbody th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 400; color: inherit; text-align: left; padding: 3px 6px; border-bottom: 1px solid rgba(0,0,0,.05); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c6-tbl tr.tot th[scope="row"] { font-weight: 700; background: var(--c6-soft); border-top: 1px solid var(--c6-line-2, #D8CDB8); }
+.c6-tbl tr.sub th[scope="row"] { color: #5C5640; font-size: 11.5px; }
