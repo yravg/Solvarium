@@ -49,6 +49,7 @@ for (const N of SIZES) {
       const now = performance.now(); dts.push((now - last) / 2); last = now;
       maxRows = Math.max(maxRows, el.querySelectorAll('[data-rowkey]').length);
     }
+    for (let k = 0; k < 3; k++) { el.scrollTop = el.scrollHeight; await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))); } // rendering the last rows adds a few px to the scroll height at 100,000 rows: pin to the bottom again until it holds
     dts.sort((a, b) => a - b);
     const lastKey = [...el.querySelectorAll('[data-rowkey]')].pop().dataset.rowkey;
     return { median: dts[30], p95: dts[56], worst: dts[59], maxRows, lastKey, gap: el.scrollHeight - el.clientHeight - el.scrollTop };
