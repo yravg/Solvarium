@@ -43,6 +43,11 @@ const lvl = rows.find(r => r.key === 'calc:level'); lvl.run();
 ok(picked.length === 1 && picked[0] === flat.find(x => x.key === 'calc:level') && picked[0].act.do === 'calc' && picked[0].act.cmd === 'level', 'a dropdown entry runs the very same menuBar entry (same act through pick -> runAct)');
 const redo = rows.find(r => r.key === 'redo');
 ok(redo.disabled && redo.reason === 'ws.bar.nothing_redo', 'a greyed entry keeps its reason');
+// S-05: the note under an enabled item (Run favourite: 'the script starred in the library') reaches the dropdown row and is drawn under the label, like the classic Pop
+const favBar = buildMenuBar({ ...ctx, script: { n: 1, fav: { id: 's', name: 'Close', needs: 'planner', canRun: true }, pick: true } });
+const favRow = menusDropdown(favBar, null, () => {}).find(x => x.key === 'bar:action').sub.flatMap(r => [r, ...(r.sub || [])]).find(r => r.key === 'as:fav');
+ok(favRow && !favRow.disabled && favRow.note === 'ws.s5.n_fav' && favRow.hint === 'F10', 'an enabled item keeps its note and hint in the dropdown row');
+ok(/it\.note && !it\.disabled \? <em>/.test(cm) && /\.wq-cm-item \.l em \{/.test(src('workspace/quick/quick.css')), 'ContextMenu draws the note under an enabled item (a greyed one already prints its reason on the right)');
 const calc = dd.find(x => x.key === 'bar:calc').sub;
 ok(stepMenu(calc, -1, 1) === 0 && stepMenu(calc, 0, 1) === 1 && stepMenu(calc, calc.length - 1, 1) === 0, 'the shared stepMenu walks a submenu (wraps)');
 ok(stepMenu(dd.find(x => x.key === 'bar:action').sub, 0, 1) === 2, 'arrows skip a greyed entry (Redo with nothing to redo)');
