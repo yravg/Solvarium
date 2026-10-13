@@ -5,19 +5,20 @@
 // Same pattern as app/modelsetup.mjs / app/storagetargets.mjs: a local gitignored file (web-viewer.local.json) keeps the sites; passwords are scrypt-hashed, sent
 // once and never returned; the planner API (/api/web-viewer) answers this computer only and refuses cross-site requests; the public pages (/view/<slug>) need a
 // session cookie (HttpOnly, SameSite=Strict, random token kept in memory). ASSUMED: Spider's web access has no documented page layout, no self-service password
-// reset, sessions last 8 h, 5 failed sign-ins per user and address lock that user for 10 min.
+// reset, sessions last 8 h, 5 failed sign-ins per user and address lock that user for 10 min, 20 per address in a minute pause that address.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { PAGE_HTML, PAGE_CSS, PAGE_JS } from './webviewerPage.mjs';
+import { isLocal } from './storagetargets.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FILE = process.env.SCHEDMATE_WEB_FILE || path.join(HERE, 'web-viewer.local.json');
 const scrypt = promisify(crypto.scrypt);
 const SLUG = /^[a-z0-9][a-z0-9-]{1,39}$/, USER = /^[A-Za-z0-9._@-]{2,40}$/, ISO = /^\d{4}-\d{2}-\d{2}$/;
-const SESSION_MS = 8 * 3600e3, LOCK_N = 5, LOCK_MS = 10 * 60e3, MAX_PUT = 5e6, MAX_POST = 1e5;
+const SESSION_MS = 8 * 3600e3, LOCK_N = 5, LOCK_MS = 10 * 60e3, BURST_N = 20, BURST_MS = 60e3, MAX_FAILS = 10000, MAX_PUT = 5e6, MAX_POST = 1e5;
 const bad = (m, status = 400) => Object.assign(new Error(m), { status });
 const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, n).trim();
 
@@ -45,9 +46,9 @@ export function cleanEntries(raw, allowed) {
     if (seen.has(id)) { errors.push({ id, text: 'Entered twice.' }); continue; }
     seen.add(id);
     const o = { id };
-    if (e.pct !== '' && e.pct != null) { const p = Number(e.pct); if (!Number.isInteger(p) || p < 0 || p > 100) { errors.push({ id, text: 'Percent complete must be a whole number from 0 to 100.' }); continue; } o.pct = p; }
+    if (e.pct !== '' && e.pct != null) { const p = typeof e.pct === 'number' || typeof e.pct === 'string' ? Number(e.pct) : NaN; if (!Number.isInteger(p) || p < 0 || p > 100) { errors.push({ id, text: 'Percent complete must be a whole number from 0 to 100.' }); continue; } o.pct = p; }
     let badDate = false;
-    for (const k of ['actStart', 'actFinish']) if (e[k]) { if (!ISO.test(e[k]) || isNaN(Date.parse(e[k]))) { errors.push({ id, text: 'The date must be yyyy-mm-dd.' }); badDate = true; } else o[k] = e[k]; }
+    for (const k of ['actStart', 'actFinish']) if (e[k]) { if (typeof e[k] !== 'string' || !ISO.test(e[k]) || isNaN(Date.parse(e[k]))) { errors.push({ id, text: 'The date must be yyyy-mm-dd.' }); badDate = true; } else o[k] = e[k]; }
     if (badDate) continue;
     if (o.actStart && o.actFinish && o.actFinish < o.actStart) { errors.push({ id, text: 'The actual finish is before the actual start.' }); continue; }
     if (e.note) o.note = s(e.note, 500);
@@ -61,12 +62,12 @@ async function buildSite(prev, body) {
   if (!body || typeof body !== 'object') throw bad('no site');
   const round = { id: s(body.round && body.round.id, 20), dataDate: ISO.test(body.round && body.round.dataDate) ? body.round.dataDate : '' };
   if (!round.id) throw bad('The round needs an id.');
-  const rowsIn = body.rows && typeof body.rows === 'object' ? body.rows : {}, rows = {};
+  const rowsIn = body.rows && typeof body.rows === 'object' ? body.rows : {}, rows = Object.create(null);
   for (const [m, list] of Object.entries(rowsIn)) {
     if (!/^[\w-]{1,20}$/.test(m) || !Array.isArray(list) || list.length > 5000) throw bad('The rows of a manager are not valid.');
     rows[m] = list.map(r => ({ id: s(r.id, 80), name: s(r.name, 200), planStart: s(r.planStart, 10), planFinish: s(r.planFinish, 10), now: Number.isFinite(+r.now) ? Math.max(0, Math.min(100, Math.round(+r.now))) : 0, status: s(r.status, 20) }));
   }
-  const users = {};
+  const users = Object.create(null);
   if (!Array.isArray(body.users) || body.users.length > 200) throw bad('The users are not valid.');
   for (const u of body.users) {
     const user = s(u.user, 40);
@@ -74,9 +75,9 @@ async function buildSite(prev, body) {
     if (users[user]) throw bad('The user name ' + user + ' is used twice.');
     if (!rows[u.managerId]) throw bad('The user ' + user + ' has no manager rows.');
     if (!['enter', 'view'].includes(u.access)) throw bad('The access of ' + user + ' is enter or view.');
-    const old = prev && prev.users[user], pw = typeof u.password === 'string' ? u.password : '';
+    const old = prev && Object.hasOwn(prev.users, user) ? prev.users[user] : null, pw = typeof u.password === 'string' ? u.password : '';
     let salt, hash;
-    if (pw) { if (pw.length < 8 || pw.length > 200) throw bad('A password is 8 to 200 characters.'); salt = crypto.randomBytes(16).toString('hex'); hash = await hashPw(pw, salt); }
+    if (pw) { if (pw.length < 8 || pw.length > 200) throw bad('A password is 8 to 200 characters.'); if (old && eq(await hashPw(pw, old.salt), old.hash)) ({ salt, hash } = old); else { salt = crypto.randomBytes(16).toString('hex'); hash = await hashPw(pw, salt); } }   // the same password again is no change: its sessions stay
     else if (old) ({ salt, hash } = old); else throw bad('The user ' + user + ' needs a password.');
     users[user] = { managerId: u.managerId, name: s(u.name, 80) || user, access: u.access, salt, hash };
   }
@@ -87,7 +88,6 @@ async function buildSite(prev, body) {
 }
 
 const cookieOf = (req, name) => { const m = String(req.headers.cookie || '').split(/;\s*/).find(c => c.startsWith(name + '=')); return m ? m.slice(name.length + 1) : ''; };
-const isLocal = (req) => !req.headers['x-forwarded-for'] && !req.headers['x-real-ip'] && /^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(req.socket.remoteAddress || '');
 const readBody = (req, max) => new Promise((resolve, reject) => {
   let n = 0; const parts = [];
   req.on('data', c => { n += c.length; if (n > max) { reject(bad('The request is too large.', 413)); req.destroy(); } else parts.push(c); });
@@ -95,7 +95,7 @@ const readBody = (req, max) => new Promise((resolve, reject) => {
   req.on('error', reject);
 });
 
-export function webViewerMiddleware(file = FILE) {
+export function webViewerMiddleware(file = FILE, allow = isLocal) {
   const sessions = new Map(), fails = new Map();   // token -> { slug, user, exp }; slug|user|ip -> { n, first }
   const dummy = crypto.randomBytes(16).toString('hex');
   return async function serve(req, res, next) {
@@ -105,14 +105,19 @@ export function webViewerMiddleware(file = FILE) {
     const send = (code, j, extra = {}) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); for (const [k, v] of Object.entries(extra)) res.setHeader(k, v); res.end(JSON.stringify(j)); };
     try {
       if (planner) {
-        if (req.headers['sec-fetch-site'] === 'cross-site' || !isLocal(req)) return send(403, { error: 'This computer only' });
-        const cfg = loadSites(file), slug = p.split('/')[3] || '', tail = p.split('/')[4] || '';
+        if (req.headers['sec-fetch-site'] === 'cross-site' || !allow(req)) return send(403, { error: 'This computer only' });
+        let cfg = loadSites(file);
+        const slug = p.split('/')[3] || '', tail = p.split('/')[4] || '';
         if (!slug) { if (req.method !== 'GET') return send(405, { error: 'GET only' }); return send(200, { sites: Object.entries(cfg.sites).map(([k, x]) => publicSite(k, x)) }); }
         if (!SLUG.test(slug)) return send(400, { error: 'The address is 2 to 40 letters, digits or -, starting with a letter or digit.' });
         if (req.method === 'PUT' && !tail) {
-          const site = await buildSite(cfg.sites[slug], await readBody(req, MAX_PUT));
-          if (!cfg.sites[slug] && Object.keys(cfg.sites).length >= 50) throw bad('At most 50 sites.');
-          cfg.sites[slug] = site; saveSites(cfg, file); return send(200, { sites: Object.entries(cfg.sites).map(([k, x]) => publicSite(k, x)), saved: slug });
+          const prev = cfg.sites[slug], site = await buildSite(prev, await readBody(req, MAX_PUT));
+          cfg = loadSites(file);   // the hashing above takes seconds: take the returns and drafts saved meanwhile, not the copy read before
+          const cur = cfg.sites[slug], keep = cur && cur.round.id === site.round.id;
+          site.returns = keep ? cur.returns : {}; site.drafts = keep ? cur.drafts : {};
+          if (!cur && Object.keys(cfg.sites).length >= 50) throw bad('At most 50 sites.');
+          cfg.sites[slug] = site; saveSites(cfg, file);
+          for (const [t, v] of sessions) if (v.slug === slug) { const o = prev && Object.hasOwn(prev.users, v.user) ? prev.users[v.user] : null, n = site.users[v.user]; if (!o || !n || o.hash !== n.hash || o.access !== n.access || o.managerId !== n.managerId) sessions.delete(t); } return send(200, { sites: Object.entries(cfg.sites).map(([k, x]) => publicSite(k, x)), saved: slug });
         }
         if (req.method === 'DELETE' && !tail) { if (!cfg.sites[slug]) throw bad('unknown site'); delete cfg.sites[slug]; saveSites(cfg, file); for (const [t, v] of sessions) if (v.slug === slug) sessions.delete(t); return send(200, { sites: Object.entries(cfg.sites).map(([k, x]) => publicSite(k, x)) }); }
         if (req.method === 'GET' && tail === 'returns') { const x = cfg.sites[slug]; if (!x) throw bad('unknown site'); return send(200, { round: x.round, returns: x.returns }); }
@@ -129,13 +134,15 @@ export function webViewerMiddleware(file = FILE) {
       const ck = 'sm_view_' + slug, now = Date.now(), tok = cookieOf(req, ck), sess = sessions.get(tok);
       if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'cross-site' });
       if (call === 'login' && req.method === 'POST') {
-        const b = await readBody(req, MAX_POST), user = s(b.user, 40), key = slug + '|' + user + '|' + (req.socket.remoteAddress || ''), f = fails.get(key);
-        if (f && f.n >= LOCK_N && now - f.first < LOCK_MS) return send(429, { error: 'Too many attempts. Wait 10 minutes.' }, { 'Retry-After': String(Math.ceil((LOCK_MS - (now - f.first)) / 1000)) });
-        const u = site.users[user], good = u ? eq(await hashPw(String(b.password || ''), u.salt), u.hash) : (await hashPw(String(b.password || ''), dummy), false);
-        if (!good) { fails.set(key, f && now - f.first < LOCK_MS ? { n: f.n + 1, first: f.first } : { n: 1, first: now }); return send(401, { error: 'The user name or the password is not right.' }); }
+        const b = await readBody(req, MAX_POST), user = s(b.user, 40), addr = req.socket.remoteAddress || '', key = slug + '|' + user + '|' + addr, ipKey = 'ip|' + slug + '|' + addr;
+        for (const [k, v] of fails) if (now - v.first > v.win) fails.delete(k);
+        // a user is locked after LOCK_N failures; one address after BURST_N failures in a minute whatever the user names (a flood of names costs a scrypt each)
+        const hit = (k, n) => { const f = fails.get(k); return f && f.n >= n ? f : null; }, blocked = hit(key, LOCK_N) || hit(ipKey, BURST_N) || (fails.size >= MAX_FAILS ? { first: now, win: BURST_MS } : null);
+        if (blocked) { const wait = Math.ceil((blocked.win - (now - blocked.first)) / 1000); return send(429, { error: 'Too many attempts. Wait ' + Math.ceil(wait / 60) + ' minute(s).' }, { 'Retry-After': String(wait) }); }
+        const u = Object.hasOwn(site.users, user) ? site.users[user] : null, good = u ? eq(await hashPw(String(b.password || ''), u.salt), u.hash) : (await hashPw(String(b.password || ''), dummy), false);
+        if (!good) { for (const [k, win] of [[key, LOCK_MS], [ipKey, BURST_MS]]) { const f = fails.get(k); fails.set(k, f ? { ...f, n: f.n + 1 } : { n: 1, first: now, win }); } return send(401, { error: 'The user name or the password is not right.' }); }
         fails.delete(key);
         for (const [k, v] of sessions) if (v.exp < now) sessions.delete(k);
-        for (const [k, v] of fails) if (now - v.first > LOCK_MS) fails.delete(k);
         const t = crypto.randomBytes(24).toString('base64url'); sessions.set(t, { slug, user, exp: now + SESSION_MS });
         return send(200, { ok: true }, { 'Set-Cookie': ck + '=' + t + '; Path=/view/' + slug + '; HttpOnly; SameSite=Strict; Max-Age=' + SESSION_MS / 1000 + (req.socket.encrypted || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '') });
       }
