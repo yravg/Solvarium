@@ -230,7 +230,7 @@ await t('CREATEPORTFOLIOJSON: reopen a portfolio file written by PROJPORTFOLIOCO
 await t('executeCommand: a command a script session runs says so instead of "no script binding yet"', () => {
   const r = executeCommand('PROJTRUNCATE', [], {});
   ok(!r.ok && r.screenOnly && /script session/.test(r.error) && !/no script binding yet/.test(r.error), 'PROJTRUNCATE: ' + r.error);
-  const g = executeCommand('PROJCOMPAREBASEPROJ', [], {});
+  const g = executeCommand('PROJGANTTSORTINSIDEGROUPS', [], {});
   ok(!g.ok && /Gantt/.test(g.error) && /no script binding yet/.test(g.error), 'a command no script runs keeps the old line: ' + g.error);
   ok(executeCommand('DOCSHOW', [], { state: { docs: { D: { code: 'D', fields: [], rows: [] } }, cur: 'D', books: {} } }).ok, 'DOCSHOW runs from the console now');
 });
