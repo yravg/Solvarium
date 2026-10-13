@@ -1845,3 +1845,13 @@ Open: the locked-tool buttons are a list in the banner, not the Gantt toolbar (G
 - Verified: probe harness 318 exact / 0 mismatch; fast gate 301 of 303 (deploy docker layer exit 134 = Docker Desktop memory; nfr-gates timing passes alone).
 - Open: singlefile budget (3.29 MB vs 3.0 MB, owner call, RELEASE.md table); vite warns evalset.broad.js imports missing resolveWhatIf, materials.js:36 duplicate key (not from this work).
 - Nothing pushed. Backup of main's uncommitted files: E:\devSchedule\backups\main-tree-uncommitted-2026-10-13.patch.
+
+## 2026-10-14, fin-acc (E-05, I-06, G-15, E-02)
+Branch parity/fin-acc (from parity/final5b d001f429), worktree E:\devSchedule\wt-fin-acc. Each item is a switch whose default is today's behaviour; the recommendation is named in the helper text.
+- G-15 milestones vs the Free cap (F37, Free edition): checkbox "Count milestones against the cap", stored on the edition record (`countMilestones`). Default = on (today). Recommended: off (only work activities count). The cap banner, the over-cap read-only rule and the delete-to-fit dialog all follow it. ASSUMED: a milestone is a marker, not work.
+- E-02 expired key (F97): select "When the key expires", `onExpiry` on the edition record: keep (default, today) / readonly / grace (14 days then read-only) / block (read-only and paid windows locked). Recommended: grace. ASSUMED: all four rules and the 14 days. Vendor key issuing stays external.
+- E-05 login gate: radios Device gate / Server accounts in the gate dialog, kept per device (prefs F74 `gateMode`). Default = Device gate. Server accounts: e-mail + password checked by /api/auth/login, then the e-mail must match a project user, whose rights apply; an unlisted account is signed out again. Recommended: Server accounts when a server answers, else Device gate (helper text follows). ASSUMED: matching by e-mail.
+- I-06 web viewer (F67 Web tab, webviewer.mjs): per site `auth` = codes (default) / users. Users mode keeps the e-mail allowlist, the product server (SCHEDMATE_API_URL /api/auth/login) checks the password, nothing secret is stored. Disabled without a product server. Recommended: Product users when hosted. ASSUMED: e-mail match is case-insensitive.
+- No new server route was needed (edition and licence logic is client side; the viewer change is in webviewer.mjs), server/index.mjs untouched.
+- Tests: test:editions 123, test:cap-fit 45, test:login-gate 60, test:web-viewer, test:imex extended; new Playwright smoke `test:acc-ui` (synthetic data, server calls mocked, NOT_IN_CI as UI).
+- Open: a real hosted server (SCHEDMATE_API_URL) was not available, so the product-user sign-in is proven against a mock only.
