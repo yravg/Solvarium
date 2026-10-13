@@ -1364,6 +1364,15 @@ if (want('F72')) {
   ok(/vs \d+ %/.test(await txt(pg, '[data-testid="f72-zone-pct-' + zid + '"]')), 'F72: with A4 behind plan at the data date the zone is delayed (' + (await txt(pg, '[data-testid="f72-zone-pct-' + zid + '"]')) + ')');
   ok(await pg.locator('[data-testid="f72-plan-zone-' + zid + '"]').getAttribute('data-status') === 'delayed', 'F72: ... and drawn in the delayed colour on the 2D view');
   await shot(pg, 'F72-2d');
+  // LOB-002: the 2D view animates too, with the same time-per-second rate and play / pause on the one playback clock
+  await setRange('f72-scrub2', 0);
+  await pg.waitForFunction(() => window.__wsApp.state.an.timecost.playT === 0);
+  await pg.selectOption('[data-testid="f72-rate"]', '14');
+  await pg.click('[data-testid="f72-play-btn"]');
+  await pg.waitForFunction(() => window.__wsApp.state.an.timecost.playing === true && window.__wsApp.state.an.timecost.playT >= 14, null, { timeout: 8000 });
+  ok(true, 'F72: the 2D view plays at the chosen time per second (2 weeks)');
+  await pg.click('[data-testid="f72-play-btn"]');
+  await pg.waitForFunction(() => window.__wsApp.state.an.timecost.playing === false);
   // import zones from a file
   await pg.setInputFiles('[data-testid="f72-import"]', { name: 'zones.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify([{ id: 'imp1', name: 'Imported', x: 55, y: 20, w: 30, h: 40, acts: ['A9'] }])) });
   await pg.waitForSelector('[data-testid="f72-zone-imp1"]');
