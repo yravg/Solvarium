@@ -4,6 +4,11 @@ import { spiderToProject } from '../src/io/spider.js';
 import { projectToTsv } from '../src/workspace/logic/spiderTsv.js';
 import { exportOptsOf } from '../src/workspace/logic/finance.js';
 import { multiplierPreview, multipliersCsv } from '../src/workspace/logic/currencyTable.js';
+import * as E from '../src/engine/engine.js';
+import * as PX from '../src/workspace/logic/portfolioExpenses.js';
+import * as PF from '../src/workspace/logic/portfolio.js';
+import { demoLoader, demoProgramme } from '../src/workspace/logic/portfolioDemo.js';
+import { dayToIso } from '../src/workspace/logic/ctx.js';
 
 let fail = 0;
 const check = (ok, msg) => { if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); };
@@ -38,6 +43,31 @@ const pl = pv({ onError: 'list' }), csv = multipliersCsv(pl, '2026-01-10');
 check(pl.blocked === false && pl.counts.errors === 1 && typeof csv === 'string', 'list: preview not blocked, errors still counted, CSV written');
 check(csv.split('\n').some((l) => /GBP/.test(l) && /error/.test(l) && /,,/.test(l)), 'list: the error row is in the CSV with a blank multiplier');
 check(multipliersCsv(pv({ onError: 'block' }), '2026-01-10') === null, 'block (explicit) equals default');
+
+console.log('— F-03: F78 levelled plan and member currencies behind toggles —');
+const dl = demoLoader(E), CUR = { road: '€' };
+const loader = (spec) => { const p = dl(spec); return { ...p, currency: CUR[spec.id] || '£', activities: spec.id === 'depot' ? p.activities : p.activities.map((a) => ({ ...a, req: { LAB: 8 } })) }; };
+const prog = demoProgramme(), reads = prog.members.map((m) => PX.readMemberCost(E, m, loader));
+const tot = (v, id) => v.rows.find((r) => r.code === 'TOT').cells[id];
+check(JSON.stringify(PX.expOptsOf()) === '{"levelled":false,"convert":false}' && PX.expOptsOf({ convert: 'yes', levelled: true }).convert === false, 'expOptsOf: default off, only true switches on');
+const v0 = PX.expenses(reads, { basis: 'total', period: 'month' });
+check(JSON.stringify(v0) === JSON.stringify(PX.expenses(reads, { basis: 'total', period: 'month', convert: null, shifts: null })), 'default: the view is byte-identical with the options absent');
+const fx = { base: 'GBP', currencies: [{ id: 'U1', code: 'EUR', rates: [{ date: '2024-01-01', rate: 0.8 }, { date: '2024-09-09', rate: 1.25 }] }] };
+const cv = { currencies: fx.currencies, base: 'GBP', target: 'GBP' }, vc = PX.expenses(reads, { basis: 'total', period: 'month', convert: cv });
+const road = reads.find((r) => r.id === 'road'), want = road.calc.lines.reduce((s, l) => s + l.daily.reduce((a, [t, x]) => a + x * (dayToIso(road.startIso, t) < '2024-09-09' ? 0.8 : 1.25), 0), 0);
+check(Math.abs(tot(vc, 'road') - want) < 0.01 && want !== tot(v0, 'road'), 'convert: the road works (EUR) are converted day by day with the dated rate, ' + want.toFixed(2) + ' vs ' + tot(v0, 'road').toFixed(2));
+check(tot(vc, 'depot') === tot(v0, 'depot') && vc.members.find((m) => m.id === 'road').conv === 'converted' && vc.members.find((m) => m.id === 'depot').conv === 'same', 'convert: a member already in the base currency is untouched and marked');
+const none = PX.expenses(reads, { convert: { ...cv, currencies: [{ id: 'U2', code: 'EUR', rates: [] }] } });
+check(tot(none, 'road') === tot(v0, 'road') && none.members.find((m) => m.id === 'road').conv === 'norate', 'convert: a currency without a rate is shown unconverted and marked, never guessed');
+const wp = { ...prog, sharedLevelling: true }, facts = Object.fromEntries(wp.members.map((m) => [m.id, PF.readMember(E, m, loader)]));
+const L = PX.levelShifts(wp, facts, reads), moved = L.shifts.land('A');
+check(L.ok && moved > 0, 'levelled: shared levelling moves the landscape member by ' + moved + ' days (road works hold the 8 laborers)');
+const vl = PX.expenses(reads, { basis: 'total', period: 'month', shifts: L.shifts });
+const sumOf = (v) => v.series.values.reduce((a, b) => a + b, 0);
+check(Math.abs(sumOf(vl) - sumOf(v0)) < 0.01 && vl.rows.every((r, i) => r.total === v0.rows[i].total) && JSON.stringify(vl.series.cols) !== JSON.stringify(v0.series.cols), 'levelled: matrix and cash-flow total unchanged, the periods move');
+const wa = { ...wp, members: wp.members.filter((m) => m.id !== 'util'), levelMode: 'activity', sharedMaterials: true, sharedFinancing: true }, LA = PX.levelShifts(wa, facts, reads);
+check(LA.ok && !LA.activityError && typeof LA.shifts.land === 'function' && LA.shifts.land('A') >= 0, 'levelled: activity mode (shared materials and financing on) gives per-activity shifts');
+check(Math.abs(sumOf(PX.expenses(reads, { shifts: LA.shifts })) - sumOf(v0)) < 0.01, 'levelled: activity mode moves the money, never changes the amount');
 
 if (fail) { console.log(`\n${fail} FAILED`); process.exit(1); }
 console.log('\nall fin-fin checks passed');
