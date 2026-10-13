@@ -14,6 +14,7 @@
 //   portfolioView(project)                    the programme (ext.F75) the project belongs to, ranked by its priority
 //   rebandTable(register, rec, was)           per risk: class %, impact coefficient, score and the band with the old and the new limits
 //   riskClass(p, classes) / rebandRegister(register, classes)   probability classes of the common risks applied to the risk register
+//   checkProjectCode(code, others, opt)       T-05 live rule check of a project code: 1 to 20 characters, letters digits - _ only, not used by another project (ASSUMED rules)
 //   newProjectPayload(E, o)                   the engine project of the New project step: an empty plan with a root phase
 import { wdBefore } from '../../engine/engine.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
@@ -250,4 +251,20 @@ export function rebandTable(register, rec, was = PROPS_DEFAULTS.thresholds) {
     rows.push({ id: r.id, name: r.name || '', prob, coef, score, was: old, now, changed: old !== now });
   }
   return { rows, changed: rows.filter(r => r.changed).length };
+}
+
+export const PROJECT_CODE_MAX = 20;
+/**
+ * T-05 the rules of a project code, checked while typing. ASSUMED (Spider does not document them): 1 to 20 characters, letters, digits, - and _ only,
+ * not used by another project of the portfolio (upper case compared, as the code is stored). opt.unique = false skips the portfolio rule (the baseline
+ * code names another project on purpose), opt.allowEmpty = true accepts an empty value (an optional field).
+ * -> { ok, rules: { len, chars, unique }, key: 'empty' | 'long' | 'space' | 'char' | 'dup' | '', bad (the first bad character) }
+ */
+export function checkProjectCode(code, others = [], opt = {}) {
+  const c = String(code == null ? '' : code);
+  if (c === '' && opt.allowEmpty) return { ok: true, rules: { len: true, chars: true, unique: true }, key: '', bad: '' };
+  const bad = [...c].find(ch => !/[A-Za-z0-9_-]/.test(ch)) || '';
+  const rules = { len: c.length >= 1 && c.length <= PROJECT_CODE_MAX, chars: !bad, unique: opt.unique === false || !c || !others.some(o => String(o).toUpperCase() === c.toUpperCase()) };
+  const key = c.length === 0 ? 'empty' : c.length > PROJECT_CODE_MAX ? 'long' : /\s/.test(bad) ? 'space' : bad ? 'char' : !rules.unique ? 'dup' : '';
+  return { ok: rules.len && rules.chars && rules.unique, rules, key, bad };
 }

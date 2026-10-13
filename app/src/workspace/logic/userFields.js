@@ -13,7 +13,7 @@ import { freeFloats } from '../../analysis/gantt/layers.js';
 import { pathChain } from '../../analysis/gantt/filters.js';
 
 export const TYPES = ['text', 'number', 'date', 'enum', 'signal', 'color', 'link', 'note']; // color / link / note: Spider's f_IsColor / f_IsLink / f_IsNote (FLD-002)
-const COLOR = /^#[0-9a-f]{6}$/i, UNSAFE_LINK = /^\s*(javascript|data|vbscript):/i; // a link is text and never runs script
+const UNSAFE_LINK = /^\s*(javascript|data|vbscript):/i; // a link is text and never runs script
 const DAY = 86400000;
 const iso = (d, day0) => (d == null ? '' : new Date(day0 + d * DAY).toISOString().slice(0, 10));
 export const STANDARD = ['Code', 'Name', 'Duration', 'Start', 'Finish', 'TotalFloat', 'FreeFloat', 'Volume', 'Priority', 'WBS', 'Calendar', 'Critical', 'Cost'];
@@ -36,11 +36,24 @@ export function standardValues(project, a, ctx = {}) {
 }
 
 /** A stored value read as its type ('' when empty; a number field with text is an error the table shows). */
+/** T-04: a colour typed as 3 or 6 hex digits (the # is optional) -> '#RRGGBB' upper case, else null. */
+export function normColor(raw) {
+  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(raw == null ? '' : raw).trim());
+  return m ? '#' + (m[1].length === 3 ? m[1].replace(/./g, c => c + c) : m[1]).toUpperCase() : null;
+}
+/** T-04: how a link cell shows its text. ASSUMED (the layout is not documented): http, https and mailto become links, an address without a scheme gets https://, any other scheme stays text. */
+export function linkOf(raw) {
+  const t = String(raw == null ? '' : raw).trim();
+  if (!t) return { kind: 'none' };
+  const m = /^([a-z][a-z0-9+.-]*):/i.exec(t);
+  if (m && !/^(https?|mailto)$/i.test(m[1])) return { kind: 'unsafe', text: t };
+  return { kind: 'link', text: t, href: m ? t : 'https://' + t };
+}
 export function coerce(def, raw) {
   if (raw == null || raw === '') return '';
   if (def.type === 'number' || def.type === 'signal') { const n = Number(String(raw).replace(',', '.')); return Number.isFinite(n) ? n : new Error(def.code + ': "' + raw + '" is not a number'); }
   if (def.type === 'date') return /^\d{4}-\d{2}-\d{2}$/.test(String(raw)) ? String(raw) : new Error(def.code + ': "' + raw + '" is not a date');
-  if (def.type === 'color') return COLOR.test(String(raw).trim()) ? String(raw).trim().toUpperCase() : new Error(def.code + ': "' + raw + '" is not a colour (#RRGGBB)');
+  if (def.type === 'color') return normColor(raw) || new Error(def.code + ': "' + raw + '" is not a colour (#RRGGBB)');
   if (def.type === 'link') return UNSAFE_LINK.test(String(raw)) ? new Error(def.code + ': a link cannot start with javascript:, data: or vbscript:') : String(raw).trim();
   return String(raw); // text, note (kept whole), enum (a value such as "05" stays text; arithmetic reads it as 5)
 }

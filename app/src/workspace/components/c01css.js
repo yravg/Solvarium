@@ -47,6 +47,8 @@ const CSS = `
 .c01-chip.ink { background: var(--ink); color: var(--on-ink-2); border-color: var(--ink); }
 .c01-chip.ok { background: #E4F0E8; color: var(--ok-ink); border-color: #BBD6C4; }
 .c01-chip.warn { background: #FBF1DF; color: #7A5314; border-color: #E6CD9C; }
+.c01-tbl tr.c01-sel-row td { background: var(--card-2); }
+.c01-chip.dash { border-style: dashed; background: transparent; color: var(--muted); }
 .c01-chip.bad { background: #FBE6DF; color: var(--bad-ink); border-color: #EDBBA9; }
 .c01-chip button { border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0 0 0 2px; font: inherit; }
 .c01-seg { display: inline-flex; background: var(--card-2); border-radius: 8px; padding: 3px; gap: 3px; }
@@ -98,6 +100,37 @@ const CSS = `
 .c01-menu button:disabled { color: var(--dim); cursor: default; }
 .c01-menu button kbd { font: 10px var(--font-mono); color: var(--muted); margin-left: auto; }
 .c01-kbd { font: 500 10px var(--font-mono); color: var(--muted); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 4px; background: var(--card); }
+.c01-sw { display: inline-block; width: 14px; height: 14px; padding: 0; border-radius: 4px; border: 1px solid var(--line-2); vertical-align: -3px; cursor: pointer; flex: none; }
+.c01-sw.none { border-style: dashed; background: transparent; }
+.c01-sw.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.c01-colcell { display: inline-flex; align-items: center; gap: 6px; }
+.c01-colpop { width: 250px; padding: 10px; }
+.c01-pal { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 6px; }
+.c01-pal .c01-sw { width: 22px; height: 22px; border-radius: 5px; }
+.c01-link { color: var(--accent); text-decoration: underline; }
+.c01-body { flex: 1; display: flex; min-height: 0; }
+.c01-main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.c01-cat { flex: none; width: 214px; overflow: auto; padding: 8px; border-right: 1px solid var(--line); background: var(--card-2); }
+.c01-catg { margin-bottom: 6px; }
+.c01-cath { width: 100%; display: flex; align-items: center; gap: 7px; border: 1px solid var(--line-2); background: var(--card); color: var(--text); border-radius: 8px; padding: 6px 9px; font: 12.5px var(--font-sans); cursor: pointer; text-align: left; }
+.c01-cath b { flex: 1; font-weight: 600; }
+.c01-cath .n, .c01-catn .c01-mono { font: 10.5px var(--font-mono); color: var(--muted); }
+.c01-catv { width: 100%; display: flex; align-items: center; gap: 8px; border: 1px solid transparent; background: transparent; color: var(--text); border-radius: 8px; padding: 5px 9px 5px 14px; margin-top: 2px; cursor: pointer; text-align: left; font: 12.5px var(--font-sans); }
+.c01-catv:hover { background: var(--card); }
+.c01-catv.on { background: var(--card); border-color: var(--accent); }
+.c01-catv[aria-disabled] { opacity: .65; }
+.c01-catn { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.c01-catn b { font-weight: 600; }
+.c01-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; box-sizing: border-box; }
+.c01-dot.model { background: var(--ok-ink, #2f7d4f); }
+.c01-dot.raw { border: 1.5px solid var(--muted); }
+.c01-dot.none { border: 1.5px dotted var(--muted); }
+.c01-new { font: 700 9px var(--font-mono); color: var(--accent); letter-spacing: .06em; }
+.c01-lock { color: var(--muted); flex: none; }
+.c01-legend { display: flex; flex-direction: column; gap: 3px; padding: 8px 4px 0; font: 10.5px var(--font-mono); color: var(--muted); }
+.c01-legend span { display: flex; align-items: center; gap: 7px; }
+.c01-vh { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.c01-rawnote { flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--accent); background: var(--card-2); border-radius: 8px; padding: 7px 10px; font-size: 12px; }
 .c01-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
 .c01-over { position: absolute; inset: 0; z-index: 40; background: rgba(20,51,44,.28); display: flex; align-items: flex-start; justify-content: center; padding-top: 40px; }
 .c01-dlg { width: min(760px, 94%); max-height: calc(100% - 60px); display: flex; flex-direction: column; background: var(--panel); border-radius: 12px; box-shadow: var(--shadow-pop); overflow: hidden; }

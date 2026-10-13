@@ -15,6 +15,13 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 920 }, acceptDownloads: true });
 await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
 const pg = await ctx.newPage();
+const goView = async (v) => { // T-01: a view lives in a group of the catalogue pane; open groups until its button shows
+  for (const g of ['act', 'res', 'cal', 'cost', 'str', 'risk', 'admin']) {
+    if (await pg.$('[data-testid="f09-view-' + v + '"]')) break;
+    const b = await pg.$('[data-testid="f09-cat-' + g + '"]'); if (b && (await b.getAttribute('aria-expanded')) !== 'true') await b.click();
+  }
+  await pg.click('[data-testid="f09-view-' + v + '"]');
+};
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT_AUTHORITY_INVALID|Failed to load resource|ECONNREFUSED|ERR_CONNECTION/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -229,16 +236,16 @@ if (want('F09')) {
   ok(await pg.isVisible('[data-testid="f09-chooser"]'), 'Ins on a column shows the field chooser');
   await pg.click('[data-testid="f09-chooser-close"]');
   // other views
-  await pg.click('[data-testid="f09-view-links"]');
+  await goView('links');
   ok(/of 41/.test(await T('[data-testid="f09-status"]')), 'links view: 41 links');
-  await pg.click('[data-testid="f09-view-resources"]');
+  await goView('resources');
   await pg.dblclick(cell('LAB', 'cap')); await pg.fill('[data-testid="f09-editor"]', '10'); await pg.keyboard.press('Enter');
   await pg.click('[data-testid="f09-apply"]'); await pg.waitForTimeout(300);
   ok(await app(() => window.__wsApp.project.resources.find(r => r.id === 'LAB').cap) === 10, 'resources view: LAB capacity 10 committed');
   await app(() => window.__wsApp.undo());
-  await pg.click('[data-testid="f09-view-assignments"]');
+  await goView('assignments');
   ok(await pg.isVisible('[data-testid="f09-row-A4|EXC"]'), 'assignments view');
-  await pg.click('[data-testid="f09-view-activities"]');
+  await goView('activities');
   // windowed rows on a larger project
   await app(() => window.__wsApp.initDataset('j120', false)); await pg.waitForTimeout(800);
   const domRows = await pg.$$eval('[data-testid^="f09-row-"]', els => els.length);
