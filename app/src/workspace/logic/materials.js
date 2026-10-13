@@ -9,7 +9,7 @@
 //   entry     { id, mat, kind: 'activity' | 'assignment' | 'resource' | 'phase', obj, mode: 'fixed' | 'hour' | 'volume' | 'profile',
 //               qty, rate, timing: 'even' | 'start' | 'finish', atStart, atFinish, volume }       mat may be a SET id (a kit: each member gets qty)
 //   delivery  { id, mat, date, qty, ref }                                                          dated supply (a purchase order, a drop)
-import { num, dayToIso, isoToDay, validIso, actDays, hpdOf, phaseOf, runs, activityVolume, r2, bucketOf } from './ctx.js';
+import { num, dayToIso, isoToDay, validIso, actDays, sliceShares, hpdOf, phaseOf, runs, activityVolume, r2, bucketOf } from './ctx.js';
 
 export const MODES = ['fixed', 'hour', 'volume', 'profile'];
 export const TYPES = ['consumable', 'reusable', 'supply'];
@@ -115,25 +115,24 @@ function entryTargets(ctx, e) {
   if (e.kind === 'activity') {
     const a = byId.get(e.obj); if (!a) return null;
     const hours = runs(ctx, a) ? hpdOf(ctx, a) : 0;
-    return [{ act: a, sh: shares(ctx, a), days: actDays(ctx, a), h: hours, vol: e.volume != null && e.volume !== '' ? +e.volume : activityVolume(ctx, a) }];
+    return [{ act: a, sh: sliceShares(ctx, a), days: actDays(ctx, a), h: hours, vol: e.volume != null && e.volume !== '' ? +e.volume : activityVolume(ctx, a) }];
   }
   if (e.kind === 'assignment') {
     const [aid, rid] = String(e.obj).split('|'), a = byId.get(aid);
     if (!a || !(a.req && a.req[rid] > 0)) return null;
-    return [{ act: a, sh: shares(ctx, a), days: actDays(ctx, a), h: runs(ctx, a) ? hpdOf(ctx, a) * a.req[rid] : 0, vol: e.volume != null && e.volume !== '' ? +e.volume : activityVolume(ctx, a) }];
+    return [{ act: a, sh: sliceShares(ctx, a), days: actDays(ctx, a), h: runs(ctx, a) ? hpdOf(ctx, a) * a.req[rid] : 0, vol: e.volume != null && e.volume !== '' ? +e.volume : activityVolume(ctx, a) }];
   }
   if (e.kind === 'resource') {
     if (!proj.resources.some(r => r.id === e.obj)) return null;
-    return proj.activities.filter(a => a.req && a.req[e.obj] > 0 && runs(ctx, a)).map(a => ({ act: a, sh: shares(ctx, a), days: actDays(ctx, a), h: hpdOf(ctx, a) * a.req[e.obj], vol: 0 }));
+    return proj.activities.filter(a => a.req && a.req[e.obj] > 0 && runs(ctx, a)).map(a => ({ act: a, sh: sliceShares(ctx, a), days: actDays(ctx, a), h: hpdOf(ctx, a) * a.req[e.obj], vol: 0 }));
   }
   if (e.kind === 'phase') {
     const list = proj.activities.filter(a => phaseOf(a) === e.obj); if (!list.length) return null;
-    return list.map(a => ({ act: a, sh: shares(ctx, a), days: actDays(ctx, a), h: runs(ctx, a) ? hpdOf(ctx, a) : 0, vol: activityVolume(ctx, a) }));
+    return list.map(a => ({ act: a, sh: sliceShares(ctx, a), days: actDays(ctx, a), h: runs(ctx, a) ? hpdOf(ctx, a) : 0, vol: activityVolume(ctx, a) }));
   }
   return null;
 }
-// sh = the working time per day of a Spider plan (ctx.cpm.slices): an amount is split by it (shares w, hours h), else equally over the days
-const shares = (ctx, a) => { const sl = ctx.cpm && ctx.cpm.slices && ctx.cpm.slices.get(a.id); if (!sl) return null; const tot = sl.reduce((s, x) => s + x[1], 0); return { w: sl.map(x => (tot ? x[1] / tot : 1 / sl.length)), h: sl.map(x => x[1] / 3600000) }; };
+// sh = sliceShares(ctx, a): the working time per day of a Spider plan, else null (equal days)
 const place = (days, timing, sh) => (timing === 'start' ? [[days[0], 1]] : timing === 'finish' ? [[days[days.length - 1], 1]] : days.map((t, i) => [t, sh ? sh.w[i] : 1 / days.length]));
 
 /** Members a material id stands for: the material itself, or every member of a set (a kit). */
