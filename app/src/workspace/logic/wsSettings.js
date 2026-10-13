@@ -124,9 +124,9 @@ export function projectColorClear(ext, key) {
   return e;
 }
 
-/** The EVA / SP-trend legend. `wired` = the Gantt draws that series with the stored colour; ACWP and Expenses have no series in this app, the colour is stored for it. */
+/** The EVA / SP-trend legend. `wired` = the Gantt draws that series with the stored colour; Expenses has no series in this app, the colour is stored for it. ACWP is drawn from the F34 archive (actual cost of the applied periods). */
 export const EVA_LEGEND = [
-  { key: 'acwp', series: 'ACWP', def: '#1A56C8', wired: false },
+  { key: 'acwp', series: 'ACWP', def: '#1A56C8', wired: true },
   { key: 'ev', series: 'BCWP', def: '#2F6B4F', wired: true },
   { key: 'pv', series: 'BCWS', def: '#B3A88C', wired: true },
   { key: 'dur', series: 'Duration', def: '#B4451F', wired: true },
