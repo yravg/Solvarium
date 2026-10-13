@@ -344,6 +344,12 @@ const S = {
   'ws.f01.ad_stage': ['Stage', 'Tahap'], 'ws.f01.ad_lag': ['lag', 'jeda'],
   'ws.f01.ref_docs': ['Documents', 'Dokumen'],
   'ws.f01.ref_structs': ['Structures', 'Struktur'],
+  // T-02 material sets and users tabs
+  'ws.f09.new_chip': ['NEW', 'BARU'], 'ws.f09.edit_contents': ['Edit contents...', 'Sunting isi...'], 'ws.f09.contents_of': ['Contents of {code}', 'Isi {code}'],
+  'ws.f09.col_material': ['Material', 'Material'], 'ws.f09.per_unit': ['Per unit', 'Per satuan'], 'ws.f09.add_material': ['Add material...', 'Tambah material...'], 'ws.f09.done': ['Done', 'Selesai'],
+  'ws.f09.remove_row': ['Remove {name}', 'Hapus {name}'], 'ws.f09.sets_select_first': ['Disabled: select one set first.', 'Nonaktif: pilih satu set dulu.'], 'ws.f09.sets_no_materials': ['Disabled: this project has no materials.', 'Nonaktif: proyek ini belum punya material.'],
+  'ws.f09.sets_empty': ['This project has no material sets', 'Proyek ini belum punya set material'], 'ws.f09.sets_empty_sub': ['{p} has {n} materials and 0 sets.', '{p} punya {n} material dan 0 set.'],
+  'ws.f09.add_set': ['Add set', 'Tambah set'], 'ws.f09.set_added': ['Set {code} added.', 'Set {code} ditambahkan.'], 'ws.f09.contents_set': ['Contents of {code} changed.', 'Isi {code} diubah.'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }

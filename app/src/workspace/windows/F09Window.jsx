@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useC01Css } from '../components/c01css.js';
 import { useBus, bus } from '../components/useBus.js';
 import SelectorBar from '../components/SelectorBar.jsx';
-import { VIEWS, GROUPS, EXP_MODS, CMP_MODS, RISK_MODS, DEFAULT_COLS, catalog, buildRows, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
+import { VIEWS, GROUPS, EXP_MODS, CMP_MODS, RISK_MODS, DEFAULT_COLS, catalog, buildRows, setSetContents, addSetRow, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
 import { computeTable } from '../logic/userFields.js';
 import { freeFloats } from '../../analysis/gantt/layers.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
@@ -34,6 +34,7 @@ export default function F09Window({ api, props }) {
   const [find, setFind] = useState(null); // the replace / change-values bar: { mode: 'replace' | 'change', key, find, replace, matchCase }
   const [filter, setFilter] = useBus('filter', null);
   const [draft, setDraft] = useState(null); // { project, base, n }
+  const [pop, setPop] = useState(null); // T-02 Edit contents popover: { id, code, items: [{ mat, qty }], err }
   const [sel, setSel] = useState({ ids: [], anchor: null });
   const [cur, setCur] = useState({ r: 0, c: 0 });
   const [editing, setEditing] = useState(null); // { r, c, text }
@@ -277,6 +278,16 @@ export default function F09Window({ api, props }) {
         <button type="button" className="btn sm" disabled={!draft} data-testid="f09-revert" onClick={() => { setDraft(null); setCellErr(null); setMsg(T('reverted')); }}>{T('revert')}</button>
         <button type="button" className="btn sm primary" disabled={!draft || stale || ro} data-testid="f09-apply" onClick={applyDraft}>{T('apply')}</button>
       </div>
+      {view === 'materialSets' || view === 'users' ? (() => {
+        const mats = ((project && project.ext && project.ext.F59 && project.ext.F59.materials) || []), ids = selIds(), why = !mats.length ? T('sets_no_materials') : ids.length !== 1 ? T('sets_select_first') : '';
+        const openPop = () => { const set = project.ext.F59.sets.find(x => x.id === ids[0]); if (!set) return; setPop({ id: set.id, code: set.code, err: '', items: (set.members || []).map(m => ({ mat: m, qty: set.qty && Number.isFinite(Number(set.qty[m])) ? set.qty[m] : 1 })) }); };
+        return (<div className="c01-tb" data-testid="f09-sets-tabs">
+          <span className="c01-seg" role="tablist">{['materialSets', 'users'].map(v => <button key={v} type="button" role="tab" aria-selected={v === view} className={v === view ? 'on' : ''} data-testid={'f09-tab-' + v} onClick={() => { setView(v); setSel({ ids: [], anchor: null }); setCur({ r: 0, c: 0 }); setEditing(null); setPop(null); }}>{T('view_' + v)}</button>)}</span>
+          <span className="c01-chip ok">{T('new_chip')}</span>
+          <span className="grow" />
+          {view === 'materialSets' ? <button type="button" className="btn sm" data-testid="f09-edit-contents" disabled={!!why || ro} title={why} onClick={openPop}>{T('edit_contents')}</button> : null}
+        </div>);
+      })() : null}
       {find ? (() => {
         const ff = fields.find(f => f.key === find.key), change = find.mode === 'change', set = (patch) => setFind({ ...find, ...patch }), close = () => { setFind(null); root.current && root.current.focus(); };
         const keys = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.key === 'Enter' && found.length && !ro) { e.preventDefault(); applyFind(); } };
@@ -340,7 +351,33 @@ export default function F09Window({ api, props }) {
       {menu ? <div className="c01-menu" style={{ left: Math.max(4, menu.x), top: menu.y }} data-testid="f09-menu" onMouseLeave={() => setMenu(null)}>
         {menuItems.map((m, i) => (m ? <button key={i} type="button" disabled={!!m[3]} onClick={() => { setMenu(null); m[2](); }}>{m[0]}{m[1] ? <kbd>{m[1]}</kbd> : null}</button> : <hr key={i} />))}
       </div> : null}
+      {view === 'materialSets' && project && !rows.length ? <div className="c01-state" data-testid="f09-sets-empty" style={{ textAlign: 'center', padding: 24 }}>
+        <b>{T('sets_empty')}</b><div className="c01-muted" style={{ margin: '4px 0 10px' }}>{T('sets_empty_sub', { p: project.name || '', n: ((project.ext && project.ext.F59 && project.ext.F59.materials) || []).length })}</div>
+        <button type="button" className="btn sm primary" data-testid="f09-add-set" disabled={ro} onClick={() => { const r = addSetRow(project); if (r.error) setMsg(r.error); else put(r.project, 1, T('set_added', { code: r.id })); }}>{T('add_set')}</button>
+      </div> : null}
+      {pop ? <ContentsPop T={T} pop={pop} setPop={setPop} materials={project.ext.F59.materials} onDone={() => { const r = setSetContents(project, pop.id, pop.items); if (r.error) setPop({ ...pop, err: r.error }); else { put(r.project, 1, T('contents_set', { code: pop.code })); setPop(null); } }} /> : null}
       {chooser ? <Chooser T={T} fields={fields} tbl={tbl} setTbl={setTbl} groupCount={groupCount} modAv={modAv} onClose={() => setChooser(false)} project={project} /> : null}
+    </div>
+  );
+}
+
+// T-02 Edit contents: material and quantity per unit of one set; edits stay in the popover until Done, then become one draft edit (Apply & re-solve commits it).
+function ContentsPop({ T, pop, setPop, materials, onDone }) {
+  const name = (id) => (materials.find(m => m.id === id) || {}).name || id, free = materials.filter(m => !pop.items.some(i => i.mat === m.id));
+  const set = (items) => setPop({ ...pop, items, err: '' });
+  return (
+    <div className="c01-menu" style={{ left: 40, top: 245, width: 300, padding: 10 }} role="dialog" aria-label={T('contents_of', { code: pop.code })} data-testid="f09-contents" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setPop(null); } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); onDone(); } }}>
+      <div style={{ display: 'flex', alignItems: 'center', marginBottom: 6 }}><b style={{ flex: 1 }}>{T('contents_of', { code: pop.code })}</b><button type="button" aria-label={T('close')} style={{ width: 'auto' }} onClick={() => setPop(null)}>×</button></div>
+      <table className="c01-tbl" style={{ width: '100%' }}><thead><tr><th>{T('col_material')}</th><th style={{ textAlign: 'right' }}>{T('per_unit')}</th><th /></tr></thead>
+        <tbody>{pop.items.map((it, i) => <tr key={it.mat}><td>{name(it.mat)}</td>
+          <td><input className="c01-in num" type="number" min="0" step="any" aria-label={name(it.mat) + ' ' + T('per_unit')} data-testid={'f09-contents-qty-' + it.mat} value={it.qty} onChange={e => set(pop.items.map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)))} /></td>
+          <td><button type="button" aria-label={T('remove_row', { name: name(it.mat) })} data-testid={'f09-contents-del-' + it.mat} style={{ width: 'auto' }} onClick={() => set(pop.items.filter((_, j) => j !== i))}>×</button></td></tr>)}</tbody></table>
+      {pop.err ? <div className="c01-cellerr" role="alert" data-testid="f09-contents-err" style={{ position: 'static', margin: '6px 0' }}>{pop.err}</div> : null}
+      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+        <select className="c01-in" aria-label={T('add_material')} data-testid="f09-contents-add" value="" disabled={!free.length} onChange={e => { if (e.target.value) set([...pop.items, { mat: e.target.value, qty: 1 }]); }}>
+          <option value="">{T('add_material')}</option>{free.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+        <button type="button" className="btn sm primary" data-testid="f09-contents-done" style={{ width: 'auto' }} onClick={onDone}>{T('done')}</button>
+      </div>
     </div>
   );
 }
