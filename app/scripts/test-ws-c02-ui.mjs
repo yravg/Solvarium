@@ -75,13 +75,13 @@ if (want('F03')) {
   await pg.click('[data-testid="f03-exc-add"]');
   await pg.waitForSelector('[data-testid="f03-effect"]');
   const eff = await text('[data-testid="f03-effect"]');
-  ok(/21\/11\/2024 → 22\/11\/2024/.test(eff), 'the effect preview shows the finish moving before anything is applied: ' + eff.slice(0, 120));
+  ok(/20\/11\/2024 → 21\/11\/2024/.test(eff), 'the effect preview shows the finish (last working day, UX-04) moving 20/11 → 21/11 before anything is applied: ' + eff.slice(0, 120));
   ok(await ev(() => window.__wsApp.project.calendars.wd5.isWork[42]) === 1, 'nothing changed yet (draft)');
   await shot('F03-day-pending');
   await pg.click('[data-testid="f03-apply"]');
   await pg.waitForFunction((m) => window.__wsApp.baseline.makespan === m + 1, ms0);
   ok(await ev(() => window.__wsApp.project.calendars.wd5.isWork[42]) === 0, 'Apply: Mon 26 Aug is non-working in the day grid');
-  ok(/22\/11\/2024/.test(await text('[data-testid="f03-finish"]')), 'the finish follows: 22/11/2024');
+  ok(/21\/11\/2024/.test(await text('[data-testid="f03-finish"]')), 'the finish follows: 21/11/2024');
   ok(await ev(() => !!document.querySelector('[data-testid="f03-shade"] [data-iso="2024-08-26"][data-work="0"]')), 'the shading preview marks 26 Aug non-working');
   ok(await ev(() => window.__wsApp.project.ext.F03.book.calendars.find(c => c.code === 'wd5').exceptions.length) === 1, 'the book is kept on the project (ext.F03)');
   await ev(() => window.__wsApp.undo());
@@ -293,11 +293,11 @@ if (want('F15')) {
   await pg.fill('[data-testid="f15-lag2"]', '24');
   await pg.click('[data-testid="f15-apply"]');
   await pg.waitForFunction(() => window.__wsApp.project.spiderSource.links.find(l => l.PredCode === 'P' && l.SuccCode === 'S').f_Double === 'Yes');
-  ok(await pg.waitForFunction(() => /04\/01\/2024 08:00/.test(document.querySelector('[data-testid="f15-row-P-S-SS"]').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'double link: the second relationship (24 h) wins, S starts 04/01/2024 08:00');
+  ok(await pg.waitForFunction(() => /01\/01\/2024 08:00/.test(document.querySelector('[data-testid="f15-row-P-S-SS"]').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'double link is ONE constraint (20 h - 24 h, probe CPM27_double_lag): S starts at the data date 01/01/2024 08:00');
   ok(await ev(() => !window.__wsApp.spiderStaleInfo()), 'the Spider view stays live');
   await shot('F15-spider');
   await saveVersionAndReload('F15');
-  ok(/04\/01\/2024 08:00/.test(await text('[data-testid="f15-row-P-S-SS"]')) && /2nd/.test(await text('[data-testid="f15-row-P-S-SS"]')), 'Save version + reload keeps the double link and its dates');
+  ok(/01\/01\/2024 08:00/.test(await text('[data-testid="f15-row-P-S-SS"]')) && /2nd/.test(await text('[data-testid="f15-row-P-S-SS"]')), 'Save version + reload keeps the double link and its dates');
 }
 
 // ================================================================ F21 Structures
@@ -386,7 +386,7 @@ if (want('F61')) {
   await ev(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; window.__wsApp.setState({ tab: 'gantt' }); });
   await pg.waitForSelector('[data-testid="gantt-scroll"]');
   ok(await pg.isVisible('[data-testid="gt-cancelled-A7X"]') && !(await pg.$('[data-testid="gt-cancelled-A7"]')), 'Gantt: the cancelled A7X keeps a dashed bar, A7 is drawn as usual (SP-20-07)');
-  ok(/31 scheduled · 1 cancelled/.test(await text('[data-testid="gantt-scroll"]').then(() => pg.innerText('body'))), 'Gantt caption: 31 scheduled · 1 cancelled');
+  ok(/31 scheduled · 1 cancelled/.test(await pg.getAttribute('[data-testid="gantt-toolbar"]', 'aria-label')), 'Gantt caption (the toolbar name since the quick-strip toolbar): 31 scheduled · 1 cancelled');
   await ev(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
   const pvo = await text('[data-testid="f61-pv-other"]');
   ok(/state no/i.test(pvo) && /cancelled: A7\b/.test(pvo), 'flip preview: state No would cancel A7 (' + pvo + ')');
