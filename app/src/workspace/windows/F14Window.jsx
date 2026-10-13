@@ -21,6 +21,7 @@ export default function F14Window({ api, props }) {
   const t = api.t, p = api.project(), app = api.app;
   const [tab, setTab] = React.useState((props && props.tab) || 'gantt');
   const [view, setView] = React.useState((props && props.view) || 'unleveled');
+  React.useEffect(() => { if (props && props.tab) setTab(props.tab); if (props && props.view) setView(props.view); }, [props]); // Calculation > Workloads opens this window again on another tab
   const [mode, setMode] = React.useState('units');
   const [bucket, setBucket] = React.useState('week');
   const [group, setGroup] = React.useState('resource');
