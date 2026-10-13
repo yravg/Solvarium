@@ -697,8 +697,8 @@ await t('F70 reference data: seven families, signatures, status (SP-AB-10, SP-AB
   ok(all.every(x => ids.has(x.ui.feature) || tabs.has(x.ui.feature)), 'every command points at a screen of the catalogue or a tab');
   ok(all.filter(x => x.runnable).every(x => x.status !== 'unsupported'), 'a command with a script binding is never unsupported');
   const sc = CR.statusCounts(); ok(sc.implemented > 20 && sc.stub > 5 && sc.unsupported > 40 && sc.implemented + sc.stub + sc.unsupported === 137, 'status counts add up: ' + JSON.stringify(sc));
-  const bad = CR.executeCommand('PROJTRUNCATE', ['2024-01-01', '2024-12-31'], rsCtx());
-  ok(!bad.ok && bad.unsupported && /F54/.test(bad.error) && /Monthly control cycle/.test(bad.error), 'unsupported: the error names the screen: ' + bad.error);
+  const bad = CR.executeCommand('PROJFOLDGROUP', ['1', 'WBS', 'Y', 'GROUP'], rsCtx());
+  ok(!bad.ok && bad.unsupported && /F21/.test(bad.error) && /WBS/.test(bad.error), 'unsupported: the error names the screen: ' + bad.error);
   const so = CR.executeCommand('PROJCOMPAREBASEPROJ', [], rsCtx()); ok(!so.ok && so.screenOnly && /Gantt/.test(so.error), 'implemented in a screen, no script binding yet: says where');
   ok(!CR.executeCommand('NOPE', [], rsCtx()).ok, 'an unknown command is an error');
 });

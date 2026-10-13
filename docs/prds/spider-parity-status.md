@@ -1,0 +1,120 @@
+# Spider parity status (PRD sections 3, 4, 6, 9, 17, 20)
+
+Status of every item of `PRD_Spider_Engine_Parity.md` sections 3, 4, 6, 9, 17 and 20, as of the merge of waves 1-3 plus the round 2 fixes (13 Oct 2026, branch `parity/fix-nfr`). The PRD is an untracked file in the main tree (`E:\devSchedule\SchedMate_AIRLSchedulingEngine\PRD_Spider_Engine_Parity.md`) and was written before the waves, so its own status columns are stale. This file does not copy it. Row-level detail is in `docs/prds/spider-project-gap-audit.md` (the source of the IDs below) and the wave notes in `HANDOFF.md`.
+
+Status words:
+
+- **closed**: built and tested. Where the test needs a real Spider export, the synthetic or probe-based check passes and the real-export gate skips without fixtures.
+- **assumed**: built and tested against hand calculations, but the arithmetic or rule is not published by Spider and no export proves it. The code marks it `ASSUMED`.
+- **partial**: some of the requirement is built; the audit row names what is open.
+- **open**: not built.
+
+Tally of the audit table behind this file: 216 rows, done 119, partial 94, missing 3 (SCH-014, WEB-002, NFR-014). The PRD's own section 20 count (111 / 94 / 8 of 213) is out of date. Of its 8 missing items, 1 is still open (SCH-014), 4 are assumed (RCS-009, RCS-012, RCS-013, RCS-015) and 3 are partial (RCS-004, RCS-014, ACT-005).
+
+## 3. CPM engine
+
+| Item | ID | Status | Evidence |
+|---|---|---|---|
+| Forward pass, minute calendars | SCH-001 | closed | `analysis/parity/timeCpm.js`; `test:spider-minute-cpm`, `test:spider-golden`, `test:cpm-minutes` |
+| Backward pass, direction from a target finish, ASAP / ALAP, scope, restore broken dependencies | SCH-002 | partial | fed from F19 on the Spider profile (`test:sch002`, probes MODE02_cpm_bwd, CPM24_target); scope "all" behaves as "same"; the AIRL day-grid path stays forward |
+| NET active, NLT soft, negative float vs NLT | SCH-003 | partial | `test:sch003` (probes CPM20_FNL, CPM48_FNL_pred_chain). Open: type of a float of exactly 0 under a binding NLT, the leveller with a missed NLT, the day grid |
+| Abort and warning rules, report click-through | SCH-007 | partial | `test:sch005-013-007` (productivity-skill abort, material / cost overrun). Not every 6.1 rule; click-through not checked in a browser |
+| Productivity-type durations | SCH-008 | partial | back-calculation for Duration type only partly evidenced |
+| DRAG with a calendar, "without calculating floats" | SCH-005 | partial | option reaches the Spider minute CPM (probe MODE09_cpm_withoutfloat, `test:sch005-013-007`, `test:spider-floats`); day grid ignores it |
+| Interruptible activities | SCH-011 | partial | Spider leveller splits around shortages (`test:spider-interrupt`). Open: skill-pool activities, funding / material shortage interruptions, no real export with an interruption |
+| Reason for delay per activity | SCH-013 | partial | Spider text from the link that holds the start (F19 `fillDelay`, probes CPM01-CPM44, `test:sch005-013-007`); resource and constraint reasons only in the Why trace |
+| Incremental recalculation, 50 ms for 5,000 activities | SCH-014 | open | no incremental kernel. Measured 70-145 ms for the 5,000-activity Spider minute CPM echo (`test:nfr-gates`, gated at the CI budget, `NFR_SLACK` scales it). Owner of the fix: parity/fix-cpm |
+| Adjustable durations, Cancel adjustment | SCH-012 | partial | Spider minute CPM only (F19 Adjust durations); levelling ignores it; Cancel adjustment is ASSUMED |
+| Float set, criticality threshold, hammocks, branches | SCH-004, SCH-006, SCH-009, SCH-010 | closed | `test:spider-floats`, `test:ws-c02` |
+
+Section 3 "Gaps to close", by priority: P0 backward scheduling (SCH-002) partial, P0 NLT and negative float (SCH-003) partial, P1 without-floats DRAG (SCH-005) partial, P1 report click-through (SCH-007) partial, P1 delay reason (SCH-013) partial, P2 incremental recalculation (SCH-014) open, P2 adjustable durations (SCH-012) partial.
+
+## 4. Resource-constrained scheduling
+
+| Item | ID | Status | Evidence |
+|---|---|---|---|
+| Methods Standard, Advanced, Optimization, Optimization Plus, Previous version | RCS-001 | partial | `test:prev-version`; Advanced on the day grid runs the AIRL pass (Spider's operator is unpublished); Optimization(+) are our own variants |
+| Priority model: effective, phase, relative priority | RCS-002 | assumed | `test-ws-c04`, `test-rcs-relprio`; relative priority sign and order ASSUMED (no export carries a value). Project priority in portfolios open |
+| Renewable resources, skills, crews, teams, variable workload, minimize parallel | RCS-003 | partial | `RCS_SUPPORT.variableLoad = partial`; skill fixing by WBS not evidenced |
+| Materials, material sets, cost components, funding inside the leveller | RCS-004 | partial | F18 Level materials / Level funding, `test:spider-matfund`, `test:funding-cashflow`. Open: cost centres (no cap source), portfolio expenses |
+| Funding limits inside the leveller | RCS-015 | assumed | F18 "Funding and material limits"; expense arithmetic ASSUMED |
+| Cost-constrained and material-constrained scheduling | FIN-002, MAT-003 | assumed | `test:spider-matfund`, F18; arithmetic ASSUMED |
+| Previous version support | RCS-009 | assumed | order recomputed from the chosen version (ASSUMED); MODE07 real-export check pending |
+| Time budget per optimisation, progress, Cancel keeps best | RCS-011 | partial | fixed evaluation count on the Spider path; budget and cancel only on the AIRL path |
+| Hammock minimum quantity / workload | RCS-012 | assumed | `test:hammock-min` (33 checks), `test-ws-c04`; booking arithmetic ASSUMED, House A cost rows not reproduced |
+| Minimize parallel activities | RCS-013 | assumed | `test-spider-rsc` 6e; rule ASSUMED, identical result on the 91 RSC / MODE probes with the option on or off |
+| Variable workload NumberMin, LoadMin | RCS-014 | partial | `test-spider-varload` (probes RSC09, RSC23). Open: crew row, skill pool, split, productivity activity; "lower load, longer duration" |
+| Teams in levelling | ASG-003 | partial | `test-teams-level`, `test-ws-c04`. Open: no real-export proof, optimise and verify ignore teams |
+| Interruptions in levelling | SCH-011 | partial | see section 3 |
+| Reference rows: resource dependencies, RC float, determinism, unlimited resources | RCS-005, RCS-006, RCS-007, RCS-010 | closed | `test:spider-rsc`, `test:pl2-optim`, `test:ws-c04` |
+| Satellite / aggregated activities | ACT-005 | partial | satellite hammocks (`test-satellite`); aggregated activities not modelled |
+
+## 6. Import and export parity
+
+| Item | ID | Status | Evidence |
+|---|---|---|---|
+| Spider JSON, .sprj, Primavera XER and XML, Excel, FinMat | IMP-003, IMP-004, IMP-005 | closed | `test:spider`, `test:sprj`, `test:xer`, `test:xml`, `test-spider-finmat`, `test-spider-p6-import` |
+| Spider TSV import and export | IMP-001, EXP-001 | partial | `test:spider-tsv-export` (byte-for-byte round trip of a read set); no export of ours checked by Spider itself, gate skips without fixtures |
+| Parked Spider tables reach the window models (costs, cost centres, materials, user fields, teams, trends, risk) | W-31, W-32 | closed for the listed tables | `test-spider-import-tables` (JSON and .sprj, the .sprj gate skips without the probe pack); other parked tables stay carried raw |
+| MS Project XML: ExtendedAttribute and OutlineCode import, MSP export entry | IMP-002, W-34, W-35 | partial | `test-msp-fields`; field-name mapping ASSUMED; links, resources and assignments of MSP XML still unconfirmed |
+| Export: XER, P6 XML, MSP XML, Excel, iCalendar, HTML, PDF, self-contained HTML | EXP-002 to EXP-005 | closed | `test:xer`, `test:xml`, `test:ws-c07`, `test-xer-fidelity`, `test-xer-tz` |
+| FTP and SFTP upload | - | closed | `server/transport.mjs` (WEB-001, the HTTP API, is partial in the audit) |
+| XER field parity beyond the added fields | - | open | needs a real P6 export to compare |
+| Embedded web viewer with login | WEB-002 | open | audit row missing |
+
+## 9. Resources, crews, skills, teams
+
+| Item | ID | Status | Evidence |
+|---|---|---|---|
+| Renewable resources, calendars, groups, centres | RES-001 to RES-004 | closed | F17, `test:ws-c05` |
+| Availability periods enforced by the leveller (W-04) | RES-005 | closed for availability | `test-spider-avail` |
+| Productivity periods (general recurring) | RES-005 | partial | month % and dated only (W-07) |
+| Cost periods, overtime, production events | RES-006, RES-007 | closed | `periods.js`, `overtime.js`, F57, `test:ws-c05` |
+| Skills with priority order | RCS-003 | partial | skill fixing by WBS not evidenced; `SM_FIXSKILLS` only reports |
+| Crews | RES-003 | closed | F51, `test:ws-c05` |
+| Teams | ASG-003 | partial | see section 4 |
+| Variable workload | RCS-014 | partial | see section 4 |
+| Peaks and overload views | RES-008 | closed | F14, F10 |
+| NumPlan, NumFact, WorkLoadAvailability, NumberDeficit as columns | - | open | deficit only in `loading.js` |
+
+## 17. Scripting
+
+The PRD list of unsupported commands was checked against `cmdRegistry.js` (`statusCounts()` is 107 implemented, 3 stub, 262 unsupported of 372 entries including the extensions). The F70 console list (`cmdRef.js`) now agrees for the phase and portfolio commands; the two lists answer different questions (F70 names the screen, the registry says whether a script runs it).
+
+| Command | PRD status | Status now | Evidence |
+|---|---|---|---|
+| PROJCALCPROB, PROJCALCPROBMC | unsupported | closed | `cmdRegistry.js` BOUND, risk suites |
+| PROJCALCIRR, PROJCALCMIRR, PROJCALCPAYBACK | unsupported | assumed | `test:npv-irr`; textbook formulas, no Spider number to compare |
+| PROJPORTFOLIODISTRIBUTECURR, PROJPORTFOLIODISTRIBUTENEW | unsupported | closed | registry, `test:script-cmds` |
+| PROJTRUNCATE | unsupported | assumed | registry; the copy name `<code>_TRUNC` is ASSUMED |
+| PROJCONSOLIDATEPHASE, PROJDISTRIBUTEPHASE, PROJCREATEPAYMENTPHASE, SETDISTRPROJ, SETPROJMERGEOPTIONS | unsupported | assumed | registry; file name and merge rule ASSUMED |
+| PROJCALCEVA, PROJRECREATETRENDVAR | stub | closed | registry |
+| PROJSETCOST, PROJSETSCHEDCOST, PROJSETSCHEDMAT, PROJSETSCHEDMATCENT, PROJSETSCHED | stubs | closed | registry; PROJSETSCHED handles all five methods |
+| PROJSETNPV, PROJSETPAYBACK | not listed | partial | stubs: keep options, report what is not applied |
+| PROJSAVEWITHOUTCOSTS | stub | closed | registry |
+| The other 262 unsupported entries | - | open | most are table, filter, comparison, structure-edit and print commands (`statusCounts()`) |
+
+## 20. Gap summary and priorities
+
+Missing items named by the PRD, and the recommended build order, with today's state.
+
+| PRD item | Status | Note |
+|---|---|---|
+| RCS-004 materials, cost components inside the leveller | partial | cost centres and portfolio expenses open |
+| SCH-014 incremental recalculation | open | 70-145 ms measured vs 50 ms target |
+| ACT-005 aggregated / satellite | partial | satellite only |
+| RCS-009 previous version | assumed | |
+| RCS-012 hammock minimum | assumed | |
+| RCS-013 minimize parallel | assumed | |
+| RCS-014 variable workload | partial | |
+| RCS-015 funding limits in the leveller | assumed | |
+| Phase 1: W-31/W-32 import, W-04 availability, RCS-014 | closed, closed, partial | |
+| Phase 2: RCS-004 / RCS-015 / FIN-002 / MAT-003, W-20 backward scheduling, RCS-013, W-29/W-30 teams and interruptions | partial, partial, assumed, partial | |
+| Phase 3: RCS-009, RCS-012, SCH-014, ACT-005 | assumed, assumed, open, partial | |
+| Phase 4: W-52 generic table, W-42 comparison, W-37 performance input, script stubs, reports | partial | `TBL-001`, `RPT-001`, `RPT-002` remain partial in the audit |
+
+Rows still `missing` in the audit: SCH-014 (above), WEB-002 (embedded web viewer), NFR-014 (licence keys).
+
+## Non-functional gates
+
+The PRD section 19 gates run in `test:nfr-gates` (golden hashes, TZ and locale, budgets, the 5,000-activity Spider echo) and `test:nfr-capacity` (100,000 activities, 10,000 resources, 1,000 user fields, 100 structures). `.github/workflows/test.yml` runs both in the `nfr-speed` job (ubuntu, Node 22, `NFR_SLACK=3`) and the 6-cell determinism matrix (3 OS x 2 Node) in the `determinism` job. They have not been run on GitHub Actions from this machine; only the local runs are confirmed. The 5,000-activity echo does not meet the PRD's 50 ms (see SCH-014).

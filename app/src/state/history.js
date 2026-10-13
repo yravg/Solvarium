@@ -132,7 +132,7 @@ export const historyActions = {
         }
       }
     } catch { /* the version is saved; a missing backup shows on the Backups tab */ }
-    if (wasOpen) { this._savedAt = Date.now(); this._histDirty = 0; try { const V = await versionsMod(); V.clearAutoSave(localStorage, autoId); if (typeof indexedDB !== 'undefined') await V.journalClearAuto(indexedDB, autoId); } catch { /* no storage */ } this._auto = null; this._recovery = null; }
+    if (wasOpen) { this._savedAt = Date.now(); this._histDirty = 0; try { const V = await versionsMod(); V.clearAutoSave(localStorage, autoId); if (typeof indexedDB !== 'undefined') await V.journalClearAuto(indexedDB, autoId); } catch (e) { bestEffort("autosave ring not cleared: storage blocked")(e); } this._auto = null; this._recovery = null; }
   },
   // ---- autosave every 30 s while there are unsaved edits, and the crash-recovery offer when the version opens again
   histAutoId() { const c = this._custom && this._custom.proj; return c ? c.id + '.' + c.cutoffId : 'scratch'; },
@@ -190,7 +190,7 @@ export const historyActions = {
     } catch (e) { if (this.projErr) this.projErr(e); return null; }
   },
   histClearAuto() {
-    try { if (this._V) { this._V.clearAutoSave(localStorage, this.histAutoId()); if (typeof indexedDB !== 'undefined') this._V.journalClearAuto(indexedDB, this.histAutoId()); } } catch { /* no storage */ }
+    try { if (this._V) { this._V.clearAutoSave(localStorage, this.histAutoId()); if (typeof indexedDB !== 'undefined') this._V.journalClearAuto(indexedDB, this.histAutoId()); } } catch (e) { bestEffort("autosave ring not cleared: storage blocked")(e); }
     this._auto = null; this._recovery = null;
   },
   async histCheckRecovery() {
