@@ -13,6 +13,7 @@ import * as K from '../src/workspace/logic/financeCommands.js';
 import * as NF from '../src/workspace/logic/npvFields.js';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
+import * as TE from '../src/workspace/logic/tableEngine.js';
 
 let fail = 0;
 const check = (ok, msg) => { if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); };
@@ -104,6 +105,23 @@ check(NF.candidates(comps4, 'MAT').map((c) => c.code).join() === 'CEM' && NF.can
 check(NF.fieldTypes(true).every((x) => x.applied) && NF.FIELD_TYPES.filter((x) => x.applied).map((x) => x.type).join() === 'COST', 'fieldTypes: all applied on, only COST off');
 const wf = NF.withFields({ ...st4, npv: [{ code: 'M', type: 'MAT' }] }, [{ code: 'X1', type: 'COST' }], false);
 check(JSON.stringify(wf.npv) === '[{"code":"M","type":"MAT"},{"code":"X1","type":"COST"}]' && wf.applyTypes === undefined && NF.withFields(st4, [{ code: 'M', type: 'MAT' }], true).applyTypes === true, 'withFields: off keeps the old Apply, on writes the list and the switch');
+
+console.log('— T-03: per-activity NPV, IRR, MIRR columns behind "Per-activity investment columns" —');
+{
+  const P = mkP(), cpm = E.solveCPM(P), a0 = P.activities[0].id, a1 = P.activities[2].id;
+  P.ext.F73 = { src: 'project', settings: { ...K.defaultSettings(), period: 'month', useDiscount: false }, generated: [{ id: a1, label: 'Final payment', amount: 9000, due: '2026-12-15', kind: 'final', source: 'manual' }] };
+  const keys = (ctx) => TE.catalog('activities', P, { cpm, day0: 0, ...ctx }).map(f => f.key);
+  const off = keys({}), on = keys({ invest: true });
+  check(!off.some(k => /^act(Npv|Irr|Mirr)$/.test(k)) && on.filter(k => !off.includes(k)).join() === 'actNpv,actIrr,actMirr' && off.every((k, i) => on[i] === k || on.includes(k)), 'default: the catalogue has no per-activity columns; on adds actNpv, actIrr, actMirr and nothing else');
+  const map = K.analyseActivities(P, cpm, '2024-07-15');
+  check(map.size === 2 && Math.abs(map.get(a0).npv - -5000) < 0.01 && map.get(a0).irr == null && map.get(a0).mirr == null, 'a cost-only activity: NPV = -5000 (hand check), no IRR, no MIRR');
+  const r1 = map.get(a1);
+  check(Math.abs(r1.npv - 6000) < 0.01 && r1.irr != null && r1.irr > 0 && r1.mirr != null && r1.mirr > 0, 'cost -3000 and a payment +9000: NPV 6000, IRR ' + (r1.irr && r1.irr.toFixed(2)) + ' %, MIRR ' + (r1.mirr && r1.mirr.toFixed(2)) + ' %');
+  const f = (k) => TE.catalog('activities', P, { cpm, day0: 0, invest: true }).find(x => x.key === k);
+  check(f('actNpv').get(P.activities.find(a => a.id === a0)) === map.get(a0).npv && f('actIrr').get(P.activities.find(a => a.id === a0)) === null && f('actNpv').get(P.activities[1]) == null, 'the columns read the analysis; an activity without amounts is blank');
+  const disc = K.analyseActivities(P, cpm, '2024-07-15', { ...K.defaultSettings(), period: 'month', useDiscount: true }).get(a1);
+  check(disc.npv < r1.npv, 'with discounting on (8 % per month) the payment 2 years out is worth far less: ' + disc.npv.toFixed(2));
+}
 
 if (fail) { console.log(`\n${fail} FAILED`); process.exit(1); }
 console.log('\nall fin-fin checks passed');
