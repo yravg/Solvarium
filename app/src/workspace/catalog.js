@@ -776,6 +776,15 @@ export const CATALOG = [
   "cluster": "pl10"
  },
  {
+  "id": "F92",
+  "name": "Help pages: hotkeys, API description, what's new, support",
+  "short": "Help pages",
+  "category": "help",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "uia"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",

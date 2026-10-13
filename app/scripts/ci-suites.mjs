@@ -16,7 +16,7 @@ export const FAST = [
   'test:cost-tables', 'test:res-periods', 'test:lob-balance', 'test:gantt-lowerpanes', 'test:audit1-gaps', 'test:window-commands', 'test:script-cmds', 'test:cmd-rega', 'test:cmd-regb', 'test:rpt-parity', 'test:risk-parity', 'test:finmile', 'test:parity-robust',
   'test:p2-scenarios', 'test:export-raster', 'test:cpm-incr-prop',
   'test:gantt-views',
-  'test:jsx-literals', 'test:i18n-parity-rows',
+  'test:jsx-literals', 'test:i18n-parity-rows', 'test:uia',
   'test:ci-suites', 'test:dead', 'test:ids', 'test:safe',
 ];
 
@@ -33,7 +33,7 @@ export const NOT_IN_CI = {
   'test:ws-c01-ui': UI, 'test:table-generic-ui': UI, 'test:ws-c02-ui': UI, 'test:ws-c03-ui': UI, 'test:ws-c04-ui': UI, 'test:dgrid-ui': UI, 'test:ws-c05-ui': UI,
   'test:ws-c06-ui': UI, 'test:ws-finui-ui': UI, 'test:ws-c07-ui': UI, 'test:ws-c08-ui': UI, 'test:ws-c09-ui': UI, 'test:edition-gating-ui': UI, 'test:ws-c10-ui': UI,
   'test:table-sets-ui': UI, 'test:table-analysis-ui': UI, 'test:table-cells-ui': UI, 'test:table-views-ui': UI, 'test:f01-data-ui': UI, 'test:f01-pages-ui': UI, 'test:f01-res-ui': UI, 'test:f23-additional-ui': UI,
-  'test:agent-dock-ui': UI, 'test:ws-c11-ui': UI, 'test:ws-c12-ui': UI, 'test:ws-pls-ui': UI, 'test:ws-w1-ui': UI, 'test:ws-w2-ui': UI, 'test:ws-w3-ui': UI,
+  'test:agent-dock-ui': UI, 'test:ws-c11-ui': UI, 'test:ws-c12-ui': UI, 'test:uia-ui': UI, 'test:ws-pls-ui': UI, 'test:ws-w1-ui': UI, 'test:ws-w2-ui': UI, 'test:ws-w3-ui': UI,
   'test:gantt-views-ui': UI,
   'test:planlab-tab-ui': UI + '; Spider 1km_road_*.json from the Project folders shelf (SKIPs without)',
   // the benchmarks and real-file gates of the 5 Oct merge: they read the owner's datasets (OneDrive P6 / Spider folders), minutes each

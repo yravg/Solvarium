@@ -16,6 +16,7 @@ import { freeFloats } from '../../analysis/gantt/layers.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { insertRow, deleteRows, copyRows, cutRows, pasteRows, pasteText, rowsToTsv, fill, propagateDown, distribute, dragFill, columnMatches, replaceColumn } from '../logic/bulkEdit.js';
 import { rowWindow } from '../logic/scheduleView.js';
+import { moveCursor, cellName, ariaSort, headerName, rowLabel, isRowHeaderKey, rowIndex, colIndex, rowCount, colCount } from '../logic/gridA11y.js';
 
 const ROW_H = 26, GUT_W = 46, OVER = 8, BAND_H = 22;
 // change values = the whole cell equals the value (exact); replace = part of a cell
@@ -58,6 +59,9 @@ export default function F09Window({ api, props }) {
   const [dragTick, setDragTick] = useState(0); // bumps when the app's deferred Spider drag is ready
   const [drag, setDrag] = useState(null); // drag-fill: { from, to }
   const wrap = useRef(null), root = useRef(null);
+  const kbd = useRef(false), kbMenu = useRef(false), kbCtx = useRef(0);   // A-02: the keyboard is in the grid (focus follows the cursor cell); the column menu was opened from the keyboard
+  const descId = React.useId();
+  const U = (k, v) => api.t('ws.uia.' + k, v);
   const ro = api.role() === 'viewer';
   const day0 = api.app && api.app.startUTC ? api.app.startUTC() : DAY0;
   const E = api.engine();
@@ -88,6 +92,13 @@ export default function F09Window({ api, props }) {
   const fctx = { fmtDay: api.app && api.app.fmtDate ? (d) => api.app.fmtDate(d) : null, day0, currency: (project && project.currency) || '£' };
   useEffect(() => { setFind(null); }, [view]);
   useEffect(() => { bus.set('tableSel', { view, ids: sel.ids, key: cols[cur.c] ? cols[cur.c].key : null }); }, [view, sel.ids.join(), cur.c]);
+  // A-02 roving tabindex: only the cursor cell is a tab stop; while the keyboard is in the grid, focus follows the cursor (also after a re-render or a scroll mounts it)
+  useEffect(() => {
+    if (menu && kbMenu.current) { kbMenu.current = false; const b = root.current && root.current.querySelector('[data-testid="f09-menu"] button:not(:disabled)'); if (b) b.focus(); return; }
+    if (!kbd.current || editing || menu || chooser) return;
+    const el = wrap.current && wrap.current.querySelector('[data-cur="1"]');
+    if (el && document.activeElement !== el) el.focus({ preventScroll: true });
+  });
   useEffect(() => {
     const el = wrap.current; if (!el) return undefined;
     const on = () => setScroll({ top: el.scrollTop, left: el.scrollLeft, h: el.clientHeight, w: el.clientWidth });
@@ -155,17 +166,28 @@ export default function F09Window({ api, props }) {
     else setSel({ ids: [row.id], anchor: r });
     if (view === 'activities') api.select([row.id]);
   };
-  const clickCell = (r, c, e) => { setCur({ r, c }); setCellErr(null); setMenu(null); clickRow(r, e); root.current && root.current.focus(); };
+  const clickCell = (r, c, e) => { kbd.current = true; setCur({ r, c }); setCellErr(null); setMenu(null); clickRow(r, e); root.current && root.current.focus(); };
 
   // ---- keys (Spider conventions); the replace bar's inputs keep their own keys and paste
   const inBar = (e) => !!(e.target.closest && e.target.closest('[data-testid="f09-find"]'));
+  const inGrid = (e) => e.target === root.current || !!(e.target.closest && e.target.closest('[data-testid="f09-grid"]'));
+  const menuKey = (e) => {
+    const bs = [...e.currentTarget.querySelectorAll('button:not(:disabled)')], i = bs.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); const n = bs.length; if (n) bs[(i + (e.key === 'ArrowDown' ? 1 : n - 1) + n) % n].focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMenu(null); kbd.current = true; root.current.focus(); }
+  };
   const onKey = (e) => {
     if (editing || chooser || cpick || inBar(e)) return;
     const k = e.key, ctl = e.ctrlKey || e.metaKey;
     if (menu && (k === 'Insert' || k === 'Delete')) { e.preventDefault(); const c = menu.c; setMenu(null); if (k === 'Insert') setChooser(true); else hideCol(c); return; } // on a column: Ins shows columns, Del hides it
+    if (e.target.closest && e.target.closest('[data-testid="f09-menu"]')) return;   // the menu's own keys (arrows, Esc, Enter on an item)
+    if (inGrid(e)) kbd.current = true;
     const go = (r, c) => { e.preventDefault(); const rr = Math.max(0, Math.min(rows.length - 1, r)), cc = Math.max(0, Math.min(cols.length - 1, c)); setCur({ r: rr, c: cc }); if (!e.shiftKey) clickRow(rr, {}); else clickRow(rr, { shiftKey: true }); ensureVisible(rr); };
-    if (k === 'ArrowDown') go(cur.r + 1, cur.c); else if (k === 'ArrowUp') go(cur.r - 1, cur.c);
-    else if (k === 'ArrowRight' || (k === 'Tab' && !e.shiftKey)) go(cur.r, cur.c + 1); else if (k === 'ArrowLeft' || (k === 'Tab' && e.shiftKey)) go(cur.r, cur.c - 1);
+    const nav = k === 'Home' || k === 'End' || k === 'PageUp' || k === 'PageDown';   // the new cursor keys act only inside the grid, never on a toolbar control
+    const mv = nav && !inGrid(e) ? null : moveCursor(k, cur, { rows: rows.length, cols: cols.length, page: Math.floor(scroll.h / ROW_H) }, ctl, e.shiftKey);
+    if (mv) go(mv.r, mv.c);
+    else if (k === 'ContextMenu') {   // the Menu key; Shift+F10 is the shell's own context-menu command
+      if (!inGrid(e)) return; e.preventDefault(); kbMenu.current = true; kbCtx.current = Date.now(); setMenu({ c: cur.c, x: Math.min(Math.max(0, (xs[cur.c] || GUT_W) - scroll.left), root.current.clientWidth - 250), y: 64 }); }
     else if (k === 'Enter' || k === 'F2') { e.preventDefault(); const g = rows[cur.r]; if (g && g.kind === 'group') toggleGroup(g.path); else startEdit(cur.r, cur.c); }
     else if (k === 'Escape') { setCellErr(null); setMenu(null); setFillMenu(false); }
     else if (k === 'Insert' && view === 'activities' && !ro) { e.preventDefault(); const row = rowAt(cur.r); const r = insertRow(project, row ? row.id : null); put(r.project, 1, T('inserted', { id: r.id })); }
@@ -243,9 +265,9 @@ export default function F09Window({ api, props }) {
     if (editing && editing.r === ri && editing.c === i) {
       const opts = c.f.options;
       return (
-        <td key={c.id} className={cls} style={style}>
-          {opts ? <select className="cell" autoFocus data-testid="f09-editor" value={editing.text} onChange={e => commitEdit(e.target.value)} onBlur={() => setEditing(null)} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setEditing(null); root.current.focus(); } }}>{!opts.some(o => String(o.value) === editing.text) ? <option value={editing.text}>{editing.text}</option> : null}{opts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
-            : <input className="cell" autoFocus data-testid="f09-editor" type={c.f.type === 'isodate' ? 'date' : 'text'} value={editing.text}
+        <td key={c.id} className={cls} style={style} role={isRowHeaderKey(c.key) ? 'rowheader' : 'gridcell'} aria-colindex={colIndex(i)}>
+          {opts ? <select className="cell" autoFocus data-testid="f09-editor" aria-label={U('a2_editing', { f: label(c) })} value={editing.text} onChange={e => commitEdit(e.target.value)} onBlur={() => setEditing(null)} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setEditing(null); root.current.focus(); } }}>{!opts.some(o => String(o.value) === editing.text) ? <option value={editing.text}>{editing.text}</option> : null}{opts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+            : <input className="cell" autoFocus data-testid="f09-editor" type={c.f.type === 'isodate' ? 'date' : 'text'} aria-label={U('a2_editing', { f: label(c) })} value={editing.text}
               onChange={e => setEditing({ ...editing, text: e.target.value })} onBlur={() => commitEdit(editing.text)}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commitEdit(editing.text, 'down'); root.current.focus(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setEditing(null); root.current.focus(); } else if (e.key === 'Tab') { e.preventDefault(); commitEdit(editing.text, 'right'); root.current.focus(); } }} />}
         </td>
@@ -253,12 +275,16 @@ export default function F09Window({ api, props }) {
     }
     const errHere = cellErr && cellErr.r === ri && cellErr.c === i;
     const inDrag = drag && ri > drag.from && ri <= drag.to && i === cur.c;
+    const crit = view === 'activities' && !!(cpm && cpm.critical && (cpm.critical.has ? cpm.critical.has(row.id) : cpm.critical[row.id]));
+    const edt = !!c.f.editable && c.exp === 'plan' && c.cmp === 'current';
     return (
-      <td key={c.id} className={cls + (errHere ? ' edited' : '') + (inDrag ? ' edited' : '')} style={{ ...style, ...(errHere ? { outline: '2px solid var(--accent)', outlineOffset: -2 } : {}), position: isCur && !frozen.includes(i) ? 'relative' : style ? 'sticky' : undefined }}
+      <td key={c.id} className={cls + (errHere ? ' edited' : '') + (inDrag ? ' edited' : '')}
+        role={isRowHeaderKey(c.key) ? 'rowheader' : 'gridcell'} aria-colindex={colIndex(i)} tabIndex={isCur ? 0 : -1} data-cur={isCur ? '1' : undefined}
+        aria-label={cellName(api.t, { field: label(c), text: err ? '#ERR' : noMc ? T('not_in_mc') : txt, unit: c.f.unit, row: rowLabel(row), r: ri, n: rows.length, editable: edt, ro, critical: crit })} style={{ ...style, ...(errHere ? { outline: '2px solid var(--accent)', outlineOffset: -2 } : {}), position: isCur && !frozen.includes(i) ? 'relative' : style ? 'sticky' : undefined }}
         data-testid={'f09-cell-' + row.id + '-' + c.id} title={err ? v.message : noMc ? T('not_in_mc') : undefined}
         onMouseDown={e => clickCell(ri, i, e)} onDoubleClick={() => startEdit(ri, i)}>
         {err ? <span className="c01-msg">#ERR</span> : c.f.type === 'color' ? <span className="c01-colcell"><button type="button" className={'c01-sw' + (v ? '' : ' none')} style={v ? { background: v } : undefined} tabIndex={-1} data-testid={'f09-swatch-' + row.id + '-' + c.id} aria-label={T('colour_of', { code: c.f.name }) + ' ' + (v || T('none'))} onClick={() => { if (c.f.editable) { setCur({ r: ri, c: i }); startEdit(ri, i); } }} />{v ? <span className="c01-mono">{String(v)}</span> : <span className="c01-muted">{T('none')}</span>}</span> : c.f.type === 'link' ? <LinkText T={T} v={v} /> : c.key === 'id' && x.depth ? <span style={{ paddingLeft: 0 }}>{txt}</span> : c.key === 'name' && x.depth ? <span style={{ paddingLeft: (x.depth - 1) * 12 }}>{txt}</span> : txt}
-        {isCur && !ro && c.f.editable ? <span data-testid="f09-fillhandle" title={T('drag_fill')} onMouseDown={e => startDragFill(e, ri)} style={{ position: 'absolute', right: 0, bottom: 0, width: 7, height: 7, background: 'var(--accent)', cursor: 'crosshair' }} /> : null}
+        {isCur && !ro && c.f.editable ? <span data-testid="f09-fillhandle" aria-hidden="true" title={T('drag_fill')} onMouseDown={e => startDragFill(e, ri)} style={{ position: 'absolute', right: 0, bottom: 0, width: 7, height: 7, background: 'var(--accent)', cursor: 'crosshair' }} /> : null}
       </td>
     );
   };
@@ -291,7 +317,7 @@ export default function F09Window({ api, props }) {
   })() : [];
 
   return (
-    <div className="c01" ref={root} tabIndex={0} onKeyDown={onKey} onPaste={onPaste} data-testid="f09" style={{ position: 'relative', outline: 'none' }}>
+    <div className="c01" ref={root} tabIndex={-1} onKeyDown={onKey} onContextMenu={e => { if (Date.now() - kbCtx.current < 1500) e.preventDefault(); }} onPaste={onPaste} data-testid="f09" style={{ position: 'relative', outline: 'none' }}>
       {view === 'activities' || view === 'assignments' ? <SelectorBar api={api} compact tableView={view} onTableView={(v) => { setView(v); setSel({ ids: [], anchor: null }); setCur({ r: 0, c: 0 }); }} onMsg={setMsg} /> : null}
       <div className="c01-tb">
         <button type="button" className="btn sm ink" data-testid="f09-chooser-open" onClick={() => setChooser(true)}>{T('select_fields')}</button>
@@ -309,7 +335,7 @@ export default function F09Window({ api, props }) {
         <span className="grow" />
         {anaCols ? <span className="c01-chip" style={{ borderStyle: 'dashed' }} data-testid="f09-ro-cols">{T('ro_cols')}</span> : null}
         {mcCols && riskRes && riskRes.iterations ? <span className="c01-chip ok" data-testid="f09-mc-run">{T('mc_run', { n: Number(riskRes.iterations).toLocaleString('en-GB') })}</span> : null}
-        {draft ? <span className="c01-chip warn" data-testid="f09-pending">{T('pending', { n: draft.n })}</span> : null}
+        {draft ? <span className="c01-chip warn" role="status" data-testid="f09-pending">{T('pending', { n: draft.n })}</span> : null}
         <button type="button" className="btn sm" disabled={!draft} data-testid="f09-revert" onClick={() => { setDraft(null); setCellErr(null); setMsg(T('reverted')); }}>{T('revert')}</button>
         {ro ? null : <button type="button" className="btn sm primary" disabled={!draft || stale} data-testid="f09-apply" onClick={applyDraft}>{T('apply')}</button>}
       </div>
@@ -362,45 +388,49 @@ export default function F09Window({ api, props }) {
           </div>);
       })() : null}
       {stale ? <div className="c01-banner bad" style={{ margin: 8 }}>{T('stale')}</div> : null}
-      {view !== 'materialSets' && !rows.length && (viewDef(view) || {}).state !== 'model' ? <div className="c01-tw" ref={wrap} data-testid="f09-scroll"><div className="c01-state" data-testid="f09-empty" style={{ textAlign: 'center', padding: 24, display: 'block' }}>
+      {view !== 'materialSets' && !rows.length && (viewDef(view) || {}).state !== 'model' && !counts[view] ? <div className="c01-tw" ref={wrap} data-testid="f09-scroll"><div className="c01-state" role="status" data-testid="f09-empty" style={{ textAlign: 'center', padding: 24, display: 'block' }}>
         <b>{T((viewDef(view) || {}).state === 'none' ? 'empty_none' : 'empty_t', { v: T('view_' + view) })}</b>
         <div className="c01-muted" style={{ margin: '4px 0 0' }}>{T((viewDef(view) || {}).state === 'none' ? 'empty_none_sub' : 'empty_sub')}</div>
       </div></div> : <div className="c01-tw" ref={wrap} data-testid="f09-scroll">
-        <table className="c01-gt" style={{ width: totalW }} aria-rowcount={rows.length} aria-colcount={cols.length}>
+        <span id={descId} hidden>{U('a2_grid_desc')}</span>
+        <table className="c01-gt" style={{ width: totalW }} role="grid" aria-label={T('view_' + view)} aria-describedby={descId} aria-rowcount={rowCount(rows.length)} aria-colcount={colCount(cols.length)} aria-multiselectable="true" aria-busy={ctx.dragPending ? 'true' : undefined} data-testid="f09-grid">
           <colgroup><col style={{ width: GUT_W }} />{shownCols.map(([c, i], k) => (k === frozen.length && leftPad > 0 ? [<col key="lp" style={{ width: leftPad }} />, <col key={c.id} style={{ width: c.w }} />] : <col key={c.id} style={{ width: c.w }} />))}{rightPad > 0 ? <col style={{ width: rightPad }} /> : null}</colgroup>
-          <thead>{band ? <tr data-testid="f09-band">
+          <thead>{band ? <tr data-testid="f09-band" aria-hidden="true">
             <th className="gut" style={{ left: 0, height: BAND_H }} />
             {band.map((b, k) => [b.lp ? <th key={'lp' + k} style={{ height: BAND_H }} /> : null, <th key={b.key} colSpan={b.n} data-testid={'f09-band-' + b.group} className={b.frozen ? 'frz frzlast' : ''} style={{ height: BAND_H, textAlign: 'center', borderLeft: '1px solid var(--line-2)', ...(b.frozen ? { left: xs[b.first], position: 'sticky' } : {}) }}>{b.label}</th>])}
             {rightPad > 0 ? <th style={{ height: BAND_H }} /> : null}
-          </tr> : null}<tr>
-            <th className="gut" style={{ left: 0, top: bandH }}>#</th>
-            {shownCols.map(([c, i], k) => [k === frozen.length && leftPad > 0 ? <th key="lp" /> : null,
-              <th key={c.id} className={frozen.includes(i) ? 'frz' + (i === frozen[frozen.length - 1] ? ' frzlast' : '') : ''} style={frozen.includes(i) ? { left: xs[i], position: 'sticky', top: bandH } : { position: 'sticky', top: bandH }} data-testid={'f09-h-' + c.id}
+          </tr> : null}<tr role="row" aria-rowindex={1}>
+            <th className="gut" style={{ left: 0, top: bandH }} role="columnheader" aria-colindex={1} aria-label={U('a2_rownum_h')}>#</th>
+            {shownCols.map(([c, i], k) => [k === frozen.length && leftPad > 0 ? <th key="lp" aria-hidden="true" /> : null,
+              <th key={c.id} role="columnheader" aria-colindex={colIndex(i)} aria-sort={ariaSort((sorts.find(x => x.key === c.key) || {}).dir)} tabIndex={rows.length === 0 && i === 0 ? 0 : -1}
+                aria-label={headerName(api.t, { name: label(c), c: i, cols: cols.length, dir: (sorts.find(x => x.key === c.key) || {}).dir })} className={frozen.includes(i) ? 'frz' + (i === frozen[frozen.length - 1] ? ' frzlast' : '') : ''} style={frozen.includes(i) ? { left: xs[i], position: 'sticky', top: bandH } : { position: 'sticky', top: bandH }} data-testid={'f09-h-' + c.id}
                 onContextMenu={e => { e.preventDefault(); setMenu({ c: i, x: Math.min(e.clientX - root.current.getBoundingClientRect().left, root.current.clientWidth - 250), y: 64 }); }}>
                 <div className="h" onClick={e => { setCur({ r: cur.r, c: i }); setMenu(menu && menu.c === i ? null : { c: i, x: Math.min(e.clientX - root.current.getBoundingClientRect().left, root.current.clientWidth - 250), y: 64 }); }} title={c.f.name + ' · ' + c.f.alt}>
                   {label(c)}{c.f.unit ? <span style={{ textTransform: 'none' }}> {c.f.unit}</span> : null}{c.f.unitCost ? <span className="c01-chip" data-testid={'f09-uc-' + c.id} data-uc={c.f.unitCost} title={T('uc_' + c.f.unitCost)} aria-label={T('uc_' + c.f.unitCost)} style={{ marginLeft: 4, fontSize: 9, textTransform: 'none' }}>{T('uc_' + c.f.unitCost + '_mark')}</span> : null}{sorts.some(x => x.key === c.key) ? (sorts.find(x => x.key === c.key).dir === 'desc' ? ' ▼' : ' ▲') + (sorts.length > 1 ? sorts.findIndex(x => x.key === c.key) + 1 : '') : ''}<span style={{ marginLeft: 'auto', opacity: .5 }}>▾</span></div>
                 <span className="rz" onPointerDown={e => resizeDown(i, e)} onDoubleClick={() => autofitCol(i)} />
               </th>])}
-            {rightPad > 0 ? <th /> : null}
+            {rightPad > 0 ? <th aria-hidden="true" /> : null}
           </tr></thead>
           <tbody>
-            {padTop > 0 ? <tr style={{ height: padTop }}><td colSpan={shownCols.length + 3} style={{ padding: 0, border: 0 }} /></tr> : null}
+            {rows.length === 0 ? <tr role="row" aria-rowindex={2}><td role="gridcell" aria-colindex={1} colSpan={shownCols.length + 3} className="c01-muted" data-testid="f09-empty" style={{ padding: 12 }}>{U('a2_empty')}</td></tr> : null}
+            {padTop > 0 ? <tr aria-hidden="true" style={{ height: padTop }}><td colSpan={shownCols.length + 3} style={{ padding: 0, border: 0 }} /></tr> : null}
             {rows.slice(first, last).map((x, k) => {
               const ri = first + k;
               if (x.kind === 'group') return (
-                <tr key={'g' + x.path} className="grp" data-testid={'f09-group-' + x.path}>
-                  <td className="gut">{x.n}</td>
-                  <td colSpan={shownCols.length + (leftPad > 0 ? 1 : 0) + (rightPad > 0 ? 1 : 0)} style={{ paddingLeft: 8 + x.depth * 14, cursor: 'pointer', position: 'sticky', left: GUT_W }} onMouseDown={() => { setCur({ r: ri, c: cur.c }); toggleGroup(x.path); }}>
+                <tr key={'g' + x.path} className="grp" role="row" aria-rowindex={rowIndex(ri)} aria-expanded={!x.closed} data-testid={'f09-group-' + x.path}>
+                  <td className="gut" role="gridcell" aria-colindex={1} aria-label={U('a2_rownum', { n: x.n })}>{x.n}</td>
+                  <td colSpan={shownCols.length + (leftPad > 0 ? 1 : 0) + (rightPad > 0 ? 1 : 0)} role="gridcell" aria-colindex={2} tabIndex={cur.r === ri ? 0 : -1} data-cur={cur.r === ri ? '1' : undefined}
+                    aria-label={U('a2_group', { name: x.name, n: x.count, state: x.closed ? U('a2_closed') : U('a2_open') })} style={{ paddingLeft: 8 + x.depth * 14, cursor: 'pointer', position: 'sticky', left: GUT_W }} onMouseDown={() => { setCur({ r: ri, c: cur.c }); toggleGroup(x.path); }}>
                     {x.closed ? '+ ' : '− '}{x.name}<span className="c01-muted" style={{ fontWeight: 400 }}> · {T('n_rows', { n: x.count })}</span></td>
                 </tr>);
               return (
-                <tr key={x.row.id} className={sel.ids.includes(x.row.id) ? 'sel' : ''} data-testid={'f09-row-' + x.row.id}>
-                  <td className="gut" onMouseDown={e => { setCur({ r: ri, c: cur.c }); clickRow(ri, e); root.current.focus(); }}>{x.n}</td>
-                  {shownCols.map(([c, i], kk) => [kk === frozen.length && leftPad > 0 ? <td key="lp" /> : null, cell(x, ri, c, i)])}
-                  {rightPad > 0 ? <td /> : null}
+                <tr key={x.row.id} className={sel.ids.includes(x.row.id) ? 'sel' : ''} role="row" aria-rowindex={rowIndex(ri)} aria-selected={sel.ids.includes(x.row.id)} data-testid={'f09-row-' + x.row.id}>
+                  <td className="gut" role="gridcell" aria-colindex={1} aria-label={U('a2_rownum', { n: x.n })} onMouseDown={e => { setCur({ r: ri, c: cur.c }); clickRow(ri, e); root.current.focus(); }}>{x.n}</td>
+                  {shownCols.map(([c, i], kk) => [kk === frozen.length && leftPad > 0 ? <td key="lp" aria-hidden="true" /> : null, cell(x, ri, c, i)])}
+                  {rightPad > 0 ? <td aria-hidden="true" /> : null}
                 </tr>);
             })}
-            {padBottom > 0 ? <tr style={{ height: padBottom }}><td colSpan={shownCols.length + 3} style={{ padding: 0, border: 0 }} /></tr> : null}
+            {padBottom > 0 ? <tr aria-hidden="true" style={{ height: padBottom }}><td colSpan={shownCols.length + 3} style={{ padding: 0, border: 0 }} /></tr> : null}
           </tbody>
         </table>
         {cpick ? <ColorPop T={T} pick={cpick} setPick={setCpick} typeBtn={!!cols[cpick.c] && cols[cpick.c].f.key === 'color'} code={String((rowAt(cpick.r) || {}).id || '')} onCommit={commitColor} style={{ top: 28 + bandH + (cpick.r + 1) * ROW_H + 4, left: Math.max(GUT_W, Math.min(xs[cpick.c] || GUT_W, totalW - 260)) }} /> : null}
@@ -415,11 +445,11 @@ export default function F09Window({ api, props }) {
         {chips.map(ch => <span key={ch.id} className="c01-chip ink" data-testid={'f09-chip-' + ch.id}>{ch.label}<button type="button" aria-label={T('clear')} onClick={() => setFilter(null)}>×</button></span>)}
         {sorts.length ? <span className="c01-chip">{T('sorted', { f: sorts.map(x => (fields.find(f => f.key === x.key) || {}).name || x.key).join(', ') })}<button type="button" aria-label={T('clear')} data-testid="f09-sort-clear" onClick={() => setSort(null)}>×</button></span> : null}
         <span style={{ marginLeft: 'auto' }}>{T('windowed', { a: rows.length ? first + 1 : 0, b: Math.min(last, rows.length), n: rows.length, c: cols.length })}</span>
-        {msg ? <span className="c01-chip" data-testid="f09-msg">{msg}</span> : null}
+        {msg ? <span className="c01-chip" role="status" data-testid="f09-msg">{msg}</span> : null}
       </div>
         </div>
       </div>
-      {menu ? <div className="c01-menu" style={{ left: Math.max(4, menu.x), top: menu.y }} data-testid="f09-menu" onMouseLeave={() => setMenu(null)}>
+      {menu ? <div className="c01-menu" style={{ left: Math.max(4, menu.x), top: menu.y }} data-testid="f09-menu" onKeyDown={menuKey} onMouseLeave={() => setMenu(null)}>
         {menuItems.map((m, i) => (m ? <button key={i} type="button" disabled={!!m[3]} onClick={() => { setMenu(null); m[2](); }}>{m[0]}{m[1] ? <kbd>{m[1]}</kbd> : null}</button> : <hr key={i} />))}
       </div> : null}
       {view === 'materialSets' && project && !rows.length ? <div className="c01-state" data-testid="f09-sets-empty" style={{ textAlign: 'center', padding: 24 }}>

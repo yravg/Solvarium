@@ -96,7 +96,12 @@ export function buildMenuBar(ctx) {
     ],
     help: [
       { key: 'help', label: t('ws.bar.help'), act: { do: 'help' } },
-      m.feature('F27'), m.feature('F38'), m.feature('F42'), m.feature('F28'), m.feature('F29'),
+      // A-05: Hotkeys opens F28 on its Hotkeys tab; API description, What's new and Support are tabs of the F92 Help pages window.
+      { ...m.feature('F28'), key: 'hk', label: t('ws.uiam.hotkeys'), act: { do: 'open', id: 'F28', props: { tab: 'keys' } } },
+      { ...m.feature('F92'), ...(ctx.features.get('F30') ? {} : { disabled: true, reason: t('ws.shell.not_available') }), key: 'hp:api', label: t('ws.uiam.api'), act: { do: 'open', id: 'F92', props: { page: 'api' } } },
+      { ...m.feature('F92'), key: 'hp:news', label: t('ws.uiam.news'), act: { do: 'open', id: 'F92', props: { page: 'news' } } },
+      { ...m.feature('F92'), key: 'hp:support', label: t('ws.uiam.support'), act: { do: 'open', id: 'F92', props: { page: 'support' } } },
+      sep(m.feature('F27')), m.feature('F38'), m.feature('F42'), m.feature('F28'), m.feature('F29'),
     ],
   };
   return GROUP_IDS.map(id => ({ id, label: t('ws.bar.g_' + id), items: groups[id].filter(Boolean) }));
