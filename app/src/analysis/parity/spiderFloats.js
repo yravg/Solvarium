@@ -31,6 +31,7 @@
 //   critical             TF <= 0.01 h, critical type 'P' (logic) or 'M' (negative float: a FinDir = NLT that cannot be met; SCH-003, probes CPM20_FNL / CPM48_FNL_pred_chain)
 //   NumDays              days with working time in [ES, EF); f_ReservNumDays in [ES, LS); f_ReservFinNumDays in [EF, LF) (effective calendar)
 import { mainWbsCode } from '../../workspace/logic/wbsCodes.js';
+import { posHeap } from '../../engine/posHeap.js';
 
 const DAY = 86400000;
 const CRIT_H = 0.01;
@@ -75,7 +76,7 @@ function orderOf(n, links) { // Kahn on the given links; null on a loop
   return out.length === n ? out : null;
 }
 
-export function spiderFloatSet(net, base) {
+export function spiderFloatSet(net, base, inc = null) {
   const { tasks, cals } = net, o = net.options || {}, n = tasks.length;
   const lite = o.withoutFloat === true; // SCH-005: Spider's "without calculating floats" keeps the total and finish float (and the ALAP dates), nothing else (probe MODE09_cpm_withoutfloat)
   const U = 3600000 / net.unit;
@@ -91,13 +92,15 @@ export function spiderFloatSet(net, base) {
   const succ = Array.from({ length: n }, () => []), pred = Array.from({ length: n }, () => []);
   const live = net.links.filter(l => !ham(l.from) && !ham(l.to) && ES[l.from] != null && ES[l.to] != null);
   for (const l of live) { succ[l.from].push(l); pred[l.to].push(l); }
-  const order = lite ? [] : orderOf(n, live) || Array.from({ length: n }, (_, i) => i);
+  const ord = lite ? [] : orderOf(n, live), order = ord || Array.from({ length: n }, (_, i) => i);
+  // SCH-014: inc = { rows, st, prev, prevFinish, changed, ends } continues the float set of the earlier solve (timeCpm.js solveTimeCpmFrom): the rows the change reaches are built again by the same
+  // row rule, the others are the earlier ones. A moved project finish, a loop in the links, overrides or the lite set take the full path.
+  const useInc = !!(inc && inc.rows && inc.st && ord && !lite && !base.dur && !base.es0 && inc.prevFinish === finish);
 
   // super reserve: backward pass in the plain calendar, SS / SF links ignored (the activity may start at its ES and stretch to the finish)
-  const SLF = new Array(n).fill(null), NLF = new Array(n).fill(null);
-  for (let k = order.length - 1; k >= 0; k--) {
-    const i = order[k];
-    if (ham(i) || !has(i)) continue;
+  const SLF = useInc ? inc.st.SLF.slice() : new Array(n).fill(null), NLF = useInc ? inc.st.NLF.slice() : new Array(n).fill(null);
+  const slfNode = (i) => {
+    if (ham(i) || !has(i)) { SLF[i] = NLF[i] = null; return; }
     const pc = plain(i), fin = (v) => pc.snapFinish(v);
     let a = finish, b = finish;
     const fd = dir(i, 'CS_MEOB'); if (fd != null) { a = Math.min(a, fd); b = Math.min(b, fd); }
@@ -108,6 +111,25 @@ export function spiderFloatSet(net, base) {
       else if (l.type === 'FF') { a = Math.min(a, fin(shift(SLF[s], -l.lag, lc))); b = Math.min(b, fin(shift(LF[s], -l.lag, lc))); }
     }
     SLF[i] = a; NLF[i] = b;
+  };
+  const dirtyRows = useInc ? new Set() : null;
+  if (!useInc) for (let k = order.length - 1; k >= 0; k--) slfNode(order[k]);
+  else {
+    const P0 = inc.prev, M = []; // M: the tasks whose early or late dates moved
+    for (let i = 0; i < n; i++) if (ES[i] !== P0.ES[i] || EF[i] !== P0.EF[i] || LS[i] !== P0.LS[i] || LF[i] !== P0.LF[i]) M.push(i);
+    const late = new Uint8Array(n), touch = new Set([...inc.changed, ...inc.ends, ...M]);
+    for (const i of M) if (LS[i] !== P0.LS[i] || LF[i] !== P0.LF[i]) late[i] = 1;
+    const posF = new Int32Array(n); order.forEach((x, k) => { posF[x] = k; });
+    const heap = posHeap(-1), queued = new Uint8Array(n), mark = (i) => { if (!queued[i]) { queued[i] = 1; heap.push(posF[i]); } };
+    for (const i of touch) { mark(i); dirtyRows.add(i); }
+    while (heap.size) { // a task's super reserve reads its successors' late dates and super finish: walk back from what moved, as far as a value moves
+      const i = order[heap.pop()], a = SLF[i], b = NLF[i];
+      slfNode(i);
+      const moved = SLF[i] !== a || NLF[i] !== b;
+      if (moved) dirtyRows.add(i);
+      if (moved || late[i]) for (const l of pred[i]) mark(l.from);
+    }
+    for (const i of M) { for (const l of succ[i]) dirtyRows.add(l.to); for (const l of pred[i]) dirtyRows.add(l.from); } // free / flex read the neighbours' dates
   }
 
   // A start-to-start link with a VOLUME lag moves with the predecessor's duration (start + k x duration): stretching the predecessor's finish by e moves the successor by k x e,
@@ -124,9 +146,7 @@ export function spiderFloatSet(net, base) {
     return m;
   };
   const capBy = (v, m) => (m == null ? v : Math.min(v, m));
-  const rows = new Array(n).fill(null);
-  for (let i = 0; i < n; i++) {
-    if (!has(i)) continue;
+  const buildRow = (i) => {
     const t = tasks[i], ec = eff(i), pc = plain(i), isHam = ham(i), isMs = !isHam && durOf(i) <= 0;
     const effDay = meanDay(net, t.cal), plainDay = meanDay(net, t.plainCal || t.cal);
     const row = { i, code: t.code, name: t.name, hammock: isHam, milestone: isMs };
@@ -140,8 +160,7 @@ export function spiderFloatSet(net, base) {
       row.critType = null; row.lite = true;
       for (const k of ['free', 'flexStart', 'flexFin', 'super', 'superOwn']) { row[k] = row[k + 'H'] = row[k + 'D'] = null; }
       row.numDays = isMs ? 0 : workDays(ec, ES[i], EF[i]); row.reservNumDays = row.reservFinNumDays = null;
-      rows[i] = row;
-      continue;
+      return row;
     }
     // free float: counted in the activity's own (plain) calendar and never larger than its total float (a hammock has no successor: finish - EF)
     const by = { FS: null, SS: null, FF: null, SF: null }; let free = null;
@@ -204,9 +223,14 @@ export function spiderFloatSet(net, base) {
     row.numDays = isMs ? 0 : workDays(ec, ES[i], EF[i]);
     row.reservNumDays = row.tf > 0 ? workDays(ec, ES[i], LS[i]) : 0;
     row.reservFinNumDays = row.finFloat > 0 ? workDays(ec, EF[i], LF[i]) : 0;
-    rows[i] = row;
-  }
-  return { rows, finish };
+    return row;
+  };
+  let rows;
+  if (!useInc) { rows = new Array(n).fill(null); for (let i = 0; i < n; i++) if (has(i)) rows[i] = buildRow(i); }
+  else { rows = inc.rows.slice(); for (const i of dirtyRows) rows[i] = has(i) ? buildRow(i) : null; }
+  const out = { rows, finish };
+  if (!lite) Object.defineProperty(out, 'st', { value: { SLF, NLF } }); // (not enumerable: the set is the same object shape as before)
+  return out;
 }
 
 const LITE_BLANK = ['f_ReservNumDays', 'f_ReservFinNumDays', 'ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_ReservNegFinH', 'f_ReservNegFinD', 'f_ReservNegStartH', 'f_ReservNegStartD',

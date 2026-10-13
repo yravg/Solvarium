@@ -14,7 +14,8 @@ import { prepare } from '../src/analysis/risk/mc.js';
 import { buildKernel } from '../src/analysis/risk/cpmKernel.js';
 import { benchSpiderFile } from './spider-bench-synth.mjs';
 import { networkFromSpider } from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { solveTimeCpm, solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';
+import { commitEdit } from '../src/state/commit.js';
 import { readSpiderResourceModel, solveSpiderRsc } from '../src/analysis/parity/spiderRsc.js';
 
 let fails = 0;
@@ -99,6 +100,20 @@ for (const [id, what] of [['edit5k', 'SCH-014 the commit path today (a full solv
   const g = benchSpiderFile(5000), n5 = networkFromSpider(g, { unit: 60000 }), t5 = [];
   for (let k = 0; k < 3; k++) { n5._prep = undefined; const t0 = performance.now(); solveTimeCpm(n5); t5.push(performance.now() - t0); }
   gate(`SCH-014 Spider profile, one edit = a full solveTimeCpm (order recomputed), ${n5.tasks.length} activities (median of 3)`, Math.round(median(t5)), 50);
+  // the dirty-set solve (W-23): same edit, solveTimeCpmFrom from the previous result
+  const hour = 3600000 / n5.unit, ti = [];
+  let prev = solveTimeCpm(n5), cur = n5;
+  for (let k = 0; k < 15; k++) { const i = (k * 7919 + 13) % n5.tasks.length, tasks = cur.tasks.slice(); tasks[i] = { ...tasks[i], dur: Math.max(hour, tasks[i].dur + (k % 2 ? hour : -hour)) }; cur = { ...cur, tasks }; const t0 = performance.now(); prev = solveTimeCpmFrom(prev, cur); ti.push(performance.now() - t0); }
+  ok(prev.incremental, 'the Spider edit ran the dirty-set pass');
+  gate(`SCH-014 Spider profile, one edit = solveTimeCpmFrom (dirty set), ${n5.tasks.length} activities (median of 15, drops the first 3)`, Math.round(median(ti.slice(3)) * 10) / 10, 50);
+}
+{
+  // day grid: the whole commit path (solve + validation + order) after one edit, 5,000 activities
+  const p0 = prepare(randomProject(9, 5000, {}), { inputs: {} }).project, n = p0.activities.length, tm = [];
+  const app = { E, project: p0, baseline: E.solveCPM(p0), order: null, _undo: null, leveled: null, snapUndo() {}, toastUndo() {}, spiderRunOf: () => null, spiderOn: () => false, spiderSyncEdit: (p) => p, stopLoop() {}, setState() {}, parityStale() {}, pushUpdate() {}, spiderLevelRun() {} };
+  for (let k = 0; k < 15; k++) { const i = (k * 7919 + 5) % n, p = app.project, acts = p.activities.slice(); acts[i] = { ...acts[i], dur: Math.max(1, acts[i].dur + (k % 2 ? 1 : -1)) }; const t0 = performance.now(); const r = commitEdit(app, 'Edit', { ...p, activities: acts }); tm.push(performance.now() - t0); if (!r.ok) ok(false, 'commitEdit refused: ' + JSON.stringify(r.errors || r.error || r).slice(0, 120)); }
+  ok(app.baseline.incremental, 'commitEdit ran the dirty-set solve');
+  gate(`SCH-014 commitEdit (solveCPMFrom + validation + order), ${n} activities (median of 15, drops the first 3)`, Math.round(median(tm.slice(3)) * 10) / 10, 50);
 }
 for (const nRes of [100, 6]) {
   const f = benchSpiderFile(5000, 7, nRes), net = networkFromSpider(f, { unit: 60000 }), model = readSpiderResourceModel(f);

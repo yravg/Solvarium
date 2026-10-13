@@ -9,7 +9,7 @@ Status words:
 - **partial**: some of the requirement is built; the audit row names what is open.
 - **open**: not built.
 
-Tally of the audit table behind this file: 216 rows, done 120, partial 93, missing 3 (SCH-014, WEB-002, NFR-014). The PRD's own section 20 count (111 / 94 / 8 of 213) is out of date. Of its 8 missing items, 1 is still open (SCH-014), 4 are assumed (RCS-009, RCS-012, RCS-013, RCS-015) and 3 are partial (RCS-004, RCS-014, ACT-005).
+Tally of the audit table behind this file: 216 rows, done 120, partial 94, missing 2 (WEB-002, NFR-014; SCH-014 moved to partial by parity/w4-incr). The PRD's own section 20 count (111 / 94 / 8 of 213) is out of date. Of its 8 missing items, 0 are still open, 4 are assumed (RCS-009, RCS-012, RCS-013, RCS-015) and 4 are partial (RCS-004, RCS-014, ACT-005, SCH-014).
 
 ## 3. CPM engine
 
@@ -23,7 +23,7 @@ Tally of the audit table behind this file: 216 rows, done 120, partial 93, missi
 | DRAG with a calendar, "without calculating floats" | SCH-005 | partial | option reaches the Spider minute CPM (probe MODE09_cpm_withoutfloat, `test:sch005-013-007`, `test:spider-floats`); day grid ignores it |
 | Interruptible activities | SCH-011 | partial | Spider leveller splits around shortages (`test:spider-interrupt`). Open: skill-pool activities, funding / material shortage interruptions, no real export with an interruption |
 | Reason for delay per activity | SCH-013 | partial | Spider text from the link that holds the start (F19 `fillDelay`, probes CPM01-CPM44, `test:sch005-013-007`); resource and constraint reasons only in the Why trace |
-| Incremental recalculation, 50 ms for 5,000 activities | SCH-014 | open | no incremental kernel in the app commit path (commitEdit does a full solveCPM). Spider float set 2x faster (fix-cpm): 5k re-solve about 50-75 ms, 10k full 564 -> 187 ms, gated at 150 ms in `test:cpm-incremental`; fix-nfr measured the 5k echo at 70-145 ms (`test:nfr-gates`, `NFR_SLACK`). The 50 ms PRD target is not met |
+| Incremental recalculation, 50 ms for 5,000 activities | SCH-014 | partial | dirty-set recalculation built (parity/w4-incr): day grid `solveCPMFrom` (engine.js) reached through `commitEdit` and `wsCommit`, 5,000 activities: commitEdit median about 20-28 ms (was 81), solve alone about 13 ms; Spider profile `solveTimeCpmFrom` (timeCpm.js) with an incremental float set (spiderFloats.js), 5,000 activities: about 11-18 ms (full re-solve 66-104 ms). Results are byte-identical to the full solve (`test:cpm-incr-prop`, random chained edits on j301_1, j12051_2, synthetic 5k and the spider-client-* exports when the env is set); gated at the PRD 50 ms in `test:nfr-gates` and `test:cpm-incremental`. Not reached at app level for the Spider echo: `networkFromSpider` costs about 64 ms at 5,000 activities, `syncSpiderSource` 39-65 ms at 1-2k, `spiderSummary` is still a full recompute (about 7 ms), and the app drops the Spider source above about 1.2M characters, so the screen path keeps the full re-solve. Before: Spider float set 2x faster (fix-cpm), 10k full 564 -> 187 ms |
 | Adjustable durations, Cancel adjustment | SCH-012 | partial | Spider minute CPM only (F19 Adjust durations); levelling ignores it; Cancel adjustment is ASSUMED |
 | Float set, criticality threshold, hammocks, branches | SCH-004, SCH-006, SCH-009, SCH-010 | closed | `test:spider-floats`, `test:ws-c02` |
 
@@ -101,7 +101,7 @@ Missing items named by the PRD, and the recommended build order, with today's st
 | PRD item | Status | Note |
 |---|---|---|
 | RCS-004 materials, cost components inside the leveller | partial | cost centres and portfolio expenses open |
-| SCH-014 incremental recalculation | open | 50-145 ms measured vs 50 ms target |
+| SCH-014 incremental recalculation | partial | engine paths 11-28 ms at 5,000 (target 50 ms met); the Spider screen echo still pays the net rebuild and source sync |
 | ACT-005 aggregated / satellite | partial | satellite only |
 | RCS-009 previous version | assumed | |
 | RCS-012 hammock minimum | assumed | |
@@ -110,10 +110,10 @@ Missing items named by the PRD, and the recommended build order, with today's st
 | RCS-015 funding limits in the leveller | assumed | |
 | Phase 1: W-31/W-32 import, W-04 availability, RCS-014 | closed, closed, partial | |
 | Phase 2: RCS-004 / RCS-015 / FIN-002 / MAT-003, W-20 backward scheduling, RCS-013, W-29/W-30 teams and interruptions | partial, partial, assumed, partial | |
-| Phase 3: RCS-009, RCS-012, SCH-014, ACT-005 | assumed, assumed, open, partial | |
+| Phase 3: RCS-009, RCS-012, SCH-014, ACT-005 | assumed, assumed, partial, partial | |
 | Phase 4: W-52 generic table, W-42 comparison, W-37 performance input, script stubs, reports | partial | `TBL-001`, `RPT-001`, `RPT-002` remain partial in the audit |
 
-Rows still `missing` in the audit: SCH-014 (above), WEB-002 (embedded web viewer), NFR-014 (licence keys).
+Rows still `missing` in the audit: WEB-002 (embedded web viewer), NFR-014 (licence keys).
 
 ## Non-functional gates
 
