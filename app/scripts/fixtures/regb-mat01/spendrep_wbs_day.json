@@ -1,0 +1,42 @@
+{
+  "array" : [
+    {
+      "Code" : "Project1",
+      "Name" : "Project 1",
+      "_01_19_26_M" : "80",
+      "_01_19_26_DurSum" : "8",
+      "_01_19_26_WorkLoadSum" : "8",
+      "_01_19_26_R_WorkLoadSum" : "8",
+      "_01_20_26_M" : "80",
+      "_01_20_26_DurSum" : "8",
+      "_01_20_26_WorkLoadSum" : "8",
+      "_01_20_26_R_WorkLoadSum" : "8" 
+    },
+    {
+      "Code" : "A",
+      "Name" : "Act A",
+      "_01_19_26_M" : "80",
+      "_01_19_26_DurSum" : "8",
+      "_01_19_26_WorkLoadSum" : "8",
+      "_01_19_26_VolSum" : "50",
+      "_01_19_26_R_WorkLoadSum" : "8",
+      "_01_20_26_M" : "80",
+      "_01_20_26_DurSum" : "8",
+      "_01_20_26_WorkLoadSum" : "8",
+      "_01_20_26_VolSum" : "50",
+      "_01_20_26_R_WorkLoadSum" : "8" 
+    },
+    {
+      "Code" : "R",
+      "Name" : "Res R",
+      "_01_19_26_DurSum" : "8",
+      "_01_19_26_WorkLoadSum" : "8",
+      "_01_19_26_VolSum" : "50",
+      "_01_19_26_R_WorkLoadSum" : "8",
+      "_01_20_26_DurSum" : "8",
+      "_01_20_26_WorkLoadSum" : "8",
+      "_01_20_26_VolSum" : "50",
+      "_01_20_26_R_WorkLoadSum" : "8" 
+    } 
+  ] 
+}

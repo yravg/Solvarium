@@ -1,0 +1,2 @@
+Code	Name	Type	ShortName	f_OutputFormNum	Folder	Notes	Cost	f_pln_Supply	f_pln_Consum	f_pln_Total	ByFormula	Formula	Discount	f_Capital	f_act_Supply	f_act_Consum	f_act_Total	f_sum_Supply	f_sum_Consum	f_sum_Total	NotRecalc	f_CalcAct	f_CalcOvertime	Width	f_UseInSched	f_UseInAggregate	f_DoMC	f_UseInRisk	f_Probability	f_UseInCompare	f_Periods	f_CompStatus	f_CompStatusCompared	f_RowColor	f_FontColor	f_UniId	CostCur
+Cost	Cost						1				No										Yes	No	Yes		No	No	No	No		No	No					33	1

@@ -9,7 +9,7 @@ import { readTsvSet } from './spiderTsv.js';
 import { analyze } from './importWizard.js';
 import { copyPhaseAsProject, updatePhaseByProject, insertProjectAsPhase } from './phaseOps.js';
 import * as DS from './docSheets.js';
-import { applyBook } from './refBooks.js';
+import { applyBook, nextVersion } from './refBooks.js';
 import { entryOf } from './cmdRegistry.js'; // import cycle: only called at run time
 
 export { CATALOGUE_SIZE };
@@ -30,7 +30,7 @@ PROJCREATEPAYMENTPHASE: ['F73', 'Script session; screen: Payment schedule genera
   PROJCOMPAREPROJ: ['gantt', 'Compare with another version of this project only', 'stub'],
   PROJMSPXMLEXPORT: ['F12', 'Export > MS Project XML', 'implemented'], PROJFILEEXPORT: ['F12', 'Export > Spider tables', 'implemented'], PROJJSONEXPORT: ['F12', 'Export > JSON', 'implemented'],
   PROJTABEXCELEXPORT: ['F12', 'Export > Excel (a table)', 'implemented'], PROJTABHTMLEXPORT: ['F12', 'Export > HTML (a table)', 'implemented'], PROJTABJSONEXPORT: ['F12', 'Export > JSON (a table)', 'implemented'],
-  PROJTABTEXTEXPORT: ['F12', 'Export > CSV (a table)', 'implemented'], PROJTABFILEEXPORT: ['F12', 'Export > CSV (a table)', 'stub'], PROJSETP3EEXPORT: ['F12', 'Export > XER options', 'stub'],
+  PROJTABTEXTEXPORT: ['F12', 'Export > CSV (a table)', 'implemented'], PROJTABFILEEXPORT: ['F12', 'Export > CSV (a table)', 'implemented'], PROJSETP3EEXPORT: ['F12', 'Export > XER options', 'stub'],
   CREATEPROJFILE: ['F13', 'Import > Spider tables', 'implemented'], CREATEPROJJSON: ['F16', 'Import wizard', 'implemented'], CREATEPROJMSPXML: ['F16', 'Import wizard', 'implemented'], CREATEPROJPRMXER: ['F16', 'Import wizard', 'implemented'],
   SETFILEEXPIMP: ['F13', 'Spider tables: delimiter, encoding, date order', 'implemented'],
   PROJTABHIDECOLUMNS: ['gantt', 'Gantt column chooser (the Gantt table only)', 'stub'], PROJTABSHOWCOLUMNS: ['gantt', 'Gantt column chooser (the Gantt table only)', 'stub'], PROJTABSORT: ['gantt', 'Gantt header sort (the Gantt table only)', 'stub'],
@@ -46,11 +46,11 @@ PROJCREATEPAYMENTPHASE: ['F73', 'Script session; screen: Payment schedule genera
   DOCDELETEOBJECTSALL: ['F70', 'Document sheet', 'implemented'], DOCDELETEOBJECTSFILTERED: ['F70', 'Document sheet', 'implemented'],
   DOCEXCELEXPORT: ['F70', 'Document sheet > Export', 'implemented'], DOCHTMLEXPORT: ['F70', 'Document sheet > Export', 'implemented'], DOCJSONEXPORT: ['F70', 'Document sheet > Export', 'implemented'], DOCTEXTEXPORT: ['F70', 'Document sheet > Export', 'implemented'], DOCFILEEXPORT: ['F70', 'Document sheet > Export', 'implemented'],
   DOCSAVE: ['F70', 'Documents are saved with the project', 'implemented'], DOCSAVEAS: ['F70', 'Document sheet', 'implemented'], DOCSETPROP: ['F70', 'Document sheet', 'implemented'], DOCSHOW: ['F70', 'Document sheet', 'implemented'], DOCCLOSE: ['F70', 'Document sheet', 'implemented'],
-  PROJAPPLYREF: ['F70', 'Reference book result (this window)', 'implemented'], PROJAPPLYREFALL: ['F70', 'Reference book result (this window)', 'stub'],
+  PROJAPPLYREF: ['F70', 'Reference book result (this window)', 'implemented'], PROJAPPLYREFALL: ['F70', 'Reference book result (this window)', 'implemented'], PROJUPDATEREF: ['F70', 'Reference book > Update version', 'implemented'],
 };
-const RUNNABLE = new Set(['PROJCOPYPHASEASPROJ', 'PROJUPDATEPHASEBYPROJ', 'PROJINSPROJASPHASE', 'SETCOPYPROJ', 'PROJMSPXMLEXPORT', 'PROJFILEEXPORT', 'PROJJSONEXPORT', 'PROJTABEXCELEXPORT', 'PROJTABHTMLEXPORT', 'PROJTABJSONEXPORT', 'PROJTABTEXTEXPORT', 'CREATEPROJFILE', 'CREATEPROJJSON', 'CREATEPROJMSPXML', 'CREATEPROJPRMXER', 'SETFILEEXPIMP',
+const RUNNABLE = new Set(['PROJCOPYPHASEASPROJ', 'PROJUPDATEPHASEBYPROJ', 'PROJINSPROJASPHASE', 'SETCOPYPROJ', 'PROJMSPXMLEXPORT', 'PROJFILEEXPORT', 'PROJJSONEXPORT', 'PROJTABEXCELEXPORT', 'PROJTABHTMLEXPORT', 'PROJTABJSONEXPORT', 'PROJTABTEXTEXPORT', 'PROJTABFILEEXPORT', 'CREATEPROJFILE', 'CREATEPROJJSON', 'CREATEPROJMSPXML', 'CREATEPROJPRMXER', 'SETFILEEXPIMP',
   'CREATEDOCNEW', 'CREATEDOCTEXT', 'CREATEDOCJSON', 'DELETEDOC', 'DOCADDFIELD', 'DOCDELFIELD', 'DOCSETKEYFIELD', 'DOCAPPLYFILTERVALUES', 'DOCCLEARFILTER', 'DOCINVERTFILTER', 'DOCRUNFORMULA', 'DOCCOMPAREDOC', 'DOCDELCOMPARE', 'DOCMERGEDOC', 'DOCAPPLYCURRPROJTAB', 'DOCAPPLYPROJTAB', 'DOCHIDECOLUMNS', 'DOCSHOWCOLUMNS', 'DOCCLEARCOLUMNS',
-  'DOCDELETEOBJECTSALL', 'DOCDELETEOBJECTSFILTERED', 'DOCEXCELEXPORT', 'DOCHTMLEXPORT', 'DOCJSONEXPORT', 'DOCTEXTEXPORT', 'DOCFILEEXPORT', 'DOCSAVEAS', 'DOCSETPROP', 'PROJAPPLYREF', 'PROJTABDOCCOPY']);
+  'DOCDELETEOBJECTSALL', 'DOCDELETEOBJECTSFILTERED', 'DOCEXCELEXPORT', 'DOCHTMLEXPORT', 'DOCJSONEXPORT', 'DOCTEXTEXPORT', 'DOCFILEEXPORT', 'DOCSAVEAS', 'DOCSETPROP', 'PROJAPPLYREF', 'PROJAPPLYREFALL', 'PROJUPDATEREF', 'PROJTABDOCCOPY']);
 
 for (const n of ['DOCSHOW', 'DOCCLOSE', 'DOCSAVE', 'DOCAPPLYCURRPROJ', 'DOCAPPLYPROJ', 'DOCSETMERGE', 'DOCSETCOMPARE', 'DOCSETCOMPAREFIELD', 'DOCSETCOMPAREFIELDALL', 'DOCSETCONNECTINGFIELDS', 'DOCCLEARCONNECTINGFIELDS', 'DOCSETTRANSFERFIELDS',
   'DOCCLEARTRANSFERFIELDS', 'DOCFIELDSETPROP', 'DOCADDROWSDOC', 'DOCADDCOLUMNDOC', 'DOCAPPLYDOC']) RUNNABLE.add(n);
@@ -91,7 +91,7 @@ const RUN = {
   PROJMSPXMLEXPORT: (a, c) => withName(fileOut(buildExport(c, 'msp', {})), a[0]),
   PROJFILEEXPORT: (a, c) => fileOut(buildExport(c, 'tsv', { ...(c.state && c.state.fileOptions || {}), prefix: a[0] != null ? a[0] : undefined })),
   PROJJSONEXPORT: (a, c) => withName(fileOut(buildExport(c, 'json', {})), a[0]),
-  PROJTABEXCELEXPORT: (a, c) => tableExp('xlsx')(a, c), PROJTABHTMLEXPORT: (a, c) => tableExp('html')(a, c), PROJTABJSONEXPORT: (a, c) => tableExp('json')(a, c), PROJTABTEXTEXPORT: (a, c) => tableExp('csv')(a, c),
+  PROJTABEXCELEXPORT: (a, c) => tableExp('xlsx')(a, c), PROJTABHTMLEXPORT: (a, c) => tableExp('html')(a, c), PROJTABJSONEXPORT: (a, c) => tableExp('json')(a, c), PROJTABTEXTEXPORT: (a, c) => tableExp('csv')(a, c), PROJTABFILEEXPORT: (a, c) => tableExp('csv')(a, c),
   SETFILEEXPIMP: (a, c) => { const o = kv(a), s = state(c); s.fileOptions = { ...s.fileOptions, ...(o.TEXT ? { dir: o.TEXT, delimiter: '\t' } : {}), ...(o.DELIMITER ? { delimiter: o.DELIMITER === 'TAB' ? '\t' : o.DELIMITER } : {}), ...(o.DATEORDER ? { dateOrder: o.DATEORDER } : {}) }; return { ok: true, options: s.fileOptions }; },
   CREATEPROJFILE: (a, c) => { const files = c.readDir ? c.readDir(state(c).fileOptions.dir) : c.files; if (!files || !files.length) return { ok: false, error: 'no table files: SETFILEEXPIMP(TEXT: dir) first' }; const r = readTsvSet(files, { dateOrder: state(c).fileOptions.dateOrder }); return r.ok ? { ok: true, project: r.project, summary: r.summary } : { ok: false, error: r.error }; },
   CREATEPROJJSON: (a, c) => readOne(a[0], c), CREATEPROJMSPXML: (a, c) => readOne(a[0], c), CREATEPROJPRMXER: (a, c) => readOne(a[0], c),
@@ -121,6 +121,19 @@ const RUN = {
   },
   DOCAPPLYCURRPROJTAB: (a, c) => applyDoc(a[0], c), DOCAPPLYPROJTAB: (a, c) => applyDoc(a[3] || 'ACTIVITIES', c),
   PROJAPPLYREF: (a, c) => { const book = state(c).books[a[0]]; if (!book) return { ok: false, error: 'no reference book ' + a[0] + ' (load it in the Reference book panel)' }; const r = applyBook(c.project, book); return r.problems.length ? { ok: false, error: 'plan gate failed: ' + r.problems.join('; ') } : { ok: true, project: r.project, changes: r.changes, hash: r.hash }; },
+  // ASSUMED: "all" = every book loaded in the session, in the order loaded, each on what the previous left; the plan gate of any book stops the run and applies nothing
+  PROJAPPLYREFALL: (a, c) => {
+    const codes = Object.keys(state(c).books); if (!codes.length) return { ok: false, error: 'no reference book is loaded' };
+    let project = c.project, changes = [], hash = null;
+    for (const k of codes) { const r = RUN.PROJAPPLYREF([k], { ...c, project }); if (!r.ok) return { ok: false, error: 'book ' + k + ': ' + r.error }; project = r.project; changes = changes.concat(r.changes); hash = hash ? [hash[0], r.hash[1]] : r.hash; }
+    return { ok: true, project, changes, hash };
+  },
+  // ASSUMED: "update version number" = the next version label of refBooks.nextVersion, as the Reference book panel does
+  PROJUPDATEREF: (a, c) => {
+    const s = state(c), bad = a.find(k => !s.books[k]); if (bad !== undefined) return { ok: false, error: 'no reference book ' + bad };
+    for (const k of a) s.books[k] = { ...s.books[k], version: nextVersion(s.books[k].version) };
+    return { ok: true };
+  },
 };
 // ---------------------------------------------------------------- regA: the document commands that carry options, and the rest of the F70 document family
 const up = (x) => String(x).trim().toUpperCase();

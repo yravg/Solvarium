@@ -13,7 +13,7 @@ export const FAST = [
   'test:compare-objects', 'test:portfolio-shared', 'test:portfolio-activity', 'test:spider-noleak', 'test:spider-progress', 'test:sch002', 'test:sch003', 'test:dgrid', 'test:sch005-013-007', 'test:spider-varload',
   'test:hammock-min', 'test:teams-level', 'test:spider-interrupt', 'test:satellite', 'test:probe-realexp', 'test:probe-cpmA', 'test:probe-cpmB', 'test:probe-rscB', 'test:probe-mode',
   'test:probe-matcost', 'test:probe-v26', 'test:rcs-relprio', 'test:npv-irr', 'test:funding-cashflow', 'test:adjust-mostlikely', 'test:table-generic', 'test:parity-structs', 'test:parity-structs-props',
-  'test:cost-tables', 'test:res-periods', 'test:lob-balance', 'test:gantt-lowerpanes', 'test:window-commands', 'test:script-cmds', 'test:cmd-rega', 'test:rpt-parity', 'test:risk-parity', 'test:finmile',
+  'test:cost-tables', 'test:res-periods', 'test:lob-balance', 'test:gantt-lowerpanes', 'test:window-commands', 'test:script-cmds', 'test:cmd-rega', 'test:cmd-regb', 'test:rpt-parity', 'test:risk-parity', 'test:finmile',
   'test:p2-scenarios', 'test:export-raster', 'test:cpm-incr-prop',
   'test:ci-suites', 'test:dead', 'test:ids', 'test:safe',
 ];
