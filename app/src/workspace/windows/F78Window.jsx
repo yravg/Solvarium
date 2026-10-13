@@ -74,10 +74,10 @@ export default function F78Window({ api }) {
       <div className="c6-body">
         {failed.map(m => <Err key={m.id} text={t('ws.exp.failed', { name: m.name, error: m.error })} testid={'f78-failed-' + m.id} />)}
         {view.empty ? <p className="c6-note" data-testid="f78-no-data">{t('ws.exp.no_data')}</p> : <>
-          <div className="c6-scroll"><table className="c6-tbl fixed" style={{ minWidth: 230 + (view.members.length + 2) * 100 }} aria-label={t('ws.exp.matrix')} data-testid="f78-table">
+          <div className="c6-scroll" style={{ flexShrink: 0 }}><table className="c6-tbl fixed" style={{ minWidth: 230 + (view.members.length + 2) * 100 }} aria-label={t('ws.exp.matrix')} data-testid="f78-table">
             <colgroup><col style={{ width: 230 }} />{view.members.map(m => <col key={m.id} style={{ width: 100 }} />)}<col style={{ width: 100 }} /><col style={{ width: 70 }} /></colgroup>
             <thead><tr><th scope="col">{t('ws.exp.col_centre')}</th>
-              {view.members.map(m => <th key={m.id} className="n" scope="col" data-testid={'f78-col-' + m.id}>{m.name}<br /><span className="ph">{m.status === 'failed' ? t('ws.exp.not_read') : m.hasDd ? '' : t('ws.exp.no_dd')}</span></th>)}
+              {view.members.map(m => <th key={m.id} className="n" scope="col" style={{ whiteSpace: 'normal' }} data-testid={'f78-col-' + m.id}>{m.name}<br /><span className="ph">{m.status === 'failed' ? t('ws.exp.not_read') : m.hasDd ? '' : t('ws.exp.no_dd')}</span></th>)}
               <th className="n" scope="col">{t('ws.exp.col_portfolio')}</th><th className="n" scope="col">{t('ws.exp.col_share')} %</th></tr></thead>
             <tbody>
               {view.rows.map(w => {
