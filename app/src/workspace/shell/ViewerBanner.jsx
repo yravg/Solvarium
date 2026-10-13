@@ -26,10 +26,23 @@ export default function ViewerBanner() {
   );
 }
 
-/** W-58: the edition's read-only note (Free Viewer, or a project over the Free cap); nothing under the default edition */
+/** W-58: the edition's read-only note (Free Viewer, or a project over the Free cap); nothing under the default edition. E-03: over the cap it offers Delete to fit and Change edition */
+const CapFitDialog = React.lazy(() => import('./CapFitDialog.jsx'));
 export function EditionBanner({ app }) {
-  let text = null;
-  try { text = bannerText(readEdition(globalThis.localStorage), app && app.project); } catch { text = null; }
+  const [fit, setFit] = React.useState(false);
+  let text = null, over = false;
+  try { const rec = readEdition(globalThis.localStorage); text = bannerText(rec, app && app.project); over = !!text && rec.edition !== 'viewer'; } catch { text = null; }
   if (!text) return null;
-  return <div role="status" data-testid="edition-banner" style={{ margin: '8px 0 0', padding: '7px 14px', borderRadius: 12, background: '#F6E7C1', color: '#3B2E0B', border: '1px solid #D9BC6E', fontSize: 12.5 }}>{text}</div>;
+  return (
+    <div role="status" data-testid="edition-banner" style={{ margin: '8px 0 0', padding: '7px 14px', borderRadius: 12, background: '#F6E7C1', color: '#3B2E0B', border: '1px solid #D9BC6E', fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <span style={{ flex: 1, minWidth: 200 }}>{text}</span>
+      {over && app.wsOpen ? (
+        <React.Fragment>
+          <button type="button" className="btn sm primary" data-testid="edition-banner-fit" onClick={() => setFit(true)}>{tr('ws.cap.fit_btn')}</button>
+          <button type="button" className="btn sm" data-testid="edition-banner-change" onClick={() => app.wsOpen('F37')}>{tr('ws.cap.edition')}</button>
+        </React.Fragment>
+      ) : null}
+      {fit ? <React.Suspense fallback={null}><CapFitDialog app={app} onClose={() => setFit(false)} /></React.Suspense> : null}
+    </div>
+  );
 }

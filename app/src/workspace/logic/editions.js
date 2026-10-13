@@ -50,6 +50,12 @@ export function featureOn(rec, flag) {
   return col == null || !row ? true : !!row.flags[col];
 }
 
+const PAID_ORDER = ['lite', 'standard', 'pro'];
+/** E-01: the paid editions that include a flag, lowest first (['pro'] for optimisation) */
+export const includedIn = (flag) => PAID_ORDER.filter(e => featureOn({ edition: e }, flag));
+/** the flags an edition leaves locked, in matrix order (E-02 "These stay locked: ...") */
+export const lockedFlags = (edition) => EDITION_MATRIX.map(r => r.id).filter(f => !featureOn({ edition }, f));
+
 /**
  * W-58 window gating: which F37 matrix flag each window needs. ASSUMED mapping (the matrix names capabilities, not windows): crews = F51; risk = F43 analyse, F60 scenarios,
  * F63 targets / buffers / trends, F66 Monte Carlo; portfolio = F75 and the F67 measurement round (group work); web_api = F65 publish / web viewer and F30 CLI / API console;
@@ -63,6 +69,17 @@ export function editionBlock(rec, featureId) {
 }
 // registry.canOpen asks this for every menu / ribbon / launcher / palette entry and for the open itself; the edition is read per call, so a change in F37 applies at once
 setEditionGate((f) => (FEATURE_FLAG[f.id] ? editionBlock(readEdition(ls()), f.id) : null)); // an unmapped window never reads the storage
+
+/**
+ * E-01: what a locked entry shows: null when the window is available, else { flag, tag, inc } (tag = the lowest edition that has it, the word on the button)
+ * and `tip`, the sentence read on hover and focus. The entry stays focusable (aria-disabled, not removed) and Enter opens the locked screen.
+ */
+export function lockOf(featureId, name, rec = readEdition(ls())) {
+  const flag = FEATURE_FLAG[featureId];
+  if (!flag || featureOn(rec, flag)) return null;
+  const inc = includedIn(flag), tag = tr('ws.ed.tag_' + (inc[0] || 'pro'));
+  return { flag, tag, inc, tip: tr('ws.ed.lock_tip', { f: name, ed: tr('ws.ed.tag_' + rec.edition), inc: inc.map(e => tr('ws.ed.tag_' + e)).join(', ') }) };
+}
 
 const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(key => [key, x[key]])) : x));
 const without = (o, keys) => { const c = { ...o }; for (const k of keys) delete c[k]; return c; };

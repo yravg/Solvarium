@@ -7,7 +7,7 @@
 // one menuBar.js entry -> one menu row (a `sep` entry starts a new block: drawn as a rule above it)
 const row = (it, pick, tid) => ({
   type: 'item', key: it.key, label: it.label, hint: it.hint || '', on: !!it.on, sep: !!it.sep,
-  disabled: !!it.disabled, reason: it.reason || '', testid: tid + it.key, run: () => pick(it), ...(it.badge ? { badge: it.badge } : {}),
+  disabled: !!it.disabled, locked: it.locked || '', reason: it.reason || '', testid: tid + it.key, run: () => pick(it), ...(it.badge ? { badge: it.badge } : {}),
   ...(it.sub ? { sub: it.sub.map(x => row(x, pick, tid)), subTestid: 'bar-sub-' + it.key } : {}), // a submenu entry (Risk, Action > Script)
 });
 

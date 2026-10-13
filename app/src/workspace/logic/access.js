@@ -12,7 +12,7 @@
 //   user groups (COL-002)                     org.groups = [{ id: 'g:<name>', name, members: [user id] }]; a grant whose `user` is a group id applies to every member, a grant
 //                                             of the person beats a group grant of the same node and field group. setGroup(org, { id, name, members }, by) is the admin action.
 //   canApprove(org, userId, node)             an approver or an admin who can see the node: the approver reads, never writes, and signs off
-//   setGrant / clearGrant / invite / acceptInvite / revokeInvite / setRole   admin actions, each leaves one audit row
+//   setGrant / clearGrant / invite / acceptInvite / revokeInvite / setRole / setUserPass   admin actions, each leaves one audit row
 //   previewNotification / sendNotifications   recipients without e-mail listed and skipped; sending needs the confirmation; one audit row per mail
 //   setChat / postMessage / visibleThreads    chat threads: off by default, they follow the access rights
 //   securityCard(org)                         what protects the data, checked against the organisation's own settings
@@ -295,6 +295,14 @@ export function setUserField(org, userId, patch, by, now = Date.now()) {
   const detail = Object.keys(next).map(k => (k === 'folder' ? 'folder: ' + (next.folder || '(none)') : k)).join(', ');
   return { ok: true, org: withAudit(org, { users: org.users.map(x => (x.id === u.id ? { ...x, ...next } : x)) }, rowOf(org, by, 'user-field', u.id, detail, now)) };
 }
+/** E-05 sign-in passphrase: `rec` is the salted hash record of logic/loginGate.js makePass (never the passphrase), null clears it. Admin only; the audit row names the user, never a secret. */
+export function setUserPass(org, userId, rec, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin sets a passphrase');
+  const u = userOf(org, userId); if (!u) return { ok: false, status: 404, error: 'no such user' };
+  if (rec != null && !(typeof rec.s === 'string' && typeof rec.h === 'string' && Number.isInteger(rec.i) && rec.i > 0)) return { ok: false, status: 400, error: 'not a passphrase record' };
+  const users = org.users.map(x => { if (x.id !== u.id) return x; const { pass, ...rest } = x; return rec ? { ...rest, pass: rec } : rest; }); // eslint-disable-line no-unused-vars
+  return { ok: true, org: withAudit(org, { users }, rowOf(org, by, rec ? 'passphrase-set' : 'passphrase-clear', u.id, '', now)) };
+}
 // ---------------------------------------------------------------- areas, distribution and consolidation (GRP-002), stored data and previews only
 // The app has no mail transport: nothing here sends or merges. distributionPreview / consolidationPreview say what WOULD go to or come back from each user, recordDistribution stores
 // the stamps once you did it yourself. Rules are stated in test-ws-c11.mjs. Addresses appear only in the preview rows (the window shows them to the admin), never in the log or audit.
@@ -375,6 +383,15 @@ export function recordDistribution(org, kind, ids, project, by, now = Date.now()
   if (!list.length || list.some(id => !ok.has(id))) return { ok: false, status: 400, error: 'only users the preview would ' + (kind === 'sent' ? 'send to' : 'receive from') + ' can be recorded' };
   const at = stampOf(now), key = kind === 'sent' ? 'lastSent' : 'lastReceived';
   return { ok: true, org: withAudit(org, { users: org.users.map(u => (list.includes(u.id) ? { ...u, [key]: at } : u)), distributions: [...(org.distributions || []), { at, kind, users: list, by }] }, rowOf(org, by, 'distribution', kind, list.length + ' user(s)', now)) };
+}
+
+/** E-06: after an Admin merged the returned files into the plan: stamp lastReceived of the users whose file was used and keep one log row. A user who is not in the organisation is refused. */
+export function recordMerge(org, ids, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin merges returned files');
+  const list = [...new Set(ids || [])];
+  if (!list.length || list.some(id => !org.users.some(u => u.id === id))) return { ok: false, status: 400, error: 'a merge names users of this organisation' };
+  const at = stampOf(now);
+  return { ok: true, org: withAudit(org, { users: org.users.map(u => (list.includes(u.id) ? { ...u, lastReceived: at } : u)), distributions: [...(org.distributions || []), { at, kind: 'received', users: list, by }] }, rowOf(org, by, 'merge', 'received', list.length + ' file(s)', now)) };
 }
 
 /** a user sees the threads of the nodes where they can read the notes */
