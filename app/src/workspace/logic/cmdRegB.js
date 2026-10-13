@@ -37,30 +37,49 @@ export function regBHandlers(a) {
   };
   // the day-grid shape of the plan on screen: the CPM, or the Spider levelled plan (S / F / pieces); ASSUMED: an AIRL plan reports its own S / F when it has them
   const planGrid = (P) => { const pl = S.plan; if (pl.kind === 'rsc' && pl.run) return levelledForApp(P, pl.run, { day0: Date.parse(P.startDate + 'T00:00:00Z') }); if (pl.kind === 'airl' && pl.res && pl.res.S) return pl.res; return a.planCpm(); };
-  const makeSpend = (st) => {
-    const P = cur(), code = String(st.pos[0] || ''), d = sp();
-    const s = structureList(P).find(x => x.code === code);
-    if (!s) fail('no structure "' + code + '" (have: ' + structureList(P).map(x => x.code).join(', ') + ')');
+  // the table of the report becomes the current document; ASSUMED layouts of the row sets other than WBS (the engine under them is the one checked against MAT01):
+  // a structure (WBS, OBS): its groups, each followed by its activities and their assignments; PHASE: the chosen groups of a structure; OPER: the chosen activities;
+  // RES: the chosen resources, each over every activity that needs it
+  const resName = (P, r) => ((P.resources || []).find(y => y.id === r) || {}).name || r;
+  const actRows = (P, x) => [{ code: x.id, name: x.name, acts: [x.id], leaf: true }, ...Object.keys(x.req || {}).filter(k => x.req[k] > 0).map(r => ({ code: r, name: resName(P, r), acts: [x.id], res: r }))];
+  const spend = (P, cpm, layout, docCode) => {
+    const r = spendReport(P, cpm, sp(), layout);
+    if (!r.ok) fail(r.error);
+    const doc = putDoc(S, { title: 'General report ' + docCode, cols: r.cols, rows: r.rows }, 'SPENDREP_' + docCode, 'CODE');
+    return { warnings: r.warnings, notes: [r.rows.length + ' rows, ' + (r.cols.length - 2) + ' columns, document ' + doc.code], report: { rows: r.rows.length, columns: r.cols.length, document: doc.code } };
+  };
+  // kind: 'WBS' (any structure, as the first version did), 'OBS' (type must fit), 'PHASE' (group codes, then the structure)
+  const makeSpend = (kind) => (st) => {
+    const P = cur(), pos = st.pos.map(String), d = sp(), strCode = kind === 'PHASE' ? pos[pos.length - 1] : pos[0];
+    if (kind === 'PHASE' && pos.length < 2) fail(st.name + ' needs at least one group code and the structure code');
+    const s = structureList(P).find(x => x.code === strCode);
+    if (!s) fail('no structure "' + strCode + '" (have: ' + structureList(P).map(x => x.code).join(', ') + ')');
+    if (kind === 'OBS' && s.type !== 'OBS') fail('structure ' + strCode + ' is a ' + s.type + ', not OBS');
     if (!S.plan) a.calcSched([]);
     const cpm = planGrid(P), tree = treeOf(P, s, makeCtx(P, cpm, P.startDate)), byId = new Map(P.activities.map(x => [x.id, x])), layout = [];
     // ASSUMED: a node of the main WBS of an imported Spider file keeps the Spider code of the wbsCont row with its name (the outline code '1' is ours)
     const spiderCode = (n) => { const row = s.kind === 'main' && P.spiderSource && (P.spiderSource.wbsCont || []).find(r => String(r.Name) === n.name); return row ? String(row.Code) : n.code; };
-    const resName = (r) => ((P.resources || []).find(y => y.id === r) || {}).name || r;
     const walk = (n) => {
       layout.push({ code: spiderCode(n), name: n.name, acts: n.all });
-      for (const id of n.acts) {
-        const x = byId.get(id); layout.push({ code: x.id, name: x.name, acts: [id], leaf: true });
-        for (const r of Object.keys(x.req || {}).filter(k => x.req[k] > 0)) layout.push({ code: r, name: resName(r), acts: [id], res: r });
-      }
+      for (const id of n.acts) layout.push(...actRows(P, byId.get(id)));
       for (const c of n.children) walk(tree.byCode.get(c));
     };
-    for (const n of tree.nodes.filter(x => !x.parent)) walk(n);
-    const r = spendReport(P, cpm, d, layout);
-    if (!r.ok) fail(r.error);
-    const doc = putDoc(S, { title: 'General report ' + code, cols: r.cols, rows: r.rows }, 'SPENDREP_' + code, 'CODE');
-    return { warnings: r.warnings, notes: [r.rows.length + ' rows, ' + (r.cols.length - 2) + ' columns, document ' + doc.code], report: { rows: r.rows.length, columns: r.cols.length, document: doc.code } };
+    if (kind === 'PHASE') pos.slice(0, -1).forEach(c => walk(tree.byCode.get(c) || fail('no group ' + c + ' in structure ' + strCode)));
+    else for (const n of tree.nodes.filter(x => !x.parent)) walk(n);
+    return spend(P, cpm, layout, strCode + (kind === 'PHASE' ? '_PHASE' : ''));
   };
-  return {
+  const makeOper = (st) => {
+    const P = cur(), ids = st.pos.map(String); if (!ids.length) fail(st.name + ' needs at least one activity code');
+    if (!S.plan) a.calcSched([]);
+    return spend(P, planGrid(P), ids.flatMap(id => actRows(P, P.activities.find(x => x.id === id) || fail('no activity ' + id))), 'OPER');
+  };
+  const makeRes = (st) => {
+    const P = cur(), ids = st.pos.map(String); if (!ids.length) fail(st.name + ' needs at least one resource code');
+    if (!S.plan) a.calcSched([]);
+    const rows = ids.map(r => { const x = (P.resources || []).find(y => y.id === r) || fail('no resource ' + r); return { code: r, name: x.name || r, acts: P.activities.filter(y => (y.req || {})[r] > 0).map(y => y.id), res: r }; });
+    return spend(P, planGrid(P), rows, 'RES');
+  };
+  const h = {
     ...sessionHandlers(a),
     ...structHandlers(a),
     PROJSETSPENDREPRESET: () => { S.spend = fresh(); return {}; },
@@ -75,6 +94,15 @@ export function regBHandlers(a) {
     PROJSETSPENDREPRESALL: (st) => { const f = field(st.pos[0] || 'WorkLoadSum'); sp().res = Object.fromEntries(resIds().map(r => [r, [f]])); return {}; },
     PROJSETSPENDREPRESCOMMON: (st) => { const [r] = known([String(st.pos[0] || '')], 'resource', resIds()), d = sp(); d.res[r] = [...new Set([...(d.res[r] || []), field(st.pos[1])])]; return {}; },
     PROJSETSPENDREPRES: (st) => { const d = sp(); for (const r of known(codes(st), 'resource', resIds())) d.res[r] = [...new Set([...(d.res[r] || []), 'WorkLoadSum'])]; return {}; },
-    PROJMAKESPENDREPWBS: makeSpend,
+    PROJMAKESPENDREPWBS: makeSpend('WBS'), PROJMAKESPENDREPOBS: makeSpend('OBS'), PROJMAKESPENDREPPHASE: makeSpend('PHASE'), PROJMAKESPENDREPOPER: makeOper, PROJMAKESPENDREPRES: makeRes,
   };
+  // ASSUMED: PROJSETSPENDREPPAR (RES : r, MAT : m, COST : c, COMMON : f) is the keyed form of the single commands above (the PRD list of its values is cut off);
+  // the other keys (RESCENT, MATCENT, MATSET, COSTCENT, TYPE, CALEN, USERFIELD, BASELINE, CREDIT, PERC, ALAP) have no counterpart in the report and are named in a warning
+  const PAR = { RES: 'PROJSETSPENDREPRES', MAT: 'PROJSETSPENDREPMAT', COST: 'PROJSETSPENDREPCOST', COMMON: 'PROJSETSPENDREPCOMMON' };
+  h.PROJSETSPENDREPPAR = (st) => {
+    const left = [];
+    for (const [k, v] of Object.entries(st.opts)) { if (PAR[k]) h[PAR[k]]({ ...st, pos: [v], opts: {} }); else left.push(k); }
+    return left.length ? { warnings: ['not applied by the report: ' + left.join(', ')] } : {};
+  };
+  return h;
 }

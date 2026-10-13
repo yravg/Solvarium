@@ -42,4 +42,10 @@ Object.assign(REGB_BOUND, {
   PROJMOVEGROUPSLEVELLOWER: ['implemented', 'ASSUMED: the groups become children of the destination group (main WBS paths follow, codes are kept)'],
   PROJSTRUCTCREATECODES: ['implemented', 'ASSUMED: a structure by fields (F21) with the given code, name, type and field codes; the source structure only has to exist, delimiter / sort / filter are the window defaults'],
   PROJSTRUCTUPDATECODES: ['implemented', 'ASSUMED: replaces the field list of a structure by fields; an empty list changes nothing (the tree is built from the data on every read)'],
+  PROJMAKESPENDREPOBS: ['implemented', 'ASSUMED layout: as the WBS report over an OBS (nodes, their activities and assignments); the numbers come from the engine checked on MAT01 for the WBS report'],
+  PROJMAKESPENDREPPHASE: ['implemented', 'ASSUMED layout: the chosen groups of a structure, each with its sub-groups, activities and assignments'],
+  PROJMAKESPENDREPOPER: ['implemented', 'ASSUMED layout: a row per chosen activity followed by its assignments'],
+  PROJMAKESPENDREPRES: ['implemented', 'ASSUMED layout: a row per chosen resource over every activity that needs it; volume is the sum over those activities'],
+  PROJSETSPENDREPPAR: ['implemented', 'ASSUMED: RES, MAT, COST and COMMON act as the single SET commands; the other keys are named in a warning'],
+  PROJIMPORTFACT: ['implemented', 'ASSUMED: merges the performance archive (F34) of the other version: periods (start, finish) the open project lacks are added with new ids, the ones it has are kept'],
 });
