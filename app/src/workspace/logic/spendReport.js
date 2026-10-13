@@ -7,7 +7,7 @@
 import { makeCtx, hpdOf } from './ctx.js';
 import { costItems, periodGrid, isoOfDay, epochDay } from './reportGrid.js';
 import { occupiedDays } from './loading.js';
-import { volumeOf } from './resModel.js';
+import { volumeOf, readAssignments } from './resModel.js';
 import { normalizeMaterials, consumptionEvents } from './materials.js';
 import { normalizeModel, calcModel } from './costModel.js';
 
@@ -56,10 +56,16 @@ export function spendReport(P, cpm, def, layout) {
     const s = sh.get(a.id), w = (i) => (s ? s.w[i] : 1 / ds.length);
     ds.forEach((d, i) => { add(b.dur, d, a.dur > 0 ? (s ? s.h[i] : hpd) : 0); if (vol) add(b.vol, d, vol.vol * w(i)); });
   }
+  // ASSUMED: a crew / skill row whose members all appear as plain assignment rows of the activity is the expansion Spider's assign table already lists (RSC40 export: WorkLoadSum of the activity = R1 + R2, not + the crew): not counted twice
+  const dup = new Set(), asg = readAssignments(P).rows;
+  for (const r of asg) if (r.members && r.members.length && r.members.every(m => m.res && asg.some(x => x.act === r.act && x.kind === 'res' && x.code === m.res))) dup.add(r.key);
   for (const it of costItems(P, cpm, day0, { measure: 'hours' })) {
+    if (dup.has(it.key)) continue;
     const a = byAct.get(it.act), b = get(it.act), r = resOf(b, it.res), ds = days.get(it.act) || [], vol = volOf(it.act), hpd = a ? hpdOf(ctx, a) : 8;
     const s = sh.get(it.act), w = (i) => (s ? s.w[i] : 1 / ds.length);
-    ds.forEach((d, i) => { add(r.work, d, it.value * w(i)); add(r.dur, d, s ? s.h[i] : hpd); if (vol) add(r.vol, d, vol.vol * w(i)); });
+    // ASSUMED: an assignment with no workload (Load blank / 0) has nothing to split the volume by: it all lands on the last day (RSC09 export, resource row of a 2-day activity: blank, then 100)
+    const volW = (i) => (it.value === 0 ? (i === ds.length - 1 ? 1 : 0) : w(i));
+    ds.forEach((d, i) => { add(r.work, d, it.value * w(i)); add(r.dur, d, s ? s.h[i] : hpd); if (vol) add(r.vol, d, vol.vol * volW(i)); });
   }
   for (const e of consumptionEvents(mm, ctx)) { const code = matCode.get(e.mat); if (code == null || !byAct.has(e.act)) continue; add((get(e.act).mat[code] || (get(e.act).mat[code] = zero())), day0 + e.t, e.qty); }
   for (const ln of model.lines) {
