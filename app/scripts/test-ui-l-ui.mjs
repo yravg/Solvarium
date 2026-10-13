@@ -273,7 +273,7 @@ console.log('L-07 Portfolio page on F18 (the F75 record)');
   await pg.click('[data-testid="tab-port"]');
   ok(await vis(pg, '[data-testid="f18-pf-notin"]'), 'no programme: "not in a portfolio" state');
   ok(await pg.$eval('[data-testid="f18-pf-scope-members"]', e => e.disabled), 'Level together is off with the reason');
-  ok(await pg.isDisabled('[data-testid="f18-pf-base-opt"]') && /Not in Solvarium/.test(await txt(pg, '[data-testid="f18-pf-base"]')), 'baseline comparison: disabled, Not in Solvarium');
+  ok(!(await pg.isDisabled('[data-testid="f18-pf-base-opt"]')) && !(await pg.isChecked('[data-testid="f18-pf-base-opt"]')), 'baseline comparison: enabled and off by default (L-07, finish wave)');
   await ev(pg, async () => {
     const { demoProgramme } = await import('/src/workspace/logic/portfolioDemo.js'), p = demoProgramme();
     window.__wsApi.setExt('F75', { prog: { ...p, members: [...p.members, { id: 'open', name: 'Open project', src: 'open', version: 'Update 1', dataDate: null, start: window.__wsApp.state.startDate, progress: 0, node: null }] } }, 'test');
