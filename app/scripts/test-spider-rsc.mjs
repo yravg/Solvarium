@@ -639,6 +639,30 @@ t('two limits at once: the later of the two jumps wins', () => {
   eq(sf(on, 'C'), '2024-01-08 08:00 > 2024-01-08 17:00', 'C fits the funding of week 1 but the stock of week 1 is only 10: week 2 (50 + 30 <= 100)');
 });
 
+// ---------------------------------------------------------------- 6b. backward levelling (Spider DIRFORW N, probe RSC33 rsc_adv_bwd)
+t('backward levelling: the late dates anchored at the target, the first in the list takes the latest slot, the other goes before it', () => {
+  // Mirror of probe RSC33 (A 3 d, B 2 d, D 1 d; A and B share RX; A -> D, B -> D; data date Mon 2024-01-01, target finish Fri 2024-01-12 17:00; AlapStart ascending).
+  // Hand calculation: D 12 Jan. A (late start Tue 9 Jan, first in the list) takes the latest slot Tue 9 - Thu 11. B shares RX: it goes before A, Fri 5 - Mon 8 Jan.
+  // The resource link is B -> A, the delay reason sits on A (resource RX, 4 days = A.start - B.start), D waits for A (logic). EarlyStart = the backward CPM (A and B Tue 9 Jan).
+  // Every start is its resource-feasible late start: float 0. DRAG = working days from the data date to the project start without the activity: A 7 d (start Wed 10 Jan), B 6 d, D 5 d.
+  const spj = build({ acts: [act('A', 24), act('B', 16), act('D', 8)], links: [link('A', 'D'), link('B', 'D')], over: { ...RX(), assigns: [asg('A', 'RX'), asg('B', 'RX')] } });
+  const o = { backward: true, targetFinish: Date.UTC(2024, 0, 12, 17), field: 'alapStart' };
+  const { get, r, ix, net, model } = level(spj, o);
+  eq(get('A').S + ' > ' + get('A').F, '2024-01-09 08:00 > 2024-01-11 17:00', 'A Tue 9 - Thu 11 Jan');
+  eq(get('B').S + ' > ' + get('B').F, '2024-01-05 08:00 > 2024-01-08 17:00', 'B Fri 5 - Mon 8 Jan, before A');
+  eq(get('D').S + ' > ' + get('D').F, '2024-01-12 08:00 > 2024-01-12 17:00', 'D Fri 12 Jan, ends at the target');
+  eq(JSON.stringify(r.links.map(l => [l.pred, l.succ, l.resource])), '[["B","A","RX"]]', 'generated resource dependency B -> A');
+  ok(get('A').d.kind === 'resource' && get('A').d.resource === 'RX' && get('A').d.delayMs / 86400000 === 4, 'A: resource RX, 4 days');
+  ok(get('B').d.kind !== 'resource', 'B has no resource reason');
+  ok(get('D').d.kind === 'logic' && get('D').d.driver.pred === 'A', 'D: logic, driver A');
+  eq(['A', 'B', 'D'].map(c => iso(r.LS[ix[c]]) === get(c).S && r.TF[ix[c]] === 0).join(), 'true,true,true', 'late start = start, float 0');
+  eq(iso(r.cpm.ES[ix.A]) + ' ' + iso(r.cpm.ES[ix.B]), '2024-01-09 08:00 2024-01-09 08:00', 'EarlyStart from the backward CPM');
+  const d = RSC.rscDrag(net, model, o);
+  eq(d.hours[ix.A] + ' ' + d.hours[ix.B] + ' ' + d.hours[ix.D], '56 48 40', 'RSC drag: working hours from the data date to the project start without the activity');
+  eq(level(spj, { field: 'alapStart' }).get('A').S, '2024-01-01 08:00', 'no backward option: forward levelling as before');
+  ok(RSC.solveSpiderRsc(net, model, { backward: true }).ok === false, 'backward without a target finish is refused');
+});
+
 // ---------------------------------------------------------------- 7. optional fixture gate (the owner's real Spider RSC exports)
 const TOL = 1800000; // 0.5 h
 console.log('fixture gate (AIRL_SPIDER_DIR, keys spider-rsc-*)');
