@@ -510,7 +510,7 @@ function cpmSolve(project, opts, inc) {
     ES[id] = es; EF[id] = efFixed != null ? efFixed : addWork(cal, es, d);
     S[id] = d > 0 ? snapStart(cal, es, d) : es; F[id] = EF[id]; RS[id] = S[id]; REM[id] = d;
   };
-  let fwdMoved = null; // incremental: the ids whose forward values moved
+  let fwdMoved = null, fwdTouched = 0; // incremental: the ids whose forward values moved; how many nodes the dirty set re-solved
   if (!inc) for (const id of order) fwd(id, violations);
   else {
     const vioBy = new Map(); // a node's violations are the ones of its own rule: kept for the nodes not recomputed, replaced for the others
@@ -524,6 +524,7 @@ function cpmSolve(project, opts, inc) {
       if (vio.length) vioBy.set(id, vio); else vioBy.delete(id);
       if (ES[id] !== o0 || EF[id] !== o1 || S[id] !== o2 || F[id] !== o3 || RS[id] !== o4 || REM[id] !== o5) { fwdMoved.add(id); for (const { succ } of inc.succLinks.get(id)) mark(succ); }
     }
+    fwdTouched = queued.size;
     if (vioBy.size) for (const id of order) { const l = vioBy.get(id); if (l) violations.push(...l); }
   }
   if (inc) for (const id of order) if (isLOE(map.get(id))) loes.push(id); // (the spans are placed again below, in the order the full pass finds them)
@@ -617,7 +618,7 @@ function cpmSolve(project, opts, inc) {
     usage, overloads: findOverloads(project, usage, makespan), order: inc && order === inc.st.order ? order.slice() : order,
     dataDate: DD, RS, REM, loeDur, violations,
   };
-  if (inc) Object.defineProperty(res, 'incremental', { value: true }); // (not enumerable: the result is the full solve's, key for key; tests read this to see the dirty-set pass ran)
+  if (inc) { Object.defineProperty(res, 'touched', { value: fwdTouched }); Object.defineProperty(res, 'incremental', { value: true }); } // touched = the status bar's "N of M act touched" (L-12); (not enumerable: the result is the full solve's, key for key; tests read this to see the dirty-set pass ran)
   if (!Object.keys(durOv).length && !opts.direction && !opts.asap && !opts.floor && !opts.placing) {
     CPM_STATE.set(res, { project, acts, map, RLS, makespan0, order: res.order.slice(), succLinks, oos, cstr: allowNeg, unsafe: inc ? false : incUnsafe(acts), intReq: inc ? inc.st.intReq : acts.every(intReqs) });
   }

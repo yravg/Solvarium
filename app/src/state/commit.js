@@ -5,6 +5,7 @@
 // Returns { ok, cpm, project } or { ok: false, error } (then nothing has changed).
 
 import { validateProject, issueText, newIssues } from '../engine/validate.js';
+import { incrementalOf } from '../workspace/logic/calcState.js';
 import { editRefusal } from '../workspace/logic/editions.js'; // W-58: the edition's cap / Free Viewer rule, off unless an edition is chosen
 
 /** Derived fields of the App that every edit drops (a fresh object per call: the caches are mutated in place elsewhere). */
@@ -18,7 +19,8 @@ export const editedView = (s) => ({
 });
 
 // SCH-014: the edit is solved from the schedule on screen (engine.js solveCPMFrom: the dirty set, byte-identical to a full solve), a full solve when the engine has none
-const solveFrom = (E, base, project) => (E.solveCPMFrom && base ? E.solveCPMFrom(base, project) : E.solveCPM(project));
+// L-12: the project's Incremental CPM option (ext.F23.incremental, default on); off = every edit solves in full
+export const solveFrom = (E, base, project) => (E.solveCPMFrom && base && incrementalOf(project) ? E.solveCPMFrom(base, project) : E.solveCPM(project));
 // the validation of a project this path already checked (without the horizon warning, which needs a CPM): the next edit compares with it instead of validating the open project again
 const checked = new WeakMap();
 const validatedBefore = (p) => { let v = checked.get(p); if (!v) { v = validateProject(p); checked.set(p, v); } return v; };
