@@ -1,6 +1,6 @@
 # Spider parity status (PRD sections 3, 4, 6, 9, 17, 20)
 
-Status of every item of `PRD_Spider_Engine_Parity.md` sections 3, 4, 6, 9, 17 and 20, as of the merge of waves 1-3 plus the round 2 fixes (13 Oct 2026, branch `parity/fix-nfr`). The PRD is an untracked file in the main tree (`E:\devSchedule\SchedMate_AIRLSchedulingEngine\PRD_Spider_Engine_Parity.md`) and was written before the waves, so its own status columns are stale. This file does not copy it. Row-level detail is in `docs/prds/spider-project-gap-audit.md` (the source of the IDs below) and the wave notes in `HANDOFF.md`.
+Status of every item of `PRD_Spider_Engine_Parity.md` sections 3, 4, 6, 9, 17 and 20, as of the merge of waves 1-3 plus the round 2 fixes (13 Oct 2026, branch `parity/final2` = parity/final + the eight round 2 fix branches). The PRD is an untracked file in the main tree (`E:\devSchedule\SchedMate_AIRLSchedulingEngine\PRD_Spider_Engine_Parity.md`) and was written before the waves, so its own status columns are stale. This file does not copy it. Row-level detail is in `docs/prds/spider-project-gap-audit.md` (the source of the IDs below) and the wave notes in `HANDOFF.md`.
 
 Status words:
 
@@ -9,21 +9,21 @@ Status words:
 - **partial**: some of the requirement is built; the audit row names what is open.
 - **open**: not built.
 
-Tally of the audit table behind this file: 216 rows, done 119, partial 94, missing 3 (SCH-014, WEB-002, NFR-014). The PRD's own section 20 count (111 / 94 / 8 of 213) is out of date. Of its 8 missing items, 1 is still open (SCH-014), 4 are assumed (RCS-009, RCS-012, RCS-013, RCS-015) and 3 are partial (RCS-004, RCS-014, ACT-005).
+Tally of the audit table behind this file: 216 rows, done 120, partial 93, missing 3 (SCH-014, WEB-002, NFR-014). The PRD's own section 20 count (111 / 94 / 8 of 213) is out of date. Of its 8 missing items, 1 is still open (SCH-014), 4 are assumed (RCS-009, RCS-012, RCS-013, RCS-015) and 3 are partial (RCS-004, RCS-014, ACT-005).
 
 ## 3. CPM engine
 
 | Item | ID | Status | Evidence |
 |---|---|---|---|
 | Forward pass, minute calendars | SCH-001 | closed | `analysis/parity/timeCpm.js`; `test:spider-minute-cpm`, `test:spider-golden`, `test:cpm-minutes` |
-| Backward pass, direction from a target finish, ASAP / ALAP, scope, restore broken dependencies | SCH-002 | partial | fed from F19 on the Spider profile (`test:sch002`, probes MODE02_cpm_bwd, CPM24_target); scope "all" behaves as "same"; the AIRL day-grid path stays forward |
+| Backward pass, direction from a target finish, ASAP / ALAP, scope, restore broken dependencies | SCH-002 | partial | fed from F19 on the Spider profile (`test:sch002`, probes MODE02_cpm_bwd, CPM24_target); scope "all" behaves as "same"; the day-grid solver now also places backward from a target finish and ALAP globally (opt-in `res.placed`, `test:fix-cpm`; backward + alap = alap is ASSUMED) but the app Gantt does not call it; restoreBroken modes all / exceptInProgress map to inProgress / none (ASSUMED, F18 / F19 radios still show two) |
 | NET active, NLT soft, negative float vs NLT | SCH-003 | partial | `test:sch003` (probes CPM20_FNL, CPM48_FNL_pred_chain). Open: type of a float of exactly 0 under a binding NLT, the leveller with a missed NLT, the day grid |
 | Abort and warning rules, report click-through | SCH-007 | partial | `test:sch005-013-007` (productivity-skill abort, material / cost overrun). Not every 6.1 rule; click-through not checked in a browser |
-| Productivity-type durations | SCH-008 | partial | back-calculation for Duration type only partly evidenced |
+| Productivity-type durations | SCH-008 | partial | F04 back-calculation existed; the day grid now warns `workloadOver` for a Duration activity above 100 % workload (`test:fix-cpm`); Spider arithmetic for the rest only partly evidenced |
 | DRAG with a calendar, "without calculating floats" | SCH-005 | partial | option reaches the Spider minute CPM (probe MODE09_cpm_withoutfloat, `test:sch005-013-007`, `test:spider-floats`); day grid ignores it |
 | Interruptible activities | SCH-011 | partial | Spider leveller splits around shortages (`test:spider-interrupt`). Open: skill-pool activities, funding / material shortage interruptions, no real export with an interruption |
 | Reason for delay per activity | SCH-013 | partial | Spider text from the link that holds the start (F19 `fillDelay`, probes CPM01-CPM44, `test:sch005-013-007`); resource and constraint reasons only in the Why trace |
-| Incremental recalculation, 50 ms for 5,000 activities | SCH-014 | open | no incremental kernel. Measured 70-145 ms for the 5,000-activity Spider minute CPM echo (`test:nfr-gates`, gated at the CI budget, `NFR_SLACK` scales it). Owner of the fix: parity/fix-cpm |
+| Incremental recalculation, 50 ms for 5,000 activities | SCH-014 | open | no incremental kernel in the app commit path (commitEdit does a full solveCPM). Spider float set 2x faster (fix-cpm): 5k re-solve about 50-75 ms, 10k full 564 -> 187 ms, gated at 150 ms in `test:cpm-incremental`; fix-nfr measured the 5k echo at 70-145 ms (`test:nfr-gates`, `NFR_SLACK`). The 50 ms PRD target is not met |
 | Adjustable durations, Cancel adjustment | SCH-012 | partial | Spider minute CPM only (F19 Adjust durations); levelling ignores it; Cancel adjustment is ASSUMED |
 | Float set, criticality threshold, hammocks, branches | SCH-004, SCH-006, SCH-009, SCH-010 | closed | `test:spider-floats`, `test:ws-c02` |
 
@@ -33,7 +33,7 @@ Section 3 "Gaps to close", by priority: P0 backward scheduling (SCH-002) partial
 
 | Item | ID | Status | Evidence |
 |---|---|---|---|
-| Methods Standard, Advanced, Optimization, Optimization Plus, Previous version | RCS-001 | partial | `test:prev-version`; Advanced on the day grid runs the AIRL pass (Spider's operator is unpublished); Optimization(+) are our own variants |
+| Methods Standard, Advanced, Optimization, Optimization Plus, Previous version | RCS-001 | partial | `test:prev-version`; Advanced on the day grid runs the AIRL pass (Spider's operator is unpublished); Optimization(+) are our own variants (the harness runs the 17 OPTIM / OPTIMPLUS rows through the engine's `optimise` variant: 15 exact, ASSUMED coincidence) |
 | Priority model: effective, phase, relative priority | RCS-002 | assumed | `test-ws-c04`, `test-rcs-relprio`; relative priority sign and order ASSUMED (no export carries a value). Project priority in portfolios open |
 | Renewable resources, skills, crews, teams, variable workload, minimize parallel | RCS-003 | partial | `RCS_SUPPORT.variableLoad = partial`; skill fixing by WBS not evidenced |
 | Materials, material sets, cost components, funding inside the leveller | RCS-004 | partial | F18 Level materials / Level funding, `test:spider-matfund`, `test:funding-cashflow`. Open: cost centres (no cap source), portfolio expenses |
@@ -54,9 +54,9 @@ Section 3 "Gaps to close", by priority: P0 backward scheduling (SCH-002) partial
 | Item | ID | Status | Evidence |
 |---|---|---|---|
 | Spider JSON, .sprj, Primavera XER and XML, Excel, FinMat | IMP-003, IMP-004, IMP-005 | closed | `test:spider`, `test:sprj`, `test:xer`, `test:xml`, `test-spider-finmat`, `test-spider-p6-import` |
-| Spider TSV import and export | IMP-001, EXP-001 | partial | `test:spider-tsv-export` (byte-for-byte round trip of a read set); no export of ours checked by Spider itself, gate skips without fixtures |
+| Spider TSV import and export | IMP-001, EXP-001 | partial | `test:spider-tsv-export` (byte-for-byte round trip of a read set), `test:spider-tsv-model` (cost, oper_cost, assign_cost, res_cost, mat*, OBS / RBS / MBS written from the models; input columns equal Spider's export on every v26 probe); no export of ours checked by Spider itself, gate skips without fixtures |
 | Parked Spider tables reach the window models (costs, cost centres, materials, user fields, teams, trends, risk) | W-31, W-32 | closed for the listed tables | `test-spider-import-tables` (JSON and .sprj, the .sprj gate skips without the probe pack); other parked tables stay carried raw |
-| MS Project XML: ExtendedAttribute and OutlineCode import, MSP export entry | IMP-002, W-34, W-35 | partial | `test-msp-fields`; field-name mapping ASSUMED; links, resources and assignments of MSP XML still unconfirmed |
+| MS Project XML: ExtendedAttribute and OutlineCode import, MSP export entry | IMP-002, W-34, W-35 | partial | `test-msp-fields` (user fields and outline codes written; slot FieldIDs ASSUMED, outline value = ValueID); field-name mapping ASSUMED; links, resources and assignments of MSP XML still unconfirmed |
 | Export: XER, P6 XML, MSP XML, Excel, iCalendar, HTML, PDF, self-contained HTML | EXP-002 to EXP-005 | closed | `test:xer`, `test:xml`, `test:ws-c07`, `test-xer-fidelity`, `test-xer-tz` |
 | FTP and SFTP upload | - | closed | `server/transport.mjs` (WEB-001, the HTTP API, is partial in the audit) |
 | XER field parity beyond the added fields | - | open | needs a real P6 export to compare |
@@ -101,7 +101,7 @@ Missing items named by the PRD, and the recommended build order, with today's st
 | PRD item | Status | Note |
 |---|---|---|
 | RCS-004 materials, cost components inside the leveller | partial | cost centres and portfolio expenses open |
-| SCH-014 incremental recalculation | open | 70-145 ms measured vs 50 ms target |
+| SCH-014 incremental recalculation | open | 50-145 ms measured vs 50 ms target |
 | ACT-005 aggregated / satellite | partial | satellite only |
 | RCS-009 previous version | assumed | |
 | RCS-012 hammock minimum | assumed | |
