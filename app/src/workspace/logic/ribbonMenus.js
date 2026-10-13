@@ -7,7 +7,7 @@
 // one menuBar.js entry -> one menu row (a `sep` entry starts a new block: drawn as a rule above it)
 const row = (it, pick, tid) => ({
   type: 'item', key: it.key, label: it.label, hint: it.hint || '', on: !!it.on, sep: !!it.sep,
-  disabled: !!it.disabled, reason: it.reason || '', testid: tid + it.key, run: () => pick(it),
+  disabled: !!it.disabled, reason: it.reason || '', testid: tid + it.key, run: () => pick(it), ...(it.badge ? { badge: it.badge } : {}),
 });
 
 export function menusDropdown(bar, featItem, pick, reports) {
