@@ -6,7 +6,7 @@
 // existing dark theme is (a root invert + hue-rotate filter keeps the many inline colours readable), so its :root variables hold the filter's PREIMAGE
 // (darkFilter is its own inverse); `applied(id)` re-runs the filter on them and the test scores THAT, not the seeds. The dark chrome (header, menus) is
 // counter-filtered twice, so inside it the variables hold the shown colours again. Display only: the engine never reads a theme.
-import { ratio, lum, rgb, toHex, darkFilter, CHROME, NESTED, FILTER } from './a11y.js';
+import { ratio, lum, rgb, toHex, darkFilter, CHROME, NESTED, FILTER, LIFT } from './a11y.js';
 
 const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return toHex(x.map((v, i) => v + (y[i] - v) * t)); };
 /** fg moved towards black (light backgrounds) or white (dark ones) in 1 % steps until it reaches `need` on EVERY background. */
@@ -88,9 +88,12 @@ const decl = (o) => Object.entries(o).map(([k, v]) => '--' + k + ': ' + v + ';')
 export function themeCssNamed(id) {
   const t = byId(id); if (!t) return '';
   const root = ':root { ' + decl(rootVars(id)) + ' }';
-  if (!t.dark) return root + '\n.gtop, ' + CHROME + ' { ' + decl({ accent: t.shown.accent, 'accent-2': t.shown['accent-2'], 'accent-soft': t.shown['accent-soft'], 'accent-ink': t.shown['accent-ink'] }) + ' }';   // the chrome would keep the brand accent of styles.css otherwise
+  // the chrome (ink fill) keeps its own accent, moved until it reads on the ink, with the text colour that reads on that accent (the page accent was fixed against the light surfaces)
+  const sh = t.shown, need = t.hc ? 7 : 4.5, ca = fixOn(sh.accent, [sh.ink, sh['ink-2']], need), [cr, cg, cb] = rgb(ca);
+  const accent = { accent: ca, 'accent-2': mix(ca, t.dark ? '#FFFFFF' : '#000000', 0.2), 'accent-soft': 'rgba(' + cr + ',' + cg + ',' + cb + ',.16)', 'accent-ink': ca, 'on-accent': ratio('#FFFFFF', ca) >= ratio('#000000', ca) ? '#FFFFFF' : '#000000' };
+  if (!t.dark) return root + '\n.gtop, ' + CHROME + ' { ' + decl(accent) + ' }\n.export-menu, .import-panel { ' + decl({ accent: sh.accent, 'accent-2': sh['accent-2'], 'accent-soft': sh['accent-soft'], 'accent-ink': sh['accent-ink'], 'on-accent': sh['on-accent'] }) + ' }';   // the menus on a panel fill keep the page accent
   const own = Object.fromEntries(Object.entries(t.shown).filter(([k]) => !CHROME_VARS.includes(k)));
-  return [root, 'html { filter: ' + FILTER + '; background: ' + darkFilter(t.shown.panel) + '; }', CHROME + ' { filter: ' + FILTER + '; ' + decl(own) + ' }', NESTED + ' { filter: none; ' + decl(rootVars(id)) + ' }', 'img, video { filter: ' + FILTER + '; }'].join('\n');
+  return [root, 'html { filter: ' + FILTER + '; background: ' + darkFilter(t.shown.panel) + '; }', CHROME + ' { filter: ' + FILTER + '; ' + decl({ ...own, ...accent }) + ' }', LIFT, NESTED + ' { filter: none; ' + decl(rootVars(id)) + ' }', 'img, video { filter: ' + FILTER + '; }'].join('\n');
 }
 
 // ---------------------------------------------------------------- audit

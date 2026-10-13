@@ -31,8 +31,8 @@ const S = {
   'ws.uia.a1_reset_reason': ['Already at the defaults.', 'Sudah pada nilai bawaan.'],
   // ---- A-01 colour themes
   'ws.uia.a1_themes_title': ['Colour themes', 'Tema warna'],
-  'ws.uia.a1_themes_note': ['The IDE list. Every theme is checked against WCAG AA: 4.5:1 for text (7:1 in High Contrast), 3:1 for the accent. Display only.', 'Daftar IDE. Setiap tema diperiksa terhadap WCAG AA: 4,5:1 untuk teks (7:1 di Kontras Tinggi), 3:1 untuk aksen. Hanya tampilan.'],
-  'ws.uia.a1_themes_ok': ['{n} of {m} pass AA', '{n} dari {m} lolos AA'],
+  'ws.uia.a1_themes_note': ['The IDE list. The colour tokens of every theme (text pairs: 4.5:1, 7:1 in High Contrast; accent: 3:1) are checked against WCAG AA. This measures the tokens, not every inline colour on screen. Display only.', 'Daftar IDE. Token warna setiap tema (pasangan teks: 4,5:1, 7:1 di Kontras Tinggi; aksen: 3:1) diperiksa terhadap WCAG AA. Ini mengukur token, bukan setiap warna sebaris di layar. Hanya tampilan.'],
+  'ws.uia.a1_themes_ok': ['{n} of {m} token sets pass AA', '{n} dari {m} set token lolos AA'],
   'ws.uia.a1_kind_dark': ['Dark', 'Gelap'],
   'ws.uia.a1_kind_light': ['Light', 'Terang'],
   'ws.uia.a1_kind_hc': ['High contrast', 'Kontras tinggi'],
@@ -182,7 +182,7 @@ const S = {
   'ws.uia.a4_cf_browser': ['{key} is reserved by the browser.', '{key} dicadangkan browser.'],
   'ws.uia.a4_cf_cmd': ['{key} already runs {cmd}.', '{key} sudah menjalankan {cmd}.'],
   'ws.uia.a4_lvl_why': ['Shift+Alt+1 stays unbound: the level is one setting for the whole WBS, a per-phase level is a feature, not a binding.', 'Shift+Alt+1 tetap tanpa tombol: tingkat adalah satu pengaturan untuk seluruh WBS, tingkat per fase adalah fitur, bukan pengikatan tombol.'],
-  'ws.uia.a4_f4_why': ['F4 opens the Import from text dialog (Spider tables window, Import from text tab).', 'F4 membuka dialog Impor dari teks (jendela Tabel Spider, tab Impor dari teks).'],
+  'ws.uia.a4_f4_why': ['F4 opens the Import from text dialog (Import wizard window: separator, column map, review).', 'F4 membuka dialog Impor dari teks (jendela Wizard Impor: pemisah, pemetaan kolom, tinjauan).'],
   'ws.uia.a4_open_dlg': ['Open the dialog', 'Buka dialognya'],
   // ---- A-05 Help pages (F92); the menu labels are ws.uiam.* in ./uiaMenu.js
   'ws.uia.a5_hk_title': ['Most used hotkeys', 'Pintasan yang paling sering dipakai'],

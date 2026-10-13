@@ -66,6 +66,8 @@ const KIND = { dark: 'a1_kind_dark', light: 'a1_kind_light', 'hc-dark': 'a1_kind
 export function ThemePicker({ t, value, onPick, preview }) {
   const rows = React.useMemo(() => Object.fromEntries(TH.NAMED.map(th => [th.id, TH.auditTheme(th.id)])), []);
   const cur = TH.byId(value);
+  const sys = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false;
+  const unfilter = TH.isDarkTheme(value, sys) ? AY.FILTER : undefined;   // a dark page inverts every inline colour; the swatches undo that so they show the theme that would be applied
   return (
     <Sec title={t('ws.uia.a1_themes_title')} testid="f56-ide" right={<Chip kind="good" testid="f56-ide-count">{t('ws.uia.a1_themes_ok', { n: TH.NAMED.filter(th => rows[th.id].every(r => r.pass)).length, m: TH.NAMED.length })}</Chip>}>
       <div className="c4-note" style={{ marginBottom: 6 }}>{t('ws.uia.a1_themes_note')}</div>
@@ -75,14 +77,14 @@ export function ThemePicker({ t, value, onPick, preview }) {
           return (
             <button key={th.id} type="button" role="radio" aria-checked={on} className="c4-btn" data-testid={'f56-ide-' + th.id} data-theme-id={th.id} onClick={() => onPick(th.id)}
               style={{ display: 'block', textAlign: 'left', padding: 6, borderWidth: 2, borderColor: on ? 'var(--accent)' : undefined, height: 'auto' }}>
-              <span style={{ display: 'flex', height: 26, borderRadius: 4, overflow: 'hidden', border: '1px solid #8886' }} aria-hidden="true">
+              <span style={{ display: 'flex', height: 26, borderRadius: 4, overflow: 'hidden', border: '1px solid #8886', filter: unfilter }} aria-hidden="true">
                 {[s.ink, s.panel, s.card, s['card-2'], s.text, s.accent].map((c, i) => <span key={i} style={{ flex: 1, background: c }} />)}
               </span>
               <span style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 5, flexWrap: 'wrap' }}>
                 <b>{th.name}</b>
                 <Chip kind="na">{t('ws.uia.' + KIND[th.kind])}</Chip>
               </span>
-              <span className="c4-mono" style={{ fontSize: 11 }} data-testid={'f56-ide-min-' + th.id}>{t('ws.uia.a1_min', { r: min.toFixed(2), need: th.hc ? 7 : 4.5 })} {'✓'}</span>
+              <span className="c4-mono" style={{ display: 'block', fontSize: 11, whiteSpace: 'normal', overflowWrap: 'anywhere' }} data-testid={'f56-ide-min-' + th.id}>{t('ws.uia.a1_min', { r: min.toFixed(2), need: th.hc ? 7 : 4.5 })} {'✓'}</span>
             </button>
           );
         })}
