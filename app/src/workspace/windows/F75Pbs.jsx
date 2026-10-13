@@ -10,6 +10,7 @@ const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const errText = (t, r) => t('e_' + r.code, { code: r.dupCode, other: r.other, n: B.MAX_CODE }) || r.error;
 const blank = { code: '', name: '', parent: '', manager: '', priority: '' };
 
+const KEYS = { new: 'Alt+Ins', child: 'Ctrl+Alt+Ins' }; // key names are not translated
 export default function F75Pbs({ api, prog, facts, save, canEdit, retry, onOpen }) {
   const t = React.useCallback((k, v) => api.t('ws.pbs.' + k, v), [api]);
   const [sel, setSel] = React.useState(null); // { kind: 'node' | 'project', id }
@@ -68,8 +69,8 @@ export default function F75Pbs({ api, prog, facts, save, canEdit, retry, onOpen 
       {!prog.pbs.length ? (
         <Sec title={t('empty')} testid="pbs-empty"><div className="c11-note">{t('empty_note')}</div>{canEdit ? <Row><Btn kind="primary" onClick={() => addNode(null)} testid="pbs-add-first">{t('add_first')}</Btn></Row> : null}</Sec>) : null}
       <div role="toolbar" aria-label={t('toolbar')} className="c11-row" data-testid="pbs-toolbar">
-        {btn('new', <>{t('new_node')} <kbd>Alt+Ins</kbd></>, newSibling, false)}
-        {btn('child', <>{t('new_child')} <kbd>Ctrl+Alt+Ins</kbd></>, newChild, !node)}
+        {btn('new', <>{t('new_node')} <kbd>{KEYS.new}</kbd></>, newSibling, false)}
+        {btn('child', <>{t('new_child')} <kbd>{KEYS.child}</kbd></>, newChild, !node)}
         {btn('indent', t('indent'), () => go(B.indent(prog, node.id), 'l_move'), !node)}
         {btn('outdent', t('outdent'), () => go(B.outdent(prog, node.id), 'l_move'), !node)}
         {btn('up', t('up'), () => go(B.moveUp(prog, node.id), 'l_move'), !node)}
