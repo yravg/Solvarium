@@ -127,7 +127,7 @@ export const BOUND = {
 export const EXTENSIONS = [
   ['SM_CREATERESDEPS', '', 'create the finish-to-start resource dependencies of the latest resource-constrained run as links (Spider has no script switch for this)', 'implemented'],
   ['SM_FIXSKILLS', '', 'report the skill pools of the project that no resource can serve (an empty pool, a member that is not a resource)', 'implemented'],
-  ['SM_FIXSKILLSBYWBS', 'level', 'fix the skills of the Spider levelled plan by WBS: within a phase (the first level nodes of the WBS; none: the saved level, else 0 = each activity keeps its pick) every activity takes the resource the earliest one got', 'implemented'],
+  ['SM_FIXSKILLSBYWBS', 'level', 'fix the skills of the Spider levelled plan by WBS (Spider has a GUI option but no script switch for it, so the SM_ name is ours): within a phase (the first level nodes of the WBS; none: the saved level, else 0 = each activity keeps its pick) every activity takes the resource the earliest one got', 'implemented'],
   ['SM_SETDUR', 'code, days', 'set the duration of an activity in working days', 'implemented'],
   ['SM_DELAY', 'code, days', 'delay an activity: add working days to the lag of its incoming links (no incoming link: add the lag to a start-no-earlier-than)', 'implemented'],
   ['SM_SETLAG', 'pred, succ, days', 'set the lag of the link pred to succ in working days', 'implemented'],
