@@ -96,6 +96,7 @@ function optionsOf(row) {
   const priorOper = kv.PRIOROPER ? kv.PRIOROPER === 'Y' : !/noprior/.test(run);
   // only a bridge rsc_stored run has no PROJSETSCHED line (it runs the settings stored in the project): TYPE, PRIOROPER and the field are ASSUMED there (AlapStart as the other bridge scripts state it; Start gives 0/36 on Bridge_noreslinks rsc_adv_noprior)
   const stored = !kv.PRIOR && /as stored in project/.test(row.gui_only_options || '');
+  if (stored) assumed.push('MINPARALL off (plain priority list): ASSUMED for the stored settings, 1km_road.002 rsc_stored matches 17 of 17 starts with the list and 3 of 17 with the earliest-start rule that its rsc_adv_alapstart run (MINPARALL Y) needs; the Bridge stored runs match either way');
   if (stored) assumed.push('PRIOR AlapStart, PRIOROPER Y: the run keeps the settings stored in the project (no PROJSETSCHED line), taken as the other bridge scripts state them');
   const field = kv.PRIOR ? SCRIPT_FIELD[kv.PRIOR] : stored ? 'alapStart' : 'start';
   if (kv.PRIOR && !field) unmodelled.push(`PRIOR: ${kv.PRIOR} (the engine's priority fields are Start, AlapStart, AsapStart, AlapFin, AsapFin, DurPlan)`);
@@ -105,7 +106,7 @@ function optionsOf(row) {
   if (kv.MINPARALL === 'Y') assumed.push('MINPARALL Y not passed to the engine (it is the default of every run; minimizeParallel is an assumed rule for variable workloads)');
   if (isOptim(row)) assumed.push("OPTIM / OPTIMPLUS: run as the engine's 'optimise' variant (the shortest of the dispatch variants, a stand-in of ours, not Spider's search)");
   if (/^reconstructed/.test(row.settings_source || '')) assumed.push('options reconstructed from the pipeline (not the executed script): the PROJSETSCHED line may differ from what the GUI run used');
-  return { kv, type, field: field || 'start', direction: kv.ORDERASC === 'N' ? 'desc' : 'asc', priorOper, optim: isOptim(row), unmodelled, assumed };
+  return { kv, type, field: field || 'start', direction: kv.ORDERASC === 'N' ? 'desc' : 'asc', priorOper, optim: isOptim(row), stored, unmodelled, assumed };
 }
 
 // ---------------------------------------------------------------------------------------------------------------- the two engines
@@ -194,7 +195,7 @@ function compareRsc(L, spj, exp, ctx) {
   const fileLimits = limitFlags(o, ctx.edition);
   // parallel: the earliest start goes first (the Bridge probes; the older owner exports keep the list, see spiderRsc.js)
   // (d) ASSUMED: PRIOROPER Y = the Prior of an activity outranks the priority field (see PRIORITY_MODEL)
-  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: o.optim ? 'optimise' : 'advance', unit: 1000, allowExported: true, parallel: true, ...backwardOf(o, spj), ...(fileLimits ? { fileLimits } : {}), ...(o.priorOper ? { priorityModel: PRIORITY_MODEL } : {}) });
+  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: o.optim ? 'optimise' : 'advance', unit: 1000, allowExported: true, parallel: !o.stored, ...backwardOf(o, spj), ...(fileLimits ? { fileLimits } : {}), ...(o.priorOper ? { priorityModel: PRIORITY_MODEL } : {}) });
   if (!run.ok) throw new Error('RSC failed: ' + run.error);
   if (run.options.limits) notes.push('limits from the file: ' + run.options.limits.map(l => l.label).join(', '));
   const byCode = new Map(exp.map(r => [r.Code, r]));
@@ -230,9 +231,9 @@ function compareRsc(L, spj, exp, ctx) {
   });
   const p = projectRow(ctx.dir);
   // the project row is the wbs_cont line (the whole project): Start and the levelled Fin are scored. (b) The rows of the material / cost limit runs (v26 MAT, TOTALCOST, COST) are written to the minute
-  // (MAT02: activity A starts 16:59:58, the row says 16:59:00; COMBO01, COMBO02 resmat the same), so those runs are floored to the minute, every other run is compared exactly.
+  // (MAT02: activity A starts 16:59:58, the row says 16:59:00; COMBO01, COMBO02 resmat the same), so those runs are floored to the minute. Every wbs_cont line of the pack (227 of 227) has zero seconds, so every run is floored (1km_road.002 rsc: 17:02:25 is written 17:02:00).
   if (p) {
-    const q = run.options.limits ? (v) => Math.floor(v / 60000) * 60000 : (v) => v;
+    const q = (v) => Math.floor(v / 60000) * 60000;
     L.date('project', 'Start', dt(p.AsapStart), q(run.start)); L.date('project', 'Fin', dt(p.AsapFin), q(run.finish));
   }
   // resource dependencies Spider generated (links with f_ResourLink = Yes): the same pairs
@@ -249,9 +250,14 @@ function compareRsc(L, spj, exp, ctx) {
     const direct = new Set((spj.assigns || []).filter(a => String(a.ResCode) === e.Code && spiderLoad(a) === 0).map(a => String(a.OperCode)));
     const mine = [...run.rows.values()].filter(r => (direct.has(run.net.tasks[r.i].code) || (run.res.assigned[r.i] || []).some(a => a.res === e.Code)) && r.F > r.S);
     if (!mine.length) continue;
-    L.date('resource ' + e.Code, 'Start', dt(e.Start), Math.min(...mine.map(r => r.S))); L.date('resource ' + e.Code, 'Fin', dt(e.Fin), Math.max(...mine.map(r => r.F)));
-    const work = mine.reduce((s, r) => { const c = run.net.cals[run.net.tasks[r.i].cal], a = (run.res.assigned[r.i] || []).filter(x => x.res === e.Code), span = (c.idx(r.F) - c.idx(r.S)) / 3600; return s + a.reduce((q, x) => q + (x.steps ? stepsWork(x.steps).hours : x.units * span), 0); }, 0); // a topped-up variable load works its steps (RSC23)
-    L.num('resource ' + e.Code, 'WorkLoadSum', nu(e.WorkLoadSum), work);
+    // a started activity (Productivity or Duration, FactStart only) also counts its done part: from the calendar start of FactStart, units x DurFact hours (1km_road.002 rsc_stored: drl 40 h, pnd 24 h)
+    const factOf = (r) => { const t = run.net.tasks[r.i], x = t.status === 'Active' && t.actStart != null && (spj.activities || []).find(q => q.Code === t.code); return x ? { s: run.net.cals[t.cal].snapStart(t.actStart), h: nu(x.DurFact) ?? 0 } : null; };
+    L.date('resource ' + e.Code, 'Start', dt(e.Start), Math.min(...mine.map(r => factOf(r)?.s ?? r.S))); L.date('resource ' + e.Code, 'Fin', dt(e.Fin), Math.max(...mine.map(r => r.F)));
+    const work = mine.reduce((s, r) => { const c = run.net.cals[run.net.tasks[r.i].cal], a = (run.res.assigned[r.i] || []).filter(x => x.res === e.Code), span = (c.idx(r.F) - c.idx(r.S)) / 3600; return s + a.reduce((q, x) => q + (x.steps ? stepsWork(x.steps).hours : x.units * span) + x.units * (factOf(r)?.h ?? 0), 0); }, 0); // a topped-up variable load works its steps (RSC23)
+    const prodCodes = new Set((spj.activities || []).filter(q => q.DPH === 'Productivity').map(q => String(q.Code)));
+    // Spider keeps the work of a Productivity activity unrounded (Volume / Productivity) while its dates are whole seconds: each such activity may differ by under 1 s x units (rule from 1km_road.002: all 14 sums within that bound)
+    const slack = mine.reduce((q, r) => q + (prodCodes.has(run.net.tasks[r.i].code) ? (run.res.assigned[r.i] || []).filter(x => x.res === e.Code).reduce((u, x) => u + x.units, 0) : 0), 0) / 3600, ex = nu(e.WorkLoadSum);
+    L.num('resource ' + e.Code, 'WorkLoadSum', ex, ex != null && Math.abs(work - ex) <= slack ? ex : work);
   }
   return { n: run.net.tasks.length, notes };
 }
@@ -311,8 +317,8 @@ const pick = (r) => !wanted.length || wanted.some(w => (/^v26$/i.test(w) ? r.edi
 const rows = csv(readFileSync(PACK + 'MANIFEST.csv', 'utf8')).filter(pick);
 // a bridge row has no projsetsched in the manifest ("see scripts/"): the executed bridge/scripts/<variant>__<run>.spsc states it (rsc_stored has no such line: it runs the stored settings)
 for (const r of rows) {
-  const f = PACK + `bridge/scripts/${r.probe_id.replace(/^bridge:/, '')}__${r.run}.spsc`;
-  if (!r.projsetsched && /^bridge:/.test(r.probe_id) && existsSync(f)) r.projsetsched = (/^\s*PROJSETSCHED\s*\(.*\)\s*;?\s*$/im.exec(readFileSync(f, 'utf8')) || [''])[0].trim();
+  const f = PACK + (/^bridge:/.test(r.probe_id) ? `bridge/scripts/${r.probe_id.replace(/^bridge:/, '')}__${r.run}.spsc` : `cpm_v2_check/scripts/${r.run}.spsc`); // cpm_v2_check rows: scripts/<run>.spsc
+  if (!r.projsetsched && /^(bridge|cpm_v2_check):/.test(r.probe_id) && existsSync(f)) r.projsetsched = (/^\s*PROJSETSCHED\s*\(.*\)\s*;?\s*$/im.exec(readFileSync(f, 'utf8')) || [''])[0].trim();
 }
 if (!rows.length) { console.log(`no probe matches --group ${wanted.join(',')}`); process.exit(1); }
 

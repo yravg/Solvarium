@@ -110,7 +110,9 @@ export function solveSpiderLevel(net, model, options) {
 }
 
 /** The same in the worker (spiderDrag.worker.js): { type: 'level', source, unit, options } -> { type: 'levelled', out } */
-const levelSource = (source, unit, options) => { const net = networkFromSpider(source, { unit }); return solveSpiderLevel(net, readSpiderResourceModel(source), withFileLimits(source, net, options)); };
+// net.poolDur: the durations of the CPM plan (the slowest pool member, see networkFromSpider cpmPools) when they differ from the levelling net's: Spider's CPM dates and AlapStart priority come from that plan
+const netOf = (src, unit) => { const net = networkFromSpider(src, { unit }), p = networkFromSpider(src, { unit, cpmPools: true }); if (p.tasks.some((t, i) => t.dur !== net.tasks[i].dur)) net.poolDur = p.tasks.map(t => t.dur); return net; };
+const levelSource = (source, unit, options) => { const net = netOf(source, unit); return solveSpiderLevel(net, readSpiderResourceModel(source), withFileLimits(source, net, options)); };
 export function levelJob(msg) {
   try { return { type: 'levelled', out: levelSource(msg.source, msg.unit, msg.options) }; }
   catch (e) { return { type: 'levelled', out: { ok: false, error: (e && e.message) || String(e) } }; }
@@ -123,12 +125,14 @@ export function runSpiderLevel(project, o = {}) {
   let options = levelOptions(o);
   const unit = o.unit || 1000;
   try {
-    const net = networkFromSpider(src, { unit }); options = withFileLimits(src, net, options);
+    const net = netOf(src, unit); options = withFileLimits(src, net, options);
     const model = readSpiderResourceModel(src);
     const solved = o.solved || solveSpiderLevel(net, model, options);
     if (!solved.ok) return { ok: false, error: solved.error };
     const { res, variants, picked, optimised = null, augTF } = solved;
     const { tasks } = net, U = 3600000 / unit;
+    // ASSUMED: Spider's EarlyStart / EarlyFin of a levelled run are the CPM dates of the slowest pool member (net.poolDur), not of the member the levelling picked (1km_road.002 rsc_stored: drc EarlyFin 24/01 15:40:20 on ex1, levelled on exc 22/01 12:31:26)
+    const cpmP = net.poolDur ? solveTimeCpm({ ...net, _prep: undefined }, { dur: net.poolDur }) : res.cpm;
     const rows = new Map();
     tasks.forEach((t, i) => {
       if (res.S[i] == null) return;
@@ -136,7 +140,7 @@ export function runSpiderLevel(project, o = {}) {
       rows.set(t.code, {
         i, code: t.code, name: t.name, hammock: t.type === 'hammock', S: res.S[i], F: res.F[i], dur: t.dur / U,
         delay: res.delay[i] ? { ...res.delay[i], driver: res.delay[i].driver || null } : null,
-        cpmES: alap ? res.cpm.LS[i] : res.cpm.ES[i], cpmEF: alap ? res.cpm.LF[i] : res.cpm.EF[i], // Spider EarlyStart / EarlyFin of an ALAP-flagged activity are its CPM late dates (probes RSC22, RSC39)
+        cpmES: alap ? cpmP.LS[i] : cpmP.ES[i], cpmEF: alap ? cpmP.LF[i] : cpmP.EF[i], // Spider EarlyStart / EarlyFin of an ALAP-flagged activity are its CPM late dates (probes RSC22, RSC39)
         cpmTfH: res.cpm.TF[i] == null ? null : res.cpm.TF[i] / U,
         rcTfH: tf, rcCritical: tf != null && tf <= 0.01 && t.type !== 'hammock',
       });
