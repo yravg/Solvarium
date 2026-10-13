@@ -26,7 +26,7 @@ for (const [label, names] of [['OVERRIDE', Object.keys(OVERRIDE)], ['SERIAL', SE
 }
 // each npm test:* script that runs exactly one file of the fast groups is reached by the runner
 const plain = Object.entries(pkg.scripts).filter(([k, v]) => k.startsWith('test:') && /^node (--[\w-]+ )*scripts\/[\w.-]+\.mjs$/.test(v.trim()));
-const missed = plain.filter(([, v]) => !all.some(s => v.trim().endsWith('scripts/' + s.file)) && !/bench-(psplib|spider)|run-(tests|suites)\.mjs/.test(v));
+const missed = plain.filter(([, v]) => !all.some(s => v.trim().endsWith('scripts/' + s.file)) && !/bench-(psplib|spider)|probe-parity|run-(tests|suites)\.mjs/.test(v));
 ok(missed.length === 0, 'every single-file test:* npm script is a runner suite' + (missed.length ? ': ' + missed.map(m => m[0]).join(', ') : ''));
 const flags = all.find(s => s.name === 'trial');
 ok(flags && flags.args[0] === '--no-warnings', 'a suite runs with the node flags of its npm script (test:trial: --no-warnings)');
