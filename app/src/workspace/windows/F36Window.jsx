@@ -63,11 +63,12 @@ export default function F36Window({ api, props }) {
   const setField = (key, patch) => saveRec({ ...rec, fields: { ...settings, [key]: { ...settings[key], ...patch } } }, t('ws.cmp.fields_label'));
   const keep = () => saveRec(C.withResult(C.readResults(api.project()), kind, C.resultRecord(kind, d)), t('ws.cmp.keep_label'));
   const drop = (k) => saveRec(C.dropResult(C.readResults(api.project()), k), t('ws.cmp.drop_label'));
-  const missing = cmpSide ? C.createMissing(project, cmpSide) : { created: [] };
+  const missing = cmpSide ? C.createMissing(project, cmpSide) : { created: [], books: C.NO_BOOKS() };
+  const bookList = Object.entries(missing.books).flatMap(([k, l]) => l.map(c => k + ' ' + c)), nothing = !missing.created.length && !bookList.length;
   const doCreate = () => run(async () => {
-    const r = api.commit(missing.project, t('ws.cmp.create_label', { n: missing.created.length }));
+    const r = api.commit(missing.project, t('ws.cmp.create_label', { n: missing.created.length + bookList.length }));
     if (!r.ok) throw new Error(r.error);
-    setOk(t('ws.cmp.created', { n: missing.created.length, ids: missing.created.join(', ') })); setCreate(false);
+    setOk((missing.created.length ? t('ws.cmp.created', { n: missing.created.length, ids: missing.created.join(', ') }) + ' ' : '') + (bookList.length ? t('ws.cmp.created_books', { n: bookList.length, list: bookList.join(', ') }) : '')); setCreate(false);
   });
   const shownRows = d ? d.changes.filter(r => (chip === 'all' || r.chip === chip || r.status === chip)) : [];
   const byCat = C.CATS.map(([k, label]) => ({ k, label, rows: shownRows.filter(r => r.cat === k) })).filter(c => c.rows.length);
@@ -182,8 +183,8 @@ export default function F36Window({ api, props }) {
               <Check checked={create} onChange={setCreate} label={t('ws.cmp.create_opt')} sub={t('ws.cmp.create_sub')} testid="f36-create-opt" />
               {create ? (
                 <div className="c8-bar" style={{ marginTop: 6 }}>
-                  <span className="c4-note" data-testid="f36-create-n">{missing.created.length ? t('ws.cmp.create_list', { n: missing.created.length, ids: missing.created.slice(0, 12).join(', ') }) : t('ws.cmp.create_none')}</span>
-                  <Btn kind="primary" onClick={doCreate} disabled={!missing.created.length} data-testid="f36-create-go">{t('ws.cmp.create_go')}</Btn>
+                  <span className="c4-note" data-testid="f36-create-n">{nothing ? t('ws.cmp.create_none') : [missing.created.length ? t('ws.cmp.create_list', { n: missing.created.length, ids: missing.created.slice(0, 12).join(', ') }) : '', bookList.length ? t('ws.cmp.create_books', { n: bookList.length, list: bookList.slice(0, 12).join(', ') }) : ''].filter(Boolean).join(' ')}</span>
+                  <Btn kind="primary" onClick={doCreate} disabled={nothing} data-testid="f36-create-go">{t('ws.cmp.create_go')}</Btn>
                 </div>
               ) : null}
             </Sec>

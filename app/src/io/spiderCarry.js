@@ -3,7 +3,7 @@
 // can be written back as the Spider file it came from, with the edits made since. Empty-string cells are not kept (the JSON export omits them).
 // Pure. Stored as project.ext.F13j; above CARRY_MAX_CHARS only the counts are kept (the report says so).
 export const CARRY_MAX_CHARS = 600000;
-const KEYS = { activities: ['Code'], links: ['PredCode', 'SuccCode', 'TypeSF'], resources: ['Code'], assigns: ['OperCode', 'ResCode'], assignsResourcesMults: ['OperCode', 'Code'], resourcesSkills: ['Code'], resourcesMults: ['Code'], wbsCont: ['StructCode', 'Code'], wbsObjects: ['StructCode', 'ObjCode'], wbs: ['Code'], obsCont: ['Code'] };
+const KEYS = { activities: ['Code'], links: ['PredCode', 'SuccCode', 'TypeSF'], resources: ['Code'], assigns: ['OperCode', 'ResCode'], assignsResourcesMults: ['OperCode', 'Code'], assignsResourcesSkills: ['OperCode', 'Code', 'ResMultCode'], resourcesSkills: ['Code'], resourcesMults: ['Code'], wbsCont: ['StructCode', 'Code'], wbsObjects: ['StructCode', 'ObjCode'], wbs: ['Code'], obsCont: ['Code'] };
 const SLICED = new Set(['project', 'obsCont']); // the source keeps their first row only
 const has = (v) => v !== undefined && v !== null && v !== '';
 

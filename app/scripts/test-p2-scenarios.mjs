@@ -17,6 +17,8 @@ import { executeCommand } from '../src/workspace/logic/cmdRef.js';
 import { scenarioTrendPanel } from '../src/workspace/logic/ganttPanes.js';
 import { finishTriples } from '../src/workspace/logic/riskScenarios.js';
 import { createStore } from '../src/projects/store.js';
+import { spiderToProject, projectToSpiderJSON } from '../src/io/spider.js';
+import { build, act } from './spider-synth.mjs';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -116,6 +118,28 @@ await t('rates the scenario does not change are not touched or rounded', () => {
   eq([g.rates, scenOf(g.project).opt.rates, scenOf(g.project).pes.rates], [{ opt: [], exp: [], pes: [] }, {}, {}], 'a duration-only scenario has no rate overrides');
   const q = base(); q.resources = [{ id: 'EXC', name: 'Excavator', cap: 5, rate: 100.456 }, { id: 'LAB', name: 'Labour', cap: 5, rate: 50 }];
   eq(scenOf(generateFromBooks(q, { pes: { cost: 2 } }).project).pes.rates, { EXC: 200.91, LAB: 100 }, 'a scaled rate is rounded to cents (assumed)');
+});
+
+await t('the cost factor also scales the indirect day cost (REF-005); factor 1 or no day cost leaves it alone', () => {
+  // dayCost 10 a working day, 9 wd in every version, own cost 900. opt: cost x 0.5 -> 450 + 5 x 9 = 495. pes: cost x 2 -> 1800 + 20 x 9 = 1980. ml: 900 + 90 = 990.
+  const p = { ...base(), dayCost: 10 }, g = generateFromBooks(p, { opt: { cost: 0.5 }, pes: { cost: 2 } }), three = threeVersions(g.project);
+  eq(['opt', 'exp', 'pes'].map(w => three[w].cost), [495, 990, 1980], 'cost of the three versions with a day cost');
+  eq(['opt', 'exp', 'pes'].map(w => variantProject(g.project, w).dayCost), [5, 10, 20], 'the variant projects carry the scaled day cost (the saved CODE_opt / _pes versions)');
+  eq(scenOf(generateFromBooks(p, { opt: { mult: 0.5 }, pes: { mult: 2 } }).project).opt.dayCost == null, true, 'a duration-only scenario keeps the ML day cost');
+  eq(scenOf(generateFromBooks(base(), { pes: { cost: 2 } }).project).pes.dayCost == null, true, 'no day cost on the project: nothing to scale');
+  eq(variantProject(generateFromBooks({ ...p, dayCost: 10.555 }, { pes: { cost: 2 } }).project, 'pes').dayCost, 21.11, 'a scaled day cost is rounded to cents (assumed, like the rates)');
+});
+
+await t('the scenario project references of the proj header (Pes / Exp / Opt Code, Ver, Path) are read on import and written on export (REF-005)', () => {
+  // values of probe cpm_v2_check 1km_road raw/proj.txt (the SDPM versions are linked projects 1km_road_opt / _exp / _pes, version 2)
+  const PATH = 'C:\\Program Files (x86)\\English Spider\\Professional\\Projects', refs = { PesCode: '1km_road_pes', PesVer: '2', PesPath: PATH, ExpCode: '1km_road_exp', ExpVer: '2', ExpPath: PATH, OptCode: '1km_road_opt', OptVer: '2', OptPath: PATH };
+  const src = build({ acts: [act('A', 16)] }), withRefs = { ...src, project: { ...src.project, ...refs } };
+  eq(spiderToProject(withRefs).project.spiderRefs, refs, 'all nine references are kept on the imported project');
+  eq(spiderToProject(src).project.spiderRefs, undefined, 'a file without them leaves the project without the field');
+  const out = JSON.parse(projectToSpiderJSON(spiderToProject(withRefs).project, null, { day0: '2024-01-01' }).replace(/^\uFEFF/, '')).project;
+  eq(Object.fromEntries(Object.keys(refs).map(k => [k, out[k]])), refs, 'the export writes them back unchanged');
+  eq(Object.keys(JSON.parse(projectToSpiderJSON(spiderToProject(src).project, null, { day0: '2024-01-01' }).replace(/^\uFEFF/, '')).project).some(k => /^(Pes|Exp|Opt)/.test(k)), false, 'no references to write: none are invented');
+  // ASSUMED: nothing matches or loads the linked projects; the app keeps the references so a re-export does not lose the link to the Spider scenario projects
 });
 
 await t('a duration is rounded once: volume factor and duration factor on a volume without productivity', () => {

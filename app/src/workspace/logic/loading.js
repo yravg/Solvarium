@@ -11,6 +11,14 @@
 const EPS = 1e-9;
 const DAY = 86400000;
 
+/** The F57 period capacity at the day that matters: the day of the largest shortfall (series - avail), else the day of the peak. -> { deficit (largest shortfall over the days, 0 when none), capAtPeak }.
+ *  A single lowest-over-the-project capacity would flag a 5 -> 3 resource whose 5 units sit in the 5-unit weeks. */
+function critical(series, avail, n) {
+  let best = -Infinity, at = 0, peak = -Infinity, peakAt = 0;
+  for (let t = 0; t < n; t++) { const d = series[t] - avail[t]; if (d > best) { best = d; at = t; } if (series[t] > peak) { peak = series[t]; peakAt = t; } }
+  return n ? { deficit: Math.max(0, best), capAtPeak: avail[best > EPS ? at : peakAt] } : { deficit: 0, capAtPeak: 0 };
+}
+
 /** Overload model of one plan. opts: { project, resources (readResources rows), usage { rid: arrayLike }, S, F (activity -> day, F exclusive), makespan,
  *  bookings: Map(rid -> [{ act, units }]), avail: (resource, t) -> number, includePeakOff } */
 export function loadingModel(o) {
@@ -36,7 +44,7 @@ export function loadingModel(o) {
     }
     const bk = (o.bookings && o.bookings.get(r.id)) || [];
     for (const w of wins) w.acts = [...new Set(bk.filter(b => (S[b.act] ?? Infinity) <= w.to && (F[b.act] ?? -Infinity) > w.from).map(b => b.act))];
-    const row = { id: r.id, name: r.name, color: r.color, cap: r.cap, peakFlag: r.peak !== false, counted, series: arr, avail: av, peak, peakDay, deficit: Math.max(0, peak - Math.min(...av.slice(0, span + 1))), overDays, maxDeficit: deficit, windows: wins, perHour: r.perHour };
+    const row = { id: r.id, name: r.name, color: r.color, cap: r.cap, peakFlag: r.peak !== false, counted, series: arr, avail: av, peak, peakDay, ...critical(arr, av, span + 1), overDays, maxDeficit: deficit, windows: wins, perHour: r.perHour };
     res.push(row); windows.push(...wins);
   }
   const over = res.filter(r => r.counted && r.overDays > 0);
@@ -50,9 +58,9 @@ export function loadingModel(o) {
 export function peakTable(unlev, lev) {
   return unlev.res.map(r => {
     const l = lev && lev.res.find(x => x.id === r.id);
-    const cap = Math.min(...r.avail.slice(0, unlev.span + 1));
-    return { id: r.id, name: r.name, cap, peak: r.peak, deficit: r.counted ? Math.max(0, r.peak - cap) : 0, resDays: r.counted ? r.overDays : 0, counted: r.counted,
-      levPeak: l ? l.peak : null, levDeficit: l ? (l.counted ? Math.max(0, l.peak - cap) : 0) : null, levResDays: l ? (l.counted ? l.overDays : 0) : null };
+    const cap = r.capAtPeak;
+    return { id: r.id, name: r.name, cap, peak: r.peak, deficit: r.counted ? r.deficit : 0, resDays: r.counted ? r.overDays : 0, counted: r.counted,
+      levPeak: l ? l.peak : null, levDeficit: l ? (l.counted ? l.deficit : 0) : null, levResDays: l ? (l.counted ? l.overDays : 0) : null };
   });
 }
 
@@ -83,7 +91,8 @@ export function sumGroup(rows, limit = null) {
   if (limit != null) avail.fill(limit);
   let peak = 0; for (let t = 0; t < n; t++) peak = Math.max(peak, series[t]);
   let over = 0; for (let t = 0; t < n; t++) if (series[t] > avail[t] + EPS) over++;
-  return { series, avail, peak, overDays: over, limit: limit != null ? limit : null, cap: Math.min(...avail) };
+  const c = critical(series, avail, n);
+  return { series, avail, peak, overDays: over, limit: limit != null ? limit : null, cap: c.capAtPeak, deficit: c.deficit };
 }
 
 /** Departments = resources grouped by their type / pool / dept (the Resource Gantt's roll-up rows). */

@@ -124,11 +124,11 @@ export const historyActions = {
       const steps = wasOpen && this._hist ? this._hist.steps.slice(0, this._hist.cursor) : [];
       const { onVersionSaved } = await versionsMod();
       if (row) {
-        const out = onVersionSaved(this.projApi, localStorage, { row, cutoff: c, project: v.project, startDate: v.startDate, steps, edits: wasOpen ? this._histDirty || 0 : 0 });
+        const out = onVersionSaved(this.projApi, localStorage, { row, cutoff: c, project: v.project, startDate: v.startDate, steps, edits: wasOpen ? this._histDirty || 0 : 0, backupMax: this.histPrefs().backupMax });
         // NFR-006: browser storage refused the backup (a large project): keep it in the IndexedDB journal
         if (!out.backup && typeof indexedDB !== 'undefined') {
           const { journalBackup } = await versionsMod();
-          await journalBackup(indexedDB, { pid: row.id, code: row.code, cid: c.id, ver: c.ver, label: c.label, project: v.project, startDate: v.startDate });
+          await journalBackup(indexedDB, { pid: row.id, code: row.code, cid: c.id, ver: c.ver, label: c.label, project: v.project, startDate: v.startDate, backupMax: this.histPrefs().backupMax });
         }
       }
     } catch { /* the version is saved; a missing backup shows on the Backups tab */ }
@@ -182,7 +182,7 @@ export const historyActions = {
       const V = this._V = this._V || await versionsMod(), st = store(), a = this.projActive ? this.projActive() : null;
       const item = V.listBackups(st, a ? a.project.id : null).find(b => b.id === id);
       if (!item) throw new Error(tr('ws.sv.gone'));
-      const kept = a && this.project && this._histDirty > 0 ? V.makeBackup(st, { pid: a.project.id, code: a.project.code, cid: a.cutoff.id, ver: a.cutoff.ver, label: a.cutoff.label, project: this.project, startDate: this.state.startDate, trigger: 'before-restore', edits: this._histDirty }) : null;
+      const kept = a && this.project && this._histDirty > 0 ? V.makeBackup(st, { pid: a.project.id, code: a.project.code, cid: a.cutoff.id, ver: a.cutoff.ver, label: a.cutoff.label, project: this.project, startDate: this.state.startDate, trigger: 'before-restore', edits: this._histDirty, backupMax: this.histPrefs().backupMax }) : null;
       const c = await V.restoreBackup(this.projApi, st, this.E, id), row = (await this.projLoad()).find(r => r.id === item.pid);
       if (row) await this.projOpen(row, c.id);
       if (this.toastUndo) this.toastUndo(tr(kept ? 'ws.sv.restored_kept' : 'ws.sv.restored', { label: c.label }), 9000);

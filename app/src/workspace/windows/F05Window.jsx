@@ -37,6 +37,10 @@ export default function F05Window({ api, props }) {
   const orgOn = storageMode === 'remote';
   const ls = typeof localStorage !== 'undefined' ? localStorage : null;
   const row = active ? active.project : null;
+  const reg = ls ? V.readStorages(ls) : null; // W-57: the user-named storages (V.readStorages), re-read on every render so a create / rename / delete shows at once
+  const [newName, setNewName] = React.useState('');
+  const userSt = reg && reg.list.find(x => x.id === stTab);
+  const stOpts = (extra = []) => [...extra, ...(reg ? reg.list : []).map(x => <option key={x.id} value={x.id}>{x.name}</option>)];
   const audit = row ? createAuditLog().list(row.code) : [];
   const exported = row ? V.exportedSet(audit, row.code) : new Set();
   const baseline = V.baselineOf(project), bstat = V.baselineStatus(baseline, rows, row ? row.code : '', (cid) => S.listTags(store, cid));
@@ -131,7 +135,7 @@ export default function F05Window({ api, props }) {
 
   // ---- save as
   const [sa, setSa] = React.useState(null);
-  const form = { code: row ? row.code : 'NEW', name: project ? project.name : '', label: '', date: null, noCosts: false, storage: 'local', ...(sa || {}) };
+  const form = { code: row ? row.code : 'NEW', name: project ? project.name : '', label: '', date: null, noCosts: false, storage: 'local', userStorage: '', ...(sa || {}) };
   const setForm = (patch) => setSa({ ...form, ...patch });
   const codeUp = String(form.code || '').trim().toUpperCase();
   const targetRow = rows.find(p => p.code === codeUp);
@@ -143,6 +147,7 @@ export default function F05Window({ api, props }) {
   const doSave = () => run(async () => {
     if (form.storage === 'organisation' && !orgOn) throw new Error(t('ws.ver.org_off'));
     const res = await V.saveAs(store, { code: codeUp, name: form.name, label: form.label, date: form.date, project, startDate: app.state.startDate, noCosts: form.noCosts });
+    if (res.created && form.userStorage) V.assignProject(ls, res.project.id, form.userStorage); // a NEW project goes into the chosen named storage; a new version stays where its project is
     const v = await store.loadVersion(res.cutoff.id);
     const prow = (await store.projects()).find(p => p.id === res.project.id);
     V.onVersionSaved(store, ls, { row: prow, cutoff: res.cutoff, project: v.project, startDate: v.startDate, steps: app._hist ? app._hist.steps.slice(0, app._hist.cursor) : [] });
@@ -155,18 +160,18 @@ export default function F05Window({ api, props }) {
   // ---- backups
   // the backups of every project in the chosen storage (the open project's storage first): the list is per storage, as the Open dialog is
   const [bkSel, setBkSel] = React.useState('');
-  const bkTab = bkSel || (row && V.rowsIn([row], 'demo').length ? 'demo' : 'my');
+  const bkTab = bkSel || (row && V.rowsIn([row], 'demo').length ? 'demo' : (reg && V.storageOfProject(reg, row && row.id)) || 'my');
   const rowOf = (pid) => rows.find(p => p.id === pid);
   // NFR-006: the backups browser storage could not hold (large projects) are in the IndexedDB journal, listed after the others
   const [jbak, setJbak] = React.useState([]);
   React.useEffect(() => { if (tab === 'backups' && typeof indexedDB !== 'undefined') V.journalBackups(indexedDB).then(setJbak); }, [tab, tick, rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const inTab = b => { const r = rowOf(b.pid); return r && V.rowsIn([r], bkTab).length === 1; };
+  const inTab = b => { const r = rowOf(b.pid); return r && V.rowsIn([r], bkTab, reg).length === 1; };
   const backups = (ls ? V.listBackups(ls).filter(inTab) : []).concat(jbak.filter(inTab));
   const lastTest = ls ? V.lastRestoreTest(ls) : null;
   const autoRow = ls && row ? V.readAutoSave(ls, app.histAutoId ? app.histAutoId() : '') : null;
   const restore = (b) => run(async () => {
     // the open version is backed up first, so a restore can itself be undone from this list
-    if (active && project) V.makeBackup(ls, { pid: row.id, code: row.code, cid: active.cutoff.id, ver: active.cutoff.ver, label: active.cutoff.label, project, startDate: app.state.startDate, trigger: 'before-restore' });
+    if (active && project) V.makeBackup(ls, { pid: row.id, code: row.code, cid: active.cutoff.id, ver: active.cutoff.ver, label: active.cutoff.label, project, startDate: app.state.startDate, trigger: 'before-restore', backupMax: app.histPrefs().backupMax });
     const c = await (b.key ? V.restoreJournalBackup(store, indexedDB, app.E, b.key) : V.restoreBackup(store, ls, app.E, b.id)); await after(t('ws.ver.restored', { label: c.label }));
   });
   const testB = (b) => run(async () => { const r = V.testRestore(ls, app.E, b.id); bump(); if (!r.ok) throw new Error(t('ws.ver.test_failed', { error: r.error })); setOk(t('ws.ver.test_ok', { n: r.activities })); });
@@ -178,7 +183,7 @@ export default function F05Window({ api, props }) {
   const logAuditExport = (r, c) => { try { createAuditLog().append({ action: 'export', project: r.code, version: c.label, text: 'Version file ' + V.versionFileName(r.code, c.ver) }); } catch { /* audit is best effort */ } bump(); };
 
   const auto = app._auto, rec = app._recovery;
-  const shownRows = V.rowsIn(rows, stTab).filter(p => !q || (p.code + ' ' + p.name).toLowerCase().includes(q.toLowerCase()));
+  const shownRows = V.rowsIn(rows, stTab, reg).filter(p => !q || (p.code + ' ' + p.name).toLowerCase().includes(q.toLowerCase()));
   const sc = sel && row ? row.cutoffs.find(c => c.id === sel) : null;
 
   return (
@@ -325,12 +330,19 @@ export default function F05Window({ api, props }) {
           <>
             <div className="c8-bar">
               <label className="c4-sub" htmlFor="f05-storage-sel">{t('ws.ver.storage')}</label>
-              <select id="f05-storage-sel" value={stTab} onChange={e => setStTab(e.target.value)} data-testid="f05-storage-sel">{V.STORAGE_TABS.map(k => <option key={k} value={k}>{t('ws.ver.stab_' + k)}</option>)}</select>
+              <select id="f05-storage-sel" value={stTab} onChange={e => setStTab(e.target.value)} data-testid="f05-storage-sel">{stOpts(V.STORAGE_TABS.map(k => <option key={k} value={k}>{t('ws.ver.stab_' + k)}</option>))}</select>
               <Chip kind={orgOn ? 'good' : 'na'}>{orgOn ? t('ws.ver.st_org') : t('ws.ver.st_local')}</Chip>
               <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('ws.ver.search')} aria-label={t('ws.ver.search')} data-testid="f05-search" />
               <span className="c4-grow" />
               <Btn disabled title={t('ws.ver.no_path')} data-testid="f05-show-folder">{t('ws.ver.show_folder')}</Btn>
               <label className="c4-btn" style={{ cursor: 'pointer' }}>{t('ws.ver.open_file')}<input type="file" accept={ACCEPT} onChange={onFile} style={{ display: 'none' }} data-testid="f05-file" /></label>
+            </div>
+            <div className="c8-bar" data-testid="f05-userstorages">
+              <input value={newName} onChange={e => setNewName(e.target.value)} maxLength={V.STORAGE_NAME_MAX} placeholder={t('ws.ver.ust_name')} aria-label={t('ws.ver.ust_name')} data-testid="f05-ust-name" />
+              <Btn onClick={() => run(async () => { const s = V.createStorage(ls, newName); setStTab(s.id); setNewName(''); bump(); setOk(t('ws.ver.ust_created', { name: s.name })); })} disabled={!ls || !newName.trim()} data-testid="f05-ust-create">{t('ws.ver.ust_create')}</Btn>
+              <Btn onClick={() => run(async () => { V.renameStorage(ls, stTab, newName); setNewName(''); bump(); setOk(t('ws.ver.ust_renamed')); })} disabled={!userSt || !newName.trim()} data-testid="f05-ust-rename">{t('ws.ver.ust_rename')}</Btn>
+              <Btn onClick={() => run(async () => { const back = V.deleteStorage(ls, stTab); setStTab('my'); bump(); setOk(t('ws.ver.ust_deleted', { n: back.length })); })} disabled={!userSt} data-testid="f05-ust-delete">{t('ws.ver.ust_delete')}</Btn>
+              {userSt && shownRows.length ? <span className="c4-note">{t('ws.ver.ust_hint')}</span> : null}
             </div>
             <div className="c4-note">{t('ws.ver.formats')}</div>
             {stTab === 'books' || stTab === 'reports' ? (
@@ -378,6 +390,7 @@ export default function F05Window({ api, props }) {
                 <label className="c4-field">{t('ws.ver.label')}<input value={form.label} placeholder={'Update ' + nextVer} onChange={e => setForm({ label: e.target.value })} data-testid="f05-sa-label" /></label>
                 <label className="c4-field">{t('ws.ver.date')}<input type="date" value={form.date} onChange={e => setForm({ date: e.target.value })} data-testid="f05-sa-date" /></label>
                 <label className="c4-field">{t('ws.ver.storage')}<select value={form.storage} onChange={e => setForm({ storage: e.target.value })} data-testid="f05-sa-storage"><option value="local">{t('ws.ver.st_local')}</option><option value="organisation" disabled={!orgOn}>{t('ws.ver.st_org')}{orgOn ? '' : ' (' + t('ws.ver.signin') + ')'}</option></select></label>
+                {reg && reg.list.length && !targetRow ? <label className="c4-field">{t('ws.ver.ust_folder')}<select value={form.userStorage} onChange={e => setForm({ userStorage: e.target.value })} data-testid="f05-sa-ustorage"><option value="">{t('ws.ver.stab_my')}</option>{stOpts()}</select></label> : null}
               </div>
               <div className="c4-note" style={{ marginTop: 8 }} data-testid="f05-sa-file">{t('ws.ver.will_write', { file: V.versionFileName(codeUp || '?', nextVer), n: nextVer, kind: targetRow ? t('ws.ver.new_version') : t('ws.ver.new_project') })}</div>
               <Check checked={form.noCosts} onChange={v => setForm({ noCosts: v })} label={t('ws.ver.nocosts')} sub={t('ws.ver.nocosts_sub')} testid="f05-sa-nocosts" />
@@ -400,7 +413,7 @@ export default function F05Window({ api, props }) {
               <Kpi label={t('ws.ver.autosave')} value={info.unsaved > 0 ? t('ws.ver.auto_pending', { n: info.unsaved }) : t('ws.ver.auto_clean')} sub={auto ? hhmm(auto.at) : t('ws.ver.auto_every')} testid="f05-auto-kpi" />
             </div>
             <div className="c8-bar"><label className="c4-sub" htmlFor="f05-bakstore">{t('ws.ver.storage')}</label>
-              <select id="f05-bakstore" value={bkTab} onChange={e => setBkSel(e.target.value)} data-testid="f05-bakstore"><option value="my">{t('ws.ver.stab_my')}</option><option value="demo">{t('ws.ver.stab_demo')}</option></select></div>
+              <select id="f05-bakstore" value={bkTab} onChange={e => setBkSel(e.target.value)} data-testid="f05-bakstore"><option value="my">{t('ws.ver.stab_my')}</option><option value="demo">{t('ws.ver.stab_demo')}</option>{stOpts()}</select></div>
             <div className="c8-scroll" style={{ flex: 1, minHeight: 120 }}>
               <table className="c4-tbl" data-testid="f05-backups">
                 <thead><tr><th>{t('ws.ver.time')}</th><th>{t('ws.ver.version')}</th><th>{t('ws.ver.trigger')}</th><th className="n">{t('ws.ver.acts')}</th><th className="n">{t('ws.ver.size')}</th><th /></tr></thead>

@@ -12,11 +12,13 @@
 import { versionLabel, nextPeriod, serializeProject, reviveProject, isDemoGalleryProject, latestCutoff } from '../../projects/store.js';
 import { projectToSpiderTabText } from '../../io/spider.js';
 import { bestEffort } from '../../util/safe.js';
+import { saveRefusal } from './editions.js';
 
 export const FORMAT = 1;
 export const KIND = 'schedmate-version';
 export const RETENTION_DAYS = 30;
-export const BACKUP_MAX = 8; // per project: a backup is a full copy, the browser quota is small
+export const BACKUP_MAX = 8; // per project, the default: a backup is a full copy, the browser quota is small; the owner's Settings value (savePrefs backupMax, 1..50) is passed in
+const capOf = (n) => (Number.isFinite(+n) && +n >= 1 ? Math.floor(+n) : BACKUP_MAX);
 export const AUTO_MAX = 10; // per project: automatic saves are their own ring (UI-SAVE-UNDO), the owner's Settings value is passed in; they never count against BACKUP_MAX
 export const STATES = ['Draft', 'Calculated', 'Saved', 'Baseline', 'Scenario', 'Updated', 'Truncated', 'Exported'];
 // transitions a version may take (the screen offers only these): a stored version never goes back to Draft, and never changes once superseded
@@ -171,6 +173,8 @@ export async function saveAs(store, o) {
   const code = String(o.code || '').trim().toUpperCase();
   if (!CODE.test(code)) throw new Error('Code: letters, digits and - only (max 16)');
   if (o.date && !validIso(o.date)) throw new Error('Date must be yyyy-mm-dd');
+  const why = saveRefusal(o.project); // W-58: edition cap / Free Viewer; null unless an edition is chosen
+  if (why) throw new Error(why);
   let project = o.project;
   if (o.noCosts) project = stripCosts(project);
   const rows = await store.projects();
@@ -223,15 +227,15 @@ export const reviveAutoSave = (E, a) => reviveProject(E, a.project);
 const BAK = 'airl.projects.v1.bak';
 const readIdx = (st) => { try { return JSON.parse(st.getItem(BAK) || 'null') || { seq: 0, items: [] }; } catch { return { seq: 0, items: [] }; } };
 export const BACKUP_TRIGGERS = ['autosave', 'save', 'before-restore'];
-export function makeBackup(storage, { pid, code, cid, ver, label, project, startDate = null, at = Date.now(), trigger = 'save', autoMax = AUTO_MAX, edits = 0 }) {
+export function makeBackup(storage, { pid, code, cid, ver, label, project, startDate = null, at = Date.now(), trigger = 'save', autoMax = AUTO_MAX, backupMax = BACKUP_MAX, edits = 0 }) {
   const idx = readIdx(storage), text = JSON.stringify({ project: serializeProject(project), startDate });
   const item = { id: ++idx.seq, pid, code, cid, ver, label, at, trigger: BACKUP_TRIGGERS.includes(trigger) ? trigger : 'save', activities: project.activities.length, bytes: text.length, edits: edits | 0 };
   try {
     storage.setItem(BAK + '.' + item.id, text);
     idx.items.push(item);
-    // two caps per project: the newest BACKUP_MAX manual copies and the newest `autoMax` automatic ones; the new copy only ever trims its own kind
+    // two caps per project: the newest `backupMax` (default BACKUP_MAX) manual copies and the newest `autoMax` automatic ones; the new copy only ever trims its own kind
     const auto = item.trigger === 'autosave';
-    const drop = idx.items.filter(x => x.pid === pid && (x.trigger === 'autosave') === auto).sort((a, b) => b.at - a.at || b.id - a.id).slice(auto ? Math.max(1, autoMax | 0) : BACKUP_MAX);
+    const drop = idx.items.filter(x => x.pid === pid && (x.trigger === 'autosave') === auto).sort((a, b) => b.at - a.at || b.id - a.id).slice(auto ? Math.max(1, autoMax | 0) : capOf(backupMax));
     idx.items = idx.items.filter(x => !drop.includes(x));
     storage.setItem(BAK, JSON.stringify(idx)); // the index first: a failure below never leaves an index row without its payload
     for (const old of drop) { try { storage.removeItem(BAK + '.' + old.id); } catch (e) { bestEffort('backups: an orphan payload only costs space')(e); } }
@@ -288,11 +292,11 @@ async function restoreRaw(store, E, item, raw, at) {
 }
 // what a successful Save version leaves behind: backup + journal record + lifecycle (called by state/history.js projSaveVersion)
 export const JOURNAL_KIND = 'journal';
-export function onVersionSaved(store, storage, { row, cutoff, project, startDate, steps = [], state = 'Saved', edits = 0 }) {
+export function onVersionSaved(store, storage, { row, cutoff, project, startDate, steps = [], state = 'Saved', edits = 0, backupMax = BACKUP_MAX }) {
   const out = { backup: null };
   try { store.saveRecord(cutoff.id, JOURNAL_KIND, { id: 'j', steps: steps.slice(-200).map(s => ({ label: s.label, kind: s.kind, at: s.at, user: s.user })) }); } catch { /* quota: the version stands */ }
   if (state !== 'Saved') { try { setState(store, cutoff.id, state); } catch { /* none */ } }
-  out.backup = makeBackup(storage, { pid: row.id, code: row.code, cid: cutoff.id, ver: cutoff.ver, label: cutoff.label, project, startDate, at: Date.now(), edits });
+  out.backup = makeBackup(storage, { pid: row.id, code: row.code, cid: cutoff.id, ver: cutoff.ver, label: cutoff.label, project, startDate, at: Date.now(), edits, backupMax });
   pruneBackups(storage);
   return out;
 }
@@ -301,7 +305,62 @@ export const journalOf = (store, cid) => { const r = store.loadRecords(cid, JOUR
 // ---------------------------------------------------------------- Open from storage: the storages
 // My projects (own work), Demo projects (the gallery and tutorials), Reference books (the books kept on projects: F70), My reports (the report templates kept on projects: F47)
 export const STORAGE_TABS = ['my', 'demo', 'books', 'reports'];
-export const rowsIn = (rows, tab) => (tab === 'demo' ? rows.filter(isDemoGalleryProject) : tab === 'my' ? rows.filter(p => !isDemoGalleryProject(p)) : []);
+// reg = readStorages(): a project assigned to a named storage is listed there and no longer under My projects; without a registry nothing changes
+export const rowsIn = (rows, tab, reg = null) => {
+  const mine = (p) => (reg && reg.assign[p.id]) || null;
+  return tab === 'demo' ? rows.filter(isDemoGalleryProject) : tab === 'my' ? rows.filter(p => !isDemoGalleryProject(p) && !mine(p)) : reg && reg.list.some(s => s.id === tab) ? rows.filter(p => mine(p) === tab) : [];
+};
+
+// ---------------------------------------------------------------- named storages (W-57, APP-005): Spider's user-created storage folders
+// A registry beside the projects (localStorage key below): { v, seq, list: [{ id, name }], assign: { [projectId]: storageId } }. A project is in one
+// storage; its versions and its backups key by project, so they follow it. Deleting a storage only returns its projects to My projects.
+// ASSUMED: Spider keeps one project file per storage folder; here the project code stays unique across storages (the store keys by code), and the four
+// built-in storages (My projects, Demo projects, Reference books, My reports) cannot be renamed or reused as a name.
+export const STORAGES_KEY = 'airl.storages.v1';
+export const STORAGE_NAME_MAX = 40;
+const BUILTIN_NAMES = ['my projects', 'demo projects', 'reference books', 'my reports', 'templates', 'demos'];
+export function readStorages(storage) {
+  try {
+    const r = JSON.parse(storage.getItem(STORAGES_KEY) || 'null');
+    if (!r || r.v !== 1 || !Array.isArray(r.list)) throw new Error('no registry');
+    const list = r.list.filter(x => x && typeof x.id === 'string' && typeof x.name === 'string'), ids = new Set(list.map(x => x.id));
+    const assign = Object.fromEntries(Object.entries(r.assign && typeof r.assign === 'object' ? r.assign : {}).filter(([, id]) => ids.has(id)));
+    return { v: 1, seq: Number.isInteger(r.seq) ? r.seq : list.length, list, assign };
+  } catch { return { v: 1, seq: 0, list: [], assign: {} }; }
+}
+const writeStorages = (storage, reg) => { if (!atomicSet(storage, STORAGES_KEY, JSON.stringify(reg))) throw new Error('The storage list could not be saved (browser storage is full or blocked).'); return reg; };
+function storageName(reg, name, selfId = null) {
+  const n = String(name == null ? '' : name).trim();
+  if (!n) throw new Error('A storage needs a name.');
+  if (n.length > STORAGE_NAME_MAX) throw new Error('A storage name has at most ' + STORAGE_NAME_MAX + ' characters.');
+  if (BUILTIN_NAMES.includes(n.toLowerCase())) throw new Error(n + ' is a built-in storage name.');
+  if (reg.list.some(x => x.id !== selfId && x.name.toLowerCase() === n.toLowerCase())) throw new Error('A storage named ' + n + ' already exists.');
+  return n;
+}
+export function createStorage(storage, name) {
+  const reg = readStorages(storage), n = storageName(reg, name), seq = reg.seq + 1, s = { id: 'S' + seq, name: n };
+  writeStorages(storage, { ...reg, seq, list: [...reg.list, s] });
+  return s;
+}
+export function renameStorage(storage, id, name) {
+  const reg = readStorages(storage); if (!reg.list.some(x => x.id === id)) throw new Error('There is no storage ' + id + '.');
+  const n = storageName(reg, name, id);
+  writeStorages(storage, { ...reg, list: reg.list.map(x => (x.id === id ? { ...x, name: n } : x)) });
+}
+/** the projects (ids) the storage held come back to My projects; no project, version or backup is deleted */
+export function deleteStorage(storage, id) {
+  const reg = readStorages(storage); if (!reg.list.some(x => x.id === id)) throw new Error('There is no storage ' + id + '.');
+  const back = Object.keys(reg.assign).filter(pid => reg.assign[pid] === id).map(k => (Number.isFinite(+k) ? +k : k));
+  writeStorages(storage, { ...reg, list: reg.list.filter(x => x.id !== id), assign: Object.fromEntries(Object.entries(reg.assign).filter(([, sid]) => sid !== id)) });
+  return back;
+}
+/** put a project (id) into a named storage, or null = back to My projects */
+export function assignProject(storage, pid, id) {
+  const reg = readStorages(storage), assign = { ...reg.assign };
+  if (id == null) delete assign[pid]; else if (reg.list.some(x => x.id === id)) assign[pid] = id; else throw new Error('There is no storage ' + id + '.');
+  writeStorages(storage, { ...reg, assign });
+}
+export const storageOfProject = (reg, pid) => (reg && reg.assign[pid]) || null;
 /** the books and the report templates kept on the latest version of every project: { books: [{ project, name, code, version, rules, book }], reports: [{ project, id, kind, name, scope, at }] } */
 export async function extItems(store, rows) {
   const books = [], reports = [];
@@ -360,14 +419,14 @@ export async function journalReadAuto(idb, id) {
 }
 export async function journalClearAuto(idb, id) { try { await jdel(idb, 'data', 'auto.' + id); return true; } catch { return false; } }
 // the backup of a version the localStorage backup could not hold; same row fields as makeBackup plus `key`, the newest BACKUP_MAX per project and the retention window
-export async function journalBackup(idb, { pid, code, cid, ver, label, project, startDate = null, at = Date.now(), trigger = 'save' }) {
+export async function journalBackup(idb, { pid, code, cid, ver, label, project, startDate = null, at = Date.now(), trigger = 'save', backupMax = BACKUP_MAX }) {
   try {
     const text = serializeProject(project), key = 'bak.' + pid + '.' + cid + '.' + at;
     const item = { key, pid, code, cid, ver, label, at, trigger: BACKUP_TRIGGERS.includes(trigger) ? trigger : 'save', activities: project.activities.length, bytes: text.length };
     await jput(idb, 'data', { key, startDate, project: text });
     await jput(idb, 'rec', item);
     const mine = (await jrun(idb, 'rec', 'readonly', os => os.getAll())).filter(x => x.pid === pid).sort((a, b) => b.at - a.at);
-    for (const old of mine.filter((x, i) => i >= BACKUP_MAX || at - x.at > RETENTION_DAYS * 86400000)) { await jdel(idb, 'rec', old.key); await jdel(idb, 'data', old.key); }
+    for (const old of mine.filter((x, i) => i >= capOf(backupMax) || at - x.at > RETENTION_DAYS * 86400000)) { await jdel(idb, 'rec', old.key); await jdel(idb, 'data', old.key); }
     return item;
   } catch { return null; }
 }
