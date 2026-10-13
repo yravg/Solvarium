@@ -15,6 +15,8 @@ import { setOptions as setInterruptOptions, optionsOf as interruptOptions } from
 import F18Limits from './F18Limits.jsx';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.jsx';
 
+// the window that owns the data a 'yes' flag reads (the flag is data the leveller honours, not an option of this window): the honours table links to it
+const HONOUR_OPEN = { crews: 'F51', skills: 'F51', teams: 'F51', resourceCalendars: 'F17', variableLoad: 'F11', relativePriority: 'F01', availability: 'F57', delayReason: 'F44', resourceDeps: 'F44' };
 const lc = (s) => String(s).toLowerCase().replace(/-/g, '_');
 
 export default function F18Window({ api, close }) {
@@ -158,7 +160,8 @@ export default function F18Window({ api, close }) {
             <table className="c4-tbl"><tbody>
               {Object.entries(RCS_SUPPORT).map(([k, v]) => (
                 <tr key={k}><td>{t('ws.rcs.h_' + lc(k))}</td><td>{v === 'yes' ? <Chip kind="good">{t('ws.c4.yes')}</Chip> : v === 'partial' ? <Chip kind="warn" title={t('ws.rcs.h_' + lc(k) + '_partial')}>{t('ws.c4.partial')}</Chip> : <Chip kind="na">{t('ws.c4.not_in_engine')}</Chip>}</td>
-                  <td className="c4-muted">{counts[k] != null ? t('ws.rcs.in_file', { n: counts[k] }) : ''}</td></tr>
+                  <td className="c4-muted">{counts[k] != null ? t('ws.rcs.in_file', { n: counts[k] }) : ''}</td>
+                  <td>{HONOUR_OPEN[k] ? <Btn kind="link" onClick={() => api.open(HONOUR_OPEN[k])} data-testid={'f18-open-' + k}>{HONOUR_OPEN[k]}</Btn> : null}</td></tr>
               ))}
             </tbody></table>
           </Sec>
@@ -166,6 +169,8 @@ export default function F18Window({ api, close }) {
             <div className="c4-note">{t('ws.rcs.prio_note')}</div>
             <Check off={!spider} checked={d.effectivePriority} onChange={(v) => set({ effectivePriority: v })} label={t('ws.rcs.eff_opt')} sub={spider ? '' : t('ws.opts.spider_only')} testid="f18-eff-opt" />
             <Check off={!spider} checked={d.phasePriority} onChange={(v) => set({ phasePriority: v })} label={t('ws.rcs.phase_opt')} sub={spider ? '' : t('ws.opts.spider_only')} testid="f18-phase-opt" />
+            <Check off={!spider || d.ignorePrior} checked={d.priorFirst && !d.ignorePrior} onChange={(v) => set({ priorFirst: v })} label={t('ws.rcs.prior_first')} sub={spider ? t('ws.rcs.prior_first_sub') : t('ws.opts.spider_only')} testid="f18-prior-first" />
+            <Check off={!spider} checked={d.ignorePrior} onChange={(v) => set({ ignorePrior: v })} label={t('ws.rcs.ignore_prior')} sub={spider ? t('ws.rcs.ignore_prior_sub') : t('ws.opts.spider_only')} testid="f18-ignore-prior" />
           </Sec>
           <Sec title={t('ws.rcs.eff_hd')} testid="f18-eff">
             {prows.length ? <table className="c4-tbl"><thead><tr><th>ID</th><th className="n">{t('ws.rcs.eff_own')}</th><th className="n">{t('ws.rcs.eff_eff')}</th></tr></thead>

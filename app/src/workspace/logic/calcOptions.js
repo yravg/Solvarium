@@ -70,7 +70,7 @@ export const PROFILE_DIFFS = ['calendar', 'float', 'finishLimit', 'lag', 'hammoc
 // ---------------------------------------------------------------- F18
 export const HAMMOCK_MIN = ['off', 'zero', 'quantity', 'workload'];
 export const RCS_METHODS = ['standard', 'advanced', 'optimization', 'optimizationPlus', 'previous'];
-export const RCS_DEFAULTS = Object.freeze({ method: 'standard', previousVersion: null, field: 'start', direction: 'asc', budgetMs: 10000, minimizeParallel: false, hammockMin: 'off', effectivePriority: false, phasePriority: false, teams: false, materials: false, funding: false, limits: [], levelRes: {}, showReport: true, showBefore: false, output: { detailed: false, compare: false } });
+export const RCS_DEFAULTS = Object.freeze({ method: 'standard', previousVersion: null, field: 'start', direction: 'asc', budgetMs: 10000, minimizeParallel: false, hammockMin: 'off', priorFirst: false, ignorePrior: false, effectivePriority: false, phasePriority: false, teams: false, materials: false, funding: false, limits: [], levelRes: {}, showReport: true, showBefore: false, output: { detailed: false, compare: false } });
 export function normalizeRcsOptions(rec) {
   const r = rec && typeof rec === 'object' ? rec : {}, D = RCS_DEFAULTS;
   const levelRes = {};
@@ -80,6 +80,7 @@ export function normalizeRcsOptions(rec) {
     field: pick(r.field, LEVEL_FIELDS, D.field), direction: pick(r.direction, ['asc', 'desc'], D.direction),
     budgetMs: Number.isFinite(r.budgetMs) ? Math.max(500, Math.min(600000, Math.round(r.budgetMs))) : D.budgetMs,
     hammockMin: pick(r.hammockMin, HAMMOCK_MIN, D.hammockMin), // RCS-012: the hammock minimum under levelling (Spider profile), 'off' = hammocks book nothing
+    priorFirst: r.priorFirst === true, ignorePrior: r.ignorePrior === true, // PRIOROPER Y (the propagated Prior outranks the priority field) / N (the Prior column is ignored); N wins, opt-in
     minimizeParallel: r.minimizeParallel === true, effectivePriority: r.effectivePriority === true, phasePriority: r.phasePriority === true, teams: r.teams === true, // Spider RSC options (RCS-013, RCS-002, ASG-003), opt-in; relative priority has no option: Spider always observes it (PRD 6.9)
     materials: r.materials === true, funding: r.funding === true, // stock balance (F59) and funding (F64) inside the leveller (RCS-004, RCS-015, MAT-003, FIN-002), opt-in
     limits: normalizeLimits(r.limits), // funding / material limits (RCS-015), opt-in
@@ -90,8 +91,8 @@ export function normalizeRcsOptions(rec) {
 }
 /** the opt-in options of a Spider levelling, explicit so a run without them clears them (spiderLevelRun merges over the version's last levelling): spiderLevel.js normalizeLevelOptions drops the false ones */
 export const rcsLevelExtras = (rcs, limits = [], { phase = null, relative = null, teams = null } = {}) => { // phase / relative / teams: resolved from the project by levelRun.js
-  const eff = rcs.effectivePriority === true, ph = rcs.phasePriority === true && phase ? phase : null, rel = relative;
-  return { minimizeParallel: rcs.minimizeParallel === true, hammockMin: HAMMOCK_MIN.includes(rcs.hammockMin) && rcs.hammockMin !== 'off' ? rcs.hammockMin : null, limits, teams: rcs.teams === true ? teams : null, priorityModel: { effective: eff, ...(rel ? { relative: rel } : {}), ...(ph ? { phase: ph } : {}) } }; // effective is explicit: the engine default is ON (RSC30), the window's unchecked box means own Prior only
+  const eff = rcs.effectivePriority === true, ign = rcs.ignorePrior === true, first = rcs.priorFirst === true && !ign, ph = rcs.phasePriority === true && phase ? phase : null, rel = relative;
+  return { ignorePrior: ign, minimizeParallel: rcs.minimizeParallel === true, hammockMin: HAMMOCK_MIN.includes(rcs.hammockMin) && rcs.hammockMin !== 'off' ? rcs.hammockMin : null, limits, teams: rcs.teams === true ? teams : null, priorityModel: { effective: eff, ...(first ? { first: true } : {}), ...(rel ? { relative: rel } : {}), ...(ph ? { phase: ph } : {}) } }; // effective is explicit: the engine default is ON (RSC30), the window's unchecked box means own Prior only
 };
 // which engine runs a method on the active profile; null = not in SchedMate. o.previous = a Spider plan is on screen to start from (Previous version)
 export function rcsMethod(method, profile, o = {}) {
@@ -108,7 +109,7 @@ export function rcsMethod(method, profile, o = {}) {
 // what the leveller honours, against Spider's list ('yes' modelled, 'no' not modelled; evidence in spiderRsc.js / HANDOFF.md)
 export const RCS_SUPPORT = {
   renewable: 'yes', crews: 'yes', skills: 'yes', resourceCalendars: 'yes', prior: 'yes', delayReason: 'yes', resourceDeps: 'yes', eventDriven: 'yes',
-  variableLoad: 'partial', limits: 'yes', materials: 'yes', funding: 'yes', effectivePriority: 'yes', relativePriority: 'yes', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', hammockMin: 'yes', teams: 'yes', previousVersion: 'yes',
+  variableLoad: 'partial', limits: 'yes', materials: 'yes', funding: 'yes', effectivePriority: 'yes', relativePriority: 'yes', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', hammockMin: 'yes', teams: 'yes', previousVersion: 'yes', priorOper: 'yes', availability: 'yes', // priorOper: first = ASSUMED reading of PRIOROPER Y (spiderRsc.js), ignorePrior = probe RSC31
 };
 
 const SCRIPT_TYPE = { standard: 'STANDARD', advanced: 'ADVANCED', optimization: 'OPTIM', optimizationPlus: 'OPTIMPLUS', previous: 'PREVVER' };
@@ -116,7 +117,7 @@ export const SCRIPT_PRIOR = { start: 'Start', alapStart: 'AlapStart', asapStart:
 // prev = { code, ver, storage } of the chosen previous version: Spider's PREVVER also needs PROJSETPRECPROJ(code, ver, storage) (Scheduling Options reference 3.1)
 export function rcsScriptLine(o, prev = null) {
   const n = normalizeRcsOptions(o), pre = n.method === 'previous' && prev ? `PROJSETPRECPROJ(${prev.code}, ${prev.ver}, ${prev.storage}) ; ` : '';
-  return `PROJSETSCHED(TYPE:${SCRIPT_TYPE[n.method]}, DIRFORW:Y, PRIOR:${SCRIPT_PRIOR[n.field] || 'Start'}, ORDERASC:${n.direction === 'asc' ? 'Y' : 'N'}) ; ${pre}PROJCALCSCHEDRES()`;
+  return `PROJSETSCHED(TYPE:${SCRIPT_TYPE[n.method]}, DIRFORW:Y, PRIOR:${SCRIPT_PRIOR[n.field] || 'Start'}, ORDERASC:${n.direction === 'asc' ? 'Y' : 'N'}${n.ignorePrior ? ', PRIOROPER:N' : ''}) ; ${pre}PROJCALCSCHEDRES()`;
 }
 
 /** levelMap { resCode: false } = do not level. Returns a new project (or the same one when nothing changes); Spider's f_UseInSched = No means
