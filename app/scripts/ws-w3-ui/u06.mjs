@@ -185,10 +185,13 @@ export default async function u06(h) {
   ok(await pg.locator(T('wq-find')).count() === 0, 'Esc closes the find bar');
 
   // breadcrumb + history
-  const vp0 = pg.viewportSize(); await pg.setViewportSize({ width: 1900, height: vp0.height }); // the Gantt toolbar in the strip squeezes the breadcrumb to ~12 px per segment at 1500 px: give it room to be clicked
   await pg.click(T('gt-row-A14'));
   await pg.waitForSelector(T('wq-bc-act'));
   ok(/Superstructure/.test(await pg.innerText(T('wq-bc-wbs'))) && /A14 Steel frame A/.test(await pg.innerText(T('wq-bc-act'))), 'breadcrumb: project > WBS > activity');
+  // 1500 px with the Gantt toolbar in the strip: the trail used to shrink to ~12 px per segment (quick.css); it keeps a readable width and the actions stay on screen
+  const wid = await pg.evaluate(() => ({ vw: innerWidth, crumbs: document.querySelector('[data-testid="wq-breadcrumb"]').getBoundingClientRect().width, segs: ['project', 'wbs', 'act'].map(k => document.querySelector('[data-testid="wq-bc-' + k + '"]').getBoundingClientRect().width), share: document.querySelector('[data-testid="wq-act-share"]').getBoundingClientRect().right }));
+  ok(wid.vw === 1500 && wid.crumbs >= 240 && wid.segs.every(w => w >= 44), 'breadcrumb at 1500 px with the Gantt toolbar: trail ' + Math.round(wid.crumbs) + ' px, segments ' + wid.segs.map(Math.round).join(' / ') + ' px (not ~12)');
+  ok(wid.share <= wid.vw, 'the strip actions (Share) stay inside the 1500 px viewport (right edge ' + Math.round(wid.share) + ')');
   await h.shot('u06-breadcrumb');
   await pg.click(T('wq-bc-act'));
   await pg.click(T('wq-cm-aA15'));
@@ -204,7 +207,6 @@ export default async function u06(h) {
   await pg.waitForFunction(() => window.__wsApp.state.selection === 'A15');
   ok(true, 'Alt+Right goes forward to A15');
   ok(await pg.isDisabled(T('wq-forward')), 'forward is disabled at the end of the history');
-  await pg.setViewportSize(vp0);
   await pg.click(T('wq-back'), { button: 'right' });
   ok(await pg.locator('[data-testid^="wq-cm-h"]').count() >= 3, 'the history list shows the steps');
   await pg.keyboard.press('Escape');
