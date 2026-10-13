@@ -546,7 +546,7 @@ export function spiderToProject(textOrObj, opts = {}) {
   }
   if (dirCount) warnings.push(`${dirCount} activities with StartDir / FinDir: imported as SNET / FNLT date constraints`);
   { const se = spiderStaleExport(sp); if (se) warnings.push(`stale export: ${se.n} of ${se.of} not-started activities carry an exported start before the data date (${new Date(se.dataDate).toISOString().slice(0, 10)}), the earliest ${new Date(se.exportedStart).toISOString().slice(0, 10)}; the file was exported at a different data date, so its own dates cannot be reproduced`); }
-  { const vl = spiderVariableLoad(sp); if (vl.n) warnings.push(`${vl.n} assignment${vl.n === 1 ? '' : 's'} with a variable load (Variable = Yes): not modelled, the levelling books Number x Load for the whole duration`); }
+  { const vl = spiderVariableLoad(sp); if (vl.n) warnings.push(`${vl.n} assignment${vl.n === 1 ? '' : 's'} with a variable load (Variable = Yes): LoadMin used when below Load (RCS-014), the time profile is not in the export`); }
 
   // resources
   const rateOf = {};
