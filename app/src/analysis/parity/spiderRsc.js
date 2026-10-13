@@ -86,20 +86,28 @@ export function readSpiderResourceModel(input) {
     prior.set(code, num(a.Prior, 0));
     alap.set(code, String(a.Alap || 'ASAP').toUpperCase() === 'ALAP');
     const fixed = [], pools = [];
-    const addFixed = (res, units, load = 100) => { const r = resources.get(res); if (!r || !r.use) return; let u = units * load / 100; if (u <= 0) u = 1; fixed.push({ res, units: u }); };
-    const addPool = (pool, units, load = 100) => {
+    // RCS-014 (ASSUMED, no Spider evidence): an assignment with Variable = Yes has a load that varies over time between LoadMin and Load and the
+    // time profile is not in the export. Default: the whole duration books Number x Load (the peak). With opts.useLoadMin it books Number x LoadMin.
+    const addFixed = (res, units, load = 100, loadMin = null, variable = false) => {
+      const r = resources.get(res); if (!r || !r.use) return; let u = units * load / 100; if (u <= 0) u = 1;
+      fixed.push({ res, units: u, ...minUnits(units, load, loadMin, variable) });
+    };
+    const addPool = (pool, units, load = 100, loadMin = null, variable = false) => {
       const p = skills.get(pool); if (!p || !p.allowed.length) return;
       // members the activity is itself assigned to come first
       const preferred = (assignRows[code] || []).filter(r => p.allowed.includes(String(r.ResCode)) && r.Number !== undefined && r.Number !== '').map(r => String(r.ResCode));
       let u = units * load / 100; if (u <= 0) u = 1;
-      pools.push({ pool, allowed: [...new Set([...preferred, ...p.allowed])], units: u });
+      pools.push({ pool, allowed: [...new Set([...preferred, ...p.allowed])], units: u, ...minUnits(units, load, loadMin, variable) });
     };
     for (const mr of multRows[code] || []) for (const it of mults.get(String(mr.Code)) || []) { if (it.kind === 'R') addFixed(it.code, it.units, it.load); else if (it.kind === 'P') addPool(it.code, it.units, it.load); }
-    if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '') continue; addFixed(String(r.ResCode), num(r.Number, 1), num(r.Load, 100)); }
+    if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '') continue; addFixed(String(r.ResCode), num(r.Number, 1), num(r.Load, 100), r.LoadMin !== undefined && r.LoadMin !== '' ? num(r.LoadMin, null) : null, String(r.Variable || '').toLowerCase() === 'yes'); }
     demands.set(code, { fixed, pools });
   }
   return { resources, skills, demands, prior, alap };
 }
+
+// units booked when opts.useLoadMin is on: Number x LoadMin / 100 for a Variable = Yes assignment whose LoadMin is below its Load (else none)
+const minUnits = (units, load, loadMin, variable) => (variable && loadMin != null && loadMin > 0 && loadMin < load ? { unitsMin: units * loadMin / 100 } : {});
 
 // working segments [a, b) of an effective calendar from instant s for n units (exported for the feasibility checker of spiderOptimize.js)
 export function segmentsOf(c, s, n) {
@@ -182,6 +190,9 @@ export function solveSpiderRsc(net, model, opts = {}) {
   for (const l of links) if (!isHam(l.from) && !isHam(l.to) && tasks[l.to].status !== 'Complete' && !(tasks[l.to].status === 'Active' && (l.type === 'FS' || l.type === 'SS'))) { pred[l.to].push(l); succ[l.from].push(l.to); }
   const startOf = (l) => (tasks[l.from].status === 'Active' && tasks[l.from].actStart != null && !l.fromRem ? tasks[l.from].actStart : S[l.from]); // what a SS / SF successor anchors on
   const calOf = (i) => cals[tasks[i].cal];
+  // opts.useLoadMin (RCS-014, ASSUMED): a Variable = Yes assignment books Number x LoadMin instead of Number x Load; absent = the demands as read
+  const demCache = new Map(), lm = (a) => (a.unitsMin != null ? { ...a, units: a.unitsMin } : a);
+  const demOf = (code) => { const d = model.demands.get(code) || { fixed: [], pools: [] }; if (!o.useLoadMin) return d; if (!demCache.has(code)) demCache.set(code, { fixed: d.fixed.map(lm), pools: d.pools.map(lm) }); return demCache.get(code); };
   const lagCal = (l) => (l.cal && cals[l.cal]) || cals[net.options.projCal] || calOf(l.from);
   const shift = (v, lag, c) => (lag ? c.add(v, lag, false) : v);
   const settle = (c, v) => { const w = c.idx(v), lo = c.finishAt(w), hi = c.startAt(w); return v <= lo || v >= hi ? v : hi; };
@@ -235,7 +246,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   // finishes the work; with 'restrict' a pause longer than the limit restarts the activity after that pause. Calendar breaks are not
   // interruptions: pauses are counted in working units of the activity's calendar. Fixed demands only (an activity on a skill pool stays whole).
   const placeSplit = (i, wStart) => {
-    const c = calOf(i), dd = durOf(i), t = tasks[i], dem = model.demands.get(t.code) || { fixed: [], pools: [] };
+    const c = calOf(i), dd = durOf(i), t = tasks[i], dem = demOf(t.code);
     const minChunk = t.minChunk || 0, restrict = intr.restrict == null ? null : intr.restrict;
     let w = wStart;
     for (let attempt = 0; attempt < 10000; attempt++) {
@@ -318,7 +329,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
       const k = keyOf(i); if (pk == null || cmp(k, pk) < 0) { pick = i; pk = k; }
     }
     if (pick < 0) return { ok: false, error: 'RSC stalled' };
-    const i = pick, c = calOf(i), dd = durOf(i), t = tasks[i], dem = model.demands.get(t.code) || { fixed: [], pools: [] };
+    const i = pick, c = calOf(i), dd = durOf(i), t = tasks[i], dem = demOf(t.code);
     if (t.status === 'Complete' && t.actEnd != null) { // behind the data date: books no resource
       S[i] = t.actStart ?? t.actEnd; F[i] = t.actEnd; done[i] = 1; left--; order.push(i); assigned[i] = [];
       continue;
