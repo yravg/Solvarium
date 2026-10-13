@@ -10,6 +10,7 @@ export default function F18Teams({ api, d, spider, result }) {
   const t = api.t, app = api.app, [tab, setTab] = React.useState('tm-alloc'), [ver, setVer] = React.useState(null);
   const run = spider && app.spiderRunOf ? app.spiderRunOf(app.leveled) : null;
   const model = React.useMemo(() => teamAllocations(app.project, run), [app.project, run]);
+  React.useEffect(() => setVer(null), [run, app.project]); // a Verify result belongs to the plan and teams it was run on
   const over = model.rows.filter(r => r.over);
   const note = !spider ? t('ws.opts.spider_only') : !model.defined ? null : !d.teams ? t('ws.rcs.tm_off') : !model.rows.length ? t('ws.rcs.tm_no_run') : null;
   return (
@@ -26,7 +27,7 @@ export default function F18Teams({ api, d, spider, result }) {
           {!spider ? <div className="c4-note" role="status" data-testid="f18-tm-v-day">{t('ws.opts.spider_only')}</div> : (<>
             <div><Btn onClick={() => setVer(verifyTeams(app.project, run))} data-testid="f18-tm-verify-run">{t('ws.rcs.tm_verify_run')}</Btn></div>
             {ver ? (<div role={ver.status === 'fail' ? 'alert' : 'status'} data-testid="f18-tm-v-result">
-              <Chip kind={ver.status === 'ok' ? 'good' : 'na'}>{t('ws.rcs.tm_verify_' + (ver.status === 'ok' ? 'ok' : ver.status === 'fail' ? 'fail' : ver.status === 'no-run' ? 'no_run' : 'no_teams'))}</Chip>
+              <Chip kind={ver.status === 'ok' ? 'good' : ver.status === 'fail' ? 'bad' : 'na'}>{t('ws.rcs.tm_verify_' + (ver.status === 'ok' ? 'ok' : ver.status === 'fail' ? 'fail' : ver.status === 'no-run' ? 'no_run' : 'no_teams'))}</Chip>
               {ver.checked ? <div className="c4-note" data-testid="f18-tm-v-checked">{t('ws.rcs.tm_verify_checked', { n: ver.checked })} {ver.status === 'no-run' ? null : t(ver.read ? 'ws.rcs.tm_verify_read' : 'ws.rcs.tm_verify_unread_run')}</div> : null}
               {ver.problems.length ? <><div className="c4-note c4-bad">{t('ws.rcs.tm_verify_problems', { n: ver.problems.length })}</div><ul data-testid="f18-tm-v-problems">{ver.problems.map((m, i) => <li key={i} className="c4-mono">{m}</li>)}</ul></> : null}
               {ver.unread.length ? <div className="c4-note" data-testid="f18-tm-v-unread">{t('ws.rcs.tm_verify_unread', { list: ver.unread.join(', ') })}</div> : null}

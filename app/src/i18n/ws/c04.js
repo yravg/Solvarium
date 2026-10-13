@@ -541,7 +541,7 @@ const S = {
   'ws.rcs.pf_open_f23': ['Open F23', 'Buka F23'],
   'ws.rcs.pf_base_hd': ['Baseline comparison', 'Perbandingan Baseline'],
   'ws.rcs.pf_base': ['Update baseline comparison after calculation', 'Perbarui perbandingan baseline setelah perhitungan'],
-  'ws.rcs.pf_base_sub': ['After a run, Comparison (F36) takes this calculation as the current plan.', 'Setelah berjalan, Perbandingan (F36) memakai perhitungan ini sebagai rencana saat ini.'],
+  'ws.rcs.pf_base_sub': ['After a run, the plan is stored as the comparison baseline of this version; the table below lists what moved since.', 'Setelah berjalan, rencana disimpan sebagai baseline pembanding versi ini; tabel di bawah memuat apa yang bergeser sejak itu.'],
   'ws.rcs.pf_base_na': ['No engine for this yet. ASSUMED meaning.', 'Belum ada mesin untuk ini. Arti ASUMSI.'],
   'ws.rcs.pf_base_none': ['No stored calculation yet. Tick the option and calculate (F9 or Ctrl+F9).', 'Belum ada perhitungan tersimpan. Centang opsi lalu hitung (F9 atau Ctrl+F9).'],
   'ws.rcs.pf_base_from': ['Comparison baseline: the {cmd} calculation of {at} (finish day {finish}).', 'Baseline pembanding: perhitungan {cmd} pada {at} (hari selesai {finish}).'],
