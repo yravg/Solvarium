@@ -184,5 +184,11 @@ t('W-11 PBS as a selectable structure: the programme tree in the selector bar, m
   eq(ST.selectorList(empty).length, 2, 'a programme without PBS nodes adds nothing');
 });
 
+t('a structure row without Code or StructCode (the synthetic project row) is no node: the structure trees terminate', () => {
+  const { project } = SP.spiderToProject(build({ acts: [act('A', 8)] })); // build() carries obsCont: [{ Calen, AsapStart }]
+  ST.membership(project, project.activities[0]);
+  eq(ST.structureList(project).every(s => ST.treeOf(project, s).nodes.every(n => n.code)), true, 'no structure holds a node with an empty code');
+});
+
 console.log(`\ntest-parity-structs: ${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
