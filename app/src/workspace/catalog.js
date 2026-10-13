@@ -767,6 +767,15 @@ export const CATALOG = [
   "cluster": "ui-s"
  },
  {
+  "id": "F98",
+  "name": "Risk results: set project values from Monte Carlo, import and export three scenarios, delete risk results",
+  "short": "Risk results",
+  "category": "risk",
+  "tier": 3,
+  "stories": 0,
+  "cluster": "ui-s"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",

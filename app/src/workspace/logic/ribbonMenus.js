@@ -8,6 +8,7 @@
 const row = (it, pick, tid) => ({
   type: 'item', key: it.key, label: it.label, hint: it.hint || '', on: !!it.on, sep: !!it.sep,
   disabled: !!it.disabled, reason: it.reason || '', testid: tid + it.key, run: () => pick(it),
+  ...(it.sub ? { sub: it.sub.map(x => row(x, pick, tid)), subTestid: 'bar-sub-' + it.key } : {}), // a submenu entry (Risk, Action > Script)
 });
 
 export function menusDropdown(bar, featItem, pick, reports) {

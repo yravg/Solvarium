@@ -16,11 +16,14 @@ async function riskMenu(edition) {
   if (await pg.isVisible('[data-testid="rb-menus-btn"]')) await pg.click('[data-testid="rb-menus-btn"]');
   await pg.click('[data-testid="bar-risk"]');
   await pg.waitForSelector('[data-testid="bar-menu-risk"] [role="menuitem"]');
-  const items = await pg.$$eval('[data-testid="bar-menu-risk"] [role="menuitem"]', els => els.map(e => ({ text: e.textContent.trim(), disabled: e.disabled || e.getAttribute('aria-disabled') === 'true', title: e.title })));
+  const read = (sel) => pg.$$eval(sel, els => els.filter(e => !e.hasAttribute('aria-haspopup')).map(e => ({ text: e.textContent.trim(), disabled: e.disabled || e.getAttribute('aria-disabled') === 'true', title: e.title })));
+  // S-04: the scenario and Monte Carlo windows sit one level down, in submenus of the Risk menu
+  const items = await read('[data-testid="bar-menu-risk"] [role="menuitem"]');
+  for (const k of ['rk:scen', 'rk:mc']) { await pg.hover('[data-testid="bar-item-' + k + '"]'); await pg.waitForSelector('[data-testid="bar-sub-' + k + '"]'); items.push(...await read('[data-testid="bar-sub-' + k + '"] [role="menuitem"]')); }
   await ctx.close();
   return items;
 }
-const gated = (items) => items.filter(i => /Three scenarios|Monte Carlo|Targets, buffers/.test(i.text));
+const gated = (items) => items.filter(i => /Three scenarios window|Risk analysis \(Monte Carlo\)|Targets, buffers/.test(i.text));
 console.log('Lite edition');
 const lite = gated(await riskMenu('lite'));
 ok(lite.length === 3, 'the three risk windows are listed');
