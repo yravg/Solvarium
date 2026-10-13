@@ -48,4 +48,5 @@ Object.assign(REGB_BOUND, {
   PROJMAKESPENDREPRES: ['implemented', 'ASSUMED layout: a row per chosen resource over every activity that needs it; volume is the sum over those activities'],
   PROJSETSPENDREPPAR: ['implemented', 'ASSUMED: RES, MAT, COST and COMMON act as the single SET commands; the other keys are named in a warning'],
   PROJIMPORTFACT: ['implemented', 'ASSUMED: merges the performance archive (F34) of the other version: periods (start, finish) the open project lacks are added with new ids, the ones it has are kept'],
+  PROJSETSTRUCTCREATECODES: ['implemented', 'ASSUMED: FILTER (a saved filter, F24) limits the members of structures made by PROJSTRUCTCREATECODES; SKIPBLANK and SHORTNAMES are kept but have no counterpart (a blank value is the group Other) and are named in a warning'],
 });

@@ -265,6 +265,32 @@ await t('PROJIMPORTFACT reads the performance archive of another project version
   saved(fs, 'EMPTY', 1, chain()); g = go(fs, 'PROJIMPORTFACT (EMPTY, 1, storage);'); ok(g.r.exit === 1 && /no performance archive/.test(lastLog(g.r).warnings.join(' ')), 'a source without an archive is a warning');
 });
 
+await t('reference books: PROJAPPLYREFALL applies every loaded book, PROJUPDATEREF raises their version', () => {
+  for (const n of ['PROJAPPLYREFALL', 'PROJUPDATEREF']) ok(entryOf(n).status === 'implemented', n + ' is implemented');
+  const books = () => ({ B1: { code: 'B1', version: '1', rules: [{ id: '^A$', field: 'dur', op: 'add', value: 2 }] }, B2: { code: 'B2', version: 'A', rules: [{ id: '^A$', field: 'dur', op: 'mul', value: 2 }] } });
+  const withBooks = (b) => { const s = ssn(chain()).s; s.state.c07 = { docs: {}, cur: null, books: b, cmp: null, copy: null, copyOptions: {}, fileOptions: {} }; return s; };
+  let s = withBooks(books()), r = s.run('PROJAPPLYREFALL ();');
+  ok(r.exit === 0 && s.state.project.activities.find(x => x.id === 'A').dur === 14, 'the books apply in the order they were loaded: (5 + 2) x 2 = 14 ' + (r.exit ? why(r) : ''));
+  s = withBooks({}); r = s.run('PROJAPPLYREFALL ();'); ok(r.exit === 2 && /no reference book/.test(lastLog(r).message), 'no book loaded is an error');
+  s = withBooks({ ...books(), BAD: { code: 'BAD', rules: [] } }); r = s.run('PROJAPPLYREFALL ();'); ok(r.exit === 2 && /plan gate/.test(lastLog(r).message) && s.state.project.activities.find(x => x.id === 'A').dur === 5, 'a book that fails the plan gate stops the run and applies nothing');
+  s = withBooks(books()); r = s.run('PROJUPDATEREF (B1, B2);');
+  eq([r.exit, s.state.c07.books.B1.version, s.state.c07.books.B2.version], [0, '2', 'A.1'], 'PROJUPDATEREF counts a numeric version up and gives a text version ".1"');
+  s = withBooks(books()); r = s.run('PROJUPDATEREF (NOPE);'); ok(r.exit === 2 && /no reference book NOPE/.test(lastLog(r).message), 'a book that is not there is an error');
+});
+
+await t('structures: PROJSETSTRUCTCREATECODES settings (FILTER applies, SKIPBLANK / SHORTNAMES are named)', () => {
+  ok(entryOf('PROJSETSTRUCTCREATECODES').status !== 'unsupported', 'PROJSETSTRUCTCREATECODES is bound');
+  const withFilter = () => { const p = strP(); return { ...p, ext: { ...p.ext, F24: { saved: [{ name: 'LONG', def: { conds: [{ field: 'dur', op: '>', value: '3' }] } }] } } }; };
+  const run = (script, p) => { const g = go(memFs(), script, { project: p || withFilter() }), P = g.s.state.project; return { ...g, tree: () => { const s = ST.structureList(P).find(x => x.code === 'BYST'); return s && ST.treeOf(P, s).nodes.map(n => n.name + ':' + n.acts.join('')); } }; };
+  let g = run('PROJSETSTRUCTCREATECODES (FILTER : LONG);\nPROJSTRUCTCREATECODES (, BYST, By status, OBS, status);');
+  eq([g.r.exit, g.tree()], [0, ['NotStart:ABD']], 'only the activities that pass the saved filter are members');
+  g = run('PROJSTRUCTCREATECODES (, BYST, By status, OBS, status);'); eq(g.tree(), ['NotStart:ABCD'], 'without the setting every activity is a member');
+  g = run('PROJSETSTRUCTCREATECODES (SKIPBLANK : Y, SHORTNAMES : Y);\nPROJSTRUCTCREATECODES (, BYST, By status, OBS, status);');
+  ok(g.r.exit === 1 && /SKIPBLANK/.test(g.r.log.map(l => l.warnings.join(' ')).join(' ')) && /SHORTNAMES/.test(g.r.log.map(l => l.warnings.join(' ')).join(' ')), 'SKIPBLANK : Y and SHORTNAMES : Y are named in a warning, the structure is still built');
+  g = run('PROJSETSTRUCTCREATECODES (SKIPBLANK : maybe);'); ok(g.r.exit === 2 && /Y or N/.test(lastLog(g.r).message), 'a setting that is not Y or N is an error');
+  g = run('PROJSETSTRUCTCREATECODES (FILTER : NOPE);\nPROJSTRUCTCREATECODES (, BYST, By status, OBS, status);'); ok(g.r.exit === 2 && /no saved filter NOPE/.test(lastLog(g.r).message), 'a filter that is not saved is an error when the structure is built');
+});
+
 console.log(`
 ${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
