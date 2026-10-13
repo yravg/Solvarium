@@ -52,6 +52,27 @@ if (want('F-01')) {
   await pg.close();
 }
 
+// ---------------------------------------------------------------- F-03 F78 levelled plan and member currencies
+console.log('F-03 F78 options');
+if (want('F-03')) {
+  const pg = await page(); await open(pg, 'F78');
+  await app(pg, async () => { const D = await import('/src/workspace/logic/portfolioDemo.js'); const p = D.demoProgramme(); window.__wsApi.setExt('F75', { prog: { ...p, sharedLevelling: true, sharedMaterials: true } }, 'Load demo'); });
+  await pg.waitForSelector(tid('f78-table'), { timeout: 10000 });
+  ok(await pg.isVisible(tid('f78-opts')) && !(await pg.isChecked(tid('f78-opt-level'))) && !(await pg.isChecked(tid('f78-opt-convert'))), 'both options are shown and default off');
+  ok(await pg.isVisible(tid('f78-not-levelled')), 'default: chip Not levelled');
+  const before = await text(pg, tid('f78-table'));
+  await pg.check(tid('f78-opt-level')); await pg.waitForSelector(tid('f78-levelled'), { timeout: 10000 });
+  ok(/shared levelling/.test(await pg.getAttribute(tid('f78-levelled'), 'title')) && /shared materials/.test(await pg.getAttribute(tid('f78-levelled'), 'title')), 'chip Levelled plan names the plan inputs: ' + await pg.getAttribute(tid('f78-levelled'), 'title'));
+  ok(before === await text(pg, tid('f78-table')), 'the matrix amounts do not change, only the periods');
+  await pg.check(tid('f78-opt-convert')); await pg.waitForTimeout(250);
+  ok(/Currencies window/.test(await text(pg, '.c6-body')), 'convert on: the note names the Currencies window');
+  const saved = await app(pg, () => window.__wsApp.project.ext.F78);
+  ok(saved && saved.levelled === true && saved.convert === true, 'the options are saved on the project: ' + JSON.stringify(saved));
+  await pg.focus(tid('f78-opt-level')); await pg.keyboard.press('Space'); await pg.waitForTimeout(250);
+  ok(!(await pg.isChecked(tid('f78-opt-level'))) && await pg.isVisible(tid('f78-not-levelled')), 'the checkbox toggles with the keyboard and the chip goes back');
+  await pg.close();
+}
+
 console.log(errors.length ? 'page errors:\n  ' + errors.join('\n  ') : 'no page errors');
 await browser.close();
 if (errors.length) fails++;
