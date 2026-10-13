@@ -342,6 +342,8 @@ await t('A-04 hotkey scheme: Solvarium (default, today) / Spider; keys remappabl
   km.setScheme('solvarium'); km.reset();
   eq(JSON.stringify(C.sheetRows(cmds, km)), base, 'back to Solvarium: the sheet is byte-identical to the default');
   eq(JSON.parse(km.exportJson()).scheme, undefined, 'the default export carries no scheme key');
+  b.importJson(km.exportJson()); eq(b.scheme(), 'solvarium', 'importing a Solvarium export puts a Spider keymap back to Solvarium');
+  ok(byId.get('wbs-level-sel-3').onlyTab === 'gantt', 'the per-phase level keys work on the Gantt only (the dispatcher leaves Shift+Alt+1..7 to the header groups elsewhere)');
 });
 
 await t('A-04 the dialog and the sheet are wired and their strings exist in en and id', () => {

@@ -406,6 +406,17 @@ if (run('A04')) {
   await click(pk, 'f28-tab-keys');
   eq(await rs(38), 'na', 'back to Solvarium: row 38 is not applicable again');
   await pk.close();
+
+  // the Spider scheme keys work on the Gantt only: elsewhere Shift+Alt+1..7 keep opening the header groups
+  const pz = await page(() => { try { localStorage.setItem('airl.ws.keyscheme.v1:local', 'spider'); } catch { /* none */ } });
+  await pz.goto(BASE + '/ws-harness.html?f=none'); await pz.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 60000 });
+  await pz.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; window.__wsApp.setState({ tab: 'dash' }); }); await pz.waitForTimeout(800);
+  await pz.keyboard.press('Shift+Alt+3'); await pz.waitForTimeout(500);
+  eq(await pz.evaluate(() => window.__wsApp.state.tab), 'timecost', 'Spider scheme, off the Gantt: Shift+Alt+3 still opens header group 3');
+  await pz.evaluate(() => window.__wsApp.setState({ tab: 'gantt' })); await pz.waitForSelector(sel('gantt-modes')); await pz.waitForTimeout(800);
+  await pz.keyboard.press('Shift+Alt+3'); await pz.waitForTimeout(500);
+  eq(await pz.evaluate(() => window.__wsApp.state.tab), 'gantt', 'Spider scheme, on the Gantt: Shift+Alt+3 is level 3 for the selected phase and keeps the screen');
+  await pz.close();
 }
 
 
