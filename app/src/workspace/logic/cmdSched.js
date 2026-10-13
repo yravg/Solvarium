@@ -97,7 +97,7 @@ export function schedHandlers(a) {
     }
     // ASSUMED: ADVANCED is the same pass as STANDARD (the engine has one kernel), OPTIMPLUS is the variants plus the local search (spiderLevel.js "optimise")
     const spec = { variant: type === 'OPTIM' ? 'best' : type === 'OPTIMPLUS' ? 'optimise' : 'advance', field, direction: yes('ORDERASC', 'Y') ? 'asc' : 'desc' };
-    if (yes('MINPARALL')) spec.minimizeParallel = true;
+    // MINPARALL is not applied: Spider's probes RSC09 (Y) and RSC23 (N) both level the variable work in parallel at its minimum load and the plain leveller equals both; Y is the default of every batch run. minimizeParallel stays an explicit F18 extension
     if (back) { spec.backward = true; spec.targetFinish = dirTime * 1000; }
     const pm = {};
     // PRIOROPER : N = the Prior column is ignored (probe RSC31). Y = priorityModel.first, the same as the F18 PRIOROPER Y box (the harness proved it reproduces Spider PRIOROPER Y on Bridge / RSC02 / RSC30: the propagated Prior outranks the field); without the key the Prior is a plain tie-break
