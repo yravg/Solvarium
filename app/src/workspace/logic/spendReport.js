@@ -18,8 +18,11 @@ const head = (iso) => '_' + iso.slice(5, 7) + '_' + iso.slice(8, 10) + '_' + iso
 const part = (x, s, i, n) => (s ? x * s.w[i] : x / n); // an amount's share on day i: a Spider plan by working time, else equal (x / n, bit for bit as on the day grid)
 const clean = (v) => (Math.abs(v) < 1e-9 ? '' : Number(v.toPrecision(15)));
 
-/** def: { unit, cumulative, mats: [code], costs: [code], common: [field], res: { resId: [field] }, delBlankRow, delBlankCol }
- *  layout: [{ code, name, acts: [id], res?: resId, leaf?: bool }] (a node row sums its activities; a leaf row also shows VolSum; a res row is one assignment)
+/** def: { unit, cumulative, mats: [code], costs: [code], common: [field], res: { resId: [field] }, delBlankRow, delBlankCol, plan?, actual?, fromTo?, from?, to? }
+ *  plan / actual (default true): ASSUMED: Spider's WithPlan / WithFact are the part of the report from / before the data date (what the cost model calls planned and actual).
+ *  fromTo + from / to (ISO days, either may be empty = open): only those days count, and the period grid starts at the first day left.
+ *  layout: [{ code, name, acts: [id], res?: resId, mat?: materialCode, leaf?: bool }] (a node row sums its activities; a leaf row also shows VolSum; a res row is one assignment;
+ *  a mat row shows only the consumption of its material)
  *  -> { ok, cols, rows, warnings } */
 export function spendReport(P, cpm, def, layout) {
   const ctx = makeCtx(P, cpm, P.startDate), day0 = epochDay(ctx.startIso), warnings = [];
@@ -31,14 +34,16 @@ export function spendReport(P, cpm, def, layout) {
     if (sl) { days.set(a.id, sl.map(x => day0 + x[0])); sh.set(a.id, { w: sl.map(x => (tot ? x[1] / tot : 1 / sl.length)), h: sl.map(x => x[1] / 3600000) }); }
     else if (S !== undefined) days.set(a.id, a.dur > 0 ? occupiedDays(P, a, S, a.dur, cpm.pieces).map(t => day0 + t) : [day0 + S]);
   } // a milestone sits on its one day
-  const all = [...days.values()].flat();
-  if (!all.length) return { ok: true, cols: ['Code', 'Name'], rows: layout.map(r => [r.code, r.name]), warnings: ['no activity has working days: the report has no period columns'] };
+  const dd = day0 + ctx.dd, lo0 = def.fromTo && def.from ? epochDay(def.from) : -Infinity, hi0 = def.fromTo && def.to ? epochDay(def.to) : Infinity;
+  const allow = (d) => d >= lo0 && d <= hi0 && (d < dd ? def.actual !== false : def.plan !== false); // a day before the data date is actual, from it plan
+  const every = [...days.values()].flat(), all = every.filter(allow);
+  if (!all.length) return { ok: true, cols: ['Code', 'Name'], rows: layout.map(r => [r.code, r.name]), warnings: ['no activity has working days' + (every.length ? ' in the chosen range / plan / actual' : '') + ': the report has no period columns'] };
   const lo = all.reduce((m, x) => (x < m ? x : m), Infinity), hi = all.reduce((m, x) => (x > m ? x : m), -Infinity), g = periodGrid({ start: isoOfDay(lo), end: isoOfDay(hi), unit: UNIT[def.unit] || 'day' });
   if (!g.ok) return { ok: false, error: g.error === 'too_many' ? 'too many periods: use a longer PERIOD' : 'period grid: ' + g.error };
   const periods = g.periods; // every calendar day from the first to the last day any activity sits on, weekends and holidays too (CPM16, CPM39 exports)
   const at = (d) => periods.findIndex(p => d >= p.d0 && d <= p.d1);
   const zero = () => periods.map(() => 0);
-  const add = (v, d, x) => { const i = at(d); if (i >= 0) v[i] += x; };
+  const add = (v, d, x) => { const i = allow(d) ? at(d) : -1; if (i >= 0) v[i] += x; };
 
   const mm = normalizeMaterials(P.ext && P.ext.F59), cm = normalizeModel(P.ext && P.ext.F32, P);
   const matCode = new Map(mm.materials.map(m => [m.id, m.code]));
@@ -88,9 +93,10 @@ export function spendReport(P, cpm, def, layout) {
   const colsOf = [...keys, ...resKeys];
   const sum = (vs) => vs.reduce((s, v) => s.map((x, i) => x + v[i]), zero());
   const cell = (row, k) => {
+    if (row.mat && k[0] !== 'M') return zero(); // ASSUMED: a material row has nothing but its consumption
     const bs = row.acts.map(id => base.get(id)).filter(Boolean);
     const pick = (b, f) => (row.res ? (b.res[row.res] ? f(b.res[row.res]) : zero()) : f(b));
-    if (k[0] === 'M') return row.res ? zero() : sum(bs.map(b => b.mat[k[1]] || zero()));
+    if (k[0] === 'M') return row.res || (row.mat && row.mat !== k[1]) ? zero() : sum(bs.map(b => b.mat[k[1]] || zero()));
     if (k[0] === 'C') return sum(bs.map(b => pick(b, o => o.cost[k[1]] || zero())));
     if (k[0] === 'R') {
       const [, , rid, f] = k, fieldOf = (r) => (f === 'CostTotal' ? r.tot : f === 'DurSum' ? r.dur : f === 'VolSum' ? r.vol : r.work);
