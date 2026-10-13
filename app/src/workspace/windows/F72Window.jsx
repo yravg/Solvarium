@@ -7,18 +7,21 @@ import { fieldCatalog, setupOf, lobModel, lobScene, lobSvg, lobPrintHtml, zoneSt
 import { download } from '../../analysis/quality/xlsx.js';
 import F72Library from './F72Library.jsx';
 import * as ED from '../logic/lobEdit.js';
+import * as ZE from '../logic/zoneEdit.js';
 import { LOC_TEMPLATES, generateLocations, layoutsOf, snapshotLayout, applyLayout, removeLayout, renameLayout } from '../logic/lobAi.js';
 import ui6 from '../../i18n/ws/ui6.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 import { printHtml } from './c08kit.jsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl2o.js';
+import ugw from '../../i18n/ws/ugw.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
 
 const fmtN = (v) => String(Math.round(v * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const DAY = 86400000;
 const STATUSES = ['notstarted', 'inprogress', 'complete', 'delayed'];
-addStrings(strings); addStrings(ui6);
+addStrings(strings); addStrings(ui6); addStrings(ugw);
+const CURSORS = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' };
 
 export default function F72Window({ api, props }) {
   const t = api.t, app = api.app;
@@ -33,6 +36,10 @@ export default function F72Window({ api, props }) {
   const [selZone, setSelZone] = React.useState(null);
   const [draw, setDraw] = React.useState(false);
   const [rub, setRub] = React.useState(null);
+  // G-05: the snap value is a viewer preference (ASSUMED: not saved with the project); zg = the zone rect while a handle or the body is dragged
+  const [zSnap, setZSnap] = React.useState(() => { try { const v = +localStorage.getItem('airl.f72.zoneSnap'); return ZE.SNAPS.includes(v) ? v : 0; } catch { return 0; } });
+  const [zg, setZg] = React.useState(null), [zNote, setZNote] = React.useState(null);
+  React.useEffect(() => { setZNote(null); }, [selZone]);
   const [layoutName, setLayoutName] = React.useState('');
   const ext = (project && project.ext) || {};
   const f72 = ext.F72 || {};
@@ -69,7 +76,10 @@ export default function F72Window({ api, props }) {
   const dayOfIso = (iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - app.startUTC()) / DAY);
   const isoOfDay = (d) => new Date(app.startUTC() + Math.max(0, d) * DAY).toISOString().slice(0, 10);
   const put = (patch) => app.setState(s => ({ an: { ...s.an, timecost: { ...(s.an.timecost || {}), playDay0: s.startDate, playEnd: t1, playMs: 1000, ...patch } } }));
-  const play = () => put(tc.playing ? { playing: false, playT: scrub == null ? t0 : scrub } : { playing: true, playT: scrub == null || scrub >= t1 ? 0 : scrub, playStep: tc.playStep || 7 });
+  const play = () => { // reads the playback state now: this window re-renders only once a second, so the render's tc / scrub can be a tick old
+    const c = (app.state.an && app.state.an.timecost) || {}, now = c.playT == null ? null : Math.max(0, Math.min(t1, c.playT));
+    put(c.playing ? { playing: false, playT: now == null ? t0 : now } : { playing: true, playT: now == null || now >= t1 ? 0 : now, playStep: c.playStep || 7 });
+  };
   const step = tc.playStep || 7;
   // LOB-002: Play / Reset / time per second, shared by the time-location and the 2D view (one playback clock, an.timecost)
   const playCtl = (
@@ -151,7 +161,32 @@ export default function F72Window({ api, props }) {
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   };
   const zonesNow = () => setupOf({ F72: latest() }).zones;
-  const patchZone = (id, patch) => saveZones(zonesNow().map(z => (z.id === id ? { ...z, ...patch } : z)));
+  const patchZone = (id, patch, label) => saveZones(zonesNow().map(z => (z.id === id ? { ...z, ...patch } : z)), label);
+  // G-05 Select and edit: needs a calculated plan (the status at the scrub date), not a viewer; every change is one undo step
+  const editOk = !viewer && !!plan;
+  const setSnap = (v) => { setZSnap(v); try { localStorage.setItem('airl.f72.zoneSnap', String(v)); } catch { /* none */ } };
+  const commitRect = (id, rect, note) => {
+    const f = ZE.fitRect(rect), z = zonesNow().find(q => q.id === id);
+    setZNote(note !== undefined ? note : f.note);
+    if (z && ['x', 'y', 'w', 'h'].some(k => z.rect[k] !== f.rect[k])) patchZone(id, { rect: f.rect }, t('ws.f72.zone_edit'));
+  };
+  const startZoneDrag = (e, z, handle) => {
+    if (!editOk || draw || e.button > 0) return;
+    e.stopPropagation(); setSelZone(z.id); try { window.getSelection().removeAllRanges(); } catch { /* none */ } // a text selection under the pointer would start a native drag and cancel ours
+    const box = e.currentTarget.ownerSVGElement.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, base = z.rect; let cur = null;
+    const move = (ev) => {
+      const dx = (ev.clientX - x0) / box.width * 100, dy = (ev.clientY - y0) / box.height * 100;
+      cur = handle ? ZE.resizeRect(base, handle, dx, dy, zSnap) : ZE.moveRect(base, dx, dy, zSnap); setZg({ id: z.id, rect: cur.rect });
+    };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); setZg(null); if (cur) commitRect(z.id, cur.rect, cur.note); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
+  const onZoneKey = (e, z) => {
+    if (!editOk || draw) return;
+    if (e.key === 'Delete') { e.preventDefault(); saveZones(zonesNow().filter(q => q.id !== z.id), t('ws.f72.remove')); setSelZone(null); return; }
+    const cur = zonesNow().find(q => q.id === z.id), n = cur && ZE.nudgeRect(cur.rect, e.key, { alt: e.altKey, shift: e.shiftKey }, zSnap);
+    if (n) { e.preventDefault(); commitRect(z.id, n.rect, n.note); }
+  };
   const toggleAct = (zid, aid) => { const z = zonesNow().find(q => q.id === zid); if (z) patchZone(zid, { acts: z.acts.includes(aid) ? z.acts.filter(x => x !== aid) : [...z.acts, aid] }); };
   const importZones = (file) => {
     const rd = new FileReader();
@@ -439,7 +474,6 @@ export default function F72Window({ api, props }) {
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '12px 16px', display: 'grid', gridTemplateColumns: 'minmax(320px, 1fr) minmax(360px, 1fr)', gap: 18, alignContent: 'start' }} data-testid="f72-2d">
           <div>
             <Section title={t('ws.f72.zones')} hint={t('ws.f72.zones_hint')} right={<span style={{ display: 'flex', gap: 6 }}>
-              <button type="button" className={'pill' + (draw ? ' on' : '')} aria-pressed={draw} data-testid="f72-draw" disabled={viewer} onClick={() => setDraw(d => !d)}>{t('ws.f72.draw_zone')}</button>
               <button type="button" className="btn" data-testid="f72-zones-axis" disabled={viewer || !setup.points.length} title={t('ws.f72.zones_axis_title')} onClick={() => saveZones([...zones.filter(z => z.source !== 'axis'), ...zonesFromPoints(project, setup, ext)], t('ws.f72.zones_axis'))}>{t('ws.f72.zones_axis')}</button>
               <label className="btn" style={{ cursor: viewer ? 'default' : 'pointer' }}>{t('ws.f72.import_zones')}<input type="file" accept=".json,application/json" data-testid="f72-import" disabled={viewer} style={{ display: 'none' }} onChange={e => { const f = e.target.files && e.target.files[0]; if (f) importZones(f); e.target.value = ''; }} /></label>
             </span>}>
@@ -461,6 +495,13 @@ export default function F72Window({ api, props }) {
                     <input style={{ ...inputStyle, flex: 1 }} data-testid="f72-zone-name" defaultValue={sz.name} key={sz.id + sz.name} disabled={viewer} onBlur={e => { if (e.target.value && e.target.value !== sz.name) patchZone(sz.id, { name: e.target.value }); }} />
                     <button type="button" className="btn ghost" data-testid="f72-zone-del" disabled={viewer} onClick={() => { saveZones(zones.filter(z => z.id !== sz.id)); setSelZone(null); }}>{t('ws.f72.remove')}</button>
                   </div>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 8, flexWrap: 'wrap' }} data-testid="f72-zone-rect">
+                    {['x', 'y', 'w', 'h'].map(k => <Field key={k} label={k.toUpperCase() + ' %'}>{editOk
+                      ? <NumInput testid={'f72-zone-' + k} value={sz.rect[k]} min={0} max={100} step={0.5} width={66} onCommit={v => commitRect(sz.id, { ...sz.rect, [k]: v })} />
+                      : <span data-testid={'f72-zone-' + k} style={{ fontFamily: mono, fontSize: 12.5, padding: '5px 0' }}>{sz.rect[k]}</span>}</Field>)}
+                  </div>
+                  {zNote ? <div role="status" data-testid="f72-zone-note" style={{ fontSize: 11.5, color: '#7A5314', marginTop: 4 }}>{t('ws.f72.zone_' + zNote)}</div> : null}
+                  {ZE.overlaps(zones, sz.id).map(o => <div key={o.id} data-testid={'f72-overlap-' + o.id} style={{ fontSize: 11.5, color: C.muted, marginTop: 4 }}>{t('ws.f72.zone_overlap', { a: sz.name, b: o.name, p: o.pct })}</div>)}
                   <div style={{ fontSize: 11, color: C.muted, margin: '6px 0 3px' }}>{t('ws.f72.map_acts')}</div>
                   <div style={{ maxHeight: 150, overflow: 'auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 2 }}>
                     {project.activities.filter(a => a.dur > 0).map(a => <label key={a.id} style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><input type="checkbox" data-testid={'f72-map-' + a.id} checked={sz.acts.includes(a.id)} disabled={viewer} onChange={() => toggleAct(sz.id, a.id)} /> <b style={{ fontFamily: mono }}>{a.id}</b> {a.name}</label>)}
@@ -470,15 +511,35 @@ export default function F72Window({ api, props }) {
           </div>
           <div>
             <Section title={t('ws.f72.view2d')} hint={t('ws.f72.view2d_hint', { date: fmt(day) })}>
-              <svg data-testid="f72-plan" viewBox="0 0 100 60" style={{ width: '100%', background: '#14332C', borderRadius: 8, display: 'block', cursor: draw ? 'crosshair' : 'default', touchAction: 'none' }} onPointerDown={onPlanDown}>
+              <div data-testid="f72-tools" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
+                <button type="button" className={'pill' + (!draw ? ' on' : '')} aria-pressed={!draw} data-testid="f72-select" onClick={() => setDraw(false)}>{t('ws.f72.zone_select')}</button>
+                <button type="button" className={'pill' + (draw ? ' on' : '')} aria-pressed={draw} data-testid="f72-draw" disabled={viewer} onClick={() => setDraw(d => !d)}>{t('ws.f72.draw_zone')}</button>
+                <span style={{ fontSize: 11.5, color: C.muted }}>{t('ws.f72.snap')}</span>
+                <Seg testid="f72-snap" value={zSnap} onChange={setSnap} options={ZE.SNAPS.map(v => ({ value: v, label: v ? v + ' %' : t('ws.f72.snap_off') }))} />
+                <button type="button" className="btn ghost" data-testid="f72-zone-undo" disabled={viewer} onClick={() => app.undo()}>{t('ws.f72.undo')}</button>
+              </div>
+              <div style={{ fontSize: 11.5, color: C.muted, marginBottom: 6 }} data-testid="f72-zone-hint">{t('ws.f72.zone_hint')}</div>
+              {!plan && !viewer ? <div role="status" data-testid="f72-edit-off" style={{ fontSize: 11.5, color: '#7A5314', marginBottom: 6 }}>{t('ws.f72.edit_off')}</div> : null}
+              <svg data-testid="f72-plan" viewBox="0 0 100 60" style={{ width: '100%', background: '#14332C', borderRadius: 8, display: 'block', cursor: draw ? 'crosshair' : 'default', touchAction: 'none', userSelect: 'none' }} onPointerDown={onPlanDown}>
                 {zoneRows.map(({ z, st }) => (
-                  <g key={z.id} data-testid={'f72-plan-zone-' + z.id} data-status={st.status} onClick={(e) => { if (!draw) { e.stopPropagation(); setSelZone(z.id); } }} style={{ cursor: draw ? 'crosshair' : 'pointer' }}>
+                  <g key={z.id} data-testid={'f72-plan-zone-' + z.id} data-status={st.status} role="button" aria-label={z.name + ', ' + st.pct + ' %'} tabIndex={editOk && !draw ? 0 : undefined} onFocus={() => { if (editOk && !draw) setSelZone(z.id); }} onKeyDown={(e) => onZoneKey(e, z)} onPointerDown={(e) => startZoneDrag(e, z, null)} onClick={(e) => { if (!draw) { e.stopPropagation(); setSelZone(z.id); } }} style={{ cursor: draw ? 'crosshair' : editOk ? 'move' : 'pointer', outline: 'none' }}>
                     <rect x={z.rect.x} y={z.rect.y * 0.6} width={z.rect.w} height={z.rect.h * 0.6} fill={STATUS_COLORS[st.status]} fillOpacity=".78" stroke={z.id === selZone ? '#FBF7EE' : 'rgba(0,0,0,.35)'} strokeWidth={z.id === selZone ? 0.8 : 0.4} rx="0.8" />
                     <text x={z.rect.x + z.rect.w / 2} y={z.rect.y * 0.6 + z.rect.h * 0.3} fontSize="3" fill="#FBF7EE" textAnchor="middle" fontWeight="700">{z.name}</text>
                     <text x={z.rect.x + z.rect.w / 2} y={z.rect.y * 0.6 + z.rect.h * 0.3 + 3.4} fontSize="2.6" fill="#FBF7EE" textAnchor="middle">{st.pct} %</text>
                   </g>))}
+                {editOk && !draw && sz ? (() => {
+                  const r = zg && zg.id === sz.id ? zg.rect : sz.rect, X = r.x, Y = r.y * 0.6, W = r.w, H = r.h * 0.6;
+                  const at = { nw: [X, Y], n: [X + W / 2, Y], ne: [X + W, Y], e: [X + W, Y + H / 2], se: [X + W, Y + H], s: [X + W / 2, Y + H], sw: [X, Y + H], w: [X, Y + H / 2] };
+                  return (
+                    <g data-testid="f72-handles">
+                      {zg ? <rect data-testid="f72-ghost" x={X} y={Y} width={W} height={H} fill="none" stroke="#FBF7EE" strokeDasharray="1.4 1" strokeWidth="0.5" /> : null}
+                      {ZE.HANDLES.map(h => <rect key={h} data-testid={'f72-handle-' + h} x={at[h][0] - 1.1} y={at[h][1] - 1.1} width="2.2" height="2.2" fill="#FBF7EE" stroke="#14332C" strokeWidth="0.3" style={{ cursor: CURSORS[h] }} onPointerDown={(e) => startZoneDrag(e, sz, h)} />)}
+                      <circle data-testid="f72-grip" cx={X + W / 2} cy={Y + H / 2} r="1.5" fill="#FBF7EE" stroke="#14332C" strokeWidth="0.3" style={{ cursor: 'move' }} onPointerDown={(e) => startZoneDrag(e, sz, null)} />
+                    </g>);
+                })() : null}
                 {rub ? <rect data-testid="f72-rubber" x={rub.x} y={rub.y} width={rub.w} height={rub.h} fill="rgba(251,247,238,.25)" stroke="#FBF7EE" strokeDasharray="1.4 1" strokeWidth="0.4" /> : null}
               </svg>
+              {zg ? <div data-testid="f72-zone-readout" style={{ fontFamily: mono, fontSize: 11.5, marginTop: 6 }}>{['x', 'y', 'w', 'h'].map(k => k.toUpperCase() + ' ' + zg.rect[k].toFixed(1)).join('  ')}</div> : null}
               <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 6, fontSize: 11.5 }} data-testid="f72-legend">
                 {STATUSES.map(s => <span key={s}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: STATUS_COLORS[s], marginRight: 5 }} />{t('ws.f72.st_' + s)}</span>)}
               </div>

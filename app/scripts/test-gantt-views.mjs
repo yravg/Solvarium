@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PANELS, PANE_H, normalizeSettings } from '../src/analysis/gantt/settings.js';
+import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } from '../src/workspace/logic/zoneEdit.js';
 import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, spiderPresetOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider } from '../src/workspace/logic/ganttPanes.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -69,6 +70,37 @@ console.log('G-03 legend colours vs Spider');
   ok(PALETTE_KEYS.filter(k => paperContrast(PALETTE_DEFAULT[k]) < LOW_CONTRAST).length >= 1, 'at least one default colour is flagged low (baseline sand), so the badge has a real case');
   const w = read('workspace/windows/F07Window.jsx');
   ok(/f07-spider-apply/.test(w) && /f07-cmp-/.test(w) && /f07-low-/.test(w), 'F07 window carries Spider hex, Compare badge, low badge and Apply');
+}
+
+console.log('G-05 2D zone editing');
+{
+  const R = { x: 20, y: 30, w: 30, h: 20 };
+  eq(moveRect(R, 10.04, -5.04).rect, { x: 30, y: 25, w: 30, h: 20 }, 'move: Off keeps one decimal');
+  eq(moveRect(R, 3, 3, 5).rect, { x: 25, y: 35, w: 30, h: 20 }, 'move: 5 % snap puts the corner on the grid');
+  eq(moveRect(R, 500, 500).rect, { x: 70, y: 80, w: 30, h: 20 }, 'move never leaves the plan (X + W and Y + H stay within 100)');
+  eq(moveRect(R, -500, -500).rect, { x: 0, y: 0, w: 30, h: 20 }, 'move clamps at the top-left corner');
+  eq(resizeRect(R, 'se', 10, 5).rect, { x: 20, y: 30, w: 40, h: 25 }, 'se handle grows width and height, the opposite corner stays');
+  eq(resizeRect(R, 'nw', -10, -10).rect, { x: 10, y: 20, w: 40, h: 30 }, 'nw handle moves the top-left corner, the opposite stays');
+  eq(resizeRect(R, 'e', 10, 99).rect, { x: 20, y: 30, w: 40, h: 20 }, 'an edge handle changes one dimension only');
+  const small = resizeRect(R, 'e', -100, 0);
+  eq([small.rect.w, small.rect.x], [ZONE_MIN, 20], 'dragging an edge past the opposite one keeps 2 % and never flips');
+  eq(resizeRect(R, 'w', 5, 0, 5).rect, { x: 25, y: 30, w: 25, h: 20 }, 'resize snaps the moved edge, the other stays put');
+  const f = fitRect({ x: 10, y: 10, w: 0.5, h: 10 });
+  eq([f.rect.w, f.note], [2, 'min'], 'typed width under 2 is kept at 2 with a note');
+  eq([fitRect({ x: 95, y: 0, w: 10, h: 10 }).rect.x, fitRect({ x: 95, y: 0, w: 10, h: 10 }).note], [90, 'edge'], 'a zone typed past the right edge is pulled back inside, with a note');
+  eq(fitRect({ x: NaN, y: 0, w: 10, h: 10 }).rect.x, 0, 'a non-number never reaches the saved zone');
+  eq([snapTo(12.34, 0), snapTo(12.4, 1), snapTo(12.4, 5)], [12.3, 12, 10], 'snap: Off keeps one decimal, 1 %, 5 %');
+  eq(nudgeRect(R, 'ArrowRight', {}).rect.x, 21, 'arrow moves one step (1 % when snap is Off)');
+  eq(nudgeRect(R, 'ArrowRight', { shift: true }).rect.x, 25, 'Shift = 5 steps');
+  eq(nudgeRect(R, 'ArrowDown', {}, 5).rect.y, 35, 'with 5 % snap one step is 5 %');
+  eq([nudgeRect(R, 'ArrowRight', { alt: true }).rect.w, nudgeRect(R, 'ArrowDown', { alt: true }).rect.h], [31, 21], 'Alt + arrows resize (right / down grow)');
+  eq(nudgeRect(R, 'a', {}), null, 'any other key is ignored');
+  const Z = [{ id: 'z1', name: 'One', rect: { x: 0, y: 0, w: 50, h: 50 } }, { id: 'z2', name: 'Two', rect: { x: 40, y: 40, w: 20, h: 20 } }, { id: 'z3', name: 'Three', rect: { x: 70, y: 70, w: 5, h: 5 } }];
+  eq(overlaps(Z, 'z2'), [{ id: 'z1', name: 'One', pct: 25 }], 'overlap is listed with the shared area as % of the edited zone; a touching or distant zone is not');
+  eq(overlaps(Z, 'nope'), [], 'unknown zone: no overlaps');
+  const w = read('workspace/windows/F72Window.jsx');
+  ok(/f72-select/.test(w) && /f72-handle-/.test(w) && /f72-zone-undo/.test(w) && /f72-snap/.test(w) && /onZoneKey/.test(w), 'F72 2D tab carries the Select and edit tool, handles, snap, undo and keyboard');
+  ok(/const editOk = !viewer && !!plan/.test(w) && /\{editOk && !draw && sz/.test(w), 'a viewer, or a project without a calculated plan, gets no handles and read-only X / Y / W / H');
 }
 
 console.log(n + ' checks');

@@ -23,5 +23,15 @@ const S = {
   'ws.f07.spider_ready': ['All eight Spider colours are captured. Apply writes them to this project.', 'Kedelapan warna Spider sudah dicatat. Terapkan menulisnya ke proyek ini.'],
   'ws.f07.spider_need': ['{n} of {m} Spider colours captured. Type the Spider hex of each element to enable Apply.', '{n} dari {m} warna Spider dicatat. Ketik hex Spider tiap elemen untuk mengaktifkan Terapkan.'],
   'ws.f07.fixed_shapes': ['Shapes are fixed, as in Spider: milestone diamond, NET/NLT triangles, data-date line. Only the colours above change.', 'Bentuk tetap, seperti di Spider: belah ketupat milestone, segitiga NET/NLT, garis data date. Hanya warna di atas yang berubah.'],
+  'ws.f72.zone_select': ['Select and edit', 'Pilih dan ubah'],
+  'ws.f72.snap': ['Snap', 'Tempel'],
+  'ws.f72.snap_off': ['Off', 'Mati'],
+  'ws.f72.undo': ['Undo', 'Urungkan'],
+  'ws.f72.zone_edit': ['Edit zone', 'Ubah zona'],
+  'ws.f72.zone_hint': ['Drag a zone or a handle. Keys: arrows move 1 step, Alt + arrows resize, Shift = 5 steps, Delete removes.', 'Seret zona atau pegangan. Tombol: panah menggeser 1 langkah, Alt + panah mengubah ukuran, Shift = 5 langkah, Delete menghapus.'],
+  'ws.f72.edit_off': ['Edit is off: there is no calculated schedule yet, so the status at the scrub date cannot be computed. Zones still show as Not started.', 'Ubah nonaktif: belum ada jadwal terhitung, jadi status pada tanggal geser belum bisa dihitung. Zona tetap tampil Belum mulai.'],
+  'ws.f72.zone_min': ['A zone must be at least 2 % wide and high. Kept at 2 %.', 'Zona minimal 2 % lebar dan tinggi. Dijaga di 2 %.'],
+  'ws.f72.zone_edge': ['A zone cannot leave the plan: X + W and Y + H are limited to 100 %.', 'Zona tidak boleh keluar dari denah: X + W dan Y + H dibatasi 100 %.'],
+  'ws.f72.zone_overlap': ['{a} overlaps {b} by {p} % of its area. An activity mapped to both counts in both.', '{a} tumpang tindih dengan {b} sebesar {p} % luasnya. Aktivitas yang dipetakan ke keduanya dihitung di keduanya.'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
