@@ -116,6 +116,9 @@ console.log('F53 Why column');
   await pg.waitForSelector(row, { timeout: 15000 }).catch(() => {});
   const r = await pg.isVisible(row) ? await txt(pg, row) : '';
   ok(r === `ALAP; ${pick.d} days`, `F53 reason of ${pick.f}: "${r}"`);
+  await pg.click('[data-testid="f53-tab-why"]').catch(() => {});
+  const nAlap = await pg.isVisible('[data-testid="f53-count-alap"]') ? await txt(pg, '[data-testid="f53-count-alap"]') : '';
+  ok(/ALAP\s+[1-9]/.test(nAlap), 'F53 summary has an ALAP count badge: "' + nAlap + '"');
   await pg.close();
 }
 

@@ -11,6 +11,7 @@ import { dayGridOpts, dayGridPlan, targetDay, alapText } from '../src/workspace/
 import { RESTORE_MODES, normalizeCalcOptions, CALC_SUPPORT } from '../src/workspace/logic/calcOptions.js';
 import { reasonText } from '../src/workspace/logic/whyReason.js';
 import c04 from '../src/i18n/ws/c04.js';
+import c03 from '../src/i18n/ws/c03.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -91,6 +92,8 @@ await t('i18n: every new ws.opts row exists in en and id, placeholders match', (
   eq(keys.filter(k => !c04.en[k] || !c04.id[k]), [], 'all keys in en and id');
   const ph = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
   eq(keys.filter(k => ph(c04.en[k]) !== ph(c04.id[k])), [], 'placeholders match');
+  eq(['ws.f53.r_alap'].filter(k => !c03.en[k] || !c03.id[k]), [], 'F53 ALAP badge / filter label in en and id');
+  eq(ph(c03.en['ws.f53.reasons_hint']), ph(c03.id['ws.f53.reasons_hint']), 'F53 hint placeholders match (incl. the ALAP part)');
 });
 
 console.log(fails ? `\n✗ dgrid suite FAILED (${fails} failed, ${passes} passed)` : `\n✓ dgrid suite passed (${passes} checks)`);
