@@ -168,6 +168,8 @@
     "test:npv-irr": "node scripts/test-npv-irr.mjs",
     "test:funding-cashflow": "node scripts/test-funding-cashflow.mjs",
     "test:ws-c06-ui": "node scripts/test-ws-c06-ui.mjs",
+    "test:ws-finui": "node scripts/test-ws-finui.mjs",
+    "test:ws-finui-ui": "node scripts/test-ws-finui-ui.mjs",
     "test:ws-c05": "node scripts/test-ws-c05.mjs",
     "test:ws-c05-ui": "node scripts/test-ws-c05-ui.mjs",
     "test:deploy": "node scripts/test-deploy.mjs",

@@ -497,7 +497,7 @@ if (want('F64')) {
   ok(/4,333\.92/.test(m2) && /9,212\.11/.test(m2) && /14,786\.92/.test(m2), 'cumulative financial cost 1,091.20 / 4,333.92 / 9,212.11 / 14,786.92');
   ok(/book prints 14,768\.92/.test(await text(pg, tid('f64-book'))) && /transposition/.test(await text(pg, tid('f64-book'))), 'the book 14,768.92 is shown as a transposition, not the result');
   await shot(pg, 'F64-money');
-  await pg.click(tid('f64-tab-currencies')); await pg.waitForTimeout(300);
+  await pg.click(tid('f64-tab-currencies')); await pg.click(tid('f64-view-pills')); await pg.waitForTimeout(300); // the pill editor is the second view (F-01)
   ok(/2\.812/.test(await text(pg, tid('f64-cur-EUR'))) && /2\.7364/.test(await text(pg, tid('f64-cur-EUR'))), 'currency table: EUR dated rates 11/05/2009 2.812 and 22/06/2009 2.7364');
   ok(/rates of 22-Jun-09/.test(await text(pg, tid('f64-report-chip'))), 'the reporting currency states the rate date');
   ok(/27,368\.58/.test(await text(pg, tid('f64-eur-formula'))) && /-55,000\.00/.test(await text(pg, tid('f64-eur-centre'))) && /without conversion/.test(await text(pg, tid('f64-noconv'))), 'EUR formula total 27,368.58 beside the centre -55,000.00, no conversion');
@@ -568,6 +568,7 @@ if (want('F64')) {
   ok(/0\.00/.test(await app(pg, () => document.querySelector('[data-testid="f64-money-1"]').innerText)), 'a zero rate gives no financial cost');
   // currencies: add EUR with a dated rate, a component in EUR, report in GBP and in EUR
   await pg.click(tid('f64-tab-currencies'));
+  await pg.click(tid('f64-view-pills'));
   await pg.fill(tid('f64-cur-new-code'), 'eur'); await pg.click(tid('f64-cur-add')); await pg.waitForTimeout(300);
   await pg.click(tid('f64-addrate-EUR')); await pg.fill(tid('f64-newrate-date'), '2024-07-01'); await pg.fill(tid('f64-newrate-value'), '0.85'); await pg.click(tid('f64-newrate-add')); await pg.waitForTimeout(300);
   ok(await app(pg, () => window.__wsApp.project.ext.F64.currencies[0].code === 'EUR' && window.__wsApp.project.ext.F64.currencies[0].rates[0].rate === 0.85), 'EUR with a dated rate 0.85 (GBP per EUR) is saved');

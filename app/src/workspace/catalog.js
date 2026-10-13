@@ -686,6 +686,24 @@ export const CATALOG = [
   "cluster": "alerts"
  },
  {
+  "id": "F77",
+  "name": "Cost and material periods",
+  "short": "Cost and material periods",
+  "category": "cost",
+  "tier": 2,
+  "stories": 0,
+  "cluster": "finui"
+ },
+ {
+  "id": "F78",
+  "name": "Expenses by cost centre (programme)",
+  "short": "Programme expenses",
+  "category": "cost",
+  "tier": 3,
+  "stories": 0,
+  "cluster": "finui"
+ },
+ {
   "id": "F80",
   "name": "PlanLab: scenarios (review edits, merge, compare), derived schedules, bookmarks",
   "short": "Scenarios",
