@@ -372,10 +372,10 @@ export default function F09Window({ api, props }) {
           <div className="c01-vh" data-testid="f09-rawbar">
             <span className="c01-muted" data-testid="f09-raw-doc">{T('raw_doc_' + doc.src, { cols: rd })}</span>
             {d.state === 'raw' ? (<>
-              <label className="c01-muted" htmlFor={descId + '-rawedit'}>{T('rawedit_label')}</label>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><label className="c01-muted" htmlFor={descId + '-rawedit'}>{T('rawedit_label')}</label>
               <select id={descId + '-rawedit'} className="c01-in" style={{ width: 'auto' }} data-testid="f09-rawedit" value={mode} disabled={ro || !!draft} aria-describedby={descId + '-rawhelp'} onChange={e => setRawEdit(e.target.value)}>
                 {RAW_EDIT.map(v => <option key={v} value={v}>{T('rawedit_' + v)}</option>)}
-              </select>
+              </select></span>
               <span className="c01-muted" id={descId + '-rawhelp'} data-testid="f09-rawedit-help">{T(draft ? 'rawedit_pending' : 'rawedit_help')}</span>
               {mode !== 'ro' && !can.ok ? <span className="c01-rawnote" role="status" data-testid="f09-raw-why">{T(can.why)}</span> : null}
             </>) : null}
