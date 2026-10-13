@@ -84,12 +84,13 @@ export function pbsRows(prog, facts = {}) {
   for (const n of prog.pbs) { const k = n.parent == null ? '' : n.parent; (kids.get(k) || kids.set(k, []).get(k)).push(n); }
   for (const m of prog.members) { const k = m.node == null ? '' : m.node; (mem.get(k) || mem.set(k, []).get(k)).push(m); }
   const roll = new Map(), order = [], stack = [...(kids.get('') || [])].reverse().map(n => ({ n, d: 0 }));
-  while (stack.length) { const { n, d } = stack.pop(); order.push({ n, d }); for (const c of [...(kids.get(n.id) || [])].reverse()) stack.push({ n: c, d: d + 1 }); }
+  const walked = new Set(); // a node listed under itself (id '' with no parent, a parent chain that closes) is shown once
+  while (stack.length) { const { n, d } = stack.pop(); if (walked.has(n)) continue; walked.add(n); order.push({ n, d }); for (const c of [...(kids.get(n.id) || [])].reverse()) stack.push({ n: c, d: d + 1 }); }
   const add = (acc, f) => { acc.members++; if (!f || f.status !== 'ok') { acc.failed++; return; } acc.cost += f.cost; if (acc.start == null || f.start < acc.start) acc.start = f.start; if (acc.finish == null || f.finish > acc.finish) acc.finish = f.finish; };
   const empty = () => ({ members: 0, failed: 0, cost: 0, start: null, finish: null });
   for (const { n } of [...order].reverse()) { // children before parents
     const acc = empty(); for (const m of mem.get(n.id) || []) add(acc, facts[m.id]);
-    for (const c of kids.get(n.id) || []) { const r = roll.get(c.id); acc.members += r.members; acc.failed += r.failed; acc.cost += r.cost; if (r.start && (acc.start == null || r.start < acc.start)) acc.start = r.start; if (r.finish && (acc.finish == null || r.finish > acc.finish)) acc.finish = r.finish; }
+    for (const c of kids.get(n.id) || []) { const r = roll.get(c.id); if (!r) continue; acc.members += r.members; acc.failed += r.failed; acc.cost += r.cost; if (r.start && (acc.start == null || r.start < acc.start)) acc.start = r.start; if (r.finish && (acc.finish == null || r.finish > acc.finish)) acc.finish = r.finish; }
     roll.set(n.id, acc);
   }
   const rows = [];
@@ -98,7 +99,7 @@ export function pbsRows(prog, facts = {}) {
   for (const { n, d } of order) { rows.push({ kind: 'node', id: n.id, name: n.name, depth: d, roll: roll.get(n.id) }); pushMembers(n.id, d + 1); }
   return rows;
 }
-export const depthOf = (prog, id) => { const up = new Map(prog.pbs.map(n => [n.id, n.parent])); let d = 0, p = up.get(id); while (p != null) { d++; p = up.get(p); } return d; };
+export const depthOf = (prog, id) => { const up = new Map(prog.pbs.map(n => [n.id, n.parent])); let d = 0, p = up.get(id); while (p != null && d <= prog.pbs.length) { d++; p = up.get(p); } return d; };
 
 // ---------------------------------------------------------------- cross-project links and the dates they give
 const TYPES = ['FS', 'SS', 'FF', 'SF'], KINDS = ['scheduled', 'carried'];

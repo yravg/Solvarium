@@ -540,6 +540,7 @@ const rich = () => {
   sp.links = sp.links.map(l => ({ ...l, Severity: 'Not earlier than' })); sp.links.push({ ...link('A', 'B'), f_UseInSched: 'No', f_ResourLink: 'Yes' });
   sp.costs = [{ Code: 'k', Name: 'Labour', Cost: '1' }]; sp.resourcesCosts = [{ ResCode: 'R1', CostCode: 'k', Hour: '12.5' }]; sp.printpat = [{ Code: 'P', Name: 'Layout' }];
   sp.resources = sp.resources.map(r => ({ ...r, Notes: 'crew' }));
+  sp.kind = 'spider'; sp.name = 'Road'; sp.performanceInputSettings = { Mode: 'Fast' }; // the non-table top-level keys of a real export (QA w4: the repair step used to drop them)
   return sp;
 };
 

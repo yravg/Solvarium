@@ -222,6 +222,8 @@ jobs:
       - run: npm run test:sprj-enum-scan
       - run: npm run test:sprj-structures
       - run: npm run test:spider-tsv-model
+      # fuzz: malformed / cyclic / empty / huge input into the sprj decoder, spiderToProject, the Spider CPM + RSC, the structure tree and the TSV reader never hangs (5 s) or throws a TypeError
+      - run: npm run test:parity-robust
       - run: npm run test:xer-task-fields
       # start vs finish milestone (P6 TT_Mile / TT_FinMile) on the day grid and in the XER export; Spider single Milestone checked on its probe exports (SKIP without them)
       - run: npm run test:finmile
