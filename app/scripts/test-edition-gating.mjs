@@ -1,7 +1,7 @@
 // W-58 edition gating of windows, menus, ribbon, launcher and palette: the registry's canOpen asks the installed edition. Opt-in: no edition (open), free and viewer gate nothing.
 // Flags per window are the ASSUMED mapping in logic/editions.js FEATURE_FLAG; the per-edition truth comes from the F37 matrix (EDITION_MATRIX). Run from app/: node scripts/test-edition-gating.mjs
 import assert from 'node:assert/strict';
-import '../src/i18n/ws/register.js';
+// no import of i18n/ws/register.js (the lazy window strings): the reason must read from the bundled shell strings, as in the browser menus built before the lazy chunk loads
 import { loadFeatures } from './lib-workspace.mjs';
 import { CATALOG } from '../src/workspace/catalog.js';
 import { canOpen } from '../src/workspace/registry.js';
