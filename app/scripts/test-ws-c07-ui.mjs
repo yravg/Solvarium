@@ -334,6 +334,8 @@ console.log('F70 command reference');
 {
   const pg = await page();
   await open(pg, 'F70');
+  ok((await pg.$$('[data-testid^="f70-grp-"]')).length === 15 && await has(pg, '[data-testid="f70-by-group"]'), 'S-01: the registry groups are the default navigation (All + 14): ' + (await pg.$$('[data-testid^="f70-grp-"]')).length);
+  await pg.check('[data-testid="f70-by-family"]', { force: true });
   ok((await pg.$$('[data-testid^="f70-fam-"]')).length === 7 && /^Export 14$/.test(await text(pg, '[data-testid="f70-fam-export"]').then(s => s.trim())), 'seven families, Export has 14 commands');
   ok(/\d+ implemented, \d+ stub, \d+ unsupported/.test(await text(pg, '[data-testid="f70-status-counts"]')), 'status counts: ' + await text(pg, '[data-testid="f70-status-counts"]'));
   await pg.click('[data-testid="f70-fam-export"]'); await pg.click('[data-testid="f70-cmd-PROJMSPXMLEXPORT"]');
@@ -342,8 +344,8 @@ console.log('F70 command reference');
   ok(await app(pg, () => (window.__wsApp.state.ws && JSON.stringify(window.__wsApp.state.ws).includes('F12')) || false), 'its UI equivalent opens (F12)');
   await pg.click('[data-testid="f70-fam-structure"]'); await pg.click('[data-testid="f70-cmd-PROJFOLDGROUP"]');
   ok(/unsupported/i.test(await text(pg, '[data-testid="f70-card-status"]')) && /WBS.*F21/.test(await text(pg, '[data-testid="f70-card-err"]')), 'unsupported: the error names the screen to use (F21)');
-  await pg.click('[data-testid="f70-fam-phase"]'); await pg.fill('[data-testid="f70-search"]', 'COPYPHASE'); ok(/^1 commands shown/.test(await text(pg, '[data-testid="f70-shown"]')), 'search narrows the list');
-  await pg.fill('[data-testid="f70-search"]', ''); await pg.selectOption('[data-testid="f70-status-filter"]', 'implemented');
+  await pg.click('[data-testid="f70-fam-phase"]'); await pg.fill('[data-testid="f70-search"]', 'COPYPHASE'); ok(/^Showing 1 of [0-9]+ commands/.test(await text(pg, '[data-testid="f70-shown"]')), 'search narrows the list');
+  await pg.fill('[data-testid="f70-search"]', ''); await pg.check('[data-testid="f70-st-implemented"]', { force: true });
   ok(await pg.locator('[data-testid^="f70-cmd-"] .c7-chip.bad').count() === 0, 'status filter: only implemented commands');
   await shot(pg, 'F70');
   // phase round trip
