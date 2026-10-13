@@ -42,6 +42,12 @@ export default function HelpHost({ tab }) {
     if (whatsNewDue(VERSION)) setNotice(true);
     return () => window.removeEventListener(HELP_EVENT, on);
   }, []);
+  useEffect(() => {
+    if (!open) return undefined;
+    const esc = (e) => { if (e.key === 'Escape') setOpen(null); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [!!open]);
   const latest = latestRelease(releases);
   return (
     <>
