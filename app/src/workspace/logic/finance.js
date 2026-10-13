@@ -158,6 +158,12 @@ export function exportMultipliers(costModel, baseCode, currencies, dateIso) {
   });
 }
 
+/**
+ * F-01 toggles kept on the F64 model (fund.exportOpts), default = today's output. apply: the Spider cost table's Cost column holds the exportMultipliers multiplier
+ * (recommended on for a multi-currency project); onError: 'block' stops the write while a currency has no rate, 'list' writes anyway and lists the errors (recommended).
+ */
+export const exportOptsOf = (fund) => { const o = (fund && fund.exportOpts) || {}; return { apply: o.apply === true, onError: o.onError === 'list' ? 'list' : 'block' }; };
+
 // ---------------------------------------------------------------- funding versus expense (SP-08-08)
 const DAYMS = 86400000;
 const monday = (iso) => { const ms = isoToMs(iso), dow = (new Date(ms).getUTCDay() + 6) % 7; return msToIso(ms - dow * DAYMS); };
