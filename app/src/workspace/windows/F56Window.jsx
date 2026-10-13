@@ -9,7 +9,10 @@ import { auditDom, AUDIT_TABS } from '../logic/a11yAudit.js';
 import { applyAppearance } from '../logic/appearance.js';
 import { reducedNow, keyCommand } from '../logic/motion.js';
 import { matchShellKey } from '../logic/shell.js';
+import * as TH from '../logic/themes.js';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, usePref, tp } from './c12kit.jsx';
+import { ContrastDefault, ThemePicker } from './F56Themes.jsx';
+const sysMore = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-contrast: more)').matches); } catch { return false; } };
 
 const mono = { fontFamily: 'var(--font-mono, monospace)', fontSize: 11.5 };
 const DAY = 86400000;
@@ -19,7 +22,8 @@ const sysDark = () => { try { return !!(window.matchMedia && window.matchMedia('
 /** One Gantt preview drawn in the colours of `theme` (SVG, whole device pixels at `scale`). The page may itself be dark: `counter` undoes that filter so each preview shows its own theme. */
 function Preview({ theme, rows, crit, over, palette, w = 280, scale = 100, label, testid, counter }) {
   const uid = React.useId().replace(/[^A-Za-z0-9]/g, '');
-  const T = AY.tokenColors(theme, over), S = AY.schedColors(theme, palette), px = (n) => AY.scalePx(n, scale);
+  const named = TH.byId(theme);   // an IDE theme shows its own tokens (A-01)
+  const T = named ? TH.tokenColorsOf(theme) : AY.tokenColors(theme, over), S = AY.schedColors(named ? (named.dark ? 'dark' : 'light') : theme, palette), px = (n) => AY.scalePx(n, scale);
   const top = 16, rh = 20, H = top + rows.length * rh + 6, x0 = 34, pw = w - x0 - 8;
   return (
     <svg role="img" aria-label={label} data-testid={testid} data-theme={theme} width={w * scale / 100} height={H * scale / 100} viewBox={'0 0 ' + w + ' ' + H} shapeRendering="crispEdges" style={{ display: 'block', maxWidth: '100%', filter: counter ? AY.FILTER : undefined }}>
@@ -50,27 +54,37 @@ export default function F56Window({ api, close }) {
   const project = api.project(), ext = project.ext || {};
   const [theme, setTheme] = usePref(api, 'F56', 'theme', 'light');
   const [crit, setCrit] = usePref(api, 'F56', 'critStyle', 'colour');
-  const [aa, setAa] = usePref(api, 'F56', 'aa', false);
+  const [aa, setAa] = usePref(api, 'F56', 'aa', true);   // A-01: AA is the default; false = the original palette
+  const [contrast, setContrast] = usePref(api, 'F56', 'contrast', null);   // aa | original | system (null: the older aa switch decides)
+  const P56 = React.useMemo(() => api.prefs('F56'), [api]);
+  const [notice, setNotice] = React.useState(() => P56.get('aa', null) === null && P56.get('contrast', null) === null && P56.get('aaNotice', false) !== true);
   const [motion, setMotion] = usePref(api, 'F39', 'motion', 'auto');
   const [scale, setScale] = React.useState(100);
   const [chk, setChk] = React.useState(null);
   const alive = React.useRef(true);
   React.useEffect(() => () => { alive.current = false; }, []);
   const refresh = () => { applyAppearance(); if (api.app && api.app.forceUpdate) api.app.forceUpdate(); };
-  const th = AY.normTheme(theme), cs = AY.normCrit(crit), mo = AY.normMotion(motion);
+  const th = TH.isNamed(theme) ? theme : AY.normTheme(theme), cs = AY.normCrit(crit), mo = AY.normMotion(motion);
   const F40 = React.useMemo(() => api.prefs('F40'), [api]);
   const palette = WS.colorLayers({ palette: F40.get('palette', {}), lines: F40.get('lines', {}) }, ext).value;
-  const over = aa ? AY.aaOverrides() : undefined;
+  const cmode = ['aa', 'original', 'system'].includes(contrast) ? contrast : (aa === false ? 'original' : 'aa');
+  const aaOn = cmode === 'aa' || (cmode === 'system' && sysMore());
+  const over = aaOn ? undefined : AY.ORIGINAL_OVER;
+  const setMode = (m) => { setContrast(m); setAa(m === 'aa'); P56.set('aaNotice', true); setNotice(false); setTimeout(refresh, 0); };
+  const onNotice = (useOriginal) => { if (useOriginal) setMode('original'); else { P56.set('aaNotice', true); setNotice(false); } };
   const cpm = React.useMemo(() => E.solveCPM(project), [project]);
   const rows = React.useMemo(() => (cpm.ok ? AY.previewRows(project, cpm) : []), [project, cpm]);
-  const pageDark = th === 'dark' || (th === 'system' && sysDark());
+  const pageDark = TH.isDarkTheme(th, sysDark());
   const prev = (theme2, extra) => <Preview theme={theme2} rows={rows} crit={cs} over={over} palette={palette} counter={pageDark} {...extra} />;
   const pick = (setter) => (v) => { setter(v); setTimeout(refresh, 0); };
   const changed = AY.changedFrom({ theme, critStyle: crit, aa, motion, scale });
-  const resetAll = () => { setTheme(AY.DEFAULTS.theme); setCrit(AY.DEFAULTS.critStyle); setAa(AY.DEFAULTS.aa); setMotion(AY.DEFAULTS.motion); setScale(AY.DEFAULTS.scale); setTimeout(refresh, 0); };
+  const resetAll = () => { setTheme(AY.DEFAULTS.theme); setCrit(AY.DEFAULTS.critStyle); setAa(AY.DEFAULTS.aa); setContrast(null); setMotion(AY.DEFAULTS.motion); setScale(AY.DEFAULTS.scale); setTimeout(refresh, 0); };
 
   const table = AY.contrastRows({ over, palette });
   const fails = (k) => table.filter(r => !r.pass[k]).length;
+  const textRows = table.filter(r => r.kind === 'text'), textPass = textRows.filter(r => r.pass.light).length;
+  const sums = { n: textRows.filter(r => !r.origPass).length, m: textRows.length };
+  const status = t('ws.uia.a1_status_' + (cmode === 'aa' ? 'aa' : cmode === 'original' ? 'orig' : 'sys'), { n: textPass, m: textRows.length });
 
   const sample = React.useMemo(() => {
     if (!cpm.ok) return '';
@@ -98,10 +112,14 @@ export default function F56Window({ api, close }) {
   return (
     <div className="c4" data-testid="f56">
       <div className="c4-head"><span className="c4-title">{t('ws.c12.f56_title')}</span><span className="c4-sub">{t('ws.c12.f56_sub')}</span><span className="c4-grow" />
+        {!changed.length ? <span className="c4-note" data-testid="f56-reset-reason">{t('ws.uia.a1_reset_reason')}</span> : null}
         <Btn data-testid="f56-reset" disabled={!changed.length} onClick={resetAll} {...tp(api, 'f56.reset')}>{t('ws.c12.f56_reset')}</Btn>
         {close ? <Btn data-testid="f56-close" onClick={close} {...tp(api, 'f56.close')}>{t('ws.c12.f56_close')}</Btn> : null}</div>
       <div className="c4-body">
-        <Sec title={t('ws.c12.f56_theme_title')} testid="f56-theme" right={<span {...tp(api, 'f56.aa')}><Check checked={aa} onChange={pick(setAa)} label={t('ws.c12.f56_aa')} testid="f56-aa" /></span>}>
+        <ContrastDefault t={t} mode={cmode} setMode={setMode} aaOn={aaOn} sums={sums} status={status} notice={notice} onNotice={onNotice} />
+        <ThemePicker t={t} value={theme} onPick={pick(setTheme)} preview={(id) => prev(id, { label: t('ws.c12.f56_prev_aria', { theme: TH.byId(id).name }), testid: 'f56-ide-prev' })} />
+
+        <Sec title={t('ws.c12.f56_theme_title')} testid="f56-theme" right={<span {...tp(api, 'f56.aa')}><Check checked={aaOn} onChange={(on) => setMode(on ? 'aa' : 'original')} label={t('ws.c12.f56_aa')} testid="f56-aa" /></span>}>
           <Radio testid="f56-th" value={th} onChange={pick(setTheme)} options={AY.THEMES.map(v => ({ v, label: t('ws.c12.f56_theme_' + v), title: t('ws.c12.tip_f56_theme_' + v) }))} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 10, marginTop: 8 }}>
             {[['light', 'light'], ['dark', 'dark'], ['system', sysDark() ? 'dark' : 'light']].map(([v, shown]) => (
@@ -144,7 +162,7 @@ export default function F56Window({ api, close }) {
 
         <Sec title={t('ws.c12.f56_con_title')} testid="f56-contrast" right={<><Chip kind={fails('light') ? 'warn' : 'good'} testid="f56-con-light">{t('ws.c12.f56_con_sum', { theme: t('ws.c12.f56_theme_light'), n: table.length - fails('light'), m: table.length })}</Chip><Chip kind={fails('dark') ? 'warn' : 'good'} testid="f56-con-dark">{t('ws.c12.f56_con_sum', { theme: t('ws.c12.f56_theme_dark'), n: table.length - fails('dark'), m: table.length })}</Chip></>}>
           <table className="c4-tbl" data-testid="f56-con-table" {...tp(api, 'f56.contrast')}>
-            <thead><tr><th>{t('ws.c12.f56_con_item')}</th><th>{t('ws.c12.f56_con_need')}</th><th>{t('ws.c12.f56_theme_light')}</th><th>{t('ws.c12.f56_theme_dark')}</th><th>{t('ws.c12.f56_con_fix')}</th></tr></thead>
+            <thead><tr><th>{t('ws.c12.f56_con_item')}</th><th>{t('ws.c12.f56_con_need')}</th><th>{t('ws.c12.f56_theme_light')}</th><th>{t('ws.c12.f56_theme_dark')}</th><th>{t('ws.uia.a1_orig_col')}</th><th>{t('ws.c12.f56_con_fix')}</th></tr></thead>
             <tbody>
               {table.map(r => (
                 <tr key={r.id} data-testid={'f56-con-' + r.id}>
@@ -152,6 +170,7 @@ export default function F56Window({ api, close }) {
                   <td className="c4-mono">{r.need}:1</td>
                   <td><Ratio r={r.light} need={r.need} testid={'f56-con-l-' + r.id} /></td>
                   <td><Ratio r={r.dark} need={r.need} testid={'f56-con-d-' + r.id} /></td>
+                  <td>{r.orig != null ? <Ratio r={r.orig} need={r.need} testid={'f56-con-o-' + r.id} /> : '—'}</td>
                   <td className="c4-mono" data-testid={'f56-con-fix-' + r.id}>{r.fix ? <>{sw(r.fix)}{r.fix}</> : '—'}</td>
                 </tr>
               ))}

@@ -435,19 +435,19 @@ await t('F56 tokens equal src/styles.css; the audit table, text 4.5:1 and graphi
   const name = { panel: 'panel', card: 'card', text: 'text', muted: 'muted', dim: 'dim', accent: 'accent', onAccent: 'on-accent', accentInk: 'accent-ink', ink: 'ink', onInk: 'on-ink-2', card2: 'card-2', line: 'line' };
   const drift = Object.entries(name).filter(([k, v]) => { const m = new RegExp('--' + v + ': (#[0-9A-Fa-f]{6})').exec(css); return !m || m[1].toUpperCase() !== AY.TOKENS[k]; }).map(([k]) => k);
   eq(drift, [], 'every token equals the stylesheet');
-  const rows = AY.contrastRows({ palette: PALETTE_DEFAULT }), by = Object.fromEntries(rows.map(r => [r.id, r]));
+  const rows = AY.contrastRows({ over: AY.ORIGINAL_OVER, palette: PALETTE_DEFAULT }), by =   /* the original palette: A-01 made AA the shipped default, test-a01-themes.mjs holds that */ Object.fromEntries(rows.map(r => [r.id, r]));
   eq([by.body.pass.light, by.body.light >= 12, by.mutedPanel.pass.light, by.muted.pass.light, by.muted.light], [true, true, false, false, by.muted.light], 'body text passes; the muted text fails 4.5:1 on the card and on the panel');
   near(by.muted.light, 3.39, 0.02, 'muted on card is 3.39:1');
-  ok(AY.ratio(by.muted.fix, AY.TOKENS.card) >= 4.5 && by.muted.fix !== AY.TOKENS.muted, 'the suggested fix passes: ' + by.muted.fix);
+  ok(AY.ratio(by.muted.fix, AY.ORIGINAL_TOKENS.card) >= 4.5 && by.muted.fix !== AY.ORIGINAL_TOKENS.muted, 'the suggested fix passes: ' + by.muted.fix);
   eq(rows.filter(r => r.kind === 'graphic').map(r => r.id), ['g_normal', 'g_critical', 'g_group', 'g_root', 'g_hammock', 'g_baseline', 'g_actual', 'g_resource', 'g_dataDate'].slice(0, 8), 'one graphic row per palette colour');
   ok(rows.every(r => r.kind === 'text' ? r.need === 4.5 : r.need === 3), 'text needs 4.5, graphics 3');
   ok(by.g_normal.pass.light && by.g_critical.pass.light && !by.g_baseline.pass.light, 'normal and critical bars pass 3:1 on the panel; the pale baseline bar does not (its fix is offered)');
   ok(by.g_baseline.fix && AY.ratio(by.g_baseline.fix, AY.TOKENS.panel) >= 3, 'baseline fix passes: ' + by.g_baseline.fix);
   ok(rows.every(r => typeof r.dark === 'number' && r.dark >= 1 && r.dark <= 21), 'the dark theme has a computed ratio for every row');
-  const over = AY.aaOverrides(), raised = AY.contrastRows({ over, palette: PALETTE_DEFAULT });
-  ok(Object.keys(over).every(k => ['muted', 'dim'].includes(k)) && raised.filter(r => r.kind === 'text' && ['muted', 'mutedPanel', 'dim'].includes(r.id)).every(r => r.pass.light), 'the AA switch darkens muted and dim until every text row passes');
+  const over = AY.aaOverrides(AY.ORIGINAL_TOKENS), raised = AY.contrastRows({ over, palette: PALETTE_DEFAULT });
+  ok(Object.keys(over).every(k => ['muted', 'dim'].includes(k)) && Object.keys(AY.aaOverrides()).length === 0 && raised.filter(r => r.kind === 'text' && ['muted', 'mutedPanel', 'dim'].includes(r.id)).every(r => r.pass.light), 'the AA switch darkens muted and dim until every text row passes');
   eq(AY.aaCss({}), '', 'no override, no css');
-  ok(/--muted: #[0-9A-F]{6} !important/.test(AY.aaCss(over)), 'the override is a :root rule');
+  ok(/--muted: #[0-9A-F]{6} !important/.test(AY.aaCss(over)), 'the override is a :root rule (on the original palette; the shipped one needs none)');
 });
 
 await t('F56 theme css and appearance css: light is nothing, dark filters, system waits for the OS, the chrome stays dark', () => {
@@ -456,7 +456,7 @@ await t('F56 theme css and appearance css: light is nothing, dark filters, syste
   ok(AY.themeCss('system').startsWith('@media (prefers-color-scheme: dark)'), 'follow system only inside prefers-color-scheme: dark');
   const g = (o) => (k, d) => (k in o ? o[k] : d), none = g({});
   eq(appearanceCss(none, none, none), '', 'nothing stored = no css at all (the dark chrome default stays)');
-  ok(/invert/.test(appearanceCss(none, g({ theme: 'dark' }), none)) && /--muted/.test(appearanceCss(none, g({ aa: true }), none)) && /animation-duration/.test(appearanceCss(none, none, g({ motion: 'reduce' }))), 'theme, AA switch and reduced motion each reach the page css');
+  ok(/invert/.test(appearanceCss(none, g({ theme: 'dark' }), none)) && /--muted/.test(appearanceCss(none, g({ aa: false }), none)) && /animation-duration/.test(appearanceCss(none, none, g({ motion: 'reduce' }))), 'theme, AA switch and reduced motion each reach the page css');
   eq(AY.contrastRows({ palette: PALETTE_DEFAULT }).find(r => r.id === 'chrome').pass, { light: true, dark: true }, 'the dark chrome text passes in both themes (counter-filtered)');
 });
 
@@ -521,8 +521,8 @@ await t('F50 decimal duration row, three-way summary line, the three parity gate
 });
 
 await t('F56 reset to defaults (SP-17-11, SP-17-12)', () => {
-  eq(AY.DEFAULTS, { theme: 'light', critStyle: 'colour', aa: false, motion: 'auto', scale: 100 }, 'the defaults of the window: light, colour-only critical bars, normal contrast, motion follows the system, 100 %');
-  eq(AY.changedFrom({ theme: 'dark', critStyle: 'colour', aa: false, motion: 'reduce', scale: 100 }), ['theme', 'motion'], 'which settings differ from their default');
+  eq(AY.DEFAULTS, { theme: 'light', critStyle: 'colour', aa: true, motion: 'auto', scale: 100 }, 'the defaults of the window: light, colour-only critical bars, AA contrast (A-01), motion follows the system, 100 %');
+  eq(AY.changedFrom({ theme: 'dark', critStyle: 'colour', aa: true, motion: 'reduce', scale: 100 }), ['theme', 'motion'], 'which settings differ from their default');
   eq(AY.changedFrom({ ...AY.DEFAULTS }), [], 'none when everything is default');
   eq(AY.changedFrom({ theme: 'bogus' }), ['theme'], 'an unreadable value counts as changed (it is not the default)');
 });
