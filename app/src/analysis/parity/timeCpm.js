@@ -176,7 +176,7 @@ function prepared(net) {
   if (!order) { drive = live.filter(l => !(done(l.from) && done(l.to))); order = topoOrder(n, drive); }
   const pred = Array.from({ length: n }, () => []), succ = Array.from({ length: n }, () => []);
   for (const l of drive) { pred[l.to].push(l); succ[l.from].push(l); }
-  return (net._prep = { order, pred, succ, loops: order ? [] : loopMembers(n, drive) });
+  return (net._prep = { order, pred, succ, loops: order ? [] : loopMembers(n, drive), filtered: drive !== live });
 }
 
 export function solveTimeCpm(net, over = {}) {
@@ -514,7 +514,7 @@ function solveSpiderPlaced(net, over, P) {
 // SCH-014 / W-23: the Spider minute CPM continued from an earlier solve. `prev` = a solveTimeCpm / solveTimeCpmFrom result (profile 'spider', plain call) for an EARLIER version of `net`;
 // `net` shares its options, calendars, data date and unit with that version and differs by tasks and links replaced by NEW objects (an edit of a duration, a status, a calendar, a
 // constraint; a link added, removed or re-lagged): unchanged tasks and links are the same objects. The dates are recomputed on the dirty set by the very node rules the full solve runs
-// (fwdNode / bwdNode below), the float set on the rows the change reaches (spiderFloats.js); the result equals solveTimeCpm(net) field for field (scripts/test-spider-incr-prop.mjs).
+// (fwdNode / bwdNode below), the float set on the rows the change reaches (spiderFloats.js); the result equals solveTimeCpm(net) field for field (scripts/test-cpm-incr-prop.mjs).
 // What the dirty-set pass does not model is solved in full, silently: another option / calendar book / data date / unit, tasks added or removed, a task that changes type, an ALAP-flagged
 // or backward / ALAP-placed schedule, a bulk edit, solver overrides, a `prev` that was not made here. It never answers differently from solveTimeCpm(net).
 const SPIDER_STATE = new WeakMap(); // result -> { net, P, wES, wLS, finish0, fst }: what solveTimeCpmFrom needs from the solve it continues
@@ -529,6 +529,7 @@ function spiderIncPrepare(prev, net) {
   for (let i = 0; i < n; i++) if (T1[i] !== T0[i]) {
     const a = T0[i], b = T1[i];
     if (a.code !== b.code || a.type !== b.type || isSlide(b)) return null;
+    if (st.P.filtered && (a.status === 'Complete') !== (b.status === 'Complete')) return null; // the links the earlier order left out (completed to completed, to break a loop) may now count
     changed.push(i);
   }
   const added = [], removed = [];
@@ -539,7 +540,7 @@ function spiderIncPrepare(prev, net) {
   }
   if ((changed.length + added.length + removed.length > 8) && (changed.length + added.length + removed.length) * 4 > n) return null; // a bulk edit: the full solve is as fast
   let P = st.P;
-  if (added.length || removed.length) { net._prep = undefined; P = prepared(net); if (!P.order) return null; } else net._prep = P;
+  if (added.length || removed.length) { net._prep = undefined; P = prepared(net); if (!P.order || P.filtered || st.P.filtered) return null; } else net._prep = P;
   const ends = new Set(); // the tasks whose own link lists changed, on either end
   for (const l of added) { ends.add(l.from); ends.add(l.to); }
   for (const l of removed) { ends.add(l.from); ends.add(l.to); }
