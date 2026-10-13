@@ -38,7 +38,7 @@ function Dialog({ app, org, nodes, onCancel }) {
   const [mode, setModeState] = React.useState(() => LG.cleanMode(prefs.get('gateMode', 'device'))); // the switch: Device gate / Server accounts, kept per device
   const [srv, setSrv] = React.useState(null); // null while asking whether a server with accounts answers here
   const [mail, setMail] = React.useState(''), [pass, setPass] = React.useState(''), [err, setErr] = React.useState(null), [busy, setBusy] = React.useState(false);
-  const passRef = React.useRef(null);
+  const passRef = React.useRef(null), switched = React.useRef(false); // after a switch the focus stays on the radio: the swapped-in fields do not autoFocus
   const server = mode === 'server', me = list.find(u => u.id === uid) || list[0], blocked = !server && !me.access, noServer = server && srv === false;
   React.useEffect(() => { let live = true; LG.serverAvailable().then(v => { if (live) setSrv(v); }); return () => { live = false; }; }, []);
   React.useEffect(() => { setErr(null); setPass(''); }, [uid, mode]);
@@ -46,7 +46,7 @@ function Dialog({ app, org, nodes, onCancel }) {
     const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); onCancel(); } };
     window.addEventListener('keydown', esc, true); return () => window.removeEventListener('keydown', esc, true);
   }, [onCancel]);
-  const setMode = (m) => { setModeState(m); prefs.set('gateMode', m); };
+  const setMode = (m) => { switched.current = true; setModeState(m); prefs.set('gateMode', m); };
   const go = async (e) => {
     e.preventDefault(); if (busy || blocked || noServer) return;
     setBusy(true); setErr(null);
@@ -76,13 +76,13 @@ function Dialog({ app, org, nodes, onCancel }) {
         {server ? (
           <React.Fragment>
             <label className="ws-login-fld"><span>{tr('ws.login.email')}</span>
-              <input type="email" value={mail} onChange={e => setMail(e.target.value)} autoComplete="username" autoFocus data-testid="login-email" /></label>
+              <input type="email" value={mail} onChange={e => setMail(e.target.value)} autoComplete="username" autoFocus={!switched.current} data-testid="login-email" /></label>
             {passField(tr('ws.login.spass'))}
           </React.Fragment>
         ) : (
           <React.Fragment>
             <label className="ws-login-fld"><span>{tr('ws.login.user')}</span>
-              <select value={uid} onChange={e => setUid(e.target.value)} autoFocus data-testid="login-user">
+              <select value={uid} onChange={e => setUid(e.target.value)} autoFocus={!switched.current} data-testid="login-user">
                 {list.map(u => <option key={u.id} value={u.id}>{u.name} ({roleName(u.role)})</option>)}
               </select></label>
             {me.secret ? passField(tr('ws.login.pass')) : <p className="ws-login-hint" data-testid="login-nopass">{tr('ws.login.nopass')}</p>}

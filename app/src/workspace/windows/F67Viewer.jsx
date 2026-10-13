@@ -14,7 +14,7 @@ export default function F67Viewer({ api, project, round, mgrs, startDate, plan, 
   const [slug, setSlug] = React.useState(siteSlug(project.name));
   const [users, setUsers] = React.useState({});         // managerId -> { user, mail, code }
   const prefs = React.useMemo(() => api.prefs('F67'), [api]);
-  const [pick, setPick] = React.useState(() => prefs.get('hvAuth', ''));   // '' = the recommendation
+  const [pick, setPick] = React.useState(() => prefs.get('hvAuth', ''));   // '' = not chosen on this device: the site's own, else Access codes
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState('');
   const [notes, setNotes] = React.useState([]);
@@ -22,7 +22,7 @@ export default function F67Viewer({ api, project, round, mgrs, startDate, plan, 
   React.useEffect(() => { call('GET', '/api/web-viewer').then(setData, () => setData({ off: true })); }, []);
   const site = data && data.sites ? data.sites.find(s => s.slug === slug && s.round.id === round.id) : null;
   const hosted = !!(data && data.productUsers);   // the server names a product server (SCHEDMATE_API_URL)
-  const auth = hosted && (pick || (site ? site.auth : 'users')) === 'users' ? 'users' : 'codes';   // recommended: product users when hosted, else access codes
+  const auth = hosted && (pick || (site ? site.auth : 'codes')) === 'users' ? 'users' : 'codes';   // default: access codes (today); product users is the recommendation when hosted (helper text)
   const byMail = auth === 'users';
   const setAuth = (a) => { setPick(a); prefs.set('hvAuth', a); };
   const published = (m) => (site ? site.users.find(x => x.managerId === m.id) : null);
