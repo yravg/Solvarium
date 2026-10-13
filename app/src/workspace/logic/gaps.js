@@ -20,7 +20,7 @@ export const GAPS = [
   G('G-07', 'Variance-trend report produced no document', 'None stated', 'CMP-003', 'partial', 'Forensics', 'SP-AA-13'),
   G('G-08', 'P6 XML not documented, fidelity unknown', 'Unknown fidelity', 'EXP-004', 'partial', 'Import/Export', 'SP-14-09'),
   G('G-09', 'Demo Lite switch location not verified', 'Edition gating details', 'EDN-001', 'na', 'Product', 'plan gate', 'Solvarium gates by plan (free = 2 active projects); there is no demo switch.'),
-  G('G-10', 'Time-location animation seen only in docs', 'Motion spec is ours', 'LOB-002, LOB-003', 'partial', 'Product', 'none yet'),
+  G('G-10', 'Time-location animation seen only in docs', 'Motion spec is ours', 'LOB-002, LOB-003', 'built', 'Product', 'none yet'),
   G('G-11', 'Signal colours not visibly rendered in table', 'Unclear if a setting is needed', 'SIG-001', 'built', 'Gantt', 'gantt-layers'),
   G('G-12', 'Bar drag left an empty undo list', 'Drag semantics unknown', 'Section 17.4 defines ours', 'partial', 'Gantt', 'gantt parity'),
   G('G-13', 'English help older than the 26.10 tables', 'Minor', 'RU manual for details', 'na', '-', 'not applicable', 'Not a Solvarium item: concerns Spider\'s English help file.'),
