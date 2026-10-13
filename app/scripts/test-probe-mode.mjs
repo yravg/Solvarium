@@ -85,8 +85,8 @@ console.log('pack gate (PROBE_PACK)');
       execFileSync(process.execPath, ['scripts/probe-parity.mjs', '--group', 'MODE,CPM24,RSC33', '--json', out], { stdio: 'pipe', env: { ...process.env, PROBE_PACK: PACK } });
       const by = Object.fromEntries(JSON.parse(readFileSync(out, 'utf8')).probes.map(p => [p.id, p.status]));
       for (const id of ['CPM24_target/cpm', 'MODE01_cpm_fwd/cpm', 'MODE02_cpm_bwd/cpm', 'MODE03_rsc_std/rsc', 'MODE04_rsc_adv/rsc', 'MODE08_withoutfloat/rsc', 'MODE09_cpm_withoutfloat/cpm', 'MODE09_cpm_withoutfloat/cpm_float',
-        'MODE10_detail/rsc_detail', 'MODE10_detail/rsc_nodetail', 'MODE10_detail/cpm_detail', 'MODE11_ignfactlink/rsc_ign', 'MODE11_ignfactlink/rsc_noign', 'RSC33_rsc_backward/cpm_bwd']) eq(by[id], 'exact', id);
-      for (const id of ['MODE05_rsc_opt/rsc', 'MODE06_rsc_optplus/rsc', 'MODE07_prevver/rsc']) eq(by[id], 'skipped', id + ' (Optimization / previous version: not expressible)');
+        'MODE10_detail/rsc_detail', 'MODE10_detail/rsc_nodetail', 'MODE10_detail/cpm_detail', 'MODE11_ignfactlink/rsc_ign', 'MODE11_ignfactlink/rsc_noign', 'RSC33_rsc_backward/cpm_bwd', 'MODE05_rsc_opt/rsc', 'MODE06_rsc_optplus/rsc']) eq(by[id], 'exact', id); // MODE05 / 06: the engine's own optimise variant (fix-bridge)
+      eq(by['MODE07_prevver/rsc'], 'skipped', 'MODE07_prevver/rsc (previous version: the earlier version is not in the export)');
     });
   }
 }
