@@ -1,0 +1,27 @@
+// Gantt views, window strings (boards G-03, G-05, G-06): loaded with the F07 / F72 / F74 window chunk, [en, id] pairs so the two tables cannot drift.
+const S = {
+  'ws.f07.pal_layers': ['Colour layers, last wins: default, then your colours (F40), then this project (edited here).', 'Lapisan warna, yang terakhir menang: bawaan, lalu warna Anda (F40), lalu proyek ini (diubah di sini).'],
+  'ws.f07.col_pick': ['Colour', 'Warna'],
+  'ws.f07.col_element': ['Element', 'Elemen'],
+  'ws.f07.col_hex': ['Hex and layer', 'Hex dan lapisan'],
+  'ws.f07.col_spider_hex': ['Spider hex', 'Hex Spider'],
+  'ws.f07.col_compare': ['Compare', 'Banding'],
+  'ws.f07.col_paper': ['Contrast on paper', 'Kontras pada kertas'],
+  'ws.f07.layer_default': ['default', 'bawaan'],
+  'ws.f07.layer_user': ['your colours', 'warna Anda'],
+  'ws.f07.layer_project': ['project', 'proyek'],
+  'ws.f07.edited': ['(edited)', '(diubah)'],
+  'ws.f07.cmp_match': ['matches Spider', 'sama dengan Spider'],
+  'ws.f07.cmp_differs': ['differs', 'berbeda'],
+  'ws.f07.cmp_none': ['not captured', 'belum dicatat'],
+  'ws.f07.low': ['low', 'rendah'],
+  'ws.f07.low_hint': ['Under 3:1 on the chart paper (WCAG 1.4.11): the bar may be hard to see.', 'Di bawah 3:1 pada kertas bagan (WCAG 1.4.11): batang bisa sulit terlihat.'],
+  'ws.f07.spider_bad': ['Use #RRGGBB, for example #B08CD8.', 'Gunakan #RRGGBB, misalnya #B08CD8.'],
+  'ws.f07.spider_apply': ['Apply Spider colours', 'Terapkan warna Spider'],
+  'ws.f07.undo': ['Undo', 'Urungkan'],
+  'ws.f07.spider_applied': ['Spider colours applied to this project. Undo restores the colours before.', 'Warna Spider diterapkan ke proyek ini. Urungkan memulihkan warna sebelumnya.'],
+  'ws.f07.spider_ready': ['All eight Spider colours are captured. Apply writes them to this project.', 'Kedelapan warna Spider sudah dicatat. Terapkan menulisnya ke proyek ini.'],
+  'ws.f07.spider_need': ['{n} of {m} Spider colours captured. Type the Spider hex of each element to enable Apply.', '{n} dari {m} warna Spider dicatat. Ketik hex Spider tiap elemen untuk mengaktifkan Terapkan.'],
+  'ws.f07.fixed_shapes': ['Shapes are fixed, as in Spider: milestone diamond, NET/NLT triangles, data-date line. Only the colours above change.', 'Bentuk tetap, seperti di Spider: belah ketupat milestone, segitiga NET/NLT, garis data date. Hanya warna di atas yang berubah.'],
+};
+export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
