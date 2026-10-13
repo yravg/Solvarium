@@ -16,6 +16,10 @@
 //   effect: 'read' | 'write' | 'admin'  ->  minRole viewer | planner | admin  (the registry roles of workspace/registry.js)
 import { ROWS } from './cmdAll.js';
 import { commandByName as refByName } from './cmdRef.js';
+import { WHY_A } from './cmdWhyA.js';
+
+// one-line reasons of the commands that stay unsupported (regA: A..M); a command not listed keeps the generic note
+const WHY = { ...WHY_A };
 
 export const FAMILY_IDS = ['PROJ', 'DOC', 'CREATE', 'OTHER', 'SET'];
 const familyOf = (n) => (n.startsWith('PROJ') ? 'PROJ' : n.startsWith('DOC') ? 'DOC' : n.startsWith('CREATE') ? 'CREATE' : n.startsWith('SET') ? 'SET' : 'OTHER');
@@ -107,6 +111,9 @@ export const BOUND = {
   PROJSETSCHEDMATSET: ['implemented', 'the same, for the materials of the listed F59 material sets'],
   SETCURRPROJ: ['implemented', 'selects an open project of the session by code'],
   CREATEPORTFOLIONEW: ['implemented', 'starts an empty portfolio in the session'],
+  CREATEPROJNEW: ['implemented', 'an empty plan (one root milestone, as the New project step of F23) with day 0 = today becomes the current project; the storage name is used when it is saved'],
+  DELETEPROJ: ['implemented', 'deletes <storage>/<code>.<ver>.sprj.json (admin only; a dry run deletes nothing); an open copy stays in the session'],
+  CREATEPORTFOLIOJSON: ['implemented', 'reopens a portfolio file written by PROJPORTFOLIOCONSOLIDATE: code, version and the members, read again from the storage folder (ASSUMED folder)'],
   PROJADDPROJ: ['implemented', 'reads <code>.<ver>.sprj.json from the storage folder; a file that cannot be read stays as a failed row (warning), the portfolio never changes the project'],
   PROJPORTFOLIOCONSOLIDATE: ['implemented', 'reports span and cost of the members read and writes the portfolio file; the members are not changed'],
   PROJPORTFOLIOCONSOLIDATENEW: ['implemented', 'same, as the next portfolio version'],
@@ -163,6 +170,7 @@ function build() {
     let status = 'unsupported', statusNote = 'no script binding yet';
     if (b) { status = b[0]; statusNote = b[1]; }
     else if (ref && ref.runnable) { status = ref.status === 'stub' ? 'stub' : 'implemented'; statusNote = ref.ui.label + ' (' + ref.ui.feature + ')'; }
+    else if (WHY[name]) statusNote = WHY[name];
     else if (ref) statusNote = ref.status === 'unsupported' ? 'not supported: use ' + ref.ui.label + ' (' + ref.ui.feature + ')' : 'done in ' + ref.ui.label + ' (' + ref.ui.feature + '), no script binding yet';
     out.push({ name, overload: 1, family: familyOf(name), group, groupLabel: groupLabel(group), signature, description, ...pp, status, statusNote, ui: ref ? ref.ui : null,
       effect, minRole: ROLE_OF[effect], audit: effect !== 'read', priority: PRIORITY_21.includes(name), ext: false });

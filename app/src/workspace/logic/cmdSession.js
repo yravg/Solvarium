@@ -30,7 +30,7 @@ import { parityHandlers } from './cmdParity.js';
 import { readRecord, evaluateRow, planOf, hpdOf } from './perfInput.js';
 import { defaultManagers, phaseOf } from './measure.js';
 import { schedHandlers } from './cmdSched.js';
-import { deadlineWdOf } from './projectProps.js';
+import { deadlineWdOf, newProjectPayload } from './projectProps.js';
 import { isoAddDays as addDays } from '../../util/dates.js'; // CODE-17
 
 const enc = (s) => new TextEncoder().encode(s), dec = (b) => new TextDecoder().decode(b);
@@ -58,7 +58,7 @@ export function memFs(init = {}) {
   return {
     readFile: (p) => { const k = normPath(p); return k && m.has(k) ? m.get(k) : null; },
     readDir: (d) => { const k = normPath(d); if (k == null) return []; const pre = k ? k + '/' : ''; return [...m].filter(([n]) => n.startsWith(pre) && !n.slice(pre.length).includes('/')).map(([n, bytes]) => ({ name: n.slice(pre.length), bytes })); },
-    writeFile: put, list: () => [...m.keys()].sort(), text: (p) => { const b = m.get(normPath(p)); return b ? dec(b) : null; },
+    writeFile: put, deleteFile: (p) => m.delete(normPath(p)), list: () => [...m.keys()].sort(), text: (p) => { const b = m.get(normPath(p)); return b ? dec(b) : null; },
   };
 }
 
@@ -212,6 +212,20 @@ export function createSession(env = {}) {
       const gone = costFields(P).map(f => f.field), path = writeProj(stripCosts(P), code, ver, st.pos[2]);
       return { notes: ['saved ' + path + (gone.length ? ' without: ' + gone.join(', ') : ' (the project held no costs)') + '; the open project keeps its costs'] };
     },
+    CREATEPROJNEW: (st) => { // an empty plan (the New project step of F23: one root milestone), day 0 = today; not written until PROJSAVE / PROJSAVEAS
+      const [code, ver] = st.pos; if (!code) fail('CREATEPROJNEW needs a project code');
+      if (S.open[code]) fail('project ' + code + ' is already open: close it or use another code');
+      const day = new Date(now()).toISOString().slice(0, 10), P = newProjectPayload(E, { code, name: code, dataDate: day }); P.startDate = day;
+      openProject(P, code, ver || '1'); return { notes: ['new project ' + code + ' version ' + S.ver + ', data date ' + day + (st.pos[2] ? '; the storage name applies when it is saved with PROJSAVEAS' : '')] };
+    },
+    DELETEPROJ: (st) => {
+      const [code, ver, storage] = st.pos; if (!code) fail('DELETEPROJ needs a project code');
+      const path = joinPath(storage || 'storage', code + '.' + (ver || '1') + '.sprj.json'); if (!readB(path)) fail('no file ' + path);
+      if (cfg.dryRun) return { notes: ['dry run: ' + path + ' would be deleted'] };
+      if (!fs.deleteFile) fail('this file system cannot delete files');
+      fs.deleteFile(path); const open = S.open[code] && S.open[code].ver === String(ver || '1');
+      return { warnings: open ? ['project ' + code + ' is still open in the session; only the stored file is gone'] : [], notes: ['deleted ' + path] };
+    },
     CLOSE: () => { if (S.project) delete S.open[S.code]; S.project = null; S.plan = null; return {}; },
     PROJCLOSE: () => KNOWN.CLOSE(),
     CLOSEALL: (st) => { const yes = /^Y/i.test(st.opts.SAVE || st.pos[0] || ''); if (yes) for (const [code, o] of Object.entries(S.open)) save(o.project, code, o.ver); S.open = {}; S.project = null; S.plan = null; return {}; },
@@ -232,6 +246,15 @@ export function createSession(env = {}) {
       f.ref = { code, ver: String(ver), dir: st.pos[2] || 'storage' }; // where PROJPORTFOLIODISTRIBUTE* writes the member back
       S.portfolio.members.push(f);
       return { warnings: f.status === 'ok' ? [] : ['project ' + code + ' could not be read (' + f.error + '): kept as a failed row, no figure is counted'], notes: [f.status === 'ok' ? code + ' read: ' + f.start + ' to ' + f.finish : code + ' failed read'] };
+    },
+    CREATEPORTFOLIOJSON: (st) => { // ASSUMED: the members' files are in the default storage folder (the portfolio file does not keep the folder)
+      const name = st.pos[0]; if (!name) fail('CREATEPORTFOLIOJSON needs a file name');
+      const t = readText(name); if (!t) fail('file not found: ' + name);
+      let j = null; try { j = JSON.parse(t); } catch { j = null; }
+      if (!j || j.kind !== 'schedmate-portfolio' || !Array.isArray(j.members)) fail(name + ' is not a portfolio file (the one PROJPORTFOLIOCONSOLIDATE writes)');
+      S.portfolio = { code: j.code, ver: String(j.ver), members: [] };
+      const w = []; for (const m of j.members) w.push(...(KNOWN.PROJADDPROJ({ pos: [m.id, m.version] }).warnings || []));
+      return { warnings: w, notes: ['portfolio ' + S.portfolio.code + ' version ' + S.portfolio.ver + ', ' + j.members.length + ' members read again'] };
     },
     PROJPORTFOLIOCONSOLIDATE: () => consolidateTo(false),
     PROJPORTFOLIOCONSOLIDATENEW: () => consolidateTo(true),
@@ -490,7 +513,14 @@ export function createSession(env = {}) {
     const path = writeProj(P, code, ver, storage);
     S.code = code; S.ver = String(ver); S.path = path; S.open[code] = { project: P, ver: S.ver }; return { notes: ['saved ' + path] };
   }
-  function c07ctx() { const P = S.project; return { project: P, cpm: P ? E.solveCPM(P) : null, E, state: S.c07, readFile: readB, readDir: readDirB, stamp: '', startISO: P && P.startDate }; }
+  function c07ctx() {
+    const P = S.project;
+    return { project: P, cpm: P ? E.solveCPM(P) : null, E, state: S.c07, readFile: readB, readDir: readDirB, stamp: '', startISO: P && P.startDate,
+      loadStored: (code, ver, storage) => { // a project file of the storage for DOCAPPLYPROJ: the project and a writer that keeps the file's own code, version and levelling
+        const path = joinPath(storage || 'storage', code + '.' + ver + '.sprj.json'), t = readText(path); if (!t) return null;
+        const j = JSON.parse(t); return { project: reviveProject(E, JSON.stringify(j.project)), dump: (Q) => ({ name: path, bytes: enc(projectText(Q, j.code, j.ver, j.prev)) }) };
+      } };
+  }
 
   // commands that other clusters own: the c07 document / copy / export runner (cmdRef.js); a returned project replaces the open one
   const viaC07 = (entry, st) => {
