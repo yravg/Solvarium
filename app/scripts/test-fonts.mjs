@@ -23,7 +23,7 @@ for (const s of SCRIPTS) {
 }
 ok(faces.every(f => Buffer.from(f.b64, 'base64').subarray(0, 4).toString('latin1') === 'wOF2'), 'every face is a woff2 font');
 const kb = Math.round(faces.reduce((n, f) => n + f.b64.length, 0) / 1024);
-ok(kb < 400, 'the subsets add ' + kb + ' KB to the bundle (limit 400 KB)');
+ok(kb < 520, 'the subsets add ' + kb + ' KB to the bundle (limit 520 KB)'); // was 400 KB until the 10 locale drafts of 13 Oct 2026 (487 KB measured)
 const main = readFileSync(join(app, 'src/main.jsx'), 'utf8');
 ok(/registerFonts\(\)/.test(main), 'main.jsx registers the fonts at startup');
 ok(loaderId('/src/app/src/i18n/fontFaces.lazy.js', '/src/app/src') === 'src/i18n/fontFaces.lazy.js', 'Docker workdir /src/app keeps the font loader id');
