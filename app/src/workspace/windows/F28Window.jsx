@@ -1,7 +1,7 @@
 // F28 Hotkeys and keyboard (the command palette itself is the Ctrl+K overlay, workspace/quick/Palette.jsx): the Spider 17.6 hotkey sheet
 // (52 rows with the live status), Settings > Keyboard (remap with conflict warnings, reset to Spider defaults, JSON export / import),
 // the per-platform conflict table, and the command registry coverage with the data structure and API description (Help).
-import React, { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { tr } from '../../i18n/index.js';
 import { buildCommands, sheetRows, coverage, platformConflicts, closeBinding, CLOSE_KEY } from '../logic/commands.js';
 import * as K from '../logic/keys.js';
@@ -17,7 +17,9 @@ export default function F28Window({ api, props }) {
   const app = api.app, km = K.getKeymap();
   useSyncExternalStore(km.subscribe, km.version, km.version);
   const prefs = api.prefs('F28');
-  const [tab, setTab] = useState((props && props.tab) || 'keys');
+  const wantTab = props && props.tab;
+  const [tab, setTab] = useState(wantTab || 'keys');
+  useEffect(() => { if (wantTab) setTab(wantTab); }, [props]); // Help > Hotkeys while the sheet is already open
   const [platform, setPlatformState] = useState(prefs.get('platform', detect));
   const setPlatform = (p) => { prefs.set('platform', p); setPlatformState(p); };
   const cmds = useMemo(() => buildCommands({ app, features: app.wsFeatures(), views: [], role: api.role() }), [km.version(), platform]);
