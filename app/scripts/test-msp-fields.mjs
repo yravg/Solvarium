@@ -82,8 +82,29 @@ same(ub && [ub.values.A, ub.codes], [ud.values.A, ud.codes], 'xerUserData reads 
 const rep = { warnings: [] }, out = writeMSPXML(px, { report: rep });
 const again = mspxmlToTables(out).px;
 same([rows(again, 'TASK').map(t => t.task_code), rows(again, 'TASKPRED').length], [rows(px, 'TASK').map(t => t.task_code), 2], 'MS Project XML written from the tables still reads back the schedule');
-check(rep.warnings.some(w => w.code === 'msp-udf' && w.ids.includes('Zone') && w.ids.includes('Dept')), 'the writer names the user fields and codes it does not carry (visible loss): ' + JSON.stringify(rep.warnings.find(w => w.code === 'msp-udf')));
-check(!('UDFTYPE' in again.tables), 'ASSUMED: ExtendedAttribute is not written (MS Project FieldIDs per slot are not verified here), so the re-read has none');
+// W-35 write-back. ASSUMED (no real MS Project file with custom fields here): FieldIDs follow the numbering of MS Project's field enumeration for Text1-10, Start1-10, Finish1-10,
+// Number1-5 and Outline Code1-10; a task's outline code value is the ValueID. What does not fit a slot is named in the msp-udf warning.
+const wrote = mspxmlToTables(out).px, wut = rows(wrote, 'UDFTYPE'), wuv = rows(wrote, 'UDFVALUE');
+same(wut.map(r => [r.udf_type_label, r.logical_data_type]), ut.filter(r => r.udf_type_label !== 'Text3').map(r => [r.udf_type_label, r.logical_data_type]), 'MS Project XML written from the tables carries the user fields: label and type read back (Text3 has no value on any activity, so it is not written)');
+const wval = (task, label) => { const t = wut.find(r => r.udf_type_label === label), v = wuv.find(r => r.fk_id === String(task) && r.udf_type_id === t.udf_type_id); return v && (v.udf_text || v.udf_number || v.udf_date); };
+same([wval(2, 'Zone'), wval(2, 'Qty'), wval(2, 'Review'), wval(2, 'Cost'), wval(3, 'Zone'), wval(4, 'Zone')], [val(2, 'Zone'), val(2, 'Qty'), val(2, 'Review'), val(2, 'Cost'), val(3, 'Zone'), val(4, 'Zone')], 'text, number and date values come back on the same activities');
+same([rows(wrote, 'ACTVTYPE').map(r => r.actv_code_type), rows(wrote, 'ACTVCODE').map(r => r.short_name)], [['Dept'], ['Civil', 'Mech', 'Pumps']], 'outline code Dept and its three values are written');
+const wac = rows(wrote, 'ACTVCODE'), wta = rows(wrote, 'TASKACTV');
+check(wac[2].parent_actv_code_id === wac[1].actv_code_id && wta.length === 2 && wta.every(r => r.actv_code_id), 'the value tree and the two assigned codes come back');
+check(!rep.warnings.some(w => w.code === 'msp-udf'), 'nothing is lost, so no msp-udf warning: ' + JSON.stringify(rep.warnings.find(w => w.code === 'msp-udf')));
+check(/<OutlineCodes>[\s\S]*<ExtendedAttributes>[\s\S]*<Calendars>/.test(out) && /<ExtendedAttribute><FieldID>188743731<\/FieldID><FieldName>Text1<\/FieldName><Alias>Zone<\/Alias>/.test(out), 'definitions come before the calendars in schema order (OutlineCodes, ExtendedAttributes) with the Text1 slot');
+{ // more fields than MS Project has slots: the extra ones are named, never silently dropped
+  const many = JSON.parse(JSON.stringify(px)), base = many.tables.UDFTYPE.rows[0];
+  for (let k = 0; k < 11; k++) { const id = 9500 + k; many.tables.UDFTYPE.rows.push({ ...base, udf_type_id: id, udf_type_name: 'Extra' + k, udf_type_label: 'Extra' + k, logical_data_type: 'FT_TEXT' }); many.tables.UDFVALUE.rows.push({ udf_type_id: id, fk_id: '2', proj_id: '1', udf_date: '', udf_number: '', udf_text: 'v' + k, udf_code_id: '' }); }
+  const r2 = { warnings: [] }, o2 = writeMSPXML(many, { report: r2 }), w2 = r2.warnings.find(w => w.code === 'msp-udf');
+  check(w2 && w2.ids.length > 0 && w2.ids.every(x => /^(Extra|Cost|Text3)/.test(x) || x === 'Zone' || x === 'Qty') && !w2.ids.includes('Dept'), 'text fields past the 10 Text slots are named in msp-udf: ' + JSON.stringify(w2));
+  check(mspxmlToTables(o2).px.tables.UDFTYPE.rows.filter(r => r.logical_data_type === 'FT_TEXT').length === 10, 'ten Text slots are written');
+}
+{ // a P6 style code: Value is the short code, Description the name; both come back
+  const p6 = JSON.parse(JSON.stringify(px)); p6.tables.ACTVCODE.rows[0].short_name = 'CIV'; p6.tables.ACTVCODE.rows[0].actv_code_name = 'Civil works';
+  const back6 = mspxmlToTables(writeMSPXML(p6)).px;
+  same([rows(back6, 'ACTVCODE')[0].short_name, rows(back6, 'ACTVCODE')[0].actv_code_name], ['CIV', 'Civil works'], 'an outline code value keeps its short code (Value) and its name (Description)');
+}
 
 console.log('— W-34 the Gantt Export menu —');
 const calls = [];
