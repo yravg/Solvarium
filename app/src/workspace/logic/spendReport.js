@@ -7,7 +7,7 @@
 import { makeCtx, hpdOf } from './ctx.js';
 import { costItems, periodGrid, isoOfDay, epochDay } from './reportGrid.js';
 import { occupiedDays } from './loading.js';
-import { volumeOf } from './resModel.js';
+import { volumeOf, readAssignments } from './resModel.js';
 import { normalizeMaterials, consumptionEvents } from './materials.js';
 import { normalizeModel, calcModel } from './costModel.js';
 
@@ -24,8 +24,12 @@ export function spendReport(P, cpm, def, layout) {
   const ctx = makeCtx(P, cpm, P.startDate), day0 = epochDay(ctx.startIso), warnings = [];
   const byAct = new Map(P.activities.map(a => [a.id, a]));
   // the period grid spans the working days any activity occupies
-  const days = new Map();
-  for (const a of P.activities) { const S = cpm.S && cpm.S[a.id]; if (S !== undefined) days.set(a.id, a.dur > 0 ? occupiedDays(P, a, S, a.dur, cpm.pieces).map(t => day0 + t) : [day0 + S]); } // a milestone sits on its one day
+  const days = new Map(), sh = new Map(); // sh: a Spider plan splits an amount by the working time of each day (weights w, hours h), else equally
+  for (const a of P.activities) {
+    const S = cpm.S && cpm.S[a.id], sl = cpm.slices && cpm.slices.get(a.id), tot = sl ? sl.reduce((s, x) => s + x[1], 0) : 0;
+    if (sl) { days.set(a.id, sl.map(x => day0 + x[0])); sh.set(a.id, { w: sl.map(x => (tot ? x[1] / tot : 1 / sl.length)), h: sl.map(x => x[1] / 3600000) }); }
+    else if (S !== undefined) days.set(a.id, a.dur > 0 ? occupiedDays(P, a, S, a.dur, cpm.pieces).map(t => day0 + t) : [day0 + S]);
+  } // a milestone sits on its one day
   const all = [...days.values()].flat();
   if (!all.length) return { ok: true, cols: ['Code', 'Name'], rows: layout.map(r => [r.code, r.name]), warnings: ['no activity has working days: the report has no period columns'] };
   const lo = all.reduce((m, x) => (x < m ? x : m), Infinity), hi = all.reduce((m, x) => (x > m ? x : m), -Infinity), g = periodGrid({ start: isoOfDay(lo), end: isoOfDay(hi), unit: UNIT[def.unit] || 'day' });
@@ -49,19 +53,30 @@ export function spendReport(P, cpm, def, layout) {
   const resOf = (b, r) => b.res[r] || (b.res[r] = { dur: zero(), vol: zero(), work: zero(), cost: {}, tot: zero() });
   for (const a of P.activities) {
     const ds = days.get(a.id) || [], b = get(a.id), vol = volOf(a.id), hpd = hpdOf(ctx, a);
-    for (const d of ds) { add(b.dur, d, a.dur > 0 ? hpd : 0); if (vol) add(b.vol, d, vol.vol / ds.length); }
+    const s = sh.get(a.id), w = (i) => (s ? s.w[i] : 1 / ds.length);
+    ds.forEach((d, i) => { add(b.dur, d, a.dur > 0 ? (s ? s.h[i] : hpd) : 0); if (vol) add(b.vol, d, vol.vol * w(i)); });
   }
+  // ASSUMED: a crew / skill row whose members all appear as plain assignment rows of the activity is the expansion Spider's assign table already lists (RSC40 export: WorkLoadSum of the activity = R1 + R2, not + the crew): not counted twice
+  const dup = new Set(), asg = readAssignments(P).rows;
+  for (const r of asg) if (r.members && r.members.length && r.members.every(m => m.res && asg.some(x => x.act === r.act && x.kind === 'res' && x.code === m.res))) dup.add(r.key);
   for (const it of costItems(P, cpm, day0, { measure: 'hours' })) {
+    if (dup.has(it.key)) continue;
     const a = byAct.get(it.act), b = get(it.act), r = resOf(b, it.res), ds = days.get(it.act) || [], vol = volOf(it.act), hpd = a ? hpdOf(ctx, a) : 8;
-    const per = ds.length ? it.value / ds.length : 0;
-    for (const d of ds) { add(r.work, d, per); add(r.dur, d, hpd); if (vol) add(r.vol, d, vol.vol / ds.length); }
+    const s = sh.get(it.act), w = (i) => (s ? s.w[i] : 1 / ds.length);
+    // ASSUMED: an assignment with no workload (Load blank / 0) has nothing to split the volume by: it all lands on the last day (RSC09 export, resource row of a 2-day activity: blank, then 100)
+    const volW = (i) => (it.value === 0 ? (i === ds.length - 1 ? 1 : 0) : w(i));
+    ds.forEach((d, i) => { add(r.work, d, it.value * w(i)); add(r.dur, d, s ? s.h[i] : hpd); if (vol) add(r.vol, d, vol.vol * volW(i)); });
   }
   for (const e of consumptionEvents(mm, ctx)) { const code = matCode.get(e.mat); if (code == null || !byAct.has(e.act)) continue; add((get(e.act).mat[code] || (get(e.act).mat[code] = zero())), day0 + e.t, e.qty); }
+  // the rate card line of an assignment (hours x the resource's cost per hour) belongs to the cost components the file gives that resource (resourcesCosts -> F17), in the share of their hourly rates (COST03 / COST04 exports)
+  const rateComps = new Set(cm.components.filter(c => c.system === 'res').map(c => c.id)), f17 = (P.ext && P.ext.F17 && P.ext.F17.res) || {};
+  const rateSplit = (rid) => { const cs = (f17[rid] && f17[rid].costs) || [], tot = cs.reduce((s, c) => s + (+c.perHour || 0), 0); return tot > 0 ? cs.filter(c => compCode.has(c.comp)).map(c => [compCode.get(c.comp), c.perHour / tot]) : []; };
   for (const ln of model.lines) {
     const code = compCode.get(ln.comp), [aid, rid] = String(ln.obj || '').split('|'), b = byAct.has(aid) ? get(aid) : null; if (!b) continue;
+    const split = rid && rateComps.has(ln.comp) ? rateSplit(rid) : [];
     for (const [t, v] of ln.daily) {
       add(b.tot, day0 + t, v); add(b.cost[code] || (b.cost[code] = zero()), day0 + t, v);
-      if (rid) { const r = resOf(b, rid); add(r.tot, day0 + t, v); add(r.cost[code] || (r.cost[code] = zero()), day0 + t, v); }
+      if (rid) { const r = resOf(b, rid); add(r.tot, day0 + t, v); add(r.cost[code] || (r.cost[code] = zero()), day0 + t, v); for (const [cc, sh] of split) { add(b.cost[cc] || (b.cost[cc] = zero()), day0 + t, v * sh); add(r.cost[cc] || (r.cost[cc] = zero()), day0 + t, v * sh); } }
     }
   }
 

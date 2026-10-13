@@ -19,7 +19,7 @@
 // Calculation: every line spreads over the working days its object runs on; before the data date it is actual, from it planned.
 // FEAT-09: an activity with a distribution curve (a.curve, workspace/logic/curves.js) weights its days (front / back / bell / 21 points); the
 // total is unchanged, only the timing moves. Uniform (no curve) is the old even spread, so every existing number stays the same.
-import { fmtMoney, r2, num, dayToIso, makeCtx, actDays, hpdOf, phaseOf, projectDays, projectHpd, bucketSeries, validIso, runs, activityVolume, BUCKETS } from './ctx.js';
+import { fmtMoney, r2, num, dayToIso, makeCtx, actDays, sliceShares, hpdOf, phaseOf, projectDays, projectHpd, bucketSeries, validIso, runs, activityVolume, BUCKETS } from './ctx.js';
 import { checkFormulas, evaluate } from './costFormula.js';
 import { consumptionEvents } from './materials.js';
 import { curveWeights } from './curves.js';
@@ -198,7 +198,8 @@ function targets(model, ctx, e, matEvents) {
     const out = []; let tot = 0;
     for (const a of acts) if (a.req && a.req[e.obj] > 0 && runs(ctx, a)) {
       const days = actDays(ctx, a), h = hpdOf(ctx, a) * a.req[e.obj];
-      out.push({ act: a, res: e.obj, days, hours: () => h, weight: h * days.length, vol: 0 }); tot += h * days.length;
+      const sd = sliceShares(ctx, a), nd = sd ? sd.h.reduce((s, x) => s + x, 0) / hpdOf(ctx, a) : days.length; // worked days: the plan's working time, else the day count
+      out.push({ act: a, res: e.obj, days, hours: () => h, weight: h * nd, vol: 0 }); tot += h * nd;
     }
     for (const t of out) { t.vol = tot > 0 && e.volume != null ? +e.volume * t.weight / tot : 0; t.weight = tot > 0 ? t.weight / tot : 0; }
     return out;
@@ -267,11 +268,11 @@ export function calcModel(rawModel, ctx, opts = {}) {
     } else if (c.system === 'res') {
       for (const a of proj.activities) {
         if (!a.req || !runs(ctx, a)) continue;
-        const days = actDays(ctx, a), h = hpdOf(ctx, a), w = curveWeights(a.curve, days.length);
+        const days = actDays(ctx, a), h = hpdOf(ctx, a), w = curveWeights(a.curve, days.length), sd = sliceShares(ctx, a);
         for (const [rid, u] of Object.entries(a.req)) {
           const r = proj.resources.find(x => x.id === rid); if (!r || !(u > 0)) continue;
           pushLine(c, { kind: 'assignment', obj: a.id + '|' + rid, act: a.id, res: rid, phase: phaseOf(a), label: a.id + ' ' + rid },
-            days.map((t, k) => [t, u * num(r.rate) * cardFactor(model, c, t, startIso) * w[k], u * h * w[k]]));
+            days.map((t, k) => { const f = sd ? sd.h[k] / h * w[k] : w[k]; return [t, u * num(r.rate) * cardFactor(model, c, t, startIso) * f, u * h * f]; }));
         }
       }
     } else if (c.system === 'ld') {
@@ -291,14 +292,15 @@ export function calcModel(rawModel, ctx, opts = {}) {
     const hourOv = e.hour != null && e.hour !== '' ? +e.hour : null, volOv = e.vol != null && e.vol !== '' ? +e.vol : null;
     tg.forEach((g, gi) => {
       const n = Math.max(1, g.days.length), cw = g.act && g.act.curve ? curveWeights(g.act.curve, g.days.length) : null;
+      const sh = g.act && !g.material ? sliceShares(ctx, g.act) : null, hp = sh ? hpdOf(ctx, g.act) : 8, wk = (k) => (sh ? sh.w[k] : 1 / n); // a Spider plan: each day takes its share of the working time
       const daily = g.days.map((t, k) => {
         const r = rateAt(model, c, t, startIso);
-        const h = g.hours(t);
-        const fixAmt = num(e.fix) * (c.basis === 'fixed' ? r : 1) / n;
+        const h = sh ? sh.h[k] * g.hours(t) / hp : g.hours(t);
+        const fixAmt = num(e.fix) * (c.basis === 'fixed' ? r : 1) * wk(k);
         const hourAmt = (hourOv != null ? hourOv : c.basis === 'hour' ? r : 0) * h;
-        const volAmt = (volOv != null ? volOv : c.basis === 'volume' ? r : 0) * g.vol / n;
+        const volAmt = (volOv != null ? volOv : c.basis === 'volume' ? r : 0) * g.vol * wk(k);
         const wdAmt = c.basis === 'wd' ? r : 0;
-        const q = (c.basis === 'fixed' ? num(e.fix) / n : 0) + (hourOv != null || c.basis === 'hour' ? h : 0) + (volOv != null || c.basis === 'volume' ? g.vol / n : 0) + (c.basis === 'wd' ? 1 : 0);
+        const q = (c.basis === 'fixed' ? num(e.fix) * wk(k) : 0) + (hourOv != null || c.basis === 'hour' ? h : 0) + (volOv != null || c.basis === 'volume' ? g.vol * wk(k) : 0) + (c.basis === 'wd' ? 1 : 0);
         const f = cw ? cw[k] : 1;
         return [t, (fixAmt + hourAmt + volAmt + wdAmt) * (g.weight || (g.material ? 1 : 1)) * f, q * (g.weight || 1) * f];
       });
