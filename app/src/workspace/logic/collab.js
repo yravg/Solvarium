@@ -15,7 +15,7 @@
 //   liveChannel({ url, on, poll })   the push transport with polling as its fallback: events arrive over the browser's EventSource; while the
 //                                    stream is not open (no EventSource, an older server, a dropped connection) `poll` runs every pollMs instead
 //   savedByOther(event, id, me)      a 'record' event that says someone else saved the version this editor has open
-//   targetOf(kind, id)              'schedule' | 'activity:<id>' | 'thread:<id>' in the form the server accepts
+//   targetOf(kind, id)              'schedule' | 'activity:<id>' | 'phase:<code>' | 'thread:<id>' in the form the server accepts
 //   threads(comments)                the flat list as roots with their replies
 export const orgRequest = (fetchImpl = globalThis.fetch) => async (method, path, body) => {
   try {

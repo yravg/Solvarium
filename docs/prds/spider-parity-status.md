@@ -170,3 +170,53 @@ Built in this pass, each with a failing test first in `test:audit1-gaps` (48 che
 | APP-001 | partial | partial | unchanged | owner decision (web shell versus Spider tree) |
 | APP-002 | partial | partial | unchanged | owner decision (ribbon versus 11 menus) |
 | APP-003 | partial | partial | single shared project store | no browser sync test: Playwright Chromium is not installed on this machine |
+
+## Wave 4 audit (second half)
+
+Agent parity-w4-audit2, 13 Oct 2026, rows APP-005 to GRP-004 of `spider-project-gap-audit.md` (the first half is the sibling's section). Each row was checked against code and tests; 16 rows move partial to done, one is partly built, the rest get an exact blocker. Totals after this pass: done 136, partial 77, missing 3 (the sibling's moves are counted on merge).
+
+### Moved to done, stale or built here
+
+| Row | Result | Evidence |
+|---|---|---|
+| ACT-003 | stale, done | `checkCode` in `logic/activityProps.js`; dotted codes allowed |
+| ACT-004 | stale, done | `defaultNewActivity`, `project.defaultDur`; `test:ws-c01` |
+| UI-004 | stale, done | `RAIL_MAX` = 16; `test:ws-w2` |
+| WBS-005 | stale, done | `rollup` key-volume rule and resource-hours; `test:ws-c02` |
+| PRG-007 | stale, done | `volMode` cum field and the "only in Performance Input" filter |
+| RCS-008 | stale, done | F44 post-run report |
+| TBL-001 | stale, done | Fill down, multi-sort, F09 row window; `test:ws-c03`, `test:ws-c03-ui` |
+| UI-005, WBS-004, GNT-003, CST-004, APP-009 | stale, done | `test:gantt-lowerpanes`, `test:ws-w3`, `test:cost-tables` |
+| LOB-003 | stale, done | F72 2D zones section of `test:ws-c03-ui` |
+| IMP-002 | stale, done | `test:audit2-rows` (link lags, resources, assignments, baseline, outline WBS, MSP UID in `F16.uids`) |
+| LOB-002 | built | play, pause and "time per second" rate on the 2D tab of F72 (the chart tab had them); `test:ws-c03-ui` |
+| REF-001 | built | script, filter, formula, report books as typed text tables (`TEXT_KINDS`); `test:audit2-rows`, `test:ws-c12` |
+
+### Partly built or evidence added
+
+| Row | State |
+|---|---|
+| GRP-004 | partial: phase scope built (`phase:<WBS code>` on the server, phase select in F74 Team; `test:audit2-rows`, `test:pl3-collab`). No live push chat. |
+| EXP-001 | partial: `test:spider-tsv-export` writes 227 real probe sets back byte for byte. No CREATEPROJFILE load run. |
+
+### Still open, with the blocker
+
+| Row | Blocker |
+|---|---|
+| WEB-001 | owner decision: the public API writes nothing by design (`server/publicApi.mjs`) |
+| APP-005 | owner decision |
+| UI-002 | owner decision |
+| GNT-002 | needs Spider evidence |
+| FIN-006 | needs Spider evidence: CostCur is not documented |
+| PRG-005, PRG-006 | needs Spider evidence |
+| APP-012 | needs vendor data |
+| KEY-001, PRJ-004 | out of scope for the web build |
+| NFR-003 | needs the reference hardware |
+| NFR-009 | needs an ARM64 CI runner |
+| NFR-016 | needs an external run |
+| UI-001 | not built: column virtualisation |
+
+### ASSUMED rules
+
+- REF-001: a text book is stored, exported to JSON and XLSX and validated (every row has a name and text); it is never applied to a schedule. The PRD names the book types and says nothing about applying them.
+- GRP-004: the phase chat is keyed by the WBS code of the phase.
