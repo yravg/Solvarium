@@ -675,7 +675,7 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
   const used = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_'));
   eq(used.filter(k => !(c10.en[k] && c10.id[k])), [], used.length + ' literal string keys of the window exist in en and id');
   const dyn = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+_)' \+/g)].map(m => m[1]);
-  const need = { 'ws.f37.p_': ['free', 'pro', 'team', 'academic'], 'ws.f37.ts_': PV.tierTable().map(r => r.state.replace(/-/g, '_')), 'ws.f37.ec_': PV.ERROR_CODES, 'ws.f37.e_': PV.EDITION_MATRIX.map(r => r.id), 'ws.f37.ed_': PV.EDITIONS, 'ws.f37.v_': ['open', 'filter', 'reports', 'print', 'edit', 'save'], 'ws.f37.dec_': [...PV.DECISIONS.map(d => d.id), 'decided', 'open'], 'ws.f37.tab_': ['plans', 'downgrade', 'refusals', 'viewer'] };
+  const need = { 'ws.f37.edsel_': ['open', 'free', 'viewer', 'pro', 'standard', 'lite'], 'ws.f37.p_': ['free', 'pro', 'team', 'academic'], 'ws.f37.ts_': PV.tierTable().map(r => r.state.replace(/-/g, '_')), 'ws.f37.ec_': PV.ERROR_CODES, 'ws.f37.e_': PV.EDITION_MATRIX.map(r => r.id), 'ws.f37.ed_': PV.EDITIONS, 'ws.f37.v_': ['open', 'filter', 'reports', 'print', 'edit', 'save'], 'ws.f37.dec_': [...PV.DECISIONS.map(d => d.id), 'decided', 'open'], 'ws.f37.tab_': ['plans', 'downgrade', 'refusals', 'viewer'] };
   for (const p of new Set(dyn)) ok(need[p], 'dynamic key prefix ' + p + ' is covered by this test');
   for (const [p, ids] of Object.entries(need)) for (const i of ids) ok(c10.en[p + i] && c10.id[p + i], 'string ' + p + i);
   for (const k of ['tab_plans', 'tab_downgrade', 'tab_refusals', 'tab_viewer', 'tip_win']) ok(c10.en['ws.f37.' + k] && c10.id['ws.f37.' + k], 'f37 string ' + k);
@@ -927,6 +927,49 @@ section('F47 print model: the Gantt of the day-grid CPM as the SVG export model,
   const doc = PM.printHtml(m, small, { ...PS.DEFAULT_SETUP, paper: 'A4', orientation: 'portrait' }, ctx);
   ok(doc.includes('@page{size:A4 portrait;margin:10mm 10mm 10mm 10mm}') && (doc.match(/class="pg"/g) || []).length === 2 && doc.includes('Page 2 of 2'), 'the print document: @page with the paper and margins, one block per page');
   eq(PM.pageCss({ ...PS.DEFAULT_SETUP, paper: 'Letter', margins: { top: 5, right: 6, bottom: 7, left: 8 } }), '@page{size:Letter landscape;margin:5mm 6mm 7mm 8mm}', 'Letter, landscape, margins top right bottom left');
+}
+import { printView } from '../src/workspace/logic/printView.js';
+import { builtinLayouts } from '../src/analysis/gantt/layouts.js';
+section('F47 print view (GNT-007): a saved Gantt layout sets the scale and the table columns, a saved F24 filter hides rows, a template keeps both');
+{
+  const P0 = E.buildConstruction(), C = E.solveCPM(P0), day0 = RG.epochDay('2024-07-15'), lay = builtinLayouts();
+  const P = { ...P0, ext: { F24: { saved: [{ name: 'Critical', def: { name: 'Critical', conds: [{ join: 'AND', field: 'tf', op: '=', value: '0' }] } }] } } };
+  const none = printView(P, C, PS.normalizeSetup({}), { layouts: lay, day0, E });
+  eq([none.ppd, none.extra, none.ids, none.missing, none.shown, none.of], [undefined, [], null, [], 30, 30], 'no layout and no filter: the print stays as it was');
+  const mNone = PM.ganttModel(P, C, { day0, title: 'T', ppd: 6, extra: none.extra, ids: none.ids });
+  eq(mNone, PM.ganttModel(P, C, { day0, title: 'T', ppd: 6 }), 'and the model is identical');
+  // layout: b:critical = labelFields name, dur, tf; zoom week (7 px/day)
+  const v1 = printView(P, C, { layout: 'b:critical' }, { layouts: lay, day0, E });
+  eq([v1.ppd, v1.extra.map(c => c.label), v1.ids], [7, ['TF'], null], 'Critical path layout: week scale (7 px/day), one extra column TF');
+  const m1 = PM.ganttModel(P, C, { day0, title: 'T', ppd: v1.ppd, extra: v1.extra, ids: v1.ids });
+  eq([m1.chartW, m1.cols.map(c => c.label), m1.cols.reduce((a, c) => a + c.w, 0)], [129 * 7, ['ID', 'Activity', 'Dur', 'TF'], 364], '129 days x 7 px; table 320 + 44');
+  const a5 = m1.rows.find(r => r.cells[0] === 'A5'), g1 = m1.rows.find(r => r.kind === 'group');
+  eq([a5.cells, g1.cells.length], [['A5', P.activities.find(a => a.id === 'A5').name, '7', '4'], 4], 'A5 float is 4 days; group rows pad the extra column');
+  // layout: b:baseline = name, sd, fd -> Start and Finish dates (A3 starts on day 7, ends on day 15)
+  const v2 = printView(P, C, { layout: 'b:baseline' }, { layouts: lay, day0, E }), m2 = PM.ganttModel(P, C, { day0, ppd: v2.ppd, extra: v2.extra });
+  eq(m2.rows.find(r => r.cells[0] === 'A3').cells.slice(3), ['2024-07-22', '2024-07-30'], 'Start and Finish columns: 15 Jul + 7 and + 15 days');
+  // an explicit ppd wins over the zoom
+  eq(printView(P, C, { layout: 'x' }, { layouts: [{ id: 'x', settings: { ppd: 10, zoom: 'day', labelFields: ['name'] } }], day0, E }).ppd, 10, 'layout ppd 10 beats zoom day (20)');
+  eq(printView(P, C, { layout: 'x' }, { layouts: [{ id: 'x', settings: { ppd: null, zoom: 'day', labelFields: ['name'] } }], day0, E }).ppd, 20, 'zoom day = 20 px/day');
+  eq(printView(P, C, { layout: 'x' }, { layouts: [{ id: 'x', settings: { ppd: null, zoom: 'whole', labelFields: ['name'] } }], day0, E }).ppd, undefined, 'zoom whole leaves the print default');
+  // filter: tf = 0 keeps 15 activities of 30; Envelope has none, so its phase row goes; 5 phase rows + 15 = 20 rows
+  const v3 = printView(P, C, { filter: 'Critical' }, { layouts: lay, day0, E });
+  eq([v3.shown, v3.of, [...v3.ids].sort()], [15, 30, ['A1', 'A12', 'A14', 'A16', 'A17', 'A2', 'A23', 'A24', 'A27', 'A29', 'A3', 'A30', 'A4', 'A7', 'A9']], 'filter tf = 0: the 15 critical activities');
+  const m3 = PM.ganttModel(P, C, { day0, ppd: 6, ids: v3.ids });
+  eq([m3.rows.length, m3.rows.filter(r => r.kind === 'group').map(r => r.cells[0])], [20, ['Set-up & enabling', 'Groundworks & foundations', 'Superstructure', 'Internals & MEP', 'Externals & handover']], '20 rows: Envelope (no critical activity) is gone');
+  ok(PM.plan(m3, PS.normalizeSetup(PS.DEFAULT_SETUP)).count === 1 && !m3.rows.some(r => r.cells[0] === 'A5'), 'A5 (float 4) is not printed');
+  // both, and a reference that no longer exists
+  const v4 = printView(P, C, { layout: 'b:critical', filter: 'Critical' }, { layouts: lay, day0, E });
+  eq([v4.ppd, v4.extra.length, v4.shown], [7, 1, 15], 'layout and filter together');
+  eq(printView(P, C, { layout: 'gone', filter: 'gone' }, { layouts: lay, day0, E }).missing, ['layout', 'filter'], 'a deleted layout or filter is reported and the print runs without it');
+  eq(printView(P0, C, { filter: 'Critical' }, { layouts: lay, day0, E }).missing, ['filter'], 'a project without that saved filter');
+  eq(printView(P, C, { filter: 'Critical' }, { layouts: lay, day0, E }).ids.size, printView(P, C, { filter: 'Critical' }, { layouts: [], day0, E }).ids.size, 'the filter does not need a layout');
+  // a template saved with both reprints the same
+  const sv = RT.saveTemplate(null, { kind: 'print', name: 'Critical A3', setup: { ...PS.DEFAULT_SETUP, layout: 'b:critical', filter: 'Critical' } });
+  eq([sv.template.setup.layout, sv.template.setup.filter], ['b:critical', 'Critical'], 'a print template keeps its layout id and filter name');
+  const again = printView(P, C, sv.template.setup, { layouts: lay, day0, E });
+  eq([again.ppd, again.extra.map(c => c.key), [...again.ids].sort()], [v4.ppd, v4.extra.map(c => c.key), [...v4.ids].sort()], 'the stored template gives the same view');
+  eq([PS.normalizeSetup({ layout: 5, filter: null }).layout, PS.normalizeSetup({ filter: 'x'.repeat(200) }).filter.length, PS.normalizeSetup({}).filter], ['', 80, ''], 'references are strings of at most 80 characters');
 }
 import * as RT from '../src/workspace/logic/reportTemplates.js';
 section('F47 templates: starters, stored with the project, per recipient, resolution, built-ins, the 127 commands');

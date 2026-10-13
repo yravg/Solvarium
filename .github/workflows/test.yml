@@ -47,6 +47,7 @@ jobs:
       - run: npm run test:progress
       - run: npm run test:projects
       - run: npm run test:save-undo
+      - run: npm run test:editions
       - run: npm run test:arcl
       - run: npm run test:airl-split
       - run: npm run test:engine-guards
@@ -87,11 +88,13 @@ jobs:
       - run: npm run test:ws-whytrace
       - run: npm run test:ws-c01
       - run: npm run test:table-generic
+      - run: npm run test:oper-fields
       - run: npm run test:ws-c02
       - run: npm run test:parity-structs
       - run: npm run test:parity-structs-props
       - run: npm run test:cost-tables
       - run: npm run test:res-periods
+      - run: npm run test:res-skills
       - run: npm run test:ws-c07
       - run: npm run test:export-raster
       - run: npm run test:ws-c03
@@ -279,6 +282,7 @@ jobs:
       - run: npm run test:revision-diff
       - run: npm run test:compare-objects
       - run: npm run test:perf-subrows
+      - run: npm run test:progress-rules
       - run: npm run test:xlsx-templates
       - run: npm run test:datatab-apply
       - run: npm run test:uncertainty

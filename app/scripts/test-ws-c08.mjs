@@ -343,6 +343,40 @@ console.log('F36 Comparison');
   ok(miss.created.join() === 'D' && nd.fromCompare.label === 'Update 1' && nd.status === undefined && nd.preds.length === 1 && nd.preds[0].id === 'C', 'created D from the compared project, flagged, links to unknown activities dropped');
   ok(miss.resources.join() === 'X' && miss.project.resources.find(r => r.id === 'X').fromCompare && E.solveCPM(miss.project).ok, 'the resource it needs came along and the schedule solves');
   ok(C.createMissing(miss.project, cmpX).created.length === 0, 'nothing is created twice');
+  // W-43: the other reference books the project holds (calendars, cost components, materials with sets and centres, user fields)
+  {
+    const CM = await import('../src/workspace/logic/costModel.js'), MT = await import('../src/workspace/logic/materials.js');
+    const mat = (id, code, price) => ({ id, code, name: 'Mat ' + code, unit: 'm3', type: 'consumable', price, opening: 0, flag: '' });
+    const cmpBooks = { ...base, calendars: { ...base.calendars, wd5: { ...base.calendars.all7 }, night: { ...base.calendars.all7 } }, ext: {
+      F32: { ...CM.emptyModel(), components: [{ id: 'C1', code: 'SUB', name: 'Subcontract', basis: 'fixed', unitCost: 5 }, { id: 'C2', code: 'FUEL', name: 'Fuel', basis: 'hour', unitCost: 2 }] },
+      F59: { ...MT.emptyMaterials(), materials: [mat('M1', 'CEM', 90), mat('M2', 'SAND', 20)], sets: [{ id: 'S1', code: 'KIT', name: 'Kit', members: ['M1', 'M2'] }], centres: [{ id: 'G1', code: 'YARD', name: 'Yard', members: ['M2'] }], seq: 2 },
+      F49: { fields: [{ code: 'ZONE', name: 'Zone', type: 'text' }, { code: 'RISK', name: 'Risk', type: 'number' }], values: { A: { ZONE: 'N' } }, renames: {} } } };
+    // the current project already holds CEM under another id, FUEL, and the ZONE field; its calendar all7 is kept as it is
+    const curBooks = { ...base, ext: {
+      F32: { ...CM.emptyModel(), components: [{ id: 'C1', code: 'fuel', name: 'Own fuel', basis: 'fixed', unitCost: 9 }], seq: 1 },
+      F59: { ...MT.emptyMaterials(), materials: [mat('M7', 'cem', 100)], seq: 7 },
+      F49: { fields: [{ code: 'ZONE', name: 'Own zone', type: 'text' }], values: {}, renames: {} } } };
+    const r = C.createMissing(curBooks, C.sideOf('Update 1', cmpBooks, S));
+    eq(r.created, [], 'no activity is missing');
+    eq(r.books, { calendars: ['wd5', 'night'], components: ['SUB'], materials: ['SAND'], sets: ['KIT'], centres: ['YARD'], fields: ['RISK'] }, 'only the books the current project lacks are listed (matched by code, case-insensitive)');
+    const P2 = r.project, m2 = MT.normalizeMaterials(P2.ext.F59), c2 = CM.normalizeModel(P2.ext.F32, P2);
+    eq(Object.keys(P2.calendars), ['all7', 'wd5', 'night'], 'the calendars came along, the existing one is kept');
+    eq(c2.components.map(c => c.code), ['fuel', 'SUB'], 'cost component SUB added, the existing fuel kept as it is (not overwritten)');
+    ok(c2.components[0].unitCost === 9 && c2.components[1].unitCost === 5 && c2.components[1].fromCompare.label === 'Update 1' && new Set(c2.components.map(c => c.id)).size === 2, 'new component keeps its data, is flagged, gets a free id');
+    eq(m2.materials.map(x => x.code), ['cem', 'SAND'], 'material SAND added next to the existing cem');
+    const sand = m2.materials[1], kit = m2.sets[0], yard = m2.centres[0];
+    ok(sand.id !== 'M7' && sand.price === 20 && sand.fromCompare, 'the new material has a fresh id, its price and the flag');
+    eq(kit.members.slice().sort(), [sand.id, 'M7'].sort(), 'set KIT members follow the materials by code (CEM = the existing cem)');
+    eq(yard.members, [sand.id], 'material centre YARD members follow too');
+    eq(P2.ext.F49.fields.map(f => f.code), ['ZONE', 'RISK'], 'user field RISK added, ZONE kept; the compared project values are not copied');
+    ok(Object.keys(P2.ext.F49.values).length === 0, 'no values of the other project came along');
+    ok(C.createMissing(P2, C.sideOf('Update 1', cmpBooks, S)).project === P2, 'created once: a second run changes nothing and returns the same project object');
+    ok(!('ext' in curBooks && curBooks.ext.F32.components.length === 2) && Object.keys(curBooks.calendars).length === 1, 'the input is not mutated');
+    // an activity created from the compared project keeps its calendar when that calendar is a missing book
+    const needNight = { ...cmpBooks, activities: cmpBooks.activities.map(a => (a.id === 'D' ? { ...a, cal: 'night' } : a)) };
+    const r2 = C.createMissing({ ...curBooks, activities: curBooks.activities.filter(a => a.id !== 'D') }, C.sideOf('Update 1', needNight, S));
+    ok(r2.created.join() === 'D' && r2.project.activities.find(a => a.id === 'D').cal === 'night', 'a created activity keeps a calendar that came along');
+  }
   ok(C.createMissing(base, cmp).project === base, 'nothing missing: the project object is returned unchanged');
   ok(dropD.activities.length === 3 && !('fromCompare' in dropD.activities[0]), 'the input project is not mutated');
   // which version

@@ -223,7 +223,7 @@ export function DockLoading({ app, id }) {
   const rids = Object.keys((a && a.req) || {}), [sel, setSel] = useState(null), rid = rids.includes(sel) ? sel : rids[0];
   if (!a || !dd) return <div className="dk-empty">{tr('ws.insp.gone')}</div>;
   if (!rid) return <div className="dk-empty s" data-testid="insp-loading">{tr('ws.insp.no_resources')}</div>;
-  const row = H.resourceLoad(app.project, dd.usage, dd.makespan).find(r => r.id === rid);
+  const row = H.resourceLoad(app.project, dd.usage, dd.makespan, app.startUTC && app.startUTC()).find(r => r.id === rid);
   if (!row) return <div className="dk-empty s" data-testid="insp-loading">{tr('ws.insp.no_resources')}</div>;
   const s0 = dd.S[id], f0 = dd.F[id], u = row.series, L = u.length, w = 280, h = 130;
   const mx = Math.max(row.cap + 1, ...u), bw = (w - 8) / L, capY = h - row.cap / mx * h + 4;

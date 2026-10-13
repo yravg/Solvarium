@@ -2,7 +2,7 @@
 // A parameter (duration, finish, cost...) has an optimistic (o), most likely (ml) and pessimistic (p) value, one per version.
 // The curve turns a required probability into a target value and a value into a probability.
 //
-// Spider's own curve is not published (PRD G-05). The default 'spider' model is a calibration, documented as such in the app:
+// ASSUMED: Spider's own curve is not published (PRD G-05), no probe has the three versions' inputs to pin one. The default 'spider' model is a calibration, documented as such in the app:
 // the triangle on [o, p] scaled about o by SPIDER_K, with K fitted to the one published point (AT-082: o = 12, ml = 19, p = 35 working
 // days, 70 % target = 23.046 d). It then gives 69.7 % at 23.0 d and 81.3 % at 25.0 d against Spider's 71.6 % and 80 %. The published
 // points are mutually inconsistent (70 % at 23.046 d but 71.6 % at 23.0 d), so no non-decreasing curve reproduces all three.
