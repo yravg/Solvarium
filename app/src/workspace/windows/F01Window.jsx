@@ -13,11 +13,13 @@ import { defaultNewActivity, cloneProject, isoOfDay } from '../logic/projectEdit
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { calcMoreOf, linksOf, additionalOf } from '../logic/activityCalc.js';
+import * as ST from '../logic/structures.js';
+import { linkOf } from '../logic/userFields.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
 const PAGE_FIELDS = {
   data: ['relPriority', 'name', 'code', 'shortName', 'typeCode', 'snet', 'fnlt', 'factStart', 'factFin', 'volume', 'volUnit', 'priority', 'dph', 'dur', 'cal', 'alap', 'scalable', 'keyVolume', 'color', 'font', 'fontDefault', 'volDone', 'targetStart', 'targetFin', 'riskCode', 'mc'],
-  additional: ['wbs'], links: ['preds'], resources: ['req', 'asg', 'crews'], switch: ['swState', 'swMode', 'swFormula', 'trigProb', 'trigMc', 'trigDesc', 'cond'], production: ['prodEvents'], costs: ['crashCut', 'crashCost', 'costEntries'], materials: ['matEntries'], materialSets: ['matEntries'], performance: ['remain', 'factStart', 'factFin', 'volDone', 'perf'], notes: ['notes'], userFields: ['uf'],
+  additional: ['wbs', 'contract', 'struct', 'stages'], links: ['preds'], resources: ['req', 'asg', 'crews'], switch: ['swState', 'swMode', 'swFormula', 'trigProb', 'trigMc', 'trigDesc', 'cond'], production: ['prodEvents'], costs: ['crashCut', 'crashCost', 'costEntries'], materials: ['matEntries'], materialSets: ['matEntries'], performance: ['remain', 'factStart', 'factFin', 'volDone', 'perf'], notes: ['notes'], userFields: ['uf'],
 };
 
 export default function F01Window({ api, props, close }) {
@@ -32,6 +34,8 @@ export default function F01Window({ api, props, close }) {
   const [form, setForm] = useState(null);
   const [pending, setPending] = useState(null); // selection moved while edits are unsaved: { to }
   const [hours, setHours] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [selLink, setSelLink] = useState(null); // the predecessor row picked for Remove link
   const [errs, setErrs] = useState([]);
   const [msg, setMsg] = useState('');
   const [calcMsg, setCalcMsg] = useState('');
@@ -143,14 +147,21 @@ export default function F01Window({ api, props, close }) {
   // Part C: read-only values from activityCalc.js; a value the engine lacks prints "engine support off", never a number
   const OFF_HINTS = ['spider', 'level', 'f73', 'mc', 'no-budget', 'baseline-unsolved', 'no-cost-model', 'no-cost', 'no-basis-cost', 'no-volume', 'no-material-budget'];
   const offCell = (r) => <span className="c01-muted" data-testid={'f01-off-' + r.key} title={T(r.hint && OFF_HINTS.includes(r.hint) ? 'off_' + r.hint.replace(/-/g, '_') : 'off_other')}>{T('engine_off')}</span>;
+  const GROUP1 = ['tf', 'ff', 'finfloat', 'super', 'flexstart', 'flexfin', 'drag', 'crittype'];
   const calcMore = () => {
     const run = api.app && api.app.spiderRunOf ? api.app.spiderRunOf(api.app.leveled) : null, lrow = run && run.rows ? run.rows.get(id) : null;
     const ds = !run && srow && api.app.spiderDragState ? api.app.spiderDragState() : null;
     const rows = calcMoreOf(project, id, { srow, drag: run ? run.drag : ds && ds.map, dragPending: run ? !run.drag : !!(ds && ds.pending), hasRun: !!run, delayText: lrow && api.app.spiderDelayText ? api.app.spiderDelayText(lrow) : '', startDate: day0 });
-    return (
-      <div className="c01-box" style={{ marginTop: 10 }} data-testid="f01-calc-more"><div className="c01-lbl" style={{ marginBottom: 6 }}>{T('calc_more')}</div>
-        <table className="c01-tbl"><tbody>{rows.map(r => (<tr key={r.key}><td>{T('calc_' + r.key)}</td><td className="num" data-testid={'f01-cm-' + r.key}>{r.off ? offCell(r) : r.pending ? '…' : r.text}</td></tr>))}</tbody></table></div>
-    );
+    const group = (title, list, tid) => (
+      <div className="c01-box" style={{ marginTop: 10 }} data-testid={tid}><div className="c01-lbl" style={{ marginBottom: 6 }}>{title}</div>
+        <table className="c01-tbl"><tbody>{list.map(r => (<tr key={r.key}><td>{T('calc_' + r.key)}</td><td className="num" data-testid={'f01-cm-' + r.key}>{r.off ? offCell(r) : r.pending ? '…' : r.text}</td></tr>))}</tbody></table></div>);
+    return (<div data-testid="f01-calc-more">
+      {group(T('calc_g_dates'), rows.filter(r => GROUP1.includes(r.key)), 'f01-calc-g1')}
+      {group(T('calc_g_value'), rows.filter(r => !GROUP1.includes(r.key)), 'f01-calc-g2')}</div>);
+  };
+  const copyCalc = () => {
+    const txt = [...document.querySelectorAll('[data-ws-f01-calc] tr')].map(tr => [...tr.children].map(c => c.textContent.trim()).join('\t')).join('\n');
+    try { navigator.clipboard.writeText(txt).then(() => setCopied(true), () => setCopied(false)); } catch { setCopied(false); }
   };
   const MAT_ON = { fixed: ['qty', 'timing'], hour: ['rate', 'timing'], volume: ['rate', 'timing'], profile: ['atStart', 'atFinish'] };
   const matPage = (kits) => {
@@ -249,63 +260,103 @@ export default function F01Window({ api, props, close }) {
         </div>
       </>
     ),
-    additional: () => (
-      <>
-        <h3>{T('page_additional')}</h3>
-        <div className="c01-grid">
-          {fld('wbs', inp('wbs', { ph: 'Phase / Sub-phase' }), { span: 3 })}
-          {fld('codes', <div className="c01-ro">{(act.codes || []).join(' · ') || '—'}</div>, { label: T('f_codes') })}
-          {fld('contract', <div className="c01-ro">{act.contract ? T('contract_yes', { d: act.contractDate || '' }) : '—'}</div>, { label: T('f_contract') })}
-          {fld('kind', <div className="c01-ro">{T('dph_' + cur.dph)}</div>, { label: T('f_dph') })}
-        </div>
-        {(() => {
-          const ad = additionalOf(project, id); if (!ad) return null; const na = <span className="c01-muted">—</span>, it = ad.interruptions;
-          return (<>
-            <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('ad_structs')}</div>
-            <table className="c01-tbl" data-testid="f01-ad-structs"><thead><tr><th>{T('ad_struct')}</th><th>{T('ad_node')}</th><th>{T('ad_manager')}</th></tr></thead>
-              <tbody>{ad.members.map(m => (<tr key={m.code} data-testid={'f01-ad-' + m.code}><td>{m.type + ' · ' + m.name}</td><td data-testid={'f01-ad-node-' + m.code}>{m.node || na}</td><td data-testid={'f01-ad-mgr-' + m.code}>{m.manager || na}</td></tr>))}</tbody></table>
-            <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('ad_intr')}</div>
-            {it ? (<table className="c01-tbl" data-testid="f01-ad-intr"><tbody>
-              <tr><td>{T('ad_split')}</td><td>{it.split ? T('yes') : T('no')}</td><td>{T('ad_continuous')}</td><td>{it.continuous ? T('yes') : T('no')}</td></tr>
-              <tr><td>{T('ad_minchunk')}</td><td>{it.minChunk != null ? it.minChunk + ' ' + it.minChunkUnit : na}</td><td>{T('ad_mode')}</td><td>{it.mode}</td></tr>
-              {it.stages.map(s => (<tr key={s.stage}><td>{T('ad_stage')} {s.stage}</td><td>{s.pct} %</td><td>{r2(s.workH)} h</td><td>{T('ad_lag')} {s.lag} {T('days')}</td></tr>))}
-            </tbody></table>) : <p className="c01-muted" data-testid="f01-ad-intr-none">{T('ad_intr_none')}</p>}
-          </>);
-        })()}
-      </>
-    ),
-    links: () => (
-      <>
-        <h3>{T('page_links')}<small>{T('links_hint')}</small></h3>
-        <table className="c01-tbl" data-testid="f01-preds"><thead><tr><th>{T('pred')}</th><th>{T('f_name')}</th><th>{T('type')}</th><th className="num">{T('lag_wd')}</th><th /></tr></thead>
-          <tbody>{cur.preds.map((l, i) => {
-            const pa = project.activities.find(a => a.id === l.id);
-            const upd = (patch) => set('preds', cur.preds.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-            return (<tr key={i}><td className="c01-mono">{l.id}</td><td>{pa ? pa.name : '?'}</td>
-              <td><select className="c01-in" value={l.type} disabled={ro} aria-label={T('type')} onChange={e => upd({ type: e.target.value })}>{['FS', 'SS', 'FF', 'SF'].map(x => <option key={x}>{x}</option>)}</select></td>
-              <td><input className="c01-in num" style={{ width: 70 }} value={l.lag} disabled={ro} aria-label={T('lag_wd')} data-testid={'f01-lag-' + l.id} onChange={e => upd({ lag: e.target.value })} /></td>
-              <td><button type="button" className="btn sm ghost" disabled={ro} aria-label={T('remove')} onClick={() => set('preds', cur.preds.filter((_, j) => j !== i))}>×</button></td></tr>);
-          })}</tbody></table>
-        {fieldErr('preds') ? <div className="c01-msg">{fieldErr('preds')}</div> : null}
-        <div className="c01-row" style={{ marginTop: 8 }}>
-          <select className="c01-in" style={{ width: 260 }} value="" disabled={ro} data-testid="f01-addpred" aria-label={T('add_pred')} onChange={e => e.target.value && set('preds', [...cur.preds, { id: e.target.value, type: 'FS', lag: '0' }])}>
-            <option value="">{T('add_pred')}</option>{project.activities.filter(a => a.id !== id && !cur.preds.some(l => l.id === a.id)).map(a => <option key={a.id} value={a.id}>{a.id + ' · ' + a.name}</option>)}
-          </select>
-        </div>
-        {(() => {
-          const L = linksOf(project, id, { cpm }), na = <span className="c01-muted">—</span>;
-          return L && L.rows.length ? (<>
-            <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('links_more')}<small style={{ marginLeft: 6 }}>{T('links_more_hint')}</small></div>
-            <table className="c01-tbl" data-testid="f01-links-more"><thead><tr><th>{T('pred')}</th><th>{T('lk_cal')}</th><th>{T('lk_unit')}</th><th>{T('lk_drive')}</th><th>{T('lk_cond')}</th><th>{T('lk_lag2')}</th><th>{T('lk_state')}</th></tr></thead>
-              <tbody>{L.rows.map((r, i) => (<tr key={i} data-testid={'f01-lk-' + r.id + '-' + r.type}><td className="c01-mono">{r.id + ' ' + r.type}</td><td>{r.calendar || na}</td><td>{r.lagUnit ? r.lagUnit + (r.lagRaw != null ? ' · ' + r.lagRaw : '') : na}</td>
-                <td>{r.drives == null ? na : r.drives ? T('yes') : T('no')}</td><td data-testid={'f01-lk-cond-' + r.id + '-' + r.type}>{r.cond}</td>
-                <td>{r.lag2 ? r.lag2.value + ' ' + r.lag2.unit + (r.lag2.calendar ? ' · ' + r.lag2.calendar : '') : na}</td><td data-testid={'f01-lk-state-' + r.id + '-' + r.type}>{T('lk_state_' + r.state)}</td></tr>))}</tbody></table>
-            <div className="c01-muted" style={{ marginTop: 4 }}>{T('lk_rem')}: <span data-testid="f01-off-remainingLag" className="c01-muted">{T('engine_off')}</span></div></>) : null;
-        })()}
-        <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('succs')} · {succs.length}</div>
-        <div className="c01-row">{succs.map(s => { const l = s.preds.find(x => x.id === id); return <button type="button" key={s.id} className="c01-chip" onClick={() => pick(s.id)}>{s.id + ' ' + (l.type || 'FS') + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '')}</button>; })}{succs.length ? null : <span className="c01-muted">—</span>}</div>
-      </>
-    ),
+    additional: () => {
+      const ad = additionalOf(project, id), stg = cur.stages, planN = +cur.volume || 0, structs = ST.structureList(project);
+      const setStage = (i, patch) => set('stages', stg.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+      return (
+        <>
+          <h3>{T('page_additional')}<small>{T('ad_hint')}</small></h3>
+          <div className="c01-grid">
+            {fld('wbs', inp('wbs', { ph: 'Phase / Sub-phase' }), { span: 3 })}
+            {fld('codes', <div className="c01-ro">{(act.codes || []).join(' · ') || '—'}</div>, { label: T('f_codes') })}
+            {fld('contract', <div className="c01-row" style={{ minHeight: 30 }}>{chk('contract')}{cur.contract && act.contractDate ? <span className="c01-muted">{T('contract_yes', { d: act.contractDate })}</span> : null}</div>, { label: T('f_contract') })}
+            {fld('kind', <div className="c01-ro">{T('dph_' + cur.dph)}</div>, { label: T('f_dph') })}
+          </div>
+          {ad ? (() => {
+            const na = <span className="c01-muted">—</span>, it = ad.interruptions;
+            return (<>
+              <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('ad_structs')}</div>
+              <table className="c01-tbl" data-testid="f01-ad-structs"><thead><tr><th>{T('ad_struct')}</th><th>{T('ad_node')}</th><th>{T('ad_manager')}</th></tr></thead>
+                <tbody>{ad.members.map(m => { const sd = structs.find(x => x.code === m.code), manual = sd && sd.kind === 'manual'; return (
+                  <tr key={m.code} data-testid={'f01-ad-' + m.code}><td>{m.type + ' · ' + m.name}</td>
+                    <td data-testid={manual ? undefined : 'f01-ad-node-' + m.code}>{manual
+                      ? <select className={'c01-in' + (dirtyKeys.includes('struct') && cur.struct[m.code] !== baseFull.struct[m.code] ? ' edited' : '')} data-testid={'f01-ad-node-' + m.code} value={cur.struct[m.code] || ''} disabled={ro} aria-label={m.type + ' ' + T('ad_node')} onChange={e => set('struct', { ...cur.struct, [m.code]: e.target.value })}>
+                        <option value="">{T('none')}</option>{ST.treeOf(project, sd).nodes.map(nd => <option key={nd.code} value={nd.code}>{nd.name}</option>)}</select>
+                      : m.node || na}</td>
+                    <td data-testid={'f01-ad-mgr-' + m.code}>{m.manager || na}</td></tr>); })}</tbody></table>
+              {fieldErr('struct') ? <div className="c01-msg">{fieldErr('struct')}</div> : null}
+              <div className="c01-muted" style={{ marginTop: 4 }}>{T('ad_one_node')}</div>
+              <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('ad_intr')} <span className="c01-chip dash" data-testid="f01-intr-off" title={T('engine_off')}>{T('engine_off')}</span></div>
+              {it ? (<table className="c01-tbl" data-testid="f01-ad-intr"><tbody>
+                <tr><td>{T('ad_split')}</td><td>{it.split ? T('yes') : T('no')}</td><td>{T('ad_continuous')}</td><td>{it.continuous ? T('yes') : T('no')}</td></tr>
+                <tr><td>{T('ad_minchunk')}</td><td>{it.minChunk != null ? it.minChunk + ' ' + it.minChunkUnit : na}</td><td>{T('ad_mode')}</td><td>{it.mode}</td></tr>
+              </tbody></table>) : stg.length ? null : <p className="c01-muted" data-testid="f01-ad-intr-none">{T('ad_intr_none')}</p>}
+              <div style={{ overflowX: 'auto', marginTop: 8 }}><table className="c01-tbl" data-testid="f01-stages"><thead><tr><th>{T('ad_stage')}</th><th className="num">{T('ad_stage_vol')}</th><th className="num">{T('ad_stage_lag')}</th><th /></tr></thead>
+                <tbody>{stg.map((x, i) => (<tr key={i}><td>{i + 1}</td>
+                  <td className="num"><input className="c01-in num" style={{ width: 90 }} value={x.vol} disabled={ro} aria-label={T('ad_stage_vol') + ' ' + (i + 1)} data-testid={'f01-stage-vol-' + i} onChange={e => setStage(i, { vol: e.target.value })} /></td>
+                  <td className="num"><input className="c01-in num" style={{ width: 70 }} value={x.lag} disabled={ro} aria-label={T('ad_stage_lag') + ' ' + (i + 1)} data-testid={'f01-stage-lag-' + i} onChange={e => setStage(i, { lag: e.target.value })} /></td>
+                  <td><button type="button" className="btn sm ghost" disabled={ro} aria-label={T('remove')} data-testid={'f01-stage-del-' + i} onClick={() => set('stages', stg.filter((_, j) => j !== i))}>×</button></td></tr>))}</tbody></table></div>
+              {fieldErr('stages') ? <div className="c01-msg" data-testid="f01-err-stages">{fieldErr('stages')}</div> : null}
+              <div className="c01-row" style={{ marginTop: 8 }}>
+                <button type="button" className="btn sm" disabled={ro} data-testid="f01-stage-add" onClick={() => set('stages', [...stg, { vol: '', lag: '0' }])}>{T('ad_stage_add')}</button>
+                <span className="c01-muted">{T('ad_stage_sum', { v: planN || '—', u: cur.volUnit })}</span> <span className="c01-chip warn">{api.t('ws.props.assumed')}</span>
+              </div>
+            </>);
+          })() : null}
+        </>
+      );
+    },
+    links: () => {
+      const L = linksOf(project, id, { cpm }), Lrows = L ? L.rows : [], nBase = baseFull.preds.length, na = <span className="c01-muted">—</span>;
+      const lagBad = (v) => String(v).trim() === '' || Number.isNaN(+v) || Math.round(+v) !== +v;
+      const typeName = (t) => T('lt_' + t);
+      const calcCells = (r, p) => (<>
+        <td>{r && r.lagUnit ? r.lagUnit + (r.lagRaw != null ? ' · ' + r.lagRaw : '') : T('lk_unit_wd')}</td><td>{(r && r.calendar) || na}</td>
+        <td data-testid={r ? p + 'cond-' + r.id + '-' + r.type : undefined}>{r ? r.cond : na}</td>
+        <td>{r && r.lag2 ? r.lag2.value + ' ' + r.lag2.unit + (r.lag2.calendar ? ' · ' + r.lag2.calendar : '') : na}</td>
+        <td title={T('engine_off')}>{na}</td>
+        <td data-testid={r ? p + 'drive-' + r.id + '-' + r.type : undefined}>{r && r.drives != null ? (r.drives ? '● ' + T('yes') : '○ ' + T('no')) : na}</td>
+        <td data-testid={r ? p + 'state-' + r.id + '-' + r.type : undefined}>{r ? T('lk_state_' + r.state) : na}</td></>);
+      const head = <thead><tr><th>{T('lk_activity')}</th><th>{T('type')}</th><th className="num">{T('lag_wd')}</th><th>{T('lk_unit')}</th><th>{T('lk_cal')}</th><th>{T('lk_cond')}</th><th>{T('lk_lag2')}</th><th>{T('lk_left')}</th><th>{T('lk_drive')}</th><th>{T('lk_state')}</th></tr></thead>;
+      const offRows = Lrows.slice(nBase);
+      const selOk = cur.preds.some(l => l.id === selLink);
+      const succRows = succs.map(s => { const l = s.preds.find(x => x.id === id), X = linksOf(project, s.id, { cpm }); return { s, l, r: X ? X.rows.find(r => r.id === id && r.type === (l.type || 'FS')) || null : null }; });
+      return (
+        <>
+          <h3>{T('page_links')}<small>{T('links_hint')}</small></h3>
+          <div className="c01-lbl" style={{ margin: '4px 0 6px' }}>{T('pred')} · {cur.preds.length + offRows.length}</div>
+          {cur.preds.length + offRows.length ? <div style={{ overflowX: 'auto' }}><table className="c01-tbl" data-testid="f01-preds">{head}
+            <tbody>{cur.preds.map((l, i) => {
+              const pa = project.activities.find(a => a.id === l.id), r = i < nBase && baseFull.preds[i].id === l.id ? Lrows[i] : null;
+              const upd = (patch) => set('preds', cur.preds.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+              const bad = lagBad(l.lag);
+              return (<tr key={i} data-testid={r ? 'f01-lk-' + r.id + '-' + r.type : undefined} className={selLink === l.id ? 'c01-sel-row' : undefined}>
+                <td><label className="c01-row" style={{ flexWrap: 'nowrap', gap: 6 }}><input type="radio" name="f01-linksel" checked={selLink === l.id} disabled={ro} data-testid={'f01-link-sel-' + l.id} aria-label={T('lk_pick', { id: l.id })} onChange={() => setSelLink(l.id)} /><span className="c01-mono">{l.id}</span><span className="c01-muted">{pa ? pa.name : '?'}</span></label></td>
+                <td><select className="c01-in" value={l.type} disabled={ro} aria-label={T('type')} onChange={e => upd({ type: e.target.value })}>{['FS', 'SS', 'FF', 'SF'].map(x => <option key={x} value={x}>{typeName(x)}</option>)}</select></td>
+                <td><input className={'c01-in num' + (bad ? ' bad' : '')} style={{ width: 70 }} value={l.lag} disabled={ro} aria-label={T('lag_wd')} aria-invalid={bad} data-testid={'f01-lag-' + l.id} onChange={e => upd({ lag: e.target.value })} /></td>
+                {calcCells(r, 'f01-lk-')}</tr>);
+            })}
+            {offRows.map((r, i) => (<tr key={'off' + i} data-testid={'f01-lk-' + r.id + '-' + r.type}><td className="c01-mono">{r.id}</td><td>{typeName(r.type)}</td><td className="num">{r.lag}</td>{calcCells(r, 'f01-lk-')}</tr>))}</tbody></table></div>
+            : <div className="c01-box" data-testid="f01-preds-empty"><b>{T('lk_empty', { id })}</b><div className="c01-muted">{T('lk_empty_hint')}</div></div>}
+          {cur.preds.some(l => lagBad(l.lag)) ? <div className="c01-msg" data-testid="f01-lag-err">{T('lk_lag_err')}</div> : null}
+          {fieldErr('preds') && !cur.preds.some(l => lagBad(l.lag)) ? <div className="c01-msg">{fieldErr('preds')}</div> : null}
+          <div className="c01-row" style={{ marginTop: 8 }}>
+            <select className="c01-in" style={{ width: 240 }} value="" disabled={ro} data-testid="f01-addpred" aria-label={T('add_pred')} onChange={e => { if (e.target.value) { set('preds', [...cur.preds, { id: e.target.value, type: 'FS', lag: '0' }]); setSelLink(e.target.value); } }}>
+              <option value="">{T('add_pred')}</option>{project.activities.filter(a => a.id !== id && !cur.preds.some(l => l.id === a.id)).map(a => <option key={a.id} value={a.id}>{a.id + ' · ' + a.name}</option>)}
+            </select>
+            <button type="button" className="btn sm" disabled={ro || !selOk} data-testid="f01-link-remove" onClick={() => { set('preds', cur.preds.filter(l => l.id !== selLink)); setSelLink(null); }}>{T('lk_remove')}</button>
+            {ro || selOk ? null : <span className="c01-muted" data-testid="f01-link-remove-why">{T('lk_remove_why')}</span>}
+          </div>
+          <div className="c01-muted" style={{ marginTop: 6 }}>{T('lk_computed')} <span className="c01-new">{T('new_chip')}</span> {T('lk_new_cols')} · {T('lk_rem')}: <span data-testid="f01-off-remainingLag" className="c01-muted">{T('engine_off')}</span></div>
+          <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('succs')} · {succs.length}</div>
+          {succs.length ? <div style={{ overflowX: 'auto' }}><table className="c01-tbl" data-testid="f01-succs">{head}
+            <tbody>{succRows.map(({ s, l, r }) => (<tr key={s.id} data-testid={'f01-sk-' + s.id}>
+              <td><button type="button" className="c01-chip" onClick={() => pick(s.id)} aria-label={T('lk_goto', { id: s.id })}>{s.id}</button> <span className="c01-muted">{s.name}</span></td>
+              <td>{typeName(l.type || 'FS')}</td><td className="num">{l.lag || 0}</td>{calcCells(r, 'f01-sk-')}</tr>))}</tbody></table></div>
+            : <span className="c01-muted">—</span>}
+        </>
+      );
+    },
     resources: () => {
       const assigned = (project.resources || []).filter(r => cur.asg[r.id] || (+cur.req[r.id] || 0) > 0), free = (project.resources || []).filter(r => !assigned.includes(r));
       const crewAll = CR.readCrews(project), crewFree = crewAll.filter(c => !cur.crews.includes(c.code));
@@ -480,7 +531,21 @@ export default function F01Window({ api, props, close }) {
     },
     references: () => (
       <>
-        <h3>{T('page_references')}</h3>
+        <h3>{T('page_references')}<small>{T('ref_hint')}</small></h3>
+        <div className="c01-lbl" style={{ margin: '4px 0 6px' }}>{T('ref_list')} <span className="c01-chip dash" title={T('off_docs')}>{T('engine_off')}</span></div>
+        <div style={{ overflowX: 'auto' }}><table className="c01-tbl" data-testid="f01-refs"><thead><tr><th>{T('ref_kind')}</th><th>{T('ref_target')}</th><th>{T('ref_note')}</th><th /></tr></thead>
+          <tbody>{cur.refs.map((r, i) => { const upd = (patch) => set('refs', cur.refs.map((x, j) => (j === i ? { ...x, ...patch } : x))), lk = r.kind === 'document' ? linkOf(r.target) : null; return (
+            <tr key={i}>
+              <td><select className="c01-in" style={{ width: 110 }} value={r.kind} disabled={ro} aria-label={T('ref_kind')} data-testid={'f01-ref-kind-' + i} onChange={e => upd({ kind: e.target.value, target: '' })}><option value="document">{T('ref_k_document')}</option><option value="activity">{T('ref_k_activity')}</option></select></td>
+              <td>{r.kind === 'activity'
+                ? <select className="c01-in" style={{ width: 200 }} value={r.target} disabled={ro} aria-label={T('ref_target')} data-testid={'f01-ref-target-' + i} onChange={e => upd({ target: e.target.value })}><option value="">{T('none')}</option>{project.activities.filter(a => a.id !== id).map(a => <option key={a.id} value={a.id}>{a.id + ' · ' + a.name}</option>)}</select>
+                : <span className="c01-row" style={{ flexWrap: 'nowrap', gap: 6 }}><input className="c01-in" style={{ width: 220 }} value={r.target} disabled={ro} aria-label={T('ref_target')} data-testid={'f01-ref-target-' + i} onChange={e => upd({ target: e.target.value })} />
+                  {lk && lk.kind === 'link' ? <a href={lk.href} target="_blank" rel="noopener noreferrer" className="c01-link" title={T('ref_open_hint')} data-testid={'f01-ref-open-' + i} onClick={e => { if (!(e.ctrlKey || e.metaKey)) e.preventDefault(); }}>↗</a> : lk && lk.kind === 'unsafe' ? <span className="c01-chip bad">{T('not_a_link')}</span> : null}</span>}</td>
+              <td><input className="c01-in" style={{ width: 200 }} value={r.note} disabled={ro} aria-label={T('ref_note')} data-testid={'f01-ref-note-' + i} onChange={e => upd({ note: e.target.value })} /></td>
+              <td><button type="button" className="btn sm ghost" disabled={ro} aria-label={T('remove')} data-testid={'f01-ref-del-' + i} onClick={() => set('refs', cur.refs.filter((_, j) => j !== i))}>×</button></td></tr>); })}
+            {cur.refs.length ? null : <tr><td colSpan={4} className="c01-muted" data-testid="f01-refs-empty">{T('ref_empty')}</td></tr>}</tbody></table></div>
+        {fieldErr('refs') ? <div className="c01-msg" data-testid="f01-err-refs">{fieldErr('refs')}</div> : null}
+        <div className="c01-row" style={{ margin: '8px 0 14px' }}><button type="button" className="btn sm" disabled={ro} data-testid="f01-ref-add" onClick={() => set('refs', [...cur.refs, { kind: 'document', target: '', note: '' }])}>{T('ref_add')}</button><span className="c01-muted">{T('ref_open_hint')} <span className="c01-chip warn">{api.t('ws.props.assumed')}</span></span></div>
         <table className="c01-tbl"><tbody>
           <tr><td>{T('f_wbs')}</td><td>{act.wbs || '—'}</td></tr>
           <tr><td>{T('pred')}</td><td className="c01-mono">{(act.preds || []).map(l => l.id).join(', ') || '—'}</td></tr>
@@ -497,7 +562,9 @@ export default function F01Window({ api, props, close }) {
     ),
     calculated: () => (
       <>
-        <h3>{T('page_calculated')}<small>{T('calc_hint')}</small></h3>
+        <h3>{T('page_calculated')}<small>{T('calc_ro')}</small></h3>
+        <div className="c01-row" style={{ marginBottom: 6 }}><button type="button" className="btn sm" data-testid="f01-calc-copy" onClick={copyCalc}>{copied ? T('calc_copied') : T('calc_copy')}</button>{cal ? <span className="c01-chip ok" data-testid="f01-calc-solved">{T('calc_solved')}</span> : null}<span className="c01-muted">{T('calc_nothing')} {T('calc_hint')}</span></div>
+        <div data-ws-f01-calc="">
         {cal ? <table className="c01-tbl" data-testid="f01-calc"><tbody>
           <tr><td>{T('es')}</td><td className="num">{fmtDay(cal.S)}</td><td>{T('ef')}</td><td className="num">{fmtDay(act.dur > 0 ? cal.F - 1 : cal.F)}</td></tr>
           {cal.LS != null ? <tr><td>{T('ls')}</td><td className="num">{fmtDay(cal.LS)}</td><td>{T('lf')}</td><td className="num">{fmtDay(act.dur > 0 ? cal.LF - 1 : cal.LF)}</td></tr> : null}
@@ -511,6 +578,7 @@ export default function F01Window({ api, props, close }) {
             <tr><td>{T('tf')}</td><td className="num" data-testid="f01-spider-tf">{fc.tf}</td><td>{T('ff')}</td><td className="num" data-testid="f01-spider-ff">{fc.ff}</td></tr>
           </tbody></table></div> : sa && sa.stale ? <p className="c01-msg">{T('spider_stale')}</p> : null}
         {calcMore()}
+        </div>
       </>
     ),
     notes: () => (<><h3>{T('page_notes')}</h3><textarea className="c01-code" data-testid="f01-notes" style={{ minHeight: 160, fontFamily: 'var(--font-sans)' }} value={cur.notes} disabled={ro} onChange={e => set('notes', e.target.value)} aria-label={T('page_notes')} /></>),
