@@ -12,6 +12,8 @@ import { incrementalOf, createCalcState, indicatorModel } from '../src/workspace
 import { normalizeProps } from '../src/workspace/logic/projectProps.js';
 import { solveFrom } from '../src/state/commit.js';
 import { dgResultModel } from '../src/workspace/logic/dgResult.js';
+import { versionsOfCode, findCutoff, matchStats, resolvePrevious } from '../src/workspace/logic/prevVersion.js';
+import { createStore } from '../src/projects/store.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -126,6 +128,32 @@ await t('L-12 i18n', () => {
   const k = ['ws.sb.incr', 'ws.sb.incr_title', 'ws.sb.incr_inactive', 'ws.sb.calc_cpm_incr', 'ws.sb.incr_hd', 'ws.sb.incr_auto', 'ws.sb.incr_auto_sub', 'ws.sb.incr_label', 'ws.sb.incr_sub', 'ws.sb.incr_last', 'ws.sb.incr_time', 'ws.sb.incr_lastfull', 'ws.sb.incr_full_btn', 'ws.sb.incr_mode_incr', 'ws.sb.incr_mode_full', 'ws.sb.incr_fell_back', 'ws.sb.incr_touched', 'ws.sb.incr_viewer'];
   eq(k.filter(x => !sb.en[x] || !sb.id[x]), [], 'L-12 status bar: keys in en and id');
   eq(k.filter(x => sb.en[x] && sb.id[x] && ph(sb.en[x]) !== ph(sb.id[x])), [], 'L-12 status bar: placeholders match');
+});
+
+// L-06 previous-version picker: the code names a project of the store, its versions are the choices, the order read line counts the matched IDs
+const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
+const mk = (ids, durs) => ({ key: 'custom', name: 'p', unit: 'wd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', '7', [1, 1, 1, 1, 1, 1, 1], 0, H) }, resources: [{ id: 'R', name: 'R', cap: 1, rate: 0, color: '#000' }],
+  activities: ids.map((id, i) => ({ id, name: id, dur: durs[i], preds: [], req: { R: 1 }, cal: 'c' })), dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '£' });
+await t('L-06 versionsOfCode / findCutoff / matchStats / resolvePrevious across projects', async () => {
+  const store = createStore({ E, storage: mem(), fetchText: async () => '' });
+  const a = await store.createProject({ project: mk(['A', 'B', 'C'], [3, 2, 1]), code: 'BRIDGE-24', name: 'Bridge' });
+  await store.saveVersion(a.cutoffs[0].id, { project: mk(['A', 'B', 'C'], [1, 2, 3]) });
+  const b = await store.createProject({ project: mk(['A', 'B', 'X'], [1, 2, 3]), code: 'ROAD1', name: 'Road' });
+  const rows = await store.projects(), ra = rows.find(r => r.id === a.id), open = [...ra.cutoffs].sort((x, y) => x.ver - y.ver)[1];
+  eq(versionsOfCode(rows, ' bridge-24 ', open.id).versions.map(c => c.ver), [1], 'own code: the open version is left out, case and spaces ignored');
+  eq(versionsOfCode(rows, 'ROAD1', open.id).versions.length, 1, 'another code: all its versions');
+  eq([versionsOfCode(rows, 'ROAD2', open.id).found, versionsOfCode(rows, 'ROAD2', open.id).versions], [false, []], 'unknown code: not found');
+  const rb = rows.find(r => r.id === b.id);
+  eq(findCutoff(rows, rb.cutoffs[0].id).row.code, 'ROAD1', 'a cutoff id is found in any project');
+  eq(findCutoff(rows, 99999), null, 'a gone id is null');
+  eq(matchStats(mk(['A', 'B', 'X'], [1, 1, 1]), mk(['A', 'B', 'C'], [1, 1, 1])), { n: 3, matched: 2, missing: ['C'] }, 'matched by ID: open activities found in the version');
+  const h = { projApi: store, E, orderRule: 'LST', projActive: () => ({ project: ra, cutoff: open }), spiderRunOf: null };
+  const r = await resolvePrevious(h, { previousVersion: rb.cutoffs[0].id }, 'day');
+  ok(r.record && r.record.code === 'ROAD1', 'resolves a version of ANOTHER project: record carries its code');
+  eq(await resolvePrevious(h, { previousVersion: 99999 }, 'day'), { error: 'prevVersionMissing' }, 'gone version still aborts');
+});
+await t('L-06 i18n', () => {
+  i18n(['ws.rcs.pv_changed', 'ws.rcs.pv_code_hint', 'ws.rcs.pv_file', 'ws.rcs.pv_file_na', 'ws.rcs.pv_loading', 'ws.rcs.pv_count', 'ws.rcs.pv_no_versions', 'ws.rcs.pv_not_found', 'ws.rcs.pv_read', 'ws.rcs.pv_read_ok', 'ws.rcs.pv_read_poor', 'ws.rcs.pv_poor'], 'L-06');
 });
 
 console.log(fails ? `\n✗ ui-l suite FAILED (${fails} failed, ${passes} passed)` : `\n✓ ui-l suite passed (${passes} checks)`);
