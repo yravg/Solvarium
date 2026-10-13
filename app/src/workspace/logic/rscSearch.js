@@ -13,7 +13,7 @@ const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Da
 
 export function startVariantSearch(project, o = {}) {
   const variants = o.variants || DISPATCH_VARIANTS, defer = o.defer || ((f) => setTimeout(f, 0)), clock = o.clock || nowMs;
-  const budget = o.budgetMs == null ? 10000 : o.budgetMs;
+  const budget = o.budgetMs > 0 ? o.budgetMs : Infinity; // RCS-011: no budget = every variant runs, the result never depends on the clock
   const t0 = clock(), rows = [];
   let best = null, i = 0, stopped = false, net = null, model = null, error = null;
   try { net = networkFromSpider(project.spiderSource, { unit: o.unit || 1000 }); model = readSpiderResourceModel(project.spiderSource); } catch (e) { error = (e && e.message) || String(e); }
