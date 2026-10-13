@@ -7,14 +7,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useC01Css } from '../components/c01css.js';
 import { useBus, bus } from '../components/useBus.js';
 import SelectorBar from '../components/SelectorBar.jsx';
-import { VIEWS, GROUPS, EXP_MODS, CMP_MODS, RISK_MODS, DEFAULT_COLS, catalog, buildRows, setSetContents, addSetRow, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
+import { VIEWS, GROUPS, EXP_MODS, CMP_MODS, RISK_MODS, DEFAULT_COLS, catalog, buildRows, setSetContents, addSetRow, riskModifierValues, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
 import { computeTable } from '../logic/userFields.js';
 import { freeFloats } from '../../analysis/gantt/layers.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { insertRow, deleteRows, copyRows, cutRows, pasteRows, pasteText, rowsToTsv, fill, propagateDown, distribute, dragFill, columnMatches, replaceColumn } from '../logic/bulkEdit.js';
 import { rowWindow } from '../logic/scheduleView.js';
 
-const ROW_H = 26, GUT_W = 46, OVER = 8;
+const ROW_H = 26, GUT_W = 46, OVER = 8, BAND_H = 22;
 // change values = the whole cell equals the value (exact); replace = part of a cell
 const findOpts = (f) => ({ find: f.find, replace: f.replace, matchCase: f.mode === 'change' || f.matchCase, whole: f.mode === 'change' ? 'cell' : 'none' });
 const DAY0 = Date.UTC(2024, 6, 15);
@@ -195,6 +195,20 @@ export default function F09Window({ api, props }) {
   const leftPad = firstC > 0 ? xs[firstC] - xs[frozen.length ? frozen.length : 0] : 0;
   const rightPad = lastC >= 0 && lastC < cols.length - 1 ? totalW - (xs[lastC] + cols[lastC].w) : 0;
   const shownCols = cols.map((c, i) => [c, i]).filter(([, i]) => frozen.includes(i) || (i >= firstC && i <= lastC && firstC >= 0));
+  // T-03 group band above the headers: one cell per run of columns of the same field group (the frozen columns are one sticky cell); only when two or more groups are on screen
+  const band = (() => {
+    if (new Set(cols.map(c => c.f.group)).size < 2) return null;
+    const out = [];
+    for (const [c, i] of shownCols) {
+      const fz = frozen.includes(i), last = out[out.length - 1];
+      if (last && (fz ? last.frozen : !last.frozen && last.group === c.f.group)) { last.n++; continue; }
+      out.push({ key: (fz ? 'f' : 'g') + out.length + c.f.group, group: c.f.group, frozen: fz, first: i, n: 1, lp: !fz && leftPad > 0 && !out.some(b => !b.frozen),
+        label: c.f.group === 'primary' ? (view === 'activities' ? T('band_activities') : T('view_' + view)) : T('g_' + c.f.group) });
+    }
+    return out;
+  })();
+  const bandH = band ? BAND_H : 0;
+  const anaCols = cols.some(c => c.f.group === 'reserves' || c.f.group === 'mc'), mcCols = cols.some(c => c.f.group === 'mc' || c.f.mc);
   const st = statsNow(), nSel = selIds().length;
   const curCol = cols[cur.c];
   const chips = filter && filter.chips ? filter.chips : [];
@@ -203,7 +217,7 @@ export default function F09Window({ api, props }) {
 
   const cell = (x, ri, c, i) => {
     const row = x.row, isCur = cur.r === ri && cur.c === i, v = valueOf(c.f, row, c);
-    const txt = formatValue(c.f, v, fctx), err = v instanceof Error;
+    const noMc = c.f.mc && riskRes && (v == null || v === ''), txt = noMc ? '—' : formatValue(c.f, v, fctx), err = v instanceof Error;
     const cls = [c.f.num ? 'num' : '', c.f.editable && c.exp === 'plan' && c.cmp === 'current' ? '' : 'ro', isCur ? 'cur' : '', frozen.includes(i) ? 'frz' + (i === frozen[frozen.length - 1] ? ' frzlast' : '') : ''].join(' ');
     const style = frozen.includes(i) ? { left: xs[i] } : undefined;
     if (editing && editing.r === ri && editing.c === i) {
@@ -221,7 +235,7 @@ export default function F09Window({ api, props }) {
     const inDrag = drag && ri > drag.from && ri <= drag.to && i === cur.c;
     return (
       <td key={c.id} className={cls + (errHere ? ' edited' : '') + (inDrag ? ' edited' : '')} style={{ ...style, ...(c.f.type === 'color' && v ? { boxShadow: 'inset 4px 0 0 ' + v } : {}), ...(errHere ? { outline: '2px solid var(--accent)', outlineOffset: -2 } : {}), position: isCur && !frozen.includes(i) ? 'relative' : style ? 'sticky' : undefined }}
-        data-testid={'f09-cell-' + row.id + '-' + c.id} title={err ? v.message : undefined}
+        data-testid={'f09-cell-' + row.id + '-' + c.id} title={err ? v.message : noMc ? T('not_in_mc') : undefined}
         onMouseDown={e => clickCell(ri, i, e)} onDoubleClick={() => startEdit(ri, i)}>
         {err ? <span className="c01-msg">#ERR</span> : c.key === 'id' && x.depth ? <span style={{ paddingLeft: 0 }}>{txt}</span> : c.key === 'name' && x.depth ? <span style={{ paddingLeft: (x.depth - 1) * 12 }}>{txt}</span> : txt}
         {isCur && !ro && c.f.editable ? <span data-testid="f09-fillhandle" title={T('drag_fill')} onMouseDown={e => startDragFill(e, ri)} style={{ position: 'absolute', right: 0, bottom: 0, width: 7, height: 7, background: 'var(--accent)', cursor: 'crosshair' }} /> : null}
@@ -230,7 +244,7 @@ export default function F09Window({ api, props }) {
   };
   const startDragFill = (e, r0) => {
     e.preventDefault(); e.stopPropagation();
-    const el = wrap.current, top = el.getBoundingClientRect().top + 28;
+    const el = wrap.current, top = el.getBoundingClientRect().top + 28 + bandH;
     let to = r0;
     const move = (ev) => { to = Math.max(r0, Math.min(rows.length - 1, Math.floor((ev.clientY - top + el.scrollTop) / ROW_H))); setDrag({ from: r0, to }); };
     const up = (ev) => {
@@ -274,6 +288,8 @@ export default function F09Window({ api, props }) {
         <button type="button" className="btn sm" onClick={() => api.open('F24', {})}>{T('filter')}</button>
         <label className="c01-check" title={T('structure_tip')}><input type="checkbox" data-testid="f09-wbs" checked={tbl.structure === 'wbs'} onChange={e => setTbl({ structure: e.target.checked ? 'wbs' : 'none' })} />WBS</label>
         <span className="grow" />
+        {anaCols ? <span className="c01-chip" style={{ borderStyle: 'dashed' }} data-testid="f09-ro-cols">{T('ro_cols')}</span> : null}
+        {mcCols && riskRes && riskRes.iterations ? <span className="c01-chip ok" data-testid="f09-mc-run">{T('mc_run', { n: Number(riskRes.iterations).toLocaleString('en-GB') })}</span> : null}
         {draft ? <span className="c01-chip warn" data-testid="f09-pending">{T('pending', { n: draft.n })}</span> : null}
         <button type="button" className="btn sm" disabled={!draft} data-testid="f09-revert" onClick={() => { setDraft(null); setCellErr(null); setMsg(T('reverted')); }}>{T('revert')}</button>
         <button type="button" className="btn sm primary" disabled={!draft || stale || ro} data-testid="f09-apply" onClick={applyDraft}>{T('apply')}</button>
@@ -306,10 +322,14 @@ export default function F09Window({ api, props }) {
       <div className="c01-tw" ref={wrap} data-testid="f09-scroll">
         <table className="c01-gt" style={{ width: totalW }} aria-rowcount={rows.length} aria-colcount={cols.length}>
           <colgroup><col style={{ width: GUT_W }} />{shownCols.map(([c, i], k) => (k === frozen.length && leftPad > 0 ? [<col key="lp" style={{ width: leftPad }} />, <col key={c.id} style={{ width: c.w }} />] : <col key={c.id} style={{ width: c.w }} />))}{rightPad > 0 ? <col style={{ width: rightPad }} /> : null}</colgroup>
-          <thead><tr>
-            <th className="gut" style={{ left: 0 }}>#</th>
+          <thead>{band ? <tr data-testid="f09-band">
+            <th className="gut" style={{ left: 0, height: BAND_H }} />
+            {band.map((b, k) => [b.lp ? <th key={'lp' + k} style={{ height: BAND_H }} /> : null, <th key={b.key} colSpan={b.n} data-testid={'f09-band-' + b.group} className={b.frozen ? 'frz frzlast' : ''} style={{ height: BAND_H, textAlign: 'center', borderLeft: '1px solid var(--line-2)', ...(b.frozen ? { left: xs[b.first], position: 'sticky' } : {}) }}>{b.label}</th>])}
+            {rightPad > 0 ? <th style={{ height: BAND_H }} /> : null}
+          </tr> : null}<tr>
+            <th className="gut" style={{ left: 0, top: bandH }}>#</th>
             {shownCols.map(([c, i], k) => [k === frozen.length && leftPad > 0 ? <th key="lp" /> : null,
-              <th key={c.id} className={frozen.includes(i) ? 'frz' + (i === frozen[frozen.length - 1] ? ' frzlast' : '') : ''} style={frozen.includes(i) ? { left: xs[i], position: 'sticky' } : { position: 'sticky' }} data-testid={'f09-h-' + c.id}
+              <th key={c.id} className={frozen.includes(i) ? 'frz' + (i === frozen[frozen.length - 1] ? ' frzlast' : '') : ''} style={frozen.includes(i) ? { left: xs[i], position: 'sticky', top: bandH } : { position: 'sticky', top: bandH }} data-testid={'f09-h-' + c.id}
                 onContextMenu={e => { e.preventDefault(); setMenu({ c: i, x: Math.min(e.clientX - root.current.getBoundingClientRect().left, root.current.clientWidth - 250), y: 64 }); }}>
                 <div className="h" onClick={e => { setCur({ r: cur.r, c: i }); setMenu(menu && menu.c === i ? null : { c: i, x: Math.min(e.clientX - root.current.getBoundingClientRect().left, root.current.clientWidth - 250), y: 64 }); }} title={c.f.name + ' · ' + c.f.alt}>
                   {label(c)}{c.f.unit ? <span style={{ textTransform: 'none' }}> {c.f.unit}</span> : null}{c.f.unitCost ? <span className="c01-chip" data-testid={'f09-uc-' + c.id} data-uc={c.f.unitCost} title={T('uc_' + c.f.unitCost)} aria-label={T('uc_' + c.f.unitCost)} style={{ marginLeft: 4, fontSize: 9, textTransform: 'none' }}>{T('uc_' + c.f.unitCost + '_mark')}</span> : null}{sorts.some(x => x.key === c.key) ? (sorts.find(x => x.key === c.key).dir === 'desc' ? ' ▼' : ' ▲') + (sorts.length > 1 ? sorts.findIndex(x => x.key === c.key) + 1 : '') : ''}<span style={{ marginLeft: 'auto', opacity: .5 }}>▾</span></div>
@@ -337,12 +357,13 @@ export default function F09Window({ api, props }) {
             {padBottom > 0 ? <tr style={{ height: padBottom }}><td colSpan={shownCols.length + 3} style={{ padding: 0, border: 0 }} /></tr> : null}
           </tbody>
         </table>
-        {cellErr ? <div className="c01-cellerr" data-testid="f09-cellerr" role="alert" style={{ top: 28 + (cellErr.r + 1) * ROW_H + 2, left: Math.min((xs[cellErr.c] || GUT_W) - (frozen.includes(cellErr.c) ? 0 : 0), totalW - 300) }}>{cellErr.msg} <span className="c01-kbd" style={{ background: 'transparent', color: 'inherit' }}>Esc</span></div> : null}
+        {cellErr ? <div className="c01-cellerr" data-testid="f09-cellerr" role="alert" style={{ top: 28 + bandH + (cellErr.r + 1) * ROW_H + 2, left: Math.min((xs[cellErr.c] || GUT_W) - (frozen.includes(cellErr.c) ? 0 : 0), totalW - 300) }}>{cellErr.msg} <span className="c01-kbd" style={{ background: 'transparent', color: 'inherit' }}>Esc</span></div> : null}
       </div>
       <div className="c01-sb" data-testid="f09-status">
         <span className="c01-chip ink" data-testid="f09-selcount">{T('n_selected', { n: nSel })}</span>
         {st && st.numeric ? <span data-testid="f09-stats">Σ {curCol ? label(curCol) : ''} {st.sum} · {T('min')} {st.min} · {T('max')} {st.max} · {T('avg')} {st.avg}</span> : <span>{T('non_numeric')}</span>}
         {st && st.sum != null ? <span>{T('copy_total_hint', { v: st.sum })}</span> : null}
+        {anaCols ? <span data-testid="f09-ana-note">{T('analysis_note')}{mcCols ? ' · ' + T('mc_note') : ''}</span> : null}
         {chips.map(ch => <span key={ch.id} className="c01-chip ink" data-testid={'f09-chip-' + ch.id}>{ch.label}<button type="button" aria-label={T('clear')} onClick={() => setFilter(null)}>×</button></span>)}
         {sorts.length ? <span className="c01-chip">{T('sorted', { f: sorts.map(x => (fields.find(f => f.key === x.key) || {}).name || x.key).join(', ') })}<button type="button" aria-label={T('clear')} data-testid="f09-sort-clear" onClick={() => setSort(null)}>×</button></span> : null}
         <span style={{ marginLeft: 'auto' }}>{T('windowed', { a: rows.length ? first + 1 : 0, b: Math.min(last, rows.length), n: rows.length, c: cols.length })}</span>
@@ -356,7 +377,7 @@ export default function F09Window({ api, props }) {
         <button type="button" className="btn sm primary" data-testid="f09-add-set" disabled={ro} onClick={() => { const r = addSetRow(project); if (r.error) setMsg(r.error); else put(r.project, 1, T('set_added', { code: r.id })); }}>{T('add_set')}</button>
       </div> : null}
       {pop ? <ContentsPop T={T} pop={pop} setPop={setPop} materials={project.ext.F59.materials} onDone={() => { const r = setSetContents(project, pop.id, pop.items); if (r.error) setPop({ ...pop, err: r.error }); else { put(r.project, 1, T('contents_set', { code: pop.code })); setPop(null); } }} /> : null}
-      {chooser ? <Chooser T={T} fields={fields} tbl={tbl} setTbl={setTbl} groupCount={groupCount} modAv={modAv} onClose={() => setChooser(false)} project={project} /> : null}
+      {chooser ? <Chooser T={T} fields={fields} tbl={tbl} setTbl={setTbl} groupCount={groupCount} modAv={modAv} hasRun={!!riskRes} riskVals={riskModifierValues(riskRes)} onClose={() => setChooser(false)} project={project} /> : null}
     </div>
   );
 }
@@ -384,7 +405,8 @@ function ContentsPop({ T, pop, setPop, materials, onDone }) {
 
 // The Select fields dialog: groups (with counts; empty ones dimmed with the reason), the fields of the group (show / hide), the shown columns in
 // order (up / down, width) and the modifier picker of the focused column (expenditure, comparison, risk; unavailable ones disabled with the reason).
-function Chooser({ T, fields, tbl, setTbl, groupCount, modAv, onClose }) {
+const NEW_GROUPS = ['reserves', 'mc', 'investment']; // T-03: the groups the mock marks NEW
+function Chooser({ T, fields, tbl, setTbl, groupCount, modAv, hasRun, riskVals, onClose }) {
   const [group, setGroup] = useState('primary');
   const [q, setQ] = useState('');
   const [focus, setFocus] = useState(tbl.cols.length ? 0 : -1);
@@ -403,7 +425,7 @@ function Chooser({ T, fields, tbl, setTbl, groupCount, modAv, onClose }) {
         <div className="c01-cols" style={{ gridTemplateColumns: '190px minmax(0,1fr) 300px' }}>
           <div className="c01-list">
             <input className="c01-in" placeholder={T('search_fields')} value={q} onChange={e => setQ(e.target.value)} style={{ marginBottom: 8 }} data-testid="f09-chooser-q" />
-            {GROUPS.map(g => <button key={g} type="button" className={g === group && !q ? 'on' : ''} data-testid={'f09-group-btn-' + g} disabled={!groupCount[g]} title={!groupCount[g] ? groupReason[g] || T('g_none') : ''} onClick={() => { setGroup(g); setQ(''); }} style={!groupCount[g] ? { opacity: .5 } : null}><span>{T('g_' + g)}</span><span>{groupCount[g]}</span></button>)}
+            {GROUPS.map(g => <button key={g} type="button" className={g === group && !q ? 'on' : ''} data-testid={'f09-group-btn-' + g} disabled={!groupCount[g]} title={!groupCount[g] ? groupReason[g] || T('g_none') : ''} onClick={() => { setGroup(g); setQ(''); }} style={!groupCount[g] ? { opacity: .5 } : null}><span>{T('g_' + g)}</span>{NEW_GROUPS.includes(g) && groupCount[g] ? <span className="c01-chip ok" data-testid={'f09-group-new-' + g}>{T('new_chip')}</span> : g === 'risk' && !hasRun ? <span className="c01-chip" style={{ borderStyle: 'dashed' }} data-testid="f09-group-needs-run">{T('needs_mc_run')}</span> : <span>{groupCount[g]}</span>}</button>)}
             <label className="c01-check" style={{ marginTop: 10 }}><input type="checkbox" data-testid="f09-altnames" checked={!!tbl.altNames} onChange={e => setTbl({ altNames: e.target.checked })} />{T('alt_names')}</label>
           </div>
           <div>
@@ -428,6 +450,11 @@ function Chooser({ T, fields, tbl, setTbl, groupCount, modAv, onClose }) {
               {CMP_MODS.map(m => { const why = !ff.mods.cmp ? T('mod_na') : m === 'current' ? '' : modAv[m] || ''; return <label key={m} className="c01-check" style={{ display: 'flex', opacity: why ? .5 : 1 }} title={why}><input type="radio" name="cmp" disabled={!!why} checked={fm.cmp === m} onChange={() => setMod({ cmp: m })} data-testid={'f09-mod-cmp-' + m} />{T('cmp_' + m)}</label>; })}
               <div className="c01-lbl" style={{ marginTop: 8 }}>{T('risk')}</div>
               <div className="c01-muted">{RISK_MODS.map(m => T('risk_' + m)).join(' · ')} — {ff.mods.risk ? modAv.risk : T('mod_na')}</div>
+              {riskVals.length ? <div data-testid="f09-risk-values" style={{ marginTop: 8 }}>
+                <div className="c01-lbl">{T('risk_values')} <span className="c01-chip warn">{T('assumed_chip')}</span></div>
+                <table className="c01-tbl" style={{ width: '100%' }}><thead><tr><th>{T('modifier')}</th><th>{T('shown_as')}</th></tr></thead>
+                  <tbody>{riskVals.map(r => <tr key={r.name}><td>{r.name}</td><td className="c01-mono">{r.shown}</td></tr>)}</tbody></table>
+              </div> : null}
             </div> : null}
           </div>
         </div>

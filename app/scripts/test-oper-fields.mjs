@@ -101,6 +101,21 @@ eq(val(P0, 'f_CritIndex', tk, ctx), null, 'f_CritIndex is blank without a Monte 
 ok(P0.activities.every(a => { const v = pct('f_CritIndex', a.id); return v === null || (v >= 0 && v <= 1); }), 'f_CritIndex is a share 0..1');
 eq(P0.activities.filter(a => a.id !== tk && !(a.id in mc.crit)).every(a => pct('ProbTerm', a.id) === ''), true, 'an untracked activity has no ProbTerm');
 
+// T-03 board: Analysis / Monte Carlo groups, P50 / P80 finish and the probability of meeting the term (ASSUMED field names, see tableEngine.js)
+const fin0 = Array.from(mc.finish[0]), s50 = fin0.slice().sort((a, b) => a - b)[Math.ceil(0.5 * fin0.length) - 1], at = (x) => isoOfDay(day0, pa.dur > 0 ? x - 1 : x);
+eq([pct('f_P50Fin', tk), pct('f_P80Fin', tk)], [at(s50), at(p80)], 'P50 / P80 finish of the tracked activity = the 50th / 80th percentile of its finish (last working day)');
+eq(val(P0, 'f_P50Fin', tk, ctx), '', 'P50 finish is blank without a Monte Carlo result');
+eq(pct('f_P50Fin', P0.activities.find(a => a.id !== tk && !mc.tracked.includes(a.id)).id), '', 'an untracked activity has no P50');
+eq(pct('f_ProbTermPct', tk), Math.round(fin0.filter(x => x <= cpm.F[tk]).length / fin0.length * 10000) / 100, 'Prob. term = share of iterations finishing by the CPM finish, in percent');
+const PT = { ...P0, activities: P0.activities.map(a => (a.id === tk ? { ...a, targetFin: cpm.F[tk] + 3 } : a)) };
+eq(val(PT, 'f_ProbTermPct', tk, cm), Math.round(fin0.filter(x => x <= cpm.F[tk] + 3).length / fin0.length * 10000) / 100, 'a target finish is the term when the activity has one');
+eq(val(P0, 'f_ProbTermPct', tk, ctx), null, 'Prob. term is blank without a Monte Carlo result');
+const grp = Object.fromEntries(TE.catalog('activities', P0, ctx).map(f => [f.alt, f.group]));
+eq([grp.f_CritIndex, grp.ReservFinH, grp.ReservSuperH, grp.f_DRAGD, grp.f_P50Fin, grp.f_P80Fin, grp.f_ProbTermPct, grp.ProbTerm], ['reserves', 'reserves', 'reserves', 'reserves', 'mc', 'mc', 'mc', 'mc'], 'Analysis (reserves) and Monte Carlo groups');
+ok(TE.GROUPS.indexOf('mc') === TE.GROUPS.indexOf('reserves') + 1 && TE.GROUPS.includes('investment'), 'the groups are listed Analysis, Monte Carlo, Investment');
+eq(TE.riskModifierValues({ events: [{ id: 'Weather', prob: 12 }, { id: 'Ground', prob: 0.5 }] }), [{ name: 'Weather', shown: '+12.0 % (Weather)' }, { name: 'Ground', shown: '+0.5 % (Ground)' }], 'risk modifier values: the number with the modifier name in brackets');
+eq(TE.riskModifierValues(null), [], 'no run, no modifier values');
+
 // project view: NPV / IRR / MIRR / ProbTerm of the project, read-only, blank without a schedule
 const pv = TE.catalog('project', P0, ctx), prow = TE.rowsOf('project', P0, cm)[0];
 eq(['NPV', 'IRR', 'MIRR', 'ProbTerm'].every(a => pv.some(f => f.alt === a)), true, 'project view has NPV, IRR, MIRR, ProbTerm columns');
