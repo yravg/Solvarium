@@ -125,7 +125,7 @@ export const historyActions = {
       const { onVersionSaved } = await versionsMod();
       if (row) onVersionSaved(this.projApi, localStorage, { row, cutoff: c, project: v.project, startDate: v.startDate, steps, edits: wasOpen ? this._histDirty || 0 : 0 });
     } catch { /* the version is saved; a missing backup shows on the Backups tab */ }
-    if (wasOpen) { this._savedAt = Date.now(); this._histDirty = 0; try { (await versionsMod()).clearAutoSave(localStorage, autoId); } catch { /* no storage */ } this._auto = null; this._recovery = null; }
+    if (wasOpen) { this._savedAt = Date.now(); this._histDirty = 0; try { (await versionsMod()).clearAutoSave(localStorage, autoId); } catch (e) { bestEffort('no storage')(e); } this._auto = null; this._recovery = null; }
   },
   // ---- autosave every 30 s while there are unsaved edits, and the crash-recovery offer when the version opens again
   histAutoId() { const c = this._custom && this._custom.proj; return c ? c.id + '.' + c.cutoffId : 'scratch'; },
