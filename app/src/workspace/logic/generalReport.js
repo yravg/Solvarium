@@ -10,12 +10,12 @@ import { ROLES } from '../registry.js';
 export { COMMON_FIELDS, PERIODS };
 /** the row sets a maker bound in the engine builds: a structure (WBS maker for a WBS / RBS, OBS maker for an OBS), phases, departments, operations, the open project, materials, resources */
 export const KINDS = ['struct', 'phase', 'dept', 'oper', 'proj', 'mat', 'res'];
-/** the Spider option the engine keeps and warns about, shown off with the reason (the mock: "Kept, not applied yet"). ASSUMED: no export shows how user fields spread over periods, so it waits for the owner */
-export const KEPT = ['USERFIELDS'];
+/** options the engine keeps and warns about, shown off with the reason (the mock: "Kept, not applied yet"). USERFIELDS left this list: it has a switch (def.userFields, off by default) */
+export const KEPT = [];
 // ASSUMED: setting up a report writes the session's report parameters, so it takes the role of the other write commands (planner); the mock marks it as an owner decision
 export const MIN_ROLE = 'planner';
 
-export const defaults = () => ({ kind: 'struct', structure: 'struct_main', codes: '', unit: 'WEEK', cumulative: false, mats: 'none', costs: 'none', common: ['CostTotal', 'WorkLoadSum'], resField: '', delBlankRow: true, delBlankCol: true, plan: true, actual: true, range: false, from: '', to: '' });
+export const defaults = () => ({ kind: 'struct', structure: 'struct_main', codes: '', unit: 'WEEK', cumulative: false, mats: 'none', costs: 'none', common: ['CostTotal', 'WorkLoadSum'], resField: '', delBlankRow: true, delBlankCol: true, plan: true, actual: true, range: false, from: '', to: '', userFields: false });
 export const canBuild = (role) => ROLES.indexOf(role) >= ROLES.indexOf(MIN_ROLE);
 const yn = (v) => (v ? 'Y' : 'N');
 const list = (s) => String(s || '').split(/[\s,;]+/).filter(Boolean);
@@ -42,7 +42,7 @@ const pick = (all, one, v) => (v === 'all' ? [all + ' ();'] : Array.isArray(v) &
 export function scriptLines(def, project) {
   // options at their default are left out, so a report that uses none of the new ones keeps the script it always had
   const o = ['PERIOD : ' + def.unit, ...(def.range ? ['FROMTO : Y', ...(def.from ? ['DATEFROM : ' + def.from] : []), ...(def.to ? ['DATETO : ' + def.to] : [])] : []), 'CUMULATIVE : ' + yn(def.cumulative),
-    ...(def.actual ? [] : ['ACTUAL : N']), ...(def.plan ? [] : ['PLAN : N']), 'DELBLANKROW : ' + yn(def.delBlankRow), 'DELBLANKCOL : ' + yn(def.delBlankCol)];
+    ...(def.actual ? [] : ['ACTUAL : N']), ...(def.plan ? [] : ['PLAN : N']), ...(def.userFields ? ['USERFIELDS : Y'] : []), 'DELBLANKROW : ' + yn(def.delBlankRow), 'DELBLANKCOL : ' + yn(def.delBlankCol)];
   const L = ['PROJSETSPENDREPRESET ();', 'PROJSETSPENDREP (' + o.join(', ') + ');',
     ...pick('PROJSETSPENDREPMATALL', 'PROJSETSPENDREPMAT', def.mats), ...pick('PROJSETSPENDREPCOSTALL', 'PROJSETSPENDREPCOST', def.costs)];
   if (def.common.length) L.push('PROJSETSPENDREPCOMMON (' + COMMON_FIELDS.filter(f => def.common.includes(f)).join(', ') + ');');
@@ -72,7 +72,7 @@ export function headerGroups(cols) {
 export function buildReport(def, env) {
   const script = scriptLines(def, env.project).join('\n') + '\n', p = problem(def, env.project);
   if (p) return { ok: false, script, error: p, problem: p };
-  const session = createSession(env), r = session.run(script), c = session.state.c07, doc = c && c.docs[c.cur];
+  const session = createSession({ ...env, spendUserFields: !!def.userFields }), r = session.run(script), c = session.state.c07, doc = c && c.docs[c.cur];
   const bad = r.log.find(l => l.status === 'error' || l.status === 'refused');
   if (bad || !doc) return { ok: false, script, error: bad ? bad.message : 'no document', exit: r.exit, log: r.log };
   const mk = r.log[r.log.length - 1];
