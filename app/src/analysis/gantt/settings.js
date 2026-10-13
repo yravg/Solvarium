@@ -14,7 +14,11 @@ export const COLOR_FIELDS = ['none', 'tf', 'wbs', 'res', 'type', 'cal', 'pct'];
 export const COLOR_PRESETS = ['criticality', 'float', 'wbs', 'resource', 'none'];
 export const STRUCTURES = ['wbs', 'code', 'obs'];
 export const OPEN_FILTERS = ['none', 'noPred', 'noSucc', 'danglingStart', 'danglingFinish'];
-export const PANELS = ['cost', 'scurve', 'eva', 'workload', 'trend', 'trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow'];
+export const PANELS = ['cost', 'scurve', 'eva', 'acwp', 'workload', 'trend', 'trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow'];
+/** Panes that need more than the default pane height (the ACWP readout has three lines and a three-entry legend). */
+export const PANE_H = Object.freeze({ acwp: 120 });
+/** Interruptions control (G-02): one bar as today, + a line across every pause, + stage pieces, lag boxes and labels. */
+export const INTERRUPT_MODES = ['bar', 'pieces', 'detailed'];
 export const HIST_MODES = ['units', 'hours'];
 export const HIST_BUCKETS = ['day', 'week', 'month'];
 export const PAGE_SIZES = ['none', 'A3', 'A1'];
@@ -36,7 +40,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   weekNumbering: 'date', monthNumbering: 'calendar', shadeNonWork: true, dataDateLine: true,
   // layers (SPG-06..12)
   showAlap: false, showFlex: false, floatKind: 'tf', showCompared: true, compareKey: 'baseline', showOnlyInCompared: false,
-  showMilestones: true, showConstraints: true, showGroupBars: true, minGap: 0,
+  showMilestones: true, showConstraints: true, showGroupBars: true, minGap: 0, interruptions: 'bar',
   // colour (SPG-17..19)
   colorPreset: 'none', colorField: 'none', colorRules: null, groupInsight: 'critical', groupTint: false,
   // labels (SPG-20/21)
@@ -90,6 +94,7 @@ export function normalizeSettings(s) {
   o.histBucket = oneOf(o.histBucket, HIST_BUCKETS, D.histBucket);
   o.pageSize = oneOf(o.pageSize, PAGE_SIZES, D.pageSize);
   o.minGap = num(o.minGap, 0, 240, 0);
+  o.interruptions = oneOf(o.interruptions, INTERRUPT_MODES, D.interruptions);
   const mapOf = (v, f) => { const r = {}; if (v && typeof v === 'object') for (const k of Object.keys(v).slice(0, 400)) { const x = f(v[k]); if (x !== undefined) r[k] = x; } return r; };
   o.panelHs = mapOf(o.panelHs, x => num(x, 20, 600, undefined));
   o.panelColors = mapOf(o.panelColors, x => (/^#[0-9a-f]{6}$/i.test(x) ? x : undefined));

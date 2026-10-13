@@ -1,0 +1,231 @@
+// Browser smoke of the Gantt views boards G-01..G-06 in the workspace dev harness (dev server on UI_URL), SYNTHETIC data only (the Riverside demo
+// plus values written through the app's own wsSetExt). Usage: node node_modules/vite/bin/vite.js --port 33177 & UI_URL=http://localhost:33177 node scripts/test-gantt-views-ui.mjs
+import { chromium } from 'playwright';
+
+const BASE = process.env.UI_URL || 'http://localhost:33033';
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const want = (id) => !ONLY || ONLY.includes(id);
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const browser = await chromium.launch(process.env.PW_EXE ? { executablePath: process.env.PW_EXE } : {});
+const errors = [];
+async function page(width = 1560, f = 'none') {
+  const ctx = await browser.newContext({ viewport: { width, height: 1000 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.routeWebSocket(/.*/, () => {});
+  const pg = await ctx.newPage();
+  pg.on('pageerror', e => errors.push(e.message));
+  await pg.goto(BASE + '/ws-harness.html?f=' + f);
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 60000 });
+  if (f === 'none') await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; });
+  return pg;
+}
+const tid = (id) => '[data-testid="' + id + '"]';
+const app = (pg, fn, arg) => pg.evaluate(fn, arg);
+const gantt = async (pg, g = {}) => { await app(pg, (g) => window.__wsApp.setState(s => ({ tab: 'gantt', gantt: { ...(s.gantt || {}), ...g } })), g); await pg.waitForSelector(tid('gantt-modes'), { timeout: 20000 }); await pg.waitForTimeout(1500); };
+
+if (want('G-01')) {
+  console.log('G-01 view chips under 1700 px');
+  for (const w of [1280, 1560, 1699]) {
+    const pg = await page(w);
+    await gantt(pg);
+    const vis = await Promise.all(['act', 'res', 'tl', 'mat'].map(k => pg.locator(tid('gantt-mode-' + k)).isVisible()));
+    ok(vis.every(Boolean), 'at ' + w + ' px all four view chips are visible');
+    const lbl = await pg.locator(tid('gantt-modes') + ' button').evaluateAll(bs => bs.map(b => [b.classList.contains('on'), getComputedStyle(b.querySelector('.lbl')).display !== 'none', b.getAttribute('aria-label')]));
+    ok(lbl.every(([on, shown, name]) => shown === on && !!name), 'only the active chip shows its label; each keeps an aria-label ' + JSON.stringify(lbl));
+    await pg.context().close();
+  }
+  const pg = await page(1560);
+  await gantt(pg);
+  const hasMat = await app(pg, () => (((window.__wsApp.project.ext || {}).F59 || {}).materials || []).length);
+  const off = await pg.locator(tid('gantt-mode-mat')).isDisabled();
+  ok(off === !hasMat, 'the Materials chip is disabled only while the project has no materials (' + hasMat + ' materials)');
+  if (off) ok(/no materials/i.test(await pg.locator(tid('gantt-mode-mat')).getAttribute('title')), 'a disabled Materials chip says why in its title');
+  await pg.context().close();
+}
+
+if (want('G-04')) {
+  console.log('G-04 ACWP pane');
+  const pg = await page(1500);
+  await gantt(pg, { panels: ['acwp'] });
+  const note = await pg.locator(tid('gantt-panel-note')).first().innerText().catch(() => '');
+  ok(await pg.locator(tid('gantt-panel-acwp')).count() === 1, 'the acwp pane is drawn from the layout');
+  ok(/./.test(note) || await pg.locator(tid('gantt-panel-readout')).count() === 1, 'without actual cost the pane gives a note (' + note.slice(0, 60) + ')');
+  // actual cost from the performance archive: two periods, the second closes on the data date
+  await app(pg, () => { const a = window.__wsApp; const p = a.project; p.dataDate = 6; const A1 = p.activities[0]; A1.status = 'Complete'; A1.actStart = 0; A1.actFinish = 3; const d = 6; const iso = (n) => new Date(a.startUTC() + n * 86400000).toISOString().slice(0, 10); a.wsSetExt('F34', { archive: [{ id: 1, finish: iso(Math.max(1, d - 2)), rows: [{ id: 'x', actualCost: 5000 }] }, { id: 2, finish: iso(Math.max(2, d)), rows: [{ id: 'y', actualCost: 7000 }] }] }, 'test'); a.setState(s => ({ gantt: { ...(s.gantt || {}), panels: ['eva', 'acwp'] } })); });
+  await pg.waitForTimeout(600);
+  const ro = pg.locator(tid('gantt-panel-readout'));
+  ok(await ro.count() === 1 && /ACWP 12,000/.test(await ro.innerText()) && /BCWP [\d,]+/.test(await ro.innerText()) && /CV/.test(await ro.innerText()) && /CPI/.test(await ro.innerText()), 'with actual cost the readout names ACWP, BCWP, BCWS, CV and CPI: ' + (await ro.innerText().catch(() => '')).replace(/\s+/g, ' '));
+  const dashes = await pg.locator(tid('gantt-panel-acwp') + ' svg path').evaluateAll(ps => ps.map(p => p.getAttribute('stroke-dasharray') || ''));
+  ok(dashes.length >= 1 && dashes[0] === '', 'ACWP is drawn as a solid line: ' + JSON.stringify(dashes));
+  await pg.context().close();
+}
+
+if (want('G-03')) {
+  console.log('G-03 legend colours (F07)');
+  const pg = await page(1500, 'F07');
+  await pg.waitForSelector(tid('f07-legend'), { timeout: 20000 });
+  ok(await pg.locator(tid('f07-legend') + ' tbody tr').count() === 8, 'the legend lists the eight palette elements, one row each');
+  ok(await pg.locator(tid('f07-spider-hammock')).inputValue() === '#B08CD8' && /matches Spider/i.test(await pg.locator(tid('f07-cmp-hammock')).innerText()), 'hammock shows the known Spider hex and a match badge');
+  ok(/not captured/i.test(await pg.locator(tid('f07-cmp-normal')).innerText()), 'a Spider hex nobody typed is "not captured", never invented');
+  ok(await pg.locator(tid('f07-spider-apply')).isDisabled(), 'Apply Spider colours is disabled until all eight are captured');
+  ok(await pg.locator(tid('f07-low-baseline')).count() === 1, 'a low-contrast colour (baseline) carries the low badge');
+  // a bad hex is refused and says why; good values are saved with the project
+  await pg.locator(tid('f07-spider-normal')).fill('nope'); await pg.locator(tid('f07-spider-normal')).blur();
+  ok(await pg.locator(tid('f07-spider-err-normal')).count() === 1, 'a bad Spider hex shows an error and is not stored');
+  const vals = { normal: '#112233', critical: '#223344', group: '#334455', root: '#445566', baseline: '#556677', actual: '#667788', resource: '#778899' };
+  for (const [k, v] of Object.entries(vals)) { await pg.locator(tid('f07-spider-' + k)).fill(v); await pg.locator(tid('f07-spider-' + k)).blur(); }
+  await pg.waitForFunction(() => !document.querySelector('[data-testid="f07-spider-apply"]').disabled, null, { timeout: 5000 });
+  ok(/differs/i.test(await pg.locator(tid('f07-cmp-critical')).innerText()), 'a typed Spider hex that is not ours reads "differs"');
+  await pg.locator(tid('f07-spider-apply')).click();
+  await pg.waitForFunction(() => { const p = ((window.__wsApp.project.ext || {}).F07 || {}).palette; return p && p.critical === '#223344' && p.hammock === '#B08CD8'; }, null, { timeout: 5000 });
+  ok(/matches Spider/i.test(await pg.locator(tid('f07-cmp-critical')).innerText()) && await pg.locator(tid('f07-layer-critical')).innerText().then(x => /project/.test(x)), 'after Apply every colour matches Spider and sits on the project layer');
+  await pg.locator(tid('f07-spider-undo')).click();
+  await pg.waitForFunction(() => !((window.__wsApp.project.ext || {}).F07 || {}).palette, null, { timeout: 5000 });
+  ok(true, 'Undo restores the colours before Apply');
+  await pg.context().close();
+}
+
+if (want('G-05')) {
+  console.log('G-05 2D zone editing (F72)');
+  const pg = await page(1500, 'F72');
+  await pg.click(tid('f72-tab-2d')); await pg.waitForSelector(tid('f72-2d'));
+  const zones = () => app(pg, () => (((window.__wsApp.project.ext || {}).F72 || {}).zones || []).map(z => ({ ...z.rect, id: z.id })));
+  await app(pg, () => window.__wsApp.wsSetExt('F72', { ...(((window.__wsApp.project.ext || {}).F72) || {}), zones: [{ id: 'za', name: 'Zone A', source: 'drawn', rect: { x: 10, y: 20, w: 30, h: 30 }, acts: [] }, { id: 'zb', name: 'Zone B', source: 'drawn', rect: { x: 35, y: 25, w: 30, h: 30 }, acts: [] }] }, 'test'));
+  await pg.waitForSelector(tid('f72-plan-zone-za'));
+  ok(await pg.locator(tid('f72-select')).getAttribute('aria-pressed') === 'true', 'Select and edit is the default tool');
+  const box = await pg.locator(tid('f72-plan')).boundingBox(), px = (x) => box.x + box.width * x / 100, py = (y) => box.y + box.height * y / 100;
+  await pg.locator(tid('f72-plan-zone-za') + ' rect').first().click({ position: { x: 20, y: 10 } });
+  ok(await pg.locator(tid('f72-handle-nw')).count() === 1 && await pg.locator('[data-testid^="f72-handle-"]').count() === 8 && await pg.locator(tid('f72-grip')).count() === 1, 'a selected zone shows eight handles and a move grip');
+  // move by dragging the grip: 10 % right, 5 % down, with a readout and one undo step
+  const g = await pg.locator(tid('f72-grip')).boundingBox();
+  await pg.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await pg.mouse.down(); await pg.mouse.move(g.x + g.width / 2 + box.width * 0.05, g.y + g.height / 2 + box.height * 0.02, { steps: 3 });
+  ok(await pg.locator(tid('f72-zone-readout')).count() === 1 && await pg.locator(tid('f72-ghost')).count() === 1, 'while dragging: a dashed ghost and an X / Y / W / H readout');
+  await pg.mouse.move(g.x + g.width / 2 + box.width * 0.1, g.y + g.height / 2 + box.height * 0.05, { steps: 3 }); await pg.mouse.up();
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[0].rect.x > 15);
+  let za = (await zones())[0];
+  ok(Math.abs(za.x - 20) < 1.5 && Math.abs(za.y - 25) < 1.5 && za.w === 30 && za.h === 30, 'the grip moved the zone to about X 20 / Y 25, size unchanged: ' + JSON.stringify(za));
+  // resize with the se handle
+  const h = await pg.locator(tid('f72-handle-se')).boundingBox();
+  await pg.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await pg.mouse.down();
+  await pg.mouse.move(h.x + h.width / 2 + box.width * 0.1, h.y + h.height / 2 + box.height * 0.1, { steps: 4 });
+  await pg.mouse.up();
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[0].rect.w > 35);
+  za = (await zones())[0];
+  ok(Math.abs(za.w - 40) < 1.5 && Math.abs(za.h - 40) < 1.5 && Math.abs(za.x - 20) < 1.5, 'the se handle resized the zone, the top-left corner stayed: ' + JSON.stringify(za));
+  // exact numbers: too small is kept at 2 with a note; X + W cannot pass 100
+  await pg.fill(tid('f72-zone-w'), '0.5'); await pg.keyboard.press('Enter');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[0].rect.w === 2);
+  ok(/at least 2/.test(await pg.locator(tid('f72-zone-note')).innerText()), 'a typed width under 2 % is kept at 2 % and says so');
+  await pg.fill(tid('f72-zone-x'), '99'); await pg.keyboard.press('Enter');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[0].rect.x === 98);
+  ok(/cannot leave/.test(await pg.locator(tid('f72-zone-note')).innerText()), 'a zone typed past the edge is pulled back inside and says so');
+  // undo: one step per change
+  await pg.click(tid('f72-zone-undo')); await pg.click(tid('f72-zone-undo'));
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[0].rect.w > 35);
+  ok(true, 'Undo steps back one edit at a time');
+  // keyboard on the zone: arrows move, Alt + arrows resize, Delete removes (snap 5 %)
+  await pg.click(tid('f72-snap-5'));
+  await pg.locator(tid('f72-plan-zone-zb')).focus();
+  const xb = (await zones())[1].x;
+  await pg.keyboard.press('ArrowRight');
+  await pg.waitForFunction((x) => window.__wsApp.project.ext.F72.zones[1].rect.x === x + 5, xb);
+  await pg.keyboard.press('Alt+ArrowDown');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[1].rect.h === 35);
+  ok(true, 'arrows move one snap step, Alt + arrows resize');
+  ok(await pg.locator('[data-testid^="f72-overlap-"]').count() >= 0 && await app(pg, () => localStorage.getItem('airl.f72.zoneSnap')) === '5', 'the snap choice is a viewer preference in the browser, not in the project');
+  await pg.keyboard.press('Delete');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones.length === 1);
+  ok((await zones())[0].id === 'za', 'Delete removes the focused zone');
+  await pg.click(tid('f72-zone-undo'));
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones.length === 2);
+  ok(true, 'Undo brings the deleted zone back');
+  await pg.context().close();
+}
+
+if (want('G-06')) {
+  console.log('G-06 phase comments (F74 Team)');
+  const sent = [], store = [];
+  let oldServer = false;
+  const pg = await page(1500, 'F74');
+  await pg.route('**/api/orgs/**', async (route) => {
+    const rq = route.request(), u = new URL(rq.url()), json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    if (u.pathname.endsWith('/comments') && rq.method() === 'GET') { const t = u.searchParams.get('target'); return json(200, { comments: store.filter(c => c.target === t) }); }
+    if (u.pathname.endsWith('/comments') && rq.method() === 'POST') {
+      const b = rq.postDataJSON(); sent.push(b);
+      if (oldServer) return json(400, { error: 'The target is schedule, activity:<id> or thread:<id>.' });
+      store.push({ id: store.length + 1, project: b.project, target: b.target, parentId: null, author: 'Enrico', userId: 'u1', body: b.body, mentions: [], at: '2026-01-10T08:30:00Z' }); return json(200, store[store.length - 1]);
+    }
+    if (u.pathname.endsWith('/presence')) return json(200, { present: [] });
+    if (u.pathname.includes('/access-requests')) return json(200, { requests: [] });
+    return json(404, { error: 'not here' });
+  });
+  await app(pg, async () => { const m = await import('/src/projects/auditLog.js'); m.setAuditContext({ org: 4821, user: 'Enrico' }); window.__wsApp.setState(s => ({ editRev: (s.editRev || 0) + 1 })); });
+  await pg.waitForSelector(tid('f74-com-kind'), { timeout: 20000 });
+  const hasPhases = await pg.locator(tid('f74-com-kind') + ' option[value="phase"]').evaluate(o => !o.disabled);
+  ok(hasPhases && await pg.locator(tid('f74-com-nophase')).count() === 0, 'the Comment on list offers "A phase" when the project has a WBS');
+  await pg.selectOption(tid('f74-com-kind'), 'phase');
+  const code = await pg.locator(tid('f74-com-phase')).inputValue();
+  ok(/WBS node: \d+ activities/.test(await pg.locator(tid('f74-com-phase-info')).innerText()), 'the Phase select names the phase and says how many activities it holds (' + code + ')');
+  ok(await pg.locator(tid('f74-com-post')).isDisabled(), 'Post is disabled until there is text');
+  await pg.fill(tid('f74-com-text'), 'Pond sign-off is done');
+  ok(/phase .+, visible to the team/.test(await pg.locator(tid('f74-com-foot')).innerText()) && /21 of 4000 characters/.test(await pg.locator(tid('f74-com-foot')).innerText()), 'the footer says where the post goes and counts characters: ' + (await pg.locator(tid('f74-com-foot')).innerText()));
+  await pg.click(tid('f74-com-post'));
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f74-com-text"]').value === '', null, { timeout: 5000 });
+  ok(sent.length === 1 && sent[0].target === 'phase:' + code, 'the post goes to the target phase:' + code);
+  await pg.waitForSelector(tid('f74-com-1'));
+  // an older server refuses the phase target: a clear sentence, the text stays
+  oldServer = true;
+  await pg.fill(tid('f74-com-text'), 'second note'); await pg.click(tid('f74-com-post'));
+  await pg.waitForFunction(() => /older than the app/.test((document.querySelector('[data-testid="f74-team-msg"]') || {}).innerText || ''), null, { timeout: 5000 });
+  ok(await pg.locator(tid('f74-com-text')).inputValue() === 'second note', 'an older server: the refusal says it does not know phase threads and the text stays in the box');
+  // a project without a WBS: the option is off and the note says why
+  await app(pg, () => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map(x => ({ ...x, wbs: '' })) }, 'test'); });
+  await pg.waitForSelector(tid('f74-com-nophase'), { timeout: 8000 });
+  ok(await pg.locator(tid('f74-com-kind') + ' option[value="phase"]').evaluate(o => o.disabled), 'no WBS: "A phase" is disabled and the note says so');
+  await pg.context().close();
+}
+
+if (want('G-02')) {
+  console.log('G-02 interruption rendering');
+  const pg = await page(1700);
+  await gantt(pg);
+  await app(pg, () => window.__wsApp.setState({ gtOptsOpen: true })); await pg.waitForSelector(tid('gantt-opts-pop')); // the Interruptions control lives in the Gantt options popover
+  const dis = await pg.locator(tid('gt-intr-pieces')).isDisabled(), ttl = await pg.locator(tid('gt-intr')).getAttribute('title');
+  ok(dis && /no activity in this project has stages/.test(ttl || ''), 'no stages and nothing may split: the control is disabled and says why (' + (ttl || '').slice(0, 50) + ')');
+  await app(pg, async () => {
+    const a = window.__wsApp, IN = await import('/src/workspace/logic/interruptions.js');
+    const r = IN.setStages(a.project, 'A12', [{ pct: 40, lag: 2 }, { pct: 35, lag: 1 }, { pct: 25, lag: 0 }]);
+    a.wsCommit(r.project, 'test stages'); a.setState({ selection: 'A12' });
+  });
+  await pg.waitForSelector(tid('gt-intr-bar') + ':not([disabled])', { timeout: 8000 });
+  ok(await pg.locator('[data-intr-for="A12"]').count() === 0 && await pg.locator(tid('gt-intr-bar')).getAttribute('aria-pressed') === 'true', 'One bar is the default and draws nothing extra');
+  await pg.click(tid('gt-intr-pieces'));
+  await pg.waitForSelector('[data-intr="join"][data-intr-for="A12"]', { timeout: 8000 });
+  ok(await pg.locator('[data-intr="join"][data-intr-for="A12"]').count() === 2 && await pg.locator('[data-intr="stage"]').count() === 0 && await pg.locator(tid('gt-intr-table')).count() === 0, 'Pieces: a line across each of the two pauses, no stage pieces, no table');
+  await pg.click(tid('gt-intr-detailed'));
+  await pg.waitForSelector('[data-intr="stage"][data-intr-for="A12"]', { timeout: 8000 });
+  ok(await pg.locator('[data-intr="stage"][data-intr-for="A12"]').count() === 3 && await pg.locator('[data-intr="lag"][data-intr-for="A12"]').count() === 2, 'Detailed: three stage pieces and two lag boxes on the bar');
+  const st2 = pg.locator('[data-intr="stage"][data-intr-for="A12"]').nth(1);
+  await st2.focus();
+  ok(await st2.evaluate(e => document.activeElement === e) && /stage 2 of 3, 35 % of the volume/.test(await st2.getAttribute('aria-label')) && /Lag after this stage: 1\.0 d/.test(await st2.getAttribute('aria-label')), 'a stage piece takes focus and its name gives stage, share and lag: ' + (await st2.getAttribute('aria-label')).slice(0, 60));
+  const lag0 = pg.locator('[data-intr="lag"][data-intr-for="A12"]').first();
+  ok(/lag after stage 1: 2\.0 d/.test(await lag0.getAttribute('aria-label')) && /dashed/.test(await lag0.getAttribute('style')) && /repeating-linear-gradient/.test(await lag0.getAttribute('style')), 'a lag box is named in days, hatched and dashed');
+  const tbl = pg.locator(tid('gt-intr-table'));
+  ok(await tbl.count() === 1 && await tbl.locator('tbody tr').count() === 4 && /Total/.test(await pg.locator(tid('gt-intr-total')).innerText()) && /40/.test(await pg.locator(tid('gt-intr-row-1')).innerText()), 'the stage table of the selected activity: three stages and a total');
+  ok(await app(pg, () => window.__wsApp.state.gantt.interruptions) === 'detailed', 'the choice is a st.gantt key (layouts save it)');
+  // bad stage table: no pattern, a text marker
+  await app(pg, () => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map(x => (x.id === 'A12' ? { ...x, intr: { ...x.intr, stages: [{ pct: 40, lag: 2 }, { pct: 35, lag: 1 }, { pct: 20, lag: 0 }] } } : x)) }, 'test bad'); });
+  await pg.waitForSelector('[data-intr="bad"][data-intr-for="A12"]', { timeout: 8000 });
+  ok(await pg.locator('[data-intr="stage"][data-intr-for="A12"]').count() === 0 && /95 %/.test(await pg.locator('[data-intr="bad"]').first().innerText()) && /95 %, not 100 %/.test(await pg.locator(tid('gt-intr-table-bad')).innerText()), 'stages adding to 95 %: no pieces, a text marker and the table says why');
+  // zoomed out: the pieces merge into one bar with ticks and an "N stages" label
+  await app(pg, () => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map(x => (x.id === 'A12' ? { ...x, intr: { ...x.intr, stages: [{ pct: 40, lag: 2 }, { pct: 35, lag: 1 }, { pct: 25, lag: 0 }] } } : x)) }, 'test ok'); a.setState(s => ({ gantt: { ...s.gantt, zoom: 'year' } })); });
+  await pg.waitForSelector('[data-intr="merged"][data-intr-for="A12"]', { timeout: 8000 });
+  ok(/3 stages/.test(await pg.locator('[data-intr="merged"]').first().innerText()) && await pg.locator('[data-intr="stage"]').count() === 0, 'zoomed out: ticks and "3 stages", no boxes');
+  await pg.context().close();
+}
+
+ok(errors.length === 0, 'no page errors ' + errors.slice(0, 2).join(' | '));
+await browser.close();
+console.log(fails ? fails + ' FAILED' : 'test-gantt-views-ui: all passed');
+process.exit(fails ? 1 : 0);

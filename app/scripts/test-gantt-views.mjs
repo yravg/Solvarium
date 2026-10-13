@@ -1,0 +1,178 @@
+// Gantt views boards G-01..G-06 (solvarium-ui-mock-gantt-views.html): pure logic, no browser. Usage: node scripts/test-gantt-views.mjs
+//   G-01 view chips stay under 1700 px (quick.css)      G-02 interruption drawing model     G-03 legend colours vs Spider
+//   G-04 ACWP pane + readout                            G-05 2D zone editing math           G-06 phase comment counts
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as E from '../src/engine/engine.js';
+import * as IN from '../src/workspace/logic/interruptions.js';
+import { stageCheck, interruptionsAvailable, interruptGeometry, interruptItems, MERGE_PX } from '../src/analysis/gantt/interrupt.js';
+import { PANELS, PANE_H, INTERRUPT_MODES, normalizeSettings } from '../src/analysis/gantt/settings.js';
+import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } from '../src/workspace/logic/zoneEdit.js';
+import { phaseInfo, oldServerRefusal, targetOf } from '../src/workspace/logic/collab.js';
+import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, spiderPresetOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider } from '../src/workspace/logic/ganttPanes.js';
+
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
+const here = dirname(fileURLToPath(import.meta.url)), read = (f) => readFileSync(join(here, '../src', f), 'utf8');
+
+console.log('G-01 view chips');
+{
+  const css = read('workspace/quick/quick.css');
+  ok(!/gantt-mode-tl"\], \.wq-strip \.gt-toolbar\.tool \.seg \[data-testid="gantt-mode-mat"\] \{ display: none/.test(css), 'quick.css no longer hides the Timeline and Materials chips under 1700 px');
+  ok(/max-width: 1699px\) \{ \.wq-strip \[data-testid="gantt-modes"\] button:not\(\.on\) \.lbl \{ display: none/.test(css), 'under 1700 px only the active chip keeps its label');
+  const tab = read('views/GanttTab.jsx');
+  ok(/aria-label=\{mc\.label\} aria-pressed=\{!!mc\.on\} disabled=\{!!mc\.off\}/.test(tab), 'every chip is a named button with aria-pressed; a chip that is off says why in its title');
+}
+
+console.log('G-04 ACWP pane');
+{
+  eq(PANELS.slice(2, 4), ['eva', 'acwp'], 'acwp is a pane kind, listed after EVA');
+  eq(normalizeSettings({ panels: ['acwp', 'eva', 'bogus'] }).panels, ['acwp', 'eva'], 'a layout keeps the acwp pane');
+  ok(PANE_H.acwp > normalizeSettings({}).panelH, 'the pane is taller than the default (three-line readout)');
+  const pv = { name: 'PV', pts: [0, 1, 2, 3, 4, 5].map(t => ({ t, v: t * 100 })) }, ev = { name: 'EV', pts: [0, 1, 2, 3].map(t => ({ t, v: t * 60 })) };
+  const proj = (ext, acts) => ({ dataDate: 3, activities: acts || [], ext });
+  const per = (finish, c) => ({ finish, rows: [{ actualCost: c }] });
+  const eva = { series: [pv, ev], spi: 0.6 };
+  // day 0 = 2024-07-15; period 1 closes on day 2 (200), period 2 on day 3 (+ 100): ACWP at the data date (day 3) = 300
+  const r = acwpPanel(proj({ F34: { archive: [per('2024-07-17', 200), per('2024-07-18', 100)] } }), '2024-07-15', eva);
+  eq(r.series.map(q => q.name), ['AC', 'EV', 'PV'], 'series: ACWP, BCWP (EV), BCWS (PV)');
+  eq(r.series.map(q => q.dash || ''), ['', '6 3', '2 3'], 'ACWP solid, BCWP dashed, BCWS dotted');
+  eq([r.read.ac, r.read.ev, r.read.pv, r.read.cv, r.read.cpi, r.read.over], [300, 180, 300, -120, 0.6, true], 'readout at the data date: CV = EV - AC, CPI = EV / AC, over budget is a flag');
+  const under = acwpPanel(proj({ F34: { archive: [per('2024-07-17', 100)] } }), '2024-07-15', eva);
+  eq([under.read.cv, under.read.cpi, under.read.over], [80, 1.8, false], 'under budget: CV positive, no over-budget flag');
+  // no archive: the actual cost the P6 import read per activity is one point at the data date
+  const imp = acwpPanel(proj({}, [{ id: 'A', actCost: 120 }, { id: 'B', actCost: 30.5 }]), '2024-07-15', eva);
+  ok(imp.series[0].point && imp.series[0].pts.length === 1 && imp.series[0].pts[0].t === 3 && imp.series[0].pts[0].v === 150.5, 'imported actual cost is one point at the data date');
+  eq(acwpPanel(proj({}), '2024-07-15', eva).note, 'no actual cost', 'no actual cost at all: a note, no series');
+  eq(acwpPanel(proj({}), '2024-07-15', { note: 'cost not set up (F42)' }).note, 'cost not set up (F42)', 'no cost plan: the EVA note is passed on');
+  eq(acwpPanel(proj({ F34: { archive: 'x' } }), '2024-07-15', eva).note, 'no actual cost', 'a malformed archive draws nothing and does not throw');
+  const noEv = acwpPanel(proj({ F34: { archive: [per('2024-07-17', 200)] } }), '2024-07-15', { series: [pv] });
+  eq([noEv.read.ev, noEv.read.cv, noEv.read.cpi], [null, null, null], 'no progress yet: CV and CPI are unknown, not zero');
+  const g = read('state/ganttView.js'), v = read('views/GanttTab.jsx');
+  ok(/acwp: \(\) => acwpPanel/.test(g) && /gantt-panel-readout/.test(v) && /strokeDasharray=\{q\.dash/.test(v), 'the Gantt draws the pane, the readout and the dash styles');
+}
+
+console.log('G-03 legend colours vs Spider');
+{
+  const sp0 = spiderPresetOf({});
+  eq(PALETTE_KEYS.filter(k => sp0[k]), ['hammock'], 'only the hammock Spider hex (#B08CD8) is known; the other seven are not captured (not invented)');
+  eq(compareHex(PALETTE_DEFAULT.hammock, sp0.hammock), 'match', 'hammock default matches Spider');
+  eq([compareHex('#aabbcc', '#AABBCC'), compareHex('#aabbcc', '#112233'), compareHex('#aabbcc', '')], ['match', 'differs', 'none'], 'compare is case-blind: match | differs | none');
+  const sp = spiderPresetOf({ F07: { spiderPreset: { normal: '#112233', critical: 'bad', root: '#abcdef' } } });
+  eq([sp.normal, sp.critical, sp.root], ['#112233', '', '#ABCDEF'], 'typed hex validated (bad ignored) and upper-cased');
+  eq(Object.values(paletteLayers({})), PALETTE_KEYS.map(() => 'default'), 'no project colours: every element is on the default layer');
+  eq(paletteLayers({ F07: { palette: { critical: '#000000' } } }).critical, 'project', 'a project colour wins its layer');
+  ok(!canApplySpider(sp0) && spiderKnown(sp0) === 1, 'Apply is blocked until all eight Spider hex are captured');
+  const full = Object.fromEntries(PALETTE_KEYS.map((k, i) => [k, '#0' + (i + 1) + '0A0B']));
+  ok(canApplySpider(full), 'all eight captured: Apply allowed');
+  eq(applySpider(null, sp0), null, 'applySpider returns null when a value is missing (nothing written)');
+  const f = applySpider({ spiderPreset: full, keep: 1 }, full);
+  eq([Object.keys(f.palette).length, f.keep, f.palette.normal], [8, 1, '#010A0B'], 'applySpider writes all eight colours and keeps the rest of the F07 record');
+  ok(paperContrast('#FBF7EE') < LOW_CONTRAST && paperContrast('#14332C') > 10, 'contrast on the paper: paper on paper is low, the dark phase bar is high');
+  ok(PALETTE_KEYS.filter(k => paperContrast(PALETTE_DEFAULT[k]) < LOW_CONTRAST).length >= 1, 'at least one default colour is flagged low (baseline sand), so the badge has a real case');
+  const w = read('workspace/windows/F07Window.jsx');
+  ok(/f07-spider-apply/.test(w) && /f07-cmp-/.test(w) && /f07-low-/.test(w), 'F07 window carries Spider hex, Compare badge, low badge and Apply');
+}
+
+console.log('G-05 2D zone editing');
+{
+  const R = { x: 20, y: 30, w: 30, h: 20 };
+  eq(moveRect(R, 10.04, -5.04).rect, { x: 30, y: 25, w: 30, h: 20 }, 'move: Off keeps one decimal');
+  eq(moveRect(R, 3, 3, 5).rect, { x: 25, y: 35, w: 30, h: 20 }, 'move: 5 % snap puts the corner on the grid');
+  eq(moveRect(R, 500, 500).rect, { x: 70, y: 80, w: 30, h: 20 }, 'move never leaves the plan (X + W and Y + H stay within 100)');
+  eq(moveRect(R, -500, -500).rect, { x: 0, y: 0, w: 30, h: 20 }, 'move clamps at the top-left corner');
+  eq(resizeRect(R, 'se', 10, 5).rect, { x: 20, y: 30, w: 40, h: 25 }, 'se handle grows width and height, the opposite corner stays');
+  eq(resizeRect(R, 'nw', -10, -10).rect, { x: 10, y: 20, w: 40, h: 30 }, 'nw handle moves the top-left corner, the opposite stays');
+  eq(resizeRect(R, 'e', 10, 99).rect, { x: 20, y: 30, w: 40, h: 20 }, 'an edge handle changes one dimension only');
+  const small = resizeRect(R, 'e', -100, 0);
+  eq([small.rect.w, small.rect.x], [ZONE_MIN, 20], 'dragging an edge past the opposite one keeps 2 % and never flips');
+  eq(resizeRect(R, 'w', 5, 0, 5).rect, { x: 25, y: 30, w: 25, h: 20 }, 'resize snaps the moved edge, the other stays put');
+  const f = fitRect({ x: 10, y: 10, w: 0.5, h: 10 });
+  eq([f.rect.w, f.note], [2, 'min'], 'typed width under 2 is kept at 2 with a note');
+  eq([fitRect({ x: 95, y: 0, w: 10, h: 10 }).rect.x, fitRect({ x: 95, y: 0, w: 10, h: 10 }).note], [90, 'edge'], 'a zone typed past the right edge is pulled back inside, with a note');
+  eq(fitRect({ x: NaN, y: 0, w: 10, h: 10 }).rect.x, 0, 'a non-number never reaches the saved zone');
+  eq([snapTo(12.34, 0), snapTo(12.4, 1), snapTo(12.4, 5)], [12.3, 12, 10], 'snap: Off keeps one decimal, 1 %, 5 %');
+  eq(nudgeRect(R, 'ArrowRight', {}).rect.x, 21, 'arrow moves one step (1 % when snap is Off)');
+  eq(nudgeRect(R, 'ArrowRight', { shift: true }).rect.x, 25, 'Shift = 5 steps');
+  eq(nudgeRect(R, 'ArrowDown', {}, 5).rect.y, 35, 'with 5 % snap one step is 5 %');
+  eq([nudgeRect(R, 'ArrowRight', { alt: true }).rect.w, nudgeRect(R, 'ArrowDown', { alt: true }).rect.h], [31, 21], 'Alt + arrows resize (right / down grow)');
+  eq(nudgeRect(R, 'a', {}), null, 'any other key is ignored');
+  const Z = [{ id: 'z1', name: 'One', rect: { x: 0, y: 0, w: 50, h: 50 } }, { id: 'z2', name: 'Two', rect: { x: 40, y: 40, w: 20, h: 20 } }, { id: 'z3', name: 'Three', rect: { x: 70, y: 70, w: 5, h: 5 } }];
+  eq(overlaps(Z, 'z2'), [{ id: 'z1', name: 'One', pct: 25 }], 'overlap is listed with the shared area as % of the edited zone; a touching or distant zone is not');
+  eq(overlaps(Z, 'nope'), [], 'unknown zone: no overlaps');
+  const w = read('workspace/windows/F72Window.jsx');
+  ok(/f72-select/.test(w) && /f72-handle-/.test(w) && /f72-zone-undo/.test(w) && /f72-snap/.test(w) && /onZoneKey/.test(w), 'F72 2D tab carries the Select and edit tool, handles, snap, undo and keyboard');
+  ok(/const editOk = !viewer && !!plan/.test(w) && /\{editOk && !draw && sz/.test(w), 'a viewer, or a project without a calculated plan, gets no handles and read-only X / Y / W / H');
+}
+
+console.log('G-02 interruption rendering');
+{
+  eq(INTERRUPT_MODES, ['bar', 'pieces', 'detailed'], 'three modes');
+  eq(normalizeSettings({}).interruptions, 'bar', 'the default is One bar: the AIRL look is unchanged');
+  eq(normalizeSettings({ interruptions: 'pieces' }).interruptions, 'pieces', 'a layout keeps Pieces');
+  eq(normalizeSettings({ interruptions: 'wild' }).interruptions, 'bar', 'an unknown mode falls back to One bar');
+  const p0 = E.buildConstruction();
+  eq(interruptionsAvailable(p0), { ok: false, reason: 'none' }, 'no stages and nothing may split: the control is off with a reason');
+  const split = { ...p0, activities: p0.activities.map(a => (a.id === 'A12' ? { ...a, intr: { split: true } } : a)) };
+  eq(interruptionsAvailable(split), { ok: false, reason: 'option' }, 'may split but the project option is off: the control says so');
+  eq(interruptionsAvailable(IN.setOptions(split, { mode: 'allow' }).project), { ok: true, reason: null }, 'the option on: the control is live');
+  const p = IN.setStages(p0, 'A12', [{ pct: 40, lag: 2 }, { pct: 35, lag: 1 }, { pct: 25, lag: 0 }]).project, A12 = p.activities.find(a => a.id === 'A12');
+  ok(interruptionsAvailable(p).ok && stageCheck(A12).ok && stageCheck(p0.activities[0]) === null, 'stages make the control live; an activity without stages has no check');
+  const c = E.solveCPM(p), dd = { S: c.S, F: c.F, kind: 'cpm' }, ppd = 20, g = interruptGeometry(p, A12, dd, E, ppd);
+  eq(g.stages.map(x => x.pct), [40, 35, 25], 'three stage pieces, in order');
+  ok(g.stages[0].s === c.S.A12 && g.stages.every((x, i, a) => x.f > x.s && (!i || x.s >= a[i - 1].f)), 'the pieces start at the activity and do not overlap');
+  eq(g.lags.map(x => x.days), [2, 1], 'one lag box per stage lag (days from the table)');
+  ok(g.lags.every((l, i) => l.x0 === g.stages[i].f && l.x1 === g.stages[i + 1].s), 'a lag box fills exactly the gap between two pieces');
+  eq(g.pauses, [], 'no levelling pause on a plain CPM run');
+  ok(!g.bad && !g.merged, 'valid stages at 20 px a day are not merged');
+  ok(g.stages[0].workD > 0 && Math.abs(g.stages.reduce((t, x) => t + x.workD, 0) - (A12.intr.workDur)) < 1e-6, 'work days of the stages add up to the activity work');
+  const tr = (k, v) => k + (v ? ' ' + JSON.stringify(v) : ''), o = { mode: 'detailed', ppd, yPad: 4, barH: 14, color: '#1F7A5C', id: 'A12', date: d => 'd' + d, t: tr };
+  const det = interruptItems(g, o), kinds = (it) => it.map(x => x.kind);
+  eq(det.length, 7, 'Detailed: 3 stage pieces, 2 lag boxes and 2 joining lines, nothing else');
+  const pcs = interruptItems(g, { ...o, mode: 'pieces' });
+  eq(kinds(pcs), ['join', 'join'], 'Pieces: only the thin line across every pause');
+  ok(det.filter(x => x.kind === 'stage').every(x => x.focus && /"k":\d,"n":3,"pct":\d+/.test(x.title)), 'every stage piece is focusable and its tooltip carries the stage, the count and the share');
+  ok(det.filter(x => x.kind === 'lag').every(x => /"d":"\d/.test(x.title) && /dashed/.test(x.style) && /repeating-linear-gradient/.test(x.style)) && /^\d\.\d d$/.test(det.find(x => x.kind === 'lag').text), 'a lag box is hatched with a dashed edge and named in days (label when wide, tooltip always): not colour only');
+  const last = det.filter(x => x.kind === 'stage')[2];
+  ok(/intr_stage_tip_last/.test(last.title), 'the last stage has no lag sentence');
+  // zoomed out: the gaps are under MERGE_PX pixels, the pieces merge into one bar with ticks and a label
+  const far = interruptGeometry(p, A12, dd, E, 0.4), mer = interruptItems(far, { ...o, ppd: 0.4 });
+  ok(far.merged && MERGE_PX === 3, 'a gap under 3 px merges the pieces');
+  eq(kinds(mer).sort(), ['merged', 'tick', 'tick'], 'merged: thin ticks and an "N stages" label, no boxes');
+  ok(/"n":3/.test(mer.find(x => x.kind === 'merged').text), 'the label counts the stages');
+  eq(kinds(interruptItems(far, { ...o, ppd: 0.4, mode: 'pieces' })), ['tick', 'tick'], 'Pieces zoomed out: ticks only');
+  // stages that do not add up: no pattern, a text marker (imported data can be wrong)
+  const badP = { ...p, activities: p.activities.map(a => (a.id === 'A12' ? { ...a, intr: { ...a.intr, stages: [{ pct: 40, lag: 2 }, { pct: 35, lag: 1 }, { pct: 20, lag: 0 }] } } : a)) };
+  const bg = interruptGeometry(badP, badP.activities.find(a => a.id === 'A12'), dd, E, ppd);
+  eq(stageCheck(badP.activities.find(a => a.id === 'A12')), { n: 3, sum: 95, ok: false }, 'stages that add to 95 % fail the check');
+  eq([bg.stages.length, bg.lags.length, bg.bad], [0, 0, { n: 3, sum: 95 }], 'no pieces and no lag boxes for a bad table');
+  const bi = interruptItems(bg, o);
+  ok(bi.length === 1 && bi[0].kind === 'bad' && /sum/.test(bi[0].text) && /intr_bad_title/.test(bi[0].title), 'the marker has text and a tooltip, not only colour');
+  eq(stageCheck({ intr: { stages: [{ pct: 100, lag: 0 }] } }).ok, false, 'one stage is not a pattern (the importer needs two)');
+  // levelling pauses of the AIRL run are labelled as pauses and joined with a dotted line
+  const air = { ...dd, kind: 'airl', res: { pieces: { A12: [[c.S.A12, c.S.A12 + 2], [c.S.A12 + 4, c.F.A12]] } } };
+  const ag = interruptGeometry(p0, p0.activities.find(a => a.id === 'A12'), air, E, ppd);
+  eq(ag.pauses, [{ x0: c.S.A12 + 2, x1: c.S.A12 + 4 }], 'a split activity reports its pause');
+  const ai = interruptItems(ag, o);
+  ok(ai.some(x => x.kind === 'pause' && /pause/.test(x.text)) && ai.some(x => x.kind === 'join' && /dotted/.test(x.style)), 'Detailed: the pause is labelled and joined with a dotted line');
+  ok(interruptGeometry(p0, p0.activities[0], dd, E, ppd) === null, 'an ordinary activity has nothing to draw');
+  const src = read('state/ganttView.js'), tab = read('views/GanttTab.jsx');
+  ok(/gs\.interruptions !== 'bar'/.test(src) && /ig && ig\.bad/.test(src), 'ganttView draws extras only outside One bar');
+  ok(/data-testid="gt-intr"/.test(tab) && /aria-pressed=\{c\.on/.test(tab) && /disabled=\{v\.gtIntr\.off\}/.test(tab), 'the control is a group of pressed buttons, disabled with a reason');
+}
+
+console.log('G-06 phase comments');
+{
+  eq(phaseInfo({ all: ['drl', 'drc', 'pnd', 'trn'] }), { n: 4, ids: 'drl, drc, pnd, trn' }, 'a phase names its activities');
+  eq(phaseInfo({ all: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }), { n: 7, ids: 'a, b, c, d, e, f, ...' }, 'a long phase lists the first six and says there are more');
+  eq(phaseInfo(undefined), null, 'no phase, no line');
+  eq(targetOf('phase', 'DRN'), 'phase:DRN', 'the thread of a phase is the target phase:<WBS code>');
+  ok(oldServerRefusal('phase', 400, 'The target is schedule, activity:<id> or thread:<id>.'), 'an older server refusal of a phase target is recognised');
+  ok(!oldServerRefusal('phase', 400, 'The target is schedule, activity:<id>, phase:<code> or thread:<id>.') && !oldServerRefusal('activity', 400, 'The target is schedule, activity:<id> or thread:<id>.') && !oldServerRefusal('phase', 500, 'The target is x'), 'a current server, another target kind or another status is a plain error');
+  const w = read('workspace/windows/F74Team.jsx');
+  ok(/disabled=\{k === 'phase' && !phases\.length\}/.test(w) && /f74-com-foot/.test(w) && /oldServerRefusal/.test(w), 'Team: phase option off without a WBS, footer, older-server sentence');
+}
+
+console.log(n + ' checks');

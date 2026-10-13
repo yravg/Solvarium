@@ -10,7 +10,7 @@ import { auditOrg, auditUser } from '../../projects/auditLog.js';
 import { useRole } from '../../projects/role.js';
 import * as AC from '../logic/access.js';
 import { mainTree } from '../logic/structures.js';
-import { orgRequest, collabClient, targetOf, threads, liveChannel, savedByOther } from '../logic/collab.js';
+import { orgRequest, collabClient, targetOf, threads, liveChannel, savedByOther, phaseInfo, oldServerRefusal } from '../logic/collab.js';
 import { Chip, Btn, Sec, Row, Lab, Check } from './c11kit.jsx';
 addStrings(strings);
 
@@ -117,7 +117,11 @@ export function Team({ api, client: given, org = auditOrg() }) {
 
   const decide = async (q, approve) => { if (said(await client.decide(q.id, approve, grant[q.id] || q.role), p('decided', { e: q.email, s: p(approve ? 'approve' : 'refuse') }))) loadReqs(); };
   const ask = async () => { if (said(await client.ask(askOrg.trim(), askRole, askNote), p('ask_sent'))) setAskNote(''); };
-  const post = async () => { if (said(await client.post({ project: schedule, target, body: text, parentId: parent ? parent.id : undefined }), p('post'))) { setText(''); setParent(null); loadComments(); } };
+  const post = async () => {
+    const r = await client.post({ project: schedule, target, body: text, parentId: parent ? parent.id : undefined });
+    if (!r.ok && oldServerRefusal(kind, r.status, r.error)) { setMsg({ ok: false, text: p('phase_old_server') }); return; } // the text stays in the box
+    if (said(r, p('post'))) { setText(''); setParent(null); loadComments(); }
+  };
   const remove = async (id) => { if (said(await client.removeComment(id), p('delete'))) loadComments(); };
   const line = (cm, reply) => (
     <div key={cm.id} style={{ marginLeft: reply ? 20 : 0 }} data-testid={'f74-com-' + cm.id}><b>{cm.author}</b> <span className="c11-note">{when(cm.at)}{cm.mentions.length ? ' · ' + p('mentions', { n: cm.mentions.length }) : ''}</span>
@@ -154,15 +158,18 @@ export function Team({ api, client: given, org = auditOrg() }) {
 
       {org != null ? (
         <Sec title={p('com')} testid="f74-comments">
-          <Row><Lab label={p('on')}><select value={kind} onChange={e => { setKind(e.target.value); setParent(null); }} data-testid="f74-com-kind">{['schedule', 'activity', 'phase', 'thread'].map(k => <option key={k} value={k}>{p('on_' + k)}</option>)}</select></Lab>
+          <Row><Lab label={p('on')}><select value={kind} onChange={e => { setKind(e.target.value); setParent(null); }} data-testid="f74-com-kind">{['schedule', 'activity', 'phase', 'thread'].map(k => <option key={k} value={k} disabled={k === 'phase' && !phases.length}>{p('on_' + k)}{k === 'phase' && !phases.length ? ' ' + p('phase_off') : ''}</option>)}</select></Lab>
             {kind === 'activity' ? <Lab label={p('activity')}><select value={ref || ''} onChange={e => { setActId(e.target.value); setParent(null); }} data-testid="f74-com-act">{acts.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</select></Lab> : null}
             {kind === 'phase' ? <Lab label={p('phase')}><select value={ref || ''} onChange={e => { setPhaseId(e.target.value); setParent(null); }} data-testid="f74-com-phase">{phases.map(x => <option key={x.code} value={x.code}>{x.code} {x.name}</option>)}</select></Lab> : null}
             {kind === 'thread' ? (chats.length ? <Lab label={p('thread')}><select value={ref || ''} onChange={e => { setChatId(e.target.value); setParent(null); }} data-testid="f74-com-chat">{chats.map(s => <option key={s.id} value={s.id}>{s.title || s.id}</option>)}</select></Lab> : <span className="c11-note" data-testid="f74-com-nochat">{p('no_threads')}</span>) : null}</Row>
+          {!phases.length ? <div className="c11-note" data-testid="f74-com-nophase">{p('phase_none')}</div> : null}
+          {kind === 'phase' && ref && phases.some(x => x.code === ref) ? <div className="c11-note" data-testid="f74-com-phase-info">{p('phase_is', phaseInfo(phases.find(x => x.code === ref)))}</div> : null}
           {threads(rows).map(cm => <div key={cm.id} className="c11-kpi" style={{ margin: '6px 0' }}>{line(cm, false)}{cm.replies.map(r => line(r, true))}</div>)}
           {target && !rows.length ? <div className="c11-note" data-testid="f74-com-none">{p('com_empty')}</div> : null}
           {parent ? <Row><Chip kind="info" testid="f74-com-parent">{p('replying', { a: parent.author })}</Chip><Btn onClick={() => setParent(null)}>{p('cancel')}</Btn></Row> : null}
           <Row><Lab label={p('com_text')}><textarea value={text} rows={2} maxLength={4000} onChange={e => setText(e.target.value)} style={{ width: 420 }} data-testid="f74-com-text" /></Lab>
             <Btn kind="primary" onClick={post} disabled={!target || !text.trim()} testid="f74-com-post">{p('post')}</Btn></Row>
+          <div className="c11-note" data-testid="f74-com-foot">{target ? p('post_to', { t: target.replace(':', ' ') }) + ' ' : ''}{p('chars', { n: text.length, max: 4000 })}</div>
         </Sec>) : null}
     </>
   );
