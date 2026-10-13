@@ -13,7 +13,7 @@ import { useT, Chip, Btn, Sec, Check, Kpi, Findings, DropZone, download } from '
 
 const KIND_CHIP = { XER: 'good', P6XML: 'good', MSPXML: 'info', SPJ: 'warn', JSONT: 'warn', XLSX: 'info', TSV: 'warn', SM: 'na' };
 
-export default function F16Window({ api }) {
+export default function F16Window({ api, props }) {
   const t = useT(api), app = api.app;
   const [files, setFiles] = React.useState(null);
   const [opts, setOpts] = React.useState({});
@@ -24,7 +24,8 @@ export default function F16Window({ api }) {
   const [saved, setSaved] = React.useState(false);
   const [open, setOpen] = React.useState({});
   const [ack, setAck] = React.useState(false);
-  const [textOpen, setTextOpen] = React.useState(false); // I-03: the Import from text dialog
+  const [textOpen, setTextOpen] = React.useState(!!(props && props.textOpen)); // I-03: the Import from text dialog (F4 opens this window with textOpen)
+  React.useEffect(() => { if (props && props.textOpen) setTextOpen(true); }, [props]);
   const [msp, setMsp] = React.useState(MSP_DEFAULTS); // I-04: match key, UID field and WBS code of an MS Project file
   const [asProject, setAsProject] = React.useState(false);
   const [showAll, setShowAll] = React.useState(false);

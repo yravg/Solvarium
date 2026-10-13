@@ -43,7 +43,7 @@ export default function F13Text({ api }) {
         <label className="c7-lab">{T('a4_sep')}
           <select value={sep} onChange={e => setSep(e.target.value)} data-testid="f13t-sep">{SEPS.map(s => <option key={s} value={s}>{T('a4_sep_' + s)}</option>)}</select>
         </label>
-        <label className="c7-lab"><input type="checkbox" checked={header} onChange={e => setHeader(e.target.checked)} data-testid="f13t-header" /> {T('a4_header')}</label>
+        <label className="c7-chk"><input type="checkbox" checked={header} onChange={e => setHeader(e.target.checked)} data-testid="f13t-header" /> {T('a4_header')}</label>
       </div>
       <div className="c7-note">{T('a4_note')}</div>
       {res && !res.tooMany && !busy ? (
