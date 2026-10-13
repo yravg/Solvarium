@@ -77,6 +77,7 @@ if (want('F06')) {
   // the Gantt table offers the same reserve columns on this day grid project
   await pg.evaluate(() => { window.__wsApp.setState({ tab: 'gantt' }); document.querySelector('[data-ws-harness]').style.display = 'none'; });
   await pg.waitForSelector('[data-testid="gantt-scroll"]');
+  await pg.evaluate(() => window.__wsApp.setState({ gtOptsOpen: true })); await pg.waitForSelector('[data-testid="gantt-opts-pop"]'); // the column chooser lives in the Gantt options popover
   ok(await pg.locator('[data-testid="gt-cols-open"]').count() === 1, 'F06: the Gantt column chooser is offered on a project without a Spider source');
   ok(await pg.locator('[data-testid="gt-cell-ff"]').count() === 0, 'F06: ... and adds nothing until a column is chosen');
   await pg.click('[data-testid="gt-cols-open"]');
@@ -105,6 +106,7 @@ if (want('F06')) {
   ok(/^7d \/ 7d$|^[−0-9]+d \/ [−0-9]+d$/.test((await txt(pg, '[data-testid="gt-row-A11"] [data-testid="gt-cell-neg"]')).trim()), 'F06: the Negative float column shows signed start / finish float');
   const cell = async (r, k) => (await txt(pg, '[data-testid="gt-row-' + r + '"] [data-testid="gt-cell-' + k + '"]')).trim();
   ok(await cell('A11', 'ff') === '7d', 'F06: the unit chosen in the window (days) carries to the Gantt: A11 free float 7 d');
+  await pg.evaluate(() => window.__wsApp.setState({ gtOptsOpen: true })); await pg.waitForSelector('[data-testid="gantt-opts-pop"]'); // Escape above closed it
   await pg.click('[data-testid="gt-unit-h"]');
   await pg.waitForFunction(() => document.querySelector('[data-testid="gt-row-A11"] [data-testid="gt-cell-ff"]').textContent.trim() === '56h');
   ok(await cell('A11', 'sup') === '80h', 'F06: Gantt free float of A11 = 56 h (7 wd), super reserve 80 h (10 wd)');
@@ -200,7 +202,7 @@ if (want('F07')) {
   await pg.evaluate(() => window.__wsApp.gtSet('asgRows', false));
   // vertical cursor
   const box = await pg.locator('[data-testid="gantt-scroll"]').boundingBox();
-  await pg.mouse.move(box.x + 640, box.y + 160);
+  await pg.mouse.move(box.x + Math.min(640, box.width - 40), box.y + 160); // the docked Navigator / Properties / Agent panes narrow the canvas under 640 px: stay inside it
   await pg.waitForFunction(() => /\d\d-[A-Za-z]{3}-\d\d/.test(document.querySelector('[data-testid="gantt-cursor-tag"]').textContent));
   ok(await pg.locator('[data-testid="gantt-cursor"]').evaluate(e => e.style.display === 'block'), 'F07: the vertical cursor line is drawn over the chart');
   ok(/cursor \d\d-/.test(await txt(pg, '[data-testid="gantt-status"]')), 'F07: the date read-out is in the status line');
@@ -286,6 +288,9 @@ if (want('F22')) {
     await pg.waitForSelector('[data-testid="gantt-tip"]');
     ok(/Ground slab A/.test(await txt(pg, '[data-testid="gantt-tip"]')), 'F22: the tooltip opens from the keyboard when a bar has focus');
     await pg.evaluate(() => document.activeElement.blur());
+    // focusing A12 scrolled the canvas right, which parks A9 under the sticky table columns: scroll back, take the A9 position again
+    await pg.evaluate(() => { document.querySelector('[data-testid="gantt-scroll"]').scrollLeft = 0; });
+    Object.assign(c, await center(pg, '[data-testid="gt-bar-A9"]'));
 
     // bar drag: +3 days -> a NET, ghost, tip text, one undo step "Drag A9"
     const ppd = 10, expect = planMove(proj, cpm0, 'A9', 3);
@@ -325,7 +330,7 @@ if (want('F22')) {
     await pg.evaluate(() => window.__wsApp.setState({ selection: null }));
 
     // Alt-drag of the right end: duration in whole working days
-    const bb = await pg.locator('[data-testid="gt-bar-A12"]').boundingBox();
+    const bb = (await center(pg, '[data-testid="gt-bar-A12"]')).b; // scrolled into the canvas: the right-hand panes cover the far end of the chart
     const f12 = cpm0.F.A12, endDay = f12 - 2, planD = planDuration(proj, cpm0, 'A12', endDay);
     await pg.keyboard.down('Alt');
     await pg.mouse.move(bb.x + bb.width - 3, bb.y + bb.height / 2);
@@ -346,6 +351,7 @@ if (want('F22')) {
   {
     const s = await open('F22', { w: 1900, h: 1000 }); const { pg } = s;
     await toGantt(pg);
+    await pg.evaluate(() => window.__wsApp.gtSet('ppd', 3)); // both link ends must show at once: the docked panes leave the canvas under 500 px
     const h = await center(pg, '[data-link-handle="A18"]');
     const t = await center(pg, '[data-testid="gt-bar-A21"]');
     await pg.mouse.move(h.x, h.y); await pg.mouse.down(); await pg.mouse.move(t.x, t.y, { steps: 8 });
@@ -433,6 +439,7 @@ if (want('F22')) {
     await pg.hover('[data-testid="gt-menu-linkFrom"]');
     await pg.click('[data-testid="gt-menu-linkFromSS"]');
     await pg.waitForSelector('[data-testid="gantt-armed"]');
+    await pg.evaluate(() => window.__wsApp.gtSet('ppd', 3)); // the target bar must sit inside the canvas, not under the docked panes
     const t = await center(pg, '[data-testid="gt-bar-A20"]');
     await pg.mouse.click(t.x, t.y);
     await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A20').preds.some(l => l.id === 'A9' && l.type === 'SS'));
@@ -460,6 +467,7 @@ if (want('F22')) {
     ok(await pg.evaluate(() => window.__wsApp.opened.filter(o => o[0] === 'F01' && o[1].id === 'A9').length >= 2), 'F22: Enter on a focused bar opens Properties');
     // column header menu
     await pg.mouse.click(0, 0);
+    await pg.evaluate(() => window.__wsApp.setState({ gtOptsOpen: true })); await pg.waitForSelector('[data-testid="gantt-opts-pop"]'); // the column chooser lives in the Gantt options popover
     await pg.click('[data-testid="gt-cols-open"]');
     await pg.click('[data-testid="gt-col-ff"] input');
     await pg.click('[data-testid="gt-cols-open"]'); // the chooser is a toggle: close it again
@@ -475,8 +483,8 @@ if (want('F22')) {
     ok(true, 'F22: Hide column removes the column');
     await pg.evaluate(() => window.__wsApp.gtSet('sortKey', null));
     // chart-area menu: reports -> windows, colour -> preset
-    await pg.locator('[data-testid="gt-row-A3"]').scrollIntoViewIfNeeded();
-    const area = await pg.locator('[data-testid="gt-row-A3"]').evaluate(e => { const r = e.parentElement.children[1].getBoundingClientRect(); return { x: r.left + 480, y: r.top + r.height / 2 }; });
+    await pg.evaluate(() => { document.querySelector('[data-testid="gantt-scroll"]').scrollTop = 0; }); // a row scrolled to the edge sits under the sticky time scale
+    const area = await pg.locator('[data-testid="gt-row-A3"]').evaluate(e => { const r = e.parentElement.children[1].getBoundingClientRect(); return { x: e.closest('[data-testid="gantt-scroll"]').getBoundingClientRect().right - 20, y: r.top + r.height / 2 }; }); // inside the canvas: the docked panes cut it short
     await pg.mouse.click(area.x, area.y, { button: 'right' });
     await pg.waitForSelector('[data-testid="gt-menu-area"]');
     await pg.hover('[data-testid="gt-menu-reports"]');
@@ -550,7 +558,7 @@ if (want('F22')) {
     ok(true, 'F22: Ctrl+D on the focused bar A10 fills the duration of the row above');
     await pg.evaluate(() => window.__wsApp.undo());
     // area menu: New phase, Payment schedule, Add to Performance Input, Exclude, Enclose
-    const area = async () => { const a = await pg.locator('[data-testid="gt-row-A3"]').evaluate(e => { const r = e.parentElement.children[1].getBoundingClientRect(); return { x: r.left + 480, y: r.top + r.height / 2 }; }); await pg.mouse.click(a.x, a.y, { button: 'right' }); await pg.waitForSelector('[data-testid="gt-menu-area"]'); };
+    const area = async () => { await pg.evaluate(() => { document.querySelector('[data-testid="gantt-scroll"]').scrollTop = 0; }); const a = await pg.locator('[data-testid="gt-row-A3"]').evaluate(e => { const r = e.parentElement.children[1].getBoundingClientRect(); return { x: e.closest('[data-testid="gantt-scroll"]').getBoundingClientRect().right - 20, y: r.top + r.height / 2 }; }); await pg.mouse.click(a.x, a.y, { button: 'right' }); await pg.waitForSelector('[data-testid="gt-menu-area"]'); };
     await area();
     for (const i of ['addPerf', 'newPhase', 'exclude', 'enclose', 'payment', 'copy', 'cut', 'paste']) ok(await pg.locator('[data-testid="gt-menu-' + i + '"]').count() === 1, 'F22: the Gantt-area menu has ' + i);
     await pg.click('[data-testid="gt-menu-payment"]');
@@ -715,6 +723,7 @@ if (want('F39')) {
   {
     const s = await open('F39', { w: 1900, h: 1000 }); const { pg } = s;
     await toGantt(pg);
+    await pg.evaluate(() => window.__wsApp.setState({ gtOptsOpen: true })); await pg.waitForSelector('[data-testid="gantt-zoom-slider"]'); // the zoom slider lives in the Gantt options popover
     const info = () => pg.evaluate(() => { const sc = document.querySelector('[data-testid="gantt-scroll"]'); const r = sc.getBoundingClientRect(); const ppd = parseFloat(document.querySelector('[data-testid="gantt-zoom-slider"]').title); return { ppd, left: sc.scrollLeft, r: { x: r.left, y: r.top, w: r.width, h: r.height }, tableW: parseFloat(document.querySelector('[data-gt-table]').style.width) }; });
     const b = await info();
     const px = b.r.x + b.tableW + 300, py = b.r.y + 200;
@@ -737,6 +746,8 @@ if (want('F39')) {
 
     // playback scrub and rate
     await pg.evaluate(() => window.__wsApp.gtSet('ppd', 8));
+    await pg.keyboard.press('Escape');
+    if (!(await pg.locator('[data-testid="gantt-playbar"]').count())) await pg.click('[data-testid="gantt-play-strip"]'); // the playback bar sits behind the Playback strip button
     await pg.waitForSelector('[data-testid="gantt-play-scrub"]');
     const t1 = await pg.evaluate(() => +document.querySelector('[data-testid="gantt-play-scrub"]').max);
     ok(t1 === 129, 'F39: the scrub slider runs to the finish (day 129)');
@@ -1000,7 +1011,8 @@ if (want('F53')) {
   ok(true, 'F53: clicking the Finish cell of A6 explains its finish');
   await shot(pg, 'F53-gantt');
   // bar end click
-  await pg.evaluate(() => window.__wsApp.gtSet('whyCol', false)); // the extra column would leave little chart width
+  await pg.evaluate(() => { window.__wsApp.gtSet('whyCol', false); }); // the extra column would leave little chart width
+  await pg.setViewportSize({ width: 2600, height: 1000 }); // the docked panes and the side panel leave the canvas no chart area at 1800 px
   await pg.evaluate(() => { const sc = document.querySelector('[data-testid="gantt-scroll"]'), b = document.querySelector('[data-testid="gt-bar-A8"]'); const t = document.querySelector('[data-gt-table]'); sc.scrollLeft += b.getBoundingClientRect().left - (t ? t.getBoundingClientRect().right : 600) - 60; }); // clear of the sticky table
   await pg.waitForTimeout(150);
   const bb = await pg.locator('[data-testid="gt-bar-A8"]').boundingBox();
