@@ -785,6 +785,15 @@ export const CATALOG = [
   "cluster": "uia"
  },
  {
+  "id": "F97",
+  "name": "Licence and activation: paste or open an offline licence key, see the verdict, activate the edition on this device",
+  "short": "Licence",
+  "category": "workspace",
+  "tier": 3,
+  "stories": 2,
+  "cluster": "ui-e"
+ },
+ {
   "id": "F99",
   "name": "General Report: the spend report builder, controls to script lines, preview and export",
   "short": "General Report",
