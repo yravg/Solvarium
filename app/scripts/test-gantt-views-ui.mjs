@@ -186,6 +186,45 @@ if (want('G-06')) {
   await pg.context().close();
 }
 
+if (want('G-02')) {
+  console.log('G-02 interruption rendering');
+  const pg = await page(1700);
+  await gantt(pg);
+  await app(pg, () => window.__wsApp.setState({ gtOptsOpen: true })); await pg.waitForSelector(tid('gantt-opts-pop')); // the Interruptions control lives in the Gantt options popover
+  const dis = await pg.locator(tid('gt-intr-pieces')).isDisabled(), ttl = await pg.locator(tid('gt-intr')).getAttribute('title');
+  ok(dis && /no activity in this project has stages/.test(ttl || ''), 'no stages and nothing may split: the control is disabled and says why (' + (ttl || '').slice(0, 50) + ')');
+  await app(pg, async () => {
+    const a = window.__wsApp, IN = await import('/src/workspace/logic/interruptions.js');
+    const r = IN.setStages(a.project, 'A12', [{ pct: 40, lag: 2 }, { pct: 35, lag: 1 }, { pct: 25, lag: 0 }]);
+    a.wsCommit(r.project, 'test stages'); a.setState({ selection: 'A12' });
+  });
+  await pg.waitForSelector(tid('gt-intr-bar') + ':not([disabled])', { timeout: 8000 });
+  ok(await pg.locator('[data-intr-for="A12"]').count() === 0 && await pg.locator(tid('gt-intr-bar')).getAttribute('aria-pressed') === 'true', 'One bar is the default and draws nothing extra');
+  await pg.click(tid('gt-intr-pieces'));
+  await pg.waitForSelector('[data-intr="join"][data-intr-for="A12"]', { timeout: 8000 });
+  ok(await pg.locator('[data-intr="join"][data-intr-for="A12"]').count() === 2 && await pg.locator('[data-intr="stage"]').count() === 0 && await pg.locator(tid('gt-intr-table')).count() === 0, 'Pieces: a line across each of the two pauses, no stage pieces, no table');
+  await pg.click(tid('gt-intr-detailed'));
+  await pg.waitForSelector('[data-intr="stage"][data-intr-for="A12"]', { timeout: 8000 });
+  ok(await pg.locator('[data-intr="stage"][data-intr-for="A12"]').count() === 3 && await pg.locator('[data-intr="lag"][data-intr-for="A12"]').count() === 2, 'Detailed: three stage pieces and two lag boxes on the bar');
+  const st2 = pg.locator('[data-intr="stage"][data-intr-for="A12"]').nth(1);
+  await st2.focus();
+  ok(await st2.evaluate(e => document.activeElement === e) && /stage 2 of 3, 35 % of the volume/.test(await st2.getAttribute('aria-label')) && /Lag after this stage: 1\.0 d/.test(await st2.getAttribute('aria-label')), 'a stage piece takes focus and its name gives stage, share and lag: ' + (await st2.getAttribute('aria-label')).slice(0, 60));
+  const lag0 = pg.locator('[data-intr="lag"][data-intr-for="A12"]').first();
+  ok(/lag after stage 1: 2\.0 d/.test(await lag0.getAttribute('aria-label')) && /dashed/.test(await lag0.getAttribute('style')) && /repeating-linear-gradient/.test(await lag0.getAttribute('style')), 'a lag box is named in days, hatched and dashed');
+  const tbl = pg.locator(tid('gt-intr-table'));
+  ok(await tbl.count() === 1 && await tbl.locator('tbody tr').count() === 4 && /Total/.test(await pg.locator(tid('gt-intr-total')).innerText()) && /40/.test(await pg.locator(tid('gt-intr-row-1')).innerText()), 'the stage table of the selected activity: three stages and a total');
+  ok(await app(pg, () => window.__wsApp.state.gantt.interruptions) === 'detailed', 'the choice is a st.gantt key (layouts save it)');
+  // bad stage table: no pattern, a text marker
+  await app(pg, () => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map(x => (x.id === 'A12' ? { ...x, intr: { ...x.intr, stages: [{ pct: 40, lag: 2 }, { pct: 35, lag: 1 }, { pct: 20, lag: 0 }] } } : x)) }, 'test bad'); });
+  await pg.waitForSelector('[data-intr="bad"][data-intr-for="A12"]', { timeout: 8000 });
+  ok(await pg.locator('[data-intr="stage"][data-intr-for="A12"]').count() === 0 && /95 %/.test(await pg.locator('[data-intr="bad"]').first().innerText()) && /95 %, not 100 %/.test(await pg.locator(tid('gt-intr-table-bad')).innerText()), 'stages adding to 95 %: no pieces, a text marker and the table says why');
+  // zoomed out: the pieces merge into one bar with ticks and an "N stages" label
+  await app(pg, () => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map(x => (x.id === 'A12' ? { ...x, intr: { ...x.intr, stages: [{ pct: 40, lag: 2 }, { pct: 35, lag: 1 }, { pct: 25, lag: 0 }] } } : x)) }, 'test ok'); a.setState(s => ({ gantt: { ...s.gantt, zoom: 'year' } })); });
+  await pg.waitForSelector('[data-intr="merged"][data-intr-for="A12"]', { timeout: 8000 });
+  ok(/3 stages/.test(await pg.locator('[data-intr="merged"]').first().innerText()) && await pg.locator('[data-intr="stage"]').count() === 0, 'zoomed out: ticks and "3 stages", no boxes');
+  await pg.context().close();
+}
+
 ok(errors.length === 0, 'no page errors ' + errors.slice(0, 2).join(' | '));
 await browser.close();
 console.log(fails ? fails + ' FAILED' : 'test-gantt-views-ui: all passed');

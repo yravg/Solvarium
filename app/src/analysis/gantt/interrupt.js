@@ -1,0 +1,78 @@
+// Gantt interruptions (board G-02, GNT-003): what the chart draws for an interrupted activity. Pure, no DOM.
+// Modes: 'bar' = today (the pauses are cut out of the one bar), 'pieces' = + a thin line across every pause,
+// 'detailed' = + the stages as focusable pieces with a label, the stage lags as hatched boxes, the levelling pauses labelled.
+// Sources: stages = a.intr.stages (F69, imported workInterruptions), their placement stagePiecesDays; pauses = res.pieces of a levelled day-grid run.
+// ASSUMED: the look is the owner-approved mock's proposal (Spider's own drawing is not documented); the control lives in the Gantt options bar.
+import { satelliteMain } from '../../workspace/logic/activityTypes.js';
+import { stagePiecesDays, pieceGapsDays, optionsOf } from '../../workspace/logic/interruptions.js';
+
+/** A pause narrower than this many pixels is not drawn as a gap: the pieces merge into one bar with thin ticks (mock "too small to draw"). */
+export const MERGE_PX = 3;
+const near = (a, b) => Math.abs(a - b) < 1e-6;
+
+/** null = no stages; else { n, sum, ok }. ok follows the importer: at least two stages and volumes that add up to 100 %. */
+export function stageCheck(a) {
+  const st = a.intr && a.intr.stages;
+  if (!st || !st.length) return null;
+  const sum = +st.reduce((s, x) => s + (Number(x.pct) || 0), 0).toFixed(3);
+  return { n: st.length, sum, ok: st.length >= 2 && near(sum, 100) };
+}
+
+/** Whether the control has anything to show: { ok, reason }, reason 'none' (no activity has stages or may split) | 'option' (some may split, the project option is off). */
+export function interruptionsAvailable(project) {
+  const acts = project.activities || [];
+  if (acts.some(a => stageCheck(a))) return { ok: true, reason: null };
+  if (!acts.some(a => a.intr && a.intr.split)) return { ok: false, reason: 'none' };
+  return optionsOf(project).mode === 'off' ? { ok: false, reason: 'option' } : { ok: true, reason: null };
+}
+
+/**
+ * The pieces to draw on the bar of `a`, in day indices (dd = the Gantt's day-grid run, E = the engine).
+ * { stages: [{ k, n, pct, s, f, lag }], lags: [{ x0, x1, days, k }], pauses: [{ x0, x1 }], bad: { n, sum } | null, merged }
+ * null when there is nothing to draw (no stages and no pauses, or a satellite hammock, which keeps the cut bar of its main).
+ */
+export function interruptGeometry(project, a, dd, E, ppd) {
+  if (satelliteMain(project, a)) return null; // ponytail: a satellite hammock keeps the cut bar of its main; its pieces are not labelled
+  const chk = stageCheck(a), start = dd.S[a.id];
+  if (start == null) return null;
+  const pauses = dd.kind === 'airl' ? pieceGapsDays(dd.res, a.id) : [];
+  let stages = [], lags = [];
+  if (chk && chk.ok) {
+    const pc = stagePiecesDays(project, a, start, E) || [], st = a.intr.stages;
+    const work = a.intr.workDur != null ? a.intr.workDur : a.dur;
+    stages = pc.map((q, k) => ({ k: k + 1, n: pc.length, pct: st[k].pct, workD: work * st[k].pct / 100, s: q.s, f: q.f, lag: k < pc.length - 1 ? st[k].lag : 0 }));
+    lags = pc.slice(1).map((q, k) => ({ x0: pc[k].f, x1: q.s, days: st[k].lag, k: k + 1 })).filter(g => g.x1 > g.x0);
+  }
+  if (!stages.length && !pauses.length && !(chk && !chk.ok)) return null;
+  const merged = [...lags, ...pauses].some(g => (g.x1 - g.x0) * ppd < MERGE_PX);
+  return { stages, lags, pauses, bad: chk && !chk.ok ? { n: chk.n, sum: chk.sum } : null, merged };
+}
+
+const f1 = (x) => (+x).toFixed(1);
+/**
+ * The overlay elements of one bar: [{ key, kind, style, text, title, focus }]. o = { mode, ppd, yPad, barH, color, id, date(day) -> text, t(key, vars) }.
+ * 'pieces' draws a line across every pause (solid for a stage lag, dotted for a levelling pause); 'detailed' adds the stage pieces (focusable, named),
+ * the lag boxes (hatched, dashed edge, labelled in days: not colour only) and the pause labels. A bad stage table draws no pattern, only a text marker.
+ */
+export function interruptItems(g, o) {
+  const out = [], px = (d) => (d * o.ppd).toFixed(1), mid = o.yPad + Math.floor(o.barH / 2), range = (s, f) => o.t('ws.gt.intr_range', { from: o.date(s), to: o.date(Math.max(s, f - 1)) });
+  const gaps = [...g.lags.map(x => ({ ...x, kind: 'lag' })), ...g.pauses.map(x => ({ ...x, kind: 'pause' }))];
+  if (g.bad) out.push({ key: 'ib', kind: 'bad', text: o.t('ws.gt.intr_bad', { sum: g.bad.sum }), title: o.t('ws.gt.intr_bad_title', { id: o.id, n: g.bad.n, sum: g.bad.sum }), style: 'position:absolute; left:4px; top:' + o.yPad + 'px; height:' + o.barH + 'px; line-height:' + o.barH + 'px; font-size:8.5px; font-weight:700; padding:0 3px; background:#FBF7EE; color:#B4451F; border:1px solid #B4451F; border-radius:2px; white-space:nowrap; z-index:5;' });
+  if (g.merged) {
+    gaps.forEach((x, i) => out.push({ key: 'it' + i, kind: 'tick', style: 'position:absolute; left:' + px(x.x0) + 'px; top:' + o.yPad + 'px; width:1px; height:' + o.barH + 'px; background:#FBF7EE; z-index:4; pointer-events:none;' }));
+    if (o.mode === 'detailed' && g.stages.length) out.push({ key: 'im', kind: 'merged', text: o.t('ws.gt.intr_merged', { n: g.stages.length }), style: 'position:absolute; left:' + px(g.stages[0].s) + 'px; top:' + o.yPad + 'px; line-height:' + o.barH + 'px; font-size:8.5px; color:#FFFFFF; padding-inline-start:3px; white-space:nowrap; z-index:5; pointer-events:none;' });
+    return out;
+  }
+  gaps.forEach((x, i) => out.push({ key: 'ij' + i, kind: 'join', style: 'position:absolute; left:' + px(x.x0) + 'px; top:' + mid + 'px; width:' + ((x.x1 - x.x0) * o.ppd).toFixed(1) + 'px; height:0; border-top:1px ' + (x.kind === 'pause' ? 'dotted' : 'solid') + ' ' + o.color + '; z-index:4; pointer-events:none;' }));
+  if (o.mode !== 'detailed') return out;
+  g.lags.forEach((x, i) => {
+    const w = (x.x1 - x.x0) * o.ppd, d = f1(x.days);
+    out.push({ key: 'il' + i, kind: 'lag', text: w >= 24 ? d + ' d' : '', title: o.t('ws.gt.intr_lag_tip', { id: o.id, k: x.k, d }), style: 'position:absolute; left:' + px(x.x0) + 'px; top:' + o.yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + o.barH + 'px; box-sizing:border-box; border:1px dashed #8A8264; border-radius:2px; background:repeating-linear-gradient(135deg,rgba(138,130,100,.38) 0,rgba(138,130,100,.38) 3px,transparent 3px,transparent 6px); color:#3E4B41; font-size:8.5px; line-height:' + (o.barH - 2) + 'px; text-align:center; overflow:hidden; white-space:nowrap; z-index:4;' });
+  });
+  g.pauses.forEach((x, i) => out.push({ key: 'ip' + i, kind: 'pause', text: (x.x1 - x.x0) * o.ppd >= 34 ? o.t('ws.gt.intr_pause') : '', title: o.t('ws.gt.intr_pause_tip', { id: o.id, range: range(x.x0, x.x1) }), style: 'position:absolute; left:' + px(x.x0) + 'px; top:' + o.yPad + 'px; width:' + ((x.x1 - x.x0) * o.ppd).toFixed(1) + 'px; height:' + o.barH + 'px; color:#3E4B41; font-size:8.5px; line-height:' + o.barH + 'px; text-align:center; overflow:hidden; white-space:nowrap; z-index:4;' }));
+  g.stages.forEach((x) => {
+    const w = (x.f - x.s) * o.ppd, vars = { id: o.id, k: x.k, n: x.n, pct: +(+x.pct).toFixed(2), range: range(x.s, x.f), work: (+x.workD).toFixed(2), lag: f1(x.lag) };
+    out.push({ key: 'is' + x.k, kind: 'stage', focus: true, text: w >= 28 ? x.k + '/' + x.n : '', title: o.t(x.k < x.n ? 'ws.gt.intr_stage_tip' : 'ws.gt.intr_stage_tip_last', vars), style: 'position:absolute; left:' + px(x.s) + 'px; top:' + o.yPad + 'px; width:' + Math.max(2, w).toFixed(1) + 'px; height:' + o.barH + 'px; border-radius:2px; color:#FFFFFF; font-size:8.5px; font-weight:700; line-height:' + o.barH + 'px; padding-inline-start:3px; box-sizing:border-box; overflow:hidden; white-space:nowrap; z-index:4;' });
+  });
+  return out;
+}

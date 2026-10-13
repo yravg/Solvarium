@@ -12,7 +12,8 @@ import { normalizeSettings, PANE_H } from '../analysis/gantt/settings.js';
 import { resolvePpd, resolveRange, buildTiers, nonWorkBands, shadingCalendar, dataDateLine } from '../analysis/gantt/timescale.js';
 import { freeFloats, floatOf, floatSpan, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, fragnetTieIns, TIE_LINK, splitGaps, resourceDependencies, cpmSourceLabel, minuteFloatText } from '../analysis/gantt/layers.js';
 import { getPanels } from '../workspace/logic/panels.js';
-import { pauseGapsDays } from '../workspace/logic/interruptions.js';
+import { pauseGapsDays, pieceGapsDays, stageRows } from '../workspace/logic/interruptions.js';
+import { interruptGeometry, interruptItems, interruptionsAvailable, stageCheck } from '../analysis/gantt/interrupt.js';
 import { cancelledBar, branchCaption } from '../workspace/logic/ganttBranch.js';
 import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
 import { filterActivities, groupKeyOf, levelOf, groupVisibility, pathChain, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
@@ -259,7 +260,8 @@ export const ganttViewActions = {
         const lblLeft = isMs && pos === 'beside' ? x + 9 : pos === 'beside' ? x + w + tailEnd + 7 : lb.left;
         const marks = gs.showConstraints && placed ? constraintMarks(a).map(c => ({ x: c.day * ppd, glyph: c.glyph, title: c.type + (c.day != null ? ' ' + this.fmtDate(c.day) : '') })) : [];
         // F69 (SP-06-25): the pauses between the stages of an interruptible activity are cut out of the bar, like the calendar gaps
-        const gaps = [...(gs.minGap > 0 && placed && !isMs ? splitGaps(p.calendars[a.cal || p.defaultCal], Sv, Fv, gs.minGap) : []), ...(placed && !isMs ? pauseGapsDays(p, a, dd, this.E) : [])]; // planned stages and levelling splits (day grid or Spider); a satellite hammock cuts like its main (ACT-005)
+        const ig = gs.interruptions !== 'bar' && placed && !isMs ? interruptGeometry(p, a, dd, this.E, ppd) : null; // G-02: Pieces / Detailed
+        const gaps = [...(gs.minGap > 0 && placed && !isMs ? splitGaps(p.calendars[a.cal || p.defaultCal], Sv, Fv, gs.minGap) : []), ...(placed && !isMs ? (ig && ig.bad ? (dd.kind === 'airl' ? pieceGapsDays(dd.res, a.id) : []) : pauseGapsDays(p, a, dd, this.E)) : [])]; // planned stages and levelling splits (day grid or Spider); a satellite hammock cuts like its main (ACT-005)
         // F61 (SP-20-07): a cancelled branch activity keeps a dashed grey bar of its own duration (the day grid holds it at zero)
         const cxb = placed ? cancelledBar(p, a, Sv, this.E) : null;
         const tipBase = tooltipText(gs.tipFields, fv);
@@ -287,6 +289,7 @@ export const ganttViewActions = {
           flexStyle: flex ? 'position:absolute; left:' + flex.x.toFixed(1) + 'px; top:' + (yPad + barH + 2) + 'px; width:' + flex.w.toFixed(1) + 'px; height:0; border-top:1px solid #7D5BA6; z-index:1; pointer-events:none;' : 'display:none;',
           sigMark: gs.signalMarkers && sigMark && placed && !isMs ? { glyph: sigMark.glyph, color: sigMark.color, code: sigMark.code, x: x + 3, top: yPad + Math.floor(barH / 2) - 6 } : null,
           gaps: gaps.map((g, i) => ({ key: 'gp' + i, style: 'position:absolute; left:' + (g.x0 * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + ((g.x1 - g.x0) * ppd).toFixed(1) + 'px; height:' + barH + 'px; background:#FBF7EE; z-index:3; pointer-events:none;' })),
+          irr: ig ? interruptItems(ig, { mode: gs.interruptions, ppd, yPad, barH, color: fill, id: a.id, date: (d) => this.fmtDate(d), t: tr }) : null,
           marks: marks.map((m, i) => ({ key: 'mk' + i, glyph: m.glyph, title: m.title, style: 'position:absolute; left:' + (m.x - 4).toFixed(1) + 'px; top:' + (yPad + barH - 1) + 'px; font-size:9px; line-height:9px; color:#C88A2D; z-index:4; pointer-events:none;' })),
           lbl: lblTxt,
           lblStyle: lblTxt ? 'position:absolute; left:' + lblLeft.toFixed(1) + 'px; top:' + lb.top.toFixed(1) + 'px; line-height:' + (fsN + 1) + 'px; font-size:' + (fsN - 1.5) + 'px; color:' + (lb.inside && pos === 'inside' ? '#FFFFFF' : '#8A8264') + '; white-space:nowrap; z-index:3; pointer-events:none;' : 'display:none;',
@@ -723,6 +726,13 @@ export const ganttViewActions = {
         gtSpActive: !!sdv || dgOk || dgLater, gtSpCols: spCols, gtSpW: spW, gtSpUnit: spU,
         gtP6Cols: p6W ? [{ key: 'p6s', w: p6W.s }, { key: 'p6f', w: p6W.f }, { key: 'p6d', w: p6W.d }] : null,
         gtP6Toggle: view === 'act' && this.p6DatesHas && this.p6DatesHas() ? { on: !!p6v, onClick: () => this.p6DatesToggle(), label: tr('ws.p6d.toggle'), title: tr('ws.p6d.toggle_t') } : null,
+        gtIntr: view === 'act' ? (() => { const av = interruptionsAvailable(p), selA = st.selection && p.activities.find(x => x.id === st.selection), chk = selA && stageCheck(selA), g = chk && interruptGeometry(p, selA, dd, this.E, ppd), rows = chk && chk.ok ? stageRows(p, selA) : [];
+          return { mode: gs.interruptions, off: !av.ok, reason: av.ok ? '' : tr('ws.gt.intr_' + av.reason), label: tr('ws.gt.intr_label'),
+            chips: ['bar', 'pieces', 'detailed'].map(k => ({ key: k, label: tr('ws.gt.intr_' + k), on: gs.interruptions === k, onClick: () => this.gtSet('interruptions', k) })),
+            table: gs.interruptions === 'detailed' && chk ? { id: selA.id, title: tr('ws.gt.intr_tbl_title', { id: selA.id, name: selA.name }), note: tr('ws.gt.intr_tbl_note', { d: selA.dur }), bad: chk.ok ? '' : tr('ws.gt.intr_bad_title', { id: selA.id, n: chk.n, sum: chk.sum }),
+              head: ['stage', 'vol', 'work', 'lag', 'start', 'end'].map(k => tr('ws.gt.intr_col_' + k)), total: tr('ws.gt.intr_total'),
+              rows: rows.map((r, i) => { const q = g && g.stages[i]; return { key: r.stage, cells: [r.stage, +r.pct.toFixed(2), r.workD.toFixed(2), r.lag.toFixed(1) + ' d', q ? this.fmtDate(q.s) : '', q ? this.fmtDate(Math.max(q.s, q.f - 1)) : ''] }; }),
+              sum: rows.length ? [100, rows.reduce((t, r) => t + r.workD, 0).toFixed(2), rows.reduce((t, r) => t + r.lag, 0).toFixed(1) + ' d'] : null } : null }; })() : null,
         gtSpUnitChips: ['h', 'd'].map(k => ({ key: k, label: tr('spider.unit_' + k), title: tr('spider.unit_' + k + '_title'), onClick: () => this.gtSet('floatUnit', k), style: chipG(spU === k) })),
         gtSpChooser: dgOk || dgLater ? {
           items: [...CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k)).map(k => ({ key: k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), on: gs.reserveCols.includes(k), locked: false, onClick: () => this.gtToggleIn('reserveCols', k) })), ...p6Item],
