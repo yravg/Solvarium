@@ -1,10 +1,15 @@
 // F18 Portfolio page (board L-07): portfolio levelling next to the other levelling options. It edits the record of the Portfolio window (ext.F75.prog), so there is one source of
-// truth; the plan it produces is the one F75 shows. "Update baseline comparison" has no engine: shown disabled.
+// truth; the plan it produces is the one F75 shows. "Update baseline comparison after calculation" (L-07) is the F19 option `updateBaseline`: the stored calculation (logic/calcBaseline.js) is compared to the plan on screen below.
 import React from 'react';
 import { demoLoader } from '../logic/portfolioDemo.js';
 import { readMember, setPriority } from '../logic/portfolio.js';
 import { portfolioPage } from '../logic/portfolioPage.js';
-import { Btn, Check, Chip, Radio, Sec } from './c04kit.jsx';
+import { baselineOf, compareBaseline, updateBaselineOn, BASE_KEY } from '../logic/calcBaseline.js';
+import { planOnScreen } from '../logic/calcCommands.js';
+import { Btn, Check, Radio, Sec } from './c04kit.jsx';
+
+const BASE_ROWS = 10; // ponytail: the ten biggest moves (rows come sorted); the summary line counts them all
+const signed = (n) => (n > 0 ? '+' : '') + n + ' d';
 
 export default function F18Portfolio({ api }) {
   const t = api.t, app = api.app, E = api.engine(), ext = api.ext('F75') || {}, prog = ext.prog || null, locked = api.role() === 'viewer';
@@ -14,6 +19,7 @@ export default function F18Portfolio({ api }) {
   const v = portfolioPage(prog, facts, { project: app.project }), together = v.scope === 'members';
   const save = (p) => api.setExt('F75', { ...ext, prog: p }, t('ws.rcs.pf_hd'));
   const canTogether = !!prog && v.inPortfolio;
+  const base = baselineOf(app.project), cmp = base ? compareBaseline(app.project, planOnScreen(app).plan, app.state.startDate) : null; // L-07: the stored calculation against the plan on screen
   return (
     <>
       <Sec title={t('ws.rcs.pf_hd')} testid="f18-pf">
@@ -48,8 +54,17 @@ export default function F18Portfolio({ api }) {
         </>) : null}
       </Sec>
       <Sec title={t('ws.rcs.pf_base_hd')} testid="f18-pf-base">
-        <Check off checked={false} label={t('ws.rcs.pf_base')} sub={t('ws.rcs.pf_base_sub')} testid="f18-pf-base-opt" />
-        <Chip kind="na">{t('ws.c4.not_in_engine')}</Chip> <span className="c4-muted">{t('ws.rcs.pf_base_na')}</span>
+        <Check off={locked} checked={updateBaselineOn(app.project)} onChange={(x) => api.setExt('F19', { ...(api.ext('F19') || {}), updateBaseline: x }, t('ws.rcs.pf_base'))} label={t('ws.rcs.pf_base')} sub={t('ws.rcs.pf_base_sub')} testid="f18-pf-base-opt" />
+        {base ? (<>
+          <div className="c4-note" role="status" data-testid="f18-pf-base-from">{t('ws.rcs.pf_base_from', { cmd: base.cmd.toUpperCase(), at: base.at.slice(0, 16).replace('T', ' '), finish: base.makespan })}</div>
+          {cmp.moved || cmp.finishDelta ? (<>
+            <div className="c4-note" data-testid="f18-pf-base-summary">{t('ws.rcs.pf_base_summary', { moved: cmp.moved, added: cmp.added, removed: cmp.removed })} {t('ws.rcs.pf_base_finish', { n: (cmp.finishDelta > 0 ? '+' : '') + cmp.finishDelta })}</div>
+            <table className="c4-tbl" data-testid="f18-pf-base-table"><caption className="c4-muted">{t('ws.rcs.pf_base_cmp_hd')}</caption><thead><tr><th>{t('ws.rcs.pf_base_col_act')}</th><th>{t('ws.rcs.pf_base_col_ds')}</th><th>{t('ws.rcs.pf_base_col_df')}</th></tr></thead>
+              <tbody>{cmp.rows.slice(0, BASE_ROWS).map(r => (
+                <tr key={r.id} data-testid={'f18-pf-base-row-' + r.id}><td>{r.name}</td><td className="c4-mono">{signed(r.dStart)}</td><td className="c4-mono">{signed(r.dFinish)}</td></tr>))}</tbody></table>
+          </>) : <div className="c4-note" role="status" data-testid="f18-pf-base-nomove">{t('ws.rcs.pf_base_nomove')}</div>}
+          <Btn onClick={() => api.setExt(BASE_KEY, null, t('ws.rcs.pf_base_clear'))} disabled={locked} data-testid="f18-pf-base-clear">{t('ws.rcs.pf_base_clear')}</Btn>
+        </>) : <div className="c4-note" role="status" data-testid="f18-pf-base-none">{t('ws.rcs.pf_base_none')}</div>}
       </Sec>
     </>
   );
