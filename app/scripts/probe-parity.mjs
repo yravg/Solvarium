@@ -280,7 +280,6 @@ function inputOf(row, ctx) {
 }
 
 function skipReason(row) {
-  if (row.export_set.startsWith('v26_material')) return 'duplicate of the original row (verified byte-identical raw tables except proj.txt path/timestamps); the time-phased cost / material report is the only addition (no engine counterpart)';
   if (!row.export_paths) return 'no export recorded (' + (row.recorded === 'no' ? 'the run could not be made' : 'no files') + ')';
   if (/^(as_imported|as_stored)$/.test(row.run)) return 'no calculation was run for this export (the stored dates of the file)';
   if (/PREVVER/.test(row.projsetsched)) return '(c) previous-version levelling needs the earlier version the export does not carry';
@@ -288,7 +287,7 @@ function skipReason(row) {
 }
 const groupOf = (r) => (r.export_set === 'bridge' ? 'BRIDGE' : r.export_set === 'cpm_v2_check' ? 'CPMV2' : (r.probe_id.match(/^[A-Za-z]+/) || [''])[0].toUpperCase());
 
-function probe(row) {
+async function probe(row) {
   const out = { id: `${row.probe_id}/${row.run}${row.export_set.startsWith('v26_material') ? ' [material]' : ''}`, probe: row.probe_id, run: row.run, edition: row.edition, group: groupOf(row), status: 'skipped' };
   const why = skipReason(row);
   if (why) return { ...out, reason: why };
@@ -300,7 +299,7 @@ function probe(row) {
   const o = optionsOf(row); ctx.opt = o;
   const L = ledger();
   let info;
-  try { info = (isRsc ? compareRsc : compareCpm)(L, inputOf(row, ctx), exp, ctx); }
+  try { info = row.export_set.startsWith('v26_material') ? await (await import('./probe-spend.mjs')).compareSpend(L, row, ctx, TOL) : (isRsc ? compareRsc : compareCpm)(L, inputOf(row, ctx), exp, ctx); } // the v26_material rows score the General Report
   catch (e) { return { ...out, status: 'mismatch', mode: isRsc ? 'rsc' : 'cpm', options: o.kv, unmodelled: o.unmodelled, assumed: o.assumed, nDiff: 1, diffs: [{ code: '-', field: 'engine', expected: 'a result', got: String(e && e.message || e).slice(0, 160) }], compared: {} }; }
   const total = Object.values(L.f).reduce((s, c) => s + c[1], 0);
   return {
@@ -324,7 +323,7 @@ if (!rows.length) { console.log(`no probe matches --group ${wanted.join(',')}`);
 
 const results = [];
 for (const row of rows) {
-  const t0 = Date.now(), r = probe(row); r.ms = Date.now() - t0; results.push(r);
+  const t0 = Date.now(), r = await probe(row); r.ms = Date.now() - t0; results.push(r);
   const mark = { exact: 'EXACT   ', mismatch: 'MISMATCH', skipped: 'SKIP    ' }[r.status];
   console.log(`${mark} ${r.id}${r.status === 'mismatch' ? `  (${r.nDiff} diffs)` : r.status === 'skipped' ? `  - ${r.reason}` : ''}${r.unmodelled && r.unmodelled.length ? `  [unmodelled: ${r.unmodelled.map(u => u.split(' (')[0]).join(', ')}]${r.status === 'exact' ? ' exact by the default order, option not exercised' : ''}` : ''}`);
   if (r.status === 'mismatch' || VERBOSE) for (const d of r.diffs || []) console.log(`           ${d.code} ${d.field}: expected ${d.expected}, got ${d.got}`);
