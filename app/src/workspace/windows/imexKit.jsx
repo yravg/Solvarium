@@ -3,6 +3,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import './imex.css';
 import { tr } from '../../i18n/index.js';
+import { bestEffort } from '../../util/safe.js';
 
 /** A modal dialog on the shared scrim (ws.css .ws-modal-scrim): Escape closes it, focus goes in on open and comes back on close. width in px. */
 export function Dialog({ title, sub, chip, onClose, children, width = 640, testid }) {
@@ -10,7 +11,7 @@ export function Dialog({ title, sub, chip, onClose, children, width = 640, testi
   React.useEffect(() => {
     const prev = document.activeElement;
     if (ref.current) ref.current.focus();
-    return () => { if (prev && prev.focus) { try { prev.focus(); } catch { /* element gone */ } } };
+    return () => { if (prev && prev.focus) { try { prev.focus(); } catch (e) { bestEffort('element gone')(e); } } };
   }, []);
   const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); } };
   return createPortal(
