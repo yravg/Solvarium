@@ -17,6 +17,11 @@ export const editedView = (s) => ({
   dragLab: { ...s.dragLab, zeroed: null, results: {} }, convRev: s.convRev + 1,
 });
 
+// SCH-014: the edit is solved from the schedule on screen (engine.js solveCPMFrom: the dirty set, byte-identical to a full solve), a full solve when the engine has none
+const solveFrom = (E, base, project) => (E.solveCPMFrom && base ? E.solveCPMFrom(base, project) : E.solveCPM(project));
+// the validation of a project this path already checked (without the horizon warning, which needs a CPM): the next edit compares with it instead of validating the open project again
+const checked = new WeakMap();
+const validatedBefore = (p) => { let v = checked.get(p); if (!v) { v = validateProject(p); checked.set(p, v); } return v; };
 const call = (v, ...a) => (typeof v === 'function' ? v(...a) : v);
 
 /**
@@ -41,10 +46,10 @@ export function commitEdit(app, label, project, opts = {}) {
   if (why) return { ok: false, error: why };
   const E = app.E;
   let cpm = opts.cpm;
-  if (cpm === undefined) cpm = E.solveCPM(project);
+  if (cpm === undefined) cpm = solveFrom(E, app.baseline, project);
   if (cpm && !cpm.ok) return { ok: false, error: cpm.error || 'schedule cannot be solved' };
   // D2: an edit that adds an invalid value (NaN, negative, duplicate id ...) is refused with the reason; a problem the project already had does not block it
-  const check = validateProject(project, { cpm: cpm || undefined }), was = app.project ? validateProject(app.project) : null;
+  const check = validateProject(project, { cpm: cpm || undefined }), was = app.project ? validatedBefore(app.project) : null;
   const added = newIssues(was, check);
   if (added.length) return { ok: false, error: issueText(added, 3, added.length) };
   const warned = newIssues(was, check, 'warnings').filter(w => w.code === 'horizon' || w.code === 'link-unknown');
@@ -57,9 +62,11 @@ export function commitEdit(app, label, project, opts = {}) {
   }
   const hadSpiderPlan = !!app.spiderRunOf(app.leveled);
   const plan = { project: opts.sync === false ? project : app.spiderSyncEdit(project), leveled: null, levelEvents: null };
+  const warnings = check.warnings.filter(w => w.code !== 'horizon'), plain = { ...check, warnings, nWarnings: check.nWarnings - (check.warnings.length - warnings.length) };
+  checked.set(project, plain); if (plan.project && plan.project !== project) checked.set(plan.project, plain); // (validation reads no Spider source field)
   if (cpm) plan.baseline = cpm;
   const order = opts.order === undefined ? 'LST' : opts.order;
-  if (typeof order === 'string') { plan.order = E.makeOrder(project, order); plan.orderRule = order; }
+  if (typeof order === 'string') { plan.order = E.makeOrder(project, order, 1, cpm || null); plan.orderRule = order; }
   else if (Array.isArray(order)) { plan.order = order; plan.orderRule = opts.orderRule || 'LST'; }
   if (opts.write) opts.write(plan); else Object.assign(app, plan);
   Object.assign(app, CLEARED_ON_EDIT());
