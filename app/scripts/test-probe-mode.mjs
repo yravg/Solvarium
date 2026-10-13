@@ -88,6 +88,12 @@ console.log('pack gate (PROBE_PACK)');
         'MODE10_detail/rsc_detail', 'MODE10_detail/rsc_nodetail', 'MODE10_detail/cpm_detail', 'MODE11_ignfactlink/rsc_ign', 'MODE11_ignfactlink/rsc_noign', 'RSC33_rsc_backward/cpm_bwd', 'MODE05_rsc_opt/rsc', 'MODE06_rsc_optplus/rsc']) eq(by[id], 'exact', id); // MODE05 / 06: the engine's own optimise variant (fix-bridge)
       eq(by['MODE07_prevver/rsc'], 'skipped', 'MODE07_prevver/rsc (previous version: the earlier version is not in the export)');
     });
+    t('harness verdicts: the Optimization Plus delay reasons of COMBO01 / COMBO02 and 1km_road.002 rsc_adv_alapstart are exact', () => {
+      const out = join(mkdtempSync(join(tmpdir(), 'probe-combo-')), 'r.json');
+      execFileSync(process.execPath, ['scripts/probe-parity.mjs', '--group', 'COMBO01,COMBO02,CPMV2', '--json', out], { stdio: 'pipe', env: { ...process.env, PROBE_PACK: PACK } });
+      const by = Object.fromEntries(JSON.parse(readFileSync(out, 'utf8')).probes.map(p => [p.id, p.status]));
+      for (const id of ['COMBO01_res_mat/v26_rsc_resmat_optplus', 'COMBO02_res_mat_cost/v26_rsc_resmat_optplus', 'cpm_v2_check:1km_road.002/rsc_adv_alapstart']) eq(by[id], 'exact', id);
+    });
   }
 }
 
