@@ -32,6 +32,16 @@ const S = {
   'ws.imx.tip_replace': ['Replace the row that has this label', 'Ganti baris yang memakai label ini'], 'ws.imx.tip_go': ['Add the row to the results statistics of this project', 'Tambahkan baris ke statistik hasil proyek ini'],
   'ws.imx.tip_cancel': ['Close without writing anything', 'Tutup tanpa menulis apa pun'], 'ws.imx.tip_open_stats': ['Close the dialog and read the statistics table', 'Tutup dialog dan baca tabel statistik'],
   'ws.imx.tip_dd_copy': ['Copy the percentile rows and the bins as tab separated text', 'Salin baris persentil dan wadah sebagai teks dipisah tab'], 'ws.imx.tip_dd_png': ['Download the chart as a picture', 'Unduh grafik sebagai gambar'],
+  // I-08 F36 comparison: category rail and per-row reference books
+  'ws.imx.cat_title': ['Compared categories', 'Kategori yang dibandingkan'], 'ws.imx.cat_compare': ['Compare {cat}', 'Bandingkan {cat}'], 'ws.imx.cat_new': ['NEW', 'BARU'],
+  'ws.imx.cat_always': ['Always compared: the comparison needs it', 'Selalu dibandingkan: perbandingan memerlukannya'],
+  'ws.imx.cat_note': ['Untick a category to leave it out of the comparison; click a name to show only its rows.', 'Hapus centang kategori untuk mengeluarkannya dari perbandingan; klik nama untuk hanya menampilkan barisnya.'],
+  'ws.imx.cat_viewer': ['A viewer cannot create rows or change what is compared.', 'Penampil tidak dapat membuat baris atau mengubah yang dibandingkan.'],
+  'ws.imx.bk_note': ['Reference-book rows found only in the compared version. Untick a row to leave it out.', 'Baris buku acuan yang hanya ada di versi pembanding. Hapus centang baris untuk melewatkannya.'],
+  'ws.imx.bk_pick': ['Create', 'Buat'], 'ws.imx.bk_book': ['Book', 'Buku'], 'ws.imx.bk_code': ['Code', 'Kode'], 'ws.imx.bk_also': ['Also', 'Juga'],
+  'ws.imx.bk_row': ['Create {book} {code}', 'Buat {book} {code}'],
+  'ws.imx.bk_calendars': ['Calendar', 'Kalender'], 'ws.imx.bk_components': ['Component', 'Komponen'], 'ws.imx.bk_materials': ['Material', 'Material'],
+  'ws.imx.bk_sets': ['Set', 'Set'], 'ws.imx.bk_centres': ['Cost centre', 'Pusat biaya'], 'ws.imx.bk_fields': ['Field', 'Kolom'],
   'ws.imx.dd_pct': ['Percentile', 'Persentil'], 'ws.imx.dd_vs': ['vs plan', 'terhadap rencana'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

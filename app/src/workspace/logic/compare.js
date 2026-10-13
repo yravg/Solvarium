@@ -11,6 +11,7 @@
 //   createMissing(curProject, cmpSide)   the compared project's activities (and resources) and reference books (calendars, cost components, materials, sets, centres, user fields) that the current one lacks, flagged, as a new project
 //   resultRecord / withResult / dropResult   results kept on the project (ext.F36.results[kind]), deletable per kind
 //   planFinishes(o)             CPM against levelled / optimised: finish dates and the difference in days
+import { TABLE_CATS } from '../../analysis/forensics/diffTables.js';
 import { diffRevisions, defaultFieldSettings, matchActivities, CATS, CAT_LABEL, CHIPS, FIELDS } from '../../analysis/forensics/diff.js';
 import { prep, finishActivity, finishIso, startIso, dayIso, daysBetweenIso, wdDiff } from '../../analysis/forensics/rev.js';
 import { finishDayOf } from '../../util/finishDay.js';
@@ -21,6 +22,25 @@ import { extOf } from './userFields.js';
 export const KINDS = ['baseline', 'project', 'previous'];
 export { CATS, CAT_LABEL, CHIPS, FIELDS, defaultFieldSettings };
 export const sideOf = (label, project, startDate) => ({ label, project, startDate });
+
+// ---------------------------------------------------------------- I-08 the category rail
+// Every diff category with the rows it holds and the switch that decides whether it is compared at all. A switch is the 'compared' flag of every field of the category (the same
+// flag the Comparison setup keeps per field), so it is saved with the project and undone like it. Categories with no field of their own (rollup, relationships, calendars, leads and lags,
+// general) are always compared: switchable false. NEW marks the four object-table categories of W-42 (resource periods, overtime, costs, materials).
+export const NEW_CATS = TABLE_CATS.map(c => c[0]);
+const isOn = (settings, key) => !settings[key] || settings[key].compared !== false;
+export function catRail(changes, settings = defaultFieldSettings()) {
+  return CATS.map(([k, label]) => {
+    const keys = FIELDS.filter(f => f.cat === k).map(f => f.key), on = !keys.length || keys.some(x => isOn(settings, x));
+    return { k, label, keys, switchable: keys.length > 0, on, isNew: NEW_CATS.includes(k), n: on ? changes.filter(r => r.cat === k).length : null };
+  });
+}
+/** the field settings with a whole category compared (on) or not compared at all (off) */
+export function setCat(settings, cat, on) {
+  const out = { ...settings };
+  for (const f of FIELDS) if (f.cat === cat) out[f.key] = { ...(out[f.key] || { shown: true }), compared: !!on };
+  return out;
+}
 
 // ---------------------------------------------------------------- which version is compared
 // rows = project rows of the store ({ code, cutoffs }); active = { project, cutoff } of the open version or null; baseline = project.ext.F23.baseline ref
@@ -97,14 +117,14 @@ export const NO_BOOKS = () => ({ calendars: [], components: [], materials: [], s
 /** Calendars (day grid, by key), cost components (F32, by code), materials with their sets and material centres (F59, by code) and user fields (F49, by code) the
  *  compared project holds and the current one lacks. Matched case-insensitively; the current project's own row wins; new rows get free ids, the flag, and set /
  *  centre members follow the materials by code. ASSUMED: Spider matches reference-book rows by code; the per-user F48 norm books and the F58 cost centres are not project data / not copied. */
-export function createMissingBooks(cur, cmp, flag) {
+export function createMissingBooks(cur, cmp, flag, skip = new Set()) { // skip = row keys 'book:code' the person unticked (I-08), left out
   const books = NO_BOOKS(), lc = (v) => String(v == null ? '' : v).toLowerCase(), ce = cmp.ext || {}, ext = { ...(cur.ext || {}) };
   let calendars = cur.calendars || {};
-  for (const [k, c] of Object.entries(cmp.calendars || {})) if (!(k in calendars)) { calendars = { ...calendars, [k]: c }; books.calendars.push(k); }
+  for (const [k, c] of Object.entries(cmp.calendars || {})) if (!(k in calendars) && !skip.has('calendars:' + k)) { calendars = { ...calendars, [k]: c }; books.calendars.push(k); }
   if (ce.F32) {
     let m = normalizeModel(ext.F32, cur);
     for (const c of normalizeModel(ce.F32, cmp).components) {
-      if (m.components.some(x => lc(x.code) === lc(c.code))) continue;
+      if (m.components.some(x => lc(x.code) === lc(c.code)) || skip.has('components:' + c.code)) continue;
       const r = addComponent(m, { ...c, fromCompare: flag }); if (r.ok) { m = r.model; books.components.push(c.code); }
     }
     if (books.components.length) ext.F32 = m;
@@ -115,10 +135,11 @@ export function createMissingBooks(cur, cmp, flag) {
     for (const x of cm.materials) {
       const hit = m.materials.find(y => lc(y.code) === lc(x.code));
       if (hit) { idOf.set(x.id, hit.id); continue; }
+      if (skip.has('materials:' + x.code)) continue;
       const r = addMaterial(m, { ...x, id: undefined, fromCompare: flag }); if (r.ok) { m = r.model; idOf.set(x.id, r.id); books.materials.push(x.code); }
     }
     for (const [key, g] of [['sets', sets], ['centres', centres]]) for (const x of cm[key]) {
-      if (m[key].some(y => lc(y.code) === lc(x.code))) continue;
+      if (m[key].some(y => lc(y.code) === lc(x.code)) || skip.has(key + ':' + x.code)) continue;
       const taken = new Set(key === 'centres' ? m.centres.flatMap(y => y.members || []) : []); // a material is in at most one centre
       const members = (x.members || []).map(id => idOf.get(id)).filter(id => id && !taken.has(id));
       const r = g.add(m, { ...x, id: undefined, members, fromCompare: flag }); if (r.ok) { m = r.model; books[key].push(x.code); }
@@ -126,17 +147,36 @@ export function createMissingBooks(cur, cmp, flag) {
     if (books.materials.length || books.sets.length || books.centres.length) ext.F59 = m;
   }
   if (ce.F49 && Array.isArray(ce.F49.fields)) {
-    const f49 = extOf(cur), add = ce.F49.fields.filter(f => f && f.code && !f49.fields.some(x => lc(x.code) === lc(f.code)));
+    const f49 = extOf(cur), add = ce.F49.fields.filter(f => f && f.code && !f49.fields.some(x => lc(x.code) === lc(f.code)) && !skip.has('fields:' + f.code));
     if (add.length) { ext.F49 = { ...(ext.F49 || {}), ...f49, fields: [...f49.fields, ...add.map(f => ({ ...f, fromCompare: flag }))] }; books.fields.push(...add.map(f => f.code)); }
   }
   const any = Object.values(books).some(l => l.length);
   return { project: any ? { ...cur, calendars, ext } : cur, books };
 }
 
-export function createMissing(curProject, cmpSide) {
+/** I-08: one row per reference-book row the compared project holds and the current one lacks, for the per-row choice: { key: 'book:code', book, code, name, also }. 'also' = the sets / centres that travel with a material. */
+export function bookRows(cur, cmp) {
+  const { books } = createMissingBooks(cur, cmp, {}), ce = cmp.ext || {}, lc = (v) => String(v == null ? '' : v).toLowerCase(), out = [];
+  const row = (book, code, name, also = '') => out.push({ key: book + ':' + code, book, code, name: name || code, also });
+  for (const k of books.calendars) row('calendars', k, (cmp.calendars[k] || {}).name);
+  if (books.components.length) { const m = normalizeModel(ce.F32, cmp); for (const code of books.components) row('components', code, (m.components.find(c => lc(c.code) === lc(code)) || {}).name); }
+  if (books.materials.length || books.sets.length || books.centres.length) {
+    const cm = normalizeMaterials(ce.F59), pick = (list, codes) => list.filter(g => codes.some(c => lc(c) === lc(g.code)));
+    for (const code of books.materials) {
+      const x = cm.materials.find(y => lc(y.code) === lc(code)) || {}, also = [...pick(cm.sets, books.sets).filter(g => (g.members || []).includes(x.id)).map(g => 'set ' + g.code), ...pick(cm.centres, books.centres).filter(g => (g.members || []).includes(x.id)).map(g => 'centre ' + g.code)];
+      row('materials', code, x.name, also.join(', '));
+    }
+    for (const code of books.sets) row('sets', code, (cm.sets.find(y => lc(y.code) === lc(code)) || {}).name);
+    for (const code of books.centres) row('centres', code, (cm.centres.find(y => lc(y.code) === lc(code)) || {}).name);
+  }
+  for (const code of books.fields) row('fields', code, ((ce.F49.fields || []).find(f => lc(f.code) === lc(code)) || {}).name);
+  return out;
+}
+
+export function createMissing(curProject, cmpSide, { skip = new Set() } = {}) {
   const C = prep(cmpSide), U = prep({ label: 'current', project: curProject, startDate: cmpSide.startDate });
   const flag = { label: cmpSide.label };
-  const { project: cur, books } = createMissingBooks(curProject, cmpSide.project, flag);
+  const { project: cur, books } = createMissingBooks(curProject, cmpSide.project, flag, skip);
   const m = matchActivities(C, U), missing = m.deleted;
   if (!missing.length) return { project: cur, created: [], resources: [], books };
   const has = new Set([...cur.activities.map(a => a.id), ...missing]);
