@@ -181,5 +181,102 @@ await t('S-03 bindings: bound menu items and the key / event hooks', async () =>
   ok(key('l') === false && key('k', { altKey: false }) === false && W.wsBind.call({ project: { ext: {} } }, { trigger: 'win_open' }) === null, 'a disabled binding, another combination, or a project without bindings: nothing happens');
 });
 
+await t('S-04 risk results: state, set values, import, delete, set to version', async () => {
+  const RM = await import('../src/workspace/logic/riskMenu.js');
+  const R = await import('../src/workspace/logic/riskResults.js');
+  const S = await import('../src/workspace/logic/riskScenarios.js');
+  const p0 = chain();
+  eq(RM.riskState(p0), { runs: 0, trends: 0, opt: false, pes: false, scen: false, impact: 0, stored: 0 }, 'a fresh project stores no risk result');
+  eq(RM.riskState(null).stored, 0, 'no project: nothing stored');
+  const run = (extra = {}) => ({ at: '2026-01-14T10:00:00.000Z', iterations: 1000, p: { 10: 11, 50: 13, 80: 15, 90: 17 }, cost: { 50: 4100, 80: 4300 },
+    inputs: { settings: {}, inputs: { A: { o: 4, ml: 5, p: 9, dist: 'tri' }, B: { o: 3, ml: 4, p: 6, dist: 'tri' } } }, ...extra });
+  const pr = { ...p0, ext: { F66: { runs: [run(), run({ iterations: 500 })], trends: [] }, F63: { fixed: { x: 1 }, trends: [] } } };
+  eq(RM.riskState(pr), { runs: 2, trends: 0, opt: false, pes: false, scen: false, impact: 1, stored: 2 }, 'two runs and fixed targets count as two stored result sets');
+  // set project values from Monte Carlo
+  eq(R.percentilesOf(run()), [50, 80, 90], 'P50 / P80 / P90 offered when the run has them');
+  eq(R.percentilesOf(run({ p: { 50: 13 } })), [50], 'only the percentiles the run holds');
+  const m = R.valuesModel(pr, run(), 80, '2024-07-15');
+  eq(m.rows.map(r => [r.key, r.now, r.mc, r.change]), [['finish', '2024-07-26', '2024-07-29', 3], ['duration', 12, 15, 3], ['cost', 4000, 4300, 300]], 'Now vs From MC: finish date, duration (working days), cost');
+  ok(Math.abs(m.rows[2].pct - 7.5) < 1e-9 && m.refused === null, 'cost change in percent; a finish after the data date is not refused');
+  eq(R.valuesModel({ ...pr, dataDate: 20 }, run(), 80, '2024-07-15').refused, 'before_dd', 'a Monte Carlo finish before the data date is refused');
+  eq(R.valuesModel(pr, run(), 90, '2024-07-15').rows[2].mc, null, 'a percentile without a stored cost shows no cost');
+  const a = R.applyValues(pr, run(), 80);
+  eq(a.changed.map(c => [c.id, c.from, c.to]), [['A', 5, 7], ['B', 4, 5]], 'durations at P80 of the run inputs (triangular 4-5-9 and 3-4-6)');
+  ok(a.snapshot === true && a.project.activities.find(x => x.id === 'C').dur === 3, 'the run snapshot is used; activities without an input stay');
+  eq(R.applyValues(pr, run(), 50).changed.map(c => [c.id, c.to]), [['A', 6]], 'P50 moves only A (B already at 4)');
+  ok(R.applyValues(pr, { p: { 80: 15 } }, 80).snapshot === false, 'a run stored without inputs falls back to the setup as it is');
+  eq(R.afterWd(a.project), 15, 'afterWd is the engine duration of the edited plan (7 + 5 + 3)');
+  // import three scenarios
+  const file = (o, ml, p) => JSON.stringify({ scenarios: [{ name: 'Scenario A (opt.)', durations: o }, { name: 'Scenario B (base)', durations: ml }, { name: 'Scenario C (pess.)', durations: p }] });
+  const good = R.parseScenarios(file({ A: 4, B: 3 }, {}, { A: 7, B: 6 }), pr, '2024-07-15');
+  ok(good.ok && good.rows.map(r => r.slot).join() === 'opt,exp,pes', 'three scenarios map to the three slots in file order');
+  eq(good.rows.map(r => r.finish), ['2024-07-24', '2024-07-26', '2024-07-30'], 'the Finish column is the CPM finish of each scenario');
+  eq(R.parseScenarios('{{', pr, '').error, 'json', 'not JSON');
+  eq(R.parseScenarios('{}', pr, '').error, 'shape', 'no scenarios list');
+  const two = R.parseScenarios(JSON.stringify({ scenarios: [{ durations: {} }, { durations: {} }] }), pr, '');
+  ok(two.error === 'count' && two.n === 2, 'the file holds 2 scenarios, 3 are needed');
+  const ord = R.parseScenarios(file({ A: 9 }, {}, {}), pr, '');
+  ok(ord.error === 'order' && ord.id === 'A', 'an optimistic duration above the most likely one is refused with the activity');
+  const unk = R.parseScenarios(file({ A: 4, ZZ: 1 }, { A: 6 }, { A: 7 }), pr, '');
+  ok(unk.ok && unk.unknown === 1 && unk.mlDiff === 1, 'unknown ids are counted and skipped; a different most likely scenario is noted');
+  const slot = R.parseScenarios(JSON.stringify({ scenarios: [{ slot: 'pes', durations: { A: 7 } }, { slot: 'opt', durations: { A: 4 } }, { slot: 'exp', durations: {} }] }), pr, '');
+  eq(slot.rows.map(r => [r.slot, r.durs.A]), [['opt', 4], ['exp', undefined], ['pes', 7]], 'when every scenario names its slot, the slot wins over the order');
+  const imp = R.applyImport(pr, good, false);
+  ok(imp.ok && imp.n === 4, 'import writes the optimistic and pessimistic durations that differ from the plan');
+  eq([S.scenOf(imp.project).opt.durs, S.scenOf(imp.project).pes.durs], [{ A: 4, B: 3 }, { A: 7, B: 6 }], 'stored in ext.F60');
+  eq(S.threeVersions(imp.project).opt.wd, 10, 'the three-scenario evaluation sees them (optimistic 10 wd)');
+  eq(R.applyImport(imp.project, good, false).error, 'exists', 'an existing set is kept and the import refused without Replace');
+  const again = R.applyImport(imp.project, R.parseScenarios(file({ A: 3 }, {}, {}), imp.project, ''), true);
+  eq([S.scenOf(again.project).opt.durs, S.scenOf(again.project).pes.durs], [{ A: 3 }, {}], 'Replace clears the old set first');
+  eq(RM.riskState(imp.project).scen, true, 'a stored set makes Export and the set-to-version items available');
+  // set the project to a version
+  const so = R.setToVersion(imp.project, 'opt');
+  eq(so.changed.map(c => [c.id, c.from, c.to]), [['A', 5, 4], ['B', 4, 3]], 'set to optimistic writes the optimistic durations');
+  const act = { ...imp.project, activities: imp.project.activities.map(x => (x.id === 'A' ? { ...x, status: 'Active' } : x)) };
+  eq(R.setToVersion(act, 'opt').changed.map(c => c.id), ['B'], 'an in-progress activity keeps its duration');
+  eq(R.setToVersion(pr, 'pes').changed, [], 'no stored version: nothing to write');
+  // delete
+  eq(R.deleteModel(pr).map(r => [r.key, r.n]), [['mc', 2], ['scen', 0], ['impact', 1]], 'three result sets with their counts; scenario results are computed live, none stored');
+  const d1 = R.applyDelete(pr, ['mc']);
+  ok(d1.ext.F66.runs.length === 0 && d1.ext.F63.fixed && RM.riskState(d1).stored === 1, 'Monte Carlo runs go, the fixed targets stay');
+  const d2 = R.applyDelete(pr, ['impact', 'mc']);
+  ok(d2.ext.F63.fixed === null && d2.ext.F66.runs.length === 0 && RM.riskState(d2).stored === 0, 'both go');
+  ok(pr.ext.F66.runs.length === 2 && pr.ext.F63.fixed, 'the project given is not mutated');
+  eq(S.scenOf(R.applyDelete(imp.project, ['mc', 'impact'])).opt.durs, { A: 4, B: 3 }, 'the optimistic and pessimistic inputs stay');
+});
+
+await t('S-04 risk menu: three submenus, notes under the items, the reasons', async () => {
+  const { buildMenuBar } = await import('../src/workspace/logic/menuBar.js');
+  const RM = await import('../src/workspace/logic/riskMenu.js');
+  const feats = new Map(['F36', 'F43', 'F60', 'F61', 'F63', 'F66'].map(id => [id, { id, minRole: 'viewer' }]));
+  const base = { t: (k, v) => k + (v ? JSON.stringify(v) : ''), features: feats, nameOf: (id) => id, role: 'planner', windows: [], panels: {}, tab: 'gantt' };
+  const risk = (ctx) => buildMenuBar({ ...base, ...ctx }).find(g => g.id === 'risk').items;
+  const top = risk({});
+  eq(top.map(i => i.key), ['tab:risk', 'f:F43', 'rk:scen', 'rk:mc', 'rk:impact', 'f:F63', 'f:F61', 'rk:delall'], 'Risk view, Analyze risks, three submenus, targets, switches, delete');
+  ok(top.filter(i => i.sub).length === 3 && top.every(i => i.act), 'three entries carry a submenu; every entry keeps an act (the menu consumers read it)');
+  const sub = (key) => top.find(i => i.key === key).sub;
+  eq(sub('rk:scen').map(i => i.key), ['f:F60', 'rk:import', 'rk:export', 'rk:setopt', 'rk:setpes'], 'Three scenarios: window, import, export, set optimistic, set pessimistic');
+  eq(sub('rk:mc').map(i => i.key), ['f:F66', 'rk:setvals', 'rk:delmc'], 'Monte Carlo: window, set values, delete runs');
+  eq(sub('rk:impact').map(i => i.key), ['rk:imp', 'rk:cmp', 'rk:delimp'], 'Risk impact: impact by risk, compare with baseline, delete impact results');
+  const by = (key) => top.concat(...top.filter(i => i.sub).map(i => i.sub)).find(i => i.key === key);
+  ok(by('rk:export').disabled && by('rk:export').reason === 'ws.s4.n_export_off' && by('rk:export').note === by('rk:export').reason, 'Export is off with its reason printed under it: needs a calculated scenario set');
+  ok(by('rk:setvals').disabled && by('rk:setvals').reason === 'ws.s4.n_setvals_off', 'Set values is off with no Monte Carlo run');
+  ok(by('rk:delimp').disabled && by('rk:delall').disabled && by('rk:delall').reason === 'ws.s4.n_delall_off', 'Delete is off when nothing is stored');
+  ok(by('rk:import').act.props.dlg === 'import' && !by('rk:import').disabled, 'Import opens F98 on the import dialog');
+  eq(by('rk:imp').act, { do: 'open', id: 'F43', props: { tab: 'analyze' } }, 'Impact by risk opens the F43 analyze tab');
+  const pr = { runs: 3, trends: 0, opt: true, pes: true, scen: true, impact: 1, stored: 2 };
+  const on = (key) => { const t2 = risk({ risk: pr }); return t2.concat(...t2.filter(i => i.sub).map(i => i.sub)).find(i => i.key === key); };
+  ok(!on('rk:export').disabled && !on('rk:setopt').disabled && !on('rk:setvals').disabled && !on('rk:delall').disabled && !on('rk:delimp').disabled, 'with stored results the items are on');
+  eq(on('rk:delmc').note, 'ws.s4.n_delmc{"n":3}', 'the delete note counts the stored runs');
+  eq([on('rk:setvals').act.props.dlg, on('rk:delmc').act.props, on('rk:delimp').act.props, on('rk:delall').act.props], ['setvalues', { dlg: 'delete', only: 'mc' }, { dlg: 'delete', only: 'impact' }, { dlg: 'delete' }], 'each item opens its dialog');
+  eq(on('rk:setpes').act, { do: 'risk-set', which: 'pes' }, 'set to pessimistic runs the risk-set action');
+  const v = (key) => { const t2 = risk({ risk: pr, role: 'viewer' }); return t2.concat(...t2.filter(i => i.sub).map(i => i.sub)).find(i => i.key === key); };
+  ok(['rk:import', 'rk:setvals', 'rk:setopt', 'rk:delmc', 'rk:delall'].every(k => v(k).disabled && v(k).reason === 'ws.s4.n_viewer') && !v('rk:export').disabled && !v('f:F66').disabled, 'a viewer cannot write (import, set values, set version, delete); export and the windows stay');
+  eq(buildMenuBar({ ...base, risk: undefined }).find(g => g.id === 'risk').items.length, 8, 'a context without risk state still builds the menu');
+  const fl = (items) => items.flatMap(i => [i, ...(i.sub || [])]);
+  ok(fl(top).filter(i => /^f:F(43|60|63|66)$/.test(i.key)).length === 4, 'the four risk windows are still in the menu (edition gating reads them)');
+  eq(RM.hasOverrides({ durs: {}, rates: {}, vols: {}, add: [], remove: [], dayCost: null }), false, 'an empty version is not a stored one');
+});
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

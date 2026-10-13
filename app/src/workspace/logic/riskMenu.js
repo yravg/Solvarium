@@ -22,3 +22,12 @@ export function riskKeyAction(e) {
   if (key === 'r' || code === 'KeyR') return 'analyze';
   return null;
 }
+
+// What the menu needs to know about stored results (S-04): counts only, no imports, so the always-loaded menu bar stays light.
+//   riskState(project) -> { runs, trends, opt, pes, scen, impact, stored }   stored = 1 per kind of result that can be deleted
+export const hasOverrides = (v) => !!(v && ((v.durs && Object.keys(v.durs).length) || (v.rates && Object.keys(v.rates).length) || (v.vols && Object.keys(v.vols).length) || (v.add && v.add.length) || (v.remove && v.remove.length) || v.dayCost != null));
+export function riskState(project) {
+  const x = (project && project.ext) || {}, f66 = x.F66 || {}, f60 = x.F60 || {}, runs = (f66.runs || []).length, trends = (f66.trends || []).length;
+  const impact = x.F63 && x.F63.fixed ? 1 : 0, opt = hasOverrides(f60.opt), pes = hasOverrides(f60.pes);
+  return { runs, trends, opt, pes, scen: opt || pes, impact, stored: (runs || trends ? 1 : 0) + impact };
+}

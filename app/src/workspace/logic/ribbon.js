@@ -15,7 +15,7 @@ export const ICONS = {
   ag: 'M3 4h10v7H8l-3 3v-3H3z', mod: 'M8 2v3M8 11v3M2 8h3M11 8h3M4 4l2 2M10 10l2 2M12 4l-2 2M6 10l-2 2', how: 'M8 14V8M8 5v-1M3 8a5 5 0 1010 0 5 5 0 10-10 0',
   rep: 'M4 2h6l3 3v9H4zM6 8h5M6 11h5', lay: 'M2 3h12v10H2zM6 3v10', und: 'M5 3L2 6l3 3M2 6h7a4 4 0 010 8H6', rdo: 'M11 3l3 3-3 3M14 6H7a4 4 0 000 8h3',
   save: 'M3 2h8l2 2v10H3zM5 2v4h5V2M5 14v-4h6v4', dock: 'M2 3h12v10H2zM9 3v10', all: 'M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z', fx: 'M3 3h10v10H3zM6 6h4M6 10h4',
-  m_project: 'M2 4h5l1 2h6v7H2z', m_gantt: 'M2 4h6M5 8h7M3 12h5', m_action: 'M3 13l1-3 7-7 2 2-7 7z', m_filter: 'M2 3h12l-4 5v5l-2-1V8z', m_calc: 'M3 2h10v12H3zM5 4h6M5 8h2M9 8h2M5 11h2M9 11h2',
+  m_project: 'M2 4h5l1 2h6v7H2z', m_gantt: 'M2 4h6M5 8h7M3 12h5', m_action: 'M3 13l1-3 7-7 2 2-7 7z', m_filter: 'M2 3h12l-4 5v5l-2-1V8z', m_risk: 'M8 2l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V4z', m_calc: 'M3 2h10v12H3zM5 4h6M5 8h2M9 8h2M5 11h2M9 11h2',
   m_view: 'M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5zM8 6a2 2 0 100 4 2 2 0 000-4', m_window: 'M2 3h12v10H2zM2 6h12', m_help: 'M6 6a2 2 0 114 0c0 1.5-2 1.5-2 3M8 12v.5',
 };
 const SCREEN_ICON = { projects: 'proj', dash: 'dash', data: 'data', gantt: 'predin', sim: 'sim', timecost: 'clock', assurance: 'shield', forensics: 'cmp', drag: 'drag', valid: 'valid', risk: 'mc', agent: 'ag', models: 'mod', how: 'how', reports: 'rep', planlab: 'flag' };
@@ -33,7 +33,7 @@ const EXTRA = {
   schedule: [['calc', [...CALC.map(([c]) => 'calc:' + c), 'm:calc', 'reset', 'cmd:optimize']], ['layout', ['cols', 'gp:rows', 'cmd:sort', 'cmd:filter', 'gp:show', 'gp:time', 'gp:layouts']], ['display', ['gv:act', 'gv:tl', 'gv:res', 'gv:mat', 'f:F03', 'f:F59', 'sub:logic', 'gtopts']]],
   resources: [['views', ['gv:res']], ['calc', ['calc:level', 'calc:peaks', 'calc:costs']]],
   analyse: [['compare', ['f:F36', 'f:F62', 'f:F54']]],
-  risk: [['run', ['f:F43', 'f:F66', 'f:F60', 'f:F63', 'f:F61']]],
+  risk: [['run', ['f:F43', 'f:F66', 'f:F60', 'f:F63', 'f:F61', 'm:risk']]],
   assist: [['help', ['m:help']]],
   report: [['output', ['f:F47', 'f:F55', 'f:F72', 'f:F53', 'f:F46']], ['layouts', ['f:U02', 'm:view', 'm:window']]],
 };

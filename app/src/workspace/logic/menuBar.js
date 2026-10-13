@@ -39,6 +39,40 @@ function cmdOf(t, c, hint) {
   return { key: 'calc:' + c, label: t('ws.bar.m_' + c), hint, act: { do: 'calc', cmd: c } };
 }
 
+// Risk menu (board S-04): Three scenarios / Monte Carlo / Risk impact submenus. A write item is off for a viewer; an item that has nothing to work on says so under its label (`note`).
+function riskMenu(m, ctx) {
+  const t = ctx.t, s4 = (k, v) => t('ws.s4.' + k, v), r = ctx.risk || {}, viewer = !canEdit(ctx.role), sep = m.sep;
+  const off = (it, why) => ({ ...it, disabled: true, reason: why, note: why });
+  const dlg = (key, label, note, d, extra) => ({ key, label, note, act: { do: 'open', id: 'F98', props: { dlg: d, ...extra } } });
+  const write = (it, ok, why) => (viewer ? off(it, s4('n_viewer')) : ok ? it : off(it, why));
+  const sub = (key, label, items) => ({ key, label, act: { do: 'submenu' }, sub: items });
+  const setTo = (w) => write({ key: 'rk:set' + w, label: s4('m_set' + w), note: s4('n_set' + w), act: { do: 'risk-set', which: w } }, r[w], s4('n_set' + w + '_off'));
+  return [
+    sub('rk:scen', s4('m_scen'), [
+      { ...m.feature('F60', 'F60'), label: s4('m_scen_win') },
+      sep(write(dlg('rk:import', s4('m_import'), s4('n_import'), 'import'), true)),
+      r.scen ? dlg('rk:export', s4('m_export'), s4('n_export'), 'export') : off(dlg('rk:export', s4('m_export')), s4('n_export_off')),
+      sep(setTo('opt')), setTo('pes'),
+    ]),
+    sub('rk:mc', s4('m_mc'), [
+      m.feature('F66', 'F66'),
+      sep(write(dlg('rk:setvals', s4('m_setvals'), s4('n_setvals'), 'setvalues'), r.runs > 0, s4('n_setvals_off'))),
+      sep(write(dlg('rk:delmc', s4('m_delmc'), s4('n_delmc', { n: r.runs | 0 }), 'delete', { only: 'mc' }), r.runs + r.trends > 0, s4('n_delmc_off'))),
+    ]),
+    sub('rk:impact', s4('m_impact'), [
+      { ...m.feature('F43', 'F43'), key: 'rk:imp', label: s4('m_impwin'), act: { do: 'open', id: 'F43', props: { tab: 'analyze' } } },
+      { ...m.feature('F36'), key: 'rk:cmp', label: s4('m_cmpbase'), note: s4('n_cmpbase') },
+      sep(write(dlg('rk:delimp', s4('m_delimp'), s4('dl_imp_n'), 'delete', { only: 'impact' }), r.impact > 0, s4('n_delimp_off'))),
+    ]),
+  ];
+}
+
+function delAll(ctx) {
+  const t = ctx.t, it = { key: 'rk:delall', label: t('ws.s4.m_delall'), note: t('ws.s4.n_delall'), act: { do: 'open', id: 'F98', props: { dlg: 'delete' } } };
+  const why = !canEdit(ctx.role) ? t('ws.s4.n_viewer') : (ctx.risk || {}).stored > 0 ? '' : t('ws.s4.n_delall_off');
+  return why ? { ...it, disabled: true, reason: why, note: why } : it;
+}
+
 export function buildMenuBar(ctx) {
   const { t } = ctx, m = mk(ctx), P = ctx.panels || {};
   const sep = m.sep;
@@ -72,7 +106,7 @@ export function buildMenuBar(ctx) {
       sep(optOf(m, t, 'peaks', 'F19', 'peaks')), cmdOf(t, 'peaks', 'Ctrl+F8'),
       sep(m.feature('F10')), m.feature('F44'), m.feature('F25'),
     ],
-    risk: [m.tab('risk', t('ws.bar.risk_view')), sep(m.feature('F43')), m.feature('F66'), m.feature('F60'), m.feature('F63'), m.feature('F61')],
+    risk: [m.tab('risk', t('ws.bar.risk_view')), sep(m.feature('F43', 'F43')), ...riskMenu(m, ctx), sep(m.feature('F63', 'F63')), m.feature('F61', 'F61'), sep(delAll(ctx))],
     reports: [m.tab('reports', t('ws.bar.reports_view')), sep(m.feature('F47')), m.feature('F99'), m.feature('F55'), m.feature('F72'), m.feature('F53'), m.feature('F46')],
     compare: [m.feature('F36'), m.feature('F62'), m.feature('F54')],
     view: [
