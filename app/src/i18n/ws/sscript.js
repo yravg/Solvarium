@@ -10,6 +10,7 @@ const S = {
   'm_fav': ['Run favourite: {name}', 'Jalankan favorit: {name}'], 'm_fav0': ['Run favourite', 'Jalankan favorit'], 'n_fav': ['the script starred in the library', 'skrip yang diberi bintang di pustaka'],
   'n_fav_off': ['no favourite set. Star a script in the library.', 'belum ada favorit. Beri bintang pada skrip di pustaka.'], 'n_fav_role': ['needs {r}: the favourite changes the project', 'perlu peran {r}: favorit mengubah proyek'],
   'm_editor': ['Open Script editor', 'Buka editor skrip'],
+  'a4_f10_why': ['F10 runs the favourite script from anywhere in the app (the same as Action > Script > Run favourite). Inside the Script editor it runs there. Off until a script is starred in the library.', 'F10 menjalankan skrip favorit dari mana saja di aplikasi (sama dengan Action > Script > Jalankan favorit). Di dalam editor skrip, F10 berjalan di sana. Mati sampai ada skrip yang diberi bintang di pustaka.'],
   // window
   'title_file': ['Execute script from file', 'Jalankan skrip dari berkas'], 'title_proj': ['Execute script from project', 'Jalankan skrip dari proyek'],
   'no_project': ['No project is open.', 'Tidak ada proyek yang terbuka.'],

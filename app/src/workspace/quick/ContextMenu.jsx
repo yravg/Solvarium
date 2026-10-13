@@ -76,7 +76,7 @@ export default function ContextMenu({ menu, onClose, onDone }) {
             aria-disabled={it.disabled || it.locked ? 'true' : undefined} aria-haspopup={it.sub ? 'menu' : undefined} aria-expanded={it.sub ? (sub && sub.i === i ? 'true' : 'false') : undefined}
             title={it.disabled || it.locked ? it.reason : undefined} onMouseEnter={() => { if (it.disabled) return; setAt(i); if (it.sub) openSub(i); else if (sub) setSub(null); }} onClick={() => run(it, i)}>
             <span className="ck">{it.on ? '\u2713' : ''}</span>
-            <span className="l">{it.label}</span>
+            <span className="l">{it.label}{it.note && !it.disabled ? <em>{it.note}</em> : null}</span>
             {it.badge ? <span className="nw">{it.badge}</span> : null}
             {it.locked ? <span className="r">{it.locked}</span> : it.disabled && it.reason ? <span className="r">{it.reason}</span> : it.hint ? <kbd>{it.hint}</kbd> : null}
             {it.sub ? <span className="sub" aria-hidden="true">{'\u25B8'}</span> : null}

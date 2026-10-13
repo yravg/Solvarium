@@ -179,7 +179,7 @@ const calls = [];
 const mkApp = (over = {}) => ({
   project: P, baseline: E.solveCPM(P), state: { tab: 'gantt', selection: null, role: 'planner', ws: { wins: {}, groups: [], panels: {} }, gantt: {} }, _undo: null,
   setState(p) { calls.push(['setState', typeof p === 'function' ? 'fn' : p]); }, toastUndo(t) { calls.push(['toast', t]); }, wsRole() { return this.state.role; },
-  wsOpen(id) { calls.push(['open', id]); }, wsFocus() {}, wsLayouts: () => [], wsFeatureName: id => id, wsRecent: () => [], undo() { calls.push(['undo']); },
+  wsOpen(id, props) { calls.push(['open', id, props]); }, wsFocus() {}, wsLayouts: () => [], wsFeatureName: id => id, wsRecent: () => [], undo() { calls.push(['undo']); },
   projActive: () => null, unit: () => 'wd', span: () => 9, ...over,
 });
 const app = mkApp();
@@ -220,10 +220,16 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(rows.filter(r => r.status === 'built').length >= 30 && rows.every(r => r.action && !/^ws\./.test(r.action)), 'sheet rows carry real action names');
   ok(rows.find(r => r.n === 7).reason.includes('Alt+Shift+Enter') && rows.find(r => r.n === 3).alt === 'F3 / Shift+F3', 'alt rows say which key replaces the reserved one');
   ok(rows.find(r => r.n === 22).reason.length > 10, 'a not-available row says why');
-  // W-59: F30 scripts, F59 materials and F32 formulas exist, so F10, Ctrl+M and Alt+R are not "not available"
+  // W-59: F71 scripts (F10 runs the favourite, S-05), F59 materials and F32 formulas exist, so F10, Ctrl+M and Alt+R are not "not available"
   {
     calls.length = 0;
-    for (const [id, win] of [['script', 'F30'], ['formulas', 'F32']]) { const c = byId.get(id); ok(c.status === 'built' && !c.reason && c.run, id + ' is a real command'); c.run(app); ok(calls.some(x => x[0] === 'open' && x[1] === win), id + ' opens ' + win); }
+    for (const [id, win] of [['script', 'F71'], ['formulas', 'F32']]) { const c = byId.get(id); ok(c.status === 'built' && !c.reason && c.run, id + ' is a real command'); c.run(app); ok(calls.some(x => x[0] === 'open' && x[1] === win), id + ' opens ' + win); }
+    {
+      const sc = byId.get('script'), fav = (f) => ({ project: {}, wsApi: () => ({ prefs: () => ({ get: (k, d) => (k === 'fav' ? f : d) }) }) });
+      calls.length = 0; sc.run(app);
+      ok(calls.some(x => x[0] === 'open' && x[1] === 'F71' && x[2] && x[2].run && x[2].run.fav === true), 'F10 asks F71 to run the favourite');
+      ok(sc.enabled(fav('s1')) === null && /favourite/i.test(sc.enabled(fav('')) || ''), 'F10 is off with the reason until a favourite is starred');
+    }
     ok(byId.get('materials').status === 'built' && byId.get('materials').owner === 'shell', 'materials (Ctrl+M) is a built command owned by the shell key handler');
     for (const n of [23, 26, 37]) { const r = rows.find(x => x.n === n); ok(r.status === 'built' && !r.reason, 'row ' + n + ' is built'); }
     ok(!JSON.stringify(rows).match(/no scripting engine|no formulas|no materials model/) && !C.platformConflicts().some(x => /scripting engine/.test(x.ours)), 'no sheet text claims the script, formulas or materials are absent');

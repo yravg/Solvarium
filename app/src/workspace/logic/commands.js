@@ -27,6 +27,7 @@ const mk = (o) => ({ keys: [], status: 'built', ...o });
 const needEdit = (app) => (O.canEditNow(app) ? null : tr('ws.cmd.reason_viewer'));
 const needProject = (app) => (app.project ? null : tr('ws.cmd.reason_noproject'));
 const both = (...fs) => (app) => { for (const f of fs) { const r = f(app); if (r) return r; } return null; };
+const needFavourite = (app) => (app.wsApi && app.wsApi().prefs('F71').get('fav', '') ? null : tr('ws.s5.n_fav_off')); // the favourite is a pref of F71 (logic/scriptRun.js scriptState); the role is checked by the run
 const needSel = (app) => (O.selIds(app).length ? null : tr('ws.cmd.reason_nosel'));
 const needGantt = (app) => (app.state.tab === 'gantt' ? null : tr('ws.cmd.reason_gantt'));
 const needFloat = (app) => ((app.state.ws && app.state.ws.groups || []).some(g => g.mode === 'float' && !g.min) ? null : tr('ws.bar.no_windows'));
@@ -201,7 +202,7 @@ function builtins() {
     mk({ id: 'peaks', group: 'calc', keys: ['Ctrl+F8'], run: peaks, enabled: needProject }),
     mk({ id: 'optimize', group: 'calc', run: (app) => app.runOptimize(), enabled: both(needProject, needEdit) }),
     mk({ id: 'formulas', group: 'calc', keys: ['Alt+R'], run: (app) => app.wsOpen('F32') }),
-    mk({ id: 'script', group: 'calc', keys: ['F10'], run: (app) => app.wsOpen('F30') }),
+    mk({ id: 'script', group: 'calc', keys: ['F10'], run: (app) => app.wsOpen('F71', { run: { fav: true }, nonce: Date.now() }), enabled: both(needProject, needFavourite) }), // S-05: F10 runs the starred script from anywhere (F71 runs it itself when it has focus, QuickCore); F30 is Alt+J
     mk({ id: 'materials', group: 'calc', keys: ['Ctrl+M'], owner: 'shell', run: null }), // Ctrl+M toggles the Gantt material rows (shell/keys.js)
     // Rows and filter
     mk({ id: 'autofit', group: 'rows', keys: ['Alt+W'], run: (app) => app._gtEd && app._gtEd.autofitCol(app.state.gtFillCell.col), enabled: needCell }), // Ctrl+W is the browser's
