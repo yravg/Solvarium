@@ -161,6 +161,7 @@ if (!composeY) { note('no python3 yaml here: compose checked as text only'); ski
   has(df, /^HEALTHCHECK /m, 'Dockerfile: HEALTHCHECK');
   has(df, /^VOLUME \["\/data"\]/m, 'Dockerfile: /data is a volume');
   has(df, /SCHEDMATE_DATA_DIR=\/data/, 'Dockerfile: keys file lives in /data');
+  has(df, /storagetargets\.mjs[^\n]*webviewer\.mjs[^\n]*webviewerPage\.mjs/, 'Dockerfile: run stage includes the storage-targets and web-viewer modules (serve.mjs mounts them)');
   has(df, /autoresearch\/train\.mjs/, 'Dockerfile: run stage includes autoresearch/train.mjs (imported by the agent at startup)');
   lacks(df, /COPY[^\n]*\.local\.json/, 'Dockerfile: never copies *.local.json');
   lacks(df, /COPY \.\s/, 'Dockerfile: no COPY of the whole context');
@@ -339,6 +340,17 @@ ok(safeJoin(SR, '/../etc/passwd') === path.join(SR, 'etc', 'passwd') && safeJoin
     const stored = JSON.parse(read(path.join(data, 'model-setup.local.json')));
     ok(stored.providers.claude.apiKey === 'sk-test-0123456789abcdef', 'the key is in the data folder (a volume in the container)');
     ok(!existsSync(path.join(APP, 'model-setup.local.json')) || read(path.join(APP, 'model-setup.local.json')).indexOf('0123456789abcdef') < 0, 'the key did not go into app/model-setup.local.json');
+    // R4: the F67 server routes are mounted behind the same guard as the model setup, and keep their files in the data folder
+    r = await get('/api/storage-targets');
+    const stj = await r.json();
+    ok(r.status === 200 && Array.isArray(stj.targets) && stj.types.includes('ftp'), 'GET /api/storage-targets answers JSON (not the app page)');
+    r = await get('/api/web-viewer');
+    ok(r.status === 200 && Array.isArray((await r.json()).sites), 'GET /api/web-viewer answers JSON');
+    ok((await get('/api/storage-targets', { 'x-forwarded-for': '8.8.8.8' })).status === 403 && (await get('/api/web-viewer', { 'x-forwarded-for': '8.8.8.8' })).status === 403, 'both planner APIs refuse a public client behind the proxy');
+    r = await get('/api/storage-targets', { 'content-type': 'application/json' }, { method: 'PUT', body: JSON.stringify({ target: { name: 'T1', type: 'ftp', host: 'example.org', password: 'pw-deploy-test-1' } }) });
+    ok(r.status === 200 && existsSync(path.join(data, 'storage-targets.local.json')) && !existsSync(path.join(APP, 'storage-targets.local.json')) && !JSON.stringify(await r.json()).includes('pw-deploy-test-1'), 'a saved target lands in the data folder and the reply hides its password');
+    r = await get('/view/nope');
+    ok(r.status === 404 && !/text\/html/.test(r.headers.get('content-type')), '/view/<unknown> is the viewer 404, not the app page');
     r = await get('/api/nope');
     ok(r.status === 404, 'unknown /api path: 404 json, not the app page');
     r = await get('/api/library');
