@@ -55,6 +55,7 @@ jobs:
       - run: npm run test:login-gate
       - run: npm run test:dist-pack
       - run: npm run test:nav-mode
+      - run: npm run test:access-import
       - run: npm run test:ref005
       - run: npm run test:table-objects
       - run: npm run test:arcl
