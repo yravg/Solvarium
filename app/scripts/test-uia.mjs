@@ -317,5 +317,61 @@ await t('A-04 the dialog and the sheet are wired and their strings exist in en a
   eq(a4.filter(k => !used.has(k.slice('ws.uia.'.length))), [], 'no a4 string is unused');
 });
 
+// ---------------------------------------------------------------- A-05
+await t('A-05 Help menu entries and the Help pages data', async () => {
+  const { loadFeatures } = await import('./lib-workspace.mjs');
+  const MB = await import('../src/workspace/logic/menuBar.js');
+  const HP = await import('../src/workspace/logic/helpPages.js');
+  const feats = new Map((await loadFeatures()).map(x => [x.d.id, x.d]));
+  const mk = (reg, role = 'viewer') => ({ t: I.tr, features: reg, nameOf: id => (reg.get(id) || {}).name || id, role, canUndo: false, canRedo: false, windows: [], panels: {}, tab: 'gantt' });
+  const help = (reg, role) => MB.buildMenuBar(mk(reg, role)).find(g => g.id === 'help').items;
+  const items = help(feats);
+  eq(items.map(i => i.key).slice(0, 5), ['help', 'hk', 'hp:api', 'hp:news', 'hp:support'], 'Help, then the four new entries, in the order of the mock');
+  eq(items.map(i => i.label).slice(1, 5), ['Hotkeys', 'API description', "What's new", 'Support'], 'the four labels');
+  eq(items.slice(5).map(i => i.act.id), ['F27', 'F38', 'F42', 'F28', 'F29'], 'the five entries that were there stay, in order');
+  eq(items.find(i => i.key === 'hk').act, { do: 'open', id: 'F28', props: { tab: 'keys' } }, 'Hotkeys opens F28 on its Hotkeys tab');
+  eq(['api', 'news', 'support'].map(p => items.find(i => i.key === 'hp:' + p).act), ['api', 'news', 'support'].map(page => ({ do: 'open', id: 'F92', props: { page } })), 'the other three open F92 on their page');
+  ok(items.slice(1, 5).every(i => !i.disabled), 'Help is open to the viewer role: no entry is off');
+  I.setLocale('id'); eq(help(feats).map(i => i.label).slice(1, 5), ['Pintasan', 'Deskripsi API', 'Yang baru', 'Dukungan'], 'the labels follow the language'); I.setLocale('en');
+  const noF30 = new Map([...feats].filter(([k]) => k !== 'F30')), api = help(noF30).find(i => i.key === 'hp:api');
+  ok(api.disabled && /not available/i.test(api.reason) && !help(noF30).find(i => i.key === 'hp:news').disabled, 'API description is off with a reason when F30 is not registered; the others stay on');
+  const noF92 = help(new Map([...feats].filter(([k]) => k !== 'F92')));
+  ok(['hp:api', 'hp:news', 'hp:support'].every(k => noF92.find(i => i.key === k).disabled), 'without the Help pages window the three entries are off with a reason');
+  ok(noF92.find(i => i.key === 'hk') && !noF92.find(i => i.key === 'hk').disabled, 'Hotkeys does not need it');
+
+  const f92 = feats.get('F92');
+  ok(f92 && f92.category === 'help' && f92.minRole === 'viewer', 'F92 is registered in the help category, open to the viewer');
+  eq(HP.PAGES, ['hotkeys', 'api', 'news', 'support'], 'four pages'); eq([HP.pageOf('news'), HP.pageOf('zzz'), HP.pageOf(undefined)], ['news', 'hotkeys', 'hotkeys'], 'an unknown page falls back to Hotkeys');
+  const cmds = C.buildCommands({ app: {}, features: [], views: [], role: 'planner' }), byId = new Map(cmds.map(c => [c.id, c]));
+  for (const r of HP.HOTKEYS) r.cmds.forEach((c, i) => ok(((byId.get(c) || { keys: [] }).keys).some(x => K.sameCombo(x, r.keys[i])), 'short list: ' + r.keys[i] + ' is a default key of ' + c));
+  ok(/k === 'y'/.test(read('../src/state/history.js')), 'short list: Ctrl+Y (redo) is handled by the history keydown');
+  eq(HP.apiRows(id => id !== 'F70').map(r => [r.win, r.ok]), [['F30', true], ['F70', false], ['F38', true]], 'API rows: each links to its window and goes off when it is missing');
+  eq(HP.apiRows(() => true)[2].props, { section: 'schema' }, 'the schema row opens the Documentation hub on the schema');
+  eq(HP.topSection(read('../../CHANGELOG.md')), 'Unreleased', 'the highlights read the first changelog section');
+  eq([HP.highlightsFor('Unreleased').length, HP.highlightsFor('9.9').length, HP.topSection('')], [3, 0, ''], 'three highlights now; a section with none shows the empty state');
+  const d = HP.diagnostics({ version: '1.2', locale: 'en', project: 'Bridge', activities: 36, mode: 'single file' });
+  eq([d.proj, d.short], ['Bridge, 36 activities', 'version 1.2, locale en, project Bridge'], 'diagnostics: project line and the hand-copy text');
+  ok(d.text.split('\n').length === 4 && /project Bridge, 36 activities/.test(d.text), 'the clipboard text has four lines');
+  ok(/project none open/.test(HP.diagnostics({ version: '1', locale: 'en', project: '', activities: 0, mode: 'x' }).text), 'no project: the line says so');
+  eq([HP.modeOf('file:'), HP.modeOf('https:')], ['single', 'web'], 'a file page is the single-file build');
+  eq([HP.SUPPORT_ADDRESS, HP.supportLink('', 'x'), /^mailto:a@b\.c\?subject=.*&body=x%0Ay$/.test(HP.supportLink('a@b.c', 'x\ny'))], ['', null, true], 'Contact support stays off until an address is set (none is)');
+});
+
+await t('A-05 the window is wired and its strings exist in en and id', () => {
+  const win = read('../src/workspace/windows/F92Window.jsx'), f28 = read('../src/workspace/windows/F28Window.jsx'), menu = read('../src/workspace/logic/menuBar.js');
+  for (const [re, m] of [[/role="alert"/, 'a blocked clipboard is an alert'], [/role="status"/, 'a copy is announced'], [/aria-describedby="f92-contact-why"/, 'the off Contact button names its reason'], [/copyText\(d\.text\)/, 'the copy goes to the clipboard only'], [/wsOpen\('F28', \{ tab: 'keys' \}\)/, 'the short list links to F28'], [/useEffect\(\(\) => \{ setPage\(want\)/, 'opening again from the menu changes the page']]) ok(re.test(win), m);
+  ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(win), 'nothing is sent from the page');
+  ok(/useEffect\(\(\) => \{ if \(wantTab\) setTab\(wantTab\)/.test(f28), 'F28 follows the tab it is asked for while open');
+  ok(/'F92'/.test(menu), 'the menu opens F92');
+  const used = new Set();
+  for (const m of win.matchAll(/ws\.uia\.(a5_[a-z0-9_]+)'/g)) used.add(m[1]);
+  for (const k of ['a5_hk_cpm', 'a5_hk_rsc', 'a5_hk_costs', 'a5_hk_undo', 'a5_hk_next', 'a5_hk_palette', 'a5_api_cli_s', 'a5_api_cli_f', 'a5_api_cmd_s', 'a5_api_cmd_f', 'a5_api_schema_s', 'a5_api_schema_f', 'a5_mode_single', 'a5_mode_web', 'a5_wn_window_t', 'a5_wn_window_d', 'a5_wn_print_t', 'a5_wn_print_d', 'a5_wn_hotkeys_t', 'a5_wn_hotkeys_d']) used.add(k);
+  eq([...used].filter(k => !k.endsWith('_')).filter(k => !uia.en['ws.uia.' + k] || !uia.id['ws.uia.' + k]), [], 'every a5 string used exists in en and id (' + used.size + ')');
+  const a5 = Object.keys(uia.en).filter(k => k.startsWith('ws.uia.a5_'));
+  eq(a5.filter(k => TR.slots(uia.en[k]).join() !== TR.slots(uia.id[k]).join()), [], 'en and id carry the same {slots} (' + a5.length + ' strings)');
+  eq(a5.filter(k => !used.has(k.slice('ws.uia.'.length))), [], 'no a5 string is unused');
+  eq(['ws.uiam.hotkeys', 'ws.uiam.api', 'ws.uiam.news', 'ws.uiam.support'].filter(k => I.tr(k) === k), [], 'the four menu labels resolve in the bundled shell table');
+});
+
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);

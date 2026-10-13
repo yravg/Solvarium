@@ -3,6 +3,7 @@
 // Usage: npx vite --port 33711 & UI_URL=http://localhost:33711 node scripts/test-uia-ui.mjs
 import fs from 'node:fs';
 import { chromium } from 'playwright';
+import { openTab } from './nav-lib.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const run = (id) => !process.env.ONLY || process.env.ONLY.split(',').includes(id);
@@ -378,6 +379,71 @@ if (run('A04')) {
   eq(await pc.locator(sel('f28-x-conflict')).getAttribute('role'), 'alert', 'the conflict is an alert');
   ok(await pc.isDisabled(sel('f28-bind-x')) && /already your F50 language key/.test(await text(pc, 'f28-detail-here')), 'Bind is off while the key is a language key');
   await pc.close();
+}
+
+
+// ---------------------------------------------------------------- A-05
+console.log('A-05 Help menu: Hotkeys, API description, What\'s new, Support (menu bar of the app, F92 pages)');
+if (run('A05')) {
+  const openT = async (pg, fid, tid) => { await pg.goto(BASE + '/ws-harness.html?f=' + fid); await pg.waitForSelector(sel(tid), { timeout: 30000 }); await pg.waitForTimeout(300); };
+  // the menu bar of the real app
+  const pm = await page();
+  await pm.goto(BASE); await pm.waitForSelector('.gtop'); await pm.waitForSelector(sel('ws-status'), { timeout: 30000 });
+  await openTab(pm, 'Gantt');
+  const openHelp = async () => { if (!(await pm.locator(sel('rb-menus-menu')).count())) await pm.click(sel('rb-menus-btn')); await pm.hover(sel('bar-help')); await pm.waitForSelector(sel('bar-menu-help')); };
+  await openHelp();
+  const labels = await pm.locator(sel('bar-menu-help') + ' [role="menuitem"]').allInnerTexts();
+  eq(labels.slice(0, 5).map(s => s.replace(/\s+/g, ' ').trim()), ['Help', 'Hotkeys', 'API description', "What's new", 'Support'], 'Help menu: the four new entries follow Help');
+  ok(labels.length === 10 && /Glossary/.test(labels[5]) && /About/.test(labels[9]), 'and the five that were there are still listed: ' + labels.length + ' entries');
+  await click(pm, 'bar-item-hp:news');
+  ok(await has(pm, 'ws-win-F92') && await has(pm, 'f92-news'), "What's new opens the Help pages window on its page");
+  ok(/Version /.test(await text(pm, 'f92-news-ver')) && await has(pm, 'f92-wn-window') && await has(pm, 'f92-wn-print') && await has(pm, 'f92-wn-hotkeys'), 'it lists the three highlights');
+  await openHelp(); await click(pm, 'bar-item-hp:support');
+  ok(await has(pm, 'f92-support') && !(await has(pm, 'f92-news')), 'Support, with the window already open, switches the page');
+  eq(await pm.locator(sel('f92-tab-support')).getAttribute('aria-selected'), 'true', 'and marks the tab');
+  await openHelp(); await click(pm, 'bar-item-hp:api');
+  ok(await has(pm, 'f92-api'), 'API description opens its page');
+  await click(pm, 'f92-api-open-schema');
+  ok(await has(pm, 'ws-win-F38'), 'its schema row opens the Documentation hub');
+  await openHelp(); await click(pm, 'bar-item-hk');
+  ok(await has(pm, 'ws-win-F28') && (await pm.locator(sel('f28-tab-keys')).getAttribute('aria-selected')) === 'true', 'Hotkeys opens F28 on its Hotkeys tab');
+  await click(pm, 'f28-tab-registry');
+  await openHelp(); await click(pm, 'bar-item-hk');
+  eq(await pm.locator(sel('f28-tab-keys')).getAttribute('aria-selected'), 'true', 'Hotkeys again, with F28 open on another tab, brings the Hotkeys tab back');
+  await pm.close();
+
+  // the pages
+  const ctx2 = await page(); const pg = ctx2;
+  await openT(pg, 'F92', 'f92');
+  ok(await has(pg, 'f92-hotkeys'), 'the window opens on Hotkeys by default');
+  eq(await pg.locator('[data-testid^="f92-hk-"]').count(), 6, 'six rows in the short list');
+  ok(/F9/.test(await text(pg, 'f92-hk-cpm')) && /CPM scheduling/.test(await text(pg, 'f92-hk-cpm')) && /Ctrl\+Z.*Ctrl\+Y.*Undo \/ redo/.test(await text(pg, 'f92-hk-undo')) && /Ctrl\+Shift\+P.*Command palette/.test(await text(pg, 'f92-hk-palette')), 'keys and actions as drawn');
+  ok(/Open the full sheet \(F28\)/.test(await text(pg, 'f92-open-f28')), 'the link to the full sheet');
+  await click(pg, 'f92-tab-api');
+  eq(await pg.locator('[data-testid^="f92-api-open-"]').count(), 3, 'API description: three sources');
+  ok(/Headless CLI, automation API and run console \(F30\)/.test(await text(pg, 'f92-api-cli')) && /Project schema/.test(await text(pg, 'f92-api-schema')), 'rows as drawn');
+  ok((await pg.locator('[data-testid^="f92-api-open-"]:disabled').count()) === 0, 'all three are on while their windows are registered');
+  await click(pg, 'f92-tab-news');
+  eq(await pg.locator('[data-testid^="f92-wn-"]').count(), 3, "What's new: three highlights");
+  ok(/Print preview applies your layout and filter/.test(await text(pg, 'f92-wn-print')), 'text as drawn');
+  await click(pg, 'f92-tab-support');
+  ok(/Locale en/.test(await text(pg, 'f92-support')) && /activities/.test(await text(pg, 'f92-su-proj')) && /Web build/.test(await text(pg, 'f92-su-mode')), 'Support shows version, locale, project and mode: ' + await text(pg, 'f92-su-proj'));
+  ok(await pg.isDisabled(sel('f92-contact')) && /off until an address is set up/.test(await text(pg, 'f92-contact-why')), 'Contact support is off with its reason as text');
+  await pg.evaluate(() => { window.__clip = null; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } } }); });
+  await click(pg, 'f92-copy');
+  ok(/Diagnostics copied/.test(await text(pg, 'f92-copied')) && /^Solvarium .*\nlocale en\nproject .*activities\nmode web build$/.test(await pg.evaluate(() => window.__clip)), 'Copy diagnostics puts four lines on the clipboard and says so');
+  await pg.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('blocked')) } }));
+  await click(pg, 'f92-copy');
+  eq(await pg.locator(sel('f92-blocked')).getAttribute('role'), 'alert', 'a blocked clipboard is an alert');
+  ok(/blocked the clipboard/.test(await text(pg, 'f92-blocked')) && /^version .*, locale en, project /.test(await text(pg, 'f92-manual')), 'it gives the text to copy by hand: ' + await text(pg, 'f92-manual'));
+  await pg.close();
+
+  // empty project: no project line value; viewer can read everything
+  const pv = await page(); await openT(pv, 'F92', 'f92');
+  await pv.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pv.waitForTimeout(300);
+  await click(pv, 'f92-tab-support');
+  ok(!(await pv.isDisabled(sel('f92-copy'))), 'Support is open to the viewer role');
+  await pv.close();
 }
 
 console.log(errors.length ? 'page errors:\n  ' + errors.join('\n  ') : 'no page errors');
