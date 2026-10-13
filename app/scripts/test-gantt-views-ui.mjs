@@ -184,6 +184,35 @@ if (want('G-06')) {
   await pg.waitForSelector(tid('f74-com-nophase'), { timeout: 8000 });
   ok(await pg.locator(tid('f74-com-kind') + ' option[value="phase"]').evaluate(o => o.disabled), 'no WBS: "A phase" is disabled and the note says so');
   await pg.context().close();
+
+  // the optional comment count on a Gantt phase row: the server answers every comment of the project when no target is asked
+  console.log('G-06 comment count on the Gantt phase rows');
+  const g = await page(1560);
+  let codeOf = null;
+  const rows = [];
+  await g.route('**/api/orgs/**', async (route) => {
+    const rq = route.request(), u = new URL(rq.url()), json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    if (u.pathname.endsWith('/comments') && rq.method() === 'GET') { const t = u.searchParams.get('target'); return json(200, { comments: rows.filter(c => !t || c.target === t) }); }
+    if (u.pathname.endsWith('/presence')) return json(200, { present: [] });
+    if (u.pathname.includes('/access-requests')) return json(200, { requests: [] });
+    return json(404, { error: 'not here' });
+  });
+  await gantt(g);
+  await g.waitForSelector(tid('gantt-group-row'), { timeout: 20000 });
+  const path = await g.locator(tid('gantt-group-row')).first().getAttribute('data-gkey');
+  codeOf = await app(g, async (path) => (await import('/src/workspace/logic/wbsCodes.js')).wbsCodes(window.__wsApp.project)[path], path);
+  const mk = (id, target, parentId = null) => ({ id, project: 'x', target, parentId, author: 'Enrico', userId: 'u1', body: 'note ' + id, mentions: [], at: '2026-01-10T08:30:00Z' });
+  rows.push(mk(1, 'phase:' + codeOf), mk(2, 'phase:' + codeOf, 1), mk(3, 'activity:A1'));
+  ok(await g.locator(tid('gantt-phase-comments')).count() === 0, 'signed out of an organisation the phase rows carry no count');
+  await app(g, async () => { const m = await import('/src/projects/auditLog.js'); m.setAuditContext({ org: 4821, user: 'Enrico' }); window.__wsApp.setState(s => ({ editRev: (s.editRev || 0) + 1 })); });
+  await g.waitForSelector(tid('gantt-phase-comments'), { timeout: 20000 });
+  const badge = g.locator(tid('gantt-phase-comments')).first();
+  ok((await badge.innerText()) === '2' && /2 comments on this phase/.test(await badge.getAttribute('aria-label')), 'the phase row shows 2 comments (the activity comment is not counted): ' + await badge.getAttribute('aria-label'));
+  ok(await g.locator(tid('gantt-phase-comments')).count() === 1, 'only the phase that has comments carries a count');
+  await badge.click();
+  await g.waitForSelector(tid('f74-com-phase'), { timeout: 20000 });
+  ok(await g.locator(tid('f74-com-kind')).inputValue() === 'phase' && await g.locator(tid('f74-com-phase')).inputValue() === codeOf, 'one click opens the thread of that phase (' + codeOf + ')');
+  await g.context().close();
 }
 
 if (want('G-02')) {

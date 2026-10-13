@@ -67,7 +67,7 @@ function Conflicts({ api }) {
   );
 }
 
-export function Team({ api, client: given, org = auditOrg() }) {
+export function Team({ api, client: given, org = auditOrg(), init }) {
   const p = (k, v) => api.t('ws.pl3c.' + k, v), role = useRole();
   const client = React.useMemo(() => given || collabClient(orgRequest(), org), [given, org]);
   const active = api.app.projActive ? api.app.projActive() : null;
@@ -75,7 +75,7 @@ export function Team({ api, client: given, org = auditOrg() }) {
   const acts = api.project().activities || [], chats = api.app.sessions ? api.app.sessions.list() : [];
   const [msg, setMsg] = React.useState(null);
   const [reqs, setReqs] = React.useState([]), [grant, setGrant] = React.useState({});
-  const [kind, setKind] = React.useState('schedule'), [actId, setActId] = React.useState(''), [chatId, setChatId] = React.useState(''), [phaseId, setPhaseId] = React.useState('');
+  const [kind, setKind] = React.useState(init && init.kind === 'phase' && init.phase ? 'phase' : 'schedule'), [actId, setActId] = React.useState(''), [chatId, setChatId] = React.useState(''), [phaseId, setPhaseId] = React.useState(init && init.phase ? String(init.phase) : ''); // G-06: the Gantt phase row opens its own thread
   const phases = React.useMemo(() => mainTree(api.project()).nodes, [api.project()]); // GRP-004: the chat of a phase = the WBS node code
   const [rows, setRows] = React.useState([]), [text, setText] = React.useState(''), [parent, setParent] = React.useState(null);
   const [present, setPresent] = React.useState([]), [changed, setChanged] = React.useState(null), [live, setLive] = React.useState(false);
