@@ -244,7 +244,7 @@ if (run('A03')) {
   eq(await n('accepted'), 3, 'three accepted in all');
 
   // accept everything left (pick-all per page), then the sign-off
-  for (let i = 0; i < 6 && !(await has(pg, 'f50r-empty')); i++) { await pg.locator(sel('f50r-pick-all')).check(); await click(pg, 'f50r-accept-sel'); }
+  for (let i = 0; i < Math.ceil(total / 120) + 2 && !(await has(pg, 'f50r-empty')); i++) { await pg.locator(sel('f50r-pick-all')).check(); await click(pg, 'f50r-accept-sel'); }
   ok(await has(pg, 'f50r-empty') && /✓ Español: \d+ of \d+ strings accepted/.test(await text(pg, 'f50r-empty')), 'all reviewed: ' + await text(pg, 'f50r-empty'));
   eq([await n('draft'), await n('flagged')], [0, 0], 'no Draft or Flagged left');
   ok(!(await pg.isDisabled(sel('f50r-mark'))), 'Mark Español reviewed is on');
