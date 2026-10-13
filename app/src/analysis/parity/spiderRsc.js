@@ -112,8 +112,10 @@ export function readSpiderResourceModel(input) {
     };
     for (const mr of multRows[code] || []) for (const it of mults.get(String(mr.Code)) || []) { if (it.kind === 'R') addFixed(it.code, it.units, it.load); else if (it.kind === 'P') addPool(it.code, it.units, it.load); }
     // a skill assigned straight to the activity (assignrespool): a pool demand; the assigns rows of its members are the pick Spider stored, not a second demand (spiderPools.js)
+    // a skill row of an activity whose crew holds that skill is the crew's result even when the file names no ResMultCode (the .sprj decoder does not fill it; Spider's own export always does, 1km_road.002): not a second demand
+    const crewPools = new Set(); for (const mr of multRows[code] || []) for (const it of mults.get(String(mr.Code)) || []) if (it.kind === 'P') crewPools.add(it.code);
     const own = new Set();
-    for (const r of directSkills.get(code) || []) { const l = spiderLoad(r); if (!skills.has(String(r.Code)) || l <= 0) continue; addPool(String(r.Code), num(r.Number, 1), l); for (const m of skills.get(String(r.Code)).allowed) own.add(m); }
+    for (const r of directSkills.get(code) || []) { const l = spiderLoad(r); if (!skills.has(String(r.Code)) || l <= 0 || crewPools.has(String(r.Code))) continue; addPool(String(r.Code), num(r.Number, 1), l); for (const m of skills.get(String(r.Code)).allowed) own.add(m); }
     if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '' || spiderLoad(r) <= 0 || own.has(String(r.ResCode))) continue; addFixed(String(r.ResCode), num(r.Number, 1), spiderLoad(r), spiderVarMin(r, a)); } // Load 0 books nothing
     demands.set(code, { fixed, pools, variable: variable.has(code) }); // variable: an assignment with Variable = Yes; only minimizeParallel reads it
     if (String(a.DPH || '').toLowerCase() === 'hammock') {

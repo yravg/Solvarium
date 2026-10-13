@@ -61,6 +61,11 @@ t('(1) a stored pick is tried first; a row that is the result of a crew (ResMult
   eq(model.demands.get('D').pools.length, 1, 'D: the crew gives one pool, its crew-result row adds none');
   eq(get('A').res, ['R1'], 'A books R1');
 });
+t('(1) a skill row without ResMultCode under a crew that holds the skill is the crew result (the .sprj decoder leaves ResMultCode out)', () => {
+  const over = skillSet({ assignsResourcesSkills: [direct('D', 'S')], resourcesMults: [{ Code: 'K', Name: 'Crew K', ContentCodes: '1 S P 100' }], assignsResourcesMults: [{ OperCode: 'D', Code: 'K', Number: '1' }] });
+  const { model } = level(build({ acts: [act('D', 8)], over }));
+  eq(model.demands.get('D').pools.length, 1, 'D: one pool demand (the crew), not two');
+});
 t('(1) Number x Load / 100 units, one member (RX capacity 2): Load 50 x 2 = 1 unit', () => {
   const over = { resources: [R('RX', 2)], resourcesSkills: [{ Code: 'S', Name: 'S', ContentCodes: 'R RX  100' }], assignsResourcesSkills: [direct('A', 'S', 2, 50), direct('B', 'S', 2, 100)] };
   const { get, model } = level(build({ acts: [act('A', 8), act('B', 8)], over }));
