@@ -318,6 +318,74 @@ console.log('S-05 Action > Script submenu and Execute script (F100)');
   await pg.context().close();
 }
 
+console.log('S-06 Project menu: Send notifications and Create standard reference books (F101)');
+{
+  const pg = await page(true);
+  await pg.goto(BASE); await pg.waitForSelector('.gtop');
+  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+  await pg.waitForSelector('[data-testid="rb-menus-btn"], [data-testid="bar-project"]', { timeout: 20000 });
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' })); await pg.waitForTimeout(300);
+  const menu = async () => { await pg.evaluate(() => window.__wsApp.setState({ menu: null })); await pg.waitForTimeout(250); if (await has(pg, '[data-testid="rb-menus-btn"]')) await pg.click('[data-testid="rb-menus-btn"]'); await pg.click('[data-testid="bar-project"]'); await pg.waitForSelector('[data-testid="bar-menu-project"] [role="menuitem"]'); };
+  await menu();
+  const top = await pg.$$eval('[data-testid="bar-menu-project"] > [role="menuitem"]', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+  const iE = top.findIndex(x => /^Export/.test(x));
+  ok(iE > 0 && /^Send notifications/.test(top[iE + 1]) && /^Create standard reference books/.test(top[iE + 2]) && /^Close project/.test(top[iE + 3]), 'Project menu: the two items sit after Export, before Close project: ' + top.join(' | '));
+  ok(await pg.isDisabled('[data-testid="bar-item-pj:notify"]') && /no people with an address/i.test(await text(pg, '[data-testid="bar-item-pj:notify"]')), 'with no organisation, Send notifications is off and the reason is under it');
+  ok(await pg.isEnabled('[data-testid="bar-item-pj:books"]'), 'Create standard reference books is on');
+  await shot(pg, 'S-06-menu');
+  // an organisation with people who have tasks
+  await pg.evaluate(() => {
+    const org = { name: 'Test', users: [{ id: 'u1', name: 'M. Rossi', email: 'm.rossi@example.com', role: 'admin' }, { id: 'u2', name: 'K. Ito', email: 'k.ito@example.com', role: 'planner' }, { id: 'u3', name: 'Crew B', email: '', role: 'planner' }],
+      grants: [], invites: [], mail: [], audit: [], chat: { enabled: false, threads: [] }, security: { allowedDomains: [], tokenDays: 30, minAdmins: 1 } };
+    window.__wsApp.wsSetExt('F74', { org });
+  });
+  await pg.waitForTimeout(400);
+  await menu();
+  ok(await pg.isEnabled('[data-testid="bar-item-pj:notify"]'), 'with people who have an address, Send notifications is on');
+  await pg.click('[data-testid="bar-item-pj:notify"]');
+  await pg.waitForSelector('[data-testid="xp-table"]');
+  ok(await pg.locator('[data-testid^="xp-row-"]').count() === 3 && await pg.getAttribute('[data-testid="xp-row-u3"]', 'data-off') === '1' && await pg.isDisabled('[data-testid="xp-pick-u3"]'), 'one row per person; Crew B has no address, so its row is off');
+  ok(await has(pg, '[data-testid="xp-skip-u3"]') && /skipped: no address/.test(await text(pg, '[data-testid="xp-skip-u3"]')), 'the row with no address is explained in words');
+  ok(/^Your tasks for the next 14 days: /.test(await pg.inputValue('[data-testid="xp-subject"]')) && /Preview and log 2 notices/.test(await text(pg, '[data-testid="xp-go"]')), 'default subject and the button counts 2 notices: ' + await text(pg, '[data-testid="xp-go"]'));
+  await shot(pg, 'S-06-notify');
+  await pg.fill('[data-testid="xp-days"]', '400');
+  ok(/Days must be 1 to 90\. You typed 400\./.test(await text(pg, '[data-testid="xp-days-err"]')) && await pg.isDisabled('[data-testid="xp-go"]'), 'days 400: the error says what was typed and Send is off');
+  await pg.fill('[data-testid="xp-days"]', '14');
+  await pg.click('[data-testid="xp-go"]');
+  await pg.waitForSelector('[data-testid="xp-out"]');
+  ok(/2 written to the log as "not sent: no mail contract"/.test(await text(pg, '[data-testid="xp-out-line"]')) && /1 skipped: no address/.test(await text(pg, '[data-testid="xp-out-line"]')), 'preview and log: ' + await text(pg, '[data-testid="xp-out-line"]'));
+  const mail = await pg.evaluate(() => window.__wsApp.project.ext.F74.org.mail.map(m => [m.to, m.delivered]));
+  ok(mail.length === 2 && mail.every(m => m[1] === false) && mail[0][0] === 'm.rossi@example.com', 'the mail log has two rows, none delivered: ' + JSON.stringify(mail));
+  ok(/To: M\. Rossi <m\.rossi@example\.com>/.test(await text(pg, '[data-testid="xp-msg-u1"]')), 'the notice text is shown');
+  await pg.click('[data-testid="xp-copy"]'); await pg.waitForTimeout(200);
+  ok(/To: K\. Ito/.test(await pg.evaluate(() => navigator.clipboard.readText())), 'Copy all puts the notices on the clipboard');
+  await pg.click('[data-testid="xp-cancel"]'); await pg.waitForTimeout(300);
+  // viewer: preview only
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pg.waitForTimeout(400);
+  await menu(); await pg.click('[data-testid="bar-item-pj:notify"]'); await pg.waitForSelector('[data-testid="xp-lock"]');
+  await pg.click('[data-testid="xp-go"]'); await pg.waitForSelector('[data-testid="xp-out"]');
+  ok(/Preview only/.test(await text(pg, '[data-testid="xp-out-line"]')) && await pg.evaluate(() => window.__wsApp.project.ext.F74.org.mail.length) === 2, 'a viewer can preview; nothing is written to the log');
+  await pg.click('[data-testid="xp-cancel"]'); await pg.waitForTimeout(300);
+  // books
+  await menu(); await pg.click('[data-testid="bar-item-pj:books"]');
+  await pg.waitForSelector('[data-testid="xp-books"]');
+  ok(await pg.isDisabled('[data-testid="xp-go"]') && /needs planner/i.test(await text(pg, '[data-testid="xp-why"]')) && await pg.isDisabled('[data-testid="xp-k-other"]') && /PROJCREATESTANDARDDOC/.test(await text(pg, '[data-testid="xp-other"]')), 'a viewer: Create books is off with the reason; other documents are off, marked not in engine');
+  await pg.click('[data-testid="xp-cancel"]');
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'planner' })); await pg.waitForTimeout(400);
+  await menu(); await pg.click('[data-testid="bar-item-pj:books"]'); await pg.waitForSelector('[data-testid="xp-books"]');
+  ok(/Create 2 books/.test(await text(pg, '[data-testid="xp-go"]')) && /Neither exists/.test(await text(pg, '[data-testid="xp-info"]')), 'both ticked: Create 2 books');
+  await shot(pg, 'S-06-books');
+  await pg.click('[data-testid="xp-go"]'); await pg.waitForSelector('[data-testid="xp-made"]');
+  const codes = await pg.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /F48.*books|books.*F48/.test(k)))).map(b => b.code + ':' + b.rows.length));
+  ok(codes.join() === 'STD-PROD:0,STD-COST:0', 'two empty standard books are in the F48 library: ' + codes);
+  ok(await pg.isDisabled('[data-testid="xp-go"]') && /Both standard books already exist/.test(await text(pg, '[data-testid="xp-why"]')) && /2 of 2 already exists here/.test(await text(pg, '[data-testid="xp-info"]')), 'keep: both exist, Create is off with the reason');
+  await pg.check('[data-testid="xp-mode-replace"]', { force: true });
+  ok(await pg.isEnabled('[data-testid="xp-go"]') && /Replace 2 books/.test(await text(pg, '[data-testid="xp-go"]')), 'Replace turns the button on: Replace 2 books');
+  await pg.click('[data-testid="xp-open-f48"]'); await pg.waitForSelector('[data-testid="f48"]');
+  ok(await pg.locator('[data-testid="xp"]').count() === 0 && /STD-PROD/.test(await text(pg, '[data-testid="f48-books"]')), 'Open F48 closes the dialog and shows the new books');
+  await pg.context().close();
+}
+
 await browser.close();
 if (errors.length) { console.log('page errors:\n  ' + errors.join('\n  ')); fails++; } else console.log('no page errors');
 console.log(fails ? '\nFAILED' : '\nall passed');

@@ -335,5 +335,84 @@ await t('S-05 Action menu: Script submenu, reasons, roles', async () => {
   ok(buildMenuBar({ ...base, script: undefined }).find(g => g.id === 'action').items.some(i => i.key === 'as:script'), 'a context without script state still builds the menu');
 });
 
+await t('S-06 notifications: days, people, log, nothing sent', async () => {
+  const PM = await import('../src/workspace/logic/projectMenu.js');
+  const AC = await import('../src/workspace/logic/access.js');
+  eq([PM.checkDays('14').ok, PM.checkDays(' 90 ').n, PM.checkDays('1').n], [true, 90, 1], 'days 1 to 90 pass, spaces trimmed');
+  eq(PM.checkDays('400'), { ok: false, error: 'range', typed: '400' }, '400 is out of range and says what was typed');
+  eq([PM.checkDays('0').error, PM.checkDays('91').error, PM.checkDays('-3').error], ['range', 'range', 'range'], '0, 91 and a negative number are out of range');
+  eq([PM.checkDays('').error, PM.checkDays('2.5').error, PM.checkDays('abc').error], ['whole', 'whole', 'whole'], 'empty, a fraction and text are not whole days');
+  eq(PM.defaultSubject(14, 'Bridge'), 'Your tasks for the next 14 days: Bridge', 'default subject, as the mock shows it');
+  const act = (id, name, wbs) => ({ id, name, wbs, dur: 3 });
+  const project = { name: 'Bridge', dataDate: 0, activities: [act('A1', 'Pier cap formwork', 'Piers'), act('A2', 'Girder erection', 'Piers'), act('A3', 'Embankment fill', 'Earth'), act('A4', 'Later work', 'Earth')] };
+  const cpm = { S: { A1: 1, A2: 4, A3: 6, A4: 40 }, F: { A1: 4, A2: 7, A3: 9, A4: 43 } };
+  const org = AC.newOrg('Test');
+  org.users = [{ id: 'u1', name: 'M. Rossi', email: 'm.rossi@example.com', role: 'planner' }, { id: 'u2', name: 'Crew B', email: '', role: 'viewer' }, { id: 'u3', name: 'K. Ito', email: 'k.ito@example.com', role: 'viewer' }];
+  org.grants = [{ user: 'u3', node: 'Earth', group: '*', level: 'none' }];
+  const fmt = (d) => 'd' + d, rows = PM.notifyRows({ org, project, cpm, days: 14, fmt, intro: 'Intro' });
+  eq(rows.map(r => [r.name, r.tasks, r.off]), [['M. Rossi', 3, false], ['Crew B', 3, true], ['K. Ito', 2, false]], 'one row per person; only activities starting in the 14 days count (A4 starts on day 40)');
+  eq(rows[0].first, 'A1 Pier cap formwork', 'first task is the earliest start');
+  eq(rows[1].reason, 'no e-mail address', 'a person with no address is kept, off, with the reason');
+  ok(rows[0].message.startsWith('Intro\n\n- d1: A1 Pier cap formwork starts'), 'the message is the exact notice text');
+  eq(PM.notifyRows({ org, project, cpm, days: 2, fmt }).map(r => r.name), ['M. Rossi', 'Crew B', 'K. Ito'], 'a 2-day period still lists the people who start on day 1');
+  eq(PM.notifyRows({ org, project, cpm, days: 5, fmt }).find(r => r.name === 'M. Rossi').tasks, 2, 'a shorter period counts fewer tasks');
+  eq(PM.notifyRows({ org: null, project, cpm, days: 14, fmt }), [], 'no organisation: no rows');
+  eq(PM.notifyRows({ org, project: { ...project, activities: [] }, cpm, days: 14, fmt }), [], 'no activity in the period: no rows (the dialog shows the empty state)');
+  const picked = { u1: true, u2: false, u3: true };
+  const lg = PM.logNotices(org, rows, { picked, subject: 'S', by: 'u1' });
+  ok(lg.ok && lg.logged === 2 && lg.skipped.length === 1 && lg.skipped[0].name === 'Crew B', 'two notices logged, the row with no address is reported as skipped');
+  ok(lg.org.mail.length === 2 && lg.org.mail.every(m => m.delivered === false), 'each is one mail-log row, none delivered (no mail contract)');
+  ok(lg.org.audit.some(a => /not sent: no mail contract/.test(a.detail)), 'the audit says "not sent: no mail contract"');
+  eq(org.mail.length, 0, 'the organisation given is not changed');
+  const un = PM.logNotices(org, rows, { picked: { u1: false, u3: false }, subject: 'S', by: 'u1' });
+  ok(un.ok && un.logged === 0 && un.org.mail.length === 0, 'nothing ticked logs nothing');
+  const bad = PM.logNotices(org, rows, { picked, subject: 'S', by: 'u3' });
+  ok(!bad.ok && /planner or admin/.test(bad.error), 'a viewer of the organisation cannot log');
+  ok(!PM.logNotices(org, rows, { picked, subject: '  ', by: 'u1' }).ok, 'an empty subject is refused');
+  const txt = PM.noticesText(rows, picked, 'S');
+  ok(txt.includes('To: M. Rossi <m.rossi@example.com>') && txt.includes('To: K. Ito') && !txt.includes('Crew B'), 'Copy all: ticked notices only');
+  eq(PM.menuState({ ext: () => ({ org }) }).people, 2, 'the menu counts people with a valid address');
+  eq(PM.menuState({ ext: () => ({}) }).people, 0, 'no organisation: nobody');
+});
+
+await t('S-06 standard books: keep, replace, nothing to do', async () => {
+  const PM = await import('../src/workspace/logic/projectMenu.js');
+  const NB = await import('../src/workspace/logic/normBooks.js');
+  const project = { resources: [{ id: 'R1', rate: 10 }], calendars: {} };
+  const p0 = PM.bookPlan(project, []);
+  eq([p0.todo, p0.existing, p0.none], [['STD-PROD', 'STD-COST'], 0, false], 'no books: both are created');
+  ok(p0.create.every(b => b.rows.length === 0 && NB.validateBook(b).length === 0), 'new books are empty and pass the F48 gate');
+  eq(p0.create.map(b => b.kind), ['productivity', 'unitcost'], 'productivity and unit cost only');
+  const cost = { ...p0.create[1], rows: [{ key: 'R1', value: 5, unit: 'per day' }] };
+  const p1 = PM.bookPlan(project, [cost]);
+  eq([p1.todo, p1.existing], [['STD-PROD'], 1], 'keep: the existing unit cost book is not touched');
+  eq(PM.applyBooks([cost], p1).map(b => b.code).sort(), ['STD-COST', 'STD-PROD'], 'applying adds the missing one');
+  eq(PM.applyBooks([cost], p1).find(b => b.code === 'STD-COST').rows.length, 1, 'keep leaves the norms of the existing book');
+  const both = PM.bookPlan(project, [cost, p0.create[0]]);
+  ok(both.none && both.todo.length === 0, 'both exist, keep: nothing to create (the button is off)');
+  const rp = PM.bookPlan(project, [cost, p0.create[0]], { mode: 'replace' });
+  eq([rp.todo.length, rp.lost, rp.none], [2, 1, false], 'replace: both are rebuilt and the one norm that is lost is counted');
+  eq(PM.applyBooks([cost, p0.create[0]], rp).find(b => b.code === 'STD-COST').rows.length, 0, 'replace empties the existing book');
+  eq(PM.bookPlan(project, [], { want: ['unitcost'] }).todo, ['STD-COST'], 'untick productivity: only unit cost');
+  ok(PM.bookPlan(project, [], { want: [] }).none, 'nothing ticked: nothing to create');
+  eq(PM.applyBooks([{ code: 'MINE', rows: [] }], p0).map(b => b.code), ['MINE', 'STD-PROD', 'STD-COST'], 'other books are never touched');
+});
+
+await t('S-06 Project menu: two items after Export, reasons', async () => {
+  const { buildMenuBar } = await import('../src/workspace/logic/menuBar.js');
+  const feats = new Map(['F05', 'F23', 'F16', 'F12'].map(id => [id, { id, minRole: 'viewer' }]));
+  const base = { t: (k, v) => k + (v ? JSON.stringify(v) : ''), features: feats, nameOf: (id) => id, role: 'planner', windows: [], panels: {}, tab: 'gantt' };
+  const pj = (ctx) => buildMenuBar({ ...base, ...ctx }).find(g => g.id === 'project').items;
+  const on = pj({ proj: { people: 2 } }), keys = on.map(i => i.key);
+  eq(keys.slice(keys.indexOf('f:F12')), ['f:F12', 'pj:notify', 'pj:books', 'close'], 'the two items sit after Export and before Close project');
+  ok(on.find(i => i.key === 'pj:notify').sep && !on.find(i => i.key === 'pj:books').sep, 'a separator starts the new group');
+  eq(on.find(i => i.key === 'pj:notify').act, { do: 'open', id: 'F101', props: { dlg: 'notify' } }, 'Send notifications opens F101');
+  eq(on.find(i => i.key === 'pj:books').act, { do: 'open', id: 'F101', props: { dlg: 'books' } }, 'Create standard reference books opens F101');
+  const off = pj({ proj: { people: 0 } }).find(i => i.key === 'pj:notify');
+  ok(off.disabled && off.reason === 'ws.s6.n_notify_off' && off.note === off.reason, 'nobody has an address: Send notifications is off, the reason is under the item');
+  ok(!pj({ proj: { people: 0 } }).find(i => i.key === 'pj:books').disabled, 'Create books is never off in the menu (the dialog says why)');
+  ok(!pj({}).find(i => i.key === 'pj:notify').disabled, 'a context without project state still builds the menu');
+});
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
