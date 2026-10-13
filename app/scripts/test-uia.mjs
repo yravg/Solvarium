@@ -299,7 +299,7 @@ await t('A-04 the hotkey sheet: F4 built, Alt+X an owner option, Shift+Alt+1 sta
   let closed = 0; byId.get('close-project').run({ wsCloseProject: () => { closed++; } });
   eq(closed, 1, 'Close project calls the app close (it asks to save first)');
   let opened = null; byId.get('import-text').run({ wsOpen: (id, props) => { opened = [id, props]; } });
-  eq(opened, ['F13', { tab: 'text' }], 'F4 opens the F13 Import from text tab');
+  eq(opened, ['F16', { textOpen: true }], 'F4 opens the F16 Import from text dialog (I-03)');
   ok(C.stateOf(byId.get('import-text'), { project: null }).reason && C.stateOf(byId.get('import-text'), { project: {} }).ok, 'F4 needs a project; a viewer is not refused (Import is what is off)');
 });
 

@@ -168,7 +168,7 @@ function builtins() {
     mk({ id: 'open-storage', group: 'file', keys: ['Ctrl+O', 'F12'], run: (app) => goTab(app, 'projects') }),
     mk({ id: 'open-file', group: 'file', keys: ['Ctrl+Shift+O', 'Ctrl+F12'], run: (app) => { if (app.smFileRef && app.smFileRef.current) app.smFileRef.current.click(); }, enabled: needEdit }),
     mk({ id: 'print-preview', group: 'file', keys: ['Ctrl+P'], run: (app) => app.wsOpen('F47', { tab: 'print' }) }), // GNT-007: the F47 print preview (page setup, layout, filter)
-    mk({ id: 'import-text', group: 'file', keys: ['F4'], run: (app) => app.wsOpen('F13', { tab: 'text' }), enabled: needProject }), // A-04: the dialog opens for a viewer too; its Import is off
+    mk({ id: 'import-text', group: 'file', keys: ['F4'], run: (app) => app.wsOpen('F16', { textOpen: true }), enabled: needProject }), // A-04 / I-03: F4 opens the one Import from text dialog (F16, column map + review); it opens for a viewer too, its Import is off
     na('exit', 'file', ['Alt+X', 'Alt+F4'], naText('exit')),
     mk({ id: 'close-project', group: 'file', run: (app) => app.wsCloseProject(), enabled: needProject }), // unbound by default; F28 offers Alt+X for it (A-04)
     mk({ id: 'lang-en', group: 'file', keys: ['Alt+Shift+E'], run: () => setLocale('en') }),
