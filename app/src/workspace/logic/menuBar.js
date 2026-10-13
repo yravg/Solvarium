@@ -59,6 +59,13 @@ function scriptMenu(m, ctx) {
   };
 }
 
+// Project > Send notifications / Create standard reference books (board S-06): two dialogs of F101, in a group after Export. Notify is off when nobody has an address.
+function projectItems(m, ctx) {
+  const t = ctx.t, s6 = (k) => t('ws.s6.' + k), ppl = ctx.proj ? ctx.proj.people : 1, it = (key, label, note, dlg) => ({ key, label, note, act: { do: 'open', id: 'F101', props: { dlg } } });
+  const nf = it('pj:notify', s6('m_notify'), s6('n_notify'), 'notify');
+  return [m.sep(ppl ? nf : { ...nf, disabled: true, reason: s6('n_notify_off'), note: s6('n_notify_off') }), it('pj:books', s6('m_books'), s6('n_books'), 'books')];
+}
+
 // Risk menu (board S-04): Three scenarios / Monte Carlo / Risk impact submenus. A write item is off for a viewer; an item that has nothing to work on says so under its label (`note`).
 function riskMenu(m, ctx) {
   const t = ctx.t, s4 = (k, v) => t('ws.s4.' + k, v), r = ctx.risk || {}, viewer = !canEdit(ctx.role), sep = m.sep;
@@ -103,6 +110,7 @@ export function buildMenuBar(ctx) {
       { key: 'new', label: t('ws.bar.new_project'), act: { do: 'new-project' } },
       m.feature('F05'), m.feature('F23'),
       sep(m.feature('F16')), m.feature('F12'),
+      ...projectItems(m, ctx),
       sep({ key: 'close', label: t('ws.bar.close_project'), act: { do: 'close-project' } }),
     ],
     gantt: [
