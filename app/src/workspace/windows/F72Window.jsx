@@ -9,6 +9,7 @@ import F72Library from './F72Library.jsx';
 import * as ED from '../logic/lobEdit.js';
 import * as ZE from '../logic/zoneEdit.js';
 import { LOC_TEMPLATES, generateLocations, layoutsOf, snapshotLayout, applyLayout, removeLayout, renameLayout } from '../logic/lobAi.js';
+import { bestEffort } from '../../util/safe.js';
 import ui6 from '../../i18n/ws/ui6.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 import { printHtml } from './c08kit.jsx';
@@ -164,7 +165,7 @@ export default function F72Window({ api, props }) {
   const patchZone = (id, patch, label) => saveZones(zonesNow().map(z => (z.id === id ? { ...z, ...patch } : z)), label);
   // G-05 Select and edit: needs a calculated plan (the status at the scrub date), not a viewer; every change is one undo step
   const editOk = !viewer && !!plan;
-  const setSnap = (v) => { setZSnap(v); try { localStorage.setItem('airl.f72.zoneSnap', String(v)); } catch { /* none */ } };
+  const setSnap = (v) => { setZSnap(v); try { localStorage.setItem('airl.f72.zoneSnap', String(v)); } catch (e) { bestEffort('F72 zone snap: storage blocked, kept for this session')(e); } };
   const commitRect = (id, rect, note) => {
     const f = ZE.fitRect(rect), z = zonesNow().find(q => q.id === id);
     setZNote(note !== undefined ? note : f.note);
@@ -172,7 +173,7 @@ export default function F72Window({ api, props }) {
   };
   const startZoneDrag = (e, z, handle) => {
     if (!editOk || draw || e.button > 0) return;
-    e.stopPropagation(); setSelZone(z.id); try { window.getSelection().removeAllRanges(); } catch { /* none */ } // a text selection under the pointer would start a native drag and cancel ours
+    e.stopPropagation(); setSelZone(z.id); try { window.getSelection().removeAllRanges(); } catch (err) { bestEffort('F72 zone drag: no text selection to clear')(err); } // a text selection under the pointer would start a native drag and cancel ours
     const box = e.currentTarget.ownerSVGElement.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, base = z.rect; let cur = null;
     const move = (ev) => {
       const dx = (ev.clientX - x0) / box.width * 100, dy = (ev.clientY - y0) / box.height * 100;
