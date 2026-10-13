@@ -1,24 +1,38 @@
 // F18 Scheduling options page: teams in the levelling result (board L-13). Two tabs: which methods read the teams, and what the last run gave each team.
 import React from 'react';
 import { teamsByMethod, teamAllocations } from '../logic/teamResults.js';
+import { verifyTeams } from '../logic/teamVerify.js';
 import { Btn, Chip, Sec, Tabs } from './c04kit.jsx';
 
 const day = (ms) => (Number.isFinite(ms) ? new Date(ms).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' }) : '—');
 
 export default function F18Teams({ api, d, spider, result }) {
-  const t = api.t, app = api.app, [tab, setTab] = React.useState('tm-alloc');
+  const t = api.t, app = api.app, [tab, setTab] = React.useState('tm-alloc'), [ver, setVer] = React.useState(null);
   const run = spider && app.spiderRunOf ? app.spiderRunOf(app.leveled) : null;
   const model = React.useMemo(() => teamAllocations(app.project, run), [app.project, run]);
   const over = model.rows.filter(r => r.over);
   const note = !spider ? t('ws.opts.spider_only') : !model.defined ? null : !d.teams ? t('ws.rcs.tm_off') : !model.rows.length ? t('ws.rcs.tm_no_run') : null;
   return (
     <Sec title={t('ws.rcs.tm_hd')} testid="f18-teams-res">
-      <Tabs tabs={[{ v: 'tm-method', label: t('ws.rcs.tm_by_method') }, { v: 'tm-alloc', label: t('ws.rcs.tm_alloc') }]} value={tab} onChange={setTab} />
+      <Tabs tabs={[{ v: 'tm-method', label: t('ws.rcs.tm_by_method') }, { v: 'tm-alloc', label: t('ws.rcs.tm_alloc') }, { v: 'tm-verify', label: t('ws.rcs.tm_verify') }]} value={tab} onChange={setTab} />
       {tab === 'tm-method' ? (
         <table className="c4-tbl" data-testid="f18-tm-methods"><thead><tr><th>{t('ws.rcs.tm_method')}</th><th /></tr></thead>
           <tbody>{teamsByMethod(spider ? 'spider' : 'day', d.teams).map(r => (
             <tr key={r.method} data-testid={'f18-tm-m-' + r.method}><td>{t('ws.rcs.m_' + r.method.toLowerCase())}</td>
               <td>{r.honoured ? <Chip kind="good">{t('ws.rcs.tm_honoured')}</Chip> : <Chip kind="na">{t('ws.rcs.tm_ignored')}</Chip>} {r.why ? <span className="c4-muted">{t('ws.rcs.tm_why_' + r.why)}</span> : null}</td></tr>))}</tbody></table>
+      ) : tab === 'tm-verify' ? (
+        <div data-testid="f18-tm-verify">
+          <b>{t('ws.rcs.tm_verify_hd')}</b>
+          {!spider ? <div className="c4-note" role="status" data-testid="f18-tm-v-day">{t('ws.opts.spider_only')}</div> : (<>
+            <div><Btn onClick={() => setVer(verifyTeams(app.project, run))} data-testid="f18-tm-verify-run">{t('ws.rcs.tm_verify_run')}</Btn></div>
+            {ver ? (<div role={ver.status === 'fail' ? 'alert' : 'status'} data-testid="f18-tm-v-result">
+              <Chip kind={ver.status === 'ok' ? 'good' : 'na'}>{t('ws.rcs.tm_verify_' + (ver.status === 'ok' ? 'ok' : ver.status === 'fail' ? 'fail' : ver.status === 'no-run' ? 'no_run' : 'no_teams'))}</Chip>
+              {ver.checked ? <div className="c4-note" data-testid="f18-tm-v-checked">{t('ws.rcs.tm_verify_checked', { n: ver.checked })} {ver.status === 'no-run' ? null : t(ver.read ? 'ws.rcs.tm_verify_read' : 'ws.rcs.tm_verify_unread_run')}</div> : null}
+              {ver.problems.length ? <><div className="c4-note c4-bad">{t('ws.rcs.tm_verify_problems', { n: ver.problems.length })}</div><ul data-testid="f18-tm-v-problems">{ver.problems.map((m, i) => <li key={i} className="c4-mono">{m}</li>)}</ul></> : null}
+              {ver.unread.length ? <div className="c4-note" data-testid="f18-tm-v-unread">{t('ws.rcs.tm_verify_unread', { list: ver.unread.join(', ') })}</div> : null}
+            </div>) : null}
+          </>)}
+        </div>
       ) : (
         <div data-testid="f18-tm-alloc">
           <b>{t('ws.rcs.tm_alloc_hd')}</b>
