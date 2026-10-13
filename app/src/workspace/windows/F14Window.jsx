@@ -3,6 +3,7 @@
 // roll-up and the Markdown overload report for the unlevelled and the levelled plan. Numbers: workspace/logic/loading.js over the usage arrays the app
 // already computed (workspace/logic/plan.js usageOf: day-grid CPM / AIRL, or the Spider minute CPM / RSC plan).
 import React from 'react';
+import { pressable } from '../logic/gridA11y.js';
 import * as RM from '../logic/resModel.js';
 import * as LD from '../logic/loading.js';
 import { planContext, usageOf, bookingsOf, spiderOn } from '../logic/plan.js';
@@ -151,7 +152,7 @@ function Axis({ span, ppd, day0, strip, onStrip, t }) {
       <text x={2} y={40} fontSize={9} fill="var(--muted)" fontFamily={mono}>{t('ws.f14.strip')}</text>
       <rect x={0} y={25} width={w} height={14} fill="var(--card-2)" opacity={0.6} />
       {strip.map(([a, b], i) => (
-        <rect key={i} x={a * ppd} y={25} width={Math.max(3, (b - a + 1) * ppd)} height={14} fill="#D9482B" rx={2} style={{ cursor: 'pointer' }} data-testid={'f14-strip-' + i} data-from={a} data-to={b} onClick={() => onStrip([a, b])}><title>{t('ws.f14.strip_tip')}</title></rect>
+        <rect key={i} x={a * ppd} y={25} width={Math.max(3, (b - a + 1) * ppd)} height={14} fill="#D9482B" rx={2} style={{ cursor: 'pointer' }} data-testid={'f14-strip-' + i} data-from={a} data-to={b} {...pressable(() => onStrip([a, b]), null, 'button')}><title>{t('ws.f14.strip_tip')}</title></rect>
       ))}
     </svg>
   );

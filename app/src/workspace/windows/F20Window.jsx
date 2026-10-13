@@ -28,7 +28,7 @@ export default function F20Window({ api, close }) {
     else if (e.altKey && /^[1-9]$/.test(e.key) && api.app && api.app.gtSet) { e.preventDefault(); api.app.gtSet('expandLevel', +e.key); }
   };
   return (
-    <div className="c01" tabIndex={0} onKeyDown={onKey} data-testid="f20" style={{ outline: 'none' }}>
+    <div className="c01" tabIndex={0} onKeyDown={onKey} data-testid="f20">
       <div className="c01-head"><b>{T('title')}</b><span className="sub">{T('sub')}</span><span className="grow" />{close ? <button type="button" className="x" aria-label={T('close')} onClick={close}>×</button> : null}</div>
       <SelectorBar api={api} onMsg={setMsg} onManage={() => setSelId(LA.currentId(api) || null)} />
       <div className="c01-page" style={{ padding: '10px 14px' }}>

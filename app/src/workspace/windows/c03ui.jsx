@@ -28,11 +28,11 @@ export function Field({ label, children, grow }) {
 export const inputStyle = { font: 'inherit', fontSize: 12.5, padding: '5px 8px', border: '1px solid ' + C.line2, borderRadius: 6, background: '#FFFDF7', color: C.text, boxSizing: 'border-box' };
 
 // A number the user types: committed on blur or Enter so a keystroke is not an undo step.
-export function NumInput({ value, onCommit, min, max, step, width = 72, testid, placeholder }) {
+export function NumInput({ value, onCommit, min, max, step, width = 72, testid, placeholder, label }) {
   const [txt, setTxt] = React.useState(String(value));
   React.useEffect(() => { setTxt(String(value)); }, [value]);
   const commit = () => { const n = parseFloat(txt); if (Number.isFinite(n) && n !== value) onCommit(Math.max(min == null ? -Infinity : min, Math.min(max == null ? Infinity : max, n))); else setTxt(String(value)); };
-  return <input type="number" data-testid={testid} placeholder={placeholder} style={{ ...inputStyle, width }} value={txt} min={min} max={max} step={step} onChange={e => setTxt(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') commit(); }} />;
+  return <input type="number" data-testid={testid} aria-label={label} placeholder={placeholder} style={{ ...inputStyle, width }} value={txt} min={min} max={max} step={step} onChange={e => setTxt(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') commit(); }} />;
 }
 
 export function Badge({ tone = 'muted', children, title, testid }) {

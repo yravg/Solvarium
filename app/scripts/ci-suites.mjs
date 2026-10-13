@@ -47,4 +47,5 @@ export const NOT_IN_CI = {
   'test:fast': RUNNER, 'test:fast-serial': 'alias of npm test (scripts/run-suites.mjs, the FAST gate one by one); its suites are CI steps',
   'test:g:engine': RUNNER, 'test:g:agent': RUNNER, 'test:g:io': RUNNER, 'test:g:workspace': RUNNER, 'test:g:server': RUNNER, 'test:g:analysis': RUNNER, 'test:g:ui-browser': RUNNER, 'test:g:perf': RUNNER,
   'test:scenarios-all-files': 'the real-file what-if gate (P1 / P2 XER, Spider JSON, PSPLIB); reads the owner\'s OneDrive files, minutes per file',
+  'test:a11y-audit-ui': UI + '; axe-like rules + keyboard walk over all 102 windows on synthetic data',
 };

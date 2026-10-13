@@ -6,6 +6,7 @@
 // calendar; generated milestones are editable and removable, a re-run replaces only its own. Logic: logic/finance.js, payments.js, financeCommands.js.
 // Data: project.ext.F73.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import * as C from '../logic/costModel.js';
 import * as M from '../logic/materials.js';
 import * as FN from '../logic/finance.js';
@@ -72,9 +73,9 @@ export default function F73Window({ api }) {
       <table className="c6-tbl" style={{ marginTop: 6 }} data-testid="f73-comps"><thead><tr><th>{t('ws.cost.component')}</th><th className="n">{t('ws.inv.rate')}</th><th>{t('ws.inv.capitalise')}</th><th className="n">{t('ws.inv.cap_rate')}</th></tr></thead><tbody>
         {comps.map((c, i) => (
           <tr key={i} data-testid={'f73-comp-' + c.code}><td><b>{c.name}</b></td>
-            <td className="n"><Num value={c.rate} dec={4} width={70} testid={'f73-rate-' + c.code} onCommit={v => { edit({ comps: comps.map((x, j) => (j === i ? { ...x, rate: v == null ? 0 : v } : x)) }, t('ws.inv.rate')); return null; }} /> %</td>
-            <td><input type="checkbox" checked={!!c.capitalise} onChange={e => edit({ comps: comps.map((x, j) => (j === i ? { ...x, capitalise: e.target.checked, capRate: e.target.checked && x.capRate == null ? x.rate : x.capRate } : x)) }, t('ws.inv.capitalise'))} data-testid={'f73-cap-' + c.code} /></td>
-            <td className="n">{c.capitalise ? <><Num value={c.capRate} dec={4} width={70} testid={'f73-caprate-' + c.code} onCommit={v => { edit({ comps: comps.map((x, j) => (j === i ? { ...x, capRate: v } : x)) }, t('ws.inv.cap_rate')); return null; }} /> %</> : <span className="c6-muted">–</span>}</td></tr>
+            <td className="n"><Num label={t('ws.inv.rate') + ' ' + c.code} value={c.rate} dec={4} width={70} testid={'f73-rate-' + c.code} onCommit={v => { edit({ comps: comps.map((x, j) => (j === i ? { ...x, rate: v == null ? 0 : v } : x)) }, t('ws.inv.rate')); return null; }} /> %</td>
+            <td><input type="checkbox" aria-label={t('ws.inv.capitalise') + ' ' + c.code} checked={!!c.capitalise} onChange={e => edit({ comps: comps.map((x, j) => (j === i ? { ...x, capitalise: e.target.checked, capRate: e.target.checked && x.capRate == null ? x.rate : x.capRate } : x)) }, t('ws.inv.capitalise'))} data-testid={'f73-cap-' + c.code} /></td>
+            <td className="n">{c.capitalise ? <><Num label={t('ws.inv.cap_rate') + ' ' + c.code} value={c.capRate} dec={4} width={70} testid={'f73-caprate-' + c.code} onCommit={v => { edit({ comps: comps.map((x, j) => (j === i ? { ...x, capRate: v } : x)) }, t('ws.inv.cap_rate')); return null; }} /> %</> : <span className="c6-muted">–</span>}</td></tr>
         ))}
       </tbody></table>
       {ext.src === 'typed' ? (
@@ -180,24 +181,24 @@ export default function F73Window({ api }) {
   const renderGenerator = () => (
     <Sec title={t('ws.pay.title')} sub={t('ws.pay.sub')} testid="f73-payments">
       <div className="c6-cols eq" style={{ gap: 10 }}>
-        <div className="c6-field"><span className="c6-lbl">{t('ws.pay.phase_name')}</span><Txt value={o.phaseName} onCommit={v => { setPay({ phaseName: v.trim() || 'Payment' }); return null; }} testid="f73-phase" /></div>
-        <div className="c6-field"><span className="c6-lbl">{t('ws.pay.contract')} {cur}</span><Num value={o.contract || null} dec={2} grouped testid="f73-contract" onCommit={v => { setPay({ contract: v == null ? 0 : v }); return null; }} /></div>
+        <div className="c6-field"><span className="c6-lbl">{t('ws.pay.phase_name')}</span><Txt label={t('ws.pay.phase_name')} value={o.phaseName} onCommit={v => { setPay({ phaseName: v.trim() || 'Payment' }); return null; }} testid="f73-phase" /></div>
+        <div className="c6-field"><span className="c6-lbl">{t('ws.pay.contract')} {cur}</span><Num label={t('ws.pay.contract')} value={o.contract || null} dec={2} grouped testid="f73-contract" onCommit={v => { setPay({ contract: v == null ? 0 : v }); return null; }} /></div>
       </div>
       <div className="c6-row" style={{ margin: '8px 0' }}><span className="c6-lbl">{t('ws.pay.milestones')}</span><Seg testid="f73-mode" value={o.mode} onChange={v => setPay({ mode: v })} options={[{ v: 'period', label: t('ws.pay.by_period') }, { v: 'phases', label: t('ws.pay.by_phases') }]} /></div>
       <div className="c6-cols eq" style={{ gap: 10 }}>
-        <div className="c6-field"><span className="c6-lbl">{t('ws.pay.period')}</span><Sel value={o.period} disabled={o.mode !== 'period'} options={P.PAYMENT_PERIODS.map(x => ({ v: x, label: t('ws.inv.p_' + x) }))} onChange={v => setPay({ period: v })} testid="f73-pay-period" /></div>
+        <div className="c6-field"><span className="c6-lbl">{t('ws.pay.period')}</span><Sel label={t('ws.pay.period')} value={o.period} disabled={o.mode !== 'period'} options={P.PAYMENT_PERIODS.map(x => ({ v: x, label: t('ws.inv.p_' + x) }))} onChange={v => setPay({ period: v })} testid="f73-pay-period" /></div>
         <div className="c6-field"><span className="c6-lbl">{t('ws.pay.fixed')}</span><Num value={o.fixed} dec={2} disabled={o.mode !== 'period'} placeholder={plan ? money0(plan.each) + ' ' + t('ws.pay.each') : ''} testid="f73-fixed" onCommit={v => { setPay({ fixed: v }); return null; }} /></div>
-        <div className="c6-field"><span className="c6-lbl">{t('ws.pay.advance')}</span><div className="c6-row"><Seg testid="f73-adv-type" value={o.advance.type} onChange={v => setPay({ advance: { ...o.advance, type: v } })} options={[{ v: 'amount', label: t('ws.pay.amount') }, { v: 'pct', label: '%' }]} /><Num value={o.advance.value} dec={2} width={80} testid="f73-adv-value" onCommit={v => { setPay({ advance: { ...o.advance, value: v == null ? 0 : v } }); return null; }} /></div></div>
+        <div className="c6-field"><span className="c6-lbl">{t('ws.pay.advance')}</span><div className="c6-row"><Seg testid="f73-adv-type" value={o.advance.type} onChange={v => setPay({ advance: { ...o.advance, type: v } })} options={[{ v: 'amount', label: t('ws.pay.amount') }, { v: 'pct', label: '%' }]} /><Num label={t('ws.pay.advance')} value={o.advance.value} dec={2} width={80} testid="f73-adv-value" onCommit={v => { setPay({ advance: { ...o.advance, value: v == null ? 0 : v } }); return null; }} /></div></div>
         <div className="c6-field"><span className="c6-lbl">{t('ws.pay.advance_amount')}</span><span className="c6-in c6-mono" style={{ border: '1px solid var(--line-2)', background: '#F3ECDC' }} data-testid="f73-adv-amount">{plan ? cur + money0(plan.advance) : '–'}</span></div>
-        <div className="c6-field"><span className="c6-lbl">{t('ws.pay.delay')}</span><Num value={o.delayHours} dec={2} testid="f73-delay" onCommit={v => { setPay({ delayHours: v == null ? 0 : v }); return null; }} /></div>
-        <div className="c6-field"><span className="c6-lbl">{t('ws.pay.calendar')}</span><Sel value={o.cal || project.defaultCal} options={cals.map(c => ({ v: c, label: (project.calendars[c].name || c) }))} onChange={v => setPay({ cal: v })} testid="f73-cal" /></div>
+        <div className="c6-field"><span className="c6-lbl">{t('ws.pay.delay')}</span><Num label={t('ws.pay.delay')} value={o.delayHours} dec={2} testid="f73-delay" onCommit={v => { setPay({ delayHours: v == null ? 0 : v }); return null; }} /></div>
+        <div className="c6-field"><span className="c6-lbl">{t('ws.pay.calendar')}</span><Sel label={t('ws.pay.calendar')} value={o.cal || project.defaultCal} options={cals.map(c => ({ v: c, label: (project.calendars[c].name || c) }))} onChange={v => setPay({ cal: v })} testid="f73-cal" /></div>
       </div>
       <div className="c6-note" style={{ marginTop: 6 }} data-testid="f73-delay-note">{t('ws.pay.delay_note', { h: o.delayHours, d: plan ? plan.delayDays : 0 })}</div>
       <div className="c6-row" style={{ margin: '8px 0' }}><Btn kind="accent" onClick={generate} testid="f73-generate">{shown.length ? t('ws.pay.rerun') : t('ws.pay.generate')}</Btn>
         {plan ? <Chip kind={plan.balanced ? 'good' : 'warn'} testid="f73-plan-chip">{t('ws.pay.plan_total', { n: plan.rows.length, total: cur + money0(plan.total) })}{plan.balanced ? ' = ' + t('ws.pay.contract_l') : ' ≠ ' + t('ws.pay.contract_l')}</Chip> : null}</div>
       {plan && plan.afterFinish ? <div className="c6-callout" style={{ marginBottom: 6 }} data-testid="f73-after-finish">{t('ws.pay.after_finish', { last: fmtDate(plan.lastDue), finish: fmtDate(plan.finishIso) })}</div> : null}
       <Err text={msg} testid="f73-msg" />{note ? <div className="c6-ok" style={{ marginBottom: 6 }} data-testid="f73-note">{note}</div> : null}
-      <table className="c6-tbl" data-testid="f73-gen-table"><thead><tr><th>#</th><th>{t('ws.pay.milestone')}</th><th>{t('ws.pay.due')}</th><th className="n">{cur}</th><th>{t('ws.pay.source')}</th><th /></tr></thead><tbody>
+      <table className="c6-tbl" data-testid="f73-gen-table"><thead><tr><th>#</th><th>{t('ws.pay.milestone')}</th><th>{t('ws.pay.due')}</th><th className="n">{cur}</th><th>{t('ws.pay.source')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead><tbody>
         {shown.map((r, i) => (
           <tr key={r.id} data-testid={'f73-row-' + r.id} className={r.state === 'edited' ? 'sel' : ''}>
             <td className="c6-mono">{r.id}</td>

@@ -1,6 +1,7 @@
 // F32 Cost components, entries and cost calculation (SP-05-10, SP-08-01/02/03/05/06/15, SP-AA-16, SP-18-20): the cost model kept on the
 // project (project.ext.F32), priced on the schedule the screens show. Logic: workspace/logic/costModel.js (+ costFormula.js, costCentres.js).
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import * as C from '../logic/costModel.js';
 import * as G from '../logic/costCentres.js';
 import * as M from '../logic/materials.js';
@@ -71,7 +72,7 @@ export default function F32Window({ api }) {
           <thead><tr>
             <th>{t('ws.cost.code')}</th><th>{t('ws.cost.name')}</th><th>{t('ws.cost.basis')}</th><th className="n">{t('ws.cost.unit_cost')}</th><th className="n">{t('ws.cost.quantity')}</th><th>{t('ws.cost.formula')}</th>
             <th className="n">{t('ws.cost.discount')}</th><th title={t('ws.cost.capital_hint')}>{t('ws.cost.cap')}</th><th title={t('ws.cost.sched_hint')}>{t('ws.cost.sched')}</th><th title={t('ws.cost.risk_hint')}>{t('ws.cost.risk')}</th><th title={t('ws.cost.ot_hint')}>{t('ws.cost.ot')}</th><th title={t('ws.cost.mc_hint')}>{t('ws.cost.mc')}</th><th title={t('ws.cost.funding_hint')}>{t('ws.cost.funding')}</th>
-            <th>{t('ws.cost.currency')}</th><th className="n">{t('ws.cost.total')}</th><th />
+            <th>{t('ws.cost.currency')}</th><th className="n">{t('ws.cost.total')}</th><th aria-label={tr('ws.au.col_actions')} />
           </tr></thead>
           <tbody>
             {m.components.map(c => {
@@ -80,22 +81,22 @@ export default function F32Window({ api }) {
               const bas = c.system ? 'system' : c.basis;
               return (
                 <tr key={c.id} data-testid={'f32-comp-' + c.code}>
-                  <td><Txt mono value={c.code} disabled={example || !!c.system} onCommit={v => setComp(c.id, { code: v.trim() })} testid={'f32-code-' + c.code} /></td>
-                  <td><div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Txt value={c.name} disabled={example} onCommit={v => setComp(c.id, { name: v })} testid={'f32-name-' + c.code} />{c.system ? <span className="c6-chip">{t('ws.cost.default')}</span> : null}</div></td>
-                  <td><Sel value={c.basis} disabled={dis} options={C.BASES.map(b => ({ v: b, label: t('ws.cost.basis_' + b) }))} onChange={v => setComp(c.id, { basis: v })} testid={'f32-basis-' + c.code} /></td>
-                  <td className="n"><Num value={c.unitCost} dec={4} disabled={example} onCommit={v => setComp(c.id, { unitCost: v == null ? 0 : v })} testid={'f32-unit-' + c.code} />{now != null ? <div className="c6-note" title={t('ws.cost.periods_hint')}>→ {now}</div> : null}</td>
-                  <td className="n"><Num value={c.basis === 'amount' ? c.quantity : null} dec={4} disabled={example || c.basis !== 'amount'} onCommit={v => setComp(c.id, { quantity: v == null ? 0 : v })} testid={'f32-qty-' + c.code} /></td>
-                  <td><Txt mono value={c.formula} placeholder={c.basis === 'formula' ? "'Cost:..' * 'UserField:..'" : ''} disabled={example || !!c.system} onCommit={v => { const err = setComp(c.id, { formula: v }); if (String(v || '').trim()) setTried(l => [{ comp: c.code, formula: v, error: err }, ...l.filter(x => x.formula !== v || x.comp !== c.code)].slice(0, 8)); }} testid={'f32-formula-' + c.code} />
+                  <td><Txt mono value={c.code} disabled={example || !!c.system} onCommit={v => setComp(c.id, { code: v.trim() })} label={t('ws.cost.code') + ' ' + c.code} testid={'f32-code-' + c.code} /></td>
+                  <td><div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Txt value={c.name} disabled={example} onCommit={v => setComp(c.id, { name: v })} label={t('ws.cost.name') + ' ' + c.code} testid={'f32-name-' + c.code} />{c.system ? <span className="c6-chip">{t('ws.cost.default')}</span> : null}</div></td>
+                  <td><Sel value={c.basis} disabled={dis} options={C.BASES.map(b => ({ v: b, label: t('ws.cost.basis_' + b) }))} onChange={v => setComp(c.id, { basis: v })} label={t('ws.cost.basis') + ' ' + c.code} testid={'f32-basis-' + c.code} /></td>
+                  <td className="n"><Num value={c.unitCost} dec={4} disabled={example} onCommit={v => setComp(c.id, { unitCost: v == null ? 0 : v })} label={t('ws.cost.unit_cost') + ' ' + c.code} testid={'f32-unit-' + c.code} />{now != null ? <div className="c6-note" title={t('ws.cost.periods_hint')}>→ {now}</div> : null}</td>
+                  <td className="n"><Num value={c.basis === 'amount' ? c.quantity : null} dec={4} disabled={example || c.basis !== 'amount'} onCommit={v => setComp(c.id, { quantity: v == null ? 0 : v })} label={t('ws.cost.quantity') + ' ' + c.code} testid={'f32-qty-' + c.code} /></td>
+                  <td><Txt mono value={c.formula} placeholder={c.basis === 'formula' ? "'Cost:..' * 'UserField:..'" : ''} disabled={example || !!c.system} onCommit={v => { const err = setComp(c.id, { formula: v }); if (String(v || '').trim()) setTried(l => [{ comp: c.code, formula: v, error: err }, ...l.filter(x => x.formula !== v || x.comp !== c.code)].slice(0, 8)); }} label={t('ws.cost.formula') + ' ' + c.code} testid={'f32-formula-' + c.code} />
                     {row.error ? <div className="c6-bad" style={{ fontSize: 11 }} data-testid={'f32-ferr-' + c.code}>{row.error}</div> : null}
                     {row.formulaTotal != null ? <div className="c6-note c6-mono" data-testid={'f32-ftotal-' + c.code}>= {money(row.formulaTotal)}</div> : null}</td>
-                  <td className="n"><Num value={c.discount} dec={2} disabled={example} onCommit={v => setComp(c.id, { discount: v == null ? 0 : v })} testid={'f32-disc-' + c.code} /></td>
-                  <td><input type="checkbox" checked={!!c.capital} disabled={example} onChange={e => setComp(c.id, { capital: e.target.checked })} data-testid={'f32-cap-' + c.code} /></td>
-                  <td><input type="checkbox" checked={!!c.sched} disabled={example} onChange={e => setComp(c.id, { sched: e.target.checked })} data-testid={'f32-sched-' + c.code} /></td>
-                  <td><input type="checkbox" checked={!!c.risk} disabled={example} onChange={e => setComp(c.id, { risk: e.target.checked })} data-testid={'f32-risk-' + c.code} /></td>
-                  <td><input type="checkbox" checked={c.calcOvertime !== false} disabled={example} onChange={e => setComp(c.id, { calcOvertime: e.target.checked })} data-testid={'f32-ot-' + c.code} /></td>
-                  <td><input type="checkbox" checked={c.doMC !== false} disabled={example} onChange={e => setComp(c.id, { doMC: e.target.checked })} data-testid={'f32-mc-' + c.code} /></td>
-                  <td><input type="checkbox" checked={!!c.funding} disabled={example} onChange={e => setComp(c.id, { funding: e.target.checked })} data-testid={'f32-fund-' + c.code} /></td>
-                  <td><Sel value={c.currency || ''} disabled={example} options={[{ v: '', label: cur }, ...currencies.map(x => ({ v: x.code, label: x.code }))]} onChange={v => setComp(c.id, { currency: v })} /></td>
+                  <td className="n"><Num value={c.discount} dec={2} disabled={example} onCommit={v => setComp(c.id, { discount: v == null ? 0 : v })} label={t('ws.cost.discount') + ' ' + c.code} testid={'f32-disc-' + c.code} /></td>
+                  <td><input type="checkbox" checked={!!c.capital} disabled={example} onChange={e => setComp(c.id, { capital: e.target.checked })} aria-label={t('ws.cost.cap') + ' ' + c.code} data-testid={'f32-cap-' + c.code} /></td>
+                  <td><input type="checkbox" checked={!!c.sched} disabled={example} onChange={e => setComp(c.id, { sched: e.target.checked })} aria-label={t('ws.cost.sched') + ' ' + c.code} data-testid={'f32-sched-' + c.code} /></td>
+                  <td><input type="checkbox" checked={!!c.risk} disabled={example} onChange={e => setComp(c.id, { risk: e.target.checked })} aria-label={t('ws.cost.risk') + ' ' + c.code} data-testid={'f32-risk-' + c.code} /></td>
+                  <td><input type="checkbox" checked={c.calcOvertime !== false} disabled={example} onChange={e => setComp(c.id, { calcOvertime: e.target.checked })} aria-label={t('ws.cost.ot') + ' ' + c.code} data-testid={'f32-ot-' + c.code} /></td>
+                  <td><input type="checkbox" checked={c.doMC !== false} disabled={example} onChange={e => setComp(c.id, { doMC: e.target.checked })} aria-label={t('ws.cost.mc') + ' ' + c.code} data-testid={'f32-mc-' + c.code} /></td>
+                  <td><input type="checkbox" checked={!!c.funding} disabled={example} onChange={e => setComp(c.id, { funding: e.target.checked })} aria-label={t('ws.cost.funding') + ' ' + c.code} data-testid={'f32-fund-' + c.code} /></td>
+                  <td><Sel label={t('ws.cost.currency')} value={c.currency || ''} disabled={example} options={[{ v: '', label: cur }, ...currencies.map(x => ({ v: x.code, label: x.code }))]} onChange={v => setComp(c.id, { currency: v })} /></td>
                   <td className="n"><b data-testid={'f32-total-' + c.code}>{money(row.total)}</b><div className="c6-note">{bas}</div></td>
                   <td>{c.system ? null : <Del title={t('ws.cost.remove')} testid={'f32-del-' + c.code} onClick={() => edit(mm => C.removeComponent(mm, c.id), t('ws.cost.remove'))} />}</td>
                 </tr>
@@ -178,7 +179,7 @@ export default function F32Window({ api }) {
           </div>
         ) : null}
         <table className="c6-tbl" data-testid="f32-entry-table">
-          <thead><tr><th>{t('ws.cost.component')}</th><th className="n">{t('ws.cost.fix')}</th><th className="n">{t('ws.cost.hour')}</th><th className="n">{t('ws.cost.pervol')}</th><th className="n">{t('ws.cost.plan')}</th><th className="n">{t('ws.cost.fact')}</th><th className="n">{t('ws.cost.total')}</th><th /></tr></thead>
+          <thead><tr><th>{t('ws.cost.component')}</th><th className="n">{t('ws.cost.fix')}</th><th className="n">{t('ws.cost.hour')}</th><th className="n">{t('ws.cost.pervol')}</th><th className="n">{t('ws.cost.plan')}</th><th className="n">{t('ws.cost.fact')}</th><th className="n">{t('ws.cost.total')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>
             {kind === 'assignment' || kind === 'activity' ? calc.lines.filter(l => l.kind === 'assignment' && (kind === 'assignment' ? l.obj === curObj : l.act === curObj) && !l.entry).map((l, i) => (
               <tr key={'sys' + i} className="sub"><td>{calc.components[l.comp].code} · {t('ws.cost.rate_card')} {l.res}</td><td className="n">–</td><td className="n">{l.hours != null ? '' : ''}</td><td className="n">–</td><td className="n">{money(l.plan)}</td><td className="n">{money(l.actual)}</td><td className="n">{money(l.total)}</td><td /></tr>
@@ -233,7 +234,7 @@ export default function F32Window({ api }) {
         <div className="c6-row" style={{ marginBottom: 8 }}><span className="c6-lbl">{t('ws.cost.component')}</span><Sel value={comp.id} options={compOpts()} onChange={setSelComp} testid="f32-period-comp" width={260} />
           <span className="c6-lbl">{t('ws.cost.activity')}</span><Sel value={aId} options={objects.activity} onChange={setActId} testid="f32-period-act" width={260} /></div>
         <table className="c6-tbl" data-testid="f32-period-table">
-          <thead><tr><th>{t('ws.cost.start')}</th><th>{t('ws.cost.rate_or_pct')}</th><th className="n">{t('ws.cost.in_force')}</th><th className="n">{aId} {t('ws.cost.days')}</th><th /></tr></thead>
+          <thead><tr><th>{t('ws.cost.start')}</th><th>{t('ws.cost.rate_or_pct')}</th><th className="n">{t('ws.cost.in_force')}</th><th className="n">{aId} {t('ws.cost.days')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>
             {rows.map((r, i) => (
               <tr key={i} className={r.days ? '' : ''} data-testid={'f32-period-row-' + i}>

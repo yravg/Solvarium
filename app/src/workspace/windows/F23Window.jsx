@@ -3,6 +3,7 @@
 // risks (probability classes re-banding the risk register live) and the New project step. Fields the day-grid project has go through api.commit
 // (one Undo step, saved with the version); the rest is the F23 record on the project (project.ext.F23); code / version / notes go to the Projects store.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { limitStrip, dcmaBands, timeUnits, portfolioView, rebandTable, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, rebandRegister, RISK_CLASSES, newProjectPayload, checkProjectCode, NEW_PROJECT_TEMPLATES } from '../logic/projectProps.js';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, signed } from './c04kit.jsx';
 import { normDepth } from '../logic/undoHistory.js';
@@ -203,7 +204,7 @@ export default function F23Window({ api, props }) {
             <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.props.units_note')}</div>
           </Sec>
           <Sec title={t('ws.props.scen_hd')} testid="f23-scen">
-            <table className="c4-tbl"><thead><tr><th /><th>{t('ws.props.scen_code')}</th><th>{t('ws.props.scen_ver')}</th></tr></thead>
+            <table className="c4-tbl"><thead><tr><th aria-label={tr('ws.au.col_actions')} /><th>{t('ws.props.scen_code')}</th><th>{t('ws.props.scen_ver')}</th></tr></thead>
               <tbody>{['pes', 'exp', 'opt'].map(w => { const id = (((p.ext || {}).F60 || {}).versions || {})[w]; const pr = id ? (app.state.projRows || []).find(x => (x.cutoffs || []).some(c => c.id === id)) : null, c = pr ? pr.cutoffs.find(x => x.id === id) : null;
                 return <tr key={w} data-testid={'f23-scen-' + w}><td><b>{w.toUpperCase()}</b></td><td>{pr ? pr.code : '—'}</td><td>{c ? c.label : '—'}</td></tr>; })}</tbody></table>
           </Sec>

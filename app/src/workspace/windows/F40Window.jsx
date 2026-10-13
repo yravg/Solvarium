@@ -3,6 +3,7 @@
 // Storages (working / baseline / portfolio over the Projects store). Every rule: logic/wsSettings.js. User values live in api.prefs('F40') and are read by the Gantt,
 // the float cells and the scenario store through util/userPrefs.js; the per-project colours are project.ext (F07 palette, F40 lines) with undo.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import * as WS from '../logic/wsSettings.js';
 import { fmtFloatValue } from '../../analysis/gantt/spiderCols.js';
 import { applyAppearance } from '../logic/appearance.js';
@@ -39,13 +40,13 @@ function Options({ api, t, refresh }) {
   const marks = WS.changedKeys(vals);
   const reset = (k) => set(k, WS.OPTIONS[k].def);
   const ctl = (k) => {
-    const d = { 'data-testid': 'f40-opt-' + k };
+    const d = { 'data-testid': 'f40-opt-' + k }, lb = t('ws.c12.f40_opt_' + k.toLowerCase());
     switch (k) {
-      case 'decimals': return <Num value={vals[k]} min={0} max={4} step={1} width={64} testid={d['data-testid']} onChange={v => set(k, v)} />;
-      case 'backups': return <Num value={vals[k]} min={1} max={50} step={1} width={64} testid={d['data-testid']} onChange={v => set(k, v)} />;
-      case 'font': return <Sel value={vals[k]} testid={d['data-testid']} options={WS.FONTS.map(v => ({ v, label: t('ws.c12.f40_font_' + v) }))} onChange={v => set(k, v)} />;
-      case 'scriptMacros': return <textarea value={vals[k]} rows={3} spellCheck={false} onChange={e => set(k, e.target.value)} data-testid={d['data-testid']} style={{ width: 260, fontFamily: 'var(--font-mono, monospace)', fontSize: 11 }} placeholder={t('ws.c12.f40_macros_ph')} />;
-      case 'pageSize': return <Sel value={vals[k]} testid={d['data-testid']} options={WS.PAGE_SIZES.map(v => ({ v, label: v === 'none' ? t('ws.c12.f40_page_none') : v }))} onChange={v => set(k, v)} />;
+      case 'decimals': return <Num label={lb} value={vals[k]} min={0} max={4} step={1} width={64} testid={d['data-testid']} onChange={v => set(k, v)} />;
+      case 'backups': return <Num label={lb} value={vals[k]} min={1} max={50} step={1} width={64} testid={d['data-testid']} onChange={v => set(k, v)} />;
+      case 'font': return <Sel label={lb} value={vals[k]} testid={d['data-testid']} options={WS.FONTS.map(v => ({ v, label: t('ws.c12.f40_font_' + v) }))} onChange={v => set(k, v)} />;
+      case 'scriptMacros': return <textarea aria-label={lb} value={vals[k]} rows={3} spellCheck={false} onChange={e => set(k, e.target.value)} data-testid={d['data-testid']} style={{ width: 260, fontFamily: 'var(--font-mono, monospace)', fontSize: 11 }} placeholder={t('ws.c12.f40_macros_ph')} />;
+      case 'pageSize': return <Sel label={lb} value={vals[k]} testid={d['data-testid']} options={WS.PAGE_SIZES.map(v => ({ v, label: v === 'none' ? t('ws.c12.f40_page_none') : v }))} onChange={v => set(k, v)} />;
       default: return <Check checked={vals[k]} testid={d['data-testid']} onChange={v => set(k, v)} label={t('ws.c12.f40_on')} />;
     }
   };
@@ -55,7 +56,7 @@ function Options({ api, t, refresh }) {
     <>
       <Sec title={t('ws.c12.f40_opt_title')} testid="f40-options" right={<Btn data-testid="f40-reset-all" disabled={!marks.length && !flagMarks.length} onClick={() => { WS.OPTION_KEYS.forEach(reset); setFlags(() => { P.set('flags', WS.normFlags(null)); return WS.normFlags(null); }); }} {...tp(api, 'f40.reset_all')}>{t('ws.c12.f40_reset_all')}</Btn>}>
         <table className="c4-tbl">
-          <thead><tr><th>{t('ws.c12.f40_opt')}</th><th>{t('ws.c12.f40_value')}</th><th>{t('ws.c12.f40_default')}</th><th /></tr></thead>
+          <thead><tr><th>{t('ws.c12.f40_opt')}</th><th>{t('ws.c12.f40_value')}</th><th>{t('ws.c12.f40_default')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>
             {rows.map(k => (
               <tr key={k} data-testid={'f40-row-' + k} {...tp(api, `f40.opt_${k.toLowerCase()}`)}>

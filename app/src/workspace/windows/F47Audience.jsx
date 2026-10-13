@@ -3,6 +3,7 @@
 // (sections in the order ticked, rules) and the decision tracker. Templates and decisions are kept on the project (ext.F47A) and saved with every version.
 // The numbers come from analysis/reports/audience.js over pack.js facts(): this file only draws them.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import * as A from '../../analysis/reports/audience.js';
 import { facts, simFacts, narrative, traced, stamp } from '../../analysis/reports/pack.js';
 import { printHtml } from '../../analysis/forensics/print.js';
@@ -139,7 +140,7 @@ export default function F47Audience({ api }) {
         {!track.rows.length ? <div className="c10-note" style={{ marginTop: 8 }} data-testid="f47a-dec-none">{t('ws.f47a.dec_none')}</div> : (
           <div className="c10-tbl-wrap" style={{ marginTop: 8 }}>
             <table className="c4-tbl" data-testid="f47a-dec-table">
-              <thead><tr>{['id', 'title', 'first', 'informed', 'approved', 'age', 'after', 'rate', 'cost'].map(k => <th key={k} className={['age', 'after', 'rate', 'cost'].includes(k) ? 'n' : ''}>{t('ws.f47a.th_' + k)}</th>)}<th /></tr></thead>
+              <thead><tr>{['id', 'title', 'first', 'informed', 'approved', 'age', 'after', 'rate', 'cost'].map(k => <th key={k} className={['age', 'after', 'rate', 'cost'].includes(k) ? 'n' : ''}>{t('ws.f47a.th_' + k)}</th>)}<th aria-label={tr('ws.au.col_actions')} /></tr></thead>
               <tbody>{track.rows.map(r => (
                 <tr key={r.id} data-testid={'f47a-dec-' + r.id}>
                   <td>{r.id} <Chip kind={r.pending ? 'warn' : 'good'}>{t(r.pending ? 'ws.f47a.pending' : 'ws.f47a.approved')}</Chip></td><td>{r.title}</td><td>{r.firstVisible}</td>

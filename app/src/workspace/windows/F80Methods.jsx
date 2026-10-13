@@ -4,6 +4,7 @@
 // api.setExt('OPT', { ...opt, methods }); pure logic in workspace/logic/methods.js. The chat ("use method B for WBS 1.2 piling") and the strategy
 // generator (the alternatives of each scope) read the same data.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { Btn, Chip, Sec } from './c04kit.jsx';
 import { normalizeMethods, resolveMethods, scopeIds, scopeLabel, methodLabel, applyMethods, SCOPE_KINDS } from '../logic/methods.js';
 import { wbsCodes } from '../logic/wbsCodes.js';
@@ -61,7 +62,7 @@ export default function F80Methods({ api, live, onScenario, setMsg }) {
         <div className="c4-muted">{t('ws.pls.mth_note')}</div>
         {d.library.length ? (
           <table className="c4-tbl" data-testid="f80-mth-lib">
-            <thead><tr><th>{t('ws.pls.mth_name')}</th><th>{t('ws.pls.mth_factor')}</th><th>{t('ws.pls.mth_days')}</th><th>{t('ws.pls.mth_crew')}</th><th>{t('ws.pls.mth_crew_factor')}</th><th>{t('ws.pls.mth_cost_col')}</th><th>{t('ws.pls.mth_simops')}</th><th /></tr></thead>
+            <thead><tr><th>{t('ws.pls.mth_name')}</th><th>{t('ws.pls.mth_factor')}</th><th>{t('ws.pls.mth_days')}</th><th>{t('ws.pls.mth_crew')}</th><th>{t('ws.pls.mth_crew_factor')}</th><th>{t('ws.pls.mth_cost_col')}</th><th>{t('ws.pls.mth_simops')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
             <tbody>{d.library.map((m, i) => {
               const f = (k, w, ph) => <input type="text" style={{ width: w }} value={m[k] ?? ''} placeholder={ph} aria-label={t('ws.pls.mth_' + (k === 'crewT' ? 'crew' : k === 'crewFactor' ? 'crew_factor' : k === 'cost' ? 'cost_col' : k))} onChange={e => edit(n => { n.library[i][k] = e.target.value; })} data-testid={'f80-mth-' + k + '-' + i} />;
               return <tr key={i}><td>{f('name', 110)}</td><td>{f('factor', 50, '0.8')}</td><td>{f('days', 44)}</td><td>{f('crewT', 110, 'PIL 1, LAB 3')}</td><td>{f('crewFactor', 50, '1')}</td><td>{f('cost', 70, '0')}</td><td>{f('simops', 150)}</td>
@@ -74,7 +75,7 @@ export default function F80Methods({ api, live, onScenario, setMsg }) {
         <div className="c4-muted">{t('ws.pls.mth_rule')}</div>
         {d.assign.length ? (
           <table className="c4-tbl" data-testid="f80-mth-asg">
-            <thead><tr><th>{t('ws.pls.mth_scope')}</th><th>{t('ws.pls.mth_scope_val')}</th><th>{t('ws.pls.mth_method')}</th><th>{t('ws.pls.mth_alts')}</th><th>{t('ws.pls.mth_acts')}</th><th /></tr></thead>
+            <thead><tr><th>{t('ws.pls.mth_scope')}</th><th>{t('ws.pls.mth_scope_val')}</th><th>{t('ws.pls.mth_method')}</th><th>{t('ws.pls.mth_alts')}</th><th>{t('ws.pls.mth_acts')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
             <tbody>{d.assign.map((a, i) => {
               const n = norm.assign.find(x => x.id === a.id), ids = n ? scopeIds(live, n.scope, { filterIds }) : [], wins = ids.filter(id => byAct[id] && byAct[id].assign.id === (n && n.id)).length;
               return <tr key={i}>

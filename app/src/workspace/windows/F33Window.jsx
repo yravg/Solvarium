@@ -2,6 +2,7 @@
 // the book-versus-Spider-versus-asserted table with the numbers recomputed here, the G-18 evidence runs, what the engine parity settled and left open,
 // and the dated release-review log. Markdown export and "copy as test comment".
 import React from 'react';
+import { pressable } from '../logic/gridA11y.js';
 import { STATUS, mergeGaps, mergeEvidence, EVIDENCE_STATUS, DISCREPANCIES, PARITY, setGap, setEvidence, addLog, counts, basisCounts, verifyDiscrepancies, testComment, gapsMarkdown } from '../logic/gaps.js';
 import { Chip, Btn, Sec, STATUS_KIND, today, copyText, winTip, onCtx, tipProps } from './c10kit.jsx';
 
@@ -86,7 +87,7 @@ export default function F33Window({ api }) {
             <thead><tr><th>{t('ws.f33.col_item')}</th><th>{t('ws.f33.col_book')}</th><th>{t('ws.f33.col_spider')}</th><th>{t('ws.f33.col_asserted')}</th><th>{t('ws.f33.col_basis')}</th><th>{t('ws.f33.col_note')}</th></tr></thead>
             <tbody>
               {rows.map(d => (
-                <tr key={d.id} className="clk" aria-selected={pick === d.id} onClick={() => setPick(pick === d.id ? null : d.id)} data-testid={'f33-d-' + d.id}>
+                <tr key={d.id} className="clk" aria-selected={pick === d.id} {...pressable(() => setPick(pick === d.id ? null : d.id))} data-testid={'f33-d-' + d.id}>
                   <td><b>{d.item}</b><div className="c4-muted c4-mono" style={{ fontSize: 10.5 }}>{d.id}{d.story ? ' · ' + d.story : ''}</div></td>
                   <td>{d.book}</td><td>{d.spider}</td><td>{d.asserted}</td>
                   <td><Chip kind={BASIS_KIND[d.basis]}>{t('ws.f33.b_' + d.basis)}</Chip></td>

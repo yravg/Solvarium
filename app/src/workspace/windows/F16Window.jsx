@@ -1,6 +1,7 @@
 // F16 Import wizard: (1) detect: format, encoding, counts, project / sheet / date order; (2) map columns of a spreadsheet and save the mapping as a template;
 // (3) dry-run report per table, the validator, what is carried and what is lost; then Import (or add as a project) with Undo import. Cancel changes nothing.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { analyze, loadImport, restoreAppState, MAP_FIELDS, errorCount, fileChecks } from '../logic/importWizard.js';
 import { saveLearned, loadLearned, exportLearned } from '../../io/xlsxAiMap.js';
 import { excelGrid, setHeaderTarget } from '../logic/importMapping.js';
@@ -65,7 +66,7 @@ export default function F16Window({ api, props }) {
     <div className="c7" data-testid="f16">
       {textOpen ? <F16Text api={api} onClose={() => setTextOpen(false)} /> : null}
       <div className="c7-head"><span className="c7-title">{t('f16_title')}</span>
-        <div className="c7-steps" role="tablist" data-testid="f16-steps">
+        <div className="c7-steps" role="tablist" aria-label={tr('ws.a11y.sections')} data-testid="f16-steps">
           {[[1, t('f16_s1')], [2, t('f16_s2')], [3, t('f16_s3')]].map(([n, l]) => <button key={n} type="button" role="tab" className="c7-step" aria-selected={step === n} disabled={!files || (n === 3 && !(A && A.ok))} onClick={() => setStep(n)} data-testid={'f16-step-' + n}>{n} · {l}</button>)}
         </div>
         <span className="c7-grow" />{A && A.ok ? <Chip kind={KIND_CHIP[A.kind] || 'na'} testid="f16-kind">{A.label}</Chip> : null}
@@ -191,7 +192,7 @@ function MapGrid({ grid, t, all, setAll, onTarget, targets, learnedN, learnedFie
   const tagKind = { auto: 'good', learned: 'info', manual: 'warn', unmapped: 'na' };
   return (
     <div data-testid="f16-mapgrid" style={{ marginTop: 8 }}>
-      <div className="c7-scroll"><table className="c7-tbl"><thead><tr><th>{t('f16_map_src')}</th><th>{t('f16_map_sample')}</th><th /><th>{t('f16_map_target')}</th><th>{t('f16_map_tag')}</th></tr></thead>
+      <div className="c7-scroll"><table className="c7-tbl"><thead><tr><th>{t('f16_map_src')}</th><th>{t('f16_map_sample')}</th><th aria-label={tr('ws.au.col_actions')} /><th>{t('f16_map_target')}</th><th>{t('f16_map_tag')}</th></tr></thead>
         <tbody>{rows.map(r => (
           <tr key={r.source} data-testid={'f16-mg-' + r.source}><td className="c7-mono">{r.source}</td><td className="c7-mono">{r.sample}</td><td>{'>'}</td>
             <td>{onTarget ? <select value={r.target} onChange={e => onTarget(r.source, e.target.value)} aria-label={r.source} data-testid={'f16-mgsel-' + r.source}><option value="">-</option>{targets.map(f => <option key={f} value={f}>{t('f16_f_' + f)}</option>)}</select>

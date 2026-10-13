@@ -3,6 +3,7 @@
 // scheduling that delays work to stay within funding (only components flagged use-in-scheduling count); the cost of money at a monthly rate;
 // first-class currencies with dated rates. Data: project.ext.F64. Logic: logic/finance.js, fundingActs.js, constrain.js, over the F32 cost calculation.
 import React from 'react';
+import { tr as i18nTr } from '../../i18n/index.js';
 import * as C from '../logic/costModel.js';
 import * as M from '../logic/materials.js';
 import * as FN from '../logic/finance.js';
@@ -107,7 +108,7 @@ export default function F64Window({ api, props }) {
   const renderTranches = () => (
     <Sec title={t('ws.fin.activities')} sub={t('ws.fin.activities_sub')} testid="f64-activities"
       right={<>{example ? null : <Btn onClick={linkAll} disabled={!fund.tranches.some(x => !x.act)} testid="f64-link">{t('ws.fin.link')}</Btn>}</>}>
-      <table className="c6-tbl" data-testid="f64-tranches"><thead><tr><th>{t('ws.fin.id')}</th><th>{t('ws.fin.activity')}</th><th>NET</th><th className="n">{t('ws.fin.cost_neg')}</th><th>{t('ws.fin.in_schedule')}</th><th /></tr></thead><tbody>
+      <table className="c6-tbl" data-testid="f64-tranches"><thead><tr><th>{t('ws.fin.id')}</th><th>{t('ws.fin.activity')}</th><th>NET</th><th className="n">{t('ws.fin.cost_neg')}</th><th>{t('ws.fin.in_schedule')}</th><th aria-label={i18nTr('ws.au.col_actions')} /></tr></thead><tbody>
         {F.tranches.map(tr => (
           <tr key={tr.id} data-testid={'f64-tranche-' + tr.id}><td className="c6-mono"><b>{tr.id}</b></td>
             <td style={{ minWidth: 200 }}><Txt value={tr.name} disabled={example} onCommit={v => setFund(m => FN.updateTranche(m, tr.id, { name: v }), t('ws.fin.edit'))} /></td>
@@ -128,7 +129,7 @@ export default function F64Window({ api, props }) {
         </div>
         <div className="c6-row" style={{ marginTop: 8 }}>
           <span className="c6-lbl">{t('ws.fin.generate')}</span>
-          <input className="c6-in n" style={{ width: 54, border: '1px solid var(--line-2)' }} value={gen.count} onChange={e => setGen(g => ({ ...g, count: e.target.value }))} data-testid="f64-gen-count" />
+          <input className="c6-in n" style={{ width: 54, border: '1px solid var(--line-2)' }} aria-label={t('ws.fin.generate')} value={gen.count} onChange={e => setGen(g => ({ ...g, count: e.target.value }))} data-testid="f64-gen-count" />
           <Seg value={gen.every} onChange={v => setGen(g => ({ ...g, every: v }))} options={[{ v: 'week', label: t('ws.fin.weekly') }, { v: 'month', label: t('ws.fin.monthly') }]} testid="f64-gen-every" />
           <input className="c6-in n" style={{ width: 120, border: '1px solid var(--line-2)' }} placeholder={t('ws.fin.total_expense', { n: money0(fe.expense.reduce((s, e) => s + e.amount, 0)) })} value={gen.total} onChange={e => setGen(g => ({ ...g, total: e.target.value }))} data-testid="f64-gen-total" />
           <Btn onClick={() => { const total = gen.total === '' ? fe.expense.reduce((s, e) => s + e.amount, 0) : +gen.total; const tr = FN.generateTranches({ startIso: S.startIso, count: +gen.count, every: gen.every, total }); if (!tr.length) { setMsg(t('ws.fin.gen_bad')); return; } edit(m => ({ ok: true, model: tr.reduce((mm, x) => (FN.addTranche(mm, x).model || mm), m) }), t('ws.fin.generate')); }} testid="f64-gen">{t('ws.fin.generate_btn')}</Btn>
@@ -270,7 +271,7 @@ export default function F64Window({ api, props }) {
           <span className="c6-grow" /><span className="c6-lbl">{t('ws.fin.view')}</span><Seg value={cview} options={[{ v: 'table', label: t('ws.fin.view_table') }, { v: 'pills', label: t('ws.fin.view_pills') }]} onChange={setCview} testid="f64-view" />
         </div>
         {cview === 'table' ? <div style={{ marginBottom: 10 }}>{renderRateTable()}</div> : null}
-        <table className="c6-tbl" data-testid="f64-cur-table"><thead><tr><th>{t('ws.fin.code')}</th><th>{t('ws.fin.symbol')}</th><th>{t('ws.fin.used_for')}</th><th>{t('ws.fin.rate_table', { base })}</th><th /></tr></thead><tbody>
+        <table className="c6-tbl" data-testid="f64-cur-table"><thead><tr><th>{t('ws.fin.code')}</th><th>{t('ws.fin.symbol')}</th><th>{t('ws.fin.used_for')}</th><th>{t('ws.fin.rate_table', { base })}</th><th aria-label={i18nTr('ws.au.col_actions')} /></tr></thead><tbody>
           <tr data-testid={'f64-cur-' + base}><td className="c6-mono"><b>{base}</b></td><td>{symbol}</td><td className="c6-muted">{t('ws.fin.base_cur')}</td><td className="c6-muted">1</td><td /></tr>
           {currencies.map(c => (
             <tr key={c.id} data-testid={'f64-cur-' + c.code}><td className="c6-mono"><b>{c.code}</b></td><td><Txt value={c.symbol} width={50} disabled={example} onCommit={v => setFund(m => FN.updateCurrency(m, c.id, { symbol: v }), t('ws.fin.edit'))} /></td>
@@ -335,7 +336,7 @@ export default function F64Window({ api, props }) {
         <div className="c6-row" style={{ marginBottom: 8 }}><span className="c6-lbl">{t('ws.fin.counted')}</span>{flagged.map(c => <Chip key={c.id} kind="good">{c.code}</Chip>)}{!flagged.length ? <span className="c6-note">{t('ws.fin.none_flagged')}</span> : null}<span className="c6-note">{t('ws.fin.counted_note')}</span></div>
         {!fundingDays.length ? <div className="c6-note" data-testid="f64-no-funding">{t('ws.fin.no_funding')}</div> : p && !p.ok ? <Err text={p.error} /> : p ? (
           <>
-            <table className="c6-tbl" data-testid="f64-prev-table"><thead><tr><th /><th className="n">{t('ws.bal.off_today')}</th><th className="n">{t('ws.bal.on_preview')}</th></tr></thead><tbody>
+            <table className="c6-tbl" data-testid="f64-prev-table"><thead><tr><th aria-label={i18nTr('ws.au.col_actions')} /><th className="n">{t('ws.bal.off_today')}</th><th className="n">{t('ws.bal.on_preview')}</th></tr></thead><tbody>
               <tr><td>{t('ws.bal.duration')}</td><td className="n">{base0.makespanWd != null ? base0.makespanWd + ' ' + t('ws.cost.wd') : '–'}</td><td className="n" data-testid="f64-prev-dur">{aft.makespanWd != null ? aft.makespanWd + ' ' + t('ws.cost.wd') : '–'}</td></tr>
               <tr><td>{t('ws.bal.finish_date')}</td><td className="n">{fmtDate(dayToIso(S.startIso, finishDayOf(base0.makespan)))}</td><td className="n">{fmtDate(dayToIso(S.startIso, finishDayOf(aft.makespan)))}</td></tr>
               <tr><td>{t('ws.fin.delays')}</td><td className="n">0</td><td className="n" data-testid="f64-prev-delays">{p.delays.length}</td></tr></tbody></table>

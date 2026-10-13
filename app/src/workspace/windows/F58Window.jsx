@@ -2,6 +2,7 @@
 // roll cost up per activity, resource, assignment and WBS phase; derived centres are computed from other centres. Every column says whether the
 // unit cost was applied or ignored. Logic: workspace/logic/costCentres.js over the F32 cost calculation. Data: project.ext.F58 (+ F32 order).
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import * as C from '../logic/costModel.js';
 import * as G from '../logic/costCentres.js';
 import * as M from '../logic/materials.js';
@@ -56,7 +57,7 @@ export default function F58Window({ api }) {
         <div className="c6-scroll"><table className="c6-tbl fixed" style={{ minWidth: 960 }} data-testid="f58-table">
           <colgroup><col style={{ width: 56 }} /><col style={{ width: 150 }} /><col style={{ width: 56 }} /><col style={{ width: 66 }} /><col style={{ width: 66 }} /><col /><col style={{ width: 138 }} /><col style={{ width: 138 }} /><col style={{ width: 28 }} /></colgroup>
           <thead><tr><th>{t('ws.cent.code')}</th><th>{t('ws.cent.name')}</th><th>{t('ws.cent.short')}</th><th>{t('ws.cent.incspend')}</th><th>{t('ws.cent.incprof')}</th><th>{t('ws.cent.members')}</th>
-            <th className="n">{t('ws.cent.value')}<div>{badge('applied')}</div></th><th className="n">{t('ws.cent.formula_total')}<div>{badge('ignored')}</div></th><th /></tr></thead>
+            <th className="n">{t('ws.cent.value')}<div>{badge('applied')}</div></th><th className="n">{t('ws.cent.formula_total')}<div>{badge('ignored')}</div></th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>
             {base.map(c => {
               const v = vals[c.id] || {};

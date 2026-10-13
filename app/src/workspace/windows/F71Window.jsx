@@ -3,6 +3,7 @@
 // (before / after, applied only on Accept, one undo step), the Record toggle, and the monthly control / nightly batch with a per-step log and a failure notice.
 // A run is the same session the command line and the hosted API use (cmdSession.js): no eval, no Function.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { parseScript, macroSources, deleteConfirmed, fmtScriptDate } from '../logic/cmdScript.js';
 import { userPref } from '../../util/userPrefs.js';
 import { entryOf } from '../logic/cmdRegistry.js';
@@ -271,7 +272,7 @@ export default function F71Window({ api, props }) {
         {tab === 'library' ? (
           <Sec title={t('library')} testid="f71-lib" right={<><Btn onClick={() => create()} testid="f71-new">{t('act_new')}</Btn><Btn onClick={dup} disabled={!cur} testid="f71-dup">{t('dup')}</Btn><Btn onClick={share} disabled={!cur || !admin} testid="f71-share">{cur && cur.scope === 'project' ? t('unshare') : t('share')}</Btn><Btn onClick={del} disabled={!cur || (cur.scope === 'project' && (!admin || !deleteConfirmed(delCode, projCode)))} testid="f71-del">{t('del')}</Btn></>}>
             <Row><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} data-testid="f71-search" />{!admin ? <span className="c11-note" data-testid="f71-admin-note">{t('lib_admin_only')}</span> : null}</Row>
-            <table className="c11-tbl" data-testid="f71-lib-table"><thead><tr><th /><th>{t('c_name')}</th><th>{t('c_owner')}</th><th>{t('c_scope')}</th><th>{t('c_lastrun')}</th><th>{t('c_lastexit')}</th></tr></thead>
+            <table className="c11-tbl" data-testid="f71-lib-table"><thead><tr><th aria-label={tr('ws.au.col_actions')} /><th>{t('c_name')}</th><th>{t('c_owner')}</th><th>{t('c_scope')}</th><th>{t('c_lastrun')}</th><th>{t('c_lastexit')}</th></tr></thead>
               <tbody>{shownLib.map(s => (
                 <tr key={s.id} data-testid={'f71-script-' + s.id} data-id={s.id} data-name={s.name} data-scope={s.scope} aria-selected={s.id === sel} style={{ background: s.id === sel ? '#F2EBDB' : undefined, cursor: 'pointer' }} onClick={() => setSel(s.id)} onDoubleClick={() => openScript(s.id)}>
                   <td><button type="button" className="c11-chip" aria-pressed={fav === s.id} data-testid={'f71-fav-' + s.id} onClick={(e) => { e.stopPropagation(); toggleFav(s.id); }}>{fav === s.id ? t('fav_on') : t('fav_off')}</button></td>

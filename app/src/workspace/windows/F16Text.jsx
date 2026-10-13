@@ -54,7 +54,7 @@ export default function F16Text({ api, onClose }) {
   const chip = (s) => <Chip kind={s === 'error' ? 'bad' : s === 'update' ? 'warn' : s === 'same' ? 'na' : 'good'} testid={undefined}>{t('ws.imx.tx_r_' + s)}</Chip>;
   return (
     <Dialog title={t('ws.imx.tx_title')} sub={project.name} onClose={onClose} width={900} testid="f16-text"
-      chip={<span role="tablist" className="imx-acts">{[1, 2, 3].map(k => <button key={k} type="button" role="tab" className={'c4-btn' + (step === k ? ' primary' : '')} aria-selected={step === k} onClick={() => setStep(k)} data-testid={'tx-step-' + k}>{t('ws.imx.tx_s' + k)}</button>)}</span>}>
+      chip={<span role="tablist" aria-label={t('ws.a11y.sections')} className="imx-acts">{[1, 2, 3].map(k => <button key={k} type="button" role="tab" className={'c4-btn' + (step === k ? ' primary' : '')} aria-selected={step === k} onClick={() => setStep(k)} data-testid={'tx-step-' + k}>{t('ws.imx.tx_s' + k)}</button>)}</span>}>
       {step === 1 ? (
         <>
           <textarea className="c10-input imx-mono" rows={9} value={text} onChange={(e) => { setText(e.target.value); setPicked(null); }} onDrop={onDrop} onDragOver={(e) => e.preventDefault()} spellCheck={false}

@@ -3,6 +3,7 @@
 // from. Review edits = changeSet(base, scenario) grouped by activity with a per-item accept (merge into the parent) and undo (inside the scenario).
 // Pure logic: workspace/logic/scenarioOps.js, derived.js, viewState.js, finishShift.js. The schedule is written only through api.commit.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { useAppRev, showInGantt, Btn, Chip, Sec, Tabs } from './c04kit.jsx';
 import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows, planEngine, keyDates, scenarioBook } from '../logic/scenarioOps.js';
 import { scenariosToGanttWorkbook, addDays } from '../../io/xlsxGantt.js';
@@ -207,7 +208,7 @@ export default function F80Window({ api }) {
               </div>
               {list.length ? (
                 <table className="c4-tbl" data-testid="f80-list">
-                  <thead><tr><th>{t('ws.pls.col_name')}</th><th>{t('ws.pls.col_parent')}</th><th>{t('ws.pls.col_creator')}</th><th>{t('ws.pls.col_date')}</th><th>{t('ws.pls.col_finish')}</th><th /></tr></thead>
+                  <thead><tr><th>{t('ws.pls.col_name')}</th><th>{t('ws.pls.col_parent')}</th><th>{t('ws.pls.col_creator')}</th><th>{t('ws.pls.col_date')}</th><th>{t('ws.pls.col_finish')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                   <tbody>
                     {list.map(s => (
                       <tr key={s.id} aria-selected={s.id === selId} data-testid={'f80-row-' + s.id}>
@@ -353,7 +354,7 @@ export default function F80Window({ api }) {
           <Sec title={t('ws.pls.derived_title', { src: nameOf(srcKey === 'open' ? null : srcKey) })}>
             {!srcProj ? <div className="c4-muted">{t('ws.pls.derived_src_gone')}</div> : !derived.length ? <div className="c4-muted" data-testid="f80-dnone">{t('ws.pls.derived_none')}</div> : (
               <table className="c4-tbl" data-testid="f80-derived">
-                <thead><tr><th>{t('ws.pls.col_name')}</th><th>{t('ws.pls.col_date')}</th><th /></tr></thead>
+                <thead><tr><th>{t('ws.pls.col_name')}</th><th>{t('ws.pls.col_date')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                 <tbody>{derived.map(d => <tr key={d.id}><td>{d.name}</td><td>{when(d.producedAt)}</td><td><Chip kind={d.outdated ? 'warn' : 'good'} testid={'f80-dv-' + d.id}>{d.outdated ? t('ws.pls.outdated') : t('ws.pls.current')}</Chip></td></tr>)}</tbody>
               </table>
             )}

@@ -4,6 +4,7 @@
 // Del delete rows, Ctrl+W autofit); multi-column sort (Then by), fill / propagate / series and change values / replace in a column on every view
 // (activities, links, resources, calendars, assignments, materials, cost components, cost centres). Edits collect in a draft and "Apply & re-solve" commits them as ONE api.commit (one undo step).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { tr } from '../../i18n/index.js';
 import { useC01Css } from '../components/c01css.js';
 import { useBus, bus } from '../components/useBus.js';
 import SelectorBar from '../components/SelectorBar.jsx';
@@ -185,8 +186,8 @@ export default function F09Window({ api, props }) {
     if (e.target.closest && e.target.closest('[data-testid="f09-menu"]')) return;   // the menu's own keys (arrows, Esc, Enter on an item)
     if (inGrid(e)) kbd.current = true;
     const go = (r, c) => { e.preventDefault(); const rr = Math.max(0, Math.min(rows.length - 1, r)), cc = Math.max(0, Math.min(cols.length - 1, c)); setCur({ r: rr, c: cc }); if (!e.shiftKey) clickRow(rr, {}); else clickRow(rr, { shiftKey: true }); ensureVisible(rr); };
-    const nav = k === 'Home' || k === 'End' || k === 'PageUp' || k === 'PageDown';   // the new cursor keys act only inside the grid, never on a toolbar control
-    const mv = nav && !inGrid(e) ? null : moveCursor(k, cur, { rows: rows.length, cols: cols.length, page: Math.floor(scroll.h / ROW_H) }, ctl, e.shiftKey);
+    // the cursor keys (arrows, Tab, Home / End, Page keys) act only inside the grid, never on a toolbar control: Tab and the arrows belong to it (A-02 audit)
+    const mv = !inGrid(e) ? null : moveCursor(k, cur, { rows: rows.length, cols: cols.length, page: Math.floor(scroll.h / ROW_H) }, ctl, e.shiftKey);
     if (mv) go(mv.r, mv.c);
     else if (k === 'ContextMenu') {   // the Menu key; Shift+F10 is the shell's own context-menu command
       if (!inGrid(e)) return; e.preventDefault(); kbMenu.current = true; kbCtx.current = Date.now(); setMenu({ c: cur.c, x: Math.min(Math.max(0, (xs[cur.c] || GUT_W) - scroll.left), root.current.clientWidth - 250), y: 64 }); }
@@ -369,7 +370,7 @@ export default function F09Window({ api, props }) {
         const mats = ((project && project.ext && project.ext.F59 && project.ext.F59.materials) || []), ids = selIds(), why = !mats.length ? T('sets_no_materials') : ids.length !== 1 ? T('sets_select_first') : '';
         const openPop = () => { const set = project.ext.F59.sets.find(x => x.id === ids[0]); if (!set) return; setPop({ id: set.id, code: set.code, err: '', items: (set.members || []).map(m => ({ mat: m, qty: set.qty && Number.isFinite(Number(set.qty[m])) ? set.qty[m] : 1 })) }); };
         return (<div className="c01-tb" data-testid="f09-sets-tabs">
-          <span className="c01-seg" role="tablist">{['materialSets', 'users'].map(v => <button key={v} type="button" role="tab" aria-selected={v === view} className={v === view ? 'on' : ''} data-testid={'f09-tab-' + v} onClick={() => { setView(v); setSel({ ids: [], anchor: null }); setCur({ r: 0, c: 0 }); setEditing(null); setPop(null); }}>{T('view_' + v)}</button>)}</span>
+          <span className="c01-seg" role="tablist" aria-label={tr('ws.a11y.sections')}>{['materialSets', 'users'].map(v => <button key={v} type="button" role="tab" aria-selected={v === view} className={v === view ? 'on' : ''} data-testid={'f09-tab-' + v} onClick={() => { setView(v); setSel({ ids: [], anchor: null }); setCur({ r: 0, c: 0 }); setEditing(null); setPop(null); }}>{T('view_' + v)}</button>)}</span>
           <span className="c01-chip ok">{T('new_chip')}</span>
           <span className="grow" />
           {view === 'materialSets' ? <button type="button" className="btn sm" data-testid="f09-edit-contents" disabled={!!why || ro} title={why} onClick={openPop}>{T('edit_contents')}</button> : null}
@@ -495,7 +496,7 @@ function ContentsPop({ T, pop, setPop, materials, onDone }) {
   return (
     <div className="c01-menu" style={{ left: 40, top: 245, width: 300, padding: 10 }} role="dialog" aria-label={T('contents_of', { code: pop.code })} data-testid="f09-contents" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setPop(null); } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); onDone(); } }}>
       <div style={{ display: 'flex', alignItems: 'center', marginBottom: 6 }}><b style={{ flex: 1 }}>{T('contents_of', { code: pop.code })}</b><button type="button" aria-label={T('close')} style={{ width: 'auto' }} onClick={() => setPop(null)}>×</button></div>
-      <table className="c01-tbl" style={{ width: '100%' }}><thead><tr><th>{T('col_material')}</th><th style={{ textAlign: 'right' }}>{T('per_unit')}</th><th /></tr></thead>
+      <table className="c01-tbl" style={{ width: '100%' }}><thead><tr><th>{T('col_material')}</th><th style={{ textAlign: 'right' }}>{T('per_unit')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
         <tbody>{pop.items.map((it, i) => <tr key={it.mat}><td>{name(it.mat)}</td>
           <td><input className="c01-in num" type="number" min="0" step="any" aria-label={name(it.mat) + ' ' + T('per_unit')} data-testid={'f09-contents-qty-' + it.mat} value={it.qty} onChange={e => set(pop.items.map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)))} /></td>
           <td><button type="button" aria-label={T('remove_row', { name: name(it.mat) })} data-testid={'f09-contents-del-' + it.mat} style={{ width: 'auto' }} onClick={() => set(pop.items.filter((_, j) => j !== i))}>×</button></td></tr>)}</tbody></table>
@@ -535,7 +536,7 @@ function Chooser({ T, fields, tbl, setTbl, groupCount, modAv, hasRun, riskVals, 
             <label className="c01-check" style={{ marginTop: 10 }}><input type="checkbox" data-testid="f09-altnames" checked={!!tbl.altNames} onChange={e => setTbl({ altNames: e.target.checked })} />{T('alt_names')}</label>
           </div>
           <div>
-            <table className="c01-tbl"><thead><tr><th /><th>{T('code')}</th><th>{T('name')}</th><th>{T('group')}</th></tr></thead>
+            <table className="c01-tbl"><thead><tr><th aria-label={tr('ws.au.col_actions')} /><th>{T('code')}</th><th>{T('name')}</th><th>{T('group')}</th></tr></thead>
               <tbody>{list.map(f => <tr key={f.key}><td><input type="checkbox" data-testid={'f09-pick-' + f.key} checked={shown.has(f.key)} onChange={() => toggle(f)} aria-label={f.name} /></td><td className="c01-mono">{f.alt}</td><td>{f.name}{f.editable ? '' : <span className="c01-muted"> · {T('read_only')}</span>}</td><td className="c01-muted">{T('g_' + f.group)}</td></tr>)}</tbody></table>
           </div>
           <div>

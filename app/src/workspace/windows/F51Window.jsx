@@ -3,6 +3,7 @@
 // rule and a priority. A change list shows every activity a crew edit touches before it is applied, "Update participants" can leave started activities on the old
 // crew, an assignment hierarchy (team > multi-resource > skill > resource) and where-used lists complete it. Logic and numbers: workspace/logic/crews.js.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import * as RM from '../logic/resModel.js';
 import * as CR from '../logic/crews.js';
 import { planContext } from '../logic/plan.js';
@@ -120,7 +121,7 @@ function Crews({ api, p, t, crews, skills, save, err, bump, setMsg, initial }) {
                 <Pill>{crew.code}</Pill>{crew.imported ? <Pill tone="ok" title={t('ws.f51.imported_tip')} testid={'f51-imported-' + crew.code}>{t('ws.f51.imported')}</Pill> : null}{crew.store === 'ext' ? <Pill title={t('ws.f51.src_day_tip')}>{t('ws.f51.expands')}</Pill> : null}
               </div>
               <table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
-                <thead><tr><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.member')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.qty')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.load')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.rate')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.cost_day')}</th><th /></tr></thead>
+                <thead><tr><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.member')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.qty')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.load')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.rate')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.cost_day')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                 <tbody>
                   {d.members.map((m, i) => {
                     const r = m.kind === 'P' ? res.find(x => x.id === ((skills.find(k => k.code === m.code) || {}).resolves || [])[0]) : res.find(x => x.id === m.code);
@@ -257,7 +258,7 @@ function Skills({ api, p, t, skills, crews, save, err, setMsg, initial }) {
                 <Pill>{sk.code}</Pill>
               </div>
               <table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
-                <thead><tr><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.priority')}</th><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.member')}</th><th style={{ ...S.th, textAlign: 'right' }} title={t('ws.f51.prod_tip')}>{t('ws.f51.prod')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.load')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.cost_hour')}</th><th /></tr></thead>
+                <thead><tr><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.priority')}</th><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.member')}</th><th style={{ ...S.th, textAlign: 'right' }} title={t('ws.f51.prod_tip')}>{t('ws.f51.prod')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.load')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.cost_hour')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                 <tbody>{d.members.map((m, i) => { const r = res.find(x => x.id === m.res); return (
                   <tr key={i} data-testid={'f51-smember-' + i} style={{ borderTop: '1px solid var(--track)' }}>
                     <td style={{ ...S.td, ...S.num }}><input value={m.priority} onChange={e => setM(i, { priority: e.target.value })} data-testid={'f51-smember-prio-' + i} style={{ ...S.input, ...S.num, width: 42 }} /></td>

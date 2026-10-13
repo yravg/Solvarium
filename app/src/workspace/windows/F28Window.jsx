@@ -26,7 +26,7 @@ export default function F28Window({ api, props }) {
   const tabs = [['keys', 'ws.kb.tab_keys'], ['keyboard', 'ws.kb.tab_keyboard'], ['platforms', 'ws.kb.tab_platforms'], ['registry', 'ws.kb.tab_registry']];
   return (
     <div className="w3" data-testid="f28">
-      <div className="w3-tabs" role="tablist">
+      <div className="w3-tabs" role="tablist" aria-label={tr('ws.a11y.sections')}>
         {tabs.map(([k, label]) => <button type="button" key={k} role="tab" className="w3-tab" aria-selected={tab === k ? 'true' : 'false'} data-testid={'f28-tab-' + k} onClick={() => setTab(k)}>{tr(label)}</button>)}
       </div>
       <div className="w3-body">
@@ -158,7 +158,7 @@ function Keyboard({ cmds, km, platform, app }) {
       </div>
       {msg ? <div className="ok" role="status" data-testid="f28-msg" style={{ marginBottom: 10 }}>{msg}</div> : null}
       <table data-testid="f28-keyboard">
-        <thead><tr><th>{tr('ws.kb.col_cmd')}</th><th>{tr('ws.kb.col_default')}</th><th>{tr('ws.kb.col_yours')}</th><th>{tr('ws.kb.col_parity')}</th><th /></tr></thead>
+        <thead><tr><th>{tr('ws.kb.col_cmd')}</th><th>{tr('ws.kb.col_default')}</th><th>{tr('ws.kb.col_yours')}</th><th>{tr('ws.kb.col_parity')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
         <tbody>
           {list.map(c => {
             const custom = km.has(c.id), mine = eff(c), cap = edit && edit.id === c.id;
