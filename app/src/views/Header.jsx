@@ -17,6 +17,9 @@ import { modelLabel } from '../agent/models.js';
 import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './SpiderBits.jsx';
 import { HeaderButtons } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
+import NavSeg from '../workspace/shell/NavSeg.jsx';
+import { LazyBody } from '../workspace/shell/LazyBody.jsx';
+import { useNavMode } from '../workspace/logic/navMode.js';
 import { Ribbon, GroupTabs, MetaBar, KpiChips, RibbonMode, RibbonMenus, RibbonControls } from '../workspace/shell/Ribbon.jsx';
 import { useBar } from '../workspace/shell/ShellBar.jsx';
 import LayoutPresets from '../workspace/shell/LayoutPresets.jsx';
@@ -28,6 +31,7 @@ import SaveSettings from './SaveSettings.jsx';
 import ViewerBanner, { EditionBanner, useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 import LoginGate from '../workspace/shell/LoginGate.jsx';
 import TrialExpired from './TrialBits.jsx';
+const SpiderTree = React.lazy(() => import('../workspace/shell/SpiderTree.jsx'));
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
 
@@ -261,7 +265,7 @@ const projPill = (label, app) => {
 };
 
 function GroupedHeader({ v, pv, app, ro, tabMap }) {
-  const m = useBar(app, v);
+  const m = useBar(app, v), navMode = useNavMode(), tree = navMode === 'tree';
   const nk = (v.kpis || []).find(k => k.action), nl = nk ? nk.action.label : '';
   const nextLevel = nl === 'Level now', nextOpt = nl === 'Optimize', nextAsk = !!nk && !nextLevel && !nextOpt;
   const lv = v.spider && v.spider.level && v.spider.level.available ? v.spider.level : null;
@@ -339,13 +343,14 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
         </div>
         <div className="gt-tabs" data-nav="groups">
           <HeaderButtons app={app} v={v} />
-          <GroupTabs app={app} v={v} tabs={tabMap} />
+          {tree ? null : <GroupTabs app={app} v={v} tabs={tabMap} />}
           <MetaBar app={app} v={v} m={m} tabs={tabMap} />
           <RibbonControls />
           <RibbonMenus app={app} m={m} tabs={tabMap} />
-          <RibbonMode />
+          <NavSeg />
+          {tree ? null : <RibbonMode />}
         </div>
-        <Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} />
+        {tree ? <LazyBody name={tr('ws.tree.hd')}><SpiderTree app={app} tabs={tabMap} /></LazyBody> : <Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} />}
       </div>
       <ViewerBanner />
       <EditionBanner app={app} />
