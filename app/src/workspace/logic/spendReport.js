@@ -25,14 +25,12 @@ export function spendReport(P, cpm, def, layout) {
   const byAct = new Map(P.activities.map(a => [a.id, a]));
   // the period grid spans the working days any activity occupies
   const days = new Map();
-  for (const a of P.activities) { const S = cpm.S && cpm.S[a.id]; if (S !== undefined && a.dur > 0) days.set(a.id, occupiedDays(P, a, S, a.dur, cpm.pieces).map(t => day0 + t)); }
+  for (const a of P.activities) { const S = cpm.S && cpm.S[a.id]; if (S !== undefined) days.set(a.id, a.dur > 0 ? occupiedDays(P, a, S, a.dur, cpm.pieces).map(t => day0 + t) : [day0 + S]); } // a milestone sits on its one day
   const all = [...days.values()].flat();
   if (!all.length) return { ok: true, cols: ['Code', 'Name'], rows: layout.map(r => [r.code, r.name]), warnings: ['no activity has working days: the report has no period columns'] };
   const lo = Math.min(...all), hi = Math.max(...all), g = periodGrid({ start: isoOfDay(lo), end: isoOfDay(hi), unit: UNIT[def.unit] || 'day' });
   if (!g.ok) return { ok: false, error: g.error === 'too_many' ? 'too many periods: use a longer PERIOD' : 'period grid: ' + g.error };
-  const live = new Set(all);
-  // ASSUMED: a DAY column exists for each day some activity works (the exports skip weekends and show no other gap); longer periods are all kept
-  const periods = (def.unit || 'DAY') === 'DAY' ? g.periods.filter(p => live.has(p.d0)) : g.periods;
+  const periods = g.periods; // every calendar day from the first to the last day any activity sits on, weekends and holidays too (CPM16, CPM39 exports)
   const at = (d) => periods.findIndex(p => d >= p.d0 && d <= p.d1);
   const zero = () => periods.map(() => 0);
   const add = (v, d, x) => { const i = at(d); if (i >= 0) v[i] += x; };
@@ -44,15 +42,17 @@ export function spendReport(P, cpm, def, layout) {
   const model = calcModel(P.ext && P.ext.F32, ctx, { materials: P.ext && P.ext.F59 });
 
   // base metrics per activity and per (activity, resource)
+  // the volume of an activity: the planner's, else the imported VolPlan, which a milestone carries too (CPM22 / MAT02 exports show 100 on a supply milestone)
+  const volOf = (id) => { const v = volumeOf(P, id), sp = (byAct.get(id).spider || {}).volPlan; return v || (+sp > 0 ? { vol: +sp } : null); };
   const base = new Map();
   const get = (id) => base.get(id) || (() => { const b = { dur: zero(), vol: zero(), mat: {}, cost: {}, tot: zero(), res: {} }; base.set(id, b); return b; })();
   const resOf = (b, r) => b.res[r] || (b.res[r] = { dur: zero(), vol: zero(), work: zero(), cost: {}, tot: zero() });
   for (const a of P.activities) {
-    const ds = days.get(a.id) || [], b = get(a.id), vol = volumeOf(P, a.id), hpd = hpdOf(ctx, a);
-    for (const d of ds) { add(b.dur, d, hpd); if (vol) add(b.vol, d, vol.vol / ds.length); }
+    const ds = days.get(a.id) || [], b = get(a.id), vol = volOf(a.id), hpd = hpdOf(ctx, a);
+    for (const d of ds) { add(b.dur, d, a.dur > 0 ? hpd : 0); if (vol) add(b.vol, d, vol.vol / ds.length); }
   }
   for (const it of costItems(P, cpm, day0, { measure: 'hours' })) {
-    const a = byAct.get(it.act), b = get(it.act), r = resOf(b, it.res), ds = days.get(it.act) || [], vol = volumeOf(P, it.act), hpd = a ? hpdOf(ctx, a) : 8;
+    const a = byAct.get(it.act), b = get(it.act), r = resOf(b, it.res), ds = days.get(it.act) || [], vol = volOf(it.act), hpd = a ? hpdOf(ctx, a) : 8;
     const per = ds.length ? it.value / ds.length : 0;
     for (const d of ds) { add(r.work, d, per); add(r.dur, d, hpd); if (vol) add(r.vol, d, vol.vol / ds.length); }
   }

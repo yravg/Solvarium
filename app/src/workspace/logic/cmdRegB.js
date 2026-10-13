@@ -5,6 +5,7 @@ import { executeCommand } from './cmdRef.js';
 import { fromTable } from './docSheets.js';
 import { structureList, treeOf } from './structures.js';
 import { makeCtx } from './ctx.js';
+import { levelledForApp } from '../../analysis/parity/spiderLevel.js';
 import { spendReport, COMMON_FIELDS, PERIODS } from './spendReport.js';
 
 const yn = (fail, k, v) => { if (!/^[YN]$/i.test(String(v))) fail(k + ' must be Y or N, not "' + v + '"'); return /^Y/i.test(String(v)); };
@@ -34,12 +35,14 @@ export function regBHandlers(a) {
     }
     return d.ignored.length ? { warnings: ['not applied by the report: ' + [...new Set(d.ignored)].join(', ')] } : {};
   };
+  // the day-grid shape of the plan on screen: the CPM, or the Spider levelled plan (S / F / pieces); ASSUMED: an AIRL plan reports its own S / F when it has them
+  const planGrid = (P) => { const pl = S.plan; if (pl.kind === 'rsc' && pl.run) return levelledForApp(P, pl.run, { day0: Date.parse(P.startDate + 'T00:00:00Z') }); if (pl.kind === 'airl' && pl.res && pl.res.S) return pl.res; return a.planCpm(); };
   const makeSpend = (st) => {
     const P = cur(), code = String(st.pos[0] || ''), d = sp();
     const s = structureList(P).find(x => x.code === code);
     if (!s) fail('no structure "' + code + '" (have: ' + structureList(P).map(x => x.code).join(', ') + ')');
     if (!S.plan) a.calcSched([]);
-    const cpm = a.planCpm(), tree = treeOf(P, s, makeCtx(P, cpm, P.startDate)), byId = new Map(P.activities.map(x => [x.id, x])), layout = [];
+    const cpm = planGrid(P), tree = treeOf(P, s, makeCtx(P, cpm, P.startDate)), byId = new Map(P.activities.map(x => [x.id, x])), layout = [];
     // ASSUMED: a node of the main WBS of an imported Spider file keeps the Spider code of the wbsCont row with its name (the outline code '1' is ours)
     const spiderCode = (n) => { const row = s.kind === 'main' && P.spiderSource && (P.spiderSource.wbsCont || []).find(r => String(r.Name) === n.name); return row ? String(row.Code) : n.code; };
     const resName = (r) => ((P.resources || []).find(y => y.id === r) || {}).name || r;
