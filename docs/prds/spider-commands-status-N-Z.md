@@ -13,7 +13,7 @@ A rule that Spider's documentation does not state is marked ASSUMED in the code 
 
 ## Checked against Spider output
 
-- **General Report by WBS** (`PROJSETSPENDREP*`, `PROJMAKESPENDREPWBS`): cell-exact against the GUI exports `spendrep_wbs_day.txt` and `spendrep_wbs_day_cum.txt` of probe MAT01 (suite `test-cmd-regb`), and against 100 of the 152 probe runs that carry such an export (calendar-day columns, milestones, the levelled grid). The remaining 52 differ in resource cost attribution to cost components, financing sign, half-day durations and variable-load or skill resources (VolSum, WorkLoadSum).
+- **General Report by WBS** (`PROJSETSPENDREP*`, `PROJMAKESPENDREPWBS`): cell-exact against the GUI exports `spendrep_wbs_day.txt` and `spendrep_wbs_day_cum.txt` of probe MAT01 (suite `test-cmd-regb`), and, in a one-off measurement no suite repeats (ASSUMED figure), against 100 of the 152 probe runs that carry such an export (calendar-day columns, milestones, the levelled grid). The remaining 52 differ in resource cost attribution to cost components, financing sign, half-day durations and variable-load or skill resources (VolSum, WorkLoadSum).
 - Everything else below was built from the command text in the PRD and the existing app logic, with synthetic hand-computed tests; there is no Spider output to compare with.
 
 ## Implemented
@@ -37,7 +37,7 @@ A rule that Spider's documentation does not state is marked ASSUMED in the code 
 | `PROJMAKESPENDREPOPER (code1, ..., codeN)` | ASSUMED layout: a row per chosen activity followed by its assignments |
 | `PROJMAKESPENDREPPHASE (phasecode1, ..., phasecodeN, strcode)` | ASSUMED layout: the chosen groups of a structure, each with its sub-groups, activities and assignments |
 | `PROJMAKESPENDREPRES (code1, ..., codeN)` | ASSUMED layout: a row per chosen resource over every activity that needs it; volume is the sum over those activities |
-| `PROJMAKESPENDREPWBS (code)` | builds the General Report of a structure (rows: node, its activities, their resources; columns per period) and makes it the current document; checked cell by cell against Spider exports of one probe (MAT01); a levelled (Spider RSC) plan is reported on its levelled dates; 100 of 152 probe runs match cell by cell, the rest differ in cost attribution to Spider cost components, financing sign, half-day durations and some resource volumes |
+| `PROJMAKESPENDREPWBS (code)` | builds the General Report of a structure (rows: node, its activities, their resources; columns per period) and makes it the current document; checked cell by cell against Spider exports of one probe (MAT01); a levelled (Spider RSC) plan is reported on its levelled dates; one-off measurement on the probe pack, no suite repeats it (ASSUMED figure): 100 of 152 runs matched cell by cell, the rest differ in cost attribution to Spider cost components, financing sign, half-day durations and some resource volumes |
 | `PROJMONITORDOCEXPORT (path)` | ASSUMED: makes the table the current document MONIT_<code>; path is not used (documents live in the session) |
 | `PROJMONITORDOCIMPORT (filename)` | ASSUMED: filename is the code of a session document with the columns of the text export |
 | `PROJMONITORJSONEXPORT (path)` | writes <folder>/<code>_monit.json: { kind: schedmate-monitor, period, rows } (the rows of the text export) |

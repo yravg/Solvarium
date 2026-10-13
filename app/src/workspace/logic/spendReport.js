@@ -28,7 +28,7 @@ export function spendReport(P, cpm, def, layout) {
   for (const a of P.activities) { const S = cpm.S && cpm.S[a.id]; if (S !== undefined) days.set(a.id, a.dur > 0 ? occupiedDays(P, a, S, a.dur, cpm.pieces).map(t => day0 + t) : [day0 + S]); } // a milestone sits on its one day
   const all = [...days.values()].flat();
   if (!all.length) return { ok: true, cols: ['Code', 'Name'], rows: layout.map(r => [r.code, r.name]), warnings: ['no activity has working days: the report has no period columns'] };
-  const lo = Math.min(...all), hi = Math.max(...all), g = periodGrid({ start: isoOfDay(lo), end: isoOfDay(hi), unit: UNIT[def.unit] || 'day' });
+  const lo = all.reduce((m, x) => (x < m ? x : m), Infinity), hi = all.reduce((m, x) => (x > m ? x : m), -Infinity), g = periodGrid({ start: isoOfDay(lo), end: isoOfDay(hi), unit: UNIT[def.unit] || 'day' });
   if (!g.ok) return { ok: false, error: g.error === 'too_many' ? 'too many periods: use a longer PERIOD' : 'period grid: ' + g.error };
   const periods = g.periods; // every calendar day from the first to the last day any activity sits on, weekends and holidays too (CPM16, CPM39 exports)
   const at = (d) => periods.findIndex(p => d >= p.d0 && d <= p.d1);
