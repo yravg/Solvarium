@@ -151,6 +151,7 @@ console.log('legal pages (T-13-05)');
   const pr = await render('src/billing/BillingViews.jsx', { provider: sandboxProvider({ storage: mem() }), legal: en }, 'Pricing');
   ok(!pr.includes('checkout-accept'), 'Pricing hides the acceptance box until Upgrade is pressed');
   const host = readFileSync(join(here, '../src/help/HelpHost.jsx'), 'utf8'), bv = readFileSync(join(here, '../src/billing/BillingViews.jsx'), 'utf8');
+  ok(/key === 'Escape'[^;]*setOpen\(null\)/.test(host), 'Esc closes the modal help overlay (QA w4: it had no keyboard exit and blocked the menus behind it)');
   ok(host.includes("['legal', 'legal.legal']") && /data-testid="checkout-pay" disabled=\{!agreed/.test(bv) && bv.includes("'checkout-legal-' + d.id"), 'legal pages open from the overlay and from checkout, and Pay waits for acceptance');
 }
 
