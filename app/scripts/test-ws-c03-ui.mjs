@@ -248,8 +248,11 @@ if (want('F22')) {
   const toGantt = async (pg) => {
     await pg.evaluate(() => { const a = window.__wsApp; a.setState({ tab: 'gantt' }); a.gtSet('ppd', 10); a.opened = []; a.wsOpen = (id, props) => { a.opened.push([id, props]); }; document.querySelector('[data-ws-harness]').style.display = 'none'; });
     await pg.waitForSelector('[data-testid="gt-bar-A9"]');
+    await settled(pg, '[data-testid="gt-bar-A9"]');
   };
-  const center = async (pg, sel) => { await pg.locator(sel).scrollIntoViewIfNeeded(); const b = await pg.locator(sel).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, b }; };
+  // the toolbar rows above the chart reflow for ~0.5 s after the tab opens or the zoom changes: measure only once the position stops moving
+  const settled = async (pg, sel) => { let prev = ''; for (let i = 0; i < 40; i++) { const r = JSON.stringify(await pg.locator(sel).boundingBox()); if (r === prev) return; prev = r; await pg.waitForTimeout(200); } };
+  const center = async (pg, sel) => { await pg.locator(sel).scrollIntoViewIfNeeded(); await settled(pg, sel); const b = await pg.locator(sel).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, b }; };
   const act = (pg, id) => pg.evaluate((i) => window.__wsApp.project.activities.find(a => a.id === i), id);
 
   // window

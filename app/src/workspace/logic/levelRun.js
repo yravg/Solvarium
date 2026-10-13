@@ -123,7 +123,7 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
     const opt = app._opt;
     if (!opt || app.state.anim.phase !== 'searching') { finish('end'); return; }
     if (hooks.onProgress) hooks.onProgress({ pct: Math.round((opt.iter / Math.max(1, app._optTarget)) * 100), done: opt.iter, total: app._optTarget, label: app._optBestSpan == null ? '' : app._optBestSpan + ' d' });
-    if (now() - t0 >= rcs.budgetMs) finish('budget');
+    if (rcs.budgetMs > 0 && now() - t0 >= rcs.budgetMs) finish('budget');
   }, tickMs);
   return { mode: 'search', cancel: () => finish('cancel') };
 }

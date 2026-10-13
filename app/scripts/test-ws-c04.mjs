@@ -330,6 +330,12 @@ await t('F18 sliced variant search = bestOfDispatchVariants; Cancel keeps the be
   startVariantSearch(project, { defer: P3.defer, budgetMs: 2500, clock: () => (clock += 1000), onDone: (o) => { out3 = o; } });
   P3.run();
   ok(out3.timedOut && out3.done < 10 && out3.best, 'a 2.5 s budget on a 1 s/variant clock stops after ' + out3.done + ' variants with a best kept');
+  // RCS-011: Spider has no time budget; none (the default) means the clock never changes the result
+  let clock0 = 0; const P4 = pump(); let out4 = null;
+  startVariantSearch(project, { defer: P4.defer, budgetMs: 0, clock: () => (clock0 += 1e6), onDone: (o) => { out4 = o; } });
+  P4.run();
+  ok(!out4.timedOut && out4.done === 10 && out4.best.name === ref.best.name, 'no budget: all 10 variants run on any clock, the same best as bestOfDispatchVariants');
+  eq([normalizeRcsOptions(null).budgetMs, normalizeRcsOptions({ budgetMs: 0 }).budgetMs, normalizeRcsOptions({ budgetMs: 5 }).budgetMs], [0, 0, 500], 'budget default 0 = none; a set budget is clamped to 0.5 s');
 });
 
 // ================================================================ F19 / F18 option records
