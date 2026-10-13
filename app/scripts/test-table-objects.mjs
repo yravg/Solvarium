@@ -87,5 +87,12 @@ t('W-14 user edits are admin only, validated and audited by access.js', () => {
   ok(/no users yet/.test(edit('users', E.buildConstruction(), 'u1', 'folder', 'X', 'u1').error), 'no organisation: refused with a pointer');
 });
 
+t('review: malformed objects in an imported project do not throw', () => {
+  const p = withUsers(), q = { ...p, ext: { F74: { org: { ...p.ext.F74.org, users: [null, ...p.ext.F74.org.users] } } } };
+  eq(rowsOf('users', q, 'u1').map(r => r.id), ['u1', 'u2', 'u3'], 'a null user row is skipped');
+  const m = withMats(), s0 = m.p.ext.F59.sets[0], bad = { ...m.p, ext: { ...m.p.ext, F59: { ...m.p.ext.F59, sets: [{ ...s0, members: 'CEM' }] } } };
+  eq(cell('materialSets', bad, s0.id, 'count'), 0, 'a set whose members are not a list has none');
+});
+
 console.log(`\ntest-table-objects: ${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
