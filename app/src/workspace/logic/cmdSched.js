@@ -80,7 +80,9 @@ export function schedHandlers(a) {
   /** What the options say for one levelling: the runSpiderLevel options (engine 'spider') or { search, deep } for the day grid. Warnings go to `warn`. */
   const levelSpec = (P, engine, warn) => {
     const sc = S.sched, type = sc.TYPE || 'STANDARD', spider = engine === 'spider';
-    if (!yes('DIRFORW', 'Y')) warn.push('DIRFORW : N (backward scheduling) is not modelled: forward scheduling is used');
+    // DIRFORW : N = levelling from the project DirTime (unix seconds, like CurTime) on the Spider profile; the day grid has no backward levelling (the F19 direction reaches the Spider profile only)
+    const dirTime = Number(P.spiderSource && P.spiderSource.project && P.spiderSource.project.DirTime), back = !yes('DIRFORW', 'Y') && spider && Number.isFinite(dirTime) && dirTime > 0;
+    if (!yes('DIRFORW', 'Y') && !back) warn.push('DIRFORW : N (backward scheduling) needs the Spider profile and a target finish (the project DirTime): forward scheduling is used');
     const lim = normalizeRcsOptions(P.ext && P.ext.F18).limits.filter(l => (l.kind === 'funding' ? yes('COST', 'Y') || yes('TOTALCOST') : yes('MAT', 'Y') && (!S.matSel || S.matSel.includes(l.mat))));
     if (!spider) {
       if (type === 'ADVANCED' || type === 'PREVVERSION') fail('TYPE : ' + type + ' needs the Spider profile: the day grid has no ' + (type === 'ADVANCED' ? 'Advanced method' : 'previous version to start from'));
@@ -96,6 +98,7 @@ export function schedHandlers(a) {
     // ASSUMED: ADVANCED is the same pass as STANDARD (the engine has one kernel), OPTIMPLUS is the variants plus the local search (spiderLevel.js "optimise")
     const spec = { variant: type === 'OPTIM' ? 'best' : type === 'OPTIMPLUS' ? 'optimise' : 'advance', field, direction: yes('ORDERASC', 'Y') ? 'asc' : 'desc' };
     if (yes('MINPARALL')) spec.minimizeParallel = true;
+    if (back) { spec.backward = true; spec.targetFinish = dirTime * 1000; }
     const pm = {};
     // PRIOROPER : N = the Prior column is ignored (probe RSC31). Y = priorityModel.first, the same as the F18 PRIOROPER Y box (the harness proved it reproduces Spider PRIOROPER Y on Bridge / RSC02 / RSC30: the propagated Prior outranks the field); without the key the Prior is a plain tie-break
     if (sc.PRIOROPER === 'N') spec.ignorePrior = true; else if (yes('PRIOROPER')) pm.first = true;
