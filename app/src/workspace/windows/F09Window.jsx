@@ -8,6 +8,7 @@ import { useC01Css } from '../components/c01css.js';
 import { useBus, bus } from '../components/useBus.js';
 import SelectorBar from '../components/SelectorBar.jsx';
 import { VIEWS, GROUPS, EXP_MODS, CMP_MODS, RISK_MODS, DEFAULT_COLS, catalog, buildRows, setSetContents, addSetRow, riskModifierValues, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
+import { normColor, linkOf } from '../logic/userFields.js';
 import { computeTable } from '../logic/userFields.js';
 import { freeFloats } from '../../analysis/gantt/layers.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
@@ -39,6 +40,7 @@ export default function F09Window({ api, props }) {
   const [cur, setCur] = useState({ r: 0, c: 0 });
   const [editing, setEditing] = useState(null); // { r, c, text }
   const [cellErr, setCellErr] = useState(null); // { r, c, msg }
+  const [cpick, setCpick] = useState(null); // T-04 colour picker: { r, c, text, err }
   const [menu, setMenu] = useState(null); // { c, x, y }
   const [fillMenu, setFillMenu] = useState(false);
   const [chooser, setChooser] = useState(false);
@@ -92,8 +94,17 @@ export default function F09Window({ api, props }) {
   const startEdit = (r, c) => {
     const row = rowAt(r), col = cols[c]; if (!row || !col) return;
     if (ro) { setCellErr({ r, c, msg: T('viewer') }); return; }
-    if (!col.f.editable || (col.exp !== 'plan' || col.cmp !== 'current')) { setCellErr({ r, c, msg: T('computed', { f: col.f.name }) }); return; }
-    setCellErr(null); setEditing({ r, c, text: editText(col.f, row, project, ctx) });
+    if (!col.f.editable || (col.exp !== 'plan' || col.cmp !== 'current')) { setCellErr({ r, c, msg: col.f.why ? T(col.f.why) : T('computed', { f: col.f.name }) }); return; }
+    setCellErr(null);
+    if (col.f.type === 'color') setCpick({ r, c, text: editText(col.f, row, project, ctx), err: '' }); else setEditing({ r, c, text: editText(col.f, row, project, ctx) });
+  };
+  const commitColor = (text) => { // T-04: a swatch, a typed hex or "Use type colour" (empty) becomes one draft edit through editCell; a bad hex stays in the popover
+    const { r, c } = cpick, row = rowAt(r), col = cols[c], t = String(text).trim();
+    if (t !== '' && !normColor(t)) { setCpick({ ...cpick, text, err: T('hex_err') }); return; }
+    if (t === (editText(col.f, row, project, ctx) || '')) { setCpick(null); return; }
+    const res = editCell(view, project, row.id, col.f.key, t, ctx);
+    if (res.error) { setCpick({ ...cpick, text, err: res.error }); return; }
+    setCpick(null); put(res.project, 1); root.current && root.current.focus();
   };
   const commitEdit = (text, move) => {
     const { r, c } = editing, row = rowAt(r), col = cols[c];
@@ -140,7 +151,7 @@ export default function F09Window({ api, props }) {
   // ---- keys (Spider conventions); the replace bar's inputs keep their own keys and paste
   const inBar = (e) => !!(e.target.closest && e.target.closest('[data-testid="f09-find"]'));
   const onKey = (e) => {
-    if (editing || chooser || inBar(e)) return;
+    if (editing || chooser || cpick || inBar(e)) return;
     const k = e.key, ctl = e.ctrlKey || e.metaKey;
     if (menu && (k === 'Insert' || k === 'Delete')) { e.preventDefault(); const c = menu.c; setMenu(null); if (k === 'Insert') setChooser(true); else hideCol(c); return; } // on a column: Ins shows columns, Del hides it
     const go = (r, c) => { e.preventDefault(); const rr = Math.max(0, Math.min(rows.length - 1, r)), cc = Math.max(0, Math.min(cols.length - 1, c)); setCur({ r: rr, c: cc }); if (!e.shiftKey) clickRow(rr, {}); else clickRow(rr, { shiftKey: true }); ensureVisible(rr); };
@@ -225,7 +236,7 @@ export default function F09Window({ api, props }) {
       return (
         <td key={c.id} className={cls} style={style}>
           {opts ? <select className="cell" autoFocus data-testid="f09-editor" value={editing.text} onChange={e => commitEdit(e.target.value)} onBlur={() => setEditing(null)} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setEditing(null); root.current.focus(); } }}>{!opts.some(o => String(o.value) === editing.text) ? <option value={editing.text}>{editing.text}</option> : null}{opts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
-            : <input className="cell" autoFocus data-testid="f09-editor" type={c.f.type === 'isodate' ? 'date' : c.f.type === 'color' ? 'color' : 'text'} value={editing.text}
+            : <input className="cell" autoFocus data-testid="f09-editor" type={c.f.type === 'isodate' ? 'date' : 'text'} value={editing.text}
               onChange={e => setEditing({ ...editing, text: e.target.value })} onBlur={() => commitEdit(editing.text)}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commitEdit(editing.text, 'down'); root.current.focus(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setEditing(null); root.current.focus(); } else if (e.key === 'Tab') { e.preventDefault(); commitEdit(editing.text, 'right'); root.current.focus(); } }} />}
         </td>
@@ -234,10 +245,10 @@ export default function F09Window({ api, props }) {
     const errHere = cellErr && cellErr.r === ri && cellErr.c === i;
     const inDrag = drag && ri > drag.from && ri <= drag.to && i === cur.c;
     return (
-      <td key={c.id} className={cls + (errHere ? ' edited' : '') + (inDrag ? ' edited' : '')} style={{ ...style, ...(c.f.type === 'color' && v ? { boxShadow: 'inset 4px 0 0 ' + v } : {}), ...(errHere ? { outline: '2px solid var(--accent)', outlineOffset: -2 } : {}), position: isCur && !frozen.includes(i) ? 'relative' : style ? 'sticky' : undefined }}
+      <td key={c.id} className={cls + (errHere ? ' edited' : '') + (inDrag ? ' edited' : '')} style={{ ...style, ...(errHere ? { outline: '2px solid var(--accent)', outlineOffset: -2 } : {}), position: isCur && !frozen.includes(i) ? 'relative' : style ? 'sticky' : undefined }}
         data-testid={'f09-cell-' + row.id + '-' + c.id} title={err ? v.message : noMc ? T('not_in_mc') : undefined}
         onMouseDown={e => clickCell(ri, i, e)} onDoubleClick={() => startEdit(ri, i)}>
-        {err ? <span className="c01-msg">#ERR</span> : c.key === 'id' && x.depth ? <span style={{ paddingLeft: 0 }}>{txt}</span> : c.key === 'name' && x.depth ? <span style={{ paddingLeft: (x.depth - 1) * 12 }}>{txt}</span> : txt}
+        {err ? <span className="c01-msg">#ERR</span> : c.f.type === 'color' ? <span className="c01-colcell"><button type="button" className={'c01-sw' + (v ? '' : ' none')} style={v ? { background: v } : undefined} tabIndex={-1} data-testid={'f09-swatch-' + row.id + '-' + c.id} aria-label={T('colour_of', { code: c.f.name }) + ' ' + (v || T('none'))} onClick={() => { if (c.f.editable) { setCur({ r: ri, c: i }); startEdit(ri, i); } }} />{v ? <span className="c01-mono">{String(v)}</span> : <span className="c01-muted">{T('none')}</span>}</span> : c.f.type === 'link' ? <LinkText T={T} v={v} /> : c.key === 'id' && x.depth ? <span style={{ paddingLeft: 0 }}>{txt}</span> : c.key === 'name' && x.depth ? <span style={{ paddingLeft: (x.depth - 1) * 12 }}>{txt}</span> : txt}
         {isCur && !ro && c.f.editable ? <span data-testid="f09-fillhandle" title={T('drag_fill')} onMouseDown={e => startDragFill(e, ri)} style={{ position: 'absolute', right: 0, bottom: 0, width: 7, height: 7, background: 'var(--accent)', cursor: 'crosshair' }} /> : null}
       </td>
     );
@@ -357,12 +368,14 @@ export default function F09Window({ api, props }) {
             {padBottom > 0 ? <tr style={{ height: padBottom }}><td colSpan={shownCols.length + 3} style={{ padding: 0, border: 0 }} /></tr> : null}
           </tbody>
         </table>
+        {cpick ? <ColorPop T={T} pick={cpick} setPick={setCpick} typeBtn={!!cols[cpick.c] && cols[cpick.c].f.key === 'color'} code={String((rowAt(cpick.r) || {}).id || '')} onCommit={commitColor} style={{ top: 28 + bandH + (cpick.r + 1) * ROW_H + 4, left: Math.max(GUT_W, Math.min(xs[cpick.c] || GUT_W, totalW - 260)) }} /> : null}
         {cellErr ? <div className="c01-cellerr" data-testid="f09-cellerr" role="alert" style={{ top: 28 + bandH + (cellErr.r + 1) * ROW_H + 2, left: Math.min((xs[cellErr.c] || GUT_W) - (frozen.includes(cellErr.c) ? 0 : 0), totalW - 300) }}>{cellErr.msg} <span className="c01-kbd" style={{ background: 'transparent', color: 'inherit' }}>Esc</span></div> : null}
       </div>
       <div className="c01-sb" data-testid="f09-status">
         <span className="c01-chip ink" data-testid="f09-selcount">{T('n_selected', { n: nSel })}</span>
         {st && st.numeric ? <span data-testid="f09-stats">Σ {curCol ? label(curCol) : ''} {st.sum} · {T('min')} {st.min} · {T('max')} {st.max} · {T('avg')} {st.avg}</span> : <span>{T('non_numeric')}</span>}
         {st && st.sum != null ? <span>{T('copy_total_hint', { v: st.sum })}</span> : null}
+        {cols.some(c => c.f.type === 'color' || c.f.type === 'link') ? <span data-testid="f09-cl-note">{cols.some(c => c.f.type === 'color') ? T('colour_note') : ''}{cols.some(c => c.f.type === 'color') && cols.some(c => c.f.type === 'link') ? ' · ' : ''}{cols.some(c => c.f.type === 'link') ? T('link_note') : ''}</span> : null}
         {anaCols ? <span data-testid="f09-ana-note">{T('analysis_note')}{mcCols ? ' · ' + T('mc_note') : ''}</span> : null}
         {chips.map(ch => <span key={ch.id} className="c01-chip ink" data-testid={'f09-chip-' + ch.id}>{ch.label}<button type="button" aria-label={T('clear')} onClick={() => setFilter(null)}>×</button></span>)}
         {sorts.length ? <span className="c01-chip">{T('sorted', { f: sorts.map(x => (fields.find(f => f.key === x.key) || {}).name || x.key).join(', ') })}<button type="button" aria-label={T('clear')} data-testid="f09-sort-clear" onClick={() => setSort(null)}>×</button></span> : null}
@@ -378,6 +391,30 @@ export default function F09Window({ api, props }) {
       </div> : null}
       {pop ? <ContentsPop T={T} pop={pop} setPop={setPop} materials={project.ext.F59.materials} onDone={() => { const r = setSetContents(project, pop.id, pop.items); if (r.error) setPop({ ...pop, err: r.error }); else { put(r.project, 1, T('contents_set', { code: pop.code })); setPop(null); } }} /> : null}
       {chooser ? <Chooser T={T} fields={fields} tbl={tbl} setTbl={setTbl} groupCount={groupCount} modAv={modAv} hasRun={!!riskRes} riskVals={riskModifierValues(riskRes)} onClose={() => setChooser(false)} project={project} /> : null}
+    </div>
+  );
+}
+
+const PALETTE = ['#1E88E5', '#43A047', '#F4511E', '#8E24AA', '#FDD835', '#00ACC1', '#6D4C41', '#546E7A', '#E53935', '#7CB342', '#FB8C00', '#3949AB', '#D81B60', '#00897B', '#9E9E9E', '#212121']; // ASSUMED: the 16 colours of the T-04 mock; Spider's own palette is not documented
+/** T-04 link cell: http, https and mailto open with Ctrl+Click in a new tab (a plain click only selects, so editing stays possible); any other scheme stays text with a "not a link" chip. */
+function LinkText({ T, v }) {
+  const l = linkOf(v);
+  if (l.kind === 'none') return null;
+  if (l.kind === 'unsafe') return <span><span className="c01-mono">{l.text}</span> <span className="c01-chip bad" data-testid="f09-notlink">{T('not_a_link')}</span></span>;
+  return <a href={l.href} target="_blank" rel="noopener noreferrer" className="c01-link" data-testid="f09-link" title={T('link_hint')} onClick={e => { if (!(e.ctrlKey || e.metaKey)) e.preventDefault(); }}>{l.text}</a>;
+}
+// T-04 colour picker: 16 swatches, a hex box (3 or 6 digits) and, on the activity Colour column, "Use type colour". A swatch or Enter commits one draft edit; Esc closes.
+function ColorPop({ T, pick, setPick, typeBtn, code, onCommit, style }) {
+  const cur = normColor(pick.text);
+  return (
+    <div className="c01-menu c01-colpop" style={style} role="dialog" aria-label={T('colour_of', { code })} data-testid="f09-colpop" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setPick(null); } }}>
+      <div className="c01-lbl">{T('colour_of', { code })}</div>
+      <div className="c01-pal">{PALETTE.map(h => <button key={h} type="button" className={'c01-sw' + (cur === h ? ' on' : '')} style={{ background: h }} aria-label={h} aria-pressed={cur === h} data-testid={'f09-pal-' + h.slice(1)} onClick={() => onCommit(h)} />)}</div>
+      <div className="c01-lbl" style={{ marginTop: 8 }}>{T('hex')}</div>
+      <input className={'c01-in c01-mono' + (pick.err ? ' bad' : '')} autoFocus aria-label={T('hex')} aria-invalid={!!pick.err} data-testid="f09-pal-hex" value={pick.text} onChange={e => setPick({ ...pick, text: e.target.value, err: '' })}
+        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onCommit(pick.text); } }} />
+      {pick.err ? <div className="c01-cellerr" role="alert" data-testid="f09-pal-err" style={{ position: 'static', marginTop: 6, background: 'transparent', color: 'var(--bad-ink)', boxShadow: 'none', padding: 0 }}>{pick.err}</div> : null}
+      {typeBtn ? <button type="button" className="btn sm" style={{ width: 'auto', marginTop: 8 }} data-testid="f09-pal-type" onClick={() => onCommit('')}>{T('use_type_colour')}</button> : null}
     </div>
   );
 }

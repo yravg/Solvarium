@@ -13,7 +13,9 @@
 //   sp(id) (spiderAnalysis row of an activity), drag(id) ({ h, d } Spider drag), risk (the live Monte Carlo result): the last three are lazy, read only when a column needs them }
 import { applyProps, propsOf, activityState, dphOf } from './activityProps.js';
 import { cloneProject, workDaysBetween } from './projectEdit.js';
-import { extOf, setUserValue, coerce, display as ufDisplay } from './userFields.js';
+import { extOf, setUserValue, coerce, normColor, display as ufDisplay } from './userFields.js';
+import { typeColor } from './signals.js';
+import { paletteOf } from './ganttPanes.js';
 import { pathChain, levelOf, groupKeyOf } from '../../analysis/gantt/filters.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 import { isoOfDay } from '../../util/dates.js';
@@ -201,7 +203,9 @@ export function catalog(view, project, ctx = {}) {
       F('state', 'State', 'State', 'primary', 'text', { w: 86, get: (a) => ({ notStarted: 'Not started', inProgress: 'In progress', interrupted: 'Interrupted', completed: 'Completed', cancelled: 'Cancelled' })[activityState(a, project).key] }),
       F('factStart', 'FactStart', 'FactStart', 'primary', 'isodate', { editable: true, w: 96, form: 'factStart' }),
       F('factFin', 'FactFin', 'FactFin', 'primary', 'isodate', { editable: true, w: 96, form: 'factFin' }),
-      F('color', 'Colour', 'Color', 'primary', 'color', { editable: true, w: 70, form: 'color' }),
+      F('color', 'Colour', 'Color', 'primary', 'color', { editable: true, w: 96, form: 'color' }),
+      // T-04: the colour of the activity type (F52 table, else the bar palette) beside the own colour that overrides it. ASSUMED: Spider stores a colour number, shown here as hex; read-only (the type table owns it).
+      F('typeColor', 'Type colour', 'f_TypeColor', 'primary', 'color', { w: 104, why: 'type_colour_ro', get: (a) => typeColor(project.ext, a, paletteOf(project.ext)) }),
       F('notes', 'Notes', 'Notes', 'primary', 'text', { editable: true, w: 160, form: 'notes' }),
       F('tf', 'TF', 'Reserv', 'reserves', 'duration', { w: 48, unit, get: (a) => (cpm.TF ? cpm.TF[a.id] : null) }),
       F('ff', 'Free float', 'f_FreeReservH', 'reserves', 'duration', { short: 'FF', w: 56, unit, get: (a) => (ctx.ff ? ctx.ff[a.id] : null) }),
@@ -227,9 +231,9 @@ export function catalog(view, project, ctx = {}) {
     for (const c of CC.normalizeCentres((project.ext || {}).F58).centres) if (!c.derived) list.push(F('cent.' + c.id, c.name, 'CentCost:' + c.code, 'investment', 'money', {
       w: 90, unitCost: c.ignoreUnitCost ? 'ignored' : 'applied', get: (a) => { const k = costOf(project, ctx), v = k && (k.roll.get(a.id) || {})[c.id]; return v == null ? null : v; } }));
     const ext = extOf(project);
-    for (const d of ext.fields) list.push(F('uf.' + d.code, d.name, d.code, 'user', d.type === 'number' || d.type === 'signal' ? 'number' : d.type === 'date' ? 'isodate' : d.type === 'enum' ? 'enum' : 'text', {
+    for (const d of ext.fields) list.push(F('uf.' + d.code, d.name, d.code, 'user', d.type === 'number' || d.type === 'signal' ? 'number' : d.type === 'date' ? 'isodate' : d.type === 'enum' ? 'enum' : d.type === 'color' || d.type === 'link' ? d.type : 'text', {
       editable: !d.byFormula, w: 96, uf: d, options: d.type === 'enum' ? (d.options || []).map(o => ({ value: String(o.value), label: o.label || String(o.value) })) : undefined,
-      get: (a) => { const v = ctx.uf ? (ctx.uf.values.get(a.id) || {})[d.code] : (ext.values[a.id] || {})[d.code]; return v instanceof Error ? v : v; },
+      get: (a) => { if (d.type === 'link') return (ext.values[a.id] || {})[d.code] ?? ''; /* T-04: the stored text, so an unsafe address from an import shows as plain text, not #ERR */ return ctx.uf ? (ctx.uf.values.get(a.id) || {})[d.code] : (ext.values[a.id] || {})[d.code]; },
     }));
     for (const f of list) { const rn = ext.renames[f.alt] || ext.renames[f.name]; if (rn && rn.alt) f.name = rn.alt; if (rn && rn.short) f.short = rn.short;
       const el = rn && rn.enumLabels; if (!el) continue; // enum labels of a standard field: display only, stored values keep the standard name
@@ -423,12 +427,12 @@ export function editCell(view, project, rowId, key, text, ctx = {}) {
     if (!f || !f.editable) return fail((f ? f.name : key) + ' is computed: it cannot be edited here');
     if (f.uf) {
       if (t !== '') { const v = coerce(f.uf, t); if (v instanceof Error) return fail(v.message); if (f.uf.type === 'enum' && !(f.uf.options || []).some(o => String(o.value) === t)) return fail('"' + t + '" is not a value of ' + f.uf.code); }
-      return { project: setUserValue(project, rowId, f.uf.code, t), error: '' };
+      return { project: setUserValue(project, rowId, f.uf.code, f.uf.type === 'color' && t !== '' ? normColor(t) : t), error: '' };
     }
     const form = propsOf(project, rowId, ctx); if (!form) return fail('Unknown activity ' + rowId);
     if (f.res) { const r = applyProps(project, rowId, { ...form, req: { ...form.req, [f.res]: t } }, ctx); return r.errors.length ? fail(r.errors[0].msg) : { project: r.project, error: '' }; }
-    const val = f.key === 'alap' ? (/^alap$/i.test(t) ? true : /^asap$/i.test(t) || t === '' ? false : null) : t;
-    if (val === null) return fail('Scheduling is ASAP or ALAP');
+    const val = f.key === 'alap' ? (/^alap$/i.test(t) ? true : /^asap$/i.test(t) || t === '' ? false : null) : f.key === 'color' && t !== '' ? normColor(t) : t;
+    if (val === null) return fail(f.key === 'alap' ? 'Scheduling is ASAP or ALAP' : 'Use 3 or 6 hex digits, for example #1E88E5.');
     if (f.key === 'cal' && !(project.calendars || {})[t]) return fail('Unknown calendar ' + t);
     if (f.key === 'dph' && !['Duration', 'Productivity', 'Milestone', 'Hammock'].includes(t)) return fail('Type is Duration, Productivity, Milestone or Hammock');
     const r = applyProps(project, rowId, { ...form, [f.form]: val }, ctx);

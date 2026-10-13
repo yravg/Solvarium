@@ -128,4 +128,34 @@ section('virtualised rows for every object');
   ok(rows.length === 50000 && win.to - win.from <= 40 && rows[0].row.name === 'Mat 0' && rows[0].row.price === 12, '50,000 materials sorted by two keys; the window holds at most 40 rows');
 }
 
+section('T-04 colour and link cells');
+{
+  const UF = await import('../src/workspace/logic/userFields.js');
+  eq(['#1e88e5', '1E88E5', '#abc', 'abc', ' #ABCDEF '].map(UF.normColor), ['#1E88E5', '#1E88E5', '#AABBCC', '#AABBCC', '#ABCDEF'], 'a colour is 3 or 6 hex digits, # optional, shown as #RRGGBB upper case');
+  eq(['#GG12', '#12345', 'red', '', null].map(UF.normColor), [null, null, null, null, null], 'a bad colour is refused');
+  eq(['https://a.org/x', 'docs.example.org/x.pdf', 'mailto:a@b.org', 'javascript:alert(1)', 'data:text/html,x', 'ftp://h/f', ''].map(x => UF.linkOf(x).kind), ['link', 'link', 'link', 'unsafe', 'unsafe', 'unsafe', 'none'], 'http, https, mailto and a bare address are links, other schemes stay text');
+  eq([UF.linkOf('docs.example.org/x.pdf').href, UF.linkOf('mailto:a@b.org').href], ['https://docs.example.org/x.pdf', 'mailto:a@b.org'], 'a bare address gets https:// (ASSUMED)');
+  const cat = TE.catalog('activities', P0, ctx), tc = cat.find(f => f.key === 'typeColor'), co = cat.find(f => f.key === 'color');
+  ok(tc && !tc.editable && tc.type === 'color' && tc.why === 'type_colour_ro' && co.editable && co.type === 'color', 'Type colour is read-only with its reason, Colour is editable');
+  const A = P0.activities.find(a => a.dur > 0), M = P0.activities.find(a => a.dur === 0);
+  const val = (p, a, f) => f.get(a, { exp: 'plan', cmp: 'current' });
+  ok(/^#[0-9A-F]{6}$/.test(val(P0, A, tc)) && /^#[0-9A-F]{6}$/.test(val(P0, M, tc)) && val(P0, A, tc) !== val(P0, M, tc), 'every activity has a type colour; a milestone differs from a duration activity');
+  const typed = withExt(P0, 'F52', { types: { Duration: { color: '#112233' } } });
+  eq(TE.catalog('activities', typed, ctx).find(f => f.key === 'typeColor').get(A, {}), '#112233', 'the F52 type table wins over the palette');
+  let r = TE.editCell('activities', P0, A.id, 'color', '1e88e5', ctx);
+  eq([r.error, r.project.activities.find(a => a.id === A.id).color], ['', '#1E88E5'], 'Colour edit: normalised and stored on the activity');
+  r = TE.editCell('activities', P0, A.id, 'color', '#GG12', ctx);
+  eq(r.error, 'Use 3 or 6 hex digits, for example #1E88E5.', 'a bad colour is refused with the mock wording');
+  r = TE.editCell('activities', TE.editCell('activities', P0, A.id, 'color', '#abc', ctx).project, A.id, 'color', '', ctx);
+  ok(r.error === '' && r.project.activities.find(a => a.id === A.id).color === undefined, 'Use type colour (empty) removes the override');
+  eq(TE.editCell('activities', P0, A.id, 'typeColor', '#FFF', ctx).error, 'Type colour is computed: it cannot be edited here', 'Type colour cannot be written');
+  const uf = UF.saveField(UF.saveField(P0, { code: 'Shade', name: 'Shade', type: 'color', sumToPhase: 'sum' }), { code: 'Spec', name: 'Spec link', type: 'link', sumToPhase: 'sum' });
+  const cu = TE.catalog('activities', uf, ctx);
+  eq([cu.find(f => f.key === 'uf.Shade').type, cu.find(f => f.key === 'uf.Spec').type], ['color', 'link'], 'colour and link user fields get the swatch and link cell kinds');
+  r = TE.editCell('activities', uf, A.id, 'uf.Shade', '#abc', ctx);
+  eq(UF.extOf(r.project).values[A.id].Shade, '#AABBCC', 'a 3-digit colour in a colour user field is stored as 6 digits');
+  ok(TE.editCell('activities', uf, A.id, 'uf.Shade', 'red', ctx).error !== '', 'a colour name is refused');
+  ok(TE.editCell('activities', uf, A.id, 'uf.Spec', 'javascript:alert(1)', ctx).error !== '' && TE.editCell('activities', uf, A.id, 'uf.Spec', 'docs.example.org/a', ctx).error === '', 'a script link is refused, an address is kept');
+}
+
 console.log('test-table-generic: ' + n + ' checks passed');
