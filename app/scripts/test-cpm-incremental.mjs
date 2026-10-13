@@ -98,7 +98,7 @@ for (const [id, what] of [['edit5k', 'SCH-014 the commit path today (a full solv
   gate(`NFR-001 full Spider CPM (F9), ${net.tasks.length} activities / ${net.links.length} links (median of 3)`, Math.round(median(t)), 1000);
   const g = benchSpiderFile(5000), n5 = networkFromSpider(g, { unit: 60000 }), t5 = [];
   for (let k = 0; k < 3; k++) { n5._prep = undefined; const t0 = performance.now(); solveTimeCpm(n5); t5.push(performance.now() - t0); }
-  console.log(`  i Spider profile, one edit = a full re-solve of ${n5.tasks.length} activities: ${Math.round(median(t5))} ms (SCH-014 budget 50 ms; not incremental, reported only)`);
+  gate(`SCH-014 Spider profile, one edit = a full solveTimeCpm (order recomputed), ${n5.tasks.length} activities (median of 3)`, Math.round(median(t5)), 50);
 }
 for (const nRes of [100, 6]) {
   const f = benchSpiderFile(5000, 7, nRes), net = networkFromSpider(f, { unit: 60000 }), model = readSpiderResourceModel(f);

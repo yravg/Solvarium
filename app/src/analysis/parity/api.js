@@ -49,7 +49,7 @@ export function analysisDates(ctx, o = {}) {
   if (hit && hit.xer === xer && hit.spider === spider && hit.unit === unit && hit.startDate === ctx.startDate) return hit.out;
   let out;
   if (!xer && spider) {
-    const net = networkFromSpider(spider, { unit });
+    const net = networkFromSpider(spider, { unit, cpmPools: true });
     out = build('spider', net, solveTimeCpm(net), { state: 'unknown', mismatches: null, reason: 'Spider export: dates are Spider CPM, there is no P6 file to compare against' }, unit);
   } else if (xer) {
     const p = parityFor(xer, unit);
@@ -101,7 +101,9 @@ const spiderCache = new WeakMap();
 // ASSUMED: scope 'afterDate' = the not-started work starts no earlier than that day (the day grid's reading); 'all' and 'afterDataDate' = the default calculation.
 export function spiderF19Options(project) {
   const f = (project && project.ext && project.ext.F19) || {}, out = {};
-  if (f.restoreBroken === 'inProgress') out.restoreBroken = 'inProgress';
+  // LNK-005 modes (Spider PRD: All / Except in-progress / In-progress only / None). ASSUMED (no probe; MODE11 has no progress): a link is broken only where an actual contradicts the logic, and only the
+  // remaining work of an in-progress activity can be moved (Complete keeps its actuals, unstarted work already follows every link), so All = In-progress only and Except in-progress = None.
+  if (f.restoreBroken === 'inProgress' || f.restoreBroken === 'all') out.restoreBroken = 'inProgress';
   if (f.fillDelay === false) out.fillDelay = false; // SCH-013: F19 "Fill reason for delay" off
   if (project && project.ext && project.ext.F06 && project.ext.F06.floats === false) out.withoutFloat = true; // SCH-005: F06 "without calculating floats"
   if (f.asap === 'alap') out.asap = 'alap';
@@ -126,7 +128,7 @@ export function spiderAnalysis(project, o = {}) {
   if (hit && hit.src === src && hit.unit === unit && hit.sig === sig) return hit.out;
   let out;
   try {
-    const net = networkFromSpider(src, { unit });
+    const net = networkFromSpider(src, { unit, cpmPools: true });
     Object.assign(net.options, f19);
     const res = f19.adjust ? makeSpiderSolver(net).solve() : solveTimeCpm(net);
     if (!res.ok) out = { ok: false, source: 'spider', unit, error: res.error, loops: res.loops || [] };
