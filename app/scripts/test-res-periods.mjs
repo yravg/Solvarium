@@ -25,8 +25,11 @@ import { readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { createSession } from '../src/workspace/logic/cmdSession.js';
 import { effectOf } from '../src/workspace/logic/cmdRegistry.js';
+import { spiderFromSource } from '../src/io/spiderCarry.js';
+import { SPIDER_DIR } from './fixtures.mjs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
-let fails = 0, passes = 0;
+let fails = 0, passes = 0, skips = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
 const eq = (a, b, m) => { const x = JSON.stringify(a), y = JSON.stringify(b); ok(x === y, `${m}${x === y ? '' : `  [got ${x}, want ${y}]`}`); };
 const near = (a, b, m, tol = 1e-9) => ok(Math.abs(a - b) <= tol, `${m}${Math.abs(a - b) <= tol ? '' : `  [got ${a}, want ${b}]`}`);
@@ -241,5 +244,52 @@ t('W-05 resource columns', () => {
   eq(ex.rows[1], ['R2', 1, '', 8 * 5, 0], 'a missing NumFact exports blank');
 });
 
-console.log(`\n${passes} passed, ${fails} failed`);
+// ================================================================= W-12 remainder: component tiers vs f_CalcOvertime, cost-time in the minute leveller, overtime objects on import
+// Spider statements: "Overtime rules (week + calendar + % per cost component) applied to costs and optionally to working time" (PRD 7.3); f_CalcOvertime per cost component (cost.txt, Yes / No).
+// ASSUMED (no doc or probe says): a component with f_CalcOvertime = No takes no surcharge even when a tier names it (the flag wins over the tier); a tier that names another component
+// leaves it at its base cost; the minute leveller reads the cost-time effect through the durations that "Apply working time" wrote (DurPlan), it does not place work inside the tier windows.
+t('W-12 tiers per cost component against f_CalcOvertime (24/7 day grid, weekend +100 %: a week of 56 h pays 72 / 56 on a covered component)', () => {
+  const j = E.buildJ30(), rid = RM.readResources(j)[0].id, week = 72 / 56;
+  const withCosts = { ...j, ext: { ...(j.ext || {}), F17: { v: 1, res: { [rid]: { costs: [{ comp: 'Hire', perHour: 10 }, { comp: 'Fuel', perHour: 5 }] } } } } };
+  const cost = (p) => RM.readAssignments(p).rows[0].cost, base = cost(withCosts);
+  const tier = (comp) => ({ tiers: [{ comp, from: '00:00', to: '24:00', days: [5, 6], pct: 100 }], weekly: { regular: 40, pct: 0 }, applies: 'cost' });
+  const comps = (fuelOt, hireOt = true) => ({ components: [{ id: 'H', code: 'Hire', name: 'Hire', calcOvertime: hireOt }, { id: 'F', code: 'Fuel', name: 'Fuel', calcOvertime: fuelOt }], entries: [] });
+  const run = (comp, c) => { const q = PR.setOvertime(withCosts, tier(comp)).project; return cost({ ...q, ext: { ...q.ext, F32: c } }) / base; };
+  near(run('*', comps(true)), week, 'a tier for every component, both flags on: the whole cost takes 72 / 56', 1e-12);
+  near(run('*', comps(false)), (10 * week + 5) / 15, 'Fuel off: only Hire (10 of 15 per hour) takes the surcharge = 25 / 21', 1e-12);
+  near(run('Hire', comps(true)), (10 * week + 5) / 15, 'a tier that names Hire leaves Fuel at its base cost: 25 / 21', 1e-12);
+  near(run('Fuel', comps(true)), (10 + 5 * week) / 15, 'a tier that names Fuel surcharges only Fuel: 23 / 21', 1e-12);
+  near(run('Fuel', comps(false)), 1, 'a tier that names Fuel while Fuel has overtime off: nothing is surcharged', 1e-12);
+  near(run('*', comps(false, false)), 1, 'both off: the cost is unchanged', 1e-12);
+});
+t('W-12 cost-time reaches the minute leveller through the applied durations', () => {
+  const at = (r, c) => { const x = r.rows.get(c); return [new Date(x.S).toISOString().slice(0, 16), new Date(x.F).toISOString().slice(0, 16), x.dur]; };
+  const p0 = otProj(), both = PR.setOvertime(p0, rule('cost-time')).project, ap = PR.applyOvertimeTime(both).project;
+  const r0 = runSpiderLevel(p0, {}), r1 = runSpiderLevel(ap, {}), rUn = runSpiderLevel(both, {});
+  ok(r0.ok && r1.ok, 'both levellings run');
+  eq([at(r0, 'a'), at(r0, 'b')], [['2024-01-01T08:00', '2024-01-05T17:00', 40], ['2024-01-08T08:00', '2024-01-09T17:00', 16]], 'before: a 40 h Mon-Fri, then b 16 h = two days (CAL 8-12 + 13-17)');
+  eq([at(rUn, 'a'), at(rUn, 'b')], [at(r0, 'a'), at(r0, 'b')], 'storing the rule alone moves nothing in the levelling (only the cost reads it)');
+  eq([at(r1, 'a'), at(r1, 'b')], [['2024-01-01T08:00', '2024-01-04T17:00', 32], ['2024-01-05T08:00', '2024-01-08T13:48', 12.8]], 'applied: a 32 h ends Thursday; b 12.8 h = 8 h on Friday + 4.8 h on Monday, ends 13:48');
+  const back = runSpiderLevel(PR.applyOvertimeTime(ap, { remove: true }).project, {});
+  eq([at(back, 'a'), at(back, 'b')], [at(r0, 'a'), at(r0, 'b')], 'Remove restores the first levelling');
+});
+t('W-12 overtime week / calendar objects (overTimes, overTimesCosts, resOverTimes) travel with the Spider file', () => {
+  const f = build({ acts: [act('a', 8)], over: { overTimes: [{ Code: 'W1', Name: 'Week OT' }], overTimesCosts: [{ OverTimeCode: 'W1', CostCode: 'x' }], resOverTimes: [{ ResCode: 'R', OverTimeCode: 'W1' }] } });
+  const r = SP.spiderToProject(f), out = spiderFromSource(r.project.spiderSource, r.project.ext.F13j);
+  ok(!!r.project, 'the import does not stop on rows of a table it does not model');
+  eq([out.overTimes, out.overTimesCosts, out.resOverTimes].map(x => (x || []).length), [1, 1, 1], 'the rows come back in the re-export (the carry keeps them, column names unknown)');
+  // the real exports: none holds a row in these tables, so their columns are unknown and importing them would be a guess (docs/prds/spider-import-map.md)
+  if (!process.env.AIRL_SPIDER_DIR || !existsSync(SPIDER_DIR)) { skips++; console.log('  - SKIP real exports (no AIRL_SPIDER_DIR)'); return; }
+  let files = 0, rows = 0;
+  for (const n of readdirSync(SPIDER_DIR).filter(x => /\.json$/i.test(x))) {
+    let j; try { j = JSON.parse(readFileSync(SPIDER_DIR + n, 'utf8').replace(/^\uFEFF/, '')); } catch { continue; }
+    if (!Array.isArray(j.weeks)) continue; // the trimmed exports without the calendar tables
+    files++; rows += ['overTimes', 'overTimesCosts', 'resOverTimes'].reduce((s, k) => s + (Array.isArray(j[k]) ? j[k].length : 0), 0);
+  }
+  ok(files > 0, files + ' real exports read');
+  eq(rows, 0, 'no real export holds an overtime row (if this fails, an export finally shows the columns: import them)');
+});
+
+console.log(`
+${passes} passed, ${fails} failed${skips ? `, ${skips} skipped` : ''}`);
 process.exit(fails ? 1 : 0);

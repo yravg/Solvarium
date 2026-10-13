@@ -44,6 +44,7 @@ const rateMap = (p) => new Map((p.resources || []).map(r => [r.id, +r.rate || 0]
 const dropRate = (p, q) => { const m = rateMap(p); return (q.resources || []).filter(r => (+r.rate || 0) !== m.get(r.id)).map(r => r.id); };
 const withDur = (p, id, dur) => ({ ...p, activities: p.activities.map(a => (a.id === id ? { ...a, dur } : a)) });
 // a book of any applicable kind: productivity -> norms, unit cost -> rates (applyNorms / applyUnitCosts refuse the other kinds with 'not_applicable')
+const rowBooks = (r) => (r && (Array.isArray(r.books) ? r.books.filter(Boolean) : r.book ? [r.book] : [])) || [];
 const useBook = (project, book) => (book.kind === 'unitcost' ? applyUnitCosts(project, book) : applyNorms(project, book));
 
 /**
@@ -62,12 +63,14 @@ const useBook = (project, book) => (book.kind === 'unitcost' ? applyUnitCosts(pr
 export function generateFromBooks(project, rows = {}) {
   const problems = [];
   let ml = project, mlChanged = [];
-  const mb = rows.exp && rows.exp.book;
-  if (mb) {
-    const r = useBook(project, mb);
-    if (r.problems.length) problems.push(...r.problems.map(x => ({ which: 'exp', ...x })));
-    else { ml = r.project; mlChanged = (r.durations || []).filter(d => !d.skipped && d.after !== d.before).map(d => d.act); }
+  // REF-005: a scenario row carries one book (`book`) or a list (`books`: e.g. a productivity book and a unit-cost book); they apply in order
+  let mp = ml, mch = [];
+  for (const mb of rowBooks(rows.exp)) {
+    const r = useBook(mp, mb);
+    if (r.problems.length) { problems.push(...r.problems.map(x => ({ which: 'exp', ...x }))); mp = null; break; }
+    mp = r.project; mch.push(...(r.durations || []).filter(d => !d.skipped && d.after !== d.before).map(d => d.act));
   }
+  if (mp) { ml = mp; mlChanged = mch; } // a refused book leaves the open version as it was, like a single book
   let p = ml;
   const changed = { opt: [], pes: [] }, rates = { opt: [], exp: dropRate(project, ml), pes: [] };
   for (const w of ['opt', 'pes']) {
@@ -85,13 +88,14 @@ export function generateFromBooks(project, rows = {}) {
         if (d.project) base = d.project; else { base = withDur(base, a.id, Math.max(1, Math.round(a.dur * fac(r.vol)))); frac.set(a.id, a.dur * fac(r.vol)); }
       }
     }
-    let driven = null;
-    if (r.book) {
-      const a = useBook(base, r.book);
-      if (a.problems.length) { problems.push(...a.problems.map(x => ({ which: w, ...x }))); continue; }
+    let driven = null, bad = false;
+    for (const bo of rowBooks(r)) {
+      const a = useBook(base, bo);
+      if (a.problems.length) { problems.push(...a.problems.map(x => ({ which: w, ...x }))); bad = true; break; }
       base = a.project;
-      if (a.durations) driven = new Set(a.durations.filter(d => !d.skipped).map(d => d.act));
+      if (a.durations) driven = new Set([...(driven || []), ...a.durations.filter(d => !d.skipped).map(d => d.act)]);
     }
+    if (bad) continue;
     // no productivity: the volume-scaled duration stays fractional until the duration factor has been applied, then one rounding (a book's own duration wins)
     for (const a of base.activities) bd.set(a.id, frac.has(a.id) && !(driven && driven.has(a.id)) ? frac.get(a.id) : a.dur);
     const cf = fac(r.cost), mr = rateMap(ml);
@@ -109,6 +113,47 @@ export function generateFromBooks(project, rows = {}) {
     }
   }
   return { project: p, changed, rates, mlChanged, problems };
+}
+
+// ---------------------------------------------------------------- a book per scenario, kept with the project (REF-005)
+/** The F60 book rows as saved with the project (ext.F60.books): per scenario { book, costBook (library ids, '' = none), mult, vol, cost }. Defaults = the window's first values. */
+export const BOOK_DEFAULTS = Object.freeze({ opt: { book: '', costBook: '', mult: 0.78, vol: 1, cost: 1 }, exp: { book: '', costBook: '', mult: 1 }, pes: { book: '', costBook: '', mult: 1.55, vol: 1, cost: 1 } });
+export function booksOf(project) {
+  const x = (project && project.ext && project.ext.F60 && project.ext.F60.books) || {};
+  return { opt: { ...BOOK_DEFAULTS.opt, ...x.opt }, exp: { ...BOOK_DEFAULTS.exp, ...x.exp }, pes: { ...BOOK_DEFAULTS.pes, ...x.pes } };
+}
+export const withBooks = (project, rows) => ({ ...project, ext: { ...(project.ext || {}), F60: { ...((project.ext && project.ext.F60) || {}), books: { opt: { ...rows.opt }, exp: { ...rows.exp }, pes: { ...rows.pes } } } } });
+/** stored rows + the F48 library -> the rows generateFromBooks takes. A saved id the library no longer has is dropped and named in `missing` (the scenario then runs without that book). */
+export function resolveBooks(rows, library) {
+  const by = new Map((library || []).map(b => [b.id, b])), missing = [], out = {};
+  for (const w of WHICH_ALL) {
+    const r = rows[w] || {}, books = [];
+    for (const id of [r.book, r.costBook]) { if (!id) continue; const b = by.get(id); if (b) books.push(b); else missing.push({ which: w, id }); }
+    out[w] = { ...r, books };
+  }
+  return { rows: out, missing };
+}
+const WHICH_ALL = ['opt', 'exp', 'pes'];
+
+// ---------------------------------------------------------------- linked scenario projects (proj header Opt / Exp / Pes Code, Ver, Path)
+const REF = { opt: 'Opt', exp: 'Exp', pes: 'Pes' };
+/**
+ * The three linked projects of a Spider project (`project.spiderRefs`, read on import) looked up in the projects store (`rows`, the store row shape).
+ * ASSUMED (no Spider source): Code = a stored project's code, Ver = that project's version number (`cutoff.ver`; blank = its latest data date), Path is the folder in
+ * Spider and plays no part here. -> [{ which, code, ver, path, status: 'none' | 'missing' | 'missing_ver' | 'found', projectId?, cutoffId?, label? }]
+ */
+export function linkedScenarios(project, rows) {
+  const r = (project && project.spiderRefs) || {};
+  return WHICH_ALL.map((which) => {
+    const code = r[REF[which] + 'Code'] || '', ver = String(r[REF[which] + 'Ver'] || ''), path = r[REF[which] + 'Path'] || '', base = { which, code, ver, path };
+    if (!code) return { ...base, status: 'none' };
+    const row = (rows || []).find(p => p.code === code && !p.archived_at);
+    if (!row || !(row.cutoffs || []).length) return { ...base, status: 'missing' };
+    const n = /^\d+$/.test(ver) ? +ver : null;
+    if (ver && n == null) return { ...base, status: 'missing_ver' }; // a version that is not a number matches nothing; it must not fall back to the latest
+    const cut = n != null ? row.cutoffs.find(c => c.ver === n) : [...row.cutoffs].sort((a, b) => (a.cutoff_date < b.cutoff_date ? 1 : -1))[0];
+    return cut ? { ...base, status: 'found', projectId: row.id, cutoffId: cut.id, label: cut.label } : { ...base, status: 'missing_ver' };
+  });
 }
 
 /** One activity before -> after in the three versions (the board's "A7 piling 9 -> 7 wd"): [{ which, before (open version), after }]. */
