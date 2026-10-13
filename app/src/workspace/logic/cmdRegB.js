@@ -1,12 +1,11 @@
 // Script commands N..Z that were unsupported (parity/w4-regB), bound into the headless session (cmdSession.js). Each one calls a module a window already uses.
 //   a: { S, E, cfg, cur, edit, openProject, calcSched, planCpm, fail, ... } as cmdParity.js gets it.
 // A rule that Spider's documentation does not state is marked ASSUMED: here and in cmdRegBStatus.js.
-import { executeCommand } from './cmdRef.js';
-import { fromTable } from './docSheets.js';
 import { structureList, treeOf } from './structures.js';
 import { makeCtx } from './ctx.js';
 import { levelledForApp } from '../../analysis/parity/spiderLevel.js';
 import { spendReport, COMMON_FIELDS, PERIODS } from './spendReport.js';
+import { sessionHandlers, putDoc } from './cmdRegBSession.js';
 
 const yn = (fail, k, v) => { if (!/^[YN]$/i.test(String(v))) fail(k + ' must be Y or N, not "' + v + '"'); return /^Y/i.test(String(v)); };
 
@@ -57,11 +56,11 @@ export function regBHandlers(a) {
     for (const n of tree.nodes.filter(x => !x.parent)) walk(n);
     const r = spendReport(P, cpm, d, layout);
     if (!r.ok) fail(r.error);
-    const doc = fromTable({ title: 'General report ' + code, cols: r.cols, rows: r.rows }, { code: 'SPENDREP_' + code, key: 'CODE' });
-    const ctx = { state: S.c07 }; executeCommand('CREATEDOCNEW', [doc.code, doc.ver], ctx); ctx.state.docs[doc.code] = { ...doc, ver: '1' }; ctx.state.cur = doc.code; S.c07 = ctx.state;
+    const doc = putDoc(S, { title: 'General report ' + code, cols: r.cols, rows: r.rows }, 'SPENDREP_' + code, 'CODE');
     return { warnings: r.warnings, notes: [r.rows.length + ' rows, ' + (r.cols.length - 2) + ' columns, document ' + doc.code], report: { rows: r.rows.length, columns: r.cols.length, document: doc.code } };
   };
   return {
+    ...sessionHandlers(a),
     PROJSETSPENDREPRESET: () => { S.spend = fresh(); return {}; },
     PROJSETSPENDREP: setSpend,
     PROJSETSPENDREPMATALL: () => { sp().mats = matsOf(); return {}; },

@@ -379,7 +379,8 @@ export function createSession(env = {}) {
   };
   Object.assign(KNOWN, sched.handlers);
   Object.assign(KNOWN, parityHandlers({ S, E, cfg, cur, edit, openProject, calcSched, planCpm, fail, dayOf, dateOfDay, dayFinish, readB, readDirB, readText, writeB, joinPath, planReport, r2, projectText }));
-  Object.assign(KNOWN, regBHandlers({ S, cur, fail, calcSched, planCpm }));
+  // lib(): session internals declared further down; a handler reads them when it runs
+  Object.assign(KNOWN, regBHandlers({ S, cur, fail, calcSched, planCpm, lib: () => ({ E, KNOWN, edit, joinPath, readDirB, readText, writeB, reviveProject, writeProj, monDir, monInclude, monRows, monParse, monJson, dateOfDay }) }));
   // investment analysis (F73): the three set commands change one settings object per open project (starting from its F73 settings), the three calculations read it
   // the settings belong to the open project (S.open[code].fin): another project, a re-open or a close never inherits them
   const finSet = (st) => {
