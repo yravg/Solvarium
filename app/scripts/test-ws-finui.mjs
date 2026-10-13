@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict';
 import * as FN from '../src/workspace/logic/finance.js';
 import * as CT from '../src/workspace/logic/currencyTable.js';
+import * as K from '../src/workspace/logic/financeCommands.js';
+import * as NF from '../src/workspace/logic/npvFields.js';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -58,6 +60,34 @@ const near = (a, b, m, tol = 1e-9) => { assert.ok(Math.abs(a - b) <= tol, (m || 
   ok(csv.split('\r\n')[0] === 'Component,Name,Currency,Unit cost,Rate,Multiplier,Status,Export date', 'csv header'); ok(csv.includes('FUN,Funding EUR,EUR,-3.234,0.859,-3.234,kept,2023-12-15'), 'csv keeps -3.234');
   eq(CT.multipliersCsv(P, '2023-12-15'), null, 'no CSV while blocked');
   eq(CT.multiplierPreview(cost, 'GBP', cs, '2023-09-01').rows[1].rate, 0.8672, 'export date before the first rate: first rate (rateAt)');
+}
+
+// ============================================================ F-04 NPV cash-flow fields (PROJSETNPV dialog of F73)
+{
+  const comps = [...FN.textbookComponents(), { name: 'Fees', code: 'FEE', rate: 6, capitalise: false, capRate: null, flows: [-500, -200, 0, 0, 0, 0] }];
+  const st0 = K.defaultSettings();
+  eq(NF.FIELD_TYPES.map(x => x.type), K.NPV_TYPES, 'the dialog lists the types the engine knows, in its order');
+  eq(NF.FIELD_TYPES.filter(x => x.applied).map(x => x.type), ['COST'], 'only COST is applied');
+  eq(NF.rows(st0, comps).map(r => [r.code, r.on]), [['INV', false], ['REC', false], ['FEE', false]], 'no field chosen: none ticked');
+  const st1 = { ...st0, npv: [{ code: 'INV', type: 'COST' }, { code: 'REC', type: 'COST' }, { code: 'XYZ', type: 'MAT' }] };
+  eq(NF.rows(st1, comps).map(r => r.on), [true, true, false], 'ticked = the COST fields in force (a MAT entry never ticks a component)');
+  eq(NF.picked(st1), ['INV', 'REC'], 'picked codes of type COST');
+  const st2 = NF.withPicked(st1, ['FEE', 'INV']);
+  eq(st2.npv, [{ code: 'XYZ', type: 'MAT' }, { code: 'FEE', type: 'COST' }, { code: 'INV', type: 'COST' }], 'Apply replaces the COST fields and keeps the other types (kept, not applied)');
+  eq(NF.withPicked(st1, []).npv, [{ code: 'XYZ', type: 'MAT' }], 'none ticked clears the COST fields');
+  eq(NF.commandLines(['INV', 'REC']), ['PROJSETNPV (INV, COST);', 'PROJSETNPV (REC, COST);'], 'the lines a script would run');
+  const pv = NF.preview(comps, st0, ['INV', 'REC']);
+  const all = FN.analyse({ components: K.applyRules(comps, st0), ...K.optsOf(st0) }).npv;
+  near(pv.all.npv, all, 'All components = the analysis with no field chosen'); eq(pv.all.n, 3, 'all components counted'); eq(pv.chosen.n, 2, 'chosen counted');
+  near(pv.chosen.npv, FN.analyse({ components: comps.slice(0, 2), ...K.optsOf(st0) }).npv, 'Chosen fields = the analysis on those components only');
+  ok(Math.abs(pv.chosen.npv - pv.all.npv) > 1, 'the choice changes the NPV'); eq(NF.preview(comps, st0, []).chosen.npv, pv.all.npv, 'none ticked: every component is analysed');
+  eq(pv.optionText, 'year · complex · end of period', 'options in force');
+  // one click and one command give one result
+  const run = K.runCommands(NF.commandLines(['INV', 'FEE']).join(' ') + ' PROJCALCNPV ();', st0, (s) => ({ components: K.applyRules(comps, s) }));
+  eq(run.errors, [], 'the lines run clean'); eq(run.settings.npv, NF.withPicked(st0, ['INV', 'FEE']).npv, 'the commands leave the same settings as Apply');
+  near(+/NPV = (-?[\d.]+)/.exec(run.output.join(' '))[1], NF.preview(comps, st0, ['INV', 'FEE']).chosen.npv, 'the command prints the preview NPV', 0.005);
+  eq(NF.unknown(comps, { ...st0, npv: [{ code: 'XYZ', type: 'COST' }] }), 'PROJSETNPV: no cost component XYZ', 'a stale code is named (checkSelection)');
+  eq(NF.unknown(comps, st1), null, 'known codes pass');
 }
 
 console.log('ws-finui: ' + n + ' checks ok');
