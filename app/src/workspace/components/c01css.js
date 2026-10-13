@@ -40,6 +40,7 @@ const CSS = `
 .c01-in.bad { border-color: var(--accent); background: #FFF4EF; }
 .c01-in.edited { border-color: var(--warn-ink); background: #FFF7E0; }
 .c01 input[type=range] { accent-color: var(--accent); }
+.c01-rng { margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--line-2); border-radius: 8px; display: grid; gap: 6px; }
 .c01-msg { color: var(--bad-ink); font-size: 11px; font-weight: 600; }
 .c01-ok { color: var(--ok-ink); font-size: 11px; font-weight: 600; }
 .c01-ro { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 6px 8px; font: 12px var(--font-mono); color: var(--text); min-height: 30px; }
