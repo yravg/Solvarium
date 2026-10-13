@@ -16,6 +16,7 @@
 //                                    stream is not open (no EventSource, an older server, a dropped connection) `poll` runs every pollMs instead
 //   savedByOther(event, id, me)      a 'record' event that says someone else saved the version this editor has open
 //   targetOf(kind, id)              'schedule' | 'activity:<id>' | 'phase:<code>' | 'thread:<id>' in the form the server accepts
+//   commentCounts(rows)              comments per target (the count on a Gantt phase row)
 //   threads(comments)                the flat list as roots with their replies
 export const orgRequest = (fetchImpl = globalThis.fetch) => async (method, path, body) => {
   try {
@@ -29,6 +30,8 @@ export const phaseInfo = (node) => (node ? { n: node.all.length, ids: node.all.s
 /** G-06: a server older than the app refuses a phase target with its own list of targets, which has no phase in it. */
 export const oldServerRefusal = (kind, status, error) => kind === 'phase' && status === 400 && /target is/i.test(error || '') && !/phase/i.test(error);
 export const targetOf = (kind, id) => (kind === 'schedule' ? 'schedule' : kind + ':' + String(id).replace(/[^\w.:-]/g, '_').slice(0, 80));
+/** G-06: how many comments (replies included) each target holds, for the optional count on a Gantt phase row. ASSUMED: replies count. */
+export const commentCounts = (rows) => (rows || []).reduce((o, c) => { if (c && c.target) o[c.target] = (o[c.target] || 0) + 1; return o; }, {});
 export function threads(comments) {
   const roots = comments.filter(c => c.parentId == null).map(c => ({ ...c, replies: [] })), by = new Map(roots.map(r => [r.id, r]));
   for (const c of comments) if (c.parentId != null && by.has(c.parentId)) by.get(c.parentId).replies.push(c);

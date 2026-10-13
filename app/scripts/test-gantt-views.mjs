@@ -10,7 +10,7 @@ import * as IN from '../src/workspace/logic/interruptions.js';
 import { stageCheck, interruptionsAvailable, interruptGeometry, interruptItems, MERGE_PX } from '../src/analysis/gantt/interrupt.js';
 import { PANELS, PANE_H, INTERRUPT_MODES, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } from '../src/workspace/logic/zoneEdit.js';
-import { phaseInfo, oldServerRefusal, targetOf } from '../src/workspace/logic/collab.js';
+import { phaseInfo, oldServerRefusal, targetOf, commentCounts } from '../src/workspace/logic/collab.js';
 import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, spiderPresetOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider } from '../src/workspace/logic/ganttPanes.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -171,6 +171,12 @@ console.log('G-06 phase comments');
   eq(targetOf('phase', 'DRN'), 'phase:DRN', 'the thread of a phase is the target phase:<WBS code>');
   ok(oldServerRefusal('phase', 400, 'The target is schedule, activity:<id> or thread:<id>.'), 'an older server refusal of a phase target is recognised');
   ok(!oldServerRefusal('phase', 400, 'The target is schedule, activity:<id>, phase:<code> or thread:<id>.') && !oldServerRefusal('activity', 400, 'The target is schedule, activity:<id> or thread:<id>.') && !oldServerRefusal('phase', 500, 'The target is x'), 'a current server, another target kind or another status is a plain error');
+  // the optional count on a Gantt phase row (ASSUMED: replies count, an unknown target counts 0)
+  const cc = commentCounts([{ target: 'phase:1.2' }, { target: 'phase:1.2', parentId: 3 }, { target: 'phase:2' }, { target: 'activity:A1' }, { target: 'schedule' }, {}]);
+  eq([cc[targetOf('phase', '1.2')], cc[targetOf('phase', '2')], cc[targetOf('phase', '9')] || 0], [2, 1, 0], 'comments are counted per target, replies included');
+  eq(commentCounts(null), {}, 'no rows, no counts');
+  const gt = read('views/GanttTab.jsx');
+  ok(/data-testid="gantt-phase-comments"/.test(gt) && /usePhaseComments/.test(gt), 'a Gantt phase row shows its comment count and opens the thread');
   const w = read('workspace/windows/F74Team.jsx');
   ok(/disabled=\{k === 'phase' && !phases\.length\}/.test(w) && /f74-com-foot/.test(w) && /oldServerRefusal/.test(w), 'Team: phase option off without a WBS, footer, older-server sentence');
 }

@@ -37,6 +37,7 @@ const S = {
   'ws.cap.sb': ['{n} / {cap} activities', '{n} / {cap} aktivitas'],
   'ws.cap.tools': ['Edit tools, locked over the cap', 'Alat edit, terkunci di atas batas'], 'ws.cap.t_add': ['Add activity', 'Tambah aktivitas'], 'ws.cap.t_edit': ['Edit', 'Ubah'], 'ws.cap.t_link': ['Link', 'Tautan'],
   'ws.cap.hint': ['Near the cap: {n} of {cap} activities. A project over the cap opens read-only.', 'Mendekati batas: {n} dari {cap} aktivitas. Proyek di atas batas dibuka hanya-baca.'],
+  'ws.gt.phase_com': ['{n} comments on this phase. Open the thread.', '{n} komentar pada fase ini. Buka utas.'], // G-06, read by the Gantt phase row
   'ws.cap.near': ['near the cap', 'dekat batas'],
   'ws.cap.counting': ['Counting activities and links…', 'Menghitung aktivitas dan tautan…'],
   // moved from c10.js: read at first paint (the banner and the edit refusals), before the lazy chunk loads
