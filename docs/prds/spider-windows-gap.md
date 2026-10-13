@@ -100,7 +100,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 | W-20 | All `no` rows in the cross-cutting table | `calcOptions.js` | L |
 | W-21 | "Without calculating floats" switch absent from F19 (SCH-005) | `floatReview.js` | S |
 | W-22 | Click-through from each warning to the object, only some rules (SCH-007; not verified rule by rule) | `calcReport.js` | M |
-| W-23 | No incremental recalculation (SCH-014) | `cpmKernel.js` (Monte Carlo only) | L |
+| W-23 | Incremental recalculation (SCH-014): dirty-set `solveCPMFrom` (day grid, via commitEdit) and `solveTimeCpmFrom` (Spider) built, 5,000 activities 11-28 ms; the Spider screen echo still rebuilds the net | `engine.js`, `timeCpm.js`, `spiderFloats.js`, `posHeap.js` | L |
 
 ### F18, F44, F41 Levelling
 
