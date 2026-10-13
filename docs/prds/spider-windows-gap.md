@@ -90,7 +90,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 | # | Missing | Exists | Size |
 |---|---|---|---|
 | W-17 | CLOSED 13 Oct 2026 on the Spider profile: F18 Level funding (F64 tranches and limit against F32 cost) inside the leveller; `test:spider-matfund` | `constrain.js`, `finance.js` | - |
-| W-18 | Currency export as multipliers only warns (FIN-006, G-17) | `finance.js` | S |
+| W-18 | **PARTIAL 2026-10-13** (parity/ui-F, F-01): F64 shows a dated rate table and a multiplier preview with a CSV (blocked while a row has no rate, ASSUMED); the Spider TSV writer still ignores it and CostCur is undocumented (G-17) | `finance.js`, `currencyTable.js` | S |
 | W-19 | **PARTIAL 2026-10-12** (parity/npvirr; not closed: nothing checks a value against Spider, the type list of PROJSETNPV is cut off in the PRD, CODEMIRR / PROJSETPAYBACK / Discount / f_Capital readings are ASSUMED): `PROJCALCIRR`, `PROJCALCMIRR`, `PROJCALCPAYBACK` run in the headless session (`cmdSession.js`, `financeCommands.analyseProject`, same flows as F73; PROJSETNPV / PROJSETPAYBACK set the options). DCF maths in `npvIrr.js`: explicit statuses for no sign change, all zeros, single flow, no root and several roots (rate null, roots listed), discounted payback, opt-in annual-to-period rates (ASSUMED, Spider states no conversion). F73 shows the reason a value is missing. A Spider file's per-component Discount and f_Capital feed the analysis when no F73 record is saved. `test:npv-irr` (hand-computed textbook cases to 1e-9; no real Spider export to compare with). | `npvIrr.js`, `finance.js`, `financeCommands.js`, `F73Window.jsx` | S |
 
 ### F19 Scheduling options, F10 Calculation report
