@@ -1,6 +1,6 @@
 // NFR-014 software licence keys, offline (no hardware dongle, no activation server). Spider uses a HASP key; here a licence is a signed token the
 // vendor issues once and the app checks with the vendor's public key alone, so a machine without a network can activate. Pure: WebCrypto Ed25519
-// (browser and Node 20+), no storage, no clock (the caller passes `now`), nothing throws except signLicence on a missing holder.
+// (browser and Node 20+), no storage, no clock (the caller passes `now`), verifyLicence never throws; signLicence throws on a missing holder or an unreadable private key (vendor side).
 //
 //   token = base64url(JSON payload) + '.' + base64url(Ed25519 signature of the payload bytes)
 //   payload { holder, edition: 'pro' | 'standard' | 'lite', issued?: 'YYYY-MM-DD', expires?: 'YYYY-MM-DD' (absent = perpetual), machine?: string }

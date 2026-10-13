@@ -34,6 +34,9 @@ console.log('EVA-002 actualCostSeries');
   eq(s, [{ t: 0, v: 0 }, { t: 4, v: 150 }, { t: 11, v: 175.5 }], 'cumulative actual cost at every period finish, from 0 at day 0');
   eq(actualCostSeries(mk([per(2, '2024-07-26', [25.5]), per(1, '2024-07-19', [100])]), '2024-07-15').map(p => p.v), [0, 100, 125.5], 'periods out of order are sorted by finish');
   eq(actualCostSeries(mk([{ id: 1, finish: 'bad', rows: [{ id: 'A', actualCost: 5 }] }]), '2024-07-15'), null, 'a period with an unreadable finish is skipped');
+  // trust boundary: ext comes from an imported file, a malformed archive must not throw out of the Gantt render
+  for (const bad of [{}, 'x', 5, [null], [{ finish: '2024-07-19', rows: 'x' }], [{ finish: '2024-07-19', rows: [null, { actualCost: 'a' }] }]]) eq(actualCostSeries(mk(bad), '2024-07-15'), null, 'malformed archive: no series, no throw: ' + JSON.stringify(bad));
+  eq(actualCostSeries(mk([null, per(1, '2024-07-19', [100])]), '2024-07-15').map(p => p.v), [0, 100], 'a null period is skipped, the rest is kept');
   const acwp = EVA_LEGEND.find(e => e.key === 'acwp');
   ok(acwp && acwp.wired === true, 'the ACWP legend entry is drawn by the Gantt');
   ok(/actualCostSeries/.test(read('state/ganttView.js')), 'the Gantt EVA pane draws the ACWP series');
