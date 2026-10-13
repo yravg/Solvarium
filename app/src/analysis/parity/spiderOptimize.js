@@ -106,7 +106,7 @@ export function verifySpiderSchedule(net, model, res) {
  *  shouldStop = (iteration, evaluated) => boolean (RCS-011: the caller's time budget or Cancel; the kernel reads no clock, NFR-004. When it answers true the
  *  search ends and the best schedule found so far is returned with stopped: true; a count-based hook keeps the run deterministic) } */
 export function spiderOptimize(net, model, opts = {}) {
-  const seed = opts.seed ?? OPT_SEED, iters = opts.iters ?? OPT_ITERS, kernel = opts.kernel || {};
+  const seed = opts.seed ?? OPT_SEED, iters = opts.iters ?? OPT_ITERS, kernel = { ...(opts.kernel || {}), optim: true };
   if (!net.options || net.options.profile !== 'spider') return { ok: false, error: 'a Spider net (networkFromSpider) is required' };
   const { tasks } = net, n = tasks.length, pc = net.cals[net.options.projCal], U = 3600000 / net.unit;
   const real = []; for (let i = 0; i < n; i++) if (tasks[i].type !== 'hammock') real.push(i);
@@ -128,6 +128,9 @@ export function spiderOptimize(net, model, opts = {}) {
     if (e) seeds.push({ name: v.field + (v.direction === 'desc' ? '-' : ''), units: e.units, e });
   }
   if (!seeds.length) return { ok: false, error: 'no dispatch variant could be levelled' };
+  // ASSUMED (COMBO01 / COMBO02 optplus keep the order of the configured priority, AlapStart): among equal results the run's own priority field comes first, so the search leaves it only for a strictly better order
+  const pref = seeds.findIndex(s => s.name === (opts.field || 'start') + (opts.direction === 'desc' ? '-' : ''));
+  if (pref > 0) seeds.unshift(...seeds.splice(pref, 1));
   seeds.sort((a, b) => a.e.score - b.e.score);
   const base = seeds[0];
   let best = base.e, cur = base.e, evaluated = seeds.length, stopped = false;

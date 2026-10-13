@@ -91,7 +91,7 @@ export function solveSpiderLevel(net, model, options) {
   let res, variants = null, picked = null, optimised = null;
   const extra = { ...(options.minimizeParallel ? { minimizeParallel: true } : {}), ...(options.ignorePrior ? { ignorePrior: true } : {}), ...(options.parallel ? { parallel: true } : {}), ...(options.backward ? { backward: true, targetFinish: options.targetFinish } : {}), ...(options.priorityModel ? { priorityModel: options.priorityModel } : {}), ...(options.limits ? { limits: options.limits } : {}), ...(options.teams ? { teams: options.teams } : {}) }; // the opt-in options: none = the old call
   if (options.variant === 'optimise') {
-    const o = spiderOptimize(net, model, { kernel: extra });
+    const o = spiderOptimize(net, model, { kernel: extra, field: options.field, direction: options.direction });
     if (!o.ok) return { ok: false, error: o.error || 'the optimiser pass found no feasible schedule' };
     res = o.res; variants = o.seeds.map(s => ({ name: s.name, workingUnits: s.workingUnits })); picked = null;
     optimised = { workingUnits: o.workingUnits, base: o.base, baseWorkingUnits: o.seeds.find(s => s.name === o.base)?.workingUnits ?? o.workingUnits, evaluated: o.evaluated, seed: o.seed, improved: o.improved, feasible: o.verify.ok, priorityValues: o.priorityValues };
