@@ -278,5 +278,62 @@ await t('S-04 risk menu: three submenus, notes under the items, the reasons', as
   eq(RM.hasOverrides({ durs: {}, rates: {}, vols: {}, add: [], remove: [], dayCost: null }), false, 'an empty version is not a stored one');
 });
 
+await t('S-05 script model: commands, stops, role needed, file limit', async () => {
+  const S = await import('../src/workspace/logic/scriptRun.js');
+  const m0 = S.scriptModel('');
+  eq([m0.count, m0.unsupported.length, m0.needs, m0.writes], [0, 0, 'viewer', false], 'an empty script has no commands and needs viewer');
+  const mw = S.scriptModel('PROJDELRISK ();\n');
+  ok(mw.count === 1 && mw.writes && S.canRun('planner', mw.needs) && !S.canRun('viewer', mw.needs), 'a writing command needs more than viewer');
+  const mu = S.scriptModel('PROJDELRISK ();\nPROJFOO ();\n');
+  eq([mu.count, mu.unknown], [2, 1], 'a command outside the registry is counted as unknown');
+  const un = S.scriptModel('CREATEPORTFOLIOFILE ();\n');
+  ok(un.unsupported.length === 1 && un.unsupported[0].name === 'CREATEPORTFOLIOFILE' && un.unsupported[0].line === 1 && un.unsupported[0].note, 'an unsupported command is named with its line and reason');
+  const bad = S.scriptModel('PROJDELRISK (;\n');
+  ok(bad.problems.length > 0 || bad.parseErrors > 0, 'a parse problem is reported before the run');
+  const seed = S.seedScripts('me');
+  eq(seed.length, 2, 'two seed scripts, as F71 offered before');
+  const rows = S.libraryRows({ project: [], user: seed, runs: { [seed[0].id]: { at: '2024-05-01T00:00:00Z', exit: 1 } }, fav: seed[1].id }, 'viewer');
+  eq(rows.map(r => [r.fav, r.lastExit]), [[false, 1], [true, null]], 'library rows carry the favourite and the last run');
+  ok(rows.every(r => r.canRun === S.canRun('viewer', r.needs)), 'canRun follows the role');
+  const mk = (size, text, fail) => ({ size, name: 'a.spd', text: async () => { if (fail) throw new Error('x'); return text; } });
+  eq((await S.readCheck(mk(S.FILE_LIMIT + 1, ''))).error, 'large', 'a file over 256 KB is refused');
+  eq((await S.readCheck(mk(10, 'a\u0000b'))).error, 'read', 'a binary file is refused');
+  eq((await S.readCheck(mk(10, 'x', true))).error, 'read', 'an unreadable file is refused');
+  const good = await S.readCheck(mk(2048, '﻿RUN();'));
+  ok(good.ok && good.text === 'RUN();' && good.kb === 2, 'a text file is read, BOM dropped, size in KB');
+  eq((await S.readCheck(null)).ok, false, 'no file is not ok');
+  const mem = new Map(), api = { role: () => 'planner', ext: () => ({ scripts: [] }), app: {}, prefs: () => ({ get: (k, d) => (mem.has(k) ? mem.get(k) : d), set: (k, v) => mem.set(k, v) }) };
+  const st0 = S.scriptState(api);
+  eq([st0.n, st0.fav], [2, null], 'the menu state sees the two seed scripts and no favourite');
+  mem.set('fav', seed[0].id); mem.set('scripts', seed);
+  eq(S.scriptState(api).fav.name, seed[0].name, 'the favourite is read from the same store F71 writes');
+});
+
+await t('S-05 Action menu: Script submenu, reasons, roles', async () => {
+  const { buildMenuBar } = await import('../src/workspace/logic/menuBar.js');
+  const feats = new Map(['F71'].map(id => [id, { id, minRole: 'viewer' }]));
+  const base = { t: (k, v) => k + (v ? JSON.stringify(v) : ''), features: feats, nameOf: (id) => id, role: 'planner', windows: [], panels: {}, tab: 'gantt' };
+  const sc = (ctx) => buildMenuBar({ ...base, ...ctx }).find(g => g.id === 'action').items.find(i => i.key === 'as:script');
+  const s = sc({ script: { n: 2, fav: { id: 'u1', name: 'Nightly', needs: 'planner', canRun: true }, pick: true } });
+  ok(s && s.act.do === 'submenu', 'Action has a Script entry with a submenu');
+  eq(s.sub.map(i => i.key), ['as:new', 'as:file', 'as:proj', 'as:fav', 'f:F71'], 'New, from file, from project, run favourite, editor');
+  const by = (x, k) => x.sub.find(i => i.key === k);
+  eq(by(s, 'as:fav').label, 'ws.s5.m_fav{"name":"Nightly"}', 'the favourite is named in the item');
+  ok(by(s, 'as:fav').hint === 'F10' && !by(s, 'as:fav').disabled, 'the favourite item shows F10');
+  eq(by(s, 'as:file').act, { do: 'open', id: 'F100', props: { dlg: 'file' } }, 'from file opens F100');
+  eq(by(s, 'as:proj').act, { do: 'open', id: 'F100', props: { dlg: 'project' } }, 'from project opens F100');
+  eq(by(s, 'as:new').act, { do: 'script', what: 'new' }, 'New script asks the shell to open an empty script');
+  eq(by(s, 'f:F71').label, 'ws.s5.m_editor', 'the editor entry is relabelled Open Script editor');
+  const none = sc({ script: { n: 0, fav: null, pick: false } });
+  ok(by(none, 'as:fav').disabled && by(none, 'as:fav').reason === 'ws.s5.n_fav_off' && by(none, 'as:fav').note === by(none, 'as:fav').reason, 'no favourite: off with the reason under it');
+  ok(by(none, 'as:proj').disabled && by(none, 'as:proj').reason === 'ws.s5.n_proj_off', 'empty library: from project is off');
+  ok(by(none, 'as:file').disabled && by(none, 'as:file').reason === 'ws.s5.n_file_off', 'no file picker: from file is off');
+  const lo = sc({ role: 'viewer', script: { n: 1, fav: { id: 'u1', name: 'N', needs: 'planner', canRun: false }, pick: true } });
+  ok(by(lo, 'as:new').disabled && by(lo, 'as:new').reason === 'ws.s5.n_new_off', 'a viewer cannot make a new script');
+  ok(by(lo, 'as:fav').disabled && by(lo, 'as:fav').reason === 'ws.s5.n_fav_role{"r":"planner"}', 'a favourite above the role is off, naming the role');
+  ok(!by(lo, 'as:proj').disabled, 'a viewer can still open the library to read-only scripts');
+  ok(buildMenuBar({ ...base, script: undefined }).find(g => g.id === 'action').items.some(i => i.key === 'as:script'), 'a context without script state still builds the menu');
+});
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

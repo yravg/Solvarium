@@ -39,6 +39,26 @@ function cmdOf(t, c, hint) {
   return { key: 'calc:' + c, label: t('ws.bar.m_' + c), hint, act: { do: 'calc', cmd: c } };
 }
 
+// Action > Script (board S-05): New script, Execute from file / from project (F100), Run favourite, Open Script editor (F71). An item that cannot be used says why under its label (`note`).
+function scriptMenu(m, ctx) {
+  const t = ctx.t, s5 = (k, v) => t('ws.s5.' + k, v), sc = ctx.script || { n: 0, fav: null, pick: true }, viewer = !canEdit(ctx.role), sep = m.sep, fav = sc.fav;
+  const it = (key, label, note, act) => ({ key, label, note, act });
+  const off = (x, why) => ({ ...x, disabled: true, reason: why, note: why });
+  const dlg = (key, label, note, d) => it(key, label, note, { do: 'open', id: 'F100', props: { dlg: d } });
+  const favIt = !fav ? off(it('as:fav', s5('m_fav0'), '', { do: 'script', what: 'fav' }), s5('n_fav_off'))
+    : !fav.canRun ? off(it('as:fav', s5('m_fav', { name: fav.name }), '', { do: 'script', what: 'fav' }), s5('n_fav_role', { r: fav.needs }))
+      : { ...it('as:fav', s5('m_fav', { name: fav.name }), s5('n_fav'), { do: 'script', what: 'fav' }), hint: 'F10' };
+  return {
+    key: 'as:script', label: s5('m_script'), act: { do: 'submenu' }, sub: [
+      viewer ? off(it('as:new', s5('m_new'), '', { do: 'script', what: 'new' }), s5('n_new_off')) : it('as:new', s5('m_new'), s5('n_new'), { do: 'script', what: 'new' }),
+      sep(sc.pick ? dlg('as:file', s5('m_file'), s5('n_file'), 'file') : off(dlg('as:file', s5('m_file'), '', 'file'), s5('n_file_off'))),
+      sc.n ? dlg('as:proj', s5('m_proj'), s5('n_proj'), 'project') : off(dlg('as:proj', s5('m_proj'), '', 'project'), s5('n_proj_off')),
+      sep(favIt),
+      { ...m.feature('F71', 'F71'), label: s5('m_editor') },
+    ],
+  };
+}
+
 // Risk menu (board S-04): Three scenarios / Monte Carlo / Risk impact submenus. A write item is off for a viewer; an item that has nothing to work on says so under its label (`note`).
 function riskMenu(m, ctx) {
   const t = ctx.t, s4 = (k, v) => t('ws.s4.' + k, v), r = ctx.risk || {}, viewer = !canEdit(ctx.role), sep = m.sep;
@@ -96,6 +116,7 @@ export function buildMenuBar(ctx) {
       { key: 'undo', label: t('ws.bar.undo'), hint: 'Ctrl+Z', act: { do: 'undo' }, ...m.undo() },
       { key: 'redo', label: t('ws.bar.redo'), hint: 'Ctrl+Y', act: { do: 'redo' }, ...m.redo() },
       sep(m.feature('F26')), m.feature('F09'), m.feature('F01'), m.feature('F15'), m.feature('F21'), m.feature('F49'), m.feature('F31'),
+      sep(scriptMenu(m, ctx)),
     ],
     filter: [m.feature('F24'), m.feature('F20'), { key: 'clear', label: t('ws.bar.clear_filter'), act: { do: 'clear-filter' } }],
     // Spider's Calculation menu: each algorithm has its options, then the command that runs it.
