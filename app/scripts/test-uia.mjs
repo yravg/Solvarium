@@ -1,6 +1,7 @@
 // Settings / i18n / a11y boards A-01 .. A-05 (mock solvarium-ui-mock-settings-i18n-a11y): the pure logic behind each.
 //   A-01  default contrast to AA, the IDE colour themes (every one AA on what it really applies), the contrast choice
 //   A-02  screen-reader names, ARIA indexes and cursor keys of the F09 grid
+//   A-03  Review translations in F50: placeholders, decisions, batch accept, sign-off, export
 // Usage: node scripts/test-uia.mjs   (npm run test:uia)
 import fs from 'node:fs';
 import '../src/i18n/ws/register.js';
@@ -9,6 +10,9 @@ import * as TH from '../src/workspace/logic/themes.js';
 import { appearanceCss, contrastCss } from '../src/workspace/logic/appearance.js';
 import uia from '../src/i18n/ws/uia.js';
 import * as GA from '../src/workspace/logic/gridA11y.js';
+import * as TR from '../src/workspace/logic/transReview.js';
+import * as L from '../src/workspace/logic/locale.js';
+import * as I from '../src/i18n/index.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + m); c ? passes++ : fails++; };
@@ -132,6 +136,97 @@ await t('A-02 F09Window wiring: grid roles, indexes, names, roving tabindex, the
   const keys = [...src.matchAll(/ws\.uia\.(a2_[a-z0-9_]+)/g)].map(m => m[1]), used = new Set([...keys, ...[...src.matchAll(/U\('(a2_[a-z0-9_]+)'/g)].map(m => m[1])]);
   for (const k of ['a2_unit_wd', 'a2_unit_d', 'a2_unit_h', 'a2_row_of', 'a2_col_of', 'a2_sorted_asc', 'a2_sorted_desc', 'a2_editable', 'a2_calculated', 'a2_readonly', 'a2_critical', 'a2_empty_value']) used.add(k);
   eq([...used].filter(k => !uia.en['ws.uia.' + k] || !uia.id['ws.uia.' + k]), [], 'every a2 string exists in en and id (' + used.size + ')');
+});
+
+// ---------------------------------------------------------------- A-03
+await t('A-03 review translations: placeholders, decisions, sign-off, export', async () => {
+  eq(TR.slots('{done} / {total} keys {done}'), ['{done}', '{total}'], 'slots: the {name} parts, unique and sorted');
+  ok(TR.checkText('Save {n} rows', 'Guardar {n} filas').ok, 'matching slots pass');
+  eq(TR.checkText('{done} / {total} keys', '{hecho} / {total} claves').missing, ['{done}'], 'a missing slot is named');
+  eq(TR.checkText('{done} / {total} keys', '{hecho} / {total} claves').extra, ['{hecho}'], 'an extra slot is named');
+  ok(!TR.checkText('Close', '   ').ok && TR.checkText('Close', '   ').empty, 'an empty text fails');
+  ok(TR.checkText('Resource constrained options', 'Opciones de planificacion con restriccion de recursos').long, 'over 130 % of the English length warns');
+  ok(!TR.checkText('Tile', 'Mosaico en cascada').long, 'a short source (under 12 characters) never warns on length');
+  ok(TR.checkText('Resource constrained options', 'Opciones de planificacion con restriccion de recursos').ok, 'the length warning does not block Accept');
+  eq(TR.reviewLocales().map(l => l.code), ['zh-CN', 'ja', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'ru', 'ur'], 'the ten draft locales, not en and id');
+
+  // the shipped draft tables
+  await Promise.all(TR.reviewLocales().map(l => I.loadTable(l.code)));
+  const first = TR.reviewRows('es', I.TABLES, {});
+  ok(first.length > 200 && first.every(r => r.key.startsWith('ws.') && r.src !== ''), 'es: ' + first.length + ' ws.* keys, each with its English source');
+  ok(TR.reviewLocales().every(l => TR.reviewRows(l.code, I.TABLES, {}).length === first.length), 'every draft locale has the same ' + first.length + ' keys');
+  ok(first.every(r => r.state === 'draft') && TR.tally(first).draft === first.length, 'no decision: every string is Draft');
+  eq(TR.reviewRows('xx', I.TABLES, {}), null, 'a locale whose table is not loaded has no rows');
+
+  // synthetic locale
+  const tb = { en: { 'ws.a.x': 'Save {n} rows', 'ws.a.y': 'Close', 'ws.b.z': 'A very long English text here', 'ws.b.w': 'Right {n}', 'shell.q': 'Q' }, xx: { 'ws.a.x': 'Guardar {n} filas', 'ws.a.y': 'Cerrar', 'ws.b.z': 'Texto', 'ws.b.w': 'Wrong {k}', 'shell.q': 'Q' } };
+  const rows = (d) => TR.reviewRows('xx', tb, d);
+  eq(rows({}).map(r => r.key), ['ws.a.x', 'ws.a.y', 'ws.b.w', 'ws.b.z'], 'only ws.* keys, sorted; shell.* is out of scope');
+  const bad = rows({}).find(r => r.key === 'ws.b.w');
+  ok(!bad.check.ok, 'a machine text with the wrong slot is an error row');
+  const d0 = {};
+  eq(TR.decide(d0, bad, 'accept'), d0, 'Accept is refused while the placeholder is wrong');
+  eq(TR.decide(d0, bad, 'edit', 'Mal {k}'), d0, 'an edit that keeps the wrong slot is refused');
+  eq(TR.decide(d0, bad, 'edit', 'Bien {n}')['ws.b.w'], { s: 'edited', text: 'Bien {n}', was: 'Wrong {k}' }, 'a valid edit is stored with the machine text it replaced');
+  const d1 = TR.decide(d0, rows({}).find(r => r.key === 'ws.a.y'), 'accept');
+  eq(d1, { 'ws.a.y': { s: 'accepted' } }, 'Accept stores accepted');
+  eq(TR.decide(d1, rows(d1).find(r => r.key === 'ws.a.y'), 'edit', 'Cerrar')['ws.a.y'], { s: 'accepted' }, 'an edit back to the machine text is an acceptance');
+  eq(TR.decide(d1, rows(d1).find(r => r.key === 'ws.a.y'), 'undo'), {}, 'Undo removes the decision');
+  eq(TR.decide(d0, rows({})[0], 'flag', ' too long ')['ws.a.x'], { s: 'flagged', note: 'too long' }, 'Flag keeps a trimmed note');
+  eq(d0, {}, 'decide never changes the decisions it was given');
+
+  // batch
+  const b = TR.acceptMany({}, rows({}));
+  eq([b.accepted, b.skipped], [3, 1], 'Accept selected: 3 accepted, the placeholder error skipped');
+  ok(rows(b.decisions).find(r => r.key === 'ws.b.w').state === 'draft', 'the skipped string is still Draft');
+
+  // tally, filters, sign-off
+  const d2 = { 'ws.a.x': { s: 'accepted' }, 'ws.a.y': { s: 'edited', text: 'Cierra', was: 'Cerrar' }, 'ws.b.z': { s: 'flagged', note: 'n' } };
+  const r2 = rows(d2), n2 = TR.tally(r2);
+  eq([n2.accepted, n2.edited, n2.draft, n2.flagged, n2.total, n2.done, n2.left], [1, 1, 1, 1, 4, 2, 2], 'tally counts accepted / edited / draft / flagged');
+  eq(r2.find(r => r.key === 'ws.a.y').text, 'Cierra', 'an edited row shows the edit');
+  eq(TR.filterRows(r2, { view: 'open' }).map(r => r.state), ['draft', 'flagged'], 'Draft and flagged view');
+  eq(TR.filterRows(r2, { view: 'edited' }).map(r => r.key), ['ws.a.y'], 'Edited view');
+  eq(TR.filterRows(r2, { view: 'all' }).length, 4, 'All view');
+  eq(TR.filterRows(r2, { view: 'all', group: 'ws.b' }).map(r => r.key), ['ws.b.w', 'ws.b.z'], 'group filter');
+  eq(TR.filterRows(r2, { view: 'all', q: 'CIERRA' }).map(r => r.key), ['ws.a.y'], 'search is case-free and reads the edited text');
+  eq(TR.groupsOf(r2), ['ws.a', 'ws.b'], 'groups');
+  const so = TR.signOff(r2);
+  ok(!so.ok && so.left === 2 && so.draft === 1 && so.flagged === 1, 'sign-off refused with 1 Draft and 1 Flagged left');
+  const full = { 'ws.a.x': { s: 'accepted' }, 'ws.a.y': { s: 'accepted' }, 'ws.b.z': { s: 'accepted' }, 'ws.b.w': { s: 'edited', text: 'Bien {n}', was: 'Wrong {k}' } };
+  ok(TR.signOff(rows(full)).ok, 'sign-off allowed when none is Draft or Flagged (edited counts as reviewed)');
+  ok(!TR.signOff([]).ok, 'an empty locale cannot be signed off');
+  eq(TR.signedCodes(tb, { xx: full }, ['xx']), ['xx'], 'a locale marked reviewed stays reviewed while the review is complete');
+  const undone = { ...full }; delete undone['ws.a.y'];
+  eq(TR.signedCodes(tb, { xx: undone }, ['xx']), [], 'an undo after the mark reopens the review');
+  eq(TR.signedCodes(tb, {}, ['yy']), [], 'a locale without a table is not signed');
+
+  // export
+  const ex = TR.exportDecisions('xx', rows(d2), false);
+  eq([ex.format, ex.version, ex.locale, ex.scope, ex.reviewed], ['schedmate-translation-review', 1, 'xx', 'ws.*', false], 'export header');
+  eq(ex.decisions, { 'ws.a.x': { status: 'accepted' }, 'ws.a.y': { status: 'edited', text: 'Cierra', was: 'Cerrar' }, 'ws.b.z': { status: 'flagged', note: 'n' } }, 'export holds only the decided keys, edits with their text');
+  eq(ex.counts, { accepted: 1, edited: 1, draft: 1, flagged: 1, total: 4 }, 'export counts');
+  eq(JSON.parse(JSON.stringify(ex)), ex, 'export survives JSON');
+  eq(TR.exportDecisions('xx', rows(full), true).reviewed, true, 'the reviewed flag is exported');
+
+  // Languages tab chip
+  const base = L.coverageRows(I.TABLES);
+  ok(base.find(r => r.code === 'es').reviewed === false && base.find(r => r.code === 'id').reviewed, 'the constant: id reviewed, es a draft');
+  const cs = L.coverageRows(I.TABLES, ['es']);
+  ok(cs.find(r => r.code === 'es').reviewed && !cs.find(r => r.code === 'fr').reviewed && cs.find(r => r.code === 'en').reviewed, 'a signed-off locale reads reviewed in the Languages tab, the others do not change');
+  ok(I.REVIEWED.join() === 'en,id', 'the shipped REVIEWED constant is not touched');
+});
+
+await t('A-03 the tab is wired and its strings exist in en and id', () => {
+  const win = read('../src/workspace/windows/F50Window.jsx'), rev = read('../src/workspace/windows/F50Review.jsx');
+  for (const [re, m] of [[/<Tabs tabs=/, 'F50 has tabs'], [/F50Review/, 'the review tab is mounted'], [/usePref\(api, 'F50', 'review'/, 'decisions are a per-user pref'], [/signedCodes\(TABLES, review, signed\)/, 'the Languages chip follows the sign-off']]) ok(re.test(win), m);
+  for (const [re, m] of [[/aria-live="polite"/, 'the batch result is a live region'], [/aria-describedby="f50r-reason"/, 'the Mark button names its reason'], [/dir=\{dir\}/, 'the translation cell carries the locale direction'], [/ws\.bar\.viewer_ro/, 'the viewer reason is the existing string'], [/disabled=\{ro/, 'the viewer cannot decide']]) ok(re.test(rev), m);
+  const used = new Set([...rev.matchAll(/ws\.uia\.(a3_[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_')));
+  for (const s of ['draft', 'accepted', 'edited', 'flagged', 'error']) used.add('a3_st_' + s);
+  used.add('a3_tab_lang'); used.add('a3_tab'); used.add('a3_new');
+  eq([...used].filter(k => !uia.en['ws.uia.' + k] || !uia.id['ws.uia.' + k]), [], 'every a3 string used exists in en and id (' + used.size + ')');
+  const a3 = Object.keys(uia.en).filter(k => k.startsWith('ws.uia.a3_'));
+  eq(a3.filter(k => TR.slots(uia.en[k]).join() !== TR.slots(uia.id[k]).join()), [], 'en and id carry the same {slots} (' + a3.length + ' strings)');
 });
 
 console.log('\n' + passes + ' passed, ' + fails + ' failed');

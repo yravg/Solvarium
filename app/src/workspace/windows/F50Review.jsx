@@ -1,0 +1,124 @@
+// A-03 F50 "Review translations" tab: a human reviews the machine-drafted ws.* strings of one draft locale at a time (accept, edit, flag, accept the selection),
+// sees the placeholder check per string, exports the decisions as JSON and marks the locale reviewed once no Draft or Flagged string is left.
+// Rules: logic/transReview.js. State (decisions per locale, locales marked reviewed) is kept by F50Window in the F50 per-user pref.
+import React from 'react';
+import { TABLES, LOADERS, loadTable } from '../../i18n/index.js';
+import * as R from '../logic/transReview.js';
+import { Chip, Btn, Sel, saveText } from './c12kit.jsx';
+
+const PAGE = 120;
+const KIND = { draft: 'warn', accepted: 'good', edited: 'good', flagged: 'bad' };
+
+export default function F50Review({ api, ro, review, setReview, signed, setSigned }) {
+  const t = api.t;
+  const list = React.useMemo(() => R.reviewLocales(), []);
+  const [code, setCode] = React.useState(list[0] && list[0].code);
+  const [view, setView] = React.useState('open'), [group, setGroup] = React.useState(''), [q, setQ] = React.useState('');
+  const [sel, setSel] = React.useState({}), [edit, setEdit] = React.useState(null), [limit, setLimit] = React.useState(PAGE), [msg, setMsg] = React.useState('');
+  const [, bump] = React.useState(0);
+  React.useEffect(() => { let on = true; Object.keys(LOADERS).forEach(c => loadTable(c).then(() => on && bump(n => n + 1))); return () => { on = false; }; }, []);
+  const loc = list.find(l => l.code === code) || list[0];
+  const decisions = (review && review[code]) || {};
+  const rows = R.reviewRows(code, TABLES, decisions);
+  const n = rows ? R.tally(rows) : null, so = rows ? R.signOff(rows) : null, isSigned = !!rows && so.ok && (signed || []).includes(code);
+  const shown = rows ? R.filterRows(rows, { view, group, q }) : [];
+  const setDec = (next) => setReview(cur => ({ ...(cur || {}), [code]: next }));
+  const act = (row, op, arg) => { setDec(R.decide(decisions, row, op, arg)); setEdit(null); setMsg(''); };
+  const pickLocale = (c) => { setCode(c); setSel({}); setEdit(null); setGroup(''); setLimit(PAGE); setMsg(''); };
+  const setFilter = (f) => (v) => { f(v); setLimit(PAGE); setSel({}); };
+  const chosen = shown.filter(r => sel[r.key]);
+  const batch = () => { const r = R.acceptMany(decisions, chosen); setDec(r.decisions); setSel({}); setMsg(t('ws.uia.a3_accepted_n', { n: r.accepted, s: r.skipped })); };
+  const toggleSigned = () => setSigned(cur => { const c = cur || []; return c.includes(code) ? c.filter(x => x !== code) : [...c, code]; });
+  const why = ro ? t('ws.bar.viewer_ro') : null;
+  const errText = (r) => [...r.check.missing.map(s => t('ws.uia.a3_ph_missing', { slot: s })), ...r.check.extra.map(s => t('ws.uia.a3_ph_extra', { slot: s })), ...(r.check.empty ? [t('ws.uia.a3_empty_text')] : [])].join(' ');
+  const dir = loc && loc.rtl ? 'rtl' : 'ltr';
+
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(190px, 230px) 1fr', gap: 12, alignItems: 'start' }} data-testid="f50-review">
+      <div>
+        <div className="c4-note" id="f50r-locales">{t('ws.uia.a3_locales')}</div>
+        <div role="group" aria-labelledby="f50r-locales" style={{ display: 'grid', gap: 4, marginTop: 4 }}>
+          {list.map(l => {
+            const rr = R.reviewRows(l.code, TABLES, (review && review[l.code]) || {}), tt = rr ? R.tally(rr) : null, rev = !!rr && R.signOff(rr).ok && (signed || []).includes(l.code);
+            return (
+              <button key={l.code} type="button" className="c4-btn" aria-pressed={l.code === code} data-testid={'f50r-loc-' + l.code} onClick={() => pickLocale(l.code)}
+                style={{ textAlign: 'start', display: 'block', width: '100%', ...(l.code === code ? { borderColor: 'var(--accent)', fontWeight: 700 } : null) }}>
+                <b lang={l.code} dir={l.rtl ? 'rtl' : 'ltr'}>{l.name}</b> <Chip kind={rev ? 'good' : 'warn'}>{rev ? t('ws.c12.f50_reviewed') : t('ws.c12.f50_draft')}</Chip>
+                <div className="c4-muted c4-mono" data-testid={'f50r-prog-' + l.code}>{tt ? t('ws.uia.a3_progress', { code: l.code, done: tt.done, total: tt.total }) : l.code + ' · ' + t('ws.c12.f50_loading')}</div>
+              </button>
+            );
+          })}
+        </div>
+        <div className="c4-note" style={{ marginTop: 8 }}>{t('ws.uia.a3_source_note')}</div>
+      </div>
+
+      <div style={{ minWidth: 0 }}>
+        {!rows ? <div className="c4-note" data-testid="f50r-loading">{t('ws.c12.f50_loading')}</div> : <>
+          <div className="c4-row" style={{ flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <label className="c4-note">{t('ws.uia.a3_show')} <Sel testid="f50r-view" value={view} onChange={setFilter(setView)} options={[
+              { v: 'open', label: t('ws.uia.a3_v_open', { n: n.left }) }, { v: 'all', label: t('ws.uia.a3_v_all', { n: n.total }) }, { v: 'edited', label: t('ws.uia.a3_v_edited', { n: n.edited }) }]} /></label>
+            <label className="c4-note">{t('ws.uia.a3_group')} <Sel testid="f50r-group" value={group} onChange={setFilter(setGroup)} options={[{ v: '', label: t('ws.uia.a3_all_groups') }, ...R.groupsOf(rows).map(g => ({ v: g, label: g }))]} /></label>
+            <label className="c4-note">{t('ws.uia.a3_search')} <input type="search" data-testid="f50r-q" value={q} placeholder={t('ws.uia.a3_search_ph')} onChange={e => setFilter(setQ)(e.target.value)} style={{ width: 150, fontSize: 12, padding: '3px 6px' }} /></label>
+            <span className="c4-grow" />
+            <Btn data-testid="f50r-accept-sel" disabled={ro || !chosen.length} title={why || undefined} onClick={batch}>{t('ws.uia.a3_accept_sel', { n: chosen.length })}</Btn>
+          </div>
+          <div role="status" aria-live="polite" className="c4-note" data-testid="f50r-msg" style={{ minHeight: 16 }}>{msg}</div>
+
+          {!shown.length ? <div className="c4-note" data-testid="f50r-empty" style={{ margin: '10px 0' }}>{!n.left && view === 'open' ? '✓ ' + t('ws.uia.a3_all_done', { name: loc.name, done: n.done, total: n.total }) : t('ws.uia.a3_none')}</div> : (
+            <table className="c4-tbl" data-testid="f50r-tbl">
+              <thead><tr>
+                <th style={{ width: 24 }}><input type="checkbox" aria-label={t('ws.uia.a3_pick_all')} data-testid="f50r-pick-all" disabled={ro} checked={shown.slice(0, limit).every(r => sel[r.key])}
+                  onChange={e => setSel(e.target.checked ? Object.fromEntries(shown.slice(0, limit).map(r => [r.key, true])) : {})} /></th>
+                <th>{t('ws.uia.a3_col_key')}</th><th>{t('ws.uia.a3_col_src')}</th><th lang={code} dir={dir}>{loc.name}</th><th>{t('ws.uia.a3_col_status')}</th><th>{t('ws.uia.a3_col_action')}</th></tr></thead>
+              <tbody>
+                {shown.slice(0, limit).map(r => {
+                  const bad = !r.check.ok, isEd = !!edit && edit.key === r.key, open = r.state === 'draft' || r.state === 'flagged';
+                  return (
+                    <tr key={r.key} data-testid={'f50r-row-' + r.key}>
+                      <td><input type="checkbox" aria-label={t('ws.uia.a3_pick') + ' ' + r.key} disabled={ro || r.state === 'accepted' || r.state === 'edited'} checked={!!sel[r.key]} onChange={e => setSel(s => ({ ...s, [r.key]: e.target.checked }))} /></td>
+                      <td className="c4-mono" style={{ fontSize: 11 }}>{r.key}</td>
+                      <td>{r.src}</td>
+                      <td lang={code} dir={dir}>
+                        {isEd && edit.mode === 'edit'
+                          ? <textarea data-testid="f50r-edit" aria-label={t('ws.uia.a3_edit') + ' ' + r.key} autoFocus rows={2} dir={dir} lang={code} value={edit.text} onChange={e => setEdit({ ...edit, text: e.target.value })} style={{ width: '100%', fontSize: 12.5 }} />
+                          : <>{r.text}{r.state === 'edited' ? <div className="c4-muted" dir="ltr">{t('ws.uia.a3_was', { was: r.dec.was })}</div> : null}{r.state === 'flagged' && r.dec.note ? <div className="c4-muted" dir="ltr">{'"' + r.dec.note + '"'}</div> : null}</>}
+                        {isEd && edit.mode === 'flag' ? <input type="text" data-testid="f50r-note" aria-label={t('ws.uia.a3_note_ph')} autoFocus placeholder={t('ws.uia.a3_note_ph')} value={edit.text} onChange={e => setEdit({ ...edit, text: e.target.value })} style={{ width: '100%', fontSize: 12 }} dir="ltr" /> : null}
+                        {isEd && edit.mode === 'edit' ? (() => { const c = R.checkText(r.src, edit.text); return !c.ok || c.long ? <div role="alert" className={c.ok ? 'c4-muted' : ''} style={c.ok ? null : { color: 'var(--bad, #b3261e)' }} data-testid="f50r-edit-msg" dir="ltr">{c.ok ? t('ws.uia.a3_long') : errText({ check: c })}</div> : null; })() : null}
+                        {!isEd && bad && open ? <div role="alert" style={{ color: 'var(--bad, #b3261e)' }} dir="ltr" data-testid={'f50r-err-' + r.key}>{errText(r)}</div> : null}
+                        {!isEd && !bad && r.check.long ? <div className="c4-muted" dir="ltr">{t('ws.uia.a3_long')}</div> : null}
+                      </td>
+                      <td><Chip kind={bad && r.state === 'draft' ? 'bad' : KIND[r.state]} testid={'f50r-st-' + r.key}>{bad && r.state === 'draft' ? t('ws.uia.a3_st_error') : t('ws.uia.a3_st_' + r.state)}</Chip></td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        {isEd ? <>
+                          <Btn data-testid="f50r-save" disabled={edit.mode === 'edit' && !R.checkText(r.src, edit.text).ok} onClick={() => act(r, edit.mode, edit.text)}>{t('ws.uia.a3_save')}</Btn>
+                          <Btn kind="link" data-testid="f50r-cancel" onClick={() => setEdit(null)}>{t('ws.uia.a3_cancel')}</Btn></> : <>
+                          {open ? <Btn data-testid={'f50r-accept-' + r.key} disabled={ro || bad} title={ro ? why : bad ? t('ws.uia.a3_ph_fix') : undefined} onClick={() => act(r, 'accept')}>{t('ws.uia.a3_accept')}</Btn> : null}
+                          <Btn kind="link" data-testid={'f50r-edit-' + r.key} disabled={ro} title={ro ? why : undefined} onClick={() => setEdit({ key: r.key, mode: 'edit', text: r.text })}>{t('ws.uia.a3_edit')}</Btn>
+                          {r.state === 'draft' ? <Btn kind="link" data-testid={'f50r-flag-' + r.key} disabled={ro} title={ro ? why : undefined} onClick={() => setEdit({ key: r.key, mode: 'flag', text: '' })}>{t('ws.uia.a3_flag')}</Btn> : null}
+                          {r.state !== 'draft' ? <Btn kind="link" data-testid={'f50r-undo-' + r.key} disabled={ro} title={ro ? why : undefined} onClick={() => act(r, 'undo')}>{t('ws.uia.a3_undo')}</Btn> : null}
+                        </>}
+                        {bad && !isEd && !ro && open ? <div className="c4-muted">{t('ws.uia.a3_ph_fix')}</div> : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+          {shown.length > limit ? <div className="c4-row" style={{ marginTop: 6 }}><span className="c4-note" data-testid="f50r-showing">{t('ws.uia.a3_showing', { n: limit, m: shown.length })}</span><Btn data-testid="f50r-more" onClick={() => setLimit(x => x + PAGE)}>{t('ws.uia.a3_more')}</Btn></div> : null}
+
+          <div className="c4-row" style={{ marginTop: 10, gap: 10, flexWrap: 'wrap', alignItems: 'center' }} data-testid="f50r-tally">
+            {['accepted', 'edited', 'draft', 'flagged'].map(s => <span key={s} className="c4-note">{t('ws.uia.a3_st_' + s)} <b data-testid={'f50r-n-' + s}>{n[s]}</b></span>)}
+            <span className="c4-grow" />
+            <Btn data-testid="f50r-export" onClick={() => saveText(api, 'translation-review-' + code + '.json', JSON.stringify(R.exportDecisions(code, rows, isSigned), null, 2), 'application/json')}>{t('ws.uia.a3_export')}</Btn>
+            <Btn data-testid="f50r-mark" disabled={ro || (!isSigned && !so.ok)} onClick={toggleSigned} aria-describedby="f50r-reason">{isSigned ? t('ws.uia.a3_reopen', { name: loc.name }) : t('ws.uia.a3_mark', { name: loc.name })}</Btn>
+          </div>
+          <div id="f50r-reason" className="c4-note" data-testid="f50r-reason" style={{ marginTop: 4 }}>
+            {ro ? t('ws.bar.viewer_ro') : isSigned ? t('ws.uia.a3_signed') : so.ok ? '✓ ' + t('ws.uia.a3_all_done', { name: loc.name, done: n.done, total: n.total }) : t('ws.uia.a3_cant', { n: so.left, d: so.draft, f: so.flagged })}
+          </div>
+          <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.uia.a3_merge_note')}</div>
+        </>}
+      </div>
+    </div>
+  );
+}
