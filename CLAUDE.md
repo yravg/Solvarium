@@ -81,6 +81,15 @@ From `app/`:
   (`resolveGenerativeIntent`; the 37 core cases untouched), scenario + comparison table from chat (fake app and headless harness), the model
   path (`generativeFromModel` validated by `applyIntent`), `workspace/logic/generate.js` `generateStrategies` (Pareto front finish vs cost,
   deterministic for a seed, budget, exclusion and time windows respected, off the page from 2,000 activities). Must stay green.
+- Spider parity run suites (waves 1-3 and round 2; all in `npm test` through `ci-suites.mjs` FAST and in `test.yml`; `npm run <name>`, or `node scripts/<file>.mjs` from `app/`):
+  CPM and options `test:sch002` (F19 direction, target, ASAP / ALAP), `test:sch003` (NLT, negative float), `test:sch005-013-007` (without floats, delay reason, report), `test:adjust-mostlikely`;
+  levelling `test:spider-varload`, `test:hammock-min`, `test:teams-level`, `test:spider-interrupt`, `test:satellite`, `test:rcs-relprio`; cost and finance `test:npv-irr`, `test:funding-cashflow`, `test:cost-tables`, `test:res-periods`, `test:finmile`;
+  tables, portfolio, UI `test:compare-objects`, `test:portfolio-shared`, `test:portfolio-activity`, `test:table-generic`, `test:parity-structs`, `test:parity-structs-props`, `test:lob-balance`, `test:gantt-lowerpanes`, `test:window-commands`;
+  scripts, reports, risk, export `test:script-cmds`, `test:rpt-parity`, `test:risk-parity`, `test:p2-scenarios`, `test:export-raster`; Spider app `test:spider-noleak` (no growth across edits), `test:spider-progress`;
+  probe packs (synthetic or `AIRL_SPIDER_DIR`, skip without) `test:probe-realexp`, `-cpmA`, `-cpmB`, `-rscB`, `-mode`, `-matcost`, `-v26`.
+- Wall-clock and environment gates, CI only (`NOT_IN_CI` / own jobs, not in `npm test`): `test:nfr-gates` (golden hashes, TZ and locale, budgets, 5,000-activity Spider echo; `NFR_SLACK=3` on shared runners, `NFR_BUDGETS=off` to skip timing),
+  `test:nfr-capacity` (100,000 activities, 10,000 resources, 1,000 user fields, 100 structures), `test:determinism-x` (6-cell OS x Node matrix in the `determinism` job), `test:nfr-journal`, `test:cpm-incremental`, `test:perf-subrows`, `node scripts/probe-parity.mjs`.
+  `test:spider-app` can crash with 0xC0000005 on Node 24 / Windows under heavy parallel load (worker create / terminate churn); the stand-in pool `spider-drag-lib.mjs` leases threads, re-run if it still dies, and its 200 ms gap check is load-sensitive.
 - Every other suite must stay green too: `test:timeline`, `test:xer`,
   `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`,
   `test:shell` (predecessor parser, P6 dates, KPI next step), the API server suites `test:server`, `test:server-db`,
