@@ -112,6 +112,37 @@ try {
   r = await call('DELETE', '/api/web-viewer/bridge');
   ok(r.status === 200 && r.j.sites.length === 0 && (await call('GET', '/view/bridge')).status === 404, 'Delete takes the site down');
 
+  console.log('Part G: hardening (SEC-04 .. SEC-10)');
+  r = await call('PUT', '/api/web-viewer/hard', site());
+  ok(r.status === 200, 'a second site to harden');
+  for (const name of ['constructor', '__proto__', 'toString']) { r = await login(name, 'whatever-123', 'hard'); ok(r.status === 401, 'SEC-06: user name ' + name + ' gets 401, not 500'); }
+  for (let i = 0; i < 5; i++) await login('constructor', 'whatever-123', 'hard');
+  ok((await login('constructor', 'whatever-123', 'hard')).status === 429, 'SEC-06: failed sign-ins as an inherited property name are counted and locked');
+  r = await call('PUT', '/api/web-viewer/hard', { ...site(), rows: { ...site().rows, __proto__x: undefined }, users: [{ user: 'a.user', password: 'longenough1', managerId: 'toString', access: 'enter' }] });
+  ok(r.status === 400, 'SEC-06: a manager id that is only an inherited property name has no rows');
+  // SEC-10: types of the entry values
+  const ces = [[{ id: 'A', actStart: ['2024-01-01'] }, 'a date in an array'], [{ id: 'A', actFinish: { toString: () => '2024-01-01' } }, 'a date object'], [{ id: 'A', pct: true }, 'pct true'], [{ id: 'A', pct: [5] }, 'pct in an array']];
+  for (const [e, why] of ces) { const c = cleanEntries([e], new Set(['A'])); ok(c.entries.length === 0 && c.errors.length === 1, 'SEC-10: refused: ' + why); }
+  ok(cleanEntries([{ id: 'A', pct: '40', actStart: '2024-01-01' }], new Set(['A'])).entries[0].pct === 40, 'SEC-10: the page sends pct as a string: still taken');
+  // SEC-04: a flood of distinct user names from one address is throttled, and the table stays small
+  await call('PUT', '/api/web-viewer/flood', site());
+  let last = 0; for (let i = 0; i < 40; i++) last = (await login('flood' + i, 'whatever-123', 'flood')).status;
+  ok(last === 429, 'SEC-04: 40 sign-ins with distinct user names from one address end in 429');
+  // SEC-05: a changed password ends the old session; an unchanged user keeps it
+  const sk = cookieOf(await login('r.santos', PW1, 'hard')), ok2 = cookieOf(await login('o.other', PW3, 'hard'));
+  ok((await call('GET', '/view/hard/api/data', null, { cookie: sk })).status === 200, 'SEC-05: session works before the republish');
+  await call('PUT', '/api/web-viewer/hard', { ...site(), users: site().users.map(u => (u.user === 'r.santos' ? { ...u, password: 'rotated-pass-77' } : { ...u, password: '' })) });
+  ok((await call('GET', '/view/hard/api/data', null, { cookie: sk })).status === 401, 'SEC-05: the session of a user whose password changed is ended');
+  ok((await call('GET', '/view/hard/api/data', null, { cookie: ok2 })).status === 200, 'SEC-05: the session of an unchanged user stays');
+  // SEC-07: a manager submission made while a slow publish runs is not lost
+  const many = Array.from({ length: 60 }, (_, i) => ({ user: 'extra' + i, password: 'extra-pass-' + i + 'xx', managerId: 'M2', name: 'E' + i, access: 'view' }));
+  const slow = call('PUT', '/api/web-viewer/hard', { ...site(), users: [...site().users.map(u => ({ ...u, password: '' })), ...many] });
+  await new Promise(r2 => setTimeout(r2, 300));
+  const sub = await call('POST', '/view/hard/api/entries', { round: 'R-01', entries: [{ id: 'RD-01', pct: 20 }], submit: true }, { cookie: ok2 });
+  const done = await slow;
+  ok(sub.status === 200 && done.status === 200 && (await call('GET', '/api/web-viewer/hard/returns')).j.returns.M2, 'SEC-07: the return made during a slow publish survives it');
+  await call('DELETE', '/api/web-viewer/hard'); await call('DELETE', '/api/web-viewer/flood');
+
   console.log('Part F: no leak, no innerHTML');
   const all = seen.join('\n');
   ok(![PW1, PW2, PW3].some(p => all.includes(p)), 'no answer of this run held a password (' + seen.length + ' answers)');
