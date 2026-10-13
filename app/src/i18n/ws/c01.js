@@ -358,6 +358,25 @@ const S = {
   'ws.f09.remove_row': ['Remove {name}', 'Hapus {name}'], 'ws.f09.sets_select_first': ['Disabled: select one set first.', 'Nonaktif: pilih satu set dulu.'], 'ws.f09.sets_no_materials': ['Disabled: this project has no materials.', 'Nonaktif: proyek ini belum punya material.'],
   'ws.f09.sets_empty': ['This project has no material sets', 'Proyek ini belum punya set material'], 'ws.f09.sets_empty_sub': ['{p} has {n} materials and 0 sets.', '{p} punya {n} material dan 0 set.'],
   'ws.f09.add_set': ['Add set', 'Tambah set'], 'ws.f09.set_added': ['Set {code} added.', 'Set {code} ditambahkan.'], 'ws.f09.contents_set': ['Contents of {code} changed.', 'Isi {code} diubah.'],
+  // T-01 view catalogue pane
+  'ws.f09.cat_label': ['Table views', 'Tampilan tabel'], 'ws.f09.grp_act': ['Activities & links', 'Aktivitas & tautan'], 'ws.f09.grp_res': ['Resources', 'Sumber daya'], 'ws.f09.grp_cal': ['Calendars', 'Kalender'],
+  'ws.f09.grp_cost': ['Costs & materials', 'Biaya & material'], 'ws.f09.grp_str': ['Structures', 'Struktur'], 'ws.f09.grp_risk': ['Risk & analysis', 'Risiko & analisis'], 'ws.f09.grp_admin': ['Admin', 'Admin'],
+  'ws.f09.view_teams': ['Teams', 'Tim'], 'ws.f09.view_interruptions': ['Work interruptions', 'Gangguan kerja'], 'ws.f09.view_markers': ['Markers', 'Penanda'], 'ws.f09.view_types': ['Types', 'Tipe'], 'ws.f09.view_piquets': ['Piquets', 'Piket'],
+  'ws.f09.view_skills': ['Skills', 'Keahlian'], 'ws.f09.view_crews': ['Crews', 'Regu'], 'ws.f09.view_resPeriods': ['Resource periods', 'Periode sumber daya'], 'ws.f09.view_resProduction': ['Resource production', 'Produksi sumber daya'],
+  'ws.f09.view_weeks': ['Working weeks', 'Pekan kerja'], 'ws.f09.view_excepts': ['Exceptions', 'Pengecualian'], 'ws.f09.view_costsPeriods': ['Cost periods', 'Periode biaya'], 'ws.f09.view_materialsCosts': ['Material costs', 'Biaya material'],
+  'ws.f09.view_activitiesCosts': ['Activity costs', 'Biaya aktivitas'], 'ws.f09.view_wbs': ['WBS', 'WBS'], 'ws.f09.view_obs': ['OBS', 'OBS'], 'ws.f09.view_rbs': ['RBS', 'RBS'], 'ws.f09.view_mbs': ['MBS', 'MBS'],
+  'ws.f09.view_risks': ['Risks', 'Risiko'], 'ws.f09.view_monteCarlo': ['Monte Carlo data', 'Data Monte Carlo'], 'ws.f09.view_statistic': ['Statistics', 'Statistik'], 'ws.f09.view_accessRights': ['Access rights', 'Hak akses'], 'ws.f09.view_archive': ['Archive', 'Arsip'],
+  'ws.f09.state_model': ['editable model', 'model dapat disunting'], 'ws.f09.state_raw': ['read-only, carried', 'hanya-baca, dibawa'], 'ws.f09.state_none': ['no engine data', 'tanpa data mesin'],
+  'ws.f09.chip_raw': ['read-only (raw)', 'hanya-baca (mentah)'], 'ws.f09.chip_none': ['no engine data', 'tanpa data mesin'],
+  'ws.f09.vnote_model': ['Spider table "{t}"', 'Tabel Spider "{t}"'], 'ws.f09.vnote_teams': ['one row per activity, Spider table "teams"', 'satu baris per aktivitas, tabel Spider "teams"'],
+  'ws.f09.vnote_raw': ['rows carried from the import, Spider table "{t}"', 'baris dibawa dari impor, tabel Spider "{t}"'], 'ws.f09.vnote_none': ['columns not documented, Spider table "{t}"', 'kolom belum terdokumentasi, tabel Spider "{t}"'],
+  'ws.f09.raw_note': ['Read-only view. Rows are carried for lossless re-export; the engine does not compute them. ', 'Tampilan hanya-baca. Baris dibawa agar ekspor ulang tanpa kehilangan; mesin tidak menghitungnya. '],
+  'ws.f09.apply_why': ['Apply is off: no editable model.', 'Terapkan nonaktif: tidak ada model yang dapat disunting.'],
+  'ws.f09.raw_ro': ['Read-only view. This table is carried from the import and written back as read.', 'Tampilan hanya-baca. Tabel ini dibawa dari impor dan ditulis kembali apa adanya.'],
+  'ws.f09.teams_ro': ['Teams edits only the team name. Change the rest in the Activities view.', 'Tim hanya menyunting nama tim. Ubah sisanya di tampilan Aktivitas.'],
+  'ws.f09.empty_t': ['{v} has no rows in this project', '{v} tidak punya baris di proyek ini'], 'ws.f09.empty_sub': ['Open a project that has rows here, or import one. Nothing to edit here.', 'Buka proyek yang punya baris di sini, atau impor satu. Tidak ada yang disunting di sini.'],
+  'ws.f09.empty_none': ['{v} has no engine data', '{v} tidak punya data mesin'], 'ws.f09.empty_none_sub': ['Its columns are not documented, so nothing is shown.', 'Kolomnya belum terdokumentasi, jadi tidak ada yang ditampilkan.'],
+  'ws.f09.pro_edition': ['Available in Pro edition', 'Tersedia di edisi Pro'], 'ws.f09.pro_only': ['This view is available in the Pro edition.', 'Tampilan ini tersedia di edisi Pro.'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }
