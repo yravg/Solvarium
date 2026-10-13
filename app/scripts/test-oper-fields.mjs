@@ -7,6 +7,14 @@ import * as TE from '../src/workspace/logic/tableEngine.js';
 import { propsOf, applyProps } from '../src/workspace/logic/activityProps.js';
 import * as AT from '../src/workspace/logic/activityTypes.js';
 import { evaCompute } from '../src/workspace/logic/eva.js';
+import { readFileSync } from 'node:fs';
+import * as SP from '../src/io/spider.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
+import { simulate } from '../src/analysis/risk/mc.js';
+import { isoOfDay } from '../src/util/dates.js';
+import { analyseProject } from '../src/workspace/logic/financeCommands.js';
+import { build, act, link } from './spider-synth.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -15,14 +23,10 @@ const day0 = Date.UTC(2024, 6, 15);
 // PRD 5.3, Activity (oper), the named fields. Covered = an F09 column with that alt. The rest carry the reason.
 const COVERED = ['Code', 'Name', 'ShortName', 'Calen', 'DPH', 'Prior', 'Alap', 'Split', 'VolPlan', 'Unit', 'MultSpend', 'StartDir', 'FinDir', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin',
   'FactStart', 'FactFin', 'Reserv', 'f_FreeReservH', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'f_PriorRelative', 'f_Adjusted', 'Formula', 'TargetStart', 'TargetFin',
-  'f_SwitchState', 'f_DoMC', 'f_TriggerProb', 'ACWP', 'BCWP', 'BCWS', 'CV', 'CPI', 'SPI', 'RiskCode', 'f_Canceled', 'f_IsSatellite', 'f_KeyVolume', 'f_Critical'];
+  'f_SwitchState', 'f_SwitchCondition', 'f_CritType', 'f_DRAGH', 'f_DRAGD', 'f_FlexStartH', 'f_FlexStartD', 'f_FlexFinH', 'f_FlexFinD', 'ReservSuperH', 'ReservSuperD', 'ProbTerm', 'f_CritIndex', 'f_DoMC', 'f_TriggerProb', 'ACWP', 'BCWP', 'BCWS', 'CV', 'CPI', 'SPI', 'RiskCode', 'f_Canceled', 'f_IsSatellite', 'f_KeyVolume', 'f_Critical'];
 const NOT_A_COLUMN = {
   Type: 'the activity type code is the "Activity code" column (key codes)',
-  f_CritType: 'Spider minute-CPM result, shown in the F01 Calculation tab (spiderCell); the table has no Spider analysis in its context',
-  f_DRAGH: 'Spider drag, F01 Calculation tab only', f_FlexStartH: 'Spider flexible dates, F01 Calculation tab only', ReservSuperH: 'Spider super reserve, F01 Calculation tab only',
   f_DelayReason: 'a leveller result (F19 delay report), not an attribute of the activity',
-  f_SwitchCondition: 'PRD names the field but not its meaning (the per-branch condition is the link field f_LinkCondition)',
-  ProbTerm: 'Monte Carlo result', f_CritIndex: 'Monte Carlo result', NPV: 'project-level, F73', IRR: 'project-level, F73', MIRR: 'project-level, F73',
 };
 const P0 = E.buildConstruction();
 const alts = new Set(TE.catalog('activities', P0, {}).map(f => f.alt));
@@ -68,4 +72,44 @@ ok(propsOf(k1, 'A4').keyVolume === true, 'F01 shows the key volume F04 set');
 const k2 = applyProps(P0, 'A5', { ...propsOf(P0, 'A5'), keyVolume: true });
 ok(k2.errors.length === 0 && k2.project.activities.find(a => a.id === 'A5').keyVol === true, 'F01 writes the flag F04 reads (a.keyVol)');
 eq(val(k2.project, 'f_KeyVolume', 'A5'), 'Yes', 'and the table shows it');
+// Spider analysis columns: S (milestone) -> A 16 h -> C 8 h -> E 8 h ; S -> B 8 h -> D 8 h -> E ; F 8 h alone (the project of test-agent-spider.mjs, hand-computed there):
+// A, C, E critical (TF 0, drag 8 h each), B and D float 8 h, F floats 24 h. Mon-Fri 8 h days, so hours / 8 = days.
+const spj = build({ acts: [act('S', 0), act('A', 16), act('B', 8), act('C', 8), act('D', 8), act('E', 8), act('F', 8)],
+  links: [link('S', 'A'), link('S', 'B'), link('A', 'C'), link('B', 'D'), link('C', 'E'), link('D', 'E')] });
+const PS = SP.spiderToProject(spj).project, an = spiderAnalysis(PS), dr = computeSpiderDrag(an.net, { calendar: 'activity' }), dm = new Map();
+an.net.tasks.forEach((t, i) => { if (dr.hours[i] != null) dm.set(t.code, { h: dr.hours[i], d: dr.days[i] }); });
+const cs = { E, cpm: E.solveCPM(PS), day0, unit: 'wd', sp: (id) => an.byCode.get(id), drag: (id) => dm.get(id) };
+const spv = (alt, id, c = cs) => val(PS, alt, id, c);
+eq(['A', 'C', 'E'].map(id => spv('f_DRAGH', id)), [8, 8, 8], 'drag of the critical chain, hours');
+eq(['A', 'C', 'E'].map(id => spv('f_DRAGD', id)), [1, 1, 1], 'drag in days');
+eq([spv('f_DRAGH', 'B'), spv('f_DRAGH', 'F')], [0, 0], 'a non-critical activity has no drag');
+eq([spv('f_DRAGH', 'A', { ...cs, drag: null }), spv('ReservSuperH', 'A', {})], [null, null], 'no Spider result in the context: blank, not 0');
+for (const id of ['A', 'B', 'F']) for (const alt of ['f_CritType', 'f_FlexStartH', 'f_FlexStartD', 'f_FlexFinH', 'f_FlexFinD', 'ReservSuperH', 'ReservSuperD']) {
+  const w = an.byCode.get(id).fields[alt]; eq(spv(alt, id), w == null || w === '' ? null : w, id + ' ' + alt + ' is the Spider analysis row value');
+}
+ok(spv('f_CritType', 'A') !== null || an.byCode.get('A').fields.f_CritType === '', 'critical type read from the row');
+eq(spv('f_SwitchCondition', 'A'), 'Yes', 'f_SwitchCondition defaults to Yes (Spider writes Yes on every row)');
+eq(val({ ...PS, spiderSource: { ...PS.spiderSource, activities: PS.spiderSource.activities.map(r => r.Code === 'B' ? { ...r, f_SwitchCondition: 'x > 1' } : r) } }, 'f_SwitchCondition', 'B', cs), 'x > 1', 'the source cell wins over the default');
+
+// Monte Carlo columns: a deterministic run (no uncertainty on A..F beyond the default three-point of 400 iterations) gives a criticality share and the tracked P80
+const mc = simulate(P0, { inputs: {} }, { iterations: 200, seed: 3 }), cm = { E, cpm, day0, unit: 'wd', risk: mc };
+const tk = mc.tracked[0], pa = P0.activities.find(a => a.id === tk), p80 = Array.from(mc.finish[0]).sort((a, b) => a - b)[Math.ceil(0.8 * mc.finish[0].length) - 1];
+const pct = (alt, id) => val(P0, alt, id, cm);
+eq(pct('ProbTerm', tk), isoOfDay(day0, pa.dur > 0 ? p80 - 1 : p80), 'ProbTerm of the tracked activity = its P80 finish (last working day)');
+eq(val(P0, 'ProbTerm', tk, ctx), '', 'ProbTerm is blank without a Monte Carlo result');
+eq(val(P0, 'f_CritIndex', tk, ctx), null, 'f_CritIndex is blank without a Monte Carlo result');
+ok(P0.activities.every(a => { const v = pct('f_CritIndex', a.id); return v === null || (v >= 0 && v <= 1); }), 'f_CritIndex is a share 0..1');
+eq(P0.activities.filter(a => a.id !== tk && !(a.id in mc.crit)).every(a => pct('ProbTerm', a.id) === ''), true, 'an untracked activity has no ProbTerm');
+
+// project view: NPV / IRR / MIRR / ProbTerm of the project, read-only, blank without a schedule
+const pv = TE.catalog('project', P0, ctx), prow = TE.rowsOf('project', P0, cm)[0];
+eq(['NPV', 'IRR', 'MIRR', 'ProbTerm'].every(a => pv.some(f => f.alt === a)), true, 'project view has NPV, IRR, MIRR, ProbTerm columns');
+eq(pv.every(f => !f.editable), true, 'project view is read-only');
+eq(TE.rowsOf('project', P0, {}).map(r => [r.npv, r.irr, r.mirr, r.probTerm]), [[null, null, null, '']], 'no schedule: blank');
+ok(prow.id === 'project' && TE.DEFAULT_COLS.project.every(k => pv.some(f => f.key === k)), 'one project row, default columns exist');
+const an0 = analyseProject(P0, cpm, isoOfDay(day0, 0)).result;
+eq([prow.npv, prow.irr, prow.mirr, prow.probTerm], [an0.npv, an0.irr, an0.mirr, pct('ProbTerm', tk)], 'project row = the F73 analysis and the P80 of the first tracked finish');
+// F09 must not run the drag synchronously in render (a CPM re-solve per activity): it reads the app's deferred spiderDragState, like the Gantt and F01
+const f09 = readFileSync(new URL('../src/workspace/windows/F09Window.jsx', import.meta.url), 'utf8');
+ok(!f09.includes('spiderDragNow') && f09.includes('spiderDragState'), 'F09 reads the deferred drag (spiderDragState), never the blocking spiderDragNow');
 console.log(n + ' checks passed');

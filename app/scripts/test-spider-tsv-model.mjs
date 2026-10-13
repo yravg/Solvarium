@@ -46,6 +46,14 @@ check(back.ok && JSON.stringify(X.F59.materials.map((m) => [m.code, m.unit, m.pr
 const sig = (F) => F.structures.map((s) => `${s.type}|${s.nodes.map((n) => `${n.code}>${n.parent}:${n.objs}`)}`).sort().join(';');
 check(back.ok && sig(X.F21) === sig(W.F21) && X.F21.structures.length === 3, 'read back: F21 OBS / RBS / MBS nodes and members equal');
 
+// calculated rows (COST03_per_hour shape): a rated resource on an assignment gives an oper_cost and an assign_cost row with blank inputs and no Plan / Total
+const sp2 = { ...build({ acts: [act('A', 16)], over: { resources: [{ Code: 'R', Name: 'Res', Number: '1', Calen: 'CAL' }], assigns: [{ OperCode: 'A', ResCode: 'R', Number: '1', Load: '100' }] } }),
+  costs: [row({ Code: 'C', Name: 'Wage', Cost: 1 })], resourcesCosts: [row({ ResCode: 'R', CostCode: 'C', Hour: 50 })] };
+const out2 = projectToTsv(spiderToProject(sp2).project, {});
+check(JSON.stringify(cells(out2, 'oper_cost')) === JSON.stringify([{ OperCode: 'A', CostCode: 'C', Hour: '', Fix: '' }]) && JSON.stringify(cells(out2, 'assign_cost')) === JSON.stringify([{ OperCode: 'A', ResCode: 'R', CostCode: 'C', Hour: '', Fix: '' }]), 'a rated assignment writes its calculated oper_cost / assign_cost rows (inputs blank, no Plan / Total)');
+const back2 = readTsvSet(out2.files.map((f) => ({ name: f.name, bytes: f.bytes })), { dateOrder: 'MDY' });
+check(back2.ok && (back2.project.ext.F32.entries || []).length === 0 && back2.project.ext.F17.res.R.costs[0].perHour === 50, 'read back: the calculated rows add no cost entry, the rate stays on the resource');
+
 console.log("— real probes: input cells equal Spider's own export —");
 const DIR = process.env.AIRL_SPRJ_DIR || 'E:/devReference/Spider Import/Grok files/Spider-Probes-Pack/Spider-Probes-Pack';
 if (!existsSync(DIR)) console.log(`SKIP  no probe pack at ${DIR}`);
@@ -61,7 +69,7 @@ else {
     const j = sprjToSpiderJSON(new Uint8Array(readFileSync(spr)), { name: spr }); if (j._decoder.status === 'ERROR') continue;
     const o = projectToTsv(spiderToProject(j).project, {}); probes++;
     for (const t of Object.keys(KEY)) {
-      const rawFile = join(DIR, 'exports', probe, run, 'raw', t + '.txt'), real = (existsSync(rawFile) ? readRaw(rawFile) : []).filter((r) => !/^(oper|assign)_/.test(t) || r.Fix || r.Hour), mine = cells(o, t); // Spider also lists the rows it calculated (a rate on the resource reaches every assignment): only a row with an input Fix / Hour is ours to write
+      const rawFile = join(DIR, 'exports', probe, run, 'raw', t + '.txt'), real = (existsSync(rawFile) ? readRaw(rawFile) : []).filter((r) => !/^(oper|assign)_mat$/.test(t) || r.Fix || r.Hour), mine = cells(o, t); // oper_cost / assign_cost: every row, the calculated ones too (a rate on the resource reaches every assignment, Plan / Total not written); the material tables: only a row with an input
       if (!real.length && !mine.length) continue; compared++;
       const k = (r) => KEY[t].map((c2) => r[c2] ?? '').join('|'), want = new Map(real.map((r) => [k(r), r]));
       if (mine.length !== real.length) bad.push(`${probe} ${t}: ${mine.length} rows, Spider ${real.length}`);
