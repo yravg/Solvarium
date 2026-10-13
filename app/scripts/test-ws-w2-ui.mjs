@@ -446,7 +446,7 @@ try {
   await pg.click(T('rb-menus-btn'));
   for (const g of await pg.locator(T('rb-menus-menu') + ' > [data-testid^="bar-"][role="menuitem"]').evaluateAll(b => b.map(x => x.dataset.testid.slice(4)))) {
     await pg.hover(T('bar-' + g)); await pg.waitForSelector(T('bar-menu-' + g));
-    for (const el of await pg.locator(T('bar-menu-' + g) + ' [data-testid^="bar-item-"]').all()) menuItems.push([(await el.locator('.l').innerText()).trim(), (await el.getAttribute('data-testid')).slice(9)]);
+    for (const el of await pg.locator(T('bar-menu-' + g) + ' [data-testid^="bar-item-"]').all()) menuItems.push([(await el.locator('.l').innerText()).split(/\n/)[0].trim(), (await el.getAttribute('data-testid')).slice(9)]);
   }
   await pg.keyboard.press('Escape'); await pg.keyboard.press('Escape');
   const rbReach = new Set(), screens = new Set(), clipped = [];
