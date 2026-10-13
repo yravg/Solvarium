@@ -56,7 +56,7 @@ export const STARTERS = Object.freeze([
 export const emptyStore = () => ({ v: 1, templates: [], current: null });
 export function normalizeStore(x) {
   const s = x && typeof x === 'object' ? x : {};
-  return { v: 1, templates: Array.isArray(s.templates) ? s.templates.filter(t => t && typeof t === 'object' && t.id && KINDS.includes(t.kind)) : [], current: s.current && typeof s.current === 'object' ? s.current : null };
+  return { v: 1, templates: Array.isArray(s.templates) ? s.templates.filter(t => t && typeof t === 'object' && t.id && KINDS.includes(t.kind)) : [], current: s.current && typeof s.current === 'object' ? s.current : null, ...(Array.isArray(s.stats) && s.stats.length ? { stats: s.stats } : {}) }; // stats: results statistics rows (logic/resultsStats.js, I-01)
 }
 
 export const listTemplates = (store, kind) => [...STARTERS.filter(t => t.kind === kind), ...normalizeStore(store).templates.filter(t => t.kind === kind)];

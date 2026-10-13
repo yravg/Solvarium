@@ -1,0 +1,52 @@
+// I-02 (MC-003) Data distribution: a section of the F66 Results tab. Quantity (finish / cost), bins, the cumulative line, percentile markers, a percentile table, Copy as table
+// and Export PNG. It re-bins the samples of the run on screen (logic/distribution.js); no new run.
+import React from 'react';
+import * as D from '../logic/distribution.js';
+import { summary } from '../logic/mcSetup.js';
+import { rasterizeSvg } from '../logic/exportRaster.js';
+import { download } from '../../analysis/forensics/xlsx.js';
+import { Chip, Btn, Sec, Check } from './c10kit.jsx';
+import { Select } from './imexKit.jsx';
+
+export default function F66Dist({ api, res, initial }) {
+  const t = api.t;
+  const [q, setQ] = React.useState(initial && initial.dist === 'cost' ? 'cost' : 'finish');
+  const [bins, setBins] = React.useState(24);
+  const [cum, setCum] = React.useState(true);
+  const [marks, setMarks] = React.useState(true);
+  const [msg, setMsg] = React.useState('');
+  React.useEffect(() => { if (initial && initial.dist) setQ(initial.dist === 'cost' ? 'cost' : 'finish'); }, [initial]);
+  const quantities = D.QUANTITIES.map(v => ({ v, label: t('ws.imx.dq_' + v), off: !D.samples(res, v) }));
+  const vals = D.samples(res, q), d = React.useMemo(() => D.distribution(vals, { bins, whole: q === 'finish' }), [vals, bins, q]);
+  if (!d) return <Sec title={t('ws.imx.dd_title')} testid="f66-dist"><div className="c10-note" data-testid="f66-dist-none">{t('ws.imx.dd_none')}</div></Sec>;
+  const plan = q === 'finish' ? summary(res, 0).det : null;
+  const rows = D.percentileRows(d, plan);
+  const svg = D.distSvg(d, { quantity: q, cumulative: cum, markers: marks, title: t('ws.imx.dd_chart', { q: t('ws.imx.dq_' + q), n: d.n }) });
+  const copy = () => { const text = D.tableText(d, { quantity: q, plan }); const ok = () => setMsg(t('ws.imx.dd_copied')); try { navigator.clipboard.writeText(text).then(ok, () => setMsg(t('ws.imx.dd_copy_fail'))); } catch { setMsg(t('ws.imx.dd_copy_fail')); } };
+  const png = async () => {
+    try { download('mc-distribution-' + q + '-seed' + res.seed + '.png', await rasterizeSvg(svg, { type: 'png', scale: 2 }), 'image/png'); setMsg(''); } catch { setMsg(t('ws.imx.dd_png_fail')); }
+  };
+  const fv = (v) => (q === 'cost' ? Math.round(v).toLocaleString('en-US') : v + ' wd');
+  const sgn = (v) => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString('en-US') + (q === 'cost' ? '' : ' wd'));
+  return (
+    <Sec title={t('ws.imx.dd_title')} testid="f66-dist" right={<Chip kind="good">{t('ws.imx.dd_runs', { n: d.n.toLocaleString('en-US') })}</Chip>}>
+      <div className="imx-row">
+        <label className="imx-lab">{t('ws.imx.dd_q')}<Select value={q} onChange={setQ} options={quantities} label={t('ws.imx.dd_q')} testid="f66-dist-q" /></label>
+        <label className="imx-lab">{t('ws.imx.dd_bins')}<Select value={String(bins)} onChange={(v) => setBins(+v)} options={D.BIN_CHOICES.map(n => ({ v: String(n), label: String(n) }))} label={t('ws.imx.dd_bins')} testid="f66-dist-bins" /></label>
+        <Check checked={cum} onChange={setCum} label={t('ws.imx.dd_cum')} testid="f66-dist-cum" />
+        <Check checked={marks} onChange={setMarks} label={t('ws.imx.dd_marks')} testid="f66-dist-marks" />
+        <span className="c4-grow" />
+        <Btn onClick={copy} testid="f66-dist-copy">{t('ws.imx.dd_copy')}</Btn>
+        <Btn onClick={png} testid="f66-dist-png">{t('ws.imx.dd_png')}</Btn>
+      </div>
+      {msg ? <div className="c10-note" role="status" data-testid="f66-dist-msg">{msg}</div> : null}
+      <div style={{ overflowX: 'auto', marginTop: 8 }} data-testid="f66-dist-chart" dangerouslySetInnerHTML={{ __html: svg }} />
+      <div className="c10-tbl-wrap" style={{ marginTop: 8 }}>
+        <table className="c4-tbl" data-testid="f66-dist-table">
+          <thead><tr><th scope="col">{t('ws.imx.dd_pct')}</th><th scope="col" className="n">{t(q === 'cost' ? 'ws.imx.dq_cost' : 'ws.imx.dq_finish')}</th><th scope="col" className="n">{t('ws.imx.dd_vs')}</th></tr></thead>
+          <tbody>{rows.map(r => <tr key={r.p} data-testid={'f66-dist-p' + r.p}><td>P{r.p}</td><td className="n">{fv(r.value)}</td><td className="n">{sgn(r.delta)}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </Sec>
+  );
+}

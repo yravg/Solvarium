@@ -149,6 +149,7 @@ jobs:
       - run: npm run test:cmd-rega
       - run: npm run test:cmd-regb
       - run: npm run test:rpt-parity
+      - run: npm run test:imex
       - run: npm run test:risk-parity
       - run: npm run test:ws-w3
       - run: npm run test:ws-planlab

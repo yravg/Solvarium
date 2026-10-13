@@ -54,7 +54,7 @@ ok(all.every(({ i }) => S.en[i.labelKey] && S.id[i.labelKey] && S.en[i.labelKey]
 ok(S.en['ws.rpt.group'] === 'Reports and diagrams' && S.id['ws.rpt.group'], 'the group label EN is Reports and diagrams, and ID is present');
 const byId = Object.fromEntries(all.map(({ i }) => [i.id, i]));
 ok(byId.eva.children.some(c => c.target && c.target.windowId === 'F46') && byId.general.children.some(c => c.id === 'g_scurve') && byId.general.children.some(c => c.id === 'g_network'), 'EVA opens F46; General lists S-curve and network');
-ok(byId.trunc.target.windowId === 'F54' && byId.trunc.target.props.tab === 'trunc' && byId.aggregate.status === 'open' && byId.avail.status === 'open' && byId.transfer.status === 'soon', 'truncation opens F54 on its tab; Aggregate and the availability report open F47 (test:rpt-parity); Transfer is soon (no window)');
+ok(byId.trunc.target.windowId === 'F54' && byId.trunc.target.props.tab === 'trunc' && byId.aggregate.status === 'open' && byId.avail.status === 'open' && byId.transfer.status === 'open', 'truncation opens F54 on its tab; Aggregate and the availability report open F47 (test:rpt-parity); Transfer opens the F47 dialog (test:imex)');
 
 console.log('Part 2: the dropdown group');
 const t = (k, v) => (S.en[k] || k).replace(/\{(\w+)\}/g, (_, n) => (v && v[n] != null ? v[n] : '{' + n + '}'));
@@ -65,8 +65,8 @@ const rows = []; const flat = (l) => l.forEach(r => { rows.push(r); if (r.sub) f
 ok(rows.length === all.length && rows.every(r => r.testid && r.testid.startsWith('reports-menu-')), 'every row (' + rows.length + ') carries data-testid reports-menu-<id>');
 ok(new Set(rows.map(r => r.testid)).size === rows.length, 'row test ids are unique');
 ok(g.sub.map(r => r.label).join('|') === SPIDER.join('|') && g.sub.filter(r => r.sep).map(r => g.sub.indexOf(r)).join() === '6,8,11', 'labels and separators reach the rows');
-const agg = g.sub.find(r => r.testid === 'reports-menu-transfer');
-ok(agg.disabled && /R4/.test(agg.reason) && typeof agg.run === 'function', 'a soon row is disabled and its reason names the delivering track (R4)');
+const agg = g.sub.find(r => r.testid === 'reports-menu-ddist').sub.find(r => r.testid === 'reports-menu-d_dur');
+ok(agg.disabled && /R3/.test(agg.reason) && typeof agg.run === 'function', 'a soon row is disabled and its reason names the delivering track (R3)');
 const trunc = g.sub.find(r => r.testid === 'reports-menu-trunc'); trunc.run();
 ok(!trunc.disabled && picked.length === 1 && picked[0].do === 'open' && picked[0].id === 'F54' && picked[0].props.tab === 'trunc', 'an open row picks the act { do: open, id: F54, props: { tab: trunc } }');
 const ev = g.sub.find(r => r.testid === 'reports-menu-eva');

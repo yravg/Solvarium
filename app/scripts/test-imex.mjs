@@ -1,0 +1,104 @@
+// Import / export / print boards I-01 .. I-09 (mock solvarium-ui-mock-import-export-print): the pure logic behind each screen, hand-checked, synthetic data only.
+//   I-01 results statistics store (RPT-002)        I-02 data distribution (MC-003)      I-03 import from text       I-04 MSP UID key and WBS to code (IMP-002)
+//   I-05 storage targets (F67)                      I-06 web viewer model (WEB-002)       I-07 sample datasets (APP-012)
+//   I-08 F36 category rail and per-row books        I-09 XER field parity and IFC 4D binding
+// The windows are covered by scripts/test-imex-ui.mjs.   node scripts/test-imex.mjs
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as E from '../src/engine/engine.js';
+
+const app = join(dirname(fileURLToPath(import.meta.url)), '..');
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : '  got ' + JSON.stringify(a) + '  want ' + JSON.stringify(b)));
+const word = (t) => /^[\s\S]*$/.test(t);
+
+const project = E.buildFromSMText(readFileSync(join(app, 'public/uploads/j30.sm/j3010_1.sm'), 'utf8'), 'Fixture');
+const cpm = E.solveCPM(project);
+const plan = E.airl(project, project.activities.map(a => a.id));
+const day0 = Math.round(Date.UTC(2026, 9, 12) / 86400000); // Monday 2026-10-12
+
+// =============================================================================================================== I-01
+console.log('Part I-01: transfer to results statistics');
+{
+  const RSt = await import('../src/workspace/logic/resultsStats.js');
+  const RT = await import('../src/workspace/logic/reportTemplates.js');
+  const ctx = { project, cpm, plan, day0 };
+  ok(RSt.availability('cpm', ctx).ok && RSt.availability('lev', ctx).ok, 'CPM and levelled plan are available with a calculation');
+  eq(RSt.availability('mc', ctx), { ok: false, reason: 'no_run' }, 'no Monte Carlo run: the source says so');
+  eq(RSt.availability('cpm', { project, cpm: null }), { ok: false, reason: 'no_calc' }, 'without a calculation there is nothing to transfer');
+  eq(RSt.availability('lev', { project, cpm, plan: null }), { ok: false, reason: 'no_plan' }, 'no levelled plan');
+
+  const v = RSt.valuesOf('cpm', ctx), w = RSt.valuesOf('lev', ctx);
+  eq([v.durWd, v.durD], [cpm.makespanWd, cpm.makespan], 'CPM duration is the makespan of the solve');
+  eq(v.finish, new Date((day0 + cpm.makespan) * 86400000).toISOString().slice(0, 10), 'finish = day 0 + makespan');
+  eq(v.critical.of, project.activities.length, 'critical: of all activities');
+  ok(v.critical.n === project.activities.filter(a => Math.round(cpm.TF[a.id]) === 0).length && v.critical.n > 0, 'critical count = activities with zero total float');
+  eq(w.durWd, plan.makespanWd, 'levelled duration is the levelled makespan');
+  ok(w.durWd > v.durWd, 'the levelled plan is longer than the CPM here (resource limited)');
+  eq(w.critical, null, 'a levelled plan has no total float: critical is not taken');
+  ok(v.peaks.length === project.resources.length && v.peaks.every(p => p.peak >= 0 && p.cap > 0), 'one peak row per resource');
+  ok(v.cost >= 0, 'total cost is a number');
+
+  const run = { seed: 1, iterations: 5000, p: { 10: 40, 50: 43, 80: 47, 90: 50 } };
+  const mcProject = { ...project, ext: { F66: { runs: [run] } } };
+  const mctx = { ...ctx, project: mcProject };
+  ok(RSt.availability('mc', mctx).ok, 'a Monte Carlo run makes the MC source available');
+  eq(RSt.valuesOf('mc', mctx).p, { 50: 43, 80: 47 }, 'P50 / P80 come from the last run');
+
+  const label = RSt.defaultLabel('Bridge', 'cpm', '2026-10-13');
+  eq(label, 'Bridge CPM 13-10', 'default label as in the mock');
+  const row = RSt.buildRow('cpm', ctx, { label, include: ['finish', 'duration'], takenIso: '2026-10-13', by: 'planner' });
+  ok(row.finish && row.durWd != null && row.cost === undefined && row.peaks === undefined, 'an unticked value is absent from the row');
+  const full = RSt.buildRow('mc', mctx, { label: 'MC row', takenIso: '2026-10-13', include: RSt.VALUES });
+  eq([full.p50Wd, full.p80Wd, full.mc], [43, 47, { seed: 1, iterations: 5000 }], 'the MC row keeps P50 / P80 and the run identity');
+
+  eq(RSt.labelState([], ''), { ok: false, reason: 'empty' }, 'empty label refused');
+  const a1 = RSt.addRow([], row);
+  ok(a1.stats.length === 1 && !a1.replaced, 'first row appended');
+  eq(RSt.addRow(a1.stats, { ...row, label: ' bridge cpm 13-10 ' }), { error: 'exists' }, 'a label is unique, case and spaces ignored');
+  const a2 = RSt.addRow(a1.stats, { ...row, label: 'BRIDGE CPM 13-10', cost: 1 }, { replace: true });
+  ok(a2.stats.length === 1 && a2.replaced && a2.stats[0].cost === 1, 'Replace row swaps the row of the same label');
+  const ext = RSt.withStats({ templates: [], keep: 1 }, a1.stats);
+  eq([ext.keep, ext.stats.length], [1, 1], 'withStats keeps the other keys of the extension');
+  const norm = RT.normalizeStore(ext);
+  eq(norm.stats.length, 1, 'the F47 store keeps the statistics rows through normalizeStore (undo / version save carry them)');
+  ok(!('stats' in RT.normalizeStore({ templates: [] })), 'a store without rows is byte-identical to before');
+  eq(RSt.statsOf({ stats: [{ id: 'a', label: 'x' }, null, { id: 'b' }] }).length, 1, 'statsOf drops broken rows');
+}
+
+// =============================================================================================================== I-02
+console.log('Part I-02: data distribution');
+{
+  const D = await import('../src/workspace/logic/distribution.js');
+  const R = await import('../src/workspace/logic/reportsMenu.js');
+  const vals = []; for (let i = 0; i < 100; i++) vals.push(40 + (i % 10)); // ten of each of 40..49
+  const d = D.distribution(vals, { bins: 10, whole: true });
+  eq([d.n, d.min, d.max, d.bins.length], [100, 40, 49, 10], 'whole-day bins: one per day');
+  ok(d.bins.every(b => b.n === 10) && Math.abs(d.bins[9].cum - 1) < 1e-9 && Math.abs(d.bins[4].cum - 0.5) < 1e-9, 'ten each, cumulative reaches 50 % at the middle and 100 % at the end');
+  eq(d.p, { 10: 40, 50: 44, 80: 47, 90: 48 }, 'P10 / P50 / P80 / P90 by nearest rank');
+  const rows = D.percentileRows(d, 44);
+  eq(rows.map(r => r.delta), [-4, 0, 3, 4], 'movement against the plan value');
+  eq(D.percentileRows(d, null).every(r => r.delta === null), true, 'no plan value, no movement');
+  const c = D.distribution([100, 200, 300, 400], { bins: 2 });
+  eq(c.bins.map(b => b.n), [2, 2], 'cost bins are equal width');
+  eq(D.distribution([5, 5, 5], { bins: 4 }).bins.length, 1, 'one value: one bin');
+  eq(D.distribution([], {}), null, 'no samples, no distribution');
+  const txt = D.tableText(d, { quantity: 'finish', plan: 44 });
+  ok(txt.split('\n')[0] === 'P\tfinish_wd\tvs_plan' && txt.includes('P80\t47\t3'), 'Copy as table: tab separated with the percentile rows');
+  const svg = D.distSvg(d, { quantity: 'finish', title: 'T' });
+  ok(svg.startsWith('<svg') && svg.includes('P50') && svg.includes('<polyline') && svg.split('<rect').length - 1 === 11, 'SVG: bars, cumulative line and labelled percentile markers');
+  ok(!D.distSvg(d, { cumulative: false }).includes('<polyline') && !D.distSvg(d, { markers: false }).includes('>P50<'), 'cumulative line and markers switch off');
+  eq(D.samples({ hasCost: false }, 'cost'), null, 'a run without cost has no cost distribution');
+
+  // menu: Data distribution is filled; three live entries, two soon
+  const dd = R.REPORTS_MENU.find(i => i.id === 'ddist');
+  eq(dd.children.map(c => [c.id, c.status]), [['d_finish', 'open'], ['d_cum', 'open'], ['d_cost', 'open'], ['d_dur', 'soon'], ['d_res', 'soon']], 'ddist children');
+  ok(dd.status === 'open' && R.actOf(dd.children[0]).id === 'F66' && R.actOf(dd.children[2]).props.dist === 'cost', 'finish histogram and cost distribution open F66 results');
+  const tr = R.REPORTS_MENU.find(i => i.id === 'transfer');
+  ok(tr.status === 'open' && R.actOf(tr).id === 'F47' && R.actOf(tr).props.transfer === true, 'Transfer to results statistics is an open entry that opens the F47 dialog');
+}
+
+console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
+process.exit(fails ? 1 : 0);
