@@ -10,6 +10,13 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 920 } });
 await ctx.addInitScript(() => localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })));
 const pg = await ctx.newPage();
+const goView = async (v) => { // T-01: a view lives in a group of the catalogue pane; open groups until its button shows
+  for (const g of ['act', 'res', 'cal', 'cost', 'str', 'risk', 'admin']) {
+    if (await pg.$('[data-testid="f09-view-' + v + '"]')) break;
+    const b = await pg.$('[data-testid="f09-cat-' + g + '"]'); if (b && (await b.getAttribute('aria-expanded')) !== 'true') await b.click();
+  }
+  await pg.click('[data-testid="f09-view-' + v + '"]');
+};
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT_AUTHORITY_INVALID|Failed to load resource|ECONNREFUSED|ERR_CONNECTION/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -32,7 +39,7 @@ const F59 = (sets, materials) => ({ v: 1, seq: 9, sets, centres: [], prices: {},
 
 console.log('empty state: materials but no sets');
 await app((x) => window.__wsApp.wsSetExt('F59', x, 'test materials'), F59([], [mat('M1', 'ASP', 'Asphalt', 100), mat('M2', 'BIT', 'Bitumen', 50)]));
-await pg.click('[data-testid="f09-view-materialSets"]');
+await goView('materialSets');
 await pg.waitForSelector('[data-testid="f09-sets-tabs"]');
 ok(/Material sets/.test(await T('[data-testid="f09-tab-materialSets"]')) && /Users/.test(await T('[data-testid="f09-tab-users"]')) && /NEW/.test(await T('[data-testid="f09-sets-tabs"]')), 'tab pair Material sets / Users with the NEW chip');
 ok(/This project has no material sets/.test(await T('[data-testid="f09-sets-empty"]')) && /2 materials and 0 sets/.test(await T('[data-testid="f09-sets-empty"]')), 'empty state names the counts');

@@ -30,8 +30,10 @@ import { evaCompute } from './eva.js';
 import { setUserField, setRole, ROLES as USER_ROLES } from './access.js';
 import { analyseProject } from './financeCommands.js';
 import { percentiles, probBy } from '../../analysis/risk/sensitivity.js';
+import { viewDef, rawTable, rawCell, rawCount } from './tableViews.js';
 
-export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials', 'materialSets', 'users', 'project'];
+export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials', 'materialSets', 'users', 'project', 'teams'];
+// T-01: the other views of the catalogue pane (tableViews.js) are raw: parked Spider tables shown read-only from the import carry, so they have no saved layout of their own
 const COST_VIEWS = ['costComponents', 'costCentres', 'materials', 'materialSets'];
 // W-14: the users table reads and writes the organisation of F74 (ext.F74.org) through access.js, so every edit keeps its admin check and audit row. ctx.by = who the F74 window acts as.
 const orgOf = (project) => { const o = project.ext && project.ext.F74 && project.ext.F74.org; return o && Array.isArray(o.users) ? o : null; };
@@ -313,13 +315,42 @@ export function catalog(view, project, ctx = {}) {
       txt('lastSent', 'Last sent', 'LastSent', 120), txt('lastReceived', 'Last received', 'LastReceived', 120),
     ];
   }
+  if (view === 'teams') { // T-01: one row per activity; the team name is the only editable cell. ASSUMED (mock): the rest is read-only here.
+    const act = catalog('activities', project, ctx), pick = (k) => { const f = act.find(x => x.key === k); return { ...f, editable: false, form: undefined, why: 'teams_ro', mods: {} }; };
+    return [{ ...pick('id'), frozen: true }, { ...pick('name'), frozen: true }, F('team', 'Team', 'Name', 'primary', 'text', { editable: true, w: 110, get: (a) => (teamOf(project, a.id) || {}).name || '' }),
+      pick('dph'), pick('volume'), pick('dur'), pick('start'), pick('finish')];
+  }
+  const def = viewDef(view);
+  if (def && def.state === 'raw') { // T-01: a parked table: every column of the carried rows as read, text or number, never editable
+    const t = rawTable(project, def.key); if (!t) return [];
+    const sample = t.rows.slice(0, 200);
+    return t.fields.map((f, i) => { const vals = sample.map(r => r.c[f]).filter(v => v != null && v !== '');
+      return F('c.' + f, f, f, 'primary', 'text', { w: Math.min(220, Math.max(64, f.length * 8 + 24)), frozen: i === 0, why: 'raw_ro', exact: true, num: !!vals.length && vals.every(v => typeof rawCell(v) === 'number'), get: (r) => rawCell(r.c[f]) }); });
+  }
   return [];
+}
+
+/** The team of an activity: its first team of ext.F51 (by code), else the first team label of its assignments (ext.F11); null when it has none. */
+function teamOf(project, id) {
+  const ext = project.ext || {}, rec = ((ext.F51 || {}).teams || {})[id] || {}, codes = Object.keys(rec).sort();
+  if (codes.length) return { code: codes[0], name: (rec[codes[0]] && rec[codes[0]].name) || codes[0], saved: true };
+  const lab = Object.entries((ext.F11 || {}).asg || {}).filter(([k, v]) => v && v.team && k.startsWith(id + '|')).map(([, v]) => String(v.team)).sort()[0];
+  return lab ? { code: lab, name: lab, saved: false } : null;
+}
+/** Rename the team of an activity (the only edit of the Teams view); the activity must already have a team. */
+function editTeamRow(project, rowId, t) {
+  const tm = teamOf(project, rowId);
+  if (!tm) return { project, error: 'This activity has no team. Give one of its assignments a team first' };
+  if (!t) return { project, error: 'A team needs a name' };
+  const ext = project.ext || {}, f51 = ext.F51 || { v: 1 }, teams = f51.teams || {}, rec = teams[rowId] || {};
+  return { project: { ...project, ext: { ...ext, F51: { ...f51, teams: { ...teams, [rowId]: { ...rec, [tm.code]: { ...(rec[tm.code] || { lag: 0 }), name: t } } } } } }, error: '' };
 }
 
 /** The object rows of a view; every row has a stable id. */
 export function rowsOf(view, project, ctx = {}) {
   const acts = project.activities || [], byId = new Map(acts.map(a => [a.id, a]));
-  if (view === 'activities') return acts;
+  if (view === 'activities' || view === 'teams') return acts;
+  { const def = viewDef(view); if (def && def.state === 'raw') { const t = rawTable(project, def.key); return t ? t.rows : []; } }
   if (view === 'links') {
     const out = [], cpm = ctx.cpm, prepared = cpm && cpm.ES && cpm.RS ? { project, cpm, byId } : null;
     for (const a of acts) {
@@ -401,6 +432,7 @@ export function formatValue(field, v, ctx = {}) {
   if (field.type === 'date') return ctx.fmtDay ? ctx.fmtDay(v) : isoOf(v, ctx.day0 || 0);
   if (field.type === 'bool') return v ? 'Yes' : 'No';
   if (field.type === 'money') return (ctx.currency || '') + (field.dec ? v.toLocaleString('en-GB', { minimumFractionDigits: field.dec, maximumFractionDigits: field.dec }) : Math.round(v).toLocaleString('en-GB'));
+  if (field.exact) return String(v);
   if (typeof v === 'number') return String(Math.round(v * 100) / 100);
   if (field.type === 'enum' && field.options) { const o = field.options.find(x => String(x.value) === String(v)); return o ? (field.key === 'cal' ? String(v) : o.label) : String(v); }
   return String(v);
@@ -465,6 +497,7 @@ export function editCell(view, project, rowId, key, text, ctx = {}) {
   }
   if (COST_VIEWS.includes(view)) return editCostRow(view, project, rowId, key, t, ctx);
   if (view === 'users') return editUserRow(project, rowId, key, t, ctx);
+  if (view === 'teams') return key === 'team' ? editTeamRow(project, rowId, t) : fail('Teams edits only the team name');
   return fail('This table is read-only');
 }
 
@@ -591,6 +624,24 @@ export function stats(values) {
   const sum = nums.reduce((s, v) => s + v, 0);
   return { n: values.length, numeric: nums.length, sum: Math.round(sum * 1e6) / 1e6, min: Math.min(...nums), max: Math.max(...nums), avg: Math.round(sum / nums.length * 100) / 100 };
 }
+/** the columns a view starts with: the listed ones, or (a raw table) its first twelve fields */
+export const defaultCols = (view, project, ctx) => DEFAULT_COLS[view] || catalog(view, project, ctx).slice(0, 12).map(f => f.key);
+/** the row count the catalogue pane shows next to a view (cheap: no schedule, no cost roll-up) */
+export function viewCount(view, project) {
+  const ext = project.ext || {}, acts = project.activities || [];
+  if (view === 'activities' || view === 'teams') return acts.length;
+  if (view === 'links') return acts.reduce((s, a) => s + (a.preds || []).length, 0);
+  if (view === 'resources') return (project.resources || []).length;
+  if (view === 'calendars') return Object.keys(project.calendars || {}).length;
+  if (view === 'assignments') return acts.reduce((s, a) => s + Object.values(a.req || {}).filter(u => u > 0).length, 0);
+  if (view === 'costComponents') return CM.normalizeModel(ext.F32, project).components.length;
+  if (view === 'costCentres') return CC.normalizeCentres(ext.F58).centres.length;
+  if (view === 'materials') return MT.normalizeMaterials(ext.F59).materials.length;
+  if (view === 'materialSets') return MT.normalizeMaterials(ext.F59).sets.length;
+  if (view === 'users') { const o = orgOf(project); return o ? o.users.filter(u => u && typeof u === 'object').length : 0; }
+  if (view === 'project') return 1;
+  return rawCount(project, view);
+}
 export const DEFAULT_COLS = {
   activities: ['id', 'name', 'dur', 'start', 'finish', 'tf', 'ff', 'cost'],
   links: ['from', 'fromName', 'to', 'toName', 'type', 'lag', 'driving'],
@@ -603,4 +654,5 @@ export const DEFAULT_COLS = {
   materialSets: ['code', 'name', 'contents', 'count', 'usedBy', 'unitCost'],
   users: ['id', 'name', 'role', 'email', 'folder', 'notify', 'sendWhole', 'remote', 'openPortfolio', 'lastSent', 'lastReceived'],
   project: ['name', 'npv', 'irr', 'mirr', 'probTerm'],
+  teams: ['id', 'name', 'team', 'dph', 'volume', 'dur', 'start', 'finish'],
 };

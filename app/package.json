@@ -189,6 +189,8 @@
     "test:table-sets-ui": "node scripts/test-table-sets-ui.mjs",
     "test:table-analysis-ui": "node scripts/test-table-analysis-ui.mjs",
     "test:table-cells-ui": "node scripts/test-table-cells-ui.mjs",
+    "test:table-views": "node scripts/test-table-views.mjs",
+    "test:table-views-ui": "node scripts/test-table-views-ui.mjs",
     "test:f23-additional-ui": "node scripts/test-f23-additional-ui.mjs",
     "test:ws-c02": "node scripts/test-ws-c02.mjs",
     "test:ws-c02-ui": "node scripts/test-ws-c02-ui.mjs",
