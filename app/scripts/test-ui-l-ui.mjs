@@ -84,6 +84,37 @@ console.log('L-10 warning click-through (F10)');
   await pg.context().close();
 }
 
+console.log('L-12 Incremental CPM switch, popover, last run lines, F23 Calculation page');
+{
+  const pg = await page();
+  await open(pg, 'F23', '.c4');
+  await pg.click('[role="tab"]:has-text("Calculation")');
+  await pg.waitForSelector('[data-testid="f23-incr"]');
+  ok(await pg.isChecked('[data-testid="f23-incr"]'), 'F23 Calculation page: Incremental CPM is on by default');
+  const edit = () => ev(pg, () => { const a = window.__wsApp, p = a.project; const e = { ...p, activities: p.activities.map((x, i) => (i === 3 ? { ...x, dur: x.dur + 1 } : x)) }; return !!a.wsCommit(e, 'edit').ok; });
+  ok(await edit(), 'an edit commits');
+  await pg.waitForTimeout(300);
+  ok(/CPM incremental/.test(await txt(pg, '[data-testid="ws-sb-calc"]')), 'status bar says the last run was incremental: ' + await txt(pg, '[data-testid="ws-sb-calc"]'));
+  ok(await pg.getAttribute('[data-testid="ws-sb-incr"]', 'data-state') === 'on', 'switch shows on');
+  await pg.click('[data-testid="ws-sb-incr"]');
+  await pg.waitForSelector('[data-testid="ws-incr-pop"]');
+  ok(/incremental/.test(await txt(pg, '[data-testid="ws-incr-last-v"]')) && /\d+ of 30 act touched/.test(await txt(pg, '[data-testid="ws-incr-time"]')), 'popover: last calculation incremental, ' + await txt(pg, '[data-testid="ws-incr-time"]'));
+  ok(await pg.isChecked('[data-testid="ws-incr-on"]'), 'popover checkbox is on');
+  await pg.click('[data-testid="ws-incr-on"]'); await pg.waitForTimeout(300);
+  ok(await ev(pg, () => window.__wsApp.project.ext.F23.incremental) === false, 'unticking stores ext.F23.incremental = false (same value the F23 page reads)');
+  await pg.keyboard.press('Escape');
+  ok(!(await vis(pg, '[data-testid="ws-incr-pop"]')), 'Escape closes the popover');
+  ok(await edit(), 'second edit');
+  await pg.waitForTimeout(300);
+  ok(!/incremental/.test(await txt(pg, '[data-testid="ws-sb-calc"]')), 'option off: the run is a full CPM: ' + await txt(pg, '[data-testid="ws-sb-calc"]'));
+  await pg.click('[data-testid="ws-sb-incr"]');
+  ok(/full/.test(await txt(pg, '[data-testid="ws-incr-last-v"]')) && /\d/.test(await txt(pg, '[data-testid="ws-incr-lastfull"]')), 'popover: last calculation full, last full CPM stamped');
+  await pg.click('[data-testid="ws-incr-on"]'); await pg.click('[data-testid="ws-incr-auto"]'); await pg.waitForTimeout(300);
+  ok(await pg.getAttribute('[data-testid="ws-sb-incr"]', 'data-state') === 'inactive', 'auto-recalc off: switch shown but inactive');
+  ok(/auto-recalc/.test(await pg.getAttribute('[data-testid="ws-sb-incr"]', 'title')), 'inactive reason is in the title: ' + await pg.getAttribute('[data-testid="ws-sb-incr"]', 'title'));
+  await pg.context().close();
+}
+
 console.log('L-09 Calculation menu report entries (main app shell)');
 {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 } });

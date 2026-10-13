@@ -4,7 +4,7 @@
 import { calcState } from '../workspace/logic/calcState.js';
 import { LAZY } from '../analysis/gantt/rowWindow.js';
 import * as RV from '../workspace/logic/rightViews.js';
-import { commitEdit } from './commit.js';
+import { commitEdit, solveFrom } from './commit.js';
 import { editRefusal } from '../workspace/logic/editions.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -32,13 +32,13 @@ export const workspaceActions = {
     if (why) return { ok: false, error: why };
     if (edited.activities.length > LAZY.rows && edited.activities.length <= LAZY.worker && typeof Worker !== 'undefined') return this.wsCommitBig(edited, label);
     const t0 = now();
-    const cpm = E.solveCPMFrom && this.baseline ? E.solveCPMFrom(this.baseline, edited) : E.solveCPM(edited); // SCH-014: from the schedule on screen
+    const cpm = solveFrom(E, this.baseline, edited); // SCH-014: from the schedule on screen (the Incremental CPM option, L-12)
     const ms = Math.round((now() - t0) * 10) / 10;
     if (!cpm.ok) return { ok: false, error: cpm.error || 'schedule cannot be solved' };
     // auto-recalc off: the diagrams (F55) keep showing the last calculation until the next one; the status bar says "edited"
     const auto = autoRecalcOf(edited);
     if (auto) this._calcSnap = null; else if (!this._calcSnap) this._calcSnap = { project: this.project, cpm: this.baseline };
-    calcState.edited({ autoRecalc: auto, ms, n: edited.activities.length });
+    calcState.edited({ autoRecalc: auto, ms, n: edited.activities.length, mode: cpm.incremental ? 'incremental' : 'full', touched: cpm.touched });
     const r = commitEdit(this, label, edited, { cpm }); // the one commit path (state/commit.js)
     return r.ok ? { ok: true, cpm } : { ok: false, error: r.error };
   },

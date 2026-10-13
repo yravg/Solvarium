@@ -23,7 +23,7 @@ import { scheduleOf } from '../../analysis/quality/schedule.js';
 import { impactBand } from '../../analysis/risk/bands.js';
 
 export const PROPS_DEFAULTS = Object.freeze({
-  dataTime: '08:00', targetTime: '08:00', critical: { hours: 0, basis: DEFAULT_BASIS }, defaultDur: 5, autoRecalc: true,
+  dataTime: '08:00', targetTime: '08:00', critical: { hours: 0, basis: DEFAULT_BASIS }, defaultDur: 5, autoRecalc: true, incremental: true,
   format: { date: 'dd/mm/yyyy', time: 'HH:mm', decimals: 2 }, baseline: { code: '', version: '', storage: '' },
   thresholds: { highFloat: 44, upper: 20, average: 8 }, risk: { classes: { vhigh: 80, high: 60, average: 40, low: 20 }, impact: [1, 2, 3, 4, 5] },
   portfolio: { member: false, name: '', priority: 50, manager: '', include: true, share: false, lock: false },
@@ -37,7 +37,7 @@ export function normalizeProps(rec) {
   return {
     dataTime: time(r.dataTime, D.dataTime), targetTime: time(r.targetTime, D.targetTime),
     critical: { hours: nonNeg(c.hours, 0), basis: c.basis === 'start' || c.basis === 'finish' ? c.basis : DEFAULT_BASIS },
-    defaultDur: Math.round(nonNeg(r.defaultDur, 5)), autoRecalc: r.autoRecalc !== false,
+    defaultDur: Math.round(nonNeg(r.defaultDur, 5)), autoRecalc: r.autoRecalc !== false, incremental: r.incremental !== false,
     format: { date: ['dd/mm/yyyy', 'mm/dd/yyyy', 'yyyy-mm-dd', 'dd-Mon-yy'].includes(f.date) ? f.date : D.format.date, time: f.time === 'none' ? 'none' : 'HH:mm', decimals: Math.max(0, Math.min(6, Math.round(nonNeg(f.decimals, 2)))) },
     baseline: { code: String(b.code || ''), version: String(b.version || ''), storage: String(b.storage || '') },
     thresholds: { highFloat: nonNeg(th.highFloat, 44), upper: nonNeg(th.upper, 20), average: nonNeg(th.average, 8) },
