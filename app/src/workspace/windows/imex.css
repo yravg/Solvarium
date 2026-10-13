@@ -21,3 +21,14 @@
 .imx-cat.on { border-color: var(--line); background: var(--panel-2, rgba(0,0,0,.06)); font-weight: 600; }
 .imx-cat.off { color: var(--muted); }
 .imx-rail-note { padding: 4px; font-size: 11px; }
+
+/* I-09 IFC 4D binding (F12): group links in the binding table and the schematic tiles (solid = done, hatched = in progress, outline = not started) */
+.imx-link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent, #0f766e); text-decoration: underline; cursor: pointer; text-align: left; }
+.imx-sel td { background: rgba(15,118,110,.10); }
+.imx-tiles { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.imx-tile { display: inline-flex; flex-direction: column; min-width: 92px; max-width: 160px; padding: 6px 8px; border: 1.5px solid var(--text, #1f2937); border-radius: 4px; font-size: 11px; background: transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imx-tile small { font-size: 10px; opacity: .8; }
+.imx-tile.done { background: var(--accent, #0f766e); color: #fff; }
+.imx-tile.progress { background: repeating-linear-gradient(45deg, rgba(15,118,110,.38) 0 3px, transparent 3px 8px); }
+.imx-tile.notstarted { background: transparent; }
+.imx-tile.unbound { border-style: dashed; opacity: .6; }

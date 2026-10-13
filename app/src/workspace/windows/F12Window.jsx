@@ -9,7 +9,9 @@ import { tsvEffective } from '../logic/spiderTsv.js';
 import { projectTables } from '../logic/tableExport.js';
 import { icsResources, icsPreview, icsSched } from '../logic/ics.js';
 import * as DS from '../logic/docSheets.js';
-import { useT, useRev, Chip, Btn, Sec, Check, Findings, Kpi, download, exportCtx, f70Get, f70Set } from './c07kit.jsx';
+import { useT, useRev, Chip, Btn, Sec, Check, Findings, Kpi, Tabs, download, exportCtx, f70Get, f70Set } from './c07kit.jsx';
+import F12Parity from './F12Parity.jsx';
+import F12Ifc from './F12Ifc.jsx';
 import { logAudit } from '../../projects/auditLog.js';
 
 const TABLE_FMT = new Set(['xlsx', 'csv', 'json', 'html']);
@@ -24,6 +26,7 @@ function screenTable(app) {
 export default function F12Window({ api, props }) {
   const t = useT(api), app = api.app, rev = useRev(api);
   const [fmt, setFmt] = React.useState((props && props.format) || 'msp');
+  const [tab, setTab] = React.useState((props && props.tab) === 'ifc' ? 'ifc' : 'export');   // I-09: the export dialog or the IFC 4D binding
   const [opts, setOpts] = React.useState({});
   const [done, setDone] = React.useState(null);
   const [busy, setBusy] = React.useState(false); // a picture is being drawn
@@ -82,7 +85,8 @@ export default function F12Window({ api, props }) {
     <div className="c7" data-testid="f12">
       <div className="c7-head"><span className="c7-title">{t('f12_title')}</span><span className="c7-sub">{project.name}</span><span className="c7-grow" />
         <Chip kind="info" testid="f12-stamp">{ctx.stamp || t('f12_day_grid')}</Chip></div>
-      <div className="c7-split">
+      <Tabs tabs={[['export', api.t('ws.imx.xp_tab_export')], ['ifc', api.t('ws.imx.xp_tab_ifc')]]} value={tab} onChange={setTab} testid="f12-tab" />
+      {tab === 'ifc' ? <F12Ifc api={api} /> : <div className="c7-split">
         <nav className="c7-side" aria-label={t('f12_formats')} data-testid="f12-formats">
           {FORMATS.map(x => <button key={x.id} type="button" className="c7-nav" aria-selected={x.id === fmt} onClick={() => { setFmt(x.id); setDone(null); }} data-testid={'f12-fmt-' + x.id}>{x.label}<small>{x.ext}</small></button>)}
         </nav>
@@ -198,6 +202,7 @@ export default function F12Window({ api, props }) {
           <Findings list={report.errors} title={t('f12_errors_h')} kind="bad" testid="f12-err" />
           <Findings list={report.warnings} title={t('f12_warnings_h')} kind="warn" testid="f12-warn" />
           <Findings list={report.lost} title={t('f12_lost_h')} kind="warn" testid="f12-lost" />
+          {fmt === 'xer' ? <F12Parity api={api} /> : null}
 
           <div className="c7-row">
             <Btn kind="primary" disabled={!report.ok || busy} onClick={doExport} data-testid="f12-export">{report.ok ? t('f12_export', { ext: f.ext }) : t('f12_blocked')}</Btn>
@@ -213,7 +218,7 @@ export default function F12Window({ api, props }) {
             </Sec>
           ) : null}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
