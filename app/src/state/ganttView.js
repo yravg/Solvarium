@@ -8,7 +8,7 @@ import { layoutTimeline } from '../views/timelineLayout.js';
 import { linkPath } from '../analysis/gantt/linkPath.js';
 import { LAZY, lastOnly } from '../analysis/gantt/rowWindow.js';
 import { progressPct, pctTypeNote, activityBac } from '../analysis/gantt/progress.js';
-import { normalizeSettings } from '../analysis/gantt/settings.js';
+import { normalizeSettings, PANE_H } from '../analysis/gantt/settings.js';
 import { resolvePpd, resolveRange, buildTiers, nonWorkBands, shadingCalendar, dataDateLine } from '../analysis/gantt/timescale.js';
 import { freeFloats, floatOf, floatSpan, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, fragnetTieIns, TIE_LINK, splitGaps, resourceDependencies, cpmSourceLabel, minuteFloatText } from '../analysis/gantt/layers.js';
 import { getPanels } from '../workspace/logic/panels.js';
@@ -28,7 +28,7 @@ import { makeCtx as matCtx } from '../workspace/logic/ctx.js';
 import { reasonText } from '../workspace/logic/whyReason.js';
 import { signalsOf, markerOf, typeColor, ganttLine, lineCss, typeOf } from '../workspace/logic/signals.js';
 import { userPref, critKind, critCss, evaColor } from '../util/userPrefs.js';
-import { paletteOf, lineColorsOf, phaseTextOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, earnedSeries, actualCostSeries, fitNameWidth, scenarioTrendPanel, probTrendPanel, mcTrendPanel, materialPanel, userFieldPanel, cashFlowPanel } from '../workspace/logic/ganttPanes.js';
+import { paletteOf, lineColorsOf, phaseTextOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, earnedSeries, actualCostSeries, acwpPanel, fitNameWidth, scenarioTrendPanel, probTrendPanel, mcTrendPanel, materialPanel, userFieldPanel, cashFlowPanel } from '../workspace/logic/ganttPanes.js';
 import { computeTable } from '../workspace/logic/userFields.js';
 import { SPIDER_COLS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
 import { finishDayOf } from '../util/finishDay.js';
@@ -582,39 +582,46 @@ export const ganttViewActions = {
       const chipG = (on) => S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: 'none', cursor: 'pointer', background: on ? '#14332C' : 'transparent', color: on ? '#F2EBDD' : '#5C6B60' });
       // ---- diagram strip under the Activity Gantt (SPG-28/29) ----
       const gtPanels = [];
+      const fqn = (x) => (x == null ? '—' : Math.round(x).toLocaleString(getLocale()));
+      const acwpReadout = (r) => ({ nums: ['ACWP ' + fqn(r.ac), 'BCWP ' + fqn(r.ev), 'BCWS ' + fqn(r.pv)].join(' · '), cv: r.cv == null ? '' : tr('ws.gt.acwp_cv', { cv: (r.cv > 0 ? '+' : '') + fqn(r.cv), cpi: r.cpi == null ? '—' : r.cpi.toFixed(2) }), over: r.over ? tr('ws.gt.acwp_over', { date: this.fmtDate(r.dd) }) : '' }); // G-04: the readout at the data date; over budget is text, not only colour
       if (view === 'act' && gs.panels.length) {
         let priced = null;
         const startIso = new Date(day0).toISOString().slice(0, 10);
         try { priced = pricedOrRated(p, priceProject(p, bl, inputsFor(this._tcBase || { project: p, day0: st.startDate, projectId: 'project', rev: 'current', demo: false, cid: null }), null).per); } catch { priced = null; }
         const dataP = priced && Object.keys(priced).length > 0 ? priced : null;
+        const evaBase = () => {
+          if (!dataP) return { note: 'cost not set up (F42)' };
+          const bacOf = a => { const c = dataP[a.id]; return c ? (c.td || 0) + (c.fixed || 0) : 0; }, pctOf = a => progressPct(a, 'phys', { bac: 1 });
+          const r = evaPanel(p, bl, { bacOf, pctOf });
+          const ev = r.series && earnedSeries(p, bacOf, pctOf); // F07: BCWP over time from the actuals, not only the one point at the data date
+          if (ev) r.series = [r.series[0], { name: 'EV', color: '#2F6B4F', pts: ev }, ...r.series.slice(1)];
+          return r;
+        };
         const panelDefs = { cost: () => costPanel(p, bl, dataP, false), scurve: () => costPanel(p, bl, dataP, true),
           eva: () => {
-            if (!dataP) return { note: 'cost not set up (F42)' };
-            const bacOf = a => { const c = dataP[a.id]; return c ? (c.td || 0) + (c.fixed || 0) : 0; }, pctOf = a => progressPct(a, 'phys', { bac: 1 });
-            const r = evaPanel(p, bl, { bacOf, pctOf });
-            const ev = r.series && earnedSeries(p, bacOf, pctOf); // F07: BCWP over time from the actuals, not only the one point at the data date
-            if (ev) r.series = [r.series[0], { name: 'EV', color: '#2F6B4F', pts: ev }, ...r.series.slice(1)];
+            const r = evaBase();
             const ac = r.series && actualCostSeries(p, startIso); if (ac) r.series = [...r.series, { name: 'AC', color: evaColor('acwp', '#1A56C8'), pts: ac }]; // EVA-002: ACWP from the F34 archive
             return r;
           },
+          acwp: () => acwpPanel(p, startIso, evaBase(), { ac: evaColor('acwp', '#1A56C8'), ev: evaColor('ev', '#2F6B4F'), pv: evaColor('pv', '#B3A88C') }), // G-04: the actual cost pane
           workload: () => workloadPanel(p, dd.usage, win, gs.panelRes, gs.histMode, gs.histCentre), trend: () => trendPanel(this._gtTrend || []), trendscen: () => scenarioTrendPanel(p), trendprob: () => probTrendPanel(p), trendmc: () => mcTrendPanel(p),
           material: () => materialPanel(p, matCtx(p, bl, startIso), gs.panelMat, Math.max(1, Math.ceil(bl.makespan))),
           userfield: () => userFieldPanel(p, bl, computeTable(p, { cpm: bl, day0 }).values, gs.panelField),
           cashflow: () => cashFlowPanel(p, bl, dataP, startIso) };
         for (const key of gs.panels) {
-          const h = (gs.panelHs || {})[key] || gs.panelH, res = (panelDefs[key] || (() => ({ note: '' })))();
+          const h = (gs.panelHs || {})[key] || PANE_H[key] || gs.panelH, res = (panelDefs[key] || (() => ({ note: '' })))();
           const col = (gs.panelColors || {})[key];
           const all = (res.series || []).flatMap(s => s.pts.map(q => q.v));
           const vmax = res.max || Math.max(1, ...all), vmin = Math.min(0, ...all); // cash balance and material stock may go below zero
           const paths = (res.series || []).map((s, i) => (s.point
             ? { key: key + i, dot: { x: s.pts[0].t * ppd, y: h - 6 - ((s.pts[0].v - vmin) / (vmax - vmin)) * (h - 12) }, color: col || s.color, name: s.name }
-            : { key: key + i, d: seriesPath(s.pts, res.indexed ? Math.max(ppd, 20) : ppd, h, vmax, vmin), color: i === 0 && col ? col : s.color, name: s.name }));
-          const noteTxt = res.note === 'cost not set up (F42)' ? T('pnote.cost') : res.note === 'no resources' ? T('pnote.res') : res.note === 'needs at least two stored revisions' ? T('pnote.trend') : res.note === 'no scenarios' ? tr('ws.f07.pnote_scen') : res.note === 'no success probability' ? tr('ws.f07.pnote_prob') : res.note === 'no monte carlo' ? tr('ws.f07.pnote_mc') : res.note === 'no materials' ? tr('ws.f07.pnote_material') : res.note === 'no numeric user field' ? tr('ws.f07.pnote_userfield') : res.note === 'no funding' ? tr('ws.f07.pnote_cashflow') : (res.note || '');
+            : { key: key + i, d: seriesPath(s.pts, res.indexed ? Math.max(ppd, 20) : ppd, h, vmax, vmin), color: i === 0 && col ? col : s.color, name: s.name, dash: s.dash }));
+          const noteTxt = res.note === 'cost not set up (F42)' ? T('pnote.cost') : res.note === 'no resources' ? T('pnote.res') : res.note === 'needs at least two stored revisions' ? T('pnote.trend') : res.note === 'no scenarios' ? tr('ws.f07.pnote_scen') : res.note === 'no success probability' ? tr('ws.f07.pnote_prob') : res.note === 'no monte carlo' ? tr('ws.f07.pnote_mc') : res.note === 'no materials' ? tr('ws.f07.pnote_material') : res.note === 'no numeric user field' ? tr('ws.f07.pnote_userfield') : res.note === 'no funding' ? tr('ws.f07.pnote_cashflow') : res.note === 'no actual cost' ? tr('ws.f07.pnote_acwp') : (res.note || '');
           const LEG = { PV: 'BCWS', EV: 'BCWP', AC: 'ACWP' };
           const axis = paneAxis(vmax, h, vmin);
           // the days the workload is over the capacity: a red band across the pane (the resource view draws the same on its rows)
           const overBands = key === 'workload' && gs.highlightOver && res.cap != null && res.series ? res.series[0].pts.filter(q => q.v > res.cap).map(q => ({ key: 'pob' + q.t, x: +(q.t * ppd).toFixed(1), w: Math.max(1, ppd) })) : [];
-          gtPanels.push({ key, legend: (res.series || []).map((q, i) => ({ name: LEG[q.name] || q.name, color: i === 0 && col ? col : q.color })), axis, vmax, onClose: () => this.gtToggleIn('panels', key), title: (['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow'].includes(key) ? tr('ws.f07.pane_' + key) : T('pn.' + key)) + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, overBands, capY: res.cap != null ? h - 6 - ((res.cap - vmin) / (vmax - vmin)) * (h - 12) : null });
+          gtPanels.push({ key, legend: (res.series || []).map((q, i) => ({ name: LEG[q.name] || q.name, color: i === 0 && col ? col : q.color, dash: q.dash })), axis, vmax, onClose: () => this.gtToggleIn('panels', key), title: (['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow', 'acwp'].includes(key) ? tr('ws.f07.pane_' + key) : T('pn.' + key)) + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, readout: res.read ? acwpReadout(res.read) : null, onNote: res.note === 'no actual cost' && typeof this.wsOpen === 'function' ? () => this.wsOpen('F34') : null, overBands, capY: res.cap != null ? h - 6 - ((res.cap - vmin) / (vmax - vmin)) * (h - 12) : null });
         }
       }
       // ---- table header, columns and legend ----
@@ -700,7 +707,8 @@ export const ganttViewActions = {
         gtTlExportPng: () => exportTimelinePng((p.name || 'timeline').replace(/[^\w.-]+/g, '_') + '-timeline.png'),
         gtModeChips: [['act', tr('ws.gt.mode_act')], ['res', tr('ws.gt.mode_res')], ['tl', tr('ws.gt.mode_tl')], ['mat', tr('ws.gt.mode_mat')]].map(([k, label]) => {
           const on = k === 'mat' ? matMode : k === 'act' ? view === 'act' && !matMode : view === k;
-          return { key: k, label, on, onClick: () => this.setState({ gantt: { ...gt, view: k } }), style: chipG(on) };
+          const off = k === 'mat' && !on && !((p.ext && p.ext.F59 && p.ext.F59.materials) || []).length; // G-01: stays visible, says why it is off
+          return { key: k, label, on, off, reason: off ? tr('ws.gt.mat_none') : '', onClick: () => this.setState({ gantt: { ...gt, view: k } }), style: chipG(on) };
         }),
         gtIdW: eW.id, gtNameW: eW.name, gtCodeW: eW.code, gtSdW: eW.sd, gtFdW: eW.fd, gtDurW: eW.dur, gtTfW: eW.tf, gtSumNameW: eW.id + eW.name, gtGrpNameW: eW.id + eW.name, gtResNameW: eW.rname, gtChgW: eW.chg,
         gtCapW: eW.cap, gtPeakW: eW.peak, gtOverW: eW.over, gtUtilW: eW.util, gtQtyW: eW.qty, gtRdurW: eW.rdur, gtCostW: eW.cost,

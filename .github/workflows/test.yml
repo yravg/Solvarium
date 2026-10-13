@@ -127,6 +127,7 @@ jobs:
       - run: npm run test:pl4-gantt
       - run: npm run test:pl5-gantt
       - run: npm run test:gantt-lowerpanes
+      - run: npm run test:gantt-views
       - run: npm run test:audit1-gaps
       - run: npm run test:window-commands
       - run: npm run test:pl5-inspect
