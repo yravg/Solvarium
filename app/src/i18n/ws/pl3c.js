@@ -2,7 +2,7 @@
 // tables cannot drift. Not in ws/lazy.js on purpose (that chunk is packed into the single file): the window chunks add them (addStrings) when they load.
 const S = {
   'ws.pl3c.tab': ['Team (server)', 'Tim (server)'],
-  'ws.pl3c.title': ['Team on the server', 'Tim di server'],
+  'ws.pl3c.title': ['Team', 'Tim'],
   'ws.pl3c.who': ['Organisation number {o}. You are {u} ({r}).', 'Nomor organisasi {o}. Anda {u} ({r}).'],
   'ws.pl3c.none': ['You are not signed in to an organisation. Comments, presence and the request list need the Solvarium server; you can still ask an organisation for access below.', 'Anda belum masuk ke organisasi. Komentar, kehadiran, dan daftar permintaan memerlukan server Solvarium; Anda tetap dapat meminta akses ke organisasi di bawah ini.'],
   'ws.pl3c.here': ['Here now', 'Sedang membuka'],
@@ -89,5 +89,10 @@ const S = {
   'ws.pl3c.phase_old_server': ['The server refused the post. This server is older than the app and does not know phase threads yet. The text stays in the box.', 'Server menolak kiriman. Server ini lebih lama dari aplikasi dan belum mengenal utas fase. Teks tetap ada di kotak.'],
   'ws.pl3c.post_to': ['Posts to {t}, visible to the team.', 'Dikirim ke {t}, terlihat oleh tim.'],
   'ws.pl3c.chars': ['{n} of {max} characters.', '{n} dari {max} karakter.'],
+  'ws.pl3c.where': ['Where a phase thread is reached from', 'Dari mana utas fase dibuka'],
+  'ws.pl3c.where_note': ['Optional: open a phase row to read and answer its thread.', 'Opsional: buka baris fase untuk membaca dan membalas utasnya.'],
+  'ws.pl3c.col_code': ['Code', 'Kode'],
+  'ws.pl3c.col_dur': ['Dur d', 'Dur h'],
+  'ws.pl3c.where_open': ['{n} comments on phase {p}. Open the thread.', '{n} komentar pada fase {p}. Buka utas.'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
