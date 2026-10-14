@@ -73,6 +73,8 @@ function build(cur, p) {
   // a stored secret goes only to the place it was saved for: a changed destination keeps none unless the request brings a different one
   // a host key pinned for one server is not the key of another: moving host or port drops the pin unless the request brings a new one
   if (cur && (p.hostKey == null || p.hostKey === cur.hostKey) && (cur.host !== next.host || cur.port !== next.port)) next.hostKey = '';
+  // I-05: the day a host key was pinned ("trusted 13/10/26"): set when the key is new or changed, dropped with it
+  if (type !== 'sftp' || !next.hostKey) delete next.hostKeyAt; else if (!cur || cur.hostKey !== next.hostKey) next.hostKeyAt = new Date().toISOString();
   const dest = (t) => [t.type, t.host, t.port, t.user, t.url, t.bucket, t.keyFile].join('|'), moved = cur && dest(cur) !== dest(next);
   for (const k of SECRETS) {
     const given = typeof p[k] === 'string' && p[k] !== '';
@@ -134,6 +136,18 @@ function ftpSession(sock, ms) {
   return { reply, send: (cmd) => { sock.write(cmd + '\r\n'); return reply(); } };
 }
 
+/** I-05: names in the folder over a passive data connection (NLST); null when the server will not say. The address in the 227 reply is ignored on purpose: a server could point it elsewhere. */
+async function countFiles(f, host, ms) {
+  const p = await f.send('PASV'), m = /\((\d+),(\d+),(\d+),(\d+),(\d+),(\d+)\)/.exec(p.text);
+  if (p.code !== 227 || !m) return null;
+  const data = net.connect({ host, port: m[5] * 256 + +m[6] });
+  const list = new Promise(res => { let b = ''; data.setEncoding('utf8'); data.on('data', d => { b += d; }); data.on('end', () => res(b)); data.on('error', () => res(null)); data.setTimeout(ms, () => { data.destroy(); res(null); }); });
+  const r = await f.send('NLST');
+  if (r.code >= 400) { data.destroy(); return null; }
+  const names = await list; await f.reply().catch(() => {});
+  return names == null ? null : names.split(/\r?\n/).filter(Boolean).length;
+}
+
 export async function probeFtp(t, { connect = (o, cb) => (t.type === 'ftps' ? tls.connect({ ...o, servername: o.host }, cb) : net.connect(o, cb)), ms = 8000 } = {}) {
   const sock = await new Promise((resolve, reject) => {
     const s = connect({ host: t.host, port: t.port }, () => resolve(s));
@@ -147,7 +161,7 @@ export async function probeFtp(t, { connect = (o, cb) => (t.type === 'ftps' ? tl
     if (r.code === 331) r = await f.send('PASS ' + (t.password || ''));
     if (r.code !== 230) return { ok: false, detail: 'Sign-in refused (' + r.code + '). Check the user and the password.' };
     let found = '';
-    if (t.folder) { const c = await f.send('CWD ' + t.folder); if (c.code !== 250) return { ok: false, detail: 'Signed in, but the folder ' + t.folder + ' cannot be opened (' + c.code + ').' }; found = ' · folder ' + t.folder + ' found'; }
+    if (t.folder) { const c = await f.send('CWD ' + t.folder); if (c.code !== 250) return { ok: false, detail: 'Signed in, but the folder ' + t.folder + ' cannot be opened (' + c.code + ').' }; found = ' · folder ' + t.folder + ' found'; if (t.type === 'ftp' && t.mode !== 'active') { const n = await countFiles(f, t.host, 3000).catch(() => null); if (n != null) found += ' · ' + n + (n === 1 ? ' file' : ' files'); } }
     await f.send('QUIT').catch(() => {});
     return { ok: true, level: 'login', detail: 'Signed in as ' + (t.user || 'anonymous') + found + (t.type === 'ftp' ? ' · plain FTP sends the password unencrypted' : '') };
   } finally { sock.destroy(); }
