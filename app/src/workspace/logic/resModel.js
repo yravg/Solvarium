@@ -163,7 +163,7 @@ export function readAssignments(project, opts = {}) {
         const hours = vs.length ? got.reduce((s, b) => s + (b.steps ? stepsWork(b.steps).hours : durH * b.units), 0) : durH * number * load / 100;
         const wl = rs.some(r => r.WorkLoadPlan !== undefined && r.WorkLoadPlan !== '') ? rs.reduce((s, r) => s + num(r.WorkLoadPlan), 0) : null;
         list.push(common(keyOf(a.id, 'r', rid), 'res', rid, (res.get(rid) || {}).name || rid, {
-          number, load, loadMin: first.LoadMin !== undefined && first.LoadMin !== '' ? num(first.LoadMin) : null, variable: yes(first.Variable),
+          number, load, loadMin: first.LoadMin !== undefined && first.LoadMin !== '' ? num(first.LoadMin) : null, ...(first.NumberMin !== undefined && first.NumberMin !== '' ? { numberMin: num(first.NumberMin) } : {}), variable: yes(first.Variable),
           hours, cost: costOf(rid, hours, a.cal || project.defaultCal), workloadFile: wl, delta: wl == null ? null : hours - wl, members: null, editable: { number: true, load: true },
         }));
       }
@@ -236,7 +236,7 @@ const withActivity = (project, actId, fn) => ({ ...project, activities: project.
 const setReq = (a, rid, n) => { const req = { ...(a.req || {}) }; if (n > 0) req[rid] = n; else delete req[rid]; return { ...a, req }; };
 
 const EXT_FIELDS = ['prod', 'numberMin', 'team', 'typeKey', 'unit'];
-const SRC_FIELDS = { load: 'Load', loadMin: 'LoadMin' };
+const SRC_FIELDS = { load: 'Load', loadMin: 'LoadMin', numberMin: 'NumberMin' }; // L-11: Number min is the Spider column too (the leveller reads it from the source row), kept in the F11 ext as well
 const valid = (patch) => {
   if (patch.number !== undefined && !(Number.isFinite(patch.number) && patch.number >= 0)) return 'number';
   if (patch.load !== undefined && !(Number.isFinite(patch.load) && patch.load > 0 && patch.load <= 100)) return 'load';
