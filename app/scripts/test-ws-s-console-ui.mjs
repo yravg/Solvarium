@@ -394,6 +394,20 @@ console.log('S-05 Action > Script submenu and Execute script (F100)');
   await pg.click('[data-testid="xs-run"]');
   await pg.waitForSelector('[data-testid="f71-exit"]', { timeout: 15000 });
   ok(await pg.locator('[data-testid="xs"]').count() === 0 && (await pg.inputValue('[data-testid="f71-editor"]')).trim() === 'PROJDELRISK ();', 'Run closes the dialog; the file text is in the editor, not saved to the library, and has run');
+  // LOADING: the run shows "command i of n"; ERROR: an unknown command stops it with the red notice
+  const runFile = async (name, body) => { await menu(); await pg.click('[data-testid="bar-item-as:file"]'); await pg.waitForSelector('[data-testid="xs-file"]'); await pg.setInputFiles('[data-testid="xs-file-input"]', { name, mimeType: 'text/plain', buffer: Buffer.from(body) }); await pg.waitForSelector('[data-testid="xs-preview"]'); await pg.click('[data-testid="xs-run"]'); };
+  await pg.evaluate(() => { window.__seen = []; window.__obs = new MutationObserver(() => { const el = document.querySelector('[data-testid="f71-running-text"]'); if (el && window.__seen[window.__seen.length - 1] !== el.textContent) window.__seen.push(el.textContent); }); window.__obs.observe(document.body, { childList: true, subtree: true, characterData: true }); });
+  await runFile('three.spd', 'PROJDELRISK ();\nPROJDELRISK ();\nPROJDELRISK ();\n');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f71-exit"]') && !document.querySelector('[data-testid="f71-running"]'), null, { timeout: 15000 });
+  const seen = await pg.evaluate(() => window.__seen);
+  ok(seen.length >= 2 && /^Running three\.spd, command 1 of 3\.\.\./.test(seen[0]) && /command 3 of 3/.test(seen[seen.length - 1]), 'the run shows its progress while it goes: ' + seen.join(' | '));
+  await runFile('stops.spd', 'PROJDELRISK ();\nPROJFOO ();\nPROJDELRISK ();\n');
+  await pg.waitForSelector('[data-testid="f71-stopped"]', { timeout: 15000 });
+  ok(/Script stopped at line 2: unknown command PROJFOO\. Nothing after it ran\. Exit code 2\./.test(await text(pg, '[data-testid="f71-stopped"]')), 'an unknown command stops the run with the red notice: ' + await text(pg, '[data-testid="f71-stopped"]'));
+  await pg.evaluate(() => { new MutationObserver(() => { const b = document.querySelector('[data-testid="f71-run-stop"]'); if (b) b.click(); }).observe(document.body, { childList: true, subtree: true }); });
+  await runFile('three.spd', 'PROJDELRISK ();\nPROJDELRISK ();\nPROJDELRISK ();\n');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f71-exit"]') && !document.querySelector('[data-testid="f71-running"]'), null, { timeout: 15000 });
+  ok(/stopped/i.test(await text(pg, '[data-testid="f71-log"]')) && await pg.locator('[data-testid="f71-applied"]').count() === 0, 'Stop ends the run at once and applies nothing');
   // new script
   await menu(); await pg.click('[data-testid="bar-item-as:new"]'); await pg.waitForTimeout(500);
   ok((await pg.inputValue('[data-testid="f71-editor"]')) === '', 'New script opens the editor on an empty script');

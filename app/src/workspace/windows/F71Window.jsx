@@ -10,9 +10,9 @@ import { entryOf } from '../logic/cmdRegistry.js';
 import { createSession, logLine } from '../logic/cmdSession.js';
 import { parityOf, cliLine } from '../logic/cmdCli.js';
 import { demoFs, NIGHTLY, MONTHLY } from '../logic/cmdDemo.js';
-import { seedScripts } from '../logic/scriptRun.js';
+import { seedScripts, stopOf } from '../logic/scriptRun.js';
 import { diagnose, completions, highlightLines, newScript, upsert, remove, visibleScripts, diffRows, diffToLines, runBatch } from '../logic/scriptLib.js';
-import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Check, copyText } from './c11kit.jsx';
+import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Check, Callout, copyText } from './c11kit.jsx';
 import { addStrings } from '../../i18n/index.js';
 import pl3c from '../../i18n/ws/pl3c.js';
 import { auditOrg } from '../../projects/auditLog.js';
@@ -44,7 +44,7 @@ export default function F71Window({ api, props }) {
   const [dirty, setDirty] = React.useState(false);
   const [macros, setMacros] = React.useState('CODE = CF');
   const [mode, setMode] = React.useState('proposal');
-  const [res, setRes] = React.useState(null), [stepper, setStepper] = React.useState(null), stepRef = React.useRef(null);
+  const [res, setRes] = React.useState(null), [prog, setProg] = React.useState(null), progStop = React.useRef(false), [stepper, setStepper] = React.useState(null), stepRef = React.useRef(null);
   const [caret, setCaret] = React.useState(0), [pick, setPick] = React.useState(0), [popOff, setPopOff] = React.useState(false);
   const [menu, setMenu] = React.useState(false), [q, setQ] = React.useState('');
   const [rec, setRec] = React.useState({ on: false, lines: [], skipped: 0 }), snap = React.useRef(null);
@@ -143,7 +143,21 @@ export default function F71Window({ api, props }) {
     if (body == null) { api.toast(t('no_fav')); return; }
     if (s) openScript(s.id); else { setSel(''); setText(body); setDirty(false); setRes(null); stepRef.current = null; setStepper(null); setTab('editor'); }
     autoNow.current = !!r.now;
-    setTimeout(() => { setText(body); const sess = createSession(envFor()); const x = sess.run(body, { file: 'script' }); finishRun(sess, x, body); }, 0);
+    setTimeout(() => { setText(body); runSteps(body, s ? s.name : r.name || t('scratch')); }, 0);
+  };
+  // the same run as sess.run, one statement at a time with a turn of the event loop in between, so the page shows "command i of n" and Stop (board S-05 LOADING). A script with parse errors
+  // or warnings goes through sess.run, which logs them.
+  const runSteps = async (body, name) => {
+    const sess = createSession(envFor()), parsed = parseScript(body, { file: 'script', macros: macroMap, readFile: (p) => { const b = fsFor().readFile(p); return b ? new TextDecoder().decode(b) : null; } });
+    if (parsed.errors.length || parsed.warnings.length) { finishRun(sess, sess.run(body, { file: 'script' }), body); return; }
+    progStop.current = false; let r = sess.finish();
+    for (let i = 0; i < parsed.statements.length; i++) {
+      setProg({ name, i: i + 1, n: parsed.statements.length }); await new Promise(go => setTimeout(go, 0));
+      if (progStop.current) { setProg(null); setRes({ exit: 2, log: [...r.log, { n: r.log.length + 1, line: 0, command: '', status: 'error', message: t('stopped'), warnings: [], notes: [] }], audit: [], stats: r.stats, after: null, rows: [], skipped: 0, same: false, parity: null, applied: false, text: body, stopped: true }); return; }
+      sess.step(parsed.statements[i]); r = sess.finish();
+      if (r.exit === 2) break;
+    }
+    setProg(null); finishRun(sess, r, body);
   };
   const runFav = () => autoRun({ fav: true });
   React.useEffect(() => { if (autoNow.current && res && !res.applied) { autoNow.current = false; if (res.exit < 2) accepted(); } }, [res]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -217,6 +231,8 @@ export default function F71Window({ api, props }) {
               <Chip kind={errCount ? 'bad' : warnCount ? 'warn' : 'good'} testid="f71-diag-chip">{t('diag_n', { e: errCount, w: warnCount })}</Chip>
               <label className="c11-lab"><span>{t('macros')}</span><textarea rows={2} spellCheck={false} value={macros} onChange={e => setMacros(e.target.value)} data-testid="f71-macros" style={{ width: 190, fontFamily: 'var(--font-mono, monospace)', fontSize: 11 }} /></label>
             </Row>
+            {prog ? <Callout testid="f71-running"><div data-testid="f71-running-text">{api.t('ws.s5.running', { name: prog.name, i: prog.i, n: prog.n })}</div><progress max={prog.n} value={prog.i} aria-label={api.t('ws.s5.running', { name: prog.name, i: prog.i, n: prog.n })} style={{ width: '100%' }} /><Btn onClick={() => { progStop.current = true; }} testid="f71-run-stop">{api.t('ws.s5.run_stop')}</Btn></Callout> : null}
+            {res && res.exit === 2 && stopOf(res.log) ? (() => { const x = stopOf(res.log); return <Callout kind="bad" testid="f71-stopped"><b>{api.t('ws.s5.stop_h', { line: x.line })}</b> {x.cmd ? api.t('ws.s5.stop_unknown', { cmd: x.cmd }) : api.t('ws.s5.stop_other', { msg: x.msg })}</Callout>; })() : null}
             <div className="c11-edit" style={{ minHeight: 250, maxHeight: 300 }} data-testid="f71-editor-box">
               <div className="c11-gutter" ref={gut} data-testid="f71-gutter">{lines.map((_, i) => <div key={i} className={sevOf[i + 1] === 'error' ? 'e' : sevOf[i + 1] === 'warning' ? 'w' : ''} data-testid={'f71-gl-' + (i + 1)} style={stepper && stepper.line === i + 1 ? { background: '#14332C', color: '#fff', borderRadius: 3 } : undefined}>{i + 1}</div>)}</div>
               <div className="c11-ed-wrap">
