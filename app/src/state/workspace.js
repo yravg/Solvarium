@@ -34,7 +34,7 @@ export const workspaceActions = {
     const t0 = now();
     const cpm = solveFrom(E, this.baseline, edited); // SCH-014: from the schedule on screen (the Incremental CPM option, L-12)
     const ms = Math.round((now() - t0) * 10) / 10;
-    if (!cpm.ok) return { ok: false, error: cpm.error || 'schedule cannot be solved' };
+    if (!cpm.ok) { calcState.fail({ kind: 'cpm', error: cpm.error || null }); return { ok: false, error: cpm.error || 'schedule cannot be solved' }; } // L-12: the status bar turns red with the reason (a link cycle); the last good stamp stays
     // auto-recalc off: the diagrams (F55) keep showing the last calculation until the next one; the status bar says "edited"
     const auto = autoRecalcOf(edited);
     if (auto) this._calcSnap = null; else if (!this._calcSnap) this._calcSnap = { project: this.project, cpm: this.baseline };
@@ -52,6 +52,7 @@ export const workspaceActions = {
     const { project: p } = commitEdit(this, label, edited, { cpm: false, order: null, toast: false, parity: false, relevel: false, update: false });
     const before = this._undo.before;
     unsolved.add(p);
+    calcState.begin({ label: 'cpm', n, mode: 'full' }); // L-12: the status bar says a full CPM of n activities is running in the worker
     this.toastUndo(label + ' · calculating ' + n + ' activities…', 600000);
     const pending = this.wsSolveBig(label, (cpm) => {
       calcState.edited({ autoRecalc: auto, ms: Math.round(now() - t0), n });
@@ -67,9 +68,10 @@ export const workspaceActions = {
     const p = this._bigJob = this.project;
     return import('../workspace/logic/cpmBig.js').then(m => m.cpmBigAsync(p, () => this.project === p, undefined, this.activeScheme ? this.activeScheme() : undefined)).then(r => {
       if (this._bigJob === p) this._bigJob = null;
+      if (calcState.get().mode) calcState.end(); // the worker run of wsCommitBig (F9 sets no mode)
       if (!r || this.project !== p) { this.wsBigCatchUp(); return null; }
       unsolved.delete(p);
-      if (!r.cpm.ok) { this.undo(); this.toastUndo(label + ' undone: ' + (r.cpm.error || 'schedule cannot be solved')); return r.cpm; }
+      if (!r.cpm.ok) { calcState.fail({ kind: 'cpm', error: r.cpm.error || null }); this.undo(); this.toastUndo(label + ' undone: ' + (r.cpm.error || 'schedule cannot be solved')); return r.cpm; }
       this._bigHealth = r.findings && { cpm: r.cpm, findings: r.findings }; // read by shell/problemsFeed.js instead of a run on the page
       this.baseline = r.cpm; this.order = r.order; this.orderRule = 'LST'; this._dragCache = {}; this._critCache = null;
       if (done) done(r.cpm);

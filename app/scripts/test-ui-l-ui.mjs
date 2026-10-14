@@ -134,6 +134,11 @@ console.log('L-12 Incremental CPM switch, popover, last run lines, F23 Calculati
   await pg.click('[role="tab"]:has-text("Calculation")');
   await pg.waitForSelector('[data-testid="f23-incr"]');
   ok(await pg.isChecked('[data-testid="f23-incr"]'), 'F23 Calculation page: Incremental CPM is on by default');
+  ok(/Cancel/.test(await txt(pg, '[data-testid="f23-cancel"]')) && /Apply/.test(await txt(pg, '[data-testid="f23-save"]')), 'F23 header: Cancel and Apply');
+  await pg.click('[data-testid="f23-incr"]');
+  ok(!(await pg.isChecked('[data-testid="f23-incr"]')), 'unticked in the form');
+  await pg.click('[data-testid="f23-cancel"]');
+  ok(await pg.isChecked('[data-testid="f23-incr"]'), 'Cancel shows the stored value again');
   const edit = () => ev(pg, () => { const a = window.__wsApp, p = a.project; const e = { ...p, activities: p.activities.map((x, i) => (i === 3 ? { ...x, dur: x.dur + 1 } : x)) }; return !!a.wsCommit(e, 'edit').ok; });
   ok(await edit(), 'an edit commits');
   await pg.waitForTimeout(300);
@@ -150,6 +155,19 @@ console.log('L-12 Incremental CPM switch, popover, last run lines, F23 Calculati
   ok(await edit(), 'second edit');
   await pg.waitForTimeout(300);
   ok(!/incremental/.test(await txt(pg, '[data-testid="ws-sb-calc"]')), 'option off: the run is a full CPM: ' + await txt(pg, '[data-testid="ws-sb-calc"]'));
+  ok(/CPM full \d/.test(await txt(pg, '[data-testid="ws-sb-calc"]')), 'a full run reads "CPM full": ' + await txt(pg, '[data-testid="ws-sb-calc"]'));
+  // an edit that makes a link cycle is refused: red aborted status with the cycle, the popover keeps the last good time
+  const refused = await ev(pg, () => { const a = window.__wsApp, p = a.project, x = p.activities.find(q => q.preds && q.preds.length), pid = x.preds[0].id;
+    return a.wsCommit({ ...p, activities: p.activities.map(q => (q.id === pid ? { ...q, preds: [...(q.preds || []), { id: x.id, type: 'FS', lag: 0 }] } : q)) }, 'cycle'); });
+  ok(refused.ok === false && /cycle/i.test(refused.error), 'the cycle edit is refused: ' + refused.error);
+  await pg.waitForTimeout(300);
+  ok(await pg.getAttribute('[data-testid="ws-sb-calc"]', 'data-state') === 'aborted' && /aborted/.test(await txt(pg, '[data-testid="ws-sb-calc"]')), 'status bar: aborted (red dot): ' + await txt(pg, '[data-testid="ws-sb-calc"]'));
+  ok(/cycle/i.test(await pg.getAttribute('[data-testid="ws-sb-calc"]', 'title')), 'the cycle is in its title');
+  await pg.click('[data-testid="ws-sb-incr"]');
+  ok(/Calculation aborted\./.test(await txt(pg, '[data-testid="ws-incr-error"]')) && /cycle/i.test(await txt(pg, '[data-testid="ws-incr-error"]')) && /\d\d:\d\d:\d\d/.test(await txt(pg, '[data-testid="ws-incr-last-v"]')), 'popover: aborted with the cycle, last good time kept: ' + await txt(pg, '[data-testid="ws-incr-error"]'));
+  await pg.keyboard.press('Escape');
+  ok(await edit(), 'a good edit clears the aborted state'); await pg.waitForTimeout(300);
+  ok(await pg.getAttribute('[data-testid="ws-sb-calc"]', 'data-state') === 'idle', 'back to idle');
   await pg.click('[data-testid="ws-sb-incr"]');
   ok(/full/.test(await txt(pg, '[data-testid="ws-incr-last-v"]')) && /\d/.test(await txt(pg, '[data-testid="ws-incr-lastfull"]')), 'popover: last calculation full, last full CPM stamped');
   await pg.click('[data-testid="ws-incr-on"]'); await pg.click('[data-testid="ws-incr-auto"]'); await pg.waitForTimeout(300);

@@ -56,4 +56,5 @@ button.toast.lnk { cursor: pointer; border: 1px solid var(--ink-line-2); color: 
 .ws-incr { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; } .ws-incr.inactive { opacity: .6; outline: 1px dashed currentColor; outline-offset: 1px; }
 .ws-incr-pop { width: 320px; } /* fixed like .ws-act: the status bar clips anything inside it; left / bottom come from the button */
 .ws-incr-pop .chk { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; padding: 4px 0; cursor: pointer; } .ws-incr-pop .chk small { display: block; font-size: 11px; color: var(--muted); }
+.ws-incr-pop .err { white-space: normal; overflow-wrap: anywhere; font-size: 11.5px; color: var(--bad-ink); border: 1px solid var(--bad); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; }
 .ws-incr-pop .kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 8px 0; font-size: 11.5px; } .ws-incr-pop .kv dt { color: var(--muted); } .ws-incr-pop .kv dd { margin: 0; font-family: var(--font-mono); text-align: right; }

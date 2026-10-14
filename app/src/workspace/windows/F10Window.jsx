@@ -18,7 +18,7 @@ const snapKey = (s) => [s.kind, s.status, s.finishWd, s.cost, s.critical, s.over
 // a finished command: the status bar stamps it, and the diagrams that waited for it (auto-recalc off) are brought up to date
 function endRun(api, run, cmd) {
   calcState.end();
-  if (run && run.status === 'aborted') { calcState.fail({ kind: cmd }); return; }
+  if (run && run.status === 'aborted') { calcState.fail({ kind: cmd, error: run.error || null }); return; }
   if (!run) return;
   if (cmd === 'cpm' || cmd === 'level') { api.app._calcSnap = null; if (api.app.wsBind) api.app.wsBind({ trigger: 'calc_after' }); } // script bindings (S-03)
   calcState.calculated({ kind: cmd, ms: run.ms == null ? null : run.ms, n: api.app.project ? api.app.project.activities.length : null });
