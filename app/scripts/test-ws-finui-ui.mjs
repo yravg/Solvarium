@@ -179,12 +179,24 @@ if (want('F-03')) {
   const money = (v) => parseFloat(String(v).replace(/[^\d.-]/g, ''));
   ok(await pg.isVisible(tid('f78-empty')) && await pg.isDisabled(tid('f78-csv')), 'no programme: the empty state offers the portfolio, no CSV');
   await pg.click(tid('f78-open-portfolio')).catch(() => {});
+  // loading state: record what the strip says while the members are read one by one
+  await app(pg, () => { window.__f78seen = []; new MutationObserver(() => { const e = document.querySelector('[data-testid="f78-loading"]'); if (e) window.__f78seen.push(e.innerText.replace(/\s+/g, ' ')); }).observe(document.body, { childList: true, subtree: true, characterData: true }); });
   await app(pg, async () => { const D = await import('/src/workspace/logic/portfolioDemo.js'); window.__wsApi.setExt('F75', { prog: D.demoProgramme() }, 'Load demo'); });
   await pg.waitForSelector(tid('f78-table'), { timeout: 10000 });
+  const seen = await app(pg, () => window.__f78seen);
+  ok(seen.some(x => /Reading members/.test(x)) && seen.some(x => /Reading \d of 4 members\.\.\. \S/.test(x)), 'loading: skeleton strip says Reading n of 4 members... <name> (' + seen.slice(0, 2).join(' | ') + ')');
+  ok(!(await pg.isVisible(tid('f78-loading'))), 'the strip is gone once every member is read');
+  ok(!(await pg.isVisible(tid('f78-locked'))), 'open edition: no plan note');
   ok(/Not levelled/.test(await text(pg, tid('f78-not-levelled'))), 'chip: Not levelled');
   ok(/Riverside programme/.test(await text(pg, tid('f78-programme'))) && /4 members/.test(await text(pg, '.c6-sub')), 'programme and member count in the header');
   ok(/checksum/.test(await text(pg, tid('f78-failed-util'))) && /Left out of every total/.test(await text(pg, tid('f78-failed-util'))), 'the unreadable member is a red alert and stays a column');
-  ok(/not read/.test(await text(pg, tid('f78-col-util'))), 'its column says not read');
+  ok(/read failed/i.test(await text(pg, tid('f78-readfailed-util'))), 'its column carries a red Read failed chip');
+  const order = await app(pg, () => [...document.querySelectorAll('[data-testid^="f78-row-"]')].map(e => e.dataset.testid.slice(8)));
+  ok(order.indexOf('CT') === order.indexOf('RES') + 1 && order.indexOf('FIN') === order.indexOf('CT') + 1 && order.indexOf('FC') === order.indexOf('FIN') + 1 || order.at(-1) === 'TOT', 'rows: Total cost right after its centres, then Financing, then Cash flow: ' + order.join(' '));
+  ok(/100\.0/.test(await text(pg, tid('f78-row-' + (order.includes('CT') ? 'CT' : 'TOT')))), 'Total cost (derived) shows 100.0 %');
+  ok(/per month, portfolio \(/i.test(await text(pg, tid('f78-chart-title'))), 'chart title names the portfolio and the currency: ' + await text(pg, tid('f78-chart-title')));
+  ok(/Derived centres \(F58\): .*=.*Portfolio total [\d,]+/.test(await text(pg, tid('f78-foot-derived'))), 'footnote: derived centres and the portfolio total: ' + await text(pg, tid('f78-foot-derived')));
+  ok(/as each project is scheduled today/.test(await text(pg, tid('f78'))), 'level note: member dates as scheduled today');
   ok(await pg.isVisible(tid('f78-derived-TOT')), 'Total cost is a derived row');
   const cells = [];
   for (const id of ['depot', 'road', 'land']) cells.push(money(await text(pg, tid('f78-cell-TOT-' + id))));
@@ -217,12 +229,27 @@ if (want('F-03')) {
   const pn = await page(); await open(pn, 'F78');
   await app(pn, async () => { const D = await import('/src/workspace/logic/portfolioDemo.js'); const p = D.demoProgramme(); p.members = p.members.map(m => ({ ...m, dataDate: null })); window.__wsApi.setExt('F75', { prog: p }, 'Load demo'); });
   await pn.waitForSelector(tid('f78-table'), { timeout: 10000 });
-  ok(await pn.isDisabled(tid('f78-basis-actual')) && /no member has a data date/.test(await text(pn, tid('f78-actual-off'))), 'no data date on any member: Actual is disabled and says why');
+  ok(await pn.isDisabled(tid('f78-basis-actual')) && /Actual is off: .+ have no data date, so their actual is not defined/.test(await text(pn, tid('f78-actual-off'))), 'no data date on any member: Actual is disabled and names them: ' + await text(pn, tid('f78-actual-off')));
+  // one member without a data date: Actual stays (the others have one) and the note names it
+  await app(pn, async () => { const D = await import('/src/workspace/logic/portfolioDemo.js'); const p = D.demoProgramme(); p.members = p.members.map(m => (m.id === 'land' ? { ...m, dataDate: null } : m)); window.__wsApi.setExt('F75', { prog: p }, 'One without'); });
+  await pn.waitForSelector(tid('f78-actual-part'), { timeout: 10000 });
+  ok(!(await pn.isDisabled(tid('f78-basis-actual'))) && /No data date for Riverside Landscape/.test(await text(pn, tid('f78-actual-part'))), 'one member without a data date: named in a note, Actual stays');
   // only a failed member: nothing to add up
   await app(pn, async () => { const D = await import('/src/workspace/logic/portfolioDemo.js'); const p = D.demoProgramme(); p.members = p.members.filter(m => m.id === 'util'); window.__wsApi.setExt('F75', { prog: p }, 'Only failed'); });
   await pn.waitForSelector(tid('f78-no-data'), { timeout: 10000 });
   ok(await pn.isDisabled(tid('f78-csv')) && await pn.isVisible(tid('f78-failed-util')), 'only a failed member: the reason shows, nothing is added up, no CSV');
   await pn.context().close();
+}
+
+// Lite edition: the portfolio flag is off, the page opens read-only with the plan note and a way to the editions
+if (want('F-03')) {
+  const pl = await page(); await pl.context().addInitScript(() => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'lite' })); } catch { /* none */ } });
+  await open(pl, 'F78');
+  await app(pl, async () => { const D = await import('/src/workspace/logic/portfolioDemo.js'); window.__wsApi.setExt('F75', { prog: D.demoProgramme() }, 'Load demo'); });
+  await pl.waitForSelector(tid('f78-table'), { timeout: 10000 });
+  ok(/Portfolio expenses are a Pro feature/.test(await text(pl, tid('f78-locked'))) && await pl.isVisible(tid('f78-see-editions')), 'Lite: "Portfolio expenses are a Pro feature." and See editions');
+  ok(await pl.isVisible(tid('f78-table')) && await pl.isDisabled(tid('f78-opt-level')) && await pl.isDisabled(tid('f78-opt-convert')), 'Lite: nothing hidden, the options that write are read-only');
+  await pl.context().close();
 }
 
 console.log(errors.length ? 'page errors:\n  ' + errors.join('\n  ') : 'no page errors');

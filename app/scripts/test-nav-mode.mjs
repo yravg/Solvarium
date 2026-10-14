@@ -73,7 +73,7 @@ eq([...tabsSeen].sort(), [...tabKeys].sort(), 'every screen is in exactly one gr
 eq(new Set(tabsSeen).size, tabsSeen.length);
 eq(pl.find(g => g.id === 'diagrams').items.map(i => i.icon), ['gantt', 'rgantt', 'mgantt', 'wbs', 'obs', 'network', 'tl', 'map', 'dash'], 'the diagrams of the project window');
 eq(pl.find(g => g.id === 'more').items.filter(i => i.type === 'tab').map(i => i.key), ['projects', 'sim', 'assurance', 'forensics', 'drag', 'valid', 'agent', 'models', 'how', 'planlab'], 'a screen with no group of its own goes to More tools');
-eq(pl.find(g => g.id === 'more').items.filter(i => i.type === 'win').map(i => i.id), ['F75', 'F36'], 'and so do the portfolio and the comparison');
+eq(pl.find(g => g.id === 'more').items.filter(i => i.type === 'win').map(i => i.id), ['F75', 'F78', 'F36'], 'and so do the portfolio, its expenses and the comparison');
 const wins = pl.flatMap(g => g.items.filter(i => i.type === 'win'));
 eq(new Set(wins.map(i => i.id + '|' + i.sub)).size, wins.length, 'no two launchers open the same window on the same view');
 for (const id of ['F47', 'F51', 'F64', 'F66', 'F75']) ok(wins.some(i => i.id === id), 'the window ' + id + ' stays reachable');

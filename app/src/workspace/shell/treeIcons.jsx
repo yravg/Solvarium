@@ -90,7 +90,7 @@ const ICONS = {
   // portfolio launchers
   pf_pbs: tree(B, B), pf_gantt: gantt(B, G, R), pf_links: gantt(R, W, G), pf_dash: dash(B, Y, G, O),
   // the rest of the app's screens (more tools)
-  projects: projectB, sim: play, assurance: check, forensics: magnify, drag: gauge(R) + bArrow, valid: shield, agent: chat, models: bulb, how: `<circle cx="12" cy="12" r="9" fill="${B}" ${sk}/>` + txt('?', 12, 17, 13, W), planlab: spark, portfolio: stack(B, G), compare: scale, sliders: wrench, lock,
+  projects: projectB, sim: play, assurance: check, forensics: magnify, drag: gauge(R) + bArrow, valid: shield, agent: chat, models: bulb, how: `<circle cx="12" cy="12" r="9" fill="${B}" ${sk}/>` + txt('?', 12, 17, 13, W), planlab: spark, portfolio: stack(B, G), pexp: stack(B, G) + bCoin, compare: scale, sliders: wrench, lock,
   // tree rows
   project: projectB, folder: folder(Y), document: book(P), failed: `<circle cx="12" cy="12" r="9" fill="${R}" ${sk}/><path d="M8 8l8 8M16 8l-8 8" fill="none" stroke="${W}" stroke-width="2" stroke-linecap="round"/>`,
   // the generic table of a launcher without a picture of its own
