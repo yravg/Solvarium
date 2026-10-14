@@ -412,7 +412,8 @@
     "test:whatsnew-ui": "node scripts/test-whatsnew-ui.mjs",
     "test:back": "node scripts/test-back.mjs",
     "test:back-ui": "node scripts/test-back-ui.mjs",
-    "test:gantt-diagrams-ui": "node scripts/test-gantt-diagrams-ui.mjs"
+    "test:gantt-diagrams-ui": "node scripts/test-gantt-diagrams-ui.mjs",
+    "test:esc-window-ui": "node scripts/test-esc-window-ui.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
