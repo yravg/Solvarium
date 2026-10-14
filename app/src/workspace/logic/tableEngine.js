@@ -309,11 +309,11 @@ export function catalog(view, project, ctx = {}) {
     F('cost', 'Cost', 'CostPlan', 'materials', 'money', { w: 90 }), F('deficit', 'Deficit', 'Deficit', 'materials', 'number', { w: 80 }), F('flag', 'Flag', 'Flag', 'materials', 'text', { editable: true, w: 80 }),
   ];
   if (view === 'materialSets') return [
-    F('code', 'Code', 'Code', 'primary', 'text', { editable: true, w: 70, frozen: true }), F('name', 'Material set', 'Name', 'primary', 'text', { editable: true, w: 200, frozen: true }),
+    F('code', 'Code', 'Code', 'primary', 'text', { editable: true, w: 70, frozen: true }), F('name', 'Name', 'Name', 'primary', 'text', { editable: true, w: 200, frozen: true }),
     F('members', 'Materials', 'Members', 'materials', 'text', { w: 220 }), F('count', 'Items', 'MemberCount', 'materials', 'number', { w: 60 }), F('cost', 'Cost', 'CostPlan', 'materials', 'money', { w: 90 }),
     // T-02: contents = "name per-unit-quantity, ..." (edited as text or in the Edit contents popover), used by = activities that book the set, unit cost = one unit of the set at the material prices
     F('contents', 'Contents', 'Contents', 'materials', 'text', { editable: true, w: 240 }), F('usedBy', 'Used by', 'UsedBy', 'materials', 'text', { w: 100 }),
-    F('unitCost', 'Unit cost', 'UnitCost', 'materials', 'money', { w: 90, dec: 2 }),
+    F('unitCost', 'Unit cost', 'UnitCost', 'materials', 'money', { w: 90, dec: 2, noCur: true }),
   ];
   if (view === 'users') {
     const txt = (key, name, alt, w) => F(key, name, alt, 'primary', 'text', { editable: true, w });
@@ -441,7 +441,7 @@ export function formatValue(field, v, ctx = {}) {
   if (field.uf) return ufDisplay(field.uf, v);
   if (field.type === 'date') return ctx.fmtDay ? ctx.fmtDay(v) : isoOf(v, ctx.day0 || 0);
   if (field.type === 'bool') return v ? 'Yes' : 'No';
-  if (field.type === 'money') return (ctx.currency || '') + (field.dec ? v.toLocaleString('en-GB', { minimumFractionDigits: field.dec, maximumFractionDigits: field.dec }) : Math.round(v).toLocaleString('en-GB'));
+  if (field.type === 'money') return (field.noCur ? '' : ctx.currency || '') + (field.dec ? v.toLocaleString('en-GB', { minimumFractionDigits: field.dec, maximumFractionDigits: field.dec }) : Math.round(v).toLocaleString('en-GB'));
   if (field.exact) return String(v);
   if (typeof v === 'number') return String(Math.round(v * 100) / 100);
   if (field.type === 'enum' && field.options) { const o = field.options.find(x => String(x.value) === String(v)); return o ? (field.key === 'cal' ? String(v) : o.label) : String(v); }
