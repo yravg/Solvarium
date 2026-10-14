@@ -1,6 +1,7 @@
-// E-07 navigation mode (logic/navMode.js): the persisted switch between the grouped ribbon and the Spider tree, the tree model, treeview keys, launcher groups.
+// E-07 navigation mode (logic/navMode.js): the persisted switch between the grouped ribbon and the project tree, the tree model, treeview keys, launcher groups.
 // Synthetic rows, every expected value worked out by hand. Run from app/: node scripts/test-nav-mode.mjs
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as NM from '../src/workspace/logic/navMode.js';
 import { GROUPS } from '../src/workspace/logic/headerNav.js';
 
@@ -63,15 +64,37 @@ eq(k('p:1', 'x'), null); eq(k('zz', 'ArrowDown'), null);
 const deep = NM.visibleRows(m, { ...open0, 's:portfolios': true, 'f:all': true });
 eq(NM.parentKey(deep, 'fp:2'), 'f:all'); eq(NM.parentKey(deep, 'f:all'), 's:portfolios'); eq(NM.parentKey(deep, 's:projects'), null);
 
-// ---- launchers: the ribbon groups, every screen in exactly one
+// ---- launchers: the groups of the project window, every screen of the app in exactly one
 const tabKeys = GROUPS.flatMap(g => g.tabs);
 const pl = NM.projectLaunchers(tabKeys);
-eq(pl.map(g => g.id), GROUPS.map(g => g.id), 'the same groups as the ribbon, in the same order');
+eq(pl.map(g => g.id), ['diagrams', 'actlinks', 'resources', 'cost', 'materials', 'assignments', 'calendars', 'performance', 'filters', 'templates', 'risk', 'other', 'structures', 'more'], 'the groups, in order, More tools last');
 const tabsSeen = pl.flatMap(g => g.items.filter(i => i.type === 'tab').map(i => i.key));
 eq([...tabsSeen].sort(), [...tabKeys].sort(), 'every screen is in exactly one group');
 eq(new Set(tabsSeen).size, tabsSeen.length);
-eq(NM.projectLaunchers(['gantt']).map(g => g.id), ['plan', 'schedule', 'resources', 'analyse', 'risk', 'report'], 'a screen the app does not have is left out; a group with a window keeps it');
-eq(pl.find(g => g.id === 'analyse').items.filter(i => i.type === 'win').map(i => i.id), ['F64'], 'a window that an edition can lock sits in its group');
+eq(pl.find(g => g.id === 'diagrams').items.map(i => i.icon), ['gantt', 'rgantt', 'mgantt', 'wbs', 'obs', 'network', 'tl', 'map', 'dash'], 'the diagrams of the project window');
+eq(pl.find(g => g.id === 'more').items.filter(i => i.type === 'tab').map(i => i.key), ['projects', 'sim', 'assurance', 'forensics', 'drag', 'valid', 'agent', 'models', 'how', 'planlab'], 'a screen with no group of its own goes to More tools');
+eq(pl.find(g => g.id === 'more').items.filter(i => i.type === 'win').map(i => i.id), ['F75', 'F36'], 'and so do the portfolio and the comparison');
+const wins = pl.flatMap(g => g.items.filter(i => i.type === 'win'));
+eq(new Set(wins.map(i => i.id + '|' + i.sub)).size, wins.length, 'no two launchers open the same window on the same view');
+for (const id of ['F47', 'F51', 'F64', 'F66', 'F75']) ok(wins.some(i => i.id === id), 'the window ' + id + ' stays reachable');
+eq(NM.projectLaunchers(['gantt']).map(g => g.id).includes('more'), true, 'a screen the app does not have is left out; windows keep their groups');
+eq(NM.projectLaunchers([]).find(g => g.id === 'diagrams').items.filter(i => i.type === 'tab').length, 0, 'no screens: no screen launchers');
 eq(NM.portfolioLaunchers()[0].items.map(i => [i.id, i.tab]), [['F75', 'pbs'], ['F75', 'gantt'], ['F75', 'links'], ['F75', 'dash']], 'a portfolio has its own launchers');
+
+// ---- every launcher has its own icon (drawn in shell/treeIcons.jsx) and its name and group title in en + id (i18n/ws/edshell.js)
+const iconSrc = fs.readFileSync(new URL('../src/workspace/shell/treeIcons.jsx', import.meta.url), 'utf8'), i18nSrc = fs.readFileSync(new URL('../src/i18n/ws/edshell.js', import.meta.url), 'utf8');
+const all = [...pl.flatMap(g => g.items), ...NM.portfolioLaunchers()[0].items];
+eq(new Set(all.map(i => i.icon)).size, all.length, 'no two launchers share an icon');
+const drawn = (n) => iconSrc.includes(' ' + n + ': '); // a key of ICONS, after the indent or a comma
+ok(all.every(i => drawn(i.icon)), 'every launcher icon is drawn: ' + all.filter(i => !drawn(i.icon)).map(i => i.icon).join(','));
+ok(pl.every(g => i18nSrc.includes("'ws.tree.g_" + g.id + "'")), 'every group has a title row');
+ok(all.filter(i => i.type === 'win' && !i.tab || ['gantt', 'dash', 'data', 'timecost', 'reports', 'risk'].includes(i.key)).every(i => i18nSrc.includes("'ws.tree.l_" + (i.lk || i.key) + "'")), 'every launcher has a name row');
+const row = (k) => { const i = i18nSrc.indexOf("'" + k + "': "); return i < 0 ? '' : i18nSrc.slice(i, i18nSrc.indexOf(String.fromCharCode(10), i)); };
+ok(!/spider/i.test(['ws.tree.tree', 'ws.tree.nav_tip', 'ws.tree.tree_tip', 'ws.tree.note_pj', 'ws.tree.ph'].map(row).join(' ')) && row('ws.tree.tree') !== '', 'the switch and the pane name no other product');
+
+// ---- the pane title: code [version] - name from the Spider source when there is one
+eq(NM.projectTitle({ spiderSource: { project: { Code: '1km_road', Version: '5', Name: 'ROAD 1 KM' } } }, 'x'), '1km_road [5] - ROAD 1 KM');
+eq(NM.projectTitle({ spiderSource: { project: { Code: 'A' } } }, 'x'), 'A');
+eq([NM.projectTitle({}, 'Bridge'), NM.projectTitle(null, 'Bridge')], ['Bridge', 'Bridge'], 'no source: the project name');
 
 console.log(`test-nav-mode: ${n} checks passed`);
