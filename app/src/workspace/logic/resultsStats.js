@@ -13,6 +13,18 @@ const DAY = 86400000;
 const norm = (s) => String(s == null ? '' : s).trim().toLowerCase();
 const ddmm = (iso) => iso.slice(8, 10) + '-' + iso.slice(5, 7);
 export const fmtDate = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '—');
+/** "14/03/27 17:00": the date, plus the time of day when the source has one (the Spider minute CPM; the day grid has none) */
+export const fmtFinish = (iso, time) => fmtDate(iso) + (iso && time ? ' ' + time : '');
+
+/** The Spider numbers the header shows, for the dialog: { cpm, lev? } of { finishMs (wall-clock ms), durWd, cost }, or null (no Spider source, another profile, a stale Spider view).
+ *  app = the App (spiderHeadline, baseline, leveled, E); cost = the header's COST card (engine computeCosts of the plan on screen). */
+export function spiderOf(app, project) {
+  const cpm = app && app.spiderHeadline && project && project.spiderSource ? app.spiderHeadline('cpm') : null;
+  if (!cpm) return null;
+  const cost = (plan) => { try { return Math.round(app.E.computeCosts(project, plan).total * 100) / 100; } catch { return null; } };
+  const one = (h, plan) => ({ finishMs: h.finish, durWd: h.dur, cost: cost(plan) }), lev = app.spiderHeadline('rsc');
+  return { cpm: one(cpm, app.baseline), ...(lev ? { lev: one(lev, app.leveled) } : {}) };
+}
 
 /** the statistics rows of a project's F47 extension, normalised */
 export const statsOf = (ext) => (ext && Array.isArray(ext.stats) ? ext.stats.filter(r => r && typeof r === 'object' && r.id && r.label) : []);
@@ -49,16 +61,17 @@ function peaksOf(project, plan) {
   return m.res.filter(r => r.counted).map(r => ({ id: r.id, name: r.name, peak: Math.round(r.peak * 100) / 100, cap: r.capAtPeak != null ? r.capAtPeak : r.cap }));
 }
 
-/** the metrics of one source: { finish (ISO), durWd, durD, cost, critical: { n, of } | null, peaks: [{ id, name, peak, cap }], p: { 50, 80 } (wd) | null }
- *  ctx = { project, cpm (day grid solve on screen), plan (levelled, or null), day0 (epoch day of project day 0) } */
+/** the metrics of one source: { finish (ISO), finishTime ('HH:mm' | null), durWd, durD, cost, critical: { n, of } | null, peaks: [{ id, name, peak, cap }], p: { 50, 80 } (wd) | null }
+ *  ctx = { project, cpm (the CPM on screen), plan (levelled, or null), day0 (epoch day of project day 0), spider (spiderOf, optional) } */
 export function valuesOf(source, ctx) {
   const plan = source === 'lev' ? ctx.plan : ctx.cpm, project = ctx.project, day0 = ctx.day0;
   const span = Math.round(plan.makespan != null ? plan.makespan : Math.max(0, ...project.activities.map(a => plan.F[a.id] || 0)));
   const wd = plan.makespanWd != null ? plan.makespanWd : (ctx.cpm && ctx.cpm.makespanWd != null && source !== 'lev' ? ctx.cpm.makespanWd : span);
   const items = costItems(project, plan, day0, {});
   const tf = plan.TF;
+  const sp = ctx.spider && ctx.spider[source === 'lev' ? 'lev' : 'cpm'], fin = sp ? new Date(sp.finishMs).toISOString() : null; // Spider profile: the numbers on screen, to the minute
   const out = {
-    finish: isoOfDay(day0 + span), durWd: wd, durD: span, cost: Math.round(items.reduce((s, r) => s + (+r.value || 0), 0) * 100) / 100,
+    finish: fin ? fin.slice(0, 10) : isoOfDay(day0 + span), finishTime: fin ? fin.slice(11, 16) : null, durWd: sp ? sp.durWd : wd, durD: span, cost: sp && sp.cost != null ? sp.cost : Math.round(items.reduce((s, r) => s + (+r.value || 0), 0) * 100) / 100,
     critical: tf ? { n: project.activities.filter(a => Math.round(tf[a.id] || 0) === 0).length, of: project.activities.length } : null,
     peaks: peaksOf(project, plan), p: null,
   };
@@ -69,7 +82,7 @@ export function valuesOf(source, ctx) {
 /** one store row from the chosen values (an unticked value is simply absent) */
 export function buildRow(source, ctx, { label, include = VALUES, takenIso, by = '' }) {
   const v = valuesOf(source, ctx), keep = new Set(include), row = { id: 'st:' + takenIso + ':' + norm(label).replace(/[^a-z0-9]+/g, '-'), label: String(label).trim(), source, taken: takenIso, by };
-  if (keep.has('finish')) row.finish = v.finish;
+  if (keep.has('finish')) { row.finish = v.finish; if (v.finishTime) row.finishTime = v.finishTime; }
   if (keep.has('duration')) { row.durWd = v.durWd; row.durD = v.durD; }
   if (keep.has('cost')) row.cost = v.cost;
   if (keep.has('critical') && v.critical) row.critical = v.critical;

@@ -4,24 +4,42 @@ import { createPortal } from 'react-dom';
 import './imex.css';
 import { tr } from '../../i18n/index.js';
 import { bestEffort } from '../../util/safe.js';
+import { Icon } from '../icons.jsx';
 
-/** A modal dialog on the shared scrim (ws.css .ws-modal-scrim): Escape closes it, focus goes in on open and comes back on close. width in px. */
-export function Dialog({ title, tag, sub, chip, onClose, children, width = 640, testid }) {
+/** A modal dialog on the shared scrim (ws.css .ws-modal-scrim): Escape closes it, focus goes in on open and comes back on close. width in px.
+ *  chrome: the window title bar of the boards (grip to drag, minimise to the bar, maximise, close). */
+export function Dialog({ title, tag, sub, chip, onClose, children, width = 640, testid, chrome }) {
   const ref = React.useRef(null);
   React.useEffect(() => {
     const prev = document.activeElement;
     if (ref.current) ref.current.focus();
     return () => { if (prev && prev.focus) { try { prev.focus(); } catch (e) { bestEffort('element gone')(e); } } };
   }, []);
+  const [w, setW] = React.useState({ min: false, max: false, x: 0, y: 0 });
+  const drag = (e) => {
+    if (w.max || e.target.closest('button')) return;
+    const ox = e.clientX - w.x, oy = e.clientY - w.y;
+    const mv = (ev) => setW(c => ({ ...c, x: ev.clientX - ox, y: ev.clientY - oy })), up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+  };
   const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); } };
   return createPortal(
     <div className="ws-modal-scrim imx-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="ws-modal c4 imx-dlg" ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} data-testid={testid} style={{ width: 'min(' + width + 'px, calc(100vw - 32px))' }} onKeyDown={key}>
-        <div className="imx-dlg-h">
-          <h3>{title}</h3>{tag ? <span className="imx-tag">{tag}</span> : null}{sub ? <span className="c4-muted">{sub}</span> : null}<span className="c4-grow" />{chip || null}
-          <button type="button" className="c4-btn link" onClick={onClose} aria-label={tr('ws.imx.close')} data-testid={testid ? testid + '-x' : undefined}>×</button>
-        </div>
-        <div className="imx-dlg-b">{children}</div>
+      <div className="ws-modal c4 imx-dlg" ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} data-testid={testid} style={chrome ? { width: w.max ? 'calc(100vw - 32px)' : 'min(' + width + 'px, calc(100vw - 32px))', height: w.max ? 'calc(100vh - 32px)' : undefined, maxHeight: w.max ? 'none' : undefined, transform: w.max ? undefined : 'translate(' + w.x + 'px, ' + w.y + 'px)' } : { width: 'min(' + width + 'px, calc(100vw - 32px))' }} onKeyDown={key}>
+        {chrome ? (
+          <div className="ws-title imx-bar" onPointerDown={drag} data-testid={testid ? testid + '-bar' : undefined}>
+            <i className="grip" aria-hidden="true" /><span className="nm">{title}</span>{tag ? <span className="fid">{tag}</span> : null}<span className="sp" />
+            <button type="button" className="ws-tbtn" title={tr('ws.win.minimise')} aria-label={tr('ws.win.minimise')} aria-pressed={w.min} onClick={() => setW(c => ({ ...c, min: !c.min }))} data-testid={testid ? testid + '-min' : undefined}><Icon n="min" s={13} /></button>
+            <button type="button" className="ws-tbtn" title={w.max ? tr('ws.win.restore') : tr('ws.win.maximise')} aria-label={w.max ? tr('ws.win.restore') : tr('ws.win.maximise')} aria-pressed={w.max} onClick={() => setW(c => ({ ...c, max: !c.max, min: false }))} data-testid={testid ? testid + '-max' : undefined}><Icon n={w.max ? 'restore' : 'max'} s={13} /></button>
+            <button type="button" className="ws-tbtn x" title={tr('ws.imx.close')} aria-label={tr('ws.imx.close')} onClick={onClose} data-testid={testid ? testid + '-x' : undefined}><Icon n="close" s={13} /></button>
+          </div>) : null}
+        {chrome && w.min ? null : <>
+          <div className="imx-dlg-h">
+            <h3>{title}</h3>{tag && !chrome ? <span className="imx-tag">{tag}</span> : null}{sub ? <span className="c4-muted">{sub}</span> : null}<span className="c4-grow" />{chip || null}
+            {chrome ? null : <button type="button" className="c4-btn link" onClick={onClose} aria-label={tr('ws.imx.close')} data-testid={testid ? testid + '-x' : undefined}>×</button>}
+          </div>
+          <div className="imx-dlg-b">{children}</div>
+        </>}
       </div>
     </div>,
     document.body,

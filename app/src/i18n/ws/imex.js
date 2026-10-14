@@ -23,7 +23,7 @@ const S = {
   'ws.imx.tr_foot': ['Layout not documented for Spider, proposal.', 'Tata letak tidak terdokumentasi untuk Spider, usulan.'], 'ws.imx.tr_foot2': ['columns follow the values RPT-002 lists.', 'kolom mengikuti nilai yang disebut RPT-002.'], 'ws.imx.assumed': ['ASSUMED', 'ASUMSI'],
   'ws.imx.tr_go': ['Transfer {n} row', 'Pindahkan {n} baris'], 'ws.imx.tr_replace': ['Replace row', 'Ganti baris'],
   'ws.imx.err_empty': ['Give the row a label.', 'Beri label pada baris.'], 'ws.imx.err_exists': ['A row with this label exists. Rename it or replace the row.', 'Sudah ada baris dengan label ini. Ubah namanya atau ganti barisnya.'],
-  'ws.imx.tr_viewer': ['A viewer cannot transfer; the statistics table stays readable.', 'Penampil tidak dapat memindahkan; tabel statistik tetap dapat dibaca.'],
+  'ws.imx.tr_viewer': ['Viewer role is read-only. Editor or higher can transfer; the statistics table stays readable.', 'Peran penampil hanya-baca. Editor atau lebih tinggi dapat memindahkan; tabel statistik tetap dapat dibaca.'],
   'ws.imx.tr_label': ['Results statistics: {label}', 'Statistik hasil: {label}'], 'ws.imx.tr_log': ['Row {label} from {source}', 'Baris {label} dari {source}'], 'ws.imx.tr_done': ['Row {label} added to the results statistics', 'Baris {label} ditambahkan ke statistik hasil'],
   // I-02 data distribution on the graph (MC-003)
   'ws.imx.dd_tab': ['Distribution', 'Distribusi'], 'ws.imx.dd_rerun': ['Re-run ({n})', 'Jalankan ulang ({n})'], 'ws.imx.tip_dd_rerun': ['Run the simulation again so the samples are kept', 'Jalankan simulasi lagi agar sampel disimpan'],
