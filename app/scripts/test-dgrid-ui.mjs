@@ -44,14 +44,17 @@ console.log('F19 day grid: radios, placed dates, Gantt, Why column');
   ok(!!sd0 && left0 > 0, `before: ${pick.f} starts ${sd0}, bar left ${left0}px`);
 
   // the radios
-  for (const sel of ['f19-dir-forward', 'f19-dir-backward', 'f19-asap-asap', 'f19-asap-alap', 'f19-restore-all', 'f19-restore-exceptInProgress', 'f19-restore-inProgress', 'f19-restore-none']) {
+  for (const sel of ['f19-dir-forward', 'f19-dir-backward', 'f19-asap-asap', 'f19-asap-alap', 'f19-restore-none']) {
     ok(await pg.isEnabled(`[data-testid="${sel}"]`), sel + ' is shown and enabled on the day grid');
+  }
+  for (const sel of ['f19-restore-all', 'f19-restore-exceptInProgress', 'f19-restore-inProgress']) { // L-02: Spider calculation profile only
+    ok(await pg.isDisabled(`[data-testid="${sel}"]`), sel + ' is shown and disabled on the day grid');
   }
   ok(!(await pg.isVisible('[data-testid="f19-dg"]')), 'no placed-dates table while the record asks for nothing');
   ok(!(await pg.isVisible('[data-testid="f19-target"]')), 'the target field appears only with Backward');
 
-  // each restore mode: saved on Apply, same dates (retained logic; the note says so)
-  for (const m of ['all', 'exceptInProgress', 'inProgress', 'none']) {
+  // the one restore mode the day grid offers: saved on Apply, same dates (retained logic; the note says so)
+  for (const m of ['none']) {
     await pg.click(`[data-testid="f19-restore-${m}"]`);
     await pg.click('[data-testid="f19-apply"]'); await pg.waitForTimeout(250);
     ok(await ev(pg, () => window.__wsApp.project.ext.F19.restoreBroken) === m, 'restore mode ' + m + ' saved on the project');

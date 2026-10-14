@@ -48,14 +48,14 @@ export function Check({ checked, onChange, label, sub, off, testid }) {
     </label>
   );
 }
-/** options: [{ v, label, no (not in SchedMate: shown, not selectable), title }] */
+/** options: [{ v, label, no (not in SchedMate: shown, not selectable), title, tag (badge after the label), sub (reason line under it) }] */
 export function Radio({ value, options, onChange, testid, stack }) {
   return (
     <div className={'c4-radio' + (stack ? ' stack' : '')} data-testid={testid}>
       {options.map(o => (
         <label key={o.v} className={(o.v === value ? 'on' : '') + (o.no ? ' no' : '')} title={o.title || ''}>
           <input type="radio" checked={o.v === value} disabled={!!o.no} onChange={() => onChange(o.v)} data-testid={testid ? testid + '-' + o.v : undefined} />
-          {o.label}
+          {o.tag || o.sub ? <span>{o.label}{o.tag ? <> <span className="c4-tag good">{o.tag}</span></> : null}{o.sub ? <small className="c4-rsub">{o.sub}</small> : null}</span> : o.label}
         </label>
       ))}
     </div>

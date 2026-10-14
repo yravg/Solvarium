@@ -3,7 +3,7 @@
 // engines do not have are shown and marked, never faked. The record is saved on the project (api.setExt('F19')) and so with every version.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, RESTORE_MODES, restoreUnknown, restoreAffects, p6Options, p6WhatIf } from '../logic/calcOptions.js';
+import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, RESTORE_MODES, restoreUnknown, restoreAffects, restoreEnabled, p6Options, p6WhatIf } from '../logic/calcOptions.js';
 import { dayGridPlan, targetCheck, backwardSummary } from '../logic/dayGridCalc.js';
 import { mostLikelyOf } from '../logic/switches.js';
 import { createRunLog } from '../logic/calcReport.js';
@@ -40,6 +40,7 @@ export default function F19Window({ api, props, close }) {
   React.useEffect(() => { if (asked) setPage(asked); }, [asked]);
   const [d, setD] = React.useState(() => ({ ...saved, rcs: { ...liveRcs(app) } }));
   const [busy, setBusy] = React.useState(null);
+  const restoreLocked = api.role() === 'viewer';
   const affects = React.useMemo(() => restoreAffects(app.project, d.restoreBroken), [app.project, d.restoreBroken]); // L-02: live count of what the chosen restore touches
   const [det, setDet] = React.useState(null);
   const [, bump] = React.useReducer(n => n + 1, 0);
@@ -119,7 +120,7 @@ export default function F19Window({ api, props, close }) {
     <div className="c4 c4-l01" data-testid="f19" tabIndex={-1} onKeyDown={onKey}>
       <div className="c4-head">
         <span className="c4-title" data-testid="f19-title">{page === 'cpm' || page === 'costs' || page === 'peaks' ? t('ws.bar.opt_' + page) : t('ws.opts.title')}</span>
-        <Chip>{t('ws.opts.prof_' + profile)}</Chip>
+        <Chip testid="f19-profile">{t('ws.opts.prof_' + profile)}</Chip>
         <span className="c4-grow" />
         {dirty ? <span className="c4-sub c4-warn" data-testid="f19-dirty">{t('ws.opts.unsaved')}</span> : savedRcs ? <span className="c4-sub c4-good" data-testid="f19-saved">{t('ws.opts.applied')}</span> : <span className="c4-sub">{t('ws.opts.defaults')}</span>}
         {familyPage ? null : <Btn onClick={() => setD(x => ({ ...normalizeCalcOptions(null), p6: {}, rcs: { rule: 'LST', objective: 'time', effort: 'standard', iters: null, samples: null, seed: 12, links: true } }))} data-testid="f19-reset">{t('ws.c4.reset')}</Btn>}
@@ -205,8 +206,10 @@ export default function F19Window({ api, props, close }) {
           </div>
           {dg ? <LastBackward dg={dg} t={t} fmt={(day) => app.fmtDate(day)} /> : null}
           <div className="c4-grid c4-pair">
-            <Sec title={t('ws.opts.restore')}>
-              <Radio stack value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} options={F19_RESTORE.map(([v, key]) => ({ v, label: t(key) }))} testid="f19-restore" />
+            <Sec title={<>{t('ws.opts.restore')}{d.restoreBroken !== saved.restoreBroken ? <> <span className="c4-tag" data-testid="f19-restore-changed">{t('ws.opts.tag_changed')}</span></> : null}</>}>
+              <Radio stack value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} testid="f19-restore"
+                options={F19_RESTORE.map(([v, key]) => ({ v, label: t(key), tag: v === 'all' || v === 'exceptInProgress' ? t('ws.props.tag_new') : null, no: !restoreEnabled(v, profile, restoreLocked), sub: v !== 'none' && !spider && !restoreLocked ? t('ws.opts.r_spider_only') : null }))} />
+              {restoreLocked ? <div className="c4-note" data-testid="f19-restore-ro">{t('ws.opts.adj_ro')}</div> : null}
               <div className="c4-note" style={{ marginTop: 4 }} data-testid="f19-restore-affects" role="status">{d.restoreBroken === 'none' ? t('ws.opts.restore_affects_none') : t('ws.opts.restore_affects', { links: affects.links, acts: affects.acts, p: affects.onProgress, o: affects.onOther })}</div>
               <div className="c4-note" style={{ marginTop: 4 }} data-testid="f19-restore-note">{t(spider ? 'ws.opts.restore_note' : 'ws.opts.restore_note_day')}</div>
               {restoreUnknown(api.ext('F19')) ? <div className="c4-note c4-warn" role="status" data-testid="f19-restore-unknown">{t('ws.opts.restore_unknown', { v: restoreUnknown(api.ext('F19')) })}</div> : null}

@@ -234,6 +234,8 @@ const S = {
   'ws.opts.lb_margin': ['Margin {sign}{n} d', 'Margin {sign}{n} h'],
   'ws.opts.lb_open': ['Open result', 'Buka hasil'],
   // L-02 / L-03 (ui-L): Indonesian is a machine draft, flagged for human review.
+  'ws.opts.r_spider_only': ['– Spider calculation profile only', '– Hanya profil perhitungan Spider'],
+  'ws.opts.tag_changed': ['CHANGED', 'BERUBAH'],
   'ws.opts.restore_unknown': ['A saved value of restoreBroken ("{v}") is not one of the four. The window shows None and Apply writes "none".', 'Nilai tersimpan restoreBroken ("{v}") bukan salah satu dari empat. Jendela menampilkan Tidak ada dan Terapkan menulis "none".'],
   'ws.opts.restore_affects': ['Affects now: {links} broken links on {acts} activities ({p} in progress, {o} completed)', 'Berdampak sekarang: {links} link putus pada {acts} aktivitas ({p} berjalan, {o} selesai)'],
   'ws.opts.restore_affects_none': ['Affects now: 0 (None)', 'Berdampak sekarang: 0 (Tidak ada)'],
@@ -294,7 +296,7 @@ const S = {
   'ws.opts.adj_kept': ['window shorter, stored duration kept', 'jendela lebih pendek, durasi tersimpan dipertahankan'],
   'ws.opts.adj_conv': ['The adjustment did not settle within 25 passes: the durations shown are the last pass.', 'Penyesuaian tidak stabil dalam 25 putaran: durasi yang tampil adalah putaran terakhir.'],
   'ws.opts.spider_only':['Spider calculation profile only', 'Hanya profil perhitungan Spider'],
-  'ws.opts.prof_spider': ['Spider behaviour', 'Perilaku Spider'],
+  'ws.opts.prof_spider': ['Spider calculation', 'Perhitungan Spider'],
   'ws.opts.prof_p6': ['P6 behaviour', 'Perilaku P6'],
   'ws.opts.prof_day_sub': ['Integer working days, AIRL levelling: every project', 'Hari kerja bulat, leveling AIRL: semua proyek'],
   'ws.opts.prof_spider_sub': ['Default for a Spider import: minute CPM, Spider RSC', 'Bawaan untuk impor Spider: CPM menit, RSC Spider'],
