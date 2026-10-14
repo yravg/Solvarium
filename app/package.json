@@ -403,11 +403,13 @@
     "test:transport-client": "node --no-warnings scripts/test-transport-client.mjs",
     "test:xfer-ui": "node --no-warnings scripts/test-xfer-ui.mjs",
     "test:demo-project": "node scripts/test-demo.mjs",
-    "test:demo-ui": "node scripts/test-demo-ui.mjs"
+    "test:demo-ui": "node scripts/test-demo-ui.mjs",
     "test:resmat-gantt": "node scripts/test-resmat-gantt.mjs",
-    "test:resmat-gantt-ui": "node scripts/test-resmat-gantt-ui.mjs"
+    "test:resmat-gantt-ui": "node scripts/test-resmat-gantt-ui.mjs",
     "test:gantt-asgtree": "node scripts/test-gantt-asgtree.mjs",
-    "test:gantt-assign-ui": "node scripts/test-gantt-assign-ui.mjs"
+    "test:gantt-assign-ui": "node scripts/test-gantt-assign-ui.mjs",
+    "test:whatsnew": "node scripts/test-whatsnew.mjs",
+    "test:whatsnew-ui": "node scripts/test-whatsnew-ui.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",

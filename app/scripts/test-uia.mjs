@@ -403,7 +403,7 @@ await t('A-05 Help menu entries and the Help pages data', async () => {
   const items = help(feats);
   eq(items.map(i => i.key).slice(0, 5), ['help', 'hk', 'hp:api', 'hp:news', 'hp:support'], 'Help, then the four new entries, in the order of the mock');
   eq(items.map(i => i.label).slice(1, 5), ['Hotkeys', 'API description', "What's new", 'Support'], 'the four labels');
-  eq(items.slice(5).map(i => i.act.id), ['F27', 'F38', 'F42', 'F28', 'F29'], 'the five entries that were there stay, in order');
+  eq(items.slice(5).map(i => i.act.id), ['F102', 'F27', 'F38', 'F42', 'F28', 'F29'], "the What's new tour (F102, w7-tour) and the five entries that were there, in order");
   eq(items.find(i => i.key === 'hk').act, { do: 'open', id: 'F28', props: { tab: 'keys' } }, 'Hotkeys opens F28 on its Hotkeys tab');
   eq(['api', 'news', 'support'].map(p => items.find(i => i.key === 'hp:' + p).act), ['api', 'news', 'support'].map(page => ({ do: 'open', id: 'F92', props: { page } })), 'the other three open F92 on their page');
   ok(items.slice(1, 5).every(i => !i.disabled), 'Help is open to the viewer role: no entry is off');
