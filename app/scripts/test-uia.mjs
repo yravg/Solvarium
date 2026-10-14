@@ -19,6 +19,9 @@ import * as E from '../src/engine/engine.js';
 import * as C from '../src/workspace/logic/commands.js';
 import * as K from '../src/workspace/logic/keys.js';
 import * as IT from '../src/workspace/logic/importLines.js';
+import * as AD from '../src/workspace/logic/apiDoc.js';
+import * as HA from '../src/workspace/logic/hostedApi.js';
+import * as CR from '../src/workspace/logic/cmdRegistry.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + m); c ? passes++ : fails++; };
@@ -388,23 +391,52 @@ await t('A-05 Help menu entries and the Help pages data', async () => {
   ok(d.text.split('\n').length === 4 && /project Bridge, 36 activities/.test(d.text), 'the clipboard text has four lines');
   ok(/project none open/.test(HP.diagnostics({ version: '1', locale: 'en', project: '', activities: 0, mode: 'x' }).text), 'no project: the line says so');
   eq([HP.modeOf('file:'), HP.modeOf('https:')], ['single', 'web'], 'a file page is the single-file build');
-  eq([HP.SUPPORT_ADDRESS, HP.supportLink('', 'x'), /^mailto:a@b\.c\?subject=.*&body=x%0Ay$/.test(HP.supportLink('a@b.c', 'x\ny'))], ['', null, true], 'Contact support stays off until an address is set (none is)');
+  eq([HP.supportLink('', 'x'), /^mailto:a@b\.co\?subject=.*&body=x%0Ay$/.test(HP.supportLink('a@b.co', 'x\ny'))], [null, true], 'Contact support stays off until an address is set (none is built in)');
+  eq(['a@b.co', 'first.last+tag@mail.example.com'].map(HP.validAddress), [true, true], 'a plain address is valid');
+  eq(['', 'a', 'a@b', 'a@b.c', 'a b@c.de', 'a@b.com?bcc=x@y.zz', 'a@b.com&cc=x', '<a@b.com>', 'a@@b.com', 'a'.repeat(250) + '@b.com', null, 5].map(HP.validAddress), Array(12).fill(false), 'anything that could add a header or is not an address is refused');
+  eq(HP.supportLink('a@b.com?bcc=x@y.zz', 'x'), null, 'a link is never built from an address that fails the check');
+  eq(HP.SUPPORT_PREF, 'support', 'the address lives in the F29 pref "support"');
 });
 
 await t('A-05 the window is wired and its strings exist in en and id', () => {
   const win = read('../src/workspace/windows/F92Window.jsx'), f28 = read('../src/workspace/windows/F28Window.jsx'), menu = read('../src/workspace/logic/menuBar.js');
   for (const [re, m] of [[/role="alert"/, 'a blocked clipboard is an alert'], [/role="status"/, 'a copy is announced'], [/aria-describedby="f92-contact-why"/, 'the off Contact button names its reason'], [/copyText\(d\.text\)/, 'the copy goes to the clipboard only'], [/wsOpen\('F28', \{ tab: 'keys' \}\)/, 'the short list links to F28'], [/useEffect\(\(\) => \{ setPage\(want\)/, 'opening again from the menu changes the page']]) ok(re.test(win), m);
-  ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(win), 'nothing is sent from the page');
+  ok((win.match(/fetch\(/g) || []).length === 1 && /fetch\('\/api\/openapi\.json'\)/.test(win) && !/XMLHttpRequest|sendBeacon|method:|body:/.test(win), 'nothing is sent from the page: the one request is a plain GET of /api/openapi.json, behind the toggle');
+  ok(/usePref\(api, 'F92', 'live', false\)/.test(win) && /if \(!live\) \{ setEps\(built\)/.test(win), 'the live read is a toggle, off by default');
   ok(/useEffect\(\(\) => \{ if \(wantTab\) setTab\(wantTab\)/.test(f28), 'F28 follows the tab it is asked for while open');
   ok(/'F92'/.test(menu), 'the menu opens F92');
   const used = new Set();
   for (const m of win.matchAll(/ws\.uia\.(a5_[a-z0-9_]+)'/g)) used.add(m[1]);
+  for (const m of read('../src/workspace/windows/F29Window.jsx').matchAll(/ws\.uia\.(a5_[a-z0-9_]+)'/g)) used.add(m[1]);   // the support address setting lives in F29 > About
+  for (const k of ['a5_api_src_built', 'a5_api_src_live', 'a5_api_src_failed', 'a5_api_st_implemented', 'a5_api_st_stub', 'a5_api_st_unsupported', 'a5_su_saved', 'a5_su_cleared', 'a5_su_bad']) used.add(k);   // built from a variable
   for (const k of ['a5_hk_cpm', 'a5_hk_rsc', 'a5_hk_costs', 'a5_hk_undo', 'a5_hk_next', 'a5_hk_palette', 'a5_api_cli_s', 'a5_api_cli_f', 'a5_api_cmd_s', 'a5_api_cmd_f', 'a5_api_schema_s', 'a5_api_schema_f', 'a5_mode_single', 'a5_mode_web', 'a5_wn_window_t', 'a5_wn_window_d', 'a5_wn_print_t', 'a5_wn_print_d', 'a5_wn_hotkeys_t', 'a5_wn_hotkeys_d']) used.add(k);
   eq([...used].filter(k => !k.endsWith('_')).filter(k => !uia.en['ws.uia.' + k] || !uia.id['ws.uia.' + k]), [], 'every a5 string used exists in en and id (' + used.size + ')');
   const a5 = Object.keys(uia.en).filter(k => k.startsWith('ws.uia.a5_'));
   eq(a5.filter(k => TR.slots(uia.en[k]).join() !== TR.slots(uia.id[k]).join()), [], 'en and id carry the same {slots} (' + a5.length + ' strings)');
   eq(a5.filter(k => !used.has(k.slice('ws.uia.'.length))), [], 'no a5 string is unused');
   eq(['ws.uiam.hotkeys', 'ws.uiam.api', 'ws.uiam.news', 'ws.uiam.support'].filter(k => I.tr(k) === k), [], 'the four menu labels resolve in the bundled shell table');
+});
+
+await t('A-05 the API description is generated from the OpenAPI document and the command registry', () => {
+  const doc = HA.openApi(HA.ROUTES, { version: '1' }), eps = AD.endpointsOf(doc), cmds = CR.registry();
+  eq(eps.length, HA.ROUTES.length, 'one endpoint per route of the API (' + eps.length + ')');
+  eq(eps.map(e => e.method + ' ' + e.path.replace(/\{(\w+)\}/g, ':$1')).sort(), HA.ROUTES.map(r => r.method + ' ' + r.path).sort(), 'every route is listed once, with its own method and path');
+  const sorted = eps.map(e => e.path); eq(sorted, [...sorted].sort(), 'endpoints are in path order');
+  const r0 = HA.ROUTES.find(r => r.path === '/api/auth/login'), e0 = eps.find(e => e.path === '/api/auth/login');
+  eq([e0.method, e0.summary, e0.tag, e0.auth, e0.codes], [r0.method, r0.summary, r0.tag, r0.auth, r0.codes.map(String)], 'summary, group, access and status codes come through');
+  eq([AD.endpointsOf(null), AD.endpointsOf({}), AD.endpointsOf({ paths: 5 }), AD.endpointsOf({ paths: { '/x': null, '/y': { get: 3 } } })], [[], [], [], []], 'anything that is not an OpenAPI paths object gives an empty list, not an error');
+  eq(AD.filterEndpoints(eps, { tag: 'auth' }).every(e => e.tag === 'auth') && AD.filterEndpoints(eps, { q: 'LOGIN' }).length >= 1, true, 'filters: by group and by text (case-free)');
+  eq(AD.tagsOf(eps).join(), [...new Set(HA.ROUTES.map(r => r.tag))].sort().join(), 'the groups are those of the routes');
+  const g = AD.commandGroups(cmds);
+  eq(g.reduce((a, x) => a + x.n, 0), cmds.length, 'the command groups add up to the whole registry (' + cmds.length + ' commands in ' + g.length + ' groups)');
+  ok(g.every(x => x.implemented <= x.n && x.label), 'each group has a label and a count of the commands that run');
+  const one = AD.filterCommands(cmds, { q: 'projcalcsched' });
+  ok(one.length >= 1 && one.every(c => /PROJCALCSCHED/.test(c.name + c.signature)), 'command search by name');
+  eq(AD.filterCommands(cmds, { group: g[0].id }).length, g[0].n, 'command filter by group');
+  const md = AD.apiMarkdown(eps, cmds, { title: 'T', source: 'S' });
+  ok(md.startsWith('# T\n\nS\n') && md.includes('## HTTP endpoints (' + eps.length + ')') && md.includes('## Script commands (' + cmds.length + ')') && md.includes('`/api/auth/login`'), 'the Markdown carries both lists with their counts');
+  eq(md.split('\n').filter(l => /^\| (`|[A-Z]+ \|)/.test(l)).length, eps.length + cmds.length, 'one table row per endpoint and per command');
+  ok(!/\n\| [^|]*\n[^|]/.test(AD.apiMarkdown([{ method: 'GET', path: '/a', summary: 'x | y\nz', tag: '', auth: '', role: '', codes: [] }], [])), 'a pipe or a line break in a cell does not break the table');
 });
 
 // ---------------------------------------------------------------- fin-a11y A-01 residue

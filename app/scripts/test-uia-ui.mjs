@@ -458,6 +458,31 @@ if (run('A05')) {
   eq(await pg.locator('[data-testid^="f92-api-open-"]').count(), 3, 'API description: three sources');
   ok(/Headless CLI, automation API and run console \(F30\)/.test(await text(pg, 'f92-api-cli')) && /Project schema/.test(await text(pg, 'f92-api-schema')), 'rows as drawn');
   ok((await pg.locator('[data-testid^="f92-api-open-"]:disabled').count()) === 0, 'all three are on while their windows are registered');
+  // A-05 generated API description: endpoints from the OpenAPI document, commands from the registry; the live read is a toggle, off
+  const reqs = []; pg.on('request', r => { if (/openapi\.json/.test(r.url())) reqs.push(r.url()); });
+  eq(await pg.locator(sel('f92-api-live')).isChecked(), false, 'the live OpenAPI read is off by default');
+  ok(/built into this app/.test(await text(pg, 'f92-api-src')) && reqs.length === 0, 'default source is the built-in list and nothing is requested');
+  const nEp = await pg.locator(sel('f92-ep-row')).count();
+  ok(nEp > 20 && new RegExp('^' + nEp + ' of ' + nEp + '$').test(await text(pg, 'f92-ep-count')), 'endpoint table lists every route: ' + nEp);
+  ok((await pg.locator(sel('f92-cmd-row')).count()) > 0 && /^\d+ of \d+$/.test(await text(pg, 'f92-cmd-count')), 'command table lists the registry: ' + await text(pg, 'f92-cmd-count'));
+  await pg.fill(sel('f92-ep-q'), 'login'); await pg.waitForTimeout(150);
+  ok((await pg.locator(sel('f92-ep-row')).count()) >= 1 && (await pg.locator(sel('f92-ep-row')).count()) < nEp && (await pg.locator(sel('f92-ep-row')).first().getAttribute('data-route')).toLowerCase().includes('login'), 'endpoint search narrows the table');
+  await pg.fill(sel('f92-ep-q'), 'zzzz-no-such'); await pg.waitForTimeout(150);
+  ok(await has(pg, 'f92-ep-none'), 'no match says so in text');
+  await pg.fill(sel('f92-ep-q'), '');
+  await pg.fill(sel('f92-cmd-q'), 'projcalcsched'); await pg.waitForTimeout(150);
+  ok((await pg.locator(sel('f92-cmd-row')).count()) >= 1 && (await pg.locator(sel('f92-cmd-row')).first().getAttribute('data-command')).toUpperCase().includes('PROJCALCSCHED'), 'command search narrows the table');
+  await pg.fill(sel('f92-cmd-q'), '');
+  const dlm = pg.waitForEvent('download', { timeout: 8000 });
+  await click(pg, 'f92-api-dl');
+  const dm = await dlm; ok(/solvarium-api\.md$/.test(dm.suggestedFilename()), 'Markdown download: ' + dm.suggestedFilename());
+  const mdTxt = fs.readFileSync(await dm.path(), 'utf8');
+  ok(mdTxt.includes('## HTTP endpoints (' + nEp + ')') && mdTxt.includes('## Script commands ('), 'the file carries both lists with their counts');
+  await pg.locator(sel('f92-api-live')).check(); await pg.waitForTimeout(500);
+  ok(reqs.length === 1, 'turning the toggle on asks the server once: ' + reqs.length);
+  ok(/openapi\.json of this server|did not answer/.test(await text(pg, 'f92-api-src')), 'and the source line says what happened: ' + await text(pg, 'f92-api-src'));
+  await pg.locator(sel('f92-api-live')).uncheck(); await pg.waitForTimeout(200);
+  ok(/built into this app/.test(await text(pg, 'f92-api-src')), 'off again returns to the built-in list');
   await click(pg, 'f92-tab-news');
   eq(await pg.locator('[data-testid^="f92-wn-"]').count(), 3, "What's new: three highlights");
   ok(/Print preview applies your layout and filter/.test(await text(pg, 'f92-wn-print')), 'text as drawn');
@@ -471,6 +496,22 @@ if (run('A05')) {
   await click(pg, 'f92-copy');
   eq(await pg.locator(sel('f92-blocked')).getAttribute('role'), 'alert', 'a blocked clipboard is an alert');
   ok(/blocked the clipboard/.test(await text(pg, 'f92-blocked')) && /^version .*, locale en, project /.test(await text(pg, 'f92-manual')), 'it gives the text to copy by hand: ' + await text(pg, 'f92-manual'));
+  // A-05 support address: set in Settings > About, empty by default, refused when invalid, enables Contact support
+  await openT(pg, 'F29', 'f29'); await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' })); await pg.waitForTimeout(300);
+  eq(await pg.locator(sel('f29-support-addr')).inputValue(), '', 'the support address is empty by default');
+  ok(/Empty: Contact support/.test(await text(pg, 'f29-support-hint')), 'with a visible hint');
+  await pg.fill(sel('f29-support-addr'), 'not-an-address'); await click(pg, 'f29-support-save');
+  eq(await pg.locator(sel('f29-support-msg')).getAttribute('role'), 'alert', 'an invalid address is an alert');
+  ok(/not an e-mail address/.test(await text(pg, 'f29-support-msg')) && (await pref(pg, 'F29', 'support')) == null, 'and is not saved');
+  await pg.fill(sel('f29-support-addr'), 'help@example.com'); await click(pg, 'f29-support-save');
+  ok(/Saved/.test(await text(pg, 'f29-support-msg')) && (await pref(pg, 'F29', 'support')) === 'help@example.com', 'a valid address is saved');
+  await openT(pg, 'F92', 'f92'); await click(pg, 'f92-tab-support');
+  ok(!(await pg.isDisabled(sel('f92-contact'))) && !(await has(pg, 'f92-contact-why')), 'Contact support is on once an address is set');
+  await openT(pg, 'F29', 'f29'); await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' })); await pg.waitForTimeout(300);
+  await pg.fill(sel('f29-support-addr'), ''); await click(pg, 'f29-support-save');
+  ok(/Cleared/.test(await text(pg, 'f29-support-msg')) && (await pref(pg, 'F29', 'support')) === '', 'clearing the field clears the setting');
+  await openT(pg, 'F92', 'f92'); await click(pg, 'f92-tab-support');
+  ok(await pg.isDisabled(sel('f92-contact')) && await has(pg, 'f92-set-address'), 'Contact support is off again, with a button to set the address');
   await pg.close();
 
   // empty project: no project line value; viewer can read everything
@@ -478,6 +519,9 @@ if (run('A05')) {
   await pv.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pv.waitForTimeout(300);
   await click(pv, 'f92-tab-support');
   ok(!(await pv.isDisabled(sel('f92-copy'))), 'Support is open to the viewer role');
+  await openT(pv, 'F29', 'f29');
+  await pv.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pv.waitForTimeout(300);
+  ok(await pv.isDisabled(sel('f29-support-addr')) && await pv.isDisabled(sel('f29-support-save')) && /Only an admin/.test(await text(pv, 'f29-support-hint')), 'a viewer cannot change the support address, and the page says why');
   await pv.close();
 }
 
