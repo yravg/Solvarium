@@ -72,4 +72,13 @@ eq(lockedTools(capState({ edition: 'pro' }, P)), []);
 // big projects get a skeleton for the counts
 eq([isBig(P), isBig({ activities: Array.from({ length: BIG_PROJECT }, (_, i) => act('B' + i)) }), isBig(null)], [false, true, false]);
 
+// G-15: with countMilestones off, only work activities count and the quick picks skip milestones (A6 frees no room)
+const only = { edition: 'free', cap: 4, countMilestones: false };
+eq(capState(only, P), { cap: 4, count: 5, over: true, atCap: false, mustDelete: 1, milestones: 1 });
+eq(pickIds(P, 'last', 2, true), ['A5', 'A4']);
+eq(pickIds(P, 'notStarted', 1, true), ['A5']);
+eq(checkEdit(only, P, { ...P, name: 'Q' }).ok, false); // still over on work activities
+ok(bannerText(only, P).includes('Only work activities'), 'banner says what is counted');
+eq(checkSave(only, fitPlan(P, ['A6']).project).ok, false); // deleting the milestone does not help
+eq(checkSave(only, fitPlan(P, ['A5']).project).ok, true);
 console.log('test-cap-fit: ' + n + ' checks passed');

@@ -32,46 +32,69 @@ const KeyIc = () => <svg viewBox="0 0 16 16" width="13" height="13" fill="none" 
 const CrossIc = () => <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ flex: 'none', marginTop: 2 }}><path d="m4 4 8 8m0-8-8 8" /></svg>;
 
 function Dialog({ app, org, nodes, onCancel }) {
+  const prefs = makeApi(app).prefs('F74');
   const list = React.useMemo(() => LG.choices(org, nodes), [org, nodes]);
-  const [uid, setUid] = React.useState(() => { const was = makeApi(app).prefs('F74').get('by', ''); return (list.find(u => u.id === was && u.access) || list.find(u => u.access) || list[0]).id; });
-  const [pass, setPass] = React.useState(''), [err, setErr] = React.useState(null), [busy, setBusy] = React.useState(false);
-  const passRef = React.useRef(null);
-  const me = list.find(u => u.id === uid) || list[0], blocked = !me.access;
-  React.useEffect(() => { setErr(null); setPass(''); }, [uid]);
+  const [uid, setUid] = React.useState(() => { const was = prefs.get('by', ''); return (list.find(u => u.id === was && u.access) || list.find(u => u.access) || list[0]).id; });
+  const [mode, setModeState] = React.useState(() => LG.cleanMode(prefs.get('gateMode', 'device'))); // the switch: Device gate / Server accounts, kept per device
+  const [srv, setSrv] = React.useState(null); // null while asking whether a server with accounts answers here
+  const [mail, setMail] = React.useState(''), [pass, setPass] = React.useState(''), [err, setErr] = React.useState(null), [busy, setBusy] = React.useState(false);
+  const passRef = React.useRef(null), switched = React.useRef(false); // after a switch the focus stays on the radio: the swapped-in fields do not autoFocus
+  const server = mode === 'server', me = list.find(u => u.id === uid) || list[0], blocked = !server && !me.access, noServer = server && srv === false;
+  React.useEffect(() => { let live = true; LG.serverAvailable().then(v => { if (live) setSrv(v); }); return () => { live = false; }; }, []);
+  React.useEffect(() => { setErr(null); setPass(''); }, [uid, mode]);
   React.useEffect(() => {
     const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); onCancel(); } };
     window.addEventListener('keydown', esc, true); return () => window.removeEventListener('keydown', esc, true);
   }, [onCancel]);
+  const setMode = (m) => { switched.current = true; setModeState(m); prefs.set('gateMode', m); };
   const go = async (e) => {
-    e.preventDefault(); if (busy || blocked) return;
+    e.preventDefault(); if (busy || blocked || noServer) return;
     setBusy(true); setErr(null);
-    let r; try { r = await LG.signIn(org, uid, pass, nodes); } catch { r = { ok: false, code: 'pass', name: me.name }; }
+    let r; try { r = server ? await LG.signInServer(org, mail, pass, nodes) : await LG.signIn(org, uid, pass, nodes); } catch { r = { ok: false, code: server ? 'sdown' : 'pass', name: me.name, text: '' }; }
     setBusy(false);
     if (!r.ok) { setErr(r); if (passRef.current) passRef.current.focus(); return; }
-    makeApi(app).prefs('F74').set('by', r.user.id); // the approval screens ask the same person (logic/approve.js)
+    prefs.set('by', r.user.id); // the approval screens ask the same person (logic/approve.js)
     LG.startSession(keyOf(app), r.user);
   };
-  const msg = blocked ? tr('ws.login.e_noaccess', { name: me.name, proj: nameOf(app) }) : err ? tr('ws.login.e_' + err.code, { name: err.name }) : '';
+  const msg = noServer ? tr('ws.login.e_noserver') : blocked ? tr('ws.login.e_noaccess', { name: me.name, proj: nameOf(app) }) : err ? tr('ws.login.e_' + err.code, { name: err.name, proj: nameOf(app), text: err.text }) : '';
+  const passField = (label) => (
+    <label className={'ws-login-fld' + (err ? ' err' : '')}><span>{label}</span>
+      <input type="password" ref={passRef} value={pass} onChange={e => setPass(e.target.value)} autoComplete="current-password" aria-invalid={err ? 'true' : undefined} aria-describedby={err ? 'login-err' : undefined} data-testid="login-pass" /></label>);
   return createPortal(
     <div className="ws-modal-scrim" data-testid="login-scrim">
       <form className="ws-modal ws-login" role="dialog" aria-modal="true" aria-labelledby="login-title" data-testid="login-gate" onSubmit={go} noValidate>
         <h3 id="login-title">{tr('ws.login.title', { name: nameOf(app) })}</h3>
         <div className="ws-login-note info" data-testid="login-note">{tr('ws.login.note')}</div>
-        <label className="ws-login-fld"><span>{tr('ws.login.user')}</span>
-          <select value={uid} onChange={e => setUid(e.target.value)} autoFocus data-testid="login-user">
-            {list.map(u => <option key={u.id} value={u.id}>{u.name} ({roleName(u.role)})</option>)}
-          </select></label>
-        {me.secret ? (
-          <label className={'ws-login-fld' + (err ? ' err' : '')}><span>{tr('ws.login.pass')}</span>
-            <input type="password" ref={passRef} value={pass} onChange={e => setPass(e.target.value)} autoComplete="current-password" aria-invalid={err ? 'true' : undefined} aria-describedby={err ? 'login-err' : undefined} data-testid="login-pass" /></label>
-        ) : <p className="ws-login-hint" data-testid="login-nopass">{tr('ws.login.nopass')}</p>}
+        <fieldset className="ws-login-mode" data-testid="login-mode">
+          <legend>{tr('ws.login.mode')}</legend>
+          {LG.GATE_MODES.map(m => (
+            <label key={m} className={mode === m ? 'on' : ''}>
+              <input type="radio" name="login-mode" value={m} checked={mode === m} onChange={() => setMode(m)} aria-describedby="login-mode-help" data-testid={'login-mode-' + m} /> {tr('ws.login.mode_' + m)}
+            </label>))}
+          <p className="ws-login-hint" id="login-mode-help" data-testid="login-mode-help">{tr('ws.login.mode_help_' + mode)} {tr(srv ? 'ws.login.mode_rec_srv' : 'ws.login.mode_rec')}</p>
+        </fieldset>
+        {server ? (
+          <React.Fragment>
+            <label className="ws-login-fld"><span>{tr('ws.login.email')}</span>
+              <input type="email" value={mail} onChange={e => setMail(e.target.value)} autoComplete="username" autoFocus={!switched.current} data-testid="login-email" /></label>
+            {passField(tr('ws.login.spass'))}
+          </React.Fragment>
+        ) : (
+          <React.Fragment>
+            <label className="ws-login-fld"><span>{tr('ws.login.user')}</span>
+              <select value={uid} onChange={e => setUid(e.target.value)} autoFocus={!switched.current} data-testid="login-user">
+                {list.map(u => <option key={u.id} value={u.id}>{u.name} ({roleName(u.role)})</option>)}
+              </select></label>
+            {me.secret ? passField(tr('ws.login.pass')) : <p className="ws-login-hint" data-testid="login-nopass">{tr('ws.login.nopass')}</p>}
+          </React.Fragment>
+        )}
         {msg ? <div className="ws-login-err" id="login-err" role="alert" data-testid="login-err"><CrossIc />{msg}</div> : null}
-        <p className="ws-login-hint">{tr('ws.login.local')}</p>
+        <p className="ws-login-hint">{tr(server ? 'ws.login.server' : 'ws.login.local')}</p>
         <div className="acts ws-login-acts">
           <button type="button" className="btn link" onClick={() => LG.startSession(keyOf(app), null)} data-testid="login-viewer">{tr('ws.login.viewer')}</button>
           <span className="ws-login-sp" />
           <button type="button" className="btn" onClick={onCancel} data-testid="login-cancel">{tr('ws.login.cancel')}</button>
-          <button type="submit" className="btn primary" disabled={busy || blocked} aria-disabled={busy || blocked} data-testid="login-submit"><KeyIc /> {busy ? tr('ws.login.signing') : tr('ws.login.signin')}</button>
+          <button type="submit" className="btn primary" disabled={busy || blocked || noServer} aria-disabled={busy || blocked || noServer} data-testid="login-submit"><KeyIc /> {busy ? tr('ws.login.signing') : tr('ws.login.signin')}</button>
         </div>
       </form>
     </div>, document.body);

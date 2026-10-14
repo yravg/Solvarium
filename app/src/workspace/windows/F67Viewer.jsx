@@ -1,5 +1,5 @@
 // I-06 hosted web viewer, planner side (F67 Web tab): publish the round to /view/<slug> (app/webviewer.mjs), give each manager a user name and an access code, and
-// take the submitted entries back as F67 returns. The codes live in this component only while the window is open; the server keeps a hash. Nothing here changes the schedule.
+// take the submitted entries back as F67 returns. Sign-in switch (per site, kept on this device): Access codes, or Product users (the e-mail of an account of the product, checked by the product server; no code is stored). The codes live in this component only while the window is open; the server keeps a hash. Nothing here changes the schedule.
 import React from 'react';
 import { Btn, Chip, Sec, copyToClipboard } from './c08kit.jsx';
 import { call } from './F67Targets.jsx';
@@ -12,22 +12,28 @@ export default function F67Viewer({ api, project, round, mgrs, startDate, plan, 
   const t = api.t, viewer = api.role() === 'viewer';
   const [data, setData] = React.useState(null);        // null = loading, { off } = no server layer, { sites } = loaded
   const [slug, setSlug] = React.useState(siteSlug(project.name));
-  const [users, setUsers] = React.useState({});         // managerId -> { user, code }
+  const [users, setUsers] = React.useState({});         // managerId -> { user, mail, code }
+  const prefs = React.useMemo(() => api.prefs('F67'), [api]);
+  const [pick, setPick] = React.useState(() => prefs.get('hvAuth', ''));   // '' = not chosen on this device: the site's own, else Access codes
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState('');
   const [notes, setNotes] = React.useState([]);
   const [ask, setAsk] = React.useState(false);
   React.useEffect(() => { call('GET', '/api/web-viewer').then(setData, () => setData({ off: true })); }, []);
   const site = data && data.sites ? data.sites.find(s => s.slug === slug && s.round.id === round.id) : null;
-  const u = (m) => ({ user: userOf(m), code: '', ...(users[m.id] || {}) });
-  const set = (m, p) => setUsers(x => ({ ...x, [m.id]: { ...u(m), ...p } }));
+  const hosted = !!(data && data.productUsers);   // the server names a product server (SCHEDMATE_API_URL)
+  const auth = hosted && (pick || (site ? site.auth : 'codes')) === 'users' ? 'users' : 'codes';   // default: access codes (today); product users is the recommendation when hosted (helper text)
+  const byMail = auth === 'users';
+  const setAuth = (a) => { setPick(a); prefs.set('hvAuth', a); };
   const published = (m) => (site ? site.users.find(x => x.managerId === m.id) : null);
+  const u = (m) => ({ user: userOf(m), mail: site && site.auth === 'users' && published(m) ? published(m).user : '', code: '', ...(users[m.id] || {}) });
+  const set = (m, p) => setUsers(x => ({ ...x, [m.id]: { ...u(m), ...p } }));
   const run = async (fn) => { setErr(''); setBusy(true); try { await fn(); } catch (e) { setErr(e.message); } finally { setBusy(false); } };
 
   const publish = () => run(async () => {
-    const list = mgrs.map(m => ({ m, ...u(m), old: published(m) })).filter(x => x.user && (x.code || x.old));
-    if (!list.length) throw new Error(t('ws.imx.hv_need_user'));
-    const o = siteFrom(project, round, mgrs, list.map(x => ({ user: x.user, password: x.code, managerId: x.m.id, name: x.m.name || x.m.id, access: x.m.access })), { startDate, plan, title: project.name + ' · ' + round.id });
+    const list = mgrs.map(m => ({ m, ...u(m), old: published(m) })).filter(x => (byMail ? x.mail.trim() : x.user && (x.code || (x.old && site.auth === 'codes'))));
+    if (!list.length) throw new Error(t(byMail ? 'ws.imx.hv_need_mail' : 'ws.imx.hv_need_user'));
+    const o = siteFrom(project, round, mgrs, list.map(x => ({ user: byMail ? x.mail.trim() : x.user, password: byMail ? '' : x.code, managerId: x.m.id, name: x.m.name || x.m.id, access: x.m.access })), { startDate, plan, title: project.name + ' · ' + round.id, auth });
     setData(await call('PUT', '/api/web-viewer/' + encodeURIComponent(slug), o)); setOk(t('ws.imx.hv_published', { n: list.length }));
   });
   const fetchReturns = () => run(async () => {
@@ -45,7 +51,7 @@ export default function F67Viewer({ api, project, round, mgrs, startDate, plan, 
   const unpublish = () => { if (!ask) { setAsk(true); return; } run(async () => { setData(await call('DELETE', '/api/web-viewer/' + encodeURIComponent(slug))); setAsk(false); }); };
   const gen = (m) => set(m, { code: accessCode() });
   const url = location.origin + '/view/' + slug;
-  const copyList = async () => { await copyToClipboard([url, ...mgrs.filter(m => u(m).code).map(m => u(m).user + '  ' + u(m).code)].join('\n')); setOk(t('ws.imx.hv_copied')); };
+  const copyList = async () => { await copyToClipboard([url, ...mgrs.filter(m => (byMail ? u(m).mail : u(m).code)).map(m => (byMail ? u(m).mail : u(m).user + '  ' + u(m).code))].join('\n')); setOk(t('ws.imx.hv_copied')); };
   const state = (m) => { const p = published(m); if (!p) return t('ws.imx.hv_s_none'); if (p.submittedAt) return t('ws.imx.hv_s_sub', { n: p.count }); return p.drafted ? t('ws.imx.hv_s_draft') : t('ws.imx.hv_s_wait'); };
 
   if (!data) return <Sec title={t('ws.imx.hv_title')} testid="f67-hv"><div className="c4-note">{t('ws.imx.tg_loading')}</div></Sec>;
@@ -53,6 +59,12 @@ export default function F67Viewer({ api, project, round, mgrs, startDate, plan, 
   return (
     <Sec title={t('ws.imx.hv_title')} testid="f67-hv">
       <div className="c4-note">{t('ws.imx.hv_intro')}</div>
+      <div role="radiogroup" aria-labelledby="f67-hv-auth-l" className="c8-bar" data-testid="f67-hv-auth">
+        <span className="c4-sub" id="f67-hv-auth-l">{t('ws.imx.hv_auth')}</span>
+        {['codes', 'users'].map(a => (
+          <label key={a} className="c4-sub"><input type="radio" name="f67-hv-auth" value={a} checked={auth === a} disabled={viewer || busy || (a === 'users' && !hosted)} aria-describedby="f67-hv-auth-help" onChange={() => setAuth(a)} data-testid={'f67-hv-auth-' + a} /> {t('ws.imx.hv_auth_' + a)}</label>))}
+      </div>
+      <div className="c4-note" id="f67-hv-auth-help" data-testid="f67-hv-auth-help">{t('ws.imx.hv_auth_help_' + auth)} {t(hosted ? 'ws.imx.hv_auth_rec_hosted' : 'ws.imx.hv_auth_rec_local')}{hosted ? '' : ' ' + t('ws.imx.hv_auth_nosrv')}</div>
       <div className="c8-bar">
         <label className="c4-sub" htmlFor="f67-hv-slug">{t('ws.imx.hv_slug')}</label>
         <input id="f67-hv-slug" type="text" value={slug} disabled={viewer || busy} onChange={e => setSlug(e.target.value.toLowerCase())} data-testid="f67-hv-slug" />
@@ -60,22 +72,28 @@ export default function F67Viewer({ api, project, round, mgrs, startDate, plan, 
         {site ? <a className="c4-btn" href={'/view/' + slug} target="_blank" rel="noopener noreferrer" data-testid="f67-hv-open">{t('ws.imx.hv_open')}</a> : null}
       </div>
       <table className="c4-tbl" data-testid="f67-hv-users">
-        <thead><tr><th>{t('ws.round.manager')}</th><th>{t('ws.round.access')}</th><th>{t('ws.imx.tg_user')}</th><th>{t('ws.imx.hv_code')}</th><th>{t('ws.round.state')}</th></tr></thead>
+        <thead><tr><th>{t('ws.round.manager')}</th><th>{t('ws.round.access')}</th><th>{t(byMail ? 'ws.imx.hv_mail' : 'ws.imx.tg_user')}</th>{byMail ? null : <th>{t('ws.imx.hv_code')}</th>}<th>{t('ws.round.state')}</th></tr></thead>
         <tbody>{mgrs.map(m => (
           <tr key={m.id} data-testid={'f67-hv-mgr-' + m.id}>
             <td>{m.name || m.id} <span className="c4-note">{m.phase}</span></td>
             <td><Chip kind={m.access === 'view' ? 'warn' : 'info'}>{t('ws.round.a_' + m.access)}</Chip></td>
-            <td><input type="text" value={u(m).user} disabled={viewer || busy} aria-label={t('ws.imx.tg_user') + ' ' + (m.name || m.id)} onChange={e => set(m, { user: e.target.value })} data-testid={'f67-hv-user-' + m.id} /></td>
-            <td><input type="text" autoComplete="off" value={u(m).code} placeholder={published(m) ? t('ws.imx.tg_kept') : ''} disabled={viewer || busy} aria-label={t('ws.imx.hv_code') + ' ' + (m.name || m.id)} onChange={e => set(m, { code: e.target.value })} data-testid={'f67-hv-code-' + m.id} />
-              <Btn onClick={() => gen(m)} disabled={viewer || busy} data-testid={'f67-hv-gen-' + m.id}>{t('ws.imx.hv_gen')}</Btn></td>
+            {byMail ? (
+              <td><input type="email" autoComplete="off" value={u(m).mail} disabled={viewer || busy} aria-label={t('ws.imx.hv_mail') + ' ' + (m.name || m.id)} onChange={e => set(m, { mail: e.target.value })} data-testid={'f67-hv-mail-' + m.id} /></td>
+            ) : (
+              <React.Fragment>
+                <td><input type="text" value={u(m).user} disabled={viewer || busy} aria-label={t('ws.imx.tg_user') + ' ' + (m.name || m.id)} onChange={e => set(m, { user: e.target.value })} data-testid={'f67-hv-user-' + m.id} /></td>
+                <td><input type="text" autoComplete="off" value={u(m).code} placeholder={published(m) ? t('ws.imx.tg_kept') : ''} disabled={viewer || busy} aria-label={t('ws.imx.hv_code') + ' ' + (m.name || m.id)} onChange={e => set(m, { code: e.target.value })} data-testid={'f67-hv-code-' + m.id} />
+                  <Btn onClick={() => gen(m)} disabled={viewer || busy} data-testid={'f67-hv-gen-' + m.id}>{t('ws.imx.hv_gen')}</Btn></td>
+              </React.Fragment>
+            )}
             <td data-testid={'f67-hv-state-' + m.id}>{state(m)}</td>
           </tr>))}</tbody>
       </table>
-      <div className="c4-note" data-testid="f67-hv-codes-note">{t('ws.imx.hv_codes_note')}</div>
+      <div className="c4-note" data-testid="f67-hv-codes-note">{t(byMail ? 'ws.imx.hv_mail_note' : 'ws.imx.hv_codes_note')}</div>
       <div className="c8-bar">
         <Btn kind="primary" onClick={publish} disabled={viewer || busy || !mgrs.length} data-testid="f67-hv-publish">{site ? t('ws.imx.hv_republish') : t('ws.imx.hv_publish')}</Btn>
         <Btn onClick={fetchReturns} disabled={viewer || busy || !site} data-testid="f67-hv-fetch">{t('ws.imx.hv_fetch')}</Btn>
-        <Btn onClick={copyList} disabled={!mgrs.some(m => u(m).code)} data-testid="f67-hv-copy">{t('ws.imx.hv_copy')}</Btn>
+        <Btn onClick={copyList} disabled={!mgrs.some(m => (byMail ? u(m).mail : u(m).code))} data-testid="f67-hv-copy">{t('ws.imx.hv_copy')}</Btn>
         <span className="c4-grow" />
         {site ? <Btn kind={ask ? 'danger' : ''} onClick={unpublish} disabled={viewer || busy} data-testid="f67-hv-unpublish">{ask ? t('ws.imx.hv_unpublish_ask') : t('ws.imx.hv_unpublish')}</Btn> : null}
       </div>
