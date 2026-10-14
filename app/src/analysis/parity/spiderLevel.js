@@ -57,6 +57,7 @@ export function normalizeLevelOptions(o = {}) {
     variant: LEVEL_VARIANTS.includes(o.variant) ? o.variant : 'advance',
     ...(o.minimizeParallel === true ? { minimizeParallel: true } : {}), // RCS-013, opt-in
     ...(o.useLoadMin === true ? { useLoadMin: true } : {}), // RCS-014, opt-in: a Variable = Yes assignment books Number x LoadMin for the whole duration
+    ...(o.varLoad === 'spider' || o.varLoad === 'extend' ? { varLoad: o.varLoad } : {}), // L-11, opt-in: crew rows and skill pools take a range too ('spider'); 'extend' also lengthens an under-worked activity (solveExtended)
     ...(HAMMOCK_MODES.includes(o.hammockMin) ? { hammockMin: o.hammockMin } : {}), // RCS-012, opt-in: the hammock minimum (reported on the run, never moves an activity)
     ...(o.ignorePrior === true ? { ignorePrior: true } : {}), // PRIOROPER : N of the script (probe RSC31), opt-in
     ...(o.backward === true && fin(o.targetFinish) ? { backward: true, targetFinish: o.targetFinish } : {}), // Spider DIRFORW N (probe RSC33): levelling from the target finish (unix ms of the wall clock), opt-in
@@ -89,8 +90,9 @@ export const levelOptions = (o = {}) => (o.allowExported && PRIORITY_FIELDS.incl
 /** The heavy part of a levelling, as plain data a worker can post (NFR-003): the levelling itself (or the best of the dispatch variants) and the total
  *  float of the logic network plus the dependencies it generated. { ok, res, variants, picked, augTF } | { ok: false, error } */
 export function solveSpiderLevel(net, model, options) {
+  if (options.varLoad === 'extend') return solveExtended(net, model, options);
   let res, variants = null, picked = null, optimised = null;
-  const extra = { ...(options.minimizeParallel ? { minimizeParallel: true } : {}), ...(options.ignorePrior ? { ignorePrior: true } : {}), ...(options.parallel ? { parallel: true } : {}), ...(options.backward ? { backward: true, targetFinish: options.targetFinish } : {}), ...(options.priorityModel ? { priorityModel: options.priorityModel } : {}), ...(options.limits ? { limits: options.limits } : {}), ...(options.teams ? { teams: options.teams } : {}), ...(options.useLoadMin ? { useLoadMin: true } : {}) }; // the opt-in options: none = the old call
+  const extra = { ...(options.minimizeParallel ? { minimizeParallel: true } : {}), ...(options.ignorePrior ? { ignorePrior: true } : {}), ...(options.parallel ? { parallel: true } : {}), ...(options.backward ? { backward: true, targetFinish: options.targetFinish } : {}), ...(options.priorityModel ? { priorityModel: options.priorityModel } : {}), ...(options.limits ? { limits: options.limits } : {}), ...(options.teams ? { teams: options.teams } : {}), ...(options.useLoadMin ? { useLoadMin: true } : {}), ...(options.varLoad ? { varLoad: options.varLoad } : {}) }; // the opt-in options: none = the old call
   if (options.variant === 'optimise') {
     const o = spiderOptimize(net, model, { kernel: extra, field: options.field, direction: options.direction });
     if (!o.ok) return { ok: false, error: o.error || 'the optimiser pass found no feasible schedule' };
@@ -110,6 +112,40 @@ export function solveSpiderLevel(net, model, options) {
   return { ok: true, res, variants, picked, optimised, augTF: aug.ok ? aug.TF : null };
 }
 
+// L-11 'extend': lower load for a longer time. Each pass levels with the floors booked (the 'spider' rule), then every activity whose variable assignments worked less than the
+// workload planned (duration x full units) is lengthened by planned / worked, at most to full / floor times its duration, and the plan is levelled again with those durations.
+// ASSUMED: no Spider evidence. Up to EXTEND_PASSES passes (the durations of a pass change what the next one tops up, so it need not converge: the last pass stands, and
+// `durs` { taskIndex: durationUnits } names the lengthened ones; runSpiderLevel levels and reports on the net with those durations).
+export const EXTEND_PASSES = 6;
+export function stretchDurations(net, base, res) {
+  const durs = {};
+  net.tasks.forEach((t, i) => {
+    let nd = 0;
+    for (const a of res.assigned[i] || []) {
+      if (!a.steps || !a.steps.length || !(a.min > 0)) continue;
+      const planned = base.tasks[i].dur * net.unit * a.units, worked = a.steps.reduce((s, x) => s + (x.f - x.s) * x.u, 0), tail = a.steps[a.steps.length - 1].u;
+      // the work changes at the rate the load has at the end of the activity, so the duration that works the planned amount is the current one moved by the gap at that rate (a ratio would oscillate)
+      const d = Math.abs(planned - worked) < tail * net.unit ? t.dur : Math.round(t.dur + (planned - worked) / (tail * net.unit));
+      nd = Math.max(nd, Math.min(d, Math.floor(base.tasks[i].dur * a.units / a.min + 1e-9))); // never past the floor
+    }
+    if (nd > base.tasks[i].dur) durs[i] = nd;
+  });
+  return durs;
+}
+export const withDurations = (net, durs) => (durs && Object.keys(durs).length ? { ...net, _prep: undefined, tasks: net.tasks.map((t, i) => (i in durs ? { ...t, dur: durs[i] } : t)) } : net);
+function solveExtended(net, model, options) {
+  let cur = net, durs = {}, out;
+  for (let pass = 0; ; pass++) {
+    out = solveSpiderLevel(cur, model, { ...options, varLoad: 'spider' });
+    if (!out.ok || pass >= EXTEND_PASSES) break;
+    const next = stretchDurations(cur, net, out.res);
+    const same = Object.keys(next).length === Object.keys(durs).length && Object.keys(next).every(k => next[k] === durs[k]);
+    if (same) break;
+    durs = next; cur = withDurations(net, durs);
+  }
+  return out.ok ? { ...out, durs } : out;
+}
+
 /** The same in the worker (spiderDrag.worker.js): { type: 'level', source, unit, options } -> { type: 'levelled', out } */
 // net.poolDur: the durations of the CPM plan (the slowest pool member, see networkFromSpider cpmPools) when they differ from the levelling net's: Spider's CPM dates and AlapStart priority come from that plan
 const netOf = (src, unit) => { const net = networkFromSpider(src, { unit }), p = networkFromSpider(src, { unit, cpmPools: true }); if (p.tasks.some((t, i) => t.dur !== net.tasks[i].dur)) net.poolDur = p.tasks.map(t => t.dur); return net; };
@@ -126,10 +162,11 @@ export function runSpiderLevel(project, o = {}) {
   let options = levelOptions(o);
   const unit = o.unit || 1000;
   try {
-    const net = netOf(src, unit); options = withFileLimits(src, net, options);
+    let net = netOf(src, unit); options = withFileLimits(src, net, options);
     const model = readSpiderResourceModel(src);
     const solved = o.solved || solveSpiderLevel(net, model, options);
     if (!solved.ok) return { ok: false, error: solved.error };
+    if (solved.durs) net = withDurations(net, solved.durs); // varLoad 'extend': the run, its rows and its drag read the lengthened durations
     const { res, variants, picked, optimised = null, augTF } = solved;
     const { tasks } = net, U = 3600000 / unit;
     // ASSUMED: Spider's EarlyStart / EarlyFin of a levelled run are the CPM dates of the slowest pool member (net.poolDur), not of the member the levelling picked (1km_road.002 rsc_stored: drc EarlyFin 24/01 15:40:20 on ex1, levelled on exc 22/01 12:31:26)
@@ -166,8 +203,8 @@ export function runSpiderLevel(project, o = {}) {
  *  order (priority model, minimise parallel, limits, teams). A drag that dropped them would measure another plan than the one on screen. */
 export function dragOptionsOf(run) {
   if (run.optimised) return { priorityValues: run.optimised.priorityValues };
-  const { field, direction } = run.picked || run.options, { minimizeParallel, priorityModel, limits, teams, parallel, ignorePrior, backward, targetFinish } = run.options;
-  return { field, direction, ...(backward ? { backward, targetFinish } : {}), ...(parallel ? { parallel } : {}), ...(ignorePrior ? { ignorePrior } : {}), ...(minimizeParallel ? { minimizeParallel } : {}), ...(priorityModel ? { priorityModel } : {}), ...(limits ? { limits } : {}), ...(teams ? { teams } : {}) };
+  const { field, direction } = run.picked || run.options, { minimizeParallel, priorityModel, limits, teams, parallel, ignorePrior, backward, targetFinish, useLoadMin, varLoad } = run.options;
+  return { field, direction, ...(backward ? { backward, targetFinish } : {}), ...(parallel ? { parallel } : {}), ...(ignorePrior ? { ignorePrior } : {}), ...(minimizeParallel ? { minimizeParallel } : {}), ...(priorityModel ? { priorityModel } : {}), ...(limits ? { limits } : {}), ...(teams ? { teams } : {}), ...(useLoadMin ? { useLoadMin } : {}), ...(varLoad ? { varLoad: 'spider' } : {}) }; // varLoad 'extend' drags its lengthened durations as a plain 'spider' run: the run's net already holds them
 }
 
 /** RSC drag of one run (removal + full re-levelling, rscDrag): { h, d } per activity code. Heavy: O(activities) levellings, all in one go. The app runs it
