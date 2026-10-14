@@ -37,6 +37,7 @@ export default function F17Window({ api, props }) {
   const [grouped, setGrouped] = React.useState(false);
   const [colsPick, setColsPick] = React.useState(() => prefs.get('cols', null)), [colsOpen, setColsOpen] = React.useState(false);
   const [sel, setSel] = React.useState((props && props.id) || null);
+  React.useEffect(() => { if (props && props.tab) setTab(props.tab); if (props && props.id) setSel(props.id); }, [props]); // L-10: opened again with another target (a warning row): follow it
   const [which, setWhich] = React.useState(null); // plan shown: null = the levelled plan when there is one
   const [msg, setMsg] = React.useState(null);
   const pc = planContext(app);
