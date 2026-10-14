@@ -19,7 +19,7 @@ const p0 = E.buildConstruction();
 // ============================================================ preferences
 console.log('preferences');
 {
-  eq(P.readPrefs(mem()), { undoSteps: 200, autoSave: true, autoMax: 10, autoSec: 30, backupMax: 8 }, 'defaults: 200 undo steps, autosave on, 10 automatic saves, every 30 s, 8 manual backups');
+  eq(P.readPrefs(mem()), { undoSteps: 200, autoSave: true, autoMax: 10, autoSec: 30, backupMax: 8, backSteps: 40 }, 'defaults: 200 undo steps, autosave on, 10 automatic saves, every 30 s, 8 manual backups');
   const bad = mem(); bad.setItem(P.KEY, '{not json'); eq(P.readPrefs(bad), P.DEFAULTS, 'a damaged record reads as the defaults');
   eq(P.readPrefs({ getItem() { throw new Error('blocked'); } }), P.DEFAULTS, 'blocked storage reads as the defaults');
   const c = P.clean({ undoSteps: 0, autoMax: 99, autoSec: 5 });
@@ -28,7 +28,7 @@ console.log('preferences');
   eq([P.clean({ undoSteps: 'abc' }).undoSteps, P.clean({ autoMax: '' }).autoMax, P.clean({ autoSec: null }).autoSec, P.clean({ undoSteps: 12.6 }).undoSteps], [200, 10, 30, 13], 'text or blank falls back to the default, a fraction rounds');
   eq([P.clean({ autoSave: false }).autoSave, P.clean({ autoSave: 'no' }).autoSave, P.clean(null).autoSave], [false, true, true], 'autosave is a real boolean; anything else is the default (on)');
   const st = mem(), w = P.writePrefs(st, { undoSteps: 50, autoMax: 3 });
-  eq(w, { undoSteps: 50, autoSave: true, autoMax: 3, autoSec: 30, backupMax: 8 }, 'a write returns the merged, clamped preferences');
+  eq(w, { undoSteps: 50, autoSave: true, autoMax: 3, autoSec: 30, backupMax: 8, backSteps: 40 }, 'a write returns the merged, clamped preferences');
   eq(P.readPrefs(st), w, 'and they read back');
   eq(P.writePrefs(st, { autoSave: false }).undoSteps, 50, 'a patch keeps the other fields');
   const full = { getItem: () => null, setItem() { throw new Error('quota'); } };
@@ -42,7 +42,7 @@ console.log('backup cap and named storages');
 {
   // migration: a record saved before backupMax existed reads as the default 8, and its other values survive
   const old = mem(); old.setItem(P.KEY, JSON.stringify({ undoSteps: 77, autoSave: false, autoMax: 4, autoSec: 60 }));
-  eq(P.readPrefs(old), { undoSteps: 77, autoSave: false, autoMax: 4, autoSec: 60, backupMax: 8 }, 'saved settings without backupMax keep their values and get the default 8');
+  eq(P.readPrefs(old), { undoSteps: 77, autoSave: false, autoMax: 4, autoSec: 60, backupMax: 8, backSteps: 40 }, 'saved settings without backupMax keep their values and get the default 8');
   eq([V.BACKUP_MAX, P.DEFAULTS.backupMax], [8, 8], 'the default cap stays 8');
   eq([P.clean({ backupMax: 0 }).backupMax, P.clean({ backupMax: 999 }).backupMax, P.clean({ backupMax: '' }).backupMax, P.clean({ backupMax: 'x' }).backupMax, P.clean({ backupMax: 12.4 }).backupMax], [1, 50, 8, 8, 12], 'the cap is clamped to 1..50, blank or text is 8');
   eq(P.writePrefs(old, { backupMax: 20 }).backupMax, 20, 'the cap is written with the other save settings');

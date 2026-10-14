@@ -29,6 +29,7 @@ export default function SaveSettings({ app }) {
       {num(['autoMax', 'set_max'])}
       {num(['autoSec', 'set_sec'])}
       {num(['backupMax', 'set_bak'])}
+      {num(['backSteps', 'set_back'])}
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--ink-muted)', padding: '2px 10px 6px', lineHeight: 1.4 }}>{tr('ws.sv.set_note')}</div>
     </div>
   );
