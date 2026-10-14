@@ -69,6 +69,7 @@ export const NOT_IN_CI = {
   'test:tree-window-ui': UI + '; W7 project tree on the shipped 1km_road_5 demo',
   'test:demo-ui': UI + '; clean profile: landing / Projects demo shelf / tutorial / Benchmark lead to 1km road #5 (9 MB file, timed)',
   'test:resmat-gantt-ui': UI + '; expandable Resource / Material Gantt on the built-in Spider demo 1km road #5 (catalog SP-ROAD-5)',
+  'test:demoinputs-ui': UI + '; clean profile: Risk / Time-cost / Reports with no project open 1km road #5, the Riverside demo switch keeps the sample',
   'test:whatsnew-ui': UI + '; what is new tour: start on the 1km road #5 demo, walk five updates, Esc closes, the unseen counter drops',
   'test:back-ui': UI + '; W7 Back / Forward on Spider Demo 1km road #5 (Projects demos shelf)',
   'test:gantt-diagrams-ui': UI + '; W7 diagram strip under the Gantt (Diagrams menu, Spider default panes) on the 1km road #5 demo and DEMO-J30',

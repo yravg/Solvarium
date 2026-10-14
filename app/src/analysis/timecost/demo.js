@@ -39,6 +39,24 @@ function makeDemo() {
 export const DEMO = makeDemo();
 export const dayIdx = (iso) => Math.round((isoToUtc(iso) - isoToUtc(DEMO.day0)) / DAY);
 
+// 1km road #5 (the demo and benchmark project, projects/demo.js) has no price book in the file: the Time-Cost setup of that
+// clone starts from these placeholder "demo value" inputs scaled to its activities (k, direct cost 100 spread by duration).
+export const isRoadDemo = (name) => /(^|\s)SP-ROAD-5(-\d+)?$/.test(String(name || ''));
+export function roadDemoInputs(project) {
+  const acts = (project.activities || []).filter(a => a.dur > 0);
+  const tot = acts.reduce((s, a) => s + a.dur, 0) || 1;
+  const activities = {};
+  acts.forEach((a, i) => { const c = 100 * a.dur / tot; activities[a.id] = { td: +(c * 0.65).toFixed(2), fixed: +(c * 0.35).toFixed(2), sources: ['demo'], slope: +(0.8 + (i * 7 % 10) * 0.3).toFixed(1) }; });
+  return {
+    demo: true,
+    money: { ldRate: 2.0, ldCap: 20, sectional: {}, sectionalCap: {}, vesselDayRate: null, indirectRateWeek: 6.0, weatherAllowance: null, tdShare: 0.65 },
+    ldRefs: {}, indirectEndMilestone: acts.length ? acts[acts.length - 1].id : null, crashLimitPct: 20, contract: [], activities,
+    rates: [], spreads: [], spreadTags: [], lumpSums: [], wbsEstimate: [], crashOptions: [],
+    audit: [{ when: new Date().toISOString().slice(0, 16), role: 'SchedMate', text: 'Demo values generated' }],
+    entered: { by: 'Planner' }, reviewed: null,
+  };
+}
+
 // Demo money + crash inputs (Project setup section C), all "demo value", in k.
 // Direct cost of the remaining work sums to 410.0 (RIVERSIDE.money.direct); slopes follow the TimeCost artboard.
 const SLOPE = { A1200: 3.2, A1210: 2.2, A1220: 1.6, A1230: 2.4, A1240: 2.8, A1250: 3.6, A1260: 3.9, A1270: 4.8, A1290: 1.0, A1190: 2.0 };
