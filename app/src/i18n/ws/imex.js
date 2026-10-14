@@ -83,6 +83,7 @@ const S = {
   'ws.imx.tx_first': ['First {n} rows, errors first.', '{n} baris pertama, galat lebih dulu.'],
   'ws.imx.tx_mode': ['What to write', 'Yang ditulis'], 'ws.imx.tx_mode_add': ['Add new activities only', 'Hanya tambah aktivitas baru'], 'ws.imx.tx_mode_update': ['Update matching Activity IDs', 'Perbarui Activity ID yang cocok'], 'ws.imx.tx_mode_both': ['Add and update', 'Tambah dan perbarui'],
   'ws.imx.tx_skip_err': ['Skip rows with errors and import the rest', 'Lewati baris galat dan impor sisanya'], 'ws.imx.tx_next': ['Next', 'Lanjut'], 'ws.imx.tx_import': ['Import {n} rows', 'Impor {n} baris'],
+  'ws.imx.tx_import_1': ['Import 1 row', 'Impor 1 baris'], 'ws.imx.tx_loading': ['Parsing {n} lines…', 'Mengurai {n} baris…'], 'ws.imx.tx_parsing': ['Still parsing the text. Import is available when the review is ready.', 'Teks masih diurai. Impor tersedia setelah tinjauan siap.'],
   'ws.imx.tx_viewer': ['A viewer cannot change the schedule. The preview still works.', 'Penampil tidak dapat mengubah jadwal. Pratinjau tetap berfungsi.'],
   'ws.imx.tx_has_err': ['Rows with errors stop the import. Tick "Skip rows with errors" or fix the text.', 'Baris galat menghentikan impor. Centang "Lewati baris galat" atau perbaiki teks.'],
   'ws.imx.tx_nothing': ['Nothing to write with this choice.', 'Tidak ada yang ditulis dengan pilihan ini.'], 'ws.imx.tx_locked': ['The project is locked by another user.', 'Proyek dikunci oleh pengguna lain.'],

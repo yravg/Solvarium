@@ -202,6 +202,8 @@ console.log('Part I-03: import from text');
   ok(P.rows[4].errors[0] === "Start '31/13/27' is not a D-M-Y date", 'the bad date is named as in the mock: ' + P.rows[4].errors[0]);
   ok(P.rows[5].errors.some(e => e === 'Predecessor NOPE is unknown') && P.rows[5].errors.some(e => e === 'Resource GHOST is unknown'), 'an unknown predecessor and an unknown resource are listed with the row');
   ok(/^name .*→Renamed, dur \d+→6$/.test(P.rows[2].note), 'the update names what changes: ' + P.rows[2].note);
+  const nm = T.plan(base, [[exist, base.activities[2].name, String(base.activities[2].dur + 1)]], ['id', 'name', 'dur']).rows[0];
+  ok(nm.status === 'update' && new RegExp('^name same, dur ' + base.activities[2].dur + '→' + (base.activities[2].dur + 1) + '$').test(nm.note), 'the update note says the name is the same, as the mock: ' + nm.note);
   eq(T.plan(base, P0.body, ['skip', 'skip', 'dur', 'skip', 'skip', 'skip']).mapError, 'key', 'no Activity ID and no name column is a mapping error');
   const dup = T.plan(base, [['X1', 'a'], ['X1', 'b']], ['id', 'name']);
   ok(dup.rows[1].status === 'error' && /repeats row 1/.test(dup.rows[1].errors[0]), 'an Activity ID twice in the text is an error on the second row');
@@ -218,7 +220,7 @@ console.log('Part I-03: import from text');
   eq(T.apply(base, P, { mode: 'add', ctx }).updated, [], 'mode "add new only" updates nothing');
   eq(T.apply(base, P, { mode: 'update', ctx }).added, [], 'mode "update matching only" adds nothing');
   ok(!T.apply(base, P, { skipErrors: false, ctx }).ok && T.apply(base, P, { skipErrors: false, ctx }).failed.length === 2, 'with "skip rows with errors" off, errors stop the import and are listed');
-  const need = ['ws.imx.tx_title', 'ws.imx.tx_s1', 'ws.imx.tx_s2', 'ws.imx.tx_s3', 'ws.imx.tx_import', 'ws.imx.tx_empty', 'ws.imx.tx_map_err', 'ws.imx.tx_viewer', 'ws.imx.tx_t_skip', 'ws.imx.tx_t_id', 'ws.imx.tx_t_res'];
+  const need = ['ws.imx.tx_title', 'ws.imx.tx_s1', 'ws.imx.tx_s2', 'ws.imx.tx_s3', 'ws.imx.tx_import', 'ws.imx.tx_empty', 'ws.imx.tx_map_err', 'ws.imx.tx_viewer', 'ws.imx.tx_t_skip', 'ws.imx.tx_t_id', 'ws.imx.tx_t_res', 'ws.imx.tx_import_1', 'ws.imx.tx_loading'];
   ok(need.every(k => imex.en[k] && imex.id[k]), 'EN + ID strings of the dialog');
 }
 
