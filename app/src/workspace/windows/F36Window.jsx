@@ -75,7 +75,7 @@ export default function F36Window({ api, props }) {
   const setCatOn = (k, on) => saveRec({ ...rec, fields: C.setCat(settings, k, on) }, t('ws.cmp.fields_label'));
   const rail = d ? C.catRail(d.changes, settings) : [];
   const toggleBook = (key, on) => setSkip(s => { const n = new Set(s); if (on) n.delete(key); else n.add(key); return n; });
-  const bookList = Object.entries(missing.books).flatMap(([k, l]) => l.map(c => k + ' ' + c)), nothing = !missing.created.length && !bookList.length;
+  const bookList = Object.entries(missing.books).flatMap(([k, l]) => l.map(c => t('ws.imx.bk_' + k) + ' ' + c)), nothing = !missing.created.length && !bookList.length;
   const doCreate = () => run(async () => {
     const r = api.commit(missing.project, t('ws.cmp.create_label', { n: missing.created.length + bookList.length }));
     if (!r.ok) throw new Error(r.error);
