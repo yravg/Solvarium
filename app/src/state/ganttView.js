@@ -8,7 +8,7 @@ import { layoutTimeline } from '../views/timelineLayout.js';
 import { linkPath } from '../analysis/gantt/linkPath.js';
 import { LAZY, lastOnly } from '../analysis/gantt/rowWindow.js';
 import { progressPct, pctTypeNote, activityBac } from '../analysis/gantt/progress.js';
-import { normalizeSettings, PANE_H } from '../analysis/gantt/settings.js';
+import { normalizeSettings, PANE_H, ASG_COLS } from '../analysis/gantt/settings.js';
 import { resolvePpd, resolveRange, buildTiers, nonWorkBands, shadingCalendar, dataDateLine } from '../analysis/gantt/timescale.js';
 import { freeFloats, floatOf, floatSpan, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, fragnetTieIns, TIE_LINK, splitGaps, resourceDependencies, cpmSourceLabel, minuteFloatText } from '../analysis/gantt/layers.js';
 import { getPanels } from '../workspace/logic/panels.js';
@@ -32,8 +32,10 @@ import { signalsOf, markerOf, typeColor, ganttLine, lineCss, typeOf } from '../w
 import { userPref, critKind, critCss, evaColor } from '../util/userPrefs.js';
 import { paletteOf, lineColorsOf, phaseTextOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, earnedSeries, actualCostSeries, acwpPanel, fitNameWidth, scenarioTrendPanel, probTrendPanel, mcTrendPanel, materialPanel, userFieldPanel, cashFlowPanel } from '../workspace/logic/ganttPanes.js';
 import { computeTable } from '../workspace/logic/userFields.js';
-import { SPIDER_COLS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
+import { SPIDER_COLS, ASG_COL_DEFS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
 import { finishDayOf } from '../util/finishDay.js';
+import { readAssignments } from '../workspace/logic/resModel.js';
+import { asgTree, asgExpenses, asgVolume, isAsgOpen, fmtAmount } from '../analysis/gantt/asgTree.js';
 
 const T = (k, v) => tr('gs.' + k, v);
 const DAYMS = 86400000;
@@ -121,7 +123,13 @@ export const ganttViewActions = {
       const spKeys = sdv && view === 'act' ? [...CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.spiderCols.includes(k)), ...(sdv.run ? LEVEL_ONLY_COLS : gs.spiderCols.includes('dly') ? ['dly'] : [])] : dgOk && view === 'act' ? CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.reserveCols.includes(k)) : [];
       const whyOn = view === 'act' && gs.whyCol, whyMap = whyOn ? (this.whyReasons() || {}).byId : null; // F53: the reason-of-delay column follows the plan on screen
       if (whyOn && !spKeys.includes('why')) spKeys.push('why');
-      const spCols = spKeys.map(k => ({ k, key: 'sp_' + k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), w: cwv('sp_' + k, SPIDER_COLS[k].w), num: SPIDER_COLS[k].num }));
+      // W7: assignments under the activities (asgTree.js, display only): the rows of an opened activity and, on a Spider project with assignments, the columns that go with them
+      const asgNew = view === 'act' && !!gs.asgShow;
+      const AA = asgNew ? this.memo('asgA', [p, p.activities, p.resources, p.spiderSource], () => readAssignments(p)) : null;
+      if (asgNew && sdv && AA.byAct.size) for (const k of ASG_COLS) if (gs.asgCols.includes(k)) spKeys.push(k);
+      const asgCache = asgNew ? this.memo('asgTrees', [p, p.activities, p.resources, p.spiderSource, AA], () => new Map()) : null;
+      const asgOfId = (id) => { let t = asgCache.get(id); if (!t) asgCache.set(id, t = asgTree(p, id, AA)); return t; };
+      const spCols = spKeys.map(k => { const D = SPIDER_COLS[k] || ASG_COL_DEFS[k]; return { k, key: 'sp_' + k, label: tr(D.label), title: tr(D.title), w: cwv('sp_' + k, D.w), num: D.num }; });
       const spW0 = spCols.reduce((t, c) => t + c.w, 0);
       // FEAT-04: the P6 dates of the imported file (P6 Start / P6 Finish with their hours, the delta to the engine), on by default, hidden with gantt.p6Dates
       const p6v = view === 'act' && this.p6DatesView ? this.p6DatesView() : null;
@@ -198,7 +206,12 @@ export const ganttViewActions = {
           const r = whyMap && whyMap.get(a.id), text = reasonText(r, (d) => this.fmtDate(d));
           return { text: text || '—', num: null, color: r && r.kind === 'resource' ? '#B4451F' : r && r.kind === 'constraint' ? '#7A5314' : r && r.kind ? '#3E4B41' : '#8A8264', title: text || '' };
         };
-        const cellOf = (c) => (c.k === 'why' ? whyCell() : c.k === 'sig' ? sigCell() : sr ? spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' }) : dsr ? spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }) : { text: '—', num: null, color: '#8A8264' });
+        const asgCellOf = (k) => {
+          if (k === 'unit' || k === 'vol') { const av = asgVolume(p, a.id); return k === 'unit' ? { text: av.unit || '', color: '#5C6B60' } : { text: av.vol == null ? '' : fmtAmount(av.vol, getLocale()), color: '#3E4B41' }; }
+          const t = k === 'exp' ? asgOfId(a.id) : [];
+          return { text: t.length ? fmtAmount(asgExpenses(t), getLocale()) : '', color: '#3E4B41' };
+        };
+        const cellOf = (c) => (ASG_COL_DEFS[c.k] ? asgCellOf(c.k) : c.k === 'why' ? whyCell() : c.k === 'sig' ? sigCell() : sr ? spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' }) : dsr ? spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }) : { text: '—', num: null, color: '#8A8264' });
         const spCells = spCols.map(cellOf);
         const p6r = p6v ? p6v.row(a.id, this.p6EngineOf(a.id, dd, md)) : null;
         const p6Cells = p6v ? (p6r ? [{ text: p6r.start, title: p6r.early || '' }, { text: p6r.finish, title: p6r.late ? tr('ws.p6d.late') + ' ' + p6r.late : '' },
@@ -382,10 +395,32 @@ export const ganttViewActions = {
       // F07: assignment rows under the activities (one row per resource assignment, units on the bar), for every activity or the ones opened with the chevron
       const asgH = Math.max(15, Math.round(rowH * 0.7));
       const asgOf = (r, a) => {
+        if (asgNew) { // the tree of asgTree.js: + / - on the activity, the rows come from asgNewRows
+          const n = (AA.byAct.get(a.id) || []).length;
+          r.hasAsg = n > 0; r.asgOpen = n > 0 && isAsgOpen(gs, a.id); r.asgPlus = true;
+          r.onAsgToggle = () => this.setState(s => { const g = s.gantt || {}, k = g.asgRows ? 'asgShut' : 'asgOpen', o = { ...(g[k] || {}) }; if (o[a.id]) delete o[a.id]; else o[a.id] = true; return { gantt: { ...g, [k]: o } }; });
+          return [];
+        }
         const list = asgRows(p, a, dd.S, dd.F, resColors);
         r.hasAsg = list.length > 0; r.asgOpen = !!(gs.asgRows || (gs.asgOpen || {})[a.id]);
         r.onAsgToggle = () => this.setState(s => { const g = s.gantt || {}, o = { ...(g.asgOpen || {}) }; if (o[a.id]) delete o[a.id]; else o[a.id] = true; return { gantt: { ...g, asgOpen: o } }; });
         return list;
+      };
+      // one row per crew, skill pool, member and resource of an opened activity: Name, Unit, Duration, Start, Finish, Expenses of its own and its usage bar; a click selects the activity
+      const asgNewRows = (r, a) => {
+        const act = r.a ? mkActRow(r.a, r.lvl) : r, S0 = dd.S[a.id], F0 = dd.F[a.id], bTop = yPad, own = !(sdv && sdv.run); // a levelled Spider plan moved the activity: the bars follow it
+        return asgOfId(a.id).map(q => {
+          const filed = own && q.start != null && q.fin != null, bs = filed ? Math.max(0, Math.floor((q.start - day0) / DAY)) : S0, bf = filed ? Math.max(bs + 1, Math.floor((q.fin - 1 - day0) / DAY) + 1) : F0;
+          const nm = sdv || q.code === q.name ? q.name : q.code + ' · ' + q.name; // a day-grid project has no resource names column: the code goes with the name
+          const bx = bs * ppd, bw = Math.max(2, (bf - bs) * ppd), color = (q.kind === 'res' && resColors[q.code]) || '#8A8264';
+          const sd = filed ? (spFmt ? spFmt.date(q.start) : this.fmtDate(bs)) : act.sd, fd = filed ? (spFmt ? spFmt.date(q.fin) : this.fmtDate(Math.max(bs, bf - 1))) : act.fd;
+          const spCells = spCols.map(c => ({ text: c.k === 'unit' ? q.unit : c.k === 'exp' ? fmtAmount(q.cost, getLocale()) : c.k === 'prod' && q.prod != null ? fmtAmount(q.prod, getLocale()) : '', color: '#3E4B41' }));
+          return { key: 'asg_' + q.key, isAsg: true, asgNew: true, isAct: false, isGroup: false, aid: null, parentId: a.id, h: rowH, lvl: (r.lvl || 0) + q.lvl, ind: q.lvl, id: q.code, name: nm, label: nm, kind: q.kind, tint: q.tint, color, fs: fsN, dur: q.kind === 'res' ? act.dur : '', sd, fd, spCells,
+            tip: tr('ws.gt.asg_tip', { act: a.id + ' ' + a.name, kind: tr('ws.gt.asg_kind_' + q.kind), name: q.name, n: q.number, s: sd, f: fd, x: fmtAmount(q.cost, getLocale()) }),
+            onClick: () => this.setState(s => (s.selection === a.id ? null : { selection: a.id })),
+            geo: { bar: { x: bx, w: bw, color }, barTop: bTop, barH },
+            barStyle: 'position:absolute; left:' + bx.toFixed(1) + 'px; top:' + bTop + 'px; width:' + bw.toFixed(1) + 'px; height:' + barH + 'px; border-radius:2px; background:' + color + '; opacity:.85; z-index:2;' };
+        });
       };
       const rowOf = (r) => { if (!r.a) return r; const f = mkActRow(r.a, r.lvl); asgOf(f, r.a); return f; };
       if (view === 'act' && gtRows.length && !(lazy && !gs.asgRows && !Object.keys(gs.asgOpen || {}).length)) { // stubs with no assignment rows open: nothing to add
@@ -394,9 +429,11 @@ export const ganttViewActions = {
           out.push(r);
           if (!(r.isAct && r.aid)) continue;
           const a = r.a || byId.get(r.aid);
-          if (r.a && !(gs.asgRows || (gs.asgOpen || {})[a.id])) continue; // a stub gets its assignment flags when it is drawn
+          if (r.a && !(asgNew ? isAsgOpen(gs, a.id) : gs.asgRows || (gs.asgOpen || {})[a.id])) continue; // a stub gets its assignment flags when it is drawn
           const list = asgOf(r, a);
-          if (!r.asgOpen || dd.S[a.id] === undefined || a.dur <= 0) continue;
+          if (!r.asgOpen || dd.S[a.id] === undefined) continue;
+          if (asgNew) { out.push(...asgNewRows(r, a)); continue; }
+          if (a.dur <= 0) continue;
           for (const q of list) {
             const bx = q.S * ppd, bw = Math.max(2, (q.F - q.S) * ppd);
             out.push({ key: 'asg_' + a.id + '_' + q.rid, isAsg: true, isAct: false, isGroup: false, aid: null, parentId: a.id, h: asgH, lvl: (r.lvl || 0) + 1, id: q.rid, name: q.name, units: q.units, color: q.color,
@@ -560,7 +597,7 @@ export const ganttViewActions = {
         { k: 'code', label: tr('ws.gt.h_code'), w: eW.code, just: 'center' },
         { k: 'dur', sortKey: 'dur', label: tr('ws.gt.h_dur'), w: eW.dur, just: 'flex-end' }, { k: 'sd', sortKey: 'sd', label: sdv && sdv.run ? tr('spider.col_lev_start') : tr('ws.gt.h_start'), w: eW.sd, just: 'flex-end' },
         { k: 'fd', sortKey: 'fd', label: sdv && sdv.run ? tr('spider.col_lev_finish') : tr('ws.gt.h_finish'), w: eW.fd, just: 'flex-end' }, { k: 'tf', sortKey: 'tf', label: sdv ? tr('spider.col_tf') : floatHead, title: sdv ? tr('spider.col_tf_title') : undefined, w: eW.tf, just: 'flex-end' },
-        ...spCols.map(c => ({ k: c.key, sortKey: c.k, label: c.label, title: c.title, w: c.w, just: c.num ? 'flex-end' : 'flex-start' })),
+        ...spCols.map(c => ({ k: c.key, sortKey: ASG_COL_DEFS[c.k] ? undefined : c.k, label: c.label, title: c.title, w: c.w, just: c.num ? 'flex-end' : 'flex-start' })),
         ...(p6W ? [{ k: 'p6s', label: tr('ws.p6d.h_start'), title: tr('ws.p6d.h_start_t'), w: p6W.s, just: 'flex-end', hideable: true }, { k: 'p6f', label: tr('ws.p6d.h_finish'), title: tr('ws.p6d.h_finish_t'), w: p6W.f, just: 'flex-end', hideable: true },
           { k: 'p6d', label: tr('ws.p6d.h_delta'), title: tr('ws.p6d.h_delta_t'), w: p6W.d, just: 'flex-end', hideable: true }] : []),
         { k: 'chg', label: tr('ws.gt.h_change'), w: eW.chg, just: 'flex-end' },
@@ -609,6 +646,7 @@ export const ganttViewActions = {
         const rowsM = gtRows.filter(r => !(r.isGroup && r.showRow === false)).map(r => {
           r = rowOf(r);
           const p6E = p6W ? ['', '', ''] : []; // FEAT-04: the P6 columns of the table, in the same place as on screen
+          if (r.asgNew) return { kind: 'act', h: r.h, cells: ['', '    '.repeat(r.ind) + r.label, '', r.dur, r.sd, r.fd, '', ...r.spCells.map(c => c.text), ...p6E, ''], ...r.geo };
           if (r.isAsg) return { kind: 'act', h: r.h, cells: ['', '    ' + r.label, '', '', '', '', '', ...spCols.map(() => ''), ...p6E, ''], ...r.geo };
           if (r.isGroup) return { kind: 'group', h: r.h, cells: ['', r.gName + '  ' + r.gCount, '', r.dur, r.sd, r.fd, '', ...spCols.map(() => ''), ...p6E, ''], bar: r.geo && r.geo.bar, segs: r.geo && r.geo.segs, barTop: 10, barH: 6 };
           const p6c = p6W ? (r.p6Cells || [{ text: '' }, { text: '' }, { text: '' }]) : [];
@@ -654,6 +692,9 @@ export const ganttViewActions = {
         gtHeadCols: headCols,
         gtWhy: st.why && view === 'act' ? { model: this.whyModel(st.why.id, st.why.field), fmt: (d) => this.fmtDate(d), currency: p.currency || '', onField: (f) => this.whyField(f), onJump: (id) => this.whyOpen(id, st.why.field), onClose: () => this.whyClose(), onReports: () => this.whyGoReports(st.why.id), onForensics: () => this.whyGoForensics(), onWindow: typeof this.wsOpen === 'function' ? () => this.wsOpen('F53', { id: st.why.id, field: st.why.field }) : null } : null,
         gtWhyClick: gs.whyClick !== false && view === 'act', gtWhyOpen: (id, field) => this.whyOpen(id, field),
+        gtAsg: view === 'act' ? { on: asgNew, has: !!(AA && AA.byAct.size), all: !!gs.asgRows } : null, // the Assignments switch and the expand / collapse all buttons
+        gtAsgAll: (open) => this.setState(s => ({ gantt: { ...(s.gantt || {}), asgRows: !!open, asgOpen: {}, asgShut: {} } })),
+        gtAsgShow: (on) => this.gtSet('asgShow', !!on),
         gtSpActive: !!sdv || dgOk || dgLater, gtSpCols: spCols, gtSpW: spW, gtSpUnit: spU,
         gtP6Cols: p6W ? [{ key: 'p6s', w: p6W.s }, { key: 'p6f', w: p6W.f }, { key: 'p6d', w: p6W.d }] : null,
         gtP6Toggle: view === 'act' && this.p6DatesHas && this.p6DatesHas() ? { on: !!p6v, onClick: () => this.p6DatesToggle(), label: tr('ws.p6d.toggle'), title: tr('ws.p6d.toggle_t') } : null,

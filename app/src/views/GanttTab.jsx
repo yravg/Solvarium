@@ -197,14 +197,18 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   });
   const gridKey = (e) => {
     const rowEl = e.target.closest && e.target.closest('[role="row"][data-rowidx]'); if (!rowEl || rowEl !== e.target) return;
-    const i = +rowEl.dataset.rowidx, act = gridAction(rows, i, e); if (!act) return;
-    e.preventDefault(); e.stopPropagation();
     const full = (j) => (lazy ? lazy(rows[j]) : rows[j]);
+    const i = +rowEl.dataset.rowidx, act = gridAction(rows, i, e, (r) => (lazy ? lazy(r) : r)); if (!act) return;
+    e.preventDefault(); e.stopPropagation();
     if (act.focus != null) {
       const r = rows[act.focus]; wantFocus.current = true; setFocusKey(r.key);
       if (r.aid && !r.isAsg && !r.isGroup && v.gtSelectRow) v.gtSelectRow(r.aid);
       const sc = scRef.current;
       if (virt && sc && tops) { const y = tops[act.focus] + HEAD_H; if (y < sc.scrollTop + HEAD_H || y + r.h > sc.scrollTop + sc.clientHeight) sc.scrollTop = Math.max(0, y - sc.clientHeight / 2); }
+    } else if (act.asg != null) { // W7: + / - and the arrows on an activity with assignments
+      const r = full(act.asg), d = act.dir, nx = rows[act.asg + 1]; wantFocus.current = true; setFocusKey(r.key);
+      if (d === 1 && r.asgOpen) { if (nx && nx.parentId === r.aid) setFocusKey(nx.key); }
+      else if (d > 0 ? !r.asgOpen : r.asgOpen) r.onAsgToggle();
     } else if (act.toggle != null) { const r = full(act.toggle); wantFocus.current = true; setFocusKey(r.key); if (r.onClick) r.onClick({}); }
     else if (act.open != null) { const r = rows[act.open]; if (v.gtEdit && v.gtEdit.openProps) v.gtEdit.openProps(r.aid); else if (v.gtOpenRow) v.gtOpenRow(r.aid); }
     else if (act.select != null) { const r = rows[act.select]; if (v.gtSelectRow) v.gtSelectRow(r.aid); }
@@ -240,6 +244,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
     getQuick().menu({ x: r.left, y: r.bottom + 4, title: tr('ws.rvux.timescale'), items: zs.map((z, i) => ({ type: 'item', key: z.key, label: z.label, hint: '', on: v.gtZoomKey === z.key, sep: i === mock.length, run: z.onClick })) });
   };
   const gs = normalizeSettings((app.state && app.state.gantt) || {});
+  const asgTint = (t) => 'color-mix(in srgb, var(' + (t === 'pool' ? '--ok' : '--warn') + ') 15%, var(--panel))'; // W7: crew / resource rows light yellow, skill pools light green
   const tg =(id, on, label, title, onClick) => <button type="button" className={'btn' + (on ? ' on' : '')} aria-pressed={on ? 'true' : 'false'} data-testid={'wq-tg-' + id} title={title} onClick={onClick}>{label}</button>;
   const tool = (
         <div className="gt-toolbar tool" data-testid="gantt-toolbar" aria-label={v.gtCaption}>
@@ -266,6 +271,13 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
           {ctx && v.gtActMode ? <button type="button" className={'btn' + (playOpen || playing ? ' on' : '')} data-testid="gantt-play-strip" aria-expanded={playOpen || playing} title={tr('ws.rvux.playback_title')} onClick={() => setPlayOpen(o => !(o || playing))}><G n={playing ? 'pause' : 'play'} s={12} /><span className="lbl">{tr('ws.rvux.playback')}</span><G n={playOpen || playing ? 'chevu' : 'chevd'} s={11} /></button> : null}
           {ctx && v.gtActMode ? <button type="button" className={'btn' + (critOn ? ' on' : '')} data-testid="gantt-crit-toggle" aria-pressed={critWant} onClick={() => ctx.setAn('risk', { ganttColor: critWant ? null : 'crit' })} title={tr('gantt.crit_toggle_title')}>{tr('gantt.crit_toggle')}</button> : null}
           {v.gtHasWbs ? <button type="button" className={'btn' + (v.gtWbsOn ? ' on' : '')} data-testid="gantt-wbs-toggle" aria-pressed={!!v.gtWbsOn} onClick={v.gtWbsToggle}>{v.gtWbsLabel}</button> : null}
+          {v.gtActMode && v.gtAsg ? <button type="button" className={'btn' + (v.gtAsg.on ? ' on' : '')} data-testid="gantt-asg-show" aria-pressed={v.gtAsg.on ? 'true' : 'false'} title={tr('ws.gt.asg_show_t')} aria-label={tr('ws.gt.asg_show_t')} onClick={() => v.gtAsgShow(!v.gtAsg.on)}>{tr('ws.gt.asg_show')}</button> : null}
+          {v.gtActMode && v.gtAsg && v.gtAsg.on && v.gtAsg.has ? (
+            <>
+              <button type="button" className="btn" data-testid="gantt-asg-expand" title={tr('ws.gt.asg_expand_t')} aria-label={tr('ws.gt.asg_expand_t')} onClick={() => v.gtAsgAll(true)}>{tr('ws.gt.asg_expand')}</button>
+              <button type="button" className="btn" data-testid="gantt-asg-collapse" title={tr('ws.gt.asg_collapse_t')} aria-label={tr('ws.gt.asg_collapse_t')} onClick={() => v.gtAsgAll(false)}>{tr('ws.gt.asg_collapse')}</button>
+            </>
+          ) : null}
         </div>
   );
   // the other live controls of the Gantt: the "Gantt options" popover of the Display toolbar (the mock keeps them out of the tool row)
@@ -436,6 +448,26 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       {fills && fills.get(r.key) ? <FillVeil f={fills.get(r.key)} group /> : null}
                     </div>
                   </div>
+                ) : r.asgNew ? (
+                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-asg-row" data-kind={r.kind} data-parent={r.parentId} data-res={r.id} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
+                    <div role="gridcell" dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: asgTint(r.tint), borderRight: '2px solid #D8CDB8', borderBottom: '1px solid rgba(224,214,194,.45)', boxSizing: 'border-box', overflow: 'hidden' }}>
+                      <span style={{ width: v.gtIdW || 40, flex: 'none' }} />
+                      <span data-ckey="name" title={r.tip} style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
+                      <span style={{ width: v.gtCodeW || 48, flex: 'none' }} />
+                      <span style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#5C6B60', boxSizing: 'border-box' }}>{r.dur}</span>
+                      <span data-testid="gt-asg-sd" style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.sd}</span>
+                      <span data-testid="gt-asg-fd" style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.fd}</span>
+                      <span style={{ width: v.gtTfW || 40, flex: 'none' }} />
+                      {(v.gtSpCols || []).map((c, i) => { const cell = (r.spCells || [])[i]; return (
+                        <span key={c.key} data-testid={'gt-asg-' + c.k} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: c.num ? 'end' : 'start', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cell ? cell.text : ''}</span>
+                      ); })}
+                      {(v.gtP6Cols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}
+                      <span style={{ width: v.gtChgW || 56, flex: 'none' }} />
+                    </div>
+                    <div role="gridcell" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid rgba(224,214,194,.45)', background: asgTint(r.tint) }}>
+                      <div title={r.tip} style={sx(r.barStyle)} />
+                    </div>
+                  </div>
                 ) : r.isAsg ? (
                   <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} data-testid={r.isMat ? 'gantt-mat-row' : 'gantt-asg-row'} data-parent={r.parentId} data-res={r.id} style={{ display: 'flex', width: v.gtTotalW, height: r.h }}>
                     <div role="gridcell" dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: '#F6F0E2', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid rgba(224,214,194,.45)', boxSizing: 'border-box', overflow: 'hidden' }}>
@@ -455,7 +487,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       <span data-ckey="id" style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: aaInk(r.idColor) }}>{r.id}</span>
                       <span data-ckey="name" title={typeof r.name === 'string' ? r.name : undefined} style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: aaInk(r.nameColor || '#3E4B41'), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {r.hasAsg ? <button type="button" data-testid={'gt-asg-' + r.aid} aria-expanded={r.asgOpen} title={tr('ws.f07.asg_toggle')} aria-label={tr('ws.f07.asg_toggle')} onClick={e => { e.stopPropagation(); r.onAsgToggle(); }}
-                          style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, marginInlineEnd: 4, fontSize: 9, color: '#8A8264', width: 10 }}>{r.asgOpen ? '▾' : '▸'}</button> : null}{r.name}</span>
+                          style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, marginInlineEnd: 4, fontSize: 9, color: '#8A8264', width: 10 }}>{r.asgPlus ? (r.asgOpen ? '−' : '+') : r.asgOpen ? '▾' : '▸'}</button> : null}{r.name}</span>
                       <span title={r.codeTitle || ''} style={{ width: v.gtCodeW || 48, flex: 'none', padding: '0 4px', textAlign: 'center', boxSizing: 'border-box' }}>
                         {r.code ? (
                           <span style={{ display: 'inline-block', fontFamily: mono, fontSize: Math.max(8, (r.fs || 11) - 1.5), fontWeight: 700, letterSpacing: '.04em', padding: '1px 5px', borderRadius: 4, background: '#E8E4DC', color: '#5C6B60' }}>{r.code}</span>
