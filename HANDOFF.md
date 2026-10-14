@@ -2260,3 +2260,33 @@ ASSUMED (no Spider spec in the repo): Material Gantt Actual = F59 consumption ev
 
 Open: the F14 window and the F68 window have no per-material expander yet; no toggle for `resActs` in the Gantt settings panel (toolbar switch only); the Material table is not sticky when the chart pane is narrower than table + 240 px. `test-pl6-scale` IMP-007 (worker count) fails on parity/final6 too, not from this work.
 Verified: test-resmat-gantt, gantt-parity / layers / views / views-ui / lowerpanes, pl5-gantt, timeline, shell, uiwire, safe, jsx-literals, ci-suites, check-dead, engine, locale-parity, a11y-i18n, agent-spider, vite build. Screenshots: E:\orca\tmp\w7-resmat\ (after-*-expanded, before-*-switch-off).
+## 2026-10-14, w7-actgantt
+
+Owner ask 3: the Activity Gantt (Gantt tab) expands an activity to its assignments, as in Spider's Activity window.
+
+Built
+- Each activity row has a +/- at the row start. Open, it lists its crew / resource-group rows with their members (Layout Crew > Grader, Machinist, Worker, Scraper), skill pools with the member picked (Bulldozer > Bulldoser 1) and plain resources. Each row has its own Name, Volume, Unit, Start, Finish and Expenses cells and its own usage bar. Rows are indented, tinted light yellow (crew / resource) and light green (pool) from `--warn` / `--ok` mixed into `--panel`.
+- Expenses on an activity = the sum of its first-level rows (cumulative). Figures on 1km_road_5 match 3.png: Drainage Layout 89,985.17, Layout Crew 71,966.16, Grader 16,541.84, Scraper 22,462.72, Grader 02/01/20 08:00 to 08/01/20 18:00.
+- Toolbar: "Assignments" switch (`gantt-asg-show`), Expand all (`gantt-asg-expand`), Collapse all (`gantt-asg-collapse`). Keyboard on the focused row: Right / + / = expand, Left / - collapse, Left on an assignment row goes to its parent. Selecting an assignment row selects its parent activity. Rows are display-only; data comes read-only from `project.spiderSource` (Spider) or the engine resources / crew demands (day grid). Engine, CPM and Spider engines untouched.
+- Rows are built only for expanded activities (lazy mode safe above `LAZY.rows`).
+- Pure logic: `analysis/gantt/asgTree.js`; settings `asgShow`, `asgRows`, `asgOpen`, `asgShut`, `asgCols` in `analysis/gantt/settings.js`, saved with the Gantt layout. `io/spider.js` KEEP_COLS now keeps assigns Start / Fin / CostTotal / Prod and crew / skill CostTotal (a version saved earlier falls back to hours x rate).
+- Suites: `test:gantt-asgtree` (FAST, in test.yml), `test:gantt-assign-ui` (NOT_IN_CI, needs a served app; synthetic Spider file + 1km_road_5 demo).
+- Bottom panes (Earned value analysis, Success Probability Trends) already exist through `gs.panels`; nothing new built.
+
+Switches and defaults
+- `gantt.asgShow` = ON. Off: earlier rows (the flat F07 assignment lines) unchanged. Toolbar `gantt-asg-show`, Window F07 checkbox `f07-asgshow`, persisted with the layout.
+- `gantt.asgRows` = off (expand all); `asgShut` holds the exceptions. `gantt.asgCols` = vol, unit, exp (prod available, hidden by default).
+
+ASSUMED (no Spider evidence)
+- The Volume / Unit / Productivity / Expenses columns appear only on the Spider calculation profile; day-grid projects keep the old columns and show the assignment rows with `code - name`.
+- New columns sit after the existing Spider columns, not between Name and Start as in Spider.
+- A skill pool picks the first member with units left in `assigns`, else the member the levelling model resolves.
+- Assignment bars use the per-assign dates of the file and follow the activity under RSC levelling.
+- Productivity cell is blank on activity rows.
+
+Open
+- A crew cannot be folded on its own; only the activity expands.
+- Default table is about 1056 px wide; with docked panes at 1900 px the chart is off-screen (fine at 2560 px; hide columns).
+- Variable-load assignments are shown at Number x Load as in the RSC model.
+
+Verified: test-gantt-asgtree, test-spider-app (248), test-spider (101), test-agent-spider (64), test-ws-c03 (755), test-gantt-parity, test-gantt-layers, test-safe, test-shell, test-uiwire, test-jsx-literals, test-ci-suites, check-dead, test-engine, vite build; Playwright test-gantt-assign-ui, test-spider-ui, test-ws-c03-ui. Screenshots: E:\orca	mp\w7-actgantt\ (before-1.png, wide-all.png).

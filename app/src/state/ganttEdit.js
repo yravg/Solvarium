@@ -171,7 +171,7 @@ export const ganttEditActions = {
       isoOfDay: (day) => new Date(this.startUTC() + Math.max(0, day) * 86400000).toISOString().slice(0, 10),
       // column commands of the header menu
       autofitCol: (k) => this.setState(s => { const g = s.gantt || {}, w = { ...(g.colW || {}) }; delete w[k]; delete w['sp_' + k]; return { gantt: { ...g, colW: w } }; }),
-      hideCol: (k) => { if (/^p6[sfd]$/.test(String(k)) && this.p6DatesToggle) { this.p6DatesToggle(false); return; } const key = String(k).replace(/^sp_/, ''); if (gs.spiderCols.includes(key)) this.gtToggleIn('spiderCols', key); if (gs.reserveCols.includes(key)) this.gtToggleIn('reserveCols', key); }, // a Spider project keeps its list, a day grid project the reserve list
+      hideCol: (k) => { if (/^p6[sfd]$/.test(String(k)) && this.p6DatesToggle) { this.p6DatesToggle(false); return; } const key = String(k).replace(/^sp_/, ''); if (gs.spiderCols.includes(key)) this.gtToggleIn('spiderCols', key); if (gs.reserveCols.includes(key)) this.gtToggleIn('reserveCols', key); if (gs.asgCols.includes(key)) this.gtToggleIn('asgCols', key); }, // a Spider project keeps its list, a day grid project the reserve list
       sortBy: (k, dir) => { this.gtSet('sortKey', k); this.gtSet('sortDir', dir); },
       toggleGroup: (key) => this.setState(s => { const g = s.gantt || {}; return { gantt: { ...g, expandLevel: null, collapsed: { ...(g.collapsed || {}), [key]: !(g.collapsed || {})[key] } } }; }),
       setView: (k, val) => this.gtSet(k, val),
