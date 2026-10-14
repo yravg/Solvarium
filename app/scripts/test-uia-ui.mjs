@@ -424,6 +424,7 @@ if (run('A04')) {
   await click(ps, 'f28-tab-map'); await click(ps, 'f28-open-map');
   ok(await has(ps, 'wq-overlay'), 'the Shortcut map tab opens the shortcut overlay'); await ps.keyboard.press('Escape');
   await click(ps, 'f28-tab-keys');
+  ok(/Selected: Alt\+X/i.test(await text(ps, 'f28-detail')) && /Bind to Close project/.test(await text(ps, 'f28-detail')), 'A-04: the sheet opens with Alt+X selected, as on the board');
   // F4 detail
   await click(ps, 'f28-detail-btn-5');
   ok(/Selected: F4/i.test(await text(ps, 'f28-detail')) && /Built/.test(await text(ps, 'f28-detail-status')), 'row 5 detail: ' + await text(ps, 'f28-detail-status'));
