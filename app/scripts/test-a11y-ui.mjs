@@ -71,7 +71,7 @@ const DENY = ['Total cost', 'Optimize ▸', 'Ask agent to accelerate', 'Rules (b
 for (const [tab, extra] of [['gantt', []], ['agent', []], ['dash', []]]) {
   await pg.goto(URL + '/#tab=' + tab); await pg.waitForTimeout(2500);
   const txt = await pg.evaluate(() => document.body.innerText);
-  const hit = [...DENY, ...extra].filter(w => txt.includes(w));
+  const hit = [...DENY, ...extra].filter(w => (w === 'links on' ? /links on(?!ly)/ : { test: (t) => t.includes(w) }).test(txt));   // not the built-in layout name 'driving links only'
   ok(hit.length === 0, 'ID ' + tab + ': no English from the deny-list (' + hit.join(', ') + ')');
 }
 const bantuan = await pg.evaluate(() => [...document.querySelectorAll('button,[role=tab],[role=menuitem]')].filter(x => x.getClientRects().length && x.textContent.trim() === 'Bantuan').length);
