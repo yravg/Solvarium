@@ -380,6 +380,7 @@ const S = {
   'ws.f09.col_material': ['Material', 'Material'], 'ws.f09.per_unit': ['Per unit', 'Per satuan'], 'ws.f09.add_material': ['Add material...', 'Tambah material...'], 'ws.f09.done': ['Done', 'Selesai'],
   'ws.f09.remove_row': ['Remove {name}', 'Hapus {name}'], 'ws.f09.sets_select_first': ['Disabled: select one set first.', 'Nonaktif: pilih satu set dulu.'], 'ws.f09.sets_no_materials': ['Disabled: this project has no materials.', 'Nonaktif: proyek ini belum punya material.'],
   'ws.f09.sets_empty': ['This project has no material sets', 'Proyek ini belum punya set material'], 'ws.f09.sets_empty_sub': ['{p} has {n} materials and 0 sets.', '{p} punya {n} material dan 0 set.'],
+  'ws.f09.users_ro': ['opens read-only for this role. Access rights cannot be changed.', 'dibuka hanya-baca untuk peran ini. Hak akses tidak dapat diubah.'],
   'ws.f09.add_set': ['Add set', 'Tambah set'], 'ws.f09.set_added': ['Set {code} added.', 'Set {code} ditambahkan.'], 'ws.f09.contents_set': ['Contents of {code} changed.', 'Isi {code} diubah.'],
   // T-01 view catalogue pane
   'ws.f09.cat_label': ['Table views', 'Tampilan tabel'], 'ws.f09.grp_act': ['Activities & links', 'Aktivitas & tautan'], 'ws.f09.grp_res': ['Resources', 'Sumber daya'], 'ws.f09.grp_cal': ['Calendars', 'Kalender'],

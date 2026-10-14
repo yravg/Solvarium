@@ -38,6 +38,7 @@ const COST_VIEWS = ['costComponents', 'costCentres', 'materials', 'materialSets'
 // W-14: the users table reads and writes the organisation of F74 (ext.F74.org) through access.js, so every edit keeps its admin check and audit row. ctx.by = who the F74 window acts as.
 const orgOf = (project) => { const o = project.ext && project.ext.F74 && project.ext.F74.org; return o && Array.isArray(o.users) ? o : null; };
 const isAdminBy = (org, by) => !!by && org.users.some(u => u && (u.id === by || u.email === by) && u.role === 'admin');
+export const canEditUsers = (project, by) => { const org = orgOf(project || {}); return !!org && isAdminBy(org, by); }; // T-02: the Users view is read-only unless the acting user is an admin
 const USER_FLAGS = ['notify', 'sendWhole', 'remote', 'openPortfolio'], USER_PRIVATE = ['email', 'addressIn', 'addressOut', 'notes'];
 export const GROUPS = ['primary', 'assign', 'materials', 'reserves', 'mc', 'investment', 'eva', 'risk', 'other', 'user'];
 export const EXP_MODS = ['plan', 'remaining', 'actual', 'cumulative', 'fixed', 'perHour', 'perVolume', 'profile'];

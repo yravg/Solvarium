@@ -10,7 +10,7 @@ import { useBus, bus } from '../components/useBus.js';
 import SelectorBar from '../components/SelectorBar.jsx';
 import { CATALOGUE, CAT_VIEWS, OLD_VIEWS, PRO_VIEWS, RAW_EDIT, viewDef, rawDoc, rawEditable } from '../logic/tableViews.js';
 import { readEdition } from '../logic/editions.js';
-import { GROUPS, defaultCols, viewCount, EXP_MODS, CMP_MODS, RISK_MODS, catalog, buildRows, setSetContents, addSetRow, riskModifierValues, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
+import { GROUPS, canEditUsers, defaultCols, viewCount, EXP_MODS, CMP_MODS, RISK_MODS, catalog, buildRows, setSetContents, addSetRow, riskModifierValues, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
 import { normColor, linkOf } from '../logic/userFields.js';
 import { computeTable } from '../logic/userFields.js';
 import { freeFloats } from '../../analysis/gantt/layers.js';
@@ -386,12 +386,13 @@ export default function F09Window({ api, props }) {
       {view === 'materialSets' || view === 'users' ? (() => {
         const mats = ((project && project.ext && project.ext.F59 && project.ext.F59.materials) || []), ids = selIds(), why = !mats.length ? T('sets_no_materials') : ids.length !== 1 ? T('sets_select_first') : '';
         const openPop = () => { const set = project.ext.F59.sets.find(x => x.id === ids[0]); if (!set) return; setPop({ id: set.id, code: set.code, err: '', items: (set.members || []).map(m => ({ mat: m, qty: set.qty && Number.isFinite(Number(set.qty[m])) ? set.qty[m] : 1 })) }); };
-        return (<div className="c01-tb" data-testid="f09-sets-tabs">
-          <span className="c01-seg" role="tablist" aria-label={tr('ws.a11y.sections')}>{['materialSets', 'users'].map(v => <button key={v} type="button" role="tab" aria-selected={v === view} className={v === view ? 'on' : ''} data-testid={'f09-tab-' + v} onClick={() => { setView(v); setSel({ ids: [], anchor: null }); setCur({ r: 0, c: 0 }); setEditing(null); setPop(null); }}>{T('view_' + v)}</button>)}</span>
+        const TABS = ['materialSets', 'users'], goTab = (v) => { setView(v); setSel({ ids: [], anchor: null }); setCur({ r: 0, c: 0 }); setEditing(null); setPop(null); setTimeout(() => { const b = document.querySelector('[data-testid="f09-tab-' + v + '"]'); if (b) b.focus(); }, 0); };
+        return (<><div className="c01-tb" data-testid="f09-sets-tabs">
+          <span className="c01-seg" role="tablist" aria-label={tr('ws.a11y.sections')} onKeyDown={e => { const i = TABS.indexOf(view), n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : null; if (n == null) return; e.preventDefault(); goTab(TABS[(n + TABS.length) % TABS.length]); }}>{TABS.map(v => <button key={v} type="button" role="tab" aria-selected={v === view} tabIndex={v === view ? 0 : -1} className={v === view ? 'on' : ''} data-testid={'f09-tab-' + v} onClick={() => goTab(v)}>{T('view_' + v)}</button>)}</span>
           <span className="c01-chip ok">{T('new_chip')}</span>
           <span className="grow" />
-          {view === 'materialSets' ? <button type="button" className="btn sm" data-testid="f09-edit-contents" disabled={!!why || ro} title={why} onClick={openPop}>{T('edit_contents')}</button> : null}
-        </div>);
+          {view === 'materialSets' ? <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end' }}><button type="button" className="btn sm" data-testid="f09-edit-contents" disabled={!!why || ro} title={why} aria-describedby={why ? descId + '-why' : undefined} onClick={openPop}>{T('edit_contents')}</button>{why ? <span className="c01-muted" id={descId + '-why'} data-testid="f09-edit-why" style={{ fontSize: 11 }}>{why}</span> : null}</span> : null}
+        </div>{view === 'users' && (ro || !canEditUsers(project, ctx.by)) ? <div className="c01-state" role="status" data-testid="f09-users-ro" style={{ margin: '6px 8px', padding: '8px 12px', display: 'block' }}><b>{T('view_users')}</b> {T('users_ro')}</div> : null}</>);
       })() : null}
       {find ? (() => {
         const ff = fields.find(f => f.key === find.key), change = find.mode === 'change', set = (patch) => setFind({ ...find, ...patch }), close = () => { setFind(null); root.current && root.current.focus(); };
@@ -457,6 +458,7 @@ export default function F09Window({ api, props }) {
         {cellErr ? <div className="c01-cellerr" data-testid="f09-cellerr" role="alert" style={{ top: 28 + bandH + (cellErr.r + 1) * ROW_H + 2, left: Math.min((xs[cellErr.c] || GUT_W) - (frozen.includes(cellErr.c) ? 0 : 0), totalW - 300) }}>{cellErr.msg} <span className="c01-kbd" style={{ background: 'transparent', color: 'inherit' }}>Esc</span></div> : null}
       </div>}
       <div className="c01-sb" data-testid="f09-status">
+        {view === 'materialSets' || view === 'users' ? <span data-testid="f09-viewline">{T('view_' + view)} · {T('n_rows', { n: rows.length })}{draft ? ' · ' + T('pending', { n: draft.n }) : ''}</span> : null}
         {rows.length ? <span data-testid="f09-rowof">{U('a2_status_row', { r: Math.min(cur.r, rows.length - 1) + 1, n: rows.length })}</span> : null}
         <span className="c01-chip ink" data-testid="f09-selcount">{T('n_selected', { n: nSel })}</span>
         {st && st.numeric ? <span data-testid="f09-stats">Σ {curCol ? label(curCol) : ''} {st.sum} · {T('min')} {st.min} · {T('max')} {st.max} · {T('avg')} {st.avg}</span> : <span>{T('non_numeric')}</span>}

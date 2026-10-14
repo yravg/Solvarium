@@ -69,6 +69,7 @@ t('W-14 users are a view over the F74 organisation', () => {
   eq(['name', 'email', 'notify'].map(k => cell('users', p, 'u3', k, 'u2')), ['Cy Viewer', '', 'Yes'], 'a planner sees no address');
   eq(cell('users', p, 'u3', 'email', ''), '', 'nobody chosen: no address either');
   eq(rowsOf('users', E.buildConstruction()), [], 'a project with no organisation has no rows');
+  ok(TE.canEditUsers(p, 'u1') && !TE.canEditUsers(p, 'u2') && !TE.canEditUsers(p, '') && !TE.canEditUsers(E.buildConstruction(), 'u1'), 'T-02: only an admin acting user edits the Users view');
 });
 t('W-14 user edits are admin only, validated and audited by access.js', () => {
   const p = withUsers();
