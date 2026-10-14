@@ -65,6 +65,7 @@ if (want('G-01')) {
   ok(await ps.locator(tid('gantt-panel-material')).count() === 1, 'Materials mode shows the material balance pane under the Gantt');
   const lbl = await ps.locator('[data-rowkey^="mat_"]').first().innerText();
   ok(/\d/.test(lbl), 'the bar label carries the material and quantity: ' + lbl.replace(/\s+/g, ' ').slice(0, 80));
+  { const neg = /negative/.test(await ps.locator(tid('gantt-status')).innerText()), bodyT = await ps.evaluate(() => document.body.innerText); ok(neg === /Negative balance/.test(bodyT), 'the legend names a negative balance exactly when a material goes negative (negative: ' + neg + ')'); }
   ok(/Data date \d/.test(await ps.locator(tid('gantt-modes')).evaluate(() => document.body.innerText)), 'the data date line reads "Data date <date>"');
   await app(ps, () => { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'lite' })); window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), view: 'act' } })); });
   await ps.waitForTimeout(500);
@@ -74,6 +75,8 @@ if (want('G-01')) {
   await ps.waitForTimeout(500);
   ok(/Materials could not be read/.test(await ps.locator(tid('gantt-mat-error')).innerText()), 'Error: the red box says the rows could not be read');
   ok(await ps.locator(tid('gantt-mode-act')).getAttribute('aria-pressed') === 'true' && await ps.locator(tid('gantt-mode-mat')).getAttribute('aria-pressed') === 'false', 'Error: the Gantt stays on Activities');
+  ok(!(await ps.locator(tid('gantt-mode-mat')).isDisabled()) && !/no materials/i.test((await ps.locator(tid('gantt-mode-mat')).getAttribute('title')) || ''), 'Error: the chip stays enabled and does not claim the project has no materials');
+  ok(await ps.locator(tid('gantt-mat-empty')).count() === 0, 'Error: the red box replaces the Empty line');
   await ps.context().close();
 }
 
