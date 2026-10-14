@@ -402,7 +402,7 @@ await t('A-04 the dialog and the sheet are wired and their strings exist in en a
   for (const [re, m] of [[/closeBinding\(cmds, km, f50\)/, 'the option reads the F50 language keys'], [/km\.set\('close-project', \[CLOSE_KEY\]\)/, 'Bind writes a keymap binding'], [/disabled=\{!!cf\}/, 'Bind is off while a key conflict exists'], [/role="alert" id="f28-x-why"/, 'the conflict is an alert']]) ok(re.test(f28), m);
   const used = new Set([...(txt.matchAll(/'(a4_[a-z0-9_]+)'/g)), ...f28.matchAll(/ws.uia.(a4_[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_')));
   used.add('a4_tab'); // used by F13Window
-  for (const k of ['a4_sep_tab', 'a4_sep_semicolon', 'a4_sep_comma', 'a4_cf_lang', 'a4_cf_shell', 'a4_cf_browser', 'a4_cf_cmd', 'a4_alt_x', 'a4_scheme_solvarium', 'a4_scheme_spider']) used.add(k);
+  for (const k of ['a4_sep_tab', 'a4_sep_semicolon', 'a4_sep_comma', 'a4_cf_lang', 'a4_cf_shell', 'a4_cf_browser', 'a4_cf_cmd', 'a4_alt_x', 'a4_scheme_solvarium', 'a4_scheme_spider', 'a4_pal_note', 'a4_pal_open', 'a4_map_note', 'a4_map_open']) used.add(k); // the F28 Launch tabs build these keys
   eq([...used].filter(k => !uia.en['ws.uia.' + k] || !uia.id['ws.uia.' + k]), [], 'every a4 string used exists in en and id (' + used.size + ')');
   const a4 = Object.keys(uia.en).filter(k => k.startsWith('ws.uia.a4_'));
   eq(a4.filter(k => TR.slots(uia.en[k]).join() !== TR.slots(uia.id[k]).join()), [], 'en and id carry the same {slots} (' + a4.length + ' strings)');

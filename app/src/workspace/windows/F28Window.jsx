@@ -23,17 +23,33 @@ export default function F28Window({ api, props }) {
   const [platform, setPlatformState] = useState(prefs.get('platform', detect));
   const setPlatform = (p) => { prefs.set('platform', p); setPlatformState(p); };
   const cmds = useMemo(() => buildCommands({ app, features: app.wsFeatures(), views: [], role: api.role() }), [km.version(), platform]);
-  const tabs = [['keys', 'ws.kb.tab_keys'], ['keyboard', 'ws.kb.tab_keyboard'], ['platforms', 'ws.kb.tab_platforms'], ['registry', 'ws.kb.tab_registry']];
+  const tabs = [['palette', 'ws.pal.title'], ['keys', 'ws.kb.tab_keys'], ['map', 'ws.uia.a4_tab_map'], ['keyboard', 'ws.kb.tab_keyboard'], ['platforms', 'ws.kb.tab_platforms'], ['registry', 'ws.kb.tab_registry']];
   return (
     <div className="w3" data-testid="f28">
       <div className="w3-tabs" role="tablist" aria-label={tr('ws.a11y.sections')}>
         {tabs.map(([k, label]) => <button type="button" key={k} role="tab" className="w3-tab" aria-selected={tab === k ? 'true' : 'false'} data-testid={'f28-tab-' + k} onClick={() => setTab(k)}>{tr(label)}</button>)}
       </div>
       <div className="w3-body">
+        {tab === 'palette' ? <Launch id="palette" cmds={cmds} km={km} platform={platform} app={app} /> : null}
+        {tab === 'map' ? <Launch id="shortcut-overlay" cmds={cmds} km={km} platform={platform} app={app} /> : null}
         {tab === 'keys' ? <Sheet cmds={cmds} km={km} platform={platform} api={api} /> : null}
         {tab === 'keyboard' ? <Keyboard cmds={cmds} km={km} platform={platform} app={app} /> : null}
         {tab === 'platforms' ? <Platforms platform={platform} setPlatform={setPlatform} /> : null}
         {tab === 'registry' ? <Registry cmds={cmds} /> : null}
+      </div>
+    </div>
+  );
+}
+
+// A-04: the two overlays of the board's window title (command palette, shortcut map) are opened from here; the keys shown are the live ones
+function Launch({ id, cmds, km, platform, app }) {
+  const c = cmds.find(x => x.id === id), keys = c ? K.effectiveKeys(c, km) : [], k = id === 'palette' ? 'pal' : 'map';
+  return (
+    <div className="card" data-testid={'f28-launch-' + k}>
+      <p style={{ margin: '0 0 8px' }}>{tr('ws.uia.a4_' + k + '_note')}</p>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        {c && c.run ? <button type="button" className="btn sm" data-testid={k === 'pal' ? 'f28-open-palette' : 'f28-open-map'} onClick={() => c.run(app)}>{tr('ws.uia.a4_' + k + '_open')}</button> : null}
+        {keys.map(x => <kbd key={x}>{K.formatCombo(x, platform)}</kbd>)}
       </div>
     </div>
   );
@@ -52,12 +68,12 @@ function Sheet({ cmds, km, platform, api }) {
   return (
     <>
       <div className="w3-bar">
-        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={tr('ws.kb.search')} aria-label={tr('ws.kb.search')} data-testid="f28-search" />
-        <span className="chips" role="group">
-          {[['all', rows.length], ['built', n('built')], ['alt', n('alt')], ['na', n('na')]].map(([k, c]) => (
-            <button type="button" key={k} className="chip" aria-pressed={f === k ? 'true' : 'false'} data-testid={'f28-filter-' + k} onClick={() => setF(k)}>{tr('ws.kb.f_' + k)} {c}</button>
-          ))}
-        </span>
+        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={tr('ws.uia.a4_search_ph')} aria-label={tr('ws.kb.search')} data-testid="f28-search" />
+        <label className="note">{tr('ws.kb.col_status')}{' '}
+          <select value={f} onChange={e => setF(e.target.value)} data-testid="f28-status">
+            {[['all', rows.length], ['built', n('built')], ['alt', n('alt')], ['na', n('na')]].map(([k, c]) => <option key={k} value={k}>{tr('ws.kb.f_' + k)} ({c})</option>)}
+          </select>
+        </label>
         <span className="sp" />
         <span className="note" data-testid="f28-shown">{tr('ws.kb.shown', { n: shown.length })}</span>
       </div>
@@ -70,7 +86,7 @@ function Sheet({ cmds, km, platform, api }) {
             <tr key={r.n} data-testid={'f28-row-' + r.n} data-status={r.status}>
               <td className="n">{r.n}</td>
               <td>{r.keys.split(' / ').map(k => <React.Fragment key={k}><kbd>{k}</kbd>{' '}</React.Fragment>)}</td>
-              <td>{r.action}{r.reason ? <span className="why">{r.reason}</span> : null}{DETAIL_ROWS.includes(r.n) ? <> <button type="button" className="btn sm" aria-pressed={open === r.n ? 'true' : 'false'} data-testid={'f28-detail-btn-' + r.n} onClick={() => setOpen(open === r.n ? null : r.n)}>{tr('ws.uia.a4_details')}</button></> : null}</td>
+              <td>{r.action}{r.n === 5 ? <> <span className="tag">{tr('ws.uia.a4_proposal')}</span></> : null}{r.reason ? <span className="why">{r.reason}</span> : null}{DETAIL_ROWS.includes(r.n) ? <> <button type="button" className="btn sm" aria-pressed={open === r.n ? 'true' : 'false'} data-testid={'f28-detail-btn-' + r.n} onClick={() => setOpen(open === r.n ? null : r.n)}>{tr('ws.uia.a4_details')}</button></> : null}</td>
               <td><span className={'st ' + r.status}><i />{tr('ws.kb.st_' + r.status)}</span></td>
               <td>{r.status === 'na' ? <span className="note">-</span> : (r.alt || r.ours || '').split(' / ').filter(Boolean).slice(0, 4).map(k => <React.Fragment key={k}><kbd>{k}</kbd>{' '}</React.Fragment>)}</td>
             </tr>
@@ -99,10 +115,11 @@ function Detail({ row, cmds, km, platform, api }) {
         <dt className="note">{tr('ws.uia.a4_d_why')}</dt><dd style={{ margin: 0 }} data-testid="f28-detail-why">{why}</dd>
         <dt className="note">{tr('ws.uia.a4_d_here')}</dt><dd style={{ margin: 0 }} data-testid="f28-detail-here">{here}</dd>
       </dl>
+      {row.n === 38 && row.status === 'na' ? <div style={{ marginTop: 8 }}><button type="button" className="btn sm dashed" disabled data-testid="f28-level-btn">{tr('ws.uia.a4_lvl_btn')}</button></div> : null}
       {f4 ? <div style={{ marginTop: 8 }}><button type="button" className="btn sm" data-testid="f28-open-f4" onClick={() => api.app.wsOpen('F16', { textOpen: true })}>{tr('ws.uia.a4_open_dlg')}</button></div> : null}
       {x ? (
         <div style={{ marginTop: 8 }}>
-          <div className="note">{tr('ws.uia.a4_opt')}</div>
+          <div className="note"><span className="tag">{tr('ws.f42.chip_assumed')}</span> {tr('ws.uia.a4_opt')}</div>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
             {cb.on
               ? <button type="button" className="btn sm" data-testid="f28-unbind-x" onClick={() => (km.scheme() === 'spider' ? km.set('close-project', []) : km.reset('close-project'))}>{tr('ws.uia.a4_unbind')}</button>

@@ -61,6 +61,7 @@ export default function F13Text({ api }) {
       ) : null}
       {bad.length ? <div className="c7-errbox" role="alert" data-testid="f13t-bad"><span aria-hidden="true">✕ </span>{bad.length === 1 ? T('a4_bad', { n: bad[0].line }) : T('a4_bads', { n: bad.length })}</div> : null}
       {why ? <div className="c7-note" id="f13t-why" data-testid="f13t-why">{why}</div> : null}
+      {busy ? <progress aria-label={why} style={{ width: '100%' }} data-testid="f13t-progress" /> : null}
       <div className="c7-row" style={{ justifyContent: 'flex-end' }}>
         <span className="c7-note" role="status" data-testid="f13t-status">{res && !busy && !res.tooMany ? T('a4_ready', { n: ready, m: res.rows.length }) : ''}</span>
         <Btn onClick={() => setText('')} disabled={!text} data-testid="f13t-cancel">{T('a4_cancel')}</Btn>
