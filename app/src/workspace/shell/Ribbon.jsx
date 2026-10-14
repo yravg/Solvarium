@@ -14,6 +14,7 @@ import { LayoutChip } from '../ShellChrome.jsx';
 import { LayoutMenu } from './HeaderNav.jsx';
 import ToolbarList from './ToolbarList.jsx';
 import UndoMenu from '../../views/UndoMenu.jsx';
+import BackNav from '../quick/BackNav.jsx';
 import { StartDate } from '../../views/KpiStrip.jsx';
 import { useFuse } from '../logic/fusePref.js';
 import { useRibbonPref, setRibbon, setPeek } from '../logic/ribbonPref.js';
@@ -364,7 +365,7 @@ export function Ribbon({ app, v, tabs, extra, m }) {
   const tbOf = (k) => m.tb.find(b => b.key === k) || {};
   const rd = ready && ctx.canRedo, save = tbOf('save'), dock = tbOf('dock');
   const special = (it) => {
-    if (it.special === 'undo') return app ? <UndoMenu key="undo" app={app} ribbon /> : null;
+    if (it.special === 'undo') return app ? <React.Fragment key="undo"><BackNav app={app} tid="rb-nav" ribbon fallback /><UndoMenu app={app} ribbon /></React.Fragment> : null;
     if (it.special === 'redo') return <button key="redo" type="button" className="cmd rb-cmd" data-testid="rb-redo" disabled={!rd} aria-label={tr('ws.bar.redo')} title={tr('ws.bar.redo') + ' (Ctrl+Y)'} onClick={() => runAct(app, { do: 'redo' })}><G n="redo" s={18} /><span>{tr('ws.bar.redo')}</span></button>;
     if (it.special === 'save') return <button key="save" type="button" className="cmd rb-cmd" data-testid="bar-tb-save" disabled={!ready || save.disabled} aria-disabled={save.locked ? 'true' : undefined} title={save.disabled || save.locked ? save.reason : tr('ws.bar.save')} onClick={() => { if (!save.locked) runAct(app, { do: 'save' }); }}><G n="save" s={18} /><span>{tr('ws.bar.save')}</span></button>;
     return (
