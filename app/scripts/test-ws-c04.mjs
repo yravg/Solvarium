@@ -875,6 +875,8 @@ await t('i18n: every static ws key the c04 windows use exists in English and Ind
   eq([...fam('ws.calc.rule_', [...AR, ...WR]), ...fam('ws.calc.item_', [...AR.filter(x => x !== 'prevVersionMissing' || true), ...WR])], [], 'a label and an item text for every rule');
   eq(fam('ws.opts.diff_', PROFILE_DIFFS), [], 'every profile difference has a label');
   eq(fam('ws.perf.b_', BENCHES.map(b => b.id)), [], 'every benchmark has a label');
+  const runs = ['standard', 'advanced', 'optimization', 'optimizationPlus', 'previous'].flatMap(k => ['day', 'spider'].map(p => rcsMethod(k, p, { previous: true }).run)).filter(Boolean);
+  eq([...new Set(runs)].flatMap(r => { const k = 'ws.rcs.run_' + r.replace(/-/g, '_'); return k in c04strings.en && k in c04strings.id ? [] : [k]; }), [], 'F18: every engine run id has a friendly label in en and id (L-06)');
 });
 
 console.log(`\ntest-ws-c04: ${passes} passed, ${fails} failed`);

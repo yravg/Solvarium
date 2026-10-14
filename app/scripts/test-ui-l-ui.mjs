@@ -194,7 +194,8 @@ console.log('L-06 previous-version picker: code, storage, version, order read, s
   ok(await pg.inputValue('[data-testid="f18-prev-code"]') === 'BRIDGE-24', 'Code starts as this project code');
   ok(!(await vis(pg, '[data-testid="f18-prev-changed"]')), 'no CHANGED tag on the open code');
   ok(await pg.isEnabled('[data-testid="f18-prev-code"]'), 'Code is editable');
-  ok(/1 versions found/.test(await txt(pg, '[data-testid="f18-prev-state"]')), 'own versions counted: ' + (await txt(pg, '[data-testid="f18-prev-state"]')));
+  ok(/1 version found\./.test(await txt(pg, '[data-testid="f18-prev-state"]')), 'own versions counted, singular: ' + (await txt(pg, '[data-testid="f18-prev-state"]')));
+  ok(!/spider-advance|airl-search/.test(await txt(pg, '[data-testid="f18-methods"]')), 'no raw engine id on the method chips');
   await pg.fill('[data-testid="f18-prev-code"]', 'ROAD2');
   ok(/No project with code ROAD2/.test(await txt(pg, '[data-testid="f18-prev-notfound"]')), 'unknown code: error under the field');
   ok(await vis(pg, '[data-testid="f18-prev-changed"]'), 'CHANGED tag when the code differs');
@@ -204,6 +205,7 @@ console.log('L-06 previous-version picker: code, storage, version, order read, s
   await pg.selectOption('[data-testid="f18-prev-version"]', val);
   await pg.waitForSelector('[data-testid="f18-prev-read"]', { timeout: 15000 });
   ok(/ROAD1 · .* activities, \d+ matched by ID/.test(await txt(pg, '[data-testid="f18-prev-read"]')), 'order read line: ' + (await txt(pg, '[data-testid="f18-prev-read"]')));
+  ok(/^Running: Previous version · .* · (AIRL serial pass|Spider RSC)$/.test(await txt(pg, '[data-testid="f18-active"]')), 'Running line uses the board wording and the friendly engine name: ' + (await txt(pg, '[data-testid="f18-active"]')));
   // Storage = File: a Spider project file (synthetic JSON built here) is read in the browser; the open project's first 3 activities are in it
   ok(await pg.isEnabled('[data-testid="f18-prev-storage"] option[value="file"]'), 'Storage "File" is a live choice');
   await pg.selectOption('[data-testid="f18-prev-storage"]', 'file');
