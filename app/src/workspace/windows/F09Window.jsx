@@ -497,9 +497,9 @@ function ColorPop({ T, pick, setPick, typeBtn, code, onCommit, style }) {
     <div className="c01-menu c01-colpop" style={style} role="dialog" aria-label={T('colour_of', { code })} data-testid="f09-colpop" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setPick(null); } }}>
       <div className="c01-lbl">{T('colour_of', { code })}</div>
       <div className="c01-pal">{PALETTE.map(h => <button key={h} type="button" className={'c01-sw' + (cur === h ? ' on' : '')} style={{ background: h }} aria-label={h} aria-pressed={cur === h} data-testid={'f09-pal-' + h.slice(1)} onClick={() => onCommit(h)} />)}</div>
-      <div className="c01-lbl" style={{ marginTop: 8 }}>{T('hex')}</div>
+      <div className="c01-hexrow"><div className="c01-lbl">{T('hex')}</div>
       <input className={'c01-in c01-mono' + (pick.err ? ' bad' : '')} autoFocus aria-label={T('hex')} aria-invalid={!!pick.err} data-testid="f09-pal-hex" value={pick.text} onChange={e => setPick({ ...pick, text: e.target.value, err: '' })}
-        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onCommit(pick.text); } }} />
+        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onCommit(pick.text); } }} /></div>
       {pick.err ? <div className="c01-cellerr" role="alert" data-testid="f09-pal-err" style={{ position: 'static', marginTop: 6, background: 'transparent', color: 'var(--bad-ink)', boxShadow: 'none', padding: 0 }}>{pick.err}</div> : null}
       {typeBtn ? <button type="button" className="btn sm" style={{ width: 'auto', marginTop: 8 }} data-testid="f09-pal-type" onClick={() => onCommit('')}>{T('use_type_colour')}</button> : null}
     </div>
