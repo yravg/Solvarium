@@ -18,6 +18,7 @@ import Footer from './views/Footer.jsx';
 import AgentDrawer from './views/AgentDrawer.jsx';
 import { SpiderStale, SpiderDragBar, P6Unchecked } from './views/SpiderBits.jsx';
 import HelpHost from './help/HelpHost.jsx';
+import UpdatesTour from './onboarding/UpdatesTour.jsx';
 import { openHelp } from './help/open.js';
 import ImportPanel from './views/ImportPanel.jsx';
 import LogicRepair from './views/LogicRepair.jsx';
@@ -718,6 +719,7 @@ export default class App extends React.Component {
           </React.Suspense>
           <AgentDrawer v={v} />
           <HelpHost tab={this.state.tab} />
+          <UpdatesTour />
         </div>
         </WindowHost>
         {v.simVisible ? <Footer v={v} /> : null}
