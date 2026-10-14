@@ -49,7 +49,7 @@ const S = {
   'ws.calc.aborts': ['Aborts', 'Pembatalan'],
   'ws.calc.warnings': ['Warnings', 'Peringatan'],
   'ws.calc.none_aborts': ['No aborts in this run.', 'Tidak ada pembatalan pada hitungan ini.'],
-  'ws.calc.none_warnings': ['No warning on the plan on screen.', 'Tidak ada peringatan pada rencana di layar.'],
+  'ws.calc.none_warnings': ['No warnings.', 'Tidak ada peringatan.'],
   'ws.calc.show': ['Show in Gantt', 'Tampilkan di Gantt'],
   // L-05 (ui-L): day-grid calculation result section of F10. Indonesian is a machine draft, flagged for human review.
   'ws.calc.dg_title': ['Calculation result · day grid', 'Hasil perhitungan · grid hari'],
@@ -109,7 +109,7 @@ const S = {
   'ws.calc.gone': ['(deleted after this run)', '(dihapus setelah hitungan ini)'],
   'ws.calc.recalc_first': ['Recalculate first (F9)', 'Hitung ulang dulu (F9)'],
   'ws.calc.warn_hint': ['Select a row (Enter or click) to go to the object. The button text names where it goes.', 'Pilih baris (Enter atau klik) untuk menuju objeknya. Teks tombol menyebut tujuannya.'],
-  'ws.calc.warn_cap': ['Showing the first {n} of {total}. Filter by type with the chips.', 'Menampilkan {n} pertama dari {total}. Saring menurut jenis dengan chip.'],
+  'ws.calc.warn_cap': ['Showing {n} of {total}. Filter by type with the chips.', 'Menampilkan {n} dari {total}. Saring menurut jenis dengan chip.'],
   'ws.calc.loop': ['Loop · {n} activities', 'Loop · {n} aktivitas'],
   'ws.calc.delta': ['Change vs run {n}', 'Perubahan vs run {n}'],
   'ws.calc.delta_none': ['No earlier run to compare with yet.', 'Belum ada run sebelumnya untuk dibandingkan.'],
@@ -178,7 +178,7 @@ const S = {
   'ws.calc.item_spidernote': ['{text}', '{text}'],
   'ws.calc.item_materialoverrun': ['{limit}: {used} drawn against a limit of {cap} ({from} to {to})', '{limit}: {used} terpakai dari batas {cap} ({from} sampai {to})'],
   'ws.calc.item_workloadover': ['{id} {name}: needs {workload} % of the entered productivity to finish {vol} in {hours} h', '{id} {name}: butuh {workload} % dari produktivitas yang dimasukkan untuk menyelesaikan {vol} dalam {hours} jam'],
-  'ws.calc.item_portfolionoportfolio': ['The project is flagged as a portfolio member but names no portfolio (Project properties)', 'Proyek ditandai anggota portofolio tetapi tidak menyebut portofolio (Properti proyek)'],
+  'ws.calc.item_portfolionoportfolio': ['The project is flagged as a portfolio member but names no portfolio', 'Proyek ditandai anggota portofolio tetapi tidak menyebut portofolio'],
   // ---- F19 scheduling options
   'ws.opts.title': ['Scheduling options', 'Opsi penjadwalan'],
   'ws.opts.p_general': ['General', 'Umum'],
