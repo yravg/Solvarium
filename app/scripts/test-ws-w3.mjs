@@ -377,6 +377,15 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   eq(Pz.planApply(D.emptyWs(), Pz.presetById('viewer'), { features: feats, role: 'viewer', host }).locked, true, 'viewer preset locks the layout');
   ok(Pz.lockedFor('viewer', false) && !Pz.lockedFor('planner', false) && Pz.lockedFor('planner', true), 'a viewer cannot unlock the layout');
   eq([Pz.ROLE_PRESET.viewer, Pz.ROLE_PRESET.planner, Pz.ROLE_PRESET.admin], ['viewer', 'planner', 'planner'], 'role defaults');
+  { // the viewer preset auto-applied to a viewer must not persist a lock that outlives the role (windows could not be dragged after sign-in)
+    const PO = await import('../src/workspace/logic/presetOps.js');
+    const pref = new Map(), mk = (role) => ({ state: { tab: 'gantt', ws: D.emptyWs() }, wsApi: () => ({ prefs: () => ({ get: (k, d) => (pref.has(k) ? pref.get(k) : d), set: (k, v) => pref.set(k, v) }) }),
+      wsFeatures: () => feats, wsRole: () => role, wsHostSize: () => host, wsSet() {}, setState() {} });
+    PO.applyBuiltin(mk('viewer'), 'viewer');
+    ok(pref.get('locked') === false && Pz.lockedFor('viewer', pref.get('locked')) && !Pz.lockedFor('planner', pref.get('locked')), 'viewer lock comes from the role, not a stored pref');
+    PO.applyBuiltin(mk('planner'), 'viewer');
+    eq(pref.get('locked'), true, 'a planner who picks the Viewer preset keeps its lock');
+  }
 
   // user presets
   const st = memStore(), mine = Pz.createMine(st, 'ann');
