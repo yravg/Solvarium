@@ -22,6 +22,7 @@ import * as RM from './resModel.js';
 import * as CR from './crews.js';
 import { setAdjustable } from './dayAdjust.js';
 import { calculate } from './assignCalc.js';
+import { useProduction } from './engineOptions.js';
 import { actRowOf, cloneSrc } from './c02common.js';
 import * as PE from './periods.js';
 import * as CM from './costModel.js';
@@ -144,6 +145,21 @@ export function volRemOf(form) {
 }
 /** The risk codes a project defines (the carried `risks` table, Code column; ASSUMED: the first column when none is named Code). */
 export const riskCodes = (project) => { const t = rawTable(project, 'risks'); if (!t) return []; const f = t.fields.includes('Code') ? 'Code' : t.fields[0]; return [...new Set(t.rows.map(r => String(r.c[f] == null ? '' : r.c[f]).trim()).filter(Boolean))]; };
+
+/** T-08: with ext.F01.useProduction on, copy the Prod / Load of one assignment (F11) to a Productivity activity so its duration follows quantity / productivity (AT.setProductivity).
+ *  Off, a Duration activity, or no productivity typed: the project comes back unchanged. -> { project } | { error } */
+export function mirrorProduction(project, id, rid) {
+  const a = project.activities.find(x => x.id === id);
+  if (!useProduction(project) || !a || AT.dphOf(a) !== 'Productivity') return { project };
+  const row = RM.readAssignments(project).rows.find(r => r.kind === 'res' && r.act === id && r.code === rid);
+  return row && row.prod > 0 ? AT.setProductivity(project, id, rid, row.prod, row.load) : { project };
+}
+/** the same for every Productivity activity, when the switch goes on. An activity whose duration cannot be calculated keeps its own. */
+export function syncProduction(project) {
+  let p = project;
+  for (const r of RM.readAssignments(project).rows) { if (r.kind !== 'res') continue; const m = mirrorProduction(p, r.act, r.code); if (m.project) p = m.project; }
+  return { project: p };
+}
 
 /** The Data-page fields the engine does not run (Split, continuous work, adjustable duration, relative priority): shown read-only, never faked.
  *  Values come from the Spider source when the project has one. */
@@ -282,7 +298,7 @@ export function applyProps(project, id, form, ctx = {}) {
     for (const k of ['prod', 'loadMin', 'numberMin', 'load']) if (String(nowRow[k]) !== String(was[k])) patch[k] = opt(k);
     for (const k of ['team', 'typeKey']) if (String(nowRow[k]) !== String(was[k])) patch[k] = String(nowRow[k]).trim() || null;
     if (!!nowRow.variable !== !!was.variable) patch.variable = !!nowRow.variable;
-    if (Object.keys(patch).length) { changed.push('asg.' + rid); later.push(['asg.' + rid, (q) => RM.setAssignment(q, key, patch)]); }
+    if (Object.keys(patch).length) { changed.push('asg.' + rid); later.push(['asg.' + rid, (q) => { const r = RM.setAssignment(q, key, patch); return r.error || !('prod' in patch || 'load' in patch) ? r : mirrorProduction(r.project, id, rid); }]); }
   }
   if (form.crews && JSON.stringify(form.crews) !== JSON.stringify(base.crews)) {
     for (const c of form.crews) if (!base.crews.includes(c)) later.push(['crews', (q) => CR.assignCrew(q, id, c)]);

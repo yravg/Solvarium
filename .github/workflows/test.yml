@@ -374,6 +374,7 @@ jobs:
       - run: npm run test:fin-fin
       - run: npm run test:fin-rep
       - run: npm run test:ifc3d
+      - run: npm run test:production-toggle
       - run: npm run test:varload-spider
       - run: npm run test:varload-toggle
       - run: npm run test:varload-daygrid
