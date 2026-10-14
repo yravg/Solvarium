@@ -31,7 +31,7 @@ const view = () => pg.evaluate(() => {
 });
 const settle = (ms = 1400) => pg.waitForTimeout(ms);
 const dis = (id) => pg.isDisabled(T(id));
-// leaving the Gantt through the ribbon passes one screen (the group's first): that is a step too, so Back may need a second press
+// leaving the Gantt through the ribbon passes one screen (the group's first): that is no step (w8), so one press is enough
 // step(how, true): Back until the Gantt is on screen; step(how, false): Forward until it is gone; how 'key' = Alt+Arrow, else the buttons
 const step = async (how, wantGantt) => { for (let i = 1; i <= 3; i++) { if (how === 'key') await pg.keyboard.press(wantGantt ? 'Alt+ArrowLeft' : 'Alt+ArrowRight'); else await pg.click(T(wantGantt ? 'wq-nav-back' : 'wq-nav-forward')); await settle(2200); if ((await pg.locator(T('gantt-scroll')).count() === 1) === (wantGantt === true)) return i; } return 0; };
 const near = (a, b, tol = 24) => a != null && b != null && Math.abs(a - b) <= tol;
@@ -73,7 +73,7 @@ try {
   ok(/Gantt/i.test(await pg.getAttribute(T('wq-nav-back'), 'title')) || (await pg.getAttribute(T('wq-nav-back'), 'title')).length > 12, 'the Back tooltip names the view it returns to: ' + await pg.getAttribute(T('wq-nav-back'), 'title'));
   await shot('2-data');
   const n1 = await step('click', true);
-  ok(n1 > 0 && n1 <= 2, 'Back reaches the Gantt in ' + n1 + ' step(s)');
+  ok(n1 === 1, 'one Back reaches the Gantt, the passed-through ribbon screen is no step (' + n1 + ' step)');
   const g2 = await view();
   ok(g2.zoom === g1.zoom, 'Back: same zoom (' + g2.zoom + ')');
   ok(near(g2.left, g1.left) && near(g2.top, g1.top), 'Back: same scroll (left ' + g2.left + ' / ' + g1.left + ', top ' + g2.top + ' / ' + g1.top + ')');
@@ -84,10 +84,10 @@ try {
 
   // ---- Forward, then Alt+Left
   const n2 = await step('click', false); // Forward presses until the Gantt is gone
-  ok(n2 > 0, 'Forward leaves the Gantt again (' + n2 + ' step(s))');
+  ok(n2 === 1, 'one Forward leaves the Gantt again (' + n2 + ' step(s))');
   await pg.locator('body').click({ position: { x: 5, y: 450 } }).catch(() => {}); // focus off any text field
   const n3 = await step('key', true);
-  ok(n3 > 0, 'Alt+Left reaches the Gantt (' + n3 + ' step(s))');
+  ok(n3 === 1, 'one Alt+Left reaches the Gantt (' + n3 + ' step(s))');
   const g3 = await view();
   ok(g3.zoom === g1.zoom && near(g3.left, g1.left) && g3.groups === g1.groups, 'Alt+Left: the Gantt again with the same zoom, scroll and folds');
   ok(await pg.evaluate(() => !document.querySelector('[data-testid="wq-nav-forward"]').disabled), 'Forward still available after Alt+Left');

@@ -68,3 +68,17 @@ export function focusTarget(n, windowKeys, panels) {
   const id = panels[n - windowKeys.length - 1];
   return id ? { kind: 'panel', id } : null;
 }
+
+// Esc closes the topmost floating window (owner ask, 14 Oct): the key of the visible float group with the highest z, or null when none is open.
+// Docked groups never; a minimised float is not on screen, so it is skipped.
+export function topFloatKey(ws) {
+  const fl = ((ws && ws.groups) || []).filter(g => g.mode === 'float' && !g.min).sort((a, b) => b.z - a.z);
+  return fl[0] ? fl[0].active : null;
+}
+// true when something at the focus owns Esc first: a text field, a menu / list box, a modal (the window frames are role=dialog without aria-modal)
+export function escOwned(el) {
+  if (!el || !el.tagName) return false;
+  const t = String(el.tagName).toUpperCase();
+  if (t === 'TEXTAREA' || t === 'SELECT' || (t === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'range', 'color'].includes(String(el.type || '').toLowerCase())) || el.isContentEditable) return true;
+  return !!(el.closest && el.closest('[role="menu"],[role="listbox"],[role="combobox"],[aria-modal="true"]'));
+}

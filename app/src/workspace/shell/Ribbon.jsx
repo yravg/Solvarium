@@ -66,7 +66,7 @@ export function GroupTabs({ app, v, tabs }) {
     const last = getPanels().get('header').last || {};
     const next = HN.groupPick(gid, app.state.tab, last);
     app.setState({ ribbonGrp: { g: next.g, tab: next.tab }, menu: null, exportOpen: false, twOpen: false });
-    if (next.tab !== app.state.tab && tabs[next.tab]) tabs[next.tab].onClick();
+    if (next.tab !== app.state.tab && tabs[next.tab]) { app._navPass = Date.now(); tabs[next.tab].onClick(); } // the screen this lands on is passed through (history.js pass)
     // Maintain: the ribbon keeps its groups; the tab marks its own, and opens the overflow list when they sit behind it
     if (maintainOn(rp)) setTimeout(() => {
       if (document.querySelector('.ribbon .tbx[data-gid="' + next.g + '"]')) return;

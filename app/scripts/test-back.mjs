@@ -5,6 +5,7 @@ import { takeSnap, sameSnap, changeKinds, viewPatch, summary, SCROLL_TOL } from 
 import { createHistory } from '../src/workspace/logic/history.js';
 import * as P from '../src/workspace/logic/savePrefs.js';
 import { matchNavInput } from '../src/workspace/shell/keys.js';
+import * as SH from '../src/workspace/logic/shell.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -120,6 +121,32 @@ console.log('keys and settings');
   eq(matchNavInput({ type: 'mouseup', button: 0 }), null, 'the main button is not');
   eq(P.DEFAULTS.backSteps, 40, 'Back steps default 40');
   eq([P.clean({ backSteps: 1 }).backSteps, P.clean({ backSteps: 999 }).backSteps, P.clean({ backSteps: 60 }).backSteps], [5, 200, 60], 'Back steps are kept between 5 and 200');
+}
+
+console.log('pass-through screen (ribbon group click)');
+{
+  const h = createHistory(40, { gap: 600, settle: 0 }), T = 1e6, tab = (t, at, pass) => ({ kind: 'tab', tab: t, label: t, ...(pass ? { pass: true } : null), snap: takeSnap({ tab: t, gantt: {} }) });
+  h.push(tab('gantt'), T); h.push(tab('plan', 0, true), T + 1000); h.push(tab('data'), T + 3000);
+  eq(h.list().map(e => e.tab), ['gantt', 'data'], 'the passed-through screen is replaced by the view it led to');
+  ok(h.back(T + 4000).tab === 'gantt' && !h.canBack(), 'one Back returns to the Gantt');
+  const h2 = createHistory(40, { settle: 0 }); h2.push(tab('gantt'), T); h2.push(tab('plan', 0, true), T + 1000); h2.push(tab('gantt'), T + 2000);
+  eq(h2.list().map(e => e.tab), ['gantt'], 'passing through and coming back leaves no step');
+  const h3 = createHistory(40, { settle: 0 }); h3.push(tab('gantt'), T); h3.push(tab('plan', 0, true), T + 1000); h3.push(tab('data'), T + 20000);
+  eq(h3.list().map(e => e.tab), ['gantt', 'plan', 'data'], 'a screen the user stayed on (over PASS_MS) stays a step');
+  const h4 = createHistory(40, { settle: 0 }); h4.push(tab('gantt'), T); h4.push(tab('plan'), T + 1000); h4.push(tab('data'), T + 3000);
+  eq(h4.list().length, 3, 'a plain tab step is never replaced');
+}
+
+console.log('Esc closes the topmost floating window');
+{
+  const g = (gid, mode, z, o = {}) => ({ gid, mode, z, keys: [gid + 'k'], active: gid + 'k', ...o });
+  ok(SH.topFloatKey({ groups: [g('a', 'float', 2), g('b', 'float', 5), g('c', 'dock', 9)] }) === 'bk', 'the float with the highest z, a docked group is never taken');
+  ok(SH.topFloatKey({ groups: [g('a', 'float', 2), g('b', 'float', 5, { min: true })] }) === 'ak', 'a minimised float is skipped');
+  ok(SH.topFloatKey({ groups: [g('c', 'dock', 9)] }) === null && SH.topFloatKey(null) === null, 'nothing floating: no target');
+  const el = (tagName, o = {}) => ({ tagName, closest: () => null, ...o });
+  ok(SH.escOwned(el('INPUT', { type: 'text' })) && SH.escOwned(el('TEXTAREA')) && SH.escOwned(el('DIV', { isContentEditable: true })), 'a text field keeps its Esc');
+  ok(!SH.escOwned(el('INPUT', { type: 'checkbox' })) && !SH.escOwned(el('BUTTON')) && !SH.escOwned(null), 'a button, a checkbox or no focus does not');
+  ok(SH.escOwned(el('BUTTON', { closest: () => ({}) })), 'inside a menu or modal the popup keeps its Esc');
 }
 
 console.log(`test-back: ${n} checks passed`);
