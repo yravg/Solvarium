@@ -2,7 +2,7 @@
 // materials / sets / centres / price periods / assignments (W-42, PRD CMP-003 / Spider "Comparison setup" pages). Expected rows are hand-written.
 import { ok, done, riverside, rev, edit } from './forensics-fixture.mjs';
 import { diffRevisions, CATS, CAT_LABEL, FIELDS, defaultFieldSettings, changeListMd, registerRows } from '../src/analysis/forensics/diff.js';
-import { runCompare, sideOf } from '../src/workspace/logic/compare.js';
+import { runCompare, sideOf, catRail, setCat, pickCompared } from '../src/workspace/logic/compare.js';
 import { seedModel } from '../src/workspace/logic/costModel.js';
 import { readFileSync } from 'node:fs';
 
@@ -90,5 +90,24 @@ ok(changeListMd(d).includes('## Overtime (2)') && changeListMd(d).includes('## M
 {
   const src = readFileSync(new URL('../src/workspace/windows/F36Window.jsx', import.meta.url), 'utf8');
   ok(/\.\.\.C\.defaultFieldSettings\(\), \.\.\.rec\.fields/.test(src), 'F36 window fills settings saved earlier with the new switches');
+}
+
+console.log('I-08 the calendars category is switchable');
+{
+  const calB = edit(base, (q) => { const k = Object.keys(q.calendars)[0]; q.calendars = { ...q.calendars, [k]: { ...q.calendars[k], week: [true, true, true, true, true, true, true] } }; });
+  const on = runCompare(sideOf('Update 1', base, '2024-07-15'), sideOf('Update 2', calB, '2024-07-15'));
+  ok(on.changes.some(c => c.cat === 'calendars'), 'a changed work week shows under Calendars');
+  const st = setCat(defaultFieldSettings(), 'calendars', false);
+  const offR = runCompare(sideOf('Update 1', base, '2024-07-15'), sideOf('Update 2', calB, '2024-07-15'), { settings: st });
+  ok(!offR.changes.some(c => c.cat === 'calendars') && offR.total < on.total, 'Calendars cleared: not compared at all');
+  const cal = catRail(on.changes, defaultFieldSettings()).find(c => c.k === 'calendars'), calOff = catRail(offR.changes, st).find(c => c.k === 'calendars');
+  ok(cal.switchable && cal.on && cal.n > 0 && !calOff.on && calOff.n === null, 'the rail row has a working box: count when on, none when off');
+}
+console.log('I-08 a missing baseline version is named');
+{
+  const rows = [{ id: 1, code: 'RIV', cutoffs: [{ id: 11, ver: 1, label: 'Update 1' }] }], active = { project: rows[0], cutoff: rows[0].cutoffs[0] };
+  const m = pickCompared('baseline', { rows, active, baseline: { code: 'RIV', version: '9' } });
+  ok(m.reason === 'baseline-missing' && m.label === 'RIV v9', 'the error can name the version that is gone: ' + m.label);
+  ok(pickCompared('baseline', { rows, active, baseline: { code: 'RIV', version: '9', tag: 4, tagName: 'T4' } }).label === 'RIV v9 · T4', 'and the tag');
 }
 done('test:compare-objects');
