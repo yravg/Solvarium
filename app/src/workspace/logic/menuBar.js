@@ -54,7 +54,7 @@ function scriptMenu(m, ctx) {
     : !fav.canRun ? off(it('as:fav', s5('m_fav', { name: fav.name }), '', { do: 'script', what: 'fav' }), s5('n_fav_role', { r: fav.needs }))
       : { ...it('as:fav', s5('m_fav', { name: fav.name }), s5('n_fav'), { do: 'script', what: 'fav' }), hint: 'F10' };
   return {
-    key: 'as:script', label: s5('m_script'), act: { do: 'submenu' }, sub: [
+    key: 'as:script', label: s5('m_script'), badge: t('ws.bar.new'), act: { do: 'submenu' }, sub: [
       viewer ? off(it('as:new', s5('m_new'), '', { do: 'script', what: 'new' }), s5('n_new_off')) : it('as:new', s5('m_new'), s5('n_new'), { do: 'script', what: 'new' }),
       sep(sc.pick ? dlg('as:file', s5('m_file'), s5('n_file'), 'file') : off(dlg('as:file', s5('m_file'), '', 'file'), s5('n_file_off'))),
       sc.n ? dlg('as:proj', s5('m_proj'), s5('n_proj'), 'project') : off(dlg('as:proj', s5('m_proj'), '', 'project'), s5('n_proj_off')),
