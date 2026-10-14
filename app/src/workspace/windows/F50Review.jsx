@@ -7,6 +7,7 @@ import * as R from '../logic/transReview.js';
 import { Chip, Btn, Sel, saveText } from './c12kit.jsx';
 
 const PAGE = 120, MAX_CSV = 3e6;   // a CSV over 3 MB is not a review file
+const GLYPH = { draft: '⚠ ', accepted: '✓ ', edited: '✎ ', flagged: '⚑ ', error: '✕ ' };   // mock A-03: every status chip carries its glyph
 const KIND = { draft: 'warn', accepted: 'good', edited: 'good', flagged: 'bad' };
 
 export default function F50Review({ api, ro, review, setReview, signed, setSigned }) {
@@ -52,10 +53,10 @@ export default function F50Review({ api, ro, review, setReview, signed, setSigne
           {list.map(l => {
             const rr = R.reviewRows(l.code, TABLES, (review && review[l.code]) || {}), tt = rr ? R.tally(rr) : null, rev = !!rr && R.signOff(rr).ok && (signed || []).includes(l.code);
             return (
-              <button key={l.code} type="button" className="c4-btn" aria-pressed={l.code === code} data-testid={'f50r-loc-' + l.code} onClick={() => pickLocale(l.code)}
-                style={{ textAlign: 'start', display: 'block', width: '100%', ...(l.code === code ? { borderColor: 'var(--accent)', fontWeight: 700 } : null) }}>
-                <b lang={l.code} dir={l.rtl ? 'rtl' : 'ltr'}>{l.name}</b> <Chip kind={rev ? 'good' : 'warn'}>{rev ? t('ws.c12.f50_reviewed') : t('ws.c12.f50_draft')}</Chip>
+              <button key={l.code} type="button" className={'c4-btn c4-loc' + (l.code === code ? ' on' : '')} aria-pressed={l.code === code} data-testid={'f50r-loc-' + l.code} onClick={() => pickLocale(l.code)}>
+                <span className="top"><b lang={l.code} dir={l.rtl ? 'rtl' : 'ltr'}>{l.name}</b><Chip kind={rev ? 'good' : 'warn'}>{(rev ? '' : '⚠ ') + (rev ? t('ws.c12.f50_reviewed') : t('ws.c12.f50_draft'))}</Chip></span>
                 <div className="c4-muted c4-mono" data-testid={'f50r-prog-' + l.code}>{tt ? t('ws.uia.a3_progress', { code: l.code, done: tt.done, total: tt.total }) : l.code + ' · ' + t('ws.c12.f50_loading')}</div>
+                <div className="bar" aria-hidden="true"><i style={{ width: (tt && tt.total ? Math.round(100 * tt.done / tt.total) : 0) + '%' }} /></div>
               </button>
             );
           })}
@@ -81,9 +82,8 @@ export default function F50Review({ api, ro, review, setReview, signed, setSigne
               { v: 'open', label: t('ws.uia.a3_v_open', { n: n.left }) }, { v: 'all', label: t('ws.uia.a3_v_all', { n: n.total }) }, { v: 'edited', label: t('ws.uia.a3_v_edited', { n: n.edited }) }]} /></label>
             <label className="c4-note">{t('ws.uia.a3_group')} <Sel testid="f50r-group" value={group} onChange={setFilter(setGroup)} options={[{ v: '', label: t('ws.uia.a3_all_groups') }, ...R.groupsOf(rows).map(g => ({ v: g, label: g }))]} /></label>
             <label className="c4-note">{t('ws.uia.a3_search')} <input type="search" data-testid="f50r-q" value={q} placeholder={t('ws.uia.a3_search_ph')} onChange={e => setFilter(setQ)(e.target.value)} style={{ width: 150, fontSize: 12, padding: '3px 6px' }} /></label>
-            <span className="c4-grow" />
-            <Btn data-testid="f50r-accept-sel" disabled={ro || !chosen.length} title={why || undefined} onClick={batch}>{t('ws.uia.a3_accept_sel', { n: chosen.length })}</Btn>
           </div>
+          <div style={{ marginTop: 8 }}><Btn data-testid="f50r-accept-sel" disabled={ro || !chosen.length} title={why || undefined} onClick={batch}>{t('ws.uia.a3_accept_sel', { n: chosen.length })}</Btn></div>
           <div role="status" aria-live="polite" className="c4-note" data-testid="f50r-msg" style={{ minHeight: 16 }}>{msg}</div>
 
           {!shown.length ? <div className="c4-note" data-testid="f50r-empty" style={{ margin: '10px 0' }}>{!n.left && view === 'open' ? '✓ ' + t('ws.uia.a3_all_done', { name: loc.name, done: n.done, total: n.total }) : t('ws.uia.a3_none')}</div> : (
@@ -96,7 +96,7 @@ export default function F50Review({ api, ro, review, setReview, signed, setSigne
                 {shown.slice(0, limit).map(r => {
                   const bad = !r.check.ok, isEd = !!edit && edit.key === r.key, open = r.state === 'draft' || r.state === 'flagged';
                   return (
-                    <tr key={r.key} data-testid={'f50r-row-' + r.key}>
+                    <tr key={r.key} className={!isEd && bad && open ? 'c4-rv-bad' : undefined} data-testid={'f50r-row-' + r.key}>
                       <td><input type="checkbox" aria-label={t('ws.uia.a3_pick') + ' ' + r.key} disabled={ro || r.state === 'accepted' || r.state === 'edited'} checked={!!sel[r.key]} onChange={e => setSel(s => ({ ...s, [r.key]: e.target.checked }))} /></td>
                       <td className="c4-mono" style={{ fontSize: 11 }}>{r.key}</td>
                       <td>{r.src}</td>
@@ -106,15 +106,15 @@ export default function F50Review({ api, ro, review, setReview, signed, setSigne
                           : <>{r.text}{r.state === 'edited' ? <div className="c4-muted" dir="ltr">{t('ws.uia.a3_was', { was: r.dec.was })}</div> : null}{r.state === 'flagged' && r.dec.note ? <div className="c4-muted" dir="ltr">{'"' + r.dec.note + '"'}</div> : null}</>}
                         {isEd && edit.mode === 'flag' ? <input type="text" data-testid="f50r-note" aria-label={t('ws.uia.a3_note_ph')} autoFocus placeholder={t('ws.uia.a3_note_ph')} value={edit.text} onChange={e => setEdit({ ...edit, text: e.target.value })} style={{ width: '100%', fontSize: 12 }} dir="ltr" /> : null}
                         {isEd && edit.mode === 'edit' ? (() => { const c = R.checkText(r.src, edit.text); return !c.ok || c.long ? <div role="alert" className={c.ok ? 'c4-muted' : ''} style={c.ok ? null : { color: 'var(--bad, #b3261e)' }} data-testid="f50r-edit-msg" dir="ltr">{c.ok ? t('ws.uia.a3_long') : errText({ check: c })}</div> : null; })() : null}
-                        {!isEd && bad && open ? <div role="alert" style={{ color: 'var(--bad, #b3261e)' }} dir="ltr" data-testid={'f50r-err-' + r.key}>{errText(r)}</div> : null}
+                        {!isEd && bad && open ? <div role="alert" className="c4-phbox" dir="ltr" data-testid={'f50r-err-' + r.key}>{'✕ ' + errText(r)}</div> : null}
                         {!isEd && !bad && r.check.long ? <div className="c4-muted" dir="ltr">{t('ws.uia.a3_long')}</div> : null}
                       </td>
-                      <td><Chip kind={bad && r.state === 'draft' ? 'bad' : KIND[r.state]} testid={'f50r-st-' + r.key}>{bad && r.state === 'draft' ? t('ws.uia.a3_st_error') : t('ws.uia.a3_st_' + r.state)}</Chip></td>
+                      <td><Chip kind={bad && r.state === 'draft' ? 'bad' : KIND[r.state]} testid={'f50r-st-' + r.key}>{(bad && r.state === 'draft' ? GLYPH.error : GLYPH[r.state]) + (bad && r.state === 'draft' ? t('ws.uia.a3_st_error') : t('ws.uia.a3_st_' + r.state))}</Chip></td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         {isEd ? <>
                           <Btn data-testid="f50r-save" disabled={edit.mode === 'edit' && !R.checkText(r.src, edit.text).ok} onClick={() => act(r, edit.mode, edit.text)}>{t('ws.uia.a3_save')}</Btn>
                           <Btn kind="link" data-testid="f50r-cancel" onClick={() => setEdit(null)}>{t('ws.uia.a3_cancel')}</Btn></> : <>
-                          {open ? <Btn data-testid={'f50r-accept-' + r.key} disabled={ro || bad} title={ro ? why : bad ? t('ws.uia.a3_ph_fix') : undefined} onClick={() => act(r, 'accept')}>{t('ws.uia.a3_accept')}</Btn> : null}
+                          {open ? <Btn kind={bad ? 'dash' : undefined} data-testid={'f50r-accept-' + r.key} disabled={ro || bad} title={ro ? why : bad ? t('ws.uia.a3_ph_fix') : undefined} onClick={() => act(r, 'accept')}>{'✓ ' + t('ws.uia.a3_accept')}</Btn> : null}
                           <Btn kind="link" data-testid={'f50r-edit-' + r.key} disabled={ro} title={ro ? why : undefined} onClick={() => setEdit({ key: r.key, mode: 'edit', text: r.text })}>{t('ws.uia.a3_edit')}</Btn>
                           {r.state === 'draft' ? <Btn kind="link" data-testid={'f50r-flag-' + r.key} disabled={ro} title={ro ? why : undefined} onClick={() => setEdit({ key: r.key, mode: 'flag', text: '' })}>{t('ws.uia.a3_flag')}</Btn> : null}
                           {r.state !== 'draft' ? <Btn kind="link" data-testid={'f50r-undo-' + r.key} disabled={ro} title={ro ? why : undefined} onClick={() => act(r, 'undo')}>{t('ws.uia.a3_undo')}</Btn> : null}
@@ -129,14 +129,14 @@ export default function F50Review({ api, ro, review, setReview, signed, setSigne
           )}
           {shown.length > limit ? <div className="c4-row" style={{ marginTop: 6 }}><span className="c4-note" data-testid="f50r-showing">{t('ws.uia.a3_showing', { n: limit, m: shown.length })}</span><Btn data-testid="f50r-more" onClick={() => setLimit(x => x + PAGE)}>{t('ws.uia.a3_more')}</Btn></div> : null}
 
-          <div className="c4-row" style={{ marginTop: 10, gap: 10, flexWrap: 'wrap', alignItems: 'center' }} data-testid="f50r-tally">
+          <div className="c4-row c4-rv-foot" style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }} data-testid="f50r-tally">
             {['accepted', 'edited', 'draft', 'flagged'].map(s => <span key={s} className="c4-note">{t('ws.uia.a3_st_' + s)} <b data-testid={'f50r-n-' + s}>{n[s]}</b></span>)}
             <span className="c4-grow" />
             <Btn data-testid="f50r-csv-export" onClick={() => saveText(api, 'translation-review-' + code + '.csv', R.reviewCsv(code, rows))}>{t('ws.uia.a3_csv_out')}</Btn>
             <Btn data-testid="f50r-csv-import" disabled={ro} title={why || undefined} onClick={() => csvIn.current && csvIn.current.click()}>{t('ws.uia.a3_csv_in')}</Btn>
             <input ref={csvIn} type="file" accept=".csv,text/csv" hidden tabIndex={-1} aria-hidden="true" onChange={importStrings} data-testid="f50r-csv-file" />
             <Btn data-testid="f50r-export" onClick={() => saveText(api, 'translation-review-' + code + '.json', JSON.stringify(R.exportDecisions(code, rows, isSigned), null, 2), 'application/json')}>{t('ws.uia.a3_export')}</Btn>
-            <Btn data-testid="f50r-mark" disabled={ro || (!isSigned && !so.ok)} onClick={toggleSigned} aria-describedby="f50r-reason">{isSigned ? t('ws.uia.a3_reopen', { name: loc.name }) : t('ws.uia.a3_mark', { name: loc.name })}</Btn>
+            <Btn kind="dash" data-testid="f50r-mark" disabled={ro || (!isSigned && !so.ok)} onClick={toggleSigned} aria-describedby="f50r-reason">{isSigned ? t('ws.uia.a3_reopen', { name: loc.name }) : t('ws.uia.a3_mark', { name: loc.name })}</Btn>
           </div>
           <div id="f50r-reason" className="c4-note" data-testid="f50r-reason" style={{ marginTop: 4 }}>
             {ro ? t('ws.bar.viewer_ro') : isSigned ? t('ws.uia.a3_signed') : so.ok ? '✓ ' + t('ws.uia.a3_all_done', { name: loc.name, done: n.done, total: n.total }) : t('ws.uia.a3_cant', { n: so.left, d: so.draft, f: so.flagged })}
