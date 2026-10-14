@@ -32,10 +32,13 @@ export default function F18Prev({ api, d, set, hasScreen, rows, info }) {
   const [typed, setCode] = React.useState(null); // what the user typed; until then the code of the chosen version, else this project's
   const code = typed ?? (found ? found.row.code : openCode);
   const known = rows || [], vc = versionsOfCode(known, code, openId), chosen = vc.versions.find(c => c.id === d.previousVersion);
+  const isFileMode = d.previousFile !== null;
   const pick = (v) => {
     setCode(v);
     if (d.previousVersion && !versionsOfCode(known, v, openId).versions.some(c => c.id === d.previousVersion)) set({ previousVersion: null });
   };
+  const newest = vc.versions[0]; // no plan on screen to start from: the newest version is preselected, as the board shows, so the run can start
+  React.useEffect(() => { if (!isFileMode && !d.previousVersion && !hasScreen && newest && rows) set({ previousVersion: newest.id }); }, [isFileMode, d.previousVersion, hasScreen, newest && newest.id, rows]); // eslint-disable-line react-hooks/exhaustive-deps
   const loading = rows === null, bad = !loading && !vc.found && code.trim() !== '';
   const norm = (s) => String(s || '').trim().toUpperCase();
   const isFile = d.previousFile !== null, [fileErr, setFileErr] = React.useState('');
@@ -74,7 +77,7 @@ export default function F18Prev({ api, d, set, hasScreen, rows, info }) {
         ) : (
           <label className="c4-field">{t('ws.rcs.pv_version')}
             <select value={d.previousVersion || ''} disabled={loading || !vc.versions.length && !d.previousVersion && !hasScreen} onChange={(e) => set({ previousVersion: e.target.value ? +e.target.value : null })} data-testid="f18-prev-version">
-              <option value="">{hasScreen ? t('ws.rcs.pv_screen') : t('ws.rcs.pv_none')}</option>
+              <option value="">{hasScreen ? t('ws.rcs.pv_screen') : vc.versions.length ? t('ws.rcs.pv_choose') : t('ws.rcs.pv_none')}</option>
               {vc.versions.map(c => <option key={c.id} value={c.id}>{c.label} · {c.cutoff_date}</option>)}
               {d.previousVersion && !chosen && !loading ? <option value={d.previousVersion}>{t('ws.rcs.pv_gone')}</option> : null}
             </select>
