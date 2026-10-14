@@ -27,12 +27,14 @@ export function LayoutMenu({ app, iconOnly, getBars }) {
   const units = open && getBars && app.unitsSwitchVals ? app.unitsSwitchVals(true) : null;
   const set = (p) => P.patch('header', p);
   const rows = HN.mappingTable().rows;
+  const popRef = React.useRef(null), [flip, setFlip] = React.useState(false);   // the popover hangs from the button's right edge; a button at the far left (flat tab row) flips it to hang from the left edge
+  React.useLayoutEffect(() => { if (!open) { setFlip(false); return; } const el = popRef.current; if (el && !flip && el.getBoundingClientRect().left < 0) setFlip(true); });
   return (
     <div style={{ position: 'relative' }}>
       <button type="button" className={'ws-hbtn hdr-layout' + (open ? ' open' : '')} data-testid="hdr-layout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} title={tr('ws.hdr.layout')}
         onClick={() => app.setState(s => ({ menu: s.menu === 'layout' ? null : 'layout', exportOpen: false, twOpen: false }))}><G n="dens" s={14} />{iconOnly ? null : tr('ws.hdr.layout')}</button>
       {open ? (
-        <div className="export-menu hdr-layout-pop" role="dialog" aria-label={tr('ws.hdr.layout')} data-testid="hdr-layout-pop">
+        <div ref={popRef} style={flip ? { left: 0, right: 'auto' } : undefined} className="export-menu hdr-layout-pop" role="dialog" aria-label={tr('ws.hdr.layout')} data-testid="hdr-layout-pop">
           <div className="menu-hd">{tr('ws.hdr.presets')}</div>
           <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{RIBBON_PRESETS.map(pr => <button type="button" key={pr.id} className="pill" data-testid={'hdr-preset-' + pr.id} title={tr('ws.hdr.presets_tip')} onClick={() => applyRibbonPreset(pr.id)}>{tr(pr.labelKey)}</button>)}</div>
           {getBars ? <label className="row" title={tr('ws.hdr.maintain_tip')} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="checkbox" data-testid="hdr-maintain" checked={maintainOn(rp)} onChange={e => setRibbon({ maintain: e.target.checked })} />{tr('ws.hdr.maintain')}</label> : null}
