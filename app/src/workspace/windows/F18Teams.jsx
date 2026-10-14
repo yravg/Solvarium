@@ -37,17 +37,17 @@ export default function F18Teams({ api, d, spider, result }) {
         </div>
       ) : (
         <div data-testid="f18-tm-alloc">
-          <b>{t('ws.rcs.tm_alloc_hd')}</b>
+          <b>{t('ws.rcs.tm_alloc_hd')}</b> <Chip kind="good">{t('ws.props.tag_new')}</Chip>
           {note ? <div className="c4-note" role="status" data-testid="f18-tm-note">{note}</div> : null}
           {spider && !model.defined ? <div className="c4-note" data-testid="f18-tm-none">{t('ws.rcs.tm_none_defined')} <Btn kind="link" onClick={() => api.open('F51')} data-testid="f18-tm-f51">{t('ws.rcs.tm_open_f51')}</Btn></div> : null}
           {model.rows.length ? (<>
-            <div className="c4-note" data-testid="f18-tm-from">{t('ws.rcs.tm_from', { method: result && result.method ? t('ws.rcs.m_' + String(result.method).toLowerCase()) : '—' })}</div>
-            <table className="c4-tbl"><thead><tr><th>{t('ws.rcs.tm_col_team')}</th><th>{t('ws.rcs.tm_col_act')}</th><th>{t('ws.rcs.tm_col_members')}</th><th>{t('ws.rcs.tm_col_start')}</th><th>{t('ws.rcs.tm_col_finish')}</th><th className="n">{t('ws.rcs.tm_col_load')}</th></tr></thead>
+            <div className="c4-warnstrip" data-testid="f18-tm-from">{t('ws.rcs.tm_from', { method: result && result.method ? t('ws.rcs.m_' + String(result.method).toLowerCase()) : '—' })}</div>
+            <table className="c4-tbl plain"><thead><tr><th>{t('ws.rcs.tm_col_team')}</th><th>{t('ws.rcs.tm_col_act')}</th><th>{t('ws.rcs.tm_col_members')}</th><th>{t('ws.rcs.tm_col_start')}</th><th>{t('ws.rcs.tm_col_finish')}</th><th className="n">{t('ws.rcs.tm_col_load')}</th></tr></thead>
               <tbody>{model.rows.map(r => (
                 <tr key={r.act + '|' + r.team} data-testid={'f18-tm-row-' + r.act + '-' + r.team}><td><b>{r.team}</b></td><td>{r.act} <span className="c4-muted">{r.name}</span></td>
                   <td>{r.members.map(m => m.res + (m.units !== 1 ? ' ×' + m.units : '')).join(', ')}</td><td>{day(r.start)}</td><td>{day(r.finish)}</td><td className={'n' + (r.over ? ' c4-bad' : '')}>{r.load} / {r.cap}</td></tr>))}</tbody></table>
           </>) : null}
-          {over.map(r => <div key={r.act + r.team} className="c4-note c4-bad" role="alert" data-testid={'f18-tm-over-' + r.act + '-' + r.team}>{t('ws.rcs.tm_over', { team: r.team, act: r.act, load: r.load, cap: r.cap })}</div>)}
+          {over.map(r => <div key={r.act + r.team} className="c4-errstrip" role="alert" data-testid={'f18-tm-over-' + r.act + '-' + r.team}>{t('ws.rcs.tm_over', { team: r.team, act: r.act, load: r.load, cap: r.cap })}</div>)}
         </div>
       )}
     </Sec>
