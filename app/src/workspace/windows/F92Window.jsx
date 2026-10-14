@@ -70,18 +70,19 @@ function Api({ api, app, has }) {
   const rows = apiRows(has);
   const [live, setLive] = usePref(api, 'F92', 'live', false);
   const built = useMemo(() => AD.endpointsOf(openApi(ROUTES, { version: APP_VERSION })), []);
-  const [eps, setEps] = useState(built), [src, setSrc] = useState('built');
+  const [eps, setEps] = useState(built), [src, setSrc] = useState('built'), [loading, setLoading] = useState(false);
   const cmds = useMemo(() => registry(), []);
   const groups = useMemo(() => AD.commandGroups(cmds), [cmds]);
   const [q, setQ] = useState(''), [tag, setTag] = useState(''), [cq, setCq] = useState(''), [grp, setGrp] = useState(''), [more, setMore] = useState(SHOWN), [msg, setMsg] = useState('');
   useEffect(() => {
-    if (!live) { setEps(built); setSrc('built'); return undefined; }
+    if (!live) { setEps(built); setSrc('built'); setLoading(false); return undefined; }
     let on = true;
+    setLoading(true);
     fetch('/api/openapi.json').then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then(d => {
       const e = AD.endpointsOf(d);
       if (!e.length) throw new Error('empty');
       if (on) { setEps(e); setSrc('live'); }
-    }).catch(() => { if (on) { setEps(built); setSrc('failed'); } });
+    }).catch(() => { if (on) { setEps(built); setSrc('failed'); } }).finally(() => { if (on) setLoading(false); });
     return () => { on = false; };
   }, [live, built]);
   const epShown = AD.filterEndpoints(eps, { q, tag }), cmdShown = AD.filterCommands(cmds, { q: cq, group: grp });
@@ -122,6 +123,9 @@ function Api({ api, app, has }) {
         </select>
         <span className="note" data-testid="f92-ep-count">{tr('ws.uia.a5_api_count', { n: epShown.length, m: eps.length })}</span>
       </div>
+      {loading ? (
+        <div aria-busy="true" data-testid="f92-api-loading"><div className="w3-skel" /><div className="w3-skel short" /><div className="note" role="status">{tr('ws.uia.a5_api_loading')}</div></div>
+      ) : (<>
       <table data-testid="f92-ep-table">
         <thead><tr><th>{tr('ws.uia.a5_api_method')}</th><th>{tr('ws.uia.a5_api_path')}</th><th>{tr('ws.uia.a5_api_summary')}</th><th>{tr('ws.uia.a5_api_auth')}</th></tr></thead>
         <tbody>{epShown.map(e => (
@@ -131,6 +135,7 @@ function Api({ api, app, has }) {
         ))}</tbody>
       </table>
       {!epShown.length ? <div className="empty" data-testid="f92-ep-none">{tr('ws.uia.a5_api_none')}</div> : null}
+      </>)}
 
       <h4>{tr('ws.uia.a5_api_cmds', { n: cmds.length })}</h4>
       <div className="w3-bar">

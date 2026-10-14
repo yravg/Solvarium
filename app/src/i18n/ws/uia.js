@@ -272,6 +272,7 @@ const S = {
   'ws.uia.a5_api_copy': ['Copy as Markdown', 'Salin sebagai Markdown'],
   'ws.uia.a5_api_dl': ['Download (.md)', 'Unduh (.md)'],
   'ws.uia.a5_api_copied': ['Copied.', 'Tersalin.'],
+  'ws.uia.a5_api_loading': ['Building the API description ...', 'Menyusun deskripsi API ...'],
   'ws.uia.a5_api_blocked': ['The browser blocked copying. Use Download instead.', 'Peramban memblokir penyalinan. Gunakan Unduh.'],
   'ws.uia.a5_api_eps': ['HTTP endpoints ({n})', 'Endpoint HTTP ({n})'],
   'ws.uia.a5_api_cmds': ['Script commands ({n})', 'Perintah skrip ({n})'],
