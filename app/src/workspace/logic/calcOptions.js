@@ -45,6 +45,8 @@ export function restoreAffects(project, mode) {
   const onOther = hit.filter(l => by.get(l.to).status === 'Complete').length;
   return { links: hit.length, onProgress: hit.length - onOther, onOther, acts: new Set(hit.map(l => l.to)).size };
 }
+/** L-02: can a restore choice be picked? None always (a viewer: never); the other three are Spider-profile only (the day grid and P6 keep the logic of started activities, spiderF19Options). */
+export const restoreEnabled = (mode, profile, locked) => !locked && (mode === 'none' || profile === 'spider');
 const pick = (v, allowed, d) => (allowed.includes(v) ? v : d);
 const localDateTime = (v) => { // a real wall-clock instant 'YYYY-MM-DDTHH:mm' (the F19 target finish), else null
   const ms = typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? Date.parse(v + ':00Z') : NaN;
