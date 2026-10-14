@@ -194,6 +194,8 @@ export default function F74Window({ api, props }) {
                   })}</tbody></table>
                 <div className="c11-note">{t('f74_users_note')}</div>
                 <Sec title={api.t('ws.login.pw_h')} testid="f74-pw">
+                  <Row><label className="c11-lab"><input type="checkbox" checked={LG.loginRequired(org)} disabled={!isAdm || (org.users.some(u => u.pass) || org.grants.length > 0)} onChange={e => save(AC.setLoginRequired((api.ext('F74') || {}).org || org, e.target.checked, actorId), api.t('ws.login.l_req'))} aria-describedby="f74-req-help" data-testid="f74-login-req" /> <span>{api.t('ws.login.req')}</span></label></Row>
+                  <div className="c11-note" id="f74-req-help">{api.t('ws.login.req_help')}</div>
                   <Row><Lab label={api.t('ws.login.pw_user')}><select value={pwTarget} onChange={e => setPwUser(e.target.value)} disabled={!isAdm} data-testid="f74-pw-user">{org.users.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Lab>
                     <Lab label={api.t('ws.login.pw_in')}><input type="password" value={pwIn} onChange={e => setPwIn(e.target.value)} autoComplete="new-password" disabled={!isAdm} data-testid="f74-pw-in" /></Lab>
                     <Btn kind="primary" onClick={setPw} disabled={!isAdm || !pwIn} testid="f74-pw-set">{api.t('ws.login.pw_set')}</Btn>

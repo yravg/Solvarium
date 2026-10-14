@@ -107,4 +107,17 @@ eq(await LG.signInServer({ ...sorg, users: sorg.users.map(u => (u.id === 'u3' ? 
 ok(calls.some(c => c.startsWith('/api/auth/signout')), 'no access: signed out of the server too');
 eq((await LG.signIn(set.org, 'u2', 'correct horse', open)).ok, true); // the device gate is untouched
 
+// ---- W8: the gate asks only where a login requirement is declared
+import { setLoginRequired } from '../src/workspace/logic/access.js';
+const bare = { ...newOrg('Spider'), users: [{ id: 'Admin', name: 'Admin', role: 'admin' }] }; // what a Spider export gives: users, no passphrase, no grants
+ok(!LG.loginRequired(bare) && !LG.gateNeeded(bare), 'a bare user list (Spider export) opens with no prompt');
+ok(LG.gateNeeded(demoOrg(NOW)), 'a per-node grant always asks');
+ok(LG.gateNeeded({ ...bare, users: [{ ...bare.users[0], pass: rec }] }), 'a user with a passphrase always asks');
+const req = setLoginRequired(bare, true, 'Admin', NOW);
+ok(req.ok && LG.gateNeeded(req.org) && req.org.audit.at(-1).action === 'login-required-on', 'an admin declares the requirement: audit row, the gate asks');
+ok(!LG.gateNeeded(setLoginRequired(req.org, false, 'Admin', NOW).org), 'and switches it off again');
+eq(setLoginRequired({ ...bare, users: [{ id: 'v', name: 'V', role: 'viewer' }] }, true, 'v', NOW).status, 403); // not an admin
+ok(LG.gateNeeded({ ...demoOrg(NOW), security: { ...demoOrg(NOW).security, loginRequired: false } }), 'switching it off never lifts a grant or passphrase rule');
+ok(!LG.gateNeeded(null) && !LG.gateNeeded({ ...bare, users: [] }), 'no organisation or no users: no gate');
+
 console.log(`test-login-gate: ${n} checks passed`);
