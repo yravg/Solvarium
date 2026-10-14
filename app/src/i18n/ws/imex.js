@@ -191,6 +191,7 @@ const S = {
   'ws.xfer.up_pw': ['Password for this upload', 'Kata sandi untuk unggahan ini'],
   'ws.xfer.up_key': ['Private key file (PEM) for this upload', 'Berkas kunci privat (PEM) untuk unggahan ini'],
   'ws.xfer.up_keyloaded': ['Key loaded: {name}', 'Kunci dimuat: {name}'],
+  'ws.xfer.up_keybig': ['That key file is too large (over 12 KB), so it was not loaded: {name}', 'Berkas kunci terlalu besar (lebih dari 12 KB), jadi tidak dimuat: {name}'],
   'ws.xfer.up_test': ['Test sign-in through the server', 'Uji masuk lewat server'],
   'ws.xfer.up_test_ok': ['Signed in and found the folder. Nothing was sent.', 'Berhasil masuk dan folder ditemukan. Tidak ada yang dikirim.'],
   'ws.xfer.up_project': ['Upload the open project', 'Unggah proyek yang terbuka'],

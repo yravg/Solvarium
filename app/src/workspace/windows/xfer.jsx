@@ -32,7 +32,7 @@ export function xferError(t, e) {
 
 /**
  * The secret of one upload: a password, or for an SFTP target with key sign-in a private key file (PEM) read in the browser.
- * value: { password } | { privateKey, keyName }; onChange(value). className: the label class of the window using it.
+ * value: { password } | { privateKey, keyName } | { keyBig, keyName } (over 12 KB: the server takes 16384 base64 characters, so it is refused here, visibly); onChange(value). className: the label class of the window using it.
  */
 export function SecretField({ target, value, onChange, disabled, t, className, tid }) {
   const key = target.type === 'sftp' && target.auth === 'key';
@@ -40,8 +40,9 @@ export function SecretField({ target, value, onChange, disabled, t, className, t
     return (
       <label className={className}>{t('ws.xfer.up_key')}
         <input type="file" disabled={disabled} aria-label={t('ws.xfer.up_key')} accept=".pem,.key,.ppk,text/plain,*/*" data-testid={tid + '-key'}
-          onChange={async e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f && f.size < 20000) onChange({ privateKey: await f.text(), keyName: f.name }); }} />
+          onChange={async e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) onChange(f.size <= 12000 ? { privateKey: await f.text(), keyName: f.name } : { keyBig: true, keyName: f.name }); }} />
         {value.privateKey ? <span className="c4-note" data-testid={tid + '-keyname'}>{t('ws.xfer.up_keyloaded', { name: value.keyName })}</span> : null}
+        {value.keyBig ? <span className="c4-note" role="alert" data-testid={tid + '-keybig'}>{t('ws.xfer.up_keybig', { name: value.keyName })}</span> : null}
       </label>);
   }
   return (
