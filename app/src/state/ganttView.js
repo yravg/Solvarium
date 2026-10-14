@@ -137,6 +137,7 @@ export const ganttViewActions = {
       // Spider profile: the table shows the Spider minute dates (state/spider.js), formatted in the header's display unit like the P6 minute view
       const matBad = (gt.view === 'mat' || gs.showMaterials) && !materialsReadable(p.ext && p.ext.F59); // G-01 Error state: invalid material rows keep the Gantt on Activities (no material rows, no mode) and say so
       const matCount = (m => (Array.isArray(m) ? m.length : 0))(p.ext && p.ext.F59 && p.ext.F59.materials), matLock = lockOf('F68', tr('ws.gt.mode_mat')); // G-01: the chip's two reasons to be off
+      const matInvalid = !materialsReadable(p.ext && p.ext.F59);
       const matx = gt.view === 'mat' && !matBad && gs.resActs !== false; // Spider Material Gantt: material > the activities that use it (gantt.resActs; off = the activity table below)
       const view0 = gt.view === 'res' || matx ? 'res' : gt.view === 'tl' ? 'tl' : 'act';
       const matMode = gt.view === 'mat' && !matBad && !matx; // F68 Material Gantt: the activity table limited to the work that uses material, with its material rows and the balance of each material
@@ -477,11 +478,11 @@ export const ganttViewActions = {
       }
       // F59 / F68 material rows: one row per material under the activity bar (Ctrl+M, gantt.showMaterials) and the Material Gantt mode (gt.view 'mat').
       // Numbers are logic/materials.js on the schedule drawn here; the balance summary rows flag a material that goes negative. Display only.
-      let matStatus = '', matNote = null; // G-01: matNote = the Materials-mode pill + helper line (activities that use material of all activities)
+      let matStatus = '', matNote = null, matNeg = false; // G-01: matNote = the Materials-mode pill + helper line (activities that use material of all activities)
       if (view === 'act' && gtRows.length && ((gs.showMaterials && !matBad) || matMode)) {
         const mm = ganttMaterials(p.ext && p.ext.F59, matCtx(p, dd, new Date(day0).toISOString().slice(0, 10)));
         const mr = materialActRows({ rows: gtRows, mm, matMode, dd, ppd, asgH, fmtDate: (d) => this.fmtDate(d) });
-        matNote = mr.matNote; matStatus = mr.status;
+        matNote = mr.matNote; matStatus = mr.status; matNeg = mm.summary.some(sm => sm.negative); // G-01: a material that goes negative is drawn red, the legend says so
         if (matMode || mm.byAct.size) gtRows = mr.rows;
       }
       const yMid = new Map(); let rowsH = 0; const rowTop = new Map(), grpRow = new Map(), needY = !lazy || gtLinksOn || gs.annotations.length;
@@ -633,7 +634,7 @@ export const ganttViewActions = {
         ...(rule ? ruleLegend : [
           { key: 'a', label: tr('ws.gt.lg_activity'), swatch: 'width:10px; height:10px; border-radius:2px; background:#2F5347; display:inline-block;' },
           { key: 'c', label: tr('ws.gt.lg_critical'), swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' }]),
-        ...(matMode ? [{ key: 'mu', label: tr('ws.gt.lg_material'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + MAT_GREEN + '; display:inline-block;' }] : []),
+        ...(matMode ? [{ key: 'mu', label: tr('ws.gt.lg_material'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + MAT_GREEN + '; display:inline-block;' }, ...(matNeg ? [{ key: 'mn', label: tr('ws.gt.lg_material_neg'), swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' }] : [])] : []),
         ...(gs.showGroupBars && gtRows.some(r => r.isGroup) ? [{ key: 'ph', label: tr('ws.f07.lg_phase'), swatch: 'width:12px; height:6px; border-radius:1px; background:' + pal.group + '; display:inline-block;' }] : []),
         { key: 'rt', label: tr('ws.f07.lg_root'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.root + '; display:inline-block;' },
         ...(has.hammock ? [{ key: 'hm', label: tr('ws.f07.lg_hammock'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.hammock + '; display:inline-block;' }] : []),
@@ -700,10 +701,10 @@ export const ganttViewActions = {
         gtTlExportPng: () => exportTimelinePng((p.name || 'timeline').replace(/[^\w.-]+/g, '_') + '-timeline.png'),
         gtModeChips: [['act', tr('ws.gt.mode_act')], ['res', tr('ws.gt.mode_res')], ['tl', tr('ws.gt.mode_tl')], ['mat', tr('ws.gt.mode_mat')]].map(([k, label]) => {
           const on = k === 'mat' ? gt.view === 'mat' && !matBad : k === 'act' ? view === 'act' && !matMode : k === 'res' ? view === 'res' && !matx : view === k;
-          const off = k === 'mat' && !on && (!!matLock || !matCount); // G-01: stays visible, says why it is off (edition lock first, then no materials)
+          const off = k === 'mat' && !on && (!!matLock || (!matCount && !matInvalid)); // unreadable rows keep the chip on: the click shows the red box that names the cause // G-01: stays visible, says why it is off (edition lock first, then no materials)
           return { key: k, label, on, off, lock: k === 'mat' && !on && !!matLock, reason: off ? (matLock ? matLock.tip : tr('ws.gt.mat_none')) : '', onClick: () => this.setState({ gantt: { ...gt, view: k } }), style: chipG(on) };
         }),
-        gtMatInfo: matBad ? { kind: 'error' } : view === 'act' && !matMode && matLock ? { kind: 'locked' } : view === 'act' && !matMode && !matCount ? { kind: 'empty', open: typeof this.wsOpen === 'function' ? () => this.wsOpen('F59') : null } : null, // G-01 states under the toolbar: invalid rows, edition lock, no materials
+        gtMatInfo: matBad ? { kind: 'error' } : view === 'act' && !matMode && matLock ? { kind: 'locked' } : view === 'act' && !matMode && !matCount && !matInvalid ? { kind: 'empty', open: typeof this.wsOpen === 'function' ? () => this.wsOpen('F59') : null } : null, // G-01 states under the toolbar: invalid rows, edition lock, no materials
         gtIdW: eW.id, gtNameW: eW.name, gtCodeW: eW.code, gtSdW: eW.sd, gtFdW: eW.fd, gtDurW: eW.dur, gtTfW: eW.tf, gtSumNameW: eW.id + eW.name, gtGrpNameW: eW.id + eW.name, gtResNameW: eW.rname, gtChgW: eW.chg,
         gtCapW: eW.cap, gtPeakW: eW.peak, gtOverW: eW.over, gtUtilW: eW.util, gtQtyW: eW.qty, gtRdurW: eW.rdur, gtCostW: eW.cost,
         gtHasWbs: hasWbs && view === 'act',
