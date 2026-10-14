@@ -95,6 +95,7 @@
     "test:access-import-ui": "node scripts/test-access-import-ui.mjs",
     "test:nav-mode": "node scripts/test-nav-mode.mjs",
     "test:navtree-ui": "node scripts/test-navtree-ui.mjs",
+    "test:tree-window-ui": "node scripts/test-tree-window-ui.mjs",
     "test:ref005": "node scripts/test-ref005.mjs",
     "test:table-objects": "node scripts/test-table-objects.mjs",
     "test:arcl": "node scripts/test-arcl.mjs",

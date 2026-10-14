@@ -1,4 +1,4 @@
-// E-07 UI smoke: the Navigation switch (Grouped ribbon | Spider tree) in the tab row, the tree of Projects / Portfolios / Documents and its launcher pane, on SYNTHETIC projects
+// E-07 UI smoke: the Navigation switch (Grouped ribbon | Project tree) in the tab row, the tree of Projects / Portfolios / Documents and its launcher pane, on SYNTHETIC projects
 // created in the test (the demo plan under three names). Persisted choice, ribbon back, keyboard, failed project with Retry / Hide, locked launcher, narrow window.
 // Usage: UI_URL=http://localhost:33517 node scripts/test-navtree-ui.mjs   (PLAYWRIGHT_BROWSERS_PATH set like the other UI suites)
 import { chromium } from 'playwright';
@@ -44,7 +44,7 @@ try {
 
   console.log('The switch');
   ok(await pg.locator(sel('ribbon')).count() === 1 && await pg.locator(sel('navtree')).count() === 0, 'the grouped ribbon is the default');
-  eq(await pg.$$eval(sel('nav-mode') + ' button', b => b.map(x => [x.textContent, x.getAttribute('aria-pressed')])), [['Grouped ribbon', 'true'], ['Spider tree', 'false']], 'two choices, the ribbon pressed');
+  eq(await pg.$$eval(sel('nav-mode') + ' button', b => b.map(x => [x.textContent, x.getAttribute('aria-pressed')])), [['Grouped ribbon', 'true'], ['Project tree', 'false']], 'two choices, the ribbon pressed');
   ok(await pg.locator(sel('hdr-group-plan')).count() === 1, 'the ribbon group tabs are there');
   await useTree(pg);
   ok(await pg.locator(sel('ribbon')).count() === 0 && await pg.locator(sel('hdr-group-plan')).count() === 0, 'the tree replaces the ribbon and its group tabs');
@@ -64,7 +64,18 @@ try {
   ok(/30/.test(await pg.innerText(sel('nt-p-current'))), 'with its activity count');
   eq(await pg.getAttribute(sel('nt-pane'), 'data-kind'), 'project', 'the pane follows the selection');
   const groups = await pg.$$eval('[data-testid^="nt-grp-"]', e => e.map(x => x.getAttribute('data-testid').slice(7)));
-  ok(groups.includes('plan') && groups.includes('schedule') && groups.includes('analyse'), 'the launcher groups are the ribbon groups: ' + groups.join(' '));
+  eq(groups, ['diagrams', 'actlinks', 'resources', 'cost', 'materials', 'assignments', 'calendars', 'performance', 'filters', 'templates', 'risk', 'other', 'structures', 'more'], 'the launcher groups are those of the project window, More tools last');
+  eq(await pg.$$eval('.nt-card h4', e => e.slice(0, 3).map(x => x.textContent.replace(/[−+]/, ''))), ['Diagrams', 'Activities, links', 'Resources'], 'with their titles');
+  ok(/^Project /.test(await pg.innerText(sel('nt-title'))), 'the pane head reads Project <name>');
+  const icons = await pg.$$eval('.nt-l:not(.locked) svg.ti', e => e.map(x => x.innerHTML)); const seenI = {}; (await pg.$$eval('.nt-l:not(.locked)', e => e.map(x => [x.getAttribute('data-testid'), x.querySelector('svg.ti').innerHTML]))).forEach(([id, h]) => { (seenI[h] = seenI[h] || []).push(id); });
+  ok(icons.length >= 55 && new Set(icons).size === icons.length, 'every launcher has its own coloured icon (' + icons.length + ' launchers, ' + new Set(icons).size + ' pictures)' + Object.values(seenI).filter(a => a.length > 1).join(' = '));
+  eq(await pg.$$eval('.nt-row svg.ti', e => new Set(e.map(x => x.innerHTML)).size), 3, 'a folder, the open project and the portfolio row have different icons');
+  ok(!/spider/i.test(await pg.innerText(sel('navtree')) + await pg.innerText(sel('nav-mode'))), 'no word of another product in the tree, the pane or the switch');
+  eq((await pg.evaluate(() => getComputedStyle(document.querySelector('.nt-ls')).gridTemplateColumns)).split(' ').length, 7, 'seven columns on a wide window');
+  await pg.click(sel('nt-gt-diagrams'));
+  ok(await pg.locator(sel('nt-grp-diagrams') + ' .nt-l').count() === 0 && await pg.getAttribute(sel('nt-gt-diagrams'), 'aria-expanded') === 'false', 'a group title folds its launchers');
+  await pg.click(sel('nt-gt-diagrams'));
+  ok(await pg.locator(sel('nt-grp-diagrams') + ' .nt-l').count() >= 7, 'and opens them again');
   ok(await pg.locator(sel('nt-go-gantt')).count() === 1 && await pg.locator(sel('nt-go-dash')).count() === 1, 'every screen has a launcher');
   await pg.click(sel('nt-go-sim'));
   eq(await tab(pg), 'sim', 'a launcher opens its screen');
@@ -136,6 +147,7 @@ try {
   await pg.setViewportSize({ width: 700, height: 900 });
   await pg.waitForTimeout(300);
   eq((await pg.evaluate(() => getComputedStyle(document.querySelector('[data-testid="navtree"]')).gridTemplateColumns)).split(' ').length, 1, 'below 760 px the launchers move under the tree');
+  { const w = await pg.evaluate(() => [document.querySelector('.nt-pane').getBoundingClientRect().width, getComputedStyle(document.querySelector('.nt-ls')).gridTemplateColumns.split(' ').length]); ok(w[1] < 7, 'and the icon grid reflows to fewer than seven columns (pane ' + Math.round(w[0]) + ' px, ' + w[1] + ' columns)'); }
   ok(await pg.locator(sel('nav-mode-ribbon')).isVisible(), 'the switch stays on screen, so the ribbon is reachable');
   await pg.setViewportSize({ width: 1560, height: 1000 });
 

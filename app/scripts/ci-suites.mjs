@@ -60,4 +60,5 @@ export const NOT_IN_CI = {
   'test:fin-fin-ui': UI,
   'test:a11y-audit-ui': UI + '; axe-like rules + keyboard walk over all 102 windows on synthetic data',
   'test:xfer-ui': UI + '; I-05 / E-06 upload through the server (fake FTP and ssh2, organisation API stubbed with page.route); needs SCHEDMATE_TARGETS_FILE on the dev server',
+  'test:tree-window-ui': UI + '; W7 project tree on the shipped 1km_road_5 demo',
 };
