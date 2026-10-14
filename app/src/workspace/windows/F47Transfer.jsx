@@ -48,7 +48,7 @@ export default function F47Transfer({ api, ctx, rows, onClose, onSaved }) {
   const row = vals ? RSt.buildRow(source, ctx, { label: label || ' ', include: [...inc], takenIso, by: api.role() }) : null;
   const toggle = (k, on) => setInc(cur => { const n = new Set(cur); if (on) n.add(k); else n.delete(k); return n; });
   const [err, setErr] = React.useState('');
-  const blocked = !can ? t('ws.imx.tr_viewer') : !av[source].ok ? t('ws.imx.av_' + av[source].reason) : '';
+  const blocked = !can ? <><span className="imx-assumed">{t('ws.imx.assumed')}</span> {t('ws.imx.tr_viewer')}</> : !av[source].ok ? t('ws.imx.av_' + av[source].reason) : '';
   const go = (replace) => {
     if (!row || blocked) return;
     const r = RSt.addRow(rows, row, { replace });
@@ -61,7 +61,7 @@ export default function F47Transfer({ api, ctx, rows, onClose, onSaved }) {
   };
   const V = (k) => {
     if (!vals) return '';
-    if (k === 'finish') return RSt.fmtDate(vals.finish);
+    if (k === 'finish') return RSt.fmtFinish(vals.finish, vals.finishTime);
     if (k === 'duration') return vals.durWd + ' wd · ' + vals.durD + ' d';
     if (k === 'cost') return vals.cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     if (k === 'critical') return vals.critical ? t('ws.imx.v_of', { n: vals.critical.n, of: vals.critical.of }) : t('ws.imx.v_na');
@@ -71,7 +71,7 @@ export default function F47Transfer({ api, ctx, rows, onClose, onSaved }) {
   };
   const items = [['finish', 'v_finish'], ['duration', 'v_duration'], ['cost', 'v_cost'], ['critical', 'v_critical'], ['peaks', 'v_peaks'], ['p', 'v_p']];
   return (
-    <Dialog title={t('ws.imx.tr_title')} tag="RPT-002" sub={<><span className="imx-ell">{name}</span><span>{' · ' + t('ws.imx.tr_calc', { when: RSt.fmtDate(takenIso) + ' ' + hhmm(openedAt) })}</span></>} chip={<Chip kind="info" testid="tr-chip">{'i ' + t('ws.imx.chip_' + source)}</Chip>} onClose={onClose} testid="f47-transfer">
+    <Dialog title={t('ws.imx.tr_title')} tag="RPT-002" sub={<><span className="imx-ell">{name}</span><span>{' · ' + t('ws.imx.tr_calc', { when: RSt.fmtDate(takenIso) + ' ' + hhmm(openedAt) })}</span></>} chip={<Chip kind="info" testid="tr-chip">{'i ' + t('ws.imx.chip_' + source)}</Chip>} onClose={onClose} chrome testid="f47-transfer">
       <Sec title={t('ws.imx.tr_s1')}>
         <div className="imx-col">
           <label className="imx-lab">{t('ws.imx.tr_source')}
@@ -97,7 +97,7 @@ export default function F47Transfer({ api, ctx, rows, onClose, onSaved }) {
       {blocked ? <div className="c10-note" role="status" data-testid="tr-blocked">{blocked}</div> : null}
       {err ? <div className="imx-fail" role="alert" data-testid="tr-err">{err}</div> : null}
       <div className="imx-acts">
-        <Btn tip="ws.imx.tip_go" kind="primary" onClick={() => go(false)} disabled={!!blocked || !ls.ok} testid="tr-go">{t('ws.imx.tr_go', { n: 1 })}</Btn>
+        <Btn tip="ws.imx.tip_go" kind="primary" onClick={() => go(false)} disabled={!!blocked || !ls.ok} data-ro={!can ? '1' : undefined} testid="tr-go">{rows.length ? t('ws.imx.tr_go', { n: 1 }) : t('ws.imx.tr_first')}</Btn>
         <Btn tip="ws.imx.tip_cancel" onClick={onClose} testid="tr-cancel">{t('ws.imx.cancel')}</Btn>
         <span className="c4-grow" />
         <Btn tip="ws.imx.tip_open_stats" kind="link" onClick={onClose} testid="tr-open-stats">{t('ws.imx.tr_open')}</Btn>

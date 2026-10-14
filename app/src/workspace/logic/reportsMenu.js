@@ -85,7 +85,7 @@ export function actOf(it) {
 
 // one registry entry -> one row of the shared keyboard menu (quick/ContextMenu.jsx); test id reports-menu-<id>
 function rowOf(it, ctx, child = false) {
-  const { t, features, role, pick } = ctx;
+  const { t, features, role, pick, calculated } = ctx;
   const base = { type: 'item', key: 'rpt:' + it.id, label: t(it.labelKey), hint: '', on: false, sep: !!it.sep, testid: 'reports-menu-' + it.id };
   if (child) base.hint = it.status === 'soon' ? t('ws.rpt.soon_hint') : it.target && it.target.windowId ? it.target.windowId + (it.target.props && it.target.props.tab ? ' · ' + it.target.props.tab : '') : '';
   if (it.status === 'soon') return { ...base, disabled: true, reason: t('ws.rpt.soon_' + it.track), run: () => {} };
@@ -98,10 +98,11 @@ function rowOf(it, ctx, child = false) {
   const f = it.target.windowId ? features.get(it.target.windowId) : null;
   if (it.target.windowId && !f) return { ...base, disabled: true, reason: t('ws.shell.not_available'), run: () => {} };
   const g = f ? canOpen(f, role) : { ok: true };
+  if (g.ok && it.id === 'transfer' && calculated === false) return { ...base, disabled: true, reason: t('ws.imx.av_no_calc'), run: () => {} }; // I-01: nothing calculated, nothing to transfer
   return { ...base, disabled: !g.ok, reason: g.ok ? '' : g.reason, run: () => pick(act) };
 }
 
-/** The 12th group of the ☰ Menus dropdown. ctx = { t, features: Map, role, pick(act) }. */
+/** The 12th group of the ☰ Menus dropdown. ctx = { t, features: Map, role, pick(act), calculated (false = no calculation yet: Transfer is disabled) }. */
 export function reportsGroup(ctx) {
   return { type: 'item', key: 'rpt:menu', label: ctx.t('ws.rpt.group'), testid: 'reports-menu', subTestid: 'reports-menu-list', sub: REPORTS_MENU.map(it => rowOf(it, ctx)) };
 }
