@@ -209,6 +209,9 @@ const S = {
   'ws.opts.asap': ['Default type', 'Tipe bawaan'],
   'ws.opts.restore': ['Restore broken dependencies', 'Pulihkan dependensi yang putus'],
   'ws.opts.r_none': ['None', 'Tidak ada'],
+  'ws.opts.r_all': ['For all activities', 'Untuk semua aktivitas'],
+  'ws.opts.r_except': ['For all except activities in progress', 'Untuk semua kecuali aktivitas berjalan'],
+  'ws.opts.durations': ['Durations', 'Durasi'],
   'ws.opts.r_prog': ['For activities in progress only', 'Hanya untuk aktivitas berjalan'],
   // dgrid (parity/w4-dgrid): the Indonesian column of these rows is a machine draft, flagged for human review.
   'ws.opts.not_p6': ['Not in the P6 profile', 'Tidak ada di profil P6'],
@@ -216,6 +219,9 @@ const S = {
   'ws.opts.restore_note': ['Spider restores broken dependencies: All and In-progress only run as In-progress, Except in-progress and None as None (our reading, not stated by Spider).', 'Spider memulihkan dependensi yang putus: Semua dan Hanya berjalan dijalankan sebagai Berjalan, Kecuali berjalan dan Tidak ada sebagai Tidak ada (tafsiran kami, tidak dinyatakan Spider).'],
   'ws.opts.restore_note_day': ['The day grid always keeps the logic of started activities, so the four choices give the same dates here. They are saved for the Spider profile.', 'Grid hari selalu menjaga logika aktivitas yang sudah mulai, jadi keempat pilihan memberi tanggal yang sama di sini. Pilihan disimpan untuk profil Spider.'],
   // L-01 (ui-L): day-grid target field states and the last backward calculation line. The Indonesian column is a machine draft, flagged for human review.
+  'ws.opts.target_note_dg': ['Date only on the day grid. Empty: the forward finish ({fin}).', 'Hanya tanggal pada day grid. Kosong: selesai maju ({fin}).'],
+  'ws.opts.other_cpm': ['More CPM options and the placed dates', 'Opsi CPM lainnya dan tanggal penempatan'],
+  'ws.opts.other': ['Other General-page sections, unchanged: order of work, checkpoint G1, determinism, chains, most likely, float type, placed dates', 'Bagian halaman Umum lainnya, tidak berubah: urutan kerja, checkpoint G1, determinisme, rantai, paling mungkin, tipe float, tanggal penempatan'],
   'ws.opts.target_hint': ['Empty: the backward pass starts from the forward finish, {fin}.', 'Kosong: pass mundur dimulai dari selesai maju, {fin}.'],
   'ws.opts.target_bad': ['Target finish must be after the data date ({date}).', 'Target selesai harus setelah tanggal data ({date}).'],
   'ws.opts.target_early': ['Target {target} is {n} d before the earliest finish. The run still happens: activities get negative float, shown in the result and in F10.', 'Target {target} adalah {n} h sebelum selesai paling awal. Hitungan tetap berjalan: aktivitas mendapat float negatif, tampil di hasil dan di F10.'],

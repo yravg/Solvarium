@@ -49,9 +49,9 @@ export function Check({ checked, onChange, label, sub, off, testid }) {
   );
 }
 /** options: [{ v, label, no (not in SchedMate: shown, not selectable), title }] */
-export function Radio({ value, options, onChange, testid }) {
+export function Radio({ value, options, onChange, testid, stack }) {
   return (
-    <div className="c4-radio" data-testid={testid}>
+    <div className={'c4-radio' + (stack ? ' stack' : '')} data-testid={testid}>
       {options.map(o => (
         <label key={o.v} className={(o.v === value ? 'on' : '') + (o.no ? ' no' : '')} title={o.title || ''}>
           <input type="radio" checked={o.v === value} disabled={!!o.no} onChange={() => onChange(o.v)} data-testid={testid ? testid + '-' + o.v : undefined} />

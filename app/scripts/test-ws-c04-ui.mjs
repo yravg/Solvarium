@@ -91,6 +91,7 @@ console.log('F19 scheduling options');
 {
   const pg = await page();
   await open(pg, 'F19');
+  await pg.evaluate(() => { const o = document.querySelector('[data-testid="f19-other"]'); if (o) o.open = true; }); // the unchanged General sections are folded (L-01 mock)
   await pg.click('[data-testid="f19-chain-costs"]');
   await pg.click('[data-testid="f19-scope-afterDate"]');
   await pg.fill('[data-testid="f19-scope-date"]', '2024-07-29');
@@ -117,6 +118,7 @@ console.log('F19 scheduling options');
   const diffs = await text(pg, '[data-testid="f19-diffs"]');
   ok(/FinDir/.test(diffs) && /effective calendar/i.test(diffs), 'where P6 and Spider differ is listed' + (/FinDir/.test(diffs) ? '' : ': ' + diffs.slice(0, 200)));
   await pg.click('[data-testid="tab-general"]');
+  await pg.evaluate(() => { const o = document.querySelector('[data-testid="f19-other"]'); if (o) o.open = true; }); // the unchanged General sections are folded (L-01 mock)
   await pg.click('[data-testid="f19-chain-peaks"]');
   await pg.click('[data-testid="f19-apply"]'); await pg.waitForTimeout(300);
   await app(pg, () => window.__wsApp.projSaveVersion(window.__wsApp._custom.proj.cutoffId)); await pg.waitForTimeout(800);
@@ -252,6 +254,7 @@ console.log('F18 / F19 board additions');
   await pg.context().close();
   const pf = await page();
   await open(pf, 'F19');
+  await pf.evaluate(() => { const o = document.querySelector('[data-testid="f19-other"]'); if (o) o.open = true; }); // the unchanged General sections are folded (L-01 mock)
   ok(await pf.locator('[data-testid="f19-g1"]').count() === 1 && /82 wd/.test(await text(pf, '[data-testid="f19-g1-target"]')) && /502,094\.40/.test(await text(pf, '[data-testid="f19-g1-target"]')), 'F19 G1 checkpoint: target House A s1 82 wd, R$502,094.40 against this project');
   await pf.click('[data-testid="f19-det-run"]');
   await pf.waitForSelector('[data-testid="f19-det"] .c4-row', { timeout: 20000 });
