@@ -32,8 +32,8 @@ export default function BackNav({ app, tid = 'wq-nav', ribbon, fallback }) {
   const free = () => clearTimeout(press.current.t);
   const click = (dir) => (e) => { if (press.current.long) { press.current.long = false; e.preventDefault(); return; } navStep(app, navHistory, dir); };
   const btn = (dir, to, glyph, id) => (
-    <button type="button" className={ribbon ? 'cmd rb-cmd' : 'btn ghost'} disabled={!to} data-testid={tid + '-' + id} aria-label={tip(dir, to)} title={tip(dir, to)}
-      onPointerDown={hold} onPointerUp={free} onPointerLeave={free} onClick={click(dir)}>
+    <button type="button" className={ribbon ? 'cmd rb-cmd' : 'btn ghost'} disabled={!to} data-testid={tid + '-' + id} aria-label={tip(dir, to)} title={tip(dir, to) + ' · ' + tr('ws.bk.hint')}
+      onContextMenu={e => { e.preventDefault(); menu(e.currentTarget); }} onPointerDown={hold} onPointerUp={free} onPointerLeave={free} onClick={click(dir)}>
       <G n={glyph} s={ribbon ? 18 : 14} /><span className="lbl">{tr(dir < 0 ? 'ws.bk.back' : 'ws.bk.forward')}</span>
     </button>
   );
