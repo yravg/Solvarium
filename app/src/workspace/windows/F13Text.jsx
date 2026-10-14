@@ -2,7 +2,7 @@
 // Rules and parsing: logic/importLines.js (the cell rules of F09). A viewer can open the dialog; Import is off with the reason as text.
 import React from 'react';
 import { parseImport, splitLines, MAX_LINES } from '../logic/importLines.js';
-import { Btn, Sec } from './c07kit.jsx';
+import { Btn, Chip, Sec } from './c07kit.jsx';
 
 const BIG = 80; // above this many lines the check runs after a short pause and the dialog says "Reading N lines ..."
 const SEPS = ['tab', 'semicolon', 'comma'];
@@ -53,16 +53,16 @@ export default function F13Text({ api }) {
             <tbody>{res.rows.map(r => (
               <tr key={r.line} data-testid={'f13t-row-' + r.line} data-ok={r.ok ? '1' : '0'}>
                 <td className="n">{r.line}</td><td className="c7-mono">{r.id}</td><td>{r.name}</td><td className="n">{r.dur}</td>
-                <td data-testid={'f13t-chk-' + r.line}>{r.ok ? <span><span aria-hidden="true">✓ </span>{T('a4_ok')}</span> : <span><span aria-hidden="true">✕ </span>{r.error}</span>}</td>
+                <td data-testid={'f13t-chk-' + r.line}>{r.ok ? <Chip kind="good"><span aria-hidden="true">✓ </span>{T('a4_ok')}</Chip> : <Chip kind="bad"><span aria-hidden="true">✕ </span>{r.error}</Chip>}</td>
               </tr>
             ))}</tbody>
           </table>
         </div>
       ) : null}
-      {bad.length ? <div className="c7-note" role="alert" data-testid="f13t-bad">{bad.length === 1 ? T('a4_bad', { n: bad[0].line }) : T('a4_bads', { n: bad.length })}</div> : null}
-      <div className="c7-note" role="status" data-testid="f13t-status">{res && !busy && !res.tooMany ? T('a4_ready', { n: ready, m: res.rows.length }) : ''}</div>
+      {bad.length ? <div className="c7-errbox" role="alert" data-testid="f13t-bad"><span aria-hidden="true">✕ </span>{bad.length === 1 ? T('a4_bad', { n: bad[0].line }) : T('a4_bads', { n: bad.length })}</div> : null}
       {why ? <div className="c7-note" id="f13t-why" data-testid="f13t-why">{why}</div> : null}
-      <div className="c7-row">
+      <div className="c7-row" style={{ justifyContent: 'flex-end' }}>
+        <span className="c7-note" role="status" data-testid="f13t-status">{res && !busy && !res.tooMany ? T('a4_ready', { n: ready, m: res.rows.length }) : ''}</span>
         <Btn onClick={() => setText('')} disabled={!text} data-testid="f13t-cancel">{T('a4_cancel')}</Btn>
         <Btn kind="primary" onClick={doImport} disabled={!!why} aria-describedby={why ? 'f13t-why' : undefined} data-testid="f13t-import">{ready === 0 ? T('a4_import_none') : ready === 1 ? T('a4_import_one') : T('a4_import', { n: ready })}</Btn>
       </div>
