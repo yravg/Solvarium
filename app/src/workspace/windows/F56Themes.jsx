@@ -55,7 +55,7 @@ export function ContrastDefault({ t, mode, setMode, aaOn, sums, status, notice, 
         <Box id="before" title={t('ws.uia.a1_before')} tokens={AY.ORIGINAL_TOKENS} t={t} pass={false} />
         <Box id="after" title={t('ws.uia.a1_after')} tokens={AY.TOKENS} t={t} pass />
       </div>
-      <div role="status" aria-live="polite" className="c4-note" style={{ marginTop: 6 }} data-testid="f56-cd-status">{status}</div>
+      <div role="status" aria-live="polite" className="c4-sec good" style={{ marginTop: 6, padding: '6px 10px' }} data-testid="f56-cd-status">{'✓ '}{status}</div>
     </Sec>
   );
 }

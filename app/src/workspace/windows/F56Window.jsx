@@ -66,11 +66,13 @@ export default function F56Window({ api, close }) {
   const refresh = () => { applyAppearance(); if (api.app && api.app.forceUpdate) api.app.forceUpdate(); };
   const th = TH.isNamed(theme) ? theme : AY.normTheme(theme), cs = AY.normCrit(crit), mo = AY.normMotion(motion);
   const F40 = React.useMemo(() => api.prefs('F40'), [api]);
-  const palette = WS.colorLayers({ palette: F40.get('palette', {}), lines: F40.get('lines', {}) }, ext).value;
+  const [, bump] = React.useReducer(n => n + 1, 0);   // a colour fix writes the F40 prefs directly: re-read them
+  const layers = WS.colorLayers({ palette: F40.get('palette', {}), lines: F40.get('lines', {}) }, ext), palette = layers.value;
   const cmode = ['aa', 'original', 'system'].includes(contrast) ? contrast : (aa === false ? 'original' : 'aa');
   const aaOn = cmode === 'aa' || (cmode === 'system' && sysMore());
   const over = aaOn ? undefined : AY.ORIGINAL_OVER;
-  const setMode = (m) => { setContrast(m); setAa(m === 'aa'); P56.set('aaNotice', true); setNotice(false); setTimeout(refresh, 0); };
+  const statusOf = (m) => { const on = m === 'aa' || (m === 'system' && sysMore()), tx = AY.contrastRows({ over: on ? undefined : AY.ORIGINAL_OVER }).filter(r => r.kind === 'text'); return t('ws.uia.a1_status_' + (m === 'aa' ? 'aa' : m === 'original' ? 'orig' : 'sys'), { n: tx.filter(r => r.pass.light).length, m: tx.length }); };
+  const setMode = (m) => { setContrast(m); setAa(m === 'aa'); P56.set('aaNotice', true); setNotice(false); setTimeout(refresh, 0); api.toast('✓ ' + statusOf(m)); };   // the applied state: a toast, and the status line below is a live region
   const onNotice = (useOriginal) => { if (useOriginal) setMode('original'); else { P56.set('aaNotice', true); setNotice(false); } };
   const cpm = React.useMemo(() => E.solveCPM(project), [project]);
   const rows = React.useMemo(() => (cpm.ok ? AY.previewRows(project, cpm) : []), [project, cpm]);
@@ -85,6 +87,13 @@ export default function F56Window({ api, close }) {
   const textRows = table.filter(r => r.kind === 'text'), textPass = textRows.filter(r => r.pass.light).length;
   const sums = { n: textRows.filter(r => !r.origPass).length, m: textRows.length };
   const status = t('ws.uia.a1_status_' + (cmode === 'aa' ? 'aa' : cmode === 'original' ? 'orig' : 'sys'), { n: textPass, m: textRows.length });
+  const sm = AY.textSummary(), custom = AY.colourChecks(table, palette, layers.source);
+  const isLine = (k) => k === 'dataDate';
+  const useFix = (c) => {   // the nearest passing colour, written where the colour is set: the user's F40 prefs, or the project (F07 palette / F40 lines)
+    if (c.source === 'project') { const patch = WS.projectColorPatch(ext, c.key, c.fix), fid = isLine(c.key) ? 'F40' : 'F07'; if (patch) api.setExt(fid, patch[fid], t('ws.c12.f40_commit', { k: t('ws.c12.f40_col_' + c.key.toLowerCase()) })); }
+    else { const pk = isLine(c.key) ? 'lines' : 'palette'; F40.set(pk, { ...F40.get(pk, {}), [c.key]: c.fix }); }
+    bump(); setTimeout(refresh, 0);
+  };
 
   const sample = React.useMemo(() => {
     if (!cpm.ok) return '';
@@ -119,8 +128,12 @@ export default function F56Window({ api, close }) {
         <ContrastDefault t={t} mode={cmode} setMode={setMode} aaOn={aaOn} sums={sums} status={status} notice={notice} onNotice={onNotice} />
         {/* mock A-01: the audit table sits straight under the contrast default */}
         <Sec title={t('ws.c12.f56_con_title')} testid="f56-contrast" right={<><Chip kind={fails('light') ? 'warn' : 'good'} testid="f56-con-light">{t('ws.c12.f56_con_sum', { theme: t('ws.c12.f56_theme_light'), n: table.length - fails('light'), m: table.length })}</Chip><Chip kind={fails('dark') ? 'warn' : 'good'} testid="f56-con-dark">{t('ws.c12.f56_con_sum', { theme: t('ws.c12.f56_theme_dark'), n: table.length - fails('dark'), m: table.length })}</Chip></>}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>
+            <Chip kind="warn sym" testid="f56-con-now">{t('ws.uia.a1_sum_now', { a: sm.nowLight, b: sm.nowDark, m: sm.m })}</Chip>
+            <Chip kind="good sym" testid="f56-con-prop">{t('ws.uia.a1_sum_prop', { a: sm.proposed, m: sm.m })}</Chip>
+          </div>
           <table className="c4-tbl" data-testid="f56-con-table" {...tp(api, 'f56.contrast')}>
-            <thead><tr><th>{t('ws.c12.f56_con_item')}</th><th>{t('ws.c12.f56_con_need')}</th><th>{t('ws.c12.f56_theme_light')}</th><th>{t('ws.c12.f56_theme_dark')}</th><th>{t('ws.uia.a1_orig_col')}</th><th>{t('ws.c12.f56_con_fix')}</th></tr></thead>
+            <thead><tr><th>{t('ws.c12.f56_con_item')}</th><th>{t('ws.c12.f56_con_need')}</th><th>{t('ws.c12.f56_theme_light')}</th><th>{t('ws.c12.f56_theme_dark')}</th><th>{t('ws.uia.a1_orig_col')}</th><th>{t('ws.uia.a1_sw_col')}</th><th>{t('ws.uia.a1_res_col')}</th><th>{t('ws.c12.f56_con_fix')}</th></tr></thead>
             <tbody>
               {table.map(r => (
                 <tr key={r.id} data-testid={'f56-con-' + r.id}>
@@ -129,12 +142,21 @@ export default function F56Window({ api, close }) {
                   <td><Ratio r={r.light} need={r.need} testid={'f56-con-l-' + r.id} /></td>
                   <td><Ratio r={r.dark} need={r.need} testid={'f56-con-d-' + r.id} /></td>
                   <td>{r.orig != null ? <Ratio r={r.orig} need={r.need} testid={'f56-con-o-' + r.id} /> : '—'}</td>
+                  <td className="c4-mono" style={r.sw != null && !r.swPass ? { fontWeight: 800 } : undefined} data-testid={'f56-con-s-' + r.id}>{r.sw != null ? <Ratio r={r.sw} need={r.need} /> : '—'}</td>
+                  <td data-testid={'f56-con-res-' + r.id}><Chip kind={(r.orig != null ? r.origPass : r.pass.light) ? 'good sym' : 'bad sym'}>{(r.orig != null ? r.origPass : r.pass.light) ? t('ws.uia.a1_pass') : t('ws.uia.a1_fail')}</Chip> <Chip kind={r.pass.light ? 'good sym' : 'bad sym'}>{r.pass.light ? t('ws.uia.a1_pass') : t('ws.uia.a1_fail')}</Chip></td>
                   <td className="c4-mono" data-testid={'f56-con-fix-' + r.id}>{r.fix ? <>{sw(r.fix)}{r.fix}</> : '—'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.c12.f56_con_note')}</div>
+          <div className="c4-note" style={{ marginTop: 4 }} data-testid="f56-con-foot">{t('ws.uia.a1_con_foot')}</div>
+          {custom.map(c => (
+            <div key={c.key} className="c4-sec bad" role="alert" style={{ marginTop: 6, padding: '6px 10px' }} data-testid={'f56-val-' + c.key}>
+              <div>{'✗ '}{t('ws.uia.a1_val_msg', { name: gName(c.key), hex: c.hex, r: c.ratio.toFixed(2), need: c.need })}</div>
+              <Btn data-testid={'f56-val-fix-' + c.key} style={{ marginTop: 4 }} onClick={() => useFix(c)}>{t('ws.uia.a1_val_fix', { hex: c.fix, r: c.fixRatio.toFixed(2) })}</Btn>
+            </div>
+          ))}
         </Sec>
 
         <ThemePicker t={t} value={theme} onPick={pick(setTheme)} preview={(id) => prev(id, { label: t('ws.c12.f56_prev_aria', { theme: TH.byId(id).name }), testid: 'f56-ide-prev' })} />

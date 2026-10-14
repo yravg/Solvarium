@@ -43,6 +43,12 @@ if (run('A01')) {
   ok(await has(pg, 'f56-cd-notice'), 'first run: the one-time notice says text colours were darkened');
   eq(await token(pg, '--muted'), '#6A634B', 'the page ships the AA muted token');
   ok(/5\.28/.test(await text(pg, 'f56-cd-after')) && /3\.39/.test(await text(pg, 'f56-cd-before')), 'before / after boxes show the numbers of the mock (3.39 fails, 5.28 passes)');
+  // the audit table: old switch column, result pills, now / proposed counts, the footnote
+  ok(/light 3 of 8, dark 7 of 8/.test(await text(pg, 'f56-con-now')) && /8 of 8/.test(await text(pg, 'f56-con-prop')), 'audit chips: original light 3 of 8, dark 7 of 8; AA 8 of 8');
+  ok(/2\.83/.test(await text(pg, 'f56-con-s-critical')) && /4\.84|4\.8/.test(await text(pg, 'f56-con-s-mutedPanel')), 'AA switch today column: critical text still 2.83, muted on panel fixed');
+  ok(/Fail/.test(await text(pg, 'f56-con-res-dim')) && /Pass/.test(await text(pg, 'f56-con-res-body')), 'result pills: original Fail / AA Pass');
+  ok(/bold cells/.test(await text(pg, 'f56-con-foot')), 'footnote names the bold cells');
+  ok(!(await has(pg, 'f56-val-baseline')), 'default colours raise no custom-colour message');
   await click(pg, 'f56-cd-notice-ok');
   ok(!(await has(pg, 'f56-cd-notice')) && await pref(pg, 'F56', 'aaNotice') === true, 'OK dismisses the notice and remembers it');
   await click(pg, 'f56-cdm-original');
@@ -53,6 +59,15 @@ if (run('A01')) {
   await click(pg, 'f56-cdm-aa');
   ok(await pref(pg, 'F56', 'contrast') === 'aa' && (await css(pg)) === '', 'AA again: no css left, the stylesheet carries it');
 
+  ok(/^✓ AA contrast is on/.test(await text(pg, 'f56-cd-status')), 'applied: the status line is announced with a check mark');
+  // custom colour under 3:1: the message and Use nearest passing
+  await pg.evaluate(() => localStorage.setItem('airl.ws.F40.palette', JSON.stringify({ critical: '#F2C9BC' })));
+  await open(pg, 'F56');
+  ok(/Critical.*#F2C9BC is \d\.\d\d : 1 on the panel, needs 3 : 1/.test(await text(pg, 'f56-val-critical')), 'validation: the custom colour is named with its ratio');
+  await click(pg, 'f56-val-fix-critical');
+  const fixed = (await pref(pg, 'F40', 'palette')).critical;
+  ok(fixed !== '#F2C9BC' && !(await has(pg, 'f56-val-critical')), 'Use nearest passing writes ' + fixed + ' and the message goes');
+  await pg.evaluate(() => localStorage.removeItem('airl.ws.F40.palette'));
   // the picker: sixteen cards, all AA, each applies
   const cards = pg.locator('[data-testid^="f56-ide-"][data-theme-id]');
   eq(await cards.count(), 16, 'the picker lists sixteen themes');
