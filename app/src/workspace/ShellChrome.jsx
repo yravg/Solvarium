@@ -201,7 +201,7 @@ function EditionItem({ app }) {
 }
 
 export function StatusBar({ app, v }) {
-  const [filter] = useBus('filter', null), dirtyAt = useRef(0); // hooks first: the early return below must not change their number
+  const [filter] = useBus('filter', null), [navN] = useBus('navcounts', null), dirtyAt = useRef(0); // hooks first: the early return below must not change their number
   const ver = tr('app.version', { version: APP_VERSION, commit: APP_COMMIT });
   const ws = app.state.ws;
   if ((ws && ws.panels && ws.panels.status === false) || !app.state.ready) {
@@ -216,6 +216,7 @@ export function StatusBar({ app, v }) {
       <span className="it" data-testid="ws-sb-project" title={i.name}><b>{i.code ? i.code + (i.version ? ' [' + i.version + ']' : '') : i.name}</b>{i.code ? <span>{i.name}</span> : null}</span>
       <span className="it" data-testid="ws-sb-date">{i.dataDate ? tr('ws.sb.data_date', { d: i.dataDate }) : tr('ws.sb.start', { d: i.start })}</span>
       <span className="it" data-testid="ws-sb-sel">{tr('ws.sb.selected', { n: i.selected })}</span>
+      {navN ? <span className="it" data-testid="ws-sb-navcounts">{tr(navN.projects === 1 ? 'ws.tree.sb_p1' : 'ws.tree.sb_pn', { n: navN.projects })} · {tr(navN.portfolios === 1 ? 'ws.tree.sb_f1' : 'ws.tree.sb_fn', { n: navN.portfolios })}</span> : null}
       <EditionItem app={app} />
       <LoginItem app={app} />
       {filter ? <span className="it" data-testid="ws-sb-filter" title={filterText}>{filterText}</span> : null}
