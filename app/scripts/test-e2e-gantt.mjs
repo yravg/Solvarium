@@ -41,7 +41,7 @@ await runFlow('gantt', async (pg, ok0) => {
   await pg.evaluate(() => { window.prompt = () => 'E2E layout'; });
   await pg.click('[data-testid="gantt-layout-savenew"]');
   const opts = await pg.locator('[data-testid="gantt-layout-select"] option').allInnerTexts();
-  ok(opts.some(o => /E2E layout/.test(o)) && opts.filter(o => /Planner|Critical path|Progress update|Resource loading|Baseline/.test(o)).length === 5, 'saved layout listed beside the five built-ins');
+  ok(opts.some(o => /E2E layout/.test(o)) && opts.filter(o => /Planner|Critical|Progress update|Resource loading|Baseline/.test(o)).length === 10, 'saved layout listed beside the ten built-ins (owner added the critical path views 2026-10-10)');
   await pg.click('[data-testid="gantt-opt-linkStyle-spider"]');
   await pg.selectOption('[data-testid="gantt-layout-select"]', { label: 'Planner (CPM)' });
   await pg.selectOption('[data-testid="gantt-layout-select"]', { label: 'E2E layout' });
@@ -63,6 +63,7 @@ await runFlow('gantt', async (pg, ok0) => {
   ok(true, 'importing the file adds it to my layouts');
 
   // time scale: preset, slider, scale menu, data date line
+  await pg.setViewportSize({ width: 2600, height: 900 });   // the left rail, the table and the docked settings panel leave a 1500 px window no room for the chart
   await pg.click('[data-testid="gantt-tab-time"]');
   await pg.click('[data-testid="gantt-opt-zoom-month"]');
   const w1 = +(await pg.locator('[data-testid="gantt-scroll"] > div').first().evaluate(e => e.getBoundingClientRect().width));
@@ -110,7 +111,8 @@ await runFlow('gantt', async (pg, ok0) => {
   await pg.fill('[data-testid="gantt-note-text"]', 'Mobilise crane');
   await pg.click('[data-testid="gantt-note-add"]');
   ok(await pg.locator('[data-testid="gantt-note"]').count() === 1, 'a date-pinned note is drawn');
-  const [svgDl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="gantt-export-svg"]')]);
+  // the toolbar SVG button went with the ui-v3 redraw; the export lives in the settings panel
+  const [svgDl] = await Promise.all([pg.waitForEvent('download'), pg.click('button:text-is("Export SVG")')]);
   const svg = readFileSync(await svgDl.path(), 'utf8');
   ok(svg.startsWith('<svg') && /<text/.test(svg) && /Mobilise crane/.test(svg), 'SVG export has selectable text and the note');
 
