@@ -2,7 +2,7 @@
 // rail pins (logic/pins.js) and their drop slot. W2 owns the real left rail; until it lands this stub keeps the pin contract visible.
 import { readEdition, capOf, capState, capHint, countOf } from './logic/editions.js';
 import { readLicence, statusLine } from './logic/licenceStore.js';
-import { LoginItem } from './shell/LoginGate.jsx';
+import { LoginItem, LoginUsers } from './shell/LoginGate.jsx';
 import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { tr, useLocale, setLocale } from '../i18n/index.js';
@@ -231,6 +231,7 @@ export function StatusBar({ app, v }) {
         <span className="ver" data-testid="app-version" title={ver}>{ver}</span>
       </span>
       <span className="sp" />
+      <LoginUsers app={app} />
       <span className="it" data-testid="ws-sb-shown">{tr('ws.sb.shown', { n: filter && filter.ids ? filter.ids.length : i.count, m: i.count })}</span>
       <button type="button" className="it" data-testid="ws-sb-stamp" title={stamp + ' · ' + tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><span className="stamp">{stamp}</span></button>
     </div>
