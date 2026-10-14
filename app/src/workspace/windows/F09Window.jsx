@@ -287,7 +287,7 @@ export default function F09Window({ api, props }) {
         aria-label={cellName(api.t, { field: label(c), text: err ? '#ERR' : noMc ? T('not_in_mc') : txt, unit: c.f.unit, row: rowLabel(row), r: ri, n: rows.length, editable: edt, ro, critical: crit })} style={{ ...style, ...(errHere ? { outline: '2px solid var(--accent)', outlineOffset: -2 } : {}), position: isCur && !frozen.includes(i) ? 'relative' : style ? 'sticky' : undefined }}
         data-testid={'f09-cell-' + row.id + '-' + c.id} title={err ? v.message : noMc ? T('not_in_mc') : undefined}
         onMouseDown={e => clickCell(ri, i, e)} onDoubleClick={() => startEdit(ri, i)}>
-        {err ? <span className="c01-msg">#ERR</span> : c.f.type === 'color' ? <span className="c01-colcell"><button type="button" className={'c01-sw' + (v ? '' : ' none')} style={v ? { background: v } : undefined} tabIndex={-1} data-testid={'f09-swatch-' + row.id + '-' + c.id} aria-label={T('colour_of', { code: c.f.name }) + ' ' + (v || T('none'))} onClick={() => { if (c.f.editable) { setCur({ r: ri, c: i }); startEdit(ri, i); } }} />{v ? <span className="c01-mono">{String(v)}</span> : <span className="c01-muted">{T('none')}</span>}</span> : c.f.type === 'link' ? <LinkText T={T} v={v} /> : c.key === 'id' && x.depth ? <span style={{ paddingLeft: 0 }}>{txt}</span> : c.key === 'name' && x.depth ? <span style={{ paddingLeft: (x.depth - 1) * 12 }}>{txt}</span> : txt}
+        {err ? <span className="c01-msg">#ERR</span> : c.f.type === 'color' ? <span className="c01-colcell"><button type="button" className={'c01-sw' + (v ? '' : ' none')} style={v ? { background: v } : undefined} tabIndex={-1} data-testid={'f09-swatch-' + row.id + '-' + c.id} aria-label={T('colour_of', { code: c.f.name }) + ' ' + (v || T('none'))} onClick={() => { if (c.f.editable) { setCur({ r: ri, c: i }); startEdit(ri, i); } }} />{v ? <span className="c01-mono">{String(v)}</span> : <span className="c01-muted">{T('none')}</span>}{c.f.from ? <span className="c01-muted" data-testid={'f09-from-' + row.id + '-' + c.id} title={T('type_colour_ro')}>{T('from_type', { t: c.f.from(row) })}</span> : null}</span> : c.f.type === 'link' ? <LinkText T={T} v={v} /> : c.key === 'id' && x.depth ? <span style={{ paddingLeft: 0 }}>{txt}</span> : c.key === 'name' && x.depth ? <span style={{ paddingLeft: (x.depth - 1) * 12 }}>{txt}</span> : txt}
         {isCur && !ro && c.f.editable ? <span data-testid="f09-fillhandle" aria-hidden="true" title={T('drag_fill')} onMouseDown={e => startDragFill(e, ri)} style={{ position: 'absolute', right: 0, bottom: 0, width: 7, height: 7, background: 'var(--accent)', cursor: 'crosshair' }} /> : null}
       </td>
     );
@@ -462,6 +462,8 @@ export default function F09Window({ api, props }) {
         {st && st.numeric ? <span data-testid="f09-stats">Σ {curCol ? label(curCol) : ''} {st.sum} · {T('min')} {st.min} · {T('max')} {st.max} · {T('avg')} {st.avg}</span> : <span>{T('non_numeric')}</span>}
         {st && st.sum != null ? <span>{T('copy_total_hint', { v: st.sum })}</span> : null}
         {cols.some(c => c.f.type === 'color' || c.f.type === 'link') ? <span data-testid="f09-cl-note">{cols.some(c => c.f.type === 'color') ? T('colour_note') : ''}{cols.some(c => c.f.type === 'color') && cols.some(c => c.f.type === 'link') ? ' · ' : ''}{cols.some(c => c.f.type === 'link') ? T('link_note') : ''}</span> : null}
+        {filterIds && view === 'activities' ? <span data-testid="f09-shown">{T('shown_of', { a: filterIds.size, n: project.activities.length })}</span> : null}
+        {draft ? <span data-testid="f09-edited">{T('edited_cells', { n: draft.n })}</span> : null}
         {anaCols ? <span data-testid="f09-ana-note">{T('analysis_note')}{mcCols ? ' · ' + T('mc_note') : ''}</span> : null}
         {chips.map(ch => <span key={ch.id} className="c01-chip ink" data-testid={'f09-chip-' + ch.id}>{ch.label}<button type="button" aria-label={T('clear')} onClick={() => setFilter(null)}>×</button></span>)}
         {sorts.length ? <span className="c01-chip">{T('sorted', { f: sorts.map(x => (fields.find(f => f.key === x.key) || {}).name || x.key).join(', ') })}<button type="button" aria-label={T('clear')} data-testid="f09-sort-clear" onClick={() => setSort(null)}>×</button></span> : null}
@@ -490,7 +492,7 @@ function LinkText({ T, v }) {
   const l = linkOf(v);
   if (l.kind === 'none') return null;
   if (l.kind === 'unsafe') return <span><span className="c01-mono">{l.text}</span> <span className="c01-chip bad" data-testid="f09-notlink">{T('not_a_link')}</span></span>;
-  return <a href={l.href} target="_blank" rel="noopener noreferrer" tabIndex={-1} className="c01-link" data-testid="f09-link" title={T('link_hint')} onClick={e => { if (!(e.ctrlKey || e.metaKey)) e.preventDefault(); }}>{l.text}</a>;
+  return <a href={l.href} target="_blank" rel="noopener noreferrer" tabIndex={-1} className="c01-link" data-testid="f09-link" title={T('link_hint')} onClick={e => { if (!(e.ctrlKey || e.metaKey)) e.preventDefault(); }}>{l.text}<span aria-hidden="true"> ↗</span></a>;
 }
 // T-04 colour picker: 16 swatches, a hex box (3 or 6 digits) and, on the activity Colour column, "Use type colour". A swatch or Enter commits one draft edit; Esc closes.
 function ColorPop({ T, pick, setPick, typeBtn, code, onCommit, style }) {

@@ -14,7 +14,7 @@
 import { applyProps, propsOf, activityState, dphOf } from './activityProps.js';
 import { cloneProject, workDaysBetween } from './projectEdit.js';
 import { extOf, setUserValue, coerce, normColor, display as ufDisplay } from './userFields.js';
-import { typeColor } from './signals.js';
+import { typeColor, typeOf } from './signals.js';
 import { paletteOf } from './ganttPanes.js';
 import { pathChain, levelOf, groupKeyOf } from '../../analysis/gantt/filters.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
@@ -215,7 +215,7 @@ export function catalog(view, project, ctx = {}) {
       F('factFin', 'FactFin', 'FactFin', 'primary', 'isodate', { editable: true, w: 96, form: 'factFin' }),
       F('color', 'Colour', 'Color', 'primary', 'color', { editable: true, w: 96, form: 'color' }),
       // T-04: the colour of the activity type (F52 table, else the bar palette) beside the own colour that overrides it. ASSUMED: Spider stores a colour number, shown here as hex; read-only (the type table owns it).
-      F('typeColor', 'Type colour', 'f_TypeColor', 'primary', 'color', { w: 104, why: 'type_colour_ro', get: (a) => typeColor(project.ext, a, paletteOf(project.ext)) }),
+      F('typeColor', 'Type colour', 'f_TypeColor', 'primary', 'color', { w: 188, why: 'type_colour_ro', from: (a) => typeOf(a), get: (a) => typeColor(project.ext, a, paletteOf(project.ext)) }),
       F('notes', 'Notes', 'Notes', 'primary', 'text', { editable: true, w: 160, form: 'notes' }),
       F('tf', 'TF', 'Reserv', 'reserves', 'duration', { w: 48, unit, get: (a) => (cpm.TF ? cpm.TF[a.id] : null) }),
       F('ff', 'Free float', 'f_FreeReservH', 'reserves', 'duration', { short: 'FF', w: 56, unit, get: (a) => (ctx.ff ? ctx.ff[a.id] : null) }),

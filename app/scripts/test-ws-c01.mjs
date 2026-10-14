@@ -543,6 +543,8 @@ section('F09 table engine');
   const cat = TE.catalog('activities', P0, tctx);
   ok(TE.editCell('activities', P0, 'A4', 'dph', 'Productivity', tctx).project.activities.find(a => a.id === 'A4').dph === 'Productivity', 'Type column accepts Productivity');
   ok(TE.catalog('activities', P0, tctx).find(f => f.key === 'dph').options.some(o => o.value === 'Productivity'), 'Type column lists Productivity');
+  { const tc = cat.find(f => f.key === 'typeColor'), a4 = P0.activities.find(a => a.id === 'A4'); // T-04: the read-only type colour names the type it comes from
+    ok(tc.why === 'type_colour_ro' && tc.from(a4) === 'Duration' && tc.from({ ...a4, dur: 0, type: undefined }) === 'Milestone' && tc.from({ ...a4, type: 'Hammock' }) === 'Hammock', 'Type colour names its type (Duration / Milestone / Hammock)'); }
   ok(cat.find(f => f.key === 'dur').alt === 'DurPlan' && cat.find(f => f.key === 'finish').alt === 'Fin' && cat.find(f => f.key === 'tf').alt === 'Reserv', 'alternative (Spider) names');
   ok(['durFact', 'durSum', 'volFact', 'volSum', 'costFact', 'costTotal'].every(k => cat.some(f => f.key === k)), 'Plan / Fact / Total triples for duration, volume, cost');
   ok(cat.filter(f => f.group === 'assign').map(f => f.key).join() === 'req.LAB,req.EXC,req.PIL,req.CRP,req.STL,req.MEP', 'one units column per resource');
