@@ -50,7 +50,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // hierarchy and filters (SPG-22..25)
   expandLevel: null, hideFrom: null, hideUpTo: null, phaseComments: false, structure: 'wbs', openFilter: 'none', filterRes: '', invertFilter: false, selMode: 'all',
   // diagrams (SPG-27/28/29)
-  panels: [], highlightOver: true, panelH: 84, panelHs: {}, panelColors: {}, histMode: 'units', histBucket: 'day', histAvail: true, histCentre: false, panelRes: '', panelMat: '', panelField: '',
+  panels: [], diagrams: null, highlightOver: true, panelH: 84, panelHs: {}, panelColors: {}, histMode: 'units', histBucket: 'day', histAvail: true, histCentre: false, panelRes: '', panelMat: '', panelField: '',
   // output (SPG-31/33)
   pageSize: 'none', annotations: [],
   // table side: column widths, split position, collapsed nodes, which Gantt view (saved with the layout)
@@ -92,6 +92,7 @@ export function normalizeSettings(s) {
   o.expandLevel = o.expandLevel == null || o.expandLevel === '' ? null : num(o.expandLevel, 0, 12, null);
   o.hideFrom = o.hideFrom == null || o.hideFrom === '' ? null : num(o.hideFrom, 1, 12, null);
   o.hideUpTo = o.hideUpTo == null || o.hideUpTo === '' ? null : num(o.hideUpTo, 1, 12, null);
+  o.diagrams = typeof o.diagrams === 'boolean' ? o.diagrams : null; // the switch "Show diagrams under the Gantt": null = by project (on for a Spider project), false = the old empty strip
   o.panels = (Array.isArray(o.panels) ? o.panels : []).filter(x => PANELS.includes(x));
   o.panelH = num(o.panelH, 20, 600, D.panelH);
   o.histMode = oneOf(o.histMode, HIST_MODES, D.histMode);
