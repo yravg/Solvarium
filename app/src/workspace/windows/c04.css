@@ -64,6 +64,11 @@
 .c4-radio label { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border: 1px solid var(--line-2, #D8CDB8); border-radius: 5px; background: #fff; font-size: 12px; cursor: pointer; }
 .c4-radio label.on { border-color: var(--ink, #14332C); box-shadow: inset 0 0 0 1px var(--ink, #14332C); }
 .c4-radio label.no { opacity: .55; cursor: default; }
+/* mock A-01: the contrast default is three stacked cards, the chosen one filled green */
+.c4-radio.stack { flex-direction: column; flex-wrap: nowrap; }
+.c4-radio.stack label { display: flex; align-items: flex-start; padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+.c4-radio.stack label.on { background: #DFEDE3; border-color: #7FB293; box-shadow: none; }
+.c4-radio.stack label small { font-size: 12px; color: var(--muted, #6A634B); }
 .c4-chip.dash { background: transparent; border: 1px dashed var(--line-2, #D8CDB8); color: var(--muted, #8A8264); font-weight: 600; }
 .c4-bad { color: var(--bad-ink, #A83F1C); font-weight: 600; }
 .c4-field input.bad { border-color: var(--bad-ink, #A83F1C); background: #FBE6DF; box-shadow: inset 3px 0 0 var(--bad-ink, #A83F1C); }
@@ -98,3 +103,13 @@
 .c4-dg-h { margin: 8px 0 6px; font-size: 13px; font-weight: 700; }
 [data-testid="f10-dg-table"] th { text-transform: none; letter-spacing: 0; font-size: 11.5px; color: var(--text, #16261F); background: var(--c4-soft); }
 [data-testid="f10-dg-table"] .c4-mono { font-family: inherit; }
+/* mock A-03: locale cards with a progress bar, status chips with a glyph, the placeholder error as a red box, a tinted error row */
+.c4-loc { display: block; width: 100%; text-align: start; padding: 8px 10px; border-radius: 6px; }
+.c4-loc.on { background: #DFEDE3; border-color: #7FB293; box-shadow: none; }
+.c4-loc .top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.c4-loc .bar { height: 4px; border-radius: 2px; background: #E4DAC4; margin-top: 4px; overflow: hidden; }
+.c4-loc .bar > i { display: block; height: 100%; background: var(--ok-ink, #2F6B4F); }
+.c4-phbox { margin-top: 6px; padding: 6px 8px; border: 1px solid var(--bad-ink, #A83F1C); border-radius: 6px; background: #FBE6DF; color: var(--bad-ink, #A83F1C); font-size: 12px; }
+.c4-tbl tr.c4-rv-bad td { background: #E6F0EC; }
+.c4-btn.dash:disabled { border-style: dashed; background: transparent; }
+.c4-rv-foot { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--c4-line); }
