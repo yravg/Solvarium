@@ -2,6 +2,7 @@
 // or the project palette (ext.F07.palette); the Gantt itself (views/GanttTab.jsx) does the drawing: split panes, bar encoding, links, assignment rows.
 import React from 'react';
 import { normalizeSettings, ZOOMS, PANELS, PANE_H } from '../../analysis/gantt/settings.js';
+import { withPanes, paneEdit } from '../../analysis/gantt/diagrams.js';
 import { PALETTE_KEYS, PALETTE_DEFAULT, paletteOf, dcmaCounts, beamOf, spiderPresetOf, spiderSourceOf, legendSchemeOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, CHART_PAPER, spiderKnown, canApplySpider, applySpider } from '../logic/ganttPanes.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/ugw.js';
@@ -60,8 +61,9 @@ function SpiderHex({ k, value, disabled, onCommit, t }) {
 export default function F07Window({ api }) {
   const t = api.t, app = api.app;
   const [project] = useAppRev(api);
-  const gs = normalizeSettings(app.state.gantt || {});
+  const isSp = !!(project && project.spiderSource), gs = withPanes(normalizeSettings(app.state.gantt || {}), isSp); // a Spider project shows its three diagrams by default
   const set = (k, v) => app.gtSet(k, v);
+  const editPanes = (action, arg) => { const e = paneEdit(normalizeSettings(app.state.gantt || {}), isSp, action, arg); if (e) { set('panels', e.panels); set('diagrams', e.diagrams); } };
   const pal = paletteOf(project && project.ext);
   const cpm = api.cpm();
   const sel = api.selection()[0] || null;
@@ -95,16 +97,8 @@ export default function F07Window({ api }) {
   const resetSpider = () => { if (!canEdit) return; const ext = { ...(api.ext('F07') || {}) }; delete ext.spiderPreset; api.setExt('F07', Object.keys(ext).length ? ext : null, t('ws.f07.spider_reset')); };
   // handlers read the settings fresh: two quick clicks must not both act on the render before them
   const cur = () => normalizeSettings(app.state.gantt || {});
-  const togglePane = (k) => {
-    const g = cur(), on = g.panels.includes(k);
-    if (!on && g.panels.length >= MAX_PANES) return;
-    set('panels', on ? g.panels.filter(x => x !== k) : [...g.panels, k]);
-  };
-  const movePane = (k, d) => {
-    const a = cur().panels.slice(), i = a.indexOf(k), j = i + d;
-    if (i < 0 || j < 0 || j >= a.length) return;
-    [a[i], a[j]] = [a[j], a[i]]; set('panels', a);
-  };
+  const togglePane = (k) => editPanes('toggle', k);
+  const movePane = (k, d) => editPanes('move', { key: k, d });
   const setH = (k, h) => set('panelHs', { ...cur().panelHs, [k]: h });
   const names = project ? project.activities.map(a => a.name) : [];
   const depth = project ? Math.max(0, ...project.activities.map(a => (a.wbs ? String(a.wbs).split(' / ').length : 0))) : 0;
