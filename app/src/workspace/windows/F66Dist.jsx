@@ -4,6 +4,7 @@ import React from 'react';
 import * as D from '../logic/distribution.js';
 import { summary } from '../logic/mcSetup.js';
 import { pct } from '../../analysis/risk/sample.js';
+import { wdAt } from '../../analysis/risk/sensitivity.js';
 import { rasterizeSvg } from '../logic/exportRaster.js';
 import { download } from '../../analysis/forensics/xlsx.js';
 import { Chip, Btn, Sec, Check } from './c10kit.jsx';
@@ -14,17 +15,17 @@ const dmy = (i) => i.slice(8, 10) + '/' + i.slice(5, 7) + '/' + i.slice(2, 4);
 
 export default function F66Dist({ api, res, initial, day0, onRerun, busy, label }) {
   const t = api.t;
-  const [q, setQ] = React.useState(initial && initial.dist === 'cost' ? 'cost' : 'finish');
+  const [q, setQ] = React.useState(initial && D.QUANTITIES.includes(initial.dist) ? initial.dist : 'finish');
   const [bins, setBins] = React.useState(24);
   const [cum, setCum] = React.useState(true);
   const [marks, setMarks] = React.useState(true);
   const [msg, setMsg] = React.useState('');
-  React.useEffect(() => { if (initial && initial.dist) setQ(initial.dist === 'cost' ? 'cost' : 'finish'); if (initial && initial.cum) setCum(true); }, [initial]);   // 'Cumulative probability of finish' turns the line on
+  React.useEffect(() => { if (initial && D.QUANTITIES.includes(initial.dist)) setQ(initial.dist); if (initial && initial.cum) setCum(true); }, [initial]);   // 'Cumulative probability of finish' turns the line on
   const quantities = D.QUANTITIES.map(v => ({ v, label: t('ws.imx.dq_' + v), off: !D.samples(res, v) }));
-  const vals = D.samples(res, q), d = React.useMemo(() => D.distribution(vals, { bins, whole: q === 'finish' }), [vals, bins, q]);
+  const vals = D.samples(res, q), d = React.useMemo(() => D.distribution(vals, { bins, whole: q !== 'cost' }), [vals, bins, q]);
   const fp = res && res.fingerprint ? res.fingerprint : '—';
-  if (!d) return <Sec title={t('ws.imx.dd_title')} testid="f66-dist"><div className="imx-fail" data-testid="f66-dist-none">{q === 'finish' ? t('ws.imx.dd_none_old', { fp }) : t('ws.imx.dd_none')}</div>{onRerun ? <Btn tip="ws.imx.tip_dd_rerun" onClick={onRerun} disabled={busy} testid="f66-dist-rerun">{t('ws.imx.dd_rerun', { n: (res && res.iterations ? res.iterations : 0).toLocaleString('en-US') })}</Btn> : null}</Sec>;
-  const plan = q === 'finish' ? summary(res, 0).det : null;
+  if (!d) return <Sec title={t('ws.imx.dd_title')} testid="f66-dist"><div className="imx-fail" data-testid="f66-dist-none">{q !== 'cost' ? t('ws.imx.dd_none_old', { fp }) : t('ws.imx.dd_none')}</div>{onRerun ? <Btn tip="ws.imx.tip_dd_rerun" onClick={onRerun} disabled={busy} testid="f66-dist-rerun">{t('ws.imx.dd_rerun', { n: (res && res.iterations ? res.iterations : 0).toLocaleString('en-US') })}</Btn> : null}</Sec>;
+  const plan = q === 'cost' ? null : summary(res, 0).det - (q === 'duration' ? wdAt(res, 0) : 0);
   const rows = D.percentileRows(d, plan);
   // finish dates of the same percentiles, read from the raw finish times of the run (grid days from the project start); the plan is the deterministic finish
   const raw = q === 'finish' && day0 != null && res.finish && res.finish[0] ? Array.from(res.finish[0]).sort((a, b) => a - b) : null;
@@ -64,7 +65,7 @@ export default function F66Dist({ api, res, initial, day0, onRerun, busy, label 
       </div>
       <div className="c10-tbl-wrap">
         <table className="c4-tbl" data-testid="f66-dist-table">
-          <thead><tr><th scope="col">{t('ws.imx.dd_pct')}</th><th scope="col">{t(q === 'cost' ? 'ws.imx.dq_cost' : 'ws.imx.dd_finish_col')}</th><th scope="col" className="n">{t('ws.imx.dd_vs')}{planIso ? ' ' + dmy(planIso) : ''}</th></tr></thead>
+          <thead><tr><th scope="col">{t('ws.imx.dd_pct')}</th><th scope="col">{t(q === 'cost' ? 'ws.imx.dq_cost' : q === 'duration' ? 'ws.imx.dq_duration' : 'ws.imx.dd_finish_col')}</th><th scope="col" className="n">{t('ws.imx.dd_vs')}{planIso ? ' ' + dmy(planIso) : ''}</th></tr></thead>
           <tbody>{rows.map(r => <tr key={r.p} data-testid={'f66-dist-p' + r.p}><td>P{r.p}</td><td className="imx-mono">{raw ? dmy(dateOf(r.p)) + ' · ' + fv(r.value) : fv(r.value)}</td><td className="n imx-mono">{raw ? (() => { const n = dd(dateOf(r.p), planIso); return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n) + ' ' + t('ws.imx.dd_d'); })() : sgn(r.delta)}</td></tr>)}</tbody>
         </table>
       </div>
