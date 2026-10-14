@@ -4,13 +4,14 @@
 //  - push() after a back() drops the forward entries like a browser.
 //  - a small change of the view (kind 'view': a scroll, a zoom tick, an expand) within `gap` ms of the previous step folds into it, so one Back
 //    undoes the gesture, not every pixel of it.
+//  - an entry flagged `pass` (a tab the ribbon group click landed on, entry.pass) is replaced by the next tab step within PASS_MS: one Back skips it.
 //  - back() / forward() / go() return the entry to restore and remember it as "expected"; for `settle` ms after a restore the watcher that sees the
 //    view settle (scroll applied, Gantt mounted) is not recorded as a new step, unless the user has already moved somewhere else. hold() extends it.
 // Pure; QuickCore feeds it from app.state and applies the entry (viewNav.js).
 import { sameSnap } from './viewSnap.js';
 import { bestEffort } from '../../util/safe.js';
 
-export const GAP_MS = 600, SETTLE_MS = 900;
+export const GAP_MS = 600, SETTLE_MS = 900, PASS_MS = 8000;
 const js = JSON.stringify;
 // the place of an entry: with a snapshot its tab, selection and open version; without one its tab / id / ver
 const sameKey = (a, b) => (a.snap && b.snap ? a.snap.tab === b.snap.tab && js(a.snap.selection) === js(b.snap.selection) && js(a.snap.ver) === js(b.snap.ver)
@@ -30,6 +31,13 @@ export function createHistory(max = 40, { gap = GAP_MS, settle = SETTLE_MS } = {
       if (cur && quiet > now && sameKey(cur, e)) return false; // the view settling after a restore
       if (expected) { const hit = same(expected, e); expected = null; if (hit) return false; }
       if (same(cur, e)) { if (e.label && e.label !== cur.label) { list[at] = { ...cur, label: e.label }; bump(); } return false; }
+      if (cur && cur.pass && e.kind === 'tab' && now - cur.at < PASS_MS) { // the screen a ribbon group click passed through is no step: the view it led to replaces it
+        const prev = list[at - 1];
+        if (prev && same(prev, e)) list = list.slice(0, at); else list = [...list.slice(0, at), { at: now, last: now, ...e }];
+        at = list.length - 1;
+        bump();
+        return true;
+      }
       if (cur && cur.snap && e.snap && e.kind === 'view' && now - (cur.last || cur.at) < gap) { list[at] = { ...cur, snap: e.snap, last: now }; bump(); return false; } // one gesture, one step
       list = [...list.slice(0, at + 1), { at: now, last: now, ...e }].slice(-cap);
       at = list.length - 1;

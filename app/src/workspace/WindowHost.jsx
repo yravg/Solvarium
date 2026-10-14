@@ -183,7 +183,10 @@ export default function WindowHost({ app, v, children }) {
       if (a === 'esc') {
         if (dragRef.current) { e.preventDefault(); endDrag(); return; }
         if (st.menu || st.exportOpen || st.twOpen) { app.setState({ menu: null, exportOpen: false, twOpen: false }); return; } // Esc closes every popover
-        if (!g || (g.mode !== 'float' && !g.max)) return;
+        if (SH.escOwned(el)) return; // a text field, menu or modal keeps its own Esc
+        const top = SH.topFloatKey(cur);
+        if (top) { e.preventDefault(); app.wsClose(top); return; } // the topmost floating window, wherever the focus is
+        if (!g || !g.max) return;
         if (!inFrame && !idle) return;
         e.preventDefault(); app.wsClose(g.active); return;
       }
