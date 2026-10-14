@@ -402,7 +402,7 @@ export default function F01Window({ api, props, close }) {
           </div>
           {ro ? <div className="c01-muted" data-testid="f01-res-ro">{T('res_ro')}</div> : !pickOk ? <div className="c01-muted" data-testid="f01-res-why">{T('res_pick_why')}</div> : noVolDur ? <div className="c01-muted" data-testid="f01-prod-why">{T('res_prod_why')}</div> : null}
           <div style={{ overflowX: 'auto' }}>
-            <table className="c01-tbl" data-testid="f01-res"><thead><tr><th>{T('resource')}</th><th className="num">{T('res_number')}</th><th className="num">{T('res_numbermin')}</th><th className="num">{T('res_prod')}</th><th className="num">{T('res_load')}</th><th className="num">{T('res_loadmin')}</th><th>{T('res_variable')} / {T('res_effect')} <span className="c01-chip ok">{api.t('ws.props.tag_new')}</span></th><th>{T('res_team')}</th><th>{T('res_typekey')}</th></tr></thead>
+            <table className="c01-tbl vl" data-testid="f01-res"><thead><tr><th>{T('resource')}</th><th className="num">{T('res_number')}</th><th className="num">{T('res_numbermin')}</th><th className="num">{T('res_prod')}</th><th className="num">{T('res_load')}</th><th className="num">{T('res_loadmin')}</th><th>{T('res_variable')}</th><th>{T('res_effect')} <span className="c01-new">{api.t('ws.props.tag_new')}</span></th><th>{T('res_team')}</th><th>{T('res_typekey')}</th></tr></thead>
               <tbody>{assigned.map(r => {
                 const row = cur.asg[r.id] || ASG0, sug = RM.suggestTypeKey(project, id, r.id), crewed = !base.asg[r.id] && (+base.req[r.id] || 0) > 0;
                 return (<tr key={r.id} data-testid={'f01-asgrow-' + r.id} className={selRes === r.id ? 'c01-sel-row' : undefined}><td><label className="c01-row" style={{ flexWrap: 'nowrap', gap: 6 }}><input type="radio" name="f01-ressel" checked={selRes === r.id} disabled={ro} data-testid={'f01-ressel-' + r.id} aria-label={T('res_pick', { id: r.id })} onChange={() => setSelRes(r.id)} /><span>{r.name} <span className="c01-mono c01-muted">{r.id}</span></span></label>{crewed ? <span className="c01-muted"> · {T('res_crew_from')}</span> : null}</td>
@@ -411,13 +411,14 @@ export default function F01Window({ api, props, close }) {
                   <td className="num">{cell(r.id, 'prod')}</td>
                   <td className="num">{cell(r.id, 'load')}</td>
                   <td className="num">{cell(r.id, 'loadMin')}</td>
-                  <td><span className="c01-row" style={{ flexWrap: 'nowrap', gap: 6 }}><input type="checkbox" data-testid={'f01-asg-variable-' + r.id} checked={!!row.variable} disabled={ro} aria-label={T('res_variable') + ' ' + r.id} onChange={e => setAsg(r.id, { variable: e.target.checked })} />{(() => { const st = (vlOf(r.id) || { state: 'fixed' }).state, chip = <span className={'c01-chip' + (st === 'applied' ? ' ok' : st === 'stored' ? ' warn' : '')} data-testid={'f01-eff-' + r.id} title={st === 'stored' ? T('engine_off') : undefined}>{T('eff_' + st)}</span>; return st === 'stored' ? <span data-testid={'f01-asg-varoff-' + r.id}>{chip}</span> : chip; })()}</span></td>
+                  <td><input type="checkbox" data-testid={'f01-asg-variable-' + r.id} checked={!!row.variable} disabled={ro} aria-label={T('res_variable') + ' ' + r.id} onChange={e => setAsg(r.id, { variable: e.target.checked })} /></td>
+                  <td>{(() => { const st = (vlOf(r.id) || { state: 'fixed' }).state, chip = <span className={'c01-chip sym' + (st === 'applied' ? ' ok' : st === 'stored' ? ' warn' : ' dash')} data-testid={'f01-eff-' + r.id} title={st === 'stored' ? T('engine_off') : undefined}>{T('eff_' + st)}</span>; return st === 'stored' ? <span data-testid={'f01-asg-varoff-' + r.id}>{chip}</span> : chip; })()}</td>
                   <td>{cell(r.id, 'team', { w: 56 })}</td>
                   <td>{cell(r.id, 'typeKey', { w: 90 })}{!row.typeKey && sug ? <button type="button" className="btn sm ghost" disabled={ro} data-testid={'f01-asg-suggest-' + r.id} onClick={() => setAsg(r.id, { typeKey: sug })}>{T('res_suggest', { key: sug })}</button> : null}</td>
                 </tr>);
-              })}{assigned.length ? null : <tr><td colSpan={9} className="c01-muted">{T('res_none')}</td></tr>}</tbody></table>
+              })}{assigned.length ? null : <tr><td colSpan={10} className="c01-muted">{T('res_none')}</td></tr>}</tbody></table>
           </div>
-          {vl.stored ? <div className="c01-msg" data-testid="f01-var-warn">{T('res_var_warn')}</div> : null}
+          {vl.stored ? <div className="c01-banner" role="status" data-testid="f01-var-warn">{T('res_var_warn')}</div> : null}
           {assigned.some(r => { const x = cur.asg[r.id] || ASG0; return !x.variable && (String(x.numberMin).trim() || String(x.loadMin).trim()); }) ? <div className="c01-muted" data-testid="f01-min-hint">{T('min_hint')}</div> : null}
           {vl.rows.filter(x => x.range).map(x => (
             <div key={x.rid} className="c01-rng" data-testid={'f01-range-' + x.rid}>
@@ -429,7 +430,7 @@ export default function F01Window({ api, props, close }) {
                 </tbody></table>
               <div className="c01-muted">{T(vlMode === 'off' ? 'range_note' : 'range_note_' + vlMode)}</div>
             </div>))}
-          {assigned.map(r => fieldErr('asg.' + r.id) ? <div key={r.id} className="c01-msg" role="alert" data-testid={'f01-asg-err-' + r.id}>{fieldErr('asg.' + r.id)}</div> : null)}
+          {assigned.map(r => fieldErr('asg.' + r.id) ? <div key={r.id} className="c01-msg err" role="alert" data-testid={'f01-asg-err-' + r.id}>{fieldErr('asg.' + r.id)}</div> : null)}
           {fieldErr('req') ? <div className="c01-msg">{fieldErr('req')}</div> : null}
           {calcMsg ? <div className="c01-muted" data-testid="f01-calc-msg" style={{ marginTop: 6 }}>{calcMsg}</div> : null}
           <div className="c01-muted" style={{ marginTop: 6 }}><span className="c01-new">{T('new_chip')}</span> {T('res_new_note')}</div>

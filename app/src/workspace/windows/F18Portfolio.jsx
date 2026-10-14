@@ -6,7 +6,7 @@ import { readMember, setPriority } from '../logic/portfolio.js';
 import { portfolioPage } from '../logic/portfolioPage.js';
 import { baselineOf, compareBaseline, updateBaselineOn, BASE_KEY } from '../logic/calcBaseline.js';
 import { planOnScreen } from '../logic/calcCommands.js';
-import { Btn, Check, Radio, Sec } from './c04kit.jsx';
+import { Btn, Check, Chip, Radio, Sec } from './c04kit.jsx';
 
 const BASE_ROWS = 10; // ponytail: the ten biggest moves (rows come sorted); the summary line counts them all
 const signed = (n) => (n > 0 ? '+' : '') + n + ' d';
@@ -23,17 +23,17 @@ export default function F18Portfolio({ api }) {
   return (
     <>
       <Sec title={t('ws.rcs.pf_hd')} testid="f18-pf">
-        <Radio value={v.scope} onChange={(x) => prog && save({ ...prog, sharedLevelling: x === 'members' })} testid="f18-pf-scope"
-          options={[{ v: 'own', label: t('ws.rcs.pf_own'), no: locked || !prog }, { v: 'members', label: t('ws.rcs.pf_together'), no: locked || !canTogether, title: canTogether ? '' : t('ws.rcs.pf_not_in') }]} />
+        <Radio value={v.scope} onChange={(x) => prog && save({ ...prog, sharedLevelling: x === 'members' })} testid="f18-pf-scope" stack
+          options={[{ v: 'own', label: t('ws.rcs.pf_own'), no: locked || !prog }, { v: 'members', label: <>{t('ws.rcs.pf_together')} <Chip kind="good">{t('ws.props.tag_new')}</Chip></>, no: locked || !canTogether, title: canTogether ? '' : t('ws.rcs.pf_not_in') }]} />
         {!v.inPortfolio ? <div className="c4-note" role="status" data-testid="f18-pf-notin">{t('ws.rcs.pf_not_in')} {!prog ? t('ws.rcs.pf_no_prog') : null}
           <Btn kind="link" onClick={() => api.open('F23', { page: 'portfolio' })} data-testid="f18-pf-f23">{t('ws.rcs.pf_open_f23')}</Btn>
           <Btn kind="link" onClick={() => api.open('F75')} data-testid="f18-pf-f75">{t('ws.rcs.pf_open_f75')}</Btn></div> : null}
         {locked ? <div className="c4-note" role="status" data-testid="f18-pf-locked">{t('ws.rcs.pf_locked')}</div> : null}
         {together && prog ? (<>
           <div style={{ marginLeft: 22 }}>
-            <Radio value={v.mode} onChange={(x) => save({ ...prog, levelMode: x === 'activity' ? 'activity' : undefined })} testid="f18-pf-mode"
+            <Radio value={v.mode} onChange={(x) => save({ ...prog, levelMode: x === 'activity' ? 'activity' : undefined })} testid="f18-pf-mode" stack
               options={[{ v: 'member', label: t('ws.rcs.pf_whole'), no: locked }, { v: 'activity', label: t('ws.rcs.pf_activity'), no: locked }]} />
-            <table className="c4-tbl" data-testid="f18-pf-table"><thead><tr><th>{t('ws.rcs.pf_in')}</th><th>{t('ws.rcs.pf_project')}</th><th>{t('ws.rcs.pf_prio')}</th><th>{t('ws.rcs.pf_offset')}</th><th>{t('ws.rcs.pf_pools')}</th></tr></thead>
+            <table className="c4-tbl plain" data-testid="f18-pf-table"><thead><tr><th>{t('ws.rcs.pf_in')}</th><th>{t('ws.rcs.pf_project')}</th><th>{t('ws.rcs.pf_prio')}</th><th>{t('ws.rcs.pf_offset')}</th><th>{t('ws.rcs.pf_pools')}</th></tr></thead>
               <tbody>{v.rows.map(r => (
                 <tr key={r.id} data-testid={'f18-pf-row-' + r.id}>
                   <td><input type="checkbox" checked disabled title={t('ws.rcs.pf_in_why')} aria-label={t('ws.rcs.pf_in') + ' ' + r.name} data-testid={'f18-pf-in-' + r.id} /></td>
@@ -48,18 +48,18 @@ export default function F18Portfolio({ api }) {
             <div className="c4-note" data-testid="f18-pf-same">{t('ws.rcs.pf_same')}</div>
           </div>
           {v.single ? <div className="c4-note" role="status" data-testid="f18-pf-one">{t('ws.rcs.pf_one')}</div> : null}
-          {v.ties.map(x => <div key={x.priority} className="c4-note c4-bad" role="alert" data-testid={'f18-pf-tie-' + x.priority}>{t('ws.rcs.pf_tie', { names: x.names.join(' / '), n: x.priority })}</div>)}
+          {v.ties.map(x => <div key={x.priority} className="c4-errstrip" role="alert" data-testid={'f18-pf-tie-' + x.priority}>{t('ws.rcs.pf_tie', { names: x.names.join(' / '), n: x.priority })}</div>)}
           {v.over ? <div className="c4-note c4-bad" role="alert" data-testid="f18-pf-over">{t('ws.rcs.pf_over', { n: v.over })}</div> : null}
           {v.activityError ? <div className="c4-note c4-bad" role="alert" data-testid="f18-pf-acterr">{t('ws.rcs.pf_act_err', { e: v.activityError })}</div> : null}
         </>) : null}
       </Sec>
       <Sec title={t('ws.rcs.pf_base_hd')} testid="f18-pf-base">
-        <Check off={locked} checked={updateBaselineOn(app.project)} onChange={(x) => api.setExt('F19', { ...(api.ext('F19') || {}), updateBaseline: x }, t('ws.rcs.pf_base'))} label={t('ws.rcs.pf_base')} sub={t('ws.rcs.pf_base_sub')} testid="f18-pf-base-opt" />
+        <Check off={locked} checked={updateBaselineOn(app.project)} onChange={(x) => api.setExt('F19', { ...(api.ext('F19') || {}), updateBaseline: x }, t('ws.rcs.pf_base'))} label={<>{t('ws.rcs.pf_base')} <Chip kind="good">{t('ws.props.tag_new')}</Chip></>} sub={t('ws.rcs.pf_base_sub')} testid="f18-pf-base-opt" />
         {base ? (<>
           <div className="c4-note" role="status" data-testid="f18-pf-base-from">{t('ws.rcs.pf_base_from', { cmd: base.cmd.toUpperCase(), at: base.at.slice(0, 16).replace('T', ' '), finish: base.makespan })}</div>
           {cmp.moved || cmp.finishDelta ? (<>
             <div className="c4-note" data-testid="f18-pf-base-summary">{t('ws.rcs.pf_base_summary', { moved: cmp.moved, added: cmp.added, removed: cmp.removed })} {t('ws.rcs.pf_base_finish', { n: (cmp.finishDelta > 0 ? '+' : '') + cmp.finishDelta })}</div>
-            <table className="c4-tbl" data-testid="f18-pf-base-table"><caption className="c4-muted">{t('ws.rcs.pf_base_cmp_hd')}</caption><thead><tr><th>{t('ws.rcs.pf_base_col_act')}</th><th>{t('ws.rcs.pf_base_col_ds')}</th><th>{t('ws.rcs.pf_base_col_df')}</th></tr></thead>
+            <table className="c4-tbl plain" data-testid="f18-pf-base-table"><caption className="c4-muted">{t('ws.rcs.pf_base_cmp_hd')}</caption><thead><tr><th>{t('ws.rcs.pf_base_col_act')}</th><th>{t('ws.rcs.pf_base_col_ds')}</th><th>{t('ws.rcs.pf_base_col_df')}</th></tr></thead>
               <tbody>{cmp.rows.slice(0, BASE_ROWS).map(r => (
                 <tr key={r.id} data-testid={'f18-pf-base-row-' + r.id}><td>{r.name}</td><td className="c4-mono">{signed(r.dStart)}</td><td className="c4-mono">{signed(r.dFinish)}</td></tr>))}</tbody></table>
           </>) : <div className="c4-note" role="status" data-testid="f18-pf-base-nomove">{t('ws.rcs.pf_base_nomove')}</div>}

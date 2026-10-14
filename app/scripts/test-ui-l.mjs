@@ -149,9 +149,20 @@ await t('L-12 calc state: last run mode and touched count, last full run, indica
   eq(indicatorModel(st.get(), { autoRecalc: true, incremental: true, now: 3500 }).incrActive, true, 'active with auto-recalc on');
   eq(indicatorModel(st.get(), { autoRecalc: true, incremental: false, now: 3500 }).incrActive, false, 'off when the option is off');
 });
+await t('L-12 calc state: an aborted run shows aborted, keeps the last good stamp, clears on the next run or edit', () => {
+  const st = createCalcState({ now: () => 7 });
+  st.calculated({ kind: 'cpm', ms: 9, n: 11 });
+  st.fail({ kind: 'cpm' });
+  const m = indicatorModel(st.get(), { autoRecalc: true });
+  eq([m.kind, m.failed.kind, m.last.ms], ['aborted', 'cpm', 9], 'aborted, the last good stamp stays');
+  st.calculated({ kind: 'cpm', ms: 5, n: 11 });
+  eq(indicatorModel(st.get(), { autoRecalc: true }).kind, 'idle', 'the next finished run clears it');
+  st.fail({ kind: 'level' }); st.edited({ autoRecalc: false });
+  eq(indicatorModel(st.get(), { autoRecalc: false }).kind, 'edited', 'an edit clears it');
+});
 await t('L-12 i18n', () => {
   i18n(['ws.props.p_calc', 'ws.props.incr_sub', 'ws.props.calc_hd', 'ws.props.calc_auto_sub', 'ws.props.incr', 'ws.props.incr_viewer', 'ws.props.tag_new'], 'L-12 F23');
-  const k = ['ws.sb.incr', 'ws.sb.incr_title', 'ws.sb.incr_inactive', 'ws.sb.calc_cpm_incr', 'ws.sb.incr_hd', 'ws.sb.incr_auto', 'ws.sb.incr_auto_sub', 'ws.sb.incr_label', 'ws.sb.incr_sub', 'ws.sb.incr_last', 'ws.sb.incr_time', 'ws.sb.incr_lastfull', 'ws.sb.incr_full_btn', 'ws.sb.incr_mode_incr', 'ws.sb.incr_mode_full', 'ws.sb.incr_fell_back', 'ws.sb.incr_touched', 'ws.sb.incr_viewer'];
+  const k = ['ws.sb.incr', 'ws.sb.incr_title', 'ws.sb.incr_inactive', 'ws.sb.calc_cpm_incr', 'ws.sb.calc_aborted', 'ws.sb.calc_aborted_title', 'ws.sb.incr_hd', 'ws.sb.incr_auto', 'ws.sb.incr_auto_sub', 'ws.sb.incr_label', 'ws.sb.incr_sub', 'ws.sb.incr_last', 'ws.sb.incr_time', 'ws.sb.incr_lastfull', 'ws.sb.incr_full_btn', 'ws.sb.incr_mode_incr', 'ws.sb.incr_mode_full', 'ws.sb.incr_fell_back', 'ws.sb.incr_touched', 'ws.sb.incr_viewer'];
   eq(k.filter(x => !sb.en[x] || !sb.id[x]), [], 'L-12 status bar: keys in en and id');
   eq(k.filter(x => sb.en[x] && sb.id[x] && ph(sb.en[x]) !== ph(sb.id[x])), [], 'L-12 status bar: placeholders match');
 });
