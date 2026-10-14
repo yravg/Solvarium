@@ -398,7 +398,9 @@
     "test:varload-toggle": "node scripts/test-varload-toggle.mjs",
     "test:varload-spider": "node scripts/test-varload-spider.mjs",
     "test:production-toggle": "node scripts/test-production-toggle.mjs",
-    "test:varload-ui": "node scripts/test-varload-ui.mjs"
+    "test:varload-ui": "node scripts/test-varload-ui.mjs",
+    "test:transport-client": "node --no-warnings scripts/test-transport-client.mjs",
+    "test:xfer-ui": "node --no-warnings scripts/test-xfer-ui.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",

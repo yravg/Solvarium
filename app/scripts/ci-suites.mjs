@@ -22,6 +22,7 @@ export const FAST = [
   'test:fin-lev',
   'test:fin-fin',
   'test:ifc3d',
+  'test:transport-client',
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
@@ -58,4 +59,5 @@ export const NOT_IN_CI = {
   'test:scenarios-all-files': 'the real-file what-if gate (P1 / P2 XER, Spider JSON, PSPLIB); reads the owner\'s OneDrive files, minutes per file',
   'test:fin-fin-ui': UI,
   'test:a11y-audit-ui': UI + '; axe-like rules + keyboard walk over all 102 windows on synthetic data',
+  'test:xfer-ui': UI + '; I-05 / E-06 upload through the server (fake FTP and ssh2, organisation API stubbed with page.route); needs SCHEDMATE_TARGETS_FILE on the dev server',
 };
