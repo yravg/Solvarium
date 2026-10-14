@@ -3,7 +3,7 @@
 // of the open project it has by ID, so a wrong project is seen before the run.
 import React from 'react';
 import { versionsOfCode, findCutoff, matchStats, readPrevFile, prevFileProject } from '../logic/prevVersion.js';
-import { Chip } from './c04kit.jsx';
+import { Chip, Bar } from './c04kit.jsx';
 
 /** the store rows (null while read) and the chosen version's order read: { id, ok, ver, verNo, code, n, matched, missing } (null when none is chosen) */
 export function usePrevInfo(api, d) {
@@ -48,36 +48,39 @@ export default function F18Prev({ api, d, set, hasScreen, rows, info }) {
     set({ previousFile: r.ok ? f.name : '' });
   };
   const loaded = isFile && d.previousFile && prevFileProject(d.previousFile);
+  const stateText = isFile ? (fileErr ? <span className="c4-bad" role="alert" data-testid="f18-prev-file-err">{fileErr}</span> : d.previousFile && !loaded ? <span className="c4-bad" role="alert" data-testid="f18-prev-file-again">{t('ws.rcs.pv_file_again', { name: d.previousFile })}</span> : t('ws.rcs.pv_file_note'))
+    : loading ? t('ws.rcs.pv_loading', { code }) : bad ? null
+      : vc.found && !vc.versions.length ? t('ws.rcs.pv_no_versions', { code: vc.row.code }) : vc.found ? t('ws.rcs.pv_count', { n: vc.versions.length }) : null;
   return (
     <div style={{ marginTop: 8 }} data-testid="f18-prev">
       <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
         {isFile ? null : (
-          <label className="c4-field">{t('ws.rcs.pv_code')} {norm(code) !== norm(openCode) ? <Chip kind="warn" testid="f18-prev-changed">{t('ws.rcs.pv_changed')}</Chip> : null}
-            <input value={code} list="f18-prev-codes" onChange={(e) => pick(e.target.value)} aria-invalid={bad || undefined} aria-describedby="f18-prev-hint" data-testid="f18-prev-code" />
-            <datalist id="f18-prev-codes">{known.map(r => <option key={r.id} value={r.code} />)}</datalist></label>
+          <label className="c4-field"><span>{t('ws.rcs.pv_code')} {norm(code) !== norm(openCode) ? <Chip kind="warn" testid="f18-prev-changed">{t('ws.rcs.pv_changed')}</Chip> : null}</span>
+            <input value={code} list="f18-prev-codes" onChange={(e) => pick(e.target.value)} className={bad ? 'bad' : undefined} aria-invalid={bad || undefined} aria-describedby="f18-prev-code-hint" data-testid="f18-prev-code" />
+            <datalist id="f18-prev-codes">{known.map(r => <option key={r.id} value={r.code} />)}</datalist>
+            {bad ? <span className="c4-note c4-bad c4-err" id="f18-prev-code-hint" role="alert" data-testid="f18-prev-notfound">{t('ws.rcs.pv_not_found', { code: code.trim() })}</span>
+              : <span className="c4-note" id="f18-prev-code-hint">{t('ws.rcs.pv_code_hint')}</span>}</label>
         )}
-        <label className="c4-field">{t('ws.rcs.pv_storage')} {isFile ? <Chip kind="warn" testid="f18-prev-storage-changed">{t('ws.rcs.pv_changed')}</Chip> : null}
-          <select value={isFile ? 'file' : 'project'} onChange={(e) => set({ previousFile: e.target.value === 'file' ? '' : null })} data-testid="f18-prev-storage"><option value="project">{t('ws.rcs.pv_project')}</option><option value="file">{t('ws.rcs.pv_file')}</option></select></label>
+        <label className="c4-field"><span>{t('ws.rcs.pv_storage')} {isFile ? <Chip kind="warn" testid="f18-prev-storage-changed">{t('ws.rcs.pv_changed')}</Chip> : null}</span>
+          <select value={isFile ? 'file' : 'project'} onChange={(e) => set({ previousFile: e.target.value === 'file' ? '' : null })} data-testid="f18-prev-storage"><option value="project">{t('ws.rcs.pv_project_db')}</option><option value="file">{t('ws.rcs.pv_file')}</option></select></label>
         {isFile ? (
           <div className="c4-field" data-testid="f18-prev-file">{t('ws.rcs.pv_file')}
             <span className="c4-row" style={{ gap: 8 }}>
               <span data-testid="f18-prev-file-name">{d.previousFile || t('ws.rcs.pv_file_none')}</span>
               <label className="c4-btn" style={{ cursor: 'pointer' }}>{t('ws.rcs.pv_browse')}
                 <input type="file" accept=".sprj,.json" onChange={browse} style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }} data-testid="f18-prev-file-input" /></label>
-            </span></div>
+            </span>
+            <span className="c4-note" role="status" data-testid="f18-prev-state">{stateText}</span></div>
         ) : (
           <label className="c4-field">{t('ws.rcs.pv_version')}
             <select value={d.previousVersion || ''} disabled={loading || !vc.versions.length && !d.previousVersion && !hasScreen} onChange={(e) => set({ previousVersion: e.target.value ? +e.target.value : null })} data-testid="f18-prev-version">
               <option value="">{hasScreen ? t('ws.rcs.pv_screen') : t('ws.rcs.pv_none')}</option>
               {vc.versions.map(c => <option key={c.id} value={c.id}>{c.label} · {c.cutoff_date}</option>)}
               {d.previousVersion && !chosen && !loading ? <option value={d.previousVersion}>{t('ws.rcs.pv_gone')}</option> : null}
-            </select></label>
+            </select>
+            {loading ? <Bar pct={0} /> : null}
+            <span className="c4-note" role="status" data-testid="f18-prev-state">{stateText}</span></label>
         )}
-      </div>
-      <div className="c4-note" id="f18-prev-hint" role="status" data-testid="f18-prev-state">
-        {isFile ? (fileErr ? <span className="c4-bad" role="alert" data-testid="f18-prev-file-err">{fileErr}</span> : d.previousFile && !loaded ? <span className="c4-bad" role="alert" data-testid="f18-prev-file-again">{t('ws.rcs.pv_file_again', { name: d.previousFile })}</span> : t('ws.rcs.pv_file_note'))
-          : loading ? t('ws.rcs.pv_loading', { code }) : bad ? <span className="c4-bad" role="alert" data-testid="f18-prev-notfound">{t('ws.rcs.pv_not_found', { code: code.trim() })}</span>
-            : vc.found && !vc.versions.length ? t('ws.rcs.pv_no_versions', { code: vc.row.code }) : vc.found ? t('ws.rcs.pv_count', { n: vc.versions.length }) : t('ws.rcs.pv_code_hint')}
       </div>
       {info && info.ok ? (
         <div className="c4-row" style={{ gap: 8 }} data-testid="f18-prev-read">
