@@ -2,8 +2,8 @@
 // the House A s1 walk (synthetic stand-in), the FinMat import report and the six personas that choose the default tab and panels.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { STAGES, blankTutorial, advance, skipTutorial, replayTutorial, tutorialFinished, tutorialResult, assertTutorial, fmtDate, fmtMoney, WORKFLOWS, casaWalk, cents, CF_PEAKS, MP_PARTS, finMatCheck, PERSONAS, personaById, roleFor } from '../logic/tutorials.js';
-import { SAMPLES } from '../logic/sampleSets.js';
+import { STAGES, blankTutorial, advance, skipTutorial, replayTutorial, tutorialFinished, tutorialResult, assertTutorial, fmtDate, fmtMoney, WORKFLOWS, filterWorkflows, casaWalk, cents, CF_PEAKS, MP_PARTS, finMatCheck, PERSONAS, personaById, roleFor } from '../logic/tutorials.js';
+import { SAMPLES, NEW_SAMPLES, fileRange } from '../logic/sampleSets.js';
 import { download } from './c07kit.jsx';
 import { Chip, Btn, Sec, Kpi, Tabs, readFile, winTip, onCtx, tipProps } from './c10kit.jsx';
 
@@ -16,6 +16,7 @@ export default function F42Window({ api }) {
   const [tut, setTutState] = React.useState(() => ({ ...blankTutorial(), ...prefs.get('tut', {}) }));
   const [persona, setPersona] = React.useState(() => prefs.get('persona', 'pm'));
   const [open, setOpen] = React.useState(null), [mp, setMp] = React.useState(null);
+  const [q, setQ] = React.useState(''), [dl, setDl] = React.useState(null);   // gallery filter; dl = { id, n } while a sample builds, { id, err: file name } after a failure
   const setTut = (s) => { setTutState(s); prefs.set('tut', s); };
   const proj = api.project(), E = api.engine();
   const res = React.useMemo(() => (E && proj ? tutorialResult(E, proj) : null), [E, proj]);
@@ -80,24 +81,46 @@ export default function F42Window({ api }) {
     </div>
   );
 
-  const fileLabel = (k) => { const n = SAMPLES[k].files().map(f => f.name); return n[0] + (n.length > 1 ? ' +' + (n.length - 1) : ''); };
-  const Gallery = () => (
+  const files = (k) => { try { return SAMPLES[k].files(); } catch { return []; } };   // a build that throws shows no file list; Download then reports the error in the card
+  const fileLabel = (k) => fileRange(files(k).map(f => f.name));
+  // build and download every file of a workflow's sample; the failing file is named in the card (nothing is downloaded when the build throws: files() runs before the first download)
+  const getSample = (w) => {
+    setDl({ id: w.id, n: files(w.sample).length || 1 });
+    setTimeout(() => {
+      let file = fileLabel(w.sample) || 'sample-' + w.sample;
+      try { SAMPLES[w.sample].files().forEach(f => { file = f.name; download(api, f.name, f.text != null ? f.text : f.bytes, f.mime); }); setDl(null); } catch { setDl({ id: w.id, err: file }); }
+    }, 0);
+  };
+  const Gallery = () => {
+    const title = (w) => t('ws.f42.wf_' + w.id), shown = filterWorkflows(WORKFLOWS, q, title);
+    return (
     <Sec title={t('ws.f42.gallery')} right={<span className="c4-muted">{t('ws.f42.gallery_sub')}</span>} testid="f42-gallery">
       <div className="c10-info" role="note" data-testid="f42-sample-hint"><Chip kind="info">i {t('ws.f42.sample_syn')}</Chip> {t('ws.f42.sample_hint')}</div>
-      <div className="c10-two">{WORKFLOWS.map(w => (
-        <div key={w.id} className="c10-card" data-testid={'f42-wf-' + w.id}>
-          <h5>{t('ws.f42.wf_' + w.id)} <span className="c4-muted">({w.prd})</span> <Chip kind={w.fixture || w.sample ? 'good' : 'warn'}>{w.fixture ? t('ws.f42.available') : w.sample ? '✓ ' + t('ws.f42.sample_chip') : t('ws.f42.fixture_needed')}</Chip>{w.partial && <> <Chip kind="bad" testid={'f42-partial-' + w.id}>{t('ws.f42.partial')}</Chip></>}</h5>
+      <div className="c10-filters" style={{ marginBottom: 10 }}>
+        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('ws.f42.filter_ph')} aria-label={t('ws.f42.filter_ph')} data-testid="f42-filter" />
+        <Chip kind="na" testid="f42-count">{q.trim() ? t('ws.f42.filter_n', { n: shown.length, m: WORKFLOWS.length }) : t('ws.f42.filter_all', { n: WORKFLOWS.length })}</Chip>
+      </div>
+      {!shown.length && <div className="c10-info" role="status" data-testid="f42-empty"><Chip kind="na">– {t('ws.f42.empty')}</Chip> {t('ws.f42.filter_empty', { q: q.trim(), n: WORKFLOWS.length })} <Btn onClick={() => setQ('')} tip="ws.f42.tip_filter_clear" testid="f42-filter-clear">{t('ws.f42.filter_clear')}</Btn></div>}
+      <div className="c10-two">{shown.map(w => {
+        const mine = dl && dl.id === w.id ? dl : null, isNew = NEW_SAMPLES.includes(w.sample);
+        return (
+        <div key={w.id} className={'c10-card' + (isNew ? ' c10-new' : '')} data-testid={'f42-wf-' + w.id}>
+          <h5>{t('ws.f42.wf_' + w.id)} <span className="c4-muted">({w.prd})</span> <Chip kind={w.fixture || w.sample ? 'good' : 'warn'}>{w.fixture ? t('ws.f42.available') : w.sample ? '✓ ' + t('ws.f42.sample_chip') : t('ws.f42.fixture_needed')}</Chip>{isNew && <> <Chip kind="dash" testid={'f42-new-' + w.id}>{t('ws.f42.chip_new')}</Chip></>}{w.partial && <> <Chip kind="bad" testid={'f42-partial-' + w.id}>{t('ws.f42.partial')}</Chip></>}</h5>
           {w.steps.map(s => <div key={s.key} style={{ fontSize: 12 }}>{s.hot ? <span className="c10-kbd">{s.hot}</span> : null} {t('ws.f42.ws_' + s.key)} <span className="c4-muted">→ {s.win ? s.win : SCR[s.tab]}</span></div>)}
           {w.partial && <div className="c10-note" data-testid={'f42-missing-' + w.id}>{t('ws.f42.missing', { s: t('ws.f42.missing_' + w.partial) })}</div>}
           <div className="c4-muted" style={{ fontSize: 11, marginTop: 4 }}>{t('ws.f42.expected')}</div>
           {w.expected.map(x => <div key={x} className="c4-mono" style={{ fontSize: 12 }}>{x}</div>)}
-          {w.sample && <div className="c10-filters" data-testid={'f42-sample-' + w.id}><Btn tip="ws.f42.tip_sample" onClick={() => { try { SAMPLES[w.sample].files().forEach(f => download(api, f.name, f.text != null ? f.text : f.bytes, f.mime)); } catch { api.toast(t('ws.f42.sample_err', { id: w.id })); } }} testid={'f42-sample-dl-' + w.id}>{t('ws.f42.sample_dl')}</Btn><span className="c4-mono c4-muted" style={{ fontSize: 11 }} title={t('ws.f42.sample_' + w.sample)} data-testid={'f42-sample-file-' + w.id}>{fileLabel(w.sample)}</span></div>}
-          {w.sample && SAMPLE_NOTE[w.sample] && <div className="c10-note" data-testid={'f42-sample-note-' + w.id}>{SAMPLE_NOTE[w.sample] === 'warn' ? <><Chip kind="warn">! {t('ws.f42.counts_differ')}</Chip> </> : null}{t('ws.f42.note_' + w.sample)}</div>}
+          {w.sample && <div className="c10-filters" data-testid={'f42-sample-' + w.id}><Btn tip="ws.f42.tip_sample" onClick={() => getSample(w)} disabled={!!(mine && mine.n)} testid={'f42-sample-dl-' + w.id}>{t('ws.f42.sample_dl')}</Btn><span className="c4-mono c4-muted" style={{ fontSize: 11 }} title={t('ws.f42.sample_' + w.sample)} data-testid={'f42-sample-file-' + w.id}>{fileLabel(w.sample)}</span></div>}
+          {!w.sample && !w.fixture && <><div className="c10-filters" data-testid={'f42-nosample-' + w.id}><Btn disabled className="dashed" tip="ws.f42.no_sample" testid={'f42-sample-off-' + w.id}>{t('ws.f42.sample_dl')}</Btn></div><div className="c4-muted" style={{ fontSize: 11.5 }}>{t('ws.f42.no_sample')}</div></>}
+          {mine && mine.n && <div role="status" data-testid={'f42-loading-' + w.id}><div className="c4-muted" style={{ fontSize: 12 }}>{t('ws.f42.loading', { n: mine.n })}</div><div className="c10-skel" /><div className="c10-skel" style={{ width: '70%' }} /></div>}
+          {mine && mine.err && <div className="c10-err" role="alert" data-testid={'f42-err-' + w.id}>✕ {t('ws.f42.sample_fail', { file: mine.err, id: w.id })} <Btn onClick={() => getSample(w)} tip="ws.f42.tip_retry" testid={'f42-retry-' + w.id}>{t('ws.f42.try_again')}</Btn></div>}
+          {w.sample && SAMPLE_NOTE[w.sample] && <div className="c10-note" data-testid={'f42-sample-note-' + w.id}>{SAMPLE_NOTE[w.sample] === 'warn' ? <><Chip kind="warn">! {t('ws.f42.counts_differ')}</Chip> </> : <><Chip kind="dash">{t('ws.f42.chip_assumed')}</Chip> </>}{t('ws.f42.note_' + w.sample)}</div>}
           <Btn tip="ws.f42.tip_open_wf" onClick={() => setOpen(open === w.id ? null : w.id)} testid={'f42-open-' + w.id}>{t('ws.f42.open_wf')}</Btn>
           {open === w.id && <div className="c10-filters" data-testid={'f42-steps-' + w.id}>{w.steps.map(s => <Btn key={s.key} tip="ws.f42.tip_step" hot={s.hot} onClick={() => go(s)} testid={'f42-do-' + w.id + '-' + s.key}>{t('ws.f42.ws_' + s.key)}</Btn>)}</div>}
-        </div>))}</div>
+        </div>); })}</div>
     </Sec>
-  );
+    );
+  };
 
   const Walk = () => (
     <Sec title={t('ws.f42.walk')} right={<span className="c4-muted">F9 · Ctrl+F8 · F8</span>} testid="f42-walk">

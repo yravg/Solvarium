@@ -70,4 +70,15 @@ export const SAMPLES = {
   upd: { files: () => [json('sample-update-1.json', props(10)), json('sample-update-2.json', props(13))] }, // update 2: Build 3 d longer -> finish Mon 12-Aug
   tsv: { files: () => [{ name: 'sample-wbs-tables.zip', bytes: tsvZip(projectToTsv(spiderToProject(wbs()).project).files), mime: 'application/zip' }] },
 };
+// the three cards APP-012 / I-07 added (they carry a NEW chip)
+export const NEW_SAMPLES = ['ctl', 'sdpm', 'finmat'];
+// one file name for a set: the part that differs is shown as a range (sample-ctl-m1.json .. m4.json -> sample-ctl-m1…m4.json)
+export const fileRange = (names) => {
+  if (names.length < 2) return names[0] || '';
+  const a = names[0], b = names[names.length - 1];
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  let j = 0; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  i = a.lastIndexOf('-', i - 1) + 1;   // back to the start of the differing token (m1, not 1)
+  return a.slice(0, a.length - j) + '…' + b.slice(i, b.length - j) + a.slice(a.length - j);
+};
 export const SAMPLE_OF = { u1: 'props', u3: 'wbs', u4: 'cal', u5: 'res', u6: 'res', u7: 'res', u11: 'upd', batch: 'props', tsv: 'tsv', ctl: 'ctl', sdpm: 'sdpm', finmat: 'finmat' };

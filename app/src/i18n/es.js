@@ -840,7 +840,6 @@ export default {
   "ws.f09.vnote_raw": "filas conservadas de la importación, tabla de Spider \"{t}\"",
   "ws.f09.vnote_teams": "una fila por actividad, tabla de Spider \"teams\"",
   "ws.f42.sample_ctl": "Cuatro actualizaciones m1 a m4, con una semana de diferencia (18 a 21 días háb.)",
-  "ws.f42.sample_err": "No se pudo construir la muestra para {id}. No se descargó nada. Inténtelo de nuevo; si se repite, informe el id del flujo de trabajo.",
   "ws.f42.sample_finmat": "Sustituto, no datos del proveedor: 12 actividades, 3 recursos, 14 asignaciones",
   "ws.f42.sample_sdpm": "Rama probabilística: la opción 2 agrega 2 días háb. (12 o 14 días háb.)",
   "ws.f42.standin": "muestra sustituta: verificada contra 12 / 3 / 14, no 54 / 9 / 137",

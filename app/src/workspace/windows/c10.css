@@ -38,3 +38,11 @@
 
 /* I-07 gallery: info banner, as in the design board */
 .c10-info { background: #E1EAF3; border: 1px solid #B8CBE0; border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #24557F; margin-bottom: 10px; }
+
+/* I-07 F42 gallery: new-card accent, red in-card error, loading skeleton, dashed disabled button */
+.c10-new { border-left: 3px solid #1F7A6B; }
+.c10-err { background: #FBEDE8; border: 1px solid #E7B9AB; border-radius: 6px; padding: 6px 10px; font-size: 12px; color: #A83F1C; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.c10-skel { height: 8px; margin-top: 6px; border-radius: 4px; background: linear-gradient(90deg, #EFE6D4 25%, #E2D6BB 50%, #EFE6D4 75%); background-size: 200% 100%; animation: c10-skel 1.2s linear infinite; }
+@keyframes c10-skel { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .c10-skel { animation: none; } }
+.c4-btn.dashed { border-style: dashed; opacity: .6; cursor: not-allowed; }

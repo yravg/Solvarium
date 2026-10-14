@@ -840,7 +840,6 @@ export default {
   "ws.f09.vnote_raw": "数据行来自导入,Spider 表“{t}”",
   "ws.f09.vnote_teams": "每个活动一行,Spider 表“teams”",
   "ws.f42.sample_ctl": "四次更新 m1 至 m4,间隔一周(18 至 21 wd)",
-  "ws.f42.sample_err": "无法为 {id} 构建示例。未下载任何内容。请重试;如果再次出现,请报告工作流 ID。",
   "ws.f42.sample_finmat": "替代样例,非供应商数据:12 项活动、3 个资源、14 项分配",
   "ws.f42.sample_sdpm": "概率分支:选项 2 增加 2 wd(12 或 14 wd)",
   "ws.f42.standin": "替代样例:按 12 / 3 / 14 校验,而非 54 / 9 / 137",
