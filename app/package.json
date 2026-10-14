@@ -397,7 +397,8 @@
     "test:varload-daygrid": "node scripts/test-varload-daygrid.mjs",
     "test:varload-toggle": "node scripts/test-varload-toggle.mjs",
     "test:varload-spider": "node scripts/test-varload-spider.mjs",
-    "test:production-toggle": "node scripts/test-production-toggle.mjs"
+    "test:production-toggle": "node scripts/test-production-toggle.mjs",
+    "test:varload-ui": "node scripts/test-varload-ui.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
