@@ -60,19 +60,40 @@ export function dayGridPlan(project, startISO) {
   return v;
 }
 
-/** L-01 target field state on the day grid: empty (a hint) | invalid (not after the data date: blocks Apply) | early (before the forward finish by `late` days: a warning) | ok (`margin` days).
- *  ASSUMED: "after the data date" = a later calendar date than the data date; the margin is in grid days (the engine's makespan unit), the mock writes wd. */
-export function targetCheck(startISO, targetFinish, fwdMakespan) {
+/** working days of the project's default calendar from grid day a to b (signed); the grid-day difference when the project has no calendar (L-01: the board writes wd) */
+export function wdSpan(project, a, b) {
+  const c = project && project.calendars && project.calendars[project.defaultCal];
+  return c ? E.wdBefore(c, b) - E.wdBefore(c, a) : b - a;
+}
+
+/** L-01 target field state on the day grid: empty (a hint) | invalid (not after the data date: blocks Apply) | early (before the forward finish: a warning) | ok (`margin`).
+ *  ASSUMED: "after the data date" = a later calendar date than the data date. Without `project` the numbers are grid days (the engine's makespan unit); with it they are working days of the default calendar (the mock's wd). */
+export function targetCheck(startISO, targetFinish, fwdMakespan, project) {
   if (!targetFinish) return { state: 'empty' };
   const d0 = utcOfIso(startISO), t = utcOfIso(targetFinish);
   if (d0 == null || t == null || t <= d0) return { state: 'invalid' };
-  const late = fwdMakespan - targetDay(startISO, targetFinish);
+  const td = targetDay(startISO, targetFinish), late = project ? wdSpan(project, td, fwdMakespan) : fwdMakespan - td;
   return late > 0 ? { state: 'early', late } : { state: 'ok', margin: -late };
 }
 
-/** L-01 "Last backward calculation" line, read from the placed plan of the saved record: null when the plan is absent */
-export function backwardSummary(dg) {
+/** L-01 early-target warning numbers: how many not-complete activities get negative float when the backward pass starts from this target, and the worst one (working days, <= 0). The run itself is not blocked. */
+export function negativeFloat(project, startISO, targetFinish) {
+  const td = targetDay(startISO, targetFinish), none = { n: 0, worst: 0 };
+  if (td == null || !project || !Array.isArray(project.activities)) return none;
+  try {
+    const adj = dayAdjust(project), res = E.solveCPM(project, { direction: 'backward', targetFinish: td, ...(adj && adj.rows.length ? { durOverride: adj.durOverride } : {}) });
+    if (!res.ok) return none;
+    let n = 0, worst = 0;
+    for (const a of project.activities) { const f = res.TF[a.id]; if (f < 0) { n++; worst = Math.min(worst, f); } }
+    return { n, worst };
+  } catch { return none; }
+}
+
+/** L-01 "Last backward calculation" line, read from the placed plan of the saved record: null when the plan is absent. With `project` the margin is also given in working days (`marginWd`). */
+export function backwardSummary(dg, project) {
   if (!dg) return null;
   const tgt = dg.opts.targetFinish == null ? null : dg.opts.targetFinish, calcFinish = dg.res.makespan;
-  return { backward: dg.opts.direction === 'backward', alap: dg.opts.asap === 'alap', targetDay: tgt, calcFinish, margin: tgt == null ? null : tgt - calcFinish };
+  const s = { backward: dg.opts.direction === 'backward', alap: dg.opts.asap === 'alap', targetDay: tgt, calcFinish, margin: tgt == null ? null : tgt - calcFinish };
+  if (project) s.marginWd = tgt == null ? null : wdSpan(project, calcFinish, tgt);
+  return s;
 }
