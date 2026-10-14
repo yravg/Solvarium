@@ -23,7 +23,7 @@ async function start(role) {
   return pg;
 }
 const order = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-testid="pbs-table"] tbody tr')].map(r => r.getAttribute('data-testid').slice(8)));
-const rowText = async (pg, id) => (await pg.innerText('[data-testid="pbs-row-' + id + '"]')).replace(/\s+/g, ' ').trim();
+const rowText = (pg, id) => pg.evaluate((i) => { const r = document.querySelector('[data-testid="pbs-row-' + i + '"]'); return (r.innerText + ' ' + [...r.querySelectorAll('input')].map(x => x.value).join(' ')).replace(/\s+/g, ' ').trim(); }, id); // the selected node shows its code and name as inputs
 const edits = (pg) => pg.evaluate(() => window.__wsApp.state.editRev);
 const stored = (pg) => pg.evaluate(() => JSON.stringify(window.__wsApi.ext('F75').prog.pbs.map(n => [n.id, n.parent, n.code || null])));
 
@@ -50,6 +50,21 @@ try {
   eq(await edits(pg), e0 + 1, 'in one undo step');
   await pg.evaluate(() => window.__wsApp.undo()); await pg.waitForTimeout(400);
   ok(/civ/.test(await rowText(pg, 'civ')) && !/CIV-1/.test(await rowText(pg, 'civ')), 'Undo puts the old code back');
+
+  // board E-04: programme tag, drag handle, file icon, level highlight, footer bar; the selected row edits in place
+  ok(/programme/.test(await rowText(pg, 'root')) && !/programme/.test(await rowText(pg, 'civ')), 'the top node carries the programme tag');
+  ok(await pg.locator('[data-testid="pbs-row-root"] .pbs-grip').innerText() !== '' && await pg.locator('[data-testid="pbs-row-depot"] svg').count() === 1, 'node rows have a drag handle, project rows a file icon');
+  ok(await pg.getAttribute('[data-testid="pbs-level-3"]', 'aria-pressed') === 'true', 'with everything open the deepest level is highlighted');
+  await pg.click('[data-testid="pbs-row-civ"]');
+  await pg.fill('[data-testid="pbs-in-code"]', 'bld');
+  eq(await pg.inputValue('[data-testid="pbs-f-code"]'), 'bld', 'the code typed in the row is the pane draft');
+  eq(await pg.getAttribute('[data-testid="pbs-in-code"]', 'aria-invalid'), 'true', 'a duplicate code marks the row input');
+  ok(/Apply is off until the code is unique/.test(await pg.innerText('[data-testid="pbs-apply-off"]')), 'the Apply-off reason is visible text');
+  await pg.fill('[data-testid="pbs-in-code"]', 'civ'); await pg.fill('[data-testid="pbs-in-name"]', 'Civil X');
+  ok(await pg.locator('[data-testid="pbs-apply-off"]').count() === 0, 'a free code removes it');
+  await pg.click('[data-testid="pbs-cancel"]');
+  ok(!/Civil X/.test(await rowText(pg, 'civ')), 'Cancel puts the stored values back in the row');
+  ok(/nodes/.test(await pg.innerText('[data-testid="pbs-status"] span:first-child')) && /undo step/.test(await pg.innerText('[data-testid="pbs-status"] span:last-child')), 'the footer bar has counts and the undo note');
 
   // new child, indent, outdent, up, down
   await pg.click('[data-testid="pbs-row-bld"]');
@@ -112,6 +127,7 @@ try {
   const pv = await start('viewer');
   ok(await pv.locator('[data-testid="pbs-viewer"]').count() === 1, 'a viewer sees the read-only note');
   ok(await pv.isDisabled('[data-testid="pbs-new"]') && await pv.isDisabled('[data-testid="pbs-delete"]'), 'every edit tool is disabled');
+  ok(/viewer role/.test(await pv.innerText('[data-testid="pbs-reason"]')) && await pv.locator('[data-testid="pbs-assign"] svg').count() === 1 && /F74/.test(await pv.innerText('[data-testid="pbs-role-note"]')), 'Assign shows a lock, the reason and where the role comes from');
   await pv.click('[data-testid="pbs-row-civ"]');
   ok(await pv.isDisabled('[data-testid="pbs-f-code"]') && await pv.isDisabled('[data-testid="pbs-apply"]'), 'the pane is read-only');
   await pv.context().close();

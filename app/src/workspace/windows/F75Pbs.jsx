@@ -29,6 +29,7 @@ export default function F75Pbs({ api, prog, facts, save, canEdit, retry, onOpen 
   const project = sel && sel.kind === 'project' ? prog.members.find(m => m.id === sel.id) || null : null;
   const top = Math.min(B.maxLevel(prog), 8), cnt = B.counts(prog, facts);
   const reason = canEdit ? undefined : t('viewer');
+  const shown = level != null ? level : collapsed.size ? null : top; // all open = the deepest level
 
   // the pane follows the selected node (and what is stored for it)
   const stored = node ? [node.id, node.code, node.name, node.parent, node.manager, node.priority].join('|') : '';
@@ -55,6 +56,7 @@ export default function F75Pbs({ api, prog, facts, save, canEdit, retry, onOpen 
   };
   const setLvl = (L) => { setLevel(L); setCollapsed(B.collapsedAt(prog, L)); };
   const toggle = (id) => { setLevel(null); setCollapsed(c => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; }); };
+  const onEnter = (e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } };
   const onKey = (e) => {
     if (!canEdit || !e.altKey || e.key !== 'Insert') return;
     e.preventDefault(); if (e.ctrlKey) newChild(); else newSibling();
@@ -65,7 +67,7 @@ export default function F75Pbs({ api, prog, facts, save, canEdit, retry, onOpen 
 
   return (
     <div data-testid="pbs-table-tab" onKeyDown={onKey}>
-      {!canEdit ? <Row><Chip kind="info" testid="pbs-viewer">{t('viewer')}</Chip></Row> : null}
+      {!canEdit ? <Row><Chip kind="info" testid="pbs-viewer">{t('viewer')}</Chip><span className="c11-note" data-testid="pbs-role-note">{t('role_note')}</span></Row> : null}
       {msg ? <Row><Chip kind={msg.ok ? 'good' : 'bad'} testid="pbs-msg">{msg.text}</Chip></Row> : null}
       {!prog.pbs.length ? (
         <Sec title={t('empty')} testid="pbs-empty"><div className="c11-note">{t('empty_note')}</div>{canEdit ? <Row><Btn kind="primary" onClick={() => addNode(null)} testid="pbs-add-first">{t('add_first')}</Btn></Row> : null}</Sec>) : null}
@@ -78,13 +80,14 @@ export default function F75Pbs({ api, prog, facts, save, canEdit, retry, onOpen 
         {btn('up', t('up'), () => go(B.moveUp(prog, node.id), 'l_move'), !node)}
         {btn('down', t('down'), () => go(B.moveDown(prog, node.id), 'l_move'), !node)}
         <span className="pbs-sep" aria-hidden="true" />
-        {btn('assign', <><G n="folder" s={12} /> {t('assign')}</>, () => setAssign(a => (a ? null : { project: '' })), !prog.members.length)}
+        {btn('assign', <>{canEdit ? <G n="folder" s={12} /> : <G n="lock" s={12} />} {t('assign')}</>, () => setAssign(a => (a ? null : { project: '' })), !prog.members.length)}
+        {!canEdit ? <span className="c11-note" data-testid="pbs-reason">{t('reason')}</span> : null}
         <Btn kind="danger" onClick={askDelete} disabled={!canEdit || !node} title={reason} testid="pbs-delete"><G n="trash" s={12} /> {t('delete')}</Btn>
       </div>
       <Row>
         <span className="c11-note" id="pbs-lvl-l">{t('expand')}</span>
         <span role="group" aria-labelledby="pbs-lvl-l" className="c11-row pbs-seg">
-          {Array.from({ length: top }, (_, i) => i + 1).map(L => <Chip key={L} kind={level === L ? 'info' : undefined} pressed={level === L} onClick={() => setLvl(L)} testid={'pbs-level-' + L}>{L}</Chip>)}
+          {Array.from({ length: top }, (_, i) => i + 1).map(L => <Chip key={L} kind={shown === L ? 'info' : undefined} pressed={shown === L} onClick={() => setLvl(L)} testid={'pbs-level-' + L}>{L}</Chip>)}
         </span>
       </Row>
 
@@ -107,27 +110,29 @@ export default function F75Pbs({ api, prog, facts, save, canEdit, retry, onOpen 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: 12, alignItems: 'start' }} className="pbs-grid">
         <div style={{ overflowX: 'auto' }}>
           <table className="c11-tbl pbs-tbl" aria-label={t('table')} data-testid="pbs-table">
-            <thead><tr><th>{t('c_code')}</th><th>{t('c_node')}</th><th>{t('c_mgr')}</th><th title={t('c_pri')}>{t('c_pri')}</th><th>{t('c_start')}</th><th>{t('c_finish')}</th><th>{t('c_cost')}</th></tr></thead>
+            <thead><tr><th className="pbs-grip-h" aria-hidden="true" /><th>{t('c_code')}</th><th>{t('c_node')}</th><th>{t('c_mgr')}</th><th title={t('c_pri')}>{t('c_pri')}</th><th>{t('c_start')}</th><th>{t('c_finish')}</th><th>{t('c_cost')}</th></tr></thead>
             <tbody>
               {rows.map(r => {
-                const on = sel && sel.kind === r.kind && sel.id === r.id, isNode = r.kind === 'node';
+                const on = sel && sel.kind === r.kind && sel.id === r.id, isNode = r.kind === 'node', edit = on && isNode && canEdit && !!node; // the selected node's code and name are the pane's draft, edited in the row
+                const lazy = isNode ? r.pending > 0 && r.roll.members - r.roll.failed === 0 : r.status === 'unread', sk = <span className="pbs-skel" data-testid="pbs-skel" aria-label={t('reading')} />;
                 return (
                   <tr key={r.kind + r.id} className={'pbs-row' + (on ? ' sel' : '')} aria-selected={on} tabIndex={0} data-testid={'pbs-row-' + r.id} data-kind={r.kind} data-depth={r.depth}
-                    draggable={canEdit && isNode} onDragStart={() => isNode && setDrag(r.id)} onDragOver={e => { if (canEdit && isNode && drag) e.preventDefault(); }}
+                    draggable={canEdit && isNode && !edit} onDragStart={() => isNode && setDrag(r.id)} onDragOver={e => { if (canEdit && isNode && drag) e.preventDefault(); }}
                     onDrop={e => { e.preventDefault(); if (drag && isNode) go(B.moveBefore(prog, drag, r.id), 'l_move'); setDrag(null); }} onDragEnd={() => setDrag(null)}
                     onClick={() => setSel({ kind: r.kind, id: r.id })} onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); setSel({ kind: r.kind, id: r.id }); } }}>
-                    <td className="c11-mono">{isNode ? r.code : ''}</td>
+                    <td className="pbs-grip" aria-hidden="true">{isNode && canEdit ? '⋮⋮' : ''}</td>
+                    <td className="c11-mono">{edit ? <input type="text" className="pbs-in pbs-in-code" value={draft.code} aria-label={t('f_code')} aria-invalid={!!(dirty && !codeCheck.ok)} onChange={e => setDraft({ ...draft, code: e.target.value })} onKeyDown={onEnter} data-testid="pbs-in-code" /> : isNode ? r.code : ''}</td>
                     <td style={{ paddingLeft: 8 + r.depth * 16 }}>
                       {isNode && r.kids ? <button type="button" className="pbs-chev" aria-expanded={r.open} aria-label={t(r.open ? 'collapse' : 'expand_n', { n: r.name })} data-testid={'pbs-toggle-' + r.id} onClick={e => { e.stopPropagation(); toggle(r.id); }}>{r.open ? '▾' : '▸'}</button> : <span className="pbs-chev" aria-hidden="true" />}
-                      {isNode ? <b>{r.name}</b> : r.name}
-                      {isNode ? <div><Chip kind={r.roll.failed ? 'warn' : r.roll.members ? 'good' : undefined}>{r.roll.members ? (r.roll.failed ? t('roll', { n: r.roll.members - r.roll.failed, m: r.roll.members, f: r.roll.failed }) : t('roll_ok', { m: r.roll.members })) : t('roll_none')}</Chip></div>
+                      {edit ? <input type="text" className="pbs-in" value={draft.name} aria-label={t('f_name')} onChange={e => setDraft({ ...draft, name: e.target.value })} onKeyDown={onEnter} data-testid="pbs-in-name" /> : isNode ? <b>{r.name}</b> : <><G n="doc" s={11} /> {r.name}</>}
+                      {isNode ? <div>{r.depth === 0 ? <span className="pbs-tag">{t('programme')}</span> : null}<Chip kind={r.roll.failed ? 'warn' : r.roll.members ? 'good' : undefined}>{r.roll.members ? (r.roll.failed ? t('roll', { n: r.roll.members - r.roll.failed, m: r.roll.members, f: r.roll.failed }) : t('roll_ok', { m: r.roll.members })) : t('roll_none')}</Chip></div>
                         : <div><Chip kind={r.status === 'ok' ? 'good' : r.status === 'failed' ? 'bad' : undefined} testid={'pbs-status-' + r.id}>{t('st_' + r.status)}</Chip>{r.status === 'failed' ? <> <Btn kind="link" onClick={e => { e.stopPropagation(); retry && retry(); }} testid={'pbs-retry-' + r.id}>{t('retry')}</Btn></> : null}</div>}
                     </td>
                     <td>{isNode ? r.manager : ''}</td>
                     <td className="c11-mono">{r.priority == null ? '-' : r.priority}</td>
-                    <td className="c11-mono">{isNode ? (r.roll.start || '-') : (r.start || '-')}</td>
-                    <td className="c11-mono">{isNode ? (r.roll.finish || '-') : (r.finish || '-')}</td>
-                    <td className="c11-mono" style={{ textAlign: 'right' }}>{isNode ? (r.roll.members - r.roll.failed ? fmt(r.roll.cost) : '-') : (r.cost == null ? '-' : fmt(r.cost))}</td>
+                    <td className="c11-mono">{lazy ? sk : isNode ? (r.roll.start || '-') : (r.start || '-')}</td>
+                    <td className="c11-mono">{lazy ? sk : isNode ? (r.roll.finish || '-') : (r.finish || '-')}</td>
+                    <td className="c11-mono" style={{ textAlign: 'right' }}>{lazy ? sk : isNode ? (r.roll.members - r.roll.failed ? fmt(r.roll.cost) : '-') : (r.cost == null ? '-' : fmt(r.cost))}</td>
                   </tr>);
               })}
             </tbody>
@@ -139,7 +144,7 @@ export default function F75Pbs({ api, prog, facts, save, canEdit, retry, onOpen 
           {node ? (
             <>
               <h4 style={{ margin: '0 0 8px' }}>{t('pane', { c: B.codeOf(node) })} <span className="pbs-edit">({t('pane_edit')})</span></h4>
-              <Lab label={t('f_code')}><input ref={codeRef} type="text" value={draft.code} disabled={!canEdit} aria-invalid={!!(bad && bad.code !== 'name')} aria-describedby="pbs-code-err" onChange={e => setDraft({ ...draft, code: e.target.value })} data-testid="pbs-f-code" /></Lab>
+              <Lab label={t('f_code')}><input ref={codeRef} type="text" value={draft.code} disabled={!canEdit} aria-invalid={!!(dirty && !codeCheck.ok)} aria-describedby="pbs-code-err" onChange={e => setDraft({ ...draft, code: e.target.value })} data-testid="pbs-f-code" /></Lab>
               <div id="pbs-code-err" role="alert" data-testid="pbs-code-err" className="c11-note" style={{ color: 'var(--bad-ink, #B4451F)', minHeight: 14 }}>{dirty && !codeCheck.ok ? <><G n="close" s={11} /> {errText(t, codeCheck)}</> : ''}</div>
               <Lab label={t('f_name')}><input type="text" value={draft.name} disabled={!canEdit} onChange={e => setDraft({ ...draft, name: e.target.value })} data-testid="pbs-f-name" /></Lab>
               <Lab label={t('f_parent')}><select value={draft.parent} disabled={!canEdit} onChange={e => setDraft({ ...draft, parent: e.target.value })} data-testid="pbs-f-parent"><option value="">{t('top')}</option>{prog.pbs.filter(n => n.id !== node.id).map(n => <option key={n.id} value={n.id}>{B.codeOf(n) + ': ' + n.name}</option>)}</select></Lab>
@@ -148,12 +153,13 @@ export default function F75Pbs({ api, prog, facts, save, canEdit, retry, onOpen 
               <div className="c11-note">{t('holds', { n: prog.members.filter(m => m.node === node.id).length })}</div>
               <Row><Btn onClick={() => setDraft({ code: B.codeOf(node), name: node.name, parent: node.parent || '', manager: node.manager || '', priority: node.priority == null ? '' : String(node.priority) })} disabled={!dirty} testid="pbs-cancel">{t('cancel')}</Btn>
                 <Btn kind="primary" onClick={apply} disabled={!canEdit || !dirty || !!bad} title={!canEdit ? reason : bad ? t('apply_off') : !dirty ? t('nochange') : undefined} testid="pbs-apply">{!canEdit || !dirty || bad ? <G n="lock" s={12} /> : null} {t('apply')}</Btn></Row>
+              {dirty && !codeCheck.ok ? <div className="c11-note" data-testid="pbs-apply-off">{t('apply_off')}</div> : null}
             </>
           ) : project ? <div className="c11-note" data-testid="pbs-pane-project">{t('pane_project', { n: project.name })}{onOpen ? <> <Btn kind="link" onClick={() => onOpen(project)}>{project.name}</Btn></> : null}</div>
             : <div className="c11-note" data-testid="pbs-pane-none">{t('pane_none')}</div>}
         </aside>
       </div>
-      <div className="c11-note" role="status" data-testid="pbs-status">{t('status', cnt)} · {t('undo_note')}</div>
+      <div className="pbs-bar" role="status" data-testid="pbs-status"><span>{t('status', cnt)}</span><span>{t('undo_note')}</span></div>
     </div>
   );
 }
