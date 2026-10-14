@@ -10,6 +10,7 @@ import { tr } from '../i18n/index.js';
 import { signalsOf } from '../workspace/logic/signals.js';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../analysis/gantt/settings.js';
 import { makeLayout, saveLayout, listLayouts, deleteLayout, exportLayout, importLayout, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings } from '../analysis/gantt/layouts.js';
+import { paneEdit } from '../analysis/gantt/diagrams.js';
 import { comparedSchedule, compareOptions } from '../analysis/gantt/layers.js';
 import { evaAvailable } from '../analysis/gantt/progress.js';
 import { structuresAvailable, expandOneLevel } from '../analysis/gantt/filters.js';
@@ -62,6 +63,11 @@ export const ganttLayoutActions = {
   gtSetTab(tab) { this.setState(s => ({ gantt: { ...(s.gantt || {}), panel: tab } })); },
   gtSet(key, value) {
     this.setState(s => { const g = s.gantt || {}; const n = normalizeSettings({ ...g, [key]: value }); return { gantt: { ...g, [key]: n[key] === undefined ? value : n[key] } }; });
+  },
+  // one edit of the diagram strip (analysis/gantt/diagrams.js paneEdit): panels + the "Show diagrams" switch in one setState
+  gtPaneEdit(isSpider, action, arg) {
+    const e = paneEdit(normalizeSettings(this.state.gantt || {}), isSpider, action, arg);
+    if (e) this.setState(s => ({ gantt: { ...(s.gantt || {}), ...e } }));
   },
   gtToggleIn(key, item) {
     const cur = normalizeSettings(this.state.gantt || {})[key] || [];
