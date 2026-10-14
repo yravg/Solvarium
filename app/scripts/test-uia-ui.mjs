@@ -486,7 +486,7 @@ if (run('A05')) {
   await openHelp();
   const labels = await pm.locator(sel('bar-menu-help') + ' [role="menuitem"]').allInnerTexts();
   eq(labels.slice(0, 5).map(s => s.replace(/\s+/g, ' ').trim().replace(/ NEW.*$/, '')), ['Help', 'Hotkeys', 'API description', "What's new", 'Support'], 'Help menu: the four new entries follow Help');
-  ok(labels.length === 10 && /Glossary/.test(labels[5]) && /About/.test(labels[9]), 'and the five that were there are still listed: ' + labels.length + ' entries');
+  ok(labels.length === 11 && /Glossary/.test(labels[6]) && /About/.test(labels[10]), 'the F102 tour entry and the five that were there are still listed: ' + labels.length + ' entries');
   await click(pm, 'bar-item-hp:news');
   await pm.waitForTimeout(400);
   ok(await has(pm, 'ws-win-F92') && await has(pm, 'f92-news'), "What's new opens the Help pages window on its page");
@@ -536,7 +536,12 @@ if (run('A05')) {
   const dm = await dlm; ok(/solvarium-api\.md$/.test(dm.suggestedFilename()), 'Markdown download: ' + dm.suggestedFilename());
   const mdTxt = fs.readFileSync(await dm.path(), 'utf8');
   ok(mdTxt.includes('## HTTP endpoints (' + nEp + ')') && mdTxt.includes('## Script commands ('), 'the file carries both lists with their counts');
-  await pg.locator(sel('f92-api-live')).check(); await pg.waitForTimeout(500);
+  await pg.route('**/api/openapi.json', async r => { await new Promise(res => setTimeout(res, 900)); await r.continue(); });
+  await pg.locator(sel('f92-api-live')).check(); await pg.waitForTimeout(250);
+  ok(/Building the API description/.test(await text(pg, 'f92-api-loading')) && (await pg.locator(sel('f92-api-loading') + ' .w3-skel').count()) === 2 && !(await has(pg, 'f92-ep-table')), 'while the server is asked: Building the API description ... with two skeleton bars');
+  await pg.waitForTimeout(900);
+  ok(!(await has(pg, 'f92-api-loading')) && await has(pg, 'f92-ep-table'), 'the loading strip goes when the server has answered');
+  await pg.unroute('**/api/openapi.json');
   ok(reqs.length === 1, 'turning the toggle on asks the server once: ' + reqs.length);
   ok(/openapi\.json of this server|did not answer/.test(await text(pg, 'f92-api-src')), 'and the source line says what happened: ' + await text(pg, 'f92-api-src'));
   await pg.locator(sel('f92-api-live')).uncheck(); await pg.waitForTimeout(200);

@@ -94,3 +94,9 @@
 .u07-card { display: flex; flex-direction: column; gap: 6px; }
 /* mock A-05: a release highlight is a block with a green rule on its left, not a card */
 .w3 .w3-wn { border-left: 3px solid var(--ok-ink); padding: 2px 0 2px 12px; }
+
+/* A-05: loading strip of the API description while the live OpenAPI document is read */
+.w3-skel { height: 8px; border-radius: 4px; margin: 6px 0; background: linear-gradient(90deg, #EFE6D4 25%, #E2D6BB 50%, #EFE6D4 75%); background-size: 200% 100%; animation: w3-skel 1.2s linear infinite; }
+.w3-skel.short { width: 60%; }
+@keyframes w3-skel { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .w3-skel { animation: none; } }
