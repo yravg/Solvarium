@@ -55,7 +55,32 @@ console.log('L-02 restore radios and unknown saved value; L-03 Without calculati
   const pg = await page();
   await open(pg, 'F19', '.c4');
   ok(await ev(pg, () => ['all', 'exceptInProgress', 'inProgress', 'none'].every(m => !!document.querySelector('[data-testid="f19-restore-' + m + '"]'))), 'four restore radios in the group');
+  // day-grid profile: None selectable, the other three disabled with the reason under each; NEW on the two added choices; no CHANGED tag before a change
+  ok(await ev(pg, () => window.__wsApp.calcProfile()) === 'day', 'the harness project is on the day grid');
+  ok(await pg.isEnabled('[data-testid="f19-restore-none"]') && (await Promise.all(['inProgress', 'all', 'exceptInProgress'].map(m => pg.isDisabled('[data-testid="f19-restore-' + m + '"]')))).every(Boolean), 'day grid: None enabled, the other three disabled');
+  ok(await ev(pg, () => ['inProgress', 'all', 'exceptInProgress'].every(m => /Spider calculation profile only/.test(document.querySelector('[data-testid="f19-restore-' + m + '"]').closest('label').innerText))), 'day grid: the reason sits under each disabled choice');
+  ok(await ev(pg, () => ['all', 'exceptInProgress'].every(m => /NEW/.test(document.querySelector('[data-testid="f19-restore-' + m + '"]').closest('label').innerText)) && !/NEW/.test(document.querySelector('[data-testid="f19-restore-inProgress"]').closest('label').innerText)), 'NEW badge on For all activities and For all except activities in progress only');
+  ok(!(await vis(pg, '[data-testid="f19-restore-changed"]')), 'no CHANGED tag before any change');
+  ok(!/Spider/.test(await txt(pg, '[data-testid="f19-profile"]')), 'day grid: the profile chip does not say Spider');
+  await ev(pg, async () => {
+    const { build, act, link } = await import('/scripts/spider-synth.mjs'), { spiderToProject } = await import('/src/io/spider.js');
+    const { project, meta } = spiderToProject(build({ acts: [act('A', 5), act('B', 5)], links: [link('A', 'B')] }), {});
+    window.__wsApp.finishImport('SPJ', 'Restore synthetic.json', project, meta, null);
+  });
+  await pg.waitForTimeout(800);
+  ok(await ev(pg, () => window.__wsApp.calcProfile()) === 'spider', 'a Spider project is on the Spider profile');
+  ok(/Spider calculation/.test(await txt(pg, '[data-testid="f19-profile"]')), 'Spider: the header chip reads Spider calculation');
+  ok((await Promise.all(['none', 'inProgress', 'all', 'exceptInProgress'].map(m => pg.isEnabled('[data-testid="f19-restore-' + m + '"]')))).every(Boolean), 'Spider: all four enabled');
+  await pg.click('[data-testid="f19-restore-all"]');
+  ok(/CHANGED/.test(await txt(pg, '[data-testid="f19-restore-changed"]')), 'a changed choice shows the CHANGED tag');
+  await pg.click('[data-testid="f19-restore-none"]');
+  ok(!(await vis(pg, '[data-testid="f19-restore-changed"]')), 'back on the saved value: no CHANGED tag');
   ok(!(await vis(pg, '[data-testid="f19-restore-unknown"]')), 'no note for a valid value');
+  // viewer: the group is locked and says so
+  await ev(pg, () => window.__wsApp.setState({ role: 'viewer' })); await pg.waitForTimeout(500);
+  ok((await Promise.all(['none', 'inProgress', 'all', 'exceptInProgress'].map(m => pg.isDisabled('[data-testid="f19-restore-' + m + '"]')))).every(Boolean), 'viewer: all four restore radios locked');
+  ok(/Read-only for viewers/.test(await txt(pg, '[data-testid="f19-restore-ro"]')), 'viewer: Read-only for viewers. under the group');
+  await ev(pg, () => window.__wsApp.setState({ role: 'planner' })); await pg.waitForTimeout(500);
   // "Affects now": a started activity behind an unfinished FS predecessor is one broken link, counted for the chosen restore
   ok(/Affects now: 0 \(None\)/.test(await txt(pg, '[data-testid="f19-restore-affects"]')), 'None: Affects now 0');
   await ev(pg, () => { const a = window.__wsApp, b = a.project.activities.find(x => (x.preds || []).some(p => (p.type || 'FS') === 'FS')); a.project = { ...a.project, activities: a.project.activities.map(x => (x === b ? { ...x, status: 'Active' } : { ...x, status: x.status === 'Complete' ? 'NotStart' : x.status })) }; a.setState({ _l02a: Date.now() }); });

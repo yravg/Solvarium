@@ -1,7 +1,7 @@
 // Pure logic behind the levelling / calculation UI boards L-01..L-13 (mock solvarium-ui-mock-levelling-calc). No DOM, synthetic data only.
 // Usage: node scripts/test-ui-l.mjs
 import { loadKit } from './agent-harness.mjs';
-import { restoreUnknown, restoreAffects } from '../src/workspace/logic/calcOptions.js';
+import { restoreUnknown, restoreAffects, restoreEnabled } from '../src/workspace/logic/calcOptions.js';
 import { targetCheck, backwardSummary, dayGridPlan } from '../src/workspace/logic/dayGridCalc.js';
 import { buildMenuBar, toolbarModel } from '../src/workspace/logic/menuBar.js';
 import w1 from '../src/i18n/ws/w1.js';
@@ -78,7 +78,14 @@ await t('L-02 Affects now: broken links (out of sequence) per restore choice', (
   eq(restoreAffects({ activities: [] }, 'all'), { links: 0, onProgress: 0, onOther: 0, acts: 0 }, 'no activities: zero');
   eq(restoreAffects(null, 'all').links, 0, 'no project: zero');
 });
-await t('L-02 / L-03 i18n', () => i18n(['ws.opts.restore_unknown', 'ws.opts.rv_nofloats_same', 'ws.opts.restore_affects', 'ws.opts.restore_affects_none'], 'L-02/03'));
+await t('L-02 restore choices: None always, the other three on the Spider profile only, never for a viewer', () => {
+  const on = (p, locked) => ['none', 'inProgress', 'all', 'exceptInProgress'].map(m => restoreEnabled(m, p, locked));
+  eq(on('spider', false), [true, true, true, true], 'Spider: all four');
+  eq(on('day', false), [true, false, false, false], 'day grid: None only');
+  eq(on('p6', false), [true, false, false, false], 'P6: None only');
+  eq(on('spider', true), [false, false, false, false], 'viewer: nothing selectable');
+});
+await t('L-02 / L-03 i18n', () => i18n(['ws.opts.r_spider_only', 'ws.opts.tag_changed', 'ws.opts.restore_unknown', 'ws.opts.rv_nofloats_same', 'ws.opts.restore_affects', 'ws.opts.restore_affects_none'], 'L-02/03'));
 
 await t('L-09 Calculation menu: four report entries after a separator, greyed with a reason when the window is missing', () => {
   const feat = (id) => ({ id, name: 'Name ' + id, category: 'plan', state: 'available', minRole: 'viewer' });
