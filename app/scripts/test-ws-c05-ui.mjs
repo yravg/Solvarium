@@ -621,7 +621,11 @@ ok(await pg.isVisible('[data-testid="f11-row-Q|r|R1"]') && !(await pg.isVisible(
 await pg.click('[data-testid="f11-chip-all"]');
 await setCell('f11-numbermin-P|r|R1', '2');
 await pg.waitForSelector('[data-testid="f11-resize"]');
-ok(await pg.isVisible('[data-testid="f11-rs-Q"]') && /could run with P/.test(await text('[data-testid="f11-rs-Q"]')), 'variable P (3, minimum 2) with Q (1) on a resource of 3: 2 + 1 <= 3, they could run together: ' + await text('[data-testid="f11-rs-Q"]'));
+// L-11 carries Number min into the Spider source, so the levelling books P's range (floor 2, topped up) and Q (1) no longer waits: no flag, nothing left to resize
+ok(!(await pg.isVisible('[data-testid="f11-flag-Q|r|R1"]')) && !(await pg.isVisible('[data-testid="f11-rs-Q"]')), 'variable P (3, minimum 2) with Q (1) on a resource of 3: the range is booked, Q is not held back');
+await setCell('f11-number-Q|r|R1', '2');
+await pg.waitForSelector('[data-testid="f11-rs-Q"]');
+ok(/still waits for P/.test(await text('[data-testid="f11-rs-Q"]')), 'with Q at 2 the minimum 2 + 2 > 3 does not fit, the preview says Q still waits: ' + await text('[data-testid="f11-rs-Q"]'));
 await shot('f11-resize');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall c05 UI checks passed');
