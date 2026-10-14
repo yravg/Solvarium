@@ -367,6 +367,11 @@ await t('S-05 script model: commands, stops, role needed, file limit', async () 
   eq([mu.count, mu.unknown], [2, 1], 'a command outside the registry is counted as unknown');
   const un = S.scriptModel('CREATEPORTFOLIOFILE ();\n');
   ok(un.unsupported.length === 1 && un.unsupported[0].name === 'CREATEPORTFOLIOFILE' && un.unsupported[0].line === 1 && un.unsupported[0].note, 'an unsupported command is named with its line and reason');
+  ok(mu.stops.length === 1 && mu.stops[0].name === 'PROJFOO' && mu.stops[0].line === 2 && mu.stops[0].note === '', 'an unknown command is a stop of the run too (the check counts it as not implemented)');
+  eq(un.stops.length, 1, 'an unsupported command is a stop');
+  eq(S.stopOf([{ status: 'ok', line: 1 }, { status: 'error', line: 4, command: 'X', message: 'X is not a command (line 4)' }]), { line: 4, cmd: 'X', msg: 'X is not a command (line 4)' }, 'the stop notice names the line and the unknown command');
+  eq(S.stopOf([{ status: 'error', line: 2, message: 'PROJDELRISK: bad argument.' }]).cmd, '', 'a stop that is not an unknown command carries its message');
+  eq([S.stopOf([{ status: 'error', line: 0, message: 'stopped' }]), S.stopOf([{ status: 'ok', line: 1 }]), S.stopOf(null)], [null, null, null], 'a stop by the user, a clean run and no log have no stop notice');
   const bad = S.scriptModel('PROJDELRISK (;\n');
   ok(bad.problems.length > 0 || bad.parseErrors > 0, 'a parse problem is reported before the run');
   const seed = S.seedScripts('me');

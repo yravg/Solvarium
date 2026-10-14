@@ -4,6 +4,7 @@
 //   libraryRows(inputs, role)      the library as the project dialog lists it: name, needs, last run, favourite, can this role run it
 //   libraryOf(api)                 the inputs read from F71's stores through the workspace api
 //   scriptState(api)               the menu's view of the library: size and the favourite
+//   stopOf(log)                    the entry that stopped a run (line, unknown command or message) for the red notice
 //   readCheck(file)                a file chosen for Execute from file: size limit, then text
 // ASSUMED (no Spider documentation or probe): the 256 KB file limit; the file extensions .spd .txt .pscript .scr; "Run now" applies the result only when the run did not stop
 // on an error (exit 0 or 1); a script needs the highest minRole of its commands (the registry rule F71 applies), a command the registry does not know does not raise it.
@@ -26,13 +27,22 @@ export function scriptModel(text) {
   const ents = st.map(s => ({ s, e: entryOf(s.name) }));
   const stops = ents.filter(x => x.e && x.e.status === 'unsupported').map(x => ({ name: x.s.name.toUpperCase(), line: x.s.line, note: x.e.statusNote }));
   const known = ents.filter(x => x.e);
+  const stopsAt = [...stops, ...ents.filter(x => !x.e).map(x => ({ name: x.s.name.toUpperCase(), line: x.s.line, note: '' }))].sort((a, b) => a.line - b.line); // the run stops at either
   let needs = 'viewer';
   for (const x of known) if (rank(x.e.minRole) > rank(needs)) needs = x.e.minRole;
   let problems = []; try { problems = diagnose(body, {}).filter(d => d.severity === 'error'); } catch { problems = []; }
   return {
-    count: st.length, unsupported: stops, stubs: ents.filter(x => x.e && x.e.status === 'stub').length, unknown: ents.length - known.length, needs,
+    count: st.length, unsupported: stops, stops: stopsAt, stubs: ents.filter(x => x.e && x.e.status === 'stub').length, unknown: ents.length - known.length, needs,
     writes: known.some(x => x.e.effect !== 'read'), problems, parseErrors: parseErr,
   };
+}
+
+/** the first entry of a run log that stopped it -> { line, cmd, msg } (cmd set when the command is not in the registry) or null; a stop by the user (line 0) is not one */
+export function stopOf(log) {
+  const e = (log || []).find(x => x.status === 'error' || x.status === 'refused' || x.status === 'unsupported');
+  if (!e || !e.line) return null;
+  const u = /^(\S+) is not a command/.exec(e.message || '');
+  return { line: e.line, cmd: u ? u[1] : '', msg: String(e.message || '').replace(/\.$/, '') };
 }
 
 export const canRun = (role, needs) => rank(role) >= rank(needs);
