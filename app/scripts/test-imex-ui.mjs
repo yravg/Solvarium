@@ -27,6 +27,8 @@ try {
   await openWin('F47', { tab: 'stats', transfer: true });
   await pg.waitForSelector(T('f47-transfer'), { timeout: 20000 });
   ok(await pg.getAttribute(T('f47-transfer'), 'aria-modal') === 'true', 'the dialog is modal');
+  ok((await pg.textContent(T('f47-transfer'))).includes('RPT-002') && (await pg.textContent(T('tr-source'))).includes('CPM, F9'), 'the dialog carries the RPT-002 tag and the source reads "Current schedule (CPM, F9)"');
+  ok((await pg.textContent(T('tr-empty'))).includes('shows only the new row') && (await pg.textContent(T('tr-foot'))).includes('ASSUMED'), 'empty store: caption under the table; the ASSUMED badge sits in the foot note');
   const label0 = await pg.inputValue(T('tr-label'));
   ok(/CPM/.test(label0), 'the default label names the source', label0);
   ok(!(await pg.isDisabled(T('tr-go'))), 'Transfer is enabled with a CPM calculation');

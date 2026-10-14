@@ -23,6 +23,12 @@ export function lastMcRun(project) {
   return runs.length ? runs[runs.length - 1] : null;
 }
 
+/** the last run as { n (its position in F66's history, 1-based), seed } or null (F66 gives a run no id of its own) */
+export function mcRunTag(project) {
+  const runs = project && project.ext && project.ext.F66 && Array.isArray(project.ext.F66.runs) ? project.ext.F66.runs : [];
+  return runs.length ? { n: runs.length, seed: runs[runs.length - 1].seed } : null;
+}
+
 /** "Bridge CPM 13-10" */
 export function defaultLabel(name, source, takenIso) {
   const tag = source === 'lev' ? 'levelled' : source === 'mc' ? 'MC' : 'CPM';

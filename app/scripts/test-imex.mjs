@@ -46,6 +46,8 @@ console.log('Part I-01: transfer to results statistics');
   const mctx = { ...ctx, project: mcProject };
   ok(RSt.availability('mc', mctx).ok, 'a Monte Carlo run makes the MC source available');
   eq(RSt.valuesOf('mc', mctx).p, { 50: 43, 80: 47 }, 'P50 / P80 come from the last run');
+  eq(RSt.mcRunTag(mcProject), { n: 1, seed: 1 }, 'the last run is named by its position and seed (F66 keeps no run id)');
+  eq(RSt.mcRunTag(project), null, 'no run, no tag');
 
   const label = RSt.defaultLabel('Bridge', 'cpm', '2026-10-13');
   eq(label, 'Bridge CPM 13-10', 'default label as in the mock');
