@@ -90,4 +90,6 @@ export const subscribe = (f) => { subs.add(f); return () => subs.delete(f); };
 /** { key, userId | null (opened as viewer), name, role } or null */
 export const getSession = () => sess;
 export const startSession = (key, user) => { sess = user ? { key, userId: user.id, name: user.name, role: user.role } : { key, userId: null, name: '', role: 'viewer' }; ping(); return sess; };
+/** the name of a user signed in with the Viewer role (the banner names them), null for any other session and for "Open as viewer" */
+export const viewerWho = (s) => (s && s.userId != null && s.role === 'viewer' ? s.name : null);
 export const endSession = () => { if (!sess) return; sess = null; ping(); };

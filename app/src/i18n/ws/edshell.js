@@ -78,6 +78,8 @@ const S = {
   'ws.login.row': ['Signed-in user and rights', 'Pengguna yang masuk dan haknya'], 'ws.login.chip': ['{name} · {role}', '{name} · {role}'], 'ws.login.chip_viewer': ['Viewer (not signed in)', 'Pengamat (belum masuk)'],
   'ws.login.g_schedule': ['Dates', 'Tanggal'], 'ws.login.g_cost': ['Costs', 'Biaya'], 'ws.login.g_progress': ['Progress', 'Kemajuan'], 'ws.login.g_notes': ['Notes', 'Catatan'], 'ws.login.g_lv': ['{g}: {lv}', '{g}: {lv}'],
   'ws.login.lv_none': ['none', 'tidak ada'], 'ws.login.lv_read': ['read', 'baca'], 'ws.login.lv_write': ['write', 'tulis'], 'ws.login.g_tip': ['The highest level this user holds on any node of the project.', 'Level tertinggi yang dimiliki pengguna ini di salah satu simpul proyek.'],
+  'ws.login.banner': ['Signed in as {name} ({role}). Changes are off.', 'Masuk sebagai {name} ({role}). Perubahan dimatikan.'],
+  'ws.login.sb_users': ['{n} users', '{n} pengguna'], 'ws.login.sb_rights': ['Rights follow F74 Users and rights', 'Hak mengikuti F74 Pengguna dan hak akses'],
   'ws.login.switch': ['Switch user…', 'Ganti pengguna…'], 'ws.login.out': ['Sign out', 'Keluar'],
   'ws.login.sb_in': ['Signed in: {name} ({role})', 'Masuk: {name} ({role})'], 'ws.login.sb_out': ['Signed out', 'Belum masuk'], 'ws.login.sb_viewer': ['Opened as viewer', 'Dibuka sebagai pengamat'], 'ws.login.sb_t': ['Who is signed in to this project. Rights follow F74 Users and rights.', 'Siapa yang masuk ke proyek ini. Hak mengikuti F74 Pengguna dan hak akses.'],
   // E-07 Navigation mode: grouped ribbon or project tree
