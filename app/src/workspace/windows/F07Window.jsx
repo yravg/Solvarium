@@ -2,7 +2,7 @@
 // or the project palette (ext.F07.palette); the Gantt itself (views/GanttTab.jsx) does the drawing: split panes, bar encoding, links, assignment rows.
 import React from 'react';
 import { normalizeSettings, ZOOMS, PANELS, PANE_H } from '../../analysis/gantt/settings.js';
-import { PALETTE_KEYS, PALETTE_DEFAULT, paletteOf, dcmaCounts, beamOf, spiderPresetOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, CHART_PAPER, spiderKnown, canApplySpider, applySpider } from '../logic/ganttPanes.js';
+import { PALETTE_KEYS, PALETTE_DEFAULT, paletteOf, dcmaCounts, beamOf, spiderPresetOf, spiderSourceOf, legendSchemeOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, CHART_PAPER, spiderKnown, canApplySpider, applySpider } from '../logic/ganttPanes.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/ugw.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, thStyle, tdStyle, useAppRev, isViewer } from './c03ui.jsx';
@@ -66,6 +66,14 @@ export default function F07Window({ api }) {
   };
   const applySp = () => { const next = canEdit && applySpider(api.ext('F07'), spider); if (!next) return; api.setExt('F07', next, t('ws.f07.spider_apply')); setApplied(true); };
   const undoSp = () => { app.undo(); setApplied(false); };
+  const scheme = legendSchemeOf(project && project.ext), source = spiderSourceOf(project && project.ext);
+  const setScheme = (v) => {
+    if (!canEdit) return;
+    const ext = { ...(api.ext('F07') || {}) };
+    if (v === 'spider') ext.legendScheme = 'spider'; else delete ext.legendScheme; // the default leaves the record untouched
+    api.setExt('F07', Object.keys(ext).length ? ext : null, t('ws.f07.scheme'));
+  };
+  const resetSpider = () => { if (!canEdit) return; const ext = { ...(api.ext('F07') || {}) }; delete ext.spiderPreset; api.setExt('F07', Object.keys(ext).length ? ext : null, t('ws.f07.spider_reset')); };
   // handlers read the settings fresh: two quick clicks must not both act on the render before them
   const cur = () => normalizeSettings(app.state.gantt || {});
   const togglePane = (k) => {
@@ -117,20 +125,25 @@ export default function F07Window({ api }) {
 
         <div style={{ gridColumn: '1 / -1' }}>
         <Section title={t('ws.f07.legend')} hint={t('ws.f07.legend_hint')} right={<button type="button" className="btn ghost" data-testid="f07-pal-reset" onClick={resetPal} disabled={!canEdit}>{t('ws.f07.pal_reset')}</button>}>
+          <div role="group" aria-label={t('ws.f07.scheme')} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+            <span style={{ fontSize: 12, color: C.text }}>{t('ws.f07.scheme')}</span>
+            <Seg testid="f07-scheme" value={scheme} onChange={setScheme} options={[{ value: 'solvarium', label: t('ws.f07.scheme_solvarium'), disabled: !canEdit }, { value: 'spider', label: t('ws.f07.scheme_spider'), disabled: !canEdit }]} />
+          </div>
+          <div style={{ fontSize: 11, color: C.muted, marginBottom: 6 }} data-testid="f07-scheme-note">{t('ws.f07.scheme_note')}</div>
           <div style={{ fontSize: 11, color: C.muted, marginBottom: 6 }} data-testid="f07-pal-layers">{t('ws.f07.pal_layers')}</div>
           <div style={{ overflowX: 'auto' }}>
             <table data-testid="f07-legend" style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr>{['pick', 'element', 'hex', 'spider_hex', 'compare', 'paper'].map(h => <th key={h} style={{ ...thStyle, textAlign: 'left' }}>{t('ws.f07.col_' + h)}</th>)}</tr></thead>
               <tbody>
                 {PALETTE_KEYS.map(k => {
-                  const cmp = compareHex(pal[k], spider[k]), cr = paperContrast(pal[k]), low = cr < LOW_CONTRAST;
+                  const cmp = source[k] === 'assumed' ? 'assumed' : compareHex(pal[k], spider[k]), cr = paperContrast(pal[k]), low = cr < LOW_CONTRAST;
                   return (
                     <tr key={k}>
                       <td style={{ ...tdStyle, textAlign: 'left' }}><input type="color" data-testid={'f07-pal-' + k} aria-label={t('ws.f07.pal_' + k)} value={pal[k].toLowerCase()} disabled={!canEdit} onChange={e => setPal(k, e.target.value)} style={{ width: 26, height: 20, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4, background: 'none' }} /></td>
                       <td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit', fontSize: 12 }}>{t('ws.f07.pal_' + k)}{k === 'hammock' && !hasLoe ? <span style={{ color: C.muted }}> ({t('ws.f07.none_in_project')})</span> : null}</td>
                       <td style={{ ...tdStyle, textAlign: 'left' }}><span data-testid={'f07-hex-' + k} style={{ fontFamily: mono, fontSize: 11, color: pal[k] === PALETTE_DEFAULT[k] ? C.soft : '#7A5314' }}>{pal[k]}</span> <span data-testid={'f07-layer-' + k} style={{ fontSize: 10.5, color: C.muted }}>{t('ws.f07.layer_' + layers[k])}{layers[k] === 'project' ? ' ' + t('ws.f07.edited') : ''}</span></td>
                       <td style={{ ...tdStyle, textAlign: 'left' }}><SpiderHex k={k} value={spider[k]} disabled={!canEdit} onCommit={setSpider} t={t} /></td>
-                      <td style={{ ...tdStyle, textAlign: 'left' }}><Badge tone={cmp === 'match' ? 'ok' : cmp === 'differs' ? 'warn' : 'muted'} testid={'f07-cmp-' + k}>{t('ws.f07.cmp_' + cmp)}</Badge></td>
+                      <td style={{ ...tdStyle, textAlign: 'left' }}><Badge tone={cmp === 'match' ? 'ok' : cmp === 'differs' ? 'warn' : 'muted'} testid={'f07-cmp-' + k} title={cmp === 'assumed' ? t('ws.f07.assumed_hint') : undefined}>{t('ws.f07.cmp_' + cmp)}</Badge></td>
                       <td style={{ ...tdStyle, textAlign: 'left' }}><span data-testid={'f07-contrast-' + k}>{cr.toFixed(1)}:1</span>{low ? <> <Badge tone="warn" testid={'f07-low-' + k} title={t('ws.f07.low_hint')}>{t('ws.f07.low')}</Badge></> : null}</td>
                     </tr>
                   );
@@ -140,10 +153,11 @@ export default function F07Window({ api }) {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
             <button type="button" className="btn" data-testid="f07-spider-apply" disabled={!canEdit || !canApplySpider(spider)} onClick={applySp}>{t('ws.f07.spider_apply')}</button>
+            <button type="button" className="btn ghost" data-testid="f07-spider-reset" disabled={!canEdit || !((api.ext('F07') || {}).spiderPreset)} onClick={resetSpider}>{t('ws.f07.spider_reset')}</button>
             {applied ? <button type="button" className="btn ghost" data-testid="f07-spider-undo" onClick={undoSp}>{t('ws.f07.undo')}</button> : null}
           </div>
           <div role="status" data-testid="f07-spider-note" style={{ fontSize: 11, color: C.muted, marginTop: 6 }}>
-            {applied ? t('ws.f07.spider_applied') : canApplySpider(spider) ? t('ws.f07.spider_ready') : t('ws.f07.spider_need', { n: spiderKnown(spider), m: PALETTE_KEYS.length })}
+            {applied ? t('ws.f07.spider_applied') : canApplySpider(spider) ? t('ws.f07.spider_ready', { n: PALETTE_KEYS.filter(k => source[k] === 'assumed').length }) : t('ws.f07.spider_need', { n: spiderKnown(spider), m: PALETTE_KEYS.length })}
           </div>
           <div style={{ fontSize: 11, color: C.soft, marginTop: 8 }}>{t('ws.f07.fixed_shapes')}</div>
           <div data-testid="f07-legend-items" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', marginTop: 6, padding: '6px 10px', background: CHART_PAPER, border: '1px solid ' + C.line, borderRadius: 6, fontSize: 11, color: '#3E4B41' }}>
@@ -187,6 +201,7 @@ export default function F07Window({ api }) {
 
         <Section title={t('ws.f07.rows')} hint={t('ws.f07.rows_hint')}>
           <Check label={t('ws.f07.asg_all')} on={gs.asgRows} testid="f07-asg" onChange={(v) => set('asgRows', v)} />
+          <Check label={t('ws.f07.phase_comments')} on={gs.phaseComments} testid="f07-phase-comments" onChange={(v) => set('phaseComments', v)} hint={t('ws.f07.phase_comments_hint')} />
           <Check label={t('ws.f07.materials')} on={gs.showMaterials} testid="f07-materials" onChange={(v) => set('showMaterials', v)} hint="Ctrl+M" />
           <div style={{ fontSize: 11, color: C.muted, margin: '2px 0 8px 24px' }}>{t('ws.f07.materials_note')}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

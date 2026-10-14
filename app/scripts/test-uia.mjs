@@ -309,6 +309,43 @@ await t('A-04 the hotkey sheet: F4 built, Alt+X an owner option, Shift+Alt+1 sta
   ok(C.stateOf(byId.get('import-text'), { project: null }).reason && C.stateOf(byId.get('import-text'), { project: {} }).ok, 'F4 needs a project; a viewer is not refused (Import is what is off)');
 });
 
+await t('A-04 hotkey scheme: Solvarium (default, today) / Spider; keys remappable, conflicts found', () => {
+  const cmds = C.buildCommands({ app: {}, features: [], views: [], role: 'planner' }), byId = new Map(cmds.map(c => [c.id, c]));
+  const row = (km, n) => C.sheetRows(cmds, km).find(r => r.n === n);
+  const store = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
+  const km = K.createKeymap(store(), 'u');
+  eq([km.scheme(), K.HOTKEY_SCHEMES], ['solvarium', ['solvarium', 'spider']], 'default scheme is Solvarium');
+  eq([K.effectiveKeys(byId.get('close-project'), km), K.effectiveKeys(byId.get('wbs-level-sel-1'), km)], [[], []], 'Solvarium: Close project and the level-for-phase commands have no key (today)');
+  eq(C.coverage(cmds).unavailable, 2, 'Solvarium: coverage unchanged (2 not available)');
+  const base = JSON.stringify(C.sheetRows(cmds, km));
+  km.setScheme('bogus'); eq(km.scheme(), 'solvarium', 'an unknown scheme is refused');
+  km.setScheme('spider');
+  eq(km.scheme(), 'spider', 'switch to Spider');
+  eq(K.effectiveKeys(byId.get('close-project'), km), ['Alt+X'], 'Spider: Alt+X is Close project');
+  eq([1, 5, 9].map(n => K.effectiveKeys(byId.get('wbs-level-sel-' + n), km)), [['Alt+Shift+1'], ['Alt+Shift+5'], ['Alt+Shift+9']], 'Spider: Shift+Alt+N is level N for the selected phase');
+  eq([row(km, 48).status, row(km, 48).alt, row(km, 38).status, row(km, 38).cmds.length, row(km, 38).ours.includes('1')], ['alt', 'Alt+X', 'built', 9, true], 'Spider: row 48 an alternative, row 38 built with its nine commands');
+  eq(K.duplicateBindings(cmds, km).map(x => x.combo), [], 'Spider: no duplicate default binding');
+  eq(K.bindingIndex(cmds, km).get('Alt+Shift+1').map(c => c.id), ['wbs-level-sel-1'], 'Spider: the key reaches exactly one command (the not-available placeholder holds none)');
+  eq(C.closeBinding(cmds, km, {}).on, true, 'Spider: the Alt+X option reads as on');
+  eq(K.conflictsFor('Alt+X', 'undo', cmds, km).commands.map(c => c.id), ['close-project'], 'Spider: binding Alt+X elsewhere reports the conflict');
+  km.set('wbs-level-sel-1', ['Ctrl+Alt+Shift+Q']);
+  eq([K.effectiveKeys(byId.get('wbs-level-sel-1'), km), row(km, 38).ours.includes('Q')], [['Ctrl+Alt+Shift+Q'], true], 'a remap wins over the scheme key');
+  km.set('close-project', []);
+  eq([K.effectiveKeys(byId.get('close-project'), km), row(km, 48).status, C.closeBinding(cmds, km, {}).on], [[], 'na', false], 'clearing the key wins over the scheme key');
+  km.reset('close-project'); eq(K.effectiveKeys(byId.get('close-project'), km), ['Alt+X'], 'Reset brings the scheme default back');
+  const run = []; byId.get('wbs-level-sel-3').run({ setState() {}, gtCollapseCmd: (c) => run.push(c) });
+  eq(run, [{ level: 3, selected: true }], 'the command is the F39 per-phase level command');
+  const saved = JSON.parse(km.exportJson()); eq(saved.scheme, 'spider', 'the export carries the scheme');
+  const st = store(), a = K.createKeymap(st, 'u'); a.setScheme('spider');
+  eq(K.createKeymap(st, 'u').scheme(), 'spider', 'the scheme survives a reload');
+  const b = K.createKeymap(store(), 'u'); b.importJson(km.exportJson()); eq(b.scheme(), 'spider', 'import restores the scheme');
+  km.setScheme('solvarium'); km.reset();
+  eq(JSON.stringify(C.sheetRows(cmds, km)), base, 'back to Solvarium: the sheet is byte-identical to the default');
+  eq(JSON.parse(km.exportJson()).scheme, undefined, 'the default export carries no scheme key');
+  b.importJson(km.exportJson()); eq(b.scheme(), 'solvarium', 'importing a Solvarium export puts a Spider keymap back to Solvarium');
+  ok(byId.get('wbs-level-sel-3').onlyTab === 'gantt', 'the per-phase level keys work on the Gantt only (the dispatcher leaves Shift+Alt+1..7 to the header groups elsewhere)');
+});
+
 await t('A-04 the dialog and the sheet are wired and their strings exist in en and id', () => {
   const win = read('../src/workspace/windows/F13Window.jsx'), txt = read('../src/workspace/windows/F13Text.jsx'), f28 = read('../src/workspace/windows/F28Window.jsx');
   for (const [re, m] of [[/F13Text/, 'F13 mounts the text tab'], [/\['text', api\.t\('ws\.uia\.a4_tab'\)\]/, 'F13 lists the tab'], [/tab === 'text'/, 'F13 renders it']]) ok(re.test(win), m);
@@ -316,7 +353,7 @@ await t('A-04 the dialog and the sheet are wired and their strings exist in en a
   for (const [re, m] of [[/closeBinding\(cmds, km, f50\)/, 'the option reads the F50 language keys'], [/km\.set\('close-project', \[CLOSE_KEY\]\)/, 'Bind writes a keymap binding'], [/disabled=\{!!cf\}/, 'Bind is off while a key conflict exists'], [/role="alert" id="f28-x-why"/, 'the conflict is an alert']]) ok(re.test(f28), m);
   const used = new Set([...(txt.matchAll(/'(a4_[a-z0-9_]+)'/g)), ...f28.matchAll(/ws.uia.(a4_[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_')));
   used.add('a4_tab'); // used by F13Window
-  for (const k of ['a4_sep_tab', 'a4_sep_semicolon', 'a4_sep_comma', 'a4_cf_lang', 'a4_cf_shell', 'a4_cf_browser', 'a4_cf_cmd', 'a4_alt_x']) used.add(k);
+  for (const k of ['a4_sep_tab', 'a4_sep_semicolon', 'a4_sep_comma', 'a4_cf_lang', 'a4_cf_shell', 'a4_cf_browser', 'a4_cf_cmd', 'a4_alt_x', 'a4_scheme_solvarium', 'a4_scheme_spider']) used.add(k);
   eq([...used].filter(k => !uia.en['ws.uia.' + k] || !uia.id['ws.uia.' + k]), [], 'every a4 string used exists in en and id (' + used.size + ')');
   const a4 = Object.keys(uia.en).filter(k => k.startsWith('ws.uia.a4_'));
   eq(a4.filter(k => TR.slots(uia.en[k]).join() !== TR.slots(uia.id[k]).join()), [], 'en and id carry the same {slots} (' + a4.length + ' strings)');

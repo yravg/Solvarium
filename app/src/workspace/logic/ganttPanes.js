@@ -7,7 +7,7 @@
 //   asgRows(project, a, S, F, colors)            -> [{ rid, name, units, color, S, F }]   one row per resource assignment of an activity
 //   paneAxis(vmax, h, vmin)                      -> [{ v, y, label }]   y-axis ticks of a lower pane (lowest, middle, highest)
 //   materialPanel / userFieldPanel / cashFlowPanel   the material balance, user-field and cash-flow lower panes (W-16)
-//   PALETTE_DEFAULT / paletteOf(ext)             the per-project bar colours (project.ext.F07.palette), clamped
+//   PALETTE_DEFAULT / paletteOf(ext)             the per-project bar colours (project.ext.F07.palette, or the Spider-like scheme), clamped
 //   isHammock(a)                                 a hammock / level-of-effort span (drawn in the hammock colour)
 //   dcmaCounts(project, cpm)                     -> { noPred, noSucc } the same open-end counts as the Validation tab
 import { drivingLinkSet } from '../../analysis/gantt/layers.js';
@@ -25,32 +25,45 @@ export const PALETTE_KEYS = ['normal', 'critical', 'group', 'root', 'hammock', '
 export const PALETTE_DEFAULT = Object.freeze({ normal: '#2F5347', critical: '#D9482B', group: '#14332C', root: '#16261F', hammock: '#B08CD8', baseline: '#C2B695', actual: '#9A9A92', resource: '#5C8A72' });
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
-/** The palette of a project: defaults < the user's F40 colours < ext.F07.palette (the per-project override); anything that is not #rrggbb is ignored. */
+/** The palette of a project: defaults < the user's F40 colours < the Spider-like scheme (when the project chose it) < ext.F07.palette (the per-project override); anything that is not #rrggbb is ignored. */
 export function paletteOf(ext) {
   const out = { ...PALETTE_DEFAULT };
-  for (const p of [userPref('palette', null), ext && ext.F07 && ext.F07.palette]) if (p && typeof p === 'object') for (const k of PALETTE_KEYS) if (HEX.test(p[k])) out[k] = p[k].toUpperCase();
+  const scheme = legendSchemeOf(ext) === 'spider' ? spiderPresetOf(ext) : null;
+  for (const p of [userPref('palette', null), scheme, ext && ext.F07 && ext.F07.palette]) if (p && typeof p === 'object') for (const k of PALETTE_KEYS) if (HEX.test(p[k])) out[k] = p[k].toUpperCase();
   return out;
 }
 // ---------------------------------------------------------------- G-03 legend colours against Spider
-// Spider's own legend hex values are not in the repo except the hammock purple (the PALETTE_DEFAULT comment). The Spider column starts empty: the
-// owner types the values once (ext.F07.spiderPreset, ASSUMED storage), the window compares them and "Apply Spider colours" writes all eight in one step.
+// Spider's own legend hex values are not in the repo except the hammock purple (the PALETTE_DEFAULT comment). The other seven are SPIDER_ASSUMED:
+// ASSUMED: Spider's usual look (blue activity bars, red critical, dark summary bars, grey baseline), picked for >= 3:1 contrast on the chart paper. Not read from Spider.
+// The owner overwrites any of them (ext.F07.spiderPreset, ASSUMED storage); "Legend colours" (ext.F07.legendScheme) switches the Gantt between the Solvarium palette
+// (today's, the default) and the Spider-like one; "Apply Spider colours" copies the eight values into the project palette.
 export const SPIDER_KNOWN = Object.freeze({ hammock: '#B08CD8' });
+export const SPIDER_ASSUMED = Object.freeze({ normal: '#2F67B0', critical: '#C8372D', group: '#1F2A44', root: '#2B2B2B', baseline: '#7A8FA3', actual: '#5F7F5F', resource: '#2E8F86' });
 export const CHART_PAPER = '#FBF7EE'; // the light paper the Gantt chart is drawn on in both themes (GanttTab chart background)
 export const LOW_CONTRAST = 3; // WCAG 1.4.11 graphics: a bar colour under 3:1 on the paper is flagged "low"
 
-/** The Spider hex of every palette element: typed values (validated) over the one known value; '' = not captured. */
+/** 'solvarium' (default, today's colours) | 'spider' (the Spider-like preset as the base layer) */
+export const legendSchemeOf = (ext) => (ext && ext.F07 && ext.F07.legendScheme === 'spider' ? 'spider' : 'solvarium');
+/** The Spider-like hex of every palette element: typed values (validated) over the one known value over the assumed ones. */
 export function spiderPresetOf(ext) {
   const typed = (ext && ext.F07 && ext.F07.spiderPreset) || {};
   const out = {};
-  for (const k of PALETTE_KEYS) out[k] = HEX.test(typed[k]) ? typed[k].toUpperCase() : (SPIDER_KNOWN[k] || '');
+  for (const k of PALETTE_KEYS) out[k] = HEX.test(typed[k]) ? typed[k].toUpperCase() : (SPIDER_KNOWN[k] || SPIDER_ASSUMED[k] || '');
+  return out;
+}
+/** Where each Spider-like value comes from: 'typed' (the owner) | 'known' (read from Spider) | 'assumed' (recommended, not from Spider). */
+export function spiderSourceOf(ext) {
+  const typed = (ext && ext.F07 && ext.F07.spiderPreset) || {};
+  const out = {};
+  for (const k of PALETTE_KEYS) out[k] = HEX.test(typed[k]) ? 'typed' : SPIDER_KNOWN[k] ? 'known' : 'assumed';
   return out;
 }
 /** 'none' (Spider value not captured) | 'match' | 'differs' */
 export const compareHex = (ours, spider) => (!HEX.test(spider) ? 'none' : String(ours).toUpperCase() === spider.toUpperCase() ? 'match' : 'differs');
-/** Which layer decides each colour: 'project' (ext.F07.palette), 'user' (the F40 colours) or 'default'. */
+/** Which layer decides each colour: 'project' (ext.F07.palette), 'scheme' (the Spider-like switch), 'user' (the F40 colours) or 'default'. */
 export function paletteLayers(ext) {
-  const own = (ext && ext.F07 && ext.F07.palette) || {}, user = userPref('palette', null) || {}, out = {};
-  for (const k of PALETTE_KEYS) out[k] = HEX.test(own[k]) ? 'project' : HEX.test(user[k]) ? 'user' : 'default';
+  const own = (ext && ext.F07 && ext.F07.palette) || {}, user = userPref('palette', null) || {}, spider = legendSchemeOf(ext) === 'spider', out = {};
+  for (const k of PALETTE_KEYS) out[k] = HEX.test(own[k]) ? 'project' : spider ? 'scheme' : HEX.test(user[k]) ? 'user' : 'default';
   return out;
 }
 /** Contrast of a bar colour on the chart paper (1 to 21). */

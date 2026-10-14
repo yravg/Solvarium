@@ -11,7 +11,8 @@ import { stageCheck, interruptionsAvailable, interruptGeometry, interruptItems, 
 import { PANELS, PANE_H, INTERRUPT_MODES, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } from '../src/workspace/logic/zoneEdit.js';
 import { phaseInfo, oldServerRefusal, targetOf, commentCounts } from '../src/workspace/logic/collab.js';
-import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, spiderPresetOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider } from '../src/workspace/logic/ganttPanes.js';
+import shell from '../src/i18n/ws/index.js';
+import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, SPIDER_ASSUMED, spiderPresetOf, spiderSourceOf, legendSchemeOf, paletteOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider } from '../src/workspace/logic/ganttPanes.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -57,23 +58,34 @@ console.log('G-04 ACWP pane');
 console.log('G-03 legend colours vs Spider');
 {
   const sp0 = spiderPresetOf({});
-  eq(PALETTE_KEYS.filter(k => sp0[k]), ['hammock'], 'only the hammock Spider hex (#B08CD8) is known; the other seven are not captured (not invented)');
+  eq(PALETTE_KEYS.filter(k => spiderSourceOf({})[k] === 'assumed'), PALETTE_KEYS.filter(k => k !== 'hammock'), 'only the hammock Spider hex (#B08CD8) is known; the other seven are the recommended ASSUMED values, marked as such');
+  ok(PALETTE_KEYS.every(k => /^#[0-9A-F]{6}$/.test(sp0[k])) && sp0.hammock === '#B08CD8', 'every element has a Spider-like value, the hammock is the known one');
   eq(compareHex(PALETTE_DEFAULT.hammock, sp0.hammock), 'match', 'hammock default matches Spider');
   eq([compareHex('#aabbcc', '#AABBCC'), compareHex('#aabbcc', '#112233'), compareHex('#aabbcc', '')], ['match', 'differs', 'none'], 'compare is case-blind: match | differs | none');
   const sp = spiderPresetOf({ F07: { spiderPreset: { normal: '#112233', critical: 'bad', root: '#abcdef' } } });
-  eq([sp.normal, sp.critical, sp.root], ['#112233', '', '#ABCDEF'], 'typed hex validated (bad ignored) and upper-cased');
+  eq([sp.normal, sp.critical, sp.root], ['#112233', SPIDER_ASSUMED.critical, '#ABCDEF'], 'typed hex validated (bad falls back to the assumed value) and upper-cased');
+  eq([spiderSourceOf({ F07: { spiderPreset: { normal: '#112233' } } }).normal, spiderSourceOf({}).hammock], ['typed', 'known'], 'a value says where it comes from: typed | known | assumed');
   eq(Object.values(paletteLayers({})), PALETTE_KEYS.map(() => 'default'), 'no project colours: every element is on the default layer');
   eq(paletteLayers({ F07: { palette: { critical: '#000000' } } }).critical, 'project', 'a project colour wins its layer');
-  ok(!canApplySpider(sp0) && spiderKnown(sp0) === 1, 'Apply is blocked until all eight Spider hex are captured');
+  ok(canApplySpider(sp0) && spiderKnown(sp0) === 8, 'Apply is enabled from the start: all eight Spider-like values exist (seven ASSUMED)');
+  ok(!canApplySpider({ ...sp0, normal: '' }), 'Apply still needs all eight (a cleared value in a hand-built preset blocks it)');
   const full = Object.fromEntries(PALETTE_KEYS.map((k, i) => [k, '#0' + (i + 1) + '0A0B']));
   ok(canApplySpider(full), 'all eight captured: Apply allowed');
-  eq(applySpider(null, sp0), null, 'applySpider returns null when a value is missing (nothing written)');
+  eq(applySpider(null, { ...sp0, normal: '' }), null, 'applySpider returns null when a value is missing (nothing written)');
+  eq(applySpider(null, sp0).palette, sp0, 'applySpider on the assumed preset writes all eight');
   const f = applySpider({ spiderPreset: full, keep: 1 }, full);
   eq([Object.keys(f.palette).length, f.keep, f.palette.normal], [8, 1, '#010A0B'], 'applySpider writes all eight colours and keeps the rest of the F07 record');
   ok(paperContrast('#FBF7EE') < LOW_CONTRAST && paperContrast('#14332C') > 10, 'contrast on the paper: paper on paper is low, the dark phase bar is high');
   ok(PALETTE_KEYS.filter(k => paperContrast(PALETTE_DEFAULT[k]) < LOW_CONTRAST).length >= 1, 'at least one default colour is flagged low (baseline sand), so the badge has a real case');
+  // the switch: Solvarium is today's look, Spider-like swaps the base layer (user colours < scheme < project colours)
+  eq(legendSchemeOf({}), 'solvarium', 'default scheme is Solvarium'); eq(legendSchemeOf({ F07: { legendScheme: 'junk' } }), 'solvarium', 'an unknown scheme falls back to Solvarium');
+  eq(paletteOf({ F07: { legendScheme: 'solvarium' } }), PALETTE_DEFAULT, 'Solvarium scheme: palette byte-identical to today');
+  eq(paletteOf({ F07: { legendScheme: 'spider' } }), { ...sp0 }, 'Spider-like scheme: the eight Spider-like values');
+  eq(paletteOf({ F07: { legendScheme: 'spider', spiderPreset: { normal: '#112233' }, palette: { critical: '#000001' } } }).normal, '#112233', 'an edited Spider-like value is used by the scheme');
+  eq(paletteOf({ F07: { legendScheme: 'spider', palette: { critical: '#000001' } } }).critical, '#000001', 'a project colour still wins over the scheme');
+  eq(paletteLayers({ F07: { legendScheme: 'spider', palette: { critical: '#000001' } } }).normal, 'scheme', 'layers name the scheme');
   const w = read('workspace/windows/F07Window.jsx');
-  ok(/f07-spider-apply/.test(w) && /f07-cmp-/.test(w) && /f07-low-/.test(w), 'F07 window carries Spider hex, Compare badge, low badge and Apply');
+  ok(/f07-spider-apply/.test(w) && /f07-cmp-/.test(w) && /f07-low-/.test(w) && /f07-scheme/.test(w) && /f07-spider-reset/.test(w), 'F07 window carries Spider hex, Compare badge, low badge, Apply, the scheme switch and the reset');
 }
 
 console.log('G-05 2D zone editing');
@@ -177,6 +189,7 @@ console.log('G-06 phase comments');
   eq(commentCounts(null), {}, 'no rows, no counts');
   const gt = read('views/GanttTab.jsx');
   ok(/data-testid="gantt-phase-comments"/.test(gt) && /usePhaseComments/.test(gt), 'a Gantt phase row shows its comment count and opens the thread');
+  ok(!!shell.en['ws.f07.phase_comments'] && !!shell.id['ws.f07.phase_comments_hint'], 'the Gantt settings panel reads the phase comment strings from the shell bundle (the F07 window chunk is not loaded then)');
   const w = read('workspace/windows/F74Team.jsx');
   ok(/disabled=\{k === 'phase' && !phases\.length\}/.test(w) && /f74-com-foot/.test(w) && /oldServerRefusal/.test(w), 'Team: phase option off without a WBS, footer, older-server sentence');
 }

@@ -48,7 +48,8 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   // F07: one vertical cursor over the chart area and every lower pane, with the date read-out (DOM updates through refs: no re-render per mouse move)
   const curLine = React.useRef(null), curTag = React.useRef(null), curStat = React.useRef(null), vRef = React.useRef(v);
   vRef.current = v;
-  const phc = usePhaseComments(app, ((app.state.gantt || {}).structure || 'wbs') === 'wbs'); // G-06: the optional comment count on a phase row
+  const gset = normalizeSettings(app.state.gantt || {});
+  const phc = usePhaseComments(app, gset.phaseComments && gset.structure === 'wbs'); // G-06: the optional comment count on a phase row (Gantt option phaseComments, default off)
   const cursorMove = (e) => {
     const cv = vRef.current; if (!cv.gtShowCursor || !cv.gtActMode || !curLine.current) return;
     const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left - cv.gtTableW;
