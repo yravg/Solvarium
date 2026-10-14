@@ -18,6 +18,7 @@ import { fmtDay } from '../../i18n/format.js';
 import { tableToXlsx, tableToCsv } from '../logic/tableExport.js';
 import { download as saveFile, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, saveProject } from './c05ui.jsx';
+import NotCalculated from './NotCalculated.jsx';
 
 const DAY = 86400000;
 const COLW = { code: '52px', name: 'minmax(110px,1fr)', pool: '58px', type: '78px', flags: '52px', qty: '56px', cost: '88px', dur: '66px', workers: '64px', vol_rem: '84px', vol_act: '76px', days_act: '64px', start: '78px', finish: '78px', num_plan: '70px', num_fact: '70px', wl_avail: '96px', deficit: '84px' };
@@ -120,7 +121,8 @@ export default function F17Window({ api, props }) {
       </div>
       <div style={{ ...S.bar, padding: '5px 14px' }}><Tabs items={subs} value={tab} onChange={goSub} testid="f17-sub" /></div>
       {msg ? <div style={{ ...(msg.tone === 'bad' ? S.bad : msg.tone === 'ok' ? S.good : S.warn), margin: '8px 14px 0' }} data-testid="f17-msg">{msg.text}</div> : null}
-      {tab === 'resources' ? (
+      {tab === 'resources' && !plan ? <NotCalculated api={api} /> : null}
+      {tab === 'resources' && plan ? (
         <div style={{ display: 'flex', flex: 1, minHeight: 0, gap: 12, padding: '10px 14px' }}>
           <div style={{ ...S.card, flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', gap: 6, padding: '8px 10px', alignItems: 'center', flexWrap: 'wrap', borderBottom: '1px solid var(--line)' }}>

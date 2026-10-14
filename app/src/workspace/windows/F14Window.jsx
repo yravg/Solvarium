@@ -12,6 +12,7 @@ import * as MT from '../logic/materials.js';
 import { makeCtx } from '../logic/ctx.js';
 import { fmtDay, monthYear } from '../../i18n/format.js';
 import { S, mono, useLive, Btn, Pill, Tabs, Sel, n0, n1, n2 } from './c05ui.jsx';
+import NotCalculated from './NotCalculated.jsx';
 
 const DAY = 86400000;
 const PPD = { day: 14, week: 6, month: 2.2 };
@@ -116,7 +117,7 @@ export default function F14Window({ api, props }) {
       </div>
       <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '0 14px 12px' }}>
         {!cur && view === 'leveled' ? <div style={S.warn} data-testid="f14-nolevel">{t('ws.f14.no_level')} <Btn onClick={level} testid="f14-level2">{t('ws.f14.level_now')}</Btn></div> : null}
-        {!cur && view !== 'leveled' ? <div style={S.warn}>{t('ws.f14.no_plan')}</div> : null}
+        {!cur && view !== 'leveled' ? <NotCalculated api={api} /> : null}
         {cur && tab === 'gantt' ? <GanttTab {...{ t, p, cur, rows, strip, bucket, mode, hpd, day0, df, open, setOpen, onStrip: (s) => { setRange(s); setTab('over'); }, curU, A, onSelect: (id) => { api.select([id]); } }} /> : null}
         {cur && tab === 'over' ? <OverTab {...{ t, p, cur, wins, resFilter, setResFilter, range, setRange, onlyActs, setOnlyActs, actSet, df, label, api, R, A, bump }} /> : null}
         {cur && tab === 'peaks' ? <PeaksTab {...{ t, mU, mL, R, hpd }} /> : null}

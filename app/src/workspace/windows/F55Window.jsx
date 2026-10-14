@@ -7,6 +7,7 @@ import { DIAGRAMS, aoaLayout, layeredLayout, neighbourhood, wbsTree, obsTree, de
 import { linkTypeFor } from '../logic/ganttEdit.js';
 import { download } from '../../analysis/quality/xlsx.js';
 import { Seg, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
+import NotCalculated from './NotCalculated.jsx';
 
 const SVG_MIME = 'image/svg+xml';
 const safeName = (s) => String(s || 'diagram').replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 60);
@@ -186,7 +187,7 @@ export default function F55Window({ api, props }) {
             </div>
           ) : null}
           <div ref={scRef} data-testid="f55-canvas" style={{ flex: 1, minHeight: 0, overflow: 'auto', background: '#FBF7EE', padding: 4 }}>
-            {sc && sc.boxes.length ? <SceneSvg scene={sc} scale={scale} prefix="dg" onClick={onBox} onDouble={onDouble} onFold={onFold} onDragLink={view === 'network' && !aoa ? onDragLink : null} canDrag={!viewer} title={null} /> : <div style={{ padding: 20, color: C.muted }} data-testid="f55-empty">{t('ws.f55.empty')}</div>}
+            {sc && sc.boxes.length ? <SceneSvg scene={sc} scale={scale} prefix="dg" onClick={onBox} onDouble={onDouble} onFold={onFold} onDragLink={view === 'network' && !aoa ? onDragLink : null} canDrag={!viewer} title={null} /> : !cpm && project ? <NotCalculated api={api} /> : <div style={{ padding: 20, color: C.muted }} data-testid="f55-empty">{t('ws.f55.empty')}</div>}
           </div>
 
           {proposal ? (

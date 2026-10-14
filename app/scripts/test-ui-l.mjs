@@ -3,7 +3,7 @@
 import { loadKit } from './agent-harness.mjs';
 import { restoreUnknown, restoreAffects } from '../src/workspace/logic/calcOptions.js';
 import { targetCheck, backwardSummary, dayGridPlan } from '../src/workspace/logic/dayGridCalc.js';
-import { buildMenuBar } from '../src/workspace/logic/menuBar.js';
+import { buildMenuBar, toolbarModel } from '../src/workspace/logic/menuBar.js';
 import w1 from '../src/i18n/ws/w1.js';
 import { warnTarget } from '../src/workspace/logic/warnTarget.js';
 import c04 from '../src/i18n/ws/c04.js';
@@ -91,6 +91,17 @@ await t('L-09 Calculation menu: four report entries after a separator, greyed wi
   const gone = mk(['F19', 'F18', 'F10', 'F44', 'F25', 'F17', 'F14']).filter(i => String(i.key).startsWith('rep:'));
   ok(gone.filter(i => i.disabled).map(i => i.act.id).join() === 'F55,F55' && gone.filter(i => i.disabled).every(i => /not available/i.test(i.reason) || i.reason), 'a missing window: the entry is greyed and carries a reason');
   eq(w1.en['ws.bar.rep_phase'] && w1.id['ws.bar.rep_phase'] && w1.id['ws.bar.new'] ? 1 : 0, 1, 'EN and ID labels exist');
+  // board states: reason under the label (note), no project, viewer
+  ok(gone.filter(i => i.disabled).every(i => i.note === 'Not available in this build' && i.reason === i.note), 'a missing window: the reason shows under the label');
+  const bar = (ctx) => buildMenuBar({ t: (k) => w1.en[k] || k, features: new Map(['F19', 'F18', 'F10', 'F44', 'F25', 'F55', 'F17', 'F14'].map(i => [i, feat(i)])), nameOf: (i) => 'Name ' + i, role: 'planner', canUndo: false, canRedo: false, windows: [], panels: {}, tab: 'gantt', ...ctx }).find(g => g.id === 'calc').items;
+  const np = bar({ noProject: true }).filter(i => String(i.key).startsWith('rep:'));
+  ok(np.length === 4 && np.every(i => i.disabled && i.note === 'Open a project first'), 'no project open: all four off with "Open a project first"');
+  const vw = bar({ role: 'viewer' }), vc = vw.filter(i => String(i.key).startsWith('calc:'));
+  ok(vc.length === 4 && vc.every(i => i.disabled && i.reason === 'Viewer cannot edit'), 'viewer: the four calculate commands are greyed "Viewer cannot edit"');
+  ok(vw.filter(i => String(i.key).startsWith('rep:')).every(i => !i.disabled), 'viewer: the four reports stay enabled');
+  ok(bar({}).filter(i => String(i.key).startsWith('calc:')).every(i => !i.disabled), 'planner: calculate commands enabled');
+  ok(toolbarModel({ t: (k) => w1.en[k] || k, role: 'viewer', windows: [] }).filter(i => String(i.key).startsWith('calc:')).every(i => i.disabled), 'viewer: toolbar calculate buttons greyed');
+  ok(['ws.bar.rep_na', 'ws.bar.rep_no_project', 'ws.bar.viewer_cant_edit', 'ws.rep.not_calc', 'ws.rep.not_calc_run'].every(k => w1.en[k] && w1.id[k]), 'EN and ID strings for the states');
 });
 
 await t('L-10 warning -> destination', () => {
