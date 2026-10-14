@@ -7,7 +7,7 @@
 // (spiderRsc.js), so the real duration is between the two. Spider documents no formula for it.
 import { spiderVarMin } from '../../io/spider.js';
 import { actRowOf } from './c02common.js';
-import { srcOf, readAssignments } from './resModel.js';
+import { readAssignments } from './resModel.js';
 
 const num = (v) => { const t = String(v == null ? '' : v).trim().replace(',', '.'); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? n : null; };
 
@@ -42,11 +42,10 @@ const cache = new WeakMap();
  *  ASSUMED: the day grid books whole units (a.req is an integer), so the floor is rounded UP; Spider books fractions. A project whose assignments carry no range returns {}. */
 export function varLoadRanges(project) {
   if (cache.has(project)) return cache.get(project);
-  const out = {}, src = srcOf(project);
+  const out = {};
   for (const r of readAssignments(project).rows) {
     if (r.kind !== 'res' || !r.variable || !(r.number > 0)) continue;
-    const row = src ? (src.assigns || []).find(x => String(x.OperCode) === r.act && String(x.ResCode) === r.code) : null;
-    const nmin = src ? (row && String(row.NumberMin ?? '').trim() !== '' ? num(row.NumberMin) : null) : r.numberMin;
+    const nmin = r.numberMin; // readAssignments: the Spider row's NumberMin, else the F11 ext value (setAssignment writes both)
     if (nmin === null) continue;
     const full = r.number * r.load / 100, lo = nmin * (r.loadMin ?? r.load) / 100;
     if (!(lo > 1e-9 && lo < full - 1e-9)) continue;
