@@ -207,6 +207,7 @@
     "test:table-cells-ui": "node scripts/test-table-cells-ui.mjs",
     "test:table-views": "node scripts/test-table-views.mjs",
     "test:table-views-ui": "node scripts/test-table-views-ui.mjs",
+    "test:table-raw-ui": "node scripts/test-table-raw-ui.mjs",
     "test:f01-data": "node scripts/test-f01-data.mjs",
     "test:f01-data-ui": "node scripts/test-f01-data-ui.mjs",
     "test:f01-pages": "node scripts/test-f01-pages.mjs",

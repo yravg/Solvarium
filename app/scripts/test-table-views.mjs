@@ -6,6 +6,7 @@ import * as E from '../src/engine/engine.js';
 import * as TE from '../src/workspace/logic/tableEngine.js';
 import * as V from '../src/workspace/logic/tableViews.js';
 import { withExt } from '../src/workspace/logic/resModel.js';
+import { projectToTsv } from '../src/workspace/logic/spiderTsv.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -81,6 +82,42 @@ ok(!ed2.error && ed2.project.ext.F51.teams[id1].T9.name === 'Crew B', 'a team th
 ok(/no team/.test(TE.editCell('teams', PTm, acts[2].id, 'team', 'x', ctx).error), 'an activity without a team: refused with the reason');
 ok(/needs a name/.test(TE.editCell('teams', PTm, id0, 'team', '', ctx).error), 'a blank team name is refused');
 ok(/only the team name/.test(TE.editCell('teams', PTm, id0, 'dur', '5', ctx).error), 'any other cell is refused');
+
+section('raw views: the switch (ext.F09.rawEdit), documentation, validation, write-back');
+{
+  eq([V.rawKind('interruptions'), V.rawKind('types'), V.rawKind('skills'), V.rawKind('weeks'), V.rawKind('wbs'), V.rawKind('monteCarlo'), V.rawKind('statistic'), V.rawKind('activities'), V.rawKind('archive')],
+    ['carry', 'carry', 'model', 'model', 'model', 'result', 'result', null, null], 'a raw view is carried, read into a model, or a result of Spider\'s own run');
+  eq([V.rawDoc('types').src, V.rawDoc('types').table, V.rawDoc('skills').src, V.rawDoc('crews').cont[0].table, V.rawDoc('interruptions').src, V.rawDoc('resPeriods').src, V.rawDoc('archive').src], ['appc', 'typedescr', 'appc', 'resmult_cont', 'none', 'none', 'f34'], 'documented from Appendix C, the F34 archive, else none (ASSUMED)');
+  ok(V.rawDoc('types').cols.includes('TypeName') && V.rawDoc('skills').cont[0].cols.includes('Prior') && V.rawDoc('archive').cols.includes('fromVer'), 'the documented columns are the Appendix C / F34 ones');
+  const why = (id, mode) => V.rawEditable(id, mode).why || 'ok';
+  eq([why('types', 'ro'), why('types', undefined), why('types', 'doc'), why('interruptions', 'doc'), why('interruptions', 'all'), why('skills', 'all'), why('monteCarlo', 'all'), why('archive', 'all'), why('activities', 'all')],
+    ['raw_ro', 'raw_ro', 'ok', 'raw_undoc', 'ok', 'raw_model', 'raw_result', 'raw_ro', 'raw_ro'], 'doc = documented carried tables, all = every carried table, never a model or a result');
+  const PT2 = { ...P0, ext: { ...(P0.ext || {}), F13j: { v: 1, dropped: false, whole: { types: [{ Code: 'T1', Name: 'Earthwork', Width: 12 }, { Code: 'T2', Width: 7 }], weeks: [{ Code: 'W1' }], monteCarlo: [{ ObjCode: 'A' }] } } } };
+  const ed = (view, row, key, text, mode, p = PT2) => TE.editCell(view, p, row, key, text, { ...ctx, rawEdit: mode });
+  ok(ed('types', '1', 'c.Name', 'x', 'ro').error === 'This table is read-only' && ed('types', '1', 'c.Name', 'x', undefined).error === 'This table is read-only', 'switch off: refused, the message of before');
+  ok(TE.catalog('types', PT2, ctx).every(x => !x.editable && x.why === 'raw_ro') && TE.catalog('types', PT2, { ...ctx, rawEdit: 'doc' }).every(x => x.editable && !x.why), 'columns follow the switch (default read-only)');
+  ok(TE.catalog('weeks', PT2, { ...ctx, rawEdit: 'all' }).every(x => !x.editable && x.why === 'raw_model') && TE.catalog('monteCarlo', PT2, { ...ctx, rawEdit: 'all' }).every(x => x.why === 'raw_result'), 'a model table or a result keeps its reason, whatever the switch');
+  const r1 = ed('types', '1', 'c.Name', ' Cut and fill ', 'doc');
+  ok(!r1.error && r1.project.ext.F13j.whole.types[0].Name === 'Cut and fill' && PT2.ext.F13j.whole.types[0].Name === 'Earthwork', 'JSON carry: the cell is written trimmed, the input project is not changed');
+  ok(V.rawTable(r1.project, 'types').rows[0].c.Name === 'Cut and fill' && r1.project.ext.F13j.whole.types[1] === PT2.ext.F13j.whole.types[1], 'the view reads the edit; other rows are shared, not copied');
+  ok(ed('types', '1', 'c.Width', '15', 'doc').project.ext.F13j.whole.types[0].Width === 15 && ed('types', '1', 'c.Width', '', 'doc').project.ext.F13j.whole.types[0].Width === '', 'a number stays a number; blank is kept as an empty cell');
+  { const PX = { ...PT2, ext: { ...PT2.ext, F13j: { ...PT2.ext.F13j, whole: { ...PT2.ext.F13j.whole, types: [{ Code: 'T1', Width: 12 }, { Code: 'T2', Width: 'n/a' }] } } } }; ok(ed('types', '1', 'c.Width', 'abc', 'doc', PX).project.ext.F13j.whole.types[0].Width === 'abc', 'a text typed into a number cell of a mixed column is kept as text, never NaN'); }
+  ok(/Width is a number/.test(ed('types', '1', 'c.Width', 'wide', 'doc').error) && /Width is a number/.test(ed('types', '1', 'c.Width', '1e3', 'doc').error), 'a numeric column refuses text');
+  ok(/already exists/.test(ed('types', '2', 'c.Code', 'T1', 'doc').error) && /required/.test(ed('types', '2', 'c.Code', ' ', 'doc').error) && !ed('types', '2', 'c.Code', 'T3', 'doc').error, 'a Code stays filled and unique');
+  ok(/tab or a line break/.test(ed('types', '1', 'c.Name', 'a\tb', 'doc').error) && /at most 1000/.test(ed('types', '1', 'c.Name', 'x'.repeat(1001), 'doc').error), 'no tab / line break, at most 1000 characters');
+  ok(/Unknown column/.test(ed('types', '1', 'c.Nope', 'x', 'doc').error) && /Unknown column/.test(ed('types', '1', 'Name', 'x', 'doc').error) && /Row not found/.test(ed('types', '9', 'c.Name', 'x', 'doc').error), 'unknown column or row: refused');
+  ok(ed('weeks', '1', 'c.Code', 'W9', 'all').error === 'This table is read-only' && ed('monteCarlo', '1', 'c.ObjCode', 'B', 'all').error === 'This table is read-only', 'model tables and results refuse the edit even if called directly');
+  ok(ed('interruptions', '1', 'c.Name', 'Wind', 'doc', PT).error === 'This table is read-only' && ed('interruptions', '1', 'c.Name', 'Wind', 'all', PT).project.ext.F13.tables.interruptions.rows[0][1] === 'Wind', 'undocumented tables edit only in "all"; a TSV carry takes the text');
+  const rp = ed('interruptions', '2', 'c.Hours', '5.5', 'all', PT).project;
+  ok(rp.ext.F13.tables.interruptions.rows[1][3] === '5.5' && rp.ext.F13.tables.interruptions.rows[0] === PT.ext.F13.tables.interruptions.rows[0] && PT.ext.F13.tables.interruptions.rows[1][3] === '4.75', 'TSV carry: one row copied, the rest shared, the input untouched');
+  ok(ed('interruptions', '2', 'c.Hours', 'many', 'all', PT).error === 'Hours is a number', 'Hours (all numbers) refuses text');
+  const tsvOut = projectToTsv(rp, {}), tf = tsvOut.files.find(f => /interruptions\.txt$/i.test(f.name));
+  ok(tf && /5\.5/.test(tf.text) && !/4\.75/.test(tf.text), 'the TSV export writes the edited cell');
+  const PTD = { ...P0, ext: { ...(P0.ext || {}), F13: { tables: { typedescr: { fields: ['Type', 'TypeName'], rows: [['1', 'Earthwork']] } } } } };
+  ok(V.rawTable(PTD, 'types').rows[0].c.TypeName === 'Earthwork' && ed('types', '1', 'c.TypeName', 'Roadwork', 'doc', PTD).project.ext.F13.tables.typedescr.rows[0][1] === 'Roadwork', 'a TSV set carries the types table as typedescr: it is read and edited there');
+  const PSO = { ...P0, spiderSource: { v: 1, types: [{ Code: 'T1' }] } };
+  ok(TE.catalog('types', PSO, { ...ctx, rawEdit: 'all' }).every(x => !x.editable && x.why === 'raw_nocarrier') && ed('types', '1', 'c.Code', 'T9', 'all', PSO).error === 'This table is read-only', 'rows that live only in the reduced Spider source are not edited');
+}
 
 section('pane counts');
 eq([TE.viewCount('activities', P0), TE.viewCount('links', P0), TE.viewCount('resources', P0), TE.viewCount('calendars', P0)], [acts.length, acts.reduce((s, a) => s + (a.preds || []).length, 0), P0.resources.length, Object.keys(P0.calendars).length], 'model counts');
