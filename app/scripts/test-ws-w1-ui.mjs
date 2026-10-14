@@ -79,19 +79,24 @@ try {
   ok(sawHints && sawPreview === 'dock', 'while dragging: dock hints and the dock preview (' + sawPreview + ')');
   ok(await pg.locator('[data-testid="ws-dock-right"] [data-testid="ws-win-U02"]').count() === 1, 'dropped on the right hint: U02 is docked right');
 
-  // ---- magnetic guide: F02 floated close to the left workspace edge ----
+  // ---- free float (Spider style): F02 dragged near the left workspace edge stays where it is dropped, then over the header rows ----
   await pg.click('[data-testid="pw-chip-F02"]');
-  await win('F02').waitFor();
+  await win('F02').waitFor(); await pg.waitForTimeout(400); // the open animation scales the frame: measure once it settles
   const r = await rectOf('F02');
-  let sawGuide = false;
   const g0 = await grabTitle('F02');
-  // grabbed 12 px right of the window edge: pointer at L.x + 17 puts the window edge 5 px from the workspace edge, outside the 12 px edge band
-  await pg.mouse.move(L.x + 5 + (g0.x - r.x), g0.y + 40, { steps: 10 });
-  sawGuide = await pg.locator('[data-testid="ws-snap-guide"]').count() > 0;
-  await shot(pg, '03-snap-guide');
+  await pg.mouse.move(L.x + 5 + (g0.x - r.x), L.y + 60, { steps: 10 }); // near the top: well clear of the left dock hint at mid-height
+  const sawPreview2 = await pg.locator('[data-testid="ws-snap-preview"]').count() > 0;
+  await shot(pg, '03-free-float');
   await pg.mouse.up(); await pg.waitForTimeout(150);
-  ok(sawGuide, 'a magnetic snap guide shows near the workspace edge');
-  ok(Math.abs((await rectOf('F02')).x - L.x) <= 1, 'released: the window snapped onto the edge');
+  ok(!sawPreview2, 'near the workspace edge: no snap preview');
+  const fx = (await rectOf('F02')).x;
+  ok(fx - L.x >= 2 && fx - L.x <= 7, 'released: the window stays near 5 px from the edge, not pulled onto it (no magnetism; x ' + Math.round(fx - L.x) + ')');
+  const r2 = await rectOf('F02'), g1 = await grabTitle('F02');
+  await pg.mouse.move(g1.x, 4 + (g1.y - r2.y), { steps: 10 });
+  await pg.mouse.up(); await pg.waitForTimeout(150);
+  ok((await rectOf('F02')).y < L.y - 20, 'a float moves over the header rows');
+  const onTop = await pg.evaluate(() => { const t = document.querySelector('[data-testid="ws-win-F02"] .ws-title').getBoundingClientRect(); const el = document.elementFromPoint(t.left + 30, t.top + t.height / 2); return !!(el && el.closest('[data-testid="ws-win-F02"]')); });
+  ok(onTop, 'over the header the float is on top (its title takes the click)');
 
   // ---- tab group: drop F02 onto the docked U02 title ----
   const tb = await win('U02').locator('.ws-title').boundingBox();
