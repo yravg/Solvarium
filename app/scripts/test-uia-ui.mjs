@@ -175,7 +175,10 @@ if (run('A03')) {
   await open(pg, 'F50');
   const attr = (loc, a) => pg.locator(loc).first().getAttribute(a);
   ok(await has(pg, 'tab-lang') && await has(pg, 'tab-review'), 'F50 has the Languages and Review translations tabs');
-  ok(await has(pg, 'f50-lang') && await has(pg, 'f50-order'), 'the Languages tab keeps every section');
+  ok(await has(pg, 'tab-date') && await has(pg, 'f50-lang') && !(await has(pg, 'f50-order')), 'the Languages tab keeps the language table, the date order sits on its own tab');
+  await click(pg, 'tab-date');
+  ok(await has(pg, 'f50-order') && await has(pg, 'f50-br') && await has(pg, 'f50-riverside') && await has(pg, 'f50-parity'), 'the Date order and formats tab keeps every section');
+  await click(pg, 'tab-lang');
   ok(/new/.test(await text(pg, 'tab-review')), 'the review tab is marked new: ' + await text(pg, 'tab-review'));
   await click(pg, 'tab-review');
   ok(await has(pg, 'f50-review') && !(await has(pg, 'f50-lang')), 'the review tab replaces the body');

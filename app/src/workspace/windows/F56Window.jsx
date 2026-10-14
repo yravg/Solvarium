@@ -117,6 +117,26 @@ export default function F56Window({ api, close }) {
         {close ? <Btn data-testid="f56-close" onClick={close} {...tp(api, 'f56.close')}>{t('ws.c12.f56_close')}</Btn> : null}</div>
       <div className="c4-body">
         <ContrastDefault t={t} mode={cmode} setMode={setMode} aaOn={aaOn} sums={sums} status={status} notice={notice} onNotice={onNotice} />
+        {/* mock A-01: the audit table sits straight under the contrast default */}
+        <Sec title={t('ws.c12.f56_con_title')} testid="f56-contrast" right={<><Chip kind={fails('light') ? 'warn' : 'good'} testid="f56-con-light">{t('ws.c12.f56_con_sum', { theme: t('ws.c12.f56_theme_light'), n: table.length - fails('light'), m: table.length })}</Chip><Chip kind={fails('dark') ? 'warn' : 'good'} testid="f56-con-dark">{t('ws.c12.f56_con_sum', { theme: t('ws.c12.f56_theme_dark'), n: table.length - fails('dark'), m: table.length })}</Chip></>}>
+          <table className="c4-tbl" data-testid="f56-con-table" {...tp(api, 'f56.contrast')}>
+            <thead><tr><th>{t('ws.c12.f56_con_item')}</th><th>{t('ws.c12.f56_con_need')}</th><th>{t('ws.c12.f56_theme_light')}</th><th>{t('ws.c12.f56_theme_dark')}</th><th>{t('ws.uia.a1_orig_col')}</th><th>{t('ws.c12.f56_con_fix')}</th></tr></thead>
+            <tbody>
+              {table.map(r => (
+                <tr key={r.id} data-testid={'f56-con-' + r.id}>
+                  <td>{r.kind === 'text' ? t('ws.c12.f56_row_' + r.id.toLowerCase()) : gName(r.id.slice(2))} <span className="c4-muted">({t('ws.c12.f56_con_' + r.kind)})</span></td>
+                  <td className="c4-mono">{r.need}:1</td>
+                  <td><Ratio r={r.light} need={r.need} testid={'f56-con-l-' + r.id} /></td>
+                  <td><Ratio r={r.dark} need={r.need} testid={'f56-con-d-' + r.id} /></td>
+                  <td>{r.orig != null ? <Ratio r={r.orig} need={r.need} testid={'f56-con-o-' + r.id} /> : '—'}</td>
+                  <td className="c4-mono" data-testid={'f56-con-fix-' + r.id}>{r.fix ? <>{sw(r.fix)}{r.fix}</> : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.c12.f56_con_note')}</div>
+        </Sec>
+
         <ThemePicker t={t} value={theme} onPick={pick(setTheme)} preview={(id) => prev(id, { label: t('ws.c12.f56_prev_aria', { theme: TH.byId(id).name }), testid: 'f56-ide-prev' })} />
 
         <Sec title={t('ws.c12.f56_theme_title')} testid="f56-theme" right={<span {...tp(api, 'f56.aa')}><Check checked={aaOn} onChange={(on) => setMode(on ? 'aa' : 'original')} label={t('ws.c12.f56_aa')} testid="f56-aa" /></span>}>
@@ -158,25 +178,6 @@ export default function F56Window({ api, close }) {
             </tbody>
           </table>
           <div className="c4-note" style={{ marginTop: 6 }} data-testid="f56-scale-note">{t('ws.c12.f56_scale_note', { dpr: dpr })}</div>
-        </Sec>
-
-        <Sec title={t('ws.c12.f56_con_title')} testid="f56-contrast" right={<><Chip kind={fails('light') ? 'warn' : 'good'} testid="f56-con-light">{t('ws.c12.f56_con_sum', { theme: t('ws.c12.f56_theme_light'), n: table.length - fails('light'), m: table.length })}</Chip><Chip kind={fails('dark') ? 'warn' : 'good'} testid="f56-con-dark">{t('ws.c12.f56_con_sum', { theme: t('ws.c12.f56_theme_dark'), n: table.length - fails('dark'), m: table.length })}</Chip></>}>
-          <table className="c4-tbl" data-testid="f56-con-table" {...tp(api, 'f56.contrast')}>
-            <thead><tr><th>{t('ws.c12.f56_con_item')}</th><th>{t('ws.c12.f56_con_need')}</th><th>{t('ws.c12.f56_theme_light')}</th><th>{t('ws.c12.f56_theme_dark')}</th><th>{t('ws.uia.a1_orig_col')}</th><th>{t('ws.c12.f56_con_fix')}</th></tr></thead>
-            <tbody>
-              {table.map(r => (
-                <tr key={r.id} data-testid={'f56-con-' + r.id}>
-                  <td>{r.kind === 'text' ? t('ws.c12.f56_row_' + r.id.toLowerCase()) : gName(r.id.slice(2))} <span className="c4-muted">({t('ws.c12.f56_con_' + r.kind)})</span></td>
-                  <td className="c4-mono">{r.need}:1</td>
-                  <td><Ratio r={r.light} need={r.need} testid={'f56-con-l-' + r.id} /></td>
-                  <td><Ratio r={r.dark} need={r.need} testid={'f56-con-d-' + r.id} /></td>
-                  <td>{r.orig != null ? <Ratio r={r.orig} need={r.need} testid={'f56-con-o-' + r.id} /> : '—'}</td>
-                  <td className="c4-mono" data-testid={'f56-con-fix-' + r.id}>{r.fix ? <>{sw(r.fix)}{r.fix}</> : '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.c12.f56_con_note')}</div>
         </Sec>
 
         <Sec title={t('ws.c12.f56_mot_title')} testid="f56-motion" right={<Chip kind={reduced ? 'good' : 'na'} testid="f56-mot-now">{reduced ? t('ws.c12.f56_mot_now_reduced') : t('ws.c12.f56_mot_now_full')}</Chip>}>
