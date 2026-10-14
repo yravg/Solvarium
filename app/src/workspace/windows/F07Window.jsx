@@ -10,6 +10,25 @@ import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, th
 addStrings(strings);
 const MAX_PANES = 4;
 const HEX_HINT = '#RRGGBB';
+const capStyle = { fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase', color: C.soft };
+
+// G-03: a sample of the bar encoding in the colours on screen, on chart paper (light in both themes; ASSUMED: the mock's drawing, not a Spider copy)
+function PalettePreview({ pal, t }) {
+  const lab = (k) => t('ws.f07.pal_' + k).toLowerCase(), txt = { fontFamily: mono, fontSize: 5.6, fill: C.soft };
+  return (
+    <svg data-testid="f07-preview" viewBox="0 0 330 150" role="img" aria-label={t('ws.f07.preview')} style={{ width: '100%', background: CHART_PAPER, border: '1px solid ' + C.line2, borderRadius: 8, display: 'block' }}>
+      <rect x="40" y="8" width="250" height="5" fill={pal.root} /><text x="44" y="24" style={txt}>{lab('root')}</text>
+      <path d="M40 30 H290 M40 28 V36 M290 28 V36" stroke={pal.group} strokeWidth="2" fill="none" /><text x="44" y="46" style={txt}>{lab('group')}</text>
+      <rect x="40" y="52" width="110" height="7" fill={pal.normal} /><text x="120" y="70" style={txt}>{lab('normal')}</text>
+      <rect x="70" y="76" width="100" height="7" fill={pal.critical} stroke={C.ink} strokeWidth="0.8" /><text x="140" y="94" style={txt}>{lab('critical')}</text>
+      <rect x="110" y="100" width="90" height="7" fill={pal.hammock} /><text x="170" y="118" style={txt}>{lab('hammock')}</text>
+      <rect x="80" y="124" width="70" height="5" fill={pal.baseline} /><rect x="80" y="124" width="36" height="5" fill={pal.actual} /><text x="156" y="130" style={txt}>{lab('actual') + ' + ' + lab('baseline')}</text>
+      <rect x="130" y="136" width="90" height="5" fill={pal.resource} /><text x="226" y="142" style={txt}>{lab('resource')}</text>
+      <path d="M230 4 V146" stroke={C.red} strokeWidth="0.8" strokeDasharray="3 2" fill="none" />
+    </svg>
+  );
+}
+
 
 function Check({ label, on, onChange, disabled, testid, hint }) {
   return (
@@ -130,21 +149,21 @@ export default function F07Window({ api }) {
             <Seg testid="f07-scheme" value={scheme} onChange={setScheme} options={[{ value: 'solvarium', label: t('ws.f07.scheme_solvarium'), disabled: !canEdit }, { value: 'spider', label: t('ws.f07.scheme_spider'), disabled: !canEdit }]} />
           </div>
           <div style={{ fontSize: 11, color: C.muted, marginBottom: 6 }} data-testid="f07-scheme-note">{t('ws.f07.scheme_note')}</div>
-          <div style={{ fontSize: 11, color: C.muted, marginBottom: 6 }} data-testid="f07-pal-layers">{t('ws.f07.pal_layers')}</div>
+          <div style={{ fontSize: 11.5, color: C.soft, marginBottom: 8, padding: '8px 12px', border: '1px solid ' + C.line2, borderRadius: 8, background: C.panel }} data-testid="f07-pal-layers"><span aria-hidden="true">{'ⓘ '}</span>{t('ws.f07.pal_layers')}</div>
           <div style={{ overflowX: 'auto' }}>
             <table data-testid="f07-legend" style={{ borderCollapse: 'collapse', width: '100%' }}>
-              <thead><tr>{['pick', 'element', 'hex', 'spider_hex', 'compare', 'paper'].map(h => <th key={h} style={{ ...thStyle, textAlign: 'left' }}>{t('ws.f07.col_' + h)}</th>)}</tr></thead>
+              <thead><tr>{['pick', 'element', 'hex', 'spider_hex', 'compare', 'paper'].map(h => <th key={h} style={{ ...thStyle, textAlign: h === 'paper' ? 'right' : 'left', textTransform: 'uppercase' }}>{t('ws.f07.col_' + h)}</th>)}</tr></thead>
               <tbody>
                 {PALETTE_KEYS.map(k => {
                   const cmp = source[k] === 'assumed' ? 'assumed' : compareHex(pal[k], spider[k]), cr = paperContrast(pal[k]), low = cr < LOW_CONTRAST;
                   return (
                     <tr key={k}>
                       <td style={{ ...tdStyle, textAlign: 'left' }}><input type="color" data-testid={'f07-pal-' + k} aria-label={t('ws.f07.pal_' + k)} value={pal[k].toLowerCase()} disabled={!canEdit} onChange={e => setPal(k, e.target.value)} style={{ width: 26, height: 20, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4, background: 'none' }} /></td>
-                      <td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit', fontSize: 12 }}>{t('ws.f07.pal_' + k)}{k === 'hammock' && !hasLoe ? <span style={{ color: C.muted }}> ({t('ws.f07.none_in_project')})</span> : null}</td>
+                      <td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit', fontSize: 12.5, fontWeight: 600 }}>{t('ws.f07.pal_' + k)}{k === 'hammock' && !hasLoe ? <span style={{ color: C.muted }}> ({t('ws.f07.none_in_project')})</span> : null}</td>
                       <td style={{ ...tdStyle, textAlign: 'left' }}><span data-testid={'f07-hex-' + k} style={{ fontFamily: mono, fontSize: 11, color: pal[k] === PALETTE_DEFAULT[k] ? C.soft : '#7A5314' }}>{pal[k]}</span> <span data-testid={'f07-layer-' + k} style={{ fontSize: 10.5, color: C.muted }}>{t('ws.f07.layer_' + layers[k])}{layers[k] === 'project' ? ' ' + t('ws.f07.edited') : ''}</span></td>
                       <td style={{ ...tdStyle, textAlign: 'left' }}><SpiderHex k={k} value={spider[k]} disabled={!canEdit} onCommit={setSpider} t={t} /></td>
                       <td style={{ ...tdStyle, textAlign: 'left' }}><Badge tone={cmp === 'match' ? 'ok' : cmp === 'differs' ? 'warn' : 'muted'} testid={'f07-cmp-' + k} title={cmp === 'assumed' ? t('ws.f07.assumed_hint') : undefined}>{t('ws.f07.cmp_' + cmp)}</Badge></td>
-                      <td style={{ ...tdStyle, textAlign: 'left' }}><span data-testid={'f07-contrast-' + k}>{cr.toFixed(1)}:1</span>{low ? <> <Badge tone="warn" testid={'f07-low-' + k} title={t('ws.f07.low_hint')}>{t('ws.f07.low')}</Badge></> : null}</td>
+                      <td style={{ ...tdStyle, textAlign: 'right' }}><span data-testid={'f07-contrast-' + k}>{cr.toFixed(1)}:1</span>{low ? <> <Badge tone="warn" testid={'f07-low-' + k} title={t('ws.f07.low_hint')}>{t('ws.f07.low')}</Badge></> : null}</td>
                     </tr>
                   );
                 })}
@@ -160,13 +179,20 @@ export default function F07Window({ api }) {
             {applied ? t('ws.f07.spider_applied') : canApplySpider(spider) ? t('ws.f07.spider_ready', { n: PALETTE_KEYS.filter(k => source[k] === 'assumed').length }) : t('ws.f07.spider_need', { n: spiderKnown(spider), m: PALETTE_KEYS.length })}
           </div>
           <div style={{ fontSize: 11, color: C.soft, marginTop: 8 }}>{t('ws.f07.fixed_shapes')}</div>
-          <div data-testid="f07-legend-items" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', marginTop: 6, padding: '6px 10px', background: CHART_PAPER, border: '1px solid ' + C.line, borderRadius: 6, fontSize: 11, color: '#3E4B41' }}>
+          <div style={{ ...capStyle, marginTop: 12 }}>{t('ws.f07.preview')} <span style={{ textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', color: C.muted }}>{t('ws.f07.preview_note')}</span></div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 1.3fr) minmax(220px, 1fr)', gap: 14, marginTop: 6, alignItems: 'start' }}>
+            <PalettePreview pal={pal} t={t} />
+            <div>
+          <div data-testid="f07-legend-items" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', padding: '6px 10px', alignContent: 'flex-start', background: CHART_PAPER, border: '1px solid ' + C.line, borderRadius: 6, fontSize: 11, color: '#3E4B41' }}>
             <span><i style={{ display: 'inline-block', width: 12, height: 8, background: pal.normal, borderRadius: 2, marginRight: 4 }} />{t('ws.f07.pal_normal')}</span>
             <span><i style={{ display: 'inline-block', width: 12, height: 8, background: pal.critical, borderRadius: 2, marginRight: 4 }} />{t('ws.f07.pal_critical')}</span>
             <span><i style={{ display: 'inline-block', width: 12, height: 6, background: pal.group, borderRadius: 1, marginRight: 4 }} />{t('ws.f07.pal_group')}</span>
             <span><i style={{ display: 'inline-block', width: 12, height: 8, background: pal.root, borderRadius: 2, marginRight: 4 }} />{t('ws.f07.pal_root')}</span>
             <span><i style={{ display: 'inline-block', width: 12, height: 8, background: pal.hammock, borderRadius: 2, marginRight: 4 }} />{t('ws.f07.pal_hammock')}{hasLoe ? '' : ' (' + t('ws.f07.none_in_project') + ')'}</span>
             <span>▲ NET ▼ NLT · ◆ {t('ws.f07.lg_milestone')} · {t('ws.f07.lg_datadate')}</span>
+          </div>
+              <div style={{ fontSize: 11, color: C.muted, marginTop: 8 }} data-testid="f07-preview-meaning">{t('ws.f07.preview_meaning')}</div>
+            </div>
           </div>
         </Section>
         </div>

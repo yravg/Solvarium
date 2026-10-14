@@ -41,6 +41,13 @@ if (want('G-01')) {
   const off = await pg.locator(tid('gantt-mode-mat')).isDisabled();
   ok(off === !hasMat, 'the Materials chip is disabled only while the project has no materials (' + hasMat + ' materials)');
   if (off) ok(/no materials/i.test(await pg.locator(tid('gantt-mode-mat')).getAttribute('title')), 'a disabled Materials chip says why in its title');
+  ok(await pg.locator(tid('gantt-mat-note')).count() === 0, 'the Materials note is absent outside Materials mode');
+  if (!off) {
+    await pg.locator(tid('gantt-mode-mat')).click();
+    await pg.waitForSelector(tid('gantt-mat-pill'), { timeout: 5000 });
+    ok(/^Materials mode · \d+ of \d+ activities use material$/.test(await pg.locator(tid('gantt-mat-pill')).innerText()), 'Materials mode says how many activities use material: ' + await pg.locator(tid('gantt-mat-pill')).innerText());
+    ok(/F68/.test(await pg.locator(tid('gantt-mat-note')).innerText()), 'the helper line explains what is listed');
+  }
   await pg.context().close();
 }
 
@@ -58,6 +65,13 @@ if (want('G-04')) {
   ok(await ro.count() === 1 && /ACWP 12,000/.test(await ro.innerText()) && /BCWP [\d,]+/.test(await ro.innerText()) && /CV/.test(await ro.innerText()) && /CPI/.test(await ro.innerText()), 'with actual cost the readout names ACWP, BCWP, BCWS, CV and CPI: ' + (await ro.innerText().catch(() => '')).replace(/\s+/g, ' '));
   const dashes = await pg.locator(tid('gantt-panel-acwp') + ' svg path').evaluateAll(ps => ps.map(p => p.getAttribute('stroke-dasharray') || ''));
   ok(dashes.length >= 1 && dashes[0] === '', 'ACWP is drawn as a solid line: ' + JSON.stringify(dashes));
+  // the mock's pane header: up and down move the pane in the layout (the same order the F07 Panes list holds)
+  await app(pg, () => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), panels: ['eva', 'acwp'] } })));
+  await pg.waitForSelector(tid('gantt-panel-up-acwp'), { timeout: 5000 });
+  ok(await pg.locator(tid('gantt-panel-up-eva')).isDisabled() && await pg.locator(tid('gantt-panel-down-acwp')).isDisabled(), 'the first pane cannot go up and the last cannot go down');
+  await pg.locator(tid('gantt-panel-up-acwp')).click();
+  await pg.waitForFunction(() => window.__wsApp.state.gantt.panels.join() === 'acwp,eva', null, { timeout: 5000 });
+  ok(true, 'up on the actual cost pane puts it first: ' + await app(pg, () => window.__wsApp.state.gantt.panels.join()));
   await pg.context().close();
 }
 
@@ -136,7 +150,7 @@ if (want('G-05')) {
   await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[0].rect.w > 35);
   ok(true, 'Undo steps back one edit at a time');
   // keyboard on the zone: arrows move, Alt + arrows resize, Delete removes (snap 5 %)
-  await pg.click(tid('f72-snap-5'));
+  await pg.selectOption(tid('f72-snap'), '5');
   await pg.locator(tid('f72-plan-zone-zb')).focus();
   const xb = (await zones())[1].x;
   await pg.keyboard.press('ArrowRight');
@@ -251,6 +265,8 @@ if (want('G-02')) {
   await pg.click(tid('gt-intr-detailed'));
   await pg.waitForSelector('[data-intr="stage"][data-intr-for="A12"]', { timeout: 8000 });
   ok(await pg.locator('[data-intr="stage"][data-intr-for="A12"]').count() === 3 && await pg.locator('[data-intr="lag"][data-intr-for="A12"]').count() === 2, 'Detailed: three stage pieces and two lag boxes on the bar');
+  const foot = await pg.locator(tid('gantt-foot')).innerText();
+  ok(/Stage \(planned\)/.test(foot) && /Stage lag/.test(foot) && /Pause/.test(foot), 'Detailed adds the stage, lag and pause items to the legend row');
   const st2 = pg.locator('[data-intr="stage"][data-intr-for="A12"]').nth(1);
   await st2.focus();
   ok(await st2.evaluate(e => document.activeElement === e) && /stage 2 of 3, 35 % of the volume/.test(await st2.getAttribute('aria-label')) && /Lag after this stage: 1\.0 d/.test(await st2.getAttribute('aria-label')), 'a stage piece takes focus and its name gives stage, share and lag: ' + (await st2.getAttribute('aria-label')).slice(0, 60));
