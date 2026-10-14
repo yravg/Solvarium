@@ -137,6 +137,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   }, [v.ganttVisible, v.gtTlMode]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useLayoutEffect(() => { const el = scRef.current; if (el && zoomPending.current != null) { el.scrollLeft = zoomPending.current; zoomPending.current = null; } }, [v.gtPpd]);
   const [colsOpen, setColsOpen] = React.useState(false);
+  const [hiStage, setHiStage] = React.useState(null); // G-02: the stage piece hovered / focused { aid, k }: its tooltip card and its row in the stage table
   const colsReq = !!app.state.gtColsOpen;
   React.useEffect(() => { // the ribbon's Columns: the Spider chooser in the options popover, else the Table and field chooser (F09)
     if (!colsReq) return;
@@ -314,7 +315,17 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             <><span aria-hidden="true" style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase', color: '#8A8264' }}>{v.gtIntr.label}</span>
             <div className="seg" role="group" data-testid="gt-intr" aria-label={v.gtIntr.label} title={v.gtIntr.off ? v.gtIntr.reason : v.gtIntr.label}>
               {v.gtIntr.chips.map(c => <button key={c.key} type="button" className={c.on ? 'on' : ''} data-testid={'gt-intr-' + c.key} aria-pressed={c.on ? 'true' : 'false'} disabled={v.gtIntr.off} title={v.gtIntr.off ? v.gtIntr.reason : c.label} onClick={c.onClick}>{c.label}</button>)}
-            </div></>
+            </div>
+            {v.gtIntr.busy ? (
+              <div data-testid="gt-intr-loading" role="status" style={{ flexBasis: '100%', fontSize: 11, color: '#5C6B60' }}>
+                <div aria-hidden="true" style={{ height: 8, width: '70%', borderRadius: 4, background: '#E8DFCB', marginBottom: 4 }} /><div aria-hidden="true" style={{ height: 8, width: '50%', borderRadius: 4, background: '#E8DFCB', marginBottom: 4 }} />{v.gtIntr.loading}
+              </div>
+            ) : v.gtIntr.off ? (
+              <div data-testid="gt-intr-reason" data-why={v.gtIntr.why} style={{ flexBasis: '100%', display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 11, color: '#5C6B60' }}>
+                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.2" style={{ flex: 'none', marginTop: 2 }}>{v.gtIntr.why === 'option' ? <><rect x="2.5" y="5.5" width="7" height="5" rx="1" /><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" /></> : <><circle cx="6" cy="6" r="4.8" /><path d="M6 5.5v3M6 3.6v.1" /></>}</svg>
+                <span>{v.gtIntr.reason}{v.gtIntr.why === 'option' ? <> <button type="button" className="btn-link" data-testid="gt-intr-f69" onClick={() => app.wsOpen('F69')} style={{ border: 'none', background: 'none', padding: 0, font: 'inherit', color: '#1F6F54', textDecoration: 'underline', cursor: 'pointer' }}>{v.gtIntr.f69}</button></> : null}</span>
+              </div>
+            ) : null}</>
           ) : null}
           {v.gtSpActive && v.gtActMode ? (
             <div className="seg" data-testid="gt-unit" title={tr('spider.unit_title')}>
@@ -528,7 +539,9 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       {v.gtEdit ? <div className="gt-bar" data-bar={r.aid} data-testid={r.aid ? 'gt-ms-' + r.aid : undefined} tabIndex={0} aria-label={r.tip} style={sx(r.msStyle)} /> : <div title={r.tip} style={sx(r.msStyle)} />}
                       {r.pctFillStyle ? <div style={sx(r.pctFillStyle)} data-pct={r.pct} /> : null}
                       {r.gaps ? r.gaps.map(g => <div key={g.key} data-gap={r.aid} style={sx(g.style)} />) : null}
-                      {r.irr ? r.irr.map(it => <div key={it.key} className={it.focus ? 'gt-stage' : undefined} data-intr={it.kind} data-intr-for={r.aid} data-testid={'gt-intr-' + it.kind + '-' + r.aid + (it.kind === 'stage' || it.kind === 'lag' ? '-' + it.key.slice(2) : '')} title={it.title} role={it.focus ? 'img' : undefined} tabIndex={it.focus ? 0 : undefined} aria-label={it.focus || it.kind === 'lag' || it.kind === 'bad' ? it.title : undefined} aria-hidden={it.focus || it.kind === 'lag' || it.kind === 'bad' ? undefined : 'true'} style={sx(it.style)}>{it.text}</div>) : null}
+                      {r.irr ? r.irr.map(it => <React.Fragment key={it.key}><div className={it.focus ? 'gt-stage' : undefined} data-intr={it.kind} data-intr-for={r.aid} data-testid={'gt-intr-' + it.kind + '-' + r.aid + (it.kind === 'stage' || it.kind === 'lag' ? '-' + it.key.slice(2) : '')} title={it.card ? undefined : it.title} role={it.focus ? 'img' : undefined} tabIndex={it.focus ? 0 : undefined} aria-label={it.focus || it.kind === 'lag' || it.kind === 'bad' ? it.title : undefined} aria-hidden={it.focus || it.kind === 'lag' || it.kind === 'bad' ? undefined : 'true'} style={sx(it.style)}
+                        {...(it.card ? { onMouseEnter: () => setHiStage({ aid: r.aid, k: it.key.slice(2) }), onFocus: () => setHiStage({ aid: r.aid, k: it.key.slice(2) }), onMouseLeave: () => setHiStage(null), onBlur: () => setHiStage(null) } : {})}>{it.text}</div>
+                        {it.card && hiStage && hiStage.aid === r.aid && hiStage.k === it.key.slice(2) ? <div data-testid="gt-intr-card" aria-hidden="true" style={sx(it.cardStyle)}><div style={{ fontWeight: 700 }}>{it.card[0]}</div><div style={{ fontFamily: mono, fontSize: 9.5 }}>{it.card[1]}</div>{it.card[2] ? <div style={{ fontFamily: mono, fontSize: 9.5 }}>{it.card[2]}</div> : null}</div> : null}</React.Fragment>) : null}
                       {r.sigMark ? <span data-testid={'gt-sig-' + r.aid} title={r.sigMark.code} style={{ position: 'absolute', left: r.sigMark.x, top: r.sigMark.top, fontSize: 12, lineHeight: '12px', color: r.sigMark.color, textShadow: '0 0 2px #FBF7EE, 0 0 2px #FBF7EE', zIndex: 5, pointerEvents: 'none' }}>{r.sigMark.glyph}</span> : null}
                       {r.marks ? r.marks.map(m => <div key={m.key} title={m.title} style={sx(m.style)}>{m.glyph}</div>) : null}
                       <div style={sx(r.lblStyle)}>{r.lbl}</div>
@@ -542,12 +555,12 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             {v.gtActMode && v.gtIntr && v.gtIntr.table ? (
               <section data-testid="gt-intr-table" aria-label={v.gtIntr.table.title} style={{ position: 'sticky', insetInlineStart: 0, width: 'min(560px, 100%)', boxSizing: 'border-box', margin: '8px 10px', padding: '8px 10px', background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 6, fontSize: 11, color: '#3E4B41' }}>
                 <div style={{ fontWeight: 700 }}>{v.gtIntr.table.title}</div>
-                <div style={{ color: '#5C6B60', marginBottom: 4 }}>{v.gtIntr.table.note}</div>
-                {v.gtIntr.table.bad ? <div data-testid="gt-intr-table-bad" style={{ color: '#B4451F', fontWeight: 600 }}>{v.gtIntr.table.bad}</div> : (
+                {v.gtIntr.table.bad ? null : <div style={{ color: '#5C6B60', marginBottom: 4 }}>{v.gtIntr.table.note}</div>}
+                {v.gtIntr.table.bad ? <div data-testid="gt-intr-table-bad" role="alert" style={{ display: 'flex', gap: 6, alignItems: 'flex-start', margin: '6px 0', padding: '8px 10px', border: '1px solid #B4451F', borderRadius: 6, background: '#FBF1DF', color: '#B4451F', fontWeight: 600 }}><span aria-hidden="true">⚠</span><span>{v.gtIntr.table.bad}</span></div> : (
                   <table style={{ borderCollapse: 'collapse', width: '100%', fontFamily: mono, fontSize: 10.5 }}>
                     <thead><tr>{v.gtIntr.table.head.map((h, i) => <th key={i} scope="col" style={{ textAlign: i < 4 && i > 0 ? 'end' : 'start', padding: '2px 6px', color: '#8A8264', fontWeight: 600, borderBottom: '1px solid #E0D6C2' }}>{h}</th>)}</tr></thead>
                     <tbody>
-                      {v.gtIntr.table.rows.map(r => <tr key={r.key} data-testid={'gt-intr-row-' + r.key}>{r.cells.map((c, i) => <td key={i} style={{ textAlign: i < 4 && i > 0 ? 'end' : 'start', padding: '2px 6px' }}>{c}</td>)}</tr>)}
+                      {v.gtIntr.table.rows.map(r => <tr key={r.key} data-testid={'gt-intr-row-' + r.key} aria-current={hiStage && hiStage.aid === v.gtIntr.table.id && hiStage.k === String(r.key) ? 'true' : undefined} style={hiStage && hiStage.aid === v.gtIntr.table.id && hiStage.k === String(r.key) ? { background: '#D6E8DC' } : undefined}>{r.cells.map((c, i) => <td key={i} style={{ textAlign: i < 4 && i > 0 ? 'end' : 'start', padding: '2px 6px' }}>{c}</td>)}</tr>)}
                       {v.gtIntr.table.sum ? <tr data-testid="gt-intr-total" style={{ fontWeight: 700, borderTop: '1px solid #E0D6C2' }}><td style={{ padding: '2px 6px' }}>{v.gtIntr.table.total}</td>{v.gtIntr.table.sum.map((c, i) => <td key={i} style={{ textAlign: 'end', padding: '2px 6px' }}>{c}</td>)}<td /><td /></tr> : null}
                     </tbody>
                   </table>

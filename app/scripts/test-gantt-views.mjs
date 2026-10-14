@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import * as IN from '../src/workspace/logic/interruptions.js';
-import { stageCheck, interruptionsAvailable, interruptGeometry, interruptItems, MERGE_PX } from '../src/analysis/gantt/interrupt.js';
+import { stageCheck, interruptionsAvailable, interruptGeometry, interruptItems, MERGE_PX, INTR_BUSY_ACTS } from '../src/analysis/gantt/interrupt.js';
 import { PANELS, PANE_H, INTERRUPT_MODES, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } from '../src/workspace/logic/zoneEdit.js';
 import { phaseInfo, oldServerRefusal, targetOf, commentCounts } from '../src/workspace/logic/collab.js';
@@ -152,11 +152,16 @@ console.log('G-02 interruption rendering');
   ok(g.stages[0].workD > 0 && Math.abs(g.stages.reduce((t, x) => t + x.workD, 0) - (A12.intr.workDur)) < 1e-6, 'work days of the stages add up to the activity work');
   const tr = (k, v) => k + (v ? ' ' + JSON.stringify(v) : ''), o = { mode: 'detailed', ppd, yPad: 4, barH: 14, color: '#1F7A5C', id: 'A12', date: d => 'd' + d, t: tr };
   const det = interruptItems(g, o), kinds = (it) => it.map(x => x.kind);
-  eq(det.length, 7, 'Detailed: 3 stage pieces, 2 lag boxes and 2 joining lines, nothing else');
+  eq(det.length, 9, 'Detailed: 3 stage pieces, 2 lag boxes with their 2 labels and 2 joining lines, nothing else');
   const pcs = interruptItems(g, { ...o, mode: 'pieces' });
   eq(kinds(pcs), ['join', 'join'], 'Pieces: only the thin line across every pause');
   ok(det.filter(x => x.kind === 'stage').every(x => x.focus && /"k":\d,"n":3,"pct":\d+/.test(x.title)), 'every stage piece is focusable and its tooltip carries the stage, the count and the share');
-  ok(det.filter(x => x.kind === 'lag').every(x => /"d":"\d/.test(x.title) && /dashed/.test(x.style) && /repeating-linear-gradient/.test(x.style)) && /^\d\.\d d$/.test(det.find(x => x.kind === 'lag').text), 'a lag box is hatched with a dashed edge and named in days (label when wide, tooltip always): not colour only');
+  ok(det.filter(x => x.kind === 'lag').every(x => /"d":"\d/.test(x.title) && /dashed/.test(x.style) && /repeating-linear-gradient/.test(x.style)) && /"d":\d/.test(det.find(x => x.kind === 'lagLbl').text) && /intr_lag_lbl/.test(det.find(x => x.kind === 'lagLbl').text), 'a lag box is hatched with a dashed edge, named in days by a label under the bar and by its tooltip: not colour only');
+  ok(det.filter(x => x.kind === 'lagLbl').every(x => /top:18px/.test(x.style)), 'the lag label sits under the bar (yPad 4 + barH 14), as the board draws it');
+  ok(det.filter(x => x.kind === 'stage').some(x => /"k":\d,"n":3,"pct":\d+/.test(x.text) && /intr_stage_lbl/.test(x.text)) && det.filter(x => x.kind === 'stage').every(x => !x.text || /intr_stage_lbl|^S\d$/.test(x.text)), 'a wide stage piece is labelled with its stage and share (S1 40%)');
+  const card = det.find(x => x.kind === 'stage').card;
+  ok(card.length === 3 && /intr_card1/.test(card[0]) && /intr_card3/.test(card[2]) && det.filter(x => x.kind === 'stage')[2].card.length === 2, 'a stage piece carries the three-line tooltip card (the last stage has no lag line)');
+  ok(INTR_BUSY_ACTS === 500, 'a project of 500 activities or more shows the Loading state before it draws');
   const last = det.filter(x => x.kind === 'stage')[2];
   ok(/intr_stage_tip_last/.test(last.title), 'the last stage has no lag sentence');
   // zoomed out: the gaps are under MERGE_PX pixels, the pieces merge into one bar with ticks and a label
@@ -172,17 +177,24 @@ console.log('G-02 interruption rendering');
   eq([bg.stages.length, bg.lags.length, bg.bad], [0, 0, { n: 3, sum: 95 }], 'no pieces and no lag boxes for a bad table');
   const bi = interruptItems(bg, o);
   ok(bi.length === 1 && bi[0].kind === 'bad' && /sum/.test(bi[0].text) && /intr_bad_title/.test(bi[0].title), 'the marker has text and a tooltip, not only colour');
+  ok(/⚠/.test(read('i18n/ws/ugg.js').match(/'ws\.gt\.intr_bad': \[[^\]]*\]/)[0]) && /one bar with a marker/.test(read('i18n/ws/ugg.js')), 'the marker carries the warning sign and the banner says the activity shows as one bar with a marker');
   eq(stageCheck({ intr: { stages: [{ pct: 100, lag: 0 }] } }).ok, false, 'one stage is not a pattern (the importer needs two)');
+  // the board's own sample: a 1.5 d lag. The day grid works in whole working days, so the duration and the placement round it (it used to give a fractional duration and hang the page)
+  const fr = IN.setStages(p0, 'A12', [{ pct: 40, lag: 2 }, { pct: 35, lag: 1.5 }, { pct: 25, lag: 0 }]).project, frA = fr.activities.find(a => a.id === 'A12');
+  ok(Number.isInteger(frA.dur) && frA.intr.stages[1].lag === 1.5, 'a fractional stage lag keeps its value in the table and the duration stays a whole number of days');
+  const fc = E.solveCPM(fr), fg = interruptGeometry(fr, frA, { S: fc.S, F: fc.F, kind: 'cpm' }, E, ppd);
+  ok(fg.stages.length === 3 && fg.stages.every(x => Number.isInteger(x.s) && Number.isInteger(x.f) && x.f > x.s), 'the stage pieces of a 1.5 d lag land on whole days');
   // levelling pauses of the AIRL run are labelled as pauses and joined with a dotted line
   const air = { ...dd, kind: 'airl', res: { pieces: { A12: [[c.S.A12, c.S.A12 + 2], [c.S.A12 + 4, c.F.A12]] } } };
   const ag = interruptGeometry(p0, p0.activities.find(a => a.id === 'A12'), air, E, ppd);
   eq(ag.pauses, [{ x0: c.S.A12 + 2, x1: c.S.A12 + 4 }], 'a split activity reports its pause');
   const ai = interruptItems(ag, o);
-  ok(ai.some(x => x.kind === 'pause' && /pause/.test(x.text)) && ai.some(x => x.kind === 'join' && /dotted/.test(x.style)), 'Detailed: the pause is labelled and joined with a dotted line');
+  ok(ai.some(x => x.kind === 'pauseLbl' && /intr_pause/.test(x.text) && /top:18px/.test(x.style)) && ai.some(x => x.kind === 'join' && /dotted/.test(x.style)), 'Detailed: the pause is labelled and joined with a dotted line');
   ok(interruptGeometry(p0, p0.activities[0], dd, E, ppd) === null, 'an ordinary activity has nothing to draw');
   const src = read('state/ganttView.js'), tab = read('views/GanttTab.jsx');
   ok(/gs\.interruptions !== 'bar'/.test(src) && /ig && ig\.bad/.test(src), 'ganttView draws extras only outside One bar');
   ok(/data-testid="gt-intr"/.test(tab) && /aria-pressed=\{c\.on/.test(tab) && /disabled=\{v\.gtIntr\.off\}/.test(tab), 'the control is a group of pressed buttons, disabled with a reason');
+  ok(/data-testid="gt-intr-reason"/.test(tab) && /app\.wsOpen\('F69'\)/.test(tab) && /data-testid="gt-intr-loading"/.test(tab) && /setHiStage/.test(tab) && /data-testid="gt-intr-card"/.test(tab), 'the reason is visible text with an F69 link, the Loading state, the stage tooltip card and the row highlight are wired');
 }
 
 console.log('G-06 phase comments');
