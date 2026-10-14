@@ -1845,3 +1845,14 @@ Open: the locked-tool buttons are a list in the banner, not the Gantt toolbar (G
 - Verified: probe harness 318 exact / 0 mismatch; fast gate 301 of 303 (deploy docker layer exit 134 = Docker Desktop memory; nfr-gates timing passes alone).
 - Open: singlefile budget (3.29 MB vs 3.0 MB, owner call, RELEASE.md table); vite warns evalset.broad.js imports missing resolveWhatIf, materials.js:36 duplicate key (not from this work).
 - Nothing pushed. Backup of main's uncommitted files: E:\devSchedule\backups\main-tree-uncommitted-2026-10-13.patch.
+
+## 2026-10-14, fin-a11y (branch parity/fin-a11y, base parity/final5b, nothing pushed)
+Built (commits cad4df98, bcb39ab6, 29c5a3f3, d2807e74):
+- A-01: Gantt table text colours go through AA theme tokens (`aaInk`); the theme audit also scores text and muted on the progress track.
+- A-02: `scripts/test-a11y-audit-ui.mjs` + `scripts/lib-a11y-rules.mjs` run 17 static rules and a keyboard walk (tab-trap, tab-order, tab-unreached, focus-indicator) over all 102 windows on synthetic data; 102 of 102 clean. Fixes: accessible names, tablist names, empty `<th>`, `<th scope="row">` (F27, F38, F39, F56, F90), inline `outline:none` removed (F03, F20, F21, F24, F26, F49). `ONLY=F92,F29` limits the run. NOT_IN_CI (needs a served app).
+- A-03: `logic/transReview.js` + F50 Review: per-locale draft/reviewed status as CSV (review rows and status file), export and import with skipped-row reasons (locale, key, status, slots, open). No translation done.
+- A-05: Help > API description is generated (`logic/apiDoc.js`): HTTP endpoints from `openApi(ROUTES)`, script commands from `registry()`, search, group filter, counts, Markdown copy and download. Support address is a setting in Settings > About (F29, pref `F29/support`, admin only), validated, empty by default; Contact support stays off until set.
+Toggles and defaults: F92 "Read /api/openapi.json from this server" = off (built-in list, no request; a failed read falls back and says so). Support address = empty. CSV import/export and Markdown copy/download are explicit actions.
+ASSUMED: Tab moves cell to cell in the F09 grid; "Sections" as the default tablist name; axe td-has-header 3x3 rule; CSV column layout and formula-injection guard; status CSV layout; API description layout and the 60-row "show more" step; address regex (name@host.tld, max 254); support address is admin-only like the usage toggle.
+Open: a real screen-reader pass (NVDA/VoiceOver) is not done, the audit is automated only; human reviewers for the ten machine-drafted locales; the owner sets the support address; `test-a11y-audit-ui` is NOT_IN_CI.
+Verified: test-uia 349/0, test-uia-ui 0 failed, audit 102/102 clean, jsx-literals, a11y-i18n, locale-parity, i18n-parity-rows, safe, check-dead, uiwire, ci-suites, ws-c10, ws-c12, ws-w1, ws-c10-ui green.
