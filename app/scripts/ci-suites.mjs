@@ -72,4 +72,5 @@ export const NOT_IN_CI = {
   'test:back-ui': UI + '; W7 Back / Forward on Spider Demo 1km road #5 (Projects demos shelf)',
   'test:gantt-diagrams-ui': UI + '; W7 diagram strip under the Gantt (Diagrams menu, Spider default panes) on the 1km road #5 demo and DEMO-J30',
   'test:esc-window-ui': UI + '; W8 Esc closes the topmost floating window (focus anywhere, text fields and menus keep their Esc) on the 1km road #5 demo',
+  'test:login-req-ui': UI + '; W8 login prompt only where a requirement is declared: 1km road #5 opens straight, synthetic organisation with and without requirement / grant',
 };
