@@ -160,6 +160,7 @@ export default function F67Targets({ api }) {
               {ty !== 'sftp' || form.auth === 'password' ? secret(cur && cur.passwordSet, 'password', t('ws.imx.tg_password'), '', 'password', 'tg-w-m') : null}
               {ty === 'sftp' && form.auth === 'key' ? (<>{field('keyFile', t('ws.imx.tg_keyfile'), 'keyfile', { placeholder: '/home/user/.ssh/id_ed25519' }, 'tg-w-l')}{secret(cur && cur.passphraseSet, 'passphrase', t('ws.imx.tg_passphrase'), '', 'passphrase', 'tg-w-m')}</>) : null}
             </div>
+            {ty === 'sftp' && form.auth === 'key' && form.keyFile.trim() ? <div className="c4-note" data-testid="f67-tg-keyname">{t('ws.imx.tg_keyread', { name: form.keyFile.trim().split(/[\/]/).pop() })}{cur && cur.passphraseSet ? ' ' + t('ws.imx.tg_passset') : ''}</div> : null}
             <div className="tg-row">
               {field('folder', t('ws.imx.tg_folder'), 'folder', { placeholder: '/plans' }, 'tg-w-m')}
               {ty === 'ftp' ? (
