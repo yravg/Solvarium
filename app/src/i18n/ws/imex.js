@@ -112,8 +112,9 @@ const S = {
   'ws.imx.tip_mm_more': ['Show more or fewer rows of the preview table', 'Tampilkan lebih banyak atau lebih sedikit baris tabel pratinjau'],
   'ws.imx.dd_pct': ['Percentile', 'Persentil'], 'ws.imx.dd_vs': ['vs plan', 'terhadap rencana'],
   // I-05 Targets tab of the F67 window (FTP / FTPS / SFTP / cloud destinations; the secrets live on the server only)
-  'ws.imx.tg_tab': ['Targets', 'Target'], 'ws.imx.tg_list': ['Storage targets', 'Target penyimpanan'], 'ws.imx.tg_add': ['Add target', 'Tambah target'],
-  'ws.imx.tg_edit': ['Target settings', 'Pengaturan target'], 'ws.imx.tg_name': ['Name', 'Nama'], 'ws.imx.tg_type': ['Type', 'Jenis'], 'ws.imx.tg_t_cloud': ['Cloud', 'Cloud'],
+  'ws.imx.tg_used_by': ['Used by Publish (F65) as the upload destination.', 'Dipakai Publish (F65) sebagai tujuan unggah.'],
+  'ws.imx.tg_tab': ['Targets', 'Target'], 'ws.imx.tg_list': ['Targets', 'Target'], 'ws.imx.tg_add': ['Add target', 'Tambah target'],
+  'ws.imx.tg_edit': ['Edit target', 'Ubah target'], 'ws.imx.tg_name': ['Name', 'Nama'], 'ws.imx.tg_type': ['Type', 'Jenis'], 'ws.imx.tg_t_cloud': ['Cloud', 'Cloud'],
   'ws.imx.tg_host': ['Host', 'Host'], 'ws.imx.tg_port': ['Port', 'Port'], 'ws.imx.tg_user': ['User', 'Pengguna'], 'ws.imx.tg_signin': ['Sign-in', 'Masuk'],
   'ws.imx.tg_auth_pw': ['Password', 'Kata sandi'], 'ws.imx.tg_auth_key': ['Key file', 'Berkas kunci'], 'ws.imx.tg_password': ['Password', 'Kata sandi'],
   'ws.imx.tg_keyfile': ['Key file path on the server', 'Lokasi berkas kunci di server'], 'ws.imx.tg_passphrase': ['Key passphrase', 'Frasa sandi kunci'],
