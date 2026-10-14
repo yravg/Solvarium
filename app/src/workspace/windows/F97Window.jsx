@@ -48,6 +48,7 @@ export default function F97Window({ api, close }) {
     removeLicence(ls()); setRec(null); setSure(false); setMsg(t('ws.lic.removed', { ed: edName(t, FALLBACK_EDITION) })); bump();
   };
 
+  const via = (res && res.via) || (rec && rec.via) || '';
   const okv = res && res.ok ? res : null, bad = res && res.ok === false ? res : null;
   const left = lockedFlags(okv ? okv.edition : ed).map(f => t('ws.ed.row_' + f));
   return (
@@ -59,14 +60,19 @@ export default function F97Window({ api, close }) {
           <React.Fragment>
             <div className="c4-row" style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6 }}>
               <Chip kind="ink" testid="f97-edition">{edName(t, rec.edition)}</Chip>
-              <Chip kind={st.state === 'active' ? 'good' : 'bad'} testid="f97-state">{t(st.state === 'active' ? 'ws.lic.active' : 'ws.lic.expired')}</Chip>
+              <Chip kind={st.state === 'active' ? 'good' : 'bad'} testid="f97-state">{st.state === 'active' ? <G n="check" s={11} /> : null}{t(st.state === 'active' ? 'ws.lic.active' : 'ws.lic.expired')}</Chip>
               <span className="c4-note">{st.daysLeft == null ? t('ws.lic.perpetual') : st.state === 'active' ? t('ws.lic.days', { n: st.daysLeft }) : ''}</span>
             </div>
             <dl className="ws-lk-kv"><dt>{t('ws.lic.holder')}</dt><dd>{rec.holder}</dd><dt>{t('ws.lic.issued')}</dt><dd>{rec.issued || '-'}</dd><dt>{t('ws.lic.expires')}</dt><dd>{rec.expires || t('ws.lic.perpetual')}</dd>
               <dt>{t('ws.lic.machine')}</dt><dd>{rec.machine ? t('ws.lic.bound', { m: rec.machine }) : t('ws.lic.any_machine')}</dd></dl>
             {st.state === 'expired' ? <p className="c4-note" role="note">{t(edRec.onExpiry === 'keep' ? 'ws.lic.expired_note' : 'ws.lic.expired_note_' + edRec.onExpiry, { n: GRACE_DAYS })}</p> : null}
           </React.Fragment>
-        ) : <p className="c4-note" data-testid="f97-none">{t('ws.lic.none', { ed: edName(t, ed) })}</p>}
+        ) : (
+          <div className="c4-row" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <Chip kind="ink" testid="f97-edition">{edName(t, ed)}</Chip>
+            <span className="c4-note" data-testid="f97-none">{t(ed === 'open' ? 'ws.lic.none_open' : 'ws.lic.none_ed')}</span>
+          </div>
+        )}
       </Sec>
 
       <Sec title={t('ws.lic.activate_h')}>
@@ -103,11 +109,10 @@ export default function F97Window({ api, close }) {
         ) : null}
         {bad ? (
           <Sec kind={bad.code === 'not-yet' ? 'warn' : 'bad'} title={t(bad.code === 'not-yet' ? 'ws.lic.not_yet_h' : 'ws.lic.refused_h')} testid="f97-bad">
-            <p style={{ margin: 0 }} role="alert" data-code={bad.code}>{bad.text}</p>
+            <p style={{ margin: 0 }} role="alert" data-code={bad.code}>{bad.text}{bad.code === 'bad-key' ? ' ' + t('ws.lic.hint_bad_key') : ''}</p>
             {bad.code === 'expired' ? <p className="c4-note">{t('ws.lic.hint_expired')}</p> : null}
             {bad.code === 'machine' ? <p className="c4-note">{t('ws.lic.hint_machine', { m: machine })}</p> : null}
             {bad.code === 'bad-signature' ? <p className="c4-note">{t('ws.lic.hint_bad_signature')}</p> : null}
-            {bad.code === 'bad-key' ? <p className="c4-note">{t('ws.lic.hint_bad_key')}</p> : null}
           </Sec>
         ) : null}
         {msg ? <p className="c4-note" role="status" data-testid="f97-msg">{msg}</p> : null}
@@ -132,9 +137,13 @@ export default function F97Window({ api, close }) {
         ) : <Btn kind="danger" disabled={!rec} onClick={() => setSure(true)} data-testid="f97-remove" style={{ marginRight: 'auto' }}><G n="trash" s={12} /> {t('ws.lic.remove')}</Btn>}
         <Btn onClick={() => close && close()} data-testid="f97-close">{t('ws.lic.close')}</Btn>
         <Btn kind="primary" disabled={!okv} onClick={doActivate} data-testid="f97-activate"><G n={okv ? 'key' : 'lock'} s={12} /> {t('ws.lic.activate', { ed: okv ? edName(t, okv.edition) : '' }).trim()}</Btn>
-        {!okv ? <span className="c4-note" data-testid="f97-why">{t('ws.lic.check_first')}</span> : null}
+        {!okv ? <span className="c4-note" data-testid="f97-why">{t(text.trim() ? 'ws.lic.check_first' : 'ws.lic.paste_first')}</span> : null}
       </div>
-      <p className="c4-note" style={{ margin: '8px 0 0' }}>{t('ws.lic.local_note')} {res && res.via ? (res.via === 'server' ? t('ws.lic.sb_srv') : t('ws.lic.sb_dev')) : ''}</p>
+      <p className="c4-note" style={{ margin: '8px 0 0' }}>{t('ws.lic.local_note')}</p>
+      </div>
+      <div className="f97-foot" data-testid="f97-foot">
+        <span>{t('ws.ed.sb', { ed: edName(t, ed) })}</span>
+        <span data-testid="f97-via">{via ? t(via === 'server' ? 'ws.lic.sb_srv' : 'ws.lic.sb_dev') : ''}</span>
       </div>
     </div>
   );
