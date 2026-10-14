@@ -71,3 +71,30 @@
 .c4-rules .ok { color: var(--ok-ink, #2F6B4F); } .c4-rules .no { color: var(--bad-ink, #A83F1C); }
 .c4-foot { padding: 8px 14px; border-top: 1px solid var(--c4-line); background: var(--c4-card); font-size: 11.5px; }
 .c4-tbl th[scope="row"] { font-size:inherit; letter-spacing:0; text-transform:none; color:inherit; font-weight:inherit; padding:4px 6px; border-bottom:1px solid rgba(0,0,0,.05); vertical-align:top; }
+/* F19 General page, L-01 mock: sentence-case card titles, boxed tabs, stacked radio lists with a tinted selected row, two equal columns, the folded unchanged sections */
+.c4-l01 .c4-sec > h4, [data-testid="f10-dg"] > h4 { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--text, #16261F); }
+.c4-l01 .c4-tabs, [data-testid="f10-dg"] .c4-tabs { border-bottom: 1px solid var(--c4-line); padding-top: 6px; }
+.c4-l01 .c4-tab, [data-testid="f10-dg"] .c4-tab { border: 1px solid transparent; border-bottom: none; border-radius: 5px 5px 0 0; margin-bottom: -1px; }
+.c4-l01 .c4-tab[aria-selected="true"], [data-testid="f10-dg"] .c4-tab[aria-selected="true"] { border-color: var(--c4-line); background: var(--c4-card); color: var(--ok-ink, #2F6B4F); }
+.c4-l01 [data-testid="f19-dirty"] { font-style: italic; }
+.c4-l01 [data-testid="f19-dirty"]::before { content: '! '; }
+.c4-pair { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.c4-l01 .c4-sec .c4-btn:not(.primary):not(.link) { background: var(--c4-soft); }
+.c4-radio.stack input { accent-color: var(--ink, #14332C); }
+.c4-radio.stack { flex-direction: column; flex-wrap: nowrap; gap: 0; }
+.c4-radio.stack label { border: none; background: transparent; border-radius: 4px; padding: 6px 8px; }
+.c4-radio.stack label.on { box-shadow: none; background: var(--c4-sel, #DCEBE5); }
+.c4-other > summary { cursor: pointer; font-size: 11.5px; color: var(--accent-ink, #B4451F); padding: 2px 0; }
+.c4-other[open] > summary { margin-bottom: 8px; }
+.c4-other[open] { display: flex; flex-direction: column; gap: 12px; }
+.c4-l01 [data-testid="f19-lb"] .c4-row { padding: 0; border: none; }
+.c4-l01 [data-testid="f19-lb-open"] { color: var(--ok-ink, #2F6B4F); text-decoration: underline; }
+.c4-hr { border: 0; border-top: 1px dashed var(--c4-line); margin: 8px 0; }
+.c4-l01 button.c4-sec:disabled { border-style: dashed; background: var(--c4-soft); }
+/* L-05 mock: the day-grid result section (F10): white KPI cards with a plain label, a shaded plain table header, sans dates */
+[data-testid="f10-dg-kpis"] .c4-kpi { background: var(--c4-card); border: 1px solid var(--c4-line); border-radius: 6px; padding: 8px 10px; }
+[data-testid="f10-dg-kpis"] .c4-kpi span { text-transform: none; letter-spacing: 0; font-size: 11px; }
+[data-testid="f10-dg-kpis"] .c4-kpi b { font-family: inherit; font-size: 14px; }
+.c4-dg-h { margin: 8px 0 6px; font-size: 13px; font-weight: 700; }
+[data-testid="f10-dg-table"] th { text-transform: none; letter-spacing: 0; font-size: 11.5px; color: var(--text, #16261F); background: var(--c4-soft); }
+[data-testid="f10-dg-table"] .c4-mono { font-family: inherit; }
