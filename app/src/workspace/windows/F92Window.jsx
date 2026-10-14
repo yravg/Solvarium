@@ -5,8 +5,13 @@ import changelog from '../../../../CHANGELOG.md?raw';
 import { tr, getLocale } from '../../i18n/index.js';
 import { APP_VERSION } from '../../version.js';
 import * as K from '../logic/keys.js';
-import { PAGES, pageOf, HOTKEYS, apiRows, highlightsFor, topSection, SUPPORT_ADDRESS, supportLink, diagnostics, modeOf } from '../logic/helpPages.js';
+import { PAGES, pageOf, HOTKEYS, apiRows, highlightsFor, topSection, SUPPORT_PREF, supportLink, diagnostics, modeOf } from '../logic/helpPages.js';
+import { ROUTES, openApi } from '../logic/hostedApi.js';
+import { registry } from '../logic/cmdRegistry.js';
+import * as AD from '../logic/apiDoc.js';
 import { copyText } from './c10kit.jsx';
+import { usePref } from './c12kit.jsx';
+import { download } from './c07kit.jsx';
 import { injectCss } from './injectCss.js';
 import css from './w3win.css?inline';
 
@@ -26,7 +31,7 @@ export default function F92Window({ api, props }) {
       </div>
       <div className="w3-body" role="tabpanel">
         {page === 'hotkeys' ? <Hotkeys app={app} has={has} /> : null}
-        {page === 'api' ? <Api app={app} has={has} /> : null}
+        {page === 'api' ? <Api api={api} app={app} has={has} /> : null}
         {page === 'news' ? <News app={app} has={has} /> : null}
         {page === 'support' ? <Support api={api} /> : null}
       </div>
@@ -56,8 +61,32 @@ function Hotkeys({ app, has }) {
   );
 }
 
-function Api({ app, has }) {
+const SHOWN = 60;
+const selectStyle = { maxWidth: 220 };
+
+// The generated part: endpoints from the OpenAPI document, script commands from the registry. The built-in reference is the default; reading the live
+// /api/openapi.json of this server is a toggle (off), and a failed read falls back to the built-in list and says so.
+function Api({ api, app, has }) {
   const rows = apiRows(has);
+  const [live, setLive] = usePref(api, 'F92', 'live', false);
+  const built = useMemo(() => AD.endpointsOf(openApi(ROUTES, { version: APP_VERSION })), []);
+  const [eps, setEps] = useState(built), [src, setSrc] = useState('built');
+  const cmds = useMemo(() => registry(), []);
+  const groups = useMemo(() => AD.commandGroups(cmds), [cmds]);
+  const [q, setQ] = useState(''), [tag, setTag] = useState(''), [cq, setCq] = useState(''), [grp, setGrp] = useState(''), [more, setMore] = useState(SHOWN), [msg, setMsg] = useState('');
+  useEffect(() => {
+    if (!live) { setEps(built); setSrc('built'); return undefined; }
+    let on = true;
+    fetch('/api/openapi.json').then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then(d => {
+      const e = AD.endpointsOf(d);
+      if (!e.length) throw new Error('empty');
+      if (on) { setEps(e); setSrc('live'); }
+    }).catch(() => { if (on) { setEps(built); setSrc('failed'); } });
+    return () => { on = false; };
+  }, [live, built]);
+  const epShown = AD.filterEndpoints(eps, { q, tag }), cmdShown = AD.filterCommands(cmds, { q: cq, group: grp });
+  const md = () => AD.apiMarkdown(eps, cmds, { title: 'Solvarium API ' + APP_VERSION, source: tr('ws.uia.a5_api_src_' + src) });
+  const copyMd = () => copyText(md()).then(ok => setMsg(ok ? tr('ws.uia.a5_api_copied') : tr('ws.uia.a5_api_blocked')));
   return (
     <div data-testid="f92-api">
       <h3>{tr('ws.uiam.api')}</h3>
@@ -73,6 +102,54 @@ function Api({ app, has }) {
         ))}</tbody>
       </table>
       <p className="note">{tr('ws.uia.a5_api_note')}</p>
+
+      <h4>{tr('ws.uia.a5_api_gen')}</h4>
+      <p className="note">{tr('ws.uia.a5_api_gen_note')}</p>
+      <div className="w3-bar">
+        <label><input type="checkbox" checked={!!live} onChange={e => setLive(e.target.checked)} data-testid="f92-api-live" aria-describedby="f92-api-live-help" /> {tr('ws.uia.a5_api_live')}</label>
+        <span className="sp" />
+        <button type="button" className="btn sm" onClick={copyMd} data-testid="f92-api-copy">{tr('ws.uia.a5_api_copy')}</button>
+        <button type="button" className="btn sm" onClick={() => download(api, 'solvarium-api.md', md(), 'text/markdown')} data-testid="f92-api-dl">{tr('ws.uia.a5_api_dl')}</button>
+      </div>
+      <p className="note" id="f92-api-live-help">{tr('ws.uia.a5_api_live_help')}</p>
+      <div role="status" className="note" data-testid="f92-api-src">{tr('ws.uia.a5_api_src_' + src)}{msg ? ' ' + msg : ''}</div>
+
+      <h4>{tr('ws.uia.a5_api_eps', { n: eps.length })}</h4>
+      <div className="w3-bar">
+        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={tr('ws.uia.a5_api_search')} aria-label={tr('ws.uia.a5_api_search')} data-testid="f92-ep-q" />
+        <select value={tag} onChange={e => setTag(e.target.value)} aria-label={tr('ws.uia.a5_api_tag')} style={selectStyle} data-testid="f92-ep-tag">
+          <option value="">{tr('ws.uia.a5_api_alltags')}</option>{AD.tagsOf(eps).map(x => <option key={x} value={x}>{x}</option>)}
+        </select>
+        <span className="note" data-testid="f92-ep-count">{tr('ws.uia.a5_api_count', { n: epShown.length, m: eps.length })}</span>
+      </div>
+      <table data-testid="f92-ep-table">
+        <thead><tr><th>{tr('ws.uia.a5_api_method')}</th><th>{tr('ws.uia.a5_api_path')}</th><th>{tr('ws.uia.a5_api_summary')}</th><th>{tr('ws.uia.a5_api_auth')}</th></tr></thead>
+        <tbody>{epShown.map(e => (
+          <tr key={e.method + e.path} data-testid="f92-ep-row" data-route={e.method + ' ' + e.path}>
+            <td><kbd>{e.method}</kbd></td><td><code>{e.path}</code></td><td>{e.summary}</td><td>{e.auth}{e.role ? ' · ' + e.role : ''}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+      {!epShown.length ? <div className="empty" data-testid="f92-ep-none">{tr('ws.uia.a5_api_none')}</div> : null}
+
+      <h4>{tr('ws.uia.a5_api_cmds', { n: cmds.length })}</h4>
+      <div className="w3-bar">
+        <input type="search" value={cq} onChange={e => { setCq(e.target.value); setMore(SHOWN); }} placeholder={tr('ws.uia.a5_api_search_cmd')} aria-label={tr('ws.uia.a5_api_search_cmd')} data-testid="f92-cmd-q" />
+        <select value={grp} onChange={e => { setGrp(e.target.value); setMore(SHOWN); }} aria-label={tr('ws.uia.a5_api_group')} style={selectStyle} data-testid="f92-cmd-group">
+          <option value="">{tr('ws.uia.a5_api_allgroups')}</option>{groups.map(g => <option key={g.id} value={g.id}>{g.label + ' (' + g.n + ')'}</option>)}
+        </select>
+        <span className="note" data-testid="f92-cmd-count">{tr('ws.uia.a5_api_count', { n: cmdShown.length, m: cmds.length })}</span>
+      </div>
+      <table data-testid="f92-cmd-table">
+        <thead><tr><th>{tr('ws.uia.a5_api_command')}</th><th>{tr('ws.uia.a5_api_params')}</th><th>{tr('ws.uia.a5_api_status')}</th></tr></thead>
+        <tbody>{cmdShown.slice(0, more).map((c, i) => (
+          <tr key={c.name + ':' + i} data-testid="f92-cmd-row" data-command={c.name}>
+            <td><code>{c.name}</code></td><td><code>{c.signature}</code></td><td>{tr('ws.uia.a5_api_st_' + c.status)}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+      {cmdShown.length > more ? <p><button type="button" className="btn sm" onClick={() => setMore(x => x + SHOWN)} data-testid="f92-cmd-more">{tr('ws.uia.a5_api_more', { n: more, m: cmdShown.length })}</button></p> : null}
+      {!cmdShown.length ? <div className="empty" data-testid="f92-cmd-none">{tr('ws.uia.a5_api_none')}</div> : null}
     </div>
   );
 }
@@ -107,7 +184,7 @@ function Support({ api }) {
   const d = diagnostics({ version: APP_VERSION, locale: getLocale(), project: name, activities: proj ? proj.activities.length : 0, mode: mode === 'single' ? 'single file' : 'web build' });
   const [res, setRes] = useState(''); // '' | 'ok' | 'blocked'
   const copy = () => copyText(d.text).then(ok => setRes(ok ? 'ok' : 'blocked'));
-  const link = supportLink(SUPPORT_ADDRESS, d.text);
+  const address = String(api.prefs('F29').get(SUPPORT_PREF, '') || '').trim(), link = supportLink(address, d.text);
   return (
     <div data-testid="f92-support">
       <h3>{tr('ws.uiam.support')}</h3>
@@ -122,7 +199,7 @@ function Support({ api }) {
         {link ? <a className="btn sm" href={link} data-testid="f92-contact">{tr('ws.uia.a5_su_contact')}</a>
           : <button type="button" className="btn sm" disabled aria-describedby="f92-contact-why" data-testid="f92-contact">{tr('ws.uia.a5_su_contact')}</button>}
       </div>
-      {link ? null : <p className="note" id="f92-contact-why" data-testid="f92-contact-why">{tr('ws.uia.a5_su_off')}</p>}
+      {link ? null : <p className="note" id="f92-contact-why" data-testid="f92-contact-why">{tr('ws.uia.a5_su_off')} <button type="button" className="btn sm" onClick={() => api.app.wsOpen('F29')} data-testid="f92-set-address">{tr('ws.uia.a5_su_set')}</button></p>}
       <div role="status" className="note" data-testid="f92-copied">{res === 'ok' ? tr('ws.uia.a5_su_copied') : ''}</div>
       {res === 'blocked' ? (
         <div className="warn" role="alert" data-testid="f92-blocked">
