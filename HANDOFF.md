@@ -2335,3 +2335,29 @@ Open:
 - The Gantt expansion keys another agent adds are captured generically; a key whose name does not look like open / expand / collapse is labelled "Gantt setting" in the list, not "Expanded rows".
 
 Switches: `backSteps` = 40 (Settings > Undo and saving > Back steps). Quick access window > "Show the navigation strip" (existing, default on) carries the pair; with it off the Ribbon and Header carry it. Old chevrons and the U06 buttons are kept.
+
+## 2026-10-14, w7-panes
+
+Owner, 14 Oct: "some works like the bottom diagram (any diagram type under the gantt chart) are not there yet". Branch parity/w7-panes (from parity/final7 8a6d6f82), not pushed.
+
+Why they were missing: the 12 pane kinds existed (`PANELS`) but the default was `panels: []`, the only control sat in the settings slide-over and the F07 window, the demo has no cost progress in the day grid, and the Spider trend rows (`trendsProbability`, `performance`) were dropped by the source reducer.
+
+Built:
+- JOB 1: `state/ganttView.js` 818 -> 786 lines (no behaviour change; `analysis/gantt/actSubRows.js` holds the material rows and the legacy assignment bars). Now 790 after JOB 2 (cap 800).
+- `analysis/gantt/diagrams.js` (pure): `effectivePanes` / `withPanes` (a Spider project with no stored pane shows Earned value + Trends Three Scenarios + Trends Monte Carlo), `paneEdit` (toggle, spider, hide, switch, move; cap 4 panes like the F07 window), `paneRange` / `niceAxis` (a trend pane is drawn on its own data range), `NOTE_ACTION` (no Monte Carlo run -> F66, no scenarios -> F60, no actual cost -> F34).
+- `analysis/gantt/spiderPanes.js`: the data of the three Spider panes from the Spider file (`io/spider.js` KEEP_IF_PRESENT now keeps `trendsProbability` and `performance`, about 40 KB on 1km road #5).
+- `views/GanttDiagrams.jsx`: toolbar menu "Diagrams" (checkbox per kind with icon, "Add all Spider panes", "Hide all", the switch; Esc / arrows / Home / End, aria menu + menuitemcheckbox) and the panes drawn like Spider: title cell, legend cell (name, coloured square, end value, axis labels right-aligned with 2 decimals), chart on the Gantt time axis with the Gantt's vertical lines, dashed data-date line, height handle (drag, or Up / Down on the focused handle, 8 px; stored in `panelHs`). Panes sit in the Gantt scroller, so they scroll sideways with the rows.
+- `i18n/ws/panes.js` (en + id).
+- Tests: `test:gantt-lowerpanes` (+ 28 checks: default, switch, paneEdit, ranges, trend rows, no-data notes), `test:gantt-diagrams-ui` (new, NOT_IN_CI, needs the dev server: 1km road #5 and DEMO-J30).
+
+Data on 1km road #5 (real data only, never invented):
+- Success Probability Trends Three Scenarios and Monte Carlo: REAL, the file's own `trendsProbability` rows (Duration, Days and Expenses per input date; end values 51.36 / 71.58 and 45.04 / 72.62).
+- Earned value analysis: BCWS is the planned Expenses of the Gantt (asgExpenses) spread over each activity's dates; ACWP and BCWP come from the file's `performance` records (CostFact; volume done / VolPlan x planned expenses). ASSUMED: each record spreads linearly over [Start, Fin]; the curves stop at the last record.
+- Nothing waits for a run on this file. The file's `monteCarlo` table (10,000 rows) is not used. A project with no such data shows the pane with its note and a "Run Monte Carlo" (F66) / "Run the three scenarios" (F60) button, and no line.
+
+ASSUMED / open:
+- BCWS ends at 1,652,696.92 on the shipped file; the owner's screenshot shows 2,795,219.12 for the root Expenses (cumulative) of its own version, so costs or materials outside the activity assignments may not be in `asgExpenses`.
+- "Just open" of the catalog demo leaves the app start date at 2024-07-15 while the Spider file runs from 2020-01-01, so bars and panes fall on day 0 until the start date is the file's (the library open sets it). Not touched here; `test:gantt-diagrams-ui` sets 2020-01-01 itself.
+- `test:resmat-gantt-ui` "a click on an activity row selects it" fails on the baseline too (not caused by this work).
+
+Switches: "Show diagrams under the Gantt" (`st.gantt.diagrams`: null = Spider projects on / others off, true, false), in the Diagrams menu with helper text; off = the old look, no strip. `st.gantt.panels` keeps the chosen kinds and is saved with the Gantt layout.
