@@ -194,7 +194,7 @@ export default function QuickAccess({ app, v }) {
     else if (st.tab !== lc.tab || lc.id) e = { kind: 'tab', tab: st.tab, label: tabLabel };
     if (!e && (!cur || !cur.snap || !sameSnap(cur.snap, snap))) { const k = cur && cur.snap ? changeKinds(cur.snap, snap)[0] : 'tab'; e = { kind: 'view', tab: st.tab, ...(act ? { id: act.id } : null), label: tr('ws.bk.k_' + k, { tab: tabLabel }) }; }
     last.current = { tab: st.tab, id: act ? act.id : null, ver };
-    if (e) history.push({ ...e, snap });
+    if (e) history.push({ ...e, snap, ...(e.kind === 'tab' && a._navPass && Date.now() - a._navPass < 1500 ? { pass: true } : null) });
   };
   useEffect(() => { if (ready && record.current) record.current(); });
   useEffect(() => { // the Gantt scroll is no React state: one step when a scroll gesture ends (120 ms still). Mouse buttons 4 / 5 go back / forward (Alt+Left / Right are in the key dispatcher)
