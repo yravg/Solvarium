@@ -201,7 +201,7 @@ section('F01 Part A: Data, Resources, Switch / Trigger');
     const h = propsOf(r.project, 'A4', ctx).asg.EXC;
     ok(!r.errors.length && h.prod === '12.5' && h.load === '80' && h.loadMin === '50' && h.variable === true && h.numberMin === '1' && h.team === 'T1' && h.typeKey === 'ZEM_EX', 'Prod, Load, LoadMin, Variable, NumberMin, Team, type key stored and read back');
     ok(RM.readAssignments(r.project).rows.find(x => x.key === 'A4|r|EXC').prod === 12.5, 'F11 reads the same value');
-    ok(applyProps(P0, 'A4', { ...g, asg: { ...g.asg, EXC: { ...g.asg.EXC, load: '120' } } }, ctx).errors[0].field === 'asg.EXC', 'load above 100 % rejected');
+    { const e = applyProps(P0, 'A4', { ...g, asg: { ...g.asg, EXC: { ...g.asg.EXC, load: '120' } } }, ctx).errors; ok(e.length === 1 && e[0].field === 'asg.EXC.load' && e[0].key === 'err_load', 'load above 100 % rejected, on the Load field only'); }
     const add = applyProps(P0, 'A4', { ...g, req: { ...g.req, STL: '2' } }, ctx);
     ok(!add.errors.length && A(add.project, 'A4').req.STL === 2 && propsOf(add.project, 'A4', ctx).asg.STL, 'add an assignment (STL x 2)');
     const rm = applyProps(P0, 'A4', { ...g, req: { ...g.req, LAB: '' } }, ctx);
@@ -829,6 +829,21 @@ section('T-08 cost components per component, materials plan');
   ok(mr[0].supply === 50 && Math.abs(mr[0].total - (mr[0].consumption - 50)) < 1e-9, 'Supply = a negative quantity, Plan total = Consumption - Supply');
   eq(materialPlanRows(MP, MP.activities.find(a => !((a.req || {}).EXC > 0)).id, makeCtx(MP, base, '2024-07-15')).length, 0, 'an activity no entry reaches has no material rows');
   eq(materialPlanRows(P0, 'A4', makeCtx(P0, base, '2024-07-15')), [], 'no F59: no rows');
+}
+
+// ---------------------------------------------------------------- board T-08 round 2: Assigned as, Load message
+section('T-08 r2 assigned-as options');
+{
+  const CR = await import('../src/workspace/logic/crews.js'), { assignAsOptions } = await import('../src/workspace/logic/f01Plan.js');
+  const m = (await import('../src/i18n/ws/c01.js')).default;
+  ok(m.en['ws.f01.err_load'] === 'Load must be between 0 and 100.' && m.id['ws.f01.err_load'], 'board text for a Load out of range, en + id');
+  let Q = CR.addCrew(P0, { code: 'CRW1', name: 'Dig crew', members: [{ kind: 'R', code: 'EXC', units: 1, load: 100 }] }).project;
+  Q = CR.setSkill(Q, { code: 'SK1', name: 'Diggers', type: 'quantity', members: [{ res: 'EXC', priority: 1, load: 100 }] }).project;
+  Q = CR.addCrew(Q, { code: 'CSK1', name: 'Digger pool', members: [{ kind: 'P', code: 'SK1', units: 1, load: 100 }] }).project;
+  const o = assignAsOptions(Q, 'EXC', []);
+  eq(o.crew, ['CRW1'], 'crew options: crews that list the resource'); eq(o.skill, ['CSK1'], 'skill options: single-pool crews whose skill resolves to the resource');
+  eq(assignAsOptions(Q, 'EXC', ['CRW1']).crew, [], 'a crew already on the activity is not offered again');
+  eq(assignAsOptions(Q, 'LAB', []), { crew: [], skill: [] }, 'no crew or skill holds LAB: nothing to offer');
 }
 
 console.log('test-ws-c01: ' + n + ' checks passed');

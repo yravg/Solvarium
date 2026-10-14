@@ -127,7 +127,7 @@ export const RELEASES = [
     e('T-06', 'new', 'Activity pages: Links, Additional, References, Calculated', 'Four more pages in the activity window.',
       s('F01', 'f01', 'Activity properties.', { page: 'links' })),
     e('T-08', 'new', 'Resources, Production, Cost and Materials pages', 'The Resources toolbar, a derived label and the unit cost view in the activity window.',
-      s('F01', 'f01-addres', 'Add a resource assignment.', { page: 'resources' })),
+      s('F01', 'f01-add-asg', 'Add a resource assignment.', { page: 'resources' })),
   ] },
   { id: 'mock-team', date: '2026-10-14', title: 'Editions, import and Gantt windows', entries: [
     e('E-01', 'new', 'Edition gating', 'A feature outside your edition opens a clear locked page that says why and what to do.',

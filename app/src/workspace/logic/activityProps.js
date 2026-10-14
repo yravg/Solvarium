@@ -121,7 +121,7 @@ export function renameActivity(project, oldId, newId) {
 
 const num = (v) => { const t = String(v == null ? '' : v).trim().replace(',', '.'); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? n : NaN; };
 
-const MSG = { fraction: 'Units must be a whole number', 'crew-number': 'A crew demand is changed in the crew', load: 'Load must be above 0 and at most 100 %', loadMin: 'Minimum load must be above 0 and at most 100 %', prod: 'Productivity must be above 0', numberMin: 'Minimum number must be 0 or more', number: 'Units must be 0 or more', unknown: 'Not found', exists: 'Already assigned' };
+const MSG = { fraction: 'Units must be a whole number', 'crew-number': 'A crew demand is changed in the crew', load: 'Load must be between 0 and 100.', loadMin: 'Load min must be between 0 and 100.', prod: 'Productivity must be above 0', numberMin: 'Minimum number must be 0 or more', number: 'Units must be 0 or more', unknown: 'Not found', exists: 'Already assigned' };
 
 /** the Monte Carlo flag of a plain activity (a Trigger keeps it in a.trig.mc): the day grid and the Spider source (f_DoMC) */
 function setMc(project, id, on) {
@@ -433,7 +433,8 @@ export function applyProps(project, id, form, ctx = {}) {
       return { project: PI.withRecord(q, { ...rec, input: { ...rec.input, rows, ids } }) };
     }]);
   }
-  if (!errors.length) for (const [field, fn] of later) { const r = fn(p); if (r.error) err(field, MSG[r.error] || r.error); else p = r.project; }
+  // a cell error (Load, Prod, ...) marks that cell only (board T-08)
+  if (!errors.length) for (const [field, fn] of later) { const r = fn(p); if (r.error) { const cellErr = ['load', 'loadMin', 'prod', 'numberMin'].includes(r.error); err(cellErr ? field + '.' + r.error : field, MSG[r.error] || r.error, cellErr ? 'err_' + r.error.toLowerCase() : undefined); } else p = r.project; }
   // the code last: it renames the activity everywhere
   if (diff('code')) {
     const chk = checkCode(form.code, project, id);

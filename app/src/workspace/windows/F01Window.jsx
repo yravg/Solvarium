@@ -21,7 +21,7 @@ import * as ST from '../logic/structures.js';
 import { linkOf } from '../logic/userFields.js';
 import { varLoadModel, varLoadMode, VAR_LOAD_MODES } from '../logic/varLoad.js';
 import { normalizeRcsOptions } from '../logic/calcOptions.js';
-import { costComps, costComponentRows, materialPlanRows } from '../logic/f01Plan.js';
+import { costComps, costComponentRows, materialPlanRows, assignAsOptions } from '../logic/f01Plan.js';
 import { makeCtx } from '../logic/ctx.js';
 import { calcModel } from '../logic/costModel.js';
 
@@ -30,6 +30,12 @@ const PAGE_FIELDS = {
   data: ['relPriority', 'name', 'code', 'shortName', 'typeCode', 'snet', 'fnlt', 'factStart', 'factFin', 'volume', 'volUnit', 'priority', 'dph', 'dur', 'cal', 'alap', 'scalable', 'keyVolume', 'adjustable', 'color', 'font', 'fontDefault', 'volDone', 'targetStart', 'targetFin', 'targetStartT', 'targetFinT', 'riskCode', 'mc'],
   additional: ['wbs', 'contract', 'struct', 'mgr', 'stages'], links: ['preds', 'pcond', 'lx', 'sx'], resources: ['req', 'asg', 'crews'], switch: ['swState', 'swMode', 'swFormula', 'trigProb', 'trigMc', 'trigDesc', 'cond'], production: ['prodEvents'], costs: ['crashCut', 'crashCost', 'costEntries'], materials: ['matEntries'], materialSets: ['matEntries'], performance: ['remain', 'factStart', 'factFin', 'volDone', 'perf'], notes: ['notes'], userFields: ['uf'],
 };
+
+/** An amount input that reads 450,000 at rest and the raw text (450000) while it is typed in: the stored value is never the grouped text. */
+function GroupIn({ value, ...rest }) {
+  const [on, setOn] = useState(false), t = String(value);
+  return <input {...rest} value={!on && /^-?\d+(\.\d+)?$/.test(t) ? Number(t).toLocaleString('en-US', { maximumFractionDigits: 6 }) : t} onFocus={() => setOn(true)} onBlur={() => setOn(false)} />;
+}
 
 export default function F01Window({ api, props, close }) {
   const T = (k, v) => api.t('ws.f01.' + k.toLowerCase(), v);
@@ -44,6 +50,7 @@ export default function F01Window({ api, props, close }) {
   const [pending, setPending] = useState(null); // selection moved while edits are unsaved: { to }
   const [hours, setHours] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [addOpen, setAddOpen] = useState(false); // the Add assignment button opens the resource picker
   const [selRes, setSelRes] = useState(null); // the assignment row picked for Remove / Calculate
   const [ccMode, setCcMode] = useState('applied'); // Cost components view: unit cost applied | ignored (CST-004)
   const [selLink, setSelLink] = useState(null); // the predecessor row picked for Remove link
@@ -166,7 +173,7 @@ export default function F01Window({ api, props, close }) {
   const assignedRes = (project.resources || []).filter(r => cur.asg[r.id] || (+cur.req[r.id] || 0) > 0);
   const rowSet = (k, i, patch) => set(k, cur[k].map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const rowDel = (k, i) => set(k, cur[k].filter((_, j) => j !== i));
-  const rcell = (k, tid, i, f, o = {}) => <input className={'c01-in' + (o.num === false ? '' : ' num')} style={{ width: o.w || 66 }} data-testid={'f01-' + tid + '-' + f + '-' + i} value={cur[k][i][f]} disabled={ro || o.disabled} aria-label={T(o.label || tid + '_' + f)} onChange={e => rowSet(k, i, { [f]: e.target.value })} />;
+  const rcell = (k, tid, i, f, o = {}) => { const In = o.group ? GroupIn : 'input'; return <In className={'c01-in' + (o.num === false ? '' : ' num')} style={{ width: o.w || 66 }} data-testid={'f01-' + tid + '-' + f + '-' + i} value={cur[k][i][f]} disabled={ro || o.disabled} aria-label={T(o.label || tid + '_' + f)} onChange={e => rowSet(k, i, { [f]: e.target.value })} />; };
   const resSel = (k, tid, i, f, none) => (<select className="c01-in" style={{ width: 120 }} data-testid={'f01-' + tid + '-' + f + '-' + i} value={cur[k][i][f]} disabled={ro} aria-label={T(tid + '_' + f)} onChange={e => rowSet(k, i, { [f]: e.target.value })}>{none ? <option value="">{none}</option> : null}{assignedRes.map(r => <option key={r.id} value={r.id}>{r.id}</option>)}{cur[k][i][f] && !assignedRes.some(r => r.id === cur[k][i][f]) ? <option value={cur[k][i][f]}>{cur[k][i][f]}</option> : null}</select>);
   const f32 = RM.extOf(project, 'F32'), f59 = RM.extOf(project, 'F59');
   const entryComps = f32 ? (f32.components || []).filter(c => !c.system && c.basis !== 'amount' && c.basis !== 'formula') : [];
@@ -460,9 +467,10 @@ export default function F01Window({ api, props, close }) {
         <>
           <h3>{T('page_resources')}<small data-testid="f01-res-count">{T('res_count', { n: assigned.length })}</small><small>{T('res_hint')}</small></h3>
           <div className="c01-row" style={{ margin: '4px 0 8px' }} data-testid="f01-res-bar">
-            <select className="c01-in" style={{ width: 200 }} value="" disabled={ro || !free.length} data-testid="f01-addres" aria-label={T('res_add')} onChange={e => { if (e.target.value) { set('req', { ...cur.req, [e.target.value]: '1' }); setSelRes(e.target.value); } }}>
+            <button type="button" className="btn sm" disabled={ro || !free.length} aria-expanded={addOpen} data-testid="f01-add-asg" onClick={() => setAddOpen(o => !o)}>{T('res_add')}</button>
+            {addOpen && !ro && free.length ? <select className="c01-in" style={{ width: 200 }} value="" data-testid="f01-addres" aria-label={T('res_add')} onChange={e => { if (e.target.value) { set('req', { ...cur.req, [e.target.value]: '1' }); setSelRes(e.target.value); setAddOpen(false); } }}>
               <option value="">{T('res_add')}</option>{free.map(r => <option key={r.id} value={r.id}>{r.id + ' · ' + r.name}</option>)}
-            </select>
+            </select> : null}
             <button type="button" className="btn sm" disabled={ro || !pickOk} data-testid="f01-asg-remove" onClick={() => { const { [selRes]: gone, ...rest } = cur.asg; setForm({ ...cur, req: { ...cur.req, [selRes]: '' }, asg: rest }); setMsg(''); setSelRes(null); }}>{T('res_remove')}</button>
             {ro ? null : <>
               <button type="button" className="btn sm" disabled={!pickOk || !!calcBusy} data-testid="f01-calc-workload" onClick={() => calc(selRes, 'workload')}>{T('res_workload')}</button>
@@ -484,7 +492,11 @@ export default function F01Window({ api, props, close }) {
                   <td><input type="checkbox" data-testid={'f01-asg-variable-' + r.id} checked={!!row.variable} disabled={ro} aria-label={T('res_variable') + ' ' + r.id} onChange={e => setAsg(r.id, { variable: e.target.checked })} /></td>
                   <td className="num">{cell(r.id, 'numberMin')}</td>
                   <td>{teamSel(r.id)}</td>
-                  <td><select className="c01-in" style={{ width: 96 }} data-testid={'f01-asg-kind-' + r.id} value={crewed ? 'crew' : 'res'} disabled title={T('res_as_why')} aria-label={T('res_assigned_as') + ' ' + r.id}><option value="res">{T('as_resource')}</option><option value="crew">{T('as_crew')}</option><option value="skill">{T('as_skill')}</option></select></td>
+                  <td>{(() => {
+                    const opt = crewed ? null : assignAsOptions(project, r.id, cur.crews), usedCrew = crewed ? crewAll.find(c => cur.crews.includes(c.code) && c.members.some(m => m.kind === 'P' || m.code === r.id)) : null, asKind = usedCrew && usedCrew.members.length === 1 && usedCrew.members[0].kind === 'P' ? 'skill' : crewed ? 'crew' : 'res', none = !opt || (!opt.crew.length && !opt.skill.length);
+                    const move = (kind) => { const code = opt[kind][0], { [r.id]: gone, ...rest } = cur.asg; setForm({ ...cur, crews: [...cur.crews, code], req: { ...cur.req, [r.id]: '' }, asg: rest }); setMsg(T('res_as_moved', { res: r.id, kind: T('as_' + kind).toLowerCase(), code })); setSelRes(null); };
+                    return <select className="c01-in" style={{ width: 96 }} data-testid={'f01-asg-kind-' + r.id} value={asKind} disabled={ro || crewed || none} title={crewed ? T('res_as_why') : none ? T('res_as_none') : undefined} aria-label={T('res_assigned_as') + ' ' + r.id} onChange={e => { if (e.target.value !== 'res') move(e.target.value); }}>
+                      <option value="res">{T('as_resource')}</option><option value="crew" disabled={!crewed && !(opt && opt.crew.length)}>{T('as_crew')}</option><option value="skill" disabled={!crewed && !(opt && opt.skill.length)}>{T('as_skill')}</option></select>; })()}</td>
                   <td className="num">{cell(r.id, 'loadMin')}</td>
                   <td>{(() => { const st = (vlOf(r.id) || { state: 'fixed' }).state, chip = <span className={'c01-chip sym' + (st === 'applied' ? ' ok' : st === 'stored' ? ' warn' : ' dash')} data-testid={'f01-eff-' + r.id} title={st === 'stored' ? T('engine_off') : undefined}>{T('eff_' + st)}</span>; return st === 'stored' ? <span data-testid={'f01-asg-varoff-' + r.id}>{chip}</span> : chip; })()}</td>
                   <td>{cell(r.id, 'typeKey', { w: 90 })}{!row.typeKey && sug ? <button type="button" className="btn sm ghost" disabled={ro} data-testid={'f01-asg-suggest-' + r.id} onClick={() => setAsg(r.id, { typeKey: sug })}>{T('res_suggest', { key: sug })}</button> : null}</td>
@@ -506,6 +518,7 @@ export default function F01Window({ api, props, close }) {
           {assigned.map(r => { const e = (errs.length ? errs : trial.errors).find(x => x.field === 'asg.' + r.id || x.field.startsWith('asg.' + r.id + '.')); return e ? <div key={r.id} className="c01-msg err" role="alert" data-testid={'f01-asg-err-' + r.id}>{assigned.length > 1 ? <span className="c01-mono">{r.id} </span> : null}{e.key ? T(e.key, e.params) : e.msg}</div> : null; })}
           {fieldErr('req') ? <div className="c01-msg">{fieldErr('req')}</div> : null}
           {calcBusy ? <div className="c01-box" role="status" aria-busy="true" data-testid="f01-calc-loading" style={{ marginTop: 6 }}><div className="c01-muted">{T('res_calc_' + calcBusy)}</div><div className="c01-skel" /><div className="c01-skel short" /></div> : null}
+          {msg ? <div className="c01-muted" role="status" data-testid="f01-res-msg" style={{ marginTop: 6 }}>{msg}</div> : null}
           {calcMsg ? <div className="c01-muted" data-testid="f01-calc-msg" style={{ marginTop: 6 }}>{calcMsg}</div> : null}
           <div className="c01-muted" style={{ marginTop: 6 }}><span className="c01-new">{T('new_chip')}</span> {T('res_new_note')}</div>
           <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('res_crews')}</div>
@@ -541,7 +554,7 @@ export default function F01Window({ api, props, close }) {
       const costRows = costComps(project).length ? memo('cost', [project, cpm, id, JSON.stringify([cur.costEntries, cur.req, cur.asg, cur.dur])], () => costComponentRows(tp, id, cur.costEntries, cpm && cpm.S && tp.ext && tp.ext.F32 ? calcModel(tp.ext.F32, costCtx(), { materials: tp.ext.F59 || null }) : null)) : [];
       // the component's own entry (the activity itself, no resource): typing into an empty cell creates it, the entries list below shows it too
       const setCompEntry = (c, f, v) => { if (c.entry >= 0) rowSet('costEntries', c.entry, { [f]: v }); else if (String(v).trim() !== '') set('costEntries', [...cur.costEntries, { id: '', comp: c.id, res: '', fix: '0', hour: '', vol: '', volume: '', fact: '', [f]: v }]); };
-      const ccIn = (c, f) => (c.calculated ? <span className="c01-muted" title={T('cc_calculated')}>—</span> : <input className="c01-in num" style={{ width: f === 'fix' ? 96 : 64 }} data-testid={'f01-cc-' + f + '-' + c.id} value={c[f]} disabled={ro} aria-label={T('ce_' + (f === 'fix' ? 'fix' : f)) + ' ' + c.code} onChange={e => setCompEntry(c, f, e.target.value)} />);
+      const ccIn = (c, f) => { const In = f === 'fix' ? GroupIn : 'input'; return c.calculated ? <span className="c01-muted" title={T('cc_calculated')}>—</span> : <In className="c01-in num" style={{ width: f === 'fix' ? 96 : 64 }} data-testid={'f01-cc-' + f + '-' + c.id} value={c[f]} disabled={ro} aria-label={T('ce_' + f) + ' ' + c.code} onChange={e => setCompEntry(c, f, e.target.value)} />; };
       return (
         <>
           <h3>{T('page_costs')}<small data-testid="f01-cc-count">{T('cc_count', { n: costRows.length })}</small></h3>
@@ -567,7 +580,7 @@ export default function F01Window({ api, props, close }) {
                 <tr key={i} data-testid={'f01-ce-row-' + i}>
                   <td><select className="c01-in" style={{ width: 150 }} data-testid={'f01-ce-comp-' + i} value={e.comp} disabled={ro} aria-label={T('ce_comp')} onChange={ev => rowSet('costEntries', i, { comp: ev.target.value })}>{entryComps.map(c => <option key={c.id} value={c.id}>{compName(c.id)}</option>)}{entryComps.some(c => c.id === e.comp) ? null : <option value={e.comp}>{compName(e.comp)}</option>}</select></td>
                   <td>{resSel('costEntries', 'ce', i, 'res', T('ce_activity'))}</td>
-                  <td className="num">{rcell('costEntries', 'ce', i, 'fix')}</td><td className="num">{rcell('costEntries', 'ce', i, 'hour')}</td><td className="num">{rcell('costEntries', 'ce', i, 'vol')}</td><td className="num">{rcell('costEntries', 'ce', i, 'volume')}</td><td className="num">{rcell('costEntries', 'ce', i, 'fact')}</td>
+                  <td className="num">{rcell('costEntries', 'ce', i, 'fix', { group: true, w: 96 })}</td><td className="num">{rcell('costEntries', 'ce', i, 'hour')}</td><td className="num">{rcell('costEntries', 'ce', i, 'vol')}</td><td className="num">{rcell('costEntries', 'ce', i, 'volume')}</td><td className="num">{rcell('costEntries', 'ce', i, 'fact')}</td>
                   <td>{centreBadge(e.comp)}</td>
                   <td><button type="button" className="btn sm ghost" disabled={ro} aria-label={T('remove')} data-testid={'f01-ce-del-' + i} onClick={() => rowDel('costEntries', i)}>×</button></td></tr>))}
                 {cur.costEntries.some(e => (costCentreOf(project, e.comp) || { mode: 'applied' }).mode === ccMode) ? null : <tr><td colSpan={9} className="c01-muted" data-testid="f01-ce-empty">{T('ce_none')}</td></tr>}</tbody></table></div>
