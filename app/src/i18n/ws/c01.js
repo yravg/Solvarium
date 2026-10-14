@@ -472,7 +472,7 @@ const S = {
   // board T-08: counts, Assigned as, Calculating state, production workload, cost components table, materials plan
   'ws.f01.res_count': ['{n} assignments', '{n} penugasan'], 'ws.f01.res_assigned_as': ['Assigned as', 'Ditugaskan sebagai'],
   'ws.f01.as_resource': ['Resource', 'Sumber daya'], 'ws.f01.as_crew': ['Crew', 'Kru'], 'ws.f01.as_skill': ['Skill', 'Keahlian'],
-  'ws.f01.res_as_why': ['Crews and skills come from the crews of the Spider file (resourcesMults) and its skills (resourcesSkills); change them in the crew, not here.', 'Kru dan keahlian berasal dari kru berkas Spider (resourcesMults) dan keahliannya (resourcesSkills); ubah di kru, bukan di sini.'],
+  'ws.f01.res_as_why': ['This row comes from a crew or skill (resourcesMults / resourcesSkills); remove the crew below to change it.', 'Baris ini berasal dari kru atau keahlian (resourcesMults / resourcesSkills); hapus kru di bawah untuk mengubahnya.'],
   'ws.f01.res_calc_workload': ['Calculating workload...', 'Menghitung beban kerja...'], 'ws.f01.res_calc_productivity': ['Calculating productivity...', 'Menghitung produktivitas...'],
   'ws.f01.prod_head': ['derived, plus manual quantity', 'turunan, ditambah kuantitas manual'], 'ws.f01.prod_workload': ['Workload (h)', 'Beban kerja (jam)'],
   'ws.f01.ev_ref': ['RES-007', 'RES-007'],
@@ -484,6 +484,10 @@ const S = {
   'ws.f01.mat_plan_title': ['Plan on this activity', 'Rencana pada aktivitas ini'],
   'ws.f01.mat_plan_note': ['Plan total = consumption minus supply, summed over every entry and resource that reaches this activity.', 'Total rencana = konsumsi dikurangi pasokan, dijumlahkan atas setiap entri dan sumber daya yang mengenai aktivitas ini.'],
   'ws.f01.mat_entries_title': ['Entries on this activity', 'Entri pada aktivitas ini'],
+  'ws.f01.err_load': ['Load must be between 0 and 100.', 'Beban harus antara 0 dan 100.'], 'ws.f01.err_loadmin': ['Load min must be between 0 and 100.', 'Beban min harus antara 0 dan 100.'],
+  'ws.f01.err_prod': ['Productivity must be above 0.', 'Produktivitas harus di atas 0.'], 'ws.f01.err_numbermin': ['Number min must be 0 or more.', 'Jumlah min harus 0 atau lebih.'],
+  'ws.f01.res_as_none': ['No crew or skill holds this resource, so it stays a plain resource.', 'Tidak ada kru atau keahlian yang memuat sumber daya ini, jadi tetap sumber daya biasa.'],
+  'ws.f01.res_as_moved': ['{res} is now assigned through {kind} {code}; its own row is gone.', '{res} kini ditugaskan melalui {kind} {code}; barisnya sendiri dihapus.'],
   'ws.f01.mat_none_act': ['{id} has no materials', '{id} tidak memiliki material'], 'ws.f01.mat_none_hint': ['The page shows none in the tree when the project has no materials.', 'Halaman ditampilkan sebagai tidak ada di pohon bila proyek tidak punya material.'],
 };
 const en = {}, id = {};

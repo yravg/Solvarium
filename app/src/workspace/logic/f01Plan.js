@@ -1,6 +1,7 @@
 // F01 Cost components and Materials pages (board T-08): the numbers the two pages print beside the entries an activity carries.
 // Pure: reads the project (ext F32 / F17 / F59) and a cost ctx (logic/ctx.js makeCtx), never writes.
 import * as RM from './resModel.js';
+import * as CR from './crews.js';
 import { costCentreOf } from './activityProps.js';
 import { consumptionEvents } from './materials.js';
 
@@ -54,4 +55,15 @@ export function materialPlanRows(project, id, ctx) {
     rows.set(e.mat, r);
   }
   return [...rows.values()].map(r => ({ ...r, total: r.consumption - r.supply }));
+}
+
+/** Assigned as (board T-08): the crews and skills (a crew of one skill pool) a plain resource row can be swapped for: { crew: [codes], skill: [codes] }; `used` = crews already on the activity. */
+export function assignAsOptions(project, rid, used = []) {
+  const skills = new Map(CR.readSkills(project).map(s => [s.code, s])), out = { crew: [], skill: [] };
+  for (const c of CR.readCrews(project)) {
+    if (used.includes(c.code)) continue;
+    const pool = c.members.length === 1 && c.members[0].kind === 'P' ? skills.get(c.members[0].code) : null;
+    if (pool) { if (pool.resolves.includes(rid)) out.skill.push(c.code); } else if (c.members.some(m => m.kind !== 'P' && m.code === rid)) out.crew.push(c.code);
+  }
+  return out;
 }
