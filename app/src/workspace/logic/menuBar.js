@@ -54,7 +54,7 @@ function scriptMenu(m, ctx) {
     : !fav.canRun ? off(it('as:fav', s5('m_fav', { name: fav.name }), '', { do: 'script', what: 'fav' }), s5('n_fav_role', { r: fav.needs }))
       : { ...it('as:fav', s5('m_fav', { name: fav.name }), s5('n_fav'), { do: 'script', what: 'fav' }), hint: 'F10' };
   return {
-    key: 'as:script', label: s5('m_script'), act: { do: 'submenu' }, sub: [
+    key: 'as:script', label: s5('m_script'), badge: t('ws.bar.new'), act: { do: 'submenu' }, sub: [
       viewer ? off(it('as:new', s5('m_new'), '', { do: 'script', what: 'new' }), s5('n_new_off')) : it('as:new', s5('m_new'), s5('n_new'), { do: 'script', what: 'new' }),
       sep(sc.pick ? dlg('as:file', s5('m_file'), s5('n_file'), 'file') : off(dlg('as:file', s5('m_file'), '', 'file'), s5('n_file_off'))),
       sc.n ? dlg('as:proj', s5('m_proj'), s5('n_proj'), 'project') : off(dlg('as:proj', s5('m_proj'), '', 'project'), s5('n_proj_off')),
@@ -66,7 +66,7 @@ function scriptMenu(m, ctx) {
 
 // Project > Send notifications / Create standard reference books (board S-06): two dialogs of F101, in a group after Export. Notify is off when nobody has an address.
 function projectItems(m, ctx) {
-  const t = ctx.t, s6 = (k) => t('ws.s6.' + k), ppl = ctx.proj ? ctx.proj.people : 1, it = (key, label, note, dlg) => ({ key, label, note, act: { do: 'open', id: 'F101', props: { dlg } } });
+  const t = ctx.t, s6 = (k) => t('ws.s6.' + k), ppl = ctx.proj ? ctx.proj.people : 1, it = (key, label, note, dlg) => ({ key, label, note, badge: t('ws.bar.new'), act: { do: 'open', id: 'F101', props: { dlg } } });
   const nf = it('pj:notify', s6('m_notify'), s6('n_notify'), 'notify');
   return [m.sep(ppl ? nf : { ...nf, disabled: true, reason: s6('n_notify_off'), note: s6('n_notify_off') }), it('pj:books', s6('m_books'), s6('n_books'), 'books')];
 }
@@ -77,7 +77,7 @@ function riskMenu(m, ctx) {
   const off = (it, why) => ({ ...it, disabled: true, reason: why, note: why });
   const dlg = (key, label, note, d, extra) => ({ key, label, note, act: { do: 'open', id: 'F98', props: { dlg: d, ...extra } } });
   const write = (it, ok, why) => (viewer ? off(it, s4('n_viewer')) : ok ? it : off(it, why));
-  const sub = (key, label, items) => ({ key, label, act: { do: 'submenu' }, sub: items });
+  const nw = t('ws.bar.new'), sub = (key, label, items) => ({ key, label, badge: nw, act: { do: 'submenu' }, sub: items });
   const setTo = (w) => write({ key: 'rk:set' + w, label: s4('m_set' + w), note: s4('n_set' + w), act: { do: 'risk-set', which: w } }, r[w], s4('n_set' + w + '_off'));
   return [
     sub('rk:scen', s4('m_scen'), [
@@ -88,8 +88,8 @@ function riskMenu(m, ctx) {
     ]),
     sub('rk:mc', s4('m_mc'), [
       m.feature('F66', 'F66'),
-      sep(write(dlg('rk:setvals', s4('m_setvals'), s4('n_setvals'), 'setvalues'), r.runs > 0, s4('n_setvals_off'))),
-      sep(write(dlg('rk:delmc', s4('m_delmc'), s4('n_delmc', { n: r.runs | 0 }), 'delete', { only: 'mc' }), r.runs + r.trends > 0, s4('n_delmc_off'))),
+      sep(write({ ...dlg('rk:setvals', s4('m_setvals'), s4('n_setvals'), 'setvalues'), badge: nw }, r.runs > 0, s4('n_setvals_off'))),
+      sep(write({ ...dlg('rk:delmc', s4('m_delmc'), s4('n_delmc', { n: r.runs | 0 }), 'delete', { only: 'mc' }), badge: nw }, r.runs + r.trends > 0, s4('n_delmc_off'))),
     ]),
     sub('rk:impact', s4('m_impact'), [
       { ...m.feature('F43', 'F43'), key: 'rk:imp', label: s4('m_impwin'), act: { do: 'open', id: 'F43', props: { tab: 'analyze' } } },
@@ -100,7 +100,7 @@ function riskMenu(m, ctx) {
 }
 
 function delAll(ctx) {
-  const t = ctx.t, it = { key: 'rk:delall', label: t('ws.s4.m_delall'), note: t('ws.s4.n_delall'), act: { do: 'open', id: 'F98', props: { dlg: 'delete' } } };
+  const t = ctx.t, it = { key: 'rk:delall', label: t('ws.s4.m_delall'), badge: t('ws.bar.new'), note: t('ws.s4.n_delall'), act: { do: 'open', id: 'F98', props: { dlg: 'delete' } } };
   const why = !canEdit(ctx.role) ? t('ws.s4.n_viewer') : (ctx.risk || {}).stored > 0 ? '' : t('ws.s4.n_delall_off');
   return why ? { ...it, disabled: true, reason: why, note: why } : it;
 }

@@ -1,11 +1,13 @@
 // F101 Project menu dialogs (board S-06): Send notifications and Create standard reference books. Notices go through F74's own functions and its mail log, the books are F48's
 // (user library, api.prefs('F48').books). Logic and every ASSUMED rule: logic/projectMenu.js. Opened from the Project menu with props { dlg: 'notify' | 'books' }.
 import React from 'react';
-import { Chip, Btn, Sec, Check, useRev } from './c07kit.jsx';
+import { Chip, Btn, Sec, Check, Callout, lead, useRev } from './c07kit.jsx';
 import { copyText } from './c11kit.jsx';
 import * as P from '../logic/projectMenu.js';
 
-const Note = ({ kind, id, children }) => <div className={'c7-sec' + (kind ? ' ' + kind : '')} role={kind === 'bad' ? 'alert' : 'status'} data-testid={id}>{children}</div>;
+const Note = ({ kind = 'info', id, children }) => (kind === 'good'
+  ? <div className="c7-sec good" role="status" data-testid={id}>{children}</div>
+  : <Callout kind={kind} testid={id}>{typeof children === 'string' ? lead(children) : children}</Callout>);
 
 function Notify({ api, t, close }) {
   useRev(api);
@@ -31,13 +33,13 @@ function Notify({ api, t, close }) {
   const goLabel = viewer ? t('go_view', { n: take.length }) : take.length === 1 ? t('go_log1') : t('go_log', { n: take.length });
   return (
     <div data-testid="xp-notify">
-      {viewer ? <Note kind="warn" id="xp-lock">{'🔒 ' + t('viewer_notify')}</Note> : null}
+      {viewer ? <Note kind="warn lock" id="xp-lock">{t('viewer_notify')}</Note> : null}
       <div className="c7-row">
         <label className="c7-lab" htmlFor="xp-days">{t('next_days')}</label>
         <input id="xp-days" type="text" inputMode="numeric" value={days} onChange={e => { setDays(e.target.value); setOut(null); }} aria-invalid={!chk.ok} aria-describedby={chk.ok ? undefined : 'xp-days-err'} style={{ width: 64 }} data-testid="xp-days" />
         <span className="c7-lab">{t('days')}</span>
       </div>
-      {chk.ok ? null : <Note kind="bad" id="xp-days-err"><b>{'! ' + t(chk.error === 'range' ? 'e_days_range' : 'e_days_whole', { typed: chk.typed })}</b></Note>}
+      {chk.ok ? null : <Note kind="bad" id="xp-days-err">{lead(t(chk.error === 'range' ? 'e_days_range' : 'e_days_whole', { typed: chk.typed }))}</Note>}
       {chk.ok && !rows.length && org && cpm ? <Note id="xp-empty"><b>{t('empty', { n })}</b>{' ' + t('empty2')}</Note> : null}
       {!org ? <Note kind="warn" id="xp-noorg">{t('no_org')}</Note> : null}
       {rows.length ? (
@@ -49,20 +51,20 @@ function Notify({ api, t, close }) {
               <tbody>{rows.map(r => (
                 <tr key={r.id} data-testid={'xp-row-' + r.id} data-off={r.off ? '1' : undefined}>
                   <td><Check checked={!!picked[r.id]} off={r.off} onChange={v => setOff(o => ({ ...o, [r.id]: !v }))} label={<span className="c7-vh">{r.name}</span>} testid={'xp-pick-' + r.id} /></td>
-                  <th scope="row">{r.name}</th>
+                  <th scope="row" className="c7-rowh">{r.name}</th>
                   <td className={r.email ? 'c7-mono' : 'c7-note'}>{r.email || t('no_address')}</td>
                   <td>{r.tasks}</td><td>{r.first}</td>
                 </tr>))}
               </tbody>
             </table>
           </div>
-          {skipped.map(r => <Note kind="bad" id={'xp-skip-' + r.id} key={r.id}><b>{'! ' + t('skip_note', { name: r.name })}</b></Note>)}
+          {skipped.map(r => <Note kind="bad" id={'xp-skip-' + r.id} key={r.id}>{lead(t('skip_note', { name: r.name }))}</Note>)}
           <label className="c7-lab" htmlFor="xp-subject">{t('subject')}</label>
           <input id="xp-subject" type="text" value={subject} onChange={e => setSubj(e.target.value)} style={{ width: '100%' }} data-testid="xp-subject" />
         </>
       ) : null}
-      <Note kind="warn" id="xp-nomail"><b>{'⚠ ' + t('nomail_h')}</b>{' ' + t('nomail')} <Chip kind="warn">{t('partial')}</Chip></Note>
-      {err ? <Note kind="bad" id="xp-err"><b>{'! ' + err}</b></Note> : null}
+      <Note kind="warn" id="xp-nomail"><b>{t('nomail_h')}</b>{' ' + t('nomail')} <Chip kind="warn">{t('partial')}</Chip></Note>
+      {err ? <Note kind="bad" id="xp-err">{lead(err)}</Note> : null}
       <div className="c7-row" style={{ marginTop: 10 }}>
         <Btn kind="primary" onClick={go} disabled={!!why || !chk.ok || !org} title={why || undefined} data-testid="xp-go">{goLabel}</Btn>
         <Btn onClick={() => copyText(api, P.noticesText(rows, picked, subject))} disabled={!take.length} data-testid="xp-copy">{t('copy_all')}</Btn>
@@ -94,7 +96,7 @@ function Books({ api, t, close }) {
   const label = mode === 'replace' ? (plan.todo.length === 1 ? t('replace_1') : t('replace_n', { n: plan.todo.length })) : plan.todo.length === 1 ? t('make_1') : plan.todo.length ? t('make_n', { n: plan.todo.length }) : t('make_0');
   return (
     <div data-testid="xp-books">
-      {viewer ? <Note kind="warn" id="xp-lock">{'🔒 ' + t('off_viewer')}</Note> : null}
+      {viewer ? <Note kind="warn lock" id="xp-lock">{t('off_viewer')}</Note> : null}
       <div className="c7-note">{t('books_h')}</div>
       <Check checked={want.includes('productivity')} onChange={v => tick('productivity', v)} label={t('k_prod')} sub={t('k_prod_sub')} testid="xp-k-prod" />
       <Check checked={want.includes('unitcost')} onChange={v => tick('unitcost', v)} label={t('k_cost')} sub={t('k_cost_sub')} testid="xp-k-cost" />

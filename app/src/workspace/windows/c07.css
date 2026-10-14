@@ -80,3 +80,31 @@
 .c7-frame { width: 100%; height: 360px; border: 1px solid var(--l); border-radius: 6px; background: #fff; }
 .c7 :focus-visible { outline: 2px solid var(--accent, #D9482B); outline-offset: 1px; }
 @media (max-width: 760px) { .c7-split { grid-template-columns: 1fr; } .c7-side { border-right: none; border-bottom: 1px solid var(--l); flex-direction: row; flex-wrap: wrap; } }
+.c7-btn.danger { background: #9B3B1D; border-color: #9B3B1D; color: #fff; }
+.c7-btn.danger:disabled { opacity: .45; }
+.c7-lab.pick { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.c7-lab.pick > .c7-note, .c7-lab.pick > .c7-row { flex-basis: 100%; }
+.c7-sum { cursor: pointer; font-weight: 700; font-size: 12.5px; display: flex; align-items: center; gap: 8px; }
+.c7-sum::-webkit-details-marker { display: none; }
+.c7-sum::before { content: 'B8'; }
+details[open] > .c7-sum::before { content: 'BE'; }
+/* design-board conformance (S-01 .. S-06): pill segmented control, light code box, note boxes with an icon, chips in section headings in normal case */
+.c7-seg { background: #EFE8D8; border: none; padding: 3px; gap: 2px; border-radius: 8px; overflow: visible; }
+.c7-seg label { border-radius: 6px; padding: 4px 11px; }
+.c7-seg label:has(input:disabled) { text-decoration: line-through; opacity: .55; cursor: not-allowed; }
+.c7-sec > h4 .c7-chip, .c7-sec > h4 .c7-btn { text-transform: none; letter-spacing: 0; }
+.c7-code.lt { background: #F3EEE0; color: var(--text, #16261F); border: 1px solid var(--l); }
+.c7-sec.info { border-color: #B7CBE0; background: #E8F0F7; }
+.c7-sec.callout { display: flex; align-items: flex-start; gap: 10px; }
+.c7-sec.callout::before { flex: none; content: 'i'; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 10px; font-weight: 700; line-height: 13px; text-align: center; color: #24557F; }
+.c7-sec.callout.bad::before { content: '!'; border: none; font-size: 14px; color: #B4451F; }
+.c7-sec.callout.warn::before { content: '⚠'; border: none; font-size: 13px; color: #8C5E12; }
+.c7-sec.callout.lock::before { content: '🔒'; border: none; font-size: 12px; }
+.c7-cb { flex: 1; min-width: 0; }
+.c7-cb b { font-weight: 700; }
+.c7-lab.inl { flex-direction: row; align-items: center; gap: 8px; }
+.c7-tbl td.cut { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c7-tbl tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--ink, #14332C); }
+
+/* S-05: the script name of a row is a name, not a column heading */
+.c7-tbl th.c7-rowh { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 12px; color: inherit; position: static; background: none; border-bottom: none; }
