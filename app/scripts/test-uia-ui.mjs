@@ -233,7 +233,8 @@ if (run('A03')) {
   // filters
   const groups = await pg.locator(sel('f50r-group') + ' option').count();
   ok(groups > 2, 'group filter lists the groups (' + (groups - 1) + ')');
-  await pg.selectOption(sel('f50r-group'), { index: 1 }); await pg.waitForTimeout(250);
+  const g0 = (await rows.nth(0).getAttribute('data-testid')).slice('f50r-row-'.length).split('.').slice(0, 2).join('.');   // a group that still has open rows (a single-key group may be done already)
+  await pg.selectOption(sel('f50r-group'), g0); await pg.waitForTimeout(250);
   const g1 = await pg.inputValue(sel('f50r-group'));
   ok(await pg.locator('[data-testid^="f50r-row-"]').evaluateAll((els, g) => els.length > 0 && els.every(e => e.dataset.testid.startsWith('f50r-row-' + g + '.')), g1), 'the group filter narrows to ' + g1);
   await pg.selectOption(sel('f50r-group'), ''); await pg.fill(sel('f50r-q'), 'zzzz-no-such'); await pg.waitForTimeout(250);
@@ -275,7 +276,8 @@ if (run('A03')) {
   await pg.setInputFiles(sel('f50r-csv-file'), tmp); await pg.waitForTimeout(1000);
   ok(/not a review CSV/.test(await text(pg, 'f50r-rep-err')), 'a file with other columns is refused with a visible error');
   fs.writeFileSync(tmp, csvTxt);
-  await pg.setInputFiles(sel('f50r-csv-file'), tmp); await pg.waitForTimeout(1000);
+  await pg.setInputFiles(sel('f50r-csv-file'), tmp);
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f50r-n-draft"]')?.textContent.trim() === '0', null, { timeout: 15000 }).catch(() => {});   // 2,300 rows: the re-render lags the import report under load
   eq(await n('draft'), 0, 'importing the full export again restores every decision');
   await click(pg, 'f50r-mark');
   ok(/Reopen Español review/.test(await text(pg, 'f50r-mark')) && /Marked reviewed/.test(await text(pg, 'f50r-reason')), 'marked: ' + await text(pg, 'f50r-reason'));
