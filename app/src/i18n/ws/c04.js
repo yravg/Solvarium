@@ -948,6 +948,8 @@ const S = {
   'ws.props.cr_empty': ['Code is empty. Use 1 to 20 letters, digits, - or _.', 'Kode kosong. Pakai 1 sampai 20 huruf, angka, - atau _.'], 'ws.props.cr_long': ['Code is longer than 20 characters.', 'Kode lebih dari 20 karakter.'],
   'ws.props.cr_space': ['Code has a space. Use letters, digits, - or _.', 'Kode berisi spasi. Pakai huruf, angka, - atau _.'], 'ws.props.cr_char': ['Code has "{c}". Use letters, digits, - or _.', 'Kode berisi "{c}". Pakai huruf, angka, - atau _.'],
   'ws.props.cr_dup': ['Code {n} is already used by another project.', 'Kode {n} sudah dipakai proyek lain.'],
+  'ws.props.ifc_ph': ['D:\\models\\road.ifc', 'D:\\models\\road.ifc'], 'ws.props.opt_empty': ['Optional fields stay empty and valid.', 'Kolom opsional boleh kosong dan tetap valid.'],
+  'ws.props.checking': ['Checking code against the portfolio...', 'Memeriksa kode terhadap portofolio...'], 'ws.props.checking_why': ['The uniqueness rule needs the portfolio list.', 'Aturan keunikan memerlukan daftar portofolio.'],
   'ws.props.err_1': ['{n} error', '{n} kesalahan'], 'ws.props.err_n': ['{n} errors', '{n} kesalahan'], 'ws.props.save_off': ['Disabled: {e} on this page.', 'Nonaktif: {e} di halaman ini.'], 'ws.props.foot_fix': ['Fix the code before saving.', 'Perbaiki kode sebelum menyimpan.'],
   'ws.props.viewer_hd': ['Viewer role.', 'Peran penampil.'], 'ws.props.viewer': ['All fields read-only. Code rules still show.', 'Semua isian hanya-baca. Aturan kode tetap tampil.'],
   'ws.props.stored_note': ['Stored with the version.', 'Disimpan bersama versi.'],
