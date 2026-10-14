@@ -5,6 +5,7 @@ import React from 'react';
 import { useAppRev, Chip, Btn, Sec, copyText, readFile } from './c10kit.jsx';
 import { readEdition, writeEdition, lockedFlags, EXPIRY, GRACE_DAYS } from '../logic/editions.js';
 import { machineId, checkLicence, readLicence, licenceState, activate, removeLicence, requestFile, FALLBACK_EDITION } from '../logic/licenceStore.js';
+import { G } from '../shell/glyphs.jsx';
 import { downloadFile } from '../../util/download.js';
 
 const ls = () => (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -68,31 +69,22 @@ export default function F97Window({ api, close }) {
         ) : <p className="c4-note" data-testid="f97-none">{t('ws.lic.none', { ed: edName(t, ed) })}</p>}
       </Sec>
 
-      <Sec title={t('ws.lic.exp_h')} testid="f97-expiry">
-        <label className="c4-field" htmlFor="f97-onexpiry">{t('ws.lic.exp_l')}
-          <select id="f97-onexpiry" value={edRec.onExpiry} onChange={e => setExpiry(e.target.value)} aria-describedby="f97-onexpiry-help" data-testid="f97-onexpiry">
-            {EXPIRY.map(x => <option key={x} value={x}>{t('ws.lic.exp_' + x, { n: GRACE_DAYS })}</option>)}
-          </select>
-          <span className="c4-note" id="f97-onexpiry-help" data-testid="f97-onexpiry-help">{t('ws.lic.exp_help_' + edRec.onExpiry, { n: GRACE_DAYS })} {t('ws.lic.exp_rec', { n: GRACE_DAYS })}</span>
-        </label>
-      </Sec>
-
       <Sec title={t('ws.lic.activate_h')}>
-        <label className="c4-field" htmlFor="f97-mid">{t('ws.lic.mid_l')}
+        <label className="c4-field f97-step" htmlFor="f97-mid"><i aria-hidden="true">A</i>{t('ws.lic.mid_l')}
           <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <input id="f97-mid" className="c4-mono" readOnly value={machine} style={{ maxWidth: 240 }} data-testid="f97-machine" />
             <Btn onClick={async () => { setCopied(await copyText(machine)); }} data-testid="f97-copy">{copied ? t('ws.lic.copied') : t('ws.lic.copy')}</Btn>
-            <Btn onClick={() => downloadFile('solvarium-licence-request.json', requestFile(machine), 'application/json', { stamp: false })} data-testid="f97-request">{t('ws.lic.req')}</Btn>
+            <Btn onClick={() => downloadFile('solvarium-licence-request.json', requestFile(machine), 'application/json', { stamp: false })} data-testid="f97-request"><G n="dl" s={12} /> {t('ws.lic.req')}</Btn>
           </span>
           <span className="c4-note">{t('ws.lic.mid_help')}</span>
         </label>
-        <p style={{ margin: '10px 0' }}>{t('ws.lic.step2')}</p>
-        <label className="c4-field" htmlFor="f97-key">{t('ws.lic.key_l')}
+        <p className="f97-step" style={{ margin: '10px 0' }}><i aria-hidden="true">B</i>{t('ws.lic.step2')}</p>
+        <label className="c4-field f97-step" htmlFor="f97-key"><i aria-hidden="true">C</i>{t('ws.lic.key_l')}
           <textarea id="f97-key" rows={4} spellCheck={false} autoComplete="off" className="c4-mono" value={text} onChange={e => { setText(e.target.value); setRes(null); setMsg(''); }} data-testid="f97-key" />
         </label>
         <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
           <Btn onClick={paste} data-testid="f97-paste">{t('ws.lic.paste')}</Btn>
-          <Btn onClick={() => fileRef.current && fileRef.current.click()} data-testid="f97-file">{t('ws.lic.open_file')}</Btn>
+          <Btn onClick={() => fileRef.current && fileRef.current.click()} data-testid="f97-file"><G n="folder" s={12} /> {t('ws.lic.open_file')}</Btn>
           <input ref={fileRef} type="file" hidden onChange={open} data-testid="f97-file-in" />
           <span className="c4-grow" style={{ flex: 1 }} />
           <Btn kind="primary" onClick={() => check()} data-testid="f97-check">{t('ws.lic.check')}</Btn>
@@ -121,6 +113,15 @@ export default function F97Window({ api, close }) {
         {msg ? <p className="c4-note" role="status" data-testid="f97-msg">{msg}</p> : null}
       </div>
 
+      <Sec title={t('ws.lic.exp_h')} testid="f97-expiry">
+        <label className="c4-field" htmlFor="f97-onexpiry">{t('ws.lic.exp_l')}
+          <select id="f97-onexpiry" value={edRec.onExpiry} onChange={e => setExpiry(e.target.value)} aria-describedby="f97-onexpiry-help" data-testid="f97-onexpiry">
+            {EXPIRY.map(x => <option key={x} value={x}>{t('ws.lic.exp_' + x, { n: GRACE_DAYS })}</option>)}
+          </select>
+          <span className="c4-note" id="f97-onexpiry-help" data-testid="f97-onexpiry-help">{t('ws.lic.exp_help_' + edRec.onExpiry, { n: GRACE_DAYS })} {t('ws.lic.exp_rec', { n: GRACE_DAYS })}</span>
+        </label>
+      </Sec>
+
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', borderTop: '1px solid var(--line)', paddingTop: 10, flexWrap: 'wrap' }}>
         {sure ? (
           <span role="alertdialog" aria-label={t('ws.lic.remove')} data-testid="f97-sure" style={{ display: 'flex', gap: 8, alignItems: 'center', marginRight: 'auto' }}>
@@ -128,9 +129,9 @@ export default function F97Window({ api, close }) {
             <Btn kind="danger" onClick={doRemove} data-testid="f97-remove-yes">{t('ws.lic.remove_yes')}</Btn>
             <Btn onClick={() => setSure(false)}>{t('ws.lic.cancel')}</Btn>
           </span>
-        ) : <Btn kind="danger" disabled={!rec} onClick={() => setSure(true)} data-testid="f97-remove" style={{ marginRight: 'auto' }}>{t('ws.lic.remove')}</Btn>}
+        ) : <Btn kind="danger" disabled={!rec} onClick={() => setSure(true)} data-testid="f97-remove" style={{ marginRight: 'auto' }}><G n="trash" s={12} /> {t('ws.lic.remove')}</Btn>}
         <Btn onClick={() => close && close()} data-testid="f97-close">{t('ws.lic.close')}</Btn>
-        <Btn kind="primary" disabled={!okv} onClick={doActivate} data-testid="f97-activate">{t('ws.lic.activate', { ed: okv ? edName(t, okv.edition) : '' }).trim()}</Btn>
+        <Btn kind="primary" disabled={!okv} onClick={doActivate} data-testid="f97-activate"><G n={okv ? 'key' : 'lock'} s={12} /> {t('ws.lic.activate', { ed: okv ? edName(t, okv.edition) : '' }).trim()}</Btn>
         {!okv ? <span className="c4-note" data-testid="f97-why">{t('ws.lic.check_first')}</span> : null}
       </div>
       <p className="c4-note" style={{ margin: '8px 0 0' }}>{t('ws.lic.local_note')} {res && res.via ? (res.via === 'server' ? t('ws.lic.sb_srv') : t('ws.lic.sb_dev')) : ''}</p>

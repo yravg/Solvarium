@@ -216,6 +216,10 @@
 .ws-lk-chip { display: inline-block; font-size: 10px; font-weight: 700; text-transform: none; letter-spacing: 0; border-radius: 8px; padding: 0 6px; background: var(--ink); color: var(--on-ink-2); }
 .ws-lk-mx p { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); }
 
+/* E-02: A / B / C step badges of the offline activation */
+.f97-step { position: relative; padding-left: 30px; }
+.f97-step > i { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: var(--on-ink-2); font: 700 11px var(--font-sans); font-style: normal; }
+
 /* E-03: the edition banner under the header */
 .ws-eb { margin: 8px 0 0; padding: 7px 14px; border-radius: 12px; font-size: 12.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--text);
   background: color-mix(in srgb, var(--warn) 16%, var(--panel)); border: 1px solid color-mix(in srgb, var(--warn) 50%, var(--line)); }
