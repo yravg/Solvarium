@@ -375,10 +375,11 @@ import * as X from '../src/workspace/logic/eva.js';
   ok(Object.entries(c06.en).every(([k, v]) => typeof v === 'string' && v.trim() && c06.id[k] && c06.id[k].trim()), 'no empty string in either language');
   const ph = (x) => (x.match(/\{[a-z]+\}/g) || []).sort().join(); ok(Object.keys(c06.en).every(k => ph(c06.en[k]) === ph(c06.id[k])), 'the {placeholders} are the same in both languages');
   ok(!Object.values(c06.en).concat(Object.values(c06.id)).some(v => /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(v.replace(/[×±≠→▲]/g, ''))), 'no emoji in the strings');
+  const { default: shared } = await import('../src/i18n/ws/index.js');   // the other ws string files (ws.au.col_actions of the a11y audit)
   const dir = new URL('../src/workspace/windows/', import.meta.url);
   for (const f of readdirSync(dir).filter(x => /^(F32|F58|F59|F64|F68|F73)Window\.jsx$/.test(x))) {
     const src = readFileSync(new URL(f, dir), 'utf8'), lits = new Set([...src.matchAll(/['"](ws\.[a-z0-9_]+\.[a-z0-9_]+)['"]/g)].map(m => m[1]));
-    const bad = [...lits].filter(k => !(k in c06.en) && !Object.keys(c06.en).some(x => x.startsWith(k)));
+    const bad = [...lits].filter(k => !(k in c06.en) && !(k in shared.en) && !Object.keys(c06.en).some(x => x.startsWith(k)));
     ok(bad.length === 0, f + ': every string key exists' + (bad.length ? ' (missing ' + bad.join(', ') + ')' : ''));
     const emoji = /[\u{1F300}-\u{1FAFF}]/u.test(src); ok(!emoji, f + ': no emoji');
   }
