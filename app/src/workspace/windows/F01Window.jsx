@@ -6,7 +6,7 @@ import { tr } from '../../i18n/index.js';
 import PropertyDialog from '../components/PropertyDialog.jsx';
 import { kindLocked, volRemOf, riskCodes } from '../logic/activityProps.js';
 import { readEdition } from '../logic/editions.js';
-import { checkCode, activityState, propsOf, applyProps, pagesFor, calculatedOf, calcAssignment, engineGated, floatCells, costCentreOf, costFormulaComps, STATE_KEYS } from '../logic/activityProps.js';
+import { checkCode, activityState, propsOf, applyProps, pagesFor, calculatedOf, calcAssignment, engineGated, syncProduction, floatCells, costCentreOf, costFormulaComps, STATE_KEYS } from '../logic/activityProps.js';
 import * as RM from '../logic/resModel.js';
 import * as CR from '../logic/crews.js';
 import * as SW from '../logic/switches.js';
@@ -14,7 +14,7 @@ import { defaultNewActivity, cloneProject, isoOfDay } from '../logic/projectEdit
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { calcMoreOf, linksOf, additionalOf } from '../logic/activityCalc.js';
-import { useRelTarget } from '../logic/engineOptions.js';
+import { useRelTarget, useProduction } from '../logic/engineOptions.js';
 import * as ST from '../logic/structures.js';
 import { linkOf } from '../logic/userFields.js';
 import { varLoadModel, varLoadMode, VAR_LOAD_MODES } from '../logic/varLoad.js';
@@ -155,6 +155,8 @@ export default function F01Window({ api, props, close }) {
   const offCell = (r) => <span className="c01-muted" data-testid={'f01-off-' + r.key} title={T(r.hint && OFF_HINTS.includes(r.hint) ? 'off_' + r.hint.replace(/-/g, '_') : 'off_other')}>{T('engine_off')}</span>;
   const GROUP1 = ['tf', 'ff', 'finfloat', 'super', 'flexstart', 'flexfin', 'drag', 'crittype'];
   const relTarget = useRelTarget(project);
+  const prodOn = useProduction(project);
+  const setProdOn = (v) => { const q = RM.withExt(project, 'F01', { ...(api.ext('F01') || {}), useProduction: v }); api.commit((v && syncProduction(q).project) || q, T('prod_label')); };
   const setRelTarget = (v) => api.setExt('F01', { ...(api.ext('F01') || {}), useRelTarget: v }, T('rt_label'));
   const calcMore = () => {
     const run = api.app && api.app.spiderRunOf ? api.app.spiderRunOf(api.app.leveled) : null, lrow = run && run.rows ? run.rows.get(id) : null;
@@ -396,6 +398,8 @@ export default function F01Window({ api, props, close }) {
               <button type="button" className="btn sm" disabled={!pickOk} data-testid="f01-calc-workload" onClick={() => calc(selRes, 'workload')}>{T('res_workload')}</button>
               <button type="button" className="btn sm" disabled={!pickOk || noVolDur} data-testid="f01-calc-productivity" onClick={() => calc(selRes, 'productivity')}>{T('res_productivity')}</button></>}
             <label className="c01-row" style={{ marginLeft: 'auto', gap: 6 }}>{T('vl_label')} <select className="c01-in" style={{ width: 150 }} value={vlMode} disabled={ro} data-testid="f01-var-mode" aria-label={T('vl_label')} title={T('vl_help')} onChange={e => api.setExt('F18', normalizeRcsOptions({ ...(api.ext('F18') || {}), varLoad: e.target.value }), T('vl_label'))}>{VAR_LOAD_MODES.map(v => <option key={v} value={v}>{T('vl_' + v)}{v === 'spider' ? ' · ' + T('vl_rec') : ''}</option>)}</select></label>
+            <label className="c01-check"><input type="checkbox" data-testid="f01-use-production" checked={prodOn} disabled={ro} title={T('prod_help')} aria-label={T('prod_label')} onChange={e => setProdOn(e.target.checked)} />{T('prod_label')}</label>
+            {prodOn ? null : <span className="c01-chip dash" data-testid="f01-prod-off" title={T('prod_help')}>{T('engine_off')}</span>}
             {vlMode === 'off' ? <span className="c01-chip dash" data-testid="f01-var-off" title={T('res_var_warn')}>{T('engine_off')}</span> : null}
           </div>
           {ro ? <div className="c01-muted" data-testid="f01-res-ro">{T('res_ro')}</div> : !pickOk ? <div className="c01-muted" data-testid="f01-res-why">{T('res_pick_why')}</div> : noVolDur ? <div className="c01-muted" data-testid="f01-prod-why">{T('res_prod_why')}</div> : null}

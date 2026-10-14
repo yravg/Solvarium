@@ -40,6 +40,10 @@ const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? 0 : +v);
  *  activity has one, so a project without relative priorities levels exactly as before. Target dates (a.targetStart / a.targetFin) never move the schedule: they give a
  *  variance row on the Calculated data page (activityCalc.js), start / finish of the plan minus the target. */
 export const useRelTarget = (project) => !!(project && project.ext && project.ext.F01 && project.ext.F01.useRelTarget === true);
+/** T-08 switch (F01 Resources page): the Prod / Load of an assignment drive the duration of a Productivity activity (quantity / productivity). Stored as ext.F01.useProduction, off by default.
+ *  ASSUMED: off, the productivity typed on the Resources page is stored with the assignment and the duration stays; on, it is mirrored to the activity (activityProps.js mirrorProduction)
+ *  and the F04 rule Duration[Rem] = Volume[Rem] / sum(Prod x Number x Load / 100) recomputes the duration. A Duration activity is never touched. */
+export const useProduction = (project) => !!(project && project.ext && project.ext.F01 && project.ext.F01.useProduction === true);
 const relOn = (project) => useRelTarget(project) && project.activities.some(a => num(a.relPriority) !== 0);
 
 /** the options of a project, normalised (unknown / missing = off) */
