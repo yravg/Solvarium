@@ -15,6 +15,7 @@ import { freeFloats } from '../../analysis/gantt/layers.js';
 import { moveKept } from '../../agent/agent.js';
 import * as AT from './activityTypes.js';
 import * as SW from './switches.js';
+import * as LE from './linkEdit.js';
 import * as ST from './structures.js';
 import * as IN from './interruptions.js';
 import { linkOf } from './userFields.js';
@@ -101,6 +102,9 @@ export function propsOf(project, id, ctx = {}) {
     cond: dph === 'Switch' || dph === 'Trigger' ? Object.fromEntries(SW.outgoing(project, a.id).map(o => [o.succ + '|' + o.type, o.cond])) : {},
     crashCut: a.crash ? s(a.crash.maxCut) : '', crashCost: a.crash ? s(a.crash.costPerDay) : '',
     preds: (a.preds || []).map(l => ({ id: l.id, type: l.type || 'FS', lag: s(l.lag || 0) })),
+    // Links page cells besides type and lag: pcond = the condition of a link out of a Switch / Trigger predecessor ('pred|type'), lx = unit / calendar / 2nd lag of a
+    // Spider link ('pred>succ|type' -> { lagUnit, calendar, lag2 }), sx = type / lag of a link seen from this activity as predecessor ('succ|type' -> { type, lag }). lx and sx are sparse patches.
+    pcond: Object.fromEntries((a.preds || []).filter(l => ['Switch', 'Trigger'].includes(AT.dphOf(project.activities.find(x => x.id === l.id) || {}))).map(l => [l.id + '|' + (l.type || 'FS'), l.cond || 'Always'])), lx: {}, sx: {},
     prodEvents, costEntries, matEntries, perf: Object.fromEntries(PERF_KEYS.map(k => [k, s(prow[k])])),
   };
 }
@@ -386,6 +390,23 @@ export function applyProps(project, id, form, ctx = {}) {
     if (diff('trigDesc')) patch.desc = String(form.trigDesc);
     if (patch.prob !== undefined && (String(patch.prob).trim() === '' || Number.isNaN(num(patch.prob)))) err('trigProb', 'A probability is a number between 0 and 100 %');
     else { if (patch.prob !== undefined) patch.prob = num(patch.prob); changed.push('trig'); later.push(['trigProb', (q) => SW.setTrigger(q, id, patch)]); }
+  }
+  // Links page: the condition of a link into this activity (only a link out of a Switch / Trigger has one), unit / calendar / 2nd lag of Spider links, type / lag of successor rows
+  const baseTriples = new Set(base.preds.map(b => `${b.id}|${b.type}|${b.lag}`)); // rows whose type or lag is edited in this same Apply: their Spider cells wait for the next one
+  const touched = new Set(changed.includes('preds') ? form.preds.filter(l => !baseTriples.has(`${l.id}|${l.type || 'FS'}|${s(l.lag)}`)).map(l => l.id + '>' + id + '|' + (l.type || 'FS')) : []);
+  for (const [k, c] of Object.entries(form.pcond || {})) if (c !== (base.pcond || {})[k]) {
+    const [pid, type] = k.split('|');
+    if (!['Switch', 'Trigger'].includes(AT.dphOf(project.activities.find(x => x.id === pid) || {}))) { err('pcond', 'Only a link out of a Switch or Trigger has a condition'); continue; }
+    changed.push('pcond'); later.push(['pcond', (q) => SW.setLinkCond(q, pid, id, type, c)]);
+  }
+  for (const [k, patch] of Object.entries(form.lx || {})) if (patch && Object.keys(patch).length) {
+    const [pair, type] = k.split('|'), [pid, sid] = pair.split('>');
+    if (touched.has(k) || (sid !== id && Object.keys((form.sx || {})[sid + '|' + type] || {}).length)) { err('lx', 'Apply the type or lag of the link ' + pid + ' > ' + sid + ' first, then its unit, calendar or 2nd lag'); continue; }
+    changed.push('lx'); later.push(['lx', (q) => LE.setLinkSource(q, pid, sid, type, patch)]);
+  }
+  for (const [k, patch] of Object.entries(form.sx || {})) if (patch && Object.keys(patch).length) {
+    const [sid, type] = k.split('|');
+    changed.push('sx'); later.push(['sx', (q) => LE.setSuccLink(q, id, sid, type, patch)]);
   }
   if (form.cond) for (const [k, c] of Object.entries(form.cond)) if (c !== (base.cond || {})[k]) {
     const [succ, type] = k.split('|'); changed.push('cond'); later.push(['cond', (q) => SW.setLinkCond(q, id, succ, type, c)]);

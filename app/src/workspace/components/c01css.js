@@ -66,6 +66,9 @@ const CSS = `
 .c01-banner.bad { border-color: #EDBBA9; background: #FBE6DF; color: #6E2A12; }
 .c01-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .c01-muted { color: var(--muted); font-size: 11.5px; }
+.c01-skel { display: inline-block; min-width: 54px; border-radius: 4px; color: transparent; background: linear-gradient(90deg, var(--line-2) 25%, var(--card) 50%, var(--line-2) 75%); background-size: 200% 100%; animation: c01skel 1.2s linear infinite; user-select: none; }
+@keyframes c01skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .c01-skel { animation: none; } }
 .c01-mono { font-family: var(--font-mono); }
 .c01-arrow { color: var(--muted); }
 .c01-state { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
