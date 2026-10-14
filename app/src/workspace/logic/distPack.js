@@ -26,6 +26,8 @@ export function buildPackage(org, project, userId, now = Date.now()) {
   return { kind: KIND, v: 1, project: String(project.name || ''), user: { id: row.id, name: row.name }, at: new Date(now).toISOString(), scope: row.scope, subs };
 }
 /** the bytes of a package, so the table can show a size */
+/** a stored stamp (2026-10-06T09:12) as the table shows it: '2026-10-06 09:12'; '-' when there is none */
+export const stamp = (s) => (s ? String(s).slice(0, 16).replace('T', ' ') : '-');
 export const sizeOf = (pkg) => new TextEncoder().encode(JSON.stringify(pkg)).length;
 
 const cleanAct = (a) => {

@@ -328,6 +328,9 @@
 .dist-dir { display: inline-flex; flex-direction: column; gap: 2px; flex: 1; min-width: 200px; } .dist-dir-l { font-size: 11px; font-weight: 600; color: var(--muted); }
 .dist-dir input { font: 12px var(--font-mono); padding: 5px 7px; border: 1px solid var(--line-2); border-radius: 5px; background: var(--card); color: var(--text); }
 .dist-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; } .dist-sp { flex: 1; }
+/* E-06: the window footer: who is signed in, which transport is on */
+.dist-sb { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding: 5px 10px; border-radius: 6px; background: var(--ink, #14332C); color: #fff; font: 11px var(--font-mono); }
+.dist-prog-list { flex-basis: 100%; margin: 4px 0 0; }
 .dist-prog { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
 .dist-bar { flex: 1; min-width: 120px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .dist-bar i { display: block; height: 100%; background: var(--accent); }
 .dist-res { margin-top: 8px; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 6px; font-size: 12px; }
