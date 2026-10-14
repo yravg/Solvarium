@@ -340,6 +340,8 @@
 /* the tab row is full below 1700 px (the Layout pop-over sits in the meta bar and needs its room): glyphs only, the name stays as aria-label and title */
 .nav-seg button { display: inline-flex; align-items: center; gap: 5px; }
 @media (max-width: 1699px) { .nav-seg-l, .nav-seg-t { display: none; } }
+.nav-new { margin: 0 6px; padding: 0 6px; border-radius: 4px; background: var(--accent); color: var(--on-accent); font: 700 9.5px/16px var(--font-mono); letter-spacing: .08em; }
+.nt-tools { display: flex; gap: 6px; padding: 2px 0 8px; } .nt-tools .btn { display: inline-flex; align-items: center; gap: 4px; }
 .navtree { --ti-b: #3a7bd5; --ti-p: #8a4fb8; --ti-o: #d9822b; --ti-g: #3f9b5f; --ti-r: #cf4a3a; --ti-y: #e3b934; display: grid; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); border-bottom: 1px solid var(--line); background: var(--panel); height: min(56vh, 600px); min-height: 220px; font: 12px/1.4 var(--font-sans); color: var(--text); } /* --ti-*: the icon hues of treeIcons.jsx, mid-tones that read on light and dark themes */
 .ti { flex: none; display: block; }
 .nt-left { border-right: 1px solid var(--line); background: var(--card); overflow: auto; padding: 6px 8px; } .nt-hd { font: 600 10px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 4px 4px 6px; }

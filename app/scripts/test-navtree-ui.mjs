@@ -46,10 +46,16 @@ try {
   ok(await pg.locator(sel('ribbon')).count() === 1 && await pg.locator(sel('navtree')).count() === 0, 'the grouped ribbon is the default');
   eq(await pg.$$eval(sel('nav-mode') + ' button', b => b.map(x => [x.textContent, x.getAttribute('aria-pressed')])), [['Grouped ribbon', 'true'], ['Project tree', 'false']], 'two choices, the ribbon pressed');
   ok(await pg.locator(sel('hdr-group-plan')).count() === 1, 'the ribbon group tabs are there');
+  ok(/^new$/i.test(await pg.innerText(sel('nav-mode-new'))), 'a NEW badge sits next to the switch');
+  ok(await pg.locator(sel('ws-sb-navcounts')).count() === 0, 'the status bar has no open-projects readout while the ribbon is shown');
   await useTree(pg);
   ok(await pg.locator(sel('ribbon')).count() === 0 && await pg.locator(sel('hdr-group-plan')).count() === 0, 'the tree replaces the ribbon and its group tabs');
   ok(await pg.locator(sel('rb-controls')).count() === 1, 'Controls stays in the tab row');
   eq(await pg.evaluate(() => localStorage.getItem('schedmate.navmode')), 'tree', 'the choice is saved');
+  await pg.evaluate(async () => { await window.__wsApp.projLoad(); });
+  eq((await pg.innerText(sel('ws-sb-navcounts'))).replace(/\s+/g, ' ').trim(), '4 projects open · 1 portfolio', 'the status bar counts the open projects and portfolios');
+  ok(await pg.locator(sel('nt-tool-new')).count() === 1 && await pg.locator(sel('nt-tool-open')).count() === 1, 'New and Open sit above the tree');
+  await pg.click(sel('nt-tool-open')); eq(await tab(pg), 'projects', 'Open goes to the Projects home'); await pg.click(sel('nav-mode-ribbon')); await useTree(pg);
   await pg.reload(); await pg.waitForSelector(sel('navtree'), { timeout: 30000 }); await prep(pg); await pg.waitForFunction(() => window.__wsApp.state.projRows.length >= 3); await stub(pg);
   ok(true, 'and it survives a reload');
   await pg.click(sel('nav-mode-ribbon')); await pg.waitForSelector(sel('ribbon'));
@@ -110,6 +116,11 @@ try {
   ok(/could not be read/.test(await pg.innerText(sel('nt-err-' + bad))), 'with its reason in text');
   eq(await pg.getAttribute(sel('nt-err-' + bad), 'role'), 'alert', 'announced as an alert');
   ok(await pg.locator(sel('nt-open-default')).isDisabled(), 'Open default view is off for it (the reason is its title)');
+  { const ls = pg.locator('.nt-pane .nt-l'), n = await ls.count(), off = await pg.$$eval('.nt-pane .nt-l', e => e.filter(x => x.getAttribute('aria-disabled') === 'true' && /could not be read/.test(x.title)).length);
+    ok(n > 10 && off === n, 'every launcher of the failed project is locked with the reason (' + off + ' of ' + n + ')');
+    const t0 = await tab(pg); await pg.click(sel('nt-go-sim'), { force: true }); await pg.waitForTimeout(400);
+    ok(await tab(pg) === t0 && await pg.locator(sel('nt-err-' + bad)).count() === 1, 'a locked launcher opens nothing and does not retry'); }
+  eq(await pg.innerText(sel('nt-hide-' + bad)), 'Remove', 'the row offers Remove (from the list only)');
   await pg.click(sel('nt-retry-' + bad));
   await pg.waitForTimeout(500);
   ok(await pg.locator(sel('nt-err-' + bad)).count() === 1, 'Retry fails again while the file is unreadable');
@@ -122,7 +133,7 @@ try {
   await pg.dblclick(sel('nt-p-' + rd)); await pg.waitForTimeout(600); // opens fine
   await pg.dblclick(sel('nt-p-' + bad)); await pg.waitForSelector(sel('nt-hide-' + bad));
   await pg.click(sel('nt-hide-' + bad));
-  ok(await pg.locator(sel('nt-p-' + bad)).count() === 0, 'Hide takes it off the tree');
+  ok(await pg.locator(sel('nt-p-' + bad)).count() === 0, 'Remove takes it off the tree');
   ok(await pg.evaluate((id) => window.__wsApp.state.projRows.some(p => p.id === id), bad), 'nothing is deleted');
 
   console.log('Keyboard');
