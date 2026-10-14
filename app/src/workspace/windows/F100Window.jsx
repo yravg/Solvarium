@@ -22,13 +22,12 @@ function Mode({ now, setNow, t }) {
 
 /** what the script is made of, in the words of the mock: implemented / not, the stop, shortened commands, problems found before the run */
 function Check({ m, t }) {
-  const bad = m.unsupported.length, ok = m.count - bad - m.unknown;
+  const bad = m.stops.length, ok = m.count - bad; // a command the registry does not know stops the run like an unsupported one
   const first = m.problems[0];
   return (
     <div data-testid="xs-check">
-      <Note id="xs-check-line">{!m.count ? t('chk_empty') : bad ? t('chk_stop', { n: m.count, ok, bad, list: m.unsupported.map(u => u.name + ': ' + u.note).join('; ') }) : t('chk_all', { n: m.count })}</Note>
+      <Note id="xs-check-line">{!m.count ? t('chk_empty') : bad ? t('chk_stop', { n: m.count, ok, bad, list: m.stops.map(u => u.name + ': ' + (u.note || t('chk_nolist'))).join('; ') }) : t('chk_all', { n: m.count })}</Note>
       {m.stubs ? <div className="c7-note" data-testid="xs-check-stub">{t('chk_stub', { n: m.stubs })}</div> : null}
-      {m.unknown ? <div className="c7-note" data-testid="xs-check-unknown">{t('chk_unknown', { n: m.unknown })}</div> : null}
       {first ? <Note kind="warn" id="xs-check-problem">{t('chk_problem', { line: first.line, msg: first.message })}</Note> : null}
     </div>
   );
