@@ -211,13 +211,19 @@ try {
   await pg.click(T('f16-text-open'));
   await pg.waitForSelector(T('f16-text'));
   ok(await pg.isVisible(T('tx-empty')) && await pg.isDisabled(T('tx-go')), 'empty: asks for text first and Import is off');
+  ok(/^Import$/.test((await text('tx-go')).trim()) && /Disabled until at least one line parses\./.test(await text('tx-why')) && /nothing pasted\.$/.test((await text('tx-empty')).trim()), 'A-04 empty state: plain Import, "Disabled until at least one line parses."');
+  { const l240 = Array.from({ length: 240 }, (_, i) => 'B' + i + '\tTask ' + i + '\t3').join('\n');
+    await pg.evaluate((v) => { const el = document.querySelector('[data-testid="tx-text"]'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); }, l240);
+    await pg.waitForSelector(T('tx-loading'), { timeout: 5000 }).catch(() => {});
+    ok(/Reading 240 lines \.\.\./.test(await text('tx-loading').catch(() => '')) && await pg.locator(T('tx-loading') + ' [role=progressbar]').count() === 1, 'A-04 loading: "Reading 240 lines ..." with a progress bar');
+    await pg.waitForSelector(T('tx-counts'), { timeout: 10000 }); await pg.fill(T('tx-text'), ''); }
   const info = await pg.evaluate(() => { const p = window.__wsApp.project; return { res: (p.resources[0] || {}).id, first: p.activities[2].id, n: p.activities.length }; });
   const src = ['Code\tTask\tDur\tStart\tPred\tRes', 'BR-010\tSite mobilisation\t5\t04/01/27\t\t' + info.res, 'BR-020\tBored piling\t12\t11/01/27\tBR-010\t' + info.res, info.first + '\tRenamed by text\t6\t\t\t', 'BR-050\tGirder launching\t6\t31/13/27\tBR-020\t'].join('\n');
   await pg.evaluate(() => { window.__txLoad = ''; new MutationObserver(() => { const e = document.querySelector('[data-testid="tx-loading"]'); if (e) window.__txLoad = e.textContent; }).observe(document.body, { subtree: true, childList: true, characterData: true }); });
   const big = ['Code\tTask\tDur'].concat(Array.from({ length: 12480 }, (_, i) => 'BX-' + (i + 1) + '\tBulk row ' + (i + 1) + '\t3')).join('\n');
   await pg.evaluate((v) => { const el = document.querySelector('[data-testid="tx-text"]'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); }, big);   // fill() types 12,000 lines through the textarea and stalls the page
   await pg.waitForSelector(T('tx-counts'), { timeout: 30000 });
-  ok(/Parsing 12,?48\d lines/.test(await pg.evaluate(() => window.__txLoad)) && await pg.locator(T('tx-loading')).count() === 0, 'a 12,000-line paste shows "Parsing N lines..." until the review is ready', await pg.evaluate(() => window.__txLoad));
+  ok(/Reading 12,?48\d lines/.test(await pg.evaluate(() => window.__txLoad)) && await pg.locator(T('tx-loading')).count() === 0, 'a 12,000-line paste shows "Reading N lines ..." until the review is ready', await pg.evaluate(() => window.__txLoad));
   ok(/12,?480/.test(await text('tx-n-rows')), 'the big paste is reviewed in full');
   await pg.fill(T('tx-text'), src);
   await pg.waitForFunction(() => /^5 lines/.test(document.querySelector('[data-testid="tx-size"]').textContent), null, { timeout: 20000 }).catch(() => {});   // the parse runs on the deferred text

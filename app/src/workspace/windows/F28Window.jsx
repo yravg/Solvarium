@@ -59,7 +59,7 @@ const DETAIL_ROWS = [5, 23, 38, 48]; // A-04: the rows of the board: F4 and F10 
 
 function Sheet({ cmds, km, platform, api }) {
   const [q, setQ] = useState('');
-  const [open, setOpen] = useState(null); // the row whose detail is shown
+  const [open, setOpen] = useState(48); // the row whose detail is shown; the board opens on Alt+X
   const [f, setF] = useState('all');
   const rows = useMemo(() => sheetRows(cmds, km, platform), [cmds, km.version(), platform]);
   const t = q.trim().toLowerCase();
@@ -86,7 +86,7 @@ function Sheet({ cmds, km, platform, api }) {
             <tr key={r.n} data-testid={'f28-row-' + r.n} data-status={r.status}>
               <td className="n">{r.n}</td>
               <td>{r.keys.split(' / ').map(k => <React.Fragment key={k}><kbd>{k}</kbd>{' '}</React.Fragment>)}</td>
-              <td>{r.action}{r.n === 5 ? <> <span className="tag">{tr('ws.uia.a4_proposal')}</span></> : null}{r.reason ? <span className="why">{r.reason}</span> : null}{DETAIL_ROWS.includes(r.n) ? <> <button type="button" className="btn sm" aria-pressed={open === r.n ? 'true' : 'false'} data-testid={'f28-detail-btn-' + r.n} onClick={() => setOpen(open === r.n ? null : r.n)}>{tr('ws.uia.a4_details')}</button></> : null}</td>
+              <td>{r.action}{r.n === 5 ? <> <span className="tag">{tr('ws.uia.a4_proposal')}</span></> : null}{r.reason ? <span className="why">{r.reason}</span> : null}{DETAIL_ROWS.includes(r.n) ? <> <button type="button" className="btn sm" aria-pressed={open === r.n ? 'true' : 'false'} data-testid={'f28-detail-btn-' + r.n} onClick={() => setOpen(r.n)}>{tr('ws.uia.a4_details')}</button></> : null}</td>
               <td><span className={'st ' + r.status}><i />{tr('ws.kb.st_' + r.status)}</span></td>
               <td>{r.status === 'na' ? <span className="note">-</span> : (r.alt || r.ours || '').split(' / ').filter(Boolean).slice(0, 4).map(k => <React.Fragment key={k}><kbd>{k}</kbd>{' '}</React.Fragment>)}</td>
             </tr>
