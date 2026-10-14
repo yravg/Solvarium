@@ -23,7 +23,7 @@ import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import * as SPI from '../src/io/spider.js';
 import { demoProgramme, demoLoader } from '../src/workspace/logic/portfolioDemo.js';
 import { readMember, setPriority } from '../src/workspace/logic/portfolio.js';
-import { portfolioPage, inPortfolio } from '../src/workspace/logic/portfolioPage.js';
+import { portfolioPage, inPortfolio, toggleOpen } from '../src/workspace/logic/portfolioPage.js';
 import { spiderF19Options } from '../src/analysis/parity/api.js';
 import { dayAdjust, adjustEligible, adjustEngineOf } from '../src/workspace/logic/dayAdjust.js';
 import { build as sbuild, act as sact } from './spider-synth.mjs';
@@ -301,8 +301,19 @@ await t('L-07 inPortfolio: a member listing the open project, or the F23 flag wi
   eq(inPortfolio({ ext: { F23: { portfolio: { member: true, name: 'P1' } } } }), true, 'F23 member flag with a name');
   eq(inPortfolio({ ext: { F23: { portfolio: { member: true, name: ' ' } } } }), false, 'F23 member flag without a name');
 });
+await t('L-07 toggleOpen: the In checkbox of the open project adds it, or removes it with its priority, links and reserve', () => {
+  let prog = demoProgramme();
+  const added = toggleOpen(prog, true, { name: 'Mine', start: '2024-07-15' });
+  eq(added.members.filter(m => m.src === 'open').length, 1, 'ticking lists the open project once');
+  eq(toggleOpen(added, true, {}), added, 'ticking again changes nothing');
+  eq(toggleOpen(prog, false), prog, 'unticking a project that is not listed changes nothing');
+  let full = { ...added, priority: { ...added.priority, open: 4 }, links: [...added.links, { id: 'Lx', from: { member: 'open', activity: 'A' }, to: { member: 'road', activity: 'A' }, type: 'FS', lag: 0 }], reserves: { LAB: { member: 'open', units: 2 }, CRANE: { member: 'road', units: 1 } } };
+  const gone = toggleOpen(full, false);
+  eq([gone.members.some(m => m.src === 'open'), gone.priority.open, gone.links.map(l => l.id), Object.keys(gone.reserves)], [false, undefined, ['L1'], ['CRANE']], 'unticking drops its priority, its links and its reserve, nothing else');
+  eq(toggleOpen(null, true), null, 'no programme: nothing to change');
+});
 await t('L-07 i18n', () => {
-  i18n(['ws.rcs.p_port', 'ws.rcs.pf_hd', 'ws.rcs.pf_own', 'ws.rcs.pf_together', 'ws.rcs.pf_whole', 'ws.rcs.pf_activity', 'ws.rcs.pf_in', 'ws.rcs.pf_project', 'ws.rcs.pf_prio', 'ws.rcs.pf_offset', 'ws.rcs.pf_pools', 'ws.rcs.pf_mat', 'ws.rcs.pf_mat_sub', 'ws.rcs.pf_fin', 'ws.rcs.pf_fin_sub', 'ws.rcs.pf_same', 'ws.rcs.pf_not_in', 'ws.rcs.pf_one', 'ws.rcs.pf_tie', 'ws.rcs.pf_in_why', 'ws.rcs.pf_locked', 'ws.rcs.pf_over', 'ws.rcs.pf_act_err', 'ws.rcs.pf_no_prog', 'ws.rcs.pf_open_f75', 'ws.rcs.pf_open_f23', 'ws.rcs.pf_base_hd', 'ws.rcs.pf_base', 'ws.rcs.pf_base_sub', 'ws.rcs.pf_base_na', 'ws.rcs.pf_this'], 'L-07 i18n');
+  i18n(['ws.rcs.p_port', 'ws.rcs.pf_hd', 'ws.rcs.pf_own', 'ws.rcs.pf_together', 'ws.rcs.pf_whole', 'ws.rcs.pf_activity', 'ws.rcs.pf_in', 'ws.rcs.pf_project', 'ws.rcs.pf_prio', 'ws.rcs.pf_offset', 'ws.rcs.pf_pools', 'ws.rcs.pf_mat', 'ws.rcs.pf_mat_sub', 'ws.rcs.pf_fin', 'ws.rcs.pf_fin_sub', 'ws.rcs.pf_same', 'ws.rcs.pf_not_in', 'ws.rcs.pf_one', 'ws.rcs.pf_tie', 'ws.rcs.pf_in_why', 'ws.rcs.pf_locked', 'ws.rcs.pf_over', 'ws.rcs.pf_act_err', 'ws.rcs.pf_no_prog', 'ws.rcs.pf_open_f75', 'ws.rcs.pf_open_f23', 'ws.rcs.pf_base_hd', 'ws.rcs.pf_base', 'ws.rcs.pf_base_sub', 'ws.rcs.pf_base_na', 'ws.rcs.pf_this', 'ws.rcs.pf_tie_all', 'ws.rcs.pf_and', 'ws.rcs.pf_f10', 'ws.rcs.pf_in_open'], 'L-07 i18n');
 });
 
 await t('L-04 day-grid Adjust durations: stretch between the start bound and the finish bound', () => {
