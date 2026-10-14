@@ -107,4 +107,4 @@ details[open] > .c7-sum::before { content: 'BE'; }
 .c7-tbl tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--ink, #14332C); }
 
 /* S-05: the script name of a row is a name, not a column heading */
-.c7-tbl th.c7-rowh { text-transform: none; letter-spacing: 0; font-size: 12px; color: inherit; position: static; background: none; border-bottom: none; }
+.c7-tbl th.c7-rowh { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 12px; color: inherit; position: static; background: none; border-bottom: none; }
