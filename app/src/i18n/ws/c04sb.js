@@ -3,6 +3,8 @@
 const T = [
   ['ws.sb.calc_idle', 'calculated {time} · {kind}{ms} · {n} act', 'dihitung {time} · {kind}{ms} · {n} akt'],
   ['ws.sb.calc_idle_title', 'The last calculation of the schedule', 'Perhitungan jadwal terakhir'],
+  ['ws.sb.calc_aborted', 'calculation aborted {time} · {what}', 'perhitungan dibatalkan {time} · {what}'],
+  ['ws.sb.calc_aborted_title', 'The last calculation stopped with an error: the diagrams still show the last good calculation. Click to run F9 again', 'Perhitungan terakhir berhenti karena galat: diagram masih menampilkan perhitungan terakhir yang baik. Klik untuk menjalankan F9 lagi'],
   ['ws.sb.calc_none', 'not calculated yet', 'belum dihitung'],
   ['ws.sb.calc_run', '{what} · {n} act {s} s', '{what} · {n} akt {s} dtk'],
   ['ws.sb.calc_cancel', 'Cancel', 'Batal'],
