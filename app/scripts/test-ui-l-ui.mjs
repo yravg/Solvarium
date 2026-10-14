@@ -290,6 +290,8 @@ console.log('L-11 variable load: Effect column, range block, Number min validati
   await pg.fill('[data-testid="f01-asg-numberMin-EXC"]', '9');
   await pg.waitForSelector('[data-testid="f01-asg-err-EXC"]', { timeout: 5000 });
   ok(/Number min cannot be above Number \(2\)/.test(await txt(pg, '[data-testid="f01-asg-err-EXC"]')), 'Number min above Number: error, Apply blocked');
+  ok(/^(EXC )?Number min cannot be above Number \(2\)\.$/.test((await txt(pg, '[data-testid="f01-asg-err-EXC"]')).trim()), 'message is the board text (resource code only as a label)');
+  ok(await pg.evaluate(() => { const c = (k) => document.querySelector('[data-testid="f01-asg-' + k + '-EXC"]').classList.contains('bad'); return c('numberMin') && !c('prod') && !c('load') && !c('loadMin'); }), 'only the Number min cell is red');
   ok(await pg.isDisabled('[data-testid="f01-apply"]'), 'Apply is off');
   await pg.context().close();
 }
