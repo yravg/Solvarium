@@ -10,7 +10,7 @@ import * as IN from '../src/workspace/logic/interruptions.js';
 import { stageCheck, interruptionsAvailable, interruptGeometry, interruptItems, MERGE_PX, INTR_BUSY_ACTS } from '../src/analysis/gantt/interrupt.js';
 import { PANELS, PANE_H, INTERRUPT_MODES, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } from '../src/workspace/logic/zoneEdit.js';
-import { phaseInfo, oldServerRefusal, targetOf, commentCounts } from '../src/workspace/logic/collab.js';
+import { phaseInfo, oldServerRefusal, targetOf, commentCounts, commentStamp, hereChip } from '../src/workspace/logic/collab.js';
 import shell from '../src/i18n/ws/index.js';
 import pl3cStr from '../src/i18n/ws/pl3c.js';
 import { materialsReadable } from '../src/workspace/logic/materials.js';
@@ -223,6 +223,9 @@ console.log('G-06 phase comments');
   eq(phaseInfo({ all: ['drl', 'drc', 'pnd', 'trn'] }), { n: 4, ids: 'drl, drc, pnd, trn' }, 'a phase names its activities');
   eq(phaseInfo({ all: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }), { n: 7, ids: 'a, b, c, d, e, f, ...' }, 'a long phase lists the first six and says there are more');
   eq(phaseInfo(undefined), null, 'no phase, no line');
+  eq([commentStamp('2026-01-09T09:14:33.000Z'), commentStamp('2026-12-10 08:30'), commentStamp(''), commentStamp('garbage')], ['09 Jan 09:14', '10 Dec 08:30', '', 'garbage'], 'a comment time reads dd Mon HH:mm, as on the board');
+  eq([hereChip({ name: 'Dewi', focus: 'phase:DRN' }, 'phase:DRN'), hereChip({ name: 'Rangga', focus: 'schedule' }, 'phase:DRN'), hereChip({ name: 'Lia' }, 'schedule'), hereChip({ name: 'Eko', focus: 'schedule' }, 'schedule')],
+    ['✓ Dewi · phase DRN', 'Rangga · schedule', 'Lia', '✓ Eko · schedule'], 'a here-now chip names the focus (schedule too) and is ticked when it is the thread on screen');
   eq(targetOf('phase', 'DRN'), 'phase:DRN', 'the thread of a phase is the target phase:<WBS code>');
   ok(oldServerRefusal('phase', 400, 'The target is schedule, activity:<id> or thread:<id>.'), 'an older server refusal of a phase target is recognised');
   ok(!oldServerRefusal('phase', 400, 'The target is schedule, activity:<id>, phase:<code> or thread:<id>.') && !oldServerRefusal('activity', 400, 'The target is schedule, activity:<id> or thread:<id>.') && !oldServerRefusal('phase', 500, 'The target is x'), 'a current server, another target kind or another status is a plain error');

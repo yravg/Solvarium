@@ -9,9 +9,10 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const browser = await chromium.launch(process.env.PW_EXE ? { executablePath: process.env.PW_EXE } : {});
 const errors = [];
-async function page(width = 1560, f = 'none') {
+async function page(width = 1560, f = 'none', init = null) {
   const ctx = await browser.newContext({ viewport: { width, height: 1000 } });
   await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  if (init) await ctx.addInitScript(init);
   await ctx.routeWebSocket(/.*/, () => {});
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
@@ -265,7 +266,7 @@ if (want('G-06')) {
       if (oldServer) return json(400, { error: 'The target is schedule, activity:<id> or thread:<id>.' });
       store.push({ id: store.length + 1, project: b.project, target: b.target, parentId: null, author: 'Enrico', userId: 'u1', body: b.body, mentions: [], at: '2026-01-10T08:30:00Z' }); return json(200, store[store.length - 1]);
     }
-    if (u.pathname.endsWith('/presence')) return json(200, { present: [] });
+    if (u.pathname.endsWith('/presence')) return json(200, { present: [{ userId: 'u2', name: 'Dewi', focus: rq.postDataJSON().focus }, { userId: 'u3', name: 'Rangga', focus: 'schedule' }] });
     if (u.pathname.includes('/access-requests')) return json(200, { requests: [] });
     return json(404, { error: 'not here' });
   });
@@ -286,6 +287,8 @@ if (want('G-06')) {
   await pg.waitForFunction(() => document.querySelector('[data-testid="f74-com-text"]').value === '', null, { timeout: 5000 });
   ok(sent.length === 1 && sent[0].target === 'phase:' + code, 'the post goes to the target phase:' + code);
   await pg.waitForSelector(tid('f74-com-1'));
+  ok(/^10 Jan 08:30/.test(await pg.locator(tid('f74-com-1') + ' span').first().innerText()), 'a comment time reads dd Mon HH:mm like the board');
+  ok(/^✓ Dewi · phase /.test(await pg.locator(tid('f74-here-u2')).innerText()) && (await pg.locator(tid('f74-here-u3')).innerText()) === 'Rangga · schedule', 'Here now: the chip of the person on this thread is ticked and a person on the schedule shows "schedule"');
   // an older server refuses the phase target: a clear sentence, the text stays
   oldServer = true;
   await pg.fill(tid('f74-com-text'), 'second note'); await pg.click(tid('f74-com-post'));
@@ -297,6 +300,14 @@ if (want('G-06')) {
   await pg.waitForSelector(tid('f74-com-nophase'), { timeout: 8000 });
   ok(await pg.locator(tid('f74-com-kind') + ' option[value="phase"]').evaluate(o => o.disabled), 'no WBS: "A phase" is disabled and the note says so');
   await pg.context().close();
+  // push open: the chip says Live (push) and no polling note
+  const lv = await page(1500, 'F74', () => { window.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 50); } addEventListener() {} close() {} }; });
+  await lv.route('**/api/orgs/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ comments: [], present: [], requests: [] }) }));
+  await app(lv, async () => { const m = await import('/src/projects/auditLog.js'); m.setAuditContext({ org: 4821, user: 'Enrico' }); window.__wsApp.setState(s => ({ editRev: (s.editRev || 0) + 1 })); });
+  await lv.waitForSelector(tid('f74-live'), { timeout: 20000 });
+  await lv.waitForFunction(() => /Live \(push\)/.test(document.querySelector('[data-testid="f74-live"]').innerText), null, { timeout: 5000 });
+  ok(await lv.locator(tid('f74-live-note')).count() === 0, 'push open: the chip reads "Live (push)" and the polling note is gone');
+  await lv.context().close();
 
   // the optional comment count on a Gantt phase row: the server answers every comment of the project when no target is asked
   console.log('G-06 comment count on the Gantt phase rows');

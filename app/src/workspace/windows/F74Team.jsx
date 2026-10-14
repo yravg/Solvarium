@@ -11,7 +11,7 @@ import { auditOrg, auditUser } from '../../projects/auditLog.js';
 import { useRole } from '../../projects/role.js';
 import * as AC from '../logic/access.js';
 import { mainTree } from '../logic/structures.js';
-import { orgRequest, collabClient, targetOf, threads, liveChannel, savedByOther, phaseInfo, oldServerRefusal, commentCounts } from '../logic/collab.js';
+import { orgRequest, collabClient, targetOf, threads, liveChannel, savedByOther, phaseInfo, oldServerRefusal, commentCounts, commentStamp, hereChip } from '../logic/collab.js';
 import { Chip, Btn, Sec, Row, Lab, Check } from './c11kit.jsx';
 addStrings(strings);
 
@@ -132,7 +132,7 @@ export function Team({ api, client: given, org = auditOrg(), init }) {
   };
   const remove = async (id) => { if (said(await client.removeComment(id), p('delete'))) loadComments(); };
   const line = (cm, reply) => (
-    <div key={cm.id} style={{ ...card, marginLeft: reply ? 20 : 0 }} data-testid={'f74-com-' + cm.id}><b style={{ fontSize: 13.5 }}>{cm.author}</b> <span className="c11-mono c11-note" style={{ fontSize: 10.5 }}>{when(cm.at)}{cm.mentions.length ? ' · ' + p('mentions', { n: cm.mentions.length }) : ''}</span>
+    <div key={cm.id} style={{ ...card, marginLeft: reply ? 20 : 0 }} data-testid={'f74-com-' + cm.id}><b style={{ fontSize: 13.5 }}>{cm.author}</b> <span className="c11-mono c11-note" style={{ fontSize: 10.5 }}>{commentStamp(cm.at)}{cm.mentions.length ? ' · ' + p('mentions', { n: cm.mentions.length }) : ''}</span>
       <div style={{ margin: '4px 0 6px' }}>{cm.body}</div>
       <Row style={{ padding: 0 }}>{reply ? null : <Btn onClick={() => setParent(cm)} testid={'f74-com-reply-' + cm.id}>{p('reply')}</Btn>}<Btn onClick={() => remove(cm.id)} testid={'f74-com-del-' + cm.id}>{p('delete')}</Btn></Row></div>);
   // G-06: duration of a phase = its activities' first early start to last early finish (working days of the day grid). ASSUMED: the mock shows 15.9 d, a decimal the day grid does not have.
@@ -143,7 +143,7 @@ export function Team({ api, client: given, org = auditOrg(), init }) {
       {msg ? <Row><Chip kind={msg.ok ? 'good' : 'bad'} testid="f74-team-msg"><span role={msg.ok ? 'status' : 'alert'}>{msg.text}</span></Chip></Row> : null}
       <Sec title={p('title')} testid="f74-team">
         <div className="c11-note" data-testid="f74-team-who">{org == null ? p('none') : p('who', { o: org, u: auditUser(), r: role })}</div>
-        {org != null ? <Row><b>{p('here')}</b>{present.length ? present.map(u => <Chip key={u.userId} kind="info" testid={'f74-here-' + u.userId}>{u.name}{u.focus && u.focus !== 'schedule' ? ' · ' + u.focus.replace(':', ' ') : ''}</Chip>) : <span className="c11-note">{p('here_none')}</span>}<span className={'c11-chip ' + (live ? 'good' : 'warn')} data-testid="f74-live">{live ? p('live_on') : '⚠ ' + p('live_off')}</span></Row> : null}
+        {org != null ? <Row><b>{p('here')}</b>{present.length ? present.map(u => <Chip key={u.userId} kind="info" testid={'f74-here-' + u.userId}>{hereChip(u, target)}</Chip>) : <span className="c11-note">{p('here_none')}</span>}<span className={'c11-chip ' + (live ? 'good' : 'warn')} data-testid="f74-live">{live ? p('live_on') : '⚠ ' + p('live_off')}</span></Row> : null}
         {org != null && !live ? <div className="c11-note" data-testid="f74-live-note">{p('live_off_note')}</div> : null}
         {changed ? <div className="c11-note" role="alert" data-testid="f74-changed">{changed.by ? p('changed_by', { u: changed.by, t: when(changed.t) }) : p('changed', { t: when(changed.t) })}</div> : null}
       </Sec>
