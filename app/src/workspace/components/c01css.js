@@ -99,7 +99,7 @@ const CSS = `
 .c01-gt td.frz { background: #FDFBF6; }
 .c01-gt td.frzlast, .c01-gt th.frzlast { border-right: 2px solid var(--line-2); }
 .c01-gt input.cell, .c01-gt select.cell { width: 100%; height: 22px; border: 1px solid var(--accent); border-radius: 4px; font: 12px var(--font-mono); padding: 0 4px; background: #fff; }
-.c01-cellerr { position: absolute; z-index: 20; background: var(--accent); color: var(--on-accent); font: 600 11.5px var(--font-sans); border-radius: 8px; padding: 6px 9px; max-width: 320px; box-shadow: var(--shadow-pop); }
+.c01-cellerr { position: absolute; z-index: 20; background: var(--panel); color: var(--bad-ink); border: 1px solid var(--bad); font: 700 11.5px var(--font-sans); border-radius: 8px; padding: 6px 9px; max-width: 320px; box-shadow: var(--shadow-pop); }
 .c01-sb { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-top: 1px solid var(--line); background: var(--card); font: 11px var(--font-mono); color: var(--muted); flex-wrap: wrap; }
 .c01-menu { position: absolute; z-index: 30; font: 400 12px/1.35 var(--font-sans); min-width: 220px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 14px 40px rgba(20,40,32,.28); padding: 6px; }
 .c01-menu button { display: flex; width: 100%; justify-content: space-between; gap: 8px; border: 0; background: transparent; padding: 6px 8px; border-radius: 7px; font: 400 12px/1.35 var(--font-sans); color: var(--text); cursor: pointer; text-align: left; }

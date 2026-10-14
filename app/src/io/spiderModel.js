@@ -186,7 +186,7 @@ export function spiderModelExt(sp, project) {
   if (Object.keys(asg).length) ext.F11 = { v: 1, asg };
   if (teamRows.length) {
     const teams = {};
-    for (const r of teamRows) { const a = str(r.OperCode); if (!acts.has(a) || !str(r.Code)) continue; (teams[a] = teams[a] || {})[str(r.Code)] = { name: str(r.Name), lag: 0, fixed: yes(r.Fixed, false), unitPercent: str(r.UnitPercent), lagType: str(r.LagType), lagUnit: str(r.LagUnit) }; }
+    for (const r of teamRows) { const a = str(r.OperCode); if (!acts.has(a) || !str(r.Code)) continue; (teams[a] = teams[a] || {})[str(r.Code)] = { name: str(r.Name), type: str(r.Type), lag: 0, fixed: yes(r.Fixed, false), unitPercent: str(r.UnitPercent), lagType: str(r.LagType), lagUnit: str(r.LagUnit) }; }
     ext.F51 = { v: 1, teams }; mark('teams'); imported.push('teams');
   }
 
