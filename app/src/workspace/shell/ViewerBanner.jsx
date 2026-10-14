@@ -3,6 +3,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { useRole, trialExpired } from '../../projects/role.js';
 import { readEffective, bannerText, refusalText, capState, lockedTools } from '../logic/editions.js';
+import { G } from './glyphs.jsx';
 import { isViewOnly, viewerBanner, leaveViewer, subscribe } from '../logic/viewerMode.js';
 
 /** true while the app is read-only; re-renders on a role change and on View as / Back */
@@ -38,9 +39,11 @@ export function EditionBanner({ app }) {
     tools = over ? lockedTools(st) : []; reason = tools.length ? refusalText({ ok: false, code: 'cap', cap: st.cap, count: st.count }) : '';
   } catch { text = null; }
   if (!text) return null;
+  const lead = /^([^:.]{1,24}):\s+/.exec(text);
   return (
-    <div role="status" data-testid="edition-banner" style={{ margin: '8px 0 0', padding: '7px 14px', borderRadius: 12, background: '#F6E7C1', color: '#3B2E0B', border: '1px solid #D9BC6E', fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-      <span style={{ flex: 1, minWidth: 200 }}>{text}</span>
+    <div role="status" data-testid="edition-banner" className="ws-eb">
+      <G n="lock" s={14} />
+      <span className="ws-eb-t">{lead ? <><b>{lead[1]}:</b> {text.slice(lead[0].length)}</> : text}</span>
       {over && app.wsOpen ? (
         <React.Fragment>
           <button type="button" className="btn sm primary" data-testid="edition-banner-fit" onClick={() => setFit(true)}>{tr('ws.cap.fit_btn')}</button>
@@ -48,14 +51,15 @@ export function EditionBanner({ app }) {
         </React.Fragment>
       ) : null}
       {tools.length ? (
-        <div role="group" aria-label={tr('ws.cap.tools')} data-testid="edition-locked-tools" style={{ flexBasis: '100%', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <div role="group" aria-label={tr('ws.cap.tools')} data-testid="edition-locked-tools" className="ws-eb-tools">
           {tools.map(k => (
-            <button key={k} type="button" className="btn sm" aria-disabled="true" aria-describedby="edition-lock-why" title={reason} data-testid={'edition-lock-' + k}
-              style={{ opacity: .72 }} onFocus={() => setWhy(reason)} onMouseEnter={() => setWhy(reason)} onBlur={() => setWhy('')} onMouseLeave={() => setWhy('')} onClick={(e) => { e.preventDefault(); setWhy(reason); }}>
-              {k === 'save' ? tr('ws.bar.save') : tr('ws.cap.t_' + k)}
+            <button key={k} type="button" className="btn sm ws-eb-lock" aria-disabled="true" aria-describedby="edition-lock-why" title={reason} data-testid={'edition-lock-' + k}
+              onFocus={() => setWhy(reason)} onMouseEnter={() => setWhy(reason)} onBlur={() => setWhy('')} onMouseLeave={() => setWhy('')} onClick={(e) => { e.preventDefault(); setWhy(reason); }}>
+              <G n="lock" s={11} />{k === 'save' ? tr('ws.bar.save') : tr('ws.cap.t_' + k)}
             </button>
           ))}
-          <span id="edition-lock-why" role="status" data-testid="edition-lock-why" style={{ flex: 1, minWidth: 200 }}>{why}</span>
+          <span className="ws-eb-hint" data-testid="edition-lock-hint">{tr('ws.cap.lock_hint')}</span>
+          <span id="edition-lock-why" role="status" data-testid="edition-lock-why" className="ws-eb-why">{why}</span>
         </div>
       ) : null}
       {fit ? <React.Suspense fallback={null}><CapFitDialog app={app} onClose={() => setFit(false)} /></React.Suspense> : null}

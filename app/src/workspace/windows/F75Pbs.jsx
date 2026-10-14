@@ -5,6 +5,7 @@ import React from 'react';
 import * as B from '../logic/pbsEdit.js';
 import * as PF from '../logic/portfolio.js';
 import { Chip, Btn, Sec, Row, Lab } from './c11kit.jsx';
+import { G } from '../shell/glyphs.jsx';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const errText = (t, r) => t('e_' + r.code, { code: r.dupCode, other: r.other, n: B.MAX_CODE }) || r.error;
@@ -69,18 +70,20 @@ export default function F75Pbs({ api, prog, facts, save, canEdit, retry, onOpen 
       {!prog.pbs.length ? (
         <Sec title={t('empty')} testid="pbs-empty"><div className="c11-note">{t('empty_note')}</div>{canEdit ? <Row><Btn kind="primary" onClick={() => addNode(null)} testid="pbs-add-first">{t('add_first')}</Btn></Row> : null}</Sec>) : null}
       <div role="toolbar" aria-label={t('toolbar')} className="c11-row" data-testid="pbs-toolbar">
-        {btn('new', <>{t('new_node')} <kbd>{KEYS.new}</kbd></>, newSibling, false)}
+        {btn('new', <><G n="plus" s={12} /> {t('new_node')} <kbd>{KEYS.new}</kbd></>, newSibling, false)}
         {btn('child', <>{t('new_child')} <kbd>{KEYS.child}</kbd></>, newChild, !node)}
+        <span className="pbs-sep" aria-hidden="true" />
         {btn('indent', t('indent'), () => go(B.indent(prog, node.id), 'l_move'), !node)}
         {btn('outdent', t('outdent'), () => go(B.outdent(prog, node.id), 'l_move'), !node)}
         {btn('up', t('up'), () => go(B.moveUp(prog, node.id), 'l_move'), !node)}
         {btn('down', t('down'), () => go(B.moveDown(prog, node.id), 'l_move'), !node)}
-        {btn('assign', t('assign'), () => setAssign(a => (a ? null : { project: '' })), !prog.members.length)}
-        <Btn kind="danger" onClick={askDelete} disabled={!canEdit || !node} title={reason} testid="pbs-delete">{t('delete')}</Btn>
+        <span className="pbs-sep" aria-hidden="true" />
+        {btn('assign', <><G n="folder" s={12} /> {t('assign')}</>, () => setAssign(a => (a ? null : { project: '' })), !prog.members.length)}
+        <Btn kind="danger" onClick={askDelete} disabled={!canEdit || !node} title={reason} testid="pbs-delete"><G n="trash" s={12} /> {t('delete')}</Btn>
       </div>
       <Row>
         <span className="c11-note" id="pbs-lvl-l">{t('expand')}</span>
-        <span role="group" aria-labelledby="pbs-lvl-l" className="c11-row" style={{ gap: 4 }}>
+        <span role="group" aria-labelledby="pbs-lvl-l" className="c11-row pbs-seg">
           {Array.from({ length: top }, (_, i) => i + 1).map(L => <Chip key={L} kind={level === L ? 'info' : undefined} pressed={level === L} onClick={() => setLvl(L)} testid={'pbs-level-' + L}>{L}</Chip>)}
         </span>
       </Row>
@@ -135,16 +138,16 @@ export default function F75Pbs({ api, prog, facts, save, canEdit, retry, onOpen 
         <aside aria-label={t('pane', { c: node ? B.codeOf(node) : '' })} data-testid="pbs-pane" className="c11-sec" style={{ padding: 10 }}>
           {node ? (
             <>
-              <h4 style={{ margin: '0 0 8px' }}>{t('pane', { c: B.codeOf(node) })}</h4>
+              <h4 style={{ margin: '0 0 8px' }}>{t('pane', { c: B.codeOf(node) })} <span className="pbs-edit">({t('pane_edit')})</span></h4>
               <Lab label={t('f_code')}><input ref={codeRef} type="text" value={draft.code} disabled={!canEdit} aria-invalid={!!(bad && bad.code !== 'name')} aria-describedby="pbs-code-err" onChange={e => setDraft({ ...draft, code: e.target.value })} data-testid="pbs-f-code" /></Lab>
-              <div id="pbs-code-err" role="alert" data-testid="pbs-code-err" className="c11-note" style={{ color: 'var(--bad-ink, #B4451F)', minHeight: 14 }}>{dirty && !codeCheck.ok ? errText(t, codeCheck) : ''}</div>
+              <div id="pbs-code-err" role="alert" data-testid="pbs-code-err" className="c11-note" style={{ color: 'var(--bad-ink, #B4451F)', minHeight: 14 }}>{dirty && !codeCheck.ok ? <><G n="close" s={11} /> {errText(t, codeCheck)}</> : ''}</div>
               <Lab label={t('f_name')}><input type="text" value={draft.name} disabled={!canEdit} onChange={e => setDraft({ ...draft, name: e.target.value })} data-testid="pbs-f-name" /></Lab>
               <Lab label={t('f_parent')}><select value={draft.parent} disabled={!canEdit} onChange={e => setDraft({ ...draft, parent: e.target.value })} data-testid="pbs-f-parent"><option value="">{t('top')}</option>{prog.pbs.filter(n => n.id !== node.id).map(n => <option key={n.id} value={n.id}>{B.codeOf(n) + ': ' + n.name}</option>)}</select></Lab>
               <Row><Lab label={t('f_mgr')}><input type="text" value={draft.manager} placeholder={t('none')} disabled={!canEdit} onChange={e => setDraft({ ...draft, manager: e.target.value })} data-testid="pbs-f-manager" /></Lab>
                 <Lab label={t('f_pri')}><input type="number" min="1" max="999" value={draft.priority} disabled={!canEdit} style={{ width: 70 }} onChange={e => setDraft({ ...draft, priority: e.target.value })} data-testid="pbs-f-priority" /></Lab></Row>
               <div className="c11-note">{t('holds', { n: prog.members.filter(m => m.node === node.id).length })}</div>
               <Row><Btn onClick={() => setDraft({ code: B.codeOf(node), name: node.name, parent: node.parent || '', manager: node.manager || '', priority: node.priority == null ? '' : String(node.priority) })} disabled={!dirty} testid="pbs-cancel">{t('cancel')}</Btn>
-                <Btn kind="primary" onClick={apply} disabled={!canEdit || !dirty || !!bad} title={!canEdit ? reason : bad ? t('apply_off') : !dirty ? t('nochange') : undefined} testid="pbs-apply">{t('apply')}</Btn></Row>
+                <Btn kind="primary" onClick={apply} disabled={!canEdit || !dirty || !!bad} title={!canEdit ? reason : bad ? t('apply_off') : !dirty ? t('nochange') : undefined} testid="pbs-apply">{!canEdit || !dirty || bad ? <G n="lock" s={12} /> : null} {t('apply')}</Btn></Row>
             </>
           ) : project ? <div className="c11-note" data-testid="pbs-pane-project">{t('pane_project', { n: project.name })}{onOpen ? <> <Btn kind="link" onClick={() => onOpen(project)}>{project.name}</Btn></> : null}</div>
             : <div className="c11-note" data-testid="pbs-pane-none">{t('pane_none')}</div>}
