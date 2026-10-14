@@ -6,7 +6,7 @@ import { tr } from '../../i18n/index.js';
 import { bestEffort } from '../../util/safe.js';
 
 /** A modal dialog on the shared scrim (ws.css .ws-modal-scrim): Escape closes it, focus goes in on open and comes back on close. width in px. */
-export function Dialog({ title, sub, chip, onClose, children, width = 640, testid }) {
+export function Dialog({ title, tag, sub, chip, onClose, children, width = 640, testid }) {
   const ref = React.useRef(null);
   React.useEffect(() => {
     const prev = document.activeElement;
@@ -18,7 +18,7 @@ export function Dialog({ title, sub, chip, onClose, children, width = 640, testi
     <div className="ws-modal-scrim imx-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="ws-modal c4 imx-dlg" ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} data-testid={testid} style={{ width: 'min(' + width + 'px, calc(100vw - 32px))' }} onKeyDown={key}>
         <div className="imx-dlg-h">
-          <h3>{title}</h3>{sub ? <span className="c4-muted">{sub}</span> : null}<span className="c4-grow" />{chip || null}
+          <h3>{title}</h3>{tag ? <span className="imx-tag">{tag}</span> : null}{sub ? <span className="c4-muted">{sub}</span> : null}<span className="c4-grow" />{chip || null}
           <button type="button" className="c4-btn link" onClick={onClose} aria-label={tr('ws.imx.close')} data-testid={testid ? testid + '-x' : undefined}>×</button>
         </div>
         <div className="imx-dlg-b">{children}</div>

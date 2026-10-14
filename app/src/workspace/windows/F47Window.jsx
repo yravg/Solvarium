@@ -298,7 +298,7 @@ export default function F47Window({ api, props }) {
           </div>
         </Sec>
         <Sec title={t('ws.imx.st_title')} right={<Btn tip="ws.imx.tip_transfer" onClick={() => setTransfer(true)} testid="f47-transfer-open">{t('ws.imx.tr_open_btn')}</Btn>} testid="f47-results-stats">
-          {statsOf(store).length ? <StatsTable t={t} rows={statsOf(store)} /> : <div className="c10-note" data-testid="f47-stats-empty">{t('ws.imx.st_empty')} <Btn tip="ws.imx.tip_transfer" kind="primary" onClick={() => setTransfer(true)} testid="f47-transfer-first">{t('ws.imx.tr_first')}</Btn></div>}
+          {statsOf(store).length ? <StatsTable t={t} rows={statsOf(store)} /> : <div className="c10-note" data-testid="f47-stats-empty"><Chip kind="muted">{'– ' + t('ws.imx.st_empty_chip')}</Chip> {t('ws.imx.st_empty')} <Btn tip="ws.imx.tip_transfer" kind="primary" onClick={() => setTransfer(true)} testid="f47-transfer-first">{t('ws.imx.tr_first')}</Btn> <span className="c4-muted">{t('ws.imx.tr_empty_cap')}</span></div>}
         </Sec>
         <Sec title={t('ws.f47.sec_overload')} right={<span className="c4-muted">{t('ws.f47.overload_sub')}</span>} testid="f47-overload">
           <div className="c4-kpis">
