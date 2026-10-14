@@ -5,6 +5,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import { readEdition, isMilestone } from '../logic/editions.js';
+import { G } from './glyphs.jsx';
 import { capState, fitRows, pickIds, fitPlan, fitReady, isBig } from '../logic/capFit.js';
 
 export default function CapFitDialog({ app, onClose }) {
@@ -38,7 +39,8 @@ export default function CapFitDialog({ app, onClose }) {
   return createPortal(
     <div className="ws-modal-scrim" data-testid="cap-fit-scrim">
       <div className="ws-modal ws-cap" role="dialog" aria-modal="true" aria-labelledby="cap-fit-title" data-testid="cap-fit">
-        <h3 id="cap-fit-title">{tr('ws.cap.title')}</h3>
+        <div className="ws-cap-hd"><h3 id="cap-fit-title">{tr('ws.cap.title')}</h3><span className="ws-cap-proj">{project.name}</span>
+          <button type="button" className="ws-cap-x" aria-label={tr('ws.cap.close')} data-testid="cap-close" onClick={onClose}><G n="close" s={14} /></button></div>
         <div className="ws-cap-kpis">
           <div><span>{tr('ws.cap.k_acts')}</span><b data-testid="cap-k-acts">{st.count}</b></div>
           <div><span>{tr('ws.cap.k_cap')}</span><b>{st.cap}</b></div>
@@ -64,19 +66,19 @@ export default function CapFitDialog({ app, onClose }) {
               {rows.map(r => (
                 <tr key={r.id} className={sel.has(r.id) ? 'sel' : ''}>
                   <td><input type="checkbox" checked={sel.has(r.id)} onChange={() => toggle(r.id)} aria-label={tr('ws.cap.del_id', { id: r.id })} data-testid={'cap-row-' + r.id} /></td>
-                  <td className="m">{r.id}</td><td>{r.name}{r.milestone ? ' (' + tr('ws.cap.milestone') + ')' : ''}</td><td>{status(r.status)}</td><td className="n">{r.links}</td>
+                  <td className="m">{r.id}</td><td>{r.name}{r.milestone ? ' (' + tr('ws.cap.milestone') + ')' : ''}</td><td><span className={'ws-cap-pill ' + r.status}>{status(r.status)}</span></td><td className="n">{r.links}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="ws-cap-note" role="note" data-testid="cap-impact">{loaded ? tr('ws.cap.impact', { n: plan.removed, l: plan.linksGone }) : ''}</p>
+        <p className="ws-cap-note ws-cap-info" role="note" data-testid="cap-impact">{loaded ? <><G n="info" s={14} /><span>{tr('ws.cap.impact', { n: plan.removed, l: plan.linksGone })}</span></> : ''}</p>
         {err ? <p className="ws-cap-err" role="alert" data-testid="cap-err">{err} {tr('ws.cap.unchanged')}</p> : null}
         <div className="acts">
           <span className="ws-cap-why" data-testid="cap-why">{ready ? '' : tr('ws.cap.need_more', { n: need })}</span>
           <button type="button" className="btn" data-testid="cap-cancel" onClick={onClose}>{tr('ws.un.cancel')}</button>
           <button type="button" className="btn" data-testid="cap-edition" onClick={() => { onClose(); app.wsOpen('F37'); }}>{tr('ws.cap.edition')}</button>
-          <button type="button" className="btn primary" disabled={!ready} aria-disabled={!ready} data-testid="cap-delete" onClick={go}>{tr('ws.cap.delete', { n: ready ? sel.size : st.mustDelete })}</button>
+          <button type="button" className="btn primary" disabled={!ready} aria-disabled={!ready} data-testid="cap-delete" onClick={go}>{ready ? null : <G n="lock" s={12} />}{tr('ws.cap.delete', { n: ready ? sel.size : st.mustDelete })}</button>
         </div>
       </div>
     </div>,

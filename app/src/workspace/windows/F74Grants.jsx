@@ -4,6 +4,7 @@
 import React from 'react';
 import * as AI from '../logic/accessImport.js';
 import { Chip, Btn, Sec, Row, Check, download } from './c11kit.jsx';
+import { G } from '../shell/glyphs.jsx';
 
 const SHOWN = 200, CONFIRM = 'REPLACE';
 const KIND = { add: 'good', change: 'info', unchanged: 'na', error: 'bad' };
@@ -47,7 +48,7 @@ export function GrantImport({ api, org, nodes, actorId, isAdm, store, onClose })
         <input type="text" readOnly value={file ? file.name : ''} placeholder={t('ws.grant.none')} aria-label={t('ws.grant.file')} data-testid="f74-grant-name" style={{ minWidth: 240 }} />
         <input ref={input} type="file" accept=".csv,text/csv" hidden data-testid="f74-grant-file" onChange={e => { choose(e.target.files && e.target.files[0]); e.target.value = ''; }} />
         <Btn onClick={() => input.current && input.current.click()} testid="f74-grant-choose" title={t('ws.grant.choose_tip')}>{t('ws.grant.choose')}</Btn>
-        <Btn onClick={() => download(api, 'access_rights_template.csv', AI.TEMPLATE, 'text/csv')} testid="f74-grant-template" title={t('ws.grant.template_tip')}>{t('ws.grant.template')}</Btn>
+        <Btn kind="link" onClick={() => download(api, 'access_rights_template.csv', AI.TEMPLATE, 'text/csv')} testid="f74-grant-template" title={t('ws.grant.template_tip')}>{t('ws.grant.template')}</Btn>
       </Row>
       <div className="c11-note">{t('ws.grant.cols')}</div>
       {fatal ? <div className="dist-res bad" role="alert" data-testid="f74-grant-fatal">{fatal}</div> : null}
@@ -84,7 +85,7 @@ export function GrantImport({ api, org, nodes, actorId, isAdm, store, onClose })
             <span className="c11-note">{t('ws.grant.note')}</span><span className="c11-grow" />
             {errs ? <Btn onClick={skippedCsv} testid="f74-grant-skipped" title={t('ws.grant.skipped_tip')}>{t('ws.grant.skipped')}</Btn> : null}
             <Btn onClick={() => { setFile(null); setTyped(''); }} testid="f74-grant-cancel">{t('ws.grant.cancel')}</Btn>
-            <Btn kind="primary" onClick={apply} disabled={!can} testid="f74-grant-apply" title={!isAdm ? t('ws.grant.admin_only') : !changes ? t('ws.grant.nothing') : !skip && errs ? t('ws.grant.fix_first') : lacksConfirm ? t('ws.grant.confirm_first') : t('ws.grant.apply_tip')}>{t('ws.grant.apply', { n: pv.grants.length })}</Btn>
+            <Btn kind="primary" onClick={apply} disabled={!can} testid="f74-grant-apply" title={!isAdm ? t('ws.grant.admin_only') : !changes ? t('ws.grant.nothing') : !skip && errs ? t('ws.grant.fix_first') : lacksConfirm ? t('ws.grant.confirm_first') : t('ws.grant.apply_tip')}><G n="check" s={12} /> {t('ws.grant.apply', { n: pv.grants.length })}</Btn>
           </Row>
         </>) : null}
     </Sec>

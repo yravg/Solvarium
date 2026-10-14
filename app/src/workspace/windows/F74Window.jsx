@@ -19,6 +19,7 @@ import { Fld, Notices } from './F74Notices.jsx';
 import { Areas } from './F74Areas.jsx';
 import { Distribution } from './F74Distribute.jsx';
 import { GrantImport } from './F74Grants.jsx';
+import { G } from '../shell/glyphs.jsx';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Check, download, copyText } from './c11kit.jsx';
 
 const DAY0 = Date.UTC(2024, 6, 15);
@@ -206,7 +207,7 @@ export default function F74Window({ api, props }) {
             {tab === 'access' ? (
               <Sec title={t('f74_access')} testid="f74-access" right={<label className="c11-lab" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><span>{t('f74_node')}</span>
                 <select value={node} onChange={e => setNode(e.target.value)} data-testid="f74-node"><option value="*">{t('f74_all_nodes')}</option>{nodes.map(n => <option key={n} value={n}>{n}</option>)}</select>
-                <Btn onClick={() => setGrantOpen(o => !o)} disabled={!isAdm} testid="f74-grant-open" aria-expanded={grantOpen} title={isAdm ? api.t('ws.grant.open_tip') : api.t('ws.grant.admin_only')}>{api.t('ws.grant.open')}</Btn></label>}>
+                <Btn onClick={() => setGrantOpen(o => !o)} disabled={!isAdm} testid="f74-grant-open" aria-expanded={grantOpen} title={isAdm ? api.t('ws.grant.open_tip') : api.t('ws.grant.admin_only')}><G n="folder" s={12} /> {api.t('ws.grant.open')}</Btn></label>}>
                 <div className="c11-note">{t('f74_access_note')}</div>
                 {grantOpen ? <GrantImport api={api} org={org} nodes={nodes} actorId={actorId} isAdm={isAdm} store={store} onClose={() => setGrantOpen(false)} /> : null}
                 <table className="c11-tbl" data-testid="f74-matrix"><thead><tr><th>{t('f74_c_name')}</th>{AC.GROUPS.map(g => <th key={g}>{t('f74_g_' + g)}</th>)}<th aria-label={tr('ws.au.col_actions')} /></tr></thead>

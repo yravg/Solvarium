@@ -7,6 +7,7 @@ import { tr } from '../../i18n/index.js';
 import { getRole, setRole } from '../../projects/role.js';
 import { bestEffort } from '../../util/safe.js';
 import { makeApi } from '../api.js';
+import { G } from './glyphs.jsx';
 import * as LG from '../logic/loginGate.js';
 
 const keyOf = (app) => String((app.gtProjectKey && app.gtProjectKey()) || (app.project && app.project.name) || '');
@@ -64,7 +65,7 @@ function Dialog({ app, org, nodes, onCancel }) {
     <div className="ws-modal-scrim" data-testid="login-scrim">
       <form className="ws-modal ws-login" role="dialog" aria-modal="true" aria-labelledby="login-title" data-testid="login-gate" onSubmit={go} noValidate>
         <h3 id="login-title">{tr('ws.login.title', { name: nameOf(app) })}</h3>
-        <div className="ws-login-note info" data-testid="login-note">{tr('ws.login.note')}</div>
+        <div className="ws-login-note info" data-testid="login-note"><G n="info" s={14} /><span>{tr('ws.login.note')}</span></div>
         <fieldset className="ws-login-mode" data-testid="login-mode">
           <legend>{tr('ws.login.mode')}</legend>
           {LG.GATE_MODES.map(m => (
