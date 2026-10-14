@@ -34,6 +34,10 @@ export default function CalcIndicator({ app }) {
           <i className="dot dirty" />{tr('ws.sb.calc_run', { what: what(m.label), n: num(m.n), s: m.elapsedS.toFixed(1) })}
           {m.canCancel ? <button type="button" className="lnk" data-testid="ws-sb-calc-cancel" style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer', marginInlineStart: 6, textDecoration: 'underline' }} onClick={() => calcState.cancel()}>{tr('ws.sb.calc_cancel')}</button> : null}
         </span>
+      ) : m.kind === 'aborted' ? (
+        <button type="button" className="it lnk" data-testid="ws-sb-calc" data-state="aborted" role="status" style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }} title={tr('ws.sb.calc_aborted_title')} onClick={run}>
+          <i className="dot bad" />{tr('ws.sb.calc_aborted', { time: hms(m.failed.at), what: what(m.failed.kind) })}
+        </button>
       ) : m.kind === 'edited' ? (
         <button type="button" className="it lnk" data-testid="ws-sb-calc" data-state="edited" style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }} title={tr('ws.sb.calc_edited_title')} onClick={run}>
           <i className="dot dirty" />{tr('ws.sb.calc_edited')}
