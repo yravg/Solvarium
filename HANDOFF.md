@@ -2212,3 +2212,9 @@ Open:
 - Toolbar `gantt-export-svg` button is gone since ui-v3; export remains in the settings panel.
 
 Verified: full gate, every `test-*-ui.mjs` / `test-e2e-*.mjs` one at a time (77 of 93 first sweep, the 16 reds fixed and re-run alone), a11y-audit clean, probe harness 323 cases 318 exact / 0 mismatch, j301_1 = 43, j12051_2 = 227, vite build. Toggles: none new; defaults byte-identical.
+
+## 2026-10-14, push to main
+
+- parity/final6 pushed to origin/main as a fast-forward: d2cee7cd..0c9d5e5b (533 commits). Backup first: branch and tag `backup-main-2026-10-14` on origin at d2cee7cd.
+- Owner approved the push and raised the single-file budget 3.0 -> 3.6 MB (file 3,472,588 B; ceiling 4 MiB stays). `BUDGET_BYTES` in test-singlefile-size.mjs and src/workspace/logic/about.js, docs/RELEASE.md, CHANGELOG.md, CLAUDE.md, and the F29 size-meter tests (test-ws-c10, test-ws-c10-ui) follow.
+- The 15 uncommitted files in the main working tree (E:\devSchedule\SchedMate_AIRLSchedulingEngine) were NOT committed: earlier drafts of work already in final6 in a fuller form (server Spider/FTP routes, activity iCalendar, LoadMin, XER columns, system fonts); the spiderRsc.js draft inverts the pool test (`p.allowed.length` for `!p.allowed.length`). Diff saved at E:\devSchedule\backups\main-tree-wip15-superseded-2026-10-14.patch. The main tree is still on the old main; bring it forward by stashing that WIP, then `git merge --ff-only origin/main`.
