@@ -14,7 +14,7 @@ import { determinism } from '../logic/perfMonitor.js';
 import { costsOf } from '../logic/calcCommands.js';
 import { calcCommand } from './F10Window.jsx';
 import F19Adjust from './F19Adjust.jsx';
-import { alignAdjust } from '../logic/dayAdjust.js';
+import { adjustChanged, alignAdjust } from '../logic/dayAdjust.js';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.jsx';
 import { isoOfDay } from '../../util/dates.js';
 
@@ -218,7 +218,7 @@ export default function F19Window({ api, props, close }) {
               <div className="c4-note" style={{ marginTop: 4 }} data-testid="f19-restore-note">{t(spider ? 'ws.opts.restore_note' : 'ws.opts.restore_note_day')}</div>
               {restoreUnknown(api.ext('F19')) ? <div className="c4-note c4-warn" role="status" data-testid="f19-restore-unknown">{t('ws.opts.restore_unknown', { v: restoreUnknown(api.ext('F19')) })}</div> : null}
             </Sec>
-            <Sec title={t('ws.opts.durations')}>
+            <Sec title={<>{t('ws.opts.durations')}{adjustChanged(d, saved) ? <> <span className="c4-tag" data-testid="f19-adj-changed">{t('ws.opts.tag_changed')}</span></> : null}</>} testid="f19-durations">
               <F19Adjust api={api} d={d} set={set} hasSpider={!!(app.project && app.project.spiderSource)} onProfile={() => setPage('profile')} />
             </Sec>
           </fieldset>
