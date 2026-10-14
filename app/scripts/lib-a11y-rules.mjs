@@ -101,7 +101,8 @@ export function installWalk() {
   const Q = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [tabindex], [contenteditable=""], [contenteditable="true"]';
   const vis = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
   const rootEl = () => document.querySelector('[data-ws-harness]');
-  const stops = () => [...rootEl().querySelectorAll(Q)].filter(e => e.id !== '__a11y_start' && !e.disabled && e.getAttribute('tabindex') !== '-1' && vis(e) && !e.closest('[aria-hidden="true"], [inert]')
+  const folded = (e) => { for (let d = e.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) { const sm = e.closest('summary'); if (!d.open && !(sm && sm.parentElement === d)) return true; } return false; };   // the body of a closed <details> (L-01 folds the unchanged F19 sections) takes no Tab
+  const stops = () => [...rootEl().querySelectorAll(Q)].filter(e => e.id !== '__a11y_start' && !e.disabled && e.getAttribute('tabindex') !== '-1' && vis(e) && !folded(e) && !e.closest('[aria-hidden="true"], [inert]')
     && !(e.tagName === 'INPUT' && e.type === 'radio' && !e.checked && rootEl().querySelector('input[type=radio][name="' + e.name + '"]:checked')));
   const snap1 = (e) => { const s = getComputedStyle(e); return [s.outlineStyle, s.outlineWidth, s.boxShadow, s.borderColor, s.backgroundColor, s.color, s.textDecorationLine].join('|'); };
   const snap = (e) => snap1(e) + (e.parentElement ? '#' + snap1(e.parentElement) : '');   // a field may show focus on its wrapper (:focus-within)
