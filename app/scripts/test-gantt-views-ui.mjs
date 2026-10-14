@@ -63,6 +63,12 @@ if (want('G-04')) {
   await pg.waitForTimeout(600);
   const ro = pg.locator(tid('gantt-panel-readout'));
   ok(await ro.count() === 1 && /ACWP 12,000/.test(await ro.innerText()) && /BCWP [\d,]+/.test(await ro.innerText()) && /CV/.test(await ro.innerText()) && /CPI/.test(await ro.innerText()), 'with actual cost the readout names ACWP, BCWP, BCWS, CV and CPI: ' + (await ro.innerText().catch(() => '')).replace(/\s+/g, ' '));
+  ok(await pg.locator(tid('gantt-panel-badge-acwp')).count() === 1 && await pg.locator(tid('gantt-panel-ddlabel-acwp')).count() === 1 && /^ACWP /.test(await pg.locator(tid('gantt-panel-ddlabel-acwp')).textContent()) && await pg.locator(tid('gantt-panel-budget-acwp')).count() === 1 && await pg.locator(tid('gantt-panel-dd-acwp')).count() === 1, 'the ACWP pane has the new badge, the data-date label with its dot, the budget line and the data-date line');
+  ok(/Actual cost read: 2 rows/.test(await pg.locator(tid('gantt-acwp-rows')).innerText()) && /2 of 4/.test(await pg.locator(tid('gantt-diagrams-count')).innerText()), 'the toolbar says how many actual cost rows were read and how many of the 4 lower panes are in use');
+  ok(await pg.locator(tid('gantt-panel-warn-acwp')).count() === 0, 'a readable archive shows no warning');
+  await app(pg, () => { const a = window.__wsApp, ar = a.project.ext.F34.archive; a.wsSetExt('F34', { archive: [...ar, null] }, 'test'); });
+  await pg.waitForTimeout(600);
+  ok(/could not be read.*2 periods/.test(await pg.locator(tid('gantt-panel-warn-acwp')).innerText().catch(() => '')), 'an unreadable period gives a visible warning with the periods that were readable');
   const dashes = await pg.locator(tid('gantt-panel-acwp') + ' svg path').evaluateAll(ps => ps.map(p => p.getAttribute('stroke-dasharray') || ''));
   ok(dashes.length >= 1 && dashes[0] === '', 'ACWP is drawn as a solid line: ' + JSON.stringify(dashes));
   // the mock's pane header: up and down move the pane in the layout (the same order the F07 Panes list holds)
@@ -72,6 +78,13 @@ if (want('G-04')) {
   await pg.locator(tid('gantt-panel-up-acwp')).click();
   await pg.waitForFunction(() => window.__wsApp.state.gantt.panels.join() === 'acwp,eva', null, { timeout: 5000 });
   ok(true, 'up on the actual cost pane puts it first: ' + await app(pg, () => window.__wsApp.state.gantt.panels.join()));
+  await app(pg, () => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), panels: ['eva', 'acwp', 'workload', 'cost'] } })));
+  await app(pg, () => { window.__wsApp.gtCostPlan = () => null; window.__wsApp.wsOpen('F07'); }); await pg.waitForSelector(tid('f07-pane-limit'), { timeout: 5000 });
+  ok(/4 of 4 panes are in use/.test(await pg.locator(tid('f07-pane-limit')).innerText()), 'F07 spells out the pane limit as text, not only a tooltip');
+  await app(pg, () => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), panels: ['eva'] } })));
+  await pg.waitForSelector(tid('f07-pane-nocost'), { timeout: 5000 });
+  ok(await pg.locator(tid('f07-pane-acwp')).isDisabled() && /need a cost plan/.test(await pg.locator(tid('f07-pane-nocost')).innerText()), 'without a cost plan the ACWP checkbox is disabled and says why');
+  await app(pg, () => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), panels: ['eva', 'acwp'] } })));
   await pg.context().close();
 }
 
