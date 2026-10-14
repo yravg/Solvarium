@@ -243,9 +243,9 @@ await t('L-11 validation: Number min and Load min cannot be above their full val
   const P = vproj(false), g = propsOf(P, 'A', {}), ctx = { spider: false };
   const row = (patch) => ({ ...g, asg: { ...g.asg, W: { ...(g.asg.W || {}), load: '100', prod: '', variable: true, team: '', typeKey: '', numberMin: '', loadMin: '', ...patch } } });
   const bad = applyProps(P, 'A', row({ numberMin: '4' }), ctx);
-  ok(bad.errors.some(e => e.field === 'asg.W' && /Number min cannot be above Number \(3\)/.test(e.msg)), 'Number min 4 above Number 3: ' + JSON.stringify(bad.errors.map(e => e.msg)));
+  ok(bad.errors.some(e => e.field === 'asg.W.numberMin' && /Number min cannot be above Number \(3\)/.test(e.msg)), 'Number min 4 above Number 3: ' + JSON.stringify(bad.errors.map(e => e.msg)));
   const bad2 = applyProps(P, 'A', row({ loadMin: '90', load: '80' }), ctx);
-  ok(bad2.errors.some(e => e.field === 'asg.W' && /Load min cannot be above Load/.test(e.msg)), 'Load min 90 above Load 80');
+  ok(bad2.errors.some(e => e.field === 'asg.W.loadMin' && /Load min cannot be above Load/.test(e.msg)), 'Load min 90 above Load 80');
   const good = applyProps(P, 'A', row({ numberMin: '2', loadMin: '75' }), ctx);
   ok(!good.errors.length, 'a valid range is accepted: ' + JSON.stringify(good.errors));
 });

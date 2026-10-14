@@ -67,6 +67,7 @@ const S = {
   'ws.f01.range_dur': ['Duration (workload {w} unit-days)', 'Durasi (beban kerja {w} unit-hari)'],
   'ws.f01.range_full': ['Full', 'Penuh'], 'ws.f01.range_min': ['Minimum (Number min × Load min)', 'Minimum (Jumlah min × Beban min)'],
   'ws.f01.range_note': ['Lower load, longer duration: the activity can stretch down to the minimum at most. The leveller books the minimum first and tops up while capacity is free, so the real duration is between the two.', 'Beban lebih rendah, durasi lebih panjang: aktivitas paling banyak dapat melebar sampai minimum. Leveler memesan minimum lebih dulu dan menambah selama kapasitas bebas, jadi durasi sebenarnya ada di antara keduanya.'],
+  'ws.f01.err_nmin': ['Number min cannot be above Number ({n}).', 'Jumlah min tidak boleh di atas Jumlah ({n}).'], 'ws.f01.err_lmin': ['Load min cannot be above Load ({n} %).', 'Beban min tidak boleh di atas Beban ({n} %).'],
   'ws.f01.min_hint': ['Number min and Load min are used only when Variable is ticked.', 'Jumlah min dan Beban min hanya dipakai bila Variabel dicentang.'],
   'ws.f01.res_var_warn': ['Variable load is stored but not modelled: the plan uses Number x Load for the whole duration.', 'Beban variabel disimpan tetapi tidak dimodelkan: rencana memakai Jumlah x Beban selama seluruh durasi.'],
   'ws.f01.res_crews': ['Crews', 'Kru'], 'ws.f01.res_crew_add': ['Assign crew', 'Tugaskan kru'], 'ws.f01.res_crew_from': ['from crew', 'dari kru'],
