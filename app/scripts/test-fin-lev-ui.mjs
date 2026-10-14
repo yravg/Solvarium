@@ -52,6 +52,7 @@ console.log('L-07 Update baseline comparison: off by default, on stores the calc
   await pg.context().close();
   const p2 = await page();
   await open(p2, 'F19', '.c4');
+  await p2.evaluate(() => { const o = document.querySelector('[data-testid="f19-other"]'); if (o) o.open = true; }); // the unchanged General sections are folded (L-01 mock)
   ok(await vis(p2, '[data-testid="f19-update-baseline"]') && !(await p2.isChecked('[data-testid="f19-update-baseline"]')), 'F19 has the same option, off by default');
   await p2.click('[data-testid="f19-update-baseline"]'); await p2.click('[data-testid="f19-apply"]'); await p2.waitForTimeout(500);
   ok(await ev(p2, () => window.__wsApi.ext('F19').updateBaseline === true), 'F19 Apply saves it');
