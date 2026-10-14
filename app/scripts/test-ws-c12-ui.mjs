@@ -274,7 +274,8 @@ if (run('F50')) {
   ok(/\/ \d/.test(await text(pg, 'f50-cov-id')), 'every language shows done / total keys');
   ok(await has(pg, 'f50-active-en') && (await lang()) === 'en', 'English is in use');
 
-  // PT-BR and Riverside previews
+  // PT-BR and Riverside previews (mock A-03: the Date order and formats tab)
+  await click(pg, 'tab-date');
   ok(await text(pg, 'f50-br-money') === 'R$ 1.234,56' && await text(pg, 'f50-br-date') === '15/07/2024', 'pt-BR preview: R$ 1.234,56 and 15/07/2024');
   ok(await text(pg, 'f50-en-date') === '15-Jul-24', 'English preview: 15-Jul-24');
   await fill(pg, 'f50-amount', 55000);
@@ -296,11 +297,13 @@ if (run('F50')) {
   ok(((await f50()) || {}).dateOrder === 'MDY' && await fmt0() === '07/15/2024', 'Undo takes the last change (YMD) back to MDY');
   await click(pg, 'f50-ord-DMY');
   await saveReload(pg);
+  await click(pg, 'tab-date');
   ok((await f50()).dateOrder === 'DMY' && await fmt0() === '15/07/2024', 'the order survives Save version and a reload');
   await click(pg, 'f50-ord-lang');
   ok((await f50()) === null && await fmt0() === '15-Jul-24', 'Follow the language: ext.F50 is removed');
 
   // hot keys
+  await click(pg, 'tab-lang');
   await pg.locator(sel('f50-key-pt')).focus(); await pg.keyboard.press('Alt+Shift+P'); await pg.waitForTimeout(250);
   ok(await val('f50-key-pt') === 'Alt+Shift+P', 'the field records the pressed combination');
   const hk = await app(pg, () => JSON.parse(localStorage.getItem('airl.ws.F50.hotkeys')));
@@ -324,6 +327,7 @@ if (run('F50')) {
   await click(pg, 'f50-use-en');
 
   // notice and parity
+  await click(pg, 'tab-date');
   ok(/byte-identical/.test(await text(pg, 'f50-exports-note')) && /hold all/.test(await text(pg, 'f50-par-status')), 'exports notice and the parity status: ' + await text(pg, 'f50-par-status'));
   await shot(pg, 'F50');
 
@@ -536,6 +540,7 @@ if (run('ALIGN')) {
   // F50 summary, decimal duration, gates, reset
   pg = await page(); await open(pg, 'F50');
   ok(/OS locale/.test(await text(pg, 'f50-summary')) && /date order/.test(await text(pg, 'f50-summary')), 'the OS locale / UI language / date order line: ' + await text(pg, 'f50-summary'));
+  await click(pg, 'tab-date');
   eq2([await text(pg, 'f50-en-dur'), await text(pg, 'f50-br-dur')], ['7.5 d', '7,5 d'], 'the format preview has the decimal duration row');
   ok(await has(pg, 'f50-gate-locale-parity') && await has(pg, 'f50-gate-analysis-i18n') && await has(pg, 'f50-gate-pt-br'), 'three parity gates');
   await pg.locator(sel('f50-ord-MDY') + ', ' + sel('f50-ord') + ' input[type=radio]').nth(2).check().catch(() => null);

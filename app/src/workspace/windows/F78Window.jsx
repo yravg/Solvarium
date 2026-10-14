@@ -5,7 +5,7 @@ import * as PX from '../logic/portfolioExpenses.js';
 import * as PF from '../logic/portfolio.js';
 import { normalizeFunding, baseCodeOf } from '../logic/finance.js';
 import { demoLoader } from '../logic/portfolioDemo.js';
-import { useRev, useExt, Btn, Chip, Seg, Check, Tabs, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.jsx';
+import { useRev, useExt, Btn, Chip, Seg, Check, Sel, Tabs, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.jsx';
 
 const VW = 840, VH = 126, X0 = 56, X1 = 830, BASE_MIN = 6, BOT = 104;
 
@@ -26,7 +26,8 @@ function Chart({ t, view }) {
         const v = s.values[i], x = X0 + slot * i + slot / 2, yv = y(v);
         return (
           <g key={c.key}>
-            {v !== 0 ? <rect x={x - bw / 2} y={Math.min(y0, yv)} width={bw} height={Math.max(1, Math.abs(y0 - yv))} style={{ fill: v < 0 ? 'url(#f78-neg)' : 'var(--s1)' }} /> : null}
+            {v !== 0 ? <rect x={x - bw / 2} y={Math.min(y0, yv)} width={bw} height={Math.max(1, Math.abs(y0 - yv))} style={{ fill: v < 0 ? 'url(#f78-neg)' : 'var(--accent, var(--s1))' }} /> : null}
+            {v !== 0 && n <= 12 ? <text x={x} y={Math.min(y0, yv) - 3} textAnchor="middle" className="val">{kfmt(v)}</text> : null}
             {i % step === 0 ? <text x={x} y="120" textAnchor="middle">{c.label}</text> : null}
           </g>
         );
@@ -62,8 +63,9 @@ export default function F78Window({ api }) {
   const head = (
     <div className="c6-head"><span className="c6-title">{t('ws.exp.title')}</span>
       <span className="c6-sub">{prog ? t('ws.exp.sub', { programme: prog.name, n: prog.members.length, cur }) : ''}</span>
+      <span className="c6-grow" />
       {shifts ? <Chip testid="f78-levelled" title={t('ws.exp.levelled_hint', { inputs: planIn })}>{t('ws.exp.levelled')}</Chip>
-        : <Chip kind="warn" testid="f78-not-levelled" title={t('ws.exp.not_levelled_hint')}>{t('ws.exp.not_levelled')}</Chip>}<span className="c6-grow" />
+        : <Chip kind="warn" testid="f78-not-levelled" title={t('ws.exp.not_levelled_hint')}>{t('ws.exp.not_levelled')}</Chip>}
       <Btn kind="sm" onClick={exportCsv} disabled={view.empty} testid="f78-csv">{t('ws.exp.export')}</Btn></div>);
 
   if (!prog || !prog.members.length) return (
@@ -74,7 +76,7 @@ export default function F78Window({ api }) {
   return (
     <div className="c6" data-testid="f78">{head}
       <div className="c6-toolbar">
-        <span className="c6-lbl">{t('ws.exp.programme')}</span><b data-testid="f78-programme">{prog.name}</b>
+        <span className="c6-lbl">{t('ws.exp.programme')}</span><Sel value="p" options={[{ v: 'p', label: prog.name + ' (' + prog.members.length + ')' }]} onChange={() => {}} width={200} label={t('ws.exp.programme')} testid="f78-programme" />
         <span className="c6-lbl">{t('ws.exp.basis')}</span>
         <Seg testid="f78-basis" value={eff} onChange={setBasis} options={[{ v: 'planned', label: t('ws.exp.b_planned') }, { v: 'actual', label: t('ws.exp.b_actual'), off: !anyDd, title: anyDd ? '' : t('ws.exp.actual_off') }, { v: 'total', label: t('ws.exp.b_total') }]} />
         <span className="c6-lbl">{t('ws.exp.period')}</span>
@@ -84,10 +86,6 @@ export default function F78Window({ api }) {
       <Tabs tabs={[{ v: 'centre', label: t('ws.exp.tab_centre') }, { v: 'project', label: t('ws.exp.tab_project') }, { v: 'period', label: t('ws.exp.tab_period') }]} value="centre" prefix="f78-tab"
         onChange={(v) => { if (v === 'project') api.open('F75'); else if (v === 'period') api.open('F77'); }} />
       <div className="c6-body">
-        <div className="c6-row" role="group" aria-label={t('ws.exp.o_label')} data-testid="f78-opts" style={{ alignItems: 'flex-start', flexWrap: 'wrap', flexShrink: 0 }}>
-          <div><Check checked={opt.levelled} onChange={v => setOpt({ levelled: v }, t('ws.exp.o_level'))} label={t('ws.exp.o_level')} testid="f78-opt-level" /><div className="c6-note">{t('ws.exp.o_level_help')}</div></div>
-          <div><Check checked={opt.convert} onChange={v => setOpt({ convert: v }, t('ws.exp.o_conv'))} label={t('ws.exp.o_conv')} testid="f78-opt-convert" /><div className="c6-note">{t('ws.exp.o_conv_help')}</div></div>
-        </div>
         {lvl && !lvl.ok ? <Err text={t('ws.exp.level_err', { error: lvl.error })} testid="f78-level-err" /> : null}
         {lvl && lvl.ok && lvl.activityError ? <p className="c6-note" data-testid="f78-level-fallback">{t('ws.exp.level_fallback', { error: lvl.activityError })}</p> : null}
         {failed.map(m => <Err key={m.id} text={t('ws.exp.failed', { name: m.name, error: m.error })} testid={'f78-failed-' + m.id} />)}
@@ -124,6 +122,10 @@ export default function F78Window({ api }) {
           <p className="c6-note">{opt.convert ? t('ws.exp.note_converted', { base }) : t('ws.exp.note_currency')} {t('ws.exp.note_match')}</p>
         </>}
         {shifts ? null : <p className="c6-note">{t('ws.exp.not_levelled_hint')}</p>}
+        <div className="c6-row" role="group" aria-label={t('ws.exp.o_label')} data-testid="f78-opts" style={{ alignItems: 'flex-start', flexWrap: 'wrap', flexShrink: 0 }}>
+          <div><Check checked={opt.levelled} onChange={v => setOpt({ levelled: v }, t('ws.exp.o_level'))} label={t('ws.exp.o_level')} testid="f78-opt-level" /><div className="c6-note">{t('ws.exp.o_level_help')}</div></div>
+          <div><Check checked={opt.convert} onChange={v => setOpt({ convert: v }, t('ws.exp.o_conv'))} label={t('ws.exp.o_conv')} testid="f78-opt-convert" /><div className="c6-note">{t('ws.exp.o_conv_help')}</div></div>
+        </div>
       </div>
     </div>
   );

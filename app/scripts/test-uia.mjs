@@ -238,7 +238,7 @@ await t('A-03 the tab is wired and its strings exist in en and id', () => {
   for (const [re, m] of [[/aria-live="polite"/, 'the batch result is a live region'], [/aria-describedby="f50r-reason"/, 'the Mark button names its reason'], [/dir=\{dir\}/, 'the translation cell carries the locale direction'], [/ws\.bar\.viewer_ro/, 'the viewer reason is the existing string'], [/disabled=\{ro/, 'the viewer cannot decide']]) ok(re.test(rev), m);
   const used = new Set([...rev.matchAll(/ws\.uia\.(a3_[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_')));
   for (const s of ['draft', 'accepted', 'edited', 'flagged', 'error']) used.add('a3_st_' + s);
-  used.add('a3_tab_lang'); used.add('a3_tab'); used.add('a3_new');
+  used.add('a3_tab_lang'); used.add('a3_tab'); used.add('a3_tab_date'); used.add('a3_new');
   eq([...used].filter(k => !uia.en['ws.uia.' + k] || !uia.id['ws.uia.' + k]), [], 'every a3 string used exists in en and id (' + used.size + ')');
   const a3 = Object.keys(uia.en).filter(k => k.startsWith('ws.uia.a3_'));
   eq(a3.filter(k => TR.slots(uia.en[k]).join() !== TR.slots(uia.id[k]).join()), [], 'en and id carry the same {slots} (' + a3.length + ' strings)');

@@ -45,7 +45,7 @@ export function ContrastDefault({ t, mode, setMode, aaOn, sums, status, notice, 
           </div>
         </div>
       ) : null}
-      <Radio testid="f56-cdm" value={mode} onChange={setMode} options={CONTRAST_MODES.map(opt)} />
+      <Radio stack testid="f56-cdm" value={mode} onChange={setMode} options={CONTRAST_MODES.map(opt)} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '8px 0' }} {...(tipAa || {})}>
         <Chip kind={aaOn ? 'good' : 'na'} testid="f56-cd-state">{aaOn ? t('ws.uia.a1_on') : t('ws.uia.a1_off')}</Chip>
         {mode !== 'original' ? <Btn kind="link" data-testid="f56-cd-original" onClick={() => setMode('original')}>{t('ws.uia.a1_use_original')}</Btn> : <Btn kind="link" data-testid="f56-cd-aa" onClick={() => setMode('aa')}>{t('ws.uia.a1_use_aa')}</Btn>}

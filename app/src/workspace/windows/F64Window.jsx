@@ -213,6 +213,8 @@ export default function F64Window({ api, props }) {
   // F-01: the dated rate table writes the same currencies[].rates the pills do (logic/currencyTable.js refuses a bad row with `errors` keys)
   const tableEdit = (r, label) => { if (r.ok) { setFund(() => r, label); return true; } setMsg(r.errors.map(k => t('ws.fin.err_' + k, { date: nrow.date })).join(' ')); return false; };
   const addRow = () => { if (example) return; if (tableEdit(CT.addRateRow(fund, nrow.date, nrow.vals), t('ws.fin.edit_rates'))) setNrow({ date: '', vals: {} }); };
+  const exportWarn = () => example ? [{ comp: 'C6', multiplier: -3.234, text: t('ws.fin.export_warning', { name: 'Funding EUR', mult: '-3.234' }) }] : FN.exportMultiplierWarnings(cost, base).map(w => ({ ...w, text: t('ws.fin.export_warning', { name: (cost.components.find(c => c.id === w.comp) || {}).name, mult: w.multiplier }) }));
+  const warnBox = (warn) => warn.length ? <div className="c6-row c6-callout" style={{ marginTop: 8, alignItems: 'flex-start' }} data-testid="f64-export-warning"><Chip kind="warn">{t('ws.fin.warning')}</Chip><span>{warn.map(w => w.text).join(' ')}</span></div> : null;
   const renderRateTable = () => {
     const xo = FN.exportOptsOf(fund), setXo = (patch) => setFund(m => ({ ok: true, model: { ...m, exportOpts: { ...FN.exportOptsOf(m), ...patch } } }), t('ws.fin.xo_label'));
     const T = CT.rateTable(currencies, base, reportDate), exportDate = xd || reportDate, P = example ? null : CT.multiplierPreview(cost, base, currencies, exportDate, { onError: xo.onError });
@@ -251,7 +253,7 @@ export default function F64Window({ api, props }) {
             <table className="c6-tbl" data-testid="f64-mult-table"><thead><tr><th>{t('ws.fin.m_comp')}</th><th>{t('ws.fin.m_cur')}</th><th className="n">{t('ws.fin.m_unit')}</th><th className="n">{t('ws.fin.m_rate')}</th><th className="n">{t('ws.fin.m_mult')}</th><th>{t('ws.fin.m_status')}</th></tr></thead><tbody>
               {P.rows.map(r => <tr key={r.comp} className={r.status === 'error' ? 'err' : ''} data-testid={'f64-mult-' + r.code}><td><b className="c6-mono">{r.code}</b> {r.name}</td><td className="c6-mono">{r.currency}</td><td className="n">{r.unitCost.toFixed(3)}</td><td className="n">{r.rate == null ? '–' : r.rate.toFixed(4)}</td><td className="n"><b>{r.multiplier == null ? '–' : r.multiplier.toFixed(4)}</b></td><td><Chip kind={stChip[r.status]}>{t('ws.fin.st_' + r.status)}</Chip></td></tr>)}
             </tbody></table>
-            <div className="c6-row" style={{ marginTop: 8 }}><Btn kind="primary" onClick={csvNow} disabled={P.blocked} aria-describedby={P.blocked ? 'f64-why' : undefined} testid="f64-mult-csv">{t('ws.fin.mult_csv')}</Btn>
+            <div className="c6-row" style={{ marginTop: 8 }}><Btn onClick={csvNow} disabled={P.blocked} aria-describedby={P.blocked ? 'f64-why' : undefined} testid="f64-mult-csv">{t('ws.fin.mult_csv')}</Btn>
               {P.blocked ? <span className="c6-note" id="f64-why" data-testid="f64-mult-why">{t('ws.fin.mult_blocked', { list: bad.map(r => r.code + ' (' + r.currency + ')').join(', '), n: bad.length })}</span> : null}
               {bad.length && !P.blocked ? <span className="c6-note" data-testid="f64-mult-listed">{t('ws.fin.xo_listed', { list: bad.map(r => r.code + ' (' + r.currency + ')').join(', '), n: bad.length })}</span> : null}</div>
             <div className="c6-row" style={{ marginTop: 10, alignItems: 'flex-start', flexWrap: 'wrap' }} role="group" aria-label={t('ws.fin.xo_label')} data-testid="f64-xo">
@@ -259,25 +261,27 @@ export default function F64Window({ api, props }) {
               <div role="group" aria-label={t('ws.fin.xo_err')} aria-describedby="f64-xo-err-help"><span className="c6-lbl">{t('ws.fin.xo_err')}</span>
                 <Seg value={xo.onError} onChange={v => setXo({ onError: v })} options={[{ v: 'block', label: t('ws.fin.xo_err_block') }, { v: 'list', label: t('ws.fin.xo_err_list') }]} testid="f64-xo-err" /><div className="c6-note" id="f64-xo-err-help">{t('ws.fin.xo_err_help')}</div></div>
             </div>
+            {warnBox(exportWarn())}
           </Sec>) : null}
       </div>
     );
   };
   const renderCurrencies = () => {
-    const warn = example ? [{ comp: 'C6', multiplier: -3.234, text: t('ws.fin.export_warning', { name: 'Funding EUR', mult: '-3.234' }) }] : FN.exportMultiplierWarnings(cost, base).map(w => ({ ...w, text: t('ws.fin.export_warning', { name: (cost.components.find(c => c.id === w.comp) || {}).name, mult: w.multiplier }) }));
+    const warn = exportWarn();
     const codes = [...new Set([base, ...currencies.map(c => c.code)])];
     const totals = !example && calc ? Object.values(calc.components).map(r => { const comp = cost.components.find(c => c.id === r.id); const cc = comp && comp.currency || base; const cv = FN.convert(r.total, cc, reporting, reportDate, currencies, base); return { r, comp, cc, cv }; }).filter(x => Math.abs(x.r.total) > 0.004) : [];
     const rep = totals.reduce((s, x) => s + (x.cv.amount || 0), 0);
     return (
-      <Sec title={t('ws.fin.currencies')} sub={t('ws.fin.currencies_sub')} testid="f64-currencies">
+      <div data-testid="f64-currencies">
         <div className="c6-row" style={{ marginBottom: 8 }}>
           <span className="c6-lbl">{t('ws.fin.base')}</span><Sel value={base} options={codes.map(c => ({ v: c, label: c }))} disabled={example || !currencies.length} onChange={rebase} width={90} testid="f64-base" />
           <span className="c6-lbl">{t('ws.fin.reporting')}</span><Sel value={reporting} options={codes.map(c => ({ v: c, label: c }))} disabled={example} onChange={v => setFund(m => ({ ok: true, model: { ...m, reporting: v } }), t('ws.fin.reporting'))} width={90} testid="f64-reporting" />
-          <span className="c6-lbl">{t('ws.fin.rate_date')}</span><DateCell value={reportDate} disabled={example} testid="f64-report-date" onCommit={d => setFund(m => ({ ok: true, model: { ...m, reportDate: d } }), t('ws.fin.rate_date'))} />
+          <span className="c6-lbl">{t('ws.fin.rate_date')}</span><DateCell width={150} value={reportDate} disabled={example} testid="f64-report-date" onCommit={d => setFund(m => ({ ok: true, model: { ...m, reportDate: d } }), t('ws.fin.rate_date'))} />
           <Chip testid="f64-report-chip">{t('ws.fin.rates_of', { date: fmtDate(reportDate) })}</Chip>
           <span className="c6-grow" /><span className="c6-lbl">{t('ws.fin.view')}</span><Seg value={cview} options={[{ v: 'table', label: t('ws.fin.view_table') }, { v: 'pills', label: t('ws.fin.view_pills') }]} onChange={setCview} testid="f64-view" />
         </div>
         {cview === 'table' ? <div style={{ marginBottom: 10 }}>{renderRateTable()}</div> : null}
+        <Sec title={t('ws.fin.currencies')} sub={t('ws.fin.currencies_sub')}>
         <table className="c6-tbl" data-testid="f64-cur-table"><thead><tr><th>{t('ws.fin.code')}</th><th>{t('ws.fin.symbol')}</th><th>{t('ws.fin.used_for')}</th><th>{t('ws.fin.rate_table', { base })}</th><th aria-label={i18nTr('ws.au.col_actions')} /></tr></thead><tbody>
           <tr data-testid={'f64-cur-' + base}><td className="c6-mono"><b>{base}</b></td><td>{symbol}</td><td className="c6-muted">{t('ws.fin.base_cur')}</td><td className="c6-muted">1</td><td /></tr>
           {currencies.map(c => (
@@ -298,12 +302,13 @@ export default function F64Window({ api, props }) {
             <div className="c6-kpi" style={{ flex: 1 }}><span>{t('ws.fin.centre_total_brl')}</span><b data-testid="f64-eur-centre">-55,000.00</b></div>
           </div>) : null}
         {example ? <div className="c6-note" style={{ marginTop: 6 }} data-testid="f64-noconv">{t('ws.fin.not_converted')}</div> : null}
-        {warn.length ? <div className="c6-row" style={{ marginTop: 8, alignItems: 'flex-start' }} data-testid="f64-export-warning"><Chip kind="warn">{t('ws.fin.warning')}</Chip><span>{warn.map(w => w.text).join(' ')}</span></div> : null}
+        {cview !== 'table' || example ? warnBox(warn) : null}
         {totals.length ? (
           <table className="c6-tbl" style={{ marginTop: 8 }} data-testid="f64-report-table"><thead><tr><th>{t('ws.cost.component')}</th><th>{t('ws.cost.currency')}</th><th className="n">{t('ws.cost.total')}</th><th className="n">{reporting}</th></tr></thead><tbody>
             {totals.map(x => <tr key={x.r.id}><td>{x.comp.code} {x.comp.name}</td><td className="c6-mono">{x.cc}</td><td className="n">{money(x.r.total)}</td><td className="n">{x.cv.error ? <span className="c6-bad">{x.cv.error}</span> : money(x.cv.amount)}</td></tr>)}
             <tr className="tot"><td colSpan={3}>{t('ws.cost.total')} · {t('ws.fin.rates_of', { date: fmtDate(reportDate) })}</td><td className="n" data-testid="f64-report-total">{money(rep)}</td></tr></tbody></table>) : null}
-      </Sec>
+        </Sec>
+      </div>
     );
   };
 
