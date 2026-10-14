@@ -146,7 +146,7 @@ console.log('S-03 script bindings (F71 Bindings tab)');
   await pg.click('[data-testid="f71-bind-add"]');
   await pg.selectOption('[data-testid="f71-bind-script"]', 'sc-w');
   ok(/This binding would loop\. recalc_and_report writes the plan, and the trigger is "After plan calculated"\./.test(await text(pg, '[data-testid="f71-bind-err-loop"]')) && await pg.isDisabled('[data-testid="f71-bind-save"]'), 'loop error names script and trigger, Save is off: ' + await text(pg, '[data-testid="f71-bind-err-loop"]'));
-  ok(await pg.$eval('[data-testid="f71-bind-mode"] option[value="silent"]', o => o.disabled) && /Silent only for read-only scripts/.test(await text(pg, '[data-testid="f71-bind-silent-note"]')), 'Run silently is off for a script that writes');
+  ok(await pg.isDisabled('[data-testid="f71-bind-mode-silent"]') && /Silent only for read-only scripts/.test(await text(pg, '[data-testid="f71-bind-silent-note"]')), 'Run silently is off for a script that writes');
   ok(await pg.isChecked('[data-testid="f71-bind-noloop"]') && await pg.isDisabled('[data-testid="f71-bind-noloop"]'), 'Do not re-trigger is on and cannot be switched off');
   await pg.selectOption('[data-testid="f71-bind-trigger"]', 'win_open');
   ok(!await has(pg, '[data-testid="f71-bind-err-loop"]') && await pg.isEnabled('[data-testid="f71-bind-save"]'), 'the same script on a window event does not loop');
