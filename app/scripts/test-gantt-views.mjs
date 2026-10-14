@@ -51,7 +51,7 @@ console.log('G-04 ACWP pane');
   eq(acwpPanel(proj({ F34: { archive: 'x' } }), '2024-07-15', eva).note, 'no actual cost', 'a malformed archive draws nothing and does not throw');
   const noEv = acwpPanel(proj({ F34: { archive: [per('2024-07-17', 200)] } }), '2024-07-15', { series: [pv] });
   eq([noEv.read.ev, noEv.read.cv, noEv.read.cpi], [null, null, null], 'no progress yet: CV and CPI are unknown, not zero');
-  const g = read('state/ganttView.js'), v = read('views/GanttTab.jsx');
+  const g = read('state/ganttView.js'), v = read('views/GanttTab.jsx') + read('views/GanttDiagrams.jsx'); // the pane drawing moved to GanttDiagrams
   ok(/acwp: \(\) => acwpPanel/.test(g) && /gantt-panel-readout/.test(v) && /strokeDasharray=\{q\.dash/.test(v), 'the Gantt draws the pane, the readout and the dash styles');
 }
 
