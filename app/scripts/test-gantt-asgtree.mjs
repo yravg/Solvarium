@@ -3,29 +3,13 @@
 // member) and X 1 (a resource of its own). Costs the file kept: crew 500, G 160, W 240, pool 100 (B2), X 50 (the crew figure is the file's own). Expenses = 500 + 100 + 50 = 650.
 // B (8 h): G 1 and no costs in the file -> hours x rate = 8 x 10 = 80. F has no assignment.
 import { spiderToProject } from '../src/io/spider.js';
-import { build, act, link, sd } from './spider-synth.mjs';
+import { asgFile as spj } from './gantt-asg-synth.mjs';
 import { asgTree, asgExpenses, asgVolume, isAsgOpen, fmtAmount } from '../src/analysis/gantt/asgTree.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : '  got ' + JSON.stringify(a) + '  want ' + JSON.stringify(b)));
-const res = (code, name) => ({ Code: code, Name: name, Number: '2', Calen: 'CAL' });
-const a = (op, rc, n, x = {}) => ({ OperCode: op, ResCode: rc, Number: String(n), Load: '100', ...x });
 const at = (d, h, mi = 0) => Date.UTC(2024, 0, d, h, mi);
-const spj = () => build({
-  acts: [act('A', 16, { Name: 'Layout', VolPlan: '100', Unit: 'm' }), act('B', 8, { Name: 'Backfill' }), act('F', 8, { Name: 'Free' })],
-  links: [link('A', 'B')],
-  over: {
-    resources: [res('G', 'Grader'), res('W', 'Worker'), res('B1', 'Bull one'), res('B2', 'Bull two'), res('X', 'Extra')],
-    resourcesCosts: [['G', 10], ['W', 5], ['B1', 7], ['B2', 9], ['X', 3]].map(([r, h]) => ({ ResCode: r, CostCode: 'c', Hour: String(h) })),
-    resourcesMults: [{ Code: 'CRW', Name: 'Crew', ContentCodes: '1 G R 100 |2 W R 100 |1 BUL P 100' }],
-    resourcesSkills: [{ Code: 'BUL', Name: 'Bulldozer', ContentCodes: 'R B1 100 |R B2 100' }],
-    assignsResourcesMults: [{ OperCode: 'A', Code: 'CRW', Number: '1', CostTotal: '500' }],
-    assignsResourcesSkills: [{ OperCode: 'A', Code: 'BUL', Number: '1', CostTotal: '100', ResMultCode: '1' }],
-    assigns: [a('A', 'G', 1, { Start: sd(2024, 1, 1, 8), Fin: sd(2024, 1, 2, 17), CostTotal: '160', Prod: '105' }), a('A', 'W', 2, { Start: sd(2024, 1, 1, 9), Fin: sd(2024, 1, 2, 12), CostTotal: '240' }),
-      a('A', 'B2', 1, { Start: sd(2024, 1, 1, 8), Fin: sd(2024, 1, 2, 17), CostTotal: '100' }), a('A', 'X', 1, { Start: sd(2024, 1, 2, 8), Fin: sd(2024, 1, 2, 17), CostTotal: '50' }), a('B', 'G', 1)],
-  },
-});
 const project = spiderToProject(JSON.stringify(spj())).project;
 
 console.log('Spider file, costs kept');
