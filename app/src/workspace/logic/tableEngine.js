@@ -336,7 +336,7 @@ export function catalog(view, project, ctx = {}) {
     const dd = (a) => { const v = row(a) && row(a).DurPlanD; return v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : a.dur; }; // days with the fraction Spider keeps, else the day-grid duration
     const nd = (a) => { const v = sp(a) && sp(a).NumDays; return v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : (a.dur > 0 ? a.dur : 0); }; // days that hold working time
     return [{ ...pick('id', { name: 'Activity' }), frozen: true }, { ...pick('name', { name: 'Name' }), frozen: true }, F('team', 'Team', 'Name', 'primary', 'text', { editable: true, w: 110, get: (a) => (teamOf(project, a.id) || {}).name || '' }),
-      pick('dph'), pick('volume', { thousands: true }), F('dur', 'Dur (d)', 'DurPlanD', 'primary', 'number', { w: 70, dec: 2, why: 'teams_dur', get: dd }), F('days', 'Days', 'NumDays', 'primary', 'number', { w: 56, why: 'teams_ro', get: nd }), pick('start', { name: 'ASAP start' })];
+      F('type', 'Type', 'Type', 'primary', 'text', { w: 64, why: 'teams_ro', get: (a) => (teamOf(project, a.id) || {}).type || '' }), pick('volume', { thousands: true }), F('dur', 'Dur (d)', 'DurPlanD', 'primary', 'number', { w: 70, dec: 2, why: 'teams_dur', get: dd }), F('days', 'Days', 'NumDays', 'primary', 'number', { w: 56, why: 'teams_ro', get: nd }), pick('start', { name: 'ASAP start' })];
   }
   const def = viewDef(view);
   if (def && def.state === 'raw') { // T-01: a parked table: every column of the carried rows as read, text or number, never editable
@@ -351,7 +351,7 @@ export function catalog(view, project, ctx = {}) {
 /** The team of an activity: its first team of ext.F51 (by code), else the first team label of its assignments (ext.F11); null when it has none. */
 function teamOf(project, id) {
   const ext = project.ext || {}, rec = ((ext.F51 || {}).teams || {})[id] || {}, codes = Object.keys(rec).sort();
-  if (codes.length) return { code: codes[0], name: (rec[codes[0]] && rec[codes[0]].name) || codes[0], saved: true };
+  if (codes.length) return { code: codes[0], name: (rec[codes[0]] && rec[codes[0]].name) || codes[0], type: (rec[codes[0]] && rec[codes[0]].type) || '', saved: true };
   const lab = Object.entries((ext.F11 || {}).asg || {}).filter(([k, v]) => v && v.team && k.startsWith(id + '|')).map(([, v]) => String(v.team)).sort()[0];
   return lab ? { code: lab, name: lab, saved: false } : null;
 }
@@ -673,5 +673,5 @@ export const DEFAULT_COLS = {
   materialSets: ['code', 'name', 'contents', 'count', 'usedBy', 'unitCost'],
   users: ['id', 'name', 'role', 'email', 'folder', 'notify', 'sendWhole', 'remote', 'openPortfolio', 'lastSent', 'lastReceived'],
   project: ['name', 'npv', 'irr', 'mirr', 'probTerm'],
-  teams: ['id', 'name', 'team', 'dph', 'volume', 'dur', 'days', 'start'],
+  teams: ['id', 'name', 'team', 'type', 'volume', 'dur', 'days', 'start'],
 };

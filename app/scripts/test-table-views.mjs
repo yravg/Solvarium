@@ -67,7 +67,7 @@ section('10,000 Monte Carlo rows');
 section('Teams: one row per activity, only the team name');
 const acts = P0.activities;
 eq(TE.rowsOf('teams', P0, ctx).length, acts.length, 'one row per activity');
-eq(TE.catalog('teams', P0, ctx).map(x => x.key), ['id', 'name', 'team', 'dph', 'volume', 'dur', 'days', 'start'], 'the mock columns');
+eq(TE.catalog('teams', P0, ctx).map(x => x.key), ['id', 'name', 'team', 'type', 'volume', 'dur', 'days', 'start'], 'the mock columns');
 eq(TE.catalog('teams', P0, ctx).map(x => x.name), ['Activity', 'Name', 'Team', 'Type', 'Volume', 'Dur (d)', 'Days', 'ASAP start'], 'the mock headers');
 ok(TE.catalog('teams', P0, ctx).filter(x => x.editable).map(x => x.key).join() === 'team', 'only Team is editable');
 ok(TE.catalog('teams', P0, ctx).filter(x => x.key !== 'team').every(x => (x.why === 'teams_ro' || x.key === 'dur' && x.why === 'teams_dur') && !x.form), 'the others say why, and edit nothing through the activity form');
@@ -83,6 +83,9 @@ const id0 = acts[0].id, id1 = acts[1].id;
 const PTm = { ...P0, ext: { ...(P0.ext || {}), F51: { v: 1, teams: { [id0]: { T1: { name: 'Team 1', lag: 0 } } } }, F11: { v: 1, asg: { [id1 + '|r|X']: { team: 'T9' } } } } };
 const tf = TE.catalog('teams', PTm, ctx).find(x => x.key === 'team'), rowOf = (id) => TE.rowsOf('teams', PTm, ctx).find(r => r.id === id);
 eq([TE.valueOf(tf, rowOf(id0)), TE.valueOf(tf, rowOf(id1)), TE.valueOf(tf, rowOf(acts[2].id))], ['Team 1', 'T9', ''], 'team name: the F51 name, else the assignment team label, else blank');
+{ const PTy = { ...PTm, ext: { ...PTm.ext, F51: { v: 1, teams: { [id0]: { T1: { name: 'Team 1', lag: 0, type: 'drl' } } } } } }, ty = TE.catalog('teams', PTy, ctx).find(x => x.key === 'type');
+  eq([TE.valueOf(ty, TE.rowsOf('teams', PTy, ctx).find(r => r.id === id0)), TE.valueOf(ty, TE.rowsOf('teams', PTy, ctx).find(r => r.id === id1))], ['drl', ''], 'TYPE is the Spider team type code, blank when the team has none');
+  eq(TE.editCell('teams', PTy, id0, 'team', 'X', ctx).project.ext.F51.teams[id0].T1.type, 'drl', 'renaming the team keeps its type'); }
 const ed = TE.editCell('teams', PTm, id0, 'team', 'Night shift', ctx);
 ok(!ed.error && ed.project.ext.F51.teams[id0].T1.name === 'Night shift' && ed.project.ext.F51.teams[id0].T1.lag === 0, 'the team name is renamed, the lag kept');
 ok(PTm.ext.F51.teams[id0].T1.name === 'Team 1', 'the input project is not changed');

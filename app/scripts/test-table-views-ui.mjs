@@ -35,7 +35,7 @@ const load = async () => {
 await load();
 const [A, B] = await app(() => window.__wsApp.project.activities.slice(0, 2).map(a => a.id));
 const nActs = await app(() => window.__wsApp.project.activities.length);
-await app(([a, b]) => window.__wsApp.wsSetExt('F51', { v: 1, teams: { [a]: { T1: { name: 'Team 1', lag: 0 } }, [b]: { T1: { name: 'Team 1', lag: 0 } } } }, 'test teams'), [A, B]);
+await app(([a, b]) => window.__wsApp.wsSetExt('F51', { v: 1, teams: { [a]: { T1: { name: 'Team 1', lag: 0, type: 'drl' } }, [b]: { T1: { name: 'Team 1', lag: 0 } } } }, 'test teams'), [A, B]);
 await app(() => window.__wsApp.wsSetExt('F13', { tables: { interruptions: { fields: ['Code', 'Name', 'Hours'], rows: [['I1', 'Rain', '8'], ['I2', 'Strike', '4.75']] } } }, 'test carry'));
 
 console.log('catalogue pane');
@@ -67,6 +67,7 @@ await pg.dblclick(cell(A, 'volume'));
 ok(/Teams edits only the team name/.test(await T(q('f09-cellerr'))), 'another cell says why it is read-only');
 ok(/Activity\s*Name\s*Team\s*Type\s*Volume\s*Dur \(d\)\s*Days\s*ASAP start/i.test((await T('[data-testid="f09-grid"] thead')).replace(/[▾▲▼]/g, ' ')) && !(await pg.$(q('f09-h-finish'))) && !(await pg.$(q('f09-band'))), 'the Teams columns are the mock ones, no group band');
 ok(new RegExp('^Teams · 17 rows|^Teams · ' + nActs + ' rows').test(await T(q('f09-sb-view'))) && /frozen: Activity/.test(await T(q('f09-sb-frozen'))) && /Project: \S/.test(await T(q('f09-sb-project'))), 'the status bar names the view, the frozen column and the project');
+ok((await T(cell(A, 'type'))) === 'drl' && (await T(cell(B, 'type'))) === '', 'TYPE shows the Spider team type code (drl), blank when none');
 await pg.dblclick(cell(A, 'team'));
 await pg.fill(q('f09-editor'), 'Night shift'); await pg.keyboard.press('Enter');
 ok(/Edits pending: 1/.test(await T(q('f09-pending'))) && (await T(cell(A, 'team'))) === 'Night shift', 'a team rename is one pending edit');
