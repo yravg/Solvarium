@@ -318,6 +318,11 @@ console.log('L-13 teams in the levelling result (Spider profile, synthetic file)
   ok(/RX/.test(await txt(pg, '[data-testid="f18-tm-row-X-T1"]')) && /1 \/ 1/.test(await txt(pg, '[data-testid="f18-tm-row-X-T1"]')), 'T1 row: members and load against cap: ' + (await txt(pg, '[data-testid="f18-tm-row-X-T1"]')));
   ok(/RY ×3/.test(await txt(pg, '[data-testid="f18-tm-row-X-T2"]')) && /3 \/ 2/.test(await txt(pg, '[data-testid="f18-tm-row-X-T2"]')), 'T2 row: 3 units of 2');
   ok(await vis(pg, '[data-testid="f18-tm-over-X-T2"]'), 'over cap: an alert names the team');
+  const ovr = await txt(pg, '[data-testid="f18-tm-over-X-T2"]');
+  ok(/T2/.test(ovr) && /3 \/ 2 on \d{2} \w{3}\./.test(ovr) && /Not expected after levelling/.test(ovr) && /Team with incompatible calendar/.test(ovr), 'over cap: team, load / cap, the date, "not expected after levelling", the F10 rule: ' + ovr);
+  ok(/Spider calculation/.test(await txt(pg, '[data-testid="f18"] .c4-head')), 'the profile chip reads Spider calculation');
+  const rs = await txt(pg, '[data-testid="f18-result"]');
+  ok(/✓ Levelled/.test(rs) && /Standard \(Spider RSC\) · finish/.test(rs) && /Levelling results \(F44\)/.test(rs), 'result strip: Levelled chip, method (engine) · finish, Levelling results (F44): ' + rs);
   await pg.click('[data-testid="tab-tm-method"]');
   ok(/honours teams/.test(await txt(pg, '[data-testid="f18-tm-m-standard"]')) && /honours teams/.test(await txt(pg, '[data-testid="f18-tm-m-optimization"]')), 'Teams by method: Standard and Optimization honour teams');
   await pg.context().close();
