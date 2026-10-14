@@ -151,6 +151,10 @@ if (run('A02')) {
   await press('Escape');
   ok(await pg.locator(sel('f09-menu')).count() === 0 && (await active()).tid === 'f09-cell-A4-dur', 'Escape closes the menu and focus returns to the cell');
   await press('Escape');
+  await press('Shift+F10');
+  ok(await pg.locator(sel('f09-menu')).count() === 1 && (await pg.evaluate(() => !!document.activeElement.closest('[data-testid="f09-menu"]'))), 'Shift+F10 opens the column menu too');
+  await press('Escape'); await press('Escape');
+  eq(await text(pg, 'f09-selcount'), 'Selection: 1 cell', 'the status bar names the cell selection');
 
   // sort state is spoken
   await pg.locator(sel('f09-h-dur') + ' .h').click(); await pg.waitForTimeout(200);
@@ -177,7 +181,7 @@ if (run('A02')) {
   // an empty table keeps one focusable header and says why
   await pg.evaluate(async () => { const { bus } = await import('/src/workspace/components/useBus.js'); bus.set('filter', { ids: ['__none__'], chips: [] }); });
   await pg.waitForTimeout(600);
-  ok(await has(pg, 'f09-empty') && /No rows match the filter/.test(await text(pg, 'f09-empty')), 'an empty table says why: ' + await text(pg, 'f09-empty'));
+  ok(await has(pg, 'f09-empty') && /^No activities match the filter\.$/.test(await text(pg, 'f09-empty')), 'an empty table says why: ' + await text(pg, 'f09-empty'));
   eq(await pg.locator('[data-testid="f09-grid"] th[tabindex="0"]').count(), 1, 'one focusable header stays so the keyboard is not lost');
   eq(await attr('[data-testid="f09-grid"]', 'aria-rowcount'), '1', 'announced as a grid with 0 data rows');
   await pg.close();

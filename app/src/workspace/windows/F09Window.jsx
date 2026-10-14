@@ -195,7 +195,7 @@ export default function F09Window({ api, props }) {
     // the cursor keys (arrows, Tab, Home / End, Page keys) act only inside the grid, never on a toolbar control: Tab and the arrows belong to it (A-02 audit)
     const mv = !inGrid(e) ? null : moveCursor(k, cur, { rows: rows.length, cols: cols.length, page: Math.floor(scroll.h / ROW_H) }, ctl, e.shiftKey);
     if (mv) go(mv.r, mv.c);
-    else if (k === 'ContextMenu') {   // the Menu key; Shift+F10 is the shell's own context-menu command
+    else if (k === 'ContextMenu' || (k === 'F10' && e.shiftKey)) {   // the Menu key and Shift+F10 (QuickCore leaves Shift+F10 to the grid)
       if (!inGrid(e)) return; e.preventDefault(); kbMenu.current = true; kbCtx.current = Date.now(); setMenu({ c: cur.c, x: Math.min(Math.max(0, (xs[cur.c] || GUT_W) - scroll.left), root.current.clientWidth - 250), y: 64 }); }
     else if (k === 'Enter' || k === 'F2') { e.preventDefault(); const g = rows[cur.r]; if (g && g.kind === 'group') toggleGroup(g.path); else startEdit(cur.r, cur.c); }
     else if (k === 'Escape') { setCellErr(null); setMenu(null); setFillMenu(false); }
@@ -346,7 +346,8 @@ export default function F09Window({ api, props }) {
         {mcCols && riskRes && riskRes.iterations ? <span className="c01-chip ok" data-testid="f09-mc-run">{T('mc_run', { n: Number(riskRes.iterations).toLocaleString('en-GB') })}</span> : null}
         {draft ? <span className="c01-chip warn" role="status" data-testid="f09-pending">{T('pending', { n: draft.n })}</span> : null}
         <button type="button" className="btn sm" disabled={!draft} data-testid="f09-revert" onClick={() => { setDraft(null); setCellErr(null); setMsg(T('reverted')); }}>{T('revert')}</button>
-        {ro ? null : <button type="button" className="btn sm primary" disabled={!draft || stale} data-testid="f09-apply" onClick={applyDraft}>{T('apply')}</button>}
+        <button type="button" className="btn sm primary" disabled={ro || !draft || stale} aria-describedby={ro ? 'f09-apply-ro' : undefined} data-testid="f09-apply" onClick={applyDraft}>{T('apply')}</button>
+        {ro ? <span id="f09-apply-ro" className="c01-muted" data-testid="f09-apply-ro">{T('viewer')}</span> : null}
       </div>
       <div className="c01-body">
         <div className="c01-cat" data-testid="f09-cat" role="navigation" aria-label={T('cat_label')}>
@@ -441,7 +442,7 @@ export default function F09Window({ api, props }) {
             {rightPad > 0 ? <th aria-hidden="true" /> : null}
           </tr></thead>
           <tbody>
-            {rows.length === 0 ? <tr role="row" aria-rowindex={2}><td role="gridcell" aria-colindex={1} colSpan={shownCols.length + 3} className="c01-muted" data-testid="f09-empty" style={{ padding: 12 }}>{U('a2_empty')}</td></tr> : null}
+            {rows.length === 0 ? <tr role="row" aria-rowindex={2}><td role="gridcell" aria-colindex={1} colSpan={shownCols.length + 3} className="c01-muted" data-testid="f09-empty" style={{ padding: 12 }}>{U('a2_empty_view', { v: T('view_' + view).toLowerCase() })}</td></tr> : null}
             {padTop > 0 ? <tr aria-hidden="true" style={{ height: padTop }}><td colSpan={shownCols.length + 3} style={{ padding: 0, border: 0 }} /></tr> : null}
             {rows.slice(first, last).map((x, k) => {
               const ri = first + k;
@@ -470,7 +471,7 @@ export default function F09Window({ api, props }) {
         {view === 'materialSets' || view === 'users' ? null : <span data-testid="f09-sb-view"><b>{T('view_' + view)}</b> · {T('n_rows', { n: rows.length })} · {T('sb_shown', { n: Math.min(rows.length, Math.max(1, Math.floor(scroll.h / ROW_H) - 1)) })}</span>}
         {view === 'activities' ? <span data-testid="f09-actshown">{T('acts_shown', { a: rows.filter(x => x.kind === 'row').length, n: (project.activities || []).length })}</span> : null}
         {rows.length ? <span data-testid="f09-rowof">{U('a2_status_row', { r: Math.min(cur.r, rows.length - 1) + 1, n: rows.length })}</span> : null}
-        <span className="c01-chip ink" data-testid="f09-selcount">{T('n_selected', { n: nSel })}</span>
+        <span className="c01-chip ink" data-testid="f09-selcount">{nSel > 1 ? T('n_selected', { n: nSel }) : U('a2_sel_cell')}</span>
         {st && st.numeric ? <span data-testid="f09-stats">Σ {curCol ? label(curCol) : ''} {st.sum} · {T('min')} {st.min} · {T('max')} {st.max} · {T('avg')} {st.avg}</span> : <span>{T('non_numeric')}</span>}
         {st && st.sum != null ? <span>{T('copy_total_hint', { v: st.sum })}</span> : null}
         {cols.some(c => c.f.type === 'color' || c.f.type === 'link') ? <span data-testid="f09-cl-note">{cols.some(c => c.f.type === 'color') ? T('colour_note') : ''}{cols.some(c => c.f.type === 'color') && cols.some(c => c.f.type === 'link') ? ' · ' : ''}{cols.some(c => c.f.type === 'link') ? T('link_note') : ''}</span> : null}

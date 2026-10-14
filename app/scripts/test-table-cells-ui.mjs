@@ -62,7 +62,7 @@ await pg.fill('[data-testid="f09-pal-hex"]', '#GG12'); await pg.keyboard.press('
 ok(/Use 3 or 6 hex digits, for example #1E88E5\./.test(await T('[data-testid="f09-pal-err"]')) && await pg.getAttribute('[data-testid="f09-pal-hex"]', 'aria-invalid') === 'true', 'a bad hex shows the mock error and stays open');
 ok(await T(cell(A, 'color')) === 'none', 'the cell keeps its last valid value');
 await pg.fill('[data-testid="f09-pal-hex"]', 'abc'); await pg.keyboard.press('Enter');
-ok(await T(cell(A, 'color')) === '#AABBCC' && /1 edit/.test(await T('[data-testid="f09-pending"]')), 'a 3-digit hex is accepted and expanded: one pending edit');
+ok(await T(cell(A, 'color')) === '#AABBCC' && /Edits pending: 1/.test(await T('[data-testid="f09-pending"]')), 'a 3-digit hex is accepted and expanded: one pending edit');
 ok(/1 edited cell/.test(await T('[data-testid="f09-edited"]')), 'the status bar counts the edited cell');
 await pg.click('[data-testid="f09-swatch-' + A + '-color"]');
 await pg.click('[data-testid="f09-pal-43A047"]');
