@@ -12,7 +12,9 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { build, act, link, sd } from './spider-synth.mjs';
 
-import { openTab, activeTab } from './nav-lib.mjs';
+import { openTab as openTab0, activeTab } from './nav-lib.mjs';
+// E-05: the synthetic Spider file lists a user, so the project asks who you are once it is open; the user has no passphrase and signs in
+const openTab = async (p, n) => { const g = p.locator('[data-testid="login-submit"]'); if (await g.count()) await g.click(); return openTab0(p, n); };
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

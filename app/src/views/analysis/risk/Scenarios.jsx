@@ -9,7 +9,7 @@ import { tr } from '../../../i18n/index.js';
 // Risk · scenarios (F32). Saved runs with their revision and seed; overlaid cumulative curves and a
 // comparison table. Reopening a scenario restores its inputs and seed, so a re-run gives the same P-values.
 // No artboard yet: built from the Results panel vocabulary.
-const COLORS = ['#14332C', '#D9482B', '#C08A1E', '#2F6B4F', '#5C6B60', '#9A6E12'];
+const COLORS = ['#14332C', '#C13E24', '#C08A1E', '#2F6B4F', '#5C6B60', '#9A6E12'];
 const TB = { gridTemplateColumns: '14px minmax(0, 1fr) 56px 44px 58px repeat(3, 84px) repeat(3, 44px) 54px 54px 144px', gap: 8 };
 
 export default function Scenarios({ ctx }) {

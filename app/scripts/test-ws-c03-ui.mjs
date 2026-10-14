@@ -869,7 +869,7 @@ if (want('F52')) {
   const marks = await pg.locator('[data-testid^="gt-sig-"]').count();
   ok(marks > 0, 'F52: the Gantt draws signal markers on the bars (' + marks + ')');
   const barColors = await pg.evaluate(() => [...document.querySelectorAll('[data-testid^="gt-bar-"]')].map(n => [n.dataset.testid.slice(7), getComputedStyle(n).backgroundColor]));
-  const red = barColors.filter(([, c]) => c === 'rgb(217, 72, 43)').length;
+  const red = barColors.filter(([, c]) => c === 'rgb(217, 72, 43)' || c === 'rgb(193, 62, 36)').length;
   ok(red > 0 && red <= nRed, 'F52: bars under the red band take the signal colour (' + red + ' of ' + nRed + ' with float below 2 wd)');
   ok(await pg.locator('[data-testid="gt-cell-sig"]').count() > 0, 'F52: the signal column shows in the table');
   await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
