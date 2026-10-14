@@ -1,6 +1,7 @@
 // Small building blocks shared by the c02 windows (F03 F04 F15 F21 F61 F69): panels, dense tables, segmented controls, notes, a row menu.
 // Inline styles over the app's tokens (styles.css :root), so the windows match the app chrome without touching the shared stylesheet.
 import React from 'react';
+import { pressable } from '../logic/gridA11y.js';
 
 export const mono = { fontFamily: 'var(--font-mono)' };
 export const lbl = { fontFamily: 'var(--font-mono)', fontSize: 9.5, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--muted)' };
@@ -73,7 +74,7 @@ export function Table({ cols, rows, rowKey = (r) => r.id, selected, onSelect, on
         const k = rowKey(r), sel = selected != null && (Array.isArray(selected) ? selected.includes(k) : selected === k);
         return (
           <div key={k} data-testid={rowTestid ? rowTestid(r) : undefined} data-row={k}
-            onClick={(e) => onSelect && onSelect(k, e)} onDoubleClick={() => onOpen && onOpen(k)}
+            {...(onSelect ? pressable((e) => onSelect(k, e), onOpen && (() => onOpen(k))) : {})} onDoubleClick={() => onOpen && onOpen(k)}
             onContextMenu={(e) => { if (onMenu) { e.preventDefault(); onMenu(k, e); } }}
             style={{ display: 'grid', gridTemplateColumns: tpl, columnGap: gap, padding: '0 10px', minHeight: 26, alignItems: 'center', borderBottom: '1px solid var(--card-2)',
               background: sel ? 'var(--accent-soft)' : 'transparent', cursor: onSelect ? 'pointer' : 'default', ...(rowStyle ? rowStyle(r) : {}) }}>

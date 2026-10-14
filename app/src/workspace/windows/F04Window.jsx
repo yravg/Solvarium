@@ -3,6 +3,7 @@
 // the hammock panel (span from its links, resource-hours and cost over the span, abort without a finish condition), milestone cost,
 // scalable / key volume with a multiplier preview. Every edit is one api.commit (one undo step); the Spider source follows.
 import React, { useMemo, useState } from 'react';
+import { tr } from '../../i18n/index.js';
 import * as AT from '../logic/activityTypes.js';
 import { solve, fmtWhen } from '../logic/c02common.js';
 import * as LK from '../logic/links.js';
@@ -160,7 +161,7 @@ export default function F04Window({ api, props }) {
       ) : null}
       <Panel testid="f04-scale" title={T('scale_panel')} sub={a.scalable ? T('scalable') : T('not_scalable')}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <span style={lbl}>k</span><input style={{ ...inp, width: 60, textAlign: 'right' }} data-testid="f04-k" value={k} onChange={e => setK(e.target.value)} />
+          <span style={lbl}>k</span><input style={{ ...inp, width: 60, textAlign: 'right' }} aria-label={tr('ws.au.scale_k')} data-testid="f04-k" value={k} onChange={e => setK(e.target.value)} />
           <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{T('scale_note')}</span>
         </div>
         {sc ? (

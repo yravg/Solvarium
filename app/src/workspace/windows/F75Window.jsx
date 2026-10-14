@@ -2,6 +2,7 @@
 // shared levelling, the aggregate dashboard (failed reads keep a row, every figure cites its version and data date), the report (CSV, print page) and the portfolio
 // commands, which only report: a member project is READ here and never changed. The programme lives in ext.F75; every figure is recomputed from the members on each render.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { demoLoader, demoProgramme } from '../logic/portfolioDemo.js';
 import * as PF from '../logic/portfolio.js';
 import { entryOf } from '../logic/cmdRegistry.js';
@@ -129,7 +130,7 @@ export default function F75Window({ api, props }) {
             {tab === 'tree' ? (
               <>
                 <Sec title={t('f75_tree')} testid="f75-tree">
-                  <table className="c11-tbl" data-testid="f75-tree-table"><thead><tr><th>{t('f75_c_pbs')}</th><th>{t('f75_c_status')}</th><th>{t('f75_c_version')}</th><th>{t('f75_c_cost')}</th><th /></tr></thead>
+                  <table className="c11-tbl" data-testid="f75-tree-table"><thead><tr><th>{t('f75_c_pbs')}</th><th>{t('f75_c_status')}</th><th>{t('f75_c_version')}</th><th>{t('f75_c_cost')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                     <tbody>{PF.pbsRows(prog, facts).map(r => (
                       <tr key={r.kind + r.id} data-testid={(r.kind === 'node' ? 'f75-node-' : 'f75-pm-') + r.id} data-id={r.id} data-name={r.name} data-depth={r.depth}>
                         <td style={{ paddingLeft: 8 + r.depth * 16 }}>{r.kind === 'node' ? <b>{r.name}</b> : r.name}</td>
@@ -150,7 +151,7 @@ export default function F75Window({ api, props }) {
             {tab === 'links' ? (
               <>
                 <Sec title={t('f75_links')} testid="f75-links">
-                  <table className="c11-tbl" data-testid="f75-link-table"><thead><tr><th>{t('f75_c_from')}</th><th>{t('f75_c_type')}</th><th>{t('f75_c_to')}</th><th>{t('f75_c_lag')}</th><th>{t('f75_c_kind')}</th><th>{t('f75_c_tf')}</th><th>{t('f75_c_effect')}</th><th /></tr></thead>
+                  <table className="c11-tbl" data-testid="f75-link-table"><thead><tr><th>{t('f75_c_from')}</th><th>{t('f75_c_type')}</th><th>{t('f75_c_to')}</th><th>{t('f75_c_lag')}</th><th>{t('f75_c_kind')}</th><th>{t('f75_c_tf')}</th><th>{t('f75_c_effect')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                     <tbody>{prog.links.map((l, li) => { const d = plan && plan.ok ? plan.dates[l.to.member] : null, lr = lrows[li] || {}; return (
                       <tr key={l.id} data-testid={'f75-link-' + l.id} data-id={l.id} data-name={l.from.member + '.' + l.from.activity + ' ' + l.type + ' ' + l.to.member + '.' + l.to.activity}>
                         <td>{l.from.member}.{l.from.activity}</td><td>{l.type}</td><td>{l.to.member}.{l.to.activity}</td><td>{l.lag}</td><td><select value={l.kind || 'scheduled'} onChange={e => res(PF.setLinkKind(prog, l.id, e.target.value), t('f75_l_kind'))} data-testid={'f75-kind-' + l.id}><option value="scheduled">{t('f75_k_scheduled')}</option><option value="carried">{t('f75_k_carried')}</option></select></td><td className="c11-mono" data-testid={'f75-tf-' + l.id}>{lr.tf == null ? '-' : lr.tf}{lr.drives ? ' *' : ''}</td><td className="c11-mono">{d ? '+' + d.offset + ' d (' + d.start + ')' : '-'}</td>

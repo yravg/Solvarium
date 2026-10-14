@@ -2,6 +2,7 @@
 // resource dependencies with Disable / Enable (AIRL: as flagged FS logic links; Spider: as Spider's own f_ResourLink links), resource-constrained
 // floats, the Resource Critical Path with its unlimited-resource check, reasons for delay, assignment floats, determinism and the engine invariants.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../logic/levelResults.js';
 import { peaksOf, costsOf } from '../logic/calcCommands.js';
 import { createRunLog } from '../logic/calcReport.js';
@@ -128,7 +129,7 @@ export default function F44Window({ api }) {
         <Sec title={<>{t('ws.lev.links')} <Chip>{linkRows.length}</Chip></>} testid="f44-links" right={<>
           {fresh.length ? <Btn onClick={() => storeAll(fresh)} data-testid="f44-store" title={t(spider ? 'ws.lev.store_spider_sub' : 'ws.lev.add_logic_sub')}>{t(spider ? 'ws.lev.store_spider' : 'ws.lev.add_logic')}</Btn> : null}
           <Btn kind="link" onClick={() => csv(linkRows)}>{t('ws.lev.csv')}</Btn></>}>
-          <table className="c4-tbl"><thead><tr><th>#</th><th>{t('ws.lev.l_pred')}</th><th>{t('ws.lev.l_succ')}</th><th>{t('ws.lev.l_res')}</th><th className="n">{t('ws.lev.l_gap')}</th><th>{t('ws.lev.l_status')}</th><th>XER</th><th /></tr></thead>
+          <table className="c4-tbl"><thead><tr><th>#</th><th>{t('ws.lev.l_pred')}</th><th>{t('ws.lev.l_succ')}</th><th>{t('ws.lev.l_res')}</th><th className="n">{t('ws.lev.l_gap')}</th><th>{t('ws.lev.l_status')}</th><th>XER</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
             <tbody>{linkRows.map((l, i) => (
               <tr key={key(l) + l.status} data-testid={'f44-link-' + l.from + '-' + l.to}><td className="n">{i + 1}</td><td><b>{l.from}</b></td><td><b>{l.to}</b></td><td>{l.resource || ''}</td><td className="n">{l.gap ?? ''}</td>
                 <td><Chip kind={l.status === 'off' ? 'na' : l.status === 'stored' ? 'good' : null}>{t('ws.lev.st_' + l.status)}</Chip></td>

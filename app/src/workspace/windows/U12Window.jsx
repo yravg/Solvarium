@@ -26,7 +26,7 @@ export default function U12Window({ api, props }) {
   const tabs = [['keys', 'ws.dc.tab_keys'], ['empty', 'ws.dc.tab_empty'], ['settings', 'ws.dc.tab_settings'], ['new', 'ws.dc.tab_new'], ['start', 'ws.dc.tab_start']];
   return (
     <div className="w3" data-testid="u12">
-      <div className="w3-tabs" role="tablist">
+      <div className="w3-tabs" role="tablist" aria-label={tr('ws.a11y.sections')}>
         {tabs.map(([k, l]) => <button type="button" key={k} role="tab" className="w3-tab" aria-selected={tab === k ? 'true' : 'false'} data-testid={'u12-tab-' + k} onClick={() => setTab(k)}>{tr(l)}</button>)}
       </div>
       <div className="w3-body">

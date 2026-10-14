@@ -158,6 +158,7 @@ const S = {
   'ws.a11y.export': ['Export', 'Ekspor'],
   'ws.a11y.export_tip': ['Export menu', 'Menu ekspor'],
   'ws.a11y.more': ['More actions', 'Aksi lainnya'],
+  'ws.a11y.sections': ['Sections', 'Bagian'],
   'ws.a11y.level_menu': ['Levelling options', 'Opsi perataan'],
   'ws.a11y.collapse': ['Collapse {label}', 'Ciutkan {label}'],
   'ws.a11y.expand': ['Expand {label}', 'Bentangkan {label}'],

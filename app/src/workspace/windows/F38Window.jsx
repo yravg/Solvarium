@@ -1,6 +1,7 @@
 // F38 Documentation hub: evidence tags, the source register, the project schema with its Spider fields, requirement -> help page -> test coverage, the formulas (with a worked
 // example read from the open project) and the scope map from Spider MVP / v1 / v2 to SchedMate S1 .. S4. Reads three README files of src/io for the tag audit.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { printHtml } from '../../analysis/forensics/print.js';
 import { hubPrintHtml, TAGS, SOURCES, sourceCounts, SCHEMA, RESERVED, SCHEMA_VERSION, schemaStats, schemaCheck, REQUIREMENTS, reqState, coverage, FORMULAS, workedExample, SCOPE, PHASES, scopeCounts, EXIT,
   tagAudit, searchDocs, hubMarkdown, FORMAT_PAGES, ENGINE_PAGES, HUB } from '../logic/docsHub.js';
@@ -35,7 +36,7 @@ export default function F38Window({ api, props }) {
       <div className="c10-note" style={{ marginTop: 8 }} data-testid="f38-tag-rule">{t('ws.f38.tag_rule')}</div>
       <h5 style={{ margin: '12px 0 4px' }}>{t('ws.f38.audit')}</h5>
       <table className="c4-tbl"><tbody>{audits.map(x => (
-        <tr key={x.name} data-testid={'f38-audit-' + x.name}><td className="c4-mono">{x.name}</td><td>{['RUN', 'DOC', 'INF'].map(k => k + ' ' + x.a.counts[k]).join(' · ')}</td>
+        <tr key={x.name} data-testid={'f38-audit-' + x.name}><th scope="row" className="c4-mono">{x.name}</th><td>{['RUN', 'DOC', 'INF'].map(k => k + ' ' + x.a.counts[k]).join(' · ')}</td>
           <td>{x.a.ok ? <Chip kind="good">{t('ws.f38.all_tagged')}</Chip> : <Chip kind="warn" title={x.a.untagged.join(', ')}>{t('ws.f38.untagged', { n: x.a.untagged.length })}</Chip>}</td></tr>))}</tbody></table>
     </Sec>
   );
@@ -65,7 +66,7 @@ export default function F38Window({ api, props }) {
     const rows = REQUIREMENTS.filter(r => !missingOnly || !r.help || !r.test);
     return (
       <Sec title={t('ws.f38.coverage')} right={<label className="c4-muted"><input type="checkbox" checked={missingOnly} onChange={(e) => setMissingOnly(e.target.checked)} data-testid="f38-missing-only" /> {t('ws.f38.missing_only')}</label>} testid="f38-coverage">
-        <table className="c4-tbl"><thead><tr><th>{t('ws.f38.col_req')}</th><th>{t('ws.f38.col_title')}</th><th>{t('ws.f38.col_help')}</th><th>{t('ws.f38.col_test')}</th><th /></tr></thead>
+        <table className="c4-tbl"><thead><tr><th>{t('ws.f38.col_req')}</th><th>{t('ws.f38.col_title')}</th><th>{t('ws.f38.col_help')}</th><th>{t('ws.f38.col_test')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>{rows.map(r => <tr key={r.id} data-testid={'f38-req-' + r.id}><td className="c4-mono">{r.id}</td><td>{r.title}</td><td className="c4-mono">{r.help || <span style={{ color: '#a33' }}>{t('ws.f38.missing')}</span>}</td><td className="c4-mono">{r.test || <span className="c4-muted">{t('ws.f38.none_yet')}</span>}</td><td><Chip kind={REQ_KIND[reqState(r)]}>{t('ws.f38.st_' + reqState(r))}</Chip></td></tr>)}</tbody></table>
         <div style={{ marginTop: 8 }} data-testid="f38-cov-sum"><b>{cv.withHelp} / {cv.total}</b> · {cv.pct} % {t('ws.f38.cov_with')} <span className="c4-muted">{t('ws.f38.cov_rule', { n: cv.noHelp.length })}</span></div>
       </Sec>

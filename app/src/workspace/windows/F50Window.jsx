@@ -2,6 +2,7 @@
 // the per-project date order with a live preview, the PT-BR and English formats side by side on the Riverside demo, and the locale-independence notice
 // with the parity status. Every rule: logic/locale.js. The language itself is i18n setLocale; the date order is project.ext.F50 (undo); keys are api.prefs('F50').
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import * as E from '../../engine/engine.js';
 import { LOCALES, LOADERS, TABLES, loadTable, setLocale, useLocale } from '../../i18n/index.js';
 import * as L from '../logic/locale.js';
@@ -54,7 +55,7 @@ export default function F50Window({ api, close }) {
           <Btn data-testid="f50-keys-clear" disabled={!Object.keys(keys || {}).length} onClick={() => { setKeys({}); }} {...tp(api, 'f50.keys_clear')}>{t('ws.c12.f50_keys_clear')}</Btn>
         </>}>
           <table className="c4-tbl">
-            <thead><tr><th>{t('ws.c12.f50_col_lang')}</th><th>{t('ws.c12.f50_col_status')}</th><th>{t('ws.c12.f50_col_cov')}</th><th>{t('ws.c12.f50_col_key')}</th><th /></tr></thead>
+            <thead><tr><th>{t('ws.c12.f50_col_lang')}</th><th>{t('ws.c12.f50_col_status')}</th><th>{t('ws.c12.f50_col_cov')}</th><th>{t('ws.c12.f50_col_key')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
             <tbody>
               {LOCALES.map(l => {
                 const r = cov.find(x => x.code === l.code), err = V.errors[l.code];
@@ -97,7 +98,7 @@ export default function F50Window({ api, close }) {
           <Sec title={t('ws.c12.f50_br_title')} testid="f50-br">
             <label className="c4-row"><span className="c4-note">{t('ws.c12.f50_br_amount')}</span><Num value={amount} min={0} max={1e12} step={0.01} width={110} testid="f50-amount" onChange={setAmount} /></label>
             <table className="c4-tbl" style={{ width: 'auto', marginTop: 6 }}>
-              <thead><tr><th /><th>English</th><th>Português (BR)</th></tr></thead>
+              <thead><tr><th aria-label={tr('ws.au.col_actions')} /><th>English</th><th>Português (BR)</th></tr></thead>
               <tbody>
                 <tr><td>{t('ws.c12.f50_br_money')}</td><td className="c4-mono" data-testid="f50-en-money">{L.enMoney(amount)}</td><td className="c4-mono" data-testid="f50-br-money">{L.brMoney(amount)}</td></tr>
                 <tr><td>{t('ws.c12.f50_br_dur')}</td><td className="c4-mono" data-testid="f50-en-dur">{L.enDuration(7.5)}</td><td className="c4-mono" data-testid="f50-br-dur">{L.brDuration(7.5)}</td></tr>

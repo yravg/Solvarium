@@ -3,6 +3,7 @@
 // Logic and every number: workspace/logic/periods.js, overtime.js. What reaches an engine: zero-quantity periods become Spider calendar exceptions, seasonal
 // productivity writes stretched durations (with Undo), the overtime tiers scale assignment cost; the rest is displayed and reported (F14) and says so.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import * as RM from '../logic/resModel.js';
 import * as PR from '../logic/periods.js';
 import * as OT from '../logic/overtime.js';
@@ -92,7 +93,7 @@ function Avail({ api, p, t, res, U, day0, save, err, bump, setMsg }) {
       <div style={{ ...S.card, padding: 12 }} data-testid="f57-avail">
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><span style={S.lbl}>{t('ws.f57.avail_title')}</span><b>{res.id}</b><span style={S.sub}>{t('ws.f57.n_periods', { n: d.length })}</span></div>
         <table style={{ borderCollapse: 'collapse', fontSize: 12, marginTop: 6 }}>
-          <thead><tr>{['start', 'finish', 'qty', 'cost', 'repeat', 'qtypct', 'costpct'].map((k, i) => <th key={k} style={{ ...S.th, textAlign: i >= 2 && i !== 4 ? 'right' : 'left' }}>{t('ws.f57.th_' + k, { cur })}</th>)}<th /></tr></thead>
+          <thead><tr>{['start', 'finish', 'qty', 'cost', 'repeat', 'qtypct', 'costpct'].map((k, i) => <th key={k} style={{ ...S.th, textAlign: i >= 2 && i !== 4 ? 'right' : 'left' }}>{t('ws.f57.th_' + k, { cur })}</th>)}<th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>
             <tr style={{ color: 'var(--muted)' }} data-testid="f57-base-row"><td style={S.td} colSpan={2}>{t('ws.f57.base')}</td><td style={{ ...S.td, ...S.num }}>{n2(base.qty)}</td><td style={{ ...S.td, ...S.num }}>{n0(base.cost)}</td><td colSpan={4} /></tr>
             {d.map((x, i) => {
@@ -229,7 +230,7 @@ function Overtime({ api, p, t, save, err, bump, setMsg }) {
           <span style={S.sub}>{t('ws.f57.ot_weekly_tip')}</span>
         </div>
         <table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
-          <thead><tr>{['comp', 'window', 'days', 'pct'].map(k => <th key={k} style={{ ...S.th, textAlign: 'left' }}>{t('ws.f57.ot_th_' + k)}</th>)}<th /></tr></thead>
+          <thead><tr>{['comp', 'window', 'days', 'pct'].map(k => <th key={k} style={{ ...S.th, textAlign: 'left' }}>{t('ws.f57.ot_th_' + k)}</th>)}<th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>{d.tiers.map((x, i) => (
             <tr key={i} data-testid={'f57-tier-' + i} style={{ borderTop: '1px solid var(--track)' }}>
               <td style={S.td}><Sel value={x.comp} onChange={v => setTier(i, { comp: v })} width={130} testid={'f57-tier-comp-' + i} options={[{ value: '*', label: t('ws.f57.all_comps') }, ...comps.map(c => ({ value: c, label: c }))]} /></td>
@@ -269,7 +270,7 @@ function Overtime({ api, p, t, save, err, bump, setMsg }) {
           <span style={S.sub} data-testid="f57-card-tiers">{rule.tiers.map(x => x.from + '-' + x.to + ' +' + x.pct + ' %').join(' · ')}</span>
         </div>
         <table style={{ borderCollapse: 'collapse', fontSize: 12, marginTop: 8 }}>
-          <thead><tr>{['case', 'base', 'surcharge', 'total'].map((k, i) => <th key={k} style={{ ...S.th, textAlign: i ? 'right' : 'left' }}>{t('ws.f57.card_th_' + k)}</th>)}<th /></tr></thead>
+          <thead><tr>{['case', 'base', 'surcharge', 'total'].map((k, i) => <th key={k} style={{ ...S.th, textAlign: i ? 'right' : 'left' }}>{t('ws.f57.card_th_' + k)}</th>)}<th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>{cases.map(c => (
             <tr key={c.id} data-testid={'f57-case-' + c.id} style={{ borderTop: '1px solid var(--track)' }}>
               <td style={S.td}>{tag[c.id]}</td><td style={{ ...S.td, ...S.num }}>{fmt2(c.pay.base)}</td><td style={{ ...S.td, ...S.num }}>{fmt2(c.pay.surcharge)}</td><td style={{ ...S.td, ...S.num, fontWeight: 700 }} data-testid={'f57-case-total-' + c.id}>{cur}{fmt2(c.pay.total)}</td>
@@ -318,7 +319,7 @@ function Production({ api, p, t, res, U, day0, save, err, bump, setMsg }) {
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}><span style={S.lbl}>{t('ws.f57.events_title')}</span><b>{res.id}</b>
           <label style={{ fontSize: 12, marginLeft: 12 }}><Check checked={zero} onChange={setZero} testid="f57-zerobase" /> {t('ws.f57.zero_base')}</label></div>
         <table style={{ borderCollapse: 'collapse', fontSize: 12, marginTop: 6 }}>
-          <thead><tr>{['when', 'anchor', 'delta', 'available'].map((k, i) => <th key={k} style={{ ...S.th, textAlign: i > 1 ? 'right' : 'left' }}>{t('ws.f57.ev_th_' + k)}</th>)}<th /></tr></thead>
+          <thead><tr>{['when', 'anchor', 'delta', 'available'].map((k, i) => <th key={k} style={{ ...S.th, textAlign: i > 1 ? 'right' : 'left' }}>{t('ws.f57.ev_th_' + k)}</th>)}<th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>{d.map((e, i) => {
             const day = PR.eventDay(parsed[i], plan, day0), after = day == null ? null : (steps.filter(s => s.d <= Math.max(0, day)).pop() || steps[0]).qty;
             return (

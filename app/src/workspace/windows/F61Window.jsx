@@ -3,6 +3,7 @@
 // Carlo over the triggers, the branch list with cancelled activities, the flip-the-switch preview, and the scope decision. Every edit is one
 // api.commit; the branch decision is the one the Spider minute CPM and the import take (analysis/parity/branches.js).
 import React, { useMemo, useState } from 'react';
+import { tr } from '../../i18n/index.js';
 import * as SW from '../logic/switches.js';
 import { dphOf } from '../logic/activityTypes.js';
 import { solve, fmtWhen } from '../logic/c02common.js';
@@ -56,7 +57,7 @@ export default function F61Window({ api, props }) {
   return (
     <Root testid="f61">
       <Strip title={T('title')} sub={<>{project.spiderSource ? <Tag kind="ink">{T('src_spider')}</Tag> : <Tag>{T('src_grid')}</Tag>} <span data-testid="f61-counts" style={{ fontSize: 11.5 }}>{T('counts', { s: project.activities.length - cancelled.length, c: cancelled.length })}</span></>}>
-        <select style={{ ...inp, width: 200 }} data-testid="f61-conv-act" value={conv} onChange={e => setConv(e.target.value)}>
+        <select style={{ ...inp, width: 200 }} aria-label={tr('ws.au.conv_act')} data-testid="f61-conv-act" value={conv} onChange={e => setConv(e.target.value)}>
           <option value="">{T('pick_activity')}</option>{project.activities.filter(a => !['Switch', 'Trigger'].includes(dphOf(a))).map(a => <option key={a.id} value={a.id}>{a.id} · {a.name}</option>)}
         </select>
         <Btn testid="f61-make-switch" disabled={!conv} onClick={() => { if (commit(SW.makeSwitch(project, conv), T('label_make', { id: conv, type: 'Switch' }))) { setSel(conv); setConv(''); } }}>{T('make_switch')}</Btn>
@@ -115,7 +116,7 @@ export default function F61Window({ api, props }) {
             </div>
             <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>{ml.rule === 'threshold' ? T('rule_threshold_t', { t: ml.threshold }) : T('rule_most_t')}</div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 8 }}>
-              <span style={lbl}>{T('mc')}</span><input style={{ ...inp, width: 70, textAlign: 'right' }} value={iters} onChange={e => setIters(e.target.value)} />
+              <span style={lbl}>{T('mc')}</span><input style={{ ...inp, width: 70, textAlign: 'right' }} aria-label={T('mc')} value={iters} onChange={e => setIters(e.target.value)} />
               <Btn testid="f61-mc-run" disabled={!decisions.some(d => dphOf(d) === 'Trigger')} onClick={() => setMc(SW.triggerMonteCarlo(project, { E, iterations: Math.max(10, Math.min(20000, +iters || 1000)), seed: 7 }))}>{T('mc_run')}</Btn>
             </div>
             {mc && mc.triggers ? (

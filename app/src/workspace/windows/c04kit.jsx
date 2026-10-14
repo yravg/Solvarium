@@ -63,7 +63,7 @@ export function Radio({ value, options, onChange, testid }) {
 }
 export function Tabs({ tabs, value, onChange }) {
   return (
-    <div className="c4-tabs" role="tablist">
+    <div className="c4-tabs" role="tablist" aria-label={tr('ws.a11y.sections')}>
       {tabs.map(t => <button key={t.v} type="button" role="tab" className="c4-tab" aria-selected={t.v === value} onClick={() => onChange(t.v)} data-testid={'tab-' + t.v}>{t.label}</button>)}
     </div>
   );

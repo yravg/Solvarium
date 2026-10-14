@@ -2,6 +2,7 @@
 // jobs behind the Could stories, working on the open project: phase copy / update round trip, a typed document sheet applied to the activity table
 // with accept / reject, and a reference book applied as one audited, reversible step. A console runs the commands that have a script binding.
 import React from 'react';
+import { pressable } from '../logic/gridA11y.js';
 import { FAMILIES, commands, counts, scriptSnippet, executeCommand, CATALOGUE_SIZE } from '../logic/cmdRef.js';
 import { registry, statusCounts } from '../logic/cmdRegistry.js';
 import { groupRows, reasonCounts, filterRows, toCsv, whereWhy, runsInConsole, canInsert } from '../logic/cmdPalette.js';
@@ -106,7 +107,7 @@ function Reference({ api, t }) {
         {list.length ? (
           <div className="c7-scroll" style={{ maxHeight: 'none', flex: 1 }}><table className="c7-tbl" data-testid="f70-table"><caption className="c7-vh">{t('f70_table_cap')}</caption>
             <thead><tr><th scope="col">{t('f70_c_cmd')}</th><th scope="col">{t('f70_c_params')}</th><th scope="col">{t('f70_c_group')}</th><th scope="col">{t('f70_c_status')}</th><th scope="col">{t('f70_c_why')}</th></tr></thead>
-            <tbody>{list.map(c => <tr key={keyOf(c)} className={'click' + (cur && keyOf(c) === keyOf(cur) ? ' sel' : '')} aria-selected={!!(cur && keyOf(c) === keyOf(cur))} onClick={() => setSel(keyOf(c))} data-testid={'f70-cmd-' + c.name + (c.overload > 1 ? '-' + c.overload : '')}>
+            <tbody>{list.map(c => <tr key={keyOf(c)} className={'click' + (cur && keyOf(c) === keyOf(cur) ? ' sel' : '')} aria-selected={!!(cur && keyOf(c) === keyOf(cur))} {...pressable(() => setSel(keyOf(c)))} data-testid={'f70-cmd-' + c.name + (c.overload > 1 ? '-' + c.overload : '')}>
               <td className="c7-mono">{c.name}</td><td className="c7-mono c7-note" title={c.signature}>{c.signature || '—'}</td><td>{gname(c.group, c.groupLabel)}</td><td>{chip(c.status)}</td><td className="c7-note" title={whereWhy(c)}>{whereWhy(c)}</td></tr>)}</tbody></table></div>
         ) : (
           <div className="c7-sec" data-testid="f70-empty">{t('f70_nomatch', { q: q || '…', n: all.length })} <Btn onClick={clear} data-testid="f70-clear">{t('f70_clear')}</Btn></div>

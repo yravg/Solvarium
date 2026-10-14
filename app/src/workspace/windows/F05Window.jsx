@@ -2,6 +2,7 @@
 // Save without costs, Backups and crash recovery. Rules and store calls: workspace/logic/versions.js; autosave, backups on save and the
 // journal are written by state/history.js. Every change of the stored versions goes through the Projects store (never overwrites).
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import * as V from '../logic/versions.js';
 import * as S from '../logic/schedulePage.js';
 import { fmtDate, nextPeriod, latestCutoff, reviveProject } from '../../projects/store.js';
@@ -348,8 +349,8 @@ export default function F05Window({ api, props }) {
             {stTab === 'books' || stTab === 'reports' ? (
               <div className="c8-scroll" style={{ flex: 1, minHeight: 140 }}>
                 <table className="c4-tbl" data-testid={'f05-' + stTab}>
-                  <thead>{stTab === 'books' ? <tr><th>{t('ws.ver.code')}</th><th>{t('ws.ver.name')}</th><th>{t('ws.ver.version')}</th><th className="n">{t('ws.ver.rules')}</th><th>{t('ws.ver.in_project')}</th><th /></tr>
-                    : <tr><th>{t('ws.ver.name')}</th><th>{t('ws.ver.kind')}</th><th>{t('ws.ver.scope')}</th><th>{t('ws.ver.saved')}</th><th>{t('ws.ver.in_project')}</th><th /></tr>}</thead>
+                  <thead>{stTab === 'books' ? <tr><th>{t('ws.ver.code')}</th><th>{t('ws.ver.name')}</th><th>{t('ws.ver.version')}</th><th className="n">{t('ws.ver.rules')}</th><th>{t('ws.ver.in_project')}</th><th aria-label={tr('ws.au.col_actions')} /></tr>
+                    : <tr><th>{t('ws.ver.name')}</th><th>{t('ws.ver.kind')}</th><th>{t('ws.ver.scope')}</th><th>{t('ws.ver.saved')}</th><th>{t('ws.ver.in_project')}</th><th aria-label={tr('ws.au.col_actions')} /></tr>}</thead>
                   <tbody>
                     {!extIt ? <tr><td colSpan={6} className="c4-muted">{t('ws.ver.loading')}</td></tr> : null}
                     {extIt && stTab === 'books' ? extIt.books.filter(b => !q || (b.code + ' ' + b.name).toLowerCase().includes(q.toLowerCase())).map(b => (
@@ -365,7 +366,7 @@ export default function F05Window({ api, props }) {
             ) : null}
             <div className="c8-scroll" style={{ flex: 1, minHeight: 140, display: stTab === 'books' || stTab === 'reports' ? 'none' : undefined }}>
               <table className="c4-tbl" data-testid="f05-list">
-                <thead><tr><th>{t('ws.ver.code')}</th><th>{t('ws.ver.name')}</th><th>{t('ws.ver.version')}</th><th>{t('ws.ver.date')}</th><th className="n">{t('ws.ver.acts')}</th><th /></tr></thead>
+                <thead><tr><th>{t('ws.ver.code')}</th><th>{t('ws.ver.name')}</th><th>{t('ws.ver.version')}</th><th>{t('ws.ver.date')}</th><th className="n">{t('ws.ver.acts')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                 <tbody>
                   {shownRows.flatMap(p => p.cutoffs.slice().sort((a, b) => b.ver - a.ver).map(c => (
                     <tr key={c.id} data-testid={'f05-item-' + p.code + '-' + c.ver}>
@@ -416,7 +417,7 @@ export default function F05Window({ api, props }) {
               <select id="f05-bakstore" value={bkTab} onChange={e => setBkSel(e.target.value)} data-testid="f05-bakstore"><option value="my">{t('ws.ver.stab_my')}</option><option value="demo">{t('ws.ver.stab_demo')}</option>{stOpts()}</select></div>
             <div className="c8-scroll" style={{ flex: 1, minHeight: 120 }}>
               <table className="c4-tbl" data-testid="f05-backups">
-                <thead><tr><th>{t('ws.ver.time')}</th><th>{t('ws.ver.version')}</th><th>{t('ws.ver.trigger')}</th><th className="n">{t('ws.ver.acts')}</th><th className="n">{t('ws.ver.size')}</th><th /></tr></thead>
+                <thead><tr><th>{t('ws.ver.time')}</th><th>{t('ws.ver.version')}</th><th>{t('ws.ver.trigger')}</th><th className="n">{t('ws.ver.acts')}</th><th className="n">{t('ws.ver.size')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                 <tbody>
                   {backups.map(b => (
                     <tr key={b.key || b.id} data-testid={'f05-bak-' + (b.key || b.id)}><td className="c4-mono">{stamp(b.at)}</td><td>{b.label} <span className="c4-key">{V.versionFileName(b.code, b.ver)}</span></td><td data-testid={'f05-trig-' + (b.key || b.id)}>{t('ws.ver.trig_' + (b.trigger || 'save').replace(/-/g, '_'))}</td><td className="n">{b.activities}</td><td className="n">{Math.round(b.bytes / 1024)} kB</td>

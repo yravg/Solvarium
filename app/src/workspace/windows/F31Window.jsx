@@ -2,6 +2,7 @@
 // selects a row and "Revert here" restores the state before it; Redo walks forward. The logbook shows who / when / object / field / before / after
 // from the append-only audit trail (last N rows, N in this window), with a read-only link to the whole log. State: state/history.js.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { useWatch, useAppRev, Btn, Chip, Sec, Tabs, hhmm, stamp } from './c08kit.jsx';
 import AuditLogView from '../../views/AuditLogView.jsx';
 import { restoreRows, normDepth } from '../logic/undoHistory.js';
@@ -63,7 +64,7 @@ export default function F31Window({ api }) {
             ) : null}
             {checkRows.length ? (
               <table className="c4-tbl" data-testid="f31-check" style={{ marginBottom: 6 }}>
-                <thead><tr><th>{t('ws.undo.check')}</th><th>{t('ws.undo.check_then')}</th><th>{t('ws.undo.check_now')}</th><th /></tr></thead>
+                <thead><tr><th>{t('ws.undo.check')}</th><th>{t('ws.undo.check_then')}</th><th>{t('ws.undo.check_now')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                 <tbody>{checkRows.map(r => <tr key={r.key} data-testid={'f31-check-' + r.key}><td>{t('ws.undo.check_' + r.key)}</td><td className="c4-mono">{r.then}</td><td className="c4-mono">{r.now}</td><td>{r.same ? <Chip kind="good">{t('ws.undo.check_same')}</Chip> : <Chip kind="na">{t('ws.undo.check_diff')}</Chip>}</td></tr>)}</tbody>
               </table>
             ) : null}

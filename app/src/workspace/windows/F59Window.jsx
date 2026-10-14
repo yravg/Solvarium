@@ -4,6 +4,7 @@
 // [Deficit] column; material rows under the activities (Ctrl+M); material totals beside resource totals. Logic: logic/materials.js.
 // Data: project.ext.F59 (saved with every version). The balance, Material Gantt and constrained scheduling are on F68.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import * as M from '../logic/materials.js';
 import { dayToIso, fmtDate, phaseOf, actDays } from '../logic/ctx.js';
 import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Num, Txt, Sel, DateCell, Err, money, download, csvOf } from './c06kit.jsx';
@@ -81,7 +82,7 @@ export default function F59Window({ api }) {
         <Btn kind="accent" onClick={() => edit(m => M.addMaterial(m, { name: t('ws.mat.new_material') }), t('ws.mat.add'))} testid="f59-add">+ {t('ws.mat.material')}</Btn></>}>
       <div className="c6-scroll"><table className="c6-tbl fixed" style={{ minWidth: 1040 }} data-testid="f59-table">
         <colgroup>{V('code', <col style={{ width: 56 }} />)}{V('name', <col />)}{V('unit', <col style={{ width: 52 }} />)}{V('type', <col style={{ width: 118 }} />)}{V('opening', <col style={{ width: 74 }} />)}{V('consumption', <col style={{ width: 84 }} />)}{V('supply', <col style={{ width: 84 }} />)}{V('net', <col style={{ width: 84 }} />)}{V('price', <col style={{ width: 74 }} />)}{V('cost_plan', <col style={{ width: 94 }} />)}{V('periods', <col style={{ width: 56 }} />)}{V('deficit', <col style={{ width: 118 }} />)}<col style={{ width: 26 }} /></colgroup>
-        <thead><tr>{V('code', <th>{t('ws.mat.code')}</th>)}{V('name', <th>{t('ws.mat.name')}</th>)}{V('unit', <th>{t('ws.mat.unit')}</th>)}{V('type', <th>{t('ws.mat.type')}</th>)}{V('opening', <th className="n">{t('ws.mat.opening')}</th>)}{V('consumption', <th className="n">{t('ws.mat.consumption')}</th>)}{V('supply', <th className="n">{t('ws.mat.supply')}</th>)}{V('net', <th className="n">{t('ws.mat.net')}</th>)}{V('price', <th className="n">{t('ws.mat.price')}</th>)}{V('cost_plan', <th className="n">{t('ws.mat.cost_plan')} {cur}</th>)}{V('periods', <th className="n">{t('ws.mat.periods')}</th>)}{V('deficit', <th className="n">{t('ws.mat.deficit')}</th>)}<th /></tr></thead>
+        <thead><tr>{V('code', <th>{t('ws.mat.code')}</th>)}{V('name', <th>{t('ws.mat.name')}</th>)}{V('unit', <th>{t('ws.mat.unit')}</th>)}{V('type', <th>{t('ws.mat.type')}</th>)}{V('opening', <th className="n">{t('ws.mat.opening')}</th>)}{V('consumption', <th className="n">{t('ws.mat.consumption')}</th>)}{V('supply', <th className="n">{t('ws.mat.supply')}</th>)}{V('net', <th className="n">{t('ws.mat.net')}</th>)}{V('price', <th className="n">{t('ws.mat.price')}</th>)}{V('cost_plan', <th className="n">{t('ws.mat.cost_plan')} {cur}</th>)}{V('periods', <th className="n">{t('ws.mat.periods')}</th>)}{V('deficit', <th className="n">{t('ws.mat.deficit')}</th>)}<th aria-label={tr('ws.au.col_actions')} /></tr></thead>
         <tbody>
           {rows.map(r => (
             <tr key={r.id} data-testid={'f59-row-' + r.mat.code} className={r.deficit > 0 ? 'sel' : ''}>
@@ -136,7 +137,7 @@ export default function F59Window({ api }) {
         <Sec title={t('ws.mat.price_periods')} sub={t('ws.mat.price_periods_sub')} testid="f59-prices">
           {mat ? <>
             <div className="c6-row" style={{ marginBottom: 8 }}><Sel value={mid} options={mats.materials.map(x => ({ v: x.id, label: x.code + ' ' + x.name }))} onChange={setSelMat} testid="f59-price-mat" width={240} /></div>
-            <table className="c6-tbl"><thead><tr><th>{t('ws.cost.start')}</th><th className="n">{t('ws.mat.price')}</th><th /></tr></thead><tbody>
+            <table className="c6-tbl"><thead><tr><th>{t('ws.cost.start')}</th><th className="n">{t('ws.mat.price')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead><tbody>
               <tr><td className="c6-mono">{t('ws.cost.base')}</td><td className="n">{mat.price}</td><td /></tr>
               {ps.map((p, i) => <tr key={i} data-testid={'f59-price-row-' + i}><td><DateCell value={p.date} onCommit={d => edit(m => M.setPrices(m, mid, ps.map((x, j) => (j === i ? { ...x, date: d } : x))), t('ws.mat.edit'))} /></td><td className="n"><Num value={p.price} dec={4} onCommit={v => edit(m => M.setPrices(m, mid, ps.map((x, j) => (j === i ? { ...x, price: v == null ? 0 : v } : x))), t('ws.mat.edit'))} /></td><td><Del title={t('ws.cost.remove')} onClick={() => edit(m => M.setPrices(m, mid, ps.filter((_, j) => j !== i)), t('ws.mat.edit'))} /></td></tr>)}
             </tbody></table>
@@ -149,7 +150,7 @@ export default function F59Window({ api }) {
           </> : <div className="c6-note">{t('ws.mat.none')}</div>}
         </Sec>
         <Sec title={t('ws.mat.deliveries')} sub={t('ws.mat.deliveries_sub')} testid="f59-deliveries">
-          <table className="c6-tbl"><thead><tr><th>{t('ws.mat.material')}</th><th>{t('ws.mat.date')}</th><th className="n">{t('ws.mat.qty')}</th><th>{t('ws.mat.ref')}</th><th /></tr></thead><tbody>
+          <table className="c6-tbl"><thead><tr><th>{t('ws.mat.material')}</th><th>{t('ws.mat.date')}</th><th className="n">{t('ws.mat.qty')}</th><th>{t('ws.mat.ref')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead><tbody>
             {mats.deliveries.map(d => { const x = mats.materials.find(y => y.id === d.mat); return (
               <tr key={d.id} data-testid={'f59-delivery-' + d.id}><td className="c6-mono">{x ? x.code : d.mat}</td><td><DateCell value={d.date} onCommit={v => edit(m => M.updateDelivery(m, d.id, { date: v }), t('ws.mat.edit'))} /></td>
                 <td className="n"><Num value={d.qty} dec={3} onCommit={v => edit(m => M.updateDelivery(m, d.id, { qty: v }), t('ws.mat.edit'))} /></td><td><Txt mono value={d.ref} onCommit={v => edit(m => M.updateDelivery(m, d.id, { ref: v }), t('ws.mat.edit'))} /></td>
@@ -199,7 +200,7 @@ export default function F59Window({ api }) {
           </div>
           <div className="c6-note" style={{ marginBottom: 6 }}>{t('ws.mat.entry_help')}</div>
           <Err text={msg} testid="f59-msg" />
-          <div className="c6-scroll" style={{ maxHeight: 280 }}><table className="c6-tbl" data-testid="f59-entry-table"><thead><tr><th>{t('ws.mat.material')}</th><th>{t('ws.mat.on')}</th><th>{t('ws.mat.mode')}</th><th className="n">{t('ws.mat.parameters')}</th><th className="n">{t('ws.mat.result')}</th><th /></tr></thead><tbody>
+          <div className="c6-scroll" style={{ maxHeight: 280 }}><table className="c6-tbl" data-testid="f59-entry-table"><thead><tr><th>{t('ws.mat.material')}</th><th>{t('ws.mat.on')}</th><th>{t('ws.mat.mode')}</th><th className="n">{t('ws.mat.parameters')}</th><th className="n">{t('ws.mat.result')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead><tbody>
             {mats.entries.map(e => {
               const m1 = mats.materials.find(x => x.id === e.mat), st = mats.sets.find(x => x.id === e.mat);
               const q = M.entryEvents(mats, ctx, e).reduce((s, v) => s + v.qty, 0) / Math.max(1, st ? st.members.length : 1);
