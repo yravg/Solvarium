@@ -36,6 +36,8 @@ await page('data'); await pg.fill(q('f01-volume'), '5000'); await page('resource
 ok(!(await pg.isDisabled(q('f01-calc-productivity'))), 'with a volume it is on');
 await pg.click(q('f01-calc-workload')); await pg.waitForTimeout(200);
 ok(await pg.isVisible(q('f01-calc-msg')), 'Calculate workload answers on the picked row');
+ok(/^\d+ assignments?$/.test(await T(q('f01-res-count'))) && await pg.isVisible(q('f01-asg-team-' + rows[0])) && await pg.isDisabled(q('f01-asg-kind-' + rows[0])), 'the heading counts assignments; Team and Assigned as columns show');
+ok(await app(async () => { document.querySelector('[data-testid="f01-calc-workload"]').click(); await Promise.resolve(); await Promise.resolve(); return !!document.querySelector('[data-testid="f01-calc-loading"]'); }), 'Calculating shows the loading box before the answer lands'); await pg.waitForSelector(q('f01-calc-msg'));
 ok(await pg.isVisible(q('f01-var-off')), 'the engine support off chip sits in the toolbar');
 await pg.check(q('f01-asg-variable-' + rows[0]));
 ok(await pg.isVisible(q('f01-asg-varoff-' + rows[0])), 'a Variable row carries its own engine support off chip');
@@ -45,6 +47,7 @@ ok(!(await pg.$(q('f01-asgrow-' + rows[0]))), 'Remove takes the picked assignmen
 console.log('production and materials');
 await page('production');
 ok(/Derived \(read-only\)/i.test(await T('.c01')), 'the derived table is labelled read-only');
+ok(await pg.$$eval('[data-testid^="f01-prod-row-"]', e => e.length) > 0 && await pg.isVisible(q('f01-ev-ref')), 'derived workload rows and the RES-007 reference show');
 await page('materials');
 ok(await pg.isVisible(q('f01-mat-none')) && await pg.isVisible(q('f01-mat-open')), 'no project materials: the empty state with Add material');
 
