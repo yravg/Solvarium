@@ -24,7 +24,7 @@ export function spiderTrendPanel(project, method, day0) {
   return series.length ? { series, fit: true } : { note: want === 'monte carlo' ? 'no monte carlo' : 'no scenarios' };
 }
 
-/** S, F: day of the start and finish of each activity as drawn (dd.S / dd.F) -> { series: [ACWP, BCWP, BCWS] } | { note } */
+/** S, F: day of the start and finish of each activity as drawn (dd.S / dd.F) -> { series: [ACWP, BCWP, BCWS], rows } | { note } */
 export function spiderEvaPanel(project, S, F, day0) {
   const A = readAssignments(project), bac = new Map(), acts = new Map(((project.spiderSource || {}).activities || []).map(a => [String(a.Code), a]));
   for (const a of project.activities) { const e = asgExpenses(asgTree(project, a.id, A)); if (e > 0 && S[a.id] !== undefined) bac.set(a.id, e); }
@@ -34,17 +34,17 @@ export function spiderEvaPanel(project, S, F, day0) {
   const add = (arr, s, f, v) => { for (let t = 0; t <= end; t++) arr[t] += v * (f <= s ? (t >= s ? 1 : 0) : Math.min(1, Math.max(0, (t - s) / (f - s)))); };
   const zero = () => new Array(end + 1).fill(0), pv = zero(), ac = zero(), ev = zero();
   for (const [id, b] of bac) add(pv, S[id], F[id], b);
-  let last = 0;
+  let last = 0, rows = 0;
   for (const r of rowsOf(project, 'performance')) {
     if (!r.OperCode || r.ResCode || String(r.Type) !== String(r.OperCode)) continue; // the activity rows; the resource rows split the same cost
     const s = days(r.Start, day0), f = days(r.Fin, day0), cost = parseFloat(r.CostFact), vol = parseFloat(r.Vol), a = acts.get(String(r.OperCode)), b = bac.get(String(r.OperCode));
     if (s == null || f == null || f > end) continue;
     const tot = a ? parseFloat(a.VolPlan) || parseFloat(a.VolFact) : NaN;
-    if (Number.isFinite(cost)) { add(ac, s, f, cost); last = Math.max(last, Math.ceil(f)); }
+    if (Number.isFinite(cost)) { add(ac, s, f, cost); last = Math.max(last, Math.ceil(f)); rows++; }
     if (Number.isFinite(vol) && tot > 0 && b) add(ev, s, f, b * vol / tot);
   }
   const line = (name, color, arr, to) => ({ name, color, pts: arr.slice(0, to + 1).map((v, t) => ({ t, v })) });
   const series = last > 0 ? [line('Expenses [ACWP]', BLUE, ac, last), line('Expenses [BCWP]', RED, ev, last)] : [];
   series.push(line('Expenses [BCWS]', GREEN, pv, end));
-  return { series };
+  return { series, rows }; // rows = the performance rows with a CostFact (the "rows read" chip of the ACWP pane)
 }
