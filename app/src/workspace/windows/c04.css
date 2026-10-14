@@ -141,3 +141,6 @@
 .c4-tag { display: inline-block; padding: 0 5px; border: 1px solid #E6CF9F; border-radius: 3px; background: #FBF3DE; color: #8C5E12; font-size: 9.5px; font-weight: 700; letter-spacing: .04em; vertical-align: 1px; }
 .c4-tag.good { border-color: #9FCDBF; background: #E3F1EC; color: #0A6F66; }
 .c4-rsub { display: block; font-style: italic; }
+.c4-infobox { display: flex; gap: 8px; align-items: flex-start; border: 1px dashed var(--line, #CFC7AE); border-radius: 6px; padding: 8px 10px; background: var(--card2, #F3EEDF); margin: 6px 0; }
+.c4-infobox a { color: var(--accent, #0F6E66); text-decoration: underline; cursor: pointer; }
+.c4-info-i { flex: none; width: 15px; height: 15px; border: 1.5px solid currentColor; border-radius: 50%; font: italic 700 10px/12px serif; text-align: center; color: var(--muted, #8A8264); }

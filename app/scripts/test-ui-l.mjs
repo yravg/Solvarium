@@ -26,7 +26,8 @@ import { readMember, setPriority } from '../src/workspace/logic/portfolio.js';
 import { portfolioPage, inPortfolio, toggleOpen } from '../src/workspace/logic/portfolioPage.js';
 import { spiderF19Options } from '../src/analysis/parity/api.js';
 import { dayAdjust, adjustEligible, adjustEngineOf } from '../src/workspace/logic/dayAdjust.js';
-import { build as sbuild, act as sact } from './spider-synth.mjs';
+import { build as sbuild, act as sact, link as slink } from './spider-synth.mjs';
+import { spiderAdjustInfo } from '../src/workspace/logic/adjustFloor.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -356,6 +357,17 @@ await t('L-04 day-grid Adjust durations: stretch between the start bound and the
   eq(dayAdjust(proj({ adjustDurations: true })).rows, [], 'no eligible activity: empty table, durations as stored');
   const sp = (f19) => spiderF19Options({ ext: { F19: f19 }, spiderSource: { project: {} } });
   eq([sp({ adjustDurations: true }).adjust, sp({ adjustDurations: true, adjustEngine: 'airl' }).adjust], [true, undefined], 'Spider engine: the Spider minute CPM adjusts; engine airl: it leaves the Spider view alone');
+  // L-04 round 1: what the Spider engine adjusted, and the workload floor that held it (board state 'Adjust below workload')
+  const spAdj = (xH, qH, workload = true) => SPI.spiderToProject(sbuild({ acts: [sact('P', 16), sact('Q', qH), sact('X', xH, { f_Adjusted: 'Yes' })], links: [slink('P', 'X', 'FS'), slink('Q', 'X', 'FF')],
+    over: { assigns: workload ? [{ OperCode: 'X', ResCode: 'R2', Number: '1', Load: '100', LoadMin: '100', WorkLoadPlan: '8', DurPlan: String(xH) }] : [] } })).project;
+  const info = (p, rec) => { const r = spiderAdjustInfo(p, rec); return r && { eligible: r.eligible, rows: r.rows.map(x => [x.id, x.storedH, x.adjustedH, x.floorH, x.hit]) }; };
+  eq(spiderAdjustInfo(spAdj(20, 16), { adjustDurations: false }), null, 'Adjust off: nothing to say');
+  eq(spiderAdjustInfo(spAdj(20, 16), { adjustDurations: true, cancelAdjust: true }), null, 'Cancel wins: nothing to say');
+  eq(info(spAdj(20, 16), { adjustDurations: true }), { eligible: 1, rows: [['X', 20, 8, 8, true]] }, 'window 0, workload floor 8 h: adjusted 8 h, the floor held it (error state)');
+  eq(info(spAdj(8, 40), { adjustDurations: true }), { eligible: 1, rows: [['X', 8, 24, 8, false]] }, 'window 24 h above the floor: stretched, no floor message');
+  eq(info(spAdj(20, 16, false), { adjustDurations: true }), { eligible: 1, rows: [['X', 20, 20, 0, false]] }, 'no workload: no floor, kept at the stored duration');
+  eq(spiderAdjustInfo(proj({ adjustDurations: true }), { adjustDurations: true }), null, 'a day-grid project has no Spider answer');
+  i18n(['adj_need_lead', 'adj_need_line', 'adj_profile', 'adj_floor', 'adj_floor_dg', 'adj_none_marked'].map(k => 'ws.opts.' + k), 'L-04 round 1');
   i18n(['adj_ro', 'adj_over', 'adj_over_note', 'adj_spider', 'adj_airl', 'adj_need_chip', 'adj_need_spider', 'adj_spider_note', 'adj_shrink', 'adj_shrink_sub', 'adj_none', 'adj_col_in', 'adj_col_act', 'adj_col_stored', 'adj_col_adj', 'adj_col_win', 'adj_kept', 'adj_conv'].map(k => 'ws.opts.' + k), 'L-04');
 });
 

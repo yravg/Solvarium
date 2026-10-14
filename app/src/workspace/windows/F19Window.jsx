@@ -219,7 +219,7 @@ export default function F19Window({ api, props, close }) {
               {restoreUnknown(api.ext('F19')) ? <div className="c4-note c4-warn" role="status" data-testid="f19-restore-unknown">{t('ws.opts.restore_unknown', { v: restoreUnknown(api.ext('F19')) })}</div> : null}
             </Sec>
             <Sec title={t('ws.opts.durations')}>
-              <F19Adjust api={api} d={d} set={set} hasSpider={!!(app.project && app.project.spiderSource)} />
+              <F19Adjust api={api} d={d} set={set} hasSpider={!!(app.project && app.project.spiderSource)} onProfile={() => setPage('profile')} />
             </Sec>
           </fieldset>
           <details className="c4-other" data-testid="f19-other">
