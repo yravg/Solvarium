@@ -2,6 +2,7 @@
 // for a project that has no carried table set to follow (EXP-001, W-33). The inverse of io/spiderModel.js: only INPUT columns are written; Plan, Total and the
 // calculated dates of a structure are Spider's own calculation. Pure: no DOM, no React. Docs: docs/prds/spider-import-map.md.
 import { spiderOrder } from './spiderColumns.js';
+import { normalizeFunding, baseCodeOf, exportMultipliers, exportOptsOf } from './finance.js';
 
 const s = (v) => (v == null ? '' : String(v));
 const yn = (b) => (b ? 'Yes' : 'No');
@@ -40,7 +41,16 @@ export function modelTables(project) {
       code.set(c.id, c.code);
       if (c.basis && c.basis !== 'fixed' && !String(c.id).startsWith('sp_')) warnings.push(`Cost component ${c.code}: Spider's cost table holds a unit cost only, the ${c.basis} basis is not written.`);
     }
-    put('cost', comps.map((c) => ({ Code: c.code, Name: c.name, Cost: c.unitCost, ByFormula: yn(c.spiderByFormula), Discount: nz(c.npvRate), f_Capital: c.capital ? 'Yes' : '', f_CalcOvertime: yn(c.calcOvertime !== false), f_UseInSched: yn(c.sched), f_UseInRisk: yn(c.risk) })));
+    // F-01 toggle (F64 exportOpts.apply, default off): Cost = the multiplier at the report date; a currency without a rate keeps the stored cost and is listed, or stops the write (onError 'block')
+    const fund = normalizeFunding(ext.F64), eo = exportOptsOf(fund), mult = new Map();
+    if (eo.apply) {
+      const at = fund.reportDate || project.startDate, rows = exportMultipliers(F32, baseCodeOf(fund, project.currency), fund.currencies, at).filter((r) => code.has(r.comp));
+      const bad = rows.filter((r) => r.error);
+      if (bad.length && eo.onError === 'block') throw new Error('Cost multipliers cannot be applied: ' + bad.map((r) => r.code + ' (' + r.error + ')').join(', ') + '. Add the rate in Currencies, or choose "Write and list the errors".');
+      for (const r of rows) if (!r.error) mult.set(r.comp, r.multiplier);
+      warnings.push('Cost multipliers applied at ' + at + ' (Currencies, export option).', ...bad.map((r) => 'Cost component ' + r.code + ' keeps its stored cost: ' + r.error + '.'));
+    }
+    put('cost', comps.map((c) => ({ Code: c.code, Name: c.name, Cost: mult.has(c.id) ? mult.get(c.id) : c.unitCost, ByFormula: yn(c.spiderByFormula), Discount: nz(c.npvRate), f_Capital: c.capital ? 'Yes' : '', f_CalcOvertime: yn(c.calcOvertime !== false), f_UseInSched: yn(c.sched), f_UseInRisk: yn(c.risk) })));
     const entry = (e, extra) => ({ ...extra, CostCode: code.get(e.comp), Hour: e.hour == null ? '' : s(e.hour), Fix: nz(e.fix) });
     const ok = (e) => code.has(e.comp) && (nz(e.fix) !== '' || e.hour != null);
     const opers = F32.entries.filter((e) => e.kind === 'activity' && ok(e)).map((e) => entry(e, { OperCode: e.obj }));

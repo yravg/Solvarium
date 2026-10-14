@@ -83,7 +83,8 @@ export default function F09Window({ api, props }) {
     return c;
   }, [project, cpm, day0, riskRes, dragTick]);
   useEffect(() => { if (!ctx.dragPending) return; const h = setTimeout(() => setDragTick(t => t + 1), 0); return () => clearTimeout(h); }, [ctx, dragTick]);
-  const fields = useMemo(() => (project ? catalog(view, project, ctx) : []), [view, project, ctx]);
+  const invest = view === 'activities' && !!tbl.invest; // T-03
+  const fields = useMemo(() => (project ? catalog(view, project, invest ? { ...ctx, invest } : ctx) : []), [view, project, ctx, invest]);
   const cols0 = tbl.cols.map(c => { const m = parseCol(c.id), f = fields.find(x => x.key === m.key); return f ? { ...m, id: c.id, f, w: c.w || f.w, title: c.title || '' } : null; }).filter(Boolean);
   const cols = !cols0.length && fields.length ? dflt.cols.map(c => { const m = parseCol(c.id), f = fields.find(x => x.key === m.key); return f ? { ...m, id: c.id, f, w: f.w, title: '' } : null; }).filter(Boolean) : cols0;
   const filterIds = view === 'activities' && filter && filter.ids ? new Set(filter.ids) : view === 'links' && filter && filter.links ? new Set(filter.links) : null;
@@ -459,7 +460,7 @@ export default function F09Window({ api, props }) {
         <button type="button" className="btn sm primary" data-testid="f09-add-set" disabled={ro} onClick={() => { const r = addSetRow(project); if (r.error) setMsg(r.error); else put(r.project, 1, T('set_added', { code: r.id })); }}>{T('add_set')}</button>
       </div> : null}
       {pop ? <ContentsPop T={T} pop={pop} setPop={setPop} materials={project.ext.F59.materials} onDone={() => { const r = setSetContents(project, pop.id, pop.items); if (r.error) setPop({ ...pop, err: r.error }); else { put(r.project, 1, T('contents_set', { code: pop.code })); setPop(null); } }} /> : null}
-      {chooser ? <Chooser T={T} fields={fields} tbl={tbl} setTbl={setTbl} groupCount={groupCount} modAv={modAv} hasRun={!!riskRes} riskVals={riskModifierValues(riskRes)} onClose={() => setChooser(false)} project={project} /> : null}
+      {chooser ? <Chooser T={T} view={view} fields={fields} tbl={tbl} setTbl={setTbl} groupCount={groupCount} modAv={modAv} hasRun={!!riskRes} riskVals={riskModifierValues(riskRes)} onClose={() => setChooser(false)} project={project} /> : null}
     </div>
   );
 }
@@ -512,7 +513,7 @@ function ContentsPop({ T, pop, setPop, materials, onDone }) {
 // The Select fields dialog: groups (with counts; empty ones dimmed with the reason), the fields of the group (show / hide), the shown columns in
 // order (up / down, width) and the modifier picker of the focused column (expenditure, comparison, risk; unavailable ones disabled with the reason).
 const NEW_GROUPS = ['reserves', 'mc', 'investment']; // T-03: the groups the mock marks NEW
-function Chooser({ T, fields, tbl, setTbl, groupCount, modAv, hasRun, riskVals, onClose }) {
+function Chooser({ T, view, fields, tbl, setTbl, groupCount, modAv, hasRun, riskVals, onClose }) {
   const [group, setGroup] = useState('primary');
   const [q, setQ] = useState('');
   const [focus, setFocus] = useState(tbl.cols.length ? 0 : -1);
@@ -533,6 +534,8 @@ function Chooser({ T, fields, tbl, setTbl, groupCount, modAv, hasRun, riskVals, 
             <input className="c01-in" placeholder={T('search_fields')} value={q} onChange={e => setQ(e.target.value)} style={{ marginBottom: 8 }} data-testid="f09-chooser-q" />
             {GROUPS.map(g => <button key={g} type="button" className={g === group && !q ? 'on' : ''} data-testid={'f09-group-btn-' + g} disabled={!groupCount[g]} title={!groupCount[g] ? groupReason[g] || T('g_none') : ''} onClick={() => { setGroup(g); setQ(''); }} style={!groupCount[g] ? { opacity: .5 } : null}><span>{T('g_' + g)}</span>{NEW_GROUPS.includes(g) && groupCount[g] ? <span className="c01-chip ok" data-testid={'f09-group-new-' + g}>{T('new_chip')}</span> : g === 'risk' && !hasRun ? <span className="c01-chip" style={{ borderStyle: 'dashed' }} data-testid="f09-group-needs-run">{T('needs_mc_run')}</span> : <span>{groupCount[g]}</span>}</button>)}
             <label className="c01-check" style={{ marginTop: 10 }}><input type="checkbox" data-testid="f09-altnames" checked={!!tbl.altNames} onChange={e => setTbl({ altNames: e.target.checked })} />{T('alt_names')}</label>
+            {view === 'activities' ? <div role="group" aria-label={T('invest_label')} style={{ marginTop: 10 }}><label className="c01-check"><input type="checkbox" data-testid="f09-invest" checked={!!tbl.invest} onChange={e => setTbl({ invest: e.target.checked })} />{T('invest_label')}</label>
+              <div className="c01-muted" style={{ marginTop: 2 }}>{T('invest_help')}</div></div> : null}
           </div>
           <div>
             <table className="c01-tbl"><thead><tr><th /><th>{T('code')}</th><th>{T('name')}</th><th>{T('group')}</th></tr></thead>

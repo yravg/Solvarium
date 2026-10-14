@@ -67,5 +67,5 @@ export function activityLevel(prog, projects) {
   let over = 0;
   const overBy = {}; // real pool -> days over its capacity on the merged plan (the F75 pool table shows these, not the whole-member profiles)
   for (const r of merged.resources) { if (r.phantom) continue; const u = res.usage[r.id] || []; overBy[r.id] = 0; for (let t = 0; t < u.length; t++) if (u[t] > r.cap + 1e-9) { over++; overBy[r.id]++; } }
-  return { ok: true, dates, placements, over, overBy, S: res.S, F: res.F, ...(fit ? { fit } : {}) };
+  return { ok: true, dates, placements, over, overBy, S: res.S, F: res.F, base, ...(fit ? { fit } : {}) };
 }

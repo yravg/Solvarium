@@ -384,7 +384,9 @@
     "test:curves": "node scripts/test-curves.mjs",
     "test:rtl": "node scripts/test-rtl.mjs",
     "test:fin-lev": "node scripts/test-fin-lev.mjs",
-    "test:fin-lev-ui": "node scripts/test-fin-lev-ui.mjs"
+    "test:fin-lev-ui": "node scripts/test-fin-lev-ui.mjs",
+    "test:fin-fin": "node scripts/test-fin-fin.mjs",
+    "test:fin-fin-ui": "node scripts/test-fin-fin-ui.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
