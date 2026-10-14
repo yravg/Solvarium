@@ -19,5 +19,6 @@ import sscript from './sscript.js';
 import sproject from './sproject.js';
 import edshell from './edshell.js';
 import a11yAudit from './a11yAudit.js';
-const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock, undosave, ugg, uiaMenu, srisk, sscript, sproject, edshell, a11yAudit];
+import viewback from './viewback.js';
+const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock, undosave, ugg, uiaMenu, srisk, sscript, sproject, edshell, a11yAudit, viewback];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };
