@@ -10,6 +10,7 @@ const S = {
   'ws.bk.none_back': ['Back: no earlier view yet', 'Kembali: belum ada tampilan sebelumnya'],
   'ws.bk.none_forward': ['Forward: no later view', 'Maju: tidak ada tampilan berikutnya'],
   'ws.bk.group': ['Back and Forward through the views', 'Kembali dan Maju antar tampilan'],
+  'ws.bk.hint': ['hold, right-click or Shift+F10: recent views', 'tahan, klik kanan atau Shift+F10: tampilan terakhir'],
   'ws.bk.caret': ['Recent views (hold Back to open)', 'Tampilan terakhir (tahan Kembali untuk membuka)'],
   'ws.bk.menu': ['Recent views', 'Tampilan terakhir'],
   'ws.bk.now': ['now', 'sekarang'],
