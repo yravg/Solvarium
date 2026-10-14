@@ -2218,3 +2218,28 @@ Verified: full gate, every `test-*-ui.mjs` / `test-e2e-*.mjs` one at a time (77 
 - parity/final6 pushed to origin/main as a fast-forward: d2cee7cd..0c9d5e5b (533 commits). Backup first: branch and tag `backup-main-2026-10-14` on origin at d2cee7cd.
 - Owner approved the push and raised the single-file budget 3.0 -> 3.6 MB (file 3,472,588 B; ceiling 4 MiB stays). `BUDGET_BYTES` in test-singlefile-size.mjs and src/workspace/logic/about.js, docs/RELEASE.md, CHANGELOG.md, CLAUDE.md, and the F29 size-meter tests (test-ws-c10, test-ws-c10-ui) follow.
 - The 15 uncommitted files in the main working tree (E:\devSchedule\SchedMate_AIRLSchedulingEngine) were NOT committed: earlier drafts of work already in final6 in a fuller form (server Spider/FTP routes, activity iCalendar, LoadMin, XER columns, system fonts); the spiderRsc.js draft inverts the pool test (`p.allowed.length` for `!p.allowed.length`). Diff saved at E:\devSchedule\backups\main-tree-wip15-superseded-2026-10-14.patch. The main tree is still on the old main; bring it forward by stashing that WIP, then `git merge --ff-only origin/main`.
+
+## 2026-10-14, w7-tour
+
+Owner ask 4, second half: a "What's new" tour. Branch parity/w7-tour (base parity/final6 12030c01). Nothing pushed.
+
+Built
+- Registry `workspace/logic/whatsNew.js`: releases > entries > ordered steps, pre-filled from the 59 build-status boards (74 entries: w7 wave 5, finish wave 27, mock-calc 9, mock-data 10, mock-team 15, and 10 Coming soon). Status new / improved / soon. Pure, node-importable.
+- Window F102 "What's new tour" (`windows/F102Window.jsx`, feature F102, catalog entry, bundled strings `i18n/ws/whatsnew.js` en + id): New / Improved / Soon chips, search, status filter, Start tour (plays what is filtered), Play per entry, Seen mark per entry, Mark all as seen, unseen counter.
+- Player `onboarding/UpdatesTour.jsx` (mounted in App.jsx): spotlight ring + card with Back / Next / Skip tour / "Step n of m", Esc closes, Left / Right step, aria-live text, graceful card when a control is absent ("wn-missing") or a window is refused. Esc and arrows are on window capture, installed at import, so the shell hotkeys do not eat them. Step 0 opens the 1km road #5 demo.
+- Entry points: View menu row `whatsnew-tour` (TourLaunch.jsx) with unseen dot, Help menu item (badge = unseen count), command palette `updates-tour`.
+- CLI `scripts/whatsnew-add.mjs` (see CLAUDE.md Commands). Tests: `test:whatsnew` (FAST, CI, 33 checks), `test:whatsnew-ui` (NOT_IN_CI; `VERIFY=1` plays all 74 entries, all found their control, 6 are card-only by design: tab steps with no control).
+
+ASSUMED
+- Window id F102 and the name "What's new tour" (the Help-menu "What's new" changelog, help/releases.js, stays as it was).
+- Seen = an entry played or marked; the counter counts new + improved only (Soon never counts).
+- demo.js (`openDemoProject`) is not on this branch: the player imports it through `import.meta.glob` when present, else uses a small fallback (find or clone the 1km road #5 catalog demo, open it). Delete the fallback (marked `ponytail:`) once the demo branch merges.
+- The four wave-7 entries W7-TREE, W7-GANTT, W7-BACK, W7-DEMO are recorded as Soon (other agents' work in flight): flip them with the CLI when they merge.
+- The unseen dot is on the View-menu row and the Help item badge, not on the Help button itself (ShellBar is off limits for this task).
+
+Open
+- The demo project carries an F74 organisation with users, so the app's own login gate opens over it (seen on the Gantt tab) and traps focus; the tour does not bypass it. The UI test cancels it. Owner call whether the demo should skip the gate.
+- Every step is a single stop (74 entries, 74 steps); multi-step entries are supported by the CLI (repeat --step).
+
+Switches
+- None replaced: the tour is additive. Nothing to switch back; the old Take a tour walks and the changelog are untouched.
