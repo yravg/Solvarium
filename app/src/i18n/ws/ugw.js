@@ -1,12 +1,12 @@
 // Gantt views, window strings (boards G-03, G-05, G-06): loaded with the F07 / F72 / F74 window chunk, [en, id] pairs so the two tables cannot drift.
 const S = {
   'ws.f07.pal_layers': ['Colour layers, last wins: default, then your colours (F40), then this project (edited here).', 'Lapisan warna, yang terakhir menang: bawaan, lalu warna Anda (F40), lalu proyek ini (diubah di sini).'],
-  'ws.f07.col_pick': ['Colour', 'Warna'],
+  'ws.f07.col_pick': ['Pick', 'Pilih'],
   'ws.f07.col_element': ['Element', 'Elemen'],
-  'ws.f07.col_hex': ['Hex and layer', 'Hex dan lapisan'],
+  'ws.f07.col_hex': ['Solvarium hex', 'Hex Solvarium'],
   'ws.f07.col_spider_hex': ['Spider hex', 'Hex Spider'],
   'ws.f07.col_compare': ['Compare', 'Banding'],
-  'ws.f07.col_paper': ['Contrast on paper', 'Kontras pada kertas'],
+  'ws.f07.col_paper': ['On chart paper', 'Pada kertas bagan'],
   'ws.f07.layer_default': ['default', 'bawaan'],
   'ws.f07.layer_user': ['your colours', 'warna Anda'],
   'ws.f07.layer_project': ['project', 'proyek'],
@@ -32,6 +32,12 @@ const S = {
   'ws.f07.spider_need': ['{n} of {m} Spider colours captured. Type the Spider hex of each element to enable Apply.', '{n} dari {m} warna Spider dicatat. Ketik hex Spider tiap elemen untuk mengaktifkan Terapkan.'],
   'ws.f07.fixed_shapes': ['Shapes are fixed, as in Spider: milestone diamond, NET/NLT triangles, data-date line. Only the colours above change.', 'Bentuk tetap, seperti di Spider: belah ketupat milestone, segitiga NET/NLT, garis data date. Hanya warna di atas yang berubah.'],
   'ws.f72.zone_select': ['Select and edit', 'Pilih dan ubah'],
+  'ws.f72.zone_name': ['Zone name', 'Nama zona'],
+  'ws.f72.scrub_lbl': ['Scrub', 'Geser'],
+  'ws.f72.lg_notstarted': ['Not started (dashed)', 'Belum mulai (garis putus)'],
+  'ws.f72.lg_inprogress': ['In progress (stripes)', 'Berjalan (garis miring)'],
+  'ws.f72.lg_complete': ['Complete (solid)', 'Selesai (penuh)'],
+  'ws.f72.lg_delayed': ['Delayed (dotted)', 'Terlambat (titik)'],
   'ws.f72.snap': ['Snap', 'Tempel'],
   'ws.f72.snap_off': ['Off', 'Mati'],
   'ws.f72.undo': ['Undo', 'Urungkan'],
@@ -41,5 +47,8 @@ const S = {
   'ws.f72.zone_min': ['A zone must be at least 2 % wide and high. Kept at 2 %.', 'Zona minimal 2 % lebar dan tinggi. Dijaga di 2 %.'],
   'ws.f72.zone_edge': ['A zone cannot leave the plan: X + W and Y + H are limited to 100 %.', 'Zona tidak boleh keluar dari denah: X + W dan Y + H dibatasi 100 %.'],
   'ws.f72.zone_overlap': ['{a} overlaps {b} by {p} % of its area. An activity mapped to both counts in both.', '{a} tumpang tindih dengan {b} sebesar {p} % luasnya. Aktivitas yang dipetakan ke keduanya dihitung di keduanya.'],
+  'ws.f07.preview': ['Preview', 'Pratinjau'],
+  'ws.f07.preview_note': ['Chart paper stays light in both themes.', 'Kertas bagan tetap terang di kedua tema.'],
+  'ws.f07.preview_meaning': ['Meaning never rests on colour alone: critical bars carry a dark outline, phases are brackets, milestones and limits are shapes.', 'Makna tidak pernah bergantung pada warna saja: batang kritis punya garis tepi gelap, fase berupa kurung, milestone dan batas berupa bentuk.'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

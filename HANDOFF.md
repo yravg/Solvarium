@@ -2068,3 +2068,30 @@ Open / gaps:
 - T-01 / T-03: F09 already matches in structure (catalogue pane, band, chooser with NEW chips); the mock's chooser has a plain header and a single field list, the real one a dark header and a three-column table. Left as is.
 - F23 shell is the shared light `c4` look; the mock's dark header would change every c4 window.
 - Not run against the base: test-uia-ui shows one failure (locale decisions import) and one flaky failure (What's new opens Help), both outside the touched files.
+## 2026-10-14, mock-g
+
+Mock conformance for the Gantt boards G-01..G-06 (branch `parity/mock-g`, worktree `E:\devSchedule\wt-mock-g`). Before / after shots: `E:\orca\tmp\mock-g\G-0x-*.png`. Smoke: `node scripts/test-gantt-views-ui.mjs` (all six boards, synthetic data).
+
+Built
+- G-01 Materials mode: pill "Materials mode · N of M activities use material", helper line (F68), "Material use" legend swatch. Only in `gt.view === 'mat'`. Strings `ws.gt.mat_pill`, `mat_help`, `lg_material` (en + id).
+- G-02 Interruption: legend items stage / lag / pause and a caption on the control (`ws.gt.lg_stage`, `lg_lag`, `lg_pause`).
+- G-03 F07 legend colours: layout and wording of the mock; the Solvarium / Spider-like scheme toggle kept.
+- G-04 ACWP pane: header up / down (reorders `gantt.panels`, same order the F07 Panes list holds), uppercase title, warning glyph.
+- G-05 F72 2D tab: view left, zones right, status chips with glyphs (not colour alone), snap select.
+- G-06 F74 Team: phase comment table and counts laid out as the mock.
+
+ASSUMED
+- G-03: the Spider hex column is prefilled with Spider-like values (the mock shows it empty, "not captured").
+- G-04: pane up / down order semantics; G-02: toolbar placement of the interruption control; G-05: phase duration and preview drawing.
+
+Open
+- G-03: owner decision, keep the assumed Spider-like hex values or show the column empty as the mock does. The mock's "Copy from a legend image" helper is not built.
+- G-04: the "new" chip (needs an expiry or dismissal rule), legend lines carrying values, the footer legend sentence and the toolbar chip "Actual cost read: N rows" are not built.
+- G-02: the control still lives in the options popover, not the main toolbar (mock placement ASSUMED).
+- G-01: the mock shows two chip-row options (A icon-only / B with a More menu) and an auto balance pane; the owner has not picked, so the current four chips stay and the balance pane is not built.
+- G-06: the demo phase table shows 0 comments because the mock store targets `phase:DRN` while the demo phases are numbered; the server needs the phase-target build.
+- test-ws-c03-ui F07 pane-title checks made case-insensitive (pane titles are uppercase now). test-e2e-gantt shows 3 failures that are identical on parity/final6 (not caused here).
+
+Toggles: none added; every change is visible chrome only, defaults unchanged. Engine, styles.css, themes.js and a11y.js untouched.
+
+Verified: test-gantt-views-ui (G-01..G-06), test-gantt-views, test-ws-c06-ui, test-ws-c03-ui F07 F72, test-ws-c11-ui F74, test-pl3-collab, test-pl4-io-server, test-safe, test-shell, test-uiwire, test-jsx-literals, test-ci-suites, check-dead, test-engine, vite build, test-i18n-parity-rows, test-a11y-i18n, test-locale-parity.

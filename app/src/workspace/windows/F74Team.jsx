@@ -11,11 +11,15 @@ import { auditOrg, auditUser } from '../../projects/auditLog.js';
 import { useRole } from '../../projects/role.js';
 import * as AC from '../logic/access.js';
 import { mainTree } from '../logic/structures.js';
-import { orgRequest, collabClient, targetOf, threads, liveChannel, savedByOther, phaseInfo, oldServerRefusal } from '../logic/collab.js';
+import { orgRequest, collabClient, targetOf, threads, liveChannel, savedByOther, phaseInfo, oldServerRefusal, commentCounts } from '../logic/collab.js';
 import { Chip, Btn, Sec, Row, Lab, Check } from './c11kit.jsx';
 addStrings(strings);
 
 const POLL_MS = 20000;
+// G-06: the mock's small mono capitals over a field (Comment on, Phase, Comment); colours and fonts come from the c11 variables
+const capStyle = { fontFamily: 'var(--font-mono, monospace)', fontSize: 10, letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 400 };
+const Cap = ({ label, children }) => <label className="c11-lab"><span style={capStyle}>{label}</span>{children}</label>;
+const card = { border: '1px solid var(--l)', borderRadius: 8, padding: '8px 12px', background: 'var(--card)', margin: '6px 0' };
 const when = (iso) => String(iso || '').slice(0, 16).replace('T', ' ');
 const slug = (s) => String(s).trim().replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 
@@ -78,6 +82,7 @@ export function Team({ api, client: given, org = auditOrg(), init }) {
   const [reqs, setReqs] = React.useState([]), [grant, setGrant] = React.useState({});
   const [kind, setKind] = React.useState(init && init.kind === 'phase' && init.phase ? 'phase' : 'schedule'), [actId, setActId] = React.useState(''), [chatId, setChatId] = React.useState(''), [phaseId, setPhaseId] = React.useState(init && init.phase ? String(init.phase) : ''); // G-06: the Gantt phase row opens its own thread
   const phases = React.useMemo(() => mainTree(api.project()).nodes, [api.project()]); // GRP-004: the chat of a phase = the WBS node code
+  const [counts, setCounts] = React.useState({}), cpm = api.cpm ? api.cpm() : null;
   const [rows, setRows] = React.useState([]), [text, setText] = React.useState(''), [parent, setParent] = React.useState(null);
   const [present, setPresent] = React.useState([]), [changed, setChanged] = React.useState(null), [live, setLive] = React.useState(false);
   const [askOrg, setAskOrg] = React.useState(''), [askRole, setAskRole] = React.useState('viewer'), [askNote, setAskNote] = React.useState('');
@@ -86,7 +91,9 @@ export function Team({ api, client: given, org = auditOrg(), init }) {
   const said = (r, okText) => { setMsg({ ok: r.ok, text: r.ok ? okText : r.error }); return r.ok; };
 
   const loadReqs = React.useCallback(async () => { const r = await client.requests(); if (r.ok) setReqs(r.rows); else setMsg({ ok: false, text: r.error }); }, [client]);
-  const loadComments = React.useCallback(async () => { if (!target) return setRows([]); const r = await client.comments(schedule, target); if (r.ok) setRows(r.rows); else setMsg({ ok: false, text: r.error }); }, [client, schedule, target]);
+  const nPhases = phases.length; // G-06: the count per phase for the optional entry table (one list of the schedule's comments)
+  const loadCounts = React.useCallback(async () => { if (!nPhases) return; const r = await client.comments(schedule); if (r.ok) setCounts(commentCounts(r.rows)); }, [client, schedule, nPhases]);
+  const loadComments = React.useCallback(async () => { loadCounts(); if (!target) return setRows([]); const r = await client.comments(schedule, target); if (r.ok) setRows(r.rows); else setMsg({ ok: false, text: r.error }); }, [client, schedule, target, loadCounts]);
   React.useEffect(() => { if (org != null && role === 'owner') loadReqs(); }, [org, role, loadReqs]);
   // COL-001: the server pushes presence, comments and saved revisions over one event stream (logic/collab.js liveChannel). `poll` is the first
   // read and the fallback: while the stream is not open the panel says it is here, reloads the comments and reads the stored version's
@@ -125,19 +132,45 @@ export function Team({ api, client: given, org = auditOrg(), init }) {
   };
   const remove = async (id) => { if (said(await client.removeComment(id), p('delete'))) loadComments(); };
   const line = (cm, reply) => (
-    <div key={cm.id} style={{ marginLeft: reply ? 20 : 0 }} data-testid={'f74-com-' + cm.id}><b>{cm.author}</b> <span className="c11-note">{when(cm.at)}{cm.mentions.length ? ' · ' + p('mentions', { n: cm.mentions.length }) : ''}</span>
-      <div>{cm.body}</div>
-      <Row>{reply ? null : <Btn onClick={() => setParent(cm)} testid={'f74-com-reply-' + cm.id}>{p('reply')}</Btn>}<Btn onClick={() => remove(cm.id)} testid={'f74-com-del-' + cm.id}>{p('delete')}</Btn></Row></div>);
+    <div key={cm.id} style={{ ...card, marginLeft: reply ? 20 : 0 }} data-testid={'f74-com-' + cm.id}><b style={{ fontSize: 13.5 }}>{cm.author}</b> <span className="c11-mono c11-note" style={{ fontSize: 10.5 }}>{when(cm.at)}{cm.mentions.length ? ' · ' + p('mentions', { n: cm.mentions.length }) : ''}</span>
+      <div style={{ margin: '4px 0 6px' }}>{cm.body}</div>
+      <Row style={{ padding: 0 }}>{reply ? null : <Btn onClick={() => setParent(cm)} testid={'f74-com-reply-' + cm.id}>{p('reply')}</Btn>}<Btn onClick={() => remove(cm.id)} testid={'f74-com-del-' + cm.id}>{p('delete')}</Btn></Row></div>);
+  // G-06: duration of a phase = its activities' first early start to last early finish (working days of the day grid). ASSUMED: the mock shows 15.9 d, a decimal the day grid does not have.
+  const phaseDur = (x) => { const es = cpm && cpm.ES, ef = cpm && cpm.EF; if (!es || !ef) return '-'; const a = x.all.filter(id => es[id] != null && ef[id] != null); return a.length ? Math.max(...a.map(id => ef[id])) - Math.min(...a.map(id => es[id])) : '-'; };
 
   return (
     <>
       {msg ? <Row><Chip kind={msg.ok ? 'good' : 'bad'} testid="f74-team-msg"><span role={msg.ok ? 'status' : 'alert'}>{msg.text}</span></Chip></Row> : null}
       <Sec title={p('title')} testid="f74-team">
         <div className="c11-note" data-testid="f74-team-who">{org == null ? p('none') : p('who', { o: org, u: auditUser(), r: role })}</div>
-        {org != null ? <Row><b>{p('here')}</b>{present.length ? present.map(u => <Chip key={u.userId} kind="info" testid={'f74-here-' + u.userId}>{u.name}{u.focus && u.focus !== 'schedule' ? ' · ' + u.focus : ''}</Chip>) : <span className="c11-note">{p('here_none')}</span>}<span className="c11-note" data-testid="f74-live">{live ? p('live_on') : p('live_off')}</span></Row> : null}
+        {org != null ? <Row><b>{p('here')}</b>{present.length ? present.map(u => <Chip key={u.userId} kind="info" testid={'f74-here-' + u.userId}>{u.name}{u.focus && u.focus !== 'schedule' ? ' · ' + u.focus : ''}</Chip>) : <span className="c11-note">{p('here_none')}</span>}<span className={'c11-chip ' + (live ? 'good' : 'warn')} data-testid="f74-live">{live ? p('live_on') : p('live_off')}</span></Row> : null}
         {changed ? <div className="c11-note" role="alert" data-testid="f74-changed">{changed.by ? p('changed_by', { u: changed.by, t: when(changed.t) }) : p('changed', { t: when(changed.t) })}</div> : null}
       </Sec>
       <Conflicts api={api} />
+
+      {org != null ? (
+        <Sec title={p('com')} testid="f74-comments">
+          <Row style={{ alignItems: 'flex-end' }}><Cap label={p('on')}><select value={kind} onChange={e => { setKind(e.target.value); setParent(null); }} data-testid="f74-com-kind">{['schedule', 'activity', 'phase', 'thread'].map(k => <option key={k} value={k} disabled={k === 'phase' && !phases.length}>{p('on_' + k)}{k === 'phase' && !phases.length ? ' ' + p('phase_off') : ''}</option>)}</select></Cap>
+            {kind === 'activity' ? <Cap label={p('activity')}><select value={ref || ''} onChange={e => { setActId(e.target.value); setParent(null); }} data-testid="f74-com-act">{acts.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</select></Cap> : null}
+            {kind === 'phase' ? <Cap label={p('phase')}><select value={ref || ''} onChange={e => { setPhaseId(e.target.value); setParent(null); }} data-testid="f74-com-phase">{phases.map(x => <option key={x.code} value={x.code}>{x.code} {x.name}</option>)}</select></Cap> : null}
+            {kind === 'thread' ? (chats.length ? <Cap label={p('thread')}><select value={ref || ''} onChange={e => { setChatId(e.target.value); setParent(null); }} data-testid="f74-com-chat">{chats.map(s => <option key={s.id} value={s.id}>{s.title || s.id}</option>)}</select></Cap> : <span className="c11-note" data-testid="f74-com-nochat">{p('no_threads')}</span>) : null}
+            {kind === 'phase' && ref && phases.some(x => x.code === ref) ? <span className="c11-note" data-testid="f74-com-phase-info">{p('phase_is', phaseInfo(phases.find(x => x.code === ref)))}</span> : null}</Row>
+          {!phases.length ? <div className="c11-note" data-testid="f74-com-nophase">{p('phase_none')}</div> : null}
+          {threads(rows).map(cm => <React.Fragment key={cm.id}>{line(cm, false)}{cm.replies.map(r => line(r, true))}</React.Fragment>)}
+          {target && !rows.length ? <div className="c11-note" data-testid="f74-com-none">{p('com_empty')}</div> : null}
+          {parent ? <Row><Chip kind="info" testid="f74-com-parent">{p('replying', { a: parent.author })}</Chip><Btn onClick={() => setParent(null)}>{p('cancel')}</Btn></Row> : null}
+          <Row style={{ alignItems: 'flex-end', flexWrap: 'nowrap' }}><div style={{ flex: 1, minWidth: 0 }}><Cap label={p('com_text')}><textarea value={text} rows={2} maxLength={4000} onChange={e => setText(e.target.value)} data-testid="f74-com-text" /></Cap></div>
+            <Btn kind="primary" onClick={post} disabled={!target || !text.trim()} testid="f74-com-post">{p('post')}</Btn></Row>
+          <div className="c11-note" data-testid="f74-com-foot">{target ? p('post_to', { t: target.replace(':', ' ') }) + ' ' : ''}{p('chars', { n: text.length, max: 4000 })}</div>
+          {phases.length ? (
+            <div data-testid="f74-where" style={{ marginTop: 12 }}>
+              <div style={capStyle}>{p('where')} <span className="c11-note" style={{ textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit' }}>{p('where_note')}</span></div>
+              <div className="c11-scroll" style={{ marginTop: 6 }}><table className="c11-tbl"><thead><tr><th>{p('col_code')}</th><th>{p('phase')}</th><th className="n">{p('col_dur')}</th><th>{p('com')}</th></tr></thead>
+                <tbody>{phases.slice(0, 60).map(x => { const n = counts[targetOf('phase', x.code)] || 0; return (
+                  <tr key={x.code} data-testid={'f74-where-' + x.code} style={{ verticalAlign: 'middle' }}><td className="c11-mono" style={{ verticalAlign: 'middle' }}>{x.code}</td><td style={{ verticalAlign: 'middle' }}>{x.name}</td><td className="n c11-mono" style={{ verticalAlign: 'middle' }}>{phaseDur(x)}</td>
+                    <td style={{ verticalAlign: 'middle' }}><Btn onClick={() => { setKind('phase'); setPhaseId(x.code); setParent(null); }} testid={'f74-where-open-' + x.code} aria-label={p('where_open', { n, p: x.code })}>{n}</Btn></td></tr>); })}</tbody></table></div>
+            </div>) : null}
+        </Sec>) : null}
 
       {org != null ? (
         <Sec title={p('req')} testid="f74-requests" right={role === 'owner' ? <Btn onClick={loadReqs} testid="f74-req-refresh">{p('refresh')}</Btn> : null}>
@@ -157,21 +190,6 @@ export function Team({ api, client: given, org = auditOrg(), init }) {
           <Btn kind="primary" onClick={ask} disabled={!/^\d+$/.test(askOrg.trim())} testid="f74-ask-send">{p('ask_send')}</Btn></Row>
       </Sec>
 
-      {org != null ? (
-        <Sec title={p('com')} testid="f74-comments">
-          <Row><Lab label={p('on')}><select value={kind} onChange={e => { setKind(e.target.value); setParent(null); }} data-testid="f74-com-kind">{['schedule', 'activity', 'phase', 'thread'].map(k => <option key={k} value={k} disabled={k === 'phase' && !phases.length}>{p('on_' + k)}{k === 'phase' && !phases.length ? ' ' + p('phase_off') : ''}</option>)}</select></Lab>
-            {kind === 'activity' ? <Lab label={p('activity')}><select value={ref || ''} onChange={e => { setActId(e.target.value); setParent(null); }} data-testid="f74-com-act">{acts.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</select></Lab> : null}
-            {kind === 'phase' ? <Lab label={p('phase')}><select value={ref || ''} onChange={e => { setPhaseId(e.target.value); setParent(null); }} data-testid="f74-com-phase">{phases.map(x => <option key={x.code} value={x.code}>{x.code} {x.name}</option>)}</select></Lab> : null}
-            {kind === 'thread' ? (chats.length ? <Lab label={p('thread')}><select value={ref || ''} onChange={e => { setChatId(e.target.value); setParent(null); }} data-testid="f74-com-chat">{chats.map(s => <option key={s.id} value={s.id}>{s.title || s.id}</option>)}</select></Lab> : <span className="c11-note" data-testid="f74-com-nochat">{p('no_threads')}</span>) : null}</Row>
-          {!phases.length ? <div className="c11-note" data-testid="f74-com-nophase">{p('phase_none')}</div> : null}
-          {kind === 'phase' && ref && phases.some(x => x.code === ref) ? <div className="c11-note" data-testid="f74-com-phase-info">{p('phase_is', phaseInfo(phases.find(x => x.code === ref)))}</div> : null}
-          {threads(rows).map(cm => <div key={cm.id} className="c11-kpi" style={{ margin: '6px 0' }}>{line(cm, false)}{cm.replies.map(r => line(r, true))}</div>)}
-          {target && !rows.length ? <div className="c11-note" data-testid="f74-com-none">{p('com_empty')}</div> : null}
-          {parent ? <Row><Chip kind="info" testid="f74-com-parent">{p('replying', { a: parent.author })}</Chip><Btn onClick={() => setParent(null)}>{p('cancel')}</Btn></Row> : null}
-          <Row><Lab label={p('com_text')}><textarea value={text} rows={2} maxLength={4000} onChange={e => setText(e.target.value)} style={{ width: 420 }} data-testid="f74-com-text" /></Lab>
-            <Btn kind="primary" onClick={post} disabled={!target || !text.trim()} testid="f74-com-post">{p('post')}</Btn></Row>
-          <div className="c11-note" data-testid="f74-com-foot">{target ? p('post_to', { t: target.replace(':', ' ') }) + ' ' : ''}{p('chars', { n: text.length, max: 4000 })}</div>
-        </Sec>) : null}
     </>
   );
 }
