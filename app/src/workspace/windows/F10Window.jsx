@@ -18,7 +18,8 @@ const snapKey = (s) => [s.kind, s.status, s.finishWd, s.cost, s.critical, s.over
 // a finished command: the status bar stamps it, and the diagrams that waited for it (auto-recalc off) are brought up to date
 function endRun(api, run, cmd) {
   calcState.end();
-  if (!run || run.status === 'aborted') return;
+  if (run && run.status === 'aborted') { calcState.fail({ kind: cmd }); return; }
+  if (!run) return;
   if (cmd === 'cpm' || cmd === 'level') { api.app._calcSnap = null; if (api.app.wsBind) api.app.wsBind({ trigger: 'calc_after' }); } // script bindings (S-03)
   calcState.calculated({ kind: cmd, ms: run.ms == null ? null : run.ms, n: api.app.project ? api.app.project.activities.length : null });
 }
@@ -79,7 +80,7 @@ export default function F10Window({ api }) {
   const prefs = api.prefs('F10');
   const [, bump] = React.useReducer(n => n + 1, 0);
   const [busy, setBusy] = React.useState(null);
-  const [pickedW, setPickedW] = React.useState(null); // L-10: the warning row last opened (its line is read out for screen readers)
+  const [pickedW, setPickedW] = React.useState(null), [pickedKey, setPickedKey] = React.useState(null); // L-10: the warning row last opened (its line is read out for screen readers)
   const [tyOff, setTyOff] = React.useState(() => new Set());
   const key = runKey(api);
   const log = React.useMemo(() => createRunLog(prefs, key), [key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -123,7 +124,7 @@ export default function F10Window({ api }) {
         {aborted ? <Sec kind="bad" testid="f10-noschedule"><b>{good ? t('ws.calc.no_schedule', { n: good.n }) : t('ws.calc.no_schedule_first')}</b></Sec>
           : abortRows.length ? <Sec kind="bad" testid="f10-noschedule"><b>{t('ws.calc.blocked')}</b></Sec> : null}
         <F10DgResult api={api} last={last} aborted={aborted || abortRows.length > 0} />
-        <Sec title={<>{t('ws.calc.aborts')} <Chip kind={abortRows.length ? 'bad' : 'good'}>{abortRows.length}</Chip></>} kind={abortRows.length ? 'bad' : null} testid="f10-aborts">
+        <Sec title={<>{t('ws.calc.aborts')} <Chip kind={(abortRows.length ? 'bad' : 'good') + ' sym'}>{abortRows.length}</Chip></>} kind={abortRows.length ? 'bad' : null} testid="f10-aborts">
           {abortRows.length ? abortRows.filter(a => a.rule !== 'linkCycle').map(a => (
             <div className="c4-row" key={a.key} data-testid={'f10-abort-' + a.rule}>
               <span className="c4-bad">x</span><b>{t('ws.calc.rule_' + lc(a.rule))}:</b><span>{itemText(a.rule, a)}</span><span className="c4-grow" />
@@ -138,30 +139,30 @@ export default function F10Window({ api }) {
             </div>
           ))}
         </Sec>
-        <Sec title={<>{t('ws.calc.warnings')} <Chip kind={warnRows.length ? 'warn' : 'good'}>{warnRows.length}</Chip></>} kind={warnRows.length ? 'warn' : null} testid="f10-warnings">
+        <Sec title={<>{t('ws.calc.warnings')} <Chip kind={(warnRows.length ? 'warn' : 'good') + ' sym'}>{warnRows.length}</Chip></>} kind={warnRows.length ? 'warn' : null} testid="f10-warnings">
           {warnRows.length ? (() => {
             const rows = warnRows.map(w => ({ w, g: warnTarget(w, api.app.project) })), types = [...new Set(rows.map(r => r.g && r.g.type).filter(Boolean))];
             const shown = rows.filter(r => !(r.g && tyOff.has(r.g.type))), go = (r) => {
               const g = r.g; if (!g || g.gone) return;
               if (g.open) { api.open(g.open.id, g.open.props); if (g.type === 'resource' || g.type === 'assignment') api.select(r.w.ids.slice(0, 1)); } else showInGantt(api, g.ids);
-              setPickedW(t('ws.calc.selected', { obj: g.obj, dest: t('ws.calc.dest_' + g.dest, { n: g.n }) }));
+              setPickedKey(r.w.key); setPickedW(t('ws.calc.selected', { obj: g.obj, dest: t('ws.calc.dest_' + g.dest, { n: g.n }) }));
             };
             return (<>
               <div className="c4-note">{t('ws.calc.warn_hint')}</div>
               {warnRows.length > 60 ? <div className="c4-row" style={{ flexWrap: 'wrap', gap: 6 }} data-testid="f10-warn-types">{types.map(ty => <button key={ty} type="button" className={'c4-chip' + (tyOff.has(ty) ? ' na' : ' warn')} aria-pressed={!tyOff.has(ty)} onClick={() => setTyOff(x => { const n = new Set(x); n.has(ty) ? n.delete(ty) : n.add(ty); return n; })}>{t('ws.calc.ty_' + ty)}</button>)}</div> : null}
               {shown.slice(0, 60).map(({ w, g }) => {
                 const body = (<>
-                  {g ? <Chip kind={g.gone ? 'na' : 'warn'}>{t('ws.calc.ty_' + g.type)}</Chip> : <span className="c4-warn">!</span>}
+                  {g ? <Chip kind={g.gone ? 'na' : 'warn sym'}>{t('ws.calc.ty_' + g.type)}</Chip> : <span className="c4-warn">!</span>}
                   <span>{itemText(w.rule, w)}{g && g.gone ? <i className="c4-muted"> {t('ws.calc.gone')}</i> : null}</span>
                   {w.rule === 'overload' && w.vals.from >= 0 && api.app.fmtDate ? <span className="c4-muted c4-mono">{api.app.fmtDate(w.vals.from)} – {api.app.fmtDate(w.vals.to + 1)}</span> : null}
                   <span className="c4-grow" />
                   {g ? <span className="c4-link">{g.gone ? t('ws.calc.recalc_first') : t('ws.calc.dest_' + g.dest, { n: g.n }) + ' ›'}</span> : null}
                 </>);
-                return g ? <button type="button" key={w.key} className="c4-row c4-rowbtn" disabled={g.gone} onClick={() => go({ w, g })} data-testid={'f10-warn-' + w.rule}>{body}</button>
-                  : <div className="c4-row" key={w.key} data-testid={'f10-warn-' + w.rule}>{body}</div>;
+                return g ? <button type="button" key={w.key} className={'c4-row c4-rowbtn c4-wrow' + (pickedKey === w.key ? ' on' : '')} aria-current={pickedKey === w.key || undefined} disabled={g.gone} onClick={() => go({ w, g })} data-testid={'f10-warn-' + w.rule}>{body}</button>
+                  : <div className="c4-row c4-wrow" key={w.key} data-testid={'f10-warn-' + w.rule}>{body}</div>;
               })}
               {warnRows.length > 60 ? <div className="c4-note" data-testid="f10-warn-cap">{t('ws.calc.warn_cap', { n: 60, total: warnRows.length })}</div> : null}
-              {pickedW ? <div className="c4-mono" role="status" data-testid="f10-warn-picked">{pickedW}</div> : null}
+              {pickedW ? <div className="c4-mono c4-pickline" role="status" data-testid="f10-warn-picked">{pickedW}</div> : null}
             </>);
           })() : <div className="c4-note">{t('ws.calc.none_warnings')}</div>}
         </Sec>
