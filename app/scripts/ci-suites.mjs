@@ -22,6 +22,7 @@ export const FAST = [
   'test:fin-lev',
   'test:fin-fin',
   'test:ifc3d',
+  'test:transport-client',
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
