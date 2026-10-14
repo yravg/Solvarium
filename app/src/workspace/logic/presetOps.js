@@ -46,7 +46,7 @@ export function applyBuiltin(app, id) {
   setPins(plan.pins);
   app.setState(st => ({ tab: plan.tab, gantt: { ...(st.gantt || {}), ...(plan.view ? { view: plan.view } : null) }, menu: null }));
   prefs(app).set('active', id);
-  prefs(app).set('locked', P.lockedFor(app.wsRole(), plan.locked));
+  prefs(app).set('locked', !!plan.locked && app.wsRole() !== 'viewer'); // a viewer is locked by role (lockedFor); persisting it would keep the lock after sign-in
   app.setState(st => ({ wsRev: (st.wsRev || 0) + 1 }));
   remember(app, tr('ws.ps.applied', { name: tr('ws.ps.p_' + id) }), before);
   tickFlag('preset');

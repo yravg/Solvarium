@@ -16,7 +16,7 @@
 .ws-win.focused { border-color: var(--ink-line); box-shadow: 0 28px 70px -22px rgba(20,40,32,.6), 0 2px 10px rgba(20,40,32,.12); }
 .ws-win.max { border-radius: 0; inset: 0 !important; width: auto !important; height: auto !important; }
 .ws-win:focus { outline: none; }
-.ws-win.dragging { animation: none; box-shadow: 0 34px 80px -24px rgba(20,40,32,.7); }
+.ws-win.dragging { box-shadow: 0 34px 80px -24px rgba(20,40,32,.7); }
 .ws-title { flex: none; height: 36px; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 12px; background: var(--ink); color: var(--on-ink-2);
   cursor: grab; user-select: none; touch-action: none; }
 .ws-win:not(.focused) .ws-title { background: color-mix(in srgb, var(--ink), var(--ink-line) 35%); }
