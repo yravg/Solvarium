@@ -62,8 +62,11 @@ export function DiagramsMenu({ v }) {
 const STEP = 8;
 
 /** The panes, sticky at the bottom of the Gantt scroller (same width as the rows, so they scroll sideways with them). */
-export function DiagramPanes({ v, app, gs, td }) {
-  const list = v.gtPanels || [];
+export function DiagramPanes({ v, app, gs, td, maxH }) {
+  const all = v.gtPanels || [], sum = all.reduce((a, q) => a + q.h, 0), cap = maxH ? Math.max(120, Math.floor(maxH * 0.45)) : 0;
+  // the stack never takes more than 45 % of the scroller, so the rows stay in reach on a short window; a height the owner set by hand is kept
+  const own = (q) => !!(gs.panelHs || {})[q.key], fixedSum = all.reduce((a, q) => a + (own(q) ? q.h : 0), 0), freeSum = sum - fixedSum, room = Math.max(40 * all.filter(q => !own(q)).length, cap - fixedSum);
+  const list = cap && sum > cap && freeSum > room ? all.map(q => (own(q) ? q : { ...q, h: Math.max(40, Math.floor(q.h * room / freeSum)) })) : all;
   const setH = (key, h) => app.gtSet('panelHs', { ...(gs.panelHs || {}), [key]: Math.max(40, Math.min(600, Math.round(h))) });
   return list.map((pn, pi) => {
     const sticky = v.gtStick === false ? 'relative' : 'sticky', titleW = Math.round(v.gtTableW * 0.42), below = list.slice(pi + 1).reduce((a, q) => a + q.h, 0);
