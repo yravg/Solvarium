@@ -449,6 +449,10 @@ console.log('L-04 Adjust activity durations on the day grid (F19)');
   });
   await pg.waitForTimeout(800);
   ok(!(await vis(pg, '[data-testid="f19-adj"]')), 'Adjust off: the engine choice and the table are hidden');
+  ok(/Spider minute adjustment is not available here/.test(await txt(pg, '[data-testid="f19-adj-need"]')) && /no Spider source/.test(await txt(pg, '[data-testid="f19-adj-need"]')), 'no Spider file: the reason box shows at once, with the project named');
+  await pg.click('[data-testid="f19-adj-profile-link"]');
+  ok(await vis(pg, '[data-testid="f19-profile"]'), 'Switch calculation profile opens the Semantics profile page');
+  await pg.click('[data-testid="tab-general"]');
   await pg.click('[data-testid="f19-adjust"]');
   await pg.waitForSelector('[data-testid="f19-adj-table"]');
   ok(await pg.isDisabled('[data-testid="f19-adj-engine-spider"]') && await pg.isChecked('[data-testid="f19-adj-engine-airl"]'), 'no Spider file: the Spider engine is off, the day grid is chosen');
@@ -460,10 +464,47 @@ console.log('L-04 Adjust activity durations on the day grid (F19)');
   await pg.click('[data-testid="f19-cancel-adjust"]');
   ok(/Cancel adjustment wins/.test(await txt(pg, '[data-testid="f19-adj-over"]')), 'both ticked: the override is stated in words');
   await pg.click('[data-testid="f19-cancel-adjust"]');
+  await pg.click('[data-testid="f19-adj-in-X"]');
+  ok(/No activity is marked adjustable, durations are as stored/.test(await txt(pg, '[data-testid="f19-adj-none-marked"]')), 'every activity unticked: the empty-state sentence');
+  await pg.click('[data-testid="f19-adj-in-X"]');
   await pg.click('[data-testid="f19-apply"]'); await pg.waitForTimeout(600);
   ok(await ev(pg, () => { const f = window.__wsApi.ext('F19'); return f.adjustDurations === true && f.adjustEngine === 'spider' && Array.isArray(f.adjustExclude); }), 'Apply saves the record (default engine value kept)');
   const plan = await ev(pg, () => { const d = window.__wsApp.displayData(); return { s: d.S.X, f: d.F.X, m: d.makespan }; });
   ok(plan.s === 2 && plan.f === 5 && plan.m === 5, 'the plan on screen: X day 2 to day 5, finish 5: ' + JSON.stringify(plan));
+  await pg.context().close();
+}
+
+console.log('L-04 round 1: the floor message on the day grid and on the Spider engine');
+{
+  const pg = await page();
+  await open(pg, 'F19', '.c4');
+  await ev(pg, async () => {
+    const E = await import('/src/engine/engine.js'), H = 60;
+    const acts = [{ id: 'P', dur: 2 }, { id: 'Q', dur: 5 }, { id: 'X', dur: 4, preds: [{ id: 'P', type: 'FS', lag: 0 }, { id: 'Q', type: 'FF', lag: 0 }] }, { id: 'Y', dur: 1, preds: [{ id: 'P', type: 'FS', lag: 0 }, { id: 'Q', type: 'FF', lag: 0 }] }].map(a => ({ preds: [], req: {}, crash: null, cal: 'c', name: 'Act ' + a.id, ...a }));
+    const project = { key: 'custom', name: 'adj2', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', '7 days', [1, 1, 1, 1, 1, 1, 1], 0, H) }, resources: [], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '', activities: acts };
+    window.__wsApp.finishImport('SM', 'adjust2.sm', project, { warnings: [] }, null);
+  });
+  await pg.waitForTimeout(800);
+  await pg.click('[data-testid="f19-adjust"]');
+  await pg.waitForSelector('[data-testid="f19-adj-table"]');
+  ok(/Act X cannot be shortened below 4 d.*Kept at 4 d/.test(await txt(pg, '[data-testid="f19-adj-floor-X"]')) && !(await vis(pg, '[data-testid="f19-adj-floor-Y"]')), 'window 3 d under the stored 4 d: the error strip names X and the kept duration, not Y');
+  await pg.context().close();
+}
+{
+  const pg = await page();
+  await open(pg, 'F19', '.c4');
+  await ev(pg, async () => {
+    const { build, act, link } = await import('/scripts/spider-synth.mjs'), { spiderToProject } = await import('/src/io/spider.js');
+    const spj = build({ acts: [act('P', 16), act('Q', 16), act('X', 20, { f_Adjusted: 'Yes' })], links: [link('P', 'X', 'FS'), link('Q', 'X', 'FF')], over: { assigns: [{ OperCode: 'X', ResCode: 'R2', Number: '1', Load: '100', LoadMin: '100', WorkLoadPlan: '8', DurPlan: '20' }] } });
+    const { project, meta } = spiderToProject(spj, {});
+    window.__wsApp.finishImport('SPJ', 'Floor synthetic.json', project, meta, null);
+  });
+  await pg.waitForTimeout(1200);
+  ok(!(await vis(pg, '[data-testid="f19-adj-need"]')), 'a Spider file: no reason box');
+  await pg.click('[data-testid="f19-adjust"]');
+  await pg.waitForSelector('[data-testid="f19-adj-sp-table"]');
+  ok(/8 h/.test(await txt(pg, '[data-testid="f19-adj-sp-new-X"]')) && /20 h/.test(await txt(pg, '[data-testid="f19-adj-sp-row-X"]')), 'Spider table: X stored 20 h, adjusted 8 h');
+  ok(/Act X|X cannot be shortened below 8 h at full load.*Kept at 8 h/.test(await txt(pg, '[data-testid="f19-adj-floor-X"]')), 'Spider floor error: ' + (await txt(pg, '[data-testid="f19-adj-floor-X"]')));
   await pg.context().close();
 }
 
