@@ -36,6 +36,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
   const record = (kind, rows) => { if (save(AC.recordDistribution(org, kind, chosen(kind, rows), project, actorId), t('ws.grp002.l_record_' + kind))) setPick({ ...pick, [kind]: null }); };
   const why = (r) => t('ws.grp002.' + (SKIP[r.reason] || 'skip_notify'));
   const addr = (a) => (isAdm ? a : '***');
+  const who = org.users.find(u => u.id === actorId);
   const nameOf = (id) => (org.users.find(u => u.id === id) || { name: id }).name;
   const setTransport = (v) => { setTr(v); api.prefs('F74').set('dtransport', v); };
   const xf = useXfer(), [tg, setTg] = React.useState(null), [tid, setTid] = React.useState(''), [secret, setSecret] = React.useState({});
@@ -64,7 +65,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
     const dir = folder ? dirs.out : null;
     if (useFtp && !tgt) return;
     if (folder && !dir) { setRes({ rows: [], error: t('ws.dist.e_nofolder') }); return; }
-    cancel.current = false; setRes(null); setProg({ done: 0, total: ids.length });
+    cancel.current = false; setRes(null); setProg({ done: 0, total: ids.length, rows: [] });
     const out = [];
     for (const id of ids) {
       if (cancel.current) break;
@@ -76,7 +77,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
         else if (dir) { const fh = await dir.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(body); await w.close(); } else download(api, name, body, 'application/json');
         out.push({ id, name, ok: true });
       } catch (e) { out.push({ id, name, ok: false, error: useFtp ? xferError(t, e) : String((e && e.message) || e) }); }
-      setProg({ done: out.length, total: ids.length });
+      setProg({ done: out.length, total: ids.length, rows: out.slice() });
     }
     const okIds = out.filter(x => x.ok).map(x => x.id);
     if (okIds.length) save(AC.recordDistribution((api.ext('F74') || {}).org || org, 'sent', okIds, project, actorId), t('ws.grp002.l_record_sent')); // the stamps follow what was really written
@@ -172,7 +173,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
                   <td className="c11-mono">{r.to ? addr(r.to) : '-'}</td>
                   <td>{r.status === 'send' ? (r.scope === 'whole' ? <>{t('ws.grp002.whole')}{r.exposes ? <Chip kind="bad" testid={'f74-dist-exp-' + r.id}>{t('ws.grp002.exposes', { n: r.exposes })}</Chip> : null}</> : t('ws.grp002.part')) : '-'}</td>
                   <td>{r.status === 'send' ? r.nodes.map(n => nodeName(n, t)).join(', ') : '-'}</td><td>{r.status === 'send' ? r.activities : '-'}</td>
-                  <td className="c11-mono" data-testid={'f74-dist-size-' + r.id}>{r.status === 'send' ? kb(sizes[r.id] || 0) : '-'}</td><td className="c11-mono">{r.lastSent || '-'}</td></tr>))}</tbody></table>
+                  <td className="c11-mono" data-testid={'f74-dist-size-' + r.id}>{r.status === 'send' ? kb(sizes[r.id] || 0) : '-'}</td><td className="c11-mono">{DP.stamp(r.lastSent)}</td></tr>))}</tbody></table>
             {dist.filter(r => r.status === 'send' && r.exposes).map(r => <div key={r.id} className="dist-res bad" role="alert" data-testid={'f74-dist-warn-' + r.id}>{t('ws.dist.expose_warn', { name: r.name, n: r.exposes })}</div>)}
             <div className="dist-foot">
               <span className="c11-note" data-testid="f74-dist-count">{t('ws.dist.' + (useFtp ? 'files_ftp_' : folder ? 'files_folder_' : 'files_hand_') + (nSend === 1 ? '1' : 'n'), { n: nSend })}{canSend ? '' : ' ' + t('ws.dist.only_plan')}</span>
@@ -186,6 +187,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
                 <div className="dist-bar" role="progressbar" aria-valuemin={0} aria-valuemax={prog.total} aria-valuenow={prog.done}><i style={{ width: Math.round(100 * prog.done / prog.total) + '%' }} /></div>
                 <span className="c11-note">{t('ws.dist.of', { done: prog.done, total: prog.total })}</span>
                 <Btn onClick={() => { cancel.current = true; }} testid="f74-dist-cancel">{t('ws.dist.cancel')}</Btn>
+                {prog.rows.length ? <ul className="c11-list dist-prog-list">{prog.rows.map((x, i) => <li key={rowKey(x.name, i)} data-ok={x.ok ? '1' : '0'}><span className="c11-mono">{x.name}</span>: {x.ok ? t('ws.dist.res_ok') : x.error}</li>)}</ul> : null}
               </div>) : null}
             {res ? (
               <div className={'dist-res' + (res.error ? ' bad' : '')} role={res.error ? 'alert' : 'status'} data-testid="f74-dist-res">
@@ -235,7 +237,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
                   <td><input type="checkbox" checked={r.status === 'receive' && chosen('received', cons.users).includes(r.id)} disabled={r.status !== 'receive'} onChange={() => toggle('received', cons.users, r.id)} aria-label={r.name} data-testid={'f74-cons-pick-' + r.id} /></td>
                   <td>{r.name}</td>
                   <td>{r.status === 'receive' ? <Chip kind="good">{t('ws.grp002.would_receive')}</Chip> : <Chip kind="warn" testid={'f74-cons-why-' + r.id}>{why(r)}</Chip>}</td>
-                  <td className="c11-mono">{r.from ? addr(r.from) : '-'}</td><td>{r.nodes.map(n => nodeName(n, t)).join(', ') || '-'}</td><td className="c11-mono">{r.lastReceived || '-'}</td></tr>))}</tbody></table>
+                  <td className="c11-mono">{r.from ? addr(r.from) : '-'}</td><td>{r.nodes.map(n => nodeName(n, t)).join(', ') || '-'}</td><td className="c11-mono">{DP.stamp(r.lastReceived)}</td></tr>))}</tbody></table>
             <h4>{t('ws.grp002.conflicts')}</h4>
             {cons.conflicts.length ? <ul className="c11-list" data-testid="f74-conflicts">{cons.conflicts.map(c => <li key={c.node} data-testid={'f74-conflict-' + c.node}><b>{nodeName(c.node, t)}</b>: {c.users.map(nameOf).join(', ')}</li>)}</ul>
               : <div className="c11-note" data-testid="f74-conflict-none">{t('ws.grp002.no_conflicts')}</div>}
@@ -272,5 +274,9 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
           </Sec>
         </>
       ) : null}
+      <div className="dist-sb" data-testid="f74-dist-sb">
+        <span>{who ? t('ws.login.sb_in', { name: who.name, role: tr('ws.login.role_' + who.role) }) : ''}</span>
+        <span>{t('ws.dist.sb_tr', { name: t('ws.dist.sb_tr_' + (useFtp ? 'ftp' : folder ? 'folder' : 'hand')) })}</span>
+      </div>
     </>);
 }
