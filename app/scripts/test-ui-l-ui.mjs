@@ -29,6 +29,7 @@ console.log('L-01 day-grid target field, validation, last backward line');
 {
   const pg = await page();
   await open(pg, 'F19', '.c4');
+  ok(/No backward or ALAP/.test(await txt(pg, '[data-testid="f19-lb-empty"]')), 'plain forward ASAP: the last-backward panel shows its empty line');
   await pg.click('[data-testid="f19-dir-backward"]');
   ok(/^date$/.test(await ev(pg, () => document.querySelector('[data-testid="f19-target"]').type)), 'the target is a date field on the day grid');
   ok(/forward finish/i.test(await txt(pg, '[data-testid="f19-target-hint"]')), 'empty target: hint names the forward finish');
@@ -37,16 +38,25 @@ console.log('L-01 day-grid target field, validation, last backward line');
   await pg.fill('[data-testid="f19-target"]', iso(-3));
   ok(/must be after the data date/i.test(await txt(pg, '[data-testid="f19-target-bad"]')), 'a date before the data date: error shown');
   ok(await pg.isDisabled('[data-testid="f19-apply"]'), 'Apply is off until the date is valid');
+  ok(/stays off until the date is valid/i.test(await txt(pg, '[data-testid="f19-apply-off"]')), 'the reason is printed next to Apply, not only a tooltip');
   await pg.fill('[data-testid="f19-target"]', iso(Math.max(1, fin.ms - 3)));
   ok(await vis(pg, '[data-testid="f19-target-early"]'), 'a target before the forward finish: warning, not blocking');
+  ok(/is \d+ wd before the earliest finish/.test(await txt(pg, '[data-testid="f19-target-early"]')) && /\d+ activities get negative float \(worst −\d+ wd\)/.test(await txt(pg, '[data-testid="f19-target-early-body"]')), 'early warning counts working days and names the negative-float activities: ' + (await txt(pg, '[data-testid="f19-target-early"]')).slice(0, 160));
   ok(await pg.isEnabled('[data-testid="f19-apply"]'), 'Apply is on for a warning');
   await pg.fill('[data-testid="f19-target"]', iso(fin.ms + 4));
   ok(!(await vis(pg, '[data-testid="f19-target-early"]')) && !(await vis(pg, '[data-testid="f19-target-bad"]')), 'a later target: no message');
   await pg.click('[data-testid="f19-asap-alap"]');
+  ok(await vis(pg, '[data-testid="f19-dir-changed"]') && await vis(pg, '[data-testid="f19-target-changed"]'), 'a changed Direction / ALAP / target shows the CHANGED tags');
   await pg.click('[data-testid="f19-apply"]'); await pg.waitForTimeout(500);
+  ok(!(await vis(pg, '[data-testid="f19-dir-changed"]')) && !(await vis(pg, '[data-testid="f19-target-changed"]')), 'applied: the tags go');
   await pg.waitForSelector('[data-testid="f19-lb"]', { timeout: 5000 });
   ok(/Backward · ALAP/.test(await txt(pg, '[data-testid="f19-lb-mode"]')), 'last backward line: ' + (await txt(pg, '[data-testid="f19-lb-mode"]')));
-  ok(/Margin \+\d+ d/.test(await txt(pg, '[data-testid="f19-lb-margin"]')), 'margin chip: ' + (await txt(pg, '[data-testid="f19-lb-margin"]')));
+  ok(/Margin \+\d+ wd/.test(await txt(pg, '[data-testid="f19-lb-margin"]')), 'margin chip: ' + (await txt(pg, '[data-testid="f19-lb-margin"]')));
+  await pg.click('[data-testid="f19-lb-open"]'); await pg.waitForTimeout(400);
+  ok(!errors.some(e => /api is not defined/.test(e)) && await vis(pg, '[data-testid="f10"], [data-testid="f10-window"], [data-ws-window="F10"]'), 'Open result opens F10 without an error');
+  await ev(pg, () => { window.__wsApp.setState({ role: 'viewer' }); }); await pg.waitForTimeout(400);
+  ok(await pg.isDisabled('[data-testid="f19-apply"]') && await pg.isDisabled('[data-testid="f19-run-cpm"]') && await pg.isDisabled('[data-testid="f19-dir-forward"]') && await pg.isDisabled('[data-testid="f19-target"]'), 'viewer: Apply, the run commands, Direction and the target are read-only');
+  ok(/Viewer cannot Apply or run/.test(await txt(pg, '[data-testid="f19-viewer"]')), 'viewer: the reason is printed');
   await pg.context().close();
 }
 
