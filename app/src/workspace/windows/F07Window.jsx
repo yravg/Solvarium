@@ -226,6 +226,8 @@ export default function F07Window({ api }) {
         </Section>
 
         <Section title={t('ws.f07.rows')} hint={t('ws.f07.rows_hint')}>
+          <Check label={t('ws.f07.asg_show')} on={gs.asgShow} testid="f07-asgshow" onChange={(v) => set('asgShow', v)} />
+          <div style={{ fontSize: 11, color: C.muted, margin: '2px 0 8px 24px' }}>{t('ws.f07.asg_show_note')}</div>
           <Check label={t('ws.f07.asg_all')} on={gs.asgRows} testid="f07-asg" onChange={(v) => set('asgRows', v)} />
           <Check label={t('ws.f07.phase_comments')} on={gs.phaseComments} testid="f07-phase-comments" onChange={(v) => set('phaseComments', v)} hint={t('ws.f07.phase_comments_hint')} />
           <Check label={t('ws.f07.materials')} on={gs.showMaterials} testid="f07-materials" onChange={(v) => set('showMaterials', v)} hint="Ctrl+M" />

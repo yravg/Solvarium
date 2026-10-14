@@ -263,12 +263,12 @@ export const KEEP_COLS = {
     'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays'],
   links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink', 'f_LinkCondition', 'f_Double', 'f_LagType2', 'f_Lag2', 'f_LagUnit2', 'f_Calen2', 'f_LinkKind', 'f_Strict', 'f_BrokenLink', 'Severity'],
   resources: ['Code', 'Name', 'Calen', 'Number', 'NumPlan', 'NumFact', 'f_UseInSched'],
-  assigns: ['OperCode', 'ResCode', 'Number', 'NumberMin', 'NumPlan', 'Load', 'LoadPlan', 'LoadMin', 'WorkLoadPlan', 'Variable', 'Prod'],
+  assigns: ['OperCode', 'ResCode', 'Number', 'NumberMin', 'NumPlan', 'Load', 'LoadPlan', 'LoadMin', 'WorkLoadPlan', 'Variable', 'Prod', 'Start', 'Fin', 'CostTotal'], // Start / Fin / CostTotal: the assignment rows of the Activity Gantt (analysis/gantt/asgTree.js)
   // what the resource-constrained scheduling (spiderRsc.js readSpiderResourceModel) reads besides the above: skill pools, crews and their members
   resourcesSkills: ['Code', 'Name', 'ContentCodes'],
   resourcesMults: ['Code', 'Name', 'ContentCodes'],
-  assignsResourcesMults: ['OperCode', 'Code', 'Number', 'NumPlan', 'Load', 'LoadMin', 'Variable'],
-  assignsResourcesSkills: ['OperCode', 'Code', 'Number', 'Load', 'DPH', 'ResMultCode', 'Variable', 'NumberMin', 'LoadMin'], // assignrespool: a skill assigned straight to an activity (ResMultCode empty), else the result of a crew
+  assignsResourcesMults: ['OperCode', 'Code', 'Number', 'NumPlan', 'Load', 'LoadMin', 'Variable', 'CostTotal'],
+  assignsResourcesSkills: ['OperCode', 'Code', 'Number', 'Load', 'DPH', 'ResMultCode', 'Variable', 'NumberMin', 'LoadMin', 'CostTotal'], // assignrespool: a skill assigned straight to an activity (ResMultCode empty), else the result of a crew
   resourcesCosts: ['ResCode', 'CostCode', 'Hour'], // the hourly rate: "the cheaper resource" tie-break of a skill pool (spiderPools.js)
   wbs: ['Code', 'RespStruct'],
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC', 'Start', 'Fin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv'],
