@@ -7,6 +7,7 @@
 // (spiderRsc.js), so the real duration is between the two. Spider documents no formula for it.
 import { spiderVarMin } from '../../io/spider.js';
 import { actRowOf } from './c02common.js';
+import { srcOf, readAssignments } from './resModel.js';
 
 const num = (v) => { const t = String(v == null ? '' : v).trim().replace(',', '.'); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? n : null; };
 
@@ -24,4 +25,43 @@ export function varLoadModel(project, id, form) {
     rows.push({ rid, state: applied ? 'applied' : 'stored', range: lo === null || !a ? null : { full: { number: n, load, units: full, dur: a.dur }, min: { number: nmin, load: lmin ?? load, units: lo, dur: Math.round(work / lo * 10) / 10 } } });
   }
   return { rows, stored: rows.filter(r => r.state === 'stored').length };
+}
+
+// ------------------------------------------------------------------------------------------------ the calculation toggle (ext.F18.varLoad)
+// L-11: what the levelling does with a variable assignment. Stored with the F18 options (calcOptions.js normalizeRcsOptions), off by default.
+//   off     today's output (the day grid books Number x Load; the Spider leveller books the range of a plain assignment, nothing more)
+//   spider  Spider's rule: the floor is booked while placing, free capacity tops it up afterwards, dates and durations unchanged
+//           (day grid: every variable assignment; Spider: also crew rows and skill pools)
+//   extend  lower load for a longer time: an activity may run at its floor for workload / floor days when that finishes it earlier
+//   minimum the floor for the whole duration (RCS-014 useLoadMin)
+export const VAR_LOAD_MODES = ['off', 'spider', 'extend', 'minimum'];
+export const varLoadMode = (project) => { const v = project && project.ext && project.ext.F18 && project.ext.F18.varLoad; return VAR_LOAD_MODES.includes(v) ? v : 'off'; };
+
+const cache = new WeakMap();
+/** Day-grid floors { actId: { rid: units } } of every variable assignment with a range (Number min set, below Number x Load): floor = ceil(demand x min / full), at least 1, below the demand.
+ *  ASSUMED: the day grid books whole units (a.req is an integer), so the floor is rounded UP; Spider books fractions. A project whose assignments carry no range returns {}. */
+export function varLoadRanges(project) {
+  if (cache.has(project)) return cache.get(project);
+  const out = {}, src = srcOf(project);
+  for (const r of readAssignments(project).rows) {
+    if (r.kind !== 'res' || !r.variable || !(r.number > 0)) continue;
+    const row = src ? (src.assigns || []).find(x => String(x.OperCode) === r.act && String(x.ResCode) === r.code) : null;
+    const nmin = src ? (row && String(row.NumberMin ?? '').trim() !== '' ? num(row.NumberMin) : null) : r.numberMin;
+    if (nmin === null) continue;
+    const full = r.number * r.load / 100, lo = nmin * (r.loadMin ?? r.load) / 100;
+    if (!(lo > 1e-9 && lo < full - 1e-9)) continue;
+    const a = project.activities.find(x => x.id === r.act), n = a && a.req ? a.req[r.code] : 0;
+    if (!(n > 1)) continue;
+    const floor = Math.max(1, Math.ceil(n * lo / full - 1e-9));
+    if (floor < n) (out[r.act] = out[r.act] || {})[r.code] = floor;
+  }
+  cache.set(project, out);
+  return out;
+}
+/** the airl option for this project: { mode, min } or null (toggle off, or nothing to apply) */
+export function varLoadOption(project) {
+  const mode = varLoadMode(project);
+  if (mode === 'off') return null;
+  const min = varLoadRanges(project);
+  return Object.keys(min).length ? { mode, min } : null;
 }

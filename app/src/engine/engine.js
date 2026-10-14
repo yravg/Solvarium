@@ -680,6 +680,10 @@ export function airl(project, priority, opts = {}) {
   const durOv = opts.durOverride || {};
   const capOv = opts.capOverride || {};
   const capDay = opts.capDay || null; // F57 option: { rid: Int16Array } available quantity per project day; absent = constant capacity (default, byte-identical)
+  // L-11 option (engineOptions.js varLoad): { mode: 'spider' | 'extend' | 'minimum', min: { actId: { rid: floorUnits } } }. Absent or no range = the placement below, byte-identical.
+  // spider: a variable assignment books its floor while placing and rises towards its Number on free capacity afterwards (Spider's rule, dates unchanged); minimum: the floor for the whole
+  // duration (RCS-014); extend: the lower load for a longer time (workload kept) when that finishes the activity earlier. ASSUMED: no Spider evidence for the day grid; units stay whole.
+  const vlOpt = opts.varLoad || null, vl = vlOpt && vlOpt.min && Object.keys(vlOpt.min).length ? vlOpt : null, vlOut = vlOpt ? { mode: vlOpt.mode, acts: {}, extended: {} } : null, vlTop = [];
   const oos = opts.outOfSequence || 'retained';
   const DD = project.dataDate | 0;
   const acts = project.activities;
@@ -693,7 +697,7 @@ export function airl(project, priority, opts = {}) {
   const events = [];
   const violations = [];
   const splitOpt = interruptOpt(project), splitOn = !!splitOpt, pieces = {}; // P1: pieces[id] only for an activity that really paused
-  const dayFree = (a, t) => { for (const [rid, units] of Object.entries(a.req)) { if (!units || !usage[rid]) continue; const lim = capDay && capDay[rid] ? capDay[rid][t] : cap[rid]; if (usage[rid][t] + units > lim) return false; } return true; };
+  const dayFree = (req, t) => { for (const [rid, units] of Object.entries(req)) { if (!units || !usage[rid]) continue; const lim = capDay && capDay[rid] ? capDay[rid][t] : cap[rid]; if (usage[rid][t] + units > lim) return false; } return true; };
   const list = priority.slice();
   const loes = acts.filter(isLOE).map(a => a.id);
   const nDriving = acts.length - loes.length;
@@ -716,7 +720,7 @@ export function airl(project, priority, opts = {}) {
       const ignorePreds = active && oos === 'progressOverride';
       if (!ignorePreds && !a.preds.every(p => placed.has(p.id) || !map.has(p.id))) continue; // step 1
       const cal = calOf(project, a);
-      const d = active ? Math.max(0, a.remain ?? D(id)) : D(id);
+      let d = active ? Math.max(0, a.remain ?? D(id)) : D(id);
       let es = 0;
       if (!ignorePreds) for (const p of a.preds) {
         const pa = map.get(p.id); if (!pa || isLOE(pa)) continue;
@@ -727,18 +731,35 @@ export function airl(project, priority, opts = {}) {
       const mand = !active && hasCstr(a, 'MSO', 'MFO');
       const whole = !active && d > 0 && noSplit(a) && isWhole(cal, wholeStart(cal, es, d), d);
       if (whole) es = wholeStart(cal, es, d);
-      let s = es, fits = false, spDays = null;
+      let s = es, fits = false, spDays = null, reqNow = a.req;
+      const mnr = vl && !active && !mand && d > 0 && a.req && vl.min[id] ? vl.min[id] : null, lo = (rid, u) => (mnr[rid] > 0 && mnr[rid] < u ? mnr[rid] : u);
+      if (mnr && Object.entries(a.req).some(([rid, u]) => lo(rid, u) < u)) {
+        if (vl.mode !== 'extend') reqNow = Object.fromEntries(Object.entries(a.req).map(([rid, u]) => [rid, lo(rid, u)])); // spider rule / minimum: the floor is what is placed
+        else if (!whole && !(splitOn && canSplit(a))) { // extend: the earliest finish over the run at full load and the stretched runs at the lower loads (work per resource kept, units never below the floor)
+          const fitFrom = (dd, rq) => { for (let t = es; t <= H; t++) { const days = occupiedDays(cal, t, dd); let free = true; for (const [rid, u] of Object.entries(rq)) { if (!u || !usage[rid]) continue; const cd = capDay && capDay[rid] ? capDay[rid] : null; for (const x of days) if (usage[rid][x] + u > (cd ? cd[x] : cap[rid])) { free = false; break; } if (!free) break; } if (free) return t; } return -1; };
+          const dMax = Math.max(d, ...Object.entries(a.req).map(([rid, u]) => (lo(rid, u) < u ? Math.ceil(d * u / lo(rid, u)) : 0)));
+          let best = null, prev = null;
+          for (let dd = d; dd <= dMax; dd++) {
+            const rq = Object.fromEntries(Object.entries(a.req).map(([rid, u]) => [rid, lo(rid, u) < u ? Math.max(lo(rid, u), Math.ceil(d * u / dd)) : u])), key = JSON.stringify(rq);
+            if (key === prev) continue; prev = key;
+            const t = fitFrom(dd, rq); if (t < 0) continue;
+            const f = addWork(cal, t, dd);
+            if (!best || f < best.f) best = { f, dd, rq };
+          }
+          if (best && best.dd !== d) { d = best.dd; reqNow = best.rq; vlOut.extended[id] = { dur: d, from: D(id), req: reqNow }; }
+        }
+      }
       if (splitOn && !active && !mand && canSplit(a)) { // P1: an interruptible activity works on the free days and pauses on the others
         const it = a.intr, hpd = meanDayHours(project, a), days = (c) => (c.minChunk > 0 ? Math.ceil(c.minChunk / (c.minChunkUnit === 'Day' ? 1 : hpd) - 1e-9) : 1);
         const minRun = Math.max(days(it), days(splitOpt)), maxPause = splitOpt.mode === 'restrict' ? (+splitOpt.restrictH || 0) / hpd : null;
-        spDays = splitDays(cal, es, d, minRun, maxPause, (t) => dayFree(a, t));
+        spDays = splitDays(cal, es, d, minRun, maxPause, (t) => dayFree(reqNow, t));
         if (spDays) { s = spDays[0]; fits = true; }
       }
       while (!fits && s <= H) { // step 3
         fits = !whole || isWhole(cal, s, d);
-        if (fits && d > 0 && a.req && !mand) {
+        if (fits && d > 0 && reqNow && !mand) {
           const days = occupiedDays(cal, s, d);
-          outer: for (const [rid, units] of Object.entries(a.req)) {
+          outer: for (const [rid, units] of Object.entries(reqNow)) {
             if (!units || !usage[rid]) continue;
             if (capDay && capDay[rid]) { const cd = capDay[rid]; for (const t of days) if (usage[rid][t] + units > cd[t]) { fits = false; break outer; } continue; } // F57 option branch: per-day quantity
             for (const t of days) if (usage[rid][t] + units > cap[rid]) { fits = false; break outer; }
@@ -752,9 +773,10 @@ export function airl(project, priority, opts = {}) {
       S[id] = start; F[id] = fin;
       const pcs = spDays ? piecesOfDays(cal, spDays) : null;
       if (pcs && pcs.length > 1) pieces[id] = pcs;
-      if (d > 0 && a.req) {
+      if (d > 0 && reqNow) {
         const days = spDays || occupiedDays(cal, s, d);
-        for (const [rid, units] of Object.entries(a.req)) { if (!units || !usage[rid]) continue; for (const t of days) usage[rid][t] += units; }
+        for (const [rid, units] of Object.entries(reqNow)) { if (!units || !usage[rid]) continue; for (const t of days) usage[rid][t] += units; }
+        if (mnr) vlTop.push({ id, days, floor: reqNow, full: a.req, extended: vl.mode === 'extend' });
       }
       placed.add(id);
       const ps = active ? start : (d > 0 ? snapStart(cal, es, d) : es);
@@ -765,6 +787,13 @@ export function airl(project, priority, opts = {}) {
     if (!progressed) { const cycle = findCycle(acts); return { ok: false, error: cycle ? cycleMessage(cycle) : 'Deadlock: unsatisfiable precedence (cycle?)', cycle }; }
     guard = 0;
     if (placed.size === acts.length) break;
+  }
+  if (vl) { // L-11: record what each ranged assignment books per day; the spider rule tops the floors up in placement order on the capacity left (dates unchanged)
+    for (const e of vlTop) for (const [rid, floor] of Object.entries(e.floor)) {
+      const full = e.extended ? floor : e.full[rid], units = e.days.map(() => floor);
+      if (vl.mode === 'spider' && usage[rid] && full > floor) e.days.forEach((t, k) => { const lim = capDay && capDay[rid] ? capDay[rid][t] : cap[rid], add = Math.max(0, Math.min(lim - usage[rid][t], full - floor)); usage[rid][t] += add; units[k] += add; });
+      if (full !== e.full[rid] || floor < e.full[rid]) (vlOut.acts[e.id] = vlOut.acts[e.id] || {})[rid] = { days: e.days, units, floor, full: e.full[rid] };
+    }
   }
   const loeDur = {};
   if (loes.length) {
@@ -779,6 +808,7 @@ export function airl(project, priority, opts = {}) {
     usage, overloads: findOverloads(project, usage, makespan), events, order: priority.slice(),
     ...(Object.keys(pieces).length ? { pieces } : {}),
     ...(nDriving !== acts.length || DD || violations.length ? { dataDate: DD, loeDur, violations } : {}),
+    ...(vlOut ? { varLoad: vlOut } : {}),
   };
 }
 
