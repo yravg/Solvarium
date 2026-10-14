@@ -8,6 +8,7 @@
 //    view settle (scroll applied, Gantt mounted) is not recorded as a new step, unless the user has already moved somewhere else. hold() extends it.
 // Pure; QuickCore feeds it from app.state and applies the entry (viewNav.js).
 import { sameSnap } from './viewSnap.js';
+import { bestEffort } from '../../util/safe.js';
 
 export const GAP_MS = 600, SETTLE_MS = 900;
 const js = JSON.stringify;
@@ -19,7 +20,7 @@ const same = (a, b) => !!a && !!b && (a.snap && b.snap ? sameSnap(a.snap, b.snap
 export function createHistory(max = 40, { gap = GAP_MS, settle = SETTLE_MS } = {}) {
   let list = [], at = -1, expected = null, quiet = 0, lock = 0, rev = 0, cap = Math.max(1, max | 0);
   const subs = new Set();
-  const bump = () => { rev++; subs.forEach(f => { try { f(); } catch { /* a bad listener never breaks the others */ } }); };
+  const bump = () => { rev++; subs.forEach(f => { try { f(); } catch (e) { bestEffort('view history: a bad listener never breaks the others')(e); } }); };
   const move = (i, now = Date.now()) => { at = i; expected = list[at]; quiet = now + settle; bump(); return list[at]; };
   return {
     // entry: { kind: 'tab' | 'act' | 'ver' | 'view', tab, id?, ver?, label, snap? }
