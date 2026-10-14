@@ -25,7 +25,7 @@ export default function F70Window({ api, props }) {
     <div className="c7" data-testid="f70">
       <div className="c7-head"><span className="c7-title">{t('f70_title')}</span><span className="c7-sub">{t('f70_sub', { n: size })}</span><span className="c7-grow" /><Chip kind="info">{t('f70_readonly')}</Chip></div>
       <Tabs tabs={[['ref', t('f70_tab_ref')], ['phase', t('f70_tab_phase')], ['doc', t('f70_tab_doc')], ['book', t('f70_tab_book')], ['console', t('f70_tab_console')]]} value={tab} onChange={setTab} testid="f70-tab" />
-      {tab === 'ref' ? <Reference api={api} t={t} /> : null}
+      {tab === 'ref' ? <Reference api={api} t={t} size={size} /> : null}
       {tab === 'phase' ? <PhaseTab api={api} t={t} project={project} E={E} rev={rev} /> : null}
       {tab === 'doc' ? <DocTab api={api} t={t} project={project} E={E} rev={rev} /> : null}
       {tab === 'book' ? <BookTab api={api} t={t} project={project} E={E} app={app} rev={rev} book={props && props.book} /> : null}
@@ -35,20 +35,30 @@ export default function F70Window({ api, props }) {
 }
 
 // ---------------------------------------------------------------- reference
-function Reference({ api, t }) {
+function Reference({ api, t, size }) {
   const [by, setBy] = React.useState('group'), [grp, setGrp] = React.useState('all'), [fam, setFam] = React.useState('phase'), [sel, setSel] = React.useState('PROJDELETEGROUPS#1');
   const [q, setQ] = React.useState(''), [st, setSt] = React.useState(''), [why, setWhy] = React.useState(''), [con, setCon] = React.useState(false), [tryn, setTryn] = React.useState(0);
-  // the whole script registry; if it cannot be built, the 137 commands of the seven F70 families (ASSUMED fallback to the old catalogue)
-  const [all, failed] = React.useMemo(() => {
-    try { return [registry(), false]; } catch (e) {
-      return [commands().map(c => ({ name: c.name, overload: 1, family: c.family, group: c.family, groupLabel: t('f70_fam_' + c.family), signature: c.params, description: c.description, status: c.status, statusNote: '', ui: c.ui, minRole: 'viewer', effect: 'read' })), true];
-    }
+  // the whole script registry, read after the first paint (the Loading state of the mock); if it cannot be built, the 137 commands of the
+  // seven F70 families (ASSUMED fallback to the old catalogue)
+  const [reg, setReg] = React.useState(null);
+  React.useEffect(() => {
+    setReg(null);
+    const h = setTimeout(() => {
+      try { setReg([registry(), false]); } catch (e) {
+        setReg([commands().map(c => ({ name: c.name, overload: 1, family: c.family, group: c.family, groupLabel: t('f70_fam_' + c.family), signature: c.params, description: c.description, status: c.status, statusNote: '', ui: c.ui, minRole: 'viewer', effect: 'read' })), true]);
+      }
+    }, 0);
+    return () => clearTimeout(h);
   }, [tryn]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!reg) return (
+    <div className="c7-main" role="status" aria-busy="true" data-testid="f70-loading"><div className="c7-note">{t('f70_loading', { n: size })}</div>
+      {[88, 62, 80, 50].map((w, i) => <div key={i} className="c7-skel" style={{ width: w + '%' }} />)}</div>);
+  const [all, failed] = reg;
   const role = api.role ? api.role() : 'admin';
   const featureOk = (id) => !!(api.app.wsFeature && api.app.wsFeature(id));
   const tabs = new Set(['gantt', 'data', 'dash']);
   const sc = statusCounts(all), rc = reasonCounts(all), n = counts();
-  const list = filterRows(all, { group: by === 'group' ? grp : '', names: by === 'family' ? new Set(commands(fam).map(c => c.name)) : null, status: st, reason: st === 'unsupported' || !st ? why : '', q, runnable: con });
+  const list = filterRows(all, { group: by === 'group' ? grp : '', names: by === 'family' ? new Set(commands(fam).map(c => c.name)) : null, status: st, reason: why, q, runnable: con });
   const keyOf = (e) => e.name + '#' + e.overload, cur = all.find(e => keyOf(e) === sel) || list[0]; // a name can occur twice (Spider lists PROJDELETEGROUPS twice)
   const gname = (id, label) => (failed ? label : t('f70_g_' + id));
   const openUi = (c) => { if (tabs.has(c.ui.feature)) api.goTab(c.ui.feature); else if (c.ui.feature === 'F70') api.toast(t('f70_here')); else api.open(c.ui.feature); };
@@ -102,10 +112,10 @@ function Reference({ api, t }) {
         <div className="c7-row" role="search"><input type="search" placeholder={t('f70_search_n', { n: all.length })} aria-label={t('f70_search')} value={q} onChange={e => setQ(e.target.value)} data-testid="f70-search" />
           <span className="c7-seg" role="radiogroup" aria-label={t('f70_status')} data-testid="f70-status-filter">
             {[['', t('f70_all'), all.length], ['implemented', SYM.implemented + ' ' + t('f70_st_implemented'), sc.implemented], ['stub', SYM.stub + ' ' + t('f70_st_stub'), sc.stub], ['unsupported', SYM.unsupported + ' ' + t('f70_st_unsupported'), sc.unsupported]].map(([v, l, c]) =>
-              <label key={v}><input type="radio" name="f70-st" checked={st === v} onChange={() => setSt(v)} data-testid={'f70-st-' + (v || 'all')} />{l} <small>{c}</small></label>)}
+              <label key={v}><input type="radio" name="f70-st" checked={st === v} onChange={() => { setSt(v); if (v === 'implemented' || v === 'stub') setWhy(''); }} data-testid={'f70-st-' + (v || 'all')} />{l} <small>{c}</small></label>)}
           </span></div>
         <div className="c7-row"><label className="c7-lab inl">{t('f70_reason')}
-          <select value={why} onChange={e => setWhy(e.target.value)} aria-label={t('f70_reason_aria')} data-testid="f70-reason"><option value="">{t('f70_any')}</option>
+          <select value={why} disabled={st === 'implemented' || st === 'stub'} title={st === 'implemented' || st === 'stub' ? t('f70_reason_off') : undefined} onChange={e => setWhy(e.target.value)} aria-label={t('f70_reason_aria')} data-testid="f70-reason"><option value="">{t('f70_any')}</option>
             {['nobinding', 'screen', 'other'].map(k => <option key={k} value={k}>{t('f70_why_' + k) + ' (' + rc[k] + ')'}</option>)}</select></label>
           <label className="c7-chk"><input type="checkbox" checked={con} onChange={e => setCon(e.target.checked)} data-testid="f70-console-only" /> {t('f70_console_only')}</label>
           <span className="c7-grow" /><span className="c7-note" aria-live="polite" data-testid="f70-shown">{t('f70_shown_of', { n: list.length, m: all.length })}</span>
