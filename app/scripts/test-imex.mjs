@@ -137,7 +137,7 @@ console.log('Part I-07: sample datasets for ctl, sdpm, finmat');
   const real = TU.finMatCheck({ project: { Code: 'SW' }, activities: mj.activities, resources: mj.resources, assigns: mj.assigns });
   ok(!real.ok && !real.standIn, 'the same data without the stand-in code is red against 54 / 9 / 137');
   eq(TU.WORKFLOWS.filter(w => !w.fixture && !w.sample).map(w => w.id), ['tam'], 'only tam (stakeholder matrix) still has neither sample nor fixture');
-  ok(['ws.f42.sample_ctl', 'ws.f42.sample_sdpm', 'ws.f42.sample_finmat', 'ws.f42.standin', 'ws.f42.sample_err'].every(k => c01.en[k] && c01.id[k] && c01.en[k] !== c01.id[k]), 'EN + ID strings of the three cards, the stand-in chip and the error');
+  ok(['ws.f42.sample_ctl', 'ws.f42.sample_sdpm', 'ws.f42.sample_finmat', 'ws.f42.standin', 'ws.f42.sample_fail'].every(k => c01.en[k] && c01.id[k] && c01.en[k] !== c01.id[k]), 'EN + ID strings of the three cards, the stand-in chip and the error');
 }
 
 
