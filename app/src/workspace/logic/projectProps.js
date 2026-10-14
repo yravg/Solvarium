@@ -268,3 +268,6 @@ export function checkProjectCode(code, others = [], opt = {}) {
   const key = c.length === 0 ? 'empty' : c.length > PROJECT_CODE_MAX ? 'long' : /\s/.test(bad) ? 'space' : bad ? 'char' : !rules.unique ? 'dup' : '';
   return { ok: rules.len && rules.chars && rules.unique, rules, key, bad };
 }
+
+/** T-05 loading state: the uniqueness rule needs the portfolio list. `open` = the saved project version that is open ({ id }), null for an unsaved one: pending until the list holds its row. */
+export const portfolioPending = (open, rows) => !!open && !(rows || []).some(r => r.id === open.id);

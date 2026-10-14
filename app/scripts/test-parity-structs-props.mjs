@@ -183,6 +183,7 @@ t('T-05 project code rules (ASSUMED): 1 to 20 characters, letters digits - _, un
   eq(k('1km road').rules, { len: true, chars: false, unique: true }, 'each rule is reported on its own (the mock ticks and crosses)');
   eq([k('road-1', ['ROAD-1', 'X']).key, k('road-1', ['ROAD-1']).rules.unique, k('road-2', ['ROAD-1']).ok, k('road-1', ['ROAD-1'], { unique: false }).ok], ['dup', false, true, true], 'unique in the portfolio, compared in upper case; the baseline code skips this rule');
   ok(k('', [], { allowEmpty: true }).ok && !k(' ', [], { allowEmpty: true }).ok, 'an optional field may stay empty, a blank is a space and fails');
+  ok(PP.portfolioPending({ id: 'p1' }, []) && PP.portfolioPending({ id: 'p1' }, [{ id: 'p2' }]) && !PP.portfolioPending({ id: 'p1' }, [{ id: 'p1' }]) && !PP.portfolioPending(null, []), 'the portfolio list is pending while the open saved project is not in it yet; an unsaved project has nothing to wait for');
 });
 t('Real Spider export: cost.txt flags read as the file says', () => {
   const f = spiderFixture('spider-costflags');
