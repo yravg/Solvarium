@@ -165,6 +165,15 @@ const CSS = `
 .c01-code.bad { border-color: var(--accent); }
 .c01-caret { background: var(--accent); color: #fff; }
 .c01-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+/* mock-l (L-11): Resources page variable-load pieces as drawn in the design board */
+.c01-rng { border-style: solid; background: #fff; }
+.c01-rng .c01-lbl { font: 700 13px var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--text); }
+.c01-rng .c01-tbl th { font: 700 11.5px var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--text); background: var(--card); }
+.c01-tbl.vl th { font: 700 11px var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--text); white-space: nowrap; }
+.c01-tbl.vl .c01-in.bad { border-color: var(--bad-ink); background: #fff; }
+.c01-chip.sym::before { margin-right: 1px; }
+.c01-chip.ok.sym::before { content: '\\2713'; } .c01-chip.warn.sym::before { content: '!'; } .c01-chip.dash.sym::before { content: '\\2013'; }
+.c01-msg.err::before { content: '\\2717\\a0'; }
 @media (max-width: 720px) { .c01-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .c01-tree { width: 140px; } .c01-split { grid-template-columns: 1fr; } .c01-cols { grid-template-columns: 1fr; } }
 `;
 
