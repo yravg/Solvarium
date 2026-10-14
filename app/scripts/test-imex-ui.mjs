@@ -128,23 +128,21 @@ try {
   await openWin('F16');
   await pg.click(T('f16-text-open'));
   await pg.waitForSelector(T('f16-text'));
-  ok(await pg.isVisible(T('tx-empty')) && await pg.isDisabled(T('tx-next')), 'empty: asks for text first and Next is off');
+  ok(await pg.isVisible(T('tx-empty')) && await pg.isDisabled(T('tx-go')), 'empty: asks for text first and Import is off');
   const info = await pg.evaluate(() => { const p = window.__wsApp.project; return { res: (p.resources[0] || {}).id, first: p.activities[2].id, n: p.activities.length }; });
   const src = ['Code\tTask\tDur\tStart\tPred\tRes', 'BR-010\tSite mobilisation\t5\t04/01/27\t\t' + info.res, 'BR-020\tBored piling\t12\t11/01/27\tBR-010\t' + info.res, info.first + '\tRenamed by text\t6\t\t\t', 'BR-050\tGirder launching\t6\t31/13/27\tBR-020\t'].join('\n');
   await pg.fill(T('tx-text'), src);
   ok(/5 lines/.test(await text('tx-size')) && /6 columns/.test(await text('tx-size')), 'the size chip counts lines and columns');
-  await pg.selectOption(T('tx-sep'), 'tab');
-  await pg.click(T('tx-step-2'));
+  await pg.click(T('tx-sep-tab'));   // one page: the Columns and Review sections show as soon as there is text
   ok(await pg.inputValue(T('tx-map-0')) === 'id' && await pg.inputValue(T('tx-map-5')) === 'res', 'the header names pick the fields');
   await pg.selectOption(T('tx-map-0'), 'skip'); await pg.selectOption(T('tx-map-1'), 'skip');
   ok(await pg.isVisible(T('tx-map-err')), 'no Activity ID and no name: the mapping error shows');
   await pg.selectOption(T('tx-map-0'), 'id'); await pg.selectOption(T('tx-map-1'), 'name');
   await pg.fill(T('tx-map-name'), 'Excel paste, Bridge'); await pg.click(T('tx-map-save'));
   ok(await pg.evaluate(() => /Excel paste, Bridge/.test(localStorage.getItem('airl.import.textMaps.v1') || '')), 'the mapping is kept in the browser');
-  await pg.click(T('tx-step-3'));
-  ok(/Rows 4/.test(await text('tx-n-rows')) && /Errors 1/.test(await text('tx-n-errors')) && /3 \/ 0|2 \/ 1/.test(await text('tx-n-split')), 'review counts: 4 rows, 1 error, 2 new + 1 update', await text('tx-n-split'));
+  ok(/rows 4/i.test(await text('tx-n-rows')) && /errors 1/i.test(await text('tx-n-errors')) && /3 \/ 0|2 \/ 1/.test(await text('tx-n-split')), 'review counts: 4 rows, 1 error, 2 new + 1 update', await text('tx-n-split'));
   ok(/is not a D-M-Y date/.test(await text('tx-row-4')) && await pg.locator(T('tx-review') + ' tbody tr').first().getAttribute('data-testid') === 'tx-row-4', 'the error row is first and names the bad date');
-  await pg.click(T('tx-step-1')); await pg.selectOption(T('tx-order'), 'DMY'); await pg.click(T('tx-step-3'));
+  await pg.selectOption(T('tx-order'), 'DMY');
   await pg.click(T('tx-go'));
   await pg.waitForSelector(T('f16-text'), { state: 'detached', timeout: 10000 });
   const after = await pg.evaluate((id) => { const p = window.__wsApp.project; return { n: p.activities.length, a: (p.activities.find(a => a.id === 'BR-020') || {}).dur, name: p.activities.find(a => a.id === id).name, links: (p.activities.find(a => a.id === 'BR-020') || { preds: [] }).preds.map(l => l.id).join() }; }, info.first);
