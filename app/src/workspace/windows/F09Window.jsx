@@ -10,6 +10,7 @@ import { useBus, bus } from '../components/useBus.js';
 import SelectorBar from '../components/SelectorBar.jsx';
 import { CATALOGUE, CAT_VIEWS, OLD_VIEWS, PRO_VIEWS, RAW_EDIT, viewDef, rawDoc, rawEditable, catTag } from '../logic/tableViews.js';
 import { readEdition } from '../logic/editions.js';
+import { subscribe as onSession, getSession } from '../logic/loginGate.js';
 import { GROUPS, canEditUsers, defaultCols, viewCount, EXP_MODS, CMP_MODS, RISK_MODS, catalog, buildRows, setSetContents, addSetRow, riskModifierValues, hasDiscountRate, RATE_FIELDS, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
 import { normColor, linkOf } from '../logic/userFields.js';
 import { computeTable } from '../logic/userFields.js';
@@ -68,6 +69,7 @@ export default function F09Window({ api, props }) {
   const kbd = useRef(false), kbMenu = useRef(false), kbCtx = useRef(0);   // A-02: the keyboard is in the grid (focus follows the cursor cell); the column menu was opened from the keyboard
   const descId = React.useId();
   const U = (k, v) => api.t('ws.uia.' + k, v);
+  const sess = React.useSyncExternalStore(onSession, getSession, getSession); // T-02: the Users banner follows a sign-in made while this window is open (the gate sets F74 'by' just before it starts the session)
   const ro = api.role() === 'viewer';
   const day0 = api.app && api.app.startUTC ? api.app.startUTC() : DAY0;
   const E = api.engine();
@@ -87,7 +89,7 @@ export default function F09Window({ api, props }) {
     c.drag = (id) => { const a = an(), st = a && a.ok && app && app.spiderDragState && !draft ? app.spiderDragState() : null; if (st && st.pending) c.dragPending = true; return st && st.map ? st.map.get(id) : null; };
     c.risk = riskRes;
     return c;
-  }, [project, cpm, day0, riskRes, dragTick]);
+  }, [project, cpm, day0, riskRes, dragTick, sess]);
   useEffect(() => { if (!ctx.dragPending) return; const h = setTimeout(() => setDragTick(t => t + 1), 0); return () => clearTimeout(h); }, [ctx, dragTick]);
   const invest = view === 'activities' && !!tbl.invest; // T-03
   const fields = useMemo(() => (project ? catalog(view, project, invest ? { ...ctx, invest } : ctx) : []), [view, project, ctx, invest]);

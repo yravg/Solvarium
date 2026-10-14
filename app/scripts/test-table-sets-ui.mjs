@@ -91,6 +91,14 @@ await pg.keyboard.press('ArrowLeft');
 ok(await pg.getAttribute('[data-testid="f09-tab-materialSets"]', 'aria-selected') === 'true', 'T-02: ArrowLeft moves back');
 await pg.click('[data-testid="f09-tab-users"]');
 ok(!(await pg.$('[data-testid="f09-edit-contents"]')), 'Edit contents belongs to Material sets only');
+console.log('T-02 round 2: access-rights column, banner follows a sign-in');
+await app(() => window.__wsApp.wsSetExt('F74', { org: { users: [{ id: 'u1', name: 'Ada Admin', role: 'admin', spiderRight: 'ADM', rightName: 'Administrator' }, { id: 'u2', name: 'Bo', role: 'viewer', spiderRight: 'VIEW' }] } }, 'test org'));
+await pg.waitForSelector(cell('u1', 'right'));
+ok((await T(cell('u1', 'right'))) === 'ADM' && /Access rights/i.test(await T('[data-testid="f09-grid"]')), 'the Users grid has an Access rights column with the Spider code');
+ok(await pg.$('[data-testid="f09-users-ro"]') !== null, 'nobody acting: the read-only banner shows');
+await app(async () => { localStorage.setItem('airl.ws.F74.by', JSON.stringify('u1')); const LG = await import('/src/workspace/logic/loginGate.js'); LG.startSession('t', { id: 'u1', name: 'Ada Admin', role: 'admin' }); });
+await pg.waitForFunction(() => !document.querySelector('[data-testid="f09-users-ro"]'), null, { timeout: 5000 }).catch(() => {});
+ok(!(await pg.$('[data-testid="f09-users-ro"]')), 'signing in as Admin with the window open clears the banner');
 
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();
