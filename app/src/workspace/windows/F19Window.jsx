@@ -18,6 +18,8 @@ import { alignAdjust } from '../logic/dayAdjust.js';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.jsx';
 import { isoOfDay } from '../../util/dates.js';
 
+// L-02 mock order and wording of the restore choices (the engine record and RESTORE_MODES are unchanged; F18 keeps its own list)
+const F19_RESTORE = [['none', 'ws.opts.r_none'], ['inProgress', 'ws.opts.r_prog'], ['all', 'ws.opts.r_all'], ['exceptInProgress', 'ws.opts.r_except']];
 const RULES = ['LST', 'LFT', 'SLK', 'ES', 'MTS'];
 const EFFORTS = ['quick', 'standard', 'deep'];
 
@@ -120,7 +122,7 @@ export default function F19Window({ api, props, close }) {
         <Chip>{t('ws.opts.prof_' + profile)}</Chip>
         <span className="c4-grow" />
         {dirty ? <span className="c4-sub c4-warn" data-testid="f19-dirty">{t('ws.opts.unsaved')}</span> : savedRcs ? <span className="c4-sub c4-good" data-testid="f19-saved">{t('ws.opts.applied')}</span> : <span className="c4-sub">{t('ws.opts.defaults')}</span>}
-        <Btn onClick={() => setD(x => ({ ...normalizeCalcOptions(null), p6: {}, rcs: { rule: 'LST', objective: 'time', effort: 'standard', iters: null, samples: null, seed: 12, links: true } }))} data-testid="f19-reset">{t('ws.c4.reset')}</Btn>
+        {familyPage ? null : <Btn onClick={() => setD(x => ({ ...normalizeCalcOptions(null), p6: {}, rcs: { rule: 'LST', objective: 'time', effort: 'standard', iters: null, samples: null, seed: 12, links: true } }))} data-testid="f19-reset">{t('ws.c4.reset')}</Btn>}
         <Btn onClick={() => close && close()} data-testid="f19-cancel">{t('ws.c4.cancel')}</Btn>
         <Btn kind="primary" onClick={apply} disabled={badTarget} title={badTarget ? t('ws.opts.target_bad', { date: app.fmtDate(0) }) : undefined} data-testid="f19-apply">{t('ws.c4.apply')}</Btn>
       </div>
@@ -128,35 +130,39 @@ export default function F19Window({ api, props, close }) {
       <div className="c4-body">
         {page === 'cpm' ? (<>
           <Sec title={t('ws.algo.which')} testid="f19-algos">
-            <div className="c4-grid">
+            <div className="c4-grid" title={t('ws.algo.switch')}>
               {algo('cpm-day', profile === 'day', t('ws.algo.cpm_day'), t('ws.algo.cpm_day_d'), () => app.setCalcProfile && app.setCalcProfile('day'))}
               {algo('cpm-spider', profile === 'spider', t('ws.algo.cpm_spider'), t('ws.algo.cpm_spider_d'), () => app.setCalcProfile('spider'), avail.spider ? null : 'Spider')}
               {algo('cpm-p6', profile === 'p6', t('ws.algo.cpm_p6'), t('ws.algo.cpm_p6_d'), () => app.setCalcProfile('p6'), avail.xer ? null : 'P6 XER')}
             </div>
-            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.algo.switch')}</div>
+            <hr className="c4-hr" />
             <Check checked={rvAll.floats === false} onChange={(v) => setRv({ floats: !v })} label={t('ws.opts.rv_nofloats')} sub={t('ws.opts.rv_nofloats_hint')} testid="f19-cpm-nofloats" />
             <div className="c4-note">{t('ws.opts.rv_nofloats_same')}</div>
           </Sec>
-          <div className="c4-grid">
+          <div className="c4-grid c4-pair">
             <Sec title={t('ws.opts.scope')} testid="f19-cpm-scope">
-              <Radio value={d.scope} onChange={(v) => set({ scope: v })} testid="f19-cpm-scope-r" options={['all', 'afterDataDate', 'afterDate'].map(v => ({ v, label: t('ws.opts.s_' + (v === 'all' ? 'all' : v === 'afterDataDate' ? 'dd' : 'date')), title: tag('scope', v) }))} />
+              <Radio stack value={d.scope} onChange={(v) => set({ scope: v })} testid="f19-cpm-scope-r" options={['all', 'afterDataDate', 'afterDate'].map(v => ({ v, label: t('ws.opts.s_' + (v === 'all' ? 'all' : v === 'afterDataDate' ? 'dd' : 'date')), title: tag('scope', v) }))} />
               {d.scope === 'afterDate' ? <label className="c4-field" style={{ marginTop: 6 }}>{t('ws.opts.s_date')}<input type="date" value={isoOf(d.scopeDay)} onChange={(e) => set({ scopeDay: dayOf(e.target.value) })} data-testid="f19-cpm-scope-date" /></label> : null}
               <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.s_note')}</div>
             </Sec>
             <Sec title={t('ws.opts.direction')}>
-              <Radio value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-cpm-dir" />
-              <div style={{ height: 6 }} />
-              <Radio value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-asap" />
+              <Radio stack value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-cpm-dir" />
+              <Radio stack value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-asap" />
               {targetField}
             </Sec>
           </div>
-          {dgResult}
           <Sec title={t('ws.opts.chain')}>
             <Check checked={d.chainPeaks} onChange={(v) => set({ chainPeaks: v })} label={t('ws.opts.chain_peaks')} sub="Ctrl+F8" testid="f19-cpm-chain-peaks" />
             <Check checked={d.chainCosts} onChange={(v) => set({ chainCosts: v })} label={t('ws.opts.chain_costs')} sub="F8" testid="f19-cpm-chain-costs" />
-            <Check checked={d.fillDelay} onChange={(v) => set({ fillDelay: v })} label={t('ws.opts.fill_delay')} sub={t('ws.opts.fill_delay_sub')} testid="f19-cpm-fill-delay" />
-            <div style={{ display: 'flex', gap: 8, marginTop: 6 }}><Btn kind="link" onClick={() => setPage('reserves')}>{t('ws.opts.p_reserves')}</Btn><Btn kind="link" onClick={() => setPage('p6')}>{t('ws.opts.p_p6')}</Btn></div>
           </Sec>
+          <details className="c4-other" data-testid="f19-cpm-other">
+            <summary>{t('ws.opts.other_cpm')}</summary>
+            <Sec>
+              <Check checked={d.fillDelay} onChange={(v) => set({ fillDelay: v })} label={t('ws.opts.fill_delay')} sub={t('ws.opts.fill_delay_sub')} testid="f19-cpm-fill-delay" />
+              <div style={{ display: 'flex', gap: 8, marginTop: 6 }}><Btn kind="link" onClick={() => setPage('reserves')}>{t('ws.opts.p_reserves')}</Btn><Btn kind="link" onClick={() => setPage('p6')}>{t('ws.opts.p_p6')}</Btn></div>
+            </Sec>
+            {dgResult}
+          </details>
         </>) : null}
         {page === 'costs' ? (
           <Sec title={t('ws.algo.which')} testid="f19-algos">
@@ -184,7 +190,7 @@ export default function F19Window({ api, props, close }) {
               {cmdCard('costs', 'F8', t('ws.opts.c_costs'), t('ws.opts.c_costs_sub'), lastOf('costs'))}
             </div>
           </Sec>
-          {/* L-01 mock order: Scope | Direction, the last backward line, then Restore | Float type, the day-grid result, and the unchanged sections folded */}
+          {/* L-01 / L-02 mock order: Scope | Direction, the last backward line, Restore | Durations, and the unchanged sections folded */}
           <div className="c4-grid c4-pair">
             <Sec title={t('ws.opts.scope')} testid="f19-scope">
               <Radio stack value={d.scope} onChange={(v) => set({ scope: v })} testid="f19-scope" options={['all', 'afterDataDate', 'afterDate'].map(v => ({ v, label: t('ws.opts.s_' + (v === 'all' ? 'all' : v === 'afterDataDate' ? 'dd' : 'date')), title: tag('scope', v) }))} />
@@ -200,25 +206,15 @@ export default function F19Window({ api, props, close }) {
           {dg ? <LastBackward dg={dg} t={t} fmt={(day) => app.fmtDate(day)} /> : null}
           <div className="c4-grid c4-pair">
             <Sec title={t('ws.opts.restore')}>
-              <Radio value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} options={RESTORE_MODES.map(m => ({ v: m.v, label: t(m.key) }))} testid="f19-restore" />
+              <Radio stack value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} options={F19_RESTORE.map(([v, key]) => ({ v, label: t(key) }))} testid="f19-restore" />
               <div className="c4-note" style={{ marginTop: 4 }} data-testid="f19-restore-affects" role="status">{d.restoreBroken === 'none' ? t('ws.opts.restore_affects_none') : t('ws.opts.restore_affects', { links: affects.links, acts: affects.acts, p: affects.onProgress, o: affects.onOther })}</div>
               <div className="c4-note" style={{ marginTop: 4 }} data-testid="f19-restore-note">{t(spider ? 'ws.opts.restore_note' : 'ws.opts.restore_note_day')}</div>
               {restoreUnknown(api.ext('F19')) ? <div className="c4-note c4-warn" role="status" data-testid="f19-restore-unknown">{t('ws.opts.restore_unknown', { v: restoreUnknown(api.ext('F19')) })}</div> : null}
-              <F19Adjust api={api} d={d} set={set} hasSpider={!!(app.project && app.project.spiderSource)} />
-              <Check checked={d.mostLikely} onChange={(v) => set({ mostLikely: v })} label={t('ws.opts.most_likely')} sub={t('ws.opts.most_likely_sub')} testid="f19-most-likely" />
-              <Check checked={d.fillDelay} onChange={(v) => set({ fillDelay: v })} label={t('ws.opts.fill_delay')} sub={t('ws.opts.fill_delay_sub')} testid="f19-fill-delay" />
             </Sec>
-            <Sec title={t('ws.opts.p6_lag_float')} testid="f19-lagfloat">
-              <label className="c4-field">{t('ws.opts.p6_lagcal')}
-                <select disabled={!xer} value={d.p6.lagCal || ''} onChange={(e) => set({ p6: { ...d.p6, lagCal: e.target.value || undefined } })} data-testid="f19-lagcal" title={xer ? '' : t('ws.opts.p6_only')}>
-                  <option value="">{t('ws.opts.p6_as_file')}</option>{['rcal_Predecessor', 'rcal_Successor', 'rcal_24hr', 'rcal_Project'].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-              <label className="c4-field">{t('ws.opts.p6_floattype')}
-                <select disabled={!xer} value={d.p6.floatType || ''} onChange={(e) => set({ p6: { ...d.p6, floatType: e.target.value || undefined } })} data-testid="f19-floattype" title={xer ? '' : t('ws.opts.p6_only')}>
-                  <option value="">{t('ws.opts.p6_as_file')}</option>{['FT_FF', 'FT_SF', 'FT_Smallest'].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-              <div className="c4-note">{xer ? t('ws.opts.p6_lagfloat_note') : t('ws.opts.p6_only')}</div>
+            <Sec title={t('ws.opts.durations')}>
+              <F19Adjust api={api} d={d} set={set} hasSpider={!!(app.project && app.project.spiderSource)} />
             </Sec>
           </div>
-          {dg ? <DgResult dg={dg} t={t} fmt={(day) => app.fmtDate(day)} stale={dirty} /> : null}
           <details className="c4-other" data-testid="f19-other">
             <summary>{t('ws.opts.other')}</summary>
             <Sec title={t('ws.opts.flow')} testid="f19-flow">
@@ -248,6 +244,20 @@ export default function F19Window({ api, props, close }) {
               <Check checked={d.openReport} onChange={(v) => { set({ openReport: v }); api.prefs('F10').set('showReports', v); }} label={t('ws.opts.open_report')} testid="f19-open-report" />
               <Check checked={d.updateBaseline} onChange={(v) => set({ updateBaseline: v })} label={t('ws.opts.base_update')} sub={t('ws.opts.base_update_sub')} testid="f19-update-baseline" />
             </Sec>
+            <Sec>
+              <Check checked={d.mostLikely} onChange={(v) => set({ mostLikely: v })} label={t('ws.opts.most_likely')} sub={t('ws.opts.most_likely_sub')} testid="f19-most-likely" />
+              <Check checked={d.fillDelay} onChange={(v) => set({ fillDelay: v })} label={t('ws.opts.fill_delay')} sub={t('ws.opts.fill_delay_sub')} testid="f19-fill-delay" />
+            </Sec>
+            <Sec title={t('ws.opts.p6_lag_float')} testid="f19-lagfloat">
+              <label className="c4-field">{t('ws.opts.p6_lagcal')}
+                <select disabled={!xer} value={d.p6.lagCal || ''} onChange={(e) => set({ p6: { ...d.p6, lagCal: e.target.value || undefined } })} data-testid="f19-lagcal" title={xer ? '' : t('ws.opts.p6_only')}>
+                  <option value="">{t('ws.opts.p6_as_file')}</option>{['rcal_Predecessor', 'rcal_Successor', 'rcal_24hr', 'rcal_Project'].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+              <label className="c4-field">{t('ws.opts.p6_floattype')}
+                <select disabled={!xer} value={d.p6.floatType || ''} onChange={(e) => set({ p6: { ...d.p6, floatType: e.target.value || undefined } })} data-testid="f19-floattype" title={xer ? '' : t('ws.opts.p6_only')}>
+                  <option value="">{t('ws.opts.p6_as_file')}</option>{['FT_FF', 'FT_SF', 'FT_Smallest'].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+              <div className="c4-note">{xer ? t('ws.opts.p6_lagfloat_note') : t('ws.opts.p6_only')}</div>
+            </Sec>
+            {dg ? <DgResult dg={dg} t={t} fmt={(day) => app.fmtDate(day)} stale={dirty} /> : null}
           </details>
         </>) : null}
         {page === 'reserves' ? (() => { const rv = effectiveReview(app.project); return (
@@ -363,7 +373,7 @@ function LastBackward({ dg, t, fmt }) {
         <span className="c4-mono" data-testid="f19-lb-mode">{t('ws.opts.lb_mode', { dir, type, target: b.targetDay == null ? '—' : fmt(b.targetDay - 1) })}</span>
         <span>{t('ws.opts.lb_fin')} <b data-testid="f19-lb-fin">{fmt(Math.max(0, b.calcFinish - 1))}</b></span>
         {b.margin != null ? <Chip kind={b.margin >= 0 ? 'good' : 'bad'} testid="f19-lb-margin">{t('ws.opts.lb_margin', { sign: b.margin >= 0 ? '+' : '−', n: Math.abs(b.margin) })}</Chip> : null}
-        <span className="c4-grow" /><Btn kind="link" onClick={() => { const el = document.querySelector('[data-testid="f19-dg"]'); if (el) el.scrollIntoView({ block: 'nearest' }); }} data-testid="f19-lb-open">{t('ws.opts.lb_open')}</Btn>
+        <span className="c4-grow" /><Btn kind="link" onClick={() => api.open('F10')} data-testid="f19-lb-open">{t('ws.opts.lb_open')}</Btn>
       </div>
     </Sec>
   );
