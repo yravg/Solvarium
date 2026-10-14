@@ -43,6 +43,10 @@ const near = (a, b, m, tol = 1e-9) => { assert.ok(Math.abs(a - b) <= tol, (m || 
   ok(!r.ok && r.errors.includes('dup'), 'a date that has a row is refused'); 
   r = CT.addRateRow(m, '2023-12-20', { EUR: '-0.86' }); ok(!r.ok && r.errors.includes('rate'), 'a rate must be above 0');
   r = CT.addRateRow(m, '2023-12-01', { EUR: '-0.86' }); eq(r.errors, ['dup', 'rate'], 'both messages at once');
+  // F-01: which new-row fields to outline red for a refused row
+  eq(CT.badFields(['dup', 'rate'], { EUR: '-0.86', USD: '' }), { date: true, codes: ['EUR'] }, 'bad fields: dup date + the negative rate only');
+  eq(CT.badFields(['empty'], { EUR: '', USD: '' }), { date: false, codes: ['EUR', 'USD'] }, 'bad fields: an empty row marks every rate field');
+  eq(CT.badFields(['date'], { EUR: '0.8' }), { date: true, codes: [] }, 'bad fields: only the date');
   r = CT.addRateRow(m, '', { EUR: '0.8' }); ok(!r.ok && r.errors.includes('date'), 'a valid date is required');
   r = CT.addRateRow(m, '2023-12-20', {}); ok(!r.ok && r.errors.includes('empty'), 'a row needs at least one rate');
   r = CT.addRateRow(m, '2023-12-20', { EUR: '0.85', USD: '', CHF: '0.93' });

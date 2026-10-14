@@ -95,8 +95,8 @@ export function Txt({ value, onCommit, disabled, testid, mono, placeholder, widt
     onFocus={e => { setTxt(shown); e.target.select(); }} onChange={e => setTxt(e.target.value)} onBlur={done}
     onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); else if (e.key === 'Escape') { setTxt(null); setBad(false); e.target.blur(); } }} />;
 }
-export function Sel({ value, options, onChange, disabled, testid, width, title, label }) {
-  return <select className="c6-in" aria-label={label} value={value == null ? '' : value} disabled={disabled} data-testid={testid} style={width ? { width } : undefined} title={title} onChange={e => onChange(e.target.value)}>
+export function Sel({ value, options, onChange, disabled, testid, width, title, label, describedby }) {
+  return <select className="c6-in" aria-label={label} aria-describedby={describedby} value={value == null ? '' : value} disabled={disabled} data-testid={testid} style={width ? { width } : undefined} title={title} onChange={e => onChange(e.target.value)}>
     {options.map(o => <option key={o.v} value={o.v}>{o.label}</option>)}
   </select>;
 }

@@ -37,6 +37,11 @@ export function addRateRow(m, date, rates) {
   if (errors.length) return fail(...errors);
   return { ok: true, model: { ...m, currencies: m.currencies.map(c => { const f = filled.find(([k]) => k === c.code); return f ? { ...c, rates: [...c.rates, { date, rate: +f[1] }] } : c; }) } };
 }
+/** Which new-row fields a refused addRateRow outlines: the date, and the rate fields that are filled badly (all of them when the row is empty). */
+export function badFields(errors, rates) {
+  const keys = Object.keys(rates || {}), filled = keys.filter(k => String(rates[k]).trim() !== '');
+  return { date: errors.includes('date') || errors.includes('dup'), codes: errors.includes('empty') ? keys : errors.includes('rate') ? filled.filter(k => !(+rates[k] > 0)) : [] };
+}
 /** One cell: a number sets (or replaces) the rate of that currency on that date, blank removes it. */
 export function setRateCell(m, code, date, text) {
   const cur = m.currencies.find(c => c.code === code); if (!cur) return fail('unknown');

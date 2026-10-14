@@ -97,6 +97,8 @@ select.c6-in { padding: 3px 2px; cursor: pointer; }
 .c6-tbl td.mk { width: 16px; color: var(--accent, #D9482B); padding: 0; }
 .c6-tbl tr.err td { background: #FCF1EC; }
 .c6-in.carry::placeholder { color: var(--muted, #8A8264); opacity: 1; }
+.c6-skel { height: 14px; border-radius: 4px; background: var(--line-2, #D8CDB8); opacity: .6; margin: 6px 0; }
+.c6-skel.short { width: 60%; }
 .c6-in:focus-visible { outline: 2px solid var(--accent, #D9482B); outline-offset: 1px; }
 .c6-tbl td.c6-mono { white-space: nowrap; }
 /* F-04 NPV cash-flow fields dialog (F73) */
