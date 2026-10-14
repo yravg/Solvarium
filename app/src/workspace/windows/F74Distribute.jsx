@@ -154,9 +154,11 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
                 <SecretField target={tgt} value={secret} onChange={setSecret} t={t} className="dist-dir" tid="f74-ftp" />
               </Row>) : null}
             {useFtp && !pinned ? <div className="c11-note" role="alert" data-testid="f74-ftp-nopin">{t('ws.dist.tr_ftp_pin')}</div> : null}
-            {folder ? (
+            {canFolder() ? (
               <Row><span className="dist-dir"><span className="dist-dir-l">{t('ws.dist.out_l')}</span><input type="text" readOnly value={names.out} placeholder={t('ws.dist.folder_none')} aria-label={t('ws.dist.out_l')} data-testid="f74-dist-out" /></span>
-                <Btn onClick={() => pickDir('out')} testid="f74-dist-out-choose">{t('ws.dist.choose')}</Btn></Row>
+                <Btn onClick={() => pickDir('out')} disabled={!folder} testid="f74-dist-out-choose">{t('ws.dist.choose')}</Btn>
+                <span className="dist-dir"><span className="dist-dir-l">{t('ws.dist.in_l')}</span><input type="text" readOnly value={names.in} placeholder={t('ws.dist.folder_none')} aria-label={t('ws.dist.in_l')} data-testid="f74-dist-in" /></span>
+                <Btn onClick={() => pickDir('in')} disabled={!folder} testid="f74-dist-in-choose">{t('ws.dist.choose')}</Btn></Row>
             ) : null}
           </Sec>
           <Sec title={t('ws.grp002.dist')} testid="f74-dist">
@@ -171,6 +173,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
                   <td>{r.status === 'send' ? (r.scope === 'whole' ? <>{t('ws.grp002.whole')}{r.exposes ? <Chip kind="bad" testid={'f74-dist-exp-' + r.id}>{t('ws.grp002.exposes', { n: r.exposes })}</Chip> : null}</> : t('ws.grp002.part')) : '-'}</td>
                   <td>{r.status === 'send' ? r.nodes.map(n => nodeName(n, t)).join(', ') : '-'}</td><td>{r.status === 'send' ? r.activities : '-'}</td>
                   <td className="c11-mono" data-testid={'f74-dist-size-' + r.id}>{r.status === 'send' ? kb(sizes[r.id] || 0) : '-'}</td><td className="c11-mono">{r.lastSent || '-'}</td></tr>))}</tbody></table>
+            {dist.filter(r => r.status === 'send' && r.exposes).map(r => <div key={r.id} className="dist-res bad" role="alert" data-testid={'f74-dist-warn-' + r.id}>{t('ws.dist.expose_warn', { name: r.name, n: r.exposes })}</div>)}
             <div className="dist-foot">
               <span className="c11-note" data-testid="f74-dist-count">{t('ws.dist.' + (useFtp ? 'files_ftp_' : folder ? 'files_folder_' : 'files_hand_') + (nSend === 1 ? '1' : 'n'), { n: nSend })}{canSend ? '' : ' ' + t('ws.dist.only_plan')}</span>
               <span className="dist-sp" />
