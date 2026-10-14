@@ -130,6 +130,10 @@ const CSS = `
 .c01-dot.raw { border: 1.5px solid var(--muted); }
 .c01-dot.none { border: 1.5px dotted var(--muted); }
 .c01-new { font: 700 9px var(--font-mono); color: var(--accent); letter-spacing: .06em; }
+.c01-skel { height: 10px; border-radius: 5px; margin-top: 8px; background: linear-gradient(90deg, var(--line) 25%, var(--card) 50%, var(--line) 75%); background-size: 200% 100%; animation: c01-shim 1.2s linear infinite; }
+.c01-skel.short { width: 55%; }
+@keyframes c01-shim { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .c01-skel { animation: none; } }
 .c01-lock { color: var(--muted); flex: none; }
 .c01-legend { position: sticky; bottom: -8px; background: var(--card-2); display: flex; flex-direction: column; gap: 3px; padding: 8px 4px 8px; border-top: 1px solid var(--line); font: 10.5px var(--font-mono); color: var(--muted); }
 .c01-legend span { display: flex; align-items: center; gap: 7px; }

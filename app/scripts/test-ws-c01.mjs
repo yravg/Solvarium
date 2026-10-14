@@ -795,4 +795,40 @@ section('F20 selector bar and layouts');
   ok(['columns', 'widths', 'titles', 'sort', 'filter', 'structure', 'level', 'scale'].every(k => chips.includes(k)), 'what a layout stores: ' + chips.join(', '));
 }
 
+// ---------------------------------------------------------------- board T-08: Cost components and Materials pages
+section('T-08 cost components per component, materials plan');
+{
+  const CM = await import('../src/workspace/logic/costModel.js'), MT = await import('../src/workspace/logic/materials.js'), RM = await import('../src/workspace/logic/resModel.js');
+  const { costComponentRows, materialPlanRows } = await import('../src/workspace/logic/f01Plan.js'), { makeCtx } = await import('../src/workspace/logic/ctx.js');
+  const comp = (id, code, extra) => ({ id, code, name: code + ' name', basis: 'fixed', unitCost: 1, system: null, ...extra });
+  let m = CM.seedModel(P0);
+  m = { ...m, components: [...m.components, comp('sp_inc', 'inc'), comp('sp_cnc', 'cnc'), comp('sp_calc', 'clc', { basis: 'formula', formula: 'inc * 2' })],
+    entries: [{ id: 'E1', comp: 'sp_cnc', kind: 'activity', obj: 'A4', fix: 450000, hour: null, vol: null, volume: null, fact: null }] };
+  let Q = RM.withExt(P0, 'F32', m);
+  Q = RM.withExt(Q, 'F17', { v: 1, res: { EXC: { costs: [{ comp: 'sp_inc', perHour: 10 }] } } });
+  const ctx2 = makeCtx(Q, base, '2024-07-15'), calc = CM.calcModel(m, ctx2);
+  const a4 = Q.activities.find(a => a.id === 'A4'), hrs = RM.readAssignments({ ...Q, activities: [a4] }).byAct.get('A4').find(r => r.code === 'EXC').hours;
+  const form = propsOf(Q, 'A4', ctx).costEntries, rows = costComponentRows(Q, 'A4', form, calc), by = Object.fromEntries(rows.map(r => [r.code, r]));
+  eq(rows.map(r => r.code), ['FX', 'inc', 'cnc', 'clc'], 'one row per non-system component (hire / time-related components excluded)');
+  ok(hrs > 0 && Math.abs(by.inc.fromRes - Math.round(hrs * 10 * 100) / 100) < 0.011, 'inc From resources = assignment hours x per-hour amount of F17 (' + hrs + ' h x 10)');
+  ok(by.cnc.entry === 0 && by.cnc.fix === '450000' && by.cnc.fromRes === 0 && by.cnc.total === 450000, 'cnc: the activity entry gives Fixed 450000, From resources 0, Total 450000');
+  ok(by.inc.entry === -1 && by.inc.fix === '' && by.inc.total === by.inc.fromRes, 'inc: no entry, Total = From resources');
+  ok(by.clc.calculated && !by.inc.calculated, 'a formula component is marked calculated (takes no entry)');
+  eq(costComponentRows(Q, 'A4', form, null).map(r => r.total), [null, null, null, null], 'no calc: Total unknown, never a guess');
+  eq(costComponentRows(P0, 'A4', [], null), [], 'no F32: no rows');
+  // materials: a per-hour entry on a resource of A4 shows on A4 (the board's Fuel: plan total = the sum over the resources of the activity)
+  let M = MT.addMaterial(MT.emptyMaterials(), { code: 'Fuel', name: 'Fuel', unit: 'l' }).model;
+  const mid = M.materials[0].id;
+  M = MT.addEntry(M, { mat: mid, kind: 'resource', obj: 'EXC', mode: 'hour', rate: 20 }).model;
+  M = MT.addEntry(M, { mat: mid, kind: 'activity', obj: 'A4', mode: 'fixed', qty: -50 }).model;
+  const MP = RM.withExt(Q, 'F59', M), ev = MT.consumptionEvents(M, makeCtx(MP, base, '2024-07-15')).filter(e => e.act === 'A4');
+  const mr = materialPlanRows(MP, 'A4', makeCtx(MP, base, '2024-07-15'));
+  eq(mr.length, 1, 'one material row for A4');
+  ok(mr[0].modes.includes('hour') && mr[0].modes.includes('fixed'), 'modes: per hour (resource entry) and fixed (own entry)');
+  ok(Math.abs(mr[0].consumption - ev.filter(e => e.qty > 0).reduce((s, e) => s + e.qty, 0)) < 1e-9 && mr[0].consumption > 0, 'Consumption = the per-hour entry over the resource hours (' + mr[0].consumption + ')');
+  ok(mr[0].supply === 50 && Math.abs(mr[0].total - (mr[0].consumption - 50)) < 1e-9, 'Supply = a negative quantity, Plan total = Consumption - Supply');
+  eq(materialPlanRows(MP, MP.activities.find(a => !((a.req || {}).EXC > 0)).id, makeCtx(MP, base, '2024-07-15')).length, 0, 'an activity no entry reaches has no material rows');
+  eq(materialPlanRows(P0, 'A4', makeCtx(P0, base, '2024-07-15')), [], 'no F59: no rows');
+}
+
 console.log('test-ws-c01: ' + n + ' checks passed');
