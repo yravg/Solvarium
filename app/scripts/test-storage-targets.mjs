@@ -72,6 +72,15 @@ try {
   r = await put({ name: 'Head office', type: 'sftp', host: '127.0.0.1', port: sshPort, user: 'ops', auth: 'key', keyFile: '/home/ops/.ssh/id', passphrase: PP, hostKey: 'SHA256:abc/DEF+123=' });
   const sid = r.j.savedId;
   ok(r.j.targets[1].passphraseSet === true && r.j.targets[1].auth === 'key' && !JSON.stringify(r.j).includes(PP), 'SFTP: key auth, passphrase set and hidden');
+  ok(r.j.targets[0].mode === 'passive' && !('mode' in r.j.targets[1]), 'I-05: an FTP target is passive by default, an SFTP target has no mode');
+  r = await put({ id, mode: 'active' });
+  ok(r.j.targets[0].mode === 'active', 'I-05: the FTP mode can be set to active');
+  r = await put({ id, mode: 'bogus' });
+  ok(r.j.targets[0].mode === 'passive', 'I-05: an unknown mode falls back to passive');
+  r = await put({ id: sid, port: sshPort + 1 });
+  ok(r.j.targets[1].hostKey === '', 'I-05: moving the SFTP server drops its pinned host key');
+  r = await put({ id: sid, port: sshPort, hostKey: 'SHA256:abc/DEF+123=' });
+  ok(r.j.targets[1].hostKey === 'SHA256:abc/DEF+123=', 'I-05: a host key sent with the move is kept');
   r = await call('POST', '/api/storage-targets/test', { id: sid });
   ok(r.j.ok === true && r.j.level === 'reach' && /SSH-2\.0-FakeSSH_1\.0/.test(r.j.detail) && /not tested/.test(r.j.detail), 'SFTP: only the banner is read and the text says the sign-in is not tested');
   r = await put({ name: 'Bucket', type: 'cloud', url: 'http://127.0.0.1:' + cloudPort, bucket: 'bridge-plans', token: TOK });
