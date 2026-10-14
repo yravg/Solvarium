@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import PropertyDialog from '../components/PropertyDialog.jsx';
-import { kindLocked, volRemOf, riskCodes } from '../logic/activityProps.js';
+import { kindLocked, volRemOf, riskCodes, prodOf, prodSet } from '../logic/activityProps.js';
 import { readEdition } from '../logic/editions.js';
 import { checkCode, activityState, propsOf, applyProps, pagesFor, calculatedOf, calcAssignment, engineGated, syncProduction, floatCells, costCentreOf, costFormulaComps, STATE_KEYS } from '../logic/activityProps.js';
 import * as RM from '../logic/resModel.js';
@@ -14,6 +14,7 @@ import { defaultNewActivity, cloneProject, isoOfDay } from '../logic/projectEdit
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { calcMoreOf, linksOf, additionalOf } from '../logic/activityCalc.js';
+import { hpdFor } from '../logic/activityTypes.js';
 import { useRelTarget, useProduction } from '../logic/engineOptions.js';
 import * as ST from '../logic/structures.js';
 import { linkOf } from '../logic/userFields.js';
@@ -22,7 +23,7 @@ import { normalizeRcsOptions } from '../logic/calcOptions.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
 const PAGE_FIELDS = {
-  data: ['relPriority', 'name', 'code', 'shortName', 'typeCode', 'snet', 'fnlt', 'factStart', 'factFin', 'volume', 'volUnit', 'priority', 'dph', 'dur', 'cal', 'alap', 'scalable', 'keyVolume', 'adjustable', 'color', 'font', 'fontDefault', 'volDone', 'targetStart', 'targetFin', 'riskCode', 'mc'],
+  data: ['relPriority', 'name', 'code', 'shortName', 'typeCode', 'snet', 'fnlt', 'factStart', 'factFin', 'volume', 'volUnit', 'priority', 'dph', 'dur', 'cal', 'alap', 'scalable', 'keyVolume', 'adjustable', 'color', 'font', 'fontDefault', 'volDone', 'targetStart', 'targetFin', 'targetStartT', 'targetFinT', 'riskCode', 'mc'],
   additional: ['wbs', 'contract', 'struct', 'mgr', 'stages'], links: ['preds'], resources: ['req', 'asg', 'crews'], switch: ['swState', 'swMode', 'swFormula', 'trigProb', 'trigMc', 'trigDesc', 'cond'], production: ['prodEvents'], costs: ['crashCut', 'crashCost', 'costEntries'], materials: ['matEntries'], materialSets: ['matEntries'], performance: ['remain', 'factStart', 'factFin', 'volDone', 'perf'], notes: ['notes'], userFields: ['uf'],
 };
 
@@ -44,6 +45,8 @@ export default function F01Window({ api, props, close }) {
   const [selLink, setSelLink] = useState(null); // the predecessor row picked for Remove link
   const [errs, setErrs] = useState([]);
   const [msg, setMsg] = useState('');
+  const [prodEdit, setProdEdit] = useState(null); // the productivity text while it is typed
+  const [busy, setBusy] = useState(''); // a kind change re-solves the CPM on Apply / OK: shown while it runs
   const [calcMsg, setCalcMsg] = useState('');
   const day0 = api.app && api.app.startUTC ? api.app.startUTC() : DAY0;
   const ctx = { E: api.engine(), day0, spider: !!(project && project.spiderSource) };
@@ -93,6 +96,11 @@ export default function F01Window({ api, props, close }) {
     setId(go); setForm(null); setErrs([]); setPending(null); api.select([go]);
     setMsg(r.notCarried.length ? T('not_carried', { list: r.notCarried.join(', ') }) : T('applied'));
     return true;
+  };
+  const run = (fn) => { // one frame to paint the busy line before the (synchronous) re-solve
+    if (!dirtyKeys.includes('dph')) return fn();
+    setBusy(T('kind_busy', { kind: T('dph_' + cur.dph) }));
+    setTimeout(fn, 40); setTimeout(() => setBusy(''), 400); // the line stays long enough to read
   };
   const switchTo = (to) => { setId(to); setForm(null); setErrs([]); setPending(null); setMsg(''); };
   const pick = (to) => { if (to === id) return; if (dirty) setPending({ to }); else { switchTo(to); api.select([to]); } };
@@ -210,7 +218,8 @@ export default function F01Window({ api, props, close }) {
   const KINDS = ['Duration', 'Productivity', 'Milestone', 'Hammock', 'Switch', 'Trigger'];
   const edition = (() => { try { return readEdition(window.localStorage).edition; } catch { return 'open'; } })();
   const edName = api.t('ws.ed.name_' + edition), kindLock = KINDS.some(k => kindLocked(k, edition));
-  const vr = volRemOf(cur), codes = riskCodes(project);
+  const vr = volRemOf(cur), codes = riskCodes(project), prodSum = prodOf(cur);
+  const prodDays = prodSum.total > 0 ? r2(Math.max(0, (+cur.volume || 0) - (+cur.volDone || 0)) / prodSum.total / hpdFor(project, cur.cal)) : null; // the exact days a Productivity activity needs (the day grid keeps them rounded)
   const newLbl = (k) => <>{T('f_' + k)} <span className="c01-new">{T('new_chip')}</span></>;
   const body = {
     data: () => (
@@ -225,27 +234,30 @@ export default function F01Window({ api, props, close }) {
           {fld('dph', <>
             <span className="c01-seg" role="radiogroup" aria-label={T('f_dph')} data-testid="f01-dph" style={{ display: 'flex', flexWrap: 'wrap' }}>{KINDS.map(v => { const lk = kindLocked(v, edition) && cur.dph !== v; return (
               <button type="button" key={v} role="radio" aria-checked={cur.dph === v} className={cur.dph === v ? 'on' : ''} disabled={ro || lk} title={lk ? T('kind_lock', { ed: edName }) : undefined} data-testid={'f01-dph-' + v} onClick={() => set('dph', v)}>{T('dph_' + v)}</button>); })}</span>
-            {kindLock ? <span className="c01-muted" data-testid="f01-kind-lock">{T('kind_lock', { ed: edName })}</span> : null}
+            {kindLock ? <span className="c01-banner" data-testid="f01-kind-lock" style={{ margin: '4px 0 0' }}>{T('kind_lock', { ed: edName })}</span> : null}
           </>, { span: 3, label: <>{T('f_dph')} <span className="c01-new">{T('new_chip')}</span> <span className="c01-muted">{T('kind_hint')}</span></> })}
-          {fld('volume', inp('volume', { num: true }), { label: T('f_volume').replace(/ \[.*\]$/, '') })}
+          {fld('volume', inp('volume', { num: true }), { label: T('f_volplan') })}
           {fld('volRem', <>
             <input className={'c01-in num c01-mono' + (vr.editable && dirtyKeys.includes('volume') ? ' edited' : '')} data-testid="f01-volRem" value={vr.value} disabled={ro || !vr.editable} aria-label={T('f_volrem')} onChange={e => set('volume', e.target.value)} />
             <span className="c01-muted" data-testid="f01-volRem-why">{T('volrem_' + vr.why)}</span></>, { label: newLbl('volRem') })}
           {fld('volUnit', inp('volUnit', { ph: 'm3' }))}
           {fld('dur', <div className="c01-row" style={{ flexWrap: 'nowrap' }}>
             {hours ? <input className="c01-in num" data-testid="f01-dur-h" value={String(r2(hrsOf(cur.dur)))} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => { const h = +e.target.value; set('dur', Number.isFinite(h) ? String(realH && h === realH ? act.dur : Math.max(0, Math.round(h / hpd))) : cur.dur); }} />
-              : <input className={'c01-in num' + (fieldErr('dur') ? ' bad' : '')} data-testid="f01-dur" value={cur.dur} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => set('dur', e.target.value)} />}
+              : <input className={'c01-in num' + (fieldErr('dur') ? ' bad' : '')} data-testid="f01-dur" value={prodDays != null && cur.dph === 'Productivity' ? prodDays : cur.dur} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => set('dur', e.target.value)} />}
             {!hours && realH && +cur.dur === act.dur && r2(realH / hpd) !== act.dur ? <span className="c01-muted" data-testid="f01-dur-exact">= {r2(realH / hpd)} d</span> : null}
             <span className="c01-seg"><button type="button" className={hours ? '' : 'on'} onClick={() => setHours(false)}>{T('days')}</button><button type="button" className={hours ? 'on' : ''} data-testid="f01-hours" onClick={() => setHours(true)}>{T('hours')}</button></span>
-          </div>)}
+          </div>, { label: T('f_durplan') })}
+          {fld('prod', <>
+            <input className="c01-in num" data-testid="f01-prod" value={prodEdit != null ? prodEdit : prodSum.total ? String(r2(prodSum.total)) : ''} disabled={ro || !prodSum.single} aria-label={T('f_prod')} onChange={e => { setProdEdit(e.target.value); const a = prodSet(cur, e.target.value); if (a) set('asg', a); }} onBlur={() => setProdEdit(null)} />
+            <span className="c01-muted" data-testid="f01-prod-why">{T(prodSum.single ? 'prod_one' : Object.values(cur.req || {}).some(v => +v > 0) ? 'prod_many' : 'prod_none')}</span></>)}
           {fld('durRem', <div className="c01-ro" data-testid="f01-durRem">{pairText(cur.remain)}</div>, { label: T('f_durrem') })}
           {fld('alap', seg('alap', [[false, 'ASAP'], [true, 'ALAP']]))}
           {fld('snet', inp('snet', { type: 'date' }))}
           {fld('fnlt', inp('fnlt', { type: 'date' }))}
           {fld('priority', inp('priority', { num: true }))}
-          {fld('relPriority', <>{inp('relPriority', { num: true })}{relTarget ? <span className="c01-chip" data-testid="f01-relPriority-on" title={T('rt_applied_t')}>{T('rt_applied')}</span> : <span className="c01-chip dash" data-testid="f01-relPriority-off" title={T('engine_off')}>{T('engine_off')}</span>}</>, { label: newLbl('relPriority') })}
-          {fld('targetStart', inp('targetStart', { type: 'date' }), { label: newLbl('targetStart') })}
-          {fld('targetFin', inp('targetFin', { type: 'date' }), { label: newLbl('targetFin') })}
+          {fld('relPriority', <>{inp('relPriority', { num: true })}{relTarget ? <span className="c01-chip" data-testid="f01-relPriority-on" title={T('rt_applied_t')}>{T('rt_applied')}</span> : <><span className="c01-chip dash" data-testid="f01-relPriority-off" title={T('engine_off')}>{T('engine_off')}</span><span className="c01-muted" data-testid="f01-relPriority-note">{T('relprio_off_note')}</span></>}</>, { label: newLbl('relPriority') })}
+          {fld('targetStart', <div className="c01-row" style={{ flexWrap: 'nowrap' }}>{inp('targetStart', { type: 'date' })}{inp('targetStartT', { type: 'time' })}</div>, { label: newLbl('targetStart') })}
+          {fld('targetFin', <div className="c01-row" style={{ flexWrap: 'nowrap' }}>{inp('targetFin', { type: 'date' })}{inp('targetFinT', { type: 'time' })}</div>, { label: newLbl('targetFin') })}
           {fld('riskCode', <>
             <select className={'c01-in' + (dirtyKeys.includes('riskCode') ? ' edited' : '')} data-testid="f01-riskCode" value={cur.riskCode} disabled={ro} aria-label={T('f_riskCode')} onChange={e => set('riskCode', e.target.value)}>
               <option value="">{T('none')}</option>{codes.map(c => <option key={c} value={c}>{c}</option>)}{cur.riskCode && !codes.includes(cur.riskCode) ? <option value={cur.riskCode}>{cur.riskCode}</option> : null}</select>
@@ -637,7 +649,7 @@ export default function F01Window({ api, props, close }) {
       <button type="button" className="btn sm" data-testid="f01-unsaved-discard" onClick={() => switchTo(pending.to)}>{T('discard')}</button>
       <button type="button" className="btn sm ghost" data-testid="f01-unsaved-stay" onClick={() => { setPending(null); api.select([id]); }}>{T('stay', { id })}</button>
     </div>
-  ) : errs.length ? <div className="c01-banner bad" data-testid="f01-errbanner">{errs.map((e, i) => <div key={i}>{e.msg}</div>)}</div> : null;
+  ) : busy ? <div className="c01-banner" role="status" data-testid="f01-busy"><div style={{ flex: '1 1 260px' }}>{busy}<progress style={{ display: 'block', width: '100%', marginTop: 6 }} aria-label={busy} /></div></div> : errs.length ? <div className="c01-banner bad" data-testid="f01-errbanner">{errs.map((e, i) => <div key={i}>{e.msg}</div>)}</div> : null;
   const bannerAll = readOnly ? <>{banner}<div className="c01-banner" data-testid="f01-viewer">{T('viewer_notice')}</div></> : banner;
 
   const idx = project.activities.findIndex(a => a.id === id);
@@ -655,7 +667,7 @@ export default function F01Window({ api, props, close }) {
   return (
     <PropertyDialog testid="f01" t={api.t} title={T('title')} subtitle={subtitle} tools={tools} pages={pages} page={page} onPage={setPage}
       pinned={pinned} onPin={() => setPinned(!pinned)} dirty={dirty} errors={errorCount} readOnly={readOnly}
-      onApply={() => commit()} onOk={() => { if (!dirty || commit()) close && close(); }} onCancel={() => close && close()} onHelp={() => setMsg(T('help'))}
+      onApply={() => run(() => commit())} onOk={() => run(() => { if (!dirty || commit()) close && close(); })} onCancel={() => close && close()} onHelp={() => setMsg(T('help'))}
       actions={<button type="button" className="btn sm" disabled={readOnly} data-testid="f01-new" onClick={newActivity}>+ {T('new_activity')}</button>}
       note={<span data-testid="f01-note">{note}</span>} banner={bannerAll} readPage={page === 'calculated'}>
       {(body[page] || body.data)()}

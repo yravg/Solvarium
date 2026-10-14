@@ -458,6 +458,13 @@ const S = {
     'Mati secara bawaan (disarankan selagi membandingkan dengan rencana lama). Aktif: aktivitas dengan prioritas relatif lebih tinggi ditempatkan lebih dulu saat Level berjalan, dan halaman Data terhitung menampilkan selisih mulai dan selesai terhadap target dalam hari (rencana dikurangi target; positif = lebih lambat). Berlaku pada Level berikutnya. Level Spider sudah memakai prioritas relatif.'],
   'ws.f01.rt_applied': ['used by Level', 'dipakai Level'], 'ws.f01.rt_applied_t': ['Relative priority is placed ahead of the other priority keys when Level runs.', 'Prioritas relatif didahulukan dari kunci prioritas lain saat Level berjalan.'],
   'ws.f01.calc_g_target': ['Target variance', 'Selisih terhadap target'], 'ws.f01.calc_tgtstartvar': ['Start vs target start', 'Mulai vs target mulai'], 'ws.f01.calc_tgtfinvar': ['Finish vs target finish', 'Selesai vs target selesai'],
+  'ws.f01.f_targetstartt': ['Target start time', 'Jam target mulai'], 'ws.f01.f_targetfint': ['Target finish time', 'Jam target selesai'],
+  'ws.f01.f_volplan': ['Volume plan', 'Volume rencana'], 'ws.f01.f_durplan': ['Duration plan (D)', 'Durasi rencana (D)'], 'ws.f01.f_prod': ['Productivity', 'Produktivitas'],
+  'ws.f01.prod_one': ['Units per hour of the one assigned resource (Prod x Number x Load / 100).', 'Satuan per jam dari satu sumber daya yang ditugaskan (Prod x Jumlah x Beban / 100).'],
+  'ws.f01.prod_many': ['Sum over the assignments; set Prod per assignment on the Resources page.', 'Jumlah dari semua penugasan; atur Prod per penugasan di halaman Sumber daya.'],
+  'ws.f01.prod_none': ['No resource is assigned; assign one on the Resources page.', 'Belum ada sumber daya; tugaskan di halaman Sumber daya.'],
+  'ws.f01.relprio_off_note': ['Stored on the activity; the schedule ignores it.', 'Disimpan pada aktivitas; jadwal mengabaikannya.'],
+  'ws.f01.kind_busy': ['Changing kind to {kind}, re-solving...', 'Mengubah jenis menjadi {kind}, menghitung ulang...'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }
