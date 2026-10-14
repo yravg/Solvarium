@@ -8,8 +8,10 @@ import { tagProject } from '../logic/schedulePage.js';
 import { fmtDate } from '../../projects/store.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { useAppRev, useRun, Btn, Chip, Sec, Kpi, Check, stamp } from './c08kit.jsx';
+import { TABLE_CATS } from '../../analysis/forensics/diffTables.js';
 import './imex.css'; // the category rail (.imx-cmp) must be styled when F36 is the first imex window opened
 
+const TABLE_KEYS = TABLE_CATS.map(c => c[0]); // 'Costs, Materials and periods included' is said only while these categories are compared
 const STATUS_KIND = { added: 'good', deleted: 'bad', changed: 'warn' };
 const MARK = { added: '✓ ', deleted: '✕ ', changed: '! ' };
 const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '');
@@ -38,6 +40,7 @@ export default function F36Window({ api, props }) {
   const [blSlot, setBlSlot] = React.useState('project'); // FEAT-08: project, contract or last-period baseline
   const named = V.baselinesOf(project), choices = V.baselineChoices(project);
   const slot = named[blSlot] ? blSlot : ((choices[0] || {}).slot || 'project');
+  const noBaseline = !choices.length; // I-08: no baseline stored, so the Baseline button waits for one
   const pick = C.pickCompared(kind, { rows, active, baseline: named[slot], otherCode: other.code, otherVer: other.ver });
   // the compared side is loaded from the store (read-only)
   React.useEffect(() => {
@@ -81,6 +84,7 @@ export default function F36Window({ api, props }) {
   const shownRows = d ? d.changes.filter(r => (chip === 'all' || r.chip === chip || r.status === chip) && (catView === 'all' || r.cat === catView)) : [];
   const byCat = C.CATS.map(([k, label]) => ({ k, label, rows: shownRows.filter(r => r.cat === k) })).filter(c => c.rows.length);
   const plans = C.planFinishes({ cpm: app.baseline, lev: app.leveled, startDate, wd: project.defaultCal === 'wd5', label: t('ws.cmp.levelled') });
+  const nCompared = C.catRail([], settings).filter(c => c.on).length;
   const reasonText = pick.reason ? t('ws.cmp.r_' + pick.reason.replace('-', '_')) : '';
 
   // ---- Gantt geometry
@@ -96,13 +100,14 @@ export default function F36Window({ api, props }) {
         <span className="c4-sub" data-testid="f36-sides">{d ? d.from + '  →  ' + d.to : (pick.label || '')}</span>
         <span className="c4-grow" />
         {kind === 'baseline' && choices.length > 1 ? <select value={slot} onChange={e => setBlSlot(e.target.value)} aria-label={t('ws.ver.bl_slot')} data-testid="f36-bl-slot">{choices.map(c => <option key={c.slot} value={c.slot}>{t('ws.ver.bl_' + c.slot)}</option>)}</select> : null}
-        {C.KINDS.map(k => <Btn key={k} kind={kind === k ? 'primary' : undefined} onClick={() => setKind(k)} data-testid={'f36-kind-' + k}>{t('ws.cmp.k_' + k)}</Btn>)}
+        {C.KINDS.map(k => <Btn key={k} kind={kind === k ? 'primary' : undefined} onClick={() => setKind(k)} disabled={k === 'baseline' && noBaseline && kind !== 'baseline'} title={k === 'baseline' && noBaseline ? t('ws.cmp.r_no_baseline') : undefined} data-testid={'f36-kind-' + k}>{t('ws.cmp.k_' + k)}</Btn>)}
         <Btn onClick={() => setSetup(s => !s)} data-testid="f36-setup-btn">{t('ws.cmp.setup')}</Btn>
       </div>
       <div className="c4-body">
         {err ? <div className="c8-banner bad" role="alert" data-testid="f36-error"><span>{err}</span></div> : null}
         {ok ? <div className="c8-banner good" data-testid="f36-ok"><span>{ok}</span><span className="c4-grow" /><Btn onClick={() => setOk('')}>{t('ws.ver.dismiss')}</Btn></div> : null}
-        {loadErr ? <div className="c8-banner bad">{loadErr}</div> : null}
+        {noBaseline && kind !== 'baseline' ? <div className="c4-note" data-testid="f36-bl-why">{t('ws.cmp.r_no_baseline')}</div> : null}
+        {loadErr ? <div className="c8-banner bad" role="alert" data-testid="f36-load-error"><span>{t('ws.imx.cmp_gone', { v: pick.label || '' })}</span><span className="c4-grow" /><Btn onClick={() => api.open('F05', { tab: 'versions' })} data-testid="f36-open-f05-err">{t('ws.cmp.open_versions')}</Btn></div> : null}
         {setup ? (
           <Sec title={t('ws.cmp.setup')} testid="f36-setup">
             <div className="c8-bar">
@@ -129,7 +134,9 @@ export default function F36Window({ api, props }) {
 
         {!cmpSide && !loadErr ? (
           <Sec testid="f36-none" kind={pick.reason === 'baseline-missing' ? 'bad' : 'warn'}>
-            <div className="c4-note" data-testid="f36-reason">{reasonText || t('ws.cmp.loading')}</div>
+            {pick.reason === 'baseline-missing' ? <div className="c4-note" data-testid="f36-reason">{t('ws.imx.cmp_gone', { v: pick.label })}</div>
+              : reasonText ? <div className="c4-note" data-testid="f36-reason">{reasonText}</div>
+              : <div data-testid="f36-loading" role="status"><div className="c4-note">{t('ws.imx.cmp_loading', { v: pick.label, n: nCompared })}</div><div className="imx-skel" /><div className="imx-skel" style={{ width: '70%' }} /><div className="imx-skel" style={{ width: '85%' }} /></div>}
             {kind === 'project' ? <div className="c8-bar" style={{ marginTop: 6 }}><Btn onClick={() => setSetup(true)}>{t('ws.cmp.pick_project')}</Btn></div> : null}
             {kind === 'baseline' && pick.reason === 'no-baseline' ? <div className="c4-note" data-testid="f36-or" style={{ marginTop: 4 }}>{t('ws.rvux.cmp_or')}</div> : null}
             {kind === 'baseline' ? <div className="c8-bar" style={{ marginTop: 6 }}>
@@ -155,6 +162,9 @@ export default function F36Window({ api, props }) {
               <span className="c4-grow" />
               <Btn onClick={keep} data-testid="f36-keep">{t('ws.cmp.keep')}</Btn>
             </div>
+            {!d.total ? (
+              <div className="imx-ident" data-testid="f36-identical"><Chip kind="good">{'✓ ' + t('ws.imx.cmp_ident')}</Chip> <span>{t(rail.filter(c => TABLE_KEYS.includes(c.k)).every(c => c.on) ? 'ws.imx.cmp_ident_all' : 'ws.imx.cmp_ident_n', { n: nCompared })}</span></div>
+            ) : null}
             <div className="imx-cmp">
               <nav className="imx-rail" aria-label={t('ws.imx.cat_title')} data-testid="f36-rail">
                 <div className="imx-rail-h">{t('ws.imx.cat_title')}</div>
@@ -176,11 +186,11 @@ export default function F36Window({ api, props }) {
                 <tbody>
                   {byCat.flatMap(c => [<tr key={'c' + c.k}><td colSpan={8}><b>{c.label}</b> <span className="c4-muted">{'· ' + c.rows.length}</span>{(rail.find(x => x.k === c.k) || {}).isNew ? <> <Chip kind="good">{t('ws.imx.cat_new')}</Chip></> : null}</td></tr>,
                     ...c.rows.map((r, i) => <tr key={c.k + i} data-testid={'f36-row-' + c.k}><td><Chip kind={STATUS_KIND[r.status]}>{MARK[r.status] + t('ws.cmp.s_' + r.status)}</Chip>{r.flag ? <Chip kind="warn">{r.flag}</Chip> : null}</td><td className="c4-mono">{r.id}</td><td>{r.item}</td><td>{r.field}</td><td className="c4-muted">{r.a}</td><td><b>{r.b}</b></td><td className="c4-mono" data-testid={'f36-delta-' + c.k}>{C.deltaOf(r)}</td><td className="c4-muted">{r.note && r.note === C.deltaOf(r) ? '' : r.note}</td></tr>)])}
-                  {!byCat.length ? <tr><td colSpan={8} className="c4-muted" data-testid="f36-nodiff">{t('ws.cmp.identical')}</td></tr> : null}
+                  {!byCat.length ? <tr><td colSpan={8} className="c4-muted" data-testid="f36-nodiff">{d.total ? t('ws.imx.cmp_nomatch') : t('ws.cmp.identical')}</td></tr> : null}
                 </tbody>
               </table>
               </div>
-              <div className="c4-muted imx-cap-n" data-testid="f36-shown">{t('ws.imx.cmp_shown', { n: shownRows.length, m: d.total })}</div>
+              <div className="c4-muted imx-cap-n" data-testid="f36-shown">{t('ws.imx.cmp_shown', { n: shownRows.length, m: d.total })} {t('ws.imx.cmp_notcompared')}</div>
               </div>
             </div>
 
@@ -205,7 +215,7 @@ export default function F36Window({ api, props }) {
               ) : <div className="c4-note">{t('ws.cmp.no_bars')}</div>}
             </Sec>
 
-            <Sec title={t('ws.cmp.create_title')} testid="f36-create">
+            <Sec title={<>{t('ws.cmp.create_title')} <Chip kind="good" testid="f36-create-count">{missing.created.length + bookList.length}</Chip></>} testid="f36-create">
               <Check checked={create} onChange={setCreate} label={t('ws.cmp.create_opt')} sub={t('ws.cmp.create_sub')} testid="f36-create-opt" />
               {create ? (
                 <div className="c8-bar" style={{ marginTop: 6 }}>
@@ -226,6 +236,7 @@ export default function F36Window({ api, props }) {
                   </table>
                 </div>
               ) : null}
+              {viewer ? <div className="c4-note" data-testid="f36-viewer-note">{t('ws.imx.create_viewer')}</div> : null}
             </Sec>
           </>
         ) : null}

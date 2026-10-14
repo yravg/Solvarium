@@ -158,6 +158,19 @@ try {
   await pg.check(T('f36-book-box-components:' + mk.gone), { force: true });
   await pg.click(T('f36-create-go')); await pg.waitForSelector(T('f36-ok'), { timeout: 10000 });
   ok(await pg.evaluate((c) => window.__wsApp.project.ext.F32.components.some(x => x.code === c), mk.gone), 'Create adds the ticked row to the open project');
+  // I-08 board texts and states
+  ok(/ · .* · /.test(await text('f36-total')), 'the Changes card reads "n added · n deleted · n changed"');
+  ok(/not compared at all/.test(await text('f36-shown')), 'the footer says categories with the box cleared are not compared at all');
+  ok(!(await pg.isDisabled(T('f36-cat-box-calendars'))), 'the Calendars box can be cleared');
+  ok(/Create reference books missing from current/.test(await text('f36-create')) && /Matched by code, case-insensitive\. Existing rows win/.test(await text('f36-create')), 'the create section carries the board title and rule');
+  ok(await pg.isVisible(T('f36-create-count')), 'the create title has a count badge');
+  await pg.click(T('f36-kind-baseline'));
+  await pg.evaluate(() => { const api = window.__wsApi, p = api.project(); api.commit({ ...p, ext: { ...p.ext, F23: { baseline: { code: 'DEMO-RIV', version: '9', storage: 'local' } } } }, 'baseline version gone'); });
+  await pg.waitForSelector(T('f36-reason'), { timeout: 10000 });
+  ok(/Cannot compare: version "DEMO-RIV v9" no longer exists/.test(await text('f36-reason')) && /Open versions \(F05\)/.test(await text('f36-open-f05')), 'error: names the version that is gone and offers Open versions (F05)');
+  await pg.evaluate(() => { const api = window.__wsApi, p = api.project(); api.commit({ ...p, ext: { ...p.ext, F23: {} } }, 'no baseline'); });
+  await pg.click(T('f36-kind-previous')); await pg.waitForSelector(T('f36-bl-why'), { timeout: 10000 });
+  ok(await pg.isDisabled(T('f36-kind-baseline')) && /No baseline stored\. Use Another project, Previous version/.test(await text('f36-bl-why')), 'disabled with reason: Baseline is off and says what to use instead');
 
   console.log('I-03 Import from text');
   await openWin('F16');
