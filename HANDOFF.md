@@ -1982,3 +1982,17 @@ Open:
 - The viewer role path of the Upload section (disabled controls) is not covered by the UI smoke.
 
 Verified: test-transport-client, test-xfer-ui, test-dist-ui, test-imex-ui, test-ws-c08, test-ws-c08-ui, test-storage-targets, test-dist-pack, test-spider-server, test-engine, test-safe, test-shell, test-uiwire, test-jsx-literals, test-ci-suites, check-dead, test-i18n-parity-rows, test-a11y-i18n, test-locale-parity, vite build green.
+
+## 2026-10-14, mock-e
+
+Mock conformance for boards E-01..E-08 (branch parity/mock-e from parity/final6). Only layout, labels, icons and CSS tokens changed; no engine maths, no data-testid removed, defaults unchanged. New strings in en + id only (`i18n/ws/edshell.js`, `e8.js`); styles scoped in `workspace/ws.css` on theme tokens.
+
+- E-01 (fixed): locked screen: info-icon note, button icons, link-style Back, bold edition names, Reads line, matrix header / selected-row / dark "Your edition" chip. `shell/EditionLocked.jsx`.
+- E-02 (fixed): licence window: A/B/C step badges, button icons, expiry setting moved below the result area (the mock has none; it stays reachable). `windows/F97Window.jsx`. Open: the valid-key result card was not re-shot with a signed key.
+- E-03 (fixed): banner on tokens (lock icon, bold lead, dashed locked tools with lock icons, separate `edition-lock-hint`); delete-to-fit dialog dark header with project name and close, status pills, uppercase headers, info-style impact note, lock on a disabled Delete. `shell/ViewerBanner.jsx`, `CapFitDialog.jsx`. Gap: the unlocked Delete / Print / Report buttons of the mock row are not listed in the banner.
+- E-04 (partly): PBS toolbar icons and separators, segmented levels, "(being edited)" pane title, error icon, lock on a disabled Apply. Gap: no inline row editing (would break `test-pbs-ui`; editing stays in the side pane).
+- E-05 (fixed): login dialog dark header and info-icon note; the Device gate / Server accounts switch is kept.
+- E-06 (partly): Out and In folder inputs always shown (choose buttons enabled only with the shared-folder transport), exposure warning row per user sent the whole plan. Gap: the "Address out" column stays (Spider-evidence, non-admin masking tested); the mock has no such column.
+- E-07 (matched): tree + launcher cards + both-way switch already follow the mock; ribbon and Spider tree both work and persist (`test-nav-mode`, `test-navtree-ui`). Not changed. Difference: the Navigation switch sits in the tab row, not a toolbar.
+- Primary button colour stays the theme teal (`.btn.primary`), the mock draws dark green: theme token, not touched.
+- ASSUMED: banner lead bold is split at the first ": " of the translated banner text (24 chars max).
