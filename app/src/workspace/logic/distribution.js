@@ -3,16 +3,19 @@
 //   ASSUMED: Spider documents "Reports: data distribution" as a command, not its layout. Activity duration and resource peak distributions need per-iteration values the run does not keep (soon).
 import { pct } from '../../analysis/risk/sample.js';
 import { finishWd } from './mcSetup.js';
+import { wdAt } from '../../analysis/risk/sensitivity.js';
 
-export const QUANTITIES = ['finish', 'cost'];
+export const QUANTITIES = ['finish', 'duration', 'cost'];
 export const LEVELS = [10, 50, 80, 90];
 export const BIN_CHOICES = [10, 20, 24, 40];
 
-/** the samples of a quantity: finish = working days of the project finish, cost = the total cost; null when the run did not keep it */
+/** the samples of a quantity: finish = working day of the project finish, duration = working days from the project start to it, cost = the total cost; null when the run did not keep it */
 export function samples(res, quantity) {
   if (!res) return null;
   if (quantity === 'cost') return res.hasCost && res.cost ? Array.from(res.cost) : null;
-  return res.finish && res.finish[0] ? finishWd(res, 0) : null;
+  if (!res.finish || !res.finish[0]) return null;
+  const f = finishWd(res, 0);
+  return quantity === 'duration' ? f.map(x => x - wdAt(res, 0)) : f;
 }
 
 /** values -> { n, min, max, p: { 10, 50, 80, 90 }, bins: [{ from, to, n, share, cum }] }. Working days bin on whole days, cost on equal widths. */
@@ -33,7 +36,7 @@ export const percentileRows = (d, plan) => LEVELS.map(q => ({ p: q, value: d.p[q
 
 /** "Copy as table": tab separated, header first */
 export function tableText(d, { quantity = 'finish', plan = null } = {}) {
-  const head = ['P', quantity === 'cost' ? 'cost' : 'finish_wd', 'vs_plan'];
+  const head = ['P', quantity === 'cost' ? 'cost' : quantity + '_wd', 'vs_plan'];
   const pr = percentileRows(d, plan).map(r => ['P' + r.p, r.value, r.delta == null ? '' : r.delta]);
   const bins = d.bins.map(b => [b.from, b.to, b.n, +(b.cum * 100).toFixed(1) + '%']);
   return [head.join('\t'), ...pr.map(r => r.join('\t')), '', ['from', 'to', 'runs', 'cumulative'].join('\t'), ...bins.map(r => r.join('\t'))].join('\n');
