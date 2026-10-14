@@ -26,7 +26,7 @@ const sp = {
   userFields: [row({ Code: 'Zone', Name: 'Zone', Type: 'Enumerable' })],
   userFieldsValues: [row({ Code: 'Zone', ObjCode: 'A', ObjType: 'O', Value: 'North' })],
   fieldsEnumerableValues: [row({ Code: 'Zone', Value: 'North', ObjType: 'O' }), row({ Code: 'Zone', Value: 'South', ObjType: 'O' })],
-  teams: [row({ OperCode: 'A', Code: '1', Name: 'Day crew' })],
+  teams: [row({ OperCode: 'A', Code: '1', Name: 'Day crew', Type: 'drl' })],
   assigns: [row({ OperCode: 'A', ResCode: 'crane', TeamCode: '1' })],
 };
 const { ext, report } = spiderModelExt(sp, project);
@@ -35,7 +35,7 @@ check(ext.F17 && ext.F17.res.crane.costs[0].perHour === 35, 'F17: resource cost 
 check(ext.F58 && ext.F58.centres[0].code === 'CC1' && ext.F58.centres[0].members.length === 1, 'F58: cost centre with its member');
 check(ext.F59 && ext.F59.materials[0].price === 90 && ext.F59.entries.length === 1, 'F59: material, price and consumption');
 check(ext.F49 && ext.F49.fields[0].options.length === 2 && ext.F49.values.A.Zone === 'North', 'F49: user field, enumerated values, value on the activity');
-check(ext.F51 && ext.F51.teams.A['1'].name === 'Day crew' && ext.F11.asg['A|r|crane'].team === '1', 'F51 teams and the team of the assignment');
+check(ext.F51 && ext.F51.teams.A['1'].name === 'Day crew' && ext.F51.teams.A['1'].type === 'drl' && ext.F11.asg['A|r|crane'].team === '1', 'F51 teams and the team of the assignment');
 
 console.log('— structures of a native .sprj: the decoder gives the node rows no StructCode —');
 const nat = spiderModelExt({ obs: [row({ Code: 'struct_main', Name: 'Structure Main' })], obsCont: [row({ Code: 'P1', Name: 'Project 1', Level: 1 }), row({ Code: 'D1', Name: 'Site', Level: 2 })], obsObjects: [row({ StructCode: 'struct_main', ObjCode: 'A', ParentCode: 'D1' })] }, project);
