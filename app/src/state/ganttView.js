@@ -580,6 +580,10 @@ export const ganttViewActions = {
         ...(has.hammock ? [{ key: 'hm', label: tr('ws.f07.lg_hammock'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.hammock + '; display:inline-block;' }] : []),
         ...(gs.showMilestones && has.ms ? [{ key: 'ms', label: tr('ws.f07.lg_milestone'), swatch: 'width:8px; height:8px; transform:rotate(45deg); background:#16261F; display:inline-block;' }] : []),
         ...(gs.showConstraints && has.cstr ? [{ key: 'nn', label: 'NET ▲ NLT ▼', swatch: 'width:12px; height:0; border-top:2px solid #C88A2D; display:inline-block;' }] : []),
+        ...(gs.interruptions !== 'bar' && interruptionsAvailable(p).ok ? [ // G-02: the pieces of an interrupted activity (the mock's legend row)
+          ...(gs.interruptions === 'detailed' ? [{ key: 'is', label: tr('ws.gt.lg_stage'), swatch: 'width:12px; height:8px; border-radius:2px; background:#2F5347; display:inline-block;' },
+            { key: 'il', label: tr('ws.gt.lg_lag'), swatch: 'width:12px; height:8px; border:1px dashed #2F5347; background:repeating-linear-gradient(45deg, #2F5347 0 1px, transparent 1px 3px); display:inline-block;' }] : []),
+          { key: 'ip', label: tr('ws.gt.lg_pause'), swatch: 'width:12px; height:0; border-top:2px dotted #16261F; display:inline-block;' }] : []),
         ...(gs.dataDateLine ? [{ key: 'dl', label: tr('ws.f07.lg_datadate'), swatch: 'width:0; height:10px; border-left:2px solid #D9482B; display:inline-block;' }] : []),
         ...(showBase && gs.showCompared && gs.compareKey === 'baseline' ? [{ key: 'g', label: tr('ws.rvux.cpm_dates'), swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
         ...(revCmp ? [{ key: 'rc', label: tr('ws.gt.lg_revision'), swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),

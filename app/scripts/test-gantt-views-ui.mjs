@@ -258,6 +258,8 @@ if (want('G-02')) {
   await pg.click(tid('gt-intr-detailed'));
   await pg.waitForSelector('[data-intr="stage"][data-intr-for="A12"]', { timeout: 8000 });
   ok(await pg.locator('[data-intr="stage"][data-intr-for="A12"]').count() === 3 && await pg.locator('[data-intr="lag"][data-intr-for="A12"]').count() === 2, 'Detailed: three stage pieces and two lag boxes on the bar');
+  const foot = await pg.locator(tid('gantt-foot')).innerText();
+  ok(/Stage \(planned\)/.test(foot) && /Stage lag/.test(foot) && /Pause/.test(foot), 'Detailed adds the stage, lag and pause items to the legend row');
   const st2 = pg.locator('[data-intr="stage"][data-intr-for="A12"]').nth(1);
   await st2.focus();
   ok(await st2.evaluate(e => document.activeElement === e) && /stage 2 of 3, 35 % of the volume/.test(await st2.getAttribute('aria-label')) && /Lag after this stage: 1\.0 d/.test(await st2.getAttribute('aria-label')), 'a stage piece takes focus and its name gives stage, share and lag: ' + (await st2.getAttribute('aria-label')).slice(0, 60));
