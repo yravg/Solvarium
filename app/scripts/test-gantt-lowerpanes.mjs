@@ -20,6 +20,8 @@ import { computeTable } from '../src/workspace/logic/userFields.js';
 import { wsWindowActions } from '../src/state/wsWindows.js';
 import { seriesPath } from '../src/analysis/gantt/resource.js';
 import { indicatorModel, createCalcState } from '../src/workspace/logic/calcState.js';
+import { SPIDER_SET, MAX_PANES, effectivePanes, withPanes, paneEdit, paneRange, niceAxis, NOTE_ACTION } from '../src/analysis/gantt/diagrams.js';
+import { spiderTrendPanel, spiderEvaPanel } from '../src/analysis/gantt/spiderPanes.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -237,10 +239,53 @@ console.log('ganttVals: time scale and status');
 
 console.log('wiring');
 {
-  const tab = read('views/GanttTab.jsx'), lay = read('state/ganttLayouts.js'), f07 = read('workspace/windows/F07Window.jsx');
+  const tab = read('views/GanttTab.jsx') + read('views/GanttDiagrams.jsx'), lay = read('state/ganttLayouts.js'), f07 = read('workspace/windows/F07Window.jsx');
   ok(/pn\.overBands/.test(tab), 'the pane draws its overload bands');
   ok(/panelMat/.test(lay) && /panelField/.test(lay), 'the diagrams tab chooses the material and the user field');
   ok(/PANELS\.map/.test(f07), 'F07 lists every pane from PANELS');
+}
+
+
+console.log('diagrams: the strip, the Spider default, the switch (W7 panes)');
+{
+  const D = normalizeSettings({});
+  eq(effectivePanes(D, false), [], 'a non-Spider project shows no pane by default (today output)');
+  eq(effectivePanes(D, true), SPIDER_SET, 'a Spider project shows Earned value + the two Success Probability Trends by default');
+  ok(withPanes(D, false) === D, 'withPanes returns the very same settings for a non-Spider project');
+  eq(withPanes(normalizeSettings({ diagrams: false, panels: ['cost'] }), false).panels, [], 'the switch off: no pane, whatever was stored');
+  eq(withPanes(normalizeSettings({ diagrams: false }), true).panels, [], 'the switch off on a Spider project: the old behaviour, no strip');
+  eq(withPanes(normalizeSettings({ panels: ['cost'] }), true).panels, ['cost'], 'a stored list wins over the Spider default');
+  eq(normalizeSettings({ diagrams: 'x' }).diagrams, null, 'a non-boolean switch is the default (null)');
+  eq(paneEdit(D, true, 'toggle', 'eva'), { panels: ['trendscen', 'trendmc'], diagrams: true }, 'unticking one default pane keeps the other two');
+  eq(paneEdit(normalizeSettings({ panels: ['eva'] }), true, 'toggle', 'eva'), { panels: [], diagrams: false }, 'unticking the last pane of a Spider project switches the strip off (the default would come back)');
+  eq(paneEdit(D, false, 'toggle', 'cost'), { panels: ['cost'], diagrams: true }, 'ticking a kind adds it');
+  eq(paneEdit(D, false, 'spider'), { panels: SPIDER_SET.slice(), diagrams: true }, 'Add all Spider panes');
+  eq(paneEdit(normalizeSettings({ panels: ['cost', 'scurve'] }), false, 'spider').panels, ['cost', 'scurve', 'eva', 'trendscen'].slice(0, MAX_PANES), 'Add all Spider panes keeps what is shown and stops at the cap');
+  eq(paneEdit(D, true, 'hide'), { panels: [], diagrams: false }, 'Hide all');
+  eq(paneEdit(normalizeSettings({ diagrams: false }), true, 'toggle', 'cost'), { panels: ['cost'], diagrams: true }, 'ticking a kind while the switch is off turns the strip back on with just that kind');
+  eq(paneEdit(D, true, 'switch', true).diagrams, true, 'the switch back on');
+  eq(paneEdit(D, true, 'move', { key: 'eva', d: 1 }).panels, ['trendscen', 'eva', 'trendmc'], 'move down');
+  ok(paneEdit(D, true, 'move', { key: 'eva', d: -1 }) === null, 'moving the first pane up is a no-op');
+  const full = normalizeSettings({ panels: ['cost', 'scurve', 'eva', 'workload'] });
+  eq(paneEdit(full, false, 'toggle', 'trend').panels, ['cost', 'scurve', 'eva', 'workload'], 'no fifth pane');
+  eq(paneRange({ series: [], fit: true }, []), [0, 1], 'a fit pane with no data falls back to 0..1 like the others');
+  eq(paneRange({ fit: true }, [20, 72]), [20, 72], 'a fit pane is drawn on its data range, not 0..100');
+  eq(paneRange({}, [-5, 40]), [-5, 40], 'other panes: from 0 or below, up to the max');
+  const ax = niceAxis(20.29, 71.58, 84);
+  ok(ax[0].v === 20.29 && ax[ax.length - 1].v === 71.58 && ax.every(t => t.y >= 6 && t.y <= 78), 'the fit axis runs from the lowest to the highest value inside the pane');
+  ok(ax.slice(1).every((t, i) => Math.abs(t.y - ax[i].y) >= 16), 'and its labels never touch');
+  eq(NOTE_ACTION['no monte carlo'], ['F66', 'run_mc'], 'no Monte Carlo run: the button opens the risk window');
+  // Spider trend rows of the file -> the two lines, real values only
+  const row = (m, code, date, v, type) => ({ f_Method: m, SpentObjCode: code, SpentObjType: type || 'DD', Date: date, ProbTerm: String(v) });
+  const proj = { spiderSource: { fileRows: { trendsProbability: [row('3 Scenarios', 'DurSumD', '01/10/20 00:00:00', 70), row('3 Scenarios', 'DurSumD', '01/03/20 00:00:00', 60), row('3 Scenarios', 'E', '01/03/20 00:00:00', 40, 'CC'), row('Monte Carlo', 'DurSumD', '01/03/20 00:00:00', 80)] } } };
+  const day0 = Date.UTC(2020, 0, 1), s3 = spiderTrendPanel(proj, '3 Scenarios', day0);
+  eq(s3.series.map(q => q.name), ['Duration, Days', 'Expenses'], 'trend series: Duration, Days and Expenses');
+  eq(s3.series[0].pts, [{ t: 2, v: 60 }, { t: 9, v: 70 }], 'trend points: days from the Gantt start, sorted, the file own values');
+  ok(s3.fit === true, 'a trend pane is fitted');
+  eq(spiderTrendPanel(proj, 'Monte Carlo', day0).series.map(q => q.name), ['Duration, Days'], 'Monte Carlo: only the lines the file has');
+  eq(spiderTrendPanel({ spiderSource: { fileRows: {} } }, 'Monte Carlo', day0), { note: 'no monte carlo' }, 'no rows: a note, never invented numbers');
+  eq(spiderTrendPanel({}, '3 Scenarios', day0), { note: 'no scenarios' }, 'no Spider source: a note');
+  eq(spiderEvaPanel({ activities: [], spiderSource: { activities: [], fileRows: {} } }, {}, {}, day0), { note: 'cost not set up (F42)' }, 'EVA with no expenses: a note');
 }
 
 console.log('test-gantt-lowerpanes: ' + n + ' checks passed');
