@@ -7,8 +7,11 @@ the Spider binary (`E:\dev\Spider Project\sp code\spdemo_strings.txt`, lines ~29
 stacked cost histogram panes). Design canvas: https://claude.ai/artifact/5CLPnwgSbeUv8u2ttnUhTd (one artboard per
 item below; sample data only).
 
-Current state: `app/src/workspace/logic/reportsMenu.js` already mirrors the whole Spider menu. Four entries are
-greyed out (`soon`) and most open entries are shallower than Spider.
+Current state (origin/main, checked 2026-10-14): `app/src/workspace/logic/reportsMenu.js` mirrors the whole Spider
+menu. Only `d_dur` and `d_res` (Data distribution submenu) are still `soon`. Transfer to results statistics (I-01), Data
+distribution (I-02, F66 Distribution tab), Availability (F47 avail) and the Aggregate report (F47 aggregate) are routed.
+Gantt panes already cover cost, S-curve, EVA, ACWP, workload, trends, material balance, user field and cash flow
+(`settings.js` PANELS). The items below are what remains; each artboard lists what is built today and the code it found.
 
 ## A. Diagrams window (F55) cleanup
 
@@ -20,6 +23,7 @@ probability distribution). Move Network / WBS / OBS charts to their own "Network
 own descriptor or view).
 - Accept: the F55 nav lists no entry that only opens another tab; every entry renders in the F55 pane; Network,
   WBS and OBS charts stay reachable from View and the ☰ Menus (no main feature lost); `test-ws-*` smoke updated.
+- Open (owner): chart entries are links that open the Gantt in their Mode (recommended), or charts are also drawn in F55.
 - Artboard: `Main`.
 
 **RD-02 Gantt + histogram panes per Mode.** Spider shows charts as panes UNDER the Activity Gantt on the same
@@ -28,7 +32,7 @@ DIRECT cost, cumulative). Add a Mode picker; a Mode = Gantt layout + list of pan
 period). Panes resize, share zoom/scroll with the Gantt, show the data-date line.
 - Accept: Mode 035 shows total = indirect + direct to the penny at every period; scrolling the Gantt scrolls the
   panes; a Mode saves with the Gantt layout (`layouts.js`) and survives reload; SVG/XLSX export of the panes.
-- Artboard: `Main`.
+- Artboard: `Mode035`.
 
 ## B. Charts (each one opens from the F55 list and as a Gantt pane)
 
@@ -42,21 +46,22 @@ period). Panes resize, share zoom/scroll with the Gantt, show the data-date line
 | RD-08 | Time x Location (590) | reuse F72 data; crews coloured; buffer bands; clash list when a later crew enters an earlier crew's buffer | `TimeLocation` |
 | RD-09 | Success probability trends (3 scenarios / Monte Carlo) + probability distribution | rows = project / phases / WBS / activities; targets = finish, cost, cost components, cost centers, materials, material sets; required-probability line; histogram + cumulative with P50 / P80 | `ProbTrends` |
 
-## C. Missing menu entries (now greyed out in `reportsMenu.js`)
+## C. Menu entries (routed today, shallower than Spider)
 
-**RD-10 Data distribution on the graph** (`dlg_DistrProp`). Dialog: field (cost, cost component, cost center,
-volume, material, material set, resource workload, user field), spread rule (evenly over working time / by
-resource usage / at start / at finish), objects (filtered, selected, phases, WBS level), period, schedule
-(current / early / late / baseline), cumulative, values on bars; result = a new Gantt pane, optionally saved in
-the current Mode.
-- Accept: the sum of the pane over all periods equals the field total of the chosen objects; "evenly" spreads by
-  the activity's calendar working time; submenu `ddist` gets entries and stops being empty.
+**RD-10 Data distribution: duration and resource peak.** The F66 Distribution tab is built (finish, cumulative, cost). Add
+Activity duration distribution and Resource peak distribution: the Monte Carlo run keeps the sampled duration of a picked
+activity and the peak demand per resource per iteration; histogram + cumulative + percentile table as the built tab.
+- Accept: `d_dur` and `d_res` turn `open`; P50 of a fixed-duration activity equals its duration.
+- Open (owner): the Spider dialog `dlg_DistrProp` (spread a field over time into a Gantt pane) is a separate reading; it
+  overlaps RD-02 Modes and is not designed.
 - Artboard: `DataDistribution`.
 
 **RD-11 Resources availability report.** Rows resources / resource centers / skills, columns periods; show free =
 available − demand (or available, demand, all three); unit units or hours; min free column; export XLSX / CSV / PDF.
+- Built: F47 avail tab (available / used / free per resource; XLSX, CSV, print). Gap: centre / skill rows, Show and
+  Units / Hours selectors, min free column, a negative flag that is not colour only, PDF.
 - Accept: available per period follows the resource calendar and exceptions; demand equals RD-03; negative cells
-  flagged; `avail` entry turns `open`.
+  flagged.
 - Artboard: `AvailabilityReport`.
 
 **RD-12 Aggregate** (`dlg_AggregatePhase`, fields `f_UseInAggregate`, `f_Aggregated`). Fold each chosen phase / WBS
@@ -64,18 +69,17 @@ node / flagged set into one activity: duration, dates, cost, volume, labour hour
 or peak; external links move to the aggregate, internal links dropped; output a new version (default) or replace
 with undo.
 - Accept: aggregate cost and volume equal the folded totals; project finish unchanged when demand = average and
-  no resource limits; originals untouched in "new version" mode; `aggregate` entry turns `open`.
+  no resource limits; originals untouched in "new version" mode.
+- Built: F47 aggregate tab sums resources flagged Aggregate per resource centre; activity folding is not modelled.
+- Open (owner): Spider's phase aggregation may instead mean merging distributed phase files back (F67 / F75).
 - Artboard: `Aggregate`.
 
-**RD-13 Transfer data to the results statistics.** Push actual results of completed (or in-progress) activities,
-keyed by activity type / WBS / resource, into a statistics base: actual duration, productivity, unit cost,
-material per unit. Append only; rows more than 30 % from the base mean are flagged for review first.
-- Accept: a transfer adds exactly the previewed records; re-running the same transfer adds nothing (idempotent per
-  activity + version); base stored per user/tenant through the server store (static build: localStorage);
-  `transfer` entry turns `open`.
-- Artboard: `TransferStats`.
+**RD-13 Transfer data to the results statistics.** Built (I-01, `F47Transfer.jsx`). No work left.
 
-## D. Report depth (one shared change in `reportGrid.js`, used by every report)
+## D. Report depth (one shared change in `reportGrid.js`, used by every report; artboard `ReportDepth`)
+
+Built: F99 General report has 7 row kinds and field pickers; F47 templates exist for report, variance, EVA, success-trend
+and print. Gap: one row-level choice and one saved definition shared by every report.
 
 **RD-14 Row levels.** General report rows: activities, phases, WBS, resources, departments, OBS, project, PBS,
 multi-project (today: activities, resources, costs). EVA, variance trend and success-probability trend reports:
