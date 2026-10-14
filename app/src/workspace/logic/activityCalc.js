@@ -5,7 +5,7 @@
 //   linksOf(project, id, o)      Links            -> { rows, off } per predecessor link: calendar, lag unit, driving, condition, second lag, state
 //   additionalOf(project, id)    Additional       -> { members, interruptions }     OBS / RBS / MBS membership with phase manager, work interruptions
 //
-// o for calcMoreOf = { srow (spiderAnalysis row, null off the Spider profile), drag (Map code -> { h, d }), dragPending, delayText, hasRun, startDate }.
+// o for calcMoreOf = { useTargets + cpm (T-07 target variance rows), srow (spiderAnalysis row, null off the Spider profile), drag (Map code -> { h, d }), dragPending, delayText, hasRun, startDate }.
 import { spiderCell } from '../../analysis/gantt/spiderCols.js';
 import { evaCompute } from './eva.js';
 import { explainWhy } from './whyTrace.js';
@@ -35,6 +35,10 @@ export function calcMoreOf(project, id, o = {}) {
   out.push(ev.off ? OFF('spi', ev.hint) : ev.spi == null ? { key: 'spi', text: '—' } : { key: 'spi', text: r2(ev.spi) });
   out.push(a.dph === 'Trigger' && a.trig && a.trig.prob != null ? { key: 'prob', text: r2(+a.trig.prob) + ' %' } : OFF('prob'));
   for (const k of ['npv', 'irr', 'mirr', 'critIndex']) out.push(OFF(k, k === 'critIndex' ? 'mc' : 'f73')); // project-level NPV / IRR / MIRR live in F73; the criticality index is a Monte Carlo result
+  if (o.useTargets && o.cpm) { // T-07 (opt-in): plan minus target, in days of the day grid; ASSUMED sign: positive = later than the target; targetFin is stored exclusive like the plan's finish
+    const v = (t, plan) => (t == null || plan == null ? '—' : (plan - t > 0 ? '+' : '') + (plan - t) + ' d');
+    out.push({ key: 'tgtStartVar', text: v(a.targetStart, o.cpm.ES[id]) }, { key: 'tgtFinVar', text: v(a.targetFin, o.cpm.EF[id]) });
+  }
   return out;
 }
 

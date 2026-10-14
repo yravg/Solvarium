@@ -88,8 +88,8 @@ console.log('S-02 general report (F99)');
   await pg.click('[data-testid="gr-copy"]'); await pg.waitForTimeout(200);
   ok(/PROJMAKESPENDREPWBS \(struct_main\);/.test(await pg.evaluate(() => navigator.clipboard.readText())), 'Copy as script puts the exact lines on the clipboard');
   await shot(pg, 'S-02');
-  // S-02 leftovers: date range, plan / actual, the three newly bound makers, USERFIELDS kept off
-  ok(await has(pg, '[data-testid="gr-kept-USERFIELDS"]') && await pg.isDisabled('[data-testid="gr-kept-USERFIELDS"]') && !(await has(pg, '[data-testid="gr-kept-FROMTO"]')) && !(await has(pg, '[data-testid="gr-kept-ACTUAL"]')), 'only User fields stays in the kept, not applied section; range and actual are real controls');
+  // S-02 leftovers: date range, plan / actual, the three newly bound makers, USERFIELDS switch
+  ok(await has(pg, '[data-testid="gr-userfields"]') && !(await has(pg, '[data-testid="gr-kept-FROMTO"]')) && !(await has(pg, '[data-testid="gr-kept-ACTUAL"]')), 'User fields is a real switch (disabled with a reason without a number field); range and actual are real controls');
   ok(!(await has(pg, '[data-testid="gr-from"]')), 'the date inputs appear only with Date range on');
   await pg.click('[data-testid="gr-range"]');
   ok(await pg.isDisabled('[data-testid="gr-build"]') && /from date|to date/i.test(await text(pg, '[data-testid="gr-problem"]')), 'Date range with no date: Build is off and the window says why');

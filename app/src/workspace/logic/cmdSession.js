@@ -80,7 +80,7 @@ export function createSession(env = {}) {
     risk: {}, monitor: { include: null, rows: null }, plan: null, cost: null, base: null, trend: [], costOpts: {}, c07: undefined, mc: null };
   const injected = !!(S.project && !S.project.startDate && env.startDate); if (injected) S.project.startDate = env.startDate; // the open app project carries no date of its own: day 0 is the KPI start date
   if (S.project) S.open[S.code] = { project: S.project, ver: S.ver };
-  const cfg = { role: env.role || 'admin', readOnly: !!env.readOnly, archived: !!env.archived, hidden: env.hidden || null, dryRun: !!env.dryRun, skip: !!env.skipUnsupported, profile: env.profile || 'auto', seed: env.seed ?? 12, iters: env.iters || 300 };
+  const cfg = { role: env.role || 'admin', readOnly: !!env.readOnly, archived: !!env.archived, hidden: env.hidden || null, dryRun: !!env.dryRun, skip: !!env.skipUnsupported, profile: env.profile || 'auto', seed: env.seed ?? 12, iters: env.iters || 300, spendUserFields: !!env.spendUserFields };
   const out = { log: [], reports: [], files: [], audit: [], planned: [], writes: [], warnings: 0, skipped: 0, aborted: false, executed: 0 };
 
   // ------------------------------------------------ file helpers (a dry run writes into an overlay: later OPENFILE still sees the file, nothing reaches the real fs)
@@ -403,7 +403,7 @@ export function createSession(env = {}) {
   Object.assign(KNOWN, sched.handlers);
   Object.assign(KNOWN, parityHandlers({ S, E, cfg, cur, edit, openProject, calcSched, planCpm, fail, dayOf, dateOfDay, dayFinish, readB, readDirB, readText, writeB, joinPath, planReport, r2, projectText }));
   // lib(): session internals declared further down; a handler reads them when it runs
-  Object.assign(KNOWN, regBHandlers({ S, cur, fail, calcSched, planCpm, lib: () => ({ E, KNOWN, edit, joinPath, readDirB, readText, writeB, reviveProject, writeProj, monDir, monInclude, monRows, monParse, monJson, dateOfDay }) }));
+  Object.assign(KNOWN, regBHandlers({ S, cfg, cur, fail, calcSched, planCpm, lib: () => ({ E, KNOWN, edit, joinPath, readDirB, readText, writeB, reviveProject, writeProj, monDir, monInclude, monRows, monParse, monJson, dateOfDay }) }));
   // investment analysis (F73): the three set commands change one settings object per open project (starting from its F73 settings), the three calculations read it
   // the settings belong to the open project (S.open[code].fin): another project, a re-open or a close never inherits them
   const finSet = (st) => {

@@ -10,6 +10,7 @@ import { occupiedDays } from './loading.js';
 import { volumeOf, readAssignments } from './resModel.js';
 import { normalizeMaterials, consumptionEvents } from './materials.js';
 import { normalizeModel, calcModel } from './costModel.js';
+import { extOf, computeTable } from './userFields.js';
 
 export const COMMON_FIELDS = ['CostTotal', 'DurSum', 'WorkLoadSum', 'VolSum']; // ASSUMED: the PRD list ("CostTotal - Total Cost, DurSum - Duration (Hours), VolSum - ...") is cut off; WorkLoadSum is the field the exports use
 export const PERIODS = ['DAY', 'WEEK', 'MONTH', 'QUARTER', 'YEAR']; // ASSUMED: the PRD names the PERIOD parameter, not its values
@@ -20,6 +21,8 @@ const clean = (v) => (Math.abs(v) < 1e-9 ? '' : Number(v.toPrecision(15)));
 
 /** def: { unit, cumulative, mats: [code], costs: [code], common: [field], res: { resId: [field] }, delBlankRow, delBlankCol, plan?, actual?, fromTo?, from?, to? }
  *  plan / actual (default true): ASSUMED: Spider's WithPlan / WithFact are the part of the report from / before the data date (what the cost model calls planned and actual).
+ *  userFields (default false, S-02): ASSUMED: every number user field (F49) gets a column per period; an activity's value is spread over its days like its volume, a group row adds its
+ *  activities only when the field rolls up by sum (sumToPhase), an assignment or material row is blank. No Spider export shows this, so it is behind the switch.
  *  fromTo + from / to (ISO days, either may be empty = open): only those days count, and the period grid starts at the first day left.
  *  layout: [{ code, name, acts: [id], res?: resId, mat?: materialCode, leaf?: bool }] (a node row sums its activities; a leaf row also shows VolSum; a res row is one assignment;
  *  a mat row shows only the consumption of its material)
@@ -51,16 +54,22 @@ export function spendReport(P, cpm, def, layout) {
   const compCode = new Map(cm.components.map(c => [c.id, c.code]));
   const model = calcModel(P.ext && P.ext.F32, ctx, { materials: P.ext && P.ext.F59 });
 
+  // number user fields (def.userFields only; absent = this block does nothing and the table is the one it always was)
+  const ufDefs = def.userFields ? extOf(P).fields.filter(f => f.type === 'number') : [];
+  if (def.userFields && !ufDefs.length) warnings.push('USERFIELDS : Y but the project has no number user field: nothing to add');
+  const ufVal = ufDefs.length ? computeTable(P, { cpm, day0: Date.parse(P.startDate + 'T00:00:00Z') }).values : null;
+
   // base metrics per activity and per (activity, resource)
   // the volume of an activity: the planner's, else the imported VolPlan, which a milestone carries too (CPM22 / MAT02 exports show 100 on a supply milestone)
   const volOf = (id) => { const v = volumeOf(P, id), sp = (byAct.get(id).spider || {}).volPlan; return v || (+sp > 0 ? { vol: +sp } : null); };
   const base = new Map();
-  const get = (id) => base.get(id) || (() => { const b = { dur: zero(), vol: zero(), mat: {}, cost: {}, tot: zero(), res: {} }; base.set(id, b); return b; })();
+  const get = (id) => base.get(id) || (() => { const b = { dur: zero(), vol: zero(), mat: {}, cost: {}, tot: zero(), res: {}, uf: {} }; base.set(id, b); return b; })();
   const resOf = (b, r) => b.res[r] || (b.res[r] = { dur: zero(), vol: zero(), work: zero(), cost: {}, tot: zero() });
   for (const a of P.activities) {
     const ds = days.get(a.id) || [], b = get(a.id), vol = volOf(a.id), hpd = hpdOf(ctx, a);
     const s = sh.get(a.id);
     ds.forEach((d, i) => { add(b.dur, d, a.dur > 0 ? (s ? s.h[i] : hpd) : 0); if (vol) add(b.vol, d, part(vol.vol, s, i, ds.length)); });
+    for (const f of ufDefs) { const v = ufVal.get(a.id)[f.code]; if (typeof v === 'number' && Number.isFinite(v)) { const u = b.uf[f.code] = zero(); ds.forEach((d, i) => add(u, d, part(v, s, i, ds.length))); } }
   }
   // ASSUMED: a crew / skill row whose members all appear as plain assignment rows of the activity is the expansion Spider's assign table already lists (RSC40 export: WorkLoadSum of the activity = R1 + R2, not + the crew): not counted twice
   const dup = new Set(), asg = readAssignments(P).rows;
@@ -88,7 +97,7 @@ export function spendReport(P, cpm, def, layout) {
 
   // columns
   const keys = [...(def.mats || []).filter(c => matCode.size && [...matCode.values()].includes(c)).map(c => ['M', c]), ...spiderComps.filter(c => (def.costs || []).includes(c.code)).map(c => ['C', c.code]),
-    ...COMMON_FIELDS.filter(f => (def.common || []).includes(f)).map(f => ['F', f])];
+    ...COMMON_FIELDS.filter(f => (def.common || []).includes(f)).map(f => ['F', f]), ...ufDefs.map(f => ['U', f.code, f.sumToPhase === 'sum'])];
   const resKeys = Object.entries(def.res || {}).flatMap(([r, fs]) => (P.resources || []).some(x => x.id === r) ? COMMON_FIELDS.filter(f => fs.includes(f)).map(f => ['R', r + '_' + f, r, f]) : []);
   const colsOf = [...keys, ...resKeys];
   const sum = (vs) => vs.reduce((s, v) => s.map((x, i) => x + v[i]), zero());
@@ -103,6 +112,7 @@ export function spendReport(P, cpm, def, layout) {
       if (row.res && row.res !== rid) return zero();
       return f === 'VolSum' && !row.leaf && !row.res ? zero() : sum(bs.map(b => (b.res[rid] ? fieldOf(b.res[rid]) : zero())));
     }
+    if (k[0] === 'U') return row.res || row.mat || !(row.leaf || k[2]) ? zero() : sum(bs.map(b => b.uf[k[1]] || zero())); // a group row adds only a field that rolls up by sum
     const f = k[1];
     if (f === 'VolSum') return row.leaf || row.res ? sum(bs.map(b => pick(b, o => o.vol))) : zero(); // ASSUMED: a group row does not add up volumes (the exports leave the project row empty)
     if (f === 'CostTotal') return sum(bs.map(b => pick(b, o => o.tot)));
