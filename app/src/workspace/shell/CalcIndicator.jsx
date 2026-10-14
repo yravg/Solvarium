@@ -26,16 +26,16 @@ export default function CalcIndicator({ app }) {
   }, [pop]);
   const run = () => import('../windows/F10Window.jsx').then(x => x.calcCommand(app.wsApi(), 'cpm'));
   const toggle = () => edit(app, { autoRecalc: !auto });
-  const L = m.last, kindText = (l) => (l.kind === 'cpm' && l.mode === 'incremental' ? tr('ws.sb.calc_cpm_incr') : what(l.kind));
+  const L = m.last, kindText = (l) => (l.kind === 'cpm' ? tr(l.mode === 'incremental' ? 'ws.sb.calc_cpm_incr' : 'ws.sb.calc_cpm_full') : what(l.kind));
   return (
     <>
       {m.kind === 'calculating' ? (
         <span className="it" data-testid="ws-sb-calc" data-state="calculating" role="status">
-          <i className="dot dirty" />{tr('ws.sb.calc_run', { what: what(m.label), n: num(m.n), s: m.elapsedS.toFixed(1) })}
+          <i className="dot dirty" />{m.mode ? tr(m.touched != null ? 'ws.sb.calc_run_incr' : 'ws.sb.calc_run_mode', { what: what(m.label), mode: tr('ws.sb.incr_mode_' + (m.mode === 'incremental' ? 'incr' : 'full')), k: num(m.touched), n: num(m.n), s: m.elapsedS.toFixed(1) }) : tr('ws.sb.calc_run', { what: what(m.label), n: num(m.n), s: m.elapsedS.toFixed(1) })}
           {m.canCancel ? <button type="button" className="lnk" data-testid="ws-sb-calc-cancel" style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer', marginInlineStart: 6, textDecoration: 'underline' }} onClick={() => calcState.cancel()}>{tr('ws.sb.calc_cancel')}</button> : null}
         </span>
       ) : m.kind === 'aborted' ? (
-        <button type="button" className="it lnk" data-testid="ws-sb-calc" data-state="aborted" role="status" style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }} title={tr('ws.sb.calc_aborted_title')} onClick={run}>
+        <button type="button" className="it lnk" data-testid="ws-sb-calc" data-state="aborted" role="status" style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }} title={m.failed.error ? tr('ws.sb.calc_aborted_why', { why: m.failed.error }) : tr('ws.sb.calc_aborted_title')} onClick={run}>
           <i className="dot bad" />{tr('ws.sb.calc_aborted', { time: hms(m.failed.at), what: what(m.failed.kind) })}
         </button>
       ) : m.kind === 'edited' ? (
@@ -59,6 +59,7 @@ export default function CalcIndicator({ app }) {
           <div className="ws-act ws-incr-pop" style={{ left: pop.x, bottom: pop.y, right: 'auto' }} role="dialog" aria-label={tr('ws.sb.incr_hd')} data-testid="ws-incr-pop">
             <div className="hd"><b>{tr('ws.sb.incr_hd')}</b></div>
             <div className="sec">
+              {m.failed ? <div className="err" role="alert" data-testid="ws-incr-error"><b>{tr('ws.sb.incr_aborted')}</b> {m.failed.error || ''}</div> : null}
               <label className="chk"><input type="checkbox" checked={auto} disabled={ro} data-testid="ws-incr-auto" onChange={toggle} /><span>{tr('ws.sb.incr_auto')}<small>{tr('ws.sb.incr_auto_sub')}</small></span></label>
               <label className="chk"><input type="checkbox" checked={incr} disabled={ro} data-testid="ws-incr-on" onChange={() => edit(app, { incremental: !incr })} /><span>{tr('ws.sb.incr_label')} <span className="nw">{tr('ws.bar.new')}</span><small>{ro ? tr('ws.sb.incr_viewer') : tr('ws.sb.incr_sub')}</small></span></label>
               <dl className="kv" data-testid="ws-incr-last">
