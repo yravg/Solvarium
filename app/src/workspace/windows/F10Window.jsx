@@ -9,6 +9,7 @@ import { createRunLog, runDelta, resolvedItems } from '../logic/calcReport.js';
 import { normalizeCalcOptions, normalizeRcsOptions } from '../logic/calcOptions.js';
 import { startLevel } from '../logic/levelRun.js';
 import { calcState } from '../logic/calcState.js';
+import { dayGridPlan } from '../logic/dayGridCalc.js';
 import { jobs } from '../shell/jobStore.js';
 import { useAppRev, showInGantt, Chip, Btn, Sec, Check, Bar, signed, money, runKey } from './c04kit.jsx';
 
@@ -88,7 +89,7 @@ export default function F10Window({ api }) {
   // a calculation made elsewhere (Header Level, Data-tab Apply, the agent) is recorded as a run the first time the panel sees it
   React.useEffect(() => {
     const last = log.last();
-    if (!last || snapKey(last) !== snapKey(ev.snap)) { log.push({ ...ev.snap, cmd: 'seen' }); bump(); }
+    if (!last || snapKey(last) !== snapKey(ev.snap)) { const st = calcState.get().last; log.push({ ...ev.snap, cmd: 'seen', ms: st && st.ms != null ? st.ms : null }); bump(); } // ms: the stamp of the calculation made elsewhere, when it has one
   }, [ev]); // eslint-disable-line react-hooks/exhaustive-deps
   const runs = log.list(), last = runs[runs.length - 1] || null, prev = runs.length > 1 ? runs[runs.length - 2] : null;
   const good = log.lastGood();
@@ -97,6 +98,8 @@ export default function F10Window({ api }) {
   const viewer = api.role() === 'viewer', noCalc = viewer ? t('ws.calc.dg_viewer') : undefined; // board L-05: a viewer reads the panel, Calculate is greyed with the reason
   const cmd = (c) => { if (!viewer) shellCalc(api, c, setBusy, () => bump()); };
   const dayGrid = (api.app.calcProfile ? api.app.calcProfile() : 'day') === 'day'; // on the day grid the section below carries the aborted state
+  // board L-05 Calculating: a backward day-grid run names its pass
+  const what = (c) => (c === 'cpm' && dayGrid && api.app.project && dayGridPlan(api.app.project, api.app.state.startDate).opts.direction === 'backward' ? t('ws.c4.what_cpm_bwd') : t('ws.c4.what_' + c));
   const itemText = (r, it) => t('ws.calc.item_' + lc(r), it.vals || {});
   const aborted = last && last.status === 'aborted';
   const abortRows = ev.aborts, warnRows = ev.warnings;
@@ -222,7 +225,7 @@ export default function F10Window({ api }) {
           <Check checked={normalizeCalcOptions(api.ext('F19')).showBefore} onChange={(v) => api.setExt('F19', { ...normalizeCalcOptions(api.ext('F19')), showBefore: v })} label={t('ws.calc.opts_first')} sub={t('ws.calc.opts_first_sub')} testid="f10-pref-first" />
         </div>
         {stamp ? <div className="c4-stamp" data-testid="f10-stamp">{stamp}</div> : null}
-        {busy ? <div className="c4-toast" data-testid="f10-toast"><span>{busy.pct != null ? t('ws.c4.calculating_pct', { what: t('ws.c4.what_' + (busy.cmd || 'level')), pct: Math.round(busy.pct) }) : t('ws.c4.calculating', { what: t('ws.c4.what_' + (busy.cmd || 'level')) })} {busy.done != null ? busy.done + ' / ' + busy.total : busy.since ? ((Date.now() - busy.since) / 1000).toFixed(2) + ' s' : ''}</span><div style={{ width: 120 }}><Bar pct={busy.pct} /></div><Btn onClick={() => busy.cancel()} data-testid="f10-toast-cancel">{t('ws.c4.cancel')}</Btn></div> : null}
+        {busy ? <div className="c4-toast" data-testid="f10-toast"><span>{busy.pct != null ? t('ws.c4.calculating_pct', { what: what(busy.cmd || 'level'), pct: Math.round(busy.pct) }) : t('ws.c4.calculating', { what: what(busy.cmd || 'level') })} {busy.done != null ? busy.done + ' / ' + busy.total : busy.since ? ((Date.now() - busy.since) / 1000).toFixed(2) + ' s' : ''}</span><div style={{ width: 120 }}><Bar pct={busy.pct} /></div><Btn onClick={() => busy.cancel()} data-testid="f10-toast-cancel">{t('ws.c4.cancel')}</Btn></div> : null}
       </div>
     </div>
   );

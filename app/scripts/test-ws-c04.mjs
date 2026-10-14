@@ -88,7 +88,7 @@ await t('F10 aborts: negative duration, negative quantity, link cycle name the o
   eq(by.negVolume.items.map(i => [i.ids, i.vals.what, i.vals.value]), [[['B'], 'R', -1]], 'B: negative quantity of R');
   eq(by.linkCycle.state, 'fail', 'the cycle is an abort');
   eq(by.linkCycle.items[0].ids.slice().sort(), ['A', 'B'], 'the loop names A and B');
-  ok(/A -> B -> A|B -> A -> B/.test(by.linkCycle.items[0].vals.path), 'the loop path reads ' + by.linkCycle.items[0].vals.path);
+  ok(/A → B → A|B → A → B/.test(by.linkCycle.items[0].vals.path), 'the loop path reads ' + by.linkCycle.items[0].vals.path);
   eq(r.aborts.length, 3, 'three aborts');
   const pf = checkAborts({ ...tiny(), ext: { F23: { portfolio: { member: true, name: '' } } } }).rules.find(x => x.id === 'portfolioNoPortfolio');
   eq(pf.state, 'fail', 'a portfolio member flag without a portfolio name (F23) is an abort');
