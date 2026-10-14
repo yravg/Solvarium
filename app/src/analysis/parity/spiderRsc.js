@@ -105,20 +105,23 @@ export function readSpiderResourceModel(input) {
     // RCS-014 (ASSUMED, no Spider evidence): with opts.useLoadMin (default off) a Variable = Yes assignment whose LoadMin is below its Load books Number x LoadMin (unitsMin) for the whole duration,
     // replacing the range (floor + top-up) of that assignment; off, the demands are the ones read here.
     // Load 0 books nothing (Spider LoadPlan 0; probes RSC09 B, RSC40 B and C, RSC41 X); a partial Load of whole units is one person per unit (ch, RSC42 export, ASSUMED)
-    const addFixed = (res, units, load = 100, min = null, loadMin = null, variable = false) => { const r = resources.get(res); if (!r || !r.use || load <= 0) return; let u = units * load / 100; if (u <= 0) u = 1; fixed.push({ res, units: u, ...minUnits(units, load, loadMin, variable), ...(min != null && min < u ? { min } : {}), ...(load < 100 && Number.isInteger(units) && units > 0 ? { ch: Array(units).fill(load / 100) } : {}) }); };
-    const addPool = (pool, units, load = 100, loadMin = null, variable = false) => {
+    const addFixed = (res, units, load = 100, min = null, loadMin = null, variable = false, vmin = null) => { const r = resources.get(res); if (!r || !r.use || load <= 0) return; let u = units * load / 100; if (u <= 0) u = 1; fixed.push({ res, units: u, ...minUnits(units, load, loadMin, variable), ...(min != null && min < u ? { min } : {}), ...(vmin != null && vmin > 0 && vmin < u ? { vmin } : {}), ...(load < 100 && Number.isInteger(units) && units > 0 ? { ch: Array(units).fill(load / 100) } : {}) }); };
+    const addPool = (pool, units, load = 100, loadMin = null, variable = false, vmin = null) => {
       const p = skills.get(pool); if (!p || !p.allowed.length) return;
       // members the activity is itself assigned to come first
       const preferred = (assignRows[code] || []).filter(r => p.allowed.includes(String(r.ResCode)) && r.Number !== undefined && r.Number !== '').map(r => String(r.ResCode));
       let u = units * load / 100; if (u <= 0) u = 1;
-      pools.push({ pool, allowed: [...new Set([...preferred, ...p.allowed])], units: u, ...minUnits(units, load, loadMin, variable) });
+      pools.push({ pool, allowed: [...new Set([...preferred, ...p.allowed])], units: u, ...minUnits(units, load, loadMin, variable), ...(vmin != null && vmin > 0 && vmin < u ? { vmin } : {}) });
     };
-    for (const mr of multRows[code] || []) for (const it of mults.get(String(mr.Code)) || []) { if (it.kind === 'R') addFixed(it.code, it.units, it.load); else if (it.kind === 'P') addPool(it.code, it.units, it.load); }
+    // L-11 (opts.varLoad spider / extend, ASSUMED: no Spider evidence): a crew row flagged Variable with a LoadMin below its Load works every member at LoadMin / Load of its units (the floor `vmin`);
+    // a skill assigned straight to the activity with a range takes spiderVarMin. Off, vmin is never read.
+    const crewRatio = (mr) => { const lo = lmOf(mr), l = mr.Load !== undefined && mr.Load !== '' ? num(mr.Load, 100) : 100; return isVar(mr) && lo != null && lo > 0 && l > 0 && lo < l ? lo / l : null; };
+    for (const mr of multRows[code] || []) { const k = crewRatio(mr); for (const it of mults.get(String(mr.Code)) || []) { const vm = k ? it.units * it.load / 100 * k : null; if (it.kind === 'R') addFixed(it.code, it.units, it.load, null, null, false, vm); else if (it.kind === 'P') addPool(it.code, it.units, it.load, null, false, vm); } }
     // a skill assigned straight to the activity (assignrespool): a pool demand; the assigns rows of its members are the pick Spider stored, not a second demand (spiderPools.js)
     // a skill row of an activity whose crew holds that skill is the crew's result even when the file names no ResMultCode (the .sprj decoder does not fill it; Spider's own export always does, 1km_road.002): not a second demand
     const crewPools = new Set(); for (const mr of multRows[code] || []) for (const it of mults.get(String(mr.Code)) || []) if (it.kind === 'P') crewPools.add(it.code);
     const own = new Set();
-    for (const r of directSkills.get(code) || []) { const l = spiderLoad(r); if (!skills.has(String(r.Code)) || l <= 0 || crewPools.has(String(r.Code))) continue; addPool(String(r.Code), num(r.Number, 1), l, lmOf(r), isVar(r)); for (const m of skills.get(String(r.Code)).allowed) own.add(m); }
+    for (const r of directSkills.get(code) || []) { const l = spiderLoad(r); if (!skills.has(String(r.Code)) || l <= 0 || crewPools.has(String(r.Code))) continue; addPool(String(r.Code), num(r.Number, 1), l, lmOf(r), isVar(r), spiderVarMin(r, a)); for (const m of skills.get(String(r.Code)).allowed) own.add(m); }
     if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '' || spiderLoad(r) <= 0 || own.has(String(r.ResCode))) continue; addFixed(String(r.ResCode), num(r.Number, 1), spiderLoad(r), spiderVarMin(r, a), lmOf(r), isVar(r)); } // Load 0 books nothing
     demands.set(code, { fixed, pools, variable: variable.has(code) }); // variable: an assignment with Variable = Yes; only minimizeParallel reads it
     if (String(a.DPH || '').toLowerCase() === 'hammock') {
@@ -328,7 +331,9 @@ export function solveSpiderRsc(net, model, opts = {}) {
   const calOf = (i) => cals[teamKey[i] || tasks[i].cal];
   // opts.useLoadMin (RCS-014, ASSUMED): a Variable = Yes assignment books Number x LoadMin instead of Number x Load; absent = the demands as read
   const demCache = new Map(), lm = (a) => { if (a.unitsMin == null) return a; const { min, ch, ...r } = a; return { ...r, units: a.unitsMin }; }; // the constant share replaces the range (min) and the per-person loads (ch)
-  const demOf = (code) => { const d = model.demands.get(code) || { fixed: [], pools: [] }; if (!o.useLoadMin) return d; if (!demCache.has(code)) demCache.set(code, { ...d, fixed: d.fixed.map(lm), pools: d.pools.map(lm) }); return demCache.get(code); };
+  // opts.varLoad 'spider' | 'extend' (L-11, ASSUMED): the floor of a crew row or a skill pool (vmin) becomes its range (min), booked while placing and topped up afterwards like a plain assignment's
+  const vm = (a) => (a.vmin != null && a.min == null ? { ...a, min: a.vmin } : a), vOn = (o.varLoad === 'spider' || o.varLoad === 'extend') && !o.useLoadMin;
+  const demOf = (code) => { const d = model.demands.get(code) || { fixed: [], pools: [] }; if (!o.useLoadMin && !vOn) return d; if (!demCache.has(code)) demCache.set(code, o.useLoadMin ? { ...d, fixed: d.fixed.map(lm), pools: d.pools.map(lm) } : { ...d, fixed: d.fixed.map(vm), pools: d.pools.map(vm) }); return demCache.get(code); };
   const lagCal = (l) => (l.cal && cals[l.cal]) || cals[net.options.projCal] || calOf(l.from);
   const shift = (v, lag, c) => (lag ? c.add(v, lag, false) : v);
   const settle = (c, v) => { const w = c.idx(v), lo = c.finishAt(w), hi = c.startAt(w); return v <= lo || v >= hi ? v : hi; };
@@ -594,12 +599,12 @@ export function solveSpiderRsc(net, model, opts = {}) {
           let pick2 = null, best = null;
           for (const rc of p.allowed) {
             const mine = chosen.filter(x => x.res === rc).map(x => ({ s: start, f: finish, u: need(x), ch: chOf(x), code: t.code, segs }));
-            const cf = firstConflict(segs, [...(occ.get(rc) || []), ...mine], p.units, model.resources.get(rc).capacity, o.occupancy === 'span', model.resources.get(rc).avail);
+            const cf = firstConflict(segs, [...(occ.get(rc) || []), ...mine], need(p), model.resources.get(rc).capacity, o.occupancy === 'span', model.resources.get(rc).avail);
             if (!cf) { pick2 = rc; break; }
             if (!best || cf.next < best.next) best = cf;
           }
           if (!pick2) { blk = best; lastRes = p.pool; break; }
-          chosen.push({ res: pick2, units: p.units, pool: p.pool });
+          chosen.push({ res: pick2, units: p.units, pool: p.pool, ...(p.min != null ? { min: p.min } : {}) });
         }
         if (!blk) {
           const lj = lims.length ? limitJump(t.code, w, c, openLim) : null;
