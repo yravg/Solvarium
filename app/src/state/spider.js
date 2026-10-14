@@ -18,6 +18,7 @@ import { BIG } from '../workspace/logic/offPage.js';
 import { syncSpiderSource, EDIT_KINDS } from '../io/spiderEdit.js';
 import * as Agent from '../agent/agent.js';
 import { spiderAgentView, spiderFacts, spiderImpact } from '../agent/spiderAnswers.js';
+import { varLoadMode } from '../workspace/logic/varLoad.js';
 import { projectToSpiderJSON, reduceSpiderSource, spiderFingerprint, spiderResourceFingerprint, spiderVariableLoad } from '../io/spider.js';
 import { availableProfiles, effectiveProfile, saveSpiderCalc, loadSpiderCalc } from '../projects/spiderCalc.js';
 import { fmtDate as fmtMoment, DEFAULT_UNITS } from '../analysis/parity/units.js';
@@ -25,7 +26,7 @@ import { tr } from '../i18n/index.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { wdBefore } from '../engine/engine.js';
 import { parityWhy } from './settings.js';
-const uncoveredVarLoad = (src) => { const items = spiderVariableLoad(src).items.filter(x => !x.covered); return { n: items.length, items }; };
+const uncoveredVarLoad = (src, mode) => { const items = spiderVariableLoad(src, mode).items.filter(x => !x.covered); return { n: items.length, items }; };
 
 const PROFILE_KEY = { day: 'spider.profile_day', spider: 'spider.profile_spider', p6: 'spider.profile_p6' };
 const NO_LEVEL = Object.freeze({ on: false, field: 'start', direction: 'asc', variant: 'advance' });
@@ -452,7 +453,7 @@ export const spiderActions = {
     return {
       p6: this.p6Status(), // P6 profile only: { checked, reason, text } - checked false = the day-grid numbers are on screen
       has, profile: prof, profileLabel: this.calcProfileLabel(prof), profiles, canSwitch: profiles.length > 1, active: prof === 'spider' && !!a && a.ok,
-      varLoad: has ? uncoveredVarLoad(p.spiderSource) : { n: 0, items: [] }, // variable-load assignments the leveller does not book as a range: shown as a warning chip
+      varLoad: has ? uncoveredVarLoad(p.spiderSource, varLoadMode(p)) : { n: 0, items: [] }, // variable-load assignments the leveller does not book as a range: shown as a warning chip
       stamp: this.calcStamp(), stale, edits: a && a.ok ? a.edits : 0, warnings: a && a.ok ? (a.warnings || []).slice(0, 8) : [],
       error: a && !a.ok ? a.error : null,
       onProfile: (k) => this.setCalcProfile(k),

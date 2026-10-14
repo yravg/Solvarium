@@ -348,7 +348,9 @@ export function spiderVarMin(r, act) {
   const lo = nr(r.NumberMin, n) * nr(r.LoadMin, l) / 100;
   return lo > 1e-9 && lo < n * l / 100 - 1e-9 ? lo : null;
 }
-export function spiderVariableLoad(input) {
+// mode (L-11, ext.F18.varLoad): 'spider' | 'extend' also cover a crew row whose LoadMin is below its Load (spiderRsc.js crewRatio); 'off' / 'minimum' keep the old answer
+const crewRange = (r) => { const l = has(r.Load) ? Number(r.Load) : 100, lo = has(r.LoadMin) ? Number(r.LoadMin) : NaN; return lo > 0 && l > 0 && lo < l; };
+export function spiderVariableLoad(input, mode = 'off') {
   const sp = parseSpiderJSON(input), acts = new Map((sp.activities || []).map(a => [String(a.Code), a])), items = [], seen = new Set();
   for (const [tbl, key] of [['assigns', 'ResCode'], ['assignsResourcesMults', 'Code']]) {
     for (const r of sp[tbl] || []) {
@@ -356,7 +358,7 @@ export function spiderVariableLoad(input) {
       const k = tbl + '|' + r.OperCode + '|' + r[key];
       if (!seen.has(k)) {
         seen.add(k);
-        const a = acts.get(String(r.OperCode)), covered = tbl === 'assigns' && varActivity(a) && has(r.NumberMin);
+        const a = acts.get(String(r.OperCode)), covered = tbl === 'assigns' ? varActivity(a) && has(r.NumberMin) : (mode === 'spider' || mode === 'extend') && varActivity(a) && crewRange(r);
         items.push({ activity: String(r.OperCode), resource: String(r[key]), covered });
       }
     }

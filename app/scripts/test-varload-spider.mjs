@@ -140,5 +140,11 @@ t('options: normalizeLevelOptions keeps only spider | extend; rcsLevelExtras map
   eq([x('minimum').varLoad, x('minimum').useLoadMin], [undefined, true], 'minimum = useLoadMin');
 });
 
+t('spiderVariableLoad(mode): the warning follows the switch (a crew row with a range is covered under spider / extend)', () => {
+  const c = crew(true), flag = (m) => SP.spiderVariableLoad(c, m).items.filter(i => i.resource === 'CR').map(i => i.covered).join();
+  eq([flag(), flag('off'), flag('minimum'), flag('spider'), flag('extend')], ['false', 'false', 'false', 'true', 'true'], 'covered only under spider / extend');
+  eq(SP.spiderVariableLoad(crew(false), 'spider').n, 0, 'a crew row not flagged Variable is no warning');
+});
+
 console.log(`\nvarload-spider: ${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
