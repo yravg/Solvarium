@@ -86,7 +86,7 @@ try {
     await pg.click(T('f42-sample-dl-' + id)); await pg.waitForTimeout(600); pg.off('download', on);
     ok(names.length === n && name.test(names[0]), id + ': ' + n + ' file(s) downloaded', names.join());
   }
-  ok(/stand-in|Stand-in/.test(await text('f42-sample-finmat')), 'the FinMat card says it is a stand-in', await text('f42-sample-finmat'));
+  ok(/stand-in|Stand-in/.test(await text('f42-sample-note-finmat')), 'the FinMat card says it is a stand-in', await text('f42-sample-note-finmat'));
 
   console.log('I-08 F36 comparison: category rail and per-row books');
   await openWin('F36');
