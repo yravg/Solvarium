@@ -4,7 +4,7 @@
 // (one Undo step, saved with the version); the rest is the F23 record on the project (project.ext.F23); code / version / notes go to the Projects store.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { limitStrip, dcmaBands, timeUnits, portfolioView, rebandTable, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, rebandRegister, RISK_CLASSES, newProjectPayload, checkProjectCode, NEW_PROJECT_TEMPLATES } from '../logic/projectProps.js';
+import { limitStrip, dcmaBands, timeUnits, portfolioView, rebandTable, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, rebandRegister, RISK_CLASSES, newProjectPayload, checkProjectCode, portfolioPending, NEW_PROJECT_TEMPLATES } from '../logic/projectProps.js';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, signed } from './c04kit.jsx';
 import { normDepth } from '../logic/undoHistory.js';
 
@@ -40,6 +40,7 @@ export default function F23Window({ api, props }) {
   const bands = rebandRegister(register, r.risk.classes);
   // T-05 Additional page: a project code is checked while typing (ASSUMED rules); Save stays off while any rule fails, and a viewer edits nothing
   const ro = api.role() === 'viewer';
+  const pending = portfolioPending(app.state.datasetKey === 'custom' && app._custom && app._custom.proj, app.state.projRows); // saved project open, its row not listed yet
   const others = (app.state.projRows || []).filter(x => !cp || x.id !== cp.id).map(x => x.code);
   const codeChk = cp ? checkProjectCode(d.code, others) : null, baseChk = checkProjectCode(r.baseline.code, [], { unique: false, allowEmpty: true });
   const errN = (codeChk && !codeChk.ok ? 1 : 0) + (baseChk.ok ? 0 : 1);
@@ -99,6 +100,7 @@ export default function F23Window({ api, props }) {
         {page !== 'new' ? <Btn onClick={() => { setD(init()); setMsg(''); }} disabled={ro} title={t('ws.props.cancel_tip')} data-testid="f23-cancel">{t('ws.props.cancel')}</Btn> : null}
         {page !== 'new' ? <Btn kind="primary" onClick={save} disabled={!!errN || ro} title={ro ? t('ws.props.viewer') : errN ? t('ws.props.save_off', { e: errTxt }) : ''} data-testid="f23-save">{t('ws.props.apply')}</Btn> : null}
       </div>
+      {page === 'additional' && errN && !ro ? <div className="c4-note" style={{ textAlign: 'right', padding: '2px 14px' }} data-testid="f23-save-why">{t('ws.props.save_off', { e: errTxt })}</div> : null}
       <Tabs tabs={pages} value={page} onChange={setPage} />
       <fieldset className="c4-body" disabled={ro} style={{ border: 0, margin: 0, minWidth: 0 }}>
         {ro ? <div className="c4-note" role="status" data-testid="f23-viewer"><b>{t('ws.props.viewer_hd')}</b> {t('ws.props.viewer')}</div> : null}
@@ -173,7 +175,7 @@ export default function F23Window({ api, props }) {
           </div>
           <Sec title={t('ws.props.more_hd')} testid="f23-more" right={<span className="c4-note" style={{ textTransform: 'none', fontWeight: 400, letterSpacing: 0 }}><Chip kind="dash" testid="f23-stored-hd">{t('ws.props.stored_only')}</Chip> {t('ws.props.stored_only_note')}</span>}>
             <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
-              {[['defaultTeam', 'team'], ['keyNumber', 'key'], ['ifcPath', 'ifc'], ['currentUser', 'user']].map(([k, id]) => <div key={k} style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}><label className="c4-field" style={{ flex: 1 }}>{t('ws.props.m_' + id)}<input value={r[k]} onChange={(e) => setRec({ [k]: e.target.value })} data-testid={'f23-m-' + id} /></label><Chip kind="dash" testid={'f23-stored-' + id}>{t('ws.props.stored_only')}</Chip></div>)}
+              {[['defaultTeam', 'team'], ['keyNumber', 'key'], ['ifcPath', 'ifc'], ['currentUser', 'user']].map(([k, id]) => <div key={k}><div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}><label className="c4-field" style={{ flex: 1 }}>{t('ws.props.m_' + id)}<input value={r[k]} placeholder={id === 'ifc' ? t('ws.props.ifc_ph') : undefined} inputMode={id === 'key' ? 'decimal' : undefined} style={id === 'key' ? { textAlign: 'right' } : undefined} onChange={(e) => setRec({ [k]: e.target.value })} data-testid={'f23-m-' + id} /></label><Chip kind="dash" testid={'f23-stored-' + id}>{t('ws.props.stored_only')}</Chip></div>{id === 'ifc' && !r.ifcPath ? <span className="c4-note" data-testid="f23-ifc-empty">{t('ws.props.opt_empty')}</span> : null}</div>)}
               <label className="c4-field">{t('ws.props.m_depth')}<input type="number" min="1" max="100000" defaultValue={logDepth} key={logDepth} onBlur={(e) => { if (+e.target.value !== logDepth) api.setExt('F31', { ...(api.ext('F31') || {}), depth: normDepth(e.target.value) }, t('ws.props.m_depth')); }} data-testid="f23-m-depth" /><span className="c4-note">{t('ws.props.m_depth_note')}</span></label>
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Check checked={r.chat} onChange={(v) => setRec({ chat: v })} label={t('ws.props.m_chat')} testid="f23-m-chat" /><Chip kind="dash" testid="f23-stored-chat">{t('ws.props.stored_only')}</Chip></div>
@@ -186,8 +188,9 @@ export default function F23Window({ api, props }) {
               <label className="c4-field">{t('ws.props.baseline_code')}<input value={r.baseline.code} aria-invalid={!baseChk.ok} className={!baseChk.ok ? 'bad' : ''} onChange={(e) => setRec({ baseline: { ...r.baseline, code: e.target.value } })} data-testid="f23-pcode-base" />
                 {!baseChk.ok ? <span className="c4-bad" role="alert" data-testid="f23-pcode-base-err">{why(baseChk, r.baseline.code)}</span> : null}</label>
             </div>
+            {pending ? <div className="c4-note" role="status" aria-live="polite" data-testid="f23-pcode-loading">{t('ws.props.checking')}<div className="c4-bar" style={{ marginTop: 4 }}><i style={{ width: '40%' }} /></div><div>{t('ws.props.checking_why')}</div></div> : null}
             {cp ? <ul className="c4-rules" data-testid="f23-pcode-rules">{[['len', t('ws.props.rule_len', { n: 20 })], ['chars', t('ws.props.rule_chars')], ['unique', t('ws.props.rule_unique')]].map(([k, txt]) => { const ok = codeChk.rules[k]; return <li key={k} data-testid={'f23-rule-' + k} data-ok={ok ? 'true' : 'false'} aria-label={txt + ': ' + (ok ? t('ws.props.rule_met') : t('ws.props.rule_not_met'))}><span aria-hidden="true" className={ok ? 'ok' : 'no'}>{ok ? '\u2713' : '\u2717'}</span> {txt}</li>; })}</ul>
-              : <div className="c4-note" data-testid="f23-pcode-unsaved">{t('ws.props.pcode_unsaved')}</div>}
+              : pending ? null : <div className="c4-note" data-testid="f23-pcode-unsaved">{t('ws.props.pcode_unsaved')}</div>}
           </Sec>
           <Sec title={t('ws.props.dcma_hd')} testid="f23-dcma">
             <table className="c4-tbl"><thead><tr><th>{t('ws.props.dcma_metric')}</th><th className="n">{t('ws.props.band_pass')}</th><th className="n">{t('ws.props.band_warn')}</th><th>{t('ws.props.band_now')}</th></tr></thead>

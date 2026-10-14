@@ -40,11 +40,23 @@ ok(/marks values that nothing reads yet/i.test(await T(q('f23-more'))), 'the sec
 ok((await pg.$$('[data-testid^="f23-rule-"][data-ok="true"]')).length === 3 && await pg.inputValue(q('f23-pcode-input')) === 'SW001', 'SW001: the three rules are met');
 ok(await pg.getAttribute(q('f23-rule-len'), 'aria-label') === '1 to 20 characters: met', 'each rule carries its words for a screen reader');
 
+ok(await pg.getAttribute(q('f23-m-ifc'), 'placeholder') === ['D:','models','road.ifc'].join(String.fromCharCode(92)) && /Optional fields stay empty and valid\./.test(await T(q('f23-ifc-empty'))), 'empty IFC path: grey example and the caption that it is valid');
+ok(await pg.$eval(q('f23-m-key'), e => getComputedStyle(e).textAlign) === 'right', 'key number is right-aligned');
+await pg.fill(q('f23-m-ifc'), 'D:/x.ifc');
+ok(!(await pg.$(q('f23-ifc-empty'))), 'the caption goes once the IFC path is filled');
+console.log('portfolio list not loaded yet');
+await pg.evaluate(() => { window.__rows = window.__wsApp.state.projRows; window.__wsApp.setState({ projRows: [] }); }); await pg.waitForTimeout(300);
+ok(/Checking code against the portfolio\.\.\./.test(await T(q('f23-pcode-loading'))), 'loading: the bar and the words, no rule is ticked or crossed yet');
+ok(!(await pg.$(q('f23-pcode-rules'))) && !(await pg.$(q('f23-pcode-unsaved'))), 'while loading the project is neither unsaved nor checked');
+await pg.evaluate(() => window.__wsApp.setState({ projRows: window.__rows })); await pg.waitForTimeout(300);
+ok(!(await pg.$(q('f23-pcode-loading'))) && await pg.getAttribute(q('f23-rule-unique'), 'data-ok') === 'true', 'the list is back: the rule is checked again');
+
 console.log('typing a bad code');
 await pg.fill(q('f23-pcode-input'), '1km road');
 ok(/Code has a space\. Use letters, digits, - or _\./.test(await T(q('f23-pcode-err'))) && await pg.getAttribute(q('f23-rule-chars'), 'data-ok') === 'false' && await pg.getAttribute(q('f23-rule-len'), 'data-ok') === 'true', 'the mock error and the failing rule');
 ok(await pg.isDisabled(q('f23-save')) && /Disabled: 1 error on this page\./.test((await pg.getAttribute(q('f23-save'), 'title')) || ''), 'Save is disabled with its reason');
 ok(/1 error Fix the code before saving\./.test(await T(q('f23-foot'))), 'the footer counts the error');
+ok(/Disabled: 1 error on this page\./.test(await T(q('f23-save-why'))), 'the reason is visible text under Save, not only a tooltip');
 await pg.fill(q('f23-pcode-input'), 'X'.repeat(21));
 ok(/longer than 20/.test(await T(q('f23-pcode-err'))) && await pg.getAttribute(q('f23-rule-len'), 'data-ok') === 'false', 'a 21-character code fails the length rule');
 await pg.fill(q('f23-pcode-input'), '');
