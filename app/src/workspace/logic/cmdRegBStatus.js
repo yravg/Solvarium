@@ -2,7 +2,7 @@
 const GR = 'General Report parameter, kept in the session until PROJSETSPENDREPRESET';
 export const REGB_BOUND = {
   PROJSETSPENDREPRESET: ['implemented', 'clears the General Report parameters'],
-  PROJSETSPENDREP: ['implemented', 'PERIOD DAY | WEEK | MONTH | QUARTER | YEAR (ASSUMED values), CUMULATIVE, DELBLANKROW, DELBLANKCOL, FROMTO + DATEFROM + DATETO (YYYY-MM-DD or DD/MM/YYYY; ASSUMED: only the days of the range are reported), ACTUAL and PLAN (ASSUMED: actual = before the data date, plan = from it) are applied; USERFIELDS : Y, REVPOSITIVE, DELONLYCHILDBLANKROW are kept and warned as not applied'],
+  PROJSETSPENDREP: ['implemented', 'PERIOD DAY | WEEK | MONTH | QUARTER | YEAR (ASSUMED values), CUMULATIVE, DELBLANKROW, DELBLANKCOL, FROMTO + DATEFROM + DATETO (YYYY-MM-DD or DD/MM/YYYY; ASSUMED: only the days of the range are reported), ACTUAL and PLAN (ASSUMED: actual = before the data date, plan = from it) are applied; USERFIELDS : Y adds one column per number user field (F49) and period when the General Report window switch is on (ASSUMED layout), otherwise it is warned as not applied; REVPOSITIVE, DELONLYCHILDBLANKROW are kept and warned as not applied'],
   PROJSETSPENDREPMATALL: ['implemented', GR + ': all materials'], PROJSETSPENDREPMAT: ['implemented', GR + ': the listed materials'],
   PROJSETSPENDREPCOSTALL: ['implemented', GR + ': all cost components'], PROJSETSPENDREPCOST: ['implemented', GR + ': the listed cost components'],
   PROJSETSPENDREPCOMMONALL: ['implemented', GR + ': CostTotal, DurSum, WorkLoadSum, VolSum (ASSUMED: the PRD list is cut off)'], PROJSETSPENDREPCOMMON: ['implemented', GR + ': the listed general fields'],

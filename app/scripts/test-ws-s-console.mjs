@@ -95,14 +95,14 @@ await t('S-02 general report: controls become script lines, one session builds t
   ok(G.unboundMakers().length > 0 && G.unboundMakers().every(n => /^PROJMAKESPENDREP/.test(n)), 'makers without a script binding come from the live registry');
 });
 
-await t('S-02 general report: date range, plan / actual, DEPT / PROJ / MAT makers, USERFIELDS stays off', async () => {
+await t('S-02 general report: date range, plan / actual, DEPT / PROJ / MAT makers, USERFIELDS behind its switch', async () => {
   const G = await import('../src/workspace/logic/generalReport.js');
   const ST = await import('../src/workspace/logic/structures.js');
   const { docTable } = await import('../src/workspace/logic/docSheets.js');
   const def = G.defaults();
   eq([def.plan, def.actual, def.range, def.from, def.to], [true, true, false, '', ''], 'plan and actual on, no date range by default');
   eq(G.KINDS, ['struct', 'phase', 'dept', 'oper', 'proj', 'mat', 'res'], 'the makers bound in the engine are offered');
-  eq(G.KEPT, ['USERFIELDS'], 'only USERFIELDS stays kept, not applied (owner decision)');
+  eq([G.KEPT, def.userFields], [[], false], 'nothing is kept any more; USERFIELDS is a switch, off by default');
   eq(G.scriptLines({ ...def, plan: true, actual: true, range: false, from: '2024-07-17', to: '2024-07-18' }, chain())[1], 'PROJSETSPENDREP (PERIOD : WEEK, CUMULATIVE : N, DELBLANKROW : Y, DELBLANKCOL : Y);', 'options at their defaults leave the script unchanged (the dates are ignored while the range is off)');
   eq(G.scriptLines({ ...def, range: true, from: '2024-07-17', to: '2024-07-18', actual: false }, chain())[1],
     'PROJSETSPENDREP (PERIOD : WEEK, FROMTO : Y, DATEFROM : 2024-07-17, DATETO : 2024-07-18, CUMULATIVE : N, ACTUAL : N, DELBLANKROW : Y, DELBLANKCOL : Y);', 'range and actual reach the script in the engine order');

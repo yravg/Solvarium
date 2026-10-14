@@ -34,11 +34,19 @@ export const OFF = Object.freeze({ priorityModel: { on: false }, runMode: 'stand
 const bool = (v) => v === true;
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? 0 : +v);
 
+/** T-07 switch (Activity properties, Data page): the relative priority of an activity feeds the AIRL priority list. Stored as ext.F01.useRelTarget, off by default.
+ *  ASSUMED: the Spider RSC engine already observes the relative priority (spiderRsc.js); the day-grid AIRL model gets it through priorityModel.relative, and only when some
+ *  activity has one, so a project without relative priorities levels exactly as before. Target dates (a.targetStart / a.targetFin) never move the schedule: they give a
+ *  variance row on the Calculated data page (activityCalc.js), start / finish of the plan minus the target. */
+export const useRelTarget = (project) => !!(project && project.ext && project.ext.F01 && project.ext.F01.useRelTarget === true);
+const relOn = (project) => useRelTarget(project) && project.activities.some(a => num(a.relPriority) !== 0);
+
 /** the options of a project, normalised (unknown / missing = off) */
 export function readEngineOptions(project) {
   const o = (project && project.engineOptions) || {}, pm = o.priorityModel || {}, pv = o.previousVersion || {}, da = o.dayAvailability || {};
+  const rel = relOn(project);
   return {
-    priorityModel: { on: bool(pm.on), effective: bool(pm.effective), relative: bool(pm.relative), phase: bool(pm.phase), urgency: bool(pm.urgency), field: PRIORITY_FIELDS.includes(pm.field) ? pm.field : 'LST' },
+    priorityModel: { on: bool(pm.on) || rel, effective: bool(pm.effective), relative: bool(pm.relative) || rel, phase: bool(pm.phase), urgency: bool(pm.urgency), field: PRIORITY_FIELDS.includes(pm.field) ? pm.field : 'LST' },
     runMode: RUN_MODES.includes(o.runMode) ? o.runMode : 'standard',
     previousVersion: { on: bool(pv.on), code: pv.code || '', version: pv.version || '', storage: pv.storage || '', record: pv.record || null },
     dayAvailability: { on: bool(da.on), day0: da.day0 || '2026-01-01' },
