@@ -2,6 +2,7 @@
 // resource reason, read from the schedule on screen (workspace/logic/whyTrace.js through App.whyModel); the reason of delay of every activity; the working
 // intervals of every activity with their gaps. The panel is the same component the Gantt opens beside the chart when a date cell is clicked.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import WhyPanel from '../../views/WhyPanel.jsx';
 import { reasonText, workingIntervals } from '../logic/whyTrace.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
@@ -51,7 +52,7 @@ export default function F53Window({ api, props }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', background: C.card, borderBottom: '1px solid ' + C.line, flexWrap: 'wrap' }}>
         <Seg testid="f53-tab" value={tab} onChange={setTab} options={[{ value: 'why', label: t('ws.f53.tab_why') }, { value: 'reasons', label: t('ws.f53.tab_reasons') }, { value: 'detail', label: t('ws.f53.tab_detail') }]} />
         {tab === 'why' ? (
-          <select data-testid="f53-activity" style={{ ...inputStyle, maxWidth: 280 }} value={id || ''} onChange={e => setId(e.target.value)}>
+          <select aria-label={tr('ws.au.activity')} data-testid="f53-activity" style={{ ...inputStyle, maxWidth: 280 }} value={id || ''} onChange={e => setId(e.target.value)}>
             {acts.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
           </select>
         ) : null}

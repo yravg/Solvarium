@@ -1,6 +1,7 @@
 // Small UI kit shared by the c06 windows (F32 F58 F59 F64 F68 F73): hooks that follow the open schedule and the project's ext data,
 // editable cells that commit on blur / Enter, tabs, segmented controls, chips and a few SVG helpers. Scoped by c06.css (.c6).
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import './c06.css';
 import { makeCtx, fmtMoney, r2 } from '../logic/ctx.js';
 import strings from '../../i18n/ws/c06.strings.js';
@@ -57,7 +58,7 @@ export function Sec({ title, sub, right, kind, children, testid }) {
   );
 }
 export function Tabs({ tabs, value, onChange, prefix = 'tab' }) {
-  return <div className="c6-tabs" role="tablist">{tabs.map(x => <button key={x.v} type="button" role="tab" className="c6-tab" aria-selected={x.v === value} onClick={() => onChange(x.v)} data-testid={prefix + '-' + x.v}>{x.label}</button>)}</div>;
+  return <div className="c6-tabs" role="tablist" aria-label={tr('ws.a11y.sections')}>{tabs.map(x => <button key={x.v} type="button" role="tab" className="c6-tab" aria-selected={x.v === value} onClick={() => onChange(x.v)} data-testid={prefix + '-' + x.v}>{x.label}</button>)}</div>;
 }
 export function Seg({ value, options, onChange, testid }) {
   return <div className="c6-seg" data-testid={testid}>{options.map(o => <button key={o.v} type="button" aria-pressed={o.v === value} disabled={o.off} title={o.title || ''} onClick={() => onChange(o.v)} data-testid={testid ? testid + '-' + o.v : undefined}>{o.label}</button>)}</div>;
@@ -69,7 +70,7 @@ export function Check({ checked, onChange, label, disabled, testid }) {
 export function Field({ label, children }) { return <div className="c6-field"><span className="c6-lbl">{label}</span>{children}</div>; }
 
 /** Number cell: commits on blur / Enter (null = blank), Esc cancels. onCommit(value|null) may return an error string, shown in red until the next edit. */
-export function Num({ value, onCommit, dec, disabled, testid, placeholder, width, blank, grouped }) {
+export function Num({ value, onCommit, dec, disabled, testid, placeholder, width, blank, grouped, label }) {
   const [txt, setTxt] = React.useState(null), [bad, setBad] = React.useState(false);
   const plain = value == null || value === '' ? '' : (dec != null && isFinite(+value) ? String(Math.round(+value * 10 ** dec) / 10 ** dec) : String(value));
   const shown = txt != null ? txt : (grouped && plain !== '' && isFinite(+plain) ? Number(plain).toLocaleString('en-GB', { maximumFractionDigits: dec == null ? 6 : dec }) : plain);
@@ -81,26 +82,26 @@ export function Num({ value, onCommit, dec, disabled, testid, placeholder, width
     if (!isFinite(v)) { setBad(true); return; }
     const r = onCommit(v); setBad(typeof r === 'string');
   };
-  return <input className={'c6-in n' + (bad ? ' bad' : '')} style={width ? { width } : undefined} value={shown} disabled={disabled} placeholder={placeholder} data-testid={testid}
+  return <input className={'c6-in n' + (bad ? ' bad' : '')} style={width ? { width } : undefined} value={shown} disabled={disabled} placeholder={placeholder} aria-label={label} data-testid={testid}
     onFocus={e => { setTxt(plain); e.target.select(); }} onChange={e => setTxt(e.target.value)} onBlur={done}
     onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); else if (e.key === 'Escape') { setTxt(null); setBad(false); e.target.blur(); } }} />;
 }
 /** Text cell with the same commit rules. onCommit(text) may return an error string. */
-export function Txt({ value, onCommit, disabled, testid, mono, placeholder, width, title }) {
+export function Txt({ value, onCommit, disabled, testid, mono, placeholder, width, title, label }) {
   const [txt, setTxt] = React.useState(null), [bad, setBad] = React.useState(false);
   const shown = txt != null ? txt : (value == null ? '' : String(value));
   const done = () => { if (txt == null) return; const s = txt; setTxt(null); if (s === (value == null ? '' : String(value))) { setBad(false); return; } const r = onCommit(s); setBad(typeof r === 'string'); };
-  return <input className={'c6-in' + (mono ? '' : ' text') + (bad ? ' bad' : '')} style={width ? { width } : undefined} value={shown} disabled={disabled} placeholder={placeholder} title={title} data-testid={testid}
+  return <input className={'c6-in' + (mono ? '' : ' text') + (bad ? ' bad' : '')} style={width ? { width } : undefined} value={shown} disabled={disabled} placeholder={placeholder} title={title} aria-label={label} data-testid={testid}
     onFocus={e => { setTxt(shown); e.target.select(); }} onChange={e => setTxt(e.target.value)} onBlur={done}
     onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); else if (e.key === 'Escape') { setTxt(null); setBad(false); e.target.blur(); } }} />;
 }
-export function Sel({ value, options, onChange, disabled, testid, width, title }) {
-  return <select className="c6-in" value={value == null ? '' : value} disabled={disabled} data-testid={testid} style={width ? { width } : undefined} title={title} onChange={e => onChange(e.target.value)}>
+export function Sel({ value, options, onChange, disabled, testid, width, title, label }) {
+  return <select className="c6-in" aria-label={label} value={value == null ? '' : value} disabled={disabled} data-testid={testid} style={width ? { width } : undefined} title={title} onChange={e => onChange(e.target.value)}>
     {options.map(o => <option key={o.v} value={o.v}>{o.label}</option>)}
   </select>;
 }
-export function DateCell({ value, onCommit, disabled, testid }) {
-  return <input className="c6-in" type="date" value={value || ''} disabled={disabled} data-testid={testid} onChange={e => { if (e.target.value) onCommit(e.target.value); }} />;
+export function DateCell({ value, onCommit, disabled, testid, label }) {
+  return <input className="c6-in" type="date" aria-label={label} value={value || ''} disabled={disabled} data-testid={testid} onChange={e => { if (e.target.value) onCommit(e.target.value); }} />;
 }
 
 export const money = (v) => fmtMoney(v, 2);

@@ -243,14 +243,14 @@ export default function F21Window({ api }) {
   ) : null;
   return (
     <Root testid="f21">
-      <div tabIndex={0} onKeyDown={onKey} style={{ outline: 'none', display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="f21-keys">
+      <div tabIndex={0} onKeyDown={onKey} style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="f21-keys">
         <Strip title={T('title')} sub={<span style={{ fontSize: 11.5 }}>{isMain ? T('main_sub') : T('extra_sub')}</span>}>
           <span style={lbl}>{T('structure')}</span>
-          <select style={{ ...inp, minWidth: 230 }} data-testid="f21-selector" value={s.code} onChange={e => { setActive(e.target.value); setSel([]); }}>
+          <select style={{ ...inp, minWidth: 230 }} aria-label={T('structure')} data-testid="f21-selector" value={s.code} onChange={e => { setActive(e.target.value); setSel([]); }}>
             {selectable.map(x => <option key={x.code} value={x.code}>{ST.structLabel(x)} · {x.type}{x.hidden ? ' · ' + T('excluded') : ''}</option>)}
           </select>
           <span style={lbl}>{T('level')}</span>
-          <select style={inp} data-testid="f21-level" value={level == null ? '' : String(level)} onChange={e => setLevel(e.target.value === '' ? null : +e.target.value)}>
+          <select style={inp} aria-label={T('level')} data-testid="f21-level" value={level == null ? '' : String(level)} onChange={e => setLevel(e.target.value === '' ? null : +e.target.value)}>
             <option value="">{T('all_levels')}</option>{Array.from({ length: Math.max(maxLevel, 3) }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
           </select>
           <Check testid="f21-show-acts" checked={showActs} onChange={setShowActs}>{T('show_acts')}</Check>

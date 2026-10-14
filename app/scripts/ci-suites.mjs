@@ -56,4 +56,5 @@ export const NOT_IN_CI = {
   'test:ifc3d-ui': UI + '; I-09 3D IFC viewer on a synthetic IFC',
   'test:scenarios-all-files': 'the real-file what-if gate (P1 / P2 XER, Spider JSON, PSPLIB); reads the owner\'s OneDrive files, minutes per file',
   'test:fin-fin-ui': UI,
+  'test:a11y-audit-ui': UI + '; axe-like rules + keyboard walk over all 102 windows on synthetic data',
 };

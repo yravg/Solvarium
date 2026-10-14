@@ -80,7 +80,7 @@ export default function F63Window({ api, props }) {
           <Sec title={t('ws.tgt.crit_title')} testid="f63-critical">
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
               <Radio value={dur} onChange={setDur} testid="f63-dur" options={[{ v: 'opt', label: t('ws.tgt.d_opt') }, { v: 'exp', label: t('ws.tgt.d_ml') }]} />
-              {t('ws.tgt.prob')}<Num value={prob} min={0} max={100} width={60} onChange={v => setProb(clampProb(v))} testid="f63-prob" />%
+              {t('ws.tgt.prob')}<Num label={t('ws.tgt.prob')} value={prob} min={0} max={100} width={60} onChange={v => setProb(clampProb(v))} testid="f63-prob" />%
             </div>
             {cs.ok ? (<>
               <div className="c4-stamp" style={{ marginTop: 6 }} data-testid="f63-target">{t('ws.tgt.target', { t: f2(cs.target), d: cs.day })}</div>

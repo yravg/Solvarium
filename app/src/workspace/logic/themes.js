@@ -46,8 +46,8 @@ export function derive(sd) {
   const dark = isDarkKind(sd.kind), hc = sd.kind.startsWith('hc'), need = hc ? 7 : 4.5;
   const bg = sd.bg, panel = bg, card = mix(bg, sd.fg, 0.05), card2 = mix(bg, sd.fg, 0.09), track = mix(bg, sd.fg, 0.13);
   const surf = [panel, card, card2];
-  const text = fixOn(sd.fg, surf, need);
-  const muted = fixOn(mix(text, bg, 0.4), surf, need), dim = fixOn(mix(text, bg, 0.52), surf, need);
+  const text = fixOn(sd.fg, [...surf, track], need);   // the progress track also carries text (.ws-act .bar), so text and muted are scored on it too
+  const muted = fixOn(mix(text, bg, 0.4), [...surf, track], need), dim = fixOn(mix(text, bg, 0.52), surf, need);
   const accent = fixOn(sd.accent, surf, need);
   const onAccent = ratio('#FFFFFF', accent) >= ratio('#000000', accent) ? '#FFFFFF' : '#000000';
   const ink = sd.ink, ink2 = mix(ink, dark || sd.kind === 'light' ? '#000000' : '#FFFFFF', 0.25);
@@ -107,7 +107,7 @@ export function themeCssNamed(id) {
 // [id, foreground token, background token]
 const PAIRS = [
   ['body', 'text', 'panel'], ['body_card', 'text', 'card'], ['body_card2', 'text', 'card-2'],
-  ['muted', 'muted', 'card'], ['muted_panel', 'muted', 'panel'], ['muted_card2', 'muted', 'card-2'],
+  ['muted', 'muted', 'card'], ['muted_panel', 'muted', 'panel'], ['muted_card2', 'muted', 'card-2'], ['text_track', 'text', 'track'], ['muted_track', 'muted', 'track'],
   ['dim', 'dim', 'panel'], ['dim_card', 'dim', 'card'], ['critical', 'accent', 'panel'], ['accent_ink', 'accent-ink', 'card'],
   ['button', 'on-accent', 'accent'], ['chrome', 'on-ink', 'ink'], ['chrome_muted', 'ink-muted', 'ink'],
   ['ok', 'ok-ink', 'panel'], ['warn', 'warn-ink', 'panel'], ['bad', 'bad-ink', 'panel'], ['ok_card', 'ok-ink', 'card'], ['warn_card', 'warn-ink', 'card'], ['bad_card', 'bad-ink', 'card'],

@@ -74,6 +74,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .gt-row .btn.primary:hover:not(:disabled) { background: var(--accent-2); }
 .pill { flex: none; display: inline-flex; align-items: center; gap: 7px; background: transparent; border: 1px solid var(--line-2); color: var(--muted); border-radius: 99px; padding: 5px 10px; font: inherit; font-family: var(--font-sans); font-size: 12px; font-weight: 600; cursor: pointer; transition: .18s var(--ease); white-space: nowrap; }
 .pill:hover { color: var(--text); border-color: var(--muted); }
+span.pill:not([role]):not([tabindex]) { cursor: default; }   /* a pill that is only a label is not a control (A-02 audit) */
 .pill.on { border-color: var(--ink); color: var(--on-ink-2); background: var(--ink); }
 .pill.other { border-style: dashed; }
 .gt-row .pill { border-color: var(--ink-line-2); color: var(--ink-muted); }

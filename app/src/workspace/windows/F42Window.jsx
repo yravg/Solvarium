@@ -1,6 +1,7 @@
 // F42 Guided tutorials, workflow gallery and persona entry points: the 8-stage first-project tutorial (stepper, Skip, Replay, final asserted values), the walkthrough gallery,
 // the House A s1 walk (synthetic stand-in), the FinMat import report and the six personas that choose the default tab and panels.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { STAGES, blankTutorial, advance, skipTutorial, replayTutorial, tutorialFinished, tutorialResult, assertTutorial, fmtDate, fmtMoney, WORKFLOWS, casaWalk, cents, CF_PEAKS, MP_PARTS, finMatCheck, PERSONAS, personaById, roleFor } from '../logic/tutorials.js';
 import { SAMPLES } from '../logic/sampleSets.js';
 import { download } from './c07kit.jsx';
@@ -63,7 +64,7 @@ export default function F42Window({ api }) {
                 </div>))}
             </div>
             <h5 style={{ margin: '10px 0 4px' }}>{t('ws.f42.asserted')}</h5>
-            <table className="c4-tbl" data-testid="f42-asserted"><thead><tr><th>{t('ws.f42.col_value')}</th><th>{t('ws.f42.col_expected')}</th><th>{t('ws.f42.col_actual')}</th><th /></tr></thead>
+            <table className="c4-tbl" data-testid="f42-asserted"><thead><tr><th>{t('ws.f42.col_value')}</th><th>{t('ws.f42.col_expected')}</th><th>{t('ws.f42.col_actual')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
               <tbody>{assertTutorial(res).map(r => <tr key={r.k} data-testid={'f42-as-' + r.k} data-ok={r.ok ? '1' : '0'}><td>{t('ws.f42.as_' + r.k)}</td><td>{r.expected}</td><td>{r.actual}</td><td>{r.ok ? <Chip kind="good">✓</Chip> : <Chip kind="bad">✕</Chip>}</td></tr>)}</tbody></table>
             <div className="c4-muted" style={{ marginTop: 6 }}>{t('ws.f42.asserted_note')}</div>
           </Sec>)}
@@ -118,7 +119,7 @@ export default function F42Window({ api }) {
   const Meu = () => (
     <Sec title={t('ws.f42.mp')} right={<span className="c4-muted">{t('ws.f42.mp_sub')}</span>} testid="f42-mp">
       <div className="c10-note" data-testid="f42-mp-notice"><b>{t('ws.f42.mp_not')}</b> {t('ws.f42.mp_notice')}</div>
-      <table className="c4-tbl" style={{ marginTop: 8 }}><thead><tr><th>{t('ws.f42.col_part')}</th><th>{t('ws.f42.col_in')}</th><th /></tr></thead>
+      <table className="c4-tbl" style={{ marginTop: 8 }}><thead><tr><th>{t('ws.f42.col_part')}</th><th>{t('ws.f42.col_in')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
         <tbody>{MP_PARTS.map(p => <tr key={p.k} data-testid={'f42-mp-' + p.k}><td>{t('ws.f42.mp_' + p.k)}</td><td>{p.n}</td><td><Chip kind={p.in ? 'good' : 'bad'}>{p.in ? '✓ ' + t('ws.f42.imported') : '✕ ' + t('ws.f42.unsupported')}</Chip></td></tr>)}</tbody></table>
       <div className="c4-muted" style={{ marginTop: 6 }}>{t('ws.f42.mp_cap')}</div>
       <div className="c10-filters" style={{ marginTop: 8 }}>

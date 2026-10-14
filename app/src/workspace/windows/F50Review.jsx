@@ -6,7 +6,7 @@ import { TABLES, LOADERS, loadTable } from '../../i18n/index.js';
 import * as R from '../logic/transReview.js';
 import { Chip, Btn, Sel, saveText } from './c12kit.jsx';
 
-const PAGE = 120;
+const PAGE = 120, MAX_CSV = 3e6;   // a CSV over 3 MB is not a review file
 const KIND = { draft: 'warn', accepted: 'good', edited: 'good', flagged: 'bad' };
 
 export default function F50Review({ api, ro, review, setReview, signed, setSigned }) {
@@ -32,6 +32,17 @@ export default function F50Review({ api, ro, review, setReview, signed, setSigne
   const why = ro ? t('ws.bar.viewer_ro') : null;
   const errText = (r) => [...r.check.missing.map(s => t('ws.uia.a3_ph_missing', { slot: s })), ...r.check.extra.map(s => t('ws.uia.a3_ph_extra', { slot: s })), ...(r.check.empty ? [t('ws.uia.a3_empty_text')] : [])].join(' ');
   const dir = loc && loc.rtl ? 'rtl' : 'ltr';
+  const csvIn = React.useRef(null), stIn = React.useRef(null);
+  const [rep, setRep] = React.useState(null);   // the last CSV import: { what, applied, skipped: [{ line, key, reason }] } or { error }
+  // A-03 CSV: read the chosen file, hand its text to `apply` (pure, logic/transReview.js) and show what was applied and what was skipped, with the reason.
+  const readCsv = async (ev, apply) => {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = '';
+    if (!f) return;
+    if (f.size > MAX_CSV) { setRep({ error: t('ws.uia.a3_csv_big') }); return; }
+    try { const r = apply(await f.text()); setRep(r.error ? { error: t('ws.uia.a3_csv_cols') } : r); } catch { setRep({ error: t('ws.uia.a3_csv_read') }); }
+  };
+  const importStrings = (ev) => readCsv(ev, (text) => { const r = R.applyReviewCsv(code, rows, decisions, text); if (!r.error) { setDec(r.decisions); setSel({}); setEdit(null); } return r; });
+  const importStatus = (ev) => readCsv(ev, (text) => { const r = R.applyStatusCsv(TABLES, review, signed, text); if (!r.error) setSigned(r.signed); return r; });
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(190px, 230px) 1fr', gap: 12, alignItems: 'start' }} data-testid="f50-review">
@@ -50,9 +61,20 @@ export default function F50Review({ api, ro, review, setReview, signed, setSigne
           })}
         </div>
         <div className="c4-note" style={{ marginTop: 8 }}>{t('ws.uia.a3_source_note')}</div>
+        <div className="c4-row" style={{ marginTop: 8, flexWrap: 'wrap', gap: 6 }}>
+          <Btn data-testid="f50r-st-export" onClick={() => saveText(api, 'translation-status.csv', R.statusCsv(TABLES, review, signed))}>{t('ws.uia.a3_st_csv_out')}</Btn>
+          <Btn data-testid="f50r-st-import" disabled={ro} title={why || undefined} onClick={() => stIn.current && stIn.current.click()}>{t('ws.uia.a3_st_csv_in')}</Btn>
+          <input ref={stIn} type="file" accept=".csv,text/csv" hidden tabIndex={-1} aria-hidden="true" onChange={importStatus} data-testid="f50r-st-file" />
+        </div>
       </div>
 
       <div style={{ minWidth: 0 }}>
+        <div role="status" aria-live="polite" data-testid="f50r-rep">
+          {rep ? rep.error ? <div role="alert" style={{ color: 'var(--bad, #b3261e)' }} data-testid="f50r-rep-err">{rep.error}</div> : <div className="c4-note">
+            <div data-testid="f50r-rep-n">{t('ws.uia.a3_csv_done', { n: rep.applied, s: rep.skipped.length })}</div>
+            {rep.skipped.slice(0, 5).map((k, i) => <div key={i} className="c4-muted" dir="ltr">{t('ws.uia.a3_csv_skip', { line: k.line, key: k.key || '-', why: t('ws.uia.a3_csv_r_' + k.reason) })}</div>)}
+          </div> : null}
+        </div>
         {!rows ? <div className="c4-note" data-testid="f50r-loading">{t('ws.c12.f50_loading')}</div> : <>
           <div className="c4-row" style={{ flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
             <label className="c4-note">{t('ws.uia.a3_show')} <Sel testid="f50r-view" value={view} onChange={setFilter(setView)} options={[
@@ -110,6 +132,9 @@ export default function F50Review({ api, ro, review, setReview, signed, setSigne
           <div className="c4-row" style={{ marginTop: 10, gap: 10, flexWrap: 'wrap', alignItems: 'center' }} data-testid="f50r-tally">
             {['accepted', 'edited', 'draft', 'flagged'].map(s => <span key={s} className="c4-note">{t('ws.uia.a3_st_' + s)} <b data-testid={'f50r-n-' + s}>{n[s]}</b></span>)}
             <span className="c4-grow" />
+            <Btn data-testid="f50r-csv-export" onClick={() => saveText(api, 'translation-review-' + code + '.csv', R.reviewCsv(code, rows))}>{t('ws.uia.a3_csv_out')}</Btn>
+            <Btn data-testid="f50r-csv-import" disabled={ro} title={why || undefined} onClick={() => csvIn.current && csvIn.current.click()}>{t('ws.uia.a3_csv_in')}</Btn>
+            <input ref={csvIn} type="file" accept=".csv,text/csv" hidden tabIndex={-1} aria-hidden="true" onChange={importStrings} data-testid="f50r-csv-file" />
             <Btn data-testid="f50r-export" onClick={() => saveText(api, 'translation-review-' + code + '.json', JSON.stringify(R.exportDecisions(code, rows, isSigned), null, 2), 'application/json')}>{t('ws.uia.a3_export')}</Btn>
             <Btn data-testid="f50r-mark" disabled={ro || (!isSigned && !so.ok)} onClick={toggleSigned} aria-describedby="f50r-reason">{isSigned ? t('ws.uia.a3_reopen', { name: loc.name }) : t('ws.uia.a3_mark', { name: loc.name })}</Btn>
           </div>
