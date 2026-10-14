@@ -1,6 +1,6 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { bestEffort } from '../util/safe.js';
+import { openDemoProject } from '../projects/demo.js';
 import { DEMO, readSeen, markSeen, unseenCount } from '../workspace/logic/whatsNew.js';
 
 // The What's new tour player (F102): a card with Back / Next / Skip tour and a spotlight ring on the control a step points at. One tour at a time, held in this module so the
@@ -22,25 +22,12 @@ export const useSeen = () => { useTourRev(); return readSeen(); };
 export const useUnseen = () => { useTourRev(); return unseenCount(); };
 export const markAllSeen = (ids) => { markSeen(ids); emit(); };
 
-let demoGlob = {}; // the demo branch's openDemoProject; absent until it merges. Outside vite (the node bundles of the tests) import.meta.glob does not exist.
-try { demoGlob = import.meta.glob('../projects/demo.js'); } catch (err) { bestEffort('no import.meta.glob outside vite')(err); }
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const isDemo = (a) => !!a && new RegExp('^' + DEMO.code + '(-\\d+)?$').test((a.project && a.project.code) || '');
 
-// ponytail: the fallback below repeats projects/demo.js openDemoProject; delete it once that module is on this branch.
 async function openDemo(app) {
   if (isDemo(app.projActive && app.projActive())) return true;
-  try { const load = Object.values(demoGlob)[0]; if (load) return !!(await (await load()).openDemoProject(app, { key: DEMO.key })); } catch (err) { bestEffort('demo.js openDemoProject failed: the plain open follows')(err); }
-  try {
-    return !!(await app.wsGuard(async () => {
-      let rows = await app.projLoad();
-      let p = rows.find(r => r.kind === 'demo' && new RegExp('^' + DEMO.code + '(-\\d+)?$').test(r.code || ''));
-      if (!p) { p = await app.projApi.createProject({ from_template: DEMO.key }); rows = await app.projLoad(); p = rows.find(r => r.id === p.id) || p; }
-      if (!(await app.projOpen(p))) return false;
-      for (let i = 0; i < 100 && !(app.project && app.project.spiderSource); i++) await sleep(50);
-      return true;
-    }));
-  } catch { return false; }
+  return !!(await openDemoProject(app, { key: DEMO.key }));
 }
 
 const q = (id) => document.querySelector('[data-testid="' + id + '"]');
