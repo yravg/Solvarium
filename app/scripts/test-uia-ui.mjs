@@ -386,9 +386,9 @@ if (run('A04')) {
     const ta = document.querySelector('[data-testid="f13t-in"]'), set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
     set.call(ta, b); ta.dispatchEvent(new Event('input', { bubbles: true }));
     await new Promise(r => setTimeout(r, 20));
-    return (document.querySelector('[data-testid="f13t-why"]') || {}).textContent || '';
+    return ((document.querySelector('[data-testid="f13t-why"]') || {}).textContent || '') + (document.querySelector('progress[data-testid="f13t-progress"]') ? ' [progress bar]' : '');
   }, big);
-  ok(/Reading 240 lines/.test(busy), 'a long paste shows Reading 240 lines ...: ' + busy);
+  ok(/Reading 240 lines/.test(busy) && /\[progress bar\]/.test(busy), 'a long paste shows Reading 240 lines ... with a progress bar: ' + busy);
   await pg.waitForFunction(() => /240 of 240 lines ready/.test((document.querySelector('[data-testid="f13t-status"]') || {}).textContent || ''), null, { timeout: 15000 });
   ok(!(await pg.isDisabled(sel('f13t-import'))) && /Import 240 activities/.test(await text(pg, 'f13t-import')), 'then 240 of 240 lines are ready');
   await pg.close();
@@ -405,23 +405,33 @@ if (run('A04')) {
   const rowStatus = (n) => ps.locator(sel('f28-row-' + n)).getAttribute('data-status');
   eq(await rowStatus(5), 'built', 'row 5 (F4 Import from text) is built');
   eq([await rowStatus(48), await rowStatus(38)], ['na', 'na'], 'Alt+X and Shift+Alt+1 are not applicable');
-  const naChip = await text(ps, 'f28-filter-na');
+  const naOpt = await ps.locator(sel('f28-status') + ' option[value="na"]').innerText();
   const naRows = await ps.locator('[data-testid^="f28-row-"][data-status="na"]').count();
-  ok(/^Not applicable \d+$/.test(naChip) && +naChip.split(' ').pop() === naRows, 'the filter chip says Not applicable and counts the real rows: ' + naChip);
-  await click(ps, 'f28-filter-na');
+  ok(/^Not applicable \(\d+\)$/.test(naOpt) && +naOpt.match(/\d+/)[0] === naRows, 'the Status select says Not applicable and counts the real rows: ' + naOpt);
+  ok(/^Alternative \(\d+\)$/.test(await ps.locator(sel('f28-status') + ' option[value="alt"]').innerText()) && (await ps.locator(sel('f28-search')).getAttribute('placeholder')) === 'key or action', 'the select reads Alternative and the search box asks for a key or action');
+  await ps.selectOption(sel('f28-status'), 'na');
   ok(await has(ps, 'f28-row-48') && await has(ps, 'f28-row-38') && !(await has(ps, 'f28-row-5')), 'the filter lists the not applicable rows');
-  await click(ps, 'f28-filter-all');
+  await ps.selectOption(sel('f28-status'), 'all');
+  ok(/Shift\+Alt\+1/.test(await text(ps, 'f28-row-38')) && /Built/.test(await text(ps, 'f28-row-5')) && /proposal/i.test(await text(ps, 'f28-row-5')) && /Not applicable/.test(await text(ps, 'f28-row-48')), 'rows read as on the board: Shift+Alt+1, Built + proposal tag, Not applicable');
+  ok(['palette', 'keys', 'map'].join() === (await ps.locator('[data-testid^="f28-tab-"]').evaluateAll(a => a.map(e => e.dataset.testid.slice(8)))).slice(0, 3).join(), 'tabs: Command palette, Hotkeys, Shortcut map come first');
+  await click(ps, 'f28-tab-palette'); await click(ps, 'f28-open-palette');
+  ok(await has(ps, 'wq-palette'), 'the Command palette tab opens the palette'); await ps.keyboard.press('Escape');
+  await click(ps, 'f28-tab-map'); await click(ps, 'f28-open-map');
+  ok(await has(ps, 'wq-overlay'), 'the Shortcut map tab opens the shortcut overlay'); await ps.keyboard.press('Escape');
+  await click(ps, 'f28-tab-keys');
   // F4 detail
   await click(ps, 'f28-detail-btn-5');
-  ok(/Selected: F4/i.test(await text(ps, 'f28-detail')) && /built/.test(await text(ps, 'f28-detail-status')), 'row 5 detail: ' + await text(ps, 'f28-detail-status'));
+  ok(/Selected: F4/i.test(await text(ps, 'f28-detail')) && /Built/.test(await text(ps, 'f28-detail-status')), 'row 5 detail: ' + await text(ps, 'f28-detail-status'));
   ok(await has(ps, 'f28-open-f4'), 'row 5 detail offers to open the dialog');
   // Shift+Alt+1
   await click(ps, 'f28-detail-btn-38');
-  ok(/stays unbound/.test(await text(ps, 'f28-detail-why')) && /not applicable/.test(await text(ps, 'f28-detail-status')) && !(await has(ps, 'f28-bind-x')), 'Shift+Alt+1 stays not applicable, with the reason and no binding option');
+  ok(/stays unbound/.test(await text(ps, 'f28-detail-why')) && /Not applicable/.test(await text(ps, 'f28-detail-status')) && !(await has(ps, 'f28-bind-x')), 'Shift+Alt+1 stays not applicable, with the reason and no binding option');
+  ok(await ps.isDisabled(sel('f28-level-btn')) && /Level selected phases/.test(await text(ps, 'f28-level-btn')), 'the disabled Level selected phases control is drawn');
   // Alt+X option
   await click(ps, 'f28-detail-btn-48');
   ok(/Selected: Alt\+X/i.test(await text(ps, 'f28-detail')) && /Exit/.test(await text(ps, 'f28-detail-action')) && /nothing to exit/.test(await text(ps, 'f28-detail-why')), 'Alt+X detail: ' + await text(ps, 'f28-detail-why'));
   ok(/Unbound, so a user binding in F50 will not clash/.test(await text(ps, 'f28-detail-here')) && /Off until the owner chooses/.test(await text(ps, 'f28-x-state')), 'unbound, option off');
+  ok(/ASSUMED/.test(await text(ps, 'f28-detail')), 'the owner option carries the ASSUMED badge');
   ok(!(await ps.isDisabled(sel('f28-bind-x'))) && /Bind to Close project/.test(await text(ps, 'f28-bind-x')), 'Bind to Close project is available');
   await click(ps, 'f28-bind-x');
   eq(await rowStatus(48), 'alt', 'bound: row 48 is an Alternative');

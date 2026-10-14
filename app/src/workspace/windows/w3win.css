@@ -27,7 +27,9 @@
 .w3 .st.na { background: #F8ECD2; color: var(--muted); } .w3 .st.na i::before { content: '⊘'; }
 /* mock A-04: the sheet and the selected-key panel sit side by side */
 .w3-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 320px); gap: 14px; align-items: start; }
-.w3-split > .card { margin-top: 0 !important; }
+.w3-split > .card { margin-top: 0 !important; position: sticky; top: 0; }
+.w3 .tag { font: 700 9.5px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 5px; padding: 0 5px; color: var(--warn-ink); background: #F8ECD2; }
+.w3 .btn.dashed { border-style: dashed; }
 .w3 .note { color: var(--muted); font-size: 11.5px; line-height: 1.5; }
 .w3 h3 { margin: 0 0 8px; font: 700 13px var(--font-sans); }
 .w3 h4 { margin: 14px 0 6px; font: 700 10px var(--font-mono); letter-spacing: .13em; color: var(--muted); text-transform: uppercase; }

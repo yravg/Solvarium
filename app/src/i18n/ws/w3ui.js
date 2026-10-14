@@ -89,11 +89,11 @@ export default {
   // hotkeys and keyboard (F28)
   'ws.kb.f_all': ['All', 'Semua'],
   'ws.kb.f_built': ['Built', 'Tersedia'],
-  'ws.kb.f_alt': ['Alt key', 'Tombol lain'],
+  'ws.kb.f_alt': ['Alternative', 'Alternatif'],
   'ws.kb.f_na': ['Not applicable', 'Tidak berlaku'],
-  'ws.kb.st_built': ['built', 'tersedia'],
-  'ws.kb.st_alt': ['alt key', 'tombol lain'],
-  'ws.kb.st_na': ['not applicable', 'tidak berlaku'],
+  'ws.kb.st_built': ['Built', 'Tersedia'],
+  'ws.kb.st_alt': ['Alternative', 'Alternatif'],
+  'ws.kb.st_na': ['Not applicable', 'Tidak berlaku'],
   'ws.kb.plat_win': ['Windows / Linux', 'Windows / Linux'],
   'ws.kb.plat_mac': ['macOS', 'macOS'],
 
