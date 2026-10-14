@@ -99,7 +99,7 @@ export default {
   'ws.kb.col_key': ['Spider key', 'Tombol Spider'],
   'ws.kb.col_action': ['Action', 'Aksi'],
   'ws.kb.col_status': ['Status', 'Status'],
-  'ws.kb.col_ours': ['Key here', 'Tombol di sini'],
+  'ws.kb.col_ours': ['Here', 'Di sini'],
   'ws.kb.col_cmd': ['Command', 'Perintah'],
   'ws.kb.col_default': ['Spider default', 'Bawaan Spider'],
   'ws.kb.col_yours': ['Your key', 'Tombol Anda'],

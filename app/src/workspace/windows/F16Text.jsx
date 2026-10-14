@@ -5,6 +5,7 @@ import React from 'react';
 import * as TX from '../logic/importText.js';
 import { Chip, Btn, Check, Sec, Kpi } from './c10kit.jsx';
 import { Dialog, Select, Note } from './imexKit.jsx';
+import './c08.css';   // the .c8-banner look of the refused-row box and the map error (the dialog is on its own, not inside a C8 window)
 import { logAudit } from '../../projects/auditLog.js';
 import { bestEffort } from '../../util/safe.js';
 import { trialExpired } from '../../projects/role.js';
