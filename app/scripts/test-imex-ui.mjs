@@ -315,7 +315,7 @@ try {
   await ctx.request.delete(BASE + '/api/web-viewer/smoke-site');   // a clean start when an earlier run stopped half way
   await openWin('F67', { tab: 'web' });
   await pg.click(T('f67-new'));
-  await pg.waitForSelector(T('f67-hv'), { timeout: 20000 });
+  await pg.waitForSelector(T('f67-hv-users') + ', ' + T('f67-hv-noserver'), { timeout: 20000 });
   ok(!(await pg.isVisible(T('f67-hv-noserver'))) && await pg.isVisible(T('f67-hv-users')), 'the Web tab offers the hosted viewer when the server layer is there');
   await pg.fill(T('f67-hv-slug'), 'smoke-site');
   ok(/\/view\/smoke-site$/.test(await text('f67-hv-url')), 'the page address is shown');
@@ -347,9 +347,10 @@ try {
   ok(/Submit 1 change$/.test(await vp.innerText('#submit')), 'the submit button counts the changes');
   await vp.click('#draft'); await vp.waitForSelector('#banner:not([hidden])', { timeout: 10000 });
   ok(/Draft saved/.test(await vp.innerText('#banner')), 'Save draft keeps the entry on the server');
-  await vp.fill('#e-pct', '140'); await vp.click('#submit');
-  await vp.waitForSelector('#e-err:not([hidden])', { timeout: 10000 });
-  ok(/0 to 100/.test(await vp.innerText('#e-err')), 'a percent above 100 is refused with a message');
+  await vp.fill('#e-pct', '140');
+  ok(/^Enter 0 to 100\.$/.test((await vp.innerText('#e-pct-err')).replace(/^\W+/, '').trim()) && await vp.getAttribute('#e-pct', 'aria-invalid') === 'true', 'a percent above 100 shows "Enter 0 to 100." under the field at once, field marked invalid');
+  await vp.click('#submit');
+  ok(await vp.isVisible('#e-pct-err') && !/Submitted/.test(await vp.innerText('#banner')), 'Submit with a percent above 100 is refused before anything is sent');
   await vp.fill('#e-pct', '40'); await vp.click('#submit');
   await vp.waitForFunction(() => /Submitted 1 changes/.test((document.getElementById('banner') || {}).innerText || ''), null, { timeout: 10000 });
   await vp.click('#t-gantt');
@@ -364,6 +365,13 @@ try {
   ok(ret.channel === 'web' && ret.entries.length === 1 && ret.entries[0].pct === 40, 'Take returns stages the entry as an F67 return (percent 40)', JSON.stringify(ret.entries));
   ok((await text('f67-hv-notes')).includes('<b>1</b>'), 'the note shows as plain text, not as markup');
   ok(await vp.evaluate(() => document.body.innerHTML.includes('<b>1</b>') === false), 'the note is not rendered as markup on the page either');
+  await vp.locator('#rows .pick').first().click(); await vp.fill('#e-pct', '55');
+  await vctx.clearCookies(); await vp.click('#draft');
+  await vp.waitForSelector('#v-login:not([hidden])', { timeout: 10000 });
+  ok(/Your session ended\. Sign in again; unsent changes are kept in this browser\./.test(await vp.innerText('#session-msg')) && await vp.isHidden('#v-main'), 'Session ended: back on the sign-in form with the board text');
+  ok(await vp.evaluate(() => Object.keys(localStorage).some(k => /unsent/.test(k) && /55/.test(localStorage.getItem(k)))), 'the unsent change is kept in this browser');
+  await vp.fill('#u', user); await vp.fill('#pw', code); await vp.click('#go'); await vp.waitForSelector('#v-main:not([hidden])', { timeout: 10000 });
+  ok(/Submit 1 change$/.test(await vp.innerText('#submit')) && /restored/.test(await vp.innerText('#banner')), 'after signing in again the unsent change is back (counted, banner says so)');
   await vp.click('#out');
   await vp.waitForSelector('#v-login:not([hidden])');
   ok(await vp.evaluate(() => fetch(location.pathname + '/api/data', { credentials: 'same-origin' }).then(r => r.status)) === 401, 'after Sign out the session is gone');
@@ -372,6 +380,12 @@ try {
   await pg.waitForFunction(() => /not published/.test((document.querySelector('[data-testid="f67-hv-state-M1"]') || {}).innerText || ''), null, { timeout: 10000 });
   ok(await vp.evaluate(() => fetch(location.pathname).then(r => r.status)) === 404, 'Take down: the page is gone');
   await vctx.close();
+  await pg.evaluate(() => localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'lite' })));
+  await openWin('F67', { tab: 'web' });
+  await pg.click(T('f67-new'));
+  await pg.waitForSelector(T('f67-hv-locked'), { timeout: 20000 });
+  ok(/server feature of a paid edition/.test(await text('f67-hv-locked')) && /offline simulation/.test(await text('f67-hv-locked')) && await pg.locator(T('f67-hv-publish')).count() === 0, 'Lite: the hosted viewer is locked with the board text and no publish button, the Web tab stays');
+  await pg.evaluate(() => localStorage.removeItem('airl.edition.v1'));
   console.log('I-09 XER field parity (measured) and IFC 4D binding (F12)');
   await openWin('F12');
   ok(!(await pg.isVisible(T('f12-parity'))), 'the parity table belongs to the XER format: not shown for MS Project XML');

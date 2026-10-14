@@ -147,6 +147,7 @@ try {
   const all = seen.join('\n');
   ok(![PW1, PW2, PW3].some(p => all.includes(p)), 'no answer of this run held a password (' + seen.length + ' answers)');
   ok(!/"hash"|"salt"/.test(all), 'no answer held a hash or a salt');
+  ok(/Your session ended\. Sign in again; unsent changes are kept in this browser\./.test(PAGE_JS + PAGE_HTML) && /Enter 0 to 100\./.test(PAGE_JS + PAGE_HTML), 'the page carries the session-ended and the percent texts of the board');
   ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(/.test(PAGE_JS), 'the page script never builds markup from text');
   ok(!/<script(?![^>]*\ssrc=)/i.test(PAGE_HTML) && !/\sstyle=/i.test(PAGE_HTML) && !/\son\w+=/i.test(PAGE_HTML), 'the page holds no inline script, style or handler (CSP)');
   const ce = cleanEntries([{ id: 'A', pct: '' }], new Set(['A']));
