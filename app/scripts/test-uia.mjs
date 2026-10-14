@@ -241,6 +241,34 @@ await t('A-03 the tab is wired and its strings exist in en and id', () => {
   eq(a3.filter(k => TR.slots(uia.en[k]).join() !== TR.slots(uia.id[k]).join()), [], 'en and id carry the same {slots} (' + a3.length + ' strings)');
 });
 
+await t('A-03 CSV round trip for offline review: export, edit, import, status of each locale', () => {
+  const tables = { en: { 'ws.a.x': 'Hello {n}', 'ws.a.y': '=Sum, "q"\nline', 'ws.a.z': 'Zed' }, es: { 'ws.a.x': 'Hola {n}', 'ws.a.y': '=Suma, "c"\nlinea', 'ws.a.z': 'Zed' } };
+  const rows = TR.reviewRows('es', tables, {}), csv = TR.reviewCsv('es', rows);
+  ok(csv.startsWith('\uFEFFlocale,key,english,text,status,note\r\n'), 'the CSV opens in Excel as UTF-8 (BOM) with the six columns');
+  ok(/"'=Sum/.test(csv) && !/"=Sum/.test(csv), 'a text that starts with = is guarded against spreadsheet formulas');
+  eq(TR.parseCsv(csv)[2].slice(2, 4), ['=Sum, "q"\nline', '=Suma, "c"\nlinea'], 'commas, quotes and line breaks in a cell survive the round trip, the guard is removed');
+  const same = TR.applyReviewCsv('es', rows, {}, csv);
+  eq([same.applied, same.skipped.length, Object.keys(same.decisions).length], [3, 0, 0], 'an untouched export imports as no decisions (all still Draft)');
+  const edited = csv.replace('Hola {n},draft', 'Hola {n},accepted').replace('Zed,Zed,draft', 'Zed,Zeta,edited').replace('linea",draft,', 'linea",flagged,Check this');
+  const r = TR.applyReviewCsv('es', rows, {}, edited);
+  eq(r.decisions, { 'ws.a.x': { s: 'accepted' }, 'ws.a.y': { s: 'flagged', note: 'Check this' }, 'ws.a.z': { s: 'edited', text: 'Zeta', was: 'Zed' } }, 'accepted, edited and flagged rows become decisions');
+  const bad = TR.applyReviewCsv('es', rows, {}, 'locale,key,text,status\nes,ws.a.x,Hola,edited\nfr,ws.a.x,Hi,accepted\nes,nope,x,accepted\nes,ws.a.z,x,bogus');
+  eq(bad.skipped.map(k => k.reason), ['slots', 'locale', 'key', 'status'], 'a broken placeholder, another locale, an unknown key and a bad status are skipped with their reason');
+  eq(bad.skipped[0].line, 2, 'the skipped row names its line');
+  eq(TR.applyReviewCsv('es', rows, {}, 'a,b\n1,2').error, 'columns', 'a file without the key and status columns is refused');
+  eq(TR.applyReviewCsv('es', rows, { 'ws.a.x': { s: 'accepted' } }, 'key,status\nws.a.x,draft').decisions, {}, 'draft in the file reopens a decision');
+  const done = { 'ws.a.x': { s: 'accepted' }, 'ws.a.y': { s: 'accepted' }, 'ws.a.z': { s: 'accepted' } };
+  const st = TR.parseCsv(TR.statusCsv(tables, { es: done }, ['es']));
+  eq(st[0], ['locale', 'name', 'status', 'accepted', 'edited', 'draft', 'flagged', 'total'], 'the status file has one header');
+  const es = st.find(x => x[0] === 'es');
+  eq(es && [es[2], es[3], es[7]], ['reviewed', '3', '3'], 'a finished, signed locale reads reviewed with its counts');
+  ok(st.filter(x => x[0] !== 'locale' && x[0] !== 'es').every(x => x[2] === 'draft'), 'every other draft locale reads draft');
+  const on = TR.applyStatusCsv(tables, { es: done }, [], 'locale,status\nes,reviewed\nfr,reviewed\nxx,draft\nes,maybe');
+  eq([on.signed, on.applied, on.skipped.map(k => k.reason)], [['es'], 1, ['open', 'locale', 'status']], 'reviewed holds only for a finished review; an open one, an unknown locale and a bad status are skipped');
+  eq(TR.applyStatusCsv(tables, { es: done }, ['es'], 'locale,status\nes,draft').signed, [], 'draft in the status file reopens the locale');
+  eq(TR.applyStatusCsv(tables, {}, [], 'x\ny').error, 'columns', 'a file without locale and status is refused');
+});
+
 // ---------------------------------------------------------------- A-04
 await t('A-04 import from text (F4): lines, separators, checks, one copy of the project', () => {
   const p0 = E.buildConstruction(), n0 = p0.activities.length, ctx = { E };
