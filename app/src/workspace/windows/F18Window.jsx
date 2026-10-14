@@ -12,6 +12,7 @@ import { canPrevious } from '../logic/prevVersion.js';
 import F18Prev, { usePrevInfo } from './F18Prev.jsx';
 import F18Teams from './F18Teams.jsx';
 import F18Portfolio from './F18Portfolio.jsx';
+import { VAR_LOAD_MODES } from '../logic/varLoad.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderVariableLoad } from '../../io/spider.js';
 import { setOptions as setInterruptOptions, optionsOf as interruptOptions } from '../logic/interruptions.js';
@@ -201,6 +202,7 @@ export default function F18Window({ api, props, close }) {
             {imsg ? <div className="c4-note" role="alert" data-testid="f18-intr-msg" style={{ color: 'var(--bad, #b3261e)' }}>{imsg}</div> : null}
             <Check off={!spider} checked={d.minimizeParallel} onChange={(v) => set({ minimizeParallel: v })} label={t('ws.rcs.min_parallel')} sub={spider ? t('ws.rcs.min_parallel_sub') : t('ws.opts.spider_only')} testid="f18-min-parallel" />
             <label className="c4-field" data-testid="f18-ham-min">{t('ws.rcs.ham_min')} <select value={d.hammockMin} disabled={!spider} onChange={(e) => set({ hammockMin: e.target.value })} title={spider ? '' : t('ws.opts.spider_only')}>{HAMMOCK_MIN.map(v => <option key={v} value={v}>{t('ws.rcs.ham_' + v)}</option>)}</select> <span className="c4-key">{spider ? t('ws.rcs.ham_min_sub') : t('ws.opts.spider_only')}</span></label>
+            <label className="c4-field" data-testid="f18-var-load">{t('ws.rcs.var_load')} <select aria-label={t('ws.rcs.var_load')} data-testid="f18-var-load-sel" value={d.varLoad} onChange={(e) => { set({ varLoad: e.target.value }); save({ ...d, varLoad: e.target.value }); }}>{VAR_LOAD_MODES.map(v => <option key={v} value={v}>{t('ws.rcs.vl_' + v)}{v === 'spider' ? ' · ' + t('ws.rcs.vl_rec') : ''}</option>)}</select> <span className="c4-key">{t('ws.rcs.var_load_sub')}</span></label>
             <Check off={!spider} checked={d.teams} onChange={(v) => set({ teams: v })} label={t('ws.rcs.teams_opt')} sub={spider ? t('ws.rcs.teams_note') + ' ' + t('ws.rcs.tm_rec') : t('ws.opts.spider_only')} testid="f18-teams-opt" />
             <Check off={!spider} checked={d.materials} onChange={(v) => set({ materials: v })} label={t('ws.rcs.mat_opt')} sub={spider ? t('ws.rcs.mat_note') : t('ws.opts.spider_only')} testid="f18-materials-opt" />
             <Check off={!spider} checked={d.funding} onChange={(v) => set({ funding: v })} label={t('ws.rcs.fund_opt')} sub={spider ? t('ws.rcs.fund_note') : t('ws.opts.spider_only')} testid="f18-funding-opt" />
