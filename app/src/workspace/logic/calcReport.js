@@ -71,7 +71,7 @@ export function checkAborts(project, ctx = {}) {
     .map(k => ({ ids: [...new Set(whereUsed(project, 'skill', k.code).map(u => u.act))], k: k.code + ':', vals: { skill: k.code, name: k.name } })).filter(it => it.ids.length);
   rules.push(rule('skillNoProductivity', 'check', noProd));
   const loops = acts.length ? findLoops(project) : [];
-  rules.push(rule('linkCycle', 'check', loops.map(l => ({ ids: l.slice(), vals: { path: [...l, l[0]].join(' -> '), n: l.length } }))));
+  rules.push(rule('linkCycle', 'check', loops.map(l => ({ ids: l.slice(), vals: { path: [...l, l[0]].join(' → '), n: l.length } }))));
   rules.push(ctx.method === 'previous'
     ? rule('prevVersionMissing', 'check', ctx.previousVersion ? [] : [{ ids: [], vals: {} }])
     : rule('prevVersionMissing', 'na', [], 'only for the Previous version levelling method'));
