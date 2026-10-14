@@ -90,3 +90,87 @@ export function exportDecisions(code, rows, signed) {
   const n = tally(rows);
   return { format: 'schedmate-translation-review', version: 1, locale: code, scope: SCOPE + '*', reviewed: !!signed, counts: { accepted: n.accepted, edited: n.edited, draft: n.draft, flagged: n.flagged, total: n.total }, decisions };
 }
+
+// ---- CSV for offline work (A-03): a spreadsheet round trip of the decisions and of the per-locale status. Excel reads the BOM as UTF-8.
+// ASSUMED: one file per locale for the strings (locale, key, english, text, status, note); one file for the status of all draft locales (locale, name, status, counts).
+//   A cell that starts with = + - @ gets a leading ' on export (spreadsheet formula guard) and loses it on import.
+const CSV_COLS = ['locale', 'key', 'english', 'text', 'status', 'note'];
+const STATUS_COLS = ['locale', 'name', 'status', 'accepted', 'edited', 'draft', 'flagged', 'total'];
+const cell = (v) => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+export const toCsv = (grid) => '﻿' + grid.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+
+/** RFC 4180 text -> rows of cells (quoted commas, quotes and line breaks; a BOM is dropped; blank lines are dropped). */
+export function parseCsv(text) {
+  const s = String(text == null ? '' : text).replace(/^﻿/, ''), rows = []; let row = [], c = '', q = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (q) { if (ch === '"') { if (s[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
+    else if (ch === '"' && c === '') q = true;
+    else if (ch === ',') { row.push(c); c = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && s[i + 1] === '\n') i++; row.push(c); c = ''; if (row.some(x => x !== '')) rows.push(row); row = []; }
+    else c += ch;
+  }
+  row.push(c); if (row.some(x => x !== '')) rows.push(row);
+  return rows.map(r => r.map(x => (/^'[=+\-@\t\r]/.test(x) ? x.slice(1) : x)));
+}
+
+/** The header row -> { column name: index }; null when a required column is missing. */
+const headerOf = (grid, need) => {
+  const h = (grid[0] || []).map(x => String(x).trim().toLowerCase()), ix = Object.fromEntries(h.map((x, i) => [x, i]));
+  return need.every(k => k in ix) ? ix : null;
+};
+
+/** CSV of one locale: every key with the text now, its state and the flag note. */
+export const reviewCsv = (code, rows) => toCsv([CSV_COLS, ...rows.map(r => [code, r.key, r.src, r.text, r.state, r.dec && r.dec.note ? r.dec.note : ''])]);
+
+/**
+ * The CSV a reviewer edited -> new decisions of the locale. draft clears a decision; accepted keeps the machine text (or the text given, as an edit);
+ * edited takes the text; flagged keeps the note. A row that names another locale or an unknown key, has a bad status or breaks a {slot} is skipped with its reason.
+ * Returns { error } for a file that is not this CSV, else { decisions, applied, skipped: [{ line, key, reason }] }.
+ */
+export function applyReviewCsv(code, rows, decisions, csv) {
+  const grid = parseCsv(csv), ix = headerOf(grid, ['key', 'status']);
+  if (!ix) return { error: 'columns' };
+  const byKey = new Map(rows.map(r => [r.key, r])), skipped = []; let cur = decisions || {}, applied = 0;
+  grid.slice(1).forEach((r, n) => {
+    const line = n + 2, get = (k) => (k in ix && r[ix[k]] != null ? r[ix[k]] : ''), key = get('key').trim(), status = get('status').trim().toLowerCase(), row = byKey.get(key);
+    const skip = (reason) => skipped.push({ line, key, reason });
+    if ('locale' in ix && get('locale').trim() && get('locale').trim() !== code) return skip('locale');
+    if (!row) return skip('key');
+    if (!STATES.includes(status)) return skip('status');
+    const text = get('text'), base = { ...cur }; delete base[key];   // a row decides afresh, not from an earlier decision of the same key
+    let next;
+    if (status === 'draft') next = decide(cur, row, 'undo');
+    else if (status === 'flagged') next = decide(base, row, 'flag', get('note'));
+    else if (status === 'accepted' && (text === '' || text === row.machine)) next = decide(base, { ...row, check: checkText(row.src, row.machine) }, 'accept');
+    else next = decide(base, row, 'edit', text);
+    if (next === base) return skip('slots');
+    cur = next; applied++;
+  });
+  return { decisions: cur, applied, skipped };
+}
+
+/** One row per draft locale: its status (reviewed only when sign-off holds) and the counts. */
+export function statusCsv(tables, review, signed) {
+  const ok = signedCodes(tables, review, signed);
+  return toCsv([STATUS_COLS, ...reviewLocales().map(l => {
+    const rows = reviewRows(l.code, tables, (review || {})[l.code]), n = rows ? tally(rows) : { accepted: '', edited: '', draft: '', flagged: '', total: '' };
+    return [l.code, l.name, ok.includes(l.code) ? 'reviewed' : 'draft', n.accepted, n.edited, n.draft, n.flagged, n.total];
+  })]);
+}
+
+/** A status CSV -> the new signed list. reviewed needs a finished review (no Draft or Flagged string); draft reopens. Skips an unknown locale, a bad status, an open review. */
+export function applyStatusCsv(tables, review, signed, csv) {
+  const grid = parseCsv(csv), ix = headerOf(grid, ['locale', 'status']);
+  if (!ix) return { error: 'columns' };
+  const known = new Set(reviewLocales().map(l => l.code)), skipped = []; let cur = [...(signed || [])], applied = 0;
+  grid.slice(1).forEach((r, n) => {
+    const line = n + 2, key = (r[ix.locale] || '').trim(), status = (r[ix.status] || '').trim().toLowerCase(), skip = (reason) => skipped.push({ line, key, reason });
+    if (!known.has(key)) return skip('locale');
+    if (status !== 'reviewed' && status !== 'draft') return skip('status');
+    if (status === 'draft') cur = cur.filter(c => c !== key);
+    else { const rows = reviewRows(key, tables, (review || {})[key]); if (!rows || !signOff(rows).ok) return skip('open'); if (!cur.includes(key)) cur.push(key); }
+    applied++;
+  });
+  return { signed: cur, applied, skipped };
+}

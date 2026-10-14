@@ -2,6 +2,8 @@
 //   ONLY=A01,A02 runs some sections.
 // Usage: npx vite --port 33711 & UI_URL=http://localhost:33711 node scripts/test-uia-ui.mjs
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { chromium } from 'playwright';
 import { openTab } from './nav-lib.mjs';
 
@@ -253,9 +255,40 @@ if (run('A03')) {
   const d = await dl; ok(/translation-review-es\.json$/.test(d.suggestedFilename()), 'export downloads: ' + d.suggestedFilename());
   const json = JSON.parse(fs.readFileSync(await d.path(), 'utf8'));
   ok(json.format === 'schedmate-translation-review' && json.locale === 'es' && json.counts.draft === 0 && json.counts.accepted + json.counts.edited === total && !json.reviewed, 'the JSON carries the counts and decisions (' + Object.keys(json.decisions).length + ' keys)');
+  // A-03 CSV for offline work: export, edit one row in the file, import, see the count and the skipped rows
+  const dlc = pg.waitForEvent('download', { timeout: 8000 });
+  await click(pg, 'f50r-csv-export');
+  const dc = await dlc; ok(/translation-review-es\.csv$/.test(dc.suggestedFilename()), 'CSV export downloads: ' + dc.suggestedFilename());
+  const csvTxt = fs.readFileSync(await dc.path(), 'utf8');
+  ok(csvTxt.startsWith('﻿locale,key,english,text,status,note') && csvTxt.split('\r\n').length > total, 'the CSV has the header and one line per string');
+  const k1c = csvTxt.split('\r\n')[1].split(',')[1];
+  const tmp = path.join(os.tmpdir(), 'a3-' + process.pid + '.csv');
+  fs.writeFileSync(tmp, csvTxt.replace(/,(accepted|edited),\r\n/, ',draft,\r\n') + 'fr,' + k1c + ',x,x,accepted,\r\nes,' + k1c + ',x,x,bogus,\r\n');
+  await pg.setInputFiles(sel('f50r-csv-file'), tmp); await pg.waitForTimeout(1000);
+  ok(/CSV imported: \d+ rows applied, 2 skipped/.test(await text(pg, 'f50r-rep-n')), 'import says what was applied and skipped: ' + await text(pg, 'f50r-rep-n'));
+  ok(/another language/.test(await text(pg, 'f50r-rep')) && /status must be/.test(await text(pg, 'f50r-rep')), 'each skipped row names its line and reason');
+  eq(await n('draft'), 1, 'the row set to draft in the file is Draft again');
+  fs.writeFileSync(tmp, 'not,a,review\n1,2,3');
+  await pg.setInputFiles(sel('f50r-csv-file'), tmp); await pg.waitForTimeout(1000);
+  ok(/not a review CSV/.test(await text(pg, 'f50r-rep-err')), 'a file with other columns is refused with a visible error');
+  fs.writeFileSync(tmp, csvTxt);
+  await pg.setInputFiles(sel('f50r-csv-file'), tmp); await pg.waitForTimeout(1000);
+  eq(await n('draft'), 0, 'importing the full export again restores every decision');
   await click(pg, 'f50r-mark');
   ok(/Reopen Español review/.test(await text(pg, 'f50r-mark')) && /Marked reviewed/.test(await text(pg, 'f50r-reason')), 'marked: ' + await text(pg, 'f50r-reason'));
   ok(/reviewed/.test(await text(pg, 'f50r-loc-es')), 'the locale list shows reviewed');
+  const dls = pg.waitForEvent('download', { timeout: 8000 });
+  await click(pg, 'f50r-st-export');
+  const ds = await dls, stTxt = fs.readFileSync(await ds.path(), 'utf8');
+  ok(/translation-status\.csv$/.test(ds.suggestedFilename()) && /\nes,Español,reviewed,/.test(stTxt) && /\nfr,Français,draft,/.test(stTxt), 'status CSV: es reviewed, fr draft');
+  fs.writeFileSync(tmp, 'locale,status\nes,draft\nfr,reviewed\n');
+  await pg.setInputFiles(sel('f50r-st-file'), tmp); await pg.waitForTimeout(1000);
+  ok(/1 rows applied, 1 skipped/.test(await text(pg, 'f50r-rep-n')) && /Draft or Flagged strings are left/.test(await text(pg, 'f50r-rep')), 'status import: es reopened, fr refused while it has open strings');
+  ok(/draft/.test(await text(pg, 'f50r-loc-es')), 'the locale list shows es as draft again');
+  fs.writeFileSync(tmp, 'locale,status\nes,reviewed\n');
+  await pg.setInputFiles(sel('f50r-st-file'), tmp); await pg.waitForTimeout(1000);
+  ok(JSON.stringify(await pref(pg, 'F50', 'signed')) === '["es"]', 'status import marks a finished locale reviewed');
+  fs.unlinkSync(tmp);
   await click(pg, 'tab-lang');
   ok(/reviewed/.test(await text(pg, 'f50-status-es')) && /machine draft/.test(await text(pg, 'f50-status-fr')), 'Languages tab: es reviewed, fr still a machine draft');
   ok(JSON.stringify(await pref(pg, 'F50', 'signed')) === '["es"]', 'the sign-off is stored');
@@ -283,6 +316,7 @@ if (run('A03')) {
   ok(await pv.isDisabled(sel('f50r-accept-' + kv)) && await pv.isDisabled(sel('f50r-edit-' + kv)) && await pv.isDisabled(sel('f50r-flag-' + kv)) && await pv.isDisabled(sel('f50r-accept-sel')) && await pv.isDisabled(sel('f50r-mark')), 'viewer: Accept, Edit, Flag, batch and Mark are off');
   ok(/Viewer role: read-only/.test(await text(pv, 'f50r-reason')), 'viewer: the reason is text: ' + await text(pv, 'f50r-reason'));
   ok(!(await pv.isDisabled(sel('f50r-export'))), 'viewer: export stays available');
+  ok(await pv.isDisabled(sel('f50r-csv-import')) && await pv.isDisabled(sel('f50r-st-import')) && !(await pv.isDisabled(sel('f50r-csv-export'))), 'viewer: CSV import is off, CSV export stays');
   await pv.close();
 }
 
