@@ -80,3 +80,5 @@
 .c7-frame { width: 100%; height: 360px; border: 1px solid var(--l); border-radius: 6px; background: #fff; }
 .c7 :focus-visible { outline: 2px solid var(--accent, #D9482B); outline-offset: 1px; }
 @media (max-width: 760px) { .c7-split { grid-template-columns: 1fr; } .c7-side { border-right: none; border-bottom: 1px solid var(--l); flex-direction: row; flex-wrap: wrap; } }
+/* mock A-04: the refused-line summary as a red box */
+.c7-errbox { margin: 8px 0; padding: 6px 10px; border: 1px solid #B4451F; border-radius: 6px; background: #FBE6DF; color: #B4451F; font-size: 12px; }
