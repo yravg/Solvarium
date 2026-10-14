@@ -127,7 +127,7 @@ export default function F29Window({ api }) {
       <Sec title={t('ws.uia.a5_su_sec')} testid="f29-support">
         <form noValidate onSubmit={e => { e.preventDefault(); if (owner) saveAddr(); }} className="c10-filters">
           <label className="c4-muted" htmlFor="f29-support-addr">{t('ws.uia.a5_su_label')}</label>
-          <input id="f29-support-addr" type="email" value={addr} maxLength={254} disabled={!owner} onChange={e => { setAddr(e.target.value); setAddrMsg(''); }} aria-describedby="f29-support-hint" aria-invalid={addrMsg === 'bad' ? 'true' : undefined} data-testid="f29-support-addr" />
+          <input id="f29-support-addr" className="c10-input" style={{ width: 280, maxWidth: "100%" }} type="email" value={addr} maxLength={254} disabled={!owner} onChange={e => { setAddr(e.target.value); setAddrMsg(''); }} aria-describedby="f29-support-hint" aria-invalid={addrMsg === 'bad' ? 'true' : undefined} data-testid="f29-support-addr" />
           <button type="submit" className="c4-btn" disabled={!owner} data-testid="f29-support-save">{t('ws.uia.a5_su_save')}</button>
         </form>
         <div className="c10-note" id="f29-support-hint" data-testid="f29-support-hint" style={{ marginTop: 6 }}>{owner ? (prefs.get(SUPPORT_PREF, '') ? t('ws.uia.a5_su_hint_set') : t('ws.uia.a5_su_hint_empty')) : t('ws.uia.a5_su_owner')}</div>
