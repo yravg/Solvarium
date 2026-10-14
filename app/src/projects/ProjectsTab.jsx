@@ -6,6 +6,7 @@ import ParityBadge from './ParityBadge.jsx';
 import { openFeature } from '../workspace/open.js';
 import { FEATURES } from '../workspace/features.js';
 import { tr } from '../i18n/index.js';
+import { demoChoice, setDemoChoice, demoEntry, shelfCatalog, demoFirst, isChosenDemo, isDemoClone, tutorialKey, DEMO_CHOICES } from './demo.js';
 import { TOP, shapeLibrary, pickedLibrary, entriesFromInput, entriesFromHandle } from './libraryCats.js';
 import { ProfileChoice } from '../views/SpiderBits.jsx';
 import { useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
@@ -158,6 +159,7 @@ function SavedCard({ p, pv, demo }) {
         <div><div className="project-name">{p.name}</div><div className="project-industry">{p.industry || '—'}</div></div>
         <span className="project-chip">{p.code}</span>
       </div>
+      {isDemoClone(p) ? <div className="project-meta" data-testid="demo-badge"><span className="project-chip">{tr('projects.demo_badge')}</span></div> : null}
       <div className="project-meta">{acts} activities · {p.cutoffs.length} version{p.cutoffs.length === 1 ? '' : 's'} · {last ? last.label + ' ' + fmtDate(last.cutoff_date) : 'no version'}</div>
       {second ? <div className="project-meta">{second}</div> : null}
       {p.ai_built ? <div className="project-meta" data-testid={'ai-built-' + p.code}><span className="project-chip">{tr('builder.tag')}</span> {fmtDate(p.ai_built)}</div> : null}
@@ -180,6 +182,7 @@ function CatalogCard({ c, pv }) {
         <div><div className="project-name">{c.name}</div><div className="project-industry">{c.industry}</div></div>
         <span className="project-chip">{c.code}</span>
       </div>
+      {isChosenDemo(c) ? <div className="project-meta" data-testid="demo-badge"><span className="project-chip">{tr('projects.demo_badge')}</span></div> : null}
       <div className="project-meta">{c.desc}</div>
       <div className="project-card-foot"><span>{c.shelf === 'demos' ? 'catalog · opens a copy' : c.key === 'blank' ? 'new · 1 empty version' : 'catalog · opens a copy with tour'}</span></div>
     </div>
@@ -203,7 +206,35 @@ function LauncherCard({ l }) {
   );
 }
 
+// The demo, tutorial and benchmark in one place (owner ask 14 Oct 2026): 1km road #5 by default, Riverside Depot 30 on the switch.
+function DemoFeature({ pv, choice, setChoice }) {
+  const e = demoEntry(choice);
+  return (
+    <div className="project-card demo" data-testid="demo-feature" style={{ marginBottom: 14, maxWidth: 720 }}>
+      <div className="project-card-top">
+        <div><div className="project-industry">{tr('projects.demo_featured_hd')}</div><div className="project-name">{e.name}</div></div>
+        <span className="project-chip">{e.code}</span>
+      </div>
+      <div className="project-meta">{e.desc}</div>
+      <div className="project-card-foot" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <button className="dc-btn primary" type="button" data-testid="demo-open" onClick={pv.openDemo}>{tr('projects.demo_open')}</button>
+        <button className="dc-btn" type="button" data-testid="demo-benchmark" title={tr('projects.demo_benchmark_hint')} onClick={pv.openBenchmark}>{tr('projects.demo_benchmark')}</button>
+        <button className="dc-btn" type="button" data-testid="demo-tutorial" onClick={() => pv.createFrom(tutorialKey(choice))}>{tr('projects.demo_tutorial')}</button>
+        <span style={{ flexGrow: 1 }} />
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+          {tr('projects.demo_pick')}
+          <select data-testid="demo-choice" value={choice} onChange={(ev) => setChoice(setDemoChoice(ev.target.value))} aria-describedby="demo-choice-help">
+            {DEMO_CHOICES.map(k => <option key={k} value={k}>{tr('projects.demo_opt_' + k)}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="project-meta" id="demo-choice-help" style={{ fontSize: 11 }}>{tr('projects.demo_help')}</div>
+    </div>
+  );
+}
+
 export function ProjectsHome({ pv }) {
+  const [choice, setChoice] = useState(demoChoice);
   const mine = pv.rows.filter(p => !isDemoGalleryProject(p)).sort((a, b) => a.code.localeCompare(b.code));
   const demos = pv.rows.filter(isDemoGalleryProject);
   const open = pv.rows.find(p => p.id === pv.activeId);
@@ -224,6 +255,7 @@ export function ProjectsHome({ pv }) {
           </div>
         </div>
         {pv.error ? <div className="error">{pv.error}</div> : null}
+        <DemoFeature pv={pv} choice={choice} setChoice={setChoice} />
         {pv.current ? (
           <div className="project-card" data-testid="projects-open-now" style={{ marginBottom: 14, maxWidth: 560 }}>
             <div className="project-card-top"><div><div className="project-industry">{tr('ws.rvux.open_now')}</div><div className="project-name">{pv.current.name}</div></div><span className="project-chip">{pv.current.code ? tr('ws.rvux.open_saved', { code: pv.current.code }) : tr('ws.rvux.open_unsaved')}</span></div>
@@ -242,13 +274,13 @@ export function ProjectsHome({ pv }) {
         )}
         {['Portfolios', 'Documents'].map(g => { const ls = HOME_LAUNCHERS.filter(l => l.group === g && FEATURES.some(f => f.id === l.id)); return ls.length ? <React.Fragment key={g}><h3>{g}</h3><div className="projects-grid" data-testid={'home-group-' + g}>{ls.map(l => <LauncherCard key={l.id} l={l} />)}</div></React.Fragment> : null; })}
         <h3>Templates</h3>
-        <div className="projects-grid">{CATALOG.filter(c => c.shelf === 'templates').map(c => <CatalogCard key={c.key} c={c} pv={pv} />)}</div>
+        <div className="projects-grid">{CATALOG.filter(c => c.shelf === 'templates' && shelfCatalog(c, choice)).map(c => <CatalogCard key={c.key} c={c} pv={pv} />)}</div>
         <FolderLibrary pv={pv} />
         <h3 id="projects-demos">Demos</h3>
         <p className="projects-lead">Sample schedules: a construction job and PSPLIB benchmarks. Opening one clones it; the catalog stays read-only.</p>
         <div className="projects-grid">
           {demos.map(p => <SavedCard key={p.id} p={p} pv={pv} demo />)}
-          {CATALOG.filter(c => c.shelf === 'demos').map(c => <CatalogCard key={c.key} c={c} pv={pv} />)}
+          {demoFirst(CATALOG.filter(c => c.shelf === 'demos'), choice).map(c => <CatalogCard key={c.key} c={c} pv={pv} />)}
         </div>
       </div>
     </div>
@@ -457,6 +489,7 @@ export function ProjectsDialogs({ pv }) {
       {pv.newOpen ? <NewProjectModal pv={pv} /> : null}
       {pv.propsOpen && pv.activeCutoff ? <VersionProperties key={pv.activeCutoff.id} pv={pv} /> : null}
       {pv.tourFor ? <TourPrompt pv={pv} /> : null}
+      {pv.demoLoading ? <div className="dialog" role="status" aria-live="polite" data-testid="demo-loading" style={{ position: 'fixed', right: 16, bottom: 16, zIndex: 60, maxWidth: 360 }}>{tr('projects.demo_loading', { name: pv.demoLoading })}<progress style={{ display: 'block', width: '100%', marginTop: 8 }} aria-label={tr('projects.demo_loading', { name: pv.demoLoading })} /></div> : null}
       {pv.deleteFor ? <DeleteConfirm key={pv.deleteFor.id} pv={pv} /> : null}
       {pv.parentFor ? <ParentPrompt pv={pv} /> : null}
     </div>

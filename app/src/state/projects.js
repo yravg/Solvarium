@@ -1,6 +1,7 @@
 // Projects workspace: the projects collection, open/leave, create, import as version, save version, the AI schedule builder hand-off. Mixed into App (T-08-01).
 import { tr as trWs } from '../i18n/index.js';
 import { CATALOG, isTutorial, latestCutoff } from '../projects/store.js';
+import { openDemoProject, openBenchmark } from '../projects/demo.js';
 import { activeProvider, providerReady } from '../agent/models.js';
 import { openBuilt, trIn } from '../agent/scheduleBuilder.js';
 import { saveScheduleModel } from '../projects/p6schedule.js';
@@ -234,6 +235,7 @@ export const projectActions = {
       saveCurrent: a ? null : this._custom ? () => this.projCreateImported(this.state.customKind || 'file', this.state.customName || this.project.name || 'Schedule', this.project, { day0: this.state.startDate }, this._custom)
         : this.state.datasetKey === 'construction' ? () => this.projCreateFrom('demo-riv') : null,
       navOpen: u.nav, newOpen: u.new, propsOpen: u.props, tourFor: u.tourFor, deleteFor: u.deleteFor, parentFor: u.parentFor || null, chooseParent: this.projParentChoose,
+      demoLoading: u.demoLoading || null, openDemo: () => openDemoProject(this), openBenchmark: () => openBenchmark(this),
       setNav: (b) => this.projUiSet({ nav: b }), setNew: (b) => this.projUiSet({ new: b }), setProps: (b) => this.projUiSet({ props: b }),
       open: this.projGo, requestOpen: this.projRequestOpen, createFrom: this.projCreateFrom, openLibraryFile: this.projOpenLibraryFile, onTour: this.projOnTour,
       duplicate: this.projDuplicate, askDelete: (p) => this.projUiSet({ deleteFor: p }), cancelDelete: () => this.projUiSet({ deleteFor: null }),

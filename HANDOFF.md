@@ -2218,3 +2218,24 @@ Verified: full gate, every `test-*-ui.mjs` / `test-e2e-*.mjs` one at a time (77 
 - parity/final6 pushed to origin/main as a fast-forward: d2cee7cd..0c9d5e5b (533 commits). Backup first: branch and tag `backup-main-2026-10-14` on origin at d2cee7cd.
 - Owner approved the push and raised the single-file budget 3.0 -> 3.6 MB (file 3,472,588 B; ceiling 4 MiB stays). `BUDGET_BYTES` in test-singlefile-size.mjs and src/workspace/logic/about.js, docs/RELEASE.md, CHANGELOG.md, CLAUDE.md, and the F29 size-meter tests (test-ws-c10, test-ws-c10-ui) follow.
 - The 15 uncommitted files in the main working tree (E:\devSchedule\SchedMate_AIRLSchedulingEngine) were NOT committed: earlier drafts of work already in final6 in a fuller form (server Spider/FTP routes, activity iCalendar, LoadMin, XER columns, system fonts); the spiderRsc.js draft inverts the pool test (`p.allowed.length` for `!p.allowed.length`). Diff saved at E:\devSchedule\backups\main-tree-wip15-superseded-2026-10-14.patch. The main tree is still on the old main; bring it forward by stashing that WIP, then `git merge --ff-only origin/main`.
+
+## 2026-10-14, w7-demo
+
+Owner ask 4 (first half): 1km road #5 is the demo, tutorial and benchmark project; Riverside Depot 30 stays one switch away.
+
+Built:
+- `src/projects/demo.js`: `demoChoice` / `setDemoChoice` (localStorage `airl.demo.project.v1`, `spider` default | `riverside`), `demoEntry`, `tutorialKey`, `shelfCatalog`, `demoFirst`, `openDemoProject(app)` (clones `demo-spider-5` once, reopens the clone afterwards, resolves true when the Spider source is on the project; raises `projUi.demoLoading` for a visible progress state; a missing file in an offline build says so), `openBenchmark(app)` (open demo, Validation tab, parity card scrolled into view).
+- `projects/store.js` CATALOG: `demo-spider-5` renamed "Demo and benchmark: 1km road #5"; new `tutorial-spider-5` (code TUT-ROAD5, tour prompt like the Riverside tutorial). The Spider catalog project no longer overrides `project.key`: it stays `'custom'`, which is what `calcProfile()` needs. Before, a store-opened 1km road came up on the day-grid profile, not Spider minute CPM.
+- Projects home: featured card "Demo and benchmark" (Open demo, Benchmark, Tutorial, switch "Demo project": "1km road #5 (Recommended)" | "Riverside Depot 30", helper text, aria-describedby). Demos shelf leads with the chosen demo and marks it "Demo and benchmark project"; Templates shelf shows the tutorial of the chosen demo (the other stays in New project).
+- Header project switcher: first item of "Demos & benchmarks" opens the demo. Landing page: "Open the demo project (1km road #5)" link to `./?demo`; App opens the demo after the session reopen and drops `?demo` from the address. Onboarding `import` step is ticked (demo: true) when the demo opens.
+- Benchmark = the existing in-app parity card (`spiderParity` / `spiderParityRsc`, Validation tab) on the values Spider stored in `1km_road_5.json`; no new maths. Result on this file: passed, 17 / 17 activities, RSC plan mode (the levelled export reproduces with Start [ALAP] ascending).
+- 9 MB file: fetched on a click from `/uploads/spider-demo/` (public, never in the bundle, never in the single file: test:singlefile-size green, 3.47 MB). First open on this machine (dev server, clean profile): about 0.7 s including the sign-in prompt of the project; the progress state is still shown. Static build: dist/uploads/spider-demo is copied by vite as before; absent file gives "is not part of this copy of the app" instead of "not found".
+- Tests: `test:demo-project` (pure, in FAST and test.yml), `test:demo-ui` (browser, NOT_IN_CI: clean profile, home, open, benchmark, tutorial, landing link, switch + reload, no page errors).
+
+ASSUMED / open:
+- ASSUMED: the landing page's live levelling animation stays on the engine's Riverside sample (a 9 MB Spider file cannot level live on a public page); it now says so and links to the demo.
+- ASSUMED: the app cold-starts on the Riverside day-grid dataset for engine reasons (golden tests); the Projects home leads to 1km road #5 from the first screen.
+- Open: the generated analysis demo inputs (Reports / Risk / Time-cost demo values, `analysis/reports/demoStore.js` `isConstructionDemo`, `analysis/demo/riverside.js`) are seeded from Riverside; on the 1km road clone those screens read the project's own data and say "set in project setup". Not changed.
+- Open: the 1km road project lists users, so opening it raises the E-05 sign-in prompt (first user, no passphrase). `openDemoProject` resolves before the prompt is answered.
+
+Switch: Projects home, "Demo project", default 1km road #5 (Recommended); persisted in `airl.demo.project.v1`.
