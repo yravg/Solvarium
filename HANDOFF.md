@@ -2141,3 +2141,32 @@ Open:
 - test-uia-ui A03 "importing the full export again restores every decision [got 1, want 0]" fails also with the original F50Review.jsx; not verified on clean HEAD.
 
 Toggles: none; defaults visible change only in the windows above.
+## 2026-10-14, mock-i
+
+Branch `parity/mock-i`, boards I-01 to I-09 compared with the design boards (E:\orca\tmp\mocks) and brought in line. Screenshots before and after are in E:\orca\tmp\mock-i\ (I-0N-before*.png, I-0N-after*.png). Engine maths untouched; defaults of every non-UI path unchanged.
+
+Commits: I-01 2836c9b1, I-02 2c84aecf, I-03 df21a476, I-04 9987bf8c, I-05 923b3564, I-06 e6477e44, I-07 28966da0, I-08 a6f3fb50, I-09 88128345.
+
+What changed per board:
+- I-01 F47 transfer dialog: header calc stamp and chip, stacked source and label, mono value lines, over flag, Rename, footer note, empty-state button.
+- I-02 F66: new Distribution tab (framed dated chart, dated percentile table against the plan, cost-off reason, Re-run); the Reports menu entries route to it.
+- I-03 F16 Import from text: one page with three sections, step chip, segmented separator, review tiles, result chips, mode radios, mapping button.
+- I-04 F16 MSP card: header line, NEW tag, symbol chips, boxed preview, tiles with the absent sub-line, Import footer (Import, Preview as table, Cancel). The footer Import imports and moves to step 3.
+- I-05 F67 Targets: titles, Add target under the list with the used-by note, chips, segmented type and sign-in (each button keeps a test id), field rows, inline test result.
+- I-06 hosted web viewer page: "Sign in to <plan>", round line, tries left, loading and empty states, error and success marks, aria-invalid on a bad percent.
+- I-07 F42 gallery: info banner, "Sample" chip with the PRD number in the title, mono file name beside Download sample (first file and "+N"), amber notes for ctl, sdpm and the FinMat stand-in ("counts differ").
+- I-08 F36: the category rail was unstyled when F36 was the first imex window opened (imex.css was only loaded by other imex windows); F36 now imports it. Also the table caption, "Rows shown", status marks, NEW chip on group rows, shorter kind buttons (Baseline, Another project, Previous version), "Create N rows".
+- I-09 F12: window title "Export and 4D binding", "Fidelity report" heading, the status chip on XER reads "! OK, N fields dropped" from the measured parity (measured once in F12Window and passed to F12Parity).
+
+Mock parts that are review annotation, not product, and were not built: numbered circles, the side panel, ASSUMED and NEW stickers, dark window chrome, browser frames, the "states" strip as such (empty, error, disabled, loading states exist only where the product already has them).
+
+Gaps and owner questions:
+- I-04: viewer role handling for the footer Import is the same as step 3.
+- I-05: no key-file "loaded" display (the real field is a server path) and no loading skeleton.
+- I-06: no "session ended, unsent changes kept in this browser" state (needs persistence).
+- I-07: real FinMat data is still a stand-in; the mock shows stand-in counts 12 / 3 / 14, the card still also lists the vendor counts 54 / 9 / 137 and the partial note.
+- I-08: the mock rail lists 8 categories; the product lists 13 (always-compared ones with a disabled box). Kept: nothing deleted. KPI labels still read "Finish, from / to" with the side name below, not the short side code.
+- I-09: the mock first tab is "XER export parity"; the product keeps "Export" because the tab holds every format. The Options list keeps all format options (the mock shows two). The IFC tab has no mock image of its own.
+- test-ws-c10-ui: "six capability rows and the note" (F37, expects 7 rows) fails; F37 is not touched by these commits, left alone.
+
+Verified: see the gate list in the final report of this session (imex, reports-menu, rpt-parity, msp-fields, storage-targets, web-viewer, sample-sets, safe, shell, uiwire, jsx-literals, ci-suites, check-dead, engine, i18n-parity-rows, uia, a11y-i18n, test-imex-ui, test-xfer-ui, vite build).

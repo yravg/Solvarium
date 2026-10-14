@@ -24,6 +24,9 @@ const scrypt = promisify(crypto.scrypt);
 const MAIL_MAX = 120;   // an e-mail is longer than a user name (40)
 const SLUG = /^[a-z0-9][a-z0-9-]{1,39}$/, USER = /^[A-Za-z0-9._@-]{2,40}$/, ISO = /^\d{4}-\d{2}-\d{2}$/, EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const SESSION_MS = 8 * 3600e3, LOCK_N = 5, LOCK_MS = 10 * 60e3, BURST_N = 20, BURST_MS = 60e3, MAX_FAILS = 10000, MAX_PUT = 5e6, MAX_POST = 1e5;
+const esc = (v) => String(v).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+/** 'Round R-01 · 12 Oct · for site managers': the line under the sign-in heading, before anyone is signed in */
+const roundLine = (r) => 'Round ' + r.id + (r.dataDate ? ' · ' + new Date(r.dataDate + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '') + ' · for site managers';
 const bad = (m, status = 400) => Object.assign(new Error(m), { status });
 const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, n).trim();
 
@@ -143,7 +146,7 @@ export function webViewerMiddleware(file = FILE, allow = isLocal, verify = produ
       const [, , slug, kind, call] = p.split('/'), cfg = loadSites(file), site = SLUG.test(slug || '') ? cfg.sites[slug] : null;
       if (!site) { res.statusCode = 404; res.setHeader('Content-Type', 'text/plain'); return res.end('Not found'); }
       const asset = (type, body) => { res.statusCode = 200; res.setHeader('Content-Type', type); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"); res.setHeader('Referrer-Policy', 'no-referrer'); res.end(body); };
-      if (!kind && req.method === 'GET') return asset('text/html; charset=utf-8', PAGE_HTML.replace('{{TITLE}}', () => site.title.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]))).replace(/{{BASE}}/g, '/view/' + slug).replace('{{ULABEL}}', site.auth === 'users' ? 'E-mail' : 'User name').replace('{{FORGOT}}', site.auth === 'users' ? 'Use the password of your product account. It is reset in the product, not on this page.' : 'Forgot the password? Ask the planner. There is no reset on this page.'));
+      if (!kind && req.method === 'GET') return asset('text/html; charset=utf-8', PAGE_HTML.replace(/{{TITLE}}/g, () => esc(site.title)).replace('{{SUB}}', () => esc(roundLine(site.round))).replace(/{{BASE}}/g, '/view/' + slug).replace('{{ULABEL}}', site.auth === 'users' ? 'E-mail' : 'User name').replace('{{FORGOT}}', site.auth === 'users' ? 'Use the password of your product account. It is reset in the product, not on this page.' : 'Forgot the password? Ask the planner; no self-service reset.'));
       if (kind === 'page.css') return asset('text/css; charset=utf-8', PAGE_CSS);
       if (kind === 'page.js') return asset('text/javascript; charset=utf-8', PAGE_JS);
       if (kind !== 'api') { res.statusCode = 404; return res.end('Not found'); }
@@ -162,7 +165,7 @@ export function webViewerMiddleware(file = FILE, allow = isLocal, verify = produ
           let acct; try { acct = await verify(user, String(b.password || '')); } catch { return send(503, { error: 'The product server could not be reached. Try again later.' }); }
           good = !!(acct && u);
         } else good = u ? eq(await hashPw(String(b.password || ''), u.salt), u.hash) : (await hashPw(String(b.password || ''), dummy), false);
-        if (!good) { for (const [k, win] of [[key, LOCK_MS], [ipKey, BURST_MS]]) { const f = fails.get(k); fails.set(k, f ? { ...f, n: f.n + 1 } : { n: 1, first: now, win }); } return send(401, { error: 'The user name or the password is not right.' }); }
+        if (!good) { for (const [k, win] of [[key, LOCK_MS], [ipKey, BURST_MS]]) { const f = fails.get(k); fails.set(k, f ? { ...f, n: f.n + 1 } : { n: 1, first: now, win }); } const left = LOCK_N - fails.get(key).n; return send(401, { error: 'The user name or the password is not right.' + (left > 0 ? ' ' + left + (left === 1 ? ' try left.' : ' tries left.') : '') }); }
         fails.delete(key);
         for (const [k, v] of sessions) if (v.exp < now) sessions.delete(k);
         const t = crypto.randomBytes(24).toString('base64url'); sessions.set(t, { slug, user, exp: now + SESSION_MS });

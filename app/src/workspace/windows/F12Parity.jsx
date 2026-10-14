@@ -1,16 +1,14 @@
 // I-09 XER field parity table for the F12 export report: each Solvarium field with its P6 table.column and what the writer does with it, measured by
 // logic/xerParity.js (a test project is written and read back), not listed by hand. Shown under the XER fidelity report.
 import React from 'react';
-import { xerParity } from '../logic/xerParity.js';
 import { Chip, Sec } from './c07kit.jsx';
 
 const KIND = { written: 'good', approximated: 'warn', dropped: 'bad' }, MARK = { written: '✓', approximated: '!', dropped: '✕' };
 const NOTE = new Set(['rate', 'notes', 'steps', 'actcost', 'sched']);   // explain a result that is not 'written'
 const ALWAYS = new Set(['udf', 'codes']);
 
-export default function F12Parity({ api }) {
+export default function F12Parity({ api, r }) {   // r = xerParity(...) result, measured once by F12Window (its chip counts the dropped fields too)
   const t = api.t;
-  const r = React.useMemo(() => xerParity({ E: api.engine(), startISO: (api.app.state && api.app.state.startDate) || undefined }), [api]);
   const c = r.counts;
   return (
     <Sec title={<>{t('ws.imx.xp_title')} <Chip kind="info">{t('ws.imx.xp_new')}</Chip></>} kind={c.dropped ? 'warn' : 'good'} testid="f12-parity"

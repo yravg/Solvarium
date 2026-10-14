@@ -66,7 +66,7 @@ export default function F66Window({ api, props }) {
   const t = api.t, app = api.app;
   useAppRev(api);
   const project = app.project, s = setupOf(project);
-  const [tab, setTab] = React.useState(props && props.tab && ['setup', 'results', 'tornado', 'gantt', 'risks', 'data'].includes(props.tab) ? props.tab : 'setup'), [view, setView] = React.useState(null), [busy, setBusy] = React.useState(null), [err, setErr] = React.useState('');
+  const [tab, setTab] = React.useState(props && props.tab && ['setup', 'results', 'distribution', 'tornado', 'gantt', 'risks', 'data'].includes(props.tab) ? props.tab : 'setup'), [view, setView] = React.useState(null), [busy, setBusy] = React.useState(null), [err, setErr] = React.useState('');
   const [menu, setMenu] = React.useState(!!(props && props.menu)), [pv, setPv] = React.useState(50), [report, setReport] = React.useState(''), [confirmDel, setConfirmDel] = React.useState(!!(props && props.menu === 'delete'));
   const [subj, setSubj] = React.useState(''), [metric, setMetric] = React.useState('finish');
   const [det, setDet] = React.useState(null), [torn, setTorn] = React.useState('ssi'), [area, setArea] = React.useState('');
@@ -136,7 +136,7 @@ export default function F66Window({ api, props }) {
   const mets = view ? metricsOf(view.res, k) : [], sum = view ? summary(view.res, k) : null, rd = view ? readout(view.res, { k, metric }) : null;
   const pickSubject = (id) => { setSubj(id); if (subs.find(x => x.id === id).k < 0) run({ subject: id }); };
   const cur = project.currency || '';
-  const tabs = [{ v: 'setup', label: t('ws.mc.tab_setup') }, { v: 'results', label: t('ws.mc.tab_results') }, { v: 'tornado', label: t('ws.mc.tab_tornado') }, { v: 'gantt', label: t('ws.mc.tab_gantt') }, { v: 'risks', label: t('ws.mc.tab_risks') }, { v: 'data', label: t('ws.mc.tab_data') }, { v: 'views', label: t('ws.mc.tab_views') }];
+  const tabs = [{ v: 'setup', label: t('ws.mc.tab_setup') }, { v: 'results', label: t('ws.mc.tab_results') }, { v: 'distribution', label: t('ws.imx.dd_tab') }, { v: 'tornado', label: t('ws.mc.tab_tornado') }, { v: 'gantt', label: t('ws.mc.tab_gantt') }, { v: 'risks', label: t('ws.mc.tab_risks') }, { v: 'data', label: t('ws.mc.tab_data') }, { v: 'views', label: t('ws.mc.tab_views') }];
   const NoRun = () => <div className="c4-note" data-testid="f66-norun">{t('ws.mc.norun')}</div>;
   const names = new Map(project.activities.map(a => [a.id, a.name]));
 
@@ -243,7 +243,6 @@ export default function F66Window({ api, props }) {
             {(() => { const rs = runStats(view.res); return <div className="c4-stamp" data-testid="f66-runstats">{t('ws.k3.stats', { n: rs.iterations.toLocaleString('en-US'), of: rs.of.toLocaleString('en-US'), how: t(rs.converged ? 'ws.k3.how_conv' : 'ws.k3.how_cap'), s: rs.ms == null ? '—' : (rs.ms / 1000).toFixed(1), d: f1(rs.precisionWd) })}</div>; })()}
             {rd.unit === 'wd' ? <div style={{ marginTop: 8 }}><Hist bins={histogramWd(view.res, 24, k)} p={sum.p} /></div> : null}
           </Sec>
-          <F66Dist api={api} res={view.res} initial={props} />
           <div className="c4-grid">
             <Sec title={t('ws.mc.r_crit')} testid="f66-crit">
               {Object.keys(view.res.crit).sort((a, b) => view.res.crit[b] - view.res.crit[a]).slice(0, 8).map(id => <div key={id} className="c4-row" data-testid={'f66-crit-' + id}><b>{id}</b><span className="c4-muted">{names.get(id)}</span><span className="c4-grow" /><span className="c4-mono">{critText(view.res, id)}</span></div>)}
@@ -252,6 +251,8 @@ export default function F66Window({ api, props }) {
           </div>
           <F66Qsra t={t} view={view} k={k} />
         </>)) : null}
+
+        {tab === 'distribution' ? (!view ? <NoRun /> : <F66Dist api={api} res={view.res} initial={props} day0={Math.round((app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15)) / 86400000)} onRerun={runClick} busy={busy != null} />) : null}
 
         {tab === 'tornado' ? (!view ? <NoRun /> : (
           <Sec title={t('ws.mc.tab_tornado')} testid="f66-tornado">

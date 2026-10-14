@@ -12,7 +12,7 @@ export const mspOpts = (s) => ({ keepNames: s.keepNames, uid: { on: s.uid !== 'o
 const WHY = { name: 'mm_why_name', id: 'mm_why_id', 'dup-file': 'mm_why_dup_file', 'dup-open': 'mm_why_dup_open' };
 const KEY_LABEL = { id: 'mm_k_id', uid: 'mm_k_uid_short', name: 'mm_k_name' };
 
-export default function F16Msp({ api, A, st, setSt }) {
+export default function F16Msp({ api, A, st, setSt, onImport, onCancel, importOff }) {
   const t = (k, v) => api.t('ws.imx.' + k, v), cur = api.project(), [more, setMore] = React.useState(false);
   const fileUids = (A.userData && A.userData.uids) || {}, haveOpen = Object.keys(M.openUids(cur)).length > 0;
   const set = (patch) => setSt(s => ({ ...s, ...patch }));
@@ -24,10 +24,12 @@ export default function F16Msp({ api, A, st, setSt }) {
   const radio = (k, sub, off, why) => (
     <label className={'c7-check' + (off ? ' off' : '')} title={off ? why : undefined}>
       <input type="radio" name="f16-mm-key" checked={st.key === k} disabled={off} onChange={() => set({ key: k })} data-testid={'mm-key-' + k} />
-      <span>{t('mm_k_' + k)}<small>{off ? why : sub}</small></span>
+      <span>{t('mm_k_' + k)}{k === 'uid' ? <> <Chip kind="info" testid="mm-new-tag">{t('mm_new_tag')}</Chip></> : null}<small>{off ? why : sub}</small></span>
     </label>);
+  const nRes = ((A.project.resources) || []).length, nAct = A.counts.activities;
   return (
     <div data-testid="f16-msp-card">
+      <div className="imx-mm-head"><span className="imx-ell">{t('mm_head', { file: A.name, n: nAct, r: nRes, p: cur.name || '' })}</span><Chip kind="info" testid="mm-chip">{'i ' + t('mm_chip')}</Chip></div>
       <Sec title={'1 · ' + t('mm_h1')} testid="mm-s1">
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="sr" style={{ position: 'absolute', left: -9999 }}>{t('mm_legend')}</legend>
@@ -60,25 +62,23 @@ export default function F16Msp({ api, A, st, setSt }) {
               {Array.from({ length: Math.max(0, depth - 1) }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
             </select></label>
         </div>
-        <div className="c7-scroll"><table className="c7-tbl" data-testid="mm-preview">
-          <caption className="c7-note" style={{ textAlign: 'left' }}>{t('mm_cap', { a: shown.length, b: plan.rows.length })}</caption>
+        <div className="imx-box c7-scroll"><div className="c4-muted imx-box-h">{t('mm_cap', { a: shown.length, b: plan.rows.length })}</div><table className="c7-tbl" data-testid="mm-preview">
           <thead><tr><th>{t('mm_c_uid')}</th><th>{t('mm_c_wbs')}</th><th>{t('mm_c_task')}</th><th>{t('mm_c_match')}</th><th>{t('mm_c_id')}</th><th>{t('mm_c_code')}</th></tr></thead>
           <tbody>{shown.map(r => (
             <tr key={r.act} data-testid={'mm-row-' + r.act}>
               <td className="c7-mono">{r.uid}</td><td className="c7-mono">{(byAct.get(r.act) || {}).wbs || ''}</td><td>{r.name}</td>
-              <td>{r.state === 'matched' ? <Chip kind={r.reason ? 'warn' : 'good'}>{t(KEY_LABEL[st.key])}{r.reason === 'name' ? ', ' + t('mm_renamed') : ''}</Chip>
-                : <Chip kind={r.reason ? 'warn' : 'info'}>{t('mm_new_row')}{r.reason ? ': ' + t(WHY[r.reason]) : ''}</Chip>}</td>
+              <td>{r.state === 'matched' ? <Chip kind={r.reason ? 'warn' : 'good'}>{(r.reason ? '! ' : '✓ ') + t(KEY_LABEL[st.key]) + (st.key === 'uid' ? ' ' + r.uid : '') + (r.reason === 'name' ? ', ' + t('mm_renamed') : '')}</Chip>
+                : <Chip kind={r.reason ? 'warn' : 'info'}>{(r.reason ? '! ' : 'i ') + t('mm_new_row') + (r.reason ? ': ' + t(WHY[r.reason]) : '')}</Chip>}</td>
               <td className="c7-mono">{renumber || r.state !== 'matched' ? r.target : r.act}{r.state !== 'matched' && renumber ? ' ' + t('mm_assigned') : ''}</td>
               <td className="c7-mono">{st.wbsOn ? M.wbsCode(byAct.get(r.act) || {}, st.levels, st.sep) : '-'}</td>
             </tr>))}</tbody>
         </table></div>
-        {plan.rows.length > 4 ? <div className="c7-row"><Btn onClick={() => setMore(m => !m)} data-testid="mm-more" {...tipProps('ws.imx.tip_mm_more')}>{more ? t('mm_fewer') : t('mm_preview')}</Btn></div> : null}
       </Sec>
       <Sec title={'3 · ' + t('mm_h3')} kind={plan.counts.conflicts ? 'warn' : ''} testid="mm-s3">
-        <div className="c7-kpis">
+        <div className="c7-kpis imx-mm-tiles">
           <Kpi label={t('mm_matched', { key: t(KEY_LABEL[st.key]) })} value={plan.counts.matched} testid="mm-n-matched" />
           <Kpi label={t('mm_new')} value={plan.counts.new} testid="mm-n-new" />
-          <Kpi label={t('mm_absent')} value={plan.counts.absent} testid="mm-n-absent" />
+          <Kpi label={t('mm_absent')} value={plan.counts.absent} sub={t('mm_absent_sub')} testid="mm-n-absent" />
           <Kpi label={t('mm_conflicts')} value={plan.counts.conflicts} testid="mm-n-conflicts" />
         </div>
         <div className="c7-note" data-testid="mm-absent-note">{renumber ? t('mm_absent_kept') : t('mm_absent_replaced')}</div>
@@ -87,5 +87,12 @@ export default function F16Msp({ api, A, st, setSt }) {
             <Check checked={st.keepNames} onChange={v => set({ keepNames: v })} label={t('mm_keep_names')} testid="mm-keep-names" /></div>) : null}
         {plan.rows.some(r => r.reason && r.reason !== 'name') ? <div className="c7-note" data-testid="mm-other-conflicts">{t('mm_other', { n: plan.rows.filter(r => r.reason && r.reason !== 'name').length })}</div> : null}
       </Sec>
+      <div className="imx-foot3" data-testid="mm-foot">
+        <div className="imx-acts">
+          <Btn kind="primary" onClick={onImport} disabled={importOff} title={importOff ? t('mm_import_off') : undefined} testid="mm-import">{t('mm_import', { n: nAct })}</Btn>
+          <Btn onClick={() => setMore(m => !m)} disabled={plan.rows.length <= 4} data-testid="mm-more" {...tipProps('ws.imx.tip_mm_more')}>{more ? t('mm_fewer') : t('mm_preview')}</Btn>
+          <Btn onClick={onCancel} testid="mm-cancel">{t('cancel')}</Btn>
+        </div>
+      </div>
     </div>);
 }
