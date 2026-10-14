@@ -238,8 +238,8 @@ function builtins() {
     mk({ id: 'shortcut-overlay', group: 'help', keys: ['?'], run: () => getQuick().toggle('overlay'), plainOnly: true }),
     mk({ id: 'focus-mode', group: 'window', keys: ['Ctrl+Alt+F'], run: () => getQuick().focus() }), // F11 is Spider's Main window
     mk({ id: 'fold-ribbon', group: 'window', keys: ['Ctrl+F1'], run: () => setRibbon({ collapsed: !readRibbon().collapsed }) }), // the Fold button's key (tab row)
-    mk({ id: 'back', group: 'window', keys: ['Alt+Left'], owner: 'quick-history', run: null }),
-    mk({ id: 'forward', group: 'window', keys: ['Alt+Right'], owner: 'quick-history', run: null }),
+    mk({ id: 'back', group: 'window', keys: ['Alt+Left'], run: () => { const h = getQuick().hooks.navStep; if (h) h(-1); } }), // Alt+Left is read by the dispatcher itself (a window in focus keeps it for snapping); a remapped key comes here
+    mk({ id: 'forward', group: 'window', keys: ['Alt+Right'], run: () => { const h = getQuick().hooks.navStep; if (h) h(1); } }),
     mk({ id: 'help', group: 'help', keys: ['F1'], run: () => { const h = getQuick().hooks.helpAt; if (h) h(); else openHelp('help'); } }),
     mk({ id: 'whats-new', group: 'help', run: () => openHelp('notes') }),
     mk({ id: 'updates-tour', group: 'help', run: (app) => app.wsOpen('F102'), keywords: ['updates', 'tour', 'walk through', 'coming soon', 'release'] }),

@@ -11,6 +11,7 @@ import { sumDuration } from '../logic/selectionOps.js';
 import { RIGHT_ACTIONS, crumbLabel, scheduleSwitcher } from '../logic/headerNav.js';
 import { G } from '../shell/glyphs.jsx';
 import SaveBar from './SaveBar.jsx';
+import { navStep, navGo } from '../logic/viewNav.js';
 
 const MAX_ITEMS = 14;
 
@@ -55,13 +56,12 @@ export default function QuickStrip({ app, history, rev }) {
     clone: () => { if (a && app.projSaveVersion) app.projSaveVersion(a.cutoff.id); },
     ai: () => app.agentDock(),
   };
-  const go = (e) => { if (e) { app.setState({ ...(e.tab ? { tab: e.tab } : null), ...(e.kind === 'act' ? { selection: e.id } : null) }); if (e.kind === 'act') setTimeout(() => O.revealActivity(app, e.id, { tab: e.tab }), 0); } };
-  const navList = (e) => menuAt(e, tr('ws.q.hist_title'), history.list().slice().reverse().map(h => item('h' + h.i, h.label, h.now ? tr('ws.q.hist_now') : '', () => go(history.go(h.i)), h.now)));
+  const navList = (e) => menuAt(e, tr('ws.q.hist_title'), history.list().slice().reverse().map(h => item('h' + h.i, h.label, h.now ? tr('ws.q.hist_now') : '', () => navGo(app, history, h.i), h.now)));
 
   return (
     <div className="wq-strip" data-testid="wq-strip" role="navigation" aria-label={tr('ws.q.strip_aria')}>
-      <button type="button" className="nav" data-testid="wq-back" disabled={!history.canBack()} title={tr('ws.q.back') + ' (Alt+Left) · ' + tr('ws.q.hist_tip')} aria-label={tr('ws.q.back')} onClick={() => go(history.back())} onContextMenu={e => { e.preventDefault(); navList(e); }}><G n="chevl" s={14} /></button>
-      <button type="button" className="nav" data-testid="wq-forward" disabled={!history.canForward()} title={tr('ws.q.forward') + ' (Alt+Right) · ' + tr('ws.q.hist_tip')} aria-label={tr('ws.q.forward')} onClick={() => go(history.forward())} onContextMenu={e => { e.preventDefault(); navList(e); }}><G n="chevr" s={14} /></button>
+      <button type="button" className="nav" data-testid="wq-back" disabled={!history.canBack()} title={tr('ws.q.back') + ' (Alt+Left) · ' + tr('ws.q.hist_tip')} aria-label={tr('ws.q.back')} onClick={() => navStep(app, history, -1)} onContextMenu={e => { e.preventDefault(); navList(e); }}><G n="chevl" s={14} /></button>
+      <button type="button" className="nav" data-testid="wq-forward" disabled={!history.canForward()} title={tr('ws.q.forward') + ' (Alt+Right) · ' + tr('ws.q.hist_tip')} aria-label={tr('ws.q.forward')} onClick={() => navStep(app, history, 1)} onContextMenu={e => { e.preventDefault(); navList(e); }}><G n="chevr" s={14} /></button>
       <nav className="crumbs" aria-label={tr('ws.q.bc_aria')} data-testid="wq-breadcrumb">
         {p ? seg('project', c ? c.code : (p.name || tr('ws.q.bc_project')), projectMenu, true, 'proj') : null}
         {a ? <>{seg('version', a.cutoff.label || a.cutoff.name || crumbLabel(a.cutoff), scheduleMenu, false, 'ver', crumbLabel(a.cutoff))}</> : p ? seg('draft', tr('ws.q.bc_unsaved'), projectMenu, false, 'ver', tr('ws.q.bc_unsaved_tip')) : null}

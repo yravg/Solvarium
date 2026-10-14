@@ -26,6 +26,7 @@ export const FAST = [
   'test:demo-project',
   'test:gantt-asgtree',
   'test:whatsnew',
+  'test:back',
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
@@ -68,4 +69,5 @@ export const NOT_IN_CI = {
   'test:demo-ui': UI + '; clean profile: landing / Projects demo shelf / tutorial / Benchmark lead to 1km road #5 (9 MB file, timed)',
   'test:resmat-gantt-ui': UI + '; expandable Resource / Material Gantt on the built-in Spider demo 1km road #5 (catalog SP-ROAD-5)',
   'test:whatsnew-ui': UI + '; what is new tour: start on the 1km road #5 demo, walk five updates, Esc closes, the unseen counter drops',
+  'test:back-ui': UI + '; W7 Back / Forward on Spider Demo 1km road #5 (Projects demos shelf)',
 };
