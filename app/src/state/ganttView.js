@@ -15,7 +15,7 @@ import { resolvePpd, resolveRange, buildTiers, nonWorkBands, shadingCalendar, da
 import { freeFloats, floatOf, floatSpan, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, fragnetTieIns, TIE_LINK, splitGaps, resourceDependencies, cpmSourceLabel, minuteFloatText } from '../analysis/gantt/layers.js';
 import { getPanels } from '../workspace/logic/panels.js';
 import { pauseGapsDays, pieceGapsDays, stageRows } from '../workspace/logic/interruptions.js';
-import { interruptGeometry, interruptItems, interruptionsAvailable, stageCheck } from '../analysis/gantt/interrupt.js';
+import { interruptGeometry, interruptItems, interruptionsAvailable, stageCheck, INTR_BUSY_ACTS } from '../analysis/gantt/interrupt.js';
 import { cancelledBar, branchCaption } from '../workspace/logic/ganttBranch.js';
 import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
 import { filterActivities, groupKeyOf, levelOf, groupVisibility, pathChain, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
@@ -47,6 +47,12 @@ const T = (k, v) => tr('gs.' + k, v);
 const DAYMS = 86400000;
 
 export const ganttViewActions = {
+  /** G-02: the Interruptions chips. A large project is slow to draw in Pieces / Detailed: show "Reading stages and pieces..." for a frame first (the mock's Loading state). */
+  gtIntrPick(k, nActs) {
+    if (k === 'bar' || nActs < INTR_BUSY_ACTS) return this.gtSet('interruptions', k);
+    this.setState({ gtIntrBusy: true });
+    setTimeout(() => { this.gtSet('interruptions', k); this.setState({ gtIntrBusy: false }); }, 50);
+  },
   /** IMP-007: one value per key, rebuilt only when a dependency is another object (a project edit replaces the project and the CPM result) */
   memo(key, deps, fn) {
     const m = this._memo || (this._memo = {}), c = m[key];
@@ -631,6 +637,7 @@ export const ganttViewActions = {
         ...(gs.interruptions !== 'bar' && interruptionsAvailable(p).ok ? [ // G-02: the pieces of an interrupted activity (the mock's legend row)
           ...(gs.interruptions === 'detailed' ? [{ key: 'is', label: tr('ws.gt.lg_stage'), swatch: 'width:12px; height:8px; border-radius:2px; background:#2F5347; display:inline-block;' },
             { key: 'il', label: tr('ws.gt.lg_lag'), swatch: 'width:12px; height:8px; border:1px dashed #2F5347; background:repeating-linear-gradient(45deg, #2F5347 0 1px, transparent 1px 3px); display:inline-block;' }] : []),
+          ...(dd.kind === 'airl' ? [{ key: 'ipc', label: tr('ws.gt.lg_piece'), swatch: 'width:12px; height:8px; border-radius:2px; background:#D9482B; display:inline-block;' }] : []),
           { key: 'ip', label: tr('ws.gt.lg_pause'), swatch: 'width:12px; height:0; border-top:2px dotted #16261F; display:inline-block;' }] : []),
         ...(gs.dataDateLine ? [{ key: 'dl', label: tr('ws.f07.lg_datadate'), swatch: 'width:0; height:10px; border-left:2px solid #D9482B; display:inline-block;' }] : []),
         ...(showBase && gs.showCompared && gs.compareKey === 'baseline' ? [{ key: 'g', label: tr('ws.rvux.cpm_dates'), swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
@@ -708,9 +715,9 @@ export const ganttViewActions = {
         gtP6Cols: p6W ? [{ key: 'p6s', w: p6W.s }, { key: 'p6f', w: p6W.f }, { key: 'p6d', w: p6W.d }] : null,
         gtP6Toggle: view === 'act' && this.p6DatesHas && this.p6DatesHas() ? { on: !!p6v, onClick: () => this.p6DatesToggle(), label: tr('ws.p6d.toggle'), title: tr('ws.p6d.toggle_t') } : null,
         gtIntr: view === 'act' ? (() => { const av = interruptionsAvailable(p), selA = st.selection && p.activities.find(x => x.id === st.selection), chk = selA && stageCheck(selA), g = chk && interruptGeometry(p, selA, dd, this.E, ppd), rows = chk && chk.ok ? stageRows(p, selA) : [];
-          return { mode: gs.interruptions, off: !av.ok, reason: av.ok ? '' : tr('ws.gt.intr_' + av.reason), label: tr('ws.gt.intr_label'),
-            chips: ['bar', 'pieces', 'detailed'].map(k => ({ key: k, label: tr('ws.gt.intr_' + k), on: gs.interruptions === k, onClick: () => this.gtSet('interruptions', k) })),
-            table: gs.interruptions === 'detailed' && chk ? { id: selA.id, title: tr('ws.gt.intr_tbl_title', { id: selA.id, name: selA.name }), note: tr('ws.gt.intr_tbl_note', { d: selA.dur }), bad: chk.ok ? '' : tr('ws.gt.intr_bad_title', { id: selA.id, n: chk.n, sum: chk.sum }),
+          return { mode: gs.interruptions, off: !av.ok, reason: av.ok ? '' : tr('ws.gt.intr_' + av.reason) + (av.reason === 'none' ? ' ' + tr('ws.gt.intr_none_name', { name: p.name || '' }) : ''), why: av.reason, f69: tr('ws.gt.intr_f69'), loading: tr('ws.gt.intr_loading'), busy: !!st.gtIntrBusy, label: tr('ws.gt.intr_label'),
+            chips: ['bar', 'pieces', 'detailed'].map(k => ({ key: k, label: tr('ws.gt.intr_' + k), on: gs.interruptions === k, onClick: () => this.gtIntrPick(k, p.activities.length) })),
+            table: chk && (gs.interruptions === 'detailed' || (gs.interruptions === 'pieces' && !chk.ok)) ? { id: selA.id, title: tr('ws.gt.intr_tbl_title', { id: selA.id, name: selA.name }), note: tr('ws.gt.intr_tbl_note', { d: selA.dur }), bad: chk.ok ? '' : tr('ws.gt.intr_bad_banner', { id: selA.id, n: chk.n, sum: chk.sum }),
               head: ['stage', 'vol', 'work', 'lag', 'start', 'end'].map(k => tr('ws.gt.intr_col_' + k)), total: tr('ws.gt.intr_total'),
               rows: rows.map((r, i) => { const q = g && g.stages[i]; return { key: r.stage, cells: [r.stage, +r.pct.toFixed(2), r.workD.toFixed(2), r.lag.toFixed(1) + ' d', q ? this.fmtDate(q.s) : '', q ? this.fmtDate(Math.max(q.s, q.f - 1)) : ''] }; }),
               sum: rows.length ? [100, rows.reduce((t, r) => t + r.workD, 0).toFixed(2), rows.reduce((t, r) => t + r.lag, 0).toFixed(1) + ' d'] : null } : null }; })() : null,

@@ -37,7 +37,7 @@ export function setStages(project, id, stages) {
     if (stages.some(x => !(n(x.pct) > 0) || n(x.lag) < 0)) return { error: 'a stage has a volume > 0 and a lag >= 0' };
   }
   const work = intrOf(a0).stages && intrOf(a0).workDur != null ? intrOf(a0).workDur : a0.dur;
-  const lags = stages && stages.length ? stages.slice(0, -1).reduce((s, x) => s + n(x.lag), 0) : 0;
+  const lags = stages && stages.length ? stages.slice(0, -1).reduce((s, x) => s + Math.round(n(x.lag)), 0) : 0; // the day grid counts whole working days: a 1.5 d lag is 2 here (the table and the Spider source keep 1.5)
   const p = mapAct(project, id, a => {
     const intr = { ...intrOf(a) };
     if (stages && stages.length) { intr.stages = stages.map(x => ({ pct: n(x.pct), lag: n(x.lag) })); intr.workDur = work; }
@@ -68,10 +68,11 @@ function mirror(before, p, id) {
   if (it.stages && it.stages.length) {
     it.stages.forEach((s, k) => src.workInterruptions.push({ OperCode: id, Stage: String(k + 1), Volume: r6(s.pct), VolUnit: '%', Lag: r6(s.lag), LagUnit: 'Day' }));
   }
-  if (!was || was.dur !== a.dur) {
+  if (!was || was.dur !== a.dur || (it.stages && it.stages.length)) {
     // work + lags in hours of the activity's calendar: the CPM of the minute engine schedules the same span as the day grid
     const hpd = hpdOf(src, a.cal || row.Calen);
-    if (a.dur > 0) { row.DurPlan = r6(a.dur * hpd); row.DurPlanD = String(a.dur); }
+    const exact = it.stages && it.stages.length ? (it.workDur != null ? it.workDur : a.dur) + it.stages.slice(0, -1).reduce((t, x) => t + n(x.lag), 0) : a.dur; // the Spider minute CPM gets the exact lags
+    if (a.dur > 0) { row.DurPlan = r6(exact * hpd); row.DurPlanD = String(a.dur); }
   }
   return { ...p, spiderSource: src };
 }
@@ -89,7 +90,7 @@ export function stagePiecesDays(project, a, startDay, E) {
     used += d;
     const f = E.addWork(cal, t, d);
     out.push({ s: E.snapStart(cal, t, d), f });
-    t = E.advanceWork(cal, f, n(s.lag));
+    t = E.advanceWork(cal, f, Math.round(n(s.lag))); // whole days: advanceWork indexes the working-day list (a fraction gave NaN dates and hung the page)
   });
   return out;
 }
