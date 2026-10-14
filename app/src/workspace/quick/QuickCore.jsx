@@ -3,7 +3,7 @@
 // find bar Ctrl+F / F7, context menu), the mini toolbar over a selection, multi-select (Ctrl / Shift + click on Gantt rows), the
 // breadcrumb strip with back / forward, focus mode and the first-run hint. It renders nothing it does not need: the strip is one row.
 // Keys the window host owns (F2, F6, Alt+arrows in a window, Ctrl+Alt+n, Alt+Shift+Enter, Ctrl+Alt+U, F11) are left to it.
-import { matchPanelKey } from '../shell/keys.js';
+import { matchPanelKey, matchNavInput } from '../shell/keys.js';
 import { matchShellKey } from '../logic/shell.js';
 import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import './quick.css';
@@ -15,6 +15,8 @@ import { getQuick } from '../logic/quick.js';
 import { buildCommands, stateOf } from '../logic/commands.js';
 import * as K from '../logic/keys.js';
 import { navHistory, Z } from './QuickAccess.jsx';
+import { takeSnap, sameSnap, changeKinds } from '../logic/viewSnap.js';
+import { navStep, readScroll, openVer } from '../logic/viewNav.js';
 import { rowMenuGroups } from '../logic/contextMenu.js';
 import { findMatches } from '../logic/selectionOps.js';
 import * as O from '../logic/appOps.js';
@@ -100,7 +102,7 @@ export default function QuickAccess({ app, v }) {
       if (typing && !K.worksWhileTyping(combo) && combo !== 'Ctrl+G') return;
       if ((combo === 'Alt+Left' || combo === 'Alt+Right')) {
         if (e.target && e.target.closest && e.target.closest('[data-ws-gid]')) return; // snapping a window
-        stop(); navStep(a, combo === 'Alt+Left' ? -1 : 1); return;
+        stop(); navStep(a, history, combo === 'Alt+Left' ? -1 : 1); return;
       }
       const list = build(), hit = (K.bindingIndex(list, keymap).get(combo) || [])[0];
       if (!hit || hit.owner || (hit.onlyTab && a.state.tab !== hit.onlyTab) || (!hit.run && (matchShellKey(e) || (e.target && e.target.closest && e.target.closest('[data-ws-gid], [data-ws-harness]'))))) return; // a not-available command (Spider's Shift+Alt+1 level, Ctrl+W autofit) never takes a key the window host runs (Alt+Shift+1 opens a header group) or a focused window handles (F09 Ctrl+W)
@@ -171,31 +173,46 @@ export default function QuickAccess({ app, v }) {
     return () => { document.removeEventListener('click', onClick, true); document.removeEventListener('contextmenu', onMenu, true); document.removeEventListener('contextmenu', anyMenu); };
   }, []);
 
-  // ---- navigation history (what was opened) ----
-  const last = useRef({ tab: null, id: null, ver: null });
-  useEffect(() => {
-    if (!ready) return;
-    const st = app.state, ids = O.selIds(app), c = app._custom && app._custom.proj && st.datasetKey === 'custom' ? app._custom.proj : null;
+  // ---- navigation history: the whole viewing condition (viewSnap.js), one step per settled change ----
+  const last = useRef({ tab: null, id: null, ver: null }), memo = useRef(null), record = useRef(null);
+  quick.hooks.navStep = (dir) => navStep(appRef.current, history, dir); // the Back / Forward commands of the registry (commands.js)
+  record.current = () => {
+    const a = appRef.current;
+    if (!a.state.ready) return;
+    const st = a.state, ids = O.selIds(a), c = a._custom && a._custom.proj && st.datasetKey === 'custom' ? a._custom.proj : null;
+    const act = ids.length === 1 && (st.tab === 'gantt' || st.tab === 'data') && a.project ? a.project.activities.find(x => x.id === ids[0]) : null;
+    const ver = c ? c.cutoffId : null, lc = last.current;
+    if (a.histPrefs) history.setMax(a.histPrefs().backSteps);
+    const scroll = st.tab === 'gantt' ? readScroll() : null, m = memo.current;
+    const snap = m && m.g === st.gantt && m.ws === st.ws && m.tab === st.tab && m.sel === st.selection && m.ver === ver ? { ...m.snap, scroll: scroll ? { x: Math.round(scroll.x), y: Math.round(scroll.y) } : null } : takeSnap(st, { scroll, ver: openVer(a) });
+    memo.current = { g: st.gantt, ws: st.ws, tab: st.tab, sel: st.selection, ver, snap };
     const tabLabel = (views().find(t => t.key === st.tab) || { label: st.tab }).label;
-    const act = ids.length === 1 && (st.tab === 'gantt' || st.tab === 'data') && app.project ? app.project.activities.find(x => x.id === ids[0]) : null;
-    const ver = c ? c.cutoffId : null;
-    if (ver !== last.current.ver && last.current.ver !== null && ver) history.push({ kind: 'ver', tab: st.tab, ver, id: c.id, label: tr('ws.q.hist_version', { v: c.label || '' }) });
-    else if (act) { if (act.id !== last.current.id || st.tab !== last.current.tab) history.push({ kind: 'act', tab: st.tab, id: act.id, label: act.id + ' ' + act.name }); }
-    else if (st.tab !== last.current.tab || last.current.id) history.push({ kind: 'tab', tab: st.tab, label: tabLabel });
+    const cur = history.peek(0);
+    let e = null;
+    if (ver !== lc.ver && lc.ver !== null && ver) e = { kind: 'ver', tab: st.tab, ver, id: c.id, label: tr('ws.q.hist_version', { v: c.label || '' }) };
+    else if (act) { if (act.id !== lc.id || st.tab !== lc.tab) e = { kind: 'act', tab: st.tab, id: act.id, label: act.id + ' ' + act.name }; }
+    else if (st.tab !== lc.tab || lc.id) e = { kind: 'tab', tab: st.tab, label: tabLabel };
+    if (!e && (!cur || !cur.snap || !sameSnap(cur.snap, snap))) { const k = cur && cur.snap ? changeKinds(cur.snap, snap)[0] : 'tab'; e = { kind: 'view', tab: st.tab, ...(act ? { id: act.id } : null), label: tr('ws.bk.k_' + k, { tab: tabLabel }) }; }
     last.current = { tab: st.tab, id: act ? act.id : null, ver };
-  });
-
-  function navStep(a, dir) {
-    const e = dir < 0 ? history.back() : history.forward();
-    if (!e) return;
-    if (e.kind === 'ver') {
-      const row = (a.state.projRows || []).find(r => r.id === e.id);
-      if (row) a.projGo(row, e.ver);
-      return;
-    }
-    a.setState({ tab: e.tab, selection: e.kind === 'act' ? e.id : null, menu: null });
-    if (e.kind === 'act') O.revealActivity(a, e.id, { tab: e.tab });
-  }
+    if (e) history.push({ ...e, snap });
+  };
+  useEffect(() => { if (ready && record.current) record.current(); });
+  useEffect(() => { // the Gantt scroll is no React state: one step when a scroll gesture ends (120 ms still). Mouse buttons 4 / 5 go back / forward (Alt+Left / Right are in the key dispatcher)
+    let t = 0;
+    const onScroll = (e) => { if (e.target && e.target.matches && e.target.matches('[data-testid="gantt-scroll"]')) { clearTimeout(t); t = setTimeout(() => record.current && record.current(), 120); } };
+    const onMouse = (e) => {
+      const m = matchNavInput(e);
+      if (!m) return;
+      e.preventDefault(); // the browser's own Back would leave the app
+      const a = appRef.current, s = getQuick().get();
+      if (e.type !== 'mouseup' || !a.state.ready || s.open || s.menu || K.isTypingTarget(document.activeElement)) return;
+      navStep(a, history, m.do === 'back' ? -1 : 1);
+    };
+    document.addEventListener('scroll', onScroll, true);
+    const types = ['mousedown', 'mouseup', 'auxclick'];
+    types.forEach(ty => window.addEventListener(ty, onMouse, true));
+    return () => { clearTimeout(t); document.removeEventListener('scroll', onScroll, true); types.forEach(ty => window.removeEventListener(ty, onMouse, true)); };
+  }, []);
 
   // ---- paint multi-selection and find matches; focus mode class ----
   const ids = O.selIds(app);

@@ -38,6 +38,17 @@ export function matchPanelKey(e, ctx = {}) {
   return null;
 }
 
+// Back / Forward through the view history (owner ask 5): Alt+Left / Alt+Right, and the mouse's fourth and fifth buttons (e.button 3 / 4). The history itself
+// is quick/QuickCore.jsx + logic/viewNav.js; this is the one place that says which input means it. A text field keeps Alt+Arrow (QuickCore checks the target).
+export function matchNavInput(e) {
+  if (e.type === 'keydown' || e.type === 'keyup') {
+    if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return null;
+    return e.key === 'ArrowLeft' ? { do: 'back' } : e.key === 'ArrowRight' ? { do: 'forward' } : null;
+  }
+  if (e.button === 3) return { do: 'back' };
+  return e.button === 4 ? { do: 'forward' } : null;
+}
+
 // Dock height from the keyboard: the patch of nextHeight on the open view (the dock reads its height per view first).
 export function bottomHeight(app, P, patch) {
   const el = document.querySelector('[data-testid="bp-panel"]'), host = el && el.parentElement, hostH = host ? host.clientHeight : 800;
