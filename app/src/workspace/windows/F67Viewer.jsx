@@ -4,6 +4,7 @@ import React from 'react';
 import { Btn, Chip, Sec, copyToClipboard } from './c08kit.jsx';
 import { call } from './F67Targets.jsx';
 import * as M from '../logic/measure.js';
+import { flagLock } from '../logic/editions.js';
 import { siteFrom, siteSlug, accessCode, returnFor } from '../logic/webSite.js';
 
 const userOf = (m) => (String(m.name || m.id).toLowerCase().replace(/[^a-z0-9._@-]+/g, '.').replace(/^\.+|\.+$/g, '') || m.id.toLowerCase()).padEnd(2, 'x').slice(0, 40);
@@ -54,6 +55,8 @@ export default function F67Viewer({ api, project, round, mgrs, startDate, plan, 
   const copyList = async () => { await copyToClipboard([url, ...mgrs.filter(m => (byMail ? u(m).mail : u(m).code)).map(m => (byMail ? u(m).mail : u(m).user + '  ' + u(m).code))].join('\n')); setOk(t('ws.imx.hv_copied')); };
   const state = (m) => { const p = published(m); if (!p) return t('ws.imx.hv_s_none'); if (p.submittedAt) return t('ws.imx.hv_s_sub', { n: p.count }); return p.drafted ? t('ws.imx.hv_s_draft') : t('ws.imx.hv_s_wait'); };
 
+  const lock = flagLock('web_api');   // I-06: the hosted viewer is a server feature of a paid edition; the rest of the Web tab (the offline form) stays
+  if (lock) return <Sec title={t('ws.imx.hv_title')} testid="f67-hv"><div className="c8-banner warn" data-testid="f67-hv-locked"><Chip kind="warn">{t('ws.imx.hv_locked_tag')}</Chip> <Chip kind="warn">{t('ws.imx.tg_assumed')}</Chip> <span>{t('ws.imx.hv_locked')}{lock.inc.length ? ' ' + t('ws.imx.hv_locked_in', { ed: lock.inc.map(e => t('ws.ed.tag_' + e)).join(', ') }) : ''}</span></div></Sec>;
   if (!data) return <Sec title={t('ws.imx.hv_title')} testid="f67-hv"><div className="c4-note">{t('ws.imx.tg_loading')}</div></Sec>;
   if (data.off) return <Sec title={t('ws.imx.hv_title')} testid="f67-hv"><div className="c8-banner warn" data-testid="f67-hv-noserver"><Chip kind="warn">{t('ws.imx.tg_disabled')}</Chip> <span>{t('ws.imx.hv_no_server')}</span></div></Sec>;
   return (
