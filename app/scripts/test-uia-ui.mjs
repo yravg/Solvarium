@@ -59,6 +59,11 @@ if (run('A01')) {
   await click(pg, 'f56-cdm-aa');
   ok(await pref(pg, 'F56', 'contrast') === 'aa' && (await css(pg)) === '', 'AA again: no css left, the stylesheet carries it');
 
+  ok(await pg.locator('[data-testid="f56-cd"] [data-testid="f56-aa"]').count() > 0 && /Raise text colours to AA \(4\.5:1\)/.test(await text(pg, 'f56-cd')), 'the switch row "Raise text colours to AA (4.5:1)" sits in the Contrast default section');
+  await click(pg, 'f56-aa');
+  ok(await pref(pg, 'F56', 'contrast') === 'original', 'the switch off = original palette');
+  await click(pg, 'f56-aa');
+  ok(await pref(pg, 'F56', 'contrast') === 'aa', 'the switch on = AA');
   ok(/^✓ AA contrast is on/.test(await text(pg, 'f56-cd-status')), 'applied: the status line is announced with a check mark');
   // custom colour under 3:1: the message and Use nearest passing
   await pg.evaluate(() => localStorage.setItem('airl.ws.F40.palette', JSON.stringify({ critical: '#F2C9BC' })));

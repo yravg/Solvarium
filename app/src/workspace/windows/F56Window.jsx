@@ -10,7 +10,7 @@ import { applyAppearance } from '../logic/appearance.js';
 import { reducedNow, keyCommand } from '../logic/motion.js';
 import { matchShellKey } from '../logic/shell.js';
 import * as TH from '../logic/themes.js';
-import { useAppRev, Chip, Btn, Sec, Check, Radio, usePref, tp } from './c12kit.jsx';
+import { useAppRev, Chip, Btn, Sec, Radio, usePref, tp } from './c12kit.jsx';
 import { ContrastDefault, ThemePicker } from './F56Themes.jsx';
 const sysMore = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-contrast: more)').matches); } catch { return false; } };
 
@@ -125,7 +125,7 @@ export default function F56Window({ api, close }) {
         <Btn data-testid="f56-reset" disabled={!changed.length} onClick={resetAll} {...tp(api, 'f56.reset')}>{t('ws.c12.f56_reset')}</Btn>
         {close ? <Btn data-testid="f56-close" onClick={close} {...tp(api, 'f56.close')}>{t('ws.c12.f56_close')}</Btn> : null}</div>
       <div className="c4-body">
-        <ContrastDefault t={t} mode={cmode} setMode={setMode} aaOn={aaOn} sums={sums} status={status} notice={notice} onNotice={onNotice} />
+        <ContrastDefault t={t} mode={cmode} setMode={setMode} aaOn={aaOn} sums={sums} status={status} notice={notice} onNotice={onNotice} tipAa={tp(api, 'f56.aa')} />
         {/* mock A-01: the audit table sits straight under the contrast default */}
         <Sec title={t('ws.c12.f56_con_title')} testid="f56-contrast" right={<><Chip kind={fails('light') ? 'warn' : 'good'} testid="f56-con-light">{t('ws.c12.f56_con_sum', { theme: t('ws.c12.f56_theme_light'), n: table.length - fails('light'), m: table.length })}</Chip><Chip kind={fails('dark') ? 'warn' : 'good'} testid="f56-con-dark">{t('ws.c12.f56_con_sum', { theme: t('ws.c12.f56_theme_dark'), n: table.length - fails('dark'), m: table.length })}</Chip></>}>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>
@@ -161,7 +161,7 @@ export default function F56Window({ api, close }) {
 
         <ThemePicker t={t} value={theme} onPick={pick(setTheme)} preview={(id) => prev(id, { label: t('ws.c12.f56_prev_aria', { theme: TH.byId(id).name }), testid: 'f56-ide-prev' })} />
 
-        <Sec title={t('ws.c12.f56_theme_title')} testid="f56-theme" right={<span {...tp(api, 'f56.aa')}><Check checked={aaOn} onChange={(on) => setMode(on ? 'aa' : 'original')} label={t('ws.c12.f56_aa')} testid="f56-aa" /></span>}>
+        <Sec title={t('ws.c12.f56_theme_title')} testid="f56-theme">
           <Radio testid="f56-th" value={th} onChange={pick(setTheme)} options={AY.THEMES.map(v => ({ v, label: t('ws.c12.f56_theme_' + v), title: t('ws.c12.tip_f56_theme_' + v) }))} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 10, marginTop: 8 }}>
             {[['light', 'light'], ['dark', 'dark'], ['system', sysDark() ? 'dark' : 'light']].map(([v, shown]) => (

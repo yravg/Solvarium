@@ -3,7 +3,7 @@
 import React from 'react';
 import * as AY from '../logic/a11y.js';
 import * as TH from '../logic/themes.js';
-import { Chip, Btn, Sec, Radio } from './c12kit.jsx';
+import { Chip, Btn, Sec, Radio, Check } from './c12kit.jsx';
 
 export const CONTRAST_MODES = ['original', 'aa', 'system'];
 
@@ -47,6 +47,7 @@ export function ContrastDefault({ t, mode, setMode, aaOn, sums, status, notice, 
       ) : null}
       <Radio stack testid="f56-cdm" value={mode} onChange={setMode} options={CONTRAST_MODES.map(opt)} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '8px 0' }} {...(tipAa || {})}>
+        <Check checked={aaOn} onChange={(on) => setMode(on ? 'aa' : 'original')} label={t('ws.c12.f56_aa')} testid="f56-aa" />
         <Chip kind={aaOn ? 'good' : 'na'} testid="f56-cd-state">{aaOn ? t('ws.uia.a1_on') : t('ws.uia.a1_off')}</Chip>
         {mode !== 'original' ? <Btn kind="link" data-testid="f56-cd-original" onClick={() => setMode('original')}>{t('ws.uia.a1_use_original')}</Btn> : <Btn kind="link" data-testid="f56-cd-aa" onClick={() => setMode('aa')}>{t('ws.uia.a1_use_aa')}</Btn>}
         <span className="c4-note">{t('ws.uia.a1_switch_note')}</span>
