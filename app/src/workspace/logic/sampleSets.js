@@ -59,16 +59,19 @@ const finmat = () => {
 };
 
 const json = (name, d) => ({ name, text: JSON.stringify(d, null, 1), mime: 'application/json' });
+// names = the file names, known before anything is built; files(on) builds them one by one and calls on(name) before each, so a throwing build can be named
+const set = (names, build, mime = 'application/json') => ({ names, files: (on) => names.map((n, i) => { if (on) on(n); const d = build(i); return d && d.bytes ? { name: n, bytes: d.bytes, mime } : json(n, d); }) });
+const one = (name, build) => set([name], () => build());
 export const SAMPLES = {
-  props: { files: () => [json('sample-props.json', props())] },
-  wbs: { files: () => [json('sample-wbs.json', wbs())] },
-  cal: { files: () => [json('sample-cal.json', cal())] },
-  res: { files: () => [json('sample-res.json', res())] },
-  ctl: { files: () => [1, 2, 3, 4].map(k => json('sample-ctl-m' + k + '.json', ctl(k))) },
-  sdpm: { files: () => [json('sample-sdpm.json', sdpm())] },
-  finmat: { files: () => [json('sample-finmat.json', finmat())] },
-  upd: { files: () => [json('sample-update-1.json', props(10)), json('sample-update-2.json', props(13))] }, // update 2: Build 3 d longer -> finish Mon 12-Aug
-  tsv: { files: () => [{ name: 'sample-wbs-tables.zip', bytes: tsvZip(projectToTsv(spiderToProject(wbs()).project).files), mime: 'application/zip' }] },
+  props: one('sample-props.json', props),
+  wbs: one('sample-wbs.json', wbs),
+  cal: one('sample-cal.json', cal),
+  res: one('sample-res.json', res),
+  ctl: set([1, 2, 3, 4].map(k => 'sample-ctl-m' + k + '.json'), i => ctl(i + 1)),
+  sdpm: one('sample-sdpm.json', sdpm),
+  finmat: one('sample-finmat.json', finmat),
+  upd: set(['sample-update-1.json', 'sample-update-2.json'], i => props(i ? 13 : 10)), // update 2: Build 3 d longer -> finish Mon 12-Aug
+  tsv: set(['sample-wbs-tables.zip'], () => ({ bytes: tsvZip(projectToTsv(spiderToProject(wbs()).project).files) }), 'application/zip'),
 };
 // the three cards APP-012 / I-07 added (they carry a NEW chip)
 export const NEW_SAMPLES = ['ctl', 'sdpm', 'finmat'];

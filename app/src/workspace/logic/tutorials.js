@@ -60,7 +60,7 @@ export const WORKFLOWS = [
   W('ctl', '18.10', false, [S('update', 'data'), S('eva', 'timecost')], ['EVA lines per update m1 to m4', 'AT-060..072']),
   W('u11', '18.11', false, [S('cycle', null, 'F54'), S('delta', null, 'F84'), S('cmpbase', null, 'F36'), S('trend', null, 'F62')], ['corrective actions, change control, new baseline', 'A18, A19']),
   W('sdpm', '18.12', false, [S('branch', 'risk'), S('run', 'risk')], ['branch impact on finish', 'AT-080..083']),
-  W('finmat', '18.13', false, [S('import', null, 'F16'), S('fidelity', null, 'F45'), S('calc', null, 'F10')], ['54 activities, 9 resources, 137 assignments', '14 materials (F59), 8 financing instalments of -514,574 (F64), Time x Location layout 590 (F72)'], 'mpparts'),
+  W('finmat', '18.13', false, [S('import', null, 'F16'), S('fidelity', null, 'F45'), S('calc', null, 'F10')], ['12 activities, 3 resources, 14 assignments (stand-in)'], 'mpparts'),   // the stand-in's counts; the vendor file's (54 / 9 / 137, 14 materials, 8 financing instalments, Time x Location 590) are in the card note and the FinMat tab
   W('batch', '18.14', false, [S('cli', null, 'F30'), S('script', null, 'F71'), S('publish', null, 'F65')], ['nightly recalculation and publishing']),
   W('tsv', '18.15', false, [S('tsvio', null, 'F13'), S('fidelity', null, 'F45')], ['Spider v26 to older Spider through the TSV tables']),
 ];
