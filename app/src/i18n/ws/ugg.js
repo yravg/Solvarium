@@ -37,5 +37,8 @@ const S = {
   'ws.gt.intr_col_start': ['Starts', 'Mulai'],
   'ws.gt.intr_col_end': ['Ends', 'Selesai'],
   'ws.gt.intr_total': ['Total', 'Total'],
+  'ws.gt.lg_stage': ['Stage (planned)', 'Tahap (rencana)'],
+  'ws.gt.lg_lag': ['Stage lag (hatched, dashed edge)', 'Jeda tahap (arsir, tepi putus-putus)'],
+  'ws.gt.lg_pause': ['Pause: resource short (dotted line)', 'Jeda: sumber daya kurang (garis titik)'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
