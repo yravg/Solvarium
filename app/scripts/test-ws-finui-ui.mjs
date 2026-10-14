@@ -38,14 +38,19 @@ if (want('F-01')) {
   await pg.click(tid('f64-tab-currencies')); await pg.waitForTimeout(300);
   ok(await pg.isVisible(tid('f64-dated-empty')), 'no foreign currency: the empty state asks for one');
   ok(await pg.isDisabled(tid('f64-base')), 'Base is disabled until a currency exists');
+  ok(/a base is re-expressed against other rates/.test(await text(pg, tid('f64-base-why'))) && !!(await pg.getAttribute(tid('f64-base'), 'aria-describedby')), 'the disabled Base says why: a base is re-expressed against other rates');
+  ok(await pg.isVisible(tid('f64-dated-add')), 'the empty state carries its own + Currency button');
+  await pg.click(tid('f64-dated-add')); ok(await app(pg, () => document.activeElement && document.activeElement.getAttribute('data-testid')) === 'f64-cur-new-code', '+ Currency in the empty state moves to the currency field');
   for (const code of ['EUR', 'CHF']) { await pg.fill(tid('f64-cur-new-code'), code); await pg.click(tid('f64-cur-add')); await pg.waitForTimeout(250); }
   ok(await pg.isVisible(tid('f64-norate-CHF')) && /CHF: 0 rates/i.test(await text(pg, tid('f64-norate-CHF'))), 'CHF shows the "0 rates" chip: ' + await text(pg, tid('f64-dated')).catch(() => 'n/a'));
   await pg.fill(tid('f64-nd'), '2024-07-01'); await pg.fill(tid('f64-nv-EUR'), '-0.86'); await pg.click(tid('f64-addrow')); await pg.waitForTimeout(200);
-  ok(/above 0/.test(await text(pg, tid('f64-msg'))), 'a rate of -0.86 is refused: ' + await text(pg, tid('f64-msg')));
+  ok(/above 0/.test(await text(pg, tid('f64-row-err'))), 'a rate of -0.86 is refused next to the fields: ' + await text(pg, tid('f64-row-err')));
+  ok(await pg.getAttribute(tid('f64-nv-EUR'), 'aria-invalid') === 'true' && await pg.getAttribute(tid('f64-nv-CHF'), 'aria-invalid') !== 'true' && await pg.getAttribute(tid('f64-nd'), 'aria-invalid') !== 'true', 'only the bad rate field is outlined (aria-invalid)');
+  ok(await pg.evaluate(() => getComputedStyle(document.querySelector('[data-testid="f64-nv-EUR"]')).borderTopColor === 'rgb(197, 65, 42)'), 'the bad rate field is outlined red');
   await pg.fill(tid('f64-nv-EUR'), '0.86'); await pg.click(tid('f64-addrow')); await pg.waitForTimeout(300);
   ok(await pg.inputValue(tid('f64-cell-EUR-2024-07-01')) === '0.86', 'row 1 Jul 2024 holds EUR 0.86');
   await pg.fill(tid('f64-nd'), '2024-07-01'); await pg.fill(tid('f64-nv-EUR'), '0.9'); await pg.click(tid('f64-addrow')); await pg.waitForTimeout(200);
-  ok(/already has a row/.test(await text(pg, tid('f64-msg'))), 'a second row on the same date is refused');
+  ok(/already has a row/.test(await text(pg, tid('f64-row-err'))) && await pg.getAttribute(tid('f64-nd'), 'aria-invalid') === 'true', 'a second row on the same date is refused and the date field is outlined');
   await pg.fill(tid('f64-nd'), '2024-09-01'); await pg.fill(tid('f64-nv-EUR'), '0.88'); await pg.click(tid('f64-addrow')); await pg.waitForTimeout(300);
   ok(await app(pg, () => window.__wsApp.project.ext.F64.currencies[0].rates.length) === 2, 'the saved model has two EUR rates');
   ok((await pg.getAttribute(tid('f64-cell-CHF-2024-09-01'), 'placeholder')) === 'no rate', 'CHF cells say "no rate"');
@@ -67,6 +72,13 @@ if (want('F-01')) {
   await pg.waitForTimeout(400);
   ok(await pg.isDisabled(tid('f64-mult-csv')) && /BRG/.test(await text(pg, tid('f64-mult-why'))), 'a currency with no rate blocks the CSV and the reason names BRG');
   ok(/error/.test(await text(pg, tid('f64-mult-err'))), 'chip: 1 error');
+  ok(/^FUN exports with multiplier -3\.234/.test(await text(pg, tid('f64-export-warning')).then(x => x.replace(/^warning\s*/i, ''))) && /\(G-17\)/.test(await text(pg, tid('f64-export-warning'))), 'the warning names the code FUN and cites G-17: ' + await text(pg, tid('f64-export-warning')));
+  ok(!(await pg.isVisible(tid('f64-mult-loading'))), 'no skeleton once the preview is settled');
+  await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('viewer'); window.__wsApp.forceUpdate(); }); await pg.waitForTimeout(400);
+  ok(/Viewer edition/.test(await text(pg, tid('f64-viewer'))), 'viewer: the window says so');
+  ok(await pg.isDisabled(tid('f64-addrow')) && await pg.isDisabled(tid('f64-mult-csv')) && await pg.isDisabled(tid('f64-cell-EUR-2024-07-01')), 'viewer: + Row, the cells and the CSV are disabled');
+  ok(/0\.8800|0\.8600/.test(await text(pg, tid('f64-mult-STL'))) && await pg.isVisible(tid('f64-dated-table')), 'viewer: the table and the preview stay readable');
+  await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('editor'); window.__wsApp.forceUpdate(); }); await pg.waitForTimeout(300);
   await pg.click(tid('f64-view-pills')); await pg.waitForTimeout(200);
   ok(await pg.isVisible(tid('f64-rate-EUR-2024-07-01')) && !(await pg.isVisible(tid('f64-dated-table')).catch(() => false)), 'the pill editor stays as the second view');
   await pg.context().close();
