@@ -20,7 +20,7 @@ export { normalizeLimits };
 
 export const CALC_DEFAULTS = Object.freeze({
   scope: 'afterDataDate', scopeDay: null, direction: 'forward', targetFinish: null, asap: 'asap', restoreBroken: 'none',
-  adjustDurations: false, cancelAdjust: false, adjustEngine: 'spider', adjustShrink: false, adjustExclude: [], mostLikely: false, fillDelay: true,
+  adjustDurations: false, cancelAdjust: false, adjustEngine: 'spider', adjustShrink: false, adjustExclude: [], adjustSource: 'list', updateBaseline: false, mostLikely: false, fillDelay: true,
   chainPeaks: true, chainCosts: true, showBefore: false, openReport: true, p6: {},
 });
 export const CALC_SUPPORT = {
@@ -57,7 +57,7 @@ export function normalizeCalcOptions(rec) {
     scope: pick(r.scope, ['all', 'afterDataDate', 'afterDate'], D.scope), scopeDay: day,
     direction: pick(r.direction, ['forward', 'backward'], D.direction), targetFinish: localDateTime(r.targetFinish), asap: pick(r.asap, ['asap', 'alap'], D.asap), restoreBroken: pick(r.restoreBroken, ['none', 'inProgress', 'all', 'exceptInProgress'], D.restoreBroken),
     adjustDurations: !!r.adjustDurations, cancelAdjust: !!r.cancelAdjust, adjustEngine: r.adjustEngine === 'airl' ? 'airl' : 'spider', adjustShrink: !!r.adjustShrink,
-    adjustExclude: Array.isArray(r.adjustExclude) ? r.adjustExclude.filter(x => typeof x === 'string') : [], mostLikely: !!r.mostLikely, fillDelay: r.fillDelay !== false,
+    adjustExclude: Array.isArray(r.adjustExclude) ? r.adjustExclude.filter(x => typeof x === 'string') : [], adjustSource: r.adjustSource === 'flag' ? 'flag' : 'list', updateBaseline: r.updateBaseline === true, mostLikely: !!r.mostLikely, fillDelay: r.fillDelay !== false,
     chainPeaks: r.chainPeaks !== false, chainCosts: r.chainCosts !== false, showBefore: !!r.showBefore, openReport: r.openReport !== false,
     p6: {
       ...(['Retained logic', 'Progress override'].includes(p6.progress) ? { progress: p6.progress } : {}),

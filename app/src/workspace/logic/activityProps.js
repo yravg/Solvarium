@@ -20,6 +20,7 @@ import * as IN from './interruptions.js';
 import { linkOf } from './userFields.js';
 import * as RM from './resModel.js';
 import * as CR from './crews.js';
+import { setAdjustable } from './dayAdjust.js';
 import { calculate } from './assignCalc.js';
 import { actRowOf, cloneSrc } from './c02common.js';
 import * as PE from './periods.js';
@@ -84,7 +85,7 @@ export function propsOf(project, id, ctx = {}) {
     factStart: iso(st.factStart), factFin: st.factFin == null ? '' : iso(st.factFin - 1),
     volume: s(volPlan), volDone: s(volDone), volRem: volPlan === '' ? '' : s(Math.max(0, (+volPlan || 0) - (+volDone || 0))), volUnit: s(a.volUnit != null ? a.volUnit : a.spider && a.spider.unit ? a.spider.unit : ''),
     priority: s(a.priority != null ? a.priority : ''), relPriority: s(a.relPriority != null ? a.relPriority : spiderRel(project, id)), dph, dur: s(a.dur), remain: s(a.status === 'Active' ? (a.remain != null ? a.remain : a.dur) : a.status === 'Complete' ? 0 : a.dur),
-    cal: s(a.cal || project.defaultCal), alap: cstrs(a).some(c => c.type === 'ALAP'), scalable: !!a.scalable, keyVolume: !!a.keyVol,
+    cal: s(a.cal || project.defaultCal), alap: cstrs(a).some(c => c.type === 'ALAP'), scalable: !!a.scalable, keyVolume: !!a.keyVol, adjustable: a.adjustable !== false,
     color: s(a.color), font: s(a.font), fontDefault: !a.font, notes: s(a.notes), wbs: s(a.wbs), contract: !!a.contract,
     struct: Object.fromEntries(ST.structureList(project).filter(x => x.kind === 'manual').map(x => [x.code, s((a.struct || {})[x.code])])),
     stages: IN.stageRows(project, a).map(r => ({ vol: s(+(r.pct * (+volPlan || 100) / 100).toFixed(6)), lag: s(r.lag) })),
@@ -176,6 +177,7 @@ export function applyProps(project, id, form, ctx = {}) {
   for (const k of ['volUnit', 'color', 'font', 'notes']) if (diff(k)) { const v = String(form[k]); if (v) a[k] = v; else delete a[k]; changed.push(k); }
   if (form.fontDefault === true && a.font) { delete a.font; if (!changed.includes('font')) changed.push('font'); }
   for (const [k, prop] of [['scalable', 'scalable'], ['keyVolume', 'keyVol']]) if (form[k] !== undefined && !!form[k] !== !!base[k]) { if (form[k]) a[prop] = true; else delete a[prop]; changed.push(k); } // keyVol is the flag F04 and the structures read
+  if (form.adjustable !== undefined && !!form.adjustable !== !!base.adjustable) { changed.push('adjustable'); later.push(['adjustable', (q) => ({ project: setAdjustable(q, id, !!form.adjustable) })]); } // L-04: the Adjust durations flag, written to both stores (flag + F19 list)
   for (const k of ['volume', 'priority']) if (diff(k)) {
     const n = num(form[k]);
     if (n === null) { delete a[k]; changed.push(k); } else if (Number.isNaN(n) || n < 0) err(k, (k === 'volume' ? 'Volume' : 'Priority') + ' must be a number of 0 or more'); else { a[k] = n; changed.push(k); }
