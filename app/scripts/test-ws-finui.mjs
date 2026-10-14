@@ -151,7 +151,11 @@ const near = (a, b, m, tol = 1e-9) => { assert.ok(Math.abs(a - b) <= tol, (m || 
 
   // too many columns is refused with the numbers
   const big = PV.componentPeriods(calc30, ctx30, { period: 'week', max: 10 });
-  ok(!big.ok && big.error === 'too_fine' && big.n === 11 && big.max === 10, 'a period that gives too many columns is refused: ' + JSON.stringify([big.error, big.n, big.max]));
+  const weeks = PV.componentPeriods(calc30, ctx30, { period: 'week', max: 1e6 });
+  ok(!big.ok && big.error === 'too_fine' && big.n === weeks.cols.length && big.max === 10, 'a period that gives too many columns is refused with the real count: ' + JSON.stringify([big.error, big.n, big.max]));
+  ok(big.days > 0 && Math.abs(big.days - weeks.cols.length * 7) < 14, 'the refusal carries the days the data spans: ' + big.days);
+  eq(PV.spanOf(1460), { unit: 'year', n: 4 }, 'span: 4 years'); eq(PV.spanOf(365), { unit: 'year', n: 1 }, 'span: 1 year'); eq(PV.spanOf(180), { unit: 'month', n: 6 }, 'span: 6 months'); eq(PV.spanOf(10), { unit: 'month', n: 1 }, 'span: at least 1 month');
+  ok(PV.reconcileMaterials(calc0, PV.materialPeriods(M.riversideExample(), ctx0, { period: 'month' })).codes.length === 0, 'no cost row prices materials: no codes for the footnote');
   eq(PV.MAX_COLS, 104, 'ASSUMED column limit 104');
 
   // nothing to show

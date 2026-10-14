@@ -154,3 +154,4 @@ select.c6-in { padding: 3px 2px; cursor: pointer; }
 @keyframes c6-skel { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .c6-skel { animation: none; } }
 [data-testid="f78-basis"] button:disabled { text-decoration: line-through; }
+.c6-btn.dashed { border-style: dashed; opacity: .6; cursor: not-allowed; }

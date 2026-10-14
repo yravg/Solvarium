@@ -172,7 +172,11 @@ if (want('F-02')) {
   // materials, the too-fine validation (maxCols prop) and the empty states, on a fresh page
   const pm = await page(); await open(pm, 'F77', { maxCols: 10 });
   await pm.click(tid('f77-period-week')); await pm.waitForTimeout(200);
-  ok(/columns here \(limit 10\)/.test(await text(pm, tid('f77-too-fine'))), 'too many columns: the validation names the count and the limit: ' + await text(pm, tid('f77-too-fine')));
+  const tf = await text(pm, tid('f77-too-fine'));
+  ok(/^Period too fine The data spans \d+ (months?|years?)\. Week buckets give \d+ columns here \(limit 10\)\. Choose a wider period\.$/.test(tf), 'too many columns: heading, span, real count and limit: ' + tf);
+  const wk = await app(pm, async () => { const C = await import('/src/workspace/logic/costModel.js'), X = await import('/src/workspace/logic/ctx.js'), P = await import('/src/workspace/logic/periodsView.js'); const a = window.__wsApp, p = a.project;
+    return P.componentPeriods(C.calcModel(C.normalizeModel(p.ext && p.ext.F32, p), X.makeCtx(p, a.cpm || a.baseline, '2024-07-15')), X.makeCtx(p, a.cpm || a.baseline, '2024-07-15'), { period: 'week', max: 1e6 }).cols.length; });
+  ok(tf.includes(' give ' + wk + ' columns'), 'the count shown is the real number of week columns (' + wk + ')');
   ok(await pm.isDisabled(tid('f77-csv')), 'no CSV while the period is refused');
   await pm.click(tid('f77-period-month')); await pm.waitForTimeout(200);
   ok(await pm.isVisible(tid('f77-cost-table')), 'a wider period brings the table back');
@@ -195,7 +199,24 @@ if (want('F-02')) {
   const dl2 = pm.waitForEvent('download', { timeout: 5000 }).catch(() => null);
   await pm.click(tid('f77-csv')); const d2 = await dl2;
   ok(!!d2 && /materials-cost-month/.test(d2.suggestedFilename()), 'Export CSV downloads the material cost table' + (d2 ? ' (' + d2.suggestedFilename() + ')' : ''));
+  await pm.click(tid('f77-tab-cost')); await pm.waitForTimeout(200);
+  ok(/MAT is the Materials tab priced\./.test(await pm.locator(tid('f77')).innerText()), 'the footnote says MAT is the Materials tab priced');
   await pm.context().close();
+
+  // empty state heading (no cost components), Viewer edition and the Large project loading state, on fresh pages
+  const pe = await page(); await open(pe, 'F77');
+  await app(pe, async () => { const C = await import('/src/workspace/logic/costModel.js'); window.__wsApi.setExt('F32', C.emptyModel(), 'Clear'); }); await pe.waitForTimeout(500);
+  ok(/No cost entries/.test(await text(pe, tid('f77-empty'))) && await pe.isVisible(tid('f77-open-cost')), 'no cost components: heading "No cost entries" and Open cost components');
+  ok(!(await pe.isVisible(tid('f77-edit'))), 'an editor edition has no Edit entries button');
+  await pe.context().close();
+  const pv = await page(); await pv.addInitScript(() => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'viewer' })); } catch { /* none */ } }); await open(pv, 'F77');
+  ok(await pv.isDisabled(tid('f77-edit')) && /Viewer edition: reading and CSV stay; editing entries is off\./.test(await text(pv, tid('f77-viewer'))), 'Viewer edition: dashed Edit entries is disabled and the sentence says why');
+  ok(!(await pv.isDisabled(tid('f77-csv'))), 'Viewer edition: Export CSV stays');
+  await pv.context().close();
+  const pl = await page(); await pl.addInitScript(() => { window.__sawLoading = false; new MutationObserver(() => { if (document.querySelector('[data-testid="f77-loading"]')) window.__sawLoading = true; }).observe(document, { subtree: true, childList: true }); });
+  await open(pl, 'F77', { largeAt: 1 });
+  ok(await pl.evaluate(() => window.__sawLoading) === true, 'a large project shows the loading state (skeleton and the pricing line) first');
+  ok(await pl.isVisible(tid('f77-cost-table')) && !(await pl.isVisible(tid('f77-loading'))), 'then the table replaces it');
 }
 
 // ---------------------------------------------------------------- F-03 expenses by cost centre over a programme (F78)

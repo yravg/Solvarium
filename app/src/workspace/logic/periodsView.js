@@ -14,6 +14,9 @@ const KIND = { week: 'weekly', month: 'monthly', quarter: 'quarterly', year: 'ye
 /** ASSUMED: the Spider column limit of the periods report is not documented; more columns than this is refused and the user is asked for a wider period. */
 export const MAX_COLS = 104;
 
+/** The span of `days` as the refusal text names it: whole years from a year on, else months (at least 1). */
+export const spanOf = (days) => (days >= 365 ? { unit: 'year', n: Math.round(days / 365.25) || 1 } : { unit: 'month', n: Math.max(1, Math.round(days / 30.4)) });
+
 /** The columns of days t0..t1 in `period`: [{ key, label, from, phase: 'actual' | 'split' | 'planned' }], or { error: 'too_fine', n, max }. */
 function columns(ctx, t0, t1, period, max) {
   const kind = KIND[period], map = new Map(), order = [];
@@ -22,8 +25,8 @@ function columns(ctx, t0, t1, period, max) {
     let c = map.get(b.key);
     if (!c) { c = { key: b.key, label: bucketLabel(b, kind), from: b.from, lo: t, hi: t }; map.set(b.key, c); order.push(c); }
     c.hi = t;
-    if (order.length > max) return { error: 'too_fine', n: order.length, max };
   }
+  if (order.length > max) return { error: 'too_fine', n: order.length, max, days: t1 - t0 + 1 };
   const dd = ctx.dd;
   return { cols: order.map(c => ({ key: c.key, label: c.label, from: c.from, phase: c.hi < dd ? 'actual' : c.lo >= dd ? 'planned' : 'split' })), index: new Map(order.map((c, i) => [c.key, i])), kind };
 }
