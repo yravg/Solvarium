@@ -1,7 +1,9 @@
 // The data of the diagram panes of a Spider project, read from what the Spider file carries (project.spiderSource.fileRows, io/spider.js KEEP_IF_PRESENT):
 //   spiderTrendPanel   Spider's "Success Probability Trends Three Scenarios / Monte Carlo": the file's own trendsProbability rows (Duration, Days and Expenses per input date)
-//   spiderEvaPanel     Spider's "Earned value analysis": BCWS from the planned Expenses of the Gantt spread over the plan dates, ACWP and BCWP from the performance
-//                      records (CostFact and the volume done of each input period). ASSUMED: a record spreads its cost and its earned share linearly over [Start, Fin];
+//   spiderEvaPanel     Spider's "Earned value analysis": BCWS from the planned Expenses spread over the plan dates, ACWP and BCWP from the performance
+//                      records (the Expenses and the volume done of each input period). "Expenses" is Spider's cost center of that name (file: costCenters /
+//                      activitiesCenters / performanceCenters), so a cost outside the assignments (External services, Indirect cost) is in and the Contract cost
+//                      center is out; a file without cost centers falls back to the assignment cost / CostFact. ASSUMED: a record spreads its cost and its earned share linearly over [Start, Fin];
 //                      the earned share is the volume done / the activity's VolPlan (VolFact when no plan); the curves stop at the last record (no forecast is invented).
 // Both return the panel shape of analysis/gantt/resource.js ({ series:[{ name, color, pts:[{ t, v }] }], fit? } or { note }), t in days from the Gantt start.
 import { parseSpiderDate } from '../../io/spider.js';
@@ -24,10 +26,22 @@ export function spiderTrendPanel(project, method, day0) {
   return series.length ? { series, fit: true } : { note: want === 'monte carlo' ? 'no monte carlo' : 'no scenarios' };
 }
 
+// the Expenses cost center of the file: { acts: Map op -> planned Total, perf: Map 'op|Start|Fin' -> actual Total } | null (file without cost centers)
+function expensesCenter(project) {
+  const cc = rowsOf(project, 'costCenters').find(c => /^expenses$/i.test(String(c.Name))) || rowsOf(project, 'costCenters').find(c => c.Code === 'E');
+  const ac = rowsOf(project, 'activitiesCenters');
+  if (!cc || !ac.length) return null;
+  const sum = (m, k, v) => m.set(k, (m.get(k) || 0) + (parseFloat(v) || 0));
+  const acts = new Map(), perf = new Map();
+  for (const r of ac) if (r.CentCode === cc.Code) sum(acts, String(r.OperCode), r.Total);
+  for (const r of rowsOf(project, 'performanceCenters')) if (r.CentCode === cc.Code && !r.ResCode) sum(perf, r.OperCode + '|' + r.Start + '|' + r.Fin, r.Total);
+  return { acts, perf };
+}
+
 /** S, F: day of the start and finish of each activity as drawn (dd.S / dd.F) -> { series: [ACWP, BCWP, BCWS], rows } | { note } */
 export function spiderEvaPanel(project, S, F, day0) {
-  const A = readAssignments(project), bac = new Map(), acts = new Map(((project.spiderSource || {}).activities || []).map(a => [String(a.Code), a]));
-  for (const a of project.activities) { const e = asgExpenses(asgTree(project, a.id, A)); if (e > 0 && S[a.id] !== undefined) bac.set(a.id, e); }
+  const A = readAssignments(project), bac = new Map(), acts = new Map(((project.spiderSource || {}).activities || []).map(a => [String(a.Code), a])), ex = expensesCenter(project);
+  for (const a of project.activities) { const e = ex ? ex.acts.get(a.id) || 0 : asgExpenses(asgTree(project, a.id, A)); if (e > 0 && S[a.id] !== undefined) bac.set(a.id, e); }
   if (!bac.size) return { note: 'cost not set up (F42)' };
   let end = 0; for (const id of bac.keys()) end = Math.max(end, Math.ceil(F[id]));
   // cumulative: v is reached linearly over [s, f] (at s for a zero length) and kept after
@@ -37,7 +51,7 @@ export function spiderEvaPanel(project, S, F, day0) {
   let last = 0, rows = 0;
   for (const r of rowsOf(project, 'performance')) {
     if (!r.OperCode || r.ResCode || String(r.Type) !== String(r.OperCode)) continue; // the activity rows; the resource rows split the same cost
-    const s = days(r.Start, day0), f = days(r.Fin, day0), cost = parseFloat(r.CostFact), vol = parseFloat(r.Vol), a = acts.get(String(r.OperCode)), b = bac.get(String(r.OperCode));
+    const s = days(r.Start, day0), f = days(r.Fin, day0), cost = ex && ex.perf.size ? (ex.perf.has(r.OperCode + '|' + r.Start + '|' + r.Fin) ? ex.perf.get(r.OperCode + '|' + r.Start + '|' + r.Fin) : NaN) : parseFloat(r.CostFact), vol = parseFloat(r.Vol), a = acts.get(String(r.OperCode)), b = bac.get(String(r.OperCode));
     if (s == null || f == null || f > end) continue;
     const tot = a ? parseFloat(a.VolPlan) || parseFloat(a.VolFact) : NaN;
     if (Number.isFinite(cost)) { add(ac, s, f, cost); last = Math.max(last, Math.ceil(f)); rows++; }
