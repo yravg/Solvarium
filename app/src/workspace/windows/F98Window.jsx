@@ -21,7 +21,7 @@ function Foot({ t, api, children }) {
 
 function SetValues({ api, t, project, startIso, locked }) {
   const runs = setupOf(project).runs, [ri, setRi] = React.useState(runs.length - 1), [p, setP] = React.useState(80);
-  const [prev, setPrev] = React.useState(false), [busy, setBusy] = React.useState(false), [msg, setMsg] = React.useState(''), [err, setErr] = React.useState('');
+  const [tick, setTick] = React.useState({ finish: true, duration: true }), [prev, setPrev] = React.useState(false), [busy, setBusy] = React.useState(false), [msg, setMsg] = React.useState(''), [err, setErr] = React.useState('');
   const run = runs[Math.min(ri, runs.length - 1)];
   const pcts = run ? R.percentilesOf(run) : [], pp = pcts.includes(p) ? p : pcts[0];
   const model = React.useMemo(() => (run && pp ? R.valuesModel(project, run, pp, startIso) : null), [project, run, pp, startIso]);
@@ -48,7 +48,7 @@ function SetValues({ api, t, project, startIso, locked }) {
       setMsg(t('sv_applied', { n: r.changed.length, p: pp })); setPrev(false);
     } finally { setBusy(false); }
   };
-  const n = ap ? ap.changed.length : 0;
+  const mode = R.writeModeOf(project), nd = ap ? ap.changed.length : 0, n = R.applyCount(tick, mode, nd), durOn = tick.finish || tick.duration;
   return (
     <div data-testid="rr-sv">
       <label className="c7-lab inl">{t('sv_run')}
@@ -62,8 +62,10 @@ function SetValues({ api, t, project, startIso, locked }) {
       {model ? (
         <Sec title={t('sv_table')} testid="rr-sv-sec">
           <table className="c7-tbl" data-testid="rr-sv-table"><caption className="c7-vh">{t('sv_table')}</caption>
-            <thead><tr><th scope="col">{t('c_value')}</th><th scope="col" className="n">{t('c_now')}</th><th scope="col" className="n">{t('c_mc', { p: pp })}</th><th scope="col" className="n">{t('c_change')}</th></tr></thead>
-            <tbody>{model.rows.map(r => { const c = cell(r); return <tr key={r.key} data-testid={'rr-sv-row-' + r.key}><th scope="row">{t('r_' + r.key)}</th><td className="n">{c[0]}</td><td className="n">{c[1]}</td><td className="n">{c[2]}</td></tr>; })}</tbody>
+            <thead><tr><th scope="col" className="c7-vh">{t('sv_fields')}</th><th scope="col">{t('c_value')}</th><th scope="col" className="n">{t('c_now')}</th><th scope="col" className="n">{t('c_mc', { p: pp })}</th><th scope="col" className="n">{t('c_change')}</th></tr></thead>
+            <tbody>{model.rows.map(r => { const c = cell(r), cost = r.key === 'cost', on = cost ? durOn && mode !== 'dur' : tick[r.key];
+              return <tr key={r.key} data-testid={'rr-sv-row-' + r.key}><td><input type="checkbox" checked={!!on} disabled={locked || busy || (cost && !durOn)} aria-label={t('r_' + r.key)} data-testid={'rr-sv-tick-' + r.key}
+                onChange={e => { if (cost) api.setExt('F66', R.setWriteMode(project, e.target.checked ? 'durcost' : 'dur').ext.F66, t('sv_write')); else setTick({ ...tick, [r.key]: e.target.checked }); setPrev(false); }} /></td><th scope="row">{t('r_' + r.key)}</th><td className="n">{c[0]}</td><td className="n">{c[1]}</td><td className="n">{c[2]}</td></tr>; })}</tbody>
           </table>
         </Sec>
       ) : null}
@@ -72,13 +74,15 @@ function SetValues({ api, t, project, startIso, locked }) {
           {R.WRITE_MODES.map(m => <option key={m} value={m}>{t('sv_write_' + m)}</option>)}
         </select></label>
       <div className="c7-note" id="rr-sv-write-help" data-testid="rr-sv-write-help">{t('sv_write_help')}</div>
-      <div className="c7-note" data-testid="rr-sv-note">{t('sv_note', { n, p: pp })}{ap && ap.costChanged.length ? ' ' + t('sv_cost_note', { n: ap.costChanged.length }) : ''}</div>
+      <div className="c7-note" data-testid="rr-sv-note2">{t('sv_note2')} <Chip kind="na">{t('assumed')}</Chip></div>
+      {!durOn ? <div className="c7-note" data-testid="rr-sv-nodur">{t('sv_nodur')}</div> : null}
+      <div className="c7-note" data-testid="rr-sv-note">{t('sv_note', { n: nd, p: pp })}{ap && ap.costChanged.length ? ' ' + t('sv_cost_note', { n: ap.costChanged.length }) : ''}</div>
       {!ap || !ap.snapshot ? <div className="c7-note" data-testid="rr-sv-nosnap">{t('sv_nosnap')}</div> : null}
-      {prev && ap ? (
-        <Sec title={t('sv_prop_title', { n })} testid="rr-sv-proposal">
-          <table className="c7-tbl"><caption className="c7-vh">{t('sv_prop_title', { n })}</caption><tbody>
+      {prev && ap && durOn ? (
+        <Sec title={t('sv_prop_title', { n: nd })} testid="rr-sv-proposal">
+          <table className="c7-tbl"><caption className="c7-vh">{t('sv_prop_title', { n: nd })}</caption><tbody>
             {ap.changed.slice(0, 12).map(c => <tr key={c.id}><td className="c7-mono">{c.id}</td><td className="n">{c.from} → {c.to}</td></tr>)}</tbody></table>
-          {n > 12 ? <div className="c7-note">{t('sv_prop_more', { n: n - 12 })}</div> : null}
+          {nd > 12 ? <div className="c7-note">{t('sv_prop_more', { n: nd - 12 })}</div> : null}
           {after != null ? <div className="c7-note" data-testid="rr-sv-after">{t('sv_after', { n: after })}</div> : null}
         </Sec>
       ) : null}
@@ -86,7 +90,7 @@ function SetValues({ api, t, project, startIso, locked }) {
       {err ? <Note kind="bad" id="rr-err">{err}</Note> : null}
       {msg ? <Note kind="good" id="rr-msg">{msg}</Note> : null}
       <Foot t={t} api={api}>
-        <Btn kind="primary" onClick={apply} disabled={locked || busy || n === 0} title={locked ? t('lock') : n === 0 ? t('sv_none', { p: pp }) : undefined} data-testid="rr-sv-apply">{t('sv_apply', { n })}</Btn>
+        <Btn kind="primary" onClick={apply} disabled={locked || busy || n === 0} title={locked ? t('lock') : n === 0 ? t(durOn ? 'sv_none' : 'sv_nodur', { p: pp }) : undefined} data-testid="rr-sv-apply">{t('sv_apply', { n })}</Btn>
         <Btn onClick={() => setPrev(v => !v)} disabled={n === 0 || busy} data-testid="rr-sv-preview">{prev ? t('sv_hide') : t('sv_preview')}</Btn>
       </Foot>
     </div>
@@ -95,7 +99,7 @@ function SetValues({ api, t, project, startIso, locked }) {
 
 function ImportScen({ api, t, project, startIso, locked }) {
   const [file, setFile] = React.useState(null), [replace, setReplace] = React.useState(false), [busy, setBusy] = React.useState(false), [msg, setMsg] = React.useState(''), [err, setErr] = React.useState('');
-  const [over, setOver] = React.useState(false), pick = React.useRef(null);
+  const [step, setStep] = React.useState(0), [over, setOver] = React.useState(false), pick = React.useRef(null);
   const parsed = React.useMemo(() => (file ? R.parseScenarios(file.text, project, startIso) : null), [file, project, startIso]);
   const take = async (list) => { const f = list && list[0]; if (!f) return; setMsg(''); setErr(''); setFile({ name: f.name, text: await f.text() }); };
   const refusal = parsed && !parsed.ok ? t('im_err_' + parsed.error, { n: parsed.n, id: parsed.id }) : '';
@@ -105,13 +109,17 @@ function ImportScen({ api, t, project, startIso, locked }) {
     if (!R.applyImport(project, parsed, replace).ok) { setErr(t('im_err_exists')); return; }
     setBusy(true);
     try {
+      // Scenario 1 = most likely (the open plan, kept), 2 = optimistic, 3 = pessimistic: each step pauses a moment so the bar paints and the count is readable
+      const tick = (i) => { setStep(i); return new Promise(res => setTimeout(res, 120)); };
+      await tick(1);
       if (!(await R.saveFirst(api)).ok) { setErr(t('save_failed')); return; }
+      await tick(2); await tick(3);
       const r = R.applyImport(api.project(), parsed, replace);
       if (!r.ok) { setErr(t('im_err_' + r.error)); return; }
       const c = api.commit(r.project, t('im_label'));
       if (c && c.ok === false) { setErr(String(c.error)); return; }
       setMsg(t('im_done', { n: r.n })); setFile(null);
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setStep(0); }
   };
   return (
     <div data-testid="rr-im">
@@ -135,9 +143,9 @@ function ImportScen({ api, t, project, startIso, locked }) {
         </Sec>
       ) : null}
       <Check checked={replace} onChange={setReplace} label={t('im_replace')} sub={t('im_replace_note')} testid="rr-im-replace" off={locked || busy} />
-      <div className="c7-note" data-testid="rr-im-format">{t('im_format')}</div>
+      <div className="c7-note" data-testid="rr-im-format">{t('im_format')} <Chip kind="na">{t('assumed')}</Chip></div>
       {refusal ? <Note kind="bad" id="rr-im-refused">{refusal}</Note> : null}
-      {busy ? <Note id="rr-busy">{t('im_busy')}</Note> : null}
+      {busy ? <Note id="rr-busy">{t('im_busy')}<div><progress max={3} value={step} aria-label={t('im_busy')} style={{ width: '100%' }} data-testid="rr-im-progress" /></div><div data-testid="rr-im-step">{t('im_prog', { i: step || 1, n: 3 })}</div></Note> : null}
       {err ? <Note kind="bad" id="rr-err">{err}</Note> : null}
       {msg ? <Note kind="good" id="rr-msg">{msg}</Note> : null}
       <Foot t={t} api={api}>
@@ -148,7 +156,7 @@ function ImportScen({ api, t, project, startIso, locked }) {
 }
 
 function ExportScen({ api, t, project, startIso }) {
-  const [opt, setOpt] = React.useState({ dates: true, costs: false, loads: false }), [msg, setMsg] = React.useState('');
+  const [opt, setOpt] = React.useState({ dates: true, costs: true, loads: false }), [msg, setMsg] = React.useState('');
   const go = () => {
     const x = R.exportScenarios(project, opt, startIso, { opt: t('slot_opt'), exp: t('slot_exp'), pes: t('slot_pes') });
     download(api, x.name, x.text, 'application/json'); setMsg(t('ex_done', { f: x.name }));
@@ -156,8 +164,7 @@ function ExportScen({ api, t, project, startIso }) {
   return (
     <div data-testid="rr-ex">
       <Sec title={t('ex_what')} testid="rr-ex-what">
-        <Check checked off label={t('ex_durs')} testid="rr-ex-durs" />
-        {['dates', 'costs', 'loads'].map(k => <Check key={k} checked={opt[k]} onChange={on => { setOpt({ ...opt, [k]: on }); setMsg(''); }} label={t('ex_' + k)} testid={'rr-ex-' + k} />)}
+        {['dates', 'costs', 'loads'].map(k => <Check key={k} checked={opt[k]} onChange={on => { setOpt({ ...opt, [k]: on }); setMsg(''); }} label={t('ex_' + k)} sub={t('ex_' + k + '_sub')} testid={'rr-ex-' + k} />)}
       </Sec>
       <div className="c7-lab inl">{t('ex_format')}
         <span className="c7-seg" role="radiogroup" aria-label={t('ex_format')}>

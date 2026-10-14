@@ -93,10 +93,10 @@ export const lockedFlags = (edition) => EDITION_MATRIX.map(r => r.id).filter(f =
 
 /**
  * W-58 window gating: which F37 matrix flag each window needs. ASSUMED mapping (the matrix names capabilities, not windows): crews = F51; risk = F43 analyse, F60 scenarios,
- * F63 targets / buffers / trends, F66 Monte Carlo; portfolio = F75 and the F67 measurement round (group work); web_api = F65 publish / web viewer and F30 CLI / API console;
+ * F63 targets / buffers / trends, F66 Monte Carlo, F98 the risk-results dialogs (set values, import / export scenarios, delete); portfolio = F75 and the F67 measurement round (group work); web_api = F65 publish / web viewer and F30 CLI / API console;
  * optimisation with financial and supply constraints = F64 funding and F68 material balance. 'exchange' is on in every column, so no window needs it. Windows not listed are never gated.
  */
-export const FEATURE_FLAG = Object.freeze({ F51: 'crews', F43: 'risk', F60: 'risk', F63: 'risk', F66: 'risk', F75: 'portfolio', F67: 'portfolio', F65: 'web_api', F30: 'web_api', F64: 'optimisation', F68: 'optimisation' });
+export const FEATURE_FLAG = Object.freeze({ F51: 'crews', F43: 'risk', F60: 'risk', F63: 'risk', F66: 'risk', F98: 'risk', F75: 'portfolio', F67: 'portfolio', F65: 'web_api', F30: 'web_api', F64: 'optimisation', F68: 'optimisation' });
 /** the "not in your edition" text for a window, or null when the edition has it (open / free / viewer have every flag) */
 export function editionBlock(rec, featureId) { return flagRefusal(FEATURE_FLAG[featureId], rec); }
 /**

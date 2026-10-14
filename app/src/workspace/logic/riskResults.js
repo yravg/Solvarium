@@ -46,6 +46,9 @@ export function applyValues(project, run, p) {
   return { ...r, snapshot: usable(run) };
 }
 
+/** Apply N values (board S-04): the fields ticked in the table. Finish and duration are both carried by the activity durations, the cost by the fixed costs that follow the changed durations (write mode durcost / any), so nothing is written when neither finish nor duration is ticked or no duration changes. */
+export const applyCount = (tick, mode, changed) => (!changed || !(tick.finish || tick.duration) ? 0 : (tick.finish ? 1 : 0) + (tick.duration ? 1 : 0) + (mode !== 'dur' ? 1 : 0));
+
 /** the project with the write mode stored (an unknown mode is stored as the default); no re-solve, the caller commits or setExt's it */
 export function setWriteMode(project, mode) {
   const w = WRITE_MODES.includes(mode) ? mode : 'dur';

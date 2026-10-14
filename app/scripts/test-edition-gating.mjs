@@ -66,6 +66,10 @@ const liteRisk = buildMenuBar(ctx).find(g => g.id === 'risk').items.flatMap(it =
 eq(liteRisk.length, 4, 'Risk menu lists the four risk windows');
 for (const it of liteRisk) ok(it.disabled !== true && it.locked && /edition/i.test(it.reason), 'Lite menu ' + it.key);
 ok(buildMenuBar(ctx).find(g => g.id === 'risk').items.flatMap(it => [it, ...(it.sub || [])]).find(it => it.key === 'f:F61').disabled !== true, 'F61 (switches) is not a risk-simulation flag');
+const rk = () => buildMenuBar(ctx).find(g => g.id === 'risk').items.flatMap(it => [it, ...(it.sub || [])]);
+for (const k of ['rk:import', 'rk:export', 'rk:setopt', 'rk:setpes', 'rk:setvals', 'rk:delmc', 'rk:delall']) { const it = rk().find(x => x.key === k); ok(it && it.disabled !== true && it.locked && /edition/i.test(it.reason), 'Lite locks ' + k); }
+use('pro'); ok(rk().every(it => !it.locked), 'Pro locks no risk entry');
+use('lite');
 use('pro'); ok(buildMenuBar(ctx).find(g => g.id === 'risk').items.flatMap(it => [it, ...(it.sub || [])]).filter(it => /^f:F(43|60|63|66)$/.test(it.key)).every(it => !it.disabled), 'Pro keeps them');
 console.log('ribbon entries gated: ' + ribbonHits);
 
