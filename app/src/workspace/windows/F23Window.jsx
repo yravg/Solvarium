@@ -170,8 +170,8 @@ export default function F23Window({ api, props }) {
               {['version', 'storage'].map(k => <label key={k} className="c4-field">{t('ws.props.' + k)}<input value={r.baseline[k]} onChange={(e) => setRec({ baseline: { ...r.baseline, [k]: e.target.value } })} /></label>)}
             </Sec>
           </div>
-          <Sec title={t('ws.props.more_hd')} testid="f23-more" right={<span className="c4-note"><Chip kind="dash" testid="f23-stored-hd">{t('ws.props.stored_only')}</Chip> {t('ws.props.stored_only_note')}</span>}>
-            <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))' }}>
+          <Sec title={t('ws.props.more_hd')} testid="f23-more" right={<span className="c4-note" style={{ textTransform: 'none', fontWeight: 400, letterSpacing: 0 }}><Chip kind="dash" testid="f23-stored-hd">{t('ws.props.stored_only')}</Chip> {t('ws.props.stored_only_note')}</span>}>
+            <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
               {[['defaultTeam', 'team'], ['keyNumber', 'key'], ['ifcPath', 'ifc'], ['currentUser', 'user']].map(([k, id]) => <div key={k} style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}><label className="c4-field" style={{ flex: 1 }}>{t('ws.props.m_' + id)}<input value={r[k]} onChange={(e) => setRec({ [k]: e.target.value })} data-testid={'f23-m-' + id} /></label><Chip kind="dash" testid={'f23-stored-' + id}>{t('ws.props.stored_only')}</Chip></div>)}
               <label className="c4-field">{t('ws.props.m_depth')}<input type="number" min="1" max="100000" defaultValue={logDepth} key={logDepth} onBlur={(e) => { if (+e.target.value !== logDepth) api.setExt('F31', { ...(api.ext('F31') || {}), depth: normDepth(e.target.value) }, t('ws.props.m_depth')); }} data-testid="f23-m-depth" /><span className="c4-note">{t('ws.props.m_depth_note')}</span></label>
             </div>
