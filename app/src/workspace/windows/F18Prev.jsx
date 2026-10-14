@@ -50,7 +50,7 @@ export default function F18Prev({ api, d, set, hasScreen, rows, info }) {
   const loaded = isFile && d.previousFile && prevFileProject(d.previousFile);
   const stateText = isFile ? (fileErr ? <span className="c4-bad" role="alert" data-testid="f18-prev-file-err">{fileErr}</span> : d.previousFile && !loaded ? <span className="c4-bad" role="alert" data-testid="f18-prev-file-again">{t('ws.rcs.pv_file_again', { name: d.previousFile })}</span> : t('ws.rcs.pv_file_note'))
     : loading ? t('ws.rcs.pv_loading', { code }) : bad ? null
-      : vc.found && !vc.versions.length ? t('ws.rcs.pv_no_versions', { code: vc.row.code }) : vc.found ? t('ws.rcs.pv_count', { n: vc.versions.length }) : null;
+      : vc.found && !vc.versions.length ? t('ws.rcs.pv_no_versions_f10', { code: vc.row.code, rule: t('ws.calc.rule_prevversionmissing') }) : vc.found ? t(vc.versions.length === 1 ? 'ws.rcs.pv_count_one' : 'ws.rcs.pv_count', { n: vc.versions.length }) : null;
   return (
     <div style={{ marginTop: 8 }} data-testid="f18-prev">
       <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
@@ -79,7 +79,7 @@ export default function F18Prev({ api, d, set, hasScreen, rows, info }) {
               {d.previousVersion && !chosen && !loading ? <option value={d.previousVersion}>{t('ws.rcs.pv_gone')}</option> : null}
             </select>
             {loading ? <Bar pct={0} /> : null}
-            <span className="c4-note" role="status" data-testid="f18-prev-state">{stateText}</span></label>
+            <span className="c4-note" role="status" data-testid="f18-prev-state">{loading ? <Chip kind="warn" testid="f18-prev-loading">{t('ws.rcs.pv_badge_loading')}</Chip> : vc.found && !vc.versions.length ? <Chip kind="na" testid="f18-prev-empty">{t('ws.rcs.pv_badge_empty')}</Chip> : null} {stateText}</span></label>
         )}
       </div>
       {info && info.ok ? (

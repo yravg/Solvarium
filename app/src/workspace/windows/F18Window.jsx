@@ -19,6 +19,9 @@ import { setOptions as setInterruptOptions, optionsOf as interruptOptions } from
 import F18Limits from './F18Limits.jsx';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.jsx';
 
+// the engine run id as the board words it ('airl' -> AIRL serial pass); null = the method is not in SchedMate
+const runName = (t, run) => (run ? t('ws.rcs.run_' + run.replace(/-/g, '_')) : t('ws.c4.not_in_engine'));
+
 // the window that owns the data a 'yes' flag reads (the flag is data the leveller honours, not an option of this window): the honours table links to it
 const HONOUR_OPEN = { crews: 'F51', skills: 'F51', teams: 'F51', resourceCalendars: 'F17', variableLoad: 'F11', relativePriority: 'F01', availability: 'F57', delayReason: 'F44', resourceDeps: 'F44' };
 const lc = (s) => String(s).toLowerCase().replace(/-/g, '_');
@@ -106,7 +109,7 @@ export default function F18Window({ api, props, close }) {
         ) : null}
         {page === 'method' ? (
           <Sec title={t('ws.rcs.p_method')} testid="f18-methods">
-            <div className="c4-stamp" data-testid="f18-active">{t('ws.algo.running', { name: t('ws.rcs.m_' + lc(d.method)), profile: t('ws.opts.prof_' + profile), engine: m.run || t('ws.c4.not_in_engine') })}</div>
+            <div className="c4-stamp" data-testid="f18-active">{t('ws.rcs.running', { name: t('ws.rcs.m_' + lc(d.method)), profile: t('ws.opts.prof_' + profile), engine: runName(t, m.run) })}</div>
             <div className="c4-note" data-testid="f18-budget-ours">{t('ws.rcs.budget_ours')}</div>
             {RCS_METHODS.map(k => {
               const mm = rcsMethod(k, profile, { previous: hasPrev });
@@ -114,7 +117,7 @@ export default function F18Window({ api, props, close }) {
                 <label key={k} className="c4-row" style={{ cursor: 'pointer', alignItems: 'flex-start' }} data-testid={'f18-m-' + k}>
                   <input type="radio" checked={d.method === k} onChange={() => set({ method: k })} style={{ marginTop: 3 }} />
                   <div style={{ flex: 1 }}>
-                    <b>{t('ws.rcs.m_' + lc(k))}</b> {mm.run ? <Chip kind="good">{mm.run}</Chip> : <Chip kind="na">{t('ws.c4.not_in_engine')}</Chip>}
+                    <b>{t('ws.rcs.m_' + lc(k))}</b> {mm.run ? <Chip kind="good">{runName(t, mm.run)}</Chip> : <Chip kind="na">{t('ws.c4.not_in_engine')}</Chip>}
                     <div className="c4-note">{t('ws.rcs.d_' + lc(k))}</div>
                     <div className="c4-note"><i>{t('ws.rcs.n_' + lc(mm.note))}</i></div>
                   </div>
