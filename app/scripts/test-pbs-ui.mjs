@@ -59,6 +59,8 @@ try {
   await pg.fill('[data-testid="pbs-in-code"]', 'bld');
   eq(await pg.inputValue('[data-testid="pbs-f-code"]'), 'bld', 'the code typed in the row is the pane draft');
   eq(await pg.getAttribute('[data-testid="pbs-in-code"]', 'aria-invalid'), 'true', 'a duplicate code marks the row input');
+  const bc = (sel) => pg.evaluate((q) => { const c = getComputedStyle(document.querySelector(q)); return c.borderTopColor; }, sel);
+  ok((await bc('[data-testid="pbs-in-code"]')) === (await bc('[data-testid="pbs-f-code"]')) && (await bc('[data-testid="pbs-f-code"]')) !== 'rgb(216, 205, 184)', 'a bad code has a red border on the row input and the pane input: ' + await bc('[data-testid="pbs-f-code"]'));
   ok(/Apply is off until the code is unique/.test(await pg.innerText('[data-testid="pbs-apply-off"]')), 'the Apply-off reason is visible text');
   await pg.fill('[data-testid="pbs-in-code"]', 'civ'); await pg.fill('[data-testid="pbs-in-name"]', 'Civil X');
   ok(await pg.locator('[data-testid="pbs-apply-off"]').count() === 0, 'a free code removes it');
@@ -89,6 +91,9 @@ try {
   // delete with confirmation: the projects move up, not deleted
   await pg.click('[data-testid="pbs-row-civ"]'); await pg.click('[data-testid="pbs-delete"]');
   const conf = await pg.innerText('[data-testid="pbs-confirm"]');
+  const dbg = (sel) => pg.evaluate((q) => getComputedStyle(document.querySelector(q)).backgroundColor, sel);
+  ok((await dbg('[data-testid="pbs-delete"]')) !== 'rgb(155, 59, 29)' && (await dbg('[data-testid="pbs-confirm-yes"]')) !== 'rgb(155, 59, 29)', 'the Delete buttons are outlined (light fill, red text), not solid');
+  ok(await pg.locator('[data-testid="pbs-confirm"] svg').count() >= 1, 'the delete confirm has a warning icon');
   ok(/holds 2 projects/.test(conf) && /move up to root/.test(conf) && /not deleted/.test(conf), 'the confirmation names what moves: ' + conf.replace(/\s+/g, ' '));
   await pg.click('[data-testid="pbs-confirm-cancel"]');
   ok(await pg.locator('[data-testid="pbs-row-civ"]').count() === 1, 'Cancel keeps the node');
