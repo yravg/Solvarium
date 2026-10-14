@@ -1,11 +1,12 @@
 // Pure logic behind the levelling / calculation UI boards L-01..L-13 (mock solvarium-ui-mock-levelling-calc). No DOM, synthetic data only.
 // Usage: node scripts/test-ui-l.mjs
 import { loadKit } from './agent-harness.mjs';
+import { loadFeatures } from './lib-workspace.mjs';
 import { restoreUnknown, restoreAffects, restoreEnabled } from '../src/workspace/logic/calcOptions.js';
 import { targetCheck, backwardSummary, dayGridPlan, negativeFloat, wdSpan } from '../src/workspace/logic/dayGridCalc.js';
 import { buildMenuBar, toolbarModel } from '../src/workspace/logic/menuBar.js';
 import w1 from '../src/i18n/ws/w1.js';
-import { warnTarget } from '../src/workspace/logic/warnTarget.js';
+import { warnTarget, openMode } from '../src/workspace/logic/warnTarget.js';
 import c04 from '../src/i18n/ws/c04.js';
 import c01 from '../src/i18n/ws/c01.js';
 import sb from '../src/i18n/ws/c04sb.js';
@@ -138,10 +139,14 @@ await t('L-10 warning -> destination', () => {
   eq([nf.type, nf.dest, nf.n, nf.ids], ['activities', 'gantt_n', 2, ['A1', 'A2']], 'negative float -> Show N in Gantt');
   eq(warnTarget({ rule: 'materialOverrun', ids: [], vals: { limit: 'FUND' } }, P).open, { id: 'F18', props: { page: 'sched' } }, 'limit overrun -> F18 scheduling page');
   eq(warnTarget({ rule: 'spiderNote', ids: [], vals: { text: 'x' } }, P), null, 'a Spider note has no object');
+  eq(warnTarget({ rule: 'portfolioNoPortfolio', ids: [], vals: {} }, { ...P, name: 'Road' }), { type: 'project', dest: 'f23', open: { id: 'F23', props: { page: 'portfolio' } }, gone: false, obj: 'Road' }, 'portfolio flag without a portfolio -> F23 Portfolio page');
+  const wsOf = (...ids) => ({ wins: Object.fromEntries(ids.map((id, i) => ['k' + i, { key: 'k' + i, id }])) });
+  eq([openMode(wsOf('F10'), 'F17'), openMode(wsOf('F10', 'F17'), 'F17'), openMode(null, 'F17')], ['dock-right', undefined, 'dock-right'], 'a closed destination opens docked beside F10, an open one only changes its selection');
   eq(warnTarget({ rule: 'workloadOver', ids: ['GONE'] }, P).gone, true, 'an activity deleted since the run: gone');
   eq(warnTarget({ rule: 'overload', res: 'NOPE', ids: [] }, P).gone, true, 'a resource deleted since the run: gone');
 });
-await t('L-10 i18n', () => i18n(['ws.calc.dest_gantt', 'ws.calc.dest_gantt_n', 'ws.calc.dest_f17', 'ws.calc.dest_f01', 'ws.calc.dest_f18', 'ws.calc.ty_resource', 'ws.calc.ty_activity', 'ws.calc.ty_activities', 'ws.calc.ty_assignment', 'ws.calc.ty_project', 'ws.calc.selected', 'ws.calc.gone', 'ws.calc.recalc_first', 'ws.calc.warn_hint', 'ws.calc.warn_cap'], 'L-10'));
+await t('L-10 destinations open for a viewer', async () => { const fs = await loadFeatures(); for (const id of ['F17', 'F01', 'F23', 'F18']) ok((fs.find(f => f.d.id === id).d.minRole || 'viewer') === 'viewer', id + ' opens for a viewer (writes are refused by the api)'); });
+await t('L-10 i18n', () => i18n(['ws.calc.dest_gantt', 'ws.calc.dest_gantt_n', 'ws.calc.dest_f17', 'ws.calc.dest_f01', 'ws.calc.dest_f18', 'ws.calc.ty_resource', 'ws.calc.ty_activity', 'ws.calc.ty_activities', 'ws.calc.ty_assignment', 'ws.calc.ty_project', 'ws.calc.sel_f17', 'ws.calc.sel_f01', 'ws.calc.sel_f23', 'ws.calc.sel_f18', 'ws.calc.sel_gantt', 'ws.calc.sel_gantt_n', 'ws.calc.dest_f23', 'ws.calc.rcs', 'ws.calc.gone', 'ws.calc.recalc_first', 'ws.calc.warn_hint', 'ws.calc.warn_cap'], 'L-10'));
 
 await t('L-05 result model: KPI row, rows, ALAP late dates, floats off, negative float', () => {
   const p = proj(), base = E.solveCPM(p);

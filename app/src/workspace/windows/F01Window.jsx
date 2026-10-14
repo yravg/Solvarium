@@ -110,6 +110,11 @@ export default function F01Window({ api, props, close }) {
   };
   const switchTo = (to) => { setId(to); setForm(null); setErrs([]); setPending(null); setMsg(''); };
   const pick = (to) => { if (to === id) return; if (dirty) setPending({ to }); else { switchTo(to); api.select([to]); } };
+  useEffect(() => { // L-10: opened again with another target (a warning row): follow it
+    if (!props) return;
+    if (props.page) setPage(props.page);
+    if (props.id && project && project.activities.some(a => a.id === props.id)) pick(props.id);
+  }, [props]); // eslint-disable-line react-hooks/exhaustive-deps
   const newActivity = () => {
     const p = cloneProject(project), idx = p.activities.findIndex(a => a.id === id);
     const neu = defaultNewActivity(project, { wbs: act.wbs });

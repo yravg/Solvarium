@@ -19,8 +19,9 @@ export default function F23Window({ api, props }) {
     dataDate: isoOf(p.dataDate | 0, start), target: p.deadlineWd != null ? isoOf(finishDayOfWd(p, p.deadlineWd), start) : '', cal: p.defaultCal,
     ld: p.penaltyPerDay || 0, dayCost: p.dayCost || 0, newVer: true,
   });
-  const [page, setPage] = React.useState(props && props.mode === 'new' ? 'new' : 'general');
+  const [page, setPage] = React.useState(props && props.mode === 'new' ? 'new' : (props && props.page) || 'general');
   const [d, setD] = React.useState(init);
+  React.useEffect(() => { if (props && props.page) setPage(props.page); }, [props]); // L-10: opened from a calculation row: go to its page
   const [msg, setMsg] = React.useState('');
   const [nw, setNw] = React.useState({ code: 'SW001', name: 'Teste de Marcos Decisorios', label: 'v1', dataDate: '2010-05-31', dataTime: '08:00', targetDate: '2010-07-01', targetTime: '08:00', cal: 'wd5', fmt: 'dd/mm/yyyy', crit: 0, dur: 5, template: 'blank' });
   const [nwStep, setNwStep] = React.useState(1);
