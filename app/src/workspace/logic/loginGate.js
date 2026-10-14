@@ -43,8 +43,11 @@ export async function checkPass(rec, pass) {
 }
 
 export const nodesOf = (project) => [...new Set(((project && project.activities) || []).map(a => a.wbs || ''))];
-/** the gate shows only for an organisation that lists at least one user */
-export const gateNeeded = (org) => !!org && Array.isArray(org.users) && org.users.length > 0;
+/** W8: does the organisation declare a login requirement? An admin's switch (security.loginRequired), or anything that restricts who sees what: a user with a passphrase,
+ *  a per-node grant. Those two can never be switched off here (a real access rule always asks). A bare user list (a Spider export lists its users, 1km road, demos) does not. */
+export const loginRequired = (org) => !!org && ((org.security && org.security.loginRequired === true) || (org.users || []).some(u => u.pass) || (org.grants || []).length > 0);
+/** the gate shows for an organisation that lists at least one user and declares a login requirement */
+export const gateNeeded = (org) => !!org && Array.isArray(org.users) && org.users.length > 0 && loginRequired(org);
 /** the people in the picker: { id, name, role, secret (a passphrase is set), access (sees at least one node of the project) } */
 export function choices(org, nodes) {
   return org.users.map(u => ({ id: u.id, name: u.name, role: u.role, secret: !!u.pass, access: !nodes.length || visibleNodes(org, u.id, nodes).length > 0 }));
