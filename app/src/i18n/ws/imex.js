@@ -51,6 +51,13 @@ const S = {
   'ws.imx.bk_calendars': ['Calendar', 'Kalender'], 'ws.imx.bk_components': ['Component', 'Komponen'], 'ws.imx.bk_materials': ['Material', 'Material'],
   'ws.imx.bk_sets': ['Set', 'Set'], 'ws.imx.bk_centres': ['Cost centre', 'Pusat biaya'], 'ws.imx.bk_fields': ['Field', 'Kolom'],
   // I-03 import from text
+  'ws.imx.tx_sub': ['paste from Excel or a text file', 'tempel dari Excel atau berkas teks'], 'ws.imx.tx_stepof': ['Step {n} of 3 · {name}', 'Langkah {n} dari 3 · {name}'],
+  'ws.imx.tx_sepb_auto': ['Auto', 'Otomatis'], 'ws.imx.tx_sepb_tab': ['Tab', 'Tab'], 'ws.imx.tx_sepb_fixed': ['Fixed', 'Tetap'],
+  'ws.imx.tx_map_default': ['Excel paste, {name}', 'Tempel Excel, {name}'], 'ws.imx.tx_map_save_as': ['Save mapping as "{name}"', 'Simpan pemetaan sebagai "{name}"'],
+  'ws.imx.tx_map_kept': ['kept in the browser like the import preferences.', 'disimpan di peramban seperti preferensi impor.'],
+  'ws.imx.tx_k_rows': ['Rows', 'Baris'], 'ws.imx.tx_k_ready': ['Ready', 'Siap'], 'ws.imx.tx_k_errors': ['Errors', 'Galat'], 'ws.imx.tx_k_row': ['row {n}', 'baris {n}'], 'ws.imx.tx_k_split': ['New / update', 'Baru / perbarui'],
+  'ws.imx.tx_firstn': ['First {n} rows, errors first in the real list', '{n} baris pertama, galat lebih dulu pada daftar sebenarnya'],
+  'ws.imx.tx_h_id': ['ID', 'ID'], 'ws.imx.tx_h_name': ['Name', 'Nama'], 'ws.imx.tx_h_dur': ['Dur', 'Durasi'], 'ws.imx.tx_h_snet': ['SNET', 'SNET'], 'ws.imx.tx_h_preds': ['Pred', 'Pend.'], 'ws.imx.tx_h_res': ['Res', 'SD'],
   'ws.imx.tx_open': ['Import from text', 'Impor dari teks'], 'ws.imx.tx_title': ['Import from text', 'Impor dari teks'],
   'ws.imx.tx_s1': ['1 · Text', '1 · Teks'], 'ws.imx.tx_s2': ['2 · Columns', '2 · Kolom'], 'ws.imx.tx_s3': ['3 · Review', '3 · Tinjau'],
   'ws.imx.tx_ph': ['Paste from Excel or a text file, or drop a file here', 'Tempel dari Excel atau berkas teks, atau lepas berkas di sini'], 'ws.imx.tx_text': ['Text to import', 'Teks yang diimpor'],
