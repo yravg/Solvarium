@@ -80,6 +80,8 @@
 .c7-frame { width: 100%; height: 360px; border: 1px solid var(--l); border-radius: 6px; background: #fff; }
 .c7 :focus-visible { outline: 2px solid var(--accent, #D9482B); outline-offset: 1px; }
 @media (max-width: 760px) { .c7-split { grid-template-columns: 1fr; } .c7-side { border-right: none; border-bottom: 1px solid var(--l); flex-direction: row; flex-wrap: wrap; } }
+.c7-btn.danger { background: #9B3B1D; border-color: #9B3B1D; color: #fff; }
+.c7-btn.danger:disabled { opacity: .45; }
 .c7-lab.pick { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .c7-lab.pick > .c7-note, .c7-lab.pick > .c7-row { flex-basis: 100%; }
 .c7-sum { cursor: pointer; font-weight: 700; font-size: 12.5px; display: flex; align-items: center; gap: 8px; }

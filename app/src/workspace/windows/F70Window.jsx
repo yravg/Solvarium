@@ -9,13 +9,11 @@ import { groupRows, reasonCounts, filterRows, toCsv, whereWhy, runsInConsole, ca
 import { phases, copyPhaseAsProject, updatePhaseByProject } from '../logic/phaseOps.js';
 import * as DS from '../logic/docSheets.js';
 import { applyBook, parseBook, auditRecord, updateBookVersion } from '../logic/refBooks.js';
-import { useT, useRev, Chip, Btn, Sec, Callout, Tabs, Kpi, download, exportCtx, f70Get, f70Set } from './c07kit.jsx';
+import { useT, useRev, Chip, Btn, Sec, Callout, lead, Tabs, Kpi, download, exportCtx, f70Get, f70Set } from './c07kit.jsx';
 import { logAudit } from '../../projects/auditLog.js';
 
 const ST = { implemented: 'good', stub: 'warn', unsupported: 'bad' };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-/** bold first sentence of a note, the rest plain (the design boards' note boxes) */
-const lead = (s) => { const m = /^(.+?[.:])\s+(.*)$/.exec(s); return m ? <><b>{m[1]}</b> {m[2]}</> : s; };
 const wd = (cpm, project) => (project.defaultCal === 'wd5' && cpm.makespanWd != null ? cpm.makespanWd + ' wd' : cpm.makespan + ' d');
 
 export default function F70Window({ api, props }) {
