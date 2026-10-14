@@ -90,6 +90,8 @@ const S = {
   'ws.uia.a2_rownum': ['Row number {n}', 'Nomor baris {n}'],
   'ws.uia.a2_rownum_h': ['Row number', 'Nomor baris'],
   'ws.uia.a2_empty': ['No rows match the filter.', 'Tidak ada baris yang cocok dengan filter.'],
+  'ws.uia.a2_empty_view': ['No {v} match the filter.', 'Tidak ada {v} yang cocok dengan filter.'],
+  'ws.uia.a2_sel_cell': ['Selection: 1 cell', 'Pilihan: 1 sel'],
   'ws.uia.a2_group': ['{name}, group of {n} rows, {state}', '{name}, grup berisi {n} baris, {state}'],
   'ws.uia.a2_open': ['expanded', 'terbuka'],
   'ws.uia.a2_closed': ['collapsed', 'tertutup'],

@@ -52,7 +52,7 @@ ok(await app(() => window.__wsApp.project.ext.F09.rawEdit) === 'doc', 'the choic
 ok(/editable \(raw\)/.test(await T(q('f09-state-chip'))) && /Editable view/.test(await T(q('f09-raw-note'))) && !(await pg.$(q('f09-apply-why'))), 'chip and note say editable; the "Apply is off" line is gone');
 await pg.dblclick(cell('1', 'c.Name'), { force: true });
 await pg.fill(q('f09-editor'), 'Cut and fill'); await pg.keyboard.press('Enter');
-ok(/1 edit/.test(await T(q('f09-pending'))) && (await T(cell('1', 'c.Name'))) === 'Cut and fill', 'a typed cell is one pending edit');
+ok(/Edits pending: 1/.test(await T(q('f09-pending'))) && (await T(cell('1', 'c.Name'))) === 'Cut and fill', 'a typed cell is one pending edit');
 ok(await pg.isDisabled(q('f09-rawedit')) && /Apply or revert/.test(await T(q('f09-rawedit-help'))), 'the switch waits while edits are pending');
 await pg.dblclick(cell('1', 'c.Width'), { force: true });
 await pg.fill(q('f09-editor'), 'wide'); await pg.keyboard.press('Enter');
@@ -95,7 +95,7 @@ await pg.selectOption(q('f09-rawedit'), 'ro'); await pg.waitForTimeout(300);
 ok(await app(() => window.__wsApp.project.ext.F09) === undefined, 'back to read-only removes the key from the project');
 await pg.selectOption(q('f09-rawedit'), 'doc'); await pg.waitForTimeout(300);
 await app(() => window.__wsApp.setState({ role: 'viewer' })); await pg.waitForTimeout(400);
-ok(await pg.isDisabled(q('f09-rawedit')) && !(await pg.$(q('f09-apply'))), 'a viewer cannot change the switch; Apply is hidden');
+ok(await pg.isDisabled(q('f09-rawedit')) && await pg.isDisabled(q('f09-apply')) && /Viewer role: read-only/.test(await T(q('f09-apply-ro'))), 'a viewer cannot change the switch; Apply is disabled with its reason');
 await pg.dblclick(cell('1', 'c.Name'), { force: true });
 ok(/Viewer role/.test(await T(q('f09-cellerr'))) && !(await pg.$(q('f09-editor'))), 'and every cell says so');
 await app(() => window.__wsApp.setState({ role: undefined }));

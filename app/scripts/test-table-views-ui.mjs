@@ -69,7 +69,7 @@ ok(/Activity\s*Name\s*Team\s*Type\s*Volume\s*Dur \(d\)\s*Days\s*ASAP start/i.tes
 ok(new RegExp('^Teams · 17 rows|^Teams · ' + nActs + ' rows').test(await T(q('f09-sb-view'))) && /frozen: Activity/.test(await T(q('f09-sb-frozen'))) && /Project: \S/.test(await T(q('f09-sb-project'))), 'the status bar names the view, the frozen column and the project');
 await pg.dblclick(cell(A, 'team'));
 await pg.fill(q('f09-editor'), 'Night shift'); await pg.keyboard.press('Enter');
-ok(/1 edit/.test(await T(q('f09-pending'))) && (await T(cell(A, 'team'))) === 'Night shift', 'a team rename is one pending edit');
+ok(/Edits pending: 1/.test(await T(q('f09-pending'))) && (await T(cell(A, 'team'))) === 'Night shift', 'a team rename is one pending edit');
 await pg.click(q('f09-apply')); await pg.waitForTimeout(400);
 ok(await app((a) => window.__wsApp.project.ext.F51.teams[a].T1.name, A) === 'Night shift', 'Apply writes the name to the project');
 await pg.dblclick(cell(nActs > 3 ? (await app(() => window.__wsApp.project.activities[3].id)) : B, 'team'));
@@ -118,7 +118,7 @@ console.log('viewer role');
 await load();
 await app(() => window.__wsApp.setState({ role: 'viewer' })); await pg.waitForTimeout(400);
 await goView('act', 'teams');
-ok(await pg.isVisible(q('f09-scroll')) && !(await pg.$(q('f09-apply'))), 'every view still opens; Apply is hidden');
+ok(await pg.isVisible(q('f09-scroll')) && await pg.isDisabled(q('f09-apply')), 'every view still opens; Apply is disabled');
 await pg.dblclick(cell(A, 'team'));
 ok(/Viewer role/.test(await T(q('f09-cellerr'))) && !(await pg.$(q('f09-editor'))), 'every cell is read-only and says so');
 await app(() => window.__wsApp.setState({ role: undefined }));
