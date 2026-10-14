@@ -4,8 +4,8 @@ import * as Engine from '../engine/engine.js';
 import { tr, useLocale } from '../i18n/index.js';
 import { createDemo, gapPct } from './demo.js';
 
-// Landing page (T-15-01): open to visitors, no sign-in. Levels the Riverside Depot sample live in the
-// browser and shows the finish moving towards the CPM bound. Opened at /welcome or ?landing (main.jsx).
+// Landing page (T-15-01): open to visitors, no sign-in. Levels the small Riverside Depot sample live in the
+// browser (the engine's own sample; the demo and benchmark project, 1km road #5, opens from the link beside Open app) and shows the finish moving towards the CPM bound. Opened at /welcome or ?landing (main.jsx).
 const snap = (d) => ({ cpm: d.cpm, first: d.first, best: d.best, iter: d.iter, total: d.total, done: d.done, name: d.name, unit: d.unit, activities: d.activities, resources: d.resources });
 
 export default function Landing({ E = Engine, autoRun = true }) {
@@ -38,6 +38,7 @@ export default function Landing({ E = Engine, autoRun = true }) {
       <div style={{ width: 'min(880px, 100%)', display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 9 }} title="Solvarium · Scheduling & Planning Intelligence"><BrandMark size={30} id="sv-g-landing" /><b style={{ fontSize: 18 }}>Solvarium</b><span className="cap">Scheduling &amp; Planning Intelligence</span></span><div style={{ flexGrow: 1 }} />
+          <a className="btn sm" href="./?demo" data-testid="landing-demo" style={{ textDecoration: 'none' }}>{tr('landing.open_demo')}</a>
           <a className="btn sm" href="./" data-testid="landing-open" style={{ textDecoration: 'none' }}>{tr('landing.open_app')}</a>
           <a className="btn primary sm" href="./?signup" data-testid="landing-signup" style={{ textDecoration: 'none' }}>{tr('auth.start_trial')}</a>
         </div>

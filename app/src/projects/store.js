@@ -35,7 +35,8 @@ export const CATALOG = [
   { key: 'demo-spider-2', code: 'SP-ROAD-2', name: 'Spider Demo: 1km road #2', shelf: 'demos', industry: 'Construction · civils', desc: 'Spider Project 1km road construction — 5-period benchmark, resource-constrained leveling comparison.', spiderJson: 'spider-demo/1km_road_2.json', location: 'Spider Demo' },
   { key: 'demo-spider-3', code: 'SP-ROAD-3', name: 'Spider Demo: 1km road #3', shelf: 'demos', industry: 'Construction · civils', desc: 'Spider Project 1km road construction — 5-period benchmark, resource-constrained leveling comparison.', spiderJson: 'spider-demo/1km_road_3.json', location: 'Spider Demo' },
   { key: 'demo-spider-4', code: 'SP-ROAD-4', name: 'Spider Demo: 1km road #4', shelf: 'demos', industry: 'Construction · civils', desc: 'Spider Project 1km road construction — 5-period benchmark, resource-constrained leveling comparison.', spiderJson: 'spider-demo/1km_road_4.json', location: 'Spider Demo' },
-  { key: 'demo-spider-5', code: 'SP-ROAD-5', name: 'Spider Demo: 1km road #5', shelf: 'demos', industry: 'Construction · civils', desc: 'Spider Project 1km road construction — 5-period benchmark, resource-constrained leveling comparison.', spiderJson: 'spider-demo/1km_road_5.json', location: 'Spider Demo' },
+  { key: 'demo-spider-5', code: 'SP-ROAD-5', name: 'Demo and benchmark: 1km road #5', shelf: 'demos', industry: 'Construction · civils', desc: 'Spider Project 1km road construction: resource-constrained schedule, floats, drag. The Benchmark button scores this app against the values Spider stored in the file.', spiderJson: 'spider-demo/1km_road_5.json', location: 'Spider Demo' },
+  { key: 'tutorial-spider-5', code: 'TUT-ROAD5', name: 'Tutorial · 1km road #5 walkthrough', shelf: 'templates', industry: 'Construction · civils', desc: '1km road #5 (Spider export) with the guided tour of the schedule views.', spiderJson: 'spider-demo/1km_road_5.json', location: 'Spider Demo', tutorial: true },
   // synthetic sample projects (projects/samples.js): one per project type, the three marked Spider carry a Spider source (Spider RSC)
   { key: 'sample-offshore', code: 'SMP-OFF', name: 'Offshore installation campaign', shelf: 'demos', industry: 'Offshore · T&I with vessels', desc: '80 activities, 3 platforms, pipelines, heavy-lift and pipelay vessels, 7-day calendar.', sample: 'offshore', location: 'Sample' },
   { key: 'sample-refinery', code: 'SMP-REF', name: 'Refinery turnaround', shelf: 'demos', industry: 'Process · shutdown · Spider source', desc: '121 activities, 9 craft pools, 6-day week. Opens with a Spider source (Spider RSC).', sample: 'refinery', location: 'Sample' },
@@ -197,8 +198,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     if (entry.spiderJson) {
       const text = await fetchText(entry.spiderJson);
       const { project } = spiderToProject(text, {});
-      project.key = entry.key;
-      project.name = entry.name;
+      project.name = entry.name; // key stays 'custom': a Spider project opens on the Spider calculation profile (state/spider.js calcProfile)
       return project;
     }
     const text = await fetchText(entry.sm);
