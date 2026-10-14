@@ -12,17 +12,18 @@ import { Select } from './imexKit.jsx';
 const iso = (d) => new Date(d * 86400000).toISOString().slice(0, 10);
 const dmy = (i) => i.slice(8, 10) + '/' + i.slice(5, 7) + '/' + i.slice(2, 4);
 
-export default function F66Dist({ api, res, initial, day0, onRerun, busy }) {
+export default function F66Dist({ api, res, initial, day0, onRerun, busy, label }) {
   const t = api.t;
   const [q, setQ] = React.useState(initial && initial.dist === 'cost' ? 'cost' : 'finish');
   const [bins, setBins] = React.useState(24);
   const [cum, setCum] = React.useState(true);
   const [marks, setMarks] = React.useState(true);
   const [msg, setMsg] = React.useState('');
-  React.useEffect(() => { if (initial && initial.dist) setQ(initial.dist === 'cost' ? 'cost' : 'finish'); }, [initial]);
+  React.useEffect(() => { if (initial && initial.dist) setQ(initial.dist === 'cost' ? 'cost' : 'finish'); if (initial && initial.cum) setCum(true); }, [initial]);   // 'Cumulative probability of finish' turns the line on
   const quantities = D.QUANTITIES.map(v => ({ v, label: t('ws.imx.dq_' + v), off: !D.samples(res, v) }));
   const vals = D.samples(res, q), d = React.useMemo(() => D.distribution(vals, { bins, whole: q === 'finish' }), [vals, bins, q]);
-  if (!d) return <Sec title={t('ws.imx.dd_title')} testid="f66-dist"><div className="imx-fail" data-testid="f66-dist-none">{t('ws.imx.dd_none')}</div>{onRerun ? <Btn tip="ws.imx.tip_dd_rerun" onClick={onRerun} disabled={busy} testid="f66-dist-rerun">{t('ws.imx.dd_rerun', { n: (res && res.iterations ? res.iterations : 0).toLocaleString('en-US') })}</Btn> : null}</Sec>;
+  const fp = res && res.fingerprint ? res.fingerprint : '—';
+  if (!d) return <Sec title={t('ws.imx.dd_title')} testid="f66-dist"><div className="imx-fail" data-testid="f66-dist-none">{q === 'finish' ? t('ws.imx.dd_none_old', { fp }) : t('ws.imx.dd_none')}</div>{onRerun ? <Btn tip="ws.imx.tip_dd_rerun" onClick={onRerun} disabled={busy} testid="f66-dist-rerun">{t('ws.imx.dd_rerun', { n: (res && res.iterations ? res.iterations : 0).toLocaleString('en-US') })}</Btn> : null}</Sec>;
   const plan = q === 'finish' ? summary(res, 0).det : null;
   const rows = D.percentileRows(d, plan);
   // finish dates of the same percentiles, read from the raw finish times of the run (grid days from the project start); the plan is the deterministic finish
@@ -40,6 +41,12 @@ export default function F66Dist({ api, res, initial, day0, onRerun, busy }) {
   const sgn = (v) => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString('en-US') + (q === 'cost' ? '' : ' wd'));
   return (
     <Sec title={t('ws.imx.dd_title')} testid="f66-dist" right={<Chip kind="good">{t('ws.imx.dd_runs', { n: d.n.toLocaleString('en-US') })}</Chip>}>
+      <div className="imx-row" data-testid="f66-dist-run">
+        <b>{t('ws.mc.title')}{label ? ' · ' + label : ''}</b>
+        <span className="c4-muted imx-mono">{t('ws.imx.dd_run', { fp, n: (res.iterations || d.n).toLocaleString('en-US'), seed: res.seed })}</span>
+        <span className="c4-grow" />
+        <Chip kind="good" testid="f66-dist-done">{'✓ ' + t('ws.imx.dd_done')}</Chip>
+      </div>
       <div className="imx-row">
         <label className="imx-lab">{t('ws.imx.dd_q')}<Select value={q} onChange={setQ} options={quantities} label={t('ws.imx.dd_q')} testid="f66-dist-q" /></label>
         <label className="imx-lab">{t('ws.imx.dd_bins')}<Select value={String(bins)} onChange={(v) => setBins(+v)} options={D.BIN_CHOICES.map(n => ({ v: String(n), label: String(n) }))} label={t('ws.imx.dd_bins')} testid="f66-dist-bins" /></label>
