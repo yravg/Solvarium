@@ -308,7 +308,7 @@ const S = {
   'ws.c12.tip_f50_ord_mdy': ['Dates as 05/31/2010', 'Tanggal sebagai 05/31/2010'],
   'ws.c12.tip_f50_ord_ymd': ['Dates as 2010-05-31', 'Tanggal sebagai 2010-05-31'],
   'ws.c12.f56_title': ['Themes, accessibility and contrast', 'Tema, aksesibilitas dan kontras'],
-  'ws.c12.f56_sub': ['Per-user display settings; the schedule is never changed', 'Pengaturan tampilan per pengguna; jadwal tidak pernah berubah'],
+  'ws.c12.f56_sub': ['Display only. Dates, floats and exports never read these settings.', 'Hanya tampilan. Tanggal, float, dan ekspor tidak pernah membaca pengaturan ini.'],
   'ws.c12.f56_theme_title': ['Theme', 'Tema'],
   'ws.c12.f56_theme_light': ['Light', 'Terang'],
   'ws.c12.f56_theme_dark': ['Dark', 'Gelap'],

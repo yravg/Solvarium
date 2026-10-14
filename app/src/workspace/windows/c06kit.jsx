@@ -100,8 +100,8 @@ export function Sel({ value, options, onChange, disabled, testid, width, title, 
     {options.map(o => <option key={o.v} value={o.v}>{o.label}</option>)}
   </select>;
 }
-export function DateCell({ value, onCommit, disabled, testid, label }) {
-  return <input className="c6-in" type="date" aria-label={label} value={value || ''} disabled={disabled} data-testid={testid} onChange={e => { if (e.target.value) onCommit(e.target.value); }} />;
+export function DateCell({ value, onCommit, disabled, testid, label, width }) {
+  return <input className="c6-in" style={width ? { width } : undefined} type="date" aria-label={label} value={value || ''} disabled={disabled} data-testid={testid} onChange={e => { if (e.target.value) onCommit(e.target.value); }} />;
 }
 
 export const money = (v) => fmtMoney(v, 2);

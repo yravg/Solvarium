@@ -2116,3 +2116,28 @@ Open (needs owner or real data):
 
 Toggles: none added; every change is presentation only, defaults unchanged.
 Verified: test-ws-s-console (259), test-ws-s-console-ui, test-ws-c07 (394) + -ui, test-ws-c11-ui, test-edition-gating (802), test-ws-w2 (352), test-safe, test-shell, test-uiwire, test-jsx-literals, test-ci-suites, check-dead, test-engine, test-a11y-i18n, test-uia.
+## 2026-10-14, mock-af
+
+Branch parity/mock-af (from parity/final6). Boards A-01..A-05, F-01..F-04 matched to the mocks. Commits 9226f83c (A-01..A-03), ab6033cc (A-04, A-05), c1c3b80d (F-01, F-03, F-04). F-02 (F77 periods) already faithful (4th-series dot pattern, legend, Cumulative row, phase note): unchanged.
+
+Built:
+- A-01 F56: contrast default as stacked green radio cards (`Radio stack`).
+- A-02 F09: status bar "Row r of n" plus key hint. The real toolbar and navigator differ from the mock and were not restructured.
+- A-03 F50: locale cards with progress bar, status glyph chips, red placeholder error box, review footer; Date order, BR formats, Riverside and parity moved to a third tab `Date order and formats` (testid tab-date).
+- A-04 F28: table plus Detail side panel (`w3-split`), status pills with glyphs.
+- A-05 F13/F92/Help: check chips, error box, NEW badges on Help entries, What's new layout.
+- F-01 F64: Currencies controls on top, list under its own section, export warning as yellow callout in the Export multipliers section; tab labels Funding vs expense / Constrained scheduling.
+- F-03 F78: chip beside Export CSV, programme select, accent bars with value labels, options below notes.
+- F-04 F73 fields dialog: wide two-column dialog with dark header.
+
+ASSUMED:
+- Hard-coded hex colours in c04/c06/c07 CSS, as the existing window CSS does.
+- Tab labels in F64 follow the mock text.
+
+Open:
+- A-02 toolbar and navigator structure; A-03 chip says "machine draft" (mock "draft"); A-04 mock shows a 9-row sheet and other tab names than the real Hotkeys / Keyboard settings / Platforms / Registry and API.
+- F-01: 4-decimal rate formatting skipped (conflicts with the 0.86 test); row-validation message stays below the currency list; no duplicate dashed CSV button.
+- F-03: chart title still "Total cost per month" (mock: "Cash flow per month, portfolio"); programme select has one option.
+- test-uia-ui A03 "importing the full export again restores every decision [got 1, want 0]" fails also with the original F50Review.jsx; not verified on clean HEAD.
+
+Toggles: none; defaults visible change only in the windows above.

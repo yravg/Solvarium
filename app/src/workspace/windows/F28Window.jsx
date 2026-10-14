@@ -62,6 +62,7 @@ function Sheet({ cmds, km, platform, api }) {
         <span className="note" data-testid="f28-shown">{tr('ws.kb.shown', { n: shown.length })}</span>
       </div>
       <p className="note" style={{ margin: '0 0 8px' }}>{tr('ws.kb.sheet_note')}</p>
+      <div className={open ? 'w3-split' : undefined}>
       <table data-testid="f28-sheet">
         <thead><tr><th>#</th><th>{tr('ws.kb.col_key')}</th><th>{tr('ws.kb.col_action')}</th><th>{tr('ws.kb.col_status')}</th><th>{tr('ws.kb.col_ours')}</th></tr></thead>
         <tbody>
@@ -77,6 +78,7 @@ function Sheet({ cmds, km, platform, api }) {
         </tbody>
       </table>
       {open ? <Detail row={rows.find(r => r.n === open)} cmds={cmds} km={km} platform={platform} api={api} /> : null}
+      </div>
     </>
   );
 }

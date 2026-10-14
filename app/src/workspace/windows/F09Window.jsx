@@ -457,6 +457,7 @@ export default function F09Window({ api, props }) {
         {cellErr ? <div className="c01-cellerr" data-testid="f09-cellerr" role="alert" style={{ top: 28 + bandH + (cellErr.r + 1) * ROW_H + 2, left: Math.min((xs[cellErr.c] || GUT_W) - (frozen.includes(cellErr.c) ? 0 : 0), totalW - 300) }}>{cellErr.msg} <span className="c01-kbd" style={{ background: 'transparent', color: 'inherit' }}>Esc</span></div> : null}
       </div>}
       <div className="c01-sb" data-testid="f09-status">
+        {rows.length ? <span data-testid="f09-rowof">{U('a2_status_row', { r: Math.min(cur.r, rows.length - 1) + 1, n: rows.length })}</span> : null}
         <span className="c01-chip ink" data-testid="f09-selcount">{T('n_selected', { n: nSel })}</span>
         {st && st.numeric ? <span data-testid="f09-stats">Σ {curCol ? label(curCol) : ''} {st.sum} · {T('min')} {st.min} · {T('max')} {st.max} · {T('avg')} {st.avg}</span> : <span>{T('non_numeric')}</span>}
         {st && st.sum != null ? <span>{T('copy_total_hint', { v: st.sum })}</span> : null}
@@ -464,7 +465,8 @@ export default function F09Window({ api, props }) {
         {anaCols ? <span data-testid="f09-ana-note">{T('analysis_note')}{mcCols ? ' · ' + T('mc_note') : ''}</span> : null}
         {chips.map(ch => <span key={ch.id} className="c01-chip ink" data-testid={'f09-chip-' + ch.id}>{ch.label}<button type="button" aria-label={T('clear')} onClick={() => setFilter(null)}>×</button></span>)}
         {sorts.length ? <span className="c01-chip">{T('sorted', { f: sorts.map(x => (fields.find(f => f.key === x.key) || {}).name || x.key).join(', ') })}<button type="button" aria-label={T('clear')} data-testid="f09-sort-clear" onClick={() => setSort(null)}>×</button></span> : null}
-        <span style={{ marginLeft: 'auto' }}>{T('windowed', { a: rows.length ? first + 1 : 0, b: Math.min(last, rows.length), n: rows.length, c: cols.length })}</span>
+        <span style={{ marginLeft: 'auto' }} className="c01-muted" data-testid="f09-keyhint">{U('a2_hint')}</span>
+        <span>{T('windowed', { a: rows.length ? first + 1 : 0, b: Math.min(last, rows.length), n: rows.length, c: cols.length })}</span>
         {msg ? <span className="c01-chip" role="status" data-testid="f09-msg">{msg}</span> : null}
       </div>
         </div>

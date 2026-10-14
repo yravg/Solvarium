@@ -63,6 +63,8 @@ const S = {
   'ws.uia.a1_orig_col': ['Original palette', 'Palet asli'],
   // ---- A-02 grid names and keys (F09)
   'ws.uia.a2_grid_desc': ['Grid. Arrow keys move, Home, End, Page Up and Page Down jump, Enter edits, Tab moves to the next cell, F6 leaves the grid.', 'Grid. Tombol panah berpindah, Home, End, Page Up dan Page Down melompat, Enter mengedit, Tab ke sel berikutnya, F6 keluar dari grid.'],
+  'ws.uia.a2_status_row': ['Row {r} of {n}', 'Baris {r} dari {n}'],
+  'ws.uia.a2_hint': ['Grid. Arrow keys move, Enter or F2 edits, F6 leaves the grid.', 'Grid. Tombol panah berpindah, Enter atau F2 mengedit, F6 keluar dari grid.'],
   'ws.uia.a2_row_of': ['row {r} of {n}', 'baris {r} dari {n}'],
   'ws.uia.a2_editable': ['editable', 'dapat diedit'],
   'ws.uia.a2_calculated': ['calculated', 'dihitung'],
@@ -85,6 +87,7 @@ const S = {
   // ---- A-03 review translations (F50)
   'ws.uia.a3_tab_lang': ['Languages', 'Bahasa'],
   'ws.uia.a3_tab': ['Review translations', 'Tinjau terjemahan'],
+  'ws.uia.a3_tab_date': ['Date order and formats', 'Urutan tanggal dan format'],
   'ws.uia.a3_new': ['new', 'baru'],
   'ws.uia.a3_locales': ['Draft languages', 'Bahasa draf'],
   'ws.uia.a3_progress': ['{code} · {done} / {total} done', '{code} · {done} / {total} selesai'],

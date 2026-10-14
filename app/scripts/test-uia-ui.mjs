@@ -175,7 +175,10 @@ if (run('A03')) {
   await open(pg, 'F50');
   const attr = (loc, a) => pg.locator(loc).first().getAttribute(a);
   ok(await has(pg, 'tab-lang') && await has(pg, 'tab-review'), 'F50 has the Languages and Review translations tabs');
-  ok(await has(pg, 'f50-lang') && await has(pg, 'f50-order'), 'the Languages tab keeps every section');
+  ok(await has(pg, 'tab-date') && await has(pg, 'f50-lang') && !(await has(pg, 'f50-order')), 'the Languages tab keeps the language table, the date order sits on its own tab');
+  await click(pg, 'tab-date');
+  ok(await has(pg, 'f50-order') && await has(pg, 'f50-br') && await has(pg, 'f50-riverside') && await has(pg, 'f50-parity'), 'the Date order and formats tab keeps every section');
+  await click(pg, 'tab-lang');
   ok(/new/.test(await text(pg, 'tab-review')), 'the review tab is marked new: ' + await text(pg, 'tab-review'));
   await click(pg, 'tab-review');
   ok(await has(pg, 'f50-review') && !(await has(pg, 'f50-lang')), 'the review tab replaces the body');
@@ -465,7 +468,7 @@ if (run('A05')) {
   const openHelp = async () => { if (!(await pm.locator(sel('rb-menus-menu')).count())) await pm.click(sel('rb-menus-btn')); await pm.hover(sel('bar-help')); await pm.waitForSelector(sel('bar-menu-help')); };
   await openHelp();
   const labels = await pm.locator(sel('bar-menu-help') + ' [role="menuitem"]').allInnerTexts();
-  eq(labels.slice(0, 5).map(s => s.replace(/\s+/g, ' ').trim()), ['Help', 'Hotkeys', 'API description', "What's new", 'Support'], 'Help menu: the four new entries follow Help');
+  eq(labels.slice(0, 5).map(s => s.replace(/\s+/g, ' ').trim().replace(/ NEW.*$/, '')), ['Help', 'Hotkeys', 'API description', "What's new", 'Support'], 'Help menu: the four new entries follow Help');
   ok(labels.length === 10 && /Glossary/.test(labels[5]) && /About/.test(labels[9]), 'and the five that were there are still listed: ' + labels.length + ' entries');
   await click(pm, 'bar-item-hp:news');
   await pm.waitForTimeout(400);

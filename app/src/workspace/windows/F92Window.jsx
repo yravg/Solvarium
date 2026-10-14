@@ -159,12 +159,11 @@ function News({ app, has }) {
   const items = highlightsFor(section);
   return (
     <div data-testid="f92-news">
-      <h3>{tr('ws.uiam.news')}</h3>
-      <p className="note" data-testid="f92-news-ver">{tr('ws.uia.a5_wn_ver', { v: APP_VERSION })}</p>
+      <h3 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>{tr('ws.uiam.news')}<span className="pill" data-testid="f92-news-ver">{tr('ws.uia.a5_wn_ver', { v: APP_VERSION })}</span></h3>
       {items.length ? (
         <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 10 }}>
           {items.map(id => (
-            <li key={id} className="card" data-testid={'f92-wn-' + id}>
+            <li key={id} className="w3-wn" data-testid={'f92-wn-' + id}>
               <b>{tr('ws.uia.a5_wn_' + id + '_t')}</b>
               <div className="note">{tr('ws.uia.a5_wn_' + id + '_d')}</div>
             </li>
