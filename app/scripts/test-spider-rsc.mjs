@@ -542,6 +542,23 @@ t('variable load: the late dates of a ranged load book its floor (B late beside 
   eq(iso(r.LS[ix.B]) + ' tf ' + r.TF[ix.B], '2024-01-03 08:00 tf 16', 'B late Wed 3 Jan 08:00, float 16 h');
 });
 
+// ---------------------------------------------------------------- 6f2. LoadMin (RCS-014): opts.useLoadMin
+// ASSUMPTION (no Spider evidence): an assignment with Variable = Yes and LoadMin < Load books Number x LoadMin for the whole duration instead of Number x Load; the
+// option is off by default, and an assignment that is not Variable keeps its Load. Hand calculation (CAL Mon-Fri 8 h a day; Monday 2024-01-01; RX capacity 1.5):
+//  A 32 h (Prior 9, RX 1, Load 100, LoadMin 50, Variable Yes), B 16 h (RX 1).
+//  OFF: A holds 1, B needs 1: 2 > 1.5, B jumps to A's finish Thu 17:00 and runs Fri 5 Jan 08:00 - Mon 8 Jan 17:00.
+//  ON : A holds 0.5, 0.5 + 1 = 1.5 fits, B runs Mon 1 Jan 08:00 - Tue 2 Jan 17:00. A is not moved. Variable = No keeps 100 %: B behind A as OFF.
+const LM = (variable) => build({ acts: [act('A', 32, { Prior: '9' }), act('B', 16)], links: [], over: { resources: [res('RX', 1.5)], assigns: [{ ...asg('A', 'RX'), LoadMin: '50', Variable: variable }, asg('B', 'RX')] } });
+t('LoadMin: a Variable = Yes assignment books LoadMin when useLoadMin is on; off by default', () => {
+  const off = level(LM('Yes'), {});
+  eq(sf(off, 'B'), '2024-01-05 08:00 > 2024-01-08 17:00', 'OFF: B behind the whole of A');
+  eq(JSON.stringify([off.r.S, off.r.F]), JSON.stringify([level(LM('Yes'), { useLoadMin: false }).r.S, level(LM('Yes'), { useLoadMin: false }).r.F]), 'false = absent');
+  const on = level(LM('Yes'), { useLoadMin: true });
+  eq(sf(on, 'A'), '2024-01-01 08:00 > 2024-01-04 17:00', 'A unchanged');
+  eq(sf(on, 'B'), '2024-01-01 08:00 > 2024-01-02 17:00', 'ON: B runs beside A');
+  eq(sf(level(LM('No'), { useLoadMin: true }), 'B'), '2024-01-05 08:00 > 2024-01-08 17:00', 'Variable = No keeps the Load');
+});
+
 // ---------------------------------------------------------------- 6g. teams (ASG-003): opts.teams
 // ASSUMPTIONS (PRD 6.9: "the fixed duration or volume share is distributed first; start lags from the first team; team priority applies when the Quantity column caps the
 // number of teams"; no numbers given, no export uses teams): opts.teams = { activityCode: { volume?, maxTeams?, teams: [{ id, lag, priority, members: [{ res, units }] }] } }.

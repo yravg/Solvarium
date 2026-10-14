@@ -95,3 +95,62 @@ export function icsPreview(ctx, resId, { from, to, sched = null, days = 14 } = {
   }
   return out;
 }
+
+/**
+ * Activity-based iCalendar export: one VCALENDAR with one VEVENT per activity (start → finish as a calendar event).
+ * This is the counterpart of Spider Project's iCalendar export (PRODID:-//Spider Project//iCalendar//EN).
+ *
+ * ctx = { project, startISO, cpm?, res?, spiderAnalysis? }
+ * opts = { from, to, tz, sched, prodid }
+ *   prodid: 'spider' for Spider-compatible PRODID, 'solvarium' (default) for Solvarium branding, or a custom string
+ *   sched: 'cpm' (early dates), 'levelled' (the resource-levelled plan), or 'auto' (levelled when there is one)
+ *
+ * Returns { text, events, name }.
+ */
+export function activityIcs(ctx, { from, to, tz = '', sched = null, prodid = 'solvarium' } = {}) {
+  const { project } = ctx;
+  const s = icsSched(ctx, sched) || {};
+  const day0 = Date.parse(ctx.startISO + 'T00:00:00Z');
+  const f = from ? Date.parse(from + 'T00:00:00Z') : -Infinity;
+  const t = to ? Date.parse(to + 'T00:00:00Z') + DAY : Infinity;
+  const sa = project.spiderSource && ctx.spiderAnalysis && ctx.spiderAnalysis.ok && !ctx.spiderAnalysis.stale && ctx.spiderAnalysis.byCode ? ctx.spiderAnalysis : null; // a stale or failed Spider view falls back to the day grid
+  const pid = prodid === 'spider' ? '-//Spider Project//iCalendar//EN'
+    : prodid === 'solvarium' || !prodid ? '-//Solvarium//Activity schedule//EN'
+    : String(prodid);
+  const calName = project.name || 'Project schedule';
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:' + pid, 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'X-WR-CALNAME:' + esc(calName),
+    'X-WR-CALDESC:' + esc('Activity schedule' + (tz ? ', times in ' + tz : ', floating local times') + '. Source: ' + (project.spiderSource ? 'Spider Project' : 'Solvarium'))];
+  if (tz) L.push('X-WR-TIMEZONE:' + esc(tz));
+  let n = 0;
+  for (const a of project.activities || []) {
+    // day-grid: S/F are day indices; Spider: the analysis has UTC ms dates
+    let startMs, endMs;
+    if (sa) {
+      // Spider minute dates: the analysis rows carry ES/EF in UTC ms
+      const row = sa.byCode.get(a.id);
+      if (!row) continue;
+      startMs = row.ES; endMs = row.EF;
+    } else {
+      // day-grid: S/F are day indices from day0
+      const si = s.S ? s.S[a.id] : null, fi = s.F ? s.F[a.id] : null;
+      if (si == null) continue;
+      startMs = day0 + si * DAY;
+      endMs = day0 + (fi != null ? fi : si + (a.dur > 0 ? a.dur : 1)) * DAY;
+    }
+    if (endMs < f || startMs >= t) continue;
+    const desc = [a.id + ' ' + a.name, a.wbs ? 'WBS: ' + a.wbs : '', Object.entries(a.req || {}).filter(([, v]) => v > 0).map(([k, v]) => v + ' ' + k).join(', ')].filter(Boolean).join('\n');
+    L.push('BEGIN:VEVENT',
+      'UID:' + esc(a.id) + '-' + stamp(startMs) + '-' + (n + 1) + '@solvarium',
+      'DTSTAMP:' + stamp(day0) + 'Z', // fixed, like the resource calendars: the same project gives the same file
+      'DTSTART:' + stamp(startMs),
+      'DTEND:' + stamp(endMs),
+      'SUMMARY:' + esc(a.id + ' ' + a.name),
+      'DESCRIPTION:' + esc(desc),
+      'TRANSP:OPAQUE',
+      'END:VEVENT');
+    n++;
+  }
+  L.push('END:VCALENDAR');
+  return { text: L.map(fold).join('\r\n') + '\r\n', events: n, name: calName };
+}

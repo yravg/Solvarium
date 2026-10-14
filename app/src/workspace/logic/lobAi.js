@@ -28,7 +28,7 @@ const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : typeof x =
 /** The model text -> { axis, points, rows } with only valid, known entries; { error } when nothing usable came back. */
 export function parseLocations(text, project) {
   const m = String(text || '').match(/\{[\s\S]*\}/); let j = null;
-  try { j = m && JSON.parse(m[0]); } catch { /* reported below */ }
+  try { j = m && JSON.parse(m[0]); } catch (e) { return { error: 'unreadable' }; }
   if (!j || typeof j !== 'object') return { error: 'unreadable' };
   const ids = new Set(project.activities.map(a => a.id));
   const rows = (Array.isArray(j.activities) ? j.activities : []).map(r => r && ids.has(String(r.id)) ? { id: String(r.id), xs: num(r.xs), xf: num(r.xf), team: typeof r.team === 'string' ? r.team.trim().slice(0, 40) : '' } : null)

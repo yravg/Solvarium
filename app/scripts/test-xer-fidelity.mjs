@@ -131,5 +131,15 @@ console.log('— FEAT-22 Projects tab accepts .csv —');
   ok(/accept="[^"]*\.csv/.test(pt), 'the Projects tab Import picker lists .csv');
 }
 
+console.log('— driving_path_flag written by toXER, read back by the import —');
+{
+  const p = E.buildConstruction(), cpm = E.solveCPM(p), x = E.toXER(p, cpm, { start: '2024-01-01', cpm });
+  const rows = parseXER(x).tables.TASK.rows;
+  const crit = p.activities.filter(a => cpm.TF[a.id] <= 0).map(a => a.id).sort().join(), flagged = rows.filter(r => r.driving_path_flag === 'Y').map(r => r.task_code).sort().join();
+  ok(crit.length > 0 && flagged === crit && rows.every(r => r.driving_path_flag === 'Y' || r.driving_path_flag === 'N'), 'driving_path_flag is Y exactly on the activities with total float <= 0, N elsewhere');
+  const back = Object.entries(xerToProject(x).meta.p6Dates).filter(([, d]) => d.driving).map(([id]) => id).sort().join();
+  ok(back === crit, 'the import reads the same set back (the crash step-0 check can compare it)');
+}
+
 console.log(fail ? '\n' + fail + ' check(s) FAILED' : '\nAll checks passed');
 process.exit(fail ? 1 : 0);
