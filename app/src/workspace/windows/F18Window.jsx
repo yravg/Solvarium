@@ -142,7 +142,7 @@ export default function F18Window({ api, props, close }) {
                   <div style={{ flex: 1 }}>
                     <b>{t('ws.rcs.m_' + lc(k))}</b> {mm.run ? <Chip kind="good">{runName(t, mm.run)}</Chip> : <Chip kind="na">{t('ws.c4.not_in_engine')}</Chip>}
                     <div className="c4-note">{t('ws.rcs.d_' + lc(k))}</div>
-                    <div className="c4-note"><i>{t('ws.rcs.n_' + lc(mm.note))}</i></div>
+                    <div className="c4-note"><i>{t('ws.rcs.n_' + lc(mm.note === 'previous-run' && (d.previousVersion || d.previousFile != null) ? 'previous-run-pick' : mm.note))}</i></div>
                   </div>
                 </label>
               );

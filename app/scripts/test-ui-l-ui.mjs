@@ -297,6 +297,8 @@ console.log('L-06 previous-version picker: code, storage, version, order read, s
   ok(await pg.isEnabled('[data-testid="f18-prev-code"]'), 'Code is editable');
   ok(/1 version found\./.test(await txt(pg, '[data-testid="f18-prev-state"]')), 'own versions counted, singular: ' + (await txt(pg, '[data-testid="f18-prev-state"]')));
   ok(!/spider-advance|airl-search/.test(await txt(pg, '[data-testid="f18-methods"]')), 'no raw engine id on the method chips');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f18-prev-version"]').value !== '', null, { timeout: 8000 });
+  ok(await pg.isEnabled('[data-testid="f18-level"]') && !/Not in Solvarium/.test(await txt(pg, '[data-testid="f18-active"]')), 'one version found: it is preselected, Level now is enabled');
   await pg.fill('[data-testid="f18-prev-code"]', 'ROAD2');
   ok(/No project with code ROAD2/.test(await txt(pg, '[data-testid="f18-prev-notfound"]')), 'unknown code: error under the field');
   ok(await vis(pg, '[data-testid="f18-prev-changed"]'), 'CHANGED tag when the code differs');
