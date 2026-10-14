@@ -3,7 +3,7 @@
 // Switch / Trigger kinds. Synthetic data, hand-computed. Usage: node scripts/test-f01-data.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { propsOf, applyProps, volRemOf, riskCodes, kindLocked, PRO_KINDS, engineGated } from '../src/workspace/logic/activityProps.js';
+import { propsOf, applyProps, volRemOf, riskCodes, kindLocked, PRO_KINDS, engineGated, prodOf, prodSet } from '../src/workspace/logic/activityProps.js';
 import * as TE from '../src/workspace/logic/tableEngine.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -41,6 +41,23 @@ section('target dates');
 const t1 = applyProps(P0, id, { ...propsOf(P0, id, ctx), targetStart: '2024-08-01', targetFin: '2024-07-31' }, ctx);
 ok(t1.errors.length === 1 && t1.errors[0].field === 'targetFin' && t1.errors[0].msg === 'Target finish is before target start.', 'finish before start: the mock text, on the finish field');
 ok(!applyProps(P0, id, { ...propsOf(P0, id, ctx), targetStart: '2024-08-01', targetFin: '2024-08-01' }, ctx).errors.length, 'the same day is allowed');
+
+section('target times');
+const tt = applyProps(P0, id, { ...propsOf(P0, id, ctx), targetStart: '2024-08-01', targetStartT: '08:00', targetFin: '2024-08-02', targetFinT: '17:00' }, ctx), tg = propsOf(tt.project, id, ctx);
+ok(!tt.errors.length && tg.targetStartT === '08:00' && tg.targetFinT === '17:00' && tg.targetStart === '2024-08-01' && tg.targetFin === '2024-08-02', 'time of day stored beside the day, read back');
+const sd = applyProps(P0, id, { ...propsOf(P0, id, ctx), targetStart: '2024-08-01', targetStartT: '17:00', targetFin: '2024-08-01', targetFinT: '08:00' }, ctx);
+ok(sd.errors.length === 1 && sd.errors[0].field === 'targetFin' && sd.errors[0].msg === 'Target finish is before target start.', 'same day, finish time before start time: the same error');
+ok(!applyProps(P0, id, { ...propsOf(P0, id, ctx), targetStart: '2024-08-01', targetStartT: '08:00', targetFin: '2024-08-01', targetFinT: '17:00' }, ctx).errors.length, 'same day, finish after start: allowed');
+ok(applyProps(P0, id, { ...propsOf(P0, id, ctx), targetStartT: '25:00' }, ctx).errors[0].field === 'targetStartT', 'a time must be hh:mm');
+ok(propsOf(applyProps(tt.project, id, { ...tg, targetStartT: '' }, ctx).project, id, ctx).targetStartT === '', 'a blank time clears it');
+ok(applyProps({ ...P0, spiderSource: SP.spiderSource }, id, { ...propsOf(P0, id, { ...ctx, spider: true }), targetFinT: '17:00' }, { ...ctx, spider: true }).notCarried.includes('targetFinT'), 'on a Spider project the time stays on the day grid: reported');
+
+section('productivity (Data page)');
+{ const f = { req: { a: '2', b: '0' }, asg: { a: { prod: '100', load: '50' }, b: { prod: '9', load: '100' } } };
+  eq(prodOf(f), { total: 100, single: 'a' }, 'sum of Prod x Number x Load / 100 over the assigned resources; one assignment: editable');
+  eq(prodSet(f, '305').a.prod, '305', 'typed total 305 = Prod x 2 x 50 % -> Prod 305');
+  ok(prodSet({ ...f, req: { a: '2', b: '1' } }, '5') === null && prodOf({ ...f, req: { a: '2', b: '1' } }).single === null, 'two assignments: not editable here');
+  ok(prodSet({ req: {}, asg: {} }, '5') === null && prodSet(f, '') === null && prodSet(f, '-1') === null, 'none assigned / blank / negative: not set'); }
 
 section('risk codes');
 eq(riskCodes(P0), [], 'no risks table: no codes');

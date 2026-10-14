@@ -92,7 +92,7 @@ export function propsOf(project, id, ctx = {}) {
     mgr: managerOf(project, a),
     stages: IN.stageRows(project, a).map(r => ({ vol: s(+(r.pct * (+volPlan || 100) / 100).toFixed(6)), lag: s(r.lag) })),
     refs: (a.refs || []).map(r => ({ kind: s(r.kind), target: s(r.target), note: s(r.note) })),
-    targetStart: iso(a.targetStart), targetFin: a.targetFin == null ? '' : iso(a.targetFin - 1), riskCode: s(a.riskCode), mc: dph === 'Trigger' ? trig.mc !== false : !!a.mc,
+    targetStart: iso(a.targetStart), targetFin: a.targetFin == null ? '' : iso(a.targetFin - 1), targetStartT: s(a.targetStartT), targetFinT: s(a.targetFinT), riskCode: s(a.riskCode), mc: dph === 'Trigger' ? trig.mc !== false : !!a.mc,
     req: Object.fromEntries((project.resources || []).map(r => [r.id, s(rowOf[r.id] ? rowOf[r.id].number : (a.req || {})[r.id] || '')])),
     asg: Object.fromEntries(Object.entries(rowOf).map(([rid, r]) => [rid, { prod: s(r.prod), load: s(r.load), loadMin: s(r.loadMin), variable: !!r.variable, numberMin: s(r.numberMin), team: s(r.team), typeKey: s(r.typeKey) }])),
     crews: CR.readCrews(project).filter(c => c.usedBy.includes(a.id)).map(c => c.code),
@@ -143,6 +143,18 @@ export function volRemOf(form) {
   if (form.dph === 'Milestone' || form.dph === 'Trigger') return { value: '0', editable: false, why: 'novol' };
   if (+form.volDone > 0) return { value: String(Math.max(0, (+form.volume || 0) - (+form.volDone || 0))), editable: false, why: 'progress' };
   return { value: String(form.volume), editable: true, why: 'plan' };
+}
+/** Productivity of the Data page: the sum of Prod x Number x Load / 100 over the form's assignments (units per hour), and the one assignment it can be edited through (null with none or several). */
+export function prodOf(form) {
+  const n = (v) => (+v > 0 ? +v : 0), ids = Object.keys(form.req || {}).filter(r => n(form.req[r]) > 0), row = (r) => (form.asg && form.asg[r]) || {};
+  return { total: ids.reduce((t, r) => t + n(row(r).prod) * n(form.req[r]) * (row(r).load === '' || row(r).load == null ? 100 : n(row(r).load)) / 100, 0), single: ids.length === 1 ? ids[0] : null };
+}
+/** The `asg` of the form after the Data-page productivity is typed (single assignment: its Prod = total / (Number x Load / 100)); null when it cannot be set. */
+export function prodSet(form, total) {
+  const { single } = prodOf(form), t = +total;
+  if (!single || !(t >= 0) || String(total).trim() === '') return null;
+  const row = form.asg[single] || {}, load = row.load === '' || row.load == null ? 100 : +row.load, k = +form.req[single] * load / 100;
+  return k > 0 ? { ...form.asg, [single]: { ...row, prod: String(Math.round(t / k * 1e6) / 1e6) } } : null;
 }
 /** The risk codes a project defines (the carried `risks` table, Code column; ASSUMED: the first column when none is named Code). */
 export const riskCodes = (project) => { const t = rawTable(project, 'risks'); if (!t) return []; const f = t.fields.includes('Code') ? 'Code' : t.fields[0]; return [...new Set(t.rows.map(r => String(r.c[f] == null ? '' : r.c[f]).trim()).filter(Boolean))]; };
@@ -350,7 +362,11 @@ export function applyProps(project, id, form, ctx = {}) {
     changed.push(k); if (ctx.spider) notCarried.push(k);
     if (!String(form[k] || '').trim()) delete a[k]; else { const d = dayOf(k); if (d != null) a[k] = k === 'targetFin' ? d + 1 : d; }
   }
-  if ((diff('targetStart') || diff('targetFin')) && a.targetStart != null && a.targetFin != null && a.targetFin <= a.targetStart) err('targetFin', 'Target finish is before target start.');
+  for (const k of ['targetStartT', 'targetFinT']) if (diff(k)) { // time of day of the target, stored beside the day (the schedule ignores both)
+    const v = String(form[k] || '').trim();
+    if (v && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) err(k, 'Time must be hh:mm'); else { if (v) a[k] = v; else delete a[k]; changed.push(k); if (ctx.spider) notCarried.push(k); }
+  }
+  if (['targetStart', 'targetFin', 'targetStartT', 'targetFinT'].some(diff) && a.targetStart != null && a.targetFin != null && (a.targetFin <= a.targetStart || (a.targetFin === a.targetStart + 1 && a.targetStartT && a.targetFinT && a.targetFinT < a.targetStartT))) err('targetFin', 'Target finish is before target start.');
   if (diff('riskCode')) { const v = String(form.riskCode).trim(); if (v) a.riskCode = v; else delete a.riskCode; changed.push('riskCode'); if (ctx.spider) notCarried.push('riskCode'); }
   if (form.mc !== undefined && !!form.mc !== !!base.mc) {
     changed.push('mc');
