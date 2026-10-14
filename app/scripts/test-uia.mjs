@@ -250,6 +250,7 @@ await t('A-03 CSV round trip for offline review: export, edit, import, status of
   ok(csv.startsWith('\uFEFFlocale,key,english,text,status,note\r\n'), 'the CSV opens in Excel as UTF-8 (BOM) with the six columns');
   ok(/"'=Sum/.test(csv) && !/"=Sum/.test(csv), 'a text that starts with = is guarded against spreadsheet formulas');
   eq(TR.parseCsv(csv)[2].slice(2, 4), ['=Sum, "q"\nline', '=Suma, "c"\nlinea'], 'commas, quotes and line breaks in a cell survive the round trip, the guard is removed');
+  eq(TR.parseCsv(TR.toCsv([['k', "'=x", "'plain", '=y']]))[0], ['k', "'=x", "'plain", '=y'], 'a text that already starts with an apostrophe before = survives the guard');
   const same = TR.applyReviewCsv('es', rows, {}, csv);
   eq([same.applied, same.skipped.length, Object.keys(same.decisions).length], [3, 0, 0], 'an untouched export imports as no decisions (all still Draft)');
   const edited = csv.replace('Hola {n},draft', 'Hola {n},accepted').replace('Zed,Zed,draft', 'Zed,Zeta,edited').replace('linea",draft,', 'linea",flagged,Check this');
