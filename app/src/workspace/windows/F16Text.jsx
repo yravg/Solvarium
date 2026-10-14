@@ -21,15 +21,16 @@ export default function F16Text({ api, onClose }) {
   const pending = dtext !== text;
   const [sep, setSep] = React.useState('auto');
   const [order, setOrder] = React.useState('DMY');
-  const [header, setHeader] = React.useState(true);
+  const [headerPick, setHeader] = React.useState(null); // null = auto: the first line is a header when it reads as column names (A-04)
   const [picked, setPicked] = React.useState(null); // the person's column map; null = the header guess
   const [mode, setMode] = React.useState('both');
   const [skipErr, setSkipErr] = React.useState(true);
   const [maps, setMaps] = React.useState(loadMaps);
   const [mapName, setMapName] = React.useState(() => t('ws.imx.tx_map_default', { name: (api.project() || {}).name || '' }));
   const [err, setErr] = React.useState('');
+  const header = headerPick === null ? TX.looksLikeHeader(dtext, sep) : headerPick;
   const parsed = React.useMemo(() => TX.parseText(dtext, { sep, header }), [dtext, sep, header]);
-  const guess = React.useMemo(() => TX.guessTargets(parsed.headers), [parsed.headers.join('\u0001')]); // eslint-disable-line react-hooks/exhaustive-deps
+  const guess = React.useMemo(() => TX.guessTargets(parsed.headers, header), [parsed.headers.join('\u0001'), header]); // eslint-disable-line react-hooks/exhaustive-deps
   const mapping = picked && picked.length === parsed.cols ? picked : guess;
   const project = api.project();
   const ctx = React.useMemo(() => ({ E: api.engine(), day0: app && app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15) }), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -122,12 +123,14 @@ export default function F16Text({ api, onClose }) {
               </>)) : <Note testid="tx-empty3">{t('ws.imx.tx_empty')}</Note>}
           </Sec>
         </>)}
+      {P && !P.mapError && P.counts.errors ? <div className="c8-banner bad" role="alert" data-testid="tx-bad"><span>{'✕ ' + (P.counts.errors === 1 ? t('ws.imx.tx_bad', { n: P.rows.find(r => r.status === 'error').n }) : t('ws.imx.tx_bads', { n: P.counts.errors }))}</span></div> : null}
       {err ? <div className="c8-banner bad" role="alert" data-testid="tx-error"><span>{err}</span></div> : null}
       <div className="imx-foot3">
         <div className="imx-modes" role="radiogroup" aria-label={t('ws.imx.tx_mode')} data-testid="tx-mode">
           {TX.MODES.map(v => <label key={v} className="c4-check"><input type="radio" name="tx-mode" checked={mode === v} onChange={() => setMode(v)} data-testid={'tx-mode-' + v} /><span>{t('ws.imx.tx_mode_' + v)}</span></label>)}
         </div>
         <div className="imx-foot3-r">
+          {P && !P.mapError ? <span className="c4-muted" role="status" data-testid="tx-ready-of">{t('ws.imx.tx_ready_of', { n: P.counts.ready, m: P.counts.rows })}</span> : null}
           <Check checked={skipErr} onChange={setSkipErr} label={t('ws.imx.tx_skip_err')} testid="tx-skip" />
           <div className="imx-acts">
             <Btn kind="primary" tip="ws.imx.tip_tx_import" onClick={importNow} disabled={!!why} title={why || undefined} testid="tx-go">{t(n === 1 ? 'ws.imx.tx_import_1' : 'ws.imx.tx_import', { n })}{n > 0 ? <span className="imx-badge" aria-hidden="true">{n}</span> : null}</Btn>

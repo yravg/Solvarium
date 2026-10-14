@@ -198,9 +198,9 @@ try {
   ok(/rows 4/i.test(await text('tx-n-rows')) && /errors 1/i.test(await text('tx-n-errors')) && /3 \/ 0|2 \/ 1/.test(await text('tx-n-split')), 'review counts: 4 rows, 1 error, 2 new + 1 update', await text('tx-n-split'));
   ok(/is not a D-M-Y date/.test(await text('tx-row-4')) && await pg.locator(T('tx-review') + ' tbody tr').first().getAttribute('data-testid') === 'tx-row-4', 'the error row is first and names the bad date');
   await pg.selectOption(T('tx-order'), 'DMY');
-  ok(/^Import 3 rows\s*3$/.test((await text('tx-go')).trim()), 'the Import button names the count and carries it as a badge', await text('tx-go'));
+  ok(/^Import 3 activities\s*3$/.test((await text('tx-go')).trim()), 'the Import button names the count and carries it as a badge', await text('tx-go'));
   await pg.click(T('tx-mode-update'));
-  ok(/^Import 1 row\s*1$/.test((await text('tx-go')).trim()), 'one row reads "Import 1 row"', await text('tx-go'));
+  ok(/^Import 1 activity\s*1$/.test((await text('tx-go')).trim()), 'one row reads "Import 1 activity"', await text('tx-go'));
   await pg.click(T('tx-mode-both'));
   await pg.click(T('tx-go'));
   await pg.waitForSelector(T('f16-text'), { state: 'detached', timeout: 10000 });
@@ -212,6 +212,12 @@ try {
   await pg.click(T('f16-text-open')); await pg.waitForSelector(T('f16-text'));
   await pg.keyboard.press('Escape');
   ok(await pg.locator(T('f16-text')).count() === 0, 'Esc closes the dialog');
+  // A-04: the board's sample has no header line: F4 maps id, name, duration by position and says which line cannot be imported
+  await pg.click(T('f16-text-open')); await pg.waitForSelector(T('f16-text'));
+  await pg.fill(T('tx-text'), '1.7.1\tAbutment A backfill\t6\n1.7.2\tAbutment B backfill\t6\n1.8.1\tSurfacing\tx');
+  ok(await pg.inputValue(T('tx-map-0')) === 'id' && await pg.inputValue(T('tx-map-1')) === 'name' && await pg.inputValue(T('tx-map-2')) === 'dur' && !(await pg.isChecked(T('tx-header'))), 'A-04: no header line: id, name, duration by position, header box off');
+  ok(/2 of 3 rows ready/.test(await text('tx-ready-of')) && /Row 3 cannot be imported. Fix it or skip the row/.test(await text('tx-bad')) && /Import 2 activities/.test(await text('tx-go')) && !(await pg.isDisabled(T('tx-go'))), 'A-04: readout, the refused row and Import 2 activities: ' + await text('tx-ready-of'));
+  await pg.keyboard.press('Escape');
 
   console.log('I-04 MSP UID key and WBS to code');
   const mspTask = (uid, name, wbs, lvl, sum, pred) => '<Task><UID>' + uid + '</UID><ID>' + uid + '</ID><Name>' + name + '</Name><Type>0</Type><IsNull>0</IsNull><WBS>' + wbs + '</WBS><OutlineNumber>' + wbs + '</OutlineNumber><OutlineLevel>' + lvl + '</OutlineLevel><Summary>' + sum + '</Summary>'
