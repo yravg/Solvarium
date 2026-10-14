@@ -403,17 +403,31 @@ try {
   await pg.click(T('f12-fmt-xer'));
   await pg.waitForSelector(T('f12-parity-table'));
   const pst = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-testid^="f12-parity-"][data-state]')].map(r => [r.getAttribute('data-testid').slice(11), r.getAttribute('data-state')])));
-  ok(Object.keys(pst).length === 19, 'the parity table lists 19 fields', Object.keys(pst).length);
+  ok(Object.keys(pst).length === 20, 'the parity table lists 20 fields', Object.keys(pst).length);
   ok(pst.activity === 'written' && pst.cstr2 === 'written' && pst.rate === 'approximated' && pst.notes === 'dropped' && pst.sched === 'dropped', 'results are the measured ones (secondary constraint written, rate approximated, notes dropped)', JSON.stringify(pst));
   ok(/written/i.test(await text('f12-parity-sum')) && /dropped/i.test(await text('f12-parity-sum')), 'the summary chip counts the three results');
+  ok(/F12 \/ F47/.test(await text('f12-ref')), 'the head carries the F12 / F47 Spider reference chip');
+  ok(/Round-trip/.test(await pg.innerText(T('f12-parity-activity'))) && pst.asgcost === 'dropped' && /TASKRSRC: target_cost/.test(await pg.innerText(T('f12-parity-asgcost'))), 'activity row notes the round-trip check; the cost-per-assignment row is measured (dropped)');
   ok(/TASK/.test(await pg.innerText(T('f12-parity-cstr1'))) && /cstr_type/.test(await pg.innerText(T('f12-parity-cstr1'))), 'a row names its P6 table and columns');
   ok(/source XER|imported source/.test(await pg.innerText(T('f12-parity-notes'))), 'a dropped row says it is written back from an imported source');
 
+  // disabled with reason: cut to 1 character with Refuse blocks the export, the button keeps its name and the reason sits under it
+  await pg.check(T('f12-xer-cut')); await pg.fill(T('f12-xer-len'), '1'); await pg.selectOption(T('f12-xer-mode'), 'refuse');
+  await pg.waitForFunction(() => { const b = document.querySelector('[data-testid="f12-export"]'); return b && b.disabled; }, null, { timeout: 5000 });
+  ok(/Export \.xer/.test(await text('f12-export')) && /Fidelity report has \d+ errors?/.test(await text('f12-blocked-why')) && await pg.getAttribute(T('f12-export'), 'aria-describedby') === 'f12-blocked-why', 'blocked export: the button keeps its label, is off, and the reason is shown with it', await text('f12-export'));
+  await pg.uncheck(T('f12-xer-cut'));
+  ok(!(await pg.isVisible(T('f12-blocked-why'))) && !(await pg.isDisabled(T('f12-export'))), 'fixing the option clears the reason and turns Export back on');
   await pg.click(T('f12-tab-ifc'));
   await pg.waitForSelector(T('f12-ifc-none'));
+  ok(/nothing is uploaded, it is read in the browser/.test(await text('f12-ifc-none')), 'empty IFC state says nothing is uploaded');
   ok(await pg.isDisabled(T('f12-ifc-open')) === false, 'IFC tab: Open IFC file is on');
   await pg.setInputFiles(T('f12-ifc-file'), { name: 'bad.ifc', mimeType: 'text/plain', buffer: Buffer.from('hello') });
   await pg.waitForSelector(T('f12-ifc-msg'));
+  await pg.setInputFiles(T('f12-ifc-file'), { name: 'old.ifc', mimeType: 'text/plain', buffer: Buffer.from("ISO-10303-21;\nHEADER;\nFILE_SCHEMA(('IFC9'));\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;") });
+  await pg.waitForFunction(() => /IFC9/.test((document.querySelector('[data-testid="f12-ifc-msg"]') || {}).innerText || ''), null, { timeout: 5000 });
+  ok(/Export IFC4 from the modelling tool/.test(await text('f12-ifc-msg')), 'an unsupported schema says to export IFC4 from the modelling tool');
+  await pg.setInputFiles(T('f12-ifc-file'), { name: 'bad.ifc', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+  await pg.waitForFunction(() => /not an IFC/.test((document.querySelector('[data-testid="f12-ifc-msg"]') || {}).innerText || ''), null, { timeout: 5000 });
   ok(/not an IFC STEP file/.test(await text('f12-ifc-msg')), 'a file that is not IFC is refused with a message');
   const pick = await pg.evaluate(() => {
     const A = window.__wsApp.project.activities, w = (s) => [...new Set(String(s).toLowerCase().split(/[^a-z0-9]+/).filter(x => x.length >= 3))];

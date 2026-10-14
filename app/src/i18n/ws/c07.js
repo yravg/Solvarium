@@ -21,6 +21,7 @@ const S = {
   'f12_k_res': ['resources', 'sumber daya'],
   'f12_k_asg': ['assignments', 'penugasan'],
   'f12_export': ['Export {ext}', 'Ekspor {ext}'],
+  'f12_blocked_why_1': ['Fidelity report has 1 error: {first}', 'Laporan fidelitas memiliki 1 kesalahan: {first}'], 'f12_blocked_why': ['Fidelity report has {n} errors; the first: {first}', 'Laporan fidelitas memiliki {n} kesalahan; yang pertama: {first}'],
   'f12_blocked': ['Fix the errors first', 'Perbaiki kesalahan dahulu'],
   'f12_written': ['Written', 'Tertulis'],
   'f12_written_line': ['{name} ({kb} KB) was written.', '{name} ({kb} KB) telah ditulis.'],

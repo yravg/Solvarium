@@ -11,7 +11,16 @@
 // ASSUMED (extents, no Spider evidence): supported schemas are IFC2X3, IFC4 and IFC4X3 with their addenda (IFC4X1 / IFC4X2 / IFC2X_PLATFORM are refused); an element box comes from its
 // ObjectPlacement chain (IfcLocalPlacement / IfcAxis2Placement3D) and the first Body item that is an IfcExtrudedAreaSolid over an IfcRectangleProfileDef or IfcCircleProfileDef (the circle gives its square bounding box), or an IfcBoundingBox; any other
 // geometry (breps, swept discs, mapped items, linear placements) gives no box and is counted in `noGeometry`; at most MAX_BOXES boxes are kept.
-export const MAX_BYTES = 25 * 1024 * 1024;
+export const MAX_BYTES = 100 * 1024 * 1024;   // ASSUMED ceiling: a 48 MB bridge model must load; the read is one pass over the text on this computer
+/** '48 MB' / '812 KB' for the reading line */
+export const fmtSize = (n) => (n >= 1048576 ? Math.round(n / 1048576) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+/** the text of a File / Blob, read in chunks so `onPct(0..100)` can drive a progress bar; falls back to .text() without stream() */
+export async function readTextProgress(file, onPct) {
+  if (!file.stream) { const s = await file.text(); onPct(100); return s; }
+  const rd = file.stream().getReader(), dec = new TextDecoder(); let out = '', got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; out += dec.decode(value, { stream: true }); onPct(Math.min(100, Math.round(got * 100 / Math.max(1, file.size)))); }
+  return out + dec.decode();
+}
 export const MAX_BOXES = 4000;
 export const IFC_SCHEMAS = ['IFC2X3', 'IFC4', 'IFC4X3'];
 /** a FILE_SCHEMA name of the support list, with or without an addendum suffix (IFC4_ADD2_TC1, IFC4X3_ADD2) */

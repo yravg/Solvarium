@@ -329,12 +329,12 @@ console.log('Part I-09: XER field parity (measured) and IFC 4D binding');
   // what the writer does today, measured from a test project; a writer change that moves a row must move this list on purpose
   eq(['activity', 'links', 'cstr1', 'cstr2', 'status', 'remain', 'float', 'calendar', 'wbs', 'resource', 'assign', 'udf', 'codes', 'currency'].map(k => st[k]), Array(14).fill('written'), 'activity, links, both constraints, status, remaining, float, calendars, WBS, resources, assignments, user fields, codes and currency are written');
   eq(st.rate, 'approximated', 'a rate that does not divide by the 8 h day is rounded to 4 decimals');
-  eq(['notes', 'steps', 'actcost', 'sched'].map(k => st[k]), Array(4).fill('dropped'), 'notes, steps, actual cost and scheduling options are not written by a fresh export');
+  eq(['notes', 'steps', 'asgcost', 'actcost', 'sched'].map(k => st[k]), Array(5).fill('dropped'), 'notes, steps, cost per assignment, actual cost and scheduling options are not written by a fresh export');
   const again = XP.xerParity({ E });
   eq(again.rows, r.rows, 'the measurement is repeatable');
   const imex = await import('../src/i18n/ws/imex.js').then(m => m.default || m);
   ok(XP.CATALOG.every(c => imex.en['ws.imx.xp_f_' + c.id] && imex.id['ws.imx.xp_f_' + c.id]), 'every parity row has an EN + ID label');
-  ok(['rate', 'notes', 'steps', 'actcost', 'sched', 'udf', 'codes'].every(k => imex.en['ws.imx.xp_n_' + k] && imex.id['ws.imx.xp_n_' + k]), 'every row note has EN + ID text');
+  ok(['activity', 'rate', 'notes', 'steps', 'asgcost', 'actcost', 'sched', 'udf', 'codes'].every(k => imex.en['ws.imx.xp_n_' + k] && imex.id['ws.imx.xp_n_' + k]), 'every row note has EN + ID text');
 }
 {
   const B = await import('../src/workspace/logic/ifcBind.js');
@@ -364,7 +364,14 @@ console.log('Part I-09: XER field parity (measured) and IFC 4D binding');
   const f = B.fourD(B.bindRows(g.groups, { 'IfcPile|Bored pile A': 'BR-020' }, acts).rows, acts, net, 8);
   eq(f.counts, { done: 2, progress: 0, notstarted: 0, unbound: 3 }, '4D at day 8: the bound pile group is done (2 elements), the rest unbound');
   ok(B.fourD(B.bindRows(g.groups, {}, acts).rows, acts, net, 0).counts.unbound === 5, '4D with no binding: every element unbound');
+  // loading state: chunked read with progress, a 48 MB file is under the ceiling, size line
+  ok(B.MAX_BYTES >= 48 * 1048576 && B.fmtSize(48 * 1048576) === '48 MB' && B.fmtSize(2048) === '2 KB', 'a 48 MB model is under the ceiling; the size line reads 48 MB');
+  { const body = step(["#1=IFCPILE('g1',$,'P:1',$);"]) + ' '.repeat(300000), pcts = [];
+    const got = await B.readTextProgress(new Blob([body]), p => pcts.push(p));
+    eq([got === body, pcts[pcts.length - 1], pcts.every((p, i) => !i || p >= pcts[i - 1])], [true, 100, true], 'readTextProgress returns the whole text and reports a rising percent that ends at 100'); }
   const imex = await import('../src/i18n/ws/imex.js').then(m => m.default || m);
+  ok(/nothing is uploaded/.test(imex.en['ws.imx.if_none']) && /export IFC4/i.test(imex.en['ws.imx.if_schema_bad']) && /\{mb\}/.test(imex.en['ws.imx.if_big_to']) && /\{size\}/.test(imex.en['ws.imx.if_reading']), 'board texts: empty state says nothing is uploaded, schema error advises IFC4, reading line');
+  ok(['if_reading', 'if_reading_bar', 'xp_ref', 'xp_n_activity'].every(k => imex.en['ws.imx.' + k] && imex.id['ws.imx.' + k]), 'EN + ID strings of the I-09 loading state and head tag');
   ok(['if_title', 'if_open', 'if_auto', 'if_intro', 'if_none', 'if_assumed', 'if_bad', 'if_big', 'if_tiles', 'xp_title', 'xp_intro', 'xp_tab_export', 'xp_tab_ifc'].every(k => imex.en['ws.imx.' + k] && imex.id['ws.imx.' + k]), 'EN + ID strings of the I-09 screens');
 }
 
