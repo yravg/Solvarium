@@ -395,7 +395,10 @@ const S = {
   'ws.f09.vnote_model': ['Spider table "{t}"', 'Tabel Spider "{t}"'], 'ws.f09.vnote_teams': ['one row per activity, Spider table "teams"', 'satu baris per aktivitas, tabel Spider "teams"'],
   'ws.f09.vnote_raw': ['rows carried from the import, Spider table "{t}"', 'baris dibawa dari impor, tabel Spider "{t}"'], 'ws.f09.vnote_none': ['columns not documented, Spider table "{t}"', 'kolom belum terdokumentasi, tabel Spider "{t}"'],
   'ws.f09.raw_note': ['Read-only view. Rows are carried for lossless re-export; the engine does not compute them. ', 'Tampilan hanya-baca. Baris dibawa agar ekspor ulang tanpa kehilangan; mesin tidak menghitungnya. '],
-  'ws.f09.apply_why': ['Apply is off: no editable model.', 'Terapkan nonaktif: tidak ada model yang dapat disunting.'],
+  'ws.f09.apply_why': ['Disabled: no editable model.', 'Nonaktif: tidak ada model yang dapat disunting.'],
+  'ws.f09.teams_dur': ['Dur (d) is computed. Change Volume or Productivity instead.', 'Dur (d) dihitung. Ubah Volume atau Produktivitas.'],
+  'ws.f09.loading': ['Loading {v} rows {a} – {b} of {n}...', 'Memuat baris {v} {a} – {b} dari {n}...'],
+  'ws.f09.sb_shown': ['{n} shown', '{n} tampil'], 'ws.f09.sb_frozen': ['frozen: {f}', 'beku: {f}'], 'ws.f09.sb_project': ['Project: {p}', 'Proyek: {p}'],
   'ws.f09.raw_ro': ['Read-only view. This table is carried from the import and written back as read.', 'Tampilan hanya-baca. Tabel ini dibawa dari impor dan ditulis kembali apa adanya.'],
   'ws.f09.teams_ro': ['Teams edits only the team name. Change the rest in the Activities view.', 'Tim hanya menyunting nama tim. Ubah sisanya di tampilan Aktivitas.'],
   // raw views: the editable switch (ext.F09.rawEdit), the reasons a table stays read-only, the documented columns

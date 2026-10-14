@@ -15,6 +15,8 @@ export const CATALOGUE = [
   { id: 'admin', views: [V('users', 'user', 'model'), V('accessRights', 'access', 'raw', 'accessRights'), V('archive', 'archive', 'none')] },
 ];
 export const CAT_VIEWS = CATALOGUE.flatMap(g => g.views.map(v => ({ ...v, group: g.id })));
+/** the sub-line of a view in the catalogue pane: the Spider table, except the two the mock names by their plural (oper -> activities, link -> links) */
+export const catTag = (v) => (v.table === 'oper' ? 'activities' : v.table === 'link' ? 'links' : v.table);
 export const viewDef = (id) => CAT_VIEWS.find(v => v.id === id) || null;
 /** the views of the first eight (before T-01): the others carry the NEW chip */
 export const OLD_VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials'];

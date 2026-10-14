@@ -132,6 +132,10 @@ const CSS = `
 .c01-lock { color: var(--muted); flex: none; }
 .c01-legend { position: sticky; bottom: -8px; background: var(--card-2); display: flex; flex-direction: column; gap: 3px; padding: 8px 4px 8px; border-top: 1px solid var(--line); font: 10.5px var(--font-mono); color: var(--muted); }
 .c01-legend span { display: flex; align-items: center; gap: 7px; }
+.c01-skel { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.c01-skel i { display: block; height: 10px; width: 100%; border-radius: 5px; background: var(--line); }
+.c01-skel i.p { height: 6px; overflow: hidden; }
+.c01-skel i.p b { display: block; height: 100%; background: var(--accent); }
 .c01-vh { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--panel); }
 .c01-rawnote { flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--accent); background: var(--card-2); border-radius: 8px; padding: 7px 10px; font-size: 12px; }
 .c01-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }

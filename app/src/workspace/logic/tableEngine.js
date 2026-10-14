@@ -327,9 +327,12 @@ export function catalog(view, project, ctx = {}) {
     ];
   }
   if (view === 'teams') { // T-01: one row per activity; the team name is the only editable cell. ASSUMED (mock): the rest is read-only here.
-    const act = catalog('activities', project, ctx), pick = (k) => { const f = act.find(x => x.key === k); return { ...f, editable: false, form: undefined, why: 'teams_ro', mods: {} }; };
-    return [{ ...pick('id'), frozen: true }, { ...pick('name'), frozen: true }, F('team', 'Team', 'Name', 'primary', 'text', { editable: true, w: 110, get: (a) => (teamOf(project, a.id) || {}).name || '' }),
-      pick('dph'), pick('volume'), pick('dur'), pick('start'), pick('finish')];
+    const act = catalog('activities', project, ctx), pick = (k, o = {}) => { const f = act.find(x => x.key === k); return { ...f, editable: false, form: undefined, why: 'teams_ro', mods: {}, ...o }; };
+    const row = (a) => (project.spiderSource && actRowOf(project.spiderSource, a.id)) || null, sp = (a) => { const r = ctx.sp ? ctx.sp(a.id) : null; return r && r.fields ? r.fields : null; };
+    const dd = (a) => { const v = row(a) && row(a).DurPlanD; return v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : a.dur; }; // days with the fraction Spider keeps, else the day-grid duration
+    const nd = (a) => { const v = sp(a) && sp(a).NumDays; return v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : (a.dur > 0 ? a.dur : 0); }; // days that hold working time
+    return [{ ...pick('id', { name: 'Activity' }), frozen: true }, { ...pick('name', { name: 'Name' }), frozen: true }, F('team', 'Team', 'Name', 'primary', 'text', { editable: true, w: 110, get: (a) => (teamOf(project, a.id) || {}).name || '' }),
+      pick('dph'), pick('volume', { thousands: true }), F('dur', 'Dur (d)', 'DurPlanD', 'primary', 'number', { w: 70, dec: 2, why: 'teams_dur', get: dd }), F('days', 'Days', 'NumDays', 'primary', 'number', { w: 56, why: 'teams_ro', get: nd }), pick('start', { name: 'ASAP start' })];
   }
   const def = viewDef(view);
   if (def && def.state === 'raw') { // T-01: a parked table: every column of the carried rows as read, text or number, never editable
@@ -444,7 +447,7 @@ export function formatValue(field, v, ctx = {}) {
   if (field.type === 'bool') return v ? 'Yes' : 'No';
   if (field.type === 'money') return (field.noCur ? '' : ctx.currency || '') + (field.dec ? v.toLocaleString('en-GB', { minimumFractionDigits: field.dec, maximumFractionDigits: field.dec }) : Math.round(v).toLocaleString('en-GB'));
   if (field.exact) return String(v);
-  if (typeof v === 'number') return String(Math.round(v * 100) / 100);
+  if (typeof v === 'number') return field.dec != null || field.thousands ? v.toLocaleString('en-GB', { minimumFractionDigits: field.dec || 0, maximumFractionDigits: field.dec != null ? field.dec : 2 }) : String(Math.round(v * 100) / 100);
   if (field.type === 'enum' && field.options) { const o = field.options.find(x => String(x.value) === String(v)); return o ? (field.key === 'cal' ? String(v) : o.label) : String(v); }
   return String(v);
 }
@@ -666,5 +669,5 @@ export const DEFAULT_COLS = {
   materialSets: ['code', 'name', 'contents', 'count', 'usedBy', 'unitCost'],
   users: ['id', 'name', 'role', 'email', 'folder', 'notify', 'sendWhole', 'remote', 'openPortfolio', 'lastSent', 'lastReceived'],
   project: ['name', 'npv', 'irr', 'mirr', 'probTerm'],
-  teams: ['id', 'name', 'team', 'dph', 'volume', 'dur', 'start', 'finish'],
+  teams: ['id', 'name', 'team', 'dph', 'volume', 'dur', 'days', 'start'],
 };
