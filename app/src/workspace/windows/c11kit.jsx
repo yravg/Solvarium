@@ -36,9 +36,11 @@ export function Sec({ title, kind, right, children, testid }) {
     </section>
   );
 }
+/** the note box of the design boards: icon, then text (lead in <b>). kind: info | bad | warn | 'warn lock' */
+export const Callout = ({ kind = 'info', testid, children }) => <div className={'c11-sec callout ' + kind} role={kind === 'bad' ? 'alert' : 'status'} data-testid={testid}><span className="c11-cb">{children}</span></div>;
 export const Kpi = ({ label, value, sub, testid }) => <div className="c11-kpi" data-testid={testid}><b>{value}</b><span>{label}</span>{sub ? <small>{sub}</small> : null}</div>;
-export function Check({ checked, onChange, label, off, testid }) {
-  return <label className="c11-check"><input type="checkbox" checked={!!checked} disabled={!!off} onChange={(e) => onChange && onChange(e.target.checked)} data-testid={testid} /><span>{label}</span></label>;
+export function Check({ checked, onChange, label, sub, off, testid }) {
+  return <label className="c11-check"><input type="checkbox" checked={!!checked} disabled={!!off} onChange={(e) => onChange && onChange(e.target.checked)} data-testid={testid} /><span>{label}</span>{sub ? <small className="c11-note">{sub}</small> : null}</label>;
 }
 export function Tabs({ tabs, value, onChange, testid }) {
   return (

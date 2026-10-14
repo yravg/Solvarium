@@ -1,15 +1,16 @@
 // F100 Execute script (board S-05): the two small dialogs of Action > Script - Execute script from file and Execute script from project. Neither has a log of its own: Run opens F71 with
 // the script and runs it there, so the output is F71's run panel (proposal, Accept, Undo). Logic in logic/scriptRun.js. Opened with props { dlg: 'file' | 'project' }.
 import React from 'react';
-import { Chip, Btn, Sec, useRev } from './c07kit.jsx';
+import { Chip, Btn, Callout, lead, useRev } from './c07kit.jsx';
 import * as S from '../logic/scriptRun.js';
 
-const Note = ({ kind, id, children }) => <div className={'c7-sec' + (kind ? ' ' + kind : '')} role={kind === 'bad' ? 'alert' : 'status'} data-testid={id}>{children}</div>;
+const Note = ({ kind = 'info', id, children }) => <Callout kind={kind} testid={id}>{typeof children === 'string' ? lead(children) : children}</Callout>;
+const boldName = (s, name) => { const i = s.indexOf(name); return i < 0 ? s : <>{s.slice(0, i)}<b>{name}</b>{s.slice(i + name.length)}</>; };
 const day = (at) => (at ? new Date(String(at).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit', timeZone: 'UTC' }) : '');
 
 function Mode({ now, setNow, t }) {
   return (
-    <div className="c7-lab" data-testid="xs-mode">{t('mode_label')}
+    <div className="c7-lab" data-testid="xs-mode">
       <span className="c7-seg" role="radiogroup" aria-label={t('mode_label')}>
         <label><input type="radio" name="xs-mode" checked={!now} onChange={() => setNow(false)} data-testid="xs-mode-prop" />{t('mode_prop')}</label>
         <label><input type="radio" name="xs-mode" checked={now} onChange={() => setNow(true)} data-testid="xs-mode-now" />{t('mode_now')}</label>
@@ -25,7 +26,7 @@ function Check({ m, t }) {
   const first = m.problems[0];
   return (
     <div data-testid="xs-check">
-      <Note kind={bad ? 'warn' : ''} id="xs-check-line">{!m.count ? t('chk_empty') : bad ? t('chk_stop', { n: m.count, ok, bad, list: m.unsupported.map(u => u.name + ': ' + u.note).join('; ') }) : t('chk_all', { n: m.count })}</Note>
+      <Note id="xs-check-line">{!m.count ? t('chk_empty') : bad ? t('chk_stop', { n: m.count, ok, bad, list: m.unsupported.map(u => u.name + ': ' + u.note).join('; ') }) : t('chk_all', { n: m.count })}</Note>
       {m.stubs ? <div className="c7-note" data-testid="xs-check-stub">{t('chk_stub', { n: m.stubs })}</div> : null}
       {m.unknown ? <div className="c7-note" data-testid="xs-check-unknown">{t('chk_unknown', { n: m.unknown })}</div> : null}
       {first ? <Note kind="warn" id="xs-check-problem">{t('chk_problem', { line: first.line, msg: first.message })}</Note> : null}
@@ -49,10 +50,10 @@ function FileDialog({ api, t, role, close }) {
         <span className="c7-mono" data-testid="xs-file-name">{file ? file.name : t('no_file')}</span>
         {file ? <Chip kind="na" testid="xs-file-size">{t('size_kb', { kb: file.kb })}</Chip> : null}
       </div>
-      {err ? <Note kind="bad" id="xs-err"><b>{'! ' + t('err_h')}</b>{' ' + t(err === 'large' ? 'err_large' : 'err_bin')}</Note> : null}
+      {err ? <Note kind="bad" id="xs-err">{t('err_h') + ' ' + t(err === 'large' ? 'err_large' : 'err_bin')}</Note> : null}
       {file ? (
         <>
-          <Sec title={t('preview')} testid="xs-preview-sec"><pre className="c7-mono" style={{ margin: 0, maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-wrap' }} tabIndex={0} aria-label={t('preview')} data-testid="xs-preview">{file.text}</pre></Sec>
+          <div data-testid="xs-preview-sec"><div className="c7-note" style={{ padding: '8px 2px 4px' }}>{t('preview')}</div><pre className="c7-code lt" style={{ margin: 0, maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-wrap' }} tabIndex={0} aria-label={t('preview')} data-testid="xs-preview">{file.text}</pre></div>
           <Check m={m} t={t} />
           <div className="c7-row"><Chip kind={S.canRun(role, m.needs) ? 'na' : 'warn'} testid="xs-needs">{t('needs', { r: m.needs })}</Chip></div>
         </>
@@ -93,14 +94,14 @@ function ProjectDialog({ api, t, role, close }) {
           <tbody>{rows.map(r => (
             <tr key={r.id} className={'click' + (r.id === sel ? ' sel' : '')} aria-selected={r.id === sel} onClick={() => setSel(r.id)} data-testid={'xs-row-' + r.id}>
               <td aria-hidden="true" data-testid={'xs-star-' + r.id}>{r.fav ? '★' : ''}</td>
-              <th scope="row"><button type="button" className="c7-mono" style={{ all: 'unset', cursor: 'pointer', fontWeight: 600 }} aria-pressed={r.id === sel} onClick={() => setSel(r.id)} data-testid={'xs-pick-' + r.id}>{r.name}</button>{r.fav ? <span className="c7-vh">{' (' + t('c_fav') + ')'}</span> : null}</th>
+              <th scope="row" className="c7-rowh"><button type="button" className="c7-mono" style={{ all: 'unset', cursor: 'pointer', fontWeight: 600 }} aria-pressed={r.id === sel} onClick={() => setSel(r.id)} data-testid={'xs-pick-' + r.id}>{r.name}</button>{r.fav ? <span className="c7-vh">{' (' + t('c_fav') + ')'}</span> : null}</th>
               <td className={r.canRun ? '' : 'c7-note'}>{r.needs}</td>
               <td>{r.lastAt ? t('last', { d: day(r.lastAt), e: r.lastExit }) : t('never')}</td>
             </tr>))}
           </tbody>
         </table>
       </div>
-      <Note id="xs-sel">{cur ? t('sel', { name: cur.name, kind: t(cur.writes ? 'k_writes' : 'k_reads'), n: cur.count }) : t('sel_none')}</Note>
+      <div className="c7-sec" role="status" data-testid="xs-sel">{cur ? boldName(t('sel', { name: cur.name, kind: t(cur.writes ? 'k_writes' : 'k_reads'), n: cur.count }), cur.name) : t('sel_none')}</div>
       <Mode now={now} setNow={setNow} t={t} />
       <div className="c7-row" style={{ marginTop: 10 }}>
         <Btn kind="primary" onClick={() => { close(); api.open('F71', { run: { script: cur.id, now }, nonce: Date.now() }); }} disabled={!!why} title={why || undefined} data-testid="xs-run">{t('run')}</Btn>
@@ -120,7 +121,7 @@ export default function F100Window({ api, props }) {
     <div className="c7" data-testid="xs" data-dlg={dlg}>
       <div className="c7-head"><span className="c7-title" data-testid="xs-title">{t(dlg === 'project' ? 'title_proj' : 'title_file')}</span></div>
       <div className="c7-main" style={{ padding: 12 }}>
-        {role === 'viewer' ? <Note kind="warn" id="xs-lock">{'🔒 ' + t('lock')}</Note> : null}
+        {role === 'viewer' ? <Note kind="warn lock" id="xs-lock">{t('lock')}</Note> : null}
         {dlg === 'project' ? <ProjectDialog api={api} t={t} role={role} close={close} key="p" /> : <FileDialog api={api} t={t} role={role} close={close} key="f" />}
       </div>
     </div>

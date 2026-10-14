@@ -3,9 +3,11 @@
 import React from 'react';
 import { TRIGGERS, MODES, MENU_GROUPS, newBinding, validate, rowState, whereKind, scriptFacts, normCombo, canEdit, canBindTo, bindingsOf } from '../logic/scriptBindings.js';
 import { dryRun, pendingList, subscribe, applyProposal, dropPending } from '../logic/bindingsRuntime.js';
-import { Chip, Btn, Sec, Row, Check } from './c11kit.jsx';
+import { Chip, Btn, Sec, Callout, Row, Check } from './c11kit.jsx';
 
 const STATE_KIND = { on: 'good', off: 'na', missing: 'warn' };
+/** bold first sentence of a note, the rest plain (the design boards' note boxes) */
+const lead = (s) => { const m = /^(.+?[.:])\s+(.*)$/.exec(s); return m ? <><b>{m[1]}</b> {m[2]}</> : s; };
 
 export default function BindingsTab({ api, lib, openLibrary }) {
   const p = (k, v) => api.t('ws.s3.' + k, v);
@@ -59,7 +61,7 @@ export default function BindingsTab({ api, lib, openLibrary }) {
 
   return (
     <div data-testid="f71-bindings">
-      {!editable ? <Sec kind="warn" testid="f71-bind-lock"><span role="status">{p('v_role_edit')}</span></Sec> : null}
+      {!editable ? <Callout kind="warn lock" testid="f71-bind-lock">{lead(p('v_role_edit'))}</Callout> : null}
       <Sec title={null}>
         <Row><span className="c11-note">{p('intro')}</span><span className="c11-grow" /><Btn kind="primary" disabled={!editable} onClick={() => open(newBinding({ script: '' }), true)} testid="f71-bind-add">{p('add')}</Btn></Row>
         {list.length ? (
@@ -77,13 +79,13 @@ export default function BindingsTab({ api, lib, openLibrary }) {
                         : <><Btn disabled={!editable} onClick={() => open(b)} testid={'f71-bind-edit-' + b.id}>{p('edit')}</Btn><Btn disabled={!editable || !!testing} onClick={() => runTest(b)} testid={'f71-bind-test-' + b.id}>{p('test_run')}</Btn></>}
                     </Row></td>
                   </tr>
-                  {last && last.exit === 2 ? <tr><td colSpan={6}><span className="c11-chip warn" role="status" data-testid={'f71-bind-failed-' + b.id}>{'⚠ '}{p('last_failed', { x: last.exit, m: last.message || '' })}</span></td></tr> : null}
+                  {last && last.exit === 2 ? <tr><td colSpan={6}><Callout kind="warn" testid={'f71-bind-failed-' + b.id}>{lead(p('last_failed', { x: last.exit, m: last.message || '' }))}</Callout></td></tr> : null}
                 </React.Fragment>);
             })}</tbody>
           </table>)
           : (
             <div data-testid="f71-bind-empty">
-              <div className="c11-note">{p('empty')}</div>
+              <Callout kind="info">{lead(p('empty'))}</Callout>
               <div className="c11-note">{p('empty_hint')}</div>
               <Row><Btn disabled={!editable} onClick={() => open(newBinding({ script: '' }), true)} testid="f71-bind-add2">{p('add')}</Btn><Btn onClick={openLibrary} testid="f71-bind-lib">{p('open_lib')}</Btn></Row>
             </div>)}
@@ -93,7 +95,7 @@ export default function BindingsTab({ api, lib, openLibrary }) {
       {test ? (
         <Sec title={p('tr_title', { s: test.missing ? '-' : test.script.name })} testid="f71-bind-test-result" right={<Btn onClick={() => setTest(null)}>{p('cancel')}</Btn>}>
           {test.missing ? <div className="c11-note">{p('v_script_missing')}</div>
-            : test.exit === 2 ? <Chip kind="bad" testid="f71-bind-test-failed"><span role="alert">{p('tr_failed', { x: test.exit, m: test.message })}</span></Chip>
+            : test.exit === 2 ? <Callout kind="bad" testid="f71-bind-test-failed">{lead(p('tr_failed', { x: test.exit, m: test.message }))}</Callout>
               : test.changed ? <><div className="c11-note">{p('tr_rows', { n: test.changed })}</div>{rowsOf(test.rows)}</> : <div className="c11-note" data-testid="f71-bind-test-none">{p('tr_none')}</div>}
         </Sec>) : null}
 
@@ -108,7 +110,7 @@ export default function BindingsTab({ api, lib, openLibrary }) {
 
       {draft ? (
         <Sec title={p(isNew ? 'form_new' : 'form_edit')} testid="f71-bind-form" right={<Chip kind="na">{p('assumed')}</Chip>}>
-          <Row>
+          <div className="c11-form"><div>
             <label className="c11-lab"><span>{p('f_trigger')}</span>
               <select value={draft.trigger} onChange={e => setTrigger(e.target.value)} data-testid="f71-bind-trigger">{TRIGGERS.map(x => <option key={x} value={x} disabled={!canBindTo(x, role)}>{p('t_' + x)}</option>)}</select></label>
             {whereKind(draft.trigger) === 'project' ? (
@@ -124,21 +126,20 @@ export default function BindingsTab({ api, lib, openLibrary }) {
                 <label className="c11-lab"><span>{p('f_label')}</span><input type="text" value={draft.arg} onChange={e => upd({ arg: e.target.value })} data-testid="f71-bind-label" /></label>
               </>) : null}
             {draft.trigger === 'key' ? <label className="c11-lab"><span>{p('f_key')}</span><input type="text" value={draft.arg} placeholder={p('f_key_ph')} onChange={e => upd({ arg: e.target.value })} data-testid="f71-bind-key" /></label> : null}
-          </Row>
-          <Row>
             <label className="c11-lab"><span>{p('f_script')}</span>
               <select value={draft.script} onChange={e => upd({ script: e.target.value })} data-testid="f71-bind-script"><option value="">{p('f_pick')}</option>{lib.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-            <label className="c11-lab"><span>{p('f_mode')}</span>
-              <select value={draft.mode} onChange={e => upd({ mode: e.target.value })} data-testid="f71-bind-mode">{MODES.map(m => <option key={m} value={m} disabled={m === 'silent' && silentOff && draft.mode !== 'silent'}>{p('m_' + m)}</option>)}</select></label>
-          </Row>
-          {silentOff ? <div className="c11-note" data-testid="f71-bind-silent-note">{p('silent_off')}</div> : null}
-          <Row><Check checked={draft.enabled} onChange={v => upd({ enabled: v })} label={p('f_enabled') + ' (' + p('f_enabled_note') + ')'} testid="f71-bind-enabled" />
-            <Check checked off label={p('f_loop') + ' (' + p('f_loop_note') + ')'} testid="f71-bind-noloop" /></Row>
-          {probs.map(x => <div key={x.code} className="c11-chip bad" role="alert" data-testid={'f71-bind-err-' + x.code}>{'! '}{probMsg(x)}</div>)}
+          </div><div>
+            <div className="c11-lab"><span>{p('f_mode')}</span>
+              <span className="c11-seg" role="radiogroup" aria-label={p('f_mode')} data-testid="f71-bind-mode">{MODES.map(m => <label key={m}><input type="radio" name="f71-bind-mode" value={m} checked={draft.mode === m} disabled={m === 'silent' && silentOff && draft.mode !== 'silent'} onChange={() => upd({ mode: m })} data-testid={'f71-bind-mode-' + m} />{p('m_' + m)}</label>)}</span></div>
+            {silentOff ? <div className="c11-note" data-testid="f71-bind-silent-note">{p('silent_off')}</div> : null}
+            <Check checked={draft.enabled} onChange={v => upd({ enabled: v })} label={p('f_enabled')} sub={p('f_enabled_note')} testid="f71-bind-enabled" />
+            <Check checked off label={p('f_loop')} sub={p('f_loop_note')} testid="f71-bind-noloop" />
+          </div></div>
+          {probs.map(x => <Callout key={x.code} kind="bad" testid={'f71-bind-err-' + x.code}>{lead(probMsg(x))}</Callout>)}
           {!draft.script ? <div className="c11-note" data-testid="f71-bind-pick-note">{p('tr_pick')}</div> : null}
           <Row><Btn kind="primary" disabled={!!probs.length} onClick={commit} testid="f71-bind-save">{p('save')}</Btn><Btn onClick={() => setDraft(null)} testid="f71-bind-cancel">{p('cancel')}</Btn>
-            {!isNew ? <Btn onClick={remove} disabled={!editable} testid="f71-bind-delete">{p('delete')}</Btn> : null}
-            <Btn onClick={() => runTest(draft)} disabled={!draft.script || !!testing} testid="f71-bind-test-draft">{p('test_run')}</Btn></Row>
+            <Btn onClick={() => runTest(draft)} disabled={!draft.script || !!testing} testid="f71-bind-test-draft">{p('test_run')}</Btn>
+            {!isNew ? <><span className="c11-grow" /><Btn kind="danger" onClick={remove} disabled={!editable} testid="f71-bind-delete">{p('delete')}</Btn></> : null}</Row>
         </Sec>) : null}
     </div>
   );

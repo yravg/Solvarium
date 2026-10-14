@@ -2,7 +2,7 @@
 // them (logic/generalReport.js) and the table comes back as the current document; the window shows it, opens it in the F70 document sheet and exports it.
 // "General report" and "spend report" are one engine feature, so this one window covers both.
 import React from 'react';
-import { Chip, Btn, Sec, Check, download, useRev, f70Get, f70Set } from './c07kit.jsx';
+import { Chip, Btn, Sec, Callout, lead, Check, download, useRev, f70Get, f70Set } from './c07kit.jsx';
 import { addStrings } from '../../i18n/index.js';
 import S from '../../i18n/ws/sreport.js';
 import * as G from '../logic/generalReport.js';
@@ -16,7 +16,7 @@ const mode = (v) => (v === 'all' ? 'all' : Array.isArray(v) ? 'chosen' : 'none')
 /** All / None / Chosen... for materials and cost components; off with a reason when the project defines none */
 function Pick({ t, label, value, codes, onChange, off, offWhy, id }) {
   return (
-    <div className="c7-lab" data-testid={'gr-' + id}>{label}
+    <div className="c7-lab pick" data-testid={'gr-' + id}><span>{label}</span>
       <span className="c7-seg" role="radiogroup" aria-label={label}>
         {[['all', t('all')], ['none', t('none')], ['chosen', t('chosen')]].map(([m, l]) => (
           <label key={m}><input type="radio" name={'gr-' + id} disabled={off} checked={mode(value) === m} onChange={() => onChange(m === 'all' ? 'all' : m === 'none' ? 'none' : [])} data-testid={'gr-' + id + '-' + m} />{l}</label>))}
@@ -76,9 +76,10 @@ export default function F99Window({ api }) {
       </div>
       <div className="c7-split" style={{ gridTemplateColumns: '300px 1fr' }}>
         <div className="c7-side" style={{ gap: 10 }}>
-          {locked ? <div className="c7-sec warn" role="status" data-testid="gr-lock">{'🔒 ' + t('locked')}</div> : null}
+          {locked ? <Callout kind="warn lock" testid="gr-lock">{lead(t('locked'))}</Callout> : null}
           <fieldset className="c7-sec" disabled={dis} style={{ margin: 0 }}>
-            <label className="c7-lab">{t('report_on')}
+            <h4>{t('report_on')}</h4>
+            <label className="c7-lab">
               <select value={def.kind} onChange={e => pickKind(e.target.value)} aria-label={t('kind')} data-testid="gr-kind">
                 {G.KINDS.map(k => <option key={k} value={k}>{t('kind_' + k)}</option>)}
                 {unbound.length ? <optgroup label={t('grp_unbound')}>{unbound.map(n => <option key={n} value={'x:' + n} disabled>{n}</option>)}</optgroup> : null}
@@ -94,7 +95,8 @@ export default function F99Window({ api }) {
             {unbound.length ? <div className="c7-note" data-testid="gr-unbound"><Chip kind="na">{t('unbound')}</Chip> {t('unbound_n', { n: unbound.length, names: unbound.slice(0, 6).join(', ') + (unbound.length > 6 ? ', ...' : '') })} {t('unbound_why')}</div> : null}
           </fieldset>
           <fieldset className="c7-sec" disabled={dis} style={{ margin: 0 }}>
-            <div className="c7-lab">{t('period')}
+            <h4>{t('period')}<Chip kind="na" testid="gr-assumed-values">{t('assumed_values')}</Chip></h4>
+            <div className="c7-lab">
               <span className="c7-seg" role="radiogroup" aria-label={t('period')}>
                 {G.PERIODS.map(p => <label key={p}><input type="radio" name="gr-period" checked={def.unit === p} onChange={() => set({ unit: p })} data-testid={'gr-period-' + p} />{t('p_' + p)}</label>)}
               </span></div>
@@ -112,7 +114,7 @@ export default function F99Window({ api }) {
             <Pick t={t} id="costs" label={t('costs')} value={def.costs} codes={costs} onChange={v => set({ costs: v })} off={!costs.length} offWhy={t('no_costs')} />
             <div className="c7-lab" data-testid="gr-common">{t('general')}
               {G.COMMON_FIELDS.map(f => <Check key={f} checked={def.common.includes(f)} onChange={on => set({ common: on ? [...def.common, f] : def.common.filter(x => x !== f) })} label={f} testid={'gr-field-' + f} />)}</div>
-            <label className="c7-lab">{t('per_res')}
+            <label className="c7-lab inl">{t('per_res')}
               <select value={def.resField} onChange={e => set({ resField: e.target.value })} data-testid="gr-resfield">
                 <option value="">{t('pr_none')}</option>{G.COMMON_FIELDS.map(f => <option key={f} value={f}>{f}</option>)}</select></label>
           </fieldset>
@@ -128,9 +130,9 @@ export default function F99Window({ api }) {
           </fieldset>
         </div>
         <div className="c7-main">
-          {problem ? <div className="c7-sec warn" role="status" data-testid="gr-problem">{'! ' + t('err_' + problem)}</div> : null}
+          {problem ? <Callout kind="warn" testid="gr-problem">{lead(t('err_' + problem))} <span className="c7-note">{t('off_until')}</span></Callout> : null}
           {busy ? <div className="c7-sec" role="status" aria-live="polite" data-testid="gr-loading">{t('building', { name: project.name, n: project.activities.length })} <span className="c7-note">{t('building_sub')}</span></div> : null}
-          {err ? <div className="c7-sec bad" role="alert" data-testid="gr-error"><b>{t('err_engine')}</b> {err.error}</div> : null}
+          {err ? <Callout kind="bad" testid="gr-error"><b>{t('err_engine')}</b> <span className="c7-mono">{err.error}</span><div className="c7-note">{t('err_engine_note')}</div></Callout> : null}
           {tb ? (
             <Sec title={t('preview')} testid="gr-result" right={<span className="c7-row"><Chip kind="good" testid="gr-built">{'✓ ' + t('built') + ' ' + res.doc.code}</Chip>
               <Chip kind="na">{t('rows_cols', { rows: tb.rows.length })}</Chip><Chip kind="na">{t('vcols', { n: tb.cols.length - 2 })}</Chip><Chip kind="info">{t('plan_on', { plan: res.plan.toUpperCase() })}</Chip></span>}>
@@ -153,9 +155,11 @@ export default function F99Window({ api }) {
               ) : <div className="c7-note" data-testid="gr-empty">{t('empty_rows')}</div>}
               {tb.rows.length > SHOW_ROWS ? <div className="c7-note">{t('preview_more', { n: SHOW_ROWS, m: tb.rows.length })}</div> : null}
             </Sec>) : null}
-          <Sec title={t('script_h')} testid="gr-script-sec" right={<span className="c7-note">{t('script_n')}</span>}>
-            <div className="c7-code" data-testid="gr-script">{script}</div>
-          </Sec>
+          <details className="c7-sec" open data-testid="gr-script-sec">
+            <summary className="c7-sum">{t('script_h')}<Chip kind="na">{t('assumed_syntax')}</Chip></summary>
+            <div className="c7-code lt" data-testid="gr-script">{script}</div>
+            <div className="c7-note">{t('script_n')}</div>
+          </details>
         </div>
       </div>
     </div>

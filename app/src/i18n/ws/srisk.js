@@ -26,6 +26,7 @@ const S = {
   'open_f66': ['Open Monte Carlo (F66)', 'Buka Monte Carlo (F66)'],
   // set values
   'sv_title': ['Set project values from Monte Carlo', 'Setel nilai proyek dari Monte Carlo'], 'sv_run': ['Run', 'Proses'], 'sv_run_l': ['Run {n}, {d}, {i} iterations', 'Proses {n}, {d}, {i} iterasi'],
+  'assumed': ['ASSUMED', 'ASUMSI'],
   'sv_use': ['Use value at', 'Pakai nilai pada'], 'sv_table': ['Project values that Monte Carlo would change', 'Nilai proyek yang akan diubah Monte Carlo'],
   'c_value': ['Value', 'Nilai'], 'c_now': ['Now', 'Sekarang'], 'c_mc': ['From MC (P{p})', 'Dari MC (P{p})'], 'c_change': ['Change', 'Perubahan'],
   'r_finish': ['Project finish', 'Selesai proyek'], 'r_duration': ['Project duration', 'Durasi proyek'], 'r_cost': ['Total cost', 'Total biaya'],

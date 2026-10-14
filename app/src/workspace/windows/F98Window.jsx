@@ -2,7 +2,7 @@
 // scenarios (a JSON file in the import format) and Delete risk results. Logic in logic/riskResults.js; every write saves a version first and is one
 // api.commit (one Undo step). Opened with props { dlg: 'setvalues' | 'import' | 'export' | 'delete', only?: 'mc' | 'impact' }.
 import React from 'react';
-import { Chip, Btn, Sec, Check, useRev, download } from './c07kit.jsx';
+import { Chip, Btn, Sec, Callout, lead, Check, useRev, download } from './c07kit.jsx';
 import { setupOf } from '../logic/mcSetup.js';
 import * as R from '../logic/riskResults.js';
 
@@ -10,7 +10,10 @@ const TITLE = { setvalues: 'sv_title', import: 'im_title', export: 'ex_title', d
 const day = (iso) => (iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit', timeZone: 'UTC' }) : '—');
 const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-GB', { maximumFractionDigits: 1 });
 const money = (n) => (n == null ? '—' : n.toLocaleString('en-GB'));
-const Note = ({ kind, id, children }) => <div className={'c7-sec' + (kind ? ' ' + kind : '')} role={kind === 'bad' ? 'alert' : 'status'} data-testid={id}>{children}</div>;
+/** note box: error / warning / info as a Callout (bold lead sentence), done / busy as the plain green / neutral box */
+const Note = ({ kind, id, lock, children }) => (kind === 'good' || id === 'rr-busy'
+  ? <div className={'c7-sec' + (kind ? ' ' + kind : '')} role="status" data-testid={id}>{children}</div>
+  : <Callout kind={(kind || 'info') + (lock ? ' lock' : '')} testid={id}>{kind === 'warn' && !lock ? children : lead(children)}</Callout>);
 
 function Foot({ t, api, children }) {
   return <div className="c7-row" style={{ marginTop: 10 }}>{children}<Btn onClick={() => api.close('F98')} data-testid="rr-cancel">{t('cancel')}</Btn></div>;
@@ -48,14 +51,14 @@ function SetValues({ api, t, project, startIso, locked }) {
   const n = ap ? ap.changed.length : 0;
   return (
     <div data-testid="rr-sv">
-      <label className="c7-lab">{t('sv_run')}
+      <label className="c7-lab inl">{t('sv_run')}
         <select value={Math.min(ri, runs.length - 1)} onChange={e => { setRi(+e.target.value); setPrev(false); }} data-testid="rr-sv-run" disabled={busy}>
           {runs.map((r, i) => i).reverse().map(i => <option key={i} value={i}>{t('sv_run_l', { n: i + 1, d: day((runs[i].at || '').slice(0, 10)), i: (runs[i].iterations || 0).toLocaleString('en-GB') })}</option>)}
         </select></label>
-      <div className="c7-lab">{t('sv_use')}
+      <div className="c7-lab inl">{t('sv_use')}
         <span className="c7-seg" role="radiogroup" aria-label={t('sv_use')}>
           {R.PCTS.map(q => <label key={q}><input type="radio" name="rr-p" disabled={!pcts.includes(q) || busy} checked={pp === q} onChange={() => { setP(q); setPrev(false); }} data-testid={'rr-sv-p' + q} />{'P' + q}</label>)}
-        </span></div>
+        </span><Chip kind="na">{t('assumed')}</Chip></div>
       {model ? (
         <Sec title={t('sv_table')} testid="rr-sv-sec">
           <table className="c7-tbl" data-testid="rr-sv-table"><caption className="c7-vh">{t('sv_table')}</caption>
@@ -80,7 +83,7 @@ function SetValues({ api, t, project, startIso, locked }) {
         </Sec>
       ) : null}
       {busy ? <Note id="rr-busy">{t('busy')}</Note> : null}
-      {err ? <Note kind="bad" id="rr-err">{'! ' + err}</Note> : null}
+      {err ? <Note kind="bad" id="rr-err">{err}</Note> : null}
       {msg ? <Note kind="good" id="rr-msg">{msg}</Note> : null}
       <Foot t={t} api={api}>
         <Btn kind="primary" onClick={apply} disabled={locked || busy || n === 0} title={locked ? t('lock') : n === 0 ? t('sv_none', { p: pp }) : undefined} data-testid="rr-sv-apply">{t('sv_apply', { n })}</Btn>
@@ -133,9 +136,9 @@ function ImportScen({ api, t, project, startIso, locked }) {
       ) : null}
       <Check checked={replace} onChange={setReplace} label={t('im_replace')} sub={t('im_replace_note')} testid="rr-im-replace" off={locked || busy} />
       <div className="c7-note" data-testid="rr-im-format">{t('im_format')}</div>
-      {refusal ? <Note kind="bad" id="rr-im-refused">{'! ' + refusal}</Note> : null}
+      {refusal ? <Note kind="bad" id="rr-im-refused">{refusal}</Note> : null}
       {busy ? <Note id="rr-busy">{t('im_busy')}</Note> : null}
-      {err ? <Note kind="bad" id="rr-err">{'! ' + err}</Note> : null}
+      {err ? <Note kind="bad" id="rr-err">{err}</Note> : null}
       {msg ? <Note kind="good" id="rr-msg">{msg}</Note> : null}
       <Foot t={t} api={api}>
         <Btn kind="primary" onClick={go} disabled={locked || busy || !parsed || !parsed.ok} title={locked ? t('lock') : undefined} data-testid="rr-im-go">{t('im_import')}</Btn>
@@ -156,7 +159,7 @@ function ExportScen({ api, t, project, startIso }) {
         <Check checked off label={t('ex_durs')} testid="rr-ex-durs" />
         {['dates', 'costs', 'loads'].map(k => <Check key={k} checked={opt[k]} onChange={on => { setOpt({ ...opt, [k]: on }); setMsg(''); }} label={t('ex_' + k)} testid={'rr-ex-' + k} />)}
       </Sec>
-      <div className="c7-lab">{t('ex_format')}
+      <div className="c7-lab inl">{t('ex_format')}
         <span className="c7-seg" role="radiogroup" aria-label={t('ex_format')}>
           {['JSON', 'Excel', 'HTML'].map(f => <label key={f}><input type="radio" name="rr-fmt" disabled={f !== 'JSON'} checked={f === 'JSON'} readOnly data-testid={'rr-ex-fmt-' + f.toLowerCase()} />{f}</label>)}
         </span></div>
@@ -193,12 +196,12 @@ function DeleteResults({ api, t, project, only, locked }) {
           label={t('dl_' + (m.key === 'mc' ? 'mc' : m.key === 'scen' ? 'scen' : 'imp'))} sub={note(m)} testid={'rr-dl-' + m.key} />)}
       </Sec>
       {has.length ? null : <Note id="rr-dl-none">{t('dl_none')}</Note>}
-      <Note kind="warn" id="rr-dl-warn">{'⚠ ' + t('dl_warn')}</Note>
+      <Note kind="warn" id="rr-dl-warn">{t('dl_warn')}</Note>
       {busy ? <Note id="rr-busy">{t('busy')}</Note> : null}
-      {err ? <Note kind="bad" id="rr-err">{'! ' + err}</Note> : null}
+      {err ? <Note kind="bad" id="rr-err">{err}</Note> : null}
       {msg ? <Note kind="good" id="rr-msg">{msg}</Note> : null}
       <Foot t={t} api={api}>
-        <Btn kind="primary" onClick={go} disabled={locked || busy || !keys.length} title={locked ? t('lock') : undefined} data-testid="rr-dl-go">{t('dl_btn', { n: keys.length })}</Btn>
+        <Btn kind="danger" onClick={go} disabled={locked || busy || !keys.length} title={locked ? t('lock') : undefined} data-testid="rr-dl-go">{t('dl_btn', { n: keys.length })}</Btn>
       </Foot>
     </div>
   );
@@ -215,7 +218,7 @@ export default function F98Window({ api, props }) {
     <div className="c7" data-testid="rr" data-dlg={dlg}>
       <div className="c7-head"><span className="c7-title" data-testid="rr-title">{t(TITLE[dlg])}</span><span className="c7-grow" /><Chip kind="na" testid="rr-project">{project.name}</Chip></div>
       <div className="c7-main" style={{ padding: 12 }}>
-        {locked && dlg !== 'export' ? <Note kind="warn" id="rr-lock">{'🔒 ' + t('lock')}</Note> : null}
+        {locked && dlg !== 'export' ? <Note kind="warn" lock id="rr-lock">{t('lock')}</Note> : null}
         {dlg === 'setvalues' ? <SetValues {...common} key={dlg} /> : dlg === 'import' ? <ImportScen {...common} key={dlg} /> : dlg === 'export' ? <ExportScen {...common} key={dlg} />
           : <DeleteResults {...common} only={props && props.only} key={dlg + (props && props.only)} />}
       </div>

@@ -2095,3 +2095,24 @@ Open
 Toggles: none added; every change is visible chrome only, defaults unchanged. Engine, styles.css, themes.js and a11y.js untouched.
 
 Verified: test-gantt-views-ui (G-01..G-06), test-gantt-views, test-ws-c06-ui, test-ws-c03-ui F07 F72, test-ws-c11-ui F74, test-pl3-collab, test-pl4-io-server, test-safe, test-shell, test-uiwire, test-jsx-literals, test-ci-suites, check-dead, test-engine, vite build, test-i18n-parity-rows, test-a11y-i18n, test-locale-parity.
+## 2026-10-14, mock-s
+
+Boards S-01..S-06 (scripts console, general report, script bindings, risk menu and results, Action > Script, Project menu dialogs) compared panel by panel with the design boards and restyled. No engine maths, no styles.css / themes.js / a11y.js change; every data-testid kept.
+
+Built:
+- c07kit: `Callout` (icon + bold lead sentence, kinds info / bad / warn / `warn lock`) and `lead()`; c07.css: pill segmented control (dark selected pill, struck-through disabled option), light code box `.c7-code.lt`, inline labels, `.c7-btn.danger`, `th.c7-rowh` (row names as names, not headings). c11kit / c11.css: the same for F71 Bindings (two-column edit form, radio-group Mode, danger Delete, Check with a second line).
+- S-01 F70 console: group-by caption, callouts for failed / empty / locked, one-row Open screen / Insert / Copy call, header count from the registry.
+- S-02 F99: chips in headings, Pick row, callouts, script box in details.
+- S-03 F71 Bindings, S-04 F98 (ASSUMED chip, danger Delete, callouts) and the Risk menu NEW chips, S-05 F100 (callouts, light preview, bold selection, no mode label), S-06 F101 (callouts, names in normal case). NEW chips on Action > Script, Project > Send notifications / Create standard reference books (ContextMenu `badge`).
+
+ASSUMED: wording of the callout lead sentence = first sentence of the existing string (`lead()` splits at the first full stop or colon); NEW chip placement follows the mock.
+
+Open (needs owner or real data):
+- Menu labels "SolvaRisk · Analyze risks" / "Risk analysis view" and "SolvaImport · Import wizard" differ from the mock text.
+- Per-row checkboxes in the Set-values table (F98); the "Monte Carlo may write" select and F99 plan / actual / range / user fields are extras beyond the mock.
+- No F70 loading skeleton, no F99 loading bar or Stop button, no F71 header proposal-mode chip, no F100 "ASSUMED check before run" chip, F100 script names are not monospace in the project table.
+- F101 Export dialog "not in engine" placeholder does not apply (real export works).
+- Mock "Key F10 also activates the menu bar" is an open question, unchanged.
+
+Toggles: none added; every change is presentation only, defaults unchanged.
+Verified: test-ws-s-console (259), test-ws-s-console-ui, test-ws-c07 (394) + -ui, test-ws-c11-ui, test-edition-gating (802), test-ws-w2 (352), test-safe, test-shell, test-uiwire, test-jsx-literals, test-ci-suites, check-dead, test-engine, test-a11y-i18n, test-uia.

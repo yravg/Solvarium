@@ -9,19 +9,21 @@ import { groupRows, reasonCounts, filterRows, toCsv, whereWhy, runsInConsole, ca
 import { phases, copyPhaseAsProject, updatePhaseByProject } from '../logic/phaseOps.js';
 import * as DS from '../logic/docSheets.js';
 import { applyBook, parseBook, auditRecord, updateBookVersion } from '../logic/refBooks.js';
-import { useT, useRev, Chip, Btn, Sec, Tabs, Kpi, download, exportCtx, f70Get, f70Set } from './c07kit.jsx';
+import { useT, useRev, Chip, Btn, Sec, Callout, lead, Tabs, Kpi, download, exportCtx, f70Get, f70Set } from './c07kit.jsx';
 import { logAudit } from '../../projects/auditLog.js';
 
 const ST = { implemented: 'good', stub: 'warn', unsupported: 'bad' };
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const wd = (cpm, project) => (project.defaultCal === 'wd5' && cpm.makespanWd != null ? cpm.makespanWd + ' wd' : cpm.makespan + ' d');
 
 export default function F70Window({ api, props }) {
   const t = useT(api), rev = useRev(api), app = api.app;
   const [tab, setTab] = React.useState((props && props.tab) || 'ref');
   const project = api.project(), E = api.engine();
+  let size = CATALOGUE_SIZE; try { size = registry().length; } catch { /* the Reference tab shows the fallback notice */ }
   return (
     <div className="c7" data-testid="f70">
-      <div className="c7-head"><span className="c7-title">{t('f70_title')}</span><span className="c7-sub">{t('f70_sub', { n: CATALOGUE_SIZE })}</span><span className="c7-grow" /><Chip kind="info">{t('f70_readonly')}</Chip></div>
+      <div className="c7-head"><span className="c7-title">{t('f70_title')}</span><span className="c7-sub">{t('f70_sub', { n: size })}</span><span className="c7-grow" /><Chip kind="info">{t('f70_readonly')}</Chip></div>
       <Tabs tabs={[['ref', t('f70_tab_ref')], ['phase', t('f70_tab_phase')], ['doc', t('f70_tab_doc')], ['book', t('f70_tab_book')], ['console', t('f70_tab_console')]]} value={tab} onChange={setTab} testid="f70-tab" />
       {tab === 'ref' ? <Reference api={api} t={t} /> : null}
       {tab === 'phase' ? <PhaseTab api={api} t={t} project={project} E={E} rev={rev} /> : null}
@@ -67,10 +69,13 @@ function Reference({ api, t }) {
     <div className="c7-split" data-testid="f70-ref">
       <nav className="c7-side" aria-label={t('f70_families')} data-testid="f70-families">
         {failed ? null : (
-          <span className="c7-seg" role="radiogroup" aria-label={t('f70_groupby')}>
-            <label><input type="radio" name="f70-by" checked={by === 'group'} onChange={() => setBy('group')} data-testid="f70-by-group" />{t('f70_by_group', { n: groupRows(all).length })}</label>
-            <label><input type="radio" name="f70-by" checked={by === 'family'} onChange={() => setBy('family')} data-testid="f70-by-family" />{t('f70_by_family', { n: FAMILIES.length })}</label>
-          </span>)}
+          <>
+            <span className="c7-note" style={{ padding: '2px 4px 0' }} aria-hidden="true">{t('f70_groupby')}</span>
+            <span className="c7-seg" role="radiogroup" aria-label={t('f70_groupby')}>
+              <label><input type="radio" name="f70-by" checked={by === 'group'} onChange={() => setBy('group')} data-testid="f70-by-group" />{t('f70_by_group', { n: groupRows(all).length })}</label>
+              <label><input type="radio" name="f70-by" checked={by === 'family'} onChange={() => setBy('family')} data-testid="f70-by-family" />{t('f70_by_family', { n: FAMILIES.length })}</label>
+            </span>
+          </>)}
         {by === 'group' || failed
           ? <>{navBtn('all', t('f70_all_cmds'), all, grp === 'all', () => setGrp('all'), 'f70-grp-all')}
             {groupRows(all).map(g => navBtn(g.id, gname(g.id, g.label), all.filter(e => e.group === g.id), grp === g.id, () => setGrp(g.id), 'f70-grp-' + g.id))}</>
@@ -78,18 +83,19 @@ function Reference({ api, t }) {
         <div className="c7-note" style={{ padding: '8px 9px' }} data-testid="f70-status-counts">{t('f70_counts', { i: sc.implemented, s: sc.stub, u: sc.unsupported })}</div>
       </nav>
       <div className="c7-main">
-        {failed ? <div className="c7-sec warn" role="alert" data-testid="f70-failed">{t('f70_failed', { n: all.length })} <Btn onClick={() => setTryn(tryn + 1)} data-testid="f70-retry">{t('f70_retry')}</Btn></div> : null}
+        {failed ? <Callout kind="bad" testid="f70-failed">{lead(t('f70_failed', { n: all.length }))}<span className="c7-row"><Btn onClick={() => setTryn(tryn + 1)} data-testid="f70-retry">{t('f70_retry')}</Btn><span className="c7-note">{t('f70_fallback')}</span></span></Callout> : null}
         {cur ? (
           <Sec title={t('f70_card')} testid="f70-card" right={<span className="c7-row">{chip(cur.status, 'f70-card-status')}<Chip kind="na" testid="f70-card-role">{t('f70_needs', { r: t('f70_role_' + cur.minRole) })}</Chip><Chip kind="na" testid="f70-card-effect">{t(cur.effect === 'read' ? 'f70_eff_read' : 'f70_eff_write')}</Chip>{runsInConsole(cur) ? <Chip kind="info" testid="f70-card-run">{t('f70_runnable')}</Chip> : null}</span>}>
-            <div className="c7-code" data-testid="f70-card-sig">{cur.name + '(' + cur.signature + ')'}</div>
+            <div className="c7-code lt" data-testid="f70-card-sig">{cur.name + '(' + cur.signature + ')'}</div>
             <div style={{ marginTop: 6 }}>{cur.description}</div>
             {cur.statusNote ? <div className="c7-note" style={{ marginTop: 4 }} data-testid="f70-card-note"><b>{t('f70_note')}</b> {cur.statusNote}</div> : null}
             <div className="c7-row"><span className="c7-note">{t('f70_ui')}: <b>{cur.ui ? cur.ui.label + ' (' + cur.ui.feature + ')' : t('f70_none_mapped')}</b></span>
-              <Btn onClick={() => openUi(cur)} disabled={!mapped} title={why1 || undefined} data-testid="f70-card-open">{t('f70_open')}</Btn></div>
-            <div className="c7-row"><Btn onClick={() => { const sn = scriptSnippet({ name: cur.name, description: cur.description, params: cur.signature }); api.open('F71', { tab: 'editor', insert: sn.text, insertName: sn.name }); }} disabled={!!insWhy || !ins} title={insWhy || (!ins ? t('f70_locked', { r: t('f70_role_' + cur.minRole) }) : t('f70_insert_n'))} data-testid="f70-card-insert">{t('f70_insert')}</Btn>
-              <Btn onClick={() => copy(cur.name + '(' + cur.signature + ');', t('f70_copied'))} data-testid="f70-card-copy">{t('f70_copy_call')}</Btn></div>
+              <Btn onClick={() => openUi(cur)} disabled={!mapped} title={why1 || undefined} data-testid="f70-card-open">{t('f70_open')}</Btn>
+              <Btn onClick={() => { const sn = scriptSnippet({ name: cur.name, description: cur.description, params: cur.signature }); api.open('F71', { tab: 'editor', insert: sn.text, insertName: sn.name }); }} disabled={!!insWhy || !ins} title={insWhy || (!ins ? t('f70_locked', { r: t('f70_role_' + cur.minRole) }) : t('f70_insert_n'))} data-testid="f70-card-insert">{t('f70_insert')}</Btn>
+              <Btn kind="link" onClick={() => copy(cur.name + '(' + cur.signature + ');', t('f70_copied'))} data-testid="f70-card-copy">{t('f70_copy_call')}</Btn></div>
             {why1 ? <div className="c7-note" data-testid="f70-card-why">{why1}</div> : null}
-            {!ins ? <div className="c7-note" data-testid="f70-card-locked">{'🔒 ' + t('f70_locked_n', { role: t('f70_role_' + role), need: t('f70_role_' + cur.minRole) })}</div> : null}
+            {insWhy ? <div className="c7-note" data-testid="f70-card-nof71">{insWhy}</div> : null}
+            {!ins ? <Callout kind="warn lock" testid="f70-card-locked">{t('f70_locked_n', { role: cap(t('f70_role_' + role)), need: t('f70_role_' + cur.minRole) })}</Callout> : null}
             {cur.status === 'unsupported' && cur.ui ? <div className="c7-note" data-testid="f70-card-err">{t('f70_unsupported_n', { name: cur.name, ui: cur.ui.label, f: cur.ui.feature })}</div> : null}
           </Sec>
         ) : null}
@@ -98,7 +104,7 @@ function Reference({ api, t }) {
             {[['', t('f70_all'), all.length], ['implemented', SYM.implemented + ' ' + t('f70_st_implemented'), sc.implemented], ['stub', SYM.stub + ' ' + t('f70_st_stub'), sc.stub], ['unsupported', SYM.unsupported + ' ' + t('f70_st_unsupported'), sc.unsupported]].map(([v, l, c]) =>
               <label key={v}><input type="radio" name="f70-st" checked={st === v} onChange={() => setSt(v)} data-testid={'f70-st-' + (v || 'all')} />{l} <small>{c}</small></label>)}
           </span></div>
-        <div className="c7-row"><label className="c7-lab">{t('f70_reason')}
+        <div className="c7-row"><label className="c7-lab inl">{t('f70_reason')}
           <select value={why} onChange={e => setWhy(e.target.value)} aria-label={t('f70_reason_aria')} data-testid="f70-reason"><option value="">{t('f70_any')}</option>
             {['nobinding', 'screen', 'other'].map(k => <option key={k} value={k}>{t('f70_why_' + k) + ' (' + rc[k] + ')'}</option>)}</select></label>
           <label className="c7-chk"><input type="checkbox" checked={con} onChange={e => setCon(e.target.checked)} data-testid="f70-console-only" /> {t('f70_console_only')}</label>
@@ -108,9 +114,9 @@ function Reference({ api, t }) {
           <div className="c7-scroll" style={{ maxHeight: 'none', flex: 1 }}><table className="c7-tbl" data-testid="f70-table"><caption className="c7-vh">{t('f70_table_cap')}</caption>
             <thead><tr><th scope="col">{t('f70_c_cmd')}</th><th scope="col">{t('f70_c_params')}</th><th scope="col">{t('f70_c_group')}</th><th scope="col">{t('f70_c_status')}</th><th scope="col">{t('f70_c_why')}</th></tr></thead>
             <tbody>{list.map(c => <tr key={keyOf(c)} className={'click' + (cur && keyOf(c) === keyOf(cur) ? ' sel' : '')} aria-selected={!!(cur && keyOf(c) === keyOf(cur))} {...pressable(() => setSel(keyOf(c)))} data-testid={'f70-cmd-' + c.name + (c.overload > 1 ? '-' + c.overload : '')}>
-              <td className="c7-mono">{c.name}</td><td className="c7-mono c7-note" title={c.signature}>{c.signature || '—'}</td><td>{gname(c.group, c.groupLabel)}</td><td>{chip(c.status)}</td><td className="c7-note" title={whereWhy(c)}>{whereWhy(c)}</td></tr>)}</tbody></table></div>
+              <td className="c7-mono">{c.name}</td><td className="c7-mono c7-note" title={c.signature}>{c.signature || '—'}</td><td className="cut" title={gname(c.group, c.groupLabel)}>{gname(c.group, c.groupLabel)}</td><td>{chip(c.status)}</td><td className="c7-note cut" title={whereWhy(c)}>{whereWhy(c)}</td></tr>)}</tbody></table></div>
         ) : (
-          <div className="c7-sec" data-testid="f70-empty">{t('f70_nomatch', { q: q || '…', n: all.length })} <Btn onClick={clear} data-testid="f70-clear">{t('f70_clear')}</Btn></div>
+          <div data-testid="f70-empty"><Callout kind="info">{t('f70_nomatch', { q: q || '…', n: all.length })}</Callout><div className="c7-row"><Btn onClick={clear} data-testid="f70-clear">{t('f70_clear_all')}</Btn></div></div>
         )}
       </div>
     </div>
