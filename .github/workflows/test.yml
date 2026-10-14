@@ -573,6 +573,9 @@ jobs:
       - name: "expandable Resource / Material Gantt, pure logic (test:resmat-gantt)"
         if: ${{ !cancelled() }}
         run: npm run test:resmat-gantt
+      - name: "Material Gantt Actual / Remaining on Spider's Fact / Plan (test:matsplit)"
+        if: ${{ !cancelled() }}
+        run: npm run test:matsplit
       - name: screenshots on failure
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4

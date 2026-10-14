@@ -406,6 +406,8 @@
     "test:demo-ui": "node scripts/test-demo-ui.mjs",
     "test:resmat-gantt": "node scripts/test-resmat-gantt.mjs",
     "test:resmat-gantt-ui": "node scripts/test-resmat-gantt-ui.mjs",
+    "test:matsplit": "node scripts/test-matsplit.mjs",
+    "test:demoinputs-ui": "node scripts/test-demoinputs-ui.mjs",
     "test:gantt-asgtree": "node scripts/test-gantt-asgtree.mjs",
     "test:gantt-assign-ui": "node scripts/test-gantt-assign-ui.mjs",
     "test:whatsnew": "node scripts/test-whatsnew.mjs",

@@ -107,9 +107,11 @@ export function MatGridRow({ v, rr, td }) {
 /** Toolbar part: the switch "Show activities under resources / materials", and Expand all / Collapse all while the rows are expandable. */
 export function ResXTools({ v }) {
   const x = v.gtResX; if (!x) return null;
+  const split = x.kind === 'mat' ? ((v.gtResRows || []).find(r => r.kind === 'root') || {}).split : null;
   return (
     <>
       <button type="button" role="switch" aria-checked={x.on} className={'btn' + (x.on ? ' on' : '')} data-testid="rx-switch" title={x.help} onClick={x.onToggle}>{x.label}</button>
+      {split ? <button type="button" role="switch" aria-checked={split.mode === 'spider'} className={'btn' + (split.mode === 'spider' ? ' on' : '')} data-testid="mat-split-switch" title={tr('ws.gt.mat_split_help')} onClick={split.onToggle}>{tr('ws.gt.mat_split')}</button> : null}
       {x.tree ? <button type="button" className="btn" data-testid="rx-expand-all" onClick={x.expandAll}>{tr('ws.gt.rx_expand_all')}</button> : null}
       {x.tree ? <button type="button" className="btn" data-testid="rx-collapse-all" onClick={x.collapseAll}>{tr('ws.gt.rx_collapse_all')}</button> : null}
     </>
