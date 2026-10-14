@@ -16,6 +16,7 @@ import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { normalizeLimits } from './limitUse.js';
 import { mostLikelyOf, setMostLikely } from './switches.js';
 import { findOutOfSequence } from '../../analysis/quality/integrity.js';
+import { VAR_LOAD_MODES } from './varLoad.js';
 export { normalizeLimits };
 
 export const CALC_DEFAULTS = Object.freeze({
@@ -85,7 +86,7 @@ export const PROFILE_DIFFS = ['calendar', 'float', 'finishLimit', 'lag', 'hammoc
 // ---------------------------------------------------------------- F18
 export const HAMMOCK_MIN = ['off', 'zero', 'quantity', 'workload'];
 export const RCS_METHODS = ['standard', 'advanced', 'optimization', 'optimizationPlus', 'previous'];
-export const RCS_DEFAULTS = Object.freeze({ method: 'standard', previousVersion: null, previousFile: null, field: 'start', direction: 'asc', budgetMs: 0, minimizeParallel: false, hammockMin: 'off', priorFirst: false, ignorePrior: false, effectivePriority: false, phasePriority: false, teams: false, materials: false, funding: false, limits: [], levelRes: {}, showReport: true, showBefore: false, output: { detailed: false, compare: false } });
+export const RCS_DEFAULTS = Object.freeze({ method: 'standard', previousVersion: null, previousFile: null, field: 'start', direction: 'asc', budgetMs: 0, minimizeParallel: false, hammockMin: 'off', varLoad: 'off', priorFirst: false, ignorePrior: false, effectivePriority: false, phasePriority: false, teams: false, materials: false, funding: false, limits: [], levelRes: {}, showReport: true, showBefore: false, output: { detailed: false, compare: false } });
 export function normalizeRcsOptions(rec) {
   const r = rec && typeof rec === 'object' ? rec : {}, D = RCS_DEFAULTS;
   const levelRes = {};
@@ -95,6 +96,7 @@ export function normalizeRcsOptions(rec) {
     previousFile: typeof r.previousFile === 'string' ? r.previousFile.slice(0, 260) : D.previousFile, // Storage = File (L-06): the name of the Spider project file read as the previous version, '' = File chosen and none picked yet, null = the version store (its content lives in memory only: prevVersion.js)
     field: pick(r.field, LEVEL_FIELDS, D.field), direction: pick(r.direction, ['asc', 'desc'], D.direction),
     budgetMs: Number.isFinite(r.budgetMs) ? (r.budgetMs > 0 ? Math.max(500, Math.min(600000, Math.round(r.budgetMs))) : 0) : D.budgetMs, // RCS-011: 0 = no wall-clock cut (Spider has none: the run ends on its fixed work, so the result is the same on every machine); a budget is a Solvarium option and a run it cut says timedOut
+    varLoad: pick(r.varLoad, VAR_LOAD_MODES, D.varLoad), // L-11: Variable load, 'off' = today (varLoad.js); the day grid reads it in engineOptions.js, the Spider leveller through rcsLevelExtras
     hammockMin: pick(r.hammockMin, HAMMOCK_MIN, D.hammockMin), // RCS-012: the hammock minimum under levelling (Spider profile), 'off' = hammocks book nothing
     priorFirst: r.priorFirst === true, ignorePrior: r.ignorePrior === true, // PRIOROPER Y (the propagated Prior outranks the priority field) / N (the Prior column is ignored); N wins, opt-in
     minimizeParallel: r.minimizeParallel === true, effectivePriority: r.effectivePriority === true, phasePriority: r.phasePriority === true, teams: r.teams === true, // Spider RSC options (RCS-013, RCS-002, ASG-003), opt-in; relative priority has no option: Spider always observes it (PRD 6.9)
