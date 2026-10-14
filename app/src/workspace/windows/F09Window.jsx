@@ -10,7 +10,7 @@ import { useBus, bus } from '../components/useBus.js';
 import SelectorBar from '../components/SelectorBar.jsx';
 import { CATALOGUE, CAT_VIEWS, OLD_VIEWS, PRO_VIEWS, RAW_EDIT, viewDef, rawDoc, rawEditable, catTag } from '../logic/tableViews.js';
 import { readEdition } from '../logic/editions.js';
-import { GROUPS, canEditUsers, defaultCols, viewCount, EXP_MODS, CMP_MODS, RISK_MODS, catalog, buildRows, setSetContents, addSetRow, riskModifierValues, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
+import { GROUPS, canEditUsers, defaultCols, viewCount, EXP_MODS, CMP_MODS, RISK_MODS, catalog, buildRows, setSetContents, addSetRow, riskModifierValues, hasDiscountRate, RATE_FIELDS, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
 import { normColor, linkOf } from '../logic/userFields.js';
 import { computeTable } from '../logic/userFields.js';
 import { freeFloats } from '../../analysis/gantt/layers.js';
@@ -468,6 +468,7 @@ export default function F09Window({ api, props }) {
       <div className="c01-sb" data-testid="f09-status">
         {view === 'materialSets' || view === 'users' ? <span data-testid="f09-viewline">{T('view_' + view)} · {T('n_rows', { n: rows.length })}{draft ? ' · ' + T('pending', { n: draft.n }) : ''}</span> : null}
         {view === 'materialSets' || view === 'users' ? null : <span data-testid="f09-sb-view"><b>{T('view_' + view)}</b> · {T('n_rows', { n: rows.length })} · {T('sb_shown', { n: Math.min(rows.length, Math.max(1, Math.floor(scroll.h / ROW_H) - 1)) })}</span>}
+        {view === 'activities' ? <span data-testid="f09-actshown">{T('acts_shown', { a: rows.filter(x => x.kind === 'row').length, n: (project.activities || []).length })}</span> : null}
         {rows.length ? <span data-testid="f09-rowof">{U('a2_status_row', { r: Math.min(cur.r, rows.length - 1) + 1, n: rows.length })}</span> : null}
         <span className="c01-chip ink" data-testid="f09-selcount">{T('n_selected', { n: nSel })}</span>
         {st && st.numeric ? <span data-testid="f09-stats">Σ {curCol ? label(curCol) : ''} {st.sum} · {T('min')} {st.min} · {T('max')} {st.max} · {T('avg')} {st.avg}</span> : <span>{T('non_numeric')}</span>}
@@ -494,7 +495,7 @@ export default function F09Window({ api, props }) {
         <button type="button" className="btn sm primary" data-testid="f09-add-set" disabled={ro} onClick={() => { const r = addSetRow(project); if (r.error) setMsg(r.error); else put(r.project, 1, T('set_added', { code: r.id })); }}>{T('add_set')}</button>
       </div> : null}
       {pop ? <ContentsPop T={T} pop={pop} setPop={setPop} materials={project.ext.F59.materials} onDone={() => { const r = setSetContents(project, pop.id, pop.items); if (r.error) setPop({ ...pop, err: r.error }); else { put(r.project, 1, T('contents_set', { code: pop.code })); setPop(null); } }} /> : null}
-      {chooser ? <Chooser T={T} view={view} fields={fields} tbl={tbl} setTbl={setTbl} groupCount={groupCount} modAv={modAv} hasRun={!!riskRes} riskVals={riskModifierValues(riskRes)} onClose={() => setChooser(false)} project={project} /> : null}
+      {chooser ? <Chooser T={T} view={view} viewName={T('view_' + view)} noRate={!hasDiscountRate(project)} mcRunning={!!(api.app && api.app.state && api.app.state.an && api.app.state.an.risk && api.app.state.an.risk.running)} openMc={() => api.open('F66', { tab: 'setup' })} fields={fields} tbl={tbl} setTbl={setTbl} groupCount={groupCount} modAv={modAv} hasRun={!!riskRes} riskVals={riskModifierValues(riskRes)} onClose={() => setChooser(false)} project={project} /> : null}
     </div>
   );
 }
@@ -547,7 +548,9 @@ function ContentsPop({ T, pop, setPop, materials, onDone }) {
 // The Select fields dialog: groups (with counts; empty ones dimmed with the reason), the fields of the group (show / hide), the shown columns in
 // order (up / down, width) and the modifier picker of the focused column (expenditure, comparison, risk; unavailable ones disabled with the reason).
 const NEW_GROUPS = ['reserves', 'mc', 'investment']; // T-03: the groups the mock marks NEW
-function Chooser({ T, view, fields, tbl, setTbl, groupCount, modAv, hasRun, riskVals, onClose }) {
+function Chooser({ T, view, viewName, fields, tbl, setTbl, groupCount, modAv, hasRun, riskVals, noRate, mcRunning, openMc, onClose: onOk }) {
+  const snap = useRef({ cols: tbl.cols, altNames: tbl.altNames, invest: tbl.invest }); // Cancel puts back what the dialog opened with; OK keeps the live edits
+  const onClose = () => { setTbl(snap.current); onOk(); };
   const [group, setGroup] = useState('primary');
   const [q, setQ] = useState('');
   const [focus, setFocus] = useState(tbl.cols.length ? 0 : -1);
@@ -557,23 +560,28 @@ function Chooser({ T, view, fields, tbl, setTbl, groupCount, modAv, hasRun, risk
   const move = (i, d) => { const c = tbl.cols.slice(), j = i + d; if (j < 0 || j >= c.length) return; [c[i], c[j]] = [c[j], c[i]]; setTbl({ cols: c }); setFocus(j); };
   const fc = focus >= 0 ? tbl.cols[focus] : null, fm = fc ? parseCol(fc.id) : null, ff = fm ? fields.find(f => f.key === fm.key) : null;
   const setMod = (patch) => { const m = { ...fm, ...patch }; setTbl({ cols: tbl.cols.map((c, i) => (i === focus ? { ...c, id: colId(m) } : c)) }); };
+  const riskWait = group === 'risk' && !q && !hasRun;
   const groupReason = { materials: T('g_materials_none'), risk: T('g_risk_none'), investment: '', eva: '' };
   return (
     <div className="c01-over" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="c01-dlg" style={{ width: 'min(980px, 96%)', height: 'min(560px, 92%)' }} role="dialog" aria-label={T('select_fields')} data-testid="f09-chooser"
         onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}>
-        <div className="c01-head"><b>{T('select_fields')}</b><span className="sub">{T('chooser_sub', { n: tbl.cols.length, of: fields.length })}</span><span className="grow" /><button type="button" className="x" aria-label={T('close')} onClick={onClose}>×</button></div>
+        <div className="c01-head"><b>{T('select_fields')}</b><span className="sub">{viewName}</span><span className="sub">{T('chooser_sub', { n: tbl.cols.length, of: fields.length })}</span><span className="grow" /><button type="button" className="x" aria-label={T('close')} onClick={onClose}>×</button></div>
         <div className="c01-cols" style={{ gridTemplateColumns: '190px minmax(0,1fr) 300px' }}>
           <div className="c01-list">
             <input className="c01-in" placeholder={T('search_fields')} value={q} onChange={e => setQ(e.target.value)} style={{ marginBottom: 8 }} data-testid="f09-chooser-q" />
-            {GROUPS.map(g => <button key={g} type="button" className={g === group && !q ? 'on' : ''} data-testid={'f09-group-btn-' + g} disabled={!groupCount[g]} title={!groupCount[g] ? groupReason[g] || T('g_none') : ''} onClick={() => { setGroup(g); setQ(''); }} style={!groupCount[g] ? { opacity: .5 } : null}><span>{T('g_' + g)}</span>{NEW_GROUPS.includes(g) && groupCount[g] ? <span className="c01-chip ok" data-testid={'f09-group-new-' + g}>{T('new_chip')}</span> : g === 'risk' && !hasRun ? <span className="c01-chip" style={{ borderStyle: 'dashed' }} data-testid="f09-group-needs-run">{T('needs_mc_run')}</span> : <span>{groupCount[g]}</span>}</button>)}
+            {GROUPS.map(g => <button key={g} type="button" className={g === group && !q ? 'on' : ''} data-testid={'f09-group-btn-' + g} disabled={!groupCount[g]} title={!groupCount[g] ? groupReason[g] || T('g_none') : g === 'risk' && !hasRun ? T('g_risk_none') : ''} onClick={() => { setGroup(g); setQ(''); }} aria-disabled={g === 'risk' && !hasRun ? 'true' : undefined} style={!groupCount[g] || (g === 'risk' && !hasRun) ? { opacity: .5 } : null}><span>{T('g_' + g)}</span>{NEW_GROUPS.includes(g) && groupCount[g] ? <span className="c01-chip ok" data-testid={'f09-group-new-' + g}>{T('new_chip')}</span> : g === 'risk' && !hasRun ? <span className="c01-chip" style={{ borderStyle: 'dashed' }} data-testid="f09-group-needs-run">{T('needs_mc_run')}</span> : <span>{groupCount[g]}</span>}</button>)}
             <label className="c01-check" style={{ marginTop: 10 }}><input type="checkbox" data-testid="f09-altnames" checked={!!tbl.altNames} onChange={e => setTbl({ altNames: e.target.checked })} />{T('alt_names')}</label>
             {view === 'activities' ? <div role="group" aria-label={T('invest_label')} style={{ marginTop: 10 }}><label className="c01-check"><input type="checkbox" data-testid="f09-invest" checked={!!tbl.invest} onChange={e => setTbl({ invest: e.target.checked })} />{T('invest_label')}</label>
               <div className="c01-muted" style={{ marginTop: 2 }}>{T('invest_help')}</div></div> : null}
           </div>
           <div>
+            {riskWait ? (mcRunning ? <div className="c01-state" data-testid="f09-risk-loading" role="status" aria-busy="true" style={{ display: 'block', padding: 16 }}>{T('mc_loading')}<div className="c01-skel" /><div className="c01-skel" style={{ width: '70%' }} /></div>
+              : <div className="c01-state" data-testid="f09-risk-empty" style={{ display: 'block', padding: 16, textAlign: 'center', maxWidth: 320, margin: '24px auto' }}><b>{T('g_risk_none')}</b><div className="c01-muted" style={{ margin: '4px 0 10px' }}>{T('risk_empty_body')}</div>
+                <button type="button" className="btn sm" data-testid="f09-open-mc" onClick={() => { openMc(); onOk(); }}>{T('open_mc')}</button></div>) : <>
+            {group === 'investment' && noRate && !q ? <div className="c01-muted" data-testid="f09-invest-norate" role="note" style={{ padding: '0 0 8px' }}>{T('no_rate')}</div> : null}
             <table className="c01-tbl"><thead><tr><th aria-label={tr('ws.au.col_actions')} /><th>{T('code')}</th><th>{T('name')}</th><th>{T('group')}</th></tr></thead>
-              <tbody>{list.map(f => <tr key={f.key}><td><input type="checkbox" data-testid={'f09-pick-' + f.key} checked={shown.has(f.key)} onChange={() => toggle(f)} aria-label={f.name} /></td><td className="c01-mono">{f.alt}</td><td>{f.name}{f.editable ? '' : <span className="c01-muted"> · {T('read_only')}</span>}</td><td className="c01-muted">{T('g_' + f.group)}</td></tr>)}</tbody></table>
+              <tbody>{list.map(f => <tr key={f.key}><td><input type="checkbox" data-testid={'f09-pick-' + f.key} checked={shown.has(f.key)} disabled={noRate && RATE_FIELDS.includes(f.key) && !shown.has(f.key)} title={noRate && RATE_FIELDS.includes(f.key) ? T('no_rate') : undefined} onChange={() => toggle(f)} aria-label={f.name} /></td><td className="c01-mono">{f.alt}</td><td>{f.name}{f.editable ? '' : <span className="c01-muted"> · {T('read_only')}</span>}</td><td className="c01-muted">{T('g_' + f.group)}</td></tr>)}</tbody></table></>}
           </div>
           <div>
             <div className="c01-lbl" style={{ marginBottom: 6 }}>{T('shown_cols')}</div>
@@ -601,7 +609,7 @@ function Chooser({ T, view, fields, tbl, setTbl, groupCount, modAv, hasRun, risk
             </div> : null}
           </div>
         </div>
-        <div className="c01-foot"><span className="note">{T('chooser_note')}</span><button type="button" className="btn sm primary" data-testid="f09-chooser-close" onClick={onClose}>{T('show_close')}</button></div>
+        <div className="c01-foot"><span className="note">{T('chooser_note')}</span><button type="button" className="btn sm" data-testid="f09-chooser-cancel" onClick={onClose}>{T('cancel')}</button><button type="button" className="btn sm primary" data-testid="f09-chooser-close" onClick={onOk}>{T('ok')}</button></div>
       </div>
     </div>
   );
