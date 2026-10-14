@@ -118,6 +118,7 @@ if (want('G-05')) {
   const zones = () => app(pg, () => (((window.__wsApp.project.ext || {}).F72 || {}).zones || []).map(z => ({ ...z.rect, id: z.id })));
   await app(pg, () => window.__wsApp.wsSetExt('F72', { ...(((window.__wsApp.project.ext || {}).F72) || {}), zones: [{ id: 'za', name: 'Zone A', source: 'drawn', rect: { x: 10, y: 20, w: 30, h: 30 }, acts: [] }, { id: 'zb', name: 'Zone B', source: 'drawn', rect: { x: 35, y: 25, w: 30, h: 30 }, acts: [] }] }, 'test'));
   await pg.waitForSelector(tid('f72-plan-zone-za'));
+  ok(await pg.locator(tid('f72-grid') + ' line').count() > 10 && /^N$/.test(await pg.locator(tid('f72-north')).textContent()) && await pg.locator(tid('f72-axis-min')).count() === 1 && await pg.locator(tid('f72-axis-max')).count() === 1, 'the plan has a faint grid, the N marker and the axis labels');
   ok(await pg.locator(tid('f72-select')).getAttribute('aria-pressed') === 'true', 'Select and edit is the default tool');
   const box = await pg.locator(tid('f72-plan')).boundingBox(), px = (x) => box.x + box.width * x / 100, py = (y) => box.y + box.height * y / 100;
   await pg.locator(tid('f72-plan-zone-za') + ' rect').first().click({ position: { x: 20, y: 10 } });
@@ -142,6 +143,7 @@ if (want('G-05')) {
   await pg.fill(tid('f72-zone-w'), '0.5'); await pg.keyboard.press('Enter');
   await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[0].rect.w === 2);
   ok(/at least 2/.test(await pg.locator(tid('f72-zone-note')).innerText()), 'a typed width under 2 % is kept at 2 % and says so');
+  ok(await pg.locator(tid('f72-zone-w')).getAttribute('aria-invalid') === 'true' && await pg.locator(tid('f72-zone-x')).getAttribute('aria-invalid') === null, 'the corrected W field is marked invalid (red border), the others are not');
   await pg.fill(tid('f72-zone-x'), '99'); await pg.keyboard.press('Enter');
   await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[0].rect.x === 98);
   ok(/cannot leave/.test(await pg.locator(tid('f72-zone-note')).innerText()), 'a zone typed past the edge is pulled back inside and says so');
@@ -149,6 +151,7 @@ if (want('G-05')) {
   await pg.click(tid('f72-zone-undo')); await pg.click(tid('f72-zone-undo'));
   await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[0].rect.w > 35);
   ok(true, 'Undo steps back one edit at a time');
+  ok(/Z1 overlaps Z2 by \d+ %\..*Allowed; shown so it is not a surprise/s.test(await pg.locator(tid('f72-overlap-zb')).innerText()), 'an overlap is a warning card that names the zone codes and says it is allowed');
   // keyboard on the zone: arrows move, Alt + arrows resize, Delete removes (snap 5 %)
   await pg.selectOption(tid('f72-snap'), '5');
   await pg.locator(tid('f72-plan-zone-zb')).focus();
@@ -165,6 +168,11 @@ if (want('G-05')) {
   await pg.click(tid('f72-zone-undo'));
   await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones.length === 2);
   ok(true, 'Undo brings the deleted zone back');
+  await app(pg, () => window.__wsApp.wsSetExt('F72', { ...(((window.__wsApp.project.ext || {}).F72) || {}), zones: [] }, 'test'));
+  await pg.waitForSelector(tid('f72-nozones-card'));
+  ok(await pg.locator(tid('f72-empty-draw')).isEnabled() && await pg.locator(tid('f72-empty-import')).isEnabled() && await pg.locator(tid('f72-empty-axis')).count() === 1, 'no zones: a dashed card with Draw zone, Zones from axis and Import JSON');
+  await pg.click(tid('f72-empty-draw'));
+  ok(await pg.locator(tid('f72-draw')).getAttribute('aria-pressed') === 'true', 'Draw zone in the empty card switches the tool on');
   await pg.context().close();
 }
 
