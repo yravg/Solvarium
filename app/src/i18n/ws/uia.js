@@ -109,7 +109,7 @@ const S = {
   'ws.uia.a3_group': ['Group', 'Grup'],
   'ws.uia.a3_all_groups': ['All groups', 'Semua grup'],
   'ws.uia.a3_search': ['Search', 'Cari'],
-  'ws.uia.a3_search_ph': ['Key or text', 'Kunci atau teks'],
+  'ws.uia.a3_search_ph': ['key or text', 'kunci atau teks'],
   'ws.uia.a3_accept_sel': ['Accept selected ({n})', 'Terima yang dipilih ({n})'],
   'ws.uia.a3_pick': ['Select', 'Pilih'],
   'ws.uia.a3_pick_all': ['Select all shown', 'Pilih semua yang tampil'],

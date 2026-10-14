@@ -224,6 +224,9 @@ if (run('A03')) {
   await pg.fill(sel('f50r-edit'), 'sin marcador'); await pg.waitForTimeout(150);
   ok(/Placeholder \{\w+\} is missing/.test(await text(pg, 'f50r-edit-msg')) && await pg.isDisabled(sel('f50r-save')), 'an edit that drops a placeholder is flagged and Save is off: ' + await text(pg, 'f50r-edit-msg'));
   eq(await attr(sel('f50r-edit-msg'), 'role'), 'alert', 'the placeholder error is an alert');
+  const k2id = (await rows.nth(0).getAttribute('data-testid')).slice('f50r-row-'.length);
+  ok(/Error/.test(await text(pg, 'f50r-st-' + k2id)) && /✕/.test(await text(pg, 'f50r-edit-msg')) && (await attr(sel('f50r-edit'), 'aria-invalid')) === 'true', 'mock A-03: the row being edited shows the Error chip, the red box and an invalid field');
+  ok(/Fix the placeholder first/.test(await text(pg, 'f50r-row-' + k2id)), 'the edited Error row says how to fix it');
   const src = await pg.evaluate((k) => document.querySelector('[data-testid="f50r-row-' + k + '"]').children[2].textContent, k2);
   await pg.fill(sel('f50r-edit'), 'Texto nuevo ' + (src.match(/\{\w+\}/g) || []).join(' ')); await pg.waitForTimeout(150);
   ok(!(await pg.isDisabled(sel('f50r-save'))), 'with the placeholders back, Save is on');
@@ -238,6 +241,7 @@ if (run('A03')) {
   eq(await n('flagged'), 1, 'Flag parks a string');
   await pg.selectOption(sel('f50r-view'), 'all'); await pg.waitForTimeout(250);
   ok(/too long for the chip/.test(await text(pg, 'f50r-row-' + k3)) && /Flagged/.test(await text(pg, 'f50r-st-' + k3)), 'the flagged row shows its note and chip');
+  ok(!(await has(pg, 'f50r-accept-' + k3)) && !(await has(pg, 'f50r-undo-' + k3)) && await has(pg, 'f50r-edit-' + k3), 'mock A-03: a Flagged row offers Edit only');
   ok(/\(was "/.test(await text(pg, 'f50r-row-' + k2)) && /Edited/.test(await text(pg, 'f50r-st-' + k2)), 'the edited row shows the text it replaced');
   await pg.selectOption(sel('f50r-view'), 'edited'); await pg.waitForTimeout(250);
   eq(await pg.locator('[data-testid^="f50r-row-"]').count(), 1, 'the Edited view shows only the edit');
