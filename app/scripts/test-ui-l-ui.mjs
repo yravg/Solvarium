@@ -190,6 +190,12 @@ console.log('L-09 Calculation menu report entries (main app shell)');
   await pg.click('[data-testid="bar-item-rep:phase"]');
   await pg.waitForSelector('[data-testid="ws-win-F55"]', { timeout: 15000 });
   ok(await vis(pg, '[data-testid="ws-win-F55"]'), 'Phase dates opens the diagram window');
+  await pg.keyboard.press('Escape');
+  await ev(pg, () => window.__wsApp.setState({ role: 'viewer', menu: null }));
+  await openCalc();
+  ok(await pg.isDisabled('[data-testid="bar-item-calc:cpm"]') && /Viewer cannot edit/.test(await pg.getAttribute('[data-testid="bar-item-calc:cpm"]', 'title')), 'viewer: CPM scheduling is greyed with "Viewer cannot edit"');
+  ok(await pg.isDisabled('[data-testid="bar-item-calc:level"]') && await pg.isDisabled('[data-testid="bar-item-calc:costs"]') && await pg.isDisabled('[data-testid="bar-item-calc:peaks"]'), 'viewer: the other three calculate commands are greyed');
+  ok(!(await pg.isDisabled('[data-testid="bar-item-rep:phase"]')) && !(await pg.isDisabled('[data-testid="bar-item-rep:workloads"]')) && !(await pg.isDisabled('[data-testid="bar-item-rep:resdates"]')), 'viewer: the four report entries stay enabled');
   await ctx.close();
 }
 

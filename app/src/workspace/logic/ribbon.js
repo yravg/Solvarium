@@ -4,7 +4,7 @@
 import { GROUPS, GO_KEYS, groupOf } from './headerNav.js';
 import { canOpen, CATEGORIES } from '../registry.js';
 import { lockOf } from './editions.js';
-import { CALC, buildMenuBar } from './menuBar.js';
+import { CALC, buildMenuBar, calcOff } from './menuBar.js';
 import { AREAS } from '../../analysis/context.js';
 
 // 16x16 stroke paths (same look as the canvas icons)
@@ -98,7 +98,7 @@ export function ribbonModel(gid, ctx, tabs) {
     if (spec.startsWith('f:')) return feature(spec.slice(2));
     if (spec.startsWith('calc:')) {
       const c = spec.slice(5), hint = (CALC.find(x => x[0] === c) || [])[1], label = t('ws.bar.c_' + c);
-      return { key: spec, label, icon: c, tip: label + ' (' + hint + ')', hint, act: { do: 'calc', cmd: c }, testid: 'bar-tb-calc-' + c };
+      return { key: spec, label, icon: c, tip: label + ' (' + hint + ')', hint, act: { do: 'calc', cmd: c }, testid: 'bar-tb-calc-' + c, ...calcOff(ctx) };
     }
     if (spec.startsWith('gv:')) {
       const v = spec.slice(3), label = v === 'mat' ? t('ws.gt.mode_mat') : t('ws.bar.gantt_' + (v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'act'));
