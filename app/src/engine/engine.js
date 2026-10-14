@@ -681,7 +681,7 @@ export function airl(project, priority, opts = {}) {
   const capOv = opts.capOverride || {};
   const capDay = opts.capDay || null; // F57 option: { rid: Int16Array } available quantity per project day; absent = constant capacity (default, byte-identical)
   // L-11 option (engineOptions.js varLoad): { mode: 'spider' | 'extend' | 'minimum', min: { actId: { rid: floorUnits } } }. Absent or no range = the placement below, byte-identical.
-  // spider: a variable assignment books its floor while placing and rises towards its Number on free capacity afterwards (Spider's rule, dates unchanged); minimum: the floor for the whole
+  // spider: a variable assignment books its floor while placing and rises towards its Number on free capacity afterwards (Spider's rule, durations unchanged; a start can move earlier); minimum: the floor for the whole
   // duration (RCS-014); extend: the lower load for a longer time (workload kept) when that finishes the activity earlier. ASSUMED: no Spider evidence for the day grid; units stay whole.
   const vlOpt = opts.varLoad || null, vl = vlOpt && vlOpt.min && Object.keys(vlOpt.min).length ? vlOpt : null, vlOut = vlOpt ? { mode: vlOpt.mode, acts: {}, extended: {} } : null, vlTop = [];
   const oos = opts.outOfSequence || 'retained';
@@ -788,7 +788,7 @@ export function airl(project, priority, opts = {}) {
     guard = 0;
     if (placed.size === acts.length) break;
   }
-  if (vl) { // L-11: record what each ranged assignment books per day; the spider rule tops the floors up in placement order on the capacity left (dates unchanged)
+  if (vl) { // L-11: record what each ranged assignment books per day; the spider rule tops the floors up in placement order on the capacity left (starts and durations as placed)
     for (const e of vlTop) for (const [rid, floor] of Object.entries(e.floor)) {
       const full = e.extended ? floor : e.full[rid], units = e.days.map(() => floor);
       if (vl.mode === 'spider' && usage[rid] && full > floor) e.days.forEach((t, k) => { const lim = capDay && capDay[rid] ? capDay[rid][t] : cap[rid], add = Math.max(0, Math.min(lim - usage[rid][t], full - floor)); usage[rid][t] += add; units[k] += add; });

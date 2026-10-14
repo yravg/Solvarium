@@ -33,6 +33,8 @@ ok(await pg.getAttribute(q('f01-var-mode'), 'aria-label') === 'Variable load', '
 ok((await pg.$$eval(q('f01-var-mode') + ' option', o => o.map(x => x.value))).join() === 'off,spider,extend,minimum', 'four modes');
 ok(/recommended/.test(await pg.innerText(q('f01-var-mode') + ' option[value="spider"]')), 'the recommended value is named in the list');
 ok(await pg.isVisible(q('f01-var-off')), 'engine-off chip shows while off');
+await pg.selectOption(q('f01-var-mode'), 'spider'); await pg.waitForTimeout(200);
+ok(await app(() => { const e = document.querySelector('[data-testid="f01-var-mode"]'), c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(e).font; return c.measureText(e.options[e.selectedIndex].text).width + 30 <= e.getBoundingClientRect().width; }), 'the selected option (Spider rule · recommended) is not clipped');
 await pg.selectOption(q('f01-var-mode'), 'extend'); await pg.waitForTimeout(300);
 ok(await app(() => window.__wsApp.project.ext.F18.varLoad) === 'extend', 'extend is saved in ext.F18.varLoad');
 ok(!(await pg.$(q('f01-var-off'))), 'the Variable engine-off chip is gone when the switch is on');

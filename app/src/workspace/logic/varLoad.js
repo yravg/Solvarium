@@ -32,7 +32,7 @@ export function varLoadModel(project, id, form, mode = 'off') {
 // ------------------------------------------------------------------------------------------------ the calculation toggle (ext.F18.varLoad)
 // L-11: what the levelling does with a variable assignment. Stored with the F18 options (calcOptions.js normalizeRcsOptions), off by default.
 //   off     today's output (the day grid books Number x Load; the Spider leveller books the range of a plain assignment, nothing more)
-//   spider  Spider's rule: the floor is booked while placing, free capacity tops it up afterwards, dates and durations unchanged
+//   spider  Spider's rule: the floor is booked while placing, free capacity tops it up afterwards, durations unchanged (a start can move earlier)
 //           (day grid: every variable assignment; Spider: also crew rows and skill pools)
 //   extend  lower load for a longer time: an activity may run at its floor for workload / floor days when that finishes it earlier
 //   minimum the floor for the whole duration (RCS-014 useLoadMin)

@@ -13,6 +13,7 @@
 import { findLoops } from '../../analysis/quality/integrity.js';
 import { computeCosts } from '../../engine/engine.js';
 import { parseSpiderJSON, spiderVariableLoad } from '../../io/spider.js';
+import { varLoadMode } from './varLoad.js';
 import { readSkills, whereUsed } from './crews.js';
 import { dphOf, volumeOf, workloadOf } from './activityTypes.js';
 
@@ -152,7 +153,7 @@ export function checkWarnings(project, plan, ctx = {}) {
   const neg = (project.activities || []).filter(a => tf[a.id] != null && tf[a.id] < 0);
   rules.push(rule('negativeFloat', 'check', neg.length ? [{ ids: neg.map(a => a.id), vals: { n: neg.length, worst: Math.min(...neg.map(a => tf[a.id])) } }] : []));
   if (project.spiderSource) {
-    const vl = spiderVariableLoad(project.spiderSource);
+    const vl = spiderVariableLoad(project.spiderSource, varLoadMode(project));
     rules.push(rule('variableLoad', 'check', vl.items.filter(it => !it.covered).map(it => ({ ids: [it.activity], vals: it }))));
     const notes = (ctx.spider && ctx.spider.ok ? ctx.spider.warnings : []) || [];
     rules.push(rule('spiderNote', 'check', notes.map(w => ({ ids: [], vals: { text: w } }))));
