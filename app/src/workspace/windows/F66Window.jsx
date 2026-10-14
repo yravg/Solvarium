@@ -3,7 +3,8 @@
 // chart, periods and areas, common risks, the Risk menu edits and the determinism check. The simulation is the seeded src/analysis/risk/mc.js.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, runStats, subjectsOf, metricsOf, readout, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, snapshotOf, compareRuns, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
+import { scheduleSig } from '../../analysis/risk/runState.js';
+import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, runStats, subjectsOf, metricsOf, readout, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, snapshotOf, publishedRisk, withoutF66Run, compareRuns, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
 import { finishTriples } from '../logic/riskScenarios.js';
 import { detectBuffers, zeroBuffers } from '../../analysis/risk/qsra.js';
 import F66Qsra from './F66Qsra.jsx';
@@ -86,14 +87,17 @@ export default function F66Window({ api, props }) {
     // QSR-009: time buffers are zeroed for the run (their inputs dropped) and recorded, so the result shows risk against the plan without its padding
     const found = detectBuffers(pl0.project), zb = found.length ? zeroBuffers(pl0.project, found) : null, drop = new Set(found.map(b => b.id));
     const pl = zb ? { ...pl0, project: zb.project, cfg: { ...pl0.cfg, inputs: Object.fromEntries(Object.entries(pl0.cfg.inputs).filter(([id]) => !drop.has(id))) } } : pl0;
-    setErr(''); setBusy(0);
+    // F09 reads the run from an.risk: "running" shows its Loading card, the finished run fills the Monte Carlo columns
+    const setRisk = (f) => app.setState && app.setState(s => ({ an: { ...s.an, risk: f(s.an.risk || {}) } }));
+    setErr(''); setBusy(0); setRisk(r => ({ ...r, running: { done: 0, total: pl.opts.iterations, mode: 'pre' } }));
     try {
       const { res, post } = await runPrePost(pl, { onProgress: (d, n) => setBusy(Math.round(d / n * 100)) });
+      if (res && res.ok !== false) setRisk(r => publishedRisk(r, res, post, scheduleSig(app.project), new Date().toISOString()));
       setView({ res, post, project: app.project, setup: st, pl, buffers: zb ? zb.record : null });
       api.setExt('F66', { ...setupOf(app.project), ...patch, runs: [...setupOf(app.project).runs, runRecord(res, st, { at: new Date().toISOString(), inputs: snapshotOf(pl, st) })].slice(-20) }, t('ws.mc.run'));
       setTab('results');
     } catch (e) { setErr(String(e && e.message || e)); }
-    setBusy(null);
+    setBusy(null); setRisk(r => (r.running ? { ...r, running: null } : r));
   };
   // "Show this window before risk analysis" (F43): the Run button opens the Analyze risks window first, which opens this one again with { run: true }
   const runClick = () => { if (api.ext('F43') && api.ext('F43').showBefore && !(props && props.run)) api.open('F43', { tab: 'analyze', before: true }); else run(); };
@@ -108,7 +112,7 @@ export default function F66Window({ api, props }) {
   };
   const exportScen = () => { const r = exportToScenarios(app.project, s); api.commit(r.project, t('ws.mc.to_scen')); setReport(t('ws.mc.to_scen_report', { n: r.n })); };
   const importScen = () => { upd({ base: 'scenarios', select: null }, t('ws.mc.from_scen')); setReport(t('ws.mc.from_scen_report', { n: Object.keys(inputsOf(app.project, { ...s, base: 'scenarios', select: null }).inputs).length })); };
-  const del = () => { const d = deleteResults(s); upd({ runs: [], trends: [] }, t('ws.mc.delete')); setView(null); setConfirmDel(false); setReport(t('ws.mc.deleted', { runs: d.runs, trends: d.trends })); };
+  const del = () => { const d = deleteResults(s); upd({ runs: [], trends: [] }, t('ws.mc.delete')); setView(null); setConfirmDel(false); if (app.setState) app.setState(st => ({ an: { ...st.an, risk: withoutF66Run(st.an.risk) } })); setReport(t('ws.mc.deleted', { runs: d.runs, trends: d.trends })); };
   const verify = async () => {
     const pl = payloadOf(app.project, s); if (!pl.ok) { setErr(pl.error); return; }
     setBusy(0);
