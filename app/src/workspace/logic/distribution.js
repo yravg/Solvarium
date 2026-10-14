@@ -43,14 +43,19 @@ const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 const fmt = (v, q) => (q === 'cost' ? Math.round(v).toLocaleString('en-US') : String(Math.round(v)));
 
 /** the chart as one SVG string (shown in the window and rasterised by Export PNG). Percentile markers carry their label, so meaning is not colour only. */
-export function distSvg(d, { quantity = 'finish', cumulative = true, markers = true, width = 640, height = 220, title = '' } = {}) {
+export function distSvg(d, { quantity = 'finish', cumulative = true, markers = true, width = 640, height = 220, title = '', xFmt = null } = {}) {
   const L = 44, R = 14, T = 16, B = 30, pw = width - L - R, ph = height - T - B, mx = Math.max(1, ...d.bins.map(b => b.n)), bw = pw / d.bins.length;
   const span = Math.max(1e-9, d.max - d.min), X = (v) => L + (d.bins.length === 1 ? 0.5 : Math.max(0, Math.min(1, (v - d.min) / span))) * (d.bins.length === 1 ? pw : pw - bw) + bw / 2;
   const parts = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="sans-serif" font-size="10" role="img" aria-label="${esc(title)}"><rect width="${width}" height="${height}" fill="#fff"/>`];
   for (const g of [0, 0.25, 0.5, 0.75, 1]) { const y = T + (1 - g) * ph; parts.push(`<line x1="${L}" x2="${width - R}" y1="${y}" y2="${y}" stroke="#E4DAC6"/><text x="${L - 4}" y="${y + 3}" text-anchor="end" fill="#6F684F">${Math.round(g * 100)}%</text>`); }
   d.bins.forEach((b, i) => parts.push(`<rect x="${(L + i * bw + 1).toFixed(1)}" y="${(T + (1 - b.n / mx) * ph).toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${((b.n / mx) * ph).toFixed(1)}" fill="#14332C" opacity=".75"><title>${esc(fmt(b.from, quantity))}-${esc(fmt(b.to, quantity))}: ${b.n}</title></rect>`));
-  if (cumulative) parts.push(`<polyline fill="none" stroke="#B4451F" stroke-width="2" points="${d.bins.map((b, i) => (L + (i + 0.5) * bw).toFixed(1) + ',' + (T + (1 - b.cum) * ph).toFixed(1)).join(' ')}"/>`);
-  if (markers) for (const q of LEVELS) { const x = X(d.p[q]).toFixed(1); parts.push(`<line x1="${x}" x2="${x}" y1="${T}" y2="${T + ph}" stroke="#7B5CC4" stroke-dasharray="4 3"/><text x="${x}" y="${T - 4}" text-anchor="middle" fill="#4A2F8F" font-weight="700">P${q}</text>`); }
+  if (cumulative) parts.push(`<polyline fill="none" stroke="#0F766E" stroke-width="2" points="${d.bins.map((b, i) => (L + (i + 0.5) * bw).toFixed(1) + ',' + (T + (1 - b.cum) * ph).toFixed(1)).join(' ')}"/>`);
+  if (markers) for (const q of LEVELS) { const x = X(d.p[q]).toFixed(1); parts.push(`<line x1="${x}" x2="${x}" y1="${T}" y2="${T + ph}" stroke="#14332C" stroke-dasharray="4 3"/><text x="${x}" y="${T - 4}" text-anchor="middle" fill="#14332C" font-weight="700">P${q}</text>`); }
+  if (xFmt) {   // dated axis: about eight ticks along the bins, monospaced like the mock
+    const k = Math.min(d.bins.length, 8), step = d.bins.length / k;
+    for (let j = 0; j < k; j++) { const i = Math.min(d.bins.length - 1, Math.round(j * step)); parts.push(`<text x="${(L + (i + 0.5) * bw).toFixed(1)}" y="${height - 8}" text-anchor="middle" font-family="monospace" fill="#6F684F">${esc(xFmt(d.bins[i].from))}</text>`); }
+    parts.push('</svg>'); return parts.join('');
+  }
   parts.push(`<text x="${L}" y="${height - 8}" fill="#6F684F">${esc(fmt(d.min, quantity))}</text><text x="${width - R}" y="${height - 8}" text-anchor="end" fill="#6F684F">${esc(fmt(d.max, quantity))}</text></svg>`);
   return parts.join('');
 }

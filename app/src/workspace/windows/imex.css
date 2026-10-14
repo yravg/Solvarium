@@ -49,3 +49,7 @@
 .imx-sw.done { background: var(--accent, #0f766e); }
 .imx-sw.progress { background: repeating-linear-gradient(45deg, var(--accent, #0f766e) 0 2px, transparent 2px 6px); }
 .imx-sw.unbound { border-style: dashed; opacity: .6; }
+
+/* I-02 chart card */
+.imx-chart { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--panel, #fff); }
+.imx-chart svg { width: 100%; height: auto; display: block; }

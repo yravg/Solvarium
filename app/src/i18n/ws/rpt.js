@@ -2,6 +2,7 @@
 // pairs so the two tables cannot drift (scripts/test-workspace.mjs, test-reports-menu.mjs). Labels of the 16 top-level entries are Spider's own.
 const S = {
   'ws.rpt.group': ['Reports and diagrams', 'Laporan dan diagram'],
+  'ws.rpt.soon_hint': ['soon', 'segera'],
   'ws.rpt.soon_R1': ['Coming in track R1 (general reports, histograms and availability report)', 'Segera hadir di jalur R1 (laporan umum, histogram, dan laporan ketersediaan)'],
   'ws.rpt.soon_R2': ['Coming in track R2 (EVA, variance trends, 2D reports and Aggregate)', 'Segera hadir di jalur R2 (EVA, tren varians, laporan 2D, dan Agregat)'],
   'ws.rpt.soon_R3': ['Coming in track R3 (success probability trends and distributions)', 'Segera hadir di jalur R3 (tren probabilitas keberhasilan dan distribusi)'],
