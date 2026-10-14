@@ -459,6 +459,7 @@ await t('A-05 the window is wired and its strings exist in en and id', () => {
   ok(/usePref\(api, 'F92', 'live', false\)/.test(win) && /if \(!live\) \{ setEps\(built\)/.test(win), 'the live read is a toggle, off by default');
   ok(/useEffect\(\(\) => \{ if \(wantTab\) setTab\(wantTab\)/.test(f28), 'F28 follows the tab it is asked for while open');
   ok(/'F92'/.test(menu), 'the menu opens F92');
+  ok(/data-testid="f92-api-loading"/.test(win) && /w3-skel/.test(win) && /setLoading\(true\)/.test(win), 'the live read shows the loading strip with two skeleton bars');
   const used = new Set();
   for (const m of win.matchAll(/ws\.uia\.(a5_[a-z0-9_]+)'/g)) used.add(m[1]);
   for (const m of read('../src/workspace/windows/F29Window.jsx').matchAll(/ws\.uia\.(a5_[a-z0-9_]+)'/g)) used.add(m[1]);   // the support address setting lives in F29 > About
