@@ -414,7 +414,8 @@
     "test:back-ui": "node scripts/test-back-ui.mjs",
     "test:gantt-diagrams-ui": "node scripts/test-gantt-diagrams-ui.mjs",
     "test:esc-window-ui": "node scripts/test-esc-window-ui.mjs",
-    "test:login-req-ui": "node scripts/test-login-req-ui.mjs"
+    "test:login-req-ui": "node scripts/test-login-req-ui.mjs",
+    "test:spider-eva-bcws": "node scripts/test-spider-eva-bcws.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
