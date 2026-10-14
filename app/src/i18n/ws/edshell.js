@@ -195,6 +195,7 @@ const S = {
   'ws.tree.l_variance': ['Variance trends', 'Tren varians'],
   'ws.tree.l_struct': ['Structures', 'Struktur'],
   'ws.tree.l_portfolio': ['Portfolio', 'Portofolio'],
+  'ws.tree.l_pexp': ['Expenses by cost centre', 'Pengeluaran menurut pusat biaya'],
   'ws.tree.l_compare': ['Comparison', 'Perbandingan'],
   'ws.tree.ph': ['Project {name}', 'Proyek {name}'],
   'ws.tree.note_pj': ['Double-click an object in the tree to open its default view. Double-click or press Enter on a launcher to open it. Anything without a place in the groups is under More tools.', 'Klik ganda objek di pohon untuk membuka tampilan bawaannya. Klik ganda atau tekan Enter pada peluncur untuk membukanya. Yang tidak punya tempat di kelompok ada di Alat lainnya.'],

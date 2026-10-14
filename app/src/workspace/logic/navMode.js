@@ -102,7 +102,7 @@ export const SPIDER_GROUPS = Object.freeze([
 export function projectLaunchers(tabKeys) {
   const placed = new Set(SPIDER_GROUPS.flatMap(([, items]) => items.filter(i => i.type === 'tab').map(i => i.key)));
   const have = (items) => items.filter(i => i.type !== 'tab' || tabKeys.includes(i.key));
-  const more = [...tabKeys.filter(k => !placed.has(k)).map(T), W('portfolio', 'F75'), W('compare', 'F36')];
+  const more = [...tabKeys.filter(k => !placed.has(k)).map(T), W('portfolio', 'F75'), W('pexp', 'F78'), W('compare', 'F36')];
   return [...SPIDER_GROUPS.map(([id, items]) => ({ id, items: have(items) })), { id: 'more', items: more }].filter(g => g.items.length);
 }
 /** the header line of the pane for a project: 'code [version] - name' from the Spider source when the plan has one, else the project name */

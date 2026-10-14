@@ -139,3 +139,12 @@ select.c6-in { padding: 3px 2px; cursor: pointer; }
 .c6-h { margin: 14px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #8A8264); font-weight: 700; }
 /* mock F-01: the export warning is a yellow callout */
 .c6-callout { padding: 8px 10px; border: 1px solid #D9B65C; border-radius: 6px; background: #FBF1D6; font-size: 12px; }
+/* F-03 F78: edition note (dashed amber), loading strip with a skeleton bar, the disabled Actual segment struck through */
+.c6-lock { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 14px 0; padding: 8px 12px; border: 1px dashed #C9A24D; border-radius: 6px; background: #FAF0D6; color: #6B4A0E; font-size: 12px; }
+.c6-lock b { flex: 1 1 100%; font-size: 12.5px; }
+.c6-lock span { flex: 1 1 auto; }
+.c6-loading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 14px 0; font-size: 12px; }
+.c6-skel { flex: 1 1 100%; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #EFE6D4 25%, #E2D6BB 50%, #EFE6D4 75%); background-size: 200% 100%; animation: c6-skel 1.2s linear infinite; }
+@keyframes c6-skel { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .c6-skel { animation: none; } }
+[data-testid="f78-basis"] button:disabled { text-decoration: line-through; }

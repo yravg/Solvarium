@@ -4,6 +4,7 @@ import React from 'react';
 import * as PX from '../logic/portfolioExpenses.js';
 import * as PF from '../logic/portfolio.js';
 import { normalizeFunding, baseCodeOf } from '../logic/finance.js';
+import { flagLock } from '../logic/editions.js';
 import { demoLoader } from '../logic/portfolioDemo.js';
 import { useRev, useExt, Btn, Chip, Seg, Check, Sel, Tabs, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.jsx';
 
@@ -42,10 +43,21 @@ export default function F78Window({ api }) {
   const [basis, setBasis] = React.useState('total'), [period, setPeriod] = React.useState('month'), [open, setOpen] = React.useState(() => new Set());
   const loader = React.useMemo(() => { const dl = demoLoader(E); return (spec) => (spec.src === 'open' ? { ...api.app.project, startDate: api.app.state.startDate } : dl(spec)); }, [E, api]); // eslint-disable-line react-hooks/exhaustive-deps
   const sig = prog ? JSON.stringify(prog.members) : '';
-  const reads = React.useMemo(() => (prog ? prog.members.map(m => PX.readMemberCost(E, m, loader)) : []), [sig, E, loader, project]); // eslint-disable-line react-hooks/exhaustive-deps
-  const anyDd = reads.some(r => r.status === 'ok' && r.hasDd), eff = !anyDd && basis === 'actual' ? 'total' : basis;
+  // members are read one at a time (a tick between them) so the page can say which one it is on; the last complete read stays on screen meanwhile
+  const [rd, setRd] = React.useState({ reads: null, step: null });
+  React.useEffect(() => {
+    if (!prog) { setRd({ reads: [], step: null }); return undefined; }
+    let dead = false;
+    PX.readMembers(E, prog.members, loader, { cancelled: () => dead, onStep: (i, m) => setRd(r => ({ ...r, step: { i: i + 1, n: prog.members.length, name: m.name || m.id } })) })
+      .then(reads => { if (reads && !dead) setRd({ reads, step: null }); });
+    return () => { dead = true; };
+  }, [sig, E, loader, project]); // eslint-disable-line react-hooks/exhaustive-deps
+  const reads = React.useMemo(() => rd.reads || [], [rd.reads]);
+  const anyDd = reads.some(r => r.status === 'ok' && r.hasDd), noDd = reads.filter(r => r.status === 'ok' && !r.hasDd).map(r => r.name), eff = !anyDd && basis === 'actual' ? 'total' : basis;
   const [opt, saveOpt] = useExt(api, 'F78', PX.expOptsOf);
   const setOpt = (patch, label) => saveOpt({ ...api.ext('F78'), ...patch }, label);
+  const actOff = t(noDd.length > 1 ? 'ws.exp.actual_off_n' : 'ws.exp.actual_off_1', { names: noDd.join(', ') });
+  const lock = flagLock('portfolio'), tag = (e) => t('ws.ed.tag_' + e);   // F-03 edition lock: the page opens read-only, nothing is hidden
   const fund = normalizeFunding(api.ext('F64')), base = baseCodeOf(fund, project && project.currency);
   const lvl = React.useMemo(() => { // F-03 levelled: the plan the Portfolio window shows, member facts read once
     if (!opt.levelled || !prog) return null;
@@ -58,6 +70,8 @@ export default function F78Window({ api }) {
   const toggle = (code) => setOpen(s => { const n = new Set(s); if (n.has(code)) n.delete(code); else n.add(code); return n; });
   const exportCsv = () => { if (!view.empty) download(api, 'expenses-by-centre-' + eff + '-' + period + '.csv', csvOf(PX.expensesCsv(view))); };
   const failed = view.members.filter(m => m.status === 'failed');
+  const last = [...view.rows].reverse().find(w => w.derived), derivedRows = view.rows.filter(w => w.derived);
+  const defOf = (w) => w.name + ' = ' + w.def.map((d, i) => (i ? (d.sign < 0 ? ' − ' : ' + ') : d.sign < 0 ? '−' : '') + d.name).join('');
   const cell = (v) => (v == null ? <span className="c6-muted" title={t('ws.exp.not_read')}>{'–'}</span> : v === 0 ? <span className="c6-muted">{'–'}</span> : money0(v));
 
   const head = (
@@ -75,13 +89,21 @@ export default function F78Window({ api }) {
 
   return (
     <div className="c6" data-testid="f78">{head}
+      {lock ? (
+        <div className="c6-lock" role="note" data-testid="f78-locked">
+          <b>{t('ws.exp.lock_title', { ed: lock.inc.map(tag).join(', ') })}</b>
+          <span>{t('ws.exp.lock_body', { cur: tag(lock.edition) })}</span>
+          <Btn kind="sm" onClick={() => api.open('F37')} testid="f78-see-editions">{t('ws.exp.lock_see')}</Btn>
+        </div>) : null}
+      {rd.step ? (
+        <div className="c6-loading" role="status" data-testid="f78-loading"><b>{t('ws.exp.loading')}</b><span className="c6-skel" aria-hidden="true" /><span className="c6-note">{t('ws.exp.loading_n', rd.step)}</span></div>) : null}
       <div className="c6-toolbar">
         <span className="c6-lbl">{t('ws.exp.programme')}</span><Sel value="p" options={[{ v: 'p', label: prog.name + ' (' + prog.members.length + ')' }]} onChange={() => {}} width={200} label={t('ws.exp.programme')} testid="f78-programme" />
         <span className="c6-lbl">{t('ws.exp.basis')}</span>
-        <Seg testid="f78-basis" value={eff} onChange={setBasis} options={[{ v: 'planned', label: t('ws.exp.b_planned') }, { v: 'actual', label: t('ws.exp.b_actual'), off: !anyDd, title: anyDd ? '' : t('ws.exp.actual_off') }, { v: 'total', label: t('ws.exp.b_total') }]} />
+        <Seg testid="f78-basis" value={eff} onChange={setBasis} options={[{ v: 'planned', label: t('ws.exp.b_planned') }, { v: 'actual', label: t('ws.exp.b_actual'), off: !anyDd, title: anyDd ? '' : actOff }, { v: 'total', label: t('ws.exp.b_total') }]} />
         <span className="c6-lbl">{t('ws.exp.period')}</span>
         <Seg testid="f78-period" value={period} onChange={setPeriod} options={PX.PERIODS.map(p => ({ v: p, label: t('ws.exp.p_' + p) }))} />
-        {anyDd ? null : <span className="c6-note" data-testid="f78-actual-off">{t('ws.exp.actual_off')}</span>}
+        {!reads.length ? null : anyDd ? (noDd.length ? <span className="c6-note" data-testid="f78-actual-part">{t('ws.exp.actual_part', { names: noDd.join(', ') })}</span> : null) : <span className="c6-note" data-testid="f78-actual-off">{actOff}</span>}
       </div>
       <Tabs tabs={[{ v: 'centre', label: t('ws.exp.tab_centre') }, { v: 'project', label: t('ws.exp.tab_project') }, { v: 'period', label: t('ws.exp.tab_period') }]} value="centre" prefix="f78-tab"
         onChange={(v) => { if (v === 'project') api.open('F75'); else if (v === 'period') api.open('F77'); }} />
@@ -89,11 +111,11 @@ export default function F78Window({ api }) {
         {lvl && !lvl.ok ? <Err text={t('ws.exp.level_err', { error: lvl.error })} testid="f78-level-err" /> : null}
         {lvl && lvl.ok && lvl.activityError ? <p className="c6-note" data-testid="f78-level-fallback">{t('ws.exp.level_fallback', { error: lvl.activityError })}</p> : null}
         {failed.map(m => <Err key={m.id} text={t('ws.exp.failed', { name: m.name, error: m.error })} testid={'f78-failed-' + m.id} />)}
-        {view.empty ? <p className="c6-note" data-testid="f78-no-data">{t('ws.exp.no_data')}</p> : <>
+        {!rd.reads ? null : view.empty ? <p className="c6-note" data-testid="f78-no-data">{t('ws.exp.no_data')}</p> : <>
           <div className="c6-scroll" style={{ flexShrink: 0 }}><table className="c6-tbl fixed" style={{ minWidth: 230 + (view.members.length + 2) * 100 }} aria-label={t('ws.exp.matrix')} data-testid="f78-table">
             <colgroup><col style={{ width: 230 }} />{view.members.map(m => <col key={m.id} style={{ width: 100 }} />)}<col style={{ width: 100 }} /><col style={{ width: 70 }} /></colgroup>
             <thead><tr><th scope="col">{t('ws.exp.col_centre')}</th>
-              {view.members.map(m => <th key={m.id} className="n" scope="col" style={{ whiteSpace: 'normal' }} data-testid={'f78-col-' + m.id}>{m.name}<br /><span className="ph">{m.status === 'failed' ? t('ws.exp.not_read') : m.hasDd ? '' : t('ws.exp.no_dd')}</span>{m.conv === 'converted' || m.conv === 'norate' ? <><br /><span className="ph" data-testid={'f78-conv-' + m.id}>{t(m.conv === 'converted' ? 'ws.exp.conv_done' : 'ws.exp.conv_norate', { from: m.from })}</span></> : null}</th>)}
+              {view.members.map(m => <th key={m.id} className="n" scope="col" style={{ whiteSpace: 'normal' }} data-testid={'f78-col-' + m.id}>{m.name}<br />{m.status === 'failed' ? <Chip kind="bad" testid={'f78-readfailed-' + m.id}>{t('ws.exp.read_failed')}</Chip> : <span className="ph">{m.hasDd ? '' : t('ws.exp.no_dd')}</span>}{m.conv === 'converted' || m.conv === 'norate' ? <><br /><span className="ph" data-testid={'f78-conv-' + m.id}>{t(m.conv === 'converted' ? 'ws.exp.conv_done' : 'ws.exp.conv_norate', { from: m.from })}</span></> : null}</th>)}
               <th className="n" scope="col">{t('ws.exp.col_portfolio')}</th><th className="n" scope="col">{t('ws.exp.col_share')} %</th></tr></thead>
             <tbody>
               {view.rows.map(w => {
@@ -117,14 +139,15 @@ export default function F78Window({ api }) {
                   </React.Fragment>);
               })}
             </tbody></table></div>
-          <h4 className="c6-h" data-testid="f78-chart-title">{t('ws.exp.chart_title', { name: view.series.name || t('ws.exp.chart_spend'), period: t('ws.exp.p_' + period).toLowerCase() })}</h4>
+          <h4 className="c6-h" data-testid="f78-chart-title">{t('ws.exp.chart_title_pf', { name: view.series.name || t('ws.exp.chart_spend'), period: t('ws.exp.p_' + period).toLowerCase(), cur: opt.convert ? base : cur })}</h4>
           <Chart t={t} view={view} />
+          {derivedRows.length ? <p className="c6-note" data-testid="f78-foot-derived">{t('ws.exp.foot_derived', { defs: derivedRows.map(defOf).join('; '), total: money0(last.total) })}</p> : null}
           <p className="c6-note">{opt.convert ? t('ws.exp.note_converted', { base }) : t('ws.exp.note_currency')} {t('ws.exp.note_match')}</p>
         </>}
         {shifts ? null : <p className="c6-note">{t('ws.exp.not_levelled_hint')}</p>}
         <div className="c6-row" role="group" aria-label={t('ws.exp.o_label')} data-testid="f78-opts" style={{ alignItems: 'flex-start', flexWrap: 'wrap', flexShrink: 0 }}>
-          <div><Check checked={opt.levelled} onChange={v => setOpt({ levelled: v }, t('ws.exp.o_level'))} label={t('ws.exp.o_level')} testid="f78-opt-level" /><div className="c6-note">{t('ws.exp.o_level_help')}</div></div>
-          <div><Check checked={opt.convert} onChange={v => setOpt({ convert: v }, t('ws.exp.o_conv'))} label={t('ws.exp.o_conv')} testid="f78-opt-convert" /><div className="c6-note">{t('ws.exp.o_conv_help')}</div></div>
+          <div><Check checked={opt.levelled} disabled={!!lock} onChange={v => setOpt({ levelled: v }, t('ws.exp.o_level'))} label={t('ws.exp.o_level')} testid="f78-opt-level" /><div className="c6-note">{t('ws.exp.o_level_help')}</div></div>
+          <div><Check checked={opt.convert} disabled={!!lock} onChange={v => setOpt({ convert: v }, t('ws.exp.o_conv'))} label={t('ws.exp.o_conv')} testid="f78-opt-convert" /><div className="c6-note">{t('ws.exp.o_conv_help')}</div></div>
         </div>
       </div>
     </div>

@@ -120,6 +120,11 @@ export function lockOf(featureId, name, rec = readEffective(ls())) {
   return { flag, tag, inc, tip: tr('ws.ed.lock_tip', { f: name, ed: tr('ws.ed.tag_' + rec.edition), inc: inc.map(e => tr('ws.ed.tag_' + e)).join(', ') }) };
 }
 
+/** F-03: a page that opens read-only instead of locking when its flag is off: null when the edition has the flag, else { flag, inc, edition } (inc = the editions that have it, lowest first) */
+export function flagLock(flag, rec = readEffective(ls())) {
+  return featureOn(rec, flag) ? null : { flag, inc: includedIn(flag), edition: rec.edition };
+}
+
 const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(key => [key, x[key]])) : x));
 const without = (o, keys) => { const c = { ...o }; for (const k of keys) delete c[k]; return c; };
 const actRest = (a) => { const c = without(a, PROGRESS_FIELDS); if (c.p6 && typeof c.p6 === 'object') c.p6 = without(c.p6, ['phys']); return stable(c); };
