@@ -3,74 +3,20 @@
 // and no real server anywhere: 127.0.0.1 only. Covers: status states, FTP upload passive / active, test-only sign-in, SFTP host key probe / pin / change,
 // error mapping, and that a password or key never appears in an error, a reply or a log line.   Usage: node --no-warnings scripts/test-transport-client.mjs
 import { createServer } from 'node:http';
-import { createServer as tcpServer, connect } from 'node:net';
-import { EventEmitter } from 'node:events';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { ftpUpload, sftpUpload } from '../../server/transport.mjs';
 import * as X from '../src/io/transportClient.js';
+import { PW, fakeFtp, fakeSsh2, FP, FP2 } from './lib-fake-transport.mjs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : `  [got ${JSON.stringify(a)}, want ${JSON.stringify(b)}]`));
-const PW = 'S3cret-Pw-77', KEY = '-----BEGIN KEY-----\nAAAA-private-material\n-----END KEY-----';
+const KEY = '-----BEGIN KEY-----\nAAAA-private-material\n-----END KEY-----';
 const logs = [];
 // the server and the client write warnings and errors to stderr, never a secret: capture them
 for (const k of ['warn', 'error']) { const o = console[k]; console[k] = (...a) => { logs.push(a.join(' ')); o(...a); }; }
-
-// ---- a fake FTP server: records commands and data; passive (PASV) and active (PORT, the server connects back to us)
-const fakeFtp = async ({ pass = PW, folders = ['/in', '/'] } = {}) => {
-  const got = { cmds: [], data: Buffer.alloc(0), done: () => {}, stor: 0 };
-  const dataSrv = tcpServer((s) => { const parts = []; s.on('data', d => parts.push(d)); s.on('end', () => { got.data = Buffer.concat(parts); got.done(); }); });
-  await new Promise(r => dataSrv.listen(0, '127.0.0.1', r));
-  const dport = dataSrv.address().port;
-  const ctl = tcpServer((s) => {
-    s.write('220 hi\r\n');
-    let buf = '', active = null;
-    s.on('data', (c) => {
-      buf += c; const lines = buf.split('\r\n'); buf = lines.pop();
-      for (const l of lines) {
-        got.cmds.push(l.startsWith('PASS') ? 'PASS ***' : l);
-        const v = l.split(' ')[0], arg = l.slice(v.length + 1);
-        if (v === 'USER') s.write('331 pass\r\n');
-        else if (v === 'PASS') s.write(arg === pass ? '230 in\r\n' : '530 login incorrect\r\n');
-        else if (v === 'TYPE') s.write('200 ok\r\n');
-        else if (v === 'CWD') s.write(folders.includes(arg) ? '250 ok\r\n' : '550 no such folder\r\n');
-        else if (v === 'PASV') s.write(`227 Entering Passive Mode (127,0,0,1,${dport >> 8},${dport & 255})\r\n`);
-        else if (v === 'PORT') { const n = arg.split(',').map(Number); active = { host: n.slice(0, 4).join('.'), port: n[4] * 256 + n[5] }; s.write('200 PORT ok\r\n'); }
-        else if (v === 'STOR') {
-          got.stor++; s.write('150 go\r\n');
-          if (active) { const d = connect(active.port, active.host), parts = []; d.on('data', x => parts.push(x)); d.on('end', () => { got.data = Buffer.concat(parts); s.write('226 done\r\n'); }); }
-          else got.done = () => s.write('226 done\r\n');
-        } else if (v === 'QUIT') { s.write('221 bye\r\n'); s.end(); }
-      }
-    });
-  });
-  await new Promise(r => ctl.listen(0, '127.0.0.1', r));
-  return { got, port: ctl.address().port, close: () => { ctl.close(); dataSrv.close(); } };
-};
-
-// ---- a fake ssh2 Client: the host key, the sign-in and one folder are scripted
-const FP = 'ab'.repeat(32), FP2 = 'cd'.repeat(32);
-const fakeSsh2 = (key = FP, seen = []) => ({ Client: class extends EventEmitter {
-  connect(c) {
-    seen.push({ cfg: { ...c, password: c.password ? '***' : undefined, privateKey: c.privateKey ? '***' : undefined }, hadPassword: !!c.password });
-    setImmediate(() => {
-      const accepted = c.hostVerifier ? c.hostVerifier(key) : true;
-      if (accepted === false) return this.emit('error', new Error('Handshake failed'));
-      if (c.password !== PW && !c.privateKey) return this.emit('error', new Error('All configured authentication methods failed'));
-      this.emit('ready');
-    });
-  }
-  sftp(cb) {
-    cb(null, {
-      stat: (p, f) => f(['/in', '/'].includes(p) ? null : new Error('no such file'), {}),
-      createWriteStream: (p) => { const e = new EventEmitter(); e.end = (d) => { seen.push({ wrote: p, bytes: Buffer.from(d).toString() }); setImmediate(() => e.emit('close')); }; return e; },
-    });
-  }
-  end() {}
-} });
 
 const mailer = memoryMailer();
 const db = await openTestDb();

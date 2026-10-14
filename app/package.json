@@ -394,7 +394,8 @@
     "test:ifc3d": "node --no-warnings scripts/test-ifc3d.mjs",
     "test:ifc3d-ui": "node scripts/test-ifc3d-ui.mjs",
     "test:a11y-audit-ui": "node scripts/test-a11y-audit-ui.mjs",
-    "test:transport-client": "node --no-warnings scripts/test-transport-client.mjs"
+    "test:transport-client": "node --no-warnings scripts/test-transport-client.mjs",
+    "test:xfer-ui": "node --no-warnings scripts/test-xfer-ui.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
