@@ -17,7 +17,8 @@ import { calcMoreOf, linksOf, additionalOf } from '../logic/activityCalc.js';
 import { useRelTarget } from '../logic/engineOptions.js';
 import * as ST from '../logic/structures.js';
 import { linkOf } from '../logic/userFields.js';
-import { varLoadModel } from '../logic/varLoad.js';
+import { varLoadModel, varLoadMode, VAR_LOAD_MODES } from '../logic/varLoad.js';
+import { normalizeRcsOptions } from '../logic/calcOptions.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
 const PAGE_FIELDS = {
@@ -373,7 +374,7 @@ export default function F01Window({ api, props, close }) {
     resources: () => {
       const assigned = (project.resources || []).filter(r => cur.asg[r.id] || (+cur.req[r.id] || 0) > 0), free = (project.resources || []).filter(r => !assigned.includes(r));
       const pickOk = assigned.some(r => r.id === selRes), noVolDur = !(((+cur.volume || 0) - (+cur.volDone || 0)) > 0) || !(+cur.dur > 0);
-      const vl = varLoadModel(project, id, cur), vlOf = (rid) => vl.rows.find(x => x.rid === rid);
+      const vlMode = varLoadMode(project), vl = varLoadModel(project, id, cur, vlMode), vlOf = (rid) => vl.rows.find(x => x.rid === rid);
       const crewAll = CR.readCrews(project), crewFree = crewAll.filter(c => !cur.crews.includes(c.code));
       const calc = (rid, kind) => {
         const r = calcAssignment(project, id, cur, rid, kind);
@@ -394,7 +395,8 @@ export default function F01Window({ api, props, close }) {
             {ro ? null : <>
               <button type="button" className="btn sm" disabled={!pickOk} data-testid="f01-calc-workload" onClick={() => calc(selRes, 'workload')}>{T('res_workload')}</button>
               <button type="button" className="btn sm" disabled={!pickOk || noVolDur} data-testid="f01-calc-productivity" onClick={() => calc(selRes, 'productivity')}>{T('res_productivity')}</button></>}
-            <span className="c01-chip dash" data-testid="f01-var-off" style={{ marginLeft: 'auto' }} title={T('res_var_warn')}>{T('engine_off')}</span>
+            <label className="c01-row" style={{ marginLeft: 'auto', gap: 6 }}>{T('vl_label')} <select className="c01-in" style={{ width: 150 }} value={vlMode} disabled={ro} data-testid="f01-var-mode" aria-label={T('vl_label')} title={T('vl_help')} onChange={e => api.setExt('F18', normalizeRcsOptions({ ...(api.ext('F18') || {}), varLoad: e.target.value }), T('vl_label'))}>{VAR_LOAD_MODES.map(v => <option key={v} value={v}>{T('vl_' + v)}{v === 'spider' ? ' · ' + T('vl_rec') : ''}</option>)}</select></label>
+            {vlMode === 'off' ? <span className="c01-chip dash" data-testid="f01-var-off" title={T('res_var_warn')}>{T('engine_off')}</span> : null}
           </div>
           {ro ? <div className="c01-muted" data-testid="f01-res-ro">{T('res_ro')}</div> : !pickOk ? <div className="c01-muted" data-testid="f01-res-why">{T('res_pick_why')}</div> : noVolDur ? <div className="c01-muted" data-testid="f01-prod-why">{T('res_prod_why')}</div> : null}
           <div style={{ overflowX: 'auto' }}>
@@ -423,7 +425,7 @@ export default function F01Window({ api, props, close }) {
                   <tr><td>{T('range_full')}</td><td className="num">{x.range.full.number} × {x.range.full.load} %</td><td className="num">{x.range.full.units}</td><td className="num">{x.range.full.dur} d</td></tr>
                   <tr><td>{T('range_min')}</td><td className="num">{x.range.min.number} × {x.range.min.load} %</td><td className="num">{x.range.min.units}</td><td className="num"><b>{x.range.min.dur} d</b></td></tr>
                 </tbody></table>
-              <div className="c01-muted">{T('range_note')}</div>
+              <div className="c01-muted">{T(vlMode === 'off' ? 'range_note' : 'range_note_' + vlMode)}</div>
             </div>))}
           {assigned.map(r => fieldErr('asg.' + r.id) ? <div key={r.id} className="c01-msg" role="alert" data-testid={'f01-asg-err-' + r.id}>{fieldErr('asg.' + r.id)}</div> : null)}
           {fieldErr('req') ? <div className="c01-msg">{fieldErr('req')}</div> : null}
