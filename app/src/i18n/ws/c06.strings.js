@@ -786,6 +786,12 @@ const ROWS = [
   ['ws.inv.nf_fields', 'Fields', 'Bidang'],
   ['ws.inv.nf_comps_type', 'type {type}', 'jenis {type}'],
   ['ws.inv.nf_no_type', 'This project has no {type} fields to choose from.', 'Proyek ini tidak punya bidang {type} untuk dipilih.'],
+  ['ws.inv.nf_only', 'Use chosen fields only', 'Gunakan bidang terpilih saja'],
+  ['ws.inv.nf_only_tip', 'Tick at least one field below; unticking this clears every choice', 'Centang minimal satu bidang di bawah; menghapus centang ini mengosongkan semua pilihan'],
+  ['ws.inv.nf_off_note', 'Disabled: the cash flow has cost components only, so {types} cannot change the NPV.', 'Nonaktif: arus kas hanya berisi komponen biaya, jadi {types} tidak dapat mengubah NPV.'],
+  ['ws.inv.nf_loading', 'Recalculating NPV for {n} fields...', 'Menghitung ulang NPV untuk {n} bidang...'],
+  ['ws.inv.nf_loading1', 'Recalculating NPV for 1 field...', 'Menghitung ulang NPV untuk 1 bidang...'],
+  ['ws.inv.nf_viewer', 'Viewer edition: no edit and no save. Commands can still be copied.', 'Edisi penonton: tidak bisa mengubah dan menyimpan. Perintah tetap bisa disalin.'],
   // @@END
 ];
 export default { en: Object.fromEntries(ROWS.map(r => [r[0], r[1]])), id: Object.fromEntries(ROWS.map(r => [r[0], r[2]])) };
