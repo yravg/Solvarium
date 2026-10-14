@@ -1,7 +1,7 @@
 // What the Time–Cost screens work on: the demo engine project (Riverside · 30, rev 07) or the open project,
 // plus its stored inputs. Plain JS so tests can call it.
 import { solveCPM } from '../../engine/engine.js';
-import { DEMO, demoInputs, isoToUtc } from './demo.js';
+import { DEMO, demoInputs, isoToUtc, isRoadDemo, roadDemoInputs } from './demo.js';
 import { loadInputs, saveInputs, emptyInputs, priceProject, ldReferenced, ldExposure } from './costs.js';
 import { createStore } from '../../projects/store.js';
 import { contractSelector, ldDate, calOf, withNoticeDefault } from '../forensics/eot.js';
@@ -34,7 +34,7 @@ export function inputsFor(base) {
   const row = setupRow(base);
   if (row) { const { id, ...v } = row; return { ...v, rev: base.rev, inherited: v.rev && v.rev !== base.rev ? v.rev : null }; }
   // sidecar (no store version): the library key, then the old display-name key (migrated by the next save into the version record)
-  return loadInputs(base.projectId, base.rev) || (base.legacyId && base.legacyId !== base.projectId ? loadInputs(base.legacyId, base.rev) : null) || (base.demo ? demoInputs() : emptyInputs());
+  return loadInputs(base.projectId, base.rev) || (base.legacyId && base.legacyId !== base.projectId ? loadInputs(base.legacyId, base.rev) : null) || (base.demo ? demoInputs() : isRoadDemo(base.name) ? roadDemoInputs(base.project) : emptyInputs());
 }
 // Setup calls over the store records: read = inputsFor(base), saveSetup, markSetupReviewed.
 const minute = () => new Date().toISOString().slice(0, 16);

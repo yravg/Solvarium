@@ -80,6 +80,11 @@ function DemoInputsError({ ctx }) {
   );
 }
 
+// Owner ask (14 Oct): Risk, Time-cost and Reports on a cold start (no project loaded) show 1km road #5, not the Riverside sample.
+// Once per page load, so picking Riverside from the project menu afterwards sticks; the Demo project switch ('riverside') opts out (ctx.openDemo is null).
+const SEEDED_TABS = ['risk', 'timecost', 'reports'];
+let demoSeeded = false;
+
 // Analysis tab body. `home` renders instead of a registry entry for Projects → Projects (the existing home).
 export default function AnalysisShell({ ctx, home }) {
   setExportStamp(ctx.meta, ctx.parity);
@@ -90,6 +95,8 @@ export default function AnalysisShell({ ctx, home }) {
   const [loadErr, setLoadErr] = useState(null), [, loaded] = useState(0);
   const waiting = !!(sub && sub.area && !REGISTRY[sub.area]);
   useEffect(() => { if (waiting) loadArea(sub.area).then(() => loaded(n => n + 1), (e) => setLoadErr(e)); }, [waiting, sub && sub.area]);
+  const seed = ctx.isDemo && ctx.openDemo && SEEDED_TABS.includes(ctx.tab) && !demoSeeded;
+  useEffect(() => { if (seed) { demoSeeded = true; ctx.openDemo(); } }, [seed]);
   const failed = ctx.demoInputs && ctx.demoInputs.state === 'error' && ANALYSIS_TABS.includes(ctx.tab);
   const body = failed ? <DemoInputsError ctx={ctx} /> : Comp ? <Comp ctx={ctx} />
     : waiting ? (loadErr ? <div className="ws-failed" role="alert" data-testid="an-load-failed"><b>{tr('shell.area_load_failed', { name: tr('shell.area_' + ctx.tab) })}</b> <button type="button" className="btn sm" onClick={() => { setLoadErr(null); loadArea(sub.area).then(() => loaded(n => n + 1), setLoadErr); }}>{tr('shell.area_retry')}</button></div>
