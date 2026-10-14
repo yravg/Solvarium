@@ -7,6 +7,7 @@ import { tr } from '../../i18n/index.js';
 import { G } from '../shell/glyphs.jsx';
 import UndoMenu from '../../views/UndoMenu.jsx';
 import BackNav from './BackNav.jsx';
+import { capLockReason } from '../logic/editions.js';
 
 const two = (n) => String(n).padStart(2, '0');
 const hhmm = (ms) => { const d = new Date(ms); return two(d.getHours()) + ':' + two(d.getMinutes()); };
@@ -26,7 +27,9 @@ export default function SaveBar({ app, q, a }) {
   if (!app.histSaveInfo) return null;
   const info = app.histSaveInfo(), line = statusLine(info);
   const pv = !a && app.projVals ? app.projVals() : null, canSave = !!a || !!(pv && pv.saveCurrent);
+  const capOff = capLockReason(app.project); // E-03: over the edition cap Save stays focusable (aria-disabled) and its title is the refusal
   const save = async () => { // the same call as File > Save; an unsaved schedule goes through the Projects "Save to My projects" path
+    if (capOff) { app.wsToast(capOff); return; }
     if (a) { const c = await app.projSaveVersion(a.cutoff.id); if (c) app.wsToast(tr('ws.bar.saved', { name: a.project.code + ' · ' + c.label })); return; }
     if (pv && pv.saveCurrent) { await pv.saveCurrent(); app.wsToast(tr('ws.sv.saved_new')); } else app.wsToast(tr('ws.bar.save_none'));
   };
@@ -53,8 +56,8 @@ export default function SaveBar({ app, q, a }) {
       <BackNav app={app} tid="wq-nav" />
       <UndoMenu app={app} strip tid="wq-undo" />
       <span className="split sv-split" style={{ position: 'relative' }}>
-        <button type="button" className="btn ghost" data-testid="wq-save" disabled={!canSave} title={(a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')) + ' · ' + line} onClick={save}>
-          <G n="save" s={14} /><span className="lbl">{tr('ws.sv.save')}</span>{info.unsaved ? <i className="sv-dot" data-testid="wq-save-dot" aria-hidden="true" /> : null}
+        <button type="button" className="btn ghost" data-testid="wq-save" disabled={!canSave} aria-disabled={capOff ? 'true' : undefined} title={capOff || (a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')) + ' · ' + line} onClick={save}>
+          <G n={capOff ? 'lock' : 'save'} s={14} /><span className="lbl">{tr('ws.sv.save')}</span>{info.unsaved ? <i className="sv-dot" data-testid="wq-save-dot" aria-hidden="true" /> : null}
         </button>
         <button type="button" className="btn ghost" data-testid="wq-save-caret" aria-haspopup="menu" title={tr('ws.sv.menu_t')} aria-label={tr('ws.sv.menu_t')} onClick={menu}><G n="chevd" s={11} /></button>
       </span>

@@ -97,7 +97,11 @@ console.log('Activity cap');
   await pg.click('[data-testid="edition-lock-add"]', { force: true });
   ok(before === await pg.evaluate(() => window.__wsApp.project.activities.length), 'a click on a locked tool changes nothing');
   ok(await pg.getAttribute('[data-testid="bar-tb-save"]', 'aria-disabled') === 'true' && /This edition allows 5/.test(await pg.getAttribute('[data-testid="bar-tb-save"]', 'title')), 'the toolbar Save is aria-disabled with the refusal text, not removed');
-  await pg.click('[data-testid="edition-banner-fit"]');
+  for (const k of ['delete', 'print', 'report']) ok(await pg.locator('[data-testid="edition-tool-' + k + '"]').count() === 1 && await pg.getAttribute('[data-testid="edition-tool-' + k + '"]', 'aria-disabled') === null, 'strip: ' + k + ' stays on beside the locked tools');
+  ok(/Read-only · Save is off/.test(await pg.textContent('[data-testid="ws-sb-readonly"]')), 'status bar: Read-only · Save is off');
+  if (await pg.locator('[data-testid="rb-cmd-insert-row"]').count()) ok(await pg.getAttribute('[data-testid="rb-cmd-insert-row"]', 'aria-disabled') === 'true' && await pg.getAttribute('[data-testid="rb-cmd-link-selected"]', 'aria-disabled') === 'true' && await pg.locator('[data-testid="rb-cmd-delete-rows"][aria-disabled="true"]').count() === 0, 'ribbon: Add and Link are locked (focusable), Delete is not');
+  if (await pg.locator('[data-testid="wq-save"]').count()) ok(await pg.getAttribute('[data-testid="wq-save"]', 'aria-disabled') === 'true', 'the top-strip Save is aria-disabled over the cap');
+  await pg.click('[data-testid="edition-tool-delete"]');
   await pg.waitForSelector('[data-testid="cap-fit"]');
   const must = parseInt(await pg.textContent('[data-testid="cap-k-must"]'), 10);
   ok(must > 0 && await pg.isDisabled('[data-testid="cap-delete"]'), 'Delete waits for enough to be selected (' + must + ' needed)');
@@ -105,10 +109,26 @@ console.log('Activity cap');
   ok(!(await pg.isDisabled('[data-testid="cap-delete"]')) && new RegExp('^' + must + ' of ' + must).test(await pg.textContent('[data-testid="cap-k-sel"]')), 'the quick pick selects exactly the surplus');
   await pg.click('[data-testid="cap-pick-clear"]');
   ok(await pg.isDisabled('[data-testid="cap-delete"]'), 'clearing the selection locks Delete again');
+  // a failed commit leaves the project as it was and the dialog open with the board's red box
+  await pg.click('[data-testid="cap-pick-last"]');
+  await pg.evaluate(() => { window.__wsApp.__wc = window.__wsApp.wsCommit; window.__wsApp.wsCommit = () => ({ ok: false }); });
+  await pg.click('[data-testid="cap-delete"]');
+  ok(/Nothing was deleted\. The project is unchanged\. Try again\./.test(await pg.textContent('[data-testid="cap-err"]')) && await pg.locator('[data-testid="cap-err"] svg').count() === 1, 'delete failed: red box with its icon, nothing deleted');
+  ok(before === await pg.evaluate(() => window.__wsApp.project.activities.length), 'delete failed: the project is unchanged');
+  await pg.evaluate(() => { window.__wsApp.wsCommit = window.__wsApp.__wc; });
+  await pg.click('[data-testid="cap-pick-clear"]');
   await pg.click('[data-testid="cap-pick-notstarted"]'); await pg.click('[data-testid="cap-delete"]');
   await pg.waitForSelector('[data-testid="cap-fit"]', { state: 'detached' });
   await pg.waitForSelector('[data-testid="edition-banner-fit"]', { state: 'detached', timeout: 15000 });
   ok(/5 \/ 5 activities/.test(await pg.textContent('[data-testid="ws-sb-edition"]')), 'one commit brought the project to the cap; the banner is gone');
+  // exactly at the cap: one more activity is refused with a dialog (full bar, the refusal text)
+  ok(await pg.locator('[data-testid="ws-sb-readonly"]').count() === 0, 'at the cap there is no Read-only segment');
+  const refused = await pg.evaluate(() => { const a = window.__wsApp, p = a.project, x = p.activities[p.activities.length - 1]; return a.wsCommit({ ...p, activities: [...p.activities, { ...x, id: 'NEW-CAP-1' }] }).ok; });
+  ok(refused === false, 'adding the 6th activity at a cap of 5 is refused');
+  await pg.waitForSelector('[data-testid="cap-at"]');
+  ok(/This edition allows 5 activities and this project would have 6\. Delete activities to fit the cap before editing\./.test(await pg.textContent('[data-testid="cap-at-why"]')) && await pg.getAttribute('[data-testid="cap-at"] [role="progressbar"]', 'aria-valuenow') === '5', 'at the cap: the refusal dialog carries the text and a full bar');
+  await pg.keyboard.press('Escape');
+  await pg.waitForSelector('[data-testid="cap-at"]', { state: 'detached' });
   await ctx.close();
 }
 

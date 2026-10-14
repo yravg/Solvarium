@@ -1,6 +1,6 @@
 // Project shell chrome (F02): the header's Project Window button and View menu, the status bar, and a left rail stub that shows the
 // rail pins (logic/pins.js) and their drop slot. W2 owns the real left rail; until it lands this stub keeps the pin contract visible.
-import { readEdition, capOf, capState, capHint, countOf } from './logic/editions.js';
+import { readEdition, capOf, capState, capHint, countOf, capLockReason } from './logic/editions.js';
 import { readLicence, statusLine } from './logic/licenceStore.js';
 import { LoginItem, LoginUsers } from './shell/LoginGate.jsx';
 import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -207,6 +207,7 @@ export function StatusBar({ app, v }) {
   if ((ws && ws.panels && ws.panels.status === false) || !app.state.ready) {
     return <div data-testid="app-version" style={{ flex: 'none', padding: '2px 12px', fontFamily: "'IBM Plex Mono',monospace", fontSize: 9.5, color: '#8A8264', textAlign: 'right', borderTop: '1px solid #EAE0CC' }}>{ver}</div>;
   }
+  const roWhy = capLockReason(app.project); // E-03: over the edition cap the project is read-only and Save is off
   const i = app.wsShellInfo(), stamp = v.calcStamp || i.stamp, nWin = ws ? Object.keys(ws.wins).length : 0;
   if (!i.dirty) dirtyAt.current = 0; else if (!dirtyAt.current) dirtyAt.current = Date.now();
   const hms = (ms) => new Date(ms).toLocaleTimeString([], { hour12: false });
@@ -233,6 +234,7 @@ export function StatusBar({ app, v }) {
       </span>
       <span className="sp" />
       <LoginUsers app={app} />
+      {roWhy ? <span className="it" data-testid="ws-sb-readonly" title={roWhy}>{tr('ws.cap.sb_ro')}</span> : null}
       <span className="it" data-testid="ws-sb-shown">{tr('ws.sb.shown', { n: filter && filter.ids ? filter.ids.length : i.count, m: i.count })}</span>
       <button type="button" className="it" data-testid="ws-sb-stamp" title={stamp + ' · ' + tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><span className="stamp">{stamp}</span></button>
     </div>

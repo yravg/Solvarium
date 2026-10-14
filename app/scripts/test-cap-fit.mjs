@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import '../src/i18n/ws/register.js';
 import { capState, linkCounts, fitRows, pickIds, fitPlan, fitReady, capHint, lockedTools, isBig, BIG_PROJECT } from '../src/workspace/logic/capFit.js';
-import { checkEdit, checkSave, bannerText } from '../src/workspace/logic/editions.js';
+import { checkEdit, checkSave, bannerText, capLockReason, refusalText, noteCapRefusal } from '../src/workspace/logic/editions.js';
+import { ribbonModel } from '../src/workspace/logic/ribbon.js';
+import * as C from '../src/workspace/logic/commands.js';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -81,4 +83,35 @@ eq(checkEdit(only, P, { ...P, name: 'Q' }).ok, false); // still over on work act
 ok(bannerText(only, P).includes('Only work activities'), 'banner says what is counted');
 eq(checkSave(only, fitPlan(P, ['A6']).project).ok, false); // deleting the milestone does not help
 eq(checkSave(only, fitPlan(P, ['A5']).project).ok, true);
+
+// E-03 locked tools: the add / link / save tools carry the cap refusal while over the cap, nothing at the cap, nothing for the viewer (its own banner) or without a cap
+const store = (rec) => ({ getItem: (k) => (k === 'airl.edition.v1' ? JSON.stringify(rec) : null), setItem() {} });
+const refusal = refusalText({ ok: false, code: 'cap', cap: 4, count: 6 });
+eq(capLockReason(P, store({ edition: 'free', cap: 4 })), refusal);
+eq(capLockReason(P, store({ edition: 'free', cap: 6 })), '');
+eq(capLockReason(P, store({ edition: 'pro' })), '');
+eq(capLockReason(P, store({ edition: 'viewer' })), '');
+// the ribbon's Add and Link buttons are aria-disabled-style locked (focusable, reason on hover) over the cap; Delete stays on
+globalThis.localStorage = store({ edition: 'free', cap: 4 });
+const rctx = { t: (k) => k, features: new Map(), nameOf: (id) => id, role: 'planner', canUndo: false, canRedo: false, windows: [], panels: {}, tab: 'gantt', focusKey: null, capOff: refusal };
+const itemsOf = (ctx) => ribbonModel('schedule', ctx, {}).flatMap(c => c.items);
+const lockedRb = itemsOf(rctx), freeRb = itemsOf({ ...rctx, capOff: '' });
+for (const k of ['cmd:insert-row', 'cmd:link-selected']) { const it = lockedRb.find(x => x.key === k); ok(it && it.locked && it.reason === refusal && !it.disabled, 'ribbon ' + k + ' locked'); ok(!freeRb.find(x => x.key === k).locked, 'ribbon ' + k + ' free under the cap'); }
+ok(!lockedRb.find(x => x.key === 'cmd:delete-rows').locked, 'ribbon Delete stays on over the cap');
+// the commands (palette, hotkeys, ribbon click) give the same reason; Delete and Print stay enabled
+const app = { project: P, wsRole: () => 'planner', _undo: null, wsApi: () => ({ prefs: () => ({ get: () => '' }) }), setState() {}, state: {} };
+const cmds = new Map(C.buildCommands({ app, features: [], views: [], role: 'planner' }).map(c => [c.id, c]));
+for (const id of ['insert-row', 'link-selected', 'unlink-selected', 'save-version', 'edit-cell', 'duplicate', 'paste']) eq(cmds.get(id).enabled(app), refusal, id + ' refuses over the cap');
+ok(cmds.get('print-preview').enabled === undefined || !cmds.get('print-preview').enabled(app), 'Print stays enabled over the cap');
+globalThis.localStorage = store({ edition: 'free', cap: 6 });
+eq(cmds.get('insert-row').enabled(app), null);
+// exactly at the cap: the refusal of one more raises the dialog state; over the cap (banner) and under it do not
+const seen = []; const fake = { setState: (p) => seen.push(p) };
+noteCapRefusal(fake, P, 'why', store({ edition: 'free', cap: 6 }));
+noteCapRefusal(fake, P, 'why', store({ edition: 'free', cap: 4 }));
+noteCapRefusal(fake, P, 'why', store({ edition: 'free', cap: 9 }));
+noteCapRefusal(fake, P, '', store({ edition: 'free', cap: 6 }));
+noteCapRefusal({}, P, 'why', store({ edition: 'free', cap: 6 }));
+eq(seen, [{ capNote: 'why' }]);
+delete globalThis.localStorage;
 console.log('test-cap-fit: ' + n + ' checks passed');

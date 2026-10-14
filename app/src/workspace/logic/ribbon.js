@@ -46,6 +46,7 @@ const SHORT = new Set(['F03', 'F59', 'F05', 'F62', 'F54', 'F43', 'F66', 'F60', '
 const FLOW = [['S1 // Projects', 'projects'], ['S2 // Diagnostics', 'assurance', 'ribbon'], ['S2 // Logic', 'assurance', 'cleanse'], ['S2 // Benchmarking', 'assurance', 'benchmark'], ['S3 // Risk', 'risk', 'inputs'],
   ['S4 // Acceleration', 'timecost', 'crash'], ['S5 // Dashboard', 'dash'], ['Forensics', 'forensics', 'compare'], ['Metrics', 'assurance', 'metrics'], ['Fields', 'data']];
 // registry command id -> [label key suffix, icon, shortcut]; the ribbon button runs the command through barActions 'cmd' (the same run / enabled as the palette)
+const CAP_LOCKED = new Set(['insert-row', 'link-selected', 'unlink-selected']);
 const CMD_ITEM = { 'insert-row': ['add', 'plus', 'Ins'], 'delete-rows': ['delete', 'trash', 'Del'], 'link-selected': ['link', 'link', 'Ctrl+L'], 'unlink-selected': ['unlink', 'unlink', 'Ctrl+Shift+L'],
   'select-all': ['selall', 'check', 'Ctrl+A'], 'open-storage': ['open', 'doc', 'Ctrl+O'], 'print-preview': ['print', 'print', 'Ctrl+P'], 'critical-path': ['crit', 'flag', ''], sort: ['sort', 'sort', 'Alt+O'], filter: ['filters', 'filter', 'Alt+F'], optimize: ['optimize', 'opt', ''] };
 // the mock's Analyse toolbar: [glyph, action]
@@ -115,7 +116,8 @@ export function ribbonModel(gid, ctx, tabs) {
     }
     if (spec.startsWith('cmd:')) {
       const id = spec.slice(4), [k, icon, hint] = CMD_ITEM[id], label = t('ws.rb.k_' + k);
-      return { key: spec, label, icon, tip: label + (hint ? ' (' + hint + ')' : ''), hint, act: { do: 'cmd', id }, testid: 'rb-cmd-' + id };
+      const cap = ctx.capOff && CAP_LOCKED.has(id) ? { locked: true, reason: ctx.capOff } : null; // E-03: over the edition cap Add and Link stay focusable and say why
+      return { key: spec, label, icon, tip: label + (hint ? ' (' + hint + ')' : ''), hint, act: { do: 'cmd', id }, testid: 'rb-cmd-' + id, ...cap };
     }
     if (spec.startsWith('gp:')) { // a Gantt settings panel tab (Group = rows, Bars = show, Timescale = time) or the panel as it is (Layouts)
       const k = spec.slice(3), [icon, name] = PANEL_ITEM[k], label = t('ws.rb.k_' + name);
