@@ -19,12 +19,14 @@ import { applyBuiltin } from './presetOps.js';
 import { withAliases } from './paletteAliases.js';
 import { NA_TEXT, PLAT, ROW_REASON, kid } from './rowTexts.js';
 import { readRibbon, setRibbon } from './ribbonPref.js';
+import { capLockReason } from './editions.js';
 
 const label = (id, vals) => tr('ws.cmd.' + kid(id), vals);
 const mk = (o) => ({ keys: [], status: 'built', ...o });
 
 // Why a command cannot run now (null = it can): the palette greys the row and shows this text.
 const needEdit = (app) => (O.canEditNow(app) ? null : tr('ws.cmd.reason_viewer'));
+const needRoom = (app) => capLockReason(app.project) || null; // E-03: over the edition cap the tools that add or change stay listed and say why
 const needProject = (app) => (app.project ? null : tr('ws.cmd.reason_noproject'));
 const both = (...fs) => (app) => { for (const f of fs) { const r = f(app); if (r) return r; } return null; };
 const needFavourite = (app) => (app.wsApi && app.wsApi().prefs('F71').get('fav', '') ? null : tr('ws.s5.n_fav_off')); // the favourite is a pref of F71 (logic/scriptRun.js scriptState); the role is checked by the run
@@ -169,7 +171,7 @@ function builtins() {
   }));
   return [
     // File
-    mk({ id: 'save-version', group: 'file', keys: ['Ctrl+S'], run: saveVersion, enabled: both(needProject, needEdit) }),
+    mk({ id: 'save-version', group: 'file', keys: ['Ctrl+S'], run: saveVersion, enabled: both(needRoom, needProject, needEdit) }),
     mk({ id: 'open-storage', group: 'file', keys: ['Ctrl+O', 'F12'], run: (app) => goTab(app, 'projects') }),
     mk({ id: 'open-file', group: 'file', keys: ['Ctrl+Shift+O', 'Ctrl+F12'], run: (app) => { if (app.smFileRef && app.smFileRef.current) app.smFileRef.current.click(); }, enabled: needEdit }),
     mk({ id: 'print-preview', group: 'file', keys: ['Ctrl+P'], run: (app) => app.wsOpen('F47', { tab: 'print' }) }), // GNT-007: the F47 print preview (page setup, layout, filter)
@@ -184,21 +186,21 @@ function builtins() {
     mk({ id: 'select-all', group: 'edit', keys: ['Ctrl+A'], run: (app) => O.setSel(app, O.allIds(app)), enabled: needProject, plainOnly: true }),
     mk({ id: 'copy', group: 'edit', keys: ['Ctrl+C', 'Ctrl+Ins'], run: O.copyRows, enabled: needSel, plainOnly: true }),
     mk({ id: 'cut', group: 'edit', keys: ['Ctrl+X', 'Shift+Del'], run: O.cutRows, enabled: both(needEdit, needSel), plainOnly: true }),
-    mk({ id: 'paste', group: 'edit', keys: ['Ctrl+V', 'Shift+Ins'], run: O.pasteRows, enabled: both(needEdit, (app) => (O.clipboardCount() ? null : tr('ws.cmd.reason_clip'))), plainOnly: true }),
-    mk({ id: 'duplicate', group: 'edit', keys: ['Ctrl+D', 'Ctrl+Shift+Ins'], run: O.duplicateRows, enabled: both(needEdit, needSel), plainOnly: true }),
-    mk({ id: 'insert-row', group: 'edit', keys: ['Ins'], run: O.insertRow, enabled: both(needEdit, needProject), plainOnly: true }),
+    mk({ id: 'paste', group: 'edit', keys: ['Ctrl+V', 'Shift+Ins'], run: O.pasteRows, enabled: both(needRoom, needEdit, (app) => (O.clipboardCount() ? null : tr('ws.cmd.reason_clip'))), plainOnly: true }),
+    mk({ id: 'duplicate', group: 'edit', keys: ['Ctrl+D', 'Ctrl+Shift+Ins'], run: O.duplicateRows, enabled: both(needRoom, needEdit, needSel), plainOnly: true }),
+    mk({ id: 'insert-row', group: 'edit', keys: ['Ins'], run: O.insertRow, enabled: both(needRoom, needEdit, needProject), plainOnly: true }),
     mk({ id: 'delete-rows', group: 'edit', keys: ['Del'], run: O.deleteRows, enabled: both(needEdit, needSel), plainOnly: true }),
     mk({ id: 'find', group: 'edit', keys: ['F7', 'Ctrl+F'], run: () => getQuick().open('find'), enabled: needProject }),
     mk({ id: 'find-next', group: 'edit', keys: ['F3'], run: () => findStep(1), enabled: needProject }),
     mk({ id: 'find-prev', group: 'edit', keys: ['Shift+F3'], run: () => findStep(-1), enabled: needProject }),
     mk({ id: 'goto', group: 'edit', keys: ['Ctrl+G'], run: () => getQuick().open('goto'), enabled: needProject }),
-    mk({ id: 'edit-cell', group: 'edit', keys: ['Enter'], run: editCell, enabled: both(needEdit, (app) => (O.selIds(app).length === 1 ? null : tr('ws.cmd.reason_one'))), plainOnly: true }),
+    mk({ id: 'edit-cell', group: 'edit', keys: ['Enter'], run: editCell, enabled: both(needRoom, needEdit, (app) => (O.selIds(app).length === 1 ? null : tr('ws.cmd.reason_one'))), plainOnly: true }),
     mk({ id: 'copy-total', group: 'edit', keys: ['Ctrl+Shift+C'], run: copyTotal, enabled: needSel, plainOnly: true }),
     mk({ id: 'context-menu', group: 'edit', keys: ['Shift+F10'], run: (app) => { const fn = getQuick().hooks.rowMenuAt; if (fn) fn(app); }, enabled: needProject }),
     mk({ id: 'row-up', group: 'edit', keys: ['Ctrl+Shift+Up'], run: (app) => O.moveRowsBy(app, -1), enabled: both(needEdit, needSel), plainOnly: true }),
     mk({ id: 'row-down', group: 'edit', keys: ['Ctrl+Shift+Down'], run: (app) => O.moveRowsBy(app, 1), enabled: both(needEdit, needSel), plainOnly: true }),
-    mk({ id: 'link-selected', group: 'edit', keys: ['Ctrl+L'], run: O.linkRows, enabled: both(needEdit, (app) => (O.selIds(app).length >= 2 ? null : tr('ws.cmd.reason_two'))) }),
-    mk({ id: 'unlink-selected', group: 'edit', keys: ['Ctrl+Shift+L'], run: O.unlinkRows, enabled: both(needEdit, (app) => (O.selIds(app).length >= 2 ? null : tr('ws.cmd.reason_two'))) }),
+    mk({ id: 'link-selected', group: 'edit', keys: ['Ctrl+L'], run: O.linkRows, enabled: both(needRoom, needEdit, (app) => (O.selIds(app).length >= 2 ? null : tr('ws.cmd.reason_two'))) }),
+    mk({ id: 'unlink-selected', group: 'edit', keys: ['Ctrl+Shift+L'], run: O.unlinkRows, enabled: both(needRoom, needEdit, (app) => (O.selIds(app).length >= 2 ? null : tr('ws.cmd.reason_two'))) }),
     // Calculate
     mk({ id: 'cpm', group: 'calc', keys: ['F9'], run: cpm, enabled: needProject }),
     mk({ id: 'level', group: 'calc', keys: ['Ctrl+F9'], run: level, enabled: needProject }),

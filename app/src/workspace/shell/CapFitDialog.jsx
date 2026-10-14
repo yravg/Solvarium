@@ -33,7 +33,7 @@ export default function CapFitDialog({ app, onClose }) {
   const go = () => {
     const r = app.wsCommit(plan.project, tr('ws.cap.label', { n: plan.removed }));
     if (r && r.ok) { onClose(); return; }
-    setErr(r && r.error ? r.error : tr('ws.cap.failed'));
+    setErr(tr('ws.cap.failed') + (r && r.error ? ' ' + r.error : '')); // the board's box always opens with 'Nothing was deleted.'; the commit's own reason follows
   };
   const status = (s) => tr('ws.cap.st_' + (s === 'NotStart' ? 'notstart' : s === 'Active' ? 'active' : 'done'));
   return createPortal(
@@ -73,7 +73,7 @@ export default function CapFitDialog({ app, onClose }) {
           </table>
         </div>
         <p className="ws-cap-note ws-cap-info" role="note" data-testid="cap-impact">{loaded ? <><G n="info" s={14} /><span>{tr('ws.cap.impact', { n: plan.removed, l: plan.linksGone })}</span></> : ''}</p>
-        {err ? <p className="ws-cap-err" role="alert" data-testid="cap-err">{err} {tr('ws.cap.unchanged')}</p> : null}
+        {err ? <p className="ws-cap-err" role="alert" data-testid="cap-err"><G n="close" s={13} /><span>{err} {tr('ws.cap.unchanged')}</span></p> : null}
         <div className="acts">
           <span className="ws-cap-why" data-testid="cap-why">{ready ? '' : tr('ws.cap.need_more', { n: need })}</span>
           <button type="button" className="btn" data-testid="cap-cancel" onClick={onClose}>{tr('ws.un.cancel')}</button>
