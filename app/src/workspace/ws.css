@@ -267,6 +267,9 @@
 .ws-cap-err { color: var(--bad-ink); border: 1px solid var(--bad); border-radius: 6px; padding: 6px 8px; font-size: 12px; }
 .ws-cap-why { flex: 1; font-size: 12px; color: var(--muted); align-self: center; }
 
+/* E-08: access rights file import, a row with an error is tinted */
+[data-testid="f74-grant-rows"] tr[data-result="error"] > td { background: var(--accent-soft); }
+
 /* E-04: PBS table tab of F75 */
 .pbs-sep { align-self: stretch; width: 1px; margin: 2px 4px; background: var(--line-2); }
 .pbs-seg { gap: 0; } .pbs-seg .c11-chip { border-radius: 0; margin-left: -1px; } .pbs-seg .c11-chip:first-child { border-radius: 14px 0 0 14px; margin-left: 0; } .pbs-seg .c11-chip:last-child { border-radius: 0 14px 14px 0; }
