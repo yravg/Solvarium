@@ -7,6 +7,7 @@ import { G } from './glyphs.jsx';
 import { TI } from './treeIcons.jsx';
 import { FEATURES } from '../features.js';
 import { openFeature } from '../open.js';
+import { bus } from '../components/useBus.js';
 import { lockOf } from '../logic/editions.js';
 import { recentExports } from '../../analysis/reports/manifest.js';
 import { isDemoGalleryProject } from '../../projects/store.js';
@@ -55,6 +56,11 @@ export default function SpiderTree({ app, tabs }) {
     setFocus(r.focus);
   };
   const empty = !model[0].count;
+  // the status bar reads the counts of what the tree lists (open projects, portfolios), only while the tree is shown
+  const nP = model[0].count, nF = model[1].count;
+  React.useEffect(() => { bus.set('navcounts', { projects: nP, portfolios: nF }); }, [nP, nF]);
+  React.useEffect(() => () => bus.set('navcounts', null), []);
+  const newProject = () => { app.setState({ tab: 'projects' }); app.projUiSet({ new: true }); }, openFile = () => tabs.projects && tabs.projects.onClick();
 
   const row = (r) => {
     const it = r.item, sec = !it, k = r.key, isOpen = !!open[k], expandable = sec || (it.children && it.children.length);
@@ -92,7 +98,7 @@ export default function SpiderTree({ app, tabs }) {
               {row(kids.find(r => r.key === it.key))}
               {it.children && open[it.key] ? <ul role="group">{it.children.map(c => row(kids.find(r => r.key === c.key)))}</ul> : null}
             </React.Fragment>))}</ul>
-            : <li role="none" className="nt-none" data-testid={'nt-none-' + s.id}>{tr('ws.tree.none_' + s.id)}{s.id === 'projects' ? <span className="nt-act"><button type="button" className="btn primary" data-testid="nt-new" title={tr('ws.tree.new_tip')} onClick={() => { app.setState({ tab: 'projects' }); app.projUiSet({ new: true }); }}>{tr('ws.tree.new')}</button><button type="button" className="btn" data-testid="nt-openfile" title={tr('ws.tree.openfile_tip')} onClick={() => tabs.projects && tabs.projects.onClick()}>{tr('ws.tree.openfile')}</button></span> : null}</li>
+            : <li role="none" className="nt-none" data-testid={'nt-none-' + s.id}>{tr('ws.tree.none_' + s.id)}{s.id === 'projects' ? <span className="nt-act"><button type="button" className="btn primary" data-testid="nt-new" title={tr('ws.tree.new_tip')} onClick={newProject}>{tr('ws.tree.new')}</button><button type="button" className="btn" data-testid="nt-openfile" title={tr('ws.tree.openfile_tip')} onClick={openFile}>{tr('ws.tree.openfile')}</button></span> : null}</li>
         ) : null}
       </ul>
     );
@@ -101,20 +107,22 @@ export default function SpiderTree({ app, tabs }) {
   // the launcher pane: project, portfolio or document
   const p = projOf(cur), ver = p ? (p.cutoffs || []).reduce((x, y) => (!x || y.cutoff_date > x.cutoff_date ? y : x), null) : null;
   const groups = cur && cur.kind === 'portfolio' ? NM.portfolioLaunchers() : cur && (cur.kind === 'project' || cur.kind === 'member') ? NM.projectLaunchers(Object.keys(tabs)) : [];
+  const dead = cur && cur.state === 'failed' ? tr('ws.tree.locked_why', { why: cur.reason }) : ''; // a project that did not open: its launchers wait for it
   const launch = (l) => {
     const nm = (k) => { const v = tr('ws.tree.l_' + k); return v === 'ws.tree.l_' + k ? null : v; };
-    if (l.type === 'tab') { const t = tabs[l.key]; return <button type="button" key={'t' + l.key} className={'nt-l' + (t.on && (cur.current || (p && p.id === activeId)) ? ' on' : '')} data-testid={'nt-go-' + l.key} title={tr('ws.hdr.h_' + l.key)} onClick={() => goTab(l.key, p)}><TI n={l.icon} s={22} /><span className="nt-lt">{nm(l.key) || t.label}</span></button>; }
+    if (l.type === 'tab') { const t = tabs[l.key]; return <button type="button" key={'t' + l.key} className={'nt-l' + (dead ? ' locked' : t.on && (cur.current || (p && p.id === activeId)) ? ' on' : '')} data-testid={'nt-go-' + l.key} aria-disabled={dead ? 'true' : undefined} title={dead || tr('ws.hdr.h_' + l.key)} onClick={() => { if (!dead) goTab(l.key, p); }}><TI n={dead ? 'lock' : l.icon} s={22} /><span className="nt-lt">{nm(l.key) || t.label}</span></button>; }
     const f = FEATURES.find(x => x.id === l.id); if (!f) return null;
     const lk = lockOf(l.id, f.name), name = l.tab ? tr('ws.tree.pf_' + l.tab) : nm(l.lk) || f.name, sub = l.tab || l.sub;
     return (
-      <button type="button" key={'w' + l.id + (sub || '')} className={'nt-l' + (lk ? ' locked' : '')} data-testid={'nt-win-' + l.id + (sub ? '-' + sub : '')} aria-disabled={lk ? 'true' : undefined} title={lk ? lk.tip : f.name}
-        onClick={() => openFeature(l.id, l.tab ? { tab: l.tab } : l.props)}><TI n={lk ? 'lock' : l.icon} s={22} /><span className="nt-lt">{name}</span>{lk ? <span className="nt-pro" data-testid={'nt-lock-' + l.id}>{lk.tag}</span> : null}</button>
+      <button type="button" key={'w' + l.id + (sub || '')} className={'nt-l' + (lk || dead ? ' locked' : '')} data-testid={'nt-win-' + l.id + (sub ? '-' + sub : '')} aria-disabled={lk || dead ? 'true' : undefined} title={dead || (lk ? lk.tip : f.name)}
+        onClick={() => { if (!dead) openFeature(l.id, l.tab ? { tab: l.tab } : l.props); }}><TI n={lk || dead ? 'lock' : l.icon} s={22} /><span className="nt-lt">{name}</span>{lk && !dead ? <span className="nt-pro" data-testid={'nt-lock-' + l.id}>{lk.tag}</span> : null}</button>
     );
   };
   const title = cur && (cur.kind === 'project' || cur.kind === 'member') ? tr('ws.tree.ph', { name: (cur.current || (p && p.id === activeId)) && NM.projectTitle(app.project, '') || cur.label }) : cur ? (cur.kind === 'document' ? cur.label : label(cur)) : '';
   return (
     <div className="navtree" data-testid="navtree" ref={root}>
       <nav className="nt-left" aria-label={tr('ws.tree.hd')}>
+        <div className="nt-tools"><button type="button" className="btn" data-testid="nt-tool-new" title={tr('ws.tree.new_tip')} onClick={newProject}><G n="plus" s={12} />{tr('ws.tree.new_s')}</button><button type="button" className="btn" data-testid="nt-tool-open" title={tr('ws.tree.openfile_tip')} onClick={openFile}>{tr('ws.tree.openfile')}</button></div>
         <div className="nt-hd">{tr('ws.tree.hd')}</div>
         <ul role="tree" aria-label={tr('ws.tree.hd')} className="nt-tree" data-testid="nt-tree">{model.map(section)}</ul>
       </nav>
