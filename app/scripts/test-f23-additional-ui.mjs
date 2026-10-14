@@ -57,6 +57,8 @@ ok(/Code has a space\. Use letters, digits, - or _\./.test(await T(q('f23-pcode-
 ok(await pg.isDisabled(q('f23-save')) && /Disabled: 1 error on this page\./.test((await pg.getAttribute(q('f23-save'), 'title')) || ''), 'Save is disabled with its reason');
 ok(/1 error Fix the code before saving\./.test(await T(q('f23-foot'))), 'the footer counts the error');
 ok(/Disabled: 1 error on this page\./.test(await T(q('f23-save-why'))), 'the reason is visible text under Save, not only a tooltip');
+ok((await T(q('f23-save'))) === 'Save', 'the primary button is named Save, as on the board');
+ok(await pg.$eval(q('f23-m-depth'), e => getComputedStyle(e).textAlign) === 'right', 'Logbook depth is right-aligned like Key number');
 await pg.fill(q('f23-pcode-input'), 'X'.repeat(21));
 ok(/longer than 20/.test(await T(q('f23-pcode-err'))) && await pg.getAttribute(q('f23-rule-len'), 'data-ok') === 'false', 'a 21-character code fails the length rule');
 await pg.fill(q('f23-pcode-input'), '');
