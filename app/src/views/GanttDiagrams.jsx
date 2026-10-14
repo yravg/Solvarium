@@ -1,0 +1,116 @@
+// The diagram strip under the Activity Gantt, drawn like Spider's: per pane a title cell, a legend cell (coloured square, name, end value, axis labels
+// right-aligned) and a chart aligned to the Gantt time axis with the data-date line. Plus the "Diagrams" toolbar menu (a checkbox per pane kind,
+// "Add all Spider panes", "Hide all", the switch "Show diagrams under the Gantt"). Dumb renderers of v.gtPanels / v.gtDiagrams (state/ganttView.js).
+import React from 'react';
+import { tr } from '../i18n/index.js';
+import { G } from '../workspace/shell/glyphs.jsx';
+import { PANELS } from '../analysis/gantt/settings.js';
+import { PANE_ICON, MAX_PANES } from '../analysis/gantt/diagrams.js';
+
+const mono = 'var(--font-mono)';
+const GS_OWN = ['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow', 'acwp'];
+/** label of a pane kind in the menu */
+export const paneLabel = (k, spider) => (spider && ['eva', 'trendscen', 'trendmc'].includes(k) ? tr('ws.panes.t_' + k) : GS_OWN.includes(k) ? tr('ws.f07.pane_' + k) : tr('gs.pn.' + k));
+
+/** The toolbar button + popover. Esc / click away close; arrow keys move between the items; Space / Enter act. */
+export function DiagramsMenu({ v }) {
+  const d = v.gtDiagrams, [open, setOpen] = React.useState(false), root = React.useRef(null);
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (root.current && !root.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, [open]);
+  React.useEffect(() => { if (open && root.current) { const f = root.current.querySelector('[role^="menuitem"]'); if (f) f.focus(); } }, [open]);
+  if (!d) return null;
+  const items = () => Array.from(root.current ? root.current.querySelectorAll('[role^="menuitem"]') : []);
+  const onKey = (e) => {
+    if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); const b = root.current && root.current.querySelector('button'); if (b) b.focus(); return; }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const l = items(), i = l.indexOf(document.activeElement), n = e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length;
+    if (l[n]) l[n].focus();
+  };
+  const shown = d.on ? d.panes : [], full = shown.length >= MAX_PANES;
+  const item = (role, on, testid, label, icon, onClick, disabled, title) => (
+    <button type="button" role={role} aria-checked={role === 'menuitemcheckbox' ? !!on : undefined} data-testid={testid} disabled={disabled} title={title} onClick={onClick}
+      style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'start', padding: '5px 10px', border: 'none', background: 'transparent', color: disabled ? 'var(--dim)' : 'var(--text)', cursor: disabled ? 'default' : 'pointer', fontSize: 12, borderRadius: 4 }}>
+      <span aria-hidden="true" style={{ width: 14, flex: 'none', fontFamily: mono, color: 'var(--accent-ink)' }}>{role === 'menuitemcheckbox' ? (on ? '✓' : '') : ''}</span>
+      {icon ? <G n={icon} s={14} /> : null}<span style={{ flex: 1 }}>{label}</span>
+    </button>);
+  return (
+    <span ref={root} style={{ position: 'relative', display: 'inline-block' }} onKeyDown={onKey}>
+      <button type="button" className={'btn' + (shown.length ? ' on' : '')} data-testid="gantt-diagrams" aria-haspopup="menu" aria-expanded={open} title={tr('ws.panes.menu_t')} aria-label={tr('ws.panes.menu_t')} onClick={() => setOpen(o => !o)}>
+        <G n="bars" s={13} /><span className="lbl">{tr('ws.panes.diagrams')}</span>{shown.length ? <span data-testid="gantt-diagrams-count" style={{ fontFamily: mono, fontSize: 10 }}>{shown.length}</span> : null}<G n="chevd" s={11} />
+      </button>
+      {open ? (
+        <div role="menu" aria-label={tr('ws.panes.menu_t')} data-testid="gantt-diagrams-menu" style={{ position: 'absolute', insetInlineStart: 0, top: '100%', zIndex: 80, minWidth: 290, marginTop: 4, padding: 6, background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--line-2)', borderRadius: 8, boxShadow: 'var(--shadow-pop)' }}>
+          {item('menuitemcheckbox', d.on, 'gantt-diagrams-switch', tr('ws.panes.switch'), null, () => d.edit('switch', !d.on), false, tr('ws.panes.switch_t'))}
+          <div style={{ padding: '0 10px 6px 32px', fontSize: 10.5, color: 'var(--muted)', lineHeight: 1.35 }}>{tr('ws.panes.switch_t')}</div>
+          <div role="separator" style={{ height: 1, background: 'var(--line)', margin: '2px 0 4px' }} />
+          {PANELS.map(k => item('menuitemcheckbox', shown.includes(k), 'gantt-diagrams-kind-' + k, paneLabel(k, d.spider), PANE_ICON[k], () => d.edit('toggle', k), full && !shown.includes(k), full && !shown.includes(k) ? tr('ws.panes.max', { n: MAX_PANES }) : undefined))}
+          <div role="separator" style={{ height: 1, background: 'var(--line)', margin: '4px 0' }} />
+          {item('menuitem', false, 'gantt-diagrams-spider', tr('ws.panes.add_spider'), 'peaks', () => d.edit('spider'), false)}
+          {item('menuitem', false, 'gantt-diagrams-hide', tr('ws.panes.hide_all'), 'x', () => d.edit('hide'), !shown.length && !d.on)}
+        </div>
+      ) : null}
+    </span>
+  );
+}
+
+/** One pane height step on the keyboard (px) and the limits settings.js clamps to */
+const STEP = 8;
+
+/** The panes, sticky at the bottom of the Gantt scroller (same width as the rows, so they scroll sideways with them). */
+export function DiagramPanes({ v, app, gs, td }) {
+  const list = v.gtPanels || [];
+  const setH = (key, h) => app.gtSet('panelHs', { ...(gs.panelHs || {}), [key]: Math.max(40, Math.min(600, Math.round(h))) });
+  return list.map((pn, pi) => {
+    const sticky = v.gtStick === false ? 'relative' : 'sticky', titleW = Math.round(v.gtTableW * 0.42), below = list.slice(pi + 1).reduce((a, q) => a + q.h, 0);
+    const resizeDown = (e) => {
+      const y0 = e.clientY, h0 = pn.h, el = e.currentTarget; let h = h0;
+      el.setPointerCapture(e.pointerId);
+      const mv = (m) => { h = h0 + (y0 - m.clientY); el.style.borderTopColor = 'var(--accent)'; el.setAttribute('aria-valuenow', String(Math.round(h))); };
+      const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.style.borderTopColor = ''; if (h !== h0) setH(pn.key, h); };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up);
+    };
+    const btn = { border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 12, color: 'var(--muted)', padding: '0 2px', lineHeight: 1 };
+    return (
+      <div key={pn.key} data-testid={'gantt-panel-' + pn.key} style={{ position: 'sticky', bottom: below, zIndex: 24, display: 'flex', width: v.gtTotalW, height: pn.h, background: 'var(--panel)', borderTop: '2px solid var(--line-2)' }}>
+        <div role="separator" aria-orientation="horizontal" aria-label={tr('ws.panes.resize')} title={tr('ws.panes.resize')} tabIndex={0} data-testid={'gantt-panel-resize-' + pn.key} aria-valuenow={pn.h} aria-valuemin={40} aria-valuemax={600}
+          onPointerDown={resizeDown} onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setH(pn.key, pn.h + (e.key === 'ArrowUp' ? STEP : -STEP)); } }}
+          style={{ position: 'absolute', insetInlineStart: 0, insetInlineEnd: 0, top: -4, height: 6, cursor: 'ns-resize', zIndex: 27, touchAction: 'none', borderTop: '2px solid transparent' }} />
+        <div dir={td} style={{ position: sticky, left: 0, zIndex: 26, width: v.gtTableW, flex: 'none', display: 'flex', background: 'var(--card)', borderRight: '2px solid var(--line-2)', overflow: 'hidden', fontSize: 11, color: 'var(--text)' }}>
+          <div data-testid={'gantt-panel-title-' + pn.key} style={{ width: titleW, flex: 'none', boxSizing: 'border-box', padding: '4px 6px', borderRight: '1px solid var(--line)', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
+              <span style={{ flex: 1, minWidth: 0, fontSize: 11.5, fontWeight: 500, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{pn.title}</span>
+              {pn.onMove ? [[-1, '↑', 'ws.f07.pane_up', pi === 0], [1, '↓', 'ws.f07.pane_down', pi === list.length - 1]].map(([d, g, k, off]) => <button key={d} type="button" data-testid={'gantt-panel-' + (d < 0 ? 'up-' : 'down-') + pn.key} title={tr(k)} aria-label={tr(k)} disabled={off} onClick={() => pn.onMove(d)} style={{ ...btn, cursor: off ? 'default' : 'pointer', color: off ? 'var(--line-2)' : 'var(--muted)' }}>{g}</button>) : null}
+              <button type="button" data-testid={'gantt-panel-close-' + pn.key} title={tr('ws.f07.pane_close')} aria-label={tr('ws.f07.pane_close')} onClick={pn.onClose} style={btn}>✕</button>
+            </div>
+            {pn.note ? <div data-testid="gantt-panel-note" style={{ marginTop: 4, color: 'var(--muted)', fontSize: 10.5 }}>{pn.note}</div> : null}
+            {pn.note && pn.onNote ? <button type="button" className="btn" data-testid="gantt-panel-note-open" onClick={pn.onNote} style={{ marginTop: 4, padding: '2px 8px', fontSize: 10.5 }}>{pn.noteLabel || tr('ws.gt.acwp_open')}</button> : null}
+            {pn.readout ? <div data-testid="gantt-panel-readout" style={{ marginTop: 4, fontSize: 10.5, lineHeight: 1.4 }}><div>{pn.readout.nums}</div><div style={{ fontWeight: 600 }}>{pn.readout.cv}</div>{pn.readout.over ? <div data-testid="gantt-panel-over-budget" style={{ color: 'var(--bad-ink)' }}><span aria-hidden="true">{'⚠ '}</span>{pn.readout.over}</div> : null}</div> : null}
+          </div>
+          <div data-testid={'gantt-panel-legend-' + pn.key} style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+            {pn.legend && pn.legend.length ? <div style={{ position: 'absolute', top: 2, insetInlineStart: 0, insetInlineEnd: 86, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, fontSize: 10.5, lineHeight: 1.2 }}>
+              {pn.legend.map((l, i) => <span key={i} data-testid={'gantt-panel-legend-item-' + pn.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.name}</span>
+                {l.dash ? <svg width="12" height="8" aria-hidden="true"><line x1="0" x2="12" y1="4" y2="4" stroke={l.color} strokeWidth="2" strokeDasharray={l.dash} /></svg> : <span aria-hidden="true" style={{ width: 10, height: 10, flex: 'none', background: l.color, border: '1px solid var(--line-2)' }} />}
+                {l.end ? <span data-testid="gantt-panel-legend-end" style={{ fontFamily: mono, fontSize: 10 }}>{l.end}</span> : null}
+              </span>)}
+            </div> : null}
+            {(pn.axis || []).map((t, i) => <span key={i} data-testid={'gantt-panel-axis-label-' + pn.key} style={{ position: 'absolute', insetInlineEnd: 4, top: Math.max(0, Math.min(pn.h - 14, t.y - 7)), fontFamily: mono, fontSize: 10, color: 'var(--text)', whiteSpace: 'nowrap' }}>{t.label}</span>)}
+          </div>
+        </div>
+        <svg width={v.gtChartW} height={pn.h} role="img" aria-label={pn.title} style={{ flex: 'none', display: 'block' }}>
+          {(v.gtVLines || []).map(vl => <line key={vl.key} x1={vl.x + 0.5} x2={vl.x + 0.5} y1="0" y2={pn.h} stroke={vl.color} strokeWidth="1" opacity="0.7" />)}
+          {(pn.overBands || []).map(ob => <rect key={ob.key} data-testid="gantt-panel-over" x={ob.x} y="0" width={ob.w} height={pn.h} fill="rgba(217,72,43,.10)" />)}
+          {(pn.axis || []).map((t, i) => <g key={'ax' + i} data-testid={'gantt-panel-axis-' + pn.key}><line x1="0" x2={v.gtChartW} y1={t.y} y2={t.y} stroke="var(--text)" strokeWidth="0.5" opacity="0.14" /></g>)}
+          {pn.capY != null ? <line x1="0" x2={v.gtChartW} y1={pn.capY} y2={pn.capY} stroke="var(--text)" strokeDasharray="3 3" opacity="0.4" /> : null}
+          {pn.paths.map(q => (q.d ? <path key={q.key} d={q.d} fill="none" stroke={q.color} strokeWidth="1.6" strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={q.color} />))}
+          {v.gtDd ? <line data-testid={'gantt-panel-dd-' + pn.key} x1={v.gtDd.x} x2={v.gtDd.x} y1="0" y2={pn.h} stroke="var(--bad)" strokeWidth="1" strokeDasharray="4 3" /> : null}
+        </svg>
+      </div>
+    );
+  });
+}
