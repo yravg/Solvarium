@@ -68,6 +68,12 @@ const feat = (id, extra = {}) => defineFeature({ id, name: 'Feature ' + id, cate
   const tSelf = D.dropTarget({ x: 520, y: 112 }, { host: HOST, self: 'g1', titles: [{ gid: 'g1', rect: { x: 400, y: 100, w: 300, h: 28 } }] });
   ok(tSelf.kind === 'float', 'its own title is not a tab target');
   ok(D.dropTarget({ x: 600, y: 300 }, { host: HOST }).kind === 'float', 'free area = float');
+  // mouse drag floats freely (Spider style): edges: false turns off the edge bands, the dock hints and titles still work
+  ok(D.dropTarget({ x: 700, y: 3 }, { host: HOST, edges: false }).kind === 'float' && D.dropTarget({ x: 3, y: 3 }, { host: HOST, edges: false }).kind === 'float', 'edges: false = top edge and corner float');
+  ok(D.dropTarget({ x: hL.x, y: hL.y }, { host: HOST, edges: false }).kind === 'dock', 'edges: false keeps the dock hints');
+  ok(L.sanitize({ wins: { F02: { id: 'F02' } }, groups: [{ gid: 'g1', mode: 'float', keys: ['F02'], max: true }] }).groups[0].max === false, 'a saved maximised float reopens as a normal float');
+  // bounds: a float may sit over the header (negative y) but not past the viewport
+  eq(JSON.stringify(D.clampRect({ x: -50, y: -500, w: 300, h: 200 }, { ...HOST, bounds: { x0: -40, y0: -180, x1: 1400, y1: 800 } })), JSON.stringify({ x: -40, y: -180, w: 300, h: 200 }), 'bounds clamp to the viewport, above the workspace');
 
   // resize grips: each edge moves only its own sides; the minimum holds on the dragged side
   const R0 = { x: 100, y: 100, w: 400, h: 300 };

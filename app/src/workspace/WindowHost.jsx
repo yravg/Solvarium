@@ -1,7 +1,7 @@
 // The workspace window host (U02): wraps the main view area of the App and renders state.ws around it. Docked zones (left, right,
 // bottom) reflow the main view; centre tabs sit over it behind a tab strip; floats live in a layer over the whole workspace.
-// Dragging a title shows dock hints, the snap / tab target preview and magnetic guides; Esc cancels. Pure geometry: logic/dock.js.
-import React, { useEffect, useRef, useState } from 'react';
+// Dragging a title shows dock hints and the dock / tab target preview, otherwise the window floats freely (no snapping); Esc cancels. Pure geometry: logic/dock.js.
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import './ws.css';
 import { FEATURES } from './features.js';
 import * as D from './logic/dock.js';
@@ -102,7 +102,7 @@ function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitle
 }
 
 export default function WindowHost({ app, v, children }) {
-  const layerRef = useRef(null);
+  const layerRef = useRef(null), hostRef = useRef(null);
   const [drag, setDrag] = useState(null);
   const [split, setSplit] = useState(null);
   const dragRef = useRef(null); // the live drag (source of truth); `drag` state only re-renders the preview
@@ -111,7 +111,13 @@ export default function WindowHost({ app, v, children }) {
   if (!app._wsFeatureList) app.wsSetFeatureList(FEATURES);
   // dev server only: UI tests register temporary descriptors (scripts/test-ws-w1-ui.mjs); never in a build
   if (import.meta.env && import.meta.env.DEV && typeof window !== 'undefined') { window.__wsApp = app; window.__wsReact = React; }
-  app._wsHostSize = () => { const el = layerRef.current; return el && el.clientWidth ? { w: el.clientWidth, h: el.clientHeight } : null; };
+  // floats may go anywhere in the browser viewport, over the header rows too (Spider style); the layer itself keeps the workspace box
+  app._wsHostSize = () => {
+    const el = hostRef.current;
+    if (!el || !el.clientWidth) return null;
+    const r = el.getBoundingClientRect(), de = document.documentElement;
+    return { w: el.clientWidth, h: el.clientHeight, bounds: { x0: -r.left, y0: -r.top, x1: de.clientWidth - r.left, y1: de.clientHeight - r.top } };
+  };
   const ws = app.state.ws || D.emptyWs();
   const pkey = app.wsProjectKey();
 
@@ -131,18 +137,23 @@ export default function WindowHost({ app, v, children }) {
   });
 
   // The workspace shrank (window resize): floats come back inside.
-  const [hostH, setHostH] = useState(0); // UX-01: the bottom dock never takes the main view's last MAIN_MIN pixels
-  useEffect(() => {
-    const el = layerRef.current;
-    if (el) setHostH(el.clientHeight);
-    if (!el || typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(() => {
-      setHostH(el.clientHeight);
-      const h = { w: el.clientWidth, h: el.clientHeight }, s = app.state.ws;
-      if (s && s.groups.some(g => g.mode === 'float' && (g.x + g.w > h.w || g.y + g.h > h.h))) app.wsFitHost();
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
+  // The layer is position: fixed (so floats escape the workspace clip and sit over the header) and placed on the workspace box.
+  const [box, setBox] = useState(null);
+  const hostH = box ? box.height : 0; // UX-01: the bottom dock never takes the main view's last MAIN_MIN pixels
+  useLayoutEffect(() => {
+    const el = hostRef.current;
+    if (!el) return undefined;
+    const sync = () => {
+      const r = el.getBoundingClientRect();
+      setBox(b => (b && b.left === r.left && b.top === r.top && b.width === r.width && b.height === r.height ? b : { left: r.left, top: r.top, width: r.width, height: r.height }));
+      const s = app.state.ws, h = app.wsHostSize(), B = h.bounds;
+      if (s && B && s.groups.some(g => g.mode === 'float' && (g.x < B.x0 || g.y < B.y0 || g.x + g.w > B.x1 || g.y + g.h > B.y1))) app.wsFitHost();
+    };
+    sync();
+    window.addEventListener('resize', sync);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync);
+    if (ro) ro.observe(el);
+    return () => { window.removeEventListener('resize', sync); if (ro) ro.disconnect(); };
   }, []);
 
   // Open requests from outside the App instance (Projects home, rails): workspace/open.js
@@ -243,7 +254,7 @@ export default function WindowHost({ app, v, children }) {
     const floating = g.mode === 'float' && !g.max && (!key || g.keys.length === 1);
     const size = floating ? { w: g.w, h: g.h } : { w: Math.min(fr.width, 560), h: Math.min(fr.height, 420) };
     const orig = floating ? { x: g.x, y: g.y, ...size } : { x: e.clientX - box.left - Math.min(e.clientX - fr.left, size.w - 60), y: e.clientY - box.top - 16, ...size };
-    const d0 = { kind: 'move', gid: g.gid, key: key && g.keys.length > 1 ? key : null, sx: e.clientX, sy: e.clientY, orig, rect: orig, floating, started: false, target: null, guides: [], ownTitle: fr };
+    const d0 = { kind: 'move', gid: g.gid, key: key && g.keys.length > 1 ? key : null, sx: e.clientX, sy: e.clientY, orig, rect: orig, floating, started: false, target: null, ownTitle: fr };
     dragRef.current = d0;
     track((ev) => {
       const d = dragRef.current;
@@ -251,16 +262,10 @@ export default function WindowHost({ app, v, children }) {
       const dx = ev.clientX - d.sx, dy = ev.clientY - d.sy;
       if (!d.started && Math.hypot(dx, dy) < (d.key ? 14 : 5)) return;
       const b = layerBox(), H = { w: b.width, h: b.height }, p = { x: ev.clientX - b.left, y: ev.clientY - b.top };
-      let rect = { ...d.orig, x: d.orig.x + dx, y: d.orig.y + dy };
-      const cw = app.state.ws || D.emptyWs();
-      const target = D.dropTarget(p, { host: H, titles: titleRects(b, d.key ? null : d.gid), self: d.key ? null : d.gid, dock: cw.dock });
-      let guides = [];
-      if (target.kind === 'float') {
-        const others = cw.groups.filter(x => x.mode === 'float' && !x.max && !x.min && x.gid !== d.gid).map(x => ({ x: x.x, y: x.y, w: x.w, h: x.h }));
-        const s = D.snapRect(D.clampRect(rect, H), H, others);
-        rect = s.rect; guides = s.guides;
-      }
-      const next = { ...d, started: true, rect, target, guides };
+      // free float (Spider style): no magnetism, no edge snaps; only the dock hints and another window's title bar are drop targets
+      const rect = D.clampRect({ ...d.orig, x: d.orig.x + dx, y: d.orig.y + dy }, app.wsHostSize());
+      const target = D.dropTarget(p, { host: H, titles: titleRects(b, d.key ? null : d.gid), self: d.key ? null : d.gid, dock: (app.state.ws || D.emptyWs()).dock, edges: false });
+      const next = { ...d, started: true, rect, target };
       dragRef.current = next; setDrag(next);
     }, () => {
       const d = dragRef.current;
@@ -280,8 +285,7 @@ export default function WindowHost({ app, v, children }) {
     track((ev) => {
       const d = dragRef.current;
       if (!d) return;
-      const b = layerBox();
-      const rect = D.clampRect(D.resizeRect(d.orig, d.edge, ev.clientX - d.sx, ev.clientY - d.sy), { w: b.width, h: b.height });
+      const rect = D.clampRect(D.resizeRect(d.orig, d.edge, ev.clientX - d.sx, ev.clientY - d.sy), app.wsHostSize());
       const next = { ...d, started: true, rect };
       dragRef.current = next; setDrag(next);
     }, () => {
@@ -327,7 +331,7 @@ export default function WindowHost({ app, v, children }) {
   const t = moving ? drag.target : null;
   const ghost = moving && !(drag.floating && !drag.key);
   return (
-    <div className="ws-host" data-testid="ws-host">
+    <div className="ws-host" data-testid="ws-host" ref={hostRef}>
       <UnsavedPrompt app={app} />
       <LeftRailHost app={app} />
       <div className="ws-edge-slot" data-edge="left" />
@@ -353,13 +357,12 @@ export default function WindowHost({ app, v, children }) {
       {Rg ? <div className="ws-dock right" style={{ width: sizeOf('right') }} data-testid="ws-dock-right"><div className="ws-split" onPointerDown={e => onSplitDown(e, 'right')} />{frame(Rg)}</div> : null}
       <div className="ws-edge-slot" data-edge="right" />
       <InspectorPanel app={app} v={v} />
-      <div className="ws-layer" ref={layerRef} data-testid="ws-layer">
+      <div className="ws-layer" ref={layerRef} data-testid="ws-layer" style={box || undefined}>
         {floats.map(g => frame(g, { style: floatStyle(g, zRank.get(g.gid)), dragging: drag && drag.started && drag.gid === g.gid, grips: grips(g) }))}
         {moving ? D.dockHints({ w: layerRef.current.clientWidth, h: layerRef.current.clientHeight }).map(h => (
           <div key={h.zone} className={'ws-hint' + (t && t.kind === 'dock' && t.zone === h.zone ? ' on' : '')} style={{ left: h.x, top: h.y }} data-testid={'ws-hint-' + h.zone}><Icon n={HINT_ICON[h.zone]} s={16} /></div>
         )) : null}
         {t && t.preview ? <div className="ws-preview" data-testid="ws-snap-preview" data-kind={t.kind} style={{ left: t.preview.x, top: t.preview.y, width: t.preview.w, height: t.preview.h }}><span className="ws-preview-lbl">{targetLabel(t)}</span></div> : null}
-        {moving ? drag.guides.map((gd, i) => <div key={i} className={'ws-guide ' + gd.axis} data-testid="ws-snap-guide" style={gd.axis === 'x' ? { left: gd.at } : { top: gd.at }} />) : null}
         {ghost ? (
           <div className="ws-ghost" style={{ left: drag.rect.x, top: drag.rect.y, width: drag.rect.w, height: Math.min(drag.rect.h, 160) }} data-testid="ws-ghost">
             <div className="ws-title"><span className="grip" /><span className="nm">{app.wsFeatureName(ws.wins[drag.key || (D.groupById(ws, drag.gid) || {}).active]?.id)}</span></div>
