@@ -57,7 +57,9 @@ try {
   await pg.click(T('f66-ev-add'));
   await pg.waitForSelector(T('f66-ev-R1'));
   await pg.click(T('f66-run'));
-  await pg.waitForSelector(T('f66-dist'), { timeout: 90000 });
+  await pg.waitForSelector(T('f66-results'), { timeout: 90000 });
+  await pg.click(T('tab-distribution'));   // the distribution has its own tab (mock I-02)
+  await pg.waitForSelector(T('f66-dist'), { timeout: 20000 });
   ok(await pg.locator(T('f66-dist-chart') + ' svg').count() === 1 && await pg.locator(T('f66-dist-chart') + ' rect').count() > 3, 'the histogram is drawn');
   ok(await pg.locator(T('f66-dist-chart') + ' polyline').count() === 1 && /P50/.test(await text('f66-dist-chart')), 'the cumulative line and the labelled percentile markers are drawn');
   for (const p of [10, 50, 80, 90]) ok(await pg.isVisible(T('f66-dist-p' + p)), 'row P' + p + ' is shown');

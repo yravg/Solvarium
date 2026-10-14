@@ -25,6 +25,11 @@ const S = {
   'ws.imx.tr_viewer': ['A viewer cannot transfer; the statistics table stays readable.', 'Penampil tidak dapat memindahkan; tabel statistik tetap dapat dibaca.'],
   'ws.imx.tr_label': ['Results statistics: {label}', 'Statistik hasil: {label}'], 'ws.imx.tr_log': ['Row {label} from {source}', 'Baris {label} dari {source}'], 'ws.imx.tr_done': ['Row {label} added to the results statistics', 'Baris {label} ditambahkan ke statistik hasil'],
   // I-02 data distribution on the graph (MC-003)
+  'ws.imx.dd_tab': ['Distribution', 'Distribusi'], 'ws.imx.dd_rerun': ['Re-run ({n})', 'Jalankan ulang ({n})'], 'ws.imx.tip_dd_rerun': ['Run the simulation again so the samples are kept', 'Jalankan simulasi lagi agar sampel disimpan'],
+  'ws.imx.dd_cost_off': ['Cost distribution needs a cost per iteration: this run keeps finish only.', 'Distribusi biaya perlu biaya per iterasi: proses ini hanya menyimpan tanggal selesai.'],
+  'ws.imx.dd_cap_finish': ['Finish date {y} · bars = share of {n} runs, line = cumulative', 'Tanggal selesai {y} · batang = porsi dari {n} proses, garis = kumulatif'],
+  'ws.imx.dd_cap_cost': ['Total cost · bars = share of {n} runs, line = cumulative', 'Total biaya · batang = porsi dari {n} proses, garis = kumulatif'],
+  'ws.imx.dd_finish_col': ['Finish', 'Selesai'], 'ws.imx.dd_d': ['d', 'h'],
   'ws.imx.dd_title': ['Data distribution', 'Distribusi data'], 'ws.imx.dd_none': ['This run kept no samples for this quantity. Run the simulation again in F66.', 'Proses ini tidak menyimpan sampel untuk besaran ini. Jalankan simulasi lagi di F66.'],
   'ws.imx.dd_chart': ['Distribution of {q} over {n} runs: bars are the share of runs, the line is the cumulative share', 'Distribusi {q} dari {n} proses: batang adalah porsi proses, garis adalah porsi kumulatif'],
   'ws.imx.dd_runs': ['{n} runs', '{n} proses'], 'ws.imx.dd_q': ['Quantity', 'Besaran'], 'ws.imx.dq_finish': ['Project finish (wd)', 'Selesai proyek (hk)'], 'ws.imx.dq_cost': ['Total cost', 'Total biaya'],
