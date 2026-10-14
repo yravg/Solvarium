@@ -854,7 +854,7 @@ const S = {
   'ws.props.incr_viewer': ['Read-only for viewers.', 'Hanya baca untuk penonton.'],
   'ws.props.cancel': ['Cancel', 'Batal'],
   'ws.props.cancel_tip': ['Discard the changes on this window and show the stored values again', 'Buang perubahan di jendela ini dan tampilkan nilai tersimpan lagi'],
-  'ws.props.apply': ['Apply', 'Terapkan'],
+  'ws.props.apply': ['Save', 'Simpan'],
   'ws.props.tag_new': ['NEW', 'BARU'],
   'ws.props.incr_sub': ['Same setting as the status-bar popover.', 'Pengaturan yang sama dengan popover bilah status.'],
   'ws.props.p_additional': ['Additional', 'Tambahan'],
