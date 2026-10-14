@@ -25,18 +25,19 @@ export const PAGE_HTML = String.raw`<!doctype html>
     <div id="p-act" role="tabpanel" aria-labelledby="t-act">
       <p id="banner" class="msg good" role="status" hidden></p>
       <div class="split">
-        <p id="empty" class="msg" hidden>Nothing is assigned to you in this round. Ask the planner to include you.</p>
-        <div class="scroll"><table id="tbl"><caption id="cap"></caption><thead><tr><th scope="col">ID</th><th scope="col">Activity</th><th scope="col">Plan finish</th><th scope="col" class="n">% done</th><th scope="col">Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+        <p id="empty" class="msg info" hidden><b class="tag">&ndash; empty</b> <span id="empty-t"></span></p>
+        <div id="tblwrap" class="scroll"><table id="tbl"><caption id="cap"></caption><thead><tr><th scope="col">ID</th><th scope="col">Activity</th><th scope="col">Plan finish</th><th scope="col" class="n">% done</th><th scope="col">Status</th></tr></thead><tbody id="rows"></tbody></table></div>
         <form id="f-entry" class="card" hidden>
           <h2 id="e-title"></h2>
           <label for="e-pct">Percent complete</label><input id="e-pct" type="number" min="0" max="100" step="1" inputmode="numeric" aria-describedby="e-pct-err"><p id="e-pct-err" class="msg bad" hidden>Enter 0 to 100.</p>
           <div class="two"><div><label for="e-start">Actual start</label><input id="e-start" type="date"></div><div><label for="e-fin">Actual finish</label><input id="e-fin" type="date"></div></div>
+          <label for="e-rem">Remaining duration (days) <span class="tag assumed">ASSUMED</span></label><input id="e-rem" type="number" min="0" max="9999" step="1" inputmode="numeric">
           <label for="e-note">Note to the planner</label><textarea id="e-note" rows="2" maxlength="500"></textarea>
           <p id="e-err" class="msg bad" role="alert" hidden></p>
           <div class="row"><button id="draft" type="button" class="btn">Save draft</button><button id="submit" type="button" class="btn primary">Submit</button></div>
+          <p id="view-only" class="note" hidden>Your access is "view" (as Round managers with access view in F67). You can read the plan, not enter progress.</p>
         </form>
       </div>
-      <p id="view-only" class="note" hidden>Your access is view only: you can read the plan but not send progress.</p>
     </div>
     <div id="p-gantt" role="tabpanel" aria-labelledby="t-gantt" hidden>
       <div id="kpis" class="kpis"></div>
@@ -49,8 +50,8 @@ export const PAGE_HTML = String.raw`<!doctype html>
 </body></html>`;
 
 export const PAGE_CSS = String.raw`
-:root { --bg:#faf7f0; --card:#fff; --text:#1d2b27; --muted:#6b6650; --line:#d8cdb8; --accent:#1f3d36; --bar:#2f7a64; --bar2:#bcd9cf; --crit:#c8452b; --good:#2f6b3f; --bad:#a63a22; --warnbg:#fcf7ea; --warnline:#e6cf9f; --tagbg:#f3e3b8; --tagtx:#5a4a1a; }
-@media (prefers-color-scheme: dark) { :root { --bg:#14201d; --card:#1c2b27; --text:#e8efe9; --muted:#9db3aa; --line:#33463f; --accent:#7fd0b4; --bar:#5fb899; --bar2:#2d4a41; --crit:#ef7a60; --good:#7fd09a; --bad:#f19a85; --warnbg:#3a3320; --warnline:#6b5a2a; --tagbg:#5a4a1a; --tagtx:#f3e3b8; } }
+:root { --bg:#faf7f0; --card:#fff; --text:#1d2b27; --muted:#6b6650; --line:#d8cdb8; --accent:#1f3d36; --bar:#2f7a64; --bar2:#bcd9cf; --crit:#c8452b; --good:#2f6b3f; --bad:#a63a22; --warnbg:#fcf7ea; --warnline:#e6cf9f; --tagbg:#f3e3b8; --tagtx:#5a4a1a; --infobg:#e4edf6; --infoline:#8fb0d2; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14201d; --card:#1c2b27; --text:#e8efe9; --muted:#9db3aa; --line:#33463f; --accent:#7fd0b4; --bar:#5fb899; --bar2:#2d4a41; --crit:#ef7a60; --good:#7fd09a; --bad:#f19a85; --warnbg:#3a3320; --warnline:#6b5a2a; --tagbg:#5a4a1a; --tagtx:#f3e3b8; --infobg:#1f3140; --infoline:#46688a; } }
 * { box-sizing: border-box; }
 [hidden] { display:none !important; }
 body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, "Segoe UI", sans-serif; }
@@ -67,7 +68,7 @@ input[type=text], input[type=password], input[type=number], input[type=date], te
 input[type=number] { max-width:120px; } textarea { min-height:70px; resize:vertical; }
 .check { display:flex; align-items:center; gap:8px; font-weight:400; } .check input { width:20px; height:20px; }
 .btn { min-height:44px; padding:8px 16px; border:1px solid var(--line); border-radius:6px; background:var(--card); cursor:pointer; font-weight:600; }
-.btn.primary { background:var(--accent); color:var(--bg); border-color:var(--accent); } .btn:disabled { opacity:.5; cursor:not-allowed; }
+.btn.primary { background:var(--accent); color:var(--bg); border-color:var(--accent); } .btn:disabled { opacity:.5; cursor:not-allowed; } .btn.ro:disabled { opacity:1; background:transparent; border-style:dashed; color:var(--muted); }
 :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:6px 0 10px; } .grow { flex:1; }
 .chip { font-size:12px; padding:2px 8px; border:1px solid var(--line); border-radius:99px; background:var(--card); }
@@ -84,6 +85,7 @@ td .pick { background:none; border:none; padding:10px 0; min-height:44px; cursor
 .msg { margin:0; padding:8px 12px; border-radius:6px; border:1px solid var(--line); } .msg.bad { color:var(--bad); border-color:var(--bad); } .msg.good { color:var(--good); border-color:var(--good); }
 .msg.bad::before { content:"\2715  "; } .msg.good::before { content:"\2713  "; }
 input[aria-invalid=true] { border-color:var(--bad); }
+.msg.info { color:var(--text); border-color:var(--infoline); background:var(--infobg); } .tag.assumed { background:none; border:1px dashed var(--warnline); font-family:ui-monospace, monospace; font-size:10px; }
 .msg.warn { color:var(--text); border-color:var(--warnline); background:var(--warnbg); } .msg.warn::before { content:""; } .tag { font-size:11px; padding:1px 6px; border-radius:99px; background:var(--tagbg); color:var(--tagtx); }
 #e-pct-err { border:none; padding:0; background:none; font-size:12px; }
 .skel { height:10px; border-radius:5px; background:var(--bar2); margin-top:8px; width:100%; } .skel.s2 { width:60%; } .skel.s3 { width:80%; }
@@ -100,6 +102,7 @@ export const PAGE_JS = String.raw`(function () {
   var base = location.pathname.replace(/\/+$/, ''), $ = function (id) { return document.getElementById(id); };
   var data = null, sel = '', edits = {}, tab = 'act', KEEP = 'sm_unsent:' + base;
   function stash(v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(KEEP) || 'null'); if (v) localStorage.setItem(KEEP, JSON.stringify(v)); else localStorage.removeItem(KEEP); } catch (e) { return null; } }
+  function remBad(v) { return v !== '' && v != null && !(/^\d{1,4}$/.test(String(v))); }
   function pctBad(v) { return v !== '' && v != null && !(/^\d{1,3}$/.test(String(v)) && +v <= 100); }
   function pctErr(on) { show('e-pct-err', on); $('e-pct').setAttribute('aria-invalid', String(on)); }
   function api(call, body) {
@@ -110,9 +113,10 @@ export const PAGE_JS = String.raw`(function () {
   function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
   function show(id, on) { $(id).hidden = !on; }
   function say(id, text) { var e = $(id); e.textContent = text || ''; e.hidden = !text; if (id === 'e-err') $('e-pct').setAttribute('aria-invalid', String(/percent/i.test(text || ''))); }
+  function roundName() { var d = data && data.round.dataDate; return d ? 'round ' + new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : 'this round'; }
   function dm(iso) { return iso && iso.length === 10 ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : ''; }
   function pctOf(r) { var e = edits[r.id]; return e && e.pct !== '' && e.pct != null ? +e.pct : r.now; }
-  function changed() { return Object.keys(edits).filter(function (k) { var e = edits[k]; return (e.pct !== '' && e.pct != null) || e.actStart || e.actFinish || e.note; }); }
+  function changed() { return Object.keys(edits).filter(function (k) { var e = edits[k]; return (e.pct !== '' && e.pct != null) || (e.rem !== '' && e.rem != null) || e.actStart || e.actFinish || e.note; }); }
 
   function ended() {   // the cookie is gone (8 h, planner republish, restart): keep the unsent entries here and go back to the sign-in form
     keep(); var list = payload(); if (list.length) stash({ round: data.round.id, managerId: data.user.managerId, entries: list });
@@ -124,10 +128,9 @@ export const PAGE_JS = String.raw`(function () {
       document.title = d.title; $('title').textContent = d.title;
       $('who').textContent = d.user.name + ' · ' + (d.user.access === 'enter' ? 'can enter progress' : 'view only');
       var from = d.draft ? d.draft.entries : []; edits = {};
-      from.forEach(function (e) { edits[e.id] = { pct: e.pct == null ? '' : e.pct, actStart: e.actStart || '', actFinish: e.actFinish || '', note: e.note || '' }; });
+      from.forEach(function (e) { edits[e.id] = { pct: e.pct == null ? '' : e.pct, actStart: e.actStart || '', actFinish: e.actFinish || '', rem: e.remDays == null ? '' : e.remDays, note: e.note || '' }; });
       var st = stash(), n = 0;
-      if (st && st.round === d.round.id && st.managerId === d.user.managerId && d.user.access === 'enter') st.entries.forEach(function (e) { if (d.rows.some(function (r) { return r.id === e.id; })) { edits[e.id] = { pct: e.pct == null ? '' : e.pct, actStart: e.actStart || '', actFinish: e.actFinish || '', note: e.note || '' }; n++; } });
-      show('view-only', d.user.access !== 'enter');
+      if (st && st.round === d.round.id && st.managerId === d.user.managerId && d.user.access === 'enter') st.entries.forEach(function (e) { if (d.rows.some(function (r) { return r.id === e.id; })) { edits[e.id] = { pct: e.pct == null ? '' : e.pct, actStart: e.actStart || '', actFinish: e.actFinish || '', rem: e.remDays == null ? '' : e.remDays, note: e.note || '' }; n++; } });
       if (d.submitted) say('banner', 'Submitted ' + d.submitted.entries.length + ' changes at ' + new Date(d.submitted.at).toLocaleString() + '. The planner reviews every line before the schedule changes.'); else say('banner', '');
       draw(); drawGantt();
       if (n) say('banner', n + ' unsent change' + (n === 1 ? '' : 's') + ' from your last session restored. Save a draft or submit to keep them on the server.');
@@ -135,7 +138,8 @@ export const PAGE_JS = String.raw`(function () {
   }
   function draw() {
     var rows = $('rows'); rows.textContent = '';
-    $('cap').textContent = 'My activities this round (' + data.rows.length + ')'; show('empty', !data.rows.length);
+    $('cap').textContent = 'My activities this round (' + data.rows.length + ')'; show('empty', !data.rows.length); show('tblwrap', !!data.rows.length); $('empty-t').textContent = 'Nothing is assigned to you in ' + roundName() + '. Ask the planner to include you.';
+    if (!sel && data.user.access !== 'enter' && data.rows.length) sel = data.rows[0].id;   // view only: show the entry form disabled, with the reason under it
     data.rows.forEach(function (r) {
       var tr = el('tr'); if (r.id === sel) tr.className = 'sel';
       var b = el('button', r.id, 'pick'); b.type = 'button'; b.setAttribute('aria-pressed', r.id === sel ? 'true' : 'false'); b.addEventListener('click', function () { sel = r.id; draw(); });
@@ -145,22 +149,24 @@ export const PAGE_JS = String.raw`(function () {
     });
     var r = data.rows.filter(function (x) { return x.id === sel; })[0], form = $('f-entry');
     form.hidden = !r; if (!r) { counts(); return; }
-    var e = edits[r.id] || { pct: '', actStart: '', actFinish: '', note: '' }, ro = data.user.access !== 'enter';
-    $('e-title').textContent = r.id + ' ' + r.name; $('e-pct').value = e.pct === '' ? '' : e.pct; $('e-start').value = e.actStart; $('e-fin').value = e.actFinish; $('e-note').value = e.note;
-    ['e-pct', 'e-start', 'e-fin', 'e-note', 'draft'].forEach(function (id) { $(id).disabled = ro; });
+    var e = edits[r.id] || { pct: '', actStart: '', actFinish: '', rem: '', note: '' }, ro = data.user.access !== 'enter';
+    $('e-title').textContent = r.id + ' ' + r.name; $('e-pct').value = e.pct === '' ? '' : e.pct; $('e-start').value = e.actStart; $('e-fin').value = e.actFinish; $('e-rem').value = e.rem === '' || e.rem == null ? '' : e.rem; $('e-note').value = e.note;
+    ['e-pct', 'e-start', 'e-fin', 'e-rem', 'e-note', 'draft'].forEach(function (id) { $(id).disabled = ro; }); $('submit').classList.toggle('ro', ro); show('view-only', ro);
     say('e-err', ''); pctErr(pctBad(e.pct)); counts();
   }
   function counts() { var n = changed().length; $('submit').textContent = 'Submit ' + n + ' change' + (n === 1 ? '' : 's'); $('submit').disabled = data.user.access !== 'enter' || !n; }
   function keep() {
     if (!sel) return;
-    var e = { pct: $('e-pct').value, actStart: $('e-start').value, actFinish: $('e-fin').value, note: $('e-note').value };
-    if (e.pct !== '' || e.actStart || e.actFinish || e.note) edits[sel] = e; else delete edits[sel];
+    var e = { pct: $('e-pct').value, actStart: $('e-start').value, actFinish: $('e-fin').value, rem: $('e-rem').value, note: $('e-note').value };
+    if (e.pct !== '' || e.rem !== '' || e.actStart || e.actFinish || e.note) edits[sel] = e; else delete edits[sel];
   }
-  function payload() { return changed().map(function (k) { var e = edits[k], o = { id: k }; if (e.pct !== '') o.pct = +e.pct; if (e.actStart) o.actStart = e.actStart; if (e.actFinish) o.actFinish = e.actFinish; if (e.note) o.note = e.note; return o; }); }
+  function payload() { return changed().map(function (k) { var e = edits[k], o = { id: k }; if (e.pct !== '') o.pct = +e.pct; if (e.actStart) o.actStart = e.actStart; if (e.actFinish) o.actFinish = e.actFinish; if (e.rem !== '' && e.rem != null) o.remDays = +e.rem; if (e.note) o.note = e.note; return o; }); }
   function send(final) {
     keep(); say('e-err', '');
     var bad = Object.keys(edits).filter(function (k) { return pctBad(edits[k].pct); });
     if (bad.length) { sel = bad[0]; draw(); pctErr(true); $('e-pct').focus(); return Promise.resolve(); }
+    var badRem = Object.keys(edits).filter(function (k) { return remBad(edits[k].rem); });
+    if (badRem.length) { sel = badRem[0]; draw(); say('e-err', 'Remaining duration must be a whole number of days from 0 to 9999.'); $('e-rem').focus(); return Promise.resolve(); }
     return api('entries', { round: data.round.id, entries: payload(), submit: final }).then(function (j) {
       stash(null); if (final) { edits = {}; sel = ''; }
       return load().then(function () { say('banner', final ? 'Submitted ' + j.count + ' changes. The planner reviews every line before the schedule changes.' : 'Draft saved (' + j.count + ' changes).'); });
@@ -195,10 +201,10 @@ export const PAGE_JS = String.raw`(function () {
   $('show').addEventListener('change', function () { $('pw').type = $('show').checked ? 'text' : 'password'; });
   $('f-login').addEventListener('submit', function (ev) {
     ev.preventDefault(); say('login-err', ''); show('session-msg', false); $('go').disabled = true; show('loading', true);
-    api('login', { user: $('u').value, password: $('pw').value }).then(function () { $('pw').value = ''; return load(); }).catch(function (e) { say('login-err', e.message); }).then(function () { $('go').disabled = false; show('loading', false); });
+    api('login', { user: $('u').value, password: $('pw').value }).then(function () { $('pw').value = ''; return load(); }).catch(function (e) { say('login-err', e.message); if (/tries? left/.test(e.message)) { $('login-err').appendChild(document.createTextNode(' ')); $('login-err').appendChild(el('span', 'ASSUMED', 'tag assumed')); } }).then(function () { $('go').disabled = false; show('loading', false); });
   });
   $('out').addEventListener('click', function () { api('logout', {}).then(function () { data = null; edits = {}; sel = ''; show('v-main', false); show('v-login', true); $('u').focus(); }); });
-  ['e-pct', 'e-start', 'e-fin', 'e-note'].forEach(function (id) { $(id).addEventListener('input', function () { keep(); if (id === 'e-pct') pctErr(pctBad($('e-pct').value)); var r = data.rows.filter(function (x) { return x.id === sel; })[0]; counts(); if (r) { var tr = $('rows').querySelector('.sel'); if (tr) { tr.children[3].textContent = pctOf(r) + '%'; tr.children[4].textContent = edits[sel] ? 'edited' : r.status || ''; } } }); });
+  ['e-pct', 'e-start', 'e-fin', 'e-rem', 'e-note'].forEach(function (id) { $(id).addEventListener('input', function () { keep(); if (id === 'e-pct') pctErr(pctBad($('e-pct').value)); var r = data.rows.filter(function (x) { return x.id === sel; })[0]; counts(); if (r) { var tr = $('rows').querySelector('.sel'); if (tr) { tr.children[3].textContent = pctOf(r) + '%'; tr.children[4].textContent = edits[sel] ? 'edited' : r.status || ''; } } }); });
   $('draft').addEventListener('click', function () { send(false); }); $('submit').addEventListener('click', function () { send(true); });
   $('f-entry').addEventListener('submit', function (ev) { ev.preventDefault(); });
   fetch(base + '/api/data', { credentials: 'same-origin' }).then(function (r) { return r.ok ? load() : null; }).catch(function () {});
