@@ -85,8 +85,8 @@ const ROWS = [
   // ---- F07 Gantt view
   ['ws.f07.title', 'Gantt view', 'Tampilan Gantt'],
   ['ws.f07.open_gantt', 'Open the Gantt', 'Buka Gantt'],
-  ['ws.f07.intro', 'Every control here changes the Gantt tab and is saved with the layout.', 'Setiap kontrol di sini mengubah tab Gantt dan disimpan bersama tata letak.'],
-  ['ws.f07.openends', 'No predecessor {a} · no successor {b}', 'Tanpa pendahulu {a} · tanpa penerus {b}'],
+  ['ws.f07.intro', 'Every control writes one setting of the Gantt or the project palette.', 'Setiap kontrol menulis satu pengaturan Gantt atau palet proyek.'],
+  ['ws.f07.openends', 'Open ends: {a} no predecessor, {b} no successor', 'Ujung terbuka: {a} tanpa pendahulu, {b} tanpa penerus'],
   ['ws.f07.openends_title', 'The same open-end counts as the DCMA check (the project start and finish are badged, not counted)', 'Jumlah ujung terbuka yang sama dengan pemeriksaan DCMA (awal dan akhir proyek diberi lencana, tidak dihitung)'],
   ['ws.f07.panes', 'Lower panes', 'Panel bawah'],
   ['ws.f07.panes_hint', '0 to {max}, one time axis', '0 sampai {max}, satu sumbu waktu'],

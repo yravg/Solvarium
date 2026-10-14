@@ -3,14 +3,13 @@
 import React from 'react';
 import { normalizeSettings, ZOOMS, PANELS, PANE_H } from '../../analysis/gantt/settings.js';
 import { withPanes, paneEdit } from '../../analysis/gantt/diagrams.js';
-import { PALETTE_KEYS, PALETTE_DEFAULT, paletteOf, dcmaCounts, beamOf, spiderPresetOf, spiderSourceOf, legendSchemeOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, CHART_PAPER, spiderKnown, canApplySpider, applySpider } from '../logic/ganttPanes.js';
+import { PALETTE_KEYS, paletteOf, dcmaCounts, beamOf, spiderPresetOf, legendSchemeOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, CHART_PAPER, spiderKnown, canApplySpider, applySpider, lowContrastKeys, rgbToHex, lineColorsOf } from '../logic/ganttPanes.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/ugw.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, thStyle, tdStyle, useAppRev, isViewer } from './c03ui.jsx';
 
 addStrings(strings);
 const MAX_PANES = 4;
-const HEX_HINT = '#RRGGBB';
 const capStyle = { fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase', color: C.soft };
 
 // G-03: a sample of the bar encoding in the colours on screen, on chart paper (light in both themes; ASSUMED: the mock's drawing, not a Spider copy)
@@ -39,22 +38,54 @@ function Check({ label, on, onChange, disabled, testid, hint }) {
   );
 }
 
-// G-03: a Spider hex typed once; committed on blur or Enter, a bad value keeps the old one and says why, empty = not captured
-function SpiderHex({ k, value, disabled, onCommit, t }) {
+// G-03: a hex typed in the table (Solvarium or Spider column); committed on blur or Enter, a bad value keeps the old one and says why. allowEmpty: empty = not captured (Spider)
+function HexField({ id, value, disabled, allowEmpty, placeholder, label, onCommit, t }) {
   const [txt, setTxt] = React.useState(value), [bad, setBad] = React.useState(false);
   React.useEffect(() => { setTxt(value); setBad(false); }, [value]);
   const commit = () => {
     const v = txt.trim();
     if (v === (value || '')) { setBad(false); return; }
-    if (v === '' || /^#[0-9a-fA-F]{6}$/.test(v)) { setBad(false); onCommit(k, v.toUpperCase()); } else setBad(true);
+    if ((allowEmpty && v === '') || /^#[0-9a-fA-F]{6}$/.test(v)) { setBad(false); onCommit(v.toUpperCase()); } else setBad(true);
   };
   return (
     <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2 }}>
-      <input data-testid={'f07-spider-' + k} value={txt} placeholder={HEX_HINT} disabled={disabled} aria-label={t('ws.f07.col_spider_hex') + ' ' + t('ws.f07.pal_' + k)} aria-invalid={bad || undefined}
+      <input data-testid={id} value={txt} placeholder={placeholder} disabled={disabled} aria-label={label} aria-invalid={bad || undefined}
         onChange={e => setTxt(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') commit(); }}
-        style={{ ...inputStyle, width: 86, fontFamily: mono, fontSize: 11, padding: '3px 6px', borderColor: bad ? C.red : C.line2 }} />
-      {bad ? <span data-testid={'f07-spider-err-' + k} role="alert" style={{ fontSize: 10.5, color: '#B4451F', maxWidth: 190 }}>{t('ws.f07.spider_bad')}</span> : null}
+        style={{ ...inputStyle, width: 86, fontFamily: mono, fontSize: 11, padding: '3px 6px', borderColor: bad ? C.red : C.line2, outlineColor: bad ? C.red : undefined }} />
+      {bad ? <span data-testid={id + '-err'} role="alert" style={{ fontSize: 10.5, color: '#B4451F', maxWidth: 190, whiteSpace: 'normal' }}>{'⚠ ' + t('ws.f07.hex_bad')}</span> : null}
     </span>
+  );
+}
+
+// G-03: "Copy Spider values from a legend image": a picture the owner supplies (a Spider legend screenshot); click a colour in it to fill the chosen element's Spider hex
+function LegendImage({ disabled, onPick, t }) {
+  const [url, setUrl] = React.useState(null), [target, setTarget] = React.useState(PALETTE_KEYS[0]), [last, setLast] = React.useState(null);
+  const file = React.useRef(null), cv = React.useRef(null);
+  React.useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  const load = (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) setUrl(URL.createObjectURL(f)); };
+  const draw = (e) => { const im = e.target, c = cv.current, w = Math.min(520, im.naturalWidth); c.width = w; c.height = Math.round(im.naturalHeight * w / im.naturalWidth); c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0, c.width, c.height); };
+  const pick = (e) => {
+    const c = cv.current, r = c.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) * c.width / r.width), y = Math.floor((e.clientY - r.top) * c.height / r.height);
+    const d = c.getContext('2d').getImageData(Math.max(0, Math.min(c.width - 1, x)), Math.max(0, Math.min(c.height - 1, y)), 1, 1).data;
+    const hex = rgbToHex(d[0], d[1], d[2]); setLast(hex); onPick(target, hex);
+  };
+  return (
+    <>
+      <button type="button" className="btn ghost" data-testid="f07-spider-image" disabled={disabled} onClick={() => file.current && file.current.click()}>{t('ws.f07.spider_image')}</button>
+      <input ref={file} type="file" accept="image/*" data-testid="f07-spider-image-file" onChange={load} style={{ display: 'none' }} />
+      {url ? (
+        <div data-testid="f07-spider-image-pane" style={{ flexBasis: '100%', border: '1px solid ' + C.line2, borderRadius: 8, padding: 8, background: C.panel }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6, fontSize: 11.5, color: C.soft }}>
+            <label>{t('ws.f07.spider_image_for')} <select data-testid="f07-spider-image-target" value={target} onChange={e => setTarget(e.target.value)} style={{ ...inputStyle, padding: '2px 6px' }}>{PALETTE_KEYS.map(k => <option key={k} value={k}>{t('ws.f07.pal_' + k)}</option>)}</select></label>
+            <span>{t('ws.f07.spider_image_hint')}</span>
+            {last ? <span data-testid="f07-spider-image-last" style={{ fontFamily: mono }}><i style={{ display: 'inline-block', width: 12, height: 12, background: last, border: '1px solid ' + C.line2, verticalAlign: 'middle', marginRight: 4 }} />{last}</span> : null}
+            <button type="button" className="btn ghost" onClick={() => setUrl(null)}>{t('ws.f07.spider_image_close')}</button>
+          </div>
+          <img src={url} alt="" onLoad={draw} style={{ display: 'none' }} />
+          <canvas ref={cv} data-testid="f07-spider-image-canvas" onClick={pick} style={{ maxWidth: '100%', cursor: 'crosshair', display: 'block' }} />
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -88,7 +119,7 @@ export default function F07Window({ api }) {
   };
   const applySp = () => { const next = canEdit && applySpider(api.ext('F07'), spider); if (!next) return; api.setExt('F07', next, t('ws.f07.spider_apply')); setApplied(true); };
   const undoSp = () => { app.undo(); setApplied(false); };
-  const scheme = legendSchemeOf(project && project.ext), source = spiderSourceOf(project && project.ext);
+  const scheme = legendSchemeOf(project && project.ext), lines = lineColorsOf(project && project.ext), lowKeys = lowContrastKeys(pal), capKeys = PALETTE_KEYS.filter(k => spider[k]);
   const setScheme = (v) => {
     if (!canEdit) return;
     const ext = { ...(api.ext('F07') || {}) };
@@ -147,19 +178,23 @@ export default function F07Window({ api }) {
           </div>
           <div style={{ fontSize: 11, color: C.muted, marginBottom: 6 }} data-testid="f07-scheme-note">{t('ws.f07.scheme_note')}</div>
           <div style={{ fontSize: 11.5, color: C.soft, marginBottom: 8, padding: '8px 12px', border: '1px solid ' + C.line2, borderRadius: 8, background: C.panel }} data-testid="f07-pal-layers"><span aria-hidden="true">{'ⓘ '}</span>{t('ws.f07.pal_layers')}</div>
+          {!canEdit ? <div role="status" data-testid="f07-viewer-banner" style={{ fontSize: 11.5, color: '#7A5314', marginBottom: 8, padding: '8px 12px', border: '1px solid ' + C.amber, borderRadius: 8, background: '#FBF1DF' }}><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style={{ verticalAlign: '-1px', marginRight: 6 }}><rect x="2" y="5.5" width="8" height="5.5" rx="1" fill="currentColor" /><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg><b>{t('ws.f07.viewer_banner_title')}</b> {t('ws.f07.viewer_banner')}</div> : null}
           <div style={{ overflowX: 'auto' }}>
             <table data-testid="f07-legend" style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr>{['pick', 'element', 'hex', 'spider_hex', 'compare', 'paper'].map(h => <th key={h} style={{ ...thStyle, textAlign: h === 'paper' ? 'right' : 'left', textTransform: 'uppercase' }}>{t('ws.f07.col_' + h)}</th>)}</tr></thead>
               <tbody>
                 {PALETTE_KEYS.map(k => {
-                  const cmp = source[k] === 'assumed' ? 'assumed' : compareHex(pal[k], spider[k]), cr = paperContrast(pal[k]), low = cr < LOW_CONTRAST;
+                  const cmp = compareHex(pal[k], spider[k]), cr = paperContrast(pal[k]), low = cr < LOW_CONTRAST;
                   return (
                     <tr key={k}>
                       <td style={{ ...tdStyle, textAlign: 'left' }}><input type="color" data-testid={'f07-pal-' + k} aria-label={t('ws.f07.pal_' + k)} value={pal[k].toLowerCase()} disabled={!canEdit} onChange={e => setPal(k, e.target.value)} style={{ width: 26, height: 20, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4, background: 'none' }} /></td>
                       <td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit', fontSize: 12.5, fontWeight: 600 }}>{t('ws.f07.pal_' + k)}{k === 'hammock' && !hasLoe ? <span style={{ color: C.muted }}> ({t('ws.f07.none_in_project')})</span> : null}</td>
-                      <td style={{ ...tdStyle, textAlign: 'left' }}><span data-testid={'f07-hex-' + k} style={{ fontFamily: mono, fontSize: 11, color: pal[k] === PALETTE_DEFAULT[k] ? C.soft : '#7A5314' }}>{pal[k]}</span> <span data-testid={'f07-layer-' + k} style={{ fontSize: 10.5, color: C.muted }}>{t('ws.f07.layer_' + layers[k])}{layers[k] === 'project' ? ' ' + t('ws.f07.edited') : ''}</span></td>
-                      <td style={{ ...tdStyle, textAlign: 'left' }}><SpiderHex k={k} value={spider[k]} disabled={!canEdit} onCommit={setSpider} t={t} /></td>
-                      <td style={{ ...tdStyle, textAlign: 'left' }}><Badge tone={cmp === 'match' ? 'ok' : cmp === 'differs' ? 'warn' : 'muted'} testid={'f07-cmp-' + k} title={cmp === 'assumed' ? t('ws.f07.assumed_hint') : undefined}>{t('ws.f07.cmp_' + cmp)}</Badge></td>
+                      <td style={{ ...tdStyle, textAlign: 'left' }}>
+                        <HexField id={'f07-hexin-' + k} value={pal[k]} disabled={!canEdit} label={t('ws.f07.col_hex') + ' ' + t('ws.f07.pal_' + k)} onCommit={(v) => setPal(k, v)} t={t} />
+                        {' '}<span data-testid={'f07-layer-' + k} style={{ fontSize: 10.5, color: C.soft, background: C.card2, border: '1px solid ' + C.line2, borderRadius: 999, padding: '1px 7px' }}>{t('ws.f07.layer_' + layers[k])}{layers[k] === 'project' ? <> <b>{t('ws.f07.edited')}</b></> : null}</span>
+                      </td>
+                      <td style={{ ...tdStyle, textAlign: 'left' }}><HexField id={'f07-spider-' + k} value={spider[k]} allowEmpty placeholder={t('ws.f07.cmp_none').toLowerCase()} disabled={!canEdit} label={t('ws.f07.col_spider_hex') + ' ' + t('ws.f07.pal_' + k)} onCommit={(v) => setSpider(k, v)} t={t} /></td>
+                      <td style={{ ...tdStyle, textAlign: 'left' }}><Badge tone={cmp === 'match' ? 'ok' : cmp === 'differs' ? 'warn' : 'muted'} testid={'f07-cmp-' + k} title={cmp === 'none' ? t('ws.f07.none_hint') : undefined}>{cmp === 'match' ? '✓ ' : cmp === 'none' ? 'ⓘ ' : ''}{t('ws.f07.cmp_' + cmp)}</Badge></td>
                       <td style={{ ...tdStyle, textAlign: 'right' }}><span data-testid={'f07-contrast-' + k}>{cr.toFixed(1)}:1</span>{low ? <> <Badge tone="warn" testid={'f07-low-' + k} title={t('ws.f07.low_hint')}>{t('ws.f07.low')}</Badge></> : null}</td>
                     </tr>
                   );
@@ -167,22 +202,31 @@ export default function F07Window({ api }) {
               </tbody>
             </table>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+          {lowKeys.length ? <div data-testid="f07-low-note" style={{ fontSize: 11, color: '#7A5314', marginTop: 8 }}>{'⚠ ' + t('ws.f07.low_note', { list: lowKeys.map(k => t('ws.f07.pal_' + k)).join(', ') })}</div> : null}
+          <div style={{ fontSize: 11, color: C.soft, marginTop: 8 }} data-testid="f07-fixed-shapes">{t('ws.f07.fixed_shapes', { c: lines.dataDate })}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
             <button type="button" className="btn" data-testid="f07-spider-apply" disabled={!canEdit || !canApplySpider(spider)} onClick={applySp}>{t('ws.f07.spider_apply')}</button>
+            <LegendImage disabled={!canEdit} onPick={setSpider} t={t} />
+            <button type="button" className="btn ghost" data-testid="f07-spider-undo" disabled={!applied} onClick={undoSp}>{'↶ ' + t('ws.f07.undo')}</button>
             <button type="button" className="btn ghost" data-testid="f07-spider-reset" disabled={!canEdit || !((api.ext('F07') || {}).spiderPreset)} onClick={resetSpider}>{t('ws.f07.spider_reset')}</button>
-            {applied ? <button type="button" className="btn ghost" data-testid="f07-spider-undo" onClick={undoSp}>{t('ws.f07.undo')}</button> : null}
           </div>
-          <div role="status" data-testid="f07-spider-note" style={{ fontSize: 11, color: C.muted, marginTop: 6 }}>
-            {applied ? t('ws.f07.spider_applied') : canApplySpider(spider) ? t('ws.f07.spider_ready', { n: PALETTE_KEYS.filter(k => source[k] === 'assumed').length }) : t('ws.f07.spider_need', { n: spiderKnown(spider), m: PALETTE_KEYS.length })}
-          </div>
-          <div style={{ fontSize: 11, color: C.soft, marginTop: 8 }}>{t('ws.f07.fixed_shapes')}</div>
+          {applied ? (
+            <div role="status" data-testid="f07-spider-note" style={{ marginTop: 8, padding: '8px 12px', border: '1px solid #9FB8A6', borderRadius: 8, background: '#E6EFE7', color: C.green, fontSize: 11.5 }}>
+              <b>{'✓ ' + t('ws.f07.spider_applied', { n: PALETTE_KEYS.length })}</b>
+              <div style={{ color: C.soft, marginTop: 3 }}>{t('ws.f07.spider_applied_note')}</div>
+            </div>
+          ) : (
+            <div role="status" data-testid="f07-spider-note" style={{ fontSize: 11, color: C.muted, marginTop: 6 }}>
+              {canApplySpider(spider) ? t('ws.f07.spider_ready') : 'ⓘ ' + t('ws.f07.spider_need', { n: spiderKnown(spider), m: PALETTE_KEYS.length, names: capKeys.map(k => t('ws.f07.pal_' + k)).join(', ') || '-', r: PALETTE_KEYS.length - spiderKnown(spider) })}
+            </div>
+          )}
           <div style={{ ...capStyle, marginTop: 12 }}>{t('ws.f07.preview')} <span style={{ textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', color: C.muted }}>{t('ws.f07.preview_note')}</span></div>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 1.3fr) minmax(220px, 1fr)', gap: 14, marginTop: 6, alignItems: 'start' }}>
             <PalettePreview pal={pal} t={t} />
             <div>
           <div data-testid="f07-legend-items" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', padding: '6px 10px', alignContent: 'flex-start', background: CHART_PAPER, border: '1px solid ' + C.line, borderRadius: 6, fontSize: 11, color: '#3E4B41' }}>
             <span><i style={{ display: 'inline-block', width: 12, height: 8, background: pal.normal, borderRadius: 2, marginRight: 4 }} />{t('ws.f07.pal_normal')}</span>
-            <span><i style={{ display: 'inline-block', width: 12, height: 8, background: pal.critical, borderRadius: 2, marginRight: 4 }} />{t('ws.f07.pal_critical')}</span>
+            <span><i style={{ display: 'inline-block', width: 12, height: 8, background: pal.critical, borderRadius: 2, marginRight: 4 }} />{t('ws.f07.pal_critical')} ({t('ws.f07.lg_outline')})</span>
             <span><i style={{ display: 'inline-block', width: 12, height: 6, background: pal.group, borderRadius: 1, marginRight: 4 }} />{t('ws.f07.pal_group')}</span>
             <span><i style={{ display: 'inline-block', width: 12, height: 8, background: pal.root, borderRadius: 2, marginRight: 4 }} />{t('ws.f07.pal_root')}</span>
             <span><i style={{ display: 'inline-block', width: 12, height: 8, background: pal.hammock, borderRadius: 2, marginRight: 4 }} />{t('ws.f07.pal_hammock')}{hasLoe ? '' : ' (' + t('ws.f07.none_in_project') + ')'}</span>

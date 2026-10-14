@@ -93,35 +93,73 @@ if (want('G-03')) {
   const pg = await page(1500, 'F07');
   await pg.waitForSelector(tid('f07-legend'), { timeout: 20000 });
   ok(await pg.locator(tid('f07-legend') + ' tbody tr').count() === 8, 'the legend lists the eight palette elements, one row each');
-  ok(await pg.locator(tid('f07-spider-hammock')).inputValue() === '#B08CD8' && /matches Spider/i.test(await pg.locator(tid('f07-cmp-hammock')).innerText()), 'hammock shows the known Spider hex and a match badge');
-  ok(/assumed/i.test(await pg.locator(tid('f07-cmp-normal')).innerText()), 'a Spider hex nobody typed is marked assumed (not claimed as read from Spider)');
-  ok(await pg.locator(tid('f07-spider-apply')).isEnabled(), 'Apply Spider colours is enabled from the start (all eight Spider-like values exist)');
-  ok(await pg.locator(tid('f07-low-baseline')).count() === 1, 'a low-contrast colour (baseline) carries the low badge');
+  ok(/one setting of the Gantt or the project palette/.test(await pg.locator(tid('f07-window')).innerText()), 'the header intro reads the board text');
+  ok(/Open ends: \d+ no predecessor, \d+ no successor/.test(await pg.locator(tid('f07-openends')).innerText()), 'the open-ends badge reads "Open ends: n no predecessor, n no successor"');
+  ok(/word edited/.test(await pg.locator(tid('f07-pal-layers')).innerText()) && /kept as a preset/.test(await pg.locator(tid('f07-pal-layers')).innerText()), 'the Layers box carries the edited-word and typed-once-as-preset sentences');
+  ok(/data-date line \(F40 colour #[0-9A-F]{6}\)/i.test(await pg.locator(tid('f07-fixed-shapes')).innerText()) && /ALAP/.test(await pg.locator(tid('f07-fixed-shapes')).innerText()) && /overload/.test(await pg.locator(tid('f07-fixed-shapes')).innerText()), 'the fixed-shapes caption names the F40 data-date colour, the ALAP ghost and the overload band');
+  ok(await pg.locator(tid('f07-spider-hammock')).inputValue() === '#B08CD8' && /Matches/.test(await pg.locator(tid('f07-cmp-hammock')).innerText()), 'hammock shows the known Spider hex and a Matches badge');
+  ok(await pg.locator(tid('f07-spider-normal')).inputValue() === '' && await pg.locator(tid('f07-spider-normal')).getAttribute('placeholder') === 'not captured' && /Not captured/.test(await pg.locator(tid('f07-cmp-normal')).innerText()), 'a Spider hex nobody typed stays empty and reads Not captured (no invented value)');
+  ok(await pg.locator(tid('f07-spider-apply')).isDisabled() && /known for 1 of 8 elements \(Hammock\)/.test(await pg.locator(tid('f07-spider-note')).innerText()), 'Apply Spider colours is disabled until all eight are known, and says 1 of 8');
+  ok(await pg.locator(tid('f07-spider-undo')).count() === 1 && await pg.locator(tid('f07-spider-undo')).isDisabled(), 'Undo sits next to Apply, disabled before anything is applied');
+  ok(await pg.locator(tid('f07-low-baseline')).count() === 1 && /Allowed, but flagged/.test(await pg.locator(tid('f07-low-note')).innerText()) && /Baseline/.test(await pg.locator(tid('f07-low-note')).innerText()), 'a low-contrast colour (baseline) carries the low badge and the visible warning sentence');
+  ok(/dark outline/.test(await pg.locator(tid('f07-legend-items')).innerText()), 'the preview legend says Critical (dark outline)');
+  // the Solvarium hex is typed: a good value is saved on the project layer, a bad one keeps the old colour and says why
+  await pg.locator(tid('f07-hexin-normal')).fill('#2F53'); await pg.locator(tid('f07-hexin-normal')).blur();
+  ok(/Use six hex digits like #2F5347\. The old colour stays until the value is valid\./.test(await pg.locator(tid('f07-hexin-normal-err')).innerText()) && await app(pg, () => !((window.__wsApp.project.ext || {}).F07 || {}).palette), 'a bad Solvarium hex shows the board message and nothing is stored');
+  await pg.locator(tid('f07-hexin-normal')).fill('#112233'); await pg.locator(tid('f07-hexin-normal')).blur();
+  await pg.waitForFunction(() => { const p = ((window.__wsApp.project.ext || {}).F07 || {}).palette; return p && p.normal === '#112233'; }, null, { timeout: 5000 });
+  ok(/this project\s*edited/i.test(await pg.locator(tid('f07-layer-normal')).innerText()) && await pg.locator(tid('f07-pal-normal')).inputValue() === '#112233', 'a typed Solvarium hex is saved, the picker follows and the layer chip says "this project edited"');
+  await pg.locator(tid('f07-pal-reset')).click();
+  await pg.waitForFunction(() => !((window.__wsApp.project.ext || {}).F07 || {}).palette, null, { timeout: 5000 });
   // the switch: Solvarium (default) | Spider-like; the Gantt palette follows, the project record stays untouched by default
   ok(await pg.locator(tid('f07-scheme-solvarium')).getAttribute('aria-pressed') === 'true' && await app(pg, () => !((window.__wsApp.project.ext || {}).F07 || {}).legendScheme), 'the default scheme is Solvarium and the project record is untouched');
   await pg.locator(tid('f07-scheme-spider')).click();
   await pg.waitForFunction(() => ((window.__wsApp.project.ext || {}).F07 || {}).legendScheme === 'spider', null, { timeout: 5000 });
-  ok(/#2F67B0/i.test(await pg.locator(tid('f07-hex-normal')).innerText()) && /Spider-like/.test(await pg.locator(tid('f07-layer-normal')).innerText()), 'Spider-like: the normal bar colour is the Spider-like value and its layer says so');
+  ok(/#2F5347/i.test(await pg.locator(tid('f07-hexin-normal')).inputValue()) && /default/.test(await pg.locator(tid('f07-layer-normal')).innerText()), 'Spider-like with nothing captured: the normal bar keeps its Solvarium colour and default layer');
+  await pg.locator(tid('f07-spider-normal')).fill('#2F67B0'); await pg.locator(tid('f07-spider-normal')).blur();
+  await pg.waitForFunction(() => /#2F67B0/i.test(document.querySelector('[data-testid="f07-hexin-normal"]').value), null, { timeout: 5000 });
+  ok(/Spider-like/.test(await pg.locator(tid('f07-layer-normal')).innerText()), 'Spider-like with a captured value: the normal bar takes it and its layer says so');
   await pg.locator(tid('f07-scheme-solvarium')).click();
   await pg.waitForFunction(() => !((window.__wsApp.project.ext || {}).F07 || {}).legendScheme, null, { timeout: 5000 });
-  ok(/#2F5347/i.test(await pg.locator(tid('f07-hex-normal')).innerText()), 'back to Solvarium: the current colour, the key is removed again');
-  // a bad hex is refused and says why; good values are saved with the project and can be reset to the recommended ones
+  ok(/#2F5347/i.test(await pg.locator(tid('f07-hexin-normal')).inputValue()), 'back to Solvarium: the current colour, the key is removed again');
+  // a bad Spider hex is refused; good values are saved with the project; Reset empties them again
   await pg.locator(tid('f07-spider-normal')).fill('nope'); await pg.locator(tid('f07-spider-normal')).blur();
-  ok(await pg.locator(tid('f07-spider-err-normal')).count() === 1, 'a bad Spider hex shows an error and is not stored');
+  ok(await pg.locator(tid('f07-spider-normal-err')).count() === 1, 'a bad Spider hex shows an error and is not stored');
   const vals = { normal: '#112233', critical: '#223344', group: '#334455', root: '#445566', baseline: '#556677', actual: '#667788', resource: '#778899' };
   for (const [k, v] of Object.entries(vals)) { await pg.locator(tid('f07-spider-' + k)).fill(v); await pg.locator(tid('f07-spider-' + k)).blur(); }
   ok(/differs/i.test(await pg.locator(tid('f07-cmp-critical')).innerText()), 'a typed Spider hex that is not ours reads "differs"');
   await pg.locator(tid('f07-spider-reset')).click();
   await pg.waitForFunction(() => !((window.__wsApp.project.ext || {}).F07 || {}).spiderPreset, null, { timeout: 5000 });
-  ok(await pg.locator(tid('f07-spider-normal')).inputValue() === '#2F67B0', 'Reset Spider-like values brings back the recommended values');
+  ok(await pg.locator(tid('f07-spider-normal')).inputValue() === '', 'Reset Spider-like values empties the seven typed values again');
+  // the legend image helper: a picture with one known colour block, click it to fill the chosen element
+  const png = await app(pg, () => { const c = document.createElement('canvas'); c.width = 40; c.height = 20; const g = c.getContext('2d'); g.fillStyle = '#2F67B0'; g.fillRect(0, 0, 40, 20); return c.toDataURL('image/png').split(',')[1]; });
+  await pg.locator(tid('f07-spider-image-file')).setInputFiles({ name: 'legend.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await pg.waitForSelector(tid('f07-spider-image-canvas'));
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f07-spider-image-canvas"]').width === 40, null, { timeout: 5000 });
+  await pg.locator(tid('f07-spider-image-target')).selectOption('normal');
+  await pg.locator(tid('f07-spider-image-canvas')).click({ position: { x: 10, y: 5 } });
+  await pg.waitForFunction(() => ((((window.__wsApp.project.ext || {}).F07 || {}).spiderPreset || {}).normal) === '#2F67B0', null, { timeout: 5000 });
+  ok(await pg.locator(tid('f07-spider-normal')).inputValue() === '#2F67B0', 'clicking a colour in the legend image fills the Spider hex of the chosen element');
+  await pg.locator(tid('f07-spider-reset')).click();
   for (const [k, v] of Object.entries(vals)) { await pg.locator(tid('f07-spider-' + k)).fill(v); await pg.locator(tid('f07-spider-' + k)).blur(); }
+  await pg.waitForFunction(() => !document.querySelector('[data-testid="f07-spider-apply"]').disabled, null, { timeout: 5000 });
+  ok(true, 'all eight Spider hex values known: Apply is enabled');
   await pg.locator(tid('f07-spider-apply')).click();
   await pg.waitForFunction(() => { const p = ((window.__wsApp.project.ext || {}).F07 || {}).palette; return p && p.critical === '#223344' && p.hammock === '#B08CD8'; }, null, { timeout: 5000 });
-  ok(/matches Spider/i.test(await pg.locator(tid('f07-cmp-critical')).innerText()) && await pg.locator(tid('f07-layer-critical')).innerText().then(x => /project/.test(x)), 'after Apply every colour matches Spider and sits on the project layer');
+  ok(/Matches/.test(await pg.locator(tid('f07-cmp-critical')).innerText()) && await pg.locator(tid('f07-layer-critical')).innerText().then(x => /project/.test(x)), 'after Apply every colour matches Spider and sits on the project layer');
+  ok(/applied to all 8 elements for this project/.test(await pg.locator(tid('f07-spider-note')).innerText()) && /one undo step/.test(await pg.locator(tid('f07-spider-note')).innerText()), 'the green banner says all 8 elements applied and one undo step');
   await pg.locator(tid('f07-spider-undo')).click();
   await pg.waitForFunction(() => !((window.__wsApp.project.ext || {}).F07 || {}).palette, null, { timeout: 5000 });
   ok(true, 'Undo restores the colours before Apply');
   await pg.context().close();
+  // viewer: pickers and hex fields are disabled and a banner says so; the comparison table stays
+  const pv = await page(1500, 'F07');
+  await pv.waitForSelector(tid('f07-legend'), { timeout: 20000 });
+  await app(pv, () => window.__wsApp.setState({ role: 'viewer' }));
+  await pv.waitForSelector(tid('f07-viewer-banner'), { timeout: 8000 }).catch(() => {});
+  ok(await pv.locator(tid('f07-viewer-banner')).count() === 1 && /Colours are read-only/.test(await pv.locator(tid('f07-viewer-banner')).innerText()), 'a viewer sees the read-only banner');
+  ok(await pv.locator(tid('f07-pal-normal')).isDisabled() && await pv.locator(tid('f07-hexin-normal')).isDisabled() && await pv.locator(tid('f07-spider-normal')).isDisabled() && /Not captured/.test(await pv.locator(tid('f07-cmp-normal')).innerText()), 'a viewer cannot edit the pickers or hex fields and still sees the Spider comparison');
+  await pv.context().close();
 }
 
 if (want('G-05')) {
