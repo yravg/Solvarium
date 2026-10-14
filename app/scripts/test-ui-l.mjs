@@ -157,7 +157,8 @@ await t('L-05 result model: KPI row, rows, ALAP late dates, floats off, negative
   const n = dgResultModel({ project: tight, cpm: E.solveCPM(tight), dg: dt, drag: null });
   ok(n.negative.length >= 1 && n.negative.every(r => r.tf < 0) && n.margin < 0, 'a target before the finish: negative float rows and a negative margin (' + JSON.stringify(n.negative.map(r => [r.id, r.tf])) + ')');
 });
-await t('L-05 i18n', () => i18n(['ws.calc.dg_title', 'ws.calc.dg_mode', 'ws.calc.dg_target', 'ws.calc.dg_finish', 'ws.calc.dg_margin', 'ws.calc.dg_critical', 'ws.calc.dg_critical_n', 'ws.calc.dg_tab_act', 'ws.calc.dg_tab_sum', 'ws.calc.dg_tab_warn', 'ws.calc.dg_act_hd_late', 'ws.calc.dg_act_hd_early', 'ws.calc.dg_c_id', 'ws.calc.dg_c_act', 'ws.calc.dg_c_dur', 'ws.calc.dg_c_es', 'ws.calc.dg_c_ef', 'ws.calc.dg_c_ls', 'ws.calc.dg_c_lf', 'ws.calc.dg_c_tf', 'ws.calc.dg_c_drag', 'ws.calc.dg_c_crit', 'ws.calc.dg_crit', 'ws.calc.dg_notcrit', 'ws.calc.dg_wd', 'ws.calc.dg_behind', 'ws.calc.dg_floats_off', 'ws.calc.dg_empty', 'ws.calc.dg_foot', 'ws.calc.dg_neg_none', 'ws.calc.dg_sum_act', 'ws.calc.dg_sum_neg', 'ws.calc.dg_sum_drag', 'ws.calc.dg_cap', 'ws.calc.dg_mode_text'], 'L-05'));
+await t('L-05 i18n', () => i18n(['ws.calc.dg_title', 'ws.calc.dg_mode', 'ws.calc.dg_target', 'ws.calc.dg_finish', 'ws.calc.dg_margin', 'ws.calc.dg_critical', 'ws.calc.dg_critical_n', 'ws.calc.dg_tab_act', 'ws.calc.dg_tab_sum', 'ws.calc.dg_tab_warn', 'ws.calc.dg_act_hd_late', 'ws.calc.dg_act_hd_early', 'ws.calc.dg_c_id', 'ws.calc.dg_c_act', 'ws.calc.dg_c_dur', 'ws.calc.dg_c_es', 'ws.calc.dg_c_ef', 'ws.calc.dg_c_ls', 'ws.calc.dg_c_lf', 'ws.calc.dg_c_tf', 'ws.calc.dg_c_drag', 'ws.calc.dg_c_crit', 'ws.calc.dg_crit', 'ws.calc.dg_notcrit', 'ws.calc.dg_wd', 'ws.calc.dg_behind', 'ws.calc.dg_floats_off', 'ws.calc.dg_empty', 'ws.calc.dg_foot', 'ws.calc.dg_neg_none', 'ws.calc.dg_sum_act', 'ws.calc.dg_sum_neg', 'ws.calc.dg_sum_drag', 'ws.calc.dg_cap', 'ws.calc.dg_mode_text', 'ws.calc.dg_ok', 'ws.calc.dg_run', 'ws.calc.dg_aborted', 'ws.calc.dg_aborted_note', 'ws.calc.dg_aborted_first', 'ws.calc.dg_viewer', 'ws.calc.dg_show', 'ws.c4.calculating_pct'], 'L-05'));
+await t('L-05 Indonesian duration unit is days, not hours', () => ok(!/\(h\)/.test(c04.id['ws.calc.dg_c_dur']), 'dg_c_dur id: ' + c04.id['ws.calc.dg_c_dur']));
 
 await t('L-12 incremental option: default on, off only when stored false, and what an edit solve uses', () => {
   eq([incrementalOf(proj()), incrementalOf(proj({})), incrementalOf({ ext: { F23: { incremental: false } } }), incrementalOf({ ext: { F23: { incremental: true } } })], [true, true, false, true], 'incrementalOf: on unless ext.F23.incremental === false');
@@ -356,6 +357,28 @@ await t('L-04 day-grid Adjust durations: stretch between the start bound and the
   const sp = (f19) => spiderF19Options({ ext: { F19: f19 }, spiderSource: { project: {} } });
   eq([sp({ adjustDurations: true }).adjust, sp({ adjustDurations: true, adjustEngine: 'airl' }).adjust], [true, undefined], 'Spider engine: the Spider minute CPM adjusts; engine airl: it leaves the Spider view alone');
   i18n(['adj_ro', 'adj_over', 'adj_over_note', 'adj_spider', 'adj_airl', 'adj_need_chip', 'adj_need_spider', 'adj_spider_note', 'adj_shrink', 'adj_shrink_sub', 'adj_none', 'adj_col_in', 'adj_col_act', 'adj_col_stored', 'adj_col_adj', 'adj_col_win', 'adj_kept', 'adj_conv'].map(k => 'ws.opts.' + k), 'L-04');
+});
+
+await t('L-05 section states (server-rendered): empty with its button, viewer greyed, aborted keeps an empty table', async () => {
+  const { build } = await import('esbuild'), { mkdtempSync, rmSync, writeFileSync, readFileSync } = await import('node:fs'), { join, dirname } = await import('node:path'), { fileURLToPath, pathToFileURL } = await import('node:url');
+  const { makeApi } = await import('../src/workspace/api.js'); await import('../src/i18n/ws/register.js');
+  const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.sm-l05-'));
+  try {
+    const css = { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } };
+    const glob = { name: 'glob', setup(b) { b.onLoad({ filter: /\.jsx?$/ }, a => { const x = readFileSync(a.path, 'utf8'); return x.includes('import.meta.glob(') ? { contents: x.replace(/import\.meta\.glob\([^)]*\)/g, '({})'), loader: 'jsx' } : null; }); } };
+    writeFileSync(join(tmp, 'entry.jsx'), `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${JSON.stringify(join(here, '../src/workspace/windows/F10DgResult.jsx').replace(/\\/g, '/'))};
+export default (props) => renderToStaticMarkup(React.createElement(W, props));`);
+    await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'out.mjs'), jsx: 'automatic', plugins: [css, glob], external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent' });
+    const render = (await import(pathToFileURL(join(tmp, 'out.mjs')).href)).default;
+    const app = { project: proj(), E, baseline: { ok: true }, calcProfile: () => 'day', fmtDate: String, state: { role: 'planner', startDate: START }, setState() {} };
+    const api = makeApi(app), props = { api, itemText: (r, it) => it.vals.path };
+    const empty = render({ ...props, last: null, abortRows: [], onCalc() {} }), vw = render({ ...props, last: null, abortRows: [], viewer: true });
+    ok(/Run F9 from F10/.test(empty) && /data-testid="f10-dg-empty-cpm"/.test(empty) && !/disabled/.test(empty), 'empty state: "Run F9 from F10" and an enabled Calculate CPM F9 button');
+    ok(/disabled/.test(vw) && /Viewer cannot run calculations/.test(vw), 'viewer: the button is greyed with the reason');
+    const ab = render({ ...props, last: { n: 7 }, aborted: true, good: { n: 6 }, abortRows: [{ rule: 'linkCycle', ids: ['A', 'B'], vals: { path: 'A -> B -> A' } }] });
+    ok(/No schedule produced\./.test(ab) && /A -&gt; B -&gt; A/.test(ab) && /last good run \(6\) is not shown as current/.test(ab) && /f10-dg-aborted-show-A/.test(ab) && /f10-dg-aborted-show-B/.test(ab) && !/f10-dg-row-/.test(ab), 'aborted: reason, loop, Show per activity, last good run not current, empty table');
+    ok(/The table stays empty\./.test(render({ ...props, last: { n: 1 }, aborted: true, abortRows: [] })), 'aborted on the first run: no last good run named');
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
 });
 
 console.log(fails ? `\n✗ ui-l suite FAILED (${fails} failed, ${passes} passed)` : `\n✓ ui-l suite passed (${passes} checks)`);
