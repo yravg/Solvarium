@@ -118,7 +118,7 @@ const S = {
   'ws.f09.replaced': ['{n} cell(s) changed.', '{n} sel diubah.'], 'ws.f09.not_editable': ['{f} is computed: nothing to change here.', '{f} dihitung: tidak ada yang bisa diubah di sini.'], 'ws.f09.windowed': ['rows {a}-{b} of {n} · {c} columns · windowed', 'baris {a}-{b} dari {n} · {c} kolom · berjendela'],
   'ws.f09.close': ['Close', 'Tutup'], 'ws.f09.chooser_sub': ['{n} of {of} fields shown', '{n} dari {of} isian tampil'], 'ws.f09.search_fields': ['Search code or name', 'Cari kode atau nama'],
   'ws.f09.g_primary': ['Primary', 'Utama'], 'ws.f09.g_assign': ['Resource assignments', 'Penugasan sumber daya'], 'ws.f09.g_materials': ['Materials consumption', 'Pemakaian material'], 'ws.f09.g_reserves': ['Analysis', 'Analisis'], 'ws.f09.g_mc': ['Monte Carlo', 'Monte Carlo'],
-  'ws.f09.g_investment': ['Investment', 'Investasi'], 'ws.f09.g_eva': ['Earned value analysis', 'Analisis nilai hasil'], 'ws.f09.g_risk': ['Risk analysis', 'Analisis risiko'], 'ws.f09.g_other': ['Other', 'Lainnya'], 'ws.f09.g_user': ['User defined', 'Didefinisikan pengguna'],
+  'ws.f09.g_investment': ['Investment', 'Investasi'], 'ws.f09.g_eva': ['Earned value analysis', 'Analisis nilai hasil'], 'ws.f09.g_risk': ['Risk modifiers', 'Pengubah risiko'], 'ws.f09.g_other': ['Other', 'Lainnya'], 'ws.f09.g_user': ['User defined', 'Didefinisikan pengguna'],
   'ws.f09.g_none': ['No fields of this group in this project', 'Tidak ada isian kelompok ini di proyek ini'], 'ws.f09.g_materials_none': ['This project has no materials', 'Proyek ini tidak memiliki material'], 'ws.f09.g_risk_none': ['Risk fields need a Monte Carlo run', 'Isian risiko memerlukan run Monte Carlo'],
   'ws.f09.alt_names': ['Show alternative names', 'Tampilkan nama alternatif'], 'ws.f09.code': ['Code', 'Kode'], 'ws.f09.name': ['Name', 'Nama'], 'ws.f09.group': ['Group', 'Kelompok'], 'ws.f09.read_only': ['read-only', 'hanya-baca'],
   'ws.f09.shown_cols': ['Shown columns · order · width px', 'Kolom tampil · urutan · lebar px'], 'ws.f09.width': ['Width', 'Lebar'], 'ws.f09.up': ['Move up', 'Naikkan'], 'ws.f09.down': ['Move down', 'Turunkan'],
@@ -130,7 +130,7 @@ const S = {
   'ws.f09.risk_probable': ['Probable', 'Paling mungkin'], 'ws.f09.risk_optimistic': ['Optimistic', 'Optimis'], 'ws.f09.risk_pessimistic': ['Pessimistic', 'Pesimis'],
   'ws.f09.risk_critical': ['Critical', 'Kritis'], 'ws.f09.risk_target': ['Target', 'Target'], 'ws.f09.risk_prob3': ['Probability, 3 scenarios', 'Probabilitas, 3 skenario'], 'ws.f09.risk_probMC': ['Probability, Monte Carlo', 'Probabilitas, Monte Carlo'], 'ws.f09.risk_mcOptExpPess': ['Monte Carlo (Opt-Exp-Pess)', 'Monte Carlo (Opt-Exp-Pes)'],
   'ws.f09.chooser_note': ['Columns, widths and modifiers are kept per table and saved with a layout (Selector bar & layouts).', 'Kolom, lebar, dan pengubah disimpan per tabel dan ikut tersimpan dalam tata letak (Bilah pemilih & tata letak).'],
-  'ws.f09.show_close': ['Show and close', 'Tampilkan dan tutup'], 'ws.f09.col_title': ['Column title in this table (blank = field name)', 'Judul kolom di tabel ini (kosong = nama isian)'],
+  'ws.f09.col_title': ['Column title in this table (blank = field name)', 'Judul kolom di tabel ini (kosong = nama isian)'],
 
   // F24 Filter builder
   'ws.f24.title': ['Filter · activities', 'Filter · aktivitas'], 'ws.f24.sub': ['value, entries, beam, topology, links; saved per project', 'nilai, entri, berkas, topologi, tautan; disimpan per proyek'],
@@ -372,6 +372,9 @@ const S = {
   'ws.f09.colour_of': ['Colour ({code})', 'Warna ({code})'], 'ws.f09.hex': ['Hex', 'Hex'], 'ws.f09.hex_err': ['Use 3 or 6 hex digits, for example #1E88E5.', 'Pakai 3 atau 6 digit hex, misalnya #1E88E5.'], 'ws.f09.use_type_colour': ['Use type colour', 'Pakai warna tipe'],
   'ws.f09.none': ['none', 'tidak ada'], 'ws.f09.not_a_link': ['not a link', 'bukan tautan'], 'ws.f09.link_hint': ['Ctrl+Click opens the link in a new tab', 'Ctrl+Klik membuka tautan di tab baru'],
   'ws.f09.type_colour_ro': ['Type colour is read-only here. Change it in the type table.', 'Warna tipe hanya-baca di sini. Ubah di tabel tipe.'], 'ws.f09.from_type': ['from type {t}', 'dari tipe {t}'], 'ws.f09.shown_of': ['{a} of {n} shown', '{a} dari {n} ditampilkan'], 'ws.f09.edited_cells': ['{n} edited cell(s)', '{n} sel diubah'], 'ws.f09.colour_note': ['Colour: click opens picker', 'Warna: klik membuka pemilih'], 'ws.f09.link_note': ['Link: Ctrl+Click opens', 'Tautan: Ctrl+Klik membuka'],
+  'ws.f09.risk_empty_body': ['Run Monte Carlo from the analysis window first.', 'Jalankan Monte Carlo dari jendela analisis terlebih dahulu.'], 'ws.f09.open_mc': ['Open Monte Carlo', 'Buka Monte Carlo'],
+  'ws.f09.no_rate': ['Disabled: the project has no discount rate.', 'Nonaktif: proyek tidak memiliki suku diskonto.'], 'ws.f09.mc_loading': ['Reading Monte Carlo results...', 'Membaca hasil Monte Carlo...'],
+  'ws.f09.cancel': ['Cancel', 'Batal'], 'ws.f09.ok': ['OK', 'OK'], 'ws.f09.acts_shown': ['Activities {a} of {n} shown', 'Aktivitas {a} dari {n} tampil'],
   'ws.f09.assumed_chip': ['ASSUMED', 'ASUMSI'], 'ws.f09.modifier': ['Modifier', 'Pengubah'], 'ws.f09.shown_as': ['Shown as', 'Ditampilkan sebagai'], 'ws.f09.not_in_mc': ['Not in Monte Carlo.', 'Tidak ada di Monte Carlo.'],
   'ws.f09.ro_cols': ['read-only columns', 'kolom hanya-baca'], 'ws.f09.mc_run': ['MC run: {n} iterations', 'Run MC: {n} iterasi'],
   'ws.f09.analysis_note': ['Analysis: computed on re-solve', 'Analisis: dihitung saat hitung ulang'], 'ws.f09.mc_note': ['Monte Carlo: from last run', 'Monte Carlo: dari run terakhir'],

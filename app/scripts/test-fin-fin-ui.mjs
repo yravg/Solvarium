@@ -114,7 +114,7 @@ if (want('T-03')) {
   await app(pg, () => { for (const k of Object.keys(localStorage)) if (k.startsWith('airl.ws.F09')) localStorage.removeItem(k); });
   await pg.goto(BASE + '/ws-harness.html?f=F09'); await pg.waitForSelector('[data-ws-harness="F09"] .c01', { timeout: 60000 });
   const [A, B] = await app(pg, () => window.__wsApp.project.activities.slice(0, 2).map(a => a.id));
-  await app(pg, (b) => window.__wsApi.setExt('F73', { src: 'project', settings: { period: 'month', useDiscount: false }, generated: [{ id: b, label: 'Final payment', amount: 5000000, due: '2030-01-15', kind: 'final', source: 'manual' }] }, 'test'), B);
+  await app(pg, (b) => window.__wsApi.setExt('F73', { src: 'project', settings: { period: 'month', useDiscount: true }, generated: [{ id: b, label: 'Final payment', amount: 5000000, due: '2030-01-15', kind: 'final', source: 'manual' }] }, 'test'), B);
   await pg.waitForTimeout(500);
   await pg.click(tid('f09-chooser-open')); await pg.waitForSelector(tid('f09-chooser'));
   ok(await pg.isVisible(tid('f09-invest')) && !(await pg.isChecked(tid('f09-invest'))) && /Recommended/.test(await text(pg, tid('f09-chooser'))), 'the toggle is shown, default off, helper text names the recommended value');

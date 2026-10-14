@@ -627,6 +627,20 @@ section('F09 table engine');
   ok(tFrame < 50, 'one window of 40 rows x 200 columns formats in ' + tFrame.toFixed(1) + ' ms');
 }
 
+// T-03 board round 1: the Delay reason analysis field, the discount-rate check behind the disabled Investment fields
+{
+  const TE = await import('../src/workspace/logic/tableEngine.js');
+  const dr = TE.catalog('activities', P0, { E, cpm: base, day0: DAY0, unit: 'wd' }).find(f => f.key === 'delayReason');
+  ok(dr && dr.group === 'reserves' && dr.alt === 'f_DelayReason' && dr.type === 'text' && !dr.editable, 'T-03: Delay reason is a read-only text field of the Analysis group (f_DelayReason)');
+  ok(dr.get(P0.activities[0]) == null, 'T-03: Delay reason is blank without a Spider source');
+  ok(TE.hasDiscountRate(P0) === true, 'T-03: a project with the default investment settings has a discount rate');
+  const off = { ...P0, ext: { ...(P0.ext || {}), F73: { src: 'project', settings: { useDiscount: false } } } };
+  ok(TE.hasDiscountRate(off) === false, 'T-03: discounting switched off = no discount rate');
+  const zero = { ...P0, ext: { ...(P0.ext || {}), F73: { src: 'project', comps: [{ rate: 0 }, { rate: 0 }] } } };
+  ok(TE.hasDiscountRate(zero) === false, 'T-03: every rate 0 = no discount rate');
+  ok(TE.RATE_FIELDS.includes('actNpv') && TE.RATE_FIELDS.includes('npv') && !TE.RATE_FIELDS.includes('cost'), 'T-03: NPV / IRR / MIRR fields need the rate, cost fields do not');
+}
+
 // ---------------------------------------------------------------- F26 bulk editing
 section('F26 bulk editing');
 {

@@ -69,6 +69,7 @@ const CSS = `
 .c01-mono { font-family: var(--font-mono); }
 .c01-arrow { color: var(--muted); }
 .c01-state { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.c01-skel { height: 10px; border-radius: 5px; background: var(--line, #e6dfd2); margin-top: 8px; }
 .c01-state .c01-chip.cur { background: var(--ink); color: var(--on-ink-2); border-color: var(--ink); }
 /* table engine (F09) */
 .c01-tb { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--card); flex-wrap: wrap; }
