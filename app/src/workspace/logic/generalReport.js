@@ -5,6 +5,7 @@ import { createSession } from './cmdSession.js';
 import { structureList } from './structures.js';
 import { COMMON_FIELDS, PERIODS } from './spendReport.js';
 import { registry } from './cmdRegistry.js';
+import { periodGrid } from './reportGrid.js';
 import { ROLES } from '../registry.js';
 
 export { COMMON_FIELDS, PERIODS };
@@ -57,6 +58,30 @@ export function scriptLines(def, project) {
     : (s && s.type === 'OBS' ? 'PROJMAKESPENDREPOBS (' : 'PROJMAKESPENDREPWBS (') + def.structure + ');');
   return L;
 }
+
+const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+/** a period group name _MM_DD_YY as the mock's header shows it: 19 JAN 26 */
+export const periodLabel = (g) => { const m = /^_(\d\d)_(\d\d)_(\d\d)$/.exec(g); return m ? m[2] + ' ' + (MON[+m[1] - 1] || m[1]) + ' ' + m[3] : g; };
+/** how many periods a plan of `makespan` days from startIso spans, for the loading line; null when the plan length is not known */
+export function periodCount(unit, startIso, makespan) {
+  if (!(makespan > 0) || !startIso) return null;
+  const end = new Date(Date.parse(startIso + 'T00:00:00Z') + (Math.ceil(makespan) - 1) * 864e5).toISOString().slice(0, 10), g = periodGrid({ start: startIso, end, unit: String(unit).toLowerCase() });
+  return g.ok ? g.periods.length : null;
+}
+/** the kind of each preview row: 'act' (an activity of the project), 'res' (a resource right under an activity that uses it), else 'node' (a group, project, material ...).
+ *  ponytail: read from the codes, as the document keeps no row kinds; an activity id equal to a group code would read as an activity */
+export function rowKinds(project, rows) {
+  const acts = new Map(project.activities.map(a => [a.id, a]));
+  let last = null;
+  return rows.map((r) => {
+    const code = String(r[0]), a = acts.get(code);
+    if (a) { last = a; return 'act'; }
+    if (last && (last.req || {})[code] > 0) return 'res';
+    last = null; return 'node';
+  });
+}
+/** the result document a report left in the F70 sheet (the first SPENDREP_ one), or null: a viewer can still open and export it */
+export const savedReport = (docs) => (docs || []).find(d => /^SPENDREP_/.test(d.code)) || null;
 
 /** two-level header of the preview: columns named _MM_DD_YY_<field> are grouped by period (ASSUMED: any other name is its own group) */
 export function headerGroups(cols) {

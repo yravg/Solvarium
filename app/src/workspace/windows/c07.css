@@ -112,3 +112,5 @@ details[open] > .c7-sum::before { content: '\25BE'; }
 .c7-errbox { margin: 8px 0; padding: 6px 10px; border: 1px solid #B4451F; border-radius: 6px; background: #FBE6DF; color: #B4451F; font-size: 12px; }
 
 .c7-skel { height: 10px; border-radius: 5px; margin-top: 10px; background: rgba(0,0,0,.09); }
+.c7-prog { display: block; width: 100%; height: 6px; margin: 6px 0; accent-color: var(--accent, #0B6B5E); } /* indeterminate: the build is one engine call, so it cannot report progress */
+.c7-tbl tr.node td { font-weight: 700; } .c7-tbl tr.res td { color: var(--muted, #6F684F); }

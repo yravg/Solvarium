@@ -124,9 +124,31 @@ console.log('S-02 general report (F99)');
   await pg.click('[data-testid="gr-build"]');
   await pg.waitForSelector('[data-testid="gr-error"]', { timeout: 30000 });
   ok(/Report not built\./.test(await text(pg, '[data-testid="gr-error"]')) && /ZZ/.test(await text(pg, '[data-testid="gr-error"]')), 'engine error is shown as is: ' + await text(pg, '[data-testid="gr-error"]'));
-  // role locked
+  // board S-02 leftovers: loading with progress and Stop, row kinds, header dates, footnote, script note, locked state with Excel
+  await pg.selectOption('[data-testid="gr-kind"]', 'struct');
+  const ld = await pg.evaluate(async () => { document.querySelector('[data-testid="gr-build"]').click(); await new Promise(r => setTimeout(r, 0)); const l = document.querySelector('[data-testid="gr-loading"]'); return l ? { prog: !!l.querySelector('progress'), stop: !!document.querySelector('[data-testid="gr-stop"]'), txt: l.textContent, click: (() => { const b = document.querySelector('[data-testid="gr-stop"]'); if (b) b.click(); return !!b; })() } : null; });
+  ok(ld && ld.prog && ld.stop && /Building General Report for/.test(ld.txt) && /periods/.test(ld.txt), 'loading: progress bar, Stop and the period count: ' + (ld && ld.txt));
+  await pg.waitForTimeout(400);
+  ok(!(await has(pg, '[data-testid="gr-loading"]')) && !(await has(pg, '[data-testid="gr-built"]')), 'Stop before the engine starts: nothing is built');
+  await pg.click('[data-testid="gr-build"]'); await pg.waitForSelector('[data-testid="gr-built"]', { timeout: 30000 });
+  ok(/plan on screen: /i.test(await text(pg, '[data-testid="gr-result"]')), 'result chip reads plan on screen');
+  ok(/^\d\d [A-Z]{3} \d\d$/.test((await text(pg, '[data-testid="gr-preview"] thead tr:first-child th:nth-child(2)')).trim()), 'period header reads like 19 JAN 26');
+  ok(await has(pg, '[data-testid="gr-preview"] tbody tr.res') && await has(pg, '[data-testid="gr-preview"] tbody tr.node') && /↳/.test(await text(pg, '[data-testid="gr-preview"] tbody tr.res td:nth-child(2)')), 'resource rows are marked with the arrow, node rows are styled apart');
+  ok(/_\d\d_\d\d_\d\d_/.test(await text(pg, '[data-testid="gr-foot"]')), 'footnote names the exported column format: ' + await text(pg, '[data-testid="gr-foot"]'));
+  ok(/ASSUMED/.test(await text(pg, '[data-testid="gr-script-sec"]')) && /struct_main/.test(await text(pg, '[data-testid="gr-script-note"]')), 'script note names the structure code as ASSUMED');
+  // role locked: no saved result yet, then one opened as document
   await pg.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pg.waitForTimeout(500);
   ok(await has(pg, '[data-testid="gr-lock"]') && await pg.isDisabled('[data-testid="gr-build"]'), 'a viewer sees the lock note and cannot build');
+  ok(/ASSUMED/.test(await text(pg, '[data-testid="gr-lock"]')), 'the lock note carries the ASSUMED chip');
+  { // a fresh window as a viewer: no result was ever built, so Excel is there but off, with the reason
+    const pv = await page(true); await open(pv, 'F99'); await pv.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pv.waitForTimeout(500);
+    ok(await has(pv, '[data-testid="gr-ex-xlsx"]') && await pv.isDisabled('[data-testid="gr-ex-xlsx"]') && await has(pv, '[data-testid="gr-nosaved"]'), 'locked with no saved result: Excel is there but off, with the reason');
+    await pv.context().close();
+  }
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' })); await pg.waitForTimeout(500);
+  await pg.click('[data-testid="gr-build"]'); await pg.waitForSelector('[data-testid="gr-built"]', { timeout: 30000 }); await pg.click('[data-testid="gr-open-doc"]'); await pg.waitForTimeout(400);
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pg.waitForTimeout(500);
+  ok(await pg.isDisabled('[data-testid="gr-build"]') && !(await pg.isDisabled('[data-testid="gr-ex-xlsx"]')), 'locked with a saved result: Build is off, Excel still works');
   await pg.context().close();
 }
 
