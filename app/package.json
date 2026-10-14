@@ -395,7 +395,8 @@
     "test:ifc3d-ui": "node scripts/test-ifc3d-ui.mjs",
     "test:a11y-audit-ui": "node scripts/test-a11y-audit-ui.mjs",
     "test:varload-daygrid": "node scripts/test-varload-daygrid.mjs",
-    "test:varload-toggle": "node scripts/test-varload-toggle.mjs"
+    "test:varload-toggle": "node scripts/test-varload-toggle.mjs",
+    "test:varload-spider": "node scripts/test-varload-spider.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
