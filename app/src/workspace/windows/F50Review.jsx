@@ -76,7 +76,7 @@ export default function F50Review({ api, ro, review, setReview, signed, setSigne
             {rep.skipped.slice(0, 5).map((k, i) => <div key={i} className="c4-muted" dir="ltr">{t('ws.uia.a3_csv_skip', { line: k.line, key: k.key || '-', why: t('ws.uia.a3_csv_r_' + k.reason) })}</div>)}
           </div> : null}
         </div>
-        {!rows ? <div className="c4-note" data-testid="f50r-loading">{t('ws.c12.f50_loading')}</div> : <>
+        {!rows ? <div className="c4-note" data-testid="f50r-loading" role="status">{t('ws.c12.f50_loading')}<div className="c4-skel" aria-hidden="true" /><div className="c4-skel short" aria-hidden="true" /></div> : <>
           <div className="c4-row" style={{ flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
             <label className="c4-note">{t('ws.uia.a3_show')} <Sel testid="f50r-view" value={view} onChange={setFilter(setView)} options={[
               { v: 'open', label: t('ws.uia.a3_v_open', { n: n.left }) }, { v: 'all', label: t('ws.uia.a3_v_all', { n: n.total }) }, { v: 'edited', label: t('ws.uia.a3_v_edited', { n: n.edited }) }]} /></label>
@@ -95,31 +95,34 @@ export default function F50Review({ api, ro, review, setReview, signed, setSigne
               <tbody>
                 {shown.slice(0, limit).map(r => {
                   const bad = !r.check.ok, isEd = !!edit && edit.key === r.key, open = r.state === 'draft' || r.state === 'flagged';
+                  const eBad = isEd && edit.mode === 'edit' && !R.checkText(r.src, edit.text).ok, isErr = eBad || (!isEd && bad && r.state === 'draft');   // mock A-03: the Error row is the one being edited, too
                   return (
-                    <tr key={r.key} className={!isEd && bad && open ? 'c4-rv-bad' : undefined} data-testid={'f50r-row-' + r.key}>
+                    <tr key={r.key} className={isErr || (!isEd && bad && open) ? 'c4-rv-bad' : undefined} data-testid={'f50r-row-' + r.key}>
                       <td><input type="checkbox" aria-label={t('ws.uia.a3_pick') + ' ' + r.key} disabled={ro || r.state === 'accepted' || r.state === 'edited'} checked={!!sel[r.key]} onChange={e => setSel(s => ({ ...s, [r.key]: e.target.checked }))} /></td>
                       <td className="c4-mono" style={{ fontSize: 11 }}>{r.key}</td>
                       <td>{r.src}</td>
                       <td lang={code} dir={dir}>
                         {isEd && edit.mode === 'edit'
-                          ? <textarea data-testid="f50r-edit" aria-label={t('ws.uia.a3_edit') + ' ' + r.key} autoFocus rows={2} dir={dir} lang={code} value={edit.text} onChange={e => setEdit({ ...edit, text: e.target.value })} style={{ width: '100%', fontSize: 12.5 }} />
+                          ? <textarea data-testid="f50r-edit" aria-label={t('ws.uia.a3_edit') + ' ' + r.key} autoFocus rows={2} dir={dir} lang={code} value={edit.text} onChange={e => setEdit({ ...edit, text: e.target.value })} aria-invalid={eBad || undefined} style={{ width: '100%', fontSize: 12.5, ...(eBad ? { border: '1px solid var(--bad-ink, #A83F1C)', outlineColor: 'var(--bad-ink, #A83F1C)', borderRadius: 6 } : null) }} />
                           : <>{r.text}{r.state === 'edited' ? <div className="c4-muted" dir="ltr">{t('ws.uia.a3_was', { was: r.dec.was })}</div> : null}{r.state === 'flagged' && r.dec.note ? <div className="c4-muted" dir="ltr">{'"' + r.dec.note + '"'}</div> : null}</>}
                         {isEd && edit.mode === 'flag' ? <input type="text" data-testid="f50r-note" aria-label={t('ws.uia.a3_note_ph')} autoFocus placeholder={t('ws.uia.a3_note_ph')} value={edit.text} onChange={e => setEdit({ ...edit, text: e.target.value })} style={{ width: '100%', fontSize: 12 }} dir="ltr" /> : null}
-                        {isEd && edit.mode === 'edit' ? (() => { const c = R.checkText(r.src, edit.text); return !c.ok || c.long ? <div role="alert" className={c.ok ? 'c4-muted' : ''} style={c.ok ? null : { color: 'var(--bad, #b3261e)' }} data-testid="f50r-edit-msg" dir="ltr">{c.ok ? t('ws.uia.a3_long') : errText({ check: c })}</div> : null; })() : null}
+                        {isEd && edit.mode === 'edit' ? (() => { const c = R.checkText(r.src, edit.text); return !c.ok || c.long ? <div role="alert" className={c.ok ? 'c4-muted' : 'c4-phbox'} data-testid="f50r-edit-msg" dir="ltr">{c.ok ? t('ws.uia.a3_long') : '✕ ' + errText({ check: c })}</div> : null; })() : null}
                         {!isEd && bad && open ? <div role="alert" className="c4-phbox" dir="ltr" data-testid={'f50r-err-' + r.key}>{'✕ ' + errText(r)}</div> : null}
                         {!isEd && !bad && r.check.long ? <div className="c4-muted" dir="ltr">{t('ws.uia.a3_long')}</div> : null}
                       </td>
-                      <td><Chip kind={bad && r.state === 'draft' ? 'bad' : KIND[r.state]} testid={'f50r-st-' + r.key}>{(bad && r.state === 'draft' ? GLYPH.error : GLYPH[r.state]) + (bad && r.state === 'draft' ? t('ws.uia.a3_st_error') : t('ws.uia.a3_st_' + r.state))}</Chip></td>
+                      <td><Chip kind={isErr ? 'bad' : KIND[r.state]} testid={'f50r-st-' + r.key}>{(isErr ? GLYPH.error : GLYPH[r.state]) + (isErr ? t('ws.uia.a3_st_error') : t('ws.uia.a3_st_' + r.state))}</Chip></td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         {isEd ? <>
-                          <Btn data-testid="f50r-save" disabled={edit.mode === 'edit' && !R.checkText(r.src, edit.text).ok} onClick={() => act(r, edit.mode, edit.text)}>{t('ws.uia.a3_save')}</Btn>
-                          <Btn kind="link" data-testid="f50r-cancel" onClick={() => setEdit(null)}>{t('ws.uia.a3_cancel')}</Btn></> : <>
-                          {open ? <Btn kind={bad ? 'dash' : undefined} data-testid={'f50r-accept-' + r.key} disabled={ro || bad} title={ro ? why : bad ? t('ws.uia.a3_ph_fix') : undefined} onClick={() => act(r, 'accept')}>{'✓ ' + t('ws.uia.a3_accept')}</Btn> : null}
+                          <Btn kind={eBad ? 'dash' : undefined} data-testid="f50r-save" disabled={eBad} title={eBad ? t('ws.uia.a3_ph_fix') : undefined} onClick={() => act(r, edit.mode, edit.text)}>{t('ws.uia.a3_save')}</Btn>
+                          <Btn kind="link" data-testid="f50r-cancel" onClick={() => setEdit(null)}>{t('ws.uia.a3_cancel')}</Btn>
+                          {r.state === 'flagged' ? <Btn kind="link" data-testid={'f50r-undo-' + r.key} onClick={() => act(r, 'undo')}>{t('ws.uia.a3_undo')}</Btn> : null}
+                          {eBad ? <div className="c4-muted">{t('ws.uia.a3_ph_fix')}</div> : null}</> : <>
+                          {r.state === 'draft' ? <Btn kind={bad ? 'dash' : undefined} data-testid={'f50r-accept-' + r.key} disabled={ro || bad} title={ro ? why : bad ? t('ws.uia.a3_ph_fix') : undefined} onClick={() => act(r, 'accept')}>{'✓ ' + t('ws.uia.a3_accept')}</Btn> : null}
                           <Btn kind="link" data-testid={'f50r-edit-' + r.key} disabled={ro} title={ro ? why : undefined} onClick={() => setEdit({ key: r.key, mode: 'edit', text: r.text })}>{t('ws.uia.a3_edit')}</Btn>
                           {r.state === 'draft' ? <Btn kind="link" data-testid={'f50r-flag-' + r.key} disabled={ro} title={ro ? why : undefined} onClick={() => setEdit({ key: r.key, mode: 'flag', text: '' })}>{t('ws.uia.a3_flag')}</Btn> : null}
-                          {r.state !== 'draft' ? <Btn kind="link" data-testid={'f50r-undo-' + r.key} disabled={ro} title={ro ? why : undefined} onClick={() => act(r, 'undo')}>{t('ws.uia.a3_undo')}</Btn> : null}
+                          {r.state === 'accepted' || r.state === 'edited' ? <Btn kind="link" data-testid={'f50r-undo-' + r.key} disabled={ro} title={ro ? why : undefined} onClick={() => act(r, 'undo')}>{t('ws.uia.a3_undo')}</Btn> : null}
                         </>}
-                        {bad && !isEd && !ro && open ? <div className="c4-muted">{t('ws.uia.a3_ph_fix')}</div> : null}
+                        {bad && !isEd && !ro && r.state === 'draft' ? <div className="c4-muted">{t('ws.uia.a3_ph_fix')}</div> : null}
                       </td>
                     </tr>
                   );
