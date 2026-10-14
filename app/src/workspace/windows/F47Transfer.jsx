@@ -6,6 +6,7 @@ import { Chip, Btn, Sec, Check } from './c10kit.jsx';
 import { Dialog, Select } from './imexKit.jsx';
 
 const n0 = (v) => (v == null ? '—' : Math.round(v).toLocaleString('en-US'));
+const hhmm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 
 /** the table of the stored rows (and the row about to be added, when given) */
 export function StatsTable({ t, rows, adding, testid = 'f47-stats-store' }) {
@@ -17,7 +18,7 @@ export function StatsTable({ t, rows, adding, testid = 'f47-stats-store' }) {
         <tbody>
           {all.map((r, i) => (
             <tr key={r.id + i} className={r._new ? 'sel' : ''} data-testid={'f47-stats-row-' + i}>
-              <td>{r._new ? <b>+ {r.label}</b> : r.label} {r._new ? <Chip kind="good">{t('ws.imx.st_new')}</Chip> : null}</td>
+              <td>{r._new ? <b>+ {r.label}</b> : r.label} {r._new ? <Chip kind="info">{'i ' + t('ws.imx.st_new')}</Chip> : null}</td>
               <td>{RSt.fmtDate(r.taken)}</td><td className="imx-mono">{RSt.fmtDate(r.finish)}</td>
               <td className="n">{r.durWd != null ? r.durWd : '—'}</td><td className="n">{n0(r.cost)}</td><td className="n">{r.critical ? r.critical.n : '—'}</td>
             </tr>))}
@@ -30,6 +31,7 @@ export function StatsTable({ t, rows, adding, testid = 'f47-stats-store' }) {
 export default function F47Transfer({ api, ctx, rows, onClose, onSaved }) {
   const t = api.t, can = api.role() !== 'viewer', takenIso = RSt.takenOf();
   const name = (ctx.project && ctx.project.name) || 'Project';
+  const [openedAt] = React.useState(() => new Date()); // the CPM on screen is live: "calculated" is the moment the dialog reads it
   const [source, setSource] = React.useState('cpm');
   const [label, setLabel] = React.useState(() => RSt.defaultLabel(name, 'cpm', takenIso));
   const [touched, setTouched] = React.useState(false);
@@ -62,30 +64,30 @@ export default function F47Transfer({ api, ctx, rows, onClose, onSaved }) {
     if (k === 'finish') return RSt.fmtDate(vals.finish);
     if (k === 'duration') return vals.durWd + ' wd · ' + vals.durD + ' d';
     if (k === 'cost') return vals.cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    if (k === 'critical') return vals.critical ? vals.critical.n + ' / ' + vals.critical.of : t('ws.imx.v_na');
-    if (k === 'peaks') return vals.peaks.map(p => p.id + ' ' + p.peak + '/' + p.cap).join(' · ') || '—';
+    if (k === 'critical') return vals.critical ? t('ws.imx.v_of', { n: vals.critical.n, of: vals.critical.of }) : t('ws.imx.v_na');
+    if (k === 'peaks') return vals.peaks.map(p => p.id + ' ' + p.peak + '/' + p.cap + (p.peak > p.cap ? ' ' + t('ws.imx.v_over') : '')).join(' · ') || '—';
     return vals.p ? 'P50 ' + vals.p[50] + ' wd · P80 ' + vals.p[80] + ' wd' : t('ws.imx.v_need_mc');
   };
   const items = [['finish', 'v_finish'], ['duration', 'v_duration'], ['cost', 'v_cost'], ['critical', 'v_critical'], ['peaks', 'v_peaks'], ['p', 'v_p']];
   return (
-    <Dialog title={t('ws.imx.tr_title')} sub={name} chip={<Chip kind="na" testid="tr-chip">{t('ws.imx.src_' + source)}</Chip>} onClose={onClose} testid="f47-transfer">
+    <Dialog title={t('ws.imx.tr_title')} sub={<><span className="imx-ell">{name}</span><span>{' · ' + t('ws.imx.tr_calc', { when: RSt.fmtDate(takenIso) + ' ' + hhmm(openedAt) })}</span></>} chip={<Chip kind="info" testid="tr-chip">{'i ' + t('ws.imx.chip_' + source)}</Chip>} onClose={onClose} testid="f47-transfer">
       <Sec title={t('ws.imx.tr_s1')}>
-        <div className="imx-row">
+        <div className="imx-col">
           <label className="imx-lab">{t('ws.imx.tr_source')}
             <Select value={source} onChange={pickSource} label={t('ws.imx.tr_source')} testid="tr-source" options={RSt.SOURCES.map(s => ({ v: s, label: t('ws.imx.src_' + s) + (av[s].ok ? '' : ' (' + t('ws.imx.av_' + av[s].reason) + ')'), off: !av[s].ok }))} />
           </label>
           <label className="imx-lab">{t('ws.imx.tr_label_f')}
-            <input className="c10-input" value={label} size={26} onChange={(e) => { setLabel(e.target.value); setTouched(true); setErr(''); }} aria-invalid={!ls.ok} aria-describedby="tr-label-msg" data-testid="tr-label" />
+            <input className="c10-input imx-w-label" value={label} size={20} onChange={(e) => { setLabel(e.target.value); setTouched(true); setErr(''); }} aria-invalid={!ls.ok} aria-describedby="tr-label-msg" data-testid="tr-label" />
           </label>
         </div>
         {!ls.ok ? (
           <div className="imx-fail" id="tr-label-msg" role="alert" data-testid="tr-label-msg">
             {ls.reason === 'empty' ? t('ws.imx.err_empty') : t('ws.imx.err_exists')}
-            {ls.reason === 'exists' ? <> <Btn tip="ws.imx.tip_replace" onClick={() => go(true)} disabled={!!blocked} testid="tr-replace">{t('ws.imx.tr_replace')}</Btn></> : null}
+            {ls.reason === 'exists' ? <> <Btn tip="ws.imx.tip_replace" onClick={() => go(true)} disabled={!!blocked} testid="tr-replace">{t('ws.imx.tr_replace')}</Btn> <Btn tip="ws.imx.tip_rename" onClick={() => { const el = document.querySelector('[data-testid="tr-label"]'); if (el) { el.focus(); el.select(); } }} testid="tr-rename">{t('ws.imx.tr_rename')}</Btn></> : null}
           </div>) : <span id="tr-label-msg" />}
       </Sec>
       <Sec title={t('ws.imx.tr_s2')}>
-        {items.map(([k, lk]) => <Check key={k} checked={inc.has(k) && !(k === 'p' && source !== 'mc')} off={(k === 'p' && source !== 'mc') || (k === 'critical' && vals && !vals.critical)} onChange={(on) => toggle(k, on)} label={t('ws.imx.' + lk)} sub={V(k)} testid={'tr-v-' + k} />)}
+        {items.map(([k, lk]) => <Check key={k} checked={inc.has(k) && !(k === 'p' && source !== 'mc')} off={(k === 'p' && source !== 'mc') || (k === 'critical' && vals && !vals.critical)} onChange={(on) => toggle(k, on)} label={t('ws.imx.' + lk)} sub={vals && vals[k === 'p' ? 'p' : k === 'critical' ? 'critical' : 'finish'] ? <span className="imx-mono">{V(k)}</span> : V(k)} testid={'tr-v-' + k} />)}
       </Sec>
       <Sec title={t('ws.imx.tr_s3')}>
         {rows.length || row ? <StatsTable t={t} rows={rows} adding={row && ls.ok ? row : null} /> : <div className="c10-note">{t('ws.imx.tr_empty')}</div>}
@@ -98,6 +100,7 @@ export default function F47Transfer({ api, ctx, rows, onClose, onSaved }) {
         <span className="c4-grow" />
         <Btn tip="ws.imx.tip_open_stats" kind="link" onClick={onClose} testid="tr-open-stats">{t('ws.imx.tr_open')}</Btn>
       </div>
+      <div className="c4-muted imx-foot" data-testid="tr-foot">{t('ws.imx.tr_foot')}</div>
     </Dialog>
   );
 }
