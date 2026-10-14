@@ -81,7 +81,7 @@ const S = {
   'ws.f01.ref_spider': ['Spider source', 'Sumber Spider'], 'ws.f01.ref_spider_yes': ['activity Code {code}', 'Code aktivitas {code}'], 'ws.f01.ref_uf': ['User fields', 'Isian pengguna'],
   'ws.f01.calc_hint': ['the CPM the screens show (Spider minute CPM under the Spider profile)', 'CPM yang ditampilkan layar (CPM menit Spider pada profil Spider)'],
   'ws.f01.es': ['Early start', 'Mulai awal'], 'ws.f01.ef': ['Early finish', 'Selesai awal'], 'ws.f01.ls': ['ALAP start (late start)', 'ALAP mulai (mulai akhir)'], 'ws.f01.lf': ['ALAP finish (late finish)', 'ALAP selesai (selesai akhir)'],
-  'ws.f01.tf': ['Total float', 'Float total'], 'ws.f01.ff': ['Free float', 'Float bebas'], 'ws.f01.critical': ['Critical', 'Kritis'], 'ws.f01.no_cpm': ['No CPM yet.', 'Belum ada CPM.'],
+  'ws.f01.tf': ['Total float', 'Float total'], 'ws.f01.ff': ['Free float', 'Float bebas'], 'ws.f01.critical': ['Critical', 'Kritis'], 'ws.f01.crit_p': ['Critical', 'Kritis'], 'ws.f01.crit_m': ['Critical (deadline)', 'Kritis (tenggat)'], 'ws.f01.no_cpm': ['No CPM yet.', 'Belum ada CPM.'],
   'ws.f01.spider_cpm': ['Spider minute CPM', 'CPM menit Spider'], 'ws.f01.spider_stale': ['The Spider view is stale after an edit it cannot carry: rebuild it from the Gantt notice.', 'Tampilan Spider usang setelah suntingan yang tidak dapat dibawa: bangun ulang dari pemberitahuan Gantt.'],
   'ws.f01.unsaved_title': ['Unsaved changes', 'Perubahan belum disimpan'], 'ws.f01.unsaved_body': ['You changed {fields} of {a}. Selection moved to {b}.', 'Anda mengubah {fields} pada {a}. Pilihan pindah ke {b}.'],
   'ws.f01.apply_switch': ['Apply & switch', 'Terapkan & pindah'], 'ws.f01.discard': ['Discard', 'Buang'], 'ws.f01.stay': ['Stay on {id}', 'Tetap di {id}'],
