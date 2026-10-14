@@ -113,6 +113,8 @@
 .c4-phbox { margin-top: 6px; padding: 6px 8px; border: 1px solid var(--bad-ink, #A83F1C); border-radius: 6px; background: #FBE6DF; color: var(--bad-ink, #A83F1C); font-size: 12px; }
 .c4-tbl tr.c4-rv-bad td { background: #E6F0EC; }
 .c4-btn.dash:disabled { border-style: dashed; background: transparent; }
+.c4-skel { height: 10px; border-radius: 5px; margin-top: 10px; background: #E4DAC4; }
+.c4-skel.short { width: 60%; }
 .c4-rv-foot { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--c4-line); }
 /* mock-l: helper lines under a field, error mark */
 .c4-field .c4-note { font-weight: 400; }
