@@ -111,13 +111,13 @@ try {
   await pg.fill(T('f42-filter'), 'control');
   ok((await pg.$$('[data-testid^="f42-wf-"]')).length === 1 && await text('f42-count') === '1 of 15', 'filter keeps the matching card and counts it', await text('f42-count'));
   await pg.fill(T('f42-filter'), '');
-  await pg.evaluate(async () => { const m = await import('/src/workspace/logic/sampleSets.js'); window.__ctlFiles = m.SAMPLES.ctl.files; m.SAMPLES.ctl.files = () => { throw new Error('boom'); }; });
+  await pg.evaluate(async () => { const m = await import('/src/workspace/logic/sampleSets.js'); window.__ctlFiles = m.SAMPLES.ctl.files; m.SAMPLES.ctl.files = (on) => { ['m1', 'm2', 'm3'].forEach(k => on('sample-ctl-' + k + '.json')); throw new Error('boom'); }; });
   const bad = []; const onb = (d) => bad.push(d.suggestedFilename()); pg.on('download', onb);
   await pg.click(T('f42-sample-dl-ctl'));
   await pg.waitForSelector(T('f42-err-ctl'));
   pg.off('download', onb);
   ok(bad.length === 0, 'a failed build downloads nothing');
-  ok(/Could not build/.test(await text('f42-err-ctl')) && /workflow id ctl/.test(await text('f42-err-ctl')) && await pg.isVisible(T('f42-retry-ctl')), 'in-card error with the workflow id and Try again', await text('f42-err-ctl'));
+  ok(/Could not build/.test(await text('f42-err-ctl')) && /workflow id ctl/.test(await text('f42-err-ctl')) && /sample-ctl-m3\.json/.test(await text('f42-err-ctl')) && await pg.isVisible(T('f42-retry-ctl')), 'in-card error names the failing file, the workflow id and Try again', await text('f42-err-ctl'));
   await pg.evaluate(async () => { const m = await import('/src/workspace/logic/sampleSets.js'); m.SAMPLES.ctl.files = window.__ctlFiles; });
   const okNames = []; const onr = (d) => okNames.push(d.suggestedFilename()); pg.on('download', onr);
   await pg.click(T('f42-retry-ctl')); await pg.waitForTimeout(600); pg.off('download', onr);

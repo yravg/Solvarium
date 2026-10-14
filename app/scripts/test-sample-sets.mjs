@@ -72,4 +72,13 @@ eq(S.NEW_SAMPLES, ['ctl', 'sdpm', 'finmat'], 'the three new cards');
 }
 for (const k of ['empty', 'tip_filter_clear', 'tip_retry', 'filter_ph', 'filter_all', 'filter_n', 'filter_empty', 'filter_clear', 'chip_new', 'chip_assumed', 'loading', 'sample_fail', 'try_again', 'no_sample']) ok(c01.en['ws.f42.' + k] && c01.id['ws.f42.' + k] && c01.en['ws.f42.' + k] !== c01.id['ws.f42.' + k], 'EN + ID ws.f42.' + k);
 ok(/sw001, river, pools, alloc, costs, SDPM are not shipped/.test(c01.en['ws.f42.sample_hint']), 'banner lists the vendor data that is not shipped');
+// round 2: names known before building; a throwing build names its file; the FinMat card expects the stand-in's counts
+for (const key of Object.keys(S.SAMPLES)) eq(S.SAMPLES[key].files().map(f => f.name), S.SAMPLES[key].names, key + ': names match the built files');
+{
+  const seen = [], orig = S.SAMPLES.ctl.files;
+  try { S.SAMPLES.ctl.names.forEach((nm, i) => { seen.push(nm); if (i === 2) throw new Error('boom'); }); } catch {}
+  eq(seen[seen.length - 1], 'sample-ctl-m3.json', 'the file in progress is the last one reported');
+  const got = []; S.SAMPLES.ctl.files(nm => got.push(nm)); eq(got, S.SAMPLES.ctl.names, 'files(on) reports every name before building it');
+}
+eq(TU.WORKFLOWS.find(w => w.id === 'finmat').expected, ['12 activities, 3 resources, 14 assignments (stand-in)'], 'FinMat card expects the stand-in counts');
 console.log(`sample sets: ${n} checks passed`);
