@@ -96,7 +96,7 @@ export function exportDecisions(code, rows, signed) {
 //   A cell that starts with = + - @ gets a leading ' on export (spreadsheet formula guard) and loses it on import.
 const CSV_COLS = ['locale', 'key', 'english', 'text', 'status', 'note'];
 const STATUS_COLS = ['locale', 'name', 'status', 'accepted', 'edited', 'draft', 'flagged', 'total'];
-const cell = (v) => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const cell = (v) => { let s = String(v == null ? '' : v); if (/^'?[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export const toCsv = (grid) => '﻿' + grid.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
 
 /** RFC 4180 text -> rows of cells (quoted commas, quotes and line breaks; a BOM is dropped; blank lines are dropped). */
@@ -111,7 +111,7 @@ export function parseCsv(text) {
     else c += ch;
   }
   row.push(c); if (row.some(x => x !== '')) rows.push(row);
-  return rows.map(r => r.map(x => (/^'[=+\-@\t\r]/.test(x) ? x.slice(1) : x)));
+  return rows.map(r => r.map(x => (/^''?[=+\-@\t\r]/.test(x) ? x.slice(1) : x)));
 }
 
 /** The header row -> { column name: index }; null when a required column is missing. */
