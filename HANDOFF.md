@@ -1982,3 +1982,50 @@ Open:
 - The viewer role path of the Upload section (disabled controls) is not covered by the UI smoke.
 
 Verified: test-transport-client, test-xfer-ui, test-dist-ui, test-imex-ui, test-ws-c08, test-ws-c08-ui, test-storage-targets, test-dist-pack, test-spider-server, test-engine, test-safe, test-shell, test-uiwire, test-jsx-literals, test-ci-suites, check-dead, test-i18n-parity-rows, test-a11y-i18n, test-locale-parity, vite build green.
+
+
+## 2026-10-14 finish wave
+
+Integrator-2 on branch parity/final6 (worktree E:\devSchedule\wt-parity-final6, nothing pushed). Merged parity/fin-engvar (clean) and parity/fin-xfer (keep-both conflicts in test.yml, package.json, HANDOFF.md), on top of main-fixed, fin-lev, fin-fin, fin-rep, fin-tbl, fin-acc, fin-bim, fin-gnt and fin-a11y from integrator-1.
+
+Rule for every row: the default keeps today's output; the Recommended column is the value the helper text names (it is what the owner would flip to). Status "built" = switch, helper text, EN + ID strings, tests; the real-data limits are in each branch's own section above.
+
+| Item | Status | Toggle (where) | Default | Recommended |
+|---|---|---|---|---|
+| L-07 baseline after calculation | built | Update baseline comparison after calculation (`updateBaseline`, F19 / F18) | off | on |
+| L-13 teams honoured | built (Spider profile only) | Level with the teams (`teams`) + Verify tab | off | on for the Spider methods that read teams |
+| L-04 Adjustable flag | built | Adjust source (`adjustSource`, F19) | list | flag |
+| L-11 variable load | built | Variable load (`ext.F18.varLoad`, F18 and F01) | off | Spider rule |
+| T-08 productivity | built | Productivity sets the duration (`ext.F01.useProduction`) | off | on when you plan by quantity |
+| T-07 relative priority and target dates | built | Use relative priority and target dates (`ext.F01.useRelTarget`) | off | off while comparing with an earlier plan, on otherwise |
+| F-01 cost multipliers | built | Apply cost multipliers + error mode (`fund.exportOpts`, F64) | off, Block export | on + Write and list the errors |
+| F-03 portfolio cash flow | built | Levelled plan, Convert member currencies (`ext.F78`) | off, off | on, on |
+| F-04 typed NPV fields | built | Apply all field types (`ext.F73.settings.applyTypes`) | off | on when valuing a cost centre or material |
+| T-03 per-activity NPV / IRR / MIRR | built | Per-activity investment columns (`tbl.invest`, F09) | off | on |
+| S-02 General Report user fields | built | User fields (`gr-userfields`, F99) | off | on when the project has a number user field |
+| S-04 Monte Carlo write allowlist | built | Monte Carlo may write (`ext.F66.write`, F98) | Durations only | Durations only |
+| T-01 raw views | built | Raw views (`ext.F09.rawEdit`) | read-only | editable (documented tables) |
+| G-15 milestones vs Free cap | built | Count milestones against the cap (F37 edition record) | on (counted) | off |
+| E-02 expired key | built | When the key expires (`onExpiry`, F97) | keep the edition | grace period (14 days) |
+| E-05 login gate | built, hosted login proven on a mock | Sign in with (`gateMode`, F74 prefs) | Device gate | Server accounts when a server answers |
+| I-06 web viewer sign-in | built, mock server only | Sign-in per site (`auth`, F67 Web) | Access codes | Product users when hosted |
+| I-09 IFC viewer | built, synthetic IFC only | View Schematic / 3D (`ext.F12.ifc.view`) | Schematic | 3D when the file has geometry |
+| G-03 Gantt legend colours | built, 7 hex values ASSUMED | Legend colours (`ext.F07.legendScheme`) | Solvarium | Spider-like when comparing with Spider |
+| G-06 phase comment count | built | `phaseComments` (Gantt options, F07) | off | owner call: before this wave it showed whenever signed in to an organisation |
+| A-04 hotkey scheme | built | Hotkey scheme (F28 Keyboard) | Solvarium | Solvarium |
+| A-01 AA text colours | built, owner sign-off open | none | n/a | n/a |
+| A-02 accessibility audit | built, automated only, no real screen reader | none (`test-a11y-audit-ui`) | n/a | n/a |
+| A-03 translation review | partly: CSV status and import built, no human review | none | n/a | n/a |
+| A-05 API description and support address | built | Read /api/openapi.json from this server (F92); Support address (F29) | off; empty | off; set by the owner |
+| I-05 upload from Targets | built, fake FTP / SFTP servers only | FTP data connection (per target) | Passive | Passive |
+| E-06 FTP in Distribution | built, fake servers only; e-mail locked by the mail contract | Distribution transport (F74 `dtransport`) | Files by hand | Shared folder where the browser allows |
+| main-fixed (server transport and Spider dispatch, LoadMin, ics / interactive HTML export, XER driving flag) | built | ics / HTML are opt-in; LoadMin option | off | n/a |
+
+Integration checks (2026-10-14):
+- Full gate `node scripts/run-tests.mjs --json`: 313 suites; first run all green; after the locale and font edits 311 of 313 green. Red: nfr-gates (edit echo 60.1 ms vs 50 ms budget, 5,000-activity Spider echo 211 ms vs 200 ms) and pl-skills ("cancel returns the best so far within 1 s"). Both are timing checks that fail only when the gate runs 20 workers in parallel; each passes alone (nfr-gates 5,000 day-grid echo 26 ms, pl-skills 112 checks).
+- Spider probe harness (`scripts/probe-parity.mjs` with AIRL_SPIDER_DIR + AIRL_SPIDER_MAP): 318 exact, 0 mismatch, 5 skipped because the export holds no calculation (MODE 1, BRIDGE 3, CPMV2 1). `test:probe-realexp` 56 checks.
+- check-dead and ci-suites green; `vite build` green (warnings as before: costModel.js:67 duplicate keys, chunk size).
+- test:singlefile-size: single file 3,435,460 bytes against the 3,000,000 budget, so that one check is red (it was 3.29 MB at final5b; the owner decision to raise the budget in RELEASE.md is still open; the ceiling is 4 MiB).
+- Locale drafts: 324 new `ws.*` rows (the ws keys added or reworded since commit a9652827: finish-wave windows plus the earlier fixes) machine-drafted in es, fr, pt, ru, zh-CN, ja, hi, ar, bn, ur under a `build-6 (2026-10-14)` comment; 8 existing drafts reworded in place; all appended to `scripts/i18n-parity-keys.json` (now 2252 rows, `test:i18n-parity-rows` 25/25). Drafted by `claude -p --model sonnet` in chunks with slot and glossary validation per row; no locale joins REVIEWED, so A-03 lists them all as Draft. Human reviewers are still needed for all ten.
+- Font subsets rebuilt (`node scripts/build-font-subsets.mjs`, 75 faces, 501 KB base64, limit 520 KB); test-fonts green.
+- Not done here: Playwright UI suites (NOT_IN_CI, each branch ran its own smoke), pushing, merging to main.

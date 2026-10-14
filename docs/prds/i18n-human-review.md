@@ -612,3 +612,7 @@ JSX files: 0 new hard-coded literals were added by the parity run. `npm run test
 - They are not reviewed: no locale joins `REVIEWED`, and the A-03 screen (F50 Review translations) lists every one as Draft until a person accepts, edits or flags it. Reviewers: one native reader per locale, the same 1643 keys. The English source of each row is the `en` table.
 - Unit wording chosen by the drafts to check: working days (`wd`) as "j ouvrés" (fr), "du" (pt); French uses "Marge totale" and "Fin au plus tôt" in places where other locales keep Early/Late terms in English.
 - Keys added after commit 14dcbb85 by other agents are not covered.
+
+## Ten-locale drafts of the finish-wave rows (build-6, 2026-10-14)
+
+324 `ws.*` rows (finish-wave windows: variable load, productivity, FTP upload and host key, IFC 3D view, licence expiry, server sign-in, API description, translation review CSV, portfolio cash flow, raw views, and the reworded earlier rows) are machine drafts in es, fr, pt, ru, zh-CN, ja, hi, ar, bn and ur, under the comment `build-6 (2026-10-14)` at the end of each `app/src/i18n/<code>.js`. Eight rows that already had a draft were reworded in place. The key list is appended to `app/scripts/i18n-parity-keys.json` (now 2252 rows). Placeholders and glossary terms are checked per row by `test:i18n-parity-rows`; no locale joins `REVIEWED`, so A-03 lists every row as Draft. Reviewers: one native reader per locale. English and Indonesian sources are in `app/src/i18n/ws/*.js`.
