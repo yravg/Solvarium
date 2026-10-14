@@ -4,7 +4,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, RESTORE_MODES, restoreUnknown, restoreAffects, restoreEnabled, p6Options, p6WhatIf } from '../logic/calcOptions.js';
-import { dayGridPlan, targetCheck, backwardSummary } from '../logic/dayGridCalc.js';
+import { dayGridPlan, targetCheck, backwardSummary, negativeFloat, targetDay } from '../logic/dayGridCalc.js';
 import { mostLikelyOf } from '../logic/switches.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
@@ -20,6 +20,7 @@ import { isoOfDay } from '../../util/dates.js';
 
 // L-02 mock order and wording of the restore choices (the engine record and RESTORE_MODES are unchanged; F18 keeps its own list)
 const F19_RESTORE = [['none', 'ws.opts.r_none'], ['inProgress', 'ws.opts.r_prog'], ['all', 'ws.opts.r_all'], ['exceptInProgress', 'ws.opts.r_except']];
+const PHASES = ['check', 'scope', 'cpm', 'level', 'report', 'peaks']; // the steps commandSteps reports
 const RULES = ['LST', 'LFT', 'SLK', 'ES', 'MTS'];
 const EFFORTS = ['quick', 'standard', 'deep'];
 
@@ -56,7 +57,7 @@ export default function F19Window({ api, props, close }) {
 
   // Apply: the record on the project (one Undo step) and the search settings into the engine
   const apply = () => {
-    if (badTarget) return;
+    if (badTarget || viewer) return;
     const al = alignAdjust(app.project, { ...normalizeCalcOptions(d), rcs: { ...d.rcs } }), rec = al.rec; // L-04: the Adjustable flags and the exclude list say the same
     if (rec.mostLikely !== mlOn || al.project !== app.project) { const r = api.commit(applyCalcRecord(al.project, rec), t('ws.opts.title')); if (r && r.error) api.toast(r.error); } // the branches / flags change: one commit, CPM re-solved
     else api.setExt('F19', rec, t('ws.opts.title'));
@@ -66,7 +67,7 @@ export default function F19Window({ api, props, close }) {
     if (r.objective !== live.objective) app.setState({ objective: r.objective });
     bump();
   };
-  const run = (cmd) => { if (badTarget) return; apply(); setTimeout(() => calcCommand(api, cmd, setBusy, () => bump()), 0); };
+  const run = (cmd) => { if (badTarget || viewer) return; apply(); setTimeout(() => calcCommand(api, cmd, setBusy, () => bump()), 0); };
   const onKey = (e) => {
     if (e.key === 'F9') { e.preventDefault(); run(e.ctrlKey ? 'level' : 'cpm'); }
     else if (e.key === 'F8') { e.preventDefault(); run(e.ctrlKey ? 'peaks' : 'costs'); }
@@ -77,12 +78,13 @@ export default function F19Window({ api, props, close }) {
   const no = (k, v) => { const s = CALC_SUPPORT[k]; const x = typeof s === 'string' ? s : s[v]; return x === 'no'; };
   const tag = (k, v) => { const s = CALC_SUPPORT[k]; const x = typeof s === 'string' ? s : s[v]; return x === 'no' ? t('ws.c4.not_in_engine') : x === 'same' ? t('ws.c4.same_here') : x === 'always' ? t('ws.c4.always') : ''; };
   const dayProf = profile === 'day', fwdFin = app.baseline ? app.baseline.makespan : 0;
-  const tc = dayProf && d.direction === 'backward' ? targetCheck(app.state.startDate, d.targetFinish, fwdFin) : { state: 'empty' };
+  const tc = dayProf && d.direction === 'backward' ? targetCheck(app.state.startDate, d.targetFinish, fwdFin, app.project) : { state: 'empty' };
+  const nf = React.useMemo(() => (tc.state === 'early' ? negativeFloat(app.project, app.state.startDate, d.targetFinish) : null), [tc.state, app.project, app.state.startDate, d.targetFinish]); // L-01: what the early target costs, from a real backward solve
   const badTarget = tc.state === 'invalid'; // L-01: Apply and the run commands stay off until the date is valid
   const tcInfo = tc.state === 'empty' && dayProf ? <div className="c4-note" data-testid="f19-target-hint">{t('ws.opts.target_hint', { fin: app.fmtDate(Math.max(0, fwdFin - 1)) })}</div>
     : badTarget ? <div className="c4-note c4-bad" role="alert" data-testid="f19-target-bad">{t('ws.opts.target_bad', { date: app.fmtDate(0) })}</div>
-    : tc.state === 'early' ? <div className="c4-note c4-warn" role="status" data-testid="f19-target-early">{t('ws.opts.target_early', { target: d.targetFinish.slice(0, 10), n: tc.late })}</div> : null;
-  const targetField = d.direction === 'backward' && !p6prof ? <label className="c4-field" style={{ marginTop: 6 }}>{t('ws.opts.target')}
+    : tc.state === 'early' ? <div className="c4-note c4-warnstrip" role="status" data-testid="f19-target-early"><b>{t('ws.opts.target_early', { target: app.fmtDate(Math.max(0, targetDay(app.state.startDate, d.targetFinish) - 1)), n: tc.late })}</b>{nf && nf.n > 0 ? <div data-testid="f19-target-early-body">{t('ws.opts.target_early_body', { k: nf.n, w: '−' + Math.abs(nf.worst) })}</div> : null}</div> : null;
+  const targetField = d.direction === 'backward' && !p6prof ? <label className="c4-field" style={{ marginTop: 6 }}>{t('ws.opts.target')}{(d.targetFinish || null) !== (saved.targetFinish || null) ? <> <span className="c4-tag" data-testid="f19-target-changed">{t('ws.opts.tag_changed')}</span></> : null}
     {dayProf ? <input type="date" value={d.targetFinish ? d.targetFinish.slice(0, 10) : ''} aria-invalid={badTarget || undefined} onChange={(e) => set({ targetFinish: e.target.value ? e.target.value + 'T23:59' : null })} data-testid="f19-target" />
       : <input type="datetime-local" value={d.targetFinish || ''} onChange={(e) => set({ targetFinish: e.target.value || null })} data-testid="f19-target" />}
     {tc.state === 'empty' && dayProf ? null : <span className="c4-note">{dayProf ? t('ws.opts.target_note_dg', { fin: app.fmtDate(Math.max(0, fwdFin - 1)) }) : t(spider ? 'ws.opts.target_note' : 'ws.opts.target_note_day')}</span>}{tcInfo}</label> : null;
@@ -91,14 +93,14 @@ export default function F19Window({ api, props, close }) {
   const setRv = (patch) => { const r = api.commit(applyReview(app.project, patch), t('ws.opts.p_reserves')); if (r && r.ok && patch.unit && app.gtSet) app.gtSet('floatUnit', patch.unit); if (r && r.ok && patch.dragCal && app.gtSet) app.gtSet('dragCal', patch.dragCal); };
   const levelled = !!app.leveled;
   const dg = profile === 'day' ? dayGridPlan(app.project, app.state.startDate) : null; // the SAVED record's placed dates (Apply first)
-  const dgResult = dg ? <><LastBackward dg={dg} t={t} fmt={(day) => app.fmtDate(day)} /><DgResult dg={dg} t={t} fmt={(day) => app.fmtDate(day)} stale={dirty} /></> : null;
+  const dgResult = dg ? <><LastBackward dg={dg} api={api} t={t} fmt={(day) => app.fmtDate(day)} /><DgResult dg={dg} t={t} fmt={(day) => app.fmtDate(day)} stale={dirty} /></> : null;
   const flowOn = { validate: 1, durations: 1, forward: 1, backward: 1, hammocks: profile === 'spider' ? 1 : 0, floats: 1, level: levelled ? 1 : 0, peaks: d.chainPeaks ? 1 : 0, costs: d.chainCosts ? 1 : 0 };
   const cmdCard = (cmd, key, label, sub, lastRun) => (
     <div className="c4-sec" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span className="c4-key">{key}</span><b>{label}</b></div>
       <div className="c4-note">{sub}</div>
       <div className="c4-mono" style={{ fontSize: 11 }}>{t('ws.opts.last', { v: lastTxt(lastRun) })}</div>
-      <Btn kind={cmd === 'cpm' ? 'primary' : null} onClick={() => run(cmd)} data-testid={'f19-run-' + cmd}>{label}</Btn>
+      <Btn kind={cmd === 'cpm' ? 'primary' : null} disabled={viewer} onClick={() => run(cmd)} data-testid={'f19-run-' + cmd}>{label}</Btn>
     </div>
   );
   const familyPage = page === 'cpm' || page === 'costs' || page === 'peaks';
@@ -123,12 +125,14 @@ export default function F19Window({ api, props, close }) {
         <Chip testid="f19-profile">{t('ws.opts.prof_' + profile)}</Chip>
         <span className="c4-grow" />
         {dirty ? <span className="c4-sub c4-warn" data-testid="f19-dirty">{t('ws.opts.unsaved')}</span> : savedRcs ? <span className="c4-sub c4-good" data-testid="f19-saved">{t('ws.opts.applied')}</span> : <span className="c4-sub">{t('ws.opts.defaults')}</span>}
-        {familyPage ? null : <Btn onClick={() => setD(x => ({ ...normalizeCalcOptions(null), p6: {}, rcs: { rule: 'LST', objective: 'time', effort: 'standard', iters: null, samples: null, seed: 12, links: true } }))} data-testid="f19-reset">{t('ws.c4.reset')}</Btn>}
+        {badTarget ? <span className="c4-sub c4-bad" data-testid="f19-apply-off">{t('ws.opts.apply_off')}</span> : null}
+        {familyPage ? null : <Btn disabled={viewer} onClick={() => setD(x => ({ ...normalizeCalcOptions(null), p6: {}, rcs: { rule: 'LST', objective: 'time', effort: 'standard', iters: null, samples: null, seed: 12, links: true } }))} data-testid="f19-reset">{t('ws.c4.reset')}</Btn>}
         <Btn onClick={() => close && close()} data-testid="f19-cancel">{t('ws.c4.cancel')}</Btn>
-        <Btn kind="primary" onClick={apply} disabled={badTarget} title={badTarget ? t('ws.opts.target_bad', { date: app.fmtDate(0) }) : undefined} data-testid="f19-apply">{t('ws.c4.apply')}</Btn>
+        <Btn kind="primary" onClick={apply} disabled={badTarget || viewer} title={badTarget ? t('ws.opts.target_bad', { date: app.fmtDate(0) }) : viewer ? t('ws.opts.viewer_note') : undefined} data-testid="f19-apply">{t('ws.c4.apply')}</Btn>
       </div>
       <Tabs tabs={pages} value={page} onChange={setPage} />
       <div className="c4-body">
+        {viewer && (page === 'general' || page === 'cpm') ? <div className="c4-note" role="status" data-testid="f19-viewer">{t('ws.opts.viewer_note')}</div> : null}
         {page === 'cpm' ? (<>
           <Sec title={t('ws.algo.which')} testid="f19-algos">
             <div className="c4-grid" title={t('ws.algo.switch')}>
@@ -140,18 +144,18 @@ export default function F19Window({ api, props, close }) {
             <Check checked={rvAll.floats === false} off={viewer} onChange={(v) => setRv({ floats: !v })} label={<>{t('ws.opts.rv_nofloats')} <Chip kind="good">{t('ws.props.tag_new')}</Chip></>} sub={viewer ? t('ws.opts.rv_viewer') : t('ws.opts.rv_nofloats_hint')} testid="f19-cpm-nofloats" />
             <div className="c4-note">{t('ws.opts.rv_nofloats_same')}</div>
           </Sec>
-          <div className="c4-grid c4-pair">
+          <fieldset className="c4-fs c4-grid c4-pair" disabled={viewer}>
             <Sec title={t('ws.opts.scope')} testid="f19-cpm-scope">
               <Radio stack value={d.scope} onChange={(v) => set({ scope: v })} testid="f19-cpm-scope-r" options={['all', 'afterDataDate', 'afterDate'].map(v => ({ v, label: t('ws.opts.s_' + (v === 'all' ? 'all' : v === 'afterDataDate' ? 'dd' : 'date')), title: tag('scope', v) }))} />
               {d.scope === 'afterDate' ? <label className="c4-field" style={{ marginTop: 6 }}>{t('ws.opts.s_date')}<input type="date" value={isoOf(d.scopeDay)} onChange={(e) => set({ scopeDay: dayOf(e.target.value) })} data-testid="f19-cpm-scope-date" /></label> : null}
               <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.s_note')}</div>
             </Sec>
-            <Sec title={t('ws.opts.direction')}>
+            <Sec title={<>{t('ws.opts.direction')}{d.direction !== saved.direction || d.asap !== saved.asap ? <> <span className="c4-tag" data-testid="f19-cpm-dir-changed">{t('ws.opts.tag_changed')}</span></> : null}</>}>
               <Radio stack value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-cpm-dir" />
               <Radio stack value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-asap" />
               {targetField}
             </Sec>
-          </div>
+          </fieldset>
           <Sec title={t('ws.opts.chain')}>
             <Check checked={d.chainPeaks} onChange={(v) => set({ chainPeaks: v })} label={t('ws.opts.chain_peaks')} sub="Ctrl+F8" testid="f19-cpm-chain-peaks" />
             <Check checked={d.chainCosts} onChange={(v) => set({ chainCosts: v })} label={t('ws.opts.chain_costs')} sub="F8" testid="f19-cpm-chain-costs" />
@@ -192,20 +196,20 @@ export default function F19Window({ api, props, close }) {
             </div>
           </Sec>
           {/* L-01 / L-02 mock order: Scope | Direction, the last backward line, Restore | Durations, and the unchanged sections folded */}
-          <div className="c4-grid c4-pair">
+          <fieldset className="c4-fs c4-grid c4-pair" disabled={viewer}>
             <Sec title={t('ws.opts.scope')} testid="f19-scope">
               <Radio stack value={d.scope} onChange={(v) => set({ scope: v })} testid="f19-scope" options={['all', 'afterDataDate', 'afterDate'].map(v => ({ v, label: t('ws.opts.s_' + (v === 'all' ? 'all' : v === 'afterDataDate' ? 'dd' : 'date')), title: tag('scope', v) }))} />
               {d.scope === 'afterDate' ? <label className="c4-field" style={{ marginTop: 6 }}>{t('ws.opts.s_date')}<input type="date" value={isoOf(d.scopeDay)} onChange={(e) => set({ scopeDay: dayOf(e.target.value) })} data-testid="f19-scope-date" /></label> : null}
               <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.s_note')}</div>
             </Sec>
-            <Sec title={t('ws.opts.direction')} testid="f19-direction">
+            <Sec title={<>{t('ws.opts.direction')}{d.direction !== saved.direction || d.asap !== saved.asap ? <> <span className="c4-tag" data-testid="f19-dir-changed">{t('ws.opts.tag_changed')}</span></> : null}</>} testid="f19-direction">
               <Radio stack value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-dir" />
               <Radio stack value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-asap" />
               {targetField}
             </Sec>
-          </div>
-          {dg ? <LastBackward dg={dg} t={t} fmt={(day) => app.fmtDate(day)} /> : null}
-          <div className="c4-grid c4-pair">
+          </fieldset>
+          {dayProf ? <LastBackward dg={dg} api={api} t={t} fmt={(day) => app.fmtDate(day)} /> : null}
+          <fieldset className="c4-fs c4-grid c4-pair" disabled={viewer}>
             <Sec title={<>{t('ws.opts.restore')}{d.restoreBroken !== saved.restoreBroken ? <> <span className="c4-tag" data-testid="f19-restore-changed">{t('ws.opts.tag_changed')}</span></> : null}</>}>
               <Radio stack value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} testid="f19-restore"
                 options={F19_RESTORE.map(([v, key]) => ({ v, label: t(key), tag: v === 'all' || v === 'exceptInProgress' ? t('ws.props.tag_new') : null, no: !restoreEnabled(v, profile, restoreLocked), sub: v !== 'none' && !spider && !restoreLocked ? t('ws.opts.r_spider_only') : null }))} />
@@ -217,7 +221,7 @@ export default function F19Window({ api, props, close }) {
             <Sec title={t('ws.opts.durations')}>
               <F19Adjust api={api} d={d} set={set} hasSpider={!!(app.project && app.project.spiderSource)} />
             </Sec>
-          </div>
+          </fieldset>
           <details className="c4-other" data-testid="f19-other">
             <summary>{t('ws.opts.other')}</summary>
             <Sec title={t('ws.opts.flow')} testid="f19-flow">
@@ -341,7 +345,7 @@ export default function F19Window({ api, props, close }) {
         <Sec title={t('ws.opts.stamp')} testid="f19-stamp">
           <div className="c4-stamp">{app.calcStamp ? app.calcStamp() : ''} · {d.scope}{d.scope === 'afterDate' && d.scopeDay != null ? ' ' + isoOf(d.scopeDay) : ''} · {d.direction} · {d.rcs.rule} · seed {d.rcs.seed}{runs.length ? ' · ' + t('ws.calc.run_n', { n: runs[runs.length - 1].n }) + (runs[runs.length - 1].ms != null ? ' ' + runs[runs.length - 1].ms + ' ms' : '') : ''}</div>
         </Sec>
-        {busy ? <div className="c4-toast" data-testid="f19-toast"><span>{t('ws.c4.calculating', { what: t('ws.c4.what_' + (busy.cmd || 'level')) })} {busy.done != null ? busy.done + ' / ' + busy.total : ''}</span><div style={{ width: 120 }}><Bar pct={busy.pct} /></div><Btn onClick={() => busy.cancel()}>{t('ws.c4.cancel')}</Btn></div> : null}
+        {busy ? <div className="c4-toast" data-testid="f19-toast"><span>{t('ws.c4.calculating', { what: t('ws.c4.what_' + (busy.cmd || 'level')) })} {busy.cmd && PHASES.includes(busy.label) ? '· ' + t('ws.c4.phase_' + busy.label) + ' ' : ''}{busy.pct != null ? Math.round(busy.pct) + ' %' : busy.done != null ? busy.done + ' / ' + busy.total : ''}</span><div style={{ width: 120 }}><Bar pct={busy.pct} /></div><Btn onClick={() => busy.cancel()} data-testid="f19-toast-cancel">{t('ws.c4.cancel')}</Btn></div> : null}
       </div>
     </div>
   );
@@ -365,17 +369,17 @@ function DgResult({ dg, t, fmt, stale }) {
   );
 }
 
-// L-01: one line under Direction: what the saved backward / ALAP record gives, so the outcome is visible without opening the result
-function LastBackward({ dg, t, fmt }) {
-  const b = backwardSummary(dg);
-  if (!b) return null;
+// L-01: one line under Direction: what the saved backward / ALAP record gives, so the outcome is visible without opening the result. Margin in working days of the project calendar.
+function LastBackward({ dg, api, t, fmt }) {
+  const b = backwardSummary(dg, api.app.project), title = <>{t('ws.opts.lb_title')} <Chip kind="good">{t('ws.props.tag_new')}</Chip></>;
+  if (!b) return <Sec title={title} testid="f19-lb"><div className="c4-note" data-testid="f19-lb-empty">{t('ws.opts.lb_empty')}</div></Sec>;
   const dir = t(b.backward ? 'ws.opts.lb_bwd' : 'ws.opts.lb_fwd'), type = b.alap ? 'ALAP' : 'ASAP';
   return (
-    <Sec title={t('ws.opts.lb_title')} testid="f19-lb">
+    <Sec title={title} testid="f19-lb">
       <div className="c4-row" style={{ gap: 10, flexWrap: 'wrap' }}>
         <span className="c4-mono" data-testid="f19-lb-mode">{t('ws.opts.lb_mode', { dir, type, target: b.targetDay == null ? '—' : fmt(b.targetDay - 1) })}</span>
         <span>{t('ws.opts.lb_fin')} <b data-testid="f19-lb-fin">{fmt(Math.max(0, b.calcFinish - 1))}</b></span>
-        {b.margin != null ? <Chip kind={b.margin >= 0 ? 'good' : 'bad'} testid="f19-lb-margin">{t('ws.opts.lb_margin', { sign: b.margin >= 0 ? '+' : '−', n: Math.abs(b.margin) })}</Chip> : null}
+        {b.marginWd != null ? <Chip kind={b.marginWd >= 0 ? 'good' : 'bad'} testid="f19-lb-margin">{t('ws.opts.lb_margin', { sign: b.marginWd >= 0 ? '+' : '−', n: Math.abs(b.marginWd) })}</Chip> : null}
         <span className="c4-grow" /><Btn kind="link" onClick={() => api.open('F10')} data-testid="f19-lb-open">{t('ws.opts.lb_open')}</Btn>
       </div>
     </Sec>

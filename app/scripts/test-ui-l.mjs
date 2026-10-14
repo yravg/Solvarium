@@ -2,7 +2,7 @@
 // Usage: node scripts/test-ui-l.mjs
 import { loadKit } from './agent-harness.mjs';
 import { restoreUnknown, restoreAffects, restoreEnabled } from '../src/workspace/logic/calcOptions.js';
-import { targetCheck, backwardSummary, dayGridPlan } from '../src/workspace/logic/dayGridCalc.js';
+import { targetCheck, backwardSummary, dayGridPlan, negativeFloat, wdSpan } from '../src/workspace/logic/dayGridCalc.js';
 import { buildMenuBar, toolbarModel } from '../src/workspace/logic/menuBar.js';
 import w1 from '../src/i18n/ws/w1.js';
 import { warnTarget } from '../src/workspace/logic/warnTarget.js';
@@ -59,7 +59,24 @@ await t('L-01 last backward calculation line from the placed plan', () => {
   eq(backwardSummary(dayGridPlan(proj({ asap: 'alap' }), START)), { backward: false, alap: true, targetDay: null, calcFinish: 3, margin: null }, 'ALAP only: no target, no margin');
 });
 
-await t('L-01 i18n', () => i18n(['ws.opts.target_hint', 'ws.opts.target_bad', 'ws.opts.target_early', 'ws.opts.target_date_note', 'ws.opts.lb_title', 'ws.opts.lb_mode', 'ws.opts.lb_fin', 'ws.opts.lb_margin', 'ws.opts.lb_open'], 'L-01'));
+await t('L-01 i18n', () => i18n(['ws.opts.target_hint', 'ws.opts.target_bad', 'ws.opts.target_early', 'ws.opts.target_date_note', 'ws.opts.lb_title', 'ws.opts.lb_mode', 'ws.opts.lb_fin', 'ws.opts.lb_margin', 'ws.opts.lb_open', 'ws.opts.target_early_body', 'ws.opts.apply_off', 'ws.opts.lb_empty', 'ws.opts.viewer_note', 'ws.c4.phase_cpm'], 'L-01'));
+
+// L-01 in working days: a Monday start on a 5-day calendar, one chain A of 6 working days (forward finish = end of Mon 8 Jan = grid day 8 = 6 wd)
+const proj5 = (f19) => ({ ...proj(f19), calendars: { c: E.makeCalendar('c', '5 days', [1, 1, 1, 1, 1, 0, 0], 0, H) }, activities: [{ id: 'A', dur: 6, preds: [], req: {}, crash: null, cal: 'c', name: 'Act A' }, { id: 'B', dur: 2, preds: [], req: {}, crash: null, cal: 'c', name: 'Act B' }] });
+await t('L-01 margins and the early warning count working days, not grid days', () => {
+  const p = proj5(), fin = E.solveCPM(p).makespan;
+  eq([fin, wdSpan(p, 5, 8), wdSpan(p, 8, 5)], [8, 1, -1], 'forward finish day 8; Fri 5 Jan -> Mon 8 Jan end = 1 wd (the weekend is not counted)');
+  eq(targetCheck(START, '2024-01-05', fin, p), { state: 'early', late: 1 }, 'target Fri 5 Jan: 1 wd before the earliest finish (3 grid days)');
+  eq(targetCheck(START, '2024-01-05', fin), { state: 'early', late: 3 }, 'without the project: grid days as before');
+  eq(targetCheck(START, '2024-01-10', fin, p), { state: 'ok', margin: 2 }, 'target Wed 10 Jan: margin 2 wd');
+  eq(negativeFloat(p, START, '2024-01-05'), { n: 1, worst: -1 }, 'Fri 5 Jan: only A (6 wd) gets negative float, worst -1 wd');
+  eq(negativeFloat(p, START, '2024-01-03'), { n: 1, worst: -3 }, 'Wed 3 Jan: A -3 wd; B (2 wd) still fits');
+  eq(negativeFloat(p, START, '2024-01-12'), { n: 0, worst: 0 }, 'a later target: none');
+  eq(negativeFloat(p, START, 'nonsense'), { n: 0, worst: 0 }, 'unreadable target: none');
+  const g = dayGridPlan(proj5({ direction: 'backward', targetFinish: '2024-01-10T23:59' }), START);
+  eq(backwardSummary(g, p).marginWd, 2, 'last backward line: margin +2 wd');
+  eq(backwardSummary(g).marginWd, undefined, 'no project: no marginWd (old shape)');
+});
 
 await t('L-02 saved restoreBroken value that is not one of the four', () => {
   eq([restoreUnknown(null), restoreUnknown({}), restoreUnknown({ restoreBroken: 'all' }), restoreUnknown({ restoreBroken: 'none' })], [null, null, null, null], 'absent or valid: no note');
