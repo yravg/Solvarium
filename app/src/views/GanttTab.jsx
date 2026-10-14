@@ -288,9 +288,10 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
           {v.gtTlMode ? <button type="button" className={'btn' + (v.gtLinksOn ? ' on' : '')} onClick={v.gtLinksToggle}>{v.gtLinksLabel}</button> : null}
           {v.gtP6Toggle && v.gtActMode ? <button type="button" className={'btn' + (v.gtP6Toggle.on ? ' on' : '')} data-testid="gantt-p6-toggle" aria-pressed={v.gtP6Toggle.on} onClick={v.gtP6Toggle.onClick} title={v.gtP6Toggle.title}>{v.gtP6Toggle.label}</button> : null}
           {v.gtActMode && v.gtIntr ? (
+            <><span aria-hidden="true" style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase', color: '#8A8264' }}>{v.gtIntr.label}</span>
             <div className="seg" role="group" data-testid="gt-intr" aria-label={v.gtIntr.label} title={v.gtIntr.off ? v.gtIntr.reason : v.gtIntr.label}>
               {v.gtIntr.chips.map(c => <button key={c.key} type="button" className={c.on ? 'on' : ''} data-testid={'gt-intr-' + c.key} aria-pressed={c.on ? 'true' : 'false'} disabled={v.gtIntr.off} title={v.gtIntr.off ? v.gtIntr.reason : c.label} onClick={c.onClick}>{c.label}</button>)}
-            </div>
+            </div></>
           ) : null}
           {v.gtSpActive && v.gtActMode ? (
             <div className="seg" data-testid="gt-unit" title={tr('spider.unit_title')}>
@@ -327,6 +328,12 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
       <div style={{ flex: 1, minHeight: 0, background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <WsEmbed app={app} kind="selector" />
         {ctx && v.gtActMode && (playOpen || playing) ? <PlayBar ctx={ctx} /> : null}
+        {v.gtMatNote ? (
+          <div data-testid="gantt-mat-note" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '5px 14px', borderBottom: '1px solid #EAE0CC', background: '#F6F0E2', fontSize: 11, color: '#5C6B60', flexWrap: 'wrap' }}>
+            <span data-testid="gantt-mat-pill" style={{ fontFamily: mono, fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 10, background: '#EFE6D4', color: '#8A5A22' }}>{v.gtMatNote.pill}</span>
+            <span>{v.gtMatNote.help}</span>
+          </div>
+        ) : null}
 
         {v.gtTlMode ? (
           <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
@@ -511,13 +518,14 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
               <div key={pn.key} data-testid={'gantt-panel-' + pn.key} style={{ position: 'sticky', bottom: v.gtPanels.slice(pi + 1).reduce((a, q) => a + q.h, 0), zIndex: 24, display: 'flex', width: v.gtTotalW, height: pn.h, background: '#FBF7EE', borderTop: '2px solid #D8CDB8' }}>
                 <div style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 26, width: v.gtTableW, flex: 'none', boxSizing: 'border-box', padding: '6px 10px', background: '#F6F0E2', borderRight: '2px solid #D8CDB8', fontSize: 11, color: '#3E4B41', overflow: 'hidden' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.08em', color: '#8A8264', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pn.title}</span>
+                    <span style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.08em', textTransform: 'uppercase', color: '#8A8264', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pn.title}</span>
                     <span style={{ fontFamily: mono, fontSize: 9, color: '#B3A88C' }}>{pn.h + ' px'}</span>
+                    {pn.onMove ? [[-1, '↑', 'ws.f07.pane_up', pi === 0], [1, '↓', 'ws.f07.pane_down', pi === v.gtPanels.length - 1]].map(([d, g, k, off]) => <button key={d} type="button" data-testid={'gantt-panel-' + (d < 0 ? 'up-' : 'down-') + pn.key} title={tr(k)} aria-label={tr(k)} disabled={off} onClick={() => pn.onMove(d)} style={{ border: 'none', background: 'transparent', cursor: off ? 'default' : 'pointer', fontSize: 12, color: off ? '#B3A88C' : '#8A8264', padding: '0 2px', lineHeight: 1 }}>{g}</button>) : null}
                     <button type="button" data-testid={'gantt-panel-close-' + pn.key} title={tr('ws.f07.pane_close')} onClick={pn.onClose} style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 12, color: '#8A8264', padding: '0 2px', lineHeight: 1 }}>✕</button>
                   </div>
                   {pn.legend && pn.legend.length ? <div data-testid={'gantt-panel-legend-' + pn.key} style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 10px', marginTop: 4, fontSize: 10.5 }}>
                     {pn.legend.map((l, i) => <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{l.dash ? <svg width="14" height="4" aria-hidden="true"><line x1="0" x2="14" y1="2" y2="2" stroke={l.color} strokeWidth="2" strokeDasharray={l.dash} /></svg> : <span style={{ width: 10, height: 3, background: l.color, borderRadius: 1 }} />}{l.name}</span>)}</div> : null}
-                  {pn.readout ? <div data-testid="gantt-panel-readout" style={{ marginTop: 4, fontSize: 10.5, lineHeight: 1.4 }}><div>{pn.readout.nums}</div><div style={{ fontWeight: 600 }}>{pn.readout.cv}</div>{pn.readout.over ? <div data-testid="gantt-panel-over-budget" style={{ color: '#B4451F' }}>{pn.readout.over}</div> : null}</div> : null}
+                  {pn.readout ? <div data-testid="gantt-panel-readout" style={{ marginTop: 4, fontSize: 10.5, lineHeight: 1.4 }}><div>{pn.readout.nums}</div><div style={{ fontWeight: 600 }}>{pn.readout.cv}</div>{pn.readout.over ? <div data-testid="gantt-panel-over-budget" style={{ color: '#B4451F' }}><span aria-hidden="true">{'⚠ '}</span>{pn.readout.over}</div> : null}</div> : null}
                   {pn.note ? <div data-testid="gantt-panel-note" style={{ marginTop: 4, color: '#8A8264' }}>{pn.note}{pn.onNote ? <> <button type="button" className="btn ghost" data-testid="gantt-panel-note-open" onClick={pn.onNote} style={{ padding: '0 4px', fontSize: 10.5 }}>{tr('ws.gt.acwp_open')}</button></> : null}</div> : null}
                 </div>
                 <svg width={v.gtChartW} height={pn.h} style={{ flex: 'none', display: 'block' }}>
