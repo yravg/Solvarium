@@ -273,7 +273,7 @@ await t('L-13 teamAllocations: members, dates, load against cap, none without a 
   eq(teamAllocations({ activities: [{ id: 'A', name: 'A' }], resources: [] }, null), { defined: 0, rows: [] }, 'no teams in the project');
 });
 await t('L-13 i18n', () => {
-  i18n(['ws.rcs.tm_hd', 'ws.rcs.tm_by_method', 'ws.rcs.tm_alloc', 'ws.rcs.tm_alloc_hd', 'ws.rcs.tm_honoured', 'ws.rcs.tm_ignored', 'ws.rcs.tm_why_day', 'ws.rcs.tm_why_off', 'ws.rcs.tm_why_none', 'ws.rcs.tm_off', 'ws.rcs.tm_none_defined', 'ws.rcs.tm_no_run', 'ws.rcs.tm_from', 'ws.rcs.tm_col_team', 'ws.rcs.tm_col_act', 'ws.rcs.tm_col_members', 'ws.rcs.tm_col_start', 'ws.rcs.tm_col_finish', 'ws.rcs.tm_col_load', 'ws.rcs.tm_over', 'ws.rcs.tm_open_f51', 'ws.rcs.tm_method'], 'L-13');
+  i18n(['ws.rcs.tm_hd', 'ws.rcs.tm_by_method', 'ws.rcs.tm_alloc', 'ws.rcs.tm_alloc_hd', 'ws.rcs.tm_honoured', 'ws.rcs.tm_ignored', 'ws.rcs.tm_why_day', 'ws.rcs.tm_why_off', 'ws.rcs.tm_why_none', 'ws.rcs.tm_off', 'ws.rcs.tm_none_defined', 'ws.rcs.tm_no_run', 'ws.rcs.tm_from', 'ws.rcs.tm_col_team', 'ws.rcs.tm_col_act', 'ws.rcs.tm_col_members', 'ws.rcs.tm_col_start', 'ws.rcs.tm_col_finish', 'ws.rcs.tm_col_load', 'ws.rcs.tm_over', 'ws.rcs.tm_open_f51', 'ws.rcs.tm_method', 'ws.rcs.levelled', 'ws.rcs.res_f44', 'ws.rcs.progress_variant', 'ws.rcs.tm_on'], 'L-13');
 });
 
 // L-07 Portfolio page: the F75 record seen from F18

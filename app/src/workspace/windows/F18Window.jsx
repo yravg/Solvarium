@@ -90,23 +90,23 @@ export default function F18Window({ api, props, close }) {
           <Sec kind="warn" testid="f18-progress">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <b>{t('ws.c4.calculating', { what: t('ws.rcs.m_' + lc(d.method)) })}</b>
-              <span className="c4-mono">{t('ws.rcs.progress', { done: prog.done || 0, total: prog.total || '…', best: prog.label || '—' })}</span>
+              <span className="c4-mono">{t(m.run === 'spider-variants' ? 'ws.rcs.progress_variant' : 'ws.rcs.progress', { done: prog.done || 0, total: prog.total || '…', best: prog.label || '—' })}</span>
               <span className="c4-grow" />
               <Btn onClick={() => handle.current && handle.current.cancel()} data-testid="f18-cancel">{t('ws.rcs.cancel_keep')}</Btn>
             </div>
             <div style={{ marginTop: 6 }}><Bar pct={prog.pct} /></div>
           </Sec>
         ) : null}
-        {result ? (
+        {result ? (() => { const engTxt = [result.engineRun ? runName(t, result.engineRun) : '', result.picked].filter(Boolean).join(' · '); return (
           <Sec title={t('ws.rcs.last_run')} kind={result.status === 'ok' ? 'good' : 'bad'} testid="f18-result">
-            {result.status === 'unsupported' ? t('ws.rcs.unsupported') : result.status !== 'ok' ? (result.error || result.status) : t('ws.rcs.result', {
-              method: t('ws.rcs.m_' + lc(result.method)) + (result.picked ? ' (' + result.picked + ')' : ''), finish: result.finishText || '—', wd: result.finishWd ?? '—', ms: result.ms ?? '—',
+            {result.status === 'ok' ? <Chip kind="good">{'✓ ' + t('ws.rcs.levelled')}</Chip> : null} {result.status === 'unsupported' ? t('ws.rcs.unsupported') : result.status !== 'ok' ? (result.error || result.status) : t('ws.rcs.result', {
+              method: t('ws.rcs.m_' + lc(result.method)) + (engTxt ? ' (' + engTxt + ')' : ''), finish: result.finishText || '—', wd: result.finishWd ?? '—', ms: result.ms ?? '—',
               extra: result.cancelled || result.timedOut ? t('ws.rcs.stopped', { n: result.variantsDone ?? result.iterations ?? '?', total: result.variantsTotal ?? '' }) : '',
             })}
-            {result.status === 'ok' ? <> <Btn kind="link" onClick={() => api.open('F44')} data-testid="f18-open-f44">F44</Btn><Btn kind="link" onClick={() => api.open('F10')}>F10</Btn></> : null}
+            {result.status === 'ok' ? <> <Btn kind="link" onClick={() => api.open('F44')} data-testid="f18-open-f44">{t('ws.rcs.res_f44')}</Btn><Btn kind="link" onClick={() => api.open('F10')}>F10</Btn></> : null}
             {result.status === 'ok' && result.limitWarnings ? <div className="c4-note c4-bad" role="alert" data-testid="f18-limit-warn">{t('ws.rcs.warn_limits', { n: result.limitWarnings.length, acts: result.limitWarnings.map(w => w.act + ' (' + w.limit + ')').join(', ') })}</div> : null}
           </Sec>
-        ) : null}
+        ); })() : null}
         {page === 'method' ? (
           <Sec title={t('ws.rcs.p_method')} testid="f18-methods">
             <div className="c4-stamp" data-testid="f18-active">{t('ws.rcs.running', { name: t('ws.rcs.m_' + lc(d.method)), profile: t('ws.opts.prof_' + profile), engine: runName(t, m.run) })}</div>
