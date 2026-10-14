@@ -386,7 +386,9 @@
     "test:fin-lev": "node scripts/test-fin-lev.mjs",
     "test:fin-lev-ui": "node scripts/test-fin-lev-ui.mjs",
     "test:fin-fin": "node scripts/test-fin-fin.mjs",
-    "test:fin-fin-ui": "node scripts/test-fin-fin-ui.mjs"
+    "test:fin-fin-ui": "node scripts/test-fin-fin-ui.mjs",
+    "test:fin-rep": "node scripts/test-fin-rep.mjs",
+    "test:fin-rep-ui": "node scripts/test-fin-rep-ui.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",

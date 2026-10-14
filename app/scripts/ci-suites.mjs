@@ -39,6 +39,7 @@ export const NOT_IN_CI = {
   'test:agent-dock-ui': UI, 'test:ws-c11-ui': UI, 'test:ws-c12-ui': UI, 'test:uia-ui': UI, 'test:ws-pls-ui': UI, 'test:ws-w1-ui': UI, 'test:ws-w2-ui': UI, 'test:ws-w3-ui': UI,
   'test:gantt-views-ui': UI,
   'test:fin-lev-ui': UI,
+  'test:fin-rep-ui': UI,
   'test:imex-ui': UI + '; I-05 / I-06 need the dev server started with SCHEDMATE_TARGETS_FILE and SCHEDMATE_WEB_FILE set to scratch files (they fail without)',
   'test:planlab-tab-ui': UI + '; Spider 1km_road_*.json from the Project folders shelf (SKIPs without)',
   // the benchmarks and real-file gates of the 5 Oct merge: they read the owner's datasets (OneDrive P6 / Spider folders), minutes each

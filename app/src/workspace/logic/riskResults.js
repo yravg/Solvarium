@@ -4,7 +4,8 @@
 //   riskState(project)                          counts for the menu: { runs, trends, opt, pes, scen, impact, stored }
 //   percentilesOf(run)                          the P50 / P80 / P90 the dialog offers
 //   valuesModel(project, run, p, startIso)      Now vs From-MC rows (finish, duration, cost) and the refusal when the MC finish is before the data date
-//   applyValues(project, run, p)                { project, changed, snapshot } durations at the p-th percentile of the run's own inputs
+//   applyValues(project, run, p)                { project, changed, costChanged, snapshot } durations (and, per the write mode, fixed costs) at the p-th percentile of the run's own inputs
+//   setWriteMode(project, mode)                 the allowlist of fields Set values may write (ext.F66.write: dur | durcost | any), default dur
 //   parseScenarios(text, project, startIso)     the scenarios file -> { ok, rows (slot, name, durs, finish), unknown, mlDiff } or { ok:false, error }
 //   applyImport(project, parsed, replace)       optimistic and pessimistic durations written to ext.F60
 //   exportScenarios(project, opts, startIso, names)   the three versions as a JSON file in the import format -> { name, file, text }
@@ -12,12 +13,12 @@
 //   setToVersion(project, which)                the project's durations set to the optimistic / pessimistic version
 // ASSUMED (no Spider documentation or probe): P50 / P80 / P90 are the percentiles offered; the export is JSON only, carries the import format plus optional finish / cost / loads per scenario; "set values" writes activity durations, not project dates
 // (the project has no finish field); the scenarios file format below; "impact results" = the targets Analyze risks fixed (ext.F63.fixed).
-import { setupOf, setProjectValues } from './mcSetup.js';
+import { setupOf, setProjectValues, WRITE_MODES, ALLOW, writeModeOf } from './mcSetup.js';
 import { scenOf, setDur, variantProject, evaluate, WHICH } from './riskScenarios.js';
 import { finishDayOfWd, isoOf } from './projectProps.js';
 import { finishDayOf } from '../../util/finishDay.js';
 import { riskState, hasOverrides } from './riskMenu.js';
-export { riskState };
+export { riskState, WRITE_MODES, ALLOW, writeModeOf };
 
 export const PCTS = Object.freeze([50, 80, 90]);
 // ------------------------------------------------------------------ set project values from Monte Carlo
@@ -43,6 +44,12 @@ export function valuesModel(project, run, p, startIso) {
 export function applyValues(project, run, p) {
   const r = setProjectValues(project, setupOf(project), p, usable(run) ? run.inputs.inputs : undefined);
   return { ...r, snapshot: usable(run) };
+}
+
+/** the project with the write mode stored (an unknown mode is stored as the default); no re-solve, the caller commits or setExt's it */
+export function setWriteMode(project, mode) {
+  const w = WRITE_MODES.includes(mode) ? mode : 'dur';
+  return { ...project, ext: { ...(project.ext || {}), F66: { ...setupOf(project), write: w } } };
 }
 
 // ------------------------------------------------------------------ import three scenarios (file format ASSUMED)
