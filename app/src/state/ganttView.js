@@ -4,6 +4,7 @@ import { S } from './shared.js';
 import { dayMonth, monthShort } from '../i18n/format.js';
 import { exportTimelinePng } from '../views/TimelineView.jsx';
 import { getLocale, tr } from '../i18n/index.js';
+import { acwpExtra } from '../analysis/gantt/acwpExtra.js';
 import { layoutTimeline } from '../views/timelineLayout.js';
 import { linkPath } from '../analysis/gantt/linkPath.js';
 import { LAZY, lastOnly } from '../analysis/gantt/rowWindow.js';
@@ -15,7 +16,7 @@ import { resolvePpd, resolveRange, buildTiers, nonWorkBands, shadingCalendar, da
 import { freeFloats, floatOf, floatSpan, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, fragnetTieIns, TIE_LINK, splitGaps, resourceDependencies, cpmSourceLabel, minuteFloatText } from '../analysis/gantt/layers.js';
 import { getPanels } from '../workspace/logic/panels.js';
 import { pauseGapsDays, pieceGapsDays, stageRows } from '../workspace/logic/interruptions.js';
-import { interruptGeometry, interruptItems, interruptionsAvailable, stageCheck, INTR_BUSY_ACTS } from '../analysis/gantt/interrupt.js';
+import { interruptGeometry, interruptItems, interruptionsAvailable, stageCheck } from '../analysis/gantt/interrupt.js';
 import { cancelledBar, branchCaption } from '../workspace/logic/ganttBranch.js';
 import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
 import { filterActivities, groupKeyOf, levelOf, groupVisibility, pathChain, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
@@ -48,17 +49,10 @@ const T = (k, v) => tr('gs.' + k, v);
 const DAYMS = 86400000;
 
 export const ganttViewActions = {
-  /** G-02: the Interruptions chips. A large project is slow to draw in Pieces / Detailed: show "Reading stages and pieces..." for a frame first (the mock's Loading state). */
-  gtIntrPick(k, nActs) {
-    if (k === 'bar' || nActs < INTR_BUSY_ACTS) return this.gtSet('interruptions', k);
-    this.setState({ gtIntrBusy: true });
-    setTimeout(() => { this.gtSet('interruptions', k); this.setState({ gtIntrBusy: false }); }, 50);
-  },
   /** IMP-007: one value per key, rebuilt only when a dependency is another object (a project edit replaces the project and the CPM result) */
   memo(key, deps, fn) {
     const m = this._memo || (this._memo = {}), c = m[key];
-    if (c && c.d.length === deps.length && c.d.every((x, i) => x === deps[i])) return c.v;
-    return (m[key] = { d: deps, v: fn() }).v;
+    return c && c.d.length === deps.length && c.d.every((x, i) => x === deps[i]) ? c.v : (m[key] = { d: deps, v: fn() }).v;
   },
   /** memo for a value read from the CPM: while the CPM of a large edited project is still in the worker (wsSolveBig) the last value stays */
   memoCpm(key, deps, fn) { const c = this._memo && this._memo[key]; return c && this._bigJob === this.project ? c.v : this.memo(key, deps, fn); },
@@ -210,10 +204,7 @@ export const ganttViewActions = {
       const useWbs = gs.structure !== 'wbs' ? true : hasWbs && gt.wbs !== false;
       const collapsed = gt.collapsed || {};
       const chgBase = this.changeBaseline;
-      const fmtChg = (d) => {
-        if (d == null || d === 0) return null;
-        return (d > 0 ? '+' : '−') + Math.abs(d) + 'd';
-      };
+      const fmtChg = (d) => (d == null || d === 0 ? null : (d > 0 ? '+' : '−') + Math.abs(d) + 'd');
       // layers read the ONE cpm the Validation tab scores (never a second calculation)
       const layersOn = dd.kind === 'cpm' && !dd.crashed && bl && bl.ok !== false;
       const sigs = signalsOf(p.ext), sigCode = gs.colorSignal || 'SIG_TF', sigDef = (gs.colorSignal || gs.signalMarkers || gs.spiderCols.includes('sig') || gs.reserveCols.includes('sig')) ? sigs[sigCode] : null; // F52
@@ -557,15 +548,6 @@ export const ganttViewActions = {
       const gtPanels = [];
       const fqn = (x) => (x == null ? '—' : Math.round(x).toLocaleString(getLocale())), f2 = (x) => x.toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const spT = (m, rest) => { const r = p.spiderSource ? spiderTrendPanel(p, m, day0) : null; return r && r.series ? r : rest(); }; // Spider's own trend rows when the file has them
-      // G-04: what only the ACWP pane draws: the data-date value with its dot, the budget line, the rows read, the archive warning, the "new" badge
-      const fk = (x) => (Math.abs(x) >= 1000 ? Math.round(x / 1000).toLocaleString(getLocale()) + 'k' : fqn(x));
-      const acwpExtra = (key, res, h, vmin, vmax, ppd) => {
-        if (key !== 'acwp') return {};
-        const yOf = (v) => h - 6 - ((v - vmin) / (vmax - vmin)) * (h - 12), r = res.read, bad = r ? r.bad : res.bad;
-        return { badge: tr('ws.gt.new'), rows: r ? r.rows : null, warn: bad ? (r ? tr('ws.gt.acwp_bad', { n: r.good }) : tr('ws.gt.acwp_bad0')) : '',
-          ddLabel: r && r.ac != null ? { x: r.dd * ppd, y: yOf(r.ac), text: tr('ws.gt.acwp_label', { n: fk(r.ac) }) } : null,
-          budgetLine: res.budget != null ? { y: yOf(res.budget), text: tr('ws.gt.acwp_budget', { n: fk(res.budget) }) } : null };
-      };
       const acwpReadout = (r) => ({ nums: ['ACWP ' + fqn(r.ac), 'BCWP ' + fqn(r.ev), 'BCWS ' + fqn(r.pv)].join(' · '), cv: r.cv == null ? '' : tr('ws.gt.acwp_cv', { cv: (r.cv > 0 ? '+' : '') + fqn(r.cv), cpi: r.cpi == null ? '—' : r.cpi.toFixed(2) }), over: r.over ? tr('ws.gt.acwp_over', { date: this.fmtDate(r.dd) }) : '' }); // G-04: the readout at the data date; over budget is text, not only colour
       const paneKeys = matMode && gs.diagrams !== false && matCount ? ['material'] : gs.panels; // G-01: Materials mode shows its own lower pane, the material balance (the layout's panes come back on leaving the mode)
       if (view === 'act' && paneKeys.length) {

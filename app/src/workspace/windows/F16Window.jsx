@@ -12,6 +12,7 @@ import * as MM from '../logic/mspMatch.js';
 import { tipProps } from './c10kit.jsx';
 import { useViewer } from './c03ui.jsx';
 import { useT, Chip, Btn, Sec, Check, Kpi, Findings, DropZone, download } from './c07kit.jsx';
+import { bestEffort } from '../../util/safe.js';
 
 const KIND_CHIP = { XER: 'good', P6XML: 'good', MSPXML: 'info', SPJ: 'warn', JSONT: 'warn', XLSX: 'info', TSV: 'warn', SM: 'na' };
 
@@ -43,7 +44,7 @@ export default function F16Window({ api, props }) {
     return a;
   };
   const onFiles = (fs) => {
-    setStep(1); let n = null; try { n = fs[0] ? mspReading(fs[0].bytes) : null; } catch { /* no count */ }
+    setStep(1); let n = null; try { n = fs[0] ? mspReading(fs[0].bytes) : null; } catch (e) { bestEffort('F16: the file count is only a hint, the import reads the file again')(e); }
     setReading({ name: fs[0] ? fs[0].name : '', n });
     setTimeout(() => { try { run(fs, {}); } finally { setReading(null); } }, 16); // lets the Reading line paint before a big file blocks the thread
   };
