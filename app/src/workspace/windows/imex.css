@@ -70,3 +70,10 @@
 .imx-box td.imx-mono { white-space: nowrap; }
 .imx-lab-in .c10-input { width: 190px; }
 .imx-w-name { width: 190px; }
+
+/* I-04 MSP card: header line, tiles with the label above the figure, footer */
+.imx-mm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; font-size: 12.5px; color: var(--muted, #6F684F); }
+.imx-mm-tiles .c7-kpi { display: flex; flex-direction: column; gap: 2px; min-width: 120px; }
+.imx-mm-tiles .c7-kpi b { order: 1; }
+.imx-mm-tiles .c7-kpi span { text-transform: uppercase; letter-spacing: .04em; font-size: 10.5px; }
+.imx-mm-tiles .c7-kpi small { order: 2; font-size: 10.5px; color: var(--muted, #6F684F); }
