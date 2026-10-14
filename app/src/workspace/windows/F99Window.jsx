@@ -2,7 +2,7 @@
 // them (logic/generalReport.js) and the table comes back as the current document; the window shows it, opens it in the F70 document sheet and exports it.
 // "General report" and "spend report" are one engine feature, so this one window covers both.
 import React from 'react';
-import { Chip, Btn, Sec, Callout, Check, download, useRev, f70Get, f70Set } from './c07kit.jsx';
+import { Chip, Btn, Sec, Callout, lead, Check, download, useRev, f70Get, f70Set } from './c07kit.jsx';
 import { addStrings } from '../../i18n/index.js';
 import S from '../../i18n/ws/sreport.js';
 import * as G from '../logic/generalReport.js';
@@ -11,8 +11,6 @@ addStrings(S);
 
 const SHOW_ROWS = 200;
 const num = (v) => (typeof v === 'number' ? v.toLocaleString('en-GB', { maximumFractionDigits: 2 }) : v);
-/** bold first sentence of a note, the rest plain (the design boards' note boxes) */
-const lead = (s) => { const m = /^(.+?[.:])\s+(.*)$/.exec(s); return m ? <><b>{m[1]}</b> {m[2]}</> : s; };
 const mode = (v) => (v === 'all' ? 'all' : Array.isArray(v) ? 'chosen' : 'none');
 
 /** All / None / Chosen... for materials and cost components; off with a reason when the project defines none */
