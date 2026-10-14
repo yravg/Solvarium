@@ -40,7 +40,7 @@ await pg.click('[data-testid="f09-group-btn-user"]');
 await pg.check('[data-testid="f09-pick-uf.Shade"]'); await pg.check('[data-testid="f09-pick-uf.Spec"]');
 await pg.click('[data-testid="f09-chooser-close"]');
 await pg.waitForSelector(cell(A, 'color'));
-ok(/^#[0-9A-F]{6}$/.test(await T(cell(A, 'typeColor'))), 'Type colour shows the hex of the activity type');
+ok(/^#[0-9A-F]{6}/.test(await T(cell(A, 'typeColor'))), 'Type colour shows the hex of the activity type');
 ok(await T(cell(A, 'color')) === 'none' && /none/.test((await pg.getAttribute('[data-testid="f09-swatch-' + A + '-color"]', 'class')) || '') , 'an activity without its own colour shows a dashed swatch and "none"');
 ok(await T(cell(A, 'uf.Shade')) === '#1E88E5', 'a colour user field shows swatch plus hex');
 ok(/Colour: click opens picker/.test(await T('[data-testid="f09-cl-note"]')) && /Link: Ctrl\+Click opens/.test(await T('[data-testid="f09-cl-note"]')), 'the status bar explains click and Ctrl+Click');
@@ -51,6 +51,9 @@ await pg.dblclick(cell(A, 'typeColor'));
 ok(/Type colour is read-only here/.test(await T('[data-testid="f09-cellerr"]')), 'the reason sits next to the cell');
 ok(!(await pg.$('[data-testid="f09-colpop"]')), 'no picker for the type colour');
 
+ok(/from type (Duration|Milestone|Hammock|Productivity)/.test(await T('[data-testid="f09-from-' + A + '-typeColor"]')), 'the type colour says which type it comes from, before any click');
+ok(/↗/.test(await T('[data-testid="f09-link"]')), 'a link cell ends with the external-link arrow');
+
 console.log('Colour picker');
 await pg.click('[data-testid="f09-swatch-' + A + '-color"]');
 await pg.waitForSelector('[data-testid="f09-colpop"]');
@@ -60,6 +63,7 @@ ok(/Use 3 or 6 hex digits, for example #1E88E5\./.test(await T('[data-testid="f0
 ok(await T(cell(A, 'color')) === 'none', 'the cell keeps its last valid value');
 await pg.fill('[data-testid="f09-pal-hex"]', 'abc'); await pg.keyboard.press('Enter');
 ok(await T(cell(A, 'color')) === '#AABBCC' && /1 edit/.test(await T('[data-testid="f09-pending"]')), 'a 3-digit hex is accepted and expanded: one pending edit');
+ok(/1 edited cell/.test(await T('[data-testid="f09-edited"]')), 'the status bar counts the edited cell');
 await pg.click('[data-testid="f09-swatch-' + A + '-color"]');
 await pg.click('[data-testid="f09-pal-43A047"]');
 ok(await T(cell(A, 'color')) === '#43A047' && !(await pg.$('[data-testid="f09-colpop"]')), 'a palette swatch commits and closes the picker');
@@ -75,7 +79,7 @@ ok(!(await pg.$('[data-testid="f09-colpop"]')), 'Esc closes the picker');
 
 console.log('Link cell');
 const link = cell(A, 'uf.Spec') + ' [data-testid="f09-link"]';
-ok(/^docs\.example\.org\/specs\/drainage-layout\.pdf$/.test(await T(link)) && await pg.getAttribute(link, 'href') === 'https://docs.example.org/specs/drainage-layout.pdf' && await pg.getAttribute(link, 'rel') === 'noopener noreferrer', 'the address is a link (https:// added, noopener)');
+ok(/^docs\.example\.org\/specs\/drainage-layout\.pdf\s*↗$/.test(await T(link)) && await pg.getAttribute(link, 'href') === 'https://docs.example.org/specs/drainage-layout.pdf' && await pg.getAttribute(link, 'rel') === 'noopener noreferrer', 'the address is a link (https:// added, noopener)');
 const before = ctx.pages().length;
 await pg.click(link);
 await pg.waitForTimeout(300);
