@@ -347,7 +347,7 @@ const P = {
   'ws.f42.tip_mp_file': ['Check a FinMat Spider JSON against the 54 activities, 9 resources and 137 assignments the PRD gives. The file stays in your browser.', 'Periksa JSON Spider FinMat terhadap 54 aktivitas, 9 sumber daya dan 137 penugasan dari PRD. Berkas tetap di peramban Anda.'],
   'ws.f42.tip_persona': ['Open the default tab for this kind of user and remember the choice. Viewer also makes the app read-only.', 'Buka tab bawaan untuk jenis pengguna ini dan ingat pilihannya. Penonton juga membuat aplikasi hanya-baca.'],
   // ---- F42 guided tutorials
-  'ws.f42.title': ['Guided tutorials', 'Tutorial terpandu'], 'ws.f42.sub': ['first project, workflow gallery, persona entry points', 'proyek pertama, galeri alur kerja, titik masuk persona'],
+  'ws.f42.title': ['Guided tutorials', 'Tutorial terpandu'], 'ws.f42.sub': ['Workflow gallery, personas', 'Galeri alur kerja, persona'],
   'ws.f42.tab_tutorial': ['Tutorial', 'Tutorial'], 'ws.f42.tab_gallery': ['Workflow gallery', 'Galeri alur kerja'], 'ws.f42.tab_walk': ['House A walk', 'Penelusuran House A'],
   'ws.f42.tab_mp': ['FinMat', 'FinMat'], 'ws.f42.tab_personas': ['Personas', 'Persona'],
   'ws.f42.st_create': ['Create the project', 'Buat proyek'], 'ws.f42.sd_create': ['Start a project on the Projects tab, or open the Riverside demo that this tutorial uses.', 'Mulai proyek di tab Proyek, atau buka demo Riverside yang dipakai tutorial ini.'],
