@@ -27,6 +27,7 @@ import QuickPins from '../workspace/shell/QuickPins.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
 import { usePanels } from '../workspace/shell/adapter.js';
 import UndoMenu from './UndoMenu.jsx';
+import BackNav from '../workspace/quick/BackNav.jsx';
 import SaveSettings from './SaveSettings.jsx';
 import ViewerBanner, { EditionBanner, useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 import LoginGate from '../workspace/shell/LoginGate.jsx';
@@ -194,6 +195,7 @@ export default function Header({ v, pv, app }) {
           <div className="spacer" />
           {v.playChip ? <button type="button" onClick={v.playChip.onClick} className="pill on" data-testid="header-playback" title="Time–Cost playback day · open Time–Cost">{v.playChip.label}</button> : null}
           {v.viewChips ? <div className="seg" title="Show / export the CPM (unleveled) or the AIRL leveled schedule" data-testid="view-chips">{v.viewChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div> : null}
+          {app ? <BackNav app={app} tid="hdr-nav" fallback /> : null}
           {app ? <UndoMenu app={app} /> : null}
           <div className="split" style={{ position: 'relative' }}>
             <button onClick={v.onLevel} className="btn" data-testid="level-airl" disabled={ro} title={viewOnlyTitle(ro, 'level') || tr('ws.kpi.level_tip')}>Level · SolvaLevel (AIRL)</button>

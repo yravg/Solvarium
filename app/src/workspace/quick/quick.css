@@ -126,7 +126,9 @@
 .wq-strip .acts { display: inline-flex; align-items: center; gap: 6px; flex: none; }
 /* UI-SAVE-UNDO: Undo and Save split buttons and the save status, left of Changes (same ghost buttons as the other right actions) */
 .wq-strip .sv { display: inline-flex; align-items: center; gap: 4px; }
-.wq-strip .sv .sv-split { display: inline-flex; align-items: center; }
+.wq-strip .sv .sv-split, .wq-strip .sv .nav-pair { display: inline-flex; align-items: center; }
+.wq-strip .sv .nav-pair > .btn.ghost:last-child { padding: 4px 4px; }
+.wq-strip .sv .nav-pair > .btn.ghost:disabled { opacity: .45; }
 .wq-strip .sv .sv-split > .btn.ghost:nth-of-type(2) { padding: 4px 4px; }
 .wq-strip .sv-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); flex: none; }
 .wq-strip .sv-st { font: 400 10.5px/1.2 var(--font-mono); color: var(--muted); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0 6px 0 2px; }
@@ -134,6 +136,9 @@
 /* the Gantt tool row fills the strip: no status text there (the dot, the tooltip and the Save menu carry it), icon-only Undo / Save until the strip has room */
 .wq-strip:has(.wq-tool:not(:empty)) .sv-st { display: none; }
 @media (max-width: 1799px) { .wq-strip:has(.wq-tool:not(:empty)) .sv .btn.ghost .lbl { display: none; } }
+/* W7: the labelled Back / Forward pair is the visible control; the two chevrons at the strip's left (still there with no Gantt toolbar) give way to it when the toolbar needs the room */
+@media (max-width: 1799px) { .wq-strip:has(.wq-tool:not(:empty)) > .nav { display: none; } }
+@media (max-width: 1799px) { .wq-strip:has(.wq-tool:not(:empty)) .sv .nav-pair > .btn.ghost { padding: 4px 4px; } .wq-strip:has(.wq-tool:not(:empty)) .sv .nav-pair > .btn.ghost:last-child { padding: 4px 2px; } }
 .wq-strip .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 2px 10px; font: 400 11px var(--font-sans); color: var(--text); cursor: pointer; }
 
 /* multi-selection rows */

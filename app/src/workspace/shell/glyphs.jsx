@@ -46,6 +46,8 @@ const PATHS = {
   pause: '<path d="M7 5v14M17 5v14"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
   redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+  arrowl: '<path d="M20 12H5"/><path d="M11 6l-6 6 6 6"/>',
+  arrowr: '<path d="M4 12h15"/><path d="M13 6l6 6-6 6"/>',
   save: '<path d="M5 3h12l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/>',
   calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2"/>',
   level: '<path d="M4 20h4v-6H4zM10 20h4V8h-4zM16 20h4V4h-4z"/>',
