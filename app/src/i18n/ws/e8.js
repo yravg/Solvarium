@@ -108,6 +108,8 @@ const S = {
   'ws.dist.tr_ftp_pin': ['This SFTP target has no pinned host key yet. Pin it in the Targets tab first.', 'Target SFTP ini belum punya kunci host tersemat. Sematkan dulu di tab Target.'],
   'ws.dist.files_ftp_1': ['1 file will be uploaded to the target.', '1 berkas akan diunggah ke target.'],
   'ws.dist.files_ftp_n': ['{n} files will be uploaded to the target.', '{n} berkas akan diunggah ke target.'],
+  'ws.dist.in_l': ['In folder', 'Folder masuk'],
+  'ws.dist.expose_warn': ['{name} would get the whole plan, including {n} activities {name} cannot see in the app. Turn off "Send whole" or remove {name}.', '{name} akan menerima seluruh rencana, termasuk {n} aktivitas yang tidak dapat dilihat {name} di aplikasi. Matikan "Kirim utuh" atau hapus {name}.'],
   'ws.dist.out_l': ['Out folder (shared folder transport)', 'Folder keluar (transport folder bersama)'],
   'ws.dist.in_l': ['In folder', 'Folder masuk'],
   'ws.dist.folder_none': ['No folder chosen', 'Belum ada folder dipilih'],
