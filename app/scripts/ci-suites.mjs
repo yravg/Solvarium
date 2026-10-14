@@ -48,6 +48,7 @@ export const NOT_IN_CI = {
   'test:varload-ui': UI + '; Playwright smoke, needs a served app (UI_URL)',
   'test:imex-ui': UI + '; I-05 / I-06 need the dev server started with SCHEDMATE_TARGETS_FILE and SCHEDMATE_WEB_FILE set to scratch files (they fail without)',
   'test:planlab-tab-ui': UI + '; Spider 1km_road_*.json from the Project folders shelf (SKIPs without)',
+  'test:gantt-assign-ui': UI + '; Playwright smoke on a synthetic Spider file and the 1km_road_5 demo (needs a served app, UI_URL)',
   // the benchmarks and real-file gates of the 5 Oct merge: they read the owner's datasets (OneDrive P6 / Spider folders), minutes each
   'test:bench-psplib': 'benchmark on the owner\'s planlabai_dataset (AIRL_PSPLIB_DIR); bench.yml / owner machine',
   'test:bench-psplib-search': 'benchmark (seeded search) on the owner\'s planlabai_dataset; owner machine',
