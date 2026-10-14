@@ -43,6 +43,9 @@ const S = {
   'ws.cap.hint': ['Near the cap: {n} of {cap} activities. A project over the cap opens read-only.', 'Mendekati batas: {n} dari {cap} aktivitas. Proyek di atas batas dibuka hanya-baca.'],
   'ws.gt.phase_com': ['{n} comments on this phase. Open the thread.', '{n} komentar pada fase ini. Buka utas.'], // G-06, read by the Gantt phase row
   'ws.cap.near': ['near the cap', 'dekat batas'],
+  'ws.cap.sb_ro': ['Read-only · Save is off', 'Hanya-baca · Simpan mati'],
+  'ws.cap.t_delete': ['Delete…', 'Hapus…'], 'ws.cap.t_print': ['Print', 'Cetak'], 'ws.cap.t_report': ['Report', 'Laporan'],
+  'ws.cap.at_title': ['Edition cap reached', 'Batas edisi tercapai'], 'ws.cap.at_bar': ['Activities against the edition cap', 'Aktivitas terhadap batas edisi'], 'ws.cap.at_ok': ['OK', 'OK'],
   'ws.cap.counting': ['Counting activities and links…', 'Menghitung aktivitas dan tautan…'],
   // moved from c10.js: read at first paint (the banner and the edit refusals), before the lazy chunk loads
   'ws.ed.err_cap': ['This edition allows {cap} activities and this project would have {n}. Delete activities to fit the cap before editing.', 'Edisi ini mengizinkan {cap} aktivitas dan proyek ini akan memiliki {n}. Hapus aktivitas hingga sesuai batas sebelum mengedit.'],

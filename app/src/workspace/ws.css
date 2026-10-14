@@ -227,6 +227,7 @@
 .ws-eb > svg { flex: none; color: var(--warn-ink); }
 .ws-eb-t { flex: 1; min-width: 200px; }
 .ws-eb-tools { flex-basis: 100%; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ws-eb-tools .btn { display: inline-flex; align-items: center; gap: 4px; }
 .ws-eb-lock { display: inline-flex; align-items: center; gap: 4px; opacity: .72; border-style: dashed; background: color-mix(in srgb, var(--warn) 10%, var(--panel)); }
 .ws-eb-hint, .ws-eb-why { font-size: 12px; color: var(--muted); }
 .ws-eb-why:empty { display: none; }
@@ -265,7 +266,9 @@
 .ws-cap-list td.n { text-align: right; } .ws-cap-list td.m { font-family: var(--font-mono); }
 .ws-cap-list tr.sel { background: var(--accent-soft); }
 .ws-cap-note { font-size: 11.5px; color: var(--muted); margin: 4px 0; }
-.ws-cap-err { color: var(--bad-ink); border: 1px solid var(--bad); border-radius: 6px; padding: 6px 8px; font-size: 12px; }
+.ws-cap-err { display: flex; gap: 8px; align-items: flex-start; color: var(--bad-ink); border: 1px solid var(--bad); background: color-mix(in srgb, var(--bad) 10%, var(--panel)); border-radius: 6px; padding: 6px 8px; font-size: 12px; }
+.ws-cap-err svg { flex: none; margin-top: 2px; }
+.ws-cap-at .ws-cap-bar i { background: var(--ok); }
 .ws-cap-why { flex: 1; font-size: 12px; color: var(--muted); align-self: center; }
 
 /* E-08: access rights file import, a row with an error is tinted */

@@ -5,7 +5,7 @@ import { calcState } from '../workspace/logic/calcState.js';
 import { LAZY } from '../analysis/gantt/rowWindow.js';
 import * as RV from '../workspace/logic/rightViews.js';
 import { commitEdit, solveFrom } from './commit.js';
-import { editRefusal } from '../workspace/logic/editions.js';
+import { editRefusal, noteCapRefusal } from '../workspace/logic/editions.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 // "Recalculate diagrams automatically" (project properties, ext.F23.autoRecalc, default on)
@@ -29,7 +29,7 @@ export const workspaceActions = {
     const E = this.E;
     if (!E || !edited) return { ok: false, error: 'no project' };
     const why = editRefusal(this.project, edited); // W-58: also ahead of the big-project path, which does not read commitEdit's refusal
-    if (why) return { ok: false, error: why };
+    if (why) { noteCapRefusal(this, this.project, why); return { ok: false, error: why }; }
     if (edited.activities.length > LAZY.rows && edited.activities.length <= LAZY.worker && typeof Worker !== 'undefined') return this.wsCommitBig(edited, label);
     const t0 = now();
     const cpm = solveFrom(E, this.baseline, edited); // SCH-014: from the schedule on screen (the Incremental CPM option, L-12)

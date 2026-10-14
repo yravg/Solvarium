@@ -2,6 +2,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { useRole, trialExpired } from '../../projects/role.js';
+import { createPortal } from 'react-dom';
 import { readEffective, bannerText, refusalText, capState, lockedTools } from '../logic/editions.js';
 import { G } from './glyphs.jsx';
 import { viewerWho, getSession, subscribe as subSession } from '../logic/loginGate.js';
@@ -33,7 +34,38 @@ export default function ViewerBanner() {
 /** W-58: the edition's read-only note (Free Viewer, or a project over the Free cap); nothing under the default edition. E-03: over the cap it offers Delete to fit and Change edition,
  *  and lists the edit tools it locks: they stay focusable (aria-disabled) and the cap refusal is read on focus and hover */
 const CapFitDialog = React.lazy(() => import('./CapFitDialog.jsx'));
-export function EditionBanner({ app }) {
+export function EditionBanner({ app }) { return <><EditionBar app={app} /><CapNote app={app} /></>; }
+
+/** E-03 state "exactly at the cap": adding one more is refused with this dialog (full bar, the refusal text, Change edition) */
+function CapNote({ app }) {
+  const why = app && app.state && app.state.capNote, ok = React.useRef(null);
+  const close = () => app.setState({ capNote: null });
+  React.useEffect(() => {
+    if (!why) return undefined;
+    if (ok.current) ok.current.focus();
+    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); app.setState({ capNote: null }); } };
+    window.addEventListener('keydown', esc, true);
+    return () => window.removeEventListener('keydown', esc, true);
+  }, [why]);
+  if (!why) return null;
+  const st = capState(readEffective(globalThis.localStorage), app.project);
+  return createPortal(
+    <div className="ws-modal-scrim" data-testid="cap-at-scrim">
+      <div className="ws-modal ws-cap-at" role="alertdialog" aria-modal="true" aria-labelledby="cap-at-title" aria-describedby="cap-at-why" data-testid="cap-at">
+        <h3 id="cap-at-title">{tr('ws.cap.at_title')}</h3>
+        <div className="ws-cap-bar ok" role="progressbar" aria-label={tr('ws.cap.at_bar')} aria-valuemin="0" aria-valuemax={st.cap} aria-valuenow={st.count}><i style={{ width: '100%' }} /></div>
+        <p className="note" data-testid="cap-at-count">{tr('ws.cap.sb', { n: st.count, cap: st.cap })}</p>
+        <p id="cap-at-why" data-testid="cap-at-why">{why}</p>
+        <div className="acts">
+          <button type="button" className="btn" data-testid="cap-at-edition" onClick={() => { close(); app.wsOpen && app.wsOpen('F37'); }}>{tr('ws.cap.edition')}</button>
+          <button type="button" className="btn primary" ref={ok} data-testid="cap-at-ok" onClick={close}>{tr('ws.cap.at_ok')}</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+function EditionBar({ app }) {
   const [fit, setFit] = React.useState(false), [why, setWhy] = React.useState('');
   let text = null, over = false, tools = [], reason = '';
   try {
@@ -61,6 +93,9 @@ export function EditionBanner({ app }) {
               <G n="lock" s={11} />{k === 'save' ? tr('ws.bar.save') : tr('ws.cap.t_' + k)}
             </button>
           ))}
+          <button type="button" className="btn sm" data-testid="edition-tool-delete" onClick={() => setFit(true)}><G n="trash" s={11} />{tr('ws.cap.t_delete')}</button>
+          <button type="button" className="btn sm" data-testid="edition-tool-print" onClick={() => app.wsOpen('F47', { tab: 'print' })}>{tr('ws.cap.t_print')}</button>
+          <button type="button" className="btn sm" data-testid="edition-tool-report" onClick={() => app.wsOpen('F47')}>{tr('ws.cap.t_report')}</button>
           <span className="ws-eb-hint" data-testid="edition-lock-hint">{tr('ws.cap.lock_hint')}</span>
           <span id="edition-lock-why" role="status" data-testid="edition-lock-why" className="ws-eb-why">{why}</span>
         </div>

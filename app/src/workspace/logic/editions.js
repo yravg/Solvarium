@@ -184,3 +184,13 @@ export function capHint(state) {
 /** the edit tools that stay visible but locked while the project is over the cap (they refuse with the cap text; Delete, print and reports stay on) */
 export const LOCKED_TOOLS = ['add', 'edit', 'link', 'save'];
 export const lockedTools = (state) => (state.over ? LOCKED_TOOLS : []);
+
+/** E-03: the cap refusal an add / link / save tool carries while the open project is over the cap; '' otherwise (the viewer has its own banner; Delete, print and reports stay on) */
+export function capLockReason(project, storage = ls()) {
+  const rec = readEffective(storage), st = capState(rec, project);
+  return st.over && !rec.lapsed && rec.edition !== 'viewer' ? refusalText({ ok: false, code: 'cap', cap: st.cap, count: st.count }) : '';
+}
+/** E-03: an edit refused exactly at the cap (adding the 41st) raises a dialog (app.state.capNote = the refusal text); over the cap the banner speaks instead */
+export function noteCapRefusal(app, before, why, storage = ls()) {
+  if (why && app && typeof app.setState === 'function' && capState(readEffective(storage), before).atCap) app.setState({ capNote: why });
+}
