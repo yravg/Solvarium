@@ -328,6 +328,12 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
       <div style={{ flex: 1, minHeight: 0, background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <WsEmbed app={app} kind="selector" />
         {ctx && v.gtActMode && (playOpen || playing) ? <PlayBar ctx={ctx} /> : null}
+        {v.gtMatNote ? (
+          <div data-testid="gantt-mat-note" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '5px 14px', borderBottom: '1px solid #EAE0CC', background: '#F6F0E2', fontSize: 11, color: '#5C6B60', flexWrap: 'wrap' }}>
+            <span data-testid="gantt-mat-pill" style={{ fontFamily: mono, fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 10, background: '#EFE6D4', color: '#8A5A22' }}>{v.gtMatNote.pill}</span>
+            <span>{v.gtMatNote.help}</span>
+          </div>
+        ) : null}
 
         {v.gtTlMode ? (
           <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>

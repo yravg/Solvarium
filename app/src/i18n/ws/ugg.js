@@ -40,5 +40,8 @@ const S = {
   'ws.gt.lg_stage': ['Stage (planned)', 'Tahap (rencana)'],
   'ws.gt.lg_lag': ['Stage lag (hatched, dashed edge)', 'Jeda tahap (arsir, tepi putus-putus)'],
   'ws.gt.lg_pause': ['Pause: resource short (dotted line)', 'Jeda: sumber daya kurang (garis titik)'],
+  'ws.gt.lg_material': ['Material use', 'Pemakaian material'],
+  'ws.gt.mat_pill': ['Materials mode · {n} of {m} activities use material', 'Mode material · {n} dari {m} aktivitas memakai material'],
+  'ws.gt.mat_help': ['Only work that uses material is listed (F68). Rows under each activity are its materials.', 'Hanya pekerjaan yang memakai material yang ditampilkan (F68). Baris di bawah tiap aktivitas adalah materialnya.'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
