@@ -226,7 +226,7 @@ console.log('F18 / F19 board additions');
   await app(pg, () => { const a = window.__wsApp, o = a.wsOpen; a.opened = []; a.wsOpen = (id, props) => { a.opened.push([id, props]); return o && o.call(a, id, props); }; });
   ok(/SEED 12 · RULE LST/.test(await text(pg, '[data-testid="f18-facts"]')), 'F18 header facts: ' + await text(pg, '[data-testid="f18-facts"]'));
   await pg.click('[data-testid="f18-m-previous"] input');
-  ok(await pg.locator('[data-testid="f18-prev-code"]').isEnabled() && await pg.$eval('[data-testid="f18-prev-storage"] option[value="file"]', o => o.disabled) && await pg.locator('[data-testid="f18-prev-version"]').count() === 1 && /version store/.test(await text(pg, '[data-testid="f18-prev-note"]')), 'Previous version: Code / Version / Storage fields, the version list is live (the plan on screen or a stored Update), storage is the project (File not built), Code editable (L-06)');
+  ok(await pg.locator('[data-testid="f18-prev-code"]').isEnabled() && await pg.$eval('[data-testid="f18-prev-storage"] option[value="file"]', o => !o.disabled) && await pg.locator('[data-testid="f18-prev-version"]').count() === 1 && /version store/.test(await text(pg, '[data-testid="f18-prev-note"]')), 'Previous version: Code / Version / Storage fields, the version list is live (the plan on screen or a stored Update), Storage offers Project and File (84fd0fab), Code editable (L-06)');
   await pg.click('[data-testid="f18-m-standard"] input');
   await pg.click('[data-testid="tab-general"]');
   for (const k of ['detailed', 'split', 'peaks', 'costs', 'compare']) ok(await pg.locator('[data-testid="f18-o-' + k + '"]').count() === 1, 'General: Output has ' + k);
@@ -267,6 +267,7 @@ console.log('F18 / F19 board additions');
   ok(await app(pf, () => window.__wsApp.project.ext.F06.unit === 'd'), 'F19 Reserves page: float units');
   await app(pf, () => { window.__wsApp.undo(); window.__wsApp.undo(); });
   await pf.click('[data-testid="tab-general"]');
+  await pf.evaluate(() => { const o = document.querySelector('[data-testid="f19-other"]'); if (o) o.open = true; }); // back on General the unchanged sections are folded again
   await pf.click('[data-testid="f19-fill-delay"]');
   await pf.click('[data-testid="f19-reset"]');
   ok(await pf.isChecked('[data-testid="f19-fill-delay"]'), 'F19 Reset to defaults restores it (on)');

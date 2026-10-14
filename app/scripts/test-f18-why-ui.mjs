@@ -135,9 +135,10 @@ try {
 
   console.log('keys');
   await pg.mouse.click(5, 5);
+  await app(() => window.__wsApp.wsApi().prefs('F71').set('fav', 'recalc_and_report'));   // S-05: F10 runs the starred script in the console (F71), so it needs a favourite
   await pg.keyboard.press('F10');
-  await pg.waitForSelector('[data-testid="f30"]', { timeout: 5000 }).catch(() => {});
-  ok(await pg.isVisible('[data-testid="f30"]'), 'F10 opens the script window (F30)');
+  await pg.waitForSelector('[data-testid="f71"]', { timeout: 5000 }).catch(() => {});
+  ok(await pg.isVisible('[data-testid="f71"]'), 'F10 opens the script console (F71) with a starred script (S-05)');
   await pg.mouse.click(5, 5);
   await pg.keyboard.press('Alt+r');
   await pg.waitForSelector('[data-testid="f32"]', { timeout: 5000 }).catch(() => {});

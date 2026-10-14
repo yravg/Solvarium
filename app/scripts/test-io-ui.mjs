@@ -61,6 +61,8 @@ for (const [tag, file] of FILES) {
   console.log('  start date picker = ' + startDate);
   await page.screenshot({ path: path.join(SHOT, `io-ui-${tag}-import.png`) });
   await page.locator('[data-testid="import-panel"] button[title="Close"]').click();
+  // E-05: a Spider project whose organisation lists users asks who you are once it opens; the first user without a passphrase signs in
+  if (await page.locator('[data-testid="login-gate"]').count()) { console.log('  login gate (E-05): signing in'); await page.click('[data-testid="login-submit"]'); }
 
   // Gantt activities + timeline
   const tg0 = Date.now();

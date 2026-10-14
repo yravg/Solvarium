@@ -434,7 +434,7 @@ if (want('F37')) {
   await pg.click(T('tab-viewer'));
   ok((await text('f37-v-save')).includes('403') && (await text('f37-v-edit')).includes('403') && (await text('f37-v-print')).includes('Print'), 'a viewer prints, but edit and save are refused with 403');
   ok((await text('f37-role')).toLowerCase().includes('role'), 'your own role is shown');
-  ok((await pg.$$('[data-testid^="f37-ed-"]')).length === 7, 'six capability rows and the note');
+  ok((await pg.$$('[data-testid^="f37-ed-"]')).length === 8, 'seven capability rows (I-09 added bim) and the note');
   ok((await text('f37-ed-optimisation')).replace(/[^✓–]/g, '') === '✓–––', 'optimisation is Pro only');
   ok((await text('f37-ed-exchange')).replace(/[^✓–]/g, '') === '✓✓✓✓', 'file exchange is in every edition');
   ok((await text('f37-ed-note')).includes('decision D4'), 'the matrix is reference only: no flags are shipped');
