@@ -109,7 +109,7 @@ export async function ftpUpload(opts, { allowPrivate = false } = {}) {
     const end = (fn, v) => { if (settled) return; settled = true; cmd.destroy(); if (dataConn) dataConn.destroy(); if (listener) listener.close(); fn(v); };
     const fail = (status, msg) => end(reject, new HttpError(status, msg));
     const send = (s) => { cmd.write(s + '\r\n'); };
-    // active mode: we listen, the server connects back to us (PORT); only the control host may connect (FTP bounce)
+    // active mode: we listen on the address we announce, the server connects back to us (PORT); only the control host may connect (FTP bounce)
     const listen = () => {
       const ip = cmd.localAddress;
       if (isIP(ip) !== 4) return fail(502, 'FTP active mode needs an IPv4 connection.');
@@ -118,7 +118,7 @@ export async function ftpUpload(opts, { allowPrivate = false } = {}) {
         dataConn = sock; sock.on('error', () => fail(502, 'FTP data connection failed.')); sock.end(data);
       });
       listener.on('error', () => fail(502, 'FTP data connection failed.'));
-      listener.listen(0, () => { const p = listener.address().port; stage = 'port'; send('PORT ' + ip.split('.').join(',') + ',' + (p >> 8) + ',' + (p & 255)); });
+      listener.listen(0, ip, () => { const p = listener.address().port; stage = 'port'; send('PORT ' + ip.split('.').join(',') + ',' + (p >> 8) + ',' + (p & 255)); });
     };
     const onLine = (line) => {
       if (line[3] === '-') return; // first lines of a multi-line reply: the last line (code + space) decides
