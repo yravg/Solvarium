@@ -2,6 +2,7 @@
 // Pure view model for ganttView.ganttVals: everything it reads comes in through `c`; `app` supplies the date format and the selection state.
 import { departments, bucketize, sumSeries, dailySeries } from './resource.js';
 import { getLocale } from '../../i18n/index.js';
+import { assignmentNums, sumNums, barSegments, MG } from './expandRows.js';
 
 const num = (n) => (Math.round(n * 10) / 10).toLocaleString(getLocale());
 
@@ -10,6 +11,17 @@ export function resourceGanttRows(app, c) {
   const gtResRows = [];
   const txtOn = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#16261F'; const n = parseInt(m[1], 16); const L = (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; return L > 0.6 ? '#16261F' : '#F2EBDD'; };
   const histPath = (bk, histH, sc) => bk.map((b, i) => (i ? 'L' : 'M') + (b.t0 * ppd).toFixed(1) + ',' + (histH - b.avail * sc).toFixed(1) + ' L' + (b.t1 * ppd).toFixed(1) + ',' + (histH - b.avail * sc).toFixed(1)).join(' ');
+  const showActs = gs.resActs !== false, fold = gs.resFold || {}, ddate = p.dataDate | 0;
+  const toggled = (k) => { const o = { ...fold }; if (o[k]) delete o[k]; else o[k] = true; return o; };
+  // a child row: one activity of the resource above, its own units / hours / duration / cost and its own bar (grey before the data date, cyan after)
+  const childRow = (r, it, nm, parentKey) => ({
+    key: 'ra_' + r.id + '_' + it.a.id, isChild: true, level: 2, aid: it.a.id, parentKey, color: r.color, h: 22,
+    name: it.a.id + ' · ' + it.a.name, nAsg: '', cap: '', peak: num(nm.units), peakColor: MG.childText, over: '', util: '', utilPct: 0,
+    qty: num(nm.hours) + 'h', rdur: String(nm.dur), cost: nm.cost ? num(nm.cost / 1000) + 'k' : '—', raw: { hours: nm.hours, dur: nm.dur, cost: nm.cost },
+    segs: barSegments(it.S, it.F, ddate, ppd, 'child'), selected: st.selection === it.a.id,
+    tip: it.a.id + ' — ' + it.a.name + ' · ' + nm.units + '×' + r.id + ' · ' + app.fmtDate(it.S) + ' → ' + app.fmtDate(it.F - 1),
+    onSelect: () => app.setState({ selection: st.selection === it.a.id ? null : it.a.id }), onReveal: () => app.gtRevealActivity(it.a.id),
+  });
   const buildRes = (r) => {
     const u = dd.usage[r.id] || [];
     let peak = 0, busy = 0, over = 0;
@@ -54,24 +66,30 @@ export function resourceGanttRows(app, c) {
       if (ov > 0) hist.push({ key: 'o' + i, x, y: +(histH - b.v * sc).toFixed(1), w, h: +(ov * sc).toFixed(2), f: '#D9482B', o: 1 });
     });
     if (gs.highlightOver) for (let t = 0; t < win; t++) if ((u[t] || 0) > r.cap) overBands.push({ key: 'ob' + t, x: +(t * ppd).toFixed(1), w: Math.max(1, ppd) });
-    const cost = asg.reduce((t, it) => t + it.a.req[r.id] * it.a.dur * (r.rate || 0), 0);
-    const hours = asg.reduce((t, it) => t + it.a.req[r.id] * it.a.dur * 8, 0);
+    const nums = asg.map(it => assignmentNums(it.a, r)), { hours, dur: durSum, cost } = sumNums(nums);
     return {
       key: r.id, name: r.name, color: r.color, cap: String(r.cap),
       peak: String(peak), peakColor: peak > r.cap ? '#D9482B' : '#3E4B41',
       over: over ? over + 'd' : '—', overColor: over ? '#D9482B' : '#8A8264',
       util: utilPct + '%', utilPct, utilColor: utilPct > 85 ? '#B4451F' : '#2F6B4F',
-      qty: num(hours) + 'h', rdur: String(asg.reduce((t, it) => t + it.a.dur, 0)), cost: cost ? num(cost / 1000) + 'k' : '—',
+      qty: num(hours) + 'h', rdur: String(durSum), cost: cost ? num(cost / 1000) + 'k' : '—',
       rowBg: gs.highlightOver && over ? '#FBEDE8' : '#FBF7EE', overBands,
       h, bars, hist, histH, capY: +(histH - r.cap * sc).toFixed(1), availPath: gs.histAvail ? histPath(bk, histH, sc) : '',
       nAsg: asg.length + (asg.length === 1 ? ' assignment' : ' assignments'),
+      raw: { hours, dur: durSum, cost }, asg, nums,
     };
   };
   for (const d of departments(p, dd.S, dd.F)) {
     gtResRows.push({ key: 'dept_' + d.name, isDept: true, name: d.name, h: 26, color: '#14332C', nAsg: d.resources.length + ' resources',
       qty: num(d.qty) + 'h', rdur: String(d.dur), cost: d.cost ? num(d.cost / 1000) + 'k' : '—',
       barStyle: d.first != null ? 'position:absolute; left:' + (d.first * ppd).toFixed(1) + 'px; top:10px; width:' + Math.max(2, (d.last - d.first) * ppd).toFixed(1) + 'px; height:6px; background:#14332C; border-radius:1px; z-index:2;' : 'display:none;' });
-    for (const r of d.resources) gtResRows.push(buildRes(r));
+    for (const r of d.resources) {
+      const row = buildRes(r); gtResRows.push(row);
+      if (!showActs || !row.asg.length) continue;
+      const fk = 'r:' + r.id, open = !fold[fk];
+      Object.assign(row, { level: 1, expandable: true, open, foldKey: fk, onToggle: () => app.gtSet('resFold', toggled(fk)) });
+      if (open) row.asg.forEach((it, i) => gtResRows.push(childRow(r, it, row.nums[i], fk)));
+    }
   }
   if (gs.histCentre && p.resources.length > 1) {
     const series = sumSeries(p.resources.map(r => dailySeries(p, r, dd.usage, win, gs.histMode)));
