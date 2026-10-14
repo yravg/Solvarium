@@ -147,6 +147,7 @@ await t('L-10 warning -> destination', () => {
   eq(warnTarget({ rule: 'overload', res: 'NOPE', ids: [] }, P).gone, true, 'a resource deleted since the run: gone');
 });
 await t('L-10 destinations open for a viewer', async () => { const fs = await loadFeatures(); for (const id of ['F17', 'F01', 'F23', 'F18']) ok((fs.find(f => f.d.id === id).d.minRole || 'viewer') === 'viewer', id + ' opens for a viewer (writes are refused by the api)'); });
+await t('L-10 board wording', () => { const e = (k) => c04.en[k]; eq([e('ws.calc.none_warnings'), e('ws.calc.warn_cap').replace('{n}', 60).replace('{total}', 212), e('ws.calc.item_portfolionoportfolio')], ['No warnings.', 'Showing 60 of 212. Filter by type with the chips.', 'The project is flagged as a portfolio member but names no portfolio'], 'empty, cap and project row texts as drawn'); });
 await t('L-10 i18n', () => i18n(['ws.calc.dest_gantt', 'ws.calc.dest_gantt_n', 'ws.calc.dest_f17', 'ws.calc.dest_f01', 'ws.calc.dest_f18', 'ws.calc.ty_resource', 'ws.calc.ty_activity', 'ws.calc.ty_activities', 'ws.calc.ty_assignment', 'ws.calc.ty_project', 'ws.calc.sel_f17', 'ws.calc.sel_f01', 'ws.calc.sel_f23', 'ws.calc.sel_f18', 'ws.calc.sel_gantt', 'ws.calc.sel_gantt_n', 'ws.calc.dest_f23', 'ws.calc.rcs', 'ws.calc.gone', 'ws.calc.recalc_first', 'ws.calc.warn_hint', 'ws.calc.warn_cap'], 'L-10'));
 
 await t('L-05 result model: KPI row, rows, ALAP late dates, floats off, negative float', () => {
