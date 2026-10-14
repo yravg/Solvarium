@@ -93,3 +93,7 @@
 @keyframes imx-skel { to { background-position: -200% 0; } }
 @keyframes imx-prog { from { margin-left: 0; } to { margin-left: 60%; } }
 @media (prefers-reduced-motion: reduce) { .imx-skel, .imx-prog i { animation: none; } }
+
+/* I-09 states: error text in red, the empty IFC state as a light blue panel (board I-09) */
+.c7-note.bad { color: #B4451F; }
+.c7-note.info { background: #E6EEF6; border: 1px solid #B9CDE0; border-radius: 6px; padding: 8px 10px; color: #264A6B; }

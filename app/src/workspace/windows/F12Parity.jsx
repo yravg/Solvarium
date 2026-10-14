@@ -4,8 +4,8 @@ import React from 'react';
 import { Chip, Sec } from './c07kit.jsx';
 
 const KIND = { written: 'good', approximated: 'warn', dropped: 'bad' }, MARK = { written: '✓', approximated: '!', dropped: '✕' };
-const NOTE = new Set(['rate', 'notes', 'steps', 'actcost', 'sched']);   // explain a result that is not 'written'
-const ALWAYS = new Set(['udf', 'codes']);
+const NOTE = new Set(['rate', 'notes', 'steps', 'asgcost', 'actcost', 'sched']);   // explain a result that is not 'written'
+const ALWAYS = new Set(['activity', 'udf', 'codes']);
 
 export default function F12Parity({ api, r }) {   // r = xerParity(...) result, measured once by F12Window (its chip counts the dropped fields too)
   const t = api.t;

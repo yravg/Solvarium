@@ -33,6 +33,7 @@ export const CATALOG = [
   { id: 'codes', table: 'ACTVTYPE / ACTVCODE / TASKACTV', cols: 'actv_code_type, short_name', w: (px) => ok(has(px, 'ACTVCODE', 'short_name', r => r.short_name === 'Pier')) },
   { id: 'notes', table: 'TASKMEMO', cols: 'memo_type_id, task_memo', w: (px) => ok(px.tables.TASKMEMO && px.tables.TASKMEMO.rows.length > 0) },
   { id: 'steps', table: 'TASKPROC', cols: 'proc_name, proc_wt, complete_pct', w: (px) => ok(px.tables.TASKPROC && px.tables.TASKPROC.rows.length > 0) },
+  { id: 'asgcost', table: 'TASKRSRC', cols: 'target_cost', w: (px) => ok(has(px, 'TASKRSRC', 'target_cost', r => +r.target_cost > 0)) },
   { id: 'actcost', table: 'TASKRSRC', cols: 'act_reg_cost, act_ot_cost', w: (px) => ok(has(px, 'TASKRSRC', 'act_reg_cost', r => +r.act_reg_cost > 0)) },
   { id: 'sched', table: 'SCHEDOPTIONS', cols: 'sched_retained_logic, sched_calendar_on_relationship_lag', w: (px) => ok(px.tables.SCHEDOPTIONS && px.tables.SCHEDOPTIONS.rows.length > 0) },
   { id: 'currency', table: 'CURRTYPE', cols: 'curr_short_name, curr_symbol', w: (px) => ok(has(px, 'CURRTYPE', 'curr_short_name')) },

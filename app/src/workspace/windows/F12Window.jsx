@@ -86,6 +86,7 @@ export default function F12Window({ api, props }) {
   return (
     <div className="c7" data-testid="f12">
       <div className="c7-head"><span className="c7-title">{api.t('ws.imx.xp_win')}</span><span className="c7-sub">{project.name}</span><span className="c7-grow" />
+        <Chip kind="na" testid="f12-ref" title={api.t('ws.imx.xp_ref_tip')}>{api.t('ws.imx.xp_ref')}</Chip>
         <Chip kind="info" testid="f12-stamp">{ctx.stamp || t('f12_day_grid')}</Chip></div>
       <Tabs tabs={[['export', api.t('ws.imx.xp_tab_export')], ['ifc', api.t('ws.imx.xp_tab_ifc')]]} value={tab} onChange={setTab} testid="f12-tab" />
       {tab === 'ifc' ? <F12Ifc api={api} /> : <div className="c7-split">
@@ -209,10 +210,11 @@ export default function F12Window({ api, props }) {
           {par ? <F12Parity api={api} r={par} /> : null}
 
           <div className="c7-row">
-            <Btn kind="primary" disabled={!report.ok || busy} onClick={doExport} data-testid="f12-export">{report.ok ? t('f12_export', { ext: f.ext }) : t('f12_blocked')}</Btn>
+            <Btn kind="primary" disabled={!report.ok || busy} aria-describedby={report.ok ? undefined : 'f12-blocked-why'} onClick={doExport} data-testid="f12-export">{t('f12_export', { ext: f.ext })}</Btn>
             {RT_FMT.has(fmt) ? <Btn onClick={() => setPre({ key: preKey, r: exportPreCheck(ctx, fmt, o) })} data-testid="f12-precheck">{t('f12_pre_run')}</Btn> : null}
             {done && RT_FMT.has(fmt) ? <Btn onClick={() => setDone(d => ({ ...d, rt: exportRoundTrip(ctx, fmt, o, buildExport(ctx, fmt, o)) }))} data-testid="f12-rt-run">{t('f12_rt_run')}</Btn> : null}
           </div>
+          {!report.ok ? <div className="c7-note bad" id="f12-blocked-why" role="status" data-testid="f12-blocked-why">{report.errors.length === 1 ? t('f12_blocked_why_1', { first: report.errors[0].text }) : t('f12_blocked_why', { n: report.errors.length, first: report.errors[0].text })}</div> : null}
           {pre && pre.key === preKey && RT_FMT.has(fmt) ? <PreCheck r={pre.r} t={t} /> : null}
           {done ? (
             <Sec title={t('f12_written')} kind={done.rt && done.rt.ok === false ? 'warn' : 'good'} testid="f12-done">
