@@ -1937,3 +1937,35 @@ Toggles and defaults: F92 "Read /api/openapi.json from this server" = off (built
 ASSUMED: Tab moves cell to cell in the F09 grid; "Sections" as the default tablist name; axe td-has-header 3x3 rule; CSV column layout and formula-injection guard; status CSV layout; API description layout and the 60-row "show more" step; address regex (name@host.tld, max 254); support address is admin-only like the usage toggle.
 Open: a real screen-reader pass (NVDA/VoiceOver) is not done, the audit is automated only; human reviewers for the ten machine-drafted locales; the owner sets the support address; `test-a11y-audit-ui` is NOT_IN_CI.
 Verified: test-uia 349/0, test-uia-ui 0 failed, audit 102/102 clean, jsx-literals, a11y-i18n, locale-parity, i18n-parity-rows, safe, check-dead, uiwire, ci-suites, ws-c10, ws-c12, ws-w1, ws-c10-ui green.
+
+## 2026-10-14, fin-xfer
+
+Branch parity/fin-xfer (from parity/final6), two commits, nothing pushed. Items I-05 (upload from the Targets tab) and E-06 (FTP transport in Distribution).
+
+Built:
+- I-05: Targets tab (F67) has an Upload section for a saved FTP or SFTP target: Test sign-in through the server (sign in and open the folder, nothing sent), Upload the open project, Upload a file. The password (or, for SFTP key sign-in, a private key file) is typed per use in a masked field kept in React state only: it goes to the org transport route in the request body, never to the planner server's target store, never into the project, never to localStorage, and it is scrubbed from every error text. It is forgotten when another target is opened or the window closes.
+- I-05 SFTP host key: "Fetch host key" asks the server for the key without sending a credential and shows the SHA256 fingerprint in the OpenSSH form; "Trust and pin this key" saves it on the target (hostKey); Test and Upload stay disabled and the client refuses (code nopin) until a key is pinned; a different key at upload time is reported as hostkey with both fingerprints; "Forget the pin" clears it. Moving an SFTP target to another host or port drops its pin (storagetargets.mjs build()), unless the same request brings a different key.
+- I-05 FTP Passive / Active: select on the FTP target form (field mode, saved with the target, default Passive). Passive carries "Recommended" in the option and the helper text. Active makes the server send PORT and accept the data connection from the control host only (FTP-bounce guard).
+- Static build or no organisation server: the section shows "needs the SchedMate server"; signed out, no organisation, role denied, connector off and SFTP without ssh2 each have their own message. FTPS and cloud targets keep the test but say they cannot be uploaded to (the server transport is FTP and SFTP only).
+- E-06: Distribution (F74) transport cards are Files by hand (default) / Shared folder / E-mail / FTP. FTP is unlocked when the server reports the connector, the person is signed in and a saved FTP or SFTP target exists: target select, mode chip, session-only password, one file per user, the sent stamps follow the files that really went. The shared folder card is always enabled: in a browser without showDirectoryPicker the files download (count text says so). E-mail stays locked with the mail-contract message. The helper under the cards names the recommended transport.
+- Server (server/transport.mjs), additive: ftp gets mode ('passive' default | 'active'), testOnly; sftp gets testOnly, probe (host key only, no credential) and returns hostKeySha256; the ssh2 module can be injected for tests. A request without the new fields behaves as before (test-spider-server and test-transport-client green).
+- Client: src/io/transportClient.js (status, send, hostKey, fingerprint helpers, TransportError codes). Shared UI bits: workspace/windows/xfer.jsx. measure.js has channelsFor(status) next to the static CHANNELS (test-ws-c08 asserts the static list; unchanged).
+- Strings: ws.xfer.* in i18n/ws/imex.js, ws.dist.* edits in e8.js, en + id. Other locales fall back to English (not added to the parity key list).
+- Tests: test:transport-client (FAST, in test.yml): real HTTP routes with fake FTP servers (passive and active) and a fake ssh2; test:xfer-ui (NOT_IN_CI, UI): Targets and Distribution flows with the organisation API stubbed by page.route calling the real handlers; test-dist-ui and test-storage-targets updated. scripts/lib-fake-transport.mjs holds the fakes.
+
+Toggles and defaults:
+- FTP data connection (Targets form, per target): Passive (default) / Active. Recommended: Passive.
+- Distribution transport (persisted in prefs F74 dtransport): Files by hand (default) / Shared folder / FTP; E-mail locked. Recommended per the helper: Shared folder where the browser allows it.
+
+ASSUMED: the Passive default and the "Recommended" wording; the recommended Distribution transport (shared folder: no password passes through the app); trust-on-first-use pin shown as SHA256:<base64>; the maximum upload of 5 MB (the route's own limit); the file name of an uploaded project (<project name>.json); that only FTP and SFTP upload (FTPS and cloud are test-only); Spider documents none of this screen.
+
+Open:
+- SFTP is verified only against a fake ssh2: the ssh2 package is not installed here and no real SFTP or FTP server was used. Real ssh2 behaviour (host key hash callback, key formats, passphrase-protected keys: the route has no passphrase field) is unverified.
+- FTPS and cloud targets cannot be uploaded to; there is no receive side over FTP (the routes are upload only), so returned files still come in by hand or from the shared folder.
+- E-mail transport needs the mail contract.
+- F67 Measurement round: the per-manager channel list (CHANNELS) still shows FTP / SFTP locked; sending a form per manager over FTP is not wired (needs a target and a password per manager). channelsFor is ready for it.
+- The org API server (server/) is not part of the Docker image, so uploads work where the org API is served next to the app; the planner server keeps the targets.
+- test-a11y-audit-ui reports tab-unreached findings in 11 windows that do not include F67 or F74 (not touched here).
+- The viewer role path of the Upload section (disabled controls) is not covered by the UI smoke.
+
+Verified: test-transport-client, test-xfer-ui, test-dist-ui, test-imex-ui, test-ws-c08, test-ws-c08-ui, test-storage-targets, test-dist-pack, test-spider-server, test-engine, test-safe, test-shell, test-uiwire, test-jsx-literals, test-ci-suites, check-dead, test-i18n-parity-rows, test-a11y-i18n, test-locale-parity, vite build green.
