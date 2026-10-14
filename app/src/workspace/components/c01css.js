@@ -165,6 +165,9 @@ const CSS = `
 .c01-code.bad { border-color: var(--accent); }
 .c01-caret { background: var(--accent); color: #fff; }
 .c01-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+/* mock-t: dialog shell per design boards T-06..T-08 */
+.c01 .btn:disabled { opacity: .5; cursor: default; }
+.c01-tree button.on::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
 @media (max-width: 720px) { .c01-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .c01-tree { width: 140px; } .c01-split { grid-template-columns: 1fr; } .c01-cols { grid-template-columns: 1fr; } }
 `;
 

@@ -633,7 +633,8 @@ export default function F01Window({ api, props, close }) {
   ) : errs.length ? <div className="c01-banner bad" data-testid="f01-errbanner">{errs.map((e, i) => <div key={i}>{e.msg}</div>)}</div> : null;
 
   const idx = project.activities.findIndex(a => a.id === id);
-  const subtitle = (
+  const subtitle = id + ' · ' + (cur.name || '');
+  const tools = (
     <span className="c01-row" style={{ flexWrap: 'nowrap', gap: 4 }}>
       <button type="button" className="x" aria-label={T('prev')} onClick={() => idx > 0 && pick(project.activities[idx - 1].id)}>‹</button>
       <select data-testid="f01-pick" value={id} onChange={e => pick(e.target.value)} aria-label={T('pick')} style={{ background: 'var(--ink-2)', color: 'var(--on-ink-2)', border: '1px solid var(--ink-line)', borderRadius: 6, padding: '2px 4px', maxWidth: 300 }}>
@@ -644,7 +645,7 @@ export default function F01Window({ api, props, close }) {
   );
   const note = msg || (trial.notCarried.length ? T('not_carried', { list: trial.notCarried.join(', ') }) : T('foot_note'));
   return (
-    <PropertyDialog testid="f01" t={api.t} title={T('title')} subtitle={subtitle} pages={pages} page={page} onPage={setPage}
+    <PropertyDialog testid="f01" t={api.t} title={T('title')} subtitle={subtitle} tools={tools} pages={pages} page={page} onPage={setPage}
       pinned={pinned} onPin={() => setPinned(!pinned)} dirty={dirty} errors={errorCount} readOnly={readOnly}
       onApply={() => commit()} onOk={() => { if (!dirty || commit()) close && close(); }} onCancel={() => close && close()} onHelp={() => setMsg(T('help'))}
       actions={<button type="button" className="btn sm" disabled={readOnly} data-testid="f01-new" onClick={newActivity}>+ {T('new_activity')}</button>}

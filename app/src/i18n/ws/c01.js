@@ -2,11 +2,11 @@
 // Keys: ws.<area>.<slug>. Other locales fall back to English per key. Written as [English, Indonesian] pairs so the two never drift.
 const S = {
   // PropertyDialog shell (shared by F01, F17, F18, F23)
-  'ws.pd.pages': ['Pages', 'Halaman'], 'ws.pd.pin': ['Pin', 'Sematkan'], 'ws.pd.pinned': ['Pinned', 'Disematkan'],
+  'ws.pd.pages': ['Pages', 'Halaman'], 'ws.pd.pin': ['Pin', 'Sematkan'], 'ws.pd.pinned': ['Follow selection', 'Ikuti pilihan'],
   'ws.pd.pin_tip': ['Pinned: the dialog follows the selected activity', 'Disematkan: dialog mengikuti aktivitas yang dipilih'],
   'ws.pd.close': ['Close', 'Tutup'], 'ws.pd.none': ['none', 'tidak ada'], 'ws.pd.unsaved': ['Unsaved changes', 'Perubahan belum disimpan'],
   'ws.pd.help': ['Help', 'Bantuan'], 'ws.pd.viewer': ['Viewer role: all fields read-only', 'Peran penampil: semua isian hanya-baca'],
-  'ws.pd.errors': ['{n} error(s) block OK / Apply', '{n} galat menahan OK / Terapkan'], 'ws.pd.apply': ['Apply', 'Terapkan'], 'ws.pd.cancel': ['Cancel', 'Batal'], 'ws.pd.ok': ['OK', 'OK'],
+  'ws.pd.errors': ['{n} error(s)', '{n} galat'], 'ws.pd.apply': ['Apply', 'Terapkan'], 'ws.pd.cancel': ['Cancel', 'Batal'], 'ws.pd.ok': ['OK', 'OK'],
 
   // F01 Activity properties
   'ws.f01.title': ['Activity properties', 'Properti aktivitas'], 'ws.f01.no_project': ['No project is open.', 'Tidak ada proyek yang terbuka.'],
@@ -14,7 +14,7 @@ const S = {
   'ws.f01.commit_label': ['Properties {id}', 'Properti {id}'], 'ws.f01.new_label': ['New activity {id}', 'Aktivitas baru {id}'],
   'ws.f01.applied': ['Applied: the CPM is re-solved.', 'Diterapkan: CPM dihitung ulang.'],
   'ws.f01.not_carried': ['Kept on the day grid only (the Spider source cannot hold it): {list}', 'Hanya disimpan di grid harian (sumber Spider tidak dapat memuatnya): {list}'],
-  'ws.f01.foot_note': ['Apply commits without closing and re-solves the CPM.', 'Terapkan menyimpan tanpa menutup dan menghitung ulang CPM.'],
+  'ws.f01.foot_note': ['Edits stay in this dialog until Apply or OK.', 'Perubahan tetap di dialog ini sampai Terapkan atau OK.'],
   'ws.f01.help': ['Apply keeps the dialog open, OK closes it; one undo step each. Pinned: it follows the Gantt selection.', 'Terapkan membiarkan dialog terbuka, OK menutupnya; masing-masing satu langkah urung. Disematkan: mengikuti pilihan Gantt.'],
   'ws.f01.new_activity': ['New activity', 'Aktivitas baru'], 'ws.f01.prev': ['Previous activity', 'Aktivitas sebelumnya'], 'ws.f01.next': ['Next activity', 'Aktivitas berikutnya'], 'ws.f01.pick': ['Activity', 'Aktivitas'],
   'ws.f01.read_only': ['read-only', 'hanya-baca'], 'ws.f01.none': ['(none)', '(tidak ada)'], 'ws.f01.yes': ['Yes', 'Ya'], 'ws.f01.no': ['No', 'Tidak'],
