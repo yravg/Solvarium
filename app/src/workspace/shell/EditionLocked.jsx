@@ -12,7 +12,7 @@ export default function EditionLocked({ feature, lock, api, close }) {
   const cur = readEdition(typeof localStorage !== 'undefined' ? localStorage : null).edition;
   const ed = tr('ws.ed.tag_' + cur), inc = lock.inc.map(e => tr('ws.ed.tag_' + e)).join(', ');
   // the sub line names both editions in bold (the translated sentence is split at the two markers)
-  const sub = tr('ws.ed.lk_sub', { ed: '', inc: '' }).split(/([])/).map((p, i) => (p === '' ? <b key={i}>{ed}</b> : p === '' ? <b key={i}>{inc}</b> : p));
+  const sub = tr('ws.ed.lk_sub', { ed: '\u0001', inc: '\u0002' }).split(/([\u0001\u0002])/).map((p, i) => (p === '\u0001' ? <b key={i}>{ed}</b> : p === '\u0002' ? <b key={i}>{inc}</b> : p));
   return (
     <div className="ws-lk" data-testid="ws-edition-locked" data-flag={lock.flag}>
       <section className="ws-lk-main" aria-labelledby={'lk-h-' + feature.id}>

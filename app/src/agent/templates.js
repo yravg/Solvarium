@@ -218,7 +218,7 @@ const CATALOG_TEMPLATES = [
     scopeRules: "Overall schedule unless a WBS, activity or resource is named; the percentage is the most likely extra time (triangular 0 .. 2 x pct).",
     intentKind: "mc_what_if",
     examples: ["What if there is weather risk with about 10% downtime on the overall schedule, give P50/P80/P90", "what if weather downtime can be around 15% on #Piling, what is the P80", "bagaimana jika ada risiko cuaca sekitar 10% untuk seluruh jadwal"],
-    cues: [/(weather|downtime|monsoon|cuaca).+\d+\s*%.+(risk|uncertain|probabilit|p(50|80|90)|monte)/i, /(risk|risiko|uncertain|probabilit|monte\s*carlo|p(50|80|90)).+(weather|downtime|monsoon|cuaca).+\d+\s*%/i, /(weather|downtime|cuaca).+(can\s+be|around|about|sekitar).+\d+\s*%/i],
+    cues: [/\b(weather|downtime|monsoon|cuaca)\b.+\d+\s*%.+\b(risk|uncertain|probabilit|p(50|80|90)|monte)/i, /\b(risk|risiko|uncertain|probabilit|monte\s*carlo|p(50|80|90))\b.+\b(weather|downtime|monsoon|cuaca)\b.+\d+\s*%/i, /\b(weather|downtime|cuaca)\b.+\b(can\s+be|around|about|sekitar)\b.+\d+\s*%/i],
   },
   {
     id: "what-if-delay", category: "what_if", priority: 94,
