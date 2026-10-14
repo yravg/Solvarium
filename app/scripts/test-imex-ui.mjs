@@ -212,7 +212,7 @@ try {
   ok(await pg.isVisible(T('f67-tg-empty')) && !(await pg.isVisible(T('f67-tg-noserver'))), 'the Targets tab reads the server: an empty list says so');
   ok(!(await pg.isVisible(T('f67-noround'))), 'the no-round note does not cover the Targets tab');
   await pg.click(T('f67-tg-add'));
-  await pg.selectOption(T('f67-tg-type'), 'ftp');
+  await pg.click(T('f67-tg-type-ftp'));
   ok(await pg.isVisible(T('f67-tg-ftp-note')), 'plain FTP warns that the password travels unencrypted');
   await pg.fill(T('f67-tg-name'), 'Site office'); await pg.fill(T('f67-tg-host'), '127.0.0.1'); await pg.fill(T('f67-tg-port'), String(fport));
   await pg.fill(T('f67-tg-user'), 'planner'); await pg.fill(T('f67-tg-password'), PW); await pg.fill(T('f67-tg-folder'), '/plans');
@@ -235,11 +235,11 @@ try {
   await pg.fill(T('f67-tg-password'), 'wrong'); await pg.click(T('f67-tg-test'));
   await pg.waitForFunction(() => /Sign-in refused/.test((document.querySelector('[data-testid="f67-tg-result"]') || {}).innerText || ''), null, { timeout: 15000 });
   ok(!/wrong/.test(await text('f67-tg-result')), 'a refused sign-in does not echo the password');
-  await pg.click(T('f67-tg-add')); await pg.selectOption(T('f67-tg-type'), 'sftp');
+  await pg.click(T('f67-tg-add')); await pg.click(T('f67-tg-type-sftp'));
   ok(await pg.isVisible(T('f67-tg-sftp-note')) && await pg.isVisible(T('f67-tg-hostkey')), 'SFTP shows the host key field and says what the test covers');
-  await pg.selectOption(T('f67-tg-auth'), 'key');
+  await pg.click(T('f67-tg-auth-key'));
   ok(await pg.isVisible(T('f67-tg-keyfile')) && await pg.isVisible(T('f67-tg-passphrase')) && !(await pg.isVisible(T('f67-tg-password'))), 'SFTP key sign-in: key file and passphrase instead of a password');
-  await pg.selectOption(T('f67-tg-type'), 'cloud');
+  await pg.click(T('f67-tg-type-cloud'));
   ok(await pg.isVisible(T('f67-tg-url')) && await pg.isVisible(T('f67-tg-token')) && !(await pg.isVisible(T('f67-tg-host'))), 'Cloud shows the endpoint URL, bucket and token');
   await pg.fill(T('f67-tg-name'), 'Bad cloud'); await pg.fill(T('f67-tg-url'), 'http://example.org/x'); await pg.click(T('f67-tg-save'));
   await pg.waitForSelector(T('f67-tg-error'), { timeout: 10000 });

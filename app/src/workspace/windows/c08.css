@@ -38,3 +38,13 @@
 .c4 .tg-clear:focus-visible, .c4 .tg-link:focus-visible { outline: 2px solid var(--accent, #D9482B); outline-offset: 2px; }
 .c4 .c4-tbl tr.on td { background: rgba(0, 0, 0, .04); }
 .c4 .tg-good { color: #2F6B3F; } .c4 .tg-bad { color: #A63A22; }
+
+/* I-05 Targets form: rows of sized fields, as in the design board */
+.c4 .tg-row { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 8px; align-items: flex-end; }
+.c4 .tg-w-s { flex: 0 0 80px; } .c4 .tg-w-m { flex: 1 1 150px; max-width: 220px; } .c4 .tg-w-l { flex: 2 1 240px; max-width: 360px; }
+.c4 .tg-res { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.c4 .tg-link { color: inherit; text-decoration: none; } .c4 .tg-link:hover { text-decoration: underline; }
+.c4 .imx-seg button { border: 0; background: none; font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer; color: inherit; }
+.c4 .imx-seg button.on, .c4 .imx-seg button.on:disabled { background: var(--ink, #14332C); color: #F2EBDD; font-weight: 700; opacity: 1; }
+.c4 .imx-seg button:disabled { opacity: .55; cursor: default; }
+.c4 .imx-seg button:focus-visible { outline: 2px solid var(--accent, #D9482B); outline-offset: 1px; }
