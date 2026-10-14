@@ -60,7 +60,7 @@ export default function F16Text({ api, onClose }) {
   const loadLines = pending && text.trim() ? text.split('\n').length : 0;
   const rowsShown = P ? Math.min(SHOWN, P.rows.length) : 0;
   return (
-    <Dialog title={t('ws.imx.tx_title')} sub={project.name + ' · ' + t('ws.imx.tx_sub')} onClose={onClose} width={900} testid="f16-text"
+    <Dialog title={t('ws.imx.tx_title')} tag="F4 · F12 import" sub={project.name + ' · ' + t('ws.imx.tx_sub')} onClose={onClose} width={900} testid="f16-text"
       chip={<Chip kind="info" testid="tx-step">{'i ' + t('ws.imx.tx_stepof', { n: step, name: t('ws.imx.tx_s' + step).replace(/^\d · /, '') })}</Chip>}>
       <Sec title={t('ws.imx.tx_s1')}>
         <textarea className="c10-input imx-mono" rows={9} value={text} onChange={(e) => { setText(e.target.value); setPicked(null); }} onDrop={onDrop} onDragOver={(e) => e.preventDefault()} spellCheck={false}
@@ -89,14 +89,14 @@ export default function F16Text({ api, onClose }) {
                 <thead><tr><th scope="col">{t('ws.imx.tx_col_in')}</th><th scope="col">{t('ws.imx.tx_col_sample')}</th><th scope="col">{t('ws.imx.tx_col_maps')}</th></tr></thead>
                 <tbody>{parsed.headers.map((h, i) => (
                   <tr key={i}><td>{h}</td><td className="imx-mono c4-muted">{sample(i)}</td>
-                    <td><Select value={mapping[i] || 'skip'} onChange={(v) => setTarget(i, v)} label={t('ws.imx.tx_maps_for', { col: h })} testid={'tx-map-' + i} options={TX.TARGETS.map(v => ({ v, label: t('ws.imx.tx_t_' + v) }))} /></td></tr>))}</tbody>
+                    <td><Select value={mapping[i] || 'skip'} onChange={(v) => setTarget(i, v)} label={t('ws.imx.tx_maps_for', { col: h })} invalid={!!(P && P.mapError) && (mapping[i] || 'skip') === 'skip'} testid={'tx-map-' + i} options={TX.TARGETS.map(v => ({ v, label: t('ws.imx.tx_t_' + v) }))} /></td></tr>))}</tbody>
               </table>
             </div>
             {P && P.mapError ? <div className="c8-banner bad" role="alert" data-testid="tx-map-err"><span>{'✕ ' + t('ws.imx.tx_map_err')}</span></div> : null}
             <div className="imx-row">
               <Btn tip="ws.imx.tip_tx_save" onClick={saveMap} disabled={!mapName.trim()} testid="tx-map-save">{t('ws.imx.tx_map_save_as', { name: mapName.trim() })}</Btn>
               <input className="c10-input imx-w-name" value={mapName} onChange={(e) => setMapName(e.target.value)} data-testid="tx-map-name" aria-label={t('ws.imx.tx_map_name')} />
-              <span className="c4-muted">{t('ws.imx.tx_map_kept')}</span>
+              <span className="c4-muted"><span className="imx-assumed">{t('ws.imx.assumed')}</span> {t('ws.imx.tx_map_kept')}</span>
               {Object.keys(maps).length ? <label className="imx-lab">{t('ws.imx.tx_map_load')}<Select value="" onChange={loadMap} label={t('ws.imx.tx_map_load')} testid="tx-map-load" options={[{ v: '', label: '—' }, ...Object.keys(maps).map(v => ({ v, label: v }))]} /></label> : null}
             </div>
           </Sec>
