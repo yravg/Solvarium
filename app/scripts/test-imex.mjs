@@ -93,6 +93,10 @@ console.log('Part I-02: data distribution');
   ok(svg.startsWith('<svg') && svg.includes('P50') && svg.includes('<polyline') && svg.split('<rect').length - 1 === 11, 'SVG: bars, cumulative line and labelled percentile markers');
   ok(!D.distSvg(d, { cumulative: false }).includes('<polyline') && !D.distSvg(d, { markers: false }).includes('>P50<'), 'cumulative line and markers switch off');
   eq(D.samples({ hasCost: false }, 'cost'), null, 'a run without cost has no cost distribution');
+  ok(D.QUANTITIES.join() === 'finish,duration,cost', 'quantities: finish, duration, cost (board control 2)');
+  { const res = { finish: [Float64Array.from([10, 12, 14])], wdIdx: Array.from({ length: 20 }, (_, i) => i + 3) };   // working day 3 is the project start
+    eq([D.samples(res, 'finish'), D.samples(res, 'duration')], [[13, 15, 17], [10, 12, 14]], 'duration = finish in working days minus the project start'); }
+  eq(D.samples({}, 'duration'), null, 'no finish samples, no duration distribution');
 
   // menu: Data distribution is filled; three live entries, two soon
   const dd = R.REPORTS_MENU.find(i => i.id === 'ddist');

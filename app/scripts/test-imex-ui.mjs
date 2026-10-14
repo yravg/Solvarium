@@ -55,6 +55,7 @@ try {
   await openWin('F66', { tab: 'risks' });
   await pg.click(T('tab-distribution'));
   ok(/No Monte Carlo run for this project/.test(await text('f66-dist-empty')) && await pg.isVisible(T('f66-dist-open-setup')), 'no run: the Distribution tab says so and offers Open Monte Carlo setup');
+  ok(/empty/.test(await text('f66-dist-empty')), 'the empty state carries its empty chip');
   await pg.click(T('f66-dist-open-setup'));
   ok(await pg.isVisible(T('f66-iter')), 'the button goes to the Setup tab');
   await pg.click(T('tab-risks'));
@@ -75,6 +76,11 @@ try {
   await pg.check(T('f66-dist-cum'), { force: true });
   await pg.selectOption(T('f66-dist-bins'), '10');
   ok(await pg.locator(T('f66-dist-chart') + ' rect').count() <= 12, 'fewer bins draw fewer bars');
+  const opts = await pg.locator(T('f66-dist-q') + ' option').allTextContents();
+  ok(opts.length === 3 && /duration/i.test(opts[1]), 'quantity offers finish, duration and cost', opts.join(' | '));
+  await pg.selectOption(T('f66-dist-q'), 'duration');
+  ok(/Project duration/.test(await text('f66-dist-cap')) && await pg.locator(T('f66-dist-chart') + ' rect').count() > 3 && await pg.isVisible(T('f66-dist-p50')), 'duration: the histogram, caption and percentile rows are drawn');
+  await pg.selectOption(T('f66-dist-q'), 'finish');
   await pg.selectOption(T('f66-dist-q'), 'cost').catch(() => {});
   const q = await pg.inputValue(T('f66-dist-q'));
   ok(/run .* iterations · seed \d+/.test(await text('f66-dist-run')) && /run done/.test(await text('f66-dist-done')), 'the Distribution tab names the run (fingerprint, iterations, seed) with a run done chip', await text('f66-dist-run'));
