@@ -192,6 +192,8 @@ try {
   ok(await pg.inputValue(T('tx-map-0')) === 'id' && await pg.inputValue(T('tx-map-5')) === 'res', 'the header names pick the fields');
   await pg.selectOption(T('tx-map-0'), 'skip'); await pg.selectOption(T('tx-map-1'), 'skip');
   ok(await pg.isVisible(T('tx-map-err')), 'no Activity ID and no name: the mapping error shows');
+  ok(await pg.getAttribute(T('tx-map-0'), 'aria-invalid') === 'true' && /rgb\(194, 87, 58\)/.test(await pg.evaluate((s) => getComputedStyle(document.querySelector(s)).borderColor, T('tx-map-0'))), 'the Skip selects get a red border and aria-invalid');
+  ok(/rgb\(252, 241, 236\)/.test(await pg.evaluate((s) => getComputedStyle(document.querySelector(s)).backgroundColor, T('tx-map-err'))) && await pg.isVisible(T('f16-text') + ' .imx-assumed') && /F4 · F12 import/.test(await text('f16-text')), 'the error is a pink box, the kept note carries the ASSUMED badge, the title carries the F4 tag');
   await pg.selectOption(T('tx-map-0'), 'id'); await pg.selectOption(T('tx-map-1'), 'name');
   await pg.fill(T('tx-map-name'), 'Excel paste, Bridge'); await pg.click(T('tx-map-save'));
   ok(await pg.evaluate(() => /Excel paste, Bridge/.test(localStorage.getItem('airl.import.textMaps.v1') || '')), 'the mapping is kept in the browser');
