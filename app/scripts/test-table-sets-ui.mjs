@@ -44,6 +44,8 @@ await pg.waitForSelector('[data-testid="f09-sets-tabs"]');
 ok(/Material sets/.test(await T('[data-testid="f09-tab-materialSets"]')) && /Users/.test(await T('[data-testid="f09-tab-users"]')) && /NEW/.test(await T('[data-testid="f09-sets-tabs"]')), 'tab pair Material sets / Users with the NEW chip');
 ok(/This project has no material sets/.test(await T('[data-testid="f09-sets-empty"]')) && /2 materials and 0 sets/.test(await T('[data-testid="f09-sets-empty"]')), 'empty state names the counts');
 ok(await pg.isDisabled('[data-testid="f09-edit-contents"]'), 'Edit contents is disabled with no set selected');
+ok(/Disabled: select one set first\./.test(await T('[data-testid="f09-edit-why"]')), 'T-02: the disabled reason shows as text under the button');
+ok(/Material sets · 0 rows/.test(await T('[data-testid="f09-viewline"]')), 'T-02: status line names the view and its rows');
 await pg.click('[data-testid="f09-add-set"]');
 await pg.waitForSelector(cell('S10', 'code'));
 ok(await T(cell('S10', 'code')) === 'S10' && /^\D?0\.00$/.test(await T(cell('S10', 'unitCost'))), 'Add set puts a draft row S10 (the model counter is 9), unit cost 0.00');
@@ -81,6 +83,13 @@ ok(/Code surf is already used by another set\./.test(await T('[data-testid="f09-
 await pg.keyboard.press('Escape');
 await pg.click('[data-testid="f09-tab-users"]');
 ok(/Users/.test(await T('[data-testid="f09-tab-users"]')) && await pg.getAttribute('[data-testid="f09-tab-users"]', 'aria-selected') === 'true', 'the Users tab is selected');
+await pg.click('[data-testid="f09-tab-materialSets"]'); await pg.focus('[data-testid="f09-tab-materialSets"]');
+await pg.keyboard.press('ArrowRight');
+ok(await pg.getAttribute('[data-testid="f09-tab-users"]', 'aria-selected') === 'true' && await pg.getAttribute('[data-testid="f09-tab-users"]', 'tabindex') === '0', 'T-02: ArrowRight moves to the Users tab (roving tabindex)');
+ok(/read-only for this role/.test(await T('[data-testid="f09-users-ro"]')), 'T-02: no admin acting: the Users banner says read-only');
+await pg.keyboard.press('ArrowLeft');
+ok(await pg.getAttribute('[data-testid="f09-tab-materialSets"]', 'aria-selected') === 'true', 'T-02: ArrowLeft moves back');
+await pg.click('[data-testid="f09-tab-users"]');
 ok(!(await pg.$('[data-testid="f09-edit-contents"]')), 'Edit contents belongs to Material sets only');
 
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
