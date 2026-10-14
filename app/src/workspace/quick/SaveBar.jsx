@@ -7,7 +7,7 @@ import { tr } from '../../i18n/index.js';
 import { G } from '../shell/glyphs.jsx';
 import UndoMenu from '../../views/UndoMenu.jsx';
 import BackNav from './BackNav.jsx';
-import { capLockReason } from '../logic/editions.js';
+import { saveRefusal } from '../logic/editions.js';
 
 const two = (n) => String(n).padStart(2, '0');
 const hhmm = (ms) => { const d = new Date(ms); return two(d.getHours()) + ':' + two(d.getMinutes()); };
@@ -26,10 +26,9 @@ export default function SaveBar({ app, q, a }) {
   React.useEffect(() => { const h = setInterval(tick, 1000); return () => clearInterval(h); }, []); // the timeline and the save state are not React state
   if (!app.histSaveInfo) return null;
   const info = app.histSaveInfo(), line = statusLine(info);
-  const pv = !a && app.projVals ? app.projVals() : null, canSave = !!a || !!(pv && pv.saveCurrent);
-  const capOff = capLockReason(app.project); // E-03: over the edition cap Save stays focusable (aria-disabled) and its title is the refusal
+  const pv = !a && app.projVals ? app.projVals() : null, canSave = !!a || !!(pv && pv.saveCurrent), why = saveRefusal(app.project); // E-01: an edition that cannot save (Free Viewer, over the cap) keeps Save focusable, aria-disabled, with the refusal as its reason
   const save = async () => { // the same call as File > Save; an unsaved schedule goes through the Projects "Save to My projects" path
-    if (capOff) { app.wsToast(capOff); return; }
+    if (why) { app.wsToast(why); return; }
     if (a) { const c = await app.projSaveVersion(a.cutoff.id); if (c) app.wsToast(tr('ws.bar.saved', { name: a.project.code + ' · ' + c.label })); return; }
     if (pv && pv.saveCurrent) { await pv.saveCurrent(); app.wsToast(tr('ws.sv.saved_new')); } else app.wsToast(tr('ws.bar.save_none'));
   };
@@ -40,7 +39,7 @@ export default function SaveBar({ app, q, a }) {
     q.menu({
       x: r.left, y: r.bottom + 4, title: line,
       items: [
-        item('now', tr('ws.sv.m_now'), tr('ws.sv.m_now_h'), save, canSave ? null : { disabled: true, reason: tr('ws.bar.save_none') }),
+        item('now', tr('ws.sv.m_now'), tr('ws.sv.m_now_h'), save, why ? { locked: true, reason: why } : canSave ? null : { disabled: true, reason: tr('ws.bar.save_none') }),
         item('as', tr('ws.sv.m_as'), tr('ws.sv.m_as_h'), () => app.wsOpen('F05', { tab: 'saveas' })),
         { type: 'head', title: tr('ws.sv.m_recent') },
         ...(recent.length ? recent.map(b => item('r' + b.id, when(b.at) + ' · ' + tr(tag[b.kind]), b.edits ? tr('ws.sv.edits', { n: b.edits }) : '', () => app.histRestoreBackup(b.id)))
@@ -56,8 +55,8 @@ export default function SaveBar({ app, q, a }) {
       <BackNav app={app} tid="wq-nav" />
       <UndoMenu app={app} strip tid="wq-undo" />
       <span className="split sv-split" style={{ position: 'relative' }}>
-        <button type="button" className="btn ghost" data-testid="wq-save" disabled={!canSave} aria-disabled={capOff ? 'true' : undefined} title={capOff || (a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')) + ' · ' + line} onClick={save}>
-          <G n={capOff ? 'lock' : 'save'} s={14} /><span className="lbl">{tr('ws.sv.save')}</span>{info.unsaved ? <i className="sv-dot" data-testid="wq-save-dot" aria-hidden="true" /> : null}
+        <button type="button" className="btn ghost" data-testid="wq-save" disabled={!canSave} aria-disabled={why ? 'true' : undefined} title={why || ((a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')) + ' · ' + line)} onClick={save}>
+          <G n={why ? 'lock' : 'save'} s={14} /><span className="lbl">{tr('ws.sv.save')}</span>{info.unsaved ? <i className="sv-dot" data-testid="wq-save-dot" aria-hidden="true" /> : null}
         </button>
         <button type="button" className="btn ghost" data-testid="wq-save-caret" aria-haspopup="menu" title={tr('ws.sv.menu_t')} aria-label={tr('ws.sv.menu_t')} onClick={menu}><G n="chevd" s={11} /></button>
       </span>

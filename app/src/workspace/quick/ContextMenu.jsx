@@ -6,6 +6,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getQuick } from '../logic/quick.js';
 import { stepMenu } from '../logic/contextMenu.js';
 import { clampPos } from './rowDom.js';
+import { G } from '../shell/glyphs.jsx';
 import './quick.css'; // T-02-08: the ribbon's Menus dropdown renders it outside QuickCore, so it brings its own styles
 
 export default function ContextMenu({ menu, onClose, onDone }) {
@@ -74,8 +75,8 @@ export default function ContextMenu({ menu, onClose, onDone }) {
         : (
           <button type="button" key={it.key + i} role="menuitem" tabIndex={i === at ? 0 : -1} data-cm-idx={i} className={'wq-cm-item' + (i === at ? ' at' : '') + (it.disabled ? ' off' : '') + (it.locked ? ' locked' : '') + (it.danger ? ' danger' : '') + (it.sep ? ' sep' : '')} data-testid={it.testid || 'wq-cm-' + it.key}
             aria-disabled={it.disabled || it.locked ? 'true' : undefined} aria-haspopup={it.sub ? 'menu' : undefined} aria-expanded={it.sub ? (sub && sub.i === i ? 'true' : 'false') : undefined}
-            title={it.disabled || it.locked ? it.reason : undefined} onMouseEnter={() => { if (it.disabled) return; setAt(i); if (it.sub) openSub(i); else if (sub) setSub(null); }} onClick={() => run(it, i)}>
-            <span className="ck">{it.on ? '\u2713' : ''}</span>
+            title={it.disabled || it.locked ? it.reason : undefined} data-tip={it.locked ? it.reason : undefined} onMouseEnter={() => { if (it.disabled) return; setAt(i); if (it.sub) openSub(i); else if (sub) setSub(null); }} onClick={() => run(it, i)}>
+            <span className="ck">{it.on ? '\u2713' : it.locked ? <G n="lock" s={11} /> : ''}</span>
             <span className="l">{it.label}{it.note && !it.disabled ? <em>{it.note}</em> : null}</span>
             {it.badge ? <span className="nw">{it.badge}</span> : null}
             {it.locked ? <span className="r">{it.locked}</span> : it.disabled && it.reason ? <span className="r">{it.reason}</span> : it.hint ? <kbd>{it.hint}</kbd> : null}

@@ -4,7 +4,7 @@
 import React from 'react';
 import { FREE_PLAN, planStatus as realStatus, fmtDmyHm } from '../../analysis/reports/plan.js';
 import { catalogue, tierTable, ACADEMIC, capStatement, projectRows, downgradePreview, padRows, ERROR_CODES, httpFor, importCheck, archivesFromRows, capWhatIf, VIEWER, EDITION_MATRIX, EDITIONS, DECISIONS, auditRows } from '../logic/plansView.js';
-import { EDITIONS as EDS, readEdition, writeEdition, featureOn } from '../logic/editions.js';
+import { EDITIONS as EDS, readEdition, writeEdition, editionHeld, featureOn } from '../logic/editions.js';
 import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, copyText, winTip, onCtx, tipProps } from './c10kit.jsx';
 
 const CAPS = [{ v: 'none', label: 'ws.f37.wi_c_none' }, { v: '40', label: '40' }, { v: '200', label: '200' }];
@@ -197,6 +197,7 @@ export default function F37Window({ api }) {
         </div>
         {ed.edition === 'free' ? <div className="c4-muted" style={{ marginTop: 6 }} id="f37-edsel-ms-help" data-testid="f37-edsel-ms-help">{t(ed.countMilestones ? 'ws.f37.edsel_ms_on' : 'ws.f37.edsel_ms_off')} {t('ws.f37.edsel_ms_rec')}</div> : null}
         <div className="c4-muted" style={{ marginTop: 6 }} data-testid="f37-edsel-flags">{t('ws.f37.edsel_on', { f: EDITION_MATRIX.filter(r => featureOn(ed, r.id)).map(r => t('ws.f37.e_' + r.id)).join(' · ') })}</div>
+        {editionHeld(globalThis.localStorage) ? <div className="c10-note" role="alert" style={{ marginTop: 8 }} data-testid="f37-ed-held">{'⚠ '}{t('ws.ed.err_storage')}</div> : null}
         <div className="c10-note" style={{ marginTop: 8 }}>{t('ws.f37.edsel_note')}</div>
       </Sec>
       <Sec title={t('ws.f37.sec_ed')} right={<span className="c4-muted">{t('ws.f37.ed_sub')}</span>} testid="f37-editions">
