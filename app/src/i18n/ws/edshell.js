@@ -23,6 +23,8 @@ const S = {
   'ws.cap.fit_btn': ['Delete to fit…', 'Hapus agar sesuai…'], 'ws.cap.edition': ['Change edition', 'Ganti edisi'],
   'ws.cap.label': ['Delete {n} activities to fit the cap', 'Hapus {n} aktivitas agar sesuai batas'],
   'ws.cap.failed': ['Nothing was deleted.', 'Tidak ada yang dihapus.'], 'ws.cap.unchanged': ['The project is unchanged. Try again.', 'Proyek tidak berubah. Coba lagi.'],
+  'ws.cap.lock_hint': ['Locked tools stay focusable and explain why.', 'Alat terkunci tetap bisa difokuskan dan menjelaskan alasannya.'],
+  'ws.cap.close': ['Close', 'Tutup'],
   'ws.cap.title': ['Delete to fit the edition cap', 'Hapus agar sesuai batas edisi'],
   'ws.cap.k_acts': ['Activities', 'Aktivitas'], 'ws.cap.k_cap': ['Edition cap', 'Batas edisi'], 'ws.cap.k_must': ['Must delete', 'Harus dihapus'], 'ws.cap.k_sel': ['Selected', 'Dipilih'],
   'ws.cap.sel_of': ['{n} of {m}', '{n} dari {m}'], 'ws.cap.bar': ['Selected to delete', 'Dipilih untuk dihapus'],
