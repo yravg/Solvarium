@@ -209,8 +209,9 @@ const near = (a, b, m, tol = 1e-9) => { assert.ok(Math.abs(a - b) <= tol, (m || 
   ok(/checksum/.test(reads[3].error), 'the failed row keeps the reason');
   const V = PX.expenses(reads, { basis: 'total', period: 'month' }), row = (c) => V.rows.find(r => r.code === c);
   eq(V.members.map(m => m.status), ['ok', 'ok', 'ok', 'failed'], 'columns: failed member stays, flagged');
-  eq(V.rows.map(r => r.code), ['INV', 'OPE', 'DES', 'RES', 'FIN', 'CT', 'FC'], 'rows follow the centre order; derived rows last');
-  eq(V.rows.map(r => !!r.derived), [false, false, false, false, false, true, true], 'Total cost and Cash flow are flagged derived');
+  eq(V.rows.map(r => r.code), ['INV', 'OPE', 'DES', 'RES', 'CT', 'FIN', 'FC'], 'rows follow the centre order; a derived row sits after the last centre it adds (Total cost, Financing, Cash flow)');
+  eq(V.rows.map(r => !!r.derived), [false, false, false, false, true, false, true], 'Total cost and Cash flow are flagged derived');
+  eq(row('CT').def.map(d => d.code), ['INV', 'OPE', 'DES', 'RES'], 'a derived row carries what it adds'); eq(row('FC').def.map(d => d.code + d.sign), ['CT1', 'FIN1'], 'Cash flow = Total cost + Financing');
   near(row('INV').cells.depot, 43600, 'depot Investimento = C1 + C2 (hand check)', 0.01);
   near(row('INV').cells.road, 87200, 'road works are 2x', 0.01);
   near(row('INV').cells.land, 21800, 'landscape is 0.5x', 0.01);
@@ -222,7 +223,9 @@ const near = (a, b, m, tol = 1e-9) => { assert.ok(Math.abs(a - b) <= tol, (m || 
   near(row('FC').total, (51690 - 55000) * 3.5, 'cash flow total', 0.01);
   near(V.rows.filter(r => !r.derived && r.spend).reduce((s, r) => s + r.share, 0), 100, 'shares of the spend centres add to 100', 1e-6);
   near(row('INV').share, 43600 / 51690 * 100, 'share = centre / spend total', 1e-6);
-  eq(row('CT').share, null, 'a derived row has no share');
+  near(row('CT').share, 100, 'Total cost (derived over spend centres only) is 100 % of the spend', 1e-6);
+  eq(row('FC').share, null, 'Cash flow (built on a derived centre) has no share');
+  near(row('FIN').share, row('FIN').total / V.spendTotal * 100, 'a non-spend base centre (Financing) has a share over the spend total', 1e-6);
   eq(row('INV').comps.map(c => c.code), ['C1', 'C2'], 'a centre expands into its components');
   near(row('INV').comps[0].cells.depot, 40100, 'component figure', 0.01);
   eq(row('CT').comps, [], 'a derived row has no components');
@@ -256,6 +259,11 @@ const near = (a, b, m, tol = 1e-9) => { assert.ok(Math.abs(a - b) <= tol, (m || 
   eq(rows[0], ['Centre', 'Name', 'Riverside Depot', 'Riverside Road works', 'Riverside Landscape', 'Riverside Utilities', 'Portfolio', 'Share %'], 'csv header');
   eq(rows[rows.length - 1].slice(0, 2), ['FC', 'Fluxo de Caixa'], 'csv ends on the last derived row');
   eq(rows[1][5], '', 'csv: a failed member is blank, not zero');
+  // members read one by one, with a step before each read (the "Reading 2 of 3 members" state)
+  const steps = [], rd = await PX.readMembers(E, prog.members, loader, { onStep: (i, m, done) => steps.push([i, m.id, done.length]), tick: async () => {} });
+  eq(steps.map(s => s.join(':')), ['0:depot:0', '1:road:1', '2:land:2', '3:util:3'], 'one step per member, in order, before its read');
+  eq(rd.map(r => r.status), reads.map(r => r.status), 'the stepwise reads are the same reads'); eq(rd[0].calc.lines.length, reads[0].calc.lines.length, 'and the same figures');
+  let stop = false; eq(await PX.readMembers(E, prog.members, loader, { tick: async () => {}, onStep: () => { stop = true; }, cancelled: () => stop }), null, 'a cancelled read gives nothing');
 }
 
 console.log('ws-finui: ' + n + ' checks ok');
