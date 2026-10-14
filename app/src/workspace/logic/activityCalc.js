@@ -30,7 +30,7 @@ export function evaOf(project, id, startDate) {
 export function calcMoreOf(project, id, o = {}) {
   const a = project.activities.find(x => x.id === id) || {}, srow = o.srow || null, out = [];
   for (const [key, col] of [['tf', 'tf'], ['finFloat', 'tff'], ['ff', 'ff'], ['super', 'sup'], ['flexStart', 'fxs'], ['flexFin', 'fxf'], ['drag', 'drag']]) out.push(srow ? { key, text: pair(col, srow, o), pending: col === 'drag' && !!o.dragPending } : OFF(key, 'spider'));
-  out.push(srow ? { key: 'critType', text: srow.critType || '–' } : OFF('critType', 'spider'));
+  out.push(srow ? { key: 'critType', text: srow.critType || '–', ...(srow.critType ? { code: srow.critType } : {}) } : OFF('critType', 'spider'));
   // ASAP = the early dates after resource levelling (Spider AsapStart / AsapFin of an RSC run); ALAP = the late dates, shown on the page's Spider box as Late start / finish
   const fm = o.fmtMs || ((ms) => String(ms));
   const wait = (k) => (o.resolving && srow ? { key: k, pending: true } : OFF(k, srow ? 'level' : 'spider'));
