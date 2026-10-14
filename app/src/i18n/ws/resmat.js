@@ -1,0 +1,27 @@
+// Expandable Resource Gantt and Material Gantt (resource / material > the activities that use it): [en, id] pairs so the two tables cannot drift.
+const S = {
+  'ws.gt.rx_switch': ['Show activities under resources / materials', 'Tampilkan aktivitas di bawah sumber daya / material'],
+  'ws.gt.rx_switch_help': ['Off: one row per resource, or the activity table with its materials, as before.', 'Mati: satu baris per sumber daya, atau tabel aktivitas dengan materialnya, seperti sebelumnya.'],
+  'ws.gt.rx_expand_all': ['Expand all', 'Buka semua'],
+  'ws.gt.rx_collapse_all': ['Collapse all', 'Tutup semua'],
+  'ws.gt.rx_expand': ['Expand {name}', 'Buka {name}'],
+  'ws.gt.rx_collapse': ['Collapse {name}', 'Tutup {name}'],
+  'ws.gt.rx_tree_res': ['Resource Gantt: resources with the activities that use them', 'Gantt Sumber Daya: sumber daya dengan aktivitas yang memakainya'],
+  'ws.gt.rx_tree_mat': ['Material Gantt: materials with the activities that use them', 'Gantt Material: material dengan aktivitas yang memakainya'],
+  'ws.gt.rx_tree_hint': ['Right and Left open and close a row, plus and minus too, Up and Down move, Enter shows the activity in the Activity Gantt.', 'Kanan dan Kiri membuka dan menutup baris, plus dan minus juga, Atas dan Bawah berpindah, Enter menampilkan aktivitas di Gantt Aktivitas.'],
+  'ws.gt.rx_reveal': ['Click selects the activity, double-click or Enter shows it in the Activity Gantt', 'Klik memilih aktivitas, klik ganda atau Enter menampilkannya di Gantt Aktivitas'],
+  'ws.gt.mat_help_x': ['Each material expands to the activities that use it. The balance of each material is in F68.', 'Setiap material dapat dibuka ke aktivitas yang memakainya. Saldo tiap material ada di F68.'],
+  'ws.gt.mc_level': ['Level', 'Level'],
+  'ws.gt.mc_name': ['Name', 'Nama'],
+  'ws.gt.mc_cons': ['Consumption', 'Konsumsi'],
+  'ws.gt.mc_cost': ['Material cost', 'Biaya material'],
+  'ws.gt.mc_sup': ['Supply', 'Pasokan'],
+  'ws.gt.mc_tot': ['Total', 'Total'],
+  'ws.gt.mc_rem': ['Remaining', 'Sisa'],
+  'ws.gt.mc_act': ['Actual', 'Aktual'],
+  'ws.gt.mc_cum': ['Cumulative', 'Kumulatif'],
+  'ws.gt.mc_unit': ['Unit cost', 'Biaya satuan'],
+  'ws.gt.mc_all': ['All Materials', 'Semua Material'],
+  'ws.gt.mc_deliveries': ['Deliveries', 'Pengiriman'],
+};
+export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
