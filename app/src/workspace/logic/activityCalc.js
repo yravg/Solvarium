@@ -6,7 +6,8 @@
 //   additionalOf(project, id)    Additional       -> { members, interruptions }     OBS / RBS / MBS membership with phase manager, work interruptions
 //
 // o for calcMoreOf = { useTargets + cpm (T-07 target variance rows), srow (spiderAnalysis row, null off the Spider profile), drag (Map code -> { h, d }), dragPending, delayText, hasRun, startDate,
-//   asap ({ S, F } ms of the Spider RSC run row, the resource-constrained early dates; null without a run), fmtMs (ms -> text), risk (the Monte Carlo result an.risk.result: risk.crit[id] = criticality index 0..1) }.
+//   asap ({ S, F } ms of the Spider RSC run row, the resource-constrained early dates; null without a run), fmtMs (ms -> text), risk (the Monte Carlo result an.risk.result: risk.crit[id] = criticality index 0..1),
+//   resolving (a resource-constrained re-run is in flight after an edit: the values that come from the run are pending, not off) }.
 import { spiderCell } from '../../analysis/gantt/spiderCols.js';
 import { evaCompute } from './eva.js';
 import { explainWhy } from './whyTrace.js';
@@ -32,8 +33,9 @@ export function calcMoreOf(project, id, o = {}) {
   out.push(srow ? { key: 'critType', text: srow.critType || '–' } : OFF('critType', 'spider'));
   // ASAP = the early dates after resource levelling (Spider AsapStart / AsapFin of an RSC run); ALAP = the late dates, shown on the page's Spider box as Late start / finish
   const fm = o.fmtMs || ((ms) => String(ms));
-  out.push(o.asap ? { key: 'asapS', text: fm(o.asap.S) } : OFF('asapS', srow ? 'level' : 'spider'), o.asap ? { key: 'asapF', text: fm(o.asap.F) } : OFF('asapF', srow ? 'level' : 'spider'));
-  out.push(o.delayText ? { key: 'delay', text: o.delayText } : o.hasRun ? { key: 'delay', text: '—' } : OFF('delay', 'level'));
+  const wait = (k) => (o.resolving && srow ? { key: k, pending: true } : OFF(k, srow ? 'level' : 'spider'));
+  out.push(o.asap ? { key: 'asapS', text: fm(o.asap.S) } : wait('asapS'), o.asap ? { key: 'asapF', text: fm(o.asap.F) } : wait('asapF'));
+  out.push(o.delayText ? { key: 'delay', text: o.delayText } : o.hasRun ? { key: 'delay', text: '—' } : o.resolving ? { key: 'delay', pending: true } : OFF('delay', 'level'));
   const ev = evaOf(project, id, o.startDate);
   for (const k of ['acwp', 'bcwp', 'bcws']) out.push(ev.off ? OFF(k, ev.hint) : { key: k, text: Math.round(ev[k]).toLocaleString('en-GB') });
   out.push(ev.off ? OFF('spi', ev.hint) : ev.spi == null ? { key: 'spi', text: '—' } : { key: 'spi', text: r2(ev.spi) });
@@ -62,6 +64,7 @@ export function linksOf(project, id, o = {}) {
     return {
       id: l.id, type, lag: l.lag || 0, state: s && str(s.f_BrokenLink) === 'Yes' ? 'broken' : state,
       cond: l.cond || (s && str(s.f_LinkCondition)) || 'Always',
+      src: !!s, // a live row of the Spider source exists: unit, calendar and 2nd lag can be edited
       calendar: s ? str(s.Calen) || null : null, // Spider link calendar: only a Spider source has one
       lagUnit: sp.lagUnit ? (sp.lagType === 'Volume' && sp.lagUnit === 'Hour' ? 'Unit of volume' : sp.lagUnit) : null, lagType: sp.lagType || null, lagRaw: sp.lag != null ? sp.lag : null,
       lag2: s && str(s.f_Double) === 'Yes' ? { value: str(s.f_Lag2), unit: str(s.f_LagUnit2) || 'Hour', calendar: str(s.f_Calen2) || null } : null,

@@ -5,6 +5,11 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { propsOf, applyProps, pagesFor } from '../src/workspace/logic/activityProps.js';
 import { calcMoreOf } from '../src/workspace/logic/activityCalc.js';
+import * as SW from '../src/workspace/logic/switches.js';
+import * as SP from '../src/io/spider.js';
+import { syncSpiderSource } from '../src/io/spiderEdit.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { build, act as sact, link as slink } from './spider-synth.mjs';
 import * as ST from '../src/workspace/logic/structures.js';
 import * as IN from '../src/workspace/logic/interruptions.js';
 
@@ -93,5 +98,51 @@ eq(find(lv, 'critIndex').text, '0.5000', 'critical index = the Monte Carlo share
 eq(find(lv, 'prob').text, '—', 'a non-Trigger has no probability term once a run exists');
 eq(find(calcMoreOf(P, B, { risk: { crit: {} } }), 'critIndex').text, '—', 'an activity the run did not track shows a dash');
 ok(['npv', 'irr', 'mirr'].every(k => find(lv, k).off), 'NPV / IRR / MIRR stay off (project level in F73)');
+const rv = calcMoreOf(P, A, { srow, resolving: true });
+ok(find(rv, 'asapS').pending && find(rv, 'delay').pending, 'a re-run in flight: the run values are pending, not off');
+ok(find(calcMoreOf(P, A, { resolving: true }), 'asapS').off, 'no Spider view: still off (nothing is being solved for it)');
+
+section('Links: condition of a link out of a Switch');
+{
+  const C = P.activities.find(a => (a.preds || []).length), pd = C.preds[0].id, key = pd + '|' + (C.preds[0].type || 'FS');
+  eq(propsOf(P, C.id, ctx).pcond, {}, 'a plain predecessor has no condition cell');
+  const sp = run(P, C.id, { pcond: { [key]: 'No' } });
+  ok(sp.errors.some(e => e.field === 'pcond' && /Switch or Trigger/.test(e.msg)), 'refused on a plain predecessor');
+  const sw = SW.makeSwitch(P, pd).project;
+  eq(propsOf(sw, C.id, ctx).pcond[key], 'Always', 'a Switch predecessor: the condition is editable, Always by default');
+  const r = run(sw, C.id, { pcond: { ...propsOf(sw, C.id, ctx).pcond, [key]: 'No' } });
+  ok(!r.errors.length && r.changed.includes('pcond'), 'No stored');
+  eq(SW.outgoing(r.project, pd).find(o => o.succ === C.id).cond, 'No', 'the link out of the Switch carries No');
+}
+
+section('Links: unit, calendar, 2nd lag on a Spider link; type and lag of a successor row');
+{
+  const spj = build({ acts: [sact('A', 8), sact('B', 16), sact('C', 8)], links: [slink('A', 'C'), slink('B', 'C', 'FS', 2, 'Hour', 'RC')] });
+  const S = SP.spiderToProject(spj).project, sctx = { ...ctx, spider: true };
+  ok(S.spiderSource, 'synthetic Spider project');
+  const sy = (p) => { const x = syncSpiderSource(p); return { ...x, st: spiderAnalysis(x.project).stale }; };
+  const link = (p, pr, su) => (p.spiderSource.links || []).find(l => l.PredCode === pr && l.SuccCode === su);
+  const rs = (p, id, patch) => applyProps(p, id, { ...propsOf(p, id, sctx), ...patch }, sctx);
+  const u = rs(S, 'C', { lx: { 'B>C|FS': { lagUnit: 'Day' } } });
+  ok(!u.errors.length && link(u.project, 'B', 'C').LagUnit === 'Day', 'unit Day written on the Spider link row');
+  const us = sy(u.project);
+  ok(!us.unsupported.length && !us.applied.length && !us.st, 'the Spider view stays live (no stale, nothing re-applied)');
+  eq(u.project.activities.find(a => a.id === 'C').preds.find(l => l.id === 'B').lag, 2, '2 Day on the RC calendar (8 h) = 2 working days on the day grid');
+  ok(link(rs(S, 'C', { lx: { 'B>C|FS': { calendar: 'C24' } } }).project, 'B', 'C').Calen === 'C24', 'calendar written');
+  ok(rs(S, 'C', { lx: { 'B>C|FS': { calendar: 'NOPE' } } }).errors.some(e => /Unknown calendar/.test(e.msg)), 'an unknown calendar is refused');
+  const l2 = rs(S, 'C', { lx: { 'B>C|FS': { lag2: '3' } } });
+  ok(link(l2.project, 'B', 'C').f_Double === 'Yes' && link(l2.project, 'B', 'C').f_Lag2 === '3', '2nd lag stored (f_Double = Yes)');
+  ok(link(rs(l2.project, 'C', { lx: { 'B>C|FS': { lag2: '' } } }).project, 'B', 'C').f_Double === 'No', 'blank 2nd lag switches it off');
+  ok(rs(S, 'C', { lx: { 'B>C|FS': { lag2: 'x' } } }).errors.some(e => /2nd lag/.test(e.msg)), 'a 2nd lag must be a number');
+  const both = rs(S, 'C', { preds: propsOf(S, 'C', sctx).preds.map(l => (l.id === 'B' ? { ...l, lag: '1' } : l)), lx: { 'B>C|FS': { lagUnit: 'Day' } } });
+  ok(both.errors.some(e => e.field === 'lx'), 'type / lag and unit of one link in the same Apply: refused with the reason');
+  const sx = rs(S, 'B', { sx: { 'C|FS': { type: 'SS', lag: '1' } } });
+  ok(!sx.errors.length, 'successor row edit accepted');
+  const sxs = sy(sx.project);
+  eq(sx.project.activities.find(a => a.id === 'C').preds.find(l => l.id === 'B').type, 'SS', 'the successor now has an SS link');
+  ok(!sxs.unsupported.length && link(sxs.project, 'B', 'C').TypeSF === 'Start-Start' && !sxs.st, 'carried into the Spider source, not stale');
+  ok(rs(S, 'B', { sx: { 'C|FS': { lag: '1.5' } } }).errors.length > 0, 'a fractional successor lag is refused');
+  ok(run(P, A, { lx: { [B + '>' + A + '|FS']: { lagUnit: 'Day' } } }).errors.some(e => /Spider/.test(e.msg)), 'a day-grid project has no Spider link fields');
+}
 
 console.log('test-f01-pages: ' + n + ' checks passed');
