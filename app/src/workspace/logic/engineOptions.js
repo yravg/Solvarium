@@ -25,6 +25,7 @@
 import { effectivePriority as phasePriority } from './structures.js';
 import { availabilityFn, parseDay } from './periods.js';
 import { levelAroundLOE } from './loeLoading.js';
+import { varLoadOption } from './varLoad.js';
 
 const DAY = 86400000;
 export const PRIORITY_FIELDS = ['LST', 'LFT', 'SLK', 'ES'];
@@ -56,7 +57,7 @@ export const withEngineOptions = (project, patch) => ({ ...project, engineOption
 /** true when at least one option changes how the project is levelled */
 export function engineOptionsOn(project) {
   const o = readEngineOptions(project);
-  return o.priorityModel.on || (o.runMode === 'previous' && o.previousVersion.on) || o.dayAvailability.on;
+  return o.priorityModel.on || (o.runMode === 'previous' && o.previousVersion.on) || o.dayAvailability.on || !!varLoadOption(project); // L-11: ext.F18.varLoad, off by default
 }
 
 // ------------------------------------------------------------------------------------------------ F18a priority model
@@ -165,7 +166,9 @@ export function levelWithOptions(E, project, order, opts = {}) {
   } else if (o.priorityModel.on) { list = priorityOrder(E, project, o.priorityModel); applied.push('priorityModel'); }
   let capDay;
   if (o.dayAvailability.on) { capDay = dayCapacity(project, o.dayAvailability.day0); if (capDay) applied.push('dayAvailability'); }
-  const res = levelAroundLOE(E, project, list, capDay ? { ...opts, capDay } : opts);
+  const vl = varLoadOption(project);
+  if (vl) applied.push('varLoad');
+  const res = levelAroundLOE(E, project, list, { ...opts, ...(capDay ? { capDay } : {}), ...(vl ? { varLoad: vl } : {}) });
   if (!res || !res.ok) return res;
   return { ...res, ...(capDay ? { overloads: overloadsAgainst(project, res, capDay) } : {}), engineOptions: { applied } };
 }
