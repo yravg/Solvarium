@@ -141,6 +141,25 @@ await t('S-02 general report: date range, plan / actual, DEPT / PROJ / MAT maker
 });
 
 // ---------------------------------------------------------------- S-03 script bindings
+await t('S-02 general report: row kinds, period header, period estimate, saved result', async () => {
+  const G = await import('../src/workspace/logic/generalReport.js');
+  const r = G.buildReport({ ...G.defaults(), unit: 'DAY', common: ['CostTotal'], delBlankRow: false, delBlankCol: false }, renv());
+  const { docTable } = await import('../src/workspace/logic/docSheets.js');
+  const tb = docTable(r.doc), kinds = G.rowKinds(chain(), tb.rows);
+  eq(kinds.length, tb.rows.length, 'one kind per row');
+  ok(tb.rows.every((x, i) => (x[0] === 'R') === (kinds[i] === 'res') && (['A', 'B', 'C', 'D'].includes(x[0])) === (kinds[i] === 'act')), 'activity rows are act, the resource under an activity is res');
+  ok(kinds.some(k => k === 'node'), 'a group row is a node: ' + kinds.join());
+  eq(G.rowKinds(chain(), [['A', 'x'], ['R', 'y'], ['Ph1', 'z'], ['R', 'w']]), ['act', 'res', 'node', 'node'], 'a resource code counts as a resource row only right under an activity that uses it');
+  eq(G.periodLabel('_01_19_26'), '19 JAN 26', 'period header reads like the mock: day, month, year');
+  eq(G.periodLabel('Other'), 'Other', 'any other group name is left as it is');
+  eq(G.periodCount('WEEK', '2024-07-15', 14), 2, 'two weeks of plan = 2 periods');
+  eq(G.periodCount('DAY', '2024-07-15', 5), 5, 'five days = 5 periods');
+  eq(G.periodCount('WEEK', '2024-07-15', undefined), null, 'no plan length: no estimate, the window drops the number');
+  const docs = [{ code: 'X1' }, { code: 'SPENDREP_struct_main' }, { code: 'SPENDREP_old' }];
+  eq((G.savedReport(docs) || {}).code, 'SPENDREP_struct_main', 'the saved result document is the first SPENDREP_ one');
+  eq(G.savedReport([{ code: 'X1' }]), null, 'none saved: null');
+});
+
 await t('S-03 bindings: model, role rules, loop guard, matching, dispatcher', async () => {
   const B = await import('../src/workspace/logic/scriptBindings.js');
   const lib = [{ id: 'check', name: 'check_floats', text: 'PROJCALCSCHED ();' }, { id: 'recalc', name: 'recalc_and_report', text: 'SM_SETDUR (A, 7);\nPROJCALCSCHED ();' }, { id: 'rates', name: 'load_rates', text: 'SM_SETDUR (B, 5);' }];
