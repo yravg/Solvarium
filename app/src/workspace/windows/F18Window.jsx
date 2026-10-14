@@ -8,6 +8,8 @@ import { peaksOf } from '../logic/calcCommands.js';
 import { referenceRows } from '../logic/levelBench.js';
 import { effectivePriorities, phasePriorities, mapUrgencyToPrior, relativeValues } from '../logic/priorityModel.js';
 import { startLevel } from '../logic/levelRun.js';
+import { startPortfolioLevel } from '../logic/portfolioRun.js';
+import { inPortfolio, memberLoader } from '../logic/portfolioPage.js';
 import { canPrevious } from '../logic/prevVersion.js';
 import F18Prev, { usePrevInfo } from './F18Prev.jsx';
 import F18Teams from './F18Teams.jsx';
@@ -41,6 +43,7 @@ export default function F18Window({ api, props, close }) {
   const [prog, setProg] = React.useState(null);
   const [imsg, setImsg] = React.useState('');
   const [result, setResult] = React.useState(null);
+  const [pfRun, setPfRun] = React.useState(null); // the portfolio part of the last run (L-07)
   const handle = React.useRef(null);
   const set = (patch) => setD(x => ({ ...x, ...patch }));
   // F69 interruptions option (source.schedmate.interruptions): the project-wide minimum and the disable switch commit like the F69 window does (undo step, source follows)
@@ -55,13 +58,22 @@ export default function F18Window({ api, props, close }) {
   const pv = usePrevInfo(api, d);
   const levelNow = () => {
     save();
-    setResult(null);
+    setResult(null); setPfRun(null);
     const log = createRunLog(api.prefs('F10'), runKey(api));
     setProg({ pct: 0, done: 0, total: 0, label: '' });
-    handle.current = startLevel(api, d, {
+    const own = () => { handle.current = startLevel(api, d, {
       onProgress: (p) => setProg(p),
       onDone: (run) => { handle.current = null; setProg(null); setResult(run); if (d.showReport && run.status === 'ok') api.open('F44'); },
-    }, { log });
+    }, { log }); };
+    // L-07: with "Level together with the portfolio members" the members are read and planned first (the Running bar of the board), then this project is levelled as usual
+    const pf = (api.ext('F75') || {}).prog;
+    if (pf && pf.sharedLevelling && pf.members.length && inPortfolio(app.project)) {
+      setProg({ pct: 0, pf: { n: pf.members.length, acts: 0 } });
+      handle.current = startPortfolioLevel(api.engine(), pf, memberLoader(api.engine(), app), {
+        onProgress: (p) => setProg({ pct: p.pct, pf: { n: p.projects, acts: p.acts } }),
+        onDone: (run) => { setPfRun(run); own(); },
+      });
+    } else own();
   };
   React.useEffect(() => () => { if (handle.current) handle.current.cancel(); }, []);
   const vl = src ? spiderVariableLoad(src) : { n: 0 };
@@ -86,7 +98,12 @@ export default function F18Window({ api, props, close }) {
       </div>
       <Tabs tabs={pages} value={page} onChange={setPage} />
       <div className="c4-body">
-        {prog ? (
+        {prog && prog.pf ? (
+          <div className="c4-pfrun" role="status" data-testid="f18-pf-progress">
+            <span>{t('ws.rcs.pf_running', { n: prog.pf.n, acts: prog.pf.acts.toLocaleString('en-US'), pct: prog.pct })}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}><Bar pct={prog.pct} /><Btn onClick={() => handle.current && handle.current.cancel()} data-testid="f18-pf-cancel">{t('ws.rcs.pf_cancel')}</Btn></div>
+          </div>
+        ) : prog ? (
           <Sec kind="warn" testid="f18-progress">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <b>{t('ws.c4.calculating', { what: t('ws.rcs.m_' + lc(d.method)) })}</b>
@@ -95,6 +112,12 @@ export default function F18Window({ api, props, close }) {
               <Btn onClick={() => handle.current && handle.current.cancel()} data-testid="f18-cancel">{t('ws.rcs.cancel_keep')}</Btn>
             </div>
             <div style={{ marginTop: 6 }}><Bar pct={prog.pct} /></div>
+          </Sec>
+        ) : null}
+        {pfRun ? (
+          <Sec kind={pfRun.status === 'ok' ? 'good' : 'bad'} testid="f18-pf-result">
+            {pfRun.status !== 'ok' ? t('ws.rcs.pf_run_failed', { e: pfRun.error }) : pfRun.cancelled ? t('ws.rcs.pf_run_stopped', { read: pfRun.read, n: pfRun.projects }) : t('ws.rcs.pf_run_done', { read: pfRun.read, n: pfRun.projects, delayed: pfRun.delayed, over: pfRun.over })}
+            {pfRun.status === 'ok' ? <> <Btn kind="link" onClick={() => api.open('F75')} data-testid="f18-pf-result-f75">{t('ws.rcs.pf_open_f75')}</Btn></> : null}
           </Sec>
         ) : null}
         {result ? (() => { const engTxt = [result.engineRun ? runName(t, result.engineRun) : '', result.picked].filter(Boolean).join(' · '); return (

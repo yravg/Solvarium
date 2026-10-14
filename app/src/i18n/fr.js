@@ -1612,7 +1612,6 @@ export default {
   "ws.rcs.pf_fin_sub": "Le financement est la somme des tranches et limites de chaque membre.",
   "ws.rcs.pf_hd": "Nivellement du portefeuille",
   "ws.rcs.pf_in": "Inclus",
-  "ws.rcs.pf_in_why": "Chaque projet du programme est nivelé. Retirez un projet dans Portefeuille (F75).",
   "ws.rcs.pf_locked": "Les lecteurs ne peuvent pas modifier le nivellement du portefeuille.",
   "ws.rcs.pf_mat": "Partager les matériaux entre les membres",
   "ws.rcs.pf_mat_sub": "Un même code de matériau forme un seul stock.",

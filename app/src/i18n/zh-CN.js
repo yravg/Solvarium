@@ -1612,7 +1612,6 @@ export default {
   "ws.rcs.pf_fin_sub": "资金为所有成员的分期款和限额之和。",
   "ws.rcs.pf_hd": "项目组合平衡",
   "ws.rcs.pf_in": "纳入",
-  "ws.rcs.pf_in_why": "项目群中的每个项目都会被平衡。请在项目组合(F75)中移除项目。",
   "ws.rcs.pf_locked": "查看者无法更改项目组合平衡。",
   "ws.rcs.pf_mat": "在成员之间共享材料",
   "ws.rcs.pf_mat_sub": "相同的材料代码视为同一库存。",

@@ -410,13 +410,26 @@ console.log('L-07 Portfolio page on F18 (the F75 record)');
   // the In box of the open project: out of the programme with its priority; the F23 flag keeps the project "in a portfolio", so its row stays as an unticked candidate
   await ev(pg, () => window.__wsApi.setExt('F23', { ...(window.__wsApi.ext('F23') || {}), portfolio: { member: true, name: 'P1' } }, 'test'));
   ok(!(await pg.isDisabled('[data-testid="f18-pf-in-open"]')) && await pg.isChecked('[data-testid="f18-pf-in-open"]'), 'the open project row has a live, ticked In box');
-  ok(await pg.isDisabled('[data-testid="f18-pf-in-road"]'), 'an other member In box stays fixed (Portfolio F75 removes it)');
+  ok(!(await pg.isDisabled('[data-testid="f18-pf-in-road"]')) && await pg.isChecked('[data-testid="f18-pf-in-road"]'), 'an other member row has a live, ticked In box too');
+  await pg.click('[data-testid="f18-pf-in-road"]');
+  await pg.waitForSelector('[data-testid="f18-pf-in-road"]:not(:checked)', { timeout: 5000 });
+  ok(await ev(pg, () => { const p = window.__wsApi.ext('F75').prog; return !p.members.some(m => m.id === 'road') && p.parked.some(x => x.member.id === 'road') && p.priority.road === undefined; }), 'unticked: Road works left the F75 programme (parked) and stays listed, unticked');
+  await pg.click('[data-testid="f18-pf-in-road"]');
+  await pg.waitForSelector('[data-testid="f18-pf-in-road"]:checked', { timeout: 5000 });
+  ok(await ev(pg, () => { const p = window.__wsApi.ext('F75').prog; return p.members.some(m => m.id === 'road') && p.priority.road === 2 && !(p.parked || []).length; }), 'ticked again: back with its priority');
+  // the In box of the open project: out of the programme (parked); the F23 flag keeps the project "in a portfolio"
   await pg.click('[data-testid="f18-pf-in-open"]');
-  await pg.waitForSelector('[data-testid="f18-pf-cand"]', { timeout: 5000 });
-  ok(!(await pg.isChecked('[data-testid="f18-pf-in-open"]')) && await ev(pg, () => !window.__wsApi.ext('F75').prog.members.some(m => m.src === 'open')), 'unticked: the open project left the F75 programme and stays listed as a candidate');
+  await pg.waitForSelector('[data-testid="f18-pf-in-open"]:not(:checked)', { timeout: 5000 });
+  ok(await ev(pg, () => !window.__wsApi.ext('F75').prog.members.some(m => m.src === 'open')), 'unticked: the open project left the F75 programme and stays listed, unticked');
   await pg.click('[data-testid="f18-pf-in-open"]');
-  await pg.waitForSelector('[data-testid="f18-pf-cand"]', { state: 'detached', timeout: 5000 });
+  await pg.waitForSelector('[data-testid="f18-pf-in-open"]:checked', { timeout: 5000 });
   ok(await ev(pg, () => window.__wsApi.ext('F75').prog.members.some(m => m.src === 'open')), 'ticked again: back in the programme');
+  // Level now with the portfolio scope: the members are read and planned, then the project is levelled
+  await pg.click('[data-testid="f18-level"]');
+  await pg.waitForSelector('[data-testid="f18-pf-result"]', { timeout: 30000 });
+  ok(/Portfolio: \d+ of \d+ projects levelled together/.test(await txt(pg, '[data-testid="f18-pf-result"]')), 'Level now: the portfolio line ' + (await txt(pg, '[data-testid="f18-pf-result"]')));
+  await pg.waitForSelector('[data-testid="f18-result"]', { timeout: 30000 });
+  ok(await vis(pg, '[data-testid="f18-result"]') && !(await vis(pg, '[data-testid="f18-pf-progress"]')), 'then the project run result, and no Running bar left');
   await pg.context().close();
 }
 
