@@ -2227,3 +2227,23 @@ Owner ask 1: the navigation tree and its main window look like the project windo
 - Tests: test-nav-mode (61), test-navtree-ui (0 failed), new test-tree-window-ui on the shipped 1km_road_5 demo (not in CI, listed in NOT_IN_CI); i18n parity, a11y-i18n, test-ws-w2, safe, shell, uiwire, jsx-literals, ci-suites, check-dead, engine green; vite build ok.
 - ASSUMED: which group each app window belongs to (F-id mapping in navMode.SPIDER_GROUPS); More tools as the catch-all; the --ti-* palette; pane height min(56vh, 600px); the project title format.
 - Open: the demo project's own name still contains the reference product's name (store.js demo-spider-5, shows in the tree row); locale ws.tree.note_project is unused; Monte Carlo icon reads a little triangular; the shell has a 1024 px minimum width, so the narrow reflow is tested at that pane width.
+## 2026-10-14, w7-demo
+
+Owner ask 4 (first half): 1km road #5 is the demo, tutorial and benchmark project; Riverside Depot 30 stays one switch away.
+
+Built:
+- `src/projects/demo.js`: `demoChoice` / `setDemoChoice` (localStorage `airl.demo.project.v1`, `spider` default | `riverside`), `demoEntry`, `tutorialKey`, `shelfCatalog`, `demoFirst`, `openDemoProject(app)` (clones `demo-spider-5` once, reopens the clone afterwards, resolves true when the Spider source is on the project; raises `projUi.demoLoading` for a visible progress state; a missing file in an offline build says so), `openBenchmark(app)` (open demo, Validation tab, parity card scrolled into view).
+- `projects/store.js` CATALOG: `demo-spider-5` renamed "Demo and benchmark: 1km road #5"; new `tutorial-spider-5` (code TUT-ROAD5, tour prompt like the Riverside tutorial). The Spider catalog project no longer overrides `project.key`: it stays `'custom'`, which is what `calcProfile()` needs. Before, a store-opened 1km road came up on the day-grid profile, not Spider minute CPM.
+- Projects home: featured card "Demo and benchmark" (Open demo, Benchmark, Tutorial, switch "Demo project": "1km road #5 (Recommended)" | "Riverside Depot 30", helper text, aria-describedby). Demos shelf leads with the chosen demo and marks it "Demo and benchmark project"; Templates shelf shows the tutorial of the chosen demo (the other stays in New project).
+- Header project switcher: first item of "Demos & benchmarks" opens the demo. Landing page: "Open the demo project (1km road #5)" link to `./?demo`; App opens the demo after the session reopen and drops `?demo` from the address. Onboarding `import` step is ticked (demo: true) when the demo opens.
+- Benchmark = the existing in-app parity card (`spiderParity` / `spiderParityRsc`, Validation tab) on the values Spider stored in `1km_road_5.json`; no new maths. Result on this file: passed, 17 / 17 activities, RSC plan mode (the levelled export reproduces with Start [ALAP] ascending).
+- 9 MB file: fetched on a click from `/uploads/spider-demo/` (public, never in the bundle, never in the single file: test:singlefile-size green, 3.47 MB). First open on this machine (dev server, clean profile): about 0.7 s including the sign-in prompt of the project; the progress state is still shown. Static build: dist/uploads/spider-demo is copied by vite as before; absent file gives "is not part of this copy of the app" instead of "not found".
+- Tests: `test:demo-project` (pure, in FAST and test.yml), `test:demo-ui` (browser, NOT_IN_CI: clean profile, home, open, benchmark, tutorial, landing link, switch + reload, no page errors).
+
+ASSUMED / open:
+- ASSUMED: the landing page's live levelling animation stays on the engine's Riverside sample (a 9 MB Spider file cannot level live on a public page); it now says so and links to the demo.
+- ASSUMED: the app cold-starts on the Riverside day-grid dataset for engine reasons (golden tests); the Projects home leads to 1km road #5 from the first screen.
+- Open: the generated analysis demo inputs (Reports / Risk / Time-cost demo values, `analysis/reports/demoStore.js` `isConstructionDemo`, `analysis/demo/riverside.js`) are seeded from Riverside; on the 1km road clone those screens read the project's own data and say "set in project setup". Not changed.
+- Open: the 1km road project lists users, so opening it raises the E-05 sign-in prompt (first user, no passphrase). `openDemoProject` resolves before the prompt is answered.
+
+Switch: Projects home, "Demo project", default 1km road #5 (Recommended); persisted in `airl.demo.project.v1`.

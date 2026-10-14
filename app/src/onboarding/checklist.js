@@ -1,6 +1,6 @@
 // Onboarding checklist (T-15-04, T-15-05): four steps, ticked by the app's own events and stored per user.
 //   tickOnboarding('level') from anywhere; the panel listens for ONBOARDING_EVENT and re-reads the state.
-//   A user without a schedule of their own ticks 'import' by choosing the Riverside Depot demo (demo: true).
+//   A user without a schedule of their own ticks 'import' by choosing the demo project, 1km road #5 or Riverside Depot per the Demo project switch (demo: true).
 //   Finished or skipped: not shown again for that user until restartOnboarding().
 export const STEPS = ['import', 'level', 'optimize', 'agent'];
 export const ONBOARDING_EVENT = 'schedmate:onboarding';

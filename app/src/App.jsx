@@ -43,6 +43,7 @@ import { parseNum, fmtDay } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
 import { parsePredText, describeLinks } from './util/preds.js';
 import { pickNextAction } from './util/shell.js';
+import { demoEntry, openDemoProject } from './projects/demo.js';
 import { S, TW_DEFAULTS, readUpdates, contractError, DS_LABEL } from './state/shared.js';
 import * as updateEffects from './state/didUpdate.js'; // not a mixin group: the named effects of componentDidUpdate
 import { mixin } from './state/mixin.js';
@@ -145,7 +146,9 @@ export default class App extends React.Component {
     });
     // UI-002: a link with #tab=...&sc=... reopens the same view. After the session reopen, not beside it: two concurrent opens of one
     // version raced, and the page came up without what the version had saved (risk ranges, TIA events).
-    reopen().catch(e => reportFailure(this, tr('ws.act.failed_reopen'), e)).then(() => this.viewUrlStart());
+    // landing page "Open the demo project" (?demo): after the session reopen, the demo project opens as the first run
+    const wantDemo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
+    reopen().catch(e => reportFailure(this, tr('ws.act.failed_reopen'), e)).then(() => (wantDemo ? openDemoProject(this).then(() => { const u = new URL(location.href); u.searchParams.delete('demo'); history.replaceState(null, '', u); }) : null)).then(() => this.viewUrlStart());
     // T-10-06: the single file and a signed-out visitor stay on localStorage; signed in, the organisation's storage takes over.
     chooseStorage({ embed: typeof window !== 'undefined' && !!window.__AIRL_EMBED__ }).then(b => {
       document.documentElement.dataset.store = b.mode;
@@ -200,7 +203,7 @@ export default class App extends React.Component {
     const openItems = [...(c ? [dsItem('custom', customLabel + (c.proj ? ' · ' + c.proj.label : ''))] : []), ...recent];
     const switchGroups = [
       ...(openItems.length ? [{ key: 'open', label: 'Open & recent', items: openItems }] : []),
-      { key: 'demo', label: 'Demos & benchmarks', items: Object.entries(DS_LABEL).map(([k, l]) => dsItem(k, l)) },
+      { key: 'demo', label: 'Demos & benchmarks', items: [{ key: 'demo-project', label: '★ ' + demoEntry().name, on: false, onClick: pick(() => openDemoProject(this)) }, ...Object.entries(DS_LABEL).map(([k, l]) => dsItem(k, l))] },
       { key: 'act', label: 'Actions', items: [
         { key: 'import', label: '⬆ Import file… (.xer .xml .xlsx .sm .json)', onClick: pick(importClick) },
         { key: 'home', label: '▤ Projects home', onClick: pick(() => this.setState({ tab: 'projects', tour: -1 })) },
