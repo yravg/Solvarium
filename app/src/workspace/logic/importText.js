@@ -44,10 +44,17 @@ export function parseText(text, { sep = 'auto', header = true } = {}) {
 
 const GUESS = [['id', /^(code|id|act(ivity)?\.? ?(id|code)|wbs ?code)$/i], ['name', /^(task|name|activity( name)?|description)$/i], ['dur', /^(dur|duration|days|wd)/i],
   ['snet', /^(start|snet|start no earlier|begin)/i], ['preds', /^(pred|predecessors?)/i], ['res', /^res/i]];
-/** one target per header by its name (each target once, the rest "skip") */
-export function guessTargets(headers) {
+/** one target per header by its name (each target once, the rest "skip"); without a header row (A-04): three or more columns are id, name, duration by position */
+export function guessTargets(headers, header = true) {
+  if (!header) return headers.map((_, i) => (headers.length >= 3 && i < 3 ? ['id', 'name', 'dur'][i] : 'skip'));
   const used = new Set();
   return headers.map(h => { const hit = GUESS.find(([k, re]) => !used.has(k) && re.test(String(h).trim())); if (!hit) return 'skip'; used.add(hit[0]); return hit[0]; });
+}
+
+/** does the first line read as column names (two or more known names)? Empty text counts as a header, the default */
+export function looksLikeHeader(text, sep = 'auto') {
+  const p = parseText(text, { sep, header: false });
+  return !p.body.length || guessTargets(p.body[0]).filter(t => t !== 'skip').length >= 2;
 }
 
 /** '04/01/27' in a date order -> '2027-01-04'; null when it is not a real date. ISO text is always accepted. */

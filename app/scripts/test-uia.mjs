@@ -325,6 +325,7 @@ await t('A-04 the hotkey sheet: F4 built, Alt+X an owner option, Shift+Alt+1 sta
   ok(K.canon('F4') === 'F4' && !K.isBrowserKey('F4') && !K.isShellKey('F4') && !K.isBrowserKey('Alt+X') && !K.isShellKey('Alt+X'), 'F4 and Alt+X are neither browser nor shell keys (ASSUMED check in the mock)');
   eq([row(null, 5).status, row(null, 5).ours], ['built', 'F4'], 'row 5: built, bound to F4');
   eq([row(null, 48).status, row(null, 38).status], ['na', 'na'], 'Alt+X and Shift+Alt+1 are not applicable by default');
+  eq([K.formatCombo('Alt+Shift+1'), K.formatCombo('Ctrl+Alt+Shift+Q'), K.formatCombo('Alt+Shift+1', 'mac')], ['Shift+Alt+1', 'Ctrl+Shift+Alt+Q', 'Shift+Opt+1'], 'A-04: the shift key shows before alt, as Spider writes Shift+Alt+1');
   ok(row(null, 48).reason && row(null, 38).reason, 'both keep a reason');
   const cov = C.coverage(cmds);
   eq(cov.unavailable, 2, 'two commands are not available (exit, level for selected phases)');
