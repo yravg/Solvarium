@@ -98,8 +98,12 @@ export const lockedFlags = (edition) => EDITION_MATRIX.map(r => r.id).filter(f =
  */
 export const FEATURE_FLAG = Object.freeze({ F51: 'crews', F43: 'risk', F60: 'risk', F63: 'risk', F66: 'risk', F75: 'portfolio', F67: 'portfolio', F65: 'web_api', F30: 'web_api', F64: 'optimisation', F68: 'optimisation' });
 /** the "not in your edition" text for a window, or null when the edition has it (open / free / viewer have every flag) */
-export function editionBlock(rec, featureId) {
-  const flag = FEATURE_FLAG[featureId];
+export function editionBlock(rec, featureId) { return flagRefusal(FEATURE_FLAG[featureId], rec); }
+/**
+ * I-09: the same refusal text for a part of a window that has its own matrix flag (the IFC 4D pane of F12 Export: binding and 3D view), or null when the edition has it.
+ * ASSUMED: the `bim` row is Pro and Standard (Plus), like the web server, and not Lite; the Spider edition list names no BIM column.
+ */
+export function flagRefusal(flag, rec = readEdition(ls())) {
   return !flag || featureOn(rec, flag) ? null : tr('ws.ed.not_in', { f: tr('ws.ed.flag_' + flag), ed: tr('ws.ed.name_' + rec.edition) });
 }
 // registry.canOpen asks this for every menu / ribbon / launcher / palette entry and for the open itself; the edition is read per call, so a change in F37 applies at once
