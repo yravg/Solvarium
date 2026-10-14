@@ -89,6 +89,7 @@ export function propsOf(project, id, ctx = {}) {
     cal: s(a.cal || project.defaultCal), alap: cstrs(a).some(c => c.type === 'ALAP'), scalable: !!a.scalable, keyVolume: !!a.keyVol, adjustable: a.adjustable !== false,
     color: s(a.color), font: s(a.font), fontDefault: !a.font, notes: s(a.notes), wbs: s(a.wbs), contract: !!a.contract,
     struct: Object.fromEntries(ST.structureList(project).filter(x => x.kind === 'manual').map(x => [x.code, s((a.struct || {})[x.code])])),
+    mgr: managerOf(project, a),
     stages: IN.stageRows(project, a).map(r => ({ vol: s(+(r.pct * (+volPlan || 100) / 100).toFixed(6)), lag: s(r.lag) })),
     refs: (a.refs || []).map(r => ({ kind: s(r.kind), target: s(r.target), note: s(r.note) })),
     targetStart: iso(a.targetStart), targetFin: a.targetFin == null ? '' : iso(a.targetFin - 1), riskCode: s(a.riskCode), mc: dph === 'Trigger' ? trig.mc !== false : !!a.mc,
@@ -168,6 +169,12 @@ export function engineGated(project, id) {
   return [['split', 'Split'], ['continuous', 'f_ContinuousWork'], ['adjust', 'f_Adjusted'], ['relPriority', 'f_PriorRelative']].map(([key, col]) => ({ key, value: v(col), engine: 'off' }));
 }
 
+/** the phase manager written on the activity's WBS node ('' when it has none) */
+export function managerOf(project, a) {
+  const n = ST.membership(project, a).struct_main, at = (RM.extOf(project, 'F21') || {}).attrs;
+  return n && at && at.struct_main && at.struct_main[n.code] && at.struct_main[n.code].manager ? String(at.struct_main[n.code].manager) : '';
+}
+
 /**
  * Write the form back: only the fields that differ from propsOf(project, id) change, everything else the activity carries rides along.
  * Returns { project, errors: [{ field, msg }], changed: [field...], notCarried: [field...] }. With errors the project is the input.
@@ -206,6 +213,7 @@ export function applyProps(project, id, form, ctx = {}) {
   }
   // Additional page: contract flag, one node per manual structure (the old node loses the activity), work interruption stages (volumes that add up to the plan), References page rows
   if (form.contract !== undefined && !!form.contract !== !!base.contract) { if (form.contract) a.contract = true; else { delete a.contract; delete a.contractDate; } changed.push('contract'); }
+  if (diff('mgr')) { changed.push('mgr'); later.push(['mgr', (q) => { const n = ST.membership(q, q.activities.find(x => x.id === id)).struct_main; return n ? ST.setPhaseAttrs(q, 'struct_main', n.code, { manager: String(form.mgr) }) : { error: 'The activity has no WBS node to hold a phase manager' }; }]); } // the manager is kept per WBS node (F21), set after the wbs edit so it lands on the new node
   for (const [code, node] of Object.entries(form.struct || {})) if (String(node) !== String((base.struct || {})[code])) { changed.push('struct'); if (ctx.spider) notCarried.push('struct'); later.push(['struct', (q) => ST.assignMember(q, code, id, String(node))]); }
   if (form.stages !== undefined && JSON.stringify(form.stages) !== JSON.stringify(base.stages)) {
     const plan = num(form.volume !== undefined ? form.volume : base.volume) || 0, rows = form.stages, vol = (x) => num(x.vol), lagOf = (x) => num(x.lag);
@@ -445,7 +453,7 @@ export function pagesFor(project, id, ext) {
   const res = (project.resources || []).length > 0, cost = res && (project.resources || []).some(r => r.rate > 0) || !!a.crash;
   const x = ext || project.ext || {}, f32 = x.F32 || {}, f59 = x.F59 || {};
   const has = { resources: res, production: res, costs: cost || (f32.components || []).some(c => !c.system) || (f32.entries || []).length > 0, materials: (f59.materials || []).length > 0, materialSets: (f59.sets || []).length > 0, userFields: !!(x.F49 && (x.F49.fields || []).length) };
-  return PAGE_IDS.map((pid, i) => ({ id: pid, n: i + 1, available: has[pid] !== undefined ? has[pid] : true, readOnly: pid === 'calculated' || pid === 'references' }));
+  return PAGE_IDS.map((pid, i) => ({ id: pid, n: i + 1, available: has[pid] !== undefined ? has[pid] : true, readOnly: pid === 'calculated' }));
 }
 
 /** Read-only numbers of the Calculated data page from the CPM the screens show (api.cpm(): Spider under the Spider profile). */

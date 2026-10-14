@@ -5,7 +5,8 @@
 //   linksOf(project, id, o)      Links            -> { rows, off } per predecessor link: calendar, lag unit, driving, condition, second lag, state
 //   additionalOf(project, id)    Additional       -> { members, interruptions }     OBS / RBS / MBS membership with phase manager, work interruptions
 //
-// o for calcMoreOf = { useTargets + cpm (T-07 target variance rows), srow (spiderAnalysis row, null off the Spider profile), drag (Map code -> { h, d }), dragPending, delayText, hasRun, startDate }.
+// o for calcMoreOf = { useTargets + cpm (T-07 target variance rows), srow (spiderAnalysis row, null off the Spider profile), drag (Map code -> { h, d }), dragPending, delayText, hasRun, startDate,
+//   asap ({ S, F } ms of the Spider RSC run row, the resource-constrained early dates; null without a run), fmtMs (ms -> text), risk (the Monte Carlo result an.risk.result: risk.crit[id] = criticality index 0..1) }.
 import { spiderCell } from '../../analysis/gantt/spiderCols.js';
 import { evaCompute } from './eva.js';
 import { explainWhy } from './whyTrace.js';
@@ -29,12 +30,17 @@ export function calcMoreOf(project, id, o = {}) {
   const a = project.activities.find(x => x.id === id) || {}, srow = o.srow || null, out = [];
   for (const [key, col] of [['tf', 'tf'], ['finFloat', 'tff'], ['ff', 'ff'], ['super', 'sup'], ['flexStart', 'fxs'], ['flexFin', 'fxf'], ['drag', 'drag']]) out.push(srow ? { key, text: pair(col, srow, o), pending: col === 'drag' && !!o.dragPending } : OFF(key, 'spider'));
   out.push(srow ? { key: 'critType', text: srow.critType || '–' } : OFF('critType', 'spider'));
+  // ASAP = the early dates after resource levelling (Spider AsapStart / AsapFin of an RSC run); ALAP = the late dates, shown on the page's Spider box as Late start / finish
+  const fm = o.fmtMs || ((ms) => String(ms));
+  out.push(o.asap ? { key: 'asapS', text: fm(o.asap.S) } : OFF('asapS', srow ? 'level' : 'spider'), o.asap ? { key: 'asapF', text: fm(o.asap.F) } : OFF('asapF', srow ? 'level' : 'spider'));
   out.push(o.delayText ? { key: 'delay', text: o.delayText } : o.hasRun ? { key: 'delay', text: '—' } : OFF('delay', 'level'));
   const ev = evaOf(project, id, o.startDate);
   for (const k of ['acwp', 'bcwp', 'bcws']) out.push(ev.off ? OFF(k, ev.hint) : { key: k, text: Math.round(ev[k]).toLocaleString('en-GB') });
   out.push(ev.off ? OFF('spi', ev.hint) : ev.spi == null ? { key: 'spi', text: '—' } : { key: 'spi', text: r2(ev.spi) });
-  out.push(a.dph === 'Trigger' && a.trig && a.trig.prob != null ? { key: 'prob', text: r2(+a.trig.prob) + ' %' } : OFF('prob'));
-  for (const k of ['npv', 'irr', 'mirr', 'critIndex']) out.push(OFF(k, k === 'critIndex' ? 'mc' : 'f73')); // project-level NPV / IRR / MIRR live in F73; the criticality index is a Monte Carlo result
+  out.push(a.dph === 'Trigger' && a.trig && a.trig.prob != null ? { key: 'prob', text: r2(+a.trig.prob) + ' %' } : o.risk ? { key: 'prob', text: '—' } : OFF('prob')); // a Trigger's own probability; anything else has none (a dash once a run exists)
+  for (const k of ['npv', 'irr', 'mirr']) out.push(OFF(k, 'f73')); // project-level NPV / IRR / MIRR live in F73
+  const ci = o.risk && o.risk.crit ? o.risk.crit[id] : undefined; // the criticality index is a Monte Carlo result: the share of iterations in which the activity is critical
+  out.push(o.risk ? { key: 'critIndex', text: ci == null ? '—' : (Math.round(ci * 1e4) / 1e4).toFixed(4) } : OFF('critIndex', 'mc'));
   if (o.useTargets && o.cpm) { // T-07 (opt-in): plan minus target, in days of the day grid; ASSUMED sign: positive = later than the target; targetFin is stored exclusive like the plan's finish
     const v = (t, plan) => (t == null || plan == null ? '—' : (plan - t > 0 ? '+' : '') + (plan - t) + ' d');
     out.push({ key: 'tgtStartVar', text: v(a.targetStart, o.cpm.ES[id]) }, { key: 'tgtFinVar', text: v(a.targetFin, o.cpm.EF[id]) });

@@ -8,6 +8,7 @@
 //     page="data" onPage={id => ...}
 //     pinned={bool} onPin={() => ...}          // omit onPin to hide the pin (pin = follow the selection)
 //     dirty={bool} errors={n} readOnly={bool}  // Apply / OK disabled when nothing changed, with errors, or read-only (viewer role)
+//     readPage={bool}                          // the open page is read-only (Calculated data): the footer says so and Apply is dimmed; OK stays for edits made on other pages
 //     onApply={() => ...} onOk={() => ...} onCancel={() => ...} onHelp={() => ...}
 //     note="footer note" banner={node}        // banner: shown above the page (an unsaved-changes prompt, a stale notice)
 //     actions={node}                          // extra footer buttons next to Help (New activity ...)
@@ -21,7 +22,7 @@ const tt = (t, k, d) => { if (!t) return d; const s = t(k); return s === k ? d :
 
 export default function PropertyDialog(props) {
   useC01Css();
-  const { title, subtitle, pages = [], page, onPage, pinned, onPin, dirty, errors = 0, readOnly, onApply, onOk, onCancel, onHelp, note, banner, actions, tools, testid = 'pd', t, children } = props;
+  const { title, subtitle, pages = [], page, onPage, pinned, onPin, dirty, errors = 0, readOnly, readPage, onApply, onOk, onCancel, onHelp, note, banner, actions, tools, testid = 'pd', t, children } = props;
   const ref = useRef(null);
   const visible = pages;
   const go = (step) => { const i = visible.findIndex(p => p.id === page); const next = visible[(i + step + visible.length) % visible.length]; if (next && onPage) onPage(next.id); };
@@ -35,7 +36,7 @@ export default function PropertyDialog(props) {
     el.addEventListener('keydown', key);
     return () => el.removeEventListener('keydown', key);
   });
-  const canApply = !readOnly && dirty && !errors;
+  const canApply = !readOnly && !readPage && dirty && !errors;
   return (
     <div className="c01" ref={ref} data-testid={testid + '-dialog'} role="dialog" aria-label={title}>
       <div className="c01-head">
@@ -58,13 +59,13 @@ export default function PropertyDialog(props) {
         <div className="c01-page" data-testid={testid + '-pagebody'}>{banner}{children}</div>
       </div>
       <div className="c01-foot">
-        <span className="note">{readOnly ? tt(t, 'ws.pd.viewer', 'Viewer role: all fields read-only') : note}</span>
+        <span className="note">{readOnly ? tt(t, 'ws.pd.viewer', 'Viewer role: all fields read-only') : readPage ? tt(t, 'ws.pd.read_page', 'Read-only page. Nothing to apply.') : note}</span>
         {errors ? <span className="err" data-testid={testid + '-errors'}>{tt(t, 'ws.pd.errors', '{n} error(s)').replace('{n}', errors)}</span> : null}
         {actions}
         {onHelp ? <button type="button" className="btn sm ghost" onClick={onHelp}>{tt(t, 'ws.pd.help', 'Help')}</button> : null}
         {onCancel ? <button type="button" className="btn sm" data-testid={testid + '-cancel'} onClick={onCancel}>{tt(t, 'ws.pd.cancel', 'Cancel')}</button> : null}
         {onApply ? <button type="button" className="btn sm" disabled={!canApply} data-testid={testid + '-apply'} onClick={onApply}>{tt(t, 'ws.pd.apply', 'Apply')}</button> : null}
-        {onOk ? <button type="button" className="btn sm primary" disabled={readOnly || !!errors} data-testid={testid + '-ok'} onClick={onOk}>{tt(t, 'ws.pd.ok', 'OK')}</button> : null}
+        {onOk ? <button type="button" className="btn sm primary" disabled={readOnly || !!errors || (!!readPage && !dirty)} data-testid={testid + '-ok'} onClick={onOk}>{tt(t, 'ws.pd.ok', 'OK')}</button> : null}
       </div>
     </div>
   );

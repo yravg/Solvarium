@@ -41,6 +41,10 @@ const stored = (fn) => app(fn, info.A);
 
 console.log('links');
 await page('links');
+ok(/^Predecessors · \d+$/i.test(await T(q('f01-preds-hd'))), 'heading: Predecessors · n: ' + await T(q('f01-preds-hd')));
+const heads = await pg.$$eval(q('f01-preds') + ' th', ths => ths.map(t => t.textContent.trim()));
+ok(['Lag', 'Unit', 'Calendar', 'Condition', '2nd lag'].every(h => heads.includes(h)), 'column heads: ' + heads.join(' | '));
+ok(await pg.evaluate((s) => { const e = document.querySelector(s); return e.scrollWidth <= e.clientWidth + 1 || e.clientWidth >= 120; }, '[data-testid="f01-preds"] select'), 'the Type select is wide enough to read');
 ok(await pg.isVisible(q('f01-preds')), 'one merged predecessor table');
 ok(await pg.isDisabled(q('f01-link-remove')) && /select a link first/i.test(await T(q('f01-link-remove-why'))), 'Remove link is off with its reason');
 await pg.click('[data-testid^="f01-link-sel-"] >> nth=0');
@@ -99,8 +103,33 @@ const clip = await pg.evaluate(() => navigator.clipboard.readText()).catch(() =>
 ok(clip.split('\n').length > 5 && clip.includes('\t'), 'Copy values puts the tab-separated table on the clipboard');
 ok(/Copied/.test(await T(q('f01-calc-copy'))), 'the button says Copied');
 
+console.log('page tree tags and read-only page');
+const tag = (p) => T(q('f01-page-' + p) + ' .tag').catch(() => '');
+const nSucc = await app((id) => window.__wsApp.project.activities.filter(a => (a.preds || []).some(l => l.id === id)).length, info.A);
+ok(await tag('links') === String(info.nPred + nSucc), 'Links tag = predecessors + successors: ' + await tag('links'));
+ok(await tag('references') === '', 'References has no read-only tag');
+ok(/read-only/i.test(await tag('calculated')), 'Calculated data keeps its read-only tag');
+await page('calculated');
+ok(/Read-only page\. Nothing to apply\./.test(await T('.c01-foot .note')) && await pg.isDisabled(q('f01-apply')), 'Calculated data footer: read-only page, Apply dimmed');
+ok(await pg.isVisible(q('f01-cm-asapS')) && await pg.isVisible(q('f01-cm-critIndex')), 'ASAP start and Critical index rows present');
+ok(/ALAP/.test(await T(q('f01-calc'))), 'late dates are labelled ALAP');
+const grp = (k) => pg.evaluate((s) => { const e = document.querySelector(s); return e ? e.closest('[data-testid]').closest('table').closest('[data-testid]').getAttribute('data-testid') : ''; }, q('f01-cm-' + k));
+ok(await grp('finFloat') === 'f01-calc-g1' && await grp('critType') === 'f01-calc-g1', 'Finish float and Critical type are in the Dates and float group');
+await page('additional');
+ok(/node/i.test(await T(q('f01-ad-struct_main') + ' label')) && await pg.isVisible(q('f01-wbs')), 'WBS node select');
+ok(/Contract activity/.test(await T(q('f01-contract').replace('"]', '"]') + ' >> xpath=..')), 'Contract activity checkbox label');
+ok(/Work interruptions/i.test(await T('[data-testid="f01-ad-structs"] ~ .c01-lbl')), 'Work interruptions heading');
+ok(await pg.isVisible(q('f01-mgr-empty')), 'no manager known yet: the select says so');
+await app(async (id) => { const ST = await import('/src/workspace/logic/structures.js'); const w = window.__wsApp, p = w.project, n = ST.membership(p, p.activities.find(a => a.id === id)).struct_main; w.wsSetExt('F21', { ...(p.ext.F21 || {}), attrs: { struct_main: { [n.code]: { manager: 'Ayu' }, ZZ: { manager: 'Budi' } } } }, 'test mgr'); }, info.A);
+await pg.waitForTimeout(300);
+ok((await pg.$$eval(q('f01-mgr') + ' option', os => os.map(o => o.textContent))).includes('Budi'), 'the select lists the managers set in the structures');
+await pg.selectOption(q('f01-mgr'), 'Budi');
+await pg.click(q('f01-apply')); await pg.waitForTimeout(400);
+ok(await app(async (id) => { const ST = await import('/src/workspace/logic/structures.js'); const p = window.__wsApp.project, n = ST.membership(p, p.activities.find(a => a.id === id)).struct_main; return p.ext.F21.attrs.struct_main[n.code].manager; }, info.A) === 'Budi', 'Apply stores the manager on the WBS node');
+
 console.log('viewer role');
 await app(() => window.__wsApp.setState({ role: 'viewer' })); await pg.waitForTimeout(400);
+ok(/Viewer role./.test(await T(q('f01-viewer'))), 'the viewer notice is shown');
 await page('additional');
 ok(await pg.isDisabled(q('f01-contract')) && await pg.isDisabled(q('f01-stage-add')), 'Additional is read-only');
 await page('references');
