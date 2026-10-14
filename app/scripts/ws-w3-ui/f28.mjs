@@ -123,7 +123,7 @@ export default async function f28(h) {
   await pg.keyboard.press('Escape'); // Alt+2 is also the rail's slot-2 key (U03): its flyout opens beside the Gantt's own expand
   await app(() => window.__wsApp.setState(s => ({ gantt: { ...s.gantt, expandLevel: null, collapsed: {} } })));
   await pg.keyboard.press('F4');
-  await pg.waitForSelector(T('f13t'), { timeout: 30000 });
-  ok(true, 'F4 opens the Import from text dialog (A-04)'); await app(() => window.__wsApp.wsClose('F13'));
+  await pg.waitForSelector(T('f16-text'), { timeout: 30000 });
+  ok(true, 'F4 opens the Import from text dialog (A-04, I-03: in F16)'); await app(() => window.__wsApp.wsClose('F16'));
   ok(before === await h.makespan(), 'navigation keys leave the schedule alone');
 }
