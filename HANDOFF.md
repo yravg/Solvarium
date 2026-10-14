@@ -1982,3 +1982,29 @@ Open:
 - The viewer role path of the Upload section (disabled controls) is not covered by the UI smoke.
 
 Verified: test-transport-client, test-xfer-ui, test-dist-ui, test-imex-ui, test-ws-c08, test-ws-c08-ui, test-storage-targets, test-dist-pack, test-spider-server, test-engine, test-safe, test-shell, test-uiwire, test-jsx-literals, test-ci-suites, check-dead, test-i18n-parity-rows, test-a11y-i18n, test-locale-parity, vite build green.
+
+## 2026-10-14, mock-l
+
+Branch parity/mock-l (off parity/final6), boards L-06..L-13: windows compared with the design boards panel by panel (screenshots in E:orca	mpmock-l, *-before / *-after). Engine, styles.css, themes.js, a11y.js, F19Window.jsx and F18Window.jsx untouched.
+
+Built:
+- L-06 F18Prev: helper line under Code, red error state with the not-found message, loading bar, Storage option "Project (this database)".
+- L-07 F18Portfolio: stacked radios with tinted selected row, NEW chips, plain tables with header band, tie strip in the error look.
+- L-08 F18Limits: heading, table with a header (limit, periods), NEW chips on Kind and Cost centre, label "From funding schedule (F64)".
+- L-09: matched, no change (before shot L-09-before.png).
+- L-10 F10: heading and count chips with glyphs, warnings as boxed rows with a selected highlight (aria-current), picked-line box.
+- L-11 F01: Variable and Effect split into two columns, sentence-case headings, banner warning, glyph on the effect chip.
+- L-12: structure matched; added the Error state: calcState.fail, indicator kind aborted (red dot, text "calculation aborted <time> <kind>", click retries), cleared by the next finished run or edit. F10 endRun calls it for aborted runs.
+- L-13 F18Teams: NEW chip, warning strip, plain table, over-capacity strip.
+- Shared: c04.css (sentence-case h4 in every c04 window, .plain tables, .stack radios, strips, symbol chips), c04kit Radio takes stack, c01css block for F01.
+
+ASSUMED: the mock dashed outlines and CHANGED chips on headings are design annotations, not product UI (CHANGED not added); NEW chips are permanent (they match the existing NEW chips in the status bar and F23).
+
+Open:
+- L-08 "Last run" box and L-13 tabs inside the Result box need F18Window.jsx (owned by l01layout): report only.
+- L-11: one error key per assignment row, so every input of a bad row goes red; the mock marks only Number min.
+- L-06 File-chosen chip and the states panel of the mock are annotations, not built.
+- L-10 mock wording "Selected: ..." and Aborts-first order not copied.
+- Pre-existing, not from this branch: test-ws-c04-ui Previous version check expects the File option disabled (it is enabled since 84fd0fab); test-f18-why-ui "F10 opens the script window (F30)" fails on the base too; test-a11y-audit-ui lists 13 "Page crashed" audit errors in F80..F97 (browser crash, none in F01/F10/F18).
+
+Toggles: none new (no behaviour change; defaults byte-identical). Verified: test:ui-l (131), ui-l-ui, prev-version, portfolio, ws-c04, spider-varload, cpm-incremental, cpm-incr-prop, teams-level, gantt-lowerpanes, test-safe, shell, uiwire, jsx-literals, ci-suites, check-dead, engine, a11y-i18n, i18n-parity-rows, locale-parity, uia, vite build.
