@@ -409,7 +409,9 @@
     "test:gantt-asgtree": "node scripts/test-gantt-asgtree.mjs",
     "test:gantt-assign-ui": "node scripts/test-gantt-assign-ui.mjs",
     "test:whatsnew": "node scripts/test-whatsnew.mjs",
-    "test:whatsnew-ui": "node scripts/test-whatsnew-ui.mjs"
+    "test:whatsnew-ui": "node scripts/test-whatsnew-ui.mjs",
+    "test:back": "node scripts/test-back.mjs",
+    "test:back-ui": "node scripts/test-back-ui.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",

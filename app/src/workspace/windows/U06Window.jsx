@@ -7,6 +7,8 @@ import * as K from '../logic/keys.js';
 import { getQuick } from '../logic/quick.js';
 import { navHistory } from '../quick/QuickAccess.jsx';
 import * as O from '../logic/appOps.js';
+import { navGo } from '../logic/viewNav.js';
+import { summary } from '../logic/viewSnap.js';
 import { sumDuration } from '../logic/selectionOps.js';
 import { injectCss } from './injectCss.js';
 import css from './w3win.css?inline';
@@ -15,6 +17,15 @@ injectCss('w3win', css);
 
 const KEYS = ['goto', 'find', 'find-next', 'link-selected', 'unlink-selected', 'filter-selection', 'filter-clear', 'copy', 'paste', 'duplicate', 'insert-row', 'delete-rows', 'copy-total', 'context-menu', 'back', 'forward', 'palette'];
 
+const two = (n) => String(n).padStart(2, '0');
+// what a step holds besides its label: the time, and the Gantt view / zoom / collapsed rows / windows / scroll of its snapshot
+function detail(h) {
+  const d = new Date(h.last || h.at), s = summary(h.snap);
+  const bits = [two(d.getHours()) + ':' + two(d.getMinutes())];
+  if (s) { if (s.view) bits.push(s.view + (s.zoom ? ' ' + s.zoom : '')); if (s.collapsed) bits.push(tr('ws.bk.sum_collapsed', { n: s.collapsed })); if (s.windows) bits.push(tr('ws.bk.sum_windows', { n: s.windows })); if (s.scrolled) bits.push(tr('ws.bk.sum_scrolled')); }
+  return bits.join(' · ');
+}
+
 export default function U06Window({ api }) {
   const app = api.app, prefs = api.prefs('U06');
   const [, bump] = useReducer(n => n + 1, 0);
@@ -22,8 +33,9 @@ export default function U06Window({ api }) {
   const cmds = useMemo(() => buildCommands({ app, features: [], views: [], role: api.role() }), []);
   const byId = new Map(cmds.map(c => [c.id, c]));
   const ids = O.selIds(app), sum = ids.length && app.project ? sumDuration(app.project, ids) : null;
+  React.useSyncExternalStore(navHistory.subscribe, navHistory.version, navHistory.version);
   const hist = navHistory.list();
-  const go = (i) => { const e = navHistory.go(i); if (!e) return; if (e.kind === 'ver') { const row = (app.state.projRows || []).find(r => r.id === e.id); if (row) app.projGo(row, e.ver); } else { app.setState({ tab: e.tab, selection: e.kind === 'act' ? e.id : null }); if (e.kind === 'act') O.revealActivity(app, e.id, { tab: e.tab }); } bump(); };
+  const go = (i) => { navGo(app, navHistory, i); bump(); };
   const keymap = K.getKeymap();
   return (
     <div className="w3" data-testid="u06">
@@ -56,7 +68,7 @@ export default function U06Window({ api }) {
             {hist.length === 0 ? <p className="note">{tr('ws.q.win_nohist')}</p> : (
               <table data-testid="u06-history"><tbody>
                 {hist.slice().reverse().slice(0, 12).map(h => (
-                  <tr key={h.i}><td><button type="button" className="btn sm" data-testid={'u06-hist-' + h.i} onClick={() => go(h.i)}>{h.label}</button></td><td className="note">{h.now ? tr('ws.q.hist_now') : ''}</td></tr>
+                  <tr key={h.i}><td><button type="button" className="btn sm" data-testid={'u06-hist-' + h.i} onClick={() => go(h.i)}>{h.label}</button></td><td className="note">{h.now ? tr('ws.q.hist_now') + ' · ' : ''}{detail(h)}</td></tr>
                 ))}
               </tbody></table>
             )}
