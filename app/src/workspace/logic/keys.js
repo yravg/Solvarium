@@ -53,7 +53,7 @@ export function formatCombo(combo, platform = 'win') {
   if (!c) return '';
   const label = (t) => (t === 'Plus' ? '+' : t === 'Minus' ? '-' : t === 'Star' ? '*' : t);
   const toks = c.split('+');
-  const key = label(toks[toks.length - 1]), mods = toks.slice(0, -1);
+  const key = label(toks[toks.length - 1]), mods = toks.slice(0, -1).sort((a, b) => (a === 'Alt') - (b === 'Alt')); // Spider writes Shift+Alt+1: alt last
   if (platform === 'mac') return mods.map(m => (m === 'Ctrl' ? 'Cmd' : m === 'Alt' ? 'Opt' : m)).concat(key).join('+');
   return mods.concat(key).join('+');
 }

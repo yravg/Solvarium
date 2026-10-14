@@ -194,6 +194,10 @@ console.log('Part I-03: import from text');
   eq(T.parseText('a;b;c\n1;"x;y";3', { header: false }).body, [['a', 'b', 'c'], ['1', 'x;y', '3']], 'quoted ; stays in one cell');
   eq(T.parseText('Code  Task   Dur\nA1    Dig    4').body, [['A1', 'Dig', '4']], 'fixed columns split on runs of two or more spaces');
   eq(T.parseText('a,b\n1,2', { header: true }).sep, ',', 'comma detected');
+  // A-04: the board's headerless sample (id, name, duration) maps by position; a first line of header names is recognised without the checkbox
+  const SMP = '1.7.1\tAbutment A backfill\t6\n1.7.2\tAbutment B backfill\t6\n1.8.1\tSurfacing\tx';
+  eq([T.looksLikeHeader(SMP), T.looksLikeHeader('Code\tTask\tDur\nA1\tDig\t4'), T.looksLikeHeader('')], [false, true, true], 'A-04: looksLikeHeader tells a header line from data');
+  eq([T.guessTargets(T.parseText(SMP, { header: false }).headers, false), T.guessTargets(['Column 1', 'Column 2'], false)], [['id', 'name', 'dur'], ['skip', 'skip']], 'A-04: no header: three columns are id, name, duration by position');
   eq(['04/01/27', '31/13/27', '29/02/27', '29/02/28', '2027-01-04', '1/2/27'].map(s => T.parseDate(s, 'DMY')), ['2027-01-04', null, null, '2028-02-29', '2027-01-04', '2027-02-01'], 'parseDate: real calendar dates only, ISO always');
   eq([T.parseDate('04/01/27', 'MDY'), T.parseDate('27/01/04', 'YMD'), T.parseDate('27/13/04', 'DMY')], ['2027-04-01', '2027-01-04', null], 'the date order decides');
   const map = T.guessTargets(P0.headers), P = T.plan(base, P0.body, map, { order: 'DMY', ctx });
