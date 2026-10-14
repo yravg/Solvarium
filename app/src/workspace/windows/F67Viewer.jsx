@@ -101,7 +101,7 @@ export default function F67Viewer({ api, project, round, mgrs, startDate, plan, 
         {site ? <Btn kind={ask ? 'danger' : ''} onClick={unpublish} disabled={viewer || busy} data-testid="f67-hv-unpublish">{ask ? t('ws.imx.hv_unpublish_ask') : t('ws.imx.hv_unpublish')}</Btn> : null}
       </div>
       {err ? <div className="c8-banner bad" role="alert" data-testid="f67-hv-error"><span>{err}</span></div> : null}
-      {notes.length ? <div className="c4-note" data-testid="f67-hv-notes"><b>{t('ws.imx.hv_notes')}</b>{notes.map((n, i) => <div key={i}>{n.who} · {n.id}: {n.note}</div>)}</div> : null}
+      {notes.length ? <div className="c4-note" data-testid="f67-hv-notes"><b>{t('ws.imx.hv_notes')}</b>{notes.map((n, i) => <div key={i}>{n.who} · {n.id}: {[n.note, n.rem != null ? t('ws.imx.hv_rem', { n: n.rem }) : ''].filter(Boolean).join(' · ')}</div>)}</div> : null}
       <div className="c4-note"><Chip kind="warn">{t('ws.imx.tg_assumed')}</Chip> {t('ws.imx.hv_assumed')}</div>
     </Sec>
   );

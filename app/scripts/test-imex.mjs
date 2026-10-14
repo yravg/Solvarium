@@ -328,6 +328,7 @@ console.log('Part I-06: web viewer site model');
   const done = { ...project, activities: project.activities.map((a, i) => (i === 2 ? { ...a, status: 'Complete' } : a)) };
   ok(W.siteFrom(done, round, mgrs, users, { startDate: '2026-10-12' }).kpi.pct > 0, 'a completed activity raises the percent complete');
   eq(W.returnFor({ entries: [{ id: 'A', pct: 5, note: 'late' }, { id: 'B', actStart: '2026-10-01' }, { id: 'C', pct: 0 }] }), { entries: [{ id: 'A', pct: 5 }, { id: 'B', actStart: '2026-10-01' }, { id: 'C', pct: 0 }], notes: [{ id: 'A', note: 'late' }] }, 'a server return becomes F67 entries; notes are kept apart');
+  eq(W.returnFor({ entries: [{ id: 'A', pct: 5, remDays: 7 }, { id: 'B', note: 'x', remDays: 0 }] }).notes, [{ id: 'A', rem: 7 }, { id: 'B', note: 'x', rem: 0 }], 'a remaining duration comes back as a line for the planner, not as a staged field');
   eq(W.returnFor(null), { entries: [], notes: [] }, 'no return, no entries');
   const code = W.accessCode(12, (k) => Uint32Array.from({ length: k }, (_, i) => i * 7919));
   ok(code.length === 12 && !/[0O1lI]/.test(code), 'an access code has no look-alike characters');
