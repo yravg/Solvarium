@@ -96,8 +96,8 @@ details[open] > .c7-sum::before { content: 'BE'; }
 .c7-sec.callout { display: flex; align-items: flex-start; gap: 10px; }
 .c7-sec.callout::before { flex: none; content: 'i'; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 10px; font-weight: 700; line-height: 13px; text-align: center; color: #24557F; }
 .c7-sec.callout.bad::before { content: '!'; border: none; font-size: 14px; color: #B4451F; }
-.c7-sec.callout.warn::before { content: 'A0'; border: none; font-size: 13px; color: #8C5E12; }
-.c7-sec.callout.lock::before { content: 'F512'; border: none; font-size: 12px; }
+.c7-sec.callout.warn::before { content: '⚠'; border: none; font-size: 13px; color: #8C5E12; }
+.c7-sec.callout.lock::before { content: '🔒'; border: none; font-size: 12px; }
 .c7-cb { flex: 1; min-width: 0; }
 .c7-cb b { font-weight: 700; }
 .c7-lab.inl { flex-direction: row; align-items: center; gap: 8px; }

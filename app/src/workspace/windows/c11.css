@@ -91,3 +91,24 @@ button.c11-chip[aria-pressed="true"] { border-color: var(--ink, #14332C); box-sh
 .c11-msg { padding: 5px 8px; border-radius: 6px; background: #F2EBDB; margin: 3px 0; } .c11-msg b { font-size: 11px; }
 .c11 :focus-visible { outline: 2px solid var(--accent, #D9482B); outline-offset: 1px; }
 @media (max-width: 760px) { .c11-cols { grid-template-columns: 1fr; } }
+
+/* design-board conformance (S-03): note boxes, pill segmented control, danger button, checkbox with a second line */
+.c11-sec.info { border-color: #B7CBE0; background: #E8F0F7; }
+.c11-sec.callout { display: flex; align-items: flex-start; gap: 10px; }
+.c11-sec.callout::before { flex: none; content: 'i'; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 10px; font-weight: 700; line-height: 13px; text-align: center; color: #24557F; }
+.c11-sec.callout.bad::before { content: '!'; border: none; font-size: 14px; color: #B4451F; }
+.c11-sec.callout.warn::before { content: '⚠'; border: none; font-size: 13px; color: #8C5E12; }
+.c11-sec.callout.lock::before { content: '🔒'; border: none; font-size: 12px; }
+.c11-cb { flex: 1; min-width: 0; }
+.c11-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 8px; background: #EFE8D8; font-size: 12px; }
+.c11-seg label { position: relative; display: inline-flex; align-items: center; padding: 4px 11px; border-radius: 6px; cursor: pointer; }
+.c11-seg label:has(input:checked) { background: var(--ink, #14332C); color: #F2EBDD; font-weight: 600; }
+.c11-seg label:has(input:disabled) { text-decoration: line-through; opacity: .55; cursor: not-allowed; }
+.c11-seg label:has(input:focus-visible) { outline: 2px solid #0A726F; outline-offset: -2px; }
+.c11-seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.c11-btn.danger { background: #9B3B1D; border-color: #9B3B1D; color: #fff; }
+.c11-btn.danger:hover { background: #82300F; }
+.c11-check { flex-wrap: wrap; }
+.c11-check > small { flex-basis: 100%; padding-left: 22px; }
+.c11-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 18px; align-items: start; }
+.c11-form select, .c11-form input[type=text] { width: 100%; }
