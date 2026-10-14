@@ -5,9 +5,11 @@ import * as C from '../logic/costModel.js';
 import * as M from '../logic/materials.js';
 import * as PV from '../logic/periodsView.js';
 import { dayToIso, fmtDate } from '../logic/ctx.js';
+import { readEffective } from '../logic/editions.js';
 import { useSchedule, useExt, Btn, Chip, Tabs, Seg, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.jsx';
 
 const KEEP = 4; // components drawn in the chart; the rest are one group (the table lists all)
+const LARGE = 300; // ASSUMED: from this many activities the first pricing shows the loading state (props.largeAt overrides it)
 const VW = 840, VH = 126, X0 = 56, X1 = 830, BASE = 104, TOP = 6;
 
 function Chart({ t, view, ctx, period }) {
@@ -50,14 +52,23 @@ export default function F77Window({ api, props }) {
   const [mats] = useExt(api, 'F59', M.normalizeMaterials);
   const [tab, setTab] = React.useState('cost'), [basis, setBasis] = React.useState('total'), [period, setPeriod] = React.useState('month'), [show, setShow] = React.useState('qty');
   const ctx = S.ctx, project = S.project, max = (props && +props.maxCols) || PV.MAX_COLS;
+  const nActs = ((project && project.activities) || []).length, large = nActs >= ((props && +props.largeAt) || LARGE);
+  const [warm, setWarm] = React.useState(!large); // large project: paint the loading state first, then price it
+  React.useEffect(() => { if (warm) return undefined; const h = setTimeout(() => setWarm(true), 50); return () => clearTimeout(h); }, [warm]);
+  const viewer = (() => { try { return api.role() === 'viewer' || readEffective(globalThis.localStorage).edition === 'viewer'; } catch { return false; } })();
   const hasDd = !!ctx && ctx.dd > 0, eff = !hasDd && basis === 'actual' ? 'total' : basis;
-  const calc = React.useMemo(() => (ctx ? C.calcModel(cost, ctx, { materials: mats }) : null), [cost, ctx, mats]);
+  const calc = React.useMemo(() => (ctx && warm ? C.calcModel(cost, ctx, { materials: mats }) : null), [cost, ctx, mats, warm]);
   const cv = React.useMemo(() => (calc ? PV.componentPeriods(calc, ctx, { period, basis: eff, max }) : null), [calc, ctx, period, eff, max]);
-  const mv = React.useMemo(() => (ctx ? PV.materialPeriods(mats, ctx, { period, basis: eff, max }) : null), [mats, ctx, period, eff, max]);
+  const mv = React.useMemo(() => (ctx && warm ? PV.materialPeriods(mats, ctx, { period, basis: eff, max }) : null), [mats, ctx, warm, period, eff, max]);
+  if (ctx && !warm) return (
+    <div className="c6" data-testid="f77"><div className="c6-loading" data-testid="f77-loading" role="status" aria-busy="true">
+      <div className="c6-skel" /><div className="c6-skel" style={{ flexBasis: '60%' }} />
+      <span>{t('ws.per.loading', { n: nActs.toLocaleString('en-GB'), name: (project && project.name) || '' })}</span></div></div>);
   if (!ctx || !calc) return <div className="c6" data-testid="f77"><div className="c6-body"><div className="c6-note">{t('ws.per.no_schedule')}</div></div></div>;
   const cur = (project && project.currency) || '£';
   const view = tab === 'cost' ? cv : mv;
-  const tooFine = view && !view.ok ? t('ws.per.too_fine', { period: t('ws.per.p_' + period), n: view.n, max: view.max }) : null;
+  const spanText = (days) => { const s = PV.spanOf(days); return t('ws.per.span_' + (s.unit === 'year' ? 'y' : 'm') + (s.n === 1 ? '1' : ''), { n: s.n }); };
+  const tooFine = view && !view.ok ? <><b>{t('ws.per.too_fine_title')}</b> {t('ws.per.too_fine_span', { span: spanText(view.days) })} {t('ws.per.too_fine', { period: t('ws.per.p_' + period), n: view.n, max: view.max })}</> : null;
   const phase = (c) => t('ws.per.ph_' + c.phase);
   const exportCsv = () => {
     if (!view || !view.ok || view.empty) return;
@@ -69,8 +80,8 @@ export default function F77Window({ api, props }) {
 
   const renderCost = () => {
     if (cv.empty) return (
-      <div className="c6-body" data-testid="f77-empty"><p className="c6-note">{t('ws.per.empty')}</p><div className="c6-row"><Btn kind="sm" onClick={() => api.open('F32')} testid="f77-open-cost">{t('ws.per.open_cost')}</Btn></div></div>);
-    const cs = PV.chartSeries(cv, KEEP);
+      <div className="c6-body" data-testid="f77-empty"><b>{t('ws.per.empty_title')}</b><p className="c6-note">{t('ws.per.empty')}</p><div className="c6-row"><Btn kind="sm" onClick={() => api.open('F32')} testid="f77-open-cost">{t('ws.per.open_cost')}</Btn></div></div>);
+    const cs = PV.chartSeries(cv, KEEP), rc = mv.ok ? PV.reconcileMaterials(calc, mv) : { fed: false };
     return (
       <div className="c6-body">
         <Chart t={t} view={cv} ctx={ctx} period={period} />
@@ -86,7 +97,7 @@ export default function F77Window({ api, props }) {
             <tr className="tot" data-testid="f77-total"><th scope="row">{t('ws.per.row_total')}</th>{cv.totals.map((v, i) => <td key={i} className="n">{money0(v)}</td>)}<td className="n" data-testid="f77-grand">{money0(cv.grand)}</td></tr>
             <tr className="sub"><th scope="row">{t('ws.per.row_cum')}</th>{cv.cum.map((v, i) => <td key={i} className="n">{money0(v)}</td>)}<td /></tr>
           </tbody></table></div>
-        <p className="c6-note">{t('ws.per.note_phase')}{cs.other ? ' ' + t('ws.per.note_chart', { n: KEEP }) : ''}</p>
+        <p className="c6-note">{t('ws.per.note_phase')}{rc.fed ? ' ' + t('ws.per.note_mat', { code: rc.codes.join(', ') }) : ''}{cs.other ? ' ' + t('ws.per.note_chart', { n: KEEP }) : ''}</p>
       </div>);
   };
 
@@ -117,7 +128,9 @@ export default function F77Window({ api, props }) {
   return (
     <div className="c6" data-testid="f77">
       <div className="c6-head"><span className="c6-title">{t('ws.per.title')}</span><span className="c6-sub">{(project && project.name) || ''} · {cur} · {t('ws.per.data_date')} {hasDd ? fmtDate(dayToIso(S.startIso, ctx.dd)) : '–'}</span><span className="c6-grow" />
-        <Btn kind="sm" onClick={exportCsv} disabled={!view || !view.ok || view.empty} testid="f77-csv">{t('ws.per.export')}</Btn></div>
+        <Btn kind="sm" onClick={exportCsv} disabled={!view || !view.ok || view.empty} testid="f77-csv">{t('ws.per.export')}</Btn>
+        {viewer ? <Btn kind="sm dashed" disabled testid="f77-edit">{t('ws.per.edit_entries')}</Btn> : null}</div>
+      {viewer ? <div className="c6-toolbar"><span className="c6-note" data-testid="f77-viewer">{t('ws.per.viewer_note')}</span></div> : null}
       <div className="c6-toolbar">
         <span className="c6-lbl">{t('ws.per.basis')}</span>
         <Seg testid="f77-basis" value={eff} onChange={setBasis} options={[{ v: 'total', label: t('ws.per.b_total') }, { v: 'planned', label: t('ws.per.b_planned') }, { v: 'actual', label: t('ws.per.b_actual'), off: !hasDd, title: hasDd ? '' : t('ws.per.actual_off') }]} />
