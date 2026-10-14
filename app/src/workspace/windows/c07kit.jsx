@@ -29,6 +29,8 @@ export function useRev(api) {
 
 export const Chip = ({ kind, children, testid, title }) => <span className={'c7-chip' + (kind ? ' ' + kind : '')} data-testid={testid} title={title}>{children}</span>;
 export const Btn = ({ kind, children, ...p }) => <button type="button" className={'c7-btn' + (kind ? ' ' + kind : '')} {...p}>{children}</button>;
+/** the note box of the design boards: icon, then text (lead in <b>). kind: info | bad | warn | 'warn lock' */
+export const Callout = ({ kind = 'info', testid, children }) => <div className={'c7-sec callout ' + kind} role={kind === 'bad' ? 'alert' : 'status'} data-testid={testid}><span className="c7-cb">{children}</span></div>;
 export function Sec({ title, kind, right, children, testid }) {
   return (
     <section className={'c7-sec' + (kind ? ' ' + kind : '')} data-testid={testid}>
