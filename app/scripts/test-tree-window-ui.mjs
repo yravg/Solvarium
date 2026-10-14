@@ -10,7 +10,7 @@ await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.navmode', 
 const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await pg.goto(BASE + '/'); await pg.waitForTimeout(2000);
 await pg.evaluate(() => window.__wsApp.setState({ tab: 'projects' })); await pg.waitForTimeout(800);
-const card = pg.locator('text=1km road #5').first();
+const card = pg.locator('[data-testid=catalog-card-SP-ROAD-5]');
 await card.scrollIntoViewIfNeeded(); await card.dispatchEvent('click');
 await pg.getByRole('button', { name: 'Just open' }).click({ timeout: 8000 }).catch(() => {});
 await pg.waitForFunction(() => window.__wsApp.projActive() && window.__wsApp.state.tab !== 'projects', null, { timeout: 40000 }).catch(() => {});

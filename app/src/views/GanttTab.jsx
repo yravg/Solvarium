@@ -174,6 +174,12 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   // GNT-017 row window: the scroll position is local state, so scrolling re-renders this tab only, never App
   const virt = !!v.gtActMode && rows.length > VIRT_ROWS;
   const [vs, setVs] = React.useState({ top: 0, h: 900 });
+  const [scH, setScH] = React.useState(0);
+  React.useEffect(() => {
+    const el = scRef.current; if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setScH(el.clientHeight)); ro.observe(el); setScH(el.clientHeight);
+    return () => ro.disconnect();
+  }, [v.ganttVisible, v.gtTlMode]);
   React.useEffect(() => {
     const el = scRef.current; if (!el || !virt) return undefined;
     let raf = 0;
@@ -550,7 +556,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
 
             {ctx && v.gtActMode && (ctx.an.timecost || {}).ganttCurve ? <GanttSCurve ctx={ctx} v={v} /> : null}
 
-            {v.gtActMode && v.gtPanels ? <DiagramPanes v={v} app={app} gs={gs} td={td} /> : null}
+            {v.gtActMode && v.gtPanels ? <DiagramPanes v={v} app={app} gs={gs} td={td} maxH={scH} /> : null}
 
             <ResTree v={v}>{v.gtResMode ? v.gtResRows.map(rr => (rr.kind ? <MatGridRow key={rr.key} v={v} rr={rr} td={td} /> : rr.isChild ? <ResChildRow key={rr.key} v={v} rr={rr} td={td} /> : rr.isDept ? (
               <div key={rr.key} data-testid="gantt-dept-row" style={{ display: 'flex', width: v.gtTotalW, height: rr.h }}>
