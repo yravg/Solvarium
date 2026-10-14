@@ -1,0 +1,50 @@
+// The data of the diagram panes of a Spider project, read from what the Spider file carries (project.spiderSource.fileRows, io/spider.js KEEP_IF_PRESENT):
+//   spiderTrendPanel   Spider's "Success Probability Trends Three Scenarios / Monte Carlo": the file's own trendsProbability rows (Duration, Days and Expenses per input date)
+//   spiderEvaPanel     Spider's "Earned value analysis": BCWS from the planned Expenses of the Gantt spread over the plan dates, ACWP and BCWP from the performance
+//                      records (CostFact and the volume done of each input period). ASSUMED: a record spreads its cost and its earned share linearly over [Start, Fin];
+//                      the earned share is the volume done / the activity's VolPlan (VolFact when no plan); the curves stop at the last record (no forecast is invented).
+// Both return the panel shape of analysis/gantt/resource.js ({ series:[{ name, color, pts:[{ t, v }] }], fit? } or { note }), t in days from the Gantt start.
+import { parseSpiderDate } from '../../io/spider.js';
+import { readAssignments } from '../../workspace/logic/resModel.js';
+import { asgTree, asgExpenses } from './asgTree.js';
+
+const DAY = 86400000;
+const BLUE = '#1F3FBF', MAGENTA = '#D01FD0', RED = '#E02020', GREEN = '#10A010';
+const rowsOf = (project, table) => (((project && project.spiderSource) || {}).fileRows || {})[table] || [];
+const days = (s, day0) => { const d = parseSpiderDate(s); return d ? (d.getTime() - day0) / DAY : null; };
+
+/** method '3 scenarios' | 'monte carlo' -> { series: [Duration, Expenses], fit: true } | { note: 'no scenarios' | 'no monte carlo' } */
+export function spiderTrendPanel(project, method, day0) {
+  const want = method.toLowerCase(), all = rowsOf(project, 'trendsProbability').filter(r => String(r.f_Method || '').toLowerCase() === want);
+  const line = (name, color, pick) => {
+    const pts = all.filter(pick).map(r => ({ t: days(r.Date, day0), v: parseFloat(r.ProbTerm) })).filter(q => q.t != null && Number.isFinite(q.v)).sort((a, b) => a.t - b.t);
+    return pts.length ? { name, color, pts } : null;
+  };
+  const series = [line('Duration, Days', BLUE, r => r.SpentObjCode === 'DurSumD'), line('Expenses', MAGENTA, r => r.SpentObjType === 'CC' && r.SpentObjCode === 'E')].filter(Boolean);
+  return series.length ? { series, fit: true } : { note: want === 'monte carlo' ? 'no monte carlo' : 'no scenarios' };
+}
+
+/** S, F: day of the start and finish of each activity as drawn (dd.S / dd.F) -> { series: [ACWP, BCWP, BCWS] } | { note } */
+export function spiderEvaPanel(project, S, F, day0) {
+  const A = readAssignments(project), bac = new Map(), acts = new Map(((project.spiderSource || {}).activities || []).map(a => [String(a.Code), a]));
+  for (const a of project.activities) { const e = asgExpenses(asgTree(project, a.id, A)); if (e > 0 && S[a.id] !== undefined) bac.set(a.id, e); }
+  if (!bac.size) return { note: 'cost not set up (F42)' };
+  let end = 0; for (const id of bac.keys()) end = Math.max(end, Math.ceil(F[id]));
+  // cumulative: v is reached linearly over [s, f] (at s for a zero length) and kept after
+  const add = (arr, s, f, v) => { for (let t = 0; t <= end; t++) arr[t] += v * (f <= s ? (t >= s ? 1 : 0) : Math.min(1, Math.max(0, (t - s) / (f - s)))); };
+  const zero = () => new Array(end + 1).fill(0), pv = zero(), ac = zero(), ev = zero();
+  for (const [id, b] of bac) add(pv, S[id], F[id], b);
+  let last = 0;
+  for (const r of rowsOf(project, 'performance')) {
+    if (!r.OperCode || r.ResCode || String(r.Type) !== String(r.OperCode)) continue; // the activity rows; the resource rows split the same cost
+    const s = days(r.Start, day0), f = days(r.Fin, day0), cost = parseFloat(r.CostFact), vol = parseFloat(r.Vol), a = acts.get(String(r.OperCode)), b = bac.get(String(r.OperCode));
+    if (s == null || f == null || f > end) continue;
+    const tot = a ? parseFloat(a.VolPlan) || parseFloat(a.VolFact) : NaN;
+    if (Number.isFinite(cost)) { add(ac, s, f, cost); last = Math.max(last, Math.ceil(f)); }
+    if (Number.isFinite(vol) && tot > 0 && b) add(ev, s, f, b * vol / tot);
+  }
+  const line = (name, color, arr, to) => ({ name, color, pts: arr.slice(0, to + 1).map((v, t) => ({ t, v })) });
+  const series = last > 0 ? [line('Expenses [ACWP]', BLUE, ac, last), line('Expenses [BCWP]', RED, ev, last)] : [];
+  series.push(line('Expenses [BCWS]', GREEN, pv, end));
+  return { series };
+}
