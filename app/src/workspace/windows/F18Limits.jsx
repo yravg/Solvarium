@@ -6,7 +6,7 @@ import { fundingLimit } from '../logic/fundingSchedule.js';
 import { dayToIso } from '../logic/ctx.js';
 import { normalizeMaterials } from '../logic/materials.js';
 import { normalizeCentres } from '../logic/costCentres.js';
-import { Btn, Sec, Check } from './c04kit.jsx';
+import { Btn, Chip, Sec, Check } from './c04kit.jsx';
 
 const blank = (mat, cc) => ({ id: '', kind: 'funding', mat, cc, cumulative: false, periods: [{ from: '', to: '', cap: '' }] });
 
@@ -35,7 +35,7 @@ export default function F18Limits({ api, spider, limits, onChange }) {
     <Sec title={t('ws.rcs.lim_hd')} testid="f18-limits">
       <div className="c4-note">{t('ws.rcs.lim_note')}</div>
       {limits.length ? (
-        <table className="c4-tbl"><tbody>{limits.map(l => (
+        <table className="c4-tbl plain"><thead><tr><th>{t('ws.rcs.lim_col_limit')}</th><th>{t('ws.rcs.lim_col_periods')}</th><th /></tr></thead><tbody>{limits.map(l => (
           <tr key={l.id} data-testid={'f18-lim-' + l.id}>
             <td><b>{l.id}</b> <span className="c4-muted">{t('ws.rcs.lim_' + l.kind)}{l.kind === 'material' ? ' ' + ((mats.find(m => m.id === l.mat) || {}).code || l.mat) : l.kind === 'costcentre' ? ' ' + ((centres.find(c => c.id === l.cc) || {}).code || l.cc) : ''}{l.cumulative ? ' · ' + t('ws.rcs.lim_cum') : ''}</span></td>
             <td>{l.periods.map(p => p.from + ' - ' + p.to + ': ' + p.cap).join(' | ')}</td>
@@ -44,7 +44,7 @@ export default function F18Limits({ api, spider, limits, onChange }) {
       ) : <div className="c4-note" data-testid="f18-lim-none">{t('ws.rcs.lim_none')}</div>}
       <div className="c4-grid" style={{ marginTop: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
         <label className="c4-field">{t('ws.rcs.lim_id')}<input value={nl.id} disabled={off} onChange={(e) => setNl({ ...nl, id: e.target.value })} data-testid="f18-lim-id" /></label>
-        <label className="c4-field">{t('ws.rcs.lim_kind')}
+        <label className="c4-field"><span>{t('ws.rcs.lim_kind')} <Chip kind="good">{t('ws.props.tag_new')}</Chip></span>
           <select value={nl.kind} disabled={off} onChange={(e) => setNl({ ...nl, kind: e.target.value })} data-testid="f18-lim-kind">
             <option value="funding">{t('ws.rcs.lim_funding')}</option><option value="material">{t('ws.rcs.lim_material')}</option><option value="costcentre">{t('ws.rcs.lim_costcentre')}</option>
           </select></label>
@@ -55,7 +55,7 @@ export default function F18Limits({ api, spider, limits, onChange }) {
             </select></label>
         ) : null}
         {nl.kind === 'costcentre' ? (
-          <label className="c4-field">{t('ws.rcs.lim_cc')}
+          <label className="c4-field"><span>{t('ws.rcs.lim_cc')} <Chip kind="good">{t('ws.props.tag_new')}</Chip></span>
             <select value={nl.cc} disabled={off || !centres.length} onChange={(e) => setNl({ ...nl, cc: e.target.value })} data-testid="f18-lim-cc">
               {centres.length ? centres.map(c => <option key={c.id} value={c.id}>{c.code || c.id} {c.name}</option>) : <option value="">{t('ws.rcs.lim_no_cc')}</option>}
             </select></label>
