@@ -13,6 +13,9 @@ import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } 
 import { phaseInfo, oldServerRefusal, targetOf, commentCounts } from '../src/workspace/logic/collab.js';
 import shell from '../src/i18n/ws/index.js';
 import pl3cStr from '../src/i18n/ws/pl3c.js';
+import { materialsReadable } from '../src/workspace/logic/materials.js';
+import { materialActRows, MAT_GREEN } from '../src/analysis/gantt/actSubRows.js';
+import { lockOf } from '../src/workspace/logic/editions.js';
 import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, spiderPresetOf, spiderSourceOf, legendSchemeOf, paletteOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider, lowContrastKeys, rgbToHex } from '../src/workspace/logic/ganttPanes.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -26,6 +29,24 @@ console.log('G-01 view chips');
   ok(/max-width: 1699px\) \{ \.wq-strip \[data-testid="gantt-modes"\] button:not\(\.on\) \.lbl \{ display: none/.test(css), 'under 1700 px only the active chip keeps its label');
   const tab = read('views/GanttTab.jsx');
   ok(/aria-label=\{mc\.label\} aria-pressed=\{!!mc\.on\} disabled=\{!!mc\.off\}/.test(tab), 'every chip is a named button with aria-pressed; a chip that is off says why in its title');
+}
+
+{ // G-01 board states and the material rows of Materials mode
+  const t1 = { en: shell.en, id: shell.id };
+  for (const k of ['mat_none', 'mat_empty', 'mat_open', 'mat_locked', 'mat_err_t', 'mat_err_b', 'mat_total', 'dd_label']) ok(t1.en['ws.gt.' + k] && t1.id['ws.gt.' + k], 'string ws.gt.' + k + ' in en and id');
+  ok(/disabled: this project has no materials yet/.test(t1.en['ws.gt.mat_empty']) && /materials: none yet/.test(t1.en['ws.gt.mat_empty']), 'Empty state text of the board');
+  eq([materialsReadable(null), materialsReadable({ materials: [], entries: [] }), materialsReadable({ materials: 'x' }), materialsReadable({ materials: [], entries: {} })], [true, true, false, false], 'Error state: a non-list materials / entries cannot be read, empty and missing can');
+  ok(lockOf('F68', 'Materials', { edition: 'lite' }) && !lockOf('F68', 'Materials', { edition: 'pro' }) && !lockOf('F68', 'Materials', { edition: 'open' }), 'Edition-locked state: F68 is locked in Lite and open in Pro and Open');
+  const mm = { byAct: new Map([['A', [{ mat: 'M1', code: 'Sand', name: 'Sand', unit: 'pcs', qty: 10000, S: 0, F: 3 }]]]), summary: [{ id: 'M1', code: 'Sand', name: 'Sand', unit: 'pcs', consumption: 10000, supply: 0, min: 0, negFrom: null, negative: false }] };
+  const out = materialActRows({ rows: [{ isAct: true, aid: 'A', lvl: 0 }, { isAct: true, aid: 'B', lvl: 0 }], mm, matMode: true, dd: { S: { A: 0, B: 3 }, F: { A: 3, B: 5 } }, ppd: 10, asgH: 20, fmtDate: (d) => 'd' + d });
+  const row = out.rows.find(r => r.key === 'mat_A_M1');
+  eq([row.dur, row.sd, row.lbl, row.color], ['10,000', 'total', 'Sand 10,000', MAT_GREEN], 'a material row: quantity under DUR, total under START, bar label "Sand 10,000", Material use green');
+  eq(out.matNote.pill, 'Materials mode · 1 of 2 activities use material', 'the pill counts the activities that use material');
+  const css = read('workspace/quick/quick.css'), tab = read('views/GanttTab.jsx'), gv = read('state/ganttView.js');
+  ok(/gantt-modes"\] button:focus-visible \{ outline/.test(css), 'a chip in focus shows a ring');
+  ok(/gantt-mat-error/.test(tab) && /gantt-mat-locked/.test(tab) && /gantt-mat-empty/.test(tab) && /gt-mat-qty/.test(tab), 'the tab draws the error box, the locked and empty lines and the quantity cells');
+  ok(/paneKeys = matMode/.test(gv), 'Materials mode swaps the lower strip for the material balance pane');
+  ok(/lockOf\('F68'/.test(gv) && /materialsReadable/.test(gv), 'the Gantt reads the edition gate and whether the rows are readable');
 }
 
 console.log('G-04 ACWP pane');
