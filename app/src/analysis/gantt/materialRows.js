@@ -18,13 +18,20 @@ const cellsOf = (r) => ({
   supR: fmt(r.sup.r), supA: fmt(r.sup.a), supC: fmt(cumul(r.sup)), totR: fmt(r.tot.r), totA: fmt(r.tot.a), totC: fmt(cumul(r.tot)),
 });
 
+// Actual / Remaining split: 'spider' = the file's own Fact / Plan per activity (Spider's rule), 'date' = events before the data date. A visible switch
+// (ResXTools, material view, only when the project carries Spider's split) stored like the neighbouring options.
+const SPLIT_KEY = 'airl.gantt.matsplit.v1';
+export const matSplitMode = () => { try { return localStorage.getItem(SPLIT_KEY) === 'date' ? 'date' : 'spider'; } catch { return 'spider'; } };
+export const setMatSplitMode = (m) => { try { localStorage.setItem(SPLIT_KEY, m === 'date' ? 'date' : 'spider'); return true; } catch { return false; } }; // false in a private window: the choice holds until reload
+
 export function materialGanttRows(app, c) {
   const { p, gs, st, ppd, ctx } = c, ddate = p.dataDate | 0, fold = gs.resFold || {};
-  const g = materialGantt(p.ext && p.ext.F59, ctx), rows = [], toggled = (k) => { const o = { ...fold }; if (o[k]) delete o[k]; else o[k] = true; return o; };
+  const g = materialGantt(p.ext && p.ext.F59, ctx, matSplitMode()), rows = [], toggled = (k) => { const o = { ...fold }; if (o[k]) delete o[k]; else o[k] = true; return o; };
   const root = { ...g.root, name: tr('ws.gt.mc_all') };
+  const split = p.ext && p.ext.F59 && p.ext.F59.spiderSplit ? { mode: matSplitMode(), onToggle: () => { setMatSplitMode(matSplitMode() === 'spider' ? 'date' : 'spider'); app.setState(s => ({ matSplitRev: (s.matSplitRev | 0) + 1 })); } } : null;
   const rootKey = 'm:*';
   rows.push({ key: 'mat_root', kind: 'root', level: 1, lvl: '1', name: root.name, code: root.code, cells: { costR: fmt(root.cost.r) },
-    raw: { costR: root.cost.r }, segs: barSegments(root.S, root.F, ddate, ppd, 'root'), h: 24, expandable: g.mats.length > 0, open: !fold[rootKey], foldKey: rootKey, onToggle: () => app.gtSet('resFold', toggled(rootKey)) });
+    raw: { costR: root.cost.r }, segs: barSegments(root.S, root.F, ddate, ppd, 'root'), h: 24, split, expandable: g.mats.length > 0, open: !fold[rootKey], foldKey: rootKey, onToggle: () => app.gtSet('resFold', toggled(rootKey)) });
   if (fold[rootKey]) return { rows, nActs: g.nActs, nAll: p.activities.length, data: g };
   for (const m of g.mats) {
     const fk = 'm:' + m.row.matId, open = !fold[fk];
