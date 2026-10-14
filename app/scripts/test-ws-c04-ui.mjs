@@ -78,7 +78,8 @@ console.log('F10 calculation report');
   ok(/Negative duration/.test(ab) && /B Beta: negative duration -8 h/.test(ab), 'abort: B Beta negative duration -8 h');
   ok(await pg.isVisible('[data-testid="f10-loop"]') && /C -> D -> C/.test(await text(pg, '[data-testid="f10-loop"]')), 'loop block names C -> D -> C');
   await pg.click('[data-testid="f10-cpm"]'); await pg.waitForTimeout(500);
-  ok(/No schedule was produced/.test(await text(pg, '[data-testid="f10-noschedule"]')), 'Calculate CPM: no schedule, the run is aborted');
+  // the banner on the Spider / P6 profiles, the Calculation result section (L-05) on the day grid
+  ok(/No schedule (was )?produced/.test(await text(pg, '[data-testid="f10-noschedule"], [data-testid="f10-dg-aborted"]')), 'Calculate CPM: no schedule, the run is aborted');
   await shot(pg, 'F10-abort');
   await pg.click('[data-testid="f10-loop-C"]'); await pg.waitForTimeout(300);
   const sel = await app(pg, () => ({ tab: window.__wsApp.state.tab, sel: window.__wsApp.state.selection }));

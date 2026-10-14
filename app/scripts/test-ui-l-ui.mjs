@@ -127,6 +127,8 @@ console.log('L-05 day-grid calculation result section (F10)');
   ok(await f10.locator('[data-testid^="f10-dg-row-"]').count() === n, 'one row per activity: ' + n);
   ok(/\d+ of \d+/.test(await txt(pg, '[data-testid="f10-dg-critical"]')), 'critical KPI: ' + await txt(pg, '[data-testid="f10-dg-critical"]'));
   ok(/Forward · ASAP/.test(await txt(pg, '[data-testid="f10-dg-mode"]')), 'mode KPI on a plain run: ' + await txt(pg, '[data-testid="f10-dg-mode"]'));
+  ok(/Calculated OK/.test(await txt(pg, '[data-testid="f10-dg-ok"]')) && /Solvarium day grid/.test(await txt(pg, '[data-testid="f10-dg-engine"]')), 'header chips: Calculated OK, Solvarium day grid');
+  ok(/^Run \d+ · \d\d:\d\d:\d\d · /.test(await txt(pg, '[data-testid="f10-dg-run"]')), 'header readout with the clock time: ' + await txt(pg, '[data-testid="f10-dg-run"]'));
   await pg.click('[data-testid="f10-dg-show"]'); await pg.waitForTimeout(400);
   ok(await ev(pg, () => { const w = window.__wsApp; return (w.wsApi().selection() || []).length; }) === n, 'Show in Gantt selects every activity (' + n + ')');
   await pg.context().close();
@@ -143,9 +145,27 @@ console.log('L-05 day-grid calculation result section (F10)');
   await p3.waitForTimeout(500);
   ok(/Backward · ALAP/.test(await txt(p3, '[data-testid="f10-dg-mode"]')), 'backward target: mode KPI ' + await txt(p3, '[data-testid="f10-dg-mode"]') + ' (forward finish ' + ms + ')');
   ok(await vis(p3, '[data-testid="f10-dg-margin"]') && await vis(p3, '[data-testid="f10-dg-target"]'), 'target and margin KPIs appear with a target');
+  ok(/^Margin [+−]\d+ wd$/.test(await txt(p3, '[data-testid="f10-dg-margin"]')), 'margin in working days: ' + await txt(p3, '[data-testid="f10-dg-margin"]'));
   await p3.click('[data-testid="tab-dg-warn"]');
   ok(await vis(p3, '[data-testid="f10-dg-neg"]') || await vis(p3, '[data-testid="f10-dg-neg-none"]'), 'Warnings tab: negative float rows or the none line');
   await p3.context().close();
+  // states: calculation aborted (cycle, Show links), viewer role (the empty state is server-rendered in test-ui-l.mjs: a run is recorded the moment F10 opens)
+  const p5 = await page();
+  await open(p5, 'F10', '.c4');
+  await ev(p5, () => { const a = window.__wsApp, acts = a.project.activities, x = acts[0], y = acts[1]; y.preds = [{ id: x.id, type: 'FS', lag: 0 }]; x.preds = [{ id: y.id, type: 'FS', lag: 0 }]; a.setState(s => ({ editRev: (s.editRev || 0) + 1 })); });
+  await p5.waitForTimeout(500);
+  await p5.click('[data-testid="f10-cpm"]'); await p5.waitForTimeout(800);
+  ok(/No schedule produced\./.test(await txt(p5, '[data-testid="f10-dg-aborted"]')) && /table stays empty/.test(await txt(p5, '[data-testid="f10-dg-aborted"]')), 'aborted state inside the section: ' + (await txt(p5, '[data-testid="f10-dg-aborted"]')).slice(0, 160));
+  ok(await p5.locator('[data-testid^="f10-dg-row-"]').count() === 0 && await vis(p5, '[data-testid="f10-dg-table"]'), 'the table is shown and stays empty');
+  ok(await p5.locator('[data-testid^="f10-dg-aborted-show-"]').count() >= 2, 'a Show link per activity of the loop');
+  await p5.context().close();
+  const p6 = await page();
+  await open(p6, 'F10', '.c4');
+  await ev(p6, () => { const a = window.__wsApp; a.setState({ role: 'viewer' }); });
+  await p6.waitForTimeout(400);
+  ok(await p6.isDisabled('[data-testid="f10-cpm"]') && /Viewer cannot run calculations/.test(await p6.getAttribute('[data-testid="f10-cpm"]', 'title') || ''), 'viewer: Calculate CPM greyed with the reason');
+  ok(await vis(p6, '[data-testid="f10-dg-table"]'), 'viewer: the result stays readable');
+  await p6.context().close();
 }
 
 console.log('L-10 warning click-through (F10)');

@@ -94,7 +94,9 @@ export default function F10Window({ api }) {
   const good = log.lastGood();
   const delta = runDelta(prev, last), resolved = resolvedItems(prev, last);
   const cur = api.app.project ? api.app.project.currency || '£' : '£';
-  const cmd = (c) => shellCalc(api, c, setBusy, () => bump());
+  const viewer = api.role() === 'viewer', noCalc = viewer ? t('ws.calc.dg_viewer') : undefined; // board L-05: a viewer reads the panel, Calculate is greyed with the reason
+  const cmd = (c) => { if (!viewer) shellCalc(api, c, setBusy, () => bump()); };
+  const dayGrid = (api.app.calcProfile ? api.app.calcProfile() : 'day') === 'day'; // on the day grid the section below carries the aborted state
   const itemText = (r, it) => t('ws.calc.item_' + lc(r), it.vals || {});
   const aborted = last && last.status === 'aborted';
   const abortRows = ev.aborts, warnRows = ev.warnings;
@@ -114,16 +116,16 @@ export default function F10Window({ api }) {
           : <Chip kind={warnRows.length ? 'warn' : 'good'} testid="f10-status">{t('ws.calc.st_ok')} · {t('ws.calc.n_warn', { n: warnRows.length })}</Chip>}
         {last ? <span className="c4-sub" data-testid="f10-run">{t('ws.calc.run_n', { n: last.n })} · {kindLabel(last)}{last.ms != null ? ' · ' + last.ms + ' ms' : ''}</span> : null}
         <span className="c4-grow" />
-        <Btn kind="primary" onClick={() => cmd('cpm')} data-testid="f10-cpm">{t('ws.calc.cpm')} <span className="c4-key">F9</span></Btn>
-        <Btn onClick={() => cmd('level')} data-testid="f10-level">{t('ws.calc.level')} <span className="c4-key">Ctrl+F9</span></Btn>
-        <Btn onClick={() => cmd('peaks')} data-testid="f10-peaks">{t('ws.calc.peaks')} <span className="c4-key">Ctrl+F8</span></Btn>
-        <Btn onClick={() => cmd('costs')} data-testid="f10-costs">{t('ws.calc.costs')} <span className="c4-key">F8</span></Btn>
+        <Btn kind="primary" onClick={() => cmd('cpm')} disabled={viewer} title={noCalc} data-testid="f10-cpm">{t('ws.calc.cpm')} <span className="c4-key">F9</span></Btn>
+        <Btn onClick={() => cmd('level')} disabled={viewer} title={noCalc} data-testid="f10-level">{t('ws.calc.level')} <span className="c4-key">Ctrl+F9</span></Btn>
+        <Btn onClick={() => cmd('peaks')} disabled={viewer} title={noCalc} data-testid="f10-peaks">{t('ws.calc.peaks')} <span className="c4-key">Ctrl+F8</span></Btn>
+        <Btn onClick={() => cmd('costs')} disabled={viewer} title={noCalc} data-testid="f10-costs">{t('ws.calc.costs')} <span className="c4-key">F8</span></Btn>
         <Btn kind="link" onClick={() => api.open('F19')} data-testid="f10-options">{t('ws.calc.options')}</Btn>
       </div>
       <div className="c4-body">
-        {aborted ? <Sec kind="bad" testid="f10-noschedule"><b>{good ? t('ws.calc.no_schedule', { n: good.n }) : t('ws.calc.no_schedule_first')}</b></Sec>
+        {aborted && dayGrid ? null : aborted ? <Sec kind="bad" testid="f10-noschedule"><b>{good ? t('ws.calc.no_schedule', { n: good.n }) : t('ws.calc.no_schedule_first')}</b></Sec>
           : abortRows.length ? <Sec kind="bad" testid="f10-noschedule"><b>{t('ws.calc.blocked')}</b></Sec> : null}
-        <F10DgResult api={api} last={last} aborted={aborted || abortRows.length > 0} />
+        <F10DgResult api={api} last={last} aborted={!!aborted} abortRows={abortRows} good={good} itemText={itemText} onCalc={() => cmd('cpm')} viewer={viewer} />
         <Sec title={<>{t('ws.calc.aborts')} <Chip kind={(abortRows.length ? 'bad' : 'good') + ' sym'}>{abortRows.length}</Chip></>} kind={abortRows.length ? 'bad' : null} testid="f10-aborts">
           {abortRows.length ? abortRows.filter(a => a.rule !== 'linkCycle').map(a => (
             <div className="c4-row" key={a.key} data-testid={'f10-abort-' + a.rule}>
@@ -213,7 +215,7 @@ export default function F10Window({ api }) {
           <Check checked={normalizeCalcOptions(api.ext('F19')).showBefore} onChange={(v) => api.setExt('F19', { ...normalizeCalcOptions(api.ext('F19')), showBefore: v })} label={t('ws.calc.opts_first')} sub={t('ws.calc.opts_first_sub')} testid="f10-pref-first" />
         </div>
         {stamp ? <div className="c4-stamp" data-testid="f10-stamp">{stamp}</div> : null}
-        {busy ? <div className="c4-toast" data-testid="f10-toast"><span>{t('ws.c4.calculating', { what: t('ws.c4.what_' + (busy.cmd || 'level')) })} {busy.done != null ? busy.done + ' / ' + busy.total : busy.since ? ((Date.now() - busy.since) / 1000).toFixed(2) + ' s' : ''}</span><div style={{ width: 120 }}><Bar pct={busy.pct} /></div><Btn onClick={() => busy.cancel()} data-testid="f10-toast-cancel">{t('ws.c4.cancel')}</Btn></div> : null}
+        {busy ? <div className="c4-toast" data-testid="f10-toast"><span>{busy.pct != null ? t('ws.c4.calculating_pct', { what: t('ws.c4.what_' + (busy.cmd || 'level')), pct: Math.round(busy.pct) }) : t('ws.c4.calculating', { what: t('ws.c4.what_' + (busy.cmd || 'level')) })} {busy.done != null ? busy.done + ' / ' + busy.total : busy.since ? ((Date.now() - busy.since) / 1000).toFixed(2) + ' s' : ''}</span><div style={{ width: 120 }}><Bar pct={busy.pct} /></div><Btn onClick={() => busy.cancel()} data-testid="f10-toast-cancel">{t('ws.c4.cancel')}</Btn></div> : null}
       </div>
     </div>
   );

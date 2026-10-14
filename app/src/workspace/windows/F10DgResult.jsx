@@ -1,5 +1,5 @@
 // F10 section "Calculation result · day grid" (L-05): the outcome of the last day-grid calculation, from the plan on screen. Model: logic/dgResult.js.
-// The Spider and P6 profiles show their own results elsewhere, so this section is the day grid's only; an aborted run shows the abort block above instead.
+// The Spider and P6 profiles show their own results elsewhere, so this section is the day grid's only. An aborted run shows its reason here (empty table).
 import React from 'react';
 import { dayGridPlan } from '../logic/dayGridCalc.js';
 import { dgResultModel } from '../logic/dgResult.js';
@@ -8,12 +8,28 @@ import { showInGantt, Chip, Btn, Sec, Tabs, signed } from './c04kit.jsx';
 
 const CAP = 200; // rows drawn; Show in Gantt still selects every activity
 
-export default function F10DgResult({ api, last, aborted }) {
+const COLS = ['id', 'act', 'dur', 'es', 'ef', 'ls', 'lf', 'tf', 'drag', 'crit'];
+const numCol = (c) => (c === 'dur' || c === 'tf' || c === 'drag' ? 'n' : '');
+
+export default function F10DgResult({ api, last, aborted, abortRows = [], good, itemText, onCalc, viewer }) {
   const t = api.t, app = api.app, p = app.project;
   const [tab, setTab] = React.useState('dg-act');
-  if (!p || aborted || (app.calcProfile ? app.calcProfile() : 'day') !== 'day') return null;
+  if (!p || (app.calcProfile ? app.calcProfile() : 'day') !== 'day') return null;
   const title = t('ws.calc.dg_title');
-  if (!last || !app.baseline) return <Sec title={title} testid="f10-dg"><div className="c4-note" data-testid="f10-dg-empty">{t('ws.calc.dg_empty')}</div></Sec>;
+  if (aborted) { // the run produced no schedule: the reason and the loop here, the table empty, the last good run not shown as current (board L-05 "Calculation aborted")
+    const ids = [...new Set(abortRows.flatMap(a => a.ids))].slice(0, 8);
+    return (
+      <Sec title={<>{title} <Chip kind="bad" testid="f10-dg-ok">{t('ws.calc.st_aborted')}</Chip></>} testid="f10-dg">
+        <Sec kind="bad" testid="f10-dg-aborted">
+          <b>{t('ws.calc.dg_aborted')}</b> {abortRows.map(a => itemText(a.rule, a)).join(' · ')} {ids.map(id => <Btn key={id} kind="link" onClick={() => showInGantt(api, [id])} data-testid={'f10-dg-aborted-show-' + id}>{t('ws.calc.dg_show', { id })}</Btn>)}
+          <div className="c4-note">{good ? t('ws.calc.dg_aborted_note', { n: good.n }) : t('ws.calc.dg_aborted_first')}</div>
+        </Sec>
+        <table className="c4-tbl" data-testid="f10-dg-table"><thead><tr>{COLS.map(c => <th key={c} className={numCol(c)}>{t('ws.calc.dg_c_' + c)}</th>)}</tr></thead><tbody /></table>
+      </Sec>
+    );
+  }
+  if (abortRows.length) return null; // a calculation would abort: the F10 banner above says so
+  if (!last || !app.baseline) return <Sec title={title} testid="f10-dg"><div className="c4-note" data-testid="f10-dg-empty">{t('ws.calc.dg_empty')}<div style={{ marginTop: 8 }}><Btn kind="primary" disabled={viewer} title={viewer ? t('ws.calc.dg_viewer') : undefined} onClick={onCalc} data-testid="f10-dg-empty-cpm">{t('ws.calc.cpm')} <span className="c4-key">F9</span></Btn></div></div></Sec>;
   const floats = effectiveReview(p).floats !== false, dg = dayGridPlan(p, app.state.startDate), fmt = (d) => app.fmtDate(d);
   const m = dgResultModel({ project: p, cpm: app.baseline, dg, drag: floats ? app.dragTable('cpm') : null, floats });
   if (!m) return null;
@@ -22,12 +38,12 @@ export default function F10DgResult({ api, last, aborted }) {
   const shown = m.rows.slice(0, CAP), late = m.bold === 'late', B = (on, v) => (on ? <b>{v}</b> : v);
   const kpi = (k, v, id) => <div className="c4-kpi" data-testid={'f10-dg-' + id}><span>{t('ws.calc.dg_' + k)}</span><b>{v}</b></div>;
   return (
-    <Sec title={<>{title} {m.floatsOff ? <Chip kind="na" testid="f10-dg-floatsoff">{t('ws.calc.dg_floats_off')}</Chip> : null}</>} testid="f10-dg" right={<Btn onClick={() => showInGantt(api, m.rows.map(r => r.id))} data-testid="f10-dg-show">{t('ws.calc.show')}</Btn>}>
+    <Sec title={<>{title} <Chip kind="good" testid="f10-dg-ok">✓ {t('ws.calc.dg_ok')}</Chip> <Chip kind="na" testid="f10-dg-engine">{t('ws.opts.prof_day')}</Chip> {m.floatsOff ? <Chip kind="na" testid="f10-dg-floatsoff">{t('ws.calc.dg_floats_off')}</Chip> : null} <span className="c4-sub" data-testid="f10-dg-run">{t('ws.calc.dg_run', { n: last.n, time: last.at ? new Date(last.at).toLocaleTimeString('en-GB') : '—', ms: last.ms == null ? '—' : last.ms + ' ms' })}</span></>} testid="f10-dg" right={<Btn onClick={() => showInGantt(api, m.rows.map(r => r.id))} data-testid="f10-dg-show">{t('ws.calc.show')}</Btn>}>
       <div className="c4-kpis" data-testid="f10-dg-kpis">
         {kpi('mode', t('ws.calc.dg_mode_text', { dir, type }), 'mode')}
         {m.target != null ? kpi('target', fmt(Math.max(0, m.target - 1)), 'target') : null}
         {kpi('finish', fmt(m.finish), 'finish')}
-        {m.margin != null ? <div className="c4-kpi" data-testid="f10-dg-margin"><span>{t('ws.calc.dg_margin')}</span><b className={m.margin < 0 ? 'c4-bad' : ''}>{m.margin < 0 ? '−' : '+'}{Math.abs(m.margin)} d</b></div> : null}
+        {m.margin != null ? <div className="c4-kpi" data-testid="f10-dg-margin"><span>{t('ws.calc.dg_margin')}</span><b className={m.margin < 0 ? 'c4-bad' : ''}>{t('ws.calc.dg_wd', { n: signed(m.margin) })}</b></div> : null}
         {kpi('critical', t('ws.calc.dg_critical_n', { k: m.critical, n: m.total }), 'critical')}
       </div>
       <Tabs tabs={[{ v: 'dg-act', label: t('ws.calc.dg_tab_act') }, { v: 'dg-sum', label: t('ws.calc.dg_tab_sum') }, { v: 'dg-warn', label: t('ws.calc.dg_tab_warn') + (m.negative.length ? ' ' + m.negative.length : '') }]} value={tab} onChange={setTab} />
@@ -35,7 +51,7 @@ export default function F10DgResult({ api, last, aborted }) {
         <div className="c4-dg-h">{t(late ? 'ws.calc.dg_act_hd_late' : 'ws.calc.dg_act_hd_early')}</div>
         <div style={{ maxHeight: 260, overflow: 'auto' }}>
           <table className="c4-tbl" data-testid="f10-dg-table">
-            <thead><tr>{['id', 'act', 'dur', 'es', 'ef', 'ls', 'lf', 'tf', 'drag', 'crit'].map(c => <th key={c} className={c === 'dur' || c === 'tf' || c === 'drag' ? 'n' : ''}>{t('ws.calc.dg_c_' + c)}</th>)}</tr></thead>
+            <thead><tr>{COLS.map(c => <th key={c} className={numCol(c)}>{t('ws.calc.dg_c_' + c)}</th>)}</tr></thead>
             <tbody>{shown.map(r => (
               <tr key={r.id} data-testid={'f10-dg-row-' + r.id} style={r.critical ? { boxShadow: 'inset 3px 0 0 #A83F1C' } : undefined}>
                 <td><b>{r.id}</b></td><td>{r.name}</td><td className="n">{r.dur}</td>
