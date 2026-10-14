@@ -303,6 +303,11 @@ export function setUserPass(org, userId, rec, by, now = Date.now()) {
   const users = org.users.map(x => { if (x.id !== u.id) return x; const { pass, ...rest } = x; return rec ? { ...rest, pass: rec } : rest; }); // eslint-disable-line no-unused-vars
   return { ok: true, org: withAudit(org, { users }, rowOf(org, by, rec ? 'passphrase-set' : 'passphrase-clear', u.id, '', now)) };
 }
+/** W8: ask who is opening the project (security.loginRequired, set by an admin); a passphrase or a per-node grant asks regardless (see loginGate.js loginRequired) */
+export function setLoginRequired(org, on, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin changes the sign-in prompt');
+  return { ok: true, org: withAudit(org, { security: { ...org.security, loginRequired: !!on } }, rowOf(org, by, 'login-required-' + (on ? 'on' : 'off'), '', '', now)) };
+}
 // ---------------------------------------------------------------- areas, distribution and consolidation (GRP-002), stored data and previews only
 // The app has no mail transport: nothing here sends or merges. distributionPreview / consolidationPreview say what WOULD go to or come back from each user, recordDistribution stores
 // the stamps once you did it yourself. Rules are stated in test-ws-c11.mjs. Addresses appear only in the preview rows (the window shows them to the admin), never in the log or audit.
