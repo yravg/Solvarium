@@ -67,4 +67,12 @@ const rr = AI.applyGrants(o2, ra, 'u1');
 eq(rr.org.audit.length - o2.audit.length, ra.removed.length + ra.grants.length, 'drops are audited too');
 eq(AI.applyGrants(org, pv, 'u3').status, 403, 'a viewer cannot apply');
 eq(AI.applyGrants(org, pv, 'u1').org.grants.length, org.grants.length + 3, 'three new grants, one changed');
+// ---- E-08 loading state: previewSteps yields { n, total } every STEP rows and returns exactly what previewGrants returns
+const bigRows = Array.from({ length: 250 }, (_, i) => `Ben Okoro,${nodes[i % 3]},${['schedule', 'cost', 'progress', 'notes'][i % 4]},${['read', 'write', 'none'][i % 3]}`);
+const big = AI.parseGrants(['user,node,group,level', ...bigRows].join('\n')).rows;
+const g = AI.previewSteps(org, nodes, big, 'merge'), seen = []; let st = g.next();
+while (!st.done) { seen.push(st.value); st = g.next(); }
+eq(seen, [{ n: 100, total: 250 }, { n: 200, total: 250 }], 'progress every 100 rows, total = all rows');
+eq(st.value, AI.previewGrants(org, nodes, big, 'merge'), 'the stepped run equals the one-go preview');
+
 console.log(`test-access-import: ${n} checks passed`);

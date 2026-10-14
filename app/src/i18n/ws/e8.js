@@ -226,6 +226,12 @@ const S = {
   'ws.grant.nothing': ['Nothing to apply.', 'Tidak ada yang diterapkan.'], 'ws.grant.fix_first': ['Fix the errors or tick Skip rows with errors.', 'Perbaiki kesalahan atau centang Lewati baris yang salah.'], 'ws.grant.confirm_first': ['Type the confirmation word first.', 'Ketik kata konfirmasi dulu.'],
   'ws.grant.skipped': ['Download skipped rows', 'Unduh baris yang dilewati'], 'ws.grant.skipped_tip': ['The rows with errors as a CSV, to fix and load again.', 'Baris yang salah sebagai CSV, untuk diperbaiki dan dimuat lagi.'],
   'ws.grant.done': ['{applied} grants applied, {removed} dropped, {unchanged} unchanged, {skipped} skipped.', '{applied} hak diterapkan, {removed} dihapus, {unchanged} tetap, {skipped} dilewati.'], 'ws.grant.undo': ['Undo', 'Urungkan'], 'ws.grant.undo_tip': ['Undo the whole file in one step.', 'Urungkan seluruh berkas dalam satu langkah.'],
+  'ws.grant.apply_none': ['Choose a file first', 'Pilih berkas dulu'],
+  'ws.grant.checking': ['Checking row {n} of {total}', 'Memeriksa baris {n} dari {total}'], 'ws.grant.checking_note': ['Preview shows the first {shown} rows and the counts for all.', 'Pratinjau menampilkan {shown} baris pertama dan hitungan untuk semua.'],
+  'ws.grant.admin_box': ['If row {n} said level {level}, {user}, the last Admin, would lose access. The project needs at least {min} Admins.', 'Jika baris {n} berisi level {level}, {user}, Admin terakhir, kehilangan akses. Proyek membutuhkan setidaknya {min} Admin.'],
+  'ws.grant.admin_box2': ['If row {n} said level {level}, {user}, an Admin, would lose access. The project needs at least {min} Admins.', 'Jika baris {n} berisi level {level}, {user}, seorang Admin, kehilangan akses. Proyek membutuhkan setidaknya {min} Admin.'],
+  'ws.grant.done_note': ['Skipped rows can be downloaded as a file to fix and load again.', 'Baris yang dilewati dapat diunduh sebagai berkas untuk diperbaiki dan dimuat lagi.'],
+  'ws.grant.foot': ['{users} users · {nodes} nodes', '{users} pengguna · {nodes} simpul'],
   'ws.grant.l_apply': ['Access rights loaded from file', 'Hak akses dimuat dari berkas'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
