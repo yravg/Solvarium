@@ -24,11 +24,13 @@ export const emptyWs = () => ({ v: 1, wins: {}, groups: [], focus: null, z: 0, s
 const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const num = (v, d) => (Number.isFinite(v) ? v : d);
 
-// Keep a rect inside the workspace, at least the minimum size and at most the workspace.
+// Keep a rect inside the float area, at least the minimum size and at most that area. The area is the workspace, or host.bounds
+// ({ x0, y0, x1, y1 } in workspace pixels) when the host lets floats go further: the browser viewport, over the header rows (Spider style).
 export function clampRect(r, host) {
-  const w = Math.round(clampN(num(r.w, MIN_W), Math.min(MIN_W, host.w), host.w));
-  const h = Math.round(clampN(num(r.h, MIN_H), Math.min(MIN_H, host.h), host.h));
-  return { x: Math.round(clampN(num(r.x, 0), 0, host.w - w)), y: Math.round(clampN(num(r.y, 0), 0, host.h - h)), w, h };
+  const b = host.bounds || { x0: 0, y0: 0, x1: host.w, y1: host.h }, bw = b.x1 - b.x0, bh = b.y1 - b.y0;
+  const w = Math.round(clampN(num(r.w, MIN_W), Math.min(MIN_W, bw), bw));
+  const h = Math.round(clampN(num(r.h, MIN_H), Math.min(MIN_H, bh), bh));
+  return { x: Math.round(clampN(num(r.x, 0), b.x0, b.x1 - w)), y: Math.round(clampN(num(r.y, 0), b.y0, b.y1 - h)), w, h };
 }
 
 // Magnetism: an edge within px of a workspace edge or of another window's edge jumps onto it; guides say where (axis + position).
@@ -80,12 +82,14 @@ const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= 
 
 // What a drop at pointer p would do: { kind: 'dock', zone } | { kind: 'tab', gid } | { kind: 'max' } | { kind: 'half', side }
 // | { kind: 'quarter', corner } | { kind: 'float' }, with the preview rect drawn while dragging.
-// opts: { host, titles: [{ gid, rect }] (title bars / tab strips of other groups), self: gid being dragged, dock: sizes }
-export function dropTarget(p, { host, titles = [], self = null, dock = DOCK_DEFAULT }) {
+// opts: { host, titles: [{ gid, rect }] (title bars / tab strips of other groups), self: gid being dragged, dock: sizes,
+// edges: false = no edge-band snaps (halves, quarters, maximise, bottom dock): the mouse drag floats freely like Spider Project }
+export function dropTarget(p, { host, titles = [], self = null, dock = DOCK_DEFAULT, edges = true }) {
   for (const h of dockHints(host)) {
     if (Math.hypot(p.x - h.x, p.y - h.y) <= HINT_R) return { kind: 'dock', zone: h.zone, preview: zonePreview(h.zone, host, dock) };
   }
   for (const t of titles) if (t.gid !== self && inRect(p, t.rect)) return { kind: 'tab', gid: t.gid, preview: t.rect };
+  if (!edges) return { kind: 'float', preview: null };
   const W = host.w, H = host.h, hw = Math.round(W / 2), hh = Math.round(H / 2);
   const L = p.x <= EDGE_PX, R = p.x >= W - EDGE_PX, T = p.y <= EDGE_PX, B = p.y >= H - EDGE_PX;
   if ((L || R) && (T || B)) {
