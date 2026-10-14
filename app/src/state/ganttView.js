@@ -22,7 +22,7 @@ import { filterActivities, groupKeyOf, levelOf, groupVisibility, pathChain, open
 import { resourceGanttRows } from '../analysis/gantt/resourceRows.js';
 import { materialGanttRows, matCols, MAT_COL_W } from '../analysis/gantt/materialRows.js';
 import { MG } from '../analysis/gantt/expandRows.js';
-import { materialActRows, legacyAsgRows } from '../analysis/gantt/actSubRows.js';
+import { materialActRows, legacyAsgRows, MAT_GREEN } from '../analysis/gantt/actSubRows.js';
 import { revealActivity } from '../workspace/logic/appOps.js';
 import { costPanel, evaPanel, workloadPanel, trendPanel, seriesPath } from '../analysis/gantt/resource.js';
 import { ganttSvgPages, toCsv, ganttXlsxSheets, placeAnnotations } from '../analysis/gantt/svgExport.js';
@@ -31,7 +31,8 @@ import { priceProject } from '../analysis/timecost/costs.js';
 import { inputsFor } from '../analysis/timecost/model.js';
 import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.js';
 import { daygridAnalysis, daygridDrag } from '../workspace/logic/reserveView.js';
-import { ganttMaterials } from '../workspace/logic/materials.js';
+import { ganttMaterials, materialsReadable } from '../workspace/logic/materials.js';
+import { lockOf } from '../workspace/logic/editions.js';
 import { makeCtx as matCtx } from '../workspace/logic/ctx.js';
 import { reasonText } from '../workspace/logic/whyReason.js';
 import { signalsOf, markerOf, typeColor, ganttLine, lineCss, typeOf } from '../workspace/logic/signals.js';
@@ -134,9 +135,11 @@ export const ganttViewActions = {
       // AIRL leveled dates stay on the engine's day grid). Bars keep the day grid geometry; the date columns widen.
       const mv = dd.kind === 'cpm' && !dd.crashed && !sdv ? this.minuteView() : null, md = mv && mv.passed ? mv : null;
       // Spider profile: the table shows the Spider minute dates (state/spider.js), formatted in the header's display unit like the P6 minute view
-      const matx = gt.view === 'mat' && gs.resActs !== false; // Spider Material Gantt: material > the activities that use it (gantt.resActs; off = the activity table below)
+      const matBad = (gt.view === 'mat' || gs.showMaterials) && !materialsReadable(p.ext && p.ext.F59); // G-01 Error state: invalid material rows keep the Gantt on Activities (no material rows, no mode) and say so
+      const matCount = (m => (Array.isArray(m) ? m.length : 0))(p.ext && p.ext.F59 && p.ext.F59.materials), matLock = lockOf('F68', tr('ws.gt.mode_mat')); // G-01: the chip's two reasons to be off
+      const matx = gt.view === 'mat' && !matBad && gs.resActs !== false; // Spider Material Gantt: material > the activities that use it (gantt.resActs; off = the activity table below)
       const view0 = gt.view === 'res' || matx ? 'res' : gt.view === 'tl' ? 'tl' : 'act';
-      const matMode = gt.view === 'mat' && !matx; // F68 Material Gantt: the activity table limited to the work that uses material, with its material rows and the balance of each material
+      const matMode = gt.view === 'mat' && !matBad && !matx; // F68 Material Gantt: the activity table limited to the work that uses material, with its material rows and the balance of each material
       const spFmt = sdv ? this.spiderFmt() : null, spU = gs.floatUnit, spDrag = sdv && gs.spiderCols.includes('drag') && !sdv.run ? this.spiderDragState() : null;
       // F06: a project without a Spider source can still show the Spider reserve columns the user chose (gantt.reserveCols), computed on the day grid schedule
       // GNT-017: a large schedule keeps one stub per activity and builds the full row when it is drawn (gtRowOf); the minute CPM of the reserve columns runs once a column is chosen
@@ -475,7 +478,7 @@ export const ganttViewActions = {
       // F59 / F68 material rows: one row per material under the activity bar (Ctrl+M, gantt.showMaterials) and the Material Gantt mode (gt.view 'mat').
       // Numbers are logic/materials.js on the schedule drawn here; the balance summary rows flag a material that goes negative. Display only.
       let matStatus = '', matNote = null; // G-01: matNote = the Materials-mode pill + helper line (activities that use material of all activities)
-      if (view === 'act' && gtRows.length && (gs.showMaterials || matMode)) {
+      if (view === 'act' && gtRows.length && ((gs.showMaterials && !matBad) || matMode)) {
         const mm = ganttMaterials(p.ext && p.ext.F59, matCtx(p, dd, new Date(day0).toISOString().slice(0, 10)));
         const mr = materialActRows({ rows: gtRows, mm, matMode, dd, ppd, asgH, fmtDate: (d) => this.fmtDate(d) });
         matNote = mr.matNote; matStatus = mr.status;
@@ -563,7 +566,8 @@ export const ganttViewActions = {
           budgetLine: res.budget != null ? { y: yOf(res.budget), text: tr('ws.gt.acwp_budget', { n: fk(res.budget) }) } : null };
       };
       const acwpReadout = (r) => ({ nums: ['ACWP ' + fqn(r.ac), 'BCWP ' + fqn(r.ev), 'BCWS ' + fqn(r.pv)].join(' · '), cv: r.cv == null ? '' : tr('ws.gt.acwp_cv', { cv: (r.cv > 0 ? '+' : '') + fqn(r.cv), cpi: r.cpi == null ? '—' : r.cpi.toFixed(2) }), over: r.over ? tr('ws.gt.acwp_over', { date: this.fmtDate(r.dd) }) : '' }); // G-04: the readout at the data date; over budget is text, not only colour
-      if (view === 'act' && gs.panels.length) {
+      const paneKeys = matMode && gs.diagrams !== false && matCount ? ['material'] : gs.panels; // G-01: Materials mode shows its own lower pane, the material balance (the layout's panes come back on leaving the mode)
+      if (view === 'act' && paneKeys.length) {
         const startIso = new Date(day0).toISOString().slice(0, 10);
         const dataP = this.gtCostPlan(p, bl);
         const evaBase = () => {
@@ -586,7 +590,7 @@ export const ganttViewActions = {
           material: () => materialPanel(p, matCtx(p, bl, startIso), gs.panelMat, Math.max(1, Math.ceil(bl.makespan))),
           userfield: () => userFieldPanel(p, bl, computeTable(p, { cpm: bl, day0 }).values, gs.panelField),
           cashflow: () => cashFlowPanel(p, bl, dataP, startIso) };
-        for (const key of gs.panels) {
+        for (const key of paneKeys) {
           const h = (gs.panelHs || {})[key] || PANE_H[key] || gs.panelH, res = (panelDefs[key] || (() => ({ note: '' })))();
           const col = (gs.panelColors || {})[key];
           const all = (res.series || []).flatMap(s => s.pts.map(q => q.v));
@@ -628,7 +632,7 @@ export const ganttViewActions = {
         ...(rule ? ruleLegend : [
           { key: 'a', label: tr('ws.gt.lg_activity'), swatch: 'width:10px; height:10px; border-radius:2px; background:#2F5347; display:inline-block;' },
           { key: 'c', label: tr('ws.gt.lg_critical'), swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' }]),
-        ...(matMode ? [{ key: 'mu', label: tr('ws.gt.lg_material'), swatch: 'width:10px; height:10px; border-radius:2px; background:#B4793A; display:inline-block;' }] : []),
+        ...(matMode ? [{ key: 'mu', label: tr('ws.gt.lg_material'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + MAT_GREEN + '; display:inline-block;' }] : []),
         ...(gs.showGroupBars && gtRows.some(r => r.isGroup) ? [{ key: 'ph', label: tr('ws.f07.lg_phase'), swatch: 'width:12px; height:6px; border-radius:1px; background:' + pal.group + '; display:inline-block;' }] : []),
         { key: 'rt', label: tr('ws.f07.lg_root'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.root + '; display:inline-block;' },
         ...(has.hammock ? [{ key: 'hm', label: tr('ws.f07.lg_hammock'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.hammock + '; display:inline-block;' }] : []),
@@ -654,7 +658,7 @@ export const ganttViewActions = {
         ...(dlElapsed ? [{ key: 'd', label: tr('ws.gt.lg_deadline'), swatch: 'width:0; height:10px; border-left:2px dashed #B4451F; display:inline-block;' }] : []),
       ];
       // ---- data-date line (SPG-05) and notes (SPG-33) ----
-      const ddl = gs.dataDateLine ? { ...dataDateLine(p.dataDate | 0, ppd, (t) => this.fmtDate(t)), color: lc.dataDate, dash: lc.dash } : null; // SPG-05: drawn whenever the layer is on (day 0 when no status)
+      const ddl0 = gs.dataDateLine ? dataDateLine(p.dataDate | 0, ppd, (t) => this.fmtDate(t)) : null, ddl = gs.dataDateLine ? { ...ddl0, ...(ddl0 ? { label: tr('ws.gt.dd_label', { d: this.fmtDate(p.dataDate | 0) }) } : {}), color: lc.dataDate, dash: lc.dash } : null; // SPG-05: drawn whenever the layer is on (day 0 when no status)
       const notes = placeAnnotations(gs.annotations, { dayOf: (iso) => (Date.parse(iso + 'T00:00:00Z') - day0) / DAY, ppd, rowTop });
       // ---- export model (SPG-31/32): whole range, table columns, scale, legend, data date, links, notes, strip ----
       const buildModel = () => {
@@ -694,10 +698,11 @@ export const ganttViewActions = {
         })),
         gtTlExportPng: () => exportTimelinePng((p.name || 'timeline').replace(/[^\w.-]+/g, '_') + '-timeline.png'),
         gtModeChips: [['act', tr('ws.gt.mode_act')], ['res', tr('ws.gt.mode_res')], ['tl', tr('ws.gt.mode_tl')], ['mat', tr('ws.gt.mode_mat')]].map(([k, label]) => {
-          const on = k === 'mat' ? gt.view === 'mat' : k === 'act' ? view === 'act' && !matMode : k === 'res' ? view === 'res' && !matx : view === k;
-          const off = k === 'mat' && !on && !((p.ext && p.ext.F59 && p.ext.F59.materials) || []).length; // G-01: stays visible, says why it is off
-          return { key: k, label, on, off, reason: off ? tr('ws.gt.mat_none') : '', onClick: () => this.setState({ gantt: { ...gt, view: k } }), style: chipG(on) };
+          const on = k === 'mat' ? gt.view === 'mat' && !matBad : k === 'act' ? view === 'act' && !matMode : k === 'res' ? view === 'res' && !matx : view === k;
+          const off = k === 'mat' && !on && (!!matLock || !matCount); // G-01: stays visible, says why it is off (edition lock first, then no materials)
+          return { key: k, label, on, off, lock: k === 'mat' && !on && !!matLock, reason: off ? (matLock ? matLock.tip : tr('ws.gt.mat_none')) : '', onClick: () => this.setState({ gantt: { ...gt, view: k } }), style: chipG(on) };
         }),
+        gtMatInfo: matBad ? { kind: 'error' } : view === 'act' && !matMode && matLock ? { kind: 'locked' } : view === 'act' && !matMode && !matCount ? { kind: 'empty', open: typeof this.wsOpen === 'function' ? () => this.wsOpen('F59') : null } : null, // G-01 states under the toolbar: invalid rows, edition lock, no materials
         gtIdW: eW.id, gtNameW: eW.name, gtCodeW: eW.code, gtSdW: eW.sd, gtFdW: eW.fd, gtDurW: eW.dur, gtTfW: eW.tf, gtSumNameW: eW.id + eW.name, gtGrpNameW: eW.id + eW.name, gtResNameW: eW.rname, gtChgW: eW.chg,
         gtCapW: eW.cap, gtPeakW: eW.peak, gtOverW: eW.over, gtUtilW: eW.util, gtQtyW: eW.qty, gtRdurW: eW.rdur, gtCostW: eW.cost,
         gtHasWbs: hasWbs && view === 'act',
@@ -761,8 +766,8 @@ export const ganttViewActions = {
         gtEdit: view === 'act' ? this.gtEditApi({ p, cpm: this.cpmForView() || bl, dd, ppd, fvs, gs }) : null,
         gtDateAt: (t) => this.fmtDate(Math.max(0, Math.floor(t))), gtShowCursor: gs.showCursor && view === 'act',
         gtMatNote: matNote,
-        gtResX: gt.view === 'res' || gt.view === 'mat' ? this.gtResXModel({ matx, view, gs, rows: gtResRows, mats: mgr ? mgr.data.mats : null }) : null, // expandable resource / material rows: the switch, expand all, collapse all
-        gtStatus: statusLine({ n: nAct, dataDate: p.dataDate > 0 ? this.fmtDate(p.dataDate) : '', linkBeam: gs.linkBeam ? (st.selection || '—') : null, drivingOnly: gs.linkDrivingOnly, counts: layersOn ? this.memoCpm('gtDcma', [p, bl], () => dcmaCounts(p, bl)) : null, tableW, ppd, materials: gs.showMaterials ? (matStatus || tr('ws.f07.lg_nomaterials')) : (matMode ? matStatus : '') }),
+        gtResX: (gt.view === 'res' || gt.view === 'mat') && !matBad ? this.gtResXModel({ matx, view, gs, rows: gtResRows, mats: mgr ? mgr.data.mats : null }) : null, // expandable resource / material rows: the switch, expand all, collapse all
+        gtStatus: statusLine({ n: nAct, dataDate: p.dataDate > 0 ? this.fmtDate(p.dataDate) : '', linkBeam: gs.linkBeam ? (st.selection || '—') : null, drivingOnly: gs.linkDrivingOnly, counts: layersOn ? this.memoCpm('gtDcma', [p, bl], () => dcmaCounts(p, bl)) : null, tableW, ppd, materials: gs.showMaterials ? (matStatus || tr('ws.f07.lg_nomaterials')) : (matMode ? matStatus : view === 'act' && !matCount ? tr('ws.f07.lg_nomaterials') : '') }),
         gtSplit: view === 'act' ? {
           w: eW.name, onDown: (e) => this.gtColDown('name', eW.name, e),
           onFit: () => this.gtFitName(gtRows.filter(r => r.isAct && r.aid).map(r => r.name), Math.max(0, ...gtRows.filter(r => r.isAct && r.aid).map(r => r.lvl || 0))),

@@ -1,7 +1,14 @@
 // Gantt views (boards G-01, G-02, G-04): the strings the Gantt tab reads on the first paint, [en, id] pairs so the two tables cannot drift.
 // The F07 / F72 / F74 window strings of the same boards are in ./ugw.js (added when the window chunk loads).
 const S = {
-  'ws.gt.mat_none': ['Materials is off: this project has no materials yet. Add them in the Materials window.', 'Material nonaktif: proyek ini belum punya material. Tambahkan di jendela Material.'],
+  'ws.gt.mat_none': ['Materials is disabled: this project has no materials yet. Add them in the Materials window.', 'Material dinonaktifkan: proyek ini belum punya material. Tambahkan di jendela Material.'],
+  'ws.gt.mat_empty': ['Materials is disabled: this project has no materials yet. Add them in the Materials window. The status line already says "materials: none yet".', 'Material dinonaktifkan: proyek ini belum punya material. Tambahkan di jendela Material. Baris status sudah menulis "material: belum ada".'],
+  'ws.gt.mat_open': ['Open Materials', 'Buka Material'],
+  'ws.gt.mat_locked': ['Not in this edition. The Materials Gantt follows the same edition gate as the Materials window.', 'Tidak ada di edisi ini. Gantt Material mengikuti gerbang edisi yang sama dengan jendela Material.'],
+  'ws.gt.mat_err_t': ['Materials could not be read.', 'Material tidak dapat dibaca.'],
+  'ws.gt.mat_err_b': ['The material rows of this project are invalid, so the Gantt stays on Activities. Open the Materials window to fix them.', 'Baris material proyek ini tidak valid, jadi Gantt tetap di Aktivitas. Buka jendela Material untuk memperbaikinya.'],
+  'ws.gt.mat_total': ['total', 'total'],
+  'ws.gt.dd_label': ['Data date {d}', 'Tanggal data {d}'],
   // G-04 Actual cost pane (ACWP)
   'ws.f07.pane_acwp': ['Actual cost (ACWP)', 'Biaya aktual (ACWP)'],
   'ws.f07.pnote_acwp': ['No actual cost yet. ACWP comes from the actual cost of the P6 import and the performance archive.', 'Belum ada biaya aktual. ACWP berasal dari biaya aktual impor P6 dan arsip kinerja.'],
