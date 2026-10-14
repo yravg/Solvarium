@@ -5,6 +5,6 @@ export default defineFeature({
   id: 'F17', name: 'Resource master table', category: 'resources',
   keywords: ['resource', 'resources', 'master', 'properties', 'quantity', 'calendar', 'cost per hour', 'flags', 'peak', 'aggregate', 'use in scheduling', 'centre', 'centres', 'pool', 'notify', 'sumber daya'],
   stories: ['SP-07-01', 'SP-05-04', 'SP-AA-15', 'SP-07-04', 'SP-05-09', 'SP-18-13'],
-  size: { w: 1340, h: 740 }, minRole: 'planner',
+  size: { w: 1340, h: 740 }, minRole: 'viewer',
   load: () => import('../windows/F17Window.jsx'),
 });

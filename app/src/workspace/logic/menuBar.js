@@ -40,9 +40,16 @@ function optOf(m, t, family, id, page) {
 // L-09 report entries of the Calculation menu: an existing window opened on one view; greyed with its reason when that window is not registered.
 // ASSUMED targets (the mock leaves them open): phase -> F55 WBS view, department -> F55 OBS view, resource dates -> F17 (start / finish per resource), workloads -> F14 history tab (its default histogram type is resource).
 const REPORTS = [['phase', 'F55', { view: 'wbs' }], ['dept', 'F55', { view: 'obs' }], ['resdates', 'F17'], ['workloads', 'F14', { tab: 'hist' }]];
-const repOf = (m, t, [k, id, props]) => ({ ...m.feature(id), key: 'rep:' + k, label: t('ws.bar.rep_' + k), badge: t('ws.bar.new'), act: { do: 'open', id, ...(props ? { props } : {}) } });
-function cmdOf(t, c, hint) {
-  return { key: 'calc:' + c, label: t('ws.bar.m_' + c), hint, act: { do: 'calc', cmd: c } };
+// A report entry says why it is off under its label (`note`): no project open, or no window registered in this build.
+const repOf = (m, t, [k, id, props], ctx) => {
+  const it = { ...m.feature(id), key: 'rep:' + k, label: t('ws.bar.rep_' + k), badge: t('ws.bar.new'), act: { do: 'open', id, ...(props ? { props } : {}) } };
+  const why = ctx.noProject ? t('ws.bar.rep_no_project') : !ctx.features.get(id) ? t('ws.bar.rep_na') : null;
+  return why ? { ...it, disabled: true, reason: why, note: why } : it;
+};
+// The calculate commands change the plan: a viewer sees them greyed (reports stay open to every role).
+export const calcOff = (ctx) => (canEdit(ctx.role) ? {} : { disabled: true, reason: ctx.t('ws.bar.viewer_cant_edit') });
+function cmdOf(t, c, hint, ctx) {
+  return { key: 'calc:' + c, label: t('ws.bar.m_' + c), hint, act: { do: 'calc', cmd: c }, ...calcOff(ctx) };
 }
 
 // Action > Script (board S-05): New script, Execute from file / from project (F100), Run favourite, Open Script editor (F71). An item that cannot be used says why under its label (`note`).
@@ -135,12 +142,12 @@ export function buildMenuBar(ctx) {
     filter: [m.feature('F24'), m.feature('F20'), { key: 'clear', label: t('ws.bar.clear_filter'), act: { do: 'clear-filter' } }],
     // Spider's Calculation menu: each algorithm has its options, then the command that runs it.
     calc: [
-      optOf(m, t, 'cpm', 'F19', 'cpm'), cmdOf(t, 'cpm', 'F9'),
-      sep(optOf(m, t, 'level', 'F18')), cmdOf(t, 'level', 'Ctrl+F9'),
-      sep(optOf(m, t, 'costs', 'F19', 'costs')), cmdOf(t, 'costs', 'F8'),
-      sep(optOf(m, t, 'peaks', 'F19', 'peaks')), cmdOf(t, 'peaks', 'Ctrl+F8'),
+      optOf(m, t, 'cpm', 'F19', 'cpm'), cmdOf(t, 'cpm', 'F9', ctx),
+      sep(optOf(m, t, 'level', 'F18')), cmdOf(t, 'level', 'Ctrl+F9', ctx),
+      sep(optOf(m, t, 'costs', 'F19', 'costs')), cmdOf(t, 'costs', 'F8', ctx),
+      sep(optOf(m, t, 'peaks', 'F19', 'peaks')), cmdOf(t, 'peaks', 'Ctrl+F8', ctx),
       sep(m.feature('F10')), m.feature('F44'), m.feature('F25'),
-      ...REPORTS.map((r, i) => (i ? repOf(m, t, r) : sep(repOf(m, t, r)))),
+      ...REPORTS.map((r, i) => (i ? repOf(m, t, r, ctx) : sep(repOf(m, t, r, ctx)))),
     ],
     risk: [m.tab('risk', t('ws.bar.risk_view')), sep(m.feature('F43', 'F43')), ...riskMenu(m, ctx), sep(m.feature('F63', 'F63')), m.feature('F61', 'F61'), sep(delAll(ctx))],
     reports: [m.tab('reports', t('ws.bar.reports_view')), sep(m.feature('F47')), m.feature('F99'), m.feature('F55'), m.feature('F72'), m.feature('F53'), m.feature('F46')],
@@ -186,7 +193,7 @@ export function toolbarModel(ctx) {
   const viewer = !canEdit(ctx.role);
   const focused = (ctx.windows || []).length > 0;
   return [
-    ...CALC.map(([c, hint]) => ({ key: 'calc:' + c, label: t('ws.bar.c_' + c), hint, act: { do: 'calc', cmd: c } })),
+    ...CALC.map(([c, hint]) => ({ key: 'calc:' + c, label: t('ws.bar.c_' + c), hint, act: { do: 'calc', cmd: c }, ...calcOff(ctx) })),
     { key: 'sep1', sep: true },
     { key: 'undo', label: t('ws.bar.undo'), act: { do: 'undo' }, hint: 'Ctrl+Z', ...m.undo() },
     { key: 'save', label: t('ws.bar.save'), act: { do: 'save' }, ...(viewer ? { disabled: true, reason: t('ws.bar.viewer_ro') } : ctx.saveOff ? { locked: true, reason: ctx.saveOff } : {}) }, // E-03: over the cap Save stays focusable (aria-disabled) and the refusal text is its reason

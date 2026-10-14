@@ -18,7 +18,8 @@ export function runAct(app, act, o = {}) {
     case 'sub': return app.setState(s => ({ tab: act.tab, menu: null, sub: { ...s.sub, [act.tab]: act.sub } }));
     case 'gantt-view': return app.setState(s => ({ tab: 'gantt', menu: null, gantt: { ...(s.gantt || {}), view: act.view } }));
     case 'gantt-dd': app.setState({ tab: 'gantt', menu: null }); return app.gtSet && app.gtSet('zoom', 'fromDD'); // the Gantt's "from data date" view
-    case 'calc': return import('../windows/F10Window.jsx').then(m => m.shellCalc(app.wsApi(), act.cmd, null, null));
+    case 'calc': if (app.wsRole && app.wsRole() === 'viewer') return null; // a viewer cannot edit: every entry is greyed, a hotkey does nothing
+      return import('../windows/F10Window.jsx').then(m => m.shellCalc(app.wsApi(), act.cmd, null, null));
     case 'gantt-opts': return app.setState(s => ({ tab: 'gantt', menu: null, gtOptsOpen: !s.gtOptsOpen }));
     case 'gantt-columns': return app.setState({ tab: 'gantt', menu: null, gtColsOpen: true }); // GanttTab opens the chooser (Spider columns in the options popover, else the Table window)
     case 'fill-down': return app.gtFillDown && app.gtFillDown();
