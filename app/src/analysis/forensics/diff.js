@@ -27,6 +27,7 @@ export const FIELDS = [
   { key: 'req', cat: 'resources', label: 'Resource requirement' },
   { key: 'actStart', cat: 'inputs', label: 'Actual start' },
   { key: 'actFinish', cat: 'inputs', label: 'Actual finish' },
+  { key: 'calendars', cat: 'calendars', label: 'Calendar definitions' }, // I-08: the calendar rows can be left out of the comparison
   { key: 'ES', cat: 'outputs', label: 'Early start' },
   { key: 'EF', cat: 'outputs', label: 'Early finish' },
   { key: 'TF', cat: 'outputs', label: 'Total float' },
@@ -142,7 +143,7 @@ export function diffRevisions(A0, B0, settings = defaultFieldSettings()) {
 
   // ---- calendars: work week and non-work days
   const cA = A.project.calendars, cB = B.project.calendars;
-  for (const id of new Set([...Object.keys(cA), ...Object.keys(cB)])) {
+  if (on('calendars')) for (const id of new Set([...Object.keys(cA), ...Object.keys(cB)])) {
     const a = cA[id], b = cB[id];
     if (!a || !b) { push({ cat: 'calendars', id, item: (a || b).name, field: a ? 'Deleted' : 'Added', a: a ? 'yes' : '—', b: b ? 'yes' : '—' }); continue; }
     if (String(a.week) !== String(b.week)) push({ cat: 'calendars', id, item: b.name, field: 'Work week', a: a.week.filter(Boolean).length + ' d', b: b.week.filter(Boolean).length + ' d' });

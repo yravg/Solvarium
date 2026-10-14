@@ -49,7 +49,7 @@ export function pickCompared(kind, { rows = [], active = null, baseline = null, 
   if (kind === 'baseline') {
     if (!baseline) return { reason: 'no-baseline' };
     const hit = find(baseline.code || (active && active.project.code), baseline.version);
-    if (!hit) return { reason: 'baseline-missing' };
+    if (!hit) return { reason: 'baseline-missing', label: (baseline.code || (active && active.project.code) || '') + ' v' + baseline.version + (baseline.tag != null ? ' · ' + baseline.tagName : '') }; // I-08: the error names what is gone
     const label = hit.p.code + ' ' + hit.c.label;
     return baseline.tag != null ? { cid: hit.c.id, tag: baseline.tag, label: label + ' · ' + baseline.tagName } : { cid: hit.c.id, label }; // WS-006: a tag of that schedule
   }
