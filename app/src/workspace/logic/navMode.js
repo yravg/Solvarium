@@ -1,11 +1,10 @@
-// E-07 Navigation mode: the grouped ribbon (default, owner decision D11) or the Spider-style tree of Projects, Portfolios and Documents with a pane of
+// E-07 Navigation mode: the grouped ribbon (default, owner decision D11) or the project tree of Projects, Portfolios and Documents with a pane of
 // launchers. A setting, never a replacement: the choice is kept per browser, the ribbon stays one click away. Pure logic + the stored choice.
-// ASSUMED (Spider's tree and pane layout is not documented here): the launcher groups are the ribbon groups (headerNav GROUPS) plus a few windows that an edition can lock,
+// ASSUMED (Spider's tree and pane layout is not documented here): the launcher groups follow the project window of a classic scheduling desktop (SPIDER_GROUPS below),
 // a Document is a report exported from this browser (the Recent exports list), a Portfolio is the programme of every project (F75) with its projects as children,
 // and a project that fails to open stays in the list with its reason.
 import { useEffect, useState } from 'react';
 import { bestEffort } from '../../util/safe.js';
-import { GROUPS } from './headerNav.js';
 
 export const MODES = ['ribbon', 'tree'];
 const KEY = 'schedmate.navmode', EVT = 'schedmate:navmode';
@@ -78,10 +77,40 @@ export function treeKey(rows, open, key, k) {
 }
 
 // ---- the launcher pane
-/** windows beside the screens that an edition can lock, per ribbon group (F51 crews, F64 funding, F66 Monte Carlo, F75 programme, F47 report templates) */
-export const GROUP_WINDOWS = Object.freeze({ plan: ['F75'], resources: ['F51'], analyse: ['F64'], risk: ['F66'], report: ['F47'] });
-/** a project is selected: the ribbon groups, each screen as a launcher, then its windows -> [{ id, items: [{ type: 'tab', key } | { type: 'win', id }] }]; tabKeys: the screens the app has */
-export const projectLaunchers = (tabKeys) => GROUPS.map(g => ({ id: g.id, items: [...g.tabs.filter(k => tabKeys.includes(k)).map(key => ({ type: 'tab', key })), ...(GROUP_WINDOWS[g.id] || []).map(id => ({ type: 'win', id }))] })).filter(g => g.items.length);
+// A launcher is { type: 'tab', key, icon } (a screen of the app) or { type: 'win', id, lk, icon, props?, sub? } (a window, optionally on a given view or tab).
+// The right pane lays them out in the groups of the project window of a classic scheduling desktop, by what each one is for. ASSUMED: the group of a launcher that
+// has no namesake there (the portfolio, comparison, Simulate, Assure ...) is the last group, More tools, so nothing is left out and nothing is locked out.
+const T = (key) => ({ type: 'tab', key, icon: key });
+const W = (lk, id, props) => ({ type: 'win', id, lk, icon: lk, props: props || null, sub: props ? lk : '' });
+export const SPIDER_GROUPS = Object.freeze([
+  ['diagrams', [T('gantt'), W('rgantt', 'F14', { tab: 'gantt' }), W('mgantt', 'F68'), W('wbs', 'F55', { view: 'wbs' }), W('obs', 'F55', { view: 'obs' }), W('network', 'F55', { view: 'network' }), W('tl', 'F72'), W('map', 'F72', { view: 'map' }), T('dash')]],
+  ['actlinks', [T('data'), W('links', 'F15'), W('interrupt', 'F69')]],
+  ['resources', [W('res', 'F17'), W('crews', 'F51', { tab: 'crews' }), W('skills', 'F51', { tab: 'skills' }), W('rcentres', 'F17', { tab: 'centres' }), W('rperiods', 'F57', { tab: 'avail' }), W('overtime', 'F57', { tab: 'overtime' }), W('rprod', 'F57', { tab: 'production' }), W('rload', 'F14', { tab: 'hist' }), W('teams', 'F51', { tab: 'teams' })]],
+  ['cost', [T('timecost'), W('ccomp', 'F32'), W('ccent', 'F58'), W('cper', 'F77'), W('fund', 'F64')]],
+  ['materials', [W('mat', 'F59')]],
+  ['assignments', [W('assign', 'F11')]],
+  ['calendars', [W('cal', 'F03')]],
+  ['performance', [W('pinput', 'F34', { tab: 'input' }), W('parch', 'F34', { tab: 'archive' }), W('pmat', 'F34', { tab: 'mat' }), W('eva', 'F46')]],
+  ['filters', [W('filters', 'F24'), W('formulas', 'F49'), W('scripts', 'F71'), W('execs', 'F100')]],
+  ['templates', [W('rtempl', 'F47'), T('reports'), W('genrep', 'F99')]],
+  ['risk', [T('risk'), W('mc', 'F66'), W('succ', 'F43'), W('rresults', 'F98'), W('trend', 'F62', { tab: 'trend' }), W('switch', 'F61')]],
+  ['other', [W('layouts', 'F20'), W('logbook', 'F31'), W('signals', 'F52', { tab: 'signals' }), W('markers', 'F52', { tab: 'markers' }), W('books', 'F48', { tab: 'books' }), W('variance', 'F62', { tab: 'variance' })]],
+  ['structures', [W('struct', 'F21')]],
+]);
+/** a project is selected: the groups above, then More tools = every screen of the app that has no place above + the portfolio and comparison windows
+ *  -> [{ id, items }]; tabKeys: the screens the app has, in their order. A screen the app lacks is left out. */
+export function projectLaunchers(tabKeys) {
+  const placed = new Set(SPIDER_GROUPS.flatMap(([, items]) => items.filter(i => i.type === 'tab').map(i => i.key)));
+  const have = (items) => items.filter(i => i.type !== 'tab' || tabKeys.includes(i.key));
+  const more = [...tabKeys.filter(k => !placed.has(k)).map(T), W('portfolio', 'F75'), W('compare', 'F36')];
+  return [...SPIDER_GROUPS.map(([id, items]) => ({ id, items: have(items) })), { id: 'more', items: more }].filter(g => g.items.length);
+}
+/** the header line of the pane for a project: 'code [version] - name' from the Spider source when the plan has one, else the project name */
+export function projectTitle(project, fallback = '') {
+  const s = project && project.spiderSource && project.spiderSource.project;
+  if (s && (s.Name || s.Code)) return [s.Code, s.Version ? '[' + s.Version + ']' : '', s.Name ? '- ' + s.Name : ''].filter(Boolean).join(' ');
+  return fallback;
+}
 /** a portfolio is selected: its own launchers, the F75 tabs */
 export const PORTFOLIO_TABS = Object.freeze(['pbs', 'gantt', 'links', 'dash']);
-export const portfolioLaunchers = () => [{ id: 'portfolio', items: PORTFOLIO_TABS.map(tab => ({ type: 'win', id: 'F75', tab })) }];
+export const portfolioLaunchers = () => [{ id: 'portfolio', items: PORTFOLIO_TABS.map(tab => ({ type: 'win', id: 'F75', tab, icon: 'pf_' + tab })) }];

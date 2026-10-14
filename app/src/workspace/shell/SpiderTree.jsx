@@ -1,9 +1,10 @@
-// E-07 Spider-style navigation: a tree of Projects, Portfolios and Documents on the left, the launchers of the selected object on the right (the ribbon groups).
-// Shown instead of the grouped ribbon when the header's Navigation switch says "Spider tree"; the switch (NavSeg) is always on screen, so the ribbon is one click away.
+// E-07 project-tree navigation (after the project window of a classic scheduling desktop): a tree of Projects, Portfolios and Documents on the left, the launchers of the selected
+// object on the right, as a grid of coloured icons in titled groups (logic/navMode.js SPIDER_GROUPS). Shown instead of the grouped ribbon when the header's Navigation switch says "Project tree"; the switch (NavSeg) is always on screen, so the ribbon is one click away.
 // Lazy chunk (Header loads it only in tree mode). Logic: logic/navMode.js. Opening an object: double-click or Enter on its row; a project that fails to open stays in the list with its reason, Retry or Hide.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { G } from './glyphs.jsx';
+import { TI } from './treeIcons.jsx';
 import { FEATURES } from '../features.js';
 import { openFeature } from '../open.js';
 import { lockOf } from '../logic/editions.js';
@@ -16,7 +17,7 @@ const sectionLabel = (id) => tr('ws.tree.s_' + id);
 export default function SpiderTree({ app, tabs }) {
   const [open, setOpen] = React.useState({ 's:projects': true, 's:portfolios': true, 's:documents': true });
   const [sel, setSel] = React.useState(''), [focus, setFocus] = React.useState('s:projects');
-  const [failed, setFailed] = React.useState({}), [hidden, setHidden] = React.useState([]), [busy, setBusy] = React.useState('');
+  const [shut, setShut] = React.useState({}), [failed, setFailed] = React.useState({}), [hidden, setHidden] = React.useState([]), [busy, setBusy] = React.useState('');
   const keyed = React.useRef(false), root = React.useRef(null);
   const rows = app.state.projRows || [], a = app.projActive ? app.projActive() : null, activeId = a ? a.project.id : null;
   const docs = React.useMemo(() => recentExports().list(), [app.state.tab]);
@@ -65,7 +66,7 @@ export default function SpiderTree({ app, tabs }) {
           onFocus={() => setFocus(k)} onKeyDown={e => onKey(e, r)} onClick={() => { setFocus(k); if (sec) setOpen(o => ({ ...o, [k]: !o[k] })); else setSel(k); }}
           onDoubleClick={() => { if (it) defaultView(it); }}>
           {expandable ? <button type="button" tabIndex={-1} className="nt-car" aria-hidden="true" onClick={e => { e.stopPropagation(); setOpen(o => ({ ...o, [k]: !o[k] })); }}><G n={isOpen ? 'chevd' : 'chevr'} s={12} /></button> : <span className="nt-car" aria-hidden="true" />}
-          <G n={sec ? 'folder' : it.kind === 'document' ? 'note' : 'doc'} s={14} />
+          <TI n={sec ? 'folder' : it.kind === 'document' ? 'document' : it.kind === 'portfolio' ? 'portfolio' : 'project'} s={16} />
           <span className="nt-lb">{sec ? sectionLabel(r.section) : label(it)}</span>
           {sec ? <span className="nt-n" data-testid={'nt-count-' + r.section} title={tr('ws.tree.count_tip')}>{model.find(s => s.id === r.section).count}</span> : it.count != null ? <span className="nt-n" title={tr('ws.tree.count_tip')}>{it.count}</span> : null}
           {state === 'failed' ? <span className="nt-bad" data-testid={'nt-failed-' + it.id}><G n="close" s={11} />{tr('ws.tree.failed')}</span> : null}
@@ -101,14 +102,16 @@ export default function SpiderTree({ app, tabs }) {
   const p = projOf(cur), ver = p ? (p.cutoffs || []).reduce((x, y) => (!x || y.cutoff_date > x.cutoff_date ? y : x), null) : null;
   const groups = cur && cur.kind === 'portfolio' ? NM.portfolioLaunchers() : cur && (cur.kind === 'project' || cur.kind === 'member') ? NM.projectLaunchers(Object.keys(tabs)) : [];
   const launch = (l) => {
-    if (l.type === 'tab') { const t = tabs[l.key]; return <button type="button" key={'t' + l.key} className={'nt-l' + (t.on && (cur.current || (p && p.id === activeId)) ? ' on' : '')} data-testid={'nt-go-' + l.key} title={tr('ws.hdr.h_' + l.key)} onClick={() => goTab(l.key, p)}>{t.label}</button>; }
+    const nm = (k) => { const v = tr('ws.tree.l_' + k); return v === 'ws.tree.l_' + k ? null : v; };
+    if (l.type === 'tab') { const t = tabs[l.key]; return <button type="button" key={'t' + l.key} className={'nt-l' + (t.on && (cur.current || (p && p.id === activeId)) ? ' on' : '')} data-testid={'nt-go-' + l.key} title={tr('ws.hdr.h_' + l.key)} onClick={() => goTab(l.key, p)}><TI n={l.icon} s={22} /><span className="nt-lt">{nm(l.key) || t.label}</span></button>; }
     const f = FEATURES.find(x => x.id === l.id); if (!f) return null;
-    const lk = lockOf(l.id, f.name), name = l.tab ? tr('ws.tree.pf_' + l.tab) : f.name;
+    const lk = lockOf(l.id, f.name), name = l.tab ? tr('ws.tree.pf_' + l.tab) : nm(l.lk) || f.name, sub = l.tab || l.sub;
     return (
-      <button type="button" key={'w' + l.id + (l.tab || '')} className={'nt-l' + (lk ? ' locked' : '')} data-testid={'nt-win-' + l.id + (l.tab ? '-' + l.tab : '')} aria-disabled={lk ? 'true' : undefined} title={lk ? lk.tip : f.name}
-        onClick={() => openFeature(l.id, l.tab ? { tab: l.tab } : null)}>{lk ? <G n="lock" s={11} /> : null}{name}{lk ? <span className="nt-pro" data-testid={'nt-lock-' + l.id}>{lk.tag}</span> : null}</button>
+      <button type="button" key={'w' + l.id + (sub || '')} className={'nt-l' + (lk ? ' locked' : '')} data-testid={'nt-win-' + l.id + (sub ? '-' + sub : '')} aria-disabled={lk ? 'true' : undefined} title={lk ? lk.tip : f.name}
+        onClick={() => openFeature(l.id, l.tab ? { tab: l.tab } : l.props)}><TI n={lk ? 'lock' : l.icon} s={22} /><span className="nt-lt">{name}</span>{lk ? <span className="nt-pro" data-testid={'nt-lock-' + l.id}>{lk.tag}</span> : null}</button>
     );
   };
+  const title = cur && (cur.kind === 'project' || cur.kind === 'member') ? tr('ws.tree.ph', { name: (cur.current || (p && p.id === activeId)) && NM.projectTitle(app.project, '') || cur.label }) : cur ? (cur.kind === 'document' ? cur.label : label(cur)) : '';
   return (
     <div className="navtree" data-testid="navtree" ref={root}>
       <nav className="nt-left" aria-label={tr('ws.tree.hd')}>
@@ -119,16 +122,16 @@ export default function SpiderTree({ app, tabs }) {
         {!cur ? <div className="nt-empty" data-testid="nt-pane-empty">{empty ? tr('ws.tree.pane_none') : tr('ws.tree.pane_pick')}</div> : (
           <>
             <div className="nt-ph">
-              <b>{cur.kind === 'document' ? cur.label : label(cur)}</b>
+              <b data-testid="nt-title">{title}</b>
               <span className="nt-chip">{tr('ws.tree.k_' + (cur.kind === 'member' ? 'project' : cur.kind))}</span>
               {ver ? <span className="nt-chip ok">{tr('ws.tree.version', { v: ver.label })}</span> : null}
               {cur.count != null && cur.kind !== 'portfolio' ? <span className="nt-sub">{tr('ws.tree.acts', { n: cur.count })}</span> : cur.kind === 'portfolio' ? <span className="nt-sub">{tr('ws.tree.projs', { n: cur.count })}</span> : null}
               <span className="nt-sp" />
               <button type="button" className="btn primary" data-testid="nt-open-default" disabled={cur.state === 'failed'} title={cur.state === 'failed' ? cur.reason : tr('ws.tree.open_tip')} onClick={() => defaultView(cur)}>{tr('ws.tree.open_' + (cur.kind === 'member' ? 'project' : cur.kind))}</button>
             </div>
-            <p className="nt-note">{tr('ws.tree.note_' + (cur.kind === 'member' ? 'project' : cur.kind))}</p>
+            <p className="nt-note">{tr(cur.kind === 'project' || cur.kind === 'member' ? 'ws.tree.note_pj' : 'ws.tree.note_' + cur.kind)}</p>
             <div className="nt-grid">
-              {groups.map(g => <div key={g.id} className="nt-card" data-testid={'nt-grp-' + g.id}><h4>{tr(g.id === 'portfolio' ? 'ws.tree.k_portfolio' : 'ws.hdr.g_' + g.id)}</h4><div className="nt-ls">{g.items.map(launch)}</div></div>)}
+              {groups.map(g => <div key={g.id} className="nt-card" data-testid={'nt-grp-' + g.id}><h4><button type="button" className="nt-gt" aria-expanded={shut[g.id] ? 'false' : 'true'} data-testid={'nt-gt-' + g.id} onClick={() => setShut(o => ({ ...o, [g.id]: !o[g.id] }))}><span className="nt-gm" aria-hidden="true">{shut[g.id] ? '+' : '−'}</span><span className="nt-gl">{tr(g.id === 'portfolio' ? 'ws.tree.k_portfolio' : 'ws.tree.g_' + g.id)}</span></button></h4>{shut[g.id] ? null : <div className="nt-ls">{g.items.map(launch)}</div>}</div>)}
             </div>
           </>)}
       </section>
