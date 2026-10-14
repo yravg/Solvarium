@@ -115,7 +115,7 @@ export function plan(project, body, mapping, { order = 'DMY', ctx = {} } = {}) {
       if (row.snetIso && row.snetIso !== f.snet) ch('snet', f.snet || '—', row.snetIso);
       if (row.preds.length && linkText(row.preds) !== linkText(f.preds.map(l => ({ ...l, lag: +l.lag || 0 })))) ch('preds', linkText(f.preds.map(l => ({ ...l, lag: +l.lag || 0 }))) || '—', linkText(row.preds));
       for (const r of row.res) if (!(+f.req[r] > 0)) ch('res', '—', r);
-      row.note = row.changes.map(c => c.field + ' ' + c.from + '→' + c.to).join(', ');
+      row.note = (row.changes.length && row.name && row.name === f.name ? ['name same'] : []).concat(row.changes.map(c => c.field + ' ' + c.from + '→' + c.to)).join(', ');   // the mock: "name same, dur 5→6"
     }
     row.status = row.errors.length ? 'error' : !cur ? 'new' : row.changes.length ? 'update' : 'same';
     return row;

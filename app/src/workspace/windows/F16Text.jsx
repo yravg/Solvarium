@@ -7,15 +7,18 @@ import { Chip, Btn, Check, Sec, Kpi } from './c10kit.jsx';
 import { Dialog, Select, Note } from './imexKit.jsx';
 import { logAudit } from '../../projects/auditLog.js';
 import { bestEffort } from '../../util/safe.js';
+import { trialExpired } from '../../projects/role.js';
 
 const STORE = 'airl.import.textMaps.v1', MAX_DROP = 5e6;   // a dropped file larger than this is refused (every edit re-reviews every row)
 const loadMaps = () => { try { const v = JSON.parse(localStorage.getItem(STORE) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { bestEffort('import text: saved column maps unreadable')(e); return {}; } };
 const saveMaps = (m) => { try { localStorage.setItem(STORE, JSON.stringify(m)); return true; } catch (e) { bestEffort('import text: storage blocked, the column map is not kept')(e); return false; } };
-const SHOWN = 60;
+const SHOWN = 60, LOAD_LINES = 500;   // from this many lines the Parsing panel stands in for the Columns and Review sections while the parse is pending
 
 export default function F16Text({ api, onClose }) {
   const t = api.t, app = api.app, viewer = api.role() === 'viewer';
-    const [text, setText] = React.useState('');
+  const [text, setText] = React.useState('');
+  const dtext = React.useDeferredValue(text);   // the parse and the review run on the deferred text, so a long paste shows the Parsing panel first
+  const pending = dtext !== text;
   const [sep, setSep] = React.useState('auto');
   const [order, setOrder] = React.useState('DMY');
   const [header, setHeader] = React.useState(true);
@@ -25,7 +28,7 @@ export default function F16Text({ api, onClose }) {
   const [maps, setMaps] = React.useState(loadMaps);
   const [mapName, setMapName] = React.useState(() => t('ws.imx.tx_map_default', { name: (api.project() || {}).name || '' }));
   const [err, setErr] = React.useState('');
-  const parsed = React.useMemo(() => TX.parseText(text, { sep, header }), [text, sep, header]);
+  const parsed = React.useMemo(() => TX.parseText(dtext, { sep, header }), [dtext, sep, header]);
   const guess = React.useMemo(() => TX.guessTargets(parsed.headers), [parsed.headers.join('\u0001')]); // eslint-disable-line react-hooks/exhaustive-deps
   const mapping = picked && picked.length === parsed.cols ? picked : guess;
   const project = api.project();
@@ -47,11 +50,12 @@ export default function F16Text({ api, onClose }) {
     api.toast(W.failed.length ? t('ws.imx.tx_done_part', { a: W.added.length, u: W.updated.length, f: W.failed.length }) : t('ws.imx.tx_done', { a: W.added.length, u: W.updated.length }));
     onClose();
   };
-  const why = viewer ? t('ws.imx.tx_viewer') : !P ? t('ws.imx.tx_empty') : P.mapError ? t('ws.imx.tx_map_err') : !skipErr && P.counts.errors ? t('ws.imx.tx_has_err') : n === 0 ? t('ws.imx.tx_nothing') : '';
+  const why = viewer ? (trialExpired() ? t('trial.reason_expired') : t('ws.imx.tx_viewer')) : pending ? t('ws.imx.tx_parsing') : !P ? t('ws.imx.tx_empty') : P.mapError ? t('ws.imx.tx_map_err') : !skipErr && P.counts.errors ? t('ws.imx.tx_has_err') : n === 0 ? t('ws.imx.tx_nothing') : '';
   const rows = P ? [...P.rows].sort((a, b) => (b.status === 'error') - (a.status === 'error') || a.n - b.n).slice(0, SHOWN) : [];
   const cell = (r, k) => (r[k] === undefined || r[k] === '' ? '' : r[k]);
   const chip = (s) => <Chip kind={s === 'error' ? 'bad' : s === 'update' ? 'warn' : s === 'same' ? 'na' : 'good'} testid={undefined}>{t('ws.imx.tx_r_' + s)}</Chip>;
   const step = !parsed.body.length ? 1 : P && P.mapError ? 2 : 3;   // the page shows all three sections; the chip says which one the person is on
+  const loadLines = pending && text.trim() ? text.split('\n').length : 0;
   const rowsShown = P ? Math.min(SHOWN, P.rows.length) : 0;
   return (
     <Dialog title={t('ws.imx.tx_title')} sub={project.name + ' · ' + t('ws.imx.tx_sub')} onClose={onClose} width={900} testid="f16-text"
@@ -71,7 +75,10 @@ export default function F16Text({ api, onClose }) {
           <span className="c4-muted" data-testid="tx-size">{t('ws.imx.tx_size', { l: parsed.lines, c: parsed.cols })}</span>
         </div>
       </Sec>
-      {!text.trim() ? <Note testid="tx-empty">{t('ws.imx.tx_empty')}</Note> : (
+      {!text.trim() ? <Note testid="tx-empty">{t('ws.imx.tx_empty')}</Note> : loadLines >= LOAD_LINES ? (
+        <div className="imx-load" role="status" data-testid="tx-loading"><span className="c4-muted">{t('ws.imx.tx_loading', { n: loadLines.toLocaleString() })}</span><i className="imx-skel" /><i className="imx-skel" /><i className="imx-skel" />
+          <div className="imx-prog" role="progressbar" aria-label={t('ws.imx.tx_loading', { n: loadLines.toLocaleString() })}><i /></div></div>
+      ) : (
         <>
           <Sec title={t('ws.imx.tx_s2')}>
             <div className="imx-box">
@@ -123,7 +130,7 @@ export default function F16Text({ api, onClose }) {
         <div className="imx-foot3-r">
           <Check checked={skipErr} onChange={setSkipErr} label={t('ws.imx.tx_skip_err')} testid="tx-skip" />
           <div className="imx-acts">
-            <Btn kind="primary" tip="ws.imx.tip_tx_import" onClick={importNow} disabled={!!why} title={why || undefined} testid="tx-go">{t('ws.imx.tx_import', { n })}</Btn>
+            <Btn kind="primary" tip="ws.imx.tip_tx_import" onClick={importNow} disabled={!!why} title={why || undefined} testid="tx-go">{t(n === 1 ? 'ws.imx.tx_import_1' : 'ws.imx.tx_import', { n })}{n > 0 ? <span className="imx-badge" aria-hidden="true">{n}</span> : null}</Btn>
             <Btn tip="ws.imx.tip_cancel" onClick={onClose} testid="tx-cancel">{t('ws.imx.cancel')}</Btn>
           </div>
         </div>
