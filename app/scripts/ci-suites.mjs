@@ -71,4 +71,5 @@ export const NOT_IN_CI = {
   'test:whatsnew-ui': UI + '; what is new tour: start on the 1km road #5 demo, walk five updates, Esc closes, the unseen counter drops',
   'test:back-ui': UI + '; W7 Back / Forward on Spider Demo 1km road #5 (Projects demos shelf)',
   'test:gantt-diagrams-ui': UI + '; W7 diagram strip under the Gantt (Diagrams menu, Spider default panes) on the 1km road #5 demo and DEMO-J30',
+  'test:esc-window-ui': UI + '; W8 Esc closes the topmost floating window (focus anywhere, text fields and menus keep their Esc) on the 1km road #5 demo',
 };
