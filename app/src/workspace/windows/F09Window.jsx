@@ -8,7 +8,7 @@ import { tr } from '../../i18n/index.js';
 import { useC01Css } from '../components/c01css.js';
 import { useBus, bus } from '../components/useBus.js';
 import SelectorBar from '../components/SelectorBar.jsx';
-import { CATALOGUE, CAT_VIEWS, OLD_VIEWS, PRO_VIEWS, RAW_EDIT, viewDef, rawDoc, rawEditable } from '../logic/tableViews.js';
+import { CATALOGUE, CAT_VIEWS, OLD_VIEWS, PRO_VIEWS, RAW_EDIT, viewDef, rawDoc, rawEditable, catTag } from '../logic/tableViews.js';
 import { readEdition } from '../logic/editions.js';
 import { GROUPS, canEditUsers, defaultCols, viewCount, EXP_MODS, CMP_MODS, RISK_MODS, catalog, buildRows, setSetContents, addSetRow, riskModifierValues, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
 import { normColor, linkOf } from '../logic/userFields.js';
@@ -20,6 +20,7 @@ import { rowWindow } from '../logic/scheduleView.js';
 import { moveCursor, cellName, ariaSort, headerName, rowLabel, isRowHeaderKey, rowIndex, colIndex, rowCount, colCount } from '../logic/gridA11y.js';
 
 const ROW_H = 26, GUT_W = 46, OVER = 8, BAND_H = 22;
+const LOAD_MIN = 500, LOAD_ROWS = 200; // a view with more rows than this shows the Loading card for a frame before its rows are built; the card names the first window of rows
 // change values = the whole cell equals the value (exact); replace = part of a cell
 const findOpts = (f) => ({ find: f.find, replace: f.replace, matchCase: f.mode === 'change' || f.matchCase, whole: f.mode === 'change' ? 'cell' : 'none' });
 const DAY0 = Date.UTC(2024, 6, 15);
@@ -55,6 +56,10 @@ export default function F09Window({ api, props }) {
   const counts = useMemo(() => Object.fromEntries(CAT_VIEWS.map(v => [v.id, live ? (() => { try { return viewCount(v.id, live); } catch { return 0; } })() : 0])), [live]);
   const edition = (() => { try { return readEdition(window.localStorage).edition; } catch { return 'open'; } })();
   const locked = (id) => PRO_VIEWS.includes(id) && (edition === 'free' || edition === 'lite'); // ASSUMED: Free and Lite have no Archive (the mock names Archive only)
+  const heavy = (counts[view] || 0) > LOAD_MIN;
+  const [ready, setReady] = useState(null); // the big view whose rows are built (the Loading card shows until then)
+  const loading = heavy && ready !== view;
+  useEffect(() => { if (!loading) return undefined; const h = setTimeout(() => setReady(view), 40); return () => clearTimeout(h); }, [loading, view]);
   const [scroll, setScroll] = useState({ top: 0, left: 0, h: 400, w: 800 });
   const [msg, setMsg] = useState('');
   const [dragTick, setDragTick] = useState(0); // bumps when the app's deferred Spider drag is ready
@@ -89,7 +94,7 @@ export default function F09Window({ api, props }) {
   const cols0 = tbl.cols.map(c => { const m = parseCol(c.id), f = fields.find(x => x.key === m.key); return f ? { ...m, id: c.id, f, w: c.w || f.w, title: c.title || '' } : null; }).filter(Boolean);
   const cols = !cols0.length && fields.length ? dflt.cols.map(c => { const m = parseCol(c.id), f = fields.find(x => x.key === m.key); return f ? { ...m, id: c.id, f, w: f.w, title: '' } : null; }).filter(Boolean) : cols0;
   const filterIds = view === 'activities' && filter && filter.ids ? new Set(filter.ids) : view === 'links' && filter && filter.links ? new Set(filter.links) : null;
-  const rows = useMemo(() => (project ? buildRows(view, project, { filterIds, sort, structure: tbl.structure, collapsed: tbl.collapsed, level: tbl.level, fields }, ctx) : []), [project, view, filterIds && [...filterIds].join(), sort, tbl.structure, tbl.collapsed, tbl.level, fields, ctx]);
+  const rows = useMemo(() => (project && !loading ? buildRows(view, project, { filterIds, sort, structure: tbl.structure, collapsed: tbl.collapsed, level: tbl.level, fields }, ctx) : []), [project, view, filterIds && [...filterIds].join(), sort, tbl.structure, tbl.collapsed, tbl.level, fields, ctx, loading]);
   const found = useMemo(() => (project && find && find.find ? columnMatches(view, project, find.key, rows.filter(x => x.kind === 'row').map(x => x.row.id), findOpts(find), ctx) : []), [project, view, rows, find, ctx]);
   const fctx = { fmtDay: api.app && api.app.fmtDate ? (d) => api.app.fmtDate(d) : null, day0, currency: (project && project.currency) || '£' };
   useEffect(() => { setFind(null); }, [view]);
@@ -352,7 +357,7 @@ export default function F09Window({ api, props }) {
                 <button key={v.id} type="button" className={'c01-catv' + (on ? ' on' : '')} aria-current={on ? 'page' : undefined} aria-disabled={lk || undefined} data-testid={'f09-view-' + v.id} data-state={v.state}
                   aria-label={T('view_' + v.id) + ', ' + T('state_' + v.state)} onClick={() => { if (lk) { setMsg(T('pro_only')); return; } setView(v.id); setSel({ ids: [], anchor: null }); setCur({ r: 0, c: 0 }); setEditing(null); setPop(null); setCellErr(null); setCpick(null); }}>
                   <span className={'c01-dot ' + v.state} aria-hidden="true" />
-                  <span className="c01-catn"><b>{T('view_' + v.id)}</b>{lk ? <span className="c01-mono">{T('pro_edition')}</span> : <span className="c01-mono">{v.table}{v.state === 'none' ? '' : ' · ' + counts[v.id]}</span>}</span>
+                  <span className="c01-catn"><b>{T('view_' + v.id)}</b>{lk ? <span className="c01-mono">{T('pro_edition')}</span> : <span className="c01-mono">{catTag(v)}{v.state === 'none' ? '' : ' · ' + counts[v.id]}</span>}</span>
                   {lk ? <svg className="c01-lock" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1" /><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" /></svg> : !OLD_VIEWS.includes(v.id) && v.id !== 'materialSets' && v.id !== 'users' && v.id !== 'project' ? <span className="c01-new">{T('new_chip')}</span> : null}
                 </button>); }) : null}
             </div>); })}
@@ -368,7 +373,7 @@ export default function F09Window({ api, props }) {
           {!OLD_VIEWS.includes(view) && view !== 'materialSets' && view !== 'users' && view !== 'project' ? <span className="c01-chip ok">{T('new_chip')}</span> : null}
           {rawish ? <span className="c01-chip" style={{ borderStyle: 'dashed' }} data-testid="f09-state-chip">{T(d.state === 'raw' ? (can.ok ? 'chip_raw_edit' : 'chip_raw') : 'chip_none')}</span> : null}
           <span className="c01-muted">{T(view === 'teams' ? 'vnote_teams' : d.state === 'raw' ? 'vnote_raw' : d.state === 'none' ? 'vnote_none' : 'vnote_model', { t: d.table })}</span>
-          {d.state === 'raw' ? <span className="c01-rawnote" data-testid="f09-raw-note">{T(can.ok ? 'raw_note_edit' : 'raw_note')}{can.ok ? null : <span className="c01-muted" data-testid="f09-apply-why">{T('apply_why')}</span>}</span> : null}
+          {d.state === 'raw' ? <span className="c01-rawnote" data-testid="f09-raw-note">{T(can.ok ? 'raw_note_edit' : 'raw_note')}{can.ok ? null : <><button type="button" className="btn sm primary" disabled data-testid="f09-apply-off" style={{ alignSelf: 'flex-start' }}>{T('apply')}</button><span className="c01-muted" data-testid="f09-apply-why">{T('apply_why')}</span></>}</span> : null}
         </div>
         {rawish ? (
           <div className="c01-vh" data-testid="f09-rawbar">
@@ -409,7 +414,10 @@ export default function F09Window({ api, props }) {
           </div>);
       })() : null}
       {stale ? <div className="c01-banner bad" style={{ margin: 8 }}>{T('stale')}</div> : null}
-      {view !== 'materialSets' && !rows.length && (viewDef(view) || {}).state !== 'model' && !counts[view] ? <div className="c01-tw" ref={wrap} data-testid="f09-scroll"><div className="c01-state" role="status" data-testid="f09-empty" style={{ textAlign: 'center', padding: 24, display: 'block' }}>
+      {loading ? <div className="c01-tw" ref={wrap} data-testid="f09-scroll"><div className="c01-state" role="status" aria-busy="true" data-testid="f09-loading" style={{ display: 'block', padding: 16 }}>
+        <div>{T('loading', { v: T('view_' + view), a: 1, b: LOAD_ROWS, n: (counts[view] || 0).toLocaleString('en-GB') })}</div>
+        <div className="c01-skel" aria-hidden="true"><i /><i style={{ width: '80%' }} /><i style={{ width: '94%' }} /><i className="p"><b style={{ width: Math.max(2, Math.round(100 * LOAD_ROWS / counts[view])) + '%' }} /></i></div>
+      </div></div> : view !== 'materialSets' && !rows.length && (viewDef(view) || {}).state !== 'model' && !counts[view] ? <div className="c01-tw" ref={wrap} data-testid="f09-scroll"><div className="c01-state" role="status" data-testid="f09-empty" style={{ textAlign: 'center', padding: 24, display: 'block' }}>
         <b>{T((viewDef(view) || {}).state === 'none' ? 'empty_none' : 'empty_t', { v: T('view_' + view) })}</b>
         <div className="c01-muted" style={{ margin: '4px 0 0' }}>{T((viewDef(view) || {}).state === 'none' ? 'empty_none_sub' : 'empty_sub')}</div>
       </div></div> : <div className="c01-tw" ref={wrap} data-testid="f09-scroll">
@@ -459,6 +467,7 @@ export default function F09Window({ api, props }) {
       </div>}
       <div className="c01-sb" data-testid="f09-status">
         {view === 'materialSets' || view === 'users' ? <span data-testid="f09-viewline">{T('view_' + view)} · {T('n_rows', { n: rows.length })}{draft ? ' · ' + T('pending', { n: draft.n }) : ''}</span> : null}
+        {view === 'materialSets' || view === 'users' ? null : <span data-testid="f09-sb-view"><b>{T('view_' + view)}</b> · {T('n_rows', { n: rows.length })} · {T('sb_shown', { n: Math.min(rows.length, Math.max(1, Math.floor(scroll.h / ROW_H) - 1)) })}</span>}
         {rows.length ? <span data-testid="f09-rowof">{U('a2_status_row', { r: Math.min(cur.r, rows.length - 1) + 1, n: rows.length })}</span> : null}
         <span className="c01-chip ink" data-testid="f09-selcount">{T('n_selected', { n: nSel })}</span>
         {st && st.numeric ? <span data-testid="f09-stats">Σ {curCol ? label(curCol) : ''} {st.sum} · {T('min')} {st.min} · {T('max')} {st.max} · {T('avg')} {st.avg}</span> : <span>{T('non_numeric')}</span>}
@@ -471,6 +480,8 @@ export default function F09Window({ api, props }) {
         {sorts.length ? <span className="c01-chip">{T('sorted', { f: sorts.map(x => (fields.find(f => f.key === x.key) || {}).name || x.key).join(', ') })}<button type="button" aria-label={T('clear')} data-testid="f09-sort-clear" onClick={() => setSort(null)}>×</button></span> : null}
         <span style={{ marginLeft: 'auto' }} className="c01-muted" data-testid="f09-keyhint">{U('a2_hint')}</span>
         <span>{T('windowed', { a: rows.length ? first + 1 : 0, b: Math.min(last, rows.length), n: rows.length, c: cols.length })}</span>
+        {frozen.length ? <span data-testid="f09-sb-frozen">{T('sb_frozen', { f: label(cols[frozen[0]]) })}</span> : null}
+        <span data-testid="f09-sb-project">{T('sb_project', { p: project.name || '' })}</span>
         {msg ? <span className="c01-chip" role="status" data-testid="f09-msg">{msg}</span> : null}
       </div>
         </div>

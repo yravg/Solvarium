@@ -67,9 +67,18 @@ section('10,000 Monte Carlo rows');
 section('Teams: one row per activity, only the team name');
 const acts = P0.activities;
 eq(TE.rowsOf('teams', P0, ctx).length, acts.length, 'one row per activity');
-eq(TE.catalog('teams', P0, ctx).map(x => x.key), ['id', 'name', 'team', 'dph', 'volume', 'dur', 'start', 'finish'], 'the mock columns');
+eq(TE.catalog('teams', P0, ctx).map(x => x.key), ['id', 'name', 'team', 'dph', 'volume', 'dur', 'days', 'start'], 'the mock columns');
+eq(TE.catalog('teams', P0, ctx).map(x => x.name), ['Activity', 'Name', 'Team', 'Type', 'Volume', 'Dur (d)', 'Days', 'ASAP start'], 'the mock headers');
 ok(TE.catalog('teams', P0, ctx).filter(x => x.editable).map(x => x.key).join() === 'team', 'only Team is editable');
-ok(TE.catalog('teams', P0, ctx).filter(x => x.key !== 'team').every(x => x.why === 'teams_ro' && !x.form), 'the others say why, and edit nothing through the activity form');
+ok(TE.catalog('teams', P0, ctx).filter(x => x.key !== 'team').every(x => (x.why === 'teams_ro' || x.key === 'dur' && x.why === 'teams_dur') && !x.form), 'the others say why, and edit nothing through the activity form');
+{ // Dur (d) keeps Spider's fraction (DurPlanD) and Days its working days (NumDays); without Spider data both come from the day grid
+  const tc = TE.catalog('teams', P0, ctx), a0 = acts[0], rw = TE.rowsOf('teams', P0, ctx)[0], at = (k, c = ctx, P = P0) => TE.valueOf(TE.catalog('teams', P, c).find(x => x.key === k), TE.rowsOf('teams', P, c)[0]);
+  eq([at('dur'), at('days')], [a0.dur, a0.dur > 0 ? a0.dur : 0], 'no Spider data: the day-grid duration');
+  const PSp = { ...P0, spiderSource: { v: 1, activities: [{ Code: a0.id, DurPlanD: '4.76' }] } };
+  eq(at('dur', ctx, PSp), 4.76, 'DurPlanD gives the fractional days');
+  eq(at('days', { ...ctx, sp: (id) => (id === a0.id ? { fields: { NumDays: '5' } } : null) }, PSp), 5, 'NumDays gives the days that hold working time');
+  eq([TE.formatValue(tc.find(x => x.key === 'dur'), 4.76, {}), TE.formatValue(tc.find(x => x.key === 'dur'), 5, {}), TE.formatValue(tc.find(x => x.key === 'volume'), 5000, {})], ['4.76', '5.00', '5,000'], 'Dur shows two decimals, Volume groups thousands');
+}
 const id0 = acts[0].id, id1 = acts[1].id;
 const PTm = { ...P0, ext: { ...(P0.ext || {}), F51: { v: 1, teams: { [id0]: { T1: { name: 'Team 1', lag: 0 } } } }, F11: { v: 1, asg: { [id1 + '|r|X']: { team: 'T9' } } } } };
 const tf = TE.catalog('teams', PTm, ctx).find(x => x.key === 'team'), rowOf = (id) => TE.rowsOf('teams', PTm, ctx).find(r => r.id === id);

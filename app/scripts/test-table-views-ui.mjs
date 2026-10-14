@@ -42,7 +42,7 @@ console.log('catalogue pane');
 ok(await pg.isVisible(q('f09-cat')) && (await pg.$$('[data-testid^="f09-cat-"]')).length === 7, 'the pane lists seven groups');
 ok(await pg.getAttribute(q('f09-cat-act'), 'aria-expanded') === 'true' && await pg.getAttribute(q('f09-cat-res'), 'aria-expanded') === 'false', 'the group of the open view is open, the others are closed');
 ok(/Activities & links 7$/.test(await T(q('f09-cat-act'))), 'a group shows its view count');
-ok(/oper · \d+/.test(await T(q('f09-view-activities'))) && await pg.getAttribute(q('f09-view-activities'), 'aria-current') === 'page', 'a view shows its Spider table and row count; the open one is current');
+ok(/activities · \d+/.test(await T(q('f09-view-activities'))) && /links · \d+/.test(await T(q('f09-view-links'))) && await pg.getAttribute(q('f09-view-activities'), 'aria-current') === 'page', 'a view shows its Spider table and row count; the open one is current');
 ok(await pg.getAttribute(q('f09-view-teams'), 'data-state') === 'model' && await pg.getAttribute(q('f09-view-interruptions'), 'data-state') === 'raw', 'the dot state comes from the import map');
 ok(/read-only, carried/.test(await T(q('f09-legend'))) && /no engine data/.test(await T(q('f09-legend'))) && /editable model/.test(await T(q('f09-legend'))), 'the legend names the three states');
 ok(/NEW/.test(await T(q('f09-view-teams'))) && !/NEW/.test(await T(q('f09-view-activities'))), 'NEW marks views added here, not the original ones');
@@ -62,7 +62,11 @@ await goView('act', 'teams');
 ok(/Teams NEW one row per activity, Spider table "teams"/.test(await T(q('f09-vhead'))), 'header: name, NEW, note');
 ok((await T(cell(A, 'team'))) === 'Team 1' && (await T(cell(A, 'id'))) === A, 'one row per activity with the team name');
 await pg.dblclick(cell(A, 'dur'));
+ok(/Dur \(d\) is computed\. Change Volume or Productivity instead\./.test(await T(q('f09-cellerr'))), 'the Dur cell says it is computed and what to change');
+await pg.dblclick(cell(A, 'volume'));
 ok(/Teams edits only the team name/.test(await T(q('f09-cellerr'))), 'another cell says why it is read-only');
+ok(/Activity\s*Name\s*Team\s*Type\s*Volume\s*Dur \(d\)\s*Days\s*ASAP start/i.test((await T('[data-testid="f09-grid"] thead')).replace(/[▾▲▼]/g, ' ')) && !(await pg.$(q('f09-h-finish'))) && !(await pg.$(q('f09-band'))), 'the Teams columns are the mock ones, no group band');
+ok(new RegExp('^Teams · 17 rows|^Teams · ' + nActs + ' rows').test(await T(q('f09-sb-view'))) && /frozen: Activity/.test(await T(q('f09-sb-frozen'))) && /Project: \S/.test(await T(q('f09-sb-project'))), 'the status bar names the view, the frozen column and the project');
 await pg.dblclick(cell(A, 'team'));
 await pg.fill(q('f09-editor'), 'Night shift'); await pg.keyboard.press('Enter');
 ok(/1 edit/.test(await T(q('f09-pending'))) && (await T(cell(A, 'team'))) === 'Night shift', 'a team rename is one pending edit');
@@ -75,7 +79,7 @@ ok(/no team/.test(await T(q('f09-cellerr'))), 'an activity without a team: the r
 console.log('raw view');
 await goView('act', 'interruptions');
 ok(/Work interruptions\s+NEW\s+read-only \(raw\)/.test(await T(q('f09-vhead'))) && /Spider table "interruptions"/.test(await T(q('f09-vhead'))), 'header with the read-only (raw) chip');
-ok(/Read-only view\. Rows are carried for lossless re-export; the engine does not compute them\./.test(await T(q('f09-raw-note'))) && /Apply is off: no editable model\./.test(await T(q('f09-apply-why'))), 'the reason is text, not only a tooltip');
+ok(/Read-only view\. Rows are carried for lossless re-export; the engine does not compute them\./.test(await T(q('f09-raw-note'))) && /Disabled: no editable model\./.test(await T(q('f09-apply-why'))) && await pg.isDisabled(q('f09-apply-off')), 'the reason is text, not only a tooltip');
 ok((await T(cell('1', 'c.Name'))) === 'Rain' && (await T(cell('2', 'c.Hours'))) === '4.75', 'the carried rows show as read');
 ok(await pg.isDisabled(q('f09-apply')), 'Apply is disabled');
 await pg.dblclick(cell('1', 'c.Name'));
@@ -91,7 +95,12 @@ ok(/Archive has no engine data/.test(await T(q('f09-empty'))) && /no engine data
 
 console.log('10,000 Monte Carlo rows');
 await app(() => window.__wsApp.wsSetExt('F13j', { v: 1, dropped: false, whole: { monteCarlo: Array.from({ length: 10000 }, (_, i) => ({ ObjCode: 'A' + (i % 40), StructCode: 'S' + (i % 7), DurPlanD: String(10 + (i % 13)) })) } }, 'test mc'));
-await goView('risk', 'monteCarlo');
+await openGroup('risk');
+const loadingText = await pg.evaluate(async () => { let seen = 'none'; const obs = new MutationObserver(() => { const l = document.querySelector('[data-testid="f09-loading"]'); if (l && seen === 'none') seen = l.textContent; }); obs.observe(document.body, { subtree: true, childList: true });
+  document.querySelector('[data-testid="f09-view-monteCarlo"]').click(); await new Promise(r => setTimeout(r, 600)); obs.disconnect(); return seen; }); // the card is up for a frame before the rows are built
+ok(/Loading Monte Carlo data rows 1 – 200 of 10,000/.test(loadingText), 'a 10,000-row view shows the Loading card with its first window: ' + loadingText);
+await pg.waitForSelector(q('f09-grid'), { timeout: 15000 });
+ok(!(await pg.$(q('f09-loading'))), 'the Loading card goes when the rows are built');
 ok(/10000/.test(await T(q('f09-view-monteCarlo'))), 'the pane counts 10000 rows');
 ok((await pg.$$('tr[data-testid^="f09-row-"]')).length < 120 || (await pg.$$('.c01-gt tbody tr')).length < 120, 'only the rows near the viewport are in the DOM');
 ok(/10000 rows|of 10000|10000/.test(await T(q('f09-status'))), 'the status bar gives the total');
