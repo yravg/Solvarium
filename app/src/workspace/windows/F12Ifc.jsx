@@ -3,7 +3,7 @@
 // bindings and the chosen view, never the file or its geometry). View: schematic tiles (default) or a 3D view of the element boxes (F12Ifc3d.jsx); the boxes live only in
 // this session (`geo`), so after a reload the 3D view asks for the file again. The whole pane (binding and 3D) is gated by the BIM edition flag. Nothing here changes the schedule.
 import React from 'react';
-import { readIfc, autoBind, bindRows, fourD, MAX_BYTES, IFC_SCHEMAS } from '../logic/ifcBind.js';
+import { readIfc, autoBind, bindRows, fourD, MAX_BYTES, IFC_SCHEMAS, readTextProgress, fmtSize } from '../logic/ifcBind.js';
 import { flagRefusal } from '../logic/editions.js';
 import { isoOf } from '../logic/projectProps.js';
 import { Btn, Chip, Sec } from './c07kit.jsx';
@@ -20,6 +20,7 @@ export default function F12Ifc({ api }) {
   const [sel, setSel] = React.useState(''), [pick, setPick] = React.useState('');
   const [day, setDay] = React.useState(0);
   const [view, setView] = React.useState(model && model.view === '3d' ? '3d' : 'tiles');   // Schematic (default, as before) or 3D
+  const [rd, setRd] = React.useState(null);   // { name, size, pct } while a file is being read
   const file = React.useRef(null);
   const save = (ifc, label) => { const { ifc: _drop, ...rest } = (api.project().ext && api.project().ext.F12) || {}; api.setExt('F12', ifc ? { ...rest, ifc } : Object.keys(rest).length ? rest : null, label); };
   const say = (m, isBad) => { setMsg(m); setBad(!!isBad); };
@@ -27,13 +28,17 @@ export default function F12Ifc({ api }) {
   const open = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
-    if (f.size > MAX_BYTES) { say(t('ws.imx.if_big'), true); return; }
+    if (f.size > MAX_BYTES) { say(t('ws.imx.if_big_to', { mb: MAX_BYTES / 1048576 }), true); return; }
+    say(''); setRd({ name: f.name, size: f.size, pct: 0 });
     try {
-      const r = readIfc(await f.text()), old = (model && model.bind) || {};
+      const text = await readTextProgress(f, pct => setRd(x => x && { ...x, pct }));
+      await new Promise(r => setTimeout(r, 0));   // let the bar paint before the one synchronous pass over the text
+      const r = readIfc(text), old = (model && model.bind) || {};
       geo = { file: f.name, total: r.total, boxes: r.boxes, truncated: r.truncated, noGeometry: r.noGeometry };
       save({ file: f.name, schema: r.schema, total: r.total, groups: r.groups, ...(view !== 'tiles' ? { view } : {}), bind: Object.fromEntries(Object.entries(old).filter(([k]) => r.groups.some(g => g.key === k))) }, t('ws.imx.if_label'));
       say('');
     } catch (x) { say(x.code === 'schema' ? t('ws.imx.if_schema_bad', { schema: x.schema, list: IFC_SCHEMAS.join(', ') }) : t('ws.imx.if_bad', { msg: String(x.message || x) }), true); }
+    finally { setRd(null); }
   };
   const setViewTo = (v) => { setView(v); if (model && !viewer) save({ ...model, view: v }, t('ws.imx.if_label')); };
   const doAuto = () => {
@@ -51,6 +56,12 @@ export default function F12Ifc({ api }) {
       </Sec>
     );
   }
+  const reading = rd ? (
+    <div role="status" data-testid="f12-ifc-reading">
+      <div className="c7-note">{t('ws.imx.if_reading', { name: rd.name, size: fmtSize(rd.size) })}</div>
+      <progress className="c7-prog" max="100" value={rd.pct} aria-label={t('ws.imx.if_reading_bar')} data-testid="f12-ifc-progress" />
+    </div>
+  ) : null;
   const schemas = <div className="c7-note" data-testid="f12-ifc-schemas">{t('ws.imx.if_schemas', { list: IFC_SCHEMAS.join(', ') })}</div>;
   if (!model) {
     return (
@@ -58,10 +69,11 @@ export default function F12Ifc({ api }) {
         <div className="c7-note">{t('ws.imx.if_intro')}</div>
         {schemas}
         <div className="c7-row">
-          <Btn kind="primary" disabled={viewer} title={viewer ? t('ws.imx.if_viewer') : t('ws.imx.if_open')} onClick={() => file.current && file.current.click()} data-testid="f12-ifc-open">{t('ws.imx.if_open')}</Btn>
+          <Btn kind="primary" disabled={viewer || !!rd} title={viewer ? t('ws.imx.if_viewer') : t('ws.imx.if_open')} onClick={() => file.current && file.current.click()} data-testid="f12-ifc-open">{t('ws.imx.if_open')}</Btn>
           <input ref={file} type="file" accept=".ifc,text/plain" hidden onChange={open} data-testid="f12-ifc-file" aria-label={t('ws.imx.if_open')} />
         </div>
-        <div className="c7-note" data-testid="f12-ifc-none">{t('ws.imx.if_none')}</div>
+        {reading}
+        {rd ? null : <div className="c7-note info" data-testid="f12-ifc-none">{t('ws.imx.if_none')}</div>}
         {msg ? <div className={'c7-note' + (bad ? ' bad' : '')} role={bad ? 'alert' : 'status'} data-testid="f12-ifc-msg">{msg}</div> : null}
         <div className="c7-note"><Chip kind="warn">{t('ws.imx.tg_assumed')}</Chip> {t('ws.imx.if_assumed')}</div>
       </Sec>
@@ -79,11 +91,12 @@ export default function F12Ifc({ api }) {
         <Chip kind="good" testid="f12-ifc-bound"><span aria-hidden="true">✓</span> {t('ws.imx.if_bound', { n: b.bound })}</Chip>
         <Chip kind={b.unbound ? 'warn' : 'na'} testid="f12-ifc-unbound"><span aria-hidden="true">!</span> {t('ws.imx.if_unbound', { n: b.unbound })}</Chip>
         <span className="c7-grow" />
-        <Btn disabled={viewer} title={viewer ? t('ws.imx.if_viewer') : t('ws.imx.if_open')} onClick={() => file.current && file.current.click()} data-testid="f12-ifc-open">{t('ws.imx.if_open')}</Btn>
+        <Btn disabled={viewer || !!rd} title={viewer ? t('ws.imx.if_viewer') : t('ws.imx.if_open')} onClick={() => file.current && file.current.click()} data-testid="f12-ifc-open">{t('ws.imx.if_open')}</Btn>
         <input ref={file} type="file" accept=".ifc,text/plain" hidden onChange={open} data-testid="f12-ifc-file" aria-label={t('ws.imx.if_open')} />
         <Btn disabled={viewer} title={t('ws.imx.if_auto')} onClick={doAuto} data-testid="f12-ifc-auto">{t('ws.imx.if_auto')}</Btn>
         <Btn disabled={viewer} title={t('ws.imx.if_clear')} onClick={() => { save(null, t('ws.imx.if_label')); setSel(''); }} data-testid="f12-ifc-clear">{t('ws.imx.if_clear')}</Btn>
       </div>
+      {reading}
       {msg ? <div className={'c7-note' + (bad ? ' bad' : '')} role={bad ? 'alert' : 'status'} data-testid="f12-ifc-msg">{msg}</div> : null}
       <table className="c7-tbl" data-testid="f12-ifc-table">
         <thead><tr><th scope="col">{t('ws.imx.if_h_group')}</th><th scope="col">{t('ws.imx.if_h_class')}</th><th scope="col" className="n">{t('ws.imx.if_h_n')}</th><th scope="col">{t('ws.imx.if_h_act')}</th><th scope="col">{t('ws.imx.if_h_state')}</th></tr></thead>
