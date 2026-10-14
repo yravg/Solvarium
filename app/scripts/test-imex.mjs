@@ -68,6 +68,23 @@ console.log('Part I-01: transfer to results statistics');
   eq(norm.stats.length, 1, 'the F47 store keeps the statistics rows through normalizeStore (undo / version save carry them)');
   ok(!('stats' in RT.normalizeStore({ templates: [] })), 'a store without rows is byte-identical to before');
   eq(RSt.statsOf({ stats: [{ id: 'a', label: 'x' }, null, { id: 'b' }] }).length, 1, 'statsOf drops broken rows');
+
+  // round 2: on a Spider project the dialog writes what the header shows (Spider minute CPM), to the minute
+  const fake = { baseline: 'B', leveled: 'L', E: { computeCosts: (pr, pl) => ({ total: pl === 'B' ? 790 : 812.345 }) }, spiderHeadline: (k) => (k === 'cpm' ? { dur: 28.3, finish: Date.UTC(2020, 1, 3, 11, 29) } : k === 'rsc' ? { dur: 31.5, finish: Date.UTC(2020, 1, 7, 16, 0) } : null) };
+  const spProject = { ...project, spiderSource: {} };
+  const sp = RSt.spiderOf(fake, spProject);
+  eq(sp, { cpm: { finishMs: Date.UTC(2020, 1, 3, 11, 29), durWd: 28.3, cost: 790 }, lev: { finishMs: Date.UTC(2020, 1, 7, 16, 0), durWd: 31.5, cost: 812.35 } }, 'spiderOf reads the Spider headline and the cost of the plan on screen (the header COST card)');
+  eq(RSt.spiderOf({ spiderHeadline: () => null }, spProject), null, 'off the Spider profile (or stale): null, the day grid answers');
+  eq(RSt.spiderOf(fake, project), null, 'no Spider source: null');
+  const sv = RSt.valuesOf('cpm', { ...ctx, spider: sp });
+  eq([sv.finish, sv.finishTime, sv.durWd, sv.cost], ['2020-02-03', '11:29', 28.3, 790], 'a Spider project: finish with time, duration and cost are the Spider numbers');
+  eq([RSt.valuesOf('cpm', ctx).finishTime, RSt.valuesOf('cpm', ctx).finish], [null, v.finish], 'the day grid has no minute: no time of day invented');
+  const sl = RSt.valuesOf('lev', { ...ctx, spider: sp });
+  eq([sl.finish, sl.finishTime, sl.durWd], ['2020-02-07', '16:00', 31.5], 'the levelled Spider run has its own finish and duration');
+  eq(RSt.valuesOf('lev', { ...ctx, spider: { cpm: sp.cpm } }).durWd, w.durWd, 'a levelled AIRL plan under the Spider profile keeps the day-grid numbers');
+  const srow = RSt.buildRow('cpm', { ...ctx, spider: sp }, { label: 'S', takenIso: '2026-10-13', include: ['finish'] });
+  eq([srow.finish, srow.finishTime], ['2020-02-03', '11:29'], 'the stored row keeps the minute finish');
+  eq(RSt.fmtFinish('2020-02-03', '11:29'), '03/02/20 11:29', 'finish with time as the mock shows it');
 }
 
 // =============================================================================================================== I-02
@@ -111,6 +128,9 @@ console.log('Part I-02: data distribution');
   const cumAct = R.actOf(dd.children[1]).props, finAct = R.actOf(dd.children[0]).props;
   ok(cumAct.cum === true && finAct.cum == null, 'the cumulative entry asks for the cumulative line; the histogram entry leaves it at its default');
   ok(/initial\.cum\) setCum\(true\)/.test((await import('node:fs')).readFileSync(new URL('../src/workspace/windows/F66Dist.jsx', import.meta.url), 'utf8')), 'F66Dist honours the cum prop of the menu entry');
+  const trm = (calc) => R.reportsGroup({ t: (k) => k, features: new Map([['F47', { id: 'F47', state: 'open', minRole: 'viewer' }]]), role: 'admin', pick: () => {}, calculated: calc }).sub.find(r => r.testid === 'reports-menu-transfer');
+  ok(trm(false).disabled && trm(false).reason === 'ws.imx.av_no_calc', 'I-01 disabled with reason: no calculation, the Transfer entry is disabled and says "Calculate the schedule first (F9)"');
+  ok(!trm(true).disabled && !trm(undefined).disabled, 'I-01: with a calculation (or when unknown) the Transfer entry is enabled');
   const tr = R.REPORTS_MENU.find(i => i.id === 'transfer');
   ok(tr.status === 'open' && R.actOf(tr).id === 'F47' && R.actOf(tr).props.transfer === true, 'Transfer to results statistics is an open entry that opens the F47 dialog');
 }

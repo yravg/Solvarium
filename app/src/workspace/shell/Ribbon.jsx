@@ -171,12 +171,12 @@ function Cmd({ it, app, tabs, dis, m }) {
 // T-02-08 (UX-12): the 11 classic menus (and the group's Features submenu) behind ONE '☰ Menus' button. The dropdown is the shared
 // keyboard menu (quick/ContextMenu.jsx): Enter / Space / Down open it, arrows walk the menus and their submenus, Esc closes and gives
 // focus back to the button. Entries keep their bar-* test ids and run through the same pick -> runAct path.
-function MenusButton({ m, feat }) {
+function MenusButton({ m, feat, calculated }) {
   const btn = React.useRef(null), open = m.open === 'rb:menus';
   const menu = React.useMemo(() => {
     if (!open || !btn.current) return null;
     const r = btn.current.getBoundingClientRect();
-    return { x: Math.max(8, r.right - 250), y: r.bottom + 2, items: menusDropdown(m.bar, feat(), m.pick, reportsGroup({ t: tr, features: (m.ctx && m.ctx.features) || new Map(), role: (m.ctx && m.ctx.role) || 'planner', pick: (act) => m.pick({ act }) })), label: tr('ws.rb.menus_aria'), title: tr('ws.rb.menus_hd'), testid: 'rb-menus-menu', anchor: btn.current };
+    return { x: Math.max(8, r.right - 250), y: r.bottom + 2, items: menusDropdown(m.bar, feat(), m.pick, reportsGroup({ t: tr, features: (m.ctx && m.ctx.features) || new Map(), role: (m.ctx && m.ctx.role) || 'planner', calculated: calculated(), pick: (act) => m.pick({ act }) })), label: tr('ws.rb.menus_aria'), title: tr('ws.rb.menus_hd'), testid: 'rb-menus-menu', anchor: btn.current };
   }, [open]); // built when it opens: a re-render of the ribbon never moves focus out of the open menu
   const key = (e) => { if ((e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') && !open) { e.preventDefault(); m.toggle('rb:menus'); } };
   return (
@@ -196,7 +196,7 @@ export function RibbonMenus({ app, m, tabs }) {
   if (rp.menusHidden) return <button type="button" className="gtab rb-menus-show" data-testid="rb-menus-show" title={tr('ws.rb.menus_show')} aria-label={tr('ws.rb.menus_show')} onClick={() => setRibbon({ menusHidden: false })}>{'‹'} {tr('ws.rb.c_menus')}</button>;
   return (
     <>
-      <MenusButton m={m} feat={() => ribbonModel(ribbonGroup(app), { ...m.ctx, tab: app.state.tab, sub: app.state.sub }, tabs).featItem} />
+      <MenusButton m={m} calculated={() => { const c = app.cpmForView ? app.cpmForView() : app.baseline; return !!(c && c.S); }} feat={() => ribbonModel(ribbonGroup(app), { ...m.ctx, tab: app.state.tab, sub: app.state.sub }, tabs).featItem} />
       <button type="button" className="gtab rb-menus-hide" data-testid="rb-menus-hide" title={tr('ws.rb.menus_hide')} aria-label={tr('ws.rb.menus_hide')} onClick={() => setRibbon({ menusHidden: true })}>{'›'}</button>
     </>
   );

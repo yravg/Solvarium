@@ -32,6 +32,24 @@ try {
   const label0 = await pg.inputValue(T('tr-label'));
   ok(/CPM/.test(label0), 'the default label names the source', label0);
   ok(!(await pg.isDisabled(T('tr-go'))), 'Transfer is enabled with a CPM calculation');
+  ok(/first run/i.test(await text('tr-go')), 'an empty store: the primary button reads "Transfer first run"');
+  // window chrome of the board: title bar with grip, minimise, maximise, close; the grip drags
+  ok(await pg.isVisible(T('f47-transfer-bar')) && await pg.isVisible(T('f47-transfer-min')) && await pg.isVisible(T('f47-transfer-max')) && await pg.isVisible(T('f47-transfer-x')), 'the dialog has the window title bar with minimise, maximise and close');
+  const bx = await pg.locator(T('f47-transfer')).boundingBox(), bar = await pg.locator(T('f47-transfer-bar')).boundingBox();
+  await pg.mouse.move(bar.x + 60, bar.y + 10); await pg.mouse.down(); await pg.mouse.move(bar.x + 120, bar.y + 50, { steps: 4 }); await pg.mouse.up();
+  const bx2 = await pg.locator(T('f47-transfer')).boundingBox();
+  ok(Math.abs(bx2.x - bx.x - 60) < 3 && Math.abs(bx2.y - bx.y - 40) < 3, 'dragging the title bar moves the dialog');
+  await pg.click(T('f47-transfer-min'));
+  ok(!(await pg.isVisible(T('tr-go'))) && await pg.isVisible(T('f47-transfer-bar')), 'minimise folds the dialog to its title bar');
+  await pg.click(T('f47-transfer-min'));
+  await pg.click(T('f47-transfer-max'));
+  const mx = await pg.locator(T('f47-transfer')).boundingBox();
+  ok(mx.width > bx.width + 100, 'maximise widens the dialog');
+  await pg.click(T('f47-transfer-max'));
+  // Spider profile: what the header shows is what is written (minute finish)
+  const spd = await pg.evaluate(() => { const a = window.__wsApp; return a.spiderOn && a.spiderOn() && a.spiderHeadline ? a.spiderHeadline('cpm') : null; });
+  if (spd) ok((await text('tr-v-finish')).includes(await pg.evaluate((ms) => { const d = new Date(ms).toISOString(); return d.slice(11, 16); }, spd.finish)) && (await text('tr-v-duration')).startsWith('Duration'), 'Spider profile: the finish readout carries the minute of the Spider CPM');
+  else console.log('  skip Spider values: the harness project has no Spider source');
   await pg.fill(T('tr-label'), '');
   ok(await pg.isDisabled(T('tr-go')) && await pg.isVisible(T('tr-label-msg')), 'an empty label is refused with a message and Transfer is off');
   await pg.fill(T('tr-label'), 'Baseline CPM');
@@ -50,6 +68,14 @@ try {
   await pg.waitForSelector(T('f47-transfer'));
   await pg.keyboard.press('Escape');
   ok(await pg.locator(T('f47-transfer')).count() === 0, 'Esc closes the dialog');
+
+  // viewer: the board's read-only state (dashed disabled button, the viewer note with its ASSUMED badge), the table stays readable
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'viewer' }));
+  await pg.click(T('f47-transfer-open'));
+  await pg.waitForSelector(T('f47-transfer'));
+  ok(await pg.isDisabled(T('tr-go')) && /Viewer role is read-only\. Editor or higher can transfer/.test(await text('tr-blocked')) && (await text('tr-blocked')).includes('ASSUMED') && await pg.getAttribute(T('tr-go'), 'data-ro') === '1', 'viewer: Transfer is disabled (dashed) and the note says Viewer role is read-only, with the ASSUMED badge');
+  await pg.keyboard.press('Escape');
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'planner' }));
 
   console.log('I-02 Data distribution');
   await openWin('F66', { tab: 'risks' });

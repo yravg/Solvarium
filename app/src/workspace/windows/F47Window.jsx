@@ -18,7 +18,7 @@ import { writeXlsx, download, rowsCsv } from '../../analysis/forensics/xlsx.js';
 import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, Check, today, winTip, onCtx, tipProps } from './c10kit.jsx';
 import F47Audience from './F47Audience.jsx';
 import F47Transfer, { StatsTable } from './F47Transfer.jsx';
-import { statsOf } from '../logic/resultsStats.js';
+import { statsOf, spiderOf } from '../logic/resultsStats.js';
 import { printHtml } from './c08kit.jsx';
 import * as RF from '../logic/reportFormats.js';
 
@@ -486,7 +486,7 @@ export default function F47Window({ api, props }) {
       <div className="c4-body">
         <Tabs value={tab} onChange={setTab} tabs={TABS.map(v => ({ v, label: t('ws.f47.tab_' + v) }))} />
         {ready ? body() : <div className="c10-note" data-testid="f47-no-plan">{t('ws.f47.no_plan')}</div>}
-        {transfer && ready ? <F47Transfer api={api} ctx={{ project: proj, cpm, plan: api.app.leveled || null, day0 }} rows={statsOf(store)} onClose={() => setTransfer(false)} onSaved={(stats) => { setStore(s => ({ ...s, stats })); setTransfer(false); }} /> : null}
+        {transfer ? <F47Transfer api={api} ctx={{ project: proj, cpm, plan: api.app.leveled || null, day0, spider: ready ? spiderOf(api.app, proj) : null }} rows={statsOf(store)} onClose={() => setTransfer(false)} onSaved={(stats) => { setStore(s => ({ ...s, stats })); setTransfer(false); }} /> : null}
       </div>
     </div>
   );
