@@ -86,7 +86,7 @@ export default function F19Window({ api, props, close }) {
       : <input type="datetime-local" value={d.targetFinish || ''} onChange={(e) => set({ targetFinish: e.target.value || null })} data-testid="f19-target" />}
     {tc.state === 'empty' && dayProf ? null : <span className="c4-note">{dayProf ? t('ws.opts.target_note_dg', { fin: app.fmtDate(Math.max(0, fwdFin - 1)) }) : t(spider ? 'ws.opts.target_note' : 'ws.opts.target_note_day')}</span>}{tcInfo}</label> : null;
   // L-03: one stored value (ext.F06 floats) behind the Reserves page and the CPM page
-  const rvAll = effectiveReview(app.project);
+  const rvAll = effectiveReview(app.project), viewer = api.role() === 'viewer'; // the viewer role cannot commit: the box is greyed with its reason
   const setRv = (patch) => { const r = api.commit(applyReview(app.project, patch), t('ws.opts.p_reserves')); if (r && r.ok && patch.unit && app.gtSet) app.gtSet('floatUnit', patch.unit); if (r && r.ok && patch.dragCal && app.gtSet) app.gtSet('dragCal', patch.dragCal); };
   const levelled = !!app.leveled;
   const dg = profile === 'day' ? dayGridPlan(app.project, app.state.startDate) : null; // the SAVED record's placed dates (Apply first)
@@ -136,7 +136,7 @@ export default function F19Window({ api, props, close }) {
               {algo('cpm-p6', profile === 'p6', t('ws.algo.cpm_p6'), t('ws.algo.cpm_p6_d'), () => app.setCalcProfile('p6'), avail.xer ? null : 'P6 XER')}
             </div>
             <hr className="c4-hr" />
-            <Check checked={rvAll.floats === false} onChange={(v) => setRv({ floats: !v })} label={t('ws.opts.rv_nofloats')} sub={t('ws.opts.rv_nofloats_hint')} testid="f19-cpm-nofloats" />
+            <Check checked={rvAll.floats === false} off={viewer} onChange={(v) => setRv({ floats: !v })} label={<>{t('ws.opts.rv_nofloats')} <Chip kind="good">{t('ws.props.tag_new')}</Chip></>} sub={viewer ? t('ws.opts.rv_viewer') : t('ws.opts.rv_nofloats_hint')} testid="f19-cpm-nofloats" />
             <div className="c4-note">{t('ws.opts.rv_nofloats_same')}</div>
           </Sec>
           <div className="c4-grid c4-pair">
@@ -268,7 +268,7 @@ export default function F19Window({ api, props, close }) {
               <div className="c4-field">{t('ws.opts.rv_units')}<Radio value={rv.unit} onChange={(v) => setRv({ unit: v })} options={[{ v: 'h', label: t('ws.opts.rv_hours') }, { v: 'd', label: t('ws.opts.rv_days') }]} testid="f19-rv-unit" /></div>
               <div className="c4-field">{t('ws.opts.rv_dragcal')}<Radio value={rv.dragCal} onChange={(v) => setRv({ dragCal: v })} options={DRAG_CALS.map(v => ({ v, label: t('ws.opts.rv_cal_' + (v === 'project' ? 'main' : v === 'activity' ? 'activity' : '24h')) }))} testid="f19-rv-dragcal" /></div>
             </div>
-            <Check checked={rv.floats === false} onChange={(v) => setRv({ floats: !v })} label={t('ws.opts.rv_nofloats')} sub={t('ws.opts.rv_nofloats_hint')} testid="f19-rv-nofloats" />
+            <Check checked={rv.floats === false} off={viewer} onChange={(v) => setRv({ floats: !v })} label={t('ws.opts.rv_nofloats')} sub={viewer ? t('ws.opts.rv_viewer') : t('ws.opts.rv_nofloats_hint')} testid="f19-rv-nofloats" />
             <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.rv_note')} <Btn kind="link" onClick={() => api.open('F06')}>F06</Btn> <Btn kind="link" onClick={() => api.open('F23')}>F23</Btn></div>
           </Sec>); })() : null}
         {page === 'profile' ? (<>

@@ -75,6 +75,10 @@ console.log('L-02 restore radios and unknown saved value; L-03 Without calculati
   ok(await ev(p2, () => window.__wsApp.project.ext.F06.floats) === false && before !== false, 'ticking stores ext.F06 floats = false (one commit, the Reserves value)');
   await p2.click('[data-testid="f19-cpm-nofloats"]'); await p2.waitForTimeout(400);
   ok(await ev(p2, () => window.__wsApp.project.ext.F06.floats) !== false, 'unticking brings it back');
+  ok(/NEW/.test(await txt(p2, '[data-testid="f19"] label:has([data-testid="f19-cpm-nofloats"])')), 'CPM box carries the NEW badge');
+  await ev(p2, () => { window.__wsApp.setState({ role: 'viewer' }); }); await p2.waitForTimeout(400);
+  ok(await p2.isDisabled('[data-testid="f19-cpm-nofloats"]'), 'viewer: the CPM box is disabled');
+  ok(/Read-only for viewers/.test(await txt(p2, '[data-testid="f19"] label:has([data-testid="f19-cpm-nofloats"])')), 'viewer: hint "Read-only for viewers."');
   await p2.context().close();
 }
 
