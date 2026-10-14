@@ -53,7 +53,7 @@ ok(await pg.isVisible('[data-testid="f09-find"]'), 'Change values opens the bar'
 await pg.fill('[data-testid="f09-find-from"]', '6'); await pg.fill('[data-testid="f09-find-to"]', '7');
 ok(/9 cell/.test(await T('[data-testid="f09-find-count"]')), 'preview: 9 cells of 6 days');
 await pg.click('[data-testid="f09-find-go"]');
-ok(await T(cell('A3', 'dur')) === '7' && await T(cell('A5', 'dur')) === '7' && /1 edit/.test(await T('[data-testid="f09-pending"]')), 'the 9 cells change in the draft, one pending edit');
+ok(await T(cell('A3', 'dur')) === '7' && await T(cell('A5', 'dur')) === '7' && /Edits pending: 1/.test(await T('[data-testid="f09-pending"]')), 'the 9 cells change in the draft, one pending edit');
 await pg.click('[data-testid="f09-revert"]');
 ok(await T(cell('A3', 'dur')) === '6', 'Revert drops them');
 await pg.click('[data-testid="f09-find-close"]');

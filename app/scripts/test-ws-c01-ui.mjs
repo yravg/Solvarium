@@ -180,7 +180,7 @@ if (want('F09')) {
   const before = await span();
   await pg.dblclick(cell('A4', 'dur'));
   await pg.fill('[data-testid="f09-editor"]', '10'); await pg.keyboard.press('Enter');
-  ok(/1 edit/.test(await T('[data-testid="f09-pending"]')) && await span() === before, 'the edit waits in the draft');
+  ok(/Edits pending: 1/.test(await T('[data-testid="f09-pending"]')) && await span() === before, 'the edit waits in the draft');
   await pg.dblclick(cell('A5', 'name'));
   await pg.fill('[data-testid="f09-editor"]', 'Bulk excavation — Zone B'); await pg.keyboard.press('Enter');
   await pg.click('[data-testid="f09-apply"]');

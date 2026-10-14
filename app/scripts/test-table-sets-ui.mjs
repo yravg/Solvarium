@@ -68,7 +68,7 @@ await pg.click('[data-testid="f09-contents-done"]');
 ok(/above zero/.test(await T('[data-testid="f09-contents-err"]')), 'a quantity of 0 is refused inside the popover');
 await pg.fill('[data-testid="f09-contents-qty-M3"]', '2');
 await pg.click('[data-testid="f09-contents-done"]');
-ok(!(await pg.isVisible('[data-testid="f09-contents"]')) && /1 edit/.test(await T('[data-testid="f09-pending"]')), 'Done closes the popover: one pending edit');
+ok(!(await pg.isVisible('[data-testid="f09-contents"]')) && /Edits pending: 1/.test(await T('[data-testid="f09-pending"]')), 'Done closes the popover: one pending edit');
 ok(await T(cell('S1', 'contents')) === 'Bitumen 0.10, Sand 2.00', 'the row shows the draft contents');
 await pg.click('[data-testid="f09-revert"]');
 ok(await T(cell('S1', 'contents')) === 'Asphalt 1.00, Bitumen 0.06', 'Revert restores the contents');
