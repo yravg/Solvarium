@@ -96,6 +96,7 @@ select.c6-in { padding: 3px 2px; cursor: pointer; }
 @media (max-width: 860px) { .c6-cols.f01 { grid-template-columns: minmax(0, 1fr); } }
 .c6-tbl td.mk { width: 16px; color: var(--accent, #D9482B); padding: 0; }
 .c6-tbl tr.err td { background: #FCF1EC; }
+.c6-tbl tr.err td.c6-mono b { border: 1px solid #B4451F; border-radius: 4px; padding: 1px 6px; color: #B4451F; background: #FCE4DC; }   /* mock F-04 Validation: the unknown code in a red box */
 .c6-in.carry::placeholder { color: var(--muted, #8A8264); opacity: 1; }
 .c6-skel { height: 14px; border-radius: 4px; background: var(--line-2, #D8CDB8); opacity: .6; margin: 6px 0; }
 .c6-skel.short { width: 60%; }
@@ -119,6 +120,11 @@ select.c6-in { padding: 3px 2px; cursor: pointer; }
 .c6-ty.off { opacity: .75; }
 .c6-ty .tc { width: 82px; font-weight: 700; }
 .c6-ty .tn { flex: 1; }
+.c6-btn.primary.locked:disabled { background: transparent; color: var(--c6-ink); border: 1px dashed var(--c6-ink); opacity: .6; }   /* mock F-04 Edition-locked: Apply is a dashed outline */
+.c6-bar { height: 8px; border-radius: 4px; background: #E7DFCB; overflow: hidden; }
+.c6-bar > i { display: block; height: 100%; width: 40%; background: var(--c6-ink); border-radius: 4px; animation: c6-bar 1s ease-in-out infinite alternate; }
+@keyframes c6-bar { from { margin-left: 0; } to { margin-left: 60%; } }
+@media (prefers-reduced-motion: reduce) { .c6-bar > i { animation: none; width: 100%; } }
 /* F-02 periods window (F77) and F-03 expenses window (F78): toolbar, series tokens, chart marks */
 .c6 { --s1: #14332C; --s2: #0B7F7E; --s3: #C88A2D; --s4: #7B4F94; --s5: #9A917A; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .c6 { --s1: #9DB4A8; --s2: #2DC4C3; --s3: #E2B055; --s4: #C9A0DC; --s5: #8A9A92; } }

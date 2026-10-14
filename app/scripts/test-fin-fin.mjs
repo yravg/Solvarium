@@ -99,7 +99,7 @@ check(Math.abs(an4([{ code: 'KIT', type: 'MATSET' }], ON) - -1000) < 0.01 && Mat
 check(Math.abs(an4([{ code: 'PLT', type: 'COSTCENT' }, { code: 'CEM', type: 'MAT' }], ON) - -6000) < 0.01, 'fields of different types add up: -6000');
 check(an4([{ code: '*', type: 'COMMON' }], ON) === all4 && Math.abs(an4([{ code: 'X2', type: 'COMMON' }], ON) - -3000) < 0.01, 'COMMON * is every component, COMMON X2 that component');
 let err4 = null; try { an4([{ code: 'NOPE', type: 'MAT' }], ON); } catch (e) { err4 = e.message; }
-check(err4 === 'PROJSETNPV: no MAT field NOPE', 'a stale code of a new type is named: ' + err4);
+check(err4 === 'PROJSETNPV NOPE, MAT: no MAT field with code NOPE.', 'a stale code of a new type is named: ' + err4);
 const comps4 = K.investmentComponents(K.normalizeInvestment({ src: 'project' }, P4), st4, { project: P4, expense: [{ date: '2024-07-15', amount: 10 }], rows: [], plan: null, fields: [{ type: 'MAT', code: 'CEM', name: 'Cement', items: [{ date: '2024-07-15', amount: -1 }] }] });
 check(NF.candidates(comps4, 'MAT').map((c) => c.code).join() === 'CEM' && NF.candidates(comps4, 'COST').every((c) => !c.fieldType) && NF.candidates(comps4, 'COMMON')[0].code === '*', 'candidates: COST the components, COMMON adds *, MAT the field');
 check(NF.fieldTypes(true).every((x) => x.applied) && NF.FIELD_TYPES.filter((x) => x.applied).map((x) => x.type).join() === 'COST', 'fieldTypes: all applied on, only COST off');

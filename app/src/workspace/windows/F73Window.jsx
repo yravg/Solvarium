@@ -240,7 +240,7 @@ export default function F73Window({ api }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>{renderGenerator()}</div>
         </div>
       </div>
-      {fields ? <F73Fields t={t} components={flowsOf()} settings={st} onClose={() => setFields(false)}
+      {fields ? <F73Fields t={t} components={flowsOf()} settings={st} viewer={api.role() === 'viewer'} onClose={() => setFields(false)}
         onApply={(next) => { setSettings({ npv: next.npv, applyTypes: next.applyTypes }, t('ws.inv.nf_title')); setFields(false); }}
         onCopy={(text) => { try { navigator.clipboard.writeText(text); } catch (e) { bestEffort('clipboard blocked')(e); } setNote(t('ws.inv.copied')); }} /> : null}
     </div>

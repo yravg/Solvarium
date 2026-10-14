@@ -146,7 +146,7 @@ assert.throws(() => D.periodRate(5, 'week'), /period/); n++;
   r = run('PROJSETNPV (INV)'); ok(/needs \(code, type\)/.test(r.errors[0]), 'a missing type is an error');
   r = run('PROJSETNPV (REC, COST); PROJCALCIRR ()'); eq(r.errors, [], 'COST selects a component'); ok(/^IRR = not defined/.test(r.output[1]), 'only the receipts are analysed: no sign change: ' + r.output[1]);
   r = run('PROJSETNPV (INV, COST); PROJSETNPV (REC, COST); PROJSETNPV (REC, COST); PROJCALCIRR ()'); eq(r.settings.npv.length, 2, 'selections add up, a repeat is ignored'); ok(/^IRR = 15\.1\d %/.test(r.output[3]), 'both selected = the whole project');
-  r = run('PROJSETNPV (ZZZ, COST); PROJCALCIRR ()'); ok(/PROJSETNPV: no cost component ZZZ/.test(r.errors.join('|')), 'a selection that matches nothing is an error, not a silent fallback');
+  r = run('PROJSETNPV (ZZZ, COST); PROJCALCIRR ()'); ok(/PROJSETNPV ZZZ, COST: no cost component with code ZZZ\./.test(r.errors.join('|')), 'a selection that matches nothing is an error, not a silent fallback');
   r = run('PROJSETPAYBACK (INV, COST, moment : Y); PROJCALCPAYBACK ()'); ok(/^Payback = not reached/.test(r.output[1]), 'payback of the investment alone: never: ' + r.output[1]);
   r = run('PROJSETPAYBACK (REC, COST, moment : Y); PROJCALCPAYBACK ()'); ok(/^Payback = 1\.00 periods/.test(r.output[1]), 'payback of the receipts alone: the first flow is above zero: ' + r.output[1]);
   r = run('PROJSETPAYBACK (*, COMMON, moment : Y); PROJCALCPAYBACK ()'); ok(/^Payback = 3\.25 periods/.test(r.output[1]), '* = the net of all components');

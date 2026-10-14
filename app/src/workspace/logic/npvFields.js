@@ -41,5 +41,7 @@ export const isOn = (fields, type, code) => fields.some(f => f.type === type && 
 export const toggleField = (fields, type, code, on) => { const rest = fields.filter(f => !(f.type === type && f.code === code)); return on ? [...rest, { code, type }] : rest; };
 /** Apply with the switch on: the chosen list of any type and applyTypes true; off: the COST fields as before, other types kept, applyTypes cleared. */
 export const withFields = (settings, fields, all) => (all ? { ...settings, npv: fields, applyTypes: true } : { ...withPicked(settings, fields.filter(isCostField).map(f => f.code)), applyTypes: undefined });
+/** "Use chosen fields only" off: nothing chosen, so every component is analysed. Switch off: the COST ticks clear (other types are kept, not applied); on: every field clears. */
+export const clearFields = (fields, all) => (all ? [] : fields.filter(f => !isCostField(f)));
 export const fieldLines = (fields) => fields.map(f => 'PROJSETNPV (' + f.code + ', ' + f.type + ');');
 export const unknown = (components, settings) => checkSelection(components, settings);

@@ -98,7 +98,9 @@ const near = (a, b, m, tol = 1e-9) => { assert.ok(Math.abs(a - b) <= tol, (m || 
   const run = K.runCommands(NF.commandLines(['INV', 'FEE']).join(' ') + ' PROJCALCNPV ();', st0, (s) => ({ components: K.applyRules(comps, s) }));
   eq(run.errors, [], 'the lines run clean'); eq(run.settings.npv, NF.withPicked(st0, ['INV', 'FEE']).npv, 'the commands leave the same settings as Apply');
   near(+/NPV = (-?[\d.]+)/.exec(run.output.join(' '))[1], NF.preview(comps, st0, ['INV', 'FEE']).chosen.npv, 'the command prints the preview NPV', 0.005);
-  eq(NF.unknown(comps, { ...st0, npv: [{ code: 'XYZ', type: 'COST' }] }), 'PROJSETNPV: no cost component XYZ', 'a stale code is named (checkSelection)');
+  eq(NF.unknown(comps, { ...st0, npv: [{ code: 'XYZ', type: 'COST' }] }), 'PROJSETNPV XYZ, COST: no cost component with code XYZ.', 'a stale code is named in the board wording (checkSelection)');
+  eq(NF.clearFields([{ code: 'INV', type: 'COST' }, { code: 'X', type: 'MAT' }], false), [{ code: 'X', type: 'MAT' }], 'Use chosen fields only off, switch off: the COST ticks clear, other types stay');
+  eq(NF.clearFields([{ code: 'INV', type: 'COST' }, { code: 'X', type: 'MAT' }], true), [], 'Use chosen fields only off, switch on: every field clears');
   eq(NF.unknown(comps, st1), null, 'known codes pass');
 }
 

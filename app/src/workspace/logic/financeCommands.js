@@ -64,10 +64,10 @@ const hasComp = (components, code) => components.some(c => c.code === code || c.
 export function checkSelection(components, s) {
   const o = optsOf(s), want = [...(s.npv || []).filter(isCost).map(f => ['PROJSETNPV', f.code]), ['PROJSETPAYBACK', o.paybackComp], ['PROJSETCOST CODEMIRR', o.mirrComp]];
   const miss = want.find(([, code]) => code && !hasComp(components, code));
-  if (miss) return miss[0] + ': no cost component ' + miss[1];
+  if (miss) return miss[0] === 'PROJSETNPV' ? 'PROJSETNPV ' + miss[1] + ', COST: no cost component with code ' + miss[1] + '.' : miss[0] + ': no cost component ' + miss[1]; // F-04 board wording for the NPV dialog
   const typed = s.applyTypes === true ? (s.npv || []).filter(f => f && f.code && f.type && f.type !== 'COST' && !isAllCommon(f)) : [];
   const gone = typed.find(f => (f.type === 'COMMON' ? !hasComp(components, f.code) : !components.some(c => c.fieldType === f.type && c.code === f.code)));
-  return gone ? 'PROJSETNPV: no ' + gone.type + ' field ' + gone.code : null;
+  return gone ? 'PROJSETNPV ' + gone.code + ', ' + gone.type + ': no ' + gone.type + ' field with code ' + gone.code + '.' : null;
 }
 
 /**

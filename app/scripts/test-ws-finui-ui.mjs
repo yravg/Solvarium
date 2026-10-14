@@ -108,6 +108,32 @@ if (want('F-04')) {
   ok(Math.abs((await num('f73-val-npv')) - chosen) <= 1 && /Fields chosen: 1/.test(await text(pg, tid('f73-nf-state'))), 'the window NPV now equals the REC-only preview; the chip says Fields chosen: 1');
   await pg.click(tid('f73-nf-open')); await pg.click(tid('f73-nf-pick-REC')); await pg.click(tid('f73-nf-apply')); await pg.waitForTimeout(400);
   ok(Math.abs((await num('f73-val-npv')) - allNpv) <= 1, 'unticking everything restores the all-components NPV');
+  // board F-04 states: Empty / Disabled / Loading / Validation / Edition-locked
+  await pg.click(tid('f73-nf-open')); await pg.waitForSelector(tid('f73-nf'));
+  ok(/current behaviour/.test(await text(pg, tid('f73-nf-none'))), 'the hint under the table always reads: None ticked = every component is analysed (current behaviour)');
+  ok(/No field chosen: every component is analysed/.test(await text(pg, tid('f73-nf-empty'))) && !(await pg.isChecked(tid('f73-nf-only'))), 'Empty: the message and an unticked "Use chosen fields only"');
+  ok(/Use chosen fields only/.test(await text(pg, tid('f73-nf-only-box'))), 'the checkbox is labelled Use chosen fields only');
+  ok(/cannot change the NPV/.test(await text(pg, tid('f73-nf-off-note'))) && /MAT/.test(await text(pg, tid('f73-nf-off-note'))) && /^Disabled:/.test(await text(pg, tid('f73-nf-off-note'))), 'Disabled: the reason is on screen, not only in a tooltip: ' + await text(pg, tid('f73-nf-off-note')));
+  ok(await pg.getAttribute(tid('f73-nf-type-MAT'), 'aria-describedby') === 'f73-nf-off-note', 'the disabled radios point at that text for screen readers');
+  await app(pg, () => { window.__f04seen = false; new MutationObserver(() => { if (document.querySelector('[data-testid="f73-nf-loading"]')) window.__f04seen = true; }).observe(document.body, { subtree: true, childList: true }); });
+  await pg.click(tid('f73-nf-pick-REC')); await pg.waitForTimeout(300);
+  ok(await app(pg, () => window.__f04seen) === true, 'Loading: a recalculating bar showed while the preview caught up');
+  ok(!(await pg.isVisible(tid('f73-nf-loading'))) && await pg.isChecked(tid('f73-nf-only')) && !(await pg.isVisible(tid('f73-nf-empty'))), 'it is gone once the preview is done; the box is ticked and the empty message is gone');
+  await pg.uncheck(tid('f73-nf-only')); await pg.waitForTimeout(200);
+  ok(!(await pg.isChecked(tid('f73-nf-pick-REC'))) && await pg.isVisible(tid('f73-nf-empty')), 'unticking Use chosen fields only clears every tick: back to every component');
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
+  // Validation: a saved code that is no component
+  await app(pg, () => window.__wsApi.setExt('F73', { ...window.__wsApp.project.ext.F73, settings: { ...window.__wsApp.project.ext.F73.settings, npv: [{ code: 'XYZ', type: 'COST' }] } }, 'test'));
+  await pg.waitForTimeout(300); await pg.click(tid('f73-nf-open')); await pg.waitForSelector(tid('f73-nf'));
+  ok((await text(pg, tid('f73-nf-err'))).includes('PROJSETNPV XYZ, COST: no cost component with code XYZ.') && await pg.isDisabled(tid('f73-nf-apply')), 'Validation: the board wording names the code, and Apply is off');
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
+  await app(pg, () => window.__wsApi.setExt('F73', { ...window.__wsApp.project.ext.F73, settings: { ...window.__wsApp.project.ext.F73.settings, npv: [] } }, 'test'));
+  // Edition-locked: the viewer role
+  await app(pg, () => window.__wsApp.setState({ role: 'viewer' })); await pg.waitForTimeout(300);
+  await pg.click(tid('f73-nf-open')); await pg.waitForSelector(tid('f73-nf')); await pg.click(tid('f73-nf-pick-REC')); await pg.waitForTimeout(200);
+  ok(/Viewer edition: no edit and no save\. Commands can still be copied\./.test(await text(pg, tid('f73-nf-viewer'))), 'Viewer: the edition text is shown');
+  ok(await pg.isDisabled(tid('f73-nf-apply')) && /locked/.test(await pg.getAttribute(tid('f73-nf-apply'), 'class')) && !(await pg.isDisabled(tid('f73-nf-copy'))), 'Viewer: Apply is the dashed disabled one, Copy commands still works');
+  await app(pg, () => window.__wsApp.setState({ role: undefined }));
   await pg.context().close();
 }
 
