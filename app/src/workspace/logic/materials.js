@@ -27,6 +27,11 @@ export function normalizeMaterials(raw) {
   return m;
 }
 
+/** G-01 Error state: can the stored material rows be read at all? (a non-list `materials` / `entries` is invalid; the Gantt then stays on Activities) */
+export function materialsReadable(raw) {
+  try { normalizeMaterials(raw); return true; } catch { return false; }
+}
+
 // ---------------------------------------------------------------- edits (immutable)
 const nid = (m, p) => { let n = (m.seq || 0) + 1; const used = new Set([...m.materials, ...m.sets, ...m.centres, ...m.entries, ...m.deliveries, ...m.actuals].map(x => x.id)); while (used.has(p + n)) n++; return { id: p + n, seq: n }; };
 export function addMaterial(model, patch = {}) {

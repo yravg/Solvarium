@@ -31,6 +31,7 @@ if (want('G-01')) {
     await gantt(pg);
     const vis = await Promise.all(['act', 'res', 'tl', 'mat'].map(k => pg.locator(tid('gantt-mode-' + k)).isVisible()));
     ok(vis.every(Boolean), 'at ' + w + ' px all four view chips are visible');
+    await pg.waitForFunction(() => { const b = document.querySelector('[data-testid="gantt-mode-tl"] .lbl'); return b && getComputedStyle(b).display === 'none'; }, null, { timeout: 8000 }).catch(() => {}); // the strip's CSS arrives with the lazy chunk
     const lbl = await pg.locator(tid('gantt-modes') + ' button').evaluateAll(bs => bs.map(b => [b.classList.contains('on'), getComputedStyle(b.querySelector('.lbl')).display !== 'none', b.getAttribute('aria-label')]));
     ok(lbl.every(([on, shown, name]) => shown === on && !!name), 'only the active chip shows its label; each keeps an aria-label ' + JSON.stringify(lbl));
     await pg.context().close();
@@ -49,6 +50,30 @@ if (want('G-01')) {
     ok(/F68/.test(await pg.locator(tid('gantt-mat-note')).innerText()), 'the helper line explains what is listed');
   }
   await pg.context().close();
+  // board states: Empty (no materials), Materials mode rows, Edition-locked, Error (rows invalid)
+  const ps = await page(1560);
+  await gantt(ps);
+  ok(await ps.locator(tid('gantt-mode-mat')).isDisabled() && /Materials is disabled: this project has no materials yet/.test(await ps.locator(tid('gantt-mode-mat')).getAttribute('title')), 'Empty: the chip is disabled and its title says why');
+  ok(/Materials is disabled.*Materials window.*materials: none yet/.test(await ps.locator(tid('gantt-mat-empty')).innerText()), 'Empty: the info line under the toolbar');
+  ok(/materials: none yet/.test(await ps.locator(tid('gantt-status')).innerText()), 'Empty: the status line says "materials: none yet"');
+  await app(ps, async () => { const M = await import('/src/workspace/logic/materials.js'); window.__wsApp.wsSetExt('F59', M.riversideExample(), 'materials'); });
+  await gantt(ps, { view: 'mat', resActs: false });
+  ok(await ps.locator(tid('gantt-mat-empty')).count() === 0 && !(await ps.locator(tid('gantt-mode-mat')).isDisabled()), 'with materials the chip is on and the empty line is gone');
+  const qty = await ps.locator('[data-rowkey^="mat_"] ' + tid('gt-mat-qty')).first().innerText(), tot = await ps.locator('[data-rowkey^="mat_"] ' + tid('gt-mat-total')).first().innerText();
+  ok(/\d/.test(qty) && tot === 'total', 'a material row shows its quantity under DUR and "total" under START: ' + qty + ' / ' + tot);
+  ok(await ps.locator(tid('gantt-panel-material')).count() === 1, 'Materials mode shows the material balance pane under the Gantt');
+  const lbl = await ps.locator('[data-rowkey^="mat_"]').first().innerText();
+  ok(/\d/.test(lbl), 'the bar label carries the material and quantity: ' + lbl.replace(/\s+/g, ' ').slice(0, 80));
+  ok(/Data date \d/.test(await ps.locator(tid('gantt-modes')).evaluate(() => document.body.innerText)), 'the data date line reads "Data date <date>"');
+  await app(ps, () => { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'lite' })); window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), view: 'act' } })); });
+  await ps.waitForTimeout(500);
+  ok(await ps.locator(tid('gantt-mode-mat')).isDisabled() && await ps.locator(tid('gantt-mode-mat') + ' svg').count() === 2, 'Edition-locked: the chip stays visible, disabled, with a lock icon');
+  ok(/Not in this edition/.test(await ps.locator(tid('gantt-mat-locked')).innerText()), 'Edition-locked: the line says "Not in this edition"');
+  await app(ps, () => { localStorage.removeItem('airl.edition.v1'); window.__wsApp.wsSetExt('F59', { materials: 'bad', entries: [] }, 'bad rows'); window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), view: 'mat' } })); });
+  await ps.waitForTimeout(500);
+  ok(/Materials could not be read/.test(await ps.locator(tid('gantt-mat-error')).innerText()), 'Error: the red box says the rows could not be read');
+  ok(await ps.locator(tid('gantt-mode-act')).getAttribute('aria-pressed') === 'true' && await ps.locator(tid('gantt-mode-mat')).getAttribute('aria-pressed') === 'false', 'Error: the Gantt stays on Activities');
+  await ps.context().close();
 }
 
 if (want('G-04')) {
