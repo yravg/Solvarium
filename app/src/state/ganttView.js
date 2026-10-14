@@ -56,6 +56,12 @@ export const ganttViewActions = {
   /** memo for a value read from the CPM: while the CPM of a large edited project is still in the worker (wsSolveBig) the last value stays */
   memoCpm(key, deps, fn) { const c = this._memo && this._memo[key]; return c && this._bigJob === this.project ? c.v : this.memo(key, deps, fn); },
   actMap() { const p = this.project; return this.memo('actMap', [p], () => new Map(p.activities.map(a => [a.id, a]))); },
+  /** The cost plan the EVA panes read ({ activityId: { td, fixed } }), or null when no activity has a cost (shared by the Gantt panes and the F07 Panes list). */
+  gtCostPlan(p, bl) {
+    let priced = null;
+    try { priced = pricedOrRated(p, priceProject(p, bl, inputsFor(this._tcBase || { project: p, day0: this.state.startDate, projectId: 'project', rev: 'current', demo: false, cid: null }), null).per); } catch { priced = null; }
+    return priced && Object.keys(priced).length > 0 ? priced : null;
+  },
   /** F07 splitter double-click: the name column that shows the longest activity name, so the table is the sum of its fitted columns (saved with the layout) */
   gtFitName(names, lvl = 0) {
     const w = fitNameWidth(names, { indent: lvl * 12 });
@@ -541,12 +547,19 @@ export const ganttViewActions = {
       const gtPanels = [];
       const fqn = (x) => (x == null ? '—' : Math.round(x).toLocaleString(getLocale())), f2 = (x) => x.toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const spT = (m, rest) => { const r = p.spiderSource ? spiderTrendPanel(p, m, day0) : null; return r && r.series ? r : rest(); }; // Spider's own trend rows when the file has them
+      // G-04: what only the ACWP pane draws: the data-date value with its dot, the budget line, the rows read, the archive warning, the "new" badge
+      const fk = (x) => (Math.abs(x) >= 1000 ? Math.round(x / 1000).toLocaleString(getLocale()) + 'k' : fqn(x));
+      const acwpExtra = (key, res, h, vmin, vmax, ppd) => {
+        if (key !== 'acwp') return {};
+        const yOf = (v) => h - 6 - ((v - vmin) / (vmax - vmin)) * (h - 12), r = res.read, bad = r ? r.bad : res.bad;
+        return { badge: tr('ws.gt.new'), rows: r ? r.rows : null, warn: bad ? (r ? tr('ws.gt.acwp_bad', { n: r.good }) : tr('ws.gt.acwp_bad0')) : '',
+          ddLabel: r && r.ac != null ? { x: r.dd * ppd, y: yOf(r.ac), text: tr('ws.gt.acwp_label', { n: fk(r.ac) }) } : null,
+          budgetLine: res.budget != null ? { y: yOf(res.budget), text: tr('ws.gt.acwp_budget', { n: fk(res.budget) }) } : null };
+      };
       const acwpReadout = (r) => ({ nums: ['ACWP ' + fqn(r.ac), 'BCWP ' + fqn(r.ev), 'BCWS ' + fqn(r.pv)].join(' · '), cv: r.cv == null ? '' : tr('ws.gt.acwp_cv', { cv: (r.cv > 0 ? '+' : '') + fqn(r.cv), cpi: r.cpi == null ? '—' : r.cpi.toFixed(2) }), over: r.over ? tr('ws.gt.acwp_over', { date: this.fmtDate(r.dd) }) : '' }); // G-04: the readout at the data date; over budget is text, not only colour
       if (view === 'act' && gs.panels.length) {
-        let priced = null;
         const startIso = new Date(day0).toISOString().slice(0, 10);
-        try { priced = pricedOrRated(p, priceProject(p, bl, inputsFor(this._tcBase || { project: p, day0: st.startDate, projectId: 'project', rev: 'current', demo: false, cid: null }), null).per); } catch { priced = null; }
-        const dataP = priced && Object.keys(priced).length > 0 ? priced : null;
+        const dataP = this.gtCostPlan(p, bl);
         const evaBase = () => {
           if (!dataP) return { note: 'cost not set up (F42)' };
           const bacOf = a => { const c = dataP[a.id]; return c ? (c.td || 0) + (c.fixed || 0) : 0; }, pctOf = a => progressPct(a, 'phys', { bac: 1 });
@@ -580,7 +593,7 @@ export const ganttViewActions = {
           const axis0 = res.fit ? niceAxis(vmin, vmax, h) : paneAxis(vmax, h, vmin), axis = SPIDER_SET.includes(key) ? axis0.map(t => ({ ...t, label: f2(t.v) })) : axis0, na = NOTE_ACTION[res.note];
           // the days the workload is over the capacity: a red band across the pane (the resource view draws the same on its rows)
           const overBands = key === 'workload' && gs.highlightOver && res.cap != null && res.series ? res.series[0].pts.filter(q => q.v > res.cap).map(q => ({ key: 'pob' + q.t, x: +(q.t * ppd).toFixed(1), w: Math.max(1, ppd) })) : [];
-          gtPanels.push({ key, legend: (res.series || []).map((q, i) => ({ name: LEG[q.name] || q.name, color: i === 0 && col ? col : q.color, dash: q.dash, end: SPIDER_SET.includes(key) && q.pts.length ? f2(q.pts[q.pts.length - 1].v) : '' })), axis, vmax, onClose: () => this.gtPaneEdit(!!p.spiderSource, 'toggle', key), onMove: (d) => this.gtPaneEdit(!!p.spiderSource, 'move', { key, d }), title: (p.spiderSource && SPIDER_SET.includes(key) ? tr('ws.panes.t_' + key) : ['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow', 'acwp'].includes(key) ? tr('ws.f07.pane_' + key) : T('pn.' + key)) + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, readout: res.read ? acwpReadout(res.read) : null, onNote: na && typeof this.wsOpen === 'function' ? () => this.wsOpen(na[0]) : null, noteLabel: na && na[1] ? tr('ws.panes.' + na[1]) : null, overBands, capY: res.cap != null ? h - 6 - ((res.cap - vmin) / (vmax - vmin)) * (h - 12) : null });
+          gtPanels.push({ ...acwpExtra(key, res, h, vmin, vmax, ppd), key, legend: (res.series || []).map((q, i) => ({ name: LEG[q.name] || q.name, color: i === 0 && col ? col : q.color, dash: q.dash, end: SPIDER_SET.includes(key) && q.pts.length ? f2(q.pts[q.pts.length - 1].v) : '' })), axis, vmax, onClose: () => this.gtPaneEdit(!!p.spiderSource, 'toggle', key), onMove: (d) => this.gtPaneEdit(!!p.spiderSource, 'move', { key, d }), title: (p.spiderSource && SPIDER_SET.includes(key) ? tr('ws.panes.t_' + key) : ['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow', 'acwp'].includes(key) ? tr('ws.f07.pane_' + key) : T('pn.' + key)) + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, readout: res.read ? acwpReadout(res.read) : null, onNote: na && typeof this.wsOpen === 'function' ? () => this.wsOpen(na[0]) : null, noteLabel: na && na[1] ? tr('ws.panes.' + na[1]) : null, overBands, capY: res.cap != null ? h - 6 - ((res.cap - vmin) / (vmax - vmin)) * (h - 12) : null });
         }
       }
       // ---- table header, columns and legend ----
@@ -748,7 +761,7 @@ export const ganttViewActions = {
           onFit: () => this.gtFitName(gtRows.filter(r => r.isAct && r.aid).map(r => r.name), Math.max(0, ...gtRows.filter(r => r.isAct && r.aid).map(r => r.lvl || 0))),
         } : null,
         gtToggleMaterials: () => this.gtSet('showMaterials', !gs.showMaterials),
-        gtDd: ddl, gtRootRow: lc.rootRow, gtPhaseText: phaseTextOf(p.ext), gtNotes: notes.map(n => ({ ...n, key: n.id })), gtPanels, gtDiagrams: { panes: gs.panels, on: gs.diagrams !== false, spider: !!p.spiderSource, edit: (a, arg) => this.gtPaneEdit(!!p.spiderSource, a, arg) }, gtOnlyCount: revCmp ? revCmp.only.length : 0,
+        gtDd: ddl, gtRootRow: lc.rootRow, gtPhaseText: phaseTextOf(p.ext), gtNotes: notes.map(n => ({ ...n, key: n.id })), gtPanels, gtAcwpRows: (gtPanels.find(q => q.key === 'acwp' && q.rows != null) || {}).rows ?? null, gtPaneCount: gtPanels.length, gtDiagrams: { panes: gs.panels, on: gs.diagrams !== false, spider: !!p.spiderSource, edit: (a, arg) => this.gtPaneEdit(!!p.spiderSource, a, arg) }, gtOnlyCount: revCmp ? revCmp.only.length : 0,
         gtCaption: tr('ws.gt.cap_' + (dd.kind === 'cpm' ? 'cpm' : dd.kind === 'placing' ? 'placing' : dd.kind === 'search' ? 'search' : 'leveled')) + ' · ' + tr('ws.gt.cap_start', { d: this.fmtDate(0) }) + (md ? ' · ' + tr('nav.gantt_minute_dates') : '') + (sdv ? ' · ' + tr('spider.gantt_minute_dates') + ' · ' + this.calcStamp() : ' · ' + T(md ? 'cpmSrc.min' : 'cpmSrc.day')) + (gs.openFilter !== 'none' && openSets ? ' · ' + T('of.' + gs.openFilter) + ' ' + gtActs.length : '') + this.memo('gtBranch', [p, tr('ws.switch.counts')], () => branchCaption(p, tr)),
         gtFootLeft: view === 'tl'
           ? tr('ws.gt.foot_tl', { n: nAct, lane: tr('ws.gt.lane_' + tlLaneMode + '_n') }) + (gtTl && gtTl.hists.length ? ' · ' + tr('ws.gt.foot_tl_hist') : '')

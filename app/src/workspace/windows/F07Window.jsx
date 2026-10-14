@@ -66,6 +66,7 @@ export default function F07Window({ api }) {
   const editPanes = (action, arg) => { const e = paneEdit(normalizeSettings(app.state.gantt || {}), isSp, action, arg); if (e) { set('panels', e.panels); set('diagrams', e.diagrams); } };
   const pal = paletteOf(project && project.ext);
   const cpm = api.cpm();
+  const hasCostPlan = React.useMemo(() => !!(project && cpm && app.gtCostPlan(project, cpm)), [project, cpm]); // the EVA panes (and ACWP) need a cost on the activities
   const sel = api.selection()[0] || null;
   const counts = project && cpm ? dcmaCounts(project, cpm) : null;
   const beam = project && sel ? beamOf(project, sel) : null;
@@ -122,7 +123,7 @@ export default function F07Window({ api }) {
               const on = gs.panels.includes(k), idx = gs.panels.indexOf(k);
               return (
                 <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0' }}>
-                  <Check label={t('ws.f07.pane_' + k)} on={on} testid={'f07-pane-' + k} disabled={!on && gs.panels.length >= MAX_PANES} hint={!on && gs.panels.length >= MAX_PANES ? t('ws.f07.pane_limit', { max: MAX_PANES }) : undefined} onChange={() => togglePane(k)} />
+                  <Check label={t('ws.f07.pane_' + k)} on={on} testid={'f07-pane-' + k} disabled={!on && (gs.panels.length >= MAX_PANES || (k === 'acwp' && !hasCostPlan))} hint={!on && gs.panels.length >= MAX_PANES ? t('ws.f07.pane_limit', { max: MAX_PANES }) : !on && k === 'acwp' && !hasCostPlan ? t('ws.f07.pane_nocost') : undefined} onChange={() => togglePane(k)} />
                   <span style={{ flex: 1 }} />
                   {on ? <>
                     <button type="button" className="btn ghost" style={{ padding: '1px 6px' }} disabled={idx === 0} onClick={() => movePane(k, -1)} title={t('ws.f07.pane_up')} data-testid={'f07-pane-up-' + k}>↑</button>
@@ -132,6 +133,8 @@ export default function F07Window({ api }) {
                 </div>
               );
             })}
+            {!hasCostPlan && !gs.panels.includes('acwp') ? <div data-testid="f07-pane-nocost" style={{ fontSize: 11, color: C.muted, marginTop: 4 }}><span aria-hidden="true">{'⊘ '}</span>{t('ws.f07.pane_nocost')}</div> : null}
+            {gs.panels.length >= MAX_PANES ? <div data-testid="f07-pane-limit" style={{ fontSize: 11, color: C.muted, marginTop: 4 }}><span aria-hidden="true">{'ⓘ '}</span>{t('ws.f07.pane_limit', { max: MAX_PANES })}</div> : null}
             <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{t('ws.f07.panes_note')}</div>
           </div>
         </Section>

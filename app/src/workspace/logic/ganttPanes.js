@@ -207,19 +207,26 @@ export function earnedSeries(project, bacOf, pctOf) {
  * polyline through the period ends (the days between two periods are interpolated, not known). Periods with an unreadable finish are skipped.
  * -> [{ t, v }] or null when no period carries a cost.
  */
-export function actualCostSeries(project, startIso) {
-  const a0 = project && project.ext && project.ext.F34 && project.ext.F34.archive, arch = Array.isArray(a0) ? a0 : []; // imported ext is untrusted: a malformed archive draws no line, it does not break the Gantt
-  const per = [];
-  for (const p of arch) {
-    if (!p || typeof p !== 'object') continue;
-    const t = dayOf(p.finish, startIso), c = (Array.isArray(p.rows) ? p.rows : []).reduce((s, f) => s + ((f && +f.actualCost) || 0), 0);
-    if (t != null && t >= 0) per.push({ t, c });
-  }
+export function actualCostSeries(project, startIso, rd = readArchive(project, startIso)) {
+  const per = rd.per;
   if (!per.some(x => x.c > 0)) return null;
-  per.sort((a, b) => a.t - b.t);
   const pts = [{ t: 0, v: 0 }]; let v = 0;
   for (const x of per) { v = Math.round((v + x.c) * 100) / 100; if (x.t === pts[pts.length - 1].t) pts[pts.length - 1].v = v; else pts.push({ t: x.t, v }); }
   return pts;
+}
+/** The F34 archive as periods { t, c } sorted by finish, plus what could not be read: `bad` periods (not an object, rows not a list, finish unreadable) and `rows` (cost rows with an actual cost). */
+function readArchive(project, startIso) {
+  const a0 = project && project.ext && project.ext.F34 && project.ext.F34.archive, arch = Array.isArray(a0) ? a0 : []; // imported ext is untrusted: a malformed archive draws no line, it does not break the Gantt
+  const per = []; let bad = 0, rows = 0;
+  for (const p of arch) {
+    const t = p && typeof p === 'object' && Array.isArray(p.rows) ? dayOf(p.finish, startIso) : null;
+    if (t == null) { bad++; continue; }
+    const cs = p.rows.map(f => (f && +f.actualCost) || 0);
+    rows += cs.filter(c => c > 0).length;
+    if (t >= 0) per.push({ t, c: cs.reduce((s, c) => s + c, 0) });
+  }
+  per.sort((x, y) => x.t - y.t);
+  return { per, bad, rows };
 }
 
 /** Value of a series at day t: the last point at or before t (null before the first). */
@@ -228,27 +235,28 @@ const valueAt = (pts, t) => { let v = null; for (const q of pts || []) if (q.t <
  * G-04 Actual cost pane (ACWP): cumulative actual cost on the Gantt axis with BCWP and BCWS as the references, and the readout at the data date.
  * eva = the EVA pane result (series PV, EV) built by the caller; the actual cost is the F34 archive (actualCostSeries) or, without an archive,
  * the actual cost the P6 import read per activity (a.actCost, one point at the data date).
- * -> { series:[AC, EV, PV], read:{ ac, ev, pv, cv, cpi, over, dd } } | { note }
+ * -> { series:[AC, EV, PV], budget (the plan total, last BCWS value), read:{ ac, ev, pv, cv, cpi, over, dd, rows read, bad = unreadable archive periods, good } } | { note, bad }
  */
 export function acwpPanel(project, startIso, eva, colors = {}) {
   if (!eva || !eva.series) return { note: (eva && eva.note) || 'cost not set up (F42)' };
   const dd = project.dataDate | 0;
-  let ac = actualCostSeries(project, startIso), point = false;
+  const rd = readArchive(project, startIso);
+  let ac = actualCostSeries(project, startIso, rd), point = false, rows = rd.rows;
   if (!ac) {
-    const tot = (project.activities || []).reduce((s, a) => s + (+a.actCost || 0), 0);
-    if (!(tot > 0 && dd > 0)) return { note: 'no actual cost' };
-    ac = [{ t: dd, v: Math.round(tot * 100) / 100 }]; point = true;
+    const costs = (project.activities || []).filter(a => +a.actCost > 0), tot = costs.reduce((s, a) => s + a.actCost, 0);
+    if (!(tot > 0 && dd > 0)) return { note: 'no actual cost', bad: rd.bad };
+    ac = [{ t: dd, v: Math.round(tot * 100) / 100 }]; point = true; rows = costs.length;
   }
   const pv = eva.series.find(q => q.name === 'PV'), ev = eva.series.find(q => q.name === 'EV');
   const at = (pts) => (pts && pts.length ? (pts.length === 1 ? pts[0].v : valueAt(pts, dd)) : null);
   const a = at(ac), e = at(ev && ev.pts), b = at(pv && pv.pts);
   const r2 = (x) => Math.round(x * 100) / 100;
-  const read = { dd, ac: a, ev: e, pv: b, cv: a != null && e != null ? r2(e - a) : null, cpi: a > 0 && e != null ? r2(e / a) : null };
+  const read = { dd, rows, bad: rd.bad, good: rd.per.length, ac: a, ev: e, pv: b, cv: a != null && e != null ? r2(e - a) : null, cpi: a > 0 && e != null ? r2(e / a) : null };
   read.over = read.cv != null && read.cv < 0;
   const series = [{ name: 'AC', color: colors.ac || '#1A56C8', pts: ac, point }];
   if (ev) series.push({ name: 'EV', color: colors.ev || '#2F6B4F', pts: ev.pts, point: !!ev.point, dash: '6 3' });
   if (pv) series.push({ name: 'PV', color: colors.pv || '#B3A88C', pts: pv.pts, dash: '2 3' });
-  return { series, read };
+  return { series, read, budget: pv && pv.pts.length ? pv.pts[pv.pts.length - 1].v : null };
 }
 
 // ---------------------------------------------------------------- the two SP-trend panes (F07 board: "SP trend, 3 scenarios" and "SP trend, Monte Carlo")
