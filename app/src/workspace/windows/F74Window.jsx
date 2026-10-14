@@ -207,8 +207,9 @@ export default function F74Window({ api, props }) {
             {tab === 'access' ? (
               <Sec title={t('f74_access')} testid="f74-access" right={<label className="c11-lab" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><span>{t('f74_node')}</span>
                 <select value={node} onChange={e => setNode(e.target.value)} data-testid="f74-node"><option value="*">{t('f74_all_nodes')}</option>{nodes.map(n => <option key={n} value={n}>{n}</option>)}</select>
-                <Btn onClick={() => setGrantOpen(o => !o)} disabled={!isAdm} testid="f74-grant-open" aria-expanded={grantOpen} title={isAdm ? api.t('ws.grant.open_tip') : api.t('ws.grant.admin_only')}><G n="folder" s={12} /> {api.t('ws.grant.open')}</Btn></label>}>
+                <Btn onClick={() => setGrantOpen(o => !o)} disabled={!isAdm} testid="f74-grant-open" aria-expanded={grantOpen} title={isAdm ? api.t('ws.grant.open_tip') : api.t('ws.grant.admin_only')} style={isAdm ? undefined : { borderStyle: 'dashed' }}><G n={isAdm ? 'folder' : 'lock'} s={12} /> {api.t('ws.grant.open')}</Btn></label>}>
                 <div className="c11-note">{t('f74_access_note')}</div>
+                {!isAdm ? <div className="c11-note" data-testid="f74-grant-lock-note">{api.t('ws.grant.admin_only')}</div> : null}
                 {grantOpen ? <GrantImport api={api} org={org} nodes={nodes} actorId={actorId} isAdm={isAdm} store={store} onClose={() => setGrantOpen(false)} /> : null}
                 <table className="c11-tbl" data-testid="f74-matrix"><thead><tr><th>{t('f74_c_name')}</th>{AC.GROUPS.map(g => <th key={g}>{t('f74_g_' + g)}</th>)}<th aria-label={tr('ws.au.col_actions')} /></tr></thead>
                   <tbody>{mx.map(r => (
@@ -217,6 +218,7 @@ export default function F74Window({ api, props }) {
                         style={{ background: c.level === 'none' ? '#F7E3DC' : c.level === 'read' ? '#E1EAF3' : '#DFEDE3', fontWeight: c.source === 'grant' ? 700 : 400 }}>{AC.LEVELS.map(l => <option key={l} value={l}>{t('f74_lv_' + l)}</option>)}</select></td>)}
                       <td><Btn onClick={() => resetRow(r.user)} disabled={!org.grants.some(g => g.user === r.user && g.node === node)} testid={'f74-reset-' + r.user}>{t('f74_reset')}</Btn></td></tr>))}</tbody></table>
                 <div className="c11-note" data-testid="f74-legend">{t('f74_legend')}</div>
+                <div className="c11-note" data-testid="f74-access-foot">{api.t('ws.grant.foot', { users: org.users.length, nodes: nodes.length })}</div>
               </Sec>) : null}
 
             {tab === 'groups' ? <Groups api={api} org={org} actorId={actorId} save={save} nodes={nodes} /> : null}

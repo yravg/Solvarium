@@ -36,6 +36,8 @@ try {
   ok(await pg.locator(T('f74-grant-open')).isEnabled(), 'Load from file is on for an Admin (Ana Silva)');
   await pg.click(T('f74-grant-open'));
   ok(await pg.locator(T('f74-grant-empty')).isVisible() && await pg.locator(T('f74-grant-rows')).count() === 0, 'no file: summary and table are hidden');
+  ok(/Choose a file first/.test(await pg.innerText(T('f74-grant-apply'))) && await pg.locator(T('f74-grant-apply')).isDisabled(), 'Apply is there, off, and says "Choose a file first"');
+  ok(await pg.locator(T('f74-access-foot')).innerText().then(x => /^5 users · [0-9]+ nodes$/.test(x.trim())), 'the footer counts the users and the nodes');
   ok(await pg.locator(T('f74-grant-template')).count() === 1 && await pg.locator(T('f74-grant-choose')).count() === 1, 'Choose and the template link are there');
   const dl = pg.waitForEvent('download', { timeout: 5000 }).catch(() => null);
   await pg.click(T('f74-grant-template')); const d = await dl;
@@ -62,6 +64,10 @@ try {
   ok(await pg.locator(T('f74-grant-apply')).isDisabled(), 'with Skip off the errors block Apply');
   await pg.check(T('f74-grant-skip'));
 
+  ok(/If row 13 said level none, Ana Silva, the last Admin, would lose access. The project needs at least 2 Admins./.test(await pg.innerText(T('f74-grant-admin'))), 'the last-Admin row has its boxed message with the minimum');
+  ok(await pg.evaluate(() => getComputedStyle(document.querySelector('[data-testid="f74-grant-mode-all"]').closest('label')).opacity) < 1, 'Replace every grant is dimmed');
+  ok(await pg.evaluate(() => getComputedStyle(document.querySelector('[data-testid="f74-grant-row-2"]')).opacity) < 1, 'unchanged rows are muted');
+
   console.log('Modes');
   await pg.check(T('f74-grant-mode-all'));
   ok(await pg.locator(T('f74-grant-apply')).isDisabled(), 'Replace every grant: Apply is off until the word is typed');
@@ -82,6 +88,7 @@ try {
   eq(await audits(), a0 + 6 + 0, 'one audit row per grant');
   eq(await pg.evaluate(() => window.__wsApi.ext('F74').org.grants.find(g => g.user === 'u4' && g.node === 'Envelope' && g.group === 'schedule').level), 'write', 'Dewi has write on Envelope / schedule');
   ok(await pg.locator(T('f74-grant-rows')).count() === 0, 'the preview closes');
+  ok(/Skipped rows can be downloaded/.test(await pg.innerText(T('f74-grant-done'))) && await pg.locator(T('f74-grant-skipped')).count() === 1, 'the applied line keeps the skipped-rows download');
   await pg.click(T('f74-grant-undo'));
   await pg.waitForFunction((n) => window.__wsApi.ext('F74').org.grants.length === n, g0, { timeout: 10000 });
   ok(true, 'Undo takes the whole file back in one step');
@@ -91,6 +98,16 @@ try {
   await pg.selectOption(T('f74-by'), 'u3');
   ok(await pg.locator(T('f74-grant-open')).isDisabled(), 'a viewer cannot open it');
   ok(/Only an Admin/.test(await pg.getAttribute(T('f74-grant-open'), 'title')), 'and the title says why');
+  ok(/Only an Admin can change access rights/.test(await pg.innerText(T('f74-grant-lock-note'))) && await pg.locator(T('f74-grant-open') + ' svg').count() === 1, 'the reason is on the page, the button has the lock');
+  await pg.selectOption(T('f74-by'), 'u1');
+
+  console.log('A big file');
+  const bigCsv = ['user,node,group,level', ...Array.from({ length: 1050 }, (_, i) => `Ben Okoro,Envelope,${['schedule', 'cost', 'progress', 'notes'][i % 4]},${['read', 'write', 'none'][i % 3]}`)].join(String.fromCharCode(10));
+  if (!await pg.locator(T('f74-grant-file')).count()) await pg.click(T('f74-grant-open'));
+  await file('big.csv', bigCsv);
+  await pg.waitForSelector(T('f74-grant-rows'));
+  ok(await pg.locator('[data-testid^="f74-grant-row-"]').count() === 200 && /first 200 of 1050/.test(await pg.innerText(T('f74-grant-more'))), 'the table shows the first 200 rows, the counts cover all');
+  ok(await pg.locator(T('f74-grant-loading')).count() === 0, 'the progress bar is gone when the check has finished');
   await pg.close(); await ctx.close();
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 } catch (e) { console.log('  ✗ ' + (e && e.stack || e)); fails++; }
