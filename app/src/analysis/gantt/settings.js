@@ -57,6 +57,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   spiderCols: ['ff', 'drag', 'crit'], reserveCols: [], floatUnit: 'h', dragCal: 'activity', sortKey: null, sortDir: 'asc',
   // FEAT-04: the dates of the imported P6 file (null = the default: shown whenever the project carries them; false hides them)
   p6Dates: null,
+  // Resource / Material Gantt: the activities under each resource / material (default on), and the folded parents (a map, empty = every parent open)
+  resActs: true, resFold: {},
 });
 
 const oneOf = (v, list, d) => (list.includes(v) ? v : d);
@@ -110,6 +112,8 @@ export function normalizeSettings(s) {
   o.dragCal = oneOf(o.dragCal, DRAG_CALS, D.dragCal);
   o.sortKey = SORT_KEYS.includes(o.sortKey) ? o.sortKey : null;
   o.sortDir = oneOf(o.sortDir, ['asc', 'desc'], 'asc');
+  o.resActs = o.resActs !== false;
+  o.resFold = mapOf(o.resFold, x => (x ? true : undefined));
   o.wbs = o.wbs == null ? null : !!o.wbs;
   o.p6Dates = o.p6Dates == null ? null : !!o.p6Dates;
   o.annotations = (Array.isArray(o.annotations) ? o.annotations : []).filter(a => a && typeof a.text === 'string').slice(0, 200)

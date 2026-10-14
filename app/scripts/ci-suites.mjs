@@ -63,4 +63,5 @@ export const NOT_IN_CI = {
   'test:xfer-ui': UI + '; I-05 / E-06 upload through the server (fake FTP and ssh2, organisation API stubbed with page.route); needs SCHEDMATE_TARGETS_FILE on the dev server',
   'test:tree-window-ui': UI + '; W7 project tree on the shipped 1km_road_5 demo',
   'test:demo-ui': UI + '; clean profile: landing / Projects demo shelf / tutorial / Benchmark lead to 1km road #5 (9 MB file, timed)',
+  'test:resmat-gantt-ui': UI + '; expandable Resource / Material Gantt on the built-in Spider demo 1km road #5 (catalog SP-ROAD-5)',
 };
