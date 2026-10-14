@@ -8,6 +8,8 @@ import { stagePiecesDays, pieceGapsDays, optionsOf } from '../../workspace/logic
 
 /** A pause narrower than this many pixels is not drawn as a gap: the pieces merge into one bar with thin ticks (mock "too small to draw"). */
 export const MERGE_PX = 3;
+/** From this many activities Pieces / Detailed take long enough to draw that the control shows the Loading state first. */
+export const INTR_BUSY_ACTS = 500;
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 
 /** null = no stages; else { n, sum, ok }. ok follows the importer: at least two stages and volumes that add up to 100 %. */
@@ -56,6 +58,7 @@ const f1 = (x) => (+x).toFixed(1);
  */
 export function interruptItems(g, o) {
   const out = [], px = (d) => (d * o.ppd).toFixed(1), mid = o.yPad + Math.floor(o.barH / 2), range = (s, f) => o.t('ws.gt.intr_range', { from: o.date(s), to: o.date(Math.max(s, f - 1)) });
+  const under = (day) => 'position:absolute; left:' + px(day) + 'px; top:' + (o.yPad + o.barH) + 'px; transform:translateX(-50%); font-size:8px; line-height:9px; color:#5C6B60; font-family:ui-monospace,Menlo,monospace; white-space:nowrap; pointer-events:none; z-index:4;'; // the board puts the lag / pause label under the bar
   const gaps = [...g.lags.map(x => ({ ...x, kind: 'lag' })), ...g.pauses.map(x => ({ ...x, kind: 'pause' }))];
   if (g.bad) out.push({ key: 'ib', kind: 'bad', text: o.t('ws.gt.intr_bad', { sum: g.bad.sum }), title: o.t('ws.gt.intr_bad_title', { id: o.id, n: g.bad.n, sum: g.bad.sum }), style: 'position:absolute; left:4px; top:' + o.yPad + 'px; height:' + o.barH + 'px; line-height:' + o.barH + 'px; font-size:8.5px; font-weight:700; padding:0 3px; background:#FBF7EE; color:#B4451F; border:1px solid #B4451F; border-radius:2px; white-space:nowrap; z-index:5;' });
   if (g.merged) {
@@ -67,12 +70,14 @@ export function interruptItems(g, o) {
   if (o.mode !== 'detailed') return out;
   g.lags.forEach((x, i) => {
     const w = (x.x1 - x.x0) * o.ppd, d = f1(x.days);
-    out.push({ key: 'il' + i, kind: 'lag', text: w >= 24 ? d + ' d' : '', title: o.t('ws.gt.intr_lag_tip', { id: o.id, k: x.k, d }), style: 'position:absolute; left:' + px(x.x0) + 'px; top:' + o.yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + o.barH + 'px; box-sizing:border-box; border:1px dashed #8A8264; border-radius:2px; background:repeating-linear-gradient(135deg,rgba(138,130,100,.38) 0,rgba(138,130,100,.38) 3px,transparent 3px,transparent 6px); color:#3E4B41; font-size:8.5px; line-height:' + (o.barH - 2) + 'px; text-align:center; overflow:hidden; white-space:nowrap; z-index:4;' });
+    out.push({ key: 'il' + i, kind: 'lag', text: '', title: o.t('ws.gt.intr_lag_tip', { id: o.id, k: x.k, d }), style: 'position:absolute; left:' + px(x.x0) + 'px; top:' + o.yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + o.barH + 'px; box-sizing:border-box; border:1px dashed #8A8264; border-radius:2px; background:repeating-linear-gradient(135deg,rgba(138,130,100,.38) 0,rgba(138,130,100,.38) 3px,transparent 3px,transparent 6px); color:#3E4B41; font-size:8.5px; line-height:' + (o.barH - 2) + 'px; text-align:center; overflow:hidden; white-space:nowrap; z-index:4;' });
+    out.push({ key: 'ill' + i, kind: 'lagLbl', text: o.t('ws.gt.intr_lag_lbl', { d: +d }), style: under(x.x0 + (x.x1 - x.x0) / 2) });
   });
-  g.pauses.forEach((x, i) => out.push({ key: 'ip' + i, kind: 'pause', text: (x.x1 - x.x0) * o.ppd >= 34 ? o.t('ws.gt.intr_pause') : '', title: o.t('ws.gt.intr_pause_tip', { id: o.id, range: range(x.x0, x.x1) }), style: 'position:absolute; left:' + px(x.x0) + 'px; top:' + o.yPad + 'px; width:' + ((x.x1 - x.x0) * o.ppd).toFixed(1) + 'px; height:' + o.barH + 'px; color:#3E4B41; font-size:8.5px; line-height:' + o.barH + 'px; text-align:center; overflow:hidden; white-space:nowrap; z-index:4;' }));
+  g.pauses.forEach((x, i) => out.push({ key: 'ipl' + i, kind: 'pauseLbl', text: o.t('ws.gt.intr_pause'), style: under(x.x0 + (x.x1 - x.x0) / 2) }));
+  g.pauses.forEach((x, i) => out.push({ key: 'ip' + i, kind: 'pause', text: '', title: o.t('ws.gt.intr_pause_tip', { id: o.id, range: range(x.x0, x.x1) }), style: 'position:absolute; left:' + px(x.x0) + 'px; top:' + o.yPad + 'px; width:' + ((x.x1 - x.x0) * o.ppd).toFixed(1) + 'px; height:' + o.barH + 'px; color:#3E4B41; font-size:8.5px; line-height:' + o.barH + 'px; text-align:center; overflow:hidden; white-space:nowrap; z-index:4;' }));
   g.stages.forEach((x) => {
     const w = (x.f - x.s) * o.ppd, vars = { id: o.id, k: x.k, n: x.n, pct: +(+x.pct).toFixed(2), range: range(x.s, x.f), work: (+x.workD).toFixed(2), lag: f1(x.lag) };
-    out.push({ key: 'is' + x.k, kind: 'stage', focus: true, text: w >= 28 ? x.k + '/' + x.n : '', title: o.t(x.k < x.n ? 'ws.gt.intr_stage_tip' : 'ws.gt.intr_stage_tip_last', vars), style: 'position:absolute; left:' + px(x.s) + 'px; top:' + o.yPad + 'px; width:' + Math.max(2, w).toFixed(1) + 'px; height:' + o.barH + 'px; border-radius:2px; color:#FFFFFF; font-size:8.5px; font-weight:700; line-height:' + o.barH + 'px; padding-inline-start:3px; box-sizing:border-box; overflow:hidden; white-space:nowrap; z-index:4;' });
+    out.push({ key: 'is' + x.k, kind: 'stage', focus: true, text: w >= 44 ? o.t('ws.gt.intr_stage_lbl', vars) : w >= 18 ? 'S' + x.k : '', card: [o.t('ws.gt.intr_card1', vars), o.t('ws.gt.intr_card2', vars), ...(x.k < x.n ? [o.t('ws.gt.intr_card3', vars)] : [])], cardStyle: 'position:absolute; left:' + px(x.s) + 'px; top:' + (o.yPad + o.barH + 4) + 'px; padding:6px 9px; border-radius:6px; background:#16261F; color:#FBF7EE; font-size:10px; line-height:14px; white-space:nowrap; z-index:30; pointer-events:none; box-shadow:0 4px 12px rgba(0,0,0,.25);', title: o.t(x.k < x.n ? 'ws.gt.intr_stage_tip' : 'ws.gt.intr_stage_tip_last', vars), style: 'position:absolute; left:' + px(x.s) + 'px; top:' + o.yPad + 'px; width:' + Math.max(2, w).toFixed(1) + 'px; height:' + o.barH + 'px; border-radius:2px; color:#FFFFFF; font-size:8.5px; font-weight:700; line-height:' + o.barH + 'px; padding-inline-start:3px; box-sizing:border-box; overflow:hidden; white-space:nowrap; z-index:4;' });
   });
   return out;
 }
