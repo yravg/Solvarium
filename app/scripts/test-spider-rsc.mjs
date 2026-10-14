@@ -559,6 +559,16 @@ t('LoadMin: a Variable = Yes assignment books LoadMin when useLoadMin is on; off
   eq(sf(level(LM('No'), { useLoadMin: true }), 'B'), '2024-01-05 08:00 > 2024-01-08 17:00', 'Variable = No keeps the Load');
 });
 
+// useLoadMin x the ranged variable load (L-11): a NumberMin makes the assignment a range [0.5, 1] that tops up to the free capacity; with useLoadMin on the constant LoadMin share (0.5) replaces
+// the range, so the plan is the one of the same assignment without NumberMin. Hand check: ON: A holds 0.5, B (1) fits beside it in 1.5, B Mon 1 Jan - Tue 2 Jan, as in the test above.
+t('LoadMin: with a NumberMin range, useLoadMin books the constant LoadMin share (same plan as without the range)', () => {
+  const rng = () => build({ acts: [act('A', 32, { Prior: '9' }), act('B', 16)], links: [], over: { resources: [res('RX', 1.5)], assigns: [{ ...asg('A', 'RX'), LoadMin: '50', Variable: 'Yes', NumberMin: '1' }, asg('B', 'RX')] } });
+  const on = level(rng(), { useLoadMin: true });
+  eq(sf(on, 'A'), '2024-01-01 08:00 > 2024-01-04 17:00', 'A unchanged');
+  eq(sf(on, 'B'), '2024-01-01 08:00 > 2024-01-02 17:00', 'ON: B beside A');
+  eq(JSON.stringify([on.r.S, on.r.F]), JSON.stringify([level(LM('Yes'), { useLoadMin: true }).r.S, level(LM('Yes'), { useLoadMin: true }).r.F]), 'the range does not change the useLoadMin plan');
+});
+
 // ---------------------------------------------------------------- 6g. teams (ASG-003): opts.teams
 // ASSUMPTIONS (PRD 6.9: "the fixed duration or volume share is distributed first; start lags from the first team; team priority applies when the Quantity column caps the
 // number of teams"; no numbers given, no export uses teams): opts.teams = { activityCode: { volume?, maxTeams?, teams: [{ id, lag, priority, members: [{ res, units }] }] } }.
