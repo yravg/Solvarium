@@ -8,8 +8,10 @@ import { tagProject } from '../logic/schedulePage.js';
 import { fmtDate } from '../../projects/store.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { useAppRev, useRun, Btn, Chip, Sec, Kpi, Check, stamp } from './c08kit.jsx';
+import './imex.css'; // the category rail (.imx-cmp) must be styled when F36 is the first imex window opened
 
 const STATUS_KIND = { added: 'good', deleted: 'bad', changed: 'warn' };
+const MARK = { added: '✓ ', deleted: '✕ ', changed: '! ' };
 const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '');
 
 export default function F36Window({ api, props }) {
@@ -166,15 +168,19 @@ export default function F36Window({ api, props }) {
                   </div>))}
                 <div className="c4-muted imx-rail-note">{t('ws.imx.cat_note')}</div>
               </nav>
-              <div className="c8-scroll" style={{ maxHeight: 280, minHeight: 120, flexShrink: 0, flex: 1 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="c8-scroll" style={{ maxHeight: 280, minHeight: 120, flexShrink: 0 }}>
+              <div className="c4-muted imx-cap">{t('ws.imx.cmp_caption', { a: d.from, b: d.to })}</div>
               <table className="c4-tbl" data-testid="f36-table">
                 <thead><tr><th>{t('ws.cmp.status')}</th><th>ID</th><th>{t('ws.cmp.item')}</th><th>{t('ws.cmp.field')}</th><th>{d.from}</th><th>{d.to}</th><th>{t('ws.cmp.delta')}</th><th>{t('ws.cmp.note')}</th></tr></thead>
                 <tbody>
-                  {byCat.flatMap(c => [<tr key={'c' + c.k}><td colSpan={8}><b>{c.label}</b> <span className="c4-muted">{c.rows.length}</span></td></tr>,
-                    ...c.rows.map((r, i) => <tr key={c.k + i} data-testid={'f36-row-' + c.k}><td><Chip kind={STATUS_KIND[r.status]}>{t('ws.cmp.s_' + r.status)}</Chip>{r.flag ? <Chip kind="warn">{r.flag}</Chip> : null}</td><td className="c4-mono">{r.id}</td><td>{r.item}</td><td>{r.field}</td><td className="c4-muted">{r.a}</td><td><b>{r.b}</b></td><td className="c4-mono" data-testid={'f36-delta-' + c.k}>{C.deltaOf(r)}</td><td className="c4-muted">{r.note && r.note === C.deltaOf(r) ? '' : r.note}</td></tr>)])}
+                  {byCat.flatMap(c => [<tr key={'c' + c.k}><td colSpan={8}><b>{c.label}</b> <span className="c4-muted">{'· ' + c.rows.length}</span>{(rail.find(x => x.k === c.k) || {}).isNew ? <> <Chip kind="good">{t('ws.imx.cat_new')}</Chip></> : null}</td></tr>,
+                    ...c.rows.map((r, i) => <tr key={c.k + i} data-testid={'f36-row-' + c.k}><td><Chip kind={STATUS_KIND[r.status]}>{MARK[r.status] + t('ws.cmp.s_' + r.status)}</Chip>{r.flag ? <Chip kind="warn">{r.flag}</Chip> : null}</td><td className="c4-mono">{r.id}</td><td>{r.item}</td><td>{r.field}</td><td className="c4-muted">{r.a}</td><td><b>{r.b}</b></td><td className="c4-mono" data-testid={'f36-delta-' + c.k}>{C.deltaOf(r)}</td><td className="c4-muted">{r.note && r.note === C.deltaOf(r) ? '' : r.note}</td></tr>)])}
                   {!byCat.length ? <tr><td colSpan={8} className="c4-muted" data-testid="f36-nodiff">{t('ws.cmp.identical')}</td></tr> : null}
                 </tbody>
               </table>
+              </div>
+              <div className="c4-muted imx-cap-n" data-testid="f36-shown">{t('ws.imx.cmp_shown', { n: shownRows.length, m: d.total })}</div>
               </div>
             </div>
 
@@ -204,14 +210,14 @@ export default function F36Window({ api, props }) {
               {create ? (
                 <div className="c8-bar" style={{ marginTop: 6 }}>
                   <span className="c4-note" data-testid="f36-create-n">{nothing ? t('ws.cmp.create_none') : [missing.created.length ? t('ws.cmp.create_list', { n: missing.created.length, ids: missing.created.slice(0, 12).join(', ') }) : '', bookList.length ? t('ws.cmp.create_books', { n: bookList.length, list: bookList.slice(0, 12).join(', ') }) : ''].filter(Boolean).join(' ')}</span>
-                  <Btn kind="primary" onClick={doCreate} disabled={nothing || viewer} title={viewer ? t('ws.imx.cat_viewer') : undefined} data-testid="f36-create-go">{t('ws.cmp.create_go')}</Btn>
+                  <Btn kind="primary" onClick={doCreate} disabled={nothing || viewer} title={viewer ? t('ws.imx.cat_viewer') : undefined} data-testid="f36-create-go">{nothing ? t('ws.cmp.create_go') : missing.created.length + bookList.length === 1 ? t('ws.imx.create_1') : t('ws.imx.create_n', { n: missing.created.length + bookList.length })}</Btn>
                 </div>
               ) : null}
               {create && bookRows.length ? (
                 <div className="c10-tbl-wrap" style={{ marginTop: 6 }}>
                   <div className="c4-muted" style={{ fontSize: 11.5 }}>{t('ws.imx.bk_note')}</div>
                   <table className="c4-tbl" data-testid="f36-book-rows">
-                    <thead><tr><th scope="col">{t('ws.imx.bk_pick')}</th><th scope="col">{t('ws.imx.bk_book')}</th><th scope="col">{t('ws.imx.bk_code')}</th><th scope="col">{t('ws.cmp.item')}</th><th scope="col">{t('ws.imx.bk_also')}</th></tr></thead>
+                    <thead><tr><th scope="col">{t('ws.imx.bk_pick')}</th><th scope="col">{t('ws.imx.bk_book')}</th><th scope="col">{t('ws.imx.bk_code')}</th><th scope="col">{t('ws.imx.bk_name')}</th><th scope="col">{t('ws.imx.bk_also')}</th></tr></thead>
                     <tbody>{bookRows.map(r => (
                       <tr key={r.key} data-testid={'f36-book-' + r.key}>
                         <td><input type="checkbox" checked={!skip.has(r.key)} disabled={viewer} onChange={e => toggleBook(r.key, e.target.checked)} aria-label={t('ws.imx.bk_row', { book: t('ws.imx.bk_' + r.book), code: r.code })} data-testid={'f36-book-box-' + r.key} /></td>

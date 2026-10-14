@@ -58,9 +58,9 @@ export const REPORTS_MENU = [
     open('p_gantt', 'R3', ['MC-003'], win('F66', { tab: 'gantt' })),
   ]),
   sub('ddist', 'R3', ['MC-003'], [
-    open('d_finish', 'R3', ['MC-003'], win('F66', { tab: 'results', dist: 'finish' })),
-    open('d_cum', 'R3', ['MC-003'], win('F66', { tab: 'results', dist: 'finish', cum: true })),
-    open('d_cost', 'R3', ['MC-003'], win('F66', { tab: 'results', dist: 'cost' })),
+    open('d_finish', 'R3', ['MC-003'], win('F66', { tab: 'distribution', dist: 'finish' })),
+    open('d_cum', 'R3', ['MC-003'], win('F66', { tab: 'distribution', dist: 'finish', cum: true })),
+    open('d_cost', 'R3', ['MC-003'], win('F66', { tab: 'distribution', dist: 'cost' })),
     soon('d_dur', 'R3', ['MC-003']),
     soon('d_res', 'R3', ['MC-003']),
   ]),
@@ -84,11 +84,12 @@ export function actOf(it) {
 }
 
 // one registry entry -> one row of the shared keyboard menu (quick/ContextMenu.jsx); test id reports-menu-<id>
-function rowOf(it, ctx) {
+function rowOf(it, ctx, child = false) {
   const { t, features, role, pick } = ctx;
   const base = { type: 'item', key: 'rpt:' + it.id, label: t(it.labelKey), hint: '', on: false, sep: !!it.sep, testid: 'reports-menu-' + it.id };
+  if (child) base.hint = it.status === 'soon' ? t('ws.rpt.soon_hint') : it.target && it.target.windowId ? it.target.windowId + (it.target.props && it.target.props.tab ? ' · ' + it.target.props.tab : '') : '';
   if (it.status === 'soon') return { ...base, disabled: true, reason: t('ws.rpt.soon_' + it.track), run: () => {} };
-  if (it.kind === 'submenu') return { ...base, disabled: false, reason: '', subTestid: 'reports-menu-sub-' + it.id, sub: it.children.map(c => rowOf(c, ctx)), run: () => {} };
+  if (it.kind === 'submenu') return { ...base, disabled: false, reason: '', subTestid: 'reports-menu-sub-' + it.id, sub: it.children.map(c => rowOf(c, ctx, true)), run: () => {} };
   const act = actOf(it);
   const f = it.target.windowId ? features.get(it.target.windowId) : null;
   if (it.target.windowId && !f) return { ...base, disabled: true, reason: t('ws.shell.not_available'), run: () => {} };

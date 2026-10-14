@@ -41,7 +41,7 @@ export function Sec({ title, kind, right, children, testid }) {
     </section>
   );
 }
-export const Kpi = ({ label, value, testid }) => <div className="c7-kpi" data-testid={testid}><b>{value}</b><span>{label}</span></div>;
+export const Kpi = ({ label, value, sub, testid }) => <div className="c7-kpi" data-testid={testid}><b>{value}</b><span>{label}</span>{sub ? <small className="c7-mono">{sub}</small> : null}</div>;
 export function Check({ checked, onChange, label, sub, off, testid }) {
   return (
     <label className={'c7-check' + (off ? ' off' : '')}>

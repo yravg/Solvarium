@@ -8,7 +8,7 @@ export const PAGE_HTML = String.raw`<!doctype html>
 <main id="main">
   <section id="v-login" class="center" aria-labelledby="h-login">
     <form id="f-login" class="card" autocomplete="on">
-      <h1 id="h-login">Sign in</h1><p id="login-sub" class="note"></p>
+      <h1 id="h-login">Sign in to {{TITLE}}</h1><p id="login-sub" class="note">{{SUB}}</p>
       <label for="u">{{ULABEL}}</label><input id="u" name="username" type="text" autocomplete="username" required>
       <label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required>
       <label class="check"><input id="show" type="checkbox"> Show password</label>
@@ -16,6 +16,7 @@ export const PAGE_HTML = String.raw`<!doctype html>
       <p id="login-err" class="msg bad" role="alert" hidden></p>
       <p class="note">{{FORGOT}}</p>
     </form>
+    <p id="loading" class="note" role="status" hidden>Loading your activities...</p>
   </section>
   <section id="v-main" hidden>
     <header class="bar"><h1 id="title"></h1><span id="who" class="chip"></span><span class="grow"></span><button id="out" type="button" class="btn">Sign out</button></header>
@@ -23,6 +24,7 @@ export const PAGE_HTML = String.raw`<!doctype html>
     <div id="p-act" role="tabpanel" aria-labelledby="t-act">
       <p id="banner" class="msg good" role="status" hidden></p>
       <div class="split">
+        <p id="empty" class="msg" hidden>Nothing is assigned to you in this round. Ask the planner to include you.</p>
         <div class="scroll"><table id="tbl"><caption id="cap"></caption><thead><tr><th scope="col">ID</th><th scope="col">Activity</th><th scope="col">Plan finish</th><th scope="col" class="n">% done</th><th scope="col">Status</th></tr></thead><tbody id="rows"></tbody></table></div>
         <form id="f-entry" class="card" hidden>
           <h2 id="e-title"></h2>
@@ -79,6 +81,8 @@ th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.
 td .pick { background:none; border:none; padding:10px 0; min-height:44px; cursor:pointer; text-decoration:underline; font-family:ui-monospace, monospace; }
 .row, .two { display:flex; gap:8px; flex-wrap:wrap; } .two > div { flex:1; min-width:130px; display:flex; flex-direction:column; gap:4px; }
 .msg { margin:0; padding:8px 12px; border-radius:6px; border:1px solid var(--line); } .msg.bad { color:var(--bad); border-color:var(--bad); } .msg.good { color:var(--good); border-color:var(--good); }
+.msg.bad::before { content:"\2715  "; } .msg.good::before { content:"\2713  "; }
+input[aria-invalid=true] { border-color:var(--bad); }
 .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin-bottom:10px; }
 .kpi { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 12px; } .kpi span { display:block; font-size:11px; color:var(--muted); text-transform:uppercase; } .kpi b { font-size:20px; }
 #gantt { min-width:760px; }
@@ -98,7 +102,7 @@ export const PAGE_JS = String.raw`(function () {
   }
   function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
   function show(id, on) { $(id).hidden = !on; }
-  function say(id, text) { var e = $(id); e.textContent = text || ''; e.hidden = !text; }
+  function say(id, text) { var e = $(id); e.textContent = text || ''; e.hidden = !text; if (id === 'e-err') $('e-pct').setAttribute('aria-invalid', String(/percent/i.test(text || ''))); }
   function dm(iso) { return iso && iso.length === 10 ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : ''; }
   function pctOf(r) { var e = edits[r.id]; return e && e.pct !== '' && e.pct != null ? +e.pct : r.now; }
   function changed() { return Object.keys(edits).filter(function (k) { var e = edits[k]; return (e.pct !== '' && e.pct != null) || e.actStart || e.actFinish || e.note; }); }
@@ -117,7 +121,7 @@ export const PAGE_JS = String.raw`(function () {
   }
   function draw() {
     var rows = $('rows'); rows.textContent = '';
-    $('cap').textContent = 'My activities this round (' + data.rows.length + ')';
+    $('cap').textContent = 'My activities this round (' + data.rows.length + ')'; show('empty', !data.rows.length);
     data.rows.forEach(function (r) {
       var tr = el('tr'); if (r.id === sel) tr.className = 'sel';
       var b = el('button', r.id, 'pick'); b.type = 'button'; b.setAttribute('aria-pressed', r.id === sel ? 'true' : 'false'); b.addEventListener('click', function () { sel = r.id; draw(); });
@@ -174,8 +178,8 @@ export const PAGE_JS = String.raw`(function () {
   document.querySelector('[role=tablist]').addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { setTab(tab === 'act' ? 'gantt' : 'act'); $('t-' + tab).focus(); } });
   $('show').addEventListener('change', function () { $('pw').type = $('show').checked ? 'text' : 'password'; });
   $('f-login').addEventListener('submit', function (ev) {
-    ev.preventDefault(); say('login-err', ''); $('go').disabled = true;
-    api('login', { user: $('u').value, password: $('pw').value }).then(function () { $('pw').value = ''; return load(); }).catch(function (e) { say('login-err', e.message); }).then(function () { $('go').disabled = false; });
+    ev.preventDefault(); say('login-err', ''); $('go').disabled = true; show('loading', true);
+    api('login', { user: $('u').value, password: $('pw').value }).then(function () { $('pw').value = ''; return load(); }).catch(function (e) { say('login-err', e.message); }).then(function () { $('go').disabled = false; show('loading', false); });
   });
   $('out').addEventListener('click', function () { api('logout', {}).then(function () { data = null; edits = {}; sel = ''; show('v-main', false); show('v-login', true); $('u').focus(); }); });
   ['e-pct', 'e-start', 'e-fin', 'e-note'].forEach(function (id) { $(id).addEventListener('input', function () { keep(); var r = data.rows.filter(function (x) { return x.id === sel; })[0]; counts(); if (r) { var tr = $('rows').querySelector('.sel'); if (tr) { tr.children[3].textContent = pctOf(r) + '%'; tr.children[4].textContent = edits[sel] ? 'edited' : r.status || ''; } } }); });

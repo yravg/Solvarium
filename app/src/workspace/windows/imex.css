@@ -1,11 +1,19 @@
 /* I-01 .. I-09 import / export / print boards: the dialog frame (the rest reuses c04 / c10). */
 .imx-dlg { max-height: calc(100vh - 48px); display: flex; flex-direction: column; padding: 0; }
 .imx-dlg-h { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.imx-dlg-h h3 { margin: 0; font-size: 15px; }
+.imx-dlg-h h3 { margin: 0; font-size: 15px; white-space: nowrap; }
+.imx-dlg-h .c4-muted { font-size: 12px; min-width: 0; display: flex; white-space: pre; }
+.imx-ell { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.imx-acts .c4-btn.link { text-decoration: underline; }
 .imx-dlg-b { padding: 12px 16px 14px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
 .imx-scrim { z-index: 10000; } /* above a window the dev harness hosts at 9999 */
 .imx-dlg-b > * { flex-shrink: 0; }
 .imx-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.imx-col { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.imx-col .imx-lab select { min-width: 340px; }
+.imx-w-label { width: 260px; max-width: 100%; }
+.imx-foot { font-size: 11.5px; }
+.c4-chip.info { background: #E1EAF3; color: #24557F; }
 .imx-lab { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--muted); }
 .imx-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .imx-bad td { background: #FCF1EC; }
@@ -41,3 +49,35 @@
 .imx-sw.done { background: var(--accent, #0f766e); }
 .imx-sw.progress { background: repeating-linear-gradient(45deg, var(--accent, #0f766e) 0 2px, transparent 2px 6px); }
 .imx-sw.unbound { border-style: dashed; opacity: .6; }
+
+/* I-02 chart card */
+.imx-chart { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--panel, #fff); }
+.imx-chart svg { width: 100%; height: auto; display: block; }
+
+/* I-03 import from text: one page, three sections */
+.imx-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--panel-2, rgba(0,0,0,.06)); }
+.imx-seg button { border: 0; background: none; font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer; color: inherit; }
+.imx-seg button.on { background: var(--ink, #14332C); color: #F2EBDD; font-weight: 700; }
+.imx-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.imx-box { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.imx-box-h { padding: 6px 10px; font-size: 11.5px; border-bottom: 1px solid var(--line); }
+.imx-box .c4-tbl { width: 100%; }
+.imx-tiles4 { display: grid; grid-template-columns: repeat(4, minmax(90px, 1fr)); gap: 8px; max-width: 460px; margin-bottom: 8px; }
+.imx-foot3 { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+.imx-modes { display: flex; flex-direction: column; }
+.imx-foot3-r { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.imx-lab-in { flex-direction: row; align-items: center; gap: 6px; }
+.imx-box td.imx-mono { white-space: nowrap; }
+.imx-lab-in .c10-input { width: 190px; }
+.imx-w-name { width: 190px; }
+
+/* I-04 MSP card: header line, tiles with the label above the figure, footer */
+.imx-mm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; font-size: 12.5px; color: var(--muted, #6F684F); }
+.imx-mm-tiles .c7-kpi { display: flex; flex-direction: column; gap: 2px; min-width: 120px; }
+.imx-mm-tiles .c7-kpi b { order: 1; }
+.imx-mm-tiles .c7-kpi span { text-transform: uppercase; letter-spacing: .04em; font-size: 10.5px; }
+.imx-mm-tiles .c7-kpi small { order: 2; font-size: 10.5px; color: var(--muted, #6F684F); }
+
+/* I-08 comparison table caption and shown-rows line */
+.imx-cap { padding: 6px 10px; font-size: 11.5px; border-bottom: 1px solid var(--line); }
+.imx-cap-n { font-size: 11.5px; padding-top: 4px; }

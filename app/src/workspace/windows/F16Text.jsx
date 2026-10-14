@@ -3,7 +3,7 @@
 // Pure logic: logic/importText.js. ASSUMED: saved column mappings stay in this browser, like the import preferences.
 import React from 'react';
 import * as TX from '../logic/importText.js';
-import { Chip, Btn, Check } from './c10kit.jsx';
+import { Chip, Btn, Check, Sec, Kpi } from './c10kit.jsx';
 import { Dialog, Select, Note } from './imexKit.jsx';
 import { logAudit } from '../../projects/auditLog.js';
 import { bestEffort } from '../../util/safe.js';
@@ -15,8 +15,7 @@ const SHOWN = 60;
 
 export default function F16Text({ api, onClose }) {
   const t = api.t, app = api.app, viewer = api.role() === 'viewer';
-  const [step, setStep] = React.useState(1);
-  const [text, setText] = React.useState('');
+    const [text, setText] = React.useState('');
   const [sep, setSep] = React.useState('auto');
   const [order, setOrder] = React.useState('DMY');
   const [header, setHeader] = React.useState(true);
@@ -24,7 +23,7 @@ export default function F16Text({ api, onClose }) {
   const [mode, setMode] = React.useState('both');
   const [skipErr, setSkipErr] = React.useState(true);
   const [maps, setMaps] = React.useState(loadMaps);
-  const [mapName, setMapName] = React.useState('');
+  const [mapName, setMapName] = React.useState(() => t('ws.imx.tx_map_default', { name: (api.project() || {}).name || '' }));
   const [err, setErr] = React.useState('');
   const parsed = React.useMemo(() => TX.parseText(text, { sep, header }), [text, sep, header]);
   const guess = React.useMemo(() => TX.guessTargets(parsed.headers), [parsed.headers.join('\u0001')]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -48,76 +47,88 @@ export default function F16Text({ api, onClose }) {
     api.toast(W.failed.length ? t('ws.imx.tx_done_part', { a: W.added.length, u: W.updated.length, f: W.failed.length }) : t('ws.imx.tx_done', { a: W.added.length, u: W.updated.length }));
     onClose();
   };
-  const why = step < 3 ? '' : viewer ? t('ws.imx.tx_viewer') : !P ? t('ws.imx.tx_empty') : P.mapError ? t('ws.imx.tx_map_err') : !skipErr && P.counts.errors ? t('ws.imx.tx_has_err') : n === 0 ? t('ws.imx.tx_nothing') : '';
+  const why = viewer ? t('ws.imx.tx_viewer') : !P ? t('ws.imx.tx_empty') : P.mapError ? t('ws.imx.tx_map_err') : !skipErr && P.counts.errors ? t('ws.imx.tx_has_err') : n === 0 ? t('ws.imx.tx_nothing') : '';
   const rows = P ? [...P.rows].sort((a, b) => (b.status === 'error') - (a.status === 'error') || a.n - b.n).slice(0, SHOWN) : [];
   const cell = (r, k) => (r[k] === undefined || r[k] === '' ? '' : r[k]);
   const chip = (s) => <Chip kind={s === 'error' ? 'bad' : s === 'update' ? 'warn' : s === 'same' ? 'na' : 'good'} testid={undefined}>{t('ws.imx.tx_r_' + s)}</Chip>;
+  const step = !parsed.body.length ? 1 : P && P.mapError ? 2 : 3;   // the page shows all three sections; the chip says which one the person is on
+  const rowsShown = P ? Math.min(SHOWN, P.rows.length) : 0;
   return (
-    <Dialog title={t('ws.imx.tx_title')} sub={project.name} onClose={onClose} width={900} testid="f16-text"
-      chip={<span role="tablist" aria-label={t('ws.a11y.sections')} className="imx-acts">{[1, 2, 3].map(k => <button key={k} type="button" role="tab" className={'c4-btn' + (step === k ? ' primary' : '')} aria-selected={step === k} onClick={() => setStep(k)} data-testid={'tx-step-' + k}>{t('ws.imx.tx_s' + k)}</button>)}</span>}>
-      {step === 1 ? (
-        <>
-          <textarea className="c10-input imx-mono" rows={9} value={text} onChange={(e) => { setText(e.target.value); setPicked(null); }} onDrop={onDrop} onDragOver={(e) => e.preventDefault()} spellCheck={false}
-            placeholder={t('ws.imx.tx_ph')} aria-label={t('ws.imx.tx_text')} data-testid="tx-text" style={{ width: '100%', resize: 'vertical' }} />
-          <div className="imx-row">
-            <label className="imx-lab">{t('ws.imx.tx_sep')}<Select value={sep} onChange={setSep} label={t('ws.imx.tx_sep')} testid="tx-sep" options={['auto', 'tab', ';', ',', 'fixed'].map(v => ({ v, label: t('ws.imx.tx_sep_' + (v === ';' ? 'semi' : v === ',' ? 'comma' : v)) }))} /></label>
-            <label className="imx-lab">{t('ws.imx.tx_order')}<Select value={order} onChange={setOrder} label={t('ws.imx.tx_order')} testid="tx-order" options={TX.ORDERS.map(v => ({ v, label: TX.orderLabel(v) }))} /></label>
-            <Check checked={header} onChange={setHeader} label={t('ws.imx.tx_header')} testid="tx-header" />
-            <span className="c4-grow" />
-            <Chip kind="na" testid="tx-size">{t('ws.imx.tx_size', { l: parsed.lines, c: parsed.cols })}</Chip>
+    <Dialog title={t('ws.imx.tx_title')} sub={project.name + ' · ' + t('ws.imx.tx_sub')} onClose={onClose} width={900} testid="f16-text"
+      chip={<Chip kind="info" testid="tx-step">{'i ' + t('ws.imx.tx_stepof', { n: step, name: t('ws.imx.tx_s' + step).replace(/^\d · /, '') })}</Chip>}>
+      <Sec title={t('ws.imx.tx_s1')}>
+        <textarea className="c10-input imx-mono" rows={9} value={text} onChange={(e) => { setText(e.target.value); setPicked(null); }} onDrop={onDrop} onDragOver={(e) => e.preventDefault()} spellCheck={false}
+          placeholder={t('ws.imx.tx_ph')} aria-label={t('ws.imx.tx_text')} data-testid="tx-text" style={{ width: '100%', resize: 'vertical' }} />
+        <div className="imx-row">
+          <div className="imx-lab"><span id="tx-sep-l">{t('ws.imx.tx_sep')}</span>
+            <div className="imx-seg" role="radiogroup" aria-labelledby="tx-sep-l" data-testid="tx-sep">
+              {['auto', 'tab', ';', ',', 'fixed'].map(v => <button key={v} type="button" role="radio" aria-checked={sep === v} className={sep === v ? 'on' : ''} title={t('ws.imx.tx_sep_' + (v === ';' ? 'semi' : v === ',' ? 'comma' : v))} onClick={() => setSep(v)} data-testid={'tx-sep-' + v}>{v === 'auto' || v === 'tab' || v === 'fixed' ? t('ws.imx.tx_sepb_' + v) : v}</button>)}
+            </div>
           </div>
-          {!text.trim() ? <Note testid="tx-empty">{t('ws.imx.tx_empty')}</Note> : null}
-        </>) : null}
-      {step === 2 ? (
+          <label className="imx-lab">{t('ws.imx.tx_order')}<Select value={order} onChange={setOrder} label={t('ws.imx.tx_order')} testid="tx-order" options={TX.ORDERS.map(v => ({ v, label: TX.orderLabel(v) }))} /></label>
+          <Check checked={header} onChange={setHeader} label={t('ws.imx.tx_header')} testid="tx-header" />
+          <span className="c4-grow" />
+          <span className="c4-muted" data-testid="tx-size">{t('ws.imx.tx_size', { l: parsed.lines, c: parsed.cols })}</span>
+        </div>
+      </Sec>
+      {!text.trim() ? <Note testid="tx-empty">{t('ws.imx.tx_empty')}</Note> : (
         <>
-          <div className="c4-muted">{t('ws.imx.tx_cols_note')}</div>
-          <div className="c10-tbl-wrap"><table className="c4-tbl" data-testid="tx-cols">
-            <thead><tr><th scope="col">{t('ws.imx.tx_col_in')}</th><th scope="col">{t('ws.imx.tx_col_sample')}</th><th scope="col">{t('ws.imx.tx_col_maps')}</th></tr></thead>
-            <tbody>{parsed.headers.map((h, i) => (
-              <tr key={i}><td>{h}</td><td className="imx-mono">{sample(i)}</td>
-                <td><Select value={mapping[i] || 'skip'} onChange={(v) => setTarget(i, v)} label={t('ws.imx.tx_maps_for', { col: h })} testid={'tx-map-' + i} options={TX.TARGETS.map(v => ({ v, label: t('ws.imx.tx_t_' + v) }))} /></td></tr>))}</tbody>
-          </table></div>
-          {P && P.mapError ? <div className="c8-banner bad" role="alert" data-testid="tx-map-err"><span>{t('ws.imx.tx_map_err')}</span></div> : null}
-          <div className="imx-row">
-            <label className="imx-lab">{t('ws.imx.tx_map_name')}<input className="c10-input" value={mapName} onChange={(e) => setMapName(e.target.value)} data-testid="tx-map-name" aria-label={t('ws.imx.tx_map_name')} /></label>
-            <Btn tip="ws.imx.tip_tx_save" onClick={saveMap} disabled={!mapName.trim()} testid="tx-map-save">{t('ws.imx.tx_map_save')}</Btn>
-            {Object.keys(maps).length ? <label className="imx-lab">{t('ws.imx.tx_map_load')}<Select value="" onChange={loadMap} label={t('ws.imx.tx_map_load')} testid="tx-map-load" options={[{ v: '', label: '—' }, ...Object.keys(maps).map(v => ({ v, label: v }))]} /></label> : null}
-          </div>
-        </>) : null}
-      {step === 3 ? (
-        P ? (
-          <>
-            {P.mapError ? <div className="c8-banner bad" role="alert" data-testid="tx-map-err3"><span>{t('ws.imx.tx_map_err')}</span></div> : (
+          <Sec title={t('ws.imx.tx_s2')}>
+            <div className="imx-box">
+              <div className="c4-muted imx-box-h">{t('ws.imx.tx_cols_note')}</div>
+              <table className="c4-tbl" data-testid="tx-cols">
+                <thead><tr><th scope="col">{t('ws.imx.tx_col_in')}</th><th scope="col">{t('ws.imx.tx_col_sample')}</th><th scope="col">{t('ws.imx.tx_col_maps')}</th></tr></thead>
+                <tbody>{parsed.headers.map((h, i) => (
+                  <tr key={i}><td>{h}</td><td className="imx-mono c4-muted">{sample(i)}</td>
+                    <td><Select value={mapping[i] || 'skip'} onChange={(v) => setTarget(i, v)} label={t('ws.imx.tx_maps_for', { col: h })} testid={'tx-map-' + i} options={TX.TARGETS.map(v => ({ v, label: t('ws.imx.tx_t_' + v) }))} /></td></tr>))}</tbody>
+              </table>
+            </div>
+            {P && P.mapError ? <div className="c8-banner bad" role="alert" data-testid="tx-map-err"><span>{'✕ ' + t('ws.imx.tx_map_err')}</span></div> : null}
+            <div className="imx-row">
+              <Btn tip="ws.imx.tip_tx_save" onClick={saveMap} disabled={!mapName.trim()} testid="tx-map-save">{t('ws.imx.tx_map_save_as', { name: mapName.trim() })}</Btn>
+              <input className="c10-input imx-w-name" value={mapName} onChange={(e) => setMapName(e.target.value)} data-testid="tx-map-name" aria-label={t('ws.imx.tx_map_name')} />
+              <span className="c4-muted">{t('ws.imx.tx_map_kept')}</span>
+              {Object.keys(maps).length ? <label className="imx-lab">{t('ws.imx.tx_map_load')}<Select value="" onChange={loadMap} label={t('ws.imx.tx_map_load')} testid="tx-map-load" options={[{ v: '', label: '—' }, ...Object.keys(maps).map(v => ({ v, label: v }))]} /></label> : null}
+            </div>
+          </Sec>
+          <Sec title={t('ws.imx.tx_s3')}>
+            {P ? (P.mapError ? <div className="c8-banner bad" role="alert" data-testid="tx-map-err3"><span>{'✕ ' + t('ws.imx.tx_map_err')}</span></div> : (
               <>
-                <div className="imx-acts" data-testid="tx-counts">
-                  <Chip kind="na" testid="tx-n-rows">{t('ws.imx.tx_c_rows', { n: P.counts.rows })}</Chip><Chip kind="good" testid="tx-n-ready">{t('ws.imx.tx_c_ready', { n: P.counts.ready })}</Chip>
-                  <Chip kind={P.counts.errors ? 'bad' : 'na'} testid="tx-n-errors">{t('ws.imx.tx_c_errors', { n: P.counts.errors })}</Chip><Chip kind="na" testid="tx-n-split">{t('ws.imx.tx_c_split', { a: P.counts.new, u: P.counts.update })}</Chip>
+                <div className="imx-tiles4" data-testid="tx-counts">
+                  <Kpi label={t('ws.imx.tx_k_rows')} value={P.counts.rows} testid="tx-n-rows" />
+                  <Kpi label={t('ws.imx.tx_k_ready')} value={P.counts.ready} sub="✓" testid="tx-n-ready" />
+                  <Kpi label={t('ws.imx.tx_k_errors')} value={P.counts.errors} sub={P.counts.errors ? t('ws.imx.tx_k_row', { n: P.rows.filter(r => r.status === 'error').map(r => r.n).slice(0, 3).join(', ') }) : null} testid="tx-n-errors" />
+                  <Kpi label={t('ws.imx.tx_k_split')} value={P.counts.new + ' / ' + P.counts.update} testid="tx-n-split" />
                 </div>
-                <div className="c10-tbl-wrap" style={{ maxHeight: 260, overflow: 'auto' }}><table className="c4-tbl" data-testid="tx-review">
-                  <thead><tr><th scope="col">#</th><th scope="col">{t('ws.imx.tx_t_id')}</th><th scope="col">{t('ws.imx.tx_t_name')}</th><th scope="col" className="n">{t('ws.imx.tx_t_dur')}</th><th scope="col">{t('ws.imx.tx_t_snet')}</th><th scope="col">{t('ws.imx.tx_t_preds')}</th><th scope="col">{t('ws.imx.tx_t_res')}</th><th scope="col">{t('ws.imx.tx_result')}</th></tr></thead>
-                  <tbody>{rows.map(r => (
-                    <tr key={r.n} className={r.status === 'error' ? 'imx-bad' : ''} data-testid={'tx-row-' + r.n}>
-                      <td>{r.n}</td><td className="imx-mono">{r.id}</td><td>{r.name}</td><td className="n">{cell(r, 'dur')}</td><td className="imx-mono">{r.snet}</td>
-                      <td className="imx-mono">{r.preds.map(l => l.id).join(', ')}</td><td>{r.res.join(', ')}</td>
-                      <td>{chip(r.status)} <span className={r.status === 'error' ? 'imx-fail' : 'c4-muted'}>{r.status === 'error' ? r.errors[0] : r.note}</span></td>
-                    </tr>))}</tbody>
-                </table></div>
-                {P.rows.length > SHOWN ? <div className="c4-muted">{t('ws.imx.tx_first', { n: SHOWN })}</div> : null}
-                <div className="imx-row">
-                  <label className="imx-lab">{t('ws.imx.tx_mode')}<Select value={mode} onChange={setMode} label={t('ws.imx.tx_mode')} testid="tx-mode" options={TX.MODES.map(v => ({ v, label: t('ws.imx.tx_mode_' + v) }))} /></label>
-                  <Check checked={skipErr} onChange={setSkipErr} label={t('ws.imx.tx_skip_err')} testid="tx-skip" />
+                <div className="imx-box">
+                  <div className="c4-muted imx-box-h">{t('ws.imx.tx_firstn', { n: rowsShown })}</div>
+                  <div style={{ maxHeight: 260, overflow: 'auto' }}><table className="c4-tbl" data-testid="tx-review">
+                    <thead><tr><th scope="col">#</th><th scope="col">{t('ws.imx.tx_h_id')}</th><th scope="col">{t('ws.imx.tx_h_name')}</th><th scope="col" className="n">{t('ws.imx.tx_h_dur')}</th><th scope="col">{t('ws.imx.tx_h_snet')}</th><th scope="col">{t('ws.imx.tx_h_preds')}</th><th scope="col">{t('ws.imx.tx_h_res')}</th><th scope="col">{t('ws.imx.tx_result')}</th></tr></thead>
+                    <tbody>{rows.map(r => (
+                      <tr key={r.n} className={r.status === 'error' ? 'imx-bad' : ''} data-testid={'tx-row-' + r.n}>
+                        <td>{r.n}</td><td className="imx-mono">{r.id}</td><td>{r.name}</td><td className="n">{cell(r, 'dur')}</td><td className={'imx-mono' + (r.status === 'error' && r.errors[0] && /start|snet/i.test(r.errors[0]) ? ' imx-fail' : '')}>{r.snet}</td>
+                        <td className="imx-mono">{r.preds.map(l => l.id).join(', ')}</td><td>{r.res.join(', ')}</td>
+                        <td>{r.status === 'error' ? <Chip kind="bad">{'✕ ' + r.errors[0]}</Chip> : r.status === 'update' ? <Chip kind="warn">{'! ' + t('ws.imx.tx_r_update') + (r.note ? ': ' + r.note : '')}</Chip> : <Chip kind={r.status === 'same' ? 'na' : 'good'}>{'✓ ' + t('ws.imx.tx_r_' + r.status)}</Chip>}</td>
+                      </tr>))}</tbody>
+                  </table></div>
                 </div>
-              </>)}
-          </>
-        ) : <Note testid="tx-empty3">{t('ws.imx.tx_empty')}</Note>) : null}
+              </>)) : <Note testid="tx-empty3">{t('ws.imx.tx_empty')}</Note>}
+          </Sec>
+        </>)}
       {err ? <div className="c8-banner bad" role="alert" data-testid="tx-error"><span>{err}</span></div> : null}
-      <div className="imx-acts">
-        {why ? <span className="c4-muted" data-testid="tx-why">{why}</span> : null}
-        <span className="c4-grow" />
-        {step < 3 ? <Btn tip="ws.imx.tip_tx_next" onClick={() => setStep(step + 1)} disabled={!parsed.body.length} testid="tx-next">{t('ws.imx.tx_next')}</Btn> : null}
-        {step === 3 ? <Btn kind="primary" tip="ws.imx.tip_tx_import" onClick={importNow} disabled={!!why} title={why || undefined} testid="tx-go">{t('ws.imx.tx_import', { n })}</Btn> : null}
-        <Btn tip="ws.imx.tip_cancel" onClick={onClose} testid="tx-cancel">{t('ws.imx.cancel')}</Btn>
+      <div className="imx-foot3">
+        <div className="imx-modes" role="radiogroup" aria-label={t('ws.imx.tx_mode')} data-testid="tx-mode">
+          {TX.MODES.map(v => <label key={v} className="c4-check"><input type="radio" name="tx-mode" checked={mode === v} onChange={() => setMode(v)} data-testid={'tx-mode-' + v} /><span>{t('ws.imx.tx_mode_' + v)}</span></label>)}
+        </div>
+        <div className="imx-foot3-r">
+          <Check checked={skipErr} onChange={setSkipErr} label={t('ws.imx.tx_skip_err')} testid="tx-skip" />
+          <div className="imx-acts">
+            <Btn kind="primary" tip="ws.imx.tip_tx_import" onClick={importNow} disabled={!!why} title={why || undefined} testid="tx-go">{t('ws.imx.tx_import', { n })}</Btn>
+            <Btn tip="ws.imx.tip_cancel" onClick={onClose} testid="tx-cancel">{t('ws.imx.cancel')}</Btn>
+          </div>
+        </div>
       </div>
+      {why && P ? <div className="c4-muted" data-testid="tx-why">{why}</div> : null}
     </Dialog>
   );
 }

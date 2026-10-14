@@ -34,7 +34,7 @@ function Upload({ api, cur, viewer, onSaved }) {
   const setPin = (hostKey) => go('pin', async () => { onSaved(await call('PUT', '/api/storage-targets', { target: { id: cur.id, hostKey } })); setSeen(null); api.toast(t(hostKey ? 'ws.xfer.hk_pinned_toast' : 'ws.xfer.hk_forgot_toast')); });
   const upload = (name, bytes) => go('up', async () => { await X.send(x.org.id, cur, { secret, fileName: name, bytes }); setMsg({ ok: true, text: t('ws.xfer.up_ok', { name, where: where(cur) }) }); });
   return (
-    <Sec title={'3 · ' + t('ws.xfer.up_h')} testid="f67-up">
+    <Sec title={t('ws.xfer.up_h')} testid="f67-up">
       {off ? <div className="c8-banner warn" data-testid="f67-up-off"><Chip kind="warn">{t('ws.imx.tg_disabled')}</Chip> <span>{t('ws.xfer.' + off)}</span></div> : null}
       {cur.type === 'ftp' ? <div className="c4-note" data-testid="f67-up-mode">{t('ws.xfer.up_mode_is', { mode: t('ws.xfer.mode_' + (cur.mode === 'active' ? 'active' : 'passive')) })}</div> : null}
       {sftp ? (
@@ -92,19 +92,24 @@ export default function F67Targets({ api }) {
   const stop = () => { if (abort.current) abort.current.abort(); };
 
   const lastText = (x) => (!x.lastTest ? '– ' + t('ws.imx.tg_never') : (x.lastTest.ok ? '✓ ' + t(x.lastTest.level === 'reach' ? 'ws.imx.tg_reach' : 'ws.imx.tg_ok') : '✕ ' + t('ws.imx.tg_fail')) + ' ' + dm(x.lastTest.at));
-  const ty = form.type, off = viewer || !!busy, secret = (set_, name, label, hint, tid) => (
-    <label className="c4-sub tg-f">{label}
+  const ty = form.type, off = viewer || !!busy, secret = (set_, name, label, hint, tid, w = '') => (
+    <label className={'c4-sub tg-f ' + w}>{label}
       <input type="password" autoComplete="new-password" value={form[name]} disabled={off} placeholder={set_ ? t('ws.imx.tg_kept') + (hint ? ' ' + hint : '') : ''} onChange={e => set({ [name]: e.target.value })} data-testid={'f67-tg-' + tid} />
       {set_ ? <button type="button" className="tg-clear" disabled={off} onClick={() => run('save', async () => { const o = await call('PUT', '/api/storage-targets', { target: { id: sel, clear: [name] } }); setData(o); pick(o.targets.find(y => y.id === sel)); })} data-testid={'f67-tg-clear-' + tid}>{t('ws.imx.tg_clear')}</button> : null}
     </label>);
-  const field = (name, label, tid, extra = {}) => (
-    <label className="c4-sub tg-f">{label}<input type="text" value={form[name]} disabled={off} onChange={e => set({ [name]: e.target.value })} data-testid={'f67-tg-' + tid} {...extra} /></label>);
+  const field = (name, label, tid, extra = {}, w = '') => (
+    <label className={'c4-sub tg-f ' + w}>{label}<input type="text" value={form[name]} disabled={off} onChange={e => set({ [name]: e.target.value })} data-testid={'f67-tg-' + tid} {...extra} /></label>);
+  const seg = (tid, label, value, opts, onPick, dis) => (   // a segmented choice; each button keeps its own test id
+    <div className="c4-sub tg-f"><span id={'f67-tg-' + tid + '-l'}>{label}</span>
+      <div className="imx-seg" role="radiogroup" aria-labelledby={'f67-tg-' + tid + '-l'} data-testid={'f67-tg-' + tid}>
+        {opts.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={value === v} className={value === v ? 'on' : ''} disabled={dis} onClick={() => onPick(v)} data-testid={'f67-tg-' + tid + '-' + v}>{l}</button>)}
+      </div></div>);
 
   if (!data) return <Sec title={t('ws.imx.tg_list')} testid="f67-tg"><div className="c4-note" data-testid="f67-tg-loading">{t('ws.imx.tg_loading')}</div></Sec>;
   if (data.off) return <Sec title={t('ws.imx.tg_list')} testid="f67-tg"><div className="c8-banner warn" data-testid="f67-tg-noserver"><Chip kind="warn">{t('ws.imx.tg_disabled')}</Chip> <span>{t('ws.imx.tg_no_server')}</span></div></Sec>;
   return (
     <>
-      <Sec title={'1 · ' + t('ws.imx.tg_list')} testid="f67-tg" right={<Btn kind="primary" onClick={() => pick(null)} disabled={viewer} title={viewer ? t('ws.imx.tg_viewer') : undefined} data-testid="f67-tg-add">{t('ws.imx.tg_add')}</Btn>}>
+      <Sec title={t('ws.imx.tg_list')} testid="f67-tg">
         {viewer ? <div className="c4-note" data-testid="f67-tg-viewer">{t('ws.imx.tg_viewer')}</div> : null}
         {!data.targets.length ? <div className="c4-note" data-testid="f67-tg-empty">{t('ws.imx.tg_empty')}</div> : (
           <table className="c4-tbl" data-testid="f67-tg-list">
@@ -112,51 +117,58 @@ export default function F67Targets({ api }) {
             <tbody>{data.targets.map(x => (
               <tr key={x.id} className={sel === x.id ? 'on' : ''}>
                 <td><button type="button" className="tg-link" onClick={() => pick(x)} aria-pressed={sel === x.id} data-testid={'f67-tg-row-' + x.id}>{x.name}</button></td>
-                <td><Chip kind="info">{x.type === 'cloud' ? t('ws.imx.tg_t_cloud') : x.type.toUpperCase()}</Chip></td>
+                <td><Chip kind="info">{'i ' + (x.type === 'cloud' ? t('ws.imx.tg_t_cloud') : x.type.toUpperCase())}</Chip></td>
                 <td className="c4-mono">{where(x)}</td>
-                <td><span className={x.lastTest ? (x.lastTest.ok ? 'tg-good' : 'tg-bad') : ''} data-testid={'f67-tg-last-' + x.id}>{lastText(x)}</span></td>
+                <td><Chip kind={x.lastTest ? (x.lastTest.ok ? 'good' : 'bad') : 'na'} testid={'f67-tg-last-' + x.id}>{lastText(x)}</Chip></td>
               </tr>))}</tbody>
           </table>)}
-        <div className="c4-note">{t('ws.imx.tg_scope_note')}</div>
+        <div className="c8-bar">
+          <Btn onClick={() => pick(null)} disabled={viewer} title={viewer ? t('ws.imx.tg_viewer') : undefined} data-testid="f67-tg-add">{t('ws.imx.tg_add')}</Btn>
+          <span className="c4-note">{t('ws.imx.tg_used_by')} {t('ws.imx.tg_scope_note')}</span>
+        </div>
       </Sec>
       {sel ? (
-        <Sec title={'2 · ' + t('ws.imx.tg_edit')} testid="f67-tg-form">
-          <div className="tg-grid">
-            {field('name', t('ws.imx.tg_name'), 'name')}
-            <label className="c4-sub tg-f">{t('ws.imx.tg_type')}
-              <select value={ty} disabled={off || !!cur} onChange={e => set({ type: e.target.value })} data-testid="f67-tg-type">{TYPES.map(([v, l]) => <option key={v} value={v}>{l.startsWith('tg_') ? t('ws.imx.' + l) : l}</option>)}</select></label>
-            {ty !== 'cloud' ? (<>
-              {field('host', t('ws.imx.tg_host'), 'host', { placeholder: 'sftp.example.org' })}
-              {field('port', t('ws.imx.tg_port'), 'port', { inputMode: 'numeric', placeholder: String(PORT[ty]) })}
-              {field('user', t('ws.imx.tg_user'), 'user')}
-              {ty === 'sftp' ? (
-                <label className="c4-sub tg-f">{t('ws.imx.tg_signin')}
-                  <select value={form.auth} disabled={off} onChange={e => set({ auth: e.target.value })} data-testid="f67-tg-auth"><option value="password">{t('ws.imx.tg_auth_pw')}</option><option value="key">{t('ws.imx.tg_auth_key')}</option></select></label>) : null}
-              {ty !== 'sftp' || form.auth === 'password' ? secret(cur && cur.passwordSet, 'password', t('ws.imx.tg_password'), '', 'password') : null}
-              {ty === 'sftp' && form.auth === 'key' ? (<>{field('keyFile', t('ws.imx.tg_keyfile'), 'keyfile', { placeholder: '/home/user/.ssh/id_ed25519' })}{secret(cur && cur.passphraseSet, 'passphrase', t('ws.imx.tg_passphrase'), '', 'passphrase')}</>) : null}
-              {field('folder', t('ws.imx.tg_folder'), 'folder', { placeholder: '/plans' })}
-              {ty === 'ftp' ? (
-                <label className="c4-sub tg-f">{t('ws.xfer.mode_l')}
-                  <select value={form.mode} disabled={off} onChange={e => set({ mode: e.target.value })} aria-describedby="f67-tg-mode-help" data-testid="f67-tg-mode"><option value="passive">{t('ws.xfer.mode_passive')} ({t('ws.xfer.recommended')})</option><option value="active">{t('ws.xfer.mode_active')}</option></select></label>) : null}
-              {ty === 'sftp' ? field('hostKey', t('ws.imx.tg_hostkey'), 'hostkey', { placeholder: 'SHA256:…' }) : null}
-            </>) : (<>
-              {field('url', t('ws.imx.tg_url'), 'url', { placeholder: 'https://storage.example.org' })}
-              {field('bucket', t('ws.imx.tg_bucket'), 'bucket')}
-              {secret(cur && cur.tokenSet, 'token', t('ws.imx.tg_token'), cur && cur.tokenHint, 'token')}
-            </>)}
+        <Sec title={t('ws.imx.tg_edit')} testid="f67-tg-form">
+          <div className="tg-row">
+            {field('name', t('ws.imx.tg_name'), 'name', {}, 'tg-w-l')}
+            {seg('type', t('ws.imx.tg_type'), ty, TYPES.map(([v, l]) => [v, l.startsWith('tg_') ? t('ws.imx.' + l) : l]), v => set({ type: v }), off || !!cur)}
           </div>
+          {ty !== 'cloud' ? (<>
+            <div className="tg-row">
+              {field('host', t('ws.imx.tg_host'), 'host', { placeholder: 'sftp.example.org' }, 'tg-w-l')}
+              {field('port', t('ws.imx.tg_port'), 'port', { inputMode: 'numeric', placeholder: String(PORT[ty]) }, 'tg-w-s')}
+              {field('user', t('ws.imx.tg_user'), 'user', {}, 'tg-w-m')}
+            </div>
+            <div className="tg-row">
+              {ty === 'sftp' ? seg('auth', t('ws.imx.tg_signin'), form.auth, [['password', t('ws.imx.tg_auth_pw')], ['key', t('ws.imx.tg_auth_key')]], v => set({ auth: v }), off) : null}
+              {ty !== 'sftp' || form.auth === 'password' ? secret(cur && cur.passwordSet, 'password', t('ws.imx.tg_password'), '', 'password', 'tg-w-m') : null}
+              {ty === 'sftp' && form.auth === 'key' ? (<>{field('keyFile', t('ws.imx.tg_keyfile'), 'keyfile', { placeholder: '/home/user/.ssh/id_ed25519' }, 'tg-w-l')}{secret(cur && cur.passphraseSet, 'passphrase', t('ws.imx.tg_passphrase'), '', 'passphrase', 'tg-w-m')}</>) : null}
+            </div>
+            <div className="tg-row">
+              {field('folder', t('ws.imx.tg_folder'), 'folder', { placeholder: '/plans' }, 'tg-w-m')}
+              {ty === 'ftp' ? (
+                <label className="c4-sub tg-f tg-w-m">{t('ws.xfer.mode_l')}
+                  <select value={form.mode} disabled={off} onChange={e => set({ mode: e.target.value })} aria-describedby="f67-tg-mode-help" data-testid="f67-tg-mode"><option value="passive">{t('ws.xfer.mode_passive')} ({t('ws.xfer.recommended')})</option><option value="active">{t('ws.xfer.mode_active')}</option></select></label>) : null}
+              {ty === 'sftp' ? field('hostKey', t('ws.imx.tg_hostkey'), 'hostkey', { placeholder: 'SHA256:…' }, 'tg-w-l') : null}
+            </div>
+          </>) : (
+            <div className="tg-row">
+              {field('url', t('ws.imx.tg_url'), 'url', { placeholder: 'https://storage.example.org' }, 'tg-w-l')}
+              {field('bucket', t('ws.imx.tg_bucket'), 'bucket', {}, 'tg-w-m')}
+              {secret(cur && cur.tokenSet, 'token', t('ws.imx.tg_token'), cur && cur.tokenHint, 'token', 'tg-w-m')}
+            </div>)}
           {ty === 'ftp' ? <div className="c4-note" id="f67-tg-mode-help" data-testid="f67-tg-mode-help">{t('ws.xfer.mode_help')}</div> : null}
           {ty === 'ftp' ? <div className="c4-note" data-testid="f67-tg-ftp-note">{t('ws.imx.tg_ftp_plain')}</div> : null}
           {ty === 'sftp' ? <div className="c4-note" data-testid="f67-tg-sftp-note"><Chip kind="warn">{t('ws.imx.tg_assumed')}</Chip> {t('ws.imx.tg_sftp_note')}</div> : null}
           <div className="c4-note" data-testid="f67-tg-secret-note"><Chip kind="warn">{t('ws.imx.tg_assumed')}</Chip> {t('ws.imx.tg_secret_note')}</div>
           <div className="c8-bar">
             <Btn onClick={test} disabled={viewer || !!busy} data-testid="f67-tg-test">{t('ws.imx.tg_test')}</Btn>
+            {res ? <span className="tg-res" role="status" data-testid="f67-tg-result"><Chip kind={res.ok ? 'good' : 'bad'}>{res.ok ? '✓ ' + t(res.level === 'reach' ? 'ws.imx.tg_reach' : 'ws.imx.tg_ok') : '✕ ' + t('ws.imx.tg_fail')}</Chip> <span>{res.kept ? dm(res.at) + ' · ' : ''}{res.detail}{res.ms != null && !res.kept ? ' · ' + t('ws.imx.tg_in', { s: (res.ms / 1000).toFixed(1) }) : ''}</span></span> : null}
             {busy === 'test' ? <><span className="c4-note" role="status" data-testid="f67-tg-testing">{t('ws.imx.tg_testing', { host: ty === 'cloud' ? form.url : form.host })}</span><Btn onClick={stop} data-testid="f67-tg-stop">{t('ws.imx.tg_stop')}</Btn></> : null}
             <span className="c4-grow" />
             {cur ? <Btn kind={ask ? 'danger' : ''} onClick={del} disabled={viewer || !!busy} data-testid="f67-tg-delete">{ask ? t('ws.imx.tg_delete_ask', { name: cur.name }) : t('ws.imx.tg_delete')}</Btn> : null}
             <Btn kind="primary" onClick={save} disabled={viewer || !!busy} data-testid="f67-tg-save">{t('ws.imx.tg_save')}</Btn>
           </div>
-          {res ? <div className={'c8-banner ' + (res.ok ? 'good' : 'bad')} role="status" data-testid="f67-tg-result"><Chip kind={res.ok ? 'good' : 'bad'}>{res.ok ? '✓ ' + t(res.level === 'reach' ? 'ws.imx.tg_reach' : 'ws.imx.tg_ok') : '✕ ' + t('ws.imx.tg_fail')}</Chip> <span>{res.kept ? dm(res.at) + ' · ' : ''}{res.detail}{res.ms != null && !res.kept ? ' · ' + t('ws.imx.tg_in', { s: (res.ms / 1000).toFixed(1) }) : ''}</span></div> : null}
           {err ? <div className="c8-banner bad" role="alert" data-testid="f67-tg-error"><span>{err}</span></div> : null}
         </Sec>) : null}
       {cur && (cur.type === 'ftp' || cur.type === 'sftp') ? <Upload api={api} cur={cur} viewer={viewer} onSaved={o => { setData(o); const y = o.targets.find(z => z.id === cur.id); if (y) pick(y); }} /> : null}

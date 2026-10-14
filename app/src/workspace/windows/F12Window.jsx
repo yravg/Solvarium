@@ -10,6 +10,7 @@ import { projectTables } from '../logic/tableExport.js';
 import { icsResources, icsPreview, icsSched } from '../logic/ics.js';
 import * as DS from '../logic/docSheets.js';
 import { useT, useRev, Chip, Btn, Sec, Check, Findings, Kpi, Tabs, download, exportCtx, f70Get, f70Set } from './c07kit.jsx';
+import { xerParity } from '../logic/xerParity.js';
 import F12Parity from './F12Parity.jsx';
 import F12Ifc from './F12Ifc.jsx';
 import { logAudit } from '../../projects/auditLog.js';
@@ -51,6 +52,7 @@ export default function F12Window({ api, props }) {
   const te = fmt === 'tsv' ? tsvEffective(project, o) : null; // what the export will use: the choice, else the set the project was read from, else Spider's own
   const ctx = React.useMemo(() => { const x = exportCtx(api, o.table === 'gantt' && onScreen && !other ? { table: onScreen } : {}); return other ? { ...x, project: other.project, cpm: other.cpm, res: other.cpm, startISO: other.startISO || x.startISO, custom: null, resourceLinks: [], base: other.file, versionLabel: other.label } : x; }, [rev, key, onScreen, other]); // eslint-disable-line react-hooks/exhaustive-deps
   const report = React.useMemo(() => { try { return exportReport(ctx, fmt, o); } catch (e) { return { ok: false, errors: [{ code: 'x', ids: [], text: String(e.message || e) }], warnings: [], lost: [], notes: [], carries: {}, name: '' }; } }, [ctx, fmt, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const par = React.useMemo(() => (fmt === 'xer' ? xerParity({ E: api.engine(), startISO: (app.state && app.state.startDate) || undefined }) : null), [fmt, api]); // eslint-disable-line react-hooks/exhaustive-deps
   const res = icsResources(project);
   const centres = ctx.costCentres ? ctx.costCentres() : [];
   const [pre, setPre] = React.useState(null);
@@ -83,7 +85,7 @@ export default function F12Window({ api, props }) {
 
   return (
     <div className="c7" data-testid="f12">
-      <div className="c7-head"><span className="c7-title">{t('f12_title')}</span><span className="c7-sub">{project.name}</span><span className="c7-grow" />
+      <div className="c7-head"><span className="c7-title">{api.t('ws.imx.xp_win')}</span><span className="c7-sub">{project.name}</span><span className="c7-grow" />
         <Chip kind="info" testid="f12-stamp">{ctx.stamp || t('f12_day_grid')}</Chip></div>
       <Tabs tabs={[['export', api.t('ws.imx.xp_tab_export')], ['ifc', api.t('ws.imx.xp_tab_ifc')]]} value={tab} onChange={setTab} testid="f12-tab" />
       {tab === 'ifc' ? <F12Ifc api={api} /> : <div className="c7-split">
@@ -188,7 +190,7 @@ export default function F12Window({ api, props }) {
             {fmt === 'html' && o.scope !== 'table' ? <><div className="c7-note">{t('f12_html_n')}</div><Check checked={o.interactive} onChange={v => setO({ interactive: v })} label={t('f12_html_interactive')} sub={t('f12_html_interactive_sub')} testid="f12-html-interactive" /></> : null}
           </Sec>
 
-          <Sec title={t('f12_report')} kind={report.errors.length ? 'bad' : report.warnings.length || report.lost.length ? 'warn' : 'good'} testid="f12-report" right={<Chip kind={report.ok ? 'good' : 'bad'} testid="f12-status">{report.ok ? (report.warnings.length ? t('f12_ok_warn', { n: report.warnings.length }) : t('f12_ok')) : t('f12_errors', { n: report.errors.length })}</Chip>}>
+          <Sec title={t('f12_report')} kind={report.errors.length ? 'bad' : report.warnings.length || report.lost.length ? 'warn' : 'good'} testid="f12-report" right={<Chip kind={report.ok ? (par && par.counts.dropped && !report.warnings.length ? 'warn' : 'good') : 'bad'} testid="f12-status">{report.ok ? (report.warnings.length ? t('f12_ok_warn', { n: report.warnings.length }) : par && par.counts.dropped ? '! ' + api.t('ws.imx.xp_ok_dropped', { n: par.counts.dropped }) : t('f12_ok')) : t('f12_errors', { n: report.errors.length })}</Chip>}>
             <div className="c7-kpis" data-testid="f12-carries">
               <Kpi label={t('f12_k_acts')} value={report.carries.activities ?? '-'} testid="f12-k-acts" /><Kpi label={t('f12_k_links')} value={report.carries.links ?? '-'} testid="f12-k-links" />
               <Kpi label={t('f12_k_cals')} value={report.carries.calendars ?? '-'} /><Kpi label={t('f12_k_res')} value={report.carries.resources ?? '-'} /><Kpi label={t('f12_k_asg')} value={report.carries.assignments ?? '-'} />
@@ -204,7 +206,7 @@ export default function F12Window({ api, props }) {
           <Findings list={report.errors} title={t('f12_errors_h')} kind="bad" testid="f12-err" />
           <Findings list={report.warnings} title={t('f12_warnings_h')} kind="warn" testid="f12-warn" />
           <Findings list={report.lost} title={t('f12_lost_h')} kind="warn" testid="f12-lost" />
-          {fmt === 'xer' ? <F12Parity api={api} /> : null}
+          {par ? <F12Parity api={api} r={par} /> : null}
 
           <div className="c7-row">
             <Btn kind="primary" disabled={!report.ok || busy} onClick={doExport} data-testid="f12-export">{report.ok ? t('f12_export', { ext: f.ext }) : t('f12_blocked')}</Btn>
