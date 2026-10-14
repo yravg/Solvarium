@@ -199,6 +199,19 @@ console.log('Part I-08: F36 category rail and per-row reference books');
   ok(codes(all).includes('components:C2') && !codes(skipped).includes('components:C2') && codes(skipped).includes('materials:SND'), 'an unticked row is not created, the others still are');
   ok(codes(C.createMissing(A, sb, { skip: new Set(rows.map(r => r.key)) })).length === 0, 'skipping every row creates no book entry');
   ok(all.project !== A && !(A.ext.F32.components.some(c => c.code === 'C2')), 'create works on a copy: the open project is not touched');
+  // round 2: F58 cost centres are project data, matched by code like every other book; their members follow by code / id
+  const A2 = mk({ F32: { components: [{ id: 'C1', code: 'C1', name: 'Cable', basis: 'hour', unitCost: 10 }], entries: [], periods: {} }, F58: { centres: [{ id: 'G1', code: 'OPEX', name: 'Operating', members: [{ type: 'component', id: 'C1' }] }] } });
+  const B2 = mk({ F32: { components: [{ id: 'C7', code: 'C1', name: 'Cable', basis: 'hour', unitCost: 10 }, { id: 'C8', code: 'C2', name: 'Pipe', basis: 'fixed', unitCost: 3 }], entries: [], periods: {} },
+    F58: { centres: [{ id: 'G4', code: 'opex', name: 'Operating', members: [] }, { id: 'G5', code: 'CC-3', name: 'Site overheads', members: [{ type: 'component', id: 'C8' }, { type: 'component', id: 'C7' }] }, { id: 'G6', code: 'ALL', name: 'All', members: [], derived: [{ centre: 'G5', sign: 1 }, { centre: 'G4', sign: 1 }] }] } });
+  const cc = C.bookRows(A2, B2);
+  eq(cc.filter(r => r.book === 'costcentres').map(r => r.key).sort(), ['costcentres:ALL', 'costcentres:CC-3'], 'bookRows offers the F58 cost centres the current project lacks (OPEX exists, case-insensitive)');
+  ok(cc.find(r => r.key === 'costcentres:CC-3').name === 'Site overheads', 'a cost centre row names itself');
+  const mc = C.createMissing(A2, C.sideOf('B', B2, '2024-07-15')).project, f58 = mc.ext.F58.centres, f32 = mc.ext.F32.components;
+  const c3 = f58.find(c => c.code === 'CC-3'), c2 = f32.find(c => c.code === 'C2'), c1 = f32.find(c => c.code === 'C1');
+  ok(f58.length === 3 && c3.fromCompare && c3.members.some(m => m.id === c2.id) && !c3.members.some(m => m.id === c1.id), 'the new centre keeps the member that was created and leaves the one another centre owns');
+  ok(f58.find(c => c.code === 'ALL').derived.length === 2 && f58.find(c => c.code === 'ALL').derived.every(p => f58.some(c => c.id === p.centre)), 'a derived centre points at current centre ids');
+  ok(!C.createMissing(A2, C.sideOf('B', B2, '2024-07-15'), { skip: new Set(['costcentres:CC-3']) }).project.ext.F58.centres.some(c => c.code === 'CC-3'), 'an unticked cost centre is not created');
+  ok(imex.en['ws.imx.bk_costcentres'] && imex.id['ws.imx.bk_costcentres'], 'EN + ID label of the cost centre book');
   const need = ['ws.imx.cat_title', 'ws.imx.cat_compare', 'ws.imx.cat_new', 'ws.imx.cat_always', 'ws.imx.cat_note', 'ws.imx.cat_viewer', 'ws.imx.bk_note', 'ws.imx.bk_pick', 'ws.imx.bk_row', 'ws.imx.bk_components', 'ws.imx.bk_materials', 'ws.imx.bk_sets', 'ws.imx.bk_calendars', 'ws.imx.bk_centres', 'ws.imx.bk_fields'];
   ok(need.every(k => imex.en[k] && imex.id[k]), 'EN + ID strings of the rail and the book table');
 }

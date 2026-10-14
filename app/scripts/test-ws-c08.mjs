@@ -358,7 +358,7 @@ console.log('F36 Comparison');
       F49: { fields: [{ code: 'ZONE', name: 'Own zone', type: 'text' }], values: {}, renames: {} } } };
     const r = C.createMissing(curBooks, C.sideOf('Update 1', cmpBooks, S));
     eq(r.created, [], 'no activity is missing');
-    eq(r.books, { calendars: ['wd5', 'night'], components: ['SUB'], materials: ['SAND'], sets: ['KIT'], centres: ['YARD'], fields: ['RISK'] }, 'only the books the current project lacks are listed (matched by code, case-insensitive)');
+    eq(r.books, { calendars: ['wd5', 'night'], components: ['SUB'], materials: ['SAND'], sets: ['KIT'], centres: ['YARD'], costcentres: [], fields: ['RISK'] }, 'only the books the current project lacks are listed (matched by code, case-insensitive)');
     const P2 = r.project, m2 = MT.normalizeMaterials(P2.ext.F59), c2 = CM.normalizeModel(P2.ext.F32, P2);
     eq(Object.keys(P2.calendars), ['all7', 'wd5', 'night'], 'the calendars came along, the existing one is kept');
     eq(c2.components.map(c => c.code), ['fuel', 'SUB'], 'cost component SUB added, the existing fuel kept as it is (not overwritten)');

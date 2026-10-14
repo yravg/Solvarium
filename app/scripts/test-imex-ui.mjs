@@ -163,10 +163,10 @@ try {
     await new Promise(r => setTimeout(r, 400));
     const api = window.__wsApi, pr = api.project(), { normalizeModel } = await import('/src/workspace/logic/costModel.js');
     const m = normalizeModel(undefined, pr), gone = m.components[0].code; // the compared version must have SAVED its F32 for Create to read it
-    api.commit({ ...pr, ext: { ...(pr.ext || {}), F32: m } }, 'F32 saved');
+    api.commit({ ...pr, ext: { ...(pr.ext || {}), F32: m, F58: { centres: [{ id: 'G1', code: 'CC-3', name: 'Site overheads', members: [] }] } } }, 'F32 saved');
     await a.projSaveVersion((a.projActive()).cutoff.id); // Update 2 holds every component
     const p2 = api.project();
-    api.commit({ ...p2, activities: p2.activities.map(x => (x.id === 'A4' ? { ...x, dur: x.dur + 4 } : x)), ext: { ...(p2.ext || {}), F23: { baseline: { code: 'DEMO-RIV', version: '2', storage: 'local' } }, F32: { ...m, components: m.components.slice(1) } } }, 'A4 +4, one component fewer');
+    api.commit({ ...p2, activities: p2.activities.map(x => (x.id === 'A4' ? { ...x, dur: x.dur + 4 } : x)), ext: { ...(p2.ext || {}), F23: { baseline: { code: 'DEMO-RIV', version: '2', storage: 'local' } }, F32: { ...m, components: m.components.slice(1) }, F58: { centres: [] } } }, 'A4 +4, one component fewer');
     return { gone };
   });
   await pg.waitForSelector(T('f36-table'), { timeout: 20000 });
@@ -185,11 +185,13 @@ try {
   await pg.click(T('f36-cat-all'));
   await pg.click(T('f36-create-opt')); await pg.waitForSelector(T('f36-book-rows'), { timeout: 10000 });
   ok(await pg.isVisible(T('f36-book-components:' + mk.gone)), 'the create option lists the component only the compared version has');
+  ok(await pg.isVisible(T('f36-book-costcentres:CC-3')) && /Cost centre/.test(await text('f36-book-costcentres:CC-3')) && /Site overheads/.test(await text('f36-book-costcentres:CC-3')), 'the create option lists the F58 cost centre only the compared version has');
   await pg.uncheck(T('f36-book-box-components:' + mk.gone), { force: true });
   ok(!(await text('f36-create-n')).includes(mk.gone), 'an unticked row leaves the create summary');
   await pg.check(T('f36-book-box-components:' + mk.gone), { force: true });
   await pg.click(T('f36-create-go')); await pg.waitForSelector(T('f36-ok'), { timeout: 10000 });
   ok(await pg.evaluate((c) => window.__wsApp.project.ext.F32.components.some(x => x.code === c), mk.gone), 'Create adds the ticked row to the open project');
+  ok(await pg.evaluate(() => window.__wsApp.project.ext.F58.centres.some(x => x.code === 'CC-3' && x.fromCompare)), 'Create adds the cost centre to F58, flagged');
   // I-08 board texts and states
   ok(/ · .* · /.test(await text('f36-total')), 'the Changes card reads "n added · n deleted · n changed"');
   ok(/not compared at all/.test(await text('f36-shown')), 'the footer says categories with the box cleared are not compared at all');
