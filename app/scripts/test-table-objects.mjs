@@ -56,18 +56,20 @@ t('W-14 material set edits follow the F59 model rules', () => {
 
 function withUsers() {
   const org = { ...A.newOrg('Org'), users: [
-    { id: 'u1', name: 'Ada Admin', email: 'ada@example.test', role: 'admin' },
+    { id: 'u1', name: 'Ada Admin', email: 'ada@example.test', role: 'admin', spiderRight: 'ADM', rightName: 'Administrator' },
     { id: 'u2', name: 'Bo Planner', email: 'bo@example.test', role: 'planner' },
     { id: 'u3', name: 'Cy Viewer', email: 'cy@example.test', role: 'viewer', notify: true, folder: 'North' }] };
   return { ...E.buildConstruction(), ext: { F74: { org } } };
 }
 t('W-14 users are a view over the F74 organisation', () => {
   const p = withUsers();
-  ok(TE.VIEWS.includes('users') && TE.DEFAULT_COLS.users.length === 11, 'view and default columns registered');
+  ok(TE.VIEWS.includes('users') && TE.DEFAULT_COLS.users.length === 12, 'view and default columns registered');
   eq(rowsOf('users', p, 'u1').map(r => r.id), ['u1', 'u2', 'u3'], 'one row per user');
   eq(['name', 'role', 'email', 'notify', 'folder'].map(k => cell('users', p, 'u3', k, 'u1')), ['Cy Viewer', 'viewer', 'cy@example.test', 'Yes', 'North'], 'an admin sees the address');
   eq(['name', 'email', 'notify'].map(k => cell('users', p, 'u3', k, 'u2')), ['Cy Viewer', '', 'Yes'], 'a planner sees no address');
   eq(cell('users', p, 'u3', 'email', ''), '', 'nobody chosen: no address either');
+  eq([cell('users', p, 'u1', 'right', 'u1'), cell('users', p, 'u2', 'right', 'u1')], ['ADM', ''], 'T-02: the Spider access-rights code is a column (blank where the user has none)');
+  eq(edit('users', p, 'u1', 'right', 'X', 'u1').error !== '', true, 'T-02: the access-rights code is read-only');
   eq(rowsOf('users', E.buildConstruction()), [], 'a project with no organisation has no rows');
   ok(TE.canEditUsers(p, 'u1') && !TE.canEditUsers(p, 'u2') && !TE.canEditUsers(p, '') && !TE.canEditUsers(E.buildConstruction(), 'u1'), 'T-02: only an admin acting user edits the Users view');
 });
