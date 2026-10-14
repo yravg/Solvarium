@@ -2048,3 +2048,23 @@ Mock conformance for boards E-01..E-08 (branch parity/mock-e from parity/final6)
 - E-07 (matched): tree + launcher cards + both-way switch already follow the mock; ribbon and Spider tree both work and persist (`test-nav-mode`, `test-navtree-ui`). Not changed. Difference: the Navigation switch sits in the tab row, not a toolbar.
 - Primary button colour stays the theme teal (`.btn.primary`), the mock draws dark green: theme token, not touched.
 - ASSUMED: banner lead bold is split at the first ": " of the translated banner text (24 chars max).
+## 2026-10-14, mock-t
+
+Mock conformance for boards T-01..T-08 (branch parity/mock-t). Layout only; no engine maths, no new switches, defaults unchanged.
+
+Built:
+- F01 dialog shell (`PropertyDialog.jsx`, used by F01): the activity picker and prev / next sit in the header (`tools` prop), the subtitle is plain "id . name", the pin reads "Follow selection", the page tree is un-numbered with a plain "Pages" caption and an active dot, the footer order is note / error count / actions / Help / Cancel / Apply / OK, disabled buttons dim (T-06, T-07, T-08).
+- F01 Data page follows the mock order: Name + Code, Short name / Type / Calendar, Activity kind, Volume / Volume [remaining] / Unit, Duration / Duration [remaining] / Scheduling, NET / NLT / Priority, Relative priority / Target start / Target finish, Risk code / Monte Carlo / Flags, then the computed fields (state, early dates, FactStart, FactFin, volume done, teams, colour). Testids unchanged.
+- F01 Additional: two-column grid of structure nodes (table replaced by labelled fields, testids `f01-ad-node-<code>` kept). Calculated data: label-above-value tiles (CSS plus one row per label/value pair, so Copy values now copies two columns per line).
+- F09 material sets (T-02): no group band for sets / users, "Name" label, unit cost without currency (`noCur` field option), empty card centred in the grid area, Edit contents popover placed under the rows. T-04: colour popover hex row and type-colour button.
+- F23 Additional (T-05): Project data in two columns, the stored-only note in plain case.
+
+ASSUMED: none new (layout only).
+
+Open / gaps:
+- Links page: Unit, Calendar, Condition and 2nd lag stay read-only (the mock shows editable selects; needs link data model support).
+- Cost components page (T-08): the mock's per-component table (from resources, fixed, per hour, per volume, centre, total) needs the cost model rows; the page keeps the resource rate table and crash fields.
+- Resource production derived table and Materials plan-total columns need data; Materials page shows the empty state on the synthetic project.
+- T-01 / T-03: F09 already matches in structure (catalogue pane, band, chooser with NEW chips); the mock's chooser has a plain header and a single field list, the real one a dark header and a three-column table. Left as is.
+- F23 shell is the shared light `c4` look; the mock's dark header would change every c4 window.
+- Not run against the base: test-uia-ui shows one failure (locale decisions import) and one flaky failure (What's new opens Help), both outside the touched files.

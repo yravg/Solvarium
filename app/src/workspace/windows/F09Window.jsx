@@ -243,7 +243,7 @@ export default function F09Window({ api, props }) {
   const shownCols = cols.map((c, i) => [c, i]).filter(([, i]) => frozen.includes(i) || (i >= firstC && i <= lastC && firstC >= 0));
   // T-03 group band above the headers: one cell per run of columns of the same field group (the frozen columns are one sticky cell); only when two or more groups are on screen
   const band = (() => {
-    if (new Set(cols.map(c => c.f.group)).size < 2) return null;
+    if (view === 'materialSets' || view === 'users' || new Set(cols.map(c => c.f.group)).size < 2) return null;
     const out = [];
     for (const [c, i] of shownCols) {
       const fz = frozen.includes(i), last = out[out.length - 1];
@@ -472,7 +472,7 @@ export default function F09Window({ api, props }) {
       {menu ? <div className="c01-menu" style={{ left: Math.max(4, menu.x), top: menu.y }} data-testid="f09-menu" onKeyDown={menuKey} onMouseLeave={() => setMenu(null)}>
         {menuItems.map((m, i) => (m ? <button key={i} type="button" disabled={!!m[3]} onClick={() => { setMenu(null); m[2](); }}>{m[0]}{m[1] ? <kbd>{m[1]}</kbd> : null}</button> : <hr key={i} />))}
       </div> : null}
-      {view === 'materialSets' && project && !rows.length ? <div className="c01-state" data-testid="f09-sets-empty" style={{ textAlign: 'center', padding: 24 }}>
+      {view === 'materialSets' && project && !rows.length ? <div className="c01-state" data-testid="f09-sets-empty" style={{ position: 'absolute', left: 215, right: 0, top: 215, width: 280, margin: '0 auto', textAlign: 'center', padding: 16 }}>
         <b>{T('sets_empty')}</b><div className="c01-muted" style={{ margin: '4px 0 10px' }}>{T('sets_empty_sub', { p: project.name || '', n: ((project.ext && project.ext.F59 && project.ext.F59.materials) || []).length })}</div>
         <button type="button" className="btn sm primary" data-testid="f09-add-set" disabled={ro} onClick={() => { const r = addSetRow(project); if (r.error) setMsg(r.error); else put(r.project, 1, T('set_added', { code: r.id })); }}>{T('add_set')}</button>
       </div> : null}
@@ -497,9 +497,9 @@ function ColorPop({ T, pick, setPick, typeBtn, code, onCommit, style }) {
     <div className="c01-menu c01-colpop" style={style} role="dialog" aria-label={T('colour_of', { code })} data-testid="f09-colpop" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setPick(null); } }}>
       <div className="c01-lbl">{T('colour_of', { code })}</div>
       <div className="c01-pal">{PALETTE.map(h => <button key={h} type="button" className={'c01-sw' + (cur === h ? ' on' : '')} style={{ background: h }} aria-label={h} aria-pressed={cur === h} data-testid={'f09-pal-' + h.slice(1)} onClick={() => onCommit(h)} />)}</div>
-      <div className="c01-lbl" style={{ marginTop: 8 }}>{T('hex')}</div>
+      <div className="c01-hexrow"><div className="c01-lbl">{T('hex')}</div>
       <input className={'c01-in c01-mono' + (pick.err ? ' bad' : '')} autoFocus aria-label={T('hex')} aria-invalid={!!pick.err} data-testid="f09-pal-hex" value={pick.text} onChange={e => setPick({ ...pick, text: e.target.value, err: '' })}
-        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onCommit(pick.text); } }} />
+        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onCommit(pick.text); } }} /></div>
       {pick.err ? <div className="c01-cellerr" role="alert" data-testid="f09-pal-err" style={{ position: 'static', marginTop: 6, background: 'transparent', color: 'var(--bad-ink)', boxShadow: 'none', padding: 0 }}>{pick.err}</div> : null}
       {typeBtn ? <button type="button" className="btn sm" style={{ width: 'auto', marginTop: 8 }} data-testid="f09-pal-type" onClick={() => onCommit('')}>{T('use_type_colour')}</button> : null}
     </div>
@@ -511,7 +511,7 @@ function ContentsPop({ T, pop, setPop, materials, onDone }) {
   const name = (id) => (materials.find(m => m.id === id) || {}).name || id, free = materials.filter(m => !pop.items.some(i => i.mat === m.id));
   const set = (items) => setPop({ ...pop, items, err: '' });
   return (
-    <div className="c01-menu" style={{ left: 40, top: 245, width: 300, padding: 10 }} role="dialog" aria-label={T('contents_of', { code: pop.code })} data-testid="f09-contents" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setPop(null); } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); onDone(); } }}>
+    <div className="c01-menu" style={{ left: 265, top: 215, width: 300, padding: 10 }} role="dialog" aria-label={T('contents_of', { code: pop.code })} data-testid="f09-contents" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setPop(null); } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); onDone(); } }}>
       <div style={{ display: 'flex', alignItems: 'center', marginBottom: 6 }}><b style={{ flex: 1 }}>{T('contents_of', { code: pop.code })}</b><button type="button" aria-label={T('close')} style={{ width: 'auto' }} onClick={() => setPop(null)}>×</button></div>
       <table className="c01-tbl" style={{ width: '100%' }}><thead><tr><th>{T('col_material')}</th><th style={{ textAlign: 'right' }}>{T('per_unit')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
         <tbody>{pop.items.map((it, i) => <tr key={it.mat}><td>{name(it.mat)}</td>
