@@ -35,9 +35,10 @@ export function topSection(changelog) {
   return m ? m[1] : '';
 }
 
-// ASSUMED: "Contact support" stays off until the owner supplies an address here; nothing is ever sent from the page.
-export const SUPPORT_ADDRESS = '';
-export const supportLink = (address, text) => (address ? 'mailto:' + address + '?subject=' + encodeURIComponent('Solvarium support') + '&body=' + encodeURIComponent(text) : null);
+// ASSUMED: "Contact support" is off until the owner types an address in Settings > About (F29 pref SUPPORT_PREF); none is built in, nothing is ever sent from the page.
+export const SUPPORT_PREF = 'support';
+export const validAddress = (a) => typeof a === 'string' && a.length <= 254 && /^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(a);
+export const supportLink = (address, text) => (validAddress(address) ? 'mailto:' + address + '?subject=' + encodeURIComponent('Solvarium support') + '&body=' + encodeURIComponent(text) : null);
 
 /** { version, locale, project, activities, mode } -> the lines shown and copied; no project means the line says so */
 export function diagnostics(d) {

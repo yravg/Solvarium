@@ -1,6 +1,7 @@
 // F27 Glossary: the 30 Spider terms with the Primavera P6 and MS Project word, SchedMate's UI label and payload field, evidence tag and status; the constraint /
 // data-date / target-finish block with this project's own examples; import warnings that find their term; one SchedMate name per concept; identity note; EN / ID switch.
 import React from 'react';
+import { pressable } from '../logic/gridA11y.js';
 import { TERMS, counts, filterTerms, lockedTerms, noteKey, P6_CONSTRAINTS, ONE_NAME, explainWarning, constraintExamples, glossaryMarkdown } from '../logic/glossary.js';
 import { setLocale, getLocale, useLocale } from '../../i18n/index.js';
 import { Chip, Btn, Sec, STATUS_KIND, winTip, onCtx, tipProps } from './c10kit.jsx';
@@ -92,7 +93,7 @@ export default function F27Window({ api, props }) {
       <div className="c10-two">
         <Sec title={t('ws.f27.warn')} right={<span className="c4-muted">SP-00-04 · {t('ws.f27.warn_sub')}</span>} testid="f27-warn">
           {['ws.f27.warn_ex1', 'ws.f27.warn_ex2', 'ws.f27.warn_ex3'].map((k, i) => (
-            <div key={k} className="c10-step" style={{ cursor: 'pointer' }} onClick={() => setWarn(t(k))} data-testid={'f27-wex-' + (i + 1)}>
+            <div key={k} className="c10-step" style={{ cursor: 'pointer' }} {...pressable(() => setWarn(t(k)), null, 'button')} data-testid={'f27-wex-' + (i + 1)}>
               <i>▲</i><div className="c4-mono" style={{ fontSize: 12 }}>{t(k)}</div>
             </div>
           ))}
@@ -105,7 +106,7 @@ export default function F27Window({ api, props }) {
         </Sec>
         <Sec title={t('ws.f27.one')} right={<span className="c4-muted">SP-AD-02 · {t('ws.f27.one_sub')}</span>} testid="f27-one">
           <table className="c4-tbl">
-            <tbody>{ONE_NAME.map(([a, b, k]) => <tr key={a}><td>{a}</td><td>▸</td><td><b>{b}</b></td><td className="c4-muted">{k ? t('ws.f27.' + k) : ''}</td></tr>)}</tbody>
+            <tbody>{ONE_NAME.map(([a, b, k]) => <tr key={a}><th scope="row">{a}</th><td>▸</td><td><b>{b}</b></td><td className="c4-muted">{k ? t('ws.f27.' + k) : ''}</td></tr>)}</tbody>
           </table>
         </Sec>
       </div>

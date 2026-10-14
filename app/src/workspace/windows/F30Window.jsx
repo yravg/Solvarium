@@ -2,6 +2,7 @@
 // and the exit code 0 / 1 / 2; the JSON report per calculation command; the golden replay of the House A scripts; the hosted API reference with a model
 // of its rules; every route as OpenAPI; the JS / Python bindings; and the regression harness. The engine is the same session the F71 editor and the server use.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { cliExecute, parityOf, tokenize, usage, hasFlag, toggleFlag } from '../logic/cmdCli.js';
 import { createSession, logLine, reportJson } from '../logic/cmdSession.js';
 import { demoFs, goldenReplay, SCRIPT_1, SCRIPT_2, SCRIPT_3, NIGHTLY, MONTHLY } from '../logic/cmdDemo.js';
@@ -188,7 +189,7 @@ function TokenPanel({ t, api }) {
             <Btn kind="primary" onClick={mint} testid="f30-tp-mint">{t('f30_tp_mint')}</Btn></Row>
           {secret ? <Row><code className="c11-code" data-testid="f30-tp-secret">{secret.token}</code><Btn onClick={() => copyText(api, secret.token)} testid="f30-tp-copy">{t('f30_tp_copy')}</Btn><Btn onClick={() => setSecret(null)} testid="f30-tp-done">{t('f30_tp_done')}</Btn><span className="c11-note">{t('f30_tp_once')}</span></Row> : null}
           {msg ? <Chip kind={msg.ok ? 'good' : 'bad'} testid="f30-tp-msg">{msg.text}</Chip> : null}
-          <table className="c11-tbl" data-testid="f30-tp-table"><thead><tr><th>{t('f30_tp_label')}</th><th>{t('f30_tp_token')}</th><th>{t('f30_tp_scope')}</th><th>{t('f30_tp_created')}</th><th /></tr></thead>
+          <table className="c11-tbl" data-testid="f30-tp-table"><thead><tr><th>{t('f30_tp_label')}</th><th>{t('f30_tp_token')}</th><th>{t('f30_tp_scope')}</th><th>{t('f30_tp_created')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
             <tbody>{rows.map(r => <tr key={r.id} data-testid={'f30-tp-row-' + r.id} data-revoked={r.revoked ? '1' : '0'}><td>{r.label || '-'}</td><td className="c11-mono">{r.masked}</td><td><Chip kind="info">{r.role}</Chip></td><td className="c11-mono">{String(r.createdAt || '').slice(0, 16).replace('T', ' ')}</td>
               <td>{r.revoked ? <Chip kind="na">{t('f30_tp_revoked_chip')}</Chip> : <Btn onClick={() => revoke(r.id)} testid={'f30-tp-revoke-' + r.id}>{t('f30_tp_revoke')}</Btn>}</td></tr>)}</tbody></table>
           {!rows.length ? <div className="c11-note" data-testid="f30-tp-empty">{t('f30_tp_empty')}</div> : null}
@@ -299,7 +300,7 @@ function Regression({ t, E, api }) {
       <h4 style={{ margin: '14px 0 4px' }} data-testid="f30-suites-title">{t('f30_suites', { n: suites.length })}</h4>
       <div className="c11-note">{t('f30_suites_note')}</div>
       <Row><input type="search" value={sq} onChange={e => setSq(e.target.value)} placeholder={t('f30_suites_search')} aria-label={t('f30_suites_search')} data-testid="f30-suites-search" /><span className="c11-note" data-testid="f30-suites-count">{t('f30_suites_count', { n: shown.length, m: suites.length })}</span></Row>
-      <div className="c11-scroll" style={{ maxHeight: 300 }}><table className="c11-tbl" data-testid="f30-suites"><thead><tr><th>{t('f30_suite')}</th><th>{t('f30_suite_cmd')}</th><th>{t('f30_suite_kind')}</th><th /></tr></thead>
+      <div className="c11-scroll" style={{ maxHeight: 300 }}><table className="c11-tbl" data-testid="f30-suites"><thead><tr><th>{t('f30_suite')}</th><th>{t('f30_suite_cmd')}</th><th>{t('f30_suite_kind')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
         <tbody>{shown.map(s => <tr key={s.id} data-testid={'f30-suite-' + s.id} data-kind={s.kind}><td>{s.name}</td><td className="c11-mono">{s.cmd}</td><td><Chip kind={s.kind === 'browser' ? 'info' : 'na'}>{t('f30_kind_' + s.kind)}</Chip></td><td><Btn onClick={() => copyText(api, s.cmd)} testid={'f30-suite-copy-' + s.id}>{t('f30_copy_cmd')}</Btn></td></tr>)}</tbody></table></div>
     </Sec>
   );

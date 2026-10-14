@@ -2,6 +2,8 @@
 //   ONLY=A01,A02 runs some sections.
 // Usage: npx vite --port 33711 & UI_URL=http://localhost:33711 node scripts/test-uia-ui.mjs
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { chromium } from 'playwright';
 import { openTab } from './nav-lib.mjs';
 
@@ -253,9 +255,40 @@ if (run('A03')) {
   const d = await dl; ok(/translation-review-es\.json$/.test(d.suggestedFilename()), 'export downloads: ' + d.suggestedFilename());
   const json = JSON.parse(fs.readFileSync(await d.path(), 'utf8'));
   ok(json.format === 'schedmate-translation-review' && json.locale === 'es' && json.counts.draft === 0 && json.counts.accepted + json.counts.edited === total && !json.reviewed, 'the JSON carries the counts and decisions (' + Object.keys(json.decisions).length + ' keys)');
+  // A-03 CSV for offline work: export, edit one row in the file, import, see the count and the skipped rows
+  const dlc = pg.waitForEvent('download', { timeout: 8000 });
+  await click(pg, 'f50r-csv-export');
+  const dc = await dlc; ok(/translation-review-es\.csv$/.test(dc.suggestedFilename()), 'CSV export downloads: ' + dc.suggestedFilename());
+  const csvTxt = fs.readFileSync(await dc.path(), 'utf8');
+  ok(csvTxt.startsWith('﻿locale,key,english,text,status,note') && csvTxt.split('\r\n').length > total, 'the CSV has the header and one line per string');
+  const k1c = csvTxt.split('\r\n')[1].split(',')[1];
+  const tmp = path.join(os.tmpdir(), 'a3-' + process.pid + '.csv');
+  fs.writeFileSync(tmp, csvTxt.replace(/,(accepted|edited),\r\n/, ',draft,\r\n') + 'fr,' + k1c + ',x,x,accepted,\r\nes,' + k1c + ',x,x,bogus,\r\n');
+  await pg.setInputFiles(sel('f50r-csv-file'), tmp); await pg.waitForTimeout(1000);
+  ok(/CSV imported: \d+ rows applied, 2 skipped/.test(await text(pg, 'f50r-rep-n')), 'import says what was applied and skipped: ' + await text(pg, 'f50r-rep-n'));
+  ok(/another language/.test(await text(pg, 'f50r-rep')) && /status must be/.test(await text(pg, 'f50r-rep')), 'each skipped row names its line and reason');
+  eq(await n('draft'), 1, 'the row set to draft in the file is Draft again');
+  fs.writeFileSync(tmp, 'not,a,review\n1,2,3');
+  await pg.setInputFiles(sel('f50r-csv-file'), tmp); await pg.waitForTimeout(1000);
+  ok(/not a review CSV/.test(await text(pg, 'f50r-rep-err')), 'a file with other columns is refused with a visible error');
+  fs.writeFileSync(tmp, csvTxt);
+  await pg.setInputFiles(sel('f50r-csv-file'), tmp); await pg.waitForTimeout(1000);
+  eq(await n('draft'), 0, 'importing the full export again restores every decision');
   await click(pg, 'f50r-mark');
   ok(/Reopen Español review/.test(await text(pg, 'f50r-mark')) && /Marked reviewed/.test(await text(pg, 'f50r-reason')), 'marked: ' + await text(pg, 'f50r-reason'));
   ok(/reviewed/.test(await text(pg, 'f50r-loc-es')), 'the locale list shows reviewed');
+  const dls = pg.waitForEvent('download', { timeout: 8000 });
+  await click(pg, 'f50r-st-export');
+  const ds = await dls, stTxt = fs.readFileSync(await ds.path(), 'utf8');
+  ok(/translation-status\.csv$/.test(ds.suggestedFilename()) && /\nes,Español,reviewed,/.test(stTxt) && /\nfr,Français,draft,/.test(stTxt), 'status CSV: es reviewed, fr draft');
+  fs.writeFileSync(tmp, 'locale,status\nes,draft\nfr,reviewed\n');
+  await pg.setInputFiles(sel('f50r-st-file'), tmp); await pg.waitForTimeout(1000);
+  ok(/1 rows applied, 1 skipped/.test(await text(pg, 'f50r-rep-n')) && /Draft or Flagged strings are left/.test(await text(pg, 'f50r-rep')), 'status import: es reopened, fr refused while it has open strings');
+  ok(/draft/.test(await text(pg, 'f50r-loc-es')), 'the locale list shows es as draft again');
+  fs.writeFileSync(tmp, 'locale,status\nes,reviewed\n');
+  await pg.setInputFiles(sel('f50r-st-file'), tmp); await pg.waitForTimeout(1000);
+  ok(JSON.stringify(await pref(pg, 'F50', 'signed')) === '["es"]', 'status import marks a finished locale reviewed');
+  fs.unlinkSync(tmp);
   await click(pg, 'tab-lang');
   ok(/reviewed/.test(await text(pg, 'f50-status-es')) && /machine draft/.test(await text(pg, 'f50-status-fr')), 'Languages tab: es reviewed, fr still a machine draft');
   ok(JSON.stringify(await pref(pg, 'F50', 'signed')) === '["es"]', 'the sign-off is stored');
@@ -269,7 +302,7 @@ if (run('A03')) {
   eq(await pg.locator('[data-testid="f50r-tbl"] tbody tr').first().locator('td').nth(3).getAttribute('dir'), 'rtl', 'Arabic cells carry dir=rtl');
   eq(await pg.evaluate(() => document.querySelector('[data-testid="f50"]').closest('[dir]')?.getAttribute('dir') || 'ltr'), 'ltr', 'the window keeps its own direction');
   // a machine text with a wrong placeholder: Error chip, Accept off with its reason
-  await pg.evaluate(async () => { const I = await import('/src/i18n/index.js'); I.TABLES.ru['ws.bar.tile'] = 'Мозаика {x}'; });
+  await pg.evaluate(async () => { const I = await import('/src/i18n/index.js'); await I.loadTable('ru'); I.TABLES.ru['ws.bar.tile'] = 'Мозаика {x}'; });
   await click(pg, 'f50r-loc-ru'); await pg.selectOption(sel('f50r-view'), 'all'); await pg.fill(sel('f50r-q'), 'ws.bar.tile'); await pg.waitForTimeout(250);
   ok(/Error/.test(await text(pg, 'f50r-st-ws.bar.tile')) && await pg.isDisabled(sel('f50r-accept-ws.bar.tile')), 'a wrong placeholder in the draft: Error chip, Accept off');
   ok(/Placeholder \{x\} is not in the source/.test(await text(pg, 'f50r-err-ws.bar.tile')) && /Fix the placeholder first/.test(await text(pg, 'f50r-row-ws.bar.tile')), 'the error and the way out are stated: ' + await text(pg, 'f50r-err-ws.bar.tile'));
@@ -283,6 +316,7 @@ if (run('A03')) {
   ok(await pv.isDisabled(sel('f50r-accept-' + kv)) && await pv.isDisabled(sel('f50r-edit-' + kv)) && await pv.isDisabled(sel('f50r-flag-' + kv)) && await pv.isDisabled(sel('f50r-accept-sel')) && await pv.isDisabled(sel('f50r-mark')), 'viewer: Accept, Edit, Flag, batch and Mark are off');
   ok(/Viewer role: read-only/.test(await text(pv, 'f50r-reason')), 'viewer: the reason is text: ' + await text(pv, 'f50r-reason'));
   ok(!(await pv.isDisabled(sel('f50r-export'))), 'viewer: export stays available');
+  ok(await pv.isDisabled(sel('f50r-csv-import')) && await pv.isDisabled(sel('f50r-st-import')) && !(await pv.isDisabled(sel('f50r-csv-export'))), 'viewer: CSV import is off, CSV export stays');
   await pv.close();
 }
 
@@ -434,6 +468,7 @@ if (run('A05')) {
   eq(labels.slice(0, 5).map(s => s.replace(/\s+/g, ' ').trim()), ['Help', 'Hotkeys', 'API description', "What's new", 'Support'], 'Help menu: the four new entries follow Help');
   ok(labels.length === 10 && /Glossary/.test(labels[5]) && /About/.test(labels[9]), 'and the five that were there are still listed: ' + labels.length + ' entries');
   await click(pm, 'bar-item-hp:news');
+  await pm.waitForTimeout(400);
   ok(await has(pm, 'ws-win-F92') && await has(pm, 'f92-news'), "What's new opens the Help pages window on its page");
   ok(/Version /.test(await text(pm, 'f92-news-ver')) && await has(pm, 'f92-wn-window') && await has(pm, 'f92-wn-print') && await has(pm, 'f92-wn-hotkeys'), 'it lists the three highlights');
   await openHelp(); await click(pm, 'bar-item-hp:support');
@@ -461,6 +496,31 @@ if (run('A05')) {
   eq(await pg.locator('[data-testid^="f92-api-open-"]').count(), 3, 'API description: three sources');
   ok(/Headless CLI, automation API and run console \(F30\)/.test(await text(pg, 'f92-api-cli')) && /Project schema/.test(await text(pg, 'f92-api-schema')), 'rows as drawn');
   ok((await pg.locator('[data-testid^="f92-api-open-"]:disabled').count()) === 0, 'all three are on while their windows are registered');
+  // A-05 generated API description: endpoints from the OpenAPI document, commands from the registry; the live read is a toggle, off
+  const reqs = []; pg.on('request', r => { if (/openapi\.json/.test(r.url())) reqs.push(r.url()); });
+  eq(await pg.locator(sel('f92-api-live')).isChecked(), false, 'the live OpenAPI read is off by default');
+  ok(/built into this app/.test(await text(pg, 'f92-api-src')) && reqs.length === 0, 'default source is the built-in list and nothing is requested');
+  const nEp = await pg.locator(sel('f92-ep-row')).count();
+  ok(nEp > 20 && new RegExp('^' + nEp + ' of ' + nEp + '$').test(await text(pg, 'f92-ep-count')), 'endpoint table lists every route: ' + nEp);
+  ok((await pg.locator(sel('f92-cmd-row')).count()) > 0 && /^\d+ of \d+$/.test(await text(pg, 'f92-cmd-count')), 'command table lists the registry: ' + await text(pg, 'f92-cmd-count'));
+  await pg.fill(sel('f92-ep-q'), 'login'); await pg.waitForTimeout(150);
+  ok((await pg.locator(sel('f92-ep-row')).count()) >= 1 && (await pg.locator(sel('f92-ep-row')).count()) < nEp && (await pg.locator(sel('f92-ep-row')).first().getAttribute('data-route')).toLowerCase().includes('login'), 'endpoint search narrows the table');
+  await pg.fill(sel('f92-ep-q'), 'zzzz-no-such'); await pg.waitForTimeout(150);
+  ok(await has(pg, 'f92-ep-none'), 'no match says so in text');
+  await pg.fill(sel('f92-ep-q'), '');
+  await pg.fill(sel('f92-cmd-q'), 'projcalcsched'); await pg.waitForTimeout(150);
+  ok((await pg.locator(sel('f92-cmd-row')).count()) >= 1 && (await pg.locator(sel('f92-cmd-row')).first().getAttribute('data-command')).toUpperCase().includes('PROJCALCSCHED'), 'command search narrows the table');
+  await pg.fill(sel('f92-cmd-q'), '');
+  const dlm = pg.waitForEvent('download', { timeout: 8000 });
+  await click(pg, 'f92-api-dl');
+  const dm = await dlm; ok(/solvarium-api\.md$/.test(dm.suggestedFilename()), 'Markdown download: ' + dm.suggestedFilename());
+  const mdTxt = fs.readFileSync(await dm.path(), 'utf8');
+  ok(mdTxt.includes('## HTTP endpoints (' + nEp + ')') && mdTxt.includes('## Script commands ('), 'the file carries both lists with their counts');
+  await pg.locator(sel('f92-api-live')).check(); await pg.waitForTimeout(500);
+  ok(reqs.length === 1, 'turning the toggle on asks the server once: ' + reqs.length);
+  ok(/openapi\.json of this server|did not answer/.test(await text(pg, 'f92-api-src')), 'and the source line says what happened: ' + await text(pg, 'f92-api-src'));
+  await pg.locator(sel('f92-api-live')).uncheck(); await pg.waitForTimeout(200);
+  ok(/built into this app/.test(await text(pg, 'f92-api-src')), 'off again returns to the built-in list');
   await click(pg, 'f92-tab-news');
   eq(await pg.locator('[data-testid^="f92-wn-"]').count(), 3, "What's new: three highlights");
   ok(/Print preview applies your layout and filter/.test(await text(pg, 'f92-wn-print')), 'text as drawn');
@@ -474,6 +534,22 @@ if (run('A05')) {
   await click(pg, 'f92-copy');
   eq(await pg.locator(sel('f92-blocked')).getAttribute('role'), 'alert', 'a blocked clipboard is an alert');
   ok(/blocked the clipboard/.test(await text(pg, 'f92-blocked')) && /^version .*, locale en, project /.test(await text(pg, 'f92-manual')), 'it gives the text to copy by hand: ' + await text(pg, 'f92-manual'));
+  // A-05 support address: set in Settings > About, empty by default, refused when invalid, enables Contact support
+  await openT(pg, 'F29', 'f29'); await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' })); await pg.waitForTimeout(300);
+  eq(await pg.locator(sel('f29-support-addr')).inputValue(), '', 'the support address is empty by default');
+  ok(/Empty: Contact support/.test(await text(pg, 'f29-support-hint')), 'with a visible hint');
+  await pg.fill(sel('f29-support-addr'), 'not-an-address'); await click(pg, 'f29-support-save');
+  eq(await pg.locator(sel('f29-support-msg')).getAttribute('role'), 'alert', 'an invalid address is an alert');
+  ok(/not an e-mail address/.test(await text(pg, 'f29-support-msg')) && (await pref(pg, 'F29', 'support')) == null, 'and is not saved');
+  await pg.fill(sel('f29-support-addr'), 'help@example.com'); await click(pg, 'f29-support-save');
+  ok(/Saved/.test(await text(pg, 'f29-support-msg')) && (await pref(pg, 'F29', 'support')) === 'help@example.com', 'a valid address is saved');
+  await openT(pg, 'F92', 'f92'); await click(pg, 'f92-tab-support');
+  ok(!(await pg.isDisabled(sel('f92-contact'))) && !(await has(pg, 'f92-contact-why')), 'Contact support is on once an address is set');
+  await openT(pg, 'F29', 'f29'); await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' })); await pg.waitForTimeout(300);
+  await pg.fill(sel('f29-support-addr'), ''); await click(pg, 'f29-support-save');
+  ok(/Cleared/.test(await text(pg, 'f29-support-msg')) && (await pref(pg, 'F29', 'support')) === '', 'clearing the field clears the setting');
+  await openT(pg, 'F92', 'f92'); await click(pg, 'f92-tab-support');
+  ok(await pg.isDisabled(sel('f92-contact')) && await has(pg, 'f92-set-address'), 'Contact support is off again, with a button to set the address');
   await pg.close();
 
   // empty project: no project line value; viewer can read everything
@@ -481,6 +557,9 @@ if (run('A05')) {
   await pv.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pv.waitForTimeout(300);
   await click(pv, 'f92-tab-support');
   ok(!(await pv.isDisabled(sel('f92-copy'))), 'Support is open to the viewer role');
+  await openT(pv, 'F29', 'f29');
+  await pv.evaluate(() => window.__wsApp.setState({ role: 'viewer' })); await pv.waitForTimeout(300);
+  ok(await pv.isDisabled(sel('f29-support-addr')) && await pv.isDisabled(sel('f29-support-save')) && /Only an admin/.test(await text(pv, 'f29-support-hint')), 'a viewer cannot change the support address, and the page says why');
   await pv.close();
 }
 

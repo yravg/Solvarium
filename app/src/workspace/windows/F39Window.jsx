@@ -2,6 +2,7 @@
 // views/GanttPlay.jsx, state/ganttMotion.js, workspace/logic/motion.js); this window holds the reduced-motion switch, tries every behaviour,
 // and shows the timings. Reduced motion stops the flash, the ghost, the row slide and auto-play; the CHANGE column and manual scrub stay.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { motionMode, reducedNow, systemReduced, MOTION_KEY, FLASH_MS, GHOST_MS, ROW_MS, TOAST_MS, PROGRESS_DELAY_MS, ROW_LIMIT, FLASH_COLOR, stepFor } from '../logic/motion.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { Seg, Badge, Section, WinFrame, NumInput, C, mono, useAppRev, thStyle, tdStyle } from './c03ui.jsx';
@@ -48,7 +49,7 @@ export default function F39Window({ api }) {
         <Section title={t('ws.f39.keys')} hint={t('ws.f39.keys_hint', { ms: ROW_MS, n: ROW_LIMIT })}>
           <table data-testid="f39-keys" style={{ borderCollapse: 'collapse', width: '100%' }}>
             <tbody>{KEYS.map(([id, k, cmd]) => (
-              <tr key={id}><td style={{ ...tdStyle, textAlign: 'left', fontWeight: 600 }}>{k}</td><td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit', color: C.soft }}>{t('ws.f39.k_' + id.toLowerCase())}</td>
+              <tr key={id}><th scope="row" style={{ ...tdStyle, textAlign: 'left', fontWeight: 600 }}>{k}</th><td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit', color: C.soft }}>{t('ws.f39.k_' + id.toLowerCase())}</td>
                 <td style={tdStyle}><button type="button" className="btn ghost" data-testid={'f39-try-' + id} onClick={() => key(cmd)}>{t('ws.f39.try')}</button></td></tr>
             ))}</tbody>
           </table>
@@ -92,8 +93,8 @@ export default function F39Window({ api }) {
         <Section title={t('ws.f39.playback')} hint={t('ws.f39.playback_hint')}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <button type="button" className="btn ink" data-testid="f39-play" disabled={reduced} onClick={play}>{tc.playing ? t('ws.f39.pause') : t('ws.f39.play')}</button>
-            <input type="range" data-testid="f39-scrub" min={t0} max={t1} step={1} value={cur} onChange={e => put({ playT: +e.target.value })} style={{ flex: 1, minWidth: 140 }} />
-            <NumInput testid="f39-rate" value={step} min={1} max={365} step={1} width={56} onCommit={(v) => put({ playStep: stepFor(v) })} /><span style={{ fontSize: 11, color: C.muted }}>{t('ws.f39.days_per_s')}</span>
+            <input type="range" aria-label={tr('ws.au.play_pos')} data-testid="f39-scrub" min={t0} max={t1} step={1} value={cur} onChange={e => put({ playT: +e.target.value })} style={{ flex: 1, minWidth: 140 }} />
+            <NumInput label={tr('ws.au.play_rate')} testid="f39-rate" value={step} min={1} max={365} step={1} width={56} onCommit={(v) => put({ playStep: stepFor(v) })} /><span style={{ fontSize: 11, color: C.muted }}>{t('ws.f39.days_per_s')}</span>
           </div>
           <div style={{ fontSize: 11.5, color: reduced ? '#7A5314' : C.soft, marginTop: 6 }} data-testid="f39-play-note">{reduced ? t('ws.f39.reduced_hint') : t('ws.f39.playback_note')}</div>
         </Section>

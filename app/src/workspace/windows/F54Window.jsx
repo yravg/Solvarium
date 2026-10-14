@@ -2,6 +2,7 @@
 // Corrective action (rework with Accept / Reject), Change request (new baseline BL2 on Accept), Truncate (snapshot project) and Close.
 // Maths and rules: workspace/logic/control.js; the control log and period metrics are the Monthly screen's (analysis/forensics/monthly.js).
 import React from 'react';
+import { tr as i18nTr } from '../../i18n/index.js';
 import * as K from '../logic/control.js';
 import * as X from '../logic/eva.js';
 import * as T from '../logic/trendTable.js';
@@ -179,7 +180,7 @@ export default function F54Window({ api, props }) {
               </table>
             </div>
             <Sec title={t('ws.ctl.checkpoints')} testid="f54-checks">
-              <div className="c8-scroll"><table className="c4-tbl"><thead><tr><th />{checks.map(c => <th key={c.name} className="n">{c.name} {'·'} {dmy(c.date)}</th>)}</tr></thead>
+              <div className="c8-scroll"><table className="c4-tbl"><thead><tr><th aria-label={i18nTr('ws.au.col_actions')} />{checks.map(c => <th key={c.name} className="n">{c.name} {'·'} {dmy(c.date)}</th>)}</tr></thead>
                 <tbody>{[['finish', t('ws.ctl.finish'), c => dmy(c.finish)], ['bcws', 'BCWS', c => (c.bcws == null ? '—' : cur(c.bcws))], ['bcwp', 'BCWP', c => (c.bcwp == null ? '—' : cur(c.bcwp))], ['acwp', 'ACWP', c => (c.acwp == null ? '—' : cur(c.acwp))], ['spi', 'SPI', c => nf(c.spi)], ['cpi', 'CPI', c => nf(c.cpi)], ['cost', t('ws.ctl.cost'), c => (c.cost == null ? '—' : cur(c.cost))]]
                   .map(([k, label, f]) => <tr key={k} data-testid={'f54-check-' + k}><td><b>{label}</b></td>{checks.map(c => <td key={c.name} className="n c4-mono">{f(c)}</td>)}</tr>)}</tbody></table></div>
               <div className="c4-note" style={{ marginTop: 4 }}>{t('ws.ctl.checkpoints_note')}</div>
@@ -211,7 +212,7 @@ export default function F54Window({ api, props }) {
           <>
             <Sec title={crId} testid="f54-cr">
               <label className="c4-field">{t('ws.ctl.cr_title')}<input value={cr.title} onChange={e => setCr({ ...cr, title: e.target.value })} data-testid="f54-cr-title" /></label>
-              <table className="c4-tbl" style={{ marginTop: 6 }}><thead><tr><th>{t('ws.ctl.name')}</th><th className="n">{t('ws.ctl.dur')}</th><th className="n">{t('ws.ctl.item_cost')}</th><th /></tr></thead>
+              <table className="c4-tbl" style={{ marginTop: 6 }}><thead><tr><th>{t('ws.ctl.name')}</th><th className="n">{t('ws.ctl.dur')}</th><th className="n">{t('ws.ctl.item_cost')}</th><th aria-label={i18nTr('ws.au.col_actions')} /></tr></thead>
                 <tbody>{cr.items.map((it, k) => (
                   <tr key={k}><td><input value={it.name} onChange={e => setCr({ ...cr, items: cr.items.map((x, j) => (j === k ? { ...x, name: e.target.value } : x)) })} data-testid={'f54-cr-name-' + k} aria-label={t('ws.ctl.name')} /></td>
                     <td className="n"><input type="number" min="0" style={{ width: 64 }} value={it.dur} onChange={e => setCr({ ...cr, items: cr.items.map((x, j) => (j === k ? { ...x, dur: e.target.value } : x)) })} data-testid={'f54-cr-dur-' + k} aria-label={t('ws.ctl.dur')} /></td>
@@ -281,7 +282,7 @@ function Preview({ pv, cur, t, testid }) {
   return (
     <div data-testid={testid + '-preview'}>
       <table className="c4-tbl">
-        <thead><tr><th /><th className="n">{t('ws.ctl.before')}</th><th className="n">{t('ws.ctl.after')}</th><th className="n">{t('ws.ctl.change')}</th></tr></thead>
+        <thead><tr><th aria-label={i18nTr('ws.au.col_actions')} /><th className="n">{t('ws.ctl.before')}</th><th className="n">{t('ws.ctl.after')}</th><th className="n">{t('ws.ctl.change')}</th></tr></thead>
         <tbody>
           <tr><td>{t('ws.ctl.finish')}</td><td className="n c4-mono" data-testid={testid + '-fin-before'}>{dmy(pv.before.finish)}</td><td className="n c4-mono" data-testid={testid + '-fin-after'}>{dmy(pv.after.finish)}</td><td className="n c4-mono">{sg(pv.shiftDays)} d ({sg(pv.shiftWd)} wd)</td></tr>
           <tr><td>{t('ws.ctl.cost')}</td><td className="n c4-mono" data-testid={testid + '-cost-before'}>{cur(pv.before.cost)}</td><td className="n c4-mono" data-testid={testid + '-cost-after'}>{cur(pv.after.cost)}</td><td className="n c4-mono" data-testid={testid + '-cost-change'}>{(pv.costChange > 0 ? '+' : '') + cur(pv.costChange)}</td></tr>

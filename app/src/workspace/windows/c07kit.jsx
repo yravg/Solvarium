@@ -1,6 +1,7 @@
 // Small kit shared by the c07 windows (F12 F13 F16 F45 F65 F70): the stylesheet (injected with the chunk), chips, buttons, sections, the app-change hook,
 // file reading, downloads and the context object the export / publish logic takes from the app.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import css from './c07.css?inline';
 import { injectCss } from './injectCss.js';
 import { levelResults } from '../logic/levelResults.js';
@@ -47,7 +48,7 @@ export function Check({ checked, onChange, label, sub, off, testid }) {
 }
 export function Tabs({ tabs, value, onChange, testid }) {
   return (
-    <div className="c7-tabs" role="tablist" data-testid={testid}>
+    <div className="c7-tabs" role="tablist" aria-label={tr('ws.a11y.sections')} data-testid={testid}>
       {tabs.map(([id, label]) => <button key={id} type="button" role="tab" className="c7-tab" aria-selected={id === value} onClick={() => onChange(id)} data-testid={(testid || 'tab') + '-' + id}>{label}</button>)}
     </div>
   );

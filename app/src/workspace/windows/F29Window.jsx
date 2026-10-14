@@ -9,6 +9,7 @@ import pkgText from '../../../package.json?raw';
 import { Chip, Btn, Sec, Kpi, Tabs, Bar, Check, copyText, winTip, onCtx, tipProps } from './c10kit.jsx';
 import { KINDS as USAGE_KINDS, canToggle, serverTotals, localCounts } from '../logic/usageCounters.js';
 import { STORAGE_KEYS } from '../../ids.js';
+import { SUPPORT_PREF, validAddress } from '../logic/helpPages.js';
 
 const STORE_KEY = STORAGE_KEYS.projects;
 const kind = { ok: 'good', 'over-budget': 'warn', 'over-ceiling': 'bad', unknown: 'na' };
@@ -26,6 +27,8 @@ export default function F29Window({ api }) {
   const [lastErr, setLastErr] = React.useState(null);
   const [usageOn, setUsageOn] = React.useState(() => !!prefs.get('usage', false)), [usage, setUsage] = React.useState(null);
   const owner = canToggle(api.role());
+  const [addr, setAddr] = React.useState(() => String(prefs.get(SUPPORT_PREF, '') || '')), [addrMsg, setAddrMsg] = React.useState('');   // A-05: the support address of Help > Support
+  const saveAddr = () => { const a = addr.trim(); if (a && !validAddress(a)) { setAddrMsg('bad'); return; } prefs.set(SUPPORT_PREF, a); setAddr(a); setAddrMsg(a ? 'saved' : 'cleared'); };
   React.useEffect(() => {              // counters on: the server recorder when it answers (signed-in operator), else what this browser stores
     if (!usageOn) { setUsage(null); return undefined; }
     let live = true; const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch { return d; } };
@@ -120,6 +123,15 @@ export default function F29Window({ api }) {
             <h5>{t('ws.f29.d_' + d.id)} <Chip kind={d.state === 'built' ? 'good' : 'na'}>{t('ws.f29.s_' + d.state)}</Chip></h5>
             <p>{t('ws.f29.d_' + d.id + '_t')}</p>
           </div>))}</div>
+      </Sec>
+      <Sec title={t('ws.uia.a5_su_sec')} testid="f29-support">
+        <form noValidate onSubmit={e => { e.preventDefault(); if (owner) saveAddr(); }} className="c10-filters">
+          <label className="c4-muted" htmlFor="f29-support-addr">{t('ws.uia.a5_su_label')}</label>
+          <input id="f29-support-addr" className="c10-input" style={{ width: 280, maxWidth: "100%" }} type="email" value={addr} maxLength={254} disabled={!owner} onChange={e => { setAddr(e.target.value); setAddrMsg(''); }} aria-describedby="f29-support-hint" aria-invalid={addrMsg === 'bad' ? 'true' : undefined} data-testid="f29-support-addr" />
+          <button type="submit" className="c4-btn" disabled={!owner} data-testid="f29-support-save">{t('ws.uia.a5_su_save')}</button>
+        </form>
+        <div className="c10-note" id="f29-support-hint" data-testid="f29-support-hint" style={{ marginTop: 6 }}>{owner ? (prefs.get(SUPPORT_PREF, '') ? t('ws.uia.a5_su_hint_set') : t('ws.uia.a5_su_hint_empty')) : t('ws.uia.a5_su_owner')}</div>
+        <div role={addrMsg === 'bad' ? 'alert' : 'status'} className="c10-note" data-testid="f29-support-msg" style={addrMsg === 'bad' ? { color: 'var(--bad, #b3261e)' } : undefined}>{addrMsg ? t('ws.uia.a5_su_' + (addrMsg === 'bad' ? 'bad' : addrMsg)) : ''}</div>
       </Sec>
     </>
   );

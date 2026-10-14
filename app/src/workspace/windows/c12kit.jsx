@@ -1,5 +1,6 @@
 // Shared bits of the c12 windows (F40 F48 F50 F56): the c09 / c04 kit, a tooltip + context-menu attribute helper and a per-user stored value.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 export * from './c09kit.jsx';
 
 /**
@@ -14,7 +15,7 @@ export const tp = (api, id, hot) => {
 /** The c04 tab row with a hover tip and a context-menu group on each tab: tabs [{ v, label, tip (the attributes tp() returns) }]. */
 export function Tabs({ tabs, value, onChange }) {
   return (
-    <div className="c4-tabs" role="tablist">
+    <div className="c4-tabs" role="tablist" aria-label={tr('ws.a11y.sections')}>
       {tabs.map(x => <button key={x.v} type="button" role="tab" className="c4-tab" aria-selected={x.v === value} onClick={() => onChange(x.v)} data-testid={'tab-' + x.v} {...(x.tip || {})}>{x.label}</button>)}
     </div>
   );

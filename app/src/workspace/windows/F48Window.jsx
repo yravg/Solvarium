@@ -3,6 +3,7 @@
 // book applied to the assignments, diff preview, Accept / Reject). Every number and rule: logic/fragnets.js, logic/normBooks.js. Schedule changes go through
 // api.commit (one undo step); the library and the books are per-user stored values (api.prefs).
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { phases, copyPhaseAsProject } from '../logic/phaseOps.js';
 import * as FG from '../logic/fragnets.js';
 import * as NB from '../logic/normBooks.js';
@@ -93,7 +94,7 @@ function Fragnets({ api, t, ro, say, lib, setLib }) {
       </Sec>
       <Sec title={t('ws.c12.f48_library', { n: lib.length })} testid="f48-library">
         {!lib.length ? <div className="c4-muted">{t('ws.c12.f48_library_empty')}</div> : (
-          <table className="c4-tbl"><thead><tr><th>{t('ws.c12.f48_name')}</th><th className="n">{t('ws.c12.f48_version')}</th><th className="n">{t('ws.c12.f48_items')}</th><th>{t('ws.c12.f48_source')}</th><th /></tr></thead>
+          <table className="c4-tbl"><thead><tr><th>{t('ws.c12.f48_name')}</th><th className="n">{t('ws.c12.f48_version')}</th><th className="n">{t('ws.c12.f48_items')}</th><th>{t('ws.c12.f48_source')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
             <tbody>{lib.map(f => (
               <tr key={f.id} data-testid={'f48-frag-' + f.id} data-ctx="c12.frag" style={f.id === sel ? { background: 'rgba(217,72,43,.07)' } : undefined} onClick={() => setSel(f.id)}>
                 <td><b>{f.name}</b> <span className="c4-muted c4-mono">{f.phase}</span></td><td className="n">v{f.version}</td>
@@ -186,7 +187,7 @@ function Books({ api, t, ro, say, books, setBooks }) {
           <div style={{ display: 'flex', gap: 10, marginBottom: 8 }}>
             <label style={field}>{t('ws.c12.f48_org')}<Txt value={cur.organisation} onChange={(v) => upd(b => ({ ...b, organisation: v }))} width={180} testid="f48-org" /></label>
           </div>
-          <table className="c4-tbl" data-testid="f48-rows"><thead><tr><th>{t('ws.c12.f48_key')}</th><th className="n">{t('ws.c12.f48_value')}</th><th>{t('ws.c12.f48_unit')}</th><th>{t('ws.c12.f48_note')}</th><th /></tr></thead>
+          <table className="c4-tbl" data-testid="f48-rows"><thead><tr><th>{t('ws.c12.f48_key')}</th><th className="n">{t('ws.c12.f48_value')}</th><th>{t('ws.c12.f48_unit')}</th><th>{t('ws.c12.f48_note')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
             <tbody>{cur.rows.map((r, i) => (
               <tr key={i} data-ctx="c12.bookrow">
                 <td><Txt value={r.key} onChange={(v) => row(i, { key: v.toUpperCase() })} width={90} testid={'f48-key-' + i} /></td>

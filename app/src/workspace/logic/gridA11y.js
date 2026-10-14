@@ -61,3 +61,23 @@ export const rowLabel = (row) => { const id = row && row.id != null ? String(row
 
 /** The columns whose cells are row headers: a cell reads together with its activity. */
 export const isRowHeaderKey = (key) => key === 'id' || key === 'name';
+
+/**
+ * Keyboard for a click-to-pick row, header or shape (A-02 audit: no pointer-only control). Spread the result over the element in place of onClick:
+ * it is a tab stop, Enter / Space pick it (Enter opens when `open` is given), Up / Down move to the neighbouring row. `role` names a non-row shape ('button').
+ */
+export function pressable(pick, open, role) {
+  const p = {
+    tabIndex: 0, onClick: pick,
+    onKeyDown(e) {
+      if (e.target !== e.currentTarget) return;   // a field inside the row keeps its own keys
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); (e.key === 'Enter' && open ? open : pick)(e); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const n = e.key === 'ArrowDown' ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling;
+        if (n && n.tabIndex === 0) { e.preventDefault(); n.focus(); }
+      }
+    },
+  };
+  if (role) p.role = role;
+  return p;
+}

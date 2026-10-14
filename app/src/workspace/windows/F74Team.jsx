@@ -4,6 +4,7 @@
 //           again (COL-001), access requests an owner approves or refuses and the form that asks for access (COL-004), comments on the schedule,
 //           an activity or an agent chat with replies and delete (COL-006). Signed out, only the ask form works: the rest needs a membership.
 import React from 'react';
+import { tr } from '../../i18n/index.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl3c.js';
 import { auditOrg, auditUser } from '../../projects/auditLog.js';
@@ -141,7 +142,7 @@ export function Team({ api, client: given, org = auditOrg(), init }) {
       {org != null ? (
         <Sec title={p('req')} testid="f74-requests" right={role === 'owner' ? <Btn onClick={loadReqs} testid="f74-req-refresh">{p('refresh')}</Btn> : null}>
           {role !== 'owner' ? <div className="c11-note">{p('req_owner')}</div> : !reqs.length ? <div className="c11-note" data-testid="f74-req-none">{p('req_empty')}</div> : (
-            <table className="c11-tbl" data-testid="f74-req-table"><thead><tr><th>{p('email')}</th><th>{p('role')}</th><th>{p('note')}</th><th>{p('asked')}</th><th /></tr></thead>
+            <table className="c11-tbl" data-testid="f74-req-table"><thead><tr><th>{p('email')}</th><th>{p('role')}</th><th>{p('note')}</th><th>{p('asked')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
               <tbody>{reqs.map(q => (
                 <tr key={q.id} data-testid={'f74-req-' + q.id}><td>{q.email}</td>
                   <td><select value={grant[q.id] || q.role} onChange={e => setGrant(g => ({ ...g, [q.id]: e.target.value }))} aria-label={p('grant_as', { e: q.email })} data-testid={'f74-req-role-' + q.id}>{['editor', 'viewer'].map(r => <option key={r} value={r}>{r}</option>)}</select></td>
