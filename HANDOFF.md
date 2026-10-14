@@ -1910,3 +1910,19 @@ Built (I-09, 3D IFC viewer in F12 Export, IFC 4D binding pane):
 ASSUMED: supported schema list and refused ones (IFC4X1 / IFC4X2 / IFC2X_PLATFORM); boxes from extruded rectangle / circle profiles only (no meshes, no IFCBUILDINGELEMENTPROXY brep); `bim` row is Pro and Standard, not Lite; state colours (not started / in progress / done) at the 4D date.
 Open: no real-model test (only synthetic IFC); elements with swept disk, brep or mapped geometry are listed as "have no box"; test-imex-ui not re-run (needs SCHEDMATE_TARGETS_FILE).
 Review fix (rev-bim, 14 Oct): the circle profile was documented but not read; `IfcCircleProfileDef` / `IfcCircleHollowProfileDef` now give their square bounding box (round columns draw), test in `test:ifc3d`, strings updated. Still open for the owner: the schema refusal also applies to the Schematic default (an IFC4X1 / IFC4X2 file that opened as tiles before is now refused); the 3D palette is read when the scene redraws, so a theme switch shows on the next camera move.
+
+## 2026-10-14, fin-gnt (branch parity/fin-gnt)
+
+Built:
+- G-03 Gantt legend colours. `ganttPanes.js`: `SPIDER_KNOWN` (hammock #B08CD8, the only Spider hex known) and `SPIDER_ASSUMED` (seven recommended values). F07 has the switch "Legend colours: Solvarium / Spider-like" (`ext.F07.legendScheme`, default Solvarium = today's palette byte for byte; Recommended: Spider-like when the plan is compared with Spider output). Apply Spider colours is enabled from the start, every value is editable, "Reset Spider-like values" restores the recommended ones; assumed values are marked "assumed" in the Compare column.
+- G-06 phase comment count: Gantt option `phaseComments` (`analysis/gantt/settings.js`, default off, saved with a layout), toggle in the Gantt options Rows tab and in F07.
+- A-04 hotkey scheme: `keys.js` `HOTKEY_SCHEMES`, `createKeymap().scheme() / setScheme()` (stored `airl.ws.keyscheme.v1:<user>`, in the keymap export). Switch "Hotkey scheme: Solvarium / Spider" at the top of the F28 Keyboard tab, default Solvarium (no key changes today; Recommended: Solvarium). The Spider scheme adds default keys Alt+X (Close project) and Shift+Alt+1..9 (new commands `wbs-level-sel-N` = F39 level N for the selected phase only). They are ordinary default keys: remappable or clearable in the Keyboard tab (a user binding wins over the scheme key), conflicts are detected as for any key, the sheet shows rows 38 / 48 as built / alternative under the Spider scheme.
+
+ASSUMED: the seven non-hammock Spider legend colours (normal #2F67B0, critical #C8372D, group #1F2A44, root #2B2B2B, baseline #7A8FA3, actual #5F7F5F, resource #2E8F86); Spider's Alt+X (Exit) maps to Close project in a web app.
+
+Open: the real Spider hex values for those seven colours (read them from a Spider screenshot or file when available and replace `SPIDER_ASSUMED`).
+
+Toggles and defaults: `legendScheme` solvarium, `phaseComments` off, hotkey scheme solvarium.
+
+### 2026-10-14, rev-gnt (review of fin-gnt)
+Fixed: the phase comment strings (`ws.f07.phase_comments*`) moved from ugw.js (F07 window chunk) to ugg.js (shell bundle) because the Gantt settings panel showed raw keys until F07 had been opened; the Spider hotkey scheme no longer takes Shift+Alt+1..7 from the header-group keys off the Gantt (command flag `onlyTab: 'gantt'`, honoured by QuickCore); importing a keymap file without a scheme returns to Solvarium. Open for the owner: G-06 `phaseComments` defaults OFF, today (final5b) the count shows whenever the user is signed in to an organisation; set DEFAULT_SETTINGS.phaseComments to true if that must stay. `ws.f07.pane_trendscen / pane_trendprob / panelMat*` strings used by state/ganttLayouts.js are still only in the lazy ugw.js (same raw-key risk, not touched).

@@ -8,7 +8,7 @@ import { setLocale } from '../../i18n/index.js';
 import { normCombo } from './locale.js';
 import { openHelp } from '../../help/open.js';
 import { buildViewMenu } from './viewMenu.js';
-import { canon, formatCombo, conflictsFor } from './keys.js';
+import { canon, formatCombo, conflictsFor, effectiveKeys } from './keys.js';
 import { getQuick } from './quick.js';
 import * as O from './appOps.js';
 import { GROUPS, CMD_LABELS } from './commandLabels.js';
@@ -163,6 +163,10 @@ function builtins() {
     id: 'wbs-level-' + n, group: 'rows', keys: ['Alt+' + n], labelOf: () => label('wbs-level', { n }), spiderRow: 36,
     run: (app) => gtLevel(app, n),
   }));
+  const wbsLevelsSel = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => mk({
+    id: 'wbs-level-sel-' + n, group: 'rows', labelOf: () => label('wbs-level-sel', { n }), spiderRow: 38,
+    run: (app) => { goTab(app, 'gantt'); app.gtCollapseCmd({ level: n, selected: true }); }, enabled: needProject, onlyTab: 'gantt', // the F39 command: level N for the selected phase only; the key works on the Gantt only (elsewhere Shift+Alt+1..7 still open the header groups)
+  }));
   return [
     // File
     mk({ id: 'save-version', group: 'file', keys: ['Ctrl+S'], run: saveVersion, enabled: both(needProject, needEdit) }),
@@ -210,6 +214,7 @@ function builtins() {
     mk({ id: 'new-phase', group: 'rows', keys: ['Alt+Ins'], run: (app) => newPhaseAt(app, false), enabled: both(needEdit, needGantt) }),
     mk({ id: 'new-phase-below', group: 'rows', keys: ['Ctrl+Alt+Ins'], run: (app) => newPhaseAt(app, true), enabled: both(needEdit, needGantt, needSel) }),
     na('wbs-level-sel', 'rows', ['Shift+Alt+1'], naText('wbs-level-sel')),
+    ...wbsLevelsSel, // A-04: no default key; the Spider hotkey scheme binds Shift+Alt+1..9 (keys.js SPIDER_SCHEME_KEYS)
     ...wbsLevels,
     mk({ id: 'wbs-expand-all', group: 'rows', keys: ['Alt+Plus'], run: (app) => gtLevel(app, 12) }),
     mk({ id: 'wbs-collapse-all', group: 'rows', keys: ['Alt+Minus'], run: (app) => gtLevel(app, 1) }),
@@ -352,14 +357,17 @@ export function coverage(cmds) {
 }
 
 // ---------- the hotkey sheet: Spider's 52 rows in 17.6 order with the live status ----------
+const SEL_CMDS = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => 'wbs-level-sel-' + n);
 export function sheetRows(cmds, keymap, platform = 'win') {
   const byId = new Map(cmds.map(c => [c.id, c]));
   const fmt = (list) => list.map(k => formatCombo(k, platform)).join(' / ');
-  return SPIDER_ROWS.map(r => {
+  const spider = !!(keymap && keymap.scheme && keymap.scheme() === 'spider');
+  return SPIDER_ROWS.map(r0 => {
+    const r = spider && r0.n === 38 ? { ...r0, status: 'built', cmds: SEL_CMDS } : r0; // A-04: the Spider scheme gives row 38 its nine commands and keys
     const cs = r.cmds.map(id => byId.get(id)).filter(Boolean);
-    const bound = cs.flatMap(c => ((keymap && keymap.custom(c.id)) || c.keys || []).map(canon));
+    const bound = cs.flatMap(c => effectiveKeys(c, keymap));
     const reason = ROW_REASON[r.n] ? tr('ws.rowr.' + r.n) : r.status === 'na' ? naText(r.cmds[0]) : '';
-    const viaKey = r.via && ((keymap && keymap.custom(r.via)) || []).map(canon).find(k => canon(r.keys[0]) === k); // a user binding of the row's own key to another command
+    const viaKey = r.via && effectiveKeys({ id: r.via }, keymap).find(k => canon(r.keys[0]) === k); // a user binding of the row's own key to another command
     if (viaKey) return { n: r.n, keys: fmt(r.keys), action: tr('ws.row.' + r.n), status: 'alt', cmds: r.cmds, ours: '', alt: fmt([viaKey]), reason: tr('ws.uia.a4_alt_x') };
     return { n: r.n, keys: fmt(r.keys), action: tr('ws.row.' + r.n), status: r.status, cmds: r.cmds, ours: fmt(bound.filter((k, i) => bound.indexOf(k) === i)), alt: r.alt ? fmt(r.alt) : '', reason };
   });
@@ -369,7 +377,7 @@ export function sheetRows(cmds, keymap, platform = 'win') {
 export const CLOSE_KEY = 'Alt+X';
 /** { on } when the user bound Alt+X to Close project, else { on: false, conflict }: conflict is null when the key is free, or { kind: 'lang' | 'shell' | 'browser' | 'cmd', label } naming what holds it (f50 = the F50 language keys { code: combo }). */
 export function closeBinding(cmds, keymap, f50 = {}) {
-  if (((keymap && keymap.custom('close-project')) || []).map(canon).includes(canon(CLOSE_KEY))) return { on: true, conflict: null };
+  if (effectiveKeys({ id: 'close-project' }, keymap).includes(canon(CLOSE_KEY))) return { on: true, conflict: null };
   const code = Object.keys(f50 || {}).find(c => normCombo(f50[c]) === CLOSE_KEY), loc = LOCALES.find(l => l.code === code);
   if (loc) return { on: false, conflict: { kind: 'lang', label: loc.name } };
   const cf = conflictsFor(CLOSE_KEY, 'close-project', cmds, keymap);
@@ -383,7 +391,7 @@ const AREA_OF = { file: 'navigate', tabs: 'navigate', help: 'navigate', edit: 'e
 export function overlayColumns(cmds, keymap, platform = 'win') {
   const cols = Object.fromEntries(AREAS.map(a => [a, []]));
   for (const c of cmds) {
-    const keys = ((keymap && keymap.custom(c.id)) || c.keys || []).map(canon).filter(Boolean);
+    const keys = effectiveKeys(c, keymap);
     if (!keys.length || (c.status === 'na' && !c.run)) continue;
     cols[AREA_OF[c.group] || 'navigate'].push({ id: c.id, label: c.label, keys: keys.map(k => formatCombo(k, platform)), spiderRow: c.spiderRow || 0 });
   }

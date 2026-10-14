@@ -67,16 +67,27 @@ if (want('G-03')) {
   await pg.waitForSelector(tid('f07-legend'), { timeout: 20000 });
   ok(await pg.locator(tid('f07-legend') + ' tbody tr').count() === 8, 'the legend lists the eight palette elements, one row each');
   ok(await pg.locator(tid('f07-spider-hammock')).inputValue() === '#B08CD8' && /matches Spider/i.test(await pg.locator(tid('f07-cmp-hammock')).innerText()), 'hammock shows the known Spider hex and a match badge');
-  ok(/not captured/i.test(await pg.locator(tid('f07-cmp-normal')).innerText()), 'a Spider hex nobody typed is "not captured", never invented');
-  ok(await pg.locator(tid('f07-spider-apply')).isDisabled(), 'Apply Spider colours is disabled until all eight are captured');
+  ok(/assumed/i.test(await pg.locator(tid('f07-cmp-normal')).innerText()), 'a Spider hex nobody typed is marked assumed (not claimed as read from Spider)');
+  ok(await pg.locator(tid('f07-spider-apply')).isEnabled(), 'Apply Spider colours is enabled from the start (all eight Spider-like values exist)');
   ok(await pg.locator(tid('f07-low-baseline')).count() === 1, 'a low-contrast colour (baseline) carries the low badge');
-  // a bad hex is refused and says why; good values are saved with the project
+  // the switch: Solvarium (default) | Spider-like; the Gantt palette follows, the project record stays untouched by default
+  ok(await pg.locator(tid('f07-scheme-solvarium')).getAttribute('aria-pressed') === 'true' && await app(pg, () => !((window.__wsApp.project.ext || {}).F07 || {}).legendScheme), 'the default scheme is Solvarium and the project record is untouched');
+  await pg.locator(tid('f07-scheme-spider')).click();
+  await pg.waitForFunction(() => ((window.__wsApp.project.ext || {}).F07 || {}).legendScheme === 'spider', null, { timeout: 5000 });
+  ok(/#2F67B0/i.test(await pg.locator(tid('f07-hex-normal')).innerText()) && /Spider-like/.test(await pg.locator(tid('f07-layer-normal')).innerText()), 'Spider-like: the normal bar colour is the Spider-like value and its layer says so');
+  await pg.locator(tid('f07-scheme-solvarium')).click();
+  await pg.waitForFunction(() => !((window.__wsApp.project.ext || {}).F07 || {}).legendScheme, null, { timeout: 5000 });
+  ok(/#2F5347/i.test(await pg.locator(tid('f07-hex-normal')).innerText()), 'back to Solvarium: the current colour, the key is removed again');
+  // a bad hex is refused and says why; good values are saved with the project and can be reset to the recommended ones
   await pg.locator(tid('f07-spider-normal')).fill('nope'); await pg.locator(tid('f07-spider-normal')).blur();
   ok(await pg.locator(tid('f07-spider-err-normal')).count() === 1, 'a bad Spider hex shows an error and is not stored');
   const vals = { normal: '#112233', critical: '#223344', group: '#334455', root: '#445566', baseline: '#556677', actual: '#667788', resource: '#778899' };
   for (const [k, v] of Object.entries(vals)) { await pg.locator(tid('f07-spider-' + k)).fill(v); await pg.locator(tid('f07-spider-' + k)).blur(); }
-  await pg.waitForFunction(() => !document.querySelector('[data-testid="f07-spider-apply"]').disabled, null, { timeout: 5000 });
   ok(/differs/i.test(await pg.locator(tid('f07-cmp-critical')).innerText()), 'a typed Spider hex that is not ours reads "differs"');
+  await pg.locator(tid('f07-spider-reset')).click();
+  await pg.waitForFunction(() => !((window.__wsApp.project.ext || {}).F07 || {}).spiderPreset, null, { timeout: 5000 });
+  ok(await pg.locator(tid('f07-spider-normal')).inputValue() === '#2F67B0', 'Reset Spider-like values brings back the recommended values');
+  for (const [k, v] of Object.entries(vals)) { await pg.locator(tid('f07-spider-' + k)).fill(v); await pg.locator(tid('f07-spider-' + k)).blur(); }
   await pg.locator(tid('f07-spider-apply')).click();
   await pg.waitForFunction(() => { const p = ((window.__wsApp.project.ext || {}).F07 || {}).palette; return p && p.critical === '#223344' && p.hammock === '#B08CD8'; }, null, { timeout: 5000 });
   ok(/matches Spider/i.test(await pg.locator(tid('f07-cmp-critical')).innerText()) && await pg.locator(tid('f07-layer-critical')).innerText().then(x => /project/.test(x)), 'after Apply every colour matches Spider and sits on the project layer');
@@ -205,6 +216,11 @@ if (want('G-06')) {
   rows.push(mk(1, 'phase:' + codeOf), mk(2, 'phase:' + codeOf, 1), mk(3, 'activity:A1'));
   ok(await g.locator(tid('gantt-phase-comments')).count() === 0, 'signed out of an organisation the phase rows carry no count');
   await app(g, async () => { const m = await import('/src/projects/auditLog.js'); m.setAuditContext({ org: 4821, user: 'Enrico' }); window.__wsApp.setState(s => ({ editRev: (s.editRev || 0) + 1 })); });
+  await g.waitForTimeout(1200);
+  ok(await g.locator(tid('gantt-phase-comments')).count() === 0, 'signed in, the option is off by default: still no count on the phase rows');
+  await app(g, () => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), panel: 'rows' } })));
+  await g.waitForSelector(tid('gantt-set-phaseComments'), { timeout: 8000 });
+  await g.locator(tid('gantt-set-phaseComments')).check();
   await g.waitForSelector(tid('gantt-phase-comments'), { timeout: 20000 });
   const badge = g.locator(tid('gantt-phase-comments')).first();
   ok((await badge.innerText()) === '2' && /2 comments on this phase/.test(await badge.getAttribute('aria-label')), 'the phase row shows 2 comments (the activity comment is not counted): ' + await badge.getAttribute('aria-label'));
