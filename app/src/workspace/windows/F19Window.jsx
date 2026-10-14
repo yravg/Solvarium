@@ -82,7 +82,7 @@ export default function F19Window({ api, props, close }) {
   const targetField = d.direction === 'backward' && !p6prof ? <label className="c4-field" style={{ marginTop: 6 }}>{t('ws.opts.target')}
     {dayProf ? <input type="date" value={d.targetFinish ? d.targetFinish.slice(0, 10) : ''} aria-invalid={badTarget || undefined} onChange={(e) => set({ targetFinish: e.target.value ? e.target.value + 'T23:59' : null })} data-testid="f19-target" />
       : <input type="datetime-local" value={d.targetFinish || ''} onChange={(e) => set({ targetFinish: e.target.value || null })} data-testid="f19-target" />}
-    <span className="c4-note">{t(spider ? 'ws.opts.target_note' : 'ws.opts.target_note_day')}</span>{tcInfo}</label> : null;
+    {tc.state === 'empty' && dayProf ? null : <span className="c4-note">{dayProf ? t('ws.opts.target_note_dg', { fin: app.fmtDate(Math.max(0, fwdFin - 1)) }) : t(spider ? 'ws.opts.target_note' : 'ws.opts.target_note_day')}</span>}{tcInfo}</label> : null;
   // L-03: one stored value (ext.F06 floats) behind the Reserves page and the CPM page
   const rvAll = effectiveReview(app.project);
   const setRv = (patch) => { const r = api.commit(applyReview(app.project, patch), t('ws.opts.p_reserves')); if (r && r.ok && patch.unit && app.gtSet) app.gtSet('floatUnit', patch.unit); if (r && r.ok && patch.dragCal && app.gtSet) app.gtSet('dragCal', patch.dragCal); };
@@ -114,7 +114,7 @@ export default function F19Window({ api, props, close }) {
   const P6EDIT = { progress: ['Retained logic', 'Progress override'], lagCal: ['rcal_Predecessor', 'rcal_Successor', 'rcal_24hr', 'rcal_Project'], float: ['FT_FF', 'FT_SF', 'FT_Smallest'] };
   const p6Key = { progress: 'progress', lagCal: 'lagCal', float: 'floatType' };
   return (
-    <div className="c4" data-testid="f19" tabIndex={-1} onKeyDown={onKey}>
+    <div className="c4 c4-l01" data-testid="f19" tabIndex={-1} onKeyDown={onKey}>
       <div className="c4-head">
         <span className="c4-title" data-testid="f19-title">{page === 'cpm' || page === 'costs' || page === 'peaks' ? t('ws.bar.opt_' + page) : t('ws.opts.title')}</span>
         <Chip>{t('ws.opts.prof_' + profile)}</Chip>
@@ -184,48 +184,21 @@ export default function F19Window({ api, props, close }) {
               {cmdCard('costs', 'F8', t('ws.opts.c_costs'), t('ws.opts.c_costs_sub'), lastOf('costs'))}
             </div>
           </Sec>
-          <Sec title={t('ws.opts.flow')} testid="f19-flow">
-            <div className="c4-flow">{FLOW_STEPS.map((s, i) => <span key={s} className={flowOn[s] ? 'on' : 'off'}>{i + 1} {t('ws.opts.f_' + s)}</span>)}</div>
-          </Sec>
-          {(() => {
-            const sp = app.spiderOn && app.spiderOn() && app.spiderHeadline ? app.spiderHeadline('cpm') : null;
-            const c = costsOf(app, 'cpm'), g = checkpointG1({ wd: sp ? sp.dur : (app.baseline ? app.baseline.makespanWd : null), cost: c.total });
-            const money = (x) => (x == null ? '—' : x.toLocaleString('en-GB', { minimumFractionDigits: 2 }));
-            return (
-              <div className="c4-grid">
-                <Sec title={t('ws.opts.g1')} kind={g.met ? 'good' : null} testid="f19-g1">
-                  <div className="c4-mono" data-testid="f19-g1-target">{t('ws.opts.g1_target', { wd: g.target.days, cost: money(g.target.cost) })}</div>
-                  <div className="c4-mono" data-testid="f19-g1-ours">{t('ws.opts.g1_ours', { wd: g.ours.days ?? '—', cost: money(g.ours.cost) })}</div>
-                  <div style={{ marginTop: 4 }}><Chip kind={g.met ? 'good' : 'na'} testid="f19-g1-chip">{g.met ? t('ws.opts.g1_met') : t('ws.opts.g1_open')}</Chip></div>
-                  <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.g1_note')} <Btn kind="link" onClick={() => api.open('F41')}>F41</Btn></div>
-                </Sec>
-                <Sec title={t('ws.opts.det')} testid="f19-det">
-                  <Btn onClick={() => setDet(determinism(app.E, app.project, { runs: 3, iters: 120, seed: d.rcs.seed }))} data-testid="f19-det-run">{t('ws.opts.det_run')}</Btn>
-                  {det ? <div style={{ marginTop: 6 }}>{det.map(x => <div key={x.id} className="c4-row"><Chip kind={x.identical ? 'good' : 'bad'}>{x.identical ? t('ws.opts.det_same') : t('ws.opts.det_diff')}</Chip><b>{x.id}</b><span className="c4-key">{x.runs}x · {x.hashes[0]}</span></div>)}</div> : <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.determinism')}</div>}
-                </Sec>
-              </div>); })()}
-          <div className="c4-grid">
-            <Sec title={t('ws.opts.chain')}>
-              <Check checked={d.chainPeaks} onChange={(v) => set({ chainPeaks: v })} label={t('ws.opts.chain_peaks')} sub="Ctrl+F8" testid="f19-chain-peaks" />
-              <Check checked={d.chainCosts} onChange={(v) => set({ chainCosts: v })} label={t('ws.opts.chain_costs')} sub="F8" testid="f19-chain-costs" />
-              <Check checked={d.showBefore} onChange={(v) => set({ showBefore: v })} label={t('ws.opts.show_before')} testid="f19-show-before" />
-              <Check checked={d.openReport} onChange={(v) => { set({ openReport: v }); api.prefs('F10').set('showReports', v); }} label={t('ws.opts.open_report')} testid="f19-open-report" />
-              <Check checked={d.updateBaseline} onChange={(v) => set({ updateBaseline: v })} label={t('ws.opts.base_update')} sub={t('ws.opts.base_update_sub')} testid="f19-update-baseline" />
-            </Sec>
+          {/* L-01 mock order: Scope | Direction, the last backward line, then Restore | Float type, the day-grid result, and the unchanged sections folded */}
+          <div className="c4-grid c4-pair">
             <Sec title={t('ws.opts.scope')} testid="f19-scope">
-              <Radio value={d.scope} onChange={(v) => set({ scope: v })} testid="f19-scope" options={['all', 'afterDataDate', 'afterDate'].map(v => ({ v, label: t('ws.opts.s_' + (v === 'all' ? 'all' : v === 'afterDataDate' ? 'dd' : 'date')), title: tag('scope', v) }))} />
+              <Radio stack value={d.scope} onChange={(v) => set({ scope: v })} testid="f19-scope" options={['all', 'afterDataDate', 'afterDate'].map(v => ({ v, label: t('ws.opts.s_' + (v === 'all' ? 'all' : v === 'afterDataDate' ? 'dd' : 'date')), title: tag('scope', v) }))} />
               {d.scope === 'afterDate' ? <label className="c4-field" style={{ marginTop: 6 }}>{t('ws.opts.s_date')}<input type="date" value={isoOf(d.scopeDay)} onChange={(e) => set({ scopeDay: dayOf(e.target.value) })} data-testid="f19-scope-date" /></label> : null}
               <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.s_note')}</div>
             </Sec>
-          </div>
-          {dgResult}
-          <div className="c4-grid">
-            <Sec title={t('ws.opts.direction')}>
-              <Radio value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-dir" />
-              <div style={{ height: 6 }} />
-              <Radio value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-asap" />
+            <Sec title={t('ws.opts.direction')} testid="f19-direction">
+              <Radio stack value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-dir" />
+              <Radio stack value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: p6prof, title: p6prof ? t('ws.opts.not_p6') : '' }]} testid="f19-asap" />
               {targetField}
             </Sec>
+          </div>
+          {dg ? <LastBackward dg={dg} t={t} fmt={(day) => app.fmtDate(day)} /> : null}
+          <div className="c4-grid c4-pair">
             <Sec title={t('ws.opts.restore')}>
               <Radio value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} options={RESTORE_MODES.map(m => ({ v: m.v, label: t(m.key) }))} testid="f19-restore" />
               <div className="c4-note" style={{ marginTop: 4 }} data-testid="f19-restore-affects" role="status">{d.restoreBroken === 'none' ? t('ws.opts.restore_affects_none') : t('ws.opts.restore_affects', { links: affects.links, acts: affects.acts, p: affects.onProgress, o: affects.onOther })}</div>
@@ -245,6 +218,37 @@ export default function F19Window({ api, props, close }) {
               <div className="c4-note">{xer ? t('ws.opts.p6_lagfloat_note') : t('ws.opts.p6_only')}</div>
             </Sec>
           </div>
+          {dg ? <DgResult dg={dg} t={t} fmt={(day) => app.fmtDate(day)} stale={dirty} /> : null}
+          <details className="c4-other" data-testid="f19-other">
+            <summary>{t('ws.opts.other')}</summary>
+            <Sec title={t('ws.opts.flow')} testid="f19-flow">
+              <div className="c4-flow">{FLOW_STEPS.map((s, i) => <span key={s} className={flowOn[s] ? 'on' : 'off'}>{i + 1} {t('ws.opts.f_' + s)}</span>)}</div>
+            </Sec>
+            {(() => {
+              const sp = app.spiderOn && app.spiderOn() && app.spiderHeadline ? app.spiderHeadline('cpm') : null;
+              const c = costsOf(app, 'cpm'), g = checkpointG1({ wd: sp ? sp.dur : (app.baseline ? app.baseline.makespanWd : null), cost: c.total });
+              const money = (x) => (x == null ? '—' : x.toLocaleString('en-GB', { minimumFractionDigits: 2 }));
+              return (
+                <div className="c4-grid">
+                  <Sec title={t('ws.opts.g1')} kind={g.met ? 'good' : null} testid="f19-g1">
+                    <div className="c4-mono" data-testid="f19-g1-target">{t('ws.opts.g1_target', { wd: g.target.days, cost: money(g.target.cost) })}</div>
+                    <div className="c4-mono" data-testid="f19-g1-ours">{t('ws.opts.g1_ours', { wd: g.ours.days ?? '—', cost: money(g.ours.cost) })}</div>
+                    <div style={{ marginTop: 4 }}><Chip kind={g.met ? 'good' : 'na'} testid="f19-g1-chip">{g.met ? t('ws.opts.g1_met') : t('ws.opts.g1_open')}</Chip></div>
+                    <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.g1_note')} <Btn kind="link" onClick={() => api.open('F41')}>F41</Btn></div>
+                  </Sec>
+                  <Sec title={t('ws.opts.det')} testid="f19-det">
+                    <Btn onClick={() => setDet(determinism(app.E, app.project, { runs: 3, iters: 120, seed: d.rcs.seed }))} data-testid="f19-det-run">{t('ws.opts.det_run')}</Btn>
+                    {det ? <div style={{ marginTop: 6 }}>{det.map(x => <div key={x.id} className="c4-row"><Chip kind={x.identical ? 'good' : 'bad'}>{x.identical ? t('ws.opts.det_same') : t('ws.opts.det_diff')}</Chip><b>{x.id}</b><span className="c4-key">{x.runs}x · {x.hashes[0]}</span></div>)}</div> : <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.determinism')}</div>}
+                  </Sec>
+                </div>); })()}
+            <Sec title={t('ws.opts.chain')}>
+              <Check checked={d.chainPeaks} onChange={(v) => set({ chainPeaks: v })} label={t('ws.opts.chain_peaks')} sub="Ctrl+F8" testid="f19-chain-peaks" />
+              <Check checked={d.chainCosts} onChange={(v) => set({ chainCosts: v })} label={t('ws.opts.chain_costs')} sub="F8" testid="f19-chain-costs" />
+              <Check checked={d.showBefore} onChange={(v) => set({ showBefore: v })} label={t('ws.opts.show_before')} testid="f19-show-before" />
+              <Check checked={d.openReport} onChange={(v) => { set({ openReport: v }); api.prefs('F10').set('showReports', v); }} label={t('ws.opts.open_report')} testid="f19-open-report" />
+              <Check checked={d.updateBaseline} onChange={(v) => set({ updateBaseline: v })} label={t('ws.opts.base_update')} sub={t('ws.opts.base_update_sub')} testid="f19-update-baseline" />
+            </Sec>
+          </details>
         </>) : null}
         {page === 'reserves' ? (() => { const rv = effectiveReview(app.project); return (
           <Sec title={t('ws.opts.p_reserves')} testid="f19-reserves">
@@ -359,7 +363,7 @@ function LastBackward({ dg, t, fmt }) {
         <span className="c4-mono" data-testid="f19-lb-mode">{t('ws.opts.lb_mode', { dir, type, target: b.targetDay == null ? '—' : fmt(b.targetDay - 1) })}</span>
         <span>{t('ws.opts.lb_fin')} <b data-testid="f19-lb-fin">{fmt(Math.max(0, b.calcFinish - 1))}</b></span>
         {b.margin != null ? <Chip kind={b.margin >= 0 ? 'good' : 'bad'} testid="f19-lb-margin">{t('ws.opts.lb_margin', { sign: b.margin >= 0 ? '+' : '−', n: Math.abs(b.margin) })}</Chip> : null}
-        <Btn kind="link" onClick={() => { const el = document.querySelector('[data-testid="f19-dg"]'); if (el) el.scrollIntoView({ block: 'nearest' }); }} data-testid="f19-lb-open">{t('ws.opts.lb_open')}</Btn>
+        <span className="c4-grow" /><Btn kind="link" onClick={() => { const el = document.querySelector('[data-testid="f19-dg"]'); if (el) el.scrollIntoView({ block: 'nearest' }); }} data-testid="f19-lb-open">{t('ws.opts.lb_open')}</Btn>
       </div>
     </Sec>
   );

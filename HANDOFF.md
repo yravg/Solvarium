@@ -1982,3 +1982,10 @@ Open:
 - The viewer role path of the Upload section (disabled controls) is not covered by the UI smoke.
 
 Verified: test-transport-client, test-xfer-ui, test-dist-ui, test-imex-ui, test-ws-c08, test-ws-c08-ui, test-storage-targets, test-dist-pack, test-spider-server, test-engine, test-safe, test-shell, test-uiwire, test-jsx-literals, test-ci-suites, check-dead, test-i18n-parity-rows, test-a11y-i18n, test-locale-parity, vite build green.
+
+## 2026-10-14, l01layout
+
+Built: F19 General page follows the L-01 mock order: Calculation commands, then Scope | Direction side by side (stacked radio lists, tinted selected row, Target finish under Direction with one day-grid note), the Last backward calculation line, then Restore broken dependencies (with Adjust / Cancel adjustment, Most likely, Fill reason of delay) | Float type and calendar for lags, then the day-grid result table. Order of work, G1, Determinism and the chain options sit in a folded details block (data-testid f19-other; the mock shows it folded). All data-testids unchanged; Radio got an optional stack prop; styles scoped under .c4-l01 in workspace/windows/c04.css (sentence-case card titles, boxed tabs, beige secondary buttons). New strings ws.opts.target_note_dg and ws.opts.other (en + id). test-ws-c04-ui and test-fin-lev-ui open f19-other before touching its controls.
+ASSUMED: the CHANGED / NEW chips and dashed outlines in the mock are review annotations, not product UI; Restore | Float type stays visible (not folded as the mock folds restore) because the owner asked not to scroll for it.
+Open: boards L-02..L-05 mock images were not on disk (E:orca	mpmocksimg lacks their blobs), so only L-01 was matched 1:1. Calculate CPM is the ink button (the mock uses a teal). test-ws-c04-ui F18 Previous version check fails the same on parity/final6 (not from this change). F18 shares none of these controls, unchanged.
+Toggles: none.
