@@ -236,6 +236,7 @@ jobs:
       - run: npm run test:probe-realexp
       # the Spider engine inside the app: edits that keep the Spider source live, the RSC run and its day-grid adapter, the parity card model, the Gantt columns, the saved profile
       - run: npm run test:spider-app
+      - run: npm run test:spider-server
       - run: npm run test:sprj
       - run: npm run test:sprj-assign-pools
       - run: npm run test:sprj-enum-scan

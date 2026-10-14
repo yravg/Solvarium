@@ -17,9 +17,10 @@ import { projectToGanttWorkbook } from '../../io/xlsxGantt.js';
 import { ganttSvgPages } from '../../analysis/gantt/svgExport.js';
 import { rasterJob, pdfInfo } from './exportRaster.js';
 import { PAPERS } from './printSetup.js';
+import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { withResourceLinks } from './levelResults.js';
 import { projectToTsv, tsvZip, readTsvSet } from './spiderTsv.js';
-import { resourceIcs, icsResources, icsSched } from './ics.js';
+import { resourceIcs, icsResources, icsSched, activityIcs } from './ics.js';
 import { simpleGanttModel } from './ganttModel.js';
 import { tableToCsv, tableToJson, tableToHtml, tableToXlsx, projectTables } from './tableExport.js';
 const localDay = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }; // the F47 print preview's local day (c10kit today)
@@ -49,17 +50,58 @@ export const DEFAULT_OPTIONS = {
   csv: { scope: 'schedule', table: 'activities' },
   json: { scope: 'auto', table: 'activities' }, // auto = the kept Spider file when the project has one, else the day grid
   tsv: { delimiter: null, encoding: null, dateOrder: null, minimal: false, eol: null, prefix: null }, // null = what the table set was read as, else Spider's own (spiderTsv tsvEffective)
-  html: { scope: 'gantt', table: 'activities' },
+  html: { scope: 'gantt', table: 'activities', interactive: false },
   svg: { page: '' },
   png: { page: '', scale: 2 },
   jpeg: { page: '', scale: 2, quality: 0.9 },
   pdf: { paper: 'A3', orientation: 'landscape', fitPages: 0, scale: 2, quality: 0.9 }, // the F47 print setup: paper, orientation, fit to N pages wide (0 = actual size)
-  ics: { resources: null, from: null, to: null, tz: '', zip: true, dates: 'auto' },
+  ics: { resources: null, from: null, to: null, tz: '', zip: true, dates: 'auto', scope: 'resources', prodid: 'solvarium' },
 };
 export const withDefaults = (fmt, o) => ({ name: '', ...(DEFAULT_OPTIONS[fmt] || {}), ...(o || {}) });
 
 const slug = (s) => String(s || 'project').trim().replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'project';
 const ids = (list, n = 12) => list.slice(0, n).join(', ') + (list.length > n ? ', ...' : '');
+
+/** Build a self-contained, interactive HTML page embedding the Gantt SVGs (pan, zoom, print). */
+function ganttHtmlPage(svgs, ctx) {
+  const title = (ctx.project.name || 'Schedule').replace(/[<&]/g, '');
+  const stamp = ctx.stamp ? ' - ' + ctx.stamp : '';
+  return [
+    '<!doctype html><html lang="en"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    '<title>' + title + stamp + '</title>',
+    '<style>',
+    'body{margin:0;padding:16px;background:#fbf7ee;font-family:system-ui,-apple-system,sans-serif}',
+    'h1{font-size:1.2em;margin:0 0 8px;color:#333}',
+    '.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px}',
+    '.toolbar button{padding:4px 12px;border:1px solid #ccc;border-radius:4px;background:#fff;cursor:pointer;font-size:13px}',
+    '.toolbar button:hover{background:#f0f0f0}',
+    '.toolbar span{font-size:13px;color:#666}',
+    '.gantt-wrap{overflow:auto;max-height:80vh;border:1px solid #ddd;background:#fff}',
+    '.gantt-inner{transform-origin:0 0;transition:none}',
+    'svg{display:block;max-width:none}',
+    '@media print{.toolbar{display:none}.gantt-wrap{overflow:visible;max-height:none;border:none}.gantt-inner{transform:none!important}}',
+    '</style></head><body>',
+    '<h1>' + title + stamp + '</h1>',
+    '<div class="toolbar">',
+    '<button onclick="zoom(1.2)">+</button>',
+    '<button onclick="zoom(0.8)">-</button>',
+    '<button onclick="zoomReset()">100%</button>',
+    '<span id="zoomLabel">100%</span>',
+    '<button onclick="window.print()">Print</button>',
+    '</div>',
+    '<div class="gantt-wrap" id="wrap"><div class="gantt-inner" id="inner">',
+    svgs.join('\n'),
+    '</div></div>',
+    '<script>',
+    'var s=1;var wrap=document.getElementById("wrap"),inner=document.getElementById("inner"),lbl=document.getElementById("zoomLabel");',
+    'function zoom(f){s=Math.max(0.2,Math.min(5,s*f));inner.style.transform="scale("+s+")";lbl.textContent=Math.round(s*100)+"%"}',
+    'function zoomReset(){s=1;inner.style.transform="none";lbl.textContent="100%"}',
+    'wrap.addEventListener("wheel",function(e){if(e.ctrlKey){e.preventDefault();zoom(e.deltaY<0?1.1:0.9)}},{passive:false})',
+    '</script>',
+    '</body></html>',
+  ].join('');
+}
 
 // ---------------------------------------------------------------- code cutting (XER option)
 /**
@@ -171,9 +213,12 @@ export function exportReport(ctx, fmt, options) {
     }
   }
   if (fmt === 'ics') {
-    const rs = icsResources(ctx.project), pick = o.resources && o.resources.length ? o.resources : rs.map(r => r.id);
-    if (!rs.length) errors.push({ code: 'no-resources', ids: [], text: 'The project has no resources' });
-    notes.push('floating local times' + (o.tz ? ' (zone stated: ' + o.tz + ')' : '') + '; ' + pick.length + ' calendar' + (pick.length === 1 ? '' : 's') + '; no event on a non-working day');
+    if (o.scope === 'activities') { notes.push('activity events: one VEVENT per activity (start -> finish)' + (o.prodid === 'spider' ? '; Spider-compatible PRODID' : '')); }
+    else {
+      const rs = icsResources(ctx.project), pick = o.resources && o.resources.length ? o.resources : rs.map(r => r.id);
+      if (!rs.length) errors.push({ code: 'no-resources', ids: [], text: 'The project has no resources' });
+      notes.push('floating local times' + (o.tz ? ' (zone stated: ' + o.tz + ')' : '') + '; ' + pick.length + ' calendar' + (pick.length === 1 ? '' : 's') + '; no event on a non-working day');
+    }
   }
   if ((fmt === 'xlsx' || fmt === 'csv' || fmt === 'json' || fmt === 'html') && o.scope === 'table' && !ctx.table && !projectTables(p, null, ctx.startISO)[o.table]) errors.push({ code: 'no-table', ids: [], text: 'No table to export' });
   if (fmt === 'csv' && o.scope === 'schedule') add({ code: 'csv-flat', ids: [], text: 'One flat sheet: calendars and the resource calendars are not in a CSV' });
@@ -205,7 +250,7 @@ function fileNameAuto(ctx, fmt, o) {
   if (fmt === 'svg') return base + '-gantt' + (o.page ? '-' + o.page : '') + '.svg';
   if (fmt === 'png' || fmt === 'jpeg') return base + '-gantt' + (o.page ? '-' + o.page : '') + f.ext;
   if (fmt === 'pdf') return base + '-gantt.pdf';
-  if (fmt === 'ics') return base + (o.zip === false ? '-' + slug((o.resources || [])[0] || 'resource') : '-resources') + (o.zip === false ? '.ics' : '.zip');
+  if (fmt === 'ics') return base + (o.scope === 'activities' ? '-activities' : o.zip === false ? '-' + slug((o.resources || [])[0] || 'resource') : '-resources') + (o.scope === 'activities' || o.zip === false ? '.ics' : '.zip');
   return base + f.ext;
 }
 
@@ -252,7 +297,7 @@ export function buildExport(ctx, fmt, options) {
     const svgs = ganttSvgPages(ganttViewModel(ctx, p), fmt === 'svg' ? o.page : '');
     if (fmt === 'svg' && svgs.length > 1) { out.files = svgs.map((s, i) => ({ name: name.replace(/\.svg$/, '-p' + (i + 1) + '.svg'), text: s })); out.bytes = zipSync(Object.fromEntries(out.files.map(x => [x.name, enc(x.text)]))); name = name.replace(/\.svg$/, '.zip'); out.mime = 'application/zip'; }
     else if (fmt === 'svg') out.text = svgs[0];
-    else out.text = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + (ctx.project.name || 'Schedule').replace(/[<&]/g, '') + '</title><style>body{margin:16px;background:#fbf7ee}svg{max-width:100%;height:auto}</style></head><body>' + svgs.join('\n') + '</body></html>';
+    else out.text = o.interactive ? ganttHtmlPage(svgs, ctx) : '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + (ctx.project.name || 'Schedule').replace(/[<&]/g, '') + '</title><style>body{margin:16px;background:#fbf7ee}svg{max-width:100%;height:auto}</style></head><body>' + svgs.join('\n') + '</body></html>';
   } else if (fmt === 'png' || fmt === 'jpeg' || fmt === 'pdf') {
     // the pictures are drawn by the browser: finishRaster(built) (exportRaster.js) fills `bytes`
     out.raster = rasterJob(ganttViewModel(ctx, p), fmt, o, { project: ctx.project.name || 'Schedule', date: localDay() });
@@ -263,12 +308,18 @@ export function buildExport(ctx, fmt, options) {
     out.bytes = tsvZip(t.files); for (const w of t.report.warnings) report.warnings.push({ code: 'tsv', ids: [], text: w });
     out.tsv = t.report;
   } else if (fmt === 'ics') {
-    const rs = icsResources(p), pick = o.resources && o.resources.length ? o.resources : rs.map(r => r.id);
-    const range = { from: o.from || ctx.startISO, to: o.to || new Date(Date.parse(ctx.startISO + 'T00:00:00Z') + (Math.min(366, Math.max(30, (ctx.cpm && ctx.cpm.makespan) || 90))) * 86400000).toISOString().slice(0, 10), tz: o.tz };
-    const files = pick.map(id => ({ id, ...resourceIcs({ ...ctx, project: p }, id, { ...range, sched: icsSched(ctx, o.dates) }) }));
-    out.events = files.reduce((n, x) => n + x.events, 0);
-    if (!o.zip && files.length === 1) { out.text = files[0].text; name = name.replace(/\.zip$/, '.ics'); out.mime = 'text/calendar'; }
-    else { out.files = files.map(x => ({ name: slug(ctx.base) + '-' + slug(x.id) + '.ics', text: x.text })); out.bytes = zipSync(Object.fromEntries(out.files.map(x => [x.name, enc(x.text)]))); }
+    if (o.scope === 'activities') {
+      // activity-based iCalendar: one VCALENDAR with one VEVENT per activity (start -> finish)
+      const a = activityIcs({ ...ctx, project: p, spiderAnalysis: ctx.spiderAnalysis || (p.spiderSource ? spiderAnalysis(p) : null) }, { from: o.from, to: o.to, tz: o.tz, sched: o.dates, prodid: o.prodid });
+      out.text = a.text; out.events = a.events; out.mime = 'text/calendar';
+    } else {
+      const rs = icsResources(p), pick = o.resources && o.resources.length ? o.resources : rs.map(r => r.id);
+      const range = { from: o.from || ctx.startISO, to: o.to || new Date(Date.parse(ctx.startISO + 'T00:00:00Z') + (Math.min(366, Math.max(30, (ctx.cpm && ctx.cpm.makespan) || 90))) * 86400000).toISOString().slice(0, 10), tz: o.tz };
+      const files = pick.map(id => ({ id, ...resourceIcs({ ...ctx, project: p }, id, { ...range, sched: icsSched(ctx, o.dates) }) }));
+      out.events = files.reduce((n, x) => n + x.events, 0);
+      if (!o.zip && files.length === 1) { out.text = files[0].text; name = name.replace(/\.zip$/, '.ics'); out.mime = 'text/calendar'; }
+      else { out.files = files.map(x => ({ name: slug(ctx.base) + '-' + slug(x.id) + '.ics', text: x.text })); out.bytes = zipSync(Object.fromEntries(out.files.map(x => [x.name, enc(x.text)]))); }
+    }
   }
   if (out.text != null && !out.bytes) out.bytes = enc(out.text);
   out.name = o.name ? customName(o.name, name) : name; out.ok = true;

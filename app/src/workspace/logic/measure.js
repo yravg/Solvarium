@@ -16,8 +16,8 @@ import { toU8, listSheets, parseSharedStrings, parseSheet, serialToIso } from '.
 
 export const CHANNELS = [
   { id: 'files', label: 'Files', ok: true }, { id: 'json', label: 'JSON', ok: true }, { id: 'web', label: 'WEB', ok: true },
-  { id: 'ftp', label: 'FTP', ok: false, reason: 'needs a file-transfer connector on the server; none is configured' },
-  { id: 'sftp', label: 'SFTP', ok: false, reason: 'needs a file-transfer connector on the server; none is configured' },
+  { id: 'ftp', label: 'FTP', ok: false, reason: 'needs a file-transfer connector on the server; check /api/orgs/:org/transport/status' },
+  { id: 'sftp', label: 'SFTP', ok: false, reason: 'needs a file-transfer connector on the server; check /api/orgs/:org/transport/status' },
   { id: 'cloud', label: 'Cloud folder', ok: false, reason: 'needs a cloud-folder connector on the server; none is configured' },
 ];
 export const ACCESS = ['enter', 'view'];

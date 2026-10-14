@@ -101,22 +101,25 @@ export function readSpiderResourceModel(input) {
     prior.set(code, num(a.Prior, 0));
     alap.set(code, String(a.Alap || 'ASAP').toUpperCase() === 'ALAP');
     const fixed = [], pools = [];
+    const lmOf = (r) => (r.LoadMin !== undefined && r.LoadMin !== '' ? num(r.LoadMin, null) : null), isVar = (r) => String(r.Variable || '').toLowerCase() === 'yes';
+    // RCS-014 (ASSUMED, no Spider evidence): with opts.useLoadMin (default off) a Variable = Yes assignment whose LoadMin is below its Load books Number x LoadMin (unitsMin) for the whole duration,
+    // replacing the range (floor + top-up) of that assignment; off, the demands are the ones read here.
     // Load 0 books nothing (Spider LoadPlan 0; probes RSC09 B, RSC40 B and C, RSC41 X); a partial Load of whole units is one person per unit (ch, RSC42 export, ASSUMED)
-    const addFixed = (res, units, load = 100, min = null) => { const r = resources.get(res); if (!r || !r.use || load <= 0) return; let u = units * load / 100; if (u <= 0) u = 1; fixed.push({ res, units: u, ...(min != null && min < u ? { min } : {}), ...(load < 100 && Number.isInteger(units) && units > 0 ? { ch: Array(units).fill(load / 100) } : {}) }); };
-    const addPool = (pool, units, load = 100) => {
+    const addFixed = (res, units, load = 100, min = null, loadMin = null, variable = false) => { const r = resources.get(res); if (!r || !r.use || load <= 0) return; let u = units * load / 100; if (u <= 0) u = 1; fixed.push({ res, units: u, ...minUnits(units, load, loadMin, variable), ...(min != null && min < u ? { min } : {}), ...(load < 100 && Number.isInteger(units) && units > 0 ? { ch: Array(units).fill(load / 100) } : {}) }); };
+    const addPool = (pool, units, load = 100, loadMin = null, variable = false) => {
       const p = skills.get(pool); if (!p || !p.allowed.length) return;
       // members the activity is itself assigned to come first
       const preferred = (assignRows[code] || []).filter(r => p.allowed.includes(String(r.ResCode)) && r.Number !== undefined && r.Number !== '').map(r => String(r.ResCode));
       let u = units * load / 100; if (u <= 0) u = 1;
-      pools.push({ pool, allowed: [...new Set([...preferred, ...p.allowed])], units: u });
+      pools.push({ pool, allowed: [...new Set([...preferred, ...p.allowed])], units: u, ...minUnits(units, load, loadMin, variable) });
     };
     for (const mr of multRows[code] || []) for (const it of mults.get(String(mr.Code)) || []) { if (it.kind === 'R') addFixed(it.code, it.units, it.load); else if (it.kind === 'P') addPool(it.code, it.units, it.load); }
     // a skill assigned straight to the activity (assignrespool): a pool demand; the assigns rows of its members are the pick Spider stored, not a second demand (spiderPools.js)
     // a skill row of an activity whose crew holds that skill is the crew's result even when the file names no ResMultCode (the .sprj decoder does not fill it; Spider's own export always does, 1km_road.002): not a second demand
     const crewPools = new Set(); for (const mr of multRows[code] || []) for (const it of mults.get(String(mr.Code)) || []) if (it.kind === 'P') crewPools.add(it.code);
     const own = new Set();
-    for (const r of directSkills.get(code) || []) { const l = spiderLoad(r); if (!skills.has(String(r.Code)) || l <= 0 || crewPools.has(String(r.Code))) continue; addPool(String(r.Code), num(r.Number, 1), l); for (const m of skills.get(String(r.Code)).allowed) own.add(m); }
-    if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '' || spiderLoad(r) <= 0 || own.has(String(r.ResCode))) continue; addFixed(String(r.ResCode), num(r.Number, 1), spiderLoad(r), spiderVarMin(r, a)); } // Load 0 books nothing
+    for (const r of directSkills.get(code) || []) { const l = spiderLoad(r); if (!skills.has(String(r.Code)) || l <= 0 || crewPools.has(String(r.Code))) continue; addPool(String(r.Code), num(r.Number, 1), l, lmOf(r), isVar(r)); for (const m of skills.get(String(r.Code)).allowed) own.add(m); }
+    if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '' || spiderLoad(r) <= 0 || own.has(String(r.ResCode))) continue; addFixed(String(r.ResCode), num(r.Number, 1), spiderLoad(r), spiderVarMin(r, a), lmOf(r), isVar(r)); } // Load 0 books nothing
     demands.set(code, { fixed, pools, variable: variable.has(code) }); // variable: an assignment with Variable = Yes; only minimizeParallel reads it
     if (String(a.DPH || '').toLowerCase() === 'hammock') {
       const ratio = (min, of) => (String(min ?? '').trim() !== '' && num(of) > 0 ? Math.min(Math.max(num(min) / num(of), 0), 1) : null);
@@ -125,6 +128,9 @@ export function readSpiderResourceModel(input) {
   }
   return { resources, skills, demands, prior, alap, hamMin };
 }
+
+// units booked when opts.useLoadMin is on: Number x LoadMin / 100 for a Variable = Yes assignment whose LoadMin is below its Load (else none)
+const minUnits = (units, load, loadMin, variable) => (variable && loadMin != null && loadMin > 0 && loadMin < load ? { unitsMin: units * loadMin / 100 } : {});
 
 // working segments [a, b) of an effective calendar from instant s for n units (exported for the feasibility checker of spiderOptimize.js)
 export function segmentsOf(c, s, n) {
@@ -320,6 +326,9 @@ export function solveSpiderRsc(net, model, opts = {}) {
   const startOf = (l) => (tasks[l.from].status === 'Active' && tasks[l.from].actStart != null && !l.fromRem ? tasks[l.from].actStart : S[l.from]); // what a SS / SF successor anchors on
   const teamCal = {}, teamKey = {}; // ASG-003: per task index the calendars of its used teams and the resulting effective calendar (filled before the placement loop)
   const calOf = (i) => cals[teamKey[i] || tasks[i].cal];
+  // opts.useLoadMin (RCS-014, ASSUMED): a Variable = Yes assignment books Number x LoadMin instead of Number x Load; absent = the demands as read
+  const demCache = new Map(), lm = (a) => { if (a.unitsMin == null) return a; const { min, ch, ...r } = a; return { ...r, units: a.unitsMin }; }; // the constant share replaces the range (min) and the per-person loads (ch)
+  const demOf = (code) => { const d = model.demands.get(code) || { fixed: [], pools: [] }; if (!o.useLoadMin) return d; if (!demCache.has(code)) demCache.set(code, { ...d, fixed: d.fixed.map(lm), pools: d.pools.map(lm) }); return demCache.get(code); };
   const lagCal = (l) => (l.cal && cals[l.cal]) || cals[net.options.projCal] || calOf(l.from);
   const shift = (v, lag, c) => (lag ? c.add(v, lag, false) : v);
   const settle = (c, v) => { const w = c.idx(v), lo = c.finishAt(w), hi = c.startAt(w); return v <= lo || v >= hi ? v : hi; };
@@ -384,7 +393,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   // finishes the work; with 'restrict' a pause longer than the limit restarts the activity after that pause. Calendar breaks are not
   // interruptions: pauses are counted in working units of the activity's calendar. Fixed demands only (an activity on a skill pool stays whole).
   const placeSplit = (i, wStart) => {
-    const c = calOf(i), dd = durOf(i), t = tasks[i], dem = model.demands.get(t.code) || { fixed: [], pools: [] };
+    const c = calOf(i), dd = durOf(i), t = tasks[i], dem = demOf(t.code);
     const minChunk = t.minChunk || 0, restrict = intr.restrict == null ? null : intr.restrict;
     let w = wStart;
     for (let attempt = 0; attempt < 10000; attempt++) {
@@ -501,7 +510,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   // opts.parallel (Bridge probe, Spider v26): the ready activity that can START earliest (instant, resources included; 1km_road.002 rsc_adv_alapstart: trn 16:36:54 goes before snb 16:44:13 of the same day) goes first, the key breaks the tie. ASSUMED which
   // Spider runs use it: the older owner exports (spider-rsc-d/-i/-j/-l) fit the plain priority list only, so the list stays the default.
   const feasDay = (i) => {
-    const c = calOf(i), dd = durOf(i), t = tasks[i], dem = model.demands.get(t.code) || { fixed: [], pools: [] }, span = o.occupancy === 'span';
+    const c = calOf(i), dd = durOf(i), t = tasks[i], dem = demOf(t.code), span = o.occupancy === 'span';
     if (t.status === 'Complete') return -Infinity;
     let w = wLogic(i);
     if (dd > 0) for (let g = 0; g < 100000; g++) {
@@ -534,7 +543,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
       if (nx < 0) break;
       seen.add(nx); pick = nx;
     }
-    const i = pick, c = calOf(i), dd = durOf(i), t = tasks[i], dem = model.demands.get(t.code) || { fixed: [], pools: [] };
+    const i = pick, c = calOf(i), dd = durOf(i), t = tasks[i], dem = demOf(t.code);
     if (t.status === 'Complete' && t.actEnd != null) { // behind the data date: books no resource
       S[i] = t.actStart ?? t.actEnd; F[i] = t.actEnd; done[i] = 1; left--; order.push(i); assigned[i] = [];
       continue;

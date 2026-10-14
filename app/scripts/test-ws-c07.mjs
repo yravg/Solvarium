@@ -6,6 +6,7 @@
 import * as E from '../src/engine/engine.js';
 import { build, act, link } from './spider-synth.mjs';
 import { spiderToProject } from '../src/io/spider.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.js';
 import { SPIDER_TABLES, TABLE_JSON, MAPPED, MINIMAL_SET, IGNORED, tableStatus } from '../src/workspace/logic/spiderSchema.js';
 import { decodeTsvBytes, encodeTsvText, parseDelimited, splitTableFiles, scanDateOrder, spiderJsonToTables, readTsvSet, projectToTsv, diffTables, tsvZip, tsvBytesOf } from '../src/workspace/logic/spiderTsv.js';
@@ -875,6 +876,31 @@ await t('F12 ICS preview and CPM / levelled dates (SP-14-10, SP-AA-01)', () => {
   const ev = (o) => (txt(o).split('BEGIN:VEVENT').find(e => e.includes('DTSTART:' + day.replace(/-/g, '') + 'T080000')) || '');
   ok(/SUMMARY:A4/.test(ev({ dates: 'cpm' })), 'dates from CPM: A4 on its early day');
   ok(!/SUMMARY:A4/.test(ev({ dates: 'levelled' })), 'dates from the levelled plan: A4 not on its early day');
+});
+
+// activity calendar (scope activities) and the interactive HTML page: both opt-in, the defaults are the old files
+await t('F12 activity iCalendar and interactive HTML page: opt-in, deterministic, defaults unchanged', () => {
+  const p = riverside(), c = ctxOf(p), day0 = Date.parse('2024-07-15T00:00:00Z');
+  const a = buildExport(c, 'ics', { scope: 'activities' }), b = buildExport(c, 'ics', { scope: 'activities' });
+  eq([a.name, a.mime, a.text.startsWith('BEGIN:VCALENDAR')].join(' '), 'Riverside-activities.ics text/calendar true', 'one .ics file named -activities');
+  eq(a.events, c.cpm ? p.activities.filter(x => c.cpm.ES[x.id] != null).length : -1, 'one VEVENT per activity that has a date');
+  eq(a.text, b.text, 'the same project gives byte-identical files (fixed DTSTAMP)');
+  ok(/PRODID:-\/\/Solvarium\/\/Activity schedule\/\/EN/.test(a.text) && /PRODID:-\/\/Spider Project\/\/iCalendar\/\/EN/.test(buildExport(c, 'ics', { scope: 'activities', prodid: 'spider' }).text), 'PRODID: Solvarium by default, Spider Project on request');
+  const a4 = p.activities.find(x => x.id === 'A4'), ev = a.text.split('BEGIN:VEVENT').find(e => e.includes('SUMMARY:A4 '));
+  const d = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').slice(0, 13) + '00';
+  ok(ev && ev.includes('DTSTART:' + d(day0 + c.cpm.ES.A4 * 86400000)) && ev.includes('DTEND:' + d(day0 + c.cpm.EF.A4 * 86400000)), 'A4 starts and ends on its CPM days');
+  const win = buildExport(c, 'ics', { scope: 'activities', from: '2024-07-15', to: '2024-07-15' });
+  ok(win.events < a.events && win.events > 0, 'from / to keep only the activities that touch the window');
+  eq(buildExport(c, 'ics', { resources: ['EXC'], from: '2024-07-15', to: '2024-07-19', zip: false }).text.includes('PRODID:-//SchedMate//Resource working periods//EN'), true, 'scope resources (default) is the old file');
+  ok(exportReport(c, 'ics', { scope: 'activities' }).ok, 'the report accepts the activity scope without resources');
+  // Spider source: the minute dates of the Spider view
+  const spj = build({ acts: [act('A', 8)], over: { resources: [{ Code: 'R2', Name: 'Crew 2', Number: '1', Calen: 'CAL' }], assigns: [{ OperCode: 'A', ResCode: 'R2', Number: '1', Load: '100' }] } });
+  const sp = spiderToProject(spj).project, sc = ctxOf(sp, { startISO: '2024-01-01' }), sa = spiderAnalysis(sp), row = sa.byCode.get('A');
+  const se = buildExport(sc, 'ics', { scope: 'activities' }).text;
+  ok(se.includes('DTSTART:' + d(row.ES)) && se.includes('DTEND:' + d(row.EF)) && row.EF > row.ES, 'Spider project: the events carry the Spider minute dates');
+  const html = buildExport(c, 'html', { scope: 'gantt' }).text, hi = buildExport(c, 'html', { scope: 'gantt', interactive: true }).text;
+  ok(!/<script/.test(html) && /<svg/.test(html), 'the default HTML page is the plain page (no script)');
+  ok(/<script>/.test(hi) && /window\.print/.test(hi) && /<svg/.test(hi) && !/https?:/.test(hi.replace('http://www.w3.org/2000/svg', '')), 'interactive: zoom and print on the page, still self-contained');
 });
 
 await t('F12 editable file name and lag format (SP-14-07)', () => {
