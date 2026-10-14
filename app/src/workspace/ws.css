@@ -183,7 +183,10 @@
 .ws-status .xtra > [data-testid="ws-sb-class"] { display: block; flex: 0 100 auto; min-width: 40px; overflow: hidden; text-overflow: ellipsis; line-height: 14px; }
 
 /* E-01: edition-locked entries and the locked screen */
-.ribbon .cmd.locked { opacity: .72; }
+.ribbon .cmd.locked { opacity: .72; outline: 1px dashed var(--line-2); outline-offset: -2px; } /* E-01: dashed outline, so colour is not the only cue */
+.ribbon:not(.icons) .cmd.locked { min-width: 64px; }
+.ribbon:not(.icons) .cmd .rb-lock { right: 1px; letter-spacing: 0; text-transform: none; padding: 1px 3px; } /* room for the lock chip, so it never covers the next button */
+.ribbon.icons .cmd .rb-lock { top: -3px; right: -3px; padding: 1px; font-size: 0; gap: 0; } /* icons mode: just the lock glyph, the word is in the tip and the accessible name */
 .ribbon .cmd { position: relative; }
 .ribbon .cmd .rb-lock { position: absolute; top: 1px; right: 2px; display: inline-flex; align-items: center; gap: 2px; font: 700 9.5px/1 var(--font-sans); font-style: normal; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-ink); background: var(--accent-soft); border-radius: 7px; padding: 1px 4px; }
 .export-item.locked, .wq-cm-item.locked { color: var(--dim); }

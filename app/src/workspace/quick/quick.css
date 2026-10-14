@@ -16,6 +16,8 @@
 .wq-pal-row .id { font: 700 11px var(--font-mono); color: var(--muted); min-width: 34px; }
 .wq-pal-row .path { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wq-pal-row .sp { flex: 1; min-width: 6px; }
+.sv-split .btn[aria-disabled="true"] { opacity: .72; outline: 1px dashed var(--line-2); outline-offset: -2px; } /* E-01: a locked Save, not a missing one */
+.wq-pal-row .lockw { display: inline-flex; align-items: center; gap: 3px; font: 700 9.5px/1 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--accent-ink); background: var(--accent-soft); border-radius: 7px; padding: 2px 5px; }
 .wq-pal-row .why { font-size: 11px; color: var(--bad-ink); max-width: 240px; text-align: right; }
 .wq-pal-row.off .nm, .wq-pal-row.off .path { color: var(--dim); }
 .wq-pal-row.off { cursor: not-allowed; }

@@ -50,6 +50,7 @@ const S = {
   // moved from c10.js: read at first paint (the banner and the edit refusals), before the lazy chunk loads
   'ws.ed.err_cap': ['This edition allows {cap} activities and this project would have {n}. Delete activities to fit the cap before editing.', 'Edisi ini mengizinkan {cap} aktivitas dan proyek ini akan memiliki {n}. Hapus aktivitas hingga sesuai batas sebelum mengedit.'],
   'ws.ed.err_viewer': ['Free Viewer: this edition opens, filters, reports and prints. Only progress entry can change the schedule.', 'Penampil Gratis: edisi ini membuka, menyaring, melaporkan dan mencetak. Hanya entri progres yang dapat mengubah jadwal.'],
+  'ws.ed.err_storage': ['Edition setting could not be saved. It is kept for this session only.', 'Pengaturan edisi tidak dapat disimpan. Hanya disimpan untuk sesi ini.'],
   'ws.ed.err_viewer_save': ['Free Viewer cannot save. Turn on progress entry to save progress.', 'Penampil Gratis tidak dapat menyimpan. Aktifkan entri progres untuk menyimpan progres.'],
   'ws.ed.banner_cap': ['Read-only: this project has {n} activities and the edition cap is {cap}. Delete activities to fit the cap, or change the edition in Plans and editions.', 'Hanya-baca: proyek ini memiliki {n} aktivitas dan batas edisi adalah {cap}. Hapus aktivitas hingga sesuai batas, atau ganti edisi di Paket dan edisi.'],
   'ws.ed.banner_viewer': ['Free Viewer: you can open, filter, report and print. Changes are off{p}.', 'Penampil Gratis: Anda dapat membuka, menyaring, melaporkan dan mencetak. Perubahan nonaktif{p}.'],

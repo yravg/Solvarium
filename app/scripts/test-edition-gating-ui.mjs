@@ -168,6 +168,67 @@ console.log('Cap hint and skeleton');
   ok(await pg.locator('[data-testid="cap-skeleton"]').count() === 0, 'the skeleton is gone once the rows are in');
   await ctx.close();
 }
+// E-01 round 1: lock icon in the menu, tooltip on keyboard focus, icons mode, palette row, Free Viewer Save, blocked storage
+console.log('E-01 round 1');
+{
+  const open = async (edition, init) => {
+    const ctx = await b.newContext({ viewport: { width: 1500, height: 900 } });
+    await ctx.addInitScript(([e, i]) => { try { localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: e })); localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); if (i) eval(i); } catch { /* none */ } }, [edition, init || '']);
+    const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message));
+    await pg.goto(BASE); await pg.waitForSelector('.gtop');
+    await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+    await pg.waitForSelector('[data-testid="ws-sb-edition"], [data-testid="wq-save"]', { timeout: 20000 });
+    return { ctx, pg };
+  };
+  { // Lite: menu lock icon, keyboard-focus tooltip, icons mode chips apart
+    const { ctx, pg } = await open('lite');
+    if (await pg.isVisible('[data-testid="rb-menus-btn"]')) await pg.click('[data-testid="rb-menus-btn"]');
+    await pg.click('[data-testid="bar-risk"]');
+    await pg.waitForSelector('[data-testid="bar-menu-risk"] [role="menuitem"][aria-disabled="true"]');
+    ok(await pg.$$eval('[data-testid="bar-menu-risk"] [role="menuitem"][aria-disabled="true"]', els => els.length > 0 && els.every(e => e.querySelector('.ck svg'))), 'a locked menu entry shows the lock icon as well as the word');
+    await pg.click('.menu-backdrop', { force: true });
+    await pg.click('[data-testid="hdr-group-risk"]'); await pg.click('[data-testid="rb-mode-icons"]').catch(() => {});
+    const chips = await pg.$$eval('.ribbon .cmd.locked .rb-lock', els => els.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; }));
+    ok(chips.length > 1 && chips.every((c, i) => chips.every((d, j) => i === j || c[1] <= d[0] + 0.5 || d[1] <= c[0] + 0.5 || c[3] <= d[2] || d[3] <= c[2])), 'icons mode: the lock chips of adjacent locked buttons do not overlap (' + chips.length + ')');
+    const btn = pg.locator('.ribbon .cmd.locked').first();
+    ok(/dashed/.test(await btn.evaluate(e => getComputedStyle(e).outlineStyle)), 'a locked ribbon button has a dashed outline');
+    await btn.focus(); await pg.keyboard.press('Tab'); await pg.keyboard.press('Shift+Tab');
+    await pg.waitForSelector('.wq-tipbubble', { timeout: 4000 }).catch(() => {});
+    ok(/is not in your edition. Your edition is Lite/.test(await pg.locator('.wq-tipbubble').first().textContent().catch(() => '')), 'keyboard focus on a locked button shows the tip (the edition you have and the one that includes it)');
+    await ctx.close();
+  }
+  { // Standard: the palette opens the locked screen for a locked window
+    const { ctx, pg } = await open('standard');
+    await pg.keyboard.press('Control+k');
+    await pg.waitForSelector('[data-testid="wq-palette-input"]'); await pg.fill('[data-testid="wq-palette-input"]', 'funding');
+    await pg.waitForSelector('[data-testid="wq-pal-row-open:F64"]');
+    ok(/Pro/.test(await pg.textContent('[data-testid="wq-pal-lock-open:F64"]')) && await pg.getAttribute('[data-testid="wq-pal-row-open:F64"]', 'aria-disabled') === null, 'palette: the locked row shows the lock word and stays enabled');
+    await pg.keyboard.press('Enter');
+    await pg.waitForSelector('[data-testid="ws-edition-locked"]', { timeout: 15000 });
+    ok(true, 'palette: Enter opens the locked screen');
+    await ctx.close();
+  }
+  { // Free Viewer: Save stays visible, aria-disabled, the reason is its title, a click stores nothing
+    const { ctx, pg } = await open('viewer');
+    const sv = pg.locator('[data-testid="wq-save"]');
+    ok(await sv.getAttribute('aria-disabled') === 'true' && /Free Viewer cannot save. Turn on progress entry/.test(await sv.getAttribute('title')), 'Free Viewer: Save is aria-disabled with the reason');
+    const n = await pg.evaluate(() => (window.__wsApp.state.projRows || []).length);
+    await sv.click({ force: true }); await pg.waitForTimeout(500);
+    ok(n === await pg.evaluate(() => (window.__wsApp.state.projRows || []).length), 'Free Viewer: a click on Save stores nothing');
+    await ctx.close();
+  }
+  { // blocked storage: F37 says the edition is kept for this session only
+    const { ctx, pg } = await open('open', "const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'airl.edition.v1' && window.__block) throw new Error('blocked'); return s.call(this, k, v); };");
+    await pg.evaluate(() => { window.__block = true; window.__wsApp.wsOpen('F37'); });
+    await pg.click('[data-testid="tab-viewer"]');
+    await pg.waitForSelector('[data-testid="f37-edsel-edition"]', { timeout: 15000 });
+    ok(await pg.locator('[data-testid="f37-ed-held"]').count() === 0, 'storage works: no warning');
+    await pg.selectOption('[data-testid="f37-edsel-edition"]', 'lite');
+    await pg.waitForSelector('[data-testid="f37-ed-held"]', { timeout: 5000 });
+    ok(/Edition setting could not be saved. It is kept for this session only./.test(await pg.textContent('[data-testid="f37-ed-held"]')), 'blocked storage: the user is told the edition is kept for this session only');
+    await ctx.close();
+  }
+}
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors[0] : ''));
 await b.close();
 console.log(`\ntest-edition-gating-ui: ${fails} failed`);

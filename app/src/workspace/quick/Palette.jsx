@@ -3,6 +3,7 @@
 // command that cannot run stays visible and greyed with the reason. Empty query: recent screens and a few suggestions.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
+import { G } from '../shell/glyphs.jsx';
 import { searchPalette, stateOf } from '../logic/commands.js';
 import { effectiveKeys, formatCombo } from '../logic/keys.js';
 
@@ -62,11 +63,12 @@ export default function Palette({ cmds, app, keymap, platform, onClose }) {
             return (
               <React.Fragment key={c.id}>
                 {head ? <div className="wq-pal-head">{head}</div> : null}
-                <div id={'wq-pal-' + i} role="option" aria-selected={i === at ? 'true' : 'false'} aria-disabled={st.ok ? undefined : 'true'} data-at={i === at ? '1' : '0'} data-testid={'wq-pal-row-' + c.id}
+                <div id={'wq-pal-' + i} role="option" aria-selected={i === at ? 'true' : 'false'} aria-disabled={st.ok ? undefined : 'true'} data-tip={c.lock ? c.lock.tip : undefined} data-at={i === at ? '1' : '0'} data-testid={'wq-pal-row-' + c.id}
                   className={'wq-pal-row' + (i === at ? ' at' : '') + (st.ok ? '' : ' off')} onMouseMove={() => setAt(i)} onClick={() => run(c)}>
                   <span className="nm"><Mark text={c.label} q={q} /></span>
                   <span className="path">{c.groupLabel}</span>
                   <span className="sp" />
+                  {c.lock ? <span className="lockw" data-testid={'wq-pal-lock-' + c.id} title={c.lock.tip}><G n="lock" s={10} />{c.lock.tag}</span> : null}
                   {!st.ok ? <span className="why" data-testid={'wq-pal-why-' + c.id}>{st.reason}</span> : null}
                   {keys.slice(0, 2).map(k => <kbd key={k}>{formatCombo(k, platform)}</kbd>)}
                 </div>
