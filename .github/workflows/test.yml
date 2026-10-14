@@ -373,6 +373,7 @@ jobs:
       - run: npm run test:curves
       - run: npm run test:fin-fin
       - run: npm run test:fin-rep
+      - run: npm run test:ifc3d
       # PostgreSQL is not available in this job: the runner prints a notice and exits 0 (the real run is the next job)
       - run: npm run test:server-pg
       - run: npm run build

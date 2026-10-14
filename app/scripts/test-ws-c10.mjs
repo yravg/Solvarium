@@ -660,7 +660,7 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
   eq(PV.VIEWER.allowed, ['open', 'filter', 'reports', 'print'], 'a viewer can open, filter, report, print');
   eq(PV.VIEWER.refused, [{ id: 'edit', http: 403 }, { id: 'save', http: 403 }], 'edit and save are refused with 403');
   eq(canEdit('viewer'), false, 'the real role module agrees: a viewer cannot edit');
-  eq([PV.EDITION_MATRIX.length, PV.EDITION_MATRIX.every(r => r.flags.length === 4), PV.FLAGS_ENFORCED], [6, true, false], 'six Spider rows, four editions, never enforced (D4)');
+  eq([PV.EDITION_MATRIX.length, PV.EDITION_MATRIX.every(r => r.flags.length === 4), PV.FLAGS_ENFORCED], [7, true, false], 'six Spider rows plus the assumed bim row (I-09), four editions, never enforced (D4)');
   eq(PV.EDITION_MATRIX[5].flags, [true, true, true, true], 'file exchange is in every edition');
   eq(PV.EDITION_MATRIX[0].flags, [true, false, false, false], 'optimisation is Pro only');
   ok(Object.values(PLANS).every(p => !('features' in p || 'flags' in p)), 'PLANS carries no feature flags');

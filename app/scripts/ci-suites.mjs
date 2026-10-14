@@ -21,6 +21,7 @@ export const FAST = [
   'test:ci-suites', 'test:dead', 'test:ids', 'test:safe',
   'test:fin-lev',
   'test:fin-fin',
+  'test:ifc3d',
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
@@ -52,6 +53,7 @@ export const NOT_IN_CI = {
   // CODE-15 / T-08-14: shortcuts over the suites above (scripts/run-tests.mjs runs them in parallel); every suite they run is its own CI step
   'test:fast': RUNNER, 'test:fast-serial': 'alias of npm test (scripts/run-suites.mjs, the FAST gate one by one); its suites are CI steps',
   'test:g:engine': RUNNER, 'test:g:agent': RUNNER, 'test:g:io': RUNNER, 'test:g:workspace': RUNNER, 'test:g:server': RUNNER, 'test:g:analysis': RUNNER, 'test:g:ui-browser': RUNNER, 'test:g:perf': RUNNER,
+  'test:ifc3d-ui': UI + '; I-09 3D IFC viewer on a synthetic IFC',
   'test:scenarios-all-files': 'the real-file what-if gate (P1 / P2 XER, Spider JSON, PSPLIB); reads the owner\'s OneDrive files, minutes per file',
   'test:fin-fin-ui': UI,
 };
