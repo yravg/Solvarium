@@ -50,7 +50,7 @@ const step = async (pg, s) => { await pg.click(sel('f74-dist-step-' + s)); };
 const writeAndCollect = async (pg) => {
   const got = []; const on = async (d) => { const p = path.join(tmp, d.suggestedFilename()); await d.saveAs(p); got.push(p); };
   pg.on('download', d => { on(d); });
-  await pg.click(sel('f74-dist-write')); await pg.waitForFunction(() => /schedmate/.test(document.body.innerText) || true); await pg.waitForTimeout(800);
+  await pg.click(sel('f74-dist-write')); await pg.waitForFunction(() => /schedmate/.test(document.body.innerText) || true); await pg.waitForTimeout(3000);
   return got;
 };
 
@@ -61,7 +61,9 @@ try {
   ok(await pg.locator(sel('f74-dist-step-merge')).isDisabled(), 'the Merge step is locked until a file is received');
   ok(/Receive at least one file first/.test(await pg.getAttribute(sel('f74-dist-step-merge'), 'title')), 'and says why');
   eq(await pg.$$eval('[data-testid^="f74-tr-"]', e => e.map(x => x.getAttribute('data-testid').slice(7))), ['hand', 'folder', 'mail', 'ftp'], 'four transport cards');
-  ok(await pg.locator(sel('f74-trpick-mail')).isDisabled() && /needs a mail contract/.test(await pg.innerText(sel('f74-tr-mail'))), 'e-mail is locked with the mail-contract reason');
+  ok(await pg.locator(sel('f74-trpick-mail')).isDisabled() && /No mail provider is set up for this app\./.test(await pg.innerText(sel('f74-tr-mail'))), 'e-mail is locked with the board wording');
+  ok(/Transport: files by hand/.test(await pg.innerText(sel('f74-dist-sb'))) && /Signed in: /.test(await pg.innerText(sel('f74-dist-sb'))), 'the window footer reads the signed-in user and the transport');
+  ok(!(await pg.$$eval('[data-testid^="f74-dist-"][data-status] td:last-child', e => e.map(x => x.textContent))).some(x => x.includes('T')), 'LAST SENT has no ISO T');
   await pg.waitForFunction(() => /needs the SchedMate server/.test((document.querySelector('[data-testid="f74-tr-ftp"]') || {}).innerText || ''), null, { timeout: 10000 }).catch(() => {});
   ok(await pg.locator(sel('f74-trpick-ftp')).isDisabled() && /needs the SchedMate server/.test(await pg.innerText(sel('f74-tr-ftp'))), 'FTP is locked with its reason where no server answers (a static host)');
   ok(await pg.locator(sel('f74-trpick-folder')).isEnabled() && /files are downloaded instead/.test(await pg.innerText(sel('f74-tr-folder'))), 'a browser without folder access can still pick the shared folder: the card says the files download');
@@ -169,6 +171,10 @@ try {
   await p4.waitForSelector(sel('f74-dist-prog'));
   ok(/of 3 written/.test(await p4.innerText(sel('f74-dist-prog'))) && await p4.locator(sel('f74-dist-prog') + ' [role=progressbar]').count() === 1, 'progress shows while files are written: ' + (await p4.innerText(sel('f74-dist-prog'))).replace(/\s+/g, ' '));
   ok(await p4.locator(sel('f74-dist-cancel')).isEnabled(), 'Cancel stays available');
+  await p4.waitForFunction(() => document.querySelectorAll('[data-testid="f74-dist-prog"] li').length >= 1);
+  ok(/\.schedmate\.json/.test(await p4.innerText(sel('f74-dist-prog') + ' li')), 'the files written so far are listed while it runs');
+  await p4.waitForSelector(sel('f74-dist-sb'));
+  ok(/Transport: shared folder/.test(await p4.innerText(sel('f74-dist-sb'))), 'the footer follows the transport');
   await p4.click(sel('f74-dist-cancel'));
   await p4.waitForSelector(sel('f74-dist-res'));
   const written = await p4.evaluate(() => Object.keys(window.__fs.out).length);

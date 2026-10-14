@@ -156,7 +156,7 @@ try {
   await pg.click(T('f74-tab-dist'));
   await pg.waitForFunction(() => document.querySelector('[data-testid="f74-trpick-ftp"]') && !document.querySelector('[data-testid="f74-trpick-ftp"]').disabled, null, { timeout: 15000 });
   ok(await pg.locator(T('f74-trpick-hand')).isChecked(), 'the default transport is still files by hand');
-  ok(/needs a mail contract/.test(await text(pg, 'f74-tr-mail')) && await pg.locator(T('f74-trpick-mail')).isDisabled(), 'e-mail stays locked with the mail-contract message');
+  ok(/No mail provider is set up/.test(await text(pg, 'f74-tr-mail')) && await pg.locator(T('f74-trpick-mail')).isDisabled(), 'e-mail stays locked with the mail-contract message');
   await pg.click(T('f74-trpick-ftp'));
   await pg.waitForSelector(T('f74-ftp-target'));
   ok(/Plan drop/.test(await pg.locator(T('f74-ftp-target')).innerText()) && /Passive/.test(await text(pg, 'f74-ftp-mode')), 'FTP lists the saved target and shows its mode');

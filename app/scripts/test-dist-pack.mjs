@@ -114,4 +114,7 @@ eq([rec.org.audit.at(-1).action, rec.org.audit.at(-1).detail], ['merge', '2 file
 eq([recordMerge(org, ['u2'], 'u2', NOW).status, recordMerge(org, ['zz'], 'u1', NOW).status, recordMerge(org, [], 'u1', NOW).status], [403, 400, 400]); // only an Admin; only users of this organisation
 ok(!org.users.some(u => u.lastReceived), 'the organisation passed in is not touched');
 
+// ---- E-06: a stamp reads as the board shows it, '2026-10-06 09:12'
+eq([DP.stamp('2026-10-06T09:12'), DP.stamp('2026-10-06T09:12:44.000Z'), DP.stamp(''), DP.stamp(undefined)], ['2026-10-06 09:12', '2026-10-06 09:12', '-', '-']);
+
 console.log(`test-dist-pack: ${n} checks passed`);
