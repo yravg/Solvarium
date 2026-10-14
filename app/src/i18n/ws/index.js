@@ -20,5 +20,6 @@ import sproject from './sproject.js';
 import edshell from './edshell.js';
 import a11yAudit from './a11yAudit.js';
 import resmat from './resmat.js';
-const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock, undosave, ugg, uiaMenu, srisk, sscript, sproject, edshell, a11yAudit, resmat];
+import whatsnew from './whatsnew.js';
+const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock, undosave, ugg, uiaMenu, srisk, sscript, sproject, edshell, a11yAudit, resmat, whatsnew];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };
