@@ -57,7 +57,7 @@ const S = {
   'ws.imx.bk_pick': ['Create', 'Buat'], 'ws.imx.bk_book': ['Book', 'Buku'], 'ws.imx.bk_code': ['Code', 'Kode'], 'ws.imx.bk_also': ['Also copied', 'Ikut disalin'],
   'ws.imx.bk_row': ['Create {book} {code}', 'Buat {book} {code}'],
   'ws.imx.bk_calendars': ['Calendar', 'Kalender'], 'ws.imx.bk_components': ['Cost component', 'Komponen biaya'], 'ws.imx.bk_materials': ['Material', 'Material'],
-  'ws.imx.bk_sets': ['Set', 'Set'], 'ws.imx.bk_centres': ['Material centre', 'Pusat material'], 'ws.imx.bk_fields': ['User field', 'Kolom pengguna'],
+  'ws.imx.bk_sets': ['Set', 'Set'], 'ws.imx.bk_centres': ['Material centre', 'Pusat material'], 'ws.imx.bk_costcentres': ['Cost centre', 'Pusat biaya'], 'ws.imx.bk_fields': ['User field', 'Kolom pengguna'],
   'ws.imx.cmp_notcompared': ['Categories with the box cleared are not compared at all.', 'Kategori yang kotaknya dikosongkan sama sekali tidak dibandingkan.'],
   'ws.imx.cmp_ident': ['identical', 'identik'],
   'ws.imx.cmp_ident_all': ['No differences in the {n} categories compared. Costs, Materials and periods included.', 'Tidak ada perbedaan di {n} kategori yang dibandingkan. Biaya, Material dan periode termasuk.'],

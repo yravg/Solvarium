@@ -18,6 +18,7 @@ import { finishDayOf } from '../../util/finishDay.js';
 import { normalizeModel, addComponent } from './costModel.js';
 import { normalizeMaterials, addMaterial, sets, centres } from './materials.js';
 import { extOf } from './userFields.js';
+import { normalizeCentres, addCentre, updateCentre } from './costCentres.js';
 
 export const KINDS = ['baseline', 'project', 'previous'];
 export { CATS, CAT_LABEL, CHIPS, FIELDS, defaultFieldSettings };
@@ -112,11 +113,11 @@ export function ganttRows(cmp, cur) {
 // Activities of the compared project that the current one lacks (not renumbered ones) are added, flagged `fromCompare`, not started; links to
 // activities the current project does not have are dropped; resources they use that the current project lacks are added too.
 // W-43: the reference books the project holds are filled the same way (see createMissingBooks); nothing existing is overwritten.
-export const NO_BOOKS = () => ({ calendars: [], components: [], materials: [], sets: [], centres: [], fields: [] });
+export const NO_BOOKS = () => ({ calendars: [], components: [], materials: [], sets: [], centres: [], costcentres: [], fields: [] });
 
 /** Calendars (day grid, by key), cost components (F32, by code), materials with their sets and material centres (F59, by code) and user fields (F49, by code) the
  *  compared project holds and the current one lacks. Matched case-insensitively; the current project's own row wins; new rows get free ids, the flag, and set /
- *  centre members follow the materials by code. ASSUMED: Spider matches reference-book rows by code; the per-user F48 norm books and the F58 cost centres are not project data / not copied. */
+ *  centre members follow the materials by code. F58 cost centres (by code) take their members along: components and materials by code, resources by id; derived centres by code. ASSUMED: Spider matches reference-book rows by code; the per-user F48 norm books are not project data / not copied. */
 export function createMissingBooks(cur, cmp, flag, skip = new Set()) { // skip = row keys 'book:code' the person unticked (I-08), left out
   const books = NO_BOOKS(), lc = (v) => String(v == null ? '' : v).toLowerCase(), ce = cmp.ext || {}, ext = { ...(cur.ext || {}) };
   let calendars = cur.calendars || {};
@@ -146,6 +147,31 @@ export function createMissingBooks(cur, cmp, flag, skip = new Set()) { // skip =
     }
     if (books.materials.length || books.sets.length || books.centres.length) ext.F59 = m;
   }
+  if (ce.F58 && (ce.F58.centres || []).length) {
+    const cc = normalizeCentres(ce.F58), cur58 = normalizeCentres(ext.F58), made = new Map(); // compared centre id -> current centre id
+    const comps = ce.F32 ? normalizeModel(ce.F32, cmp).components : [], curComps = ext.F32 ? normalizeModel(ext.F32, cur).components : [];
+    const mats = ce.F59 ? normalizeMaterials(ce.F59).materials : [], curMats = ext.F59 ? normalizeMaterials(ext.F59).materials : [], resIds = new Set((cur.resources || []).map(r => r.id));
+    const byCode = (list, code) => list.find(y => lc(y.code) === lc(code));
+    const mapMember = (m) => {
+      if (m.type === 'resource') return resIds.has(m.id) ? m : null;
+      const hit = byCode(m.type === 'material' ? curMats : curComps, ((m.type === 'material' ? mats : comps).find(y => y.id === m.id) || {}).code);
+      return hit ? { type: m.type, id: hit.id } : null;
+    };
+    let m = cur58;
+    for (const x of cc.centres) {
+      const hit = byCode(m.centres, x.code);
+      if (hit) { made.set(x.id, hit.id); continue; }
+      if (skip.has('costcentres:' + x.code)) continue;
+      const taken = new Set(m.centres.flatMap(y => (y.members || []).map(z => z.type + ':' + z.id)));
+      const members = x.derived ? [] : (x.members || []).map(mapMember).filter(z => z && !taken.has(z.type + ':' + z.id));
+      const r = addCentre(m, { ...x, id: undefined, members, derived: null, fromCompare: flag }); if (r.ok) { m = r.model; made.set(x.id, r.id); books.costcentres.push(x.code); }
+    }
+    for (const x of cc.centres) if (x.derived && books.costcentres.some(c => lc(c) === lc(x.code))) { // derived parts point at current centres; a cycle or a missing part leaves it plain
+      const parts = x.derived.filter(p => made.has(p.centre)).map(p => ({ ...p, centre: made.get(p.centre) })), r = parts.length ? updateCentre(m, made.get(x.id), { derived: parts }) : null;
+      if (r && r.ok) m = r.model;
+    }
+    if (books.costcentres.length) ext.F58 = m;
+  }
   if (ce.F49 && Array.isArray(ce.F49.fields)) {
     const f49 = extOf(cur), add = ce.F49.fields.filter(f => f && f.code && !f49.fields.some(x => lc(x.code) === lc(f.code)) && !skip.has('fields:' + f.code));
     if (add.length) { ext.F49 = { ...(ext.F49 || {}), ...f49, fields: [...f49.fields, ...add.map(f => ({ ...f, fromCompare: flag }))] }; books.fields.push(...add.map(f => f.code)); }
@@ -169,6 +195,7 @@ export function bookRows(cur, cmp) {
     for (const code of books.sets) row('sets', code, (cm.sets.find(y => lc(y.code) === lc(code)) || {}).name);
     for (const code of books.centres) row('centres', code, (cm.centres.find(y => lc(y.code) === lc(code)) || {}).name);
   }
+  for (const code of books.costcentres) row('costcentres', code, (normalizeCentres(ce.F58).centres.find(y => lc(y.code) === lc(code)) || {}).name);
   for (const code of books.fields) row('fields', code, ((ce.F49.fields || []).find(f => lc(f.code) === lc(code)) || {}).name);
   return out;
 }
