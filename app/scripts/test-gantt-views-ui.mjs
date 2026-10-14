@@ -193,6 +193,9 @@ if (want('G-06')) {
   const code = await pg.locator(tid('f74-com-phase')).inputValue();
   ok(/WBS node: \d+ activities/.test(await pg.locator(tid('f74-com-phase-info')).innerText()), 'the Phase select names the phase and says how many activities it holds (' + code + ')');
   ok(await pg.locator(tid('f74-com-post')).isDisabled(), 'Post is disabled until there is text');
+  ok(/disabled until there is text.*4000 characters/.test(await pg.locator(tid('f74-com-foot')).innerText()), 'with nothing typed the helper says why Post is disabled and the limit');
+  ok(/on the schedule, an activity, a phase or an agent chat/.test(await pg.locator(tid('f74-com-sub')).innerText()), 'the Comments heading has its caption');
+  ok(/Live updates lost/.test(await pg.locator(tid('f74-live')).innerText()) && /polling/.test(await pg.locator(tid('f74-live-note')).innerText()), 'push dropped: the chip says updates are lost and the note says polling keeps the panel working');
   await pg.fill(tid('f74-com-text'), 'Pond sign-off is done');
   ok(/phase .+, visible to the team/.test(await pg.locator(tid('f74-com-foot')).innerText()) && /21 of 4000 characters/.test(await pg.locator(tid('f74-com-foot')).innerText()), 'the footer says where the post goes and counts characters: ' + (await pg.locator(tid('f74-com-foot')).innerText()));
   await pg.click(tid('f74-com-post'));
@@ -202,7 +205,8 @@ if (want('G-06')) {
   // an older server refuses the phase target: a clear sentence, the text stays
   oldServer = true;
   await pg.fill(tid('f74-com-text'), 'second note'); await pg.click(tid('f74-com-post'));
-  await pg.waitForFunction(() => /older than the app/.test((document.querySelector('[data-testid="f74-team-msg"]') || {}).innerText || ''), null, { timeout: 5000 });
+  await pg.waitForFunction(() => /older than the app/.test((document.querySelector('[data-testid="f74-com-err"]') || {}).innerText || ''), null, { timeout: 5000 });
+  ok(!/older than the app/.test(await pg.locator(tid('f74-team-msg')).innerText().catch(() => '')), 'the refusal is shown inside the form (alert under the box), not in the top chip');
   ok(await pg.locator(tid('f74-com-text')).inputValue() === 'second note', 'an older server: the refusal says it does not know phase threads and the text stays in the box');
   // a project without a WBS: the option is off and the note says why
   await app(pg, () => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map(x => ({ ...x, wbs: '' })) }, 'test'); });
