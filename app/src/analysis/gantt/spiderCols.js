@@ -36,6 +36,14 @@ export const SPIDER_COLS = {
   sig: { label: 'ws.f52.col_sig', title: 'ws.f52.col_sig_title', w: 64, num: false }, // F52: the signal marker (drawn by the Gantt, which knows the signal)
 };
 
+// W7: the table columns that go with the assignment rows under an activity (asgTree.js); drawn by the Gantt, chosen with gantt.asgCols, not the chooser
+export const ASG_COL_DEFS = {
+  vol: { label: 'ws.gt.h_vol', title: 'ws.gt.h_vol_t', w: 76, num: true },
+  unit: { label: 'ws.gt.h_unit', title: 'ws.gt.h_unit_t', w: 44, num: false },
+  prod: { label: 'ws.gt.h_prod', title: 'ws.gt.h_prod_t', w: 88, num: true },
+  exp: { label: 'ws.gt.h_exp', title: 'ws.gt.h_exp_t', w: 96, num: true },
+};
+
 const minus = (n) => (n < 0 ? '−' : '');
 export function fmtFloatValue(v, unit = 'h') {
   if (v == null || !Number.isFinite(v)) return '—';
