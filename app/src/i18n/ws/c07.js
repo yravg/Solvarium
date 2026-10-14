@@ -381,6 +381,8 @@ const S = {
   'f70_search_n': ['Search {n} commands', 'Cari {n} perintah'],
   'f70_reason': ['Reason', 'Alasan'],
   'f70_reason_aria': ['Reason for unsupported', 'Alasan tidak didukung'],
+  'f70_loading': ['Reading the registry ({n} entries)...', 'Membaca registri ({n} entri)...'],
+  'f70_reason_off': ['The reason applies to unsupported commands only', 'Alasan hanya berlaku untuk perintah yang tidak didukung'],
   'f70_any': ['Any', 'Apa saja'],
   'f70_console_only': ['Runs in the console only', 'Hanya berjalan di konsol'],
   'f70_why_nobinding': ['No script binding yet', 'Belum ada ikatan skrip'],

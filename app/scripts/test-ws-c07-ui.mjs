@@ -333,8 +333,17 @@ console.log('F65 publish');
 console.log('F70 command reference');
 {
   const pg = await page();
+  await pg.addInitScript(() => { window.__f70seen = []; new MutationObserver(() => { if (document.querySelector('[data-testid="f70-loading"]')) window.__f70seen.push(document.querySelector('[data-testid="f70-loading"]').innerText.replace(/\s+/g, ' ').trim()); }).observe(document, { childList: true, subtree: true }); });
   await open(pg, 'F70');
   ok((await pg.$$('[data-testid^="f70-grp-"]')).length === 15 && await has(pg, '[data-testid="f70-by-group"]'), 'S-01: the registry groups are the default navigation (All + 14): ' + (await pg.$$('[data-testid^="f70-grp-"]')).length);
+  ok(await app(pg, () => window.__f70seen.some(x => /^Reading the registry \(\d+ entries\)/.test(x))) && !await has(pg, '[data-testid="f70-loading"]'), 'S-01: the Loading state "Reading the registry (N entries)..." shows first and is gone once the list is read');
+  await pg.check('[data-testid="f70-st-implemented"]', { force: true });
+  ok(await pg.isDisabled('[data-testid="f70-reason"]'), 'S-01: the reason filter is off while the status filter is Implemented');
+  await pg.check('[data-testid="f70-st-unsupported"]', { force: true });
+  ok(!await pg.isDisabled('[data-testid="f70-reason"]'), 'S-01: the reason filter works with Unsupported');
+  await pg.selectOption('[data-testid="f70-reason"]', 'nobinding'); await pg.check('[data-testid="f70-st-implemented"]', { force: true });
+  ok(await pg.inputValue('[data-testid="f70-reason"]') === '' && await pg.locator('[data-testid^="f70-cmd-"]').count() > 0, 'S-01: switching to Implemented clears the reason, the list is not empty');
+  await pg.check('[data-testid="f70-st-all"]', { force: true });
   await pg.check('[data-testid="f70-by-family"]', { force: true });
   ok((await pg.$$('[data-testid^="f70-fam-"]')).length === 7 && /^Export 14$/.test(await text(pg, '[data-testid="f70-fam-export"]').then(s => s.trim())), 'seven families, Export has 14 commands');
   ok(/\d+ implemented, \d+ stub, \d+ unsupported/.test(await text(pg, '[data-testid="f70-status-counts"]')), 'status counts: ' + await text(pg, '[data-testid="f70-status-counts"]'));
