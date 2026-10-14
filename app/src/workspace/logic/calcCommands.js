@@ -19,6 +19,7 @@ import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
 import { spiderCostRollup } from '../../analysis/parity/spiderProject.js';
 import { APP_VERSION } from '../../version.js';
 import { finishDayOf } from '../../util/finishDay.js';
+import { storeBaseline } from './calcBaseline.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -149,6 +150,7 @@ export function* commandSteps(api, cmd, options = {}, o = {}) {
   const kind = cmd === 'cpm' ? 'cpm' : cmd === 'level' ? 'level' : undefined;
   const post = evaluate(app, { method: options.method, at: o.at, kind });
   yield { label: 'report', pct: 70 };
+  if (kind && post.snap.status === 'ok') storeBaseline(app, post.ctx.plan, { cmd: kind, engine: post.snap.engine, at: o.at }); // L-07: F19 "Update baseline comparison after calculation" (off by default)
   const extra = { ms: ms == null ? null : Math.round(ms * 10) / 10 };
   if (cmd === 'peaks' || ((cmd === 'cpm' || cmd === 'level') && options.chainPeaks !== false)) { extra.peaks = peaksOf(app, kind); yield { label: 'peaks', pct: 85 }; }
   if (cmd === 'costs' || ((cmd === 'cpm' || cmd === 'level') && options.chainCosts !== false)) extra.costs = costsOf(app, kind);

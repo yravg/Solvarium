@@ -27,7 +27,7 @@ const S = {
   'ws.f01.f_snet': ['Start [NET] ▲', 'Mulai [NET] ▲'], 'ws.f01.f_fnlt': ['Finish [NLT] ▼', 'Selesai [NLT] ▼'], 'ws.f01.f_early': ['Early dates · CPM', 'Tanggal awal · CPM'],
   'ws.f01.f_factstart': ['FactStart', 'FactStart'], 'ws.f01.f_factfin': ['FactFin', 'FactFin'], 'ws.f01.f_priority': ['Priority', 'Prioritas'],
   'ws.f01.f_volume': ['Volume [Remaining]', 'Volume [Sisa]'], 'ws.f01.f_volunit': ['Volume unit', 'Satuan volume'], 'ws.f01.f_flags': ['Flags', 'Penanda'],
-  'ws.f01.f_scalable': ['Scalable', 'Dapat diskalakan'], 'ws.f01.f_keyvolume': ['Key volume', 'Volume kunci'], 'ws.f01.f_dph': ['Activity kind', 'Jenis aktivitas'],
+  'ws.f01.f_scalable': ['Scalable', 'Dapat diskalakan'], 'ws.f01.f_adjustable': ['Adjustable', 'Dapat disesuaikan'], 'ws.f01.f_keyvolume': ['Key volume', 'Volume kunci'], 'ws.f01.f_dph': ['Activity kind', 'Jenis aktivitas'],
   'ws.f01.f_dur': ['Duration', 'Durasi'], 'ws.f01.f_teams': ['Duration of teams, total', 'Durasi tim, total'], 'ws.f01.f_cal': ['Calendar', 'Kalender'],
   'ws.f01.f_alap': ['Scheduling', 'Penjadwalan'], 'ws.f01.f_color': ['Colour · font', 'Warna · huruf'], 'ws.f01.f_font': ['Font', 'Huruf'], 'ws.f01.f_fontdefault': ['Font by default', 'Huruf bawaan'],
   'ws.f01.f_notes': ['Notes', 'Catatan'], 'ws.f01.f_wbs': ['WBS / phase', 'WBS / fase'], 'ws.f01.f_remain': ['Duration · remaining', 'Durasi · sisa'],
