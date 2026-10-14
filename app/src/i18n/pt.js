@@ -840,7 +840,6 @@ export default {
   "ws.f09.vnote_raw": "linhas mantidas da importação, tabela Spider \"{t}\"",
   "ws.f09.vnote_teams": "uma linha por atividade, tabela Spider \"teams\"",
   "ws.f42.sample_ctl": "Quatro atualizações m1 a m4, com uma semana de intervalo (18 a 21 du)",
-  "ws.f42.sample_err": "Não foi possível montar o exemplo de {id}. Nada foi baixado. Tente novamente; se repetir, informe o id do fluxo de trabalho.",
   "ws.f42.sample_finmat": "Substituto, não dados do fornecedor: 12 atividades, 3 recursos, 14 alocações",
   "ws.f42.sample_sdpm": "Ramo probabilístico: a opção 2 soma 2 du (12 ou 14 du)",
   "ws.f42.standin": "exemplo substituto: conferido com 12 / 3 / 14, não 54 / 9 / 137",

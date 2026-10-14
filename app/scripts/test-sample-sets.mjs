@@ -11,6 +11,7 @@ import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { readTsvSet } from '../src/workspace/logic/spiderTsv.js';
 import c01 from '../src/i18n/ws/c01.js';
+import c10 from '../src/i18n/ws/c10.js';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -56,4 +57,19 @@ eq(TU.WORKFLOWS.filter(w => w.sample).map(w => w.id), ['u1', 'u3', 'u4', 'u5', '
 eq(TU.WORKFLOWS.filter(w => w.fixture || w.sample).length, 14, 'cf1, lvl and twelve samples: every workflow has one');
 for (const k of ['sample_dl', 'sample_hint', 'tip_sample', 'sample_chip']) ok(c01.en['ws.f42.' + k] && c01.id['ws.f42.' + k] && c01.en['ws.f42.' + k] !== c01.id['ws.f42.' + k], 'EN + ID ws.f42.' + k);
 for (const key of Object.keys(S.SAMPLES)) ok(c01.en['ws.f42.sample_' + key] && c01.id['ws.f42.sample_' + key], 'label for sample ' + key);
+
+// I-07 board: file list as a range, NEW chips, gallery filter, new EN + ID strings
+eq(S.fileRange(S.SAMPLES.ctl.files().map(f => f.name)), 'sample-ctl-m1…m4.json', 'control file list as a range');
+eq(S.fileRange(['sample-sdpm.json']), 'sample-sdpm.json', 'one file stays as it is');
+eq(S.fileRange(S.SAMPLES.upd.files().map(f => f.name)), 'sample-update-1…2.json', 'update pair as a range');
+eq(S.NEW_SAMPLES, ['ctl', 'sdpm', 'finmat'], 'the three new cards');
+{
+  const title = (w) => c10.en['ws.f42.wf_' + w.id];
+  eq(TU.filterWorkflows(TU.WORKFLOWS, '', title).length, 15, 'empty filter keeps all 15');
+  eq(TU.filterWorkflows(TU.WORKFLOWS, 'river', title).length, 0, 'river matches no workflow (empty state)');
+  eq(TU.filterWorkflows(TU.WORKFLOWS, ' FinMat ', title).map(w => w.id), ['finmat'], 'case-insensitive title match');
+  eq(TU.filterWorkflows(TU.WORKFLOWS, '18.10', title).map(w => w.id), ['ctl'], 'PRD section match');
+}
+for (const k of ['empty', 'tip_filter_clear', 'tip_retry', 'filter_ph', 'filter_all', 'filter_n', 'filter_empty', 'filter_clear', 'chip_new', 'chip_assumed', 'loading', 'sample_fail', 'try_again', 'no_sample']) ok(c01.en['ws.f42.' + k] && c01.id['ws.f42.' + k] && c01.en['ws.f42.' + k] !== c01.id['ws.f42.' + k], 'EN + ID ws.f42.' + k);
+ok(/sw001, river, pools, alloc, costs, SDPM are not shipped/.test(c01.en['ws.f42.sample_hint']), 'banner lists the vendor data that is not shipped');
 console.log(`sample sets: ${n} checks passed`);

@@ -96,6 +96,33 @@ try {
   }
   ok(/stand-in|Stand-in/.test(await text('f42-sample-note-finmat')), 'the FinMat card says it is a stand-in', await text('f42-sample-note-finmat'));
 
+  // I-07 board states: NEW chips, ASSUMED notes, file range, filter + empty state, disabled card, loading, error with Try again
+  ok(await pg.isVisible(T('f42-new-ctl')) && await pg.isVisible(T('f42-new-sdpm')) && await pg.isVisible(T('f42-new-finmat')), 'NEW chip on the three new cards');
+  ok(!(await pg.isVisible(T('f42-new-u1'))), 'no NEW chip on the Properties card');
+  ok(/ASSUMED/.test(await text('f42-sample-note-ctl')) && /ASSUMED/.test(await text('f42-sample-note-sdpm')), 'ASSUMED chip on the Control and SDPM notes');
+  ok(await text('f42-sample-file-ctl') === 'sample-ctl-m1…m4.json', 'Control file list as a range', await text('f42-sample-file-ctl'));
+  ok(/synthetic/.test(await text('f42-sample-hint')) && /sw001, river, pools, alloc, costs, SDPM are not shipped/.test(await text('f42-sample-hint')), 'banner lists the vendor data not shipped');
+  ok(await text('f42-count') === 'all 15', 'counter says all 15', await text('f42-count'));
+  ok(await pg.isVisible(T('f42-sample-off-tam')) && await pg.isDisabled(T('f42-sample-off-tam')) && /No sample for this workflow yet/.test(await text('f42-nosample-tam').catch(() => '') + await text('f42-wf-tam')), 'a card without a sample shows a disabled Download sample and the reason');
+  await pg.fill(T('f42-filter'), 'river');
+  ok(await pg.isVisible(T('f42-empty')) && /No workflow matches "river"\. Clear the filter to see all 15\./.test(await text('f42-empty')), 'empty state names the filter', await text('f42-empty').catch(() => ''));
+  await pg.click(T('f42-filter-clear'));
+  ok(await text('f42-count') === 'all 15' && (await pg.$$('[data-testid^="f42-wf-"]')).length === 15, 'Clear filter brings back all 15');
+  await pg.fill(T('f42-filter'), 'control');
+  ok((await pg.$$('[data-testid^="f42-wf-"]')).length === 1 && await text('f42-count') === '1 of 15', 'filter keeps the matching card and counts it', await text('f42-count'));
+  await pg.fill(T('f42-filter'), '');
+  await pg.evaluate(async () => { const m = await import('/src/workspace/logic/sampleSets.js'); window.__ctlFiles = m.SAMPLES.ctl.files; m.SAMPLES.ctl.files = () => { throw new Error('boom'); }; });
+  const bad = []; const onb = (d) => bad.push(d.suggestedFilename()); pg.on('download', onb);
+  await pg.click(T('f42-sample-dl-ctl'));
+  await pg.waitForSelector(T('f42-err-ctl'));
+  pg.off('download', onb);
+  ok(bad.length === 0, 'a failed build downloads nothing');
+  ok(/Could not build/.test(await text('f42-err-ctl')) && /workflow id ctl/.test(await text('f42-err-ctl')) && await pg.isVisible(T('f42-retry-ctl')), 'in-card error with the workflow id and Try again', await text('f42-err-ctl'));
+  await pg.evaluate(async () => { const m = await import('/src/workspace/logic/sampleSets.js'); m.SAMPLES.ctl.files = window.__ctlFiles; });
+  const okNames = []; const onr = (d) => okNames.push(d.suggestedFilename()); pg.on('download', onr);
+  await pg.click(T('f42-retry-ctl')); await pg.waitForTimeout(600); pg.off('download', onr);
+  ok(okNames.length === 4 && !(await pg.isVisible(T('f42-err-ctl')).catch(() => false)), 'Try again downloads the four files and clears the error', okNames.join());
+
   console.log('I-08 F36 comparison: category rail and per-row books');
   await openWin('F36');
   const mk = await pg.evaluate(async () => {

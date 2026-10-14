@@ -96,3 +96,6 @@ export const PERSONAS = [
 export const personaById = (id) => PERSONAS.find(p => p.id === id) || null;
 /** the role the app takes after a persona is picked: Viewer forces viewer; any other persona lifts a viewer back to planner and keeps planner / admin */
 export const roleFor = (persona, current) => (persona && persona.role) || (current === 'viewer' ? 'planner' : (current || 'planner'));
+
+/** gallery filter: keeps the workflows whose title, PRD section or id contains the text (case-insensitive); an empty text keeps all */
+export const filterWorkflows = (list, q, title) => { const x = String(q || '').trim().toLowerCase(); return x ? list.filter(w => (title(w) + ' ' + w.prd + ' ' + w.id).toLowerCase().includes(x)) : list; };

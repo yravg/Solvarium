@@ -840,7 +840,6 @@ export default {
   "ws.f09.vnote_raw": "lignes reprises de l'import, table Spider « {t} »",
   "ws.f09.vnote_teams": "une ligne par activité, table Spider « teams »",
   "ws.f42.sample_ctl": "Quatre mises à jour m1 à m4, à une semaine d'intervalle (18 à 21 j ouvrés)",
-  "ws.f42.sample_err": "Impossible de construire l'échantillon pour {id}. Rien n'a été téléchargé. Réessayez ; si cela se répète, signalez l'identifiant du workflow.",
   "ws.f42.sample_finmat": "Substitut, pas des données du fournisseur : 12 activités, 3 ressources, 14 affectations",
   "ws.f42.sample_sdpm": "Branche probabiliste : l'option 2 ajoute 2 j ouvrés (12 ou 14 j ouvrés)",
   "ws.f42.standin": "échantillon de substitution : vérifié contre 12 / 3 / 14, pas 54 / 9 / 137",
