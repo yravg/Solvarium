@@ -13,20 +13,20 @@ const mk = (k, extra = {}) => ({ name: 'P', activities: Array.from({ length: k }
 const store = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
 
 // defaults and cleaning: the default edition is 'open' = no behaviour change
-eq(E.DEFAULTS, { edition: 'open', cap: 40, progressEntry: false });
+eq(E.DEFAULTS, { edition: 'open', cap: 40, progressEntry: false, countMilestones: true, onExpiry: 'keep' }); // G-15 / E-02: both options default to today's behaviour
 eq(E.clean(null), E.DEFAULTS);
 eq(E.clean({ edition: 'nope', cap: 'x' }), E.DEFAULTS);
 eq(E.clean({ edition: 'free', cap: 12.4 }).cap, 12);
 eq(E.clean({ cap: 0 }).cap, 1);
 eq(E.clean({ cap: 9999999 }).cap, 100000);
-eq(E.clean({ edition: 'viewer', progressEntry: true }), { edition: 'viewer', cap: 40, progressEntry: true });
+eq(E.clean({ edition: 'viewer', progressEntry: true }), { edition: 'viewer', cap: 40, progressEntry: true, countMilestones: true, onExpiry: 'keep' });
 eq(E.EDITIONS, ['open', 'free', 'viewer', 'pro', 'standard', 'lite']);
 
 // persistence: write merges, a damaged record reads as the defaults, a refused write still returns the values
 const st = store();
 eq(E.readEdition(st), E.DEFAULTS);
 eq(E.writeEdition(st, { edition: 'free' }).edition, 'free');
-eq(E.writeEdition(st, { cap: 5 }), { edition: 'free', cap: 5, progressEntry: false });
+eq(E.writeEdition(st, { cap: 5 }), { edition: 'free', cap: 5, progressEntry: false, countMilestones: true, onExpiry: 'keep' });
 eq(E.readEdition(st).cap, 5);
 st.setItem(E.KEY, '{broken');
 eq(E.readEdition(st), E.DEFAULTS);
@@ -119,4 +119,48 @@ ok(E.bannerText(viewP, mk(1)).includes('progress'));
 eq(E.bannerText(free3, mk(3)), null);
 ok(E.bannerText(free3, mk(5)).includes('5') && E.bannerText(free3, mk(5)).includes('3'));
 eq(E.bannerText(E.DEFAULTS, mk(500)), null);
+
+// ---- G-15: milestones against the cap (option countMilestones; default true = every activity counts, as before)
+const withMs = (work, ms) => ({ name: 'P', activities: [...mk(work).activities, ...Array.from({ length: ms }, (_, i) => ({ id: 'M' + (i + 1), name: 'Mile ' + (i + 1), dur: 0 }))] });
+const cnt = { edition: 'free', cap: 4 }, work = { edition: 'free', cap: 4, countMilestones: false };
+eq([E.countOf(cnt, withMs(3, 2)), E.countOf(work, withMs(3, 2)), E.countOf(null, withMs(3, 2))], [5, 3, 5]);
+eq(E.checkEdit(cnt, withMs(3, 1), withMs(3, 2)), { ok: false, code: 'cap', cap: 4, count: 5 }); // counted: 5 > 4
+eq(E.checkEdit(work, withMs(3, 1), withMs(3, 2)), { ok: true }); // milestones free: 3 work activities
+eq(E.checkEdit(work, withMs(3, 0), withMs(5, 0)).ok, false); // work activities still count
+eq(E.checkSave(cnt, withMs(3, 2)).ok, false); eq(E.checkSave(work, withMs(3, 2)).ok, true);
+eq(E.capState(work, withMs(3, 2)), { cap: 4, count: 3, over: false, atCap: false, mustDelete: 0, milestones: 2 });
+eq(E.capState(cnt, withMs(3, 2)).mustDelete, 1);
+eq(E.bannerText(work, withMs(3, 2)), null);
+ok(!E.bannerText(cnt, withMs(5, 2)).includes(tr('ws.ed.banner_cap_ms')), 'default banner text is unchanged');
+ok(E.bannerText({ ...work }, withMs(6, 2)).endsWith(tr('ws.ed.banner_cap_ms')), 'the banner states that only work activities are counted');
+eq(E.clean({ countMilestones: 'no' }).countMilestones, true); // a damaged value reads as the default
+
+// ---- E-02: what an expired key does (option onExpiry; default keep = the edition stays, as before)
+const NOW = Date.UTC(2026, 9, 14), lic = (expires) => ({ holder: 'H', edition: 'pro', expires });
+const paid = (onExpiry, edition = 'pro') => ({ ...E.DEFAULTS, edition, onExpiry });
+eq([E.daysExpired(lic('2026-10-14'), NOW), E.daysExpired(lic('2026-10-13'), NOW), E.daysExpired(lic('2026-10-01'), NOW), E.daysExpired({ holder: 'H' }, NOW), E.daysExpired(null, NOW)], [0, 1, 13, 0, 0]); // valid through the whole expiry day
+eq(E.effectiveEdition(paid('keep'), lic('2025-01-01'), NOW), paid('keep')); // default: unchanged
+eq(E.effectiveEdition(paid('readonly'), lic('2027-01-01'), NOW), paid('readonly')); // not expired: unchanged
+eq(E.effectiveEdition(paid('readonly'), null, NOW), paid('readonly')); // no key kept: nothing to expire
+eq(E.effectiveEdition(paid('readonly', 'free'), lic('2025-01-01'), NOW).edition, 'free'); // only a paid edition lapses
+const ro = E.effectiveEdition(paid('readonly'), lic('2026-10-13'), NOW);
+eq([ro.edition, ro.lapsed, ro.progressEntry], ['viewer', 'readonly', false]);
+eq(E.effectiveEdition(paid('grace'), lic('2026-09-30'), NOW).lapsed, 'grace'); // day 14 of 14: still editing
+eq(E.effectiveEdition(paid('grace'), lic('2026-09-30'), NOW).lapsedLeft, 1);
+eq(E.effectiveEdition(paid('grace'), lic('2026-10-13'), NOW).lapsedLeft, 14);
+eq(E.effectiveEdition(paid('grace'), lic('2026-09-30'), NOW).edition, 'pro');
+eq([E.effectiveEdition(paid('grace'), lic('2026-09-29'), NOW).edition, E.effectiveEdition(paid('grace'), lic('2026-09-29'), NOW).lapsed], ['viewer', 'readonly']); // day 15: read-only
+const bl = E.effectiveEdition(paid('block'), lic('2026-10-13'), NOW);
+eq([bl.edition, bl.lapsed], ['viewer', 'block']);
+eq(E.featureOn(bl, 'optimisation'), false); eq(E.featureOn(ro, 'optimisation'), true); // block locks the paid windows, readonly does not
+eq(E.checkEdit(ro, mk(2), mk(3)).code, 'viewer'); eq(E.checkSave(ro, mk(2)).code, 'viewer_save');
+ok(E.bannerText(bl, mk(1)).includes('locked') && E.bannerText(ro, mk(1)).includes('read-only') && E.bannerText(E.effectiveEdition(paid('grace'), lic('2026-09-30'), NOW), mk(1)).includes('1 more day'), 'banner names the lapse');
+// the storage readers apply it, using the licence record kept next to the edition
+const s3 = store(); E.writeEdition(s3, { edition: 'pro', onExpiry: 'readonly' });
+eq(E.readEffective(s3, NOW).edition, 'pro'); // no key kept
+s3.setItem(E.LICENCE_KEY, JSON.stringify({ token: 't', edition: 'pro', holder: 'H', expires: '2026-10-01' }));
+eq(E.readEffective(s3, NOW).edition, 'viewer'); eq(E.readEdition(s3).edition, 'pro'); // the stored choice is untouched
+ok(E.editRefusal(mk(2), mk(3), s3) !== null && E.saveRefusal(mk(2), s3) !== null, 'guards refuse once expired');
+E.writeEdition(s3, { onExpiry: 'keep' }); eq(E.editRefusal(mk(2), mk(3), s3), null);
+s3.setItem(E.LICENCE_KEY, '{broken'); E.writeEdition(s3, { onExpiry: 'block' }); eq(E.readEffective(s3, NOW).edition, 'pro'); // a damaged licence record never locks the user out
 console.log('test-editions: ' + n + ' checks passed');

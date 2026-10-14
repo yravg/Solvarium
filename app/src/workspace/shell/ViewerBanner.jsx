@@ -2,7 +2,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { useRole, trialExpired } from '../../projects/role.js';
-import { readEdition, bannerText, refusalText, capState, lockedTools } from '../logic/editions.js';
+import { readEffective, bannerText, refusalText, capState, lockedTools } from '../logic/editions.js';
 import { isViewOnly, viewerBanner, leaveViewer, subscribe } from '../logic/viewerMode.js';
 
 /** true while the app is read-only; re-renders on a role change and on View as / Back */
@@ -33,8 +33,8 @@ export function EditionBanner({ app }) {
   const [fit, setFit] = React.useState(false), [why, setWhy] = React.useState('');
   let text = null, over = false, tools = [], reason = '';
   try {
-    const rec = readEdition(globalThis.localStorage), st = capState(rec, app && app.project);
-    text = bannerText(rec, app && app.project); over = !!text && rec.edition !== 'viewer';
+    const rec = readEffective(globalThis.localStorage), st = capState(rec, app && app.project);
+    text = bannerText(rec, app && app.project); over = !!text && !rec.lapsed && rec.edition !== 'viewer';
     tools = over ? lockedTools(st) : []; reason = tools.length ? refusalText({ ok: false, code: 'cap', cap: st.cap, count: st.count }) : '';
   } catch { text = null; }
   if (!text) return null;

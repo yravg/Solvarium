@@ -4,7 +4,7 @@ import http from 'node:http';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { webViewerMiddleware, cleanEntries, publicSite } from '../webviewer.mjs';
+import { webViewerMiddleware, cleanEntries, publicSite, productVerifier } from '../webviewer.mjs';
 import { PAGE_HTML, PAGE_JS } from '../webviewerPage.mjs';
 
 let fails = 0;
@@ -153,6 +153,61 @@ try {
   ok(ce.entries.length === 0 && ce.errors.length === 0, 'cleanEntries: an entry with no value is dropped, not an error');
   ok(cleanEntries([{ id: 'A', pct: 5, note: 'x\u0000y\n'.repeat(200) }], new Set(['A'])).entries[0].note.length <= 500, 'a note is cut at 500 characters without control characters');
   ok(publicSite('s', { title: 't', round: {}, publishedAt: 1, users: { u: { managerId: 'M', name: 'n', access: 'enter', hash: 'h', salt: 's' } }, returns: {}, drafts: {} }).users[0].hash === undefined, 'publicSite drops hash and salt');
+
+  console.log('Part I: sign-in switch, Access codes / Product users');
+  await call('PUT', '/api/web-viewer/bridge', site());
+  r = await call('GET', '/api/web-viewer');
+  ok(r.j.productUsers === false && r.j.sites[0].auth === 'codes', 'no product server named: productUsers false, a site is "codes" by default');
+  r = await call('PUT', '/api/web-viewer/acct', { ...site(), auth: 'users', users: [{ user: 'ann@example.com', managerId: 'M1', name: 'Ann', access: 'enter' }] });
+  ok(r.status === 400 && /SCHEDMATE_API_URL/.test(r.j.error), 'Product users refused when this server names no product server (' + r.j.error + ')');
+  ok(productVerifier({}) === null && productVerifier({ SCHEDMATE_API_URL: 'ftp://x' }) === null && typeof productVerifier({ SCHEDMATE_API_URL: 'http://x' }) === 'function', 'productVerifier: only an http(s) URL gives a verifier');
+  let asked = null;
+  const fakeFetch = async (u, o) => { asked = { u, body: JSON.parse(o.body) }; return { ok: JSON.parse(o.body).password === 'right-pass-1' }; };
+  const v2 = productVerifier({ SCHEDMATE_API_URL: 'https://api.example.com/' }, fakeFetch);
+  ok(await v2('a@b.co', 'right-pass-1') === true && asked.u === 'https://api.example.com/api/auth/login' && asked.body.email === 'a@b.co', 'productVerifier posts e-mail + password to /api/auth/login');
+  ok(await v2('a@b.co', 'nope') === false, 'productVerifier: a refused login is false');
+  const v5 = productVerifier({ SCHEDMATE_API_URL: 'https://api.example.com' }, async () => ({ ok: false, status: 502 }));
+  ok(await v5('a@b.co', 'x').then(() => false, () => true), 'productVerifier: a 5xx is an error (503 to the visitor, no strike), not a wrong password');
+  let down = false; const calls = [];
+  const verify = async (e, p) => { calls.push(e); if (down) throw new Error('down'); return p === 'right-pass-1'; };
+  const file2 = join(dir, 'web2.json'), mw2 = webViewerMiddleware(file2, undefined, verify);
+  const srv2 = http.createServer((req, res) => mw2(req, res, () => { res.statusCode = 404; res.end('x'); }));
+  await new Promise(rr => srv2.listen(0, '127.0.0.1', rr));
+  const base2 = 'http://127.0.0.1:' + srv2.address().port;
+  const c2 = async (method, path, body) => { const x = await fetch(base2 + path, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); const t = await x.text(); seen.push(t); let j = {}; try { j = JSON.parse(t); } catch { /* html */ } return { status: x.status, j, t, h: x.headers }; };
+  try {
+    ok((await c2('GET', '/api/web-viewer')).j.productUsers === true, 'with a product server named: productUsers true');
+    const us = [{ user: 'Ann@Example.com', managerId: 'M1', name: 'Ann', access: 'enter' }, { user: 'vic@example.com', managerId: 'M1', name: 'Vic', access: 'view' }];
+    r = await c2('PUT', '/api/web-viewer/acct', { ...site(), auth: 'users', users: [{ user: 'ann', managerId: 'M1', access: 'enter' }] });
+    ok(r.status === 400 && /e-mail/.test(r.j.error), 'a user name that is no e-mail is refused in users mode');
+    r = await c2('PUT', '/api/web-viewer/acct', { ...site(), auth: 'users', users: [{ user: 'ann+plan@' + 'long-department-name'.repeat(3) + '.example.com', managerId: 'M1', name: 'Ann', access: 'enter' }] });
+    ok(r.status === 200, 'users mode takes a + in the e-mail and one longer than 40 characters (' + (r.j.error || '') + ')');
+    r = await c2('PUT', '/api/web-viewer/acct', { ...site(), auth: 'users', users: us });
+    ok(r.status === 200 && r.j.sites[0].auth === 'users' && r.j.sites[0].users.length === 2, 'published in users mode with no password');
+    ok(!/"hash"|"salt"/.test(readFileSync(file2, 'utf8')), 'users mode keeps no hash or salt, only the allowlist');
+    const pg = await c2('GET', '/view/acct');
+    ok(/>E-mail</.test(pg.t) && /product, not on this page/.test(pg.t) && !pg.t.includes('{{'), 'the page asks for an e-mail and says where the reset is');
+    const l2 = (user, password) => c2('POST', '/view/acct/api/login', { user, password });
+    let x = await l2('ann@example.com', 'wrong');
+    ok(x.status === 401, 'a wrong product password is 401');
+    x = await l2('zed@example.com', 'right-pass-1');
+    ok(x.status === 401 && calls.includes('zed@example.com'), 'a valid account that is not on the allowlist is refused (and asked the same way)');
+    x = await l2('Ann@Example.com', 'right-pass-1');
+    ok(x.status === 200 && (x.h.get('set-cookie') || '').startsWith('sm_view_acct='), 'an allowlisted account with the product password signs in (e-mail case ignored)');
+    const ck2 = (x.h.get('set-cookie') || '').split(';')[0];
+    const dd = await fetch(base2 + '/view/acct/api/data', { headers: { cookie: ck2 } }).then(z => z.json());
+    ok(dd.user.name === 'Ann' && dd.user.access === 'enter' && dd.rows.length === 3, 'the session sees the rows of its manager, access from the allowlist');
+    down = true; x = await l2('vic@example.com', 'right-pass-1');
+    ok(x.status === 503 && /could not be reached/.test(x.j.error), 'a product server that is down is 503, not a wrong password');
+    down = false;
+    r = await c2('PUT', '/api/web-viewer/acct', { ...site(), auth: 'codes', users: [{ user: 'ann.c', managerId: 'M1', name: 'Ann', access: 'enter' }] });
+    ok(r.status === 400 && /needs a password/.test(r.j.error), 'switching back to codes needs a code for each user (' + r.j.error + ')');
+    r = await c2('PUT', '/api/web-viewer/acct', { ...site(), auth: 'codes', users: [{ user: 'ann.c', password: PW1, managerId: 'M1', name: 'Ann', access: 'enter' }] });
+    ok(r.status === 200 && r.j.sites[0].auth === 'codes', 'switched back to access codes');
+    ok((await fetch(base2 + '/view/acct/api/data', { headers: { cookie: ck2 } })).status === 401, 'switching the sign-in drops the open sessions');
+    x = await c2('POST', '/view/acct/api/login', { user: 'ann.c', password: PW1 });
+    ok(x.status === 200, 'codes mode signs in with the code again');
+  } finally { srv2.close(); }
 } finally {
   srv.close();
 }

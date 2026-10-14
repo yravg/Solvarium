@@ -3,7 +3,7 @@
 // The licence is a switch on this device, not access control (licenceStore.js header says why).
 import React from 'react';
 import { useAppRev, Chip, Btn, Sec, copyText, readFile } from './c10kit.jsx';
-import { readEdition, lockedFlags } from '../logic/editions.js';
+import { readEdition, writeEdition, lockedFlags, EXPIRY, GRACE_DAYS } from '../logic/editions.js';
 import { machineId, checkLicence, readLicence, licenceState, activate, removeLicence, requestFile, FALLBACK_EDITION } from '../logic/licenceStore.js';
 import { downloadFile } from '../../util/download.js';
 
@@ -21,7 +21,7 @@ export default function F97Window({ api, close }) {
   const [sure, setSure] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
   const fileRef = React.useRef(null);
-  const ed = readEdition(ls()).edition, st = licenceState(rec);
+  const edRec = readEdition(ls()), ed = edRec.edition, st = licenceState(rec);
   const bump = () => api.app.setState(s => ({ edRev: (s.edRev || 0) + 1 })); // the banner, guards, locks and status bar read the storage
 
   const check = async (token = text) => {
@@ -42,6 +42,7 @@ export default function F97Window({ api, close }) {
     if (!r) return;
     setRec(r); setRes(null); setText(''); setMsg(t('ws.lic.activated', { ed: edName(t, r.edition) })); bump();
   };
+  const setExpiry = (onExpiry) => { writeEdition(ls(), { onExpiry }); bump(); }; // E-02: what an expired key does; the guards, locks and banner read it at once
   const doRemove = () => {
     removeLicence(ls()); setRec(null); setSure(false); setMsg(t('ws.lic.removed', { ed: edName(t, FALLBACK_EDITION) })); bump();
   };
@@ -62,9 +63,18 @@ export default function F97Window({ api, close }) {
             </div>
             <dl className="ws-lk-kv"><dt>{t('ws.lic.holder')}</dt><dd>{rec.holder}</dd><dt>{t('ws.lic.issued')}</dt><dd>{rec.issued || '-'}</dd><dt>{t('ws.lic.expires')}</dt><dd>{rec.expires || t('ws.lic.perpetual')}</dd>
               <dt>{t('ws.lic.machine')}</dt><dd>{rec.machine ? t('ws.lic.bound', { m: rec.machine }) : t('ws.lic.any_machine')}</dd></dl>
-            {st.state === 'expired' ? <p className="c4-note" role="note">{t('ws.lic.expired_note')}</p> : null}
+            {st.state === 'expired' ? <p className="c4-note" role="note">{t(edRec.onExpiry === 'keep' ? 'ws.lic.expired_note' : 'ws.lic.expired_note_' + edRec.onExpiry, { n: GRACE_DAYS })}</p> : null}
           </React.Fragment>
         ) : <p className="c4-note" data-testid="f97-none">{t('ws.lic.none', { ed: edName(t, ed) })}</p>}
+      </Sec>
+
+      <Sec title={t('ws.lic.exp_h')} testid="f97-expiry">
+        <label className="c4-field" htmlFor="f97-onexpiry">{t('ws.lic.exp_l')}
+          <select id="f97-onexpiry" value={edRec.onExpiry} onChange={e => setExpiry(e.target.value)} aria-describedby="f97-onexpiry-help" data-testid="f97-onexpiry">
+            {EXPIRY.map(x => <option key={x} value={x}>{t('ws.lic.exp_' + x, { n: GRACE_DAYS })}</option>)}
+          </select>
+          <span className="c4-note" id="f97-onexpiry-help" data-testid="f97-onexpiry-help">{t('ws.lic.exp_help_' + edRec.onExpiry, { n: GRACE_DAYS })} {t('ws.lic.exp_rec', { n: GRACE_DAYS })}</span>
+        </label>
       </Sec>
 
       <Sec title={t('ws.lic.activate_h')}>
