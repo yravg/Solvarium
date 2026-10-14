@@ -12,6 +12,7 @@ import { PANELS, PANE_H, INTERRUPT_MODES, normalizeSettings } from '../src/analy
 import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } from '../src/workspace/logic/zoneEdit.js';
 import { phaseInfo, oldServerRefusal, targetOf, commentCounts } from '../src/workspace/logic/collab.js';
 import shell from '../src/i18n/ws/index.js';
+import pl3cStr from '../src/i18n/ws/pl3c.js';
 import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, SPIDER_ASSUMED, spiderPresetOf, spiderSourceOf, legendSchemeOf, paletteOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider } from '../src/workspace/logic/ganttPanes.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -192,6 +193,8 @@ console.log('G-06 phase comments');
   ok(!!shell.en['ws.f07.phase_comments'] && !!shell.id['ws.f07.phase_comments_hint'], 'the Gantt settings panel reads the phase comment strings from the shell bundle (the F07 window chunk is not loaded then)');
   const w = read('workspace/windows/F74Team.jsx');
   ok(/disabled=\{k === 'phase' && !phases\.length\}/.test(w) && /f74-com-foot/.test(w) && /oldServerRefusal/.test(w), 'Team: phase option off without a WBS, footer, older-server sentence');
+  ok(/f74-com-err/.test(w) && /f74-com-sub/.test(w) && /f74-live-note/.test(w) && /post_help/.test(w), 'Team: inline older-server alert, Comments caption, push-dropped note, Post helper');
+  ok(['com_sub', 'post_help', 'live_off_note', 'live_on', 'live_off', 'none'].every(k => pl3cStr.en['ws.pl3c.' + k] && pl3cStr.id['ws.pl3c.' + k]), 'the G-06 state texts exist in English and Indonesian');
 }
 
 console.log(n + ' checks');
