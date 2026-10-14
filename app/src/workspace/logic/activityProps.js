@@ -176,7 +176,7 @@ export function engineGated(project, id) {
 export function applyProps(project, id, form, ctx = {}) {
   const base = propsOf(project, id, ctx), errors = [], changed = [], notCarried = [];
   if (!base) return { project, errors: [{ field: 'id', msg: 'Activity ' + id + ' not found' }], changed, notCarried };
-  const d0 = ctx.day0 || 0, err = (field, msg) => errors.push({ field, msg });
+  const d0 = ctx.day0 || 0, err = (field, msg, key, params) => errors.push(key ? { field, msg, key, params } : { field, msg });
   const diff = (k) => form[k] !== undefined && String(form[k]) !== String(base[k]);
   let p = cloneProject(project), a = p.activities.find(x => x.id === id);
   const dd = project.dataDate | 0;
@@ -293,8 +293,8 @@ export function applyProps(project, id, form, ctx = {}) {
     const patch = {}, opt = (k) => (String(nowRow[k]).trim() === '' ? null : num(nowRow[k]));
     // L-11: a minimum above the full value is no range (Spider's NumberMin / LoadMin are floors)
     const full = num(form.req ? form.req[rid] : base.req[rid]), ldFull = num(nowRow.load) ?? 100, nMin = num(nowRow.numberMin), lMin = num(nowRow.loadMin);
-    if (full !== null && nMin !== null && nMin > full) { err('asg.' + rid, rid + ': Number min cannot be above Number (' + full + ')'); continue; }
-    if (lMin !== null && lMin > ldFull) { err('asg.' + rid, rid + ': Load min cannot be above Load (' + ldFull + ' %)'); continue; }
+    if (full !== null && nMin !== null && nMin > full) { err('asg.' + rid + '.numberMin', rid + ': Number min cannot be above Number (' + full + ')', 'err_nmin', { n: full }); continue; }
+    if (lMin !== null && lMin > ldFull) { err('asg.' + rid + '.loadMin', rid + ': Load min cannot be above Load (' + ldFull + ' %)', 'err_lmin', { n: ldFull }); continue; }
     for (const k of ['prod', 'loadMin', 'numberMin', 'load']) if (String(nowRow[k]) !== String(was[k])) patch[k] = opt(k);
     for (const k of ['team', 'typeKey']) if (String(nowRow[k]) !== String(was[k])) patch[k] = String(nowRow[k]).trim() || null;
     if (!!nowRow.variable !== !!was.variable) patch.variable = !!nowRow.variable;

@@ -383,7 +383,8 @@ export default function F01Window({ api, props, close }) {
         setAsg(rid, kind === 'workload' ? { load: String(v) } : { prod: String(v) });
         setCalcMsg(kind + ' ' + rid + ' = ' + v + (r.warnings.includes('over100') ? ' · ' + T('res_calc_over') : ''));
       };
-      const cell = (rid, k, o = {}) => <input className={'c01-in num' + (fieldErr('asg.' + rid) ? ' bad' : '')} style={{ width: o.w || 62 }} data-testid={'f01-asg-' + k + '-' + rid} value={(cur.asg[rid] || ASG0)[k]} disabled={ro} aria-label={T('res_' + k.toLowerCase()) + ' ' + rid} onChange={e => setAsg(rid, { [k]: e.target.value })} />;
+      const cellBad = (rid, k) => { const es = errs.length ? errs : trial.errors; return es.some(x => x.field === 'asg.' + rid || x.field === 'asg.' + rid + '.' + k); };
+      const cell = (rid, k, o = {}) => <input className={'c01-in num' + (cellBad(rid, k) ? ' bad' : '')} aria-invalid={cellBad(rid, k)} style={{ width: o.w || 62 }} data-testid={'f01-asg-' + k + '-' + rid} value={(cur.asg[rid] || ASG0)[k]} disabled={ro} aria-label={T('res_' + k.toLowerCase()) + ' ' + rid} onChange={e => setAsg(rid, { [k]: e.target.value })} />;
       return (
         <>
           <h3>{T('page_resources')}<small>{T('res_hint')}</small></h3>
@@ -430,7 +431,7 @@ export default function F01Window({ api, props, close }) {
                 </tbody></table>
               <div className="c01-muted">{T(vlMode === 'off' ? 'range_note' : 'range_note_' + vlMode)}</div>
             </div>))}
-          {assigned.map(r => fieldErr('asg.' + r.id) ? <div key={r.id} className="c01-msg err" role="alert" data-testid={'f01-asg-err-' + r.id}>{fieldErr('asg.' + r.id)}</div> : null)}
+          {assigned.map(r => { const e = (errs.length ? errs : trial.errors).find(x => x.field === 'asg.' + r.id || x.field.startsWith('asg.' + r.id + '.')); return e ? <div key={r.id} className="c01-msg err" role="alert" data-testid={'f01-asg-err-' + r.id}>{assigned.length > 1 ? <span className="c01-mono">{r.id} </span> : null}{e.key ? T(e.key, e.params) : e.msg}</div> : null; })}
           {fieldErr('req') ? <div className="c01-msg">{fieldErr('req')}</div> : null}
           {calcMsg ? <div className="c01-muted" data-testid="f01-calc-msg" style={{ marginTop: 6 }}>{calcMsg}</div> : null}
           <div className="c01-muted" style={{ marginTop: 6 }}><span className="c01-new">{T('new_chip')}</span> {T('res_new_note')}</div>
