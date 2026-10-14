@@ -189,7 +189,8 @@ export default function F71Window({ api, props }) {
 
   return (
     <div className="c11" data-testid="f71" ref={root} onKeyDown={onRootKey}>
-      <div className="c11-head"><span className="c11-title">{t('f71_title')}</span><span className="c11-sub">{t('f71_sub')}</span><span className="c11-grow" />
+      <div className="c11-head"><span className="c11-title">{t('f71_title')}</span><span className="c11-sub">{tab === 'bindings' ? api.t('ws.s3.sub') : t('f71_sub')}</span><span className="c11-grow" />
+        <Chip kind={tab === 'bindings' || mode === 'proposal' ? 'info' : 'na'} testid="f71-proposal-on">{api.t(tab === 'bindings' || mode === 'proposal' ? 'ws.s3.proposal_on' : 'ws.s3.proposal_off')}</Chip>
         <div style={{ position: 'relative' }}>
           <Btn onClick={() => setMenu(m => !m)} testid="f71-action" aria-haspopup="menu" aria-expanded={menu}>{t('action_script')}</Btn>
           {menu ? (

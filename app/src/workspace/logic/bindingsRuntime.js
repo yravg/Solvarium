@@ -34,7 +34,8 @@ const envOf = (api) => ({ E: api.engine(), project: api.project(), startDate: ap
 /** run a binding's script as a proposal; nothing is changed. -> { script, ...runProposal } or { missing: true } */
 export function dryRun(api, b, ev = {}) {
   const s = libraryOf(api).find(x => x.id === b.script);
-  return s ? { script: s, ...runProposal(b, s, envOf(api), { trigger: b.trigger, window: String(b.where || '').replace(/^window:/, ''), ...ev }) } : { missing: true };
+  const ctx = { trigger: b.trigger, window: String(b.where || '').replace(/^window:/, ''), ...ev }; // the trigger's sample context, shown by the Test run
+  return s ? { script: s, ctx, ...runProposal(b, s, envOf(api), ctx) } : { missing: true, ctx };
 }
 
 /** put a proposal's result on the open project (the F71 Accept path: one undo step, the script's audit rows join the trail) */

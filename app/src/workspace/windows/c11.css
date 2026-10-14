@@ -112,3 +112,8 @@ button.c11-chip[aria-pressed="true"] { border-color: var(--ink, #14332C); box-sh
 .c11-check > small { flex-basis: 100%; padding-left: 22px; }
 .c11-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 18px; align-items: start; }
 .c11-form select, .c11-form input[type=text] { width: 100%; }
+
+.c11-prog { height: 6px; border-radius: 3px; background: #E5DCC7; overflow: hidden; margin: 6px 0; } .c11-prog > i { display: block; height: 100%; width: 40%; background: #0F766E; border-radius: 3px; animation: c11-prog 1.1s ease-in-out infinite alternate; }
+.c11-skel { height: 9px; border-radius: 3px; background: #E5DCC7; margin: 5px 0; }
+@keyframes c11-prog { from { margin-left: 0; } to { margin-left: 60%; } }
+@media (prefers-reduced-motion: reduce) { .c11-prog > i { animation: none; } }

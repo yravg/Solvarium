@@ -3,6 +3,7 @@
 import React from 'react';
 import { TRIGGERS, MODES, MENU_GROUPS, newBinding, validate, rowState, whereKind, scriptFacts, normCombo, canEdit, canBindTo, bindingsOf } from '../logic/scriptBindings.js';
 import { dryRun, pendingList, subscribe, applyProposal, dropPending } from '../logic/bindingsRuntime.js';
+import { readEffective, capOf } from '../logic/editions.js';
 import { Chip, Btn, Sec, Callout, Row, Check } from './c11kit.jsx';
 
 const STATE_KIND = { on: 'good', off: 'na', missing: 'warn' };
@@ -21,6 +22,8 @@ export default function BindingsTab({ api, lib, openLibrary }) {
   const feats = (() => { try { return api.app.wsFeatures().map(f => ({ id: f.id, name: f.name })).sort((a, b) => a.id.localeCompare(b.id)); } catch { return []; } })();
   const fname = (id) => (feats.find(f => f.id === id) || {}).name || id;
   const proj = api.project().name;
+  const cap = (() => { try { return capOf(readEffective(window.localStorage)); } catch { return null; } })(); // Free edition: the cap the scripts run under
+  const logRows = Object.entries(runs).map(([id, r]) => ({ id, ...r })).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 8);
 
   const trig = (b) => (b.trigger === 'menu' ? p('menu_of', { g: p('g_' + b.where) }) : b.trigger === 'key' ? p('key_of', { k: b.arg }) : p('t_' + b.trigger));
   const where = (b) => {
@@ -52,7 +55,7 @@ export default function BindingsTab({ api, lib, openLibrary }) {
   const remove = () => { save(list.filter(x => x.id !== draft.id), p('label_delete')); api.toast(p('deleted')); setDraft(null); };
   const runTest = (b) => {
     setTest(null); setTesting(b);
-    setTimeout(() => { setTest({ b, ...dryRun(api, b) }); setTesting(null); }, 0);
+    setTimeout(() => { setTest({ b, ...dryRun(api, b) }); setTesting(null); }, 80); // a frame for the loading state
   };
   const accept = (q) => { if (applyProposal(api, q)) dropPending(q.id); };
   const fieldOf = (r) => (r.kind === 'duration' ? p('field_duration') : r.kind === 'lag' ? p('field_lag', { p: r.pred }) : p('field_demand', { r: r.res }));
@@ -62,6 +65,7 @@ export default function BindingsTab({ api, lib, openLibrary }) {
   return (
     <div data-testid="f71-bindings">
       {!editable ? <Callout kind="warn lock" testid="f71-bind-lock">{lead(p('v_role_edit'))}</Callout> : null}
+      {cap ? <Callout kind="info" testid="f71-bind-free">{lead(p('free_note', { n: cap }))}</Callout> : null}
       <Sec title={null}>
         <Row><span className="c11-note">{p('intro')}</span><span className="c11-grow" /><Btn kind="primary" disabled={!editable} onClick={() => open(newBinding({ script: '' }), true)} testid="f71-bind-add">{p('add')}</Btn></Row>
         {list.length ? (
@@ -86,14 +90,19 @@ export default function BindingsTab({ api, lib, openLibrary }) {
           : (
             <div data-testid="f71-bind-empty">
               <Callout kind="info">{lead(p('empty'))}</Callout>
-              <div className="c11-note">{p('empty_hint')}</div>
-              <Row><Btn disabled={!editable} onClick={() => open(newBinding({ script: '' }), true)} testid="f71-bind-add2">{p('add')}</Btn><Btn onClick={openLibrary} testid="f71-bind-lib">{p('open_lib')}</Btn></Row>
+              <Row><Btn kind="primary" disabled={!editable} onClick={() => open(newBinding({ script: '' }), true)} testid="f71-bind-add2">{p('add')}</Btn><button type="button" className="c11-note" style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0 }} onClick={openLibrary} data-testid="f71-bind-lib">{p('open_lib')}</button></Row>
             </div>)}
       </Sec>
 
-      {testing ? <Sec testid="f71-bind-loading"><span role="status">{p('tr_loading', { s: scriptName(testing) })}</span></Sec> : null}
+      {logRows.length ? (
+        <Sec title={p('log_title')} testid="f71-bind-log">
+          <ul className="c11-list">{logRows.map(r => <li key={r.id} className="c11-note" data-exit={r.exit}>{p('log_row', { at: r.at, n: (list.find(b => b.id === r.id) || {}).name || r.id, x: r.exit, m: r.message || '' })}</li>)}</ul>
+        </Sec>) : null}
+
+      {testing ? <Sec testid="f71-bind-loading"><span role="status">{p('tr_loading', { s: scriptName(testing) })}</span><div className="c11-prog" aria-hidden="true"><i /></div><div className="c11-skel" style={{ width: '80%' }} /><div className="c11-skel" style={{ width: '55%' }} /></Sec> : null}
       {test ? (
         <Sec title={p('tr_title', { s: test.missing ? '-' : test.script.name })} testid="f71-bind-test-result" right={<Btn onClick={() => setTest(null)}>{p('cancel')}</Btn>}>
+          <div className="c11-note" data-testid="f71-bind-test-ctx">{p('tr_ctx', { c: Object.entries({ ...test.ctx, project: proj }).filter(([, v]) => v).map(([k, v]) => k + '=' + v).join(', ') })}</div>
           {test.missing ? <div className="c11-note">{p('v_script_missing')}</div>
             : test.exit === 2 ? <Callout kind="bad" testid="f71-bind-test-failed">{lead(p('tr_failed', { x: test.exit, m: test.message }))}</Callout>
               : test.changed ? <><div className="c11-note">{p('tr_rows', { n: test.changed })}</div>{rowsOf(test.rows)}</> : <div className="c11-note" data-testid="f71-bind-test-none">{p('tr_none')}</div>}
