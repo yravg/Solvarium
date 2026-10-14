@@ -39,7 +39,7 @@ export default function F18Limits({ api, spider, limits, onChange }) {
       {limits.length ? (
         <table className="c4-tbl plain"><thead><tr><th>{t('ws.rcs.lim_col_limit')}</th><th>{t('ws.rcs.lim_col_periods')}</th><th /></tr></thead><tbody>{limits.map(l => (
           <tr key={l.id} data-testid={'f18-lim-' + l.id}>
-            <td><b>{l.id}</b> <span className="c4-muted">{t('ws.rcs.lim_' + l.kind)}{l.kind === 'material' ? ' ' + ((mats.find(m => m.id === l.mat) || {}).code || l.mat) : l.kind === 'costcentre' ? ' ' + ccName(l.cc) : ''}{l.cumulative ? ' · ' + t('ws.rcs.lim_cum') : ''}</span></td>
+            <td><b>{l.id}</b> <span className="c4-muted">{t('ws.rcs.lim_' + l.kind)}{l.kind === 'material' ? ' ' + ((mats.find(m => m.id === l.mat) || {}).code || l.mat) : l.kind === 'costcentre' ? ' ' + ccName(l.cc) : ''}{l.cumulative ? ' · ' + t('ws.rcs.lim_cum').toLowerCase() : ''}</span>{l.kind === 'costcentre' ? <> <Chip kind="good" testid={'f18-lim-new-' + l.id}>{t('ws.props.tag_new')}</Chip></> : null}</td>
             <td>{limitPeriodsText(l, cur)}</td>
             <td><Btn onClick={() => onChange(limits.filter(x => x.id !== l.id))} data-testid={'f18-lim-rm-' + l.id}>{t('ws.rcs.lim_remove')}</Btn></td>
           </tr>))}</tbody></table>
@@ -78,7 +78,7 @@ export default function F18Limits({ api, spider, limits, onChange }) {
         <Btn onClick={fromFunding} disabled={off} data-testid="f18-lim-fund">{t('ws.rcs.lim_from_fund')}</Btn>
         {off ? <span className="c4-key">{t('ws.opts.spider_only')}</span> : null}
       </div>
-      {bad ? <div className="c4-note c4-bad" role="alert" data-testid="f18-lim-bad">{t(bad !== true ? bad : capBad ? 'ws.rcs.lim_bad_budget' : 'ws.rcs.lim_bad')}</div> : null}
+      {bad ? <div className="c4-note c4-bad" role="alert" data-testid="f18-lim-bad">{bad === true ? <span aria-hidden="true">{'✗ '}</span> : null}{t(bad !== true ? bad : capBad ? 'ws.rcs.lim_bad_budget' : 'ws.rcs.lim_bad')}</div> : null}
     </Sec>
   );
 }

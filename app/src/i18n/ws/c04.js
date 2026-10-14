@@ -661,7 +661,7 @@ const S = {
   'ws.rcs.lim_funding': ['Funding', 'Dana'],
   'ws.rcs.lim_material': ['Material', 'Material'],
   'ws.rcs.lim_mat': ['Material', 'Material'],
-  'ws.rcs.lim_cum': ['Cumulative (stock)', 'Kumulatif (stok)'],
+  'ws.rcs.lim_cum': ['Cumulative', 'Kumulatif'],
   'ws.rcs.lim_from': ['From', 'Dari'],
   'ws.rcs.lim_to': ['To', 'Sampai'],
   'ws.rcs.lim_cap': ['Cap', 'Batas'],
