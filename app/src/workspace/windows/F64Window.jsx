@@ -13,7 +13,7 @@ import * as FS from '../logic/fundingSchedule.js';
 import * as CR from '../logic/cashFlowReport.js';
 import * as CT from '../logic/currencyTable.js';
 import { dayToIso, fmtDate, isoToDay } from '../logic/ctx.js';
-import { useSchedule, useExt, Kpi, Chip, Btn, Del, Sec, Tabs, Seg, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.jsx';
+import { useSchedule, useExt, Kpi, Chip, Btn, Del, Sec, Tabs, Seg, Check, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.jsx';
 import { finishDayOf } from '../../util/finishDay.js';
 
 const EX_START = '2009-05-11';
@@ -213,7 +213,8 @@ export default function F64Window({ api, props }) {
   const tableEdit = (r, label) => { if (r.ok) { setFund(() => r, label); return true; } setMsg(r.errors.map(k => t('ws.fin.err_' + k, { date: nrow.date })).join(' ')); return false; };
   const addRow = () => { if (example) return; if (tableEdit(CT.addRateRow(fund, nrow.date, nrow.vals), t('ws.fin.edit_rates'))) setNrow({ date: '', vals: {} }); };
   const renderRateTable = () => {
-    const T = CT.rateTable(currencies, base, reportDate), exportDate = xd || reportDate, P = example ? null : CT.multiplierPreview(cost, base, currencies, exportDate);
+    const xo = FN.exportOptsOf(fund), setXo = (patch) => setFund(m => ({ ok: true, model: { ...m, exportOpts: { ...FN.exportOptsOf(m), ...patch } } }), t('ws.fin.xo_label'));
+    const T = CT.rateTable(currencies, base, reportDate), exportDate = xd || reportDate, P = example ? null : CT.multiplierPreview(cost, base, currencies, exportDate, { onError: xo.onError });
     const stChip = { base: undefined, sign: undefined, kept: 'warn', error: 'bad' };
     const csvNow = () => { const csv = CT.multipliersCsv(P, exportDate); if (csv) download(api, 'multipliers-' + exportDate + '.csv', csv); };
     const bad = P ? P.rows.filter(r => r.status === 'error') : [];
@@ -250,7 +251,13 @@ export default function F64Window({ api, props }) {
               {P.rows.map(r => <tr key={r.comp} className={r.status === 'error' ? 'err' : ''} data-testid={'f64-mult-' + r.code}><td><b className="c6-mono">{r.code}</b> {r.name}</td><td className="c6-mono">{r.currency}</td><td className="n">{r.unitCost.toFixed(3)}</td><td className="n">{r.rate == null ? '–' : r.rate.toFixed(4)}</td><td className="n"><b>{r.multiplier == null ? '–' : r.multiplier.toFixed(4)}</b></td><td><Chip kind={stChip[r.status]}>{t('ws.fin.st_' + r.status)}</Chip></td></tr>)}
             </tbody></table>
             <div className="c6-row" style={{ marginTop: 8 }}><Btn kind="primary" onClick={csvNow} disabled={P.blocked} aria-describedby={P.blocked ? 'f64-why' : undefined} testid="f64-mult-csv">{t('ws.fin.mult_csv')}</Btn>
-              {P.blocked ? <span className="c6-note" id="f64-why" data-testid="f64-mult-why">{t('ws.fin.mult_blocked', { list: bad.map(r => r.code + ' (' + r.currency + ')').join(', '), n: bad.length })}</span> : null}</div>
+              {P.blocked ? <span className="c6-note" id="f64-why" data-testid="f64-mult-why">{t('ws.fin.mult_blocked', { list: bad.map(r => r.code + ' (' + r.currency + ')').join(', '), n: bad.length })}</span> : null}
+              {bad.length && !P.blocked ? <span className="c6-note" data-testid="f64-mult-listed">{t('ws.fin.xo_listed', { list: bad.map(r => r.code + ' (' + r.currency + ')').join(', '), n: bad.length })}</span> : null}</div>
+            <div className="c6-row" style={{ marginTop: 10, alignItems: 'flex-start', flexWrap: 'wrap' }} role="group" aria-label={t('ws.fin.xo_label')} data-testid="f64-xo">
+              <div><Check checked={xo.apply} onChange={v => setXo({ apply: v })} label={t('ws.fin.xo_apply')} testid="f64-xo-apply" /><div className="c6-note" id="f64-xo-apply-help">{t('ws.fin.xo_apply_help')}</div></div>
+              <div role="group" aria-label={t('ws.fin.xo_err')} aria-describedby="f64-xo-err-help"><span className="c6-lbl">{t('ws.fin.xo_err')}</span>
+                <Seg value={xo.onError} onChange={v => setXo({ onError: v })} options={[{ v: 'block', label: t('ws.fin.xo_err_block') }, { v: 'list', label: t('ws.fin.xo_err_list') }]} testid="f64-xo-err" /><div className="c6-note" id="f64-xo-err-help">{t('ws.fin.xo_err_help')}</div></div>
+            </div>
           </Sec>) : null}
       </div>
     );

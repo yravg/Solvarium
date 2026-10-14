@@ -2,8 +2,10 @@
 // with the derived rows (Total cost, Cash flow) and cash flow per month or quarter. Reads only; members are read, never changed. Logic: workspace/logic/portfolioExpenses.js.
 import React from 'react';
 import * as PX from '../logic/portfolioExpenses.js';
+import * as PF from '../logic/portfolio.js';
+import { normalizeFunding, baseCodeOf } from '../logic/finance.js';
 import { demoLoader } from '../logic/portfolioDemo.js';
-import { useRev, Btn, Chip, Seg, Tabs, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.jsx';
+import { useRev, useExt, Btn, Chip, Seg, Check, Tabs, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.jsx';
 
 const VW = 840, VH = 126, X0 = 56, X1 = 830, BASE_MIN = 6, BOT = 104;
 
@@ -15,7 +17,7 @@ function Chart({ t, view }) {
   const y = (v) => BOT - ((v - bot) / span) * (BOT - BASE_MIN), y0 = y(0), slot = (X1 - X0) / n, bw = Math.max(2, Math.min(56, slot * 0.54)), step = Math.ceil(n / 12);
   const alt = t('ws.exp.chart_alt', { name, period: t('ws.exp.p_' + view.period).toLowerCase(), from: s.cols[0].label, to: s.cols[n - 1].label, total: money0(s.values.reduce((a, b) => a + b, 0)) });
   return (
-    <svg viewBox={'0 0 ' + VW + ' ' + VH} className="c6-chart" role="img" aria-label={alt} data-testid="f78-chart">
+    <svg viewBox={'0 0 ' + VW + ' ' + VH} className="c6-chart" style={{ flexShrink: 0 }} role="img" aria-label={alt} data-testid="f78-chart">
       <defs><pattern id="f78-neg" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style={{ fill: 'var(--s3)' }} /><line x1="0" y1="0" x2="0" y2="6" style={{ stroke: 'var(--panel, #FBF7EE)', strokeWidth: 2 }} /></pattern></defs>
       <line x1={X0} x2={X1} y1={y0} y2={y0} className="ax" />
       <text x={X0 - 4} y="12" textAnchor="end">{kfmt(top)}</text>
@@ -41,7 +43,16 @@ export default function F78Window({ api }) {
   const sig = prog ? JSON.stringify(prog.members) : '';
   const reads = React.useMemo(() => (prog ? prog.members.map(m => PX.readMemberCost(E, m, loader)) : []), [sig, E, loader, project]); // eslint-disable-line react-hooks/exhaustive-deps
   const anyDd = reads.some(r => r.status === 'ok' && r.hasDd), eff = !anyDd && basis === 'actual' ? 'total' : basis;
-  const view = React.useMemo(() => PX.expenses(reads, { basis: eff, period }), [reads, eff, period]);
+  const [opt, saveOpt] = useExt(api, 'F78', PX.expOptsOf);
+  const setOpt = (patch, label) => saveOpt({ ...api.ext('F78'), ...patch }, label);
+  const fund = normalizeFunding(api.ext('F64')), base = baseCodeOf(fund, project && project.currency);
+  const lvl = React.useMemo(() => { // F-03 levelled: the plan the Portfolio window shows, member facts read once
+    if (!opt.levelled || !prog) return null;
+    return PX.levelShifts(prog, Object.fromEntries(prog.members.map(m => [m.id, PF.readMember(E, m, loader)])), reads);
+  }, [opt.levelled, prog, reads, E, loader]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shifts = lvl && lvl.ok ? lvl.shifts : null, cv = opt.convert ? { currencies: fund.currencies, base, target: base } : null;
+  const view = React.useMemo(() => PX.expenses(reads, { basis: eff, period, shifts, convert: cv }), [reads, eff, period, shifts, opt.convert, api.ext('F64')]); // eslint-disable-line react-hooks/exhaustive-deps
+  const planIn = prog ? [prog.sharedLevelling ? 'levelling' : 'links', ...(prog.sharedLevelling && prog.levelMode === 'activity' ? ['activity'] : []), ...(prog.sharedMaterials ? ['materials'] : []), ...(prog.sharedFinancing ? ['financing'] : [])].map(k => t('ws.exp.in_' + k)).join(', ') : '';
   const cur = (project && project.currency) || '£';
   const toggle = (code) => setOpen(s => { const n = new Set(s); if (n.has(code)) n.delete(code); else n.add(code); return n; });
   const exportCsv = () => { if (!view.empty) download(api, 'expenses-by-centre-' + eff + '-' + period + '.csv', csvOf(PX.expensesCsv(view))); };
@@ -51,7 +62,8 @@ export default function F78Window({ api }) {
   const head = (
     <div className="c6-head"><span className="c6-title">{t('ws.exp.title')}</span>
       <span className="c6-sub">{prog ? t('ws.exp.sub', { programme: prog.name, n: prog.members.length, cur }) : ''}</span>
-      <Chip kind="warn" testid="f78-not-levelled" title={t('ws.exp.not_levelled_hint')}>{t('ws.exp.not_levelled')}</Chip><span className="c6-grow" />
+      {shifts ? <Chip testid="f78-levelled" title={t('ws.exp.levelled_hint', { inputs: planIn })}>{t('ws.exp.levelled')}</Chip>
+        : <Chip kind="warn" testid="f78-not-levelled" title={t('ws.exp.not_levelled_hint')}>{t('ws.exp.not_levelled')}</Chip>}<span className="c6-grow" />
       <Btn kind="sm" onClick={exportCsv} disabled={view.empty} testid="f78-csv">{t('ws.exp.export')}</Btn></div>);
 
   if (!prog || !prog.members.length) return (
@@ -72,12 +84,18 @@ export default function F78Window({ api }) {
       <Tabs tabs={[{ v: 'centre', label: t('ws.exp.tab_centre') }, { v: 'project', label: t('ws.exp.tab_project') }, { v: 'period', label: t('ws.exp.tab_period') }]} value="centre" prefix="f78-tab"
         onChange={(v) => { if (v === 'project') api.open('F75'); else if (v === 'period') api.open('F77'); }} />
       <div className="c6-body">
+        <div className="c6-row" role="group" aria-label={t('ws.exp.o_label')} data-testid="f78-opts" style={{ alignItems: 'flex-start', flexWrap: 'wrap', flexShrink: 0 }}>
+          <div><Check checked={opt.levelled} onChange={v => setOpt({ levelled: v }, t('ws.exp.o_level'))} label={t('ws.exp.o_level')} testid="f78-opt-level" /><div className="c6-note">{t('ws.exp.o_level_help')}</div></div>
+          <div><Check checked={opt.convert} onChange={v => setOpt({ convert: v }, t('ws.exp.o_conv'))} label={t('ws.exp.o_conv')} testid="f78-opt-convert" /><div className="c6-note">{t('ws.exp.o_conv_help')}</div></div>
+        </div>
+        {lvl && !lvl.ok ? <Err text={t('ws.exp.level_err', { error: lvl.error })} testid="f78-level-err" /> : null}
+        {lvl && lvl.ok && lvl.activityError ? <p className="c6-note" data-testid="f78-level-fallback">{t('ws.exp.level_fallback', { error: lvl.activityError })}</p> : null}
         {failed.map(m => <Err key={m.id} text={t('ws.exp.failed', { name: m.name, error: m.error })} testid={'f78-failed-' + m.id} />)}
         {view.empty ? <p className="c6-note" data-testid="f78-no-data">{t('ws.exp.no_data')}</p> : <>
           <div className="c6-scroll" style={{ flexShrink: 0 }}><table className="c6-tbl fixed" style={{ minWidth: 230 + (view.members.length + 2) * 100 }} aria-label={t('ws.exp.matrix')} data-testid="f78-table">
             <colgroup><col style={{ width: 230 }} />{view.members.map(m => <col key={m.id} style={{ width: 100 }} />)}<col style={{ width: 100 }} /><col style={{ width: 70 }} /></colgroup>
             <thead><tr><th scope="col">{t('ws.exp.col_centre')}</th>
-              {view.members.map(m => <th key={m.id} className="n" scope="col" style={{ whiteSpace: 'normal' }} data-testid={'f78-col-' + m.id}>{m.name}<br /><span className="ph">{m.status === 'failed' ? t('ws.exp.not_read') : m.hasDd ? '' : t('ws.exp.no_dd')}</span></th>)}
+              {view.members.map(m => <th key={m.id} className="n" scope="col" style={{ whiteSpace: 'normal' }} data-testid={'f78-col-' + m.id}>{m.name}<br /><span className="ph">{m.status === 'failed' ? t('ws.exp.not_read') : m.hasDd ? '' : t('ws.exp.no_dd')}</span>{m.conv === 'converted' || m.conv === 'norate' ? <><br /><span className="ph" data-testid={'f78-conv-' + m.id}>{t(m.conv === 'converted' ? 'ws.exp.conv_done' : 'ws.exp.conv_norate', { from: m.from })}</span></> : null}</th>)}
               <th className="n" scope="col">{t('ws.exp.col_portfolio')}</th><th className="n" scope="col">{t('ws.exp.col_share')} %</th></tr></thead>
             <tbody>
               {view.rows.map(w => {
@@ -103,9 +121,9 @@ export default function F78Window({ api }) {
             </tbody></table></div>
           <h4 className="c6-h" data-testid="f78-chart-title">{t('ws.exp.chart_title', { name: view.series.name || t('ws.exp.chart_spend'), period: t('ws.exp.p_' + period).toLowerCase() })}</h4>
           <Chart t={t} view={view} />
-          <p className="c6-note">{t('ws.exp.note_currency')} {t('ws.exp.note_match')}</p>
+          <p className="c6-note">{opt.convert ? t('ws.exp.note_converted', { base }) : t('ws.exp.note_currency')} {t('ws.exp.note_match')}</p>
         </>}
-        <p className="c6-note">{t('ws.exp.not_levelled_hint')}</p>
+        {shifts ? null : <p className="c6-note">{t('ws.exp.not_levelled_hint')}</p>}
       </div>
     </div>
   );

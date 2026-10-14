@@ -13,6 +13,8 @@ import * as FA from '../logic/fundingActs.js';
 import * as P from '../logic/payments.js';
 import * as K from '../logic/financeCommands.js';
 import * as NF from '../logic/npvFields.js';
+import { typeFields } from '../logic/npvTypes.js';
+import { normalizeCentres } from '../logic/costCentres.js';
 import F73Fields from './F73Fields.jsx';
 import { bestEffort } from '../../util/safe.js';
 import { dayToIso, fmtDate, isoToDay } from '../logic/ctx.js';
@@ -25,6 +27,7 @@ export default function F73Window({ api }) {
   const [cost] = useExt(api, 'F32', C.normalizeModel);
   const [mats] = useExt(api, 'F59', M.normalizeMaterials);
   const [fund] = useExt(api, 'F64', FN.normalizeFunding);
+  const [cent] = useExt(api, 'F58', normalizeCentres);
   const [msg, setMsg] = React.useState(null), [note, setNote] = React.useState(null);
   const [script, setScript] = React.useState(null), [out, setOut] = React.useState(null), [fields, setFields] = React.useState(false);
   const [man, setMan] = React.useState({ label: '', due: '' });
@@ -41,8 +44,10 @@ export default function F73Window({ api }) {
 
   // ---------------- the cash flows the analysis works on
   const comps = ext.comps;
-  const flowsOf = () => K.investmentComponents(ext, st, { project, expense, rows, plan });
-  const inputComps = React.useMemo(() => K.applyRules(flowsOf(), st), [ext, rows, plan, expense]); // eslint-disable-line react-hooks/exhaustive-deps
+  // F-04: the flows of the COSTCENT / MAT / MATCENT / MATSET fields (the project source only); applyRules uses them only with settings.applyTypes
+  const pool = React.useMemo(() => (calc && ext.src === 'project' ? Object.values(typeFields({ calc, cmodel: cost, centres: cent, mats, ctx })).flat() : null), [calc, cost, cent, mats, ctx, ext.src]);
+  const flowsOf = () => K.investmentComponents(ext, st, { project, expense, rows, plan, fields: pool });
+  const inputComps = React.useMemo(() => K.applyRules(flowsOf(), st), [ext, rows, plan, expense, pool]); // eslint-disable-line react-hooks/exhaustive-deps
   const an = React.useMemo(() => FN.analyse({ components: inputComps, ...K.optsOf(st) }), [inputComps, st]);
   const hand = FN.handCalculation(an);
   if (!ctx) return <div className="c6" data-testid="f73"><div className="c6-body"><div className="c6-note">{t('ws.cost.no_schedule')}</div></div></div>;
@@ -235,7 +240,7 @@ export default function F73Window({ api }) {
         </div>
       </div>
       {fields ? <F73Fields t={t} components={flowsOf()} settings={st} onClose={() => setFields(false)}
-        onApply={(codes) => { setSettings({ npv: NF.withPicked(st, codes).npv }, t('ws.inv.nf_title')); setFields(false); }}
+        onApply={(next) => { setSettings({ npv: next.npv, applyTypes: next.applyTypes }, t('ws.inv.nf_title')); setFields(false); }}
         onCopy={(text) => { try { navigator.clipboard.writeText(text); } catch (e) { bestEffort('clipboard blocked')(e); } setNote(t('ws.inv.copied')); }} /> : null}
     </div>
   );

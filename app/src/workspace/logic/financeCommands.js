@@ -11,6 +11,8 @@
 //        ASSUMED: type is a field family as in the PROJSETEVAREP* / PROJSETCOMPARE* commands (COMMON general field, COST cost component, COSTCENT, MAT, MATCENT,
 //        MATSET); this cash-flow model has cost components only, so COST selects the component by code (name also matches) and the others are accepted,
 //        kept and reported as not applied. Several PROJSETNPV add up; with none (or none of type COST) every component is analysed.
+//        F-04 option settings.applyTypes (default off = the paragraph above; the window's "Apply all field types" switch, not a Spider key): COSTCENT, MAT, MATCENT and MATSET then select
+//        the cash flow of a cost centre / material / material centre / material set (npvTypes.js), COMMON a component by code or '*' for every component. With several fields the flows are the fields chosen.
 //   PROJSETPAYBACK (code, type, moment) moment Y = first date the cumulative flow reaches zero, N = last date. ASSUMED: code / type name the field the payback
 //        runs on (COST: that component's own flows); '*' or no code = the net of all components.
 //   PROJCALCIRR (); PROJCALCMIRR (); PROJCALCPAYBACK ()    print the result with the options in force; a result that does not exist says why (npvIrr.js statuses)
@@ -20,8 +22,10 @@ import * as C from './costModel.js';
 import * as M from './materials.js';
 import * as FA from './fundingActs.js';
 import * as P from './payments.js';
+import { normalizeCentres } from './costCentres.js';
 import { dayToIso, makeCtx } from './ctx.js';
 import { describe } from './npvIrr.js';
+import { typeFields } from './npvTypes.js';
 const { analyse } = FN;
 
 export const COST_KEYS = ['PERIOD', 'USEDISCOUNT', 'SIMPLE', 'END', 'PF', 'CODEEVA', 'TYPEEVA', 'CALCEVA', 'DEFPF', 'CODEMIRR', 'TYPEMIRR'];
@@ -54,12 +58,16 @@ const isCost = (f) => f && f.code && f.code !== '*' && (!f.type || f.type === 'C
 /** The analyse() options the settings carry: period, method, at, payback, rateBasis and the components that payback / MIRR run on. */
 export const optsOf = (s) => ({ period: s.period, method: s.method, at: s.at, payback: s.payback, rateBasis: s.rateBasis,
   paybackComp: isCost(s.paybackOf) ? s.paybackOf.code : null, mirrComp: isCost({ code: s.extra && s.extra.CODEMIRR, type: s.extra && (s.extra.TYPEMIRR || '').toUpperCase() }) ? s.extra.CODEMIRR : null });
+const isAllCommon = (f) => f && f.type === 'COMMON' && /^(\*|ALL)$/i.test(f.code);
 const hasComp = (components, code) => components.some(c => c.code === code || c.name === code);
 /** The reason a selection (PROJSETNPV, PROJSETPAYBACK, CODEMIRR) names a component the analysis does not have, or null. components = what applyRules returned. */
 export function checkSelection(components, s) {
   const o = optsOf(s), want = [...(s.npv || []).filter(isCost).map(f => ['PROJSETNPV', f.code]), ['PROJSETPAYBACK', o.paybackComp], ['PROJSETCOST CODEMIRR', o.mirrComp]];
   const miss = want.find(([, code]) => code && !hasComp(components, code));
-  return miss ? miss[0] + ': no cost component ' + miss[1] : null;
+  if (miss) return miss[0] + ': no cost component ' + miss[1];
+  const typed = s.applyTypes === true ? (s.npv || []).filter(f => f && f.code && f.type && f.type !== 'COST' && !isAllCommon(f)) : [];
+  const gone = typed.find(f => (f.type === 'COMMON' ? !hasComp(components, f.code) : !components.some(c => c.fieldType === f.type && c.code === f.code)));
+  return gone ? 'PROJSETNPV: no ' + gone.type + ' field ' + gone.code : null;
 }
 
 /**
@@ -84,7 +92,7 @@ export function applySet(name, pos, opts, s) {
     const [code, type] = pos; if (!code || !type) return fail('PROJSETNPV needs (code, type)');
     const T = type.toUpperCase(); if (!NPV_TYPES.includes(T)) return fail('PROJSETNPV: type must be one of ' + NPV_TYPES.join(', '));
     const npv = (s.npv || []).some(f => f.code === code && f.type === T) ? s.npv : [...(s.npv || []), { code, type: T }];
-    return { settings: { ...s, npv }, output: ['PROJSETNPV: ' + T + ' ' + code + (T === 'COST' ? ' is part of the NPV cash flow' : ' kept, not applied: this cash-flow model has cost components only')], errors: [] };
+    return { settings: { ...s, npv }, output: ['PROJSETNPV: ' + T + ' ' + code + (T === 'COST' ? ' is part of the NPV cash flow' : (s.applyTypes === true ? ' is part of the NPV cash flow' : ' kept, not applied: this cash-flow model has cost components only'))], errors: [] };
   }
   // PROJSETPAYBACK
   const mom = yn(opts.MOMENT != null ? opts.MOMENT : pos[2] == null ? '' : pos[2]); if (mom == null) return fail('PROJSETPAYBACK needs (code, type, moment : Y|N)');
@@ -138,10 +146,14 @@ export function commandsFor(settings, components = []) {
   return lines.join('\n');
 }
 
-/** The component list analyse() gets: the components PROJSETNPV selected (type COST; all when none is, or none matches: checkSelection says so), USEDISCOUNT N -> rate 0. */
+/** The component list analyse() gets: the components PROJSETNPV selected (type COST; all when none is, or none matches: checkSelection says so), USEDISCOUNT N -> rate 0.
+ *  Fields built by investmentComponents (`fieldType` set) are chosen only with settings.applyTypes. */
 export function applyRules(components, s) {
-  const sel = (s.npv || []).filter(isCost).map(f => f.code), picked = components.filter(c => sel.includes(c.code) || sel.includes(c.name));
-  return (picked.length ? picked : components).map(c => (s.useDiscount ? c : { ...c, rate: 0 }));
+  const base = components.filter(c => !c.fieldType), all = s.applyTypes === true, f0 = s.npv || [];
+  const sel = f0.filter(f => isCost(f) || (all && f.type === 'COMMON')).map(f => f.code), whole = all && f0.some(isAllCommon);
+  const typed = all ? components.filter(c => c.fieldType && f0.some(f => f.type === c.fieldType && f.code === c.code)) : [];
+  const picked = [...(whole ? base : base.filter(c => sel.includes(c.code) || sel.includes(c.name))), ...typed];
+  return (picked.length ? picked : base).map(c => (s.useDiscount ? c : { ...c, rate: 0 }));
 }
 
 // ---------------------------------------------------------------- the cash flows of the project (shared by the F73 window and the headless commands)
@@ -163,7 +175,7 @@ export function normalizeInvestment(raw, project) {
 }
 
 /** The analyse() components of the source in force. From the project: receipts = the payment milestones (generated rows, else the plan), investment = the cost expense, by period from the first date. */
-export function investmentComponents(ext, st, { project, expense, rows, plan, byComp }) {
+export function investmentComponents(ext, st, { project, expense, rows, plan, byComp, fields }) {
   const comps = ext.comps;
   if (ext.src === 'textbook') return FN.textbookComponents().map((c, i) => ({ ...c, ...(comps[i] ? { rate: comps[i].rate, capitalise: comps[i].capitalise, capRate: comps[i].capRate } : {}) }));
   if (ext.src === 'typed') return comps.map((c, i) => ({ ...c, flows: parseFlows(ext.typed[i]) }));
@@ -174,8 +186,10 @@ export function investmentComponents(ext, st, { project, expense, rows, plan, by
   // byComp (a Spider file that carries a Discount / f_Capital per cost component): one investment line per component, at its own rate and flag
   const inv = byComp ? byComp.map(c => ({ name: c.name, code: c.code, rate: c.rate, capitalise: c.capitalise, capRate: null, flows: from ? FN.periodFlows(c.costs, st.period, from) : [] }))
     : [{ name: i0.name || 'Investment', code: i0.code || 'INV', rate: i0.rate ?? 8, capitalise: !!i0.capitalise, capRate: i0.capRate, flows: from ? FN.periodFlows(costs, st.period, from) : [] }];
+  // F-04: the fields of the other types, at the investment line's rate; applyRules chooses them only with settings.applyTypes
+  const typed = (fields || []).map(f => ({ name: f.name, code: f.code, fieldType: f.type, rate: i0.rate ?? 8, capitalise: false, capRate: null, flows: from ? FN.periodFlows(f.items, st.period, from) : [] }));
   return [...inv,
-    { name: i1.name || 'Receipts', code: i1.code || 'REC', rate: i1.rate ?? 8, capitalise: !!i1.capitalise, capRate: i1.capRate, flows: from ? FN.periodFlows(pay, st.period, from) : [] }];
+    { name: i1.name || 'Receipts', code: i1.code || 'REC', rate: i1.rate ?? 8, capitalise: !!i1.capitalise, capRate: i1.capRate, flows: from ? FN.periodFlows(pay, st.period, from) : [] }, ...typed];
 }
 
 /**
@@ -195,7 +209,33 @@ export function analyseProject(project, cpm, startIso, settings) {
   const byComp = !x.F73 && cost.components.some(c => c.npvRate || c.capital)
     ? cost.components.map(c => ({ name: c.name, code: c.code, rate: +c.npvRate || 0, capitalise: !!c.capital,
       costs: calc.lines.filter(l => l.comp === c.id && !c.funding).flatMap(l => [...l.daily].filter(([, v]) => v > 0).map(([t, v]) => ({ date: dayToIso(startIso, t), amount: -v }))) })).filter(c => c.costs.length) : null;
-  const comps = applyRules(investmentComponents(ext, st, { project, expense, rows, plan, byComp }), st);
+  const fields = st.applyTypes === true ? Object.values(typeFields({ calc, cmodel: cost, centres: normalizeCentres(x.F58), mats: M.normalizeMaterials(x.F59), ctx })).flat() : null;
+  const comps = applyRules(investmentComponents(ext, st, { project, expense, rows, plan, byComp, fields }), st);
   const bad = checkSelection(comps, st); if (bad) throw new Error(bad);
   return { settings: st, result: analyse({ components: comps, ...optsOf(st) }) };
+}
+
+/**
+ * T-03: NPV, IRR and MIRR of every activity from its own cash flow: the cost lines it carries (spread by day, actuals included, funding components excluded) as outflows and
+ * the payment milestones the F73 generator made on it (ext.F73.generated) as inflows, by analysis period from its first dated amount. -> Map(activity id -> { npv, irr, mirr });
+ * an activity with no dated amount is absent, and irr / mirr are null when the flows have no sign change or no unique rate (analyse says why).
+ * ASSUMED: the rates are the project analysis' (investment line for the costs, receipts line for the payments, settings.useDiscount off = 0), each activity discounted to the
+ * period of its own first amount (not the project's first period), and the F73 field selection does not apply (an activity has no components to pick).
+ */
+export function analyseActivities(project, cpm, startIso, settings) {
+  const x = project.ext || {}, ext = normalizeInvestment(x.F73 || { src: 'project' }, project), st = settings || ext.settings;
+  const ctx = makeCtx(project, cpm, startIso);
+  const cost = C.normalizeModel(x.F32, project), calc = C.calcModel(cost, ctx, { materials: M.normalizeMaterials(x.F59) });
+  const funding = new Set(cost.components.filter(c => c.funding).map(c => c.id)), by = new Map();
+  const add = (id, item) => { if (!by.has(id)) by.set(id, []); by.get(id).push(item); };
+  for (const l of calc.lines) if (l.act != null && !funding.has(l.comp)) for (const [t, v] of l.daily) if (v > 0) add(l.act, { date: dayToIso(startIso, t), amount: -v, rec: false });
+  for (const r of ext.generated) if (r.id != null) add(r.id, { date: r.due, amount: +r.amount || 0, rec: true });
+  const i0 = ext.comps[0] || {}, i1 = ext.comps[1] || {}, rate = (c) => (st.useDiscount ? c.rate ?? 8 : 0), out = new Map();
+  for (const [id, items] of by) {
+    const from = items.map(i => i.date).sort()[0], flows = (rec) => FN.periodFlows(items.filter(i => i.rec === rec), st.period, from);
+    const r = analyse({ components: [{ name: 'Investment', code: 'INV', rate: rate(i0), capitalise: !!i0.capitalise, capRate: i0.capRate, flows: flows(false) },
+      { name: 'Receipts', code: 'REC', rate: rate(i1), capitalise: !!i1.capitalise, capRate: i1.capRate, flows: flows(true) }], period: st.period, method: st.method, at: st.at, rateBasis: st.rateBasis });
+    out.set(id, { npv: r.npv, irr: r.irr, mirr: r.mirr });
+  }
+  return out;
 }
