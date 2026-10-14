@@ -283,6 +283,7 @@ export const KEEP_IF_PRESENT = {
   activitiesCosts: ['OperCode', 'CostCode', 'Fix', 'Hour'],
   trendsProbability: ['ObjCode', 'SpentObjType', 'SpentObjCode', 'Directive', 'Date', 'ProbTerm', 'f_Method'], // the Success Probability Trends panes under the Gantt (analysis/gantt/spiderPanes.js)
   performance: ['OperCode', 'ResCode', 'Type', 'Start', 'Fin', 'Vol', 'CostFact'], // the actual cost and volume of each input period: ACWP / BCWP of the Earned value pane
+  costCenters: ['Code', 'Name'], activitiesCenters: ['OperCode', 'CentCode', 'Total'], performanceCenters: ['OperCode', 'CentCode', 'ResCode', 'Start', 'Fin', 'Total'], // the Expenses cost center: BAC and actual cost of the Earned value pane
 };
 export const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsExcepts', 'workInterruptions']; // small tables, every column (workInterruptions: F69 stages)
 // A very large project must not make every saved version overflow the browser's storage (the server takes 8 MB per project record):
