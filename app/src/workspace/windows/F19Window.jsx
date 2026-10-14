@@ -82,9 +82,9 @@ export default function F19Window({ api, props, close }) {
   const nf = React.useMemo(() => (tc.state === 'early' ? negativeFloat(app.project, app.state.startDate, d.targetFinish) : null), [tc.state, app.project, app.state.startDate, d.targetFinish]); // L-01: what the early target costs, from a real backward solve
   const badTarget = tc.state === 'invalid'; // L-01: Apply and the run commands stay off until the date is valid
   const tcInfo = tc.state === 'empty' && dayProf ? <div className="c4-note" data-testid="f19-target-hint">{t('ws.opts.target_hint', { fin: app.fmtDate(Math.max(0, fwdFin - 1)) })}</div>
-    : badTarget ? <div className="c4-note c4-bad" role="alert" data-testid="f19-target-bad">{t('ws.opts.target_bad', { date: app.fmtDate(0) })}</div>
+    : badTarget ? <div className="c4-note c4-bad c4-err" role="alert" data-testid="f19-target-bad">{t('ws.opts.target_bad', { date: app.fmtDate(0) })}</div>
     : tc.state === 'early' ? <div className="c4-note c4-warnstrip" role="status" data-testid="f19-target-early"><b>{t('ws.opts.target_early', { target: app.fmtDate(Math.max(0, targetDay(app.state.startDate, d.targetFinish) - 1)), n: tc.late })}</b>{nf && nf.n > 0 ? <div data-testid="f19-target-early-body">{t('ws.opts.target_early_body', { k: nf.n, w: '−' + Math.abs(nf.worst) })}</div> : null}</div> : null;
-  const targetField = d.direction === 'backward' && !p6prof ? <label className="c4-field" style={{ marginTop: 6 }}>{t('ws.opts.target')}{(d.targetFinish || null) !== (saved.targetFinish || null) ? <> <span className="c4-tag" data-testid="f19-target-changed">{t('ws.opts.tag_changed')}</span></> : null}
+  const targetField = d.direction === 'backward' && !p6prof ? <label className="c4-field" style={{ marginTop: 6 }}><span>{t('ws.opts.target')}{(d.targetFinish || null) !== (saved.targetFinish || null) ? <> <span className="c4-tag" data-testid="f19-target-changed">{t('ws.opts.tag_changed')}</span></> : null}</span>
     {dayProf ? <input type="date" value={d.targetFinish ? d.targetFinish.slice(0, 10) : ''} aria-invalid={badTarget || undefined} onChange={(e) => set({ targetFinish: e.target.value ? e.target.value + 'T23:59' : null })} data-testid="f19-target" />
       : <input type="datetime-local" value={d.targetFinish || ''} onChange={(e) => set({ targetFinish: e.target.value || null })} data-testid="f19-target" />}
     {tc.state === 'empty' && dayProf ? null : <span className="c4-note">{dayProf ? t('ws.opts.target_note_dg', { fin: app.fmtDate(Math.max(0, fwdFin - 1)) }) : t(spider ? 'ws.opts.target_note' : 'ws.opts.target_note_day')}</span>}{tcInfo}</label> : null;
@@ -379,7 +379,7 @@ function LastBackward({ dg, api, t, fmt }) {
       <div className="c4-row" style={{ gap: 10, flexWrap: 'wrap' }}>
         <span className="c4-mono" data-testid="f19-lb-mode">{t('ws.opts.lb_mode', { dir, type, target: b.targetDay == null ? '—' : fmt(b.targetDay - 1) })}</span>
         <span>{t('ws.opts.lb_fin')} <b data-testid="f19-lb-fin">{fmt(Math.max(0, b.calcFinish - 1))}</b></span>
-        {b.marginWd != null ? <Chip kind={b.marginWd >= 0 ? 'good' : 'bad'} testid="f19-lb-margin">{t('ws.opts.lb_margin', { sign: b.marginWd >= 0 ? '+' : '−', n: Math.abs(b.marginWd) })}</Chip> : null}
+        {b.marginWd != null ? <Chip kind={b.marginWd >= 0 ? 'good' : 'bad'} testid="f19-lb-margin">{b.marginWd >= 0 ? '✓ ' : ''}{t('ws.opts.lb_margin', { sign: b.marginWd >= 0 ? '+' : '−', n: Math.abs(b.marginWd) })}</Chip> : null}
         <span className="c4-grow" /><Btn kind="link" onClick={() => api.open('F10')} data-testid="f19-lb-open">{t('ws.opts.lb_open')}</Btn>
       </div>
     </Sec>
