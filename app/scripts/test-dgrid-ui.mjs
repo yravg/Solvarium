@@ -67,6 +67,7 @@ console.log('F19 day grid: radios, placed dates, Gantt, Why column');
   ok(alap.ext === 'alap' && alap.placed, 'ALAP saved; displayData carries the placed plan');
   ok(alap.s === pick.ls && alap.base === pick.es, `${pick.f} placed at its late start day ${alap.s} (ES ${pick.es}, float ${pick.tf} working days = ${alap.s - pick.es} calendar days); the ASAP baseline stays ${alap.base}`);
   ok(alap.ms === pick.ms, 'ALAP does not move the project finish (' + alap.ms + ')');
+  await pg.evaluate(() => { const o = document.querySelector('[data-testid="f19-other"]'); if (o) o.open = true; }); // the placed-dates table sits in the folded General sections (L-01 mock)
   await pg.waitForSelector('[data-testid="f19-dg"]', { timeout: 5000 });
   ok(/ALAP/i.test(await txt(pg, '[data-testid="f19-dg-head"]')), 'result table header names ALAP: ' + (await txt(pg, '[data-testid="f19-dg-head"]')).slice(0, 90));
   const delay = await txt(pg, `[data-testid="f19-dg-delay-${pick.f}"]`);
