@@ -95,7 +95,7 @@ function Dialog({ app, org, nodes, onCancel }) {
           <button type="button" className="btn link" onClick={() => LG.startSession(keyOf(app), null)} data-testid="login-viewer">{tr('ws.login.viewer')}</button>
           <span className="ws-login-sp" />
           <button type="button" className="btn" onClick={onCancel} data-testid="login-cancel">{tr('ws.login.cancel')}</button>
-          <button type="submit" className="btn primary" disabled={busy || blocked || noServer} aria-disabled={busy || blocked || noServer} data-testid="login-submit"><KeyIc /> {busy ? tr('ws.login.signing') : tr('ws.login.signin')}</button>
+          <button type="submit" className={'btn primary' + (blocked ? ' locked' : '')} disabled={busy || blocked || noServer} aria-disabled={busy || blocked || noServer} data-testid="login-submit">{blocked ? <G n="lock" s={13} /> : <KeyIc />} {busy ? tr('ws.login.signing') : tr('ws.login.signin')}</button>
         </div>
       </form>
     </div>, document.body);
@@ -137,4 +137,13 @@ export function LoginItem({ app }) {
   if (!LG.gateNeeded(org) || serverSigned) return null;
   const ok = sess && sess.key === keyOf(app), text = !ok ? tr('ws.login.sb_out') : sess.userId ? tr('ws.login.sb_in', { name: sess.name, role: roleName(sess.role) }) : tr('ws.login.sb_viewer');
   return <span className="it" data-testid="ws-sb-login" title={tr('ws.login.sb_t')}>{text}</span>;
+}
+
+/** the status-bar right side: how many users the organisation lists, and once signed in where the rights come from (opens F74) */
+export function LoginUsers({ app }) {
+  useSession();
+  const org = orgOf(app), sess = LG.getSession();
+  if (!LG.gateNeeded(org) || serverSigned) return null;
+  const n = org.users.length, ok = sess && sess.key === keyOf(app);
+  return <button type="button" className="it" data-testid="ws-sb-users" onClick={() => app.wsOpen('F74')}>{tr('ws.login.sb_users', { n })}{ok ? ' · ' + tr('ws.login.sb_rights') : ''}</button>;
 }

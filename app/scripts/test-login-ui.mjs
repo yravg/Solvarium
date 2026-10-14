@@ -86,6 +86,9 @@ try {
   await p2.waitForSelector(sel('login-row'));
   eq((await p2.innerText(sel('login-who'))).replace(/\s+/g, ' '), 'Chen Wei · Viewer', 'Chen Wei signs in by name (no passphrase set)');
   ok(await p2.locator(sel('viewer-banner')).count() === 1, 'a viewer gets the existing read-only banner');
+  eq((await p2.innerText(sel('viewer-banner'))).replace(/\s+/g, ' ').trim(), 'Signed in as Chen Wei (Viewer). Changes are off.', 'it names the signed-in viewer');
+  ok(await p2.locator(sel('viewer-banner') + ' svg').count() === 1, 'with the lock');
+  ok(/5 users/.test(await p2.innerText(sel('ws-sb-users'))) && /F74 Users and rights/.test(await p2.innerText(sel('ws-sb-users'))), 'the status bar shows the user count and where rights come from: ' + await p2.innerText(sel('ws-sb-users')));
   eq(await p2.evaluate(() => window.__wsApi.role()), 'viewer', 'and every write is refused (api.role)');
   ok(/Costs: none/.test(await p2.innerText(sel('login-row'))), 'the row shows what the grants leave out: ' + (await p2.innerText(sel('login-row'))).replace(/\s+/g, ' '));
 
@@ -108,6 +111,7 @@ try {
   await p2.click(sel('login-viewer'));
   await p2.waitForSelector(sel('login-row'));
   ok(/Viewer \(not signed in\)/.test(await p2.innerText(sel('login-who'))) && await p2.locator(sel('viewer-banner')).count() === 1, 'Open as viewer opens read-only');
+  ok(/You are a viewer/.test(await p2.innerText(sel('viewer-banner'))), 'with the anonymous banner, no name');
   eq(await p2.evaluate(() => window.__wsApi.role()), 'viewer', 'and writes are refused');
   await p2.click(sel('login-switch')); await p2.waitForSelector(sel('login-gate'));
 
@@ -124,6 +128,7 @@ try {
   ok(await p2.isDisabled(sel('login-submit')), 'a user with no access to any node cannot sign in');
   ok(/Eko Prasetyo has no access to .*Ask an Admin/.test(await p2.innerText(sel('login-err'))), 'the reason is visible text: ' + await p2.innerText(sel('login-err')));
   ok((await p2.$$eval(sel('login-user') + ' option', o => o.map(x => x.textContent))).some(t => /Eko Prasetyo/.test(t)), 'the user is still listed');
+  ok(await p2.locator(sel('login-submit') + '.locked').count() === 1, 'the locked Sign in looks locked');
   await p2.close();
 
   console.log('Admin recovery and the F74 form');

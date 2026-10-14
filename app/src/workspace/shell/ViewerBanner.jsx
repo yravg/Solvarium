@@ -4,12 +4,13 @@ import { tr } from '../../i18n/index.js';
 import { useRole, trialExpired } from '../../projects/role.js';
 import { readEffective, bannerText, refusalText, capState, lockedTools } from '../logic/editions.js';
 import { G } from './glyphs.jsx';
+import { viewerWho, getSession, subscribe as subSession } from '../logic/loginGate.js';
 import { isViewOnly, viewerBanner, leaveViewer, subscribe } from '../logic/viewerMode.js';
 
 /** true while the app is read-only; re-renders on a role change and on View as / Back */
 export function useViewOnly() {
   const role = useRole(), [, tick] = React.useReducer(n => n + 1, 0);
-  React.useEffect(() => subscribe(tick), []);
+  React.useEffect(() => { const a = subscribe(tick), b = subSession(tick); return () => { a(); b(); }; }, []); // E-05: a sign-in changes the banner's wording
   return isViewOnly(role);
 }
 /** the title a disabled control carries, '' when the app is editable; T-15-03: the expired trial names itself */
@@ -18,9 +19,11 @@ export const viewOnlyTitle = (off, key) => (off ? tr(trialExpired() ? 'trial.rea
 export default function ViewerBanner() {
   const off = useViewOnly(); const b = off ? viewerBanner() : null;
   if (!b) return null;
-  const text = trialExpired() ? tr('trial.banner') : b.who ? tr('ws.viewer.banner', { who: b.who }) : tr('ws.viewer.banner_anon');
+  const sess = getSession(), signed = !b.who && viewerWho(sess); // E-05: a viewer signed in at the login gate is named, with the lock
+  const text = trialExpired() ? tr('trial.banner') : b.who ? tr('ws.viewer.banner', { who: b.who }) : signed ? tr('ws.login.banner', { name: signed, role: tr('ws.login.role_viewer') }) : tr('ws.viewer.banner_anon');
   return (
     <div role="status" data-testid="viewer-banner" style={{ margin: '8px 0 0', padding: '7px 14px', borderRadius: 12, background: '#F6E7C1', color: '#3B2E0B', border: '1px solid #D9BC6E', fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 10 }}>
+      {signed ? <G n="lock" s={14} /> : null}
       <span style={{ flex: 1 }}>{text}</span>
       {b.who ? <button type="button" className="btn ghost" onClick={leaveViewer} data-testid="viewer-leave">{tr('ws.viewer.leave')}</button> : null}
     </div>

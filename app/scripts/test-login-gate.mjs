@@ -71,6 +71,9 @@ eq(LG.startSession('P1', null), { key: 'P1', userId: null, name: '', role: 'view
 LG.endSession(); LG.endSession(); // the second one is a no-op
 eq([LG.getSession(), pings], [null, 3]);
 off(); LG.startSession('P1', null); eq(pings, 3); LG.endSession();
+// the viewer banner names a signed-in viewer (E-05 state "Viewer signs in"); a planner, "Open as viewer" and no session get none
+eq(LG.viewerWho({ key: 'P1', userId: 'u3', name: 'Chen Wei', role: 'viewer' }), 'Chen Wei');
+eq([LG.viewerWho({ key: 'P1', userId: 'u2', name: 'Ben Okoro', role: 'planner' }), LG.viewerWho({ key: 'P1', userId: null, name: '', role: 'viewer' }), LG.viewerWho(null)], [null, null, null]);
 
 // ---- server accounts (the switch next to the device gate): the server checks the password, the organisation's users decide the rights
 const calls = [];
