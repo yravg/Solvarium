@@ -98,6 +98,22 @@ await t('A-01 the page css: a named theme replaces the contrast choice; the orig
   ok(/--panel: #FFFFFF/i.test(appearanceCss(none, g({ theme: 'ide-light' }), none)), 'a light theme: one :root rule');
   eq(AY.DEFAULTS.aa, true, 'the window default is AA');
 });
+await t('A-01 audit: the old AA switch column, the now / proposed counts, the custom-colour checks', () => {
+  const rows = AY.contrastRows({}), by = Object.fromEntries(rows.map(r => [r.id, r]));
+  // what today's switch gives on the original palette: muted and dim fixed, critical text (accent) and the button text on the accent fill are not
+  eq(['muted', 'mutedPanel', 'dim'].map(k => by[k].swPass), [true, true, true], 'the old switch fixes muted and dim');
+  eq(['critical', 'onAccent'].map(k => by[k].swPass), [false, false], 'the old switch does not fix critical text or the button text');
+  eq(['critical', 'onAccent'].map(k => by[k].sw), [2.83, 3.03], 'and the numbers are the board ones');
+  const s = AY.textSummary();
+  eq([s.m, s.nowLight, s.nowDark, s.proposed], [8, 3, 7, 8], 'now: light 3 of 8, dark 7 of 8; proposed: 8 of 8');
+  // custom colour: a user colour under 3:1 on the panel names the fix, a default one is not a "custom colour"
+  const pal = { baseline: '#C9B98A', critical: '#D9482B', normal: '#2F5347' }, src = { baseline: 'user', critical: 'default', normal: 'project' };
+  const table = AY.contrastRows({ palette: pal }), ch = AY.colourChecks(table, pal, src);
+  eq(ch.map(c => c.key), ['baseline'], 'only the user / project colour that fails 3:1 is listed (default colours are not)');
+  eq([ch[0].hex, ch[0].ratio, ch[0].need], ['#C9B98A', 1.82, 3], 'Baseline bar #C9B98A is 1.82:1 on the panel, needs 3:1');
+  ok(/^#[0-9A-F]{6}$/.test(ch[0].fix) && AY.ratio(ch[0].fix, AY.TOKENS.panel) >= 3 && ch[0].fixRatio >= 3, 'the nearest passing colour passes: ' + ch[0].fix + ' ' + ch[0].fixRatio);
+  eq(AY.colourChecks(AY.contrastRows({}), {}, {}), [], 'nothing custom, nothing listed');
+});
 await t('A-01 strings: every ws.uia.a1_* key the windows use exists in en and id', () => {
   const src = read('../src/workspace/windows/F56Themes.jsx') + read('../src/workspace/windows/F56Window.jsx');
   const keys = new Set([...src.matchAll(/ws\.uia\.(a1_[a-z0-9_]+)/g)].map(m => m[1]));

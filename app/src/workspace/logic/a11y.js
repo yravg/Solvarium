@@ -73,6 +73,8 @@ export function suggestFix(fg, bg, need) {
   for (let s = 1; s <= 100; s++) { const h = toHex(c.map(v => v + (to - v) * s / 100)); if (ratio(h, bg) >= need) return h; }
   return toHex([to, to, to]);
 }
+// the original palette with the old switch on: muted and dim darkened, nothing else (what the board's "AA switch today" column shows)
+const SWITCH_TOKENS = Object.freeze({ ...ORIGINAL_TOKENS, ...aaOverrides(ORIGINAL_TOKENS) });
 export const TEXT_ROWS = [
   ['body', 'text', 'panel'], ['muted', 'muted', 'card'], ['mutedPanel', 'muted', 'panel'], ['dim', 'dim', 'panel'], ['critical', 'accent', 'panel'],
   ['accentInk', 'accentInk', 'panel'], ['onAccent', 'onAccent', 'accent'], ['chrome', 'onInk', 'ink'],
@@ -88,7 +90,8 @@ export function contrastRows(o = {}) {
   for (const [id, f, b] of TEXT_ROWS) {
     const light = ratio(T.light[f], T.light[b]), dark = ratio(T.dark[f], T.dark[b]);
     const orig = ratio(ORIGINAL_TOKENS[f], ORIGINAL_TOKENS[b]);   // the earlier palette, light theme (A-01 audit column)
-    rows.push({ id, kind: 'text', need: 4.5, light, dark, orig, origPass: orig >= 4.5, pass: { light: light >= 4.5, dark: dark >= 4.5 }, fix: light >= 4.5 ? '' : suggestFix(T.light[f], T.light[b], 4.5) });
+    const sw = ratio(SWITCH_TOKENS[f], SWITCH_TOKENS[b]);   // the old opt-in AA switch on the original palette (A-01 audit column)
+    rows.push({ id, kind: 'text', need: 4.5, light, dark, orig, origPass: orig >= 4.5, sw, swPass: sw >= 4.5, pass: { light: light >= 4.5, dark: dark >= 4.5 }, fix: light >= 4.5 ? '' : suggestFix(T.light[f], T.light[b], 4.5) });
   }
   for (const k of SCHED_KEYS) {
     if (!S.light[k]) continue;
@@ -97,6 +100,17 @@ export function contrastRows(o = {}) {
   }
   return rows;
 }
+/** Text pairs passing in the light / dark theme: the original palette (now) and the shipped one (proposed): { m, nowLight, nowDark, proposed } */
+export function textSummary() {
+  const text = (o) => contrastRows(o).filter(r => r.kind === 'text'), now = text({ over: ORIGINAL_OVER }), cur = text({});
+  return { m: cur.length, nowLight: now.filter(r => r.pass.light).length, nowDark: now.filter(r => r.pass.dark).length, proposed: cur.filter(r => r.pass.light && r.pass.dark).length };
+}
+/**
+ * The custom schedule colours (set by the user or the project, not the defaults) that fail 3:1 on the panel: [{ key, hex, ratio, need, fix, fixRatio, source }].
+ * table = contrastRows(...), palette = the effective colours, source = { key: 'default' | 'user' | 'project' }.
+ */
+export const colourChecks = (table, palette, source) => table.filter(r => r.kind === 'graphic' && !r.pass.light && source && source[r.id.slice(2)] && source[r.id.slice(2)] !== 'default')
+  .map(r => ({ key: r.id.slice(2), hex: palette[r.id.slice(2)].toUpperCase(), ratio: r.light, need: r.need, fix: r.fix, fixRatio: ratio(r.fix, TOKENS.panel), source: source[r.id.slice(2)] }));
 /** The token overrides of the "raise to AA" switch: muted and dim text darkened until they pass 4.5:1 on both the panel and the card. */
 export function aaOverrides(tokens = TOKENS) {
   const worst = (fg) => suggestFix(suggestFix(fg, tokens.card, 4.5), tokens.panel, 4.5);
