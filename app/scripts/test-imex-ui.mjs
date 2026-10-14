@@ -396,7 +396,8 @@ try {
   ok(await vp.isHidden('#v-login'), 'after sign-in the sign-in form is gone');
   ok(await vp.locator('#rows tr').count() === mgrActs.n && mgrActs.n > 0, 'My activities lists exactly the open activities of the manager phase (' + mgrActs.n + ')');
   await vp.locator('#rows .pick').first().click();
-  await vp.fill('#e-pct', '40'); await vp.fill('#e-note', 'Rebar late <b>1</b> day');
+  await vp.fill('#e-pct', '40'); await vp.fill('#e-rem', '6'); await vp.fill('#e-note', 'Rebar late <b>1</b> day');
+  ok(/Remaining duration/.test(await vp.innerText('label[for=e-rem]')) && /ASSUMED/.test(await vp.innerText('label[for=e-rem]')), 'the entry form has the Remaining duration field, tagged ASSUMED');
   ok(/Submit 1 change$/.test(await vp.innerText('#submit')), 'the submit button counts the changes');
   await vp.click('#draft'); await vp.waitForSelector('#banner:not([hidden])', { timeout: 10000 });
   ok(/Draft saved/.test(await vp.innerText('#banner')), 'Save draft keeps the entry on the server');
@@ -417,6 +418,7 @@ try {
   const ret = await pg.evaluate(() => window.__wsApp.project.ext.F67.rounds[0].returns.M1);
   ok(ret.channel === 'web' && ret.entries.length === 1 && ret.entries[0].pct === 40, 'Take returns stages the entry as an F67 return (percent 40)', JSON.stringify(ret.entries));
   ok((await text('f67-hv-notes')).includes('<b>1</b>'), 'the note shows as plain text, not as markup');
+  ok(/remaining duration 6 d/.test(await text('f67-hv-notes')) && ret.entries.length === 1 && !('remDays' in ret.entries[0]), 'the remaining duration reaches the planner as a line and is not staged into the F67 return');
   ok(await vp.evaluate(() => document.body.innerHTML.includes('<b>1</b>') === false), 'the note is not rendered as markup on the page either');
   await vp.locator('#rows .pick').first().click(); await vp.fill('#e-pct', '55');
   await vctx.clearCookies(); await vp.click('#draft');
@@ -428,6 +430,20 @@ try {
   await vp.click('#out');
   await vp.waitForSelector('#v-login:not([hidden])');
   ok(await vp.evaluate(() => fetch(location.pathname + '/api/data', { credentials: 'same-origin' }).then(r => r.status)) === 401, 'after Sign out the session is gone');
+  // board states: view only (dashed disabled Submit + reason under it) and empty (info panel naming the round)
+  const rows1 = [{ id: 'X-1', name: 'Wall', planStart: '2027-02-01', planFinish: '2027-02-10', now: 0, status: 'not started' }];
+  const put = await ctx.request.put(BASE + '/api/web-viewer/smoke-states', { data: { title: 'States plan', round: { id: 'R-9', dataDate: '2027-10-12' }, rows: { A: rows1, B: [] }, users: [{ user: 'v.view', password: 'view-pass-123', managerId: 'A', name: 'V', access: 'view' }, { user: 'e.empty', password: 'empty-pass-123', managerId: 'B', name: 'E', access: 'enter' }], gantt: [], kpi: { finish: '', pct: 0, criticalLeft: 0, dataDate: '2027-10-12' } } });
+  ok(put.ok(), 'states site published');
+  await vp.goto(BASE + '/view/smoke-states'); await vp.waitForSelector('#f-login');
+  ok(/self-service reset\s*ASSUMED/.test(await vp.innerText('#f-login')), 'the sign-in form tags "no self-service reset" ASSUMED');
+  await vp.fill('#u', 'v.view'); await vp.fill('#pw', 'wrong-pass-0'); await vp.click('#go'); await vp.waitForSelector('#login-err:not([hidden])');
+  ok(/4 tries left/.test(await vp.innerText('#login-err')) && /ASSUMED/.test(await vp.innerText('#login-err')), 'the wrong-password error counts the tries and carries the ASSUMED tag');
+  await vp.fill('#pw', 'view-pass-123'); await vp.click('#go'); await vp.waitForSelector('#v-main:not([hidden])');
+  ok(await vp.isDisabled('#submit') && (await vp.getAttribute('#submit', 'class')).split(' ').includes('ro') && /Your access is "view"/.test(await vp.innerText('#view-only')) && /not enter progress/.test(await vp.innerText('#view-only')) && await vp.isDisabled('#e-rem'), 'View only: the form shows, Submit is dashed and disabled, the reason sits under it');
+  await vp.click('#out'); await vp.waitForSelector('#v-login:not([hidden])');
+  await vp.fill('#u', 'e.empty'); await vp.fill('#pw', 'empty-pass-123'); await vp.click('#go'); await vp.waitForSelector('#v-main:not([hidden])');
+  ok(/empty/.test(await vp.innerText('#empty')) && /Nothing is assigned to you in round 12 Oct\. Ask the planner to include you\./.test(await vp.innerText('#empty')) && await vp.isHidden('#tblwrap'), 'Empty: the info panel names the round and the empty table is not drawn');
+  await ctx.request.delete(BASE + '/api/web-viewer/smoke-states');
   ok(verrors.length === 0, 'no errors on the viewer page', verrors.join(' | '));
   await pg.click(T('f67-hv-unpublish')); await pg.click(T('f67-hv-unpublish'));
   await pg.waitForFunction(() => /not published/.test((document.querySelector('[data-testid="f67-hv-state-M1"]') || {}).innerText || ''), null, { timeout: 10000 });

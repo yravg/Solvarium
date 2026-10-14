@@ -153,6 +153,10 @@ try {
   const ce = cleanEntries([{ id: 'A', pct: '' }], new Set(['A']));
   ok(ce.entries.length === 0 && ce.errors.length === 0, 'cleanEntries: an entry with no value is dropped, not an error');
   ok(cleanEntries([{ id: 'A', pct: 5, note: 'x\u0000y\n'.repeat(200) }], new Set(['A'])).entries[0].note.length <= 500, 'a note is cut at 500 characters without control characters');
+  const cr = cleanEntries([{ id: 'A', remDays: '7' }, { id: 'B', pct: 5, remDays: 0 }], new Set(['A', 'B']));
+  ok(cr.errors.length === 0 && cr.entries[0].remDays === 7 && cr.entries[1].remDays === 0, 'cleanEntries: a remaining duration is a whole number of days, 0 counts');
+  ok(['-1', 1.5, 'x', 10000].every(v => cleanEntries([{ id: 'A', remDays: v }], new Set(['A'])).errors.length === 1), 'cleanEntries: a negative, fractional, non-numeric or huge remaining duration is refused');
+  ok(/id="e-rem"/.test(PAGE_HTML) && /Remaining duration/.test(PAGE_HTML) && /Your access is "view"/.test(PAGE_JS + PAGE_HTML) && /Nothing is assigned to you in /.test(PAGE_JS + PAGE_HTML), 'the page carries the remaining duration field, the view-only reason and the empty text of the board');
   ok(publicSite('s', { title: 't', round: {}, publishedAt: 1, users: { u: { managerId: 'M', name: 'n', access: 'enter', hash: 'h', salt: 's' } }, returns: {}, drafts: {} }).users[0].hash === undefined, 'publicSite drops hash and salt');
 
   console.log('Part I: sign-in switch, Access codes / Product users');

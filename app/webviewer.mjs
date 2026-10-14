@@ -65,6 +65,7 @@ export function cleanEntries(raw, allowed) {
     for (const k of ['actStart', 'actFinish']) if (e[k]) { if (typeof e[k] !== 'string' || !ISO.test(e[k]) || isNaN(Date.parse(e[k]))) { errors.push({ id, text: 'The date must be yyyy-mm-dd.' }); badDate = true; } else o[k] = e[k]; }
     if (badDate) continue;
     if (o.actStart && o.actFinish && o.actFinish < o.actStart) { errors.push({ id, text: 'The actual finish is before the actual start.' }); continue; }
+    if (e.remDays !== '' && e.remDays != null) { const d = typeof e.remDays === 'number' || typeof e.remDays === 'string' ? Number(e.remDays) : NaN; if (!Number.isInteger(d) || d < 0 || d > 9999) { errors.push({ id, text: 'Remaining duration must be a whole number of days from 0 to 9999.' }); continue; } o.remDays = d; }
     if (e.note) o.note = s(e.note, 500);
     if (Object.keys(o).length > 1) entries.push(o);
   }
@@ -146,7 +147,7 @@ export function webViewerMiddleware(file = FILE, allow = isLocal, verify = produ
       const [, , slug, kind, call] = p.split('/'), cfg = loadSites(file), site = SLUG.test(slug || '') ? cfg.sites[slug] : null;
       if (!site) { res.statusCode = 404; res.setHeader('Content-Type', 'text/plain'); return res.end('Not found'); }
       const asset = (type, body) => { res.statusCode = 200; res.setHeader('Content-Type', type); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"); res.setHeader('Referrer-Policy', 'no-referrer'); res.end(body); };
-      if (!kind && req.method === 'GET') return asset('text/html; charset=utf-8', PAGE_HTML.replace(/{{TITLE}}/g, () => esc(site.title)).replace('{{SUB}}', () => esc(roundLine(site.round))).replace(/{{BASE}}/g, '/view/' + slug).replace('{{ULABEL}}', site.auth === 'users' ? 'E-mail' : 'User name').replace('{{FORGOT}}', site.auth === 'users' ? 'Use the password of your product account. It is reset in the product, not on this page.' : 'Forgot the password? Ask the planner; no self-service reset.'));
+      if (!kind && req.method === 'GET') return asset('text/html; charset=utf-8', PAGE_HTML.replace(/{{TITLE}}/g, () => esc(site.title)).replace('{{SUB}}', () => esc(roundLine(site.round))).replace(/{{BASE}}/g, '/view/' + slug).replace('{{ULABEL}}', site.auth === 'users' ? 'E-mail' : 'User name').replace('{{FORGOT}}', site.auth === 'users' ? 'Use the password of your product account. It is reset in the product, not on this page.' : 'Forgot the password? Ask the planner; no self-service reset <span class="tag assumed">ASSUMED</span>.'));
       if (kind === 'page.css') return asset('text/css; charset=utf-8', PAGE_CSS);
       if (kind === 'page.js') return asset('text/javascript; charset=utf-8', PAGE_JS);
       if (kind !== 'api') { res.statusCode = 404; return res.end('Not found'); }

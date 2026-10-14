@@ -33,5 +33,5 @@ export function siteFrom(project, round, managers, users, { startDate, plan = {}
 
 export function returnFor(ret) {
   const list = (ret && ret.entries) || [];
-  return { entries: list.map(e => { const o = { id: e.id }; if (e.pct != null) o.pct = e.pct; if (e.actStart) o.actStart = e.actStart; if (e.actFinish) o.actFinish = e.actFinish; return o; }), notes: list.filter(e => e.note).map(e => ({ id: e.id, note: e.note })) };
+  return { entries: list.map(e => { const o = { id: e.id }; if (e.pct != null) o.pct = e.pct; if (e.actStart) o.actStart = e.actStart; if (e.actFinish) o.actFinish = e.actFinish; return o; }), notes: list.filter(e => e.note || e.remDays != null).map(e => ({ id: e.id, ...(e.note ? { note: e.note } : {}), ...(e.remDays != null ? { rem: e.remDays } : {}) })) };   // F67 has no field for a remaining duration: it reaches the planner as a line, never into the schedule
 }
