@@ -2,6 +2,7 @@
 // Every option lives in st.gantt (analysis/gantt/settings.js); layouts persist per (user, project) in localStorage,
 // project-scope layouts (F54) beside them, written only with an admin (owner) role.
 import { readAccount } from '../projects/account.js';
+import { INTR_BUSY_ACTS } from '../analysis/gantt/interrupt.js';
 import { getRole, canManage } from '../projects/role.js';
 import { loadRevisions } from '../views/analysis/forensics/useRevisions.js';
 import * as E from '../engine/engine.js';
@@ -24,6 +25,12 @@ const SAVED_KEYS = Object.keys(DEFAULT_SETTINGS);
 const TABS = ['show', 'time', 'links', 'colors', 'labels', 'rows', 'diagrams'];
 
 export const ganttLayoutActions = {
+  /** G-02: the Interruptions chips. A large project is slow to draw in Pieces / Detailed: show "Reading stages and pieces..." for a frame first (the mock's Loading state). */
+  gtIntrPick(k, nActs) {
+    if (k === 'bar' || nActs < INTR_BUSY_ACTS) return this.gtSet('interruptions', k);
+    this.setState({ gtIntrBusy: true });
+    setTimeout(() => { this.gtSet('interruptions', k); this.setState({ gtIntrBusy: false }); }, 50);
+  },
   gtUser() { return this._gtUser || 'local'; },
   gtProjectKey() { const p = this.project || {}; const c = this._custom; return String((c && c.proj && c.proj.id) || p.key || p.name || ''); },
   gtScope() { return { user: this.gtUser(), project: this.gtProjectKey() }; },
