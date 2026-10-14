@@ -173,7 +173,7 @@ export function chatTlChart(app, msg) {
   const img = svg ? ['', `![${saved.name}](data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))})`] : [];
   return {
     role: 'agent', mode: 'rules', chips: [], chartId: saved.id,
-    text: [...body, '', 'Open the Time-location window, tab From schedule, to open, rename or write it back as UDFs.'].join('\n'),
+    text: [...body, '', 'Open the Time-location window, tab Library, to open, rename or write it back as UDFs.'].join('\n'),
     skillRun: { title: 'Time-location chart report · ' + saved.name, open: { feature: 'F72' }, file: 'time-location-chart.md', markdown: ['# ' + saved.name, '', ...body, ...img].join('\n') },
   };
 }
