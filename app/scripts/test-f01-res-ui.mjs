@@ -44,6 +44,27 @@ ok(await pg.isVisible(q('f01-asg-varoff-' + rows[0])), 'a Variable row carries i
 await pg.click(q('f01-asg-remove'));
 ok(!(await pg.$(q('f01-asgrow-' + rows[0]))), 'Remove takes the picked assignment out');
 
+console.log('round 2: Load message, Add assignment button, Assigned as');
+{
+  const r1 = rows[1], bad = (k) => pg.$eval(q('f01-asg-' + k + '-' + r1), e => e.classList.contains('bad'));
+  await pg.fill(q('f01-asg-load-' + r1), '140'); await pg.waitForTimeout(300);
+  ok(/Load must be between 0 and 100\.$/.test(await T(q('f01-asg-err-' + r1))), 'Load 140: the board text under the table');
+  ok(await bad('load') && !(await bad('prod')) && !(await bad('numberMin')) && !(await bad('loadMin')), 'only the Load field turns red');
+  await pg.fill(q('f01-asg-load-' + r1), '100'); await pg.waitForTimeout(300);
+  ok(!(await pg.$(q('f01-asg-err-' + r1))), 'back to 100: the error is gone');
+  ok(!(await pg.$(q('f01-addres'))) && !(await pg.isDisabled(q('f01-add-asg'))), 'Add assignment is a button; the picker is closed');
+  await pg.click(q('f01-add-asg')); await pg.waitForSelector(q('f01-addres'));
+  const free = await pg.$$eval(q('f01-addres') + ' option', o => o.map(x => x.value).filter(Boolean));
+  await pg.selectOption(q('f01-addres'), free[0]); await pg.waitForSelector(q('f01-asgrow-' + free[0]));
+  ok(!(await pg.$(q('f01-addres'))), 'picking a resource adds its row and closes the picker');
+  ok(await pg.isDisabled(q('f01-asg-kind-' + r1)) && /No crew or skill/.test(await pg.getAttribute(q('f01-asg-kind-' + r1), 'title')), 'Assigned as: no crew holds the resource, so it stays a resource, with the reason');
+  await app(async (r) => { const CR = await import('/src/workspace/logic/crews.js'); const p = window.__wsApp.project; window.__wsApp.wsCommit(CR.addCrew(p, { code: 'CRWT', name: 'Test crew', members: [{ kind: 'R', code: r, units: 1, load: 100 }] }).project, 'test crew'); }, r1);
+  await pg.waitForTimeout(500);
+  ok(!(await pg.isDisabled(q('f01-asg-kind-' + r1))), 'with a crew that holds it, Assigned as is a live select');
+  await pg.selectOption(q('f01-asg-kind-' + r1), 'crew'); await pg.waitForTimeout(300);
+  ok(await pg.isVisible(q('f01-crew-CRWT')) && !(await pg.$(q('f01-asgrow-' + r1))) && /assigned through crew CRWT/.test(await T(q('f01-res-msg'))), 'Crew: the crew is assigned, the resource row leaves, the note says so');
+}
+
 console.log('production and materials');
 await page('production');
 ok(/Derived \(read-only\)/i.test(await T('.c01')), 'the derived table is labelled read-only');

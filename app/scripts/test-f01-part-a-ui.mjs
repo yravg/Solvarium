@@ -72,6 +72,7 @@ ok(g && Number(g.Load) === 60 && Number(g.LoadMin) === 30 && String(g.Variable) 
 await pg.click('[data-testid="f01-ressel-R1"]');
 await pg.click('[data-testid="f01-calc-workload"]');
 ok(/workload R1 =/.test(await T('[data-testid="f01-calc-msg"]')) || /Cannot calculate/.test(await T('[data-testid="f01-calc-msg"]')), 'Calculate workload answers (value or the missing input)');
+await pg.click('[data-testid="f01-add-asg"]');
 await pg.selectOption('[data-testid="f01-addres"]', 'R2');
 await pg.waitForSelector('[data-testid="f01-asgrow-R2"]');
 await apply();
