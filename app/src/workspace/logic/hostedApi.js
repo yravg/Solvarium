@@ -80,8 +80,6 @@ export const ROUTES = [
   R('POST', '/api/ai/chat', 'chat with the agent', 'session', 'viewer', 'ai'),
   R('POST', '/api/orgs/:org/scripts/run', 'run a script headless (the same session as the command line)', 'session or token', 'viewer', 'scripts', [200, 400, 401, 402, 403, 404, 413]),
   R('POST', '/api/orgs/:org/engine/run', 'run the engine (CPM or levelling) on a posted project; nothing is stored', 'session', 'viewer', 'scripts', [200, 400, 401, 404, 413]),
-  R('GET', '/api/admin/plans', 'plan tiers and their limits (instance admins only, 404 for anyone else)', 'session', null, 'billing', [200, 401, 404]),
-  R('PUT', '/api/admin/plans/:tier', 'set the limits of a plan tier (instance admins only)', 'session', null, 'billing', [200, 400, 401, 404]),
   R('POST', '/api/orgs/:org/spider/run', 'run one Spider engine op (cpm, rsc, drag, floats, level ...); rsc-drag and optimise need an owner or editor', 'session', 'viewer', 'spider', [200, 400, 401, 403, 404]),
   R('GET', '/api/orgs/:org/spider/instances', 'the open Spider instances of the organisation', 'session', 'viewer', 'spider'),
   R('POST', '/api/orgs/:org/spider/instances', 'open a Spider instance on a posted project', 'session', 'editor', 'spider', [200, 400, 401, 403, 404, 413]),
