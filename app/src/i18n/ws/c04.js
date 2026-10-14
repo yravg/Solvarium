@@ -237,6 +237,7 @@ const S = {
   'ws.opts.restore_unknown': ['A saved value of restoreBroken ("{v}") is not one of the four. The window shows None and Apply writes "none".', 'Nilai tersimpan restoreBroken ("{v}") bukan salah satu dari empat. Jendela menampilkan Tidak ada dan Terapkan menulis "none".'],
   'ws.opts.restore_affects': ['Affects now: {links} broken links on {acts} activities ({p} in progress, {o} completed)', 'Berdampak sekarang: {links} link putus pada {acts} aktivitas ({p} berjalan, {o} selesai)'],
   'ws.opts.restore_affects_none': ['Affects now: 0 (None)', 'Berdampak sekarang: 0 (Tidak ada)'],
+  'ws.opts.rv_viewer': ['Read-only for viewers.', 'Hanya baca untuk penonton.'],
   'ws.opts.rv_nofloats_same': ['Same setting as Reserves > Without calculating floats. One stored value, two places.', 'Pengaturan yang sama dengan Cadangan > Tanpa menghitung float. Satu nilai tersimpan, dua tempat.'],
   'ws.opts.dg_title': ['Placed dates (day grid)', 'Tanggal terpasang (grid hari)'],
   'ws.opts.dg_head_bwd': ['Backward from the target: the project finishes {fin}. {n} activities.', 'Mundur dari target: proyek selesai {fin}. {n} aktivitas.'],
