@@ -6,7 +6,7 @@ const S = {
   'f12_title': ['Export', 'Ekspor'],
   'f12_formats': ['Formats', 'Format'],
   'f12_options': ['Options', 'Opsi'],
-  'f12_report': ['Before writing', 'Sebelum menulis'],
+  'f12_report': ['Fidelity report', 'Laporan fidelitas'],
   'f12_day_grid': ['day grid', 'kisi hari'],
   'f12_file': ['File', 'Berkas'],
   'f12_ok': ['Ready', 'Siap'],

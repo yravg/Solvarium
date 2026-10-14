@@ -57,7 +57,9 @@ try {
   await pg.click(T('f66-ev-add'));
   await pg.waitForSelector(T('f66-ev-R1'));
   await pg.click(T('f66-run'));
-  await pg.waitForSelector(T('f66-dist'), { timeout: 90000 });
+  await pg.waitForSelector(T('f66-results'), { timeout: 90000 });
+  await pg.click(T('tab-distribution'));   // the distribution has its own tab (mock I-02)
+  await pg.waitForSelector(T('f66-dist'), { timeout: 20000 });
   ok(await pg.locator(T('f66-dist-chart') + ' svg').count() === 1 && await pg.locator(T('f66-dist-chart') + ' rect').count() > 3, 'the histogram is drawn');
   ok(await pg.locator(T('f66-dist-chart') + ' polyline').count() === 1 && /P50/.test(await text('f66-dist-chart')), 'the cumulative line and the labelled percentile markers are drawn');
   for (const p of [10, 50, 80, 90]) ok(await pg.isVisible(T('f66-dist-p' + p)), 'row P' + p + ' is shown');
@@ -84,7 +86,7 @@ try {
     await pg.click(T('f42-sample-dl-' + id)); await pg.waitForTimeout(600); pg.off('download', on);
     ok(names.length === n && name.test(names[0]), id + ': ' + n + ' file(s) downloaded', names.join());
   }
-  ok(/stand-in|Stand-in/.test(await text('f42-sample-finmat')), 'the FinMat card says it is a stand-in', await text('f42-sample-finmat'));
+  ok(/stand-in|Stand-in/.test(await text('f42-sample-note-finmat')), 'the FinMat card says it is a stand-in', await text('f42-sample-note-finmat'));
 
   console.log('I-08 F36 comparison: category rail and per-row books');
   await openWin('F36');
@@ -126,23 +128,21 @@ try {
   await openWin('F16');
   await pg.click(T('f16-text-open'));
   await pg.waitForSelector(T('f16-text'));
-  ok(await pg.isVisible(T('tx-empty')) && await pg.isDisabled(T('tx-next')), 'empty: asks for text first and Next is off');
+  ok(await pg.isVisible(T('tx-empty')) && await pg.isDisabled(T('tx-go')), 'empty: asks for text first and Import is off');
   const info = await pg.evaluate(() => { const p = window.__wsApp.project; return { res: (p.resources[0] || {}).id, first: p.activities[2].id, n: p.activities.length }; });
   const src = ['Code\tTask\tDur\tStart\tPred\tRes', 'BR-010\tSite mobilisation\t5\t04/01/27\t\t' + info.res, 'BR-020\tBored piling\t12\t11/01/27\tBR-010\t' + info.res, info.first + '\tRenamed by text\t6\t\t\t', 'BR-050\tGirder launching\t6\t31/13/27\tBR-020\t'].join('\n');
   await pg.fill(T('tx-text'), src);
   ok(/5 lines/.test(await text('tx-size')) && /6 columns/.test(await text('tx-size')), 'the size chip counts lines and columns');
-  await pg.selectOption(T('tx-sep'), 'tab');
-  await pg.click(T('tx-step-2'));
+  await pg.click(T('tx-sep-tab'));   // one page: the Columns and Review sections show as soon as there is text
   ok(await pg.inputValue(T('tx-map-0')) === 'id' && await pg.inputValue(T('tx-map-5')) === 'res', 'the header names pick the fields');
   await pg.selectOption(T('tx-map-0'), 'skip'); await pg.selectOption(T('tx-map-1'), 'skip');
   ok(await pg.isVisible(T('tx-map-err')), 'no Activity ID and no name: the mapping error shows');
   await pg.selectOption(T('tx-map-0'), 'id'); await pg.selectOption(T('tx-map-1'), 'name');
   await pg.fill(T('tx-map-name'), 'Excel paste, Bridge'); await pg.click(T('tx-map-save'));
   ok(await pg.evaluate(() => /Excel paste, Bridge/.test(localStorage.getItem('airl.import.textMaps.v1') || '')), 'the mapping is kept in the browser');
-  await pg.click(T('tx-step-3'));
-  ok(/Rows 4/.test(await text('tx-n-rows')) && /Errors 1/.test(await text('tx-n-errors')) && /3 \/ 0|2 \/ 1/.test(await text('tx-n-split')), 'review counts: 4 rows, 1 error, 2 new + 1 update', await text('tx-n-split'));
+  ok(/rows 4/i.test(await text('tx-n-rows')) && /errors 1/i.test(await text('tx-n-errors')) && /3 \/ 0|2 \/ 1/.test(await text('tx-n-split')), 'review counts: 4 rows, 1 error, 2 new + 1 update', await text('tx-n-split'));
   ok(/is not a D-M-Y date/.test(await text('tx-row-4')) && await pg.locator(T('tx-review') + ' tbody tr').first().getAttribute('data-testid') === 'tx-row-4', 'the error row is first and names the bad date');
-  await pg.click(T('tx-step-1')); await pg.selectOption(T('tx-order'), 'DMY'); await pg.click(T('tx-step-3'));
+  await pg.selectOption(T('tx-order'), 'DMY');
   await pg.click(T('tx-go'));
   await pg.waitForSelector(T('f16-text'), { state: 'detached', timeout: 10000 });
   const after = await pg.evaluate((id) => { const p = window.__wsApp.project; return { n: p.activities.length, a: (p.activities.find(a => a.id === 'BR-020') || {}).dur, name: p.activities.find(a => a.id === id).name, links: (p.activities.find(a => a.id === 'BR-020') || { preds: [] }).preds.map(l => l.id).join() }; }, info.first);
@@ -212,7 +212,7 @@ try {
   ok(await pg.isVisible(T('f67-tg-empty')) && !(await pg.isVisible(T('f67-tg-noserver'))), 'the Targets tab reads the server: an empty list says so');
   ok(!(await pg.isVisible(T('f67-noround'))), 'the no-round note does not cover the Targets tab');
   await pg.click(T('f67-tg-add'));
-  await pg.selectOption(T('f67-tg-type'), 'ftp');
+  await pg.click(T('f67-tg-type-ftp'));
   ok(await pg.isVisible(T('f67-tg-ftp-note')), 'plain FTP warns that the password travels unencrypted');
   await pg.fill(T('f67-tg-name'), 'Site office'); await pg.fill(T('f67-tg-host'), '127.0.0.1'); await pg.fill(T('f67-tg-port'), String(fport));
   await pg.fill(T('f67-tg-user'), 'planner'); await pg.fill(T('f67-tg-password'), PW); await pg.fill(T('f67-tg-folder'), '/plans');
@@ -235,11 +235,11 @@ try {
   await pg.fill(T('f67-tg-password'), 'wrong'); await pg.click(T('f67-tg-test'));
   await pg.waitForFunction(() => /Sign-in refused/.test((document.querySelector('[data-testid="f67-tg-result"]') || {}).innerText || ''), null, { timeout: 15000 });
   ok(!/wrong/.test(await text('f67-tg-result')), 'a refused sign-in does not echo the password');
-  await pg.click(T('f67-tg-add')); await pg.selectOption(T('f67-tg-type'), 'sftp');
+  await pg.click(T('f67-tg-add')); await pg.click(T('f67-tg-type-sftp'));
   ok(await pg.isVisible(T('f67-tg-sftp-note')) && await pg.isVisible(T('f67-tg-hostkey')), 'SFTP shows the host key field and says what the test covers');
-  await pg.selectOption(T('f67-tg-auth'), 'key');
+  await pg.click(T('f67-tg-auth-key'));
   ok(await pg.isVisible(T('f67-tg-keyfile')) && await pg.isVisible(T('f67-tg-passphrase')) && !(await pg.isVisible(T('f67-tg-password'))), 'SFTP key sign-in: key file and passphrase instead of a password');
-  await pg.selectOption(T('f67-tg-type'), 'cloud');
+  await pg.click(T('f67-tg-type-cloud'));
   ok(await pg.isVisible(T('f67-tg-url')) && await pg.isVisible(T('f67-tg-token')) && !(await pg.isVisible(T('f67-tg-host'))), 'Cloud shows the endpoint URL, bucket and token');
   await pg.fill(T('f67-tg-name'), 'Bad cloud'); await pg.fill(T('f67-tg-url'), 'http://example.org/x'); await pg.click(T('f67-tg-save'));
   await pg.waitForSelector(T('f67-tg-error'), { timeout: 10000 });

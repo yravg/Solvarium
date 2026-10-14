@@ -45,7 +45,7 @@ const openTargets = async (pg) => {
 const text = async (pg, id) => (await pg.innerText(T(id))).replace(/\s+/g, ' ').trim();
 const addTarget = async (pg, f) => {
   await pg.click(T('f67-tg-add'));
-  await pg.selectOption(T('f67-tg-type'), f.type);
+  await pg.click(T('f67-tg-type-' + f.type));
   await pg.fill(T('f67-tg-name'), f.name); await pg.fill(T('f67-tg-host'), '127.0.0.1'); await pg.fill(T('f67-tg-port'), String(f.port));
   await pg.fill(T('f67-tg-user'), 'planner'); await pg.fill(T('f67-tg-folder'), '/in');
   if (f.mode) await pg.selectOption(T('f67-tg-mode'), f.mode);
