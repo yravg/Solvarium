@@ -86,6 +86,9 @@ const S = {
   'ws.imx.tip_tx_save': ['Keep this column mapping in this browser for the next paste', 'Simpan pemetaan kolom ini di peramban ini untuk tempelan berikutnya'],
   'ws.imx.tip_tx_next': ['Go to the next step', 'Ke langkah berikutnya'], 'ws.imx.tip_tx_import': ['Write the rows to the open schedule as one undoable step', 'Tulis baris ke jadwal terbuka sebagai satu langkah yang dapat dibatalkan'],
   // I-04 MSP match key, UID field, WBS to code
+  'ws.imx.mm_head': ['{file} · {n} tasks · {r} resources · into {p}', '{file} · {n} tugas · {r} sumber daya · ke {p}'], 'ws.imx.mm_chip': ['preview, nothing written', 'pratinjau, belum ada yang ditulis'],
+  'ws.imx.mm_new_tag': ['NEW', 'BARU'], 'ws.imx.mm_absent_sub': ['kept, flagged', 'dipertahankan, ditandai'],
+  'ws.imx.mm_import': ['Import {n} activities', 'Impor {n} aktivitas'], 'ws.imx.mm_import_off': ['Open Check and import: the file has errors to acknowledge', 'Buka Periksa dan impor: berkas punya galat yang perlu diakui'],
   'ws.imx.mm_h1': ['Match existing activities by', 'Cocokkan aktivitas yang ada berdasarkan'], 'ws.imx.mm_legend': ['Match key', 'Kunci pencocokan'],
   'ws.imx.mm_k_id': ['Activity ID', 'Activity ID'], 'ws.imx.mm_k_id_s': ['Today. The task ID in the file must equal the Activity ID. The file replaces the schedule.', 'Seperti saat ini. ID tugas dalam berkas harus sama dengan Activity ID. Berkas menggantikan jadwal.'],
   'ws.imx.mm_k_uid': ['MSP UID (alternate key)', 'UID MSP (kunci alternatif)'], 'ws.imx.mm_k_uid_short': ['UID', 'UID'],

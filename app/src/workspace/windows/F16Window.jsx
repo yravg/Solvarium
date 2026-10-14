@@ -116,7 +116,7 @@ export default function F16Window({ api, props }) {
                   {A.kind === 'XER' || A.kind === 'P6XML' || A.kind === 'MSPXML' ? ' ' + t('f16_sp_types', { t: Object.entries(A.specifics.taskTypes || {}).map(([k, v]) => k + ' ' + v).join(', ') || '-' }) : ''}
                 </div>
               ) : null}
-              {A.ok && A.kind === 'MSPXML' && !A.guard ? <F16Msp api={api} A={A} st={msp} setSt={setMsp} /> : null}
+              {A.ok && A.kind === 'MSPXML' && !A.guard ? <F16Msp api={api} A={A} st={msp} setSt={setMsp} onImport={() => { importNow(false); setStep(3); }} onCancel={cancel} importOff={!!snap || errorCount(A) > 0} /> : null}
               {A.warnings.length ? <div className="c7-note" data-testid="f16-warnings">{t('f16_warnings', { n: A.warnings.length })}: {A.warnings.slice(0, 4).join(' · ')}</div> : null}
               <div className="c7-row">{hasGrid ? <Btn kind={A.needsMapping ? 'primary' : ''} onClick={() => setStep(2)} data-testid="f16-to-map">{t('f16_to_map')}</Btn> : null}
                 {A.ok ? <Btn kind="primary" onClick={() => setStep(3)} data-testid="f16-to-dry">{t('f16_to_dry')}</Btn> : null}</div>
