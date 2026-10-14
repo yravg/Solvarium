@@ -2247,3 +2247,16 @@ ASSUMED / open:
 - Open: the 1km road project lists users, so opening it raises the E-05 sign-in prompt (first user, no passphrase). `openDemoProject` resolves before the prompt is answered.
 
 Switch: Projects home, "Demo project", default 1km road #5 (Recommended); persisted in `airl.demo.project.v1`.
+## 2026-10-14, w7-resmat
+
+Built (branch parity/w7-resmat): the Resource Gantt and the Material Gantt expand Spider style. A resource (or material) is a parent row with an expander; the activities that use it are indented child rows (blue text, light cyan tint) with their own numbers and their own bar (grey actual, cyan remaining, green parent total, blue root, dashed data-date line from the chart).
+- Pure logic: `analysis/gantt/expandRows.js` (colours, data-date split, bar segments, keyboard `treeAction`, assignment numbers, `materialGantt`), `materialRows.js` (11 Material Gantt columns, row model), `resourceRows.js` (child rows `ra_<res>_<act>`). View: `views/ResMatBits.jsx` (ARIA treegrid, Expander, child / material rows, toolbar). Wiring in `state/ganttView.js` and the resource / material branch of `GanttTab.jsx` only. Strings: `i18n/ws/resmat.js` (en + id).
+- Expand all / Collapse all; keys Up / Down / Home / End, Right / Left, + / -, Enter (shows the activity in the Activity Gantt), Space (selects). A click on a child row selects it, double-click / Enter / the small button switches to the Activity Gantt and reveals it (`gtRevealActivity` -> `revealActivity`).
+- Suites: `test:resmat-gantt` (pure, 122 checks, children sum to the parent for every summing column; CI step), `test:resmat-gantt-ui` (Playwright on the built-in demo SP-ROAD-5; NOT_IN_CI like the other UI smokes).
+
+Switches (saved with the Layout, keys of `st.gantt`): `gantt.resActs` default ON ("Show activities under resources / materials", toolbar switch, role=switch). OFF = today's resource rows, and the old activity-first Materials mode (pill + F68 note) for materials. `gantt.resFold` default {} (open parents: `r:<resId>`, `m:<matId>`, `m:*` root).
+
+ASSUMED (no Spider spec in the repo): Material Gantt Actual = F59 consumption events before the data date, Remaining = from the data date on (F59 has no progress). Total = consumption - supply. Deliveries are their own child row "Deliveries" so supply columns sum. Child "Material cost [Remaining]" = quantity x price at the event date (`priceAt`); child unit cost is left empty (it belongs to the material). Zero values render as empty cells. Colours are `var(--mg-*, #fallback)` because styles.css / themes.js were off limits; a theme can define `--mg-actual|remaining|parent|root|child-text|child-bg|root-bg`.
+
+Open: the F14 window and the F68 window have no per-material expander yet; no toggle for `resActs` in the Gantt settings panel (toolbar switch only); the Material table is not sticky when the chart pane is narrower than table + 240 px. `test-pl6-scale` IMP-007 (worker count) fails on parity/final6 too, not from this work.
+Verified: test-resmat-gantt, gantt-parity / layers / views / views-ui / lowerpanes, pl5-gantt, timeline, shell, uiwire, safe, jsx-literals, ci-suites, check-dead, engine, locale-parity, a11y-i18n, agent-spider, vite build. Screenshots: E:\orca\tmp\w7-resmat\ (after-*-expanded, before-*-switch-off).
