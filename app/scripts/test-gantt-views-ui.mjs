@@ -136,7 +136,7 @@ if (want('G-05')) {
   await pg.waitForFunction(() => window.__wsApp.project.ext.F72.zones[0].rect.w > 35);
   ok(true, 'Undo steps back one edit at a time');
   // keyboard on the zone: arrows move, Alt + arrows resize, Delete removes (snap 5 %)
-  await pg.click(tid('f72-snap-5'));
+  await pg.selectOption(tid('f72-snap'), '5');
   await pg.locator(tid('f72-plan-zone-zb')).focus();
   const xb = (await zones())[1].x;
   await pg.keyboard.press('ArrowRight');
