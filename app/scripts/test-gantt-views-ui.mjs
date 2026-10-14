@@ -41,6 +41,13 @@ if (want('G-01')) {
   const off = await pg.locator(tid('gantt-mode-mat')).isDisabled();
   ok(off === !hasMat, 'the Materials chip is disabled only while the project has no materials (' + hasMat + ' materials)');
   if (off) ok(/no materials/i.test(await pg.locator(tid('gantt-mode-mat')).getAttribute('title')), 'a disabled Materials chip says why in its title');
+  ok(await pg.locator(tid('gantt-mat-note')).count() === 0, 'the Materials note is absent outside Materials mode');
+  if (!off) {
+    await pg.locator(tid('gantt-mode-mat')).click();
+    await pg.waitForSelector(tid('gantt-mat-pill'), { timeout: 5000 });
+    ok(/^Materials mode · \d+ of \d+ activities use material$/.test(await pg.locator(tid('gantt-mat-pill')).innerText()), 'Materials mode says how many activities use material: ' + await pg.locator(tid('gantt-mat-pill')).innerText());
+    ok(/F68/.test(await pg.locator(tid('gantt-mat-note')).innerText()), 'the helper line explains what is listed');
+  }
   await pg.context().close();
 }
 
