@@ -89,7 +89,11 @@ function rowOf(it, ctx, child = false) {
   const base = { type: 'item', key: 'rpt:' + it.id, label: t(it.labelKey), hint: '', on: false, sep: !!it.sep, testid: 'reports-menu-' + it.id };
   if (child) base.hint = it.status === 'soon' ? t('ws.rpt.soon_hint') : it.target && it.target.windowId ? it.target.windowId + (it.target.props && it.target.props.tab ? ' · ' + it.target.props.tab : '') : '';
   if (it.status === 'soon') return { ...base, disabled: true, reason: t('ws.rpt.soon_' + it.track), run: () => {} };
-  if (it.kind === 'submenu') return { ...base, disabled: false, reason: '', subTestid: 'reports-menu-sub-' + it.id, sub: it.children.map(c => rowOf(c, ctx, true)), run: () => {} };
+  if (it.kind === 'submenu') {
+    const sub = it.children.map(c => rowOf(c, ctx, true)), live = sub.filter((r, i) => it.children[i].status === 'open');
+    const locked = live.length && live.every(r => r.disabled) ? live[0].reason : '';   // every live entry refused (edition / role): the parent row says so too
+    return { ...base, disabled: !!locked, reason: locked, subTestid: 'reports-menu-sub-' + it.id, sub, run: () => {} };
+  }
   const act = actOf(it);
   const f = it.target.windowId ? features.get(it.target.windowId) : null;
   if (it.target.windowId && !f) return { ...base, disabled: true, reason: t('ws.shell.not_available'), run: () => {} };

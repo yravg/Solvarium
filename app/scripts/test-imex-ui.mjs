@@ -53,6 +53,11 @@ try {
 
   console.log('I-02 Data distribution');
   await openWin('F66', { tab: 'risks' });
+  await pg.click(T('tab-distribution'));
+  ok(/No Monte Carlo run for this project/.test(await text('f66-dist-empty')) && await pg.isVisible(T('f66-dist-open-setup')), 'no run: the Distribution tab says so and offers Open Monte Carlo setup');
+  await pg.click(T('f66-dist-open-setup'));
+  ok(await pg.isVisible(T('f66-iter')), 'the button goes to the Setup tab');
+  await pg.click(T('tab-risks'));
   const act = await pg.evaluate(() => { const c = window.__wsApi.cpm(); return window.__wsApp.project.activities.find(a => a.dur > 0 && c.TF[a.id] === 0).id; });
   const set = async (id, v) => { await pg.fill(T(id), String(v)); await pg.press(T(id), 'Enter'); };
   await set('f66-ev-id', 'R1'); await set('f66-ev-type', 'Supply'); await set('f66-ev-acts', act); await set('f66-ev-prob', 60);
@@ -72,6 +77,7 @@ try {
   ok(await pg.locator(T('f66-dist-chart') + ' rect').count() <= 12, 'fewer bins draw fewer bars');
   await pg.selectOption(T('f66-dist-q'), 'cost').catch(() => {});
   const q = await pg.inputValue(T('f66-dist-q'));
+  ok(/run .* iterations · seed \d+/.test(await text('f66-dist-run')) && /run done/.test(await text('f66-dist-done')), 'the Distribution tab names the run (fingerprint, iterations, seed) with a run done chip', await text('f66-dist-run'));
   ok(q === 'cost' || q === 'finish', 'the quantity selector answers (cost is offered only when the run kept costs)', q);
   const dl = pg.waitForEvent('download', { timeout: 15000 });
   await pg.click(T('f66-dist-png'));

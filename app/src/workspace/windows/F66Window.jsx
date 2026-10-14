@@ -252,7 +252,7 @@ export default function F66Window({ api, props }) {
           <F66Qsra t={t} view={view} k={k} />
         </>)) : null}
 
-        {tab === 'distribution' ? (!view ? <NoRun /> : <F66Dist api={api} res={view.res} initial={props} day0={Math.round((app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15)) / 86400000)} onRerun={runClick} busy={busy != null} />) : null}
+        {tab === 'distribution' ? (!view ? <Sec title={t('ws.imx.dd_title')} testid="f66-dist"><div className="c4-note" data-testid="f66-dist-empty">{t('ws.imx.dd_empty')}</div><Btn onClick={() => setTab('setup')} data-testid="f66-dist-open-setup">{t('ws.imx.dd_open_setup')}</Btn></Sec> : <F66Dist api={api} res={view.res} label={(app._custom && app._custom.proj && app._custom.proj.label) || project.name || ''} initial={props} day0={Math.round((app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15)) / 86400000)} onRerun={runClick} busy={busy != null} />) : null}
 
         {tab === 'tornado' ? (!view ? <NoRun /> : (
           <Sec title={t('ws.mc.tab_tornado')} testid="f66-tornado">

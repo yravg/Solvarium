@@ -98,6 +98,15 @@ console.log('Part I-02: data distribution');
   const dd = R.REPORTS_MENU.find(i => i.id === 'ddist');
   eq(dd.children.map(c => [c.id, c.status]), [['d_finish', 'open'], ['d_cum', 'open'], ['d_cost', 'open'], ['d_dur', 'soon'], ['d_res', 'soon']], 'ddist children');
   ok(dd.status === 'open' && R.actOf(dd.children[0]).id === 'F66' && R.actOf(dd.children[2]).props.dist === 'cost', 'finish histogram and cost distribution open F66 results');
+  // board I-02 edition-locked state: when F66 is locked for the edition, the parent row is locked too and carries the same reason (not only its children)
+  const locked = new Map([['F66', { id: 'F66', state: 'gated', gate: { reason: 'Risk module is not in this edition' } }]]);
+  const lg = R.reportsGroup({ t: (k) => k, features: locked, role: 'admin', pick: () => {} }).sub.find(r => r.testid === 'reports-menu-ddist');
+  ok(lg.disabled && lg.reason === 'Risk module is not in this edition' && lg.sub.filter(r => r.disabled).length === 5, 'edition-locked F66: the Data distribution row is disabled with the reason, children too');
+  const og = R.reportsGroup({ t: (k) => k, features: new Map([['F66', { id: 'F66', state: 'open', minRole: 'viewer' }]]), role: 'admin', pick: () => {} }).sub.find(r => r.testid === 'reports-menu-ddist');
+  ok(!og.disabled && og.sub.filter(r => !r.disabled).length === 3, 'when F66 is available the row is enabled and three entries are live');
+  const cumAct = R.actOf(dd.children[1]).props, finAct = R.actOf(dd.children[0]).props;
+  ok(cumAct.cum === true && finAct.cum == null, 'the cumulative entry asks for the cumulative line; the histogram entry leaves it at its default');
+  ok(/initial\.cum\) setCum\(true\)/.test((await import('node:fs')).readFileSync(new URL('../src/workspace/windows/F66Dist.jsx', import.meta.url), 'utf8')), 'F66Dist honours the cum prop of the menu entry');
   const tr = R.REPORTS_MENU.find(i => i.id === 'transfer');
   ok(tr.status === 'open' && R.actOf(tr).id === 'F47' && R.actOf(tr).props.transfer === true, 'Transfer to results statistics is an open entry that opens the F47 dialog');
 }
