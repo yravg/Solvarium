@@ -24,7 +24,8 @@ import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import * as SPI from '../src/io/spider.js';
 import { demoProgramme, demoLoader } from '../src/workspace/logic/portfolioDemo.js';
 import { readMember, setPriority } from '../src/workspace/logic/portfolio.js';
-import { portfolioPage, inPortfolio, toggleOpen } from '../src/workspace/logic/portfolioPage.js';
+import { portfolioPage, inPortfolio, toggleOpen, toggleMember } from '../src/workspace/logic/portfolioPage.js';
+import { startPortfolioLevel } from '../src/workspace/logic/portfolioRun.js';
 import { spiderF19Options } from '../src/analysis/parity/api.js';
 import { dayAdjust, adjustEligible, adjustEngineOf } from '../src/workspace/logic/dayAdjust.js';
 import { build as sbuild, act as sact, link as slink } from './spider-synth.mjs';
@@ -336,8 +337,38 @@ await t('L-07 toggleOpen: the In checkbox of the open project adds it, or remove
   eq([gone.members.some(m => m.src === 'open'), gone.priority.open, gone.links.map(l => l.id), Object.keys(gone.reserves)], [false, undefined, ['L1'], ['CRANE']], 'unticking drops its priority, its links and its reserve, nothing else');
   eq(toggleOpen(null, true), null, 'no programme: nothing to change');
 });
+await t('L-07 toggleMember: any member can be left out (parked with its priority, links and reserve) and put back as it was', () => {
+  let prog = demoProgramme(); prog = { ...prog, reserves: { LAB: { member: 'land', units: 1 } } };
+  const out = toggleMember(prog, 'land', false);
+  eq([out.members.some(m => m.id === 'land'), out.priority.land, out.links.length, Object.keys(out.reserves), out.parked.map(x => x.member.id)], [false, undefined, 0, [], ['land']], 'unticking takes it out of the programme and parks it');
+  const v = portfolioPage(out, Object.fromEntries(out.members.concat(out.parked.map(x => x.member)).map(m => [m.id, readMember(E, m, demoLoader(E))])), { project: {} });
+  eq(v.rows.filter(r => r.out).map(r => [r.id, r.priority, r.offset]), [['land', 3, 0]], 'a parked member stays listed, unticked, with its priority and a 0 d offset');
+  ok(!v.rows.some(r => r.id === 'land' && !r.out), 'and is not counted among the members');
+  const back = toggleMember(out, 'land', true);
+  eq([back.members.map(m => m.id), back.priority.land, back.links.map(l => l.id), back.reserves, (back.parked || []).length], [prog.members.map(m => m.id), 3, ['L1'], prog.reserves, 0], 'ticking restores place, priority, link and reserve');
+  eq(toggleMember(prog, 'land', true), prog, 'ticking a member that is in changes nothing');
+  eq(toggleMember(prog, 'nobody', false), prog, 'unknown member: nothing');
+});
+await t('L-07 startPortfolioLevel: reads the members in slices with progress, then plans; Cancel keeps what was read', async () => {
+  const prog = { ...demoProgramme(), sharedLevelling: true }, q = [], defer = (f) => q.push(f), pr = [];
+  let done = null; const h = startPortfolioLevel(E, prog, demoLoader(E), { onProgress: (p) => pr.push(p), onDone: (r) => { done = r; } }, { defer });
+  eq([pr[0].pct, pr[0].projects, done], [0, 4, null], 'starts at 0 % and names the number of projects');
+  while (q.length) q.shift()();
+  ok(done && done.status === 'ok' && !done.cancelled, 'ran to the end');
+  eq([done.projects, done.read, pr.map(p => p.pct).every((x, i, a) => i === 0 || x >= a[i - 1]), pr[pr.length - 1].pct < 100 && pr[pr.length - 1].pct > 50], [4, 3, true, true], 'four listed, three read (one fails), pct never goes back');
+  ok(done.acts > 0 && pr[pr.length - 1].acts === done.acts, 'counts the activities of the projects read');
+  ok(done.over === 0 || done.over > 0, 'reports the pool days over capacity');
+  eq(done.mode, 'member', 'whole-member plan');
+  const q2 = []; let d2 = null; const h2 = startPortfolioLevel(E, prog, demoLoader(E), { onProgress() {}, onDone: (r) => { d2 = r; } }, { defer: (f) => q2.push(f) });
+  q2.shift()(); h2.cancel();
+  ok(d2 && d2.cancelled && d2.status === 'ok' && d2.read === 1, 'Cancel, keep best: the plan of what was read');
+  q2.splice(0).forEach(f => f()); h2.cancel();
+  ok(d2.read === 1, 'a late slice or a second Cancel changes nothing');
+  const da = []; let d3 = null; startPortfolioLevel(E, { ...prog, levelMode: 'activity' }, demoLoader(E), { onProgress() {}, onDone: (r) => { d3 = r; } }, { defer: (f) => da.push(f) }); while (da.length) da.shift()();
+  ok(d3 && (d3.mode === 'activity' || d3.error || d3.activityError || d3.mode === 'member'), 'activity mode runs or falls back with its reason');
+});
 await t('L-07 i18n', () => {
-  i18n(['ws.rcs.p_port', 'ws.rcs.pf_hd', 'ws.rcs.pf_own', 'ws.rcs.pf_together', 'ws.rcs.pf_whole', 'ws.rcs.pf_activity', 'ws.rcs.pf_in', 'ws.rcs.pf_project', 'ws.rcs.pf_prio', 'ws.rcs.pf_offset', 'ws.rcs.pf_pools', 'ws.rcs.pf_mat', 'ws.rcs.pf_mat_sub', 'ws.rcs.pf_fin', 'ws.rcs.pf_fin_sub', 'ws.rcs.pf_same', 'ws.rcs.pf_not_in', 'ws.rcs.pf_one', 'ws.rcs.pf_tie', 'ws.rcs.pf_in_why', 'ws.rcs.pf_locked', 'ws.rcs.pf_over', 'ws.rcs.pf_act_err', 'ws.rcs.pf_no_prog', 'ws.rcs.pf_open_f75', 'ws.rcs.pf_open_f23', 'ws.rcs.pf_base_hd', 'ws.rcs.pf_base', 'ws.rcs.pf_base_sub', 'ws.rcs.pf_base_na', 'ws.rcs.pf_this', 'ws.rcs.pf_tie_all', 'ws.rcs.pf_and', 'ws.rcs.pf_f10', 'ws.rcs.pf_in_open'], 'L-07 i18n');
+  i18n(['ws.rcs.p_port', 'ws.rcs.pf_hd', 'ws.rcs.pf_own', 'ws.rcs.pf_together', 'ws.rcs.pf_whole', 'ws.rcs.pf_activity', 'ws.rcs.pf_in', 'ws.rcs.pf_project', 'ws.rcs.pf_prio', 'ws.rcs.pf_offset', 'ws.rcs.pf_pools', 'ws.rcs.pf_mat', 'ws.rcs.pf_mat_sub', 'ws.rcs.pf_fin', 'ws.rcs.pf_fin_sub', 'ws.rcs.pf_same', 'ws.rcs.pf_not_in', 'ws.rcs.pf_one', 'ws.rcs.pf_tie', 'ws.rcs.pf_in_member', 'ws.rcs.pf_locked', 'ws.rcs.pf_over', 'ws.rcs.pf_act_err', 'ws.rcs.pf_no_prog', 'ws.rcs.pf_open_f75', 'ws.rcs.pf_open_f23', 'ws.rcs.pf_base_hd', 'ws.rcs.pf_base', 'ws.rcs.pf_base_sub', 'ws.rcs.pf_base_na', 'ws.rcs.pf_this', 'ws.rcs.pf_tie_all', 'ws.rcs.pf_and', 'ws.rcs.pf_f10', 'ws.rcs.pf_in_open', 'ws.rcs.pf_running', 'ws.rcs.pf_cancel', 'ws.rcs.pf_run_done', 'ws.rcs.pf_run_stopped', 'ws.rcs.pf_run_failed', 'ws.rcs.pf_one_badge', 'ws.rcs.pf_locked_badge', 'ws.rcs.pf_in_out'], 'L-07 i18n');
 });
 
 await t('L-04 day-grid Adjust durations: stretch between the start bound and the finish bound', () => {

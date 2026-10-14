@@ -146,3 +146,7 @@
 .c4-infobox { display: flex; gap: 8px; align-items: flex-start; border: 1px dashed var(--line, #CFC7AE); border-radius: 6px; padding: 8px 10px; background: var(--card2, #F3EEDF); margin: 6px 0; }
 .c4-infobox a { color: var(--accent, #0F6E66); text-decoration: underline; cursor: pointer; }
 .c4-info-i { flex: none; width: 15px; height: 15px; border: 1.5px solid currentColor; border-radius: 50%; font: italic 700 10px/12px serif; text-align: center; color: var(--muted, #8A8264); }
+
+.c4-pfrun { background: #12332B; color: #E8F1EC; border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.c4-pfrun .c4-bar { background: #2A4A40; width: 160px; } .c4-pfrun .c4-bar > i { background: #52C7B8; }
+.c4-pfrun .c4-btn { background: transparent; color: #E8F1EC; border-color: #4C7165; }
