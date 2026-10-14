@@ -36,7 +36,8 @@ export function sanitize(raw, known = null) {
     keys.forEach(k => inGroup.add(k));
     maxSeq = Math.max(maxSeq, Number(String(g.gid).slice(1)) || 0);
     ws.groups.push({ gid: g.gid, mode, zone: mode === 'dock' ? g.zone : null, x: fin(g.x, 40), y: fin(g.y, 40), w: fin(g.w, 760), h: fin(g.h, 520),
-      z: fin(g.z, 1), keys, active: keys.includes(g.active) ? g.active : keys[0], max: !!g.max, min: !!g.min });
+      // a restored layout never comes back maximised: windows reopen as normal floats (old edge snaps saved max: true)
+      z: fin(g.z, 1), keys, active: keys.includes(g.active) ? g.active : keys[0], max: false, min: !!g.min });
   }
   for (const k of inGroup) ws.wins[k] = { key: k, id: raw.wins[k].id, props: raw.wins[k].props == null ? null : raw.wins[k].props };
   ws.z = Math.max(fin(raw.z, 0), ...ws.groups.map(g => g.z), 0);

@@ -166,7 +166,7 @@ const en = {
   'ws.win.drop_max': 'Maximise',
   'ws.win.drop_tab': 'Join tab group',
   'ws.win.restore_win': 'Restore {name}',
-  'ws.win.title_hint': 'Drag to move, snap or dock. Double-click to maximise.',
+  'ws.win.title_hint': 'Drag to move anywhere, or drop on a dock button. Double-click to maximise.',
 
   'ws.view.menu': 'View',
   'ws.view.project_window': 'Project Window',
@@ -451,7 +451,7 @@ const id = {
   'ws.win.drop_max': 'Maksimalkan',
   'ws.win.drop_tab': 'Gabung grup tab',
   'ws.win.restore_win': 'Pulihkan {name}',
-  'ws.win.title_hint': 'Seret untuk memindah, menempel, atau menambat. Klik ganda untuk memaksimalkan.',
+  'ws.win.title_hint': 'Seret untuk memindah ke mana saja, atau lepas di tombol tambat. Klik ganda untuk memaksimalkan.',
 
   'ws.view.menu': 'Tampilan',
   'ws.view.project_window': 'Jendela Proyek',

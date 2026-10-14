@@ -71,6 +71,7 @@ const feat = (id, extra = {}) => defineFeature({ id, name: 'Feature ' + id, cate
   // mouse drag floats freely (Spider style): edges: false turns off the edge bands, the dock hints and titles still work
   ok(D.dropTarget({ x: 700, y: 3 }, { host: HOST, edges: false }).kind === 'float' && D.dropTarget({ x: 3, y: 3 }, { host: HOST, edges: false }).kind === 'float', 'edges: false = top edge and corner float');
   ok(D.dropTarget({ x: hL.x, y: hL.y }, { host: HOST, edges: false }).kind === 'dock', 'edges: false keeps the dock hints');
+  ok(L.sanitize({ wins: { F02: { id: 'F02' } }, groups: [{ gid: 'g1', mode: 'float', keys: ['F02'], max: true }] }).groups[0].max === false, 'a saved maximised float reopens as a normal float');
   // bounds: a float may sit over the header (negative y) but not past the viewport
   eq(JSON.stringify(D.clampRect({ x: -50, y: -500, w: 300, h: 200 }, { ...HOST, bounds: { x0: -40, y0: -180, x1: 1400, y1: 800 } })), JSON.stringify({ x: -40, y: -180, w: 300, h: 200 }), 'bounds clamp to the viewport, above the workspace');
 
