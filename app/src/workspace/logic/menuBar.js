@@ -66,7 +66,7 @@ function scriptMenu(m, ctx) {
 
 // Project > Send notifications / Create standard reference books (board S-06): two dialogs of F101, in a group after Export. Notify is off when nobody has an address.
 function projectItems(m, ctx) {
-  const t = ctx.t, s6 = (k) => t('ws.s6.' + k), ppl = ctx.proj ? ctx.proj.people : 1, it = (key, label, note, dlg) => ({ key, label, note, act: { do: 'open', id: 'F101', props: { dlg } } });
+  const t = ctx.t, s6 = (k) => t('ws.s6.' + k), ppl = ctx.proj ? ctx.proj.people : 1, it = (key, label, note, dlg) => ({ key, label, note, badge: t('ws.bar.new'), act: { do: 'open', id: 'F101', props: { dlg } } });
   const nf = it('pj:notify', s6('m_notify'), s6('n_notify'), 'notify');
   return [m.sep(ppl ? nf : { ...nf, disabled: true, reason: s6('n_notify_off'), note: s6('n_notify_off') }), it('pj:books', s6('m_books'), s6('n_books'), 'books')];
 }
