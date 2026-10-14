@@ -257,7 +257,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (g.revisionOf) {
         const p = find(db, g.revisionOf);
         const ver = Math.max(...p.cutoffs.map(x => x.ver)) + 1;
-        addCutoff(db, p, { label: versionLabel(ver), cutoff_date: body.cutoff_date || isoToday(), ver }, payload, body.startDate);
+        addCutoff(db, p, { label: versionLabel(ver), cutoff_date: body.cutoff_date || isoToday(), ver }, payload, body.startDate || payload.startDate);
         p.updated_at = now(); write(db);
         await settle();
         return p;
@@ -271,7 +271,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
         ...(identity ? { identity } : {}), ...(body.ai_built ? { ai_built: String(body.ai_built) } : {}), ...(planId != null ? { plan_id: planId } : {}), archived_at: null,
       };
       db.projects.push(p);
-      addCutoff(db, p, { label: versionLabel(1), cutoff_date: body.cutoff_date || isoToday(), ver: 1 }, payload, body.startDate);
+      addCutoff(db, p, { label: versionLabel(1), cutoff_date: body.cutoff_date || isoToday(), ver: 1 }, payload, body.startDate || payload.startDate);
       write(db);
       await settle();
       return p;
