@@ -79,6 +79,14 @@ function projectItems(m, ctx) {
   return [m.sep(ppl ? nf : { ...nf, disabled: true, reason: s6('n_notify_off'), note: s6('n_notify_off') }), it('pj:books', s6('m_books'), s6('n_books'), 'books')];
 }
 
+// E-01: an item that opens a risk window of an edition without the risk flag stays focusable and opens the locked screen (the lock wins over the off state)
+function edLock(ctx, it, id) {
+  const f = ctx.features.get(id), g = f && canOpen(f, ctx.role), lk = g && g.edition ? lockOf(id, it.label) : null;
+  if (!lk) return it;
+  const { disabled, note, ...rest } = it;
+  return { ...rest, locked: lk.tag, reason: lk.tip, act: { do: 'open', id } };
+}
+
 // Risk menu (board S-04): Three scenarios / Monte Carlo / Risk impact submenus. A write item is off for a viewer; an item that has nothing to work on says so under its label (`note`).
 function riskMenu(m, ctx) {
   const t = ctx.t, s4 = (k, v) => t('ws.s4.' + k, v), r = ctx.risk || {}, viewer = !canEdit(ctx.role), sep = m.sep;
@@ -86,23 +94,23 @@ function riskMenu(m, ctx) {
   const dlg = (key, label, note, d, extra) => ({ key, label, note, act: { do: 'open', id: 'F98', props: { dlg: d, ...extra } } });
   const write = (it, ok, why) => (viewer ? off(it, s4('n_viewer')) : ok ? it : off(it, why));
   const nw = t('ws.bar.new'), sub = (key, label, items) => ({ key, label, badge: nw, act: { do: 'submenu' }, sub: items });
-  const setTo = (w) => write({ key: 'rk:set' + w, label: s4('m_set' + w), note: s4('n_set' + w), act: { do: 'risk-set', which: w } }, r[w], s4('n_set' + w + '_off'));
+  const lock = (it, id) => edLock(ctx, it, id), setTo = (w) => lock(write({ key: 'rk:set' + w, label: s4('m_set' + w), note: s4('n_set' + w), act: { do: 'risk-set', which: w } }, r[w], s4('n_set' + w + '_off')), 'F60');
   return [
     sub('rk:scen', s4('m_scen'), [
       { ...m.feature('F60', 'F60'), label: s4('m_scen_win') },
-      sep(write(dlg('rk:import', s4('m_import'), s4('n_import'), 'import'), true)),
-      r.scen ? dlg('rk:export', s4('m_export'), s4('n_export'), 'export') : off(dlg('rk:export', s4('m_export')), s4('n_export_off')),
+      sep(lock(write(dlg('rk:import', s4('m_import'), s4('n_import'), 'import'), true), 'F98')),
+      lock(r.scen ? dlg('rk:export', s4('m_export'), s4('n_export'), 'export') : off(dlg('rk:export', s4('m_export')), s4('n_export_off')), 'F98'),
       sep(setTo('opt')), setTo('pes'),
     ]),
     sub('rk:mc', s4('m_mc'), [
       m.feature('F66', 'F66'),
-      sep(write({ ...dlg('rk:setvals', s4('m_setvals'), s4('n_setvals'), 'setvalues'), badge: nw }, r.runs > 0, s4('n_setvals_off'))),
-      sep(write({ ...dlg('rk:delmc', s4('m_delmc'), s4('n_delmc', { n: r.runs | 0 }), 'delete', { only: 'mc' }), badge: nw }, r.runs + r.trends > 0, s4('n_delmc_off'))),
+      sep(lock(write({ ...dlg('rk:setvals', s4('m_setvals'), s4('n_setvals'), 'setvalues'), badge: nw }, r.runs > 0, s4('n_setvals_off')), 'F98')),
+      sep(lock(write({ ...dlg('rk:delmc', s4('m_delmc'), s4('n_delmc', { n: r.runs | 0 }), 'delete', { only: 'mc' }), badge: nw }, r.runs + r.trends > 0, s4('n_delmc_off')), 'F98')),
     ]),
     sub('rk:impact', s4('m_impact'), [
       { ...m.feature('F43', 'F43'), key: 'rk:imp', label: s4('m_impwin'), act: { do: 'open', id: 'F43', props: { tab: 'analyze' } } },
       { ...m.feature('F36'), key: 'rk:cmp', label: s4('m_cmpbase'), note: s4('n_cmpbase') },
-      sep(write(dlg('rk:delimp', s4('m_delimp'), s4('dl_imp_n'), 'delete', { only: 'impact' }), r.impact > 0, s4('n_delimp_off'))),
+      sep(lock(write(dlg('rk:delimp', s4('m_delimp'), s4('dl_imp_n'), 'delete', { only: 'impact' }), r.impact > 0, s4('n_delimp_off')), 'F98')),
     ]),
   ];
 }
@@ -110,7 +118,7 @@ function riskMenu(m, ctx) {
 function delAll(ctx) {
   const t = ctx.t, it = { key: 'rk:delall', label: t('ws.s4.m_delall'), badge: t('ws.bar.new'), note: t('ws.s4.n_delall'), act: { do: 'open', id: 'F98', props: { dlg: 'delete' } } };
   const why = !canEdit(ctx.role) ? t('ws.s4.n_viewer') : (ctx.risk || {}).stored > 0 ? '' : t('ws.s4.n_delall_off');
-  return why ? { ...it, disabled: true, reason: why, note: why } : it;
+  return edLock(ctx, why ? { ...it, disabled: true, reason: why, note: why } : it, 'F98');
 }
 
 export function buildMenuBar(ctx) {
@@ -149,7 +157,7 @@ export function buildMenuBar(ctx) {
       sep(m.feature('F10')), m.feature('F44'), m.feature('F25'),
       ...REPORTS.map((r, i) => (i ? repOf(m, t, r, ctx) : sep(repOf(m, t, r, ctx)))),
     ],
-    risk: [m.tab('risk', t('ws.bar.risk_view')), sep(m.feature('F43', 'F43')), ...riskMenu(m, ctx), sep(m.feature('F63', 'F63')), m.feature('F61', 'F61'), sep(delAll(ctx))],
+    risk: [m.tab('risk', t('ws.bar.risk_view')), sep({ ...m.feature('F43', 'F43'), label: t('ws.s4.m_analyze') }), ...riskMenu(m, ctx), sep(m.feature('F63', 'F63')), m.feature('F61', 'F61'), sep(delAll(ctx))],
     reports: [m.tab('reports', t('ws.bar.reports_view')), sep(m.feature('F47')), m.feature('F99'), m.feature('F55'), m.feature('F72'), m.feature('F53'), m.feature('F46')],
     compare: [m.feature('F36'), m.feature('F62'), m.feature('F54')],
     view: [

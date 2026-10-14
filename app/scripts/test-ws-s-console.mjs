@@ -250,6 +250,8 @@ await t('S-04 risk results: state, set values, import, delete, set to version', 
   ok(a.snapshot === true && a.project.activities.find(x => x.id === 'C').dur === 3, 'the run snapshot is used; activities without an input stay');
   eq(R.applyValues(pr, run(), 50).changed.map(c => [c.id, c.to]), [['A', 6]], 'P50 moves only A (B already at 4)');
   ok(R.applyValues(pr, { p: { 80: 15 } }, 80).snapshot === false, 'a run stored without inputs falls back to the setup as it is');
+  // per-field ticks (board S-04): Apply counts the ticked fields; durations carry finish and duration, cost needs the durations
+  eq([R.applyCount({ finish: true, duration: true }, 'dur', 2), R.applyCount({ finish: true, duration: true }, 'durcost', 2), R.applyCount({ finish: true, duration: false }, 'dur', 2), R.applyCount({ finish: false, duration: false }, 'durcost', 2), R.applyCount({ finish: true, duration: true }, 'durcost', 0)], [2, 3, 1, 0, 0], 'Apply counts: finish + duration = 2, cost adds 1, nothing ticked = 0, nothing to change = 0');
   eq(R.afterWd(a.project), 15, 'afterWd is the engine duration of the edited plan (7 + 5 + 3)');
   // import three scenarios
   const file = (o, ml, p) => JSON.stringify({ scenarios: [{ name: 'Scenario A (opt.)', durations: o }, { name: 'Scenario B (base)', durations: ml }, { name: 'Scenario C (pess.)', durations: p }] });
