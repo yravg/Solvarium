@@ -176,9 +176,29 @@ console.log('L-10 warning click-through (F10)');
   const row = pg.locator('[data-testid="f10"]').first().locator('[data-testid="f10-warn-overload"]').first();
   ok(await row.evaluate(e => e.tagName) === 'BUTTON', 'an overload warning is a button');
   ok(/Resource/.test(await row.innerText()) && /Open in Resource table \(F17\)/.test(await row.innerText()), 'row shows the type chip and the destination: ' + (await row.innerText()).replace(/\s+/g, ' '));
+  const sel0 = await ev(pg, () => window.__wsApp.state.selection);
   await row.click(); await pg.waitForTimeout(500);
-  ok(/Selected: .* → Open in Resource table \(F17\)/.test(await txt(pg, '[data-testid="f10-warn-picked"]')), 'Selected line read out: ' + await txt(pg, '[data-testid="f10-warn-picked"]'));
+  ok(/Selected: .* → Resource master table \(F17\) opens beside, resource row selected\./.test(await txt(pg, '[data-testid="f10-warn-picked"]')), 'Selected line read out: ' + await txt(pg, '[data-testid="f10-warn-picked"]'));
   ok(await ev(pg, () => !!document.querySelector('[data-testid="ws-win-F17"]')), 'the Resource table window opened');
+  const mode = () => ev(pg, () => { const ws = window.__wsApp.state.ws, k = Object.keys(ws.wins).find(x => ws.wins[x].id === 'F17'), g = ws.groups.find(x => x.keys.includes(k)); return { mode: g && g.mode, zone: g && g.zone, id: ws.wins[k].props && ws.wins[k].props.id, n: Object.values(ws.wins).filter(w => w.id === 'F17').length }; });
+  const m1 = await mode();
+  ok(m1.mode === 'dock' && m1.zone === 'right', 'a closed destination opens docked beside F10: ' + JSON.stringify(m1));
+  ok(JSON.stringify(await ev(pg, () => window.__wsApp.state.selection)) === JSON.stringify(sel0), 'a resource row selects the resource, not an activity of the Gantt');
+  // an open destination only changes its selection: open F17 again on another resource
+  const other = await ev(pg, (cur) => { const r = (window.__wsApp.project.resources || []).find(x => x.id !== cur); return r && r.id; }, m1.id);
+  if (other) {
+    await ev(pg, (id) => window.__wsApp.wsOpen('F17', { tab: 'resources', id }), other); await pg.waitForTimeout(900);
+    const m2 = await mode();
+    ok(m2.n === 1 && m2.id === other && m2.mode === 'dock', 'the open window is re-aimed, not duplicated: ' + JSON.stringify(m2));
+    ok(await ev(pg, (id) => !!document.querySelector('[data-testid="f17-row-' + id + '"][data-sel="1"]'), other), 'the table row of ' + other + ' is the selected one');
+  }
+  // the project flag without a portfolio: an abort row of the catalogue, still one button to F23's Portfolio page
+  await ev(pg, () => { const a = window.__wsApp; a.wsApi().setExt('F23', { ...((a.project.ext && a.project.ext.F23) || {}), portfolio: { member: true, name: '' } }); });
+  const pr = pg.locator('[data-testid="f10"]').first().locator('[data-testid="f10-abort-portfolioNoPortfolio"]');
+  await pr.waitFor({ timeout: 5000 });
+  ok(await pr.evaluate(e => e.tagName) === 'BUTTON' && /Project/.test(await pr.innerText()) && /Open Project properties \(F23\)/.test(await pr.innerText()), 'the portfolio row is a button: ' + (await pr.innerText()).replace(/\s+/g, ' '));
+  await pr.click(); await pg.waitForTimeout(900);
+  ok(await ev(pg, () => !!document.querySelector('[data-testid="ws-win-F23"]')) && /Selected: .* → Project properties \(F23\) opens beside/.test(await txt(pg, '[data-testid="f10-warn-picked"]')), 'it opens Project properties and reads the choice out');
   await pg.context().close();
 }
 
