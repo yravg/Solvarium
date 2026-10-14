@@ -102,7 +102,7 @@ export default function F75Pbs({ api, prog, facts, save, canEdit, retry, onOpen 
       {del ? (
         <Sec kind="warn" title={t('del_h', { code: del.code })} testid="pbs-confirm">
           <div role="alertdialog" aria-label={t('del_h', { code: del.code })}>
-            <p style={{ margin: '0 0 6px' }}>{del.projects || del.nodes ? [del.projects ? t('del_p', { code: del.code, n: del.projects }) : '', del.nodes ? t('del_c', { n: del.nodes }) : '', t('del_up', { to: del.parent ? del.parent.code : t('del_top') })].filter(Boolean).join(' ') : t('del_plain', { code: del.code })}</p>
+            <p style={{ margin: '0 0 6px' }}><G n="alert" s={14} cls="pbs-warn-ico" />{del.projects || del.nodes ? [del.projects ? t('del_p', { code: del.code, n: del.projects }) : '', del.nodes ? t('del_c', { n: del.nodes }) : '', t('del_up', { to: del.parent ? del.parent.code : t('del_top') })].filter(Boolean).join(' ') : t('del_plain', { code: del.code })}</p>
             <Row><Btn onClick={() => setConfirm(null)} testid="pbs-confirm-cancel">{t('cancel')}</Btn><Btn kind="danger" onClick={doDelete} testid="pbs-confirm-yes">{t('del_yes')}</Btn></Row>
           </div>
         </Sec>) : null}
