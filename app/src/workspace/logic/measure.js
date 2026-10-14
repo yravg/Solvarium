@@ -16,10 +16,12 @@ import { toU8, listSheets, parseSharedStrings, parseSheet, serialToIso } from '.
 
 export const CHANNELS = [
   { id: 'files', label: 'Files', ok: true }, { id: 'json', label: 'JSON', ok: true }, { id: 'web', label: 'WEB', ok: true },
-  { id: 'ftp', label: 'FTP', ok: false, reason: 'needs a file-transfer connector on the server; check /api/orgs/:org/transport/status' },
-  { id: 'sftp', label: 'SFTP', ok: false, reason: 'needs a file-transfer connector on the server; check /api/orgs/:org/transport/status' },
+  { id: 'ftp', label: 'FTP', ok: false, reason: 'needs the SchedMate server with a file-transfer connector and a saved target (Targets tab); see /api/orgs/:org/transport/status' },
+  { id: 'sftp', label: 'SFTP', ok: false, reason: 'needs the SchedMate server with a file-transfer connector and a saved target (Targets tab); see /api/orgs/:org/transport/status' },
   { id: 'cloud', label: 'Cloud folder', ok: false, reason: 'needs a cloud-folder connector on the server; none is configured' },
 ];
+/** I-05 / E-06: CHANNELS with FTP / SFTP switched on by what the server reports (io/transportClient.js transportStatus: { state, ftp, sftp }). No status or a server that is not ok: the static list. */
+export const channelsFor = (st) => CHANNELS.map(c => (st && st.state === 'ok' && st[c.id] === true && (c.id === 'ftp' || c.id === 'sftp') ? { ...c, ok: true, reason: undefined } : c));
 export const ACCESS = ['enter', 'view'];
 export const FIELDS = ['pct', 'actStart', 'actFinish', 'durSpentH'];
 export const phaseOf = (a) => String(a.wbs || '').split(' / ')[0] || '';

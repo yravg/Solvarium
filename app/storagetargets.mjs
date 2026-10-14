@@ -56,7 +56,7 @@ function build(cur, p) {
     str('url', 500); str('bucket', 200);
     let u; try { u = new URL(next.url); } catch { bad('the endpoint must be a full URL'); }
     if (!/^https?:$/.test(u.protocol) || (u.protocol === 'http:' && !loopback(u.hostname))) bad('the endpoint must be https (http only for this computer)');
-    for (const k of ['host', 'port', 'user', 'folder', 'auth', 'keyFile', 'hostKey']) delete next[k];
+    for (const k of ['host', 'port', 'user', 'folder', 'auth', 'keyFile', 'hostKey', 'mode']) delete next[k];
   } else {
     str('host', 253); str('user', 100); str('folder', 300);
     if (!HOST.test(next.host)) bad('the host is not a valid server name');
@@ -66,9 +66,13 @@ function build(cur, p) {
     if (/[\r\n\0]/.test(next.folder + next.user)) bad('the user and folder cannot hold line breaks');
     if (type === 'sftp') { str('keyFile', 300); str('hostKey', 128); next.auth = p.auth === 'key' || (p.auth == null && next.auth === 'key') ? 'key' : 'password'; if (next.hostKey && !/^[A-Za-z0-9+/=:]+$/.test(next.hostKey)) bad('the host key fingerprint has characters it cannot hold'); }
     else for (const k of ['auth', 'keyFile', 'hostKey']) delete next[k];
+    // I-05: FTP data connection, passive (default, works behind a firewall) or active (the server connects back)
+    if (type === 'ftp') next.mode = (p.mode != null ? p.mode : next.mode) === 'active' ? 'active' : 'passive'; else delete next.mode;
     delete next.url; delete next.bucket;
   }
-  // a stored secret goes only to the place it was saved for: a changed destination keeps none unless the request brings a new one
+  // a stored secret goes only to the place it was saved for: a changed destination keeps none unless the request brings a different one
+  // a host key pinned for one server is not the key of another: moving host or port drops the pin unless the request brings a new one
+  if (cur && (p.hostKey == null || p.hostKey === cur.hostKey) && (cur.host !== next.host || cur.port !== next.port)) next.hostKey = '';
   const dest = (t) => [t.type, t.host, t.port, t.user, t.url, t.bucket, t.keyFile].join('|'), moved = cur && dest(cur) !== dest(next);
   for (const k of SECRETS) {
     const given = typeof p[k] === 'string' && p[k] !== '';

@@ -1,12 +1,16 @@
 // F74 Distribution tab (E-06, GRP-002): three steps, Send (one package file per user, only the nodes that user can see), Receive (returned files, checked against that user's rights) and
-// Merge (by node, one choice per conflict, a version saved first, one undo step). Transport: files by hand, or a shared folder through the browser's folder access where it exists. No mail
-// provider and no FTP connector exist in this app, so those two are shown locked with their reason. Logic: logic/distPack.js and logic/access.js. Strings: i18n/ws/e8.js.
+// Merge (by node, one choice per conflict, a version saved first, one undo step). Transport (a persisted choice, default files by hand): files by hand, a shared folder through the browser's
+// folder access (downloads where the browser has none), or FTP / SFTP upload through the server (E-06: the same client as the Targets tab, io/transportClient.js; the password is typed here and
+// kept in memory only). E-mail stays locked: it needs a mail contract. Logic: logic/distPack.js and logic/access.js. Strings: i18n/ws/e8.js.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import * as AC from '../logic/access.js';
 import * as DP from '../logic/distPack.js';
 import { bestEffort } from '../../util/safe.js';
-import { CHANNELS } from '../logic/measure.js';
+import { channelsFor } from '../logic/measure.js';
+import * as X from '../../io/transportClient.js';
+import { call } from './F67Targets.jsx';
+import { useXfer, xferError, SecretField, hasSecret } from './xfer.jsx';
 import { Chip, Btn, Sec, Row, download } from './c11kit.jsx';
 import { nodeName } from './F74Areas.jsx';
 
@@ -34,7 +38,13 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
   const addr = (a) => (isAdm ? a : '***');
   const nameOf = (id) => (org.users.find(u => u.id === id) || { name: id }).name;
   const setTransport = (v) => { setTr(v); api.prefs('F74').set('dtransport', v); };
-  const folder = transport === 'folder';
+  const xf = useXfer(), [tg, setTg] = React.useState(null), [tid, setTid] = React.useState(''), [secret, setSecret] = React.useState({});
+  React.useEffect(() => { if (xf.state === 'ok') call('GET', '/api/storage-targets').then(o => setTg(o.targets.filter(x => x.type === 'ftp' || x.type === 'sftp')), e => { bestEffort('distribution: the target list is unavailable')(e); setTg([]); }); }, [xf.state]);
+  const targets = (tg || []).filter(x => (x.type === 'ftp' ? xf.ftp : xf.sftp)), tgt = targets.find(x => x.id === tid) || targets[0] || null;
+  const ftpCh = channelsFor(xf).find(c => c.id === 'ftp');
+  const ftpOff = xf.state === 'ok' ? (ftpCh.ok || xf.sftp ? (targets.length ? '' : t('ws.dist.tr_ftp_off')) : t('ws.xfer.xf_s_noftp')) : t('ws.xfer.' + ({ loading: 'xf_s_loading', 'no-server': 'xf_s_noserver', 'signed-out': 'xf_s_signin', 'no-org': 'xf_s_noorg' }[xf.state] || 'xf_s_denied'));
+  const useFtp = transport === 'ftp' && !ftpOff, pinned = !tgt || tgt.type !== 'sftp' || !!X.fpHex(tgt.hostKey);
+  const folder = transport === 'folder' && canFolder();   // without folder access the "shared folder" choice downloads, like files by hand
 
   // received files, checked against the plan and the organisation as they are now
   const items = React.useMemo(() => recv.map(r => (r.pkg ? { ...r, check: DP.checkPackage(org, project, r.pkg) } : r)), [recv, org, project]);
@@ -52,6 +62,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
   const write = async () => {
     const ids = chosen('sent', dist); if (!ids.length || prog) return;
     const dir = folder ? dirs.out : null;
+    if (useFtp && !tgt) return;
     if (folder && !dir) { setRes({ rows: [], error: t('ws.dist.e_nofolder') }); return; }
     cancel.current = false; setRes(null); setProg({ done: 0, total: ids.length });
     const out = [];
@@ -61,9 +72,10 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
       try {
         if (!pkg) throw new Error(t('ws.dist.e_nopkg'));
         const body = JSON.stringify(pkg);
-        if (dir) { const fh = await dir.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(body); await w.close(); } else download(api, name, body, 'application/json');
+        if (useFtp) await X.send(xf.org.id, tgt, { secret, fileName: name, bytes: body });
+        else if (dir) { const fh = await dir.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(body); await w.close(); } else download(api, name, body, 'application/json');
         out.push({ id, name, ok: true });
-      } catch (e) { out.push({ id, name, ok: false, error: String((e && e.message) || e) }); }
+      } catch (e) { out.push({ id, name, ok: false, error: useFtp ? xferError(t, e) : String((e && e.message) || e) }); }
       setProg({ done: out.length, total: ids.length });
     }
     const okIds = out.filter(x => x.ok).map(x => x.id);
@@ -112,7 +124,6 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
         <b>{label}</b>{off ? <Lock /> : <Chip kind={badge === 'exists' ? 'good' : 'info'}>{t('ws.dist.badge_' + badge)}</Chip>}</span>
       <span className="dist-card-d">{off || desc}</span>
     </label>);
-  const ftp = CHANNELS.find(c => c.id === 'ftp');
 
   return (
     <>
@@ -130,10 +141,19 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
           <Sec title={t('ws.dist.tr_h')} testid="f74-dist-transport">
             <div className="dist-cards" role="radiogroup" aria-label={t('ws.dist.tr_h')}>
               {card('hand', t('ws.dist.tr_hand'), t('ws.dist.tr_hand_d'), 'exists')}
-              {card('folder', t('ws.dist.tr_folder'), t('ws.dist.tr_folder_d'), 'new', canFolder() ? '' : t('ws.dist.tr_nofolder'))}
+              {card('folder', t('ws.dist.tr_folder'), t('ws.dist.tr_folder_d') + (canFolder() ? '' : ' ' + t('ws.dist.tr_nofolder')), 'new')}
               {card('mail', t('ws.dist.tr_mail'), '', 'new', t('ws.dist.tr_mail_off'))}
-              {card('ftp', t('ws.dist.tr_ftp'), '', 'new', ftp && !ftp.ok ? t('ws.dist.tr_ftp_off') : '')}
+              {card('ftp', t('ws.dist.tr_ftp'), t('ws.dist.tr_ftp_d'), 'new', ftpOff)}
             </div>
+            <div className="c11-note" data-testid="f74-trhelp">{t('ws.dist.tr_rec')}</div>
+            {useFtp && tgt ? (
+              <Row>
+                <label className="dist-dir"><span className="dist-dir-l">{t('ws.dist.tr_ftp_target')}</span>
+                  <select value={tgt.id} onChange={e => { setTid(e.target.value); setSecret({}); }} aria-label={t('ws.dist.tr_ftp_target')} data-testid="f74-ftp-target">{targets.map(x => <option key={x.id} value={x.id}>{x.name + ' (' + x.type.toUpperCase() + ' ' + x.host + ')'}</option>)}</select></label>
+                {tgt.type === 'ftp' ? <Chip kind="info" testid="f74-ftp-mode">{t('ws.xfer.mode_' + (tgt.mode === 'active' ? 'active' : 'passive'))}</Chip> : null}
+                <SecretField target={tgt} value={secret} onChange={setSecret} t={t} className="dist-dir" tid="f74-ftp" />
+              </Row>) : null}
+            {useFtp && !pinned ? <div className="c11-note" role="alert" data-testid="f74-ftp-nopin">{t('ws.dist.tr_ftp_pin')}</div> : null}
             {folder ? (
               <Row><span className="dist-dir"><span className="dist-dir-l">{t('ws.dist.out_l')}</span><input type="text" readOnly value={names.out} placeholder={t('ws.dist.folder_none')} aria-label={t('ws.dist.out_l')} data-testid="f74-dist-out" /></span>
                 <Btn onClick={() => pickDir('out')} testid="f74-dist-out-choose">{t('ws.dist.choose')}</Btn></Row>
@@ -152,10 +172,10 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
                   <td>{r.status === 'send' ? r.nodes.map(n => nodeName(n, t)).join(', ') : '-'}</td><td>{r.status === 'send' ? r.activities : '-'}</td>
                   <td className="c11-mono" data-testid={'f74-dist-size-' + r.id}>{r.status === 'send' ? kb(sizes[r.id] || 0) : '-'}</td><td className="c11-mono">{r.lastSent || '-'}</td></tr>))}</tbody></table>
             <div className="dist-foot">
-              <span className="c11-note" data-testid="f74-dist-count">{t('ws.dist.' + (folder ? 'files_folder_' : 'files_hand_') + (nSend === 1 ? '1' : 'n'), { n: nSend })}{canSend ? '' : ' ' + t('ws.dist.only_plan')}</span>
+              <span className="c11-note" data-testid="f74-dist-count">{t('ws.dist.' + (useFtp ? 'files_ftp_' : folder ? 'files_folder_' : 'files_hand_') + (nSend === 1 ? '1' : 'n'), { n: nSend })}{canSend ? '' : ' ' + t('ws.dist.only_plan')}</span>
               <span className="dist-sp" />
               <Btn onClick={() => record('sent', dist)} disabled={!nSend || !canSend} testid="f74-dist-record">{t('ws.dist.record_only')}</Btn>
-              <Btn kind="primary" onClick={write} disabled={!nSend || !canSend || !!prog || (folder && !names.out)} testid="f74-dist-write">{t('ws.dist.' + (nSend === 1 ? 'write_1' : 'write_n'), { n: nSend })}</Btn>
+              <Btn kind="primary" onClick={write} disabled={!nSend || !canSend || !!prog || (folder && !names.out) || (useFtp && (!tgt || !pinned || !hasSecret(tgt, secret)))} testid="f74-dist-write">{t('ws.dist.' + (nSend === 1 ? 'write_1' : 'write_n'), { n: nSend })}</Btn>
             </div>
             {prog ? (
               <div className="dist-prog" role="status" data-testid="f74-dist-prog">
@@ -184,7 +204,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
               onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); addFiles([...e.dataTransfer.files]); }}>
               <b>{t('ws.dist.drop_h')}</b>
               <Row><Btn onClick={() => fileIn.current && fileIn.current.click()} testid="f74-recv-add">{t('ws.dist.add_file')}</Btn>
-                {folder || canFolder() ? <><Btn onClick={() => pickDir('in')} disabled={!canFolder()} testid="f74-in-choose">{t('ws.dist.in_choose')}</Btn>
+                {canFolder() ? <><Btn onClick={() => pickDir('in')} disabled={!canFolder()} testid="f74-in-choose">{t('ws.dist.in_choose')}</Btn>
                   <Btn onClick={readDir} disabled={!names.in} testid="f74-recv-folder">{t('ws.dist.in_read')}</Btn>{names.in ? <span className="c11-mono" data-testid="f74-in-name">{names.in}</span> : null}</> : null}</Row>
               <input ref={fileIn} type="file" multiple accept=".json,application/json" hidden onChange={e => { addFiles([...e.target.files]); e.target.value = ''; }} aria-label={t('ws.dist.add_file')} data-testid="f74-recv-file" />
             </div>
