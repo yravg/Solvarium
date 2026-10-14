@@ -162,7 +162,7 @@ function Cmd({ it, app, tabs, dis, m }) {
   }
   const click = itemClick(it, app, tabs);
   return (
-    <button type="button" className={'cmd rb-cmd' + (it.on ? ' on' : '') + (it.locked ? ' locked' : '')} data-testid={it.testid} data-pin={it.key.startsWith('sub:') ? undefined : it.key} aria-selected={it.on ? 'true' : undefined} aria-current={it.on ? 'page' : undefined} aria-disabled={it.locked ? 'true' : undefined} disabled={it.disabled || dis} title={it.disabled || it.locked ? it.reason : it.tip} aria-label={it.locked ? it.label + ' (' + (it.locked === true ? it.reason : it.locked) + ')' : it.label} onClick={click}>
+    <button type="button" className={'cmd rb-cmd' + (it.on ? ' on' : '') + (it.locked ? ' locked' : '')} data-testid={it.testid} data-pin={it.key.startsWith('sub:') ? undefined : it.key} aria-selected={it.on ? 'true' : undefined} aria-current={it.on ? 'page' : undefined} aria-disabled={it.locked ? 'true' : undefined} data-tip={it.locked ? it.reason : undefined} disabled={it.disabled || dis} title={it.disabled || it.locked ? it.reason : it.tip} aria-label={it.locked ? it.label + ' (' + (it.locked === true ? it.reason : it.locked) + ')' : it.label} onClick={click}>
       <Ico n={it.icon} /><span>{short(it.label)}</span>{it.locked ? <i className="rb-lock" data-testid="rb-lock"><G n="lock" s={9} />{it.locked === true ? null : it.locked}</i> : null}{it.hint ? <kbd>{it.hint}</kbd> : null}
     </button>
   );

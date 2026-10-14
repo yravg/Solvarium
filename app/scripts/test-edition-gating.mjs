@@ -81,6 +81,26 @@ ok(E.lockOf('F51', 'Crews') === null && E.lockOf('F12', 'x') === null, 'lockOf: 
 eq(E.includedIn('crews').join(), 'standard,pro', 'crews in Standard and Pro'); eq(E.lockedFlags('lite').length, 6, 'Lite leaves six flags locked (the five Spider rows and the assumed bim row, I-09)');
 ok(canOpen(byId.get('F64'), 'admin').edition === true, 'canOpen flags edition blocks so wsOpen can tell them apart');
 use('open'); ok(E.lockOf('F64', 'Optimisation') === null, 'open edition locks nothing');
+// E-01 round 1: a locked palette row stays enabled and opens the locked screen (carries the lock word); a blocked storage keeps the edition for the session and says so
+{
+  const { buildCommands } = await import('../src/workspace/logic/commands.js');
+  const { stateOf } = await import('../src/workspace/logic/tips.js');
+  const build = () => buildCommands({ app: {}, features, role: 'admin', views: [], projects: [] });
+  use('standard');
+  const cmds = build(), row = cmds.find(c => c.id === 'open:F64');
+  ok(row && stateOf(row, {}).ok === true, 'palette: the locked Funding row is enabled (Enter opens the locked screen)');
+  ok(row.lock && /Pro/.test(row.lock.tip), 'palette: the row carries its lock (word and tip)');
+  ok(!cmds.find(c => c.id === 'open:F12').lock, 'palette: an available window has no lock');
+  use('open'); ok(!build().find(c => c.id === 'open:F64').lock, 'palette: open edition locks nothing');
+  none();
+  let blocked = true, raw = null;
+  const st = { getItem: () => raw, setItem: (k, v) => { if (blocked) throw new Error('blocked'); raw = v; } };
+  eq(E.writeEdition(st, { edition: 'lite' }).edition, 'lite', 'blocked storage: the new edition is returned');
+  eq(E.readEdition(st).edition, 'lite', 'blocked storage: kept for this session');
+  ok(E.editionHeld(st) === true, 'blocked storage: editionHeld says it was not saved');
+  blocked = false; E.writeEdition(st, { edition: 'standard' });
+  ok(E.editionHeld(st) === false && E.readEdition(st).edition === 'standard' && raw, 'a working write clears the held value');
+}
 // the locked-screen rule: wsOpen lets an edition block through (the window shows the screen), any other refusal still refuses
 none();
 console.log('test-edition-gating: ' + n + ' checks passed');

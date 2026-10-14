@@ -14,6 +14,7 @@ import * as O from './appOps.js';
 import { GROUPS, CMD_LABELS } from './commandLabels.js';
 import { PRESETS } from './presets.js';
 import { canOpen } from '../registry.js';
+import { lockOf } from './editions.js';
 import { getDocTabs, compareTarget, openBeside } from './docTabs.js';
 import { applyBuiltin } from './presetOps.js';
 import { withAliases } from './paletteAliases.js';
@@ -282,12 +283,12 @@ export function buildCommands(ctx) {
   // the screen is opened from the palette; it carries no second binding, so the sheet has no duplicate and a key never does two things
   const taken = new Set(out.flatMap(c => c.keys || []).map(canon));
   for (const f of features) {
-    let why = null;
+    let why = null, lock = null;
     if (f.state === 'gated') why = (f.gate && f.gate.reason) || tr('ws.cmd.reason_gated');
     else if ((rank[role] || 0) < (rank[f.minRole] || 0)) why = tr('ws.cmd.reason_role', { role: f.minRole });
-    else { const g = canOpen(f, role); if (!g.ok) why = g.reason; } // W-58: the edition gate
+    else { const g = canOpen(f, role); if (!g.ok) { if (g.edition) lock = lockOf(f.id, f.name); if (!lock) why = g.reason; } } // W-58: the edition gate; E-01: a locked row stays enabled and opens the locked screen
     out.push(mk({
-      id: 'open:' + f.id, kind: 'feature', featureId: f.id, label: f.name, group: 'screens', groupLabel: tr('ws.grp.screens'), keys: f.hotkey && !covered.has(f.id) && !taken.has(canon(f.hotkey)) ? [canon(f.hotkey)] : [], sharedKey: f.hotkey && !covered.has(f.id) && taken.has(canon(f.hotkey)) ? canon(f.hotkey) : '',
+      ...(lock ? { lock } : {}), id: 'open:' + f.id, kind: 'feature', featureId: f.id, label: f.name, group: 'screens', groupLabel: tr('ws.grp.screens'), keys: f.hotkey && !covered.has(f.id) && !taken.has(canon(f.hotkey)) ? [canon(f.hotkey)] : [], sharedKey: f.hotkey && !covered.has(f.id) && taken.has(canon(f.hotkey)) ? canon(f.hotkey) : '',
       keywords: [f.id, ...(f.keywords || [])], run: (a) => a.wsOpen(f.id), enabled: () => why, owner: f.id === 'U01' ? 'shell' : f.id === 'F28' ? 'quick' : null,
     }));
   }

@@ -35,15 +35,19 @@ export function clean(p) {
     onExpiry: EXPIRY.includes(o.onExpiry) ? o.onExpiry : DEFAULTS.onExpiry,
   };
 }
+let held = null; // E-01: the edition a blocked storage refused, kept for this session until a write to that storage works
 export function readEdition(storage) {
+  if (held && held.storage === storage) return held.rec;
   try { return clean(JSON.parse(storage.getItem(KEY) || 'null')); } catch { return clean(null); }
 }
-/** merge a patch into the stored edition; a refused write still returns the new values (the caller keeps them for the session) */
+/** merge a patch into the stored edition; a refused write still returns the new values and keeps them for the session (editionHeld tells the user) */
 export function writeEdition(storage, patch) {
   const next = clean({ ...readEdition(storage), ...patch });
-  try { storage.setItem(KEY, JSON.stringify(next)); } catch (e) { bestEffort('edition setting: storage blocked, kept for this session')(e); }
+  try { storage.setItem(KEY, JSON.stringify(next)); if (held && held.storage === storage) held = null; } catch (e) { held = { storage, rec: next }; bestEffort('edition setting: storage blocked, kept for this session')(e); }
   return next;
 }
+/** true while the edition of this storage is kept for the session only (the write was refused): F37 shows ws.ed.err_storage */
+export const editionHeld = (storage) => !!held && held.storage === storage;
 const ls = () => { try { return globalThis.localStorage || null; } catch { return null; } };
 
 const DAY = 86400000, PAID = ['pro', 'standard', 'lite'];
