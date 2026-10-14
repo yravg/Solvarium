@@ -23,6 +23,7 @@ export const FAST = [
   'test:fin-fin',
   'test:ifc3d',
   'test:transport-client',
+  'test:whatsnew',
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
@@ -60,4 +61,5 @@ export const NOT_IN_CI = {
   'test:fin-fin-ui': UI,
   'test:a11y-audit-ui': UI + '; axe-like rules + keyboard walk over all 102 windows on synthetic data',
   'test:xfer-ui': UI + '; I-05 / E-06 upload through the server (fake FTP and ssh2, organisation API stubbed with page.route); needs SCHEDMATE_TARGETS_FILE on the dev server',
+  'test:whatsnew-ui': UI + '; what is new tour: start on the 1km road #5 demo, walk five updates, Esc closes, the unseen counter drops',
 };

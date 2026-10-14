@@ -830,6 +830,15 @@ export const CATALOG = [
   "cluster": "ui-s"
  },
  {
+  "id": "F102",
+  "name": "What's new tour: recorded updates and coming soon, with a guided walk-through on the 1km road #5 demo",
+  "short": "What's new tour",
+  "category": "help",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "w7"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",
