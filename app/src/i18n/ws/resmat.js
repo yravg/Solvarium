@@ -2,6 +2,8 @@
 const S = {
   'ws.gt.rx_switch': ['Show activities under resources / materials', 'Tampilkan aktivitas di bawah sumber daya / material'],
   'ws.gt.rx_switch_help': ['Off: one row per resource, or the activity table with its materials, as before.', 'Mati: satu baris per sumber daya, atau tabel aktivitas dengan materialnya, seperti sebelumnya.'],
+  'ws.gt.mat_split': ['Spider actual / remaining', 'Aktual / sisa Spider'],
+  'ws.gt.mat_split_help': ['On: Actual and Remaining follow the Fact and Plan per activity stored in the Spider file. Off: Actual = consumption before the data date.', 'Hidup: Aktual dan Sisa mengikuti Fact dan Plan per aktivitas di file Spider. Mati: Aktual = konsumsi sebelum tanggal data.'],
   'ws.gt.rx_expand_all': ['Expand all', 'Buka semua'],
   'ws.gt.rx_collapse_all': ['Collapse all', 'Tutup semua'],
   'ws.gt.rx_expand': ['Expand {name}', 'Buka {name}'],

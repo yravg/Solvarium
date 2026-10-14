@@ -59,19 +59,20 @@ const sumRows = (rows, k) => rows.reduce((t, x) => add(t, x[k]), z());
 
 /**
  * One block per material: the parent row (consumption, unit price, cost, supply and total, each Remaining / Actual / Cumulative) and one child row per
- * activity that consumes it, in project order. Actual = events before the data date, Remaining = from it on (ASSUMED: Spider splits by progress,
- * the F59 model has none). Supply = negative quantities on activities plus the dated deliveries; deliveries are their own child row so the children
+ * activity that consumes it, in project order. Actual / Remaining, mode 'spider' (default, when the model holds Spider's own split `spiderSplit`):
+ * the Fact (actual) and Plan (remaining) the Spider file keeps per activity and material, as the Spider Material Gantt shows them; mode 'date' (and any
+ * pair without a Spider row): Actual = events before the data date, Remaining = from it on. Supply = negative quantities on activities plus the dated deliveries; deliveries are their own child row so the children
  * add up to the parent. Total = consumption - supply (net use). A child's unit price is left empty (it is the material's).
  * model = project.ext.F59 (raw ok), ctx = workspace/logic/ctx.js makeCtx. -> { root (name is set by the view), mats: [{ row, kids }], nActs }
  */
-export function materialGantt(rawModel, ctx) {
+export function materialGantt(rawModel, ctx, mode = 'spider') {
   const model = normalizeMaterials(rawModel), dd = ctx.dd | 0, p = ctx.project, order = new Map(p.activities.map((a, i) => [a.id, i]));
   const ev = consumptionEvents(model, ctx), byMat = new Map();
   for (const e of ev) { const l = byMat.get(e.mat) || []; l.push(e); byMat.set(e.mat, l); }
   const mats = [], actsUsing = new Set();
   for (const mt of model.materials) {
     const mine = byMat.get(mt.id) || [];
-    if (!mine.length) continue;
+    if (!mine.length && !(mode === 'spider' && model.spiderSplit && Object.keys(model.spiderSplit).some(k => k.endsWith('|' + mt.id)))) continue;
     const kidMap = new Map();
     for (const e of mine) {
       const key = e.act || '', k = kidMap.get(key) || { aid: e.act || null, cons: z(), sup: z(), cost: z() };
@@ -79,8 +80,12 @@ export function materialGantt(rawModel, ctx) {
       if (e.qty > 0) { k.cons[side] += e.qty; if (side === 'r') k.cost.r += e.qty * priceAt(model, mt, e.t, ctx.startIso); } else k.sup[side] -= e.qty;
       kidMap.set(key, k);
     }
+    if (mode === 'spider' && model.spiderSplit) for (const key of Object.keys(model.spiderSplit)) { const [aid, mid] = key.split('|'); if (mid === mt.id && !kidMap.has(aid)) kidMap.set(aid, { aid, cons: z(), sup: z(), cost: z() }); } // Spider lists a finished activity by its Fact even where the plan has no event
     const kids = [...kidMap.values()].sort((x, y) => (x.aid == null) - (y.aid == null) || (order.get(x.aid) ?? 1e9) - (order.get(y.aid) ?? 1e9));
+    const sp = mode === 'spider' && model.spiderSplit;
     for (const k of kids) {
+      const s = sp && k.aid && sp[k.aid + '|' + mt.id];
+      if (s && s.fact + s.plan > EPS) { k.cons = { a: s.fact, r: s.plan }; k.cost.r = s.plan * priceAt(model, mt, dd, ctx.startIso); } // the file's own numbers: remaining cost = Plan x the unit price
       const act = k.aid ? ctx.byId.get(k.aid) : null;
       k.kind = k.aid ? 'act' : 'deliv'; k.name = act ? act.name : ''; k.code = k.aid || '';
       k.S = act ? ctx.cpm.S[act.id] : null; k.F = act ? ctx.cpm.F[act.id] : null;

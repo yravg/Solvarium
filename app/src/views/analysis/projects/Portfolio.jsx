@@ -12,6 +12,7 @@ import Deficiencies from './Deficiencies.jsx';
 import PortfolioDash from './PortfolioDash.jsx';
 import ProgressRounds from './ProgressRounds.jsx';
 import { listRounds, stageReturn, proposalsOf, rejectProposals, acceptProposals } from '../../../analysis/reports/progressStore.js';
+import { demoEntry } from '../../../projects/demo.js';
 
 // Projects · Portfolio (Portfolio.dc.html, F34–F36): portfolio assurance table, submittal gate, progress collection.
 const RAGC = { red: '#D9482B', amber: '#C08A1E', green: '#2F6B4F' };
@@ -278,7 +279,7 @@ export default function Portfolio({ ctx }) {
   const progLabel = real ? (ctx.meta.name + (prog.file ? ' · ' + prog.file : tr('projects.no_return_imported'))) : DEMO_PROG.label;
 
   const loadDemo = async () => {
-    try { const p = await ctx.store.api.createProject({ from_template: 'demo-riv' }); await ctx.store.reload(); ctx.toast(tr('projects.demo_loaded', { name: p.name })); }
+    try { const p = await ctx.store.api.createProject({ from_template: demoEntry().key }); await ctx.store.reload(); ctx.toast(tr('projects.demo_loaded', { name: p.name })); }
     catch (err) { ctx.toast(err.message); }
   };
   if (real && realRows && !realRows.length) return (
