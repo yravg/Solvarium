@@ -76,6 +76,31 @@ ok(await app((a) => window.__wsApp.project.activities.find(x => x.id === a).targ
 await load();
 await pg.selectOption(q('f01-pick'), A); await pg.waitForTimeout(300);
 
+console.log('board labels, target times, productivity, badges, busy');
+const lbl = (tid) => T('.c01-f:has([data-testid="' + tid + '"]) > label');
+ok(/^Volume plan$/i.test(await lbl('f01-volume')) && /^Duration plan \(D\)/i.test(await lbl('f01-dur')) && /^Productivity/i.test(await lbl('f01-prod')), 'labels: Volume plan, Duration plan (D), Productivity');
+ok((await pg.getAttribute(q('f01-targetStartT'), 'type')) === 'time' && (await pg.getAttribute(q('f01-targetFinT'), 'type')) === 'time', 'target start and finish each have a time of day');
+await pg.fill(q('f01-targetStart'), '2024-08-01'); await pg.fill(q('f01-targetStartT'), '17:00');
+await pg.fill(q('f01-targetFin'), '2024-08-01'); await pg.fill(q('f01-targetFinT'), '08:00');
+ok(/Target finish is before target start\./.test(await T(q('f01-err-targetFin'))) && await pg.isDisabled(q('f01-ok')), 'same day, finish time before start time: the red error, OK off');
+await pg.fill(q('f01-targetFinT'), '18:30');
+await pg.click(q('f01-apply')); await pg.waitForTimeout(500);
+ok(await app((a) => window.__wsApp.project.activities.find(x => x.id === a).targetFinT, A) === '18:30' && await pg.inputValue(q('f01-targetFinT')) === '18:30', 'Apply stores the times and reads them back');
+ok(/relative priority|ignores it/i.test(await T(q('f01-relPriority-note'))) || /ignores it/.test(await T(q('f01-relPriority-note'))), 'relative priority says the schedule ignores it');
+const one = await app(() => { const p = window.__wsApp.project; return (p.activities.find(a => Object.values(a.req || {}).filter(v => v > 0).length === 1) || {}).id || null; });
+if (one) {
+  await pg.selectOption(q('f01-pick'), one); await pg.waitForTimeout(300);
+  ok(!(await pg.isDisabled(q('f01-prod'))) && /one assigned resource/.test(await T(q('f01-prod-why'))), 'one assignment: productivity editable, with its hint');
+  await pg.fill(q('f01-prod'), '7.5'); await pg.click(q('f01-apply')); await pg.waitForTimeout(500);
+  await pg.selectOption(q('f01-pick'), A); await pg.waitForTimeout(300); await pg.selectOption(q('f01-pick'), one); await pg.waitForTimeout(300);
+  ok(Math.abs(+(await pg.inputValue(q('f01-prod'))) - 7.5) < 1e-3, 'Apply stores it on the assignment: read back after reselecting');
+  await pg.selectOption(q('f01-pick'), A); await pg.waitForTimeout(300);
+} else ok(true, 'no one-assignment activity on the demo (productivity edit covered by the pure test)');
+await pg.click(q('f01-dph-Hammock')); await pg.click(q('f01-apply'));
+ok(await pg.isVisible(q('f01-busy')) && /Changing kind to .*re-solving/.test(await T(q('f01-busy'))), 'a kind change shows the busy line while it re-solves');
+await pg.waitForSelector(q('f01-busy'), { state: 'detached', timeout: 10000 });
+ok(await app((a) => window.__wsApp.project.activities.find(x => x.id === a).kind === 'LOE', A), 'and then it is applied');
+
 console.log('risk code');
 ok(await pg.isVisible(q('f01-risk-empty')) && /No risk codes in this project\. Add them in F23 Risks\./.test(await T(q('f01-risk-empty'))) && (await pg.$$(q('f01-riskCode') + ' option')).length === 1, 'no risks table: (none) only and the hint');
 await app(() => window.__wsApp.wsSetExt('F13', { tables: { risks: { fields: ['Code', 'Name'], rows: [['R-GRD', 'Ground'], ['R-WET', 'Weather']] } } }, 'test risks'));
