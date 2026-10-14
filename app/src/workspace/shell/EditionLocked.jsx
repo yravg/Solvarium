@@ -11,6 +11,8 @@ const COLS = [['pro', 0], ['standard', 1], ['lite', 3]]; // the matrix columns t
 export default function EditionLocked({ feature, lock, api, close }) {
   const cur = readEdition(typeof localStorage !== 'undefined' ? localStorage : null).edition;
   const ed = tr('ws.ed.tag_' + cur), inc = lock.inc.map(e => tr('ws.ed.tag_' + e)).join(', ');
+  // the sub line names both editions in bold (the translated sentence is split at the two markers)
+  const sub = tr('ws.ed.lk_sub', { ed: '', inc: '' }).split(/([])/).map((p, i) => (p === '' ? <b key={i}>{ed}</b> : p === '' ? <b key={i}>{inc}</b> : p));
   return (
     <div className="ws-lk" data-testid="ws-edition-locked" data-flag={lock.flag}>
       <section className="ws-lk-main" aria-labelledby={'lk-h-' + feature.id}>
@@ -18,17 +20,17 @@ export default function EditionLocked({ feature, lock, api, close }) {
           <span className="ws-lk-ico"><G n="lock" s={24} /></span>
           <div>
             <h3 id={'lk-h-' + feature.id}>{tr('ws.ed.lk_title', { f: feature.name })}</h3>
-            <div className="ws-lk-sub">{tr('ws.ed.lk_sub', { ed, inc })}</div>
+            <div className="ws-lk-sub">{sub}</div>
           </div>
         </div>
         <p>{tr('ws.ed.lk_body')}</p>
-        <div className="ws-lk-note" role="note">{tr('ws.ed.lk_note')}</div>
+        <div className="ws-lk-note" role="note"><G n="info" s={14} /><span>{tr('ws.ed.lk_note')}</span></div>
         <div className="ws-lk-act">
-          <button type="button" className="btn primary" data-testid="lk-compare" onClick={() => api.open('F37')}>{tr('ws.ed.lk_compare')}</button>
-          <button type="button" className="btn" data-testid="lk-key" onClick={() => api.open('F97')}>{tr('ws.ed.lk_key')}</button>
+          <button type="button" className="btn primary" data-testid="lk-compare" onClick={() => api.open('F37')}><G n="doc" s={13} />{tr('ws.ed.lk_compare')}</button>
+          <button type="button" className="btn" data-testid="lk-key" onClick={() => api.open('F97')}><G n="key" s={13} />{tr('ws.ed.lk_key')}</button>
           <button type="button" className="btn ghost" data-testid="lk-back" onClick={() => { api.goTab('gantt'); close(); }}>{tr('ws.ed.lk_back')}</button>
         </div>
-        <dl className="ws-lk-kv"><dt>{tr('ws.ed.lk_switch')}</dt><dd>{tr('ws.ed.lk_flag', { flag: lock.flag })}</dd></dl>
+        <dl className="ws-lk-kv"><dt>{tr('ws.ed.lk_switch')}</dt><dd>{tr('ws.ed.lk_flag', { flag: lock.flag })}</dd><dt>{tr('ws.ed.lk_reads')}</dt><dd>{`featureOn(edition, '${lock.flag}') = false`}</dd></dl>
       </section>
       <section className="ws-lk-mx">
         <h4>{tr('ws.ed.lk_matrix')}</h4>
