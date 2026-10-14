@@ -63,6 +63,7 @@ const S = {
   'ws.pbs.assign_h': ['Assign a project to the selected node', 'Tetapkan proyek ke simpul terpilih'], 'ws.pbs.assign_p': ['Project', 'Proyek'], 'ws.pbs.assign_do': ['Assign', 'Tetapkan'], 'ws.pbs.assign_pick': ['Select a node first.', 'Pilih simpul dulu.'], 'ws.pbs.assign_none': ['There are no projects in the programme.', 'Tidak ada proyek di program.'],
   'ws.pbs.empty': ['No PBS yet', 'Belum ada PBS'], 'ws.pbs.empty_note': ['Projects sit at the top level.', 'Proyek berada di tingkat atas.'], 'ws.pbs.add_first': ['Add first node', 'Tambah simpul pertama'],
   'ws.pbs.viewer': ['Read-only: you have the viewer role, so the PBS cannot be changed.', 'Hanya-baca: Anda berperan sebagai pengamat, jadi PBS tidak bisa diubah.'],
+  'ws.pbs.reading': ['Reading members', 'Membaca anggota'], 'ws.pbs.reason': ['Reason: you have the viewer role.', 'Alasan: Anda berperan sebagai pengamat.'], 'ws.pbs.role_note': ['Role comes from F74.', 'Peran berasal dari F74.'],
   'ws.pbs.status': ['{nodes} nodes · {projects} projects · {failed} failed', '{nodes} simpul · {projects} proyek · {failed} gagal'], 'ws.pbs.undo_note': ['Every change is one undo step.', 'Setiap perubahan adalah satu langkah undo.'],
   // E-04 hover tips (slug of the data-testid)
   'ws.tip.pbs_new': ['Add a node next to the selected one (Alt+Ins).', 'Tambah simpul di samping simpul terpilih (Alt+Ins).'], 'ws.tip.pbs_child': ['Add a node under the selected one (Ctrl+Alt+Ins).', 'Tambah simpul di bawah simpul terpilih (Ctrl+Alt+Ins).'],

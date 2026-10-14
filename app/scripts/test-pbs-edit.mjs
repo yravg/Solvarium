@@ -77,6 +77,7 @@ eq(B.tableRows(p, facts, B.collapsedAt(p, 2)).map(r => r.id), ['loose', 'hp', 's
 eq(B.tableRows(p, facts, B.collapsedAt(p, 1)).map(r => r.id), ['loose', 'hp']);
 eq(B.tableRows(p, facts, new Set(['st'])).map(r => r.id), ['loose', 'hp', 'st', 'ew', 'road']);
 eq(B.tableRows(p, {}).find(r => r.id === 'bridge').status, 'unread');
+eq([hp.pending, B.tableRows(p, {}).find(r => r.id === 'hp').pending, B.tableRows(p, { ...facts, road: undefined }).map(r => r.kind === 'node' ? r.id + ':' + r.pending : '').filter(Boolean).join()], [0, 3, 'hp:1,st:0,ew:1'], 'pending = projects below with no facts yet (the skeleton state)');
 eq(B.counts(p, facts), { nodes: 3, projects: 4, failed: 1 });
 eq(B.tableRows(PF.newProgramme('Empty')), []);
 // a deep chain still lists (no depth limit)

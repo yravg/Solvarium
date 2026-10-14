@@ -101,17 +101,18 @@ export const collapsedAt = (prog, level) => new Set(prog.pbs.filter(n => PF.dept
 
 /**
  * The table rows, top down, minus what a collapsed node hides:
- * node:    { kind, id, code, name, manager, priority, depth, kids, open, roll: { members, failed, start, finish, cost } }
+ * node:    { kind, id, code, name, manager, priority, depth, kids, open, pending, roll: { members, failed, start, finish, cost } }  (pending = projects below not read yet: the window shows a skeleton for them)
  * project: { kind, id, name, depth, node, priority, status ('ok' | 'failed' | 'unread'), start, finish, cost, error }
  */
 export function tableRows(prog, facts = {}, collapsed = new Set()) {
   const byId = new Map(prog.pbs.map(n => [n.id, n])), out = []; let hide = null;
+  const pending = (id, seen = new Set()) => { if (seen.has(id)) return 0; seen.add(id); return prog.members.filter(m => m.node === id && !facts[m.id]).length + prog.pbs.filter(x => x.parent === id).reduce((a, c) => a + pending(c.id, seen), 0); };
   for (const r of PF.pbsRows(prog, facts)) {
     if (hide != null && r.depth > hide) continue;
     hide = null;
     if (r.kind === 'node') {
       const n = byId.get(r.id), kids = prog.pbs.some(x => x.parent === r.id) || prog.members.some(m => m.node === r.id), open = !collapsed.has(r.id);
-      out.push({ kind: 'node', id: r.id, code: codeOf(n), name: n.name, manager: n.manager || '', priority: n.priority == null ? null : n.priority, depth: r.depth, kids, open, roll: r.roll });
+      out.push({ kind: 'node', id: r.id, code: codeOf(n), name: n.name, manager: n.manager || '', priority: n.priority == null ? null : n.priority, depth: r.depth, kids, open, pending: pending(r.id), roll: r.roll });
       if (!open) hide = r.depth;
     } else {
       const f = r.facts, ok = !!f && f.status === 'ok';
