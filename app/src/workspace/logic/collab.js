@@ -32,6 +32,11 @@ export const oldServerRefusal = (kind, status, error) => kind === 'phase' && sta
 export const targetOf = (kind, id) => (kind === 'schedule' ? 'schedule' : kind + ':' + String(id).replace(/[^\w.:-]/g, '_').slice(0, 80));
 /** G-06: how many comments (replies included) each target holds, for the optional count on a Gantt phase row. ASSUMED: replies count. */
 export const commentCounts = (rows) => (rows || []).reduce((o, c) => { if (c && c.target) o[c.target] = (o[c.target] || 0) + 1; return o; }, {});
+/** G-06: a comment time as on the board, "09 Jan 09:14" (the clock the server wrote, no zone shift). Anything else is shown as it came. */
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const commentStamp = (iso) => { const m = /^\d{4}-(\d\d)-(\d\d)[T ](\d\d:\d\d)/.exec(String(iso || '')); return m && MON[m[1] - 1] ? m[2] + ' ' + MON[m[1] - 1] + ' ' + m[3] : String(iso || ''); };
+/** G-06: the "Here now" chip: name, where they are (the schedule too), a tick when that is the thread this person has open. */
+export const hereChip = (u, target) => (u.focus && u.focus === target ? '✓ ' : '') + u.name + (u.focus ? ' · ' + u.focus.replace(':', ' ') : '');
 export function threads(comments) {
   const roots = comments.filter(c => c.parentId == null).map(c => ({ ...c, replies: [] })), by = new Map(roots.map(r => [r.id, r]));
   for (const c of comments) if (c.parentId != null && by.has(c.parentId)) by.get(c.parentId).replies.push(c);
