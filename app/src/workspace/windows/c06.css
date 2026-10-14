@@ -30,6 +30,7 @@
 .c6-btn.link { border: none; background: none; color: var(--accent-ink, #B4451F); padding: 2px 4px; }
 .c6-btn.sm { padding: 2px 7px; font-size: 11.5px; }
 .c6-btn:disabled { opacity: .45; cursor: not-allowed; }
+.c6-btn:disabled:not(.primary) { border-style: dashed; background: transparent; }   /* mock F-01 / F-04: a disabled button is dashed */
 .c6-x { border: none; background: none; color: var(--muted, #8A8264); cursor: pointer; font-size: 14px; line-height: 1; padding: 2px 5px; border-radius: 4px; }
 .c6-x:hover { background: #F7E3DC; color: #B4451F; }
 .c6-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; background: #EFE6D4; color: #5C5640; white-space: nowrap; }
@@ -104,6 +105,11 @@ select.c6-in { padding: 3px 2px; cursor: pointer; }
 .c6-dlg { background: var(--panel, #FBF7EE); border: 1px solid var(--c6-line); border-radius: 10px; width: min(640px, 100%); max-height: 100%; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0, 0, 0, .28); }
 .c6-dlg:focus-visible { outline: 2px solid var(--accent, #D9482B); }
 .c6-dlg-body { overflow: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.c6-dlg.wide { width: min(820px, 100%); }
+/* mock F-04: field type | components on the first row, commands | preview on the second */
+.c6-dlg.wide .c6-dlg-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); align-items: start; }
+.c6-dlg.wide .c6-head { background: var(--ink, #14332C); color: #F2EBDD; border-radius: 10px 10px 0 0; border-bottom: none; }
+.c6-dlg.wide .c6-head .c6-sub, .c6-dlg.wide .c6-head .c6-x { color: #B9C9C0; }
 .c6-dlg-ft { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-top: 1px solid var(--c6-line); background: var(--c6-card); border-radius: 0 0 10px 10px; }
 .c6-types { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .c6-ty { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border: 1px solid transparent; border-radius: 6px; cursor: default; }
@@ -129,3 +135,5 @@ select.c6-in { padding: 3px 2px; cursor: pointer; }
 .c6-tbl tr.tot th[scope="row"] { font-weight: 700; background: var(--c6-soft); border-top: 1px solid var(--c6-line-2, #D8CDB8); }
 .c6-tbl tr.sub th[scope="row"] { color: #5C5640; font-size: 11.5px; }
 .c6-h { margin: 14px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #8A8264); font-weight: 700; }
+/* mock F-01: the export warning is a yellow callout */
+.c6-callout { padding: 8px 10px; border: 1px solid #D9B65C; border-radius: 6px; background: #FBF1D6; font-size: 12px; }
