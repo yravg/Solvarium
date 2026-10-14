@@ -170,6 +170,8 @@ const CSS = `
 .c01-tree button .tag { border: 0; background: none; padding: 0; }
 .c01-grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .c01-grid2 .span3 { grid-column: 1 / -1; }
 [data-testid="f01-succs"] td { white-space: nowrap; }
+.c01-colpop .c01-hexrow { display: flex; align-items: center; gap: 10px; margin-top: 8px; } .c01-colpop .c01-hexrow .c01-in { width: 96px; }
+.c01-colpop button.btn { border: 1px solid var(--line-2); background: var(--card); border-radius: 8px; padding: 5px 10px; color: var(--text); }
 .c01-tiles tbody { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; }
 .c01-tiles tr { display: flex; flex-direction: column; gap: 3px; }
 .c01-tiles td { border: 0; padding: 0; }
