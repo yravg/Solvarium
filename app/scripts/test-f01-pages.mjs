@@ -145,4 +145,21 @@ section('Links: unit, calendar, 2nd lag on a Spider link; type and lag of a succ
   ok(run(P, A, { lx: { [B + '>' + A + '|FS']: { lagUnit: 'Day' } } }).errors.some(e => /Spider/.test(e.msg)), 'a day-grid project has no Spider link fields');
 }
 
+section('Links: volume lag value and unit (the board shows 4000 / 20 as the Lag, the unit as its own select)');
+{
+  const vol = (pr, su, ty, lag, unit) => ({ ...slink(pr, su, ty, lag, unit), LagType: 'Volume' });
+  const spj = build({ acts: [sact('A', 10, { VolPlan: '1000' }), sact('C', 8)], links: [vol('A', 'C', 'SS', 40, '% of volume'), vol('A', 'C', 'FF', 4000, 'Hour')] });
+  const S = SP.spiderToProject(spj).project, sctx = { ...ctx, spider: true };
+  const link = (p, ty) => (p.spiderSource.links || []).find(l => l.PredCode === 'A' && l.SuccCode === 'C' && l.TypeSF === ty);
+  const rs = (p, id, patch) => applyProps(p, id, { ...propsOf(p, id, sctx), ...patch }, sctx);
+  const v = rs(S, 'C', { lx: { 'A>C|SS': { lagRaw: '150' } } });
+  ok(!v.errors.length && link(v.project, 'Start-Start').Lag === '150', 'volume lag value written on the Spider link row');
+  ok(v.project.activities.find(a => a.id === 'C').preds.find(l => l.type === 'SS').lag !== S.activities.find(a => a.id === 'C').preds.find(l => l.type === 'SS').lag, 'the day grid lag follows the new volume lag');
+  ok(rs(S, 'C', { lx: { 'A>C|SS': { lagRaw: 'x' } } }).errors.some(e => /lag/i.test(e.msg)), 'a volume lag must be a number');
+  const u = rs(S, 'C', { lx: { 'A>C|FF': { lagUnit: '% of volume' } } });
+  ok(!u.errors.length && link(u.project, 'Finish-Finish').LagUnit === '% of volume', 'volume unit: % of volume');
+  ok(link(rs(u.project, 'C', { lx: { 'A>C|FF': { lagUnit: 'Unit of volume' } } }).project, 'Finish-Finish').LagUnit === 'Hour', 'volume unit: Unit of volume is stored as Hour, like the import reads it');
+  ok(rs(S, 'C', { lx: { 'A>C|FF': { lagUnit: 'Day' } } }).errors.some(e => /volume/.test(e.msg)), 'a volume lag has no Hour / Day unit');
+}
+
 console.log('test-f01-pages: ' + n + ' checks passed');

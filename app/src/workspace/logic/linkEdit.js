@@ -2,12 +2,13 @@
 //   setLinkSource(project, pred, succ, type, patch)   unit / calendar / 2nd lag of one link, written on the Spider source link row, then the day grid's
 //                                                      lag of that link is renewed from what the source now describes, so the Spider view stays live (not stale)
 //   setSuccLink(project, pred, succ, type, patch)      type / lag of a link seen from its predecessor (the successor row): the successor's pred entry
-// patch for setLinkSource = { calendar?: code, lagUnit?: 'Hour' | 'Day', lag2?: '' | number }. A blank lag2 switches the second lag off (f_Double = No).
+// patch for setLinkSource = { calendar?: code, lagUnit?: 'Hour' | 'Day' (volume lag: '% of volume' | 'Unit of volume'), lagRaw?: number (the Lag value on the link row), lag2?: '' | number }. A blank lag2 switches the second lag off (f_Double = No).
 // Every result is { project } or { error }.
 import { spiderToProject } from '../../io/spider.js';
 import { cloneSrc } from './c02common.js';
 
 export const LAG_UNITS = ['Hour', 'Day'];
+export const VOLUME_UNITS = ['% of volume', 'Unit of volume'];
 const TYPES = ['FS', 'SS', 'FF', 'SF'];
 const TYPE_TO_SPIDER = { FS: 'Finish-Start', SS: 'Start-Start', FF: 'Finish-Finish', SF: 'Start-Finish' };
 const str = (v) => (v == null ? '' : String(v));
@@ -25,10 +26,18 @@ export function setLinkSource(project, pred, succ, type, patch) {
     if (!(out.calendars || []).some(c => str(c.Code) === patch.calendar)) return { error: 'Unknown calendar ' + patch.calendar };
     row.Calen = patch.calendar;
   }
+  const volume = str(row.LagType || 'Time') === 'Volume';
   if (patch.lagUnit !== undefined) {
-    if (!LAG_UNITS.includes(patch.lagUnit)) return { error: 'Lag unit must be Hour or Day' };
-    if (str(row.LagType || 'Time') !== 'Time') return { error: 'The lag of ' + pred + ' > ' + succ + ' is a volume lag: its unit follows the volume' };
-    row.LagUnit = patch.lagUnit;
+    if (volume) { // a volume lag is counted in % of the reference volume or in units of it (the import reads any other LagUnit as units)
+      if (!VOLUME_UNITS.includes(patch.lagUnit)) return { error: 'The lag of ' + pred + ' > ' + succ + ' is a volume lag: its unit is % of volume or Unit of volume' };
+      row.LagUnit = patch.lagUnit === 'Unit of volume' ? 'Hour' : patch.lagUnit;
+    } else if (!LAG_UNITS.includes(patch.lagUnit)) return { error: 'Lag unit must be Hour or Day' };
+    else row.LagUnit = patch.lagUnit;
+  }
+  if (patch.lagRaw !== undefined) { // the lag as Spider holds it (4000 units, 20 %): the Lag column of a volume-lag row
+    const v = String(patch.lagRaw).trim();
+    if (v === '' || Number.isNaN(+v)) return { error: 'The volume lag of ' + pred + ' > ' + succ + ' must be a number' };
+    row.Lag = v;
   }
   if (patch.lag2 !== undefined) {
     const v = String(patch.lag2).trim();
