@@ -19,7 +19,7 @@ import { varLoadModel } from '../logic/varLoad.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
 const PAGE_FIELDS = {
-  data: ['relPriority', 'name', 'code', 'shortName', 'typeCode', 'snet', 'fnlt', 'factStart', 'factFin', 'volume', 'volUnit', 'priority', 'dph', 'dur', 'cal', 'alap', 'scalable', 'keyVolume', 'color', 'font', 'fontDefault', 'volDone', 'targetStart', 'targetFin', 'riskCode', 'mc'],
+  data: ['relPriority', 'name', 'code', 'shortName', 'typeCode', 'snet', 'fnlt', 'factStart', 'factFin', 'volume', 'volUnit', 'priority', 'dph', 'dur', 'cal', 'alap', 'scalable', 'keyVolume', 'adjustable', 'color', 'font', 'fontDefault', 'volDone', 'targetStart', 'targetFin', 'riskCode', 'mc'],
   additional: ['wbs', 'contract', 'struct', 'stages'], links: ['preds'], resources: ['req', 'asg', 'crews'], switch: ['swState', 'swMode', 'swFormula', 'trigProb', 'trigMc', 'trigDesc', 'cond'], production: ['prodEvents'], costs: ['crashCut', 'crashCost', 'costEntries'], materials: ['matEntries'], materialSets: ['matEntries'], performance: ['remain', 'factStart', 'factFin', 'volDone', 'perf'], notes: ['notes'], userFields: ['uf'],
 };
 
@@ -232,7 +232,7 @@ export default function F01Window({ api, props, close }) {
             <input className={'c01-in num c01-mono' + (vr.editable && dirtyKeys.includes('volume') ? ' edited' : '')} data-testid="f01-volRem" value={vr.value} disabled={ro || !vr.editable} aria-label={T('f_volrem')} onChange={e => set('volume', e.target.value)} />
             <span className="c01-muted" data-testid="f01-volRem-why">{T('volrem_' + vr.why)}</span></>, { label: newLbl('volRem') })}
           {fld('volUnit', inp('volUnit', { ph: 'm3' }))}
-          {fld('flags', <div className="c01-row" style={{ minHeight: 30 }}>{chk('scalable')}{chk('keyVolume')}</div>, { label: T('f_flags') })}
+          {fld('flags', <div className="c01-row" style={{ minHeight: 30 }}>{chk('scalable')}{chk('keyVolume')}{chk('adjustable')}</div>, { label: T('f_flags') })}
           {fld('dur', <div className="c01-row" style={{ flexWrap: 'nowrap' }}>
             {hours ? <input className="c01-in num" data-testid="f01-dur-h" value={String(r2(hrsOf(cur.dur)))} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => { const h = +e.target.value; set('dur', Number.isFinite(h) ? String(realH && h === realH ? act.dur : Math.max(0, Math.round(h / hpd))) : cur.dur); }} />
               : <input className={'c01-in num' + (fieldErr('dur') ? ' bad' : '')} data-testid="f01-dur" value={cur.dur} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => set('dur', e.target.value)} />}

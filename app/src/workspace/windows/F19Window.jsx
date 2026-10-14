@@ -13,6 +13,7 @@ import { determinism } from '../logic/perfMonitor.js';
 import { costsOf } from '../logic/calcCommands.js';
 import { calcCommand } from './F10Window.jsx';
 import F19Adjust from './F19Adjust.jsx';
+import { alignAdjust } from '../logic/dayAdjust.js';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.jsx';
 import { isoOfDay } from '../../util/dates.js';
 
@@ -52,8 +53,8 @@ export default function F19Window({ api, props, close }) {
   // Apply: the record on the project (one Undo step) and the search settings into the engine
   const apply = () => {
     if (badTarget) return;
-    const rec = { ...normalizeCalcOptions(d), rcs: { ...d.rcs } };
-    if (rec.mostLikely !== mlOn) { const r = api.commit(applyCalcRecord(app.project, rec), t('ws.opts.title')); if (r && r.error) api.toast(r.error); } // the branches change: one commit, CPM re-solved
+    const al = alignAdjust(app.project, { ...normalizeCalcOptions(d), rcs: { ...d.rcs } }), rec = al.rec; // L-04: the Adjustable flags and the exclude list say the same
+    if (rec.mostLikely !== mlOn || al.project !== app.project) { const r = api.commit(applyCalcRecord(al.project, rec), t('ws.opts.title')); if (r && r.error) api.toast(r.error); } // the branches / flags change: one commit, CPM re-solved
     else api.setExt('F19', rec, t('ws.opts.title'));
     const live = liveRcs(app), r = d.rcs;
     if (r.rule !== live.rule && app.setRule) app.setRule(r.rule);
@@ -208,6 +209,7 @@ export default function F19Window({ api, props, close }) {
               <Check checked={d.chainCosts} onChange={(v) => set({ chainCosts: v })} label={t('ws.opts.chain_costs')} sub="F8" testid="f19-chain-costs" />
               <Check checked={d.showBefore} onChange={(v) => set({ showBefore: v })} label={t('ws.opts.show_before')} testid="f19-show-before" />
               <Check checked={d.openReport} onChange={(v) => { set({ openReport: v }); api.prefs('F10').set('showReports', v); }} label={t('ws.opts.open_report')} testid="f19-open-report" />
+              <Check checked={d.updateBaseline} onChange={(v) => set({ updateBaseline: v })} label={t('ws.opts.base_update')} sub={t('ws.opts.base_update_sub')} testid="f19-update-baseline" />
             </Sec>
             <Sec title={t('ws.opts.scope')} testid="f19-scope">
               <Radio value={d.scope} onChange={(v) => set({ scope: v })} testid="f19-scope" options={['all', 'afterDataDate', 'afterDate'].map(v => ({ v, label: t('ws.opts.s_' + (v === 'all' ? 'all' : v === 'afterDataDate' ? 'dd' : 'date')), title: tag('scope', v) }))} />
