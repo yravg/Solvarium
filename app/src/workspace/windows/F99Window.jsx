@@ -32,7 +32,8 @@ export default function F99Window({ api }) {
   useRev(api);
   const project = api.project(), role = api.role ? api.role() : 'admin', locked = !G.canBuild(role);
   const [def, setDef] = React.useState(G.defaults), [res, setRes] = React.useState(null), [busy, setBusy] = React.useState(false);
-  const structRef = React.useRef(null);
+  const structRef = React.useRef(null), timer = React.useRef(null);
+  React.useEffect(() => () => clearTimeout(timer.current), []);
   if (!project) return <div className="c7" data-testid="gr"><div className="c7-body"><div className="c7-sec" data-testid="gr-noproject">{t('no_project')}</div></div></div>;
 
   const set = (patch) => setDef(d => ({ ...d, ...patch }));
@@ -46,17 +47,21 @@ export default function F99Window({ api }) {
 
   const build = () => {
     setBusy(true); setRes(null);
-    setTimeout(() => { // let the loading line paint first: a large plan takes a moment
+    // let the loading line paint first: a large plan takes a moment. ponytail: Stop cancels this queued build; a build already running is one synchronous engine call, so it cannot be interrupted (a worker would)
+    timer.current = setTimeout(() => {
       const r = G.buildReport(def, { E: api.engine(), project, startDate: api.app.state.startDate, role, user: 'me' });
       setRes(r); setBusy(false);
       if (!r.ok && /structure/.test(r.error || '') && structRef.current) structRef.current.focus();
     }, 30);
   };
+  const stop = () => { clearTimeout(timer.current); setBusy(false); };
   const copy = () => { try { navigator.clipboard.writeText(script + '\n').then(() => api.toast(t('copied')), () => api.toast(t('copy_fail'))); } catch (e) { api.toast(t('copy_fail')); } };
-  const openDoc = () => { const ext = f70Get(api); f70Set(api, { docs: [res.doc, ...ext.docs.filter(d => d.code !== res.doc.code)] }, t('doc_label')); api.toast(t('doc_opened', { code: res.doc.code })); api.open('F70', { tab: 'doc' }); };
-  const exp = (fmt, ext) => download(api, res.doc.code + '.' + ext, toBytes(exportDoc(res.doc, fmt)));
+  const openDoc = () => { if (!(res && res.ok)) { api.open('F70', { tab: 'doc' }); return; } const ext = f70Get(api); f70Set(api, { docs: [res.doc, ...ext.docs.filter(d => d.code !== res.doc.code)] }, t('doc_label')); api.toast(t('doc_opened', { code: res.doc.code })); api.open('F70', { tab: 'doc' }); };
+  const saved = G.savedReport(f70Get(api).docs), shown = res && res.ok ? res.doc : locked ? saved : null;
+  const exp = (fmt, ext) => download(api, shown.code + '.' + ext, toBytes(exportDoc(shown, fmt)));
+  const nPeriods = G.periodCount(def.unit, api.app.state.startDate, (api.cpm() || {}).makespan);
   const tb = res && res.ok ? docTable(res.doc) : null;
-  const groups = tb ? G.headerGroups(tb.cols) : [];
+  const groups = tb ? G.headerGroups(tb.cols) : [], kinds = tb ? G.rowKinds(project, tb.rows) : [];
   // a department report follows an OBS, so the picker lists only those; the open project has one code, which is filled in
   const pickKind = (kind) => setDef(d => {
     const own = G.structuresOf(project, kind);
@@ -65,6 +70,16 @@ export default function F99Window({ api }) {
   const codesKey = 'codes_' + def.kind;
   const hint = def.kind === 'res' ? resIds : def.kind === 'mat' ? mats : [];
   const dis = locked || busy;
+
+  const noFile = !shown;
+  const actionsRow = (
+    <div className="c7-row" data-testid="gr-actions"><span className="c7-note">{t('open_export')}</span>
+      <Btn onClick={openDoc} disabled={noFile} data-testid="gr-open-doc">{t('open_doc')}</Btn>
+      <Btn onClick={() => exp('xlsx', 'xlsx')} disabled={noFile} data-testid="gr-ex-xlsx">{t('ex_xlsx')}</Btn>
+      <Btn onClick={() => exp('html', 'html')} disabled={noFile} data-testid="gr-ex-html">{t('ex_html')}</Btn>
+      <Btn onClick={() => exp('json', 'json')} disabled={noFile} data-testid="gr-ex-json">{t('ex_json')}</Btn>
+      <Btn onClick={() => exp('csv', 'csv')} disabled={noFile} data-testid="gr-ex-csv">{t('ex_csv')}</Btn>
+      {locked && !res ? <span className="c7-note" data-testid={saved ? 'gr-saved' : 'gr-nosaved'}>{saved ? t('saved_doc', { code: saved.code }) : t('no_saved')}</span> : null}</div>);
 
   return (
     <div className="c7" data-testid="gr">
@@ -76,7 +91,7 @@ export default function F99Window({ api }) {
       </div>
       <div className="c7-split" style={{ gridTemplateColumns: '300px 1fr' }}>
         <div className="c7-side" style={{ gap: 10 }}>
-          {locked ? <Callout kind="warn lock" testid="gr-lock">{lead(t('locked'))}</Callout> : null}
+          {locked ? <Callout kind="warn lock" testid="gr-lock">{lead(t('locked'))} <Chip kind="na">{t('assumed')}</Chip></Callout> : null}
           <fieldset className="c7-sec" disabled={dis} style={{ margin: 0 }}>
             <h4>{t('report_on')}</h4>
             <label className="c7-lab">
@@ -131,34 +146,33 @@ export default function F99Window({ api }) {
         </div>
         <div className="c7-main">
           {problem ? <Callout kind="warn" testid="gr-problem">{lead(t('err_' + problem))} <span className="c7-note">{t('off_until')}</span></Callout> : null}
-          {busy ? <div className="c7-sec" role="status" aria-live="polite" data-testid="gr-loading">{t('building', { name: project.name, n: project.activities.length })} <span className="c7-note">{t('building_sub')}</span></div> : null}
+          {busy ? <div className="c7-sec" role="status" aria-live="polite" data-testid="gr-loading">{t('building', { name: project.name, n: project.activities.length.toLocaleString('en-GB') })}
+            <progress className="c7-prog" aria-label={t('build')} />
+            <div className="c7-row"><span className="c7-note">{nPeriods ? t('building_sub_n', { n: nPeriods }) : t('building_sub')}</span><Btn onClick={stop} data-testid="gr-stop">{t('stop')}</Btn></div></div> : null}
+          {locked && !tb ? <Sec title={t('preview')} testid="gr-locked-actions">{actionsRow}</Sec> : null}
           {err ? <Callout kind="bad" testid="gr-error"><b>{t('err_engine')}</b> <span className="c7-mono">{err.error}</span><div className="c7-note">{t('err_engine_note')}</div></Callout> : null}
           {tb ? (
             <Sec title={t('preview')} testid="gr-result" right={<span className="c7-row"><Chip kind="good" testid="gr-built">{'✓ ' + t('built') + ' ' + res.doc.code}</Chip>
               <Chip kind="na">{t('rows_cols', { rows: tb.rows.length })}</Chip><Chip kind="na">{t('vcols', { n: tb.cols.length - 2 })}</Chip><Chip kind="info">{t('plan_on', { plan: res.plan.toUpperCase() })}</Chip></span>}>
-              <div className="c7-row" data-testid="gr-actions"><span className="c7-note">{t('open_export')}</span>
-                <Btn onClick={openDoc} disabled={locked} data-testid="gr-open-doc">{t('open_doc')}</Btn>
-                <Btn onClick={() => exp('xlsx', 'xlsx')} data-testid="gr-ex-xlsx">{t('ex_xlsx')}</Btn>
-                <Btn onClick={() => exp('html', 'html')} data-testid="gr-ex-html">{t('ex_html')}</Btn>
-                <Btn onClick={() => exp('json', 'json')} data-testid="gr-ex-json">{t('ex_json')}</Btn>
-                <Btn onClick={() => exp('csv', 'csv')} data-testid="gr-ex-csv">{t('ex_csv')}</Btn></div>
+              {actionsRow}
               {res.warnings.length ? <div className="c7-note" data-testid="gr-warnings"><b>{t('warnings')}</b> {res.warnings.join(' · ')}</div> : null}
               {tb.rows.length ? (
                 <div className="c7-scroll" style={{ maxHeight: 'none' }}>
                   <table className="c7-tbl" data-testid="gr-preview"><caption className="c7-vh">{t('preview_cap', { unit: t('p_' + def.unit), name: project.name })}</caption>
                     <thead>
-                      {groups.some(g => g.group) ? <tr><th scope="col" colSpan={2} />{groups.map((g, i) => <th key={i} scope="colgroup" colSpan={g.fields.length}>{g.group.replace(/^_(\d\d)_(\d\d)_(\d\d)$/, '$2/$1/$3')}</th>)}</tr> : null}
+                      {groups.some(g => g.group) ? <tr><th scope="col" colSpan={2} />{groups.map((g, i) => <th key={i} scope="colgroup" colSpan={g.fields.length}>{G.periodLabel(g.group)}</th>)}</tr> : null}
                       <tr><th scope="col">{tb.cols[0]}</th><th scope="col">{tb.cols[1]}</th>{groups.flatMap((g, i) => g.fields.map((f, j) => <th key={i + '.' + j} scope="col" className="n">{f}</th>))}</tr>
                     </thead>
-                    <tbody>{tb.rows.slice(0, SHOW_ROWS).map((r, i) => <tr key={i}><td className="c7-mono">{r[0]}</td><td>{r[1]}</td>{r.slice(2).map((v, j) => <td key={j} className="n">{num(v)}</td>)}</tr>)}</tbody>
+                    <tbody>{tb.rows.slice(0, SHOW_ROWS).map((r, i) => <tr key={i} className={kinds[i]}><td className="c7-mono">{r[0]}</td><td>{kinds[i] === 'res' ? '↳ ' : ''}{r[1]}</td>{r.slice(2).map((v, j) => <td key={j} className="n">{num(v)}</td>)}</tr>)}</tbody>
                   </table></div>
               ) : <div className="c7-note" data-testid="gr-empty">{t('empty_rows')}</div>}
+              {tb.rows.length ? <div className="c7-note" data-testid="gr-foot">{t('foot', { col: tb.cols.find(c => /^_\d\d_\d\d_\d\d_/.test(c)) || '_MM_DD_YY_<field>' })}</div> : null}
               {tb.rows.length > SHOW_ROWS ? <div className="c7-note">{t('preview_more', { n: SHOW_ROWS, m: tb.rows.length })}</div> : null}
             </Sec>) : null}
           <details className="c7-sec" open data-testid="gr-script-sec">
             <summary className="c7-sum">{t('script_h')}<Chip kind="na">{t('assumed_syntax')}</Chip></summary>
             <div className="c7-code lt" data-testid="gr-script">{script}</div>
-            <div className="c7-note">{t('script_n')}</div>
+            <div className="c7-note" data-testid="gr-script-note">{t('script_n', { code: def.structure })} <Chip kind="na">{t('assumed')}</Chip></div>
           </details>
         </div>
       </div>
