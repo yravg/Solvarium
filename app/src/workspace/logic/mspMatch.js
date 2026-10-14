@@ -31,10 +31,11 @@ const keyOf = (key, a, uids) => key === 'id' ? a.id : key === 'uid' ? (uids[a.id
 export function matchPlan(cur, file, key, fileUids = {}) {
   const curUids = openUids(cur), idx = new Map(), seenFile = new Map();
   for (const a of cur.activities) { const k = keyOf(key, a, curUids); if (k == null || k === '') continue; (idx.get(k) || idx.set(k, []).get(k)).push(a); }
-  const rows = [], used = new Set();
+  const rows = [], used = new Set(), byId = new Map(cur.activities.map(a => [a.id, a]));
   for (const a of file.activities) {
     const k = keyOf(key, a, fileUids), base = { act: a.id, uid: fileUids[a.id] == null ? '' : String(fileUids[a.id]), wbs: a.wbs || '', name: a.name, target: a.id, reason: '', curName: '' };
-    const hits = k == null || k === '' ? [] : idx.get(k) || [];
+    let hits = k == null || k === '' ? [] : idx.get(k) || [];
+    if (key === 'uid' && (k == null || k === '')) { const h = byId.get(a.id); hits = h && !used.has(h.id) ? [h] : []; } // I-04: a task without a UID matches by Activity ID
     if (k != null && k !== '') seenFile.set(k, (seenFile.get(k) || 0) + 1);
     if (!hits.length) rows.push({ ...base, state: 'new' });
     else if (hits.length > 1) rows.push({ ...base, state: 'conflict', reason: 'dup-open' });
@@ -59,6 +60,11 @@ export function wbsCode(a, levels, sep) {
   let s = segs(a); if (levels > 0) s = s.slice(0, levels);
   if (!s.length) return '';
   return s.every((x, i) => i === 0 || x.startsWith(s[i - 1])) ? s[s.length - 1] : s.join(sep == null ? '.' : sep);
+}
+/** the names of the summary-task path (the first `levels` levels, 0 = all), from the project's path -> name map, for the preview breadcrumb */
+export function wbsPath(a, names, levels) {
+  let s = segs(a); if (levels > 0) s = s.slice(0, levels);
+  return s.map((_, i) => (names || {})[s.slice(0, i + 1).join(' / ')]).filter(Boolean);
 }
 export const wbsDepth = (activities) => activities.reduce((m, a) => Math.max(m, segs(a).length), 0);
 

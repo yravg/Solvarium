@@ -2,7 +2,7 @@
 // (3) dry-run report per table, the validator, what is carried and what is lost; then Import (or add as a project) with Undo import. Cancel changes nothing.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { analyze, loadImport, restoreAppState, MAP_FIELDS, errorCount, fileChecks } from '../logic/importWizard.js';
+import { analyze, loadImport, restoreAppState, MAP_FIELDS, errorCount, fileChecks, mspReading } from '../logic/importWizard.js';
 import { saveLearned, loadLearned, exportLearned } from '../../io/xlsxAiMap.js';
 import { excelGrid, setHeaderTarget } from '../logic/importMapping.js';
 import { tieOpenEnds, repairProject } from '../logic/importRepair.js';
@@ -10,6 +10,7 @@ import F16Text from './F16Text.jsx';
 import F16Msp, { MSP_DEFAULTS, mspOpts } from './F16Msp.jsx';
 import * as MM from '../logic/mspMatch.js';
 import { tipProps } from './c10kit.jsx';
+import { useViewer } from './c03ui.jsx';
 import { useT, Chip, Btn, Sec, Check, Kpi, Findings, DropZone, download } from './c07kit.jsx';
 
 const KIND_CHIP = { XER: 'good', P6XML: 'good', MSPXML: 'info', SPJ: 'warn', JSONT: 'warn', XLSX: 'info', TSV: 'warn', SM: 'na' };
@@ -28,6 +29,7 @@ export default function F16Window({ api, props }) {
   const [textOpen, setTextOpen] = React.useState(!!(props && props.textOpen)); // I-03: the Import from text dialog (F4 opens this window with textOpen)
   React.useEffect(() => { if (props && props.textOpen) setTextOpen(true); }, [props]);
   const [msp, setMsp] = React.useState(MSP_DEFAULTS); // I-04: match key, UID field and WBS code of an MS Project file
+  const viewer = useViewer(api), [reading, setReading] = React.useState(null); // I-04: viewer lock; the Reading line while a dropped file is analysed
   const [asProject, setAsProject] = React.useState(false);
   const [showAll, setShowAll] = React.useState(false);
   const [repair, setRepair] = React.useState(null); // null = offered, 'applied' | 'kept'
@@ -40,9 +42,13 @@ export default function F16Window({ api, props }) {
     if (a.mapping) setMapping(m => (o.mapping ? m : { ...a.mapping.guess, ...a.mapping.learned }));
     return a;
   };
-  const onFiles = (fs) => { setStep(1); const a = run(fs, {}); if (a.ok) setStep(1); };
+  const onFiles = (fs) => {
+    setStep(1); let n = null; try { n = fs[0] ? mspReading(fs[0].bytes) : null; } catch { /* no count */ }
+    setReading({ name: fs[0] ? fs[0].name : '', n });
+    setTimeout(() => { try { run(fs, {}); } finally { setReading(null); } }, 16); // lets the Reading line paint before a big file blocks the thread
+  };
   const again = (patch) => run(files, { ...opts, ...patch });
-  const importNow = (toProject) => { try { setRepair(null); setAsProject(!!toProject); setSnap(loadImport(app, mspApplied(toProject), { toProject })); api.toast(t('f16_imported', { n: A.counts.activities })); } catch (e) { api.toast(String(e.message || e)); } };
+  const importNow = (toProject) => { if (viewer) return; try { setRepair(null); setAsProject(!!toProject); setSnap(loadImport(app, mspApplied(toProject), { toProject })); api.toast(t('f16_imported', { n: A.counts.activities })); } catch (e) { api.toast(String(e.message || e)); } };
   // I-04: the MSP card's choices; with the defaults (key Activity ID, nothing stored) the import is exactly the file
   const mspApplied = (toProject) => {
     if (toProject || A.kind !== 'MSPXML' || (msp.key === 'id' && msp.uid === 'off' && !msp.wbsOn)) return A;
@@ -85,7 +91,11 @@ export default function F16Window({ api, props }) {
         })() : null}
         {A && A.guard ? <Sec title={t('f16_refused')} kind="bad" testid="f16-guard"><div>{A.guard}</div></Sec> : null}
 
-        {step === 1 && A && !A.guard ? (
+        {reading ? (
+          <div className="imx-mm-read" role="status" aria-busy="true" data-testid="f16-reading"><div className="c7-note">{api.t('ws.imx.' + (reading.n == null ? 'mm_reading0' : 'mm_reading'), { file: reading.name, n: reading.n })}</div>
+            {[88, 62, 75].map((w, i) => <div key={i} className="c7-skel" style={{ width: w + '%' }} />)}</div>) : null}
+
+        {step === 1 && A && !A.guard && !reading ? (
           <>
             <Sec title={t('f16_detect')} kind={A.ok ? 'good' : A.needsMapping || A.needsDateOrder ? 'warn' : 'bad'} testid="f16-detect">
               <div className="c7-row"><b data-testid="f16-name">{A.name}</b><Chip kind="na" testid="f16-size">{Math.max(1, Math.round(A.size / 1024))} KB</Chip>
@@ -116,7 +126,7 @@ export default function F16Window({ api, props }) {
                   {A.kind === 'XER' || A.kind === 'P6XML' || A.kind === 'MSPXML' ? ' ' + t('f16_sp_types', { t: Object.entries(A.specifics.taskTypes || {}).map(([k, v]) => k + ' ' + v).join(', ') || '-' }) : ''}
                 </div>
               ) : null}
-              {A.ok && A.kind === 'MSPXML' && !A.guard ? <F16Msp api={api} A={A} st={msp} setSt={setMsp} onImport={() => { importNow(false); setStep(3); }} onCancel={cancel} importOff={!!snap || errorCount(A) > 0} /> : null}
+              {A.ok && A.kind === 'MSPXML' && !A.guard ? <F16Msp api={api} A={A} st={msp} setSt={setMsp} onImport={() => { importNow(false); setStep(3); }} onCancel={cancel} importOff={!!snap || errorCount(A) > 0} viewer={viewer} /> : null}
               {A.warnings.length ? <div className="c7-note" data-testid="f16-warnings">{t('f16_warnings', { n: A.warnings.length })}: {A.warnings.slice(0, 4).join(' · ')}</div> : null}
               <div className="c7-row">{hasGrid ? <Btn kind={A.needsMapping ? 'primary' : ''} onClick={() => setStep(2)} data-testid="f16-to-map">{t('f16_to_map')}</Btn> : null}
                 {A.ok ? <Btn kind="primary" onClick={() => setStep(3)} data-testid="f16-to-dry">{t('f16_to_dry')}</Btn> : null}</div>
@@ -174,8 +184,8 @@ export default function F16Window({ api, props }) {
             {open_ends && open_ends.openEnds > 0 && snap ? <Sec title={t('f16_repair')} testid="f16-repair"><div className="c7-row"><span>{t('f16_repair_n', { n: open_ends.openEnds })}</span><Btn onClick={() => app.logicOpen && app.logicOpen()} data-testid="f16-repair-open">{t('f16_repair_open')}</Btn></div></Sec> : null}
             {errorCount(A) > 0 && !snap ? <Check checked={ack} onChange={setAck} label={t('f16_ack')} sub={t('f16_ack_sub')} testid="f16-ack" /> : null}
             <div className="c7-row">
-              <Btn kind="primary" onClick={() => importNow(false)} disabled={!!snap || (errorCount(A) > 0 && !ack)} data-testid="f16-import">{t('f16_import')}</Btn>
-              <Btn onClick={() => importNow(true)} disabled={!!snap || (errorCount(A) > 0 && !ack)} data-testid="f16-import-project">{t('f16_import_project')}</Btn>
+              <Btn kind="primary" onClick={() => importNow(false)} disabled={viewer || !!snap || (errorCount(A) > 0 && !ack)} data-testid="f16-import">{t('f16_import')}</Btn>
+              <Btn onClick={() => importNow(true)} disabled={viewer || !!snap || (errorCount(A) > 0 && !ack)} data-testid="f16-import-project">{t('f16_import_project')}</Btn>
               {snap && !asProject ? <Btn onClick={undo} data-testid="f16-undo">{t('f16_undo')}</Btn> : null}
               {snap ? <Chip kind="good" testid="f16-done">{asProject ? t('f16_done_project') : t('f16_done')}</Chip> : null}
             </div>

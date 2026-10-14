@@ -137,6 +137,17 @@ export function mspUserData(px, idOf = {}) {
   return { ...ud, v: 1, source: 'MSP', uids, counts: { ...ud.counts, uids: Object.keys(uids).length } };
 }
 
+/** I-04: the UID problems of an MSP file, read from its task rows: tasks without a UID and UIDs that more than one task carries */
+export function mspUidCheck(px) {
+  const rows = ((px.tables.TASK && px.tables.TASK.rows) || []), by = new Map(), missing = [];
+  for (const r of rows) { if (r.task_id === '') missing.push({ id: r.task_code, name: r.task_name }); else (by.get(r.task_id) || by.set(r.task_id, []).get(r.task_id)).push(r.task_name); }
+  return { missing, dups: [...by].filter(([, n]) => n.length > 1).map(([uid, names]) => ({ uid, names })) };
+}
+/** I-04: the task count of an MSP XML file for the "Reading ..." line, or null when the bytes are no MSP XML */
+export function mspReading(bytes) {
+  return isMSPXML(new TextDecoder('utf-8').decode(bytes.subarray(0, 4096))) ? (new TextDecoder('utf-8').decode(bytes).match(/<Task>/g) || []).length : null;
+}
+
 // ---------------------------------------------------------------- Excel mapping
 const GUESS = { id: /^(activity )?(id|code)$|^task id$|^wbs$/, name: /(activity|task) (name|description)$|^name$|^description$|^task$/, duration: /duration|^dur$/, start: /^(early |planned |baseline )?start( date)?$/, finish: /^(early |planned |baseline )?(finish|end)( date)?$/, float: /float|slack/, progress: /complete|progress/ };
 export const MAP_FIELDS = ['id', 'name', 'duration', 'start', 'finish', 'float', 'progress'];
@@ -237,6 +248,7 @@ function analyzeXml(A, file, bytes, opts) {
   A.findings = xerFindings(px, pid); A.userData = userData; A.projects = projectList(meta);
   xerLike(A, px, project, meta, userData);
   A.grid = readerGrid(A.kind, { tables: px.tables, userData });
+  if (msp) A.uidCheck = mspUidCheck(px);
   if (msp) A.specifics = { ...A.specifics, uids: userData ? Object.keys(userData.uids).length : 0, lagUnit: 'tenths of a minute -> working days' };
   return finish(A, project, meta, { xerText: writeXER(px) });
 }
