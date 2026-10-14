@@ -3,7 +3,8 @@
 // Usage: node scripts/test-f01-pages.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { propsOf, applyProps } from '../src/workspace/logic/activityProps.js';
+import { propsOf, applyProps, pagesFor } from '../src/workspace/logic/activityProps.js';
+import { calcMoreOf } from '../src/workspace/logic/activityCalc.js';
 import * as ST from '../src/workspace/logic/structures.js';
 import * as IN from '../src/workspace/logic/interruptions.js';
 
@@ -66,5 +67,31 @@ const pr = P.activities.find(a => (a.preds || []).length);
 const lg = (v) => applyProps(P, pr.id, { ...propsOf(P, pr.id, ctx), preds: propsOf(P, pr.id, ctx).preds.map((l, i) => (i ? l : { ...l, lag: v })) }, ctx).errors[0];
 eq(lg('abc').msg, 'Lag must be a number. Use a negative number for lead.', 'not a number: the mock text');
 ok(/must be whole working days/.test(lg('1.5').msg), 'fractional lag: its own text');
+
+section('phase manager (per WBS node, F21)');
+eq(propsOf(P, A, ctx).mgr, '', 'no manager yet');
+const mg = run(P, A, { mgr: 'Ayu' });
+ok(!mg.errors.length && mg.changed.includes('mgr'), 'set');
+eq(propsOf(mg.project, A, ctx).mgr, 'Ayu', 'read back from the node of the activity');
+const nodeOf = (p, id) => ST.membership(p, act(p, id)).struct_main.code;
+eq(mg.project.ext.F21.attrs.struct_main[nodeOf(mg.project, A)].manager, 'Ayu', 'stored on the WBS node (the F21 place)');
+eq(run(mg.project, A, { mgr: '' }).project.ext.F21.attrs.struct_main[nodeOf(mg.project, A)].manager, '', 'cleared');
+
+section('pages: only Calculated data is a read-only page');
+eq(pagesFor(P, A, P.ext).filter(p => p.readOnly).map(p => p.id), ['calculated'], 'References is editable');
+
+section('Calculated data: ASAP dates, criticality index');
+const find = (rows, k) => rows.find(r => r.key === k);
+const none = calcMoreOf(P, A, {});
+ok(find(none, 'asapS').off && find(none, 'asapF').off, 'no resource-constrained run: ASAP start / finish engine support off');
+ok(find(none, 'critIndex').off && find(none, 'prob').off, 'no Monte Carlo result: critical index and probability engine support off');
+const srow = { LS: 0, LF: 0 };
+eq(find(calcMoreOf(P, A, { srow }), 'asapS').hint, 'level', 'on the Spider profile the ASAP hint asks for a run');
+const lv = calcMoreOf(P, A, { asap: { S: 111, F: 222 }, fmtMs: (ms) => 'D' + ms, risk: { crit: { [A]: 0.5 } } });
+eq([find(lv, 'asapS').text, find(lv, 'asapF').text], ['D111', 'D222'], 'ASAP = the RSC run start / finish, in the Gantt format');
+eq(find(lv, 'critIndex').text, '0.5000', 'critical index = the Monte Carlo share of iterations');
+eq(find(lv, 'prob').text, '—', 'a non-Trigger has no probability term once a run exists');
+eq(find(calcMoreOf(P, B, { risk: { crit: {} } }), 'critIndex').text, '—', 'an activity the run did not track shows a dash');
+ok(['npv', 'irr', 'mirr'].every(k => find(lv, k).off), 'NPV / IRR / MIRR stay off (project level in F73)');
 
 console.log('test-f01-pages: ' + n + ' checks passed');

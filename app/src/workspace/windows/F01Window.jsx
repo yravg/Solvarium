@@ -23,7 +23,7 @@ import { normalizeRcsOptions } from '../logic/calcOptions.js';
 const DAY0 = Date.UTC(2024, 6, 15);
 const PAGE_FIELDS = {
   data: ['relPriority', 'name', 'code', 'shortName', 'typeCode', 'snet', 'fnlt', 'factStart', 'factFin', 'volume', 'volUnit', 'priority', 'dph', 'dur', 'cal', 'alap', 'scalable', 'keyVolume', 'adjustable', 'color', 'font', 'fontDefault', 'volDone', 'targetStart', 'targetFin', 'riskCode', 'mc'],
-  additional: ['wbs', 'contract', 'struct', 'stages'], links: ['preds'], resources: ['req', 'asg', 'crews'], switch: ['swState', 'swMode', 'swFormula', 'trigProb', 'trigMc', 'trigDesc', 'cond'], production: ['prodEvents'], costs: ['crashCut', 'crashCost', 'costEntries'], materials: ['matEntries'], materialSets: ['matEntries'], performance: ['remain', 'factStart', 'factFin', 'volDone', 'perf'], notes: ['notes'], userFields: ['uf'],
+  additional: ['wbs', 'contract', 'struct', 'mgr', 'stages'], links: ['preds'], resources: ['req', 'asg', 'crews'], switch: ['swState', 'swMode', 'swFormula', 'trigProb', 'trigMc', 'trigDesc', 'cond'], production: ['prodEvents'], costs: ['crashCut', 'crashCost', 'costEntries'], materials: ['matEntries'], materialSets: ['matEntries'], performance: ['remain', 'factStart', 'factFin', 'volDone', 'perf'], notes: ['notes'], userFields: ['uf'],
 };
 
 export default function F01Window({ api, props, close }) {
@@ -111,7 +111,7 @@ export default function F01Window({ api, props, close }) {
   const srow = srowAny && !sa.stale && api.app && api.app.spiderOn && api.app.spiderOn() ? srowAny : null;
   const hpd = srowAny && srowAny.dayH ? srowAny.dayH : 8;
   const state = activityState(act, project);
-  const pages = pagesFor(project, id, project.ext).map(p => ({ ...p, label: T('page_' + p.id), dirty: (PAGE_FIELDS[p.id] || []).some(k => dirtyKeys.includes(k)), tag: p.readOnly ? T('read_only') : p.id === 'links' ? String((act.preds || []).length) : p.id === 'resources' ? String(Object.keys(act.req || {}).length) : '' }));
+  const pages = pagesFor(project, id, project.ext).map(p => ({ ...p, label: T('page_' + p.id), dirty: (PAGE_FIELDS[p.id] || []).some(k => dirtyKeys.includes(k)), tag: p.readOnly ? T('read_only') : p.id === 'links' ? String((act.preds || []).length + project.activities.filter(a => (a.preds || []).some(l => l.id === id)).length) : p.id === 'costs' ? (cur.costEntries.length ? String(cur.costEntries.length) : '') : p.id === 'materials' ? (cur.matEntries.length ? String(cur.matEntries.length) : '') : p.id === 'resources' ? String(Object.keys(act.req || {}).length) : '' }));
   const ro = readOnly;
   const inp = (k, o = {}) => (
     <input className={'c01-in' + (o.num ? ' num' : '') + (fieldErr(k) ? ' bad' : '') + (dirtyKeys.includes(k) && !fieldErr(k) ? ' edited' : '')} data-testid={'f01-' + k} value={cur[k]} disabled={ro || o.disabled} type={o.type || 'text'}
@@ -120,7 +120,7 @@ export default function F01Window({ api, props, close }) {
   const fld = (k, node, o = {}) => (
     <div className={'c01-f' + (o.span ? ' span' + o.span : '')}><label>{o.label || T('f_' + k)}</label>{node.type === 'select' && !node.props['aria-label'] ? React.cloneElement(node, { 'aria-label': o.label || T('f_' + k) }) : node}{fieldErr(k) && !o.noMsg ? <span className="c01-msg" data-testid={'f01-err-' + k}>{fieldErr(k)}</span> : null}</div>
   );
-  const chk = (k) => (<label className="c01-check"><input type="checkbox" data-testid={'f01-' + k} checked={!!cur[k]} disabled={ro} onChange={e => set(k, e.target.checked)} />{T('f_' + k)}</label>);
+  const chk = (k, label) => (<label className="c01-check"><input type="checkbox" data-testid={'f01-' + k} checked={!!cur[k]} disabled={ro} onChange={e => set(k, e.target.checked)} />{label || T('f_' + k)}</label>);
   const seg = (k, opts) => (<span className="c01-seg" role="radiogroup" aria-label={T('f_' + k)}>{opts.map(([v, l]) => <button type="button" key={String(v)} role="radio" aria-checked={cur[k] === v} className={cur[k] === v ? 'on' : ''} disabled={ro} data-testid={'f01-' + k + '-' + v} onClick={() => set(k, v)}>{l}</button>)}</span>);
   const cals = Object.values(project.calendars || {});
   const typeCodes = [...new Map(project.activities.filter(a => (a.codes || []).length).map(a => [a.codes[1] || a.codes[0], a.codes])).entries()];
@@ -153,7 +153,7 @@ export default function F01Window({ api, props, close }) {
   // Part C: read-only values from activityCalc.js; a value the engine lacks prints "engine support off", never a number
   const OFF_HINTS = ['spider', 'level', 'f73', 'mc', 'no-budget', 'baseline-unsolved', 'no-cost-model', 'no-cost', 'no-basis-cost', 'no-volume', 'no-material-budget'];
   const offCell = (r) => <span className="c01-muted" data-testid={'f01-off-' + r.key} title={T(r.hint && OFF_HINTS.includes(r.hint) ? 'off_' + r.hint.replace(/-/g, '_') : 'off_other')}>{T('engine_off')}</span>;
-  const GROUP1 = ['tf', 'ff', 'finfloat', 'super', 'flexstart', 'flexfin', 'drag', 'crittype'];
+  const GROUP1 = ['tf', 'ff', 'finFloat', 'super', 'flexStart', 'flexFin', 'drag', 'critType', 'asapS', 'asapF'];
   const relTarget = useRelTarget(project);
   const prodOn = useProduction(project);
   const setProdOn = (v) => { const q = RM.withExt(project, 'F01', { ...(api.ext('F01') || {}), useProduction: v }); api.commit((v && syncProduction(q).project) || q, T('prod_label')); };
@@ -161,7 +161,7 @@ export default function F01Window({ api, props, close }) {
   const calcMore = () => {
     const run = api.app && api.app.spiderRunOf ? api.app.spiderRunOf(api.app.leveled) : null, lrow = run && run.rows ? run.rows.get(id) : null;
     const ds = !run && srow && api.app.spiderDragState ? api.app.spiderDragState() : null;
-    const rows = calcMoreOf(project, id, { srow, drag: run ? run.drag : ds && ds.map, dragPending: run ? !run.drag : !!(ds && ds.pending), hasRun: !!run, cpm, useTargets: relTarget, delayText: lrow && api.app.spiderDelayText ? api.app.spiderDelayText(lrow) : '', startDate: day0 });
+    const rows = calcMoreOf(project, id, { srow, drag: run ? run.drag : ds && ds.map, dragPending: run ? !run.drag : !!(ds && ds.pending), hasRun: !!run, asap: lrow && sfmt ? { S: lrow.S, F: lrow.F } : null, fmtMs: sfmt, risk: api.app && api.app.state && api.app.state.an && api.app.state.an.risk ? api.app.state.an.risk.result || null : null, cpm, useTargets: relTarget, delayText: lrow && api.app.spiderDelayText ? api.app.spiderDelayText(lrow) : '', startDate: day0 });
     const group = (title, list, tid) => (
       <div className="c01-box" style={{ marginTop: 10 }} data-testid={tid}><div className="c01-lbl" style={{ marginBottom: 6 }}>{title}</div>
         <table className="c01-tbl c01-tiles"><tbody>{list.map(r => (<tr key={r.key}><td>{T('calc_' + r.key)}</td><td className="num" data-testid={'f01-cm-' + r.key}>{r.off ? offCell(r) : r.pending ? '…' : r.text}</td></tr>))}</tbody></table></div>);
@@ -278,21 +278,28 @@ export default function F01Window({ api, props, close }) {
     ),
     additional: () => {
       const ad = additionalOf(project, id), stg = cur.stages, planN = +cur.volume || 0, structs = ST.structureList(project);
+      const managers = [...new Set(Object.values((RM.extOf(project, 'F21') || {}).attrs || {}).flatMap(o => Object.values(o).map(x => x && x.manager).filter(Boolean)))];
       const setStage = (i, patch) => set('stages', stg.map((x, j) => (j === i ? { ...x, ...patch } : x)));
       return (
         <>
           <h3>{T('page_additional')}<small>{T('ad_hint')}</small></h3>
           <div className="c01-grid c01-grid2" data-testid="f01-ad-structs">
-            {fld('wbs', inp('wbs', { ph: 'Phase / Sub-phase' }), { span: 3 })}
-            {ad ? ad.members.map(m => { const sd = structs.find(x => x.code === m.code), manual = sd && sd.kind === 'manual'; return (
-              <div className="c01-f" key={m.code} data-testid={'f01-ad-' + m.code}><label>{m.type + ' · ' + m.name}</label>
-                {manual
+            {ad ? ad.members.map(m => { const sd = structs.find(x => x.code === m.code), manual = sd && sd.kind === 'manual', main = m.code === 'struct_main'; return (
+              <div className="c01-f" key={m.code} data-testid={'f01-ad-' + m.code}><label>{T('ad_node_of', { t: m.type }) + (ad.members.filter(x => x.type === m.type).length > 1 ? ' · ' + m.name : '')}</label>
+                {main
+                  ? <select className={'c01-in' + (dirtyKeys.includes('wbs') ? ' edited' : '')} data-testid="f01-wbs" value={cur.wbs} disabled={ro} aria-label={T('ad_node_of', { t: m.type })} onChange={e => set('wbs', e.target.value)}>
+                      <option value="">{T('none')}</option>{ST.mainTree(project).nodes.map(nd => <option key={nd.code} value={nd.path}>{nd.path}</option>)}{cur.wbs && !ST.mainTree(project).nodes.some(nd => nd.path === cur.wbs) ? <option value={cur.wbs}>{cur.wbs}</option> : null}</select>
+                  : manual
                   ? <select className={'c01-in' + (dirtyKeys.includes('struct') && cur.struct[m.code] !== baseFull.struct[m.code] ? ' edited' : '')} data-testid={'f01-ad-node-' + m.code} value={cur.struct[m.code] || ''} disabled={ro} aria-label={m.type + ' ' + T('ad_node')} onChange={e => set('struct', { ...cur.struct, [m.code]: e.target.value })}>
                         <option value="">{T('none')}</option>{ST.treeOf(project, sd).nodes.map(nd => <option key={nd.code} value={nd.code}>{nd.name}</option>)}</select>
                   : <div className="c01-ro" data-testid={'f01-ad-node-' + m.code}>{m.node || <span className="c01-muted">—</span>}</div>}
-                {m.manager ? <span className="c01-muted" data-testid={'f01-ad-mgr-' + m.code}>{T('ad_manager')}: {m.manager}</span> : null}</div>); }) : null}
+                {m.manager && !main ? <span className="c01-muted" data-testid={'f01-ad-mgr-' + m.code}>{T('ad_manager')}: {m.manager}</span> : null}</div>); }) : null}
+            {fld('mgr', <>
+              <select className={'c01-in' + (dirtyKeys.includes('mgr') ? ' edited' : '')} data-testid="f01-mgr" value={cur.mgr} disabled={ro || !cur.wbs} aria-label={T('ad_manager')} onChange={e => set('mgr', e.target.value)}>
+                <option value="">{T('none')}</option>{managers.map(x => <option key={x} value={x}>{x}</option>)}{cur.mgr && !managers.includes(cur.mgr) ? <option value={cur.mgr}>{cur.mgr}</option> : null}</select>
+              {managers.length || cur.mgr ? null : <span className="c01-muted" data-testid="f01-mgr-empty">{T('mgr_empty')}</span>}</>, { label: T('ad_manager') })}
             {fld('codes', <div className="c01-ro">{(act.codes || []).join(' · ') || '—'}</div>, { label: T('f_codes') })}
-            {fld('contract', <div className="c01-row" style={{ minHeight: 30 }}>{chk('contract')}{cur.contract && act.contractDate ? <span className="c01-muted">{T('contract_yes', { d: act.contractDate })}</span> : null}</div>, { label: T('f_contract') })}
+            {fld('contract', <div className="c01-row" style={{ minHeight: 30 }}>{chk('contract', T('f_contract_chk'))}{cur.contract && act.contractDate ? <span className="c01-muted">{T('contract_yes', { d: act.contractDate })}</span> : null}</div>, { label: T('f_contract') })}
             {fld('kind', <div className="c01-ro">{T('dph_' + cur.dph)}</div>, { label: T('f_dph') })}
           </div>
           {ad ? (() => {
@@ -331,14 +338,14 @@ export default function F01Window({ api, props, close }) {
         <td title={T('engine_off')}>{na}</td>
         <td data-testid={r ? p + 'drive-' + r.id + '-' + r.type : undefined}>{r && r.drives != null ? (r.drives ? '● ' + T('yes') : '○ ' + T('no')) : na}</td>
         <td data-testid={r ? p + 'state-' + r.id + '-' + r.type : undefined}>{r ? T('lk_state_' + r.state) : na}</td></>);
-      const head = <thead><tr><th>{T('lk_activity')}</th><th>{T('type')}</th><th className="num">{T('lag_wd')}</th><th>{T('lk_unit')}</th><th>{T('lk_cal')}</th><th>{T('lk_cond')}</th><th>{T('lk_lag2')}</th><th>{T('lk_left')}</th><th>{T('lk_drive')}</th><th>{T('lk_state')}</th></tr></thead>;
+      const head = <thead><tr><th>{T('lk_activity')}</th><th>{T('type')}</th><th className="num">{T('lk_lag_h')}</th><th>{T('lk_unit')}</th><th>{T('lk_cal')}</th><th>{T('lk_cond')}</th><th>{T('lk_lag2')}</th><th>{T('lk_left')}</th><th>{T('lk_drive')}</th><th>{T('lk_state')}</th></tr></thead>;
       const offRows = Lrows.slice(nBase);
       const selOk = cur.preds.some(l => l.id === selLink);
       const succRows = succs.map(s => { const l = s.preds.find(x => x.id === id), X = linksOf(project, s.id, { cpm }); return { s, l, r: X ? X.rows.find(r => r.id === id && r.type === (l.type || 'FS')) || null : null }; });
       return (
         <>
           <h3>{T('page_links')}<small>{T('links_hint')}</small></h3>
-          <div className="c01-lbl" style={{ margin: '4px 0 6px' }}>{T('pred')} · {cur.preds.length + offRows.length}</div>
+          <div className="c01-lbl" style={{ margin: '4px 0 6px' }} data-testid="f01-preds-hd">{T('lk_preds')} · {cur.preds.length + offRows.length}</div>
           {cur.preds.length + offRows.length ? <div style={{ overflowX: 'auto' }}><table className="c01-tbl" data-testid="f01-preds">{head}
             <tbody>{cur.preds.map((l, i) => {
               const pa = project.activities.find(a => a.id === l.id), r = i < nBase && baseFull.preds[i].id === l.id ? Lrows[i] : null;
@@ -346,12 +353,12 @@ export default function F01Window({ api, props, close }) {
               const bad = lagBad(l.lag);
               return (<tr key={i} data-testid={r ? 'f01-lk-' + r.id + '-' + r.type : undefined} className={selLink === l.id ? 'c01-sel-row' : undefined}>
                 <td><label className="c01-row" style={{ flexWrap: 'nowrap', gap: 6 }}><input type="radio" name="f01-linksel" checked={selLink === l.id} disabled={ro} data-testid={'f01-link-sel-' + l.id} aria-label={T('lk_pick', { id: l.id })} onChange={() => setSelLink(l.id)} /><span className="c01-mono">{l.id}</span><span className="c01-muted">{pa ? pa.name : '?'}</span></label></td>
-                <td><select className="c01-in" value={l.type} disabled={ro} aria-label={T('type')} onChange={e => upd({ type: e.target.value })}>{['FS', 'SS', 'FF', 'SF'].map(x => <option key={x} value={x}>{typeName(x)}</option>)}</select></td>
+                <td><select className="c01-in" style={{ minWidth: 128 }} value={l.type} disabled={ro} aria-label={T('type')} onChange={e => upd({ type: e.target.value })}>{['FS', 'SS', 'FF', 'SF'].map(x => <option key={x} value={x}>{typeName(x)}</option>)}</select></td>
                 <td><input className={'c01-in num' + (bad ? ' bad' : '')} style={{ width: 70 }} value={l.lag} disabled={ro} aria-label={T('lag_wd')} aria-invalid={bad} data-testid={'f01-lag-' + l.id} onChange={e => upd({ lag: e.target.value })} /></td>
                 {calcCells(r, 'f01-lk-')}</tr>);
             })}
             {offRows.map((r, i) => (<tr key={'off' + i} data-testid={'f01-lk-' + r.id + '-' + r.type}><td className="c01-mono">{r.id}</td><td>{typeName(r.type)}</td><td className="num">{r.lag}</td>{calcCells(r, 'f01-lk-')}</tr>))}</tbody></table></div>
-            : <div className="c01-box" data-testid="f01-preds-empty"><b>{T('lk_empty', { id })}</b><div className="c01-muted">{T('lk_empty_hint')}</div></div>}
+            : <div className="c01-box" data-testid="f01-preds-empty"><b>{T('lk_empty', { id })}</b><div className="c01-muted">{T('lk_empty_hint')}</div><button type="button" className="btn sm" style={{ marginTop: 8 }} disabled={ro} data-testid="f01-lk-add" onClick={() => { const el = document.querySelector('[data-testid="f01-addpred"]'); if (el) el.focus(); }}>{T('lk_add')}</button></div>}
           {cur.preds.some(l => lagBad(l.lag)) ? <div className="c01-msg" data-testid="f01-lag-err">{T('lk_lag_err')}</div> : null}
           {fieldErr('preds') && !cur.preds.some(l => lagBad(l.lag)) ? <div className="c01-msg">{fieldErr('preds')}</div> : null}
           <div className="c01-row" style={{ marginTop: 8 }}>
@@ -361,7 +368,7 @@ export default function F01Window({ api, props, close }) {
             <button type="button" className="btn sm" disabled={ro || !selOk} data-testid="f01-link-remove" onClick={() => { set('preds', cur.preds.filter(l => l.id !== selLink)); setSelLink(null); }}>{T('lk_remove')}</button>
             {ro || selOk ? null : <span className="c01-muted" data-testid="f01-link-remove-why">{T('lk_remove_why')}</span>}
           </div>
-          <div className="c01-muted" style={{ marginTop: 6 }}>{T('lk_computed')} <span className="c01-new">{T('new_chip')}</span> {T('lk_new_cols')} · {T('lk_rem')}: <span data-testid="f01-off-remainingLag" className="c01-muted">{T('engine_off')}</span></div>
+          <div className="c01-muted" data-testid="f01-lk-note" style={{ marginTop: 6 }}>{T('lk_computed')} <span className="c01-new">{T('new_chip')}</span> {T('lk_new_cols')} · {T('lk_rem')}: <span data-testid="f01-off-remainingLag" className="c01-muted">{T('engine_off')}</span></div>
           <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('succs')} · {succs.length}</div>
           {succs.length ? <div style={{ overflowX: 'auto' }}><table className="c01-tbl" data-testid="f01-succs">{head}
             <tbody>{succRows.map(({ s, l, r }) => (<tr key={s.id} data-testid={'f01-sk-' + s.id}>
@@ -631,6 +638,7 @@ export default function F01Window({ api, props, close }) {
       <button type="button" className="btn sm ghost" data-testid="f01-unsaved-stay" onClick={() => { setPending(null); api.select([id]); }}>{T('stay', { id })}</button>
     </div>
   ) : errs.length ? <div className="c01-banner bad" data-testid="f01-errbanner">{errs.map((e, i) => <div key={i}>{e.msg}</div>)}</div> : null;
+  const bannerAll = readOnly ? <>{banner}<div className="c01-banner" data-testid="f01-viewer">{T('viewer_notice')}</div></> : banner;
 
   const idx = project.activities.findIndex(a => a.id === id);
   const subtitle = id + ' · ' + (cur.name || '');
@@ -649,7 +657,7 @@ export default function F01Window({ api, props, close }) {
       pinned={pinned} onPin={() => setPinned(!pinned)} dirty={dirty} errors={errorCount} readOnly={readOnly}
       onApply={() => commit()} onOk={() => { if (!dirty || commit()) close && close(); }} onCancel={() => close && close()} onHelp={() => setMsg(T('help'))}
       actions={<button type="button" className="btn sm" disabled={readOnly} data-testid="f01-new" onClick={newActivity}>+ {T('new_activity')}</button>}
-      note={<span data-testid="f01-note">{note}</span>} banner={banner}>
+      note={<span data-testid="f01-note">{note}</span>} banner={bannerAll} readPage={page === 'calculated'}>
       {(body[page] || body.data)()}
     </PropertyDialog>
   );
