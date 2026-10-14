@@ -71,6 +71,9 @@ console.log('F66 Monte Carlo');
   ok(run1 && run1.runs && run1.runs.length === 1, 'the run is stored in the project');
   const p50 = run1.runs[0].p[50], p80 = run1.runs[0].p[80];
   ok(p50 > 0 && p80 >= p50, 'P50 ' + p50 + ' <= P80 ' + p80);
+  // T-03 round 2: the real run is also published into an.risk, which F09 (P50 / P80 / Prob. term, risk modifier values) reads
+  const pub = await app(pg, () => { const r = window.__wsApp.state.an && window.__wsApp.state.an.risk; return r && r.result ? { n: r.result.iterations, src: r.result.stamp && r.result.stamp.source, tracked: r.result.tracked.length, running: r.running || null } : null; });
+  ok(pub && pub.n > 0 && pub.src === 'F66' && pub.tracked > 0 && !pub.running, 'the F66 run is published to an.risk.result for F09: ' + JSON.stringify(pub));
   await click(pg, 'f66-run'); await pg.waitForTimeout(1500);
   const run2 = await ext(pg, 'F66');
   ok(run2.runs.length === 2 && run2.runs[1].fingerprint === run2.runs[0].fingerprint, 'the same seed gives the same fingerprint again');
