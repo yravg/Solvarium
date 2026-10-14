@@ -58,6 +58,15 @@ console.log('G-04 acwpPanel');
   eq([allBad.note, allBad.bad], ['no actual cost', 2], 'nothing readable: the empty state, and the count of what could not be read');
   const p6 = acwpPanel(mk([], { activities: [{ actCost: 40 }, { actCost: 0 }, { actCost: 60 }] }), '2024-07-15', eva);
   eq([p6.read.ac, p6.read.rows], [100, 2], 'no archive: the P6 actual cost of the activities, rows = activities with cost');
+  // round 2: on a Spider project the three lines are the Spider EVA ones (same BCWP / BCWS as the EVA pane above), ACWP = the file's CostFact
+  const sp = { series: [{ name: 'Expenses [ACWP]', pts: [{ t: 0, v: 0 }, { t: 5, v: 300 }] }, { name: 'Expenses [BCWP]', pts: [{ t: 0, v: 0 }, { t: 5, v: 200 }] }, { name: 'Expenses [BCWS]', pts: [{ t: 0, v: 0 }, { t: 20, v: 900 }] }], rows: 7 };
+  const s = acwpPanel(mk([per(1, '2024-07-19', [9999])]), '2024-07-15', sp);
+  eq(s.series.map(q => q.name), ['AC', 'EV', 'PV'], 'Spider: series renamed ACWP, BCWP, BCWS');
+  eq([s.read.ac, s.read.ev, s.read.cv, s.read.cpi, s.read.rows, s.budget], [300, 200, -100, 0.67, 7, 900], 'Spider: readout from the Spider values (the F34 archive is not added), rows = performance rows with CostFact');
+  eq(acwpPanel({ dataDate: 0, activities: [], ext: {} }, '2024-07-15', sp, {}, 5.75).read.dd, 5, 'no day-grid data date: the Spider CurTime (days) is the data date, floored');
+  eq(acwpPanel(mk([]), '2024-07-15', sp, {}, 9).read.dd, 11, 'a project data date wins over the override');
+  const sNo = acwpPanel(mk([]), '2024-07-15', { series: sp.series.slice(1) });
+  eq(sNo.note, 'no actual cost', 'Spider without CostFact and without other actuals: the empty state');
   eq(acwpPanel(mk([]), '2024-07-15', { note: 'cost not set up (F42)' }).note, 'cost not set up (F42)', 'no cost plan: the cost-plan note');
 }
 

@@ -578,14 +578,15 @@ export const ganttViewActions = {
           if (ev) r.series = [r.series[0], { name: 'EV', color: '#2F6B4F', pts: ev }, ...r.series.slice(1)];
           return r;
         };
+        const spiderEva = () => { const sp = p.spiderSource && spiderEvaPanel(p, dd.S, dd.F, day0); return sp && sp.series ? sp : null; }; // Spider: BCWS / ACWP / BCWP from the file's expenses and performance
         const panelDefs = { cost: () => costPanel(p, bl, dataP, false), scurve: () => costPanel(p, bl, dataP, true),
           eva: () => {
-            const sp = p.spiderSource && spiderEvaPanel(p, dd.S, dd.F, day0); if (sp && sp.series) return sp; // Spider: BCWS / ACWP / BCWP from the file's expenses and performance
+            const sp = spiderEva(); if (sp) return sp;
             const r = evaBase();
             const ac = r.series && actualCostSeries(p, startIso); if (ac) r.series = [...r.series, { name: 'AC', color: evaColor('acwp', '#1A56C8'), pts: ac }]; // EVA-002: ACWP from the F34 archive
             return r;
           },
-          acwp: () => acwpPanel(p, startIso, evaBase(), { ac: evaColor('acwp', '#1A56C8'), ev: evaColor('ev', '#2F6B4F'), pv: evaColor('pv', '#B3A88C') }), // G-04: the actual cost pane
+          acwp: () => acwpPanel(p, startIso, spiderEva() || evaBase(), { ac: evaColor('acwp', '#D9482B'), ev: evaColor('ev', '#2F6B4F'), pv: evaColor('pv', '#B3A88C') }, p.spiderSource && p.spiderSource.project && +p.spiderSource.project.CurTime ? (+p.spiderSource.project.CurTime * 1000 - day0) / 86400000 : null), // G-04: the actual cost pane (a Spider file's data date = its CurTime)
           workload: () => workloadPanel(p, dd.usage, win, gs.panelRes, gs.histMode, gs.histCentre), trend: () => trendPanel(this._gtTrend || []), trendscen: () => spT('3 scenarios', () => scenarioTrendPanel(p)), trendprob: () => probTrendPanel(p), trendmc: () => spT('monte carlo', () => mcTrendPanel(p)),
           material: () => materialPanel(p, matCtx(p, bl, startIso), gs.panelMat, Math.max(1, Math.ceil(bl.makespan))),
           userfield: () => userFieldPanel(p, bl, computeTable(p, { cpm: bl, day0 }).values, gs.panelField),

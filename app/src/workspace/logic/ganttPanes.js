@@ -238,13 +238,18 @@ const valueAt = (pts, t) => { let v = null; for (const q of pts || []) if (q.t <
  * G-04 Actual cost pane (ACWP): cumulative actual cost on the Gantt axis with BCWP and BCWS as the references, and the readout at the data date.
  * eva = the EVA pane result (series PV, EV) built by the caller; the actual cost is the F34 archive (actualCostSeries) or, without an archive,
  * the actual cost the P6 import read per activity (a.actCost, one point at the data date).
- * -> { series:[AC, EV, PV], budget (the plan total, last BCWS value), read:{ ac, ev, pv, cv, cpi, over, dd, rows read, bad = unreadable archive periods, good } } | { note, bad }
+ * ddOver = the data date in days when project.dataDate is unset (a Spider project: its CurTime). -> { series:[AC, EV, PV], budget (the plan total, last BCWS value), read:{ ac, ev, pv, cv, cpi, over, dd, rows read, bad = unreadable archive periods, good } } | { note, bad }
  */
-export function acwpPanel(project, startIso, eva, colors = {}) {
+export function acwpPanel(project, startIso, eva, colors = {}, ddOver = null) {
   if (!eva || !eva.series) return { note: (eva && eva.note) || 'cost not set up (F42)' };
-  const dd = project.dataDate | 0;
-  const rd = readArchive(project, startIso);
-  let ac = actualCostSeries(project, startIso, rd), point = false, rows = rd.rows;
+  const dd = project.dataDate > 0 ? project.dataDate | 0 : ddOver != null ? Math.floor(ddOver) : 0; // ddOver: the Spider file's CurTime in days from the Gantt start when the day grid carries no data date
+  // a Spider project passes its EVA pane (Expenses [ACWP] / [BCWP] / [BCWS]): the same lines, so the two panes agree; its ACWP is the file's CostFact
+  const spider = eva.series.some(q => /\[(ACWP|BCWP|BCWS)\]/.test(q.name));
+  const nm = (q) => (/\[ACWP\]/.test(q.name) ? 'AC' : /\[BCWP\]/.test(q.name) ? 'EV' : /\[BCWS\]/.test(q.name) ? 'PV' : q.name);
+  if (spider) eva = { ...eva, series: eva.series.map(q => ({ ...q, name: nm(q) })) };
+  const spAc = spider ? eva.series.find(q => q.name === 'AC') : null, rd0 = readArchive(project, startIso);
+  const rd = spAc ? { per: spAc.pts, bad: 0 } : rd0; // the Spider file's own CostFact when it has one, else the F34 archive
+  let ac = spAc ? spAc.pts : actualCostSeries(project, startIso, rd0), point = false, rows = spAc ? eva.rows || 0 : rd0.rows;
   if (!ac) {
     const costs = (project.activities || []).filter(a => +a.actCost > 0), tot = costs.reduce((s, a) => s + a.actCost, 0);
     if (!(tot > 0 && dd > 0)) return { note: 'no actual cost', bad: rd.bad };
