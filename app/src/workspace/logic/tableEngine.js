@@ -324,6 +324,7 @@ export function catalog(view, project, ctx = {}) {
     const txt = (key, name, alt, w) => F(key, name, alt, 'primary', 'text', { editable: true, w });
     return [
       F('id', 'ID', 'Code', 'primary', 'text', { w: 60, frozen: true }), F('name', 'User', 'Name', 'primary', 'text', { w: 160, frozen: true }),
+      F('right', 'Access rights', 'RightCode', 'primary', 'text', { w: 90 }),
       F('role', 'Role', 'Role', 'primary', 'enum', { editable: true, w: 90, options: USER_ROLES.map(v => ({ value: v, label: v })) }),
       txt('email', 'E-mail', 'Email', 180), txt('folder', 'Folder', 'Folder', 140), txt('addressIn', 'Address in', 'AddressIn', 160), txt('addressOut', 'Address out', 'AddressOut', 160), txt('notes', 'Notes', 'Notes', 160),
       yesNo('notify', 'Notify', 'Notify'), yesNo('sendWhole', 'Send whole', 'SendWhole'), yesNo('remote', 'Remote', 'Remote'), yesNo('openPortfolio', 'Open portfolio', 'OpenPortfolio'),
@@ -393,7 +394,7 @@ export function rowsOf(view, project, ctx = {}) {
   if (view === 'users') {
     const org = orgOf(project); if (!org) return [];
     const admin = isAdminBy(org, ctx.by); // ASSUMED: addresses and notes are shown to an admin only (the F74 window shows them to the admin)
-    return org.users.filter(u => u && typeof u === 'object').map(u => { const r = { id: u.id, name: u.name || '', role: u.role || '', folder: u.folder || '', lastSent: u.lastSent || '', lastReceived: u.lastReceived || '' };
+    return org.users.filter(u => u && typeof u === 'object').map(u => { const r = { id: u.id, name: u.name || '', role: u.role || '', right: u.spiderRight || '', folder: u.folder || '', lastSent: u.lastSent || '', lastReceived: u.lastReceived || '' };
       for (const k of USER_PRIVATE) r[k] = admin ? u[k] || '' : '';
       for (const k of USER_FLAGS) r[k] = yn(!!u[k]);
       return r; });
@@ -671,7 +672,7 @@ export const DEFAULT_COLS = {
   costCentres: ['code', 'name', 'incSpend', 'incProfit', 'mode', 'members', 'derived', 'value', 'qty', 'formulaTotal', 'shown'],
   materials: ['code', 'name', 'unit', 'type', 'opening', 'price', 'consumption', 'supply', 'cost', 'deficit'],
   materialSets: ['code', 'name', 'contents', 'count', 'usedBy', 'unitCost'],
-  users: ['id', 'name', 'role', 'email', 'folder', 'notify', 'sendWhole', 'remote', 'openPortfolio', 'lastSent', 'lastReceived'],
+  users: ['id', 'name', 'right', 'role', 'email', 'folder', 'notify', 'sendWhole', 'remote', 'openPortfolio', 'lastSent', 'lastReceived'],
   project: ['name', 'npv', 'irr', 'mirr', 'probTerm'],
   teams: ['id', 'name', 'team', 'type', 'volume', 'dur', 'days', 'start'],
 };
