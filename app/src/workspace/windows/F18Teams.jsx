@@ -47,7 +47,7 @@ export default function F18Teams({ api, d, spider, result }) {
                 <tr key={r.act + '|' + r.team} data-testid={'f18-tm-row-' + r.act + '-' + r.team}><td><b>{r.team}</b></td><td>{r.act} <span className="c4-muted">{r.name}</span></td>
                   <td>{r.members.map(m => m.res + (m.units !== 1 ? ' ×' + m.units : '')).join(', ')}</td><td>{day(r.start)}</td><td>{day(r.finish)}</td><td className={'n' + (r.over ? ' c4-bad' : '')}>{r.load} / {r.cap}</td></tr>))}</tbody></table>
           </>) : null}
-          {over.map(r => <div key={r.act + r.team} className="c4-errstrip" role="alert" data-testid={'f18-tm-over-' + r.act + '-' + r.team}>{t('ws.rcs.tm_over', { team: r.team, act: r.act, load: r.load, cap: r.cap })}</div>)}
+          {over.map(r => <div key={r.act + r.team} className="c4-errstrip" role="alert" data-testid={'f18-tm-over-' + r.act + '-' + r.team}>{t('ws.rcs.tm_over', { team: r.team, load: r.load, cap: r.cap, on: Number.isFinite(r.start) ? ' ' + t('ws.rcs.tm_on') + ' ' + day(r.start) : '', rule: t('ws.calc.rule_teamcalendar') })}</div>)}
         </div>
       )}
     </Sec>
