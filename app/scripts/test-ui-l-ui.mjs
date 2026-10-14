@@ -328,6 +328,8 @@ console.log('L-07 Portfolio page on F18 (the F75 record)');
   await pg.click('[data-testid="tab-port"]');
   ok(await vis(pg, '[data-testid="f18-pf-notin"]'), 'no programme: "not in a portfolio" state');
   ok(await pg.$eval('[data-testid="f18-pf-scope-members"]', e => e.disabled), 'Level together is off with the reason');
+  ok(!(await pg.$eval('[data-testid="f18-pf-scope-own"]', e => e.disabled)) && await pg.isChecked('[data-testid="f18-pf-scope-own"]'), 'not in a portfolio: "This project only" is the active choice');
+  ok(/not in a portfolio/.test(await txt(pg, '[data-testid="f18-pf-notin-why"]')) && /Portfolio flag without portfolio/.test(await txt(pg, '[data-testid="f18-pf-f10"]')), 'the reason and the F10 rule it matches');
   ok(!(await pg.isDisabled('[data-testid="f18-pf-base-opt"]')) && !(await pg.isChecked('[data-testid="f18-pf-base-opt"]')), 'baseline comparison: enabled and off by default (L-07, finish wave)');
   await ev(pg, async () => {
     const { demoProgramme } = await import('/src/workspace/logic/portfolioDemo.js'), p = demoProgramme();
@@ -346,8 +348,18 @@ console.log('L-07 Portfolio page on F18 (the F75 record)');
   ok(!(await pg.isDisabled('[data-testid="f18-pf-mat"]')), 'Activity by activity: sharing materials can be ticked');
   await pg.selectOption('[data-testid="f18-pf-prio-land"]', '2');
   await pg.waitForSelector('[data-testid="f18-pf-tie-2"]', { timeout: 5000 });
-  ok(/Riverside Road works \/ Riverside Landscape share priority 2/.test(await txt(pg, '[data-testid="f18-pf-tie-2"]')), 'tie: the alert names both projects');
+  ok(/Riverside Road works and Riverside Landscape both have priority 2\. Ties are ordered by their place in the programme list/.test(await txt(pg, '[data-testid="f18-pf-tie-2"]')), 'tie: the alert names both projects');
   ok(await ev(pg, () => window.__wsApi.ext('F75').prog.priority.land === 2 && window.__wsApi.ext('F75').prog.levelMode === 'activity'), 'priority and mode are in the F75 record');
+  // the In box of the open project: out of the programme with its priority; the F23 flag keeps the project "in a portfolio", so its row stays as an unticked candidate
+  await ev(pg, () => window.__wsApi.setExt('F23', { ...(window.__wsApi.ext('F23') || {}), portfolio: { member: true, name: 'P1' } }, 'test'));
+  ok(!(await pg.isDisabled('[data-testid="f18-pf-in-open"]')) && await pg.isChecked('[data-testid="f18-pf-in-open"]'), 'the open project row has a live, ticked In box');
+  ok(await pg.isDisabled('[data-testid="f18-pf-in-road"]'), 'an other member In box stays fixed (Portfolio F75 removes it)');
+  await pg.click('[data-testid="f18-pf-in-open"]');
+  await pg.waitForSelector('[data-testid="f18-pf-cand"]', { timeout: 5000 });
+  ok(!(await pg.isChecked('[data-testid="f18-pf-in-open"]')) && await ev(pg, () => !window.__wsApi.ext('F75').prog.members.some(m => m.src === 'open')), 'unticked: the open project left the F75 programme and stays listed as a candidate');
+  await pg.click('[data-testid="f18-pf-in-open"]');
+  await pg.waitForSelector('[data-testid="f18-pf-cand"]', { state: 'detached', timeout: 5000 });
+  ok(await ev(pg, () => window.__wsApi.ext('F75').prog.members.some(m => m.src === 'open')), 'ticked again: back in the programme');
   await pg.context().close();
 }
 

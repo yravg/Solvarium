@@ -30,3 +30,18 @@ export function portfolioPage(prog, facts = {}, { project } = {}) {
     over: plan.ok && plan.shared ? plan.shared.over : 0, activityError: plan.ok && plan.shared ? plan.shared.activityError || null : null,
   };
 }
+
+/**
+ * The "In" checkbox of the open project's row: on = list it as a member (as the Portfolio window's "add the open project" does), off = take it out with everything that
+ * pointed at it (priority, cross-project links, a pool reserve held for it). Other members stay as they are: they are put in or taken out in Portfolio (F75).
+ */
+export function toggleOpen(prog, on, open = {}) {
+  if (!prog || !Array.isArray(prog.members)) return prog;
+  const has = prog.members.find(m => m.src === 'open');
+  if (on) return has ? prog : { ...prog, members: [...prog.members, { id: 'open', name: open.name || 'Open project', src: 'open', version: 'Update 1', dataDate: null, start: open.start, progress: 0, node: null }] };
+  if (!has) return prog;
+  const priority = { ...prog.priority }, reserves = { ...(prog.reserves || {}) };
+  delete priority[has.id];
+  for (const r of Object.keys(reserves)) if (reserves[r].member === has.id) delete reserves[r];
+  return { ...prog, members: prog.members.filter(m => m !== has), priority, links: prog.links.filter(l => l.from.member !== has.id && l.to.member !== has.id), reserves };
+}
