@@ -1,9 +1,8 @@
 // F18 Portfolio page (board L-07): portfolio levelling next to the other levelling options. It edits the record of the Portfolio window (ext.F75.prog), so there is one source of
 // truth; the plan it produces is the one F75 shows. "Update baseline comparison after calculation" (L-07) is the F19 option `updateBaseline`: the stored calculation (logic/calcBaseline.js) is compared to the plan on screen below.
 import React from 'react';
-import { demoLoader } from '../logic/portfolioDemo.js';
 import { readMember, setPriority } from '../logic/portfolio.js';
-import { portfolioPage, toggleOpen } from '../logic/portfolioPage.js';
+import { portfolioPage, toggleMember, memberLoader, pageMembers } from '../logic/portfolioPage.js';
 import { baselineOf, compareBaseline, updateBaselineOn, BASE_KEY } from '../logic/calcBaseline.js';
 import { planOnScreen } from '../logic/calcCommands.js';
 import { Btn, Check, Chip, Radio, Sec } from './c04kit.jsx';
@@ -13,12 +12,12 @@ const signed = (n) => (n > 0 ? '+' : '') + n + ' d';
 
 export default function F18Portfolio({ api }) {
   const t = api.t, app = api.app, E = api.engine(), ext = api.ext('F75') || {}, prog = ext.prog || null, locked = api.role() === 'viewer';
-  const loader = React.useMemo(() => { const dl = demoLoader(E); return (spec) => (spec.src === 'open' ? { ...app.project, startDate: app.state.startDate } : dl(spec)); }, [E, app.project]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sig = prog ? JSON.stringify(prog.members) : '';
-  const facts = React.useMemo(() => (prog ? Object.fromEntries(prog.members.map(m => [m.id, readMember(E, m, loader)])) : {}), [sig, E, loader]); // eslint-disable-line react-hooks/exhaustive-deps
+  const loader = React.useMemo(() => memberLoader(E, app), [E, app.project]); // eslint-disable-line react-hooks/exhaustive-deps
+  const all = pageMembers(prog), sig = JSON.stringify(all);
+  const facts = React.useMemo(() => Object.fromEntries(all.map(m => [m.id, readMember(E, m, loader)])), [sig, E, loader]); // eslint-disable-line react-hooks/exhaustive-deps
   const v = portfolioPage(prog, facts, { project: app.project });
   const save = (p) => api.setExt('F75', { ...ext, prog: p }, t('ws.rcs.pf_hd'));
-  const canTogether = !!prog && v.inPortfolio, together = canTogether && v.scope === 'members', openIn = !!prog && prog.members.some(m => m.src === 'open'); // not in a portfolio: "This project only" is the active choice, whatever the record says
+  const canTogether = !!prog && v.inPortfolio, together = canTogether && v.scope === 'members', openIn = all.some(m => m.src === 'open'); // not in a portfolio: "This project only" is the active choice, whatever the record says
   const names = (x) => x.names.join(t('ws.rcs.pf_and'));
   const base = baselineOf(app.project), cmp = base ? compareBaseline(app.project, planOnScreen(app).plan, app.state.startDate) : null; // L-07: the stored calculation against the plan on screen
   return (
@@ -29,15 +28,15 @@ export default function F18Portfolio({ api }) {
         {!v.inPortfolio ? <div className="c4-note" role="status" data-testid="f18-pf-notin"><i data-testid="f18-pf-notin-why">{t('ws.rcs.pf_not_in')}</i> {!prog ? t('ws.rcs.pf_no_prog') : null} <div className="c4-muted" data-testid="f18-pf-f10">{t('ws.rcs.pf_f10', { rule: t('ws.calc.rule_portfolionoportfolio') })}</div>
           <Btn kind="link" onClick={() => api.open('F23', { page: 'portfolio' })} data-testid="f18-pf-f23">{t('ws.rcs.pf_open_f23')}</Btn>
           <Btn kind="link" onClick={() => api.open('F75')} data-testid="f18-pf-f75">{t('ws.rcs.pf_open_f75')}</Btn></div> : null}
-        {locked ? <div className="c4-note" role="status" data-testid="f18-pf-locked">{t('ws.rcs.pf_locked')}</div> : null}
+        {locked ? <div className="c4-note" role="status" data-testid="f18-pf-locked"><Chip kind="dash">{t('ws.rcs.pf_locked_badge')}</Chip> {t('ws.rcs.pf_locked')}</div> : null}
         {together && prog ? (<>
           <div style={{ marginLeft: 22 }}>
             <Radio value={v.mode} onChange={(x) => save({ ...prog, levelMode: x === 'activity' ? 'activity' : undefined })} testid="f18-pf-mode" stack
               options={[{ v: 'member', label: t('ws.rcs.pf_whole'), no: locked }, { v: 'activity', label: t('ws.rcs.pf_activity'), no: locked }]} />
             <table className="c4-tbl plain" data-testid="f18-pf-table"><thead><tr><th>{t('ws.rcs.pf_in')}</th><th>{t('ws.rcs.pf_project')}</th><th>{t('ws.rcs.pf_prio')}</th><th>{t('ws.rcs.pf_offset')}</th><th>{t('ws.rcs.pf_pools')}</th></tr></thead>
               <tbody>{v.rows.map(r => (
-                <tr key={r.id} data-testid={'f18-pf-row-' + r.id}>
-                  <td><input type="checkbox" checked disabled={locked || !r.own} title={r.own ? t('ws.rcs.pf_in_open') : t('ws.rcs.pf_in_why')} aria-label={t('ws.rcs.pf_in') + ' ' + r.name} onChange={() => r.own && save(toggleOpen(prog, false))} data-testid={'f18-pf-in-' + r.id} /></td>
+                <tr key={r.id} className={r.out ? 'c4-muted' : ''} data-testid={'f18-pf-row-' + r.id}>
+                  <td><input type="checkbox" checked={!r.out} disabled={locked} title={r.out ? t('ws.rcs.pf_in_out') : r.own ? t('ws.rcs.pf_in_open') : t('ws.rcs.pf_in_member')} aria-label={t('ws.rcs.pf_in') + ' ' + r.name} onChange={() => save(toggleMember(prog, r.id, !!r.out))} data-testid={'f18-pf-in-' + r.id} /></td>
                   <td><b>{r.name}</b> {r.own ? <span className="c4-muted">{t('ws.rcs.pf_this')}</span> : null}</td>
                   <td><select value={r.priority == null ? '' : r.priority} disabled={locked} aria-label={t('ws.rcs.pf_prio') + ' ' + r.name} onChange={(e) => e.target.value && save(setPriority(prog, r.id, +e.target.value))} data-testid={'f18-pf-prio-' + r.id}>
                     {r.priority == null ? <option value="">—</option> : null}
@@ -45,13 +44,13 @@ export default function F18Portfolio({ api }) {
                   <td className="c4-mono" data-testid={'f18-pf-off-' + r.id}>{r.offset == null ? '—' : (r.offset > 0 ? '+' : '') + r.offset + ' d'}</td>
                   <td>{r.pools.join(', ') || '—'}</td></tr>))}
                 {!openIn ? (<tr className="c4-muted" data-testid="f18-pf-cand">
-                  <td><input type="checkbox" checked={false} disabled={locked} title={t('ws.rcs.pf_in_open')} aria-label={t('ws.rcs.pf_in') + ' ' + (app.project.name || '')} onChange={() => save(toggleOpen(prog, true, { name: app.project.name, start: app.state.startDate }))} data-testid="f18-pf-in-open" /></td>
+                  <td><input type="checkbox" checked={false} disabled={locked} title={t('ws.rcs.pf_in_open')} aria-label={t('ws.rcs.pf_in') + ' ' + (app.project.name || '')} onChange={() => save(toggleMember(prog, 'open', true, { name: app.project.name, start: app.state.startDate }))} data-testid="f18-pf-in-open" /></td>
                   <td><b>{app.project.name || '—'}</b> <span className="c4-muted">{t('ws.rcs.pf_this')}</span></td><td>—</td><td className="c4-mono">—</td><td>—</td></tr>) : null}</tbody></table>
             <Check checked={v.share.materials} off={locked || v.mode !== 'activity'} onChange={(x) => save({ ...prog, sharedMaterials: x })} label={t('ws.rcs.pf_mat')} sub={t('ws.rcs.pf_mat_sub')} testid="f18-pf-mat" />
             <Check checked={v.share.financing} off={locked || v.mode !== 'activity'} onChange={(x) => save({ ...prog, sharedFinancing: x })} label={t('ws.rcs.pf_fin')} sub={t('ws.rcs.pf_fin_sub')} testid="f18-pf-fin" />
             <div className="c4-note" data-testid="f18-pf-same">{t('ws.rcs.pf_same')}</div>
           </div>
-          {v.single ? <div className="c4-note" role="status" data-testid="f18-pf-one">{t('ws.rcs.pf_one')}</div> : null}
+          {v.single ? <Sec kind="warn" testid="f18-pf-one"><div role="status"><Chip kind="warn sym">{t('ws.rcs.pf_one_badge')}</Chip> {t('ws.rcs.pf_one')}</div></Sec> : null}
           {v.ties.map(x => <div key={x.priority} className="c4-errstrip" role="alert" data-testid={'f18-pf-tie-' + x.priority}>{t(x.names.length > 2 ? 'ws.rcs.pf_tie_all' : 'ws.rcs.pf_tie', { names: names(x), n: x.priority })}</div>)}
           {v.over ? <div className="c4-note c4-bad" role="alert" data-testid="f18-pf-over">{t('ws.rcs.pf_over', { n: v.over })}</div> : null}
           {v.activityError ? <div className="c4-note c4-bad" role="alert" data-testid="f18-pf-acterr">{t('ws.rcs.pf_act_err', { e: v.activityError })}</div> : null}

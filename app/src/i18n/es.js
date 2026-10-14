@@ -1612,7 +1612,6 @@ export default {
   "ws.rcs.pf_fin_sub": "El financiamiento es la suma de los tramos y límites de todos los miembros.",
   "ws.rcs.pf_hd": "Nivelación del portafolio",
   "ws.rcs.pf_in": "Incluido",
-  "ws.rcs.pf_in_why": "Se nivelan todos los proyectos del programa. Quite un proyecto en Portafolio (F75).",
   "ws.rcs.pf_locked": "Los visores no pueden cambiar la nivelación del portafolio.",
   "ws.rcs.pf_mat": "Compartir materiales entre miembros",
   "ws.rcs.pf_mat_sub": "El mismo código de material es un solo stock.",
