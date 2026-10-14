@@ -96,7 +96,8 @@ export default function F23Window({ api, props }) {
       <div className="c4-head">
         <span className="c4-title">{t('ws.props.title')}</span><Chip>{cp ? cp.code + ' · ' + cp.label : p.name}</Chip>
         <span className="c4-grow" />{msg ? <span className="c4-sub" data-testid="f23-msg">{msg}</span> : null}
-        {page !== 'new' ? <Btn kind="primary" onClick={save} disabled={!!errN || ro} title={ro ? t('ws.props.viewer') : errN ? t('ws.props.save_off', { e: errTxt }) : ''} data-testid="f23-save">{t('ws.c4.save')}</Btn> : null}
+        {page !== 'new' ? <Btn onClick={() => { setD(init()); setMsg(''); }} disabled={ro} title={t('ws.props.cancel_tip')} data-testid="f23-cancel">{t('ws.props.cancel')}</Btn> : null}
+        {page !== 'new' ? <Btn kind="primary" onClick={save} disabled={!!errN || ro} title={ro ? t('ws.props.viewer') : errN ? t('ws.props.save_off', { e: errTxt }) : ''} data-testid="f23-save">{t('ws.props.apply')}</Btn> : null}
       </div>
       <Tabs tabs={pages} value={page} onChange={setPage} />
       <fieldset className="c4-body" disabled={ro} style={{ border: 0, margin: 0, minWidth: 0 }}>

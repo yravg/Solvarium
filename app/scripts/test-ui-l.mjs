@@ -160,9 +160,20 @@ await t('L-12 calc state: an aborted run shows aborted, keeps the last good stam
   st.fail({ kind: 'level' }); st.edited({ autoRecalc: false });
   eq(indicatorModel(st.get(), { autoRecalc: false }).kind, 'edited', 'an edit clears it');
 });
+await t('L-12 calc state: an aborted edit keeps its reason; a running worker solve says its mode and touched count', () => {
+  const st = createCalcState({ now: () => 9 });
+  st.calculated({ kind: 'cpm', ms: 9, n: 11 });
+  st.fail({ kind: 'cpm', error: 'Precedence cycle detected: BR060 -> BR080 -> BR060' });
+  const m = indicatorModel(st.get(), { autoRecalc: true });
+  eq([m.kind, m.failed.error, m.last.ms], ['aborted', 'Precedence cycle detected: BR060 -> BR080 -> BR060', 9], 'aborted with the reason, the last good time stays');
+  st.begin({ label: 'cpm', n: 11, mode: 'incremental', touched: 3 });
+  const r = indicatorModel(st.get(), { autoRecalc: true, now: 9 });
+  eq([r.kind, r.mode, r.touched, r.n], ['calculating', 'incremental', 3, 11], 'calculating: mode and touched k of n');
+  st.end(); eq([st.get().mode, st.get().touched], [null, null], 'the end clears them');
+});
 await t('L-12 i18n', () => {
-  i18n(['ws.props.p_calc', 'ws.props.incr_sub', 'ws.props.calc_hd', 'ws.props.calc_auto_sub', 'ws.props.incr', 'ws.props.incr_viewer', 'ws.props.tag_new'], 'L-12 F23');
-  const k = ['ws.sb.incr', 'ws.sb.incr_title', 'ws.sb.incr_inactive', 'ws.sb.calc_cpm_incr', 'ws.sb.calc_aborted', 'ws.sb.calc_aborted_title', 'ws.sb.incr_hd', 'ws.sb.incr_auto', 'ws.sb.incr_auto_sub', 'ws.sb.incr_label', 'ws.sb.incr_sub', 'ws.sb.incr_last', 'ws.sb.incr_time', 'ws.sb.incr_lastfull', 'ws.sb.incr_full_btn', 'ws.sb.incr_mode_incr', 'ws.sb.incr_mode_full', 'ws.sb.incr_fell_back', 'ws.sb.incr_touched', 'ws.sb.incr_viewer'];
+  i18n(['ws.props.p_calc', 'ws.props.incr_sub', 'ws.props.calc_hd', 'ws.props.calc_auto_sub', 'ws.props.incr', 'ws.props.incr_viewer', 'ws.props.tag_new', 'ws.props.cancel', 'ws.props.cancel_tip', 'ws.props.apply'], 'L-12 F23');
+  const k = ['ws.sb.incr', 'ws.sb.incr_title', 'ws.sb.incr_inactive', 'ws.sb.calc_cpm_incr', 'ws.sb.calc_aborted', 'ws.sb.calc_aborted_title', 'ws.sb.incr_hd', 'ws.sb.incr_auto', 'ws.sb.incr_auto_sub', 'ws.sb.incr_label', 'ws.sb.incr_sub', 'ws.sb.incr_last', 'ws.sb.incr_time', 'ws.sb.incr_lastfull', 'ws.sb.incr_full_btn', 'ws.sb.incr_mode_incr', 'ws.sb.incr_mode_full', 'ws.sb.incr_fell_back', 'ws.sb.incr_touched', 'ws.sb.incr_viewer', 'ws.sb.calc_run_mode', 'ws.sb.calc_run_incr', 'ws.sb.calc_cpm_full', 'ws.sb.calc_aborted_why', 'ws.sb.incr_aborted'];
   eq(k.filter(x => !sb.en[x] || !sb.id[x]), [], 'L-12 status bar: keys in en and id');
   eq(k.filter(x => sb.en[x] && sb.id[x] && ph(sb.en[x]) !== ph(sb.id[x])), [], 'L-12 status bar: placeholders match');
 });
