@@ -2195,3 +2195,20 @@ Open:
 - Pre-existing, not from this branch: test-ws-c04-ui Previous version check expects the File option disabled (it is enabled since 84fd0fab); test-f18-why-ui "F10 opens the script window (F30)" fails on the base too; test-a11y-audit-ui lists 13 "Page crashed" audit errors in F80..F97 (browser crash, none in F01/F10/F18).
 
 Toggles: none new (no behaviour change; defaults byte-identical). Verified: test:ui-l (131), ui-l-ui, prev-version, portfolio, ws-c04, spider-varload, cpm-incremental, cpm-incr-prop, teams-level, gantt-lowerpanes, test-safe, shell, uiwire, jsx-literals, ci-suites, check-dead, engine, a11y-i18n, i18n-parity-rows, locale-parity, uia, vite build.
+
+## 2026-10-14, verify6
+
+Built: branch parity/final6 made green after the 7 mock-conformance merges.
+- Product fixes (2): `HeaderNav.jsx` Layout popover flips to `left:0` when it would open off-screen in the flat tab row; raw control characters removed from `templates.js` and `EditionLocked.jsx`; `Scenarios.jsx` colour #D9482B to #C13E24 (A-01 AA remap).
+- Test syncs to the mock merges (no product change): E-05 login gate handled in io-ui, spider-library-ui, planlab-tab-ui (`addLocatorHandler`); ui-v3 moved SVG export into the settings panel (e2e-gantt clicks "Export SVG", wider viewport for the time-scale step, built-ins regex 10); L-01 folded F19 sections (`lib-a11y-rules.mjs` `folded()` skips controls inside a closed `<details>`); I-03 F4 opens F16's text import (`ws-w3-ui/f28.mjs`); F37 count 8 (ws-c10); ws-c03 A-01 colour; ws-c04; f18-why script; uia-ui waits for the draft count and picks the group of the first open row; a11y-ui deny-list matches "links on" not "links only".
+- i18n machine drafts, fonts and parity keys (9c448ca2).
+
+ASSUMED: ws-c05 F11 resize check follows L-11 (a Number min edit is carried into the Spider source and the Spider RSC leveller books the range of a plain assignment, so no flag and no `f11-rs-Q`; after `Number` is set to 2 the row waits for P). No Spider evidence for the booking range; `ext.F18.varLoad` default stays 'off'.
+
+Open:
+- test-e2e-live-agent-ui needs a connected Claude login and model; not runnable in a worktree.
+- Single file 3,472,588 B: over the 3.0 MB budget (test:singlefile-size), under the 4 MiB ceiling. Owner call; not trimmed.
+- alerts-server exits 3221226505 (libuv teardown assertion) after "all passed" when run in the parallel gate; passes 3 of 3 alone. Gate 312 of 313.
+- Toolbar `gantt-export-svg` button is gone since ui-v3; export remains in the settings panel.
+
+Verified: full gate, every `test-*-ui.mjs` / `test-e2e-*.mjs` one at a time (77 of 93 first sweep, the 16 reds fixed and re-run alone), a11y-audit clean, probe harness 323 cases 318 exact / 0 mismatch, j301_1 = 43, j12051_2 = 227, vite build. Toggles: none new; defaults byte-identical.
