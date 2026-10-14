@@ -32,8 +32,8 @@ export function Dialog({ title, tag, sub, chip, onClose, children, width = 640, 
 export const Note = ({ children, testid }) => <div className="c10-note" data-testid={testid}>{children}</div>;
 
 /** a select with the c10 look */
-export const Select = ({ value, onChange, options, label, testid, disabled }) => (
-  <select className="c10-input" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} data-testid={testid} disabled={disabled}>
+export const Select = ({ value, onChange, options, label, testid, disabled, invalid }) => (
+  <select className={'c10-input' + (invalid ? ' imx-invalid' : '')} aria-invalid={invalid ? 'true' : undefined} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} data-testid={testid} disabled={disabled}>
     {options.map(o => <option key={o.v} value={o.v} disabled={o.off}>{o.label}</option>)}
   </select>
 );
