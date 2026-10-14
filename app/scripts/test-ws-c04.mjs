@@ -22,7 +22,7 @@ import { projectToXER } from '../src/io/xer.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
 import { setTeam, setTeamRule, teamsForEngine } from '../src/workspace/logic/crews.js';
 import { mainTree, MAIN } from '../src/workspace/logic/structures.js';
-import { limitsForEngine } from '../src/workspace/logic/limitUse.js';
+import { limitsForEngine, limitPeriodsText } from '../src/workspace/logic/limitUse.js';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
 import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, replayJ12051, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../src/workspace/logic/levelResults.js';
@@ -804,6 +804,14 @@ await t('F18 cost-centre limit: kind costcentre needs a centre; the use is the a
   const on = levelWith(withCentres([centre('G1', ['FX'])]), { method: 'standard', limits: [CCL] });
   eq(abc(on.run), '2024-01-01 2024-01-08 2024-01-01', 'B (60+50 > 100) moves to Mon 8, C fills week 1, like the funding limit');
   eq([on.run.rows.get('B').delay.kind, on.run.rows.get('B').delay.resource], ['limit', 'cc'], 'delay reason names the cost-centre limit');
+});
+
+await t('F18 limit row text: money caps carry the project currency and thousands separators, a material cap stays a plain number, dates read from – to', () => {
+  const P = [{ from: '2024-07-15', to: '2024-07-31', cap: 45000 }, { from: '2024-08-01', to: '2024-08-31', cap: 60000 }];
+  eq(limitPeriodsText({ kind: 'costcentre', periods: P }, '£'), '2024-07-15 – 2024-07-31: £45,000 | 2024-08-01 – 2024-08-31: £60,000', 'cost-centre budget: currency and separators, periods joined with |');
+  eq(limitPeriodsText({ kind: 'funding', periods: [P[0]] }, ''), '2024-07-15 – 2024-07-31: 45,000', 'no project currency: separators only');
+  eq(limitPeriodsText({ kind: 'funding', periods: [P[0]] }, 'USD'), '2024-07-15 – 2024-07-31: USD 45,000', 'a currency code is spaced from the number');
+  eq(limitPeriodsText({ kind: 'material', periods: [{ from: '2024-07-15', to: '2024-09-30', cap: 400 }] }, '£'), '2024-07-15 – 2024-09-30: 400', 'material: plain number, never a money symbol');
 });
 
 // ---- RCS-002 phase priority and ASG-003 teams in the window (hand calculations: test-spider-rsc.mjs 6d and 6g; Monday 2024-01-01, 8 h days)

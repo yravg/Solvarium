@@ -74,7 +74,7 @@ export default function F18Window({ api, props, close }) {
     <div className="c4" data-testid="f18">
       <div className="c4-head">
         <span className="c4-title" data-testid="f18-title">{t('ws.rcs.title')}</span>
-        <Chip>{t('ws.opts.prof_' + profile)}</Chip>
+        <Chip>{t('ws.rcs.prof_' + profile)}</Chip>
         {(() => { const tw = app.tw ? app.tw() : {}; return <span className="c4-key" data-testid="f18-facts">SEED {tw.seed ?? 12} · RULE {tw.rule || 'LST'} · {t('ws.opts.objective').toUpperCase()} {app.state.objective || 'time'}</span>; })()}
         <span className="c4-grow" />
         <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} title={t('ws.rcs.budget_ours')}>{t('ws.rcs.budget')}
@@ -95,7 +95,7 @@ export default function F18Window({ api, props, close }) {
           </Sec>
         ) : null}
         {result ? (
-          <Sec kind={result.status === 'ok' ? 'good' : 'bad'} testid="f18-result">
+          <Sec title={t('ws.rcs.last_run')} kind={result.status === 'ok' ? 'good' : 'bad'} testid="f18-result">
             {result.status === 'unsupported' ? t('ws.rcs.unsupported') : result.status !== 'ok' ? (result.error || result.status) : t('ws.rcs.result', {
               method: t('ws.rcs.m_' + lc(result.method)) + (result.picked ? ' (' + result.picked + ')' : ''), finish: result.finishText || '—', wd: result.finishWd ?? '—', ms: result.ms ?? '—',
               extra: result.cancelled || result.timedOut ? t('ws.rcs.stopped', { n: result.variantsDone ?? result.iterations ?? '?', total: result.variantsTotal ?? '' }) : '',

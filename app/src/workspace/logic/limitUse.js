@@ -21,6 +21,9 @@ export const LIMIT_KINDS = ['funding', 'material', 'costcentre'];
 const validAt = (s) => typeof s === 'string' && validIso(s.slice(0, 10)) && (s.length === 10 || /^T([01]\d|2[0-3]):[0-5]\d$/.test(s.slice(10)));
 export const atMs = (s) => isoToMs(s) + (s.length > 10 ? (+s.slice(11, 13) * 60 + +s.slice(14, 16)) * 60000 : 0);
 
+/** The periods of a limit as the F18 table shows them: 'from – to: cap', joined with ' | '. Money caps (funding, cost centre) carry the project currency (a symbol sticks to the number, a code is spaced) and thousands separators; a material cap is a quantity. */
+export const limitPeriodsText = (l, cur = '') => l.periods.map(p => p.from + ' – ' + p.to + ': ' + (l.kind === 'material' ? p.cap : (/^[A-Za-z]{2,}$/.test(cur) ? cur + ' ' : cur || '') + p.cap.toLocaleString('en-US'))).join(' | ');
+
 /** Boundary check of the saved record: unique non-empty ids, a known kind (material: a material id, costcentre: a centre id), periods with real dates (or date-times), from < to and cap >= 0. Invalid rows are dropped. */
 export function normalizeLimits(raw) {
   const out = [], seen = new Set();
