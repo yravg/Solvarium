@@ -400,7 +400,8 @@
     "test:production-toggle": "node scripts/test-production-toggle.mjs",
     "test:varload-ui": "node scripts/test-varload-ui.mjs",
     "test:transport-client": "node --no-warnings scripts/test-transport-client.mjs",
-    "test:xfer-ui": "node --no-warnings scripts/test-xfer-ui.mjs"
+    "test:xfer-ui": "node --no-warnings scripts/test-xfer-ui.mjs",
+    "test:gantt-asgtree": "node scripts/test-gantt-asgtree.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
