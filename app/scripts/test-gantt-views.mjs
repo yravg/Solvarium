@@ -13,7 +13,7 @@ import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } 
 import { phaseInfo, oldServerRefusal, targetOf, commentCounts } from '../src/workspace/logic/collab.js';
 import shell from '../src/i18n/ws/index.js';
 import pl3cStr from '../src/i18n/ws/pl3c.js';
-import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, SPIDER_ASSUMED, spiderPresetOf, spiderSourceOf, legendSchemeOf, paletteOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider } from '../src/workspace/logic/ganttPanes.js';
+import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, spiderPresetOf, spiderSourceOf, legendSchemeOf, paletteOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider, lowContrastKeys, rgbToHex } from '../src/workspace/logic/ganttPanes.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -59,34 +59,35 @@ console.log('G-04 ACWP pane');
 console.log('G-03 legend colours vs Spider');
 {
   const sp0 = spiderPresetOf({});
-  eq(PALETTE_KEYS.filter(k => spiderSourceOf({})[k] === 'assumed'), PALETTE_KEYS.filter(k => k !== 'hammock'), 'only the hammock Spider hex (#B08CD8) is known; the other seven are the recommended ASSUMED values, marked as such');
-  ok(PALETTE_KEYS.every(k => /^#[0-9A-F]{6}$/.test(sp0[k])) && sp0.hammock === '#B08CD8', 'every element has a Spider-like value, the hammock is the known one');
+  eq(PALETTE_KEYS.filter(k => sp0[k]), ['hammock'], 'only the hammock Spider hex (#B08CD8) is known; the other seven stay empty (not captured), never invented');
+  eq(PALETTE_KEYS.filter(k => spiderSourceOf({})[k] === 'none'), PALETTE_KEYS.filter(k => k !== 'hammock'), 'the seven uncaptured elements say none');
+  ok(sp0.hammock === '#B08CD8' && Object.keys(sp0).length === 8, 'every element has a slot, the hammock is the known one');
   eq(compareHex(PALETTE_DEFAULT.hammock, sp0.hammock), 'match', 'hammock default matches Spider');
   eq([compareHex('#aabbcc', '#AABBCC'), compareHex('#aabbcc', '#112233'), compareHex('#aabbcc', '')], ['match', 'differs', 'none'], 'compare is case-blind: match | differs | none');
   const sp = spiderPresetOf({ F07: { spiderPreset: { normal: '#112233', critical: 'bad', root: '#abcdef' } } });
-  eq([sp.normal, sp.critical, sp.root], ['#112233', SPIDER_ASSUMED.critical, '#ABCDEF'], 'typed hex validated (bad falls back to the assumed value) and upper-cased');
-  eq([spiderSourceOf({ F07: { spiderPreset: { normal: '#112233' } } }).normal, spiderSourceOf({}).hammock], ['typed', 'known'], 'a value says where it comes from: typed | known | assumed');
+  eq([sp.normal, sp.critical, sp.root], ['#112233', '', '#ABCDEF'], 'typed hex validated (bad stays not captured) and upper-cased');
+  eq([spiderSourceOf({ F07: { spiderPreset: { normal: '#112233' } } }).normal, spiderSourceOf({}).hammock], ['typed', 'known'], 'a value says where it comes from: typed | known | none');
   eq(Object.values(paletteLayers({})), PALETTE_KEYS.map(() => 'default'), 'no project colours: every element is on the default layer');
   eq(paletteLayers({ F07: { palette: { critical: '#000000' } } }).critical, 'project', 'a project colour wins its layer');
-  ok(canApplySpider(sp0) && spiderKnown(sp0) === 8, 'Apply is enabled from the start: all eight Spider-like values exist (seven ASSUMED)');
-  ok(!canApplySpider({ ...sp0, normal: '' }), 'Apply still needs all eight (a cleared value in a hand-built preset blocks it)');
+  ok(!canApplySpider(sp0) && spiderKnown(sp0) === 1, 'Apply is disabled until all eight Spider hex values are known (1 of 8)');
   const full = Object.fromEntries(PALETTE_KEYS.map((k, i) => [k, '#0' + (i + 1) + '0A0B']));
   ok(canApplySpider(full), 'all eight captured: Apply allowed');
-  eq(applySpider(null, { ...sp0, normal: '' }), null, 'applySpider returns null when a value is missing (nothing written)');
-  eq(applySpider(null, sp0).palette, sp0, 'applySpider on the assumed preset writes all eight');
+  eq(applySpider(null, sp0), null, 'applySpider returns null when a value is missing (nothing written)');
   const f = applySpider({ spiderPreset: full, keep: 1 }, full);
   eq([Object.keys(f.palette).length, f.keep, f.palette.normal], [8, 1, '#010A0B'], 'applySpider writes all eight colours and keeps the rest of the F07 record');
   ok(paperContrast('#FBF7EE') < LOW_CONTRAST && paperContrast('#14332C') > 10, 'contrast on the paper: paper on paper is low, the dark phase bar is high');
-  ok(PALETTE_KEYS.filter(k => paperContrast(PALETTE_DEFAULT[k]) < LOW_CONTRAST).length >= 1, 'at least one default colour is flagged low (baseline sand), so the badge has a real case');
+  eq(lowContrastKeys(PALETTE_DEFAULT), ['hammock', 'baseline', 'actual'], 'the low-contrast elements of the default palette, in table order');
+  eq([rgbToHex(47, 83, 71), rgbToHex(0, 0, 0), rgbToHex(255, 255, 255)], ['#2F5347', '#000000', '#FFFFFF'], 'rgbToHex: eyedropper pixel to #RRGGBB');
   // the switch: Solvarium is today's look, Spider-like swaps the base layer (user colours < scheme < project colours)
   eq(legendSchemeOf({}), 'solvarium', 'default scheme is Solvarium'); eq(legendSchemeOf({ F07: { legendScheme: 'junk' } }), 'solvarium', 'an unknown scheme falls back to Solvarium');
   eq(paletteOf({ F07: { legendScheme: 'solvarium' } }), PALETTE_DEFAULT, 'Solvarium scheme: palette byte-identical to today');
-  eq(paletteOf({ F07: { legendScheme: 'spider' } }), { ...sp0 }, 'Spider-like scheme: the eight Spider-like values');
-  eq(paletteOf({ F07: { legendScheme: 'spider', spiderPreset: { normal: '#112233' }, palette: { critical: '#000001' } } }).normal, '#112233', 'an edited Spider-like value is used by the scheme');
+  eq(paletteOf({ F07: { legendScheme: 'spider' } }), PALETTE_DEFAULT, 'Spider-like scheme with only the hammock captured: the other seven keep the Solvarium colour');
+  eq(paletteOf({ F07: { legendScheme: 'spider', spiderPreset: { normal: '#112233' }, palette: { critical: '#000001' } } }).normal, '#112233', 'a typed Spider-like value is used by the scheme');
   eq(paletteOf({ F07: { legendScheme: 'spider', palette: { critical: '#000001' } } }).critical, '#000001', 'a project colour still wins over the scheme');
-  eq(paletteLayers({ F07: { legendScheme: 'spider', palette: { critical: '#000001' } } }).normal, 'scheme', 'layers name the scheme');
+  eq(paletteLayers({ F07: { legendScheme: 'spider', spiderPreset: { normal: '#112233' }, palette: { critical: '#000001' } } }).normal, 'scheme', 'layers name the scheme where a Spider value exists');
+  eq(paletteLayers({ F07: { legendScheme: 'spider' } }).normal, 'default', 'an uncaptured element stays on its default layer under the Spider-like scheme');
   const w = read('workspace/windows/F07Window.jsx');
-  ok(/f07-spider-apply/.test(w) && /f07-cmp-/.test(w) && /f07-low-/.test(w) && /f07-scheme/.test(w) && /f07-spider-reset/.test(w), 'F07 window carries Spider hex, Compare badge, low badge, Apply, the scheme switch and the reset');
+  ok(/f07-spider-apply/.test(w) && /f07-cmp-/.test(w) && /f07-low-/.test(w) && /f07-scheme/.test(w) && /f07-spider-reset/.test(w) && /f07-hexin-/.test(w) && /f07-viewer-banner/.test(w) && /f07-spider-image/.test(w), 'F07 window carries Spider hex, Compare badge, low badge, Apply, the scheme switch, the reset, the typed Solvarium hex, the viewer banner and the legend-image helper');
 }
 
 console.log('G-05 2D zone editing');
