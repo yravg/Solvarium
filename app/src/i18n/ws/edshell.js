@@ -15,6 +15,7 @@ const S = {
   'ws.ed.lk_mnote': ['The Spider "Desktop" column is not an edition here.', 'Kolom "Desktop" Spider bukan edisi di sini.'],
   'ws.ed.row_optimisation': ['Optimisation', 'Optimasi'], 'ws.ed.row_crews': ['Crews', 'Kru'], 'ws.ed.row_risk': ['Risk', 'Risiko'],
   'ws.ed.row_portfolio': ['Portfolio', 'Portofolio'], 'ws.ed.row_web_api': ['Web API', 'API web'], 'ws.ed.row_exchange': ['Exchange', 'Pertukaran'],
+  'ws.ed.row_bim': ['BIM', 'BIM'], 'ws.ed.flag_bim': ['BIM: IFC 4D binding and 3D view', 'BIM: pengikatan IFC 4D dan tampilan 3D'],
   'ws.ed.sb': ['Edition: {ed}', 'Edisi: {ed}'], 'ws.ed.sb_t': ['Edition and licence on this device. Click for Licence and activation.', 'Edisi dan lisensi di perangkat ini. Klik untuk Lisensi dan aktivasi.'],
   'ws.ed.sb_lic': ['Licence: {who}, valid to {to}', 'Lisensi: {who}, berlaku sampai {to}'], 'ws.ed.sb_lic_perp': ['Licence: {who}', 'Lisensi: {who}'],
   'ws.ed.sb_lic_exp': ['Licence: {who}, expired {to}', 'Lisensi: {who}, kedaluwarsa {to}'], 'ws.ed.sb_nolic': ['No licence key', 'Tanpa kunci lisensi'],
