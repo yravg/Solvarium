@@ -28,7 +28,7 @@ import { actRowOf } from './c02common.js';
 import { switchState } from './switches.js';
 import { evaCompute } from './eva.js';
 import { setUserField, setRole, ROLES as USER_ROLES } from './access.js';
-import { analyseProject, analyseActivities } from './financeCommands.js';
+import { analyseProject, analyseActivities, normalizeInvestment } from './financeCommands.js';
 import { percentiles, probBy } from '../../analysis/risk/sensitivity.js';
 import { viewDef, rawTable, rawCell, rawCount, rawEditable, editRawCell } from './tableViews.js';
 
@@ -77,6 +77,9 @@ function invOf(project, ctx) {
   let map = null; try { map = analyseActivities(project, cpm, isoOfDay(ctx.day0 != null ? ctx.day0 : 0, 0)); } catch { map = null; }
   invCache.set(project, { cpm, map }); return map;
 }
+/** T-03: the NPV / IRR / MIRR fields (project row and per activity) need a discount rate; the chooser lists them disabled with the reason when the project has none. */
+export const RATE_FIELDS = ['actNpv', 'actIrr', 'actMirr', 'npv', 'irr', 'mirr'];
+export const hasDiscountRate = (project) => { const e = normalizeInvestment(((project || {}).ext || {}).F73 || { src: 'project' }, project); return !!e.settings.useDiscount && e.comps.some(c => (c.rate ?? 8) > 0); };
 const yn = (v) => (v ? 'Yes' : 'No');
 const YN = [{ value: 'Yes', label: 'Yes' }, { value: 'No', label: 'No' }];
 
@@ -139,11 +142,12 @@ function operFields(F, project, ctx, cpm) {
   const early = (key, name, alt, pick, last) => F(key, name, alt, 'primary', 'date', { w: 84, get: (a) => { const v = cpm[pick] ? cpm[pick][a.id] : null; return v == null ? null : last && a.dur > 0 ? v - 1 : v; } });
   const eva = (key, name, alt, k) => F(key, name, alt, 'eva', k === 'cpi' || k === 'spi' ? 'number' : 'money', { w: 84, get: (a) => { const x = evaRows(project, cpm).get(a.id); return x && x[k] != null ? x[k] : null; } });
   // Spider analysis columns (read-only, from results the app already computed; blank without that result)
-  const spf = (key, name, alt, type) => F(key, name, alt, 'reserves', type, { w: 70, get: (a) => { const r = ctx.sp ? ctx.sp(a.id) : null, v = r && r.fields ? r.fields[alt] : null; return v == null || v === '' ? null : v; } });
+  const spf = (key, name, alt, type, w = 70) => F(key, name, alt, 'reserves', type, { w, get: (a) => { const r = ctx.sp ? ctx.sp(a.id) : null, v = r && r.fields ? r.fields[alt] : null; return v == null || v === '' ? null : v; } });
   const dragF = (key, name, alt, k) => F(key, name, alt, 'reserves', 'number', { w: 70, get: (a) => { const d = ctx.drag ? ctx.drag(a.id) : null; return d && d[k] != null ? d[k] : null; } });
   const tracked = (a) => (ctx.risk && ctx.risk.tracked ? ctx.risk.tracked.indexOf(a.id) : -1);
   return [
     spf('critType', 'Critical type', 'f_CritType', 'text'),
+    spf('delayReason', 'Delay reason', 'f_DelayReason', 'text', 240),
     dragF('dragH', 'Drag, hours', 'f_DRAGH', 'h'), dragF('dragD', 'Drag, days', 'f_DRAGD', 'd'),
     spf('flexStartH', 'Flex start, hours', 'f_FlexStartH', 'number'), spf('flexStartD', 'Flex start, days', 'f_FlexStartD', 'number'),
     spf('flexFinH', 'Flex finish, hours', 'f_FlexFinH', 'number'), spf('flexFinD', 'Flex finish, days', 'f_FlexFinD', 'number'),

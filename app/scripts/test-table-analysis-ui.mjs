@@ -36,6 +36,24 @@ await pg.click('[data-testid="f09-chooser-open"]');
 await pg.waitForSelector('[data-testid="f09-chooser"]');
 ok(await pg.isVisible('[data-testid="f09-group-new-reserves"]') && await pg.isVisible('[data-testid="f09-group-new-mc"]'), 'Analysis and Monte Carlo groups carry the NEW chip');
 ok(!(await pg.$('[data-testid="f09-risk-values"]')), 'no risk modifier values without a run');
+// board round 1: the Risk modifiers group is greyed but listed; selecting it shows the Empty card with the way to the Monte Carlo window
+ok((await pg.getAttribute('[data-testid="f09-group-btn-risk"]', 'aria-disabled')) === 'true' && /Risk modifiers/.test(await T('[data-testid="f09-group-btn-risk"]')), 'Risk modifiers is greyed (aria-disabled) before a run and keeps its name');
+await pg.click('[data-testid="f09-group-btn-risk"]', { force: true });
+ok(/Risk fields need a Monte Carlo run/.test(await T('[data-testid="f09-risk-empty"]')) && /Run Monte Carlo from the analysis window first/.test(await T('[data-testid="f09-risk-empty"]')) && await pg.isVisible('[data-testid="f09-open-mc"]'), 'Empty state: card, text and the Open Monte Carlo button');
+ok(/Select fields/.test(await T('[data-testid="f09-chooser"] .c01-head')) && /Activities/.test(await T('[data-testid="f09-chooser"] .c01-head')) && await pg.isVisible('[data-testid="f09-chooser-cancel"]') && /^OK$/.test(await T('[data-testid="f09-chooser-close"]')), 'title names the object; Cancel and OK buttons');
+await pg.click('[data-testid="f09-group-btn-reserves"]');
+ok(await pg.isVisible('[data-testid="f09-pick-delayReason"]'), 'Delay reason is a field of the Analysis group');
+await pg.check('[data-testid="f09-pick-dragD"]');
+await pg.click('[data-testid="f09-chooser-cancel"]');
+await pg.click('[data-testid="f09-chooser-open"]');
+ok(!(await pg.$('[data-testid="f09-shown-dragD"]')), 'Cancel undoes the fields ticked in the dialog');
+await pg.click('[data-testid="f09-group-btn-risk"]', { force: true });
+await app(() => { const w = window.__wsApp; w.setState({ an: { ...(w.state.an || {}), risk: { ...((w.state.an || {}).risk || {}), running: { done: 1, total: 10 } } } }); });
+await pg.waitForSelector('[data-testid="f09-risk-loading"]');
+ok(/Reading Monte Carlo results/.test(await T('[data-testid="f09-risk-loading"]')) && !(await pg.$('[data-testid="f09-risk-empty"]')), 'Loading state while a run is going: text and skeleton lines, no Empty card');
+await app(() => { const w = window.__wsApp; w.setState({ an: { ...(w.state.an || {}), risk: { ...((w.state.an || {}).risk || {}), running: null } } }); });
+await pg.click('[data-testid="f09-chooser-close"]');
+await pg.click('[data-testid="f09-chooser-open"]');
 await pg.click('[data-testid="f09-group-btn-mc"]');
 for (const k of ['mcP50', 'mcP80', 'probTermPct']) await pg.check('[data-testid="f09-pick-' + k + '"]');
 await pg.click('[data-testid="f09-group-btn-reserves"]');
@@ -62,6 +80,18 @@ await pg.click('[data-testid="f09-chooser-open"]');
 await pg.click('[data-testid="f09-shown-finish"]');
 ok(/Weather/.test(await T('[data-testid="f09-risk-values"]')) && /\+12\.0 % \(Weather\)/.test(await T('[data-testid="f09-risk-values"]')), 'risk modifier values: the number with the modifier name in brackets (ASSUMED format)');
 await pg.click('[data-testid="f09-chooser-close"]');
+
+
+console.log('Investment fields without a discount rate');
+await app(() => window.__wsApi.setExt('F73', { src: 'project', settings: { useDiscount: false } }, 'test'));
+await pg.waitForTimeout(600);
+await pg.click('[data-testid="f09-chooser-open"]');
+await pg.check('[data-testid="f09-invest"]');
+await pg.click('[data-testid="f09-group-btn-investment"]');
+ok(/Disabled: the project has no discount rate/.test(await T('[data-testid="f09-invest-norate"]')), 'Disabled state: the reason is shown and the group stays listed');
+ok(await pg.isDisabled('[data-testid="f09-pick-actNpv"]') && !(await pg.isDisabled('[data-testid="f09-pick-cost"]')), 'NPV is disabled, a cost field is not');
+await pg.click('[data-testid="f09-chooser-close"]');
+ok(/Activities \d+ of \d+ shown/.test(await T('[data-testid="f09-actshown"]')), 'status bar: Activities N of M shown');
 
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();
