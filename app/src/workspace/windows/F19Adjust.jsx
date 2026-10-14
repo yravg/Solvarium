@@ -31,9 +31,12 @@ export default function F19Adjust({ api, d, set, hasSpider, onProfile }) {
   };
   return (
     <>
-      <Check off={locked} checked={d.adjustDurations} onChange={(v) => set({ adjustDurations: v })} label={t('ws.opts.adjust')} sub={locked ? t('ws.opts.adj_ro') : overridden ? t('ws.opts.adj_over') : t('ws.opts.adjust_sub')} testid="f19-adjust" />
-      <Check off={locked} checked={d.cancelAdjust} onChange={(v) => set({ cancelAdjust: v })} label={t('ws.opts.cancel_adjust')} sub={t('ws.opts.cancel_adjust_sub')} testid="f19-cancel-adjust" />
-      {overridden ? <div className="c4-note c4-warn" role="status" data-testid="f19-adj-over">{t('ws.opts.adj_over_note')}</div> : null}
+      <div className={overridden ? 'c4-conflict' : undefined} data-testid={overridden ? 'f19-adj-conflict' : undefined}>
+        {overridden ? <Chip kind="warn sym" testid="f19-adj-conflict-chip">{t('ws.opts.adj_conflict')}</Chip> : null}
+        <Check off={locked} checked={d.adjustDurations} onChange={(v) => set({ adjustDurations: v })} label={t('ws.opts.adjust')} sub={locked ? t('ws.opts.adj_ro') : overridden ? t('ws.opts.adj_over') : t('ws.opts.adjust_sub')} testid="f19-adjust" />
+        <Check off={locked} checked={d.cancelAdjust} onChange={(v) => set({ cancelAdjust: v })} label={t('ws.opts.cancel_adjust')} sub={t('ws.opts.cancel_adjust_sub')} testid="f19-cancel-adjust" />
+        {overridden ? <div className="c4-note c4-warn" role="status" data-testid="f19-adj-over">{t('ws.opts.adj_over_note')}</div> : null}
+      </div>
       {!hasSpider ? (
         <div className="c4-note c4-infobox" role="status" data-testid="f19-adj-need">
           <span aria-hidden="true" className="c4-info-i">i</span>
@@ -51,7 +54,7 @@ export default function F19Adjust({ api, d, set, hasSpider, onProfile }) {
               <table className="c4-tbl" data-testid="f19-adj-sp-table" aria-label={t('ws.opts.adj_sp_moved')}><thead><tr><th>{t('ws.opts.adj_col_act')}</th><th>{t('ws.opts.adj_col_stored')}</th><th>{t('ws.opts.adj_col_adj')}</th></tr></thead>
                 <tbody>{sp.rows.map(r => (
                   <tr key={r.id} data-testid={'f19-adj-sp-row-' + r.id} className={r.hit ? 'c4-warn' : undefined}><td>{r.name}</td><td className="c4-mono">{hrs(r.storedH)} h</td><td className="c4-mono" data-testid={'f19-adj-sp-new-' + r.id}>{hrs(r.adjustedH)} h</td></tr>))}</tbody></table>) : null}
-            {sp ? sp.rows.filter(r => r.hit).map(r => <div key={r.id} className="c4-errstrip" role="alert" data-testid={'f19-adj-floor-' + r.id}>{t('ws.opts.adj_floor', { name: r.name, floor: hrs(r.floorH) })}</div>) : null}
+            {sp ? sp.rows.filter(r => r.hit).map(r => <div key={r.id} className="c4-errstrip" role="alert" data-testid={'f19-adj-floor-' + r.id}>{r.workloadH ? t(r.units === 1 ? 'ws.opts.adj_floor_wl1' : 'ws.opts.adj_floor_wl', { name: r.name, floor: hrs(r.floorH), wl: hrs(r.workloadH), units: hrs(r.units) }) : t('ws.opts.adj_floor', { name: r.name, floor: hrs(r.floorH) })}</div>) : null}
           </>) : (<>
             <Check off={locked} checked={d.adjustShrink} onChange={(v) => set({ adjustShrink: v })} label={t('ws.opts.adj_shrink')} sub={t('ws.opts.adj_shrink_sub')} testid="f19-adj-shrink" />
             <Radio value={source} onChange={pickSource} testid="f19-adj-source"

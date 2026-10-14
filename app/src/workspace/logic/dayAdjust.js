@@ -80,3 +80,7 @@ export function dayAdjust(project, rec = (project && project.ext && project.ext.
   for (const k of Object.keys(durOverride)) if (durOverride[k] === byId.get(k).dur) delete durOverride[k];
   return { rows, durOverride, converged };
 }
+
+/** the Durations block differs from the saved record (CHANGED tag, L-04) */
+const ADJ_KEYS = ['adjustDurations', 'cancelAdjust', 'adjustEngine', 'adjustShrink', 'adjustSource', 'adjustExclude'];
+export const adjustChanged = (d, saved) => ADJ_KEYS.some(k => JSON.stringify(d[k]) !== JSON.stringify(saved[k]));

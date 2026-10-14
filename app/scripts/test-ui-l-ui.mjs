@@ -543,6 +543,14 @@ console.log('L-04 round 1: the floor message on the day grid and on the Spider e
   await pg.click('[data-testid="f19-adjust"]');
   await pg.waitForSelector('[data-testid="f19-adj-sp-table"]');
   ok(/8 h/.test(await txt(pg, '[data-testid="f19-adj-sp-new-X"]')) && /20 h/.test(await txt(pg, '[data-testid="f19-adj-sp-row-X"]')), 'Spider table: X stored 20 h, adjusted 8 h');
+  ok(!(await vis(pg, '[data-testid="f19-adj-conflict"]')) && await vis(pg, '[data-testid="f19-adj-changed"]'), 'Adjust ticked: Durations shows CHANGED, no conflict box');
+  await pg.click('[data-testid="f19-cancel-adjust"]');
+  ok(/conflict/.test(await txt(pg, '[data-testid="f19-adj-conflict-chip"]')) && /amber|rgb\(230, 207, 159\)/.test(await ev(pg, () => getComputedStyle(document.querySelector('[data-testid="f19-adj-conflict"]')).borderTopColor)), 'both ticked: the amber box carries a conflict chip');
+  await pg.click('[data-testid="f19-cancel-adjust"]');
+  ok(/workload 8 unit-hours at 1 unit\)/.test(await txt(pg, '[data-testid="f19-adj-floor-X"]')), 'floor message quotes the workload and units');
+  await pg.click('[data-testid="f19-adjust"]');
+  ok(!(await vis(pg, '[data-testid="f19-adj-changed"]')), 'back to the saved values: no CHANGED tag');
+  await pg.click('[data-testid="f19-adjust"]');
   ok(/Act X|X cannot be shortened below 8 h at full load.*Kept at 8 h/.test(await txt(pg, '[data-testid="f19-adj-floor-X"]')), 'Spider floor error: ' + (await txt(pg, '[data-testid="f19-adj-floor-X"]')));
   await pg.context().close();
 }
