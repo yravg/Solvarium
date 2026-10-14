@@ -20,6 +20,9 @@ import { createOperator, operatorRoutes } from './operator.mjs';
 import { pdfRoutes } from './pdf.mjs';
 import { scriptRoutes } from './scripts.mjs';
 import { engineRoutes } from './engine.mjs';
+import { spiderDispatchRoutes } from './spiderDispatch.mjs';
+import { transportRoutes } from './transport.mjs';
+import { createSpiderManager, spiderManagerRoutes } from './spiderManager.mjs';
 import { createInbound, inboundRoutes } from './inbound.mjs';
 import { createSso, ssoRoutes } from './sso.mjs';
 import { createCollab, collabRoutes } from './collab.mjs';
@@ -63,6 +66,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   limiter = null, trustProxy = trustProxyFrom(), triggerSecret = process.env.SCHEDMATE_TRIGGER_SECRET || '', env = process.env } = {}) {
   if (!db) throw new Error('createApp needs an opened database: createApp({ db: await openDb(...) })');
   const auth = createAuth({ db, mailer, now, appUrl });
+  const spiderManager = createSpiderManager({ maxInstances: Number(process.env.SCHEDMATE_MAX_SPIDERS) || 16 });
   const collab = createCollab({ db, auth, now, ...collabOpts });
   const triggers = createTriggers({ db, auth, now, secret: triggerSecret });
   // ENG-004: a saved schedule version is a 'schedule-update' trigger event; the record publish is the one place every save passes
@@ -136,6 +140,9 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...pdfRoutes({ auth }),  // POST /api/orgs/:org/reports/pdf: report HTML → PDF in headless Chromium (501 when none)
     ...scriptRoutes({ db, auth, audit, now }), // F30: POST /api/orgs/:org/scripts/run, personal API tokens, GET /api/openapi.json
     ...engineRoutes({ auth }), // ENG-012: POST /api/orgs/:org/engine/run, the engine of the page as a service
+    ...spiderDispatchRoutes({ auth }), // SPIDER: POST /api/orgs/:org/spider/run, the request_spider() dispatch (all Spider ops)
+    ...spiderManagerRoutes({ auth, manager: spiderManager }), // SPIDER instances: AllowMultipleSpiders / CurSpider
+    ...transportRoutes({ auth, env }), // FTP/SFTP upload connectors (toftp.exe / tosftp.exe counterparts)
     ...ssoRoutes(sso, { cookie: cookieOf }), // SEC-002: OIDC sign-in per organisation
     ...inboundRoutes(inbound), // INT-002 / ALR-010: inbound alert mail webhook, the inbox of an organisation
     ...triggerRoutes(triggers, { audit }), // ENG-004: cadence / schedule-update / email trigger events for the routines of an organisation
@@ -212,7 +219,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       console.error(e);
     }
   };
-  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.webhooks = webhooks; handler.routes = routes; handler.limiter = lim; handler.triggers = triggers;
+  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.webhooks = webhooks; handler.routes = routes; handler.limiter = lim; handler.triggers = triggers; handler.spiderManager = spiderManager;
   return handler;
 }
 

@@ -7,7 +7,7 @@ export const FAST = [
   'test:engine', 'test:agent', 'test:system-one', 'test:shell', 'test:agent-sessions', 'test:agent-insights', 'test:agent-memory', 'test:agent-memory-wire', 'test:agent-templates', 'test:agent-apply',
   'test:timeline', 'test:xer', 'test:spider', 'test:xlsx', 'test:progress', 'test:projects', 'test:save-undo', 'test:editions', 'test:edition-gating', 'test:ref005', 'test:table-objects', 'test:arcl', 'test:airl-split', 'test:engine-guards',
   'test:cpm-float-calendars', 'test:spider-minute-cpm', 'test:spider-golden', 'test:spider-p6-import', 'test:spider-import-tables', 'test:msp-fields', 'test:spider-tsv-export', 'test:spider-import-portfolio', 'test:spider-floats', 'test:spider-rsc', 'test:probe-rscA', 'test:spider-avail', 'test:res-skills', 'test:spider-matfund', 'test:prev-version',
-  'test:spider-app', 'test:sprj', 'test:agent-spider', 'test:p6-wiring', 'test:generative', 'test:network',
+  'test:spider-app', 'test:spider-server', 'test:sprj', 'test:agent-spider', 'test:p6-wiring', 'test:generative', 'test:network',
   'test:roles', 'test:plan-api', 'test:remote-store', 'test:ws-planlab', 'test:audit2-rows',
   // Spider parity run (waves 1-3): every new deterministic suite of the run; the wall-clock gates (nfr-gates, nfr-capacity, nfr-journal, cpm-incremental, perf-subrows) and the env harness (probe-parity) run in CI only
   'test:compare-objects', 'test:portfolio-shared', 'test:portfolio-activity', 'test:spider-noleak', 'test:spider-progress', 'test:sch002', 'test:sch003', 'test:dgrid', 'test:ui-l', 'test:sch005-013-007', 'test:spider-varload',

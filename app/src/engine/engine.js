@@ -1831,7 +1831,7 @@ export function toXER(project, res, opts = {}) {
   }
 
   T('TASK');
-  F('task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'duration_type', 'status_code', 'complete_pct_type', 'phys_complete_pct', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'target_start_date', 'target_end_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'total_float_hr_cnt');
+  F('task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'duration_type', 'status_code', 'complete_pct_type', 'phys_complete_pct', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'target_start_date', 'target_end_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'total_float_hr_cnt', 'driving_path_flag');
   const taskIds = {}; let ti = 4000;
   for (const a of project.activities) {
     taskIds[a.id] = ++ti;
@@ -1839,8 +1839,10 @@ export function toXER(project, res, opts = {}) {
     const type = a.dur > 0 ? 'TT_Task' : milestoneKind(a) === 'finish' ? 'TT_FinMile' : 'TT_Mile';
     const ls = cpm ? (cpm.LS[a.id] ?? S0) : S0, lf = cpm ? (cpm.LF[a.id] ?? F0) : F0;
     const tf = cpm && cpm.TF && cpm.TF[a.id] != null ? HPD * cpm.TF[a.id] : '';
+    // driving_path_flag: Y when the activity is on the critical path (TF <= 0); the XER import reads it back (p6Dates.driving)
+    const drive = cpm && cpm.TF && cpm.TF[a.id] != null ? (cpm.TF[a.id] <= 0 ? 'Y' : 'N') : '';
     R(taskIds[a.id], PROJ, taskWbs[a.id] || WBS, calIds[a.cal || project.defaultCal] || calIds[project.defaultCal], a.id, a.name, type, 'DT_FixedDrtn', 'TK_NotStart', 'CP_Drtn', 0,
-      HPD * a.dur, HPD * a.dur, sD(S0), fD(F0, a.dur), sD(S0), fD(F0, a.dur), sD(ls), fD(lf, a.dur), tf);
+      HPD * a.dur, HPD * a.dur, sD(S0), fD(F0, a.dur), sD(S0), fD(F0, a.dur), sD(ls), fD(lf, a.dur), tf, drive);
   }
 
   T('TASKPRED');

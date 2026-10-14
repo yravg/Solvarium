@@ -56,6 +56,7 @@ export function normalizeLevelOptions(o = {}) {
     direction: LEVEL_DIRECTIONS.includes(o.direction) ? o.direction : 'asc',
     variant: LEVEL_VARIANTS.includes(o.variant) ? o.variant : 'advance',
     ...(o.minimizeParallel === true ? { minimizeParallel: true } : {}), // RCS-013, opt-in
+    ...(o.useLoadMin === true ? { useLoadMin: true } : {}), // RCS-014, opt-in: a Variable = Yes assignment books Number x LoadMin for the whole duration
     ...(HAMMOCK_MODES.includes(o.hammockMin) ? { hammockMin: o.hammockMin } : {}), // RCS-012, opt-in: the hammock minimum (reported on the run, never moves an activity)
     ...(o.ignorePrior === true ? { ignorePrior: true } : {}), // PRIOROPER : N of the script (probe RSC31), opt-in
     ...(o.backward === true && fin(o.targetFinish) ? { backward: true, targetFinish: o.targetFinish } : {}), // Spider DIRFORW N (probe RSC33): levelling from the target finish (unix ms of the wall clock), opt-in
@@ -89,7 +90,7 @@ export const levelOptions = (o = {}) => (o.allowExported && PRIORITY_FIELDS.incl
  *  float of the logic network plus the dependencies it generated. { ok, res, variants, picked, augTF } | { ok: false, error } */
 export function solveSpiderLevel(net, model, options) {
   let res, variants = null, picked = null, optimised = null;
-  const extra = { ...(options.minimizeParallel ? { minimizeParallel: true } : {}), ...(options.ignorePrior ? { ignorePrior: true } : {}), ...(options.parallel ? { parallel: true } : {}), ...(options.backward ? { backward: true, targetFinish: options.targetFinish } : {}), ...(options.priorityModel ? { priorityModel: options.priorityModel } : {}), ...(options.limits ? { limits: options.limits } : {}), ...(options.teams ? { teams: options.teams } : {}) }; // the opt-in options: none = the old call
+  const extra = { ...(options.minimizeParallel ? { minimizeParallel: true } : {}), ...(options.ignorePrior ? { ignorePrior: true } : {}), ...(options.parallel ? { parallel: true } : {}), ...(options.backward ? { backward: true, targetFinish: options.targetFinish } : {}), ...(options.priorityModel ? { priorityModel: options.priorityModel } : {}), ...(options.limits ? { limits: options.limits } : {}), ...(options.teams ? { teams: options.teams } : {}), ...(options.useLoadMin ? { useLoadMin: true } : {}) }; // the opt-in options: none = the old call
   if (options.variant === 'optimise') {
     const o = spiderOptimize(net, model, { kernel: extra, field: options.field, direction: options.direction });
     if (!o.ok) return { ok: false, error: o.error || 'the optimiser pass found no feasible schedule' };

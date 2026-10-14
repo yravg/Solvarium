@@ -595,7 +595,7 @@ export function spiderToProject(textOrObj, opts = {}) {
   }
   if (dirCount) warnings.push(`${dirCount} activities with StartDir / FinDir: imported as SNET / FNLT date constraints`);
   { const se = spiderStaleExport(sp); if (se) warnings.push(`stale export: ${se.n} of ${se.of} not-started activities carry an exported start before the data date (${new Date(se.dataDate).toISOString().slice(0, 10)}), the earliest ${new Date(se.exportedStart).toISOString().slice(0, 10)}; the file was exported at a different data date, so its own dates cannot be reproduced`); }
-  { const vl = spiderVariableLoad(sp), n = vl.items.filter(i => !i.covered).length; if (n) warnings.push(`${n} assignment${n === 1 ? '' : 's'} with a variable load (Variable = Yes): not modelled, the levelling books Number x Load for the whole duration`); }
+  { const vl = spiderVariableLoad(sp), n = vl.items.filter(i => !i.covered).length; if (n) warnings.push(`${n} assignment${n === 1 ? '' : 's'} with a variable load (Variable = Yes): not modelled, the levelling books Number x Load for the whole duration (the opt-in useLoadMin option books Number x LoadMin, RCS-014)`); }
 
   // resources
   const rateOf = {};

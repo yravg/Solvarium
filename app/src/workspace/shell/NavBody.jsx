@@ -8,6 +8,7 @@ import * as N from '../logic/navTree.js';
 import * as NF from '../logic/navFilters.js';
 import { structures, maxLevel } from '../logic/selectorBar.js';
 import { NAV_TABS } from '../logic/panels.js';
+import { bestEffort } from '../../util/safe.js';
 
 const TAB_KEY = { wbs: 'ws.nav.tab_wbs', obs: 'ws.nav.tab_obs', views: 'ws.nav.tab_views', recent: 'ws.nav.tab_recent' };
 const TAB_IC = { wbs: 'tree', obs: 'org', views: 'views', recent: 'clock' };
@@ -64,7 +65,7 @@ function Filters({ app, quick, qIds, onQuick }) {
   const [list, setList] = useState(read), [open, setOpen] = useState(true), [naming, setNaming] = useState(false), [name, setName] = useState('');
   const [more, setMore] = useState(() => read().length > 0); // the mock's four chips come first; the open-end and saved chips sit behind "More"
   useEffect(() => { setList(read()); }, [key]);
-  const persist = (next) => { setList(next); try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* private mode: the chips last for this session */ } };
+  const persist = (next) => { setList(next); try { localStorage.setItem(key, JSON.stringify(next)); } catch (e) { bestEffort('private mode: the chips last for this session')(e); } };
   const toggle = (f) => app.setState(s => { const g = s.gantt || {}; return NF.isActive(g, f) ? { gantt: NF.clear(g, f) } : { tab: 'gantt', gantt: NF.apply(g, f) }; });
   const canSave = Object.keys(NF.capture(gantt)).length > 0, moreOn = !more && [...NF.BUILTIN, ...list].some(f => NF.isActive(gantt, f));
   const save = () => { const next = NF.save(list, name, gantt); if (next === list) return; persist(next); setName(''); setNaming(false); };
