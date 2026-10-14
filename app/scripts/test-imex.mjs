@@ -288,7 +288,23 @@ console.log('Part I-04: MSP UID key, WBS to code, re-import summary');
   eq(M.wbsCode({ wbs: '1 / 1.1 / 1.1.4' }, 2, '.'), '1.1', 'levels limits the path');
   eq(M.wbsCode({ wbs: '' }, 0, '.'), '', 'no summary path, no code');
   eq(M.wbsDepth(v2.project.activities), 2, 'depth of the summary path');
-  const need = ['ws.imx.mm_h1', 'ws.imx.mm_k_id', 'ws.imx.mm_k_uid', 'ws.imx.mm_k_name', 'ws.imx.mm_h2', 'ws.imx.mm_h3', 'ws.imx.mm_matched', 'ws.imx.mm_new', 'ws.imx.mm_absent', 'ws.imx.mm_conflicts', 'ws.imx.mm_no_uid'];
+  // board I-04 states: UID missing (empty), a UID twice (error), WBS names in the preview, the reading line
+  const { mspUidCheck, mspReading } = await import('../src/workspace/logic/importWizard.js');
+  const rowsOf = (tasks) => mspxmlToProject(xml(tasks)).px;
+  const noUid = (name, wbs) => task(7, name, wbs, 2, 0).replace('<UID>7</UID>', '');
+  const gaps = load(task(1, 'Civil', '1', 1, 1) + noUid('Form', '1.1') + noUid('Pour', '1.2') + task(5, 'Cure', '1.3', 2, 0));
+  const ck = mspUidCheck(rowsOf(task(1, 'Civil', '1', 1, 1) + noUid('Form', '1.1') + noUid('Pour', '1.2') + task(5, 'Cure', '1.3', 2, 0)));
+  eq([ck.missing.length, ck.missing.map(m => m.name), ck.dups.length], [2, ['Form', 'Pour'], 0], 'UID check: two tasks without a UID are listed by name');
+  const ck2 = mspUidCheck(rowsOf(task(1, 'Civil', '1', 1, 1) + task(33, 'Pier P1 cap', '1.1', 2, 0) + task(33, 'Pier P2 cap', '1.2', 2, 0)));
+  eq([ck2.missing.length, ck2.dups], [0, [{ uid: '33', names: ['Pier P1 cap', 'Pier P2 cap'] }]], 'UID check: a UID twice names both tasks');
+  eq(mspUidCheck(rowsOf(task(1, 'Civil', '1', 1, 1) + task(2, 'Piling', '1.1', 2, 0))), { missing: [], dups: [] }, 'UID check: a clean file has none');
+  const fb = M.matchPlan(cur, { ...gaps.project, activities: [{ ...gaps.project.activities[0], id: '1.1.1', name: 'Form' }, { ...cur.activities[1] }] }, 'uid', { '1.1.1': '', '1.1.2': '12' });
+  ok(fb.rows[0].state === 'matched' && fb.rows[0].target === '1.1.1' && fb.rows[1].state === 'matched', 'key UID: a task without a UID matches by Activity ID instead');
+  eq(M.wbsPath({ wbs: '1 / 1.1' }, { '1': 'Civil', '1 / 1.1': 'Piling' }, 0), ['Civil', 'Piling'], 'WBS names of the summary path, for the preview breadcrumb');
+  eq(M.wbsPath({ wbs: '1 / 1.1' }, { '1': 'Civil', '1 / 1.1': 'Piling' }, 1), ['Civil'], 'levels limit the names too');
+  eq(mspReading(new TextEncoder().encode(xml(task(1, 'Civil', '1', 1, 1) + task(2, 'Pile', '1.1', 2, 0)))), 3, 'reading line: counts the Task elements of an MSP file');
+  eq(mspReading(new TextEncoder().encode('<x/>')), null, 'reading line: a file that is not MSP XML has no count');
+  const need = ['ws.imx.mm_h1', 'ws.imx.mm_k_id', 'ws.imx.mm_k_uid', 'ws.imx.mm_k_name', 'ws.imx.mm_h2', 'ws.imx.mm_h3', 'ws.imx.mm_matched', 'ws.imx.mm_new', 'ws.imx.mm_absent', 'ws.imx.mm_conflicts', 'ws.imx.mm_no_uid_now', 'ws.imx.mm_uid_missing', 'ws.imx.mm_uid_twice', 'ws.imx.mm_uid_twice_off', 'ws.imx.mm_viewer', 'ws.imx.mm_reading', 'ws.imx.mm_field_assumed'];
   const imex = await import('../src/i18n/ws/imex.js').then(m => m.default || m);
   ok(need.every(k => imex.en[k] && imex.id[k]), 'EN + ID strings of the MSP match card');
 }

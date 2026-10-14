@@ -243,12 +243,12 @@ try {
   ok([await n('matched'), await n('new'), await n('absent'), await n('conflicts')].join() === '3,1,1,2', 'key UID: matched 3, new 1, in project not in file 1, conflicts 2');
   ok(/kept at the end/.test(await text('mm-absent-note')), 'the absent activity is kept and flagged');
   ok(/Pile B/.test(await text('mm-name-conflict')) && await pg.isVisible(T('mm-keep-names')), 'the name conflict is named and Keep project names is offered');
-  ok(/Pile B revised.*renamed.*1\.1\.2/.test(await text('mm-row-1.1.3')), 'preview: the renamed task (file WBS 1.1.3) keeps the open id 1.1.2', await text('mm-row-1.1.3'));
+  ok(/Pile B revised.*renamed.*1\.1\.2/.test(await text('mm-row-1.1.3')) && /^12\s*1\.1\.3/.test(await text('mm-row-1.1.3')), 'preview: the renamed task (file WBS 1.1.3) keeps the open id 1.1.2', await text('mm-row-1.1.3'));
   await pg.selectOption(T('mm-uid-field'), 'MSP_UID');
   await pg.click(T('mm-wbs-on'));
-  ok(/1\.1/.test(await text('mm-row-1.1.1')), 'WBS to code: the preview shows the code value');
+  ok(/1\.1 Civil › Piling$/.test(await text('mm-row-1.1.1')), 'WBS to code: the preview shows the code value and the level names', await text('mm-row-1.1.1'));
   await pg.selectOption(T('mm-levels'), '1');
-  ok(/ 1$/.test(await text('mm-row-1.1.1')), 'Levels 1 limits the code to the first level');
+  ok(/ 1 Civil$/.test(await text('mm-row-1.1.1')), 'Levels 1 limits the code and the names to the first level', await text('mm-row-1.1.1'));
   await pg.selectOption(T('mm-levels'), '0');
   await pg.click(T('f16-to-dry')); await pg.click(T('f16-import'));
   await pg.waitForFunction(() => window.__wsApp.project.activities.length === 5, null, { timeout: 15000 });
@@ -258,6 +258,27 @@ try {
   await pg.click(T('f16-undo'));
   await pg.waitForFunction(() => window.__wsApp.project.activities.length === 4, null, { timeout: 10000 });
   ok(await pg.evaluate(() => window.__wsApp.project.activities.map(a => a.id).join()) === '1.1.1,1.1.2,1.2,1.3', 'Undo import brings the first import back');
+
+  // I-04 states: UID missing, a UID twice, the viewer lock, the Reading line
+  const noUidTask = (name, wbs) => mspTask(7, name, wbs, 2, 0).replace('<UID>7</UID>', '');
+  await pg.click(T('f16-cancel'));
+  await pg.setInputFiles(T('f16-drop-input'), mspFile('gaps.xml', mspTask(1, 'Civil', '1', 1, 1) + noUidTask('Form', '1.1') + noUidTask('Pour', '1.2') + mspTask(5, 'Cure', '1.3', 2, 0)));
+  await pg.waitForSelector(T('f16-msp-card'));
+  ok(/UID missing: 2 tasks have no UID/.test(await text('mm-uid-missing')) && /Form/.test(await text('mm-uid-missing')) && await pg.locator(T('mm-uid-twice')).count() === 0, 'I-04 empty state: tasks without a UID are counted and listed');
+  await pg.click(T('f16-cancel'));
+  await pg.setInputFiles(T('f16-drop-input'), mspFile('twice.xml', mspTask(1, 'Civil', '1', 1, 1) + mspTask(33, 'Pier P1 cap', '1.1', 2, 0) + mspTask(33, 'Pier P2 cap', '1.2', 2, 0)));
+  await pg.waitForSelector(T('f16-msp-card'));
+  ok(/UID 33 appears twice in the file \(tasks "Pier P1 cap" and "Pier P2 cap"\)/.test(await text('mm-uid-twice')), 'I-04 error state: the repeated UID names both tasks');
+  await pg.click(T('mm-key-id'));
+  ok(!(await pg.isDisabled(T('mm-import'))), 'a repeated UID does not stop an Activity ID import');
+  if (!(await pg.isDisabled(T('mm-key-uid')))) { await pg.click(T('mm-key-uid')); ok(await pg.isDisabled(T('mm-import')), 'I-04 error state: key UID stops the import while a UID repeats'); }
+  await pg.click(T('mm-key-id'));
+  await pg.evaluate(() => import('/src/projects/role.js').then(m => m.setRole('viewer')));
+  await pg.waitForSelector(T('mm-viewer'), { timeout: 5000 });
+  ok(await pg.isDisabled(T('mm-import')) && /Viewer role can preview the mapping, not import/.test(await text('mm-viewer')), 'I-04 role locked: Import is off and the card says a viewer can preview only');
+  await pg.evaluate(() => import('/src/projects/role.js').then(m => m.setRole('owner')));
+  ok(await pg.isVisible(T('mm-preview')), 'the preview still shows for a viewer');
+  ok(await pg.locator(T('f16-reading')).count() === 0, 'the Reading line is gone once the file is read');
 
   console.log('I-05 FTP SFTP cloud targets (F67 Targets tab, secrets on the server)');
   const PW = 'pw-Zx9-secret-77', bodies = [];

@@ -3,7 +3,7 @@
 // The window owns the choices (mspMatch.js defaults); this card renders them. Nothing is written here.
 import React from 'react';
 import * as M from '../logic/mspMatch.js';
-import { Chip, Btn, Sec, Check, Kpi } from './c07kit.jsx';
+import { Chip, Btn, Sec, Check, Kpi, Callout } from './c07kit.jsx';
 import { tipProps } from './c10kit.jsx';
 
 export const MSP_DEFAULTS = { key: 'id', keepNames: false, uid: 'off', wbsOn: false, set: M.NEW_SET, sep: '.', levels: 0 };
@@ -12,7 +12,7 @@ export const mspOpts = (s) => ({ keepNames: s.keepNames, uid: { on: s.uid !== 'o
 const WHY = { name: 'mm_why_name', id: 'mm_why_id', 'dup-file': 'mm_why_dup_file', 'dup-open': 'mm_why_dup_open' };
 const KEY_LABEL = { id: 'mm_k_id', uid: 'mm_k_uid_short', name: 'mm_k_name' };
 
-export default function F16Msp({ api, A, st, setSt, onImport, onCancel, importOff }) {
+export default function F16Msp({ api, A, st, setSt, onImport, onCancel, importOff, viewer }) {
   const t = (k, v) => api.t('ws.imx.' + k, v), cur = api.project(), [more, setMore] = React.useState(false);
   const fileUids = (A.userData && A.userData.uids) || {}, haveOpen = Object.keys(M.openUids(cur)).length > 0;
   const set = (patch) => setSt(s => ({ ...s, ...patch }));
@@ -24,8 +24,11 @@ export default function F16Msp({ api, A, st, setSt, onImport, onCancel, importOf
   const radio = (k, sub, off, why) => (
     <label className={'c7-check' + (off ? ' off' : '')} title={off ? why : undefined}>
       <input type="radio" name="f16-mm-key" checked={st.key === k} disabled={off} onChange={() => set({ key: k })} data-testid={'mm-key-' + k} />
-      <span>{t('mm_k_' + k)}{k === 'uid' ? <> <Chip kind="info" testid="mm-new-tag">{t('mm_new_tag')}</Chip></> : null}<small>{off ? why : sub}</small></span>
+      <span>{t('mm_k_' + k)}{k === 'uid' ? <> <Chip kind="info" testid="mm-new-tag">{t('mm_new_tag')}</Chip></> : null}<small data-testid={off ? 'mm-no-uid' : undefined}>{off ? why : sub}</small></span>
     </label>);
+  const uc = A.uidCheck || { missing: [], dups: [] }, dupBlock = st.key === 'uid' && uc.dups.length > 0, off = importOff || viewer || dupBlock;
+  const quoted = (names) => names.map(n => '"' + n + '"').join(' ' + t('mm_and') + ' ');
+  const codeLabel = (a) => { const c = M.wbsCode(a, st.levels, st.sep), n = M.wbsPath(a, A.project.wbsNames, st.levels); return n.length ? c + ' ' + n.join(' › ') : c; };
   const nRes = ((A.project.resources) || []).length, nAct = A.counts.activities;
   return (
     <div data-testid="f16-msp-card">
@@ -34,16 +37,18 @@ export default function F16Msp({ api, A, st, setSt, onImport, onCancel, importOf
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="sr" style={{ position: 'absolute', left: -9999 }}>{t('mm_legend')}</legend>
           {radio('id', t('mm_k_id_s'))}
-          {radio('uid', t('mm_k_uid_s'), !haveOpen, t('mm_no_uid'))}
+          {radio('uid', t('mm_k_uid_s'), !haveOpen, t('mm_no_uid_now'))}
           {radio('name', t('mm_k_name_s'))}
         </fieldset>
-        {!haveOpen ? <div className="c7-note" data-testid="mm-no-uid"><Chip kind="warn">{t('mm_state')}</Chip> {t('mm_no_uid')}</div> : null}
+        {uc.missing.length ? <Callout kind="info" testid="mm-uid-missing">{t('mm_uid_missing', { n: uc.missing.length, list: uc.missing.slice(0, 5).map(m => m.id + ' ' + m.name).join(', ') + (uc.missing.length > 5 ? ', ...' : '') })}</Callout> : null}
+        {uc.dups.length ? <Callout kind="bad" testid="mm-uid-twice">{uc.dups.map(d => <div key={d.uid}>{t('mm_uid_twice', { uid: d.uid, names: quoted(d.names) })}</div>)}</Callout> : null}
         <div className="c7-row" style={{ paddingLeft: 22 }}>
           <label className="c7-lab">{t('mm_store')}
             <select value={st.uid} onChange={e => set({ uid: e.target.value })} data-testid="mm-uid-field" {...tipProps('ws.imx.tip_mm_store')}>
               <option value="off">{t('mm_store_off')}</option><option value={M.UID_FIELD}>{t('mm_store_new')}</option>
               {textFields.map(f => <option key={f.code} value={f.code}>{t('mm_store_old', { name: f.name || f.code })}</option>)}
             </select></label>
+          <Chip kind="warn" testid="mm-field-assumed">{t('mm_field_assumed')}</Chip>
         </div>
       </Sec>
       <Sec title={'2 · ' + t('mm_h2')} testid="mm-s2">
@@ -66,11 +71,11 @@ export default function F16Msp({ api, A, st, setSt, onImport, onCancel, importOf
           <thead><tr><th>{t('mm_c_uid')}</th><th>{t('mm_c_wbs')}</th><th>{t('mm_c_task')}</th><th>{t('mm_c_match')}</th><th>{t('mm_c_id')}</th><th>{t('mm_c_code')}</th></tr></thead>
           <tbody>{shown.map(r => (
             <tr key={r.act} data-testid={'mm-row-' + r.act}>
-              <td className="c7-mono">{r.uid}</td><td className="c7-mono">{(byAct.get(r.act) || {}).wbs || ''}</td><td>{r.name}</td>
+              <td className="c7-mono">{r.uid}</td><td className="c7-mono">{r.act}</td><td>{r.name}</td>
               <td>{r.state === 'matched' ? <Chip kind={r.reason ? 'warn' : 'good'}>{(r.reason ? '! ' : '✓ ') + t(KEY_LABEL[st.key]) + (st.key === 'uid' ? ' ' + r.uid : '') + (r.reason === 'name' ? ', ' + t('mm_renamed') : '')}</Chip>
                 : <Chip kind={r.reason ? 'warn' : 'info'}>{(r.reason ? '! ' : 'i ') + t('mm_new_row') + (r.reason ? ': ' + t(WHY[r.reason]) : '')}</Chip>}</td>
               <td className="c7-mono">{renumber || r.state !== 'matched' ? r.target : r.act}{r.state !== 'matched' && renumber ? ' ' + t('mm_assigned') : ''}</td>
-              <td className="c7-mono">{st.wbsOn ? M.wbsCode(byAct.get(r.act) || {}, st.levels, st.sep) : '-'}</td>
+              <td className="c7-mono">{st.wbsOn ? codeLabel(byAct.get(r.act) || {}) : '-'}</td>
             </tr>))}</tbody>
         </table></div>
       </Sec>
@@ -89,10 +94,11 @@ export default function F16Msp({ api, A, st, setSt, onImport, onCancel, importOf
       </Sec>
       <div className="imx-foot3" data-testid="mm-foot">
         <div className="imx-acts">
-          <Btn kind="primary" onClick={onImport} disabled={importOff} title={importOff ? t('mm_import_off') : undefined} testid="mm-import">{t('mm_import', { n: nAct })}</Btn>
+          <Btn kind="primary" onClick={onImport} disabled={off} title={viewer ? t('mm_viewer') : dupBlock ? t('mm_uid_twice_off') : importOff ? t('mm_import_off') : undefined} data-testid="mm-import">{t('mm_import', { n: nAct })}</Btn>
           <Btn onClick={() => setMore(m => !m)} disabled={plan.rows.length <= 4} data-testid="mm-more" {...tipProps('ws.imx.tip_mm_more')}>{more ? t('mm_fewer') : t('mm_preview')}</Btn>
-          <Btn onClick={onCancel} testid="mm-cancel">{t('cancel')}</Btn>
+          <Btn onClick={onCancel} data-testid="mm-cancel">{t('cancel')}</Btn>
         </div>
+        {viewer ? <Callout kind="warn lock" testid="mm-viewer"><Chip kind="warn">{api.t('ws.imx.assumed')}</Chip> {t('mm_viewer')}</Callout> : null}
       </div>
     </div>);
 }
