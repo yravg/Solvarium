@@ -14,12 +14,16 @@ const seen = []; // every response body: no secret may appear in any of them
 
 const ftp = net.createServer(s => {
   s.setEncoding('utf8'); s.write('220 Fake FTP ready\r\n');
-  let user = '';
+  let user = '', pasv = null, dataSock = null;
   s.on('data', d => d.split('\r\n').filter(Boolean).forEach(line => {
     const [c, ...a] = line.split(' '), arg = a.join(' ');
     if (c === 'USER') { user = arg; s.write('331 password please\r\n'); }
     else if (c === 'PASS') s.write(user === 'planner' && arg === PW ? '230-Welcome\r\n230 logged in\r\n' : '530 login incorrect ' + arg + '\r\n');
     else if (c === 'CWD') s.write(arg === '/plans' ? '250 ok\r\n' : '550 no such folder\r\n');
+    else if (c === 'PASV') { // I-05: a passive data connection that answers NLST with three names (the address in the reply is a decoy: the probe must use the control host)
+      pasv = net.createServer(d => { dataSock = d; }); pasv.listen(0, '127.0.0.1', () => { const p = pasv.address().port; s.write('227 Entering Passive Mode (10,9,9,9,' + (p >> 8) + ',' + (p & 255) + ')\r\n'); });
+    }
+    else if (c === 'NLST') { s.write('150 here it comes\r\n'); setTimeout(() => { dataSock.end('a.json\r\nb.json\r\nc.json\r\n'); s.write('226 done\r\n'); pasv.close(); }, 20); }
     else if (c === 'QUIT') { s.write('221 bye\r\n'); s.end(); } else s.write('502 not implemented\r\n');
   }));
 });
@@ -54,8 +58,10 @@ try {
 
   console.log('Part B: test connection');
   r = await call('POST', '/api/storage-targets/test', { id });
-  ok(r.j.ok === true && r.j.level === 'login' && /Signed in as planner · folder \/plans found/.test(r.j.detail), 'FTP: signed in and the folder found: ' + r.j.detail);
+  ok(r.j.ok === true && r.j.level === 'login' && /Signed in as planner · folder \/plans found · 3 files/.test(r.j.detail), 'FTP: signed in, the folder found and its files counted over a passive data connection: ' + r.j.detail);
   ok(r.j.cfg.targets[0].lastTest && r.j.cfg.targets[0].lastTest.ok === true, 'the result is kept as the last test of the target');
+  r = await call('POST', '/api/storage-targets/test', { id, target: { mode: 'active' } });
+  ok(r.j.ok === true && /folder \/plans found · plain/.test(r.j.detail), 'I-05: active mode does not count the files (no data connection is opened): ' + r.j.detail);
   r = await put({ id, folder: '/nowhere' });
   ok(!r.j.targets[0].lastTest, 'changing the folder clears the last test (it said the folder was found)');
   r = await call('POST', '/api/storage-targets/test', { id });
@@ -77,7 +83,16 @@ try {
   ok(r.j.targets[0].mode === 'active', 'I-05: the FTP mode can be set to active');
   r = await put({ id, mode: 'bogus' });
   ok(r.j.targets[0].mode === 'passive', 'I-05: an unknown mode falls back to passive');
+  r = await call('GET', '/api/storage-targets');
+  ok(/^\d{4}-\d\d-\d\dT/.test(r.j.targets[1].hostKeyAt || ''), 'I-05: a pinned host key is stamped with the day it was trusted');
+  const at0 = r.j.targets[1].hostKeyAt;
+  r = await put({ id: sid, hostKey: 'SHA256:abc/DEF+123=' });
+  ok(r.j.targets[1].hostKeyAt === at0, 'I-05: saving the same host key again keeps the trusted day');
+  await new Promise(z => setTimeout(z, 5));
+  r = await put({ id: sid, hostKey: 'SHA256:zzz/DEF+123=' });
+  ok(r.j.targets[1].hostKeyAt && r.j.targets[1].hostKeyAt !== at0, 'I-05: a new host key gets a new trusted day');
   r = await put({ id: sid, port: sshPort + 1 });
+  ok(!('hostKeyAt' in r.j.targets[1]), 'I-05: a dropped pin drops its trusted day');
   ok(r.j.targets[1].hostKey === '', 'I-05: moving the SFTP server drops its pinned host key');
   r = await put({ id: sid, port: sshPort, hostKey: 'SHA256:abc/DEF+123=' });
   ok(r.j.targets[1].hostKey === 'SHA256:abc/DEF+123=', 'I-05: a host key sent with the move is kept');

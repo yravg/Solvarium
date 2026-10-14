@@ -42,6 +42,12 @@
 /* I-05 Targets form: rows of sized fields, as in the design board */
 .c4 .tg-row { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 8px; align-items: flex-end; }
 .c4 .tg-w-s { flex: 0 0 80px; } .c4 .tg-w-m { flex: 1 1 150px; max-width: 220px; } .c4 .tg-w-l { flex: 2 1 240px; max-width: 360px; }
+.c4 .c8-banner.info { border-color: #9DB8D6; background: #E8F0F8; }
+.c4 .tg-skel { display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 4px 0; }
+.c4 .tg-skel i { display: block; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #EFE6D4 25%, #E2D6BB 50%, #EFE6D4 75%); background-size: 200% 100%; animation: tg-skel 1.2s linear infinite; }
+.c4 .tg-skel i:nth-child(2) { width: 80%; } .c4 .tg-skel i:nth-child(3) { width: 60%; }
+@keyframes tg-skel { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .c4 .tg-skel i { animation: none; } }
 .c4 .tg-res { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
 .c4 .tg-link { color: inherit; text-decoration: none; } .c4 .tg-link:hover { text-decoration: underline; }
 .c4 .imx-seg button { border: 0; background: none; font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer; color: inherit; }

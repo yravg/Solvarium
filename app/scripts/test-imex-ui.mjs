@@ -218,6 +218,7 @@ try {
   await pg.waitForSelector(T('f67-tg'), { timeout: 20000 });
   await pg.waitForSelector(T('f67-tg-empty') + ',' + T('f67-tg-noserver'), { timeout: 10000 }).catch(() => {});   // the list is fetched after the tab shows
   ok(await pg.isVisible(T('f67-tg-empty')) && !(await pg.isVisible(T('f67-tg-noserver'))), 'the Targets tab reads the server: an empty list says so');
+  ok(/^– empty/.test(await text('f67-tg-empty')) && /Publish \(F65\) can still download files/.test(await text('f67-tg-empty')) && /primary/.test(await pg.getAttribute(T('f67-tg-add'), 'class')), 'I-05: the empty state is the blue box with its chip, the F65 sentence and a primary Add target');
   ok(!(await pg.isVisible(T('f67-noround'))), 'the no-round note does not cover the Targets tab');
   await pg.click(T('f67-tg-add'));
   await pg.click(T('f67-tg-type-ftp'));
@@ -257,6 +258,29 @@ try {
   ok(/Click again/.test(await text('f67-tg-delete')), 'Delete asks once more');
   await pg.click(T('f67-tg-delete'));
   await pg.waitForSelector(T('f67-tg-empty'), { timeout: 10000 });
+  // I-05 board states: the host key with the day it was trusted, a slow test with its skeleton and Cancel test, Free Viewer edition read-only
+  const FPK = 'SHA256:' + 'Qk3x'.padEnd(39, 'a') + '9mWc';
+  await pg.click(T('f67-tg-add')); await pg.click(T('f67-tg-type-sftp'));
+  await pg.fill(T('f67-tg-name'), 'Site office SFTP'); await pg.fill(T('f67-tg-host'), '127.0.0.1'); await pg.fill(T('f67-tg-hostkey'), FPK);
+  await pg.click(T('f67-tg-save')); await pg.waitForSelector(T('f67-tg-hostkey-pin'), { timeout: 10000 });
+  ok(/SHA256:Qk3x…9mWc \(trusted \d\d\/\d\d\/\d\d\)/.test(await text('f67-tg-hostkey-pin')), 'I-05: the pinned host key shows shortened with the day it was trusted', await text('f67-tg-hostkey-pin'));
+  await pg.click(T('f67-tg-delete')); await pg.click(T('f67-tg-delete'));
+  await pg.waitForSelector(T('f67-tg-empty'), { timeout: 10000 });
+  const slow = net.createServer(() => {}); const sport = await new Promise(r => slow.listen(0, '127.0.0.1', () => r(slow.address().port)));
+  await pg.click(T('f67-tg-add')); await pg.click(T('f67-tg-type-ftp'));
+  await pg.fill(T('f67-tg-name'), 'Slow'); await pg.fill(T('f67-tg-host'), '127.0.0.1'); await pg.fill(T('f67-tg-port'), String(sport));
+  await pg.click(T('f67-tg-test'));
+  await pg.waitForSelector(T('f67-tg-skel'), { timeout: 5000 });
+  ok(/Connecting to 127\.0\.0\.1/.test(await text('f67-tg-testing')) && /Cancel test/.test(await text('f67-tg-stop')), 'I-05: a running test shows skeleton bars and a Cancel test button');
+  await pg.click(T('f67-tg-stop'));
+  await pg.waitForFunction(() => !document.querySelector('[data-testid="f67-tg-skel"]'), null, { timeout: 5000 });
+  ok(!(await pg.isVisible(T('f67-tg-result'))), 'Cancel test ends the wait without a result');
+  slow.close();
+  await pg.evaluate(() => localStorage.setItem('airl.edition.v1', JSON.stringify({ edition: 'viewer' })));
+  await openWin('F67', { tab: 'targets' });
+  await pg.waitForSelector(T('f67-tg-locked'), { timeout: 15000 });
+  ok(await pg.isDisabled(T('f67-tg-add')) && /dash/.test(await pg.getAttribute(T('f67-tg-add'), 'class')) && /paid edition/.test(await text('f67-tg-locked')), 'I-05: the Free Viewer edition keeps the tab, Add target is dashed and disabled and the reason is given');
+  await pg.evaluate(() => localStorage.removeItem('airl.edition.v1'));
   ok(bodies.length > 5 && !bodies.join('\n').includes(PW), 'no server answer of this run held the password (' + bodies.length + ' answers)');
   fake.close();
 
