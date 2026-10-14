@@ -77,7 +77,7 @@ function riskMenu(m, ctx) {
   const off = (it, why) => ({ ...it, disabled: true, reason: why, note: why });
   const dlg = (key, label, note, d, extra) => ({ key, label, note, act: { do: 'open', id: 'F98', props: { dlg: d, ...extra } } });
   const write = (it, ok, why) => (viewer ? off(it, s4('n_viewer')) : ok ? it : off(it, why));
-  const sub = (key, label, items) => ({ key, label, act: { do: 'submenu' }, sub: items });
+  const nw = t('ws.bar.new'), sub = (key, label, items) => ({ key, label, badge: nw, act: { do: 'submenu' }, sub: items });
   const setTo = (w) => write({ key: 'rk:set' + w, label: s4('m_set' + w), note: s4('n_set' + w), act: { do: 'risk-set', which: w } }, r[w], s4('n_set' + w + '_off'));
   return [
     sub('rk:scen', s4('m_scen'), [
@@ -88,8 +88,8 @@ function riskMenu(m, ctx) {
     ]),
     sub('rk:mc', s4('m_mc'), [
       m.feature('F66', 'F66'),
-      sep(write(dlg('rk:setvals', s4('m_setvals'), s4('n_setvals'), 'setvalues'), r.runs > 0, s4('n_setvals_off'))),
-      sep(write(dlg('rk:delmc', s4('m_delmc'), s4('n_delmc', { n: r.runs | 0 }), 'delete', { only: 'mc' }), r.runs + r.trends > 0, s4('n_delmc_off'))),
+      sep(write({ ...dlg('rk:setvals', s4('m_setvals'), s4('n_setvals'), 'setvalues'), badge: nw }, r.runs > 0, s4('n_setvals_off'))),
+      sep(write({ ...dlg('rk:delmc', s4('m_delmc'), s4('n_delmc', { n: r.runs | 0 }), 'delete', { only: 'mc' }), badge: nw }, r.runs + r.trends > 0, s4('n_delmc_off'))),
     ]),
     sub('rk:impact', s4('m_impact'), [
       { ...m.feature('F43', 'F43'), key: 'rk:imp', label: s4('m_impwin'), act: { do: 'open', id: 'F43', props: { tab: 'analyze' } } },
@@ -100,7 +100,7 @@ function riskMenu(m, ctx) {
 }
 
 function delAll(ctx) {
-  const t = ctx.t, it = { key: 'rk:delall', label: t('ws.s4.m_delall'), note: t('ws.s4.n_delall'), act: { do: 'open', id: 'F98', props: { dlg: 'delete' } } };
+  const t = ctx.t, it = { key: 'rk:delall', label: t('ws.s4.m_delall'), badge: t('ws.bar.new'), note: t('ws.s4.n_delall'), act: { do: 'open', id: 'F98', props: { dlg: 'delete' } } };
   const why = !canEdit(ctx.role) ? t('ws.s4.n_viewer') : (ctx.risk || {}).stored > 0 ? '' : t('ws.s4.n_delall_off');
   return why ? { ...it, disabled: true, reason: why, note: why } : it;
 }
