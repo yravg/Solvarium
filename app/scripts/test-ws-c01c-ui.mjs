@@ -64,7 +64,9 @@ ok(drives.some(d => /Yes/.test(d)), 'a driving link marked Yes: ' + drives.join(
 
 console.log('additional and references');
 await page('additional');
-ok((await T('[data-testid="f01-ad-node-struct_main"]')).length > 0 || await pg.isVisible('[data-testid="f01-ad-struct_main"]'), 'WBS membership listed');
+ok(await pg.isVisible('[data-testid="f01-ad-struct_main"]') && await pg.isVisible('[data-testid="f01-wbs"]'), 'WBS node listed as a select');
+ok(/WBS node/i.test(await T('[data-testid="f01-ad-struct_main"] label')), 'labelled WBS node');
+ok(await pg.isVisible('[data-testid="f01-mgr"]'), 'phase manager select shown');
 ok(await pg.isVisible('[data-testid="f01-ad-intr-none"]'), 'no interruption data: stated');
 await page('references');
 ok(/engine support off/.test(await T('[data-testid="f01-off-documents"]')), 'documents: engine support off');
