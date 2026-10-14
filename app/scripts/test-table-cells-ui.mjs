@@ -58,7 +58,9 @@ console.log('Colour picker');
 await pg.click('[data-testid="f09-swatch-' + A + '-color"]');
 await pg.waitForSelector('[data-testid="f09-colpop"]');
 ok((await pg.$$('[data-testid^="f09-pal-"][data-testid$="0"], [data-testid^="f09-pal-"]')).length >= 16 && await pg.isVisible('[data-testid="f09-pal-type"]'), 'the picker shows the palette, a hex box and Use type colour');
+const inside = (sel) => pg.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(), w = document.querySelector('[data-testid="f09-scroll"]').getBoundingClientRect(); return r.left >= w.left - 1 && r.right <= w.right + 1; }, sel);
 await pg.fill('[data-testid="f09-pal-hex"]', '#GG12'); await pg.keyboard.press('Enter');
+ok(await inside('[data-testid="f09-colpop"]'), 'the picker sits inside the window (1440 px)');
 ok(/Use 3 or 6 hex digits, for example #1E88E5\./.test(await T('[data-testid="f09-pal-err"]')) && await pg.getAttribute('[data-testid="f09-pal-hex"]', 'aria-invalid') === 'true', 'a bad hex shows the mock error and stays open');
 ok(await T(cell(A, 'color')) === 'none', 'the cell keeps its last valid value');
 await pg.fill('[data-testid="f09-pal-hex"]', 'abc'); await pg.keyboard.press('Enter');
@@ -76,6 +78,12 @@ ok(await app((id) => window.__wsApp.project.activities.find(a => a.id === id).co
 await pg.click('[data-testid="f09-swatch-' + A + '-color"]');
 await pg.keyboard.press('Escape');
 ok(!(await pg.$('[data-testid="f09-colpop"]')), 'Esc closes the picker');
+await pg.setViewportSize({ width: 820, height: 920 }); await pg.waitForTimeout(300);
+await pg.evaluate((id) => { const e = document.querySelector('[data-testid="f09-scroll"]'), c = document.querySelector('[data-testid="f09-cell-' + id + '-color"]'); e.scrollLeft = c.offsetLeft - e.clientWidth + 90; }, A); await pg.waitForTimeout(200);
+await pg.click('[data-testid="f09-swatch-' + A + '-color"]'); await pg.waitForSelector('[data-testid="f09-colpop"]');
+await pg.fill('[data-testid="f09-pal-hex"]', '#GG12'); await pg.keyboard.press('Enter');
+ok(await inside('[data-testid="f09-colpop"]') && await inside('[data-testid="f09-pal-err"]'), 'the picker and its error stay inside a narrow window scrolled to the right');
+await pg.keyboard.press('Escape'); await pg.setViewportSize({ width: 1440, height: 920 }); await pg.waitForTimeout(200);
 
 console.log('Link cell');
 const link = cell(A, 'uf.Spec') + ' [data-testid="f09-link"]';
