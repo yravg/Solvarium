@@ -41,7 +41,7 @@ export function DiagramsMenu({ v }) {
   return (
     <span ref={root} style={{ position: 'relative', display: 'inline-block' }} onKeyDown={onKey}>
       <button type="button" className={'btn' + (shown.length ? ' on' : '')} data-testid="gantt-diagrams" aria-haspopup="menu" aria-expanded={open} title={tr('ws.panes.menu_t')} aria-label={tr('ws.panes.menu_t')} onClick={() => setOpen(o => !o)}>
-        <G n="bars" s={13} /><span className="lbl">{tr('ws.panes.diagrams')}</span>{shown.length ? <span data-testid="gantt-diagrams-count" style={{ fontFamily: mono, fontSize: 10 }}>{shown.length}</span> : null}<G n="chevd" s={11} />
+        <G n="bars" s={13} /><span className="lbl">{tr('ws.panes.diagrams')}</span>{shown.length ? <span data-testid="gantt-diagrams-count" style={{ fontFamily: mono, fontSize: 10 }}>{tr('ws.gt.panes_of', { n: shown.length, max: MAX_PANES })}</span> : null}<G n="chevd" s={11} />
       </button>
       {open ? (
         <div role="menu" aria-label={tr('ws.panes.menu_t')} data-testid="gantt-diagrams-menu" style={{ position: 'absolute', insetInlineStart: 0, top: '100%', zIndex: 80, minWidth: 290, marginTop: 4, padding: 6, background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--line-2)', borderRadius: 8, boxShadow: 'var(--shadow-pop)' }}>
@@ -86,11 +86,12 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
         <div dir={td} style={{ position: sticky, left: 0, zIndex: 26, width: v.gtTableW, flex: 'none', display: 'flex', background: 'var(--card)', borderRight: '2px solid var(--line-2)', overflow: 'hidden', fontSize: 11, color: 'var(--text)' }}>
           <div data-testid={'gantt-panel-title-' + pn.key} style={{ width: titleW, flex: 'none', boxSizing: 'border-box', padding: '4px 6px', borderRight: '1px solid var(--line)', overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
-              <span style={{ flex: 1, minWidth: 0, fontSize: 11.5, fontWeight: 500, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{pn.title}</span>
+              <span style={{ flex: 1, minWidth: 0, fontSize: 11.5, fontWeight: 500, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{pn.title}{pn.badge ? <span data-testid={'gantt-panel-badge-' + pn.key} style={{ marginInlineStart: 6, padding: '0 6px', borderRadius: 8, border: '1px solid var(--line-2)', color: 'var(--accent-ink)', fontSize: 9.5, fontWeight: 600 }}>{pn.badge}</span> : null}</span>
               {pn.onMove ? [[-1, '↑', 'ws.f07.pane_up', pi === 0], [1, '↓', 'ws.f07.pane_down', pi === list.length - 1]].map(([d, g, k, off]) => <button key={d} type="button" data-testid={'gantt-panel-' + (d < 0 ? 'up-' : 'down-') + pn.key} title={tr(k)} aria-label={tr(k)} disabled={off} onClick={() => pn.onMove(d)} style={{ ...btn, cursor: off ? 'default' : 'pointer', color: off ? 'var(--line-2)' : 'var(--muted)' }}>{g}</button>) : null}
               <button type="button" data-testid={'gantt-panel-close-' + pn.key} title={tr('ws.f07.pane_close')} aria-label={tr('ws.f07.pane_close')} onClick={pn.onClose} style={btn}>✕</button>
             </div>
-            {pn.note ? <div data-testid="gantt-panel-note" style={{ marginTop: 4, color: 'var(--muted)', fontSize: 10.5 }}>{pn.note}</div> : null}
+            {pn.warn ? <div role="alert" data-testid={'gantt-panel-warn-' + pn.key} style={{ marginTop: 4, padding: '3px 6px', border: '1px solid var(--warn)', borderRadius: 4, color: 'var(--warn-ink)', fontSize: 10.5 }}><span aria-hidden="true">{'⚠ '}</span>{pn.warn}</div> : null}
+            {pn.note ? <div data-testid="gantt-panel-note" style={{ marginTop: 4, color: 'var(--muted)', fontSize: 10.5, ...(pn.badge ? { padding: '4px 6px', border: '1px dashed var(--line-2)', borderRadius: 6 } : null) }}>{pn.note}</div> : null}
             {pn.note && pn.onNote ? <button type="button" className="btn" data-testid="gantt-panel-note-open" onClick={pn.onNote} style={{ marginTop: 4, padding: '2px 8px', fontSize: 10.5 }}>{pn.noteLabel || tr('ws.gt.acwp_open')}</button> : null}
             {pn.readout ? <div data-testid="gantt-panel-readout" style={{ marginTop: 4, fontSize: 10.5, lineHeight: 1.4 }}><div>{pn.readout.nums}</div><div style={{ fontWeight: 600 }}>{pn.readout.cv}</div>{pn.readout.over ? <div data-testid="gantt-panel-over-budget" style={{ color: 'var(--bad-ink)' }}><span aria-hidden="true">{'⚠ '}</span>{pn.readout.over}</div> : null}</div> : null}
           </div>
@@ -110,7 +111,9 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
           {(pn.overBands || []).map(ob => <rect key={ob.key} data-testid="gantt-panel-over" x={ob.x} y="0" width={ob.w} height={pn.h} fill="rgba(217,72,43,.10)" />)}
           {(pn.axis || []).map((t, i) => <g key={'ax' + i} data-testid={'gantt-panel-axis-' + pn.key}><line x1="0" x2={v.gtChartW} y1={t.y} y2={t.y} stroke="var(--text)" strokeWidth="0.5" opacity="0.14" /></g>)}
           {pn.capY != null ? <line x1="0" x2={v.gtChartW} y1={pn.capY} y2={pn.capY} stroke="var(--text)" strokeDasharray="3 3" opacity="0.4" /> : null}
+          {pn.budgetLine ? <g data-testid={'gantt-panel-budget-' + pn.key}><line x1="0" x2={v.gtChartW} y1={pn.budgetLine.y} y2={pn.budgetLine.y} stroke="var(--text)" strokeWidth="0.5" strokeDasharray="1 3" opacity="0.35" /><text x={v.gtChartW - 4} y={Math.max(10, pn.budgetLine.y - 3)} textAnchor="end" fontFamily={mono} fontSize="9.5" fill="var(--muted)">{pn.budgetLine.text}</text></g> : null}
           {pn.paths.map(q => (q.d ? <path key={q.key} d={q.d} fill="none" stroke={q.color} strokeWidth="1.6" strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={q.color} />))}
+          {pn.ddLabel ? <g data-testid={'gantt-panel-ddlabel-' + pn.key}><circle cx={pn.ddLabel.x} cy={pn.ddLabel.y} r="3.5" fill={pn.paths[0] && pn.paths[0].color} /><text x={pn.ddLabel.x - 6} y={Math.max(10, pn.ddLabel.y - 6)} textAnchor="end" fontFamily={mono} fontSize="9.5" fontWeight="600" fill="var(--text)">{pn.ddLabel.text}</text></g> : null}
           {v.gtDd ? <line data-testid={'gantt-panel-dd-' + pn.key} x1={v.gtDd.x} x2={v.gtDd.x} y1="0" y2={pn.h} stroke="var(--bad)" strokeWidth="1" strokeDasharray="4 3" /> : null}
         </svg>
       </div>

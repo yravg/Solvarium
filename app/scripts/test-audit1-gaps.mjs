@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import * as SP from '../src/io/spider.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { spiderOptimize } from '../src/analysis/parity/spiderOptimize.js';
-import { actualCostSeries } from '../src/workspace/logic/ganttPanes.js';
+import { actualCostSeries, acwpPanel } from '../src/workspace/logic/ganttPanes.js';
 import { EVA_LEGEND } from '../src/workspace/logic/wsSettings.js';
 import { generateLicenceKeys, signLicence, verifyLicence } from '../src/workspace/logic/licenceKey.js';
 import * as RS from '../src/workspace/logic/reportStats.js';
@@ -40,6 +40,25 @@ console.log('EVA-002 actualCostSeries');
   const acwp = EVA_LEGEND.find(e => e.key === 'acwp');
   ok(acwp && acwp.wired === true, 'the ACWP legend entry is drawn by the Gantt');
   ok(/actualCostSeries/.test(read('state/ganttView.js')), 'the Gantt EVA pane draws the ACWP series');
+}
+
+// ---------------------------------------------------------------- G-04: ACWP pane readout, budget, rows read, unreadable archive
+console.log('G-04 acwpPanel');
+{
+  const per = (id, finish, costs) => ({ id, start: '2024-07-15', finish, rows: costs.map((c, k) => ({ id: 'A' + k, actualCost: c })) });
+  const eva = { series: [{ name: 'PV', pts: [{ t: 0, v: 0 }, { t: 10, v: 1000 }] }, { name: 'EV', pts: [{ t: 0, v: 0 }, { t: 4, v: 100 }, { t: 11, v: 120 }] }] };
+  const mk = (archive, extra) => ({ dataDate: 11, activities: [], ext: { F34: { archive } }, ...extra });
+  const r = acwpPanel(mk([per(1, '2024-07-19', [100, 50]), per(2, '2024-07-26', [25.5, 0])]), '2024-07-15', eva);
+  eq([r.read.ac, r.read.ev, r.read.pv, r.read.cv, r.read.cpi, r.read.over], [175.5, 120, 1000, -55.5, 0.68, true], 'readout at the data date');
+  eq([r.read.rows, r.read.bad, r.budget], [3, 0, 1000], 'rows read (cost > 0), no unreadable period, budget = the plan total (last BCWS value)');
+  const e = acwpPanel(mk([per(1, '2024-07-19', [100]), null, { finish: 'bad', rows: [] }, { finish: '2024-07-26', rows: 'x' }]), '2024-07-15', eva);
+  eq([e.read.rows, e.read.bad], [1, 3], 'unreadable periods are counted, the readable ones still draw');
+  eq(e.read.good, 1, 'readable period count');
+  const allBad = acwpPanel(mk([null, { finish: 'bad', rows: [] }]), '2024-07-15', eva);
+  eq([allBad.note, allBad.bad], ['no actual cost', 2], 'nothing readable: the empty state, and the count of what could not be read');
+  const p6 = acwpPanel(mk([], { activities: [{ actCost: 40 }, { actCost: 0 }, { actCost: 60 }] }), '2024-07-15', eva);
+  eq([p6.read.ac, p6.read.rows], [100, 2], 'no archive: the P6 actual cost of the activities, rows = activities with cost');
+  eq(acwpPanel(mk([]), '2024-07-15', { note: 'cost not set up (F42)' }).note, 'cost not set up (F42)', 'no cost plan: the cost-plan note');
 }
 
 // ---------------------------------------------------------------- RCS-011: shouldStop
