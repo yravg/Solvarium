@@ -150,3 +150,5 @@
 .c4-pfrun { background: #12332B; color: #E8F1EC; border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .c4-pfrun .c4-bar { background: #2A4A40; width: 160px; } .c4-pfrun .c4-bar > i { background: #52C7B8; }
 .c4-pfrun .c4-btn { background: transparent; color: #E8F1EC; border-color: #4C7165; }
+.c4-conflict { position: relative; border: 1px solid #E6CF9F; background: #FCF7EA; border-radius: 6px; padding: 4px 10px 6px; margin: 2px 0 6px; }
+.c4-conflict > .c4-chip { position: absolute; right: 8px; top: 6px; }
