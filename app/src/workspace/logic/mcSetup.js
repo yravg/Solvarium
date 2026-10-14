@@ -117,6 +117,18 @@ export async function runPrePost(payload, o = {}) {
   return { res, post };
 }
 
+/** T-03: the an.risk bag after an F66 run, so F09 (P50 / P80 / Prob. term, risk modifier values) and the Risk area read the same run.
+ *  Keeps the other keys of the bag; a missing post run drops an older resultPost. */
+export function publishedRisk(prev, res, post, sched, at) {
+  const stamp = { iterations: res.iterations, seed: res.seed, sched, at, source: 'F66' }, { resultPost, ...rest } = prev || {};
+  return { ...rest, result: { ...res, stamp }, ...(post ? { resultPost: { ...post, stamp: { ...stamp, mode: 'post' } } } : {}), mode: 'pre', running: null };
+}
+/** Delete results of F66 also clears the run it published (a run of the Risk area stays). */
+export function withoutF66Run(bag) {
+  const { result, resultPost, ...rest } = bag || {}, keep = (r) => r && !(r.stamp && r.stamp.source === 'F66');
+  return { ...rest, ...(keep(result) ? { result } : {}), ...(keep(resultPost) ? { resultPost } : {}) };
+}
+
 // ------------------------------------------------------------------ results
 const fmtInt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 /** "212 of 1,000 = 0.212" for one activity. */
