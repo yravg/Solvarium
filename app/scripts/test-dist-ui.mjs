@@ -61,9 +61,11 @@ try {
   ok(await pg.locator(sel('f74-dist-step-merge')).isDisabled(), 'the Merge step is locked until a file is received');
   ok(/Receive at least one file first/.test(await pg.getAttribute(sel('f74-dist-step-merge'), 'title')), 'and says why');
   eq(await pg.$$eval('[data-testid^="f74-tr-"]', e => e.map(x => x.getAttribute('data-testid').slice(7))), ['hand', 'folder', 'mail', 'ftp'], 'four transport cards');
-  ok(await pg.locator(sel('f74-trpick-mail')).isDisabled() && /no mail provider is set up/.test(await pg.innerText(sel('f74-tr-mail'))), 'e-mail is locked with its reason');
-  ok(await pg.locator(sel('f74-trpick-ftp')).isDisabled() && /FTP connector reports "not ok"/.test(await pg.innerText(sel('f74-tr-ftp'))), 'FTP is locked with the connector reason');
-  ok(await pg.locator(sel('f74-trpick-folder')).isDisabled() && /cannot open a folder/.test(await pg.innerText(sel('f74-tr-folder'))), 'a browser without folder access cannot pick the shared folder, and the card says so');
+  ok(await pg.locator(sel('f74-trpick-mail')).isDisabled() && /needs a mail contract/.test(await pg.innerText(sel('f74-tr-mail'))), 'e-mail is locked with the mail-contract reason');
+  await pg.waitForFunction(() => /needs the SchedMate server/.test((document.querySelector('[data-testid="f74-tr-ftp"]') || {}).innerText || ''), null, { timeout: 10000 }).catch(() => {});
+  ok(await pg.locator(sel('f74-trpick-ftp')).isDisabled() && /needs the SchedMate server/.test(await pg.innerText(sel('f74-tr-ftp'))), 'FTP is locked with its reason where no server answers (a static host)');
+  ok(await pg.locator(sel('f74-trpick-folder')).isEnabled() && /files are downloaded instead/.test(await pg.innerText(sel('f74-tr-folder'))), 'a browser without folder access can still pick the shared folder: the card says the files download');
+  ok(/Recommended: shared folder/.test(await pg.innerText(sel('f74-trhelp'))), 'the helper names the recommended transport');
   ok(await pg.locator(sel('f74-trpick-hand')).isChecked(), 'files by hand is the one that exists');
   eq(await pg.$$eval('[data-testid^="f74-dist-"][data-status]', e => e.map(x => [x.getAttribute('data-testid').slice(9), x.getAttribute('data-status')])), [['u1', 'send'], ['u2', 'send'], ['u3', 'send'], ['u4', 'skip'], ['u5', 'skip']], 'three users would get a file, two have no address out');
   ok(/^\d+ KB$/.test(await pg.innerText(sel('f74-dist-size-u2'))), 'each file shows its size: ' + await pg.innerText(sel('f74-dist-size-u2')));
