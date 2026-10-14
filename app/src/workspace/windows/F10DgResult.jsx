@@ -22,8 +22,7 @@ export default function F10DgResult({ api, last, aborted }) {
   const shown = m.rows.slice(0, CAP), late = m.bold === 'late', B = (on, v) => (on ? <b>{v}</b> : v);
   const kpi = (k, v, id) => <div className="c4-kpi" data-testid={'f10-dg-' + id}><span>{t('ws.calc.dg_' + k)}</span><b>{v}</b></div>;
   return (
-    <Sec title={<>{title} {m.floatsOff ? <Chip kind="na" testid="f10-dg-floatsoff">{t('ws.calc.dg_floats_off')}</Chip> : null}</>} testid="f10-dg">
-      <div className="c4-row" style={{ justifyContent: 'flex-end' }}><Btn onClick={() => showInGantt(api, m.rows.map(r => r.id))} data-testid="f10-dg-show">{t('ws.calc.show')}</Btn></div>
+    <Sec title={<>{title} {m.floatsOff ? <Chip kind="na" testid="f10-dg-floatsoff">{t('ws.calc.dg_floats_off')}</Chip> : null}</>} testid="f10-dg" right={<Btn onClick={() => showInGantt(api, m.rows.map(r => r.id))} data-testid="f10-dg-show">{t('ws.calc.show')}</Btn>}>
       <div className="c4-kpis" data-testid="f10-dg-kpis">
         {kpi('mode', t('ws.calc.dg_mode_text', { dir, type }), 'mode')}
         {m.target != null ? kpi('target', fmt(Math.max(0, m.target - 1)), 'target') : null}
@@ -33,7 +32,7 @@ export default function F10DgResult({ api, last, aborted }) {
       </div>
       <Tabs tabs={[{ v: 'dg-act', label: t('ws.calc.dg_tab_act') }, { v: 'dg-sum', label: t('ws.calc.dg_tab_sum') }, { v: 'dg-warn', label: t('ws.calc.dg_tab_warn') + (m.negative.length ? ' ' + m.negative.length : '') }]} value={tab} onChange={setTab} />
       {tab === 'dg-act' ? (<>
-        <div className="c4-key" style={{ margin: '6px 0 4px' }}>{t(late ? 'ws.calc.dg_act_hd_late' : 'ws.calc.dg_act_hd_early')}</div>
+        <div className="c4-dg-h">{t(late ? 'ws.calc.dg_act_hd_late' : 'ws.calc.dg_act_hd_early')}</div>
         <div style={{ maxHeight: 260, overflow: 'auto' }}>
           <table className="c4-tbl" data-testid="f10-dg-table">
             <thead><tr>{['id', 'act', 'dur', 'es', 'ef', 'ls', 'lf', 'tf', 'drag', 'crit'].map(c => <th key={c} className={c === 'dur' || c === 'tf' || c === 'drag' ? 'n' : ''}>{t('ws.calc.dg_c_' + c)}</th>)}</tr></thead>
