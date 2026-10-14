@@ -140,6 +140,10 @@ const S = {
   'ws.imx.dd_pct': ['Percentile', 'Persentil'], 'ws.imx.dd_vs': ['vs plan', 'terhadap rencana'],
   // I-05 Targets tab of the F67 window (FTP / FTPS / SFTP / cloud destinations; the secrets live on the server only)
   'ws.imx.tg_used_by': ['Used by Publish (F65) as the upload destination.', 'Dipakai Publish (F65) sebagai tujuan unggah.'],
+  'ws.imx.pub_h': ['Upload to a storage target', 'Unggah ke target penyimpanan'], 'ws.imx.pub_target': ['Target', 'Target'], 'ws.imx.pub_btn': ['Upload page to target', 'Unggah halaman ke target'],
+  'ws.imx.pub_n': ['Sends the published page to an FTP or SFTP target kept on the Targets tab of the Measurement round window (F67). The password or key is typed here and kept in memory only.', 'Mengirim halaman terbit ke target FTP atau SFTP yang disimpan di tab Target jendela Putaran pengukuran (F67). Kata sandi atau kunci diketik di sini dan hanya disimpan di memori.'],
+  'ws.imx.pub_none': ['No FTP or SFTP target yet. Add one on the Targets tab of the Measurement round window (F67).', 'Belum ada target FTP atau SFTP. Tambahkan di tab Target jendela Putaran pengukuran (F67).'],
+  'ws.imx.tg_keyread': ['{name}: the path is saved with the target. The key file itself is not read or stored here; choose it again when you upload.', '{name}: lokasinya disimpan bersama target. Berkas kunci tidak dibaca atau disimpan di sini; pilih lagi saat mengunggah.'], 'ws.imx.tg_passset': ['A passphrase is set.', 'Frasa sandi sudah diatur.'],
   'ws.imx.tg_tab': ['Targets', 'Target'], 'ws.imx.tg_list': ['Targets', 'Target'], 'ws.imx.tg_add': ['Add target', 'Tambah target'],
   'ws.imx.tg_edit': ['Edit target', 'Ubah target'], 'ws.imx.tg_name': ['Name', 'Nama'], 'ws.imx.tg_type': ['Type', 'Jenis'], 'ws.imx.tg_t_cloud': ['Cloud', 'Cloud'],
   'ws.imx.tg_host': ['Host', 'Host'], 'ws.imx.tg_port': ['Port', 'Port'], 'ws.imx.tg_user': ['User', 'Pengguna'], 'ws.imx.tg_signin': ['Sign-in', 'Masuk'],

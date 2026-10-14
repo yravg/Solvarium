@@ -4,6 +4,7 @@ import React from 'react';
 import { viewerHtml, publishZip, parseNotes, acceptNotes, parseProposals, applyProposals, webStore, PAGE_SIZES, PLANS, planName, PUBLISH_ACTIONS, ROLE_COLS, roleKey, canPublish } from '../logic/publish.js';
 import { useT, useRev, Chip, Btn, Sec, Tabs, DropZone, download, exportCtx } from './c07kit.jsx';
 import { printHtml } from './c08kit.jsx';
+import F65Targets from './F65Targets.jsx';
 import { addStrings } from '../../i18n/index.js';
 import pl3c from '../../i18n/ws/pl3c.js';
 addStrings(pl3c);
@@ -96,6 +97,7 @@ export default function F65Window({ api }) {
               <Btn disabled={viewer} onClick={() => webDo('delete')} data-testid="f65-web-delete">{t('f65_web_delete')}</Btn>
             </div>
             {webMsg ? <Sec kind={webMsg.kind} testid="f65-web-msg"><span data-testid="f65-web-msg-text">{webMsg.text}</span>{webMsg.state ? <div className="c7-note" data-testid="f65-web-state">{webMsg.state}</div> : null}</Sec> : null}
+            <F65Targets api={api} html={html} name={slug} viewer={viewer} />
             <Sec title={t('f65_matrix_h')} testid="f65-matrix">
               <table className="c7-tbl"><thead><tr><th>{t('f65_matrix_action')}</th>{ROLE_COLS.map(r => <th key={r} data-testid={'f65-role-' + r} style={roleKey(role) === r ? { fontWeight: 800 } : undefined}>{t('f65_role_' + r)}{roleKey(role) === r ? ' (' + t('f65_you') + ')' : ''}</th>)}</tr></thead>
                 <tbody>{PUBLISH_ACTIONS.map(a => <tr key={a.id} data-testid={'f65-mx-' + a.id}><td>{t('f65_act_' + a.id)}</td>{a.roles.map((y, i) => <td key={i} data-testid={'f65-mx-' + a.id + '-' + ROLE_COLS[i]}><Chip kind={y ? 'good' : 'na'}>{y ? t('f65_yes') : t('f65_no')}</Chip></td>)}</tr>)}</tbody></table>

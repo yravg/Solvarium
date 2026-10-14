@@ -334,6 +334,9 @@ try {
   ok(await pg.isVisible(T('f67-tg-sftp-note')) && await pg.isVisible(T('f67-tg-hostkey')), 'SFTP shows the host key field and says what the test covers');
   await pg.click(T('f67-tg-auth-key'));
   ok(await pg.isVisible(T('f67-tg-keyfile')) && await pg.isVisible(T('f67-tg-passphrase')) && !(await pg.isVisible(T('f67-tg-password'))), 'SFTP key sign-in: key file and passphrase instead of a password');
+  ok(!(await pg.isVisible(T('f67-tg-keyname'))), 'I-05: no key readout while the key path is empty');
+  await pg.fill(T('f67-tg-keyfile'), '/home/ops/.ssh/id_ed25519');
+  ok(/^id_ed25519: the path is saved/.test(await text('f67-tg-keyname')), 'I-05: a key path shows its file name and what is (not) stored', await text('f67-tg-keyname'));
   await pg.click(T('f67-tg-type-cloud'));
   ok(await pg.isVisible(T('f67-tg-url')) && await pg.isVisible(T('f67-tg-token')) && !(await pg.isVisible(T('f67-tg-host'))), 'Cloud shows the endpoint URL, bucket and token');
   await pg.fill(T('f67-tg-name'), 'Bad cloud'); await pg.fill(T('f67-tg-url'), 'http://example.org/x'); await pg.click(T('f67-tg-save'));
