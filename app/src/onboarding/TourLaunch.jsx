@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { tr } from '../i18n/index.js';
+import { useUnseen } from './UpdatesTour.jsx';
 
 const TOURS = [
   ['general-watch', 'tour.general_watch', 'sim', 0],
@@ -11,6 +12,7 @@ const TOURS = [
 // "Take a tour" rows of the header View menu. Same tours as the project open prompt; the four tours unfold under the row.
 export default function TourLaunch({ app }) {
   const [open, setOpen] = useState(false);
+  const unseen = useUnseen();
   const go = (tab, tour) => { setOpen(false); app.setState({ tab, tour, menu: null }); };
   return (
     <>
@@ -20,6 +22,9 @@ export default function TourLaunch({ app }) {
       {open ? TOURS.map(([key, label, tab, tour]) => (
         <button type="button" key={key} role="menuitem" className="export-item" data-testid={'tour-' + key} onClick={() => go(tab, tour)}><span className="ck" /><span className="lb">{tr(label)}</span></button>
       )) : null}
+      <button type="button" className="export-item" data-testid="whatsnew-tour" title={tr('ws.wn.menu_hint')} aria-label={tr('ws.wn.menu') + (unseen ? ', ' + tr('ws.wn.unseen', { n: unseen }) : '')} onClick={() => { setOpen(false); app.setState({ menu: null }); app.wsOpen('F102'); }}>
+        <span className="lb">{tr('ws.wn.menu')}</span>{unseen ? <span className="ht" data-testid="whatsnew-dot">{unseen}</span> : null}
+      </button>
     </>
   );
 }

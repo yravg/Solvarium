@@ -11,6 +11,7 @@
 // ctx = { t, features: Map(id -> descriptor), nameOf(id), role, canUndo, canRedo, windows: [{ key, id, name, on }], panels, tab, focusKey }
 import { canOpen, ROLES } from '../registry.js';
 import { lockOf } from './editions.js';
+import { unseenCount } from './whatsNew.js';
 
 export const GROUP_IDS = ['project', 'gantt', 'action', 'filter', 'calc', 'risk', 'reports', 'compare', 'view', 'window', 'help'];
 export const CALC = [['cpm', 'F9'], ['level', 'Ctrl+F9'], ['peaks', 'Ctrl+F8'], ['costs', 'F8']];
@@ -170,6 +171,7 @@ export function buildMenuBar(ctx) {
       { ...m.feature('F92'), ...(ctx.features.get('F30') ? {} : { disabled: true, reason: t('ws.shell.not_available') }), key: 'hp:api', badge: t('ws.bar.new'), label: t('ws.uiam.api'), act: { do: 'open', id: 'F92', props: { page: 'api' } } },
       { ...m.feature('F92'), key: 'hp:news', badge: t('ws.bar.new'), label: t('ws.uiam.news'), act: { do: 'open', id: 'F92', props: { page: 'news' } } },
       { ...m.feature('F92'), key: 'hp:support', badge: t('ws.bar.new'), label: t('ws.uiam.support'), act: { do: 'open', id: 'F92', props: { page: 'support' } } },
+      { ...m.feature('F102'), key: 'hp:tour', badge: unseenCount() ? String(unseenCount()) : t('ws.bar.new'), label: t('ws.wn.menu'), act: { do: 'open', id: 'F102' } },
       sep(m.feature('F27')), m.feature('F38'), m.feature('F42'), m.feature('F28'), m.feature('F29'),
     ],
   };

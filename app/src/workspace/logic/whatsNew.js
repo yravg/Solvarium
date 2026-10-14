@@ -1,0 +1,230 @@
+// What's new (F102): the recorded list of updates and the guided tour over them. Pure data and helpers, no React and no DOM, so a node test can check the whole registry.
+//
+// A release groups entries; an entry is one thing a wave built (id = board or feature code such as L-01 or F19) or one item that is coming soon.
+// status: 'new' (a window or control that did not exist), 'improved' (an existing one got a switch or more reach), 'soon' (planned, or waiting on the owner or an outside service).
+// A step opens something and points at one control:
+//   { open: 'F19', props?, target?, text }   open that window (props reach it as `props`), then point at the element data-testid=target (no target = the window itself)
+//   { tab: 'gantt', target?, text }          switch the main tab, then point
+//   { select: true, ... }                    also select the first activity of the open project (api.select), for steps that need one
+// The tour always starts on the 1km road #5 demo (DEMO). Add an entry with `node scripts/whatsnew-add.mjs` (documented in CLAUDE.md Commands); the 'Take a tour' rows
+// of the View menu are separate (onboarding/TourLaunch.jsx) and so is the changelog page of the Help menu (help/releases.js).
+import { MAIN_TABS, LAB_TABS } from './headerNav.js';
+import { bestEffort } from '../../util/safe.js';
+
+export const DEMO = { key: 'demo-spider-5', code: 'SP-ROAD-5' };
+export const STATUSES = ['new', 'improved', 'soon'];
+export const KNOWN_TABS = [...MAIN_TABS, ...LAB_TABS];
+
+const s = (open, target, text, props) => ({ open, ...(target ? { target } : {}), text, ...(props ? { props } : {}) });
+const t = (tab, target, text) => ({ tab, ...(target ? { target } : {}), text });
+const e = (id, status, title, summary, ...steps) => ({ id, status, title, summary, windowId: steps[0].open || steps[0].tab, steps });
+const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
+
+export const RELEASES = [
+  { id: 'w7', date: '2026-10-14', title: 'Wave 7: the Spider look and the guided tour', entries: [
+    e('W7-TOUR', 'new', 'Guided tour of the updates', 'This window: every update recorded with a New, Improved or Soon chip, searchable, and a tour that walks it on the 1km road #5 demo.',
+      s('F102', 'wn-start', 'Start tour walks every update in order; Play on a row walks just that one.')),
+    e('W7-TREE', 'soon', 'Project window with Spider-style icons', 'The main window gets Spider Project launcher icons, grouped as in the Spider project window, and drops the word Spider from the tree.',
+      s('U01', null, 'The Project Window is the launcher the new icons land in.')),
+    e('W7-GANTT', 'soon', 'Expand materials, resources and activities in the Gantt', 'Material and resource Gantt rows expand to the activities that use them; the activity Gantt rows expand to crew and resources.',
+      t('gantt', null, 'The Gantt is where the expanders arrive.')),
+    e('W7-BACK', 'soon', 'Back to the previous viewing condition', 'A Back button returns to the previous view (tab, filter, window layout), not only the last activity edit.',
+      t('gantt', null, 'Back will sit beside Undo; today only activity changes undo.')),
+    e('W7-DEMO', 'soon', '1km road #5 as the demo and benchmark', 'The Demo buttons open the Spider 1km road #5 project instead of Riverside 30, and the Validation tab scores it against Spider.',
+      t('projects', null, 'The Projects home is where the Demo buttons are.')),
+  ] },
+  { id: 'finish', date: '2026-10-14', title: 'Finish wave: a switch for every open item', entries: [
+    e('L-07', 'improved', 'Baseline comparison after calculation', 'Update baseline comparison after calculation is a real switch on the portfolio levelling page (default off).',
+      s('F18', 'f18-pf', 'Portfolio levelling and baseline options.', { page: 'port' })),
+    e('L-13', 'improved', 'Level with the teams, plus Verify', 'The Spider methods that read teams can honour them; a Verify tab checks the result. Default off.',
+      s('F18', 'f18-teams-res', 'Teams table and allocations; the Level with the teams switch is beside it.', { page: 'res' })),
+    e('L-04', 'improved', 'Adjust durations: Adjustable flag', 'Adjust source chooses the exclude list or the Adjustable flag on each activity (default list).',
+      s('F19', 'f19-adj', 'Adjust and cancel adjustment of durations.')),
+    e('L-11', 'improved', 'Variable load', 'A lower load for a longer duration, booked by the Spider leveller; the day grid keeps Number x Load. Default off.',
+      s('F18', 'f18-var-load', 'Variable load switch.', { page: 'res' })),
+    e('T-07', 'improved', 'Relative priority and target dates', 'Use relative priority and target dates is a switch on the Data page of the activity (default off).',
+      s('F01', 'f01', 'Activity properties, Data page.', { page: 'data' })),
+    e('F-01', 'improved', 'Cost multipliers and error mode', 'Apply cost multipliers and the export error mode (Block export or Write and list the errors).',
+      s('F64', 'f64', 'Currencies tab: dated rates and the multipliers preview.')),
+    e('F-03', 'improved', 'Portfolio cash flow', 'Levelled plan and Convert member currencies switches on the cost-centre and portfolio expense page.',
+      s('F78', 'f78-basis', 'Cost centres over a programme, with the two switches.')),
+    e('F-04', 'improved', 'Typed NPV fields', 'Apply all field types lets cost-centre, material and common NPV types count; only COST applied before.',
+      s('F73', 'f73', 'Investment and NPV settings.')),
+    e('T-03', 'improved', 'Per-activity NPV, IRR and MIRR', 'Per-activity investment columns in the table views (default off).',
+      s('F09', 'f09', 'Table views, with the investment column group.')),
+    e('S-02', 'improved', 'General Report user fields', 'The User fields option of the spend report now applies when the project has a number user field.',
+      s('F99', 'gr', 'General Report builder.')),
+    e('S-04', 'improved', 'What Monte Carlo may write', 'Monte Carlo may write: Durations only (default), with the wider choices behind the switch.',
+      s('F98', 'rr', 'Risk results: set project values from Monte Carlo.')),
+    e('T-01', 'improved', 'Raw views editable', 'Raw views become editable for the documented tables (default read-only).',
+      s('F09', 'f09-cat', 'The view catalogue pane lists the raw views.')),
+    e('E-02', 'improved', 'When the licence key expires', 'Keep the edition (default) or a 14 day grace period after the key expires.',
+      s('F97', 'f97-expiry', 'Licence expiry rule.')),
+    e('E-05', 'improved', 'Sign in with server accounts', 'The login gate can use hosted server accounts as well as the device passphrase.',
+      s('F74', 'f74', 'Users and access, with the Sign in with option.', { tab: 'security' })),
+    e('I-06', 'improved', 'Web viewer sign-in per site', 'Access codes (default) or product users when hosted.',
+      s('F67', 'f67-hv', 'Embedded web viewer settings.', { tab: 'web' })),
+    e('I-09', 'improved', 'IFC schematic and 3D view', 'View Schematic (default) or 3D when the IFC file carries geometry. Tested on a synthetic IFC only.',
+      s('F12', 'f12-ifc', 'IFC element list and 4D date colouring.', { tab: 'ifc' })),
+    e('G-03', 'improved', 'Gantt legend colours', 'Legend colours: Solvarium (default) or Spider-like; seven of the eight Spider hex values are ASSUMED.',
+      s('F07', 'f07-legend', 'Gantt legend and colour scheme.')),
+    e('G-06', 'improved', 'Phase comment count', 'The phase comment count on the Gantt is a switch, off by default.',
+      s('F74', 'f74-chat', 'Team chat and phase comments.', { tab: 'chat' })),
+    e('A-04', 'improved', 'Hotkey scheme', 'F4 opens Import from text, Alt+X can close the project; the Hotkey scheme switch keeps Solvarium keys by default.',
+      s('F28', 'f28', 'Keyboard window with the hotkey list.', { tab: 'keys' })),
+    e('A-01', 'improved', 'AA text colours', 'The default theme now meets AA contrast. The accent colour still needs the owner sign-off.',
+      s('F56', 'f56-cd', 'Themes: contrast default and the named themes.')),
+    e('A-02', 'improved', 'Screen-reader names and grid keys', 'The table views are an ARIA grid: named cells, roving focus, Home, End and Page keys. Checked by an automated audit only.',
+      s('F09', 'f09', 'Focus the grid and use the arrow keys.')),
+    e('A-03', 'improved', 'Review translations', 'Accept, edit or flag each machine-drafted translation, with a placeholder check and a JSON export.',
+      s('F50', 'f50-review', 'Review translations tab.')),
+    e('A-05', 'improved', 'Help pages and API description', 'Hotkeys, API description, What is new and Support in one window; read the API description from this server.',
+      s('F92', 'f92', 'Help pages.')),
+    e('I-05', 'improved', 'Upload targets', 'FTP, FTPS, SFTP and cloud targets can be tested and written to (fake servers only so far). Data connection Passive by default.',
+      s('F67', 'f67-tg', 'Targets tab.', { tab: 'targets' })),
+    e('E-06', 'improved', 'FTP in distribution', 'Distribution transport: files by hand (default), shared folder, or FTP; e-mail stays locked until a mail contract exists.',
+      s('F74', 'f74-dist', 'Send, Receive and Merge steps.', { tab: 'dist' })),
+  ] },
+  { id: 'mock-calc', date: '2026-10-14', title: 'Calculation and levelling windows', entries: [
+    e('L-01', 'new', 'Backward, ALAP and target finish on the day grid', 'Calculation options gain backward calculation, ALAP and a target finish date with validation and an early warning.',
+      s('F19', 'f19-cpm-dir', 'Choose the CPM direction; the target finish is beside it.', { page: 'cpm' })),
+    e('L-02', 'new', 'Restore broken links: the full radio set', 'Four choices for what to restore after a link is broken, with a live count of what each touches.',
+      s('F19', 'f19-restore', 'Restore broken links.')),
+    e('L-03', 'new', 'Without calculating floats on the CPM page', 'The same stored switch as on the Reserves page, now on the CPM page too.',
+      s('F19', 'f19-cpm-nofloats', 'Without calculating floats.', { page: 'cpm' })),
+    e('L-05', 'new', 'Day-grid calculation result panel', 'A KPI row, Activities, Summary and Warnings at the top of the calculation window, with Show in Gantt.',
+      s('F10', 'f10', 'Calculation window; run a calculation to fill the panel.')),
+    gap(e('L-06', 'new', 'Previous version picker', 'Pick a previous version from another project, storage or a .sprj file; shows how the order is read.',
+      s('F18', 'f18-prev', 'Previous version method.', { page: 'method' })), 'Only .sprj files are read as a file.'),
+    e('L-08', 'new', 'Cost-centre limit levelling', 'A limit kind for cost centres: choose the centre and give a budget per period.',
+      s('F18', 'f18-limits', 'Limits.', { page: 'res' })),
+    e('L-09', 'new', 'Calculation reports from the Calc menu', 'Phase dates, department dates, resource dates and scheduled workloads as four menu entries.',
+      s('F10', 'f10', 'The Calc menu in the menu bar lists the four reports.')),
+    e('L-10', 'new', 'Warning click-through', 'A calculation warning is a button that takes you to the object it is about.',
+      s('F10', 'f10', 'Warnings list; click one to land on its object.')),
+    e('L-12', 'new', 'Incremental CPM and live status', 'A switch for incremental recalculation and a status chip that says when the last run was full.',
+      s('F23', 'f23', 'Project properties, Calculation page.')),
+  ] },
+  { id: 'mock-data', date: '2026-10-14', title: 'Costs, scripts and table windows', entries: [
+    e('F-02', 'new', 'Cost components and material periods', 'Cost components and material consumption by week, month, quarter or year, with a chart and CSV.',
+      s('F77', 'f77', 'Periods view.')),
+    e('S-01', 'new', 'Command palette reference', 'All 372 commands in 14 groups with status and reason filters and a CSV copy.',
+      s('F70', 'f70', 'Scripts console, Reference tab.', { tab: 'reference' })),
+    e('S-03', 'new', 'Script bindings', 'Run a script on an event or from a window; it runs as a proposal, with a loop guard.',
+      s('F71', 'f71', 'Scripts, Bindings tab.', { tab: 'bindings' })),
+    e('S-05', 'new', 'Action menu: Script submenu', 'New, Execute and favourite scripts from the Action menu.',
+      s('F100', 'xs', 'Execute script.')),
+    gap(e('S-06', 'new', 'Send notifications and standard reference books', 'Project menu items: tell the people with tasks in the next period, and create the productivity and unit-cost books.',
+      s('F101', 'xp', 'Send notifications.')), 'Nothing is mailed (no mail contract); the standard books are created empty.'),
+    e('T-02', 'new', 'Material sets and users views', 'Two more table views with an Edit contents popover.',
+      s('F09', 'f09-cat', 'Pick Material sets or Users in the catalogue.')),
+    e('T-04', 'new', 'Colour swatches and link cells', 'Colour cells with a 16-colour picker, and Ctrl+Click link cells.',
+      s('F09', 'f09', 'Table views.')),
+    e('T-05', 'new', 'Additional fields and code rules', 'Project code rules are checked live; Save stays off with the reason.',
+      s('F23', 'f23-code', 'Project code.')),
+    e('T-06', 'new', 'Activity pages: Links, Additional, References, Calculated', 'Four more pages in the activity window.',
+      s('F01', 'f01', 'Activity properties.', { page: 'links' })),
+    e('T-08', 'new', 'Resources, Production, Cost and Materials pages', 'The Resources toolbar, a derived label and the unit cost view in the activity window.',
+      s('F01', 'f01-addres', 'Add a resource assignment.', { page: 'resources' })),
+  ] },
+  { id: 'mock-team', date: '2026-10-14', title: 'Editions, import and Gantt windows', entries: [
+    e('E-01', 'new', 'Edition gating', 'A feature outside your edition opens a clear locked page that says why and what to do.',
+      s('F97', 'f97-edition', 'Licence and edition.')),
+    e('E-03', 'new', 'Activity cap banner and delete-to-fit', 'Over the cap a read-only banner offers Delete to fit or Change edition.',
+      s('F97', 'f97-edition', 'The cap banner shows on a project over the edition limit.')),
+    e('E-04', 'new', 'Editable PBS table', 'Rename, code, add, indent, outdent, move and delete PBS nodes with one undo.',
+      s('F75', 'f75', 'Portfolio window, PBS tab.', { tab: 'pbs' })),
+    e('E-07', 'new', 'Spider-style tree main window', 'Projects, Portfolios and Documents as a tree; the ribbon stays the default.',
+      t('projects', 'nav-mode', 'The Navigation switch.')),
+    e('E-08', 'new', 'Access grants from a file', 'Load user, node, group and level rows, merge or replace, with a last-Admin check.',
+      s('F74', 'f74-access', 'Access tab.', { tab: 'access' })),
+    e('I-01', 'new', 'Transfer data to results statistics', 'Send report data into the results statistics table.',
+      s('F47', 'f47', 'Reports window.')),
+    e('I-02', 'new', 'Data distribution on the graph', 'Finish and cost histograms, cumulative curve, P10 / P50 / P80 / P90, copy and PNG.',
+      s('F66', 'f66', 'Monte Carlo window.')),
+    e('I-03', 'new', 'Import from text', 'Three steps with a review before anything is written.',
+      s('F16', 'f16', 'Import window.')),
+    e('I-04', 'new', 'MSP UID and WBS-to-code import', 'Re-import a Microsoft Project file matching by Activity ID, MSP UID or name and WBS.',
+      s('F16', 'f16', 'Import window.')),
+    e('I-07', 'new', 'Sample datasets', 'Hand-computed samples for ctl and sdpm, and a stand-in for finmat.',
+      t('projects', null, 'Projects home.')),
+    e('I-08', 'new', 'Comparison by cost, material and period', 'Category rail with New chips and switches for the comparison window.',
+      s('F36', 'f36', 'Comparison window.')),
+    e('G-01', 'new', 'Gantt Materials mode', 'Icon-only view chips below 1700 px and a Materials chip that says why it is off.',
+      s('F07', 'f07-asg', 'Gantt options.')),
+    e('G-02', 'new', 'Interruption rendering', 'One bar, Pieces or Detailed.',
+      t('gantt', null, 'Interruptions control in the Gantt options.')),
+    e('G-04', 'new', 'ACWP pane', 'Actual cost lower pane with CV and CPI readout.',
+      t('gantt', null, 'Add the ACWP pane from the lower panes.')),
+    e('G-05', 'new', 'Line of balance: 2D zone editing', 'Select and edit zones with handles, snap and undo.',
+      s('F72', 'f72-canvas', 'Line of balance canvas.')),
+  ] },
+  { id: 'soon', date: '2026-10-14', title: 'Coming soon', entries: [
+    e('SOON-MAIL', 'soon', 'Real e-mail sending', 'Notices and distribution packages leave by e-mail once a mail contract is set; today every notice logs not sent.',
+      s('F101', 'xp', 'Send notifications logs instead of sending.')),
+    e('SOON-NORMS', 'soon', 'Standard norm content for the reference books', 'The two standard books are created empty until the owner supplies the norms.',
+      s('F101', 'xp', 'Create standard reference books.', { dlg: 'books' })),
+    e('SOON-FTP', 'soon', 'Real FTP, SFTP and cloud servers', 'The upload paths are proven on fakes; SFTP host keys need an SSH client.',
+      s('F67', 'f67-tg', 'Targets.', { tab: 'targets' })),
+    e('SOON-LIC', 'soon', 'Vendor licence key issuing', 'Public key provisioning and the expired-key rule await an outside issuer.',
+      s('F97', 'f97-key', 'Licence key.')),
+    e('SOON-LEGEND', 'soon', 'Real Spider legend colours', 'Spider hex values are known for one of eight elements; Apply Spider stays off until all eight are entered.',
+      s('F07', 'f07-legend', 'Legend colours.')),
+    e('SOON-W69', 'soon', 'Portfolio levelling with shared materials and financing', 'Levelling a programme with shared pools and financing needs an engine step (W-69).',
+      s('F18', 'f18-pf', 'Portfolio page.', { page: 'port' })),
+    e('SOON-IFC', 'soon', 'A real IFC model in 3D', 'Tested on synthetic files; the BIM edition lock is unconfirmed.',
+      s('F12', 'f12-ifc', 'IFC.', { tab: 'ifc' })),
+    e('SOON-LOCALE', 'soon', 'Human review of the translations', 'Ten locales are machine drafts; a human reviewer accepts them in the review screen.',
+      s('F50', 'f50-review', 'Review translations.')),
+    e('SOON-SR', 'soon', 'A real screen-reader pass', 'The grid is ARIA-correct by audit; a person with a screen reader still has to confirm it.',
+      s('F09', 'f09', 'Table views.')),
+    e('SOON-HOST', 'soon', 'Hosted web viewer on a server', 'Proven on a mock server; waiting for a real hosted instance.',
+      s('F67', 'f67-hv', 'Web viewer.', { tab: 'web' })),
+  ] },
+];
+
+export const allEntries = (releases = RELEASES) => releases.flatMap(r => r.entries.map(x => ({ ...x, release: r.id, date: r.date, releaseTitle: r.title })));
+export const findEntry = (id, releases = RELEASES) => allEntries(releases).find(x => x.id === id) || null;
+
+/** Search (id, title, summary) and status filter; both optional. Returns the releases that still have entries. */
+export function filterReleases(releases, { q = '', status = 'all' } = {}) {
+  const needle = String(q).trim().toLowerCase();
+  const ok = (x) => (status === 'all' || x.status === status) && (!needle || (x.id + ' ' + x.title + ' ' + x.summary).toLowerCase().includes(needle));
+  return releases.map(r => ({ ...r, entries: r.entries.filter(ok) })).filter(r => r.entries.length);
+}
+
+/** Problems in a registry (empty list = fine). windowIds and targetOk come from the caller (the catalog and the source tree). */
+export function validate(releases, { windowIds, targetOk = () => true } = {}) {
+  const bad = [], seen = new Set();
+  for (const r of releases) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date) || !r.title) bad.push('release ' + r.id + ': date or title');
+    for (const x of r.entries) {
+      const w = x.id + ': ';
+      if (seen.has(x.id)) bad.push(w + 'duplicate id'); seen.add(x.id);
+      if (!STATUSES.includes(x.status)) bad.push(w + 'status ' + x.status);
+      if (!x.title || !x.summary) bad.push(w + 'title or summary missing');
+      if (!x.steps || !x.steps.length) bad.push(w + 'no steps');
+      for (const [i, st] of (x.steps || []).entries()) {
+        if (!st.text) bad.push(w + 'step ' + (i + 1) + ' has no text');
+        if (st.open && windowIds && !windowIds.has(st.open)) bad.push(w + 'step ' + (i + 1) + ' unknown window ' + st.open);
+        if (st.tab && !KNOWN_TABS.includes(st.tab)) bad.push(w + 'step ' + (i + 1) + ' unknown tab ' + st.tab);
+        if (!st.open && !st.tab) bad.push(w + 'step ' + (i + 1) + ' opens nothing');
+        if (st.target && !targetOk(st.target)) bad.push(w + 'step ' + (i + 1) + ' target not in the source: ' + st.target);
+      }
+    }
+  }
+  return bad;
+}
+
+// "Seen" marks: one localStorage key holding the ids the person has played or opened. Storage may be blocked: then nothing is remembered and nothing breaks.
+export const SEEN_KEY = 'airl.whatsnew.seen.v1';
+export function readSeen(st = globalThis.localStorage) {
+  try { const v = JSON.parse(st.getItem(SEEN_KEY) || '[]'); return new Set(Array.isArray(v) ? v : []); } catch { return new Set(); }
+}
+export function markSeen(ids, st = globalThis.localStorage) {
+  const set = readSeen(st); for (const id of ids) set.add(id);
+  try { st.setItem(SEEN_KEY, JSON.stringify([...set])); } catch (err) { bestEffort('seen marks: storage blocked, kept for this session only')(err); }
+  return set;
+}
+/** The unseen count on the entry point: 'new' and 'improved' entries not yet played ('soon' ones never nag). */
+export const unseenCount = (seen = readSeen(), releases = RELEASES) => allEntries(releases).filter(x => x.status !== 'soon' && !seen.has(x.id)).length;
