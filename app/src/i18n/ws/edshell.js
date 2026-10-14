@@ -27,6 +27,7 @@ const S = {
   'ws.cap.sel_of': ['{n} of {m}', '{n} dari {m}'], 'ws.cap.bar': ['Selected to delete', 'Dipilih untuk dihapus'],
   'ws.cap.need': ['Select {n} more.', 'Pilih {n} lagi.'], 'ws.cap.enough': ['Enough selected.', 'Sudah cukup dipilih.'],
   'ws.cap.ms': ['Milestones count against the cap ({n} of the {m}).', 'Milestone dihitung dalam batas ({n} dari {m}).'],
+  'ws.cap.ms_off': ['Milestones are not counted against the cap ({n} in this project); delete work activities.', 'Milestone tidak dihitung dalam batas ({n} di proyek ini); hapus aktivitas kerja.'],
   'ws.cap.pick': ['Pick:', 'Pilih:'], 'ws.cap.p_last': ['The last {n} by ID', '{n} terakhir menurut ID'], 'ws.cap.p_notstarted': ['Not started first', 'Belum mulai dulu'],
   'ws.cap.p_nopreds': ['No predecessors', 'Tanpa pendahulu'], 'ws.cap.clear': ['Clear', 'Kosongkan'],
   'ws.cap.list': ['Activities to delete', 'Aktivitas yang dihapus'], 'ws.cap.del': ['Delete', 'Hapus'], 'ws.cap.del_id': ['Delete {id}', 'Hapus {id}'],
@@ -47,9 +48,25 @@ const S = {
   'ws.ed.banner_cap': ['Read-only: this project has {n} activities and the edition cap is {cap}. Delete activities to fit the cap, or change the edition in Plans and editions.', 'Hanya-baca: proyek ini memiliki {n} aktivitas dan batas edisi adalah {cap}. Hapus aktivitas hingga sesuai batas, atau ganti edisi di Paket dan edisi.'],
   'ws.ed.banner_viewer': ['Free Viewer: you can open, filter, report and print. Changes are off{p}.', 'Penampil Gratis: Anda dapat membuka, menyaring, melaporkan dan mencetak. Perubahan nonaktif{p}.'],
   'ws.ed.banner_viewer_p': [' except progress entry', ' kecuali entri progres'],
+  'ws.ed.banner_cap_ms': [' Only work activities are counted; milestones are not.', ' Hanya aktivitas kerja yang dihitung; milestone tidak.'], // G-15
+  'ws.ed.banner_lapsed_readonly': ['The licence key has expired: this copy is read-only until a new key is activated in Licence and activation.', 'Kunci lisensi telah kedaluwarsa: salinan ini hanya-baca sampai kunci baru diaktifkan di Lisensi dan aktivasi.'], // E-02
+  'ws.ed.banner_lapsed_grace': ['The licence key has expired. Editing stays on for {n} more day(s), then this copy turns read-only. Activate a new key in Licence and activation.', 'Kunci lisensi telah kedaluwarsa. Penyuntingan tetap aktif {n} hari lagi, lalu salinan ini hanya-baca. Aktifkan kunci baru di Lisensi dan aktivasi.'],
+  'ws.ed.banner_lapsed_block': ['The licence key has expired: this copy is read-only and the paid windows are locked until a new key is activated in Licence and activation.', 'Kunci lisensi telah kedaluwarsa: salinan ini hanya-baca dan jendela berbayar terkunci sampai kunci baru diaktifkan di Lisensi dan aktivasi.'],
   // E-05 login gate: the dialog on opening a project with users, the summary row and the status-bar item (read at project open, so eager)
   'ws.login.title': ['Sign in to {name}', 'Masuk ke {name}'], 'ws.login.note': ['This project has users. Sign in to open it. Your access rights apply from the moment you sign in.', 'Proyek ini punya pengguna. Masuk untuk membukanya. Hak akses Anda berlaku sejak Anda masuk.'],
   'ws.login.user': ['User', 'Pengguna'], 'ws.login.pass': ['Passphrase', 'Frasa sandi'], 'ws.login.nopass': ['Users have no passphrase today. The field only appears when an Admin has set one for that user.', 'Pengguna belum punya frasa sandi. Kolom ini baru muncul bila Admin menetapkannya untuk pengguna itu.'],
+  'ws.login.mode': ['Sign in with', 'Masuk dengan'], 'ws.login.mode_device': ['Device gate', 'Gerbang perangkat'], 'ws.login.mode_server': ['Server accounts', 'Akun server'], // E-05
+  'ws.login.mode_help_device': ["Pick your name from this project's users (a passphrase if an Admin set one). Checked on this device only.", 'Pilih nama Anda dari pengguna proyek ini (frasa sandi bila Admin menetapkannya). Hanya diperiksa di perangkat ini.'],
+  'ws.login.mode_help_server': ['Use the e-mail and password of your account on the server. The e-mail must belong to a user of this project, whose rights then apply.', 'Pakai e-mail dan kata sandi akun Anda di server. E-mail harus milik pengguna proyek ini, yang haknya berlaku.'],
+  'ws.login.mode_rec': ['Recommended: Server accounts when a server is configured, otherwise the device gate.', 'Disarankan: Akun server bila server dikonfigurasi, jika tidak gerbang perangkat.'],
+  'ws.login.mode_rec_srv': ['Recommended: Server accounts (a server answers here).', 'Disarankan: Akun server (ada server yang menjawab di sini).'],
+  'ws.login.email': ['E-mail', 'E-mail'], 'ws.login.spass': ['Password', 'Kata sandi'],
+  'ws.login.server': ['The server checks your password. Your rights come from the users of this project.', 'Server memeriksa kata sandi Anda. Hak Anda berasal dari pengguna proyek ini.'],
+  'ws.login.e_noserver': ['No server answers here. Switch to the device gate.', 'Tidak ada server yang menjawab di sini. Pindah ke gerbang perangkat.'],
+  'ws.login.e_sempty': ['Enter the e-mail and the password of your server account.', 'Masukkan e-mail dan kata sandi akun server Anda.'],
+  'ws.login.e_spass': ['The server did not accept that e-mail and password.', 'Server tidak menerima e-mail dan kata sandi itu.'],
+  'ws.login.e_snot': ['{name} is not a user of {proj}. Ask an Admin to add this e-mail.', '{name} bukan pengguna {proj}. Minta Admin menambahkan e-mail ini.'],
+  'ws.login.e_sdown': ['The server could not be reached: {text}', 'Server tidak dapat dihubungi: {text}'],
   'ws.login.local': ['This sign-in works on this device only. The project file still holds its data. A hosted organisation signs in on the server.', 'Masuk ini hanya berlaku di perangkat ini. Berkas proyek tetap menyimpan datanya. Organisasi hosting masuk di server.'],
   'ws.login.e_pass': ['That passphrase does not match {name}. Try again, or ask an Admin to reset it.', 'Frasa sandi itu tidak cocok dengan {name}. Coba lagi, atau minta Admin menyetel ulang.'], 'ws.login.e_empty': ['Enter the passphrase of {name}.', 'Masukkan frasa sandi {name}.'],
   'ws.login.e_noaccess': ['{name} has no access to {proj}. Ask an Admin.', '{name} tidak punya akses ke {proj}. Tanyakan ke Admin.'], 'ws.login.e_nouser': ['That user is not in this organisation.', 'Pengguna itu tidak ada di organisasi ini.'],

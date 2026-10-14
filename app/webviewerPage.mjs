@@ -9,12 +9,12 @@ export const PAGE_HTML = String.raw`<!doctype html>
   <section id="v-login" class="center" aria-labelledby="h-login">
     <form id="f-login" class="card" autocomplete="on">
       <h1 id="h-login">Sign in</h1><p id="login-sub" class="note"></p>
-      <label for="u">User name</label><input id="u" name="username" type="text" autocomplete="username" required>
+      <label for="u">{{ULABEL}}</label><input id="u" name="username" type="text" autocomplete="username" required>
       <label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required>
       <label class="check"><input id="show" type="checkbox"> Show password</label>
       <button id="go" type="submit" class="btn primary">Sign in</button>
       <p id="login-err" class="msg bad" role="alert" hidden></p>
-      <p class="note">Forgot the password? Ask the planner. There is no reset on this page.</p>
+      <p class="note">{{FORGOT}}</p>
     </form>
   </section>
   <section id="v-main" hidden>

@@ -4,11 +4,12 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
-import { readEdition } from '../logic/editions.js';
+import { readEdition, isMilestone } from '../logic/editions.js';
 import { capState, fitRows, pickIds, fitPlan, fitReady, isBig } from '../logic/capFit.js';
 
 export default function CapFitDialog({ app, onClose }) {
-  const project = app.project, st = React.useMemo(() => capState(readEdition(globalThis.localStorage), project), [project]);
+  const project = app.project, onlyWork = readEdition(globalThis.localStorage).countMilestones === false; // G-15: milestones free no room when they are not counted
+  const st = React.useMemo(() => capState(readEdition(globalThis.localStorage), project), [project, onlyWork]);
   // a big project paints a skeleton first (counts and link impact), then the rows; the buttons stay locked meanwhile
   const [loaded, setLoaded] = React.useState(() => !isBig(project));
   React.useEffect(() => { if (loaded) return undefined; const t = setTimeout(() => setLoaded(true), 0); return () => clearTimeout(t); }, [loaded]);
@@ -23,9 +24,11 @@ export default function CapFitDialog({ app, onClose }) {
     return () => window.removeEventListener('keydown', esc, true);
   }, []);
   const plan = React.useMemo(() => (loaded ? fitPlan(project, [...sel]) : { removed: 0, linksGone: 0 }), [project, sel, loaded]);
-  const { ready: fits, need } = fitReady(st, sel.size), ready = fits && loaded;
+  const msIds = React.useMemo(() => new Set(project.activities.filter(isMilestone).map(a => a.id)), [project]);
+  const counted = onlyWork ? [...sel].filter(id => !msIds.has(id)).length : sel.size;
+  const { ready: fits, need } = fitReady(st, counted), ready = fits && loaded;
   const toggle = (id) => setSel(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const pick = (kind) => setSel(new Set(pickIds(project, kind, st.mustDelete)));
+  const pick = (kind) => setSel(new Set(pickIds(project, kind, st.mustDelete, onlyWork)));
   const go = () => {
     const r = app.wsCommit(plan.project, tr('ws.cap.label', { n: plan.removed }));
     if (r && r.ok) { onClose(); return; }
@@ -40,12 +43,12 @@ export default function CapFitDialog({ app, onClose }) {
           <div><span>{tr('ws.cap.k_acts')}</span><b data-testid="cap-k-acts">{st.count}</b></div>
           <div><span>{tr('ws.cap.k_cap')}</span><b>{st.cap}</b></div>
           <div><span>{tr('ws.cap.k_must')}</span><b data-testid="cap-k-must">{st.mustDelete}</b></div>
-          <div><span>{tr('ws.cap.k_sel')}</span><b data-testid="cap-k-sel">{tr('ws.cap.sel_of', { n: sel.size, m: st.mustDelete })}</b></div>
+          <div><span>{tr('ws.cap.k_sel')}</span><b data-testid="cap-k-sel">{tr('ws.cap.sel_of', { n: counted, m: st.mustDelete })}</b></div>
         </div>
-        <div className={'ws-cap-bar' + (ready ? ' ok' : '')} role="progressbar" aria-label={tr('ws.cap.bar')} aria-valuemin="0" aria-valuemax={st.mustDelete} aria-valuenow={Math.min(sel.size, st.mustDelete)}>
-          <i style={{ width: Math.min(100, st.mustDelete ? (sel.size / st.mustDelete) * 100 : 0) + '%' }} />
+        <div className={'ws-cap-bar' + (ready ? ' ok' : '')} role="progressbar" aria-label={tr('ws.cap.bar')} aria-valuemin="0" aria-valuemax={st.mustDelete} aria-valuenow={Math.min(counted, st.mustDelete)}>
+          <i style={{ width: Math.min(100, st.mustDelete ? (counted / st.mustDelete) * 100 : 0) + '%' }} />
         </div>
-        <p className="ws-cap-note" data-testid="cap-need">{need ? tr('ws.cap.need', { n: need }) : tr('ws.cap.enough')} {tr('ws.cap.ms', { n: st.milestones, m: st.count })}</p>
+        <p className="ws-cap-note" data-testid="cap-need">{need ? tr('ws.cap.need', { n: need }) : tr('ws.cap.enough')} {onlyWork ? tr('ws.cap.ms_off', { n: st.milestones }) : tr('ws.cap.ms', { n: st.milestones, m: st.count })}</p>
         <div className="ws-cap-picks">
           <span>{tr('ws.cap.pick')}</span>
           <button type="button" className="btn sm" ref={first} disabled={!loaded} data-testid="cap-pick-last" onClick={() => pick('last')}>{tr('ws.cap.p_last', { n: st.mustDelete })}</button>
