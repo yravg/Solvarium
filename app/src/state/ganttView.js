@@ -19,7 +19,8 @@ import { pauseGapsDays, pieceGapsDays, stageRows } from '../workspace/logic/inte
 import { interruptGeometry, interruptItems, interruptionsAvailable, stageCheck } from '../analysis/gantt/interrupt.js';
 import { cancelledBar, branchCaption } from '../workspace/logic/ganttBranch.js';
 import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
-import { filterActivities, groupKeyOf, levelOf, groupVisibility, pathChain, openEndSets, OPEN_LABEL, wbsLabel, sortWbsPaths } from '../analysis/gantt/filters.js';
+import { filterActivities, groupKeyOf, groupVisibility, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
+import { bandTree, bandLabel, bandColor } from '../analysis/gantt/groupSort.js';
 import { resourceGanttRows } from '../analysis/gantt/resourceRows.js';
 import { materialGanttRows, matCols, MAT_COL_W } from '../analysis/gantt/materialRows.js';
 import { MG } from '../analysis/gantt/expandRows.js';
@@ -355,18 +356,18 @@ export const ganttViewActions = {
         if (placed) { if (isConG) { for (const t of calG.workList) { if (t >= maxF) break; if (t >= minS) gdur++; } } else gdur = maxF - minS; }
         const gx = placed ? minS * ppd : 0, gw2 = placed ? Math.max(2, (maxF - minS) * ppd) : 0;
         const segs = isCol ? groupSegments(gs.groupInsight, node.all, { crit: geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => groupKeyOf(gs.structure, a), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || pal.group }) : [];
-        const geo = { bar: placed && gs.showGroupBars ? { x: gx, w: gw2, color: pal.group } : null, segs, barTop: 10, barH: 6 };
+        const geo = { bar: placed && gs.showGroupBars && gs.groupTotals ? { x: gx, w: gw2, color: pal.group } : null, segs, barTop: 10, barH: 6 };
         return {
-          key: 'g_' + node.key, isGroup: true, isAct: false, h: Math.round(26 * denseK), lvl: node.level - 1, gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint,
-          gName: (isCol ? '▸ ' : '▾ ') + (gs.structure === 'wbs' ? wbsLabel(p, node.key) : node.key), gCount: isCol ? tr('ws.gt.g_hidden', { n: node.all.length }) : tr('ws.gt.g_activities', { n: node.all.length }),
-          dur: placed ? gdur + unit : '—', sd: placed ? this.fmtDate(minS) : '—', fd: placed ? this.fmtDate(Math.max(minS, maxF - 1)) : '—',
+          key: 'g_' + node.key, isGroup: true, isAct: false, h: Math.round(26 * denseK), lvl: gs.groupIndent ? node.level - 1 : 0, gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint, band: bandColor(node.level, gs),
+          gName: (isCol ? '▸ ' : '▾ ') + bandLabel(p, node.key, gs), gCount: isCol ? tr('ws.gt.g_hidden', { n: node.all.length }) : tr('ws.gt.g_activities', { n: node.all.length }),
+          dur: !gs.groupTotals ? '' : placed ? gdur + unit : '—', sd: !gs.groupTotals ? '' : placed ? this.fmtDate(minS) : '—', fd: !gs.groupTotals ? '' : placed ? this.fmtDate(Math.max(minS, maxF - 1)) : '—',
           change: '—', changeColor: '#B3A88C', spCells: [],
           onClick: (e) => {
             const g = this.state.gantt || {};
             if (e && e.shiftKey && gs.structure === 'wbs') this.setState({ gantt: { ...g, selGroup: node.key, expandLevel: null, collapsed: this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) } });
             else this.setState({ gantt: { ...g, selGroup: node.key, expandLevel: null, collapsed: { ...(g.collapsed || {}), [node.key]: !isCol } } });
           },
-          gBarStyle: placed && gs.showGroupBars ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:10px; width:' + gw2.toFixed(1) + 'px; height:6px; border-radius:1px; background:' + pal.group + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
+          gBarStyle: placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:10px; width:' + gw2.toFixed(1) + 'px; height:6px; border-radius:1px; background:' + pal.group + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           gSegs: segs.map((sg, i) => ({ key: 'sg' + i, style: 'position:absolute; left:' + sg.x.toFixed(1) + 'px; top:8px; width:' + sg.w.toFixed(1) + 'px; height:10px; border-radius:1px; background:' + sg.color + '; z-index:3; opacity:.95; pointer-events:none;' })),
         };
       };
@@ -385,23 +386,17 @@ export const ganttViewActions = {
         if (k === 'tf') return sr ? spiderSortValue('tf', sr, spSortOpt) : bl.TF[a.id];
         return sr ? spiderSortValue(k, sr, { ...spSortOpt, delayText: '' }) : dr ? spiderSortValue(k, dr, { unit: spU, drag: dgDrag && dgDrag.map }) : null;
       };
-      if (view === 'act' && gs.sortKey) {
+      if (view === 'act' && gs.sortKey && !(gs.sortInBands && useWbs)) {
         const byId = new Map(gtActs.map(a => [a.id, a]));
         this._gtKeys = [];
         gtRows = sortCodes(gtActs.map(a => a.id), id => sortVal(byId.get(id)), gs.sortDir).map(id => actRow(byId.get(id)));
       } else if (view === 'act') {
         const build = () => {
         if (useWbs) {
-          // group tree: WBS paths nest by ' / '; the other structures are one level
-          const nodes = new Map(), order = [];
-          const ensure = (key) => { if (!nodes.has(key)) { nodes.set(key, { key, level: gs.structure === 'wbs' ? levelOf(key) : 1, all: [], own: [], parent: null }); order.push(key); } return nodes.get(key); };
-          for (const a of gtActs) {
-            const leaf = groupKeyOf(gs.structure, a);
-            const chain = gs.structure === 'wbs' ? pathChain(leaf) : [leaf];
-            chain.forEach((k, i) => { const n = ensure(k); if (i) n.parent = chain[i - 1]; n.all.push(a); });
-            nodes.get(leaf).own.push(a);
-          }
-          if (gs.structure === 'wbs') order.splice(0, order.length, ...sortWbsPaths(p, order)); this._gtKeys = order; // WBS in the P6 tree order
+          // group tree (Group and sort, analysis/gantt/groupSort.js): WBS paths nest by ' / ', the other structures are one level; with sortInBands the header sort orders each band
+          const sortIn = gs.sortKey && gs.sortInBands ? (l) => { const m = new Map(l.map(a => [a.id, a])); return sortCodes(l.map(a => a.id), id => sortVal(m.get(id)), gs.sortDir).map(id => m.get(id)); } : null;
+          const { nodes, order } = bandTree(p, gtActs, gs, a => groupKeyOf(gs.structure, a), sortIn);
+          this._gtKeys = order;
           const emit = (key) => {
             const n = nodes.get(key), user = collapsed[key];
             const gv = groupVisibility(n.level, gs, user);
@@ -409,7 +404,7 @@ export const ganttViewActions = {
             const kids = order.filter(k => nodes.get(k).parent === key);
             if (gv.showRow) gtRows.push(groupRowFor(n, gv.collapsed, true));
             if (gv.collapsed) { for (const a of n.all) groupOfAct.set(a.id, n); return; }
-            for (const a of n.own) gtRows.push(actRow(a, n.level));
+            if (gs.summariesOnly) for (const a of n.own) groupOfAct.set(a.id, n); else for (const a of n.own) gtRows.push(actRow(a, gs.groupIndent ? n.level : 1));
             for (const k of kids) emit(k);
           };
           for (const k of order) if (!nodes.get(k).parent) emit(k);
