@@ -35,6 +35,8 @@ export const RELEASES = [
     gap(e('HWD-04', 'new', 'Group work: Distribute, managers per phase, real Consolidate', 'Distribute cuts the open project into one sub-project per WBS phase and adds them to the programme; managers of a phase are picked from the user table; Consolidate merges the returned sub-projects back with the Merging objects choice (merge changes, leave existing, create as new) and a preview of changes and conflicts.',
       s('F75', 'f75-cmd-distribute', 'Distribute chosen phases.', {"tab":"commands"}),
       s('F75', 'f75-gw-mode', 'Choose how Consolidate merges.', {"tab":"commands"})), 'Sub-projects live inside the programme record (up to 2 MB each), not as files on a server; a value changed on both sides keeps the open project value.'),
+    gap(e('HWD-05', 'new', 'Access rights: table rights, object rights, Document users', 'Per-table rights (Full, Edit existing, From reference books, View only) and per-object rights on top of the user, WBS and field-group model, with a Document users list that shows each person right per table.',
+      s('F74', 'f74-tab-rights', 'Open Table and object rights.', {"tab":"rights"})), 'Rules only limit, never lift a role or node right. Enforced for script commands, chat agent Accept and returned distribution files; the grids on screen follow the role only. From reference books is enforced only where a value is known to come from a book (none of the script commands do).'),
   ] },
   { id: 'w7', date: '2026-10-14', title: 'Wave 7: the Spider look and the guided tour', entries: [
     e('W7-TOUR', 'new', 'Guided tour of the updates', 'This window: every update recorded with a New, Improved or Soon chip, searchable, and a tour that walks it on the 1km road #5 demo.',

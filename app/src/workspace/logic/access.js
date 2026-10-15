@@ -29,6 +29,8 @@ export const SERVER_ROLE = { owner: 'admin', editor: 'planner', approver: 'viewe
 export const GATED = [['DOCCLOSE', 'Close'], ['PROJTABDOCCOPY', 'Copy as new document'], ['SM_NOTIFY', 'Send notifications'], ['PROJTABUPLOADTOWEB', 'Upload to WEB']];
 /** field group of the SM_ commands (what a write touches) */
 const CMD_GROUP = { SM_SETDUR: 'schedule', SM_DELAY: 'schedule', SM_SETLAG: 'schedule', SM_SETDEMAND: 'cost', SM_CREATERESDEPS: 'schedule', SM_FIXSKILLS: 'schedule', SM_FIXSKILLSBYWBS: 'schedule' };
+/** table a script command writes to, and how */
+const CMD_TABLE = { SM_SETDUR: ['activities', 'edit'], SM_DELAY: ['activities', 'edit'], SM_SETLAG: ['links', 'edit'], SM_SETDEMAND: ['assignments', 'edit'], SM_CREATERESDEPS: ['links', 'add'], SM_FIXSKILLS: ['assignments', 'edit'], SM_FIXSKILLSBYWBS: ['assignments', 'edit'] };
 const rank = (l) => LEVELS.indexOf(l);
 const rowOf = (org, by, action, target, detail, now) => ({ at: new Date(now).toISOString(), user: by, action, target: target || '', detail: detail || '' });
 const withAudit = (org, patch, row) => ({ ...org, ...patch, audit: [...org.audit, row] });
@@ -68,21 +70,95 @@ const nodeOfActivity = (project, id) => { const a = (project.activities || []).f
 export function checkAccess(org, userId, project, q) {
   const node = nodeOfActivity(project, q.activityId);
   if (node == null || !userOf(org, userId) || !nodeVisible(org, userId, node)) return { ok: false, status: 404, reason: 'activity ' + q.activityId + ' does not exist' };
-  const lv = levelOf(org, userId, node, q.group || 'schedule');
+  let lv = levelOf(org, userId, node, q.group || 'schedule');
+  const ol = objectLevel(org, userId, 'activity', q.activityId); if (ol && rank(ol) < rank(lv)) lv = ol; // an object rule only limits
   if (q.write && lv !== 'write') return { ok: false, status: 403, reason: 'no write access to ' + (q.group || 'schedule') + ' of "' + node + '" (' + lv + ')' };
   if (!q.write && lv === 'none') return { ok: false, status: 404, reason: 'activity ' + q.activityId + ' does not exist' };
   return { ok: true, level: lv, node };
 }
 /** a script token is hidden when it names an activity of a node the user cannot see */
-export const hiddenFor = (org, userId, project) => (v) => { const n = nodeOfActivity(project, v); return n != null && !nodeVisible(org, userId, n); };
+export const hiddenFor = (org, userId, project) => (v) => { const n = nodeOfActivity(project, v); return n != null && (!nodeVisible(org, userId, n) || objectLevel(org, userId, 'activity', v) === 'none'); };
 export function guardFor(org, userId, project) {
   return (entry, st) => {
     const group = CMD_GROUP[entry.name]; if (!group || entry.effect === 'read') return null;
+    const tb = CMD_TABLE[entry.name]; if (tb) { const c = tableAllows(org, userId, tb[0], tb[1]); if (!c.ok) return { status: c.status, reason: c.reason }; }
     const ids = entry.name === 'SM_SETLAG' ? st.pos.slice(0, 2) : entry.name === 'SM_CREATERESDEPS' ? [] : st.pos.slice(0, 1);
     for (const id of ids) { const c = checkAccess(org, userId, project, { activityId: id, group, write: true }); if (!c.ok) return { status: c.status, reason: c.reason }; }
     return null;
   };
 }
+
+// ---------------------------------------------------------------- table and object rights (Wave D). Rules only LIMIT: they never lift a role or a node grant, and with none set nothing changes.
+//   table right  org.tableRights = [{ user (id | group id | '*'), table (TABLES | '*'), right }]: full > edit (change existing, no add / delete) > ref (change only to a value of a reference book) > view
+//   object right org.objectRights = [{ user, kind, id, level }]: the level on one object is at most this (none hides it)
+// Enforced where the model already is: script guard (guardFor), checkAccess (scripts, agent Accept), returned distribution rows (rowRightOk). The interactive grids follow the role only.
+export const TABLES = ['activities', 'resources', 'calendars', 'links', 'assignments'];
+export const TABLE_RIGHTS = ['full', 'edit', 'ref', 'view'];
+export const OBJECT_KINDS = ['activity', 'resource', 'calendar'];
+const ROLE_TABLE = { viewer: 'view', approver: 'view', planner: 'full', admin: 'full' };
+const OP_NEEDS = { read: 3, editRef: 2, edit: 1, add: 0, delete: 0 }; // the weakest right (index in TABLE_RIGHTS) that allows the operation
+/** best matching rule: a person beats a group beats '*', an exact table or kind beats '*', a later rule beats an earlier one */
+function pickRule(org, list, userId, match) {
+  const u = userOf(org, userId); if (!u) return null;
+  let best = null, bs = -1;
+  for (const r of list || []) {
+    const us = r.user === u.id ? 2 : r.user === '*' ? 0 : inGroup(org, r.user, u.id) ? 1 : -1, ms = match(r); if (us < 0 || ms < 0) continue;
+    const sc = ms * 3 + us; if (sc >= bs) { bs = sc; best = r; }
+  }
+  return best;
+}
+export function tableRightOf(org, userId, table) {
+  const u = userOf(org, userId), cap = u ? ROLE_TABLE[u.role] || 'view' : 'view';
+  const r = pickRule(org, org.tableRights, userId, x => (x.table === table ? 1 : x.table === '*' ? 0 : -1));
+  return r && TABLE_RIGHTS.indexOf(r.right) > TABLE_RIGHTS.indexOf(cap) ? r.right : cap;
+}
+/** op = read | editRef | edit | add | delete -> { ok: true } | { ok: false, status: 403, reason }. With no table rule in the organisation: always ok (the role is checked where it always was). */
+export function tableAllows(org, userId, table, op) {
+  if (!(org.tableRights || []).length) return { ok: true };
+  const right = tableRightOf(org, userId, table);
+  return TABLE_RIGHTS.indexOf(right) <= OP_NEEDS[op] ? { ok: true } : { ok: false, status: 403, reason: 'no right to ' + op + ' in the ' + table + ' table (' + right + ')' };
+}
+export function objectLevel(org, userId, kind, id) {
+  const r = pickRule(org, org.objectRights, userId, x => (x.kind === kind && x.id === id ? 0 : -1));
+  return r ? r.level : null;
+}
+const ruleUserOk = (org, u) => u === '*' || !!userOf(org, u) || (org.groups || []).some(x => x.id === u);
+export function setTableRight(org, r, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin changes access rights');
+  if (!ruleUserOk(org, r.user)) return { ok: false, status: 404, error: 'no user ' + r.user };
+  if (r.table !== '*' && !TABLES.includes(r.table)) return { ok: false, status: 400, error: 'table is ' + TABLES.join(', ') + ' or *' };
+  if (!TABLE_RIGHTS.includes(r.right)) return { ok: false, status: 400, error: 'right is ' + TABLE_RIGHTS.join(', ') };
+  const rest = (org.tableRights || []).filter(x => !(x.user === r.user && x.table === r.table));
+  return { ok: true, org: withAudit(org, { tableRights: [...rest, { user: r.user, table: r.table, right: r.right }] }, rowOf(org, by, 'table-right', r.user, r.table + ' = ' + r.right, now)) };
+}
+export function clearTableRight(org, r, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin changes access rights');
+  const rest = (org.tableRights || []).filter(x => !(x.user === r.user && x.table === r.table)), o = { ...org }; if (rest.length) o.tableRights = rest; else delete o.tableRights;
+  return { ok: true, org: withAudit(o, {}, rowOf(org, by, 'table-right-clear', r.user, r.table, now)) };
+}
+export function setObjectRight(org, r, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin changes access rights');
+  if (!ruleUserOk(org, r.user)) return { ok: false, status: 404, error: 'no user ' + r.user };
+  if (!OBJECT_KINDS.includes(r.kind)) return { ok: false, status: 400, error: 'kind is ' + OBJECT_KINDS.join(', ') };
+  if (!String(r.id || '').trim()) return { ok: false, status: 400, error: 'name the object' };
+  if (!LEVELS.includes(r.level)) return { ok: false, status: 400, error: 'level is none, read or write' };
+  const rest = (org.objectRights || []).filter(x => !(x.user === r.user && x.kind === r.kind && x.id === r.id));
+  return { ok: true, org: withAudit(org, { objectRights: [...rest, { user: r.user, kind: r.kind, id: r.id, level: r.level }] }, rowOf(org, by, 'object-right', r.user, r.kind + ' ' + r.id + ' = ' + r.level, now)) };
+}
+export function clearObjectRight(org, r, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin changes access rights');
+  const rest = (org.objectRights || []).filter(x => !(x.user === r.user && x.kind === r.kind && x.id === r.id)), o = { ...org }; if (rest.length) o.objectRights = rest; else delete o.objectRights;
+  return { ok: true, org: withAudit(o, {}, rowOf(org, by, 'object-right-clear', r.user, r.kind + ' ' + r.id, now)) };
+}
+const ROW_OP = { added: ['activities', 'add'], removed: ['activities', 'delete'], changed: ['activities', 'edit'], 'link+': ['links', 'add'], 'link-': ['links', 'delete'] };
+/** a returned distribution row against the table and object rules of the user (true when no rule applies) */
+export function rowRightOk(org, userId, row) {
+  const op = ROW_OP[row.kind]; if (!op) return true;
+  if (!tableAllows(org, userId, op[0], op[1]).ok) return false;
+  const ol = objectLevel(org, userId, 'activity', row.id); return !ol || ol === 'write';
+}
+/** Document users window: one row per user -> { id, name, role, groups: [group names], tables: { table: right }, objects: object rules of the person } */
+export const documentUsers = (org) => org.users.map(u => ({ id: u.id, name: u.name, role: u.role, groups: (org.groups || []).filter(g => g.members.includes(u.id)).map(g => g.name), tables: Object.fromEntries(TABLES.map(t => [t, tableRightOf(org, u.id, t)])), objects: (org.objectRights || []).filter(r => r.user === u.id).length }));
 
 // ---------------------------------------------------------------- admin actions (each: { ok, org } | { ok: false, status, error })
 export function setGrant(org, g, by, now = Date.now()) {

@@ -419,6 +419,7 @@
     "test:esc-window-ui": "node scripts/test-esc-window-ui.mjs",
     "test:login-req-ui": "node scripts/test-login-req-ui.mjs",
     "test:spider-eva-bcws": "node scripts/test-spider-eva-bcws.mjs",
+    "test:access-rules": "node scripts/test-access-rules.mjs",
     "test:portfolio-group": "node scripts/test-portfolio-group.mjs",
     "test:portfolio-props": "node scripts/test-portfolio-props.mjs",
     "test:print-setup": "node scripts/test-print-setup.mjs",
