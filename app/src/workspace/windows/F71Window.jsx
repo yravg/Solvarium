@@ -17,6 +17,8 @@ import { addStrings } from '../../i18n/index.js';
 import pl3c from '../../i18n/ws/pl3c.js';
 import { auditOrg } from '../../projects/auditLog.js';
 import BindingsTab from './F71Bindings.jsx';
+import { ScriptProps, ScriptsTab } from './F71Scripts.jsx'; // wave D
+import { putInGroup, executeGroup as execGroup } from '../logic/scriptHooks.js';
 import { orgRequest, collabClient, workflowOf, workflowId } from '../logic/collab.js';
 addStrings(pl3c);
 
@@ -84,6 +86,20 @@ export default function F71Window({ api, props }) {
     if (cur.scope === 'project') { if (!admin) { api.toast(t('lib_admin_only')); return; } if (!deleteConfirmed(delCode, projCode)) { api.toast(t('del_type_code', { c: projCode })); return; } setDelCode(''); writeProject(remove(projectScripts, cur.id), t('lib_label_delete')); } else saveUser(remove(userScripts, cur.id));
     setSel(''); setText(''); setDirty(false);
   };
+  // wave D: script properties, groups, history
+  const patch = (f) => {
+    if (!cur) return;
+    const s = { ...cur, ...f }; delete s.lastRun; delete s.lastExit;
+    if (cur.scope === 'project') { if (!admin) { api.toast(t('lib_admin_only')); return; } writeProject(upsert(projectScripts, s), t('lib_label_save')); } else saveUser(upsert(userScripts, s));
+  };
+  const runNow = (s) => { const sess = createSession({ ...envFor(), project: api.project() }), r = sess.run(s.text, { file: s.name }), after = sess.project(); if (api.app.noteScriptRun) api.app.noteScriptRun({ name: s.name, text: s.text, exit: r.exit }); if (r.exit < 2 && after && JSON.stringify(after.activities) !== JSON.stringify(api.project().activities)) api.commit(after, s.name); return r; };
+  const execList = (group, ids) => execGroup(lib, group, runNow, ids ? { ids } : {});
+  const putGroup = (ids, name) => {
+    if (userScripts.some(x => ids.includes(x.id))) saveUser(putInGroup(userScripts, ids, name));
+    if (projectScripts.some(x => ids.includes(x.id))) { if (admin) writeProject(putInGroup(projectScripts, ids, name), t('lib_label_save')); else api.toast(t('lib_admin_only')); }
+  };
+  const addScripts = (list) => { const made = list.map((x, i) => ({ ...newScript(x.name, x.text, user, 'user', Date.now() + i), filePath: x.filePath })); saveUser([...userScripts, ...made]); api.toast(made.length + ' ' + t('lib_saved')); };
+  const loadedText = (tx, name) => { setText(tx); setDirty(true); if (name) patch({ filePath: name }); };
   const toggleFav = (id) => { const nx = fav === id ? '' : id; setFav(nx); pf.set('fav', nx); };
 
   // ---- the editor
@@ -116,6 +132,7 @@ export default function F71Window({ api, props }) {
     let parity = null; try { parity = parityOf(E, body, fsFor, { macros: macroMap, project: before, startDate: api.app.state.startDate }); } catch { parity = null; }
     setRes({ exit: r.exit, log: r.log, audit: r.audit, stats: r.stats, after, rows: d.rows, skipped: d.skipped, same: !!same, parity, applied: false, text: body });
     if (cur) setRunInfo(cur.id, r.exit);
+    if (api.app.noteScriptRun) api.app.noteScriptRun({ name: (cur && cur.name) || t('scratch'), text: body, exit: r.exit });
   };
   const run = () => { stepRef.current = null; setStepper(null); const sess = createSession(envFor()); const r = sess.run(text, { file: 'script' }); finishRun(sess, r); };
   const step = () => {
@@ -217,7 +234,7 @@ export default function F71Window({ api, props }) {
               <button type="button" role="menuitem" onClick={() => setTab('library')} data-testid="f71-act-lib">{t('act_lib')}</button>
             </div>) : null}
         </div></div>
-      <Tabs tabs={[['editor', t('tab_editor')], ['library', t('tab_library')], ['record', t('tab_record')], ['batch', t('tab_batch')], ['bindings', <>{api.t('ws.s3.tab')} <Chip kind="info">{api.t('ws.s3.new_chip')}</Chip></>]]} value={tab} onChange={setTab} testid="f71-tab" />
+      <Tabs tabs={[['editor', t('tab_editor')], ['library', t('tab_library')], ['scripts', api.t('ws.hwd.tab')], ['record', t('tab_record')], ['batch', t('tab_batch')], ['bindings', <>{api.t('ws.s3.tab')} <Chip kind="info">{api.t('ws.s3.new_chip')}</Chip></>]]} value={tab} onChange={setTab} testid="f71-tab" />
       <div className="c11-body">
         {tab === 'editor' ? (
           <>
@@ -231,6 +248,7 @@ export default function F71Window({ api, props }) {
               <Chip kind={errCount ? 'bad' : warnCount ? 'warn' : 'good'} testid="f71-diag-chip">{t('diag_n', { e: errCount, w: warnCount })}</Chip>
               <label className="c11-lab"><span>{t('macros')}</span><textarea rows={2} spellCheck={false} value={macros} onChange={e => setMacros(e.target.value)} data-testid="f71-macros" style={{ width: 190, fontFamily: 'var(--font-mono, monospace)', fontSize: 11 }} /></label>
             </Row>
+            <ScriptProps api={api} cur={cur} lib={lib} patch={patch} text={text} setText={(tx, n) => (n === undefined ? (setText(tx), setDirty(true)) : loadedText(tx, n))} caret={caret} admin={admin} />
             {prog ? <Callout testid="f71-running"><div data-testid="f71-running-text">{api.t('ws.s5.running', { name: prog.name, i: prog.i, n: prog.n })}</div><progress max={prog.n} value={prog.i} aria-label={api.t('ws.s5.running', { name: prog.name, i: prog.i, n: prog.n })} style={{ width: '100%' }} /><Btn onClick={() => { progStop.current = true; }} testid="f71-run-stop">{api.t('ws.s5.run_stop')}</Btn></Callout> : null}
             {res && res.exit === 2 && stopOf(res.log) ? (() => { const x = stopOf(res.log); return <Callout kind="bad" testid="f71-stopped"><b>{api.t('ws.s5.stop_h', { line: x.line })}</b> {x.cmd ? api.t('ws.s5.stop_unknown', { cmd: x.cmd }) : api.t('ws.s5.stop_other', { msg: x.msg })}</Callout>; })() : null}
             <div className="c11-edit" style={{ minHeight: 250, maxHeight: 300 }} data-testid="f71-editor-box">
@@ -298,6 +316,9 @@ export default function F71Window({ api, props }) {
             <Row><Btn onClick={() => cur && openScript(cur.id)} disabled={!cur} testid="f71-open">{t('open')}</Btn><span className="c11-note">{t('lib_note')}</span>
               {cur && cur.scope === 'project' ? <label className="c11-lab"><span>{t('del_type_code', { c: projCode })}</span><input type="text" value={delCode} onChange={e => setDelCode(e.target.value)} placeholder={projCode} data-testid="f71-del-code" /></label> : null}</Row>
           </Sec>) : null}
+
+        {tab === 'scripts' ? <ScriptsTab api={api} lib={lib} sel={sel} openScript={openScript} executeGroup={execList} putGroup={putGroup} history={(api.app.scriptHistory && api.app.scriptHistory()) || []} addScripts={addScripts} runHooks={(k) => (api.app.runScriptHooks ? api.app.runScriptHooks(k) : [])}
+          onRepeat={(e) => { if (e) autoRun({ text: e.text, name: e.name }); }} /> : null}
 
         {tab === 'record' ? (
           <Sec title={t('record')} testid="f71-recbox">

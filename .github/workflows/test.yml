@@ -385,6 +385,7 @@ jobs:
       - run: npm run test:whatsnew
       - run: npm run test:back
       - run: npm run test:spider-eva-bcws
+      - run: npm run test:script-hooks
       # PostgreSQL is not available in this job: the runner prints a notice and exits 0 (the real run is the next job)
       - run: npm run test:server-pg
       - run: npm run build
