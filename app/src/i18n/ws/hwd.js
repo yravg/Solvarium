@@ -86,6 +86,11 @@ const S = {
   'ar_lv_none': ['None (hidden)', 'Tidak ada (tersembunyi)'], 'ar_lv_read': ['Read', 'Baca'], 'ar_lv_write': ['Write', 'Tulis'],
   'ar_role': ['Role', 'Peran'], 'ar_groups': ['Groups', 'Grup'], 'ar_objects_n': ['Object rules', 'Aturan objek'],
   'ar_l_set': ['Table right set', 'Hak tabel diatur'], 'ar_l_clear': ['Table right removed', 'Hak tabel dihapus'], 'ar_l_oset': ['Object right set', 'Hak objek diatur'], 'ar_l_oclear': ['Object right removed', 'Hak objek dihapus'],
+  // workspace options: startup page and web port
+  'su_title': ['Startup and web access', 'Startup dan akses web'], 'su_tab': ['Open a project on', 'Buka proyek di'], 'su_tab_note': ['The tab you land on when you open a project from the Projects home.', 'Tab yang dibuka saat Anda membuka proyek dari beranda Proyek.'],
+  'su_t_dash': ['Dashboard', 'Dasbor'], 'su_t_gantt': ['Gantt', 'Gantt'], 'su_t_projects': ['Stay on Projects home', 'Tetap di beranda Proyek'], 'su_changed': ['changed', 'diubah'],
+  'su_port': ['Web port', 'Port web'], 'su_port_note': ['1024 to 65535. Used for the start command below only.', '1024 sampai 65535. Hanya dipakai untuk perintah mulai di bawah.'],
+  'su_copy': ['Copy', 'Salin'], 'su_web_note': ['A page cannot change the port of the server it runs on. Run this command where the server starts (the dev server stays on 33033). People sign in at /view/ on that port; the list shows the projects they are a user of, with a choice of view.', 'Halaman tidak dapat mengubah port server tempatnya berjalan. Jalankan perintah ini di tempat server dimulai (server dev tetap di 33033). Pengguna masuk di /view/ pada port itu; daftar menampilkan proyek tempat mereka menjadi pengguna, dengan pilihan tampilan.'],
   'tt_col_legendType': ['Legend type', 'Jenis legenda'], 'tt_col_legendFile': ['Legend file', 'Berkas legenda'], 'tt_col_legend': ['Legend', 'Legenda'],
 };
 const en = {}, id = {};

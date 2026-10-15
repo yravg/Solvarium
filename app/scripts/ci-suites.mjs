@@ -28,6 +28,7 @@ export const FAST = [
   'test:whatsnew',
   'test:back',
   'test:spider-eva-bcws',
+  'test:web-landing',
   'test:access-rules',
   'test:portfolio-group',
   'test:portfolio-props',
