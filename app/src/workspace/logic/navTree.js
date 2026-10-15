@@ -2,6 +2,8 @@
 // a filter, expand / collapse all, the re-parent edit for a dragged activity, and the recent-items list. Pure: no React, no engine.
 // WBS paths use ' / ' as the level separator (the Gantt's groupKeyOf / levelOf use the same). OBS groups an activity under the resource
 // it uses most (analysis/gantt/filters.js groupKeyOf 'obs'), named by the resource.
+import { wbsLabel, sortWbsPaths } from '../../analysis/gantt/filters.js';
+
 export const SEP = ' / ';
 export const ROOT = '·root';
 
@@ -23,7 +25,7 @@ export function buildTree(project, structure, critical) {
   const ensure = (path, label) => {
     if (groups.has(path)) return groups.get(path);
     const parts = path.split(SEP), up = parts.length > 1 ? ensure(parts.slice(0, -1).join(SEP)) : root;
-    const g = { key: path, kind: 'group', label: label || parts[parts.length - 1], path, parent: up, kids: [], acts: [], n: 0, crit: 0, w: 0, pw: 0 };
+    const g = { key: path, kind: 'group', label: label || wbsLabel(project, path), path, parent: up, kids: [], acts: [], n: 0, crit: 0, w: 0, pw: 0 };
     up.kids.push(g); groups.set(path, g);
     return g;
   };
@@ -37,6 +39,7 @@ export function buildTree(project, structure, critical) {
     for (let x = g; x; x = x.parent) { x.n++; x.w += wt; x.pw += wt * pc; if (crit.has(a.id)) x.crit++; }
   }
   for (const node of groups.values()) node.pct = node.w ? Math.round(node.pw / node.w) : 0;
+  if (structure !== 'obs') for (const node of groups.values()) { const at = new Map(node.kids.map(k => [k.key, k])); node.kids = sortWbsPaths(project, [...at.keys()]).map(k => at.get(k)); }
   return { root, groups, acts, structure };
 }
 
