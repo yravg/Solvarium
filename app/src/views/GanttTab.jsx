@@ -457,22 +457,22 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 {win && win.padTop ? <div style={{ height: win.padTop }} /> : null}
                 {drawn.map((r, k) => r.isGroup ? (
                   <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
-                    <div role="gridcell" dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: 'var(--card-2)', paddingInlineStart: (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
+                    <div role="gridcell" dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.band ? r.band.bg : 'var(--card-2)', paddingInlineStart: (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
                       <span style={{ width: v.gtGrpNameW, flex: 'none', display: 'flex', alignItems: 'baseline', gap: 7, padding: '0 6px 0 10px', minWidth: 0 }}>
-                        <span title={typeof r.gName === 'string' ? r.gName : undefined} style={{ fontSize: 11.5, fontWeight: 700, color: v.gtPhaseText || '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.gName}</span>
-                        <span style={{ fontFamily: mono, fontSize: 8.5, color: '#8A8264', whiteSpace: 'nowrap' }}>{r.gCount}</span>
+                        <span title={typeof r.gName === 'string' ? r.gName : undefined} style={{ fontSize: 11.5, fontWeight: 700, color: r.band ? r.band.ink : v.gtPhaseText || '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.gName}</span>
+                        <span style={{ fontFamily: mono, fontSize: 8.5, color: r.band ? r.band.ink : '#8A8264', opacity: r.band ? 0.8 : 1, whiteSpace: 'nowrap' }}>{r.gCount}</span>
                         {phc && phc.count(r.gKey) ? <button type="button" data-testid="gantt-phase-comments" title={tr('ws.gt.phase_com', { n: phc.count(r.gKey) })} aria-label={tr('ws.gt.phase_com', { n: phc.count(r.gKey) })} onClick={e => { e.stopPropagation(); app.wsOpen('F74', { tab: 'team', kind: 'phase', phase: phc.code(r.gKey) }); }}
                           style={{ flex: 'none', border: '1px solid #D8CDB8', borderRadius: 8, background: '#FBF7EE', color: '#5C6B60', fontFamily: mono, fontSize: 8.5, padding: '0 5px', cursor: 'pointer' }}>{phc.count(r.gKey)}</button> : null}
                       </span>
                       <span style={{ width: v.gtCodeW || 48, flex: 'none' }} />
-                      <span style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, fontWeight: 600, color: '#16261F' }}>{r.dur}</span>
-                      <span style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{r.sd}</span>
-                      <span style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{r.fd}</span>
+                      <span style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, fontWeight: 600, color: r.band ? r.band.ink : '#16261F' }}>{r.dur}</span>
+                      <span style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: r.band ? r.band.ink : '#3E4B41' }}>{r.sd}</span>
+                      <span style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: r.band ? r.band.ink : '#3E4B41' }}>{r.fd}</span>
                       <span style={{ width: v.gtTfW || 40, flex: 'none' }} />
                       {(v.gtSpCols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}{(v.gtP6Cols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}
                       <span style={{ width: v.gtChgW || 56, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: aaInk(r.changeColor || '#B3A88C') }}>{r.change || '—'}</span>
                     </div>
-                    <div role="gridcell" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid #E0D6C2', background: r.tint ? 'rgba(20,51,44,.07)' : undefined }}>
+                    <div role="gridcell" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid #E0D6C2', background: r.band ? r.band.bg + '2E' : r.tint ? 'rgba(20,51,44,.07)' : undefined }}>
                       <div style={sx(r.gBarStyle)} />
                       {r.gSegs ? r.gSegs.map(sg => <div key={sg.key} style={sx(sg.style)} />) : null}
                       {fills && fills.get(r.key) ? <FillVeil f={fills.get(r.key)} group /> : null}
