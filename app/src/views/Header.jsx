@@ -18,8 +18,6 @@ import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './Spid
 import { HeaderButtons } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
 import NavSeg from '../workspace/shell/NavSeg.jsx';
-import TreeFloat from '../workspace/shell/TreeFloat.jsx';
-import { LazyBody } from '../workspace/shell/LazyBody.jsx';
 import { useNavMode } from '../workspace/logic/navMode.js';
 import { Ribbon, GroupTabs, MetaBar, KpiChips, RibbonMode, RibbonMenus, RibbonControls } from '../workspace/shell/Ribbon.jsx';
 import { useBar } from '../workspace/shell/ShellBar.jsx';
@@ -33,7 +31,6 @@ import SaveSettings from './SaveSettings.jsx';
 import ViewerBanner, { EditionBanner, useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 import LoginGate from '../workspace/shell/LoginGate.jsx';
 import TrialExpired from './TrialBits.jsx';
-const SpiderTree = React.lazy(() => import('../workspace/shell/SpiderTree.jsx'));
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
 
@@ -269,6 +266,10 @@ const projPill = (label, app) => {
 
 function GroupedHeader({ v, pv, app, ro, tabMap }) {
   const m = useBar(app, v), navMode = useNavMode(), tree = navMode === 'tree';
+  // Project tree mode: the tree is the U13 window; it opens with the mode and again each time the switch is pressed (setNavMode fires its event every time)
+  React.useEffect(() => { if (!tree && app && app.wsClose) app.wsClose('U13'); }, [tree]); // back to the ribbon: the tree window goes
+  const wsKey = app && app.wsProjectKey ? app.wsProjectKey() : ''; // each project brings its own saved layout (WindowHost loads it), so open the tree after that
+  React.useEffect(() => { if (!tree || !app || !app.wsOpen) return undefined; const open = () => app.wsOpen('U13'), t = setTimeout(open, 0); window.addEventListener('schedmate:navmode', open); return () => { clearTimeout(t); window.removeEventListener('schedmate:navmode', open); }; }, [tree, wsKey]);
   const nk = (v.kpis || []).find(k => k.action), nl = nk ? nk.action.label : '';
   const nextLevel = nl === 'Level now', nextOpt = nl === 'Optimize', nextAsk = !!nk && !nextLevel && !nextOpt;
   const lv = v.spider && v.spider.level && v.spider.level.available ? v.spider.level : null;
@@ -353,7 +354,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <NavSeg />
           {tree ? null : <RibbonMode />}
         </div>
-        {tree ? <TreeFloat><LazyBody name={tr('ws.tree.hd')}><SpiderTree app={app} tabs={tabMap} /></LazyBody></TreeFloat> : <Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} />}
+        {tree ? null : <Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} />}
       </div>
       <ViewerBanner />
       <EditionBanner app={app} />

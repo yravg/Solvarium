@@ -972,5 +972,14 @@ export const CATALOG = [
   "tier": 0,
   "stories": 5,
   "cluster": "w3"
+ },
+ {
+  "id": "U13",
+  "name": "Project tree: projects, portfolios, documents and launchers",
+  "short": "Project tree",
+  "category": "workspace",
+  "tier": 0,
+  "stories": 0,
+  "cluster": "w3"
  }
 ];

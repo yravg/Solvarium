@@ -77,7 +77,7 @@ try {
   ok(icons.length >= 55 && new Set(icons).size === icons.length, 'every launcher has its own coloured icon (' + icons.length + ' launchers, ' + new Set(icons).size + ' pictures)' + Object.values(seenI).filter(a => a.length > 1).join(' = '));
   eq(await pg.$$eval('.nt-row svg.ti', e => new Set(e.map(x => x.innerHTML)).size), 3, 'a folder, the open project and the portfolio row have different icons');
   ok(!/spider/i.test(await pg.innerText(sel('navtree')) + await pg.innerText(sel('nav-mode'))), 'no word of another product in the tree, the pane or the switch');
-  eq((await pg.evaluate(() => getComputedStyle(document.querySelector('.nt-ls')).gridTemplateColumns)).split(' ').length, 7, 'seven columns on a wide window');
+  ok((await pg.evaluate(() => getComputedStyle(document.querySelector('.nt-ls')).gridTemplateColumns)).split(' ').length >= 5, 'at least five columns in the tree window at 1560 px (the window is narrower than the old band)');
   await pg.click(sel('nt-gt-diagrams'));
   ok(await pg.locator(sel('nt-grp-diagrams') + ' .nt-l').count() === 0 && await pg.getAttribute(sel('nt-gt-diagrams'), 'aria-expanded') === 'false', 'a group title folds its launchers');
   await pg.click(sel('nt-gt-diagrams'));
@@ -85,6 +85,7 @@ try {
   ok(await pg.locator(sel('nt-go-gantt')).count() === 1 && await pg.locator(sel('nt-go-dash')).count() === 1, 'every screen has a launcher');
   await pg.click(sel('nt-go-sim'));
   eq(await tab(pg), 'sim', 'a launcher opens its screen');
+  await pg.evaluate(() => window.__wsApp.wsOpen('U13')); // the Simulate screen minimises floating windows; the tree comes back like any window
   eq(await pg.locator(sel('nt-go-sim')).getAttribute('class'), 'nt-l on', 'and is marked');
 
   console.log('A saved project, a portfolio, a document');
