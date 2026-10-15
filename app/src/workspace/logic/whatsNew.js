@@ -28,6 +28,10 @@ export const RELEASES = [
     gap(e('HWD-02', 'new', 'Print setup: scale, titles, page numbers', 'Print scale 50 to 1000 percent, title and subtitle, up to 5 header and footer lines with the pages they show on, page numbers, left or graphic part only, logo corner, legend pages, a page note, and a Print Templates Table.',
       s('F47', 'hwd-print-more', 'Set the options here; the preview follows.'),
       s('F47', 'hwd-tt', 'Edit the stored print templates as a table.')), 'Right table part, last vertical column and diagrams are saved but not drawn; the PNG export uses the first header line only.'),
+    gap(e('HWD-03', 'new', 'Portfolio: properties, add from file, assignments, NPV and IRR, tree', 'Portfolio and project properties (several projects at once), Add project from file, a Resource assignments view, NPV and IRR columns in the register, a tree diagram of the hierarchy and project pop-up menus.',
+      s('F75', 'f75-tab-props', 'Open Properties.', {"tab":"props"}),
+      s('F75', 'f75-tab-resources', 'Resource assignments to projects.', {"tab":"resources"}),
+      s('F75', 'f75-tab-diagram', 'Projects Hierarchy as a tree.', {"tab":"diagram"})), 'Calendar, manager, responsible and storage are labels; no real file or server storage; ASAP date does not apply to activity-level levelling.'),
   ] },
   { id: 'w7', date: '2026-10-14', title: 'Wave 7: the Spider look and the guided tour', entries: [
     e('W7-TOUR', 'new', 'Guided tour of the updates', 'This window: every update recorded with a New, Improved or Soon chip, searchable, and a tour that walks it on the 1km road #5 demo.',

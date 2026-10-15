@@ -138,6 +138,8 @@ function memberOrder(prog) {
   }
   return out;
 }
+/** the ASAP date of a project (props.asap, set in Project in portfolio properties) is the earliest day it may start: an offset floor, 0 without one */
+const floorOf = (prog, id, f) => { const m = prog.members.find(x => x.id === id), a = m && m.props && m.props.asap; return a ? Math.max(0, dayNum(a) - dayNum(f.start)) : 0; };
 const needed = (l, ff, ft, tA, tB) => { // calendar-day offset member `to` needs so the link holds, given the shifted day numbers of both starts
   const a = l.type[0] === 'F' ? tA + ff.cpm.EF[l.from.activity] : tA + ff.cpm.ES[l.from.activity];
   const b = l.type[1] === 'F' ? tB + ft.cpm.EF[l.to.activity] : tB + ft.cpm.ES[l.to.activity];
@@ -149,7 +151,7 @@ export function programmeDates(prog, facts, base = {}) {
   const dates = {};
   for (const id of order) {
     const f = facts[id]; if (!f || f.status !== 'ok') continue;
-    let off = Math.max(0, base[id] | 0);
+    let off = Math.max(floorOf(prog, id, f), base[id] | 0);
     for (const l of sched(prog)) {
       if (l.to.member !== id) continue; const fa = facts[l.from.member], d = dates[l.from.member];
       if (!fa || fa.status !== 'ok' || !d) continue; // a failed predecessor cannot push: said by the window
@@ -177,7 +179,7 @@ export function sharedLevel(prog, facts) {
     const f = facts[id]; if (!f || f.status !== 'ok') continue;
     let lower = 0;
     for (const l of sched(prog)) if (l.to.member === id && dates[l.from.member]) { const fa = facts[l.from.member]; lower = Math.max(lower, needed(l, fa, f, dayNum(fa.start) + dates[l.from.member].offset, dayNum(f.start))); }
-    lower = Math.max(0, lower);
+    lower = Math.max(floorOf(prog, id, f), lower);
     const abs0 = dayNum(f.start), fits = (off) => {
       for (const [r, u] of Object.entries(f.usage)) for (let t = 0; t < u.length; t++) { if (!u[t]) continue; const day = abs0 + off + t; if ((used[r] && used[r][day] || 0) + u[t] > capFor(r, id) + 1e-9) return false; }
       return true;
@@ -249,12 +251,14 @@ export function programmeScore(prog, facts) {
   const score = sc.length ? r1(sc.reduce((x, f) => x + f.score, 0) / sc.length) : null, m = maturity(score);
   return { score, level: m ? m.code : null, rounds: rd.length ? [rd.reduce((x, f) => x + f.rounds[0], 0), rd.reduce((x, f) => x + f.rounds[1], 0)] : null, read: ok.length, failed: prog.members.length - ok.length };
 }
+/** days the finish shown is after the project's ALAP date (props.alap); the key is absent without an ALAP date or when the finish is in time */
+const alapOf = (m, finish) => { const a = m.props && m.props.alap, n = a ? dayNum(finish) - dayNum(a) : 0; return n > 0 ? { alapLate: n } : {}; };
 export function ganttRows(prog, facts) {
   const p = planDates(prog, facts), dates = p.ok ? p.dates : {};
   return ranked({ ...prog, members: prog.members }).map(m => {
     const f = facts[m.id], d = dates[m.id];
     if (!f || f.status !== 'ok') return { id: m.id, name: m.name, status: 'failed', error: f && f.error, version: m.version || null, dataDate: m.dataDate || null, priority: prog.priority[m.id] || null };
-    return { id: m.id, name: m.name, status: 'ok', version: f.version, dataDate: f.dataDate, start: d ? d.start : f.start, finish: d ? d.finish : f.finish, ownStart: f.start, ownFinish: f.finish, offset: d ? d.offset : 0, health: f.health, score: f.score, level: f.level, trend: f.trend, rounds: f.rounds, topRisk: f.topRisk, progress: f.progress, priority: prog.priority[m.id] || null, milestones: f.milestones.map(x => ({ ...x, date: isoOf(dayNum(x.date) + (d ? d.offset : 0)) })), node: m.node || null };
+    return { id: m.id, name: m.name, status: 'ok', version: f.version, dataDate: f.dataDate, start: d ? d.start : f.start, finish: d ? d.finish : f.finish, ownStart: f.start, ownFinish: f.finish, offset: d ? d.offset : 0, health: f.health, score: f.score, level: f.level, trend: f.trend, rounds: f.rounds, topRisk: f.topRisk, progress: f.progress, priority: prog.priority[m.id] || null, milestones: f.milestones.map(x => ({ ...x, date: isoOf(dayNum(x.date) + (d ? d.offset : 0)) })), node: m.node || null, ...alapOf(m, d ? d.finish : f.finish) };
   });
 }
 /** tiles: cost, resource load and progress summed over the members READ; a failed read stays in `rows` with no figure and is counted, every figure cites version and data date */
