@@ -383,6 +383,4 @@
 @media (max-width: 760px) { .navtree { grid-template-columns: minmax(0, 1fr) !important; height: auto; max-height: 70vh; } .nt-left { border-right: 0; border-bottom: 1px solid var(--line); } }
 
 .nt-split { position: absolute; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 2; } .nt-split:hover, .nt-split:focus-visible { background: var(--accent, #3a7bd5); opacity: .5; outline: 0; }
-.tree-float { position: fixed; z-index: 60; width: min(980px, calc(100vw - 32px)); height: min(60vh, 620px); min-width: 420px; min-height: 240px; display: flex; flex-direction: column; resize: both; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 32px rgba(0,0,0,.28); }
-.tf-bar { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 4px 12px; cursor: move; user-select: none; touch-action: none; background: var(--card); border-bottom: 1px solid var(--line); font: 600 11px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.tf-body { flex: 1; min-height: 0; } .tf-body .navtree { height: 100%; border-bottom: 0; }
+.u13-tree .navtree { height: 100%; min-height: 0; border-bottom: 0; }
