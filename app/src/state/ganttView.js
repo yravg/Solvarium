@@ -43,11 +43,8 @@ import { paletteOf, lineColorsOf, phaseTextOf, isHammock, linkFilter, asgRows, p
 import { computeTable } from '../workspace/logic/userFields.js';
 import { SPIDER_COLS, ASG_COL_DEFS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
 import { finishDayOf } from '../util/finishDay.js';
-import { readAssignments, readResources } from '../workspace/logic/resModel.js';
-import { usageOf } from '../workspace/logic/plan.js';
-import { loadingModel } from '../workspace/logic/loading.js';
-import { availabilityFn } from '../workspace/logic/periods.js';
-import { barRects } from '../analysis/gantt/overloadBar.js';
+import { readAssignments } from '../workspace/logic/resModel.js';
+import { barRects, overModelOf } from '../analysis/gantt/overloadBar.js';
 import { shapes as markerShapes } from '../analysis/gantt/markers.js';
 import { asgTree, asgExpenses, asgVolume, isAsgOpen, fmtAmount } from '../analysis/gantt/asgTree.js';
 
@@ -562,8 +559,7 @@ export const ganttViewActions = {
           return r;
         };
         const spiderEva = () => { const sp = p.spiderSource && spiderEvaPanel(p, dd.S, dd.F, day0); return sp && sp.series ? sp : null; }; // Spider: BCWS / ACWP / BCWP from the file's expenses and performance
-        // Resource overloads indicator: the loading model of the plan on screen (the one the F14 window shows), built only when the pane is on
-        const overModel = () => this.memoCpm('gtOver', [p, bl, this.leveled], () => { const u = usageOf(this, this.leveled ? 'leveled' : 'unleveled') || usageOf(this, 'unleveled'); return u ? loadingModel({ project: p, resources: readResources(p), usage: u.usage, S: u.S, F: u.F, makespan: u.makespan, day0: u.day0, avail: availabilityFn(p, u.day0, u) }) : null; });
+        const overModel = () => this.memoCpm('gtOver', [p, bl, this.leveled], () => overModelOf(this, p)); // Resource overloads indicator, built only when the pane is on
         const panelDefs = { cost: () => costPanel(p, bl, dataP, false), scurve: () => costPanel(p, bl, dataP, true),
           eva: () => {
             const sp = spiderEva(); if (sp) return sp;

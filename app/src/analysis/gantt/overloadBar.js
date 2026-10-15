@@ -4,6 +4,15 @@
 // F14 window and the KPI strip use, so every screen counts the same overloaded days. A resource left out is the F17 `peak: false` flag.
 import { setResource } from '../../workspace/logic/resMaster.js';
 import { readResources } from '../../workspace/logic/resModel.js';
+import { usageOf } from '../../workspace/logic/plan.js';
+import { loadingModel } from '../../workspace/logic/loading.js';
+import { availabilityFn } from '../../workspace/logic/periods.js';
+
+/** The loading model of the plan on screen (the one the F14 window shows); null without usage. */
+export function overModelOf(app, p) {
+  const u = usageOf(app, app.leveled ? 'leveled' : 'unleveled') || usageOf(app, 'unleveled');
+  return u ? loadingModel({ project: p, resources: readResources(p), usage: u.usage, S: u.S, F: u.F, makespan: u.makespan, day0: u.day0, avail: availabilityFn(p, u.day0, u) }) : null;
+}
 
 /** [[from, to]] day runs (inclusive) where any counted resource is overloaded; overlapping and touching windows of different resources merge. */
 export function stripSegments(model) {
