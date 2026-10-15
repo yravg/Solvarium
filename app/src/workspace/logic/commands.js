@@ -246,6 +246,7 @@ function builtins() {
     mk({ id: 'help', group: 'help', keys: ['F1'], run: () => { const h = getQuick().hooks.helpAt; if (h) h(); else openHelp('help'); } }),
     mk({ id: 'whats-new', group: 'help', run: () => openHelp('notes') }),
     mk({ id: 'updates-tour', group: 'help', run: (app) => app.wsOpen('F102'), keywords: ['updates', 'tour', 'walk through', 'coming soon', 'release'] }),
+    mk({ id: 'data-transfer', group: 'data', run: (app) => app.wsOpen('F103'), keywords: ['transfer', 'linking fields', 'document', 'reference book'] }),
     mk({ id: 'split-compare', group: 'window', run: (app) => { const a = app.projActive && app.projActive(), t = a && compareTarget(getDocTabs(app.wsUser ? app.wsUser() : 'local'), a.cutoff.id); if (t != null) openBeside(app, '$cur', t); }, enabled: (app) => { const a = app.projActive && app.projActive(); return a && compareTarget(getDocTabs(app.wsUser ? app.wsUser() : 'local'), a.cutoff.id) != null ? null : tr('ws.dt.m_need2'); } }),
     mk({ id: 'close-all-windows', group: 'window', run: (app) => app.wsCloseAll(), enabled: (app) => (Object.keys((app.state.ws && app.state.ws.wins) || {}).length ? null : tr('ws.bar.no_windows')) }), // UX-13
     mk({ id: 'window-cascade', group: 'window', run: (app) => app.wsArrange('cascade'), enabled: needFloat }), // APP-004

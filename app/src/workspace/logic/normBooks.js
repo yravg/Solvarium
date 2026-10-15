@@ -89,7 +89,7 @@ export function bookFromProject(project, kind, { code, name, organisation = '' }
   const T = DT.TABLES[kind];
   return newBook({ code: code || kind.toUpperCase(), name: name || code || T.label, kind, organisation, rows: (() => { try { return T.read(project); } catch { return []; } })().map(cells => ({ key: keyOf(kind, cells), cells })) });
 }
-export const setCell = (b, key, col, val) => ({ ...b, rows: b.rows.map(r => (r.key === key ? { ...r, cells: { ...r.cells, [col]: val } } : r)) });
+export const setCell = (b, key, col, val) => ({ ...b, rows: b.rows.map(r => { if (r.key !== key) return r; const cells = { ...r.cells, [col]: val }; return { key: keyOf(b.kind, cells), cells }; }) });
 export const addRow = (b, cells) => ({ ...b, rows: [...b.rows, { key: keyOf(b.kind, cells), cells: { ...cells } }] });
 export const removeRow = (b, key) => ({ ...b, rows: b.rows.filter(r => r.key !== key) });
 /** a book as a Data Transfer source document: typed -> its columns (key = first key column), norm book -> KEY / VALUE / UNIT / NOTE */

@@ -21,6 +21,15 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'help-a', date: '2026-10-15', title: 'Spider help parity, wave A: Data transfer', entries: [
+    e('HA-01', 'new', 'Data transfer window', 'Rows of a document or reference book go into resources, materials, calendars, links, assignments, cost components and centers, matched by linking fields, with a preview, counts and Undo.',
+      s('F103', 'f103-source', 'Pick the document or reference book to transfer.', {}),
+      s('F103', 'f103-table', 'Choose the project table the rows go to.', {}),
+      s('F103', 'f103-link', 'Set the linking fields that match a row to a table row.', {}),
+      s('F103', 'f103-apply', 'Transfer applies the preview as one step; Undo takes it back.', {})),
+    e('HA-02', 'new', 'Typed reference books', 'Reference books of resources, materials, cost components, centers, assignments, links, calendars and weeks: create from the project, edit rows, export, and use as a Data transfer source. Script, filter and formula books are now applied to the project.',
+      s('F48', 'f48-newbook-kind', 'Pick a project table as the kind and create the book from the project.', { tab: 'books' })),
+  ] },
   { id: 'w7', date: '2026-10-14', title: 'Wave 7: the Spider look and the guided tour', entries: [
     e('W7-TOUR', 'new', 'Guided tour of the updates', 'This window: every update recorded with a New, Improved or Soon chip, searchable, and a tour that walks it on the 1km road #5 demo.',
       s('F102', 'wn-start', 'Start tour walks every update in order; Play on a row walks just that one.')),
