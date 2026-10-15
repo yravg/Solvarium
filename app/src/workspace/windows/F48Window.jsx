@@ -163,6 +163,7 @@ function Books({ api, t, ro, say, books, setBooks }) {
   const attached = cur && cur.attached.includes(project.name);
   const kindLabel = (k) => (NB.isTyped(k) ? api.t('ws.dt.t_' + k) : t('ws.c12.f48_kind_' + k)); // typed books are named after the project table they mirror
   const typed = cur && NB.isTyped(cur.kind);
+  const applyText = () => { const r = NB.applyTextBook(project, cur), n = (k) => r.rows.filter(x => x.action === k).length; const c = r.problems.length ? null : api.commit(r.project, api.t('ws.dt.tb_label', { c: cur.code })); say(c && c.ok ? api.t('ws.dt.tb_done', { a: n('add'), u: n('update'), e: n('error') }) : t('ws.c12.f48_e_not_applicable'), !(c && c.ok)); };
   return (
     <>
       <Sec title={t('ws.c12.f48_books', { n: books.length })} testid="f48-books" right={<><Btn onClick={standard} disabled={ro} data-testid="f48-standard" {...tp(api, 'book.standard')}>{t('ws.c12.f48_standard')}</Btn>
@@ -183,6 +184,7 @@ function Books({ api, t, ro, say, books, setBooks }) {
       </Sec>
       {cur ? (
         <Sec title={cur.code + ' · v' + cur.version} testid="f48-book-edit" right={<>
+          {['script', 'filter', 'formula'].includes(cur.kind) ? <Btn onClick={applyText} disabled={ro || probs.length > 0} data-testid="f48-apply-text">{api.t('ws.dt.tb_apply')}</Btn> : null}
           <Btn onClick={() => upd(b => ({ ...b, attached: attached ? b.attached.filter(x => x !== project.name) : [...b.attached, project.name] }))} disabled={ro} data-testid="f48-attach" {...tp(api, 'book.attach')}>{attached ? t('ws.c12.f48_detach') : t('ws.c12.f48_attach')}</Btn>
           <Btn onClick={() => { setBooks(l => l.map(b => (b.id === cur.id ? { ...b, version: b.version + 1, id: b.code.toLowerCase() + '@' + (b.version + 1) } : b))); setSel(cur.code.toLowerCase() + '@' + (cur.version + 1)); }} disabled={ro || probs.length > 0} data-testid="f48-bump" {...tp(api, 'book.version')}>{t('ws.c12.f48_new_version')}</Btn>
           <Btn kind="link" onClick={() => { setBooks(l => l.filter(b => b.id !== cur.id)); setSel(''); }} disabled={ro} data-testid="f48-book-del" {...tp(api, 'book.remove')}>{t('ws.c12.f48_remove')}</Btn></>}>
