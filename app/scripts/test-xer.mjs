@@ -10,6 +10,8 @@ import { mkXer, DAY5, DAY24 } from './wp2-fixtures.mjs';
 import { scheduleOf, cpli } from '../src/analysis/quality/schedule.js';
 import { optionsOf, progressMode } from '../src/analysis/forensics/rev.js';
 import { xerVersionInfo } from '../src/io/schedOptions.js';
+import { sortWbsPaths, wbsLabel } from '../src/analysis/gantt/filters.js';
+import { buildTree } from '../src/workspace/logic/navTree.js';
 
 let fail = 0, pass = 0;
 const ok = (cond, msg) => { if (cond) pass++; else fail++; console.log((cond ? 'PASS  ' : 'FAIL  ') + msg); };
@@ -68,6 +70,17 @@ console.log('— synthetic: construction → XER → import —');
   ok(mp.calendars[mp.defaultCal].exceptions && mp.calendars[mp.defaultCal].exceptions.join() === '5', 'mini XER: holiday 2024-01-06 (serial 45297) → non-working day 5 on the engine calendar');
   const mc = E.solveCPM(mp);
   ok(mc.S.A === 0 && mc.F.A === 3 && mc.S.B === 2 && mc.RS.B === 4 && mc.F.B === 7 && mc.ES.C === 9 && mc.F.C === 11 && mc.S.L === 0 && mc.F.L === 11 && mc.ES.M === 14 && mc.TF.C === 3, 'mini XER CPM: A frozen, B remaining 4→7 (holiday day 5 skipped), C at SNET 9→11, LOE spans 0→11, M at MFO 14, C float 3 (LF capped by MFO) (got A ' + mc.S.A + '-' + mc.F.A + ' B ' + mc.RS.B + '-' + mc.F.B + ' C ' + mc.ES.C + '-' + mc.F.C + ' L ' + mc.S.L + '-' + mc.F.L + ' M ' + mc.ES.M + ' TF.C ' + mc.TF.C + ')');
+  // WBS tree order = P6 seq_num within each parent (what P6 and Spider show), not the TASK row order; groups are named, not short-coded
+  {
+    const wx = mini.replace('%F\twbs_id\tproj_id\tproj_node_flag\twbs_short_name\twbs_name\tparent_wbs_id\r\n%R\t10\t1\tY\tMINI\tMini\t',
+      ['%F\twbs_id\tproj_id\tproj_node_flag\tseq_num\twbs_short_name\twbs_name\tparent_wbs_id', '%R\t10\t1\tY\t0\tMINI\tMini\t', '%R\t11\t1\tN\t2\t1\tSecond\t10', '%R\t12\t1\tN\t1\t2\tFirst\t10', '%R\t13\t1\tN\t1\t9\tFirst child\t12'].join('\r\n'))
+      .replace('%R\t100\t1\t10\t', '%R\t100\t1\t11\t').replace('%R\t101\t1\t10\t', '%R\t101\t1\t13\t');
+    const { project: wp } = xerToProject(wx);
+    ok(JSON.stringify(wp.wbsOrder) === JSON.stringify(['2', '2 / 9', '1']), 'XER WBS order follows seq_num, not the task rows (got ' + JSON.stringify(wp.wbsOrder) + ')');
+    ok(JSON.stringify(sortWbsPaths(wp, ['1', '2 / 9', '2'])) === JSON.stringify(['2', '2 / 9', '1']) && wbsLabel(wp, '2 / 9') === 'First child' && wbsLabel({}, '2 / 9') === '9', 'WBS groups sort by the tree order and show the WBS name');
+    const nt = buildTree(wp, 'wbs');
+    ok(nt.root.kids.map(g => g.label).join() === 'First,Second,Other' && nt.groups.get('2').kids[0].label === 'First child', 'navigator WBS tree in P6 order with names');
+  }
   {
     const back = xerToProject(projectToXER(mp, mc, { start: mm.day0 })).project;
     const cs = (p) => JSON.stringify(p.activities.map(a => [a.id, a.cstr ? [a.cstr.type, a.cstr.day] : null, a.cstr2 ? [a.cstr2.type, a.cstr2.day] : null]));

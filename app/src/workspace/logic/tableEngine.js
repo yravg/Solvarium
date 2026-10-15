@@ -16,7 +16,7 @@ import { cloneProject, workDaysBetween } from './projectEdit.js';
 import { extOf, setUserValue, coerce, normColor, display as ufDisplay } from './userFields.js';
 import { typeColor, typeOf } from './signals.js';
 import { paletteOf } from './ganttPanes.js';
-import { pathChain, levelOf, groupKeyOf } from '../../analysis/gantt/filters.js';
+import { pathChain, levelOf, groupKeyOf, wbsLabel, sortWbsPaths } from '../../analysis/gantt/filters.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 import { isoOfDay } from '../../util/dates.js';
 import { makeCtx } from './ctx.js';
@@ -622,10 +622,10 @@ export function buildRows(view, project, opts = {}, ctx = {}) {
   const hiddenBy = (path) => pathChain(path).slice(0, -1).some(p => collapsed[p] || (level != null && levelOf(p) >= level));
   const isClosed = (path) => !!collapsed[path] || (level != null && levelOf(path) >= level);
   for (const r of members.get('') || []) out.push({ kind: 'row', row: r, n: ++n, depth: 0 });
-  for (const path of order) {
+  for (const path of sortWbsPaths(project, order)) {
     if (!count.get(path)) continue;
     if (hiddenBy(path)) continue;
-    out.push({ kind: 'group', path, name: path.split(' / ').pop(), depth: levelOf(path) - 1, count: count.get(path), closed: isClosed(path), n: ++n });
+    out.push({ kind: 'group', path, name: wbsLabel(project, path), depth: levelOf(path) - 1, count: count.get(path), closed: isClosed(path), n: ++n });
     if (isClosed(path)) continue;
     for (const r of members.get(path) || []) out.push({ kind: 'row', row: r, n: ++n, depth: levelOf(path) });
   }
