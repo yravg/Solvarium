@@ -14,9 +14,9 @@ export const COLOR_FIELDS = ['none', 'tf', 'wbs', 'res', 'type', 'cal', 'pct'];
 export const COLOR_PRESETS = ['criticality', 'float', 'wbs', 'resource', 'none'];
 export const STRUCTURES = ['wbs', 'code', 'obs'];
 export const OPEN_FILTERS = ['none', 'noPred', 'noSucc', 'danglingStart', 'danglingFinish'];
-export const PANELS = ['cost', 'scurve', 'eva', 'acwp', 'workload', 'trend', 'trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow'];
+export const PANELS = ['cost', 'scurve', 'eva', 'acwp', 'workload', 'overload', 'trend', 'trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow'];
 /** Panes that need more than the default pane height (the ACWP readout has three lines and a three-entry legend). */
-export const PANE_H = Object.freeze({ acwp: 120 });
+export const PANE_H = Object.freeze({ acwp: 120, overload: 44 });
 /** Interruptions control (G-02): one bar as today, + a line across every pause, + stage pieces, lag boxes and labels. */
 export const INTERRUPT_MODES = ['bar', 'pieces', 'detailed'];
 export const HIST_MODES = ['units', 'hours'];

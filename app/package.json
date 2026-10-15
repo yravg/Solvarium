@@ -185,6 +185,7 @@
     "test:ws-finui-ui": "node scripts/test-ws-finui-ui.mjs",
     "test:ws-c05": "node scripts/test-ws-c05.mjs",
     "test:ws-c05-ui": "node scripts/test-ws-c05-ui.mjs",
+    "test:wc-overload-bar": "node scripts/test-overload-bar.mjs",
     "test:deploy": "node scripts/test-deploy.mjs",
     "test:ws-w1": "node scripts/test-ws-w1.mjs",
     "test:ws-w1-ui": "node scripts/test-ws-w1-ui.mjs",

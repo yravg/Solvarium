@@ -7,7 +7,7 @@ import { PANELS } from './settings.js';
 export const SPIDER_SET = Object.freeze(['eva', 'trendscen', 'trendmc']);
 export const MAX_PANES = 4; // the same cap as the Gantt view window (F07)
 /** glyph (workspace/shell/glyphs.jsx) of each pane kind */
-export const PANE_ICON = Object.freeze({ cost: 'dollar', scurve: 'cpm', eva: 'trend', acwp: 'dollar', workload: 'bars', trend: 'history', trendscen: 'peaks', trendprob: 'peaks', trendmc: 'peaks', material: 'layers', userfield: 'tag', cashflow: 'dollar' });
+export const PANE_ICON = Object.freeze({ cost: 'dollar', scurve: 'cpm', eva: 'trend', acwp: 'dollar', workload: 'bars', overload: 'peaks', trend: 'history', trendscen: 'peaks', trendprob: 'peaks', trendmc: 'peaks', material: 'layers', userfield: 'tag', cashflow: 'dollar' });
 
 /** The panes drawn: the stored list, or Spider's three for a Spider project that has none; nothing when the switch is off. */
 export function effectivePanes(gs, isSpider) {
