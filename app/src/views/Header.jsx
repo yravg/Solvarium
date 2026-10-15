@@ -18,6 +18,7 @@ import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './Spid
 import { HeaderButtons } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
 import NavSeg from '../workspace/shell/NavSeg.jsx';
+import TreeFloat from '../workspace/shell/TreeFloat.jsx';
 import { LazyBody } from '../workspace/shell/LazyBody.jsx';
 import { useNavMode } from '../workspace/logic/navMode.js';
 import { Ribbon, GroupTabs, MetaBar, KpiChips, RibbonMode, RibbonMenus, RibbonControls } from '../workspace/shell/Ribbon.jsx';
@@ -352,7 +353,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <NavSeg />
           {tree ? null : <RibbonMode />}
         </div>
-        {tree ? <LazyBody name={tr('ws.tree.hd')}><SpiderTree app={app} tabs={tabMap} /></LazyBody> : <Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} />}
+        {tree ? <TreeFloat><LazyBody name={tr('ws.tree.hd')}><SpiderTree app={app} tabs={tabMap} /></LazyBody></TreeFloat> : <Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} />}
       </div>
       <ViewerBanner />
       <EditionBanner app={app} />

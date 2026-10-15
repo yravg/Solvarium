@@ -13,13 +13,22 @@ import { recentExports } from '../../analysis/reports/manifest.js';
 import { isDemoGalleryProject } from '../../projects/store.js';
 import * as NM from '../logic/navMode.js';
 
-const sectionLabel = (id) => tr('ws.tree.s_' + id);
+const clampW = (w) => Math.max(160, Math.min(520, w));
+const sectionLabel =(id) => tr('ws.tree.s_' + id);
 
 export default function SpiderTree({ app, tabs }) {
   const [open, setOpen] = React.useState({ 's:projects': true, 's:portfolios': true, 's:documents': true });
   const [sel, setSel] = React.useState(''), [focus, setFocus] = React.useState('s:projects');
   const [shut, setShut] = React.useState({}), [failed, setFailed] = React.useState({}), [hidden, setHidden] = React.useState([]), [busy, setBusy] = React.useState('');
   const keyed = React.useRef(false), root = React.useRef(null);
+  // width of the object list: drag the splitter or press Left / Right on it; kept per browser
+  const [lw, setLw] = React.useState(() => { try { return clampW(+localStorage.getItem('schedmate.navtree.w') || 250); } catch { return 250; } });
+  React.useEffect(() => { try { localStorage.setItem('schedmate.navtree.w', String(lw)); } catch { /* storage blocked: width holds for the session */ } }, [lw]);
+  const splitDrag = (e) => {
+    const x0 = e.clientX, w0 = lw;
+    const mv = (m) => setLw(clampW(w0 + m.clientX - x0)), up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+  };
   const rows = app.state.projRows || [], a = app.projActive ? app.projActive() : null, activeId = a ? a.project.id : null;
   const docs = React.useMemo(() => recentExports().list(), [app.state.tab]);
   const model = NM.treeModel({ rows, activeId, current: !a && app.project ? { name: app.project.name, count: (app.project.activities || []).length } : null, failed, hidden, docs, isDemo: isDemoGalleryProject });
@@ -120,12 +129,14 @@ export default function SpiderTree({ app, tabs }) {
   };
   const title = cur && (cur.kind === 'project' || cur.kind === 'member') ? tr('ws.tree.ph', { name: (cur.current || (p && p.id === activeId)) && NM.projectTitle(app.project, '') || cur.label }) : cur ? (cur.kind === 'document' ? cur.label : label(cur)) : '';
   return (
-    <div className="navtree" data-testid="navtree" ref={root}>
+    <div className="navtree" data-testid="navtree" ref={root} style={{ gridTemplateColumns: lw + 'px minmax(0, 1fr)' }}>
       <nav className="nt-left" aria-label={tr('ws.tree.hd')}>
         <div className="nt-tools"><button type="button" className="btn" data-testid="nt-tool-new" title={tr('ws.tree.new_tip')} onClick={newProject}><G n="plus" s={12} />{tr('ws.tree.new_s')}</button><button type="button" className="btn" data-testid="nt-tool-open" title={tr('ws.tree.openfile_tip')} onClick={openFile}>{tr('ws.tree.openfile')}</button></div>
         <div className="nt-hd">{tr('ws.tree.hd')}</div>
         <ul role="tree" aria-label={tr('ws.tree.hd')} className="nt-tree" data-testid="nt-tree">{model.map(section)}</ul>
       </nav>
+      <div className="nt-split" role="separator" aria-orientation="vertical" tabIndex={0} data-testid="nt-split" style={{ left: lw - 3 }} onPointerDown={splitDrag}
+        onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setLw(w => clampW(w + (e.key === 'ArrowLeft' ? -16 : 16))); } }} />
       <section className="nt-pane" aria-label={tr('ws.tree.pane')} data-testid="nt-pane" data-kind={cur ? cur.kind : 'none'}>
         {!cur ? <div className="nt-empty" data-testid="nt-pane-empty">{empty ? tr('ws.tree.pane_none') : tr('ws.tree.pane_pick')}</div> : (
           <>
