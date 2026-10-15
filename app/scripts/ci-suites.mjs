@@ -28,6 +28,7 @@ export const FAST = [
   'test:whatsnew',
   'test:back',
   'test:spider-eva-bcws',
+  'test:print-setup',
   'test:script-hooks',
 ];
 
