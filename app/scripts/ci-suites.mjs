@@ -28,6 +28,8 @@ export const FAST = [
   'test:whatsnew',
   'test:back',
   'test:spider-eva-bcws',
+  // help wave C (overloads bar, markers, Spider risk, composable Dashboard)
+  'test:wc-overload-bar',
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';

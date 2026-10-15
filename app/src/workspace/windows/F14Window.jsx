@@ -11,8 +11,9 @@ import { availabilityFn } from '../logic/periods.js';
 import * as MT from '../logic/materials.js';
 import { makeCtx } from '../logic/ctx.js';
 import { fmtDay, monthYear } from '../../i18n/format.js';
-import { S, mono, useLive, Btn, Pill, Tabs, Sel, n0, n1, n2 } from './c05ui.jsx';
+import { S, mono, useLive, Btn, Pill, Tabs, Sel, Check, n0, n1, n2, saveProject } from './c05ui.jsx';
 import NotCalculated from './NotCalculated.jsx';
+import * as OB from '../../analysis/gantt/overloadBar.js';
 
 const DAY = 86400000;
 const PPD = { day: 14, week: 6, month: 2.2 };
@@ -23,7 +24,7 @@ export default function F14Window({ api, props }) {
   const t = api.t, p = api.project(), app = api.app;
   const [tab, setTab] = React.useState((props && props.tab) || 'gantt');
   const [view, setView] = React.useState((props && props.view) || 'unleveled');
-  React.useEffect(() => { if (props && props.tab) setTab(props.tab); if (props && props.view) setView(props.view); }, [props]); // Calculation > Workloads opens this window again on another tab
+  React.useEffect(() => { if (props && props.tab) setTab(props.tab); if (props && props.view) setView(props.view); if (props && props.range) setRange(props.range); }, [props]); // Calculation > Workloads opens this window again on another tab
   const [mode, setMode] = React.useState('units');
   const [bucket, setBucket] = React.useState('week');
   const [group, setGroup] = React.useState('resource');
@@ -53,10 +54,12 @@ export default function F14Window({ api, props }) {
   const df = (d) => fmtDay(day0 + d * DAY);
 
   const level = () => { if (spiderOn(app) && app.spiderLevelRun) app.spiderLevelRun({}); else app.runLevel(false); setView('leveled'); bump(); };
+  const [optOpen, setOptOpen] = React.useState(false);
+  const calcAsk = () => { if ((api.ext('F14') || {}).peakOptShow) setOptOpen(true); else calc(); };
   const calc = () => { bump(); const m = mU; setNote(t('ws.f14.calculated', { w: m ? m.totals.windows : 0, d: m ? m.totals.resDays : 0 })); };
   React.useEffect(() => { if (props && props.calc) calc(); }, []);
   // Ctrl+F8 inside the window calculates the peaks too (the shell binds the same key to open it)
-  React.useEffect(() => { const h = (e) => { if (e.ctrlKey && e.key === 'F8') { e.preventDefault(); calc(); } }; document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); });
+  React.useEffect(() => { const h = (e) => { if (e.ctrlKey && e.key === 'F8') { e.preventDefault(); calcAsk(); } }; document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); });
 
   // ---- rows of the Gantt tab by group
   const rowsBy = () => {
@@ -68,11 +71,7 @@ export default function F14Window({ api, props }) {
   const rows = rowsBy();
   const strip = React.useMemo(() => {
     if (!cur) return [];
-    const flags = new Uint8Array(cur.span + 1);
-    for (const w of cur.windows) for (let d = w.from; d <= w.to; d++) flags[d] = 1;
-    const segs = []; let s = -1;
-    for (let d = 0; d <= cur.span + 1; d++) { if (flags[d] && s < 0) s = d; if (!flags[d] && s >= 0) { segs.push([s, d - 1]); s = -1; } }
-    return segs;
+    return OB.stripSegments(cur);
   }, [cur]);
   const wins = (cur ? cur.windows : []).filter(w => (!resFilter || w.res === resFilter) && (!range || (w.to >= range[0] && w.from <= range[1])));
   const actSet = new Set((cur ? cur.windows : []).flatMap(w => w.acts));
@@ -91,8 +90,10 @@ export default function F14Window({ api, props }) {
         <span style={S.sub}>{t('ws.f14.sub')}</span>
         <span style={{ flex: 1 }} />
         <Pill tone={curU && curU.engine === 'spider' || curU && curU.engine === 'spider-rsc' ? 'ok' : undefined} title={t('ws.f14.engine_tip')} testid="f14-engine">{engineTag}</Pill>
-        <Btn kind="primary" onClick={calc} title="Ctrl+F8" testid="f14-calc">{t('ws.f14.calc')} <span style={{ fontFamily: mono, opacity: .7 }}>Ctrl+F8</span></Btn>
+        <Btn onClick={() => setOptOpen(true)} testid="f14-peakopt">{t('ws.wc.ov_peakopt_btn')}</Btn>
+        <Btn kind="primary" onClick={calcAsk} title="Ctrl+F8" testid="f14-calc">{t('ws.f14.calc')} <span style={{ fontFamily: mono, opacity: .7 }}>Ctrl+F8</span></Btn>
       </div>
+      {optOpen ? <PeakOptions api={api} p={p} t={t} bump={bump} onClose={() => setOptOpen(false)} onCalc={() => { setOptOpen(false); calc(); }} /> : null}
       <div style={{ ...S.bar, gap: 8, padding: '6px 14px' }}>
         <Seg label={t('ws.f14.show')} value={view} onChange={setView} testid="f14-view" items={[{ id: 'unleveled', label: t('ws.f14.view_unleveled') }, { id: 'leveled', label: t('ws.f14.view_leveled'), disabled: !mL }]} />
         <Seg label={t('ws.f14.units')} value={mode} onChange={setMode} testid="f14-mode" items={[{ id: 'units', label: t('ws.f14.units_units') }, { id: 'hours', label: t('ws.f14.units_hours') }]} />
@@ -407,6 +408,42 @@ function ReportTab({ t, p, api, mU, mL, view, setView, df, A, bump }) {
         {inPack ? <Pill tone="ok" testid="f14-inpack">{t('ws.f14.in_pack', { view: inPack.view })}</Pill> : null}
       </div>
       <pre style={{ background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 6, padding: 10, fontFamily: mono, fontSize: 11, whiteSpace: 'pre-wrap', maxHeight: 320, overflow: 'auto', margin: 0 }} data-testid="f14-md-text">{md}</pre>
+    </div>
+  );
+}
+
+// Resource peak workloads options (Spider help): which resources skip the peak calculation. "Calculate for all" off lets the user move resources
+// between the two lists (F17 flag peak = false); the choice is kept with the project and reaches the windows, the strip and the Gantt indicator.
+function PeakOptions({ api, p, t, bump, onClose, onCalc }) {
+  const R = RM.readResources(p), skip = new Set(OB.peakExcluded(p));
+  const [all, setAll] = React.useState(skip.size === 0);
+  const [qa, setQa] = React.useState(''), [qb, setQb] = React.useState('');
+  const [pick, setPick] = React.useState({ a: [], b: [] });
+  const show = !!(api.ext('F14') || {}).peakOptShow;
+  const save = (ids) => { const after = OB.setPeakExclusion(api.project(), ids); saveProject(api, api.project(), after, t('ws.wc.ov_peakopt_title')); bump(); };
+  const match = (r, q) => !q || (r.id + ' ' + r.name).toLowerCase().includes(q.toLowerCase());
+  const left = R.filter(r => skip.has(r.id) && match(r, qa)), right = R.filter(r => !skip.has(r.id) && match(r, qb));
+  const toggle = (side, id) => setPick(s => ({ ...s, [side]: s[side].includes(id) ? s[side].filter(x => x !== id) : [...s[side], id] }));
+  const list = (rows, side, tid) => (
+    <div style={{ flex: 1, border: '1px solid var(--line-2)', borderRadius: 8, maxHeight: 190, overflow: 'auto' }} data-testid={tid}>
+      {rows.map(r => <label key={r.id} style={{ display: 'flex', gap: 6, padding: '3px 8px', fontSize: 12, opacity: all ? 0.5 : 1 }}><input type="checkbox" disabled={all} checked={pick[side].includes(r.id)} onChange={() => toggle(side, r.id)} data-testid={tid + '-' + r.id} /><b style={{ fontFamily: mono }}>{r.id}</b> {r.name}</label>)}
+    </div>);
+  return (
+    <div role="dialog" aria-label={t('ws.wc.ov_peakopt_title')} data-testid="f14-peakopt-dialog" style={{ ...S.card, margin: '8px 14px', padding: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}><b>{t('ws.wc.ov_peakopt_title')}</b><span style={{ flex: 1 }} /><Btn onClick={onClose} testid="f14-peakopt-close">{t('ws.wc.ov_close')}</Btn></div>
+      <label style={{ display: 'flex', gap: 6, fontSize: 12.5 }}><input type="checkbox" checked={all} data-testid="f14-peakopt-all" onChange={e => { setAll(e.target.checked); if (e.target.checked) { save([]); setPick({ a: [], b: [] }); } }} />{t('ws.wc.ov_peakopt_all')}</label>
+      <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'stretch' }}>
+        <div style={{ flex: 1 }}><div style={S.lbl}>{t('ws.wc.ov_peakopt_skip')}</div><input aria-label={t('ws.wc.ov_peakopt_find')} placeholder={t('ws.wc.ov_peakopt_find')} value={qa} onChange={e => setQa(e.target.value)} style={{ width: '100%', marginBottom: 4 }} />{list(left, 'a', 'f14-peakopt-skip')}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 6 }}>
+          <Btn disabled={all || !pick.b.length} onClick={() => { save([...skip, ...pick.b]); setPick({ a: [], b: [] }); }} testid="f14-peakopt-move-in" title={t('ws.wc.ov_peakopt_skip')}>{'<<'}</Btn>
+          <Btn disabled={all || !pick.a.length} onClick={() => { save([...skip].filter(x => !pick.a.includes(x))); setPick({ a: [], b: [] }); }} testid="f14-peakopt-move-out" title={t('ws.wc.ov_peakopt_calc')}>{'>>'}</Btn>
+        </div>
+        <div style={{ flex: 1 }}><div style={S.lbl}>{t('ws.wc.ov_peakopt_calc')}</div><input aria-label={t('ws.wc.ov_peakopt_find')} placeholder={t('ws.wc.ov_peakopt_find')} value={qb} onChange={e => setQb(e.target.value)} style={{ width: '100%', marginBottom: 4 }} />{list(right, 'b', 'f14-peakopt-calc')}</div>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
+        <label style={{ display: 'flex', gap: 6, fontSize: 12 }}><input type="checkbox" checked={show} data-testid="f14-peakopt-show" onChange={e => { api.setExt('F14', { ...(api.ext('F14') || {}), peakOptShow: e.target.checked }, t('ws.wc.ov_peakopt_title')); bump(); }} />{t('ws.wc.ov_peakopt_show')}</label>
+        <span style={{ flex: 1 }} /><Btn kind="primary" onClick={onCalc} testid="f14-peakopt-calc">{t('ws.f14.calc')}</Btn>
+      </div>
     </div>
   );
 }
