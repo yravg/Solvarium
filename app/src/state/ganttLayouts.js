@@ -186,7 +186,7 @@ export const ganttLayoutActions = {
         choice('align', 'align', [['none', T('al.none')], ['day', T('al.day')], ['week', T('al.week')], ['month', T('al.month')]]),
         choice('weekNumbering', 'weekNumbering', [['date', T('wn.date')], ['project', T('wn.project')]]),
         choice('monthNumbering', 'monthNumbering', [['calendar', T('mn.calendar')], ['project', T('mn.project')]]),
-        toggle('shadeNonWork', 'shadeNonWork'), toggle('dataDateLine', 'dataDateLine'),
+        toggle('shadeNonWork', 'shadeNonWork'), toggle('dataDateLine', 'dataDateLine'), { type: 'toggle', key: 'showMarkers', label: tr('ws.wc.mk_title'), on: !!s.showMarkers, onClick: () => this.gtSet('showMarkers', !s.showMarkers) },
       ],
       links: [
         { type: 'toggle', key: 'links', label: T('linksOn'), on: gt.links == null ? (p ? p.activities.length <= 60 : false) : !!gt.links, onClick: () => this.gtSet('links', !(gt.links == null ? (p ? p.activities.length <= 60 : false) : gt.links)) },
