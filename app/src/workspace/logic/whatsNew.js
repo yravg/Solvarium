@@ -21,6 +21,14 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'help-wave-d', date: '2026-10-15', title: 'Scripts, print and portfolio from the Spider help', entries: [
+    gap(e('HWD-01', 'new', 'Script hooks, groups and history', 'A project script can run after a performance transfer, a levelling run or a cost step. Scripts have a code, groups, Execute group, a history you can repeat, load and insert from file, and a library file list.',
+      s('F71', 'hwd-props', 'Set Code, Group and the Execute after boxes here.'),
+      s('F71', 'hwd-scripts', 'Run a group, or the hooks of one trigger.')), 'The app has no separate cost calculation step, so the cost hook runs from the Run hooks button.'),
+    gap(e('HWD-02', 'new', 'Print setup: scale, titles, page numbers', 'Print scale 50 to 1000 percent, title and subtitle, up to 5 header and footer lines with the pages they show on, page numbers, left or graphic part only, logo corner, legend pages, a page note, and a Print Templates Table.',
+      s('F47', 'hwd-print-more', 'Set the options here; the preview follows.'),
+      s('F47', 'hwd-tt', 'Edit the stored print templates as a table.')), 'Right table part, last vertical column and diagrams are saved but not drawn; the PNG export uses the first header line only.'),
+  ] },
   { id: 'w7', date: '2026-10-14', title: 'Wave 7: the Spider look and the guided tour', entries: [
     e('W7-TOUR', 'new', 'Guided tour of the updates', 'This window: every update recorded with a New, Improved or Soon chip, searchable, and a tour that walks it on the 1km road #5 demo.',
       s('F102', 'wn-start', 'Start tour walks every update in order; Play on a row walks just that one.')),
