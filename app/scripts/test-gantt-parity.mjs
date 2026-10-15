@@ -5,6 +5,7 @@ import { ruleFor } from '../src/analysis/gantt/colors.js';
 import { datasets, solveCPM } from '../src/engine/engine.js';
 import { progressPct, pctTypeNote } from '../src/analysis/gantt/progress.js';
 import { linkPath } from '../src/analysis/gantt/linkPath.js';
+import { bandTree, bandLabel, bandColor, P6_BANDS } from '../src/analysis/gantt/groupSort.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -71,6 +72,28 @@ for (const [id, want] of Object.entries(WANT)) {
   ok(!!l.name && Object.keys(want).every(k => same(s[k], want[k])), id + ' keeps every setting it names');
   ok(same(normalizeSettings(s), s), id + ' passes normalizeSettings unchanged');
   ok(unsupportedSettings(s, demo).length === 0 && filterActivities(demo, demoCpm, s).length === demo.activities.length && !!ruleFor(s), id + ' applies on the construction demo (nothing unsupported, no activity filtered out, a colour rule)');
+}
+
+console.log('group and sort (P6)');
+{
+  const gp = { wbsNames: { '1': 'Engineering', '1 / 2': 'IFR', '2': 'Alpha', '2 / 7': 'Empty' }, wbsOrder: ['1', '1 / 2', '2', '2 / 7'],
+    activities: [{ id: 'C', wbs: '2', dur: 1 }, { id: 'B', wbs: '1 / 2', dur: 5 }, { id: 'A', wbs: '1 / 2', dur: 3 }, { id: 'D', wbs: '1', dur: 2 }] };
+  const key = (a) => a.wbs;
+  const gd = normalizeSettings({});
+  ok(gd.groupShow === 'name' && gd.groupAlpha === false && gd.groupToLevel === null && gd.groupHideEmpty === true && gd.groupIndent === true && gd.groupTotals === true && gd.summariesOnly === false && gd.bandColors === false && gd.sortInBands === false, 'Group and sort defaults: names, P6 tree order, all levels, empty bands hidden');
+  ok(normalizeSettings({ groupShow: 'x', groupToLevel: 99 }).groupShow === 'name' && normalizeSettings({ groupToLevel: 99 }).groupToLevel === 12, 'bad group values clamp');
+  const t1 = bandTree(gp, gp.activities, gd, key);
+  ok(t1.order.join() === '1,1 / 2,2', 'bands in the P6 tree order (wbsOrder), not the activity order: ' + t1.order.join());
+  const t2 = bandTree(gp, gp.activities, normalizeSettings({ groupAlpha: true }), key);
+  ok(t2.order.join() === '2,1,1 / 2', 'Sort bands alphabetically orders by the shown name (Alpha before Engineering): ' + t2.order.join());
+  const t3 = bandTree(gp, gp.activities, normalizeSettings({ groupToLevel: 1 }), key);
+  ok(t3.order.join() === '1,2' && t3.nodes.get('1').own.map(a => a.id).join() === 'B,A,D', 'To level 1 folds level-2 activities into their level-1 band');
+  const t4 = bandTree(gp, gp.activities, normalizeSettings({ groupHideEmpty: false }), key);
+  ok(t4.order.join() === '1,1 / 2,2,2 / 7' && t4.nodes.get('2 / 7').all.length === 0, 'Hide if empty off shows the WBS band without activities');
+  const t5 = bandTree(gp, gp.activities, gd, key, (l) => l.slice().sort((x, y) => x.dur - y.dur));
+  ok(t5.nodes.get('1 / 2').own.map(a => a.id).join() === 'A,B', 'Sort inside a band keeps the band');
+  ok(bandLabel(gp, '1 / 2', gd) === 'IFR' && bandLabel(gp, '1 / 2', normalizeSettings({ groupShow: 'code' })) === '1.2' && bandLabel(gp, '1 / 2', normalizeSettings({ groupShow: 'both' })) === '1.2  IFR', 'band shows name, code or both');
+  ok(bandColor(1, normalizeSettings({ bandColors: true })).bg === P6_BANDS[0][0] && bandColor(20, normalizeSettings({ bandColors: true })).bg === '#000000' && bandColor(1, gd) === null, 'P6 band colours per level, off by default');
 }
 
 console.log(fails ? fails + ' FAILED' : 'all passed');
