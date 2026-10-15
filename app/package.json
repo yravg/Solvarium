@@ -375,6 +375,7 @@
     "test:key-storage": "node --no-warnings scripts/test-key-storage.mjs",
     "test:a11y-i18n": "node scripts/test-a11y-i18n.mjs",
     "test:ribbon-menus": "node scripts/test-ribbon-menus.mjs",
+    "test:style-bars": "node scripts/test-style-bars.mjs",
     "test:reports-menu": "node scripts/test-reports-menu.mjs",
     "test:baselines": "node scripts/test-baselines.mjs",
     "test:lookahead": "node scripts/test-lookahead.mjs",

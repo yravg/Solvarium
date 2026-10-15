@@ -95,3 +95,18 @@
 .an .an-strip .tag.bad { background: var(--bad-ink); color: #fff; }
 .an .an-strip .tag.warn { background: var(--warn-ink); color: #fff; }
 .an .an-strip .tag .dot { background: currentColor; }
+
+/* Style toolbars: P6 / SP / Fuse / AIRL families, coloured glyphs (Primavera look) */
+.ribbon { --st-p6: #2f6fb5; --st-sp: #d17a1f; --st-fuse: #7a4bb8; --st-airl: var(--accent, #1f7a55); }
+.ribbon .rb-cmd svg { color: var(--ic, currentColor); }
+.ribbon .rb-cmd[disabled] svg, .ribbon .rb-cmd[aria-disabled="true"] svg { filter: grayscale(1); opacity: .55; }
+.ribbon .tbx[data-style] { border-top: 2px solid var(--st-c, transparent); border-radius: 6px; background: color-mix(in srgb, var(--st-c, transparent) 6%, transparent); }
+.ribbon .tbx[data-style="p6"], .ribbon .rb-style[data-style="p6"] { --st-c: var(--st-p6); }
+.ribbon .tbx[data-style="sp"], .ribbon .rb-style[data-style="sp"] { --st-c: var(--st-sp); }
+.ribbon .tbx[data-style="fuse"], .ribbon .rb-style[data-style="fuse"] { --st-c: var(--st-fuse); }
+.ribbon .tbx[data-style="airl"], .ribbon .rb-style[data-style="airl"] { --st-c: var(--st-airl); }
+.ribbon .tbx[data-style] .cl { color: var(--st-c); }
+.ribbon .rb-style { flex: none; align-self: center; padding: 2px 8px; border-radius: 99px; background: var(--st-c); color: #fff; font: 700 10px/1.4 var(--font-sans); letter-spacing: .04em; white-space: nowrap; }
+.export-item.rb-tb-style { border-left: 3px solid var(--st-c, transparent); margin-top: 4px; background: var(--card-2); }
+.export-item.rb-tb-style[data-style="p6"] { --st-c: #2f6fb5; } .export-item.rb-tb-style[data-style="sp"] { --st-c: #d17a1f; }
+.export-item.rb-tb-style[data-style="fuse"] { --st-c: #7a4bb8; } .export-item.rb-tb-style[data-style="airl"] { --st-c: #1f7a55; }
