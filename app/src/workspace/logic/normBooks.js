@@ -63,8 +63,8 @@ export function standardBooks(project) {
     mk('STD-SCRIPT', 'Standard scripts', 'script', [{ key: 'MONTHLY CLOSE', value: 'PROJCALC; PROJSAVE', note: 'calculate and save' }]),
     mk('STD-FILTER', 'Standard filters', 'filter', [{ key: 'CRITICAL OPEN', value: 'Critical = Yes and Status <> Complete', note: 'open critical activities' }]),
     mk('STD-FORMULA', 'Standard formulas', 'formula', [{ key: 'COST PER DAY', value: 'CostPlan / DurPlanD', note: 'a user field formula' }]),
-    ...['resources', 'materials', 'costcomps', 'rescenters'].map(k => bookFromProject(project, k, { code: 'STD-' + k.toUpperCase(), name: 'Project ' + k, organisation: 'Standard' })),
     mk('STD-REPORT', 'Standard report templates', 'report', [{ key: 'WEEKLY STATUS', value: 'Activities by phase, week grid, totals', note: 'tabular template' }]),
+    ...TYPED_KINDS.map(k => bookFromProject(project, k, { code: 'STD-' + k.toUpperCase(), name: 'Project ' + DT.TABLES[k].label.toLowerCase(), organisation: 'Standard' })),
   ];
 }
 
@@ -102,7 +102,18 @@ export function bookToDoc(b) {
 }
 
 const HEAD = ['Book', 'Kind', 'Version', 'Organisation', 'Key', 'Value', 'Unit', 'Note'];
-export const booksToSheets = (books) => [{ name: 'Norms', rows: [HEAD, ...books.flatMap(b => b.rows.map(r => [b.code, b.kind, b.version, b.organisation, r.key, r.value, r.unit || '', r.note || '']))] }];
+// norm books share the sheet "Norms"; a typed book is its own sheet (name = code): row 1 '#kind' | kind | version | organisation | code, row 2 the columns, then one row per book row
+export const booksToSheets = (books) => [
+  { name: 'Norms', rows: [HEAD, ...books.filter(b => !isTyped(b.kind)).flatMap(b => b.rows.map(r => [b.code, b.kind, b.version, b.organisation, r.key, r.value, r.unit || '', r.note || '']))] },
+  ...books.filter(b => isTyped(b.kind)).map(b => ({ name: b.code.replace(/[[\]:*?/\\]/g, '_').slice(0, 31), rows: [['#kind', b.kind, b.version, b.organisation, b.code], bookColumns(b.kind).map(c => c.code), ...b.rows.map(r => bookColumns(b.kind).map(c => (r.cells[c.code] == null ? '' : r.cells[c.code])))] })),
+];
+function typedFromSheet(rows) {
+  const order = [...rows.keys()].sort((a, b) => a - b), c0 = Math.min(...(rows.get(order[0]) || new Map([[0]])).keys()), cell = (r, c) => { const x = rows.get(r) && rows.get(r).get(c0 + c); return x == null || x.v == null ? '' : x.v; };
+  if (String(cell(order[0], 0)).trim() !== '#kind') return null;
+  const kind = String(cell(order[0], 1)).trim(), code = String(cell(order[0], 4)).trim(), head = rows.get(order[1]) || new Map();
+  const cols = [...head.entries()].map(([k, c]) => [k - c0, String(c.v).trim()]);
+  return { code, kind, version: num(cell(order[0], 2)) || 1, organisation: String(cell(order[0], 3)), rows: order.slice(2).map(r => { const cells = Object.fromEntries(cols.map(([k, name]) => [name, cell(r, k)])); return { key: isTyped(kind) ? keyOf(kind, cells) : '', cells }; }) };
+}
 /** one sheet "Norms" (the export layout) back to books; rows of one Book code form one book */
 export function readBooksXlsx(buf) {
   let pkg; try { pkg = safeUnzip(toU8(buf)); } catch { return { books: [], problems: [{ code: 'not_xlsx', detail: '' }] }; }
@@ -119,6 +130,7 @@ export function readBooksXlsx(buf) {
     if (!by.has(code)) by.set(code, { code, kind: String(g('Kind')).trim(), version: num(g('Version')) || 1, organisation: String(g('Organisation')), rows: [] });
     by.get(code).rows.push({ key: String(g('Key')), value: g('Value'), unit: String(g('Unit')), note: String(g('Note')) });
   }
+  for (const s of listSheets(pkg).filter(x => x !== sheet && pkg[x.path])) { const t = typedFromSheet(parseSheet(strFromU8(pkg[s.path]), sst).rows); if (t) by.set(t.code, t); }
   return parseBooks({ books: [...by.values()] });
 }
 
