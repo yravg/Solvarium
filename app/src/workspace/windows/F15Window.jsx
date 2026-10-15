@@ -87,7 +87,7 @@ export default function F15Window({ api, props }) {
   const unitsFor = (lt) => (lt === 'Volume' ? ['% of volume', 'Unit of volume'] : ['Hour', 'Day']);
   const props_ = d ? (
     <Panel testid="f15-props" title={T('props') + ' · ' + d.pred + ' → ' + d.succ} sub={d.use ? (d.driving ? T('driving_now') : T('not_driving')) : T('skipped_note')}
-      right={<Btn kind="primary" testid="f15-apply" disabled={!draft || draft.key !== cur.key} onClick={applyDraft}>{T('apply')}</Btn>}>
+      right={<><Btn testid="f15-props-more" onClick={() => api.open('F104', { kind: 'link', ids: [cur.key] })}>{api.t('ws.pr.g_props')}</Btn> <Btn kind="primary" testid="f15-apply" disabled={!draft || draft.key !== cur.key} onClick={applyDraft}>{T('apply')}</Btn></>}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'end', flexWrap: 'wrap' }}>
         <Field label={T('type')}><Seg testid="f15-type" value={d.type} onChange={(t) => edit({ type: t })} options={['FS', 'SS', 'FF', 'SF'].map(t => ({ k: t, label: t }))} /></Field>
         <Field label={T('kind')}>

@@ -66,6 +66,7 @@ export default function F11Window({ api, props }) {
         <span style={S.title}>{t('ws.f11.title')}</span>
         <span style={S.sub}>{t('ws.f11.sub')}</span>
         <span style={{ flex: 1 }} />
+        <Btn disabled={!sel} onClick={() => api.open('F104', { kind: 'asg', ids: [sel] })} testid="f11-props">{t('ws.pr.g_props')}</Btn>
         <input value={filter} onChange={e => setFilter(e.target.value)} placeholder={t('ws.f11.filter')} data-testid="f11-filter" style={{ ...S.input, width: 150 }} />
         <Pill tone={src ? 'ok' : undefined} title={src ? t('ws.f11.src_spider_tip') : t('ws.f11.src_day_tip')} testid="f11-source">{src ? t('ws.f11.src_spider') : t('ws.f11.src_day')}</Pill>
       </div>
