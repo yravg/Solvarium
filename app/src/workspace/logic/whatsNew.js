@@ -21,6 +21,15 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'wC', date: '2026-10-15', title: 'Help wave C: overloads, markers, Spider risk, dashboard', entries: [
+    e('wc-overload', 'new', 'Resource overloads bar and peak options', 'A red bar under the Gantt marks days when a resource is booked above its quantity; right-click opens the overloads report. Peak options choose the resources left out of the peak workload.',
+      t('gantt', null, 'Add Resource overloads from the Diagrams menu.'),
+      s('F14', 'f14-peakopt', 'Peak options: which resources count.')),
+    e('wc-markers', 'new', 'Markers', 'Dated lines and hatched bars on the Gantt, with recurrence, from the Markers tab of Signals and markers. Display only.',
+      s('F52', 'f52-mtable', 'Marker table and Marker properties.', {"tab":"mtable"})),
+    e('wc-risk-spider', 'new', 'Spider risk objects', 'Common risks (Start, periods, exceptions, Off schedule), triggers with states, areas with conditions, a distribution table and the trigger-state impact, in the Spider risk tab of Monte Carlo. Areas, the diagram and the distribution table are read-outs only.',
+      s('F66', 'f66-spider', 'Spider risk tab.', {"tab":"spider"})),
+  ] },
   { id: 'w7', date: '2026-10-14', title: 'Wave 7: the Spider look and the guided tour', entries: [
     e('W7-TOUR', 'new', 'Guided tour of the updates', 'This window: every update recorded with a New, Improved or Soon chip, searchable, and a tour that walks it on the 1km road #5 demo.',
       s('F102', 'wn-start', 'Start tour walks every update in order; Play on a row walks just that one.')),
