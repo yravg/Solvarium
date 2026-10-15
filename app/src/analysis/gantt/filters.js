@@ -25,6 +25,14 @@ export function groupVisibility(level, s, collapsedByUser) {
 }
 /** Ancestors of a WBS path, shallowest first: 'A / B / C' -> ['A','A / B','A / B / C']. */
 export const pathChain = (path) => { const parts = String(path).split(' / '); return parts.map((_, i) => parts.slice(0, i + 1).join(' / ')); };
+/** A WBS group's name: the P6 WBS name (project.wbsNames) when the import kept one, else the last path segment. */
+export const wbsLabel = (project, path) => (project && project.wbsNames && project.wbsNames[path]) || String(path).split(' / ').pop();
+/** WBS paths in the tree order of the import (project.wbsOrder: P6 seq_num), paths it does not know keep their order at the end. */
+export function sortWbsPaths(project, paths) {
+  const o = project && project.wbsOrder; if (!o) return paths;
+  const rank = new Map(o.map((k, i) => [k, i]));
+  return paths.map((k, i) => [k, i, rank.has(k) ? rank.get(k) : o.length]).sort((x, y) => x[2] - y[2] || x[1] - y[1]).map(x => x[0]);
+}
 /** Shift-click: expand `key` one level only (its direct children stay collapsed). */
 export function expandOneLevel(collapsed, key, allKeys) {
   const next = { ...collapsed, [key]: false };

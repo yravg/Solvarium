@@ -19,7 +19,7 @@ import { pauseGapsDays, pieceGapsDays, stageRows } from '../workspace/logic/inte
 import { interruptGeometry, interruptItems, interruptionsAvailable, stageCheck } from '../analysis/gantt/interrupt.js';
 import { cancelledBar, branchCaption } from '../workspace/logic/ganttBranch.js';
 import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
-import { filterActivities, groupKeyOf, levelOf, groupVisibility, pathChain, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
+import { filterActivities, groupKeyOf, levelOf, groupVisibility, pathChain, openEndSets, OPEN_LABEL, wbsLabel, sortWbsPaths } from '../analysis/gantt/filters.js';
 import { resourceGanttRows } from '../analysis/gantt/resourceRows.js';
 import { materialGanttRows, matCols, MAT_COL_W } from '../analysis/gantt/materialRows.js';
 import { MG } from '../analysis/gantt/expandRows.js';
@@ -358,7 +358,7 @@ export const ganttViewActions = {
         const geo = { bar: placed && gs.showGroupBars ? { x: gx, w: gw2, color: pal.group } : null, segs, barTop: 10, barH: 6 };
         return {
           key: 'g_' + node.key, isGroup: true, isAct: false, h: Math.round(26 * denseK), lvl: node.level - 1, gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint,
-          gName: (isCol ? '▸ ' : '▾ ') + (gs.structure === 'wbs' ? node.key.split(' / ').pop() : node.key), gCount: isCol ? tr('ws.gt.g_hidden', { n: node.all.length }) : tr('ws.gt.g_activities', { n: node.all.length }),
+          gName: (isCol ? '▸ ' : '▾ ') + (gs.structure === 'wbs' ? wbsLabel(p, node.key) : node.key), gCount: isCol ? tr('ws.gt.g_hidden', { n: node.all.length }) : tr('ws.gt.g_activities', { n: node.all.length }),
           dur: placed ? gdur + unit : '—', sd: placed ? this.fmtDate(minS) : '—', fd: placed ? this.fmtDate(Math.max(minS, maxF - 1)) : '—',
           change: '—', changeColor: '#B3A88C', spCells: [],
           onClick: (e) => {
@@ -401,7 +401,7 @@ export const ganttViewActions = {
             chain.forEach((k, i) => { const n = ensure(k); if (i) n.parent = chain[i - 1]; n.all.push(a); });
             nodes.get(leaf).own.push(a);
           }
-          this._gtKeys = order;
+          if (gs.structure === 'wbs') order.splice(0, order.length, ...sortWbsPaths(p, order)); this._gtKeys = order; // WBS in the P6 tree order
           const emit = (key) => {
             const n = nodes.get(key), user = collapsed[key];
             const gv = groupVisibility(n.level, gs, user);
