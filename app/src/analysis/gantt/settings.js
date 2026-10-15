@@ -39,7 +39,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   progressField: 'phys', twoTone: false,
   // time scale (SPG-01..05)
   zoom: 'week', ppd: null, rangeFrom: null, rangeTo: null, autoFit: false, align: 'none',
-  weekNumbering: 'date', monthNumbering: 'calendar', shadeNonWork: true, dataDateLine: true,
+  weekNumbering: 'date', monthNumbering: 'calendar', shadeNonWork: true, dataDateLine: true, showMarkers: true,
   // layers (SPG-06..12)
   showAlap: false, showFlex: false, floatKind: 'tf', showCompared: true, compareKey: 'baseline', showOnlyInCompared: false,
   showMilestones: true, showConstraints: true, showGroupBars: true, minGap: 0, interruptions: 'bar',
@@ -128,7 +128,7 @@ export function normalizeSettings(s) {
   o.p6Dates = o.p6Dates == null ? null : !!o.p6Dates;
   o.annotations = (Array.isArray(o.annotations) ? o.annotations : []).filter(a => a && typeof a.text === 'string').slice(0, 200)
     .map(a => ({ id: String(a.id || ''), text: a.text.slice(0, 200), date: a.date == null ? null : String(a.date), row: a.row == null ? null : String(a.row) }));
-  for (const k of ['links', 'shiftLags', 'drivingBold', 'longestPath', 'linksCollapsed', 'resDeps', 'rcpHighlight', 'twoTone', 'autoFit', 'shadeNonWork', 'dataDateLine', 'showAlap', 'showFlex', 'showCompared',
+  for (const k of ['links', 'shiftLags', 'drivingBold', 'longestPath', 'linksCollapsed', 'resDeps', 'rcpHighlight', 'twoTone', 'autoFit', 'shadeNonWork', 'dataDateLine', 'showMarkers', 'showAlap', 'showFlex', 'showCompared',
     'signalMarkers', 'whyCol', 'whyClick', 'linkBeam', 'linkDrivingOnly', 'asgRows', 'asgShow', 'showCursor', 'showMaterials', 'chartEdit', 'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'groupAlpha', 'groupHideEmpty', 'groupIndent', 'groupTotals', 'summariesOnly', 'bandColors', 'sortInBands', 'histAvail', 'histCentre', 'highlightOver', 'phaseComments']) {
     if (k === 'links' && (o[k] == null)) continue;
     o[k] = !!o[k];
