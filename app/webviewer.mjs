@@ -16,6 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { PAGE_HTML, PAGE_CSS, PAGE_JS } from './webviewerPage.mjs';
+import { LANDING_HTML, LANDING_JS } from './webviewerLanding.mjs';
 import { isLocal } from './storagetargets.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -120,10 +121,40 @@ export function webViewerMiddleware(file = FILE, allow = isLocal, verify = produ
   const listOf = (cfg) => ({ sites: Object.entries(cfg.sites).map(([k, x]) => publicSite(k, x)), productUsers: !!verify });
   return async function serve(req, res, next) {
     const url = new URL(req.url, 'http://local'), p = url.pathname;
-    const planner = p === '/api/web-viewer' || p.startsWith('/api/web-viewer/'), pub = p.startsWith('/view/');
-    if (!planner && !pub) return next();
+    const planner = p === '/api/web-viewer' || p.startsWith('/api/web-viewer/'), pub = p.startsWith('/view/'), land = p === '/view' || p === '/view/landing.js' || p === '/view/landing.css' || p === '/view/api/projects' || p === '/view/';
+    if (!planner && !pub && !land) return next();
     const send = (code, j, extra = {}) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); for (const [k, v] of Object.entries(extra)) res.setHeader(k, v); res.end(JSON.stringify(j)); };
     try {
+      const asset = (type, body) => { res.statusCode = 200; res.setHeader('Content-Type', type); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"); res.setHeader('Referrer-Policy', 'no-referrer'); res.end(body); };
+      if (land) {   // Wave D: the sign-in page at /view/ that lists the projects of one user (webviewerLanding.mjs)
+        if (req.method === 'GET' && (p === '/view' || p === '/view/')) return asset('text/html; charset=utf-8', LANDING_HTML);
+        if (req.method === 'GET' && p === '/view/landing.js') return asset('text/javascript; charset=utf-8', LANDING_JS);
+        if (req.method === 'GET' && p === '/view/landing.css') return asset('text/css; charset=utf-8', PAGE_CSS);
+        if (p !== '/view/api/projects') return send(404, { error: 'not found' });
+        if (req.method !== 'POST') return send(405, { error: 'POST only' });
+        if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'cross-site' });
+        const b = await readBody(req, MAX_POST), user = s(b.user, 40), pw = typeof b.password === 'string' ? b.password : '', addr = req.socket.remoteAddress || '', now = Date.now(), burst = 'land|' + addr;
+        for (const [k, v] of fails) if (now - v.first > v.win) fails.delete(k);
+        const fb = fails.get(burst);
+        if ((fb && fb.n >= BURST_N) || fails.size >= MAX_FAILS) return send(429, { error: 'Too many attempts. Wait a minute.' }, { 'Retry-After': '60' });
+        // the sites where this name is a user with an access code (product-user sites sign in on their own page); one scrypt per such site
+        const cands = Object.entries(loadSites(file).sites).filter(([, x]) => x.auth !== 'users' && Object.hasOwn(x.users, user)).slice(0, 20), hits = [], miss = [];
+        let locked = false;
+        if (!cands.length || pw.length < 1 || pw.length > 200) await hashPw(pw.slice(0, 200), dummy);
+        else for (const [slug, x] of cands) {
+          const key = slug + '|' + user + '|' + addr, f = fails.get(key), u = x.users[user];
+          if (f && f.n >= LOCK_N) { locked = true; continue; }
+          if (eq(await hashPw(pw, u.salt), u.hash)) hits.push([slug, x, key]); else miss.push([key, LOCK_MS]);
+        }
+        if (!hits.length) {
+          for (const [k, win] of [...miss, [burst, BURST_MS]]) { const f = fails.get(k); fails.set(k, f ? { ...f, n: f.n + 1 } : { n: 1, first: now, win }); }
+          return locked ? send(429, { error: 'Too many attempts. Wait 10 minutes.' }, { 'Retry-After': '600' }) : send(401, { error: 'The user name or the password is not right.' });
+        }
+        for (const [k, v] of sessions) if (v.exp < now) sessions.delete(k);
+        const secure = req.socket.encrypted || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '', cookies = [];
+        for (const [slug, , key] of hits) { fails.delete(key); const t = crypto.randomBytes(24).toString('base64url'); sessions.set(t, { slug, user, exp: now + SESSION_MS }); cookies.push('sm_view_' + slug + '=' + t + '; Path=/view/' + slug + '; HttpOnly; SameSite=Strict; Max-Age=' + SESSION_MS / 1000 + secure); }
+        return send(200, { projects: hits.map(([slug, x]) => ({ slug, title: x.title, round: x.round.id, dataDate: x.round.dataDate || '', access: x.users[user].access, views: ['act', 'gantt'] })) }, { 'Set-Cookie': cookies });
+      }
       if (planner) {
         if (req.headers['sec-fetch-site'] === 'cross-site' || !allow(req)) return send(403, { error: 'This computer only' });
         let cfg = loadSites(file);
@@ -146,7 +177,6 @@ export function webViewerMiddleware(file = FILE, allow = isLocal, verify = produ
       // ---- public pages: /view/<slug>[/page.css|/page.js|/api/<call>]
       const [, , slug, kind, call] = p.split('/'), cfg = loadSites(file), site = SLUG.test(slug || '') ? cfg.sites[slug] : null;
       if (!site) { res.statusCode = 404; res.setHeader('Content-Type', 'text/plain'); return res.end('Not found'); }
-      const asset = (type, body) => { res.statusCode = 200; res.setHeader('Content-Type', type); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"); res.setHeader('Referrer-Policy', 'no-referrer'); res.end(body); };
       if (!kind && req.method === 'GET') return asset('text/html; charset=utf-8', PAGE_HTML.replace(/{{TITLE}}/g, () => esc(site.title)).replace('{{SUB}}', () => esc(roundLine(site.round))).replace(/{{BASE}}/g, '/view/' + slug).replace('{{ULABEL}}', site.auth === 'users' ? 'E-mail' : 'User name').replace('{{FORGOT}}', site.auth === 'users' ? 'Use the password of your product account. It is reset in the product, not on this page.' : 'Forgot the password? Ask the planner; no self-service reset <span class="tag assumed">ASSUMED</span>.'));
       if (kind === 'page.css') return asset('text/css; charset=utf-8', PAGE_CSS);
       if (kind === 'page.js') return asset('text/javascript; charset=utf-8', PAGE_JS);
