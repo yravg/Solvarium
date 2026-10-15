@@ -126,6 +126,7 @@ export default function WindowHost({ app, v, children }) {
   useEffect(() => { const P = getPanels(), last = P.get('header').last, n = HN.rememberLast(last, app.state.tab); if (n !== last && n[HN.groupOf(app.state.tab)] !== last[HN.groupOf(app.state.tab)]) P.patch('header', { last: n }); }, [app.state.tab]);
   // browser unload guard while dirty (F02 SP-04-10) and the tab name the unsaved prompt lists
   useEffect(() => { app.wsInstallUnloadGuard(); }, []);
+  app._wsTabMap = () => Object.fromEntries([...((vRef.current && vRef.current.mainTabs) || []), ...((vRef.current && vRef.current.labTabs) || [])].map(t => [t.key, t]));
   app._wsTabLabel = () => { const cur = [...((vRef.current && vRef.current.mainTabs) || []), ...((vRef.current && vRef.current.labTabs) || [])].find(t => t.on); return cur ? cur.label : ''; };
 
   // Spider-style window title: '<View> - <code> [<version>] - <name> - There are N activities in the project'
