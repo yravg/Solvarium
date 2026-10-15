@@ -415,6 +415,7 @@
     "test:demoinputs-ui": "node scripts/test-demoinputs-ui.mjs",
     "test:gantt-asgtree": "node scripts/test-gantt-asgtree.mjs",
     "test:gantt-assign-ui": "node scripts/test-gantt-assign-ui.mjs",
+    "test:wc-ui": "node scripts/test-help-wave-c-ui.mjs",
     "test:whatsnew": "node scripts/test-whatsnew.mjs",
     "test:whatsnew-ui": "node scripts/test-whatsnew-ui.mjs",
     "test:back": "node scripts/test-back.mjs",
