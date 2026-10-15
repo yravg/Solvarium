@@ -29,6 +29,8 @@ export const RELEASES = [
       s('F52', 'f52-mtable', 'Marker table and Marker properties.', {"tab":"mtable"})),
     e('wc-risk-spider', 'new', 'Spider risk objects', 'Common risks (Start, periods, exceptions, Off schedule), triggers with states, areas with conditions, a distribution table and the trigger-state impact, in the Spider risk tab of Monte Carlo. Areas, the diagram and the distribution table are read-outs only.',
       s('F66', 'f66-spider', 'Spider risk tab.', {"tab":"spider"})),
+    e('wc-dashboard', 'new', 'Composable Dashboard pages', 'Add pages next to the overview with Diagram, Histogram, Pie, Tornado, Text and Picture elements; name, tag, size, decimals, colour; save and load layouts; zoom; Recalculate.',
+      t('dash', 'dash-compose-bar', 'Page bar: pages, Add element, zoom, Recalculate, layouts.')),
   ] },
   { id: 'w7', date: '2026-10-14', title: 'Wave 7: the Spider look and the guided tour', entries: [
     e('W7-TOUR', 'new', 'Guided tour of the updates', 'This window: every update recorded with a New, Improved or Soon chip, searchable, and a tour that walks it on the 1km road #5 demo.',
