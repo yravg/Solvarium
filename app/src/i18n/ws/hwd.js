@@ -74,6 +74,18 @@ const S = {
   'gw_stale': ['The open project changed since the split', 'Proyek terbuka berubah sejak dipecah'],
   'gw_conflict_note': ['A value changed on both sides keeps the open project value. Undo restores the project before Consolidate.', 'Nilai yang berubah di kedua sisi tetap memakai nilai proyek terbuka. Urungkan memulihkan proyek sebelum Konsolidasi.'],
   'gw_l_mgr': ['Phase managers changed', 'Manajer fase diubah'], 'gw_l_dist': ['Phases distributed', 'Fase dibagikan'], 'gw_l_cons': ['Sub-projects consolidated ({m})', 'Subproyek dikonsolidasi ({m})'], 'gw_l_repl': ['Sub-project replaced from file', 'Subproyek diganti dari berkas'], 'gw_done': ['{n} sub-project(s) consolidated', '{n} subproyek dikonsolidasi'],
+  // access rights: table rights, object rights, Document users
+  'ar_tab': ['Table and object rights', 'Hak tabel dan objek'], 'ar_tables': ['Table rights', 'Hak tabel'], 'ar_objects': ['Object rights', 'Hak objek'], 'ar_docusers': ['Document users', 'Pengguna dokumen'],
+  'ar_note': ['A table right limits what a user may do in one table: Full, Edit existing (no add or delete), From reference books (a value picked from a book) or View only. A rule never lifts a role or a node right. Enforced for script commands, chat agent Accept and returned distribution files; the grids on screen follow the role only.', 'Hak tabel membatasi apa yang boleh dilakukan pengguna di satu tabel: Penuh, Ubah yang ada (tanpa tambah atau hapus), Dari buku acuan (nilai dipilih dari buku) atau Hanya lihat. Aturan tidak pernah menaikkan peran atau hak simpul. Berlaku untuk perintah skrip, Accept agen obrolan, dan berkas distribusi yang dikembalikan; grid di layar hanya mengikuti peran.'],
+  'ar_o_note': ['An object right lowers the level on one object; None hides it. It never raises a node right.', 'Hak objek menurunkan tingkat pada satu objek; Tidak ada menyembunyikannya. Tidak pernah menaikkan hak simpul.'],
+  'ar_user': ['User', 'Pengguna'], 'ar_everyone': ['Everyone', 'Semua orang'], 'ar_table': ['Table', 'Tabel'], 'ar_right': ['Right', 'Hak'], 'ar_all_tables': ['All tables', 'Semua tabel'],
+  'ar_t_activities': ['Activities', 'Aktivitas'], 'ar_t_resources': ['Resources', 'Sumber daya'], 'ar_t_calendars': ['Calendars', 'Kalender'], 'ar_t_links': ['Links', 'Tautan'], 'ar_t_assignments': ['Assignments', 'Penugasan'],
+  'ar_r_full': ['Full', 'Penuh'], 'ar_r_edit': ['Edit existing', 'Ubah yang ada'], 'ar_r_ref': ['From reference books', 'Dari buku acuan'], 'ar_r_view': ['View only', 'Hanya lihat'],
+  'ar_set': ['Set', 'Atur'], 'ar_remove': ['Remove', 'Hapus'], 'ar_none': ['No table rule: every user has the right of their role.', 'Belum ada aturan tabel: setiap pengguna memakai hak perannya.'], 'ar_onone': ['No object rule.', 'Belum ada aturan objek.'],
+  'ar_kind': ['Kind', 'Jenis'], 'ar_object': ['Object id', 'Id objek'], 'ar_level': ['Level', 'Tingkat'], 'ar_k_activity': ['Activity', 'Aktivitas'], 'ar_k_resource': ['Resource', 'Sumber daya'], 'ar_k_calendar': ['Calendar', 'Kalender'],
+  'ar_lv_none': ['None (hidden)', 'Tidak ada (tersembunyi)'], 'ar_lv_read': ['Read', 'Baca'], 'ar_lv_write': ['Write', 'Tulis'],
+  'ar_role': ['Role', 'Peran'], 'ar_groups': ['Groups', 'Grup'], 'ar_objects_n': ['Object rules', 'Aturan objek'],
+  'ar_l_set': ['Table right set', 'Hak tabel diatur'], 'ar_l_clear': ['Table right removed', 'Hak tabel dihapus'], 'ar_l_oset': ['Object right set', 'Hak objek diatur'], 'ar_l_oclear': ['Object right removed', 'Hak objek dihapus'],
   'tt_col_legendType': ['Legend type', 'Jenis legenda'], 'tt_col_legendFile': ['Legend file', 'Berkas legenda'], 'tt_col_legend': ['Legend', 'Legenda'],
 };
 const en = {}, id = {};

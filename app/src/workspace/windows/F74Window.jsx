@@ -17,14 +17,15 @@ import { useViewOnly } from '../shell/ViewerBanner.jsx';
 import { Groups, Team } from './F74Team.jsx';
 import { Fld, Notices } from './F74Notices.jsx';
 import { Areas } from './F74Areas.jsx';
+import Rights from './F74Rights.jsx';
 import { Distribution } from './F74Distribute.jsx';
 import { GrantImport } from './F74Grants.jsx';
 import { G } from '../shell/glyphs.jsx';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Check, download, copyText } from './c11kit.jsx';
 
 const DAY0 = Date.UTC(2024, 6, 15);
-const TABS = ['users', 'access', 'groups', 'viewer', 'invites', 'notify', 'dist', 'areas', 'security', 'chat', 'audit', 'commands', 'team'];
-const OWN_TAB = { groups: 'ws.pl3c.groups', team: 'ws.pl3c.tab', dist: 'ws.grp002.tab_dist', areas: 'ws.grp002.tab_areas' }; // labels of the collaboration wave (i18n/ws/pl3c.js)
+const TABS = ['users', 'access', 'groups', 'viewer', 'invites', 'notify', 'dist', 'areas', 'rights', 'security', 'chat', 'audit', 'commands', 'team'];
+const OWN_TAB = { groups: 'ws.pl3c.groups', team: 'ws.pl3c.tab', dist: 'ws.grp002.tab_dist', areas: 'ws.grp002.tab_areas', rights: 'ws.hwd.ar_tab' }; // labels of the collaboration wave (i18n/ws/pl3c.js)
 const LV_KIND = { none: 'bad', read: 'info', write: 'good' };
 const lastOf = (rows, pick) => { const r = rows.filter(pick).map(x => x.at).sort().pop(); return r ? r.slice(0, 16).replace('T', ' ') : '-'; };
 
@@ -226,6 +227,7 @@ export default function F74Window({ api, props }) {
             {tab === 'groups' ? <Groups api={api} org={org} actorId={actorId} save={save} nodes={nodes} /> : null}
             {tab === 'dist' ? <Distribution api={api} org={org} project={project} actorId={actorId} save={save} isAdm={isAdm} canSend={isAdm || (!!actor && actor.role === 'planner')} t={api.t} recv={recv} setRecv={setRecv} goUsers={() => setTab('users')} /> : null}
             {tab === 'areas' ? <Areas org={org} project={project} actorId={actorId} save={save} isAdm={isAdm} t={api.t} /> : null}
+            {tab === 'rights' ? <Rights api={api} org={org} actorId={actorId} save={save} isAdm={isAdm} /> : null}
             {tab === 'team' ? <Team api={api} init={props} /> : null}
 
             {tab === 'viewer' ? (

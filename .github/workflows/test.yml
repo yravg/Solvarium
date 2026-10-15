@@ -385,6 +385,7 @@ jobs:
       - run: npm run test:whatsnew
       - run: npm run test:back
       - run: npm run test:spider-eva-bcws
+      - run: npm run test:access-rules
       - run: npm run test:portfolio-group
       - run: npm run test:portfolio-props
       - run: npm run test:print-setup
