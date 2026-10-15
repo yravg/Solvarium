@@ -57,7 +57,7 @@ export function parseXER(text) {
     else if (tag === '%R') {
       if (!cur) continue;
       const v = L.slice(3).split('\t'), row = Object.create(null);
-      for (let k = 0; k < cur.fields.length; k++) row[cur.fields[k]] = k < v.length ? v[k] : '';
+      for (let k = 0; k < cur.fields.length; k++) row[cur.fields[k]] = k >= v.length ? '' : v[k].includes('""') ? v[k].replace(/""/g, '"') : v[k]; // P6 writes every " as ""
       cur.rows.push(row);
     } else if (tag === '%E') break;
   }
@@ -601,7 +601,7 @@ export function writeXER(px) {
   const L = [px.header.raw];
   for (const [name, t] of Object.entries(px.tables)) {
     L.push('%T\t' + name, '%F\t' + t.fields.join('\t'));
-    for (const r of t.rows) L.push('%R\t' + t.fields.map(f => String(r[f] == null ? '' : r[f]).replace(/[\t\r\n]/g, ' ')).join('\t'));
+    for (const r of t.rows) L.push('%R\t' + t.fields.map(f => String(r[f] == null ? '' : r[f]).replace(/[\t\r\n]/g, ' ').replace(/"/g, '""')).join('\t'));
   }
   L.push('%E');
   return L.join('\r\n');

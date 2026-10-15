@@ -5,7 +5,7 @@ import { appSource } from './appSource.mjs';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { P6_DIR, clientFixture, SYNTHETIC } from './fixtures.mjs';
-import { parseXER, xerToProject, projectToXER, roundTrip, diffProjects, decodeXERBytes, parseCalendarData, writeBackXER } from '../src/io/xer.js';
+import { parseXER, writeXER, xerToProject, projectToXER, roundTrip, diffProjects, decodeXERBytes, parseCalendarData, writeBackXER } from '../src/io/xer.js';
 import { mkXer, DAY5, DAY24 } from './wp2-fixtures.mjs';
 import { scheduleOf, cpli } from '../src/analysis/quality/schedule.js';
 import { optionsOf, progressMode } from '../src/analysis/forensics/rev.js';
@@ -80,6 +80,8 @@ console.log('— synthetic: construction → XER → import —');
     ok(JSON.stringify(sortWbsPaths(wp, ['1', '2 / 9', '2'])) === JSON.stringify(['2', '2 / 9', '1']) && wbsLabel(wp, '2 / 9') === 'First child' && wbsLabel({}, '2 / 9') === '9', 'WBS groups sort by the tree order and show the WBS name');
     const nt = buildTree(wp, 'wbs');
     ok(nt.root.kids.map(g => g.label).join() === 'First,Second,Other' && nt.groups.get('2').kids[0].label === 'First child', 'navigator WBS tree in P6 order with names');
+    const q = parseXER(writeXER(parseXER(wx.replace("	First child	", "	10\"\" Line	"))));
+    ok(q.tables.PROJWBS.rows.find(w => w.wbs_id === "13").wbs_name === "10\" Line", "P6 doubled quotes read as one and survive a write");
   }
   {
     const back = xerToProject(projectToXER(mp, mc, { start: mm.day0 })).project;
