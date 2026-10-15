@@ -4,6 +4,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import * as HN from '../logic/headerNav.js';
+import { styleBars, styleOf, STYLES } from '../logic/styleBars.js';
 import { ribbonModel, fuseStrip, barOrder, moveBar, dropEdge, ribbonGroup, tbId, maintainOn, toolbarBars } from '../logic/ribbon.js';
 import { G } from './glyphs.jsx';
 import { dockItems } from '../logic/menuBar.js';
@@ -29,7 +30,8 @@ import { ProfileChip } from '../../views/SpiderBits.jsx';
 export function ribbonBars(app, m, tabs, rp) {
   const gid = ribbonGroup(app), base = m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner' };
   const ctx = { ...base, tab: app.state.tab, sub: app.state.sub };
-  return { gid, ctx, bars: toolbarBars(gid, ctx, tabs, maintainOn(rp)) };
+  const mt = maintainOn(rp), bars = [...toolbarBars(gid, ctx, tabs, mt), ...styleBars(gid, ctx, tabs, mt)].map(b => ({ ...b, style: styleOf(b) }));
+  return { gid, ctx, bars };
 }
 
 const IC = {
@@ -39,6 +41,9 @@ const IC = {
   m_gantt: 'gantt', m_action: 'flag', m_filter: 'filter', m_risk: 'shield', m_calc: 'calc', m_view: 'eye', m_window: 'max', m_help: 'info', feat: 'layers',
 };
 const Ico = ({ n, s = 18 }) => <G n={IC[n] || n} s={s} />;
+// P6-like coloured glyphs: each button keeps one hue (from its key), so the same button is the same colour everywhere
+const HUES = ['#2f7fd1', '#2e9e5b', '#e08a1e', '#d4493f', '#7a5bc7', '#16a0a6', '#c9a227', '#c2559a'];
+const hueOf = (k) => HUES[[...String(k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % HUES.length];
 
 // UX-09: short chip labels (DUR, COST, OVERLOAD, Δ CPM, FINISH); the full label stays in the tooltip and the accessible name
 const KSHORT = { dur: 'ws.rvux.kpi_dur', cost: 'ws.rvux.kpi_cost', over: 'ws.rvux.kpi_over', cpm: 'ws.rvux.kpi_cpm', finish: 'ws.rvux.kpi_finish', crash: 'ws.rvux.kpi_crash' };
@@ -153,7 +158,7 @@ function Cmd({ it, app, tabs, dis, m }) {
     const k = 'rb:' + it.key, open = m.open === k;
     return (
       <React.Fragment>
-        <button type="button" ref={el => { m.refs.current[k] = el; }} className={'cmd rb-cmd rb-sub' + (open ? ' on' : '')} data-testid={it.testid} title={it.tip} aria-label={it.label} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} onClick={() => m.toggle(k)}>
+        <button type="button" ref={el => { m.refs.current[k] = el; }} className={'cmd rb-cmd rb-sub' + (open ? ' on' : '')} style={{ '--ic': hueOf(it.key) }} data-testid={it.testid} title={it.tip} aria-label={it.label} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} onClick={() => m.toggle(k)}>
           <Ico n={it.icon} /><span>{short(it.label)}</span>
         </button>
         {open ? <Pop anchor={{ current: m.refs.current[k] }} items={it.rows} onPick={m.pick} onClose={m.close} testid={'rb-menu-' + it.key} width={250} /> : null}
@@ -162,7 +167,7 @@ function Cmd({ it, app, tabs, dis, m }) {
   }
   const click = itemClick(it, app, tabs);
   return (
-    <button type="button" className={'cmd rb-cmd' + (it.on ? ' on' : '') + (it.locked ? ' locked' : '')} data-testid={it.testid} data-pin={it.key.startsWith('sub:') ? undefined : it.key} aria-selected={it.on ? 'true' : undefined} aria-current={it.on ? 'page' : undefined} aria-disabled={it.locked ? 'true' : undefined} data-tip={it.locked ? it.reason : undefined} disabled={it.disabled || dis} title={it.disabled || it.locked ? it.reason : it.tip} aria-label={it.locked ? it.label + ' (' + (it.locked === true ? it.reason : it.locked) + ')' : it.label} onClick={click}>
+    <button type="button" className={'cmd rb-cmd' + (it.on ? ' on' : '') + (it.locked ? ' locked' : '')} style={{ '--ic': hueOf(it.key) }} data-testid={it.testid} data-pin={it.key.startsWith('sub:') ? undefined : it.key} aria-selected={it.on ? 'true' : undefined} aria-current={it.on ? 'page' : undefined} aria-disabled={it.locked ? 'true' : undefined} data-tip={it.locked ? it.reason : undefined} disabled={it.disabled || dis} title={it.disabled || it.locked ? it.reason : it.tip} aria-label={it.locked ? it.label + ' (' + (it.locked === true ? it.reason : it.locked) + ')' : it.label} onClick={click}>
       <Ico n={it.icon} /><span>{short(it.label)}</span>{it.locked ? <i className="rb-lock" data-testid="rb-lock"><G n="lock" s={9} />{it.locked === true ? null : it.locked}</i> : null}{it.hint ? <kbd>{it.hint}</kbd> : null}
     </button>
   );
@@ -282,12 +287,14 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
   }, [ctxMenu]);
   const chips = extra || [], inline = rp.icons ? chips.filter(e => e.key === 'profile' || e.key === 'ver') : chips, more = rp.icons ? chips.filter(e => e.key !== 'profile' && e.key !== 'ver') : [];
-  const seen = new Set();
+  const seen = new Set(), prevStyle = { s: null };
   const openAt = (key) => (e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu && menu.id === key ? null : { id: key, x: r.left, y: r.bottom + 4 }); };
   const bar = (b, edge) => {
     const items = b.c.items.filter(it => !rp.off.includes(b.id + '|' + it.key) && (edge || it.special || (!seen.has(it.key) && seen.add(it.key))));
     return (
-      <div className={'tbx' + (b.c.id === 'subs' ? ' rb-cl-subs' : '') + (maintain && b.gid === gid ? ' grp-cur' : '')} key={b.id} data-tb={b.id} data-gid={b.gid} data-testid={(edge ? 'rb-edge-tb-' : 'rb-tb-') + b.id.replace('.', '-')}>
+      <React.Fragment key={b.id}>
+      {!edge && b.style !== prevStyle.s ? (prevStyle.s = b.style, <span className="rb-style" data-style={b.style} data-testid={'rb-style-' + b.style} title={STYLES.find(x => x.id === b.style).tip}>{STYLES.find(x => x.id === b.style).label}</span>) : null}
+      <div className={'tbx' + (b.c.id === 'subs' ? ' rb-cl-subs' : '') + (maintain && b.gid === gid ? ' grp-cur' : '')} data-style={b.style} data-tb={b.id} data-gid={b.gid} data-testid={(edge ? 'rb-edge-tb-' : 'rb-tb-') + b.id.replace('.', '-')}>
         <span className="grip" title={tr('ws.rb.drag', { name: b.c.label })} onPointerDown={drag(b.id)} />
         <div className="tb-col">
           <div className="rb-items">{items.map(it => (it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} m={m} />))}</div>
@@ -295,12 +302,14 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
         </div>
         {edge ? null : <button type="button" className={'tbd' + (menu && menu.id === b.id ? ' on' : '')} data-testid={'rb-tb-menu-' + b.id.replace('.', '-')} title={tr('ws.rb.buttons')} aria-label={tr('ws.rb.buttons')} aria-haspopup="menu" aria-expanded={menu && menu.id === b.id ? 'true' : 'false'} onClick={openAt(b.id)}><G n="chevd" s={10} /></button>}
       </div>
+      </React.Fragment>
     );
   };
   const cur = menu && menu.id !== 'overflow' ? byId.get(menu.id) : null;
   return (
     <>
       {inlineIds.map(id => bar(byId.get(id), false))}
+      {(prevStyle.s = null)}
       {restIds.length ? <button type="button" className={'tbd all rb-overflow' + (menu && menu.id === 'overflow' ? ' on' : '')} data-testid="rb-overflow" title={tr('ws.rb.more_rows')} aria-label={tr('ws.rb.more_rows')} aria-haspopup="dialog" aria-expanded={menu && menu.id === 'overflow' ? 'true' : 'false'} onClick={openAt('overflow')}><G n="chevr" s={12} /> {restIds.length}</button> : null}
       <div className="rb-sp" />
       {chips.length ? (

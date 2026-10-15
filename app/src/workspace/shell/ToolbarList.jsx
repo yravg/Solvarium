@@ -3,6 +3,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { setRibbon } from '../logic/ribbonPref.js';
+import { STYLES } from '../logic/styleBars.js';
 
 const flip = (list, k) => (list.includes(k) ? list.filter(x => x !== k) : [...list, k]);
 
@@ -21,11 +22,17 @@ export default function ToolbarList({ bars, rp, withStyle, onDone }) {
         </>
       ) : null}
       <div className="menu-hd">{tr('ws.rb.tb_list')}</div>
-      {bars.map(b => (
-        <button type="button" role="menuitemcheckbox" aria-checked={rp.hidden.includes(b.id) ? 'false' : 'true'} key={b.id} className="export-item rb-tb-row" data-testid={'rb-tb-item-' + slug(b.id)} onClick={() => setRibbon({ hidden: flip(rp.hidden, b.id) })}>
-          <span className="ck">{rp.hidden.includes(b.id) ? '' : '✓'}</span><span>{b.c.label}</span><span className="rt">{tr('ws.hdr.g_' + b.gid)} · {b.c.items.length}</span>
-        </button>
-      ))}
+      {STYLES.map(st => { const list = bars.filter(b => b.style === st.id), allOn = list.every(b => !rp.hidden.includes(b.id)); return list.length ? (
+        <React.Fragment key={st.id}>
+          <button type="button" role="menuitemcheckbox" aria-checked={allOn ? 'true' : 'false'} className="export-item rb-tb-row rb-tb-style" data-style={st.id} data-testid={'rb-tb-style-' + st.id} title={st.tip} onClick={() => setRibbon({ hidden: allOn ? [...new Set([...rp.hidden, ...list.map(b => b.id)])] : rp.hidden.filter(x => !list.some(b => b.id === x)) })}>
+            <span className="ck">{allOn ? '✓' : ''}</span><b>{st.label}</b><span className="rt">{list.length}</span>
+          </button>
+          {list.map(b => (
+            <button type="button" role="menuitemcheckbox" aria-checked={rp.hidden.includes(b.id) ? 'false' : 'true'} key={b.id} className="export-item rb-tb-row" data-testid={'rb-tb-item-' + slug(b.id)} onClick={() => setRibbon({ hidden: flip(rp.hidden, b.id) })}>
+              <span className="ck">{rp.hidden.includes(b.id) ? '' : '✓'}</span><span>{b.c.label}</span><span className="rt">{tr('ws.hdr.g_' + b.gid)} · {b.c.items.length}</span>
+            </button>
+          ))}
+        </React.Fragment>) : null; })}
       <div className="msep" />
       <button type="button" role="menuitem" className="export-item rb-tb-row" data-testid="rb-tb-reset-all" onClick={() => { setRibbon({ order: [], hidden: [], off: [], edges: {} }); if (onDone) onDone(); }}><span className="ck" /><span>{tr('ws.rb.tb_reset_all')}</span></button>
     </div>
