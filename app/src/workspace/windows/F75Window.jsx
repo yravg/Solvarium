@@ -5,9 +5,9 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { demoLoader, demoProgramme } from '../logic/portfolioDemo.js';
 import * as PF from '../logic/portfolio.js';
-import { entryOf } from '../logic/cmdRegistry.js';
 import F75Pbs from './F75Pbs.jsx';
 import { PortfolioProps, ResourceAssignments, TreeDiagram } from './F75Props.jsx';
+import GroupWork from './F75Group.jsx';
 import * as PP from '../logic/portfolioProps.js';
 import { canEditNow } from '../logic/appOps.js';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Kpi, Check, Row, Lab, download, copyText } from './c11kit.jsx';
@@ -249,12 +249,11 @@ export default function F75Window({ api, props }) {
             {tab === 'commands' ? (
               <Sec title={t('f75_commands')} testid="f75-commands">
                 <div className="c11-note">{t('f75_cmd_note')}</div>
-                <Row><Btn onClick={create} testid="f75-cmd-create">{t('f75_cmd_create')}</Btn><Btn onClick={() => cons1('current')} testid="f75-cmd-cons">{t('f75_cmd_cons')}</Btn><Btn onClick={() => cons1('new')} testid="f75-cmd-cons-new">{t('f75_cmd_cons_new')}</Btn>
-                  <Btn disabled title={t('f75_why_distribute')} testid="f75-cmd-distribute">{t('f75_cmd_distribute')}</Btn><Chip kind="na">{(entryOf('PROJPORTFOLIODISTRIBUTECURR') || {}).status || 'unsupported'}</Chip></Row>
-                <div className="c11-note">{t('f75_why_distribute')}</div>
+                <Row><Btn onClick={create} testid="f75-cmd-create">{t('f75_cmd_create')}</Btn><Btn onClick={() => cons1('current')} testid="f75-cmd-cons">{t('f75_cmd_cons')}</Btn><Btn onClick={() => cons1('new')} testid="f75-cmd-cons-new">{t('f75_cmd_cons_new')}</Btn></Row>
                 {cons ? <Chip kind="info" testid="f75-cons-res">{t('f75_cons_res', { f: cons.finish || '-', d: cons.makespan || 0, c: fmt(cons.cost), m: cons.members, x: cons.failed })}</Chip> : null}
                 {((ext.snaps) || []).length ? <div className="c11-note" data-testid="f75-snaps">{t('f75_snaps', { n: ext.snaps.length })}</div> : null}
               </Sec>) : null}
+            {tab === 'commands' ? <GroupWork api={api} E={E} prog={prog} project={project} save={save} res={res} canEdit={canEditNow(api.app)} /> : null}
           </div>
         </>)}
       {ctxMenu}

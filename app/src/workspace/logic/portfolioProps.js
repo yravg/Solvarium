@@ -35,15 +35,16 @@ export function setPortfolioProps(prog, patch) {
 
 // ---------------------------------------------------------------- Add project from file
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'project';
-/** project: an engine project already read from a file by the window (readSchedule). The member keeps its own copy as text, so the programme file carries it. */
-export function addProjectFromFile(E, prog, { name, project }) {
+/** project: an engine project already read from a file by the window (readSchedule). The member keeps its own copy as text, so the programme file carries it.
+ *  idBase / title name the member instead of the file name; member: more fields of the member record (group work adds props and group). */
+export function addProjectFromFile(E, prog, { name, project, idBase, title, member: extra }) {
   if (!project || !(project.activities || []).length) return { ok: false, error: 'the file has no activities' };
   const stored = serializeProject(project);
   if (stored.length > MAX_SOURCE) return { ok: false, error: 'the project is over 2 MB; open it as its own project instead' };
-  const label = String(name || 'Project').replace(/\.[^.]*$/, '').trim() || 'Project', base = slug(label), ids = new Set(prog.members.map(m => m.id));
+  const label = title || String(name || 'Project').replace(/\.[^.]*$/, '').trim() || 'Project', base = slug(idBase || label), ids = new Set(prog.members.map(m => m.id));
   let id = base, k = 1; while (ids.has(id)) id = base + '_' + (++k);
   const start = project.startDate || '2024-07-15';
-  const member = { id, name: k > 1 ? label + ' (' + k + ')' : label, src: 'file', version: 'Update 1', dataDate: start, start, progress: 0, node: null };
+  const member = { id, name: k > 1 ? label + ' (' + k + ')' : label, src: 'file', version: 'Update 1', dataDate: start, start, progress: 0, node: null, ...(extra || {}) };
   return { ok: true, id, prog: { ...prog, members: [...prog.members, member], sources: { ...(prog.sources || {}), [id]: stored } } };
 }
 export const fileLoader = (E, prog, base) => (spec) => {
