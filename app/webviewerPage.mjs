@@ -132,7 +132,7 @@ export const PAGE_JS = String.raw`(function () {
       var st = stash(), n = 0;
       if (st && st.round === d.round.id && st.managerId === d.user.managerId && d.user.access === 'enter') st.entries.forEach(function (e) { if (d.rows.some(function (r) { return r.id === e.id; })) { edits[e.id] = { pct: e.pct == null ? '' : e.pct, actStart: e.actStart || '', actFinish: e.actFinish || '', rem: e.remDays == null ? '' : e.remDays, note: e.note || '' }; n++; } });
       if (d.submitted) say('banner', 'Submitted ' + d.submitted.entries.length + ' changes at ' + new Date(d.submitted.at).toLocaleString() + '. The planner reviews every line before the schedule changes.'); else say('banner', '');
-      draw(); drawGantt();
+      draw(); drawGantt(); if (location.hash === '#gantt') setTab('gantt');
       if (n) say('banner', n + ' unsent change' + (n === 1 ? '' : 's') + ' from your last session restored. Save a draft or submit to keep them on the server.');
     });
   }
