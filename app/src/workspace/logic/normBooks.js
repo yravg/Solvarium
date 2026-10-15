@@ -87,7 +87,7 @@ const keyOf = (kind, cells) => DT.TABLES[kind].key.map(k => String(cells[k] == n
 /** a typed book made from the project table of that kind (Spider: create a reference book from the table) */
 export function bookFromProject(project, kind, { code, name, organisation = '' } = {}) {
   const T = DT.TABLES[kind];
-  return newBook({ code: code || kind.toUpperCase(), name: name || code || T.label, kind, organisation, rows: T.read(project).map(cells => ({ key: keyOf(kind, cells), cells })) });
+  return newBook({ code: code || kind.toUpperCase(), name: name || code || T.label, kind, organisation, rows: (() => { try { return T.read(project); } catch { return []; } })().map(cells => ({ key: keyOf(kind, cells), cells })) });
 }
 export const setCell = (b, key, col, val) => ({ ...b, rows: b.rows.map(r => (r.key === key ? { ...r, cells: { ...r.cells, [col]: val } } : r)) });
 export const addRow = (b, cells) => ({ ...b, rows: [...b.rows, { key: keyOf(b.kind, cells), cells: { ...cells } }] });
