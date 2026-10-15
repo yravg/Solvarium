@@ -37,9 +37,9 @@ export const SCHEMAS = {
     { id: 'prod', fields: [f('prodPeriods', 'rows', { cols: 'prodPeriods', sort: 'start' })] },
     { id: 'links', fields: [], open: [['F34', 'performance'], ['F32', 'costs'], ['F59', 'materials']] },
   ],
-  asgMulti: [{ id: 'data', fields: [f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('fixedCost', 'num', { min: 0, def: 0 }), f('notes', 'text', { multi: true })] }, { id: 'links', fields: [], open: [['F51', 'crews']] }],
-  asgSkill: [{ id: 'data', fields: [f('by', 'enum', { options: ['quantity', 'productivity'], def: 'quantity' }), f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('notes', 'text', { multi: true })] }, { id: 'links', fields: [], open: [['F51', 'skills']] }],
-  team: [{ id: 'data', fields: [f('fixedMode', 'enum', { options: ['none', 'units', 'percent', 'duration'], def: 'none' }), f('fixedValue', 'num', { min: 0, def: 0 }), f('start', 'date'), f('finish', 'date'), f('notes', 'text', { multi: true })] }, { id: 'links', fields: [], open: [['F51', 'teams']] }],
+  asgMulti: [{ id: 'data', fields: [f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('fixedCost', 'num', { min: 0, def: 0 }), f('notes', 'text', { multi: true })] }, { id: 'links', fields: [], open: [['F51', 'crews', 'crews']] }],
+  asgSkill: [{ id: 'data', fields: [f('by', 'enum', { options: ['quantity', 'productivity'], def: 'quantity' }), f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('notes', 'text', { multi: true })] }, { id: 'links', fields: [], open: [['F51', 'skills', 'skills']] }],
+  team: [{ id: 'data', fields: [f('fixedMode', 'enum', { options: ['none', 'units', 'percent', 'duration'], def: 'none' }), f('fixedValue', 'num', { min: 0, def: 0 }), f('start', 'date'), f('finish', 'date'), f('notes', 'text', { multi: true })] }, { id: 'links', fields: [], open: [['F51', 'teams', 'teams']] }],
   mat: [
     { id: 'data', fields: [f('name', 'text', { core: true, calc: true }), f('unit', 'text', { core: true, calc: true, max: 12 }), f('type', 'enum', { core: true, calc: true, options: MT.TYPES }), f('nameForCols', 'text', { max: 24 }), f('colWidth', 'int', { min: 20, max: 400 }),
       f('discrete', 'bool', { def: false }), f('backload', 'bool', { def: false }), f('mc', 'bool', { def: false }), f('decimals', 'int', { min: 0, max: 6, def: 2 }), f('calendar', 'cal'), f('color', 'color'), f('notes', 'text', { multi: true })] },
@@ -244,7 +244,7 @@ export function encloseResources(project, ids, name, scope = 'res') {
 }
 /** rows for the Resource Gantt: depth-first, own members first then the sub-departments' (ids = everything under the node). Empty when none are stored. */
 export function deptRows(project, scope = 'res') {
-  const all = readDepts(project, scope), out = [];
+  const ok = scopeIds(project, scope), all = readDepts(project, scope).map(d => ({ ...d, members: d.members.filter(m => ok.has(m)) })), out = [];
   const walk = (parent, depth) => {
     for (const d of all.filter(y => (y.parent || null) === parent)) {
       const row = { ...d, depth, own: d.members, ids: [] };
@@ -288,4 +288,9 @@ export function replaceAssignments(project, { from, to, acts = null }) {
 export function linkExtras(project, key) {
   const v = readProps(project, 'link', key), yn = (b) => (b ? 'Yes' : 'No');
   return { notes: v.notes, primary: yn(v.primary), resDep: yn(v.resDep), switchState: v.switchState, ident: v.ident };
+}
+
+/** the objects a department of that scope can hold, for the member picker */
+export function pickList(project, scope = 'res') {
+  return scope === 'mat' ? MT.normalizeMaterials(extOf(project, 'F59')).materials.map(m => ({ id: m.id, name: m.name })) : project.resources.map(r => ({ id: r.id, name: r.name }));
 }
