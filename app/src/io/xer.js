@@ -239,6 +239,15 @@ export function xerToProject(textOrParsed, opts = {}) {
   const wbs = wbsRows.map(w => ({ id: w.wbs_id, parent: w.parent_wbs_id || null, code: w.wbs_short_name || '', name: w.wbs_name || '', path: pathOf(w.wbs_id), isProjectNode: w.proj_node_flag === 'Y', seq: num(w.seq_num) }));
   // code path -> WBS name: a.wbs stays the short-code path, the agent resolves a #mention of the name through this map
   const wbsNames = {}; for (const w of wbs) if (w.path && w.name.trim() && wbsNames[w.path] == null) wbsNames[w.path] = w.name.trim();
+  // the WBS tree in P6 order (siblings by seq_num, then code): the Gantt, navigator and tables group in this order, not by the TASK rows
+  const wbsKids = {}; for (const w of wbs) (wbsKids[w.parent] ??= []).push(w);
+  const wbsIds = new Set(wbs.map(w => w.id)), wbsOrder = [], seenWbs = new Set(), seenPath = new Set();
+  const walkWbs = (w, depth) => {
+    if (seenWbs.has(w.id) || depth > 64) return; seenWbs.add(w.id);
+    if (w.path && !seenPath.has(w.path)) { seenPath.add(w.path); wbsOrder.push(w.path); }
+    for (const k of (wbsKids[w.id] || []).sort((a, b) => a.seq - b.seq || a.code.localeCompare(b.code))) walkWbs(k, depth + 1);
+  };
+  for (const w of wbs.filter(w => !w.parent || !wbsIds.has(w.parent)).sort((a, b) => a.seq - b.seq || a.code.localeCompare(b.code))) walkWbs(w, 0);
 
   // ---- resources
   const rsrcById = {}; for (const r of T('RSRC')) rsrcById[r.rsrc_id] = r;
@@ -516,6 +525,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     dayCost: 0, deadlineWd: deadlineInfo.wd, deadlineSource: deadlineInfo.source, penaltyPerDay: 0, currency: currencyOf(px) || 'USD',
     schedOptions,
     ...(Object.keys(wbsNames).length ? { wbsNames } : {}),
+    ...(wbsOrder.length ? { wbsOrder } : {}),
     ...(baseInfo.source !== 'none' ? { baselineSource: baseInfo.source } : {}),
     ...(extLinks.length ? { extLinks, extStubs } : {}),
     ...(nMemo ? { ext: { U04: { notes } } } : {}),
