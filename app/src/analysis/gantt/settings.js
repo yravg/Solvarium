@@ -48,7 +48,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // labels (SPG-20/21)
   labelFields: ['name'], labelPos: 'beside', rowsPerCell: 1, tipFields: ['id', 'name', 'code', 'es', 'ls', 'tf', 'ff', 'drv', 'pct', 'res'],
   // hierarchy and filters (SPG-22..25)
-  expandLevel: null, hideFrom: null, hideUpTo: null, phaseComments: false, structure: 'wbs', openFilter: 'none', filterRes: '', invertFilter: false, selMode: 'all',
+  expandLevel: null, hideFrom: null, hideUpTo: null, phaseComments: false, structure: 'wbs',
+  // Group and sort (P6): band text, to level, alphabetical bands, empty bands, indent, band totals, summaries only, P6 band colours, sort inside bands
+  groupShow: 'name', groupToLevel: null, groupAlpha: false, groupHideEmpty: true, groupIndent: true, groupTotals: true, summariesOnly: false, bandColors: false, sortInBands: false,
+  openFilter: 'none', filterRes: '', invertFilter: false, selMode: 'all',
   // diagrams (SPG-27/28/29)
   panels: [], diagrams: null, highlightOver: true, panelH: 84, panelHs: {}, panelColors: {}, histMode: 'units', histBucket: 'day', histAvail: true, histCentre: false, panelRes: '', panelMat: '', panelField: '',
   // output (SPG-31/33)
@@ -91,6 +94,8 @@ export function normalizeSettings(s) {
   o.selMode = oneOf(o.selMode, ['all', 'only', 'hide'], D.selMode);
   o.expandLevel = o.expandLevel == null || o.expandLevel === '' ? null : num(o.expandLevel, 0, 12, null);
   o.hideFrom = o.hideFrom == null || o.hideFrom === '' ? null : num(o.hideFrom, 1, 12, null);
+  o.groupShow = oneOf(o.groupShow, ['name', 'code', 'both'], D.groupShow);
+  o.groupToLevel = o.groupToLevel == null || o.groupToLevel === '' ? null : num(o.groupToLevel, 1, 12, null) | 0;
   o.hideUpTo = o.hideUpTo == null || o.hideUpTo === '' ? null : num(o.hideUpTo, 1, 12, null);
   o.diagrams = typeof o.diagrams === 'boolean' ? o.diagrams : null; // the switch "Show diagrams under the Gantt": null = by project (on for a Spider project), false = the old empty strip
   o.panels = (Array.isArray(o.panels) ? o.panels : []).filter(x => PANELS.includes(x));
@@ -124,7 +129,7 @@ export function normalizeSettings(s) {
   o.annotations = (Array.isArray(o.annotations) ? o.annotations : []).filter(a => a && typeof a.text === 'string').slice(0, 200)
     .map(a => ({ id: String(a.id || ''), text: a.text.slice(0, 200), date: a.date == null ? null : String(a.date), row: a.row == null ? null : String(a.row) }));
   for (const k of ['links', 'shiftLags', 'drivingBold', 'longestPath', 'linksCollapsed', 'resDeps', 'rcpHighlight', 'twoTone', 'autoFit', 'shadeNonWork', 'dataDateLine', 'showAlap', 'showFlex', 'showCompared',
-    'signalMarkers', 'whyCol', 'whyClick', 'linkBeam', 'linkDrivingOnly', 'asgRows', 'asgShow', 'showCursor', 'showMaterials', 'chartEdit', 'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'histAvail', 'histCentre', 'highlightOver', 'phaseComments']) {
+    'signalMarkers', 'whyCol', 'whyClick', 'linkBeam', 'linkDrivingOnly', 'asgRows', 'asgShow', 'showCursor', 'showMaterials', 'chartEdit', 'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'groupAlpha', 'groupHideEmpty', 'groupIndent', 'groupTotals', 'summariesOnly', 'bandColors', 'sortInBands', 'histAvail', 'histCentre', 'highlightOver', 'phaseComments']) {
     if (k === 'links' && (o[k] == null)) continue;
     o[k] = !!o[k];
   }
