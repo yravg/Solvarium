@@ -8,6 +8,7 @@ import { ruleFor, presetRule } from '../../analysis/gantt/colors.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import IndicatorTiles from '../../views/IndicatorTiles.jsx';
+import F52Markers from './F52Markers.jsx';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
 
 const FIELDS = ['tf', 'ff', 'dur', 'pct', 'margin', 'costRatio', 'spi', 'cpi', 'sp', 'buffer', 'user'];
@@ -91,7 +92,7 @@ export default function F52Window({ api, props }) {
   return (
     <WinFrame testid="f52-window">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', background: C.card, borderBottom: '1px solid ' + C.line, flexWrap: 'wrap' }}>
-        <Seg testid="f52-tab" value={tab} onChange={setTab} options={[{ value: 'signals', label: t('ws.f52.tab_signals') }, { value: 'markers', label: t('ws.f52.tab_markers') }, { value: 'types', label: t('ws.f52.tab_types') }, { value: 'tiles', label: t('ws.f52.tab_tiles') }, { value: 'other', label: t('ws.f52.tab_other') }]} />
+        <Seg testid="f52-tab" value={tab} onChange={setTab} options={[{ value: 'signals', label: t('ws.f52.tab_signals') }, { value: 'markers', label: t('ws.f52.tab_markers') }, { value: 'mtable', label: t('ws.wc.mk_title') }, { value: 'types', label: t('ws.f52.tab_types') }, { value: 'tiles', label: t('ws.f52.tab_tiles') }, { value: 'other', label: t('ws.f52.tab_other') }]} />
         <span style={{ flex: 1 }} />
         {viewer ? <Badge tone="warn" testid="f52-viewer">{t('ws.f52.viewer')}</Badge> : null}
         <button type="button" className="btn ink" data-testid="f52-open-gantt" onClick={() => api.goTab('gantt')}>{t('ws.f52.open_gantt')}</button>
@@ -155,6 +156,8 @@ export default function F52Window({ api, props }) {
           </div>
         </div>
       ) : null}
+
+      {tab === 'mtable' ? <F52Markers api={api} f52={f52} save={save} viewer={viewer} /> : null}
 
       {tab === 'markers' ? (
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '12px 14px' }} data-testid="f52-markers">

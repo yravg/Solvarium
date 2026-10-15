@@ -48,6 +48,7 @@ import { usageOf } from '../workspace/logic/plan.js';
 import { loadingModel } from '../workspace/logic/loading.js';
 import { availabilityFn } from '../workspace/logic/periods.js';
 import { barRects } from '../analysis/gantt/overloadBar.js';
+import { shapes as markerShapes } from '../analysis/gantt/markers.js';
 import { asgTree, asgExpenses, asgVolume, isAsgOpen, fmtAmount } from '../analysis/gantt/asgTree.js';
 
 const T = (k, v) => tr('gs.' + k, v);
@@ -644,6 +645,7 @@ export const ganttViewActions = {
       ];
       // ---- data-date line (SPG-05) and notes (SPG-33) ----
       const ddl0 = gs.dataDateLine ? dataDateLine(p.dataDate | 0, ppd, (t) => this.fmtDate(t)) : null, ddl = gs.dataDateLine ? { ...ddl0, ...(ddl0 ? { label: tr('ws.gt.dd_label', { d: this.fmtDate(p.dataDate | 0) }) } : {}), color: lc.dataDate, dash: lc.dash } : null; // SPG-05: drawn whenever the layer is on (day 0 when no status)
+      const gtMarkers = gs.showMarkers && p.ext && p.ext.F52 && p.ext.F52.markerTable ? markerShapes(p.ext.F52.markerTable, day0, 0, win, ppd) : []; // markers from the Marker table (F52)
       const notes = placeAnnotations(gs.annotations, { dayOf: (iso) => (Date.parse(iso + 'T00:00:00Z') - day0) / DAY, ppd, rowTop });
       // ---- export model (SPG-31/32): whole range, table columns, scale, legend, data date, links, notes, strip ----
       const buildModel = () => {
@@ -666,7 +668,7 @@ export const ganttViewActions = {
       const fileBase = (p.name || 'gantt').replace(/[^\w.-]+/g, '_');
       gtv = {
         ganttVisible: true,
-        gtRows, gtRowOf: lazy ? rowOf : null, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
+        gtMarkers, gtRows, gtRowOf: lazy ? rowOf : null, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
         gtActMode: view === 'act', gtResMode: view === 'res', gtTlMode: view === 'tl', gtResRows,
         gtTl, gtTlSel: st.selection, gtTlUnit: unit,
         // T-17-14 (UX-14 / QA-17): the treegrid keys select a row (never toggle it off) and open its properties without edit mode too
