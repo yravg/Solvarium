@@ -26,6 +26,7 @@ export const FAST = [
   'test:demo-project',
   'test:gantt-asgtree',
   'test:whatsnew',
+  'test:props-windows',
   'test:back',
   'test:spider-eva-bcws',
 ];
@@ -71,6 +72,7 @@ export const NOT_IN_CI = {
   'test:resmat-gantt-ui': UI + '; expandable Resource / Material Gantt on the built-in Spider demo 1km road #5 (catalog SP-ROAD-5)',
   'test:demoinputs-ui': UI + '; clean profile: Risk / Time-cost / Reports with no project open 1km road #5, the Riverside demo switch keeps the sample',
   'test:whatsnew-ui': UI + '; what is new tour: start on the 1km road #5 demo, walk five updates, Esc closes, the unseen counter drops',
+  'test:props-windows-ui': UI + '; wave B: resource properties and a department on the Resource Gantt in the 1km road demo, the edit sticks and Undo reverts it',
   'test:back-ui': UI + '; W7 Back / Forward on Spider Demo 1km road #5 (Projects demos shelf)',
   'test:gantt-diagrams-ui': UI + '; W7 diagram strip under the Gantt (Diagrams menu, Spider default panes) on the 1km road #5 demo and DEMO-J30',
   'test:esc-window-ui': UI + '; W8 Esc closes the topmost floating window (focus anywhere, text fields and menus keep their Esc) on the 1km road #5 demo',
