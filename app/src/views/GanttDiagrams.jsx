@@ -10,7 +10,7 @@ import { PANE_ICON, MAX_PANES } from '../analysis/gantt/diagrams.js';
 const mono = 'var(--font-mono)';
 const GS_OWN = ['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow', 'acwp'];
 /** label of a pane kind in the menu */
-export const paneLabel = (k, spider) => (spider && ['eva', 'trendscen', 'trendmc'].includes(k) ? tr('ws.panes.t_' + k) : GS_OWN.includes(k) ? tr('ws.f07.pane_' + k) : tr('gs.pn.' + k));
+export const paneLabel = (k, spider) => (spider && ['eva', 'trendscen', 'trendmc'].includes(k) ? tr('ws.panes.t_' + k) : GS_OWN.includes(k) ? tr('ws.f07.pane_' + k) : k === 'overload' ? tr('ws.wc.ov_pane') : tr('gs.pn.' + k));
 
 /** The toolbar button + popover. Esc / click away close; arrow keys move between the items; Space / Enter act. */
 export function DiagramsMenu({ v }) {
@@ -109,6 +109,7 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
         <svg width={v.gtChartW} height={pn.h} role="img" aria-label={pn.title} style={{ flex: 'none', display: 'block' }}>
           {(v.gtVLines || []).map(vl => <line key={vl.key} x1={vl.x + 0.5} x2={vl.x + 0.5} y1="0" y2={pn.h} stroke={vl.color} strokeWidth="1" opacity="0.7" />)}
           {(pn.overBands || []).map(ob => <rect key={ob.key} data-testid="gantt-panel-over" x={ob.x} y="0" width={ob.w} height={pn.h} fill="rgba(217,72,43,.10)" />)}
+          {pn.overBars ? <OverBars pn={pn} /> : null}
           {(pn.axis || []).map((t, i) => <g key={'ax' + i} data-testid={'gantt-panel-axis-' + pn.key}><line x1="0" x2={v.gtChartW} y1={t.y} y2={t.y} stroke="var(--text)" strokeWidth="0.5" opacity="0.14" /></g>)}
           {pn.capY != null ? <line x1="0" x2={v.gtChartW} y1={pn.capY} y2={pn.capY} stroke="var(--text)" strokeDasharray="3 3" opacity="0.4" /> : null}
           {pn.budgetLine ? <g data-testid={'gantt-panel-budget-' + pn.key}><line x1="0" x2={v.gtChartW} y1={pn.budgetLine.y} y2={pn.budgetLine.y} stroke="var(--text)" strokeWidth="0.5" strokeDasharray="1 3" opacity="0.35" /><text x={v.gtChartW - 4} y={Math.max(10, pn.budgetLine.y - 3)} textAnchor="end" fontFamily={mono} fontSize="9.5" fill="var(--muted)">{pn.budgetLine.text}</text></g> : null}
@@ -119,4 +120,22 @@ export function DiagramPanes({ v, app, gs, td, maxH }) {
       </div>
     );
   });
+}
+
+/** The red bars of the Resource overloads indicator: right-click (or the context-menu key) on a bar offers the Resource overloads report of that period. */
+function OverBars({ pn }) {
+  const [menu, setMenu] = React.useState(null);
+  React.useEffect(() => { if (!menu) return undefined; const away = () => setMenu(null); document.addEventListener('mousedown', away); return () => document.removeEventListener('mousedown', away); }, [menu]);
+  const open = (b, x, y) => setMenu({ b, x, y });
+  return (
+    <g>
+      {pn.overNote ? <text x="8" y={pn.h / 2 + 4} fontSize="10.5" fill="var(--muted)">{pn.overNote}</text> : null}
+      {pn.overBars.map(b => (
+        <rect key={b.from} data-testid="gantt-over-bar" data-from={b.from} data-to={b.to} x={b.x} y="4" width={b.w} height={pn.h - 8} fill="var(--bad)" tabIndex={0} role="button" aria-label={tr('ws.wc.ov_report')} style={{ cursor: 'context-menu' }}
+          onContextMenu={e => { e.preventDefault(); const r = e.currentTarget.ownerSVGElement.getBoundingClientRect(); open(b, e.clientX - r.left, e.clientY - r.top); }}
+          onKeyDown={e => { if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10') || e.key === 'Enter') { e.preventDefault(); pn.onOverMenu(b); } }}><title>{tr('ws.wc.ov_tip')}</title></rect>))}
+      {menu ? <foreignObject x={Math.max(0, menu.x)} y={Math.max(0, menu.y - 4)} width="220" height="34"><div role="menu" style={{ background: 'var(--panel)', border: '1px solid var(--line-2)', borderRadius: 6, padding: 3, boxShadow: '0 4px 14px rgba(0,0,0,.2)' }}>
+        <button type="button" role="menuitem" data-testid="gantt-over-report" className="btn" style={{ width: '100%', textAlign: 'start' }} onMouseDown={e => e.stopPropagation()} onClick={() => { pn.onOverMenu(menu.b); setMenu(null); }}>{tr('ws.wc.ov_report')}</button></div></foreignObject> : null}
+    </g>
+  );
 }
