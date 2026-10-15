@@ -21,6 +21,9 @@ export default function F103Window({ api, props }) {
   const [method, setMethod] = React.useState('complete'), [scope, setScope] = React.useState('whole');
   const [link, setLink] = React.useState(null), [map, setMap] = React.useState({}), [skip, setSkip] = React.useState(() => new Set()), [sel, setSel] = React.useState(() => new Set());
   const [done, setDone] = React.useState(null);
+  // opened again from F70 / F48 while it is already open: take the new source and table
+  const pSrc = props && props.source, pTable = props && props.table;
+  React.useEffect(() => { if (!pSrc) return; setSrcId(pSrc); if (pTable) setTable(pTable); setLink(null); setMap({}); setSkip(new Set()); setSel(new Set()); setDone(null); }, [pSrc, pTable]);
   const T = DT.TABLES[table], doc = src && src.doc;
   const has = new Set(doc ? doc.fields.map(f => f.code) : []);
   const defLink = T.key.filter(k => has.has(k)).length === T.key.length ? T.key.map(k => ({ from: k, to: k })) : [{ from: doc && doc.fields[0] ? doc.fields[0].code : '', to: T.key[0] }];
