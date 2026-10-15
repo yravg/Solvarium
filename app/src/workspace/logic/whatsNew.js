@@ -32,6 +32,9 @@ export const RELEASES = [
       s('F75', 'f75-tab-props', 'Open Properties.', {"tab":"props"}),
       s('F75', 'f75-tab-resources', 'Resource assignments to projects.', {"tab":"resources"}),
       s('F75', 'f75-tab-diagram', 'Projects Hierarchy as a tree.', {"tab":"diagram"})), 'Calendar, manager, responsible and storage are labels; no real file or server storage; ASAP date does not apply to activity-level levelling.'),
+    gap(e('HWD-04', 'new', 'Group work: Distribute, managers per phase, real Consolidate', 'Distribute cuts the open project into one sub-project per WBS phase and adds them to the programme; managers of a phase are picked from the user table; Consolidate merges the returned sub-projects back with the Merging objects choice (merge changes, leave existing, create as new) and a preview of changes and conflicts.',
+      s('F75', 'f75-cmd-distribute', 'Distribute chosen phases.', {"tab":"commands"}),
+      s('F75', 'f75-gw-mode', 'Choose how Consolidate merges.', {"tab":"commands"})), 'Sub-projects live inside the programme record (up to 2 MB each), not as files on a server; a value changed on both sides keeps the open project value.'),
   ] },
   { id: 'w7', date: '2026-10-14', title: 'Wave 7: the Spider look and the guided tour', entries: [
     e('W7-TOUR', 'new', 'Guided tour of the updates', 'This window: every update recorded with a New, Improved or Soon chip, searchable, and a tour that walks it on the 1km road #5 demo.',

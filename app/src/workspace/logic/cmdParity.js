@@ -9,7 +9,7 @@ import { calcModel, normalizeModel } from './costModel.js';
 import { normalizeCentres } from './costCentres.js';
 import { normalizeMaterials } from './materials.js';
 import { MAIN, mainTree } from './structures.js';
-import { splitPhase, mergePreview, applyMerge } from './measure.js';
+import { subprojectOf, subFileOf, mergeByMode } from './measure.js';
 import { defaultOptions, planPayments, addMilestones, rerun } from './payments.js';
 import { newProgramme, programmeDates, sharedLevel } from './portfolio.js';
 import { MODELS } from './riskCurves.js';
@@ -123,14 +123,8 @@ export function parityHandlers(a) {
   const distribute = (st) => {
     const P = cur(), n = phaseOf(st.pos[0], st.pos[1]), o = { ...S.distr }, w = [];
     for (const k of ['MAT', 'COST', 'OPTIONS']) if (o[k]) w.push(k + ' : Y is not applied: the sub-project keeps the whole cost, material and option model of the master');
-    const sp = splitPhase(P, n.path, { baseVersion: S.ver }); if (!sp.carries.activities) fail('the phase "' + n.path + '" holds no activities');
-    const ids = new Set(sp.project.activities.map(x => x.id));
-    const acts = sp.project.activities.map(x => ({ ...x, preds: x.preds.filter(p => ids.has(p.id)) })); // links to work outside the phase stay with the master (the base snapshot keeps them)
-    const used = new Set(acts.flatMap(x => Object.keys(x.req || {}))), cals = new Set([P.defaultCal, ...acts.map(x => x.cal).filter(Boolean)]);
-    const sub = { ...P, activities: acts, spiderSource: undefined, spiderFp: undefined, spiderFpR: undefined,
-      resources: o.RES ? (P.resources || []).filter(r => used.has(r.id)) : P.resources,
-      calendars: o.CALEN ? Object.fromEntries(Object.entries(P.calendars).filter(([k]) => cals.has(k) || (P.resources || []).some(r => r.cal === k && used.has(r.id)))) : P.calendars,
-      ext: { ...(P.ext || {}), F67sub: { master: S.code, masterVer: S.ver, node: n.path, nodeCode: n.code, baseId: sp.baseId, base: sp.base } } };
+    const made = subprojectOf(P, n.path, { master: S.code, masterVer: S.ver, nodeCode: n.code, baseVersion: S.ver, o }); if (!made) fail('the phase "' + n.path + '" holds no activities');
+    const { sub, sp } = made;
     const file = subFile(n); a.writeB(file, a.projectText(sub, subName(n), S.ver));
     return { warnings: w, report: { distribute: { phase: n.path, code: n.code, file, activities: sp.carries.activities, links: sp.carries.links } }, notes: ['phase ' + n.path + ' written as ' + file] };
   };
@@ -139,20 +133,9 @@ export function parityHandlers(a) {
     if (!txt) fail('no sub-project ' + file + ' (PROJDISTRIBUTEPHASE writes it)');
     let sub; try { sub = reviveProject(a.E, JSON.stringify(JSON.parse(txt).project)); } catch { fail('the sub-project ' + file + ' cannot be read'); }
     const f = sub.ext && sub.ext.F67sub; if (!f || f.master !== S.code) fail('the file ' + file + ' is not a sub-project of ' + S.code);
-    const baseIds = new Set(f.base.map(x => x.id)), baseBy = new Map(f.base.map(x => [x.id, x]));
-    const acts = sub.activities.map(x => { const b = baseBy.get(x.id); return b ? { ...x, preds: [...(x.preds || []), ...b.preds.filter(p => !baseIds.has(p.id))] } : x; }); // the links to work outside the phase come back from the base snapshot
-    const sf = { kind: 'schedmate-subfile', node: f.node, baseId: f.baseId, base: f.base, project: { activities: acts } };
-    const pv = mergePreview(P, sf); if (pv.stale) w.push('the master changed since the phase was distributed: both sides are compared with the state at the split');
-    const mode = (S.merge && S.merge.OBJECT) || 'MERGE'; // ASSUMED default: MERGE
-    const created = [];
-    let mp = pv, merged;
-    if (mode === 'EXIST') mp = { ...pv, rows: pv.rows.filter(r => r.kind === 'added') };
-    if (mode === 'NEW') {
-      const ids = [...new Set(pv.rows.filter(r => r.kind === 'changed' || r.kind === 'conflict').map(r => r.id))], taken = new Set(P.activities.map(x => x.id)), add = [];
-      for (const id of ids) { let k = 2; while (taken.has(id + '_' + k)) k++; const nid = id + '_' + k; taken.add(nid); created.push(nid); add.push({ ...acts.find(x => x.id === id), id: nid }); }
-      mp = { ...pv, rows: pv.rows.filter(r => r.kind === 'added') };
-      merged = applyMerge(P, sf, mp); merged = { ...merged, activities: [...merged.activities, ...add] };
-    } else merged = applyMerge(P, sf, mp);
+    const sf = subFileOf(sub), mode = (S.merge && S.merge.OBJECT) || 'MERGE'; // ASSUMED default: MERGE
+    const { merged, pv, mp, created } = mergeByMode(P, sf, mode);
+    if (pv.stale) w.push('the master changed since the phase was distributed: both sides are compared with the state at the split');
     const c = (k) => mp.rows.filter(r => r.kind === k).length, conflicts = mode === 'MERGE' ? pv.conflicts : 0;
     if (conflicts) w.push(conflicts + ' conflict(s): changed on both sides, the master value was kept (' + pv.rows.filter(r => r.kind === 'conflict').map(r => r.item).join('; ') + ')');
     a.edit(() => merged);
