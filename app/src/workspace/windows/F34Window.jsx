@@ -75,12 +75,14 @@ export default function F34Window({ api, props }) {
       app.pushUpdate('version', 'Saved ' + res.row.code + ' · ' + res.cutoff.label, 'performance input · data date ' + res.cutoff.cutoff_date);
       await app.projLoad();
       await app.projOpen((await store.projects()).find(p => p.id === res.row.id), res.cutoff.id);
+      if (app.runScriptHooks) app.runScriptHooks('perf'); // wave D: Execute after transferring performance data
       if (res.options.level && app.runLevel) app.runLevel(false); // Ctrl+F9: levelled as well, one calculation step on the new version
       setDlg(false); setDry(null); setDone({ file: res.file, base: res.baseFile, baseCid: res.baseCid, eva: res.eva, options: res.options, date: fmtDate(res.cutoff.cutoff_date) });
       setOk(t('ws.perf.applied', { file: res.file, date: fmtDate(res.cutoff.cutoff_date) }));
     } else {
       const r = api.commit(preview.out.project, t('ws.perf.apply_label'));
       if (!r.ok) throw new Error(r.error);
+      if (app.runScriptHooks) app.runScriptHooks('perf');
       if (ao.level && app.runLevel) app.runLevel(false);
       setDlg(false); setDry(null); setDone({ file: '', base: '', baseCid: null, eva: null, options: ao, date: fmtDate(endIso) }); setOk(t('ws.perf.applied_open', { date: fmtDate(endIso) }));
     }
