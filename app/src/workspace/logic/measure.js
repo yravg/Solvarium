@@ -221,3 +221,41 @@ export function applyMerge(master, sub, preview) {
   }
   return { ...master, activities: acts };
 }
+
+// ---------------------------------------------------------------- phase as a sub-project, and its way back (script commands PROJDISTRIBUTEPHASE / PROJCONSOLIDATEPHASE, F75 group work)
+/** the sub-project of a WBS node: its activities with the links inside the node (links to work outside stay with the master; the base snapshot keeps them), the F67sub record that travels with it.
+ *  o = { RES, CALEN } keep only the resources / calendars the phase uses; dropExt lists ext keys not copied (the F75 programme must not be copied into its own sub-projects). -> { sub, sp } or null for an empty node. */
+export function subprojectOf(P, node, { master, masterVer, nodeCode, baseVersion = null, o = {}, dropExt = [] }) {
+  const sp = splitPhase(P, node, { baseVersion }); if (!sp.carries.activities) return null;
+  const ids = new Set(sp.project.activities.map(x => x.id));
+  const acts = sp.project.activities.map(x => ({ ...x, preds: x.preds.filter(p => ids.has(p.id)) }));
+  const used = new Set(acts.flatMap(x => Object.keys(x.req || {}))), cals = new Set([P.defaultCal, ...acts.map(x => x.cal).filter(Boolean)]);
+  const ext = { ...(P.ext || {}) }; for (const k of dropExt) delete ext[k];
+  const sub = { ...P, activities: acts, spiderSource: undefined, spiderFp: undefined, spiderFpR: undefined,
+    resources: o.RES ? (P.resources || []).filter(r => used.has(r.id)) : P.resources,
+    calendars: o.CALEN ? Object.fromEntries(Object.entries(P.calendars).filter(([k]) => cals.has(k) || (P.resources || []).some(r => r.cal === k && used.has(r.id)))) : P.calendars,
+    ext: { ...ext, F67sub: { master, masterVer, node, nodeCode, baseId: sp.baseId, base: sp.base } } };
+  return { sub, sp };
+}
+/** the sub-file a returned sub-project makes: its activities, the links to work outside the phase coming back from the base snapshot; null when the project is not a sub-project */
+export function subFileOf(sub) {
+  const f = sub.ext && sub.ext.F67sub; if (!f) return null;
+  const baseIds = new Set(f.base.map(x => x.id)), baseBy = new Map(f.base.map(x => [x.id, x]));
+  const acts = sub.activities.map(x => { const b = baseBy.get(x.id); return b ? { ...x, preds: [...(x.preds || []), ...b.preds.filter(p => !baseIds.has(p.id))] } : x; });
+  return { kind: 'schedmate-subfile', node: f.node, baseId: f.baseId, base: f.base, project: { activities: acts } };
+}
+export const MERGE_MODES = ['MERGE', 'EXIST', 'NEW'];
+/** the Merging objects choice: MERGE merges changes of existing objects, EXIST leaves existing objects and adds new ones only, NEW creates changed objects as new ones (id_2, ...).
+ *  -> { merged, pv (the full preview), mp (the rows applied), created } */
+export function mergeByMode(master, sf, mode) {
+  const pv = mergePreview(master, sf), created = [];
+  let mp = pv, merged;
+  if (mode === 'EXIST') mp = { ...pv, rows: pv.rows.filter(r => r.kind === 'added') };
+  if (mode === 'NEW') {
+    const ids = [...new Set(pv.rows.filter(r => r.kind === 'changed' || r.kind === 'conflict').map(r => r.id))], taken = new Set(master.activities.map(x => x.id)), add = [];
+    for (const id of ids) { let k = 2; while (taken.has(id + '_' + k)) k++; const nid = id + '_' + k; taken.add(nid); created.push(nid); add.push({ ...sf.project.activities.find(x => x.id === id), id: nid }); }
+    mp = { ...pv, rows: pv.rows.filter(r => r.kind === 'added') };
+    merged = applyMerge(master, sf, mp); merged = { ...merged, activities: [...merged.activities, ...add] };
+  } else merged = applyMerge(master, sf, mp);
+  return { merged, pv, mp, created };
+}
