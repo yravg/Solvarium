@@ -210,6 +210,11 @@ export const ganttLayoutActions = {
       rows: [
         choice('structure', 'structure', [['wbs', T('st.wbs') + (struct.wbs ? '' : ' — ' + T('st.na')), !struct.wbs], ['code', T('st.code') + (struct.code ? '' : ' — ' + T('st.na')), !struct.code], ['obs', T('st.obs') + (struct.obs ? '' : ' — ' + T('st.na')), !struct.obs]]),
         num('expandLevel', 'expandLevel', 0, 12), num('hideFrom', 'hideFrom', 1, 12), num('hideUpTo', 'hideUpTo', 1, 12),
+        { type: 'note', text: T('grp.head') }, // Group and sort (P6): analysis/gantt/groupSort.js
+        choice('groupShow', 'groupShow', [['name', T('grp.name')], ['code', T('grp.code')], ['both', T('grp.both')]]), num('groupToLevel', 'groupToLevel', 1, 12),
+        toggle('groupAlpha', 'groupAlpha'), toggle('groupHideEmpty', 'groupHideEmpty'), toggle('groupIndent', 'groupIndent'), toggle('groupTotals', 'groupTotals'), toggle('summariesOnly', 'summariesOnly'), toggle('bandColors', 'bandColors'),
+        choice('sortKey', 'sortKey', [[null, T('grp.unsorted')], ['id', T('f.id')], ['name', T('f.name')], ['dur', T('f.dur')], ['sd', T('f.sd')], ['fd', T('f.fd')], ['tf', T('f.tf')]]),
+        choice('sortDir', 'sortDir', [['asc', T('grp.asc')], ['desc', T('grp.desc')]]), toggle('sortInBands', 'sortInBands'),
         { type: 'toggle', key: 'phaseComments', label: tr('ws.f07.phase_comments'), on: !!s.phaseComments, onClick: () => this.gtSet('phaseComments', !s.phaseComments) },
         { type: 'note', text: tr('ws.f07.phase_comments_hint') },
         choice('openFilter', 'openFilter', [['none', T('of.none')], ['noPred', T('of.noPred')], ['noSucc', T('of.noSucc')], ['danglingStart', T('of.danglingStart')], ['danglingFinish', T('of.danglingFinish')]]),
