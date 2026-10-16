@@ -73,6 +73,7 @@ export function DockFilters({ app }) {
         <div className="dk-f"><label htmlFor={uid + 'after'}>{tr('ws.dk.f_after')}</label><input type="text" key={'after' + dayText(v.after, dflt.after) + gen} {...date('after')} /></div>
         <div className="dk-f"><label htmlFor={uid + 'before'}>{tr('ws.dk.f_before')}</label><input type="text" key={'before' + dayText(v.before, dflt.before) + gen} {...date('before')} /></div>
       </Card>
+      <div className="dk-live"><button type="button" className="dk-btn sm ghost" data-testid="insp-f-expand-asg" title={tr('ws.e2.expand_asg_hint')} onClick={() => app.setState(s => ({ gantt: { ...(s.gantt || {}), view: 'act', asgRows: true, asgOpen: {}, asgShut: {} } }))}>{tr('ws.e2.expand_asg')}</button></div>
       {app.wsFeature('F24') ? <div className="dk-live"><button type="button" className="dk-btn sm ghost" data-testid="insp-open-f24" onClick={() => app.wsOpen('F24', {})}>{tr('ws.dk.f_open')}</button></div> : null}
     </>
   );
