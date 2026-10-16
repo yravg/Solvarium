@@ -55,6 +55,20 @@ await pg.fill('[data-testid="f57-p-note-0"]', 'holiday'); await pg.uncheck('[dat
 await pg.click('[data-testid="f57-p-apply"]'); await pg.waitForTimeout(400);
 ok((await pg.evaluate(() => { const q = window.__wsApp.project.ext.F57.avail[window.__wsApi.project().resources[0].id][0]; return q.use === false && q.note === 'holiday'; })), 'Use = off and the note are stored on the period');
 
+console.log('F70: add columns from another document (503)');
+await openWin('F70');
+await pg.click('[data-testid="f70-tab-doc"]'); await pg.click('[data-testid="f70-doc-new"]'); await pg.waitForSelector('[data-testid="f70-doc-table"]');
+const base = await pg.evaluate(() => { const api = window.__wsApi, e = api.ext('F70'), d = e.docs[0]; api.setExt('F70', { ...e, docs: [d, { ...d, code: 'OTH' }] }, 'test'); return d.fields.map(f => f.code); });
+await pg.selectOption('[data-testid="f70-cmp-sel"]', 'OTH');
+ok(await pg.isVisible('[data-testid="f70-addcols"]'), 'the column chooser shows once another document is picked');
+const [c1, c2] = base.filter(c => c !== 'ID').slice(0, 2);
+await pg.check('[data-testid="f70-addcol-' + c1 + '"]'); await pg.check('[data-testid="f70-addcol-' + c2 + '"]');
+await pg.click('[data-testid="f70-addcol-down-' + c1 + '"]');
+ok((await text('[data-testid="f70-addcol-order-0"]')).startsWith(c2), 'down moves the first column below the second');
+await pg.click('[data-testid="f70-addcol-go"]'); await pg.waitForTimeout(300);
+const after = await pg.evaluate(() => window.__wsApi.ext('F70').docs[0].fields.map(f => f.code));
+ok(after.join() === base.concat([c2 + '_2', c1 + '_2']).join(), 'columns added in the chosen order under new codes: ' + after.slice(base.length).join());
+
 console.log('F48 + F103: new books move into the project');
 const sel = (id) => '[data-testid="' + id + '"]';
 await pg.goto(BASE);
