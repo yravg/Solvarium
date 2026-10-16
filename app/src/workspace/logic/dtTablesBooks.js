@@ -10,6 +10,8 @@ import * as OT from './overtimeObjects.js';
 import * as CR from './crews.js';
 import * as ST from './structures.js';
 import * as PK from './propsKit.js';
+import * as LC from './linearChars.js';
+import { extOf, withExt } from './resModel.js';
 import { readRecord, withRecord } from './perfInput.js';
 
 const str = (v) => (v == null ? '' : String(v).trim());
@@ -178,6 +180,17 @@ for (const [id, scope, label] of [['matgroups', 'mat', 'Material structure (grou
       return { project: q };
     });
 }
+
+// Linear characteristics (ext.F72.linear): a value for a stretch from..to of the linear object; Distribute (linearChars.js) shares it out to the activities by Start / End Location
+def('linchars', 'Linear characteristics', ['CHAR', 'FROM', 'TO'], [f('CHAR'), f('FROM', 'NUM'), f('TO', 'NUM'), f('VALUE', 'NUM')],
+  (p) => LC.readChars(p).map(r => ({ CHAR: r.char, FROM: r.from, TO: r.to, VALUE: r.value })),
+  (p, v, ex) => {
+    const list = LC.readChars(p), key = ex || { CHAR: v.CHAR, FROM: v.FROM, TO: v.TO };
+    const at = list.findIndex(r => r.char === key.CHAR && r.from === +key.FROM && r.to === +key.TO);
+    const c = LC.checkChar({ char: key.CHAR, from: key.FROM, to: key.TO, value: has(v.VALUE) ? v.VALUE : at >= 0 ? list[at].value : null }); if (c.error) return { error: c.error };
+    if (at >= 0) list[at] = c.row; else list.push(c.row);
+    return { project: withExt(p, 'F72', { ...(extOf(p, 'F72') || {}), linear: list }) };
+  });
 
 // ---------------------------------------------------------------- performance archive (ext.F34.archive): the actual data of a period, edited selectively
 const FACT = ['VOLDONE', 'PCT', 'RESHOURS', 'ACTUALCOST'], FACT_KEY = { VOLDONE: 'volDone', PCT: 'pct', RESHOURS: 'resHours', ACTUALCOST: 'actualCost' };

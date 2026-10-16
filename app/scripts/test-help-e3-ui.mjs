@@ -142,6 +142,20 @@ ok(/0 updated, 1 added/.test(cnt), 'preview: one period added: ' + cnt);
 await pg.click(sel('f103-apply')); await pg.waitForSelector(sel('f103-done'), { timeout: 10000 });
 ok(await pg.evaluate(() => { const a = window.__wsApp.project.ext.F57.avail.grd; return a && a.length === 1 && a[0].qty === 5; }), 'grd has the period of 5');
 
+console.log('F48 linear characteristics: Distribute by location (525)');
+await newBook('LC-BOOK', 'linchars');
+await pg.click(sel('f48-typed-add'));
+for (const [c, v] of [['CHAR', 'EXC'], ['FROM', '0'], ['TO', '10'], ['VALUE', '100']]) await pg.fill('input' + sel('f48-cell-0-' + c), v);
+await pg.click(sel('f48-typed-transfer'));
+await pg.waitForSelector(sel('f103'), { timeout: 20000 });
+await pg.click(sel('f103-apply')); await pg.waitForSelector(sel('f103-done'), { timeout: 10000 });
+const ids = await pg.evaluate(() => window.__wsApp.project.activities.slice(0, 2).map(x => x.id));
+await pg.evaluate(([a, b]) => { const app = window.__wsApp, f = app.project.ext.F72 || {}; app.wsSetExt('F72', { ...f, fields: { xs: { name: 'Start', values: { [a]: 0, [b]: 4 } }, xf: { name: 'End', values: { [a]: 4, [b]: 10 } } } }, 'test'); }, ids);
+ok(await pg.evaluate(() => (window.__wsApp.project.ext.F72.linear || []).length === 1), 'the stretch is stored on the project by the transfer');
+await pg.evaluate(() => window.__wsApp.wsOpen('F48', { tab: 'books' })); await pg.waitForSelector(sel('f48-typed-rows'), { timeout: 10000 });
+await pg.click(sel('f48-linchars-distribute')); await pg.waitForTimeout(400);
+ok(await pg.evaluate((ids) => { const v = window.__wsApp.project.ext.F72.fields.EXC.values; return v[ids[0]] === 40 && v[ids[1]] === 60; }, ids), 'the stretch of 100 over km 0-10 is shared out: 40 to the activity at 0-4, 60 to 4-10');
+
 console.log('F34 Actual period properties (509)');
 await openWin('F34');
 await pg.evaluate(() => { const a = window.__wsApi; a.setExt('F34', { ...a.ext('F34'), archive: [{ id: 1, start: '2024-07-15', finish: '2024-07-28', fromVer: 1, toVer: 2, rows: [] }] }, 'test'); });

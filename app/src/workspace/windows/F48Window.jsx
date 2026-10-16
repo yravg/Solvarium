@@ -7,6 +7,7 @@ import { tr } from '../../i18n/index.js';
 import { phases, copyPhaseAsProject } from '../logic/phaseOps.js';
 import * as FG from '../logic/fragnets.js';
 import * as NB from '../logic/normBooks.js';
+import * as LC from '../logic/linearChars.js';
 import { parsePredText } from '../../util/preds.js';
 import { saveProject } from './c05ui.jsx';
 import { useAppRev, Chip, Btn, Sec, Check, Tabs, Txt, Sel, Num, saveText, saveXlsx, usePref, tp } from './c12kit.jsx';
@@ -270,6 +271,13 @@ function TypedRows({ api, t, ro, cur, upd, say }) {
   const cols = NB.bookColumns(cur.kind), dt = (k, v) => api.t('ws.dt.' + k, v);
   const edit = (r, c, v) => upd(b => NB.setCell(b, r.key, c.code, c.type === 'NUM' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : v));
   const add = () => { if (cur.rows.some(r => r.key === '')) return say(dt('b_dup'), true); upd(b => NB.addRow(b, {})); };
+  const distribute = () => { // the stretches stored on the project are shared out to the activities by Start / End Location (linearChars.js)
+    const project = api.project(), r = LC.applyChars(project);
+    if (!r.fields.length) return say(dt('b_distribute_none'), true);
+    const res = saveProject(api, project, r.project, dt('b_distribute'));
+    if (res && res.ok === false) return say(res.error || dt('b_distribute_none'), true);
+    say(dt('b_distribute_done', { n: r.fields.length, s: r.skipped.length }));
+  };
   return (
     <>
       <div style={{ overflowX: 'auto' }}><table className="c4-tbl" data-testid="f48-typed-rows"><thead><tr>{cols.map(c => <th key={c.code}>{c.code}</th>)}<th aria-label={tr('ws.au.col_actions')} /></tr></thead>
@@ -278,7 +286,8 @@ function TypedRows({ api, t, ro, cur, upd, say }) {
             <td><Btn kind="link" onClick={() => upd(b => NB.removeRow(b, r.key))} disabled={ro} data-testid={'f48-typed-del-' + i}>{dt('b_del', { k: r.key })}</Btn></td></tr>))}</tbody></table></div>
       {cur.rows.length ? null : <div className="c4-muted">{dt('b_empty')}</div>}
       <div style={{ display: 'flex', gap: 8, marginTop: 8 }}><Btn onClick={add} disabled={ro} data-testid="f48-typed-add">{dt('b_add')}</Btn>
-        <Btn kind="primary" onClick={() => api.open('F103', { source: 'book:' + cur.code, table: cur.kind })} data-testid="f48-typed-transfer">{dt('b_transfer')}</Btn></div>
+        <Btn kind="primary" onClick={() => api.open('F103', { source: 'book:' + cur.code, table: cur.kind })} data-testid="f48-typed-transfer">{dt('b_transfer')}</Btn>
+        {cur.kind === 'linchars' ? <Btn onClick={distribute} disabled={ro} title={dt('b_distribute_tip')} data-testid="f48-linchars-distribute">{dt('b_distribute')}</Btn> : null}</div>
     </>
   );
 }
