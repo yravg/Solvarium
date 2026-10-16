@@ -5,12 +5,15 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { demoLoader, demoProgramme } from '../logic/portfolioDemo.js';
 import * as PF from '../logic/portfolio.js';
-import { entryOf } from '../logic/cmdRegistry.js';
 import F75Pbs from './F75Pbs.jsx';
+import { PortfolioProps, ResourceAssignments, TreeDiagram } from './F75Props.jsx';
+import GroupWork from './F75Group.jsx';
+import * as PP from '../logic/portfolioProps.js';
 import { canEditNow } from '../logic/appOps.js';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Kpi, Check, Row, Lab, download, copyText } from './c11kit.jsx';
 
-const TABS = ['gantt', 'pbs', 'tree', 'links', 'dash', 'report', 'commands'];
+const TABS = ['gantt', 'pbs', 'tree', 'links', 'dash', 'report', 'commands', 'props', 'resources', 'diagram'];
+const HWD_TABS = { props: 'pf_tab_props', resources: 'pf_tab_resources', diagram: 'pf_tab_diagram' }; // Wave D tabs (strings ws.hwd.*)
 const HC = { good: '#3C8B5A', warn: '#C98B1E', bad: '#B5432F' };
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const cite = (c) => c.version + ', ' + c.dataDate;
@@ -28,10 +31,12 @@ export default function F75Window({ api, props }) {
   const [retry, setRetry] = React.useState(0);
   const [kind, setKind] = React.useState('scheduled');
   const [rsv, setRsv] = React.useState({ pool: '', member: '', units: '1' });
+  const [psel, setPsel] = React.useState([]); // projects ticked in the properties tab
 
   const save = (p, label) => { api.setExt('F75', { ...(api.ext('F75') || {}), prog: p }, label); setMsg({ ok: true, text: label }); };
   const res = (r, label) => { if (!r.ok) { setMsg({ ok: false, text: r.error }); return false; } save(r.prog, label); return true; };
-  const loader = React.useMemo(() => { const dl = demoLoader(E); return (spec) => (spec.src === 'open' ? { ...api.app.project, startDate: api.app.state.startDate } : dl(spec)); }, [E, api]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sources = prog && prog.sources;
+  const loader = React.useMemo(() => { const dl = demoLoader(E), base = (spec) => (spec.src === 'open' ? { ...api.app.project, startDate: api.app.state.startDate } : dl(spec)); return PP.fileLoader(E, { sources }, base); }, [E, api, sources]); // eslint-disable-line react-hooks/exhaustive-deps
   const sig = prog ? JSON.stringify(prog.members) : '';
   const facts = React.useMemo(() => (prog ? Object.fromEntries(prog.members.map(m => [m.id, PF.readMember(E, m, loader)])) : {}), [sig, E, loader, project, retry]); // eslint-disable-line react-hooks/exhaustive-deps
   const plan = prog ? PF.planDates(prog, facts) : null;
@@ -39,6 +44,8 @@ export default function F75Window({ api, props }) {
   const dash = prog ? PF.dashboard(prog, facts) : null;
   const rrows = React.useMemo(() => (prog ? PF.reportRows(prog, facts) : []), [prog, facts]);
   const lrows = prog ? PF.linkRows(prog, facts) : [], pools = prog ? PF.poolTable(prog, facts) : [], psum = prog ? PF.programmeScore(prog, facts) : null;
+  const fin = React.useMemo(() => (prog && tab === 'report' ? PP.memberFinance(E, prog, loader) : {}), [prog, tab, E, loader, project]); // eslint-disable-line react-hooks/exhaustive-deps
+  const reg = prog && tab === 'report' ? PP.registerRows(rrows, fin, prog) : null;
   const scoreTxt = (r) => (r.score != null ? r.score.toFixed(1) + ' ' + r.level : '-');
 
   const loadDemo = () => save(demoProgramme(), t('f75_l_demo'));
@@ -52,11 +59,15 @@ export default function F75Window({ api, props }) {
     api.toast(t('f75_open_other', { n: m.name })); api.goTab('projects');
   };
   const spec = React.useMemo(() => ({
-    ctx: { '': ['copycsv'], f75_row: ['openproj', 'copyname'], f75_node: ['copyname'], f75_link: ['copyname', 'rmlink'], f75_tile: ['copycsv'] },
+    ctx: { '': ['copycsv'], f75_row: ['openproj', 'projprops', 'exportxer', 'rmproj', 'copyname'], f75_pm: ['openproj', 'projprops', 'exportxer', 'rmproj', 'copyname'], f75_node: ['addchild', 'copyname'], f75_link: ['copyname', 'rmlink'], f75_tile: ['copycsv'] },
     act: { copycsv: () => copyText(api, prog ? PF.reportCsv(rrows) : ''), copyname: (el) => copyText(api, el.getAttribute('data-name') || el.innerText),
       openproj: (el) => { const m = prog && prog.members.find(x => x.id === el.getAttribute('data-id')); if (m) openMember(m); },
+      projprops: (el) => { setPsel([el.getAttribute('data-id')]); setTab('props'); },
+      exportxer: (el) => { const m = prog && prog.members.find(x => x.id === el.getAttribute('data-id')); if (m) try { download(api, m.id + '.xer', PP.memberXer(E, m, loader), 'text/plain'); } catch (e) { setMsg({ ok: false, text: e.message }); } },
+      rmproj: (el) => res({ ok: true, prog: PP.removeMember(prog, el.getAttribute('data-id')) }, api.t('ws.hwd.pf_l_remove')),
+      addchild: (el) => { setForm(f => ({ ...f, parent: el.getAttribute('data-id') })); setTab('tree'); },
       rmlink: (el) => res({ ok: true, prog: PF.removeLink(prog, el.getAttribute('data-id')) }, t('f75_l_unlink')) },
-  }), [api, prog, rrows]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [api, prog, rrows, E, loader]); // eslint-disable-line react-hooks/exhaustive-deps
   const ctxMenu = useTips(root, api, spec);
 
   const acts = (id) => (facts[id] && facts[id].status === 'ok' ? Object.keys(facts[id].cpm.ES) : []);
@@ -86,7 +97,7 @@ export default function F75Window({ api, props }) {
         <div className="c11-body"><Sec title={t('f75_none')} testid="f75-empty"><div className="c11-note">{t('f75_none_note')}</div>
           <Row><Btn kind="primary" onClick={loadDemo} testid="f75-demo">{t('f75_demo')}</Btn><Btn onClick={create} testid="f75-new">{t('f75_new')}</Btn></Row></Sec></div>) : (
         <>
-          <Tabs tabs={TABS.map(id => [id, id === 'pbs' ? api.t('ws.pbs.tab') : t('f75_tab_' + id)])} value={tab} onChange={setTab} testid="f75-tab" />
+          <Tabs tabs={TABS.map(id => [id, id === 'pbs' ? api.t('ws.pbs.tab') : HWD_TABS[id] ? api.t('ws.hwd.' + HWD_TABS[id]) : t('f75_tab_' + id)])} value={tab} onChange={setTab} testid="f75-tab" />
           <div className="c11-body">
             {msg ? <Row><Chip kind={msg.ok ? 'good' : 'bad'} testid="f75-msg">{msg.text}</Chip></Row> : null}
 
@@ -105,7 +116,7 @@ export default function F75Window({ api, props }) {
                             {r.status === 'ok' ? (
                               <>
                                 {r.offset > 0 ? <rect x={X(r.ownStart)} y={y + 4} width={Math.max(3, X(r.ownFinish) - X(r.ownStart))} height={10} fill="none" stroke="#9AA39B" strokeDasharray="3 2" /> : null}
-                                <rect x={X(r.start)} y={y + 2} width={Math.max(3, X(r.finish) - X(r.start))} height={14} rx={3} fill={HC[r.health]} opacity={0.85} data-testid={'f75-bar-' + r.id} data-start={r.start} data-finish={r.finish} />
+                                <rect x={X(r.start)} y={y + 2} width={Math.max(3, X(r.finish) - X(r.start))} height={14} rx={3} fill={(m && m.props && m.props.color) || HC[r.health]} opacity={0.85} data-testid={'f75-bar-' + r.id} data-start={r.start} data-finish={r.finish} />
                                 <rect x={X(r.start)} y={y + 2} width={Math.max(0, (X(r.finish) - X(r.start)) * r.progress / 100)} height={14} rx={3} fill="#14332C" opacity={0.55} />
                                 {r.milestones.map(ms => <path key={ms.id} d={'M' + X(ms.date) + ' ' + (y - 1) + ' l4 4 l-4 4 l-4 -4 z'} fill="#14332C" data-testid={'f75-ms-' + r.id + '-' + ms.id}><title>{ms.id + ' ' + ms.name + ' ' + ms.date}</title></path>)}
                               </>) : <text x={8} y={y + 12} fill={HC.bad}>{t('f75_failed_row')}</text>}
@@ -220,25 +231,29 @@ export default function F75Window({ api, props }) {
               </>) : null}
 
             {tab === 'report' ? (
-              <Sec title={t('f75_report')} testid="f75-report" right={<Row><Btn onClick={() => download(api, 'portfolio-report.csv', PF.reportCsv(rrows), 'text/csv')} testid="f75-csv">{t('f75_csv')}</Btn><Btn onClick={printPdf} testid="f75-pdf">{t('f75_pdf')}</Btn></Row>}>
+              <Sec title={t('f75_report')} testid="f75-report" right={<Row><Btn onClick={() => download(api, 'portfolio-report.csv', PF.reportCsv(rrows), 'text/csv')} testid="f75-csv">{t('f75_csv')}</Btn><Btn onClick={() => download(api, 'portfolio-register.xlsx', PP.registerXlsx(reg), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')} testid="f75-xlsx">{api.t('ws.hwd.pf_xlsx')}</Btn><Btn onClick={printPdf} testid="f75-pdf">{t('f75_pdf')}</Btn></Row>}>
                 <div className="c11-kpis"><Kpi label={t('f75_finish')} value={(PF.consolidate(Object.values(facts)).finish) || '-'} testid="f75-rep-finish" /><Kpi label={t('f75_slip')} value={g.reduce((s, r) => s + (r.offset || 0), 0) + ' d'} sub={t('f75_slip_sub')} testid="f75-rep-slip" />
                   <Kpi label={t('f75_next_ms')} value={(() => { const all = okRows.flatMap(r => r.milestones.map(m => ({ ...m, p: r.name }))).filter(m => m.date >= (okRows[0] ? okRows[0].dataDate : '')).sort((a, b) => a.date < b.date ? -1 : 1)[0]; return all ? all.date : '-'; })()} testid="f75-rep-ms" /></div>
-                <table className="c11-tbl" data-testid="f75-rep-table"><thead><tr>{PF.CSV_HEAD.map(h => <th key={h}>{h}</th>)}</tr></thead>
-                  <tbody>{rrows.map((r, i) => <tr key={i} data-testid={'f75-rep-' + i}>{PF.reportCells(r).map((v, j) => <td key={j}>{j === 13 && v !== '' ? fmt(v) : v}</td>)}</tr>)}
+                <table className="c11-tbl" data-testid="f75-rep-table"><thead><tr>{reg[0].map(h => <th key={h}>{h}</th>)}</tr></thead>
+                  <tbody>{reg.slice(1).map((cells, i) => <tr key={i} data-testid={'f75-rep-' + i}>{cells.map((v, j) => <td key={j} data-testid={j === 17 ? 'f75-rep-npv-' + i : j === 18 ? 'f75-rep-irr-' + i : undefined}>{j === 13 && v !== '' ? fmt(v) : v}</td>)}</tr>)}
                   </tbody></table>
                 <div className="c11-note" data-testid="f75-rep-prog">{t('f75_prog_line', { s: psum.score == null ? '-' : psum.score.toFixed(1) + ' ' + psum.level, r: psum.rounds ? psum.rounds[0] + ' / ' + psum.rounds[1] : '-', n: psum.read, f: psum.failed })}</div>
                 <div className="c11-note">{t('f75_report_note')}</div>
+                <div className="c11-note" data-testid="f75-rep-fin-note">{api.t('ws.hwd.pf_fin_note', { r: PP.portfolioProps(prog).rate })}</div>
               </Sec>) : null}
+
+            {tab === 'props' ? <PortfolioProps api={api} E={E} prog={prog} facts={facts} loader={loader} save={save} res={res} psel={psel} setPsel={setPsel} canEdit={canEditNow(api.app)} /> : null}
+            {tab === 'resources' ? <ResourceAssignments api={api} prog={prog} facts={facts} /> : null}
+            {tab === 'diagram' ? <TreeDiagram api={api} prog={prog} facts={facts} /> : null}
 
             {tab === 'commands' ? (
               <Sec title={t('f75_commands')} testid="f75-commands">
                 <div className="c11-note">{t('f75_cmd_note')}</div>
-                <Row><Btn onClick={create} testid="f75-cmd-create">{t('f75_cmd_create')}</Btn><Btn onClick={() => cons1('current')} testid="f75-cmd-cons">{t('f75_cmd_cons')}</Btn><Btn onClick={() => cons1('new')} testid="f75-cmd-cons-new">{t('f75_cmd_cons_new')}</Btn>
-                  <Btn disabled title={t('f75_why_distribute')} testid="f75-cmd-distribute">{t('f75_cmd_distribute')}</Btn><Chip kind="na">{(entryOf('PROJPORTFOLIODISTRIBUTECURR') || {}).status || 'unsupported'}</Chip></Row>
-                <div className="c11-note">{t('f75_why_distribute')}</div>
+                <Row><Btn onClick={create} testid="f75-cmd-create">{t('f75_cmd_create')}</Btn><Btn onClick={() => cons1('current')} testid="f75-cmd-cons">{t('f75_cmd_cons')}</Btn><Btn onClick={() => cons1('new')} testid="f75-cmd-cons-new">{t('f75_cmd_cons_new')}</Btn></Row>
                 {cons ? <Chip kind="info" testid="f75-cons-res">{t('f75_cons_res', { f: cons.finish || '-', d: cons.makespan || 0, c: fmt(cons.cost), m: cons.members, x: cons.failed })}</Chip> : null}
                 {((ext.snaps) || []).length ? <div className="c11-note" data-testid="f75-snaps">{t('f75_snaps', { n: ext.snaps.length })}</div> : null}
               </Sec>) : null}
+            {tab === 'commands' ? <GroupWork api={api} E={E} prog={prog} project={project} save={save} res={res} canEdit={canEditNow(api.app)} /> : null}
           </div>
         </>)}
       {ctxMenu}

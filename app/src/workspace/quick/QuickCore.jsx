@@ -216,7 +216,7 @@ export default function QuickAccess({ app, v }) {
 
   // ---- paint multi-selection and find matches; focus mode class ----
   const ids = O.selIds(app);
-  const matches = useMemo(() => (qs.open === 'find' && app.project ? findMatches(app.project, qs.find.q, qs.find.scope) : []), [qs.open, qs.find.q, qs.find.scope, app.project]);
+  const matches = useMemo(() => (qs.open === 'find' && app.project ? findMatches(app.project, qs.find.q, qs.find.scope, { restrict: qs.find.restrict, caseSensitive: qs.find.caseSensitive }) : []), [qs.open, qs.find.q, qs.find.scope, qs.find.restrict, qs.find.caseSensitive, app.project]);
   useEffect(() => { paintSelection(ids, qs.open === 'find' ? matches : null); });
   useEffect(() => { document.documentElement.classList.toggle('ws-focus', !!qs.focusMode); return () => document.documentElement.classList.remove('ws-focus'); }, [qs.focusMode]);
 

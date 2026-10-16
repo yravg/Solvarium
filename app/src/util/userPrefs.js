@@ -5,6 +5,9 @@ export const userPref = (key, def) => {
   try { const r = localStorage.getItem('airl.ws.F40.' + key); return r == null ? def : JSON.parse(r); } catch { return def; }
 };
 
+/** Workspace option 'Open a project on' (F40): the tab a project opens on from the Projects home; the old behaviour (dashboard) unless the user chose another */
+export const startTab = () => { const v = userPref('startTab', 'dash'); return v === 'gantt' || v === 'projects' ? v : 'dash'; };
+
 /** SCN-001: scenarios are kept without a count limit unless the user ticks "Limit" in F80 (then the newest `cap`, 1 to 50, are stored). */
 export const scenarioLimit = () => ({ unlimited: userPref('scenarioKeepAll', true) !== false, cap: userPref('backups', 10) });
 

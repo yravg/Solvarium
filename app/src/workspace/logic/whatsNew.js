@@ -21,6 +21,7 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+<<<<<<< HEAD
   { id: 'help-a', date: '2026-10-15', title: 'Spider help parity, wave A: Data transfer', entries: [
     e('HA-01', 'new', 'Data transfer window', 'Rows of a document or reference book go into resources, materials, calendars, links, assignments, cost components and centers, matched by linking fields, with a preview, counts and Undo.',
       s('F103', 'f103-source', 'Pick the document or reference book to transfer.', {}),
@@ -29,6 +30,34 @@ export const RELEASES = [
       s('F103', 'f103-apply', 'Transfer applies the preview as one step; Undo takes it back.', {})),
     e('HA-02', 'new', 'Typed reference books', 'Reference books of resources, materials, cost components, centers, assignments, links, calendars and weeks: create from the project, edit rows, export, and use as a Data transfer source. Script, filter and formula books are now applied to the project.',
       s('F48', 'f48-newbook-kind', 'Pick a project table as the kind and create the book from the project.', { tab: 'books' })),
+=======
+  { id: 'help-wave-d', date: '2026-10-15', title: 'Scripts, print and portfolio from the Spider help', entries: [
+    gap(e('HWD-01', 'new', 'Script hooks, groups and history', 'A project script can run after a performance transfer, a levelling run or a cost step. Scripts have a code, groups, Execute group, a history you can repeat, load and insert from file, and a library file list.',
+      s('F71', 'hwd-props', 'Set Code, Group and the Execute after boxes here.'),
+      s('F71', 'hwd-scripts', 'Run a group, or the hooks of one trigger.')), 'The app has no separate cost calculation step, so the cost hook runs from the Run hooks button.'),
+    gap(e('HWD-02', 'new', 'Print setup: scale, titles, page numbers', 'Print scale 50 to 1000 percent, title and subtitle, up to 5 header and footer lines with the pages they show on, page numbers, left or graphic part only, logo corner, legend pages, a page note, and a Print Templates Table.',
+      s('F47', 'hwd-print-more', 'Set the options here; the preview follows.'),
+      s('F47', 'hwd-tt', 'Edit the stored print templates as a table.')), 'Right table part, last vertical column and diagrams are saved but not drawn; the PNG export uses the first header line only.'),
+    gap(e('HWD-03', 'new', 'Portfolio: properties, add from file, assignments, NPV and IRR, tree', 'Portfolio and project properties (several projects at once), Add project from file, a Resource assignments view, NPV and IRR columns in the register, a tree diagram of the hierarchy and project pop-up menus.',
+      s('F75', 'f75-tab-props', 'Open Properties.', {"tab":"props"}),
+      s('F75', 'f75-tab-resources', 'Resource assignments to projects.', {"tab":"resources"}),
+      s('F75', 'f75-tab-diagram', 'Projects Hierarchy as a tree.', {"tab":"diagram"})), 'Calendar, manager, responsible and storage are labels; no real file or server storage; ASAP date does not apply to activity-level levelling.'),
+    gap(e('HWD-04', 'new', 'Group work: Distribute, managers per phase, real Consolidate', 'Distribute cuts the open project into one sub-project per WBS phase and adds them to the programme; managers of a phase are picked from the user table; Consolidate merges the returned sub-projects back with the Merging objects choice (merge changes, leave existing, create as new) and a preview of changes and conflicts.',
+      s('F75', 'f75-cmd-distribute', 'Distribute chosen phases.', {"tab":"commands"}),
+      s('F75', 'f75-gw-mode', 'Choose how Consolidate merges.', {"tab":"commands"})), 'Sub-projects live inside the programme record (up to 2 MB each), not as files on a server; a value changed on both sides keeps the open project value.'),
+    gap(e('HWD-05', 'new', 'Access rights: table rights, object rights, Document users', 'Per-table rights (Full, Edit existing, From reference books, View only) and per-object rights on top of the user, WBS and field-group model, with a Document users list that shows each person right per table.',
+      s('F74', 'f74-tab-rights', 'Open Table and object rights.', {"tab":"rights"})), 'Rules only limit, never lift a role or node right. Enforced for script commands, chat agent Accept and returned distribution files; the grids on screen follow the role only. From reference books is enforced only where a value is known to come from a book (none of the script commands do).'),
+    gap(e('HWD-06', 'new', 'Web sign-in page with a project list, startup and port options', 'The hosted viewer has one sign-in page at /view/ that lists the projects you are a user of, each with a choice of view (Performance input, Gantt chart; the help also lists Dashboard and Bind to IFC, which this viewer does not have). Workspace options gain Open a project on (Dashboard, Gantt or Projects home) and a Web port (8000 by default, as in the help) that builds the server start command, plus a stored Run the WEB server as startup choice.',
+      s('F40', 'f40-startup', 'Startup and web access.', {"tab":"options"})), 'Real FTP, SFTP and hosted servers are not connected. The page cannot change the port of the server it runs on, so the port only builds the start command. Sites that sign in with product users keep their own page; the list shows access-code sites only.'),
+    gap(e('HWD-07', 'new', 'References: relative path, full path, storage name', 'A reference path can be turned into a relative path (to the folder for relative paths), a full path, or a storage name in place of the storage folder. Windows paths and [Storage]/ names are kept as references and are not flagged as unsafe links.',
+      s('F01', 'f01-ref-paths', 'Folder for the relative paths and the storages, then the three buttons on a document reference.', { page: 'references' })), 'References exist on activities only; phases, resources and the other objects have none. The base folder and storages are kept in this browser, not in the project. The [Name]/path notation for a storage is ours.'),
+    e('HWD-08', 'new', 'Search and replace: restrictions and case', 'Find has Cell beginning only and Whole word only restrictions next to Case sensible; Replace uses the same rules. The scope is the Name or the ID column, or both.',
+      s('F12', 'f12-options', 'Open Find (Ctrl+F) on the Gantt to see the restriction choice.')),
+    gap(e('HWD-09', 'new', 'Text and Excel export: First Lines, Assignment Level; XER cost centre', 'A text (CSV) table export can write the field Codes line, the Names line, both or neither. An Assignment Level option writes the letter A in the Level field of each assignment row for performance input. The Primavera XER export can use a cost centre as the total cost of each activity.',
+      s('F12', 'f12-xer-cost', 'Choose XER, then Use cost center as total cost.', { fmt: 'xer' })), 'The XER cost goes in a PROJCOST row per activity (P6 has no cost field on the activity) and phases are not written. Assignment Level is written for tables and the assignments table, not for a real performance input document. Search has no Backward direction or From cursor start.'),
+    gap(e('HWD-10', 'new', 'Team chat: a picture with a text message', 'A chat message can carry one picture (png, jpeg, gif or webp up to 200 KB) and is shown under the text. A picture needs a text; svg is refused.',
+      s('F74', 'f74-chat-image', 'Pick a picture next to the message.', { tab: 'chat' })), 'There is no per-activity message count column on the Gantt.'),
+>>>>>>> parity/help-wave-D
   ] },
   { id: 'w7', date: '2026-10-14', title: 'Wave 7: the Spider look and the guided tour', entries: [
     e('W7-TOUR', 'new', 'Guided tour of the updates', 'This window: every update recorded with a New, Improved or Soon chip, searchable, and a tour that walks it on the 1km road #5 demo.',

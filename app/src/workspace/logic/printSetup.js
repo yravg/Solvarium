@@ -8,6 +8,13 @@
 //   logo                            a small image (png / jpeg / gif / svg) as a data URL, shown at the left of the header band; anything else is dropped (LOGO_MAX chars)
 //   expandTokens(str, ctx)          {project} {page} {pages} {date} {datadate}; an unknown token stays as written
 //   planPages(setup, content)       scale, room, the columns (across), the bands of rows (down, with the legend flag) and the numbered pages
+// Wave D (Spider help: Print setup, Print Templates Table): `setup.more` holds the options a plain setup does not have and is absent while every one is at its default,
+// so a plain setup normalises, plans and prints byte for byte as before. more = { scalePct 50-1000, fitV, title, subtitle, titleFirstOnly, headerMore / footerMore
+// (lines 2-5), headerPages / footerPages, pagination {throughout, matrix, total}, print {left, right, graphic, leftFirstOnly, lastColumn}, diagrams {print, visibleOnly,
+// pages}, logoCorner, logoPages, legendPages, legendMode, legendItems, legendPicture, note }. The preview and the print use all of them except print.right,
+// print.lastColumn and diagrams (one table part, no diagram strip): those are stored in the template and labelled so in the window.
+//   moreOf / hfCount / hfLines / showOn / titleLines / pageLabel / legendFor     what a page shows
+//   TEMPLATE_COLUMNS / templateRow / applyTemplateRow                           the Print Templates Table row of a setup, and back
 export const PAPERS = ['A4', 'A3', 'A1', 'Letter'];
 const MM = { A4: [210, 297], A3: [297, 420], A1: [594, 841], Letter: [215.9, 279.4] }; // portrait: [width, height]
 const BAND_MM = 8, PX = 96 / 25.4, EPS = 1e-6;
@@ -36,15 +43,131 @@ export function normalizeSetup(s) {
     header: trio(x.header), footer: trio(x.footer), legendLast: x.legendLast !== false, repeatHead: x.repeatHead !== false,
     logo: typeof x.logo === 'string' && x.logo.length <= LOGO_MAX && LOGO.test(x.logo) ? x.logo : '',
     layout: ref(x.layout), filter: ref(x.filter),
+    ...(() => { const more = normalizeMore(x.more); return Object.keys(more).length ? { more } : {}; })(),
   };
 }
 
-const hasText = (t) => !!(t.left.trim() || t.center.trim() || t.right.trim());
+// ---------------------------------------------------------------- wave D: the options beyond the plain setup
+export const MORE_DEFAULT = {
+  scalePct: 100, fitV: 0, title: '', subtitle: '', titleFirstOnly: false, headerMore: [], footerMore: [], headerPages: 'all', footerPages: 'all',
+  pagination: { throughout: false, matrix: false, total: false }, print: { left: true, right: true, graphic: true, leftFirstOnly: false, lastColumn: false },
+  diagrams: { print: false, visibleOnly: true, pages: 'every' }, logoCorner: 'tl', logoPages: 'all', legendPages: 'last', legendMode: 'auto', legendItems: [], legendPicture: '', note: '',
+};
+const pick = (v, list, d) => (list.includes(v) ? v : d);
+const flags = (o, d) => Object.fromEntries(Object.keys(d).map(k => [k, typeof o[k] === 'boolean' ? o[k] : d[k]]));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const numOf = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN);
+function normalizeMore(m) {
+  const o = m && typeof m === 'object' ? m : {}, D = MORE_DEFAULT, out = {};
+  const sc = numOf(o.scalePct); if (Number.isFinite(sc)) { const c = Math.round(Math.min(1000, Math.max(50, sc))); if (c !== D.scalePct) out.scalePct = c; }
+  const fv = numOf(o.fitV); if (Number.isFinite(fv) && Math.floor(fv) >= 1) out.fitV = Math.min(50, Math.floor(fv));
+  for (const k of ['title', 'subtitle']) if (typeof o[k] === 'string' && o[k].trim()) out[k] = o[k].slice(0, 200);
+  if (o.titleFirstOnly === true) out.titleFirstOnly = true;
+  for (const k of ['headerMore', 'footerMore']) if (Array.isArray(o[k]) && o[k].length) out[k] = o[k].slice(0, 4).map(trio);
+  for (const k of ['headerPages', 'footerPages']) { const v = pick(o[k], ['all', 'first', 'firstlast'], 'all'); if (v !== 'all') out[k] = v; }
+  const pg = flags(o.pagination || {}, D.pagination); if (!same(pg, D.pagination)) out.pagination = pg;
+  const pr = flags(o.print || {}, D.print); if (!same(pr, D.print)) out.print = pr;
+  const dg = o.diagrams || {}, dd = { print: dg.print === true, visibleOnly: dg.visibleOnly !== false, pages: pick(dg.pages, ['every', 'first', 'last', 'new'], 'every') }; if (!same(dd, D.diagrams)) out.diagrams = dd;
+  const lc = pick(o.logoCorner, ['tl', 'tr', 'bl', 'br'], 'tl'); if (lc !== 'tl') out.logoCorner = lc;
+  const lp = pick(o.logoPages, ['all', 'first', 'last'], 'all'); if (lp !== 'all') out.logoPages = lp;
+  const gp = pick(o.legendPages, ['last', 'first', 'all'], 'last'); if (gp !== 'last') out.legendPages = gp;
+  const lm = pick(o.legendMode, ['auto', 'manual', 'picture'], 'auto'); if (lm !== 'auto') out.legendMode = lm;
+  const items = (Array.isArray(o.legendItems) ? o.legendItems : []).filter(i => i && typeof i.text === 'string' && i.text.trim() && HEX.test(i.color || '')).slice(0, 20).map(i => ({ text: i.text.slice(0, 40), color: i.color }));
+  if (items.length) out.legendItems = items;
+  if (typeof o.legendPicture === 'string' && o.legendPicture.length <= LOGO_MAX && LOGO.test(o.legendPicture)) out.legendPicture = o.legendPicture;
+  if (typeof o.note === 'string' && o.note.trim()) out.note = o.note.slice(0, 200);
+  return out;
+}
+/** the options with their defaults filled in */
+export const moreOf = (setup) => { const m = (setup && setup.more) || {}; return { ...MORE_DEFAULT, ...m, pagination: { ...MORE_DEFAULT.pagination, ...(m.pagination || {}) }, print: { ...MORE_DEFAULT.print, ...(m.print || {}) }, diagrams: { ...MORE_DEFAULT.diagrams, ...(m.diagrams || {}) } }; };
+/** 1 to 5: the first line is setup.header / footer, the others are more.headerMore / footerMore */
+export const hfCount = (s, which) => 1 + (moreOf(s)[which + 'More'] || []).length;
+/** Show on pages: 'all' | 'first' | 'firstlast' for page n of count */
+export const showOn = (pages, n, count) => (pages === 'first' ? n === 1 : pages === 'firstlast' ? n === 1 || n === count : true);
+/** the lines of the header or footer on page n ([] when the page is not one it shows on) */
+export function hfLines(s, which, n, count) {
+  const m = moreOf(s);
+  return showOn(m[which + 'Pages'], n, count) ? [s[which], ...m[which + 'More']] : [];
+}
+export const lineHas = (t) => !!(t.left.trim() || t.center.trim() || t.right.trim());
+const hfHas = (s, which) => [s[which], ...moreOf(s)[which + 'More']].some(lineHas);
+export function titleLines(s, n) { const m = moreOf(s); return (m.titleFirstOnly && n > 1) ? [] : [m.title, m.subtitle].filter(x => x.trim()); }
+/** page number text: matrix "row - column", throughout "n" ("(n)" next to the matrix), total "of N"; '' when none is on */
+export function pageLabel(s, page, count) {
+  const g = moreOf(s).pagination, parts = [];
+  if (g.matrix) parts.push((page.ri + 1) + ' - ' + (page.ci + 1));
+  if (g.throughout) parts.push(g.matrix ? '(' + page.n + ')' : String(page.n));
+  if (g.total) parts.push('of ' + count);
+  return parts.join(' ');
+}
+/** the legend entries: the standard ones, or the manual list; in picture mode the page shows the picture instead */
+export function legendFor(s, standard) {
+  const m = moreOf(s);
+  if (m.legendMode === 'manual') return m.legendItems.map(i => ({ label: i.text, color: i.color }));
+  return m.legendMode === 'picture' && m.legendPicture ? [] : standard;
+}
 
+/** the bands of a page in mm: title, header, footer (8 mm a line), note. A plain setup: header 8 when it has text or a logo, footer 8 when it has text. */
+export function bandsMm(s) {
+  const m = moreOf(s), topLogo = s.logo && (m.logoCorner === 'tl' || m.logoCorner === 'tr'), botLogo = s.logo && (m.logoCorner === 'bl' || m.logoCorner === 'br');
+  const label = m.pagination.throughout || m.pagination.matrix || m.pagination.total;
+  return {
+    title: [m.title, m.subtitle].filter(x => x.trim()).length * BAND_MM,
+    header: hfHas(s, 'header') || topLogo ? hfCount(s, 'header') * BAND_MM : 0,
+    footer: hfHas(s, 'footer') || botLogo || label ? hfCount(s, 'footer') * BAND_MM : 0,
+    note: m.note.trim() ? BAND_MM : 0,
+  };
+}
 export function printable(setup) {
-  const s = normalizeSetup(setup), [w, h] = sheetMm(s.paper, s.orientation);
-  const bands = (hasText(s.header) || s.logo ? BAND_MM : 0) + (hasText(s.footer) ? BAND_MM : 0);
-  return { w: px(w - s.margins.left - s.margins.right), h: px(h - s.margins.top - s.margins.bottom - bands) };
+  const s = normalizeSetup(setup), [w, h] = sheetMm(s.paper, s.orientation), b = bandsMm(s);
+  return { w: px(w - s.margins.left - s.margins.right), h: px(h - s.margins.top - s.margins.bottom - b.title - b.header - b.footer - b.note) };
+}
+
+// ---------------------------------------------------------------- the Print Templates Table row
+/** one row of the help's Print Templates Table for a setup (without Code, Name, Notes, Identifier and user fields, which belong to the saved template) */
+export function templateRow(setup) {
+  const s = normalizeSetup(setup), m = moreOf(s), mark = (v) => (v ? '(embedded)' : '');
+  return {
+    title: m.title, subtitle: m.subtitle, upperLeft: s.header.left, upperRight: s.header.right, lowerLeft: s.footer.left, lowerRight: s.footer.right, scale: m.scalePct,
+    printDiagrams: m.diagrams.print, printLeft: m.print.left, printRight: m.print.right, printGraphic: m.print.graphic, leftFirstOnly: m.print.leftFirstOnly,
+    fitPages: s.fit.mode === 'pages', matrixOff: !m.pagination.matrix, throughOff: !m.pagination.throughout, hfPages: m.headerPages, pagesH: s.fit.n, pagesV: m.fitV,
+    titleFirstOnly: m.titleFirstOnly, logoCorner: m.logoCorner, logoPage: m.logoPages, legendPage: m.legendPages, logoFile: mark(s.logo), visibleDiagrams: m.diagrams.visibleOnly,
+    legendType: m.legendMode, legendFile: mark(m.legendPicture), legend: m.legendItems.map(i => i.text + '=' + i.color).join(';'),
+  };
+}
+export const TEMPLATE_COLUMNS = Object.keys(templateRow(DEFAULT_SETUP));
+const legendParse = (t) => String(t).split(';').map(x => { const i = x.lastIndexOf('='); return i < 1 ? null : { text: x.slice(0, i).trim(), color: x.slice(i + 1).trim() }; }).filter(Boolean);
+/** the setup with the cells of `row` applied (only the keys the row has; the logo and legend picture files are not edited here); normalised */
+export function applyTemplateRow(setup, row) {
+  const s = normalizeSetup(setup), m = moreOf(s), r = row || {}, has = (k) => k in r;
+  const mo = { ...m, pagination: { ...m.pagination }, print: { ...m.print }, diagrams: { ...m.diagrams } }, hd = { ...s.header }, ft = { ...s.footer }, fit = { ...s.fit };
+  if (has('title')) mo.title = String(r.title);
+  if (has('subtitle')) mo.subtitle = String(r.subtitle);
+  if (has('upperLeft')) hd.left = String(r.upperLeft);
+  if (has('upperRight')) hd.right = String(r.upperRight);
+  if (has('lowerLeft')) ft.left = String(r.lowerLeft);
+  if (has('lowerRight')) ft.right = String(r.lowerRight);
+  if (has('scale')) mo.scalePct = r.scale;
+  if (has('printDiagrams')) mo.diagrams.print = !!r.printDiagrams;
+  if (has('visibleDiagrams')) mo.diagrams.visibleOnly = !!r.visibleDiagrams;
+  if (has('printLeft')) mo.print.left = !!r.printLeft;
+  if (has('printRight')) mo.print.right = !!r.printRight;
+  if (has('printGraphic')) mo.print.graphic = !!r.printGraphic;
+  if (has('leftFirstOnly')) mo.print.leftFirstOnly = !!r.leftFirstOnly;
+  if (has('fitPages')) fit.mode = r.fitPages ? 'pages' : 'actual';
+  if (has('pagesH')) fit.n = r.pagesH;
+  if (has('pagesV')) mo.fitV = r.pagesV;
+  if (has('matrixOff')) mo.pagination.matrix = !r.matrixOff;
+  if (has('throughOff')) mo.pagination.throughout = !r.throughOff;
+  if (has('hfPages')) { mo.headerPages = r.hfPages; mo.footerPages = r.hfPages; }
+  if (has('titleFirstOnly')) mo.titleFirstOnly = !!r.titleFirstOnly;
+  if (has('logoCorner')) mo.logoCorner = r.logoCorner;
+  if (has('logoPage')) mo.logoPages = r.logoPage;
+  if (has('legendPage')) mo.legendPages = r.legendPage;
+  if (has('legendType')) mo.legendMode = r.legendType;
+  if (has('legend')) mo.legendItems = legendParse(r.legend);
+  return normalizeSetup({ ...s, header: hd, footer: ft, fit, more: mo });
 }
 
 const TOKENS = ['project', 'page', 'pages', 'date', 'datadate'];
@@ -52,13 +175,25 @@ export const expandTokens = (str, ctx = {}) => String(str == null ? '' : str).re
 
 /** content = { tableW, chartW, headH, rows: [height px], kinds: ['group'|'act'...], legendH } */
 export function planPages(setup, content) {
-  const s = normalizeSetup(setup), pr = printable(s);
-  const { tableW = 0, chartW = 0, headH = 46, rows = [], kinds = [], legendH = 0 } = content;
-  const scale = s.fit.mode === 'pages' ? Math.min(1, pr.w / (tableW + chartW / s.fit.n)) : 1;
-  const room = Math.round((pr.w / scale - tableW) * 1e6) / 1e6, step = Math.max(300, room);
-  const cols = Math.max(1, Math.ceil(chartW / step - 1e-9)), across = [];
-  for (let i = 0; i < cols; i++) across.push({ from: i * step, to: Math.min(chartW, (i + 1) * step) });
-  const cap = pr.h / scale - headH + EPS, wantLegend = s.legendLast && legendH > 0, down = [];
+  const s = normalizeSetup(setup), pr = printable(s), m = moreOf(s), pt = m.print;
+  const { tableW: tw0 = 0, chartW: cw0 = 0, headH = 46, rows = [], kinds = [], legendH = 0 } = content;
+  const tableW = pt.left ? tw0 : 0, chartW = pt.graphic ? cw0 : 0;
+  let scale = m.scalePct / 100;
+  if (s.fit.mode === 'pages') { // Fit to pages wins over the stored scale; pages high (fitV) shrinks further, a short sheet is never enlarged
+    scale = Math.min(1, pr.w / (tableW + chartW / s.fit.n));
+    if (m.fitV) scale = Math.min(scale, pr.h / (headH + rows.reduce((t, h) => t + h, 0) / m.fitV));
+  }
+  const full = pr.w / scale, room = Math.round((full - tableW) * 1e6) / 1e6, step = Math.max(300, room), across = [];
+  if (pt.leftFirstOnly && tableW > 0) { // the table part on the first column only: later columns hold the whole width
+    const step2 = Math.max(300, Math.round(full * 1e6) / 1e6);
+    let x = 0;
+    do { const st = x === 0 ? step : step2; across.push({ from: x, to: Math.min(chartW, x + st) }); x += st; } while (x < chartW - 1e-9);
+  } else {
+    const cols = Math.max(1, Math.ceil(chartW / step - 1e-9));
+    for (let i = 0; i < cols; i++) across.push({ from: i * step, to: Math.min(chartW, (i + 1) * step) });
+  }
+  const wantLegend = s.legendLast && legendH > 0, everyLegend = wantLegend && m.legendPages !== 'last';
+  const cap = pr.h / scale - headH + EPS - (everyLegend ? legendH : 0), down = [];
   let r = 0, used = 0;
   while (r < rows.length) {
     let r1 = r; used = 0;
@@ -67,14 +202,18 @@ export function planPages(setup, content) {
     down.push({ r0: r, r1, legend: false }); r = r1;
   }
   if (!down.length) down.push({ r0: 0, r1: 0, legend: false });
-  if (wantLegend) {
+  if (wantLegend && !everyLegend) {
     const last = down[down.length - 1];
     if (!rows.length || used + legendH <= cap) last.legend = true; else down.push({ r0: rows.length, r1: rows.length, legend: true });
   }
   const pages = [];
   down.forEach((d, ri) => {
     const only = d.legend && d.r0 === d.r1 && rows.length > 0; // a page of its own for the legend: one page, not one per column
-    across.forEach((a, ci) => { if (only && ci > 0) return; pages.push({ n: pages.length + 1, ri, ci, from: a.from, to: a.to, r0: d.r0, r1: d.r1, legend: d.legend && (only || ci === across.length - 1) }); });
+    across.forEach((a, ci) => {
+      if (only && ci > 0) return;
+      const legend = everyLegend ? (m.legendPages === 'all' || (ri === 0 && ci === 0)) : d.legend && (only || ci === across.length - 1);
+      pages.push({ n: pages.length + 1, ri, ci, from: a.from, to: a.to, r0: d.r0, r1: d.r1, legend, ...(pt.leftFirstOnly && tableW > 0 && ci > 0 ? { noTable: true } : {}) });
+    });
   });
-  return { scale, room, across, down, pages, count: pages.length };
+  return { scale, room, across, down, pages, count: pages.length, ...(pt.left ? {} : { noLeft: true }) };
 }

@@ -17,6 +17,7 @@ import { runHealth } from '../../agent/dcma.js';
 import { writeXlsx, download, rowsCsv } from '../../analysis/forensics/xlsx.js';
 import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, Check, today, winTip, onCtx, tipProps } from './c10kit.jsx';
 import F47Audience from './F47Audience.jsx';
+import { PrintMore, PrintTemplatesTable } from './F47PrintMore.jsx';
 import F47Transfer, { StatsTable } from './F47Transfer.jsx';
 import { statsOf, spiderOf } from '../logic/resultsStats.js';
 import { printHtml } from './c08kit.jsx';
@@ -358,6 +359,7 @@ export default function F47Window({ api, props }) {
             </div>))}
           <div className="c4-muted" style={{ marginTop: 6 }}>{t('ws.f47.tokens')}</div>
         </Sec>
+        <PrintMore api={api} setup={setup} setSetup={setSetup} norm={norm} reset={() => setPageIdx(0)} />
         <Sec title={t('ws.f47.sec_preview')} right={
           <span className="c10-filters">
             <Btn onClick={() => setPageIdx(Math.max(0, pi - 1))} disabled={pi <= 0} tip="ws.f47.tip_prev" testid="f47-pg-prev">{t('ws.f47.pg_prev')}</Btn>
@@ -391,6 +393,7 @@ export default function F47Window({ api, props }) {
           </div>
           <div className="c4-muted" style={{ marginTop: 6 }}>{t('ws.f47.stored')}</div>
         </Sec>
+        <PrintTemplatesTable api={api} store={store} can={can} persist={persist} onUse={useTpl} />
         {RT.KINDS.map(k => (
           <Sec key={k} title={t('ws.f47.ct_' + k)} right={<span className="c4-muted">{t('ws.f47.n_templates', { n: counts[k] })}</span>} testid={'f47-list-' + k}>
             <div className="c10-tbl-wrap">
