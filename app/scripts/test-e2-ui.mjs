@@ -150,6 +150,28 @@ await pg.click('[data-testid="wq-cm-props"]');
 await pg.waitForSelector('[data-testid="f01-root"], [data-testid^="f01"]');
 ok(true, 'Properties opens the activity window');
 
+await pg.evaluate((id) => window.__wsApp.wsOpen('F55', { view: 'neighbours', id }), mv.to);
+await pg.waitForSelector('[data-testid="dg-svg"]');
+await pg.locator('[data-testid="dg-box-' + mv.to + '"]').click({ button: 'right' });
+await pg.click('[data-testid="wq-cm-color"]');
+await pg.waitForSelector('[data-testid="f55-look"]');
+await pg.fill('[data-testid="f55-look-color"]', '#ff0000');
+await pg.selectOption('[data-testid="f55-look-form"]', 'pill');
+await pg.waitForTimeout(300);
+const lk = await pg.locator('[data-testid="dg-box-' + mv.to + '"] rect').first().evaluate(r => ({ fill: r.getAttribute('fill'), rx: r.getAttribute('rx') }));
+ok(lk.fill === '#ff0000' && lk.rx === '14', 'Color and Form change the box: ' + JSON.stringify(lk));
+await pg.click('[data-testid="f55-grid"]');
+ok(await pg.locator('[data-testid="dg-grid"]').count() === 1, 'the grid toggle draws the grid');
+await pg.click('[data-testid="f55-general"]'); await pg.click('[data-testid="f55-unselect"]');
+ok(await pg.locator('[data-testid="dg-svg"]').count() === 1, 'General structure and Undo selection run');
+await pg.evaluate((id) => window.__wsApp.wsOpen('F01', { id, page: 'links' }), mv.to);
+await pg.waitForSelector('[data-testid="f01-link-diagram"]', { timeout: 8000 }).catch(() => {});
+if (await pg.locator('[data-testid="f01-link-diagram"]').count()) {
+  await pg.click('[data-testid="f01-link-diagram"]');
+  await pg.waitForSelector('[data-testid="f55-nb"]');
+  ok(true, 'the Links page Diagram button opens the preceding and succeeding diagram');
+} else ok(false, 'the Links page has a Diagram button');
+
 console.log('Formulas window');
 await pg.evaluate(() => window.__wsApp.wsSetExt('F49', { fields: [{ code: 'Cost2', name: 'Cost2', type: 'number', options: [] }], values: {}, renames: {} }, 'user field'));
 await pg.evaluate(() => window.__wsApp.wsOpen('F108', {}));

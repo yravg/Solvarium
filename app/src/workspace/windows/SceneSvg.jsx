@@ -6,7 +6,7 @@ const TONES = { crit: ['#FBEDE8', '#D9482B', '#B4451F'], normal: ['#FBF7EE', '#C
 const titleMax = (b) => Math.max(8, Math.floor((b.w - 16 - (b.right ? String(b.right).length * 6 + 10 : 0)) / 6.7));
 const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
-export default function SceneSvg({ scene, scale = 1, prefix = 'dg', onClick, onDouble, onFold, onDragLink, onContext, canDrag = true, margin = 20, title }) {
+export default function SceneSvg({ scene, scale = 1, prefix = 'dg', onClick, onDouble, onFold, onDragLink, onContext, canDrag = true, margin = 20, title, grid = false }) {
   const ref = React.useRef(null);
   const [rub, setRub] = React.useState(null); // { from, x1, y1, x2, y2 } while dragging a link
   const W = Math.ceil(scene.width + margin * 2), H = Math.ceil(scene.height + margin * 2 + (title ? 22 : 0)), oy = margin + (title ? 22 : 0);
@@ -33,6 +33,8 @@ export default function SceneSvg({ scene, scale = 1, prefix = 'dg', onClick, onD
         <marker id={prefix + '-ar'} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9A9078" /></marker>
         <marker id={prefix + '-arc'} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#D9482B" /></marker>
       </defs>
+      {grid ? <pattern id={prefix + '-grid'} width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#E6DEC9" strokeWidth="0.6" /></pattern> : null}
+      {grid ? <rect data-testid={prefix + '-grid'} x="0" y="0" width={W} height={H} fill={'url(#' + prefix + '-grid)'} pointerEvents="none" /> : null}
       {title ? <text x={margin} y={margin + 6} fontSize="13" fontWeight="700" fill="#16261F">{title}</text> : null}
       <g transform={'translate(' + margin + ',' + oy + ')'}>
         {(scene.paths || []).map(p => (
@@ -45,7 +47,7 @@ export default function SceneSvg({ scene, scale = 1, prefix = 'dg', onClick, onD
           return (
             <g key={b.id + (b.role || '')} data-box={b.id} data-frame={b.frame ? '1' : undefined} data-testid={prefix + '-box-' + b.id} data-tone={b.tone} data-selected={b.selected ? '1' : '0'} data-traced={b.traced ? '1' : '0'} style={{ cursor: onDragLink && canDrag ? 'grab' : 'pointer' }}
               onPointerDown={(e) => startDrag(e, b)} onContextMenu={onContext ? (e) => { e.preventDefault(); e.stopPropagation(); onContext(b, e); } : undefined} onClick={() => onClick && onClick(b)} onDoubleClick={() => onDouble && onDouble(b)}>
-              <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="6" fill={b.frame ? 'rgba(20,51,44,.035)' : t[0]} stroke={b.selected ? '#14332C' : b.traced ? '#2F6B4F' : t[1]} strokeWidth={b.selected ? 2.2 : b.traced ? 1.8 : 1.2} />
+              <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={b.rx != null ? b.rx : 6} fill={b.frame ? 'rgba(20,51,44,.035)' : b.fill || t[0]} stroke={b.selected ? '#14332C' : b.traced ? '#2F6B4F' : t[1]} strokeWidth={b.selected ? 2.2 : b.traced ? 1.8 : 1.2} />
               <text x={b.x + 8} y={b.y + 16} fontSize="11" fontWeight="700" fill={t[2]} fontFamily="'IBM Plex Mono',monospace">
                 {b.fold ? <tspan data-fold={b.id} data-testid={prefix + '-fold-' + b.id} style={{ cursor: 'pointer' }} onClick={(e) => { e.stopPropagation(); onFold && onFold(b); }}>{b.fold === 'open' ? '▾ ' : '▸ '}</tspan> : null}{clip(b.title, titleMax(b))}
               </text>
