@@ -14,7 +14,7 @@ Where each fact lives (do not copy it elsewhere, read it from here):
 |---|---|
 | Plan, dates, gates, owner decisions, risks | Roadmap artifact: https://claude.ai/artifact/DeTvLBHAU8RfP7d5NRk6sa (read with the Artifact tool, `action: "read"`; boards Main, Timeline, Sprint1, Cadence, Risks) |
 | Live cards, claims, progress | Hub board: `node "$HOME/.yraverage/hub.mjs" status` (more: `hub.mjs call <tool> '{json}'`) |
-| Requirement status | `docs/prds/planlabai.prd.md` coverage table. It is the one status source, not the canvas |
+| Requirement status | `docs/requirements/planlabai.prd.md` coverage table. It is the one status source, not the canvas |
 | Current facts | `STATE.md` (under 40 lines) |
 | History | newest sections of `HANDOFF.md` |
 | File claims | `node tools/coord.mjs status` |
