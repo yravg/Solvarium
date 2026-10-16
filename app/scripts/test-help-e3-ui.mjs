@@ -84,6 +84,27 @@ ok(!!grp, 'the activity list offers a WBS group');
 await pg.selectOption('[data-testid="f11-add-act"]', grp); await pg.selectOption('[data-testid="f11-add-res"]', 'MEP'); await pg.click('[data-testid="f11-add-go"]'); await pg.waitForSelector('[data-testid="f11-msg"]', { timeout: 5000 });
 ok(/Assigned to \d+ activities/.test(await text('[data-testid="f11-msg"]')), 'the group assignment reports: ' + (await text('[data-testid="f11-msg"]')));
 
+console.log('F74 / F75: Allow to open portfolio (619-620)');
+await openWin('F74');
+await pg.click('[data-testid="f74-demo"]'); await pg.waitForSelector('[data-testid="f74-user-table"]');
+const uid = await pg.evaluate(() => window.__wsApi.ext('F74').org.users.find(u => u.role !== 'admin').id);
+await pg.uncheck('[data-testid="f74-openport-' + uid + '"]'); await pg.waitForTimeout(300);
+ok(await pg.evaluate((id) => window.__wsApi.ext('F74').org.users.find(u => u.id === id).openPortfolio === false, uid), 'the user table stores Open portfolio = No');
+const ph = await pg.evaluate(async () => { const PF = await import('/src/workspace/logic/portfolio.js'), GW = await import('/src/workspace/logic/groupWork.js'); window.__wsApi.setExt('F75', { prog: PF.newProgramme('G') }, 'test'); return GW.nodesOf(window.__wsApi.project())[0].node; });
+await pg.selectOption('[data-testid="f74-up-user"]', uid);
+const other = await pg.evaluate((id) => window.__wsApi.ext('F74').org.users.find(u => u.id !== id).id, uid);
+await pg.evaluate(async ([p, o]) => { const GW = await import('/src/workspace/logic/groupWork.js'), api = window.__wsApi, ex = api.ext('F75'); api.setExt('F75', { ...ex, prog: GW.assignManagers(ex.prog, api.ext('F74').org, p, [o]).prog }, 'test'); }, [ph, other]);
+await pg.selectOption('[data-testid="f74-up-user"]', other); await pg.selectOption('[data-testid="f74-up-user"]', uid);
+await pg.click('[data-testid="f74-up-tick-' + ph + '"]'); await pg.waitForTimeout(300); 
+ok(await pg.evaluate(([p, id, o]) => JSON.stringify(window.__wsApi.ext('F75').prog.managers[p]) === JSON.stringify([o, id]), [ph, uid, other]), 'Phases page: ticking a phase adds the user after the existing manager');
+await pg.click('[data-testid="f74-up-make-' + ph + '"]'); await pg.waitForTimeout(200);
+ok(await pg.evaluate(([p, id]) => window.__wsApi.ext('F75').prog.managers[p][0] === id, [ph, uid]) && await pg.isVisible('[data-testid="f74-up-resp-' + ph + '"]'), 'Responsible button puts the user first');
+const orgJson = await pg.evaluate(() => JSON.stringify(window.__wsApi.ext('F74').org));
+await openWin('F75');
+await pg.evaluate(async ([o, id]) => { const LG = await import('/src/workspace/logic/loginGate.js'), org = JSON.parse(o); org.security = { ...org.security, loginRequired: true }; const app = window.__wsApp; LG.startSession(String((app.gtProjectKey && app.gtProjectKey()) || (app.project && app.project.name) || ''), org.users.find(x => x.id === id)); window.__wsApi.setExt('F74', { org }, 'test'); }, [orgJson, uid]);
+await pg.waitForSelector('[data-testid="f75-noopen"]', { timeout: 10000 });
+ok(true, 'the portfolio shows the user table refusal for that user');
+
 console.log('F48 + F103: new books move into the project');
 const sel = (id) => '[data-testid="' + id + '"]';
 await pg.goto(BASE);
