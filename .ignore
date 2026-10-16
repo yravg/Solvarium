@@ -3,3 +3,7 @@
 !graft/
 graft/.cache/
 graft/.graph/
+
+# worktrees and agent checkpoints are never searched
+.claude/worktrees/
+.checkpoints/
