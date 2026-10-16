@@ -132,6 +132,7 @@ const W = {
   f75_title: ['Portfolio: Projects Gantt, hierarchy and dashboard', 'Portofolio: Gantt Proyek, hierarki dan dasbor'],
   f75_sub: ['No programme on this project yet', 'Belum ada program pada proyek ini'],
   f75_sub_n: ['{n} projects, {r} read, {f} failed', '{n} proyek, {r} terbaca, {f} gagal'],
+  f74_c_openport: ['Open portfolio', 'Buka portofolio'], f75_noopen: ['The user table does not allow {n} to open the portfolio.', 'Tabel pengguna tidak mengizinkan {n} membuka portofolio.'],
   f75_readonly: ['Members are only read', 'Anggota hanya dibaca'],
   f75_none: ['No programme yet', 'Belum ada program'],
   f75_none_note: ['Load the Riverside programme to see the screens filled, or start an empty programme and add the open project. The programme is stored in the project and every figure is recomputed from the member projects, which are only read.', 'Muat program Riverside untuk melihat layar terisi, atau mulai program kosong lalu tambahkan proyek terbuka. Program disimpan di proyek dan setiap angka dihitung ulang dari proyek anggota, yang hanya dibaca.'],
