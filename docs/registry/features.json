@@ -4726,7 +4726,9 @@
    "code": [
     "app/src/workspace/logic/costCentres.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-centres"
+   ],
    "windowId": null,
    "windows": [
     "F58"
@@ -4739,7 +4741,7 @@
    "kind": "help-topic",
    "title": "Cost component periods, table, properties",
    "area": "spider-help-s2",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Cost component periods, table, properties (help idx 127-129)",
    "prd": [
     "RES-005"
@@ -4748,10 +4750,11 @@
     "app/src/workspace/logic/costModel.js",
     "app/src/workspace/logic/periods.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-costperiods"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "costModel.js:130 `setPeriods`: start date + absolute rate or % change only. Missing: Finish, Recurrence period, Use in calculations flag, notes (resource periods in periods.js do repeat)",
    "size": "M"
   },
   {
@@ -5685,18 +5688,20 @@
    "kind": "help-topic",
    "title": "Productivity period table / properties",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Productivity period table / properties (help idx 276, 277)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/periods.js"
+    "app/src/workspace/logic/periods.js",
+    "app/src/workspace/logic/propsKit.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-prodperiods"
+   ],
    "windowId": null,
    "windows": [
     "F57"
    ],
-   "gap": "periods.js prod = {months[12], repeat}, seasonal per resource (F57 tab_prod). Spider: per-assignment periods Start/Finish/value, \"% of previous period\", Index, table",
    "size": "M"
   },
   {
@@ -5770,10 +5775,12 @@
    "code": [
     "app/src/workspace/logic/crews.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-teamfixed"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "`crews.js` readTeams / teamModel (lag, prio, calendar, share, maxTeams, calendar-overlap abort). Missing: per-team \"Fixed\" volume (units or % of activity) / fixed duration (only manual share %); team lag only in hours (no days / % / volume ",
+   "gap": "Fixed units / % / duration done; lag only in hours; not in teamsForEngine",
    "size": "M"
   },
   {

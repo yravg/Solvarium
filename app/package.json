@@ -430,6 +430,7 @@
     "test:help-e1-costperiods": "node scripts/test-help-e1-costperiods.mjs",
     "test:help-e1-centres": "node scripts/test-help-e1-centres.mjs",
     "test:help-e1-prodperiods": "node scripts/test-help-e1-prodperiods.mjs",
+    "test:help-e1-teamfixed": "node scripts/test-help-e1-teamfixed.mjs",
     "test:props-windows-ui": "node scripts/test-props-windows-ui.mjs",
     "test:back": "node scripts/test-back.mjs",
     "test:back-ui": "node scripts/test-back-ui.mjs",
