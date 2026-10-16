@@ -5,6 +5,8 @@
 // the Monte Carlo command family is not built here. The print preview applies a saved Gantt layout (scale, columns) and a saved F24 filter (rows): logic/printView.js.
 import React from 'react';
 import * as RG from '../logic/reportGrid.js';
+import * as SPO from '../logic/wsSpiderOptions.js';
+import { spiderOpt } from '../../util/userPrefs.js';
 import * as RS from '../logic/reportStats.js';
 import * as PS from '../logic/printSetup.js';
 import * as PM from '../logic/printModel.js';
@@ -66,20 +68,21 @@ export default function F47Window({ api, props }) {
   const [res, setRes] = React.useState({ kind: 'report', recipient: '' });
   const [runTpl, setRunTpl] = React.useState('starter:variance:finish_by_phase'), [revId, setRevId] = React.useState(''), [rev, setRev] = React.useState(null), [revErr, setRevErr] = React.useState('');
 
+  const wk = SPO.weekStart({ weekSun: spiderOpt('weekSun', false) }); // Workspace options: week from Sunday
   const persist = (next, label) => { setStore(next); api.setExt('F47', next, label); };
   const d = { ...def, start: def.start || range.start, end: def.end || range.end };
 
   // ---- the report (designer) and the 2D pivot
   const items = React.useMemo(() => (ready ? RG.costItems(proj, cpm, day0, { measure: d.measure }) : []), [proj, cpm, day0, d.measure, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const customKey = d.custom.join(',');
-  const grid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: d.unit, custom: d.custom }), [d.start, d.end, d.unit, customKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const grid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: d.unit, custom: d.custom, weekStart: wk }), [d.start, d.end, d.unit, customKey, wk]); // eslint-disable-line react-hooks/exhaustive-deps
   const placed = React.useMemo(() => (grid.ok ? RG.place(items, grid.periods) : []), [items, grid]);
   const rep = grid.ok ? RG.report(d, placed, grid.periods) : null;
-  const pgrid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: pv.unit, custom: d.custom }), [d.start, d.end, pv.unit, customKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pgrid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: pv.unit, custom: d.custom, weekStart: wk }), [d.start, d.end, pv.unit, customKey, wk]); // eslint-disable-line react-hooks/exhaustive-deps
   const pivot = pgrid.ok && tab === 'pivot' ? RG.pivot2d(RG.place(items, pgrid.periods), pgrid.periods, { rowBy: pv.rowBy, level: Number(pv.level) || 0 }) : null;
 
   // ---- resource availability and Aggregate: units available / booked / free per resource (centre) and period
-  const ugrid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: uunit, custom: d.custom }), [d.start, d.end, uunit, customKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ugrid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: uunit, custom: d.custom, weekStart: wk }), [d.start, d.end, uunit, customKey, wk]); // eslint-disable-line react-hooks/exhaustive-deps
   const units = ugrid.ok && ready && (tab === 'avail' || tab === 'aggregate') ? (tab === 'avail' ? RS.availabilityReport : RS.aggregateReport)(proj, cpm, day0, ugrid.periods) : null;
 
   // ---- statistics and overload
