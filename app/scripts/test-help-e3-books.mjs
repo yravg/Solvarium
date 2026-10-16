@@ -169,5 +169,13 @@ console.log('books of the new kinds: create from the project, columns, JSON and 
   eq([r.added, r.skipped, r.doc.rows.length], [2, 1, 3], 'phases 1 and 3 are added, 2 is already there');
   eq(r.doc.rows[1], { CODE: '1', X: '' }, 'a column the book does not have stays empty');
 }
+{ // 268: one resource on a group of activities in one step; an activity that has it is skipped
+  const ids = P0.activities.filter(a => a.dur > 0).slice(0, 3).map(a => a.id), g = RM.addAssignmentToGroup(P0, ids, 'MEP', 2);
+  eq([g.added, g.skipped], [3, 0], 'MEP goes on three activities');
+  const rows = RM.readAssignments(g.project).rows.filter(r => r.code === 'MEP' && ids.includes(r.act));
+  eq(rows.map(r => r.number), [2, 2, 2], 'with the number 2 on each');
+  const again = RM.addAssignmentToGroup(g.project, ids, 'MEP', 2);
+  eq(again.error, 'exists', 'a second run changes nothing');
+}
 eq(JSON.stringify(P0), snap, 'the demo project was not changed by any transfer');
 console.log('help-e3-books: ' + n + ' checks passed');

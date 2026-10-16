@@ -64,6 +64,8 @@ const P = {
   'ws.f11.add_act': ['Activity', 'Aktivitas'],
   'ws.f11.add_res': ['Resource', 'Sumber daya'],
   'ws.f11.add_go': ['Add assignment', 'Tambah penugasan'],
+  'ws.f11.add_group': ['All activities of WBS {w} ({n})', 'Semua aktivitas WBS {w} ({n})'],
+  'ws.f11.group_done': ['Assigned to {a} activities, {s} already had it.', 'Ditugaskan ke {a} aktivitas, {s} sudah punya.'],
   'ws.f11.add_label': ['Assignment added', 'Penugasan ditambahkan'],
   'ws.f11.edit_label': ['Assignment edited', 'Penugasan diubah'],
   'ws.f11.remove_label': ['Assignment removed', 'Penugasan dihapus'],
