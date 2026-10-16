@@ -156,6 +156,21 @@ if (run('USERLIST')) {
   await pg.close();
 }
 
+console.log('F47 templates: save to and load from a file')
+if (run('TPLFILE')) {
+  const pg = await page();
+  await open(pg, 'F47', '&props=' + encodeURIComponent(JSON.stringify({ tab: 'templates' })));
+  ok(await has(pg, 'f47-tpl-save-file') && await has(pg, 'f47-tpl-load-file'), 'Templates tab has Save to file and Load from file');
+  await pg.locator(sel('f47-tpl-load-file')).setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('not templates') });
+  await pg.waitForTimeout(300);
+  ok(/not a file/i.test(await text(pg, 'f47-tpl-file-msg')), 'a wrong file shows an error: ' + await text(pg, 'f47-tpl-file-msg'));
+  const file = JSON.stringify({ type: 'schedmate.report-templates', v: 1, templates: [{ kind: 'report', name: 'From file', def: { unit: 'week' } }] });
+  await pg.locator(sel('f47-tpl-load-file')).setInputFiles({ name: 'y.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+  await pg.waitForTimeout(300);
+  ok(/1 new/.test(await text(pg, 'f47-tpl-file-msg')), 'a good file is loaded: ' + await text(pg, 'f47-tpl-file-msg'));
+  await pg.close();
+}
+
 console.log('F12 export: Full values, zero blanks, Spider_Code');
 if (run('F12')) {
   const pg = await page();
