@@ -348,6 +348,13 @@ await pg.waitForTimeout(300);
 ok((await pg.locator('[data-testid="wq-find-count"]').count()) === 1, 'From cursor runs without error: ' + await cnt());
 await pg.press('[data-testid="wq-find-input"]', 'Escape');
 
+console.log('Formulas button on the Gantt table toolbar');
+await pg.evaluate(() => { const a = window.__wsApp; a.setState(s => ({ tab: 'gantt', gantt: { ...(s.gantt || {}), view: 'act' } })); });
+await pg.waitForSelector('[data-testid="gt-formulas"]', { timeout: 5000 });
+await pg.evaluate(() => document.querySelector('[data-testid="f108-root"]') && window.__wsApp.wsClose && window.__wsApp.wsClose('F108'));
+await pg.locator('[data-testid="gt-formulas"]').dispatchEvent('click');
+await pg.waitForSelector('[data-testid="f108-root"]', { timeout: 5000 });
+ok(true, 'the Gantt toolbar opens the Formulas window');
 console.log(errors.length ? 'page errors: ' + errors.slice(0, 5).join(' | ') : 'no page errors');
 ok(errors.length === 0, 'no page errors');
 await browser.close();
