@@ -86,6 +86,7 @@ jobs:
       - run: npm run test:wc-formula
       - run: npm run test:wc-dashboard-compose
       - run: npm run test:e2-links
+      - run: npm run test:e2-formula-table
       - run: npm run test:e2-network
       - run: npm run test:e2-find
       - run: npm run test:e2-formula
