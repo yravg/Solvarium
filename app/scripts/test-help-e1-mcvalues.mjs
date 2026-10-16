@@ -14,4 +14,9 @@ eq(durs(MC.setProjectValues(p, setup, 'o')), [3, 2], 'Set Optimistic Values');
 eq(durs(MC.setProjectValues(p, setup, 'ml')), [5, 4], 'Set Most Likely Values');
 eq(MC.setProjectValues(p, setup, 'p').changed.map(c => [c.id, c.to]), [['A4', 9], ['A6', 8]], 'changed list');
 eq(MC.setProjectValues(p, setup, 50).changed.length >= 0, true, 'percentile path still works');
+// Basic Values (help idh_dlgsetmoncaranalysis, audit 425): the installation version is scheduled with the optimistic / most likely / pessimistic values; the draws keep the triples
+const dur = (pl, id) => pl.project.activities.find(a => a.id === id).dur;
+eq([dur(MC.payloadOf(p, setup), 'A4'), dur(MC.payloadOf(p, { ...setup, basic: 'p' }), 'A4'), dur(MC.payloadOf(p, { ...setup, basic: 'o' }), 'A6')], [8, 9, 2], 'Basic Values: most likely keeps the plan, pessimistic 9, optimistic 2');
+eq(MC.payloadOf(p, { ...setup, basic: 'p' }).cfg.inputs, MC.payloadOf(p, setup).cfg.inputs, 'the draws are unchanged');
+eq(MC.setupOf({ ext: { F66: { basic: 'zz' } } }).basic, 'ml', 'unknown basic value falls back to most likely');
 console.log('help-e1-mcvalues: ' + n + ' checks passed');

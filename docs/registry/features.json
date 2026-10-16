@@ -6864,12 +6864,14 @@
    "code": [
     "app/src/workspace/logic/mcSetup.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-mcvalues"
+   ],
    "windowId": null,
    "windows": [
     "F66"
    ],
-   "gap": "F66 setup: modes sched / rcs / none (`mcSetup.js:16`), iterations, seed, correlation, criticality. Missing: \"Cost and material calculation\" switch, Basic Values (optimistic / most likely / pessimistic used to schedule the installation versi",
+   "gap": "Cost and material calculation switch",
    "size": "S"
   },
   {

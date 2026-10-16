@@ -27,6 +27,7 @@ const S = {
   // Risk menu
   'ws.mc.sv_o': ['Optimistic', 'Optimis'], 'ws.mc.sv_ml': ['Most likely', 'Paling mungkin'], 'ws.mc.sv_p': ['Pessimistic', 'Pesimis'],
   'ws.mc.sv_label3': ['Set every duration to its {v} value', 'Setel setiap durasi ke nilai {v}-nya'],
+  'ws.mc.s_basic': ['Basic values (installation version)', 'Nilai dasar (versi instalasi)'],
   'ws.mc.m_values': ['Set project values', 'Atur nilai proyek'],
   'ws.mc.m_import': ['Import MC data from Three scenarios', 'Impor data MC dari Tiga skenario'],
   'ws.mc.m_export': ['Export MC data to Three scenarios', 'Ekspor data MC ke Tiga skenario'],

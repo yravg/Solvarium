@@ -192,6 +192,7 @@ export default function F66Window({ api, props }) {
         {tab === 'setup' ? (<>
           <Sec title={t('ws.mc.s_mode')} testid="f66-setup">
             <Radio value={s.mode} onChange={v => upd({ mode: v }, t('ws.mc.s_mode'))} testid="f66-mode" options={MODES.map(m => ({ v: m, label: t('ws.mc.mode_' + m), title: t('ws.mc.mode_' + m + '_sub') }))} />
+            <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center', fontSize: 12 }}>{t('ws.mc.s_basic')}<Radio value={s.basic} onChange={v => upd({ basic: v }, t('ws.mc.s_basic'))} testid="f66-basic" options={['o', 'ml', 'p'].map(k => ({ v: k, label: t('ws.mc.sv_' + k) }))} /></div>
             <div className="c4-note" style={{ marginTop: 4 }}>{t('ws.mc.mode_' + s.mode + '_sub')}</div>
           </Sec>
           <div className="c4-grid">
