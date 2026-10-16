@@ -87,6 +87,7 @@ export default function F49Window({ api, props, close }) {
           <button type="button" className="btn sm primary" disabled={ro} data-testid="f49-new" onClick={() => setEdit({ def: blankField(), prev: null })}>+ {T('new_field')}</button>
           <button type="button" className="btn sm" disabled={ro || !edit || !edit.prev} onClick={() => setEdit({ def: { ...cur, code: cur.code + '_2', name: cur.name + ' (copy)' }, prev: null })}>{T('duplicate')}</button>
           <button type="button" className="btn sm" disabled={ro || !edit || !edit.prev} data-testid="f49-delete" onClick={() => { write(removeField(project, edit.prev), T('l_delete', { c: edit.prev })); setEdit(null); }}>{T('delete')}</button>
+          <button type="button" className="btn sm" data-testid="f49-formulas" onClick={() => api.open('F108', {})}>{api.t('ws.e2.fm_title')}</button>
           <span className="c01-muted">{T('n_fields', { n: ext.fields.length })}</span>
         </div>
         {ext.fields.filter(f => f.sumToPhase).map(f => { const r = rollup(project, table, f.code, f.sumToPhase); return (

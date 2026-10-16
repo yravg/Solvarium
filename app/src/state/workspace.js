@@ -6,6 +6,7 @@ import { LAZY } from '../analysis/gantt/rowWindow.js';
 import * as RV from '../workspace/logic/rightViews.js';
 import { commitEdit, solveFrom } from './commit.js';
 import { editRefusal, noteCapRefusal } from '../workspace/logic/editions.js';
+import { autoRun } from '../workspace/logic/formulaTable.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 // "Recalculate diagrams automatically" (project properties, ext.F23.autoRecalc, default on)
@@ -40,7 +41,17 @@ export const workspaceActions = {
     if (auto) this._calcSnap = null; else if (!this._calcSnap) this._calcSnap = { project: this.project, cpm: this.baseline };
     calcState.edited({ autoRecalc: auto, ms, n: edited.activities.length, mode: cpm.incremental ? 'incremental' : 'full', touched: cpm.touched });
     const r = commitEdit(this, label, edited, { cpm }); // the one commit path (state/commit.js)
+    if (r.ok && !this._fmBusy && this.project.ext && this.project.ext.F108) this.runAutoFormulas('sched', cpm);
     return r.ok ? { ok: true, cpm } : { ok: false, error: r.error };
+  },
+  // Formulas flagged "Execute automatically" (F108) run after scheduling (here), cost calculation and performance input; the values join the undo step of the edit that triggered them
+  runAutoFormulas(trigger, cpm) {
+    this._fmBusy = true;
+    try {
+      const a = autoRun(this.project, trigger, { cpm });
+      if (a.ok && a.changed) { this.project = a.project; this.setState(s => ({ calcRev: (s.calcRev || 0) + 1 })); }
+      return a;
+    } finally { this._fmBusy = false; }
   },
   // IMP-007: above the lazy threshold (and up to LAZY.worker) the edit is on screen at once and its CPM comes back from a worker (workspace/logic/cpmBig.js), so the page
   // is never held by the solve. Until the answer the dates are the previous calculation; an answer for a project that is no longer the open one
