@@ -437,6 +437,7 @@
     "test:portfolio-props": "node scripts/test-portfolio-props.mjs",
     "test:print-setup": "node scripts/test-print-setup.mjs",
     "test:script-hooks": "node scripts/test-script-hooks.mjs",
+    "test:help-e4-tplfile": "node scripts/test-help-e4-tplfile.mjs",
     "test:help-e4-userlist": "node scripts/test-help-e4-userlist.mjs",
     "test:help-e4-storage": "node scripts/test-help-e4-storage.mjs",
     "test:help-e4-params": "node scripts/test-help-e4-params.mjs",

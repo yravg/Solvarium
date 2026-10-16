@@ -57,6 +57,7 @@ export default function F47Window({ api, props }) {
   const [tab, setTab] = React.useState(props && TABS.includes(props.tab) ? props.tab : 'report');
   React.useEffect(() => { if (props && TABS.includes(props.tab)) setTab(props.tab); }, [props]); // Ctrl+P on an open window brings its print tab up
   const [store, setStore] = React.useState(() => RT.normalizeStore(api.ext('F47')));
+  const [tplMsg, setTplMsg] = React.useState(null);
   const [def, setDef] = React.useState(() => RT.normalizeDef(RT.STARTERS[0].def));
   const [pv, setPv] = React.useState({ rowBy: 'res', level: 1, unit: 'month' });
   const [uunit, setUunit] = React.useState('week'); // the period of the availability and Aggregate tabs
@@ -456,6 +457,19 @@ export default function F47Window({ api, props }) {
             {RT.KINDS.map(k => <Kpi key={k} label={t('ws.f47.ct_' + k)} value={String(counts[k])} testid={'f47-count-' + k} />)}
           </div>
           <div className="c4-muted" style={{ marginTop: 6 }}>{t('ws.f47.stored')}</div>
+          <div className="c10-filters" style={{ marginTop: 6 }}>
+            <Btn onClick={() => download('report-templates.json', RT.exportTemplates(store), 'application/json')} testid="f47-tpl-save-file">{t('ws.e4.tf_save')}</Btn>
+            <label className="c10-btn" style={{ cursor: can ? 'pointer' : 'not-allowed' }}>{t('ws.e4.tf_load')}
+              <input type="file" accept=".json,application/json" hidden disabled={!can} data-testid="f47-tpl-load-file" onChange={async (e) => {
+                const f = e.target.files && e.target.files[0]; e.target.value = '';
+                if (!f) return;
+                if (f.size > RT.MAX_FILE) { setTplMsg({ ok: false, text: t('ws.e4.tf_err_big') }); return; }
+                const r = RT.importTemplates(store, await f.text(), { by: api.role() });
+                if (r.error) { setTplMsg({ ok: false, text: t('ws.e4.tf_err_' + r.error) }); return; }
+                persist(r.store, 'Templates loaded from file'); setTplMsg({ ok: true, text: t('ws.e4.tf_done', { a: r.added, r: r.replaced, s: r.skipped }) });
+              }} /></label>
+            {tplMsg ? <span role={tplMsg.ok ? 'status' : 'alert'} style={{ color: tplMsg.ok ? 'inherit' : '#B3261E' }} data-testid="f47-tpl-file-msg">{tplMsg.text}</span> : null}
+          </div>
         </Sec>
         <PrintTemplatesTable api={api} store={store} can={can} persist={persist} onUse={useTpl} />
         {RT.KINDS.map(k => (

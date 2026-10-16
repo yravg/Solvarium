@@ -1,0 +1,22 @@
+// Help wave E4, round 2 / report and print templates between projects (Spider help: Report templates reference book, Print template reference book). Usage: node scripts/test-help-e4-tplfile.mjs
+import * as RT from '../src/workspace/logic/reportTemplates.js';
+let fails = 0;
+const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log((ok ? '  ok   ' : '  FAIL ') + m + (ok ? '' : `  [got ${JSON.stringify(a)}, want ${JSON.stringify(b)}]`)); if (!ok) fails++; };
+let a = RT.emptyStore();
+a = RT.saveTemplate(a, { kind: 'report', name: 'Monthly', def: { unit: 'month', object: 'resources' } }).store;
+a = RT.saveTemplate(a, { kind: 'print', name: 'A3', setup: { paper: 'A3' } }).store;
+a = RT.saveTemplate(a, { kind: 'report', name: 'For Bob', scope: 'recipient', recipient: 'Bob', def: {} }).store;
+const text = RT.exportTemplates(a);
+eq(JSON.parse(text).templates.length, 3, 'the file holds the project templates, not the starters');
+eq(JSON.parse(RT.exportTemplates(a, ['print'])).templates.map(t => t.name), ['A3'], 'a kind can be exported alone');
+const b = RT.importTemplates(RT.emptyStore(), text);
+eq([b.added, b.replaced, b.skipped], [3, 0, 0], 'loading into an empty project adds all three');
+eq(RT.listTemplates(b.store, 'report').filter(t => !t.id.startsWith('starter:')).map(t => t.name + ':' + t.scope).sort(), ['For Bob:recipient', 'Monthly:project'], 'scope and recipient survive');
+eq(RT.importTemplates(b.store, text).replaced, 3, 'loading again replaces by name, no copies');
+eq(RT.importTemplates(a, 'not json').error, 'format', 'junk text is refused');
+eq(RT.importTemplates(a, JSON.stringify({ type: 'other', templates: [] })).error, 'format', 'another file type is refused');
+eq(RT.importTemplates(a, JSON.stringify({ type: RT.FILE_TYPE, templates: [] })).error, 'empty', 'a file with no templates says so');
+const c = RT.importTemplates(RT.emptyStore(), JSON.stringify({ type: RT.FILE_TYPE, templates: [{ kind: 'nope', name: 'x' }, null, { kind: 'report', name: '' }, { kind: 'report', name: 'ok', def: { unit: 'week' } }] }));
+eq([c.added, c.skipped], [1, 3], 'bad entries are skipped and counted');
+eq(RT.importTemplates(a, 'x'.repeat(RT.MAX_FILE + 1)).error, 'big', 'a huge file is refused');
+console.log(fails ? `\n${fails} FAILED` : '\nall ok'); process.exit(fails ? 1 : 0);
