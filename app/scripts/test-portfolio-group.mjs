@@ -46,7 +46,7 @@ console.log('Distribute');
   ok(!('F75' in (site.ext || {})), 'the programme is not copied into its sub-projects');
   eq([site.ext.F67sub.master, site.ext.F67sub.node, site.ext.F67sub.base.length], ['Fig1', 'Site', 2], 'the sub-project knows its master, phase and base snapshot');
   const again = GW.distributePhases(E, r.prog, m, ['Site', 'Roads'], org());
-  ok(!again.ok && /already/.test(again.error), 'a phase already distributed is refused');
+  ok(again.ok, 'a phase already distributed is mailed again (see the version checks)');
   const one = GW.distributePhases(E, r.prog, m, ['Site', 'Nowhere'], org());
   ok(!one.ok, 'an unknown phase is refused and nothing is added');
   eq(GW.distributePhases(E, base, m, ['Roads'], org()).prog.members.map(x => x.props.manager), [''], 'no manager assigned: blank');
@@ -86,6 +86,32 @@ console.log('Consolidate (Merging objects)');
   eq(GW.consolidatePreview(E, prog, other, 'MERGE').rows.length, 0, 'a sub-project of another master is left out');
   eq(M.mergeByMode(m, M.subFileOf(revive(prog, 'fig1_site')), 'MERGE').created, [], 'mergeByMode: nothing created in MERGE');
   eq(M.mergeByMode(m, M.subFileOf(revive(prog, 'fig1_site')), 'NEW').created, ['B_2'], 'mergeByMode: NEW lists the new ids');
+}
+
+
+console.log('Help cross-check: version per mailing, any WBS level, manager descent, responsible manager, delete unused');
+{
+  const m = master(), r1 = GW.distributePhases(E, base, m, ['Site', 'Roads'], org());
+  eq(revive(r1.prog, 'fig1_site').ext.F67sub.masterVer, '1', 'the first mailing is version 1');
+  const r2 = GW.distributePhases(E, r1.prog, m, ['Site'], org());
+  ok(r2.ok && r2.prog.members.length === 2, 'a phase mailed again is replaced, not added');
+  eq([revive(r2.prog, 'fig1_site').ext.F67sub.masterVer, revive(r2.prog, 'fig1_roads').ext.F67sub.masterVer], ['2', '1'], 'its version is the previous one plus 1; the other phase keeps its own');
+  const deep = { ...m, activities: m.activities.map(a => ({ ...a, wbs: a.id === 'A' ? 'Site / North' : a.id === 'B' ? 'Site / South' : a.wbs })) };
+  eq(GW.nodesOf(deep).map(n => [n.node, n.level, n.activities]), [['Site', 1, 2], ['Site / North', 2, 1], ['Site / South', 2, 1], ['Roads', 1, 2]], 'every WBS level is a node: path, level, activities');
+  const dn = GW.distributePhases(E, base, deep, ['Site / North'], org());
+  eq([dn.ok, dn.ok && revive(dn.prog, dn.prog.members[0].id).activities.map(a => a.id)], [true, ['A']], 'a second-level phase is distributed on its own');
+  ok(!GW.distributePhases(E, base, deep, ['Site', 'Site / North'], org()).ok, 'a phase and one of its own sub-phases cannot go together');
+  const gm = GW.assignManagers(base, org(), 'Site / South', ['u1']).prog;
+  const ds = GW.distributePhases(E, gm, deep, ['Site'], org());
+  eq(ds.ok && ds.prog.members.map(x => [x.group.node, x.props.manager]), [['Site / South', 'Ann']], 'no manager on Site: the program moves down to the phase that has one');
+  const none = GW.distributePhases(E, GW.assignManagers(base, org(), 'Roads', ['u1']).prog, deep, ['Site'], org());
+  ok(!none.ok && /manager/.test(none.error), 'managers are in use but none below Site has one: nothing is sent');
+  const g2 = GW.assignManagers(base, org(), 'Site', ['u1', 'u2']).prog, d2 = GW.distributePhases(E, g2, m, ['Site'], org()).prog;
+  ok(!GW.replaceSub(E, d2, 'fig1_site', revive(d2, 'fig1_site'), 'u2').ok, 'only the responsible manager (first in the list) returns a sub-project: the second is refused');
+  ok(GW.replaceSub(E, d2, 'fig1_site', revive(d2, 'fig1_site'), 'u1').ok, 'the responsible manager is accepted');
+  const rm = { ...m, resources: [{ id: 'R1', name: 'R1', cap: 1 }, { id: 'R2', name: 'R2', cap: 1 }], activities: m.activities.map(a => a.id === 'A' ? { ...a, req: { R1: 1 } } : a) };
+  const keep = GW.distributePhases(E, base, rm, ['Site'], org()), drop = GW.distributePhases(E, base, rm, ['Site'], org(), { RES: true });
+  eq([revive(keep.prog, 'fig1_site').resources.map(r => r.id), revive(drop.prog, 'fig1_site').resources.map(r => r.id)], [['R1', 'R2'], ['R1']], 'Delete unused resources: the sub-project keeps only the resources its activities use');
 }
 
 console.log(`\n${passes} passed, ${fails} failed`);

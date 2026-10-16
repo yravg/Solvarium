@@ -109,6 +109,9 @@ const S = {
   'ws.tip.f74_du': ['Document users: the role, groups and right per table of each user.', 'Pengguna dokumen: peran, grup, dan hak per tabel tiap pengguna.'],
   'ws.tip.f40_opt_starttab': ['The tab a project opens on from the Projects home.', 'Tab tempat proyek terbuka dari beranda Proyek.'], 'ws.tip.f40_opt_webport': ['Port for the server start command.', 'Port untuk perintah memulai server.'],
   'ws.tip.f40_web': ['The command that starts the server on this port.', 'Perintah yang memulai server pada port ini.'],
+  // help cross-check: distribution options, responsible manager
+  'gw_unused': ['Delete unused (Subprojects distribution options):', 'Hapus yang tidak dipakai (opsi distribusi subproyek):'], 'gw_unused_res': ['Resources', 'Sumber daya'], 'gw_unused_cal': ['Calendars', 'Kalender'],
+  'gw_by': ['Returned by', 'Dikembalikan oleh'],
   'tt_col_legendType': ['Legend type', 'Jenis legenda'], 'tt_col_legendFile': ['Legend file', 'Berkas legenda'], 'tt_col_legend': ['Legend', 'Legenda'],
 };
 const en = {}, id = {};
