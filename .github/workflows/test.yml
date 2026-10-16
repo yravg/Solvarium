@@ -85,6 +85,16 @@ jobs:
       - run: npm run test:wc-model2d
       - run: npm run test:wc-formula
       - run: npm run test:wc-dashboard-compose
+      - run: npm run test:e2-links
+      - run: npm run test:e2-filter-direct
+      - run: npm run test:e2-paste-recode
+      - run: npm run test:e2-obs
+      - run: npm run test:e2-asg-menu
+      - run: npm run test:e2-gantt-cols
+      - run: npm run test:e2-formula-table
+      - run: npm run test:e2-network
+      - run: npm run test:e2-find
+      - run: npm run test:e2-formula
       # Netlify preview login gate: hashing, signed sessions, the edge function on a fake runtime
       - run: npm run test:netlify-auth
       # cluster c06: cost components, centres, materials, funding, investment (pure logic)

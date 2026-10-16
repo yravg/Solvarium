@@ -27,10 +27,13 @@ export const FUNCTIONS = {
   comparison: ['=', '<>', '<', '>', '<=', '>='],
   logical: ['if', 'and', 'or', 'not'],
   date: ['adddays', 'diffdays', 'wd'],
-  text: ['concat', 'left', 'right', 'upper', 'lower', 'len', 'substring', 'findstring', 'replace'],
+  text: ['concat', 'left', 'right', 'upper', 'lower', 'len', 'stringlen', 'contains', 'substring', 'findstring', 'findcharback', 'insert', 'replace', 'replaceallchar'],
   general: ['#RowNumber', '#LastRow', 'colorrgb'],
+  dateTime: ['#DataDate', '#TargetFinish', '#CurrentDate', 'createdate', 'createdatetime', 'inkmonths', 'inkdays', 'inkhours', 'diff_days', 'diff_hours', 'diff_days_calen', 'diff_hours_calen', 'add_days_calen', 'add_hours_calen'],
+  project: ['#ProjCode', '#ProjVersion', '#ProjName'],
+  math: ['roundto', 'pow', 'exp', 'log', 'sin', 'cos', 'tan'],
 };
-const SYS = { '#rownumber': 1, '#lastrow': 1 };
+const SYS = { '#rownumber': 1, '#lastrow': 1, '#datadate': 1, '#targetfinish': 1, '#currentdate': 1, '#projcode': 1, '#projversion': 1, '#projname': 1 };
 /** Signature and one-line description of each function for the Functions picker (the Spider help topic Functions; positions start at 1). */
 export const FUNCTION_HELP = {
   abs: { sig: 'abs(x)', text: 'Absolute value.' }, round: { sig: 'round(x; digits)', text: 'Round to a number of digits.' }, floor: { sig: 'floor(x)', text: 'Round down.' }, ceil: { sig: 'ceil(x)', text: 'Round up.' },
@@ -42,6 +45,20 @@ export const FUNCTION_HELP = {
   substring: { sig: 'SubString(text; from; length)', text: 'A substring of a given length from a given position (the first character is position 1).' },
   findstring: { sig: 'FindString(text; search; from)', text: 'The position of a substring found from a given position; 0 when not found.' },
   replace: { sig: 'Replace(text; from; length; new)', text: 'Replace part of a string from a given position with another string.' },
+  stringlen: { sig: 'StringLen(text)', text: 'Length of the original string.' },
+  contains: { sig: 'Contains(text; search)', text: 'True when the text contains the substring (case sensitive).' },
+  findcharback: { sig: 'FindCharBack(text; char; from)', text: 'Position of a character found backwards from a position (default: the end); 0 when not found.' },
+  insert: { sig: 'Insert(text; from; new)', text: 'Insert a substring before a given position.' },
+  replaceallchar: { sig: 'ReplaceAllChar(text; search; new)', text: 'Replace every searched character with another.' },
+  roundto: { sig: 'RoundTo(x; digits)', text: 'Rounding to a number of digits.' }, pow: { sig: 'pow(x; y)', text: 'x raised to the power y.' }, exp: { sig: 'exp(x)', text: 'Exponent of a number.' },
+  log: { sig: 'log(x)', text: 'Natural logarithm.' }, sin: { sig: 'sin(x)', text: 'Sine (radians).' }, cos: { sig: 'cos(x)', text: 'Cosine (radians).' }, tan: { sig: 'tan(x)', text: 'Tangent (radians).' },
+  createdate: { sig: 'CreateDate(year; month; day)', text: 'Create a date.' }, createdatetime: { sig: 'CreateDateTime(year; month; day; hour; minute; second)', text: 'Create a date-time.' },
+  inkmonths: { sig: 'InkMonths(date)', text: 'The date as whole months (year x 12 + month - 1).' }, inkdays: { sig: 'InkDays(date)', text: 'The date as days since 1970-01-01.' }, inkhours: { sig: 'InkHours(date)', text: 'The date as hours since 1970-01-01.' },
+  diff_days: { sig: 'Diff_Days(a; b)', text: 'Difference a - b in astronomical days.' }, diff_hours: { sig: 'Diff_Hours(a; b)', text: 'Difference a - b in astronomical hours.' },
+  diff_days_calen: { sig: 'Diff_Days_Calen(a; b)', text: 'Difference a - b in working days of the calendar.' }, diff_hours_calen: { sig: 'Diff_Hours_Calen(a; b)', text: 'Difference a - b in working hours of the calendar.' },
+  add_days_calen: { sig: 'Add_Days_Calen(date; n)', text: 'The date n working days later.' }, add_hours_calen: { sig: 'Add_Hours_Calen(date; n)', text: 'The date n working hours later.' },
+  '#DataDate': { sig: '#DataDate', text: 'The project data date.' }, '#TargetFinish': { sig: '#TargetFinish', text: 'The target finish of the project.' }, '#CurrentDate': { sig: '#CurrentDate', text: 'The current physical date-time.' },
+  '#ProjCode': { sig: '#ProjCode', text: 'Project code.' }, '#ProjVersion': { sig: '#ProjVersion', text: 'Project version.' }, '#ProjName': { sig: '#ProjName', text: 'Project name.' },
   '#RowNumber': { sig: '#RowNumber', text: 'The number of the row where the formula is executed (the first row is 1).' },
   '#LastRow': { sig: '#LastRow', text: 'The number of the last row.' },
   colorrgb: { sig: 'ColorRGB(red; green; blue)', text: 'A color from three components (0 to 255), as #RRGGBB.' },
@@ -50,7 +67,11 @@ export const AGGREGATES = ['Sum', 'Min', 'Max', 'Avg', 'Count'];
 const AGG_ALIAS = { DurSum: ['Sum', 'Duration'], VolSum: ['Sum', 'Volume'], CostSum: ['Sum', 'Cost'] };
 const ARITY = { abs: [1, 1], round: [1, 2], floor: [1, 1], ceil: [1, 1], mod: [2, 2], min: [1, 99], max: [1, 99], sqrt: [1, 1], if: [2, 3], and: [1, 99], or: [1, 99], not: [1, 1],
   adddays: [2, 2], diffdays: [2, 2], wd: [2, 2], concat: [1, 99], left: [2, 2], right: [2, 2], upper: [1, 1], lower: [1, 1], len: [1, 1],
-  substring: [3, 3], findstring: [2, 3], replace: [4, 4], colorrgb: [3, 3] };
+  substring: [3, 3], findstring: [2, 3], replace: [4, 4], colorrgb: [3, 3],
+  stringlen: [1, 1], contains: [2, 2], findcharback: [2, 3], insert: [3, 3], replaceallchar: [3, 3],
+  roundto: [1, 2], pow: [2, 2], exp: [1, 1], log: [1, 1], sin: [1, 1], cos: [1, 1], tan: [1, 1],
+  createdate: [3, 3], createdatetime: [6, 6], inkmonths: [1, 1], inkdays: [1, 1], inkhours: [1, 1], diff_days: [2, 2], diff_hours: [2, 2],
+  diff_days_calen: [2, 2], diff_hours_calen: [2, 2], add_days_calen: [2, 2], add_hours_calen: [2, 2] };
 
 class FErr extends Error { constructor(pos, message) { super(message); this.pos = pos; } }
 
@@ -196,7 +217,10 @@ const truthy = (v) => (typeof v === 'boolean' ? v : isNum(v) ? v !== 0 : v != nu
 const DAY = 86400000;
 const toDay = (v, pos) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); if (!m) throw new FErr(pos, 'not a date (YYYY-MM-DD): "' + v + '"'); return Date.UTC(+m[1], +m[2] - 1, +m[3]) / DAY; };
 const fromDay = (d) => new Date(d * DAY).toISOString().slice(0, 10);
-const cmpVals = (a, b) => {
+// a date-time (accuracy of seconds): YYYY-MM-DD, optionally followed by " HH:MM[:SS]" or "THH:MM[:SS]"
+const toStamp = (v, pos) => { const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(String(v || '')); if (!m) throw new FErr(pos, 'not a date (YYYY-MM-DD): "' + v + '"'); return Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)); };
+const fromStamp = (ms, withTime) => { const s = new Date(ms).toISOString(); return withTime ? s.slice(0, 10) + ' ' + s.slice(11, 19) : s.slice(0, 10); };
+const cmpVals =(a, b) => {
   if ((isNum(a) || typeof a === 'boolean') && (isNum(b) || typeof b === 'boolean')) return toNum(a) - toNum(b);
   const na = Number(a), nb = Number(b);
   if (a !== '' && b !== '' && Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
@@ -261,6 +285,29 @@ function ev(n, env) {
         case 'substring': { const t = String(ev(A[0], env) ?? ''), st = Math.max(1, Math.round(num(1))) - 1; return t.substr(st, Math.max(0, Math.round(num(2)))); }
         case 'findstring': { const t = String(ev(A[0], env) ?? ''), i = t.indexOf(String(ev(A[1], env) ?? ''), Math.max(1, A.length > 2 ? Math.round(num(2)) : 1) - 1); return i < 0 ? 0 : i + 1; }
         case 'replace': { const t = String(ev(A[0], env) ?? ''), st = Math.max(1, Math.round(num(1))) - 1; return t.slice(0, st) + String(ev(A[3], env) ?? '') + t.slice(st + Math.max(0, Math.round(num(2)))); }
+        case 'stringlen': return String(ev(A[0], env) ?? '').length;
+        case 'contains': return String(ev(A[0], env) ?? '').includes(String(ev(A[1], env) ?? ''));
+        case 'findcharback': { const t = String(ev(A[0], env) ?? ''), c = String(ev(A[1], env) ?? ''), from = A.length > 2 ? Math.round(num(2)) : t.length; return c ? t.lastIndexOf(c, Math.min(t.length, from) - 1) + 1 : 0; }
+        case 'insert': { const t = String(ev(A[0], env) ?? ''), st = Math.min(t.length, Math.max(1, Math.round(num(1))) - 1); return t.slice(0, st) + String(ev(A[2], env) ?? '') + t.slice(st); }
+        case 'replaceallchar': { const c = String(ev(A[1], env) ?? ''); return c ? String(ev(A[0], env) ?? '').split(c).join(String(ev(A[2], env) ?? '')) : String(ev(A[0], env) ?? ''); }
+        case 'roundto': { const d = A.length > 1 ? Math.round(num(1)) : 0, f = Math.pow(10, d); return Math.round(num(0) * f) / f; }
+        case 'pow': { const r = Math.pow(num(0), num(1)); if (!Number.isFinite(r)) throw new FErr(n.pos, 'power out of range'); return r; }
+        case 'exp': { const r = Math.exp(num(0)); if (!Number.isFinite(r)) throw new FErr(n.pos, 'exponent out of range'); return r; }
+        case 'log': { const v = num(0); if (v <= 0) throw new FErr(n.pos, 'logarithm of a non-positive number'); return Math.log(v); }
+        case 'sin': return Math.sin(num(0));
+        case 'cos': return Math.cos(num(0));
+        case 'tan': return Math.tan(num(0));
+        case 'createdate': return fromStamp(Date.UTC(num(0), num(1) - 1, num(2)), false);
+        case 'createdatetime': return fromStamp(Date.UTC(num(0), num(1) - 1, num(2), num(3), num(4), num(5)), true);
+        case 'inkdays': return toStamp(ev(A[0], env), A[0].pos) / DAY;
+        case 'inkhours': return toStamp(ev(A[0], env), A[0].pos) / 3600000;
+        case 'inkmonths': { const d = new Date(toStamp(ev(A[0], env), A[0].pos)); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+        case 'diff_days': return (toStamp(ev(A[0], env), A[0].pos) - toStamp(ev(A[1], env), A[1].pos)) / DAY;
+        case 'diff_hours': return (toStamp(ev(A[0], env), A[0].pos) - toStamp(ev(A[1], env), A[1].pos)) / 3600000;
+        case 'diff_days_calen': { if (!env.wd) throw new FErr(n.pos, 'Diff_Days_Calen needs a calendar'); return env.wd(ev(A[1], env), ev(A[0], env)); }
+        case 'diff_hours_calen': { if (!env.wdh) throw new FErr(n.pos, 'Diff_Hours_Calen needs a calendar'); return env.wdh(ev(A[1], env), ev(A[0], env)); }
+        case 'add_days_calen': { if (!env.addWd) throw new FErr(n.pos, 'Add_Days_Calen needs a calendar'); return env.addWd(ev(A[0], env), num(1), 'd'); }
+        case 'add_hours_calen': { if (!env.addWd) throw new FErr(n.pos, 'Add_Hours_Calen needs a calendar'); return env.addWd(ev(A[0], env), num(1), 'h'); }
         case 'colorrgb': return '#' + [0, 1, 2].map(i => Math.max(0, Math.min(255, Math.round(num(i)))).toString(16).padStart(2, '0')).join('').toUpperCase();
         default: throw new FErr(n.pos, 'unknown function ' + n.fn);
       }

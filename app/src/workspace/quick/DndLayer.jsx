@@ -171,14 +171,15 @@ export default function DndLayer({ app }) {
       } else {
         const el = document.elementFromPoint(e.clientX, e.clientY), id = el && el.closest && el.closest('[data-testid="gantt-scroll"]') ? rowIdOf(el) : null;
         const type = N.linkTypeFor({ shift: e.shiftKey, alt: e.altKey });
-        let tip, ok = false, t = null;
+        let tip, ok = false, t = null, pair = false;
         if (id && id !== d.id) {
           const pv = N.linkPreview(a.project, d.id, id, type);
-          ok = pv.ok; t = id;
-          tip = pv.ok ? tr('ws.dnd.link_tip', { a: d.id, b: id, type }) : tr('ws.dnd.link_no', { a: d.id, b: id, why: tr('ws.op.note_' + pv.reason) });
+          pair = !pv.ok && pv.reason === 'exists'; // already linked: the Links window opens on drop (Spider help: Links window)
+          ok = pv.ok || pair; t = id;
+          tip = pair ? tr('ws.e2.lw_drop_tip', { a: d.id, b: id }) : pv.ok ? tr('ws.dnd.link_tip', { a: d.id, b: id, type }) : tr('ws.dnd.link_no', { a: d.id, b: id, why: tr('ws.op.note_' + pv.reason) });
           setMark(rowEl(id), pv.ok ? 'ok' : 'no');
         } else { setMark(null); tip = tr('ws.dnd.link_pick', { a: d.id, type }); }
-        d.target = ok ? { id: t, type } : null;
+        d.target = ok ? { id: t, type, pair } : null;
         patch({ tip: tipAt(e.clientX, e.clientY, tip, ok || !id), linkLine: { x1: d.x1, y1: d.y1, x2: e.clientX, y2: e.clientY } });
       }
     }
@@ -191,6 +192,7 @@ export default function DndLayer({ app }) {
         else if (d.dur2 == null && (a.state.gantt || {}).whyClick !== false && a.whyOpen) a.whyOpen(d.id, 'finish'); // a click on the edge strip still explains the finish (F53)
       } else if (d.target) {
         const tg = d.target;
+        if (tg.pair) { if (a.wsOpen) a.wsOpen('F15', { pair: { pred: d.id, succ: tg.id } }); return; }
         O.runOp(a, tr('ws.op.link'), p => { const r = S.addLink(p, d.id, tg.id, tg.type, 0); return { project: r.project, changed: r.changed, note: r.reason }; }, { keep: [d.id, tg.id] });
       }
     }

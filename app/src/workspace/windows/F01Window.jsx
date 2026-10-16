@@ -452,6 +452,7 @@ export default function F01Window({ api, props, close }) {
               <td className="num">{volLag(r, 'f01-sk-', succEd(s, l, r)) || (() => { const ty = l.type || 'FS', sk = s.id + '|' + ty, pt = sxAt(sk), v = pt.lag !== undefined ? pt.lag : String(l.lag || 0); return (<input className={'c01-in num' + (lagBad(v) ? ' bad' : '') + (pt.lag !== undefined ? ' edited' : '')} style={{ width: 70 }} value={v} disabled={ro} aria-label={T('lag_wd') + ' ' + s.id} aria-invalid={lagBad(v)} data-testid={'f01-sk-lag-' + tid} onChange={e => setSx(sk, 'lag', e.target.value, String(l.lag || 0))} />); })()}</td>
               {calcCells(r, 'f01-sk-', succEd(s, l, r))}</tr>))}</tbody></table></div>
             : <span className="c01-muted">—</span>}
+          <div style={{ marginTop: 12 }}><button type="button" className="btn sm" data-testid="f01-link-diagram" onClick={() => api.open('F55', { view: 'neighbours', id })}>{T('lk_diagram')}</button></div>
         </>
       );
     },

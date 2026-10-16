@@ -14,6 +14,8 @@ import * as E from '../../engine/engine.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 import { activityBac } from '../../analysis/gantt/progress.js';
 import { planLink } from './ganttEdit.js';
+import { reparent } from './navTree.js';
+import { applyStructural, nextActivityId } from '../../agent/agent.js';
 
 export const NODE = { w: 172, h: 46, gx: 64, gy: 14 };
 const BOX = { w: 196, h: 62, gx: 14, gy: 36 };
@@ -75,7 +77,7 @@ function orderColumns(cols, predIds, succIds) {
 const box = (b) => ({ w: BOX.w, h: BOX.h, ...b });
 
 /** Activity network with a layered layout. The result is a scene plus the node table the window needs (rank, row). */
-export function layeredLayout(project, { cpm, critical = null, criticalOnly = false, fmt = (d) => 'd' + d, selected = null, trace = null } = {}) {
+export function layeredLayout(project, { cpm, critical = null, criticalOnly = false, fmt = (d) => 'd' + d, selected = null, trace = null, byPhase = false } = {}) {
   const tr = trace || [];
   const all = project.activities, byId = byIdOf(project);
   const crit = critical || new Set();
@@ -91,9 +93,24 @@ export function layeredLayout(project, { cpm, critical = null, criticalOnly = fa
   const pos = orderColumns(cols, (id) => predsOf(id).map(p => p.id), (id) => succsOf.get(id));
   const drv = new Map();
   const drivesTo = (id) => { if (!drv.has(id)) { let d = []; try { d = cpm ? drivingPreds({ project, cpm, byId }, id) : []; } catch { d = []; } drv.set(id, new Set(d)); } return drv.get(id); };
+  // Show WBS (help IDH_MoveOperInPert): the activities are laid out in one frame per phase, the frames stacked; a frame is a box 'wbs:<path>' behind its activities
+  const PAD = byPhase ? 10 : 0, HEAD = 22, yOf = new Map(), frames = [];
+  let bottom = 0;
+  if (byPhase) {
+    const phases = [];
+    for (const c of cols) for (const id of c) { const ph = byId.get(id).wbs || ''; if (!phases.includes(ph)) phases.push(ph); }
+    for (const ph of phases) {
+      const per = cols.map(c => c.filter(id => (byId.get(id).wbs || '') === ph)), used = per.map((c, r) => (c.length ? r : -1)).filter(r => r >= 0);
+      per.forEach(c => c.forEach((id, i) => yOf.set(id, bottom + HEAD + i * (NODE.h + NODE.gy))));
+      const rows = Math.max(...per.map(c => c.length)), h = HEAD + rows * (NODE.h + NODE.gy) - NODE.gy + PAD;
+      const r0 = Math.min(...used), r1 = Math.max(...used);
+      frames.push({ id: 'wbs:' + ph, x: r0 * (NODE.w + NODE.gx), y: bottom, w: (r1 - r0 + 1) * (NODE.w + NODE.gx) - NODE.gx + 2 * PAD, h, title: ph || '·', right: per.reduce((t, c) => t + c.length, 0) + ' act', tone: 'muted', frame: true });
+      bottom += h + NODE.gy;
+    }
+  }
   const nodes = [], at = new Map();
   cols.forEach((c, r) => c.forEach((id, i) => {
-    const a = byId.get(id), x = r * (NODE.w + NODE.gx), y = i * (NODE.h + NODE.gy);
+    const a = byId.get(id), x = r * (NODE.w + NODE.gx) + PAD, y = byPhase ? yOf.get(id) : i * (NODE.h + NODE.gy);
     const S = cpm && cpm.S[id] !== undefined ? cpm.S[id] : null, F = cpm && cpm.F[id] !== undefined ? cpm.F[id] : null;
     const n = { id, name: a.name, dur: a.dur, rank: r, row: i, x, y, w: NODE.w, h: NODE.h, critical: crit.has(id), selected: selected === id, traced: tr.includes(id),
       sub: a.dur + ' wd' + (S != null ? ' · ' + fmt(S) : ''), tf: cpm && cpm.TF ? cpm.TF[id] : null };
@@ -106,15 +123,33 @@ export function layeredLayout(project, { cpm, critical = null, criticalOnly = fa
     const x1 = s.x + s.w, y1 = s.y + s.h / 2, x2 = t.x, y2 = t.y + t.h / 2, dx = Math.max(24, Math.min(NODE.gx, (x2 - x1) / 2));
     edges.push({ from: l.id, to: id, type: l.type || 'FS', lag: l.lag || 0, critical: crit2, traced: tr.length > 1 && tr.indexOf(id) > 0 && tr.indexOf(l.id) === tr.indexOf(id) - 1, driving: drivesTo(id).has(l.id), x1, y1, x2, y2, d: 'M' + x1 + ',' + y1 + ' C' + (x1 + dx) + ',' + y1 + ' ' + (x2 - dx) + ',' + y2 + ' ' + x2 + ',' + y2 });
   }
-  const width = nRanks ? nRanks * (NODE.w + NODE.gx) - NODE.gx : 0, height = Math.max(0, ...cols.map(c => c.length)) * (NODE.h + NODE.gy) - NODE.gy;
-  return { kind: 'network', nodes, edges, width: Math.max(width, 0), height: Math.max(height, 0), ranks: nRanks, shown: ids.length, total: all.length, cyclic, scene: networkScene({ nodes, edges, width, height }) };
+  const width = (nRanks ? nRanks * (NODE.w + NODE.gx) - NODE.gx : 0) + 2 * PAD, height = byPhase ? Math.max(0, bottom - NODE.gy) : Math.max(0, ...cols.map(c => c.length)) * (NODE.h + NODE.gy) - NODE.gy;
+  return { kind: 'network', nodes, edges, width: Math.max(width, 0), height: Math.max(height, 0), ranks: nRanks, shown: ids.length, total: all.length, cyclic, scene: networkScene({ nodes, edges, width, height, frames }) };
 }
 
-function networkScene({ nodes, edges, width, height }) {
+/** Shift-drag on the Activity Network with Show WBS: the activity `from` moves to the phase of the box `to` (a phase frame 'wbs:<path>' or an activity of that phase) */
+export function phaseMove(project, from, to) {
+  const byId = byIdOf(project), a = byId.get(from);
+  if (!a) return { ok: false, reason: 'unknown' };
+  const path = String(to).startsWith('wbs:') ? String(to).slice(4) : byId.has(to) ? (byId.get(to).wbs || '') : null;
+  if (path == null) return { ok: false, reason: 'unknown' };
+  const r = (a.wbs || '') === path ? null : reparent(project, [from], path);
+  return r ? { ok: true, project: r.project, phase: path, from, label: 'Move ' + from + ' to phase ' + (path || '·') } : { ok: false, reason: 'same' };
+}
+
+/** Preceding and succeeding activities diagram, empty-space menu: a new activity before ('pred') or after ('succ') the current one, joined by a Finish-Start link */
+export function planNeighbour(project, id, side, { role } = {}) {
+  if (role === 'viewer') return { ok: false, reason: 'viewer' };
+  if (!byIdOf(project).has(id)) return { ok: false, reason: 'missing' };
+  const newId = nextActivityId(project);
+  return { ok: true, id: newId, edited: applyStructural(project, { mode: side === 'pred' ? 'before' : 'after', aId: id, newId, name: 'New activity', dur: 1, req: {} }), label: 'New ' + newId + (side === 'pred' ? ' before ' : ' after ') + id };
+}
+
+function networkScene({ nodes, edges, width, height, frames = [] }) {
   return {
     kind: 'network', width, height,
     paths: edges.map(e => ({ id: e.from + '>' + e.to, d: e.d, crit: e.critical, traced: e.traced, dash: e.type !== 'FS', label: e.type !== 'FS' || e.lag ? e.type + (e.lag ? (e.lag > 0 ? ' +' : ' ') + e.lag : '') : '', lx: (e.x1 + e.x2) / 2, ly: (e.y1 + e.y2) / 2 - 3, arrow: true })),
-    boxes: nodes.map(n => ({ id: n.id, x: n.x, y: n.y, w: n.w, h: n.h, title: n.id, right: n.dur + ' wd', sub: n.name, lines: [n.sub], tone: n.critical ? 'crit' : 'normal', selected: n.selected, traced: n.traced })),
+    boxes: frames.concat(nodes.map(n => ({ id: n.id, x: n.x, y: n.y, w: n.w, h: n.h, title: n.id, right: n.dur + ' wd', sub: n.name, lines: [n.sub], tone: n.critical ? 'crit' : 'normal', selected: n.selected, traced: n.traced }))),
     texts: [],
   };
 }
@@ -372,7 +407,7 @@ export function sceneSvg(scene, { title = '', margin = 20, font = "'IBM Plex Mon
   }
   for (const b of scene.boxes || []) {
     const t = TONES[b.tone] || TONES.normal;
-    out.push('<g data-id="' + esc(b.id) + '"><rect x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '" rx="6" fill="' + t[0] + '" stroke="' + (b.selected ? '#14332C' : b.traced ? '#2F6B4F' : t[1]) + '" stroke-width="' + (b.selected ? 2.2 : b.traced ? 1.8 : 1.2) + '"/>');
+    out.push('<g data-id="' + esc(b.id) + '"><rect x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '" rx="6" fill="' + (b.frame ? 'none' : t[0]) + '" stroke="' + (b.selected ? '#14332C' : b.traced ? '#2F6B4F' : t[1]) + '" stroke-width="' + (b.selected ? 2.2 : b.traced ? 1.8 : 1.2) + '"/>');
     out.push('<text x="' + (b.x + 8) + '" y="' + (b.y + 16) + '" font-size="11" font-weight="700" fill="' + t[2] + '">' + (b.fold ? (b.fold === 'open' ? '▾ ' : '▸ ') : '') + esc(clip(b.title, Math.max(8, Math.floor((b.w - 16 - (b.right ? String(b.right).length * 6 + 10 : 0)) / 6.7)))) + '</text>');
     if (b.right) out.push('<text x="' + (b.x + b.w - 8) + '" y="' + (b.y + 16) + '" font-size="10" fill="#5C6B60" text-anchor="end">' + esc(clip(b.right, 14)) + '</text>');
     if (b.sub) out.push('<text x="' + (b.x + 8) + '" y="' + (b.y + 30) + '" font-size="10" fill="#3E4B41">' + esc(clip(b.sub, 30)) + '</text>');

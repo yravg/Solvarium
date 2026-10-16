@@ -144,7 +144,7 @@ export function buildMenuBar(ctx) {
     action: [
       { key: 'undo', label: t('ws.bar.undo'), hint: 'Ctrl+Z', act: { do: 'undo' }, ...m.undo() },
       { key: 'redo', label: t('ws.bar.redo'), hint: 'Ctrl+Y', act: { do: 'redo' }, ...m.redo() },
-      sep(m.feature('F26')), m.feature('F09'), m.feature('F01'), m.feature('F15'), m.feature('F21'), m.feature('F49'), m.feature('F31'),
+      sep(m.feature('F26')), m.feature('F09'), m.feature('F01'), m.feature('F15'), m.feature('F21'), m.feature('F49'), m.feature('F108'), m.feature('F31'),
       sep(scriptMenu(m, ctx)),
     ],
     filter: [m.feature('F24'), m.feature('F20'), { key: 'clear', label: t('ws.bar.clear_filter'), act: { do: 'clear-filter' } }],
