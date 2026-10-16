@@ -13,7 +13,6 @@ export const TOKENS = [
   { key: 'critical', frame: 'risk', def: '[Critical]', id: '[Kritis]' }, { key: 'target', frame: 'risk', def: '[Target]', id: '[Target]' }, { key: 'prob3', frame: 'risk', def: '[Probability 3 scenarios]', id: '[Probabilitas 3 skenario]' },
 ];
 export const MAX_LEN = 24;
-const BY_KEY = Object.fromEntries(TOKENS.map(t => [t.key, t]));
 
 export function normNames(o) {
   const out = {};
@@ -37,4 +36,3 @@ export function applyNames(s, names) {
   return s.replace(RE, (m) => (names[KEY_OF[m]] != null ? names[KEY_OF[m]] : m));
 }
 export const filterFor = (names) => (names && Object.keys(names).length ? (s) => applyNames(s, names) : null);
-export const defaultOf = (key) => (BY_KEY[key] || {}).def;
