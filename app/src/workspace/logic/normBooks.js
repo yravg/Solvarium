@@ -19,7 +19,8 @@ import { toU8, parseSharedStrings, listSheets, parseSheet } from '../../io/xlsxG
 // text kinds (PRD 13.1 REF-001): scripts, filters, formulas and report templates are stored as named text rows (key = name, value = the text); ASSUMED: the PRD gives no rule to apply them
 export const TEXT_KINDS = ['script', 'filter', 'formula', 'report'];
 // typed kinds (Spider reference books of project tables): rows = { key, cells } over the columns of the matching Data Transfer table (dataTransfer.js TABLES); a book is a Data Transfer source
-export const TYPED_KINDS = ['resources', 'materials', 'costcenters', 'rescenters', 'matcenters', 'matsets', 'assignments', 'links', 'calendars', 'calexc', 'weeks', 'enums', 'costcomps'];
+export const TYPED_KINDS = ['resources', 'materials', 'costcenters', 'rescenters', 'matcenters', 'matsets', 'assignments', 'links', 'calendars', 'calexc', 'weeks', 'enums', 'costcomps',
+  'resperiods', 'costperiods', 'matperiods', 'prodperiods', 'production', 'overtime', 'skillassign', 'crewassign', 'phases', 'structures', 'structnodes', 'perfarchive'];
 export const KINDS = ['productivity', 'consumption', 'unitcost', 'crew', 'calendar', 'phase', ...TEXT_KINDS, ...TYPED_KINDS];
 export const isTyped = (kind) => TYPED_KINDS.includes(kind);
 export const bookColumns = (kind) => (isTyped(kind) ? DT.TABLES[kind].fields : [{ code: 'KEY', type: 'TEXT' }, { code: 'VALUE', type: TEXT_KINDS.includes(kind) ? 'TEXT' : 'NUM' }, { code: 'UNIT', type: 'TEXT' }, { code: 'NOTE', type: 'TEXT' }]);

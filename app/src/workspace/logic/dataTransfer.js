@@ -19,6 +19,7 @@ import * as CB from './calendarBook.js';
 import * as LK from './links.js';
 import * as CR from './crews.js';
 import * as UF from './userFields.js';
+import { BOOK_TABLES } from './dtTablesBooks.js';
 
 const up = (s) => String(s).trim().toUpperCase();
 const str = (v) => (v == null ? '' : String(v).trim());
@@ -179,6 +180,8 @@ def('enums', 'Enumerable fields', ['CODE'], [f('CODE'), f('VALUES')],
     return { project: UF.saveField(p, { ...cur, type: 'enum', options: values.map(x => keep.get(x) || { value: x, label: x }) }, cur.code) };
   }, { adjust: (ex, v, method) => (method === 'add' && ex && v.VALUES !== undefined ? { ...v, VALUES: [...new Set([...list(ex.VALUES), ...list(v.VALUES)])].join(';') } : v) });
 
+for (const t of BOOK_TABLES) TABLES[t.id] = t; // periods, overtime, production, skill assignments, structures, performance archive (wave E3)
+
 export { TABLES };
 
 /** the target table a typed book (or a norm book) is for: its kind when a table has that id, else null */
@@ -216,20 +219,27 @@ export function transfer(project, src, opts = {}) {
     for (const { from, to } of fields) { const raw = r[from]; if (raw === '' || raw === undefined || raw === null) continue; const v = coerce(to, raw); if (v !== v) { bad = 'not_number:' + to; break; } vals[to] = v; }
     if (bad) { row.error = bad; done('error', 'invalid:' + bad, 'errors'); continue; }
     const key = keyText(lv), hits = existing.filter(e => keyText(link.map(l => e[l.to])) === key);
-    if (hits.length > 1) { row.error = 'ambiguous'; done('error', 'ambiguous', 'errors'); continue; }
+    if (hits.length > 1 && !T.multi) { row.error = 'ambiguous'; done('error', 'ambiguous', 'errors'); continue; }
     const ex = hits[0] || null;
     if (T.adjust) vals = T.adjust(ex, vals, method);
     const linkVals = Object.fromEntries(link.map((l, k) => [l.to, tf.get(l.to).type === 'NUM' ? Number(lv[k]) : str(lv[k])]));
     let res;
     if (ex) {
       if (method === 'create') { done('skip', 'exists', 'skipped'); continue; }
-      row.changes = Object.entries(vals).filter(([c, v]) => !same(tf.get(c).type, ex[c], v)).map(([field, after]) => ({ field, before: ex[field], after }));
+      row.changes = Object.entries(vals).filter(([c, v]) => hits.some(h => !same(tf.get(c).type, h[c], v))).map(([field, after]) => ({ field, before: (hits.find(h => !same(tf.get(field).type, h[field], after)) || ex)[field], after }));
       if (!row.changes.length) { done('unchanged', '', 'unchanged'); continue; }
-      res = T.put(p, Object.fromEntries(row.changes.map(c => [c.field, c.after])), ex, ctx);
+      res = { project: p };
+      for (const h of hits) { // one linking value can match many rows (multi): each is updated with the fields that differ on it
+        const patch = Object.fromEntries(Object.entries(vals).filter(([c, v]) => !same(tf.get(c).type, h[c], v)));
+        if (Object.keys(patch).length) { res = T.put(res.project, patch, h, ctx); if (!res || res.error) break; }
+      }
     } else {
       if (method === 'existing') { done('skip', 'not_found', 'skipped'); continue; }
       row.changes = Object.entries(vals).map(([field, after]) => ({ field, before: '', after }));
-      res = T.put(p, { ...linkVals, ...vals }, null, ctx);
+      const targets = T.expand ? T.expand(p, linkVals) : null; // a type-keyed row is added for every object of that type
+      if (targets && !targets.length) { row.error = 'no_object'; done('error', 'invalid:no_object', 'errors'); row.changes = []; continue; }
+      res = { project: p };
+      for (const t of targets || [{}]) { res = T.put(res.project, { ...linkVals, ...vals, ...t }, null, ctx); if (!res || res.error) break; }
     }
     if (!res || res.error) { row.error = (res && res.error) || 'refused'; done('error', 'invalid:' + row.error, 'errors'); row.changes = []; continue; }
     p = res.project; existing = T.read(p);
