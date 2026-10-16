@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { webViewerMiddleware } from '../webviewer.mjs';
 import { PAGE_JS } from '../webviewerPage.mjs';
+import { LANDING_JS } from '../webviewerLanding.mjs';
 import * as SO from '../src/workspace/logic/startupOptions.js';
 
 let fails = 0;
@@ -70,7 +71,9 @@ try {
 console.log('Workspace options: startup page and web port');
 ok(SO.normStartTab('gantt') === 'gantt' && SO.normStartTab('dash') === 'dash' && SO.normStartTab('projects') === 'projects', 'startup page: dash, gantt or projects');
 ok(SO.normStartTab('nope') === 'dash' && SO.normStartTab(undefined) === 'dash', 'an unknown page falls back to the old behaviour (dashboard)');
-ok(SO.DEFAULT_PORT === 33033 && SO.normPort(33104) === 33104 && SO.normPort('80') === 1024 && SO.normPort(70000) === 65535 && SO.normPort('abc') === 33033 && SO.normPort('') === 33033, 'web port: 1024 to 65535, default 33033');
+ok(SO.DEFAULT_PORT === 8000 && SO.normPort(33104) === 33104 && SO.normPort('80') === 1024 && SO.normPort(70000) === 65535 && SO.normPort('abc') === 8000 && SO.normPort('') === 8000, 'web port: 1024 to 65535, default 8000 as in the help');
+ok(SO.normBool(true) === true && SO.normBool('yes') === false && SO.normBool(undefined) === false, 'Run the WEB server as startup: a yes / no, off by default');
+ok(/"Performance input"|Performance input/.test(LANDING_JS) && /Gantt chart/.test(LANDING_JS), 'the view picker names the views as the help does');
 ok(/PORT=33104/.test(SO.webStartCommand(33104)) && !/33033/.test(SO.webStartCommand(33104)), 'the start command carries the port');
 ok(/set PORT=33104/.test(SO.webStartCommand(33104, true)), 'and the Windows form');
 
