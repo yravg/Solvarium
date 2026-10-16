@@ -93,10 +93,11 @@ export function guardFor(org, userId, project) {
 //   object right org.objectRights = [{ user, kind, id, level }]: the level on one object is at most this (none hides it)
 // Enforced where the model already is: script guard (guardFor), checkAccess (scripts, agent Accept), returned distribution rows (rowRightOk). The interactive grids follow the role only.
 export const TABLES = ['activities', 'resources', 'calendars', 'links', 'assignments'];
-export const TABLE_RIGHTS = ['full', 'edit', 'ref', 'view'];
-export const OBJECT_KINDS = ['activity', 'resource', 'calendar'];
+// Help (Access rights properties): Full | Edit existing rows only | Only from corporate reference books (add, delete and edit through them) | Edit rows only from corporate reference books | View only
+export const TABLE_RIGHTS = ['full', 'edit', 'refonly', 'ref', 'view'];
+export const OBJECT_KINDS = ['activity', 'resource']; // the help sets calendars (Weeks, Calendars, Exceptions) by table right only
 const ROLE_TABLE = { viewer: 'view', approver: 'view', planner: 'full', admin: 'full' };
-const OP_NEEDS = { read: 3, editRef: 2, edit: 1, add: 0, delete: 0 }; // the weakest right (index in TABLE_RIGHTS) that allows the operation
+const OP_NEEDS = { read: 4, editRef: 3, addRef: 2, deleteRef: 2, edit: 1, add: 0, delete: 0 }; // the weakest right (index in TABLE_RIGHTS) that allows the operation
 /** best matching rule: a person beats a group beats '*', an exact table or kind beats '*', a later rule beats an earlier one */
 function pickRule(org, list, userId, match) {
   const u = userOf(org, userId); if (!u) return null;
@@ -109,6 +110,7 @@ function pickRule(org, list, userId, match) {
 }
 export function tableRightOf(org, userId, table) {
   const u = userOf(org, userId), cap = u ? ROLE_TABLE[u.role] || 'view' : 'view';
+  if (u && u.role === 'admin') return 'full'; // the Administrator's rights cannot be changed (help)
   const r = pickRule(org, org.tableRights, userId, x => (x.table === table ? 1 : x.table === '*' ? 0 : -1));
   return r && TABLE_RIGHTS.indexOf(r.right) > TABLE_RIGHTS.indexOf(cap) ? r.right : cap;
 }
@@ -119,6 +121,7 @@ export function tableAllows(org, userId, table, op) {
   return TABLE_RIGHTS.indexOf(right) <= OP_NEEDS[op] ? { ok: true } : { ok: false, status: 403, reason: 'no right to ' + op + ' in the ' + table + ' table (' + right + ')' };
 }
 export function objectLevel(org, userId, kind, id) {
+  const u = userOf(org, userId); if (u && u.role === 'admin') return null;
   const r = pickRule(org, org.objectRights, userId, x => (x.kind === kind && x.id === id ? 0 : -1));
   return r ? r.level : null;
 }
