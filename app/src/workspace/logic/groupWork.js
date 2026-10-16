@@ -36,23 +36,57 @@ export const managersOf = (prog, org, phase) => ((prog.managers || {})[phase] ||
 const isSub = (m) => m.src === 'file' && m.group && m.group.node;
 export const distributedPhases = (prog) => prog.members.filter(isSub).map(m => m.group.node);
 
-export function distributePhases(E, prog, project, phases, org) {
-  const have = new Map(phasesOf(project).map(p => [p.phase, p.activities])), done = new Set(distributedPhases(prog)), list = [...new Set(phases || [])];
-  if (!list.length) return { ok: false, error: 'choose at least one phase' };
-  for (const ph of list) { if (!have.has(ph)) return { ok: false, error: 'no phase ' + ph + ' in the project' }; if (done.has(ph)) return { ok: false, error: 'phase ' + ph + ' is already distributed; consolidate it or remove its sub-project first' }; }
+const SEP = ' / ';
+/** every WBS node, any level: { node (the path), level, activities } in first-seen order */
+export function nodesOf(project) {
+  const by = new Map();
+  for (const a of project.activities || []) {
+    const parts = String(a.wbs || '').split(SEP).filter(Boolean);
+    parts.forEach((_, i) => { const node = parts.slice(0, i + 1).join(SEP); by.set(node, { node, level: i + 1, activities: (by.get(node) || { activities: 0 }).activities + 1 }); });
+  }
+  return [...by.values()];
+}
+const under = (child, node) => child.startsWith(node + SEP);
+/** Help (Subproject distribution): from the phase picked the program moves down the WBS to the phases that have a manager; with no manager assigned anywhere the phase itself is sent */
+function targetsOf(prog, nodes, picked) {
+  const mg = prog.managers || {}, group = Object.keys(mg).length > 0, out = [];
+  for (const ph of picked) {
+    if (!group || (mg[ph] || []).length) { out.push(ph); continue; }
+    const below = nodes.filter(n => under(n.node, ph) && (mg[n.node] || []).length).map(n => n.node).filter((n, _, all) => !all.some(o => o !== n && under(n, o)));
+    if (below.length) out.push(...below);
+    else if (nodes.some(n => under(n.node, ph))) return { error: 'no phase under ' + ph + ' has a manager' };
+    else out.push(ph);
+  }
+  return { list: [...new Set(out)] };
+}
+
+/** opts.RES / opts.CALEN = the Subprojects distribution options: delete the resources / calendars the phase does not use. Each mailing of a phase is the next version (the first is 1). */
+export function distributePhases(E, prog, project, phases, org, opts = {}) {
+  const nodes = nodesOf(project), have = new Set(nodes.map(n => n.node)), picked = [...new Set(phases || [])];
+  if (!picked.length) return { ok: false, error: 'choose at least one phase' };
+  for (const ph of picked) if (!have.has(ph)) return { ok: false, error: 'no phase ' + ph + ' in the project' };
+  if (picked.some(a => picked.some(b => under(a, b)))) return { ok: false, error: 'a phase and one of its own sub-phases cannot be distributed together' };
+  const t = targetsOf(prog, nodes, picked); if (t.error) return { ok: false, error: t.error };
   let p = prog; const ids = [];
-  for (const ph of list) {
-    const made = subprojectOf(project, ph, { master: project.name, masterVer: '1', nodeCode: ph, dropExt: ['F74', 'F75'] }); if (!made) return { ok: false, error: 'phase ' + ph + ' holds no activities' };
+  for (const ph of t.list) {
+    const old = p.members.find(m => isSub(m) && m.group.node === ph), ver = old ? (old.group.ver || 1) + 1 : 1;
+    const made = subprojectOf(project, ph, { master: project.name, masterVer: String(ver), nodeCode: ph, dropExt: ['F74', 'F75'], o: { RES: !!opts.RES, CALEN: !!opts.CALEN } }); if (!made) return { ok: false, error: 'phase ' + ph + ' holds no activities' };
     const mgr = managersOf(p, org, ph).map(m => m.name).join(', ');
-    const r = addProjectFromFile(E, p, { project: made.sub, title: ph, idBase: project.name + '-' + ph, member: { props: { ...memberProps({}), type: 'subproject', manager: mgr }, group: { node: ph } } });
+    if (old) {
+      const text = serializeProject(made.sub); if (text.length > MAX_SOURCE) return { ok: false, error: ph + ': the sub-project is over 2 MB' };
+      p = { ...p, sources: { ...p.sources, [old.id]: text }, members: p.members.map(m => (m === old ? { ...m, props: { ...m.props, manager: mgr }, group: { ...m.group, ver } } : m)) };
+      ids.push(old.id); continue;
+    }
+    const r = addProjectFromFile(E, p, { project: made.sub, title: ph, idBase: project.name + '-' + ph, member: { props: { ...memberProps({}), type: 'subproject', manager: mgr }, group: { node: ph, ver } } });
     if (!r.ok) return { ok: false, error: ph + ': ' + r.error };
     p = r.prog; ids.push(r.id);
   }
   return { ok: true, prog: p, ids };
 }
 /** the file a manager returns: replaces the stored sub-project, keeping our record of master, phase and base */
-export function replaceSub(E, prog, id, project) {
+export function replaceSub(E, prog, id, project, by) {
   const m = prog.members.find(x => x.id === id); if (!m || !isSub(m)) return { ok: false, error: 'no sub-project ' + id };
+  const mgrs = (prog.managers || {})[m.group.node] || []; if (by && mgrs.length && mgrs[0] !== by) return { ok: false, error: 'only the responsible manager (' + mgrs[0] + ', first in the list) returns this sub-project' };
   const old = fileLoader(E, prog, () => null)(m), rec = old.ext && old.ext.F67sub; if (!rec) return { ok: false, error: id + ' has no sub-project record' };
   const text = serializeProject({ ...project, ext: { ...(project.ext || {}), F67sub: rec } });
   if (text.length > MAX_SOURCE) return { ok: false, error: 'the project is over 2 MB' };
