@@ -43,6 +43,9 @@ export const RELEASES = [
       t('gantt', 'gantt-diagrams', 'Diagrams menu: tick a pane, Add all Spider panes, or Hide all.')),
     e('W7-DEMO', 'new', '1km road #5 as the demo and benchmark', 'The Demo buttons open the Spider 1km road #5 project instead of Riverside 30, and the Validation tab scores it against Spider.',
       t('projects', null, 'The Demo and benchmark card opens 1km road #5; Benchmark scores it against the values Spider stored.')),
+    e('PW-1', 'new', 'Properties windows and departments', 'One properties window for resources, assignments, teams, materials, periods, links and departments. The Resource Gantt now edits real departments: new, move, enclose, Replace assignments. Fields the calculation does not read say so.',
+      s('F104', 'f104-root', 'Properties of a resource, with the pages of the Spider help.', {"kind":"res"}),
+      s('F14', 'f14e-bar', 'New department, New resource and Replace assignments on the Resource Gantt.')),
   ] },
   { id: 'finish', date: '2026-10-14', title: 'Finish wave: a switch for every open item', entries: [
     e('L-07', 'improved', 'Baseline comparison after calculation', 'Update baseline comparison after calculation is a real switch on the portfolio levelling page (default off).',

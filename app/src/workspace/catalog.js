@@ -848,6 +848,15 @@ export const CATALOG = [
   "cluster": "w7"
  },
  {
+  "id": "F104",
+  "name": "Properties: resource, assignment, team, material, set, centre, cost period, link and department windows on one page and field schema, with group edit",
+  "short": "Properties",
+  "category": "resources",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "wb"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",

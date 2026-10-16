@@ -88,7 +88,7 @@ export default function F59Window({ api }) {
             <tr key={r.id} data-testid={'f59-row-' + r.mat.code} className={r.deficit > 0 ? 'sel' : ''}>
               {V('code', <td><Txt mono value={r.mat.code} onCommit={v => edit(m => M.updateMaterial(m, r.id, { code: v.trim() }), t('ws.mat.edit'))} testid={'f59-code-' + r.mat.code} /></td>)}
               {V('name', <td><div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Txt value={r.mat.name} onCommit={v => edit(m => M.updateMaterial(m, r.id, { name: v }), t('ws.mat.edit'))} testid={'f59-name-' + r.mat.code} />
-                {r.mat.flag ? <Chip kind="warn" title={t('ws.mat.flag_hint')}>{r.mat.flag}</Chip> : null}</div></td>)}
+                {r.mat.flag ? <Chip kind="warn" title={t('ws.mat.flag_hint')}>{r.mat.flag}</Chip> : null}<Btn onClick={() => api.open('F104', { kind: 'mat', ids: [r.id] })} testid={'f59-props-' + r.mat.code}>{t('ws.pr.g_props')}</Btn></div></td>)}
               {V('unit', <td><Txt mono value={r.mat.unit} onCommit={v => edit(m => M.updateMaterial(m, r.id, { unit: v }), t('ws.mat.edit'))} testid={'f59-unit-' + r.mat.code} /></td>)}
               {V('type', <td><Sel value={r.mat.type} options={M.TYPES.map(x => ({ v: x, label: t('ws.mat.type_' + x) }))} onChange={v => edit(m => M.updateMaterial(m, r.id, { type: v }), t('ws.mat.edit'))} testid={'f59-type-' + r.mat.code} /></td>)}
               {V('opening', <td className="n"><Num value={r.mat.opening || null} dec={3} onCommit={v => edit(m => M.updateMaterial(m, r.id, { opening: v == null ? 0 : v }), t('ws.mat.edit'))} testid={'f59-opening-' + r.mat.code} /></td>)}
