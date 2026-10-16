@@ -18,7 +18,7 @@ const isDate = (s) => DATE.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00Z')
 const f = (k, type, o = {}) => ({ k, type, calc: false, ...o });
 const COLS = {
   qtyDates: [f('date', 'date'), f('qty', 'num', { min: 0 })],
-  prodPeriods: [f('start', 'date'), f('finish', 'date'), f('value', 'num', { min: 0, gt: 0 })],
+  prodPeriods: [f('start', 'date'), f('finish', 'date'), f('value', 'num'), f('repeat', 'enum', { options: ['none', 'weekly', 'monthly', 'yearly'], def: 'none' }), f('use', 'bool', { def: true }), f('pctPrev', 'bool', { def: false })],
   comps: [f('comp', 'text'), f('value', 'num', { min: 0 })],
 };
 const REPEAT = ['none', 'daily', 'weekly', 'monthly', 'yearly'];
@@ -34,7 +34,7 @@ export const SCHEMAS = {
   ],
   asg: [
     { id: 'data', fields: [f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('type', 'text', { max: 24 }), f('calendar', 'cal'), f('fixedCost', 'num', { min: 0, def: 0, calc: true }), f('notes', 'text', { multi: true })] },
-    { id: 'prod', fields: [f('prodPeriods', 'rows', { cols: 'prodPeriods', sort: 'start' })] },
+    { id: 'prod', fields: [f('prodPeriods', 'rows', { cols: 'prodPeriods', sort: 'start', calc: true })] },
     { id: 'links', fields: [], open: [['F34', 'performance'], ['F32', 'costs'], ['F59', 'materials']] },
   ],
   asgMulti: [{ id: 'data', fields: [f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('fixedCost', 'num', { min: 0, def: 0, calc: true }), f('notes', 'text', { multi: true })] }, { id: 'links', fields: [], open: [['F51', 'crews', 'crews']] }],
@@ -93,7 +93,7 @@ function checkField(project, x, v) {
   if (x.type === 'members') return Array.isArray(v);
   if (x.type === 'rows') {
     if (!Array.isArray(v)) return false;
-    return v.every(r => COLS[x.cols].every(c => checkField(project, { ...c }, r[c.k] === undefined ? (c.type === 'text' ? '' : null) : r[c.k]) && !(c.gt != null && r[c.k] == null) && !(c.type === 'date' && !isDate(r[c.k] || ''))
+    return v.every(r => COLS[x.cols].every(c => checkField(project, { ...c }, r[c.k] === undefined ? (c.type === 'text' ? '' : c.def !== undefined ? c.def : null) : r[c.k]) && !(c.gt != null && r[c.k] == null) && !(c.type === 'date' && !isDate(r[c.k] || ''))
       && !(c.type === 'text' && !String(r[c.k] || '').trim())));
   }
   return false;
@@ -103,7 +103,7 @@ const RULES = {
   res: (v) => (v.start && v.finish && v.finish < v.start ? 'finish' : null),
   resPeriod: (v) => null,
   team: (v) => (v.start && v.finish && v.finish < v.start ? 'finish' : v.fixedMode === 'percent' && v.fixedValue > 100 ? 'fixedValue' : null),
-  asg: (v) => ((v.prodPeriods || []).some(r => r.finish < r.start) ? 'prodPeriods' : null),
+  asg: (v) => ((v.prodPeriods || []).some(r => r.finish < r.start || r.value == null || (r.pctPrev ? r.value <= -100 : !(r.value > 0))) ? 'prodPeriods' : null), // a value is a productivity (> 0) or, with pctPrev, a % change (> -100)
   matPeriod: () => null,
 };
 /** total of the cost components of one period (Spider: several components per period) */
