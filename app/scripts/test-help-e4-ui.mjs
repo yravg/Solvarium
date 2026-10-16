@@ -169,6 +169,10 @@ if (run('TPLFILE')) {
   await pg.waitForTimeout(300);
   ok(/1 new/.test(await text(pg, 'f47-tpl-file-msg')), 'a good file is loaded: ' + await text(pg, 'f47-tpl-file-msg'));
   await pg.close();
+  const p2 = await page();
+  await open(p2, 'F47', '&props=' + encodeURIComponent(JSON.stringify({ tab: 'vrun' })));
+  ok(await has(p2, 'f47-vrun-name') && await has(p2, 'f47-vrun-code') && await has(p2, 'f47-vrun-ver'), 'the variance / EVA run has Report name, code and version');
+  await p2.close();
 }
 
 console.log('F12 export: Full values, zero blanks, Spider_Code');

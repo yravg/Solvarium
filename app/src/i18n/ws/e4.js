@@ -112,6 +112,8 @@ const S = {
   'tf_save': ['Save templates to file', 'Simpan templat ke berkas'], 'tf_load': ['Load templates from file', 'Muat templat dari berkas'],
   'tf_done': ['Templates loaded: {a} new, {r} replaced, {s} skipped.', 'Templat dimuat: {a} baru, {r} diganti, {s} dilewati.'],
   'tf_err_format': ['This is not a file of templates.', 'Ini bukan berkas templat.'], 'tf_err_empty': ['The file holds no templates.', 'Berkas tidak berisi templat.'], 'tf_err_big': ['The file is too big (2 MB at most).', 'Berkas terlalu besar (maks. 2 MB).'],
+  'vh_name': ['Report name', 'Nama laporan'], 'vh_code': ['Report code', 'Kode laporan'], 'vh_ver': ['Report version', 'Versi laporan'],
+  'vh_note': ['Goes on the first line of the XLSX, CSV and print. The period of a run is the plan itself: only the month table has a time axis.', 'Masuk di baris pertama XLSX, CSV, dan cetak. Periode proses adalah rencana itu sendiri: hanya tabel bulanan yang punya sumbu waktu.'],
   'ck_ovexpand': ['Overloads expand to assignments', 'Overload diperluas ke penugasan'],
   'st_props': ['Properties', 'Properti'], 'st_add': ['Add storage', 'Tambah penyimpanan'], 'st_hide': ['Hide', 'Sembunyikan'], 'st_restore': ['Restore', 'Pulihkan'],
   'st_up': ['Up', 'Naik'], 'st_down': ['Down', 'Turun'], 'st_right': ['One level down', 'Turun satu tingkat'], 'st_left': ['One level up', 'Naik satu tingkat'],
