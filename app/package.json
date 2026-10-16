@@ -26,6 +26,7 @@
     "test:nfr-capacity": "node scripts/test-nfr-capacity.mjs",
     "test:gap-status": "node scripts/test-gap-status.mjs",
     "test:ci-suites": "node scripts/test-ci-suites.mjs",
+    "test:registry": "node ../tools/registry-check.mjs",
     "test:dead": "node scripts/check-dead.mjs",
     "test:ids": "node scripts/test-ids.mjs",
     "test:safe": "node scripts/test-safe.mjs",
