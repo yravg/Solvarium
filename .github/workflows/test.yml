@@ -394,6 +394,8 @@ jobs:
       - run: npm run test:gantt-asgtree
       - run: npm run test:whatsnew
       - run: npm run test:props-windows
+      - run: npm run test:help-e1-costperiods
+      - run: npm run test:help-e1-respcost
       - run: npm run test:help-e1-eva
       - run: npm run test:help-e1-overtime
       - run: npm run test:help-e1-cost
