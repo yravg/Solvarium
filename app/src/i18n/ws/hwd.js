@@ -90,7 +90,7 @@ const S = {
   'su_title': ['Startup and web access', 'Startup dan akses web'], 'su_tab': ['Open a project on', 'Buka proyek di'], 'su_tab_note': ['The tab you land on when you open a project from the Projects home.', 'Tab yang dibuka saat Anda membuka proyek dari beranda Proyek.'],
   'su_t_dash': ['Dashboard', 'Dasbor'], 'su_t_gantt': ['Gantt', 'Gantt'], 'su_t_projects': ['Stay on Projects home', 'Tetap di beranda Proyek'], 'su_changed': ['changed', 'diubah'],
   'su_port': ['Web port', 'Port web'], 'su_port_note': ['1024 to 65535. Used for the start command below only.', '1024 sampai 65535. Hanya dipakai untuk perintah mulai di bawah.'],
-  'su_copy': ['Copy', 'Salin'], 'su_web_note': ['A page cannot change the port of the server it runs on. Run this command where the server starts (the dev server stays on 33033). People sign in at /view/ on that port; the list shows the projects they are a user of, with a choice of view.', 'Halaman tidak dapat mengubah port server tempatnya berjalan. Jalankan perintah ini di tempat server dimulai (server dev tetap di 33033). Pengguna masuk di /view/ pada port itu; daftar menampilkan proyek tempat mereka menjadi pengguna, dengan pilihan tampilan.'],
+  'su_copy': ['Copy', 'Salin'], 'su_web_note': ['A page cannot change the port of the server it runs on. Run this command where the server starts (the help default is port 8000). People sign in at /view/ on that port; the list shows the projects they are a user of, with a choice of view.', 'Halaman tidak dapat mengubah port server tempatnya berjalan. Jalankan perintah ini di tempat server dimulai (server dev tetap di 8000). Pengguna masuk di /view/ pada port itu; daftar menampilkan proyek tempat mereka menjadi pengguna, dengan pilihan tampilan.'],
   // hover tips (prefix keys: the longest slug prefix of a test id wins)
   'ws.tip.f75_pp': ['Portfolio property: a label or the discount rate for NPV and IRR.', 'Properti portofolio: label atau suku diskonto untuk NPV dan IRR.'],
   'ws.tip.f75_mp': ['Project property. With several projects ticked, only the fields you change are applied to all.', 'Properti proyek. Jika beberapa proyek dicentang, hanya kolom yang Anda ubah diterapkan ke semuanya.'],
@@ -114,6 +114,8 @@ const S = {
   'gw_by': ['Returned by', 'Dikembalikan oleh'],
   // help cross-check: portfolio and project properties
   'pf_target': ['Target finish', 'Target selesai'], 'pf_note': ['Note', 'Catatan'], 'pf_pcode': ['Project code', 'Kode proyek'], 'pf_color': ['Color on the diagram', 'Warna pada diagram'],
+  // help cross-check: Spider WEB-server options
+  'su_boot': ['Run the WEB server as startup', 'Jalankan server WEB saat startup'], 'su_boot_note': ['Stored choice only: a page cannot start a server. Start it with the command below (the help default is port 8000).', 'Hanya pilihan tersimpan: halaman tidak dapat memulai server. Mulai dengan perintah di bawah (bawaan bantuan port 8000).'],
   'tt_col_legendType': ['Legend type', 'Jenis legenda'], 'tt_col_legendFile': ['Legend file', 'Berkas legenda'], 'tt_col_legend': ['Legend', 'Legenda'],
 };
 const en = {}, id = {};
