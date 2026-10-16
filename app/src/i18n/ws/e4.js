@@ -102,6 +102,19 @@ const S = {
   'pm_note': ['Type Total is a running total. Income, per-parameter calendar, actual / plan split, Overtime only, Demand and Loan interest need data this model does not keep and are not offered. The period is the report period.', 'Tipe Total adalah total berjalan. Pendapatan, kalender per parameter, pemisahan aktual / rencana, Hanya lembur, Kebutuhan dan Bunga pinjaman butuh data yang tidak disimpan model ini sehingga tidak ditawarkan. Periodenya adalah periode laporan.'],
   'lbl_restype': ['Resources', 'Sumber daya'], 'rt_all': ['All types', 'Semua jenis'], 'rt_labour': ['Labour', 'Tenaga kerja'], 'rt_nonlabour': ['Equipment', 'Peralatan'], 'rt_material': ['Materials', 'Material'],
   'ck_ovexpand': ['Overloads expand to assignments', 'Overload diperluas ke penugasan'],
+  'st_props': ['Properties', 'Properti'], 'st_add': ['Add storage', 'Tambah penyimpanan'], 'st_hide': ['Hide', 'Sembunyikan'], 'st_restore': ['Restore', 'Pulihkan'],
+  'st_up': ['Up', 'Naik'], 'st_down': ['Down', 'Turun'], 'st_right': ['One level down', 'Turun satu tingkat'], 'st_left': ['One level up', 'Naik satu tingkat'],
+  'st_delete': ['Delete for good', 'Hapus permanen'], 'st_delete_ask': ['Delete the hidden storage "{name}" for good? Its projects move to My projects; no project is deleted.', 'Hapus permanen penyimpanan tersembunyi "{name}"? Proyeknya pindah ke Proyek saya; tidak ada proyek yang dihapus.'],
+  'st_show_hidden': ['Show hidden storage', 'Tampilkan penyimpanan tersembunyi'], 'st_close_auto': ['Close window automatically', 'Tutup jendela otomatis'],
+  'st_form': ['Storage properties', 'Properti penyimpanan'], 'st_name': ['Name', 'Nama'], 'st_path': ['Folder path', 'Jalur folder'],
+  'st_default': ['Default storage for projects', 'Penyimpanan bawaan untuk proyek'], 'st_lazy': ['Do not show all names at once', 'Jangan tampilkan semua nama sekaligus'],
+  'st_same_level': ['Same level as the current storage', 'Tingkat yang sama dengan penyimpanan saat ini'], 'st_lower': ['One level lower', 'Satu tingkat lebih rendah'],
+  'st_ok': ['OK', 'OK'], 'st_cancel': ['Cancel', 'Batal'], 'st_move': ['Storage', 'Penyimpanan'], 'st_root': ['My projects', 'Proyek saya'],
+  'st_note': ['A storage groups projects in this browser. The folder path is kept as text; files come in through Project folders and Import. Reference books and reports are saved inside the project version, so they have no default storage of their own.', 'Penyimpanan mengelompokkan proyek di browser ini. Jalur folder disimpan sebagai teks; berkas masuk lewat Folder proyek dan Impor. Buku acuan dan laporan disimpan di dalam versi proyek, jadi tidak punya penyimpanan bawaan sendiri.'],
+  'st_err_name': ['Give the storage a name.', 'Beri nama penyimpanan.'], 'st_err_dup': ['A storage with this name is already at this level.', 'Sudah ada penyimpanan dengan nama ini di tingkat ini.'],
+  'st_err_full': ['Too many storages.', 'Terlalu banyak penyimpanan.'], 'st_err_unknown': ['That storage is not there.', 'Penyimpanan itu tidak ada.'],
+  'st_err_default': ['The default storage cannot be hidden: make another storage the default first.', 'Penyimpanan bawaan tidak bisa disembunyikan: jadikan penyimpanan lain sebagai bawaan dulu.'],
+  'st_err_notHidden': ['Hide the storage first.', 'Sembunyikan penyimpanan dulu.'], 'st_err_edge': ['It cannot move further that way.', 'Tidak bisa bergerak lebih jauh ke arah itu.'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { const key = k.startsWith('ws.') ? k : 'ws.e4.' + k; en[key] = e; id[key] = i; } // a key that starts with 'ws.' keeps its full name

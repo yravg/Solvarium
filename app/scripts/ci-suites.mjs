@@ -42,6 +42,7 @@ export const FAST = [
   'test:help-e4-web',
   'test:help-e4-transport',
   'test:help-e4-params',
+  'test:help-e4-storage',
   // help wave E4 end
   // help wave C (overloads bar, markers, Spider risk, composable Dashboard)
   'test:wc-overload-bar', 'test:wc-markers', 'test:wc-risk-spider', 'test:wc-model2d', 'test:wc-formula', 'test:wc-dashboard-compose',
