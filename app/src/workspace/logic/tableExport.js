@@ -13,7 +13,20 @@ export function columnKeys(cols) {
   const seen = new Map();
   return cols.map((c, i) => { const base = String(c || 'col' + (i + 1)); const n = (seen.get(base) || 0) + 1; seen.set(base, n); return n > 1 ? base + '_' + n : base; });
 }
-export const tableToCsv = (t, { stamp = '' } = {}) => '﻿' + (stamp ? '# ' + stamp + '\r\n' : '') + [t.cols, ...t.rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+/** Spider "First Lines": a unique code for each field (lower case, underscores, _2 for a repeat) */
+export function columnCodes(cols) {
+  const seen = new Map();
+  return cols.map((c, i) => { const base = String(c || 'col' + (i + 1)).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'col' + (i + 1); const n = (seen.get(base) || 0) + 1; seen.set(base, n); return n > 1 ? base + '_' + n : base; });
+}
+/** Spider "Assignment Level" (Excel / text export of a performance input table): the letter A in the Level field of every assignment row */
+export function withAssignmentLevel(t) {
+  const i = t.cols.findIndex(c => String(c).toLowerCase() === 'level');
+  if (i >= 0) return { ...t, rows: t.rows.map(r => r.map((v, j) => (j === i && (v === '' || v == null) ? 'A' : v))) };
+  return { ...t, cols: [...t.cols, 'Level'], rows: t.rows.map(r => [...r, 'A']) };
+}
+// First Lines: names (default) and / or codes; codes come first
+export const tableToCsv = (t, { stamp = '', names = true, codes = false } = {}) => '\ufeff' + (stamp ? '# ' + stamp + '\r\n' : '')
+  + [...(codes ? [t.codes || columnCodes(t.cols)] : []), ...(names ? [t.cols] : []), ...t.rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 export function tableToJson(t, { stamp = '' } = {}) {
   const keys = columnKeys(t.cols);
   return JSON.stringify({ title: t.title || '', ...(stamp ? { calculation: stamp } : {}), columns: t.cols, rows: t.rows.map(r => Object.fromEntries(keys.map((k, i) => [k, num(r[i] ?? '')]))) }, null, 1);

@@ -387,6 +387,13 @@ jobs:
       - run: npm run test:props-windows
       - run: npm run test:back
       - run: npm run test:spider-eva-bcws
+      - run: npm run test:hwd-step7
+      - run: npm run test:web-landing
+      - run: npm run test:access-rules
+      - run: npm run test:portfolio-group
+      - run: npm run test:portfolio-props
+      - run: npm run test:print-setup
+      - run: npm run test:script-hooks
       # PostgreSQL is not available in this job: the runner prints a notice and exits 0 (the real run is the next job)
       - run: npm run test:server-pg
       - run: npm run build

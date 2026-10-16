@@ -96,6 +96,7 @@ export const scheduleActions = {
     } else {
       this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: this.levelEvents.length } });
     }
+    if (this.runScriptHooks) this.runScriptHooks('sched'); // wave D: Execute after scheduling
   },
   // UX-02: replay the placement of the plan on screen (opt-in from the toast); the KPIs keep the final plan meanwhile (kpiView).
   levelReplay() {

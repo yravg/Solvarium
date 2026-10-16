@@ -6,7 +6,7 @@
 // the fields of the group 'cost' (resource demand) versus 'schedule' (name, duration, calendar, WBS, links, adding and removing an activity), a conflict as two files with
 // an applicable change in the same node (the Admin picks one file per node, or skips it), and the rule that a change counts when the file differs from the base it carries.
 import { splitPhase, mergePreview, applyMerge, fingerprint } from './measure.js';
-import { levelOf, distributionPreview } from './access.js';
+import { levelOf, distributionPreview, rowRightOk } from './access.js';
 
 export const KIND = 'schedmate-package', MAX_BYTES = 5 * 1024 * 1024, MAX_SUBS = 500;
 const FIELD_GROUP = { req: 'cost' }; // every other field and every link / add / remove is the 'schedule' group
@@ -68,7 +68,7 @@ export function checkPackage(org, master, pkg) {
     const stale = sub.baseId !== fingerprint(exact(master, sub.node));
     for (const r of mergePreview(master, sub).rows) {
       const node = nodeOfRow(master, sub, r);
-      const why = problems.length ? 'file' : r.kind === 'conflict' ? 'conflict' : levelOf(org, user.id, node, groupOfRow(r)) === 'write' && (r.field !== 'wbs' || levelOf(org, user.id, r.sub, 'schedule') === 'write') ? '' : 'no_write'; // moving an activity needs the right on both nodes
+      const why = problems.length ? 'file' : r.kind === 'conflict' ? 'conflict' : levelOf(org, user.id, node, groupOfRow(r)) === 'write' && (r.field !== 'wbs' || levelOf(org, user.id, r.sub, 'schedule') === 'write') && rowRightOk(org, user.id, r) ? '' : 'no_write'; // moving an activity needs the right on both nodes
       rows.push({ ...r, si, node, ok: !why, why, stale });
     }
   });

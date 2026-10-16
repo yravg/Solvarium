@@ -45,6 +45,7 @@ export function normColor(raw) {
 export function linkOf(raw) {
   const t = String(raw == null ? '' : raw).trim();
   if (!t) return { kind: 'none' };
+  if (/^(?:[a-z]:[\\/]|\\\\|\[[^\]]+\](?:\/|$))/i.test(t)) return { kind: 'path', text: t }; // a file path (C:\..., \\server\..., [Storage]/...) is a reference but not a web link
   const m = /^([a-z][a-z0-9+.-]*):/i.exec(t);
   if (m && !/^(https?|mailto)$/i.test(m[1])) return { kind: 'unsafe', text: t };
   return { kind: 'link', text: t, href: m ? t : 'https://' + t };
