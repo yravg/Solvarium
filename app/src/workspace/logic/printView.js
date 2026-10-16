@@ -3,6 +3,7 @@
 //   printView(project, cpm, setup, { layouts, day0 (epoch day), E (the engine, for F24 fields) }) -> { ppd, extra, ids, shown, of, missing }
 //     ppd    px per day of the chart: layout.ppd, else the layout zoom (hour .. year); undefined = the print default; 'whole' / 'fromDD' also leave the default
 //     extra  table columns after ID / Activity / Dur: the layout's labelFields tf (total float, days), sd (start), fd (finish); [] without a layout
+//     right  the columns of the right table part (setup.more.rightCols: tf, sd, fd), printed after the chart; [] by default
 //     ids    Set of the activities the filter keeps, null = all
 //     missing  ['layout' | 'filter'] when a reference no longer exists (the print then runs without it, the window says so)
 // ASSUMED: Spider's printpat table has no layout / filter field (probe pack: Code, Name, Corners, Scale, Print* flags; ContentCodes is empty), so these two references
@@ -18,7 +19,7 @@ const COLS = {
 };
 
 export function printView(project, cpm, setup, { layouts = [], day0 = 0, E } = {}) {
-  const s = setup || {}, missing = [], out = { ppd: undefined, extra: [], ids: null, shown: project.activities.length, of: project.activities.length, missing };
+  const s = setup || {}, missing = [], out = { ppd: undefined, extra: [], right: ((s.more && s.more.rightCols) || []).filter(k => COLS[k]).map(k => ({ ...COLS[k], key: k, of: (a) => COLS[k].of(a, cpm, day0) })), ids: null, shown: project.activities.length, of: project.activities.length, missing };
   if (s.layout) {
     const l = layouts.find(x => x.id === s.layout), st = l && l.settings;
     if (!l) missing.push('layout');

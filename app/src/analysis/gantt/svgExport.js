@@ -16,7 +16,8 @@ export function ganttSvg(m, opts = {}) {
   const rowsH = m.rows.reduce((a, r) => a + r.h, 0);
   const panelsH = (m.panels || []).reduce((a, p) => a + p.h, 0);
   const from = opts.from || 0, to = opts.to == null ? m.chartW : opts.to, cw = to - from;
-  const W = tableW + cw, H = titleH + legendH + headH + rowsH + panelsH + 4;
+  const rcols = opts.right && m.rightCols ? m.rightCols : [], rightW = rcols.reduce((a, c) => a + c.w, 0), rx0 = tableW + cw; // print: the right table part after the chart
+  const W = tableW + cw + rightW, H = titleH + legendH + headH + rowsH + panelsH + 4;
   const ox = tableW - from, oy = titleH + legendH + headH, hy = titleH + legendH;
   const o = [];
   o.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="IBM Plex Mono, monospace" font-size="10">`);
@@ -27,6 +28,7 @@ export function ganttSvg(m, opts = {}) {
   o.push(`<rect x="0" y="${hy}" width="${W}" height="${headH}" fill="#F6F0E2" stroke="#D8CDB8"/>`);
   let cx = 0;
   for (const c of m.cols) { const end = c.just === 'flex-end'; o.push(`<text x="${end ? cx + c.w - 6 : cx + 6}" y="${hy + headH / 2 + 3}" text-anchor="${end ? 'end' : 'start'}" fill="#8A8264" font-size="9">${esc(c.label)}</text>`); cx += c.w; o.push(`<line x1="${cx}" y1="${hy}" x2="${cx}" y2="${oy + rowsH}" stroke="#EAE0CC"/>`); }
+  { let rx = rx0; for (const c of rcols) { const end = c.just === 'flex-end'; o.push(`<text x="${end ? rx + c.w - 6 : rx + 6}" y="${hy + headH / 2 + 3}" text-anchor="${end ? 'end' : 'start'}" fill="#8A8264" font-size="9">${esc(c.label)}</text>`); rx += c.w; } }
   o.push('<g clip-path="url(#cc)">');
   for (const t of m.top) o.push(`<text x="${ox + t.x + 5}" y="${hy + 15}" fill="#5C6B60" font-weight="600" font-size="9.5">${esc(t.label)}</text><line x1="${ox + t.x + t.w}" y1="${hy}" x2="${ox + t.x + t.w}" y2="${hy + 24}" stroke="#D8CDB8"/>`);
   for (const t of m.bottom) { if (t.bg && t.bg !== 'transparent') o.push(`<rect x="${ox + t.x}" y="${hy + 24}" width="${t.w}" height="22" fill="${t.bg}"/>`); if (t.label) o.push(`<text x="${ox + t.x + t.w / 2}" y="${hy + 38}" text-anchor="middle" fill="#9A9078" font-size="8.5">${esc(t.label)}</text>`); }
@@ -62,6 +64,7 @@ export function ganttSvg(m, opts = {}) {
   for (const r of m.rows) {
     if (r.kind === 'group') o.push(`<rect x="0" y="${y}" width="${tableW}" height="${r.h}" fill="#EFE6D4"/>`);
     let tx = 0; r.cells.forEach((t, i) => { const c = m.cols[i]; if (!c) return; const end = c.just === 'flex-end'; if (r.cellColors && r.cellColors[i]) o.push(`<rect x="${tx + 3}" y="${y + 2}" width="${Math.max(4, c.w - 6)}" height="${r.h - 4}" rx="3" fill="${esc(r.cellColors[i])}"/>`); o.push(`<text x="${end ? tx + c.w - 6 : tx + 6}" y="${y + r.h / 2 + 3}" text-anchor="${end ? 'end' : 'start'}" fill="${r.kind === 'group' ? '#16261F' : '#3E4B41'}"${r.kind === 'group' ? ' font-weight="700"' : ''}>${esc(t)}</text>`); tx += c.w; });
+    if (rcols.length && r.rcells) { let rx = rx0; if (r.kind === 'group') o.push(`<rect x="${rx0}" y="${y}" width="${rightW}" height="${r.h}" fill="#EFE6D4"/>`); r.rcells.forEach((t, i) => { const c = rcols[i]; if (!c) return; const end = c.just === 'flex-end'; o.push(`<text x="${end ? rx + c.w - 6 : rx + 6}" y="${y + r.h / 2 + 3}" text-anchor="${end ? 'end' : 'start'}" fill="#3E4B41">${esc(t)}</text>`); rx += c.w; }); }
     o.push(`<line x1="0" y1="${y + r.h}" x2="${W}" y2="${y + r.h}" stroke="#EFE6D4"/>`);
     y += r.h;
   }

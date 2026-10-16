@@ -114,7 +114,7 @@ export default function F47Window({ api, props }) {
   const norm = PS.normalizeSetup(setup);
   const layoutList = tab === 'print' ? layoutsOf(api) : [], savedFilters = savedOf(proj);
   const view = React.useMemo(() => (ready ? printView(proj, cpm, { layout: norm.layout, filter: norm.filter }, { layouts: layoutList, day0, E: api.engine() }) : null), [ready, proj, cpm, day0, norm.layout, norm.filter, layoutList.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const model = React.useMemo(() => (ready ? PM.ganttModel(proj, cpm, { day0, title: projName, ppd: view.ppd, extra: view.extra, ids: view.ids }) : null), [ready, proj, cpm, day0, projName, view]);
+  const model = React.useMemo(() => (ready ? PM.ganttModel(proj, cpm, { day0, title: projName, ppd: view.ppd, extra: view.extra, ids: view.ids, right: view.right }) : null), [ready, proj, cpm, day0, projName, view]);
   const pl = model ? PM.plan(model, norm) : null;
   const pi = pl ? Math.min(pageIdx, pl.count - 1) : 0;
   const ctx = { project: projName, date: today(), datadate: RG.isoOfDay(day0) };
