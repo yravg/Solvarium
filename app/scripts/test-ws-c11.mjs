@@ -330,7 +330,7 @@ const fig = (start = '2024-01-01') => { const p = E.buildDragFig1(); p.resources
 await t('F75 member read: dates, cost, load, health (SP-17-22)', () => {
   const f = PF.readFacts(E, fig(), { id: 'x', name: 'X', version: 'Update 2', progress: 50 });
   eq([f.status, f.start, f.finish, f.makespan], ['ok', '2024-01-01', '2024-01-10', 10], 'start Mon 1 Jan, 10 days, last day 10 Jan');
-  eq(f.load.LAB, { name: 'Laborers', total: 56, peak: 8, cap: 8 }, 'laborer days: A 12 + B 20 + C 8 + D 16 = 56, peak 8 of 8');
+  eq(f.load.LAB, { name: 'Laborers', total: 56, peak: 8, cap: 8, from: '2024-01-01', to: '2024-01-10', float: 0 }, 'laborer days: A 12 + B 20 + C 8 + D 16 = 56, peak 8 of 8');
   eq([f.health, f.overloads, f.cost, f.dataDate, f.version], ['good', 0, 102400, '2024-01-01', 'Update 2'], 'no overload = good; cost = 10 days x 10,000 + idle laborers 24 unit-days x 100 (usage 4,4,4,8,8,8,8,4,4,4 against peak 8); data date = start');
   const failed = PF.readMember(E, { id: 'y', name: 'Y', version: 'Update 9' }, () => { throw new Error('file damaged'); });
   eq([failed.status, failed.error, failed.version], ['failed', 'file damaged', 'Update 9'], 'a read that fails is a row, not a crash');
