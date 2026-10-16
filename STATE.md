@@ -1,7 +1,7 @@
 # STATE — read first, update before you stop
 
 Solvarium, scheduling and planning software for construction and offshore projects (display brand; code, repo and storage keys keep their old names, see `docs/brand/README-rebrand.md`).
-Long memory: `HANDOFF.md` (the previous 87-line STATE.md is archived at its end, 2026-10-12). Rules: `CLAUDE.md`. Keep this file under 40 lines; replace facts, do not append history.
+Long memory: `HANDOFF.md` index, sections in `docs/handoff/`; map `docs/00-START.md` (the previous 87-line STATE.md is archived in docs/handoff/2026-10-w2.md, section "2026-10-12 STATE.md archived before shortening"). Rules: `CLAUDE.md`. Keep this file under 40 lines; replace facts, do not append history.
 
 Updated: 2026-10-14.
 ## Spider parity run: parity/final7 is MERGED INTO origin/main (264851b4, 14 Oct 2026, fast-forward from 47c96ad6); resume guide E:/devSchedule/PARITY_RESUME.md
