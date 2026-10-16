@@ -195,7 +195,7 @@ Method: topic text vs grep of app/src (synonyms and en strings tried). "known in
 | 263, 269, 270 | Assignment concept, Workload, Resource-Hours | DONE | resModel.js readAssignments/setAssignment; assignCalc.js (prod x number x load x hours); rollup | - | yes ASG-001/002 |
 | 264 | Assignment Table | PARTIAL | F11Window.jsx grid: act x resource, number, numberMin, prod, load, loadMin, overcap. Missing columns: Type, ASAP/ALAP, Interruptibility, Index, start/finish, float, remaining cost, scheduled qty, notes. F09 generic assign table (spiderColumns.js:12) not verified | M | no |
 | 265, 266 | Assign resources on activities; Assignment properties | DONE | help wave B: assignment properties in F104 (propsKit.js) | L | no |
-| 267, 268 | Group of assignments properties / assignment on group of activities | PARTIAL | help wave B: 267 closed (group of assignments properties, propsKit.js asgMulti). 268 not claimed by the wave | M | no |
+| 267, 268 | Group of assignments properties / assignment on group of activities | DONE | help wave B: 267 (propsKit.js asgMulti). help wave E3: 268 the Assignments add bar offers every WBS group; resModel.js addAssignmentToGroup puts the resource on the activities that lack it in one commit and reports added / skipped. test-help-e3-books, test-help-e3-ui | no | -
 | 271 | Fixed cost of assignments | DONE | help wave E1: `costModel.js` step 2b books F104 asg fixedCost on the FX component; test `test-help-e1-cost.mjs` | M | no |
 | 272, 273 | Assignment / group pop-up (Color, Filter, Delete, Replace, Remove from skill, Cut) | MISSING | none | M | no |
 | 274, 275 | Replacing assignments + window | DONE | help wave B: replacing assignments + window (F104; test:props-windows) | M | no |

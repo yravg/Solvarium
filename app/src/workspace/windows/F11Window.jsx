@@ -123,7 +123,7 @@ export default function F11Window({ api, props }) {
             {nWarnVar ? <Pill tone="warn" title={t('ws.f11.var_warn_tip')} testid="f11-var-warn">{t('ws.f11.var_warn', { n: nWarnVar })}</Pill> : null}
             <span style={{ color: 'var(--muted)', fontSize: 11 }}>{t('ws.f11.formula')}</span>
           </div>
-          <AddRow p={p} t={t} A={A} onAdd={(act, rid, n) => edit(RM.keyOf(act, 'r', rid), { number: n }, t('ws.f11.add_label'))} src={!!src} />
+          <AddRow p={p} t={t} A={A} onAdd={(act, rid, n) => edit(RM.keyOf(act, 'r', rid), { number: n }, t('ws.f11.add_label'))} onGroup={(ids, rid, n) => { const r = RM.addAssignmentToGroup(api.project(), ids, rid, n); if (r.error) return setMsg({ tone: 'bad', text: errText(r.error) }); const res = saveProject(api, api.project(), r.project, t('ws.f11.add_label')); bump(); setMsg(res && res.ok === false ? { tone: 'bad', text: res.error || errText('commit') } : { tone: 'warn', text: t('ws.f11.group_done', { a: r.added, s: r.skipped }) }); }} src={!!src} />
         </div>
         <div style={{ width: 330, flexShrink: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="f11-side">
           <Calculator key={row ? row.key : 'none'} api={api} p={p} row={row} t={t} setMsg={setMsg} bump={bump} siblings={row ? (A.byAct.get(row.act) || []) : []} />
@@ -164,17 +164,17 @@ function AsgRow({ r, sel, onSel, edit, num, t, src, onRemove, tpl }) {
   );
 }
 
-function AddRow({ p, t, A, onAdd, src }) {
+function AddRow({ p, t, A, onAdd, onGroup, src }) {
   const [act, setAct] = React.useState(''), [res, setRes] = React.useState(''), [n, setN] = React.useState('1');
-  const acts = p.activities.filter(a => a.dur > 0), rs = p.resources;
+  const acts = p.activities.filter(a => a.dur > 0), rs = p.resources, wbs = [...new Set(acts.map(a => a.wbs).filter(Boolean))];
   const ready = act && res && Number(n) > 0;
   return (
     <div style={{ borderTop: '1px solid var(--line)', padding: '6px 10px', display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }} data-testid="f11-add">
       <span style={S.lbl}>{t('ws.f11.add')}</span>
-      <Sel value={act} onChange={setAct} width={170} title={t('ws.f11.add_act')} testid="f11-add-act" options={[{ value: '', label: t('ws.f11.add_act') }, ...acts.map(a => ({ value: a.id, label: a.id + ' ' + a.name }))]} />
+      <Sel value={act} onChange={setAct} width={170} title={t('ws.f11.add_act')} testid="f11-add-act" options={[{ value: '', label: t('ws.f11.add_act') }, ...wbs.map(w => ({ value: 'wbs:' + w, label: t('ws.f11.add_group', { w, n: acts.filter(a => a.wbs === w).length }) })), ...acts.map(a => ({ value: a.id, label: a.id + ' ' + a.name }))]} />
       <Sel value={res} onChange={setRes} width={130} title={t('ws.f11.add_res')} testid="f11-add-res" options={[{ value: '', label: t('ws.f11.add_res') }, ...rs.map(r => ({ value: r.id, label: r.id + ' ' + r.name }))]} />
       <input value={n} onChange={e => setN(e.target.value.replace(',', '.'))} title={t('ws.tipfix.number')} data-testid="f11-add-number" style={{ ...S.input, ...S.num, width: 52 }} />
-      <Btn kind="primary" disabled={!ready} onClick={() => { onAdd(act, res, Number(n)); setAct(''); setRes(''); }} testid="f11-add-go">{t('ws.f11.add_go')}</Btn>
+      <Btn kind="primary" disabled={!ready} onClick={() => { if (act.startsWith('wbs:')) onGroup(acts.filter(a => a.wbs === act.slice(4)).map(a => a.id), res, Number(n)); else onAdd(act, res, Number(n)); setAct(''); setRes(''); }} testid="f11-add-go">{t('ws.f11.add_go')}</Btn>
     </div>
   );
 }
