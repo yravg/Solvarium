@@ -1,0 +1,96 @@
+// Formula Table (Spider help: Formulas, Formulas Table, Formulas window, Formulas properties). A formula row is stored on the project (ext.F108.rows)
+// and executed on the activity table: "Target = expression", "Target [Field, value] = expression" (only the rows where Field holds the value),
+// "Target += / -= / *= / /= expression". The expression is the F49 formula language (formula.js); the Target is a user field of the activity table
+// (F49), which fillPreview / fillApply write. Assumptions: only the activity table is a target (the other tables need their own stores); a
+// formula that reads its own target is allowed with the compound forms only (A += 5 is A = A + 5).
+//   rowsOf(project)                        -> rows in table order
+//   newRow(project, patch) / saveRow / removeRow / setGroup
+//   groupsOf(rows)                         -> the group names (a group with no formula is gone)
+//   parse(text)                            -> { ok, target, sel, op, expr, error }
+//   preview(project, text, { ctx, ids })   -> { ok, rows: [{ id, name, before, after, error }], error }
+//   execute(project, text, { ctx, ids })   -> { ok, project, changed, error }
+//   executeGroup(project, group, opts)     -> runs the rows of a group in table order, stops at the first error
+//   autoRun(project, trigger, ctx)         -> trigger 'sched' | 'cost' | 'perf': runs the rows flagged "Execute automatically"
+import { extOf, fillPreview, fillApply, computeTable, STANDARD } from './userFields.js';
+
+export const AUTO = { sched: 'afterSched', cost: 'afterCost', perf: 'afterPerf' };
+const KEY = 'F108';
+const OPS = { '+=': (a, b) => a + b, '-=': (a, b) => a - b, '*=': (a, b) => a * b, '/=': (a, b) => a / b };
+
+export const rowsOf = (project) => (((project && project.ext) || {})[KEY] || {}).rows || [];
+const put = (project, rows) => ({ ...project, ext: { ...(project.ext || {}), [KEY]: { rows } } });
+
+export function newRow(project, patch = {}) {
+  const rows = rowsOf(project), id = rows.reduce((m, r) => Math.max(m, r.id), 0) + 1;
+  const row = { id, code: patch.code || 'F' + id, name: '', group: '', formula: '', notes: '', afterSched: false, afterCost: false, afterPerf: false, all: false, url: '', textColor: '', bgColor: '', ...patch };
+  if (rows.some(r => r.code === row.code)) return { ok: false, error: 'dup' };
+  return { ok: true, row, project: put(project, [...rows, row]) };
+}
+export function saveRow(project, row) {
+  const rows = rowsOf(project), old = rows.find(r => r.id === row.id);
+  if (!old) return { ok: false, error: 'unknown' };
+  const next = { ...old, ...row };
+  if (!String(next.code || '').trim()) return { ok: false, error: 'code' };
+  if (rows.some(r => r.id !== next.id && r.code === next.code)) return { ok: false, error: 'dup' };
+  return { ok: true, project: put(project, rows.map(r => (r.id === next.id ? next : r))) };
+}
+export const removeRow = (project, id) => put(project, rowsOf(project).filter(r => r.id !== id));
+/** Put formulas into a group (blank = out of every group). A group nobody uses is not listed any more. */
+export const setGroup = (project, ids, group) => put(project, rowsOf(project).map(r => (ids.includes(r.id) ? { ...r, group: String(group || '').trim() } : r)));
+export const groupsOf = (rows) => [...new Set(rows.map(r => r.group).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+
+const unq = (s) => { s = String(s).trim(); return /^(".*"|'.*')$/.test(s) ? s.slice(1, -1) : s; };
+const code = (s) => { s = String(s).trim(); return s.startsWith('{') && s.endsWith('}') ? s.slice(1, -1) : s; };
+export function parse(text) {
+  const m = /^\s*(\{[^}]+\}|[A-Za-z_][\w.]*)\s*(?:\[([^\]]*)\])?\s*(\+\s*=|-\s*=|\*\s*=|\/\s*=|=)\s*([\s\S]+?)\s*$/.exec(String(text || ''));
+  if (!m) return { ok: false, error: 'syntax' };
+  const mod = m[2] == null ? null : m[2].split(/[;,]/).map(unq);
+  if (mod && mod.length !== 2) return { ok: false, error: 'modifier' };
+  return { ok: true, target: code(m[1]), sel: mod ? { field: mod[0], value: mod[1] } : null, op: m[3].replace(/\s+/g, ''), expr: m[4] };
+}
+
+export function preview(project, text, { ctx = {}, ids = null } = {}) {
+  const p = parse(text);
+  if (!p.ok) return { ok: false, error: p.error, rows: [] };
+  const ext = extOf(project);
+  if (!ext.fields.some(f => f.code === p.target)) return { ok: false, error: 'target', rows: [] };
+  let want = ids ? new Set(ids) : null;
+  if (p.sel) {
+    const t = computeTable(project, ctx), known = [...STANDARD, ...ext.fields.map(f => f.code)];
+    if (!known.includes(p.sel.field)) return { ok: false, error: 'selector', rows: [] };
+    const hit = project.activities.filter(a => { const v = (t.values.get(a.id) || {})[p.sel.field]; const s = t.std.get(a.id) || {}; return String(v !== undefined ? v : s[p.sel.field]) === p.sel.value; }).map(a => a.id);
+    want = want ? new Set(hit.filter(i => want.has(i))) : new Set(hit);
+  }
+  const r = fillPreview(project, p.target, p.expr, want ? [...want] : null, ctx);
+  if (!r.ok || p.op === '=') return r;
+  const f = OPS[p.op];
+  return { ok: true, rows: r.rows.map(x => {
+    if (x.error || x.after == null) return x;
+    const a = +x.before || 0, b = +x.after;
+    if (!Number.isFinite(b)) return { ...x, after: null, error: 'not a number' };
+    const v = f(a, b);
+    return Number.isFinite(v) ? { ...x, after: v } : { ...x, after: null, error: 'not a number' };
+  }) };
+}
+export function execute(project, text, opts = {}) {
+  const r = preview(project, text, opts);
+  if (!r.ok) return { ok: false, error: r.error };
+  const bad = r.rows.find(x => x.error);
+  if (bad) return { ok: false, error: bad.id + ': ' + bad.error };
+  const p = parse(text), changed = r.rows.filter(x => String(x.before) !== String(x.after)).length;
+  return { ok: true, project: fillApply(project, p.target, r.rows), changed };
+}
+function runRows(project, rows, opts) {
+  let q = project, changed = 0;
+  for (const r of rows) {
+    const e = execute(q, r.formula, { ...opts, ids: r.all ? null : opts.visible || null });
+    if (!e.ok) return { ok: false, error: r.code + ': ' + e.error, project: q, changed, failed: r.id };
+    q = e.project; changed += e.changed;
+  }
+  return { ok: true, project: q, changed };
+}
+export const executeGroup = (project, group, opts = {}) => runRows(project, rowsOf(project).filter(r => (group ? r.group === group : true) && r.formula), opts);
+export function autoRun(project, trigger, ctx = {}) {
+  const flag = AUTO[trigger], rows = rowsOf(project).filter(r => r[flag] && r.formula);
+  return rows.length ? runRows(project, rows, { ctx }) : { ok: true, project, changed: 0 };
+}

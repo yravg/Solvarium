@@ -483,7 +483,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                     </div>
                   </div>
                 ) : r.asgNew ? (
-                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-asg-row" data-kind={r.kind} data-parent={r.parentId} data-res={r.id} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
+                  <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} onContextMenu={r.onMenu} data-testid="gantt-asg-row" data-kind={r.kind} data-parent={r.parentId} data-res={r.id} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div role="gridcell" dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: asgTint(r.tint), borderRight: '2px solid #D8CDB8', borderBottom: '1px solid rgba(224,214,194,.45)', boxSizing: 'border-box', overflow: 'hidden' }}>
                       <span style={{ width: v.gtIdW || 40, flex: 'none' }} />
                       <span data-ckey="name" title={r.tip} style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>

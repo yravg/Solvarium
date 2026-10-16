@@ -193,12 +193,21 @@ export function rowsToTsv(project, ids, keys, ctx = {}) {
 /**
  * Paste copied rows after `afterId` with new ids of the project's pattern; links between pasted rows are kept (renamed), others dropped.
  * sameLevel (Ctrl+D): the pasted rows take the anchor row's phase. -> { project, ids, map }
+ * recode (Spider "Change activity and phase codes"): { prefix, postfix, volK, durK, fromN, repl } - codes get the prefix / postfix, from the Nth symbol `repl` overwrites
+ * that many characters, volume and duration are multiplied (a working duration stays at least 1, a milestone stays 0). A code that is already used or repeats: { error: 'dup' }, nothing changes.
  */
 export function pasteRows(project, payload, afterId, opts = {}) {
-  const p = cloneProject(project), map = new Map(), taken = [];
-  for (const a of payload.acts) { const id = nextActivityId(project, taken); taken.push(id); map.set(a.id, id); }
+  const p = cloneProject(project), map = new Map(), taken = [], rc = opts.recode;
+  const recoded = (id) => { const n = Math.max(0, Math.floor(+rc.fromN || 0)), r = String(rc.repl || ''); const b = n > 0 && r ? id.slice(0, n - 1) + r + id.slice(n - 1 + r.length) : id; return String(rc.prefix || '') + b + String(rc.postfix || ''); };
+  const used = new Set(project.activities.map(a => a.id));
+  for (const a of payload.acts) {
+    const id = rc ? recoded(a.id) : nextActivityId(project, taken);
+    if (rc && (used.has(id) || taken.includes(id))) return { project, ids: [], map, error: 'dup' };
+    taken.push(id); map.set(a.id, id);
+  }
   const anchor = project.activities.find(a => a.id === afterId);
   const neu = payload.acts.map(a => ({ ...cloneAct(a), id: map.get(a.id), name: a.name + ' (copy)', preds: a.preds.filter(l => map.has(l.id)).map(l => ({ ...l, id: map.get(l.id) })), ...(opts.sameLevel && anchor ? { wbs: anchor.wbs } : {}) }));
+  if (rc) for (const a of neu) { const k = +rc.durK, v = +rc.volK; if (k > 0 && a.dur > 0) a.dur = Math.max(1, Math.round(a.dur * k)); if (v > 0 && a.volume) a.volume = a.volume * v; }
   for (const a of neu) { delete a.status; delete a.actStart; delete a.actFinish; delete a.remain; }
   const idx = afterId ? p.activities.findIndex(a => a.id === afterId) : p.activities.length - 1;
   p.activities.splice(idx + 1, 0, ...neu);

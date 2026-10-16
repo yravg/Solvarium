@@ -4814,10 +4814,12 @@
    "code": [
     "app/src/workspace/logic/phaseOps.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-paste-recode"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "new phase same level / below (`ws.f26.phase_same`, `phase_below`), delete, cut/paste. Not found: Paste -> same level / one level lower, Insert -> same level, \"Change activity and phase codes\" window (prefix, postfix, volume/duration/cost co",
+   "gap": "change codes on paste and Paste same level done; Insert same level open",
    "size": "M"
   },
   {
@@ -5053,10 +5055,12 @@
     "app/src/workspace/logic/filterBuilder.js",
     "app/src/workspace/logic/reportsMenu.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-filter-direct"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "chain filters preds / succs / both (filterBuilder.js:46), report submenus (reportsMenu.js). Not found: \"Activities linked with selected only\" (direct neighbours), Expand to assignments; network pop-up not verified",
+   "gap": "beam \"linked with selected only\" done; Expand to assignments open",
    "size": "S"
   },
   {
@@ -5064,16 +5068,18 @@
    "kind": "help-topic",
    "title": "Copy / move activities on Gantt",
    "area": "spider-help-s2",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Copy / move activities on Gantt (help idx 189,190)",
    "prd": [],
    "code": [],
-   "tests": [],
+   "tests": [
+    "test:e2-paste-recode"
+   ],
    "windowId": null,
    "windows": [
     "F26"
    ],
-   "gap": "cut / copy / paste with link bridging (F26). Missing: change-codes window (prefix, postfix, coefficient, Replace from Nth symbol), Paste -> One level lower / Same level",
+   "gap": "cut / copy / paste with link bridging, Paste same level, change codes on paste",
    "size": "M"
   },
   {
@@ -5101,16 +5107,18 @@
    "kind": "help-topic",
    "title": "Link Table columns",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Link Table columns (help idx 197)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/links.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-links"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "link properties built (F104). Extra link columns (Notes, Primary, Resource Dependency, State of Switch, Identifier, double-lag columns) not built",
+   "gap": "help wave E2: extra link columns on the Links window (linkExtras.js; test:e2-links)",
    "size": "M"
   },
   {
@@ -5178,14 +5186,17 @@
    "kind": "help-topic",
    "title": "Links window (Add / Properties / Delete / auto close)",
    "area": "spider-help-s3",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Links window (Add / Properties / Delete / auto close) (help idx 205)",
    "prd": [],
    "code": [],
-   "tests": [],
+   "tests": [
+    "test:e2-links",
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no popup for the 2nd link of a pair; grep \"Automatically close\" none",
+   "gap": "help wave E2: Links window with the 2nd link of a pair, Add / Properties / Delete, Automatically close (F15Pair.jsx, F15Window.jsx; test:e2-links)",
    "size": "S"
   },
   {
@@ -5212,7 +5223,7 @@
    "kind": "help-topic",
    "title": "Move activity between phases on Activity Network (Shift-drag)",
    "area": "spider-help-s3",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Move activity between phases on Activity Network (Shift-drag) (help idx 195)",
    "prd": [],
    "code": [
@@ -5221,10 +5232,13 @@
     "app/src/workspace/shell/NavBody.jsx",
     "app/src/workspace/quick/DndLayer.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-network",
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "F55Window.jsx:87 onDragLink only proposes links; SceneSvg.jsx:24 uses shiftKey as link type; reparent exists only in shell/NavBody.jsx:126 and quick/DndLayer.jsx",
+   "gap": "help wave E2: Show WBS pill + Shift-drag to another phase frame (diagrams.js phaseMove, F55Window.jsx; test:e2-network, test-e2-ui)",
    "size": "S"
   },
   {
@@ -5232,16 +5246,19 @@
    "kind": "help-topic",
    "title": "Pred/succ diagram, toolbar, pop-up menus",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Pred/succ diagram, toolbar, pop-up menus (help idx 209-212)",
    "prd": [],
    "code": [
     "app/src/workspace/windows/F55Window.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-network",
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "F55Window.jsx view 'neighbours' (diagrams.js neighbourhood) is read-only. Missing: Create preceding / succeeding activity, activity menu (Properties, Color, Form, Delete), toolbar (open/save/print/undo/script/template/search/grid), opening ",
+   "gap": "help wave E2: preceding / succeeding menus, Color / Form, toolbar, Links Diagram button (F55Window.jsx, F01Window.jsx). Template and print preview not on this window",
    "size": "M"
   },
   {
@@ -5291,17 +5308,20 @@
    "kind": "help-topic",
    "title": "Add / edit / delete / pop-up department in OBS",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Add / edit / delete / pop-up department in OBS (help idx 220-223)",
    "prd": [],
    "code": [
     "app/src/workspace/windows/F21Window.jsx",
     "app/src/workspace/logic/structures.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-obs",
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "OBS exists as structure (F21Window.jsx:186 add OBS; structures.js) and OBS org chart (diagrams.js obsTree/defaultObs) but nodes are not departments with properties; no New department same level / one level lower menu on the diagram",
+   "gap": "help wave E2: OBS department pop-up New same level / lower, Properties, Delete (logic/obsNodes.js, F55Window.jsx)",
    "size": "M"
   },
   {
@@ -5382,19 +5402,21 @@
    "kind": "help-topic",
    "title": "Add / edit / delete resources on Resource Gantt",
    "area": "spider-help-s3",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Add / edit / delete resources on Resource Gantt (help idx 231-233)",
    "prd": [],
    "code": [
     "app/src/views/GanttInteract.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [
     "F14",
     "F17"
    ],
-   "gap": "no row New/Delete in Resource Gantt (F14, GanttInteract.jsx); only via F17",
+   "gap": "New resource (f14e-newres), Properties and Delete menus on the Resource Gantt",
    "size": "M"
   },
   {
@@ -5402,17 +5424,19 @@
    "kind": "help-topic",
    "title": "Resource pop-up and group pop-up on Resource Gantt (Table report, Diagram, Colour copy/paste, Show only selected / Hide / Only overloaded, Cut, Copy, Convert to Dept)",
    "area": "spider-help-s3",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Resource pop-up and group pop-up on Resource Gantt (Table report, Diagram, Colour copy/paste, Show only selected / Hide / Only overloaded, Cut, Copy, Convert to Dept) (help idx 234, 235)",
    "prd": [],
    "code": [
     "app/src/workspace/windows/F14Window.jsx",
     "app/src/views/GanttInteract.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "none in F14Window.jsx / GanttInteract.jsx (grep \"Only overloaded\" none)",
+   "gap": "help wave E2: Resource Gantt resource and group menus clicked in a browser (test-e2-ui.mjs); F14Edit paste-colour bug found by it and fixed",
    "size": "M"
   },
   {
@@ -5673,14 +5697,17 @@
    "kind": "help-topic",
    "title": "Assignment / group pop-up (Color, Filter, Delete, Replace, Remove from skill, Cut)",
    "area": "spider-help-s3",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Assignment / group pop-up (Color, Filter, Delete, Replace, Remove from skill, Cut) (help idx 272, 273)",
    "prd": [],
    "code": [],
-   "tests": [],
+   "tests": [
+    "test:e2-asg-menu",
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "none",
+   "gap": "assignment row pop-up Properties and Delete done; Color, Filter, Replace, Remove from skill, Cut and the group pop-up open",
    "size": "M"
   },
   {
@@ -5730,13 +5757,16 @@
    "code": [
     "app/src/workspace/windows/F11Window.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-asg-menu",
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [
     "F11",
     "F51"
    ],
-   "gap": "F11 view 'crew' rows (F11Window.jsx:32), F51 assign (f51-assign-act). Missing: assignment properties window (Data/Assignments/Notes), group window, Gantt pop-up (Properties, Color, Delete, Replace)",
+   "gap": "crew row Properties done; team pop-up (no team rows) and skill pool menu open",
    "size": "M"
   },
   {
@@ -6113,12 +6143,16 @@
    "code": [
     "app/src/workspace/logic/formula.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:wc-formula",
+    "test:e2-formula-table",
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [
     "F49"
    ],
-   "gap": "`formula.js` compile/evaluate for user fields (F49). Missing: Formula Table + groups, Action > Formulas on any table / Gantt / document, auto-execute flags (after performance input / cost calc / scheduling; grep afterSched: none)",
+   "gap": "help wave E2: groups, Execute, auto after scheduling / performance input / cost calculation, Insert field / function. Open: targets beyond activity user fields, Formulas on table toolbars other than the Action menu",
    "size": "L"
   },
   {
@@ -6144,18 +6178,20 @@
    "kind": "help-topic",
    "title": "Functions + window",
    "area": "spider-help-s4",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Functions + window (help idx 350-351)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/formula.js"
    ],
    "tests": [
-    "test:wc-formula"
+    "test:wc-formula",
+    "test:e2-formula",
+    "test:e2-ui"
    ],
    "windowId": null,
    "windows": [],
-   "gap": "#RowNumber, #LastRow, ColorRGB, SubString, FindString, Replace built (formula.js; test:wc-formula). Not built: Contains, FindCharBack, Insert, ReplaceAllChar, date/time and math functions",
+   "gap": "help wave E2: Contains, FindCharBack, ReplaceAllChar, RoundTo, math, Insert field / function",
    "size": "M"
   },
   {
@@ -8252,10 +8288,13 @@
     "app/src/workspace/windows/F21Window.jsx",
     "app/src/workspace/logic/groupWork.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-gantt-cols",
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "phase managers, several, first = responsible (groupWork.js assignManagers). Phases page + Responsible button and Gantt Managers column open",
+   "gap": "phase managers (groupWork.js) and Managers Gantt column done; Phases page Responsible button not checked",
    "size": "S"
   },
   {
@@ -8733,18 +8772,21 @@
    "kind": "help-topic",
    "title": "Chat in Spider Project and WEB, Message window (image with text, Chat messages [number] Gantt column)",
    "area": "spider-help-s7",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Chat in Spider Project and WEB, Message window (image with text, Chat messages [number] Gantt column) (help idx 671-672)",
    "prd": [],
    "code": [
     "app/src/workspace/windows/F74Window.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-gantt-cols",
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [
     "F74"
    ],
-   "gap": "chat image attachment done (windows/F74Window.jsx). Per-activity message count column missing",
+   "gap": "chat image attachment (F74Window.jsx) and Messages Gantt column",
    "size": "S"
   },
   {
@@ -8812,16 +8854,18 @@
    "kind": "help-topic",
    "title": "Search/replace window (restrictions: none / cell beginning / whole word; scope column or table; replace in cells)",
    "area": "spider-help-s7",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Search/replace window (restrictions: none / cell beginning / whole word; scope column or table; replace in cells) (help idx 677)",
    "prd": [],
    "code": [
     "app/src/workspace/quick/FindBar.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-find"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "cell beginning, whole word, case done (quick/FindBar.jsx). Backward and From cursor missing",
+   "gap": "help wave E2: Backward and From cursor on the find bar (quick/FindBar.jsx, QuickCore, selectionOps; test:e2-find). Find-bar selects not smoke-tested in a browser",
    "size": "S"
   },
   {
@@ -8899,6 +8943,37 @@
     "HT-298"
    ],
    "basis": "descriptor + window file; added after help waves A-D"
+  },
+  {
+   "id": "F108",
+   "kind": "window",
+   "title": "Formulas",
+   "area": "plan",
+   "code": [
+    "app/src/workspace/features/F108.js",
+    "app/src/workspace/windows/F108Window.jsx",
+    "app/src/workspace/logic/formulaTable.js"
+   ],
+   "tests": [
+    "test:e2-formula-table",
+    "test:e2-ui"
+   ],
+   "windowId": "F108",
+   "gaps": [
+    "auto-execute after cost calculation / performance input",
+    "Insert Field / Function buttons",
+    "targets beyond user fields of the activity table"
+   ],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/parity/spider-help/help-topic-audit-2026-10-15.md"
+   ],
+   "help_topics_open": [
+    "HT-344-348",
+    "HT-350-351"
+   ],
+   "basis": "descriptor + window file; added in help wave E2"
   }
  ]
 }
