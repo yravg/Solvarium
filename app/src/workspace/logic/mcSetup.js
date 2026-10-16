@@ -24,7 +24,7 @@ export const FIELD_SUPPORT = { duration: 'sampled', cost: 'derived', volume: 'no
 
 // ------------------------------------------------------------------ stored setup
 const DEFAULT = {
-  mode: 'sched', base: 'scenarios', tpl: { lo: 0.9, hi: 1.4, minDur: 3 }, dist: 'tri', iterations: DEFAULT_ITERATIONS, seed: 42,
+  mode: 'sched', basic: 'ml', base: 'scenarios', tpl: { lo: 0.9, hi: 1.4, minDur: 3 }, dist: 'tri', iterations: DEFAULT_ITERATIONS, seed: 42,
   corr: { fields: true, groups: true, resources: false }, fieldDist: {}, select: null, inputs: {}, events: [], groups: [],
   limits: { upper: 20, average: 8 }, classes: [80, 60, 40, 20], runs: [], trends: [],
   stop: { on: false, tolWd: 1 },   // QSR-002: end the run when P80 has converged (mc.js Aggregator); off = the run ends at the iteration cap
@@ -34,6 +34,7 @@ export function setupOf(project) {
   const x = (project.ext && project.ext.F66) || {};
   const s = { ...DEFAULT, ...x, tpl: { ...DEFAULT.tpl, ...x.tpl }, corr: { ...DEFAULT.corr, ...x.corr }, limits: { ...DEFAULT.limits, ...x.limits }, stop: { ...DEFAULT.stop, ...x.stop } };
   if (!MODES.includes(s.mode)) s.mode = 'sched';
+  if (!THREE.includes(s.basic)) s.basic = 'ml';
   if (!['scenarios', 'template', 'manual'].includes(s.base)) s.base = 'scenarios';
   if (!DIST_LABELS[s.dist]) s.dist = 'tri';
   s.fieldDist = Object.fromEntries(Object.entries(s.fieldDist || {}).filter(([f, d]) => FIELDS.includes(f) && DIST_LABELS[d]));
@@ -101,8 +102,10 @@ const portable = (p) => ({ name: p.name, activities: p.activities, calendars: p.
 /** What startSimulation takes: { project, cfg, opts } (or { ok: false, error }). */
 export function payloadOf(project, setup = setupOf(project)) {
   let p = project, cfg = buildCfg(project, setup);
+  // Basic Values (Spider Monte Carlo settings): the installation version is scheduled with the optimistic / pessimistic values of the inputs (most likely = the plan as it is); the draws still come from cfg
+  if (setup.basic === 'o' || setup.basic === 'p') p = setProjectValues(project, setup, setup.basic).project;
   if (setup.mode === 'none') {
-    const f = fixedPathProject(project);
+    const f = fixedPathProject(p);
     if (!f.ok) return f;
     p = f.project; cfg = { ...cfg, tracked: [f.term] };
   }
