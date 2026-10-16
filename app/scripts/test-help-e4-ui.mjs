@@ -40,6 +40,12 @@ if (run('F40')) {
   await pg.locator(sel('f40-sp-weekSun')).check(); await pg.waitForTimeout(200);
   const stored = await pg.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.F40.spider') || 'null'));
   ok(stored && stored.recentLen === 5 && stored.weekSun === true, 'the options persist in airl.ws.F40.spider: ' + JSON.stringify(stored));
+  ok(await has(pg, 'f40-sp-dateCustom'), 'Additional page has "Use these date and time settings"');
+  ok(await has(pg, 'f40-sp-why-apiPort') && !(await has(pg, 'f40-sp-apiPort')), 'a server option gives its reason and no dead control');
+  await pg.getByLabel('Primary').first().check().catch(() => {}); await pg.waitForTimeout(250);
+  ok(/browser/i.test(await text(pg, 'f40-sp-why-tempFolder')), 'the temporary folder option says why it does not apply: ' + (await text(pg, 'f40-sp-why-tempFolder')).slice(0, 60));
+  await pg.getByLabel('New projects and documents').first().check().catch(() => {}); await pg.waitForTimeout(250);
+  ok(await has(pg, 'f40-sp-newDateFmt'), 'New projects page has the date-time format of new columns');
   await pg.getByLabel('Column names').first().check().catch(() => {});
   await pg.waitForTimeout(250);
   ok(await has(pg, 'f40-colnames'), 'Column names page opens');

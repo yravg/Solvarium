@@ -1,6 +1,6 @@
 // Workspace options, Spider pages Primary and Additional (Spider help: Workspace options): the options of the help that the F40 table did not have.
 //   OPTS            every option: page, frame, default, clamp. `via` says what the web app does with it: 'used' (a screen reads it), 'bridge' (written to the Undo and saving
-//                   preferences), 'stored' (kept for the user; the screen that would read it is not wired: the window says so), 'na' (a desktop-only thing, the window says so)
+//                   preferences), 'na' (a desktop-only thing or one the web app covers another way: the window gives the reason, i18n key why_<option>)
 //   readAll(get)    all options clamped from get(key, def) (api.prefs('F40').get); one object under the key 'spider'
 //   weekStart(o)    0 (Sunday) or 1 (Monday), the first day of a week in report period grids
 //   groupDigits / dateWithOptions / timeWithOptions / parseTypedDate   the Additional page: digit groups with spaces, date and time delimiters and order, two-digit years, typing 7_3_21_15
@@ -12,46 +12,48 @@ const O = (page, frame, def, norm, via) => ({ page, frame, def, norm, via });
 export const OPTS = {
   // Primary > Autosave, Files, Undo
   autosaveMin: O('primary', 'autosave', 0.5, (v) => (v === '' || v == null || !Number.isFinite(+v) ? 0.5 : Math.max(0.2, Math.min(10, Math.round(+v * 10) / 10))), 'bridge'),
-  tempFolder: O('primary', 'autosave', '', text, 'stored'),
-  copyPrev: O('primary', 'files', true, bool, 'stored'),
-  recycleBin: O('primary', 'files', true, bool, 'stored'),
-  lockFiles: O('primary', 'files', false, bool, 'stored'),
+  tempFolder: O('primary', 'autosave', '', text, 'na'),
+  copyPrev: O('primary', 'files', true, bool, 'na'),
+  recycleBin: O('primary', 'files', true, bool, 'na'),
+  lockFiles: O('primary', 'files', false, bool, 'na'),
   recentLen: O('primary', 'files', 8, int(0, 50, 8), 'used'),
   undoDepth: O('primary', 'undo', 200, int(1, 1000, 200), 'bridge'),
-  askUndo: O('primary', 'undo', false, bool, 'stored'),
+  askUndo: O('primary', 'undo', false, bool, 'used'),
   // Primary > Windows
-  openProjects: O('primary', 'windows', false, bool, 'stored'),
-  openLastWindow: O('primary', 'windows', false, bool, 'stored'),
+  openProjects: O('primary', 'windows', false, bool, 'used'),
+  openLastWindow: O('primary', 'windows', false, bool, 'used'),
   taskbarAll: O('primary', 'windows', false, bool, 'na'),
-  navBar: O('primary', 'windows', true, bool, 'stored'),
+  navBar: O('primary', 'windows', true, bool, 'na'),
   twoMonitors: O('primary', 'windows', false, bool, 'na'),
   multiInstance: O('primary', 'windows', false, bool, 'na'),
   // Primary > Objects
-  openProps: O('primary', 'objects', false, bool, 'stored'),
-  linkProps: O('primary', 'objects', false, bool, 'stored'),
-  linkPrevCal: O('primary', 'objects', false, bool, 'stored'),
-  warnUsed: O('primary', 'objects', true, bool, 'stored'),
-  confirmDelete: O('primary', 'objects', true, bool, 'stored'),
+  openProps: O('primary', 'objects', false, bool, 'used'),
+  linkProps: O('primary', 'objects', false, bool, 'na'),
+  linkPrevCal: O('primary', 'objects', false, bool, 'na'),
+  warnUsed: O('primary', 'objects', true, bool, 'used'),
+  confirmDelete: O('primary', 'objects', false, bool, 'used'),
   // Additional > Appearance, Date and time, Export to spreadsheet, Working as a server
   digitSpaces: O('additional', 'appearance', false, bool, 'used'),
-  linksInPredSucc: O('additional', 'appearance', false, bool, 'stored'),
-  dateDelim: O('additional', 'datetime', '.', pick(['.', '/', '-'], '.'), 'stored'),
-  timeDelim: O('additional', 'datetime', ':', pick([':', '.'], ':'), 'stored'),
-  dateOrder: O('additional', 'datetime', 'dmy', pick(['dmy', 'mdy', 'ymd'], 'dmy'), 'stored'),
-  year2: O('additional', 'datetime', false, bool, 'stored'),
+  linksInPredSucc: O('additional', 'appearance', true, bool, 'used'),
+  dateCustom: O('additional', 'datetime', false, bool, 'used'),
+  dateDelim: O('additional', 'datetime', '.', pick(['.', '/', '-'], '.'), 'used'),
+  timeDelim: O('additional', 'datetime', ':', pick([':', '.'], ':'), 'used'),
+  dateOrder: O('additional', 'datetime', 'dmy', pick(['dmy', 'mdy', 'ymd'], 'dmy'), 'used'),
+  year2: O('additional', 'datetime', false, bool, 'used'),
   weekSun: O('additional', 'datetime', false, bool, 'used'),
-  spreadsheet: O('additional', 'spreadsheet', 'excel', pick(['excel', 'calc'], 'excel'), 'stored'),
-  notifText: O('additional', 'spreadsheet', '', (v) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, '').slice(0, 600), 'stored'),
-  serverIp: O('additional', 'server', '', (v) => { const s = String(v == null ? '' : v).trim(); return /^(\d{1,3}\.){3}\d{1,3}$/.test(s) && s.split('.').every(x => +x <= 255) ? s : ''; }, 'stored'),
-  apiStartup: O('additional', 'server', false, bool, 'stored'),
-  apiPort: O('additional', 'server', 8080, int(1024, 65535, 8080), 'stored'),
-  noAuth: O('additional', 'server', false, bool, 'stored'),
-  chatStartup: O('additional', 'server', false, bool, 'stored'),
-  chatPort: O('additional', 'server', 8010, int(1024, 65535, 8010), 'stored'),
+  spreadsheet: O('additional', 'spreadsheet', 'excel', pick(['excel', 'calc'], 'excel'), 'na'),
+  notifText: O('additional', 'spreadsheet', '', (v) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, '').slice(0, 600), 'used'),
+  serverIp: O('additional', 'server', '', (v) => { const s = String(v == null ? '' : v).trim(); return /^(\d{1,3}\.){3}\d{1,3}$/.test(s) && s.split('.').every(x => +x <= 255) ? s : ''; }, 'na'),
+  apiStartup: O('additional', 'server', false, bool, 'na'),
+  apiPort: O('additional', 'server', 8080, int(1024, 65535, 8080), 'na'),
+  noAuth: O('additional', 'server', false, bool, 'na'),
+  chatStartup: O('additional', 'server', false, bool, 'na'),
+  chatPort: O('additional', 'server', 8010, int(1024, 65535, 8010), 'na'),
   // New projects and documents options (page of its own)
-  newLayout: O('newdocs', 'project', '', text, 'stored'),
-  newSetupWindow: O('newdocs', 'project', false, bool, 'stored'),
-  newVarianceAll: O('newdocs', 'project', false, bool, 'stored'),
+  newDateFmt: O('newdocs', 'columns', 'h:mm', pick(['d', 'h:mm', 'h:mm:ss'], 'h:mm'), 'used'),
+  newLayout: O('newdocs', 'project', '', text, 'na'),
+  newSetupWindow: O('newdocs', 'project', false, bool, 'na'),
+  newVarianceAll: O('newdocs', 'project', false, bool, 'na'),
 };
 export const KEYS = Object.keys(OPTS);
 export const norm = (k, v) => (OPTS[k] ? OPTS[k].norm(v) : undefined);

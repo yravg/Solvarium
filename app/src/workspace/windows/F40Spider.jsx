@@ -11,7 +11,7 @@ import { Chip, Btn, Sec, Check, Radio, Num, Sel, Txt } from './c12kit.jsx';
 const PAGES = ['primary', 'additional', 'colnames', 'newdocs'];
 const LISTS = {
   dateDelim: [['.', 'dl_point'], ['/', 'dl_slash'], ['-', 'dl_hyphen']], timeDelim: [[':', 'dl_colon'], ['.', 'dl_point']],
-  dateOrder: [['dmy', 'od_dmy'], ['mdy', 'od_mdy'], ['ymd', 'od_ymd']], spreadsheet: [['excel', 'ss_excel'], ['calc', 'ss_calc']],
+  dateOrder: [['dmy', 'od_dmy'], ['mdy', 'od_mdy'], ['ymd', 'od_ymd']], spreadsheet: [['excel', 'ss_excel'], ['calc', 'ss_calc']], newDateFmt: [['d', 'nd_d'], ['h:mm', 'nd_min'], ['h:mm:ss', 'nd_sec']],
 };
 const PORTS = ['apiPort', 'chatPort'], TEXTS = ['tempFolder', 'newLayout', 'serverIp'];
 
@@ -76,8 +76,8 @@ export default function Spider({ api, refresh }) {
                 <tr><th colSpan={3}>{h('fr_' + fr)}</th></tr>
                 {SO.KEYS.filter(k => SO.OPTS[k].page === page && SO.OPTS[k].frame === fr).map(k => (
                   <tr key={k} data-testid={'f40-sp-row-' + k}>
-                    <td>{typeof SO.OPTS[k].def === 'boolean' ? ctl(k) : <b>{h('o_' + k)}</b>}</td>
-                    <td>{typeof SO.OPTS[k].def === 'boolean' ? null : ctl(k)}</td>
+                    <td>{SO.OPTS[k].via === 'na' || typeof SO.OPTS[k].def !== 'boolean' ? <b>{h('o_' + k)}</b> : ctl(k)}</td>
+                    <td>{SO.OPTS[k].via === 'na' ? <span className="c4-note" data-testid={'f40-sp-why-' + k}>{h('why_' + k)}</span> : typeof SO.OPTS[k].def === 'boolean' ? null : ctl(k)}</td>
                     <td><Chip kind={SO.OPTS[k].via === 'stored' || SO.OPTS[k].via === 'na' ? 'na' : 'good'} testid={'f40-sp-via-' + k}>{h('via_' + SO.OPTS[k].via)}</Chip></td>
                   </tr>
                 ))}
