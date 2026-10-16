@@ -7,6 +7,7 @@ import { priceProject } from '../analysis/timecost/costs.js';
 import { inputsFor } from '../analysis/timecost/model.js';
 import { fitNameWidth } from '../workspace/logic/ganttPanes.js';
 import { daygridDrag } from '../workspace/logic/reserveView.js';
+import { asgTarget, deleteAsg } from '../workspace/logic/ganttAsgMenu.js';
 
 export const ganttViewHelpers = {
   /** IMP-007: one value per key, rebuilt only when a dependency is another object (a project edit replaces the project and the CPM result) */
@@ -41,6 +42,15 @@ export const ganttViewHelpers = {
       if (this._dgDrag === st) this.forceUpdate();
     }, 0);
     return st;
+  },
+  /** E2 (help 272, 278-284): right-click on an assignment row under an activity: Properties (F104) and Delete assignment */
+  gtAsgMenu(e, actId, q) {
+    const t = asgTarget(actId, q); if (!t) return;
+    e.preventDefault();
+    const api = this.wsApi();
+    api.contextMenu({ x: e.clientX, y: e.clientY, title: q.name, items: [
+      { id: 'asg-props', label: tr('ws.e2.asg_props'), run: () => this.wsOpen('F104', { kind: t.kind, ids: [t.key] }) },
+      ...(t.canDelete ? [{ id: 'asg-del', label: tr('ws.e2.asg_del'), run: () => { const r = deleteAsg(this.project, t); if (r.error) api.toast(r.error); else api.commit(r.project, tr('ws.e2.asg_del_label')); } }] : [])] });
   },
   /** A child row of the Resource / Material Gantt shows its activity in the Activity Gantt (the existing reveal helper selects it and scrolls to its row). */
   gtRevealActivity(id) {

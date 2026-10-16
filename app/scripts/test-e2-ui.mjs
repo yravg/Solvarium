@@ -184,6 +184,21 @@ ok(await pg.locator('[data-testid="gt-head-sp_mgr"]').count() === 1, 'both colum
 const cellsM = await pg.$$eval('[data-testid="gt-cell-msgs"]', els => els.map(e => e.textContent)), cellsG = await pg.$$eval('[data-testid="gt-cell-mgr"]', els => els.map(e => e.textContent));
 ok(cellsM.includes('2') && cellsG.includes('Ann'), 'a row shows 2 messages and the manager Ann');
 
+console.log('Gantt assignment pop-up');
+await pg.evaluate(() => { window.__wsApp.gtSet('asgRows', true); });
+await pg.waitForSelector('[data-testid="gantt-asg-row"]');
+const nAsg0 = await pg.locator('[data-testid="gantt-asg-row"]').count();
+const row = pg.locator('[data-testid="gantt-asg-row"]').first(), rowRes = pg.locator('[data-testid="gantt-asg-row"][data-rowkey*="|r:"]:not([data-rowkey*="/"])').first();
+await row.click({ button: 'right' });
+ok(await pg.locator('[data-testid="wq-cm-asg-props"]').count() === 1 && await pg.locator('[data-testid="wq-cm-asg-del"]').count() === 0, 'a crew row pop-up has Properties and no Delete');
+await pg.click('[data-testid="wq-cm-asg-props"]');
+await pg.waitForSelector('[data-testid^="f104"]');
+ok(true, 'Properties opens the assignment window');
+await rowRes.dispatchEvent('contextmenu', { clientX: 400, clientY: 300 }); await pg.click('[data-testid="wq-cm-asg-del"]');
+await pg.waitForTimeout(500);
+const nAsg1 = await pg.locator('[data-testid="gantt-asg-row"]').count();
+ok(nAsg1 < nAsg0, 'Delete assignment removes the assignment rows: ' + nAsg0 + ' -> ' + nAsg1);
+
 console.log(errors.length ? 'page errors: ' + errors.slice(0, 5).join(' | ') : 'no page errors');
 ok(errors.length === 0, 'no page errors');
 await browser.close();
