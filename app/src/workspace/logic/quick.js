@@ -7,7 +7,7 @@
 const OVERLAYS = ['palette', 'overlay', 'goto', 'find', 'help'];
 
 export function createQuick() {
-  let s = { open: null, menu: null, focusMode: false, mtOpen: null, note: null, helpCtx: null, find: { q: '', repl: '', scope: 'both', i: 0, showRepl: false }, rev: 0 };
+  let s = { open: null, menu: null, focusMode: false, mtOpen: null, note: null, helpCtx: null, find: { q: '', repl: '', scope: 'both', restrict: 'none', caseSensitive: false, i: 0, showRepl: false }, rev: 0 };
   const subs = new Set();
   const set = (patch) => { s = { ...s, ...patch, rev: s.rev + 1 }; subs.forEach(f => { try { f(); } catch { /* a bad listener never breaks the others */ } }); };
   return {

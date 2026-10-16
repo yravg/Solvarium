@@ -14,12 +14,13 @@ export default function FindBar({ app, matches, onClose }) {
   const n = matches.length, i = n ? ((f.i % n) + n) % n : 0;
   const step = (d) => { if (!n) return; const next = ((i + d) % n + n) % n; q.find({ i: next }); revealActivity(app, matches[next], { tab: app.state.tab === 'data' ? 'data' : 'gantt' }); };
   // the first match is shown as soon as the query yields one
-  useEffect(() => { if (n && f.q) revealActivity(app, matches[i], { tab: app.state.tab === 'data' ? 'data' : 'gantt' }); }, [f.q, f.scope, n]);
+  useEffect(() => { if (n && f.q) revealActivity(app, matches[i], { tab: app.state.tab === 'data' ? 'data' : 'gantt' }); }, [f.q, f.scope, f.restrict, f.caseSensitive, n]);
   useEffect(() => { q.hooks.findStep = step; return () => { if (q.hooks.findStep === step) delete q.hooks.findStep; }; });
   const onKey = (e) => {
     if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); }
   };
-  const replaceAll = (only) => runOp(app, tr('ws.q.replace_label'), p => replaceNames(p, f.q, f.repl, only));
+  const replaceAll = (only) => runOp(app, tr('ws.q.replace_label'), p => replaceNames(p, f.q, f.repl, only, { restrict: f.restrict, caseSensitive: f.caseSensitive }));
+  const th = (k) => tr('ws.hwd.' + k);
   return (
     <div className="wq-find" role="search" aria-label={tr('ws.q.find')} data-testid="wq-find" onKeyDown={onKey}>
       <input ref={inp} value={f.q} onChange={e => q.find({ q: e.target.value, i: 0 })} placeholder={tr('ws.q.find_ph')} aria-label={tr('ws.q.find_ph')} data-testid="wq-find-input" />
@@ -29,6 +30,10 @@ export default function FindBar({ app, matches, onClose }) {
       <select value={f.scope} onChange={e => q.find({ scope: e.target.value, i: 0 })} aria-label={tr('ws.q.find_scope')} data-testid="wq-find-scope">
         <option value="both">{tr('ws.q.scope_both')}</option><option value="names">{tr('ws.q.scope_names')}</option><option value="ids">{tr('ws.q.scope_ids')}</option>
       </select>
+      <select value={f.restrict} onChange={e => q.find({ restrict: e.target.value, i: 0 })} aria-label={th('sr_restrict')} data-testid="wq-find-restrict">
+        <option value="none">{th('sr_none')}</option><option value="begin">{th('sr_begin')}</option><option value="word">{th('sr_word')}</option>
+      </select>
+      <label className="cnt"><input type="checkbox" checked={!!f.caseSensitive} onChange={e => q.find({ caseSensitive: e.target.checked, i: 0 })} data-testid="wq-find-case" /> {th('sr_case')}</label>
       <button type="button" className={'ib txt' + (f.showRepl ? ' on' : '')} data-testid="wq-find-replace-toggle" aria-expanded={f.showRepl ? 'true' : 'false'} onClick={() => q.find({ showRepl: !f.showRepl })}>{tr('ws.q.replace')}</button>
       {f.showRepl ? (
         <span className="repl">

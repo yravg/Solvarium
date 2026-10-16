@@ -14,7 +14,7 @@ const page = async () => {
   pg.on('pageerror', e => errors.push(e.message));
   return pg;
 };
-const open = async (pg, fid) => { await pg.goto(BASE + '/ws-harness.html?f=' + fid); await pg.waitForSelector('[data-ws-harness] .c11, [data-ws-harness] .c4', { timeout: 30000 }); await pg.waitForTimeout(500); };
+const open = async (pg, fid) => { await pg.goto(BASE + '/ws-harness.html?f=' + fid); await pg.waitForSelector('[data-ws-harness] .c11, [data-ws-harness] .c4, [data-ws-harness] .c7', { timeout: 30000 }); await pg.waitForTimeout(500); };
 
 try {
   console.log('print setup');
@@ -40,6 +40,16 @@ try {
   if (nt) { await ticks.first().check(); await pg.click('[data-testid="f75-cmd-distribute"]'); await pg.waitForTimeout(600); }
   const after = await pg.evaluate(() => window.__wsApi.ext('F75').prog.members.length);
   ok(nt > 0 && after > before, 'distribute adds sub-projects (' + before + ' -> ' + after + ', ' + nt + ' phases offered)');
+  await pg.context().close();
+
+  console.log('export options (step 7)');
+  pg = await page(); await open(pg, 'F12');
+  await pg.click('[data-testid="f12-fmt-xer"]'); await pg.waitForSelector('[data-testid="f12-xer-cost"]', { timeout: 15000 });
+  ok(true, 'XER shows Use cost center as total cost');
+  await pg.click('[data-testid="f12-fmt-csv"]'); await pg.waitForSelector('[data-testid="f12-fl-codes"]', { timeout: 15000 });
+  ok(await pg.locator('[data-testid="f12-fl-names"]').isChecked() && !(await pg.locator('[data-testid="f12-fl-codes"]').isChecked()), 'CSV First Lines: Names on, Codes off by default');
+  await pg.selectOption('[data-testid="f12-scope"]', 'table');
+  ok(await pg.locator('[data-testid="f12-assign-level"]').count() === 1, 'Assignment Level appears for a table export');
   await pg.context().close();
 } catch (e) { console.log('  FAIL crashed: ' + (e.stack || e)); fails++; }
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

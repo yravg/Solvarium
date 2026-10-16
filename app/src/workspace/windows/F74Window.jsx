@@ -131,9 +131,10 @@ export default function F74Window({ api, props }) {
   };
 
   // ---- chat
-  const [chatAct, setChatAct] = React.useState(''), [chatText, setChatText] = React.useState(''), [chatScope, setChatScope] = React.useState('activity'), [chatNode, setChatNode] = React.useState('');
+  const [chatAct, setChatAct] = React.useState(''), [chatText, setChatText] = React.useState(''), [chatImg, setChatImg] = React.useState(''), [chatScope, setChatScope] = React.useState('activity'), [chatNode, setChatNode] = React.useState('');
   const chatActId = chatAct || (acts.find(a => a.wbs === 'Envelope') || acts[0] || {}).id || '';
-  const post = () => { const m = chatScope === 'project' ? { scope: 'project' } : chatScope === 'node' ? { node: chatNode || nodes[0] } : { activityId: chatActId }; if (save(AC.postMessage(org, { user: actorId, text: chatText, ...m }, project), t('f74_l_post'))) setChatText(''); };
+  const post = () => { const m = chatScope === 'project' ? { scope: 'project' } : chatScope === 'node' ? { node: chatNode || nodes[0] } : { activityId: chatActId }; if (save(AC.postMessage(org, { user: actorId, text: chatText, image: chatImg, ...m }, project), t('f74_l_post'))) { setChatText(''); setChatImg(''); } };
+  const pickImage = (f) => { if (!f) return; const r = new FileReader(); r.onload = () => { if (AC.imageOk(String(r.result))) setChatImg(String(r.result)); else api.toast(api.t('ws.hwd.ch_image_big')); }; r.readAsDataURL(f); };
 
   const spec = React.useMemo(() => ({
     ctx: { '': ['copyaudit'], f74_user: ['copyname', 'asuser', 'viewas'], f74_cell: ['resetrow', 'copyname'], f74_audit: ['copyaudit', 'csv'], f74_mail: ['copyaudit'], f74_inv: ['copyname'] },
@@ -331,10 +332,12 @@ export default function F74Window({ api, props }) {
                       {chatScope === 'activity' ? <Lab label={t('f74_activity')}><select value={chatActId} onChange={e => setChatAct(e.target.value)} data-testid="f74-chat-act">{acts.map(a => <option key={a.id} value={a.id}>{a.id} {a.name} ({a.wbs})</option>)}</select></Lab> : null}
                       {chatScope === 'node' ? <Lab label={t('f74_node')}><select value={chatNode || nodes[0] || ''} onChange={e => setChatNode(e.target.value)} data-testid="f74-chat-node">{nodes.map(n => <option key={n} value={n}>{n}</option>)}</select></Lab> : null}
                       <Lab label={t('f74_message')}><input type="text" value={chatText} onChange={e => setChatText(e.target.value)} style={{ width: 320 }} data-testid="f74-chat-text" /></Lab>
+                      <Lab label={api.t('ws.hwd.ch_image')}><input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={e => { pickImage(e.target.files && e.target.files[0]); e.target.value = ''; }} data-testid="f74-chat-image" /></Lab>
+                      {chatImg ? <><img src={chatImg} alt="" style={{ maxHeight: 48 }} data-testid="f74-chat-image-preview" /><Btn onClick={() => setChatImg('')} testid="f74-chat-image-clear">{api.t('ws.hwd.ch_image_clear')}</Btn></> : null}
                       <Btn kind="primary" onClick={post} disabled={!chatText.trim()} testid="f74-chat-post">{t('f74_post')}</Btn></Row>
                     {AC.visibleThreads(org, actorId).map(th => (
                       <div key={th.id} className="c11-kpi" style={{ margin: '6px 0' }} data-testid={'f74-thread-' + th.id}><b style={{ fontSize: 13 }}>{th.scope === 'project' ? t('f74_scope_project') : th.scope === 'node' ? th.node : th.activityId} <span className="c11-note">{th.scope === 'activity' || !th.scope ? th.node : t('f74_scope_' + th.scope)}</span></b>
-                        {th.messages.map((m, i) => <div key={i} data-testid={'f74-thread-' + th.id + '-msg-' + i}><b>{(org.users.find(u => u.id === m.user) || {}).name || m.user}</b> <span className="c11-note">{m.at.slice(0, 16).replace('T', ' ')}</span><div>{m.text}</div></div>)}</div>))}
+                        {th.messages.map((m, i) => <div key={i} data-testid={'f74-thread-' + th.id + '-msg-' + i}><b>{(org.users.find(u => u.id === m.user) || {}).name || m.user}</b> <span className="c11-note">{m.at.slice(0, 16).replace('T', ' ')}</span><div>{m.text}</div>{m.image && AC.imageOk(m.image) ? <img src={m.image} alt="" style={{ maxWidth: 240, maxHeight: 180 }} data-testid={'f74-thread-' + th.id + '-img-' + i} /> : null}</div>)}</div>))}
                     {!AC.visibleThreads(org, actorId).length ? <div className="c11-note" data-testid="f74-no-threads">{t('f74_no_threads')}</div> : null}
                   </>) : <div className="c11-note" data-testid="f74-chat-off">{t('f74_chat_off')}</div>}
               </Sec>) : null}

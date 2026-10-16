@@ -333,6 +333,8 @@ export function setChat(org, enabled, by, now = Date.now()) {
   if (!isAdmin(org, by)) return denied('only an admin switches chat');
   return { ok: true, org: withAudit(org, { chat: { ...org.chat, enabled: !!enabled } }, rowOf(org, by, 'chat', enabled ? 'on' : 'off', '', now)) };
 }
+/** Message window: a picture is a png / jpeg / gif / webp data URL up to 200 KB (no svg: it can carry script). It goes with a text message only. */
+export const imageOk = (u) => typeof u === 'string' && u.length <= 273000 && /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(u);
 /** m: { user, text } plus one scope: activityId (default), node (a WBS node) or scope 'project'. Threads: { id, scope, activityId | null, node ('*' = the project), messages } */
 export function postMessage(org, m, project, now = Date.now()) {
   if (!org.chat.enabled) return { ok: false, status: 409, error: 'chat is off for this organisation' };
@@ -350,9 +352,10 @@ export function postMessage(org, m, project, now = Date.now()) {
     node = c.node;
   }
   if (!String(m.text || '').trim()) return { ok: false, status: 400, error: 'a message needs text' };
+  if (m.image != null && m.image !== '' && !imageOk(m.image)) return { ok: false, status: 400, error: 'the picture must be a png, jpeg, gif or webp up to 200 KB' };
   const threads = [...org.chat.threads], same = (x) => (scope === 'activity' ? x.activityId === m.activityId : (x.scope || 'activity') === scope && x.node === node); let t = threads.find(same);
   if (!t) { t = { id: 'T' + (threads.length + 1), scope, activityId: scope === 'activity' ? m.activityId : null, node, messages: [] }; threads.push(t); }
-  const msg = { user: m.user, text: String(m.text), at: new Date(now).toISOString() };
+  const msg = { user: m.user, text: String(m.text), ...(m.image ? { image: m.image } : {}), at: new Date(now).toISOString() };
   return { ok: true, org: { ...org, chat: { ...org.chat, threads: threads.map(x => (x === t ? { ...t, messages: [...t.messages, msg] } : x)) } } };
 }
 /** what an admin edits in the users table (W-66). email / addressIn / addressOut: an address or empty; flags: booleans; lastSent / lastReceived: stored distribution stamps, YYYY-MM-DD[THH:MM] or empty (nothing here sends or consolidates; GRP-002). Audit names the fields, never an address. */

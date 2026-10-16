@@ -116,6 +116,13 @@ const S = {
   'pf_target': ['Target finish', 'Target selesai'], 'pf_note': ['Note', 'Catatan'], 'pf_pcode': ['Project code', 'Kode proyek'], 'pf_color': ['Color on the diagram', 'Warna pada diagram'],
   // help cross-check: Spider WEB-server options
   'su_boot': ['Run the WEB server as startup', 'Jalankan server WEB saat startup'], 'su_boot_note': ['Stored choice only: a page cannot start a server. Start it with the command below (the help default is port 8000).', 'Hanya pilihan tersimpan: halaman tidak dapat memulai server. Mulai dengan perintah di bawah (bawaan bantuan port 8000).'],
+  // step 7: export options, search options, references, chat picture
+  'xr_cost': ['Use cost center as total cost', 'Gunakan pusat biaya sebagai biaya total'], 'xr_cost_sub': ['The cost of the chosen centre on each activity is written as one cost item (PROJCOST target cost). Phases are not written as tasks in this file.', 'Biaya pusat biaya terpilih pada tiap kegiatan ditulis sebagai satu butir biaya (PROJCOST target cost). Fase tidak ditulis sebagai tugas di berkas ini.'],
+  'fl_title': ['First lines:', 'Baris pertama:'], 'fl_codes': ['Codes', 'Kode'], 'fl_names': ['Names', 'Nama'],
+  'al_label': ['Assignment Level', 'Level penugasan'], 'al_sub': ['Writes the letter A in the Level field of every assignment row (for performance input).', 'Menulis huruf A pada kolom Level di setiap baris penugasan (untuk input kinerja).'],
+  'sr_restrict': ['Restrictions', 'Pembatasan'], 'sr_none': ['No restriction', 'Tanpa pembatasan'], 'sr_begin': ['Cell beginning only', 'Hanya awal sel'], 'sr_word': ['Whole word only', 'Hanya kata utuh'], 'sr_case': ['Case sensible', 'Peka huruf besar-kecil'],
+  'rf_base': ['Folder for the relative paths', 'Folder untuk jalur relatif'], 'rf_storages': ['Storages (name=path, one per line)', 'Penyimpanan (nama=jalur, satu per baris)'], 'rf_rel': ['Relative path', 'Jalur relatif'], 'rf_full': ['Full path', 'Jalur lengkap'], 'rf_store': ['Use storage name instead of full path', 'Pakai nama penyimpanan, bukan jalur lengkap'],
+  'ch_image': ['Picture (png, jpeg, gif, webp; up to 200 KB)', 'Gambar (png, jpeg, gif, webp; sampai 200 KB)'], 'ch_image_big': ['The picture must be a png, jpeg, gif or webp up to 200 KB.', 'Gambar harus png, jpeg, gif atau webp sampai 200 KB.'], 'ch_image_clear': ['Remove picture', 'Hapus gambar'],
   'tt_col_legendType': ['Legend type', 'Jenis legenda'], 'tt_col_legendFile': ['Legend file', 'Berkas legenda'], 'tt_col_legend': ['Legend', 'Legenda'],
 };
 const en = {}, id = {};

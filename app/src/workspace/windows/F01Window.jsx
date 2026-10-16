@@ -23,6 +23,7 @@ import { varLoadModel, varLoadMode, VAR_LOAD_MODES } from '../logic/varLoad.js';
 import { normalizeRcsOptions } from '../logic/calcOptions.js';
 import { costComps, costComponentRows, materialPlanRows, assignAsOptions } from '../logic/f01Plan.js';
 import { makeCtx } from '../logic/ctx.js';
+import * as RP from '../logic/refPaths.js';
 import { calcModel } from '../logic/costModel.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
@@ -46,6 +47,8 @@ export default function F01Window({ api, props, close }) {
   const [id, setId] = useState(firstId);
   const [page, setPage] = useState((props && props.page) || 'data');
   const [pinned, setPinned] = useState(true);
+  const rpP = useMemo(() => api.prefs('F01refs'), [api]), [rpBase, setRpBase] = useState(() => String(rpP.get('base', ''))), [rpStores, setRpStores] = useState(() => String(rpP.get('storages', '')));
+  const rpSet = (k, v, set) => { rpP.set(k, v); set(v); };
   const [form, setForm] = useState(null);
   const [pending, setPending] = useState(null); // selection moved while edits are unsaved: { to }
   const [hours, setHours] = useState(false);
@@ -683,6 +686,9 @@ export default function F01Window({ api, props, close }) {
       <>
         <h3>{T('page_references')}<small>{T('ref_hint')}</small></h3>
         <div className="c01-lbl" style={{ margin: '4px 0 6px' }}>{T('ref_list')} <span className="c01-chip dash" title={T('off_docs')}>{T('engine_off')}</span></div>
+        <details style={{ margin: '4px 0 6px' }} data-testid="f01-ref-paths"><summary>{api.t('ws.hwd.rf_base')}</summary>
+          <div className="c01-row" style={{ gap: 8, alignItems: 'flex-start' }}><input className="c01-in" style={{ width: 280 }} value={rpBase} aria-label={api.t('ws.hwd.rf_base')} data-testid="f01-ref-base" onChange={e => rpSet('base', e.target.value, setRpBase)} />
+            <textarea className="c01-in" rows={3} style={{ width: 280 }} value={rpStores} aria-label={api.t('ws.hwd.rf_storages')} placeholder={api.t('ws.hwd.rf_storages')} data-testid="f01-ref-stores" onChange={e => rpSet('storages', e.target.value, setRpStores)} /></div></details>
         <div style={{ overflowX: 'auto' }}><table className="c01-tbl" data-testid="f01-refs"><thead><tr><th>{T('ref_kind')}</th><th>{T('ref_target')}</th><th>{T('ref_note')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>{cur.refs.map((r, i) => { const upd = (patch) => set('refs', cur.refs.map((x, j) => (j === i ? { ...x, ...patch } : x))), lk = r.kind === 'document' ? linkOf(r.target) : null; return (
             <tr key={i}>
@@ -690,6 +696,9 @@ export default function F01Window({ api, props, close }) {
               <td>{r.kind === 'activity'
                 ? <select className="c01-in" style={{ width: 200 }} value={r.target} disabled={ro} aria-label={T('ref_target')} data-testid={'f01-ref-target-' + i} onChange={e => upd({ target: e.target.value })}><option value="">{T('none')}</option>{project.activities.filter(a => a.id !== id).map(a => <option key={a.id} value={a.id}>{a.id + ' · ' + a.name}</option>)}</select>
                 : <span className="c01-row" style={{ flexWrap: 'nowrap', gap: 6 }}><input className="c01-in" style={{ width: 220 }} value={r.target} disabled={ro} aria-label={T('ref_target')} data-testid={'f01-ref-target-' + i} onChange={e => upd({ target: e.target.value })} />
+                  <button type="button" className="btn sm ghost" disabled={ro || !rpBase} title={api.t('ws.hwd.rf_rel')} data-testid={'f01-ref-rel-' + i} onClick={() => upd({ target: RP.toRelative(RP.fromStorageName(r.target, RP.parseStorages(rpStores)), rpBase) })}>{api.t('ws.hwd.rf_rel')}</button>
+                  <button type="button" className="btn sm ghost" disabled={ro} title={api.t('ws.hwd.rf_full')} data-testid={'f01-ref-full-' + i} onClick={() => upd({ target: RP.toFull(RP.fromStorageName(r.target, RP.parseStorages(rpStores)), rpBase) })}>{api.t('ws.hwd.rf_full')}</button>
+                  <button type="button" className="btn sm ghost" disabled={ro} title={api.t('ws.hwd.rf_store')} data-testid={'f01-ref-store-' + i} onClick={() => upd({ target: RP.toStorageName(RP.toFull(r.target, rpBase), RP.parseStorages(rpStores)) })}>{api.t('ws.hwd.rf_store')}</button>
                   {lk && lk.kind === 'link' ? <a href={lk.href} target="_blank" rel="noopener noreferrer" className="c01-link" title={T('ref_open_hint')} data-testid={'f01-ref-open-' + i} onClick={e => { if (!(e.ctrlKey || e.metaKey)) e.preventDefault(); }}>↗</a> : lk && lk.kind === 'unsafe' ? <span className="c01-chip bad">{T('not_a_link')}</span> : null}</span>}</td>
               <td><input className="c01-in" style={{ width: 200 }} value={r.note} disabled={ro} aria-label={T('ref_note')} data-testid={'f01-ref-note-' + i} onChange={e => upd({ note: e.target.value })} /></td>
               <td><button type="button" className="btn sm ghost" disabled={ro} aria-label={T('remove')} data-testid={'f01-ref-del-' + i} onClick={() => set('refs', cur.refs.filter((_, j) => j !== i))}>×</button></td></tr>); })}
