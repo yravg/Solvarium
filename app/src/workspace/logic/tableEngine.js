@@ -27,7 +27,7 @@ import { withExt } from './resModel.js';
 import { actRowOf } from './c02common.js';
 import { switchState } from './switches.js';
 import { evaCompute } from './eva.js';
-import { setUserField, setRole, ROLES as USER_ROLES } from './access.js';
+import { setUserField, setRole, gridEditDenied, gridHidden, ROLES as USER_ROLES } from './access.js';
 import { analyseProject, analyseActivities, normalizeInvestment } from './financeCommands.js';
 import { percentiles, probBy } from '../../analysis/risk/sensitivity.js';
 import { viewDef, rawTable, rawCell, rawCount, rawEditable, editRawCell } from './tableViews.js';
@@ -473,6 +473,7 @@ export function editText(field, row, project, ctx = {}) {
 export function editCell(view, project, rowId, key, text, ctx = {}) {
   const t = String(text == null ? '' : text).trim();
   const fail = (error) => ({ project, error });
+  if (ctx.by && view !== 'users') { const org = orgOf(project), why = org ? gridEditDenied(org, ctx.by, view, rowId) : ''; if (why) return fail(why); } // E4: table and object rights of the acting user
   if (view === 'activities') {
     const fields = catalog('activities', project, ctx), f = fields.find(x => x.key === key);
     if (!f || !f.editable) return fail((f ? f.name : key) + ' is computed: it cannot be edited here');
@@ -580,6 +581,7 @@ function editCostRow(view, project, rowId, key, t, ctx) {
  */
 export function buildRows(view, project, opts = {}, ctx = {}) {
   let rows = rowsOf(view, project, ctx);
+  if (ctx.by) { const org = orgOf(project); if (org) rows = rows.filter(r => !gridHidden(org, ctx.by, view, r.id)); } // E4: rows of an object hidden from the acting user
   if (opts.filterIds) rows = rows.filter(r => opts.filterIds.has(r.id));
   const fields = opts.fields || catalog(view, project, ctx);
   const keys = [].concat(opts.sort || []).filter(s => s && s.key).map(s => ({ f: fields.find(x => x.key === s.key), col: s.col || {}, dir: s.dir === 'desc' ? -1 : 1 })).filter(k => k.f);

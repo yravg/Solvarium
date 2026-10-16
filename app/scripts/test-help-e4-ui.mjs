@@ -94,6 +94,23 @@ if (run('PRINT')) {
   await pg.close();
 }
 
+console.log('F09 table: an object hidden from the acting user');
+if (run('ACCESS')) {
+  const pg = await page();
+  await pg.goto(BASE + '/ws-harness.html?f=F09');
+  await pg.waitForSelector(sel('f09-rowof'), { timeout: 30000 });
+  const n0 = Number((await text(pg, 'f09-rowof')).match(/(\d+)\D*$/)[1]);
+  const first = await pg.evaluate(async () => {
+    const AC = await import('/src/workspace/logic/access.js'); const api = window.__wsApi; const id = api.project().activities[0].id;
+    let org = AC.demoOrg(); const r = AC.setObjectRight(org, { user: 'u2', kind: 'activity', id, level: 'none' }, 'u1'); org = r.org;
+    api.setExt('F74', { ...(api.ext('F74') || {}), org }, 'smoke'); localStorage.setItem('airl.ws.F74.by', JSON.stringify('u2')); return id;
+  });
+  await pg.waitForTimeout(600);
+  const n1 = Number((await text(pg, 'f09-rowof')).match(/(\d+)\D*$/)[1]);
+  ok(n1 === n0 - 1, 'Hide ' + first + ' for Ben: ' + n0 + ' rows become ' + n1);
+  await pg.close();
+}
+
 console.log(errors.length ? 'console errors: ' + errors.join(' | ') : 'no console errors');
 await browser.close();
 process.exit(fails || errors.length ? 1 : 0);
