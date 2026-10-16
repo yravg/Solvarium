@@ -31,6 +31,9 @@ export function distribution(values, { bins = 24, whole = false } = {}) {
   return { n: s.length, min: lo, max: hi, p, bins: out };
 }
 
+/** Spider's target value on the probability distribution: the share of samples that meet it (value <= target); null when no target is given */
+export const meetProb = (values, target) => (!values || !values.length || target == null || target === '' || !isFinite(Number(target)) ? null : values.filter(x => x <= Number(target)).length / values.length);
+
 /** percentile rows with the movement against the plan value (the deterministic finish or cost) */
 export const percentileRows = (d, plan) => LEVELS.map(q => ({ p: q, value: d.p[q], delta: plan == null ? null : d.p[q] - plan }));
 

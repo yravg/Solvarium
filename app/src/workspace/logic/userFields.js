@@ -73,6 +73,8 @@ export function display(def, v) {
 }
 export const signalOf = (def, v) => (def.type === 'signal' ? (def.options || []).find(x => +x.value === +v) || null : null);
 
+const cmpEq = (a, b) => (a === b || String(a == null ? '' : a) === String(b == null ? '' : b) || (a !== '' && b !== '' && Number.isFinite(+a) && Number.isFinite(+b) && +a === +b));
+
 /** Validate a field definition against the others (code shape, unique, not a standard name, enum options, formula compiles, no cycle). */
 export function checkField(def, fields) {
   const e = [];
@@ -110,7 +112,7 @@ export function computeTable(project, ctx = {}) {
   const cycleOf = (code) => cycles.find(p => p.includes(code));
   for (const d of defs) if (d.byFormula && inCycle.has(d.code)) for (const a of acts) out.get(a.id)[d.code] = new Error('Cycle: ' + cycleOf(d.code).join(' → '));
   const read = (id, name) => { const row = out.get(id); if (row && name in row) return row[name]; const s = std.get(id); return s && name in s ? s[name] : new Error('unknown field ' + name); };
-  const known = [...STANDARD, ...defs.map(d => d.code)];
+  const known = [...STANDARD, ...defs.map(d => d.code)], rowOf = new Map(acts.map((x, i) => [x.id, i]));
   for (const code of order) {
     const d = byCode.get(code), c = compile(d.formula, { fields: known });
     for (const a of acts) {
@@ -125,6 +127,18 @@ export function computeTable(project, ctx = {}) {
           return kind === 'Sum' ? vals.reduce((s, v) => s + v, 0) : kind === 'Min' ? Math.min(...vals) : kind === 'Max' ? Math.max(...vals) : vals.reduce((s, v) => s + v, 0) / vals.length;
         },
         wd: ctx.wd,
+        // Modifier field + #RowNumber / #LastRow: rows are the activities in project order, the first is row 1
+        sys: (k) => (k === '#rownumber' ? rowOf.get(a.id) + 1 : acts.length),
+        cell: (name, off) => { const x = acts[rowOf.get(a.id) + off]; return x ? read(x.id, name) : ''; },
+        find: (name, where, neg, value) => {
+          const i0 = rowOf.get(a.id), N = acts.length;
+          for (let j = 0; j < N; j++) {   // from the current row up, then from the last row up to the current one
+            const x = acts[(i0 - j + N) % N], w = read(x.id, where);
+            if (w instanceof Error) return w;
+            if (cmpEq(w, value) !== neg) return read(x.id, name);
+          }
+          return '';
+        },
       };
       const r = evaluate(c.ast, env);
       out.get(a.id)[code] = r.ok ? (d.type === 'number' || d.type === 'signal' ? (typeof r.value === 'boolean' ? (r.value ? 1 : 0) : r.value) : r.value) : new Error('Error at position ' + r.error.pos + ': ' + r.error.message);

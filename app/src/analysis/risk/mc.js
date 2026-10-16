@@ -33,7 +33,9 @@ export const BLOCK = 250;
 /**
  * cfg = {
  *   inputs:   { [actId]: { o, ml, p, dist } }           duration uncertainty (remaining wd)
- *   events:   [{ id, acts:[actId], prob, o, ml, p, cost, postProb, postO, postMl, postP, postCost }]  accepted risks
+ *   events:   [{ id, acts:[actId], prob, o, ml, p, cost, postProb, postO, postMl, postP, postCost, xg?, req? }]  accepted risks
+ *             xg  = exclusive group: at most one event of the group fires per iteration (later ones are drawn only if no earlier one fired)
+ *             req = id of an earlier event that must have fired; then this one fires with it (no draw of its own)
  *   groups:   [{ id, acts:[actId], rho }]               rank correlation groups (F31)
  *   branches: [{ id, name, prob, after, o, ml, p }]     conditional fragnet after `after` (F31)
  *   weather:  { acts:[actId], monthly:[12 workable shares], allowanceWd, treatment, day0Month,
@@ -140,12 +142,13 @@ export function prepare(project, cfg = {}) {
   }
   for (const id of cfg.alsoTrack || []) if (byId.has(id) && !tracked.includes(id)) tracked.push(id); // QSR-003: a subject added to the tracked set
   const post = cfg.mode === 'post';
-  const events = (cfg.events || []).map(e => ({
-    id: e.id, acts: (e.acts || []).filter(id => byId.has(id)),
+  const evAll = (cfg.events || []).map(e => ({
+    id: e.id, acts: (e.acts || []).filter(id => byId.has(id)), xg: e.xg, req: e.req,
     prob: post && e.postProb != null ? +e.postProb : +e.prob,
     spec: post && e.postMl != null ? { o: +e.postO, ml: +e.postMl, p: +e.postP } : { o: +e.o, ml: +e.ml, p: +e.p },
     cost: post && e.postCost != null ? +e.postCost : +(e.cost || 0),
   })).filter(e => e.acts.length && e.prob > 0);
+  const events = evAll.filter(e => e.req == null || evAll.some(x => x.id === e.req)); // a dependent event needs the one it requires
   // merge nodes (≥2 live predecessors) for the merge-bias report, capped to bound memory
   const merges = live.filter(a => a.preds.filter(q => byId.has(q.id) && !isDone(byId.get(q.id))).length >= 2).map(a => a.id).slice(0, 200);
   return { ok: true, project: p, byId, det, cfg, inputs, modelled, unmodelled, skipped, tracked, events, branches, merges, baseDur, live: live.map(a => a.id) };
@@ -233,6 +236,7 @@ export function hourEvery(nActs, N, kernel, budget) {
 export function makeRunCtx(prep, opts = {}) {
   const N = Math.max(1, opts.iterations | 0 || 1000), seed = opts.seed | 0 || 1;
   const { project, cfg, byId, modelled, tracked, events, branches, merges, det } = prep;
+  const xgIds = [...new Set(events.map(e => e.xg).filter(g => g != null))]; // exclusive groups (one trigger's states): at most one fires per iteration
   const acts = project.activities, n = acts.length;
   const aidx = new Map(acts.map((a, i) => [a.id, i]));
   const at = id => aidx.get(id);
@@ -272,7 +276,7 @@ export function makeRunCtx(prep, opts = {}) {
     mActive: Uint8Array.from(modelled, id => (byId.get(id).status === 'Active' ? 1 : 0)),
     gGrp: Int32Array.from(modelled, id => (gidx.has(id) ? gidx.get(id).g : -1)), gW: Float64Array.from(modelled, id => (gidx.has(id) ? gidx.get(id).w : 0)),
     gMem: gMemAll.slice(0, gKeep), gMemOf: gMemAll.length,
-    events: events.map(e => ({ prob: e.prob, spec: e.spec, cost: e.cost, acts: Int32Array.from(e.acts, at), active: Uint8Array.from(e.acts, id => (byId.get(id).status === 'Active' ? 1 : 0)) })),
+    events: events.map(e => ({ xg: e.xg == null ? -1 : xgIds.indexOf(e.xg), req: e.req == null ? -1 : events.findIndex(x => x.id === e.req), prob: e.prob, spec: e.spec, cost: e.cost, acts: Int32Array.from(e.acts, at), active: Uint8Array.from(e.acts, id => (byId.get(id).status === 'Active' ? 1 : 0)) })),
     branches: branches.map(b => ({ prob: +b.prob, frags: fragnetOf(b).map(f => ({ ai: at(f.aid), spec: { o: +f.o, ml: +f.ml, p: +f.p } })) })),
     wx: wx0 ? {
       treatment: wx0.treatment || 'included', ids: wxActs, skipped: wxSkipped, acts: Int32Array.from(wxActs, at),
@@ -395,7 +399,7 @@ export function* blockSteps(prep, rcx, b) {
   const { N, seed, M, n } = rcx, nGroups = rcx.nGroups;
   const from = b * BLOCK, len = Math.min(BLOCK, N - from), rng = blockRng(seed, b);
   const { events, branches, wx, cost, mrg, live, liveSlot, trk, term, csr, skipPath, isBR, solver, modIdx, specs, mActive, gMem, hr, D, REM, baseD, baseRem, baseDurPrep, status, ovFlag, ovList, rawSet, rawList, dur, vDraw, U, pathBuf } = rcx;
-  const E = events.length, nl = live.length, nLive = live.length;
+  const E = events.length, nl = live.length, nLive = live.length, nXg = events.reduce((m, e) => Math.max(m, e.xg + 1), 0), xgFired = nXg ? new Uint8Array(nXg) : null;
   const finish = Array.from(trk, () => new Int32Array(len));
   const costA = new Float64Array(len), costRisk = new Float64Array(len), costTime = new Float64Array(len), costFixed = new Float64Array(len);
   const wxDown = new Float32Array(len), wxClaim = new Float32Array(len), fired = new Uint8Array(len * Math.max(1, E));
@@ -426,9 +430,12 @@ export function* blockSteps(prep, rcx, b) {
       if (mActive[m]) setRem(rcx, ai, d); else setOv(rcx, ai, d);
     }
     let evCost = 0;
+    if (xgFired) xgFired.fill(0);
     for (let k = 0; k < E; k++) {
       const e = events[k];
-      if (rng() >= e.prob) continue;
+      if (e.xg >= 0 && xgFired[e.xg]) continue;
+      if (e.req >= 0) { if (!fired[j * E + e.req]) continue; } else if (rng() >= e.prob) continue;
+      if (e.xg >= 0) xgFired[e.xg] = 1;
       fired[j * E + k] = 1;
       const sv = sample(e.spec, rng), add = Math.max(0, Math.round(sv));
       evCost += e.cost || 0;

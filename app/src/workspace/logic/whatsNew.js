@@ -22,6 +22,7 @@ const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still 
 
 export const RELEASES = [
 <<<<<<< HEAD
+<<<<<<< HEAD
   { id: 'help-a', date: '2026-10-15', title: 'Spider help parity, wave A: Data transfer', entries: [
     e('HA-01', 'new', 'Data transfer window', 'Rows of a document or reference book go into resources, materials, calendars, links, assignments, cost components and centers, matched by linking fields, with a preview, counts and Undo.',
       s('F103', 'f103-source', 'Pick the document or reference book to transfer.', {}),
@@ -58,6 +59,22 @@ export const RELEASES = [
     gap(e('HWD-10', 'new', 'Team chat: a picture with a text message', 'A chat message can carry one picture (png, jpeg, gif or webp up to 200 KB) and is shown under the text. A picture needs a text; svg is refused.',
       s('F74', 'f74-chat-image', 'Pick a picture next to the message.', { tab: 'chat' })), 'There is no per-activity message count column on the Gantt.'),
 >>>>>>> parity/help-wave-D
+=======
+  { id: 'wC', date: '2026-10-15', title: 'Help wave C: overloads, markers, Spider risk, dashboard', entries: [
+    e('wc-overload', 'new', 'Resource overloads bar and peak options', 'A red bar under the Gantt marks days when a resource is booked above its quantity; right-click opens the overloads report. Peak options choose the resources left out of the peak workload.',
+      t('gantt', null, 'Add Resource overloads from the Diagrams menu.'),
+      s('F14', 'f14-peakopt', 'Peak options: which resources count.')),
+    e('wc-markers', 'new', 'Markers', 'Dated lines and hatched bars on the Gantt, with recurrence, from the Markers tab of Signals and markers. Display only.',
+      s('F52', 'f52-mtable', 'Marker table and Marker properties.', {"tab":"mtable"})),
+    e('wc-risk-spider', 'new', 'Spider risk objects', 'Common risks (Start, Probability, Off schedule), risk exceptions, triggers whose states add up to 100 and are drawn one at a time, the trigger description table and diagram, risk impact (sensitivity and impact tornado), areas with parameters and Invert, the Risk Gantt, and a target value on the probability distribution. Risk periods are kept as data, exceptions are an approximation.',
+      s('F66', 'f66-spider', 'Spider risk tab.', {"tab":"spider"})),
+    e('wc-dashboard', 'new', 'Composable Dashboard pages', 'Add pages next to the overview with Diagram, Histogram, Pie, Tornado, Text and Picture elements; name, tag, size, decimals, colour; save and load layouts; zoom; Recalculate.',
+      t('dash', 'dash-compose-bar', 'Page bar: pages, Add element, zoom, Recalculate, layouts.')),
+    e('wc-formula', 'new', 'Formula Modifier and new functions', 'Formulas read the cell of the row above or below (A[-1]) or of the row where a field equals a value (A[Code, "x"]), and know #RowNumber, #LastRow, ColorRGB, SubString, FindString and Replace; parameters may be separated by semicolons. The Functions list in the formula editor shows each function with its description.',
+      s('F49', 'f49-fn-substring', 'Pick a function to read its description.', {"tab":"formula"})),
+    e('wc-model2d', 'new', '2D-Modeling grid diagram', 'A grid of sections (columns) by floors (rows) from two fields, each cell coloured Performed earlier, Performed during period or Background for a period, the data date or an animated moment; sort order, Skip blank values, empty delimiter column and colours. Baseline columns, deviation colour and the Activity Types page are not built.',
+      s('F49', 'f49-m2', 'Choose two fields.', {"tab":"model2d"})),
+>>>>>>> parity/help-wave-C
   ] },
   { id: 'w7', date: '2026-10-14', title: 'Wave 7: the Spider look and the guided tour', entries: [
     e('W7-TOUR', 'new', 'Guided tour of the updates', 'This window: every update recorded with a New, Improved or Soon chip, searchable, and a tour that walks it on the 1km road #5 demo.',

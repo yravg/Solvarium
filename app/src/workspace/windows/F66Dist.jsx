@@ -20,6 +20,7 @@ export default function F66Dist({ api, res, initial, day0, onRerun, busy, label 
   const [cum, setCum] = React.useState(true);
   const [marks, setMarks] = React.useState(true);
   const [msg, setMsg] = React.useState('');
+  const [target, setTarget] = React.useState('');
   React.useEffect(() => { if (initial && D.QUANTITIES.includes(initial.dist)) setQ(initial.dist); if (initial && initial.cum) setCum(true); }, [initial]);   // 'Cumulative probability of finish' turns the line on
   const quantities = D.QUANTITIES.map(v => ({ v, label: t('ws.imx.dq_' + v), off: !D.samples(res, v) }));
   const vals = D.samples(res, q), d = React.useMemo(() => D.distribution(vals, { bins, whole: q !== 'cost' }), [vals, bins, q]);
@@ -56,6 +57,10 @@ export default function F66Dist({ api, res, initial, day0, onRerun, busy, label 
         <span className="c4-grow" />
         <Btn tip="ws.imx.tip_dd_copy" onClick={copy} testid="f66-dist-copy">{t('ws.imx.dd_copy')}</Btn>
         <Btn tip="ws.imx.tip_dd_png" onClick={png} testid="f66-dist-png">{t('ws.imx.dd_png')}</Btn>
+      </div>
+      <div className="imx-row" data-testid="f66-dist-target-row">
+        <label className="imx-lab">{t('ws.wc.dist_target')}<input type="number" value={target} onChange={(e) => setTarget(e.target.value)} aria-label={t('ws.wc.dist_target')} data-testid="f66-dist-target" style={{ width: 110 }} /></label>
+        <span className="imx-mono" data-testid="f66-dist-meet">{t('ws.wc.dist_prob')}: {D.meetProb(vals, target) == null ? '—' : (D.meetProb(vals, target) * 100).toFixed(1) + ' %'}</span>
       </div>
       {!D.samples(res, 'cost') ? <div className="c4-muted imx-foot" data-testid="f66-dist-cost-off">{t('ws.imx.dd_cost_off')}</div> : null}
       {msg ? <div className="c10-note" role="status" data-testid="f66-dist-msg">{msg}</div> : null}
