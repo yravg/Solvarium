@@ -50,7 +50,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // hierarchy and filters (SPG-22..25)
   expandLevel: null, hideFrom: null, hideUpTo: null, phaseComments: false, structure: 'wbs',
   // Group and sort (P6): band text, to level, alphabetical bands, empty bands, indent, band totals, summaries only, P6 band colours, sort inside bands
-  groupShow: 'name', groupToLevel: null, groupAlpha: false, groupHideEmpty: true, groupIndent: true, groupTotals: true, summariesOnly: false, bandColors: false, sortInBands: false,
+  groupShow: 'name', groupToLevel: null, groupAlpha: false, groupHideEmpty: true, groupIndent: true, groupNoIndent: [], groupTotals: true, summariesOnly: false, bandColors: false, sortInBands: false,
   openFilter: 'none', filterRes: '', invertFilter: false, selMode: 'all',
   // diagrams (SPG-27/28/29)
   panels: [], diagrams: null, highlightOver: true, panelH: 84, panelHs: {}, panelColors: {}, histMode: 'units', histBucket: 'day', histAvail: true, histCentre: false, panelRes: '', panelMat: '', panelField: '',
@@ -95,6 +95,7 @@ export function normalizeSettings(s) {
   o.expandLevel = o.expandLevel == null || o.expandLevel === '' ? null : num(o.expandLevel, 0, 12, null);
   o.hideFrom = o.hideFrom == null || o.hideFrom === '' ? null : num(o.hideFrom, 1, 12, null);
   o.groupShow = oneOf(o.groupShow, ['name', 'code', 'both'], D.groupShow);
+  o.groupNoIndent = [...new Set((Array.isArray(o.groupNoIndent) ? o.groupNoIndent : []).map(Number).filter(n => n >= 1 && n <= 12))].sort((a, b) => a - b);
   o.groupToLevel = o.groupToLevel == null || o.groupToLevel === '' ? null : num(o.groupToLevel, 1, 12, null) | 0;
   o.hideUpTo = o.hideUpTo == null || o.hideUpTo === '' ? null : num(o.hideUpTo, 1, 12, null);
   o.diagrams = typeof o.diagrams === 'boolean' ? o.diagrams : null; // the switch "Show diagrams under the Gantt": null = by project (on for a Spider project), false = the old empty strip

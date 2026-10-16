@@ -305,6 +305,7 @@ export const ganttViewActions = {
       let gtActs = gtKept;
       let openSets = null;
       if (gs.openFilter !== 'none' && bl && bl.ok !== false) openSets = openEndSets(p, bl);
+      const indentTo = (n) => (gs.groupIndent ? n - gs.groupNoIndent.filter(l => l <= n).length : 0); // P6 Indent per WBS level: levels in groupNoIndent add no step
       const groupRowFor = (node, isCol, showRow) => {
         let minS = Infinity, maxF = -Infinity, placedN = 0, gdur = 0;
         for (const a of node.all) { const Sv = dd.S[a.id]; if (Sv === undefined) continue; placedN++; if (Sv < minS) minS = Sv; if (dd.F[a.id] > maxF) maxF = dd.F[a.id]; }
@@ -314,7 +315,7 @@ export const ganttViewActions = {
         const segs = isCol ? groupSegments(gs.groupInsight, node.all, { crit: geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => groupKeyOf(gs.structure, a), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || pal.group }) : [];
         const geo = { bar: placed && gs.showGroupBars && gs.groupTotals ? { x: gx, w: gw2, color: pal.group } : null, segs, barTop: 10, barH: 6 };
         return {
-          key: 'g_' + node.key, isGroup: true, isAct: false, h: Math.round(26 * denseK), lvl: gs.groupIndent ? node.level - 1 : 0, gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint, band: bandColor(node.level, gs),
+          key: 'g_' + node.key, isGroup: true, isAct: false, h: Math.round(26 * denseK), lvl: indentTo(node.level - 1), gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint, band: bandColor(node.level, gs),
           gName: (isCol ? '▸ ' : '▾ ') + bandLabel(p, node.key, gs), gCount: isCol ? tr('ws.gt.g_hidden', { n: node.all.length }) : tr('ws.gt.g_activities', { n: node.all.length }),
           dur: !gs.groupTotals ? '' : placed ? gdur + unit : '—', sd: !gs.groupTotals ? '' : placed ? this.fmtDate(minS) : '—', fd: !gs.groupTotals ? '' : placed ? this.fmtDate(Math.max(minS, maxF - 1)) : '—',
           change: '—', changeColor: '#B3A88C', spCells: [],
@@ -360,7 +361,7 @@ export const ganttViewActions = {
             const kids = order.filter(k => nodes.get(k).parent === key);
             if (gv.showRow) gtRows.push(groupRowFor(n, gv.collapsed, true));
             if (gv.collapsed) { for (const a of n.all) groupOfAct.set(a.id, n); return; }
-            if (gs.summariesOnly) for (const a of n.own) groupOfAct.set(a.id, n); else for (const a of n.own) gtRows.push(actRow(a, gs.groupIndent ? n.level : 1));
+            if (gs.summariesOnly) for (const a of n.own) groupOfAct.set(a.id, n); else for (const a of n.own) gtRows.push(actRow(a, Math.max(1, indentTo(n.level))));
             for (const k of kids) emit(k);
           };
           for (const k of order) if (!nodes.get(k).parent) emit(k);
