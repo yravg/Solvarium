@@ -1,0 +1,140 @@
+// Help wave E3, reference books of periods, overtime, production, skills, structures and the performance archive through Data Transfer
+// (Spider help 508-513, 542-546, 553, 567-568, 574, 256-259). Every expectation computed by hand from the help text on the Riverside demo
+// (resources LAB 8 / EXC 2 / PIL 1 / CRP 4 / STL 3 / MEP 3, all type labour; calendars wd5, all7; WBS phases 1..6). Run from app/: node scripts/test-help-e3-books.mjs
+import assert from 'node:assert/strict';
+import * as E from '../src/engine/engine.js';
+import * as DS from '../src/workspace/logic/docSheets.js';
+import * as DT from '../src/workspace/logic/dataTransfer.js';
+import * as NB from '../src/workspace/logic/normBooks.js';
+import * as RM from '../src/workspace/logic/resModel.js';
+import * as MT from '../src/workspace/logic/materials.js';
+import * as PD from '../src/workspace/logic/periods.js';
+import * as OT from '../src/workspace/logic/otObjects.js';
+import * as CR from '../src/workspace/logic/crews.js';
+import * as ST from '../src/workspace/logic/structures.js';
+import * as PI from '../src/workspace/logic/perfInput.js';
+
+let n = 0;
+const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m + ` [got ${JSON.stringify(a)}, want ${JSON.stringify(b)}]`); n++; };
+const ok = (c, m) => { assert.ok(c, m); n++; };
+const doc = (codes, rows, key) => {
+  let d = DS.newDoc('SRC');
+  codes.forEach((c, i) => { d = DS.addField(d, c, c, rows.some(r => typeof r[i] === 'number') ? 'NUM' : 'TEXT'); });
+  d = { ...d, rows: rows.map(r => Object.fromEntries(codes.map((c, i) => [c, r[i]]))) };
+  return key ? DS.setKey(d, key) : d;
+};
+const P0 = E.buildConstruction(), snap = JSON.stringify(P0), run = (p, d, o) => DT.transfer(p, d, { E, ...o });
+const counts = (r) => [r.counts.updated, r.counts.added, r.counts.unchanged, r.counts.skipped, r.counts.errors];
+
+console.log('resource periods book keyed by TYPE: added for every resource of the type, then updated, then unchanged');
+{
+  const book = (qty) => doc(['TYPE', 'START', 'FINISH', 'QTY'], [['labour', '2024-09-02', '2024-09-13', qty]]);
+  let r = run(P0, book(5), { table: 'resperiods', link: [{ from: 'TYPE', to: 'TYPE' }, { from: 'START', to: 'START' }] });
+  eq(counts(r), [0, 1, 0, 0, 0], 'one book row = one added row');
+  eq(RM.readResources(r.project).map(x => ((r.project.ext.F57.avail || {})[x.id] || []).map(q => q.qty + '@' + q.start)), Array(6).fill(['5@2024-09-02']), 'all six labour resources got the period');
+  const same = run(r.project, book(5), { table: 'resperiods', link: [{ from: 'TYPE', to: 'TYPE' }, { from: 'START', to: 'START' }] });
+  eq(counts(same), [0, 0, 1, 0, 0], 'a second transfer changes nothing');
+  r = run(r.project, book(6), { table: 'resperiods', link: [{ from: 'TYPE', to: 'TYPE' }, { from: 'START', to: 'START' }] });
+  eq([counts(r), RM.readResources(r.project).every(x => r.project.ext.F57.avail[x.id][0].qty === 6)], [[1, 0, 0, 0, 0], true], 'one row updates all six periods');
+  const none = run(P0, doc(['TYPE', 'START', 'QTY'], [['pump', '2024-09-02', 1]]), { table: 'resperiods', link: [{ from: 'TYPE', to: 'TYPE' }, { from: 'START', to: 'START' }] });
+  eq([none.counts.errors, none.rows[0].reason], [1, 'invalid:no_object'], 'a type no resource has is reported');
+  const byRes = run(P0, doc(['RES', 'START', 'FINISH', 'QTY', 'COST'], [['LAB', '2024-09-02', '2024-09-13', 5, 300]]), { table: 'resperiods' });
+  eq([byRes.project.ext.F57.avail.LAB, byRes.project.ext.F57.avail.EXC], [[{ id: 'p1', start: '2024-09-02', finish: '2024-09-13', qty: 5, cost: 300, repeat: 'none' }], undefined], 'by resource code only that resource');
+  eq(DT.TABLES.costperiods.read(byRes.project), [{ RES: 'LAB', TYPE: 'labour', START: '2024-09-02', FINISH: '2024-09-13', COST: 300, REPEAT: 'none' }], 'the cost periods table shows the periods that carry a cost');
+  const bad = run(P0, doc(['RES', 'START', 'FINISH', 'QTY'], [['LAB', '2024-09-13', '2024-09-02', 5]]), { table: 'resperiods' });
+  eq([bad.counts.errors, bad.rows[0].error], [1, 'period order'], 'finish before start is refused');
+  const cost = run(byRes.project, doc(['RES', 'START', 'COST'], [['LAB', '2024-09-02', 350]]), { table: 'costperiods' });
+  eq([cost.counts.updated, cost.project.ext.F57.avail.LAB[0].cost, cost.project.ext.F57.avail.LAB[0].qty], [1, 350, 5], 'cost period changes the cost and leaves the quantity');
+}
+
+console.log('material periods book keyed by type; productivity periods; resource production');
+{
+  let m = MT.emptyMaterials();
+  m = MT.addMaterial(m, { code: 'CEM', name: 'Cement', price: 100 }).model; m = MT.addMaterial(m, { code: 'REB', name: 'Rebar', price: 800 }).model;
+  const P1 = RM.withExt(P0, 'F59', m);
+  const r = run(P1, doc(['TYPE', 'START', 'PRICE'], [['consumable', '2024-10-01', 120]]), { table: 'matperiods', link: [{ from: 'TYPE', to: 'TYPE' }, { from: 'START', to: 'START' }] });
+  eq([counts(r), Object.values(r.project.ext.F59.prices)], [[0, 1, 0, 0, 0], [[{ date: '2024-10-01', price: 120 }], [{ date: '2024-10-01', price: 120 }]]], 'both consumables get the new price from 1 Oct');
+  const u = run(r.project, doc(['MAT', 'START', 'PRICE'], [['CEM', '2024-10-01', 130]]), { table: 'matperiods' });
+  eq(DT.TABLES.matperiods.read(u.project).map(x => x.MAT + ':' + x.PRICE), ['CEM:130', 'REB:120'], 'by material code only CEM changes');
+  const pp = run(P0, doc(['RES', 'START', 'FINISH', 'PCT'], [['LAB', '2024-12-01', '2024-12-31', 80]]), { table: 'prodperiods' });
+  const season = PD.seasonOf(pp.project, 'LAB');
+  eq([PD.seasonalFactor(season, Date.UTC(2024, 11, 15)), PD.seasonalFactor(season, Date.UTC(2024, 10, 15))], [0.8, 1], 'productivity 80 % in December, 100 % in November');
+  const pb = run(P0, doc(['ACT', 'RES', 'MOMENT', 'QTY'], [['A3', 'LAB', 'finish', 2], ['A3', 'LAB', 'middle', 1]]), { table: 'production' });
+  eq([counts(pb), pb.project.ext.F57.events.LAB.map(e => [e.kind, e.act, e.delta])], [[0, 1, 0, 0, 1], [['finish', 'A3', 2]]], 'production at the finish of A3; a bad moment is an error row');
+  const pu = run(pb.project, doc(['ACT', 'RES', 'MOMENT', 'QTY'], [['A3', 'LAB', 'finish', 3]]), { table: 'production' });
+  eq(pu.project.ext.F57.events.LAB[0].delta, 3, 'quantity updated');
+}
+
+console.log('overtime objects (stored only): book, table, group, one object per resource');
+{
+  const d = doc(['CODE', 'NAME', 'CALENDAR', 'COMPS', 'RESOURCES'], [['WKND', 'Weekend', 'all7', 'RES=50', 'LAB, CRP'], ['NITE', 'Night', 'wd5', 'RES=30; FX=10', 'LAB']], 'CODE');
+  const r = run(P0, d, { table: 'overtime' });
+  eq([counts(r), OT.readOt(r.project).map(o => [o.code, o.comps, o.resources])], [[0, 2, 0, 0, 0], [['WKND', { RES: 50 }, ['CRP']], ['NITE', { RES: 30, FX: 10 }, ['LAB']]]], 'LAB moved to the later object, CRP stays on the first');
+  const g = OT.setOtGroup(r.project, ['WKND', 'NITE'], { comps: { RES: 75 } });
+  eq(OT.readOt(g.project).map(o => o.comps.RES), [75, 75], 'group of overtime properties: same percentage on both');
+  for (const [row, why] of [[['X1', 'X', 'zz', 'RES=10', ''], 'overtime calendar'], [['X2', 'X', 'wd5', 'NOPE=10', ''], 'overtime comp'], [['X3', 'X', 'wd5', 'RES=-5', ''], 'overtime pct'], [['X4', 'X', 'wd5', 'RES', ''], 'comps are code=percent; code=percent'], [['X5', 'X', 'wd5', 'RES=5', 'GHOST'], 'overtime resource']])
+    eq(run(P0, doc(['CODE', 'NAME', 'CALENDAR', 'COMPS', 'RESOURCES'], [row]), { table: 'overtime' }).rows[0].error, why, 'refused: ' + why);
+  eq(OT.removeOt(r.project, 'NOPE'), { error: 'unknown' }, 'delete of a missing object is reported');
+  eq(OT.readOt(OT.removeOt(r.project, 'WKND').project).map(o => o.code), ['NITE'], 'delete');
+  ok(OT.readOt(P0).length === 0 && !('otObjects' in (P0.ext && P0.ext.F57 || {})), 'a project without objects is unchanged');
+}
+
+console.log('skill assignments: members of a skill pool');
+{
+  const sk = CR.setSkill(P0, { code: 'SK1', name: 'Skill 1', type: 'quantity', members: [{ res: 'LAB', priority: 1, load: 100 }, { res: 'CRP', priority: 2, load: 100 }] }).project;
+  const r = run(sk, doc(['SKILL', 'RES', 'PRIORITY'], [['SK1', 'CRP', 1], ['SK1', 'STL', 3]]), { table: 'skillassign' });
+  eq([counts(r), CR.readSkills(r.project)[0].resolves], [[1, 1, 0, 0, 0], ['LAB', 'CRP', 'STL']], 'CRP priority 1 ties LAB (cheaper first), STL last');
+  eq(run(sk, doc(['SKILL', 'RES', 'PRIORITY'], [['NOPE', 'LAB', 1]]), { table: 'skillassign' }).rows[0].error, 'no skill NOPE', 'unknown skill');
+  eq(NB.bookFromProject(sk, 'skillassign').rows.map(x => x.key), ['SK1|LAB', 'SK1|CRP'], 'book from the project');
+}
+
+console.log('structure books: phases, structures, nodes');
+{
+  let r = run(P0, doc(['CODE', 'NAME'], [['1', 'Set-up and enabling']]), { table: 'phases' });
+  eq([counts(r), ST.mainTree(r.project).nodes[0].name, ST.mainTree(r.project).nodes[0].code, r.project.activities[0].wbs], [[1, 0, 0, 0, 0], 'Set-up and enabling', '1', 'Set-up and enabling'], 'rename keeps the code and moves the activities');
+  r = run(r.project, doc(['CODE', 'NAME', 'PARENT'], [['4', 'Envelope', '3']]), { table: 'phases' });
+  ok(ST.mainTree(r.project).nodes.some(x => x.path === 'Superstructure / Envelope'), 'Envelope moved under Superstructure');
+  ok(r.project.activities.filter(a => (a.wbs || '').startsWith('Superstructure / Envelope')).length > 0, 'its activities followed');
+  const add = run(P0, doc(['CODE', 'NAME', 'PARENT'], [['X', 'Commissioning', ''], ['Y', 'Level 5 slab', '3']]), { table: 'phases' });
+  const paths = ST.mainTree(add.project).nodes.map(x => x.path);
+  eq(counts(add), [0, 2, 0, 0, 0], 'two new phases');
+  ok(paths.includes('Commissioning') && paths.includes('Superstructure / Level 5 slab'), 'new phases at top level and under Superstructure');
+  eq(run(P0, doc(['CODE', 'NAME', 'PARENT'], [['Z', 'Lost', '99']]), { table: 'phases' }).rows[0].error, 'no parent phase 99', 'unknown parent');
+
+  const s = run(P0, doc(['CODE', 'NAME', 'TYPE'], [['OBS_X', 'Departments', 'OBS'], ['BAD', 'Bad', 'XYZ']]), { table: 'structures' });
+  eq([counts(s), ST.structureList(s.project).filter(x => x.code === 'OBS_X').map(x => [x.type, x.kind, x.name])], [[0, 1, 0, 0, 1], [['OBS', 'manual', 'Departments']]], 'a manual OBS with the book code; an unknown type is an error row');
+  const nodes = run(s.project, doc(['STRUCT', 'CODE', 'NAME', 'PARENT'], [['OBS_X', 'D1', 'Civil', ''], ['OBS_X', 'D2', 'MEP', 'D1'], ['OBS_X', 'D3', 'Lost', 'ZZ']]), { table: 'structnodes' });
+  eq([counts(nodes), ST.structureList(nodes.project).find(x => x.code === 'OBS_X').nodes.map(x => [x.code, x.parent])], [[0, 2, 0, 0, 1], [['D1', null], ['D2', 'D1']]], 'two nodes, the third has no parent');
+  const cyc = run(nodes.project, doc(['STRUCT', 'CODE', 'PARENT'], [['OBS_X', 'D1', 'D2']]), { table: 'structnodes' });
+  eq(cyc.rows[0].error, 'a node cannot sit under itself', 'no cycle');
+  eq(DT.TABLES.structnodes.read(P0), [], 'the demo has no manual structure');
+}
+
+console.log('performance archive book: actual data of a period, edited selectively');
+{
+  const fact = (id, o) => ({ id, name: id, kind: 'duration', volDone: 0, volPeriod: 0, pct: 50, status: 'Active', remainH: 0, spentH: 0, resHours: 10, workload: 0, qtyActual: 0, matCost: 0, matFixed: 0, actualCost: 1000, flags: [], ...o });
+  const P1 = PI.withRecord(P0, { plan: {}, input: PI.emptyInput(''), archive: [{ id: 1, start: '2024-07-15', finish: '2024-07-31', fromVer: null, toVer: null, rows: [fact('A1')] }] });
+  const d = doc(['ACT', 'START', 'FINISH', 'ACTUALCOST', 'PCT'], [['A1', '2024-07-15', '2024-07-31', 1200, 60], ['A2', '2024-07-15', '2024-07-31', 500, 30], ['A2', '2024-08-01', '2024-08-15', 200, 100], ['A3', '2024-08-15', '2024-08-01', 1, 1], ['A3', '2024-08-01', '2024-08-15', 1, 120]]);
+  const r = run(P1, d, { table: 'perfarchive', link: [{ from: 'ACT', to: 'ACT' }, { from: 'START', to: 'START' }, { from: 'FINISH', to: 'FINISH' }] });
+  eq(counts(r), [1, 2, 0, 0, 2], 'A1 updated, A2 added twice, two bad rows');
+  const arch = PI.readRecord(r.project).archive;
+  eq([arch.length, arch[0].rows.map(x => x.id + ':' + x.actualCost + ':' + x.pct), arch[1].id, arch[1].rows[0].status], [2, ['A1:1200:60', 'A2:500:30'], 2, 'Complete'], 'period 1 edited and extended, period 2 made');
+  eq(PI.archiveTotals(arch).get('A1').actualCost, 1200, 'EVA actual cost reads the edited value');
+  eq(r.rows.filter(x => x.action === 'error').map(x => x.error), ['the actual period needs a start and a finish date, in order', 'pct is 0..100'], 'refusals');
+}
+
+console.log('books of the new kinds: create from the project, columns, JSON and document round trip');
+{
+  const kinds = ['resperiods', 'costperiods', 'matperiods', 'prodperiods', 'production', 'overtime', 'skillassign', 'crewassign', 'phases', 'structures', 'structnodes', 'perfarchive'];
+  for (const k of kinds) {
+    ok(NB.TYPED_KINDS.includes(k) && NB.isTyped(k), k + ' is a typed kind');
+    const b = NB.bookFromProject(P0, k), j = NB.parseBooks(NB.booksToJson([b]));
+    eq([j.problems, j.books.length, NB.bookColumns(k).map(c => c.code)], [[], 1, DT.TABLES[k].fields.map(c => c.code)], k + ' book validates and survives JSON');
+    eq(NB.bookToDoc(b).rows.length, b.rows.length, k + ' as a Data Transfer source');
+  }
+  eq(NB.bookFromProject(P0, 'phases').rows.map(x => x.key), ['1', '2', '3', '4', '5', '6'], 'phases book = the six phases of the demo');
+  const pb = NB.bookFromProject(run(P0, doc(['RES', 'START', 'FINISH', 'QTY'], [['LAB', '2024-09-02', '2024-09-13', 5]]), { table: 'resperiods' }).project, 'resperiods');
+  eq(DT.transfer(P0, NB.bookToDoc(pb), { table: 'resperiods', E }).project.ext.F57.avail.LAB.length, 1, 'a periods book made from a project transfers to another');
+}
+eq(JSON.stringify(P0), snap, 'the demo project was not changed by any transfer');
+console.log('help-e3-books: ' + n + ' checks passed');
