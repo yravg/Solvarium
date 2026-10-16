@@ -386,6 +386,7 @@ const P = {
   'ws.f17.peak_cpm': ['Peak', 'Puncak'],
   'ws.f17.agg_off': ['A off', 'A mati'],
   'ws.f17.centre_save': ['Save centre', 'Simpan pusat'],
+  'ws.f17.simple_sum': ['Calculate Quantity [Scheduled] as a simple sum', 'Hitung Kuantitas [Terjadwal] sebagai jumlah sederhana'],
   'ws.f17.centre_label': ['Resource centre edited', 'Pusat sumber daya diubah'],
   'ws.f17.centre_import_label': ['Resource centres imported from P6 codes', 'Pusat sumber daya diimpor dari kode P6'],
   'ws.f17.centre_hist': ['Centre histogram against its limit', 'Histogram pusat terhadap batasnya'],

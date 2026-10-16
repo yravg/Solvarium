@@ -5470,12 +5470,14 @@
    "code": [
     "app/src/workspace/logic/resMaster.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-centreqty"
+   ],
    "windowId": null,
    "windows": [
     "F17"
    ],
-   "gap": "resMaster.js:212 readCentres (id,name,members,limit, mode fixed 'sum'), F17 centres. Missing: \"Name for columns\", Notes, choice between max-sum and simple-sum Quantity [Scheduled]",
+   "gap": "Name for columns, Notes, Calculate switch, member windows from teams",
    "size": "S"
   },
   {
