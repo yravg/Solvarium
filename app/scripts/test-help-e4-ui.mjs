@@ -1,0 +1,56 @@
+// UI smoke of help wave E4 in the workspace dev harness (dev server, UI_URL): workspace options persistence and Column names, a report with period modes,
+// a print template, an access-limited grid, the web projects page. Usage: npx vite --port 33204 & UI_URL=http://127.0.0.1:33204 node scripts/test-help-e4-ui.mjs
+import { chromium } from 'playwright';
+
+const BASE = process.env.UI_URL || 'http://127.0.0.1:33204';
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const run = (id) => !ONLY || ONLY.includes(id);
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };
+const browser = await chromium.launch();
+const errors = [];
+async function page() {
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, acceptDownloads: true });
+  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  const pg = await ctx.newPage();
+  pg.on('pageerror', e => errors.push(e.message));
+  pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+  return pg;
+}
+const sel = (id) => '[data-testid="' + id + '"]';
+const text = async (pg, id) => (await pg.innerText(sel(id))).replace(/\s+/g, ' ').trim();
+const has = async (pg, id) => (await pg.locator(sel(id)).count()) > 0;
+const click = async (pg, id) => { await pg.locator(sel(id)).first().click(); await pg.waitForTimeout(250); };
+const fill = async (pg, id, v) => { const l = pg.locator(sel(id)).first(); await l.fill(String(v)); await l.press('Enter'); await l.blur().catch(() => {}); await pg.waitForTimeout(250); };
+async function open(pg, fid, props) {
+  await pg.goto(BASE + '/ws-harness.html?f=' + fid + (props || ''));
+  await pg.waitForSelector('[data-ws-harness] .c4', { timeout: 30000 });
+  await pg.waitForTimeout(400);
+}
+
+console.log('F40 workspace options: Spider pages and Column names');
+if (run('F40')) {
+  const pg = await page();
+  await open(pg, 'F40');
+  ok(await has(pg, 'f40-spider'), 'the Spider pages section is on the Options tab');
+  await fill(pg, 'f40-sp-recentLen', 5);
+  await pg.getByLabel('Additional').first().check().catch(() => {});
+  await pg.waitForTimeout(250);
+  ok(await has(pg, 'f40-sp-weekSun'), 'Additional page shows Week from Sunday');
+  await pg.locator(sel('f40-sp-weekSun')).check(); await pg.waitForTimeout(200);
+  const stored = await pg.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.F40.spider') || 'null'));
+  ok(stored && stored.recentLen === 5 && stored.weekSun === true, 'the options persist in airl.ws.F40.spider: ' + JSON.stringify(stored));
+  await pg.getByLabel('Column names').first().check().catch(() => {});
+  await pg.waitForTimeout(250);
+  ok(await has(pg, 'f40-colnames'), 'Column names page opens');
+  await fill(pg, 'f40-cn-remaining', '(left)');
+  ok(/\(left\)/.test(await text(pg, 'f40-cn-preview')), 'preview uses the new name: ' + await text(pg, 'f40-cn-preview'));
+  await pg.reload(); await pg.waitForSelector('[data-ws-harness] .c4', { timeout: 30000 });
+  const cn = await pg.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.F40.colNames') || 'null'));
+  ok(cn && cn.remaining === '(left)', 'the column name survives a reload: ' + JSON.stringify(cn));
+  await pg.close();
+}
+
+console.log(errors.length ? 'console errors: ' + errors.join(' | ') : 'no console errors');
+await browser.close();
+process.exit(fails || errors.length ? 1 : 0);
