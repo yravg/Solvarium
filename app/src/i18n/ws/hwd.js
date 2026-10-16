@@ -104,7 +104,7 @@ const S = {
   'ws.tip.f75_gw_consolidate': ['Merge the ticked sub-projects into the open project. One undo step.', 'Gabungkan subproyek yang dicentang ke proyek terbuka. Satu langkah urung.'],
   'ws.tip.f75_gw_repl': ['Replace this sub-project with the file the manager returned.', 'Ganti subproyek ini dengan berkas yang dikembalikan manajer.'],
   'ws.tip.f75_gw': ['Group work: distribute phases and consolidate sub-projects.', 'Kerja kelompok: bagikan fase dan konsolidasi subproyek.'],
-  'ws.tip.f74_tr': ['Table rights: what one user may do in one table. A rule only limits.', 'Hak tabel: apa yang boleh dilakukan satu pengguna di satu tabel. Aturan hanya membatasi.'],
+  'ws.tip.f74_tablerights': ['Table rights: what one user may do in one table. A rule only limits.', 'Hak tabel: apa yang boleh dilakukan satu pengguna di satu tabel. Aturan hanya membatasi.'],
   'ws.tip.f74_or': ['Object rights: limit one user on one object. A rule only limits.', 'Hak objek: batasi satu pengguna pada satu objek. Aturan hanya membatasi.'],
   'ws.tip.f74_du': ['Document users: the role, groups and right per table of each user.', 'Pengguna dokumen: peran, grup, dan hak per tabel tiap pengguna.'],
   'ws.tip.f40_opt_starttab': ['The tab a project opens on from the Projects home.', 'Tab tempat proyek terbuka dari beranda Proyek.'], 'ws.tip.f40_opt_webport': ['Port for the server start command.', 'Port untuk perintah memulai server.'],
