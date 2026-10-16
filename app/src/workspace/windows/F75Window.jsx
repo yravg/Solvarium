@@ -9,6 +9,7 @@ import F75Pbs from './F75Pbs.jsx';
 import { PortfolioProps, ResourceAssignments, TreeDiagram } from './F75Props.jsx';
 import GroupWork from './F75Group.jsx';
 import * as PP from '../logic/portfolioProps.js';
+import { getSession } from '../logic/loginGate.js';
 import { canEditNow } from '../logic/appOps.js';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Kpi, Check, Row, Lab, download, copyText } from './c11kit.jsx';
 
@@ -89,6 +90,9 @@ export default function F75Window({ api, props }) {
     f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { /* none */ } setTimeout(() => f.remove(), 3000); };
   };
 
+  // user table field 'Allow to open portfolio' (619-620): a signed-in user the table marks No sees no portfolio
+  const sess = getSession(), me = sess && sess.userId != null ? (((api.ext('F74') || {}).org || {}).users || []).find(u => u.id === sess.userId) : null;
+  if (me && me.openPortfolio === false) return <div className="c11" data-testid="f75"><div className="c11-note" role="alert" data-testid="f75-noopen">{t('f75_noopen', { n: me.name })}</div></div>;
   return (
     <div className="c11" data-testid="f75" ref={root}>
       <div className="c11-head"><span className="c11-title">{t('f75_title')}</span><span className="c11-sub">{prog ? prog.name + ': ' + t('f75_sub_n', { n: dash.members, r: dash.read, f: dash.failed }) : t('f75_sub')}</span><span className="c11-grow" />

@@ -3,7 +3,6 @@
 // All rules: logic/dataTransfer.js (adapters over the models the matching screens edit); books to documents: logic/normBooks.js bookToDoc.
 import React from 'react';
 import { Chip, Btn, Sec, Callout, f70Get } from './c07kit.jsx';
-import { usePref } from './c12kit.jsx';
 import * as DT from '../logic/dataTransfer.js';
 import * as NB from '../logic/normBooks.js';
 
@@ -13,7 +12,7 @@ const show = (v) => (v === '' || v == null ? '-' : String(v));
 export default function F103Window({ api, props }) {
   const t = React.useCallback((k, v) => api.t('ws.dt.' + k, v), [api]);
   const project = api.project(), E = api.engine();
-  const docs = f70Get(api).docs, [books] = usePref(api, 'F48', 'books', []);
+  const docs = f70Get(api).docs, books = api.prefs('F48').get('books', []); // read at each render: F48 may have added a book while this window stays open
   const sources = [...docs.map(d => ({ id: 'doc:' + d.code, label: t('to_doc') + ' ' + d.code, doc: d, book: null })), ...books.map(b => ({ id: 'book:' + b.code, label: t('to_book') + ' ' + b.code, doc: NB.bookToDoc(b), book: b }))];
   const [srcId, setSrcId] = React.useState((props && props.source) || (sources[0] && sources[0].id) || '');
   const src = sources.find(s => s.id === srcId) || sources[0] || null;

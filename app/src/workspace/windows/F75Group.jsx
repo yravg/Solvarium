@@ -9,17 +9,17 @@ export default function GroupWork({ api, E, prog, project, save, res, canEdit })
   const h = (k, v) => api.t('ws.hwd.' + k, v);
   const org = (api.ext('F74') || {}).org || null, users = (org && org.users) || [];
   const [pick, setPick] = React.useState([]); // phases ticked
-  const [mode, setMode] = React.useState('MERGE');
+  const [mode, setMode] = React.useState('MERGE'), [objs, setObjs] = React.useState([]); // object kinds merged with the activities
   const [chosen, setChosen] = React.useState(null); // sub-projects ticked for Consolidate; null = all
   const phases = GW.nodesOf(project), ver = new Map(prog.members.filter(m => m.src === 'file' && m.group && m.group.node).map(m => [m.group.node, m.group.ver || 1]));
   const [unused, setUnused] = React.useState({ RES: false, CALEN: false }), [by, setBy] = React.useState({});
   const subs = prog.members.filter(m => m.src === 'file' && m.group && m.group.node);
   const ids = chosen && chosen.filter(i => subs.some(s => s.id === i));
-  const pv = subs.length ? GW.consolidatePreview(E, prog, project, mode, ids && ids.length ? ids : null) : { rows: [], bad: [] };
+  const pv = subs.length ? GW.consolidatePreview(E, prog, project, mode, ids && ids.length ? ids : null, objs) : { rows: [], bad: [] };
   const setMgr = (ph, sel) => res(GW.assignManagers(prog, org, ph, sel), h('gw_l_mgr'));
   const distribute = () => { if (res(GW.distributePhases(E, prog, project, pick, org, unused), h('gw_l_dist'))) setPick([]); };
   const consolidate = () => {
-    const r = GW.consolidate(E, prog, project, mode, ids && ids.length ? ids : null);
+    const r = GW.consolidate(E, prog, project, mode, ids && ids.length ? ids : null, objs);
     if (!r.ok) { res(r); return; }
     const c = api.commit(r.project, h('gw_l_cons', { m: mode }));
     if (c && c.ok === false) return;
@@ -50,13 +50,14 @@ export default function GroupWork({ api, E, prog, project, save, res, canEdit })
       {subs.length ? (
         <>
           <Row><Lab label={h('gw_mode')}><select style={inp} value={mode} onChange={e => setMode(e.target.value)} data-testid="f75-gw-mode">
-            <option value="MERGE">{h('gw_m_merge')}</option><option value="EXIST">{h('gw_m_exist')}</option><option value="NEW">{h('gw_m_new')}</option></select></Lab></Row>
-          <table className="c11-tbl" data-testid="f75-gw-subs"><thead><tr><th /><th>{h('gw_sub')}</th><th>{h('gw_changed')}</th><th>{h('gw_added')}</th><th>{h('gw_removed')}</th><th>{h('gw_conflicts')}</th><th /></tr></thead>
+            <option value="MERGE">{h('gw_m_merge')}</option><option value="EXIST">{h('gw_m_exist')}</option><option value="NEW">{h('gw_m_new')}</option></select></Lab>
+            <span className="c11-note">{h('gw_objects')}</span>{[['resources', 'gw_o_res'], ['materials', 'gw_o_mat'], ['centres', 'gw_o_cen']].map(([k, tk]) => <label key={k}><input type="checkbox" checked={objs.includes(k)} onChange={e => setObjs(e.target.checked ? [...objs, k] : objs.filter(x => x !== k))} data-testid={'f75-gw-obj-' + k} /> {h(tk)}</label>)}</Row>
+          <table className="c11-tbl" data-testid="f75-gw-subs"><thead><tr><th /><th>{h('gw_sub')}</th><th>{h('gw_changed')}</th><th>{h('gw_added')}</th><th>{h('gw_removed')}</th><th>{h('gw_conflicts')}</th>{objs.length ? <th>{h('gw_objects')}</th> : null}<th /></tr></thead>
             <tbody>{subs.map(s => { const r = pv.rows.find(x => x.id === s.id), on = !ids || !ids.length || ids.includes(s.id); return (
               <tr key={s.id} data-testid={'f75-gw-sub-' + s.id}>
                 <td><input type="checkbox" aria-label={s.name} checked={on} onChange={() => { const cur = ids && ids.length ? ids : subs.map(x => x.id); setChosen(cur.includes(s.id) ? cur.filter(x => x !== s.id) : [...cur, s.id]); }} /></td>
                 <td>{s.name}</td>
-                {r ? <><td>{r.changed}</td><td>{r.added}</td><td>{r.removed}</td><td>{r.conflicts ? <Chip kind="warn">{r.conflicts}</Chip> : 0}</td></> : <td colSpan={4}><Chip kind="bad">{h('gw_unreadable')}</Chip></td>}
+                {r ? <><td>{r.changed}</td><td>{r.added}</td><td>{r.removed}</td><td>{r.conflicts ? <Chip kind="warn">{r.conflicts}</Chip> : 0}</td>{objs.length ? <td data-testid={'f75-gw-objn-' + s.id}>{r.objects ? h('gw_o_line', r.objects) : ''}</td> : null}</> : <td colSpan={4 + (objs.length ? 1 : 0)}><Chip kind="bad">{h('gw_unreadable')}</Chip></td>}
                 <td>{((prog.managers || {})[s.group.node] || []).length > 1 ? <select style={inp} aria-label={h('gw_by')} value={by[s.id] || prog.managers[s.group.node][0]} onChange={e => setBy({ ...by, [s.id]: e.target.value })} data-testid={'f75-gw-by-' + s.id}>{prog.managers[s.group.node].map(i => <option key={i} value={i}>{(users.find(u => u.id === i) || { name: i }).name}</option>)}</select> : null}<label className="c11-btn" style={{ cursor: canEdit ? 'pointer' : 'default' }}>{h('gw_replace')}<input type="file" hidden disabled={!canEdit} onChange={e => replace(s.id, e)} data-testid={'f75-gw-repl-' + s.id} /></label></td>
               </tr>); })}</tbody></table>
           <Row><Btn kind="primary" disabled={!canEdit || !pv.rows.length} onClick={consolidate} testid="f75-gw-consolidate">{h('gw_consolidate')}</Btn>

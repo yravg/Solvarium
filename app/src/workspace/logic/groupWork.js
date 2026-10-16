@@ -8,7 +8,7 @@
 //   replaceSub(E, prog, id, project)                   the file a manager returns replaces the stored sub-project; its record of master and base is kept
 //   consolidatePreview / consolidate                   the Merging objects window: MERGE (merge changes of existing objects), EXIST (leave existing objects, add new ones only),
 //                                                      NEW (create changed objects as new ones); a conflict (changed on both sides) keeps the master value. Same rule as PROJCONSOLIDATEPHASE.
-import { phaseOf, subprojectOf, subFileOf, mergeByMode, MERGE_MODES } from './measure.js';
+import { phaseOf, subprojectOf, subFileOf, mergeByMode, mergeObjects, MERGE_MODES } from './measure.js';
 import { addProjectFromFile, fileLoader, memberProps } from './portfolioProps.js';
 import { serializeProject } from '../../projects/store.js';
 
@@ -105,12 +105,13 @@ function subsOf(E, prog, project, ids) {
   return { out, bad };
 }
 const count = (rows, k) => rows.filter(r => r.kind === k).length;
-export function consolidatePreview(E, prog, project, mode = 'MERGE', ids = null) {
+const objCounts = (rows) => ({ added: count(rows, 'added'), changed: count(rows, 'changed'), conflicts: count(rows, 'conflict') });
+export function consolidatePreview(E, prog, project, mode = 'MERGE', ids = null, objects = []) {
   const { out, bad } = subsOf(E, prog, project, ids);
-  return { bad, rows: out.map(({ member, sf }) => { const { pv, mp, created } = mergeByMode(project, sf, mode); return { id: member.id, name: member.name, node: sf.node, changed: count(mp.rows, 'changed'), added: count(mp.rows, 'added'), removed: count(mp.rows, 'removed'), linksAdded: count(mp.rows, 'link+'), linksRemoved: count(mp.rows, 'link-'), conflicts: mode === 'MERGE' ? pv.conflicts : 0, stale: pv.stale, created, items: mp.rows }; }) };
+  return { bad, rows: out.map(({ member, sf }) => { const { pv, mp, created } = mergeByMode(project, sf, mode); return { id: member.id, name: member.name, node: sf.node, changed: count(mp.rows, 'changed'), added: count(mp.rows, 'added'), removed: count(mp.rows, 'removed'), linksAdded: count(mp.rows, 'link+'), linksRemoved: count(mp.rows, 'link-'), conflicts: mode === 'MERGE' ? pv.conflicts : 0, stale: pv.stale, created, items: mp.rows, objects: objCounts(mergeObjects(project, sf, mode, objects).rows) }; }) };
 }
 /** -> { ok, project (the master with every chosen sub-project merged in), rows (as the preview, each against the master at that point), warnings } */
-export function consolidate(E, prog, project, mode = 'MERGE', ids = null) {
+export function consolidate(E, prog, project, mode = 'MERGE', ids = null, objects = []) {
   if (!MERGE_MODES.includes(mode)) return { ok: false, error: 'the Merging objects choice is ' + MERGE_MODES.join(', ') };
   const { out, bad } = subsOf(E, prog, project, ids), warnings = bad.map(i => 'sub-project ' + i + ' could not be read: skipped');
   if (!out.length) return { ok: false, error: 'no sub-project of ' + project.name + ' to consolidate' };
@@ -118,7 +119,9 @@ export function consolidate(E, prog, project, mode = 'MERGE', ids = null) {
   for (const { member, sf } of out) {
     const { merged, pv, mp, created } = mergeByMode(master, sf, mode);
     rows.push({ id: member.id, name: member.name, node: sf.node, changed: count(mp.rows, 'changed'), added: count(mp.rows, 'added'), removed: count(mp.rows, 'removed'), conflicts: mode === 'MERGE' ? pv.conflicts : 0, created });
-    master = merged;
+    const mo = objects.length ? mergeObjects(merged, sf, mode, objects) : null;
+    if (mo) rows[rows.length - 1].objects = objCounts(mo.rows);
+    master = mo ? mo.project : merged;
   }
   return { ok: true, project: master, rows, warnings };
 }

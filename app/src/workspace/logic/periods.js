@@ -27,7 +27,7 @@ const addMonths = (ms, k) => { const d = new Date(ms), day = d.getUTCDate(); d.s
 /** the start (ms) of the instance of `period` that covers day `dayMs`, or null. A repeating period covers the same stretch every week / month / year from its first one on. */
 export function periodCovers(period, dayMs) {
   const s = parseDay(period.start), f = parseDay(period.finish);
-  if (s == null || f == null || f < s) return null;
+  if (s == null || f == null || f < s || period.use === false) return null; // use:false = the period is kept but not used in calculations (Spider 'Use in calculations')
   if (dayMs < s) return null;
   const rep = period.repeat || 'none';
   if (rep === 'none') return dayMs <= f ? s : null;
@@ -184,7 +184,7 @@ export function setPeriods(project, rid, periods) {
   if (!project.resources.some(r => r.id === rid)) return { error: 'unknown' };
   for (const p of periods) { const e = checkPeriod(p); if (e) return { error: e }; }
   const x = f57(project); x.avail = x.avail || {};
-  const list = periods.map((p, i) => ({ id: p.id || 'p' + (i + 1), start: p.start, finish: p.finish, qty: +p.qty, ...(p.cost != null && p.cost !== '' ? { cost: +p.cost } : {}), repeat: p.repeat || 'none' }));
+  const list = periods.map((p, i) => ({ id: p.id || 'p' + (i + 1), start: p.start, finish: p.finish, qty: +p.qty, ...(p.cost != null && p.cost !== '' ? { cost: +p.cost } : {}), repeat: p.repeat || 'none', ...(p.use === false ? { use: false } : {}), ...(str(p.note) ? { note: str(p.note) } : {}) }));
   if (list.length) x.avail[rid] = list; else delete x.avail[rid];
   return { project: withExt(project, 'F57', x) };
 }
@@ -357,7 +357,7 @@ export function setSeason(project, rid, season) {
   for (const d of season.dated || []) { if (parseDay(d.start) == null || parseDay(d.finish) == null || parseDay(d.finish) < parseDay(d.start)) return { error: 'dates' }; if (!(+d.pct > 0 && +d.pct <= 200)) return { error: 'pct' }; if (d.repeat && !REPEATS.includes(d.repeat)) return { error: 'repeat' }; }
   const x = f57(project); x.prod = x.prod || {};
   const flat = months.every(m => +m === 100) && !(season.dated || []).length;
-  if (flat) delete x.prod[rid]; else x.prod[rid] = { months: months.map(Number), dated: (season.dated || []).map(d => ({ start: d.start, finish: d.finish, pct: +d.pct, ...(d.repeat && d.repeat !== 'none' ? { repeat: d.repeat } : {}) })) };
+  if (flat) delete x.prod[rid]; else x.prod[rid] = { months: months.map(Number), dated: (season.dated || []).map(d => ({ start: d.start, finish: d.finish, pct: +d.pct, ...(d.repeat && d.repeat !== 'none' ? { repeat: d.repeat } : {}), ...(d.use === false ? { use: false } : {}), ...(str(d.note) ? { note: str(d.note) } : {}) })) };
   return { project: withExt(project, 'F57', x) };
 }
 /**
