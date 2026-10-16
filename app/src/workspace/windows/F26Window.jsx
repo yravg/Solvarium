@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { useC01Css } from '../components/c01css.js';
 import { bus } from '../components/useBus.js';
-import { parseIds, textFields, searchMatches, replaceMatches, GROUP_FIELDS, groupValues, applyGroup, fill, propagateDown, distribute, dragFill, copyRows, cutRows, pasteRows, pasteText, rowsToTsv, insertRow, deleteRows, newPhase } from '../logic/bulkEdit.js';
+import { parseIds, textFields, searchMatches, replaceMatches, GROUP_FIELDS, groupValues, applyGroup, fill, propagateDown, distribute, dragFill, copyRows, cutRows, pasteRows, pasteText, rowsToTsv, insertRow, insertAtPhaseLevel, deleteRows, newPhase } from '../logic/bulkEdit.js';
 import { catalog } from '../logic/tableEngine.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
@@ -168,6 +168,7 @@ export default function F26Window({ api, props, close }) {
           {selBox}
           <table className="c01-tbl"><tbody>
             <tr><td><span className="c01-kbd">Ins</span></td><td><b>{T('new_row')}</b><div className="c01-muted">{T('new_row_hint')}</div></td><td><button type="button" className="btn sm" disabled={ro} data-testid="f26-ins" onClick={() => { const r = insertRow(project, anchor); commit(r.project, T('l_new', { id: r.id }), T('inserted', { id: r.id })); }}>{T('do')}</button></td></tr>
+            <tr><td></td><td><b>{T('ins_level')}</b><div className="c01-muted">{T('ins_level_hint')}</div></td><td><button type="button" className="btn sm" disabled={ro || !anchor} data-testid="f26-ins-level" onClick={() => { const r = insertAtPhaseLevel(project, anchor); if (r.error) return api.toast(T('ins_level_top')); commit(r.project, T('l_new', { id: r.id }), T('inserted', { id: r.id })); }}>{T('do')}</button></td></tr>
             <tr><td><span className="c01-kbd">Del</span></td><td><b>{T('delete_rows')}</b><div className="c01-muted">{T('delete_hint')}</div></td><td><button type="button" className="btn sm" disabled={ro || !ids.length} data-testid="f26-del" onClick={() => { const r = deleteRows(project, ids); commit(r.project, T('l_delete', { n: ids.length }), T('deleted', { ids: ids.join(', ') })); }}>{T('do')}</button></td></tr>
             <tr><td><span className="c01-kbd">Alt+Ins</span></td><td><b>{T('phase_same')}</b><div className="c01-muted">{T('phase_hint')}</div></td><td><button type="button" className="btn sm" disabled={ro || !anchor} data-testid="f26-phase" onClick={() => { const r = newPhase(project, anchor, 'same'); commit(r.project, T('l_phase', { w: r.wbs }), T('phase_done', { w: r.wbs, id: r.id })); }}>{T('do')}</button></td></tr>
             <tr><td><span className="c01-kbd">Ctrl+Alt+Ins</span></td><td><b>{T('phase_below')}</b><div className="c01-muted">{T('phase_hint')}</div></td><td><button type="button" className="btn sm" disabled={ro || !anchor} data-testid="f26-phase-below" onClick={() => { const r = newPhase(project, anchor, 'below'); commit(r.project, T('l_phase', { w: r.wbs }), T('phase_done', { w: r.wbs, id: r.id })); }}>{T('do')}</button></td></tr>

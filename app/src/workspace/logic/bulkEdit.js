@@ -241,6 +241,14 @@ export function insertRow(project, afterId, opts = {}) {
   p.activities.splice(idx + 1, 0, a);
   return { project: p, id: a.id };
 }
+/** Insert > same level (help 141-147): a new activity at the level of the anchor's phase, i.e. in the phase one level up, after the last row of the anchor's phase. A top-level anchor has no phase above: refused. */
+export function insertAtPhaseLevel(project, afterId) {
+  const anchor = project.activities.find(a => a.id === afterId), parts = anchor && anchor.wbs ? anchor.wbs.split(' / ') : [];
+  if (parts.length < 2) return { error: 'top' };
+  const mine = (a) => (a.wbs || '') === anchor.wbs || String(a.wbs || '').startsWith(anchor.wbs + ' / ');
+  const last = [...project.activities].reverse().find(mine);
+  return insertRow(project, last.id, { wbs: parts.slice(0, -1).join(' / ') });
+}
 /** Del: remove rows; every successor is bridged to the removed activity's predecessors (the agent's remove rule), user-field values go too. */
 export function deleteRows(project, ids) {
   let p = project; const bridged = [];

@@ -304,6 +304,29 @@ const q4 = await pg.evaluate(([id1, id2]) => { const a = window.__wsApp.project.
 ok(!!q4 && q4.dur === dur4 * 2 && q4.link.includes('Q' + rp.a) && q4.dur > 0, 'paste with prefix Q and duration x2: ' + JSON.stringify(q4) + ' (dur ' + dur4 + ')');
 await pg.evaluate(() => window.__wsApp.undo());
 
+console.log('Insert at phase level and Expand to assignments');
+await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' }));
+await pg.waitForTimeout(300);
+const deepAct = await pg.evaluate(() => { const a = window.__wsApp.project.activities.find(x => (x.wbs || '').split(' / ').length >= 2); return a ? a.id : null; });
+if (deepAct) {
+  const n0 = await pg.evaluate(() => window.__wsApp.project.activities.length);
+  await pg.evaluate(() => window.__wsApp.wsOpen('F26', { tab: 'rows' }));
+  await pg.waitForSelector('[data-testid="f26-tab-rows"]');
+  await pg.click('[data-testid="f26-tab-rows"]');
+  await pg.fill('[data-testid="f26-sel"]', deepAct);
+  await pg.waitForSelector('[data-testid="f26-ins-level"]');
+  await pg.click('[data-testid="f26-ins-level"]');
+  await pg.waitForTimeout(400);
+  const ins = await pg.evaluate((n) => { const ps = window.__wsApp.project.activities; return { n: ps.length - n, wbs: ps.filter(a => a.name === 'New activity' || a.name === 'New').map(a => a.wbs) }; }, n0);
+  ok(ins.n === 1, 'Insert at the level of the phase adds one activity: ' + JSON.stringify(ins));
+  await pg.evaluate(() => window.__wsApp.undo());
+} else ok(false, 'the demo has an activity in a nested phase');
+await pg.evaluate(() => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), asgRows: false, asgOpen: {}, asgShut: {} } })));
+await pg.locator('[data-testid="fs-f-open"]').dispatchEvent('click');
+await pg.waitForSelector('[data-testid="insp-f-expand-asg"]');
+await pg.locator('[data-testid="insp-f-expand-asg"]').dispatchEvent('click');
+ok(await pg.evaluate(() => window.__wsApp.state.gantt.asgRows === true), 'Expand to assignments opens every activity\'s assignment rows');
+
 console.log('Find bar Direction and Start');
 await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' }));
 await pg.waitForTimeout(300);

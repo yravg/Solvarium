@@ -1,6 +1,6 @@
 // Change activity and phase codes on paste (Spider help: Copying phases / Copy and move activities): prefix, postfix, coefficient on volume and
 // duration, "Replace from Nth symbol by". Hand-computed on a three-activity project.
-import { copyRows, pasteRows } from '../src/workspace/logic/bulkEdit.js';
+import { copyRows, pasteRows, insertAtPhaseLevel } from '../src/workspace/logic/bulkEdit.js';
 let fails = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) fails++; console.log((ok ? '  ok  ' : '  FAIL ') + m + (ok ? '' : '  got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b))); };
 const act = (id, dur, volume, preds = []) => ({ id, name: 'Act ' + id, dur, volume, wbs: 'P', preds, req: {} });
@@ -19,4 +19,9 @@ eq(pasteRows(P, copyRows(P, ['A10']), 'M30', { recode: { fromN: 2, repl: 'Q' } }
 eq(pasteRows(P, copyRows(P, ['A10']), 'M30', { recode: { fromN: 1, repl: 'A10' } }).error, 'dup', 'a new code equal to an existing one is refused');
 eq(pasteRows(P, clip, 'M30', { recode: { volK: 2 } }).error, 'dup', 'factors alone keep the old codes, which are taken: refused');
 eq(pasteRows(P, clip, 'M30').ids, ['A21', 'A22', 'A23'], 'no recode: the project id pattern is used as before');
+// Insert at the level of the phase: an activity in 'P / Q' goes into 'P', after the last row of 'P / Q'
+const N = { name: 'N', activities: [{ id: 'T1', name: 't', dur: 1, wbs: 'P', preds: [], req: {} }, { id: 'S1', name: 's', dur: 1, wbs: 'P / Q', preds: [], req: {} }, { id: 'S2', name: 's', dur: 1, wbs: 'P / Q / R', preds: [], req: {} }, { id: 'U1', name: 'u', dur: 1, wbs: 'P / W', preds: [], req: {} }], resources: [], calendars: [] };
+const il = insertAtPhaseLevel(N, 'S1');
+eq([il.project.activities.map(a => a.id).indexOf(il.id), il.project.activities.find(a => a.id === il.id).wbs], [3, 'P'], 'Insert at the phase level: new row sits in P right after the last row of P / Q (incl. P / Q / R)');
+eq(insertAtPhaseLevel(N, 'T1').error, 'top', 'a row in a top-level phase has no phase above: refused');
 if (fails) { console.log(fails + ' failed'); process.exit(1); } console.log('all passed');
