@@ -32,6 +32,8 @@ export const RELEASES = [
       s('F51', 'f51-teams', 'Pick an activity with teams and set the lag unit.', {"tab":"teams"})),
     e('HE1-05', 'improved', 'Set project values from Monte Carlo', 'Set Optimistic, Most likely or Pessimistic values besides the percentile.',
       s('F66', 'f66-setvalues-p', 'Choose Pessimistic to write the pessimistic durations.', {})),
+    e('HE1-centreqty', 'new', 'Resource centre Quantity [Scheduled]', 'Simple-sum switch on a resource centre and a Quantity column per centre on the activity table.',
+      s('F17', 'f17-centre-simple', 'Tick to count each member at its own maximum.', {"page":"gantt"})),
   ] },
   { id: 'help-a', date: '2026-10-15', title: 'Spider help parity, wave A: Data transfer', entries: [
     e('HA-01', 'new', 'Data transfer window', 'Rows of a document or reference book go into resources, materials, calendars, links, assignments, cost components and centers, matched by linking fields, with a preview, counts and Undo.',
