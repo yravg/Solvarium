@@ -47,6 +47,51 @@ ok(!(await pg.isVisible('[data-testid="f57-obj-row-NITE"]')), 'delete removes th
 await pg.evaluate(() => window.__wsApp.undo()); await pg.waitForTimeout(300);
 ok(await pg.isVisible('[data-testid="f57-obj-row-NITE"]'), 'Undo brings it back');
 
+console.log('F57 periods: Use in calculations and Notes');
+await openWin('F57');
+await pg.click('[data-testid="f57-p-add"]');
+await pg.fill('[data-testid="f57-p-start-0"]', '2024-09-02'); await pg.fill('[data-testid="f57-p-finish-0"]', '2024-09-13'); await pg.fill('[data-testid="f57-p-qty-0"]', '5');
+await pg.fill('[data-testid="f57-p-note-0"]', 'holiday'); await pg.uncheck('[data-testid="f57-p-use-0"]');
+await pg.click('[data-testid="f57-p-apply"]'); await pg.waitForTimeout(400);
+ok((await pg.evaluate(() => { const q = window.__wsApp.project.ext.F57.avail[window.__wsApi.project().resources[0].id][0]; return q.use === false && q.note === 'holiday'; })), 'Use = off and the note are stored on the period');
+
+console.log('F48 + F103: new books move into the project');
+const sel = (id) => '[data-testid="' + id + '"]';
+await pg.goto(BASE);
+await pg.waitForSelector('.gtop', { timeout: 60000 });
+await pg.evaluate(async () => { const m = await import('/src/projects/demo.js'); return !!(await m.openDemoProject(window.__wsApp)); });
+if (await pg.locator(sel('login-gate')).count()) await pg.locator(sel('login-cancel')).evaluate(el => el.click());
+await pg.waitForTimeout(5000);
+const newBook = async (code, kind) => {
+  await pg.evaluate(() => window.__wsApp.wsOpen('F48', { tab: 'books' }));
+  await pg.waitForSelector(sel('f48-newbook'), { timeout: 20000 });
+  await pg.fill(sel('f48-newbook-code') + ' input, input' + sel('f48-newbook-code'), code);
+  await pg.selectOption(sel('f48-newbook-kind') + ' select, select' + sel('f48-newbook-kind'), kind);
+  await pg.click(sel('f48-newbook'));
+  await pg.waitForSelector(sel('f48-typed-rows'), { timeout: 10000 });
+};
+await newBook('PH-BOOK', 'phases');
+ok((await pg.locator('[data-testid^="f48-typed-row-"]').count()) === 5, 'the phases book has the five WBS phases of the demo');
+await pg.fill('input' + sel('f48-cell-0-NAME'), 'Site set-up');
+await pg.click(sel('f48-typed-transfer'));
+await pg.waitForSelector(sel('f103'), { timeout: 20000 });
+ok((await pg.inputValue(sel('f103-table'))) === 'phases', 'the target table is phases');
+ok(/1 updated, 0 added, 4 unchanged, 0 skipped, 0 errors/.test((await pg.innerText(sel('f103-counts'))).replace(/\s+/g, ' ')), 'preview: 1 phase renamed');
+await pg.click(sel('f103-apply')); await pg.waitForSelector(sel('f103-done'), { timeout: 10000 });
+ok(await pg.evaluate(() => window.__wsApp.project.activities.some(a => String(a.wbs).startsWith('Site set-up'))), 'the activities of the phase follow the new name');
+await pg.click(sel('f103-undo')); await pg.waitForTimeout(300);
+ok(await pg.evaluate(() => !window.__wsApp.project.activities.some(a => String(a.wbs).startsWith('Site set-up'))), 'Undo takes it back');
+await newBook('RP-BOOK', 'resperiods');
+await pg.click(sel('f48-typed-add'));
+for (const [c, v] of [['RES', 'grd'], ['START', '2024-09-02'], ['FINISH', '2024-09-13'], ['QTY', '5']]) await pg.fill('input' + sel('f48-cell-0-' + c), v);
+await pg.click(sel('f48-typed-transfer'));
+await pg.waitForSelector(sel('f103'), { timeout: 20000 });
+await pg.waitForFunction(() => document.querySelector('[data-testid="f103-table"]')?.value === 'resperiods', null, { timeout: 10000 });
+const cnt = (await pg.innerText(sel('f103-counts'))).replace(/\s+/g, ' ');
+ok(/0 updated, 1 added/.test(cnt), 'preview: one period added: ' + cnt);
+await pg.click(sel('f103-apply')); await pg.waitForSelector(sel('f103-done'), { timeout: 10000 });
+ok(await pg.evaluate(() => { const a = window.__wsApp.project.ext.F57.avail.grd; return a && a.length === 1 && a[0].qty === 5; }), 'grd has the period of 5');
+
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 if (fails) { console.log(fails + ' failed'); process.exit(1); }

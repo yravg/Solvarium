@@ -146,10 +146,10 @@ await t('F48 books: gate, standard books, JSON and XLSX round trip', () => {
   eq(NB.validateBook(bad).map(p => p.code).sort(), ['row_dup', 'row_key_form', 'row_value'], 'duplicate key, bad key form, non-positive value');
   eq(NB.validateBook({ code: '', kind: 'x', rows: [] }).map(p => p.code), ['no_code', 'kind'], 'no code, unknown kind');
   const j = NB.parseBooks(NB.booksToJson(std));
-  eq([j.problems.length, j.books.length, j.books[0].rows[0]], [0, 35, std[0].rows[0]], 'JSON round trip keeps every book');
+  eq([j.problems.length, j.books.length, j.books[0].rows[0]], [0, 36, std[0].rows[0]], 'JSON round trip keeps every book');
   eq(NB.parseBooks('{nope').problems[0].code, 'json', 'bad JSON is reported, not thrown');
   const bytes = writeXlsx(NB.booksToSheets(std)), x = NB.readBooksXlsx(bytes);
-  eq([x.problems.length, x.books.length, x.books[0].code, x.books[0].kind, x.books[0].rows], [0, 35, 'STD-PROD', 'productivity', std[0].rows], 'XLSX round trip keeps books, kinds and rows');
+  eq([x.problems.length, x.books.length, x.books[0].code, x.books[0].kind, x.books[0].rows], [0, 36, 'STD-PROD', 'productivity', std[0].rows], 'XLSX round trip keeps books, kinds and rows');
   eq(NB.readBooksXlsx(new Uint8Array([1, 2, 3])).problems[0].code, 'not_xlsx', 'a file that is not xlsx is reported');
 });
 

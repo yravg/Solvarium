@@ -40,7 +40,7 @@ console.log('resource periods book keyed by TYPE: added for every resource of th
   eq([none.counts.errors, none.rows[0].reason], [1, 'invalid:no_object'], 'a type no resource has is reported');
   const byRes = run(P0, doc(['RES', 'START', 'FINISH', 'QTY', 'COST'], [['LAB', '2024-09-02', '2024-09-13', 5, 300]]), { table: 'resperiods' });
   eq([byRes.project.ext.F57.avail.LAB, byRes.project.ext.F57.avail.EXC], [[{ id: 'p1', start: '2024-09-02', finish: '2024-09-13', qty: 5, cost: 300, repeat: 'none' }], undefined], 'by resource code only that resource');
-  eq(DT.TABLES.costperiods.read(byRes.project), [{ RES: 'LAB', TYPE: 'labour', START: '2024-09-02', FINISH: '2024-09-13', COST: 300, REPEAT: 'none' }], 'the cost periods table shows the periods that carry a cost');
+  eq(DT.TABLES.costperiods.read(byRes.project), [{ RES: 'LAB', TYPE: 'labour', START: '2024-09-02', FINISH: '2024-09-13', COST: 300, COSTPCT: 36.4, REPEAT: 'none', USE: 'yes', NOTE: '' }], 'the cost periods table shows the periods that carry a cost');
   const bad = run(P0, doc(['RES', 'START', 'FINISH', 'QTY'], [['LAB', '2024-09-13', '2024-09-02', 5]]), { table: 'resperiods' });
   eq([bad.counts.errors, bad.rows[0].error], [1, 'period order'], 'finish before start is refused');
   const cost = run(byRes.project, doc(['RES', 'START', 'COST'], [['LAB', '2024-09-02', 350]]), { table: 'costperiods' });
@@ -65,6 +65,23 @@ console.log('material periods book keyed by type; productivity periods; resource
   eq(pu.project.ext.F57.events.LAB[0].delta, 3, 'quantity updated');
 }
 
+console.log('periods books: Use in calculations, Notes, value change in percent');
+{
+  const lk = [{ from: 'RES', to: 'RES' }, { from: 'START', to: 'START' }];
+  let r = run(P0, doc(['RES', 'START', 'FINISH', 'QTYPCT', 'COSTPCT', 'NOTE'], [['LAB', '2024-09-02', '2024-09-13', -25, 10, 'holiday crew']]), { table: 'resperiods', link: lk });
+  const row = DT.TABLES.resperiods.read(r.project)[0];
+  eq([row.QTY, row.QTYPCT, row.COST, row.COSTPCT, row.NOTE, row.USE], [6, -25, 242, 10, 'holiday crew', 'yes'], 'first period: -25 % of the base 8 = 6; +10 % of the base cost 220 = 242; the note is kept');
+  r = run(r.project, doc(['RES', 'START', 'FINISH', 'QTYPCT'], [['LAB', '2024-10-01', '2024-10-11', 50]]), { table: 'resperiods', link: lk });
+  eq(DT.TABLES.resperiods.read(r.project).map(x => x.QTY), [6, 9], 'second period +50 % of the previous period (6) = 9');
+  eq(PD.availableOn(8, r.project.ext.F57.avail.LAB, Date.UTC(2024, 8, 5)), 6, 'inside the first period the quantity is 6');
+  r = run(r.project, doc(['RES', 'START', 'USE'], [['LAB', '2024-09-02', 'no']]), { table: 'resperiods', link: lk });
+  eq([PD.availableOn(8, r.project.ext.F57.avail.LAB, Date.UTC(2024, 8, 5)), DT.TABLES.resperiods.read(r.project)[0].USE, r.project.ext.F57.avail.LAB[0].note], [8, 'no', 'holiday crew'], 'Use = no: the period stays in the book but the calculation reads the base 8; the note stays');
+  r = run(r.project, doc(['RES', 'START', 'USE'], [['LAB', '2024-09-02', 'yes']]), { table: 'resperiods', link: lk });
+  eq([PD.availableOn(8, r.project.ext.F57.avail.LAB, Date.UTC(2024, 8, 5)), 'use' in r.project.ext.F57.avail.LAB[0]], [6, false], 'Use = yes again');
+  let q = run(P0, doc(['RES', 'START', 'FINISH', 'PCT', 'USE'], [['LAB', '2024-12-01', '2024-12-31', 80, 'no']]), { table: 'prodperiods' });
+  eq(PD.seasonalFactor(PD.seasonOf(q.project, 'LAB'), Date.UTC(2024, 11, 15)), 1, 'a productivity period that is not used leaves the factor at 1');
+}
+
 console.log('overtime objects: book, table, group, one object per resource');
 {
   const d = doc(['CODE', 'NAME', 'CALENDAR', 'COMPS', 'RESOURCES'], [['WKND', 'Weekend', 'all7', 'RES=50', 'LAB, CRP'], ['NITE', 'Night', 'wd5', 'RES=30; FX=10', 'LAB']], 'CODE');
@@ -86,6 +103,16 @@ console.log('skill assignments: members of a skill pool');
   eq([counts(r), CR.readSkills(r.project)[0].resolves], [[1, 1, 0, 0, 0], ['LAB', 'CRP', 'STL']], 'CRP priority 1 ties LAB (cheaper first), STL last');
   eq(run(sk, doc(['SKILL', 'RES', 'PRIORITY'], [['NOPE', 'LAB', 1]]), { table: 'skillassign' }).rows[0].error, 'no skill NOPE', 'unknown skill');
   eq(NB.bookFromProject(sk, 'skillassign').rows.map(x => x.key), ['SK1|LAB', 'SK1|CRP'], 'book from the project');
+}
+
+console.log('teams book: parameters of the F11 team labels');
+{
+  const a = RM.readAssignments(P0).rows.filter(r => r.act === 'A3');
+  let q = P0; for (const r of a) q = RM.setAssignment(q, r.key, { team: 'T1' }).project;
+  eq(DT.TABLES.teams.read(q).map(x => x.ACT + ':' + x.TEAM + ':' + x.LAG + ':' + x.PRIO), ['A3:T1:0:1'], 'one team T1 on A3: lag 0, priority 1');
+  const r = run(q, doc(['ACT', 'TEAM', 'LAG', 'PRIO', 'SHARE'], [['A3', 'T1', 8, 2, 60], ['A3', 'T9', 1, 1, 10]]), { table: 'teams', link: [{ from: 'ACT', to: 'ACT' }, { from: 'TEAM', to: 'TEAM' }] });
+  eq([counts(r), DT.TABLES.teams.read(r.project)[0].LAG, DT.TABLES.teams.read(r.project)[0].SHARE], [[1, 0, 0, 0, 1], 8, 60], 'T1 updated, the team T9 that no assignment carries is an error row');
+  eq(run(q, doc(['ACT', 'TEAM', 'SHARE'], [['A3', 'T1', 101]]), { table: 'teams', link: [{ from: 'ACT', to: 'ACT' }, { from: 'TEAM', to: 'TEAM' }] }).rows[0].error, 'team share', 'a share above 100 is refused');
 }
 
 console.log('structure books: phases, structures, nodes');
@@ -125,7 +152,7 @@ console.log('performance archive book: actual data of a period, edited selective
 
 console.log('books of the new kinds: create from the project, columns, JSON and document round trip');
 {
-  const kinds = ['resperiods', 'costperiods', 'matperiods', 'prodperiods', 'production', 'overtime', 'skillassign', 'crewassign', 'phases', 'structures', 'structnodes', 'perfarchive'];
+  const kinds = ['resperiods', 'costperiods', 'matperiods', 'prodperiods', 'production', 'overtime', 'skillassign', 'crewassign', 'teams', 'phases', 'structures', 'structnodes', 'perfarchive'];
   for (const k of kinds) {
     ok(NB.TYPED_KINDS.includes(k) && NB.isTyped(k), k + ' is a typed kind');
     const b = NB.bookFromProject(P0, k), j = NB.parseBooks(NB.booksToJson([b]));

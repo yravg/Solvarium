@@ -683,6 +683,8 @@ const P = {
   'ws.f57.ot_time_remove': ['Restore durations', 'Pulihkan durasi'],
   'ws.f57.ot_time_label': ['Overtime working time applied to {n} activities', 'Waktu kerja lembur diterapkan pada {n} aktivitas'],
   'ws.f57.ot_time_removed': ['Durations before overtime restored', 'Durasi sebelum lembur dipulihkan'],
+  'ws.f57.th_use': ['Use in calculations', 'Pakai dalam perhitungan'],
+  'ws.f57.th_note': ['Notes', 'Catatan'],
   'ws.f57.obj_title': ['Overtime objects', 'Objek lembur'],
   'ws.f57.obj_note': ['A named overtime period that raises the cost of its resources: a calendar with the overtime hours, the percent more per hour for each cost component, and the resources it covers. A resource belongs to one object.', 'Periode lembur bernama yang menaikkan biaya sumber dayanya: kalender dengan jam lembur, persen tambahan per jam untuk tiap komponen biaya, dan sumber daya yang tercakup. Satu sumber daya masuk satu objek.'],
   'ws.f57.obj_none': ['No overtime objects.', 'Belum ada objek lembur.'],
