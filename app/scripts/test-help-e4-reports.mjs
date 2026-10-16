@@ -63,7 +63,7 @@ eq(RT.normalizeDef({ version: 'zz', span: { mode: 'x' } }).version, 'current', '
 
 console.log('standard templates');
 const std = RT.STARTERS.filter(t => t.standard);
-eq(std.map(t => t.name), ['Total Cost', 'All Cost Components', 'All Resources - Resource-Hours'], 'standard templates built on the cost model');
+eq(std.map(t => t.name), ['Total Cost', 'All Cost Components', 'All Materials', 'All Resources - Quantity', 'All Resources - Resource-Hours', 'Resources - Overloads'], 'the six standard templates of the help');
 ok(std.every(t => t.kind === 'report' && t.builtin), 'standard ones are built-in report templates');
 eq(std[0].def.totalOnly, true, 'Total Cost is a total only');
 eq(std[2].def.measure, 'hours', 'Resource-Hours uses hours');

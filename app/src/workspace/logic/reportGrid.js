@@ -15,7 +15,7 @@ export const FIELDS = { activities: ['id', 'name', 'wbs', 'od', 'start', 'finish
 export const DEFAULT_DEF = Object.freeze({
   object: 'activities', fields: ['id', 'name', 'wbs', 'od', 'start', 'finish'], groupBy: 'wbs', level: 0, groupTotals: true, grandTotal: true, pctGrand: false,
   measure: 'cost', cumulative: false, budget: false, unit: 'week', start: null, end: null, custom: [],
-  deleteBlankRows: false, deleteBlankCols: false, showTotal: true, showIntermediate: true, totalOnly: false, // help: Report Template properties (blank rows / columns, Total and Intermediate columns)
+  deleteBlankRows: false, deleteBlankCols: false, showTotal: true, showIntermediate: true, totalOnly: false, resType: '', summarize: false, // help: Report Template properties (blank rows / columns, Total and Intermediate columns)
 });
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -80,13 +80,13 @@ export const place = (items, periods) => items.map(it => ({ ...it, ...spread(it,
  *  cpm = the day-grid solve ({ S }), day0 = the epoch day of project day 0. -> [{ key, act, name, wbs, res, resName, ro, value, days, at, dur, s, f }] */
 export function costItems(project, cpm, day0, { measure = 'cost' } = {}) {
   const byAct = new Map(project.activities.map(a => [a.id, a]));
-  const order = new Map(readResources(project).map((r, i) => [r.id, i]));
+  const resList = readResources(project), order = new Map(resList.map((r, i) => [r.id, i])), typeOf = new Map(resList.map(r => [r.id, r.type]));
   const out = [];
   for (const r of readAssignments(project).rows) {
     const a = byAct.get(r.act), S = cpm && cpm.S ? cpm.S[r.act] : undefined;
     const days = a && S !== undefined ? occupiedDays(project, a, S, a.dur, cpm.pieces).map(t => day0 + t) : [];
     const s = days.length ? days[0] : S !== undefined ? day0 + S : null, f = days.length ? days[days.length - 1] : s;
-    out.push({ key: r.key, act: r.act, name: r.actName, wbs: (a && a.wbs) || '', res: r.code, resName: r.name, ro: order.has(r.code) ? order.get(r.code) : 1e6, value: measure === 'hours' ? r.hours : r.cost,
+    out.push({ key: r.key, act: r.act, name: r.actName, wbs: (a && a.wbs) || '', res: r.code, resName: r.name, rtype: typeOf.get(r.code) || '', ro: order.has(r.code) ? order.get(r.code) : 1e6, value: measure === 'hours' ? r.hours : r.cost,
       days, at: S !== undefined ? day0 + S : null, dur: a ? a.dur : 0, s, f });
   }
   return out;
@@ -167,7 +167,7 @@ function shape(rep, D) {
 }
 
 /** def + placed items + periods -> the tabular report */
-export const report = (def, placed, periods) => tabulate(rowsOf(def.object, placed, { groupBy: def.groupBy, level: def.level }), periods, def);
+export const report = (def, placed, periods) => tabulate(rowsOf(def.object, def.resType ? placed.filter(it => it.rtype === def.resType) : placed, { groupBy: def.groupBy, level: def.level }), periods, def);
 
 const cents = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : '');
 /** the tabular report as sheet rows (XLSX / CSV): header = the chosen fields, one column per period, Total, then Budget and the percent when asked.
