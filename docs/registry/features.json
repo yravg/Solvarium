@@ -5088,16 +5088,18 @@
    "kind": "help-topic",
    "title": "Link Table columns",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Link Table columns (help idx 197)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/links.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-links"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "link properties built (F104). Extra link columns (Notes, Primary, Resource Dependency, State of Switch, Identifier, double-lag columns) not built",
+   "gap": "help wave E2: extra link columns on the Links window (linkExtras.js; test:e2-links)",
    "size": "M"
   },
   {
@@ -5165,14 +5167,17 @@
    "kind": "help-topic",
    "title": "Links window (Add / Properties / Delete / auto close)",
    "area": "spider-help-s3",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Links window (Add / Properties / Delete / auto close) (help idx 205)",
    "prd": [],
    "code": [],
-   "tests": [],
+   "tests": [
+    "test:e2-links",
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no popup for the 2nd link of a pair; grep \"Automatically close\" none",
+   "gap": "help wave E2: Links window with the 2nd link of a pair, Add / Properties / Delete, Automatically close (F15Pair.jsx, F15Window.jsx; test:e2-links)",
    "size": "S"
   },
   {
@@ -5199,7 +5204,7 @@
    "kind": "help-topic",
    "title": "Move activity between phases on Activity Network (Shift-drag)",
    "area": "spider-help-s3",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Move activity between phases on Activity Network (Shift-drag) (help idx 195)",
    "prd": [],
    "code": [
@@ -5208,10 +5213,13 @@
     "app/src/workspace/shell/NavBody.jsx",
     "app/src/workspace/quick/DndLayer.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-network",
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "F55Window.jsx:87 onDragLink only proposes links; SceneSvg.jsx:24 uses shiftKey as link type; reparent exists only in shell/NavBody.jsx:126 and quick/DndLayer.jsx",
+   "gap": "help wave E2: Show WBS pill + Shift-drag to another phase frame (diagrams.js phaseMove, F55Window.jsx; test:e2-network, test-e2-ui)",
    "size": "S"
   },
   {
@@ -5225,10 +5233,13 @@
    "code": [
     "app/src/workspace/windows/F55Window.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-network",
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "F55Window.jsx view 'neighbours' (diagrams.js neighbourhood) is read-only. Missing: Create preceding / succeeding activity, activity menu (Properties, Color, Form, Delete), toolbar (open/save/print/undo/script/template/search/grid), opening ",
+   "gap": "help wave E2: Create preceding / succeeding activity and the activity menu (Properties, Delete) on the neighbours diagram (diagrams.js planNeighbour; test:e2-network). Missing: Color / Form items, toolbar (open/save/print/undo/script/template/search/grid), opening from the activity Links page",
    "size": "M"
   },
   {
@@ -5389,17 +5400,19 @@
    "kind": "help-topic",
    "title": "Resource pop-up and group pop-up on Resource Gantt (Table report, Diagram, Colour copy/paste, Show only selected / Hide / Only overloaded, Cut, Copy, Convert to Dept)",
    "area": "spider-help-s3",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Resource pop-up and group pop-up on Resource Gantt (Table report, Diagram, Colour copy/paste, Show only selected / Hide / Only overloaded, Cut, Copy, Convert to Dept) (help idx 234, 235)",
    "prd": [],
    "code": [
     "app/src/workspace/windows/F14Window.jsx",
     "app/src/views/GanttInteract.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "none in F14Window.jsx / GanttInteract.jsx (grep \"Only overloaded\" none)",
+   "gap": "help wave E2: Resource Gantt resource and group menus clicked in a browser (test-e2-ui.mjs); F14Edit paste-colour bug found by it and fixed",
    "size": "M"
   },
   {
@@ -6084,12 +6097,15 @@
    "code": [
     "app/src/workspace/logic/formula.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:wc-formula",
+    "test:e2-formula-table"
+   ],
    "windowId": null,
    "windows": [
     "F49"
    ],
-   "gap": "`formula.js` compile/evaluate for user fields (F49). Missing: Formula Table + groups, Action > Formulas on any table / Gantt / document, auto-execute flags (after performance input / cost calc / scheduling; grep afterSched: none)",
+   "gap": "help wave E2: Formula Table + groups, Edit / New / Delete, Execute / Execute group, Execute automatically after scheduling (F108; test:e2-formula-table). Missing: auto-execute after cost calculation / performance input (no central hook), Insert Field / Function buttons, targets beyond user fields of the activity table, Action > Formulas on every table / Gantt toolbar (F49 button and palette entry only)",
    "size": "L"
   },
   {
@@ -6122,11 +6138,12 @@
     "app/src/workspace/logic/formula.js"
    ],
    "tests": [
-    "test:wc-formula"
+    "test:wc-formula",
+    "test:e2-formula"
    ],
    "windowId": null,
    "windows": [],
-   "gap": "#RowNumber, #LastRow, ColorRGB, SubString, FindString, Replace built (formula.js; test:wc-formula). Not built: Contains, FindCharBack, Insert, ReplaceAllChar, date/time and math functions",
+   "gap": "help wave E2: Contains, FindCharBack, ReplaceAllChar, RoundTo, pow, exp, log, trig added (formula.js; test:e2-formula). Not built: Insert and the date/time functions",
    "size": "M"
   },
   {
@@ -8719,16 +8736,18 @@
    "kind": "help-topic",
    "title": "Search/replace window (restrictions: none / cell beginning / whole word; scope column or table; replace in cells)",
    "area": "spider-help-s7",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Search/replace window (restrictions: none / cell beginning / whole word; scope column or table; replace in cells) (help idx 677)",
    "prd": [],
    "code": [
     "app/src/workspace/quick/FindBar.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:e2-find"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "cell beginning, whole word, case done (quick/FindBar.jsx). Backward and From cursor missing",
+   "gap": "help wave E2: Backward and From cursor on the find bar (quick/FindBar.jsx, QuickCore, selectionOps; test:e2-find). Find-bar selects not smoke-tested in a browser",
    "size": "S"
   },
   {
@@ -8805,6 +8824,37 @@
     "HT-298"
    ],
    "basis": "descriptor + window file; added after help waves A-D"
-  }
+  },
+ {
+  "id": "F108",
+  "kind": "window",
+  "title": "Formulas",
+  "area": "plan",
+  "code": [
+   "app/src/workspace/features/F108.js",
+   "app/src/workspace/windows/F108Window.jsx",
+   "app/src/workspace/logic/formulaTable.js"
+  ],
+  "tests": [
+   "test:e2-formula-table",
+   "test:e2-ui"
+  ],
+  "windowId": "F108",
+  "gaps": [
+   "auto-execute after cost calculation / performance input",
+   "Insert Field / Function buttons",
+   "targets beyond user fields of the activity table"
+  ],
+  "status": "partial",
+  "spider_ref": null,
+  "prd": [
+   "docs/parity/spider-help/help-topic-audit-2026-10-15.md"
+  ],
+  "help_topics_open": [
+   "HT-344-348",
+   "HT-350-351"
+  ],
+  "basis": "descriptor + window file; added in help wave E2"
+ }
  ]
 }
