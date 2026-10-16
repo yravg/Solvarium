@@ -268,6 +268,20 @@ await pg.waitForTimeout(300);
 const ob3 = await obsN();
 ok(ob3.length === ob2.length - 1 && !ob3.some(n => n.id === obDep.id), 'Delete removes the department');
 
+console.log('Change codes on paste');
+await pg.evaluate(() => window.__wsApp.wsOpen('F26', { tab: 'clipboard' }));
+await pg.waitForSelector('[data-testid="f26-sel"]');
+const rp = await pg.evaluate(() => { const x = window.__wsApp.project.activities.find(q => q.dur > 0 && (q.preds || []).some(l => window.__wsApp.project.activities.find(z => z.id === l.id && z.dur > 0))); const pa = x.preds.map(l => window.__wsApp.project.activities.find(z => z.id === l.id)).find(z => z.dur > 0); return { a: pa.id, b: x.id, dur: pa.dur }; });
+await pg.fill('[data-testid="f26-sel"]', rp.a + ', ' + rp.b); await pg.click('[data-testid="f26-copy"]');
+await pg.locator('[data-testid="f26-recode"] summary').click();
+await pg.fill('[data-testid="f26-rc-prefix"]', 'Q'); await pg.fill('[data-testid="f26-rc-durK"]', '2');
+const dur4 = rp.dur;
+await pg.click('[data-testid="f26-paste"]');
+await pg.waitForTimeout(500);
+const q4 = await pg.evaluate(([id1, id2]) => { const a = window.__wsApp.project.activities.find(x => x.id === 'Q' + id1); const b = window.__wsApp.project.activities.find(x => x.id === 'Q' + id2); return a && b ? { dur: a.dur, link: b.preds.map(l => l.id) } : null; }, [rp.a, rp.b]);
+ok(!!q4 && q4.dur === dur4 * 2 && q4.link.includes('Q' + rp.a) && q4.dur > 0, 'paste with prefix Q and duration x2: ' + JSON.stringify(q4) + ' (dur ' + dur4 + ')');
+await pg.evaluate(() => window.__wsApp.undo());
+
 console.log('Find bar Direction and Start');
 await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' }));
 await pg.waitForTimeout(300);
