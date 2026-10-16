@@ -100,6 +100,12 @@ if (run('PARAMS')) {
   await pg.locator(sel('f47-restype')).selectOption('material'); await pg.waitForTimeout(250);
   ok(await has(pg, 'f47-restype'), 'resource type filter is on the report');
   await click(pg, 'f47-ck-summarize');
+  await click(pg, 'f47-pm-wizard');
+  const first = await pg.locator(sel('f47-pm-wz-list') + ' input').first();
+  await first.check(); await click(pg, 'f47-pm-wz-cost'); await click(pg, 'f47-pm-wz-add');
+  ok(await has(pg, 'f47-pm-res-2') && await has(pg, 'f47-pm-res-3'), 'the wizard adds one parameter per measure, limited to the picked resource');
+  await pg.locator(sel('f47-pm-so-desc')).check(); await click(pg, 'f47-pm-sort-go');
+  ok(await has(pg, 'f47-pm-sort') && !(await has(pg, 'f47-pm-sort-msg')), 'Sort parameters runs without a message');
   await pg.close();
 }
 

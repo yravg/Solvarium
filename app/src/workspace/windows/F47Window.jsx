@@ -22,6 +22,7 @@ import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, Check, today, winTip, onCt
 import F47Audience from './F47Audience.jsx';
 import F47Params from './F47Params.jsx';
 import * as RP from '../logic/reportParams.js';
+import { readResources } from '../logic/resModel.js';
 import { baselineOf } from '../logic/versions.js';
 import { PrintMore, PrintTemplatesTable } from './F47PrintMore.jsx';
 import F47Transfer, { StatsTable } from './F47Transfer.jsx';
@@ -102,6 +103,7 @@ export default function F47Window({ api, props }) {
   const customKey = d.custom.join(',');
   const grid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: d.unit, custom: d.custom, weekStart: wk }), [d.start, d.end, d.unit, customKey, wk]); // eslint-disable-line react-hooks/exhaustive-deps
   const placed = React.useMemo(() => (grid.ok ? RG.place(items, grid.periods) : []), [items, grid]);
+  const resOf = React.useMemo(() => (proj ? readResources(proj).map(r => ({ id: r.id, name: r.name, type: r.type })) : []), [proj]);
   const paramRun = React.useMemo(() => {
     if (!ready || !grid.ok || !(d.params || []).length) return null;
     const itemsFor = (v, measure) => { const s = planOf(v); return s.p && s.c ? RG.costItems(s.p, s.c, day0, { measure }) : []; };
@@ -280,7 +282,7 @@ export default function F47Window({ api, props }) {
           </div>)}
         {outside > 0.5 ? <div className="c4-muted" style={{ marginTop: 6 }} data-testid="f47-outside">{t('ws.f47.outside', { v: n0(outside) })}</div> : null}
       </Sec>
-      <F47Params t={t} d={d} setD={setD} run={paramRun} can={can} status={{ baseline: !!(bl && blCpm), compared: !!(rev && revCpm) }} />
+      <F47Params t={t} d={d} setD={setD} run={paramRun} can={can} resources={resOf} status={{ baseline: !!(bl && blCpm), compared: !!(rev && revCpm) }} />
       {saveBox('report')}
     </>
   );
