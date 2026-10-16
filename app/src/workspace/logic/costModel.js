@@ -23,7 +23,7 @@ import { fmtMoney, r2, num, dayToIso, makeCtx, actDays, sliceShares, hpdOf, phas
 import { checkFormulas, evaluate } from './costFormula.js';
 import { consumptionEvents } from './materials.js';
 import { curveWeights } from './curves.js';
-import { extOf } from './resModel.js';
+import { extOf, otFactor, otRule, readResources } from './resModel.js';
 import { resourceDayCost, periodCovers, parseDay, isoDay, REPEATS } from './periods.js';
 
 export { fmtMoney, r2 };
@@ -283,13 +283,15 @@ export function calcModel(rawModel, ctx, opts = {}) {
       const days = projectDays(ctx);
       pushLine(c, { kind: 'project', obj: '', phase: '(project)', label: c.name }, days.map(t => [t, rateAt(model, c, t, startIso), 1]));
     } else if (c.system === 'res') {
+      const rrows = new Map(readResources(proj).map(x => [x.id, x])), otr = c.calcOvertime === false ? null : otRule(proj);   // overtime surcharge (F57 tiers and objects) as in the assignment cost
       for (const a of proj.activities) {
         if (!a.req || !runs(ctx, a)) continue;
         const days = actDays(ctx, a), h = hpdOf(ctx, a), w = curveWeights(a.curve, days.length), sd = sliceShares(ctx, a);
         for (const [rid, u] of Object.entries(a.req)) {
           const r = proj.resources.find(x => x.id === rid); if (!r || !(u > 0)) continue;
+          const ot = c.calcOvertime === false || !rrows.get(rid) ? 1 : otFactor(proj, otr, rrows.get(rid), a.cal || proj.defaultCal);
           pushLine(c, { kind: 'assignment', obj: a.id + '|' + rid, act: a.id, res: rid, phase: phaseOf(a), label: a.id + ' ' + rid },
-            days.map((t, k) => { const f = sd ? sd.h[k] / h * w[k] : w[k]; return [t, u * resourceDayCost(proj, rid, num(r.rate), parseDay(dayToIso(startIso, t))) * cardFactor(model, c, t, startIso) * f, u * h * f]; }));
+            days.map((t, k) => { const f = sd ? sd.h[k] / h * w[k] : w[k]; return [t, ot * u * resourceDayCost(proj, rid, num(r.rate), parseDay(dayToIso(startIso, t))) * cardFactor(model, c, t, startIso) * f, u * h * f]; }));
         }
       }
     } else if (c.system === 'ld') {
