@@ -51,6 +51,25 @@ if (run('F40')) {
   await pg.close();
 }
 
+console.log('F47 report: period mode, shape switches, ask before run');
+if (run('F47')) {
+  const pg = await page();
+  await open(pg, 'F47');
+  ok(await has(pg, 'f47-span-box'), 'period mode box is on the Report tab');
+  const rows0 = await pg.locator(sel('f47-table') + ' tbody tr').count();
+  await pg.locator(sel('f47-span-mode')).selectOption('toDataDate'); await pg.waitForTimeout(300);
+  ok(/\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}/.test(await text(pg, 'f47-span-chip')), 'the resolved period shows: ' + await text(pg, 'f47-span-chip'));
+  await click(pg, 'f47-ck-total');
+  ok(!/Total/.test(await pg.locator(sel('f47-table') + ' thead').innerText()), 'Total column off removes its heading');
+  await click(pg, 'f47-ck-total'); await click(pg, 'f47-ck-total-only');
+  ok(await pg.locator(sel('f47-table') + ' tbody tr').count() === 1 && rows0 > 1, 'Total only leaves the grand line (' + rows0 + ' rows before)');
+  await click(pg, 'f47-ck-ask');
+  ok(await has(pg, 'f47-ask'), 'ask for version and period holds the report back');
+  await click(pg, 'f47-ask-run');
+  ok(await has(pg, 'f47-table') && !(await has(pg, 'f47-ask')), 'Run the report shows the table');
+  await pg.close();
+}
+
 console.log(errors.length ? 'console errors: ' + errors.join(' | ') : 'no console errors');
 await browser.close();
 process.exit(fails || errors.length ? 1 : 0);

@@ -87,7 +87,7 @@ ok(src('workspace/windows/F62Window.jsx').includes("props.tpl") , 'F62 takes the
 
 console.log('Part 5: SP-trend template kind of View > Templates (F47)');
 ok(RT.KINDS.join() === 'report,variance,eva,sptrend,print', 'five kinds: report, variance, EVA, SP-trend, print');
-eq(RT.counts(RT.emptyStore()), { report: 4, variance: 2, eva: 2, sptrend: 2, print: 3 }, 'two SP-trend starters');
+eq(RT.counts(RT.emptyStore()), { report: 7, variance: 2, eva: 2, sptrend: 2, print: 3 }, 'two SP-trend starters');
 const spt = RT.STARTERS.filter(t => t.kind === 'sptrend');
 eq(spt.map(t => t.id), ['starter:sptrend:monte_carlo', 'starter:sptrend:three_scenarios'], 'Monte Carlo and three scenarios');
 eq(spt.map(t => [t.target.id, t.target.props.tab]), [['F62', 'reports'], ['F63', 'trends']], 'each one opens the window that computes it');
