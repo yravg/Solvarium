@@ -1694,12 +1694,12 @@
     "app/src/workspace/windows/F57Window.jsx"
    ],
    "tests": [
+    "test:help-e3-books",
     "test:ws-c01",
     "test:ws-c05",
     "test:ws-c05-ui",
     "test:ws-c06",
-    "test:ws-c10",
-    "test:help-e3-books"
+    "test:ws-c10"
    ],
    "windowId": "F57",
    "gaps": [
@@ -3013,20 +3013,20 @@
    "kind": "help-topic",
    "title": "Subprojects distribution options",
    "area": "spider-help-s1",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Subprojects distribution options (help idx 9)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/groupWork.js"
    ],
    "tests": [
+    "test:help-e3-books",
     "test:portfolio-group"
    ],
    "windowId": null,
    "windows": [
     "F74"
    ],
-   "gap": "Distribute and Consolidate built (logic/groupWork.js; test:portfolio-group). Merging objects for cost/material/resource centres open",
    "size": "M"
   },
   {
@@ -3034,18 +3034,18 @@
    "kind": "help-topic",
    "title": "Subprojects consolidation options",
    "area": "spider-help-s1",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Subprojects consolidation options (help idx 10)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/groupWork.js"
    ],
    "tests": [
+    "test:help-e3-books",
     "test:portfolio-group"
    ],
    "windowId": null,
    "windows": [],
-   "gap": "Consolidate with Merging objects built (groupWork.js; test:portfolio-group). Centres (cost/material/resource) open",
    "size": "M"
   },
   {
@@ -4831,18 +4831,18 @@
    "kind": "help-topic",
    "title": "Merging objects window",
    "area": "spider-help-s2",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Merging objects window (help idx 151)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/groupWork.js"
    ],
    "tests": [
+    "test:help-e3-books",
     "test:portfolio-group"
    ],
    "windowId": null,
    "windows": [],
-   "gap": "Merging objects on Consolidate built (groupWork.js; test:portfolio-group). Cost/material/resource centres open",
    "size": "M"
   },
   {
@@ -5620,16 +5620,17 @@
    "kind": "help-topic",
    "title": "Group of assignments properties / assignment on group of activities",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Group of assignments properties / assignment on group of activities (help idx 267, 268)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/propsKit.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "267 closed (group of assignments properties, propsKit.js asgMulti). 268 not claimed by the wave",
    "size": "M"
   },
   {
@@ -6671,10 +6672,13 @@
    "kind": "help-topic",
    "title": "Actual period properties; group of periods; editing actual periods",
    "area": "spider-help-s5",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Actual period properties; group of periods; editing actual periods (help idx 409-410, 412)",
    "prd": [],
-   "code": [],
+   "code": [
+    "app/src/workspace/logic/perfInput.js",
+    "app/src/workspace/windows/F34Window.jsx"
+   ],
    "tests": [],
    "windowId": null,
    "windows": [],
@@ -7505,15 +7509,19 @@
    "kind": "help-topic",
    "title": "Saving, Save As (code + version, overwrite prompt, other storage), Opening from Projects and Documents window",
    "area": "spider-help-s6",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Saving, Save As (code + version, overwrite prompt, other storage), Opening from Projects and Documents window (help idx 499, 500, 501)",
    "prd": [
     "APP-005"
    ],
    "code": [
-    "app/src/workspace/logic/refBooks.js"
+    "app/src/workspace/logic/docSheets.js",
+    "app/src/workspace/logic/refBooks.js",
+    "app/src/workspace/windows/F70Window.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [],
    "gap": "no document save by code / version / storage. Only reference-book version bump (refBooks.js nextVersion / updateBookVersion). \"Copy previous version to Backup\" for documents: no trace",
@@ -7524,17 +7532,18 @@
    "kind": "help-topic",
    "title": "Adding rows and columns from other documents",
    "area": "spider-help-s6",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Adding rows and columns from other documents (help idx 503)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/docSheets.js",
     "app/src/workspace/windows/F70Window.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "docSheets.js:137 addColumnsFrom exists; F70Window.jsx has no call to it (only mergeDocs, applyPreview); no group picker (General / Materials / Cost components), no up/down order",
    "size": "S"
   },
   {
@@ -7580,14 +7589,15 @@
    "kind": "help-topic",
    "title": "Selecting objects from Reference book window",
    "area": "spider-help-s6",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Selecting objects from Reference book window (help idx 507)",
    "prd": [],
    "code": [],
-   "tests": [],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no object picker (Select, Select by type) from a saved book into participants pages",
    "size": "M"
   },
   {
@@ -7595,12 +7605,14 @@
    "kind": "help-topic",
    "title": "Performance Archive reference book; Actual period properties",
    "area": "spider-help-s6",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Performance Archive reference book; Actual period properties (help idx 508, 509)",
    "prd": [],
    "code": [
+    "app/src/workspace/logic/dtTablesBooks.js",
     "app/src/workspace/logic/normBooks.js",
-    "app/src/workspace/logic/dtTablesBooks.js"
+    "app/src/workspace/logic/perfInput.js",
+    "app/src/workspace/windows/F34Window.jsx"
    ],
    "tests": [
     "test:help-e3-books"
@@ -7609,7 +7621,6 @@
    "windows": [
     "F34"
    ],
-   "gap": "Performance Archive book = Data Transfer table perfarchive; the Actual period properties window is open",
    "size": "M"
   },
   {
@@ -7760,16 +7771,20 @@
    "kind": "help-topic",
    "title": "Linear characteristics reference book",
    "area": "spider-help-s6",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Linear characteristics reference book (help idx 525)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/lob.js"
+    "app/src/workspace/logic/dtTablesBooks.js",
+    "app/src/workspace/logic/linearChars.js",
+    "app/src/workspace/logic/lob.js",
+    "app/src/workspace/windows/F48Window.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no book distributing values by Start / End Location; lob.js has the LOB chart only",
    "size": "M"
   },
   {
@@ -7792,11 +7807,15 @@
    "kind": "help-topic",
    "title": "Areas for Risk / Types / Actual material cost books",
    "area": "spider-help-s6",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Areas for Risk / Types / Actual material cost books (help idx 537, 578, 579)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/dtTablesBooks.js"
+   ],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [
     "F52"
@@ -8388,16 +8407,19 @@
    "kind": "help-topic",
    "title": "Properties of Resource assignment on project (Show assignments to projects in Resource portfolio Gantt)",
    "area": "spider-help-s7",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Properties of Resource assignment on project (Show assignments to projects in Resource portfolio Gantt) (help idx 633)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/portfolioProps.js"
+    "app/src/workspace/logic/portfolio.js",
+    "app/src/workspace/logic/portfolioProps.js",
+    "app/src/workspace/windows/F75Props.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:portfolio-props"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "resource assignments to projects built (portfolio.js / portfolioProps.js). Assignment dates and float open",
    "size": "M"
   },
   {
@@ -8707,9 +8729,12 @@
    "prd": [],
    "code": [
     "app/src/workspace/logic/activityProps.js",
+    "app/src/workspace/logic/propsKit.js",
     "app/src/workspace/logic/refPaths.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:props-windows"
+   ],
    "windowId": null,
    "windows": [],
    "gap": "path converter and path types (logic/refPaths.js: full, relative, storage name). Only activities carry references; phases, resources, materials, cost components do not",
