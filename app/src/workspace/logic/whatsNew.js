@@ -26,6 +26,12 @@ export const RELEASES = [
       s('F57', 'f57-oto', 'Add an overtime object: code, calendar, component, percent, resources.', {})),
     e('HE1-02', 'improved', 'Fixed cost per assignment and EVA formulas', 'Fixed cost on an assignment now enters the FX cost component. VAC%, TCPI, PSc and PSp follow the help formulas.',
       s('F46', 'f46', 'The EVA indicators use the help formulas.', {})),
+    e('HE1-03', 'improved', 'Cost and productivity periods', 'Cost component periods take a finish date, a recurrence and Use in calculations; resource cost periods price assignments by day; assignment productivity periods lengthen or shorten the work. The cost roll-up now includes the overtime surcharge.',
+      s('F32', 'f32-grand', 'The cost total follows the periods and overtime.', {})),
+    e('HE1-04', 'new', 'Fixed teams and team lag units', 'A team can take a fixed part of the volume (units or percent) or a fixed duration; the rest is shared by the other teams. A team lag can be hours, days, volume units or percent of volume.',
+      s('F51', 'f51-teams', 'Pick an activity with teams and set the lag unit.', {"tab":"teams"})),
+    e('HE1-05', 'improved', 'Set project values from Monte Carlo', 'Set Optimistic, Most likely or Pessimistic values besides the percentile.',
+      s('F66', 'f66-setvalues-p', 'Choose Pessimistic to write the pessimistic durations.', {})),
   ] },
   { id: 'help-a', date: '2026-10-15', title: 'Spider help parity, wave A: Data transfer', entries: [
     e('HA-01', 'new', 'Data transfer window', 'Rows of a document or reference book go into resources, materials, calendars, links, assignments, cost components and centers, matched by linking fields, with a preview, counts and Undo.',
