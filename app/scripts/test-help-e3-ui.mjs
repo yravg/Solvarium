@@ -77,6 +77,13 @@ const nRes = await pg.evaluate(() => window.__wsApi.project().resources.length);
 const rowsNow = await pg.evaluate(() => { const d = window.__wsApi.ext('F70').docs[0]; return [d.rows.length, d.rows.filter(r => r.NAME && window.__wsApi.project().resources.some(x => x.name === r.NAME)).length]; });
 ok(rowsNow[0] >= nRes, 'objects of the book are inserted as rows of the document (' + rowsNow[0] + ' rows)');
 
+console.log('F11: one resource on a group of activities (268)');
+await openWin('F11');
+const grp = await pg.evaluate(() => { const o = [...document.querySelectorAll('[data-testid="f11-add-act"] option, select[data-testid="f11-add-act"] option')].find(x => x.value.startsWith('wbs:')); return o ? o.value : null; });
+ok(!!grp, 'the activity list offers a WBS group');
+await pg.selectOption('[data-testid="f11-add-act"]', grp); await pg.selectOption('[data-testid="f11-add-res"]', 'MEP'); await pg.click('[data-testid="f11-add-go"]'); await pg.waitForSelector('[data-testid="f11-msg"]', { timeout: 5000 });
+ok(/Assigned to \d+ activities/.test(await text('[data-testid="f11-msg"]')), 'the group assignment reports: ' + (await text('[data-testid="f11-msg"]')));
+
 console.log('F48 + F103: new books move into the project');
 const sel = (id) => '[data-testid="' + id + '"]';
 await pg.goto(BASE);
