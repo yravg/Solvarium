@@ -11,7 +11,7 @@
 // super reserve = ReservSuper, FLEX start / finish, DRAG = f_DRAG); this file only formats and orders them, it calculates nothing.
 // The settings that choose them (visible columns, hours or days, the sort) live in analysis/gantt/settings.js and are saved with a layout.
 import { userPref } from '../../util/userPrefs.js';
-export const SPIDER_COL_KEYS = ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'neg', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'why', 'sig']; // 'why' (F53) and 'sig' (F52) are drawn by the Gantt itself
+export const SPIDER_COL_KEYS = ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'neg', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'why', 'msgs', 'mgr', 'sig']; // 'why' (F53), 'msgs' / 'mgr' (E2) and 'sig' (F52) are drawn by the Gantt itself
 // the table always has the TF column; these are the others the chooser can add (rcf / dly appear with a levelled plan only)
 export const CHOOSABLE_COLS = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'neg', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'sig'];
 export const LEVEL_ONLY_COLS = ['rcf', 'dly'];
