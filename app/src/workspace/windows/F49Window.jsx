@@ -7,11 +7,12 @@ import { tr } from '../../i18n/index.js';
 import { useC01Css } from '../components/c01css.js';
 import { bus } from '../components/useBus.js';
 import { TYPES, STANDARD, extOf, checkField, saveField, removeField, computeTable, rollup, display, signalOf, fillPreview, fillApply, changePreview, changeApply, codesToMigrate, migrateCodes, setRename } from '../logic/userFields.js';
+import F49Model2d from './F49Model2d.jsx';
 import { compile, FUNCTIONS, FUNCTION_HELP, AGGREGATES } from '../logic/formula.js';
 import { TAM_ROWS, TAM_FIELDS, CLASS_LETTER, CLASS_COLOR, matrixGrid, place, classCounts, rowsFromValues } from '../logic/stakeholderMatrix.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
-const TABS = ['fields', 'formula', 'fill', 'change', 'standard', 'matrix'];
+const TABS = ['fields', 'formula', 'fill', 'change', 'standard', 'matrix', 'model2d'];
 const RENAMABLE = [['Duration', 'DurPlan'], ['Start', 'Start'], ['Finish', 'Fin'], ['Total float', 'Reserv'], ['Free float', 'f_FreeReservH'], ['Volume', 'VolPlan'], ['Priority', 'Prior'], ['Name', 'Name'], ['Calendar', 'Calen'], ['Cost', 'CostPlan'], ['State', 'State'], ['Type', 'DPH'], ['Scheduling', 'Alap']];
 // enumerated standard fields: the standard values a project may label (SP-05-26, e.g. State: Not started / In progress / Completed)
 const ENUM_VALUES = { State: ['Not started', 'In progress', 'Interrupted', 'Completed', 'Cancelled'], DPH: ['Duration', 'Productivity', 'Milestone', 'Hammock'], Alap: ['ASAP', 'ALAP'] };
@@ -233,7 +234,7 @@ export default function F49Window({ api, props, close }) {
       </div>
     );
   };
-  const body = { fields: fieldsTab, formula: formulaTab, fill: fillTab, change: changeTab, standard: standardTab, matrix: matrixTab };
+  const body = { fields: fieldsTab, formula: formulaTab, fill: fillTab, change: changeTab, standard: standardTab, matrix: matrixTab, model2d: () => <F49Model2d api={api} project={project} table={table} cpm={cpm} ext={ext} ro={ro} T={T} day0={day0} /> };
   return (
     <div className="c01" tabIndex={0} onKeyDown={onKey} data-testid="f49">
       <div className="c01-head"><b>{T('title')}</b><span className="sub">{T('sub')}</span><span className="grow" />{close ? <button type="button" className="x" aria-label={T('close')} onClick={close}>×</button> : null}</div>

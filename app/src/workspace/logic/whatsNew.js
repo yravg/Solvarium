@@ -33,6 +33,8 @@ export const RELEASES = [
       t('dash', 'dash-compose-bar', 'Page bar: pages, Add element, zoom, Recalculate, layouts.')),
     e('wc-formula', 'new', 'Formula Modifier and new functions', 'Formulas read the cell of the row above or below (A[-1]) or of the row where a field equals a value (A[Code, "x"]), and know #RowNumber, #LastRow, ColorRGB, SubString, FindString and Replace; parameters may be separated by semicolons. The Functions list in the formula editor shows each function with its description.',
       s('F49', 'f49-fn-substring', 'Pick a function to read its description.', {"tab":"formula"})),
+    e('wc-model2d', 'new', '2D-Modeling grid diagram', 'A grid of sections (columns) by floors (rows) from two fields, each cell coloured Performed earlier, Performed during period or Background for a period, the data date or an animated moment; sort order, Skip blank values, empty delimiter column and colours. Baseline columns, deviation colour and the Activity Types page are not built.',
+      s('F49', 'f49-m2', 'Choose two fields.', {"tab":"model2d"})),
   ] },
   { id: 'w7', date: '2026-10-14', title: 'Wave 7: the Spider look and the guided tour', entries: [
     e('W7-TOUR', 'new', 'Guided tour of the updates', 'This window: every update recorded with a New, Improved or Soon chip, searchable, and a tour that walks it on the 1km road #5 demo.',

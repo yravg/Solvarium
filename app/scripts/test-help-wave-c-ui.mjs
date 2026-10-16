@@ -64,6 +64,17 @@ await pg.fill('[data-testid="f66-sr-st-prob-T1-S1"]', '40'); await pg.press('[da
 ok(await pg.locator('[data-testid="f66-sr-problems"]').count() === 1, 'states that do not add up to 100 are reported');
 ok(await pg.locator('[data-testid="f66-sr-ro-table"]').count() === 1, 'the description table is labelled read-out only');
 
+console.log('2D-Modeling');
+await pg.evaluate(() => window.__wsApp.wsOpen('F49', { tab: 'model2d' }));
+await pg.waitForSelector('[data-testid="f49-m2"]');
+ok(await pg.locator('[data-testid="f49-m2-none"]').count() === 1, 'no fields chosen: the grid asks for two fields');
+await pg.selectOption('[data-testid="f49-m2-fx"]', 'WBS'); await pg.selectOption('[data-testid="f49-m2-fy"]', 'Calendar');
+await pg.waitForSelector('[data-testid="f49-m2-grid"]');
+ok(await pg.locator('[data-testid="f49-m2-grid"] td[data-state]').count() > 0, 'the grid draws cells from two fields');
+ok(await pg.locator('[data-testid="f49-m2-grid"] td[data-state="during"]').count() > 0, 'whole project: cells are Performed during period');
+await pg.click('[data-testid="f49-tab-formula"]'); await pg.click('[data-testid="f49-fn-substring"]');
+ok(/SubString/.test(await pg.textContent('[data-testid="f49-fn-desc"]')), 'the Functions list shows the description of SubString');
+
 console.log('dashboard');
 await openTab(pg, 'Dashboard'); await signIn();
 await pg.waitForSelector('[data-testid="dash-compose-bar"]');
