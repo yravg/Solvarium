@@ -23,7 +23,7 @@ const must = (r) => { if (r.error) throw new Error('error ' + r.error); return r
 t('schema: every field says whether the calculation reads it', () => {
   eq(PK.fieldInfo('res', 'name').calc, true, 'resource name is read by the calculation');
   eq(PK.fieldInfo('res', 'short').calc, false, 'short name is not used in calculation');
-  eq(PK.fieldInfo('asg', 'fixedCost').calc, false, 'fixed cost per assignment is stored, not used in calculation (labelled)');
+  eq(PK.fieldInfo('asg', 'fixedCost').calc, true, 'fixed cost per assignment is read by the cost calculation (help wave E1)');
   ok(PK.KIND_IDS.length >= 13, 'at least 13 object kinds (' + PK.KIND_IDS.length + ')');
   for (const k of PK.KIND_IDS) ok(PK.pagesOf(k).every(p => p.fields.length || p.open), k + ': no empty page');
 });

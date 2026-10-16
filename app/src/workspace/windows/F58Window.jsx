@@ -55,8 +55,8 @@ export default function F58Window({ api }) {
           <Btn onClick={() => edit(m => { const r = G.addCentre(m, { name: t('ws.cent.new_derived'), incSpend: false, derived: [] }); return r; }, t('ws.cent.add_derived'))} disabled={example || !base.length} testid="f58-add-derived">+ {t('ws.cent.derived')}</Btn>
           <Btn onClick={() => edit(() => G.suggestCentres(project, costM), t('ws.cent.suggest'))} disabled={example || cents.centres.length > 0} testid="f58-suggest" title={t('ws.cent.suggest_hint')}>{t('ws.cent.suggest')}</Btn></>}>
         <div className="c6-scroll"><table className="c6-tbl fixed" style={{ minWidth: 960 }} data-testid="f58-table">
-          <colgroup><col style={{ width: 56 }} /><col style={{ width: 150 }} /><col style={{ width: 56 }} /><col style={{ width: 66 }} /><col style={{ width: 66 }} /><col /><col style={{ width: 138 }} /><col style={{ width: 138 }} /><col style={{ width: 28 }} /></colgroup>
-          <thead><tr><th>{t('ws.cent.code')}</th><th>{t('ws.cent.name')}</th><th>{t('ws.cent.short')}</th><th>{t('ws.cent.incspend')}</th><th>{t('ws.cent.incprof')}</th><th>{t('ws.cent.members')}</th>
+          <colgroup><col style={{ width: 56 }} /><col style={{ width: 150 }} /><col style={{ width: 56 }} /><col style={{ width: 66 }} /><col style={{ width: 66 }} /><col style={{ width: 66 }} /><col /><col style={{ width: 138 }} /><col style={{ width: 138 }} /><col style={{ width: 28 }} /></colgroup>
+          <thead><tr><th>{t('ws.cent.code')}</th><th>{t('ws.cent.name')}</th><th>{t('ws.cent.short')}</th><th>{t('ws.cent.incspend')}</th><th>{t('ws.cent.incprof')}</th><th>{t('ws.cent.allmat')}</th><th>{t('ws.cent.members')}</th>
             <th className="n">{t('ws.cent.value')}<div>{badge('applied')}</div></th><th className="n">{t('ws.cent.formula_total')}<div>{badge('ignored')}</div></th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>
             {base.map(c => {
@@ -68,6 +68,7 @@ export default function F58Window({ api }) {
                   <td><Txt value={c.short} disabled={example} onCommit={x => edit(m => G.updateCentre(m, c.id, { short: x }), t('ws.cent.edit'))} /></td>
                   <td><input type="checkbox" checked={!!c.incSpend} disabled={example} onChange={e => edit(m => G.updateCentre(m, c.id, { incSpend: e.target.checked }), t('ws.cent.edit'))} data-testid={'f58-incspend-' + c.code} /></td>
                   <td><input type="checkbox" checked={!!c.incProfit} disabled={example} onChange={e => edit(m => G.updateCentre(m, c.id, { incProfit: e.target.checked }), t('ws.cent.edit'))} data-testid={'f58-incprof-' + c.code} /></td>
+                  <td><input type="checkbox" checked={!!c.allMaterials} disabled={example} title={t('ws.cent.allmat_hint')} aria-label={t('ws.cent.allmat')} onChange={e => edit(m => G.updateCentre(m, c.id, { allMaterials: e.target.checked }), t('ws.cent.edit'))} data-testid={'f58-allmat-' + c.code} /></td>
                   <td>
                     {(c.members || []).map(m => <span key={m.type + m.id} className="c6-pill" title={t('ws.cent.k_' + m.type)}>{memberLabel(m)}{example ? null : <button type="button" onClick={() => edit(mm => G.setMember(mm, c.id, m.type, m.id, false), t('ws.cent.edit'))} aria-label={t('ws.cost.remove')}>×</button>}</span>)}
                     {example ? null : <Sel value={pick[c.id] || ''} options={memberOptions(c)} width={118} testid={'f58-addmember-' + c.code} onChange={x => { if (!x) return; const [ty, id] = x.split(':'); setPick(p => ({ ...p, [c.id]: '' })); edit(mm => G.setMember(mm, c.id, ty, id, true), t('ws.cent.edit')); }} />}

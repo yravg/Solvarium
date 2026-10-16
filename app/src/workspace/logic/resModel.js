@@ -18,6 +18,8 @@ import { spiderFingerprint, spiderResourceFingerprint, spiderLoad } from '../../
 import { parseContentCodes, stepsWork } from '../../analysis/parity/spiderRsc.js';
 import { calendarFactor, normalizeRule, extendShifts } from './overtime.js';
 import { weekShifts } from './calShifts.js';
+import { ruleForResource, readOvertimeObjects } from './overtimeObjects.js';
+import { resourceDayCost } from './periods.js';
 
 export const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
 export const str = (v, d = '') => (v === undefined || v === null ? d : String(v));
@@ -35,7 +37,8 @@ export function otRule(project) {
 }
 const factorCache = new WeakMap();
 /** cost factor of resource `res` (readResources row) on a calendar: per cost component, weighted by the component's cost per hour */
-export function otFactor(project, rule, res, calId) {
+export function otFactor(project, rule0, res, calId) {
+  const rule = ruleForResource(project, res.id, rule0); // overtime objects assigned to this resource add their tiers (overtimeObjects.js)
   if (!rule) return 1;
   let m = factorCache.get(rule); if (!m) { m = new Map(); factorCache.set(rule, m); }
   const k = res.id + '|' + calId + '|' + res.costs.map(c => c.comp + ':' + c.perHour).join(',');
@@ -126,6 +129,7 @@ const yes = (v) => String(v || '').toLowerCase() === 'yes';
 /**
  * Every assignment of the project: one row per activity x resource, crew or skill pool.
  *   opts.assigned  Map(activity code -> [{ res, units, pool? }])  what a Spider levelling booked (resolves a skill pool to the member it picked)
+ *   opts.plan      { S, F, day0 } of the plan shown (activity id -> start / finish day, day0 in ms): the resource cost periods (F57) then price the days of each activity; without it the base day rate applies
  *   opts.delays    Map(activity code -> { resource, blocker, text })  the delay reason of the plan on screen (the flag column)
  * -> { rows, byAct: Map(act -> rows), res: Map(id -> resource) }
  */
@@ -140,9 +144,18 @@ export function readAssignments(project, opts = {}) {
     for (const r of src.assigns || []) { const k = str(r.OperCode); if (!assignRows.has(k)) assignRows.set(k, []); assignRows.get(k).push(r); }
     for (const r of src.assignsResourcesMults || []) { const k = str(r.OperCode); if (!multRows.has(k)) multRows.set(k, []); multRows.get(k).push(r); }
   }
-  const rule = otRule(project);
-  const costOf = (rid, h, calId) => { const r = res.get(rid) || {}; return h * (r.perHour || 0) * (rule && r.id ? otFactor(project, rule, r, calId) : 1); };
+  const rule = otRule(project), hasObj = readOvertimeObjects(project).length > 0;
+  const pl = opts.plan && opts.plan.S ? opts.plan : null, hasCostPer = !!pl && Object.values((extOf(project, 'F57') || {}).avail || {}).some(l => (l || []).some(x => x.cost != null && x.cost !== ''));
+  let curAct = null; // mean of the cost-period rate over the days of the activity being read, relative to the base day rate
+  const periodFactor = (rid) => {
+    const r = res.get(rid) || {}, s0 = Math.floor(pl.S[curAct]), e0 = Math.max(s0 + 1, Math.ceil(pl.F[curAct]));
+    if (!(r.rate > 0) || !Number.isFinite(s0) || !Number.isFinite(e0)) return 1;
+    let t = 0; for (let d = s0; d < e0; d++) t += resourceDayCost(project, rid, r.rate, pl.day0 + d * 86400000);
+    return t / ((e0 - s0) * r.rate);
+  };
+  const costOf = (rid, h, calId) => { const r = res.get(rid) || {}; return h * (r.perHour || 0) * (r.id && (rule || hasObj) ? otFactor(project, rule, r, calId) : 1) * (hasCostPer && curAct != null ? periodFactor(rid) : 1); };
   for (const a of project.activities) {
+    curAct = a.id;
     const durH = otBaseHours(project, a, activityHours(project, a)), list = [];
     const common = (key, kind, code, name, extra) => {
       const e = xa[key] || {};

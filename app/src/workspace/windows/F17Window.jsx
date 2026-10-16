@@ -42,7 +42,8 @@ export default function F17Window({ api, props }) {
   const [msg, setMsg] = React.useState(null);
   const pc = planContext(app);
   const R = React.useMemo(() => RM.readResources(p), [p]);
-  const A = React.useMemo(() => RM.readAssignments(p, { assigned: pc.assigned }), [p, pc.run]);
+  const uP = usageOf(app, 'leveled') || usageOf(app, 'unleveled'); // the plan on screen prices the resource cost periods
+  const A = React.useMemo(() => RM.readAssignments(p, { assigned: pc.assigned, plan: uP }), [p, pc.run, uP && uP.S]);
   const uL = usageOf(app, 'leveled'), uU = usageOf(app, 'unleveled');
   const planKey = which || (uL ? 'leveled' : 'unleveled'), plan = planKey === 'leveled' && uL ? uL : uU;
   const day0 = (plan && plan.day0) || 0, df = (d) => (d == null ? '—' : fmtDay(day0 + d * DAY));
@@ -299,7 +300,7 @@ function Centres({ api, p, t, R, A, bk, plan, uU, uL, bump, setMsg, df, day0, ap
   const [sel, setSel] = React.useState(centres[0] ? centres[0].id : null);
   const c = centres.find(x => x.id === sel) || null;
   const [d, setD] = React.useState(null);
-  React.useEffect(() => { if (c) setD({ id: c.id, name: c.name, limit: c.limit == null ? '' : String(c.limit), members: [...c.members] }); }, [sel, p]);
+  React.useEffect(() => { if (c) setD({ id: c.id, name: c.name, limit: c.limit == null ? '' : String(c.limit), simpleSum: !!c.simpleSum, members: [...c.members] }); }, [sel, p]);
   const avail = availabilityFn(p, day0);
   const mk = (u) => (u ? LD.loadingModel({ project: p, resources: R, usage: u.usage, S: u.S, F: u.F, makespan: u.makespan, bookings: bk, day0: u.day0, avail }) : null);
   const mU = mk(uU), mL = mk(uL);
@@ -322,7 +323,7 @@ function Centres({ api, p, t, R, A, bk, plan, uU, uL, bump, setMsg, df, day0, ap
       <div style={{ ...S.card, width: 280, flexShrink: 0, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, overflow: 'auto' }}>
         <div style={S.lbl}>{t('ws.f17.centres')}</div>
         {centres.map(x => <button key={x.id} type="button" onClick={() => setSel(x.id)} data-testid={'f17-centre-' + x.id} style={{ textAlign: 'left', font: 'inherit', border: '1px solid ' + (sel === x.id ? 'var(--accent)' : 'var(--line)'), background: sel === x.id ? 'var(--accent-soft)' : 'transparent', borderRadius: 7, padding: '6px 9px', cursor: 'pointer', color: 'var(--text)' }}><b>{x.name}</b> <span style={{ color: 'var(--muted)', fontFamily: mono, fontSize: 10.5 }}>{x.members.join('+')}{x.limit != null ? ' · ' + t('ws.f17.limit') + ' ' + x.limit : ''}</span>{x.source ? <Pill>{x.source.replace('p6:', 'P6 ')}</Pill> : null}</button>)}
-        <Btn onClick={() => { setSel(null); setD({ id: '', name: '', limit: '', members: [] }); }} testid="f17-centre-new">{t('ws.f17.centre_new')}</Btn>
+        <Btn onClick={() => { setSel(null); setD({ id: '', name: '', limit: '', simpleSum: false, members: [] }); }} testid="f17-centre-new">{t('ws.f17.centre_new')}</Btn>
         <div style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
           <div style={S.lbl}>{t('ws.f17.p6codes')}</div>
           {groups && groups.length ? <><div style={S.sub}>{t('ws.f17.p6codes_found', { n: groups.length })}</div><div style={{ fontFamily: mono, fontSize: 11 }}>{groups.map(g => g.type + ' / ' + g.value + ' = ' + g.members.join(' ')).map((s2, i) => <div key={i}>{s2}</div>)}</div><Btn kind="primary" onClick={importCodes} testid="f17-centre-import">{t('ws.f17.p6codes_import')}</Btn></> : <div style={S.sub} data-testid="f17-p6-none">{t('ws.f17.p6codes_none')}</div>}
@@ -334,6 +335,7 @@ function Centres({ api, p, t, R, A, bk, plan, uU, uL, bump, setMsg, df, day0, ap
             <label style={S.sub}>{t('ws.f17.f_code')} <input value={d.id} disabled={!!c} onChange={e => setD({ ...d, id: e.target.value })} data-testid="f17-centre-code" style={{ ...S.input, width: 80 }} /></label>
             <label style={S.sub}>{t('ws.f17.f_name')} <input value={d.name} onChange={e => setD({ ...d, name: e.target.value })} data-testid="f17-centre-name" style={{ ...S.input, width: 200 }} /></label>
             <label style={S.sub}>{t('ws.f17.limit')} <input value={d.limit} onChange={e => setD({ ...d, limit: e.target.value.replace(',', '.') })} data-testid="f17-centre-limit" style={{ ...S.input, ...S.num, width: 60 }} /></label>
+            <label style={S.sub}><input type="checkbox" checked={!!d.simpleSum} onChange={e => setD({ ...d, simpleSum: e.target.checked })} data-testid="f17-centre-simple" /> {t('ws.f17.simple_sum')}</label>
             <Pill>{t('ws.f17.simple_sum')}</Pill>
           </div>
           <table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
@@ -342,7 +344,7 @@ function Centres({ api, p, t, R, A, bk, plan, uU, uL, bump, setMsg, df, day0, ap
               <tr key={r.id} data-testid={'f17-member-' + r.id}><td style={S.td}><Check checked={on} onChange={v => setD({ ...d, members: v ? [...d.members, r.id] : d.members.filter(x => x !== r.id) })} testid={'f17-member-chk-' + r.id} /></td><td style={S.td}><b style={{ fontFamily: mono }}>{r.id}</b> {r.name}{r.aggregate ? '' : <Pill title={t('ws.f17.flag_aggregate')}>{t('ws.f17.agg_off')}</Pill>}</td><td style={{ ...S.td, ...S.num }}>{n2(r.cap)}</td><td style={{ ...S.td, ...S.num }}>{mr ? n1(mr.peak) : '—'}</td></tr>); })}</tbody>
           </table>
           <div style={{ display: 'flex', gap: 6 }}>
-            <Btn kind="primary" onClick={() => save({ id: d.id, name: d.name, members: d.members, limit: d.limit === '' ? null : parseFloat(d.limit), source: c && c.source })} testid="f17-centre-save">{t('ws.f17.centre_save')}</Btn>
+            <Btn kind="primary" onClick={() => save({ id: d.id, name: d.name, members: d.members, limit: d.limit === '' ? null : parseFloat(d.limit), simpleSum: !!d.simpleSum, source: c && c.source })} testid="f17-centre-save">{t('ws.f17.centre_save')}</Btn>
             {c ? <Btn onClick={() => { const r = MST.removeCentre(api.project(), c.id); saveProject(api, api.project(), r.project, t('ws.f17.centre_label')); bump(); setSel(null); setD(null); }} testid="f17-centre-remove">{t('ws.f17.remove')}</Btn> : null}
           </div>
           {c && cu ? (
