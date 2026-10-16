@@ -15,7 +15,7 @@ export default function Rights({ api, org, actorId, save, isAdm }) {
   const users = AC.documentUsers(org);
   return (
     <>
-      <Sec title={h('ar_tables')} testid="f74-tr">
+      <Sec title={h('ar_tables')} testid="f74-tablerights">
         <div className="c11-note">{h('ar_note')}</div>
         {(org.tableRights || []).length ? (
           <table className="c11-tbl" data-testid="f74-tr-table"><thead><tr><th>{h('ar_user')}</th><th>{h('ar_table')}</th><th>{h('ar_right')}</th><th /></tr></thead>
