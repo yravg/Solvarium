@@ -89,3 +89,10 @@ Prose: short and direct in commits and reports; never compress code, commands, p
 ## Coordination between agents (read first)
 
 Cursor, Claude Code and Hermes bots edit this repo at the same time. Before editing run `node tools/coord.mjs status`, claim your files with `node tools/coord.mjs claim --as <you> --area "..." --files "..."`, run `node tools/coord.mjs check --as <you>` before each commit, and release when done. Never touch another agent's claimed or uncommitted files. Rules: `.claude/skills/coordinate/SKILL.md`.
+
+<!-- claude-reflect: learned rules (saved from the band; edit freely) -->
+## Learned rules
+- Worktrees: keep at most ~5 live under `E:\devSchedule\wt-*`. Create sparse: `git worktree add --no-checkout <path> -b <branch>` then `git -C <path> sparse-checkout set app server tools` and `git -C <path> checkout` (skip `chats/`, `project/`, `docs/`, `hub-project/` unless the task touches them). Never make a plain folder copy of the repo. Remove the worktree (`git worktree remove <path>`) once its branch is merged; the branch stays.
+- When implementing UI from the design mock, match its font families and sizes exactly, even where this conflicts with existing styles or test thresholds.
+- Missing-feature audits must check against the Spider help files as well as the PRD and PARITY_RESUME.md.
+<!-- end claude-reflect -->
