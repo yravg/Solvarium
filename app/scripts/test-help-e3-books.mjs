@@ -13,6 +13,7 @@ import * as OT from '../src/workspace/logic/overtimeObjects.js';
 import * as CR from '../src/workspace/logic/crews.js';
 import * as ST from '../src/workspace/logic/structures.js';
 import * as PI from '../src/workspace/logic/perfInput.js';
+import * as LC from '../src/workspace/logic/linearChars.js';
 
 let n = 0;
 const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m + ` [got ${JSON.stringify(a)}, want ${JSON.stringify(b)}]`); n++; };
@@ -151,6 +152,21 @@ console.log('material and resource group trees as books');
   eq(DT.TABLES.resgroups.read(g.project), [], 'the resource tree is separate from the material tree');
 }
 
+console.log('linear characteristics book: values shared out by Start / End Location (525)');
+{
+  const acts = ['A', 'B', 'C', 'D', 'E'].map(id => ({ id, name: id, dur: 2, preds: [] }));
+  const xs = { A: 0, B: 4, C: 8, D: 10, E: 5 }, xf = { A: 4, B: 10, C: 12, D: 6, E: 5 }; // D runs against the axis (10 -> 6); E is a point
+  const p = { ...P0, activities: acts, ext: { F72: { fields: { xs: { name: 'Start', values: xs }, xf: { name: 'End', values: xf } } } } };
+  const r = run(p, doc(['CHAR', 'FROM', 'TO', 'VALUE'], [['EXC', 0, 10, 100], ['EXC', 10, 20, 50], ['EXC', 5, 5, 1], ['BAD', 0, 10, 'x']]), { table: 'linchars' });
+  eq([counts(r), LC.readChars(r.project).length], [[0, 2, 0, 0, 2], 2], 'two stretches stored, a zero-length stretch and a text value refused');
+  const d = LC.applyChars(r.project), v = d.project.ext.F72.fields.EXC.values;
+  eq(v, { A: 40, B: 60, C: 30, D: 40 }, 'A 0-4 = 40, B 4-10 = 60, C 8-12 = 2/10 x 100 + 2/10 x 50 = 30, D 10-6 (reversed) = 40; the point activity E gets nothing');
+  eq(d.skipped, ['E'], 'the point activity is listed');
+  ok(Math.abs(v.A + v.B - 100) < 1e-9, 'A and B tile the stretch: the whole value 100 is shared out');
+  const w = run(d.project, doc(['CHAR', 'FROM', 'TO', 'VALUE'], [['EXC', 10, 20, 100]]), { table: 'linchars' });
+  eq([w.rows[0].action, LC.applyChars(w.project).project.ext.F72.fields.EXC.values.C], ['update', 40], 'a changed stretch is updated and C now gets 2/10 x 100 + 2/10 x 100 = 40');
+}
+
 console.log('performance archive book: actual data of a period, edited selectively');
 {
   const fact = (id, o) => ({ id, name: id, kind: 'duration', volDone: 0, volPeriod: 0, pct: 50, status: 'Active', remainH: 0, spentH: 0, resHours: 10, workload: 0, qtyActual: 0, matCost: 0, matFixed: 0, actualCost: 1000, flags: [], ...o });
@@ -166,7 +182,7 @@ console.log('performance archive book: actual data of a period, edited selective
 
 console.log('books of the new kinds: create from the project, columns, JSON and document round trip');
 {
-  const kinds = ['resperiods', 'costperiods', 'matperiods', 'prodperiods', 'production', 'overtime', 'skillassign', 'crewassign', 'teams', 'phases', 'structures', 'structnodes', 'perfarchive', 'matgroups', 'resgroups'];
+  const kinds = ['resperiods', 'costperiods', 'matperiods', 'prodperiods', 'production', 'overtime', 'skillassign', 'crewassign', 'teams', 'phases', 'structures', 'structnodes', 'perfarchive', 'matgroups', 'resgroups', 'linchars'];
   for (const k of kinds) {
     ok(NB.TYPED_KINDS.includes(k) && NB.isTyped(k), k + ' is a typed kind');
     const b = NB.bookFromProject(P0, k), j = NB.parseBooks(NB.booksToJson([b]));
