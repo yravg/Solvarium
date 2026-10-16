@@ -261,7 +261,7 @@ export default function QuickAccess({ app, v }) {
       {qs.open === 'overlay' && cmds ? <LazyBoundary name="shortcuts"><ShortcutOverlay cmds={cmds} keymap={keymap} platform={platform} app={app} onClose={onClose} /></LazyBoundary> : null}
       {qs.open === 'goto' ? <LazyBoundary name="go to"><GoTo app={app} history={history} onClose={onClose} /></LazyBoundary> : null}
       {qs.open === 'help' ? <LazyBoundary name="help"><HelpCard ctx={qs.helpCtx || {}} app={app} onClose={onClose} /></LazyBoundary> : null}
-      {qs.open === 'find' ? <LazyBoundary name="find"><FindBar app={app} matches={matches} onClose={onClose} /></LazyBoundary> : null}
+      {qs.open === 'find' ? <LazyBoundary name="find"><FindBar app={app} matches={matches} cursor={ids.length ? ids[ids.length - 1] : null} order={app.project.activities.map(a => a.id)} onClose={onClose} /></LazyBoundary> : null}
       {qs.menu ? <LazyBoundary name="menu"><ContextMenu menu={qs.menu} /></LazyBoundary> : null}
       {showMini ? <Z><MiniToolbar app={app} ids={ids} /></Z> : null}
       <TipLayer app={app} build={build} keymap={keymap} platform={platform} ready={ready} />

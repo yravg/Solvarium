@@ -3,8 +3,9 @@
 // A dragged link is a PROPOSAL (Accept / Reject card with before and after); nothing changes until Accept, and Accept goes through api.commit.
 import React from 'react';
 import SceneSvg from './SceneSvg.jsx';
-import { DIAGRAMS, aoaLayout, layeredLayout, neighbourhood, wbsTree, obsTree, defaultObs, proposeLink, sceneSvg } from '../logic/diagrams.js';
-import { linkTypeFor } from '../logic/ganttEdit.js';
+import { DIAGRAMS, aoaLayout, layeredLayout, neighbourhood, wbsTree, obsTree, defaultObs, proposeLink, phaseMove, planNeighbour, sceneSvg } from '../logic/diagrams.js';
+import { addObsNode, removeObsNode } from '../logic/obsNodes.js';
+import { linkTypeFor, planDelete } from '../logic/ganttEdit.js';
 import { download } from '../../analysis/quality/xlsx.js';
 import { Seg, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
 import NotCalculated from './NotCalculated.jsx';
@@ -19,6 +20,7 @@ export default function F55Window({ api, props }) {
   const prefs = api.prefs('F55');
   const [view, setView] = React.useState((props && props.view) || 'network');
   const [critOnly, setCritOnly] = React.useState(false);
+  const [byPhase, setByPhase] = React.useState(false); // Show WBS: one frame per phase, Shift-drag moves an activity between phases
   const [notation, setNotation] = React.useState(prefs.get('notation', 'aon')); // AON (activity on node) or AOA (activity on arrow)
   const [traceOn, setTraceOn] = React.useState(true);
   const [scale, setScale] = React.useState(1);
@@ -47,12 +49,12 @@ export default function F55Window({ api, props }) {
   const model = React.useMemo(() => {
     if (!project || !cpm || cpm.ok === false) return null;
     if (view === 'network' && notation === 'aoa') return aoaLayout(project, { cpm, critical, fmt, selected: sel });
-    if (view === 'network') return layeredLayout(project, { cpm, critical, criticalOnly: critOnly, fmt, selected: sel, trace });
+    if (view === 'network') return layeredLayout(project, { cpm, critical, criticalOnly: critOnly, fmt, selected: sel, trace, byPhase });
     if (view === 'neighbours') return neighbourhood(project, cpm, nb, { fmt, critical });
     if (view === 'wbs') return wbsTree(project, cpm, { fmt, critical, collapsed: new Set(coll.wbs), selected: sel });
     if (view === 'obs') return obsTree(project, cpm, ext.obs || null, { fmt, critical, collapsed: new Set(coll.obs), selected: sel });
     return null;
-  }, [project, cpm, view, critOnly, notation, sel, nb, coll, ext.obs, trace]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [project, cpm, view, critOnly, byPhase, notation, sel, nb, coll, ext.obs, trace]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = (d) => {
     if (!d.built) return;
@@ -87,8 +89,26 @@ export default function F55Window({ api, props }) {
   const onDragLink = (from, to, mods) => {
     setRefusal(null);
     if (viewer) { setRefusal({ reason: 'viewer' }); return; }
+    if (byPhase && mods && mods.shift) {
+      const m = phaseMove(liveProject, from, to);
+      if (!m.ok) { if (m.reason !== 'same') api.toast(t('ws.f55.phase_bad')); return; }
+      const res = api.commit(m.project, m.label);
+      if (res && res.ok === false) setRefusal({ reason: 'commit', error: res.error }); else api.toast(t('ws.f55.phase_moved', { id: from, phase: m.phase || '·' }));
+      return;
+    }
     const r = proposeLink(liveProject, from, to, linkTypeFor(mods), { role: api.role() });
     if (r.ok) setProposal(r); else { setProposal(null); setRefusal({ ...r, from, to }); }
+  };
+  // Preceding and succeeding activities diagram: right-click an activity (Properties, Delete) or empty space (Create preceding / succeeding activity)
+  const onContext = (b, e) => {
+    const done = (r) => { if (!r.ok) { api.toast(t('ws.f55.menu_refused')); return null; } const res = api.commit(r.edited, r.label); if (res && res.ok === false) { api.toast(res.error || t('ws.f55.menu_refused')); return null; } return r; };
+    const items = b
+      ? [{ id: 'props', label: t('ws.f55.m_props'), run: () => api.open('F01', { id: b.id }) },
+        ...(viewer ? [] : [{ id: 'color', label: t('ws.f55.m_color'), run: () => setLookId(b.id) }, { id: 'form', label: t('ws.f55.m_form'), run: () => setLookId(b.id) }]),
+        { id: 'del', label: t('ws.f55.m_delete'), run: () => { done(planDelete(liveProject, b.id, { role: api.role() })); } }]
+      : [{ id: 'pred', label: t('ws.f55.m_pred'), run: () => { const r = done(planNeighbour(liveProject, nb, 'pred', { role: api.role() })); if (r) api.select([r.id]); } },
+        { id: 'succ', label: t('ws.f55.m_succ'), run: () => { const r = done(planNeighbour(liveProject, nb, 'succ', { role: api.role() })); if (r) api.select([r.id]); } }];
+    api.contextMenu({ x: e.clientX, y: e.clientY, items });
   };
   const accept = () => {
     if (!proposal) return;
@@ -117,15 +137,30 @@ export default function F55Window({ api, props }) {
   const saveObs = (nodes, label) => { if (!viewer) api.setExt('F55', { ...ext, obs: { nodes } }, label || t('ws.f55.obs_edit')); };
   const startObs = () => { if (!obsNodes) saveObs(defaultObs(liveProject).nodes, t('ws.f55.obs_make')); setEditObs(true); };
   const patchNode = (id, patch) => saveObs(obsNodes.map(n => (n.id === id ? { ...n, ...patch } : n)));
-  const addNode = () => { let k = 1; while (obsNodes.some(n => n.id === 'obs-n' + k)) k++; saveObs([...obsNodes, { id: 'obs-n' + k, name: t('ws.f55.obs_new') + ' ' + k, parent: obsNodes[0].id, person: '', resources: [] }]); };
-  const delNode = (id) => saveObs(obsNodes.filter(n => n.id !== id).map(n => (n.parent === id ? { ...n, parent: obsNodes[0].id } : n)));
+  const addNode = (opts = {}) => { const r = addObsNode(obsNodes, { name: t('ws.f55.obs_new') + ' ' + (obsNodes.length), ...opts }); if (r.ok) saveObs(r.nodes); return r; };
+  const delNode = (id) => { const r = removeObsNode(obsNodes, id); if (r.ok) saveObs(r.nodes); };
+  // OBS chart: right-click a department (New department same level / one level lower, Properties, Delete)
+  const onObsContext = (b, e) => {
+    if (!b || !obsNodes || viewer) return;
+    const root = b.id === obsNodes[0].id;
+    const items = [{ id: 'obs-same', label: t('ws.f55.m_dept_same'), run: () => addNode({ sameLevelAs: b.id }) },
+      { id: 'obs-sub', label: t('ws.f55.m_dept_sub'), run: () => addNode({ under: b.id }) },
+      { id: 'obs-props', label: t('ws.f55.m_props'), run: () => { setEditObs(true); setTimeout(() => { const el = document.querySelector('[data-testid="f55-obs-name-' + b.id + '"]'); if (el) el.focus(); }, 0); } },
+      ...(root ? [] : [{ id: 'obs-del', label: t('ws.f55.m_delete'), run: () => delNode(b.id) }])];
+    api.contextMenu({ x: e.clientX, y: e.clientY, items });
+  };
   const toggleRes = (id, rid) => patchNode(id, { resources: (() => { const n = obsNodes.find(x => x.id === id); const has = (n.resources || []).includes(rid); return has ? n.resources.filter(x => x !== rid) : [...(n.resources || []), rid]; })() });
   const resetObs = () => { if (!viewer) { const e = { ...ext }; delete e.obs; api.setExt('F55', e, t('ws.f55.obs_reset')); setEditObs(false); } };
 
   const entries = DIAGRAMS;
   const active = (d) => d.opens && d.opens.startsWith('F55:') && d.opens.slice(4) === (view === 'neighbours' ? 'network' : view);
   const th = { ...thStyle, textAlign: 'left' }, td = { ...tdStyle, textAlign: 'left', fontFamily: 'inherit', fontSize: 12 };
-  const sc = model ? model.scene : null;
+  // Color / Form of an activity box on the network and the preceding / succeeding diagrams: ext.F55.look[id] = { fill, form } (Spider help: activity pop-up menu)
+  const look = ext.look || {}, [lookId, setLookId] = React.useState(null), [grid, setGrid] = React.useState(false);
+  const FORMS = { round: 6, square: 0, pill: 14 };
+  const setLook = (id, patch) => { const o = { ...(look[id] || {}), ...patch }, l = { ...look }; if (!o.fill && !o.form) delete l[id]; else l[id] = o; api.setExt('F55', { ...ext, look: l }, t('ws.f55.look_label')); };
+  const sc0 = model ? model.scene : null;
+  const sc = sc0 && Object.keys(look).length ? { ...sc0, boxes: sc0.boxes.map(b => (look[b.id] && !b.frame ? { ...b, fill: look[b.id].fill, rx: look[b.id].form ? FORMS[look[b.id].form] : undefined } : b)) } : sc0;
   const fmtDelta = (n) => (n > 0 ? '+' : '') + n;
 
   return (
@@ -155,6 +190,7 @@ export default function F55Window({ api, props }) {
               <>
                 <Seg testid="f55-layout" value="layered" onChange={(v) => { if (v === 'time') toTimeScaled(); }} options={[{ value: 'layered', label: t('ws.f55.layout_layered') }, { value: 'time', label: t('ws.f55.layout_time'), title: t('ws.f55.layout_time_title') }]} />
                 <Seg testid="f55-notation" value={notation} onChange={(v) => { setNotation(v); prefs.set('notation', v); setProposal(null); setRefusal(null); }} options={[{ value: 'aon', label: 'AON', title: t('ws.f55.aon_title') }, { value: 'aoa', label: 'AOA', title: t('ws.f55.aoa_title') }]} />
+                <button type="button" className={'pill' + (byPhase ? ' on' : '')} aria-pressed={byPhase} disabled={aoa} data-testid="f55-show-wbs" title={t('ws.f55.show_wbs_title')} onClick={() => setByPhase(v => !v)}>{t('ws.f55.show_wbs')}</button>
                 <button type="button" className={'pill' + (critOnly ? ' on' : '')} aria-pressed={critOnly} disabled={aoa} data-testid="f55-crit-only" onClick={() => setCritOnly(v => !v)}>{t('ws.f55.crit_only')}</button>
                 <button type="button" className={'pill' + (traceOn ? ' on' : '')} aria-pressed={traceOn} disabled={aoa || !sel} data-testid="f55-trace" title={t('ws.f55.trace_title')} onClick={() => setTraceOn(v => !v)}>{t('ws.f55.trace', { id: sel || '' })}</button>
               </>
@@ -163,6 +199,13 @@ export default function F55Window({ api, props }) {
               <select data-testid="f55-nb" style={{ ...inputStyle, maxWidth: 260 }} value={nb || ''} onChange={e => { setNbId(e.target.value); api.select([e.target.value]); }}>
                 {(project ? project.activities : []).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
               </select>
+            ) : null}
+            {view === 'neighbours' ? (
+              <>
+                <button type="button" className="btn" data-testid="f55-general" title={t('ws.f55.general_title')} onClick={() => { setLookId(null); fit(); }}>{t('ws.f55.general')}</button>
+                <button type="button" className="btn" data-testid="f55-unselect" onClick={() => api.select([])}>{t('ws.f55.unselect')}</button>
+                <button type="button" className={'pill' + (grid ? ' on' : '')} aria-pressed={grid} data-testid="f55-grid" onClick={() => setGrid(v => !v)}>{t('ws.f55.grid')}</button>
+              </>
             ) : null}
             {view === 'wbs' || view === 'obs' ? (
               <>
@@ -180,6 +223,15 @@ export default function F55Window({ api, props }) {
             <button type="button" className="btn ink" data-testid="f55-export" onClick={exportSvg} disabled={!model}>↓ SVG</button>
           </div>
 
+          {lookId ? (
+            <div data-testid="f55-look" role="group" aria-label={t('ws.f55.look_title', { id: lookId })} style={{ padding: '6px 14px', background: C.card, borderBottom: '1px solid ' + C.line2, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
+              <b style={{ fontFamily: mono }}>{lookId}</b>
+              <label>{t('ws.f55.look_color')} <input type="color" data-testid="f55-look-color" value={(look[lookId] && look[lookId].fill) || '#ffffff'} onChange={e => setLook(lookId, { fill: e.target.value })} /></label>
+              <label>{t('ws.f55.look_form')} <select data-testid="f55-look-form" style={inputStyle} value={(look[lookId] && look[lookId].form) || ''} onChange={e => setLook(lookId, { form: e.target.value })}><option value="">{t('ws.f55.form_default')}</option>{Object.keys(FORMS).map(k => <option key={k} value={k}>{t('ws.f55.form_' + k)}</option>)}</select></label>
+              <button type="button" className="btn" data-testid="f55-look-reset" onClick={() => setLook(lookId, { fill: '', form: '' })}>{t('ws.f55.look_reset')}</button>
+              <button type="button" className="btn ghost" onClick={() => setLookId(null)}>{t('ws.f55.look_close')}</button>
+            </div>
+          ) : null}
           {snap ? (
             <div data-testid="f55-stale" role="status" style={{ padding: '6px 14px', background: '#FBF1DF', color: '#7A5314', borderBottom: '1px solid ' + C.line2, fontSize: 12, display: 'flex', gap: 10, alignItems: 'center' }}>
               <span>{t('ws.f55.stale')}</span>
@@ -187,7 +239,7 @@ export default function F55Window({ api, props }) {
             </div>
           ) : null}
           <div ref={scRef} data-testid="f55-canvas" style={{ flex: 1, minHeight: 0, overflow: 'auto', background: '#FBF7EE', padding: 4 }}>
-            {sc && sc.boxes.length ? <SceneSvg scene={sc} scale={scale} prefix="dg" onClick={onBox} onDouble={onDouble} onFold={onFold} onDragLink={view === 'network' && !aoa ? onDragLink : null} canDrag={!viewer} title={null} /> : !cpm && project ? <NotCalculated api={api} /> : <div style={{ padding: 20, color: C.muted }} data-testid="f55-empty">{t('ws.f55.empty')}</div>}
+            {sc && sc.boxes.length ? <SceneSvg scene={sc} scale={scale} prefix="dg" onClick={onBox} onDouble={onDouble} onFold={onFold} onDragLink={view === 'network' && !aoa ? onDragLink : null} onContext={view === 'neighbours' || view === 'network' ? onContext : view === 'obs' && obsNodes && !viewer ? onObsContext : null} canDrag={!viewer} title={null} grid={grid} /> : !cpm && project ? <NotCalculated api={api} /> : <div style={{ padding: 20, color: C.muted }} data-testid="f55-empty">{t('ws.f55.empty')}</div>}
           </div>
 
           {proposal ? (
@@ -234,7 +286,7 @@ export default function F55Window({ api, props }) {
 
           {view === 'obs' && editObs && obsNodes ? (
             <div data-testid="f55-obs-editor" style={{ borderTop: '1px solid ' + C.line2, background: '#FFFDF7', padding: '8px 14px', maxHeight: 230, overflow: 'auto' }}>
-              <Section title={t('ws.f55.obs_structure')} hint={t('ws.f55.obs_hint')} right={<><button type="button" className="btn" data-testid="f55-obs-add" disabled={viewer} onClick={addNode}>+ {t('ws.f55.obs_add')}</button> <button type="button" className="btn ghost" data-testid="f55-obs-reset" disabled={viewer} onClick={resetObs}>{t('ws.f55.obs_reset')}</button></>}>
+              <Section title={t('ws.f55.obs_structure')} hint={t('ws.f55.obs_hint')} right={<><button type="button" className="btn" data-testid="f55-obs-add" disabled={viewer} onClick={() => addNode()}>+ {t('ws.f55.obs_add')}</button> <button type="button" className="btn ghost" data-testid="f55-obs-reset" disabled={viewer} onClick={resetObs}>{t('ws.f55.obs_reset')}</button></>}>
                 <table style={{ borderCollapse: 'collapse', width: '100%' }}>
                   <thead><tr><th style={th}>{t('ws.f55.obs_name')}</th><th style={th}>{t('ws.f55.obs_person')}</th><th style={th}>{t('ws.f55.obs_parent')}</th><th style={th}>{t('ws.f55.obs_resources')}</th><th style={th} /></tr></thead>
                   <tbody>{obsNodes.map((n, i) => (

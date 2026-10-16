@@ -1,0 +1,57 @@
+// Help wave E2: the Formula Table (rows stored on the project, groups, Execute / Execute group, compound forms, row selector, Execute automatically), hand-computed.
+import assert from 'node:assert/strict';
+import { saveField, extOf, computeTable } from '../src/workspace/logic/userFields.js';
+import * as FT from '../src/workspace/logic/formulaTable.js';
+let n = 0;
+const ok = (c, m) => { assert.ok(c, m); n++; };
+const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
+const act = (id, dur, wbs = '') => ({ id, name: 'Act ' + id, dur, wbs, preds: [] });
+let p = { name: 'T', defaultCal: 'wd5', activities: [act('A', 2), act('B', 3), act('C', 4), act('D', 5)] };
+p = saveField(p, { code: 'Cost2', name: 'Cost2', type: 'number' });
+p = saveField(p, { code: 'Tag', name: 'Tag', type: 'text' });
+const val = (q, code) => { const t = computeTable(q, {}); return q.activities.map(a => t.values.get(a.id)[code]); };
+
+console.log('parse');
+eq(FT.parse('Cost2 = Duration * 10'), { ok: true, target: 'Cost2', sel: null, op: '=', expr: 'Duration * 10' }, 'target = expression');
+eq(FT.parse('Cost2 [Code, B] = 7'), { ok: true, target: 'Cost2', sel: { field: 'Code', value: 'B' }, op: '=', expr: '7' }, 'row selector in square brackets');
+eq(FT.parse('{16} + = 5').op, '+=', 'the help writes "a + = 5": spaces inside the operator are allowed');
+eq(FT.parse('{16} = 1').target, '16', 'a braced code loses its braces');
+ok(!FT.parse('Cost2 5').ok && !FT.parse('Cost2 [a] = 1').ok, 'no operator and a bad modifier are refused');
+
+console.log('execute');
+const e1 = FT.execute(p, 'Cost2 = Duration * 10');
+eq(val(e1.project, 'Cost2'), [20, 30, 40, 50], 'Cost2 = Duration * 10 on 2,3,4,5 days'); eq(e1.changed, 4, 'four cells changed');
+const e2 = FT.execute(p, 'Cost2 [Code, B] = 7');
+eq(val(e2.project, 'Cost2'), ['', 7, '', ''], 'the selector writes only the row where Code is B');
+const e3 = FT.execute(e1.project, 'Cost2 += 5');
+eq(val(e3.project, 'Cost2'), [25, 35, 45, 55], 'Cost2 += 5');
+eq(val(FT.execute(e1.project, 'Cost2 -= Duration').project, 'Cost2'), [18, 27, 36, 45], 'Cost2 -= Duration');
+eq(val(FT.execute(e1.project, 'Cost2 *= 2').project, 'Cost2'), [40, 60, 80, 100], 'Cost2 *= 2');
+eq(val(FT.execute(e1.project, 'Cost2 /= 10').project, 'Cost2'), [2, 3, 4, 5], 'Cost2 /= 10');
+eq(val(FT.execute(p, 'Tag = "x"').project, 'Tag'), ['x', 'x', 'x', 'x'], 'a text value in quotation marks');
+eq(val(FT.execute(e1.project, 'Cost2 = Duration', { ids: ['A', 'C'] }).project, 'Cost2'), [2, 30, 4, 50], 'only the given (visible) rows when ids are passed');
+ok(p.ext.F49.values === undefined || Object.keys(p.ext.F49.values).length === 0, 'the original project is untouched');
+console.log('refusals');
+eq(FT.execute(p, 'Cost2 5').error, 'syntax', 'syntax'); eq(FT.execute(p, 'Nope = 1').error, 'target', 'a target that is not a user field');
+eq(FT.execute(p, 'Cost2 [Level, 3] = 1').error, 'selector', 'an unknown selector field'); ok(!FT.execute(p, 'Cost2 = Missing + 1').ok, 'an unknown field in the expression');
+ok(!FT.execute(p, 'Cost2 = Cost2 + 1').ok, 'a plain formula that reads its own target is refused (use +=)');
+
+console.log('table, groups, groups execution, automatic');
+let t = FT.newRow(p, { name: 'Base', formula: 'Cost2 = Duration', group: 'Cost' }); p = t.project;
+t = FT.newRow(p, { name: 'Triple', formula: 'Cost2 *= 3', group: 'Cost', afterSched: true }); p = t.project;
+t = FT.newRow(p, { name: 'Tag it', formula: 'Tag = "ok"', group: 'Text' }); p = t.project;
+eq(FT.rowsOf(p).map(r => [r.id, r.code]), [[1, 'F1'], [2, 'F2'], [3, 'F3']], 'Identifier grows and the code defaults to F<id>');
+eq(FT.groupsOf(FT.rowsOf(p)), ['Cost', 'Text'], 'groups are the names in use');
+ok(!FT.newRow(p, { code: 'F2' }).ok, 'a duplicate code is refused'); ok(!FT.saveRow(p, { id: 2, code: 'F1' }).ok, 'saving onto another row code is refused');
+const g = FT.executeGroup(p, 'Cost');
+eq(val(g.project, 'Cost2'), [6, 9, 12, 15], 'Execute group runs the rows in table order: Duration, then x3');
+eq(val(FT.executeGroup(p, 'Text').project, 'Tag'), ['ok', 'ok', 'ok', 'ok'], 'another group');
+eq(FT.executeGroup(p, 'Cost', { visible: ['A'] }).changed, 2, 'rows without Apply to all see only the visible rows (A: 2 cells)');
+const q = FT.setGroup(p, [3], '');
+eq(FT.groupsOf(FT.rowsOf(q)), ['Cost'], 'taking the last formula out of a group removes the group');
+eq(FT.rowsOf(FT.removeRow(p, 1)).map(r => r.id), [2, 3], 'Delete removes the row');
+const au = FT.autoRun(p, 'sched');
+eq(val(au.project, 'Cost2'), [0, 0, 0, 0], 'automatic after scheduling runs only the flagged row (Cost2 *= 3 on empty = 0)');
+eq(FT.autoRun(p, 'cost').changed, 0, 'nothing is flagged for cost calculation');
+ok(FT.executeGroup(FT.saveRow(p, { id: 1, formula: 'Cost2 5' }).project, 'Cost').error.startsWith('F1:'), 'a group stops at the first failing formula and names it');
+console.log(n + ' checks');

@@ -102,6 +102,12 @@ export function checkField(def, fields) {
  * Every user field of every activity: { values: Map(id -> { code: value|Error }), cycles, order }. Formula fields are evaluated column by column
  * in dependency order (so an aggregate over another formula column sees the whole column); a field on a cycle is an Error naming the path.
  */
+/** #ProjCode / #ProjName / #ProjVersion / #DataDate / #TargetFinish / #CurrentDate: ctx.sysVars wins, then the project; empty when unknown. */
+const sysVar = (project, ctx, k) => {
+  const v = (ctx.sysVars || {})[k];
+  if (v != null) return v;
+  return ({ '#projname': project.name, '#projcode': project.code, '#projversion': project.version, '#datadate': project.dataDate, '#targetfinish': project.targetFinish, '#currentdate': new Date().toISOString().slice(0, 19).replace('T', ' ') })[k] ?? '';
+};
 export function computeTable(project, ctx = {}) {
   const ext = extOf(project), defs = ext.fields, byCode = new Map(defs.map(d => [d.code, d]));
   const acts = project.activities, out = new Map(), std = new Map();
@@ -128,7 +134,7 @@ export function computeTable(project, ctx = {}) {
         },
         wd: ctx.wd,
         // Modifier field + #RowNumber / #LastRow: rows are the activities in project order, the first is row 1
-        sys: (k) => (k === '#rownumber' ? rowOf.get(a.id) + 1 : acts.length),
+        sys: (k) => (k === '#rownumber' ? rowOf.get(a.id) + 1 : k === '#lastrow' ? acts.length : sysVar(project, ctx, k)),
         cell: (name, off) => { const x = acts[rowOf.get(a.id) + off]; return x ? read(x.id, name) : ''; },
         find: (name, where, neg, value) => {
           const i0 = rowOf.get(a.id), N = acts.length;

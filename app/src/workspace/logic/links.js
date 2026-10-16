@@ -32,14 +32,14 @@ function attrsOf(project, p, succ, use) {
     const unit = String(row.LagUnit || 'Hour'), lagType = String(row.LagType || 'Time');
     return {
       lagType: /volume/i.test(unit) ? 'Volume' : lagType, lagVal: n(row.Lag), lagUnit: unit, lagCal: String(row.Calen || ''), kind: String(row.f_LinkKind || 'Mandatory'),
-      strict: String(row.f_Strict) === 'Yes', resource: String(row.f_ResourLink) === 'Yes',
+      strict: String(row.f_Strict) === 'Yes', notes: String(row.Notes || ''), resource: String(row.f_ResourLink) === 'Yes',
       double: String(row.f_Double) === 'Yes' ? { lagType: String(row.f_LagType2 || 'Time'), lagVal: n(row.f_Lag2), lagUnit: String(row.f_LagUnit2 || 'Hour'), cal: String(row.f_Calen2 || '') } : null,
     };
   }
   const sp = p.spider || {};
   return {
     lagType: p.lagType || (sp.lagType === 'Volume' ? 'Volume' : 'Time'), lagVal: p.lagVal != null ? p.lagVal : sp.lagUnit && sp.lag != null ? sp.lag : (p.lag || 0),
-    lagUnit: p.lagUnit || (sp.lagUnit || 'Day'), lagCal: p.lagCal || (pa && pa.cal) || project.defaultCal, kind: p.kind || 'Mandatory', strict: !!p.strict, resource: false,
+    lagUnit: p.lagUnit || (sp.lagUnit || 'Day'), lagCal: p.lagCal || (pa && pa.cal) || project.defaultCal, kind: p.kind || 'Mandatory', strict: !!p.strict, notes: p.notes || '', resource: false,
     double: p.double || null,
   };
 }
@@ -87,10 +87,11 @@ export function linkList(project) {
 }
 
 // F15 Columns chooser and CSV: the column keys of the links table in order, and the table as { cols: [label], rows: [[cell]] } for a chosen subset
-export const LINK_COLS = ['n', 'pred', 'succ', 'type', 'lag', 'unit', 'lt', 'h', 'cal', 'strict', 'use', 'kind', 'drv', 'dbl', 'start', 'broken'];
+export const LINK_COLS = ['n', 'pred', 'succ', 'type', 'lag', 'unit', 'lt', 'h', 'cal', 'strict', 'use', 'kind', 'drv', 'dbl', 'start', 'broken', 'notes', 'index', 'primary', 'resdep', 'switch', 'ident', 'lt2', 'lag2', 'unit2', 'cal2'];
 const yn = (b) => (b ? 'Yes' : 'No');
 const CELL = { n: r => r.n, pred: r => r.pred, succ: r => r.succ, type: r => r.type, lag: r => r.lagVal, unit: r => r.lagUnit, lt: r => r.lagType, h: r => r.hours, cal: r => r.lagCal || '',
-  strict: r => yn(r.strict), use: r => yn(r.use), kind: r => r.kind, drv: r => (r.use ? yn(r.driving) : ''), dbl: r => yn(!!r.double), start: r => (r.start == null ? '' : r.start), broken: r => r.broken || '' };
+  strict: r => yn(r.strict), use: r => yn(r.use), kind: r => r.kind, drv: r => (r.use ? yn(r.driving) : ''), dbl: r => yn(!!r.double), start: r => (r.start == null ? '' : r.start), broken: r => r.broken || '', notes: r => r.notes || '', index: r => (r.extra || {}).index ?? '', primary: r => yn(!!(r.extra || {}).primary), resdep: r => yn(!!(r.extra || {}).resDep), switch: r => (r.extra || {}).switchState || '', ident: r => (r.extra || {}).ident ?? '',
+  lt2: r => (r.double ? r.double.lagType || '' : ''), lag2: r => (r.double ? r.double.lagVal : ''), unit2: r => (r.double ? r.double.lagUnit : ''), cal2: r => (r.double ? r.double.cal || '' : '') };
 export function linkTable(rows, keys, labelOf) {
   const order = keys.filter(k => CELL[k]);
   return { cols: order.map(labelOf), rows: rows.map(r => order.map(k => CELL[k](r))) };
@@ -128,7 +129,7 @@ const normUnit = (u) => ({ hour: 'Hour', h: 'Hour', day: 'Day', d: 'Day', '%': '
 function writeLink(project, a, p, attrs, use, oldType) {
   const type = p.type || 'FS';
   const lag = dayLag(project, attrs, p.id, a.id, type);
-  const np = { id: p.id, type, lag, lagType: attrs.lagType, lagVal: n(attrs.lagVal), lagUnit: attrs.lagUnit, ...(attrs.lagCal ? { lagCal: attrs.lagCal } : {}), kind: attrs.kind || 'Mandatory', ...(attrs.strict ? { strict: true } : {}), ...(attrs.double ? { double: { ...attrs.double } } : {}),
+  const np = { id: p.id, type, lag, lagType: attrs.lagType, lagVal: n(attrs.lagVal), lagUnit: attrs.lagUnit, ...(attrs.lagCal ? { lagCal: attrs.lagCal } : {}), kind: attrs.kind || 'Mandatory', ...(attrs.strict ? { strict: true } : {}), ...(attrs.notes ? { notes: String(attrs.notes) } : {}), ...(attrs.double ? { double: { ...attrs.double } } : {}),
     spider: { lagType: attrs.lagType, lagUnit: attrs.lagUnit, lag: n(attrs.lagVal) } };
   const without = (list) => (list || []).filter(x => !(x.id === p.id && (x.type || 'FS') === (oldType || type)));
   const acts = project.activities.map(x => {
@@ -144,6 +145,7 @@ function writeLink(project, a, p, attrs, use, oldType) {
     let row = srcRow(src, p.id, a.id, oldType || type);
     if (!row) { row = { PredCode: p.id, SuccCode: a.id, Main: 'Yes', f_ResourLink: 'No' }; (src.links = src.links || []).push(row); }
     Object.assign(row, { TypeSF: TYPE_TO_SPIDER[type], LagType: attrs.lagType === 'Volume' ? 'Volume' : 'Time', LagUnit: attrs.lagUnit, f_UseInSched: use ? 'Yes' : 'No', f_LinkKind: attrs.kind || 'Mandatory', f_Strict: attrs.strict ? 'Yes' : 'No' });
+    if (attrs.notes) row.Notes = String(attrs.notes); else delete row.Notes;
     if (n(attrs.lagVal)) row.Lag = r6(attrs.lagVal); else delete row.Lag;
     if (attrs.lagCal) row.Calen = attrs.lagCal;
     if (attrs.double) Object.assign(row, { f_Double: 'Yes', f_LagType2: attrs.double.lagType === 'Volume' || /volume/i.test(attrs.double.lagUnit) ? 'Volume' : 'Time', f_Lag2: r6(attrs.double.lagVal || 0), f_LagUnit2: attrs.double.lagUnit, ...(attrs.double.cal ? { f_Calen2: attrs.double.cal } : {}) });

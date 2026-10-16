@@ -195,6 +195,19 @@ export function findMatches(project, query, scope = 'both', opts = {}) {
   const re = searchRe(q, opts);
   return project.activities.filter(a => (scope !== 'ids' && re.test(String(a.name == null ? '' : a.name))) || (scope !== 'names' && re.test(String(a.id)))).map(a => a.id);
 }
+// Direction + start of the Search / replace window. order = row ids in table order; cursor = the row with the cursor (or null).
+// 'all' starts at the top (Forward) / bottom (Backward); 'cursor' starts at the first match below (Forward) / above (Backward) the cursor row, and wraps.
+export function findStart(matches, order, cursor, dir = 'fwd', from = 'all') {
+  const n = matches.length, ci = from === 'cursor' && cursor != null ? order.indexOf(cursor) : -1;
+  if (!n) return 0;
+  if (ci < 0) return dir === 'back' ? n - 1 : 0;
+  const pos = (id) => order.indexOf(id);
+  if (dir === 'back') { for (let k = n - 1; k >= 0; k--) if (pos(matches[k]) < ci) return k; return n - 1; }
+  for (let k = 0; k < n; k++) if (pos(matches[k]) > ci) return k;
+  return 0;
+}
+/** Enter / F3 step: +1 forward, -1 back; Shift reverses; the Backward direction reverses too. */
+export const findStepDir = (dir, shift) => (dir === 'back') !== !!shift ? -1 : 1;
 export function replaceNames(project, query, replacement, ids, opts = {}) {
   const q = String(query || '');
   if (!q) return unchanged(project, 'empty');
