@@ -111,6 +111,25 @@ if (run('ACCESS')) {
   await pg.close();
 }
 
+console.log('F74 distribution: practice mailbox send and receive');
+if (run('TRANSPORT')) {
+  const pg = await page();
+  await pg.goto(BASE + '/ws-harness.html?f=F74');
+  await pg.waitForSelector('[data-ws-harness] .c11', { timeout: 30000 });
+  await click(pg, 'f74-demo'); await pg.waitForSelector(sel('f74-user-u1'));
+  await pg.evaluate(() => { const api = window.__wsApi, x = api.ext('F74'); api.setExt('F74', { ...x, org: { ...x.org, users: x.org.users.map(u => (['u1', 'u2', 'u3'].includes(u.id) ? { ...u, addressOut: u.email, addressIn: u.email } : u)) } }, 'test addresses'); });
+  await click(pg, 'f74-tab-dist');
+  await click(pg, 'f74-trpick-mock');
+  ok(/3 files will be put in the practice mailbox/.test(await text(pg, 'f74-dist-count')), 'the count names the practice mailbox: ' + await text(pg, 'f74-dist-count'));
+  await click(pg, 'f74-dist-write'); await pg.waitForSelector(sel('f74-dist-res'), { timeout: 15000 });
+  ok(await pg.locator(sel('f74-dist-results') + ' li[data-ok="1"]').count() === 3, 'three files written to the mailbox');
+  await click(pg, 'f74-dist-step-receive');
+  ok(/\(3\)/.test(await text(pg, 'f74-recv-mock')), 'the Inbox button shows 3 waiting files: ' + await text(pg, 'f74-recv-mock'));
+  await click(pg, 'f74-recv-mock');
+  ok(await pg.locator(sel('f74-recv-table') + ' tbody tr').count() === 3, 'Receive reads the three packages back');
+  await pg.close();
+}
+
 console.log(errors.length ? 'console errors: ' + errors.join(' | ') : 'no console errors');
 await browser.close();
 process.exit(fails || errors.length ? 1 : 0);

@@ -54,6 +54,12 @@ const S = {
   // print (F47 more)
   'pm_rc_tf': ['Total float', 'Float total'], 'pm_rc_sd': ['Start date', 'Tanggal mulai'], 'pm_rc_fd': ['Finish date', 'Tanggal selesai'],
   'pm_diag_note': ['Panels print only while the Gantt tab shows them', 'Panel tercetak hanya saat tab Gantt menampilkannya'],
+  // transport (F74 Distribution)
+  'tr_mock': ['Practice mailbox', 'Kotak surat latihan'], 'tr_mock_d': ['Keep the files in this browser tab: send, then receive them back to try the steps. Lost on reload.', 'Simpan berkas di tab peramban ini: kirim, lalu terima kembali untuk mencoba langkahnya. Hilang saat dimuat ulang.'],
+  'tr_mock_read': ['Read practice Inbox ({n})', 'Baca kotak masuk latihan ({n})'], 'tr_mock_empty': ['The practice mailbox holds no package file. Write some on the Send step first.', 'Kotak surat latihan tidak berisi berkas paket. Tulis dulu di langkah Kirim.'],
+  'tr_notconnected': ['{p}: not connected for receiving in this build. Sending works; add returned files by hand or from a folder.', '{p}: belum terhubung untuk menerima di versi ini. Mengirim bisa; tambahkan berkas kembali secara manual atau dari folder.'],
+  'ws.dist.files_mock_1': ['1 file will be put in the practice mailbox.', '1 berkas akan ditaruh di kotak surat latihan.'],
+  'ws.dist.files_mock_n': ['{n} files will be put in the practice mailbox.', '{n} berkas akan ditaruh di kotak surat latihan.'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { const key = k.startsWith('ws.') ? k : 'ws.e4.' + k; en[key] = e; id[key] = i; } // a key that starts with 'ws.' keeps its full name
