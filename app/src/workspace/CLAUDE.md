@@ -4,7 +4,7 @@ Purpose: one descriptor plus one lazy window per screen. Contract and builder ru
 
 Invariants
 - One descriptor per ID in `features/<ID>.js`, collected by `import.meta.glob` and `scripts/lib-workspace.mjs`; no shared file lists the features.
-- Windows are lazy; no new heavy dependency (single-file budget 3.6 MB, `test:singlefile-size`).
+- Windows are lazy; no new heavy dependency (single-file budget 3.7 MB, `test:singlefile-size`).
 - A schedule change goes through `api.commit(editedProject, label)` (same path as Data Apply and agent Accept), never by writing `app.project`. Non-schedule feature data goes to `api.setExt(featureId, data)`.
 - Reuse existing views; build only what the screen adds. Say in the commit which stories are covered, built, open.
 - Strings: `app/src/i18n/ws/<cluster>.js`, keys `ws.<area>.<slug>`, the same keys in every language (`test:jsx-literals`, `test:i18n-parity-rows`).
