@@ -81,6 +81,7 @@ jobs:
       - run: npm run test:wc-overload-bar
       - run: npm run test:wc-markers
       - run: npm run test:wc-risk-spider
+      - run: npm run test:wc-model2d
       - run: npm run test:wc-formula
       - run: npm run test:wc-dashboard-compose
       # Netlify preview login gate: hashing, signed sessions, the edge function on a fake runtime
