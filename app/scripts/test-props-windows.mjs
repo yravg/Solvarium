@@ -140,5 +140,18 @@ t('material group -> material set, enclose materials', () => {
   eq(PK.readDepts(e.project, 'res').length, 0, 'the resource tree is separate');
 });
 
+t('references on resources, materials and departments (673-674)', () => {
+  const p = base(), refs = [{ target: 'docs/spec.pdf', note: 'spec' }, { target: 'https://example.com', note: '' }];
+  const q = must(PK.setProps(p, 'res', ['R1'], { refs }));
+  eq(PK.readProps(q, 'res', 'R1').refs, refs, 'a resource keeps its references (a note may be empty)');
+  eq(PK.setProps(p, 'res', ['R1'], { refs: [{ target: ' ', note: 'x' }] }).error, 'refs', 'a reference needs a target');
+  eq(PK.fieldInfo('res', 'refs').calc, false, 'references are not used in calculation');
+  eq(q.resources, p.resources, 'the engine input is the same object');
+  const m = must(PK.setProps(p, 'mat', ['M1'], { refs }));
+  eq(PK.readProps(m, 'mat', 'M1').refs.length, 2, 'a material keeps its references');
+  const d = PK.addDept(p, { name: 'Civil' });
+  eq(PK.readProps(must(PK.setProps(d.project, 'dept', [d.id], { refs })), 'dept', d.id).refs.length, 2, 'a department keeps its references');
+});
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

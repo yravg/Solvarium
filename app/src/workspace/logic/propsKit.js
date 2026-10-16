@@ -20,6 +20,7 @@ const COLS = {
   qtyDates: [f('date', 'date'), f('qty', 'num', { min: 0 })],
   prodPeriods: [f('start', 'date'), f('finish', 'date'), f('value', 'num', { min: 0, gt: 0 })],
   comps: [f('comp', 'text'), f('value', 'num', { min: 0 })],
+  refs: [f('target', 'text'), f('note', 'text', { opt: true })],
 };
 const REPEAT = ['none', 'daily', 'weekly', 'monthly', 'yearly'];
 
@@ -54,6 +55,8 @@ export const SCHEMAS = {
   dept: [{ id: 'data', fields: [f('name', 'text', { core: true, calc: true }), f('short', 'text', { core: true, max: 16 }), f('calendar', 'cal', { core: true }), f('color', 'color', { core: true }), f('sumVolumes', 'bool', { core: true, def: false }), f('level', 'ro'), f('notes', 'text', { core: true, multi: true })] },
     { id: 'members', fields: [f('members', 'members', { core: true })] }],
 };
+// References to documents, sites, folders (Spider help, References): a list of paths / URLs with a note, kept on the object; no calculation reads it.
+for (const k of ['res', 'mat', 'matSet', 'matCentre', 'resCentre', 'dept']) SCHEMAS[k].push({ id: 'refs', fields: [f('refs', 'rows', { cols: 'refs' })] });
 export const KIND_IDS = Object.keys(SCHEMAS);
 export const pagesOf = (kind) => SCHEMAS[kind] || [];
 export const fieldInfo = (kind, k) => { for (const p of pagesOf(kind)) for (const x of p.fields) if (x.k === k) return x; return null; };
@@ -78,7 +81,7 @@ export function readProps(project, kind, id) {
   for (const p of pagesOf(kind)) for (const x of p.fields) if (x.type === 'rows') out[x.k] = own[x.k] || []; else if (x.type !== 'ro' && x.type !== 'members') out[x.k] = own[x.k] !== undefined ? own[x.k] : x.def !== undefined ? x.def : x.type === 'bool' ? false : x.type === 'int' || x.type === 'num' ? null : '';
   if (kind === 'res') { const r = readResources(project).find(x => x.id === id); if (r) Object.assign(out, { name: r.name, type: r.type, cap: r.cap, calendar: r.calendar, color: own.color || r.color, email: r.email, notify: r.notify === '' || r.notify == null ? null : r.notify }); }
   if (kind === 'mat' || kind === 'matSet') { const m = MT.normalizeMaterials(extOf(project, 'F59')), o = (kind === 'mat' ? m.materials : m.sets).find(x => x.id === id); if (o) { out.name = o.name; if (kind === 'mat') { out.unit = o.unit; out.type = o.type; } else { out.unit = own.unit !== undefined ? own.unit : o.unit || ''; } } }
-  if (kind === 'dept') { const d = [...deptRows(project, 'res'), ...deptRows(project, 'mat')].find(x => x.id === id); if (d) Object.assign(out, { name: d.name, short: d.short || '', calendar: d.calendar || '', color: d.color || '', sumVolumes: !!d.sumVolumes, notes: d.notes || '', level: d.depth + 1, members: d.members.slice() }); }
+  if (kind === 'dept') { const d = [...deptRows(project, 'res'), ...deptRows(project, 'mat')].find(x => x.id === id); if (d) Object.assign(out, { name: d.name, short: d.short || '', calendar: d.calendar || '', color: d.color || '', sumVolumes: !!d.sumVolumes, notes: d.notes || '', refs: d.refs || [], level: d.depth + 1, members: d.members.slice() }); }
   return out;
 }
 
@@ -94,7 +97,7 @@ function checkField(project, x, v) {
   if (x.type === 'rows') {
     if (!Array.isArray(v)) return false;
     return v.every(r => COLS[x.cols].every(c => checkField(project, { ...c }, r[c.k] === undefined ? (c.type === 'text' ? '' : null) : r[c.k]) && !(c.gt != null && r[c.k] == null) && !(c.type === 'date' && !isDate(r[c.k] || ''))
-      && !(c.type === 'text' && !String(r[c.k] || '').trim())));
+      && !(c.type === 'text' && !c.opt && !String(r[c.k] || '').trim())));
   }
   return false;
 }
