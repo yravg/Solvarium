@@ -10,6 +10,7 @@
 // stepped "available" line; the Spider levelling enforces them once applyAvailability() has copied them to spiderSource.schedmate.availability (rscAvailability(); spiderRsc.js firstConflict: capacity per period, jump to the period end).
 // A resource that is NOT available at all (quantity 0) can also be turned into
 // calendar exceptions of the resource's own Spider calendar, which the Spider CPM and RSC do use (effective calendar): see applyUnavailability().
+import { readOvertimeObjects } from './overtimeObjects.js';
 import { readResources, readAssignments, srcOf, extOf, withExt, hoursPerDay, activityHours, setActivityHours, otRule, otBaseHours, str, num, round6 } from './resModel.js';
 import { normalizeRule, checkTier, timeFactor } from './overtime.js';
 import { weekShifts } from './calShifts.js';
@@ -53,6 +54,20 @@ export function costOn(baseCost, periods, dayMs) {
   let best = null, bestStart = -Infinity;
   for (const p of periods || []) { const st = periodCovers(p, dayMs); if (st != null && st >= bestStart && p.cost != null && p.cost !== '') { best = p; bestStart = st; } }
   return best ? +best.cost : baseCost;
+}
+/**
+ * Cost per day of resource `rid` on day `dayMs` (the resource's base day rate `base` when no cost period covers it). A period's cost is the sum of the cost components
+ * in its properties (F104 resPeriod, key `<resource>|<period id>`) when it has any, else its Cost cell; a period whose "Use in calculations" is off is skipped.
+ */
+export function resourceDayCost(project, rid, base, dayMs) {
+  const list = ((project.ext && project.ext.F57 && project.ext.F57.avail) || {})[rid];
+  if (!list || !list.length) return base;
+  const pr = (((project.ext || {}).F104 || {}).props || {}).resPeriod || {};
+  const eff = list.filter(p => (pr[rid + '|' + p.id] || {}).use !== false).map(p => {
+    const cs = (pr[rid + '|' + p.id] || {}).comps;
+    return cs && cs.length ? { ...p, cost: cs.reduce((a, c) => a + (+c.value || 0), 0) } : p;
+  });
+  return costOn(base, eff, dayMs);
 }
 
 /**
@@ -221,8 +236,7 @@ export function setOvertime(project, rule) {
 /** what the rule does to the project cost: base cost, cost with the tiers, and per resource the factor on the activity calendars: { base, withRule, delta, byRes: [{ id, base, cost, factor }] } */
 export function overtimeEffect(project) {
   const A = readAssignments(project), res = readResources(project);
-  const rule = otRule(project);
-  if (!rule) return { base: 0, withRule: 0, delta: 0, byRes: [] };
+  if (!otRule(project) && !readOvertimeObjects(project).length) return { base: 0, withRule: 0, delta: 0, byRes: [] };
   const byRes = new Map();
   let base = 0, withRule = 0;
   const add = (rid, h, c) => { const r = res.find(x => x.id === rid); if (!r) return; const b = h * r.perHour; const o = byRes.get(rid) || { id: rid, base: 0, cost: 0 }; o.base += b; o.cost += c; byRes.set(rid, o); base += b; withRule += c; };
@@ -360,6 +374,22 @@ export function seasonalDays({ hours, hpd, start, day0Ms, isWork, season, horizo
   }
   return days;
 }
+/**
+ * The season that governs one assignment: the resource's own (seasonOf) plus the productivity periods of the assignment (F104 asg prodPeriods, key `<act>|r|<resource>`), which win on their days.
+ * A period's Productivity is an absolute value, so its factor is value / the assignment's own productivity (`prod`); with "Value change as percentage of previous period" the value is
+ * the % change on the previous period's factor (the first one on the assignment's own productivity). A period whose "Use in calculations" is off is skipped.
+ */
+export function assignmentSeason(project, rid, actId, prod, season = seasonOf(project, rid)) {
+  const rows = ((((extOf(project, 'F104') || {}).props || {}).asg || {})[actId + '|r|' + rid] || {}).prodPeriods || [];
+  let prev = 1; const dated = [];
+  for (const r of [...rows].sort((a, b) => String(a.start).localeCompare(String(b.start)))) {
+    if (r.use === false) continue;
+    const f = r.pctPrev ? prev * (1 + (+r.value) / 100) : prod > 0 ? +r.value / prod : null;
+    if (f == null || !(f >= 0)) continue;
+    prev = f; dated.push({ start: r.start, finish: r.finish, pct: f * 100, ...(r.repeat && r.repeat !== 'none' ? { repeat: r.repeat } : {}) });
+  }
+  return dated.length ? { ...season, dated: [...season.dated, ...dated] } : season;
+}
 /** the activities a resource's seasonal productivity governs: those where the resource's assignment has a productivity (F11 Prod) */
 export function drivenBy(project, rid, assignments = readAssignments(project)) { return [...new Set(assignments.rows.filter(r => r.code === rid && r.prod != null && r.kind === 'res').map(r => r.act))]; }
 
@@ -381,7 +411,7 @@ export function seasonalEffect(project, rid, plan, day0Ms, E) {
     for (const id of acts) {
       const a = baseP.activities.find(x => x.id === id); if (a.dur <= 0) continue;
       const cal = project.calendars[a.cal || project.defaultCal], hpd = hoursPerDay(project, a.cal || project.defaultCal);
-      const d = Math.ceil(seasonalDays({ hours: base(a) * hpd, hpd, start: S[id] ?? 0, day0Ms, isWork: t => !!cal.isWork[t], season, horizon: cal.horizon }) - 1e-9);
+      const d = Math.ceil(seasonalDays({ hours: base(a) * hpd, hpd, start: S[id] ?? 0, day0Ms, isWork: t => !!cal.isWork[t], season: assignmentSeason(project, rid, id, (A.rows.find(r => r.act === id && r.code === rid && r.kind === 'res') || {}).prod, season), horizon: cal.horizon }) - 1e-9);
       const nd = Math.max(base(a), d);
       if (nd !== durs[id]) { durs[id] = nd; moved = true; }
     }

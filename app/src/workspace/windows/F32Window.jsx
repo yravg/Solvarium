@@ -234,12 +234,16 @@ export default function F32Window({ api }) {
         <div className="c6-row" style={{ marginBottom: 8 }}><span className="c6-lbl">{t('ws.cost.component')}</span><Sel value={comp.id} options={compOpts()} onChange={setSelComp} testid="f32-period-comp" width={260} />
           <span className="c6-lbl">{t('ws.cost.activity')}</span><Sel value={aId} options={objects.activity} onChange={setActId} testid="f32-period-act" width={260} /></div>
         <table className="c6-tbl" data-testid="f32-period-table">
-          <thead><tr><th>{t('ws.cost.start')}</th><th>{t('ws.cost.rate_or_pct')}</th><th className="n">{t('ws.cost.in_force')}</th><th className="n">{aId} {t('ws.cost.days')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
+          <thead><tr><th>{t('ws.cost.start')}</th><th>{t('ws.cost.rate_or_pct')}</th><th className="n">{t('ws.cost.in_force')}</th><th className="n">{aId} {t('ws.cost.days')}</th><th>{t('ws.cost.p_finish')}</th><th>{t('ws.cost.p_repeat')}</th><th>{t('ws.cost.p_use')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>
             {rows.map((r, i) => (
               <tr key={i} className={r.days ? '' : ''} data-testid={'f32-period-row-' + i}>
                 <td>{r.date ? <DateCell value={r.date} disabled={example} testid={'f32-period-date-' + i} onCommit={d => setPs(ps.map((p, j) => (j === i - 1 ? { ...p, date: d } : p)))} /> : <span className="c6-mono">{t('ws.cost.base')}</span>}</td>
                 <td className="c6-mono">{r.label}</td><td className="n" data-testid={'f32-period-rate-' + i}>{Math.round(r.rate * 1e6) / 1e6}</td><td className="n">{r.days}</td>
+                {r.date ? (() => { const p = ps[i - 1] || {}, upd = (patch) => setPs(ps.map((q, j) => (j === i - 1 ? { ...q, ...patch } : q))); return (<>
+                  <td><input type="date" className="c6-in" style={{ width: 130, border: '1px solid var(--line-2)' }} value={p.finish || ''} min={p.date} disabled={example} aria-label={t('ws.cost.p_finish')} onChange={e => upd({ finish: e.target.value || undefined, repeat: e.target.value ? p.repeat : undefined })} data-testid={'f32-period-finish-' + i} /></td>
+                  <td><select className="c6-in" value={p.repeat || 'none'} disabled={example || !p.finish} aria-label={t('ws.cost.p_repeat')} onChange={e => upd({ repeat: e.target.value })} data-testid={'f32-period-repeat-' + i}>{['none', 'weekly', 'monthly', 'yearly'].map(v => <option key={v} value={v}>{t('ws.cost.rep_' + v)}</option>)}</select></td>
+                  <td><input type="checkbox" checked={p.use !== false} disabled={example} aria-label={t('ws.cost.p_use')} onChange={e => upd({ use: e.target.checked })} data-testid={'f32-period-use-' + i} /></td></>); })() : <td colSpan={3} />}
                 <td>{r.date ? <Del title={t('ws.cost.remove')} onClick={() => setPs(ps.filter((_, j) => j !== i - 1))} /> : null}</td>
               </tr>
             ))}

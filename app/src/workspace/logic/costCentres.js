@@ -3,7 +3,7 @@
 // Operacao + Despesas + Reserva; Fluxo de Caixa = Custo Total + Financiamento). Every value says whether the unit cost was APPLIED
 // (money: quantity x unit cost) or IGNORED (the quantity before the unit cost), because the two differ by design (SP-08-04).
 //
-//   centre { id, code, name, short, incSpend, incProfit, members: [{ type: 'component' | 'resource' | 'material', id }],
+//   centre { id, code, name, short, incSpend, incProfit, allMaterials (every material of the project takes part), members: [{ type: 'component' | 'resource' | 'material', id }],
 //            derived: null | [{ centre, sign: 1 | -1 }], ignoreUnitCost }
 //   A component, resource or material belongs to ONE centre (moving it removes it from the previous one).
 // Stored on the project as project.ext.F58 = { v: 1, centres: [...], seq }.
@@ -12,14 +12,14 @@ import { r2 } from './ctx.js';
 export const emptyCentres = () => ({ v: 1, centres: [], seq: 0 });
 export function normalizeCentres(raw) {
   if (!raw || typeof raw !== 'object') return emptyCentres();
-  return { v: 1, seq: raw.seq || 0, centres: (raw.centres || []).map(c => ({ short: '', incSpend: true, incProfit: false, members: [], derived: null, ignoreUnitCost: false, ...c })) };
+  return { v: 1, seq: raw.seq || 0, centres: (raw.centres || []).map(c => ({ short: '', incSpend: true, incProfit: false, allMaterials: false, members: [], derived: null, ignoreUnitCost: false, ...c })) };
 }
 const nid = (m) => { let n = (m.seq || 0) + 1; const used = new Set(m.centres.map(c => c.id)); while (used.has('G' + n)) n++; return { id: 'G' + n, seq: n }; };
 
 export function addCentre(model, patch = {}) {
   const { id, seq } = nid(model), code = patch.code || id;
   if (model.centres.some(c => c.code.toLowerCase() === String(code).toLowerCase())) return { ok: false, error: 'centre code ' + code + ' is already used' };
-  const c = { short: '', incSpend: true, incProfit: false, members: [], derived: null, ignoreUnitCost: false, name: code, ...patch, id, code };
+  const c = { short: '', incSpend: true, incProfit: false, allMaterials: false, members: [], derived: null, ignoreUnitCost: false, name: code, ...patch, id, code };
   return { ok: true, id, model: { ...model, seq, centres: [...model.centres, c] } };
 }
 export function updateCentre(model, id, patch) {
@@ -77,7 +77,7 @@ export function centreOfLine(centres, line) {
   const has = (c, type, id) => id != null && (c.members || []).some(m => m.type === type && m.id === id);
   let hit = null;
   if (line.res) hit = base.find(c => has(c, 'resource', line.res));
-  if (!hit && line.mat) hit = base.find(c => has(c, 'material', line.mat));
+  if (!hit && line.mat) hit = base.find(c => has(c, 'material', line.mat)) || base.find(c => c.allMaterials); // "All materials": every material of the project is a participant
   if (!hit) hit = base.find(c => has(c, 'component', line.comp));
   return hit ? hit.id : null;
 }

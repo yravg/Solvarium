@@ -360,7 +360,7 @@ section('F17 flag-effect previews and resource centres');
   const unlev = { usage: c.usage, S: c.S, F: c.F, makespan: c.makespan, day0: 0 }, lev = { usage: lv.usage, S: lv.S, F: lv.F, makespan: lv.makespan, day0: 0 };
   const pk = MST.flagPreview(p, 'EXC', 'peak', unlev); eq([pk.before, pk.after, pk.left, pk.cost], [29, 21, 8, 30600], 'Peak off for EXC: overloaded res-days 29 -> 21, 8 leave the report, cost 30,600 unchanged');
   const q = MST.setCentre(p, { id: 'GWP', name: 'Groundworks plant', members: ['EXC', 'PIL', 'NOPE'], limit: 3 }).project;
-  eq(MST.readCentres(q), [{ id: 'GWP', name: 'Groundworks plant', members: ['EXC', 'PIL'], limit: 3, mode: 'sum', source: null }], 'a centre keeps its members (unknown ones dropped) and its simple-sum limit');
+  eq(MST.readCentres(q), [{ id: 'GWP', name: 'Groundworks plant', members: ['EXC', 'PIL'], limit: 3, mode: 'sum', simpleSum: false, source: null }], 'a centre keeps its members (unknown ones dropped) and its simple-sum limit');
   const ag = MST.flagPreview(q, 'EXC', 'aggregate', unlev); eq([ag.centres[0].name, ag.centres[0].before, ag.centres[0].after, ag.centres[0].limit], ['Groundworks plant', 5, 2, 3], 'Aggregate off for EXC: the centre peak 5 -> 2 (PIL only), limit 3');
   const m = (pl) => LD.loadingModel({ project: q, resources: RM.readResources(q), usage: pl.usage, S: pl.S, F: pl.F, makespan: pl.makespan });
   const cm = MST.centreModel(q, m(unlev))[0], cl = MST.centreModel(q, m(lev))[0];

@@ -23,6 +23,8 @@ import { fmtMoney, r2, num, dayToIso, makeCtx, actDays, sliceShares, hpdOf, phas
 import { checkFormulas, evaluate } from './costFormula.js';
 import { consumptionEvents } from './materials.js';
 import { curveWeights } from './curves.js';
+import { extOf, otFactor, otRule, readResources } from './resModel.js';
+import { resourceDayCost, periodCovers, parseDay, isoDay, REPEATS } from './periods.js';
 
 export { fmtMoney, r2 };
 export const BUCKETS_LIST = BUCKETS;
@@ -127,16 +129,22 @@ export function updateEntry(model, id, patch) {
 }
 export const removeEntry = (model, id) => ({ ...model, entries: model.entries.filter(e => e.id !== id) });
 
-/** Dated rates of one component: [{ date: 'YYYY-MM-DD', rate? , pct? }] (rate = new absolute unit cost, pct = % change on the previous). */
+/**
+ * Dated rates of one component: [{ date: 'YYYY-MM-DD', rate? , pct?, finish?, repeat?, use? }] (rate = new absolute unit cost, pct = % of the previous value).
+ * Without a finish a period holds on from its start; with one it holds from Start to Finish inclusive, recurs weekly / monthly / yearly when asked, and is skipped when use is false.
+ */
 export function setPeriods(model, compId, periods) {
   for (const p of periods) {
     if (!validIso(p.date)) return { ok: false, error: 'a period needs a valid start date (YYYY-MM-DD)' };
     if ((p.rate == null || p.rate === '') === (p.pct == null || p.pct === '')) return { ok: false, error: 'a period gives a rate or a % change, not both and not neither' };
+    if (p.finish && (!validIso(p.finish) || p.finish < p.date)) return { ok: false, error: 'the finish of a period must be a valid date on or after its start' };
+    if (p.repeat && p.repeat !== 'none' && (!p.finish || !REPEATS.includes(p.repeat))) return { ok: false, error: 'a recurrence needs a finish and is weekly, monthly or yearly' };
   }
-  const clean = periods.map(p => (p.rate != null && p.rate !== '' ? { date: p.date, rate: +p.rate } : { date: p.date, pct: +p.pct })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const clean = periods.map(p => ({ date: p.date, ...(p.rate != null && p.rate !== '' ? { rate: +p.rate } : { pct: +p.pct }), ...(p.finish ? { finish: p.finish } : {}), ...(p.repeat && p.repeat !== 'none' ? { repeat: p.repeat } : {}), ...(p.use === false ? { use: false } : {}) })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const next = { ...model.periods }; if (clean.length) next[compId] = clean; else delete next[compId];
   return { ok: true, model: { ...model, periods: next } };
 }
+
 export const setUserField = (model, name, value) => { const uf = { ...model.userFields }; if (value == null || value === '') delete uf[name]; else uf[name] = +value; return { ...model, userFields: uf }; };
 export const setVolume = (model, actId, qty, unit) => { const v = { ...model.volumes }; if (qty == null || qty === '' || !(+qty > 0)) delete v[actId]; else v[actId] = { qty: +qty, unit: unit || (model.volumes[actId] && model.volumes[actId].unit) || 'm3' }; return { ...model, volumes: v }; };
 export const setOptions = (model, patch) => ({ ...model, options: { ...model.options, ...patch } });
@@ -145,17 +153,26 @@ export const setOptions = (model, patch) => ({ ...model, options: { ...model.opt
 /** Unit cost of a component on day t: the base unit cost, then every period dated on or before the day, in date order. */
 export function rateAt(model, comp, t, startIso) {
   let r = num(comp.unitCost);
-  const ps = model.periods[comp.id];
-  if (!ps || !ps.length) return r;
-  const iso = dayToIso(startIso, t);
-  for (const p of ps) { if (p.date > iso) break; r = p.rate != null ? +p.rate : r * (1 + (+p.pct) / 100); }
+  for (const p of inForce(model.periods[comp.id], dayToIso(startIso, t))) r = p.rate != null ? +p.rate : r * (1 + (+p.pct) / 100);
   return r;
 }
-/** Resource rate card scale on day t: product of the % changes dated on or before the day (an absolute rate on the rate card is ignored). */
+/** The periods that apply on a day, in the order they stack: every open-ended one dated on or before it, then the finished one covering it (the latest start wins). Periods switched off never apply. */
+function inForce(ps, iso) {
+  const out = []; let cover = null, cs = '';
+  for (const p of ps || []) {
+    if (p.use === false) continue;
+    if (!p.finish) { if (p.date <= iso) out.push(p); continue; }
+    const st = periodCovers({ start: p.date, finish: p.finish, repeat: p.repeat }, parseDay(iso));
+    if (st != null && isoDay(st) >= cs) { cover = p; cs = isoDay(st); }
+  }
+  if (cover) out.push(cover);
+  return out;
+}
+/** Resource rate card scale on day t: product of the % changes in force on the day (an absolute rate on the rate card is ignored). */
 function cardFactor(model, comp, t, startIso) {
   const ps = model.periods[comp.id]; if (!ps || !ps.length) return 1;
-  const iso = dayToIso(startIso, t); let f = 1;
-  for (const p of ps) { if (p.date > iso) break; if (p.pct != null) f *= 1 + (+p.pct) / 100; }
+  let f = 1;
+  for (const p of inForce(ps, dayToIso(startIso, t))) if (p.pct != null) f *= 1 + (+p.pct) / 100;
   return f;
 }
 /** Rows for the periods table: each period's start, the rate in force from it, and how many days of the given activity it prices. */
@@ -257,7 +274,7 @@ export function calcModel(rawModel, ctx, opts = {}) {
     return ln;
   };
 
-  const compById = new Map(model.components.map(c => [c.id, c]));
+  const compById = new Map(model.components.map(c => [c.id, c])), byId0 = (id) => ctx.byId.get(id);
   for (const c of model.components) row(c);
 
   // 1 system components: time-related cost, rate card, delay penalty
@@ -266,13 +283,15 @@ export function calcModel(rawModel, ctx, opts = {}) {
       const days = projectDays(ctx);
       pushLine(c, { kind: 'project', obj: '', phase: '(project)', label: c.name }, days.map(t => [t, rateAt(model, c, t, startIso), 1]));
     } else if (c.system === 'res') {
+      const rrows = new Map(readResources(proj).map(x => [x.id, x])), otr = c.calcOvertime === false ? null : otRule(proj);   // overtime surcharge (F57 tiers and objects) as in the assignment cost
       for (const a of proj.activities) {
         if (!a.req || !runs(ctx, a)) continue;
         const days = actDays(ctx, a), h = hpdOf(ctx, a), w = curveWeights(a.curve, days.length), sd = sliceShares(ctx, a);
         for (const [rid, u] of Object.entries(a.req)) {
           const r = proj.resources.find(x => x.id === rid); if (!r || !(u > 0)) continue;
+          const ot = c.calcOvertime === false || !rrows.get(rid) ? 1 : otFactor(proj, otr, rrows.get(rid), a.cal || proj.defaultCal);
           pushLine(c, { kind: 'assignment', obj: a.id + '|' + rid, act: a.id, res: rid, phase: phaseOf(a), label: a.id + ' ' + rid },
-            days.map((t, k) => { const f = sd ? sd.h[k] / h * w[k] : w[k]; return [t, u * num(r.rate) * cardFactor(model, c, t, startIso) * f, u * h * f]; }));
+            days.map((t, k) => { const f = sd ? sd.h[k] / h * w[k] : w[k]; return [t, ot * u * resourceDayCost(proj, rid, num(r.rate), parseDay(dayToIso(startIso, t))) * cardFactor(model, c, t, startIso) * f, u * h * f]; }));
         }
       }
     } else if (c.system === 'ld') {
@@ -307,6 +326,18 @@ export function calcModel(rawModel, ctx, opts = {}) {
       pushLine(c, { kind: e.kind, obj: e.obj, entry: e.id, act: g.act ? g.act.id : null, res: g.res || (e.kind === 'resource' ? e.obj : null), mat: g.mat || null, phase: g.act ? phaseOf(g.act) : (g.phase || (e.kind === 'phase' ? e.obj : '(project)')), label: e.kind + ' ' + e.obj, hours: g.days.length * g.hours(0) },
         daily, { fact: gi === 0 ? e.fact : null });
     });
+  }
+
+  // 2b fixed cost of assignments (Spider help 'Fixed cost of assignments', F104 asg.fixedCost): once per assignment whatever the duration, volume and units,
+  // booked on the fixed component and spread over the activity's days like a Fix entry (curve, discount and actual / planned split apply)
+  const asgFixed = (((extOf(proj, 'F104') || {}).props || {}).asg) || {}, fxc = compById.get('FX');
+  for (const [k, v] of Object.entries(asgFixed)) {
+    const amt = num(v && v.fixedCost), [aid, kd, code] = k.split('|'), a = byId0(aid);
+    if (!(amt > 0) || !a || !runs(ctx, a)) continue;
+    if (!fxc) { issues.push({ entry: k, text: 'fixed cost of ' + k + ' needs the fixed component FX' }); continue; }
+    const days = actDays(ctx, a), w = curveWeights(a.curve, days.length), sh = sliceShares(ctx, a), nd = Math.max(1, days.length);
+    pushLine(fxc, { kind: 'assignment', obj: aid + '|' + code, act: aid, res: kd === 'r' ? code : null, phase: phaseOf(a), label: aid + ' ' + code },
+      days.map((t, i) => { const f = (sh ? sh.w[i] : 1 / nd) * w[i]; return [t, amt * rateAt(model, fxc, t, startIso) * f, amt * f]; }));
   }
 
   // 3 estimate lines (amount) and formulas, in dependency order

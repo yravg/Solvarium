@@ -78,12 +78,12 @@ export default function F104Window({ api, props }) {
 
 function Rows({ cols, value, onChange, t, k }) {
   const set = (i, c, v) => onChange(value.map((r, j) => (j === i ? { ...r, [c.k]: c.type === 'num' ? (v === '' ? null : Number(String(v).replace(',', '.'))) : v } : r)));
-  const blank = () => Object.fromEntries(cols.map(c => [c.k, c.type === 'num' ? 0 : '']));
+  const blank = () => Object.fromEntries(cols.map(c => [c.k, c.type === 'num' ? 0 : c.type === 'bool' ? c.def !== false : c.type === 'enum' ? c.def : '']));
   return (
     <div data-testid={'f104-rows-' + k}>
       <table style={{ borderCollapse: 'collapse', width: '100%' }}><thead><tr>{cols.map(c => <th key={c.k} style={{ ...S.th, textAlign: 'left' }}>{t('c_' + c.k)}</th>)}<th /></tr></thead>
         <tbody>{value.map((r, i) => (
-          <tr key={i}>{cols.map(c => <td key={c.k} style={S.td}><input aria-label={t('c_' + c.k)} data-testid={'f104-row-' + k + '-' + i + '-' + c.k} value={r[c.k] == null ? '' : r[c.k]} placeholder={c.type === 'date' ? 'yyyy-mm-dd' : ''} onChange={e => set(i, c, e.target.value)} style={{ ...S.input, width: '100%', boxSizing: 'border-box' }} /></td>)}
+          <tr key={i}>{cols.map(c => <td key={c.k} style={S.td}>{c.type === 'bool' ? <input type="checkbox" aria-label={t('c_' + c.k)} data-testid={'f104-row-' + k + '-' + i + '-' + c.k} checked={r[c.k] === undefined ? c.def !== false : !!r[c.k]} onChange={e => set(i, c, e.target.checked)} /> : c.type === 'enum' ? <select aria-label={t('c_' + c.k)} data-testid={'f104-row-' + k + '-' + i + '-' + c.k} value={r[c.k] || c.def} onChange={e => set(i, c, e.target.value)} style={S.input}>{c.options.map(o => <option key={o} value={o}>{o}</option>)}</select> : <input aria-label={t('c_' + c.k)} data-testid={'f104-row-' + k + '-' + i + '-' + c.k} value={r[c.k] == null ? '' : r[c.k]} placeholder={c.type === 'date' ? 'yyyy-mm-dd' : ''} onChange={e => set(i, c, e.target.value)} style={{ ...S.input, width: '100%', boxSizing: 'border-box' }} />}</td>)}
             <td><Btn onClick={() => onChange(value.filter((_, j) => j !== i))} testid={'f104-row-del-' + k + '-' + i}>{t('del')}</Btn></td></tr>))}</tbody></table>
       <Btn onClick={() => onChange([...value, blank()])} testid={'f104-row-add-' + k}>{t('add_row')}</Btn>
     </div>

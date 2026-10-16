@@ -18,7 +18,7 @@ const isDate = (s) => DATE.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00Z')
 const f = (k, type, o = {}) => ({ k, type, calc: false, ...o });
 const COLS = {
   qtyDates: [f('date', 'date'), f('qty', 'num', { min: 0 })],
-  prodPeriods: [f('start', 'date'), f('finish', 'date'), f('value', 'num', { min: 0, gt: 0 })],
+  prodPeriods: [f('start', 'date'), f('finish', 'date'), f('value', 'num'), f('repeat', 'enum', { options: ['none', 'weekly', 'monthly', 'yearly'], def: 'none' }), f('use', 'bool', { def: true }), f('pctPrev', 'bool', { def: false })],
   comps: [f('comp', 'text'), f('value', 'num', { min: 0 })],
 };
 const REPEAT = ['none', 'daily', 'weekly', 'monthly', 'yearly'];
@@ -33,11 +33,11 @@ export const SCHEMAS = {
     { id: 'links', fields: [], open: [['F11', 'assignments'], ['F59', 'materials'], ['F49', 'user_fields']] },
   ],
   asg: [
-    { id: 'data', fields: [f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('type', 'text', { max: 24 }), f('calendar', 'cal'), f('fixedCost', 'num', { min: 0, def: 0 }), f('notes', 'text', { multi: true })] },
-    { id: 'prod', fields: [f('prodPeriods', 'rows', { cols: 'prodPeriods', sort: 'start' })] },
+    { id: 'data', fields: [f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('type', 'text', { max: 24 }), f('calendar', 'cal'), f('fixedCost', 'num', { min: 0, def: 0, calc: true }), f('notes', 'text', { multi: true })] },
+    { id: 'prod', fields: [f('prodPeriods', 'rows', { cols: 'prodPeriods', sort: 'start', calc: true })] },
     { id: 'links', fields: [], open: [['F34', 'performance'], ['F32', 'costs'], ['F59', 'materials']] },
   ],
-  asgMulti: [{ id: 'data', fields: [f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('fixedCost', 'num', { min: 0, def: 0 }), f('notes', 'text', { multi: true })] }, { id: 'links', fields: [], open: [['F51', 'crews', 'crews']] }],
+  asgMulti: [{ id: 'data', fields: [f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('fixedCost', 'num', { min: 0, def: 0, calc: true }), f('notes', 'text', { multi: true })] }, { id: 'links', fields: [], open: [['F51', 'crews', 'crews']] }],
   asgSkill: [{ id: 'data', fields: [f('by', 'enum', { options: ['quantity', 'productivity'], def: 'quantity' }), f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('notes', 'text', { multi: true })] }, { id: 'links', fields: [], open: [['F51', 'skills', 'skills']] }],
   team: [{ id: 'data', fields: [f('fixedMode', 'enum', { options: ['none', 'units', 'percent', 'duration'], def: 'none' }), f('fixedValue', 'num', { min: 0, def: 0 }), f('start', 'date'), f('finish', 'date'), f('notes', 'text', { multi: true })] }, { id: 'links', fields: [], open: [['F51', 'teams', 'teams']] }],
   mat: [
@@ -48,7 +48,7 @@ export const SCHEMAS = {
   matSet: [{ id: 'data', fields: [f('name', 'text', { core: true, calc: true }), f('nameForCols', 'text', { max: 24 }), f('useInSched', 'bool', { def: true }), f('type', 'text', { max: 24 }), f('unit', 'text', { max: 12 }), f('decimals', 'int', { min: 0, max: 6, def: 2 }), f('notes', 'text', { multi: true })] }],
   matCentre: [{ id: 'data', fields: [f('inclConsumption', 'bool', { def: true }), f('inclSupply', 'bool', { def: true }), f('nameForCols', 'text', { max: 24 }), f('useInSched', 'bool', { def: true }), f('decimals', 'int', { min: 0, max: 6, def: 2 }), f('sort', 'int', { min: 0 }), f('notes', 'text', { multi: true })] }],
   resCentre: [{ id: 'data', fields: [f('nameForCols', 'text', { max: 24 }), f('sumMode', 'enum', { options: ['max', 'simple'], def: 'simple' }), f('notes', 'text', { multi: true })] }],
-  resPeriod: [{ id: 'data', fields: [f('finish', 'date'), f('repeat', 'enum', { options: REPEAT, def: 'none' }), f('use', 'bool', { def: true }), f('comps', 'rows', { cols: 'comps' }), f('notes', 'text', { multi: true })] }],
+  resPeriod: [{ id: 'data', fields: [f('finish', 'date'), f('repeat', 'enum', { options: REPEAT, def: 'none' }), f('use', 'bool', { def: true, calc: true }), f('comps', 'rows', { cols: 'comps', calc: true }), f('notes', 'text', { multi: true })] }],
   matPeriod: [{ id: 'data', fields: [f('finish', 'date'), f('repeat', 'enum', { options: REPEAT, def: 'none' }), f('use', 'bool', { def: true }), f('comps', 'rows', { cols: 'comps' }), f('notes', 'text', { multi: true })] }],
   link: [{ id: 'data', fields: [f('color', 'color'), f('primary', 'bool', { def: false }), f('resDep', 'bool', { def: true }), f('switchState', 'enum', { options: ['', 'on', 'off'], def: '' }), f('ident', 'text', { max: 24 }), f('notes', 'text', { multi: true })] }],
   dept: [{ id: 'data', fields: [f('name', 'text', { core: true, calc: true }), f('short', 'text', { core: true, max: 16 }), f('calendar', 'cal', { core: true }), f('color', 'color', { core: true }), f('sumVolumes', 'bool', { core: true, def: false }), f('level', 'ro'), f('notes', 'text', { core: true, multi: true })] },
@@ -93,7 +93,7 @@ function checkField(project, x, v) {
   if (x.type === 'members') return Array.isArray(v);
   if (x.type === 'rows') {
     if (!Array.isArray(v)) return false;
-    return v.every(r => COLS[x.cols].every(c => checkField(project, { ...c }, r[c.k] === undefined ? (c.type === 'text' ? '' : null) : r[c.k]) && !(c.gt != null && r[c.k] == null) && !(c.type === 'date' && !isDate(r[c.k] || ''))
+    return v.every(r => COLS[x.cols].every(c => checkField(project, { ...c }, r[c.k] === undefined ? (c.type === 'text' ? '' : c.def !== undefined ? c.def : null) : r[c.k]) && !(c.gt != null && r[c.k] == null) && !(c.type === 'date' && !isDate(r[c.k] || ''))
       && !(c.type === 'text' && !String(r[c.k] || '').trim())));
   }
   return false;
@@ -103,7 +103,7 @@ const RULES = {
   res: (v) => (v.start && v.finish && v.finish < v.start ? 'finish' : null),
   resPeriod: (v) => null,
   team: (v) => (v.start && v.finish && v.finish < v.start ? 'finish' : v.fixedMode === 'percent' && v.fixedValue > 100 ? 'fixedValue' : null),
-  asg: (v) => ((v.prodPeriods || []).some(r => r.finish < r.start) ? 'prodPeriods' : null),
+  asg: (v) => ((v.prodPeriods || []).some(r => r.finish < r.start || r.value == null || (r.pctPrev ? r.value <= -100 : !(r.value > 0))) ? 'prodPeriods' : null), // a value is a productivity (> 0) or, with pctPrev, a % change (> -100)
   matPeriod: () => null,
 };
 /** total of the cost components of one period (Spider: several components per period) */

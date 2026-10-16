@@ -209,7 +209,7 @@ export function flagPreview(project, rid, flag, plan, { runLevel = null } = {}) 
 
 // ------------------------------------------------------------------------------------------------------------ centres
 /** resource centres: [{ id, name, members: [resource ids], limit: simple-sum limit | null }] (ext.F17.centres) */
-export function readCentres(project) { return ((extOf(project, 'F17') || {}).centres || []).map(c => ({ id: str(c.id), name: str(c.name), members: [...(c.members || [])], limit: c.limit == null || c.limit === '' ? null : num(c.limit), mode: 'sum', source: c.source || null })); }
+export function readCentres(project) { return ((extOf(project, 'F17') || {}).centres || []).map(c => ({ id: str(c.id), name: str(c.name), members: [...(c.members || [])], limit: c.limit == null || c.limit === '' ? null : num(c.limit), mode: 'sum', simpleSum: !!c.simpleSum, source: c.source || null })); }
 export function setCentre(project, centre) {
   const id = str(centre.id).trim();
   if (!/^[A-Za-z0-9_.-]{1,16}$/.test(id)) return { error: 'code' };
@@ -217,9 +217,17 @@ export function setCentre(project, centre) {
   const ids = new Set(project.resources.map(r => r.id));
   const members = [...new Set((centre.members || []).filter(m => ids.has(m)))];
   if (centre.limit != null && centre.limit !== '' && !(Number.isFinite(+centre.limit) && +centre.limit >= 0)) return { error: 'limit' };
-  const x = f17(project), list = x.centres || [], rec = { id, name: str(centre.name).trim(), members, limit: centre.limit == null || centre.limit === '' ? null : +centre.limit, mode: 'sum', ...(centre.source ? { source: centre.source } : {}) };
+  const x = f17(project), list = x.centres || [], rec = { id, name: str(centre.name).trim(), members, limit: centre.limit == null || centre.limit === '' ? null : +centre.limit, mode: 'sum', simpleSum: !!centre.simpleSum, ...(centre.source ? { source: centre.source } : {}) };
   x.centres = list.some(c => c.id === id) ? list.map(c => (c.id === id ? rec : c)) : [...list, rec];
   return { project: withExt(project, 'F17', x) };
+}
+/** Quantity [Scheduled] of a centre on one activity (help idh_dlgrescentprop): members assigned x number x load / 100. simpleSum = sum of each member's own
+ *  maximum; otherwise the most that work at the same moment. `windows` { rid: [from, to) } says when a member works (default: the whole activity, so both agree). */
+export function centreQuantity(centre, act, windows = {}) {
+  const q = (centre.members || []).map(r => ({ r, v: num((act.req || {})[r]) * (((act.load || {})[r] ?? 100)) / 100 })).filter(x => x.v > 0);
+  if (centre.simpleSum || !q.length) return q.reduce((s, x) => s + x.v, 0);
+  const at = (t) => q.reduce((s, x) => { const w = windows[x.r]; return !w || (t >= w[0] && t < w[1]) ? s + x.v : s; }, 0);
+  return Math.max(...[0, ...q.flatMap(x => windows[x.r] || [])].map(at));
 }
 export function removeCentre(project, id) {
   const x = f17(project); x.centres = (x.centres || []).filter(c => c.id !== id);

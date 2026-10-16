@@ -4726,7 +4726,9 @@
    "code": [
     "app/src/workspace/logic/costCentres.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-centres"
+   ],
    "windowId": null,
    "windows": [
     "F58"
@@ -4739,7 +4741,7 @@
    "kind": "help-topic",
    "title": "Cost component periods, table, properties",
    "area": "spider-help-s2",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Cost component periods, table, properties (help idx 127-129)",
    "prd": [
     "RES-005"
@@ -4748,10 +4750,11 @@
     "app/src/workspace/logic/costModel.js",
     "app/src/workspace/logic/periods.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-costperiods"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "costModel.js:130 `setPeriods`: start date + absolute rate or % change only. Missing: Finish, Recurrence period, Use in calculations flag, notes (resource periods in periods.js do repeat)",
    "size": "M"
   },
   {
@@ -5467,12 +5470,14 @@
    "code": [
     "app/src/workspace/logic/resMaster.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-centreqty"
+   ],
    "windowId": null,
    "windows": [
     "F17"
    ],
-   "gap": "resMaster.js:212 readCentres (id,name,members,limit, mode fixed 'sum'), F17 centres. Missing: \"Name for columns\", Notes, choice between max-sum and simple-sum Quantity [Scheduled]",
+   "gap": "Name for columns, Notes, Calculate switch, member windows from teams",
    "size": "S"
   },
   {
@@ -5520,14 +5525,17 @@
    "spider_ref": "Overtime simulation, table, properties, group (help idx 256-259)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/overtime.js"
+    "app/src/workspace/logic/overtime.js",
+    "app/src/workspace/logic/overtimeObjects.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-overtime"
+   ],
    "windowId": null,
    "windows": [
     "F57"
    ],
-   "gap": "overtime.js: one project rule ext.F57.ot with tiers {comp,from,to,days,pct}. Missing: Overtime objects (Code, Name, Calendar, cost components with % per hour, Resources page), Overtime table, group props",
+   "gap": "Overtime objects done (E1); open: group props, multi-component UI",
    "size": "M"
   },
   {
@@ -5631,17 +5639,20 @@
    "kind": "help-topic",
    "title": "Fixed cost of assignments",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Fixed cost of assignments (help idx 271)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/activityTypes.js",
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/logic/propsKit.js",
+    "app/src/workspace/logic/costModel.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-cost"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "fixed cost per assignment stored (propsKit.js fixedCost) but not used in cost calculation",
+   "gap": "",
    "size": "M"
   },
   {
@@ -5679,18 +5690,20 @@
    "kind": "help-topic",
    "title": "Productivity period table / properties",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Productivity period table / properties (help idx 276, 277)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/periods.js"
+    "app/src/workspace/logic/periods.js",
+    "app/src/workspace/logic/propsKit.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-prodperiods"
+   ],
    "windowId": null,
    "windows": [
     "F57"
    ],
-   "gap": "periods.js prod = {months[12], repeat}, seasonal per resource (F57 tab_prod). Spider: per-assignment periods Start/Finish/value, \"% of previous period\", Index, table",
    "size": "M"
   },
   {
@@ -5756,7 +5769,7 @@
    "kind": "help-topic",
    "title": "Team, Team assignments",
    "area": "spider-help-s4",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Team, Team assignments (help idx 293-294)",
    "prd": [
     "W-29"
@@ -5764,10 +5777,13 @@
    "code": [
     "app/src/workspace/logic/crews.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-teamfixed",
+    "test:help-e1-teamlag",
+    "test:help-e1-teamengine"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "`crews.js` readTeams / teamModel (lag, prio, calendar, share, maxTeams, calendar-overlap abort). Missing: per-team \"Fixed\" volume (units or % of activity) / fixed duration (only manual share %); team lag only in hours (no days / % / volume ",
    "size": "M"
   },
   {
@@ -6344,12 +6360,14 @@
    "code": [
     "app/src/workspace/logic/calcOptions.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:sch002"
+   ],
    "windowId": null,
    "windows": [
     "F19"
    ],
-   "gap": "F19 + `calcOptions.js`: direction forward/backward, target finish, ASAP/ALAP, restoreBroken, scope, output.detailed. \"As part of project portfolio\" and dashed detailed-bar option nv",
+   "gap": "backward/ALAP verified wired; open: portfolio option, dashed detailed bar",
    "size": "S"
   },
   {
@@ -6692,18 +6710,21 @@
    "kind": "help-topic",
    "title": "Earned Value Analysis",
    "area": "spider-help-s5",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Earned Value Analysis (help idx 413)",
    "prd": [],
    "code": [
+    "app/src/workspace/logic/eva.js",
     "app/src/workspace/logic/eva.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-eva"
+   ],
    "windowId": null,
    "windows": [
     "F46"
    ],
-   "gap": "`eva.js` + F46 have ACWP, BCWP, BCWS, CV, SV, CPI, SPI, PF, BAC, EAC, VAC, TCPI (grep: TCPI, VAC%). SV(t)/SPI(t)/ES (earned schedule), PSc, PSp, SV(t) hours/days: no evidence found (not verified in eva.js fields)",
+   "gap": "",
    "size": "S"
   },
   {
@@ -6845,12 +6866,14 @@
    "code": [
     "app/src/workspace/logic/mcSetup.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-mcvalues"
+   ],
    "windowId": null,
    "windows": [
     "F66"
    ],
-   "gap": "F66 setup: modes sched / rcs / none (`mcSetup.js:16`), iterations, seed, correlation, criticality. Missing: \"Cost and material calculation\" switch, Basic Values (optimistic / most likely / pessimistic used to schedule the installation versi",
+   "gap": "Cost and material calculation switch",
    "size": "S"
   },
   {
@@ -6877,14 +6900,15 @@
    "kind": "help-topic",
    "title": "Set Project Values from MC Fields",
    "area": "spider-help-s5",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Set Project Values from MC Fields (help idx 427)",
    "prd": [],
    "code": [],
-   "tests": [],
+   "tests": [
+    "test:help-e1-mcvalues"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "`setProjectValues(project, setup, p)` writes a percentile (default 50); no Pessimistic / Optimistic / Most likely choice, durations only by default",
    "size": "S"
   },
   {
