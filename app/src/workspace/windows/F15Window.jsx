@@ -4,6 +4,8 @@
 import React, { useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import * as LK from '../logic/links.js';
+import * as X from '../logic/linkExtras.js';
+import F15Pair from './F15Pair.jsx';
 import { solve, fmtWhen } from '../logic/c02common.js';
 import { tableToCsv } from '../logic/tableExport.js';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Check, inp, lbl, mono } from './c02ui.jsx';
@@ -14,6 +16,7 @@ const UNIT_KEY = { Hour: 'h', Day: 'd', '% of volume': 'pct', 'Unit of volume': 
 
 export default function F15Window({ api, props }) {
   const T = (k, v) => api.t('ws.links.' + k, v);
+  const T2 = (k, v) => api.t('ws.e2.' + k, v);
   const app = api.app, E = api.engine(), project = api.project();
   const startUTC = app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15);
   const spiderOn = !!(app.spiderOn && app.spiderOn());
@@ -24,18 +27,21 @@ export default function F15Window({ api, props }) {
   const [sel, setSel] = useState((props && props.key) || null);
   const [draft, setDraft] = useState(null); // { key, ...patch }
   const [msg, setMsg] = useState(null);
+  const [pair, setPair] = useState((props && props.pair) || null); // the Links window for a pair that is already linked
   const prefs = api.prefs('F15');
-  const [hidden, setHidden] = useState(() => prefs.get('hiddenCols', []));
+  const [hidden, setHidden] = useState(() => prefs.get('hiddenCols', ['notes', 'index', 'primary', 'resdep', 'switch', 'ident', 'lt2', 'lag2', 'unit2', 'cal2']));
   const [colMenu, setColMenu] = useState(false);
   const [nl, setNl] = useState({ pred: '', succ: '', type: 'FS', lagVal: '0', lagUnit: 'Day' });
   const solved = useMemo(() => { try { return project ? solve(project, { E, spider: spiderOn, startUTC }) : null; } catch { return null; } }, [project, spiderOn, startUTC]);
   const links = useMemo(() => (project ? LK.linkList(project) : []), [project]);
   const driving = useMemo(() => (project && solved ? LK.drivingKeys(project, solved, E) : new Set()), [project, solved]);
+  const runLinks = (() => { try { const run = app.spiderRunOf && app.spiderRunOf(app.leveled); return run && run.links ? run.links : []; } catch { return []; } })();
   if (!project) return <Root testid="f15"><div style={{ padding: 16 }}>{T('no_project')}</div></Root>;
   const names = new Map(project.activities.map(a => [a.id, a.name]));
   const kind = solved ? solved.kind : 'day';
   const progress = project.activities.some(a => a.status && a.status !== 'NotStart');
-  const rows = links.map((l, i) => ({ ...l, n: i + 1, id: l.key, driving: driving.has(l.key), start: solved && solved.rows.get(l.succ) ? solved.rows.get(l.succ).s : null, broken: progress ? LK.brokenState(project, l) : 'intact' }));
+  const extra = X.extraCells(project, links, { driving, resDeps: runLinks });
+  const rows = links.map((l, i) => ({ ...l, n: i + 1, id: l.key, extra: extra[l.key], driving: driving.has(l.key), start: solved && solved.rows.get(l.succ) ? solved.rows.get(l.succ).s : null, broken: progress ? LK.brokenState(project, l) : 'intact' }));
   const shown = rows.filter(r => (filter === 'all' || (filter === 'driving' && r.driving) || (filter === 'off' && !r.use) || (filter === 'double' && r.double) || (filter === 'volume' && r.lagType === 'Volume'))
     && (!q || (r.pred + ' ' + r.succ + ' ' + (names.get(r.pred) || '') + ' ' + (names.get(r.succ) || '')).toLowerCase().includes(q.toLowerCase())));
   const cur = rows.find(r => r.key === sel) || null;
@@ -72,6 +78,16 @@ export default function F15Window({ api, props }) {
     { k: 'drv', label: T('driving'), w: '50px', render: r => (r.use ? (r.driving ? <Tag kind="ok">{T('yes')}</Tag> : <Tag>{T('no')}</Tag>) : '—') },
     { k: 'dbl', label: '2nd', w: '30px', render: r => (r.double ? <Tag kind="warn">2nd</Tag> : '–') },
     { k: 'start', label: T('succ_start'), w: kind === 'spider' ? '104px' : '78px', mono: true, render: r => (r.use ? fmtWhen(r.start, kind, display) : <i style={{ color: 'var(--muted)' }}>{T('skipped')}</i>) },
+    { k: 'notes', label: T2('c_notes'), w: '90px', render: r => r.notes || '' },
+    { k: 'index', label: T2('c_index'), w: '40px', align: 'right', mono: true, render: r => (r.extra || {}).index },
+    { k: 'primary', label: T2('c_primary'), w: '52px', align: 'center', render: r => ((r.extra || {}).primary ? '✓' : '') },
+    { k: 'resdep', label: T2('c_resdep'), w: '70px', align: 'center', render: r => ((r.extra || {}).resDep ? '✓' : '') },
+    { k: 'switch', label: T2('c_switch'), w: '100px', render: r => (r.extra || {}).switchState },
+    { k: 'ident', label: T2('c_ident'), w: '56px', align: 'right', mono: true, render: r => (r.extra || {}).ident },
+    { k: 'lt2', label: T2('c_lagtype2'), w: '60px', render: r => (r.double ? (/volume/i.test(r.double.lagUnit) ? T('volume') : T('time')) : '') },
+    { k: 'lag2', label: T2('c_lag2'), w: '50px', align: 'right', mono: true, render: r => (r.double ? f2(r.double.lagVal) : '') },
+    { k: 'unit2', label: T2('c_unit2'), w: '44px', mono: true, render: r => (r.double ? UNIT_SHORT[r.double.lagUnit] || r.double.lagUnit : '') },
+    { k: 'cal2', label: T2('c_cal2'), w: '60px', mono: true, render: r => (r.double ? r.double.cal || r.lagCal || '' : '') },
     ...(progress ? [{ k: 'broken', label: T('state'), w: '78px', render: r => (r.broken === 'broken' ? <Tag kind="bad">{T('broken')}</Tag> : r.broken === 'was_broken' ? <Tag kind="warn">{T('was_broken')}</Tag> : <span style={{ color: 'var(--muted)', fontSize: 11 }}>{T('intact')}</span>) }] : []),
   ];
   const colsShown = cols.filter(c => !hidden.includes(c.k));
@@ -95,6 +111,7 @@ export default function F15Window({ api, props }) {
         </Field>
         <Check testid="f15-strict" checked={d.strict} onChange={v => edit({ strict: v })}>{T('strict_l')}</Check>
         <Check testid="f15-use" checked={d.use} onChange={v => edit({ use: v })}>{T('use_l')}</Check>
+        <Field label={T2('notes_l')}><input style={{ ...inp, width: 200 }} data-testid="f15-notes" value={d.notes || ''} onChange={e => edit({ notes: e.target.value })} /></Field>
       </div>
       <div style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 8, marginTop: 8 }}>
         <div style={{ ...lbl, marginBottom: 6 }}>{T('first_rel', { ref: d.type === 'FF' || d.type === 'SF' ? T('ref_succ') : T('ref_pred') })}</div>
@@ -133,6 +150,7 @@ export default function F15Window({ api, props }) {
         <input style={{ ...inp, width: 56, textAlign: 'right' }} aria-label={tr('ws.au.lag_value')} data-testid="f15-new-lag" value={nl.lagVal} onChange={e => setNl({ ...nl, lagVal: e.target.value })} />
         <select style={inp} aria-label={tr('ws.au.lag_unit')} value={nl.lagUnit} onChange={e => setNl({ ...nl, lagUnit: e.target.value })}>{['Day', 'Hour', '% of volume', 'Unit of volume'].map(u => <option key={u} value={u}>{T('u_' + UNIT_KEY[u])}</option>)}</select>
         <Btn kind="primary" testid="f15-new-add" disabled={!nl.pred || !nl.succ} onClick={() => {
+          if (X.linksWindowFor(project, nl.pred, nl.succ)) { setPair({ pred: nl.pred, succ: nl.succ }); return; } // 2nd link of a pair: the Links window
           const r = LK.addLink(project, { pred: nl.pred, succ: nl.succ, type: nl.type, lagVal: Number(nl.lagVal) || 0, lagUnit: nl.lagUnit, run: api.app && api.app.spiderRunOf ? api.app.spiderRunOf(api.app.leveled) : null });
           if (r.error) { setMsg({ kind: 'bad', text: r.error }); return; }
           if (commit(r, T('label_add', { link: nl.pred + ' → ' + nl.succ + ' ' + nl.type }))) setSel(LK.keyOf(nl.pred, nl.succ, nl.type));
@@ -149,7 +167,6 @@ export default function F15Window({ api, props }) {
     </Panel>
   );
   const resLinks = (project.spiderSource && project.spiderSource.links || []).filter(l => String(l.f_ResourLink) === 'Yes');
-  const runLinks = (() => { try { const run = app.spiderRunOf && app.spiderRunOf(app.leveled); return run && run.links ? run.links : []; } catch { return []; } })();
   return (
     <Root testid="f15">
       <Strip title={T('title')} sub={<>{project.spiderSource ? <Tag kind="ink">{T('src_spider')}</Tag> : <Tag>{T('src_grid')}</Tag>} <span style={{ fontSize: 11.5 }}>{kind === 'spider' ? T('driving_spider') : T('driving_grid')}</span></>}>
@@ -173,6 +190,7 @@ export default function F15Window({ api, props }) {
               <Table cols={colsShown} rows={shown} selected={cur ? [cur.key] : []} onSelect={(k) => { setSel(k); setDraft(null); }} rowTestid={r => 'f15-row-' + r.pred + '-' + r.succ + '-' + r.type} maxHeight={330}
                 rowStyle={r => (r.use ? {} : { opacity: .62, fontStyle: 'italic', borderBottom: '1px dashed var(--line-2)' })} gap={7} />
             </Panel>
+            {pair ? <F15Pair api={api} project={project} pair={pair} names={names} onClose={() => setPair(null)} onSelect={(k) => { setSel(k); setDraft(null); }} onCommit={commit} /> : null}
             {props_}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>

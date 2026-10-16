@@ -85,6 +85,8 @@ jobs:
       - run: npm run test:wc-model2d
       - run: npm run test:wc-formula
       - run: npm run test:wc-dashboard-compose
+      - run: npm run test:e2-links
+      - run: npm run test:e2-find
       - run: npm run test:e2-formula
       # Netlify preview login gate: hashing, signed sessions, the edge function on a fake runtime
       - run: npm run test:netlify-auth
