@@ -192,6 +192,8 @@ const ROWS = [
   ['ws.cent.short', 'Short', 'Singkat'],
   ['ws.cent.incspend', 'IncSpend', 'IncSpend'],
   ['ws.cent.incprof', 'IncProf', 'IncProf'],
+  ['ws.cent.allmat', 'All materials', 'Semua material'],
+  ['ws.cent.allmat_hint', 'Every material of the project takes part in this centre (needed when a cost component formula uses the centre). A material named in another centre stays there.', 'Semua material proyek ikut dalam pusat ini (diperlukan bila rumus komponen biaya memakai pusat ini). Material yang disebut di pusat lain tetap di sana.'],
   ['ws.cent.members', 'Members (component / object)', 'Anggota (komponen / objek)'],
   ['ws.cent.value', 'Centre value', 'Nilai pusat'],
   ['ws.cent.formula_total', 'Formula total', 'Total rumus'],
