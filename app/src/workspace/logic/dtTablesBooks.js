@@ -6,7 +6,7 @@
 import * as RM from './resModel.js';
 import * as MT from './materials.js';
 import * as PD from './periods.js';
-import * as OT from './otObjects.js';
+import * as OT from './overtimeObjects.js';
 import * as CR from './crews.js';
 import * as ST from './structures.js';
 import { readRecord, withRecord } from './perfInput.js';
