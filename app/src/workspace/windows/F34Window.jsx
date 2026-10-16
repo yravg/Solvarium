@@ -34,7 +34,7 @@ export default function F34Window({ api, props }) {
   const [ao, setAo] = React.useState(defaultApply());
   const [dry, setDry] = React.useState(null);
   const [done, setDone] = React.useState(null);
-  const [arch, setArch] = React.useState(null);
+  const [arch, setArch] = React.useState(null), [perErr, setPerErr] = React.useState(null);
   const [open, setOpen] = React.useState(() => new Set());
   const tab = tabSel;
   const startIso = active ? active.cutoff.cutoff_date : (P.isoOf(project.dataDate | 0, startDate) || startDate);
@@ -258,6 +258,13 @@ export default function F34Window({ api, props }) {
                 </div>
               )) : <div className="c4-note" data-testid="f34-noarchive">{t('ws.perf.no_archive')}</div>}
               <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.perf.archive_note')}</div>
+              {arch && rec.archive.find(x => x.id === arch) ? (() => { const per2 = rec.archive.find(x => x.id === arch), edit = (k, v) => { const r = P.editPeriod(rec.archive, arch, { [k]: v }); if (r.error) setPerErr(t('ws.perf.per_err_' + r.error)); else { setPerErr(null); mutate(c => ({ ...c, archive: r.archive }), t('ws.perf.per_label', { id: arch })); } };
+                return (
+                  <div className="c4-row" style={{ marginTop: 8, flexWrap: 'wrap', gap: 8 }} data-testid="f34-period-props"><b>{t('ws.perf.per_props')}</b>
+                    <label>{t('ws.perf.per_start')} <input type="date" value={per2.start} onChange={e => e.target.value && edit('start', e.target.value)} data-testid="f34-per-start" /></label>
+                    <label>{t('ws.perf.per_finish')} <input type="date" value={per2.finish} onChange={e => e.target.value && edit('finish', e.target.value)} data-testid="f34-per-finish" /></label>
+                    {perErr ? <span className="c4-note" role="alert" data-testid="f34-per-err">{perErr}</span> : null}
+                  </div>); })() : null}
             </Sec>
             <Sec title={t('ws.perf.facts')} testid="f34-facts">
               {arch ? (

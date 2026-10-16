@@ -142,6 +142,16 @@ ok(/0 updated, 1 added/.test(cnt), 'preview: one period added: ' + cnt);
 await pg.click(sel('f103-apply')); await pg.waitForSelector(sel('f103-done'), { timeout: 10000 });
 ok(await pg.evaluate(() => { const a = window.__wsApp.project.ext.F57.avail.grd; return a && a.length === 1 && a[0].qty === 5; }), 'grd has the period of 5');
 
+console.log('F34 Actual period properties (509)');
+await openWin('F34');
+await pg.evaluate(() => { const a = window.__wsApi; a.setExt('F34', { ...a.ext('F34'), archive: [{ id: 1, start: '2024-07-15', finish: '2024-07-28', fromVer: 1, toVer: 2, rows: [] }] }, 'test'); });
+await pg.click('[data-testid="tab-archive"]');
+await pg.click('[data-testid="f34-period-1"]');
+await pg.fill('[data-testid="f34-per-finish"]', '2024-08-04'); await pg.waitForTimeout(300);
+ok(await pg.evaluate(() => window.__wsApp.project.ext.F34.archive[0].finish) === '2024-08-04', 'the period finish is changed and stored');
+await pg.fill('[data-testid="f34-per-finish"]', '2024-07-01'); await pg.waitForTimeout(300);
+ok(/before the start/.test(await text('[data-testid="f34-per-err"]')) && await pg.evaluate(() => window.__wsApp.project.ext.F34.archive[0].finish) === '2024-08-04', 'a finish before the start is refused with a visible error and nothing changes');
+
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 if (fails) { console.log(fails + ' failed'); process.exit(1); }

@@ -26,6 +26,17 @@ export const hpdOf = (project, a) => { const c = project.calendars && (project.c
 
 // ---------------------------------------------------------------- the record on the project
 export const emptyInput = (periodEnd) => ({ periodEnd: periodEnd || '', volMode: 'cum', ids: [], rows: {} });
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+/** Actual period properties (Spider help 509): change the start and finish of one archived period. Rows stay as they are. -> { archive } or { error: 'dates' | 'order' | 'exists' | 'unknown' } */
+export function editPeriod(archive, id, patch) {
+  const per = archive.find(x => x.id === id); if (!per) return { error: 'unknown' };
+  const start = patch.start === undefined ? per.start : patch.start, finish = patch.finish === undefined ? per.finish : patch.finish;
+  if (![start, finish].every(d => ISO.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d)) return { error: 'dates' };
+  if (finish < start) return { error: 'order' };
+  if (archive.some(x => x.id !== id && x.start === start && x.finish === finish)) return { error: 'exists' };
+  return { archive: archive.map(x => (x.id === id ? { ...x, start, finish } : x)) };
+}
+
 export function readRecord(project) {
   const r = (project && project.ext && project.ext.F34) || {};
   return {
