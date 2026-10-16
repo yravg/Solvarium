@@ -131,6 +131,25 @@ await pg.waitForTimeout(300);
 const nowWbs = await pg.evaluate((id) => window.__wsApp.project.activities.find(x => x.id === id).wbs, mv.from);
 ok(nowWbs === mv.target, 'Shift-drag onto an activity of another phase moves the activity: ' + mv.was + ' -> ' + nowWbs);
 
+console.log('Preceding and succeeding diagram menus');
+await pg.evaluate((id) => window.__wsApp.wsOpen('F55', { view: 'neighbours', id }), mv.to);
+await pg.waitForSelector('[data-testid="dg-svg"]');
+const nAct = await pg.evaluate(() => window.__wsApp.project.activities.length);
+const sv = await pg.locator('[data-testid="dg-svg"]').boundingBox();
+await pg.mouse.click(sv.x + 4, sv.y + sv.height - 4, { button: 'right' });
+await pg.click('[data-testid="wq-cm-pred"]');
+await pg.waitForTimeout(300);
+ok(await pg.evaluate(() => window.__wsApp.project.activities.length) === nAct + 1, 'Create preceding activity adds an activity');
+await pg.mouse.click(sv.x + 4, sv.y + sv.height - 4, { button: 'right' });
+await pg.click('[data-testid="wq-cm-succ"]');
+await pg.waitForTimeout(300);
+ok(await pg.evaluate(() => window.__wsApp.project.activities.length) === nAct + 2, 'Create succeeding activity adds an activity');
+await pg.locator('[data-testid="dg-box-' + mv.to + '"]').click({ button: 'right' });
+ok(await pg.locator('[data-testid="wq-cm-props"]').count() === 1 && await pg.locator('[data-testid="wq-cm-del"]').count() === 1, 'the activity menu has Properties and Delete');
+await pg.click('[data-testid="wq-cm-props"]');
+await pg.waitForSelector('[data-testid="f01-root"], [data-testid^="f01"]');
+ok(true, 'Properties opens the activity window');
+
 console.log(errors.length ? 'page errors: ' + errors.slice(0, 5).join(' | ') : 'no page errors');
 ok(errors.length === 0, 'no page errors');
 await browser.close();
