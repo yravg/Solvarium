@@ -171,6 +171,29 @@ ok(await pg.locator('[data-testid="f108-g-Moved"]').count() === 1 && await pg.lo
 const before = await pg.evaluate(() => { const a = window.__wsApp.project.activities[0]; const p = { ...window.__wsApp.project, activities: window.__wsApp.project.activities.map((x, i) => (i === 0 ? { ...x, dur: x.dur + 3 } : x)) }; window.__wsApp.wsCommit(p, 'test edit'); return { d: window.__wsApp.project.activities[0].dur, v: (window.__wsApp.project.ext.F49.values[a.id] || {}).Cost2 }; });
 ok(Number(before.v) === before.d * 10, 'a flagged formula runs after scheduling: duration ' + before.d + ' -> Cost2 ' + before.v);
 
+await pg.click('[data-testid="f108-new"]');
+await pg.fill('[data-testid="f108-d-formula"]', 'Cost2 = ');
+await pg.selectOption('[data-testid="f108-ins-field"]', 'Duration');
+await pg.selectOption('[data-testid="f108-ins-fn"]', { index: 1 });
+const insText = await pg.inputValue('[data-testid="f108-d-formula"]');
+ok(/^Cost2 = Duration\S/.test(insText) && insText.length > 'Cost2 = Duration'.length, 'Insert field and Insert function put text into the formula: ' + insText);
+await pg.click('[data-testid="f108-cancel"]');
+
+console.log('Formulas after performance input and cost calculation');
+const hk = await pg.evaluate(() => {
+  const app = window.__wsApp, P = app.project;
+  const mk = (code, flag, val) => ({ id: 20 + code.length, code, name: code, group: '', formula: 'Cost2 = Duration * ' + val, notes: '', afterSched: false, afterCost: false, afterPerf: false, all: false, url: '', textColor: '', bgColor: '', [flag]: true });
+  const a = app.project.activities.find(x => x.dur > 0);
+  const set = (rows) => app.wsSetExt('F108', { rows }, 'test rows');
+  set([mk('PERF', 'afterPerf', 7)]); app.runScriptHooks('perf');
+  const v1 = (app.project.ext.F49.values[a.id] || {}).Cost2;
+  set([mk('COST', 'afterCost', 5)]); app.runScriptHooks('cost');
+  const v2 = (app.project.ext.F49.values[a.id] || {}).Cost2;
+  return { d: a.dur, v1, v2 };
+});
+ok(Number(hk.v1) === hk.d * 7, 'the perf trigger runs a formula flagged after performance input: ' + hk.d + ' -> ' + hk.v1);
+ok(Number(hk.v2) === hk.d * 5, 'the cost trigger runs a formula flagged after cost calculation: ' + hk.d + ' -> ' + hk.v2);
+
 console.log('Gantt Messages and Managers columns');
 const gx = await pg.evaluate(() => {
   const w = window.__wsApp, a = w.project.activities.find(x => x.wbs), ph = String(a.wbs).split(' / ')[0];
