@@ -92,5 +92,21 @@ const rep = RG.report({ ...RG.DEFAULT_DEF, object: 'resources', groupBy: 'none',
 eq(rep.lines.filter(l => l.kind === 'row').map(l => l.id), ['M1'], 'resType material keeps only material resources');
 eq(RG.report({ ...RG.DEFAULT_DEF, object: 'resources', groupBy: 'none', fields: ['id'] }, placed, grid.periods).lines.filter(l => l.kind === 'row').length, 2, 'no filter keeps all');
 
+console.log('parameters wizard and sorting');
+{
+  const wz = RP.wizardParams([{ id: 'M1', name: 'Concrete' }, { id: 'M2', name: 'Cement' }], { measures: ['hours', 'cost'], type: 'total', version: 'baseline', labels: { hours: 'Quantity', cost: 'Cost' } });
+  eq(wz.map(p => p.name), ['Concrete Quantity', 'Concrete Cost', 'Cement Quantity', 'Cement Cost'], 'one parameter per object and measure, object by object');
+  eq([wz[0].res, wz[0].type, wz[0].version], [['M1'], 'total', 'baseline'], 'the wizard sets object, type and version');
+  const run = RP.runParams({ cumulative: false }, wz.slice(0, 1), () => items, grid.periods);
+  eq(run.lines[0].total, 10, 'a parameter limited to M1 counts only M1');
+  const run2 = RP.runParams({ cumulative: false }, [{ measure: 'hours' }], () => items, grid.periods);
+  eq(run2.lines[0].total, 15, 'no object limit counts all resources');
+  const mixed = [{ name: 'b-cost', res: ['B'], measure: 'cost' }, { name: 'a-qty', res: ['A'], measure: 'hours' }, { name: 'b-qty', res: ['B'], measure: 'hours' }, { name: 'a-cost', res: ['A'], measure: 'cost' }];
+  eq(RP.sortParams(mixed, ['object', 'measure']).params.map(p => p.name), ['a-cost', 'a-qty', 'b-cost', 'b-qty'], 'sorted by object, then measure (alphabetical)');
+  eq(RP.sortParams(mixed, ['measure', 'object']).params.map(p => p.name), ['a-cost', 'b-cost', 'a-qty', 'b-qty'], 'the sequence of steps decides which attribute groups');
+  eq(RP.sortParams(mixed, ['object', 'measure'], true).params.map(p => p.name), ['b-qty', 'b-cost', 'a-qty', 'a-cost'], 'Downward reverses the order');
+  eq(RP.sortParams([...mixed, { kind: 'formula', formula: 'P1' }], ['object']).error, 'formula', 'sorting is refused with a formula parameter');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall ok');
 process.exit(fails ? 1 : 0);

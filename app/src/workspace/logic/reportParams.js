@@ -6,13 +6,17 @@
 //   formula         a line computed from the lines above it by name (P1, P2 ...): + - * / and brackets; a division by zero gives 0; a bad formula shows its error and zeros
 // ASSUMED (the help does not say): a formula reads only lines above it (no cycles); the formula is applied per period to the plain consumption, then its own cumulative applies;
 // the per-parameter calendar, Include actual / plan, Overtime only, ALAP, Demand and Loan interest need data this model does not keep and are not offered; the period is the report's.
+// Report parameters wizard (help: Report parameters wizard, Sorting report parameters): a parameter can be limited to chosen resources (materials are resources of type material here),
+// `wizardParams` makes one parameter per object and measure, `sortParams` groups the parameters by a sequence of attributes. ASSUMED: cost components, centres, material sets and user fields
+// are not offered in the wizard (the plan keeps no per-component rows); sorting leaves formula parameters alone and refuses when there is one (formulas read P1..Pn by position).
 // Pure.
 import { place } from './reportGrid.js';
 
 export const TYPES = ['consumption', 'total'];
 export const TRI = ['tpl', 'yes', 'no'];
 export const VERSIONS = ['current', 'baseline', 'compared'];
-export const MIN_WIDTH = 40, MAX_WIDTH = 400, DEFAULT_WIDTH = 90, MAX_PARAMS = 20;
+export const MIN_WIDTH = 40, MAX_WIDTH = 400, DEFAULT_WIDTH = 90, MAX_PARAMS = 20, MAX_OBJECTS = 50;
+export const SORT_BY = ['object', 'measure', 'version', 'type'];
 
 const pick = (v, list, d) => (list.includes(v) ? v : d);
 
@@ -21,7 +25,7 @@ export function normalizeParam(p, i = 0) {
   const w = Math.round(Number(x.width));
   return {
     kind: formula ? 'formula' : 'measure', name: String(x.name || '').trim() || 'P' + (i + 1),
-    ...(formula ? { formula: String(x.formula || '') } : { measure: x.measure === 'hours' ? 'hours' : 'cost', version: pick(x.version, VERSIONS, 'current') }),
+    ...(formula ? { formula: String(x.formula || '') } : { measure: x.measure === 'hours' ? 'hours' : 'cost', version: pick(x.version, VERSIONS, 'current'), res: Array.isArray(x.res) ? [...new Set(x.res.map(String))].slice(0, MAX_OBJECTS) : [] }),
     type: pick(x.type, TYPES, 'consumption'), cumulative: pick(x.cumulative, TRI, 'tpl'), summarize: pick(x.summarize, TRI, 'tpl'),
     width: Number.isFinite(w) && w > 0 ? Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, w)) : DEFAULT_WIDTH,
   };
@@ -90,7 +94,7 @@ export function runParams(def, params, itemsFor, periods) {
         pre = calc(parsed.tree, before);
       }
     } else {
-      const items = itemsFor(p.version, p.measure) || [];
+      const items = (itemsFor(p.version, p.measure) || []).filter(it => !p.res.length || p.res.includes(it.res));
       for (const pl of place(items, periods)) series = series.map((x, k) => x + pl.series[k]);
       pre = sum(items.map(it => valueBefore(it, lo)));
     }
@@ -100,4 +104,21 @@ export function runParams(def, params, itemsFor, periods) {
     lines.push({ id: 'P' + (i + 1), name: p.name, kind: p.kind, cells: cum ? cumul(series, sumUp ? pre : 0) : series, total: sum(series), width: p.width, ...(error ? { error } : {}) });
   });
   return { labels: periods.map(p => p.label), lines };
+}
+
+/** objects = [{ id, name }], o = { measures: ['hours','cost'], type, version, labels: { hours, cost } } -> one parameter per object and measure, object by object */
+export function wizardParams(objects, o) {
+  const out = [];
+  for (const ob of objects || []) for (const m of o.measures || []) out.push(normalizeParam({ name: ob.name + ' ' + ((o.labels || {})[m] || m), measure: m, version: o.version, type: o.type, res: [ob.id] }, out.length));
+  return out;
+}
+
+/** order = attribute names (SORT_BY) in the order they group; desc reverses the alphabetical order inside each group -> { params } | { error: 'formula' } ; the first attribute is the outer group */
+export function sortParams(params, order, desc) {
+  const list = normalizeParams(params);
+  if (list.some(p => p.kind === 'formula')) return { error: 'formula' };
+  const key = (p, a) => (a === 'object' ? p.res.join(',') : String(p[a]));
+  const seq = (order || []).filter(a => SORT_BY.includes(a));
+  const sign = desc ? -1 : 1;
+  return { params: list.map((p, i) => ({ p, i })).sort((x, y) => { for (const a of seq) { const c = key(x.p, a).localeCompare(key(y.p, a)); if (c) return c * sign; } return x.i - y.i; }).map(x => x.p) };
 }

@@ -11,8 +11,16 @@ const Sel = ({ value, onChange, options, testid }) => (
 const num = (v) => Math.round(v * 100) / 100;
 
 /** d = the report definition (params inside), setD patches it, run = reportParams.runParams result or null, status = { baseline, compared } -> 'good' | 'warn' for the loaded versions */
-export default function F47Params({ t, d, setD, run, status, can }) {
+export default function F47Params({ t, d, setD, run, status, can, resources = [] }) {
   const list = RP.normalizeParams(d.params);
+  const [wz, setWz] = React.useState({ open: false, type: '', picks: {}, measures: { hours: true, cost: false }, ptype: 'consumption', version: 'current' });
+  const [so, setSo] = React.useState({ order: RP.SORT_BY, desc: false, msg: '' });
+  const types = [...new Set(resources.map(r => r.type).filter(Boolean))];
+  const shown = resources.filter(r => !wz.type || r.type === wz.type), chosen = shown.filter(r => wz.picks[r.id]);
+  const measures = ['hours', 'cost'].filter(m => wz.measures[m]);
+  const addWz = () => setD({ params: [...list, ...RP.wizardParams(chosen, { measures, type: wz.ptype, version: wz.version, labels: { hours: t('ws.e4.pm_wz_qty'), cost: t('ws.e4.pm_measure_cost') } })].slice(0, RP.MAX_PARAMS) });
+  const sortNow = () => { const r = RP.sortParams(list, so.order, so.desc); if (r.error) setSo({ ...so, msg: t('ws.e4.pm_sort_formula') }); else { setSo({ ...so, msg: '' }); setD({ params: r.params }); } };
+  const moveSo = (i, k) => { const o = [...so.order], j = i + k; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; setSo({ ...so, order: o }); };
   const set = (i, patch) => setD({ params: list.map((p, k) => (k === i ? { ...p, ...patch } : p)) });
   const add = (formula) => setD({ params: [...list, RP.normalizeParam(formula ? { kind: 'formula', formula: list.length ? 'P1' : '' } : { measure: d.measure }, list.length)].slice(0, RP.MAX_PARAMS) });
   const opts = (key, vals) => vals.map(v => ({ v, label: t('ws.e4.pm_' + key + '_' + v) }));
@@ -21,7 +29,27 @@ export default function F47Params({ t, d, setD, run, status, can }) {
       <span className="c10-filters">
         <Btn onClick={() => add(false)} disabled={!can || list.length >= RP.MAX_PARAMS} testid="f47-pm-add">{t('ws.e4.pm_add')}</Btn>
         <Btn onClick={() => add(true)} disabled={!can || list.length >= RP.MAX_PARAMS} testid="f47-pm-add-formula">{t('ws.e4.pm_add_formula')}</Btn>
+        <Btn onClick={() => setWz({ ...wz, open: !wz.open })} testid="f47-pm-wizard">{t('ws.e4.pm_wz')}</Btn>
       </span>}>
+      {wz.open ? (
+        <div className="c10-filters" style={{ marginBottom: 8, flexWrap: 'wrap' }} role="group" aria-label={t('ws.e4.pm_wz')} data-testid="f47-pm-wz">
+          <label className="c4-muted">{t('ws.e4.pm_wz_type')} <Sel value={wz.type} onChange={(v) => setWz({ ...wz, type: v, picks: {} })} options={[{ v: '', label: t('ws.e4.pm_wz_all') }, ...types.map(x => ({ v: x, label: x }))]} testid="f47-pm-wz-type" /></label>
+          <span data-testid="f47-pm-wz-list">{shown.map(r => <label key={r.id} className="c4-muted" style={{ marginRight: 8 }}><input type="checkbox" checked={!!wz.picks[r.id]} onChange={(e) => setWz({ ...wz, picks: { ...wz.picks, [r.id]: e.target.checked } })} data-testid={'f47-pm-wz-' + r.id} /> {r.name || r.id}</label>)}{shown.length ? null : <span className="c4-muted">{t('ws.e4.pm_wz_none')}</span>}</span>
+          <label className="c4-muted"><input type="checkbox" checked={wz.measures.hours} onChange={(e) => setWz({ ...wz, measures: { ...wz.measures, hours: e.target.checked } })} data-testid="f47-pm-wz-qty" /> {t('ws.e4.pm_wz_qty')}</label>
+          <label className="c4-muted"><input type="checkbox" checked={wz.measures.cost} onChange={(e) => setWz({ ...wz, measures: { ...wz.measures, cost: e.target.checked } })} data-testid="f47-pm-wz-cost" /> {t('ws.e4.pm_measure_cost')}</label>
+          <Sel value={wz.ptype} onChange={(v) => setWz({ ...wz, ptype: v })} options={opts('type', RP.TYPES)} testid="f47-pm-wz-ptype" />
+          <Sel value={wz.version} onChange={(v) => setWz({ ...wz, version: v })} options={opts('ver', RP.VERSIONS)} testid="f47-pm-wz-ver" />
+          <Btn kind="primary" onClick={addWz} disabled={!can || !chosen.length || !measures.length} testid="f47-pm-wz-add">{t('ws.e4.pm_wz_add')}</Btn>
+        </div>) : null}
+      {list.length > 1 ? (
+        <div className="c10-filters" style={{ marginBottom: 8 }} role="group" aria-label={t('ws.e4.pm_sort')} data-testid="f47-pm-sort">
+          <span className="c4-muted">{t('ws.e4.pm_sort')}</span>
+          {so.order.map((a, i) => <span key={a} data-testid={'f47-pm-so-' + a}>{t('ws.e4.pm_sb_' + a)}
+            <Btn onClick={() => moveSo(i, -1)} disabled={i === 0} testid={'f47-pm-so-up-' + a}>{'↑'}</Btn><Btn onClick={() => moveSo(i, 1)} disabled={i === so.order.length - 1} testid={'f47-pm-so-down-' + a}>{'↓'}</Btn></span>)}
+          <label className="c4-muted"><input type="checkbox" checked={so.desc} onChange={(e) => setSo({ ...so, desc: e.target.checked })} data-testid="f47-pm-so-desc" /> {t('ws.e4.pm_sort_desc')}</label>
+          <Btn onClick={sortNow} disabled={!can} testid="f47-pm-sort-go">{t('ws.e4.pm_sort_go')}</Btn>
+          {so.msg ? <span role="alert" style={{ color: '#B3261E' }} data-testid="f47-pm-sort-msg">{so.msg}</span> : null}
+        </div>) : null}
       {!list.length ? <div className="c10-note" data-testid="f47-pm-none">{t('ws.e4.pm_none')}</div> : (
         <>
           {list.map((p, i) => {
@@ -38,6 +66,7 @@ export default function F47Params({ t, d, setD, run, status, can }) {
                 ) : (
                   <>
                     <Sel value={p.measure} onChange={(v) => set(i, { measure: v })} options={opts('measure', ['cost', 'hours'])} testid={'f47-pm-measure-' + i} />
+                    {p.res.length ? <Chip kind="na" testid={'f47-pm-res-' + i}>{p.res.join(', ')}</Chip> : null}
                     <Sel value={p.version} onChange={(v) => set(i, { version: v })} options={opts('ver', RP.VERSIONS)} testid={'f47-pm-version-' + i} />
                     {p.version !== 'current' ? <Chip kind={status[p.version] ? 'good' : 'warn'} testid={'f47-pm-vchip-' + i}>{t(status[p.version] ? 'ws.e4.ver_loaded' : p.version === 'baseline' ? 'ws.e4.pm_no_baseline' : 'ws.e4.ver_none')}</Chip> : null}
                   </>
