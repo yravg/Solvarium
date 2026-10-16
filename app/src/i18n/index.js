@@ -100,9 +100,13 @@ export function fmt(s, vals) {
 export function addStrings(t) { Object.assign(TABLES.en, t.en || {}); Object.assign(TABLES.id, t.id || {}); }
 
 // tr(key, vals): the UI string for the current locale, English when the locale has no entry.
+let textFilter = null;
+/** Workspace option 'Column names': a function applied to every string before its slots are filled (columnNames.js filterFor); null = off. */
+export const setTextFilter = (f) => { textFilter = typeof f === 'function' ? f : null; };
 export function tr(key, vals) {
   const tb = TABLES[locale];
-  const s = (tb && tb[key] != null ? tb[key] : en[key]);
+  let s = (tb && tb[key] != null ? tb[key] : en[key]);
+  if (textFilter && typeof s === 'string') s = textFilter(s);
   return fmt(s == null ? key : s, vals);
 }
 

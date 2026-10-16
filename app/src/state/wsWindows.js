@@ -10,7 +10,8 @@ import * as D from '../workspace/logic/dock.js';
 import * as L from '../workspace/logic/layouts.js';
 import * as SH from '../workspace/logic/shell.js';
 import * as UN from '../workspace/logic/unsaved.js';
-import { pushRecent } from '../workspace/logic/projectWindow.js';
+import { pushRecent, RECENT_MAX } from '../workspace/logic/projectWindow.js';
+import { spiderOpt } from '../util/userPrefs.js';
 import { canOpen } from '../workspace/registry.js';
 import { makeApi } from '../workspace/api.js';
 import { getPanels } from '../workspace/logic/panels.js';
@@ -79,7 +80,7 @@ export const wsWindowActions = {
     if (!f) { this.wsToast(tr('ws.w1.unknown_feature', { id })); return { ok: false, error: 'unknown feature' }; }
     const g = canOpen(f, this.wsRole());
     if (!g.ok && !g.edition) { this.wsToast(tr('ws.w1.cannot_open', { name: f.name, reason: g.reason })); return { ok: false, error: g.reason }; }
-    if (id !== 'U01') lsSet(RECENT_KEY, pushRecent(lsGet(RECENT_KEY, []), id)); // the launcher itself is not a "recent screen"
+    if (id !== 'U01') lsSet(RECENT_KEY, pushRecent(lsGet(RECENT_KEY, []), id, Math.max(0, Math.min(50, +spiderOpt('recentLen', RECENT_MAX) || 0)))); // the launcher itself is not a "recent screen"
     if (typeof f.load !== 'function') {
       try { f.open(this.wsApi(), props); } catch (e) { this.wsToast(tr('ws.w1.open_failed', { name: f.name, reason: (e && e.message) || String(e) })); return { ok: false, error: String(e) }; }
       this.wsBind({ trigger: 'win_open', window: id });
