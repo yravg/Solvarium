@@ -9,6 +9,7 @@ import * as PD from './periods.js';
 import * as OT from './overtimeObjects.js';
 import * as CR from './crews.js';
 import * as ST from './structures.js';
+import * as PK from './propsKit.js';
 import { readRecord, withRecord } from './perfInput.js';
 
 const str = (v) => (v == null ? '' : String(v).trim());
@@ -159,6 +160,24 @@ def('structnodes', 'Structure nodes (OBS, MBS, ...)', ['STRUCT', 'CODE'], [f('ST
     if (ex) nodes[at] = { ...nodes[at], ...keep({ name: v.NAME, parent }) }; else nodes.push({ code, name: v.NAME || code, parent: parent || null });
     return ST.updateStructure(p, sc, { nodes });
   });
+
+// Material / resource group trees (the departments of F104, Spider Material and Resource Gantt reference books): CODE is the id of the node, a new row is numbered by the project.
+for (const [id, scope, label] of [['matgroups', 'mat', 'Material structure (groups)'], ['resgroups', 'res', 'Resource structure (departments, groups)']]) {
+  def(id, label, ['CODE'], [f('CODE'), f('NAME'), f('SHORT'), f('PARENT'), f('MEMBERS')],
+    (p) => PK.readDepts(p, scope).map(d => ({ CODE: d.id, NAME: d.name, SHORT: d.short || '', PARENT: d.parent || '', MEMBERS: d.members.join(',') })),
+    (p, v, ex) => {
+      const list = PK.readDepts(p, scope), parent = has(v.PARENT) ? (str(v.PARENT) || null) : undefined;
+      if (parent && !list.some(d => d.id === parent)) return { error: 'no parent node ' + parent };
+      const members = has(v.MEMBERS) ? str(v.MEMBERS).split(/[,;]/).map(x => x.trim()).filter(Boolean) : undefined;
+      let q = p, code = ex && ex.CODE;
+      if (!ex) { const r = PK.addDept(q, { name: v.NAME || v.CODE, parent: parent || null, scope }); if (r.error) return fail(r); q = r.project; code = r.id; }
+      else if (parent !== undefined && parent !== (list.find(d => d.id === code).parent || null)) { const r = PK.moveDept(q, code, parent); if (r.error) return fail(r); q = r.project; }
+      const patch = keep({ short: has(v.SHORT) ? str(v.SHORT) : undefined, name: ex && has(v.NAME) ? str(v.NAME) : undefined });
+      if (Object.keys(patch).length) { const r = PK.setDept(q, code, patch); if (r.error) return fail(r); q = r.project; }
+      if (members) { const r = PK.setDept(q, code, { members }); if (r.error) return fail(r); q = r.project; } // members go through their own writer
+      return { project: q };
+    });
+}
 
 // ---------------------------------------------------------------- performance archive (ext.F34.archive): the actual data of a period, edited selectively
 const FACT = ['VOLDONE', 'PCT', 'RESHOURS', 'ACTUALCOST'], FACT_KEY = { VOLDONE: 'volDone', PCT: 'pct', RESHOURS: 'resHours', ACTUALCOST: 'actualCost' };
