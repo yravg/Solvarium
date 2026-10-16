@@ -44,6 +44,8 @@ import { computeTable } from '../workspace/logic/userFields.js';
 import { SPIDER_COLS, ASG_COL_DEFS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
 import { finishDayOf } from '../util/finishDay.js';
 import { readAssignments } from '../workspace/logic/resModel.js';
+import { barRects, overModelOf } from '../analysis/gantt/overloadBar.js';
+import { shapes as markerShapes } from '../analysis/gantt/markers.js';
 import { asgTree, asgExpenses, asgVolume, isAsgOpen, fmtAmount } from '../analysis/gantt/asgTree.js';
 
 const T = (k, v) => tr('gs.' + k, v);
@@ -557,6 +559,7 @@ export const ganttViewActions = {
           return r;
         };
         const spiderEva = () => { const sp = p.spiderSource && spiderEvaPanel(p, dd.S, dd.F, day0); return sp && sp.series ? sp : null; }; // Spider: BCWS / ACWP / BCWP from the file's expenses and performance
+        const overModel = () => this.memoCpm('gtOver', [p, bl, this.leveled], () => overModelOf(this, p)); // Resource overloads indicator, built only when the pane is on
         const panelDefs = { cost: () => costPanel(p, bl, dataP, false), scurve: () => costPanel(p, bl, dataP, true),
           eva: () => {
             const sp = spiderEva(); if (sp) return sp;
@@ -565,7 +568,7 @@ export const ganttViewActions = {
             return r;
           },
           acwp: () => acwpPanel(p, startIso, spiderEva() || evaBase(), { ac: evaColor('acwp', '#D9482B'), ev: evaColor('ev', '#2F6B4F'), pv: evaColor('pv', '#B3A88C') }, p.spiderSource && p.spiderSource.project && +p.spiderSource.project.CurTime ? (+p.spiderSource.project.CurTime * 1000 - day0) / 86400000 : null), // G-04: the actual cost pane (a Spider file's data date = its CurTime)
-          workload: () => workloadPanel(p, dd.usage, win, gs.panelRes, gs.histMode, gs.histCentre), trend: () => trendPanel(this._gtTrend || []), trendscen: () => spT('3 scenarios', () => scenarioTrendPanel(p)), trendprob: () => probTrendPanel(p), trendmc: () => spT('monte carlo', () => mcTrendPanel(p)),
+          workload: () => workloadPanel(p, dd.usage, win, gs.panelRes, gs.histMode, gs.histCentre), overload: () => ({ note: '', overModel: overModel() }), trend: () => trendPanel(this._gtTrend || []), trendscen: () => spT('3 scenarios', () => scenarioTrendPanel(p)), trendprob: () => probTrendPanel(p), trendmc: () => spT('monte carlo', () => mcTrendPanel(p)),
           material: () => materialPanel(p, matCtx(p, bl, startIso), gs.panelMat, Math.max(1, Math.ceil(bl.makespan))),
           userfield: () => userFieldPanel(p, bl, computeTable(p, { cpm: bl, day0 }).values, gs.panelField),
           cashflow: () => cashFlowPanel(p, bl, dataP, startIso) };
@@ -582,7 +585,7 @@ export const ganttViewActions = {
           const axis0 = res.fit ? niceAxis(vmin, vmax, h) : paneAxis(vmax, h, vmin), axis = SPIDER_SET.includes(key) ? axis0.map(t => ({ ...t, label: f2(t.v) })) : axis0, na = NOTE_ACTION[res.note];
           // the days the workload is over the capacity: a red band across the pane (the resource view draws the same on its rows)
           const overBands = key === 'workload' && gs.highlightOver && res.cap != null && res.series ? res.series[0].pts.filter(q => q.v > res.cap).map(q => ({ key: 'pob' + q.t, x: +(q.t * ppd).toFixed(1), w: Math.max(1, ppd) })) : [];
-          gtPanels.push({ ...acwpExtra(key, res, h, vmin, vmax, ppd), key, legend: (res.series || []).map((q, i) => ({ name: LEG[q.name] || q.name, color: i === 0 && col ? col : q.color, dash: q.dash, end: SPIDER_SET.includes(key) && q.pts.length ? f2(q.pts[q.pts.length - 1].v) : '' })), axis, vmax, onClose: () => this.gtPaneEdit(!!p.spiderSource, 'toggle', key), onMove: (d) => this.gtPaneEdit(!!p.spiderSource, 'move', { key, d }), title: (p.spiderSource && SPIDER_SET.includes(key) ? tr('ws.panes.t_' + key) : ['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow', 'acwp'].includes(key) ? tr('ws.f07.pane_' + key) : T('pn.' + key)) + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, readout: res.read ? acwpReadout(res.read) : null, onNote: na && typeof this.wsOpen === 'function' ? () => this.wsOpen(na[0]) : null, noteLabel: na && na[1] ? tr('ws.panes.' + na[1]) : null, overBands, capY: res.cap != null ? h - 6 - ((res.cap - vmin) / (vmax - vmin)) * (h - 12) : null });
+          gtPanels.push({ ...acwpExtra(key, res, h, vmin, vmax, ppd), key, legend: (res.series || []).map((q, i) => ({ name: LEG[q.name] || q.name, color: i === 0 && col ? col : q.color, dash: q.dash, end: SPIDER_SET.includes(key) && q.pts.length ? f2(q.pts[q.pts.length - 1].v) : '' })), axis, vmax, onClose: () => this.gtPaneEdit(!!p.spiderSource, 'toggle', key), onMove: (d) => this.gtPaneEdit(!!p.spiderSource, 'move', { key, d }), title: (p.spiderSource && SPIDER_SET.includes(key) ? tr('ws.panes.t_' + key) : ['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow', 'acwp'].includes(key) ? tr('ws.f07.pane_' + key) : key === 'overload' ? tr('ws.wc.ov_pane') : T('pn.' + key)) + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, readout: res.read ? acwpReadout(res.read) : null, onNote: na && typeof this.wsOpen === 'function' ? () => this.wsOpen(na[0]) : null, noteLabel: na && na[1] ? tr('ws.panes.' + na[1]) : null, overBands, ...(key === 'overload' ? { overBars: res.overModel ? barRects(res.overModel, ppd) : [], overNote: res.overModel && !res.overModel.windows.length ? tr('ws.wc.ov_none') : '', onOverMenu: (b) => typeof this.wsOpen === 'function' && this.wsOpen('F14', { tab: 'over', range: [b.from, b.to], view: this.leveled ? 'leveled' : 'unleveled' }) } : {}), capY: res.cap != null ? h - 6 - ((res.cap - vmin) / (vmax - vmin)) * (h - 12) : null });
         }
       }
       // ---- table header, columns and legend ----
@@ -638,6 +641,7 @@ export const ganttViewActions = {
       ];
       // ---- data-date line (SPG-05) and notes (SPG-33) ----
       const ddl0 = gs.dataDateLine ? dataDateLine(p.dataDate | 0, ppd, (t) => this.fmtDate(t)) : null, ddl = gs.dataDateLine ? { ...ddl0, ...(ddl0 ? { label: tr('ws.gt.dd_label', { d: this.fmtDate(p.dataDate | 0) }) } : {}), color: lc.dataDate, dash: lc.dash } : null; // SPG-05: drawn whenever the layer is on (day 0 when no status)
+      const gtMarkers = gs.showMarkers && p.ext && p.ext.F52 && p.ext.F52.markerTable ? markerShapes(p.ext.F52.markerTable, day0, 0, win, ppd) : []; // markers from the Marker table (F52)
       const notes = placeAnnotations(gs.annotations, { dayOf: (iso) => (Date.parse(iso + 'T00:00:00Z') - day0) / DAY, ppd, rowTop });
       // ---- export model (SPG-31/32): whole range, table columns, scale, legend, data date, links, notes, strip ----
       const buildModel = () => {
@@ -660,7 +664,7 @@ export const ganttViewActions = {
       const fileBase = (p.name || 'gantt').replace(/[^\w.-]+/g, '_');
       gtv = {
         ganttVisible: true,
-        gtRows, gtRowOf: lazy ? rowOf : null, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
+        gtMarkers, gtRows, gtRowOf: lazy ? rowOf : null, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
         gtActMode: view === 'act', gtResMode: view === 'res', gtTlMode: view === 'tl', gtResRows,
         gtTl, gtTlSel: st.selection, gtTlUnit: unit,
         // T-17-14 (UX-14 / QA-17): the treegrid keys select a row (never toggle it off) and open its properties without edit mode too

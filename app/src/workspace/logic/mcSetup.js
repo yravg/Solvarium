@@ -11,6 +11,7 @@ import { ssiTornado, crucialityTornado, costTornado, wdAt, convergence } from '.
 import { scatterSample } from '../../analysis/risk/jcl.js';
 import { fnv1a } from '../../analysis/risk/fingerprint.js';
 import { hasPost } from '../../analysis/risk/qsra.js';
+import { spiderOf, isEmpty as spiderEmpty, compileEvents } from '../../analysis/risk/spiderRisk.js';
 import { finishTriples, actCost, setDur, scenOf } from './riskScenarios.js';
 
 export const MODES = ['sched', 'rcs', 'none'];
@@ -61,13 +62,19 @@ export function inputsOf(project, setup = setupOf(project)) {
   for (const [id, r] of Object.entries(raw)) if (!sel || sel.has(id)) out[id] = { ...r, dist: r.dist && DIST_LABELS[r.dist] ? r.dist : setup.dist };
   return { inputs: out, skipped };
 }
+/** Setup events plus the events of the Spider risk objects (trigger states, calendar exceptions of common risks). Without them: setup.events itself. */
+export function spiderEvents(project, setup) {
+  const sp = spiderOf(setup);
+  if (spiderEmpty(sp)) return setup.events;
+  return [...setup.events, ...compileEvents(sp, project)];
+}
 /** The mc.js configuration: duration inputs, risk events (percent -> fraction), correlation groups, time-dependent cost per activity. */
 export function buildCfg(project, setup = setupOf(project)) {
   const { inputs } = inputsOf(project, setup), items = {};
   for (const a of project.activities) { const c = a.status === 'Complete' ? 0 : actCost(project, a); if (c > 0) items[a.id] = { timeDep: c, fixed: 0 }; }
   return {
     inputs,
-    events: setup.events.filter(e => e.acts && e.acts.length && +e.prob > 0).map(e => ({ id: e.id, acts: e.acts, prob: +e.prob / 100, o: +e.o || 0, ml: +e.ml || 0, p: +e.p || 0, cost: +e.cost || 0, ...(e.postProb == null || e.postProb === '' ? {} : { postProb: +e.postProb / 100 }) })),
+    events: spiderEvents(project, setup).filter(e => e.acts && e.acts.length && +e.prob > 0).map(e => ({ id: e.id, acts: e.acts, prob: +e.prob / 100, o: +e.o || 0, ml: +e.ml || 0, p: +e.p || 0, cost: +e.cost || 0, ...(e.xg ? { xg: e.xg } : {}), ...(e.req ? { req: e.req } : {}), ...(e.postProb == null || e.postProb === '' ? {} : { postProb: +e.postProb / 100 }) })),
     groups: setup.corr.groups ? setup.groups.map(g => ({ id: g.id, name: g.name || g.id, acts: g.acts, rho: +g.rho || 0 })) : [],
     cost: Object.keys(items).length ? { items } : null, mode: 'pre',
   };

@@ -1,0 +1,47 @@
+// The Resource overloads indicator under the Gantt (Spider help "Resource overloads indicator"): red vertical bars where at least one resource is
+// booked above its available quantity, the right-click "Resource overloads report" for the bar under the pointer, and the Resource peak workloads
+// options (resources left out of the peak calculation). Pure; the numbers come from workspace/logic/loading.js `loadingModel`, the same model the
+// F14 window and the KPI strip use, so every screen counts the same overloaded days. A resource left out is the F17 `peak: false` flag.
+import { setResource } from '../../workspace/logic/resMaster.js';
+import { readResources } from '../../workspace/logic/resModel.js';
+import { usageOf } from '../../workspace/logic/plan.js';
+import { loadingModel } from '../../workspace/logic/loading.js';
+import { availabilityFn } from '../../workspace/logic/periods.js';
+
+/** The loading model of the plan on screen (the one the F14 window shows); null without usage. */
+export function overModelOf(app, p) {
+  const u = usageOf(app, app.leveled ? 'leveled' : 'unleveled') || usageOf(app, 'unleveled');
+  return u ? loadingModel({ project: p, resources: readResources(p), usage: u.usage, S: u.S, F: u.F, makespan: u.makespan, day0: u.day0, avail: availabilityFn(p, u.day0, u) }) : null;
+}
+
+/** [[from, to]] day runs (inclusive) where any counted resource is overloaded; overlapping and touching windows of different resources merge. */
+export function stripSegments(model) {
+  const flags = new Uint8Array(model.span + 2);
+  for (const w of model.windows) for (let d = w.from; d <= w.to; d++) flags[d] = 1;
+  const segs = []; let s = -1;
+  for (let d = 0; d < flags.length; d++) { if (flags[d] && s < 0) s = d; if (!flags[d] && s >= 0) { segs.push([s, d - 1]); s = -1; } }
+  return segs;
+}
+
+/** the bars as pixel boxes: x = from * ppd, w = days * ppd (a one-day bar is never thinner than 2 px) */
+export const barRects = (model, ppd) => stripSegments(model).map(([a, b]) => ({ from: a, to: b, x: +(a * ppd).toFixed(1), w: Math.max(2, +((b - a + 1) * ppd).toFixed(1)) }));
+
+/** windows touching day `from` (or the range from..to) */
+export const windowsAt = (model, from, to = from) => model.windows.filter(w => w.to >= from && w.from <= to);
+
+/** rows of the Resource overloads report: code, name, period, remaining (planned) quantity = peak, available quantity, overload = deficit */
+export const reportRows = (model, wins = model.windows) => {
+  const name = new Map(model.res.map(r => [r.id, r.name]));
+  return wins.map(w => ({ res: w.res, name: name.get(w.res) || w.res, from: w.from, to: w.to, peak: w.peak, cap: w.cap, over: Math.round((w.peak - w.cap) * 1e6) / 1e6 }));
+};
+
+/** ids of the resources the peak calculation skips (F17 flag peak = false) */
+export const peakExcluded = (project) => readResources(project).filter(r => r.peak === false).map(r => r.id);
+
+/** Resource peak workloads options: exactly these resources skip the peak calculation (unknown ids ignored). -> the project */
+export function setPeakExclusion(project, ids) {
+  const want = new Set(ids), have = new Set(peakExcluded(project));
+  let next = project;
+  for (const r of project.resources) if (want.has(r.id) !== have.has(r.id)) { const x = setResource(next, r.id, { peak: !want.has(r.id) }); if (x.project) next = x.project; }
+  return next;
+}

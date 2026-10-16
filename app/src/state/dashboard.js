@@ -7,6 +7,8 @@ import { pillText } from '../agent/mentions.js';
 import { tick as playTick } from '../analysis/timecost/playback.js';
 import { activeProvider, providerReady } from '../agent/models.js';
 import { tr } from '../i18n/index.js';
+import * as DC from '../workspace/logic/dashboardCompose.js';
+import { ssiTornado } from '../analysis/risk/sensitivity.js';
 import { demoChoice, openDemoProject } from '../projects/demo.js';
 
 export const dashboardActions = {
@@ -69,6 +71,11 @@ export const dashboardActions = {
       title: p.name || 'Project',
       subtitle: sdv ? tr('spider.dash_sub', { n: p.activities.length, r: p.resources.length, start: fmtD(0), src: tr(sdv.run ? 'spider.dash_src_rsc' : 'spider.dash_src_cpm') }) : `${p.activities.length} activities · ${p.resources.length} resources · start ${fmtD(0)} · ${dd.kind === 'cpm' ? 'CPM dates' : 'AIRL leveled dates'}`,
       status: statusText, statusBg, statusColor,
+      compose: (() => {   // composable pages (help wave C): saved in ext.DASH; the overview above is the default page and is never stored
+        const api = this.wsApi(), risk = st.an && st.an.risk && st.an.risk.result;
+        const ctx = { project: p, TF: bl.TF, usage: resRows.map(r => ({ label: r.name, util: r.utilPct })), tornado: risk && risk.durStats ? ssiTornado(risk, 8).map(x => ({ name: x.name || x.id, value: x.ssi })) : null };
+        return { state: DC.stateOf(p), ro: api.role() === 'viewer', save: (next, label) => api.setExt('DASH', next, label), data: (el) => DC.elementData(el, ctx), recalc: this.runDcmaChecks };
+      })(),
       indicators: this.indicatorInputs(), // F52: finish, cost, SPI, CPI, success probability and buffer, coloured by signals
       cards: [
         { key: 'crit', label: 'Critical', value: String(critIds.length), unit: ' act', sub: sdv ? tr('spider.dash_crit_sub', { pct: Math.round((critIds.length / nAct) * 100) }) : Math.round((critIds.length / nAct) * 100) + '% of activities · zero float', color: '#D9482B', onClick: go('gantt') },
