@@ -83,6 +83,17 @@ if (run('F12')) {
   await p2.close();
 }
 
+console.log('F47 print: right table part chooser');
+if (run('PRINT')) {
+  const pg = await page();
+  await open(pg, 'F47', '&props=' + encodeURIComponent(JSON.stringify({ tab: 'print' })));
+  ok(await has(pg, 'hwd-pm-rc-tf') && await has(pg, 'hwd-pm-rc-sd') && await has(pg, 'hwd-pm-rc-fd'), 'the right part offers Total float, Start date, Finish date');
+  ok(await has(pg, 'hwd-pm-diag-note'), 'diagram pages say when panels print');
+  await click(pg, 'hwd-pm-rc-tf');
+  ok(await pg.locator(sel('hwd-pm-rc-tf')).isChecked(), 'ticking Total float keeps it checked');
+  await pg.close();
+}
+
 console.log(errors.length ? 'console errors: ' + errors.join(' | ') : 'no console errors');
 await browser.close();
 process.exit(fails || errors.length ? 1 : 0);

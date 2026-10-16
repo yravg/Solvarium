@@ -8,6 +8,7 @@
 //   logo                            a small image (png / jpeg / gif / svg) as a data URL, shown at the left of the header band; anything else is dropped (LOGO_MAX chars)
 //   expandTokens(str, ctx)          {project} {page} {pages} {date} {datadate}; an unknown token stays as written
 //   planPages(setup, content)       scale, room, the columns (across), the bands of rows (down, with the legend flag) and the numbered pages
+// E4 (Print setup, Spider help): rightCols (tf, sd, fd) print a right table part after the chart (page flag right; lastColumn = on the last page column only, a right-only page follows when it does not fit beside the chart, ASSUMED reading); diagrams.print adds a panels band under each page column.
 // Wave D (Spider help: Print setup, Print Templates Table): `setup.more` holds the options a plain setup does not have and is absent while every one is at its default,
 // so a plain setup normalises, plans and prints byte for byte as before. more = { scalePct 50-1000, fitV, title, subtitle, titleFirstOnly, headerMore / footerMore
 // (lines 2-5), headerPages / footerPages, pagination {throughout, matrix, total}, print {left, right, graphic, leftFirstOnly, lastColumn}, diagrams {print, visibleOnly,
@@ -51,8 +52,9 @@ export function normalizeSetup(s) {
 export const MORE_DEFAULT = {
   scalePct: 100, fitV: 0, title: '', subtitle: '', titleFirstOnly: false, headerMore: [], footerMore: [], headerPages: 'all', footerPages: 'all',
   pagination: { throughout: false, matrix: false, total: false }, print: { left: true, right: true, graphic: true, leftFirstOnly: false, lastColumn: false },
-  diagrams: { print: false, visibleOnly: true, pages: 'every' }, logoCorner: 'tl', logoPages: 'all', legendPages: 'last', legendMode: 'auto', legendItems: [], legendPicture: '', note: '',
+  diagrams: { print: false, visibleOnly: true, pages: 'every' }, rightCols: [], logoCorner: 'tl', logoPages: 'all', legendPages: 'last', legendMode: 'auto', legendItems: [], legendPicture: '', note: '',
 };
+export const RIGHT_COLS = ['tf', 'sd', 'fd']; // the columns of the right table part (printView.js COLS)
 const pick = (v, list, d) => (list.includes(v) ? v : d);
 const flags = (o, d) => Object.fromEntries(Object.keys(d).map(k => [k, typeof o[k] === 'boolean' ? o[k] : d[k]]));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -69,6 +71,7 @@ function normalizeMore(m) {
   const pg = flags(o.pagination || {}, D.pagination); if (!same(pg, D.pagination)) out.pagination = pg;
   const pr = flags(o.print || {}, D.print); if (!same(pr, D.print)) out.print = pr;
   const dg = o.diagrams || {}, dd = { print: dg.print === true, visibleOnly: dg.visibleOnly !== false, pages: pick(dg.pages, ['every', 'first', 'last', 'new'], 'every') }; if (!same(dd, D.diagrams)) out.diagrams = dd;
+  const rc = [...new Set(Array.isArray(o.rightCols) ? o.rightCols : [])].filter(k => RIGHT_COLS.includes(k)); if (rc.length) out.rightCols = rc;
   const lc = pick(o.logoCorner, ['tl', 'tr', 'bl', 'br'], 'tl'); if (lc !== 'tl') out.logoCorner = lc;
   const lp = pick(o.logoPages, ['all', 'first', 'last'], 'all'); if (lp !== 'all') out.logoPages = lp;
   const gp = pick(o.legendPages, ['last', 'first', 'all'], 'last'); if (gp !== 'last') out.legendPages = gp;
@@ -176,43 +179,57 @@ export const expandTokens = (str, ctx = {}) => String(str == null ? '' : str).re
 /** content = { tableW, chartW, headH, rows: [height px], kinds: ['group'|'act'...], legendH } */
 export function planPages(setup, content) {
   const s = normalizeSetup(setup), pr = printable(s), m = moreOf(s), pt = m.print;
-  const { tableW: tw0 = 0, chartW: cw0 = 0, headH = 46, rows = [], kinds = [], legendH = 0 } = content;
+  const { tableW: tw0 = 0, chartW: cw0 = 0, headH = 46, rows = [], kinds = [], legendH = 0, rightW: rw0 = 0, panelsH: ph0 = 0 } = content;
   const tableW = pt.left ? tw0 : 0, chartW = pt.graphic ? cw0 : 0;
+  const rightW = pt.right && m.rightCols.length ? rw0 : 0, panelsH = m.diagrams.print ? ph0 : 0, dpg = m.diagrams.pages; // Right table part and Diagrams on pages
   let scale = m.scalePct / 100;
   if (s.fit.mode === 'pages') { // Fit to pages wins over the stored scale; pages high (fitV) shrinks further, a short sheet is never enlarged
-    scale = Math.min(1, pr.w / (tableW + chartW / s.fit.n));
+    scale = Math.min(1, pr.w / (tableW + rightW + chartW / s.fit.n));
     if (m.fitV) scale = Math.min(scale, pr.h / (headH + rows.reduce((t, h) => t + h, 0) / m.fitV));
   }
-  const full = pr.w / scale, room = Math.round((full - tableW) * 1e6) / 1e6, step = Math.max(300, room), across = [];
+  const full = pr.w / scale, lastOnly = rightW > 0 && pt.lastColumn, roomAll = Math.round((full - tableW) * 1e6) / 1e6;
+  const room = lastOnly ? roomAll : Math.round((full - tableW - rightW) * 1e6) / 1e6, step = Math.max(300, room), across = [];
   if (pt.leftFirstOnly && tableW > 0) { // the table part on the first column only: later columns hold the whole width
-    const step2 = Math.max(300, Math.round(full * 1e6) / 1e6);
+    const step2 = Math.max(300, Math.round((full - rightW) * 1e6) / 1e6);
     let x = 0;
     do { const st = x === 0 ? step : step2; across.push({ from: x, to: Math.min(chartW, x + st) }); x += st; } while (x < chartW - 1e-9);
+  } else if (lastOnly) { // the right part sits on the last page column only; if it does not fit beside what is left of the chart, a page of its own follows
+    const stepAll = Math.max(300, roomAll), stepEnd = Math.max(300, roomAll - rightW);
+    let x = 0;
+    while (chartW - x > stepEnd + 1e-9) { across.push({ from: x, to: Math.min(chartW, x + stepAll) }); x += stepAll; }
+    if (x < chartW - 1e-9 || !across.length) across.push({ from: x, to: chartW });
+    if (across[across.length - 1].to - across[across.length - 1].from > stepEnd + 1e-9) across.push({ from: chartW, to: chartW });
   } else {
     const cols = Math.max(1, Math.ceil(chartW / step - 1e-9));
     for (let i = 0; i < cols; i++) across.push({ from: i * step, to: Math.min(chartW, (i + 1) * step) });
   }
   const wantLegend = s.legendLast && legendH > 0, everyLegend = wantLegend && m.legendPages !== 'last';
-  const cap = pr.h / scale - headH + EPS - (everyLegend ? legendH : 0), down = [];
+  const pEvery = panelsH > 0 && dpg === 'every', pFirst = panelsH > 0 && dpg === 'first';
+  const cap0 = pr.h / scale - headH + EPS - (everyLegend ? legendH : 0), down = [];
   let r = 0, used = 0;
   while (r < rows.length) {
+    const cap = cap0 - (pEvery || (pFirst && !down.length) ? panelsH : 0); // diagrams on every page / the first page take their height off the band
     let r1 = r; used = 0;
     while (r1 < rows.length && (r1 === r || used + rows[r1] <= cap)) { used += rows[r1]; r1++; }
     if (r1 < rows.length && r1 - r > 1 && kinds[r1 - 1] === 'group') { r1--; used -= rows[r1]; }
-    down.push({ r0: r, r1, legend: false }); r = r1;
+    down.push({ r0: r, r1, legend: false, panels: pEvery || (pFirst && !down.length) }); r = r1;
   }
-  if (!down.length) down.push({ r0: 0, r1: 0, legend: false });
+  if (!down.length) down.push({ r0: 0, r1: 0, legend: false, panels: pEvery || pFirst });
+  const lastBand = () => down[down.length - 1];
+  if (panelsH > 0 && (dpg === 'last' || dpg === 'new')) { // after the table: on the last page when it fits there ('last'), else on pages of their own
+    if (dpg === 'last' && (!rows.length || used + panelsH <= cap0)) { lastBand().panels = true; used += panelsH; } else { down.push({ r0: rows.length, r1: rows.length, legend: false, panels: true }); used = panelsH; }
+  }
   if (wantLegend && !everyLegend) {
-    const last = down[down.length - 1];
-    if (!rows.length || used + legendH <= cap) last.legend = true; else down.push({ r0: rows.length, r1: rows.length, legend: true });
+    const last = lastBand();
+    if (!rows.length || used + legendH <= cap0) last.legend = true; else down.push({ r0: rows.length, r1: rows.length, legend: true });
   }
   const pages = [];
   down.forEach((d, ri) => {
-    const only = d.legend && d.r0 === d.r1 && rows.length > 0; // a page of its own for the legend: one page, not one per column
+    const only = d.legend && !d.panels && d.r0 === d.r1 && rows.length > 0; // a page of its own for the legend: one page, not one per column
     across.forEach((a, ci) => {
       if (only && ci > 0) return;
       const legend = everyLegend ? (m.legendPages === 'all' || (ri === 0 && ci === 0)) : d.legend && (only || ci === across.length - 1);
-      pages.push({ n: pages.length + 1, ri, ci, from: a.from, to: a.to, r0: d.r0, r1: d.r1, legend, ...(pt.leftFirstOnly && tableW > 0 && ci > 0 ? { noTable: true } : {}) });
+      pages.push({ n: pages.length + 1, ri, ci, from: a.from, to: a.to, r0: d.r0, r1: d.r1, legend, ...(rightW > 0 && (!lastOnly || ci === across.length - 1) ? { right: true } : {}), ...(d.panels ? { panels: true } : {}), ...(pt.leftFirstOnly && tableW > 0 && ci > 0 ? { noTable: true } : {}) });
     });
   });
   return { scale, room, across, down, pages, count: pages.length, ...(pt.left ? {} : { noLeft: true }) };
