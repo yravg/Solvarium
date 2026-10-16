@@ -425,6 +425,7 @@
     "test:props-windows": "node scripts/test-props-windows.mjs",
     "test:help-e1-cost": "node scripts/test-help-e1-cost.mjs",
     "test:help-e1-overtime": "node scripts/test-help-e1-overtime.mjs",
+    "test:help-e1-eva": "node scripts/test-help-e1-eva.mjs",
     "test:props-windows-ui": "node scripts/test-props-windows-ui.mjs",
     "test:back": "node scripts/test-back.mjs",
     "test:back-ui": "node scripts/test-back-ui.mjs",
