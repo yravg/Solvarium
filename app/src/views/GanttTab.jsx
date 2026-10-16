@@ -28,6 +28,7 @@ function useSlot(id) {
 import { PlayBar, GanttSCurve } from './GanttPlay.jsx';
 import GanttInteract from './GanttInteract.jsx';
 import GanttColChooser from './GanttColChooser.jsx';
+import GroupSortDialog from './GroupSortDialog.jsx';
 import { DiagramsMenu, DiagramPanes } from './GanttDiagrams.jsx';
 import { ResTree, RxRow, Expander, ResChildRow, MatGridRow, ResXTools } from './ResMatBits.jsx';
 import { useWsStrings } from '../workspace/strings.js';
@@ -361,6 +362,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '6px 12px 8px' }}>
       {toolSlot ? createPortal(tool, toolSlot) : tool}
       {optsOpen ? createPortal(<div className="gt-opts-pop" role="dialog" data-testid="gantt-opts-pop" aria-label={tr('ws.rb.c_gtopts')} style={optsPos()}>{opts}</div>, document.body) : null}
+      {app.state.gtGroupDlg ? <GroupSortDialog app={app} /> : null}
       <div style={{ flex: 1, minHeight: 0, background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <WsEmbed app={app} kind="selector" />
         {ctx && v.gtActMode && (playOpen || playing) ? <PlayBar ctx={ctx} /> : null}
