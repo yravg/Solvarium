@@ -55,6 +55,20 @@ export function costOn(baseCost, periods, dayMs) {
   for (const p of periods || []) { const st = periodCovers(p, dayMs); if (st != null && st >= bestStart && p.cost != null && p.cost !== '') { best = p; bestStart = st; } }
   return best ? +best.cost : baseCost;
 }
+/**
+ * Cost per day of resource `rid` on day `dayMs` (the resource's base day rate `base` when no cost period covers it). A period's cost is the sum of the cost components
+ * in its properties (F104 resPeriod, key `<resource>|<period id>`) when it has any, else its Cost cell; a period whose "Use in calculations" is off is skipped.
+ */
+export function resourceDayCost(project, rid, base, dayMs) {
+  const list = ((project.ext && project.ext.F57 && project.ext.F57.avail) || {})[rid];
+  if (!list || !list.length) return base;
+  const pr = (((project.ext || {}).F104 || {}).props || {}).resPeriod || {};
+  const eff = list.filter(p => (pr[rid + '|' + p.id] || {}).use !== false).map(p => {
+    const cs = (pr[rid + '|' + p.id] || {}).comps;
+    return cs && cs.length ? { ...p, cost: cs.reduce((a, c) => a + (+c.value || 0), 0) } : p;
+  });
+  return costOn(base, eff, dayMs);
+}
 
 /**
  * Availability periods as instants for the Spider RSC leveller (spiderRsc.js `model.resources.get(code).avail`): { [resourceId]: [{ s, f, cap }] }, [s, f) in ms,

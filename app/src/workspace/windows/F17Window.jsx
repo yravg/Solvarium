@@ -42,7 +42,8 @@ export default function F17Window({ api, props }) {
   const [msg, setMsg] = React.useState(null);
   const pc = planContext(app);
   const R = React.useMemo(() => RM.readResources(p), [p]);
-  const A = React.useMemo(() => RM.readAssignments(p, { assigned: pc.assigned }), [p, pc.run]);
+  const uP = usageOf(app, 'leveled') || usageOf(app, 'unleveled'); // the plan on screen prices the resource cost periods
+  const A = React.useMemo(() => RM.readAssignments(p, { assigned: pc.assigned, plan: uP }), [p, pc.run, uP && uP.S]);
   const uL = usageOf(app, 'leveled'), uU = usageOf(app, 'unleveled');
   const planKey = which || (uL ? 'leveled' : 'unleveled'), plan = planKey === 'leveled' && uL ? uL : uU;
   const day0 = (plan && plan.day0) || 0, df = (d) => (d == null ? '—' : fmtDay(day0 + d * DAY));

@@ -27,6 +27,8 @@ export const FAST = [
   'test:gantt-asgtree',
   'test:whatsnew',
   'test:props-windows',
+  'test:help-e1-costperiods',
+  'test:help-e1-respcost',
   'test:help-e1-eva',
   'test:help-e1-overtime',
   'test:help-e1-cost',

@@ -44,7 +44,8 @@ export default function F14Window({ api, props }) {
   const hasMatF = MT.normalizeMaterials(p.ext && p.ext.F59).materials.length > 0;
 
   const R = React.useMemo(() => RM.readResources(p), [p]);
-  const A = React.useMemo(() => RM.readAssignments(p, { assigned: pc.assigned }), [p, pc.run]);
+  const uP = usageOf(app, 'leveled') || usageOf(app, 'unleveled'); // the plan on screen prices the resource cost periods
+  const A = React.useMemo(() => RM.readAssignments(p, { assigned: pc.assigned, plan: uP }), [p, pc.run, uP && uP.S]);
   const bk = React.useMemo(() => bookingsOf(A.rows), [A]);
   const uU = usageOf(app, 'unleveled'), uL = usageOf(app, 'leveled');
   const build = (u) => (u ? LD.loadingModel({ project: p, resources: R, usage: u.usage, S: u.S, F: u.F, makespan: u.makespan, bookings: bk, day0: u.day0, avail: availabilityFn(p, u.day0, u) }) : null);

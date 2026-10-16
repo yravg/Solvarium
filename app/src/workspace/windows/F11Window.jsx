@@ -6,7 +6,7 @@ import React from 'react';
 import * as RM from '../logic/resModel.js';
 import * as CALC from '../logic/assignCalc.js';
 import { resizePreview, variableRows } from '../logic/resize.js';
-import { planContext, spiderOn } from '../logic/plan.js';
+import { planContext, usageOf, spiderOn } from '../logic/plan.js';
 import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, n3, saveProject } from './c05ui.jsx';
 
 const TOPT = new Set(CALC.OPTIONAL_COLUMNS);
@@ -15,7 +15,8 @@ export default function F11Window({ api, props }) {
   const bump = useLive(api);
   const t = api.t, p = api.project(), app = api.app;
   const pc = planContext(app);
-  const A = React.useMemo(() => RM.readAssignments(p, { assigned: pc.assigned, delays: pc.delays }), [p, pc.run, pc.leveled]);
+  const uP = usageOf(app, 'leveled') || usageOf(app, 'unleveled'); // the plan on screen prices the resource cost periods
+  const A = React.useMemo(() => RM.readAssignments(p, { assigned: pc.assigned, delays: pc.delays, plan: uP }), [p, pc.run, pc.leveled, uP && uP.S]);
   const tot = React.useMemo(() => RM.rollup(p, A.rows), [A]);
   const src = RM.srcOf(p), cur = p.currency || '';
   const [view, setView] = React.useState((props && props.view) || 'all');
