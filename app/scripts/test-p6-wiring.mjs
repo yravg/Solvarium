@@ -65,7 +65,7 @@ function openApp(text, profile) {
   project.key = 'custom';
   const app = K.makeApp(project, { custom: true, startDate: '2024-10-14' });
   K.mixin(app, K.settingsActions, K.dashboardActions);
-  Object.assign(app, { indicatorInputs() { return []; }, fmtDate(d) { return 'day ' + d; }, unit() { return 'd'; }, startUTC() { return Date.UTC(2024, 9, 14); }, downloadText() {} });
+  Object.assign(app, { wsApi() { return { role: () => 'owner', setExt() {} }; }, indicatorInputs() { return []; }, fmtDate(d) { return 'day ' + d; }, unit() { return 'd'; }, startUTC() { return Date.UTC(2024, 9, 14); }, downloadText() {} });
   app.state.updates = []; app.state.dcma = null;
   app._custom = { kind: 'XER', name: 'syn.xer', project, meta, xer: text };
   app.calcRestore(); // what opening a version does: reads the saved profile (none here) and marks the day grid the P6 file describes
