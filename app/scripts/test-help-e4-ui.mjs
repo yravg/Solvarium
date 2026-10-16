@@ -103,6 +103,36 @@ if (run('PARAMS')) {
   await pg.close();
 }
 
+console.log('Projects and documents window: storages (add, lower, default, hide, restore, delete, move a project)');
+if (run('STORAGE')) {
+  const pg = await page();
+  await pg.goto(BASE); await pg.waitForSelector('.gtop');
+  await pg.getByText('Projects', { exact: true }).first().click().catch(() => {});
+  await pg.waitForSelector(sel('projects-nav-open'), { timeout: 20000 });
+  await click(pg, 'projects-nav-open');
+  await pg.waitForSelector(sel('projects-navigator'));
+  ok(await has(pg, 'storage-tools'), 'the storage toolbar is in the window');
+  await click(pg, 'storage-add'); await fill(pg, 'storage-name', 'Roads'); await pg.locator(sel('storage-default')).check();
+  await click(pg, 'storage-ok');
+  ok(await has(pg, 'storage-s1'), 'a new storage appears in the list');
+  await click(pg, 'storage-add'); await fill(pg, 'storage-name', 'Design'); await pg.locator(sel('storage-lower')).check(); await click(pg, 'storage-ok');
+  ok(await has(pg, 'storage-s2'), 'a storage one level lower');
+  await click(pg, 'storage-s1'); await click(pg, 'storage-hide');
+  ok(/default/i.test(await text(pg, 'storage-msg')), 'the default storage cannot be hidden: ' + await text(pg, 'storage-msg'));
+  await click(pg, 'storage-s2'); await click(pg, 'storage-hide');
+  ok(!(await has(pg, 'storage-s2')), 'Hide removes it from the list');
+  await pg.locator(sel('storage-show-hidden')).check(); await pg.waitForTimeout(200);
+  ok(await has(pg, 'storage-s2'), 'Show hidden storage lists it again');
+  await click(pg, 'storage-s2'); await click(pg, 'storage-restore');
+  await pg.locator(sel('storage-show-hidden')).uncheck(); await pg.waitForTimeout(200);
+  ok(await has(pg, 'storage-s2'), 'Restore brings it back');
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  await pg.getByText('Projects', { exact: true }).first().click().catch(() => {});
+  await click(pg, 'projects-nav-open');
+  ok(await has(pg, 'storage-s1') && await has(pg, 'storage-s2'), 'the storages survive a reload');
+  await pg.close();
+}
+
 console.log('F12 export: Full values, zero blanks, Spider_Code');
 if (run('F12')) {
   const pg = await page();

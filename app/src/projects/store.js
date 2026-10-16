@@ -19,6 +19,7 @@ import { auditUser, logAudit } from './auditLog.js';
 import { projectHash } from '../workspace/logic/refBooks.js';
 import { PAYLOAD_SCHEMA, readPayload } from './schema.js';
 import { STORAGE_KEYS } from '../ids.js';
+import { load as loadStorages, defaultId as defaultStorage } from './storages.js';
 
 const KEY = STORAGE_KEYS.projects;
 const DAY = 86400000;
@@ -267,7 +268,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
         id: ++db.seq, code: uniqueCode(db, body.code || entry.code),
         name: body.name || (clone ? entry.name + ' copy' : entry.key === 'blank' && !body.project ? 'New project' : payload.name || 'Imported project'),
         location: body.location ?? (entry.location || ''), industry: body.industry ?? entry.industry, contract_no: body.contract_no || '',
-        kind: clone ? 'demo' : 'my', notes: body.notes || '', cutoffs: [], updated_at: now(),
+        kind: clone ? 'demo' : 'my', notes: body.notes || '', cutoffs: [], updated_at: now(), ...(!clone && defaultStorage(loadStorages()) ? { storage: defaultStorage(loadStorages()) } : {}),
         ...(identity ? { identity } : {}), ...(body.ai_built ? { ai_built: String(body.ai_built) } : {}), ...(planId != null ? { plan_id: planId } : {}), archived_at: null,
       };
       db.projects.push(p);
@@ -286,6 +287,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
         p.code = code;
       }
       for (const k of ['name', 'location', 'industry', 'contract_no', 'notes']) if (body[k] !== undefined) p[k] = String(body[k]);
+      if (body.storage !== undefined) { if (body.storage) p.storage = String(body.storage); else delete p.storage; } // a storage of projects/storages.js; empty = the root
       p.updated_at = now(); write(db); await settle(); return p;
     },
     // DELETE /api/projects/:id { code } — typed-code match, never catalog, never the last `my` project; audited.
