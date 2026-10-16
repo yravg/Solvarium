@@ -133,7 +133,7 @@ export function webViewerMiddleware(file = FILE, allow = isLocal, verify = produ
         if (p !== '/view/api/projects') return send(404, { error: 'not found' });
         if (req.method !== 'POST') return send(405, { error: 'POST only' });
         if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'cross-site' });
-        const b = await readBody(req, MAX_POST), user = s(b.user, 40), pw = typeof b.password === 'string' ? b.password : '', addr = req.socket.remoteAddress || '', now = Date.now(), burst = 'land|' + addr;
+        const b = await readBody(req, MAX_POST), user = s(b.user, MAIL_MAX), pw = typeof b.password === 'string' ? b.password : '', addr = req.socket.remoteAddress || '', now = Date.now(), burst = 'land|' + addr;
         for (const [k, v] of fails) if (now - v.first > v.win) fails.delete(k);
         const fb = fails.get(burst);
         if ((fb && fb.n >= BURST_N) || fails.size >= MAX_FAILS) return send(429, { error: 'Too many attempts. Wait a minute.' }, { 'Retry-After': '60' });
@@ -144,7 +144,17 @@ export function webViewerMiddleware(file = FILE, allow = isLocal, verify = produ
         else for (const [slug, x] of cands) {
           const key = slug + '|' + user + '|' + addr, f = fails.get(key), u = x.users[user];
           if (f && f.n >= LOCK_N) { locked = true; continue; }
-          if (eq(await hashPw(pw, u.salt), u.hash)) hits.push([slug, x, key]); else miss.push([key, LOCK_MS]);
+          if (eq(await hashPw(pw, u.salt), u.hash)) hits.push([slug, x, key, user]); else miss.push([key, LOCK_MS]);
+        }
+        // the sites that sign in with a product account (e-mail): the product server checks the password once for all of them (same allowlist rule as the site's own page)
+        const mail = user.toLowerCase(), prod = verify && EMAIL.test(mail) && pw.length >= 1 && pw.length <= 200 ? Object.entries(loadSites(file).sites).filter(([, x]) => x.auth === 'users' && Object.hasOwn(x.users, mail)).slice(0, 20) : [];
+        if (prod.length) {
+          const key = 'land|' + mail + '|' + addr, f = fails.get(key);
+          if (f && f.n >= LOCK_N) locked = true;
+          else {
+            let acct; try { acct = await verify(mail, pw); } catch { return send(503, { error: 'The product server could not be reached. Try again later.' }); }
+            if (acct) for (const [slug, x] of prod) hits.push([slug, x, key, mail]); else miss.push([key, LOCK_MS]);
+          }
         }
         if (!hits.length) {
           for (const [k, win] of [...miss, [burst, BURST_MS]]) { const f = fails.get(k); fails.set(k, f ? { ...f, n: f.n + 1 } : { n: 1, first: now, win }); }
@@ -152,8 +162,8 @@ export function webViewerMiddleware(file = FILE, allow = isLocal, verify = produ
         }
         for (const [k, v] of sessions) if (v.exp < now) sessions.delete(k);
         const secure = req.socket.encrypted || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '', cookies = [];
-        for (const [slug, , key] of hits) { fails.delete(key); const t = crypto.randomBytes(24).toString('base64url'); sessions.set(t, { slug, user, exp: now + SESSION_MS }); cookies.push('sm_view_' + slug + '=' + t + '; Path=/view/' + slug + '; HttpOnly; SameSite=Strict; Max-Age=' + SESSION_MS / 1000 + secure); }
-        return send(200, { projects: hits.map(([slug, x]) => ({ slug, title: x.title, round: x.round.id, dataDate: x.round.dataDate || '', access: x.users[user].access, views: ['act', 'gantt'] })) }, { 'Set-Cookie': cookies });
+        for (const [slug, , key, who] of hits) { fails.delete(key); const t = crypto.randomBytes(24).toString('base64url'); sessions.set(t, { slug, user: who, exp: now + SESSION_MS }); cookies.push('sm_view_' + slug + '=' + t + '; Path=/view/' + slug + '; HttpOnly; SameSite=Strict; Max-Age=' + SESSION_MS / 1000 + secure); }
+        return send(200, { projects: hits.map(([slug, x, , who]) => ({ slug, title: x.title, round: x.round.id, dataDate: x.round.dataDate || '', access: x.users[who].access, views: ['act', 'gantt'] })) }, { 'Set-Cookie': cookies });
       }
       if (planner) {
         if (req.headers['sec-fetch-site'] === 'cross-site' || !allow(req)) return send(403, { error: 'This computer only' });
