@@ -394,6 +394,7 @@ jobs:
       - run: npm run test:gantt-asgtree
       - run: npm run test:whatsnew
       - run: npm run test:props-windows
+      - run: npm run test:help-e1-otcost
       - run: npm run test:help-e1-teamlag
       - run: npm run test:help-e1-mcvalues
       - run: npm run test:help-e1-teamfixed
