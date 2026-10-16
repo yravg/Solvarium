@@ -27,6 +27,7 @@ export const FAST = [
   'test:gantt-asgtree',
   'test:whatsnew',
   'test:props-windows',
+  'test:help-e1-otcost',
   'test:help-e1-teamlag',
   'test:help-e1-mcvalues',
   'test:help-e1-teamfixed',
@@ -76,6 +77,7 @@ export const NOT_IN_CI = {
   'test:planlab-tab-ui': UI + '; Spider 1km_road_*.json from the Project folders shelf (SKIPs without)',
   'test:gantt-assign-ui': UI + '; Playwright smoke on a synthetic Spider file and the 1km_road_5 demo (needs a served app, UI_URL)',
   'test:wc-ui': UI + '; Playwright smoke of help wave C on the 1km_road_5 demo (overload bar, marker, Spider risk tab, Dashboard element; needs a served app, UI_URL)',
+  'test:help-e1-ui': UI + '; Playwright smoke of help wave E1 on the 1km_road_5 demo (overtime and a resource cost period change the cost roll-up; needs a served app, UI_URL)',
   // the benchmarks and real-file gates of the 5 Oct merge: they read the owner's datasets (OneDrive P6 / Spider folders), minutes each
   'test:bench-psplib': 'benchmark on the owner\'s planlabai_dataset (AIRL_PSPLIB_DIR); bench.yml / owner machine',
   'test:bench-psplib-search': 'benchmark (seeded search) on the owner\'s planlabai_dataset; owner machine',
