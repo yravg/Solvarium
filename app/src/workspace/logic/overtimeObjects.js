@@ -6,7 +6,9 @@
 import { weekShifts } from './calShifts.js';
 import { normalizeRule, fmtMin } from './overtime.js';
 
-export const readOvertimeObjects = (project) => ((project && project.ext && project.ext.F57 && project.ext.F57.otObjects) || []);
+// Stored shape (shared with otObjects.js of the reference-book wave): comps is a map { component code: percent }; an older array [{ comp, pct }] is read too.
+const compList = (c) => (Array.isArray(c) ? c.map(x => ({ comp: String(x.comp || '*'), pct: Number(x.pct) })) : Object.entries(c || {}).map(([comp, pct]) => ({ comp, pct: Number(pct) })));
+export const readOvertimeObjects = (project) => ((project && project.ext && project.ext.F57 && project.ext.F57.otObjects) || []).map(o => ({ ...o, comps: compList(o.comps), resources: o.resources || [] }));
 const calIds = (p) => new Set([...Object.keys(p.calendars || {}), ...(((p.spiderSource || {}).calendars) || []).map(c => String(c.Code))]);
 const resIds = (p) => new Set([...(p.resources || []).map(r => r.id), ...(((p.spiderSource || {}).resources) || []).map(r => String(r.Code))]);
 
@@ -22,7 +24,7 @@ export function setOvertimeObjects(project, list) {
     if (comps.some(c => !(Number.isFinite(c.pct) && c.pct >= 0))) return { error: 'pct' };
     const resources = [...new Set((o.resources || []).map(String))];
     if (resources.some(r => !res.has(r))) return { error: 'resource' };
-    out.push({ code, name: String(o.name || code), calendar: String(o.calendar), comps, resources });
+    out.push({ code, name: String(o.name || code), calendar: String(o.calendar), comps: Object.fromEntries(comps.map(c => [c.comp, c.pct])), resources });
   }
   const f57 = { ...((project.ext && project.ext.F57) || {}) };
   if (out.length) f57.otObjects = out; else delete f57.otObjects;
