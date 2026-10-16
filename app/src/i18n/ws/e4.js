@@ -38,6 +38,15 @@ const S = {
   'cn_baseline': ['Field value in the baseline project', 'Nilai kolom pada proyek dasar'], 'cn_comparison': ['Field value in the compared project', 'Nilai kolom pada proyek pembanding'], 'cn_difference': ['Difference between the current and the compared project', 'Selisih proyek saat ini dan pembanding'],
   'cn_critical': ['Critical value', 'Nilai kritis'], 'cn_target': ['Target value', 'Nilai target'], 'cn_prob3': ['Probability of meeting the target (3 scenarios)', 'Probabilitas mencapai target (3 skenario)'],
   'cn_default': ['Default {w}', 'Bawaan {w}'], 'cn_preview': ['Preview: {a}', 'Pratinjau: {a}'], 'cn_changed': ['{n} renamed', '{n} diganti nama'],
+  // reports (F47)
+  'span_whole': ['Whole project', 'Seluruh proyek'], 'span_dates': ['Dates below', 'Tanggal di bawah'], 'span_toDataDate': ['From start to data date', 'Dari awal sampai tanggal data'],
+  'span_shift': ['Shift from data date', 'Geser dari tanggal data'], 'span_fromDataDate': ['From data date to the end', 'Dari tanggal data sampai akhir'],
+  'span_shift_a': ['Shift of beginning', 'Geser awal'], 'span_shift_b': ['Shift of end', 'Geser akhir'],
+  'ver_current': ['Current version', 'Versi saat ini'], 'ver_compared': ['Compared version', 'Versi pembanding'],
+  'ver_loaded': ['compared version loaded', 'versi pembanding dimuat'], 'ver_none': ['pick a version on the Variance tab', 'pilih versi di tab Varians'],
+  'ck_blank_rows': ['Delete blank rows', 'Hapus baris kosong'], 'ck_blank_cols': ['Delete blank columns', 'Hapus kolom kosong'], 'ck_total': ['Total column', 'Kolom total'],
+  'ck_mid': ['Intermediate values', 'Nilai antara'], 'ck_total_only': ['Total only', 'Hanya total'], 'ck_ask': ['Ask for version and period before the report', 'Tanya versi dan periode sebelum laporan'],
+  'ask_text': ['Report on the {v} for {a} to {b}.', 'Laporan untuk {v} periode {a} sampai {b}.'], 'ask_run': ['Run the report', 'Jalankan laporan'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { const key = k.startsWith('ws.') ? k : 'ws.e4.' + k; en[key] = e; id[key] = i; } // a key that starts with 'ws.' keeps its full name

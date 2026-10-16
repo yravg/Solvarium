@@ -15,6 +15,7 @@ import { layouts as layoutsOf } from '../components/layoutActions.js';
 import { savedOf } from '../logic/filterBuilder.js';
 import * as RT from '../logic/reportTemplates.js';
 import * as RV from '../logic/reportVariance.js';
+import { resolveSpan, MODES } from '../logic/reportSpan.js';
 import { runHealth } from '../../agent/dcma.js';
 import { writeXlsx, download, rowsCsv } from '../../analysis/forensics/xlsx.js';
 import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, Check, today, winTip, onCtx, tipProps } from './c10kit.jsx';
@@ -58,6 +59,7 @@ export default function F47Window({ api, props }) {
   const [setup, setSetup] = React.useState(() => PS.normalizeSetup(RT.STARTERS.find(x => x.id === 'starter:print:gantt_a3').setup));
   const [pageIdx, setPageIdx] = React.useState(0), [logoErr, setLogoErr] = React.useState('');
   const [zoom, setZoom] = React.useState(50);
+  const [ranOnce, setRanOnce] = React.useState(false); // Define version number and report period: confirmed for this template
   const [tname, setTname] = React.useState('');
   const [scope, setScope] = React.useState('project');
   const [recipient, setRecipient] = React.useState('');
@@ -70,14 +72,18 @@ export default function F47Window({ api, props }) {
 
   const wk = SPO.weekStart({ weekSun: spiderOpt('weekSun', false) }); // Workspace options: week from Sunday
   const persist = (next, label) => { setStore(next); api.setExt('F47', next, label); };
-  const d = { ...def, start: def.start || range.start, end: def.end || range.end };
+  const dataIso = RG.isoOfDay(day0 + ((proj && proj.dataDate) | 0)), spanned = ['toDataDate', 'shift', 'fromDataDate'].includes(def.span.mode); // help: For a given period
+  const d = { ...def, start: def.start || range.start, end: def.end || range.end, ...(spanned ? resolveSpan(def.span, { projStart: range.start, projEnd: range.end, dataDate: dataIso }) : {}) };
+  const asked = def.askSpan && !ranOnce; // help: Define version number and report period: the report waits for the planner to confirm both
+  const useRev = def.version === 'compared' && rev ? rev : null; // help: Version of a parameter (Compared); the Current one is the plan on screen
+  const revCpm = React.useMemo(() => { if (!useRev) return null; try { const c = api.engine().solveCPM(useRev); return c && c.ok ? c : null; } catch { return null; } }, [useRev]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- the report (designer) and the 2D pivot
-  const items = React.useMemo(() => (ready ? RG.costItems(proj, cpm, day0, { measure: d.measure }) : []), [proj, cpm, day0, d.measure, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const items = React.useMemo(() => (ready ? (useRev && revCpm ? RG.costItems(useRev, revCpm, day0, { measure: d.measure }) : RG.costItems(proj, cpm, day0, { measure: d.measure })) : []), [proj, cpm, day0, d.measure, ready, useRev, revCpm]); // eslint-disable-line react-hooks/exhaustive-deps
   const customKey = d.custom.join(',');
   const grid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: d.unit, custom: d.custom, weekStart: wk }), [d.start, d.end, d.unit, customKey, wk]); // eslint-disable-line react-hooks/exhaustive-deps
   const placed = React.useMemo(() => (grid.ok ? RG.place(items, grid.periods) : []), [items, grid]);
-  const rep = grid.ok ? RG.report(d, placed, grid.periods) : null;
+  const rep = grid.ok && !asked ? RG.report(d, placed, grid.periods) : null;
   const pgrid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: pv.unit, custom: d.custom, weekStart: wk }), [d.start, d.end, pv.unit, customKey, wk]); // eslint-disable-line react-hooks/exhaustive-deps
   const pivot = pgrid.ok && tab === 'pivot' ? RG.pivot2d(RG.place(items, pgrid.periods), pgrid.periods, { rowBy: pv.rowBy, level: Number(pv.level) || 0 }) : null;
 
@@ -129,7 +135,7 @@ export default function F47Window({ api, props }) {
     setMsg({ kind: 'good', text: t(makeCurrent ? 'ws.f47.saved_cur' : 'ws.f47.saved', { name: r.template.name }) });
   };
   const useTpl = (x) => {
-    if (x.kind === 'print') { setSetup(PS.normalizeSetup(x.setup)); setPageIdx(0); setTab('print'); } else if (x.kind === 'sptrend') api.open(x.target.id, x.target.props); else if (x.kind === 'report') { setDef(RT.normalizeDef(x.def)); setTab('report'); } else { setRunTpl(x.id); setTab('vrun'); }
+    if (x.kind === 'print') { setSetup(PS.normalizeSetup(x.setup)); setPageIdx(0); setTab('print'); } else if (x.kind === 'sptrend') api.open(x.target.id, x.target.props); else if (x.kind === 'report') { setRanOnce(false); setDef(RT.normalizeDef(x.def)); setTab('report'); } else { setRunTpl(x.id); setTab('vrun'); }
   };
   const allTpl = RT.KINDS.flatMap(k => RT.listTemplates(store, k));
   const current = store.current ? allTpl.find(x => x.id === store.current.templateId) : null;
@@ -148,7 +154,7 @@ export default function F47Window({ api, props }) {
 
   const unitOpts = RG.UNITS.map(v => ({ v, label: t('ws.f47.un_' + v) }));
   const periodsText = grid.ok ? t('ws.f47.n_periods', { n: grid.periods.length, unit: t('ws.f47.adj_' + d.unit) }) : errText(grid.error);
-  const setD = (patch) => setDef(s => ({ ...s, ...patch }));
+  const setD = (patch) => setDef(s => { const n = { ...s, ...patch }; return n.showTotal || n.showIntermediate ? n : { ...n, showTotal: true }; }); // Total and Intermediate cannot both be off
   const setField = (f, on) => setD({ fields: on ? RG.FIELDS[d.object].filter(x => x === f || d.fields.includes(x)) : d.fields.filter(x => x !== f) });
   const outside = placed.reduce((a, it) => a + (it.outside || 0), 0);
   const customBox = (unit) => (unit === 'custom' ? <Field label={t('ws.f47.lbl_custom')}><input className="c10-input" style={{ width: 220 }} defaultValue={d.custom.join(', ')} onBlur={(e) => setD({ custom: e.target.value.split(/[\s,;]+/).filter(Boolean) })} data-testid="f47-custom" {...tp('custom')} /></Field> : null);
@@ -190,6 +196,27 @@ export default function F47Window({ api, props }) {
           <span {...tp('ck_cumulative')}><Check checked={d.cumulative} onChange={(v) => setD({ cumulative: v })} label={t('ws.f47.ck_cumulative')} testid="f47-ck-cumulative" /></span>
           <span {...tp('ck_budget')}><Check checked={d.budget} onChange={(v) => setD({ budget: v })} label={t('ws.f47.ck_budget')} testid="f47-ck-budget" /></span>
         </div>
+        <div className="c10-filters" style={{ marginTop: 8 }} data-testid="f47-span-box">
+          <Sel value={d.span.mode} onChange={(v) => setD({ span: { ...d.span, mode: v } })} testid="f47-span-mode" options={MODES.map(v => ({ v, label: t('ws.e4.span_' + v) }))} />
+          {d.span.mode === 'shift' ? (
+            <>
+              <Sel value={d.span.unit} onChange={(v) => setD({ span: { ...d.span, unit: v } })} testid="f47-span-unit" options={['day', 'week', 'month', 'quarter', 'year'].map(v => ({ v, label: t('ws.f47.un_' + v) }))} />
+              <Field label={t('ws.e4.span_shift_a')}><input type="number" className="c10-input" style={{ width: 70 }} value={d.span.shiftStart} onChange={(e) => setD({ span: { ...d.span, shiftStart: e.target.value } })} data-testid="f47-span-a" /></Field>
+              <Field label={t('ws.e4.span_shift_b')}><input type="number" className="c10-input" style={{ width: 70 }} value={d.span.shiftEnd} onChange={(e) => setD({ span: { ...d.span, shiftEnd: e.target.value } })} data-testid="f47-span-b" /></Field>
+            </>
+          ) : null}
+          <Chip kind="good" testid="f47-span-chip">{d.start + ' - ' + d.end}</Chip>
+          <Sel value={d.version} onChange={(v) => setD({ version: v })} testid="f47-version" options={[{ v: 'current', label: t('ws.e4.ver_current') }, { v: 'compared', label: t('ws.e4.ver_compared') }]} />
+          {d.version === 'compared' ? <Chip kind={useRev && revCpm ? 'good' : 'warn'} testid="f47-version-chip">{useRev && revCpm ? t('ws.e4.ver_loaded') : t('ws.e4.ver_none')}</Chip> : null}
+        </div>
+        <div className="c10-filters" style={{ marginTop: 8 }} data-testid="f47-shape-box">
+          <Check checked={d.deleteBlankRows} onChange={(v) => setD({ deleteBlankRows: v })} label={t('ws.e4.ck_blank_rows')} testid="f47-ck-blank-rows" />
+          <Check checked={d.deleteBlankCols} onChange={(v) => setD({ deleteBlankCols: v })} label={t('ws.e4.ck_blank_cols')} testid="f47-ck-blank-cols" />
+          <Check checked={d.showTotal} onChange={(v) => setD({ showTotal: v })} label={t('ws.e4.ck_total')} testid="f47-ck-total" />
+          <Check checked={d.showIntermediate} onChange={(v) => setD({ showIntermediate: v })} label={t('ws.e4.ck_mid')} testid="f47-ck-mid" />
+          <Check checked={d.totalOnly} onChange={(v) => setD({ totalOnly: v })} label={t('ws.e4.ck_total_only')} testid="f47-ck-total-only" />
+          <Check checked={d.askSpan} onChange={(v) => { setD({ askSpan: v }); setRanOnce(false); }} label={t('ws.e4.ck_ask')} testid="f47-ck-ask" />
+        </div>
         <div className="c10-filters" style={{ marginTop: 8 }} data-testid="f47-fields">
           <span className="c4-muted">{t('ws.f47.lbl_fields')}</span>
           {RG.FIELDS[d.object].map(f => <span key={f} {...tp('field')}><Check checked={d.fields.includes(f)} onChange={(v) => setField(f, v)} label={t('ws.f47.fld_' + f)} testid={'f47-fld-' + f} /></span>)}
@@ -202,18 +229,23 @@ export default function F47Window({ api, props }) {
           <Btn onClick={() => rep && csv(RG.tableRows(rep, d, L), 'report-' + d.object)} disabled={!rep} tip="ws.f47.tip_csv" testid="f47-csv">{t('ws.f47.csv')}</Btn>
           <Btn onClick={() => rep && printRows(t('ws.f47.sec_report'), RG.tableRows(rep, d, L))} disabled={!rep} tip="ws.f47.tip_print_tbl" testid="f47-print-report">{t('ws.f47.btn_print')}</Btn>
         </span>} testid="f47-report">
-        {!rep ? <div className="c10-note" data-testid="f47-err">{errText(grid.error)}</div> : (
+        {asked ? (
+          <div className="c10-filters" data-testid="f47-ask">
+            <span>{t('ws.e4.ask_text', { v: d.version === 'compared' ? t('ws.e4.ver_compared') : t('ws.e4.ver_current'), a: d.start, b: d.end })}</span>
+            <Btn kind="primary" onClick={() => setRanOnce(true)} testid="f47-ask-run">{t('ws.e4.ask_run')}</Btn>
+          </div>
+        ) : !rep ? <div className="c10-note" data-testid="f47-err">{errText(grid.error)}</div> : (
           <div className="c10-tbl-wrap">
             <table className="c4-tbl" data-testid="f47-table">
-              <thead><tr>{d.fields.map(f => <th key={f}>{t('ws.f47.fld_' + f)}</th>)}{rep.labels.map((l, i) => <th key={i} style={{ textAlign: 'right' }}>{l}</th>)}<th style={{ textAlign: 'right' }}>{t('ws.f47.total')}</th>{d.budget ? <th style={{ textAlign: 'right' }}>{t('ws.f47.budget')}</th> : null}{d.pctGrand ? <th style={{ textAlign: 'right' }}>{t('ws.f47.pct')}</th> : null}</tr></thead>
+              <thead><tr>{d.fields.map(f => <th key={f}>{t('ws.f47.fld_' + f)}</th>)}{rep.labels.map((l, i) => <th key={i} style={{ textAlign: 'right' }}>{l}</th>)}{d.showTotal ? <th style={{ textAlign: 'right' }}>{t('ws.f47.total')}</th> : null}{d.budget ? <th style={{ textAlign: 'right' }}>{t('ws.f47.budget')}</th> : null}{d.pctGrand ? <th style={{ textAlign: 'right' }}>{t('ws.f47.pct')}</th> : null}</tr></thead>
               <tbody>
                 {rep.lines.map((l, i) => {
-                  if (l.kind === 'group') return <tr key={i} data-testid={'f47-group-' + i}><td colSpan={d.fields.length + rep.labels.length + 1 + (d.budget ? 1 : 0) + (d.pctGrand ? 1 : 0)}><b>{l.label}</b></td></tr>;
+                  if (l.kind === 'group') return <tr key={i} data-testid={'f47-group-' + i}><td colSpan={d.fields.length + rep.labels.length + (d.showTotal ? 1 : 0) + (d.budget ? 1 : 0) + (d.pctGrand ? 1 : 0)}><b>{l.label}</b></td></tr>;
                   const lead = l.kind === 'row' ? d.fields.map(f => <td key={f}>{l.f && l.f[f] != null ? String(l.f[f]) : ''}</td>) : [<td key="l" colSpan={d.fields.length}><b>{l.kind === 'grand' ? t('ws.f47.grand') : t('ws.f47.group_total', { n: l.label })}</b></td>];
                   return (
                     <tr key={i} data-testid={l.kind === 'grand' ? 'f47-grand' : 'f47-line-' + i}>
                       {lead}{l.cells.map((c, j) => <td key={j} style={{ textAlign: 'right' }}>{c ? n0(c) : ''}</td>)}
-                      <td style={{ textAlign: 'right' }} data-testid={l.kind === 'grand' ? 'f47-grand-total' : undefined}><b>{n0(l.total)}</b></td>
+                      {d.showTotal ? <td style={{ textAlign: 'right' }} data-testid={l.kind === 'grand' ? 'f47-grand-total' : undefined}><b>{n0(l.total)}</b></td> : null}
                       {d.budget ? <td style={{ textAlign: 'right' }}>{n0(l.budget)}</td> : null}{d.pctGrand ? <td style={{ textAlign: 'right' }}>{l.pct != null ? l.pct.toFixed(1) + '%' : ''}</td> : null}
                     </tr>);
                 })}
