@@ -358,11 +358,13 @@ export function calendarOverlap(project, a, b) {
 }
 
 /** teams of an activity as the F11 team labels group its assignments, with the parameters kept in ext.F51.teams[act][team] = { lag (hours from the first team), prio, calendar, share (manual %) } */
+// Team lag unit (Spider team properties: Lag Type Time (Hours, Days) or Volume (Units, Percent of the activity volume)); Time units convert to hours here
+const LAG_UNITS = ['h', 'd', 'units', 'percent'], LAG_UNITS_H = { h: () => 1, d: (project) => hoursPerDay(project, project.defaultCal) };
 export function readTeams(project, act) {
   const A = readAssignments(project), rows = A.rows.filter(r => r.act === act && r.team);
   const tm = ((extOf(project, 'F51') || {}).teams || {})[act] || {};
   const ids = [...new Set(rows.map(r => r.team))];
-  return ids.map((id, i) => { const p = tm[id] || {}; return { id, name: str(p.name) || id, rows: rows.filter(r => r.team === id), lag: num(p.lag, 0), prio: p.prio != null ? num(p.prio) : i + 1, calendar: str(p.calendar), share: p.share != null ? num(p.share) : null }; });
+  return ids.map((id, i) => { const p = tm[id] || {}; return { id, name: str(p.name) || id, rows: rows.filter(r => r.team === id), lag: LAG_UNITS_H[p.lagUnit] ? num(p.lag, 0) * LAG_UNITS_H[p.lagUnit](project) : p.lagUnit === 'units' || p.lagUnit === 'percent' ? 0 : num(p.lag, 0), lagUnit: LAG_UNITS.includes(p.lagUnit) ? p.lagUnit : 'h', lagValue: num(p.lag, 0), prio: p.prio != null ? num(p.prio) : i + 1, calendar: str(p.calendar), share: p.share != null ? num(p.share) : null }; });
 }
 /**
  * The F51 teams of the activities as the leveller reads them (opts.teams, spiderRsc.js): the F11 team labels group the plain resource assignments, the F51 lag (hours) becomes engine
@@ -377,9 +379,12 @@ export function teamsForEngine(project, perHour = 3600) {
   for (const [act, rows] of byAct) {
     if (!rows.some(r => r.team) || rows.some(r => !r.team || r.kind !== 'res')) continue;
     const rule = teamRule(project, act), vol = volumeOf(project, act);
+    // Fixed teams and volume lags (F104 team props, F51 lag unit): the engine knows manual shares and time lags only, so hand it the shares and start hours teamModel works out
+    const tms = readTeams(project, act), special = tms.some(t => t.lagUnit === 'units' || t.lagUnit === 'percent') || tms.some(t => ['units', 'percent', 'duration'].includes(((((extOf(project, 'F104') || {}).props || {}).team || {})[act + '|' + t.id] || {}).fixedMode));
+    const m = special ? teamModel(project, act) : null, calc = m && m.ok ? new Map(m.teams.filter(x => x.used).map(x => [x.id, x])) : null;
     out[act] = {
       ...(vol && vol.vol > 0 ? { volume: vol.vol } : {}), ...(rule.maxTeams ? { maxTeams: rule.maxTeams } : {}),
-      teams: readTeams(project, act).map(t => ({ id: t.id, lag: t.lag * perHour, priority: -t.prio, ...(t.calendar ? { calendar: t.calendar } : {}), ...(rule.share === 'manual' && t.share != null ? { share: t.share } : {}),
+      teams: readTeams(project, act).map(t => ({ id: t.id, lag: (calc && calc.get(t.id) ? calc.get(t.id).start : t.lag) * perHour, priority: -t.prio, ...(t.calendar ? { calendar: t.calendar } : {}), ...(calc && calc.get(t.id) ? { share: calc.get(t.id).share } : rule.share === 'manual' && t.share != null ? { share: t.share } : {}),
         members: t.rows.map(r => ({ res: r.code, units: r.number * r.load / 100, ...(r.prod > 0 ? { prod: r.prod } : {}) })) })),
     };
   }
@@ -399,10 +404,11 @@ export function setTeam(project, act, id, patch) {
   if (!project.activities.some(a => a.id === act)) return { error: 'unknown' };
   if (patch.lag !== undefined && !(Number.isFinite(+patch.lag) && +patch.lag >= 0)) return { error: 'lag' };
   if (patch.prio !== undefined && !(Number.isFinite(+patch.prio) && +patch.prio >= 1)) return { error: 'prio' };
+  if (patch.lagUnit !== undefined && patch.lagUnit !== null && patch.lagUnit !== '' && !LAG_UNITS.includes(patch.lagUnit)) return { error: 'lagUnit' };
   if (patch.share !== undefined && patch.share !== null && !(Number.isFinite(+patch.share) && +patch.share >= 0 && +patch.share <= 100)) return { error: 'share' };
   if (patch.calendar !== undefined && patch.calendar !== '' && !(project.calendars && project.calendars[patch.calendar])) return { error: 'calendar' };
   const x = f51(project); x.teams = x.teams || {}; const m = x.teams[act] = x.teams[act] || {}; const e = { ...(m[id] || {}) };
-  for (const [k, v] of Object.entries(patch)) { if (v === null || v === '') delete e[k]; else e[k] = k === 'calendar' || k === 'name' ? str(v) : +v; }
+  for (const [k, v] of Object.entries(patch)) { if (v === null || v === '') delete e[k]; else e[k] = k === 'calendar' || k === 'name' || k === 'lagUnit' ? str(v) : +v; }
   m[id] = e;
   return { project: withExt(project, 'F51', x) };
 }
@@ -431,28 +437,50 @@ export function teamModel(project, act) {
   if (!teams.length) return { ok: false, error: 'no-teams', teams: [] };
   if (!vol || !(vol.vol > 0)) return { ok: false, error: 'no-volume', teams: [] };
   const res = new Map(readResources(project).map(r => [r.id, r])), actCal = a.cal || project.defaultCal;
+  const fixedOf = (id) => { const f = ((((extOf(project, 'F104') || {}).props || {}).team || {})[act + '|' + id]) || {}; return f.fixedValue > 0 && ['units', 'percent', 'duration'].includes(f.fixedMode) ? { mode: f.fixedMode, value: +f.fixedValue } : null; };
   const info = teams.map(t => {
     const rate = t.rows.reduce((s, r) => s + (r.prod != null ? r.prod * r.number * r.load / 100 : 0), 0);
     const overlap = t.calendar ? calendarOverlap(project, actCal, t.calendar) : { days: 1, of: 1, pct: 100 };
-    return { ...t, rate, overlap };
+    return { ...t, rate, overlap, fixed: fixedOf(t.id) };
   });
   const bad = info.find(t => t.calendar && (t.overlap.unknown || t.overlap.days === 0));
   if (bad) return { ok: false, error: 'no-overlap', team: bad.id, calendar: bad.calendar, teams: info };
   const sorted = [...info].sort((x, y) => x.prio - y.prio);
   const usedIds = new Set((rule.maxTeams ? sorted.slice(0, rule.maxTeams) : sorted).map(t => t.id));
-  const used = info.filter(t => usedIds.has(t.id));
+  const used = info.filter(t => usedIds.has(t.id)), free = used.filter(t => !t.fixed);
   if (rule.share === 'productivity') { if (used.some(t => !(t.rate > 0))) return { ok: false, error: 'no-prod', teams: info, team: used.find(t => !(t.rate > 0)).id }; }
-  else { const tot = used.reduce((s, t) => s + (t.share || 0), 0); if (Math.abs(tot - 100) > 1e-6) return { ok: false, error: 'share-sum', teams: info, total: tot }; if (used.some(t => !(t.rate > 0))) return { ok: false, error: 'no-prod', teams: info, team: used.find(t => !(t.rate > 0)).id }; }
-  const totalRate = used.reduce((s, t) => s + t.rate, 0);
-  const first = used.length ? Math.min(...used.map(t => t.lag)) : 0;
-  let hours = 0, cost = 0;
+  else { const tot = free.reduce((s, t) => s + (t.share || 0), 0); if (free.length && Math.abs(tot - 100) > 1e-6) return { ok: false, error: 'share-sum', teams: info, total: tot }; if (used.some(t => !(t.rate > 0))) return { ok: false, error: 'no-prod', teams: info, team: used.find(t => !(t.rate > 0)).id }; }
+  // Fixed teams (F104 team properties) take their part first; the rest of the volume goes to the other teams by the share rule
+  const fixedVol = (t) => t.fixed.mode === 'units' ? t.fixed.value : t.fixed.mode === 'percent' ? vol.vol * t.fixed.value / 100 : t.fixed.value * t.rate;
+  const rest = Math.max(0, vol.vol - used.reduce((s, t) => s + (t.fixed ? fixedVol(t) : 0), 0));
+  const totalRate = free.reduce((s, t) => s + t.rate, 0);
+  const volLag = (t) => t.lagUnit === 'units' || t.lagUnit === 'percent';
+  const timed = used.filter(t => !volLag(t)), first = timed.length ? Math.min(...timed.map(t => t.lag)) : 0;
+  const shareOf = (t) => t.fixed ? fixedVol(t) : rest * (rule.share === 'productivity' ? t.rate / totalRate : t.share / 100);
+  // a team with a volume lag starts when the teams with a time lag have made that volume together
+  const refs = timed.map(t => ({ s: t.lag - first, r: t.rate, f: t.lag - first + shareOf(t) / t.rate }));
+  const startVol = (t) => {
+    const need = t.lagUnit === 'units' ? t.lagValue : vol.vol * t.lagValue / 100;
+    if (!(need > 0)) return 0;
+    const pts = [...new Set(refs.flatMap(x => [x.s, x.f]))].sort((a, b) => a - b);
+    let made = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const slope = refs.reduce((q, x) => q + (x.s <= pts[i] && x.f >= pts[i + 1] ? x.r : 0), 0), seg = slope * (pts[i + 1] - pts[i]);
+      if (made + seg >= need - 1e-9) return slope > 0 ? pts[i] + (need - made) / slope : pts[i];
+      made += seg;
+    }
+    return null;
+  };
+  let hours = 0, cost = 0, lagFail = null;
   const out = info.map(t => {
     const on = usedIds.has(t.id);
     if (!on) return { ...t, used: false, share: 0, vol: 0, hours: 0, start: null, finish: null };
-    const pct = rule.share === 'productivity' ? t.rate / totalRate * 100 : t.share, v = vol.vol * pct / 100, h = v / t.rate, start = t.lag - first, finish = start + h;
+    const v = shareOf(t), pct = v / vol.vol * 100, h = v / t.rate, start = volLag(t) ? startVol(t) : t.lag - first, finish = start + h;
+    if (start == null) { lagFail = lagFail || t.id; return { ...t, used: true, share: 0, vol: 0, hours: 0, start: null, finish: null }; }
     hours = Math.max(hours, finish);
     for (const r of t.rows) { const rr = res.get(r.code); cost += h * r.number * r.load / 100 * ((rr || {}).perHour || 0); }
     return { ...t, used: true, share: round6(pct), vol: round6(v), hours: round6(h), start: round6(start), finish: round6(finish) };
   });
+  if (lagFail) return { ok: false, error: 'lag-volume', team: lagFail, teams: out };
   return { ok: true, teams: out, hours: round6(hours), vol: vol.vol, unit: vol.unit, cost: round6(cost), rule };
 }

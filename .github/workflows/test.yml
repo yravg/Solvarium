@@ -394,6 +394,19 @@ jobs:
       - run: npm run test:gantt-asgtree
       - run: npm run test:whatsnew
       - run: npm run test:props-windows
+      - run: npm run test:help-e1-centreqty
+      - run: npm run test:help-e1-teamengine
+      - run: npm run test:help-e1-otcost
+      - run: npm run test:help-e1-teamlag
+      - run: npm run test:help-e1-mcvalues
+      - run: npm run test:help-e1-teamfixed
+      - run: npm run test:help-e1-prodperiods
+      - run: npm run test:help-e1-centres
+      - run: npm run test:help-e1-costperiods
+      - run: npm run test:help-e1-respcost
+      - run: npm run test:help-e1-eva
+      - run: npm run test:help-e1-overtime
+      - run: npm run test:help-e1-cost
       - run: npm run test:back
       - run: npm run test:spider-eva-bcws
       - run: npm run test:hwd-step7

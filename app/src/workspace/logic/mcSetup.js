@@ -24,7 +24,7 @@ export const FIELD_SUPPORT = { duration: 'sampled', cost: 'derived', volume: 'no
 
 // ------------------------------------------------------------------ stored setup
 const DEFAULT = {
-  mode: 'sched', base: 'scenarios', tpl: { lo: 0.9, hi: 1.4, minDur: 3 }, dist: 'tri', iterations: DEFAULT_ITERATIONS, seed: 42,
+  mode: 'sched', basic: 'ml', base: 'scenarios', tpl: { lo: 0.9, hi: 1.4, minDur: 3 }, dist: 'tri', iterations: DEFAULT_ITERATIONS, seed: 42,
   corr: { fields: true, groups: true, resources: false }, fieldDist: {}, select: null, inputs: {}, events: [], groups: [],
   limits: { upper: 20, average: 8 }, classes: [80, 60, 40, 20], runs: [], trends: [],
   stop: { on: false, tolWd: 1 },   // QSR-002: end the run when P80 has converged (mc.js Aggregator); off = the run ends at the iteration cap
@@ -34,6 +34,7 @@ export function setupOf(project) {
   const x = (project.ext && project.ext.F66) || {};
   const s = { ...DEFAULT, ...x, tpl: { ...DEFAULT.tpl, ...x.tpl }, corr: { ...DEFAULT.corr, ...x.corr }, limits: { ...DEFAULT.limits, ...x.limits }, stop: { ...DEFAULT.stop, ...x.stop } };
   if (!MODES.includes(s.mode)) s.mode = 'sched';
+  if (!THREE.includes(s.basic)) s.basic = 'ml';
   if (!['scenarios', 'template', 'manual'].includes(s.base)) s.base = 'scenarios';
   if (!DIST_LABELS[s.dist]) s.dist = 'tri';
   s.fieldDist = Object.fromEntries(Object.entries(s.fieldDist || {}).filter(([f, d]) => FIELDS.includes(f) && DIST_LABELS[d]));
@@ -101,8 +102,10 @@ const portable = (p) => ({ name: p.name, activities: p.activities, calendars: p.
 /** What startSimulation takes: { project, cfg, opts } (or { ok: false, error }). */
 export function payloadOf(project, setup = setupOf(project)) {
   let p = project, cfg = buildCfg(project, setup);
+  // Basic Values (Spider Monte Carlo settings): the installation version is scheduled with the optimistic / pessimistic values of the inputs (most likely = the plan as it is); the draws still come from cfg
+  if (setup.basic === 'o' || setup.basic === 'p') p = setProjectValues(project, setup, setup.basic).project;
   if (setup.mode === 'none') {
-    const f = fixedPathProject(project);
+    const f = fixedPathProject(p);
     if (!f.ok) return f;
     p = f.project; cfg = { ...cfg, tracked: [f.term] };
   }
@@ -235,14 +238,16 @@ export function commonRisks(setup) {
 export const WRITE_MODES = ['dur', 'durcost', 'any'];
 export const ALLOW = { dur: ['duration'], durcost: ['duration', 'cost'], any: ['duration', 'cost', 'volume', 'productivity'] };
 export const writeModeOf = (project) => { const w = project && project.ext && project.ext.F66 && project.ext.F66.write; return WRITE_MODES.includes(w) ? w : 'dur'; };
+/** p may also be 'o' | 'ml' | 'p' (Spider: Set Optimistic / Most Likely / Pessimistic Values): the input's own three-point value. */
+const THREE = ['o', 'ml', 'p'];
 /** Set project values from the Monte Carlo fields: every input's duration becomes the p-th percentile, rounded to whole days. One edit. from = the inputs of a stored run (default: the setup now).
  *  -> { project, changed: [{id, from, to}], costChanged: [{id, from, to}] } (costChanged is empty unless the write mode allows cost). */
 export function setProjectValues(project, setup, p = 50, from) {
-  const inputs = from || inputsOf(project, setup).inputs, q = Math.min(0.999, Math.max(0.001, p / 100)), changed = [], costChanged = [], withCost = ALLOW[writeModeOf(project)].includes('cost');
+  const inputs = from || inputsOf(project, setup).inputs, q = THREE.includes(p) ? 0.5 : Math.min(0.999, Math.max(0.001, p / 100)), changed = [], costChanged = [], withCost = ALLOW[writeModeOf(project)].includes('cost');
   const activities = project.activities.map((a) => {
     const r = inputs[a.id];
     if (!r || a.status === 'Complete') return a;
-    const v = Math.max(0, Math.round(inverse(r, q))), key = a.status === 'Active' ? 'remain' : 'dur', cur = key === 'remain' ? (a.remain ?? a.dur) : a.dur;
+    const v = Math.max(0, Math.round(THREE.includes(p) ? r[p] : inverse(r, q))), key = a.status === 'Active' ? 'remain' : 'dur', cur = key === 'remain' ? (a.remain ?? a.dur) : a.dur;
     if (v === cur) return a;
     changed.push({ id: a.id, from: cur, to: v });
     const x = { ...a, [key]: v };
