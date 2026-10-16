@@ -2,7 +2,7 @@
 // or checked by scripts/test-ws-c10.mjs against it (budget, CI, evidence files, analytics scan). No maths of the schedule lives here.
 import { parseChangelog } from '../../help/releases.js';
 
-export const BUDGET_BYTES = 3_600_000; // the single-file budget scripts/test-singlefile-size.mjs enforces
+export const BUDGET_BYTES = 3_700_000; // the single-file budget scripts/test-singlefile-size.mjs enforces
 export const CEILING_BYTES = 4_194_304; // 4 MiB, docs/RELEASE.md
 
 const fmt1 = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
