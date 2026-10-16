@@ -33,11 +33,11 @@ export const SCHEMAS = {
     { id: 'links', fields: [], open: [['F11', 'assignments'], ['F59', 'materials'], ['F49', 'user_fields']] },
   ],
   asg: [
-    { id: 'data', fields: [f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('type', 'text', { max: 24 }), f('calendar', 'cal'), f('fixedCost', 'num', { min: 0, def: 0 }), f('notes', 'text', { multi: true })] },
+    { id: 'data', fields: [f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('type', 'text', { max: 24 }), f('calendar', 'cal'), f('fixedCost', 'num', { min: 0, def: 0, calc: true }), f('notes', 'text', { multi: true })] },
     { id: 'prod', fields: [f('prodPeriods', 'rows', { cols: 'prodPeriods', sort: 'start' })] },
     { id: 'links', fields: [], open: [['F34', 'performance'], ['F32', 'costs'], ['F59', 'materials']] },
   ],
-  asgMulti: [{ id: 'data', fields: [f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('fixedCost', 'num', { min: 0, def: 0 }), f('notes', 'text', { multi: true })] }, { id: 'links', fields: [], open: [['F51', 'crews', 'crews']] }],
+  asgMulti: [{ id: 'data', fields: [f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('fixedCost', 'num', { min: 0, def: 0, calc: true }), f('notes', 'text', { multi: true })] }, { id: 'links', fields: [], open: [['F51', 'crews', 'crews']] }],
   asgSkill: [{ id: 'data', fields: [f('by', 'enum', { options: ['quantity', 'productivity'], def: 'quantity' }), f('prio', 'int', { min: 0, max: 1000, def: 0 }), f('notes', 'text', { multi: true })] }, { id: 'links', fields: [], open: [['F51', 'skills', 'skills']] }],
   team: [{ id: 'data', fields: [f('fixedMode', 'enum', { options: ['none', 'units', 'percent', 'duration'], def: 'none' }), f('fixedValue', 'num', { min: 0, def: 0 }), f('start', 'date'), f('finish', 'date'), f('notes', 'text', { multi: true })] }, { id: 'links', fields: [], open: [['F51', 'teams', 'teams']] }],
   mat: [

@@ -23,6 +23,7 @@ import { fmtMoney, r2, num, dayToIso, makeCtx, actDays, sliceShares, hpdOf, phas
 import { checkFormulas, evaluate } from './costFormula.js';
 import { consumptionEvents } from './materials.js';
 import { curveWeights } from './curves.js';
+import { extOf } from './resModel.js';
 
 export { fmtMoney, r2 };
 export const BUCKETS_LIST = BUCKETS;
@@ -257,7 +258,7 @@ export function calcModel(rawModel, ctx, opts = {}) {
     return ln;
   };
 
-  const compById = new Map(model.components.map(c => [c.id, c]));
+  const compById = new Map(model.components.map(c => [c.id, c])), byId0 = (id) => ctx.byId.get(id);
   for (const c of model.components) row(c);
 
   // 1 system components: time-related cost, rate card, delay penalty
@@ -307,6 +308,18 @@ export function calcModel(rawModel, ctx, opts = {}) {
       pushLine(c, { kind: e.kind, obj: e.obj, entry: e.id, act: g.act ? g.act.id : null, res: g.res || (e.kind === 'resource' ? e.obj : null), mat: g.mat || null, phase: g.act ? phaseOf(g.act) : (g.phase || (e.kind === 'phase' ? e.obj : '(project)')), label: e.kind + ' ' + e.obj, hours: g.days.length * g.hours(0) },
         daily, { fact: gi === 0 ? e.fact : null });
     });
+  }
+
+  // 2b fixed cost of assignments (Spider help 'Fixed cost of assignments', F104 asg.fixedCost): once per assignment whatever the duration, volume and units,
+  // booked on the fixed component and spread over the activity's days like a Fix entry (curve, discount and actual / planned split apply)
+  const asgFixed = (((extOf(proj, 'F104') || {}).props || {}).asg) || {}, fxc = compById.get('FX');
+  for (const [k, v] of Object.entries(asgFixed)) {
+    const amt = num(v && v.fixedCost), [aid, kd, code] = k.split('|'), a = byId0(aid);
+    if (!(amt > 0) || !a || !runs(ctx, a)) continue;
+    if (!fxc) { issues.push({ entry: k, text: 'fixed cost of ' + k + ' needs the fixed component FX' }); continue; }
+    const days = actDays(ctx, a), w = curveWeights(a.curve, days.length), sh = sliceShares(ctx, a), nd = Math.max(1, days.length);
+    pushLine(fxc, { kind: 'assignment', obj: aid + '|' + code, act: aid, res: kd === 'r' ? code : null, phase: phaseOf(a), label: aid + ' ' + code },
+      days.map((t, i) => { const f = (sh ? sh.w[i] : 1 / nd) * w[i]; return [t, amt * rateAt(model, fxc, t, startIso) * f, amt * f]; }));
   }
 
   // 3 estimate lines (amount) and formulas, in dependency order
