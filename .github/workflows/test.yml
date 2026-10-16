@@ -310,6 +310,8 @@ jobs:
       - run: npm run test:i18n-parity-rows
       # QA-20: suites that ran only locally (CLAUDE.md gates and the rest of the Node-only test:* scripts)
       - run: npm run test:ci-suites
+      # docs registry: shape, unique ids, code paths exist, tests are npm scripts
+      - run: npm run test:registry
       # CODE-15: the parallel grouped runner finds every suite (the test:fast alias; a local speed-up, CI keeps one step per suite)
       - run: npm run test:run-tests
       - run: npm run test:dead

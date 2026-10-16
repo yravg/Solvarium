@@ -28,3 +28,10 @@
 qa-artifacts/
 # c8 report (npm run coverage)
 /app/coverage/
+
+# agent checkpoints and nested worktrees (local state)
+/.checkpoints/
+/.claude/worktrees/
+# raw crawl output of the live app (about 16 MB each); regenerate: crawl-live skill, then node docs/prds/ui-v3/live-report.mjs
+/docs/prds/ui-v3/live-features.json
+/docs/prds/ui-v3/live-features.*.json

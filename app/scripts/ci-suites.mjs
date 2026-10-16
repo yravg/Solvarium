@@ -38,6 +38,8 @@ export const FAST = [
   'test:script-hooks',
   // help wave C (overloads bar, markers, Spider risk, composable Dashboard)
   'test:wc-overload-bar', 'test:wc-markers', 'test:wc-risk-spider', 'test:wc-model2d', 'test:wc-formula', 'test:wc-dashboard-compose',
+  // docs registry (help-docs block)
+  'test:registry',
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
