@@ -90,7 +90,7 @@ export default function F47Window({ api, props }) {
   React.useEffect(() => {
     let live = true; setBl(null);
     if (!needBase || baseCid == null || !api.app.projApi) return undefined;
-    api.app.projApi.loadVersion(+baseCid).then(v => { if (live) setBl(v.project); }).catch(() => {});
+    api.app.projApi.loadVersion(+baseCid).then(v => { if (live) setBl(v.project); }).catch(() => { if (live) setBl(null); });
     return () => { live = false; };
   }, [baseCid, needBase]); // eslint-disable-line react-hooks/exhaustive-deps
   const solved = (p) => { if (!p) return null; try { const c = api.engine().solveCPM(p); return c && c.ok ? c : null; } catch { return null; } };
@@ -262,7 +262,7 @@ export default function F47Window({ api, props }) {
         {asked ? (
           <div className="c10-filters" data-testid="f47-ask">
             <span>{t('ws.e4.ask_text', { v: d.version === 'compared' ? t('ws.e4.ver_compared') : d.version === 'baseline' ? t('ws.e4.ver_baseline') : t('ws.e4.ver_current'), a: d.start, b: d.end })}</span>
-            <Btn kind="primary" onClick={() => setRanOnce(true)} testid="f47-ask-run">{t('ws.e4.ask_run')}</Btn>
+            <Btn kind="primary" onClick={() => setRanOnce(true)} tip="ws.e4.tip_ask_run" testid="f47-ask-run">{t('ws.e4.ask_run')}</Btn>
           </div>
         ) : !rep ? <div className="c10-note" data-testid="f47-err">{errText(grid.error)}</div> : (
           <div className="c10-tbl-wrap">
@@ -459,7 +459,7 @@ export default function F47Window({ api, props }) {
           </div>
           <div className="c4-muted" style={{ marginTop: 6 }}>{t('ws.f47.stored')}</div>
           <div className="c10-filters" style={{ marginTop: 6 }}>
-            <Btn onClick={() => download('report-templates.json', RT.exportTemplates(store), 'application/json')} testid="f47-tpl-save-file">{t('ws.e4.tf_save')}</Btn>
+            <Btn onClick={() => download('report-templates.json', RT.exportTemplates(store), 'application/json')} tip="ws.e4.tip_tf_save" testid="f47-tpl-save-file">{t('ws.e4.tf_save')}</Btn>
             <label className="c10-btn" style={{ cursor: can ? 'pointer' : 'not-allowed' }}>{t('ws.e4.tf_load')}
               <input type="file" accept=".json,application/json" hidden disabled={!can} data-testid="f47-tpl-load-file" onChange={async (e) => {
                 const f = e.target.files && e.target.files[0]; e.target.value = '';
