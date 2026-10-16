@@ -21,6 +21,13 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'help-e2', date: '2026-10-16', title: 'Spider help parity, wave E2: links, diagrams, formulas', entries: [
+    gap(e('E2-01', 'new', 'Formulas window', 'Formula Table with groups, Execute, Execute group and Execute automatically after scheduling. New text, math and Contains functions.',
+      s('F108', 'f108-table', 'Pick a formula; double-click executes it on the activity table.'),
+      s('F108', 'f108-exec-group', 'Execute group runs every formula of the selected group.')), 'No auto-run after cost or performance input yet'),
+    gap(e('E2-02', 'new', 'Links window and neighbours diagram', 'Second link of a pair, extra link columns, Shift-drag between phases on the Activity Network, create preceding or succeeding activities from the neighbours diagram, find backward and from cursor.',
+      s('F55', 'f55-show-wbs', 'Show WBS draws phase frames; Shift-drag an activity into another frame.')), 'Neighbours Color/Form items and toolbar not built'),
+  ] },
   { id: 'help-a', date: '2026-10-15', title: 'Spider help parity, wave A: Data transfer', entries: [
     e('HA-01', 'new', 'Data transfer window', 'Rows of a document or reference book go into resources, materials, calendars, links, assignments, cost components and centers, matched by linking fields, with a preview, counts and Undo.',
       s('F103', 'f103-source', 'Pick the document or reference book to transfer.', {}),
