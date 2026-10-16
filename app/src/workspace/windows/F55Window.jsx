@@ -4,6 +4,7 @@
 import React from 'react';
 import SceneSvg from './SceneSvg.jsx';
 import { DIAGRAMS, aoaLayout, layeredLayout, neighbourhood, wbsTree, obsTree, defaultObs, proposeLink, phaseMove, planNeighbour, sceneSvg } from '../logic/diagrams.js';
+import { addObsNode, removeObsNode } from '../logic/obsNodes.js';
 import { linkTypeFor, planDelete } from '../logic/ganttEdit.js';
 import { download } from '../../analysis/quality/xlsx.js';
 import { Seg, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
@@ -135,8 +136,18 @@ export default function F55Window({ api, props }) {
   const saveObs = (nodes, label) => { if (!viewer) api.setExt('F55', { ...ext, obs: { nodes } }, label || t('ws.f55.obs_edit')); };
   const startObs = () => { if (!obsNodes) saveObs(defaultObs(liveProject).nodes, t('ws.f55.obs_make')); setEditObs(true); };
   const patchNode = (id, patch) => saveObs(obsNodes.map(n => (n.id === id ? { ...n, ...patch } : n)));
-  const addNode = () => { let k = 1; while (obsNodes.some(n => n.id === 'obs-n' + k)) k++; saveObs([...obsNodes, { id: 'obs-n' + k, name: t('ws.f55.obs_new') + ' ' + k, parent: obsNodes[0].id, person: '', resources: [] }]); };
-  const delNode = (id) => saveObs(obsNodes.filter(n => n.id !== id).map(n => (n.parent === id ? { ...n, parent: obsNodes[0].id } : n)));
+  const addNode = (opts = {}) => { const r = addObsNode(obsNodes, { name: t('ws.f55.obs_new') + ' ' + (obsNodes.length), ...opts }); if (r.ok) saveObs(r.nodes); return r; };
+  const delNode = (id) => { const r = removeObsNode(obsNodes, id); if (r.ok) saveObs(r.nodes); };
+  // OBS chart: right-click a department (New department same level / one level lower, Properties, Delete)
+  const onObsContext = (b, e) => {
+    if (!b || !obsNodes || viewer) return;
+    const root = b.id === obsNodes[0].id;
+    const items = [{ id: 'obs-same', label: t('ws.f55.m_dept_same'), run: () => addNode({ sameLevelAs: b.id }) },
+      { id: 'obs-sub', label: t('ws.f55.m_dept_sub'), run: () => addNode({ under: b.id }) },
+      { id: 'obs-props', label: t('ws.f55.m_props'), run: () => { setEditObs(true); setTimeout(() => { const el = document.querySelector('[data-testid="f55-obs-name-' + b.id + '"]'); if (el) el.focus(); }, 0); } },
+      ...(root ? [] : [{ id: 'obs-del', label: t('ws.f55.m_delete'), run: () => delNode(b.id) }])];
+    api.contextMenu({ x: e.clientX, y: e.clientY, items });
+  };
   const toggleRes = (id, rid) => patchNode(id, { resources: (() => { const n = obsNodes.find(x => x.id === id); const has = (n.resources || []).includes(rid); return has ? n.resources.filter(x => x !== rid) : [...(n.resources || []), rid]; })() });
   const resetObs = () => { if (!viewer) { const e = { ...ext }; delete e.obs; api.setExt('F55', e, t('ws.f55.obs_reset')); setEditObs(false); } };
 
@@ -206,7 +217,7 @@ export default function F55Window({ api, props }) {
             </div>
           ) : null}
           <div ref={scRef} data-testid="f55-canvas" style={{ flex: 1, minHeight: 0, overflow: 'auto', background: '#FBF7EE', padding: 4 }}>
-            {sc && sc.boxes.length ? <SceneSvg scene={sc} scale={scale} prefix="dg" onClick={onBox} onDouble={onDouble} onFold={onFold} onDragLink={view === 'network' && !aoa ? onDragLink : null} onContext={view === 'neighbours' ? onContext : null} canDrag={!viewer} title={null} /> : !cpm && project ? <NotCalculated api={api} /> : <div style={{ padding: 20, color: C.muted }} data-testid="f55-empty">{t('ws.f55.empty')}</div>}
+            {sc && sc.boxes.length ? <SceneSvg scene={sc} scale={scale} prefix="dg" onClick={onBox} onDouble={onDouble} onFold={onFold} onDragLink={view === 'network' && !aoa ? onDragLink : null} onContext={view === 'neighbours' ? onContext : view === 'obs' && obsNodes && !viewer ? onObsContext : null} canDrag={!viewer} title={null} /> : !cpm && project ? <NotCalculated api={api} /> : <div style={{ padding: 20, color: C.muted }} data-testid="f55-empty">{t('ws.f55.empty')}</div>}
           </div>
 
           {proposal ? (
@@ -253,7 +264,7 @@ export default function F55Window({ api, props }) {
 
           {view === 'obs' && editObs && obsNodes ? (
             <div data-testid="f55-obs-editor" style={{ borderTop: '1px solid ' + C.line2, background: '#FFFDF7', padding: '8px 14px', maxHeight: 230, overflow: 'auto' }}>
-              <Section title={t('ws.f55.obs_structure')} hint={t('ws.f55.obs_hint')} right={<><button type="button" className="btn" data-testid="f55-obs-add" disabled={viewer} onClick={addNode}>+ {t('ws.f55.obs_add')}</button> <button type="button" className="btn ghost" data-testid="f55-obs-reset" disabled={viewer} onClick={resetObs}>{t('ws.f55.obs_reset')}</button></>}>
+              <Section title={t('ws.f55.obs_structure')} hint={t('ws.f55.obs_hint')} right={<><button type="button" className="btn" data-testid="f55-obs-add" disabled={viewer} onClick={() => addNode()}>+ {t('ws.f55.obs_add')}</button> <button type="button" className="btn ghost" data-testid="f55-obs-reset" disabled={viewer} onClick={resetObs}>{t('ws.f55.obs_reset')}</button></>}>
                 <table style={{ borderCollapse: 'collapse', width: '100%' }}>
                   <thead><tr><th style={th}>{t('ws.f55.obs_name')}</th><th style={th}>{t('ws.f55.obs_person')}</th><th style={th}>{t('ws.f55.obs_parent')}</th><th style={th}>{t('ws.f55.obs_resources')}</th><th style={th} /></tr></thead>
                   <tbody>{obsNodes.map((n, i) => (
