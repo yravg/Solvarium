@@ -85,6 +85,7 @@ export const CMD_LABELS = {
   'help': ['Help for this view', 'Bantuan untuk tampilan ini'],
   'whats-new': ['What is new', 'Yang baru'],
   'updates-tour': ["What's new tour", 'Tur pembaruan'],
+  'data-transfer': ['Data transfer', 'Transfer data'],
   'windows-all': ['All windows', 'Semua jendela'],
   'project-window': ['Project Window', 'Jendela Proyek'],
   'next-view': ['Next view', 'Tampilan berikutnya'],
