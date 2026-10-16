@@ -15,6 +15,7 @@ import { applyProps, propsOf, activityState, dphOf } from './activityProps.js';
 import { cloneProject, workDaysBetween } from './projectEdit.js';
 import { extOf, setUserValue, coerce, normColor, display as ufDisplay } from './userFields.js';
 import { typeColor, typeOf } from './signals.js';
+import { spiderOpt } from '../../util/userPrefs.js';
 import { paletteOf } from './ganttPanes.js';
 import { pathChain, levelOf, groupKeyOf, wbsLabel, sortWbsPaths } from '../../analysis/gantt/filters.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
@@ -235,7 +236,7 @@ export function catalog(view, project, ctx = {}) {
       F('pv', 'Planned value', 'PV', 'eva', 'money', { w: 84, get: (a) => { const s = S(a), dd = project.dataDate | 0, c = costPlan(project, a); if (s == null || !a.dur) return s != null && s < dd ? c : 0; return c * Math.min(1, workDaysBetween(calOf(project, a), s, Math.max(s, dd)) / a.dur); } }),
       F('sv', 'Schedule variance', 'SV', 'eva', 'money', { w: 84, get: (a, m, row) => null }),
       F('codes', 'Activity code', 'Code1', 'other', 'text', { w: 90, get: (a) => (a.codes || [])[1] || (a.codes || [])[0] || '' }),
-      F('preds', 'Predecessors', 'Preds', 'other', 'text', { w: 120, get: (a) => (a.preds || []).map(l => l.id + ((l.type && l.type !== 'FS') ? l.type : '') + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '')).join(', ') }),
+      F('preds', 'Predecessors', 'Preds', 'other', 'text', { w: 120, get: (a) => (a.preds || []).map(l => l.id + (!spiderOpt('linksInPredSucc', true) ? '' : ((l.type && l.type !== 'FS') ? l.type : '') + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : ''))).join(', ') }), // Workspace option: links in the Preceding column
       F('change', 'Change', 'Change', 'other', 'duration', { w: 64, unit, get: (a) => (ctx.compared && ctx.compared.F && cpm.F && ctx.compared.F[a.id] != null ? cmpDay(project, a, Fi(a), 'finish', 'difference', { ...ctx, compared: ctx.compared }) : null) }),
       ...operFields(F, project, ctx, cpm),
     ];

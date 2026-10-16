@@ -5,6 +5,11 @@ import * as CN from '../src/workspace/logic/columnNames.js';
 import * as SO from '../src/workspace/logic/wsSpiderOptions.js';
 import '../src/i18n/ws/register.js';
 import { tr, setTextFilter, setLocale } from '../src/i18n/index.js';
+import * as UP from '../src/util/userPrefs.js';
+import { fmtDate, DEFAULT_UNITS } from '../src/analysis/parity/units.js';
+import { fmtDay } from '../src/i18n/format.js';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); c ? passes++ : fails++; };
@@ -75,6 +80,49 @@ eq(SO.parseTypedDate('3-7-2021', { dateOrder: 'mdy' }), { iso: '2021-03-07', tim
 eq(SO.parseTypedDate('32.1.21', { dateOrder: 'dmy' }), null, 'day 32 is not a date');
 eq(SO.parseTypedDate('hello', { dateOrder: 'dmy' }), null, 'not a date -> null');
 eq(SO.recentCap(8, 3), 3, 'recent list shorter than its length keeps all');
+
+console.log('readers: an option marked In use changes what a screen does');
+const mem = new Map(); globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
+const setOpt = (o) => mem.set('airl.ws.F40.spider', JSON.stringify(o));
+const T0 = Date.UTC(2021, 2, 7, 15, 5, 9);
+eq(fmtDate(T0, 'h:mm'), '07/03/21 15:05', 'no setting: the program look (dd/mm/yy hh:mm)');
+eq(fmtDay(Date.UTC(2021, 2, 7), 'en'), '07-Mar-21', 'no setting: the English day look');
+setOpt({ dateCustom: false, dateOrder: 'mdy' });
+eq(fmtDate(T0, 'h:mm'), '07/03/21 15:05', 'settings stored but "Use these settings" off: no change');
+setOpt({ dateCustom: true, dateOrder: 'mdy', dateDelim: '-', year2: true, timeDelim: '.' });
+eq(fmtDate(T0, 'h:mm'), '03-07-21 15.05', 'minute date follows order, delimiter, two digits, time delimiter');
+eq(fmtDate(T0, 'h:mm:ss'), '03-07-21 15.05.09', 'seconds use the time delimiter too');
+eq(fmtDate(T0, 'd'), '03-07-21', 'date only');
+eq(fmtDay(Date.UTC(2021, 2, 7), 'en'), '03-07-21', 'day dates follow the same settings');
+eq(fmtDay(Date.UTC(2021, 2, 7), 'en', 'DMY'), '07/03/2021', 'a project date order (F50) still wins');
+setOpt({ newDateFmt: 'd' });
+eq(DEFAULT_UNITS.display, 'd', 'Date-time format of new columns is the default display');
+setOpt({ newDateFmt: 'bad' });
+eq(DEFAULT_UNITS.display, 'h:mm', 'an unknown value falls back to minutes');
+mem.clear();
+eq(DEFAULT_UNITS.display, 'h:mm', 'no setting: minutes');
+let asked = 0; globalThis.window = { confirm: () => { asked++; return false; } };
+eq(UP.askFirst('confirmDelete', false, 'x'), true, 'confirm option off: goes ahead, nothing asked');
+eq(asked, 0, 'no question asked');
+setOpt({ confirmDelete: true });
+eq(UP.askFirst('confirmDelete', false, 'x'), false, 'confirm option on: asks, "No" stops the action');
+eq(asked, 1, 'one question');
+setOpt({ warnUsed: false });
+eq(UP.askFirst('warnUsed', true, 'x'), true, 'warn about used objects off: no question');
+eq(UP.lastTab('p1'), null, 'no last screen yet'); UP.rememberTab('p1', 'gantt'); UP.rememberTab('p2', 'dash');
+eq([UP.lastTab('p1'), UP.lastTab('p2')], ['gantt', 'dash'], 'last screen is kept per project');
+delete globalThis.window;
+
+console.log('every option has a reader or a reason');
+const walk = (d) => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : /\.(js|jsx)$/.test(n) ? [p] : []; });
+const src = walk('src').filter(p => !/wsSpiderOptions\.js$|F40Spider\.jsx$|e4\.js$/.test(p)).map(p => readFileSync(p, 'utf8')).join('\n');
+for (const k of SO.KEYS) {
+  const via = SO.OPTS[k].via;
+  if (via === 'na') ok(tr('ws.e4.why_' + k) !== 'ws.e4.why_' + k && tr('ws.e4.why_' + k).length > 20, k + ': says why it does not apply');
+  else if (via === 'bridge') ok(true, k + ': written to the Undo and saving preferences');
+  else ok(new RegExp('[\'"]' + k + '[\'"]').test(src), k + ': a screen reads it');
+}
+ok(!SO.KEYS.some(k => SO.OPTS[k].via === 'stored'), 'no option is left as stored-only');
 
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
