@@ -82,6 +82,7 @@ const S = {
   'up_noprog': ['Open the Group work page of the portfolio first: a programme holds the managers of the phases.', 'Buka halaman Kerja kelompok portofolio dulu: program menyimpan manajer fase.'],
   'up_responsible': ['Responsible', 'Penanggung jawab'],
   'up_make': ['Make responsible', 'Jadikan penanggung jawab'],
+  'pf_ra_dates': ['{from} to {to}, float {float} d', '{from} sampai {to}, float {float} h'],
   'gw_conflict_note': ['A value changed on both sides keeps the open project value. Undo restores the project before Consolidate.', 'Nilai yang berubah di kedua sisi tetap memakai nilai proyek terbuka. Urungkan memulihkan proyek sebelum Konsolidasi.'],
   'gw_l_mgr': ['Phase managers changed', 'Manajer fase diubah'], 'gw_l_dist': ['Phases distributed', 'Fase dibagikan'], 'gw_l_cons': ['Sub-projects consolidated ({m})', 'Subproyek dikonsolidasi ({m})'], 'gw_l_repl': ['Sub-project replaced from file', 'Subproyek diganti dari berkas'], 'gw_done': ['{n} sub-project(s) consolidated', '{n} subproyek dikonsolidasi'],
   // access rights: table rights, object rights, Document users

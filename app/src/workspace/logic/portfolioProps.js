@@ -101,7 +101,7 @@ export function resourceAssignments(prog, facts) {
   const ok = prog.members.filter(m => facts[m.id] && facts[m.id].status === 'ok'), by = {};
   for (const m of ok) for (const [id, l] of Object.entries(facts[m.id].load)) {
     const r = by[id] || (by[id] = { id, name: l.name, cap: 0, total: 0, peakSum: 0, cells: {} });
-    r.cap = Math.max(r.cap, l.cap); r.total += l.total; r.peakSum += l.peak; r.cells[m.id] = { total: l.total, peak: l.peak };
+    r.cap = Math.max(r.cap, l.cap); r.total += l.total; r.peakSum += l.peak; r.cells[m.id] = { total: l.total, peak: l.peak, from: l.from || '', to: l.to || '', float: l.float == null ? '' : l.float };
   }
   const rows = Object.values(by).sort((a, b) => (a.id < b.id ? -1 : 1)).map(r => ({ ...r, over: r.peakSum > r.cap + 1e-9 }));
   return { members: ok.map(m => ({ id: m.id, name: m.name })), rows, failed: prog.members.filter(m => !(facts[m.id] && facts[m.id].status === 'ok')).map(m => m.id) };

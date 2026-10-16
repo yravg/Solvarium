@@ -98,6 +98,11 @@ console.log('Resource assignments to projects');
   const q = PP.resourceAssignments({ ...p, members: [...p.members, mem('c')] }, { ...fx, c: { status: 'failed' } });
   eq(q.failed, ['c'], 'a failed read is listed, never summed');
   eq(PP.resourceAssignmentsCsv(t).split('\r\n')[1], 'CRN,Crane,1,10,1,1,', 'CSV row');
+  // 633: Laborers on the construction demo work from the project start (2024-07-15) to 2024-11-12 with no float
+  const cf = PF.readFacts(E, E.buildConstruction());
+  eq([cf.load.LAB.from, cf.load.LAB.to, cf.load.LAB.float], ['2024-07-15', '2024-11-12', 0], 'assignment dates and float are read from the schedule');
+  const t2 = PP.resourceAssignments({ ...p, members: [mem('a')] }, { a: { status: 'ok', ...cf } });
+  eq([t2.rows.find(r => r.id === 'LAB').cells.a.from, t2.rows.find(r => r.id === 'LAB').cells.a.float], ['2024-07-15', 0], 'the table cell carries them');
 }
 
 console.log('NPV / IRR of a cash flow (register columns)');
