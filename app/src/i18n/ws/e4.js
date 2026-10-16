@@ -47,6 +47,10 @@ const S = {
   'ck_blank_rows': ['Delete blank rows', 'Hapus baris kosong'], 'ck_blank_cols': ['Delete blank columns', 'Hapus kolom kosong'], 'ck_total': ['Total column', 'Kolom total'],
   'ck_mid': ['Intermediate values', 'Nilai antara'], 'ck_total_only': ['Total only', 'Hanya total'], 'ck_ask': ['Ask for version and period before the report', 'Tanya versi dan periode sebelum laporan'],
   'ask_text': ['Report on the {v} for {a} to {b}.', 'Laporan untuk {v} periode {a} sampai {b}.'], 'ask_run': ['Run the report', 'Jalankan laporan'],
+  // export
+  'msp_code': ['Write the Spider_Code user field', 'Tulis bidang pengguna Spider_Code'], 'msp_code_sub': ['The object code of every task goes into the first text field, so codes survive a round trip.', 'Kode objek tiap tugas masuk ke bidang teks pertama, agar kode bertahan dalam perjalanan pulang-pergi.'],
+  'ex_full': ['Full values', 'Nilai penuh'], 'ex_full_sub': ['All decimal digits and time to seconds. Off: the decimals of your workspace options and time to minutes.', 'Semua digit desimal dan waktu sampai detik. Mati: desimal dari opsi ruang kerja dan waktu sampai menit.'],
+  'ex_zero': ['Replace blank values with zeros', 'Ganti nilai kosong dengan nol'], 'ex_hidden': ['Export hidden columns', 'Ekspor kolom tersembunyi'], 'ex_hidden_sub': ['Adds the activity columns the Gantt table does not show, matched by ID.', 'Menambah kolom aktivitas yang tidak tampil di tabel Gantt, dicocokkan lewat ID.'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { const key = k.startsWith('ws.') ? k : 'ws.e4.' + k; en[key] = e; id[key] = i; } // a key that starts with 'ws.' keeps its full name

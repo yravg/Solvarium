@@ -24,7 +24,7 @@ const click = async (pg, id) => { await pg.locator(sel(id)).first().click(); awa
 const fill = async (pg, id, v) => { const l = pg.locator(sel(id)).first(); await l.fill(String(v)); await l.press('Enter'); await l.blur().catch(() => {}); await pg.waitForTimeout(250); };
 async function open(pg, fid, props) {
   await pg.goto(BASE + '/ws-harness.html?f=' + fid + (props || ''));
-  await pg.waitForSelector('[data-ws-harness] .c4', { timeout: 30000 });
+  await pg.waitForSelector('[data-ws-harness] .c4, [data-ws-harness] .c7, [data-ws-harness] .c10', { timeout: 30000 });
   await pg.waitForTimeout(400);
 }
 
@@ -68,6 +68,19 @@ if (run('F47')) {
   await click(pg, 'f47-ask-run');
   ok(await has(pg, 'f47-table') && !(await has(pg, 'f47-ask')), 'Run the report shows the table');
   await pg.close();
+}
+
+console.log('F12 export: Full values, zero blanks, Spider_Code');
+if (run('F12')) {
+  const pg = await page();
+  await open(pg, 'F12', '&props=' + encodeURIComponent(JSON.stringify({ format: 'csv' })));
+  ok(await has(pg, 'f12-full-values') && await has(pg, 'f12-zero-blank'), 'csv shows Full values and Replace blank values with zeros');
+  ok(await pg.locator(sel('f12-full-values')).isChecked(), 'Full values is on by default (the export stays as before)');
+  await pg.close();
+  const p2 = await page();
+  await open(p2, 'F12', '&props=' + encodeURIComponent(JSON.stringify({ format: 'msp' })));
+  ok(await has(p2, 'f12-msp-spidercode') && !(await p2.locator(sel('f12-msp-spidercode')).isChecked()), 'MS Project shows Spider_Code, off by default');
+  await p2.close();
 }
 
 console.log(errors.length ? 'console errors: ' + errors.join(' | ') : 'no console errors');

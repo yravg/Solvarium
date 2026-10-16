@@ -24,6 +24,29 @@ export function withAssignmentLevel(t) {
   if (i >= 0) return { ...t, rows: t.rows.map(r => r.map((v, j) => (j === i && (v === '' || v == null) ? 'A' : v))) };
   return { ...t, cols: [...t.cols, 'Level'], rows: t.rows.map(r => [...r, 'A']) };
 }
+/** Spider export option "Full values": off = decimals of the workspace options and date-time to the minute; on (default) = every digit and the seconds.
+ *  "Replace blank values with zeros": blank cells become 0. Returns a new table. */
+export function shapeTable(t, { fullValues = true, decimals = 2, zeroBlank = false } = {}) {
+  if (fullValues && !zeroBlank) return t;
+  const q = 10 ** Math.max(0, Math.min(8, decimals | 0));
+  const cell = (v) => {
+    if (zeroBlank && (v === '' || v == null)) return 0;
+    if (fullValues) return v;
+    if (typeof v === 'number') return Number.isInteger(v) ? v : Math.round(v * q) / q;
+    return typeof v === 'string' ? v.replace(/^(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}):\d{2}(?:\.\d+)?$/, '$1') : v;
+  };
+  return { ...t, rows: t.rows.map(r => r.map(cell)) };
+}
+/** Spider export option "Export hidden columns": the columns of the full table that the screen table does not show, appended and looked up by the ID column.
+ *  Without an ID column on screen nothing is added. */
+export function addHiddenColumns(screen, full) {
+  const idCol = (t) => t.cols.findIndex(c => String(c).toLowerCase() === 'id');
+  const si = idCol(screen), fi = idCol(full);
+  if (si < 0 || fi < 0) return screen;
+  const shown = new Set(screen.cols.map(c => String(c).toLowerCase())), extra = full.cols.map((c, i) => i).filter(i => !shown.has(String(full.cols[i]).toLowerCase()));
+  const by = new Map(full.rows.map(r => [String(r[fi]), r]));
+  return { ...screen, cols: [...screen.cols, ...extra.map(i => full.cols[i])], rows: screen.rows.map(r => { const f = by.get(String(r[si])); return [...r, ...extra.map(i => (f ? f[i] : ''))]; }) };
+}
 // First Lines: names (default) and / or codes; codes come first
 export const tableToCsv = (t, { stamp = '', names = true, codes = false } = {}) => '\ufeff' + (stamp ? '# ' + stamp + '\r\n' : '')
   + [...(codes ? [t.codes || columnCodes(t.cols)] : []), ...(names ? [t.cols] : []), ...t.rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
