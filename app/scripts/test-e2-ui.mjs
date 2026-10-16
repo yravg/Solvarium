@@ -171,6 +171,19 @@ ok(await pg.locator('[data-testid="f108-g-Moved"]').count() === 1 && await pg.lo
 const before = await pg.evaluate(() => { const a = window.__wsApp.project.activities[0]; const p = { ...window.__wsApp.project, activities: window.__wsApp.project.activities.map((x, i) => (i === 0 ? { ...x, dur: x.dur + 3 } : x)) }; window.__wsApp.wsCommit(p, 'test edit'); return { d: window.__wsApp.project.activities[0].dur, v: (window.__wsApp.project.ext.F49.values[a.id] || {}).Cost2 }; });
 ok(Number(before.v) === before.d * 10, 'a flagged formula runs after scheduling: duration ' + before.d + ' -> Cost2 ' + before.v);
 
+console.log('Gantt Messages and Managers columns');
+const gx = await pg.evaluate(() => {
+  const w = window.__wsApp, a = w.project.activities.find(x => x.wbs), ph = String(a.wbs).split(' / ')[0];
+  w.wsSetExt('F74', { org: { name: 'T', users: [{ id: 'u1', name: 'Ann' }], grants: [], invites: [], mail: [], audit: [], security: {}, chat: { enabled: true, threads: [{ id: 'T1', scope: 'activity', activityId: a.id, node: a.wbs, messages: [{ user: 'u1', text: 'a' }, { user: 'u1', text: 'b' }] }] } } }, 'org');
+  w.wsSetExt('F75', { prog: { members: [], managers: { [ph]: ['u1'] } } }, 'prog');
+  w.setState({ tab: 'gantt' }); w.gtSet('msgCol', true); w.gtSet('mgrCol', true);
+  return { id: a.id };
+});
+await pg.waitForSelector('[data-testid="gt-head-sp_msgs"]');
+ok(await pg.locator('[data-testid="gt-head-sp_mgr"]').count() === 1, 'both column headers show');
+const cellsM = await pg.$$eval('[data-testid="gt-cell-msgs"]', els => els.map(e => e.textContent)), cellsG = await pg.$$eval('[data-testid="gt-cell-mgr"]', els => els.map(e => e.textContent));
+ok(cellsM.includes('2') && cellsG.includes('Ann'), 'a row shows 2 messages and the manager Ann');
+
 console.log(errors.length ? 'page errors: ' + errors.slice(0, 5).join(' | ') : 'no page errors');
 ok(errors.length === 0, 'no page errors');
 await browser.close();

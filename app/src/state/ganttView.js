@@ -27,6 +27,7 @@ import { MG } from '../analysis/gantt/expandRows.js';
 import { materialActRows, legacyAsgRows, MAT_GREEN } from '../analysis/gantt/actSubRows.js';
 import { costPanel, evaPanel, workloadPanel, trendPanel, seriesPath } from '../analysis/gantt/resource.js';
 import { ganttSvgPages, toCsv, ganttXlsxSheets, placeAnnotations } from '../analysis/gantt/svgExport.js';
+import { messageCounts, managerTexts } from '../workspace/logic/ganttExtraCols.js';
 import { ganttViewHelpers } from './ganttViewHelpers.js';
 import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.js';
 import { daygridAnalysis } from '../workspace/logic/reserveView.js';
@@ -108,6 +109,8 @@ export const ganttViewActions = {
       const spKeys = sdv && view === 'act' ? [...CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.spiderCols.includes(k)), ...(sdv.run ? LEVEL_ONLY_COLS : gs.spiderCols.includes('dly') ? ['dly'] : [])] : dgOk && view === 'act' ? CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.reserveCols.includes(k)) : [];
       const whyOn = view === 'act' && gs.whyCol, whyMap = whyOn ? (this.whyReasons() || {}).byId : null; // F53: the reason-of-delay column follows the plan on screen
       if (whyOn && !spKeys.includes('why')) spKeys.push('why');
+      const xMsg = view === 'act' && gs.msgCol ? this.memo('xMsg', [p.ext], () => messageCounts(p)) : null, xMgr = view === 'act' && gs.mgrCol ? this.memo('xMgr', [p.ext], () => managerTexts(p)) : null; // E2: messages / managers columns
+      if (xMsg) spKeys.push('msgs'); if (xMgr) spKeys.push('mgr');
       // W7: assignments under the activities (asgTree.js, display only): the rows of an opened activity and, on a Spider project with assignments, the columns that go with them
       const asgNew = view === 'act' && !!gs.asgShow;
       const AA = asgNew ? this.memo('asgA', [p, p.activities, p.resources, p.spiderSource], () => readAssignments(p)) : null;
@@ -194,7 +197,7 @@ export const ganttViewActions = {
           const t = k === 'exp' ? asgOfId(a.id) : [];
           return { text: t.length ? fmtAmount(asgExpenses(t), getLocale()) : '', color: '#3E4B41' };
         };
-        const cellOf = (c) => (ASG_COL_DEFS[c.k] ? asgCellOf(c.k) : c.k === 'why' ? whyCell() : c.k === 'sig' ? sigCell() : sr ? spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' }) : dsr ? spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }) : { text: '—', num: null, color: '#8A8264' });
+        const cellOf = (c) => (ASG_COL_DEFS[c.k] ? asgCellOf(c.k) : c.k === 'why' ? whyCell() : c.k === 'sig' ? sigCell() : c.k === 'msgs' ? { text: String(xMsg.get(a.id) || ''), num: xMsg.get(a.id) || 0, color: '#3E4B41' } : c.k === 'mgr' ? { text: xMgr.get(a.id) || '', color: '#3E4B41' } : sr ? spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' }) : dsr ? spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }) : { text: '—', num: null, color: '#8A8264' });
         const spCells = spCols.map(cellOf);
         const p6r = p6v ? p6v.row(a.id, this.p6EngineOf(a.id, dd, md)) : null;
         const p6Cells = p6v ? (p6r ? [{ text: p6r.start, title: p6r.early || '' }, { text: p6r.finish, title: p6r.late ? tr('ws.p6d.late') + ' ' + p6r.late : '' },
