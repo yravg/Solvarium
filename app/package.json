@@ -194,6 +194,7 @@
     "test:wc-formula": "node scripts/test-formula-spider.mjs",
     "test:wc-dashboard-compose": "node scripts/test-dashboard-compose.mjs",
     "test:e2-links": "node scripts/test-links-window.mjs",
+    "test:e2-filter-direct": "node scripts/test-filter-direct.mjs",
     "test:e2-paste-recode": "node scripts/test-paste-recode.mjs",
     "test:e2-obs": "node scripts/test-obs-nodes.mjs",
     "test:e2-asg-menu": "node scripts/test-gantt-asg-menu.mjs",

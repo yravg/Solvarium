@@ -3,7 +3,7 @@
 // selection filters, invert / combine, link filters, and saved named filters kept on the project (ext.F24, shared with everyone who opens it).
 //
 //   evalFilter(project, def, ctx) -> { ids: Set, links: Set | null, chips: [{ id, label }], count, of }
-//   def = { name, conds: [{ join: 'AND' | 'OR', field, op, value }], perf, uses: { kind: 'resource' | 'cost' | 'material', id }, beam: { id, driving },
+//   def = { name, conds: [{ join: 'AND' | 'OR', field, op, value }], perf, uses: { kind: 'resource' | 'cost' | 'material', id }, beam: { id, driving, direct },
 //           topology: 'noPred' | 'noSucc' | 'driving' | 'mandatory', sel: { mode: 'only' | 'hide', ids }, invert, combine (Set of ids: AND with it),
 //           linkConds: [...], linkMode: 'acts' | 'links' }
 // AND binds tighter than OR (a OR b AND c = a OR (b AND c)). ctx = { cpm, day0, E } (the CPM the screens show).
@@ -43,14 +43,14 @@ export function evalConds(conds, read) {
   });
   return any || all;
 }
-/** Every activity linked to `id` through predecessors and successors (transitively), itself included; driving = only driving links. */
-export function beam(project, id, ctx = {}, driving = false) {
+/** Every activity linked to `id` through predecessors and successors (transitively), itself included; driving = only driving links; direct = only the activities one link away ("Activities linked with selected only"). */
+export function beam(project, id, ctx = {}, driving = false, direct = false) {
   const byId = new Map(project.activities.map(a => [a.id, a])), succ = new Map();
   const prepared = driving && ctx.cpm && ctx.cpm.RS ? { project, cpm: ctx.cpm, byId } : null;
   const predsOf = (a) => (prepared ? drivingPreds(prepared, a.id) : (a.preds || []).map(l => l.id));
   for (const a of project.activities) for (const p of predsOf(a)) { if (!succ.has(p)) succ.set(p, []); succ.get(p).push(a.id); }
   const out = new Set([id]);
-  const walk = (start, next) => { const st = [start], seen = new Set([start]); while (st.length) { const u = st.pop(); for (const v of next(u)) { if (seen.has(v)) continue; seen.add(v); out.add(v); st.push(v); } } };
+  const walk = (start, next) => { const st = [start], seen = new Set([start]); while (st.length) { const u = st.pop(); for (const v of next(u)) { if (seen.has(v)) continue; seen.add(v); out.add(v); if (!direct) st.push(v); } } };
   walk(id, (u) => (byId.get(u) ? predsOf(byId.get(u)) : []));
   walk(id, (u) => succ.get(u) || []);
   return out;
@@ -80,7 +80,7 @@ export function evalFilter(project, def, ctx = {}) {
     narrow(new Set(acts.filter(a => (k === 'resource' ? (a.req || {})[def.uses.id] > 0 : k === 'cost' ? costOf(project, a) : false)).map(a => a.id)));
     chips.push({ id: 'uses', label: 'Uses ' + (k === 'resource' ? def.uses.id : k) });
   }
-  if (def.beam && def.beam.id) { const b = beam(project, def.beam.id, ctx, !!def.beam.driving); narrow(b); chips.push({ id: 'beam', label: 'Beam ' + def.beam.id + (def.beam.driving ? ' (driving)' : '') + ' · ' + b.size + ' rows' }); }
+  if (def.beam && def.beam.id) { const b = beam(project, def.beam.id, ctx, !!def.beam.driving, !!def.beam.direct); narrow(b); chips.push({ id: 'beam', label: 'Beam ' + def.beam.id + (def.beam.driving ? ' (driving)' : '') + (def.beam.direct ? ' (direct)' : '') + ' · ' + b.size + ' rows' }); }
   if (def.topology) {
     let set;
     if (def.topology === 'noPred' || def.topology === 'noSucc') set = openEndSets(project, ctx.cpm)[def.topology];
@@ -127,7 +127,7 @@ export function describe(def) {
   (def.conds || []).forEach((c, i) => parts.push((i ? c.join + ' ' : '') + c.field + ' ' + c.op + (c.op.startsWith('is ') ? '' : ' ' + c.value)));
   if (def.perf) parts.push('Performance Input');
   if (def.uses && def.uses.kind) parts.push('uses ' + (def.uses.id || def.uses.kind));
-  if (def.beam && def.beam.id) parts.push('beam ' + def.beam.id + (def.beam.driving ? ' driving' : ''));
+  if (def.beam && def.beam.id) parts.push('beam ' + def.beam.id + (def.beam.driving ? ' driving' : '') + (def.beam.direct ? ' direct' : ''));
   if (def.topology) parts.push(def.topology);
   if (def.lookahead && def.lookahead.weeks) parts.push(def.lookahead.weeks + '-week look-ahead' + (def.lookahead.resource ? ' ' + def.lookahead.resource : ''));
   if (def.invert) parts.push('inverted');

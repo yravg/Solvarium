@@ -101,7 +101,8 @@ export default function F24Window({ api, props, close }) {
             <div className="c01-row" style={{ margin: '6px 0' }}>
               <label className="c01-check"><input type="checkbox" checked={!!beamOn} data-testid="f24-beam" onChange={e => setBeamOn(e.target.checked ? { id: selected()[0] || project.activities[0].id, driving: false } : null)} />{T('beam')}</label>
               {beamOn ? <><select className="c01-in" style={{ width: 200 }} value={beamOn.id} data-testid="f24-beam-id" onChange={e => setBeamOn({ ...beamOn, id: e.target.value })}>{project.activities.map(a => <option key={a.id} value={a.id}>{a.id + ' · ' + a.name}</option>)}</select>
-                <label className="c01-check"><input type="checkbox" checked={!!beamOn.driving} data-testid="f24-beam-driving" onChange={e => setBeamOn({ ...beamOn, driving: e.target.checked })} />{T('driving_only')}</label></> : null}
+                <label className="c01-check"><input type="checkbox" checked={!!beamOn.driving} data-testid="f24-beam-driving" onChange={e => setBeamOn({ ...beamOn, driving: e.target.checked })} />{T('driving_only')}</label>
+                <label className="c01-check"><input type="checkbox" checked={!!beamOn.direct} data-testid="f24-beam-direct" onChange={e => setBeamOn({ ...beamOn, direct: e.target.checked })} />{api.t('ws.f24.direct_only')}</label></> : null}
             </div>
             <div className="c01-row" style={{ margin: '6px 0' }}>
               <span className="c01-lbl">{T('topology')}</span>
