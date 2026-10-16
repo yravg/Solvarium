@@ -25,7 +25,7 @@ function screenTable(app) {
 }
 
 export default function F12Window({ api, props }) {
-  const t = useT(api), app = api.app, rev = useRev(api);
+  const t = useT(api), th = (k, v) => api.t('ws.hwd.' + k, v), app = api.app, rev = useRev(api);
   const [fmt, setFmt] = React.useState((props && props.format) || 'msp');
   const [tab, setTab] = React.useState((props && props.tab) === 'ifc' ? 'ifc' : 'export');   // I-09: the export dialog or the IFC 4D binding
   const [opts, setOpts] = React.useState({});
@@ -123,6 +123,8 @@ export default function F12Window({ api, props }) {
                 </div>
                 <Check checked={o.resourceLinks} onChange={v => setO({ resourceLinks: v })} label={t('f12_xer_reslinks')} sub={ctx.resourceLinks.length ? t('f12_xer_reslinks_n', { n: ctx.resourceLinks.length }) : t('f12_xer_reslinks_none')} testid="f12-xer-reslinks" />
                 <Check checked={o.unusedLinks} onChange={v => setO({ unusedLinks: v })} label={t('f12_xer_unused')} sub={t('f12_xer_unused_sub')} testid="f12-xer-unused" />
+                <div className="c7-row"><label className="c7-lab">{th('xr_cost')}<select value={o.costCentre || ''} onChange={e => setO({ costCentre: e.target.value })} disabled={!centres.length} data-testid="f12-xer-cost"><option value="">{centres.length ? t('f12_cost_none') : t('f12_msp_cost_off')}</option>{centres.map(c => <option key={c.id} value={c.id}>{c.code} {c.name}</option>)}</select></label>
+                  <span className="c7-note">{th('xr_cost_sub')}</span></div>
               </>
             ) : null}
             {TABLE_FMT.has(fmt) ? (
@@ -139,6 +141,8 @@ export default function F12Window({ api, props }) {
                     <span className="c7-note">{o.table === 'gantt' ? t('f12_tbl_screen_n', { n: onScreen ? onScreen.rows.length : 0 }) : t('f12_tbl_n', { n: tables[o.table] ? tables[o.table].rows.length : 0 })}</span>
                     {!onScreen ? <Btn kind="link" onClick={() => api.goTab('gantt')} data-testid="f12-open-gantt">{t('f12_tbl_open_gantt')}</Btn> : null}</div>
                 ) : null}
+                {fmt === 'csv' ? <div className="c7-row"><b>{th('fl_title')}</b><Check checked={o.codes} onChange={v => setO({ codes: v })} label={th('fl_codes')} testid="f12-fl-codes" /><Check checked={o.names !== false} onChange={v => setO({ names: v })} label={th('fl_names')} testid="f12-fl-names" /></div> : null}
+                {(fmt === 'xlsx' || fmt === 'csv') && o.scope === 'table' ? <Check checked={!!o.assignmentLevel} onChange={v => setO({ assignmentLevel: v })} label={th('al_label')} sub={th('al_sub')} testid="f12-assign-level" /> : null}
                 <div className="c7-row"><Btn onClick={copyAsDocument} data-testid="f12-copy-doc">{t('f12_copy_doc')}</Btn><span className="c7-note">{t('f12_copy_doc_n')}</span></div>
               </>
             ) : null}

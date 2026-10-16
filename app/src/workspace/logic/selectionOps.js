@@ -182,17 +182,24 @@ export function rowsToTsv(project, ids, fmtRow) {
 
 // ---------- find / replace / go to ----------
 const fold = (s) => String(s == null ? '' : s).toLowerCase();
+// Spider "Search / replace" window. opts.restrict: 'none' (the text anywhere in the cell) | 'begin' (Cell beginning only) | 'word' (Whole word only: set
+// off by spaces from the rest of the cell); opts.caseSensitive = Case sensible. Scope: names, ids or both (a column, or the whole table).
+const searchRe = (q, o = {}, g = '') => {
+  const e = String(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(o.restrict === 'begin' ? '^' + e : o.restrict === 'word' ? '(?<=^|\\s)' + e + '(?=\\s|$)' : e, g + (o.caseSensitive ? '' : 'i'));
+};
 // Activities whose id or name contains the text (Names, IDs or both); returns ids in row order.
-export function findMatches(project, query, scope = 'both') {
-  const q = fold(query).trim();
+export function findMatches(project, query, scope = 'both', opts = {}) {
+  const q = String(query == null ? '' : query).trim();
   if (!q) return [];
-  return project.activities.filter(a => (scope !== 'ids' && fold(a.name).includes(q)) || (scope !== 'names' && fold(a.id).includes(q))).map(a => a.id);
+  const re = searchRe(q, opts);
+  return project.activities.filter(a => (scope !== 'ids' && re.test(String(a.name == null ? '' : a.name))) || (scope !== 'names' && re.test(String(a.id)))).map(a => a.id);
 }
-export function replaceNames(project, query, replacement, ids) {
+export function replaceNames(project, query, replacement, ids, opts = {}) {
   const q = String(query || '');
   if (!q) return unchanged(project, 'empty');
   const s = ids ? new Set(ids) : null;
-  const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  const re = searchRe(q, opts, 'g');
   let n = 0;
   const acts = project.activities.map(a => {
     if ((s && !s.has(a.id)) || !re.test(a.name)) { re.lastIndex = 0; return a; }

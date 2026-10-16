@@ -5,7 +5,7 @@
 //   plan(model, setup)                              printSetup.planPages over the model's measures
 //   renderPage(model, plan, page)                   the SVG of one page; pageText(plan, n) = "n of N"
 import { ganttSvg } from '../../analysis/gantt/svgExport.js';
-import { planPages, normalizeSetup, printable, pageSizePx, expandTokens } from './printSetup.js';
+import { planPages, normalizeSetup, printable, pageSizePx, expandTokens, moreOf, bandsMm, hfLines, titleLines, pageLabel, lineHas, legendFor } from './printSetup.js';
 import { wbsLevel, isoOfDay } from './reportGrid.js';
 
 const ROW_H = 20, HEAD_H = 46, LEGEND_H = 22, COLS = [{ label: 'ID', w: 60 }, { label: 'Activity', w: 220 }, { label: 'Dur', w: 40, just: 'flex-end' }];
@@ -42,12 +42,14 @@ export function ganttModel(project, cpm, { day0, title = '', ppd = 6, extra = []
   };
 }
 
-export const plan = (m, setup) => planPages(setup, { tableW: m.cols.reduce((a, c) => a + c.w, 0), chartW: m.chartW, headH: m.headH, rows: m.rows.map(r => r.h), kinds: m.rows.map(r => r.kind), legendH: m.legend && m.legend.length ? LEGEND_H : 0 });
+export const plan = (m, setup) => planPages(setup, { tableW: m.cols.reduce((a, c) => a + c.w, 0), chartW: m.chartW, headH: m.headH, rows: m.rows.map(r => r.h), kinds: m.rows.map(r => r.kind), legendH: legendFor(normalizeSetup(setup), m.legend || []).length ? LEGEND_H : 0 });
 
 export const pageText = (pl, n) => n + ' of ' + pl.count;
 
-export function renderPage(m, pl, page) {
-  return ganttSvg({ ...m, rows: m.rows.slice(page.r0, page.r1), legend: page.legend ? m.legend : [] }, { from: page.from, to: page.to, page: pl.count > 1 ? page.n + '/' + pl.count : '' });
+/** setup (optional): the manual legend of Print setup replaces the standard entries; a page without a table part (no left part, or later columns of "left part on the first column only") has no columns */
+export function renderPage(m, pl, page, setup) {
+  const legend = setup ? legendFor(normalizeSetup(setup), m.legend || []) : m.legend;
+  return ganttSvg({ ...m, ...(pl.noLeft || page.noTable ? { cols: [] } : {}), rows: m.rows.slice(page.r0, page.r1), legend: page.legend ? legend : [] }, { from: page.from, to: page.to, page: pl.count > 1 ? page.n + '/' + pl.count : '' });
 }
 
 // the page as HTML. The sheet inside the margins holds a header band, the chart (the SVG scaled by the plan) and a footer band; the preview draws the whole
@@ -66,18 +68,37 @@ export const pageCss = (setup) => {
   return '@page{size:' + s.paper + ' ' + s.orientation + ';margin:' + m.top + 'mm ' + m.right + 'mm ' + m.bottom + 'mm ' + m.left + 'mm}';
 };
 
-const hasText = (t) => !!(t.left.trim() || t.center.trim() || t.right.trim());
-const band = (t, tok, logo = '') => ((hasText(t) || logo) ? '<div class="bd" style="height:8mm;display:flex;justify-content:space-between;align-items:center;font:11px sans-serif;color:#333"><span>' + (logo ? '<img class="logo" alt="" style="height:6mm;vertical-align:middle;margin-right:2mm" src="' + logo + '">' : '') + esc(expandTokens(t.left, tok)) + '</span><span>' + esc(expandTokens(t.center, tok)) + '</span><span>' + esc(expandTokens(t.right, tok)) + '</span></div>' : '');
+const FONT = 'font:11px sans-serif;color:#333';
+const img = (src, side) => '<img class="logo" alt="" style="height:6mm;vertical-align:middle;margin-' + side + ':2mm" src="' + src + '">';
+// one line of a header or footer; the logo sits in the left or right cell (side), `pn` is the page number text that closes the right cell
+const band = (t, tok, logo = '', side = 'left', pn = '') => '<div class="bd" style="height:8mm;display:flex;justify-content:space-between;align-items:center;' + FONT + '"><span>'
+  + (logo && side === 'left' ? img(logo, 'right') : '') + esc(expandTokens(t.left, tok)) + '</span><span>' + esc(expandTokens(t.center, tok)) + '</span><span>'
+  + esc(expandTokens(t.right, tok)) + (pn ? (lineHas(t) ? ' ' : '') + '<span class="pn">' + esc(pn) + '</span>' : '') + (logo && side === 'right' ? img(logo, 'left') : '') + '</span></div>';
+const gap = (mm) => (mm ? '<div style="height:' + mm + 'mm"></div>' : '');
+const textBand = (cls, text, bold) => '<div class="' + cls + '" style="height:8mm;display:flex;align-items:center;justify-content:center;' + FONT + (bold ? ';font-weight:700' : '') + '">' + esc(text) + '</div>';
+
+// the header / footer block of a page: the lines it shows (every line takes 8 mm on every page, so the chart does not move)
+function hfBlock(s, which, page, count, tok, logo, side, pn) {
+  const tot = bandsMm(s)[which];
+  if (!tot) return '';
+  const lines = hfLines(s, which, page.n, count);
+  if (!lines.length) return gap(tot);
+  return lines.map((t, i) => band(t, tok, i === 0 ? logo : '', side, i === lines.length - 1 && which === 'footer' ? pn : '')).join('');
+}
 
 export function pageHtml(m, pl, page, setup, ctx = {}, { preview = false } = {}) {
-  const s = normalizeSetup(setup), pr = printable(s), tok = { ...ctx, page: page.n, pages: pl.count };
-  const inner = printable({ ...s, logo: '', header: { left: '', center: '', right: '' }, footer: { left: '', center: '', right: '' } });
+  const s = normalizeSetup(setup), pr = printable(s), tok = { ...ctx, page: page.n, pages: pl.count }, mo = moreOf(s), bd = bandsMm(s);
+  const inner = printable({ ...s, logo: '', header: { left: '', center: '', right: '' }, footer: { left: '', center: '', right: '' }, more: undefined });
   const sheet = pageSizePx(s.paper, s.orientation), mg = s.margins;
   const box = preview
     ? 'width:' + sheet.w + 'px;height:' + sheet.h + 'px;padding:' + mg.top + 'mm ' + mg.right + 'mm ' + mg.bottom + 'mm ' + mg.left + 'mm;box-sizing:border-box;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25)'
     : 'width:' + inner.w + 'px;height:' + inner.h + 'px;overflow:hidden';
-  return '<div class="pg" style="' + box + '">' + band(s.header, tok, s.logo)
-    + '<div class="ct" style="width:' + pr.w + 'px;height:' + pr.h + 'px;overflow:hidden">' + scaleSvg(renderPage(m, pl, page), pl.scale) + '</div>' + band(s.footer, tok) + '</div>';
+  const lp = mo.logoPages, logo = s.logo && (lp === 'all' || (lp === 'first' && page.n === 1) || (lp === 'last' && page.n === pl.count)) ? s.logo : '';
+  const top = mo.logoCorner === 'tl' || mo.logoCorner === 'tr', side = mo.logoCorner === 'tr' || mo.logoCorner === 'br' ? 'right' : 'left';
+  const ti = titleLines(s, page.n), tiBlock = bd.title ? (ti.length ? ti.map((x, i) => textBand('ti', x, i === 0)).join('') : gap(bd.title)) : '';
+  return '<div class="pg" style="' + box + '">' + tiBlock + hfBlock(s, 'header', page, pl.count, tok, top ? logo : '', side, '')
+    + '<div class="ct" style="width:' + pr.w + 'px;height:' + pr.h + 'px;overflow:hidden">' + scaleSvg(renderPage(m, pl, page, s), pl.scale) + '</div>'
+    + hfBlock(s, 'footer', page, pl.count, tok, top ? '' : logo, side, pageLabel(s, page, pl.count)) + (bd.note ? textBand('nt', mo.note, false) : '') + '</div>';
 }
 
 export function printHtml(m, pl, setup, ctx = {}) {

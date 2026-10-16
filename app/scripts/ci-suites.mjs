@@ -29,6 +29,13 @@ export const FAST = [
   'test:props-windows',
   'test:back',
   'test:spider-eva-bcws',
+  'test:hwd-step7',
+  'test:web-landing',
+  'test:access-rules',
+  'test:portfolio-group',
+  'test:portfolio-props',
+  'test:print-setup',
+  'test:script-hooks',
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';

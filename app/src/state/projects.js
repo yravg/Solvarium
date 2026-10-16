@@ -7,6 +7,7 @@ import { openBuilt, trIn } from '../agent/scheduleBuilder.js';
 import { saveScheduleModel } from '../projects/p6schedule.js';
 import { saveSourceXer, loadSourceXer } from '../projects/sourceXer.js';
 import { findParent, idsOf, newSchedmateId } from '../projects/parentMatch.js';
+import { startTab } from '../util/userPrefs.js';
 import { logAudit } from '../projects/auditLog.js';
 import { saveRefusal } from '../workspace/logic/editions.js';
 import { recordSpreadDays } from '../analysis/forensics/spread.js';
@@ -44,7 +45,7 @@ export const projectActions = {
   },
   // Open and leave the Projects home for the schedule views.
   // Unsaved edits of the open version raise the Save / Discard / Cancel prompt first (F02, state/wsWindows.js wsGuard); a cancel resolves false.
-  projGo(p, cutoffId) { return this.wsGuard(() => this.projOpen(p, cutoffId).then(ok => { if (ok && this.state.tab === 'projects') this.setState({ tab: 'dash', tour: -1 }); return ok; })); },
+  projGo(p, cutoffId) { return this.wsGuard(() => this.projOpen(p, cutoffId).then(ok => { if (ok && this.state.tab === 'projects') this.setState({ tab: startTab(), tour: -1 }); return ok; })); },
   projRequestOpen(p) { return (isTutorial(p) ? this.projUiSet({ tourFor: p }) : this.projGo(p)); },
   // A clone / new project replaces the open one: ask about unsaved edits before anything is created (F02).
   projCreateFrom(key) { return this.wsGuard(() => this.projCreateFromNow(key)); },
