@@ -13,6 +13,8 @@ import { makeCtx } from '../logic/ctx.js';
 import { fmtDay, monthYear } from '../../i18n/format.js';
 import { S, mono, useLive, Btn, Pill, Tabs, Sel, n0, n1, n2 } from './c05ui.jsx';
 import NotCalculated from './NotCalculated.jsx';
+import { deptTreeRows, rowMenu, EditDialog, EditBar, makeRun } from './F14Edit.jsx';
+import * as PK from '../logic/propsKit.js';
 
 const DAY = 86400000;
 const PPD = { day: 14, week: 6, month: 2.2 };
@@ -34,6 +36,9 @@ export default function F14Window({ api, props }) {
   const [open, setOpen] = React.useState({});
   const [hsel, setHsel] = React.useState('');
   const [note, setNote] = React.useState('');
+  const [dlg, setDlg] = React.useState(null); // F14Edit dialogs (new resource / department, enclose, Replace assignments)
+  const [sel, setSel] = React.useState([]); // selected row ids of the Gantt
+  const [rview, setRview] = React.useState({ hidden: new Set(), only: null, over: false });
   const pc = planContext(app);
   const hasMatF = MT.normalizeMaterials(p.ext && p.ext.F59).materials.length > 0;
 
@@ -62,10 +67,14 @@ export default function F14Window({ api, props }) {
   const rowsBy = () => {
     if (!cur) return [];
     if (group === 'centre') return centres.map(c => { const rs = cur.res.filter(r => c.members.includes(r.id)); const g = LD.sumGroup(rs, c.mode === 'sum' && c.limit != null ? c.limit : null); return { id: 'c:' + c.id, name: c.name || c.id, sub: c.members.join('+'), color: '#7D5BA6', cap: g.cap, deficit: g.deficit, peak: g.peak, over: g.overDays, series: g.series, avail: g.avail, group: true }; });
+    if (group === 'department' && PK.deptRows(p).length) return deptTreeRows(p, cur, t);
     if (group === 'department') return LD.departmentsOf(R).map(d => { const rs = cur.res.filter(r => d.ids.includes(r.id)); const g = LD.sumGroup(rs); return { id: 'd:' + d.name, name: ['labour', 'nonlabour', 'material'].includes(d.name) ? t('ws.f14.dept_' + d.name) : d.name, sub: d.ids.join('+'), color: '#14332C', cap: g.cap, deficit: g.deficit, peak: g.peak, over: g.overDays, series: g.series, avail: g.avail, group: true }; });
     return cur.res.map(r => ({ id: r.id, name: r.name, sub: r.id, color: r.color, cap: r.capAtPeak, deficit: r.counted ? r.deficit : 0, peak: r.peak, over: r.counted ? r.overDays : 0, series: r.series, avail: r.avail, counted: r.counted, res: r }));
   };
-  const rows = rowsBy();
+  const rows = rowsBy().filter(r => !rview.hidden.has(r.id) && (!rview.only || rview.only.has(r.id)) && (!rview.over || r.over > 0));
+  const run = makeRun(api, t, setDlg, bump);
+  const onRowMenu = (e, row) => { e.preventDefault(); if (!sel.includes(row.id)) setSel([row.id]); api.contextMenu({ x: e.clientX, y: e.clientY, items: rowMenu({ api, t, p, row, sel, view: rview, setView: setRview, setDlg, run, bump }) }); };
+  const selDept = (rows.find(r => sel.includes(r.id) && r.dept) || {}).dept || null;
   const strip = React.useMemo(() => {
     if (!cur) return [];
     const flags = new Uint8Array(cur.span + 1);
@@ -118,7 +127,9 @@ export default function F14Window({ api, props }) {
       <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '0 14px 12px' }}>
         {!cur && view === 'leveled' ? <div style={S.warn} data-testid="f14-nolevel">{t('ws.f14.no_level')} <Btn onClick={level} testid="f14-level2">{t('ws.f14.level_now')}</Btn></div> : null}
         {!cur && view !== 'leveled' ? <NotCalculated api={api} /> : null}
-        {cur && tab === 'gantt' ? <GanttTab {...{ t, p, cur, rows, strip, bucket, mode, hpd, day0, df, open, setOpen, onStrip: (s) => { setRange(s); setTab('over'); }, curU, A, onSelect: (id) => { api.select([id]); } }} /> : null}
+        {tab === 'gantt' ? <EditBar {...{ t, setDlg, view: rview, setView: setRview, selDept, nSel: sel.length }} /> : null}
+        {tab === 'gantt' ? <EditDialog {...{ api, t, p, dlg, setDlg, run, selActs: (api.selection ? api.selection() : []) }} /> : null}
+        {cur && tab === 'gantt' ? <GanttTab {...{ sel, setSel, onRowMenu, t, p, cur, rows, strip, bucket, mode, hpd, day0, df, open, setOpen, onStrip: (s) => { setRange(s); setTab('over'); }, curU, A, onSelect: (id) => { api.select([id]); } }} /> : null}
         {cur && tab === 'over' ? <OverTab {...{ t, p, cur, wins, resFilter, setResFilter, range, setRange, onlyActs, setOnlyActs, actSet, df, label, api, R, A, bump }} /> : null}
         {cur && tab === 'peaks' ? <PeaksTab {...{ t, mU, mL, R, hpd }} /> : null}
         {cur && tab === 'hist' ? <HistTab {...{ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode, hpd, day0, A, R, rows, group }} /> : null}
@@ -173,7 +184,7 @@ function HistSvg({ series, avail, bucket, mode, hpd, day0, h = 44, ppd, vmaxIn, 
   return <svg width={w} height={h} style={{ display: 'block' }}>{bars}<path d={av.join(' ')} fill="none" stroke="#16261F" strokeWidth={1.2} strokeDasharray="3 2" /></svg>;
 }
 
-function GanttTab({ t, p, cur, rows, strip, bucket, mode, hpd, day0, df, open, setOpen, onStrip, curU, A, onSelect }) {
+function GanttTab({ sel, setSel, onRowMenu, t, p, cur, rows, strip, bucket, mode, hpd, day0, df, open, setOpen, onStrip, curU, A, onSelect }) {
   const ppd = PPD[bucket], span = cur.span, w = (span + 1) * ppd;
   const gridCols = LABW + 'px 1fr';
   const lanes = (rid) => {
@@ -195,7 +206,7 @@ function GanttTab({ t, p, cur, rows, strip, bucket, mode, hpd, day0, df, open, s
           const deficit = r.deficit;
           return (
             <React.Fragment key={r.id}>
-              <div style={{ position: 'sticky', left: 0, background: r.over ? 'rgba(217,72,43,.07)' : 'var(--card)', zIndex: 2, borderRight: '1px solid var(--line)', borderTop: '1px solid var(--track)', padding: '6px 8px', display: 'grid', gridTemplateColumns: '1fr 38px 38px 44px', alignItems: 'center', fontSize: 12 }} data-testid={'f14-row-' + r.id}>
+              <div style={{ position: 'sticky', left: 0, background: r.over ? 'rgba(217,72,43,.07)' : 'var(--card)', zIndex: 2, borderRight: '1px solid var(--line)', borderTop: '1px solid var(--track)', padding: '6px 8px 6px ' + (8 + (r.depth || 0) * 14) + 'px', display: 'grid', gridTemplateColumns: '1fr 38px 38px 44px', alignItems: 'center', fontSize: 12, outline: sel.includes(r.id) ? '2px solid var(--accent)' : undefined, outlineOffset: -2 }} data-testid={'f14-row-' + r.id} onContextMenu={(e) => onRowMenu(e, r)} onClick={(e) => setSel(e.ctrlKey || e.metaKey ? (sel.includes(r.id) ? sel.filter(x => x !== r.id) : [...sel, r.id]) : [r.id])}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                   {!r.group ? <button type="button" onClick={() => setOpen(o => ({ ...o, [r.id]: !o[r.id] }))} data-testid={'f14-expand-' + r.id} style={{ border: 0, background: 'transparent', cursor: 'pointer', color: 'var(--muted)', padding: 0 }}>{isOpen ? '▾' : '▸'}</button> : null}
                   <span style={{ width: 9, height: 9, borderRadius: 2, background: r.color, flexShrink: 0 }} />
