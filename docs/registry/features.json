@@ -5776,11 +5776,12 @@
     "app/src/workspace/logic/crews.js"
    ],
    "tests": [
-    "test:help-e1-teamfixed"
+    "test:help-e1-teamfixed",
+    "test:help-e1-teamlag"
    ],
    "windowId": null,
    "windows": [],
-   "gap": "Fixed units / % / duration done; lag only in hours; not in teamsForEngine",
+   "gap": "Spider leveller (teamsForEngine) ignores Fixed and volume lags",
    "size": "M"
   },
   {
