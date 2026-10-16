@@ -7,7 +7,7 @@ import { tr } from '../../i18n/index.js';
 import { useC01Css } from '../components/c01css.js';
 import { bus } from '../components/useBus.js';
 import { TYPES, STANDARD, extOf, checkField, saveField, removeField, computeTable, rollup, display, signalOf, fillPreview, fillApply, changePreview, changeApply, codesToMigrate, migrateCodes, setRename } from '../logic/userFields.js';
-import { compile, FUNCTIONS, AGGREGATES } from '../logic/formula.js';
+import { compile, FUNCTIONS, FUNCTION_HELP, AGGREGATES } from '../logic/formula.js';
 import { TAM_ROWS, TAM_FIELDS, CLASS_LETTER, CLASS_COLOR, matrixGrid, place, classCounts, rowsFromValues } from '../logic/stakeholderMatrix.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
@@ -23,6 +23,7 @@ export default function F49Window({ api, props, close }) {
   useC01Css();
   const T = (k, v) => api.t('ws.f49.' + k, v);
   const [, setTick] = useState(0);
+  const [fnSel, setFnSel] = useState('');
   useEffect(() => { const h = setInterval(() => setTick(n => n + 1), 500); return () => clearInterval(h); }, []);
   const project = api.project();
   const [tab, setTab] = useState((props && props.tab) || 'fields');
@@ -157,7 +158,8 @@ export default function F49Window({ api, props, close }) {
           <div className="c01-lbl" style={{ marginBottom: 4 }}>{T('field_picker')}</div>
           <div className="c01-row" style={{ marginBottom: 8 }}>{[...ext.fields.map(f => f.code), ...STANDARD].map(k => <button key={k} type="button" className="c01-chip" onClick={() => insert(k)} data-testid={'f49-pick-' + k}>{k}</button>)}</div>
           <div className="c01-lbl" style={{ marginBottom: 4 }}>{T('functions')}</div>
-          <table className="c01-tbl"><tbody>{Object.entries(FUNCTIONS).map(([cat, list]) => <tr key={cat}><td className="c01-lbl">{T('fn_' + cat)}</td><td>{list.map(f => <button key={f} type="button" className="btn sm ghost" style={{ padding: '2px 5px' }} onClick={() => insert(/^[a-z]/.test(f) ? f + '(' : ' ' + f + ' ')}>{f}</button>)}</td></tr>)}</tbody></table>
+          <table className="c01-tbl"><tbody>{Object.entries(FUNCTIONS).map(([cat, list]) => <tr key={cat}><td className="c01-lbl">{T('fn_' + cat)}</td><td>{list.map(f => <button key={f} type="button" className="btn sm ghost" style={{ padding: '2px 5px' }} onClick={() => { setFnSel(f); insert(/^[a-z]/.test(f) ? f + '(' : f[0] === '#' ? f : ' ' + f + ' '); }} onMouseEnter={() => setFnSel(f)} onFocus={() => setFnSel(f)} data-testid={'f49-fn-' + f}>{f}</button>)}</td></tr>)}</tbody></table>
+          {fnSel && FUNCTION_HELP[fnSel] ? <div className="c01-box" style={{ marginTop: 6 }} data-testid="f49-fn-desc"><div className="c01-lbl">{T('fn_desc')}</div><div className="c01-mono">{FUNCTION_HELP[fnSel].sig}</div><div>{T('fh_' + fnSel.replace('#', '').toLowerCase())}</div><button type="button" className="btn sm" style={{ marginTop: 4 }} onClick={() => insert(fnSel[0] === '#' ? fnSel : FUNCTION_HELP[fnSel].sig)} data-testid="f49-fn-insert">{T('fn_insert')}</button></div> : null}
           <div className="c01-box" style={{ marginTop: 8 }}><div className="c01-lbl">{T('aggregate')}</div><div className="c01-mono" style={{ margin: '4px 0' }}><button type="button" className="btn sm ghost" onClick={() => insert('DurSum[Code, "' + ((project.activities.find(a => a.wbs) || {}).wbs || 'Phase') + '"]')}>DurSum[Code, "Phase"]</button> {AGGREGATES.map(a => <button key={a} type="button" className="btn sm ghost" onClick={() => insert(a + '[Duration]')}>{a}[…]</button>)}</div><div className="c01-muted">{T('aggregate_note')}</div></div>
         </div>
       </div>
