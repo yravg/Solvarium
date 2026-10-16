@@ -239,4 +239,41 @@ eq(JSON.stringify(P0), snap, 'the demo project was not changed by any transfer')
   eq(PI.editPeriod(arch, 2, { start: '2024-07-15', finish: '2024-07-28' }).error, 'exists', 'a period equal to another refused');
   eq(PI.editPeriod(arch, 9, {}).error, 'unknown', 'unknown period refused');
 }
+{ // 510-513 Projects (PBS) book: the programme PBS through pbsEdit, member projects untouched
+  const PF = await import('../src/workspace/logic/portfolio.js');
+  const prog = { ...PF.newProgramme('Prog'), members: [{ id: 'm1', node: 'n1' }] };
+  const noProg = run(P0, doc(['CODE', 'NAME'], [['A', 'Alpha']]), { table: 'pbs' });
+  eq(noProg.rows[0].error != null, true, 'no programme: the row is refused with a reason');
+  const P1 = { ...P0, ext: { ...(P0.ext || {}), F75: { prog: PF.addNode(prog, { id: 'n1', name: 'Hub' }).prog } } };
+  const g = run(P1, doc(['CODE', 'NAME', 'PARENT', 'MANAGER', 'PRIORITY'], [['x', 'Roads', 'n1', 'Eva', '5'], ['n1', 'Hub A', '', '', '']]), { table: 'pbs' });
+  const rows = DT.TABLES.pbs.read(g.project).map(r => [r.CODE, r.NAME, r.PARENT, r.MANAGER, r.PRIORITY]);
+  eq(rows, [['n1', 'Hub A', '', '', ''], ['x', 'Roads', 'n1', 'Eva', 5]], 'a new node is coded by the programme, an existing one renamed, parent / manager / priority kept');
+  eq(g.project.ext.F75.prog.members, [{ id: 'm1', node: 'n1' }], 'member projects are not touched');
+  eq(run(g.project, doc(['CODE', 'PARENT'], [['n1', 'x']]), { table: 'pbs' }).rows[0].error != null, true, 'a cycle is refused');
+  eq(run(g.project, doc(['CODE', 'PRIORITY'], [['n1', '1000']]), { table: 'pbs' }).rows[0].error != null, true, 'priority outside 1-999 refused');
+}
+{ // 497/498/502 Send by e-mail: a mailto link (subject, body); the file is attached by hand
+  const d = DS.newDoc('Q&A 1'), m = DS.mailto(d, 'Please review', 'a@b.c');
+  ok(m.startsWith('mailto:a%40b.c?subject=') || m.startsWith('mailto:a@b.c?subject='), 'recipient first: ' + m.slice(0, 30));
+  const q = new URLSearchParams(m.slice(m.indexOf('?') + 1));
+  eq(q.get('subject'), 'Document Q&A 1 v1', 'subject names the document and its version (ampersand encoded)');
+  ok(/Please review/.test(q.get('body')) && /0 rows/.test(q.get('body')) && /attach/i.test(q.get('body')), 'body: the note, the row count, and that the file is attached by hand');
+  ok(!/\s/.test(m), 'no raw space or line break in the link');
+}
+{ // 409-412 Actual period pages: Materials, Cost components, Material sets, Notes, References; group edit with Add new / Replace all
+  const arch = [{ id: 1, start: '2024-07-15', finish: '2024-07-28', rows: [{ id: 'A' }], mats: [{ code: 'CEM', qty: 4, cost: 400 }] }, { id: 2, start: '2024-07-29', finish: '2024-08-11', rows: [] }];
+  const one = PI.editPages(arch, [2], { mats: [{ code: 'CEM', qty: 2.5, cost: 250 }, { code: 'SND', qty: 1, cost: 30 }], notes: 'wet week', refs: [{ target: 'docs/p2.pdf', note: '' }] });
+  eq([one.archive[1].mats.length, one.archive[1].notes, one.archive[1].refs.length, one.archive[1].rows.length, one.archive[0].mats.length], [2, 'wet week', 1, 0, 1], 'one period: the five pages are written, rows and the other period kept');
+  const both = PI.editPages(arch, [1, 2], { mats: [{ code: 'CEM', qty: 9, cost: 900 }, { code: 'GRV', qty: 3, cost: 60 }] }, 'add');
+  eq(both.archive.map(x => x.mats.map(m => m.code + ':' + m.qty)), [['CEM:4', 'GRV:3'], ['CEM:9', 'GRV:3']], 'Add new keeps a code a period already has (CEM:4), adds only the new code to every picked period');
+  const rep = PI.editPages(both.archive, [1, 2], { mats: [{ code: 'SND', qty: 1, cost: 30 }] }, 'replace');
+  eq(rep.archive.map(x => x.mats.length), [1, 1], 'Replace all swaps the whole list in every picked period');
+  eq(PI.editPages(arch, [1, 2], { notes: 'late' }, 'add').archive.map(x => x.notes), ['late', 'late'], 'Add new on notes: the text is added');
+  eq(PI.editPages(PI.editPages(arch, [1], { notes: 'late' }).archive, [1], { notes: 'late' }, 'add').archive[0].notes, 'late', 'the same note is not added twice');
+  eq(PI.editPages(arch, [1], { costs: [{ code: 'C1', amount: -5 }] }).error, 'amount', 'a negative amount is refused');
+  eq(PI.editPages(arch, [1], { sets: [{ code: ' ', qty: 1 }] }).error, 'code', 'a blank code is refused');
+  eq(PI.editPages(arch, [1], { refs: [{ target: ' ', note: '' }] }).error, 'target', 'a reference needs a target');
+  eq(PI.editPages(arch, [1, 9], { notes: 'x' }).error, 'unknown', 'an unknown period refuses the whole group');
+  eq(JSON.stringify(arch).includes('wet'), false, 'the input archive is not changed');
+}
 console.log('help-e3-books: ' + n + ' checks passed');

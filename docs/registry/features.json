@@ -6672,17 +6672,20 @@
    "kind": "help-topic",
    "title": "Actual period properties; group of periods; editing actual periods",
    "area": "spider-help-s5",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Actual period properties; group of periods; editing actual periods (help idx 409-410, 412)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/perfInput.js",
-    "app/src/workspace/windows/F34Window.jsx"
+    "app/src/workspace/windows/F34Window.jsx",
+    "app/src/workspace/windows/F34Pages.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no properties window for an archive row (Data / Materials / Cost components / Material sets / Notes / References), no group edit with Add new / Replace all",
+   "gap": "Period pages Notes / References / Materials / Cost components / Material sets with group edit (Add new / Replace all) are stored on the period and labelled not used in calculation; the Performance Archive book edits the rows",
    "size": "M"
   },
   {
@@ -7498,10 +7501,12 @@
     "app/src/workspace/windows/F70Window.jsx",
     "app/src/workspace/logic/docSheets.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "have: CSV export (F70Window.jsx:206), HTML / JSON / XLSX via docSheets.js:177 exportDoc, filter, formula. Missing: Show file in folder, Send by e-mail, export to Oracle PLS (grep finds only the OPC stub, unrelated), print preview / settings",
+   "gap": "have: CSV / HTML / JSON / XLSX export (download), filter, formula, Save as, Send by e-mail as a mailto link with subject and text (a web page cannot attach the file: stated in the window). Owner decision: Show file in folder, Oracle PLS export; print preview / settings belong to E4",
    "size": "M"
   },
   {
@@ -7628,18 +7633,19 @@
    "kind": "help-topic",
    "title": "Material / Projects / Activity (WBS) / Resource (OBS) Gantt reference books",
    "area": "spider-help-s6",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Material / Projects / Activity (WBS) / Resource (OBS) Gantt reference books (help idx 510-513)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/dtTablesBooks.js"
+    "app/src/workspace/logic/dtTablesBooks.js",
+    "app/src/workspace/logic/pbsEdit.js"
    ],
    "tests": [
     "test:help-e3-books"
    ],
    "windowId": null,
    "windows": [],
-   "gap": "phases, structures, structnodes books done; Material and Projects (PBS) structure books open (programme PBS is read-only)",
+   "gap": "Activity (WBS), Resource (OBS), RBS, user structures, Material and Resource group trees and the Projects (PBS) book (table pbs through pbsEdit.js, the same edits as the PBS table of the Portfolio window; member projects are never changed)",
    "size": "M"
   },
   {
@@ -7942,7 +7948,7 @@
    "kind": "help-topic",
    "title": "Project structures reference book",
    "area": "spider-help-s6",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Project structures reference book (help idx 574)",
    "prd": [],
    "code": [
@@ -7953,7 +7959,7 @@
    ],
    "windowId": null,
    "windows": [],
-   "gap": "see HT-510-513",
+   "gap": "see HT-510-513 (Projects PBS book done)",
    "size": "S"
   },
   {
@@ -8724,20 +8730,21 @@
    "kind": "help-topic",
    "title": "References to documents/sites/folders (URL) on any object, Reference properties (name, path, Select file/folder/URL, relative path, storage name, full path)",
    "area": "spider-help-s7",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "References to documents/sites/folders (URL) on any object, Reference properties (name, path, Select file/folder/URL, relative path, storage name, full path) (help idx 673-674)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/activityProps.js",
     "app/src/workspace/logic/propsKit.js",
-    "app/src/workspace/logic/refPaths.js"
+    "app/src/workspace/logic/refPaths.js",
+    "app/src/workspace/windows/F104Window.jsx"
    ],
    "tests": [
     "test:props-windows"
    ],
    "windowId": null,
    "windows": [],
-   "gap": "path converter and path types (logic/refPaths.js: full, relative, storage name). Only activities carry references; phases, resources, materials, cost components do not",
+   "gap": "References page (target + note, not used in calculation) on activities, resources, materials, material sets, centres, departments, phases and cost components; relative / full / storage-name buttons use refPaths.js with the same base folder as the activity page",
    "size": "M"
   },
   {

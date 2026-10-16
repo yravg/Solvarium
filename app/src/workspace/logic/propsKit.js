@@ -10,6 +10,8 @@
 import { extOf, withExt, readResources, readAssignments, setAssignment, addAssignment, removeAssignment, srcOf, str } from './resModel.js';
 import * as MST from './resMaster.js';
 import * as MT from './materials.js';
+import * as ST from './structures.js';
+import * as CM from './costModel.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -55,8 +57,11 @@ export const SCHEMAS = {
   dept: [{ id: 'data', fields: [f('name', 'text', { core: true, calc: true }), f('short', 'text', { core: true, max: 16 }), f('calendar', 'cal', { core: true }), f('color', 'color', { core: true }), f('sumVolumes', 'bool', { core: true, def: false }), f('level', 'ro'), f('notes', 'text', { core: true, multi: true })] },
     { id: 'members', fields: [f('members', 'members', { core: true })] }],
 };
+// Phases of the main WBS (id = phase code) and cost components (id = component id): name and code come from their owner (read only here), the page is References.
+SCHEMAS.phase = [{ id: 'data', fields: [f('code', 'ro'), f('name', 'ro')] }];
+SCHEMAS.costComp = [{ id: 'data', fields: [f('code', 'ro'), f('name', 'ro')] }];
 // References to documents, sites, folders (Spider help, References): a list of paths / URLs with a note, kept on the object; no calculation reads it.
-for (const k of ['res', 'mat', 'matSet', 'matCentre', 'resCentre', 'dept']) SCHEMAS[k].push({ id: 'refs', fields: [f('refs', 'rows', { cols: 'refs' })] });
+for (const k of ['res', 'mat', 'matSet', 'matCentre', 'resCentre', 'dept', 'phase', 'costComp']) SCHEMAS[k].push({ id: 'refs', fields: [f('refs', 'rows', { cols: 'refs' })] });
 export const KIND_IDS = Object.keys(SCHEMAS);
 export const pagesOf = (kind) => SCHEMAS[kind] || [];
 export const fieldInfo = (kind, k) => { for (const p of pagesOf(kind)) for (const x of p.fields) if (x.k === k) return x; return null; };
@@ -67,6 +72,8 @@ const store = (project) => { const x = clone(extOf(project, 'F104') || {}); x.v 
 const put = (project, x) => withExt(project, 'F104', x);
 
 function ownerIds(project, kind) {
+  if (kind === 'phase') return new Set(ST.mainTree(project).nodes.map(n => n.code));
+  if (kind === 'costComp') return new Set(CM.normalizeModel(extOf(project, 'F32'), project).components.map(c => c.id));
   if (kind === 'dept') return new Set((((extOf(project, 'F104') || {}).depts) || []).map(d => d.id));
   if (kind === 'res') return new Set(project.resources.map(r => r.id));
   if (kind === 'mat') return new Set(MT.normalizeMaterials(extOf(project, 'F59')).materials.map(m => m.id));
@@ -80,6 +87,8 @@ export function readProps(project, kind, id) {
   const st = ((extOf(project, 'F104') || {}).props || {})[kind] || {}, own = st[id] || {}, out = {};
   for (const p of pagesOf(kind)) for (const x of p.fields) if (x.type === 'rows') out[x.k] = own[x.k] || []; else if (x.type !== 'ro' && x.type !== 'members') out[x.k] = own[x.k] !== undefined ? own[x.k] : x.def !== undefined ? x.def : x.type === 'bool' ? false : x.type === 'int' || x.type === 'num' ? null : '';
   if (kind === 'res') { const r = readResources(project).find(x => x.id === id); if (r) Object.assign(out, { name: r.name, type: r.type, cap: r.cap, calendar: r.calendar, color: own.color || r.color, email: r.email, notify: r.notify === '' || r.notify == null ? null : r.notify }); }
+  if (kind === 'phase') { const n = ST.mainTree(project).nodes.find(x => x.code === id); if (n) Object.assign(out, { code: n.code, name: n.name }); }
+  if (kind === 'costComp') { const c = CM.normalizeModel(extOf(project, 'F32'), project).components.find(x => x.id === id); if (c) Object.assign(out, { code: c.code, name: c.name }); }
   if (kind === 'mat' || kind === 'matSet') { const m = MT.normalizeMaterials(extOf(project, 'F59')), o = (kind === 'mat' ? m.materials : m.sets).find(x => x.id === id); if (o) { out.name = o.name; if (kind === 'mat') { out.unit = o.unit; out.type = o.type; } else { out.unit = own.unit !== undefined ? own.unit : o.unit || ''; } } }
   if (kind === 'dept') { const d = [...deptRows(project, 'res'), ...deptRows(project, 'mat')].find(x => x.id === id); if (d) Object.assign(out, { name: d.name, short: d.short || '', calendar: d.calendar || '', color: d.color || '', sumVolumes: !!d.sumVolumes, notes: d.notes || '', refs: d.refs || [], level: d.depth + 1, members: d.members.slice() }); }
   return out;

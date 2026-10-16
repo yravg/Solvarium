@@ -175,6 +175,7 @@ function DocTab({ api, t, project, E }) {
   const ext = f70Get(api), [code, setCode] = React.useState(null), [cmp, setCmp] = React.useState(''), [formula, setFormula] = React.useState('NEWDUR = ROUND(DUR * 1.10)');
   const [bk, setBk] = React.useState(''), [bkRows, setBkRows] = React.useState([]), [bkType, setBkType] = React.useState(''); // REFSELECT: objects of a reference book go into this document
   const [sa, setSa] = React.useState({ code: '', ver: '1', over: false }); // Save As
+  const [mail, setMail] = React.useState({ to: '', note: '' }); // Send by e-mail
   const [pick, setPick] = React.useState([]); // DOCADDCOLUMNDOC: the chosen columns of the other document, in the order they are added
   const [flt, setFlt] = React.useState({ field: '', op: 'contains', value: '' }), [msg, setMsg] = React.useState(null), [prev, setPrev] = React.useState(null);
   const doc = ext.docs.find(d => d.code === code) || ext.docs[0] || null;
@@ -230,6 +231,11 @@ function DocTab({ api, t, project, E }) {
             <div className="c7-row"><Btn kind="primary" onClick={preview} data-testid="f70-doc-preview">{t('f70_doc_preview')}</Btn>
               <Btn onClick={() => download(api, doc.code + '.csv', new TextEncoder().encode(DS.exportDoc(doc, 'csv')), 'text/csv')} data-testid="f70-doc-export">{t('f70_doc_export')}</Btn>
               <Btn onClick={() => api.open('F103', { source: 'doc:' + doc.code })} data-testid="f70-doc-transfer">{api.t('ws.dt.open')}</Btn></div>
+            <div className="c7-row" data-testid="f70-mail"><b>{t('f70_mail')}</b>
+              <input type="email" value={mail.to} onChange={e => setMail(m => ({ ...m, to: e.target.value }))} placeholder={t('f70_mail_to')} aria-label={t('f70_mail_to')} data-testid="f70-mail-to" style={{ width: 170 }} />
+              <input value={mail.note} onChange={e => setMail(m => ({ ...m, note: e.target.value }))} placeholder={t('f70_mail_note')} aria-label={t('f70_mail_note')} data-testid="f70-mail-note" style={{ width: 200 }} />
+              <a className="c7-btn" href={DS.mailto(doc, mail.note, mail.to)} data-testid="f70-mail-go">{t('f70_mail_go')}</a>
+              <span className="c7-note" data-testid="f70-mail-hint">{t('f70_mail_hint')}</span></div>
             <div className="c7-row" data-testid="f70-saveas"><b>{t('f70_sa')}</b>
               <input value={sa.code} onChange={e => setSa(s => ({ ...s, code: e.target.value }))} placeholder={t('f70_sa_code')} aria-label={t('f70_sa_code')} data-testid="f70-sa-code" style={{ width: 110 }} />
               <input value={sa.ver} onChange={e => setSa(s => ({ ...s, ver: e.target.value }))} aria-label={t('f70_sa_ver')} data-testid="f70-sa-ver" style={{ width: 60 }} />

@@ -178,6 +178,31 @@ ok(await pg.evaluate(() => window.__wsApp.project.ext.F34.archive[0].finish) ===
 await pg.fill('[data-testid="f34-per-finish"]', '2024-07-01'); await pg.waitForTimeout(300);
 ok(/before the start/.test(await text('[data-testid="f34-per-err"]')) && await pg.evaluate(() => window.__wsApp.project.ext.F34.archive[0].finish) === '2024-08-04', 'a finish before the start is refused with a visible error and nothing changes');
 
+console.log('F34 Actual period pages and group edit (409-412)');
+await pg.evaluate(() => { const a = window.__wsApi, e = a.ext('F34'); a.setExt('F34', { ...e, archive: [...e.archive, { id: 2, start: '2024-08-05', finish: '2024-08-11', fromVer: 2, toVer: 3, rows: [] }] }, 'test'); });
+await pg.waitForTimeout(300);
+await pg.check('[data-testid="f34-pick-1"]'); await pg.check('[data-testid="f34-pick-2"]');
+await pg.click('[data-testid="f34-pg-mats"]'); await pg.click('[data-testid="f34-pg-add"]');
+await pg.fill('[data-testid="f34-pg-mats-0-code"]', 'CEM'); await pg.fill('[data-testid="f34-pg-mats-0-qty"]', '4'); await pg.fill('[data-testid="f34-pg-mats-0-cost"]', '400');
+await pg.check('[data-testid="f34-pg-mode-add"]'); await pg.click('[data-testid="f34-pg-apply"]'); await pg.waitForTimeout(300);
+ok(await pg.evaluate(() => window.__wsApp.project.ext.F34.archive.every(x => x.mats && x.mats.length === 1 && x.mats[0].cost === 400)), 'Add new writes the material row into both picked periods');
+await pg.click('[data-testid="f34-pg-notes"]'); await pg.fill('[data-testid="f34-pg-note"]', 'wet week'); await pg.check('[data-testid="f34-pg-mode-replace"]');
+await pg.click('[data-testid="f34-pg-apply"]'); await pg.waitForTimeout(300);
+ok(await pg.evaluate(() => window.__wsApp.project.ext.F34.archive.every(x => x.notes === 'wet week')), 'Replace all writes the note into both');
+await pg.click('[data-testid="f34-pg-costs"]'); await pg.click('[data-testid="f34-pg-add"]'); await pg.fill('[data-testid="f34-pg-costs-0-code"]', 'C1'); await pg.fill('[data-testid="f34-pg-costs-0-amount"]', '-3'); await pg.click('[data-testid="f34-pg-apply"]');
+ok(/0 or more/.test(await text('[data-testid="f34-pg-err"]')), 'a negative amount shows a visible error');
+ok(/not used in calculation/i.test(await text('[data-testid="f34-pg-notused"]')), 'the pages say they are not used in calculation');
+
+console.log('F70 Send by e-mail (497/498/502)');
+await openWin('F70');
+await pg.click('[data-testid="f70-tab-doc"]').catch(() => {});
+await pg.click('[data-testid="f70-doc-new"]'); await pg.waitForTimeout(500);
+await pg.fill('[data-testid="f70-mail-to"]', 'a@b.co'); await pg.fill('[data-testid="f70-mail-note"]', 'Please review');
+const href = await pg.getAttribute('[data-testid="f70-mail-go"]', 'href');
+ok(/^mailto:a@b\.co\?subject=Document/.test(href) && /Please%20review/.test(href) && /attach/i.test(decodeURIComponent(href)), 'the link carries recipient, subject and body: ' + href.slice(0, 70));
+ok(/attach the file/i.test(await text('[data-testid="f70-mail-hint"]')), 'the page says the file is attached by hand');
+
+
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 if (fails) { console.log(fails + ' failed'); process.exit(1); }

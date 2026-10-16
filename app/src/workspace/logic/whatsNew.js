@@ -44,6 +44,10 @@ export const RELEASES = [
       s('F34', 'f34-archive', 'Select an archived period to change its start and finish.', {})),
     e('E3-06', 'new', 'References on objects', 'Resources, materials, centers and departments carry a list of references (documents, sites, folders) with notes. Stored only, not used in calculation.',
       s('F104', 'f104-tab', 'Open the References page of an object.', {})),
+    e('E3-07', 'new', 'Period pages, PBS book, phase and cost component properties', 'An archived actual period has Notes, References, Materials, Cost components and Material sets pages, edited for one or several periods with Add new / Replace all. The Projects (PBS) book edits the programme PBS. Phases and cost components open a properties window with References and path buttons. A document can be sent by e-mail (a link; you attach the file). All stored only, not used in calculation.',
+      s('F34', 'f34-pages', 'Pick one or more periods, choose a page and apply.', {"tab":"archive"}),
+      s('F104', 'f104-tab', 'Open the References page of a phase or cost component.', {}),
+      s('F70', 'f70-mail', 'Open the e-mail link for a document.', {"tab":"doc"})),
   ] },
   { id: 'help-a', date: '2026-10-15', title: 'Spider help parity, wave A: Data transfer', entries: [
     e('HA-01', 'new', 'Data transfer window', 'Rows of a document or reference book go into resources, materials, calendars, links, assignments, cost components and centers, matched by linking fields, with a preview, counts and Undo.',

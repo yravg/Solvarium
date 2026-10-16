@@ -2,6 +2,7 @@
 // cost period, link, department). The pages and fields come from the schema in logic/propsKit.js; a field no calculation reads says so
 // ("Not used in calculation"). Several ids open the Group properties form: only the fields you fill in are applied, a blank one keeps its value.
 // Opened with api.open('F104', { kind, ids: [...] }) from the owner windows (F17, F11, F51, F59, F15, F14).
+import * as RP from '../logic/refPaths.js';
 import React from 'react';
 import * as PK from '../logic/propsKit.js';
 import { S, mono, useLive, Btn, Pill, Tabs, saveProject } from './c05ui.jsx';
@@ -51,7 +52,7 @@ export default function F104Window({ api, props }) {
     else if (x.type === 'color') ctl = <span style={{ display: 'flex', gap: 6 }}><input id={id} data-testid={tid} type="color" value={/^#[0-9a-f]{6}$/i.test(v || '') ? v : '#888888'} onChange={e => set(x.k, e.target.value)} /><input aria-label={t('f_' + x.k)} data-testid={tid + '-hex'} value={v === undefined ? '' : v} placeholder={multi ? t('keep') : ''} onChange={e => set(x.k, e.target.value)} style={{ ...inp, fontFamily: mono }} /></span>;
     else if (x.type === 'ro') ctl = <span id={id} data-testid={tid} style={{ fontFamily: mono }}>{cur[x.k]}</span>;
     else if (x.type === 'members') ctl = <MembersPick scope={(PK.readDepts(p, 'res').concat(PK.readDepts(p, 'mat')).find(d => d.id === ids[0]) || {}).scope} p={p} value={v === undefined ? cur.members : v} onChange={(l) => set(x.k, l)} t={t} />;
-    else if (x.type === 'rows') ctl = <Rows cols={PK.colsOf(x.cols)} value={v === undefined ? cur[x.k] : v} onChange={(l) => set(x.k, l)} t={t} k={x.k} />;
+    else if (x.type === 'rows') ctl = <Rows cols={PK.colsOf(x.cols)} value={v === undefined ? cur[x.k] : v} onChange={(l) => set(x.k, l)} t={t} k={x.k} api={api} />;
     else if (x.multi) ctl = <textarea id={id} data-testid={tid} rows={3} value={v === undefined ? '' : v} placeholder={multi ? t('keep') : ''} onChange={e => set(x.k, e.target.value)} style={inp} />;
     else ctl = <input id={id} data-testid={tid} type="text" inputMode={x.type === 'num' || x.type === 'int' ? 'decimal' : undefined} value={v === undefined || v === null ? '' : v} placeholder={multi ? t('keep') : x.type === 'date' ? 'yyyy-mm-dd' : ''} onChange={e => set(x.k, e.target.value)} style={inp} />;
     return <div key={x.k} style={{ flex: x.type === 'rows' || x.multi || x.type === 'members' ? '1 1 100%' : '1 1 200px', minWidth: 0 }}>{label}{ctl}{note}</div>;
@@ -76,15 +77,28 @@ export default function F104Window({ api, props }) {
   );
 }
 
-function Rows({ cols, value, onChange, t, k }) {
+function Rows({ cols, value, onChange, t, k, api }) {
+  // References: the same base folder and storages as the F01 References page (api.prefs('F01refs')), so a path converts the same way everywhere
+  const pr = React.useMemo(() => api.prefs('F01refs'), [api]), isRef = k === 'refs';
+  const [base, setBase] = React.useState(() => String(pr.get('base', ''))), [stores, setStores] = React.useState(() => String(pr.get('storages', '')));
+  const keep = (key, v, set) => { pr.set(key, v); set(v); };
+  const conv = (i, fn) => onChange(value.map((r, j) => (j === i ? { ...r, target: fn(r.target) } : r)));
+  const sto = RP.parseStorages(stores);
   const set = (i, c, v) => onChange(value.map((r, j) => (j === i ? { ...r, [c.k]: c.type === 'num' ? (v === '' ? null : Number(String(v).replace(',', '.'))) : v } : r)));
   const blank = () => Object.fromEntries(cols.map(c => [c.k, c.type === 'num' ? 0 : '']));
   return (
     <div data-testid={'f104-rows-' + k}>
+      {isRef ? <details style={{ margin: '0 0 6px' }} data-testid="f104-ref-paths"><summary>{api.t('ws.hwd.rf_base')}</summary>
+        <div style={{ display: 'flex', gap: 8 }}><input style={{ width: 260 }} value={base} aria-label={api.t('ws.hwd.rf_base')} data-testid="f104-ref-base" onChange={e => keep('base', e.target.value, setBase)} />
+          <textarea rows={3} style={{ width: 260 }} value={stores} aria-label={api.t('ws.hwd.rf_storages')} placeholder={api.t('ws.hwd.rf_storages')} data-testid="f104-ref-stores" onChange={e => keep('storages', e.target.value, setStores)} /></div></details> : null}
       <table style={{ borderCollapse: 'collapse', width: '100%' }}><thead><tr>{cols.map(c => <th key={c.k} style={{ ...S.th, textAlign: 'left' }}>{t('c_' + c.k)}</th>)}<th /></tr></thead>
         <tbody>{value.map((r, i) => (
           <tr key={i}>{cols.map(c => <td key={c.k} style={S.td}><input aria-label={t('c_' + c.k)} data-testid={'f104-row-' + k + '-' + i + '-' + c.k} value={r[c.k] == null ? '' : r[c.k]} placeholder={c.type === 'date' ? 'yyyy-mm-dd' : ''} onChange={e => set(i, c, e.target.value)} style={{ ...S.input, width: '100%', boxSizing: 'border-box' }} /></td>)}
-            <td><Btn onClick={() => onChange(value.filter((_, j) => j !== i))} testid={'f104-row-del-' + k + '-' + i}>{t('del')}</Btn></td></tr>))}</tbody></table>
+            <td style={{ whiteSpace: 'nowrap' }}>{isRef ? <>
+              <Btn disabled={!base} title={api.t('ws.hwd.rf_rel')} onClick={() => conv(i, (x) => RP.toRelative(RP.fromStorageName(x, sto), base))} testid={'f104-ref-rel-' + i}>{api.t('ws.hwd.rf_rel')}</Btn>{' '}
+              <Btn title={api.t('ws.hwd.rf_full')} onClick={() => conv(i, (x) => RP.toFull(RP.fromStorageName(x, sto), base))} testid={'f104-ref-full-' + i}>{api.t('ws.hwd.rf_full')}</Btn>{' '}
+              <Btn title={api.t('ws.hwd.rf_store')} onClick={() => conv(i, (x) => RP.toStorageName(RP.toFull(x, base), sto))} testid={'f104-ref-store-' + i}>{api.t('ws.hwd.rf_store')}</Btn>{' '}</> : null}
+            <Btn onClick={() => onChange(value.filter((_, j) => j !== i))} testid={'f104-row-del-' + k + '-' + i}>{t('del')}</Btn></td></tr>))}</tbody></table>
       <Btn onClick={() => onChange([...value, blank()])} testid={'f104-row-add-' + k}>{t('add_row')}</Btn>
     </div>
   );
