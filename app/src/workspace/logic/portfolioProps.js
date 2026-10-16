@@ -20,15 +20,19 @@ export const STORAGE_KINDS = ['document', 'file', 'server'];
 export const PROJECT_TYPES = ['project', 'subproject', 'template']; // ASSUMED list: the help text names no other types
 const MAX_SOURCE = 2e6, text = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 const validIso = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
+const codeOk = (c) => !/[\s.\/:*?"<>|]/.test(c); // Help (Portfolio properties): the code names the portfolio file; no spaces or periods
 const storageOf = (s) => ({ kind: STORAGE_KINDS.includes(s && s.kind) ? s.kind : 'document', ref: text(s && s.ref, 300) });
 
 // ---------------------------------------------------------------- Portfolio properties
-export const portfolioProps = (prog) => { const p = prog.props || {}; return { code: p.code || '', version: p.version || '', storage: storageOf(p.storage), rate: p.rate == null ? 10 : p.rate }; };
+export const portfolioProps = (prog) => { const p = prog.props || {}; return { code: p.code || '', version: p.version || '', storage: storageOf(p.storage), rate: p.rate == null ? 10 : p.rate, note: p.note || '', targetFinish: p.targetFinish || '' }; };
 export function setPortfolioProps(prog, patch) {
   const cur = portfolioProps(prog), n = { ...cur };
   if ('code' in patch) n.code = text(patch.code, 40);
   if ('version' in patch) n.version = text(patch.version, 40);
   if ('storage' in patch) { if (!STORAGE_KINDS.includes(patch.storage && patch.storage.kind)) return { ok: false, error: 'storage is document, file or server' }; n.storage = storageOf(patch.storage); }
+  if ('code' in patch && !codeOk(n.code)) return { ok: false, error: 'the code is a file name: no spaces or periods' };
+  if ('note' in patch) n.note = text(patch.note, 500);
+  if ('targetFinish' in patch) { if (patch.targetFinish && !validIso(patch.targetFinish)) return { ok: false, error: 'target finish is a date (yyyy-mm-dd)' }; n.targetFinish = patch.targetFinish || ''; }
   if ('rate' in patch) { const r = +patch.rate; if (!Number.isFinite(r)) return { ok: false, error: 'the rate is a number' }; n.rate = Math.min(100, Math.max(0, r)); }
   return { ok: true, prog: { ...prog, props: n } };
 }
@@ -61,19 +65,27 @@ export function removeMember(prog, id) {
 }
 
 // ---------------------------------------------------------------- Multi-project / Project in portfolio properties
-export const memberProps = (m) => { const p = (m && m.props) || {}; return { type: p.type || 'project', shortName: p.shortName || '', calendar: p.calendar || '', asap: p.asap || '', alap: p.alap || '', manager: p.manager || '', responsible: p.responsible || '', storage: storageOf(p.storage) }; };
+export const memberProps = (m) => { const p = (m && m.props) || {}; return { type: p.type || 'project', shortName: p.shortName || '', calendar: p.calendar || '', asap: p.asap || '', alap: p.alap || '', manager: p.manager || '', responsible: p.responsible || '', storage: storageOf(p.storage), code: p.code || '', color: p.color || '' }; };
 export function setMemberProps(prog, ids, patch) {
   if (!ids || !ids.length) return { ok: false, error: 'choose at least one project' };
   const known = new Set(prog.members.map(m => m.id)); for (const i of ids) if (!known.has(i)) return { ok: false, error: 'no project ' + i };
   if ('type' in patch && !PROJECT_TYPES.includes(patch.type)) return { ok: false, error: 'type is ' + PROJECT_TYPES.join(', ') };
   for (const k of ['asap', 'alap']) if (patch[k] && !validIso(patch[k])) return { ok: false, error: k.toUpperCase() + ' is a date (yyyy-mm-dd)' };
   if ('storage' in patch && !STORAGE_KINDS.includes(patch.storage && patch.storage.kind)) return { ok: false, error: 'storage is document, file or server' };
+  if ('code' in patch && patch.code) {
+    if (ids.length > 1) return { ok: false, error: 'one code cannot go to several projects' };
+    if (!codeOk(patch.code)) return { ok: false, error: 'the code has no spaces or periods' };
+    if (prog.members.some(m => m.id !== ids[0] && memberProps(m).code === patch.code)) return { ok: false, error: 'the code ' + patch.code + ' is used by another project' };
+  }
+  if (patch.color && !/^#[0-9a-fA-F]{6}$/.test(patch.color)) return { ok: false, error: 'the colour is #rrggbb' };
   const members = [];
   for (const m of prog.members) {
     if (!ids.includes(m.id)) { members.push(m); continue; }
     const n = memberProps(m);
     for (const k of ['manager', 'responsible', 'calendar']) if (k in patch) n[k] = text(patch[k], 80);
     if ('type' in patch) n.type = patch.type;
+    if ('code' in patch) n.code = text(patch.code, 40);
+    if ('color' in patch) n.color = patch.color || '';
     if ('shortName' in patch) n.shortName = text(patch.shortName, 12);
     if ('asap' in patch) n.asap = patch.asap || '';
     if ('alap' in patch) n.alap = patch.alap || '';

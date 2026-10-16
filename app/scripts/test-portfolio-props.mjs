@@ -19,7 +19,7 @@ console.log('defaults are untouched');
 {
   const p = base();
   ok(!('props' in p) && !('sources' in p), 'a new programme has no props or sources key');
-  eq(PP.portfolioProps(p), { code: '', version: '', storage: { kind: 'document', ref: '' }, rate: 10 }, 'defaults of Portfolio properties');
+  eq(PP.portfolioProps(p), { code: '', version: '', storage: { kind: 'document', ref: '' }, rate: 10, note: '', targetFinish: '' }, 'defaults of Portfolio properties');
   const f = facts(p), d = PF.planDates(p, f);
   eq([d.dates.a.offset, d.dates.b.offset], [0, 0], 'no links, no props: both members at their own start');
 }
@@ -28,7 +28,7 @@ console.log('Portfolio properties');
 {
   const r = PP.setPortfolioProps(base(), { code: '  PRT-1 ', version: 'Update 4', storage: { kind: 'file', ref: 'D:/p/riverside.prt' }, rate: 150 });
   ok(r.ok, 'set');
-  eq(PP.portfolioProps(r.prog), { code: 'PRT-1', version: 'Update 4', storage: { kind: 'file', ref: 'D:/p/riverside.prt' }, rate: 100 }, 'code trimmed, rate clamped to 100');
+  eq(PP.portfolioProps(r.prog), { code: 'PRT-1', version: 'Update 4', storage: { kind: 'file', ref: 'D:/p/riverside.prt' }, rate: 100, note: '', targetFinish: '' }, 'code trimmed, rate clamped to 100');
   ok(!PP.setPortfolioProps(base(), { storage: { kind: 'cloud' } }).ok, 'an unknown storage kind is refused');
   ok(!PP.setPortfolioProps(base(), { rate: 'x' }).ok, 'a rate that is not a number is refused');
   eq(PP.setPortfolioProps(base(), { code: 'x'.repeat(100) }).prog.props.code.length, 40, 'code cut at 40');
@@ -63,7 +63,7 @@ console.log('Multi-project and Project-in-portfolio properties');
   eq(r.prog.members.map(m => [m.props.manager, m.props.type, m.props.shortName]), [['Ann', 'subproject', 'RIV-LONG-NAM'], ['Ann', 'subproject', 'RIV-LONG-NAM']], 'applied to both, short name cut at 12');
   const r2 = PP.setMemberProps(r.prog, ['b'], { responsible: 'Bo' });
   eq(r2.prog.members.map(m => [m.props.manager, m.props.responsible || '']), [['Ann', ''], ['Ann', 'Bo']], 'only the keys in the patch change, only the chosen project');
-  eq(PP.memberProps(base().members[0]), { type: 'project', shortName: '', calendar: '', asap: '', alap: '', manager: '', responsible: '', storage: { kind: 'document', ref: '' } }, 'defaults');
+  eq(PP.memberProps(base().members[0]), { type: 'project', shortName: '', calendar: '', asap: '', alap: '', manager: '', responsible: '', storage: { kind: 'document', ref: '' }, code: '', color: '' }, 'defaults');
   ok(!PP.setMemberProps(p, ['zz'], { manager: 'x' }).ok, 'an unknown project is refused');
   ok(!PP.setMemberProps(p, ['a'], { type: 'galaxy' }).ok, 'an unknown type is refused');
   ok(!PP.setMemberProps(p, ['a'], { asap: '2024-13-40' }).ok, 'a bad date is refused');
@@ -144,6 +144,24 @@ console.log('Portfolio exports');
   const xer = PP.memberXer(E, p.members[0], loader);
   ok(typeof xer === 'string' && xer.startsWith('ERMHDR') && xer.includes('TASK'), 'a project exports as an XER text');
   eq(PF.CSV_HEAD.length, 17, 'the existing report header is unchanged');
+}
+
+
+console.log('Help cross-check: portfolio code rule, note and target finish, project code and diagram colour');
+{
+  const t = (code) => PP.setPortfolioProps(base(), { code }).ok;
+  eq([t('PRT 1'), t('PRT.1'), t('PRT#1@$%&'), t('PRT-1')], [false, false, true, true], 'the portfolio code is a file name: no spaces or periods; letters, digits and #$%&@ are fine');
+  const r = PP.setPortfolioProps(base(), { note: 'Q4 plan', targetFinish: '2027-03-31' });
+  eq([r.prog.props.note, r.prog.props.targetFinish], ['Q4 plan', '2027-03-31'], 'note and target finish are kept');
+  ok(!PP.setPortfolioProps(base(), { targetFinish: '2027-02-30' }).ok, 'a date that is not on the calendar is refused');
+  eq(PP.memberProps(base().members[0]).code + '|' + PP.memberProps(base().members[0]).color, '|', 'a project has no code and no colour until set');
+  const a = PP.setMemberProps(base(), ['a'], { code: 'PR1', color: '#ff8800' });
+  eq([a.ok, a.prog.members[0].props.code, a.prog.members[0].props.color], [true, 'PR1', '#ff8800'], 'project code and diagram colour are stored');
+  ok(!PP.setMemberProps(a.prog, ['b'], { code: 'PR1' }).ok, 'the code is unique in the portfolio');
+  ok(PP.setMemberProps(a.prog, ['a'], { code: 'PR1' }).ok, 'a project keeps its own code');
+  ok(!PP.setMemberProps(base(), ['a', 'b'], { code: 'X' }).ok, 'one code cannot go to two projects');
+  ok(!PP.setMemberProps(base(), ['a'], { color: 'red' }).ok, 'the colour is #rrggbb');
+  ok(!PP.setMemberProps(base(), ['a'], { code: 'A B' }).ok, 'a code has no spaces');
 }
 
 console.log(`\n${passes} passed, ${fails} failed`);
