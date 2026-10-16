@@ -33,6 +33,8 @@ export const SPIDER_COLS = {
   rcf: { label: 'spider.col_rcf', title: 'spider.col_rcf_title', w: 70, num: true },
   dly: { label: 'spider.col_dly', title: 'spider.col_dly_title', w: 200, num: false },
   why: { label: 'ws.f53.col_why', title: 'ws.f53.col_why_title', w: 200, num: false }, // F53: the reason of delay (resource / link / constraint), drawn by the Gantt from workspace/logic/whyTrace.js; chosen with gantt.whyCol, not the chooser
+  msgs: { label: 'ws.e2.col_msgs', title: 'ws.e2.col_msgs_title', w: 60, num: true }, // E2 (671-672): chat messages of the activity, drawn by the Gantt from workspace/logic/ganttExtraCols.js; chosen with gantt.msgCol
+  mgr: { label: 'ws.e2.col_mgr', title: 'ws.e2.col_mgr_title', w: 120, num: false }, // E2 (616): managers of the activity's phase; gantt.mgrCol
   sig: { label: 'ws.f52.col_sig', title: 'ws.f52.col_sig_title', w: 64, num: false }, // F52: the signal marker (drawn by the Gantt, which knows the signal)
 };
 
