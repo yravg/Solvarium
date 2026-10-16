@@ -29,7 +29,6 @@ export const FAST = [
   'test:props-windows',
   'test:back',
   'test:spider-eva-bcws',
-<<<<<<< HEAD
   'test:hwd-step7',
   'test:web-landing',
   'test:access-rules',
@@ -37,10 +36,8 @@ export const FAST = [
   'test:portfolio-props',
   'test:print-setup',
   'test:script-hooks',
-=======
   // help wave C (overloads bar, markers, Spider risk, composable Dashboard)
   'test:wc-overload-bar', 'test:wc-markers', 'test:wc-risk-spider', 'test:wc-model2d', 'test:wc-formula', 'test:wc-dashboard-compose',
->>>>>>> parity/help-wave-C
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
