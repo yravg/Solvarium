@@ -58,6 +58,7 @@ export default function F47Window({ api, props }) {
   React.useEffect(() => { if (props && TABS.includes(props.tab)) setTab(props.tab); }, [props]); // Ctrl+P on an open window brings its print tab up
   const [store, setStore] = React.useState(() => RT.normalizeStore(api.ext('F47')));
   const [tplMsg, setTplMsg] = React.useState(null);
+  const [vh, setVh] = React.useState({ name: '', code: '', ver: '' }); // help: Variance report properties, Report name / Report code / Report version
   const [def, setDef] = React.useState(() => RT.normalizeDef(RT.STARTERS[0].def));
   const [pv, setPv] = React.useState({ rowBy: 'res', level: 1, unit: 'month' });
   const [uunit, setUunit] = React.useState('week'); // the period of the availability and Aggregate tabs
@@ -521,14 +522,19 @@ export default function F47Window({ api, props }) {
   const VRun = () => {
     const cells = (r) => r.map(c => (typeof c === 'number' ? (Number.isInteger(c) ? String(c) : String(Math.round(c * 100) / 100)) : c == null ? '—' : String(c)));
     const okRows = vrun && vrun.ok ? vrun.rows : [];
+    const vhead = () => [vh.name || projName, vh.code, vh.ver ? 'v' + vh.ver : ''];
     return (
       <Sec title={t('ws.f47.sec_vrun')} right={<span className="c4-muted">{vtpl ? vtpl.name : ''}</span>} testid="f47-vrun">
         <div className="c10-filters">
           <Sel value={runTpl} onChange={setRunTpl} tipKey="vrun_tpl" testid="f47-vrun-tpl" options={RT.STARTERS.filter(x => x.kind === 'variance' || x.kind === 'eva').map(x => ({ v: x.id, label: t('ws.f47.ct_' + x.kind) + ': ' + x.name }))} />
           <Field label={t('ws.f47.vrun_rev')}><Sel value={revId} onChange={setRevId} tipKey="vrun_rev" testid="f47-vrun-rev" options={[{ v: '', label: t('ws.f47.vrun_none') }, ...others.map(c => ({ v: String(c.id), label: c.label + ' · ' + c.cutoff_date }))]} /></Field>
-          <Btn onClick={() => { const rows = [vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows]; xlsx(rows, 'variance-eva', 'Run'); }} disabled={!okRows.length} tip="ws.f47.tip_vrun_xlsx" testid="f47-vrun-xlsx">XLSX</Btn>
-          <Btn onClick={() => csv([vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows], 'variance-eva')} disabled={!okRows.length} tip="ws.f47.tip_vrun_csv" testid="f47-vrun-csv">CSV</Btn>
-          <Btn onClick={() => printRows(vtpl ? vtpl.name : t('ws.f47.sec_vrun'), [vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows])} disabled={!okRows.length} tip="ws.f47.tip_print_tbl" testid="f47-print-vrun">{t('ws.f47.btn_print')}</Btn>
+          <Btn onClick={() => { const rows = [vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows]; xlsx([vhead(), [], ...rows], 'variance-eva', 'Run'); }} disabled={!okRows.length} tip="ws.f47.tip_vrun_xlsx" testid="f47-vrun-xlsx">XLSX</Btn>
+          <Btn onClick={() => csv([vhead(), [], vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows], 'variance-eva')} disabled={!okRows.length} tip="ws.f47.tip_vrun_csv" testid="f47-vrun-csv">CSV</Btn>
+          <Btn onClick={() => printRows(vhead().filter(Boolean).join(' - ') || (vtpl ? vtpl.name : t('ws.f47.sec_vrun')), [vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows])} disabled={!okRows.length} tip="ws.f47.tip_print_tbl" testid="f47-print-vrun">{t('ws.f47.btn_print')}</Btn>
+        </div>
+        <div className="c10-filters" style={{ marginTop: 6 }} data-testid="f47-vrun-head">
+          {['name', 'code', 'ver'].map(k => <Field key={k} label={t('ws.e4.vh_' + k)}><input className="c10-input" style={{ width: k === 'name' ? 200 : 90 }} value={vh[k]} placeholder={k === 'name' ? projName : ''} onChange={(e) => setVh({ ...vh, [k]: e.target.value })} data-testid={'f47-vrun-' + k} /></Field>)}
+          <span className="c4-muted">{t('ws.e4.vh_note')}</span>
         </div>
         {revErr ? <div className="c10-note" data-testid="f47-vrun-err">{revErr}</div> : null}
         {vrun && !vrun.ok ? <div className="c10-note" style={{ marginTop: 8 }} data-testid="f47-vrun-reason">{t('ws.f47.av_' + vrun.reason) === 'ws.f47.av_' + vrun.reason ? t('ws.f47.vrun_reason', { r: vrun.reason }) : t('ws.f47.av_' + vrun.reason)}</div> : null}
