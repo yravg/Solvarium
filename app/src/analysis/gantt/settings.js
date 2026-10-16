@@ -34,7 +34,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // links (SPG-13/14/15/16)
   linkStyle: 'spider', links: null, shiftLags: false, drivingBold: false, longestPath: false, linksCollapsed: true, resDeps: false, rcpHighlight: true,
   // F07 link filters (the beam of the selected activity, driving links only), assignment rows under activities, the shared vertical cursor, material rows (Ctrl+M)
-  colorSignal: '', signalMarkers: false, whyCol: false, whyClick: true, linkBeam: false, linkDrivingOnly: false, asgRows: false, asgOpen: {}, asgShow: true, asgShut: {}, asgCols: ['vol', 'unit', 'exp'], showCursor: true, showMaterials: false, chartEdit: true,
+  colorSignal: '', signalMarkers: false, whyCol: false, msgCol: false, mgrCol: false, whyClick: true, linkBeam: false, linkDrivingOnly: false, asgRows: false, asgOpen: {}, asgShow: true, asgShut: {}, asgCols: ['vol', 'unit', 'exp'], showCursor: true, showMaterials: false, chartEdit: true,
   // progress (SPG-10)
   progressField: 'phys', twoTone: false,
   // time scale (SPG-01..05)
@@ -129,7 +129,7 @@ export function normalizeSettings(s) {
   o.annotations = (Array.isArray(o.annotations) ? o.annotations : []).filter(a => a && typeof a.text === 'string').slice(0, 200)
     .map(a => ({ id: String(a.id || ''), text: a.text.slice(0, 200), date: a.date == null ? null : String(a.date), row: a.row == null ? null : String(a.row) }));
   for (const k of ['links', 'shiftLags', 'drivingBold', 'longestPath', 'linksCollapsed', 'resDeps', 'rcpHighlight', 'twoTone', 'autoFit', 'shadeNonWork', 'dataDateLine', 'showMarkers', 'showAlap', 'showFlex', 'showCompared',
-    'signalMarkers', 'whyCol', 'whyClick', 'linkBeam', 'linkDrivingOnly', 'asgRows', 'asgShow', 'showCursor', 'showMaterials', 'chartEdit', 'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'groupAlpha', 'groupHideEmpty', 'groupIndent', 'groupTotals', 'summariesOnly', 'bandColors', 'sortInBands', 'histAvail', 'histCentre', 'highlightOver', 'phaseComments']) {
+    'signalMarkers', 'whyCol', 'msgCol', 'mgrCol', 'whyClick', 'linkBeam', 'linkDrivingOnly', 'asgRows', 'asgShow', 'showCursor', 'showMaterials', 'chartEdit', 'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'groupAlpha', 'groupHideEmpty', 'groupIndent', 'groupTotals', 'summariesOnly', 'bandColors', 'sortInBands', 'histAvail', 'histCentre', 'highlightOver', 'phaseComments']) {
     if (k === 'links' && (o[k] == null)) continue;
     o[k] = !!o[k];
   }
