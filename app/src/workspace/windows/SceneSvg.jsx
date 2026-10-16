@@ -13,7 +13,7 @@ export default function SceneSvg({ scene, scale = 1, prefix = 'dg', onClick, onD
 
   const toSvg = (e) => { const r = ref.current.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale - margin, y: (e.clientY - r.top) / scale - oy }; };
   const startDrag = (e, b) => {
-    if (!onDragLink || !canDrag || e.button !== 0 || e.target.closest('[data-fold]')) return;
+    if (!onDragLink || !canDrag || b.frame || e.button !== 0 || e.target.closest('[data-fold]')) return;
     const p0 = toSvg(e); let moved = false;
     const onMove = (ev) => { const p = toSvg(ev); if (!moved && Math.hypot(p.x - p0.x, p.y - p0.y) < 6) return; moved = true; setRub({ from: b.id, x1: b.x + b.w, y1: b.y + b.h / 2, x2: p.x, y2: p.y }); };
     const onUp = (ev) => {
@@ -43,9 +43,9 @@ export default function SceneSvg({ scene, scale = 1, prefix = 'dg', onClick, onD
         {(scene.boxes || []).map(b => {
           const t = TONES[b.tone] || TONES.normal;
           return (
-            <g key={b.id + (b.role || '')} data-box={b.id} data-testid={prefix + '-box-' + b.id} data-tone={b.tone} data-selected={b.selected ? '1' : '0'} data-traced={b.traced ? '1' : '0'} style={{ cursor: onDragLink && canDrag ? 'grab' : 'pointer' }}
+            <g key={b.id + (b.role || '')} data-box={b.id} data-frame={b.frame ? '1' : undefined} data-testid={prefix + '-box-' + b.id} data-tone={b.tone} data-selected={b.selected ? '1' : '0'} data-traced={b.traced ? '1' : '0'} style={{ cursor: onDragLink && canDrag ? 'grab' : 'pointer' }}
               onPointerDown={(e) => startDrag(e, b)} onClick={() => onClick && onClick(b)} onDoubleClick={() => onDouble && onDouble(b)}>
-              <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="6" fill={t[0]} stroke={b.selected ? '#14332C' : b.traced ? '#2F6B4F' : t[1]} strokeWidth={b.selected ? 2.2 : b.traced ? 1.8 : 1.2} />
+              <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="6" fill={b.frame ? 'rgba(20,51,44,.035)' : t[0]} stroke={b.selected ? '#14332C' : b.traced ? '#2F6B4F' : t[1]} strokeWidth={b.selected ? 2.2 : b.traced ? 1.8 : 1.2} />
               <text x={b.x + 8} y={b.y + 16} fontSize="11" fontWeight="700" fill={t[2]} fontFamily="'IBM Plex Mono',monospace">
                 {b.fold ? <tspan data-fold={b.id} data-testid={prefix + '-fold-' + b.id} style={{ cursor: 'pointer' }} onClick={(e) => { e.stopPropagation(); onFold && onFold(b); }}>{b.fold === 'open' ? '▾ ' : '▸ '}</tspan> : null}{clip(b.title, titleMax(b))}
               </text>

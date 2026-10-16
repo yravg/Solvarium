@@ -3,7 +3,7 @@
 // A dragged link is a PROPOSAL (Accept / Reject card with before and after); nothing changes until Accept, and Accept goes through api.commit.
 import React from 'react';
 import SceneSvg from './SceneSvg.jsx';
-import { DIAGRAMS, aoaLayout, layeredLayout, neighbourhood, wbsTree, obsTree, defaultObs, proposeLink, sceneSvg } from '../logic/diagrams.js';
+import { DIAGRAMS, aoaLayout, layeredLayout, neighbourhood, wbsTree, obsTree, defaultObs, proposeLink, phaseMove, sceneSvg } from '../logic/diagrams.js';
 import { linkTypeFor } from '../logic/ganttEdit.js';
 import { download } from '../../analysis/quality/xlsx.js';
 import { Seg, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
@@ -19,6 +19,7 @@ export default function F55Window({ api, props }) {
   const prefs = api.prefs('F55');
   const [view, setView] = React.useState((props && props.view) || 'network');
   const [critOnly, setCritOnly] = React.useState(false);
+  const [byPhase, setByPhase] = React.useState(false); // Show WBS: one frame per phase, Shift-drag moves an activity between phases
   const [notation, setNotation] = React.useState(prefs.get('notation', 'aon')); // AON (activity on node) or AOA (activity on arrow)
   const [traceOn, setTraceOn] = React.useState(true);
   const [scale, setScale] = React.useState(1);
@@ -47,12 +48,12 @@ export default function F55Window({ api, props }) {
   const model = React.useMemo(() => {
     if (!project || !cpm || cpm.ok === false) return null;
     if (view === 'network' && notation === 'aoa') return aoaLayout(project, { cpm, critical, fmt, selected: sel });
-    if (view === 'network') return layeredLayout(project, { cpm, critical, criticalOnly: critOnly, fmt, selected: sel, trace });
+    if (view === 'network') return layeredLayout(project, { cpm, critical, criticalOnly: critOnly, fmt, selected: sel, trace, byPhase });
     if (view === 'neighbours') return neighbourhood(project, cpm, nb, { fmt, critical });
     if (view === 'wbs') return wbsTree(project, cpm, { fmt, critical, collapsed: new Set(coll.wbs), selected: sel });
     if (view === 'obs') return obsTree(project, cpm, ext.obs || null, { fmt, critical, collapsed: new Set(coll.obs), selected: sel });
     return null;
-  }, [project, cpm, view, critOnly, notation, sel, nb, coll, ext.obs, trace]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [project, cpm, view, critOnly, byPhase, notation, sel, nb, coll, ext.obs, trace]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = (d) => {
     if (!d.built) return;
@@ -87,6 +88,13 @@ export default function F55Window({ api, props }) {
   const onDragLink = (from, to, mods) => {
     setRefusal(null);
     if (viewer) { setRefusal({ reason: 'viewer' }); return; }
+    if (byPhase && mods && mods.shift) {
+      const m = phaseMove(liveProject, from, to);
+      if (!m.ok) { if (m.reason !== 'same') api.toast(t('ws.f55.phase_bad')); return; }
+      const res = api.commit(m.project, m.label);
+      if (res && res.ok === false) setRefusal({ reason: 'commit', error: res.error }); else api.toast(t('ws.f55.phase_moved', { id: from, phase: m.phase || '·' }));
+      return;
+    }
     const r = proposeLink(liveProject, from, to, linkTypeFor(mods), { role: api.role() });
     if (r.ok) setProposal(r); else { setProposal(null); setRefusal({ ...r, from, to }); }
   };
@@ -155,6 +163,7 @@ export default function F55Window({ api, props }) {
               <>
                 <Seg testid="f55-layout" value="layered" onChange={(v) => { if (v === 'time') toTimeScaled(); }} options={[{ value: 'layered', label: t('ws.f55.layout_layered') }, { value: 'time', label: t('ws.f55.layout_time'), title: t('ws.f55.layout_time_title') }]} />
                 <Seg testid="f55-notation" value={notation} onChange={(v) => { setNotation(v); prefs.set('notation', v); setProposal(null); setRefusal(null); }} options={[{ value: 'aon', label: 'AON', title: t('ws.f55.aon_title') }, { value: 'aoa', label: 'AOA', title: t('ws.f55.aoa_title') }]} />
+                <button type="button" className={'pill' + (byPhase ? ' on' : '')} aria-pressed={byPhase} disabled={aoa} data-testid="f55-show-wbs" title={t('ws.f55.show_wbs_title')} onClick={() => setByPhase(v => !v)}>{t('ws.f55.show_wbs')}</button>
                 <button type="button" className={'pill' + (critOnly ? ' on' : '')} aria-pressed={critOnly} disabled={aoa} data-testid="f55-crit-only" onClick={() => setCritOnly(v => !v)}>{t('ws.f55.crit_only')}</button>
                 <button type="button" className={'pill' + (traceOn ? ' on' : '')} aria-pressed={traceOn} disabled={aoa || !sel} data-testid="f55-trace" title={t('ws.f55.trace_title')} onClick={() => setTraceOn(v => !v)}>{t('ws.f55.trace', { id: sel || '' })}</button>
               </>
