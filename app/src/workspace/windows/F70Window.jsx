@@ -174,6 +174,7 @@ function PhaseTab({ api, t, project, E }) {
 function DocTab({ api, t, project, E }) {
   const ext = f70Get(api), [code, setCode] = React.useState(null), [cmp, setCmp] = React.useState(''), [formula, setFormula] = React.useState('NEWDUR = ROUND(DUR * 1.10)');
   const [bk, setBk] = React.useState(''), [bkRows, setBkRows] = React.useState([]), [bkType, setBkType] = React.useState(''); // REFSELECT: objects of a reference book go into this document
+  const [sa, setSa] = React.useState({ code: '', ver: '1', over: false }); // Save As
   const [pick, setPick] = React.useState([]); // DOCADDCOLUMNDOC: the chosen columns of the other document, in the order they are added
   const [flt, setFlt] = React.useState({ field: '', op: 'contains', value: '' }), [msg, setMsg] = React.useState(null), [prev, setPrev] = React.useState(null);
   const doc = ext.docs.find(d => d.code === code) || ext.docs[0] || null;
@@ -187,6 +188,7 @@ function DocTab({ api, t, project, E }) {
   const cmpDoc = ext.docs.find(d => d.code === cmp), cmpCols = cmpDoc ? cmpDoc.fields.filter(f => f.code !== cmpDoc.key) : [],
     addCols = () => run(() => { const used = new Set(doc.fields.map(f => f.code)); const cols = pick.filter(c => cmpCols.some(f => f.code === c)).map(c => { let n = c, i = 2; while (used.has(n)) n = c + '_' + i++; used.add(n); return { code: c, newCode: n }; }); save(DS.addColumnsFrom(doc, cmpDoc, cols), t('f70_addcols')); setPick([]); }),
     books = api.prefs('F48').get('books', []), bookDoc = (books.find(b => b.code === bk) ? bookToDoc(books.find(b => b.code === bk)) : null), bookTypes = bookDoc && bookDoc.fields.some(f => f.code === 'TYPE') ? [...new Set(bookDoc.rows.map(r => r.TYPE).filter(Boolean))] : [],
+    saveAsNow = () => { const r = DS.saveAs(ext.docs, doc, sa.code, sa.ver, sa.over); if (r.error) return setMsg(t('f70_sa_' + r.error)); f70Set(api, { docs: r.docs }, t('f70_sa')); setCode(r.doc.code); setMsg(t('f70_sa_done', { c: r.doc.code, v: r.doc.ver })); },
     addRows = () => run(() => { const r = DS.addRowsFromBook(doc, bookDoc, bkRows); save(r.doc, t('f70_selobj')); setBkRows([]); setMsg(t('f70_selobj_n', { a: r.added, s: r.skipped })); }),
     move = (c, d) => setPick(p => { const i = p.indexOf(c), j = i + d; if (i < 0 || j < 0 || j >= p.length) return p; const q = [...p]; [q[i], q[j]] = [q[j], q[i]]; return q; }), diff = doc && cmpDoc ? (() => { try { return DS.compareDocs(doc, cmpDoc); } catch { return null; } })() : null;
   return (
@@ -228,6 +230,11 @@ function DocTab({ api, t, project, E }) {
             <div className="c7-row"><Btn kind="primary" onClick={preview} data-testid="f70-doc-preview">{t('f70_doc_preview')}</Btn>
               <Btn onClick={() => download(api, doc.code + '.csv', new TextEncoder().encode(DS.exportDoc(doc, 'csv')), 'text/csv')} data-testid="f70-doc-export">{t('f70_doc_export')}</Btn>
               <Btn onClick={() => api.open('F103', { source: 'doc:' + doc.code })} data-testid="f70-doc-transfer">{api.t('ws.dt.open')}</Btn></div>
+            <div className="c7-row" data-testid="f70-saveas"><b>{t('f70_sa')}</b>
+              <input value={sa.code} onChange={e => setSa(s => ({ ...s, code: e.target.value }))} placeholder={t('f70_sa_code')} aria-label={t('f70_sa_code')} data-testid="f70-sa-code" style={{ width: 110 }} />
+              <input value={sa.ver} onChange={e => setSa(s => ({ ...s, ver: e.target.value }))} aria-label={t('f70_sa_ver')} data-testid="f70-sa-ver" style={{ width: 60 }} />
+              <label className="c7-chk"><input type="checkbox" checked={sa.over} onChange={e => setSa(s => ({ ...s, over: e.target.checked }))} data-testid="f70-sa-over" /> {t('f70_sa_over')}</label>
+              <Btn onClick={saveAsNow} disabled={!sa.code.trim()} data-testid="f70-sa-go">{t('f70_sa')}</Btn></div>
           </>
         )}
       </Sec>

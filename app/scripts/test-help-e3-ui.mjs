@@ -156,6 +156,18 @@ await pg.evaluate(() => window.__wsApp.wsOpen('F48', { tab: 'books' })); await p
 await pg.click(sel('f48-linchars-distribute')); await pg.waitForTimeout(400);
 ok(await pg.evaluate((ids) => { const v = window.__wsApp.project.ext.F72.fields.EXC.values; return v[ids[0]] === 40 && v[ids[1]] === 60; }, ids), 'the stretch of 100 over km 0-10 is shared out: 40 to the activity at 0-4, 60 to 4-10');
 
+console.log('F70 Save as (499-501)');
+await openWin('F70');
+await pg.click('[data-testid="f70-tab-doc"]').catch(() => {});
+await pg.click('[data-testid="f70-doc-new"]'); await pg.waitForTimeout(500);
+await pg.fill('[data-testid="f70-sa-code"]', 'copy1'); await pg.fill('[data-testid="f70-sa-ver"]', '2');
+await pg.click('[data-testid="f70-sa-go"]'); await pg.waitForTimeout(300);
+ok(await pg.evaluate(() => window.__wsApp.project.ext.F70.docs.some(d => d.code === 'COPY1' && d.ver === '2')), 'a copy COPY1 version 2 is saved');
+await pg.fill('[data-testid="f70-sa-code"]', 'copy1'); await pg.click('[data-testid="f70-sa-go"]'); await pg.waitForTimeout(300);
+ok(/Overwrite/.test(await text('[data-testid="f70-doc-msg"]')), 'a second save under the same code is refused with a visible message');
+await pg.check('[data-testid="f70-sa-over"]'); await pg.fill('[data-testid="f70-sa-ver"]', '3'); await pg.click('[data-testid="f70-sa-go"]'); await pg.waitForTimeout(300);
+ok(await pg.evaluate(() => { const d = window.__wsApp.project.ext.F70.docs.filter(x => x.code === 'COPY1'); return d.length === 1 && d[0].ver === '3'; }), 'with Overwrite the version is replaced');
+
 console.log('F34 Actual period properties (509)');
 await openWin('F34');
 await pg.evaluate(() => { const a = window.__wsApi; a.setExt('F34', { ...a.ext('F34'), archive: [{ id: 1, start: '2024-07-15', finish: '2024-07-28', fromVer: 1, toVer: 2, rows: [] }] }, 'test'); });

@@ -152,6 +152,16 @@ console.log('material and resource group trees as books');
   eq(DT.TABLES.resgroups.read(g.project), [], 'the resource tree is separate from the material tree');
 }
 
+console.log('document Save as (499-501)');
+{
+  const d1 = DS.newDoc('ONE', '1', 'First'), d2 = DS.newDoc('TWO', '3');
+  const r = DS.saveAs([d1, d2], d1, 'one copy!', '2');
+  eq([r.docs.map(d => d.code + ':' + d.ver), r.doc.name], [['ONE:1', 'TWO:3', 'ONE_COPY_:2'], 'First'], 'a copy under a new code and version; the original is kept');
+  eq(DS.saveAs([d1, d2], d1, 'two', '4').error, 'exists', 'an existing code is refused');
+  eq(DS.saveAs([d1, d2], d1, 'TWO', '4', true).docs.map(d => d.code + ':' + d.ver), ['ONE:1', 'TWO:4'], 'Overwrite replaces it in place');
+  eq(DS.saveAs([d1], d1, '  ', '1').error, 'code', 'an empty code is refused');
+}
+
 console.log('linear characteristics book: values shared out by Start / End Location (525)');
 {
   const acts = ['A', 'B', 'C', 'D', 'E'].map(id => ({ id, name: id, dur: 2, preds: [] }));
