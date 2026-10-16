@@ -20,6 +20,9 @@ import { runHealth } from '../../agent/dcma.js';
 import { writeXlsx, download, rowsCsv } from '../../analysis/forensics/xlsx.js';
 import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, Check, today, winTip, onCtx, tipProps } from './c10kit.jsx';
 import F47Audience from './F47Audience.jsx';
+import F47Params from './F47Params.jsx';
+import * as RP from '../logic/reportParams.js';
+import { baselineOf } from '../logic/versions.js';
 import { PrintMore, PrintTemplatesTable } from './F47PrintMore.jsx';
 import F47Transfer, { StatsTable } from './F47Transfer.jsx';
 import { statsOf, spiderOf } from '../logic/resultsStats.js';
@@ -59,6 +62,7 @@ export default function F47Window({ api, props }) {
   const [setup, setSetup] = React.useState(() => PS.normalizeSetup(RT.STARTERS.find(x => x.id === 'starter:print:gantt_a3').setup));
   const [pageIdx, setPageIdx] = React.useState(0), [logoErr, setLogoErr] = React.useState('');
   const [zoom, setZoom] = React.useState(50);
+  const [ovExpand, setOvExpand] = React.useState(true); // help: Resources - Overloads, Overloads expand to assignments (ASSUMED on: the list shows the activities as before)
   const [ranOnce, setRanOnce] = React.useState(false); // Define version number and report period: confirmed for this template
   const [tname, setTname] = React.useState('');
   const [scope, setScope] = React.useState('project');
@@ -75,14 +79,34 @@ export default function F47Window({ api, props }) {
   const dataIso = RG.isoOfDay(day0 + ((proj && proj.dataDate) | 0)), spanned = ['toDataDate', 'shift', 'fromDataDate'].includes(def.span.mode); // help: For a given period
   const d = { ...def, start: def.start || range.start, end: def.end || range.end, ...(spanned ? resolveSpan(def.span, { projStart: range.start, projEnd: range.end, dataDate: dataIso }) : {}) };
   const asked = def.askSpan && !ranOnce; // help: Define version number and report period: the report waits for the planner to confirm both
-  const useRev = def.version === 'compared' && rev ? rev : null; // help: Version of a parameter (Compared); the Current one is the plan on screen
-  const revCpm = React.useMemo(() => { if (!useRev) return null; try { const c = api.engine().solveCPM(useRev); return c && c.ok ? c : null; } catch { return null; } }, [useRev]); // eslint-disable-line react-hooks/exhaustive-deps
+  // help: Version of a parameter (Current / Baseline / Compared); Current is the plan on screen, Baseline the version designated in the project properties, Compared the one picked on the Variance tab
+  const wants = (v) => d.version === v || (d.params || []).some(p => p.kind !== 'formula' && p.version === v);
+  const needBase = wants('baseline'), needCmp = wants('compared');
+  const baseCid = active ? RP.baselineCid(active.project.cutoffs, baselineOf(proj)) : null;
+  const [bl, setBl] = React.useState(null);
+  React.useEffect(() => {
+    let live = true; setBl(null);
+    if (!needBase || baseCid == null || !api.app.projApi) return undefined;
+    api.app.projApi.loadVersion(+baseCid).then(v => { if (live) setBl(v.project); }).catch(() => {});
+    return () => { live = false; };
+  }, [baseCid, needBase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const solved = (p) => { if (!p) return null; try { const c = api.engine().solveCPM(p); return c && c.ok ? c : null; } catch { return null; } };
+  const revCpm = React.useMemo(() => (needCmp ? solved(rev) : null), [rev, needCmp]); // eslint-disable-line react-hooks/exhaustive-deps
+  const blCpm = React.useMemo(() => (needBase ? solved(bl) : null), [bl, needBase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const planOf = (v) => (v === 'compared' ? { p: rev, c: revCpm } : v === 'baseline' ? { p: bl, c: blCpm } : { p: proj, c: cpm });
+  const useRev = d.version !== 'current' && planOf(d.version).p && planOf(d.version).c ? planOf(d.version).p : null; // the report falls back to the plan on screen until the version is loaded
+  const verCpm = useRev ? planOf(d.version).c : null;
 
   // ---- the report (designer) and the 2D pivot
-  const items = React.useMemo(() => (ready ? (useRev && revCpm ? RG.costItems(useRev, revCpm, day0, { measure: d.measure }) : RG.costItems(proj, cpm, day0, { measure: d.measure })) : []), [proj, cpm, day0, d.measure, ready, useRev, revCpm]); // eslint-disable-line react-hooks/exhaustive-deps
+  const items = React.useMemo(() => (ready ? (useRev && verCpm ? RG.costItems(useRev, verCpm, day0, { measure: d.measure }) : RG.costItems(proj, cpm, day0, { measure: d.measure })) : []), [proj, cpm, day0, d.measure, ready, useRev, verCpm]); // eslint-disable-line react-hooks/exhaustive-deps
   const customKey = d.custom.join(',');
   const grid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: d.unit, custom: d.custom, weekStart: wk }), [d.start, d.end, d.unit, customKey, wk]); // eslint-disable-line react-hooks/exhaustive-deps
   const placed = React.useMemo(() => (grid.ok ? RG.place(items, grid.periods) : []), [items, grid]);
+  const paramRun = React.useMemo(() => {
+    if (!ready || !grid.ok || !(d.params || []).length) return null;
+    const itemsFor = (v, measure) => { const s = planOf(v); return s.p && s.c ? RG.costItems(s.p, s.c, day0, { measure }) : []; };
+    return RP.runParams(d, d.params, itemsFor, grid.periods);
+  }, [ready, grid, d.params, d.cumulative, d.summarize, proj, cpm, rev, revCpm, bl, blCpm, day0]); // eslint-disable-line react-hooks/exhaustive-deps
   const rep = grid.ok && !asked ? RG.report(d, placed, grid.periods) : null;
   const pgrid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: pv.unit, custom: d.custom, weekStart: wk }), [d.start, d.end, pv.unit, customKey, wk]); // eslint-disable-line react-hooks/exhaustive-deps
   const pivot = pgrid.ok && tab === 'pivot' ? RG.pivot2d(RG.place(items, pgrid.periods), pgrid.periods, { rowBy: pv.rowBy, level: Number(pv.level) || 0 }) : null;
@@ -135,7 +159,7 @@ export default function F47Window({ api, props }) {
     setMsg({ kind: 'good', text: t(makeCurrent ? 'ws.f47.saved_cur' : 'ws.f47.saved', { name: r.template.name }) });
   };
   const useTpl = (x) => {
-    if (x.kind === 'print') { setSetup(PS.normalizeSetup(x.setup)); setPageIdx(0); setTab('print'); } else if (x.kind === 'sptrend') api.open(x.target.id, x.target.props); else if (x.kind === 'report') { setRanOnce(false); setDef(RT.normalizeDef(x.def)); setTab('report'); } else { setRunTpl(x.id); setTab('vrun'); }
+    if (x.kind === 'print') { setSetup(PS.normalizeSetup(x.setup)); setPageIdx(0); setTab('print'); } else if (x.kind === 'sptrend') api.open(x.target.id, x.target.props); else if (x.kind === 'report') { setRanOnce(false); setDef(RT.normalizeDef(x.def)); setTab(x.target && TABS.includes(x.target.tab) ? x.target.tab : 'report'); } else { setRunTpl(x.id); setTab('vrun'); }
   };
   const allTpl = RT.KINDS.flatMap(k => RT.listTemplates(store, k));
   const current = store.current ? allTpl.find(x => x.id === store.current.templateId) : null;
@@ -206,8 +230,9 @@ export default function F47Window({ api, props }) {
             </>
           ) : null}
           <Chip kind="good" testid="f47-span-chip">{d.start + ' - ' + d.end}</Chip>
-          <Sel value={d.version} onChange={(v) => setD({ version: v })} testid="f47-version" options={[{ v: 'current', label: t('ws.e4.ver_current') }, { v: 'compared', label: t('ws.e4.ver_compared') }]} />
-          {d.version === 'compared' ? <Chip kind={useRev && revCpm ? 'good' : 'warn'} testid="f47-version-chip">{useRev && revCpm ? t('ws.e4.ver_loaded') : t('ws.e4.ver_none')}</Chip> : null}
+          <Sel value={d.version} onChange={(v) => setD({ version: v })} testid="f47-version" options={[{ v: 'current', label: t('ws.e4.ver_current') }, { v: 'baseline', label: t('ws.e4.ver_baseline') }, { v: 'compared', label: t('ws.e4.ver_compared') }]} />
+          {d.version !== 'current' ? <Chip kind={useRev && verCpm ? 'good' : 'warn'} testid="f47-version-chip">{useRev && verCpm ? t(d.version === 'baseline' ? 'ws.e4.ver_baseline_loaded' : 'ws.e4.ver_loaded') : t(d.version === 'baseline' ? 'ws.e4.pm_no_baseline' : 'ws.e4.ver_none')}</Chip> : null}
+          <Sel value={d.resType} onChange={(v) => setD({ resType: v })} testid="f47-restype" options={['', 'labour', 'nonlabour', 'material'].map(v => ({ v, label: t(v ? 'ws.e4.rt_' + v : 'ws.e4.rt_all') }))} />
         </div>
         <div className="c10-filters" style={{ marginTop: 8 }} data-testid="f47-shape-box">
           <Check checked={d.deleteBlankRows} onChange={(v) => setD({ deleteBlankRows: v })} label={t('ws.e4.ck_blank_rows')} testid="f47-ck-blank-rows" />
@@ -215,6 +240,7 @@ export default function F47Window({ api, props }) {
           <Check checked={d.showTotal} onChange={(v) => setD({ showTotal: v })} label={t('ws.e4.ck_total')} testid="f47-ck-total" />
           <Check checked={d.showIntermediate} onChange={(v) => setD({ showIntermediate: v })} label={t('ws.e4.ck_mid')} testid="f47-ck-mid" />
           <Check checked={d.totalOnly} onChange={(v) => setD({ totalOnly: v })} label={t('ws.e4.ck_total_only')} testid="f47-ck-total-only" />
+          <Check checked={d.summarize} onChange={(v) => setD({ summarize: v })} label={t('ws.e4.pm_summarize')} testid="f47-ck-summarize" />
           <Check checked={d.askSpan} onChange={(v) => { setD({ askSpan: v }); setRanOnce(false); }} label={t('ws.e4.ck_ask')} testid="f47-ck-ask" />
         </div>
         <div className="c10-filters" style={{ marginTop: 8 }} data-testid="f47-fields">
@@ -231,7 +257,7 @@ export default function F47Window({ api, props }) {
         </span>} testid="f47-report">
         {asked ? (
           <div className="c10-filters" data-testid="f47-ask">
-            <span>{t('ws.e4.ask_text', { v: d.version === 'compared' ? t('ws.e4.ver_compared') : t('ws.e4.ver_current'), a: d.start, b: d.end })}</span>
+            <span>{t('ws.e4.ask_text', { v: d.version === 'compared' ? t('ws.e4.ver_compared') : d.version === 'baseline' ? t('ws.e4.ver_baseline') : t('ws.e4.ver_current'), a: d.start, b: d.end })}</span>
             <Btn kind="primary" onClick={() => setRanOnce(true)} testid="f47-ask-run">{t('ws.e4.ask_run')}</Btn>
           </div>
         ) : !rep ? <div className="c10-note" data-testid="f47-err">{errText(grid.error)}</div> : (
@@ -254,6 +280,7 @@ export default function F47Window({ api, props }) {
           </div>)}
         {outside > 0.5 ? <div className="c4-muted" style={{ marginTop: 6 }} data-testid="f47-outside">{t('ws.f47.outside', { v: n0(outside) })}</div> : null}
       </Sec>
+      <F47Params t={t} d={d} setD={setD} run={paramRun} can={can} status={{ baseline: !!(bl && blCpm), compared: !!(rev && revCpm) }} />
       {saveBox('report')}
     </>
   );
@@ -336,7 +363,7 @@ export default function F47Window({ api, props }) {
         <Sec title={t('ws.imx.st_title')} right={<Btn tip="ws.imx.tip_transfer" onClick={() => setTransfer(true)} testid="f47-transfer-open">{t('ws.imx.tr_open_btn')}</Btn>} testid="f47-results-stats">
           {statsOf(store).length ? <StatsTable t={t} rows={statsOf(store)} /> : <div className="c10-note" data-testid="f47-stats-empty"><Chip kind="muted">{'– ' + t('ws.imx.st_empty_chip')}</Chip> {t('ws.imx.st_empty')} <Btn tip="ws.imx.tip_transfer" kind="primary" onClick={() => setTransfer(true)} testid="f47-transfer-first">{t('ws.imx.tr_first')}</Btn> <span className="c4-muted">{t('ws.imx.tr_empty_cap')}</span></div>}
         </Sec>
-        <Sec title={t('ws.f47.sec_overload')} right={<span className="c4-muted">{t('ws.f47.overload_sub')}</span>} testid="f47-overload">
+        <Sec title={t('ws.f47.sec_overload')} right={<span className="c10-filters"><Check checked={ovExpand} onChange={setOvExpand} label={t('ws.e4.ck_ovexpand')} testid="f47-ov-expand" /><span className="c4-muted">{t('ws.f47.overload_sub')}</span></span>} testid="f47-overload">
           <div className="c4-kpis">
             <Kpi label={t('ws.f47.ov_resdays')} value={String(o.resDays)} sub={t('ws.f47.resource_days')} testid="f47-ov-resdays" />
             <Kpi label={t('ws.f47.ov_windows')} value={String(o.windows.length)} testid="f47-ov-windows" />
@@ -345,8 +372,8 @@ export default function F47Window({ api, props }) {
           {!o.windows.length ? <div className="c10-note" style={{ marginTop: 8 }} data-testid="f47-ov-none">{t('ws.f47.ov_none')}</div> : (
             <div className="c10-tbl-wrap" style={{ marginTop: 8 }}>
               <table className="c4-tbl" data-testid="f47-ov-table">
-                <thead><tr><th>{t('ws.f47.th_res')}</th><th>{t('ws.f47.th_from')}</th><th>{t('ws.f47.th_to')}</th><th>{t('ws.f47.th_wd')}</th><th>{t('ws.f47.th_peak')}</th><th>{t('ws.f47.th_cap')}</th><th>{t('ws.f47.th_deficit')}</th><th>{t('ws.f47.th_acts')}</th></tr></thead>
-                <tbody>{o.windows.map((w, i) => <tr key={i} data-testid={'f47-ov-' + i}><td>{w.name}</td><td>{w.from}</td><td>{w.to}</td><td>{w.wd}</td><td>{w.peak}</td><td>{w.cap}</td><td>{w.deficit}</td><td>{w.acts.join(', ')}</td></tr>)}</tbody>
+                <thead><tr><th>{t('ws.f47.th_res')}</th><th>{t('ws.f47.th_from')}</th><th>{t('ws.f47.th_to')}</th><th>{t('ws.f47.th_wd')}</th><th>{t('ws.f47.th_peak')}</th><th>{t('ws.f47.th_cap')}</th><th>{t('ws.f47.th_deficit')}</th>{ovExpand ? <th>{t('ws.f47.th_acts')}</th> : null}</tr></thead>
+                <tbody>{o.windows.map((w, i) => <tr key={i} data-testid={'f47-ov-' + i}><td>{w.name}</td><td>{w.from}</td><td>{w.to}</td><td>{w.wd}</td><td>{w.peak}</td><td>{w.cap}</td><td>{w.deficit}</td>{ovExpand ? <td>{w.acts.map(a => { const x = (proj.activities || []).find(y => y.id === a); return x && x.name ? a + ' ' + x.name : a; }).join(', ')}</td> : null}</tr>)}</tbody>
               </table>
             </div>)}
         </Sec>

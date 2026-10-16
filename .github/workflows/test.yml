@@ -411,6 +411,7 @@ jobs:
       - run: npm run test:help-e4-access
       - run: npm run test:help-e4-web
       - run: npm run test:help-e4-transport
+      - run: npm run test:help-e4-params
       # help wave E4 end
       # PostgreSQL is not available in this job: the runner prints a notice and exits 0 (the real run is the next job)
       - run: npm run test:server-pg

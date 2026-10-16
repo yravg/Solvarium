@@ -88,6 +88,20 @@ const S = {
   'fr_columns': ['Columns format by default', 'Format kolom bawaan'],
   'ask_delete': ['Delete the {n} selected row(s)? You can undo it.', 'Hapus {n} baris terpilih? Anda bisa mengurungkannya.'],
   'ask_undo': ['Undo the last action?', 'Urungkan tindakan terakhir?'],
+  'ver_baseline': ['Baseline version', 'Versi baseline'], 'ver_baseline_loaded': ['baseline version loaded', 'versi baseline dimuat'],
+  'pm_title': ['Parameters', 'Parameter'], 'pm_add': ['Add parameter', 'Tambah parameter'], 'pm_add_formula': ['Add formula parameter', 'Tambah parameter rumus'],
+  'pm_none': ['No parameters: the report above uses its own settings. Add a parameter to compare versions side by side.', 'Belum ada parameter: laporan di atas memakai pengaturannya sendiri. Tambah parameter untuk membandingkan versi berdampingan.'],
+  'pm_name': ['Name', 'Nama'], 'pm_formula': ['Formula', 'Rumus'], 'pm_f_ok': ['formula ok', 'rumus benar'],
+  'pm_f_empty': ['write a formula', 'tulis rumus'], 'pm_f_syntax': ['formula cannot be read', 'rumus tidak terbaca'], 'pm_f_unknown': ['uses a parameter that is not above row {n}', 'memakai parameter yang tidak ada di atas baris {n}'],
+  'pm_measure_cost': ['Cost', 'Biaya'], 'pm_measure_hours': ['Hours', 'Jam'],
+  'pm_ver_current': ['Current', 'Saat ini'], 'pm_ver_baseline': ['Baseline', 'Baseline'], 'pm_ver_compared': ['Compared', 'Pembanding'],
+  'pm_type_consumption': ['Consumption', 'Konsumsi'], 'pm_type_total': ['Total', 'Total'],
+  'pm_tri_tpl': ['Use template', 'Pakai templat'], 'pm_tri_yes': ['Yes', 'Ya'], 'pm_tri_no': ['No', 'Tidak'],
+  'pm_cumulative': ['Cumulative', 'Kumulatif'], 'pm_summarize': ['Summarize at start', 'Jumlahkan di awal'], 'pm_width': ['Column width', 'Lebar kolom'],
+  'pm_remove': ['Remove', 'Hapus'], 'pm_param': ['Parameter', 'Parameter'], 'pm_no_baseline': ['no baseline set: designate one in the project properties', 'baseline belum ditetapkan: tentukan di properti proyek'],
+  'pm_note': ['Type Total is a running total. Income, per-parameter calendar, actual / plan split, Overtime only, Demand and Loan interest need data this model does not keep and are not offered. The period is the report period.', 'Tipe Total adalah total berjalan. Pendapatan, kalender per parameter, pemisahan aktual / rencana, Hanya lembur, Kebutuhan dan Bunga pinjaman butuh data yang tidak disimpan model ini sehingga tidak ditawarkan. Periodenya adalah periode laporan.'],
+  'lbl_restype': ['Resources', 'Sumber daya'], 'rt_all': ['All types', 'Semua jenis'], 'rt_labour': ['Labour', 'Tenaga kerja'], 'rt_nonlabour': ['Equipment', 'Peralatan'], 'rt_material': ['Materials', 'Material'],
+  'ck_ovexpand': ['Overloads expand to assignments', 'Overload diperluas ke penugasan'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { const key = k.startsWith('ws.') ? k : 'ws.e4.' + k; en[key] = e; id[key] = i; } // a key that starts with 'ws.' keeps its full name

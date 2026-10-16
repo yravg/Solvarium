@@ -76,6 +76,33 @@ if (run('F47')) {
   await pg.close();
 }
 
+console.log('F47 parameters: per-parameter editor, formula parameter, baseline, standard templates');
+if (run('PARAMS')) {
+  const pg = await page();
+  await open(pg, 'F47');
+  ok(await has(pg, 'f47-params') && await has(pg, 'f47-pm-none'), 'Parameters section with no parameters yet');
+  await click(pg, 'f47-pm-add'); await click(pg, 'f47-pm-add');
+  ok(await has(pg, 'f47-pm-1') && await pg.locator(sel('f47-pm-table') + ' tbody tr').count() === 2, 'two parameters add two result rows');
+  await fill(pg, 'f47-pm-name-0', 'Plan cost');
+  ok(/Plan cost/.test(await text(pg, 'f47-pm-row-0')), 'the parameter name shows in the result');
+  await pg.locator(sel('f47-pm-version-1')).selectOption('baseline'); await pg.waitForTimeout(300);
+  ok(await has(pg, 'f47-pm-vchip-1'), 'a Baseline parameter shows whether the baseline version is loaded: ' + await text(pg, 'f47-pm-vchip-1'));
+  await pg.locator(sel('f47-pm-type-0')).selectOption('total'); await pg.waitForTimeout(250);
+  await click(pg, 'f47-pm-add-formula');
+  await fill(pg, 'f47-pm-formula-2', 'P1 - P2');
+  ok(/ok/.test(await text(pg, 'f47-pm-fchip-2')), 'formula P1 - P2 reads: ' + await text(pg, 'f47-pm-fchip-2'));
+  await fill(pg, 'f47-pm-formula-2', 'P1 +');
+  ok(!/ok/.test(await text(pg, 'f47-pm-fchip-2')), 'a broken formula shows its error: ' + await text(pg, 'f47-pm-fchip-2'));
+  await click(pg, 'f47-pm-del-2');
+  ok(!(await has(pg, 'f47-pm-2')), 'Remove deletes the row');
+  const vopts = await pg.locator(sel('f47-version') + ' option').allInnerTexts();
+  ok(vopts.length === 3 && /Baseline/.test(vopts.join()), 'the report Version has Current, Baseline, Compared');
+  await pg.locator(sel('f47-restype')).selectOption('material'); await pg.waitForTimeout(250);
+  ok(await has(pg, 'f47-restype'), 'resource type filter is on the report');
+  await click(pg, 'f47-ck-summarize');
+  await pg.close();
+}
+
 console.log('F12 export: Full values, zero blanks, Spider_Code');
 if (run('F12')) {
   const pg = await page();
