@@ -54,6 +54,7 @@ const S = {
   'ws.gt.mode_mat': ['Materials', 'Material'],
   'ws.gt.lane_res': ['Resource', 'Sumber daya'],
   'ws.gt.lane_crit': ['Critical', 'Kritis'],
+  'ws.gt.group_sort': ['Group & sort', 'Kelompok & urut'],
   'ws.gt.wbs_on': ['WBS on', 'WBS aktif'],
   'ws.gt.wbs_off': ['WBS off', 'WBS nonaktif'],
   'ws.gt.links_on': ['⇄ links on', '⇄ tautan aktif'],
