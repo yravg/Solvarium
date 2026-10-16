@@ -15,6 +15,7 @@ import { drivingPreds } from '../../analysis/forensics/windows.js';
 import { activityBac } from '../../analysis/gantt/progress.js';
 import { planLink } from './ganttEdit.js';
 import { reparent } from './navTree.js';
+import { applyStructural, nextActivityId } from '../../agent/agent.js';
 
 export const NODE = { w: 172, h: 46, gx: 64, gy: 14 };
 const BOX = { w: 196, h: 62, gx: 14, gy: 36 };
@@ -134,6 +135,14 @@ export function phaseMove(project, from, to) {
   if (path == null) return { ok: false, reason: 'unknown' };
   const r = (a.wbs || '') === path ? null : reparent(project, [from], path);
   return r ? { ok: true, project: r.project, phase: path, from, label: 'Move ' + from + ' to phase ' + (path || '·') } : { ok: false, reason: 'same' };
+}
+
+/** Preceding and succeeding activities diagram, empty-space menu: a new activity before ('pred') or after ('succ') the current one, joined by a Finish-Start link */
+export function planNeighbour(project, id, side, { role } = {}) {
+  if (role === 'viewer') return { ok: false, reason: 'viewer' };
+  if (!byIdOf(project).has(id)) return { ok: false, reason: 'missing' };
+  const newId = nextActivityId(project);
+  return { ok: true, id: newId, edited: applyStructural(project, { mode: side === 'pred' ? 'before' : 'after', aId: id, newId, name: 'New activity', dur: 1, req: {} }), label: 'New ' + newId + (side === 'pred' ? ' before ' : ' after ') + id };
 }
 
 function networkScene({ nodes, edges, width, height, frames = [] }) {

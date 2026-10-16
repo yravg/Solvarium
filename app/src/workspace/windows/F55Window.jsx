@@ -3,8 +3,8 @@
 // A dragged link is a PROPOSAL (Accept / Reject card with before and after); nothing changes until Accept, and Accept goes through api.commit.
 import React from 'react';
 import SceneSvg from './SceneSvg.jsx';
-import { DIAGRAMS, aoaLayout, layeredLayout, neighbourhood, wbsTree, obsTree, defaultObs, proposeLink, phaseMove, sceneSvg } from '../logic/diagrams.js';
-import { linkTypeFor } from '../logic/ganttEdit.js';
+import { DIAGRAMS, aoaLayout, layeredLayout, neighbourhood, wbsTree, obsTree, defaultObs, proposeLink, phaseMove, planNeighbour, sceneSvg } from '../logic/diagrams.js';
+import { linkTypeFor, planDelete } from '../logic/ganttEdit.js';
 import { download } from '../../analysis/quality/xlsx.js';
 import { Seg, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
 import NotCalculated from './NotCalculated.jsx';
@@ -97,6 +97,16 @@ export default function F55Window({ api, props }) {
     }
     const r = proposeLink(liveProject, from, to, linkTypeFor(mods), { role: api.role() });
     if (r.ok) setProposal(r); else { setProposal(null); setRefusal({ ...r, from, to }); }
+  };
+  // Preceding and succeeding activities diagram: right-click an activity (Properties, Delete) or empty space (Create preceding / succeeding activity)
+  const onContext = (b, e) => {
+    const done = (r) => { if (!r.ok) { api.toast(t('ws.f55.menu_refused')); return null; } const res = api.commit(r.edited, r.label); if (res && res.ok === false) { api.toast(res.error || t('ws.f55.menu_refused')); return null; } return r; };
+    const items = b
+      ? [{ id: 'props', label: t('ws.f55.m_props'), run: () => api.open('F01', { id: b.id }) },
+        { id: 'del', label: t('ws.f55.m_delete'), run: () => { done(planDelete(liveProject, b.id, { role: api.role() })); } }]
+      : [{ id: 'pred', label: t('ws.f55.m_pred'), run: () => { const r = done(planNeighbour(liveProject, nb, 'pred', { role: api.role() })); if (r) api.select([r.id]); } },
+        { id: 'succ', label: t('ws.f55.m_succ'), run: () => { const r = done(planNeighbour(liveProject, nb, 'succ', { role: api.role() })); if (r) api.select([r.id]); } }];
+    api.contextMenu({ x: e.clientX, y: e.clientY, items });
   };
   const accept = () => {
     if (!proposal) return;
@@ -196,7 +206,7 @@ export default function F55Window({ api, props }) {
             </div>
           ) : null}
           <div ref={scRef} data-testid="f55-canvas" style={{ flex: 1, minHeight: 0, overflow: 'auto', background: '#FBF7EE', padding: 4 }}>
-            {sc && sc.boxes.length ? <SceneSvg scene={sc} scale={scale} prefix="dg" onClick={onBox} onDouble={onDouble} onFold={onFold} onDragLink={view === 'network' && !aoa ? onDragLink : null} canDrag={!viewer} title={null} /> : !cpm && project ? <NotCalculated api={api} /> : <div style={{ padding: 20, color: C.muted }} data-testid="f55-empty">{t('ws.f55.empty')}</div>}
+            {sc && sc.boxes.length ? <SceneSvg scene={sc} scale={scale} prefix="dg" onClick={onBox} onDouble={onDouble} onFold={onFold} onDragLink={view === 'network' && !aoa ? onDragLink : null} onContext={view === 'neighbours' ? onContext : null} canDrag={!viewer} title={null} /> : !cpm && project ? <NotCalculated api={api} /> : <div style={{ padding: 20, color: C.muted }} data-testid="f55-empty">{t('ws.f55.empty')}</div>}
           </div>
 
           {proposal ? (
