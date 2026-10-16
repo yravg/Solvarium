@@ -442,6 +442,8 @@ const S = {
   'f70_doc_cmp': ['Compare with', 'Bandingkan dengan'],
   'f70_cmp_line': ['{c} changed, {a} added, {r} removed', '{c} berubah, {a} ditambah, {r} dihapus'],
   'f70_merge': ['Merge it in', 'Gabungkan'],
+  'f70_sa': ['Save as', 'Simpan sebagai'], 'f70_sa_code': ['New code', 'Kode baru'], 'f70_sa_ver': ['Version', 'Versi'], 'f70_sa_over': ['Overwrite if the code exists', 'Timpa jika kode sudah ada'],
+  'f70_sa_exists': ['A document with this code exists: tick Overwrite to replace it.', 'Dokumen dengan kode ini sudah ada: centang Timpa untuk menggantinya.'], 'f70_sa_done': ['Saved as {c} version {v}.', 'Disimpan sebagai {c} versi {v}.'],
   'f70_addcols': ['Add columns from the other document', 'Tambah kolom dari dokumen lain'],
   'f70_addcols_go': ['Add {n} columns', 'Tambah {n} kolom'],
   'f70_selobj': ['Select objects from a reference book', 'Pilih objek dari buku acuan'],
