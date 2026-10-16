@@ -3012,16 +3012,20 @@
    "kind": "help-topic",
    "title": "Subprojects distribution options",
    "area": "spider-help-s1",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Subprojects distribution options (help idx 9)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/groupWork.js"
+   ],
+   "tests": [
+    "test:portfolio-group"
+   ],
    "windowId": null,
    "windows": [
     "F74"
    ],
-   "gap": "no per-class \"Delete unused\" choice on phase copy/distribute (grep no hits); F74 Distribution is preview only",
+   "gap": "Distribute and Consolidate built (logic/groupWork.js; test:portfolio-group). Merging objects for cost/material/resource centres open",
    "size": "M"
   },
   {
@@ -3029,14 +3033,18 @@
    "kind": "help-topic",
    "title": "Subprojects consolidation options",
    "area": "spider-help-s1",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Subprojects consolidation options (help idx 10)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/groupWork.js"
+   ],
+   "tests": [
+    "test:portfolio-group"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no Merge / Leave existing / Create new action for centres on insert-as-phase, no \"transfer main phase only\"",
+   "gap": "Consolidate with Merging objects built (groupWork.js; test:portfolio-group). Centres (cost/material/resource) open",
    "size": "M"
   },
   {
@@ -3044,14 +3052,18 @@
    "kind": "help-topic",
    "title": "Group work",
    "area": "spider-help-s1",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Group work (help idx 11)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/groupWork.js"
+   ],
+   "tests": [
+    "test:portfolio-group"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no local vs global user list, remote-connection location, add from/to global list (grep \"global list\" none)",
+   "gap": "group work (version per mailing, any WBS level, manager descent, responsible manager, delete unused; groupWork.js; test:portfolio-group). Local/global user list and real FTP/SFTP open (owner decision)",
    "size": "M"
   },
   {
@@ -4302,21 +4314,24 @@
    "kind": "help-topic",
    "title": "Dashboard",
    "area": "spider-help-s1",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Dashboard (help idx 88)",
    "prd": [],
    "code": [
     "app/src/views/DashboardTab.jsx",
     "app/src/state/dashboard.js",
-    "app/src/analysis/reports/charts.js"
+    "app/src/analysis/reports/charts.js",
+    "app/src/workspace/logic/dashboardCompose.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:wc-dashboard-compose",
+    "test:wc-ui"
+   ],
    "windowId": null,
    "windows": [
     "F52",
     "F65"
    ],
-   "gap": "fixed PlanLab-style overview (DashboardTab.jsx, state/dashboard.js: 6 KPI cards, health, critical path, float histogram, resources, scenarios), F52 indicator tiles, F65 publish dashboard; tornado chart exists for risk reports (analysis/repo",
    "size": "L"
   },
   {
@@ -4324,14 +4339,17 @@
    "kind": "help-topic",
    "title": "Dashboard menu",
    "area": "spider-help-s1",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Dashboard menu (help idx 89)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/dashboardCompose.js"
+   ],
+   "tests": [
+    "test:wc-dashboard-compose"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no Dashboard > Layout (load / save file) or Recalculate menu (grep none)",
    "size": "S"
   },
   {
@@ -4339,14 +4357,15 @@
    "kind": "help-topic",
    "title": "Dashboard toolbar",
    "area": "spider-help-s1",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Dashboard toolbar (help idx 90)",
    "prd": [],
-   "code": [],
+   "code": [
+    "app/src/workspace/logic/dashboardCompose.js"
+   ],
    "tests": [],
    "windowId": null,
    "windows": [],
-   "gap": "no page list, previous / next / new / rename / delete page, zoom in / out for a dashboard",
    "size": "S"
   },
   {
@@ -4354,14 +4373,15 @@
    "kind": "help-topic",
    "title": "Dashboard settings",
    "area": "spider-help-s1",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Dashboard settings (help idx 91)",
    "prd": [],
-   "code": [],
+   "code": [
+    "app/src/workspace/logic/dashboardCompose.js"
+   ],
    "tests": [],
    "windowId": null,
    "windows": [],
-   "gap": "no per-element settings (name with Insert tag, width / height / position, decimals, colours)",
    "size": "M"
   },
   {
@@ -4369,14 +4389,15 @@
    "kind": "help-topic",
    "title": "Dashboard properties",
    "area": "spider-help-s1",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Dashboard properties (help idx 92)",
    "prd": [],
-   "code": [],
+   "code": [
+    "app/src/workspace/logic/dashboardCompose.js"
+   ],
    "tests": [],
    "windowId": null,
    "windows": [],
-   "gap": "no Pie by objects / Tornado parameter window (structure kind activity / resource / material, level, field)",
    "size": "M"
   },
   {
@@ -4384,18 +4405,18 @@
    "kind": "help-topic",
    "title": "Dashboard pop-up menu",
    "area": "spider-help-s1",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Dashboard pop-up menu (help idx 93)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/trendTable.js"
+    "app/src/workspace/logic/trendTable.js",
+    "app/src/workspace/logic/dashboardCompose.js"
    ],
    "tests": [],
    "windowId": null,
    "windows": [
     "F46"
    ],
-   "gap": "no pop-up to add Diagram (general / EVA / variance trends / success probability / Monte Carlo trends), Histogram, Stacked histogram, Pie, Tornado, Text, Picture; the diagrams themselves exist elsewhere (F46 EVA, trendTable.js, risk windows)",
    "size": "L"
   },
   {
@@ -4474,20 +4495,24 @@
    "kind": "help-topic",
    "title": "Adding types from project; 2D-Modeling, menu, toolbar, settings",
    "area": "spider-help-s2",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Adding types from project; 2D-Modeling, menu, toolbar, settings (help idx 98,100-103)",
    "prd": [
     "LOB-003"
    ],
    "code": [
-    "app/src/workspace/windows/F72Window.jsx"
+    "app/src/workspace/windows/F72Window.jsx",
+    "app/src/workspace/logic/model2d.js",
+    "app/src/workspace/windows/F49Model2d.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:wc-model2d"
+   ],
    "windowId": null,
    "windows": [
     "F72"
    ],
-   "gap": "Spider 2D-Modeling = floors x sections grid from 2 user fields, cells coloured Performed earlier / during period / background, current + baseline columns (separate / one column, order), deviation dimmed colour, delimiter columns, skip blank",
+   "gap": "2D-Modeling in F49 (logic/model2d.js, windows/F49Model2d.jsx; test:wc-model2d). Not built: baseline frame, deviation colour, Activity Types page",
    "size": "L"
   },
   {
@@ -4805,14 +4830,18 @@
    "kind": "help-topic",
    "title": "Merging objects window",
    "area": "spider-help-s2",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Merging objects window (help idx 151)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/groupWork.js"
+   ],
+   "tests": [
+    "test:portfolio-group"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no Leave as is / Merge / Create new dialog or \"Apply to all\" when inserting a project as phase; `insertProjectAsPhase` refuses id clashes and silently skips duplicate resources",
+   "gap": "Merging objects on Consolidate built (groupWork.js; test:portfolio-group). Cost/material/resource centres open",
    "size": "M"
   },
   {
@@ -5068,7 +5097,7 @@
    "tests": [],
    "windowId": null,
    "windows": [],
-   "gap": "links.js:90 LINK_COLS = n,pred,succ,type,lag,unit,lt,h,cal,strict,use,kind,drv,dbl,start,broken. Missing columns: Notes, Primary(Main), Resource Dependency, State of Switch, Identifier, succeeding (double) lag type/lag/unit/calendar (only a",
+   "gap": "link properties built (F104). Extra link columns (Notes, Primary, Resource Dependency, State of Switch, Identifier, double-lag columns) not built",
    "size": "M"
   },
   {
@@ -5076,17 +5105,19 @@
    "kind": "help-topic",
    "title": "Link properties",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Link properties (help idx 198)",
    "prd": [],
    "code": [
     "app/src/workspace/windows/F15Window.jsx",
-    "app/src/workspace/logic/links.js"
+    "app/src/workspace/logic/links.js",
+    "app/src/workspace/logic/propsKit.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:props-windows"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "F15Window.jsx:95-120: type, strict, use, lag (type/value/unit/calendar), double lag, kind (links.js:18). Missing: link Color, Notes page, \"Disable resource dependency\" button, State of Switch on the link, From/To activity Properties buttons",
    "size": "M"
   },
   {
@@ -5094,19 +5125,21 @@
    "kind": "help-topic",
    "title": "Group of links properties",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Group of links properties (help idx 199)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F15Window.jsx"
+    "app/src/workspace/windows/F15Window.jsx",
+    "app/src/workspace/logic/propsKit.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:props-windows"
+   ],
    "windowId": null,
    "windows": [
     "F15",
     "F26"
    ],
-   "gap": "F15 edits one link at a time (F15Window.jsx:55); no multi-select properties window. F26 bulk edit for links not verified",
    "size": "M"
   },
   {
@@ -5203,17 +5236,19 @@
    "kind": "help-topic",
    "title": "Department properties",
    "area": "spider-help-s3",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Department properties (help idx 213)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/loading.js",
-    "app/src/analysis/gantt/resourceRows.js"
+    "app/src/analysis/gantt/resourceRows.js",
+    "app/src/workspace/logic/propsKit.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:props-windows"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no department object; departments are derived groups (loading.js:99 departmentsOf by pool/type; resourceRows.js:82). No Short name, avg-day calendar, Level, Colour, Sum volumes, Resources/Departments pages",
    "size": "M"
   },
   {
@@ -5221,17 +5256,21 @@
    "kind": "help-topic",
    "title": "Add / edit / delete / pop-up / group / move departments on Resource Gantt",
    "area": "spider-help-s3",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Add / edit / delete / pop-up / group / move departments on Resource Gantt (help idx 214-219)",
    "prd": [],
    "code": [
     "app/src/workspace/windows/F14Window.jsx",
-    "app/src/views/GanttInteract.jsx"
+    "app/src/views/GanttInteract.jsx",
+    "app/src/workspace/windows/F14Edit.jsx",
+    "app/src/workspace/logic/propsKit.js",
+    "app/src/workspace/logic/ganttCmds.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:props-windows"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no resource-gantt context menu (F14Window.jsx none; GanttInteract.jsx only 'colorRes':371): no New department same/lower level, Cut/Insert, Exclude/Include in structure",
    "size": "L"
   },
   {
@@ -5274,16 +5313,19 @@
    "kind": "help-topic",
    "title": "Resource properties",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Resource properties (help idx 226)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F17Window.jsx"
+    "app/src/workspace/windows/F17Window.jsx",
+    "app/src/workspace/logic/propsKit.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:props-windows",
+    "test:props-windows-ui"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "F17Window.jsx: code,name,type,pool,qty (decimal),calendar,email,notify-days,cost per component, centres, flags use/peak/aggregate. Missing: Short name, Colour button, Start/Finish of work, Include in activity working hours, Quantity-for-a-d",
    "size": "M"
   },
   {
@@ -5291,16 +5333,17 @@
    "kind": "help-topic",
    "title": "Group of resources properties",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Group of resources properties (help idx 227)",
    "prd": [],
-   "code": [],
+   "code": [
+    "app/src/workspace/logic/propsKit.js"
+   ],
    "tests": [],
    "windowId": null,
    "windows": [
     "F26"
    ],
-   "gap": "no resource group dialog (type, qty, calendar, colour, include-in-hours); F26 bulk edit generic, not verified for resources",
    "size": "S"
   },
   {
@@ -5364,14 +5407,18 @@
    "kind": "help-topic",
    "title": "Move resources (Cut/Paste), Enclose into new group",
    "area": "spider-help-s3",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Move resources (Cut/Paste), Enclose into new group (help idx 236, 237)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/propsKit.js",
+    "app/src/workspace/logic/ganttCmds.js"
+   ],
+   "tests": [
+    "test:props-windows"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "grep enclose finds only phase enclose (ganttEdit.js:108)",
    "size": "M"
   },
   {
@@ -5547,11 +5594,12 @@
    "kind": "help-topic",
    "title": "Assign resources on activities; Assignment properties",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Assign resources on activities; Assignment properties (help idx 265, 266)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/resModel.js"
+    "app/src/workspace/logic/resModel.js",
+    "app/src/workspace/logic/propsKit.js"
    ],
    "tests": [],
    "windowId": null,
@@ -5559,7 +5607,6 @@
     "F11",
     "F01"
    ],
-   "gap": "F11 add/remove (resModel.js:305), F01 resources page. No Assignment properties window: Priority, Type, Calendar, Fixed cost, Productivity periods page, Performance page, Costs/Materials pages",
    "size": "L"
   },
   {
@@ -5567,14 +5614,16 @@
    "kind": "help-topic",
    "title": "Group of assignments properties / assignment on group of activities",
    "area": "spider-help-s3",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Group of assignments properties / assignment on group of activities (help idx 267, 268)",
    "prd": [],
-   "code": [],
+   "code": [
+    "app/src/workspace/logic/propsKit.js"
+   ],
    "tests": [],
    "windowId": null,
    "windows": [],
-   "gap": "no group assignment dialog (grep none)",
+   "gap": "267 closed (group of assignments properties, propsKit.js asgMulti). 268 not claimed by the wave",
    "size": "M"
   },
   {
@@ -5582,16 +5631,17 @@
    "kind": "help-topic",
    "title": "Fixed cost of assignments",
    "area": "spider-help-s3",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Fixed cost of assignments (help idx 271)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/activityTypes.js"
+    "app/src/workspace/logic/activityTypes.js",
+    "app/src/workspace/logic/propsKit.js"
    ],
    "tests": [],
    "windowId": null,
    "windows": [],
-   "gap": "only activity-level a.fixedCost (activityTypes.js:137); nothing per assignment applied to all units",
+   "gap": "fixed cost per assignment stored (propsKit.js fixedCost) but not used in cost calculation",
    "size": "M"
   },
   {
@@ -5614,14 +5664,15 @@
    "kind": "help-topic",
    "title": "Replacing assignments + window",
    "area": "spider-help-s3",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Replacing assignments + window (help idx 274, 275)",
    "prd": [],
    "code": [],
-   "tests": [],
+   "tests": [
+    "test:props-windows"
+   ],
    "windowId": null,
-   "windows": [],
-   "gap": "grep \"replace assignments"
+   "windows": []
   },
   {
    "id": "HT-276-277",
@@ -5743,14 +5794,17 @@
    "kind": "help-topic",
    "title": "Team assignment properties (activity / group)",
    "area": "spider-help-s4",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Team assignment properties (activity / group) (help idx 296-297)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/propsKit.js"
+   ],
+   "tests": [
+    "test:props-windows"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no properties window with Fixed volume / % / duration or per-team ASAP/ALAP dates; group-of-activities team properties absent (nv)",
    "size": "M"
   },
   {
@@ -5809,14 +5863,17 @@
    "kind": "help-topic",
    "title": "Material properties / selected materials",
    "area": "spider-help-s4",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Material properties / selected materials (help idx 301-302)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/propsKit.js"
+   ],
+   "tests": [
+    "test:props-windows"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "have code, name, unit, type, price, opening. Missing: Name for Columns + width, Discrete consumption, Backload consumption, per-material Monte Carlo flag, Decimals, calendar for day duration, colour; multi-material properties window (grep d",
    "size": "M"
   },
   {
@@ -5842,20 +5899,20 @@
    "kind": "help-topic",
    "title": "Material set Table / properties",
    "area": "spider-help-s4",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Material set Table / properties (help idx 306-307)",
    "prd": [
     "W-14"
    ],
    "code": [
-    "app/src/workspace/logic/materials.js"
+    "app/src/workspace/logic/materials.js",
+    "app/src/workspace/logic/propsKit.js"
    ],
    "tests": [],
    "windowId": null,
    "windows": [
     "F09"
    ],
-   "gap": "`materials.js` sets (members, `setQty`), F09 set view. Missing: Name for Columns, \"Use in scheduling\" per set, Type, Unit, Consumption/Supplies/Remaining/Actual/Cumulative columns",
    "size": "S"
   },
   {
@@ -5863,18 +5920,18 @@
    "kind": "help-topic",
    "title": "Group of materials (MBS) properties + pop-up",
    "area": "spider-help-s4",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Group of materials (MBS) properties + pop-up (help idx 308-309)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/structures.js"
+    "app/src/workspace/logic/structures.js",
+    "app/src/workspace/logic/propsKit.js"
    ],
    "tests": [],
    "windowId": null,
    "windows": [
     "F09"
    ],
-   "gap": "MBS exists as structure type (`structures.js`) and F09 view. Missing: group properties (ASAP/ALAP dates, Sum consumption and supply, colour, level), Material Gantt group pop-up (new group lower / same level, copy/cut/paste, exclude from str",
    "size": "M"
   },
   {
@@ -5882,18 +5939,18 @@
    "kind": "help-topic",
    "title": "Material centers (table, properties)",
    "area": "spider-help-s4",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Material centers (table, properties) (help idx 310-312)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/materials.js"
+    "app/src/workspace/logic/materials.js",
+    "app/src/workspace/logic/propsKit.js"
    ],
    "tests": [],
    "windowId": null,
    "windows": [
     "F59"
    ],
-   "gap": "`materials.js` centres (members), F59 Centres tab. Missing: Include Material Consumption / Include Material Supply flags, Name for Columns, Use in scheduling, Decimals, Sort, totals Cumulative/Remaining/Actual (grep includeSupply: none)",
    "size": "S"
   },
   {
@@ -5901,16 +5958,17 @@
    "kind": "help-topic",
    "title": "Material period Table / cost period properties / group",
    "area": "spider-help-s4",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Material period Table / cost period properties / group (help idx 313-315)",
    "prd": [
     "W-07"
    ],
-   "code": [],
+   "code": [
+    "app/src/workspace/logic/propsKit.js"
+   ],
    "tests": [],
    "windowId": null,
    "windows": [],
-   "gap": "`setPrices` = dated single price per material; costModel periods = rate or % per cost component. Missing for materials: period Finish + recurrence, Use in calculations flag, several cost components per period, material-period table view, gr",
    "size": "M"
   },
   {
@@ -6039,16 +6097,17 @@
    "kind": "help-topic",
    "title": "Modifier field (offset [-1], cell from another row)",
    "area": "spider-help-s4",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Modifier field (offset [-1], cell from another row) (help idx 349)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/formula.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:wc-formula"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no offset / row-lookup modifier in `formula.js` (grep RowNumber, `[-1]`: none)",
    "size": "M"
   },
   {
@@ -6062,10 +6121,12 @@
    "code": [
     "app/src/workspace/logic/formula.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:wc-formula"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "`formula.js` FUNCTIONS: abs round floor ceil mod min max sqrt, if and or not, adddays diffdays wd, concat left right upper lower len; aggregates Sum Min Max Avg Count. Missing vs help: #RowNumber, #LastRow, ColorRGB, Text Contains, SubStrin",
+   "gap": "#RowNumber, #LastRow, ColorRGB, SubString, FindString, Replace built (formula.js; test:wc-formula). Not built: Contains, FindCharBack, Insert, ReplaceAllChar, date/time and math functions",
    "size": "M"
   },
   {
@@ -6124,16 +6185,19 @@
    "kind": "help-topic",
    "title": "Markers (dated lines / bars on Gantt)",
    "area": "spider-help-s4",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Markers (dated lines / bars on Gantt) (help idx 358-360)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/windows/F52Markers.jsx"
+   ],
+   "tests": [
+    "test:wc-markers"
+   ],
    "windowId": null,
    "windows": [
     "F52"
    ],
-   "gap": "F52 \"markers\" tab is the signal glyph preview, not dated markers. No Marker table (start / finish date-time, recurrence, line type, hatching, thickness, density, display). Only `dataDateLine` (`analysis/gantt/settings.js:42`)",
    "size": "M"
   },
   {
@@ -6327,16 +6391,17 @@
    "kind": "help-topic",
    "title": "Resource peak workloads options (exclude resources from peak calc)",
    "area": "spider-help-s4",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Resource peak workloads options (exclude resources from peak calc) (help idx 379)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/calcCommands.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:wc-overload-bar"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "`calcCommands.js` peaksOf computes all resources; no per-resource exclusion list (grep noPeak / peakExclude: none)",
    "size": "S"
   },
   {
@@ -6344,19 +6409,22 @@
    "kind": "help-topic",
    "title": "Resource overloads indicator + window",
    "area": "spider-help-s4",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Resource overloads indicator + window (help idx 380-381)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/calcReport.js"
+    "app/src/workspace/logic/calcReport.js",
+    "app/src/workspace/windows/F14Window.jsx",
+    "app/src/state/ganttView.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:wc-overload-bar"
+   ],
    "windowId": null,
    "windows": [
     "F14",
     "F40"
    ],
-   "gap": "no red-bar overload indicator over the Gantt, no overload list window with Filter Activities. Only overload rows (`calcReport.js overloadRows`), F14 histogram, F40 \"highlight overloads\"",
    "size": "M"
   },
   {
@@ -6824,14 +6892,18 @@
    "kind": "help-topic",
    "title": "MC fields window; probability distribution by MC",
    "area": "spider-help-s5",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "MC fields window; probability distribution by MC (help idx 428-429)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/windows/F66Dist.jsx",
+    "app/src/workspace/windows/F66Spider.jsx"
+   ],
+   "tests": [
+    "test:wc-risk-spider"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "F66Dist: quantity, bins, cumulative, markers, percentile table, copy, PNG. Missing: sight cursor with Value / Probability readout and \"Set\" target into project, parameter tree of fields, per-phase \"Perform MC\" gate",
    "size": "M"
   },
   {
@@ -6876,17 +6948,19 @@
    "kind": "help-topic",
    "title": "Trigger; State of trigger",
    "area": "spider-help-s5",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Trigger; State of trigger (help idx 437-438)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/switches.js",
-    "app/src/workspace/logic/activityProps.js"
+    "app/src/workspace/logic/activityProps.js",
+    "app/src/analysis/risk/spiderRisk.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:wc-risk-spider"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "trigger activity with a probability only (`switches.js:134 makeTrigger`, `activityProps.js:101 trigProb`, MC flag). No trigger states (code, name, probability summing to 100), no state on link, no \"executed trigger\" crossing",
    "size": "M"
   },
   {
@@ -6894,14 +6968,17 @@
    "kind": "help-topic",
    "title": "Trigger diagram",
    "area": "spider-help-s5",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Trigger diagram (help idx 439)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/analysis/risk/spiderRisk.js"
+   ],
+   "tests": [
+    "test:wc-risk-spider"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no network diagram restricted to triggers (grep found none)",
    "size": "M"
   },
   {
@@ -6941,18 +7018,20 @@
    "kind": "help-topic",
    "title": "Common risks overview + table",
    "area": "spider-help-s5",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Common risks overview + table (help idx 442-444)",
    "prd": [
     "MC-004"
    ],
    "code": [
-    "app/src/workspace/logic/mcSetup.js"
+    "app/src/workspace/logic/mcSetup.js",
+    "app/src/analysis/risk/spiderRisk.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:wc-risk-spider"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "app \"common risks\" = event register ranking (probability class x impact, `mcSetup.js:215`). Missing Spider model: risks with Start, Probability, Off the schedule, Calendar exceptions, MC pessimistic/ML/optimistic start, cost / material / re",
    "size": "L"
   },
   {
@@ -6960,14 +7039,16 @@
    "kind": "help-topic",
    "title": "Risk properties; Risk period table; Risk period properties",
    "area": "spider-help-s5",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Risk properties; Risk period table; Risk period properties (help idx 445-447)",
    "prd": [],
-   "code": [],
+   "code": [
+    "app/src/analysis/risk/spiderRisk.js"
+   ],
    "tests": [],
    "windowId": null,
    "windows": [],
-   "gap": "no cost/material/productivity/resource risk periods (type field, recurrence, lag, unit cost, use in scheduling); `riskPeriods()` only returns event time spans",
+   "gap": "risk period data only (spiderRisk.js); no period editor. Semantics assumed, help silent",
    "size": "L"
   },
   {
@@ -6975,16 +7056,18 @@
    "kind": "help-topic",
    "title": "Risk exception table + properties",
    "area": "spider-help-s5",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Risk exception table + properties (help idx 448-449)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/calendarBook.js"
+    "app/src/workspace/logic/calendarBook.js",
+    "app/src/analysis/risk/spiderRisk.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:wc-risk-spider"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "only import-side `calendarBook.js:331` reads risk exceptions (f_IsRisk); no table / editor with optimistic-ML-pessimistic duration or assign to risk",
    "size": "M"
   },
   {
@@ -6992,7 +7075,7 @@
    "kind": "help-topic",
    "title": "Risk Gantt",
    "area": "spider-help-s5",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Risk Gantt (help idx 450)",
    "prd": [
     "MC-004"
@@ -7000,12 +7083,13 @@
    "code": [
     "app/src/workspace/windows/F66Window.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:wc-risk-spider"
+   ],
    "windowId": null,
    "windows": [
     "F66"
    ],
-   "gap": "read-only `riskGantt()` in F66 (`F66Window.jsx:270`); no create / delete risk from the chart, Insert key, properties",
    "size": "S"
   },
   {
@@ -7076,16 +7160,19 @@
    "kind": "help-topic",
    "title": "Risk impact analysis, settings, tornado chart",
    "area": "spider-help-s5",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Risk impact analysis, settings, tornado chart (help idx 458-460)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/mcSetup.js"
+    "app/src/workspace/logic/mcSetup.js",
+    "app/src/analysis/risk/spiderRisk.js",
+    "app/src/workspace/windows/F66Spider.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:wc-risk-spider"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "app tornado is MC sensitivity (SSI, criticality, cost; `mcSetup.js:186`), not the Spider trigger-state variance (report of all trigger-state combinations; sensitivity vs impact weighted by probability; level resources and cost switches; fie",
    "size": "L"
   },
   {
@@ -7928,14 +8015,18 @@
    "kind": "help-topic",
    "title": "Execute after transferring performance data / after cost calculation / after scheduling (script hooks) and Scripts Table columns (Group, Favorite, Identifier, Code, Notes, URL refs)",
    "area": "spider-help-s7",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Execute after transferring performance data / after cost calculation / after scheduling (script hooks) and Scripts Table columns (Group, Favorite, Identifier, Code, Notes, URL refs) (help idx 603, 609)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/scriptHooks.js"
+   ],
+   "tests": [
+    "test:script-hooks"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "grep for the three triggers finds nothing in recalc paths; no Scripts table view with Group/Code columns",
+   "gap": "execute-after hooks for performance data / cost / scheduling (logic/scriptHooks.js; test:script-hooks). Scripts Table Group/Code columns not verified",
    "size": "M"
   },
   {
@@ -7943,18 +8034,20 @@
    "kind": "help-topic",
    "title": "Script history window (repeat scripts run this session, Time + Script)",
    "area": "spider-help-s7",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Script history window (repeat scripts run this session, Time + Script) (help idx 606)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/scriptLib.js"
+    "app/src/workspace/logic/scriptLib.js",
+    "app/src/workspace/logic/scriptHooks.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:script-hooks"
+   ],
    "windowId": null,
    "windows": [
     "F71"
    ],
-   "gap": "scriptLib.js recordRun keeps last run/exit per script only; F71 has no history list",
    "size": "S"
   },
   {
@@ -7979,16 +8072,18 @@
    "kind": "help-topic",
    "title": "Scripts window (groups, Put into group, Execute group, multi-select execute)",
    "area": "spider-help-s7",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Scripts window (groups, Put into group, Execute group, multi-select execute) (help idx 610)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/scriptLib.js"
+    "app/src/workspace/logic/scriptLib.js",
+    "app/src/workspace/logic/scriptHooks.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:script-hooks"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no group concept in F71Window / scriptLib.js",
    "size": "S"
   },
   {
@@ -8000,14 +8095,18 @@
    "spider_ref": "Print / Print preview (print scale 50-1000, view scale, Save/Load template, page format, printer) (help idx 611-612)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/printSetup.js"
+    "app/src/workspace/logic/printSetup.js",
+    "app/src/workspace/logic/printModel.js",
+    "app/src/workspace/windows/F47PrintMore.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:print-setup"
+   ],
    "windowId": null,
    "windows": [
     "F47"
    ],
-   "gap": "F47 print tab: printSetup.js paper A4/A3/A1/Letter, orientation, margins, fit N pages wide. Not found: print scale 50-1000% field, separate view scale",
+   "gap": "print setup (logic/printSetup.js, printModel.js, windows/F47PrintMore.jsx; test:print-setup). Layout right part, last column, diagram pages only labelled",
    "size": "M"
   },
   {
@@ -8021,12 +8120,14 @@
    "code": [
     "app/src/workspace/logic/printSetup.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:print-setup"
+   ],
    "windowId": null,
    "windows": [
     "F47"
    ],
-   "gap": "printSetup.js DEFAULT_SETUP: header/footer left-center-right tokens {project}{page}{pages}{date}{datadate}, logo (data URL, left of header), legendLast, repeatHead, layout/filter refs; templates saved in F47. MISSING: title/subtitle, 1-5 li",
+   "gap": "print setup + templates built (printSetup.js; test:print-setup). Right table part, last column, diagram pages labelled only",
    "size": "M"
   },
   {
@@ -8034,21 +8135,23 @@
    "kind": "help-topic",
    "title": "Project Group work (multiproject, distribute to phase managers, consolidate, version +1)",
    "area": "spider-help-s7",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Project Group work (multiproject, distribute to phase managers, consolidate, version +1) (help idx 615)",
    "prd": [
     "W-68",
     "GRP-002"
    ],
    "code": [
-    "app/src/workspace/windows/F75Window.jsx"
+    "app/src/workspace/windows/F75Window.jsx",
+    "app/src/workspace/logic/groupWork.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:portfolio-group"
+   ],
    "windowId": null,
    "windows": [
     "F74"
    ],
-   "gap": "F74 Distribution tab = preview/record only; F75Window.jsx:237 Distribute button disabled; portfolio.js:295 consolidate only reports",
    "size": "L"
   },
   {
@@ -8060,12 +8163,13 @@
    "spider_ref": "Assigning manager to Phase (several managers, first = responsible, Managers Gantt column) (help idx 616)",
    "prd": [],
    "code": [
-    "app/src/workspace/windows/F21Window.jsx"
+    "app/src/workspace/windows/F21Window.jsx",
+    "app/src/workspace/logic/groupWork.js"
    ],
    "tests": [],
    "windowId": null,
    "windows": [],
-   "gap": "F21Window.jsx:146 phase manager text field. Not found: pick from user table, several managers with responsible first, Managers Gantt column",
+   "gap": "phase managers, several, first = responsible (groupWork.js assignManagers). Phases page + Responsible button and Gantt Managers column open",
    "size": "S"
   },
   {
@@ -8079,12 +8183,15 @@
     "W-68"
    ],
    "code": [
-    "app/src/workspace/logic/access.js"
+    "app/src/workspace/logic/access.js",
+    "app/src/workspace/logic/groupWork.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:portfolio-group"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "as 615; users carry addressIn/addressOut (access.js) but nothing is written or read",
+   "gap": "any WBS level, version taken, result message (groupWork.js; test:portfolio-group). Real Inbox/Outbox FTP/SFTP open (owner decision)",
    "size": "L"
   },
   {
@@ -8105,7 +8212,7 @@
    "windows": [
     "F74"
    ],
-   "gap": "F74 users (roles viewer/approver/planner/admin), e-mail, addresses, notify, remote folder; passphrase hash (access.js:298). Not found: Phases page, References/Notes pages",
+   "gap": "user table/properties (logic/access.js). Open: Phases page, user fields Send whole project / Allow to open portfolio, references",
    "size": "S"
   },
   {
@@ -8119,10 +8226,12 @@
    "code": [
     "app/src/workspace/logic/access.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:access-rules"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "access.js model is user x WBS node x field group -> none/read/write plus roles. No named access-rights objects or table, no per-table rights, no per-object (cost, material, user field, resource) rights, no \"from corporate reference books on",
+   "gap": "five table rights and per-object rights, fixed Administrator (logic/access.js TABLE_RIGHTS; test:access-rules). Interactive grids follow the role only",
    "size": "L"
   },
   {
@@ -8147,16 +8256,19 @@
    "kind": "help-topic",
    "title": "User and Access rights window / User of a document window (document users: Administrator, Edit, View only, From corporate ref books only)",
    "area": "spider-help-s7",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "User and Access rights window / User of a document window (document users: Administrator, Edit, View only, From corporate ref books only) (help idx 625-626)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/access.js"
+   ],
+   "tests": [
+    "test:access-rules"
+   ],
    "windowId": null,
    "windows": [
     "F74"
    ],
-   "gap": "no per-document users or rights; roles are per project in F74",
    "size": "M"
   },
   {
@@ -8164,14 +8276,17 @@
    "kind": "help-topic",
    "title": "Project Portfolio / New Project Portfolio (add from storage, add from file, create multi-project lower/same level)",
    "area": "spider-help-s7",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Project Portfolio / New Project Portfolio (add from storage, add from file, create multi-project lower/same level) (help idx 628-629)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/portfolioProps.js"
+   ],
+   "tests": [
+    "test:portfolio-props"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "F75Window + portfolio.js (newProgramme, addNode, assignMember, PBS any depth). Not found: Add project from file; portfolio file with code/version/storage",
    "size": "M"
   },
   {
@@ -8179,14 +8294,17 @@
    "kind": "help-topic",
    "title": "Project Portfolio properties (name, code rule, version)",
    "area": "spider-help-s7",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Project Portfolio properties (name, code rule, version) (help idx 630)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/portfolioProps.js"
+   ],
+   "tests": [
+    "test:portfolio-props"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "programme has a name only (portfolio.js newProgramme); no code/version properties window",
    "size": "S"
   },
   {
@@ -8197,11 +8315,15 @@
    "status": "partial",
    "spider_ref": "Multi-project properties (Type, Short name, Priority, calendar, ASAP/ALAP start+finish, Level, pages) (help idx 631)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/portfolioProps.js"
+   ],
+   "tests": [
+    "test:portfolio-props"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "PBS nodes have name + parent (f75-node-name/parent); priority per member (portfolio.js setPriority). No type, short name, calendar, ASAP/ALAP dates, notes/references",
+   "gap": "multi-project properties (portfolioProps.js memberProps; test:portfolio-props). Pages beyond type/code/priority not verified",
    "size": "M"
   },
   {
@@ -8209,14 +8331,17 @@
    "kind": "help-topic",
    "title": "Project properties in Portfolio (Code, replace project, storage, calendar, Manager + Responsible, notes, refs)",
    "area": "spider-help-s7",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Project properties in Portfolio (Code, replace project, storage, calendar, Manager + Responsible, notes, refs) (help idx 632)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/portfolioProps.js"
+   ],
+   "tests": [
+    "test:portfolio-props"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "no member properties window; members hold id/name only (portfolio.js assignMember)",
    "size": "M"
   },
   {
@@ -8224,14 +8349,16 @@
    "kind": "help-topic",
    "title": "Properties of Resource assignment on project (Show assignments to projects in Resource portfolio Gantt)",
    "area": "spider-help-s7",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Properties of Resource assignment on project (Show assignments to projects in Resource portfolio Gantt) (help idx 633)",
    "prd": [],
-   "code": [],
+   "code": [
+    "app/src/workspace/logic/portfolioProps.js"
+   ],
    "tests": [],
    "windowId": null,
    "windows": [],
-   "gap": "no hit for \"assignments to projects\"; poolTable gives pooled usage only",
+   "gap": "resource assignments to projects built (portfolio.js / portfolioProps.js). Assignment dates and float open",
    "size": "M"
   },
   {
@@ -8239,16 +8366,18 @@
    "kind": "help-topic",
    "title": "Project Portfolio register table (project code, version, folder, economic indicators, notes)",
    "area": "spider-help-s7",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Project Portfolio register table (project code, version, folder, economic indicators, notes) (help idx 634)",
    "prd": [],
    "code": [],
-   "tests": [],
+   "tests": [
+    "test:npv-irr",
+    "test:portfolio-props"
+   ],
    "windowId": null,
    "windows": [
     "F75"
    ],
-   "gap": "F75 report/dashboard tables (f75-gtable, f75-rep-table, CSV_HEAD: project, PBS, version, data date, start, finish, slip, score...). No NPV/IRR columns, folder column or editable register",
    "size": "S"
   },
   {
@@ -8322,7 +8451,7 @@
    "tests": [],
    "windowId": null,
    "windows": [],
-   "gap": "one PBS per programme (portfolio.js newProgramme.pbs), tree table f75-tree-table. No several structures per portfolio, no Hierarchy/Tree diagram window",
+   "gap": "tree diagram built. Several structures per portfolio not verified",
    "size": "M"
   },
   {
@@ -8335,14 +8464,18 @@
    "prd": [],
    "code": [
     "app/src/workspace/logic/spiderTsv.js",
-    "app/src/workspace/logic/importText.js"
+    "app/src/workspace/logic/importText.js",
+    "app/src/workspace/logic/exportFormats.js",
+    "app/src/workspace/logic/tableExport.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:hwd-step7"
+   ],
    "windowId": null,
    "windows": [
     "F12"
    ],
-   "gap": "F12 Spider tables export (spiderTsv.js: delimiter, encoding, dateOrder, eol, prefix), importText.js import dialog (F4). First Lines frame for table export not found",
+   "gap": "First Lines frame done (exportFormats.js, tableExport.js; test:hwd-step7). Not built: project-level Full values, Export hidden columns",
    "size": "S"
   },
   {
@@ -8359,10 +8492,12 @@
     "app/src/io/xer.js",
     "app/src/io/xerExport.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:hwd-step7"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "exportFormats.js DEFAULT_OPTIONS msp {links, resources, manual, deadline, costCentre, durFormat, lagFormat}, xer {cutCodes, codeLen 40, resourceLinks, unusedLinks}; io/mspxml.js, io/xer.js, xerExport.js. Gap: XER has no \"Use cost center as ",
+   "gap": "XER cost centre as total cost done (exportFormats.js xer.costCentre; test:hwd-step7). MSP Spider_Code user field not found in code",
    "size": "S"
   },
   {
@@ -8407,14 +8542,18 @@
    "kind": "help-topic",
    "title": "Export to Excel (Assignment Level option writes A for performance import)",
    "area": "spider-help-s7",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Export to Excel (Assignment Level option writes A for performance import) (help idx 660)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/exportFormats.js",
+    "app/src/workspace/logic/tableExport.js"
+   ],
+   "tests": [
+    "test:hwd-step7"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "exportFormats xlsx scope/table. \"Assignment Level\" option not found",
    "size": "S"
   },
   {
@@ -8441,21 +8580,24 @@
    "kind": "help-topic",
    "title": "Spider WEB-server, working via it, API + WEB server (port, start-up, user login, Gantt, Dashboard, Performance input, IFC)",
    "area": "spider-help-s7",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Spider WEB-server, working via it, API + WEB server (port, start-up, user login, Gantt, Dashboard, Performance input, IFC) (help idx 662-664)",
    "prd": [
     "WEB-001"
    ],
    "code": [
-    "app/src/workspace/logic/hostedApi.js"
+    "app/src/workspace/logic/hostedApi.js",
+    "app/src/workspace/logic/startupOptions.js",
+    "app/src/workspace/windows/F40Startup.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:web-landing"
+   ],
    "windowId": null,
    "windows": [
     "F30",
     "F65"
    ],
-   "gap": "server/ hosted API (F30, hostedApi.js), F65 viewer page. Not found: login page listing the user's projects with view picker, run-at-startup / port settings",
    "size": "L"
   },
   {
@@ -8505,13 +8647,15 @@
    "status": "partial",
    "spider_ref": "Chat in Spider Project and WEB, Message window (image with text, Chat messages [number] Gantt column) (help idx 671-672)",
    "prd": [],
-   "code": [],
+   "code": [
+    "app/src/workspace/windows/F74Window.jsx"
+   ],
    "tests": [],
    "windowId": null,
    "windows": [
     "F74"
    ],
-   "gap": "F74 chat tab (threads, off by default). Not found: image attachment, per-activity message count column",
+   "gap": "chat image attachment done (windows/F74Window.jsx). Per-activity message count column missing",
    "size": "S"
   },
   {
@@ -8523,12 +8667,13 @@
    "spider_ref": "References to documents/sites/folders (URL) on any object, Reference properties (name, path, Select file/folder/URL, relative path, storage name, full path) (help idx 673-674)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/activityProps.js"
+    "app/src/workspace/logic/activityProps.js",
+    "app/src/workspace/logic/refPaths.js"
    ],
    "tests": [],
    "windowId": null,
    "windows": [],
-   "gap": "activityProps.js:95 refs {kind,target,note} on activities only. Not found for phases, resources, materials, cost components; no relative / storage-name / full-path converter",
+   "gap": "path converter and path types (logic/refPaths.js: full, relative, storage name). Only activities carry references; phases, resources, materials, cost components do not",
    "size": "M"
   },
   {
@@ -8583,7 +8728,7 @@
    "tests": [],
    "windowId": null,
    "windows": [],
-   "gap": "quick/FindBar.jsx: scope names/ids/both, counts, replace of activity names only. No cell-beginning / whole-word restriction, no column scope, no replace in other cells",
+   "gap": "cell beginning, whole word, case done (quick/FindBar.jsx). Backward and From cursor missing",
    "size": "S"
   },
   {
@@ -8604,6 +8749,62 @@
     "F102"
    ],
    "gap": null
+  },
+  {
+   "id": "F103",
+   "kind": "window",
+   "title": "Data transfer",
+   "area": "plan",
+   "code": [
+    "app/src/workspace/features/F103.js",
+    "app/src/workspace/windows/F103Window.jsx",
+    "app/src/workspace/logic/dataTransfer.js"
+   ],
+   "tests": [
+    "test:data-transfer"
+   ],
+   "windowId": "F103",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/parity/spider-help/help-topic-audit-2026-10-15.md"
+   ],
+   "help_topics_open": [
+    "HT-all-books"
+   ],
+   "basis": "descriptor + window file; added after help waves A-D"
+  },
+  {
+   "id": "F104",
+   "kind": "window",
+   "title": "Properties",
+   "area": "resources",
+   "code": [
+    "app/src/workspace/features/F104.js",
+    "app/src/workspace/windows/F104Window.jsx",
+    "app/src/workspace/logic/propsKit.js"
+   ],
+   "tests": [
+    "test:props-windows",
+    "test:props-windows-ui"
+   ],
+   "windowId": "F104",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/parity/spider-help/help-topic-audit-2026-10-15.md"
+   ],
+   "help_topics_open": [
+    "HT-197",
+    "HT-271",
+    "HT-267-268",
+    "HT-278-284",
+    "HT-285-291",
+    "HT-298"
+   ],
+   "basis": "descriptor + window file; added after help waves A-D"
   }
  ]
 }
