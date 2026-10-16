@@ -11,6 +11,9 @@ const S = {
   'c_notes': ['Notes', 'Catatan'], 'c_index': ['Index', 'Indeks'], 'c_primary': ['Primary', 'Utama'], 'c_resdep': ['Resource dependency', 'Ketergantungan sumber daya'],
   'c_switch': ['State of switch', 'Status saklar'], 'c_ident': ['Identifier', 'Pengenal'], 'c_lagtype2': ['Lag type 2', 'Jenis jeda 2'], 'c_lag2': ['Lag 2', 'Jeda 2'],
   'c_unit2': ['Lag unit 2', 'Satuan jeda 2'], 'c_cal2': ['Lag calendar 2', 'Kalender jeda 2'], 'notes_l': ['Notes', 'Catatan'],
+  // Activity Network: Show WBS and Shift-drag between phases
+  'ws.f55.show_wbs': ['Show WBS', 'Tampilkan WBS'], 'ws.f55.show_wbs_title': ['One frame per phase. Hold Shift and drag an activity onto another phase to move it (Undo cancels).', 'Satu bingkai per fase. Tahan Shift dan seret aktivitas ke fase lain untuk memindahkannya (Urungkan membatalkan).'],
+  'ws.f55.phase_moved': ['{id} moved to phase {phase}', '{id} dipindah ke fase {phase}'], 'ws.f55.phase_bad': ['Drop the activity on a phase or on an activity of another phase.', 'Lepas aktivitas di fase atau di aktivitas fase lain.'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { const key = k.startsWith('ws.') ? k : 'ws.e2.' + k; en[key] = e; id[key] = i; } // a key that starts with 'ws.' keeps its full name

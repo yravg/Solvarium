@@ -113,6 +113,24 @@ await pickMenu(deptId, 'deldept');
 await pg.waitForTimeout(200);
 ok(!(await rowsNow()).includes(deptId), 'Delete department removes the department row');
 
+console.log('Activity Network Show WBS');
+const mv = await pg.evaluate(() => { const acts = window.__wsApp.project.activities; const a = acts.find(x => x.wbs); const b = acts.find(x => x.wbs && x.wbs !== a.wbs && x.dur > 0); return a && b ? { from: a.id, to: b.id, was: a.wbs, target: b.wbs } : null; });
+ok(!!mv, 'the demo has two phases');
+await pg.evaluate(() => window.__wsApp.wsOpen('F55', { view: 'network' }));
+await pg.waitForSelector('[data-testid="f55-show-wbs"]');
+await pg.click('[data-testid="f55-show-wbs"]');
+await pg.waitForSelector('[data-testid^="dg-box-wbs:"]');
+ok(await pg.locator('[data-testid^="dg-box-wbs:"]').count() >= 2, 'Show WBS draws a frame per phase');
+const bb = async (id) => (await pg.locator('[data-testid="dg-box-' + id + '"] rect').first().boundingBox());
+const f = await bb(mv.from), tg = await bb(mv.to);
+await pg.keyboard.down('Shift');
+await pg.mouse.move(f.x + f.width / 2, f.y + f.height / 2); await pg.mouse.down();
+await pg.mouse.move(tg.x + tg.width / 2, tg.y + tg.height / 2, { steps: 8 });
+await pg.mouse.up(); await pg.keyboard.up('Shift');
+await pg.waitForTimeout(300);
+const nowWbs = await pg.evaluate((id) => window.__wsApp.project.activities.find(x => x.id === id).wbs, mv.from);
+ok(nowWbs === mv.target, 'Shift-drag onto an activity of another phase moves the activity: ' + mv.was + ' -> ' + nowWbs);
+
 console.log(errors.length ? 'page errors: ' + errors.slice(0, 5).join(' | ') : 'no page errors');
 ok(errors.length === 0, 'no page errors');
 await browser.close();
