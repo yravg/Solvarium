@@ -50,6 +50,29 @@ ok((await app((id) => window.__wsApp.project.resources.find(r => r.id === id).na
 await pg.locator('[data-testid^="f104-tab-"]').nth(1).click();
 ok(await pg.locator('[data-testid^="f104-page-"]').count() === 1, 'second page renders');
 
+console.log('Phase and cost component properties with path conversion (673-674)');
+await load('F14');
+const ph = await app(async () => { const ST = await import('/src/workspace/logic/structures.js'); return ST.mainTree(window.__wsApp.project).nodes[0].code; });
+await load('F104', { kind: 'phase', ids: [ph] });
+ok(await pg.locator(q('f104-title')).count() === 1 && /^Phase properties/.test((await pg.innerText(q('f104-title'))).trim()), 'the phase opens its own properties window');
+await pg.locator('[data-testid^="f104-tab-"]').last().click();
+await pg.click(q('f104-row-add-refs')); await pg.fill(q('f104-row-refs-0-target'), 'docs/a.pdf');
+await pg.locator(q('f104-ref-paths') + ' summary').click(); await pg.fill(q('f104-ref-base'), 'C:/proj');
+await pg.click(q('f104-ref-full-0'));
+ok((await pg.inputValue(q('f104-row-refs-0-target'))) === 'C:/proj/docs/a.pdf', 'Full path joins the base folder: ' + await pg.inputValue(q('f104-row-refs-0-target')));
+await pg.click(q('f104-ref-rel-0'));
+ok((await pg.inputValue(q('f104-row-refs-0-target'))) === 'docs/a.pdf', 'Relative path takes the base folder off again');
+await pg.click(q('f104-apply')); await pg.waitForTimeout(400);
+ok(await app((c) => window.__wsApp.project.ext.F104.props.phase[c].refs[0].target === 'docs/a.pdf', ph), 'Apply stores the reference on the phase');
+const cc = await app(async () => { const CM = await import('/src/workspace/logic/costModel.js'); return CM.normalizeModel(window.__wsApp.project.ext.F32, window.__wsApp.project).components[0].id; });
+await load('F104', { kind: 'costComp', ids: [cc] });
+ok(/^Cost component properties/.test((await pg.innerText(q('f104-title'))).trim()), 'the cost component opens its own properties window');
+
+await load('F32');
+ok(await pg.locator('[data-testid^="f32-props-"]').count() > 0, 'the cost components table has a Properties button per component');
+await load('F21');
+await pg.click(q('f21-row-' + ph)); await pg.waitForTimeout(300);
+ok(await pg.locator(q('f21-phase-props')).count() === 1, 'the phase panel has a Properties button');
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 console.log(fails ? fails + ' failed' : 'all passed');

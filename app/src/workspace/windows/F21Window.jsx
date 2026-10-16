@@ -147,6 +147,7 @@ export default function F21Window({ api }) {
           onBlur={e => { if (((attrsAll[cur.code] || {}).manager || '') !== e.target.value) extOnly(ST.setPhaseAttrs(project, s.code, cur.code, { manager: e.target.value }), T('op_attrs')); }} /></Field>
       </div>
       <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>{T('priority_note')}</div>
+      {isMain ? <Btn testid="f21-phase-props" onClick={() => api.open('F104', { kind: 'phase', ids: [cur.code] })}>{api.t('ws.pr.g_props')}</Btn> : null}
       <PhaseEntries T={T} entries={(attrsAll[cur.code] || {}).costs || []} testid="f21-costs" title={T('phase_cost')} onChange={(costs) => extOnly(ST.setPhaseAttrs(project, s.code, cur.code, { costs }), T('op_attrs'))} />
       <PhaseEntries T={T} entries={(attrsAll[cur.code] || {}).mats || []} testid="f21-mats" title={T('phase_mat')} onChange={(mats) => extOnly(ST.setPhaseAttrs(project, s.code, cur.code, { mats }), T('op_attrs'))} />
       {(() => { const r = rollOf(cur); return (

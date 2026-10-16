@@ -11,6 +11,7 @@ import * as CR from './crews.js';
 import * as ST from './structures.js';
 import * as PK from './propsKit.js';
 import * as LC from './linearChars.js';
+import * as PE from './pbsEdit.js';
 import { extOf, withExt } from './resModel.js';
 import { readRecord, withRecord } from './perfInput.js';
 
@@ -180,6 +181,22 @@ for (const [id, scope, label] of [['matgroups', 'mat', 'Material structure (grou
       return { project: q };
     });
 }
+
+// Projects (PBS) book: the programme PBS (ext.F75.prog) through pbsEdit.js, the same edits as the PBS table of the Portfolio window. CODE is the key; a new row takes the given CODE.
+// Member projects are never changed here (their node is set in the Portfolio window).
+def('pbs', 'Projects (PBS)', ['CODE'], [f('CODE'), f('NAME'), f('PARENT'), f('MANAGER'), f('PRIORITY', 'NUM')],
+  (p) => { const prog = (extOf(p, 'F75') || {}).prog; return prog ? prog.pbs.map(n => ({ CODE: PE.codeOf(n), NAME: n.name, PARENT: n.parent == null ? '' : PE.codeOf(prog.pbs.find(x => x.id === n.parent) || { id: n.parent }), MANAGER: n.manager || '', PRIORITY: n.priority == null ? '' : n.priority })) : []; },
+  (p, v, ex) => {
+    const prog = (extOf(p, 'F75') || {}).prog; if (!prog) return { error: 'no programme: create it in the Portfolio window' };
+    const idOf = (code) => (prog.pbs.find(n => PE.codeOf(n).toLowerCase() === str(code).toLowerCase()) || {}).id;
+    const parent = has(v.PARENT) ? (str(v.PARENT) ? idOf(v.PARENT) : null) : undefined;
+    if (has(v.PARENT) && str(v.PARENT) && parent === undefined) return { error: 'no parent node ' + v.PARENT };
+    let q = prog, id = ex && idOf(ex.CODE);
+    if (!id) { const r = PE.newNode(q, { parent: parent || null, name: str(v.NAME), code: str(v.CODE) }); if (!r.ok) return fail(r); q = r.prog; id = r.id; }
+    const patch = keep({ name: ex && has(v.NAME) ? str(v.NAME) : undefined, manager: has(v.MANAGER) ? str(v.MANAGER) : undefined, priority: has(v.PRIORITY) ? v.PRIORITY : undefined, parent: ex ? parent : undefined });
+    const u = PE.updateNode(q, id, patch); if (!u.ok) return fail(u);
+    return { project: withExt(p, 'F75', { ...extOf(p, 'F75'), prog: u.prog }) };
+  });
 
 // Linear characteristics (ext.F72.linear): a value for a stretch from..to of the linear object; Distribute (linearChars.js) shares it out to the activities by Start / End Location
 def('linchars', 'Linear characteristics', ['CHAR', 'FROM', 'TO'], [f('CHAR'), f('FROM', 'NUM'), f('TO', 'NUM'), f('VALUE', 'NUM')],

@@ -5,6 +5,7 @@
 import * as PK from '../src/workspace/logic/propsKit.js';
 import * as RM from '../src/workspace/logic/resModel.js';
 import * as MT from '../src/workspace/logic/materials.js';
+import * as CM from '../src/workspace/logic/costModel.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + m); c ? passes++ : fails++; };
@@ -151,6 +152,22 @@ t('references on resources, materials and departments (673-674)', () => {
   eq(PK.readProps(m, 'mat', 'M1').refs.length, 2, 'a material keeps its references');
   const d = PK.addDept(p, { name: 'Civil' });
   eq(PK.readProps(must(PK.setProps(d.project, 'dept', [d.id], { refs })), 'dept', d.id).refs.length, 2, 'a department keeps its references');
+});
+
+t('properties of phases and cost components: a References page (673-674)', () => {
+  const p0 = { ...base(), activities: [{ id: 'A', name: 'A', dur: 3, preds: [], wbs: 'Site' }, { id: 'B', name: 'B', dur: 2, preds: [], wbs: 'Site>Slab' }] };
+  const refs = [{ target: 'docs/phase.pdf', note: 'plan' }];
+  eq(PK.readProps(p0, 'phase', '2').name, 'Site>Slab', 'a phase shows its name from the WBS (read only)');
+  const q = must(PK.setProps(p0, 'phase', ['2'], { refs }));
+  eq(PK.readProps(q, 'phase', '2').refs, refs, 'a phase keeps its references');
+  eq(PK.setProps(p0, 'phase', ['99'], { refs }).error, 'unknown', 'an unknown phase is refused');
+  eq(PK.setProps(p0, 'phase', ['2'], { name: 'x' }).error, 'name', 'the name of a phase is edited on the structure window, not here');
+  eq(q.activities, p0.activities, 'the engine input is the same object');
+  const m = CM.addComponent(CM.emptyModel(), { name: 'Labour' }).model, p1 = { ...p0, ext: { ...p0.ext, F32: m } };
+  const c = must(PK.setProps(p1, 'costComp', ['C1'], { refs }));
+  eq([PK.readProps(c, 'costComp', 'C1').name, PK.readProps(c, 'costComp', 'C1').refs.length], ['Labour', 1], 'a cost component keeps its references');
+  eq(PK.setProps(p1, 'costComp', ['C9'], { refs }).error, 'unknown', 'an unknown component is refused');
+  eq(PK.fieldInfo('costComp', 'refs').calc, false, 'references are not used in calculation');
 });
 
 console.log(`\n${passes} passed, ${fails} failed`);

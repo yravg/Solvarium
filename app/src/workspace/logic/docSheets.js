@@ -195,3 +195,9 @@ export function docTable(doc) {
   return { title: doc.name || doc.code, cols: cols.map(f => f.name), rows: vis.map(i => cols.map(f => doc.rows[i][f.code] ?? '')) };
 }
 export const exportDoc = (doc, fmt, stamp = '') => { const t = docTable(doc); return fmt === 'csv' || fmt === 'text' ? tableToCsv(t, { stamp }) : fmt === 'json' ? tableToJson(t, { stamp }) : fmt === 'html' ? tableToHtml(t, { stamp }) : tableToXlsx(t, { stamp }); };
+
+/** A mailto link for a document: subject and body only. A web page cannot attach a file, so the body says to attach the downloaded one by hand. */
+export const mailto = (doc, note = '', to = '') => {
+  const body = [String(note).trim(), doc.code + ' v' + doc.ver + ': ' + doc.rows.length + ' rows', 'Attach the downloaded file to this message.'].filter(Boolean).join('\r\n');
+  return 'mailto:' + encodeURIComponent(to).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Document ' + doc.code + ' v' + doc.ver) + '&body=' + encodeURIComponent(body);
+};

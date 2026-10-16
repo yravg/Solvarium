@@ -98,7 +98,7 @@ export default function F32Window({ api }) {
                   <td><input type="checkbox" checked={!!c.funding} disabled={example} onChange={e => setComp(c.id, { funding: e.target.checked })} aria-label={t('ws.cost.funding') + ' ' + c.code} data-testid={'f32-fund-' + c.code} /></td>
                   <td><Sel label={t('ws.cost.currency')} value={c.currency || ''} disabled={example} options={[{ v: '', label: cur }, ...currencies.map(x => ({ v: x.code, label: x.code }))]} onChange={v => setComp(c.id, { currency: v })} /></td>
                   <td className="n"><b data-testid={'f32-total-' + c.code}>{money(row.total)}</b><div className="c6-note">{bas}</div></td>
-                  <td>{c.system ? null : <Del title={t('ws.cost.remove')} testid={'f32-del-' + c.code} onClick={() => edit(mm => C.removeComponent(mm, c.id), t('ws.cost.remove'))} />}</td>
+                  <td><Btn kind="sm" onClick={() => api.open('F104', { kind: 'costComp', ids: [c.id] })} testid={'f32-props-' + c.code}>{t('ws.pr.g_props')}</Btn>{c.system ? null : <Del title={t('ws.cost.remove')} testid={'f32-del-' + c.code} onClick={() => edit(mm => C.removeComponent(mm, c.id), t('ws.cost.remove'))} />}</td>
                 </tr>
               );
             })}
