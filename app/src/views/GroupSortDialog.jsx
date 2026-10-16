@@ -8,18 +8,23 @@ import { P6_BANDS } from '../analysis/gantt/groupSort.js';
 
 const SIZES = [12, 11, 9, 8, 8, 8, 8, 8, 8];
 const SORT_KEYS = [[null, 'gs.grp.unsorted'], ['id', 'gs.f.id'], ['name', 'gs.f.name'], ['dur', 'gs.f.dur'], ['sd', 'gs.f.sd'], ['fd', 'gs.f.fd'], ['tf', 'gs.f.tf']];
-const KEYS = ['groupTotals', 'summariesOnly', 'groupIndent', 'groupToLevel', 'groupHideEmpty', 'groupAlpha', 'groupShow', 'bandColors', 'sortKey', 'sortDir', 'sortInBands'];
+const KEYS = ['groupTotals', 'summariesOnly', 'groupIndent', 'groupNoIndent', 'groupToLevel', 'groupHideEmpty', 'groupAlpha', 'groupShow', 'bandColors', 'sortKey', 'sortDir', 'sortInBands'];
 const fromSettings = (s) => ({ ...Object.fromEntries(KEYS.map(k => [k, s[k]])), showCode: s.groupShow !== 'name', showName: s.groupShow !== 'code' });
+const INDENT_LEVELS = P6_BANDS.map((_, i) => i + 1);
 const DEFAULTS = fromSettings(normalizeSettings({}));
 
 export default function GroupSortDialog({ app }) {
   const [d, setD] = React.useState(() => fromSettings(normalizeSettings(app.state.gantt || {})));
   const [sortOpen, setSortOpen] = React.useState(false);
   const set = (k, v) => setD(x => ({ ...x, [k]: v }));
+  const indentOn = (l) => !!d.groupIndent && !d.groupNoIndent.includes(l);
+  const setIndent = (l, on) => setD(x => { const off = new Set(x.groupIndent ? x.groupNoIndent : INDENT_LEVELS); on ? off.delete(l) : off.add(l); return { ...x, groupIndent: true, groupNoIndent: [...off].sort((a, b) => a - b) }; });
   const close = () => app.setState({ gtGroupDlg: false });
   const apply = () => {
     const show = d.showCode && d.showName ? 'both' : d.showCode ? 'code' : 'name';
     for (const k of KEYS) app.gtSet(k, k === 'groupShow' ? show : d[k]);
+    app.gtSet('groupIndent', INDENT_LEVELS.some(l => indentOn(l)));
+    app.gtSet('groupNoIndent', INDENT_LEVELS.filter(l => !indentOn(l)));
   };
   const ok = () => { apply(); close(); };
   React.useEffect(() => { const h = (e) => { if (e.key === 'Escape') (sortOpen ? setSortOpen(false) : close()); }; document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); }, [sortOpen]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -45,8 +50,8 @@ export default function GroupSortDialog({ app }) {
                 <div className="gsd-h">{tr('gsd.c_group')}</div><div className="gsd-h">{tr('gsd.c_indent')}</div><div className="gsd-h">{tr('gsd.c_level')}</div><div className="gsd-h">{tr('gsd.c_interval')}</div><div className="gsd-h">{tr('gsd.c_break')}</div><div className="gsd-h">{tr('gsd.c_font')}</div>
                 {P6_BANDS.map(([bg, ink], i) => (
                   <React.Fragment key={i}>
-                    <div className={'gsd-c' + (i ? ' dim' : ' sel')}>{tr('gsd.wbs_level', { n: i + 1 })}</div>
-                    <div className="gsd-c ctr">{i ? null : <input type="checkbox" checked={!!d.groupIndent} onChange={e => set('groupIndent', e.target.checked)} aria-label={tr('gsd.c_indent')} data-testid="gsd-indent" />}</div>
+                    <div className="gsd-c">{tr('gsd.wbs_level', { n: i + 1 })}</div>
+                    <div className="gsd-c ctr"><input type="checkbox" checked={indentOn(i + 1)} onChange={e => setIndent(i + 1, e.target.checked)} aria-label={tr('gsd.c_indent') + ' ' + (i + 1)} data-testid={'gsd-indent-' + (i + 1)} /></div>
                     <div className="gsd-c">{i ? null : <select value={d.groupToLevel || ''} onChange={e => set('groupToLevel', e.target.value ? +e.target.value : null)} aria-label={tr('gsd.c_level')} data-testid="gsd-level">
                       <option value="">{tr('gsd.all')}</option>{Array.from({ length: 12 }, (_, n) => <option key={n} value={n + 1}>{n + 1}</option>)}</select>}</div>
                     <div className="gsd-c" />
@@ -88,24 +93,26 @@ export default function GroupSortDialog({ app }) {
 }
 
 const CSS = `
-.gsd-back{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center}
-.gsd{position:relative;width:min(760px,96vw);max-height:94vh;overflow:auto;background:#F0F0F0;border:1px solid #777;box-shadow:0 8px 30px rgba(0,0,0,.4);font:12px/1.3 'Segoe UI',Arial,sans-serif;color:#000}
-.gsd-bar{display:flex;align-items:center;gap:8px;padding:6px 8px;background:#fff;font-size:15px}
-.gsd-logo{background:#D2232A;color:#fff;font-weight:700;font-size:11px;padding:2px 3px;border-radius:2px}
-.gsd-x{margin-left:auto;border:0;background:none;font-size:22px;cursor:pointer;line-height:1}
-.gsd-body{display:flex;gap:10px;padding:8px}.gsd-main{flex:1;min-width:0}
-.gsd-side{display:flex;flex-direction:column;gap:6px;width:130px}
-.gsd-btn{padding:6px 8px;background:#E1E1E1;border:1px solid #ADADAD;cursor:pointer;font:inherit}.gsd-btn:hover:not(:disabled){background:#E5F1FB;border-color:#0078D7}.gsd-btn:disabled{color:#888;cursor:default}
-.gsd-box{border:0;border-top:2px solid #999;margin:0 0 8px;padding:4px 10px 8px;background:#F0F0F0}.gsd-box legend{font-weight:700;font-size:14px;padding:0 2px}
-.gsd-chk{display:flex;align-items:center;gap:6px;margin:5px 0;font-size:13px}.gsd-sub{margin-left:26px}
-.gsd-show{margin:6px 0 0}
-.gsd-grid{display:grid;grid-template-columns:1.6fr .6fr .8fr 1fr 1fr 1.4fr;border:1px solid #888;background:#fff;max-height:240px;overflow:auto}
-.gsd-h{background:#F0F0F0;border-right:1px solid #aaa;border-bottom:1px solid #666;padding:3px 6px;font-weight:600;position:sticky;top:0}
-.gsd-c{border-right:1px solid #ccc;border-bottom:1px solid #ccc;padding:2px 6px;min-height:24px;display:flex;align-items:center}.gsd-c.ctr{justify-content:center}.gsd-c.dim{color:#999}
-.gsd-c.sel{outline:2px solid #F59E0B;outline-offset:-2px;background:#0078D7;color:#fff}.gsd-c select{width:100%;font:inherit}
-.gsd-sw{font-weight:700;font-family:Arial,sans-serif;padding:0 6px}
-.gsd-sortback{position:absolute;inset:0;background:rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center}
-.gsd-sortdlg{width:320px;max-height:none}.gsd-sortbody{display:flex;flex-direction:column;gap:8px;padding:10px}.gsd-sortbody label{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.gsd-back{position:fixed;inset:0;z-index:9000;background:rgba(14,36,31,.45);display:flex;align-items:center;justify-content:center}
+.gsd{position:relative;width:min(780px,96vw);max-height:94vh;overflow:auto;background:var(--panel);border:1px solid var(--line-2);border-radius:10px;box-shadow:var(--shadow-pop);font:13px/1.35 var(--font-sans);color:var(--text)}
+.gsd-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--ink);color:var(--on-ink-2);font-size:15px;font-weight:600;border-radius:10px 10px 0 0}
+.gsd-logo{background:var(--accent);color:var(--on-accent);font-weight:700;font-size:11px;padding:2px 5px;border-radius:4px}
+.gsd-x{margin-left:auto;border:0;background:none;color:inherit;font-size:22px;cursor:pointer;line-height:1}
+.gsd-body{display:flex;gap:14px;padding:12px 14px}.gsd-main{flex:1;min-width:0}
+.gsd-side{display:flex;flex-direction:column;gap:8px;width:128px}
+.gsd-btn{padding:7px 10px;background:var(--card);border:1px solid var(--line-2);border-radius:6px;cursor:pointer;font:inherit;color:var(--text)}.gsd-btn:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}.gsd-btn:disabled{color:var(--dim);opacity:.6;cursor:default}
+.gsd-btn[data-testid=gsd-ok]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}.gsd-btn[data-testid=gsd-ok]:hover{background:var(--accent-2)}
+.gsd-box{border:1px solid var(--line);border-radius:8px;margin:0 0 10px;padding:6px 12px 10px;background:var(--card)}.gsd-box legend{font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent-2);padding:0 4px}
+.gsd-chk{display:flex;align-items:center;gap:7px;margin:5px 0}.gsd-chk input,.gsd-c input{accent-color:var(--accent)}.gsd-sub{margin-left:26px}
+.gsd-show{margin:6px 0 0;color:var(--muted)}
+.gsd-grid{display:grid;grid-template-columns:1.6fr .6fr .8fr 1fr 1fr 1.4fr;border:1px solid var(--line-2);border-radius:6px;background:var(--panel);max-height:250px;overflow:auto}
+.gsd-h{background:var(--card-2);border-bottom:1px solid var(--line-2);padding:4px 8px;font-weight:600;font-size:12px;position:sticky;top:0;z-index:1}
+.gsd-c{border-bottom:1px solid var(--line);padding:2px 8px;min-height:26px;display:flex;align-items:center}.gsd-c.ctr{justify-content:center}
+.gsd-c select{width:100%;font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line-2);border-radius:4px}
+.gsd-sw{font-weight:700;font-family:Arial,sans-serif;padding:0 8px}
+.gsd-sortback{position:absolute;inset:0;background:rgba(14,36,31,.3);display:flex;align-items:center;justify-content:center;border-radius:10px}
+.gsd-sortdlg{width:330px;max-height:none}.gsd-sortbody{display:flex;flex-direction:column;gap:10px;padding:12px 14px}.gsd-sortbody label{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.gsd-sortbody select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line-2);border-radius:4px;padding:3px}
 .gsd-row{display:flex;justify-content:flex-end}
 @media (max-width:640px){.gsd-body{flex-direction:column}.gsd-side{width:auto;flex-direction:row;flex-wrap:wrap}}
 `;
