@@ -7,7 +7,6 @@ import { tr } from '../../i18n/index.js';
 import * as RM from '../logic/resModel.js';
 import * as PR from '../logic/periods.js';
 import * as OT from '../logic/overtime.js';
-import * as OO from '../logic/overtimeObjects.js';
 import { usageOf, planContext } from '../logic/plan.js';
 import { fmtDay, monthYear } from '../../i18n/format.js';
 import { S, mono, useLive, Btn, Pill, Tabs, Check, Sel, n0, n1, n2, saveProject } from './c05ui.jsx';
@@ -202,38 +201,6 @@ function Prod({ api, p, t, res, U, day0, save, err, bump, setMsg, app }) {
   );
 }
 
-// Overtime objects (Spider 'Overtime properties': Code, Name, Calendar, cost component + percentage per hour, resources). One cost component per row here; read by the cost of assignments.
-function OvertimeObjects({ api, p, t, save, err }) {
-  const stored = OO.readOvertimeObjects(p), cals = [...new Set([...Object.keys(p.calendars || {}), ...(((p.spiderSource || {}).calendars) || []).map(c => String(c.Code))])];
-  const R = RM.readResources(p), comps = [...new Set(R.flatMap(r => r.costs.map(c => c.comp)))];
-  const toDraft = (o) => ({ ...o, comp: (o.comps[0] || {}).comp || '*', pct: String((o.comps[0] || {}).pct ?? 25) });
-  const [d, setD] = React.useState(() => stored.map(toDraft));
-  const set = (i, patch) => setD(x => x.map((r, j) => (j === i ? { ...r, ...patch } : r)));
-  const list = d.map(({ comp, pct, ...o }) => ({ ...o, comps: [{ comp, pct: parseFloat(String(pct).replace(',', '.')) }] }));
-  const dirty = JSON.stringify(list) !== JSON.stringify(stored.map(o => ({ ...o, comps: o.comps.slice(0, 1) })));
-  const save1 = () => { const r = OO.setOvertimeObjects(api.project(), list); if (r.error) return err('ot_' + r.error); save(r.project, t('ws.f57.oto_label')); };
-  return (
-    <div style={{ ...S.card, padding: 12 }} data-testid="f57-oto">
-      <div style={S.lbl}>{t('ws.f57.oto_title')}</div>
-      <div style={{ ...S.sub, margin: '4px 0 8px' }}>{t('ws.f57.oto_note')}</div>
-      {d.map((o, i) => (
-        <div key={i} data-testid={'f57-oto-' + i} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', borderTop: '1px solid var(--track)', padding: '6px 0' }}>
-          <input value={o.code} onChange={e => set(i, { code: e.target.value })} aria-label={t('ws.f57.oto_code')} placeholder={t('ws.f57.oto_code')} style={{ ...S.input, width: 70 }} data-testid={'f57-oto-code-' + i} />
-          <input value={o.name} onChange={e => set(i, { name: e.target.value })} aria-label={t('ws.f57.oto_name')} placeholder={t('ws.f57.oto_name')} style={{ ...S.input, width: 120 }} />
-          <Sel value={o.calendar} onChange={v => set(i, { calendar: v })} width={110} testid={'f57-oto-cal-' + i} options={cals.map(c => ({ value: c, label: c }))} />
-          <Sel value={o.comp} onChange={v => set(i, { comp: v })} width={120} options={[{ value: '*', label: t('ws.f57.all_comps') }, ...comps.map(c => ({ value: c, label: c }))]} />
-          <span style={S.num}>+<input value={o.pct} onChange={e => set(i, { pct: e.target.value })} aria-label={t('ws.f57.oto_pct')} style={{ ...S.input, ...S.num, width: 50 }} data-testid={'f57-oto-pct-' + i} /> %</span>
-          <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{R.map(r => <label key={r.id} style={{ fontSize: 11 }}><input type="checkbox" checked={o.resources.includes(r.id)} onChange={() => set(i, { resources: o.resources.includes(r.id) ? o.resources.filter(x => x !== r.id) : [...o.resources, r.id] })} />{r.id}</label>)}</span>
-          <button type="button" aria-label={t('ws.f57.oto_remove')} onClick={() => setD(x => x.filter((_, j) => j !== i))} style={{ border: 0, background: 'transparent', color: 'var(--muted)', cursor: 'pointer' }}>{'×'}</button>
-        </div>))}
-      <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
-        <Btn disabled={!cals.length} onClick={() => setD(x => [...x, { code: 'OT' + (x.length + 1), name: '', calendar: cals[0], comp: '*', pct: '25', comps: [], resources: [] }])} testid="f57-oto-add">{t('ws.f57.oto_add')}</Btn>
-        <Btn kind="primary" disabled={!dirty} onClick={save1} testid="f57-oto-save">{t('ws.f57.apply')}</Btn>
-      </div>
-    </div>
-  );
-}
-
 function Overtime({ api, p, t, save, err, bump, setMsg }) {
   const saved = OT.normalizeRule((RM.extOf(p, 'F57') || {}).ot || PR.OT_PRESET), has = !!((RM.extOf(p, 'F57') || {}).ot);
   const [d, setD] = React.useState(() => ({ tiers: saved.tiers.map(x => ({ ...x, pct: String(x.pct) })), regular: String(saved.weekly.regular), wpct: String(saved.weekly.pct), applies: saved.applies }));
@@ -295,7 +262,6 @@ function Overtime({ api, p, t, save, err, bump, setMsg }) {
             <Btn disabled={!shortened} onClick={removeTime} testid="f57-ot-time-remove">{t('ws.f57.ot_time_remove')}</Btn>
           </div>) : null}
       </div>
-      <OvertimeObjects api={api} p={p} t={t} save={save} err={err} />
       <div style={{ ...S.card, padding: 12 }} data-testid="f57-card">
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={S.lbl}>{t('ws.f57.card_title')}</span>
