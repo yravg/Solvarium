@@ -134,6 +134,15 @@ export function mergeDocs(a, b, opts = {}) {
   return { doc: { ...d, rows }, added };
 }
 /** DOCADDCOLUMNDOC: columns of b added to a under new codes, filled by the pairing key. cols = [{ code, name, newCode }] */
+/** Save As (Spider help, Saving a document): a copy under a new code and version; an existing code is replaced only when `overwrite` is true. -> { docs, doc } | { error: 'code' | 'exists' } */
+export function saveAs(docs, doc, code, ver, overwrite = false) {
+  const c = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+  if (!c) return { error: 'code' };
+  if (docs.some(d => d.code === c) && !overwrite) return { error: 'exists' };
+  const copy = { ...JSON.parse(JSON.stringify(doc)), code: c, ver: String(ver || '1').trim() || '1' };
+  return { doc: copy, docs: docs.some(d => d.code === c) ? docs.map(d => (d.code === c ? copy : d)) : [...docs, copy] };
+}
+
 export function addColumnsFrom(a, b, cols) {
   const kf = pairBy(a, b), src = new Map(b.rows.map(r => [rowKey(kf, r), r])); let d = a;
   for (const c of cols) {
