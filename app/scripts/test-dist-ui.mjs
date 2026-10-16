@@ -60,7 +60,7 @@ try {
   eq(await pg.$$eval(sel('f74-dist-steps') + ' [role=tab]', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim())), ['1. Send', '2. Receive', '3. Merge'], 'three steps as tabs');
   ok(await pg.locator(sel('f74-dist-step-merge')).isDisabled(), 'the Merge step is locked until a file is received');
   ok(/Receive at least one file first/.test(await pg.getAttribute(sel('f74-dist-step-merge'), 'title')), 'and says why');
-  eq(await pg.$$eval('[data-testid^="f74-tr-"]', e => e.map(x => x.getAttribute('data-testid').slice(7))), ['hand', 'folder', 'mail', 'ftp'], 'four transport cards');
+  eq(await pg.$$eval('[data-testid^="f74-tr-"]', e => e.map(x => x.getAttribute('data-testid').slice(7))), ['hand', 'folder', 'mail', 'ftp', 'mock'], 'five transport cards (the practice mailbox is the fifth)');
   ok(await pg.locator(sel('f74-trpick-mail')).isDisabled() && /No mail provider is set up for this app\./.test(await pg.innerText(sel('f74-tr-mail'))), 'e-mail is locked with the board wording');
   ok(/Transport: files by hand/.test(await pg.innerText(sel('f74-dist-sb'))) && /Signed in: /.test(await pg.innerText(sel('f74-dist-sb'))), 'the window footer reads the signed-in user and the transport');
   ok(!(await pg.$$eval('[data-testid^="f74-dist-"][data-status] td:last-child', e => e.map(x => x.textContent))).some(x => x.includes('T')), 'LAST SENT has no ISO T');

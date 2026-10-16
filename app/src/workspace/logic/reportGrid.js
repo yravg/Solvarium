@@ -15,6 +15,7 @@ export const FIELDS = { activities: ['id', 'name', 'wbs', 'od', 'start', 'finish
 export const DEFAULT_DEF = Object.freeze({
   object: 'activities', fields: ['id', 'name', 'wbs', 'od', 'start', 'finish'], groupBy: 'wbs', level: 0, groupTotals: true, grandTotal: true, pctGrand: false,
   measure: 'cost', cumulative: false, budget: false, unit: 'week', start: null, end: null, custom: [],
+  deleteBlankRows: false, deleteBlankCols: false, showTotal: true, showIntermediate: true, totalOnly: false, resType: '', summarize: false, // help: Report Template properties (blank rows / columns, Total and Intermediate columns)
 });
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -79,13 +80,13 @@ export const place = (items, periods) => items.map(it => ({ ...it, ...spread(it,
  *  cpm = the day-grid solve ({ S }), day0 = the epoch day of project day 0. -> [{ key, act, name, wbs, res, resName, ro, value, days, at, dur, s, f }] */
 export function costItems(project, cpm, day0, { measure = 'cost' } = {}) {
   const byAct = new Map(project.activities.map(a => [a.id, a]));
-  const order = new Map(readResources(project).map((r, i) => [r.id, i]));
+  const resList = readResources(project), order = new Map(resList.map((r, i) => [r.id, i])), typeOf = new Map(resList.map(r => [r.id, r.type]));
   const out = [];
   for (const r of readAssignments(project).rows) {
     const a = byAct.get(r.act), S = cpm && cpm.S ? cpm.S[r.act] : undefined;
     const days = a && S !== undefined ? occupiedDays(project, a, S, a.dur, cpm.pieces).map(t => day0 + t) : [];
     const s = days.length ? days[0] : S !== undefined ? day0 + S : null, f = days.length ? days[days.length - 1] : s;
-    out.push({ key: r.key, act: r.act, name: r.actName, wbs: (a && a.wbs) || '', res: r.code, resName: r.name, ro: order.has(r.code) ? order.get(r.code) : 1e6, value: measure === 'hours' ? r.hours : r.cost,
+    out.push({ key: r.key, act: r.act, name: r.actName, wbs: (a && a.wbs) || '', res: r.code, resName: r.name, rtype: typeOf.get(r.code) || '', ro: order.has(r.code) ? order.get(r.code) : 1e6, value: measure === 'hours' ? r.hours : r.cost,
       days, at: S !== undefined ? day0 + S : null, dur: a ? a.dur : 0, s, f });
   }
   return out;
@@ -147,25 +148,39 @@ export function tabulate(rows, periods, def) {
     for (const r of g.rows) lines.push(mk('row', r.key, r.name, r.series, r.budget, { f: r.f, id: r.id }));
     if (g.name != null && D.groupTotals) lines.push(mk('groupTotal', g.name, g.name, g.rows.reduce((a, r) => sumSeries(a, r.series), zero()), g.rows.reduce((a, r) => a + r.budget, 0)));
   }
-  if (D.grandTotal) lines.push(mk('grand', 'grand', 'Grand total', grandSeries, grandBudget));
-  return { labels: periods.map(p => p.label), lines };
+  if (D.grandTotal || D.totalOnly) lines.push(mk('grand', 'grand', 'Grand total', grandSeries, grandBudget));
+  return shape({ labels: periods.map(p => p.label), lines }, D);
+}
+
+// the Report Template switches that cut the table after it is built: Total only, Delete blank rows / columns, Intermediate values and Total columns
+function shape(rep, D) {
+  let { labels, lines } = rep;
+  if (D.totalOnly) lines = lines.filter(l => l.kind === 'grand');
+  if (D.deleteBlankRows) lines = lines.filter(l => l.kind !== 'row' || l.total !== 0 || (l.cells || []).some(c => c !== 0));
+  if (D.deleteBlankCols || !D.showIntermediate) {
+    const keep = labels.map((_, i) => D.showIntermediate && (!D.deleteBlankCols || lines.some(l => l.cells && l.cells[i] !== 0)));
+    labels = labels.filter((_, i) => keep[i]);
+    lines = lines.map(l => (l.cells ? { ...l, cells: l.cells.filter((_, i) => keep[i]) } : l));
+  }
+  if (!D.showTotal) lines = lines.map(l => { if (!l.cells) return l; const { total, ...rest } = l; return rest; });
+  return { labels, lines };
 }
 
 /** def + placed items + periods -> the tabular report */
-export const report = (def, placed, periods) => tabulate(rowsOf(def.object, placed, { groupBy: def.groupBy, level: def.level }), periods, def);
+export const report = (def, placed, periods) => tabulate(rowsOf(def.object, def.resType ? placed.filter(it => it.rtype === def.resType) : placed, { groupBy: def.groupBy, level: def.level }), periods, def);
 
 const cents = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : '');
 /** the tabular report as sheet rows (XLSX / CSV): header = the chosen fields, one column per period, Total, then Budget and the percent when asked.
  *  L = { fields: { id: 'ID', ... }, total, grand, budget, pct, groupTotal: (name) => text } for the words; the first column of a group, total or grand line holds its label. */
 export function tableRows(rep, def, L = {}) {
   const D = { ...DEFAULT_DEF, ...def }, fields = D.fields.length ? D.fields : FIELDS[D.object].slice(0, 1), fl = (k) => (L.fields && L.fields[k]) || k;
-  const head = [...fields.map(fl), ...rep.labels, L.total || 'Total', ...(D.budget ? [L.budget || 'Budget'] : []), ...(D.pctGrand ? [L.pct || '% of grand total'] : [])];
+  const head = [...fields.map(fl), ...rep.labels, ...(D.showTotal ? [L.total || 'Total'] : []), ...(D.budget ? [L.budget || 'Budget'] : []), ...(D.pctGrand ? [L.pct || '% of grand total'] : [])];
   const pad = (n) => new Array(Math.max(0, n)).fill('');
   const rows = [head];
   for (const l of rep.lines) {
     if (l.kind === 'group') { rows.push([l.label, ...pad(head.length - 1)]); continue; }
     const lead = l.kind === 'row' ? fields.map(k => (l.f && l.f[k] != null ? l.f[k] : '')) : [l.kind === 'grand' ? (L.grand || 'Grand total') : (L.groupTotal ? L.groupTotal(l.label) : 'Total ' + l.label), ...pad(fields.length - 1)];
-    rows.push([...lead, ...l.cells.map(cents), cents(l.total), ...(D.budget ? [cents(l.budget)] : []), ...(D.pctGrand ? [cents(l.pct)] : [])]);
+    rows.push([...lead, ...l.cells.map(cents), ...(D.showTotal ? [cents(l.total)] : []), ...(D.budget ? [cents(l.budget)] : []), ...(D.pctGrand ? [cents(l.pct)] : [])]);
   }
   return rows;
 }

@@ -13,9 +13,11 @@ import { call } from './F67Targets.jsx';
 import { useXfer, xferError, SecretField, hasSecret } from './xfer.jsx';
 import { Chip, Btn, Sec, Row, download } from './c11kit.jsx';
 import { nodeName } from './F74Areas.jsx';
+import * as TR from '../logic/transport.js';
 
 const SKIP = { 'notify is off': 'skip_notify', 'no address out': 'skip_out', 'address out is not valid': 'skip_out_bad', 'no address in': 'skip_in', 'address in is not valid': 'skip_in_bad', 'no write right': 'skip_write' };
 const dirs = { out: null, in: null }; // folder handles live for the session: a handle cannot be stored in the project
+const practice = TR.memoryBox(); // the practice mailbox lives for the session, like the folder handles
 const canFolder = () => typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
 const kb = (n) => Math.max(1, Math.round(n / 1024)) + ' KB';
 const Lock = () => <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" /><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" /></svg>;
@@ -45,6 +47,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
   const ftpCh = channelsFor(xf).find(c => c.id === 'ftp');
   const ftpOff = xf.state === 'ok' ? (ftpCh.ok || xf.sftp ? (targets.length ? '' : t('ws.dist.tr_ftp_off')) : t('ws.xfer.xf_s_noftp')) : t('ws.xfer.' + ({ loading: 'xf_s_loading', 'no-server': 'xf_s_noserver', 'signed-out': 'xf_s_signin', 'no-org': 'xf_s_noorg' }[xf.state] || 'xf_s_denied'));
   const useFtp = transport === 'ftp' && !ftpOff, pinned = !tgt || tgt.type !== 'sftp' || !!X.fpHex(tgt.hostKey);
+  const mock = transport === 'mock';
   const folder = transport === 'folder' && canFolder();   // without folder access the "shared folder" choice downloads, like files by hand
 
   // received files, checked against the plan and the organisation as they are now
@@ -63,6 +66,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
   const write = async () => {
     const ids = chosen('sent', dist); if (!ids.length || prog) return;
     const dir = folder ? dirs.out : null;
+    const box = useFtp ? TR.remoteBox(tgt.type, (fileName, bytes) => X.send(xf.org.id, tgt, { secret, fileName, bytes })) : mock ? practice : folder ? TR.folderBox(dirs.out, dirs.in) : TR.handBox((fn, body) => download(api, fn, body, 'application/json'));
     if (useFtp && !tgt) return;
     if (folder && !dir) { setRes({ rows: [], error: t('ws.dist.e_nofolder') }); return; }
     cancel.current = false; setRes(null); setProg({ done: 0, total: ids.length, rows: [] });
@@ -73,8 +77,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
       try {
         if (!pkg) throw new Error(t('ws.dist.e_nopkg'));
         const body = JSON.stringify(pkg);
-        if (useFtp) await X.send(xf.org.id, tgt, { secret, fileName: name, bytes: body });
-        else if (dir) { const fh = await dir.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(body); await w.close(); } else download(api, name, body, 'application/json');
+        await box.put(name, body);
         out.push({ id, name, ok: true });
       } catch (e) { out.push({ id, name, ok: false, error: useFtp ? xferError(t, e) : String((e && e.message) || e) }); }
       setProg({ done: out.length, total: ids.length, rows: out.slice() });
@@ -98,6 +101,9 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
   const readDir = async () => {
     const d = dirs.in; if (!d) { setNote({ ok: false, text: t('ws.dist.e_noin') }); return; }
     try { const fs = []; for await (const h of d.values()) if (h.kind === 'file' && /\.schedmate\.json$/i.test(h.name)) fs.push(await h.getFile()); setNote(null); await addFiles(fs); if (!fs.length) setNote({ ok: false, text: t('ws.dist.e_infolder_empty') }); } catch (e) { setNote({ ok: false, text: t('ws.dist.e_read', { dir: d.name }) }); }
+  };
+  const readPractice = async () => {
+    try { const fs = await TR.inboxFiles(practice); setNote(null); await addFiles(fs); if (!fs.length) setNote({ ok: false, text: t('ws.e4.tr_mock_empty') }); } catch (e) { setNote({ ok: false, text: String((e && e.message) || e) }); }
   };
   const merge = async () => {
     if (busy || !isAdm || open.length || !result.applied) return;
@@ -145,6 +151,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
               {card('folder', t('ws.dist.tr_folder'), t('ws.dist.tr_folder_d') + (canFolder() ? '' : ' ' + t('ws.dist.tr_nofolder')), 'new')}
               {card('mail', t('ws.dist.tr_mail'), '', 'new', t('ws.dist.tr_mail_off'))}
               {card('ftp', t('ws.dist.tr_ftp'), t('ws.dist.tr_ftp_d'), 'new', ftpOff)}
+              {card('mock', t('ws.e4.tr_mock'), t('ws.e4.tr_mock_d'), 'new')}
             </div>
             <div className="c11-note" data-testid="f74-trhelp">{t('ws.dist.tr_rec')}</div>
             {useFtp && tgt ? (
@@ -176,7 +183,7 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
                   <td className="c11-mono" data-testid={'f74-dist-size-' + r.id}>{r.status === 'send' ? kb(sizes[r.id] || 0) : '-'}</td><td className="c11-mono">{DP.stamp(r.lastSent)}</td></tr>))}</tbody></table>
             {dist.filter(r => r.status === 'send' && r.exposes).map(r => <div key={r.id} className="dist-res bad" role="alert" data-testid={'f74-dist-warn-' + r.id}>{t('ws.dist.expose_warn', { name: r.name, n: r.exposes })}</div>)}
             <div className="dist-foot">
-              <span className="c11-note" data-testid="f74-dist-count">{t('ws.dist.' + (useFtp ? 'files_ftp_' : folder ? 'files_folder_' : 'files_hand_') + (nSend === 1 ? '1' : 'n'), { n: nSend })}{canSend ? '' : ' ' + t('ws.dist.only_plan')}</span>
+              <span className="c11-note" data-testid="f74-dist-count">{t('ws.dist.' + (useFtp ? 'files_ftp_' : mock ? 'files_mock_' : folder ? 'files_folder_' : 'files_hand_') + (nSend === 1 ? '1' : 'n'), { n: nSend })}{canSend ? '' : ' ' + t('ws.dist.only_plan')}</span>
               <span className="dist-sp" />
               <Btn onClick={() => record('sent', dist)} disabled={!nSend || !canSend} testid="f74-dist-record">{t('ws.dist.record_only')}</Btn>
               <Btn kind="primary" onClick={write} disabled={!nSend || !canSend || !!prog || (folder && !names.out) || (useFtp && (!tgt || !pinned || !hasSecret(tgt, secret)))} testid="f74-dist-write">{t('ws.dist.' + (nSend === 1 ? 'write_1' : 'write_n'), { n: nSend })}</Btn>
@@ -209,6 +216,8 @@ export function Distribution({ api, org, project, actorId, save, isAdm, canSend,
               onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); addFiles([...e.dataTransfer.files]); }}>
               <b>{t('ws.dist.drop_h')}</b>
               <Row><Btn onClick={() => fileIn.current && fileIn.current.click()} testid="f74-recv-add">{t('ws.dist.add_file')}</Btn>
+                {mock ? <Btn onClick={readPractice} testid="f74-recv-mock">{t('ws.e4.tr_mock_read', { n: practice.files.size })}</Btn> : null}
+                {useFtp ? <Chip kind="warn" testid="f74-recv-notconn">{t('ws.e4.tr_notconnected', { p: tgt.type.toUpperCase() })}</Chip> : null}
                 {canFolder() ? <><Btn onClick={() => pickDir('in')} disabled={!canFolder()} testid="f74-in-choose">{t('ws.dist.in_choose')}</Btn>
                   <Btn onClick={readDir} disabled={!names.in} testid="f74-recv-folder">{t('ws.dist.in_read')}</Btn>{names.in ? <span className="c11-mono" data-testid="f74-in-name">{names.in}</span> : null}</> : null}</Row>
               <input ref={fileIn} type="file" multiple accept=".json,application/json" hidden onChange={e => { addFiles([...e.target.files]); e.target.value = ''; }} aria-label={t('ws.dist.add_file')} data-testid="f74-recv-file" />

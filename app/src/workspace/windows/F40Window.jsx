@@ -9,6 +9,7 @@ import { fmtFloatValue } from '../../analysis/gantt/spiderCols.js';
 import { applyAppearance } from '../logic/appearance.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import Startup from './F40Startup.jsx';
+import Spider from './F40Spider.jsx';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Num, Sel, usePref, tp } from './c12kit.jsx';
 
 const mono = { fontFamily: 'var(--font-mono, monospace)', fontSize: 11 };
@@ -24,7 +25,7 @@ export default function F40Window({ api, props }) {
       <div className="c4-head"><span className="c4-title">{t('ws.c12.f40_title')}</span><span className="c4-sub">{t('ws.c12.f40_sub')}</span></div>
       <Tabs value={tab} onChange={setTab} tabs={['options', 'colours', 'density', 'storages'].map(v => ({ v, label: t('ws.c12.f40_tab_' + v), tip: tp(api, `f40.tab_${v}`) }))} />
       <div className="c4-body">
-        {tab === 'options' ? <><Options {...common} /><Startup api={api} /></> : tab === 'colours' ? <Colours {...common} /> : tab === 'density' ? <Density {...common} /> : <Storages {...common} />}
+        {tab === 'options' ? <><Options {...common} /><Startup api={api} /><Spider api={api} refresh={refresh} /></> : tab === 'colours' ? <Colours {...common} /> : tab === 'density' ? <Density {...common} /> : <Storages {...common} />}
       </div>
     </div>
   );

@@ -30,3 +30,21 @@ export const userDefaults = () => {
 export const critKind = () => { try { const s = JSON.parse(localStorage.getItem('airl.ws.F56.critStyle')); return s === 'hatched' || s === 'outline' ? s : ''; } catch { return ''; } };
 /** The inline CSS of that style for a bar (stripes cannot sit on a two-tone progress fill, so that bar gets a 2 px outline instead). */
 export const critCss = (kind, bg) => (kind === 'hatched' && bg ? 'background:repeating-linear-gradient(135deg,transparent 0 3px,rgba(22,38,31,.6) 3px 6px),' + bg + ';box-shadow:inset 0 0 0 1px rgba(22,38,31,.7);' : kind ? 'box-shadow:inset 0 0 0 ' + (kind === 'outline' ? 3 : 2) + 'px #16261F;' : '');
+
+/** Workspace options of the Spider pages Primary and Additional (workspace/logic/wsSpiderOptions.js): one stored key 'spider'; absent = every default. */
+export const spiderOpt = (k, def) => { const o = userPref('spider', null); return o && typeof o === 'object' && k in o ? o[k] : def; };
+/** column names page: the user's renamed [Remaining] ... tokens ({} = all default) */
+export const columnNames = () => { const o = userPref('colNames', null); return o && typeof o === 'object' ? o : {}; };
+/** Ask before an action when a Workspace option (Primary page) says so. Without a browser confirm (node, tests) the action goes ahead. */
+export const askFirst = (k, def, msg) => {
+  if (!spiderOpt(k, def)) return true;
+  try { return typeof window === 'undefined' || typeof window.confirm !== 'function' || window.confirm(msg); } catch { return true; }
+};
+/** The Additional page date and time settings, or null when "Use these date and time settings" is off (every date keeps the program's own look). */
+export const dateFmt = () => (spiderOpt('dateCustom', false) === true
+  ? { dateDelim: spiderOpt('dateDelim', '.'), timeDelim: spiderOpt('timeDelim', ':'), dateOrder: spiderOpt('dateOrder', 'dmy'), year2: spiderOpt('year2', false) === true }
+  : null);
+/** Open "last active window": the screen a project was left on, kept per project id (written by the didUpdate effect 'lastTab'). */
+const LAST_TAB = 'airl.lasttab.v1';
+export const lastTab = (pid) => { try { const o = JSON.parse(localStorage.getItem(LAST_TAB)); return o && typeof o[pid] === 'string' ? o[pid] : null; } catch { return null; } };
+export const rememberTab = (pid, tab) => { try { const o = JSON.parse(localStorage.getItem(LAST_TAB)) || {}; if (o[pid] !== tab) { o[pid] = tab; localStorage.setItem(LAST_TAB, JSON.stringify(o)); } } catch { return false; /* storage blocked: the next open uses the start page */ } return true; };

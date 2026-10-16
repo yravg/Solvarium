@@ -837,7 +837,7 @@ section('F47 print setup: paper, margins, fit to N pages wide, repeated header, 
   let p = PS.planPages(base, content);
   eq([p.scale, p.room], [1, 1187], 'actual size: the chart room is the page less the table, as the SVG export');
   eq(p.across, svgPaginate(3000, 400, 'A3'), 'the columns of pages are exactly svgExport.paginate (A3, no margins)');
-  eq(p.down, [{ r0: 0, r1: 53, legend: false }, { r0: 53, r1: 100, legend: false }], '53 rows of 20 px fit under the header on a 1122 px sheet (1076 px), 47 are left');
+  eq(p.down, [{ r0: 0, r1: 53, legend: false, panels: false }, { r0: 53, r1: 100, legend: false, panels: false }], '53 rows of 20 px fit under the header on a 1122 px sheet (1076 px), 47 are left');
   eq([p.count, p.pages.map(x => [x.n, x.ri, x.ci])], [6, [[1, 0, 0], [2, 0, 1], [3, 0, 2], [4, 1, 0], [5, 1, 1], [6, 1, 2]]], '2 bands x 3 columns = 6 pages, numbered across then down');
   const a1 = PS.planPages({ ...base, paper: 'A1' }, content);
   eq(a1.across, svgPaginate(3000, 400, 'A1'), 'and A1 too');
@@ -852,15 +852,15 @@ section('F47 print setup: paper, margins, fit to N pages wide, repeated header, 
   // legend on the last page: it needs 22 px under the rows, else it gets a page of its own
   const small = { tableW: 400, chartW: 500, headH: 46, kinds: [], legendH: 22 };
   p = PS.planPages(base, { ...small, rows: Array(52).fill(20), kinds: Array(52).fill('act') });
-  eq([p.down, p.count], [[{ r0: 0, r1: 52, legend: true }], 1], '52 rows (1040 px) + 22 px legend fit in 1076 px: the legend is on the last page');
+  eq([p.down, p.count], [[{ r0: 0, r1: 52, legend: true, panels: false }], 1], '52 rows (1040 px) + 22 px legend fit in 1076 px: the legend is on the last page');
   p = PS.planPages(base, { ...small, rows: Array(53).fill(20), kinds: Array(53).fill('act') });
-  eq([p.down, p.count], [[{ r0: 0, r1: 53, legend: false }, { r0: 53, r1: 53, legend: true }], 2], '53 rows (1060 px) leave no room: the legend gets a page');
+  eq([p.down, p.count], [[{ r0: 0, r1: 53, legend: false, panels: false }, { r0: 53, r1: 53, legend: true }], 2], '53 rows (1060 px) leave no room: the legend gets a page');
   p = PS.planPages({ ...base, legendLast: false }, { ...small, rows: Array(53).fill(20), kinds: Array(53).fill('act') });
   eq(p.count, 1, 'legend off: no extra page');
   // a group row is never the last line of a page
   const kinds = Array(60).fill('act'); kinds[52] = 'group';
   p = PS.planPages(base, { ...small, legendH: 0, rows: Array(60).fill(20), kinds });
-  eq(p.down, [{ r0: 0, r1: 52, legend: false }, { r0: 52, r1: 60, legend: false }], 'the group row at index 52 moves to the next page with its first activity');
+  eq(p.down, [{ r0: 0, r1: 52, legend: false, panels: false }, { r0: 52, r1: 60, legend: false, panels: false }], 'the group row at index 52 moves to the next page with its first activity');
   p = PS.planPages(base, { ...small, legendH: 0, rows: [20, 3000, 20], kinds: ['act', 'act', 'act'] });
   eq(p.down.map(d => [d.r0, d.r1]), [[0, 1], [1, 2], [2, 3]], 'a row taller than a page gets a page of its own and is never split');
   eq(PS.planPages(base, { ...small, legendH: 0, rows: [], kinds: [] }).count, 1, 'an empty chart still prints one page');
@@ -904,7 +904,7 @@ section('F47 print model: the Gantt of the day-grid CPM as the SVG export model,
   // pages: A3 landscape, no margins, actual size: one column, one band of 36 rows
   const setup = { ...PS.DEFAULT_SETUP, margins: { top: 0, right: 0, bottom: 0, left: 0 }, header: { left: '', center: '', right: '' }, footer: { left: '', center: '', right: '' } };
   const plan = PM.plan(m, setup);
-  eq([plan.count, plan.across, plan.down], [1, [{ from: 0, to: 774 }], [{ r0: 0, r1: 36, legend: true }]], '320 + 774 = 1094 px fit an A3 sheet: one page');
+  eq([plan.count, plan.across, plan.down], [1, [{ from: 0, to: 774 }], [{ r0: 0, r1: 36, legend: true, panels: false }]], '320 + 774 = 1094 px fit an A3 sheet: one page');
   const small = PM.plan(m, { ...setup, paper: 'A4', orientation: 'portrait' });
   eq([small.across.length, small.pages.length], [Math.ceil(774 / (793 - 320)), small.count], 'A4 portrait: 473 px of chart per page, 2 columns');
   const svg = PM.renderPage(m, small, small.pages[1]);
@@ -974,7 +974,7 @@ section('F47 print view (GNT-007): a saved Gantt layout sets the scale and the t
 import * as RT from '../src/workspace/logic/reportTemplates.js';
 section('F47 templates: starters, stored with the project, per recipient, resolution, built-ins, the 127 commands');
 {
-  eq(RT.counts(RT.emptyStore()), { report: 4, variance: 2, eva: 2, sptrend: 2, print: 3 }, 'View > Templates: Report 4, Variance 2, EVA 2, SP-trend 2, Print 3');
+  eq(RT.counts(RT.emptyStore()), { report: 10, variance: 2, eva: 2, sptrend: 2, print: 3 }, 'View > Templates: Report 10, Variance 2, EVA 2, SP-trend 2, Print 3');
   eq(RT.PACK_NAMES, ['Executive summary', 'Schedule report', 'Scheduler workbook', 'DCMA report', 'Forensic package', 'Risk package', 'Quality & Risk report'], 'the built-in pack of 7 is the one F37 lists (pack.js PACKS)');
   const S0 = RT.emptyStore();
   const st = RT.STARTERS;
@@ -989,7 +989,7 @@ section('F47 templates: starters, stored with the project, per recipient, resolu
   eq(RT.availability(st.find(t => t.kind === 'eva'), { hasRevision: true }), { ok: false, reason: 'needs_earned_value' }, 'EVA needs cost and progress');
   eq(RT.availability(st.find(t => t.kind === 'eva'), { hasEarnedValue: true }).ok, true, 'EVA with earned value');
   // normalise a definition
-  eq(RT.normalizeDef({ object: 'x', unit: 'decade', measure: 'kg', fields: ['nope'], level: -3 }), { ...RG.DEFAULT_DEF, object: 'activities', unit: 'week', measure: 'cost', fields: RG.DEFAULT_DEF.fields, level: 0 }, 'unknown object, unit, measure and fields fall back, level is not negative');
+  eq(RT.normalizeDef({ object: 'x', unit: 'decade', measure: 'kg', fields: ['nope'], level: -3 }), { ...RG.DEFAULT_DEF, ...RT.normalizeDef({}), object: 'activities', unit: 'week', measure: 'cost', fields: RG.DEFAULT_DEF.fields, level: 0 }, 'unknown object, unit, measure and fields fall back, level is not negative');
   eq(RT.normalizeDef({ object: 'resources', fields: ['name', 'bogus', 'id'] }).fields, ['name', 'id'], 'fields keep only those the object has');
   // save: stored with the project, per recipient
   const def = { object: 'resources', fields: ['id', 'name'], unit: 'month', groupBy: 'none', cumulative: true };
@@ -1010,7 +1010,7 @@ section('F47 templates: starters, stored with the project, per recipient, resolu
   const d = RT.duplicateStarter(S0, 'starter:report:weekly_cost_by_phase', { name: 'My weekly' });
   ok(!d.error && d.template.name === 'My weekly' && !d.template.builtin && d.template.def.unit === 'week' && d.template.def.groupBy === 'wbs', 'duplicate a starter into an editable project template');
   eq(RT.duplicateStarter(S0, 'starter:nope').error, 'unknown', 'unknown starter');
-  eq(RT.counts(d.store), { report: 5, variance: 2, eva: 2, sptrend: 2, print: 3 }, 'a saved template adds to the count');
+  eq(RT.counts(d.store), { report: 11, variance: 2, eva: 2, sptrend: 2, print: 3 }, 'a saved template adds to the count');
   eq(RT.listTemplates(d.store, 'report').map(t => t.name).slice(-1), ['My weekly'], 'the list: starters first, then the saved ones');
   eq(RT.removeTemplate(d.store, 'starter:report:weekly_cost_by_phase').error, 'builtin', 'a built-in cannot be removed');
   eq(RT.removeTemplate(d.store, d.template.id).store.templates.length, 0, 'remove a saved template');

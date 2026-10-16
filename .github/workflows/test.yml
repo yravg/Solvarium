@@ -417,6 +417,19 @@ jobs:
       - run: npm run test:portfolio-props
       - run: npm run test:print-setup
       - run: npm run test:script-hooks
+      # help wave E4
+      - run: npm run test:help-e4-options
+      - run: npm run test:help-e4-reports
+      - run: npm run test:help-e4-export
+      - run: npm run test:help-e4-print
+      - run: npm run test:help-e4-access
+      - run: npm run test:help-e4-web
+      - run: npm run test:help-e4-transport
+      - run: npm run test:help-e4-params
+      - run: npm run test:help-e4-storage
+      - run: npm run test:help-e4-userlist
+      - run: npm run test:help-e4-tplfile
+      # help wave E4 end
       # PostgreSQL is not available in this job: the runner prints a notice and exits 0 (the real run is the next job)
       - run: npm run test:server-pg
       - run: npm run build

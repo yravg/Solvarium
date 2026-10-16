@@ -241,6 +241,11 @@ export function writeMSPXML(px, { report, msp = {} } = {}) {
   const SLOTS = { Text: [10, 188743731, 3], Start: [10, 188743732, 3], Finish: [10, 188743733, 3], Number: [5, 188743767, 1] }, slotN = {}, lost = [], udf = new Map(), occ = new Map();
   const same = (a, b) => String(a) === String(b), pid1 = (r) => !r.proj_id || r.proj_id === pid;
   const vals = T('UDFVALUE').filter(v => mine.has(v.fk_id) && pid1(v));
+  // Spider_Code (Spider help: MS Project export): the object code of every task in the first Text slot, so the codes survive a round trip. Off unless msp.spiderCode.
+  if (msp.spiderCode) {
+    slotN.Text = 1; udf.set(' spider', { id: SLOTS.Text[1], name: 'Text1', alias: 'Spider_Code', kind: 'Text' });
+    for (const t of tasks) if (t.task_code) (occ.get(t.task_id) || occ.set(t.task_id, []).get(t.task_id)).push('<ExtendedAttribute><FieldID>' + SLOTS.Text[1] + '</FieldID>' + E('Value', t.task_code) + '</ExtendedAttribute>');
+  }
   for (const u of T('UDFTYPE').filter(u => !u.table_name || u.table_name === 'TASK')) {
     if (!vals.some(v => same(v.udf_type_id, u.udf_type_id))) continue;
     const kind = /^FT_(INT|FLOAT|DOUBLE|MONEY)/.test(u.logical_data_type) ? 'Number' : u.logical_data_type === 'FT_START_DATE' ? 'Start' : u.logical_data_type === 'FT_END_DATE' ? 'Finish' : 'Text';

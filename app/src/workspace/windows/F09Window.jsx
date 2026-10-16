@@ -4,6 +4,7 @@
 // Del delete rows, Ctrl+W autofit); multi-column sort (Then by), fill / propagate / series and change values / replace in a column on every view
 // (activities, links, resources, calendars, assignments, materials, cost components, cost centres). Edits collect in a draft and "Apply & re-solve" commits them as ONE api.commit (one undo step).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { askFirst, spiderOpt } from '../../util/userPrefs.js';
 import { tr } from '../../i18n/index.js';
 import { useC01Css } from '../components/c01css.js';
 import { useBus, bus } from '../components/useBus.js';
@@ -201,8 +202,8 @@ export default function F09Window({ api, props }) {
       if (!inGrid(e)) return; e.preventDefault(); kbMenu.current = true; kbCtx.current = Date.now(); setMenu({ c: cur.c, x: Math.min(Math.max(0, (xs[cur.c] || GUT_W) - scroll.left), root.current.clientWidth - 250), y: 64 }); }
     else if (k === 'Enter' || k === 'F2') { e.preventDefault(); const g = rows[cur.r]; if (g && g.kind === 'group') toggleGroup(g.path); else startEdit(cur.r, cur.c); }
     else if (k === 'Escape') { setCellErr(null); setMenu(null); setFillMenu(false); }
-    else if (k === 'Insert' && view === 'activities' && !ro) { e.preventDefault(); const row = rowAt(cur.r); const r = insertRow(project, row ? row.id : null); put(r.project, 1, T('inserted', { id: r.id })); }
-    else if (k === 'Delete' && view === 'activities' && !ro) { e.preventDefault(); const ids = selIds(); if (!ids.length) return; const r = deleteRows(project, ids); put(r.project, 1, T('deleted', { ids: ids.join(', ') })); setSel({ ids: [], anchor: null }); }
+    else if (k === 'Insert' && view === 'activities' && !ro) { e.preventDefault(); const row = rowAt(cur.r); const r = insertRow(project, row ? row.id : null); put(r.project, 1, T('inserted', { id: r.id })); if (spiderOpt('openProps', false)) api.open('F01', { id: r.id }); }
+    else if (k === 'Delete' && view === 'activities' && !ro) { e.preventDefault(); const ids = selIds(); if (!ids.length) return; if (!askFirst('confirmDelete', false, api.t('ws.e4.ask_delete', { n: ids.length }))) return; const r = deleteRows(project, ids); put(r.project, 1, T('deleted', { ids: ids.join(', ') })); setSel({ ids: [], anchor: null }); }
     else if (ctl && (k === 'w' || k === 'W')) { e.preventDefault(); if (e.shiftKey) autofitAll(); else autofitCol(cur.c); }
     else if (ctl && (k === 'a' || k === 'A')) { e.preventDefault(); setSel({ ids: rows.filter(x => x.kind === 'row').map(x => x.row.id), anchor: 0 }); }
     else if (ctl && e.shiftKey && (k === 'c' || k === 'C')) { e.preventDefault(); const st = statsNow(); if (st && st.sum != null) { copyText(String(st.sum)); setMsg(T('copied_total', { v: st.sum })); } }

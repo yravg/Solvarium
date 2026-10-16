@@ -39,3 +39,4 @@ Updated: 2026-10-14.
 - Merge an agent branch with keep-both in `package.json`, `test.yml`, `App.jsx` mixins; run the suite list, build and `test:singlefile-size` before every push.
 - No `pkill -f`, no `rm -rf` (GateGuard). Never commit another agent's WIP (`SpiderBits.jsx` and `stash@{0}` belong to another session).
 - Client names, user names and addresses never enter tracked files or fixtures.
+- Help wave E4 (branch parity/help-wave-E4, unmerged): workspace options pages, report versions/periods, export/print options, grid rights enforced, transport interface; suites test:help-e4-*. FTP/SFTP receive open.
