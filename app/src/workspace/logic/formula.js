@@ -16,6 +16,8 @@
 //   unary  := ('-' | '+') unary | pow                 so -2^2 = -4 (power binds tighter than the sign)
 //   pow    := primary [ '^' unary ]                   right-associative: 2^3^2 = 512
 //   primary:= number | "text" | 'text' | name '(' args ')' | Agg '[' field [, "WBS"] ']' | name | '(' or ')'
+//   name '[' offset ']' | name '[' field ('=' | '<>' | ',') value ']'   Modifier field: a cell of the row above / below, or of the row where field = value
+//   (searched from the current row up, then from the last row up to it); '#RowNumber' and '#LastRow'; parameters are separated by ';' or ','.
 // Values: numbers, text, booleans (true / false); a comparison or a logical operator gives a boolean, arithmetic on a boolean counts it as 1 / 0.
 // Aggregates Sum / Min / Max / Avg / Count [Field] run over the activities of the row's own phase (WBS); Sum[Field, "Groundworks"] over that
 // phase and every phase below it. DurSum[...] is the Spider spelling of Sum[Duration, ...] (likewise VolSum, CostSum).
@@ -25,12 +27,30 @@ export const FUNCTIONS = {
   comparison: ['=', '<>', '<', '>', '<=', '>='],
   logical: ['if', 'and', 'or', 'not'],
   date: ['adddays', 'diffdays', 'wd'],
-  text: ['concat', 'left', 'right', 'upper', 'lower', 'len'],
+  text: ['concat', 'left', 'right', 'upper', 'lower', 'len', 'substring', 'findstring', 'replace'],
+  general: ['#RowNumber', '#LastRow', 'colorrgb'],
+};
+const SYS = { '#rownumber': 1, '#lastrow': 1 };
+/** Signature and one-line description of each function for the Functions picker (the Spider help topic Functions; positions start at 1). */
+export const FUNCTION_HELP = {
+  abs: { sig: 'abs(x)', text: 'Absolute value.' }, round: { sig: 'round(x; digits)', text: 'Round to a number of digits.' }, floor: { sig: 'floor(x)', text: 'Round down.' }, ceil: { sig: 'ceil(x)', text: 'Round up.' },
+  mod: { sig: 'mod(a; b)', text: 'Remainder of a divided by b.' }, min: { sig: 'min(a; b; ...)', text: 'The smallest value.' }, max: { sig: 'max(a; b; ...)', text: 'The largest value.' }, sqrt: { sig: 'sqrt(x)', text: 'Square root.' },
+  if: { sig: 'if(condition; then; else)', text: 'Select a value by condition.' }, and: { sig: 'and(a; b; ...)', text: 'True when all are true.' }, or: { sig: 'or(a; b; ...)', text: 'True when one is true.' }, not: { sig: 'not(a)', text: 'Negation.' },
+  adddays: { sig: 'adddays(date; n)', text: 'The date n days later.' }, diffdays: { sig: 'diffdays(from; to)', text: 'Days from the first date to the second.' }, wd: { sig: 'wd(from; to)', text: 'Working days between two dates by the activity calendar.' },
+  concat: { sig: 'concat(a; b; ...)', text: 'Join the values as text.' }, left: { sig: 'left(text; n)', text: 'The first n characters.' }, right: { sig: 'right(text; n)', text: 'The last n characters.' },
+  upper: { sig: 'upper(text)', text: 'Upper case.' }, lower: { sig: 'lower(text)', text: 'Lower case.' }, len: { sig: 'len(text)', text: 'Length of the text.' },
+  substring: { sig: 'SubString(text; from; length)', text: 'A substring of a given length from a given position (the first character is position 1).' },
+  findstring: { sig: 'FindString(text; search; from)', text: 'The position of a substring found from a given position; 0 when not found.' },
+  replace: { sig: 'Replace(text; from; length; new)', text: 'Replace part of a string from a given position with another string.' },
+  '#RowNumber': { sig: '#RowNumber', text: 'The number of the row where the formula is executed (the first row is 1).' },
+  '#LastRow': { sig: '#LastRow', text: 'The number of the last row.' },
+  colorrgb: { sig: 'ColorRGB(red; green; blue)', text: 'A color from three components (0 to 255), as #RRGGBB.' },
 };
 export const AGGREGATES = ['Sum', 'Min', 'Max', 'Avg', 'Count'];
 const AGG_ALIAS = { DurSum: ['Sum', 'Duration'], VolSum: ['Sum', 'Volume'], CostSum: ['Sum', 'Cost'] };
 const ARITY = { abs: [1, 1], round: [1, 2], floor: [1, 1], ceil: [1, 1], mod: [2, 2], min: [1, 99], max: [1, 99], sqrt: [1, 1], if: [2, 3], and: [1, 99], or: [1, 99], not: [1, 1],
-  adddays: [2, 2], diffdays: [2, 2], wd: [2, 2], concat: [1, 99], left: [2, 2], right: [2, 2], upper: [1, 1], lower: [1, 1], len: [1, 1] };
+  adddays: [2, 2], diffdays: [2, 2], wd: [2, 2], concat: [1, 99], left: [2, 2], right: [2, 2], upper: [1, 1], lower: [1, 1], len: [1, 1],
+  substring: [3, 3], findstring: [2, 3], replace: [4, 4], colorrgb: [3, 3] };
 
 class FErr extends Error { constructor(pos, message) { super(message); this.pos = pos; } }
 
@@ -52,7 +72,8 @@ export function tokenize(text) {
       if (i >= s.length) throw new FErr(start, 'text not closed: missing ' + c);
       i++; out.push({ t: 'str', v, pos: start }); continue;
     }
-    if (/[A-Za-z_]/.test(c)) {
+    if (/[A-Za-z_]/.test(c) || (c === '#' && /[A-Za-z_]/.test(s[i + 1] || ''))) {
+      if (c === '#') i++;
       while (i < s.length && /[A-Za-z0-9_]/.test(s[i])) i++;
       const w = s.slice(start, i), lw = w.toLowerCase();
       if (lw === 'and' || lw === 'or' || lw === 'not') out.push({ t: 'op', v: lw, pos: start });
@@ -63,7 +84,7 @@ export function tokenize(text) {
     const two = s.slice(i, i + 2);
     if (['<=', '>=', '<>', '!=', '==', '&&', '||'].includes(two)) { out.push({ t: 'op', v: two === '&&' ? 'and' : two === '||' ? 'or' : two === '!=' ? '<>' : two === '==' ? '=' : two, pos: start }); i += 2; continue; }
     if ('+-*/^<>=&!×÷'.includes(c)) { out.push({ t: 'op', v: c === '×' ? '*' : c === '÷' ? '/' : c === '!' ? 'not' : c, pos: start }); i++; continue; }
-    if ('(),[]'.includes(c)) { out.push({ t: c, pos: start }); i++; continue; }
+    if ('(),[];'.includes(c)) { out.push({ t: c === ';' ? ',' : c, pos: start }); i++; continue; }
     throw new FErr(start, 'unexpected character "' + c + '"');
   }
   out.push({ t: 'end', pos: s.length }); // an error at the end points at the position after the text (where the next token was expected)
@@ -85,6 +106,7 @@ function parse(tokens, known) {
     if (t.t === '(') { next(); const e = or(); expect(')', 'a value or ")"'); return e; }
     if (t.t === 'id') {
       next();
+      if (t.v[0] === '#') { if (!SYS[t.v.toLowerCase()]) throw new FErr(t.pos, 'unknown ' + t.v); return { k: 'sys', name: t.v.toLowerCase(), label: t.v, pos: t.pos }; }
       if (peek().t === '(') {
         const fn = t.v.toLowerCase();
         if (!ARITY[fn]) throw new FErr(t.pos, 'unknown function ' + t.v);
@@ -94,6 +116,24 @@ function parse(tokens, known) {
         const [lo, hi] = ARITY[fn];
         if (args.length < lo || args.length > hi) throw new FErr(t.pos, t.v + ' takes ' + (lo === hi ? lo : lo + ' to ' + (hi > 9 ? 'many' : hi)) + ' argument' + (hi > 1 ? 's' : '') + ', not ' + args.length);
         return { k: 'call', fn, args, pos: t.pos };
+      }
+      if (peek().t === '[' && !AGG_ALIAS[t.v] && !AGGREGATES.some(a => a.toLowerCase() === t.v.toLowerCase())) {   // Modifier field
+        if (known && !known.has(t.v)) throw new FErr(t.pos, 'unknown field ' + t.v);
+        next();
+        let node;
+        const sign = isOp('-') || isOp('+') ? next() : null;
+        if (sign || peek().t === 'num') { const nt = expect('num', 'a row offset'); node = { k: 'cell', name: t.v, off: (sign && sign.v === '-' ? -1 : 1) * Math.round(nt.v), pos: t.pos }; }
+        else {
+          const wf = expect('id', 'a field name or a row offset');
+          if (known && !known.has(wf.v)) throw new FErr(wf.pos, 'unknown field ' + wf.v);
+          let neg = false;
+          if (isOp('=')) next(); else if (isOp('<>')) { next(); neg = true; } else if (peek().t === ',') next(); else throw new FErr(peek().pos, 'expected "=", "<>" or ","');
+          const vt = next();
+          if (!['str', 'num', 'id', 'bool'].includes(vt.t)) throw new FErr(vt.pos, 'expected a value');
+          refs.add(wf.v); node = { k: 'find', name: t.v, where: wf.v, neg, value: vt.v, pos: t.pos };
+        }
+        expect(']', '"]"'); refs.add(t.v);
+        return node;
       }
       if (peek().t === '[') {
         const alias = AGG_ALIAS[t.v], kind = alias ? alias[0] : AGGREGATES.find(a => a.toLowerCase() === t.v.toLowerCase());
@@ -169,6 +209,9 @@ function ev(n, env) {
     case 'lit': return n.v;
     case 'ref': { const v = env.get(n.name); if (v instanceof Error) throw new FErr(n.pos, v.message); return v; }
     case 'agg': { if (!env.agg) throw new FErr(n.pos, 'aggregates need a table'); const v = env.agg(n.kind, n.field, n.scope); if (v instanceof Error) throw new FErr(n.pos, v.message); return v; }
+    case 'sys': { if (!env.sys) throw new FErr(n.pos, n.label + ' needs a table'); return env.sys(n.name); }
+    case 'cell': { if (!env.cell) throw new FErr(n.pos, n.name + '[' + n.off + '] needs a table'); const v = env.cell(n.name, n.off); if (v instanceof Error) throw new FErr(n.pos, v.message); return v; }
+    case 'find': { if (!env.find) throw new FErr(n.pos, n.name + '[' + n.where + '] needs a table'); const v = env.find(n.name, n.where, n.neg, n.value); if (v instanceof Error) throw new FErr(n.pos, v.message); return v; }
     case 'neg': return -toNum(ev(n.e, env), n.pos);
     case 'not': return !truthy(ev(n.e, env));
     case 'bin': {
@@ -215,6 +258,10 @@ function ev(n, env) {
         case 'upper': return String(ev(A[0], env) ?? '').toUpperCase();
         case 'lower': return String(ev(A[0], env) ?? '').toLowerCase();
         case 'len': return String(ev(A[0], env) ?? '').length;
+        case 'substring': { const t = String(ev(A[0], env) ?? ''), st = Math.max(1, Math.round(num(1))) - 1; return t.substr(st, Math.max(0, Math.round(num(2)))); }
+        case 'findstring': { const t = String(ev(A[0], env) ?? ''), i = t.indexOf(String(ev(A[1], env) ?? ''), Math.max(1, A.length > 2 ? Math.round(num(2)) : 1) - 1); return i < 0 ? 0 : i + 1; }
+        case 'replace': { const t = String(ev(A[0], env) ?? ''), st = Math.max(1, Math.round(num(1))) - 1; return t.slice(0, st) + String(ev(A[3], env) ?? '') + t.slice(st + Math.max(0, Math.round(num(2)))); }
+        case 'colorrgb': return '#' + [0, 1, 2].map(i => Math.max(0, Math.min(255, Math.round(num(i)))).toString(16).padStart(2, '0')).join('').toUpperCase();
         default: throw new FErr(n.pos, 'unknown function ' + n.fn);
       }
     }

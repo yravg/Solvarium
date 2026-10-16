@@ -31,6 +31,8 @@ export const RELEASES = [
       s('F66', 'f66-spider', 'Spider risk tab.', {"tab":"spider"})),
     e('wc-dashboard', 'new', 'Composable Dashboard pages', 'Add pages next to the overview with Diagram, Histogram, Pie, Tornado, Text and Picture elements; name, tag, size, decimals, colour; save and load layouts; zoom; Recalculate.',
       t('dash', 'dash-compose-bar', 'Page bar: pages, Add element, zoom, Recalculate, layouts.')),
+    e('wc-formula', 'new', 'Formula Modifier and new functions', 'Formulas read the cell of the row above or below (A[-1]) or of the row where a field equals a value (A[Code, "x"]), and know #RowNumber, #LastRow, ColorRGB, SubString, FindString and Replace; parameters may be separated by semicolons. The Functions list in the formula editor shows each function with its description.',
+      s('F49', 'f49-fn-substring', 'Pick a function to read its description.', {"tab":"formula"})),
   ] },
   { id: 'w7', date: '2026-10-14', title: 'Wave 7: the Spider look and the guided tour', entries: [
     e('W7-TOUR', 'new', 'Guided tour of the updates', 'This window: every update recorded with a New, Improved or Soon chip, searchable, and a tour that walks it on the 1km road #5 demo.',
