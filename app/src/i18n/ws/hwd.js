@@ -72,6 +72,11 @@ const S = {
   'gw_sub': ['Sub-project', 'Subproyek'], 'gw_changed': ['Changed', 'Berubah'], 'gw_added': ['Added', 'Ditambah'], 'gw_removed': ['Removed', 'Dihapus'], 'gw_conflicts': ['Conflicts', 'Konflik'],
   'gw_unreadable': ['Cannot read', 'Tidak terbaca'], 'gw_replace': ['Replace from file', 'Ganti dari berkas'], 'gw_consolidate': ['Consolidate into open project', 'Konsolidasi ke proyek terbuka'],
   'gw_stale': ['The open project changed since the split', 'Proyek terbuka berubah sejak dipecah'],
+  'gw_objects': ['Objects', 'Objek'],
+  'gw_o_res': ['Resources', 'Sumber daya'],
+  'gw_o_mat': ['Materials', 'Material'],
+  'gw_o_cen': ['Cost centres', 'Pusat biaya'],
+  'gw_o_line': ['{added} new, {changed} changed, {conflicts} kept', '{added} baru, {changed} berubah, {conflicts} dipertahankan'],
   'gw_conflict_note': ['A value changed on both sides keeps the open project value. Undo restores the project before Consolidate.', 'Nilai yang berubah di kedua sisi tetap memakai nilai proyek terbuka. Urungkan memulihkan proyek sebelum Konsolidasi.'],
   'gw_l_mgr': ['Phase managers changed', 'Manajer fase diubah'], 'gw_l_dist': ['Phases distributed', 'Fase dibagikan'], 'gw_l_cons': ['Sub-projects consolidated ({m})', 'Subproyek dikonsolidasi ({m})'], 'gw_l_repl': ['Sub-project replaced from file', 'Subproyek diganti dari berkas'], 'gw_done': ['{n} sub-project(s) consolidated', '{n} subproyek dikonsolidasi'],
   // access rights: table rights, object rights, Document users
