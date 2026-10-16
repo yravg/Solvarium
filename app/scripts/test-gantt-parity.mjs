@@ -81,6 +81,7 @@ console.log('group and sort (P6)');
   const key = (a) => a.wbs;
   const gd = normalizeSettings({});
   ok(gd.groupShow === 'name' && gd.groupAlpha === false && gd.groupToLevel === null && gd.groupHideEmpty === true && gd.groupIndent === true && gd.groupTotals === true && gd.summariesOnly === false && gd.bandColors === false && gd.sortInBands === false, 'Group and sort defaults: names, P6 tree order, all levels, empty bands hidden');
+  ok(JSON.stringify(normalizeSettings({ groupNoIndent: [3, '2', 99, 'x', 2] }).groupNoIndent) === '[2,3]' && normalizeSettings({}).groupNoIndent.length === 0, 'per-level Indent off list is clamped and sorted');
   ok(normalizeSettings({ groupShow: 'x', groupToLevel: 99 }).groupShow === 'name' && normalizeSettings({ groupToLevel: 99 }).groupToLevel === 12, 'bad group values clamp');
   const t1 = bandTree(gp, gp.activities, gd, key);
   ok(t1.order.join() === '1,1 / 2,2', 'bands in the P6 tree order (wbsOrder), not the activity order: ' + t1.order.join());
