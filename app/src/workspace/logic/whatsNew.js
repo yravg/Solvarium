@@ -27,7 +27,7 @@ export const RELEASES = [
       s('F14', 'f14-peakopt', 'Peak options: which resources count.')),
     e('wc-markers', 'new', 'Markers', 'Dated lines and hatched bars on the Gantt, with recurrence, from the Markers tab of Signals and markers. Display only.',
       s('F52', 'f52-mtable', 'Marker table and Marker properties.', {"tab":"mtable"})),
-    e('wc-risk-spider', 'new', 'Spider risk objects', 'Common risks (Start, periods, exceptions, Off schedule), triggers with states, areas with conditions, a distribution table and the trigger-state impact, in the Spider risk tab of Monte Carlo. Areas, the diagram and the distribution table are read-outs only.',
+    e('wc-risk-spider', 'new', 'Spider risk objects', 'Common risks (Start, Probability, Off schedule), risk exceptions, triggers whose states add up to 100 and are drawn one at a time, the trigger description table and diagram, risk impact (sensitivity and impact tornado), areas with parameters and Invert, the Risk Gantt, and a target value on the probability distribution. Risk periods are kept as data, exceptions are an approximation.',
       s('F66', 'f66-spider', 'Spider risk tab.', {"tab":"spider"})),
     e('wc-dashboard', 'new', 'Composable Dashboard pages', 'Add pages next to the overview with Diagram, Histogram, Pie, Tornado, Text and Picture elements; name, tag, size, decimals, colour; save and load layouts; zoom; Recalculate.',
       t('dash', 'dash-compose-bar', 'Page bar: pages, Add element, zoom, Recalculate, layouts.')),
