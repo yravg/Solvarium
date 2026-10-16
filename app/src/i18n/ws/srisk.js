@@ -68,6 +68,7 @@ const S = {
   // export
   'ex_title': ['Export three scenarios', 'Ekspor tiga skenario'], 'ex_what': ['What to export', 'Yang diekspor'],
   'ex_dates': ['Dates and durations', 'Tanggal dan durasi'], 'ex_dates_sub': ['finish date of each version; the durations are always in the file so it imports again', 'tanggal selesai tiap versi; durasi selalu ada di berkas sehingga bisa diimpor lagi'], 'ex_costs': ['Costs', 'Biaya'], 'ex_costs_sub': ['direct, indirect, total', 'langsung, tidak langsung, total'], 'ex_loads': ['Resource loads', 'Beban sumber daya'], 'ex_loads_sub': ['unit-days per resource', 'satuan-hari per sumber daya'], 'ex_format': ['Format', 'Format'],
+  'ex_durs': ['Durations (always included, so the file can be imported again)', 'Durasi (selalu disertakan, agar berkas dapat diimpor lagi)'],
   'ex_note': ['One JSON file with the three versions in the import format. Excel and HTML are not available yet.', 'Satu berkas JSON berisi tiga versi dalam format impor. Excel dan HTML belum tersedia.'],
   'ex_btn': ['Export', 'Ekspor'], 'ex_done': ['Saved {f}.', 'Tersimpan {f}.'],
   // delete
