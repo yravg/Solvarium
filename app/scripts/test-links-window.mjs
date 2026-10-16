@@ -1,0 +1,50 @@
+// Links window (Spider help 205) + extra Link Table columns (197) + link notes, on the Riverside demo (E.buildConstruction). Hand-computed from the help:
+//  - the window opens for a 2nd and later link between two already linked activities: it lists the existing links, Add / Properties / Delete
+//  - Index appears only when a pair has more than one link; Primary = driving; Resource Dependency = a generated blocker -> activity link; Notes are kept on the link
+// Usage: node scripts/test-links-window.mjs
+import assert from 'node:assert/strict';
+import * as E from '../src/engine/engine.js';
+import * as LK from '../src/workspace/logic/links.js';
+import * as X from '../src/workspace/logic/linkExtras.js';
+let n = 0;
+const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; console.log('  ok ' + m); };
+const p0 = E.buildConstruction();
+console.log('pair of linked activities');
+eq(X.pairLinks(p0, 'A3', 'A4').map(l => l.type), ['FS'], 'A3 -> A4 has one FS link');
+eq(X.linksWindowFor(p0, 'A3', 'A4'), true, 'a new link between A3 and A4 is a 2nd link: the Links window opens');
+eq(X.linksWindowFor(p0, 'A4', 'A3'), false, 'the reverse direction is a different pair: no window');
+eq(X.linksWindowFor(p0, 'A3', 'A9'), false, 'an unlinked pair gets its first link at once');
+eq(X.nextFreeType(p0, 'A3', 'A4'), 'SS', 'the window proposes the first free type: SS');
+console.log('Add / Properties / Delete from the window');
+const add = LK.addLink(p0, { pred: 'A3', succ: 'A4', type: 'SS', lagVal: 2, lagUnit: 'Day' });
+eq(!!add.project, true, 'Add creates the 2nd link A3 -> A4 SS');
+const p1 = add.project;
+eq(X.pairLinks(p1, 'A3', 'A4').map(l => l.type + l.lagVal).join(' '), 'FS0 SS2', 'both links listed: FS +0 and SS +2');
+eq(X.nextFreeType(p1, 'A3', 'A4'), 'FF', 'next free type is now FF');
+const del = LK.removeLink(p1, 'A3>A4:SS');
+eq(X.pairLinks(del.project, 'A3', 'A4').map(l => l.type), ['FS'], 'Delete removes only the selected link');
+console.log('Notes');
+const nt = LK.updateLink(p1, 'A3>A4:SS', { notes: 'agreed with the client' });
+eq(LK.linkList(nt.project).find(l => l.key === 'A3>A4:SS').notes, 'agreed with the client', 'Notes are stored on the link');
+eq(LK.linkList(nt.project).find(l => l.key === 'A3>A4:FS').notes, '', 'the other link has none');
+console.log('extra columns');
+const rows = LK.linkList(p1);
+const cells = X.extraCells(p1, rows, { driving: new Set(['A3>A4:FS']), resDeps: [{ pred: 'A3', succ: 'A4' }] });
+eq(cells['A3>A4:FS'].index + ' ' + cells['A3>A4:SS'].index, '1 2', 'Index 1 and 2 for the pair with two links');
+eq(cells['A4>A6:SS'].index, '', 'a pair with one link has no Index');
+eq(cells['A3>A4:FS'].primary + ' ' + cells['A3>A4:SS'].primary, 'true false', 'Primary = driving');
+eq(cells['A3>A4:FS'].resDep, true, 'Resource Dependency from the generated blocker links');
+eq(cells['A4>A6:SS'].resDep, false, 'no resource dependency elsewhere');
+eq(cells['A4>A6:SS'].ident, rows.findIndex(r => r.key === 'A4>A6:SS') + 1, 'Identifier = position in the link list');
+eq(cells['A3>A4:FS'].switchState, '', 'State of Switch is empty for a link not out of a Switch');
+const sw = { ...p1, activities: p1.activities.map(a => (a.id === 'A3' ? { ...a, dph: 'Switch', sw: { state: 'Yes', mode: 'manual' } } : a)) };
+const c2 = X.extraCells(sw, LK.linkList(sw), {});
+eq(c2['A3>A4:FS'].switchState, 'Always / taken', 'a link out of a Switch with no condition is always taken');
+const sw2 = { ...sw, activities: sw.activities.map(a => (a.id === 'A4' ? { ...a, preds: a.preds.map(q => (q.id === 'A3' && (q.type || 'FS') === 'FS' ? { ...q, cond: 'No' } : q)) } : a)) };
+eq(X.extraCells(sw2, LK.linkList(sw2), {})['A3>A4:FS'].switchState, 'No / not taken', 'condition No while the Switch says Yes: not taken');
+console.log(n + ' checks');
+console.log('CSV columns');
+const rows2 = LK.linkList(p1).map((l, i) => ({ ...l, n: i + 1, extra: X.extraCells(p1, LK.linkList(p1), {})[l.key] }));
+const tb = LK.linkTable(rows2, ['pred', 'type', 'notes', 'index', 'ident', 'primary'], (k) => k);
+eq(tb.rows.find(r => r[0] === 'A3' && r[1] === 'SS'), ['A3', 'SS', '', 2, rows2.findIndex(r => r.key === 'A3>A4:SS') + 1, 'No'], 'CSV carries the new columns');
+console.log(n + ' checks (with CSV)');
