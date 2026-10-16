@@ -25,21 +25,18 @@ import { resourceGanttRows } from '../analysis/gantt/resourceRows.js';
 import { materialGanttRows, matCols, MAT_COL_W } from '../analysis/gantt/materialRows.js';
 import { MG } from '../analysis/gantt/expandRows.js';
 import { materialActRows, legacyAsgRows, MAT_GREEN } from '../analysis/gantt/actSubRows.js';
-import { revealActivity } from '../workspace/logic/appOps.js';
 import { costPanel, evaPanel, workloadPanel, trendPanel, seriesPath } from '../analysis/gantt/resource.js';
 import { ganttSvgPages, toCsv, ganttXlsxSheets, placeAnnotations } from '../analysis/gantt/svgExport.js';
-import { pricedOrRated } from '../views/GanttPlay.jsx';
-import { priceProject } from '../analysis/timecost/costs.js';
-import { inputsFor } from '../analysis/timecost/model.js';
+import { ganttViewHelpers } from './ganttViewHelpers.js';
 import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.js';
-import { daygridAnalysis, daygridDrag } from '../workspace/logic/reserveView.js';
+import { daygridAnalysis } from '../workspace/logic/reserveView.js';
 import { ganttMaterials, materialsReadable } from '../workspace/logic/materials.js';
 import { lockOf } from '../workspace/logic/editions.js';
 import { makeCtx as matCtx } from '../workspace/logic/ctx.js';
 import { reasonText } from '../workspace/logic/whyReason.js';
 import { signalsOf, markerOf, typeColor, ganttLine, lineCss, typeOf } from '../workspace/logic/signals.js';
 import { userPref, critKind, critCss, evaColor } from '../util/userPrefs.js';
-import { paletteOf, lineColorsOf, phaseTextOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, earnedSeries, actualCostSeries, acwpPanel, fitNameWidth, scenarioTrendPanel, probTrendPanel, mcTrendPanel, materialPanel, userFieldPanel, cashFlowPanel } from '../workspace/logic/ganttPanes.js';
+import { paletteOf, lineColorsOf, phaseTextOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, earnedSeries, actualCostSeries, acwpPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel, materialPanel, userFieldPanel, cashFlowPanel } from '../workspace/logic/ganttPanes.js';
 import { computeTable } from '../workspace/logic/userFields.js';
 import { SPIDER_COLS, ASG_COL_DEFS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
 import { finishDayOf } from '../util/finishDay.js';
@@ -52,53 +49,7 @@ const T = (k, v) => tr('gs.' + k, v);
 const DAYMS = 86400000;
 
 export const ganttViewActions = {
-  /** IMP-007: one value per key, rebuilt only when a dependency is another object (a project edit replaces the project and the CPM result) */
-  memo(key, deps, fn) {
-    const m = this._memo || (this._memo = {}), c = m[key];
-    return c && c.d.length === deps.length && c.d.every((x, i) => x === deps[i]) ? c.v : (m[key] = { d: deps, v: fn() }).v;
-  },
-  /** memo for a value read from the CPM: while the CPM of a large edited project is still in the worker (wsSolveBig) the last value stays */
-  memoCpm(key, deps, fn) { const c = this._memo && this._memo[key]; return c && this._bigJob === this.project ? c.v : this.memo(key, deps, fn); },
-  actMap() { const p = this.project; return this.memo('actMap', [p], () => new Map(p.activities.map(a => [a.id, a]))); },
-  /** The cost plan the EVA panes read ({ activityId: { td, fixed } }), or null when no activity has a cost (shared by the Gantt panes and the F07 Panes list). */
-  gtCostPlan(p, bl) {
-    let priced = null;
-    try { priced = pricedOrRated(p, priceProject(p, bl, inputsFor(this._tcBase || { project: p, day0: this.state.startDate, projectId: 'project', rev: 'current', demo: false, cid: null }), null).per); } catch { priced = null; }
-    return priced && Object.keys(priced).length > 0 ? priced : null;
-  },
-  /** F07 splitter double-click: the name column that shows the longest activity name, so the table is the sum of its fitted columns (saved with the layout) */
-  gtFitName(names, lvl = 0) {
-    const w = fitNameWidth(names, { indent: lvl * 12 });
-    this.setState(s => { const g = s.gantt || {}; return { gantt: { ...g, colW: { ...(g.colW || {}), name: w } } }; });
-    return w;
-  },
-  /** DRAG of a day grid project's reserve columns (F06), computed a moment after the first paint like the Spider drag (one CPM solve per activity) */
-  dgDragState(a) {
-    const cal = normalizeSettings(this.state.gantt || {}).dragCal, d = this._dgDrag;
-    if (d && d.a === a && d.cal === cal) return d;
-    const st = { a, cal, map: null, pending: true };
-    this._dgDrag = st;
-    setTimeout(() => {
-      try { st.map = daygridDrag(a, cal); } catch { st.map = new Map(); }
-      st.pending = false;
-      if (this._dgDrag === st) this.forceUpdate();
-    }, 0);
-    return st;
-  },
-  /** A child row of the Resource / Material Gantt shows its activity in the Activity Gantt (the existing reveal helper selects it and scrolls to its row). */
-  gtRevealActivity(id) {
-    this.setState(s => ({ gantt: { ...(s.gantt || {}), view: 'act' } }));
-    revealActivity(this, id, { tab: 'gantt' });
-  },
-  /** The switch "Show activities under resources / materials" and Expand all / Collapse all of the Resource and Material Gantt (display only; gantt.resActs / gantt.resFold are saved with the layout). */
-  gtResXModel({ matx, view, gs, rows, mats }) {
-    const on = gs.resActs !== false, tree = view === 'res' && on;
-    const keys = !tree ? [] : mats ? mats.map(m => 'm:' + m.row.matId) : rows.filter(r => r.expandable).map(r => r.foldKey);
-    return { on, tree, kind: matx ? 'mat' : 'res', label: tr('ws.gt.rx_switch'), help: tr('ws.gt.rx_switch_help'), treeLabel: tr('ws.gt.rx_tree_' + (matx ? 'mat' : 'res')), hint: tr('ws.gt.rx_tree_hint'),
-      onToggle: () => this.gtSet('resActs', !on),
-      expandAll: () => this.gtSet('resFold', {}),
-      collapseAll: () => this.gtSet('resFold', Object.fromEntries(keys.map(k => [k, true]))) };
-  },
+  ...ganttViewHelpers,
   ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit, sdv }) {
     // ------- gantt tab (P6-style table + timeline) -------
     const gt = st.gantt || { zoom: 'week', links: null };
