@@ -163,5 +163,11 @@ console.log('books of the new kinds: create from the project, columns, JSON and 
   const pb = NB.bookFromProject(run(P0, doc(['RES', 'START', 'FINISH', 'QTY'], [['LAB', '2024-09-02', '2024-09-13', 5]]), { table: 'resperiods' }).project, 'resperiods');
   eq(DT.transfer(P0, NB.bookToDoc(pb), { table: 'resperiods', E }).project.ext.F57.avail.LAB.length, 1, 'a periods book made from a project transfers to another');
 }
+{ // 507: objects picked from a reference book go into the same-named columns of a document; a key already there is skipped
+  const bk = NB.bookToDoc(NB.bookFromProject(P0, 'phases')), tgt = DS.setKey({ ...DS.newDoc('T'), fields: [{ code: 'CODE', name: 'CODE', type: 'TEXT' }, { code: 'X', name: 'X', type: 'TEXT' }], rows: [{ CODE: '2', X: 'a' }] }, 'CODE');
+  const r = DS.addRowsFromBook(tgt, bk, [0, 1, 2]);
+  eq([r.added, r.skipped, r.doc.rows.length], [2, 1, 3], 'phases 1 and 3 are added, 2 is already there');
+  eq(r.doc.rows[1], { CODE: '1', X: '' }, 'a column the book does not have stays empty');
+}
 eq(JSON.stringify(P0), snap, 'the demo project was not changed by any transfer');
 console.log('help-e3-books: ' + n + ' checks passed');
