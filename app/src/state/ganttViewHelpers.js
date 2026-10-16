@@ -6,8 +6,11 @@ import { pricedOrRated } from '../views/GanttPlay.jsx';
 import { priceProject } from '../analysis/timecost/costs.js';
 import { inputsFor } from '../analysis/timecost/model.js';
 import { fitNameWidth } from '../workspace/logic/ganttPanes.js';
+import { readTeams } from '../workspace/logic/crews.js';
 import { daygridDrag } from '../workspace/logic/reserveView.js';
-import { asgTarget, deleteAsg } from '../workspace/logic/ganttAsgMenu.js';
+import { asgTarget, deleteAsg, colorAsg, replaceAsg, removeFromSkill, cutAsg, pasteAsg, targetResources, ASG_COLORS } from '../workspace/logic/ganttAsgMenu.js';
+
+const asgClip = { color: null, cut: null }; // Copy colour / Cut of an assignment row live for the session, like the Spider clipboard
 
 export const ganttViewHelpers = {
   /** IMP-007: one value per key, rebuilt only when a dependency is another object (a project edit replaces the project and the CPM result) */
@@ -43,14 +46,29 @@ export const ganttViewHelpers = {
     }, 0);
     return st;
   },
-  /** E2 (help 272, 278-284): right-click on an assignment row under an activity: Properties (F104) and Delete assignment */
+  /** E2 (help 272-273, 278-284, 298): right-click on an assignment, crew, skill pool or team row: Properties (F104), Color, Copy / Paste colour, Filter, Replace, Remove from skill, Cut / Paste, Delete */
   gtAsgMenu(e, actId, q) {
-    const t = asgTarget(actId, q); if (!t) return;
+    const t = asgTarget(actId, q, this.project); if (!t) return;
     e.preventDefault();
-    const api = this.wsApi();
-    api.contextMenu({ x: e.clientX, y: e.clientY, title: q.name, items: [
-      { id: 'asg-props', label: tr('ws.e2.asg_props'), run: () => this.wsOpen('F104', { kind: t.kind, ids: [t.key] }) },
-      ...(t.canDelete ? [{ id: 'asg-del', label: tr('ws.e2.asg_del'), run: () => { const r = deleteAsg(this.project, t); if (r.error) api.toast(r.error); else api.commit(r.project, tr('ws.e2.asg_del_label')); } }] : [])] });
+    const api = this.wsApi(), L = (k) => tr('ws.e2.' + k);
+    const apply = (r, label) => { if (r.error) api.toast(r.error); else api.commit(r.project, label); };
+    const colorNow = () => (t.kind === 'team' ? (readTeams(this.project, t.act).find(x => x.id === t.team) || {}).color : (this.project.resources.find(x => x.id === targetResources(this.project, t)[0]) || {}).color) || null;
+    const colors = t.kind === 'member' || t.skill ? [] : [
+      { id: 'asg-color', label: L('asg_color'), sub: ASG_COLORS.map(c => ({ id: 'asg-color-' + c.slice(1), label: c, run: () => apply(colorAsg(this.project, t, c), L('asg_color')) })) },
+      { id: 'asg-copycolor', label: L('asg_copycolor'), run: () => { asgClip.color = colorNow(); } },
+      { id: 'asg-pastecolor', label: L('asg_pastecolor'), disabled: !asgClip.color, run: () => apply(colorAsg(this.project, t, asgClip.color), L('asg_color')) }];
+    const res = t.res || targetResources(this.project, t)[0];
+    const items = [
+      ...(t.key ? [{ id: 'asg-props', label: L('asg_props'), run: () => this.wsOpen('F104', { kind: t.kind, ids: [t.key] }) }] : []),
+      ...colors,
+      ...(res ? [{ id: 'asg-filter', label: L('asg_filter'), run: () => this.wsOpen('F24', { field: 'resource', value: res }) }] : []),
+      ...(t.kind === 'asg' ? [
+        { id: 'asg-replace', label: L('asg_replace'), sub: this.project.resources.filter(x => x.id !== t.res).map(x => ({ id: 'asg-rep-' + x.id, label: x.id + ' ' + x.name, run: () => apply(replaceAsg(this.project, t, x.id), L('asg_replace')) })) },
+        { id: 'asg-cut', label: L('asg_cut'), run: () => { const r = cutAsg(this.project, t); if (r.error) api.toast(r.error); else { asgClip.cut = r.clip; api.commit(r.project, L('asg_cut')); } } }] : []),
+      ...(t.kind === 'member' ? [{ id: 'asg-rmskill', label: L('asg_rmskill'), run: () => apply(removeFromSkill(this.project, t.skill, t.res), L('asg_rmskill')) }] : []),
+      ...(asgClip.cut ? [{ id: 'asg-paste', label: L('asg_paste'), run: () => apply(pasteAsg(this.project, actId, asgClip.cut), L('asg_paste')) }] : []),
+      ...(t.canDelete || t.kind === 'team' ? [{ id: 'asg-del', label: t.kind === 'team' ? L('team_del') : L('asg_del'), run: () => apply(deleteAsg(this.project, t), t.kind === 'team' ? L('team_del') : L('asg_del_label')) }] : [])];
+    api.contextMenu({ x: e.clientX, y: e.clientY, title: q.name, items });
   },
   /** A child row of the Resource / Material Gantt shows its activity in the Activity Gantt (the existing reveal helper selects it and scrolls to its row). */
   gtRevealActivity(id) {

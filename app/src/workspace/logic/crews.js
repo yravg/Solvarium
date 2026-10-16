@@ -362,7 +362,7 @@ export function readTeams(project, act) {
   const A = readAssignments(project), rows = A.rows.filter(r => r.act === act && r.team);
   const tm = ((extOf(project, 'F51') || {}).teams || {})[act] || {};
   const ids = [...new Set(rows.map(r => r.team))];
-  return ids.map((id, i) => { const p = tm[id] || {}; return { id, name: str(p.name) || id, rows: rows.filter(r => r.team === id), lag: num(p.lag, 0), prio: p.prio != null ? num(p.prio) : i + 1, calendar: str(p.calendar), share: p.share != null ? num(p.share) : null }; });
+  return ids.map((id, i) => { const p = tm[id] || {}; return { id, name: str(p.name) || id, rows: rows.filter(r => r.team === id), lag: num(p.lag, 0), prio: p.prio != null ? num(p.prio) : i + 1, calendar: str(p.calendar), color: str(p.color), share: p.share != null ? num(p.share) : null }; });
 }
 /**
  * The F51 teams of the activities as the leveller reads them (opts.teams, spiderRsc.js): the F11 team labels group the plain resource assignments, the F51 lag (hours) becomes engine
@@ -402,7 +402,7 @@ export function setTeam(project, act, id, patch) {
   if (patch.share !== undefined && patch.share !== null && !(Number.isFinite(+patch.share) && +patch.share >= 0 && +patch.share <= 100)) return { error: 'share' };
   if (patch.calendar !== undefined && patch.calendar !== '' && !(project.calendars && project.calendars[patch.calendar])) return { error: 'calendar' };
   const x = f51(project); x.teams = x.teams || {}; const m = x.teams[act] = x.teams[act] || {}; const e = { ...(m[id] || {}) };
-  for (const [k, v] of Object.entries(patch)) { if (v === null || v === '') delete e[k]; else e[k] = k === 'calendar' || k === 'name' ? str(v) : +v; }
+  for (const [k, v] of Object.entries(patch)) { if (v === null || v === '') delete e[k]; else e[k] = k === 'calendar' || k === 'name' || k === 'color' ? str(v) : +v; }
   m[id] = e;
   return { project: withExt(project, 'F51', x) };
 }
