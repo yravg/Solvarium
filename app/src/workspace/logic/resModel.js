@@ -322,6 +322,13 @@ export function addAssignment(project, act, rid, number = 1) {
   if (exists) return { error: 'exists' };
   return setAssignment(project, keyOf(act, 'r', rid), { number });
 }
+/** 268: the same resource on a group of activities (the ones that do not have it yet) in one step. -> { project, added, skipped } */
+export function addAssignmentToGroup(project, acts, rid, number = 1) {
+  if (!project.resources.some(r => r.id === rid)) return { error: 'unknown' };
+  let p = project, added = 0, skipped = 0;
+  for (const act of acts) { const r = addAssignment(p, act, rid, number); if (r.error) skipped++; else { p = r.project; added++; } }
+  return added ? { project: p, added, skipped } : { error: 'exists' };
+}
 export const removeAssignment = (project, key) => setAssignment(project, key, { number: 0 });
 
 /** the activity's working hours (calculate duration): the Spider DurPlan keeps the exact hours, the day grid the rounded days (min 1) */

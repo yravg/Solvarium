@@ -99,6 +99,7 @@
     "test:tree-window-ui": "node scripts/test-tree-window-ui.mjs",
     "test:ref005": "node scripts/test-ref005.mjs",
     "test:data-transfer": "node scripts/test-data-transfer.mjs",
+    "test:help-e3-books": "node scripts/test-help-e3-books.mjs",
     "test:table-objects": "node scripts/test-table-objects.mjs",
     "test:arcl": "node scripts/test-arcl.mjs",
     "test:airl-split": "node scripts/test-airl-split.mjs",

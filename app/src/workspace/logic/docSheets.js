@@ -134,6 +134,15 @@ export function mergeDocs(a, b, opts = {}) {
   return { doc: { ...d, rows }, added };
 }
 /** DOCADDCOLUMNDOC: columns of b added to a under new codes, filled by the pairing key. cols = [{ code, name, newCode }] */
+/** Save As (Spider help, Saving a document): a copy under a new code and version; an existing code is replaced only when `overwrite` is true. -> { docs, doc } | { error: 'code' | 'exists' } */
+export function saveAs(docs, doc, code, ver, overwrite = false) {
+  const c = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+  if (!c) return { error: 'code' };
+  if (docs.some(d => d.code === c) && !overwrite) return { error: 'exists' };
+  const copy = { ...JSON.parse(JSON.stringify(doc)), code: c, ver: String(ver || '1').trim() || '1' };
+  return { doc: copy, docs: docs.some(d => d.code === c) ? docs.map(d => (d.code === c ? copy : d)) : [...docs, copy] };
+}
+
 export function addColumnsFrom(a, b, cols) {
   const kf = pairBy(a, b), src = new Map(b.rows.map(r => [rowKey(kf, r), r])); let d = a;
   for (const c of cols) {
@@ -142,6 +151,17 @@ export function addColumnsFrom(a, b, cols) {
   }
   const rows = d.rows.map(r => { const rb = src.get(rowKey(kf, r)); return rb ? { ...r, ...Object.fromEntries(cols.map(c => [up(c.newCode), rb[up(c.code)] ?? ''])) } : r; });
   return { ...d, rows };
+}
+
+/** REFSELECT (507): rows of a reference book (as a document) picked by index go into the columns of a that have the same code; a row whose key value a already holds is skipped. -> { doc, added, skipped } */
+export function addRowsFromBook(a, book, idx) {
+  const have = new Set(a.key ? a.rows.map(r => String(r[a.key])) : []), rows = [...a.rows]; let added = 0, skipped = 0;
+  for (const i of idx) {
+    const rb = book.rows[i]; if (!rb) continue;
+    if (a.key && book.fields.some(f => f.code === a.key) && have.has(String(rb[a.key]))) { skipped++; continue; }
+    rows.push(Object.fromEntries(a.fields.map(f => [f.code, rb[f.code] ?? '']))); added++;
+  }
+  return { doc: { ...a, rows }, added, skipped };
 }
 
 // ---------------------------------------------------------------- apply to the activity table
@@ -175,3 +195,9 @@ export function docTable(doc) {
   return { title: doc.name || doc.code, cols: cols.map(f => f.name), rows: vis.map(i => cols.map(f => doc.rows[i][f.code] ?? '')) };
 }
 export const exportDoc = (doc, fmt, stamp = '') => { const t = docTable(doc); return fmt === 'csv' || fmt === 'text' ? tableToCsv(t, { stamp }) : fmt === 'json' ? tableToJson(t, { stamp }) : fmt === 'html' ? tableToHtml(t, { stamp }) : tableToXlsx(t, { stamp }); };
+
+/** A mailto link for a document: subject and body only. A web page cannot attach a file, so the body says to attach the downloaded one by hand. */
+export const mailto = (doc, note = '', to = '') => {
+  const body = [String(note).trim(), doc.code + ' v' + doc.ver + ': ' + doc.rows.length + ' rows', 'Attach the downloaded file to this message.'].filter(Boolean).join('\r\n');
+  return 'mailto:' + encodeURIComponent(to).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Document ' + doc.code + ' v' + doc.ver) + '&body=' + encodeURIComponent(body);
+};

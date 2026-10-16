@@ -26,6 +26,51 @@ export const hpdOf = (project, a) => { const c = project.calendars && (project.c
 
 // ---------------------------------------------------------------- the record on the project
 export const emptyInput = (periodEnd) => ({ periodEnd: periodEnd || '', volMode: 'cum', ids: [], rows: {} });
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+/** Actual period properties (Spider help 509): change the start and finish of one archived period. Rows stay as they are. -> { archive } or { error: 'dates' | 'order' | 'exists' | 'unknown' } */
+export function editPeriod(archive, id, patch) {
+  const per = archive.find(x => x.id === id); if (!per) return { error: 'unknown' };
+  const start = patch.start === undefined ? per.start : patch.start, finish = patch.finish === undefined ? per.finish : patch.finish;
+  if (![start, finish].every(d => ISO.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d)) return { error: 'dates' };
+  if (finish < start) return { error: 'order' };
+  if (archive.some(x => x.id !== id && x.start === start && x.finish === finish)) return { error: 'exists' };
+  return { archive: archive.map(x => (x.id === id ? { ...x, start, finish } : x)) };
+}
+
+// Actual period pages (Spider help 409-412): Materials, Cost components, Material sets (rows keyed by code), References (keyed by target) and Notes (text), kept on the
+// archived period. ASSUMED: they are notes of what was used in the period; no calculation reads them (the window says so).
+const NL = String.fromCharCode(10);
+const PAGE_KEY = { mats: ['code', ['qty', 'cost']], costs: ['code', ['amount']], sets: ['code', ['qty']], refs: ['target', []] };
+function cleanPage(page, list) {
+  const [key, nums] = PAGE_KEY[page], out = [];
+  for (const r of Array.isArray(list) ? list : []) {
+    const k = String((r && r[key]) == null ? '' : r[key]).trim(); if (!k) return { error: key };
+    const row = { [key]: k };
+    if (page === 'refs') row.note = String(r.note || '');
+    for (const n of nums) { const v = r[n] === '' || r[n] == null ? 0 : Number(r[n]); if (!Number.isFinite(v) || v < 0) return { error: n }; row[n] = v; }
+    out.push(row);
+  }
+  return { rows: out };
+}
+/** patch = { mats, costs, sets, refs, notes } (only the pages given); ids = the picked periods. mode 'replace' (Replace all) swaps a page, 'add' (Add new) adds the rows whose key the
+ *  period does not have yet and a note it does not contain. All or nothing. -> { archive } or { error: 'unknown' | 'code' | 'target' | 'qty' | 'cost' | 'amount' } */
+export function editPages(archive, ids, patch, mode = 'replace') {
+  if (!ids.length || ids.some(i => !archive.some(x => x.id === i))) return { error: 'unknown' };
+  const clean = {};
+  for (const page of Object.keys(PAGE_KEY)) if (patch[page] !== undefined) { const c = cleanPage(page, patch[page]); if (c.error) return { error: c.error }; clean[page] = c.rows; }
+  const notes = patch.notes === undefined ? undefined : String(patch.notes).trim();
+  return { archive: archive.map(per => {
+    if (!ids.includes(per.id)) return per;
+    const next = { ...per };
+    for (const page of Object.keys(clean)) {
+      const key = PAGE_KEY[page][0], have = per[page] || [];
+      next[page] = mode === 'add' ? [...have, ...clean[page].filter(r => !have.some(h => h[key] === r[key]))] : clean[page];
+    }
+    if (notes !== undefined) next.notes = mode === 'add' && per.notes ? (!notes || per.notes.split(NL).includes(notes) ? per.notes : per.notes + NL + notes) : notes;
+    return next;
+  }) };
+}
+
 export function readRecord(project) {
   const r = (project && project.ext && project.ext.F34) || {};
   return {
