@@ -6895,14 +6895,15 @@
    "kind": "help-topic",
    "title": "Set Project Values from MC Fields",
    "area": "spider-help-s5",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Set Project Values from MC Fields (help idx 427)",
    "prd": [],
    "code": [],
-   "tests": [],
+   "tests": [
+    "test:help-e1-mcvalues"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "`setProjectValues(project, setup, p)` writes a percentile (default 50); no Pessimistic / Optimistic / Most likely choice, durations only by default",
    "size": "S"
   },
   {

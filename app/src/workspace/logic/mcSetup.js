@@ -235,14 +235,16 @@ export function commonRisks(setup) {
 export const WRITE_MODES = ['dur', 'durcost', 'any'];
 export const ALLOW = { dur: ['duration'], durcost: ['duration', 'cost'], any: ['duration', 'cost', 'volume', 'productivity'] };
 export const writeModeOf = (project) => { const w = project && project.ext && project.ext.F66 && project.ext.F66.write; return WRITE_MODES.includes(w) ? w : 'dur'; };
+/** p may also be 'o' | 'ml' | 'p' (Spider: Set Optimistic / Most Likely / Pessimistic Values): the input's own three-point value. */
+const THREE = ['o', 'ml', 'p'];
 /** Set project values from the Monte Carlo fields: every input's duration becomes the p-th percentile, rounded to whole days. One edit. from = the inputs of a stored run (default: the setup now).
  *  -> { project, changed: [{id, from, to}], costChanged: [{id, from, to}] } (costChanged is empty unless the write mode allows cost). */
 export function setProjectValues(project, setup, p = 50, from) {
-  const inputs = from || inputsOf(project, setup).inputs, q = Math.min(0.999, Math.max(0.001, p / 100)), changed = [], costChanged = [], withCost = ALLOW[writeModeOf(project)].includes('cost');
+  const inputs = from || inputsOf(project, setup).inputs, q = THREE.includes(p) ? 0.5 : Math.min(0.999, Math.max(0.001, p / 100)), changed = [], costChanged = [], withCost = ALLOW[writeModeOf(project)].includes('cost');
   const activities = project.activities.map((a) => {
     const r = inputs[a.id];
     if (!r || a.status === 'Complete') return a;
-    const v = Math.max(0, Math.round(inverse(r, q))), key = a.status === 'Active' ? 'remain' : 'dur', cur = key === 'remain' ? (a.remain ?? a.dur) : a.dur;
+    const v = Math.max(0, Math.round(THREE.includes(p) ? r[p] : inverse(r, q))), key = a.status === 'Active' ? 'remain' : 'dur', cur = key === 'remain' ? (a.remain ?? a.dur) : a.dur;
     if (v === cur) return a;
     changed.push({ id: a.id, from: cur, to: v });
     const x = { ...a, [key]: v };
