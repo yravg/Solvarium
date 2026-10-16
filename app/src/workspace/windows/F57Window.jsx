@@ -72,15 +72,15 @@ function StepChart({ series, avail, day0, h = 130, ppd = 5, color = '#3E7CB1', t
 
 function Avail({ api, p, t, res, U, day0, save, err, bump, setMsg }) {
   const saved = ((RM.extOf(p, 'F57') || {}).avail || {})[res.id] || [];
-  const mk = (list) => list.map((x, i) => ({ id: x.id || 'p' + (i + 1), start: x.start, finish: x.finish, qty: String(x.qty), cost: x.cost == null ? '' : String(x.cost), repeat: x.repeat || 'none' }));
+  const mk = (list) => list.map((x, i) => ({ id: x.id || 'p' + (i + 1), start: x.start, finish: x.finish, qty: String(x.qty), cost: x.cost == null ? '' : String(x.cost), repeat: x.repeat || 'none', use: x.use !== false, note: x.note || '' }));
   const [d, setD] = React.useState(() => mk(saved));
   const base = PR.baseOf(p, res.id), cur = p.currency || '';
-  const parsed = d.map(x => ({ id: x.id, start: x.start, finish: x.finish, qty: parseFloat(String(x.qty).replace(',', '.')), cost: x.cost === '' ? null : parseFloat(String(x.cost).replace(',', '.')), repeat: x.repeat }));
+  const parsed = d.map(x => ({ id: x.id, start: x.start, finish: x.finish, qty: parseFloat(String(x.qty).replace(',', '.')), cost: x.cost === '' ? null : parseFloat(String(x.cost).replace(',', '.')), repeat: x.repeat, use: x.use, note: x.note }));
   const problems = parsed.map(PR.checkPeriod);
   const dirty = JSON.stringify(mk(saved)) !== JSON.stringify(d);
   const derived = new Map(PR.periodRows(base.qty, base.cost, parsed.filter((_, i) => !problems[i])).map(r => [r.id, r]));
   const set = (i, patch) => setD(x => x.map((r, j) => (j === i ? { ...r, ...patch } : r)));
-  const add = () => { const last = parsed[parsed.length - 1], d0 = new Date(day0).toISOString().slice(0, 10); setD(x => [...x, { id: 'p' + (x.length + 1) + '_' + Date.now() % 100000, start: last && last.finish ? new Date(PR.parseDay(last.finish) + DAY).toISOString().slice(0, 10) : d0, finish: last && last.finish ? new Date(PR.parseDay(last.finish) + 7 * DAY).toISOString().slice(0, 10) : d0, qty: String(base.qty), cost: String(Math.round(base.cost)), repeat: 'none' }]); };
+  const add = () => { const last = parsed[parsed.length - 1], d0 = new Date(day0).toISOString().slice(0, 10); setD(x => [...x, { id: 'p' + (x.length + 1) + '_' + Date.now() % 100000, start: last && last.finish ? new Date(PR.parseDay(last.finish) + DAY).toISOString().slice(0, 10) : d0, finish: last && last.finish ? new Date(PR.parseDay(last.finish) + 7 * DAY).toISOString().slice(0, 10) : d0, qty: String(base.qty), cost: String(Math.round(base.cost)), repeat: 'none', use: true, note: '' }]); };
   const apply = () => { const r = PR.savePeriods(api.project(), res.id, parsed); if (r.error) return err(r.error); if (save(r.project, t('ws.f57.avail_label', { id: res.id }))) setD(x => x); };
   // the chart: demand of the unleveled plan against the availability the draft gives
   const draftProject = !problems.some(Boolean) ? (PR.setPeriods(p, res.id, parsed).project || p) : p;
@@ -95,9 +95,9 @@ function Avail({ api, p, t, res, U, day0, save, err, bump, setMsg }) {
       <div style={{ ...S.card, padding: 12 }} data-testid="f57-avail">
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><span style={S.lbl}>{t('ws.f57.avail_title')}</span><b>{res.id}</b><span style={S.sub}>{t('ws.f57.n_periods', { n: d.length })}</span></div>
         <table style={{ borderCollapse: 'collapse', fontSize: 12, marginTop: 6 }}>
-          <thead><tr>{['start', 'finish', 'qty', 'cost', 'repeat', 'qtypct', 'costpct'].map((k, i) => <th key={k} style={{ ...S.th, textAlign: i >= 2 && i !== 4 ? 'right' : 'left' }}>{t('ws.f57.th_' + k, { cur })}</th>)}<th aria-label={tr('ws.au.col_actions')} /></tr></thead>
+          <thead><tr>{['start', 'finish', 'qty', 'cost', 'repeat', 'qtypct', 'costpct', 'use', 'note'].map((k, i) => <th key={k} style={{ ...S.th, textAlign: i >= 2 && i !== 4 && i < 7 ? 'right' : 'left' }}>{t('ws.f57.th_' + k, { cur })}</th>)}<th aria-label={tr('ws.au.col_actions')} /></tr></thead>
           <tbody>
-            <tr style={{ color: 'var(--muted)' }} data-testid="f57-base-row"><td style={S.td} colSpan={2}>{t('ws.f57.base')}</td><td style={{ ...S.td, ...S.num }}>{n2(base.qty)}</td><td style={{ ...S.td, ...S.num }}>{n0(base.cost)}</td><td colSpan={4} /></tr>
+            <tr style={{ color: 'var(--muted)' }} data-testid="f57-base-row"><td style={S.td} colSpan={2}>{t('ws.f57.base')}</td><td style={{ ...S.td, ...S.num }}>{n2(base.qty)}</td><td style={{ ...S.td, ...S.num }}>{n0(base.cost)}</td><td colSpan={6} /></tr>
             {d.map((x, i) => {
               const dv = derived.get(x.id), bad = problems[i];
               return (
@@ -109,6 +109,8 @@ function Avail({ api, p, t, res, U, day0, save, err, bump, setMsg }) {
                   <td style={S.td}><Sel value={x.repeat} onChange={v => set(i, { repeat: v })} options={REP} width={96} testid={'f57-p-repeat-' + i} /></td>
                   <td style={{ ...S.td, ...S.num }} data-testid={'f57-p-qpct-' + i}>{dv && dv.qtyPct != null ? (dv.qtyPct > 0 ? '+' : '') + n1(dv.qtyPct) + ' %' : '—'}</td>
                   <td style={{ ...S.td, ...S.num }}>{dv && dv.costPct != null ? (dv.costPct > 0 ? '+' : '') + n1(dv.costPct) + ' %' : '—'}</td>
+                  <td style={S.td}><input type="checkbox" checked={x.use} onChange={e => set(i, { use: e.target.checked })} aria-label={t('ws.f57.th_use')} data-testid={'f57-p-use-' + i} /></td>
+                  <td style={S.td}><input value={x.note} onChange={e => set(i, { note: e.target.value })} style={{ ...S.input, width: 110 }} aria-label={t('ws.f57.th_note')} data-testid={'f57-p-note-' + i} /></td>
                   <td><button type="button" onClick={() => setD(r => r.filter((_, j) => j !== i))} data-testid={'f57-p-del-' + i} style={{ border: 0, background: 'transparent', color: 'var(--muted)', cursor: 'pointer' }}>{'×'}</button></td>
                 </tr>
               );

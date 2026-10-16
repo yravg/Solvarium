@@ -24,22 +24,30 @@ const def = (id, label, key, fields, read, put, extra = {}) => T.push({ id, labe
 const availOf = (p, rid) => clone((((p.ext || {}).F57 || {}).avail || {})[rid] || []);
 const baseQty = (p, rid) => (RM.readResources(p).find(r => r.id === rid) || {}).cap || 0;
 const typeRes = (p, type) => RM.readResources(p).filter(r => r.type === type);
+const useOf = (v) => (v === undefined ? undefined : /^(no|false|0|off)$/i.test(str(v)) ? false : true);
+const yn = (x) => (x.use === false ? 'no' : 'yes');
+const r6 = (x) => Math.round(x * 1e6) / 1e6;
+// the value of a period from its change in percent against the previous period (or the base): Spider "value change as percentage"
+const fromPct = (list, start, base, key, pct) => { const prev = [...list].filter(x => x.start < start && x[key] != null && x[key] !== '').sort((a, b) => (a.start < b.start ? -1 : 1)).pop(); return r6((prev ? +prev[key] : base) * (1 + pct / 100)); };
 function periodPut(withQty) {
   return (p, v, ex) => {
     const rid = ex ? ex.RES : v.RES, start = ex ? ex.START : v.START;
     if (!RM.readResources(p).some(r => r.id === rid)) return { error: 'no resource ' + rid };
     const list = availOf(p, rid), at = list.findIndex(x => x.start === start);
-    const patch = keep({ finish: v.FINISH, qty: withQty ? v.QTY : undefined, cost: v.COST === '' ? undefined : v.COST, repeat: v.REPEAT });
-    if (ex) { if (at < 0) return { error: 'no period from ' + start }; list[at] = { ...list[at], ...patch }; }
+    const patch = keep({ finish: v.FINISH, qty: withQty ? v.QTY : undefined, cost: v.COST === '' ? undefined : v.COST, repeat: v.REPEAT, use: useOf(v.USE), note: v.NOTE });
+    if (withQty && patch.qty === undefined && has(v.QTYPCT)) patch.qty = fromPct(list, start, baseQty(p, rid), 'qty', v.QTYPCT);
+    if (patch.cost === undefined && has(v.COSTPCT)) patch.cost = fromPct(list, start, PD.baseOf(p, rid).cost, 'cost', v.COSTPCT);
+    if (patch.use === true) patch.use = undefined; // only 'no' is stored
+    if (ex) { if (at < 0) return { error: 'no period from ' + start }; list[at] = { ...list[at], ...patch }; if (has(v.USE) && patch.use === undefined) delete list[at].use; }
     else list.push({ id: 'p' + (list.length + 1), start, finish: patch.finish || start, qty: has(patch.qty) ? patch.qty : baseQty(p, rid), repeat: 'none', ...patch });
     const r = PD.setPeriods(p, rid, list); return r.error ? { error: 'period ' + r.error } : r;
   };
 }
 const byType = (p, lv) => (lv.RES === undefined && lv.TYPE ? typeRes(p, lv.TYPE).map(r => ({ RES: r.id })) : null);
-const resRows = (p, keepRow) => RM.readResources(p).flatMap(r => PD.periodRows(r.cap, 0, availOf(p, r.id)).filter(keepRow).map(x => ({ RES: r.id, TYPE: r.type, START: x.start, FINISH: x.finish, QTY: x.qty, COST: x.cost == null ? '' : x.cost, REPEAT: x.repeat || 'none' })));
-def('resperiods', 'Resource periods', ['RES', 'START'], [f('RES'), f('TYPE'), f('START'), f('FINISH'), f('QTY', 'NUM'), f('COST', 'NUM'), f('REPEAT')], (p) => resRows(p, () => true), periodPut(true), { multi: true, expand: byType });
-def('costperiods', 'Resource cost periods', ['RES', 'START'], [f('RES'), f('TYPE'), f('START'), f('FINISH'), f('COST', 'NUM'), f('REPEAT')],
-  (p) => resRows(p, (x) => x.cost != null && x.cost !== '').map(({ QTY, ...r }) => r), periodPut(false), { multi: true, expand: byType });
+const resRows = (p, keepRow) => RM.readResources(p).flatMap(r => PD.periodRows(r.cap, PD.baseOf(p, r.id).cost, availOf(p, r.id)).filter(keepRow).map(x => ({ RES: r.id, TYPE: r.type, START: x.start, FINISH: x.finish, QTY: x.qty, QTYPCT: x.qtyPct == null ? '' : x.qtyPct, COST: x.cost == null ? '' : x.cost, COSTPCT: x.costPct == null ? '' : x.costPct, REPEAT: x.repeat || 'none', USE: yn(x), NOTE: x.note || '' })));
+def('resperiods', 'Resource periods', ['RES', 'START'], [f('RES'), f('TYPE'), f('START'), f('FINISH'), f('QTY', 'NUM'), f('QTYPCT', 'NUM'), f('COST', 'NUM'), f('COSTPCT', 'NUM'), f('REPEAT'), f('USE'), f('NOTE')], (p) => resRows(p, () => true), periodPut(true), { multi: true, expand: byType });
+def('costperiods', 'Resource cost periods', ['RES', 'START'], [f('RES'), f('TYPE'), f('START'), f('FINISH'), f('COST', 'NUM'), f('COSTPCT', 'NUM'), f('REPEAT'), f('USE'), f('NOTE')],
+  (p) => resRows(p, (x) => x.cost != null && x.cost !== '').map(({ QTY, QTYPCT, ...r }) => r), periodPut(false), { multi: true, expand: byType });
 
 // ---------------------------------------------------------------- material price periods (ext.F59 prices)
 const matModel = (p) => MT.normalizeMaterials(p.ext && p.ext.F59);
@@ -54,13 +62,14 @@ def('matperiods', 'Material periods', ['MAT', 'START'], [f('MAT'), f('TYPE'), f(
   }, { multi: true, expand: (p, lv) => (lv.MAT === undefined && lv.TYPE ? matModel(p).materials.filter(x => x.type === lv.TYPE).map(x => ({ MAT: x.code })) : null) });
 
 // ---------------------------------------------------------------- seasonal productivity periods (ext.F57.prod[rid].dated)
-def('prodperiods', 'Productivity periods', ['RES', 'START'], [f('RES'), f('START'), f('FINISH'), f('PCT', 'NUM'), f('REPEAT')],
-  (p) => RM.readResources(p).flatMap(r => PD.seasonOf(p, r.id).dated.map(d => ({ RES: r.id, START: d.start, FINISH: d.finish, PCT: d.pct, REPEAT: d.repeat || 'none' }))),
+def('prodperiods', 'Productivity periods', ['RES', 'START'], [f('RES'), f('START'), f('FINISH'), f('PCT', 'NUM'), f('REPEAT'), f('USE'), f('NOTE')],
+  (p) => RM.readResources(p).flatMap(r => PD.seasonOf(p, r.id).dated.map(d => ({ RES: r.id, START: d.start, FINISH: d.finish, PCT: d.pct, REPEAT: d.repeat || 'none', USE: yn(d), NOTE: d.note || '' }))),
   (p, v, ex) => {
     const rid = ex ? ex.RES : v.RES; if (!RM.readResources(p).some(r => r.id === rid)) return { error: 'no resource ' + rid };
     const s = PD.seasonOf(p, rid), dated = clone(s.dated), start = ex ? ex.START : v.START, at = dated.findIndex(d => d.start === start);
-    const patch = keep({ finish: v.FINISH, pct: v.PCT, repeat: v.REPEAT });
-    if (ex) { if (at < 0) return { error: 'no period from ' + start }; dated[at] = { ...dated[at], ...patch }; } else dated.push({ start, finish: patch.finish || start, pct: has(patch.pct) ? patch.pct : 100, ...(patch.repeat ? { repeat: patch.repeat } : {}) });
+    const patch = keep({ finish: v.FINISH, pct: v.PCT, repeat: v.REPEAT, use: useOf(v.USE), note: v.NOTE });
+    if (patch.use === true) patch.use = undefined;
+    if (ex) { if (at < 0) return { error: 'no period from ' + start }; dated[at] = { ...dated[at], ...patch }; if (has(v.USE) && patch.use === undefined) delete dated[at].use; } else dated.push({ start, finish: patch.finish || start, pct: has(patch.pct) ? patch.pct : 100, ...(patch.repeat ? { repeat: patch.repeat } : {}), ...(patch.use === false ? { use: false } : {}), ...(patch.note ? { note: patch.note } : {}) });
     const r = PD.setSeason(p, rid, { months: s.months, dated }); return r.error ? { error: 'period ' + r.error } : r;
   });
 
@@ -97,6 +106,15 @@ def('skillassign', 'Skill assignments', ['SKILL', 'RES'], [f('SKILL'), f('RES'),
     const at = members.findIndex(m => m.res === rid);
     if (ex) members[at] = { ...members[at], ...patch }; else members.push({ res: rid, priority: members.length + 1, load: 100, prod: null, ...patch });
     const r = CR.setSkill(p, { code: s.code, name: s.name, type: s.type, members }); return r.error ? { error: 'skill ' + r.error } : r;
+  });
+
+// ---------------------------------------------------------------- teams of an activity (the F11 team labels; parameters in ext.F51.teams)
+def('teams', 'Teams', ['ACT', 'TEAM'], [f('ACT'), f('TEAM'), f('NAME'), f('LAG', 'NUM'), f('PRIO', 'NUM'), f('CALENDAR'), f('SHARE', 'NUM')],
+  (p) => p.activities.flatMap(a => CR.readTeams(p, a.id).map(t => ({ ACT: a.id, TEAM: t.id, NAME: t.name, LAG: t.lag, PRIO: t.prio, CALENDAR: t.calendar, SHARE: t.share == null ? '' : t.share }))),
+  (p, v, ex) => {
+    const act = ex ? ex.ACT : v.ACT, id = ex ? ex.TEAM : v.TEAM;
+    if (!ex) return { error: 'no team ' + id + ' on ' + act }; // a team exists when assignments carry its label; the book sets its parameters
+    const r = CR.setTeam(p, act, id, keep({ name: v.NAME, lag: v.LAG, prio: v.PRIO, calendar: v.CALENDAR, share: v.SHARE })); return r.error ? { error: 'team ' + r.error } : r;
   });
 
 // ---------------------------------------------------------------- structures: phases of the main WBS, nodes of manual structures, the structures themselves
