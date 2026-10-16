@@ -29,7 +29,7 @@ const T = { E };
 section('tables: every transfer target is described');
 {
   eq(Object.keys(DT.TABLES).sort(), ['activities', 'assignments', 'calendars', 'calexc', 'costcomps', 'crewassign', 'enums', 'links', 'matcenters', 'materials', 'matsets', 'rescenters', 'resources', 'weeks', 'costcenters',
-    'resperiods', 'costperiods', 'matperiods', 'prodperiods', 'production', 'overtime', 'skillassign', 'teams', 'phases', 'structures', 'structnodes', 'perfarchive', 'matgroups', 'resgroups', 'linchars'].sort(), 'fifteen target tables + fifteen of the E3 books');
+    'resperiods', 'costperiods', 'matperiods', 'prodperiods', 'production', 'overtime', 'skillassign', 'teams', 'phases', 'structures', 'structnodes', 'perfarchive', 'matgroups', 'resgroups', 'linchars', 'matactuals'].sort(), 'fifteen target tables + sixteen of the E3 books');
   eq(DT.TABLES.assignments.key, ['ACT', 'RES'], 'an assignment is linked by activity and resource (Spider: Index + activity code + resource code)');
   eq(DT.TABLES.links.key, ['PRED', 'SUCC', 'TYPE'], 'a link is linked by predecessor, successor and type');
   eq(DT.TABLES.resources.read(P0).map(r => r.CODE), ['LAB', 'EXC', 'PIL', 'CRP', 'STL', 'MEP'], 'resources read');

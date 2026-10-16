@@ -152,6 +152,17 @@ console.log('material and resource group trees as books');
   eq(DT.TABLES.resgroups.read(g.project), [], 'the resource tree is separate from the material tree');
 }
 
+console.log('actual material costs book (579)');
+{
+  const mats = MT.addMaterial(MT.emptyMaterials(), { code: 'CEM', name: 'Cement', unit: 't', price: 80 }).model;
+  const p0 = { ...P0, ext: { ...(P0.ext || {}), F59: mats } };
+  const r = run(p0, doc(['MAT', 'PERIOD', 'QTY', 'UNITCOST', 'COST'], [['CEM', '2024-08', 10, '', ''], ['CEM', '2024-09', 5, 90, ''], ['XXX', '2024-08', 1, '', ''], ['CEM', '2024-1', 1, '', '']]), { table: 'matactuals' });
+  eq(counts(r), [0, 2, 0, 0, 2], 'two actuals added; an unknown material and a bad month refused');
+  eq(DT.TABLES.matactuals.read(r.project).map(x => [x.MAT, x.PERIOD, x.QTY, x.UNITCOST, x.COST]), [['CEM', '2024-08', 10, 80, 800], ['CEM', '2024-09', 5, 90, 450]], 'no unit cost = the material price (10 x 80 = 800); 5 x 90 = 450');
+  const u = run(r.project, doc(['MAT', 'PERIOD', 'QTY'], [['CEM', '2024-08', 12]]), { table: 'matactuals' });
+  eq(DT.TABLES.matactuals.read(u.project)[0].COST, 960, 'a new quantity re-prices the row: 12 x 80');
+}
+
 console.log('document Save as (499-501)');
 {
   const d1 = DS.newDoc('ONE', '1', 'First'), d2 = DS.newDoc('TWO', '3');
@@ -192,7 +203,7 @@ console.log('performance archive book: actual data of a period, edited selective
 
 console.log('books of the new kinds: create from the project, columns, JSON and document round trip');
 {
-  const kinds = ['resperiods', 'costperiods', 'matperiods', 'prodperiods', 'production', 'overtime', 'skillassign', 'crewassign', 'teams', 'phases', 'structures', 'structnodes', 'perfarchive', 'matgroups', 'resgroups', 'linchars'];
+  const kinds = ['resperiods', 'costperiods', 'matperiods', 'prodperiods', 'production', 'overtime', 'skillassign', 'crewassign', 'teams', 'phases', 'structures', 'structnodes', 'perfarchive', 'matgroups', 'resgroups', 'linchars', 'matactuals'];
   for (const k of kinds) {
     ok(NB.TYPED_KINDS.includes(k) && NB.isTyped(k), k + ' is a typed kind');
     const b = NB.bookFromProject(P0, k), j = NB.parseBooks(NB.booksToJson([b]));

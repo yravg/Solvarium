@@ -192,6 +192,24 @@ def('linchars', 'Linear characteristics', ['CHAR', 'FROM', 'TO'], [f('CHAR'), f(
     return { project: withExt(p, 'F72', { ...(extOf(p, 'F72') || {}), linear: list }) };
   });
 
+// Actual material costs book (ext.F59.actuals): one row per material and month. ASSUMED: a second hand entry with the same material and month is shown but the book updates the first.
+const matActuals = (p) => { const m = MT.normalizeMaterials(extOf(p, 'F59')), code = new Map(m.materials.map(x => [x.id, x.code])); return { m, code, rows: m.actuals.map(a => ({ a, MAT: code.get(a.mat) || a.mat, PERIOD: a.period })) }; };
+def('matactuals', 'Actual material costs', ['MAT', 'PERIOD'], [f('MAT'), f('PERIOD'), f('QTY', 'NUM'), f('UNITCOST', 'NUM'), f('COST', 'NUM')],
+  (p) => matActuals(p).rows.map(r => ({ MAT: r.MAT, PERIOD: r.PERIOD, QTY: r.a.qty, UNITCOST: r.a.unitCost == null ? '' : r.a.unitCost, COST: r.a.cost })),
+  (p, v, ex) => {
+    const { m, rows } = matActuals(p), key = ex || v, at = rows.find(r => r.MAT === key.MAT && r.PERIOD === key.PERIOD);
+    const put = (model) => ({ project: withExt(p, 'F59', model) });
+    if (at) { // a changed quantity or unit cost re-prices the row unless the book gives the cost itself
+      const qty = has(v.QTY) ? v.QTY : at.a.qty, uc = has(v.UNITCOST) ? v.UNITCOST : at.a.unitCost;
+      if (!(qty >= 0) || !Number.isFinite(+qty)) return { error: 'quantity must be a number' };
+      const cost = has(v.COST) ? +v.COST : has(v.QTY) || has(v.UNITCOST) ? +qty * (uc == null || uc === '' ? 0 : +uc) : at.a.cost;
+      return put({ ...m, actuals: m.actuals.map(a => (a === at.a ? { ...a, qty: +qty, unitCost: uc === '' ? null : uc, cost } : a)) });
+    }
+    const mat = m.materials.find(x => x.code === key.MAT); if (!mat) return { error: 'no material ' + key.MAT };
+    const r = MT.addActual(m, { mat: mat.id, period: key.PERIOD, qty: has(v.QTY) ? v.QTY : 0, unitCost: has(v.UNITCOST) ? v.UNITCOST : null, cost: has(v.COST) ? v.COST : null, source: 'book' });
+    return r.ok ? put(r.model) : { error: r.error };
+  });
+
 // ---------------------------------------------------------------- performance archive (ext.F34.archive): the actual data of a period, edited selectively
 const FACT = ['VOLDONE', 'PCT', 'RESHOURS', 'ACTUALCOST'], FACT_KEY = { VOLDONE: 'volDone', PCT: 'pct', RESHOURS: 'resHours', ACTUALCOST: 'actualCost' };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
