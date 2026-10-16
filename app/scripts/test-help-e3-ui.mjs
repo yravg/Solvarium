@@ -69,6 +69,14 @@ await pg.click('[data-testid="f70-addcol-go"]'); await pg.waitForTimeout(300);
 const after = await pg.evaluate(() => window.__wsApi.ext('F70').docs[0].fields.map(f => f.code));
 ok(after.join() === base.concat([c2 + '_2', c1 + '_2']).join(), 'columns added in the chosen order under new codes: ' + after.slice(base.length).join());
 
+await pg.evaluate(async () => { const NB = await import('/src/workspace/logic/normBooks.js'), api = window.__wsApi; api.prefs('F48').set('books', [NB.bookFromProject(api.project(), 'resources', { code: 'RES-BK' })]); });
+await pg.click('[data-testid="f70-tab-ref"]'); await pg.click('[data-testid="f70-tab-doc"]');
+await pg.selectOption('[data-testid="f70-selobj-book"]', 'RES-BK');
+await pg.click('[data-testid="f70-selobj-all"]'); await pg.click('[data-testid="f70-selobj-go"]'); await pg.waitForTimeout(300);
+const nRes = await pg.evaluate(() => window.__wsApi.project().resources.length);
+const rowsNow = await pg.evaluate(() => { const d = window.__wsApi.ext('F70').docs[0]; return [d.rows.length, d.rows.filter(r => r.NAME && window.__wsApi.project().resources.some(x => x.name === r.NAME)).length]; });
+ok(rowsNow[0] >= nRes, 'objects of the book are inserted as rows of the document (' + rowsNow[0] + ' rows)');
+
 console.log('F48 + F103: new books move into the project');
 const sel = (id) => '[data-testid="' + id + '"]';
 await pg.goto(BASE);

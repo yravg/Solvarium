@@ -144,6 +144,17 @@ export function addColumnsFrom(a, b, cols) {
   return { ...d, rows };
 }
 
+/** REFSELECT (507): rows of a reference book (as a document) picked by index go into the columns of a that have the same code; a row whose key value a already holds is skipped. -> { doc, added, skipped } */
+export function addRowsFromBook(a, book, idx) {
+  const have = new Set(a.key ? a.rows.map(r => String(r[a.key])) : []), rows = [...a.rows]; let added = 0, skipped = 0;
+  for (const i of idx) {
+    const rb = book.rows[i]; if (!rb) continue;
+    if (a.key && book.fields.some(f => f.code === a.key) && have.has(String(rb[a.key]))) { skipped++; continue; }
+    rows.push(Object.fromEntries(a.fields.map(f => [f.code, rb[f.code] ?? '']))); added++;
+  }
+  return { doc: { ...a, rows }, added, skipped };
+}
+
 // ---------------------------------------------------------------- apply to the activity table
 const TARGETS = { ID: null, NAME: 'name', WBS: 'wbs', DUR: 'dur', NEWDUR: 'dur', DURATION: 'dur' };
 /** preview: one proposal per visible row and mapped field: [{ id, field ('name' | 'wbs' | 'dur'), code, before, after, decision: 'accept' | 'skip' }] */
