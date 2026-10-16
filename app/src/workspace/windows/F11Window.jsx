@@ -25,7 +25,7 @@ export default function F11Window({ api, props }) {
   const [msg, setMsg] = React.useState(null);
   // Table settings (board: View > Assignments > Table settings, Ctrl+S in this window): which optional columns show, saved per user
   const prefs = React.useMemo(() => api.prefs('F11'), [api]);
-  const [hidden, setHidden] = React.useState(() => CALC.cleanHidden(prefs.get('hidden', []))), [setOpen, setSetOpen] = React.useState(false);
+  const [hidden, setHidden] = React.useState(() => CALC.cleanHidden(prefs.get('hidden', CALC.DEFAULT_HIDDEN))), [setOpen, setSetOpen] = React.useState(false);
   const tpl = CALC.gridTemplate(hidden);
   const pickHidden = (list) => { const h = CALC.cleanHidden(list); setHidden(h); prefs.set('hidden', h); };
   const counts = { res: A.rows.filter(r => r.kind === 'res').length, prod: A.rows.filter(r => r.prod != null).length, skill: A.rows.filter(r => r.kind === 'skill').length, crew: A.rows.filter(r => r.kind === 'crew').length, team: A.rows.filter(r => r.team).length };
@@ -92,8 +92,8 @@ export default function F11Window({ api, props }) {
         <div style={{ ...S.card, flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <div style={{ overflow: 'auto', flex: 1 }} data-testid="f11-grid">
             <div style={{ display: 'grid', gridTemplateColumns: tpl, alignItems: 'center', position: 'sticky', top: 0, background: 'var(--card)', zIndex: 2, borderBottom: '1px solid var(--line)' }}>
-              {['act', 'res', 'type', 'num', 'nummin', 'prod', 'load', 'ldmin', 'var', 'team', 'flag', 'hours', 'cost', ''].map(k => (
-                <span key={k} data-c={TOPT.has(k) ? k : undefined} style={{ ...S.th, textAlign: ['num', 'nummin', 'prod', 'load', 'ldmin', 'hours', 'cost'].includes(k) ? 'right' : 'left' }} title={k === 'flag' ? t('ws.f11.col_flag_tip') : undefined}>{k ? t('ws.f11.col_' + k) : ''}</span>
+              {['act', 'res', 'type', 'num', 'nummin', 'prod', 'load', 'ldmin', 'var', 'team', 'flag', 'start', 'finish', 'float', 'hours', 'cost', ''].map(k => (
+                <span key={k} data-c={TOPT.has(k) ? k : undefined} style={{ ...S.th, textAlign: ['num', 'nummin', 'start', 'finish', 'float', 'prod', 'load', 'ldmin', 'hours', 'cost'].includes(k) ? 'right' : 'left' }} title={k === 'flag' ? t('ws.f11.col_flag_tip') : undefined}>{k ? t('ws.f11.col_' + k) : ''}</span>
               ))}
             </div>
             {groups.length === 0 ? <div style={{ padding: 16, color: 'var(--muted)' }} data-testid="f11-empty">{t('ws.f11.empty')}</div> : null}
@@ -104,12 +104,12 @@ export default function F11Window({ api, props }) {
                 <div key={g.act} data-testid={'f11-act-' + g.act}>
                   <div style={{ display: 'grid', gridTemplateColumns: tpl, background: 'var(--card-2)', alignItems: 'center', padding: '3px 0', borderTop: '1px solid var(--line)' }}>
                     <span style={{ ...S.td, fontWeight: 700, fontFamily: mono }}>{g.act}</span>
-                    <span style={{ ...S.td, gridColumn: 'span 11', fontWeight: 600 }}>{a ? a.name : ''} <span style={{ color: 'var(--muted)', fontWeight: 400 }}>· {n0(a && a.dur)} {t('ws.f11.wd')} · {n1(RM.activityHours(p, a))} h{vol ? ' · ' + t('ws.f11.volume') + ' ' + n1(vol.vol) + ' ' + vol.unit : ''}{d && d.resource == null ? ' · ' + t('ws.f11.delayed_days', { n: d.days }) : ''}</span></span>
+                    <span style={{ ...S.td, gridColumn: 'span 13', fontWeight: 600 }}>{a ? a.name : ''} <span style={{ color: 'var(--muted)', fontWeight: 400 }}>· {n0(a && a.dur)} {t('ws.f11.wd')} · {n1(RM.activityHours(p, a))} h{vol ? ' · ' + t('ws.f11.volume') + ' ' + n1(vol.vol) + ' ' + vol.unit : ''}{d && d.resource == null ? ' · ' + t('ws.f11.delayed_days', { n: d.days }) : ''}</span></span>
                     <span style={{ ...S.td, ...S.num, fontWeight: 700 }}>{n1(ao.hours)}</span>
                     <span style={{ ...S.td, ...S.num, fontWeight: 700 }}>{n0(ao.cost)}</span>
                     <span />
                   </div>
-                  {g.rows.map(r => <AsgRow key={r.key} tpl={tpl} r={r} sel={sel === r.key} onSel={() => setSel(r.key)} edit={edit} num={num} t={t} src={!!src} onRemove={() => edit(r.key, { number: 0 }, t('ws.f11.remove_label'))} />)}
+                  {g.rows.map(r => <AsgRow key={r.key} tpl={tpl} r={r} sel={sel === r.key} onSel={() => setSel(r.key)} edit={edit} num={num} t={t} src={!!src} times={CALC.actTimes(app && app.baseline, r.act)} onRemove={() => edit(r.key, { number: 0 }, t('ws.f11.remove_label'))} />)}
                 </div>
               );
             })}
@@ -136,7 +136,7 @@ export default function F11Window({ api, props }) {
   );
 }
 
-function AsgRow({ r, sel, onSel, edit, num, t, src, onRemove, tpl }) {
+function AsgRow({ times, r, sel, onSel, edit, num, t, src, onRemove, tpl }) {
   const fixedCrew = r.kind !== 'res';
   const kindTag = r.kind === 'res' ? '' : r.kind === 'crew' ? t('ws.f11.kind_crew') : t('ws.f11.kind_skill');
   return (
@@ -155,6 +155,9 @@ function AsgRow({ r, sel, onSel, edit, num, t, src, onRemove, tpl }) {
         <span data-c="var" style={S.td}><Check checked={r.variable} onChange={v => edit(r.key, { variable: v })} testid={'f11-var-' + r.key} title={t('ws.f11.var_tip')} /></span>
         <span data-c="team" style={S.td}><TextCell value={r.team} onCommit={v => edit(r.key, { team: v || null })} width={44} title={t('ws.f11.col_team')} testid={'f11-team-' + r.key} /></span>
         <span data-c="flag" style={{ ...S.td, color: 'var(--accent)' }} title={r.delay ? (r.delay.text || t('ws.f11.delay_by', { by: r.delay.blocker })) : ''} data-testid={r.delayFlag ? 'f11-flag-' + r.key : undefined}>{r.delayFlag ? '⚑' : ''}</span>
+        <span data-c="start" style={{ ...S.td, ...S.num }} data-testid={'f11-start-' + r.key}>{times ? n0(times.start) : ''}</span>
+        <span data-c="finish" style={{ ...S.td, ...S.num }} data-testid={'f11-finish-' + r.key}>{times ? n0(times.finish) : ''}</span>
+        <span data-c="float" style={{ ...S.td, ...S.num }} data-testid={'f11-float-' + r.key}>{times && times.float != null ? n0(times.float) : ''}</span>
         <span style={{ ...S.td, ...S.num }}>{n1(r.hours)}</span>
         <span style={{ ...S.td, ...S.num }}>{n0(r.cost)}</span>
         <span style={S.td}>{!fixedCrew ? <button type="button" onClick={e => { e.stopPropagation(); onRemove(); }} title={t('ws.f11.remove')} data-testid={'f11-remove-' + r.key} style={{ border: 0, background: 'transparent', color: 'var(--muted)', cursor: 'pointer' }}>{'×'}</button> : null}</span>

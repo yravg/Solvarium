@@ -353,9 +353,10 @@ await pg.click('[data-testid="f11-root"]', { position: { x: 5, y: 5 } }); await 
 await pg.waitForSelector('[data-testid="f11-settings-menu"]');
 await pg.uncheck('[data-testid="f11-col-prod"]'); await pg.uncheck('[data-testid="f11-col-team"]');
 ok(!(await pg.isVisible('[data-testid="f11-prod-A4|r|EXC"]')) && await pg.isVisible('[data-testid="f11-number-A4|r|LAB"]'), 'Ctrl+S opens Table settings; Prod is hidden, Number stays');
-ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.F11.hidden')).join() === 'prod,team'), 'the choice is saved per user');
+ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.F11.hidden')).join() === 'prod,team,start,finish,float'), 'the choice is saved per user');
 await pg.click('[data-testid="f11-settings-reset"]');
 ok(await pg.isVisible('[data-testid="f11-prod-A4|r|EXC"]'), 'Show every column brings it back');
+ok(/[0-9]/.test(await text('[data-testid="f11-start-A4|r|EXC"]')) && /[0-9]/.test(await text('[data-testid="f11-float-A4|r|EXC"]')), 'Start, Finish and Float show the activity CPM once chosen: ' + await text('[data-testid="f11-start-A4|r|EXC"]') + '/' + await text('[data-testid="f11-float-A4|r|EXC"]'));
 await pg.keyboard.press('Control+s');
 await setCell('f11-number-A4|r|LAB', '2.5');
 ok(/whole units/.test(await text('[data-testid="f11-msg"]')) && await cellVal('f11-number-A4|r|LAB') === '3', 'Number 2.5 on the day grid is refused with the reason, the cell keeps 3');
