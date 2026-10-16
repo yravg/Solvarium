@@ -1,5 +1,5 @@
 // F47 templates: Report, Variance, EVA, SP-trend and Print templates, stored with the project (project.ext.F47 = { v, templates, current }), per project or per recipient.
-//   starters        the built-in ones (not editable: duplicate to change); View > Templates counts them: Report 7 (3 of them Standard), Variance 2, EVA 2, SP-trend 2, Print 3
+//   starters        the built-in ones (not editable: duplicate to change); View > Templates counts them: Report 10 (6 of them Standard), Variance 2, EVA 2, SP-trend 2, Print 3
 //   sptrend         no table of its own: a starter names the window that computes the trend (F62 Monte Carlo ProbTerm by version, F63 three scenarios) and opens it
 //   saveTemplate    a project or recipient template; the same kind + scope + recipient + name (case-insensitive) replaces; one default per kind and scope
 //   resolve         the recipient's template, else the project's, else Generic EPCI (analysis/reports/cover.js GENERIC_TEMPLATE; here the kind's first starter)
@@ -11,6 +11,7 @@ import { GENERIC_TEMPLATE, slug } from '../../analysis/reports/cover.js';
 import { DEFAULT_DEF, FIELDS, OBJECTS, UNITS, MEASURES, epochDay } from './reportGrid.js';
 import { DEFAULT_SETUP, normalizeSetup } from './printSetup.js';
 import { MODES } from './reportSpan.js';
+import { normalizeParams, VERSIONS as PARAM_VERSIONS } from './reportParams.js';
 
 export const KINDS = ['report', 'variance', 'eva', 'sptrend', 'print'];
 export const PACK_NAMES = PACKS.map(p => p.name);
@@ -22,7 +23,8 @@ export const COMMAND_TOTAL = COMMANDS.reduce((a, c) => a + c.n, 0);
 const isoOk = (s) => (Number.isFinite(epochDay(s)) ? s : null);
 const bool = (v, d) => (v == null ? d : !!v);
 
-const VERSIONS = ['current', 'compared'];
+const VERSIONS = PARAM_VERSIONS; // Current, Baseline, Compared (help: Version of a parameter)
+const RES_TYPES = ['', 'labour', 'nonlabour', 'material'];
 const shiftN = (v) => Math.max(-400, Math.min(400, Math.round(Number(v)) || 0));
 const normSpan = (s) => { const x = s || {}; return { mode: MODES.includes(x.mode) ? x.mode : 'whole', start: isoOk(x.start), end: isoOk(x.end), unit: ['day', 'week', 'month', 'quarter', 'year'].includes(x.unit) ? x.unit : 'week', shiftStart: shiftN(x.shiftStart), shiftEnd: shiftN(x.shiftEnd) }; };
 // the Total and Intermediate columns cannot both be off (help: with Intermediate off the Total column must be on)
@@ -38,7 +40,7 @@ export function normalizeDef(d) {
     groupTotals: bool(x.groupTotals, DEFAULT_DEF.groupTotals), grandTotal: bool(x.grandTotal, DEFAULT_DEF.grandTotal), pctGrand: bool(x.pctGrand, DEFAULT_DEF.pctGrand),
     measure: MEASURES.includes(x.measure) ? x.measure : DEFAULT_DEF.measure, cumulative: bool(x.cumulative, DEFAULT_DEF.cumulative), budget: bool(x.budget, DEFAULT_DEF.budget),
     unit: UNITS.includes(x.unit) ? x.unit : DEFAULT_DEF.unit, start: isoOk(x.start), end: isoOk(x.end), custom: Array.isArray(x.custom) ? x.custom.filter(isoOk) : [],
-    deleteBlankRows: bool(x.deleteBlankRows, false), deleteBlankCols: bool(x.deleteBlankCols, false), totalOnly: bool(x.totalOnly, false),
+    deleteBlankRows: bool(x.deleteBlankRows, false), deleteBlankCols: bool(x.deleteBlankCols, false), totalOnly: bool(x.totalOnly, false), resType: RES_TYPES.includes(x.resType) ? x.resType : '', summarize: bool(x.summarize, false), params: normalizeParams(x.params),
     ...showCols(x), version: VERSIONS.includes(x.version) ? x.version : 'current', askSpan: bool(x.askSpan, false), span: normSpan(x.span),
   };
 }
@@ -51,10 +53,14 @@ export const STARTERS = Object.freeze([
   starter('report', 'monthly_cost_by_resource', 'Monthly cost by resource (cumulative)', rdef({ object: 'resources', groupBy: 'none', unit: 'month', cumulative: true })),
   starter('report', 'activity_hours_by_quarter', 'Activity list by quarter (hours)', rdef({ object: 'activities', groupBy: 'none', unit: 'quarter', measure: 'hours' })),
   starter('report', 'cost_by_assignment_weekly', 'Cost by assignment, weekly', rdef({ object: 'costs', groupBy: 'wbs', unit: 'week' })),
-  // Spider's standard report templates that the cost model can fill (Total Cost, cost components, resource-hours); All Materials and All Resources - Quantity need the material model, Resources - Overloads is the Stats tab
+  // Spider's six standard report templates (help: Standard Report Templates), in the help order. ASSUMED: a material is a resource of type material and its quantity is the hours column of its
+  // assignments (the model keeps no other quantity); All Resources - Quantity lists every resource that way. Resources - Overloads is the table of the Stats tab (no diagram), with its expand-to-assignments switch.
   starter('report', 'std_total_cost', 'Total Cost', { standard: true, ...rdef({ object: 'costs', groupBy: 'none', fields: ['id'], unit: 'month', totalOnly: true }) }),
   starter('report', 'std_cost_components', 'All Cost Components', { standard: true, ...rdef({ object: 'costs', groupBy: 'none', unit: 'month' }) }),
+  starter('report', 'std_materials', 'All Materials', { standard: true, ...rdef({ object: 'resources', groupBy: 'none', unit: 'month', measure: 'hours', resType: 'material' }) }),
+  starter('report', 'std_resource_quantity', 'All Resources - Quantity', { standard: true, ...rdef({ object: 'resources', groupBy: 'none', unit: 'month', measure: 'hours', fields: ['id', 'name'] }) }),
   starter('report', 'std_resource_hours', 'All Resources - Resource-Hours', { standard: true, ...rdef({ object: 'resources', groupBy: 'none', unit: 'month', measure: 'hours' }) }),
+  starter('report', 'std_overloads', 'Resources - Overloads', { standard: true, target: { tab: 'stats' }, ...rdef({ object: 'resources', groupBy: 'none', unit: 'month' }) }),
   starter('variance', 'finish_by_phase', 'Finish variance by phase', rdef({ object: 'activities', groupBy: 'wbs', level: 1, unit: 'month' }), 'revision'),
   starter('variance', 'cost_by_resource', 'Cost variance by resource', rdef({ object: 'resources', groupBy: 'none', unit: 'month' }), 'revision'),
   starter('eva', 'earned_value_by_month', 'Earned value by month', rdef({ object: 'activities', groupBy: 'wbs', level: 1, unit: 'month', cumulative: true, budget: true }), 'earned_value'),
