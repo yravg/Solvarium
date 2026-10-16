@@ -44,7 +44,9 @@ function readFactsOf(E, project, spec) {
   for (const r of project.resources || []) {
     const u = c.usage[r.id]; if (!u) continue; let total = 0, peak = 0;
     for (let t = 0; t < u.length; t++) { total += u[t]; if (u[t] > peak) peak = u[t]; if (u[t] > r.cap + 1e-9) over++; }
-    load[r.id] = { name: r.name, total, peak, cap: r.cap };
+    // 633: the dates and the smallest total float (working days) of the activities that use the resource
+    const mine = (project.activities || []).filter(a => (a.req || {})[r.id] > 0), b0 = dayNum(start);
+    load[r.id] = { name: r.name, total, peak, cap: r.cap, ...(mine.length ? { from: isoOf(b0 + Math.min(...mine.map(a => c.ES[a.id] | 0))), to: isoOf(b0 + Math.max(...mine.map(a => Math.max(c.ES[a.id] | 0, (c.EF[a.id] | 0) - 1)))), float: Math.min(...mine.map(a => c.TF[a.id] | 0)) } : {}) };
   }
   const late = project.deadlineWd != null && c.makespanWd > project.deadlineWd;
   const base = dayNum(start), ms = (project.activities || []).filter(a => (a.dur | 0) === 0).map(a => ({ id: a.id, name: a.name, date: isoOf(base + (c.ES[a.id] | 0)) }));

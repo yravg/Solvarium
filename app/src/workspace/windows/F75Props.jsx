@@ -95,7 +95,7 @@ export function ResourceAssignments({ api, prog, facts }) {
       <table className="c11-tbl" data-testid="f75-ra-table"><thead><tr><th>{h('pf_c_resource')}</th><th>{h('pf_c_cap')}</th><th>{h('pf_c_unitdays')}</th><th>{h('pf_c_peaksum')}</th>{t.members.map(m => <th key={m.id}>{m.name}</th>)}</tr></thead>
         <tbody>{t.rows.map(r => (
           <tr key={r.id} data-testid={'f75-ra-' + r.id} data-over={r.over ? 1 : 0}><td>{r.name}</td><td>{r.cap}</td><td>{r.total}</td><td><Chip kind={r.over ? 'bad' : 'good'}>{r.peakSum}</Chip></td>
-            {t.members.map(m => <td key={m.id}>{r.cells[m.id] ? h('pf_ra_cell', { p: r.cells[m.id].peak, t: r.cells[m.id].total }) : '-'}</td>)}</tr>))}</tbody></table>
+            {t.members.map(m => <td key={m.id} data-testid={'f75-ra-' + r.id + '-' + m.id}>{r.cells[m.id] ? <>{h('pf_ra_cell', { p: r.cells[m.id].peak, t: r.cells[m.id].total })}{r.cells[m.id].from ? <div className="c11-note">{h('pf_ra_dates', r.cells[m.id])}</div> : null}</> : '-'}</td>)}</tr>))}</tbody></table>
       <div className="c11-note">{h('pf_ra_note')}</div>
     </Sec>
   );

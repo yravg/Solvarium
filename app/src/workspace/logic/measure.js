@@ -234,7 +234,7 @@ export function subprojectOf(P, node, { master, masterVer, nodeCode, baseVersion
   const sub = { ...P, activities: acts, spiderSource: undefined, spiderFp: undefined, spiderFpR: undefined,
     resources: o.RES ? (P.resources || []).filter(r => used.has(r.id)) : P.resources,
     calendars: o.CALEN ? Object.fromEntries(Object.entries(P.calendars).filter(([k]) => cals.has(k) || (P.resources || []).some(r => r.cal === k && used.has(r.id)))) : P.calendars,
-    ext: { ...ext, F67sub: { master, masterVer, node, nodeCode, baseId: sp.baseId, base: sp.base } } };
+    ext: { ...ext, F67sub: { master, masterVer, node, nodeCode, baseId: sp.baseId, base: sp.base, baseObjects: objectSnap(P) } } };
   return { sub, sp };
 }
 /** the sub-file a returned sub-project makes: its activities, the links to work outside the phase coming back from the base snapshot; null when the project is not a sub-project */
@@ -242,7 +242,41 @@ export function subFileOf(sub) {
   const f = sub.ext && sub.ext.F67sub; if (!f) return null;
   const baseIds = new Set(f.base.map(x => x.id)), baseBy = new Map(f.base.map(x => [x.id, x]));
   const acts = sub.activities.map(x => { const b = baseBy.get(x.id); return b ? { ...x, preds: [...(x.preds || []), ...b.preds.filter(p => !baseIds.has(p.id))] } : x; });
-  return { kind: 'schedmate-subfile', node: f.node, baseId: f.baseId, base: f.base, project: { activities: acts } };
+  return { kind: 'schedmate-subfile', node: f.node, baseId: f.baseId, base: f.base, baseObjects: f.baseObjects || null, objects: objectSnap(sub), project: { activities: acts } };
+}
+// ---------------------------------------------------------------- Merging objects: resources, materials and cost centres (help 9, 10, 151)
+// Each kind is a list matched by its code. Three-way against the snapshot taken when the phase was sent (a sub-project sent before that has none: a difference then counts as a conflict).
+const OBJ = {
+  resources: { get: (p) => p.resources || [], set: (p, l) => ({ ...p, resources: l }), key: (x) => x.id },
+  materials: { get: (p) => (((p.ext || {}).F59) || {}).materials || [], set: (p, l) => ({ ...p, ext: { ...p.ext, F59: { ...((p.ext || {}).F59), materials: l } } }), key: (x) => x.code },
+  centres: { get: (p) => (((p.ext || {}).F58) || {}).centres || [], set: (p, l) => ({ ...p, ext: { ...p.ext, F58: { ...((p.ext || {}).F58), centres: l } } }), key: (x) => x.code },
+};
+export const OBJECT_KINDS = Object.keys(OBJ);
+export const objectSnap = (P) => Object.fromEntries(OBJECT_KINDS.map(k => [k, JSON.parse(JSON.stringify(OBJ[k].get(P)))]));
+const J = JSON.stringify;
+/** the objects of the kinds chosen that the sub-project added or changed. -> { project, rows: [{ kind: 'added' | 'changed' | 'conflict', type, key }], created }
+ *  MERGE: added are added, changed (master still as sent) replace the master object, both changed keeps the master. EXIST: added only. NEW: added, and changed ones come in as <code>_2.
+ *  Objects the sub-project removed are not removed from the master (assignments may use them). */
+export function mergeObjects(master, sf, mode, kinds = OBJECT_KINDS) {
+  const rows = [], created = []; let p = master;
+  for (const k of kinds) {
+    const o = OBJ[k]; if (!o || !sf.objects) continue;
+    const base = sf.baseObjects ? new Map(sf.baseObjects[k].map(x => [o.key(x), x])) : null;
+    let list = [...o.get(p)]; const by = new Map(list.map((x, i) => [o.key(x), i])), used = new Set(list.map(x => x.id));
+    const fresh = (x, key) => { let id = x.id; if (k !== 'resources' && used.has(id)) { let n = list.length + 1; while (used.has('X' + n)) n++; id = 'X' + n; } used.add(id); return { ...x, id, ...(k === 'resources' ? {} : { code: key }) }; };
+    for (const x of sf.objects[k]) {
+      const key = o.key(x), at = by.get(key), b = base ? base.get(key) : undefined;
+      if (at == null) { if (b) { rows.push({ kind: 'conflict', type: k, key }); continue; } list.push(fresh(x, key)); by.set(key, list.length - 1); rows.push({ kind: 'added', type: k, key }); continue; }
+      if (J(x) === J(list[at]) || (b && J(x) === J(b))) continue;
+      if (!b || J(list[at]) !== J(b)) { rows.push({ kind: 'conflict', type: k, key }); continue; }
+      if (mode === 'EXIST') continue;
+      if (mode === 'NEW') { let n = 2; while (by.has(key + '_' + n)) n++; const nk = key + '_' + n; list.push(fresh({ ...x, ...(k === 'resources' ? { id: nk } : { code: nk }) }, nk)); by.set(nk, list.length - 1); created.push(k + ':' + nk); }
+      else list[at] = { ...x, id: list[at].id };
+      rows.push({ kind: 'changed', type: k, key });
+    }
+    p = o.set(p, list);
+  }
+  return { project: p, rows, created };
 }
 export const MERGE_MODES = ['MERGE', 'EXIST', 'NEW'];
 /** the Merging objects choice: MERGE merges changes of existing objects, EXIST leaves existing objects and adds new ones only, NEW creates changed objects as new ones (id_2, ...).

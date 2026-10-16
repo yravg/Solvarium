@@ -40,7 +40,7 @@ console.log('IMP-002 MS Project XML');
 console.log('REF-001 reference books of text');
 {
   eq(NB.TEXT_KINDS, ['script', 'filter', 'formula', 'report'], 'four text kinds beside the six numeric ones');
-  ok(NB.TEXT_KINDS.every(k => NB.KINDS.includes(k)) && NB.KINDS.length === 23, 'they are book kinds');
+  ok(NB.TEXT_KINDS.every(k => NB.KINDS.includes(k)) && NB.KINDS.length === 41, 'they are book kinds');
   const b = NB.newBook({ code: 'MY-FLT', kind: 'filter', rows: [{ key: 'Late starters', value: 'Start > 2026-03-01 and Critical = Yes' }] });
   eq(NB.validateBook(b), [], 'a filter book with named text rows passes the gate');
   eq(NB.validateBook({ ...b, rows: [{ key: 'X', value: '' }] }).map(p => p.code), ['row_value'], 'a text row needs text');

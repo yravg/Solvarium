@@ -12,6 +12,7 @@ import { dayOfIso, isoOfDay } from '../logic/projectEdit.js';
 import * as AC from '../logic/access.js';
 import * as XC from '../logic/exportCrypt.js';
 import * as LG from '../logic/loginGate.js';
+import UserPhases from './F74Phases.jsx';
 import * as VM from '../logic/viewerMode.js';
 import { useViewOnly } from '../shell/ViewerBanner.jsx';
 import { Groups, Team } from './F74Team.jsx';
@@ -173,7 +174,7 @@ export default function F74Window({ api, props }) {
 
             {tab === 'users' ? (
               <Sec title={t('f74_users')} testid="f74-users">
-                <table className="c11-tbl" data-testid="f74-user-table"><thead><tr><th>{t('f74_c_code')}</th><th>{t('f74_c_name')}</th><th>{t('f74_c_role')}</th><th>{t('f74_c_email')}</th><th>{t('f74_c_addr')}</th><th>{t('f74_c_notify')}</th><th>{t('ws.w66.c_whole')}</th><th>{t('ws.w66.c_in')}</th><th>{t('ws.w66.c_out')}</th><th>{t('f74_c_folder')}</th><th>{t('ws.w66.c_sent')}</th><th>{t('ws.w66.c_recv')}</th><th>{t('f74_c_dist')}</th><th>{t('f74_c_access')}</th><th>{api.t('ws.login.c_pass')}</th></tr></thead>
+                <table className="c11-tbl" data-testid="f74-user-table"><thead><tr><th>{t('f74_c_code')}</th><th>{t('f74_c_name')}</th><th>{t('f74_c_role')}</th><th>{t('f74_c_email')}</th><th>{t('f74_c_addr')}</th><th>{t('f74_c_notify')}</th><th>{t('ws.w66.c_whole')}</th><th>{t('f74_c_openport')}</th><th>{t('ws.w66.c_in')}</th><th>{t('ws.w66.c_out')}</th><th>{t('f74_c_folder')}</th><th>{t('ws.w66.c_sent')}</th><th>{t('ws.w66.c_recv')}</th><th>{t('f74_c_dist')}</th><th>{t('f74_c_access')}</th><th>{api.t('ws.login.c_pass')}</th></tr></thead>
                   <tbody>{org.users.map(u => {
                     const dom = (org.security.allowedDomains || []), inn = u.email && dom.length ? dom.includes(u.email.split('@')[1].toLowerCase()) : null;
                     return (
@@ -184,6 +185,7 @@ export default function F74Window({ api, props }) {
                         <td>{!u.email ? <Chip kind="bad">{t('f74_none_addr')}</Chip> : inn == null ? <Chip kind="na">-</Chip> : <Chip kind={inn ? 'good' : 'warn'}>{inn ? t('f74_in') : t('f74_out')}</Chip>}</td>
                         <td><input type="checkbox" checked={u.notify !== false} disabled={!isAdm} onChange={e => edit(u.id, { notify: e.target.checked })} aria-label={t('f74_c_notify')} data-testid={'f74-notify-' + u.id} /></td>
                         <td><input type="checkbox" checked={!!u.sendWhole} disabled={!isAdm} onChange={e => edit(u.id, { sendWhole: e.target.checked })} aria-label={t('ws.w66.c_whole')} data-testid={'f74-whole-' + u.id} /></td>
+                        <td><input type="checkbox" checked={u.openPortfolio !== false} disabled={!isAdm} onChange={e => edit(u.id, { openPortfolio: e.target.checked })} aria-label={t('f74_c_openport')} data-testid={'f74-openport-' + u.id} /></td>
                         <td><Fld value={u.addressIn} commit={v => edit(u.id, { addressIn: v })} disabled={!isAdm} label={t('ws.w66.c_in')} testid={'f74-addrin-' + u.id} width={150} /></td>
                         <td><Fld value={u.addressOut} commit={v => edit(u.id, { addressOut: v })} disabled={!isAdm} label={t('ws.w66.c_out')} testid={'f74-addrout-' + u.id} width={150} /></td>
                         <td><Fld value={u.folder} commit={v => edit(u.id, { folder: v })} disabled={!isAdm} label={t('f74_c_folder')} testid={'f74-folder-' + u.id} width={120} /></td>
@@ -195,6 +197,7 @@ export default function F74Window({ api, props }) {
                       </tr>);
                   })}</tbody></table>
                 <div className="c11-note">{t('f74_users_note')}</div>
+                <UserPhases api={api} org={org} project={project} canEdit={isAdm} />
                 <Sec title={api.t('ws.login.pw_h')} testid="f74-pw">
                   <Row><label className="c11-lab"><input type="checkbox" checked={LG.loginRequired(org)} disabled={!isAdm || (org.users.some(u => u.pass) || org.grants.length > 0)} onChange={e => save(AC.setLoginRequired((api.ext('F74') || {}).org || org, e.target.checked, actorId), api.t('ws.login.l_req'))} aria-describedby="f74-req-help" data-testid="f74-login-req" /> <span>{api.t('ws.login.req')}</span></label></Row>
                   <div className="c11-note" id="f74-req-help">{api.t('ws.login.req_help')}</div>
