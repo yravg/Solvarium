@@ -123,7 +123,7 @@ Floating agent button and drawer on every tab; persistent sessions with history 
 
 - Milestones 1-4 above are done (sessions, templates, network, lessons, drawer). Sources: `STATE.md`, `HANDOFF.md`.
 - Built since, beyond this PRD: model providers with server-held keys (`agent/models.js`, `modelsetup.mjs`), accuracy benchmark (`agent/evalset.js`, 35 cases, rule parser must pass all), 13-check DCMA suite, `agent/scheduleBuilder.js` (AI schedule builder), analysis tools (`agent/analysisTools.js`; QSRA / TIA / report answers still use demo data), Spider-aware answers (`agent/spiderAnswers.js`, `npm run test:agent-spider`).
-- Open: the PlanLab-class agent features (sandbox with typed schedule API, review edits per item, structured question cards, skills / wiki, alerts and recommendations) are tracked in [docs/prds/planlabai.prd.md](../../docs/prds/planlabai.prd.md); design boards for them are on the "Skedy" canvas (27 boards).
+- Open: the PlanLab-class agent features (sandbox with typed schedule API, review edits per item, structured question cards, skills / wiki, alerts and recommendations) are tracked in [docs/requirements/planlabai.prd.md](../../docs/requirements/planlabai.prd.md); design boards for them are on the "Skedy" canvas (27 boards).
 - Gate: 97 node suites green on 2026-10-04 including `test:agent` (HANDOFF "Option A ribbon" section).
 
 ---
