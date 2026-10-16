@@ -60,7 +60,8 @@ await pg.click('[data-testid="f66-sr-trig-add"]');
 await pg.waitForSelector('[data-testid="f66-sr-trig-T1"]');
 await pg.click('[data-testid="f66-sr-state-add-T1"]');
 await pg.waitForSelector('[data-testid="f66-sr-st-T1-S1"]');
-ok(await pg.locator('[data-testid="f66-sr-problems"]').count() === 1, 'a state without activities is reported');
+await pg.fill('[data-testid="f66-sr-st-prob-T1-S1"]', '40'); await pg.press('[data-testid="f66-sr-st-prob-T1-S1"]', 'Enter'); await pg.waitForSelector('[data-testid="f66-sr-problems"]');
+ok(await pg.locator('[data-testid="f66-sr-problems"]').count() === 1, 'states that do not add up to 100 are reported');
 ok(await pg.locator('[data-testid="f66-sr-ro-table"]').count() === 1, 'the description table is labelled read-out only');
 
 console.log('dashboard');

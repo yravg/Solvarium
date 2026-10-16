@@ -1,134 +1,176 @@
-// Spider risk model objects (help wave C): common risks (Start, Off schedule, risk periods, risk exceptions), triggers with states, user-defined
-// Monte Carlo areas with conditions, a distribution table and the trigger-state impact (tornado). Pure. Stored in project.ext.F66.spider.
-// Engine use: common risks and trigger states are compiled into the existing mc.js `events` (a run of a project without these objects is the
-// same run as before: every function returns its input untouched when its object is empty). Areas, the distribution table, the trigger
-// diagram / description table and the risk Gantt snapshot are READ-OUTS: no engine reads them. States of one trigger are drawn as independent
-// events (ASSUMED: no Spider source gives the exclusive draw), so the state probabilities may add up to at most 100 only as an input check.
-import { inverse, pct } from './sample.js';
+// Spider risk model (help wave C), written from the Spider help topics Trigger, State of trigger, Trigger diagram, Trigger description table, Common
+// risks (+ table, Risk properties, Risk period table / properties, Risk exception table / properties, Risk Gantt), Areas for risk analysis by MC (+ Area
+// properties / parameter / table), Probability distribution by Monte Carlo, Risk impact analysis and Tornado chart. Pure. Stored in project.ext.F66.spider.
+//
+// What the engine reads: trigger states (P(state) = trigger probability x state probability; the states of one trigger exclude each other; the trigger
+// has occurred when any state is drawn) and the calendar exceptions of common risks, compiled into mc.js `events`. A project with an empty block
+// compiles to the very same setup events. Risk periods (cost, material, resource, productivity) are kept as data: no engine uses them (the day-grid MC
+// has no unit-cost or productivity series). Areas, the distribution window and the Risk Gantt read a run or the risk table and change nothing.
 import { wdAt } from './sensitivity.js';
+import * as E from '../../engine/engine.js';
 
-export const EMPTY = () => ({ common: { start: '', offSchedule: [], periods: [], exceptions: [] }, triggers: [], areas: [], gantt: null, day0: '' });
+export const EMPTY = () => ({ risks: [], periods: [], exceptions: [], triggers: [], areas: [], day0: '' });
+const num = (v, d = 0) => { const x = Number(v); return Number.isFinite(x) ? x : d; };
 /** ext.F66.spider normalised (every part present). */
 export function spiderOf(setup) {
-  const x = (setup && setup.spider) || {}, c = x.common || {};
+  const x = (setup && setup.spider) || {};
   return {
-    common: { start: c.start || '', offSchedule: [...(c.offSchedule || [])], periods: (c.periods || []).map(p => ({ ...p })), exceptions: (c.exceptions || []).map(p => ({ ...p })) },
-    triggers: (x.triggers || []).map(t => ({ ...t, states: (t.states || []).map(s => ({ ...s, acts: [...(s.acts || [])] })) })),
-    areas: (x.areas || []).map(a => ({ ...a })), gantt: x.gantt || null, day0: x.day0 || '',
+    risks: (x.risks || []).map(r => ({ id: '', name: '', start: '', prob: 0, off: false, mc: true, ...r })),
+    periods: (x.periods || []).map(p => ({ id: '', risk: '', kind: 'cost', from: '', to: '', lag: 0, value: 0, pct: false, sched: true, ...p })),
+    exceptions: (x.exceptions || []).map(p => ({ id: '', risk: '', name: '', typeValue: '', o: 0, ml: 0, p: 0, lag: 0, ...p })),
+    triggers: (x.triggers || []).map(t => ({ name: '', prob: 100, ...t, states: (t.states || []).map(s => ({ name: '', prob: 0, o: 0, ml: 0, p: 0, cost: 0, ...s, acts: [...(s.acts || [])], risks: [...(s.risks || [])] })) })),
+    areas: (x.areas || []).map(a => ({ name: '', invert: false, ...a, params: (a.params || []).map(p => ({ field: 'finish', cond: '<=', value: '', ...p })) })),
+    day0: x.day0 || '',
   };
 }
-export const isEmpty = (sp) => !sp.common.start && !sp.common.offSchedule.length && !sp.common.periods.length && !sp.common.exceptions.length && !sp.triggers.length;
+export const isEmpty = (sp) => !sp.risks.length && !sp.periods.length && !sp.exceptions.length && !sp.triggers.length;
 
-/** Input checks: [{ key, id }] with key 'start' | 'period' | 'trigger_sum' | 'state_prob' | 'state_acts' | 'trigger_code'. */
+const dateMs = (s) => (s && !Number.isNaN(Date.parse(s)) ? Date.parse(s) : null);
+/** Input checks: [{ key, id }]. Keys: risk_code, start, risk_prob, period, period_risk, exc_risk, exc_dur, trigger_code, trig_prob, trigger_sum, state_code, state_prob, area_value. */
 export function problems(sp) {
-  const out = [], day = (s) => (s && !Number.isNaN(Date.parse(s)) ? Date.parse(s) : null);
-  if (sp.common.start && day(sp.common.start) == null) out.push({ key: 'start', id: 'start' });
-  for (const p of [...sp.common.periods, ...sp.common.exceptions]) if (day(p.from) == null || day(p.to) == null || day(p.to) < day(p.from)) out.push({ key: 'period', id: p.id });
+  const out = [], codes = new Set(), rid = new Set(sp.risks.map(r => r.id));
+  for (const r of sp.risks) {
+    if (!r.id || codes.has(r.id)) out.push({ key: 'risk_code', id: r.id }); codes.add(r.id);
+    if (r.start && dateMs(r.start) == null) out.push({ key: 'start', id: r.id });
+    if (!(num(r.prob) >= 0 && num(r.prob) <= 100)) out.push({ key: 'risk_prob', id: r.id });
+  }
+  for (const p of sp.periods) {
+    if (!rid.has(p.risk)) out.push({ key: 'period_risk', id: p.id });
+    if (dateMs(p.from) == null || dateMs(p.to) == null || dateMs(p.to) < dateMs(p.from)) out.push({ key: 'period', id: p.id });
+  }
+  for (const x of sp.exceptions) {
+    if (!rid.has(x.risk)) out.push({ key: 'exc_risk', id: x.id });
+    if (!(num(x.o) >= 0 && num(x.o) <= num(x.ml) && num(x.ml) <= num(x.p))) out.push({ key: 'exc_dur', id: x.id });
+  }
   const seen = new Set();
   for (const t of sp.triggers) {
     if (!t.id || seen.has(t.id)) out.push({ key: 'trigger_code', id: t.id }); seen.add(t.id);
-    const sum = t.states.reduce((s, x) => s + (+x.prob || 0), 0);
-    if (sum > 100.000001) out.push({ key: 'trigger_sum', id: t.id });
+    if (!(num(t.prob) >= 0 && num(t.prob) <= 100)) out.push({ key: 'trig_prob', id: t.id });
+    if (t.states.length && Math.abs(t.states.reduce((s, x) => s + num(x.prob), 0) - 100) > 1e-6) out.push({ key: 'trigger_sum', id: t.id });
+    const sc = new Set();
     for (const s of t.states) {
-      if (!(+s.prob >= 0 && +s.prob <= 100)) out.push({ key: 'state_prob', id: t.id + ':' + s.id });
-      if (!s.acts.length) out.push({ key: 'state_acts', id: t.id + ':' + s.id });
+      if (!s.id || sc.has(s.id)) out.push({ key: 'state_code', id: t.id + ':' + s.id }); sc.add(s.id);
+      if (!(num(s.prob) >= 0 && num(s.prob) <= 100)) out.push({ key: 'state_prob', id: t.id + ':' + s.id });
     }
   }
+  for (const a of sp.areas) for (const q of a.params) if (q.value === '' || !Number.isFinite(Number(q.value))) out.push({ key: 'area_value', id: a.id });
   return out;
 }
 
-// ------------------------------------------------------------------ common risks
-const overlap = (es, ef, a, b) => es < b && ef > a;
-/**
- * Common risks applied to a setup event list. ctx = { det: { ES, EF } (engine day grid, EF exclusive), dayOf(iso) -> engine day }.
- *  - Start: an activity that finishes on or before it cannot be hit; an event left without activities is dropped.
- *  - Risk periods: an event (period.events empty = every event) acts only on the activities that overlap one of its periods.
- *  - Risk exceptions: an activity lying wholly inside an exception (for that event, or all events when none are named) is left out.
- *  - Off schedule: the event keeps its probability and cost but adds no duration (o = ml = p = 0): it moves cost, never the dates.
- * Returns the events untouched (same array) when no common risk is set.
- */
-export function applyCommon(events, common, ctx) {
-  if (!common.start && !common.periods.length && !common.exceptions.length && !common.offSchedule.length) return events;
-  const startDay = common.start ? ctx.dayOf(common.start) : null, off = new Set(common.offSchedule);
-  const range = (p) => [ctx.dayOf(p.from), ctx.dayOf(p.to) + 1];
-  const out = [];
-  for (const e of events) {
-    let acts = (e.acts || []).filter(id => ctx.det.EF[id] != null);
-    if (startDay != null) acts = acts.filter(id => ctx.det.EF[id] > startDay);
-    const per = common.periods.filter(p => !(p.events || []).length || p.events.includes(e.id));
-    if (per.length) acts = acts.filter(id => per.some(p => { const [a, b] = range(p); return overlap(ctx.det.ES[id], ctx.det.EF[id], a, b); }));
-    const exc = common.exceptions.filter(p => !(p.events || []).length || p.events.includes(e.id));
-    acts = acts.filter(id => !exc.some(p => { const [a, b] = range(p); return ctx.det.ES[id] >= a && ctx.det.EF[id] <= b; }));
-    if (!acts.length) continue;
-    out.push(off.has(e.id) ? { ...e, acts, o: 0, ml: 0, p: 0 } : { ...e, acts });
-  }
-  return out;
-}
-
-// ------------------------------------------------------------------ triggers
+// ------------------------------------------------------------------ compile to mc.js events
 export const stateEventId = (t, s) => 'T:' + t.id + ':' + s.id;
-/** Setup-style events (percent) of every trigger state, to be appended to the setup events. */
-export const triggerEvents = (triggers) => triggers.flatMap(t => t.states.filter(s => +s.prob > 0 && s.acts.length).map(s => ({ id: stateEventId(t, s), name: (t.name || t.id) + ' / ' + (s.name || s.id), acts: s.acts, prob: +s.prob, o: +s.o || 0, ml: +s.ml || 0, p: +s.p || 0, cost: +s.cost || 0 })));
-/** Trigger description table: one row per state. */
-export const triggerTable = (triggers) => triggers.flatMap(t => t.states.map(s => ({ trigger: t.id, name: t.name || t.id, state: s.id, stateName: s.name || s.id, prob: +s.prob || 0, acts: s.acts, o: +s.o || 0, ml: +s.ml || 0, p: +s.p || 0, cost: +s.cost || 0 })));
-/** Trigger diagram: a box per trigger, a box per state, a link trigger -> state and state -> activity. Grid layout in unit cells. */
-export function triggerDiagram(triggers) {
-  const nodes = [], edges = [];
-  triggers.forEach((t, r) => {
-    nodes.push({ id: t.id, kind: 'trigger', label: t.name || t.id, col: 0, row: r });
-    t.states.forEach((s, c) => {
-      const id = t.id + ':' + s.id;
-      nodes.push({ id, kind: 'state', label: (s.name || s.id) + ' ' + (+s.prob || 0) + '%', col: c + 1, row: r });
-      edges.push({ from: t.id, to: id });
-      for (const a of s.acts) edges.push({ from: id, to: a });
-    });
-  });
-  return { nodes, edges };
-}
+/** Delete a risk with its periods and exceptions, and take it out of every state. */
+export const removeRisk = (sp, id) => ({ ...sp, risks: sp.risks.filter(r => r.id !== id), periods: sp.periods.filter(p => p.risk !== id), exceptions: sp.exceptions.filter(x => x.risk !== id),
+  triggers: sp.triggers.map(t => ({ ...t, states: t.states.map(s => ({ ...s, risks: s.risks.filter(q => q !== id) })) })) });
 
-/** Trigger-state impact (Spider-style tornado): per state, the mean finish (working days) of the iterations where its event fired minus
- *  the iterations where it did not, and the P80 shift; ranked by size. Needs a run made with these events; a state without a draw is skipped. */
-export function triggerImpact(res, triggers, k = 0) {
-  const E = res.events.length, n = res.iterations, fin = Array.from(res.finish[k], t => wdAt(res, t)), rows = [];
-  for (const t of triggers) for (const s of t.states) {
-    const j = res.events.findIndex(e => e.id === stateEventId(t, s));
-    if (j < 0) continue;
-    const a = [], b = [];
-    for (let i = 0; i < n; i++) (res.firedBits[i * E + j] ? a : b).push(fin[i]);
-    if (!a.length || !b.length) continue;
-    const mean = (x) => x.reduce((q, v) => q + v, 0) / x.length, p80 = (x) => pct(x.slice().sort((u, v) => u - v), 0.8);
-    rows.push({ trigger: t.id, state: s.id, id: stateEventId(t, s), fired: a.length, share: a.length / n, withMean: mean(a), withoutMean: mean(b), delta: mean(a) - mean(b), p80Delta: p80(a) - p80(b) });
+const calHit = (project, a, x) => !x.typeValue || (a.cal || project.defaultCal) === x.typeValue || (project.calendars[a.cal || project.defaultCal] || {}).name === x.typeValue;
+/** Activities a calendar exception of risk `r` reaches: not complete, calendar of the exception's type, and overlapping the window that opens at
+ *  Start + Lag and lasts the exception's most likely duration (engine day grid, EF exclusive). Without a Start the risk has no date: none. */
+export function exceptionHits(sp, project, det, dayOf, x, basis = 'ml') {
+  const r = sp.risks.find(q => q.id === x.risk);
+  if (!r || !r.start || dateMs(r.start) == null) return [];
+  const a0 = dayOf(r.start) + Math.round(num(x.lag)), b0 = a0 + Math.max(1, Math.round(num(x[basis])));
+  return project.activities.filter(a => a.status !== 'Complete' && det.EF[a.id] != null && det.EF[a.id] > a0 && det.ES[a.id] < b0 && calHit(project, a, x)).map(a => a.id);
+}
+/** mc.js setup-style events (percent) of the Spider objects. Trigger states: one exclusive group per trigger, conditional probabilities
+ *  q_i = p_i / (1 - sum of the earlier p) with p_i = trigger % x state % (so the unconditional chance of state i is p_i). Risk exceptions: on a state
+ *  they happen when it is drawn (the event requires it); a risk no state holds happens by itself with its own probability. */
+export function compileEvents(sp, project) {
+  if (isEmpty(sp)) return [];
+  const det = E.solveCPM(project), d0 = Date.parse(sp.day0 || '2024-07-15'), dayOf = iso => Math.floor((Date.parse(iso) - d0) / 864e5);
+  const out = [], held = new Set(), later = [];
+  const onRisks = (rids, req, tag) => {
+    for (const rid of rids) {
+      const r = sp.risks.find(q => q.id === rid);
+      if (!r || r.mc === false) continue;
+      for (const x of sp.exceptions.filter(q => q.risk === rid)) {
+        const acts = exceptionHits(sp, project, det, dayOf, x);
+        if (acts.length) later.push({ id: 'R:' + rid + ':' + x.id + (tag ? '@' + tag : ''), name: (r.name || r.id) + ' / ' + (x.name || x.id), acts, prob: req ? 100 : num(r.prob), req, o: num(x.o), ml: num(x.ml), p: num(x.p), cost: 0 });
+      }
+    }
+  };
+  for (const t of sp.triggers) {
+    let used = 0;
+    for (const s of t.states) {
+      for (const q of s.risks) held.add(q);
+      const p = num(t.prob) / 100 * num(s.prob) / 100, q = used < 1 - 1e-12 ? p / (1 - used) : 0;
+      used += p;
+      const id = stateEventId(t, s);
+      let acts = s.acts.filter(a => det.EF[a] != null);
+      if (!acts.length) acts = s.risks.flatMap(rid => sp.exceptions.filter(x => x.risk === rid).flatMap(x => exceptionHits(sp, project, det, dayOf, x))).slice(0, 1); // carrier of a state that only holds risks (adds 0)
+      if (q > 0 && acts.length) {
+        out.push({ id, name: (t.name || t.id) + ' / ' + (s.name || s.id), acts, prob: Math.min(100, q * 100), xg: 'X:' + t.id, ...(s.acts.length ? { o: num(s.o), ml: num(s.ml), p: num(s.p), cost: num(s.cost) } : { o: 0, ml: 0, p: 0, cost: num(s.cost) }) });
+        onRisks(s.risks, id, t.id + ':' + s.id);
+      }
+    }
   }
-  return rows.sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta));
+  onRisks(sp.risks.filter(r => !held.has(r.id) && num(r.prob) > 0).map(r => r.id), null, '');
+  return [...out, ...later];
 }
 
-// ------------------------------------------------------------------ areas
-/** Activities that meet every condition of the area: wbs (prefix of the WBS path), resource (id in req), text (name contains), minDur (days). */
-export function areaMembers(project, a) {
-  const txt = (a.text || '').trim().toLowerCase();
-  return project.activities.filter(x =>
-    (!a.wbs || String(x.wbs || '') === a.wbs || String(x.wbs || '').startsWith(a.wbs + ' / ')) &&
-    (!a.resource || (x.req && x.req[a.resource] > 0)) &&
-    (!txt || String(x.name || '').toLowerCase().includes(txt)) &&
-    (!(+a.minDur > 0) || (x.dur || 0) >= +a.minDur));
-}
-/** Area table: members, highest and mean criticality index, events that touch it, summed duration spread (sd, working days). */
-export function areaRows(res, project, areas) {
-  const sd = new Map((res.durStats || []).map(d => [d.id, d.sd]));
-  return areas.map(a => {
-    const ids = areaMembers(project, a).map(x => x.id), set = new Set(ids), crit = ids.map(id => (res.crit && res.crit[id]) || 0);
-    return { id: a.id, name: a.name || a.id, n: ids.length, maxCrit: crit.length ? Math.max(...crit) : 0, meanCrit: crit.length ? crit.reduce((s, v) => s + v, 0) / crit.length : 0,
-      events: res.events.filter(e => e.acts.some(id => set.has(id))).map(e => e.id), sdSum: ids.reduce((s, id) => s + (sd.get(id) || 0), 0) };
-  });
+// ------------------------------------------------------------------ trigger description table and diagram
+/** Trigger description table: Activity code, Activity name, state code, state name, probability, notes; one row per state, no New. */
+export const triggerTable = (triggers) => triggers.flatMap(t => t.states.map(s => ({ trigger: t.id, name: t.name || t.id, state: s.id, stateName: s.name || s.id, prob: num(s.prob), notes: s.notes || '' })));
+/** Trigger diagram: the triggers and the links between them (a link of the project from a trigger, directly or through other activities, to another
+ *  trigger). Columns follow the longest chain of trigger links. A trigger that is not an activity of the project has no links. */
+export function triggerDiagram(sp, project) {
+  const ids = new Set(sp.triggers.map(t => t.id)), succ = new Map(sp.triggers.map(t => [t.id, new Set()])), by = new Map(project.activities.map(a => [a.id, a]));
+  const reach = (from, id, seen) => { for (const a of project.activities) if (a.preds.some(p => p.id === id) && !seen.has(a.id)) { seen.add(a.id); if (ids.has(a.id)) succ.get(from).add(a.id); else reach(from, a.id, seen); } };
+  for (const t of sp.triggers) if (by.has(t.id)) reach(t.id, t.id, new Set());
+  const col = new Map(), depth = (id, d = 0) => { if (d > ids.size) return 0; let m = 0; for (const [k, s] of succ) if (s.has(id)) m = Math.max(m, depth(k, d + 1) + 1); return m; };
+  const rows = new Map(), nodes = sp.triggers.map(t => { const c = depth(t.id); col.set(t.id, c); const r = rows.get(c) || 0; rows.set(c, r + 1); return { id: t.id, label: t.name || t.id, prob: num(t.prob), col: c, row: r }; });
+  return { nodes, edges: [...succ].flatMap(([from, s]) => [...s].map(to => ({ from, to }))) };
 }
 
-// ------------------------------------------------------------------ distribution table and Risk Gantt snapshot
-/** Distribution window rows: per input its shape, O / ML / P, mean (average of 99 quantiles) and P10 / P50 / P90. */
-export function distRows(inputs) {
-  return Object.entries(inputs).map(([id, r]) => {
-    let m = 0; for (let i = 1; i <= 99; i++) m += inverse(r, i / 100);
-    return { id, dist: r.dist, o: r.o, ml: r.ml, p: r.p, mean: m / 99, p10: inverse(r, 0.1), p50: inverse(r, 0.5), p90: inverse(r, 0.9) };
+// ------------------------------------------------------------------ risk impact (tornado)
+const finishWith = (project, adds) => { const m = new Map(); for (const [a, d] of adds) m.set(a, (m.get(a) || 0) + d); return E.solveCPM({ ...project, activities: project.activities.map(a => (m.has(a.id) ? { ...a, dur: a.dur + m.get(a.id) } : a)) }).makespan; };
+/** Risk impact analysis: per trigger state the finish (engine days) of the plan with that state's values (basis o | ml | p) minus the finish of the plan
+ *  with the trigger not occurred = the sensitivity; the impact is the sensitivity x the trigger probability. A trigger's own bar is the probability-
+ *  weighted mean of its states. Triggers are ranked by the chosen measure (largest first), each followed by its states. Only duration is measured. */
+export function triggerImpact(sp, project, { basis = 'ml', measure = 'sensitivity' } = {}) {
+  const det = E.solveCPM(project), base = det.makespan, d0 = Date.parse(sp.day0 || '2024-07-15'), dayOf = iso => Math.floor((Date.parse(iso) - d0) / 864e5);
+  const rows = sp.triggers.map(t => {
+    const pt = num(t.prob) / 100, states = t.states.map(s => {
+      const adds = s.acts.map(a => [a, Math.max(0, Math.round(num(s[basis])))]);
+      for (const rid of s.risks) for (const x of sp.exceptions.filter(q => q.risk === rid)) for (const a of exceptionHits(sp, project, det, dayOf, x, basis)) adds.push([a, Math.max(0, Math.round(num(x[basis])))]);
+      const sens = finishWith(project, adds) - base;
+      return { trigger: t.id, state: s.id, name: s.name || s.id, prob: num(s.prob), sens, impact: sens * pt };
+    });
+    const sens = states.reduce((q, s) => q + s.prob / 100 * s.sens, 0);
+    return { trigger: t.id, state: null, name: t.name || t.id, prob: num(t.prob), sens, impact: sens * pt, states };
+  });
+  return rows.sort((a, b) => Math.abs(b[measure === 'impact' ? 'impact' : 'sens']) - Math.abs(a[measure === 'impact' ? 'impact' : 'sens'])).flatMap(r => [{ ...r, states: undefined }, ...r.states.sort((a, b) => Math.abs(b[measure === 'impact' ? 'impact' : 'sens']) - Math.abs(a[measure === 'impact' ? 'impact' : 'sens']))]);
+}
+
+// ------------------------------------------------------------------ areas of the scatter diagram
+export const AREA_FIELDS = ['finish', 'cost'];
+export const AREA_CONDS = ['<=', '>=', '<', '>'];
+const holds = (v, c, x) => (c === '<' ? v < x : c === '>' ? v > x : c === '>=' ? v >= x : v <= x);
+/** Area of a Monte Carlo scatter diagram: the iterations meeting every parameter (field, condition, target value); Invert takes the others. The first
+ *  parameter is the X axis, the second the Y axis. Fields: finish (working days of the first tracked activity) and cost. -> { n, prob, points } */
+export function areaResult(res, area) {
+  const n = res.iterations, col = (f) => (f === 'cost' ? Array.from(res.cost) : Array.from(res.finish[0], t => wdAt(res, t)));
+  const cols = area.params.map(p => col(p.field)), inside = new Uint8Array(n);
+  let hit = 0;
+  for (let i = 0; i < n; i++) {
+    let ok = area.params.length > 0;
+    area.params.forEach((p, k) => { if (!holds(cols[k][i], p.cond, Number(p.value))) ok = false; });
+    if (area.invert ? !ok : ok) { hit++; inside[i] = 1; }
+  }
+  return { n: hit, prob: n ? hit / n : 0, points: cols.length >= 2 ? Array.from({ length: n }, (_, i) => ({ x: cols[0][i], y: cols[1][i], in: !!inside[i] })) : [] };
+}
+
+// ------------------------------------------------------------------ Risk Gantt
+/** Risk Gantt rows: per common risk the bars of its periods (Start + Lag .. Finish) and exceptions (Start + Lag, most likely days), dates as ISO. */
+export function riskGanttRows(sp) {
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 10), add = (s, d) => iso(Date.parse(s) + Math.round(num(d)) * 864e5);
+  return sp.risks.map(r => {
+    const bars = [];
+    if (dateMs(r.start) != null) {
+      for (const p of sp.periods.filter(q => q.risk === r.id && dateMs(q.from) != null && dateMs(q.to) != null)) bars.push({ id: p.id, kind: p.kind, from: add(p.from, p.lag), to: add(p.to, p.lag) });
+      for (const x of sp.exceptions.filter(q => q.risk === r.id)) bars.push({ id: x.id, kind: 'exception', from: add(r.start, x.lag), to: add(r.start, num(x.lag) + Math.max(0, num(x.ml) - 1)) });
+    }
+    const from = bars.length ? bars.reduce((m, b) => (b.from < m ? b.from : m), bars[0].from) : r.start || '', to = bars.length ? bars.reduce((m, b) => (b.to > m ? b.to : m), bars[0].to) : r.start || '';
+    return { id: r.id, name: r.name || r.id, start: r.start, from, to, bars };
   });
 }
-/** Create the Risk Gantt: the rows are kept in the setup (a copy of a run's read-out, stamped); delete drops them. */
-export const createRiskGantt = (rows, stamp) => ({ at: stamp, rows: rows.map(r => ({ ...r })) });
