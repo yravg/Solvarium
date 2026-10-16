@@ -104,10 +104,10 @@ export default function F66Window({ api, props }) {
   // "Show this window before risk analysis" (F43): the Run button opens the Analyze risks window first, which opens this one again with { run: true }
   const runClick = () => { if (api.ext('F43') && api.ext('F43').showBefore && !(props && props.run)) api.open('F43', { tab: 'analyze', before: true }); else run(); };
   React.useEffect(() => { if (props && props.run) run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const setValues = () => {
-    const r = setProjectValues(app.project, s, pv);
+  const setValues = (three) => {       // three = 'o' | 'ml' | 'p': the Spider window's Set Optimistic / Most Likely / Pessimistic Values
+    const r = setProjectValues(app.project, s, three || pv);
     if (!r.changed.length) { setReport(t('ws.mc.sv_none')); return; }
-    const c = api.commit(r.project, t('ws.mc.sv_label', { p: pv }));
+    const c = api.commit(r.project, three ? t('ws.mc.sv_label3', { v: t('ws.mc.sv_' + three) }) : t('ws.mc.sv_label', { p: pv }));
     if (c && c.ok === false) { setErr(String(c.error)); return; }
     const e = r.changed[0];
     setReport(t('ws.mc.sv_report', { n: r.changed.length, id: e.id, from: e.from, to: e.to }));
@@ -163,7 +163,8 @@ export default function F66Window({ api, props }) {
         <div className="c4-sec" style={{ margin: '6px 14px 0' }} data-testid="f66-menu-list">
           <div className="c4-row"><b>{t('ws.mc.m_values')}</b>
             <Sel value={String(pv)} onChange={v => setPv(+v)} testid="f66-pv" options={PLEVELS.map(q => ({ v: String(q), label: 'P' + q + (q === 50 ? ' (' + t('ws.mc.default') + ')' : '') }))} />
-            <Btn onClick={setValues} disabled={ro} data-testid="f66-setvalues">{t('ws.mc.apply')}</Btn></div>
+            <Btn onClick={() => setValues()} disabled={ro} data-testid="f66-setvalues">{t('ws.mc.apply')}</Btn>
+            {['o', 'ml', 'p'].map(k => <Btn key={k} onClick={() => setValues(k)} disabled={ro} data-testid={'f66-setvalues-' + k}>{t('ws.mc.sv_' + k)}</Btn>)}</div>
           <div className="c4-row"><b>{t('ws.mc.m_import')}</b><span className="c4-grow" /><Btn onClick={importScen} disabled={ro} data-testid="f66-import">{t('ws.mc.apply')}</Btn></div>
           <div className="c4-row"><b>{t('ws.mc.m_export')}</b><span className="c4-grow" /><Btn onClick={exportScen} disabled={ro} data-testid="f66-export">{t('ws.mc.apply')}</Btn></div>
           <div className="c4-row"><b>{t('ws.mc.m_trends')}</b><span className="c4-grow" /><Btn onClick={() => api.open('F63', { recreate: true })} data-testid="f66-trends">{t('ws.mc.open')}</Btn></div>
