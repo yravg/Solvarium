@@ -203,7 +203,8 @@ function DocTab({ api, t, project, E }) {
               {diff ? <span data-testid="f70-cmp-result">{t('f70_cmp_line', { c: diff.rows, a: diff.added.length, r: diff.removed.length })}</span> : null}
               {diff && cmpDoc ? <Btn onClick={() => run(() => save(DS.mergeDocs(doc, cmpDoc).doc, t('f70_doc_merge')))} data-testid="f70-merge">{t('f70_merge')}</Btn> : null}</div>
             <div className="c7-row"><Btn kind="primary" onClick={preview} data-testid="f70-doc-preview">{t('f70_doc_preview')}</Btn>
-              <Btn onClick={() => download(api, doc.code + '.csv', new TextEncoder().encode(DS.exportDoc(doc, 'csv')), 'text/csv')} data-testid="f70-doc-export">{t('f70_doc_export')}</Btn></div>
+              <Btn onClick={() => download(api, doc.code + '.csv', new TextEncoder().encode(DS.exportDoc(doc, 'csv')), 'text/csv')} data-testid="f70-doc-export">{t('f70_doc_export')}</Btn>
+              <Btn onClick={() => api.open('F103', { source: 'doc:' + doc.code })} data-testid="f70-doc-transfer">{api.t('ws.dt.open')}</Btn></div>
           </>
         )}
       </Sec>

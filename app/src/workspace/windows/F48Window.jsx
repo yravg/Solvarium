@@ -154,13 +154,16 @@ function Books({ api, t, ro, say, books, setBooks }) {
   const merge = (list) => { setBooks(l => [...l.filter(b => !list.some(x => x.id === b.id)), ...list]); if (list[0]) setSel(list[0].id); };
   const report = (r, ok) => (r.problems.length ? say(r.problems.map(p => t('ws.c12.f48_e_' + p.code) + (p.detail ? ': ' + p.detail : '')).join('; '), true) : (merge(r.books), say(t(ok, { n: r.books.length }))));
   const addNew = () => {
-    const b = NB.newBook({ code: nb.code, kind: nb.kind, organisation: '', rows: [{ key: nb.kind === 'productivity' || nb.kind === 'consumption' ? 'ZEM_EX' : 'KEY', value: 1, unit: '', note: '' }] });
+    const b = NB.isTyped(nb.kind) && nb.code.trim() ? NB.bookFromProject(project, nb.kind, { code: nb.code.trim() }) : NB.newBook({ code: nb.code, kind: nb.kind, organisation: '', rows: [{ key: nb.kind === 'productivity' || nb.kind === 'consumption' ? 'ZEM_EX' : 'KEY', value: 1, unit: '', note: '' }] });
     if (!b.code) return say(t('ws.c12.f48_e_no_code'), true);
     if (books.some(x => x.id === b.id)) return say(t('ws.c12.f48_e_book_exists', { code: b.code }), true);
     merge([b]); setNb({ ...nb, code: '' }); say(t('ws.c12.f48_book_added', { code: b.code }));
   };
   const standard = () => { const s = NB.standardBooks(project).filter(b => !books.some(x => x.code === b.code)); merge(s); say(t('ws.c12.f48_standard_made', { n: s.length })); };
   const attached = cur && cur.attached.includes(project.name);
+  const kindLabel = (k) => (NB.isTyped(k) ? api.t('ws.dt.t_' + k) : t('ws.c12.f48_kind_' + k)); // typed books are named after the project table they mirror
+  const typed = cur && NB.isTyped(cur.kind);
+  const applyText = () => { const r = NB.applyTextBook(project, cur), n = (k) => r.rows.filter(x => x.action === k).length; const c = r.problems.length ? null : api.commit(r.project, api.t('ws.dt.tb_label', { c: cur.code })); say(c && c.ok ? api.t('ws.dt.tb_done', { a: n('add'), u: n('update'), e: n('error') }) : t('ws.c12.f48_e_not_applicable'), !(c && c.ok)); };
   return (
     <>
       <Sec title={t('ws.c12.f48_books', { n: books.length })} testid="f48-books" right={<><Btn onClick={standard} disabled={ro} data-testid="f48-standard" {...tp(api, 'book.standard')}>{t('ws.c12.f48_standard')}</Btn>
@@ -171,22 +174,24 @@ function Books({ api, t, ro, say, books, setBooks }) {
           <table className="c4-tbl"><thead><tr><th>{t('ws.c12.f48_code')}</th><th>{t('ws.c12.f48_kind')}</th><th className="n">{t('ws.c12.f48_version')}</th><th>{t('ws.c12.f48_org')}</th><th className="n">{t('ws.c12.f48_rows')}</th><th className="n">{t('ws.c12.f48_projects')}</th><th>{t('ws.c12.f48_attached')}</th></tr></thead>
             <tbody>{books.map(b => (
               <tr key={b.id} data-testid={'f48-book-' + b.code} data-ctx="c12.book" style={b.id === sel ? { background: 'rgba(217,72,43,.07)' } : undefined} onClick={() => setSel(b.id)}>
-                <td><b>{b.code}</b></td><td>{t('ws.c12.f48_kind_' + b.kind)}</td><td className="n">v{b.version}</td><td>{b.organisation}</td><td className="n">{b.rows.length}</td><td className="n" data-testid={'f48-book-projects-' + b.code}>{b.attached.length}</td><td className="c4-muted">{b.attached.join(', ') || '—'}</td>
+                <td><b>{b.code}</b></td><td>{kindLabel(b.kind)}</td><td className="n">v{b.version}</td><td>{b.organisation}</td><td className="n">{b.rows.length}</td><td className="n" data-testid={'f48-book-projects-' + b.code}>{b.attached.length}</td><td className="c4-muted">{b.attached.join(', ') || '—'}</td>
               </tr>))}</tbody></table>)}
         <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <label style={field}>{t('ws.c12.f48_code')}<Txt value={nb.code} onChange={(v) => setNb(c => ({ ...c, code: v }))} width={120} testid="f48-newbook-code" /></label>
-          <label style={field}>{t('ws.c12.f48_kind')}<Sel value={nb.kind} onChange={(v) => setNb(c => ({ ...c, kind: v }))} testid="f48-newbook-kind" options={NB.KINDS.map(k => ({ v: k, label: t('ws.c12.f48_kind_' + k) }))} /></label>
+          <label style={field}>{t('ws.c12.f48_kind')}<Sel value={nb.kind} onChange={(v) => setNb(c => ({ ...c, kind: v }))} testid="f48-newbook-kind" options={NB.KINDS.map(k => ({ v: k, label: kindLabel(k) }))} /></label>
           <Btn onClick={addNew} disabled={ro} data-testid="f48-newbook" {...tp(api, 'book.new')}>{t('ws.c12.f48_new_book')}</Btn>
         </div>
       </Sec>
       {cur ? (
         <Sec title={cur.code + ' · v' + cur.version} testid="f48-book-edit" right={<>
+          {['script', 'filter', 'formula'].includes(cur.kind) ? <Btn onClick={applyText} disabled={ro || probs.length > 0} data-testid="f48-apply-text">{api.t('ws.dt.tb_apply')}</Btn> : null}
           <Btn onClick={() => upd(b => ({ ...b, attached: attached ? b.attached.filter(x => x !== project.name) : [...b.attached, project.name] }))} disabled={ro} data-testid="f48-attach" {...tp(api, 'book.attach')}>{attached ? t('ws.c12.f48_detach') : t('ws.c12.f48_attach')}</Btn>
           <Btn onClick={() => { setBooks(l => l.map(b => (b.id === cur.id ? { ...b, version: b.version + 1, id: b.code.toLowerCase() + '@' + (b.version + 1) } : b))); setSel(cur.code.toLowerCase() + '@' + (cur.version + 1)); }} disabled={ro || probs.length > 0} data-testid="f48-bump" {...tp(api, 'book.version')}>{t('ws.c12.f48_new_version')}</Btn>
           <Btn kind="link" onClick={() => { setBooks(l => l.filter(b => b.id !== cur.id)); setSel(''); }} disabled={ro} data-testid="f48-book-del" {...tp(api, 'book.remove')}>{t('ws.c12.f48_remove')}</Btn></>}>
           <div style={{ display: 'flex', gap: 10, marginBottom: 8 }}>
             <label style={field}>{t('ws.c12.f48_org')}<Txt value={cur.organisation} onChange={(v) => upd(b => ({ ...b, organisation: v }))} width={180} testid="f48-org" /></label>
           </div>
+          {typed ? <TypedRows api={api} t={t} ro={ro} cur={cur} upd={upd} say={say} /> : (<>
           <table className="c4-tbl" data-testid="f48-rows"><thead><tr><th>{t('ws.c12.f48_key')}</th><th className="n">{t('ws.c12.f48_value')}</th><th>{t('ws.c12.f48_unit')}</th><th>{t('ws.c12.f48_note')}</th><th aria-label={tr('ws.au.col_actions')} /></tr></thead>
             <tbody>{cur.rows.map((r, i) => (
               <tr key={i} data-ctx="c12.bookrow">
@@ -197,6 +202,7 @@ function Books({ api, t, ro, say, books, setBooks }) {
                 <td><Btn kind="link" onClick={() => upd(b => ({ ...b, rows: b.rows.filter((_, j) => j !== i) }))} disabled={ro} data-testid={'f48-row-del-' + i} {...tp(api, 'book.row_remove')}>{t('ws.c12.f48_remove')}</Btn></td>
               </tr>))}</tbody></table>
           <Btn onClick={() => upd(b => ({ ...b, rows: [...b.rows, { key: '', value: NB.TEXT_KINDS.includes(b.kind) ? '' : 1, unit: '', note: '' }] }))} disabled={ro} data-testid="f48-row-add" {...tp(api, 'book.row_add')}>{t('ws.c12.f48_add_row')}</Btn>
+          </>)}
           {probs.length ? <ul className="c4-bad" style={{ margin: '8px 0 0', paddingLeft: 18 }} data-testid="f48-book-problems">{probs.map((p, i) => <li key={i}>{t('ws.c12.f48_e_' + p.code) + (p.detail ? ': ' + p.detail : '')}</li>)}</ul> : <div className="c4-good" style={{ marginTop: 6 }}>{t('ws.c12.f48_book_ok')}</div>}
         </Sec>) : null}
     </>
@@ -256,5 +262,23 @@ function Norms({ api, t, ro, say, books, setBooks }) {
               <Btn kind="link" onClick={() => addNorm(u)} disabled={ro} data-testid={'f48-an-' + u.key} {...tp(api, 'norm.add')}>{t('ws.c12.f48_add_norm')}</Btn></span> : null}</li>)}</ul> : null}
         </>)}
     </Sec>
+  );
+}
+
+// a typed book (rows over the columns of the project table it mirrors): edit cells, add and delete rows, send it to the project through Data transfer (F103)
+function TypedRows({ api, t, ro, cur, upd, say }) {
+  const cols = NB.bookColumns(cur.kind), dt = (k, v) => api.t('ws.dt.' + k, v);
+  const edit = (r, c, v) => upd(b => NB.setCell(b, r.key, c.code, c.type === 'NUM' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : v));
+  const add = () => { if (cur.rows.some(r => r.key === '')) return say(dt('b_dup'), true); upd(b => NB.addRow(b, {})); };
+  return (
+    <>
+      <div style={{ overflowX: 'auto' }}><table className="c4-tbl" data-testid="f48-typed-rows"><thead><tr>{cols.map(c => <th key={c.code}>{c.code}</th>)}<th aria-label={tr('ws.au.col_actions')} /></tr></thead>
+        <tbody>{cur.rows.map((r, i) => (
+          <tr key={i} data-testid={'f48-typed-row-' + i}>{cols.map(c => <td key={c.code}><Txt value={String(r.cells[c.code] ?? '')} onChange={(v) => edit(r, c, v)} width={c.code.length > 5 ? 110 : 80} testid={'f48-cell-' + i + '-' + c.code} /></td>)}
+            <td><Btn kind="link" onClick={() => upd(b => NB.removeRow(b, r.key))} disabled={ro} data-testid={'f48-typed-del-' + i}>{dt('b_del', { k: r.key })}</Btn></td></tr>))}</tbody></table></div>
+      {cur.rows.length ? null : <div className="c4-muted">{dt('b_empty')}</div>}
+      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}><Btn onClick={add} disabled={ro} data-testid="f48-typed-add">{dt('b_add')}</Btn>
+        <Btn kind="primary" onClick={() => api.open('F103', { source: 'book:' + cur.code, table: cur.kind })} data-testid="f48-typed-transfer">{dt('b_transfer')}</Btn></div>
+    </>
   );
 }
