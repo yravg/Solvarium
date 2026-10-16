@@ -21,6 +21,13 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'help-wave-e3', date: '2026-10-16', title: 'Spider help parity, wave E3: objects and books', entries: [
+    e('E3-01', 'new', 'Overtime objects', 'Named overtime periods with a calendar, a percent per cost component and their resources, with group edit. Stored on the project and in reference books; the cost calculation still reads the tier rule.',
+      s('F57', 'f57-tab-overtime', 'Open the Overtime tab.', {"tab":"overtime"}),
+      s('F57', 'f57-obj', 'Overtime objects are stored, not yet used in cost.', {"tab":"overtime"})),
+    e('E3-02', 'new', 'Period and structure books in Data Transfer', 'Resource, cost, material and productivity period books (by object or by type), resource production, overtime, skill assignments, phases, structures, nodes and the performance archive transfer into the project like any table.',
+      s('F103', 'f103-table', 'Pick a period, overtime, structure or archive table.', {})),
+  ] },
   { id: 'help-a', date: '2026-10-15', title: 'Spider help parity, wave A: Data transfer', entries: [
     e('HA-01', 'new', 'Data transfer window', 'Rows of a document or reference book go into resources, materials, calendars, links, assignments, cost components and centers, matched by linking fields, with a preview, counts and Undo.',
       s('F103', 'f103-source', 'Pick the document or reference book to transfer.', {}),

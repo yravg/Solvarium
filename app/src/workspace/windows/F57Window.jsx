@@ -7,6 +7,8 @@ import { tr } from '../../i18n/index.js';
 import * as RM from '../logic/resModel.js';
 import * as PR from '../logic/periods.js';
 import * as OT from '../logic/overtime.js';
+import * as OB from '../logic/otObjects.js';
+import * as CB from '../logic/calendarBook.js';
 import { usageOf, planContext } from '../logic/plan.js';
 import { fmtDay, monthYear } from '../../i18n/format.js';
 import { S, mono, useLive, Btn, Pill, Tabs, Check, Sel, n0, n1, n2, saveProject } from './c05ui.jsx';
@@ -222,6 +224,7 @@ function Overtime({ api, p, t, save, err, bump, setMsg }) {
   const tag = { weekend: t('ws.f57.case_weekend'), weekdays: t('ws.f57.case_weekdays'), to18: t('ws.f57.case_to18') };
   return (
     <>
+      <OtObjects api={api} p={p} t={t} save={save} setMsg={setMsg} />
       <div style={{ ...S.card, padding: 12 }} data-testid="f57-ot">
         <div style={S.lbl}>{t('ws.f57.ot_title')}</div>
         <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', margin: '8px 0' }}>
@@ -290,6 +293,58 @@ function Overtime({ api, p, t, save, err, bump, setMsg }) {
         <div style={{ ...S.sub, marginTop: 6 }}>{t('ws.f57.effect_note')}</div>
       </div>
     </>
+  );
+}
+// Overtime objects (Spider Overtime table / properties / group): named overtime periods kept in the project. STORED ONLY, the cost and time calculation reads the tier rule below.
+function OtObjects({ api, p, t, save, setMsg }) {
+  const list = OB.readOt(p), cals = CB.readBook(p).calendars;
+  const blank = { code: '', name: '', calendar: '', comps: '', resources: '', notes: '' };
+  const [d, setD] = React.useState(null), [sel, setSel] = React.useState([]), [gc, setGc] = React.useState(''), [gp, setGp] = React.useState('');
+  const fail = (e) => setMsg({ tone: 'bad', text: t('ws.f57.obj_err_' + e) });
+  const edit = (o) => setD({ ...o, comps: OB.compsText(o.comps), resources: o.resources.join(', '), old: o.code });
+  const apply = () => {
+    const comps = OB.parseComps(d.comps); if (!comps) return fail('comp_syntax');
+    const o = { code: d.code.trim(), name: d.name, calendar: d.calendar, notes: d.notes, comps, resources: d.resources.split(/[;,\s]+/).filter(Boolean) };
+    if (d.old && d.old !== o.code && list.some(x => x.code === o.code)) return fail('code');
+    const r = OB.setOt(api.project(), o); if (r.error) return fail(r.error);
+    const q = d.old && d.old !== o.code ? OB.removeOt(r.project, d.old).project : r.project;
+    if (save(q, t('ws.f57.obj_label', { code: o.code }))) setD(null);
+  };
+  const remove = (code) => { const r = OB.removeOt(api.project(), code); if (r.error) return fail(r.error); setSel(s => s.filter(x => x !== code)); save(r.project, t('ws.f57.obj_removed', { code })); };
+  const group = () => { const r = OB.setOtGroup(api.project(), sel, { comps: { [gc]: Number(String(gp).replace(',', '.')) } }); if (r.error) return fail(r.error); save(r.project, t('ws.f57.obj_group_label', { n: sel.length })); };
+  const compOpts = [...new Set(list.flatMap(o => Object.keys(o.comps)))];
+  const field = (k, w) => <input value={d[k]} onChange={e => setD({ ...d, [k]: e.target.value })} data-testid={'f57-obj-' + k} style={{ ...S.input, width: w }} />;
+  return (
+    <div style={{ ...S.card, padding: 12 }} data-testid="f57-obj">
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><span style={S.lbl}>{t('ws.f57.obj_title')}</span><Pill title={t('ws.f57.obj_stored_tip')}>{t('ws.f57.obj_stored')}</Pill></div>
+      <div style={{ ...S.sub, margin: '4px 0 6px' }}>{t('ws.f57.obj_note')}</div>
+      {list.length ? (
+        <table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
+          <thead><tr><th aria-label={t('ws.f57.obj_select')} />{['code', 'name', 'calendar', 'comps', 'resources'].map(k => <th key={k} style={{ ...S.th, textAlign: 'left' }}>{t('ws.f57.obj_th_' + k)}</th>)}<th aria-label={tr('ws.au.col_actions')} /></tr></thead>
+          <tbody>{list.map(o => (
+            <tr key={o.code} data-testid={'f57-obj-row-' + o.code} style={{ borderTop: '1px solid var(--track)' }}>
+              <td style={S.td}><input type="checkbox" aria-label={t('ws.f57.obj_select')} checked={sel.includes(o.code)} onChange={() => setSel(s => (s.includes(o.code) ? s.filter(x => x !== o.code) : [...s, o.code]))} data-testid={'f57-obj-sel-' + o.code} /></td>
+              <td style={S.td}><b style={{ fontFamily: mono }}>{o.code}</b></td><td style={S.td}>{o.name}</td><td style={S.td}>{o.calendar}</td>
+              <td style={S.td}>{OB.compsText(o.comps).replace(/=/g, ' +') + (Object.keys(o.comps).length ? ' %' : '')}</td><td style={S.td}>{o.resources.join(', ')}</td>
+              <td style={S.td}><Btn onClick={() => edit(o)} testid={'f57-obj-edit-' + o.code}>{t('ws.f57.obj_edit')}</Btn> <Btn onClick={() => remove(o.code)} testid={'f57-obj-del-' + o.code}>{t('ws.f57.obj_delete')}</Btn></td>
+            </tr>))}</tbody>
+        </table>) : <div style={S.sub}>{t('ws.f57.obj_none')}</div>}
+      {d ? (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }} data-testid="f57-obj-form">
+          <label style={S.sub}>{t('ws.f57.obj_th_code')} {field('code', 70)}</label><label style={S.sub}>{t('ws.f57.obj_th_name')} {field('name', 130)}</label>
+          <label style={S.sub}>{t('ws.f57.obj_th_calendar')} <Sel value={d.calendar} onChange={v => setD({ ...d, calendar: v })} width={120} testid="f57-obj-calendar" options={[{ value: '', label: '-' }, ...cals.map(c => ({ value: c.code, label: c.code }))]} /></label>
+          <label style={S.sub}>{t('ws.f57.obj_th_comps')} {field('comps', 150)}</label><label style={S.sub}>{t('ws.f57.obj_th_resources')} {field('resources', 120)}</label><label style={S.sub}>{t('ws.f57.obj_th_notes')} {field('notes', 150)}</label>
+          <Btn kind="primary" onClick={apply} testid="f57-obj-apply">{t('ws.f57.apply')}</Btn><Btn onClick={() => setD(null)} testid="f57-obj-cancel">{t('ws.f57.obj_cancel')}</Btn>
+          <span style={S.sub}>{t('ws.f57.obj_comps_tip')}</span>
+        </div>) : <div style={{ marginTop: 8 }}><Btn onClick={() => setD(blank)} testid="f57-obj-add">{t('ws.f57.obj_add')}</Btn></div>}
+      {sel.length ? (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }} data-testid="f57-obj-group">
+          <span style={S.lbl}>{t('ws.f57.obj_group', { n: sel.length })}</span>
+          <input value={gc} onChange={e => setGc(e.target.value)} placeholder={t('ws.f57.obj_th_comps')} list="f57-obj-comps" data-testid="f57-obj-gc" style={{ ...S.input, width: 90 }} /><datalist id="f57-obj-comps">{compOpts.map(c => <option key={c} value={c} />)}</datalist>
+          <input value={gp} onChange={e => setGp(e.target.value)} data-testid="f57-obj-gp" style={{ ...S.input, ...S.num, width: 56 }} /> %
+          <Btn disabled={!gc || gp === ''} onClick={group} testid="f57-obj-group-apply">{t('ws.f57.apply')}</Btn>
+        </div>) : null}
+    </div>
   );
 }
 const fmt2 = (x) => (Math.round(x * 100) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
