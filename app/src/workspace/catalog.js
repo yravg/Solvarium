@@ -857,6 +857,15 @@ export const CATALOG = [
   "cluster": "wb"
  },
  {
+  "id": "F108",
+  "name": "Formulas: the Formula Table and window, groups, Execute, Execute group and Execute automatically on the activity table",
+  "short": "Formulas",
+  "category": "plan",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "wb"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",

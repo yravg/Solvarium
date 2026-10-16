@@ -150,6 +150,27 @@ await pg.click('[data-testid="wq-cm-props"]');
 await pg.waitForSelector('[data-testid="f01-root"], [data-testid^="f01"]');
 ok(true, 'Properties opens the activity window');
 
+console.log('Formulas window');
+await pg.evaluate(() => window.__wsApp.wsSetExt('F49', { fields: [{ code: 'Cost2', name: 'Cost2', type: 'number', options: [] }], values: {}, renames: {} }, 'user field'));
+await pg.evaluate(() => window.__wsApp.wsOpen('F108', {}));
+await pg.waitForSelector('[data-testid="f108-root"]');
+await pg.click('[data-testid="f108-new"]');
+await pg.fill('[data-testid="f108-d-name"]', 'Ten times'); await pg.fill('[data-testid="f108-d-group"]', 'Cost');
+await pg.fill('[data-testid="f108-d-formula"]', 'Cost2 = Duration * 10');
+await pg.check('[data-testid="f108-d-sched"]');
+await pg.click('[data-testid="f108-save"]');
+await pg.waitForSelector('[data-testid="f108-row-1"]');
+ok(await pg.locator('[data-testid="f108-g-Cost"]').count() === 1, 'a new group appears in the group list when a formula uses it');
+await pg.click('[data-testid="f108-row-1"]');
+await pg.click('[data-testid="f108-exec"]');
+await pg.waitForSelector('[data-testid="f108-msg"]');
+const cost = await pg.evaluate(() => { const a = window.__wsApp.project.activities.find(x => x.dur > 0); return { v: (window.__wsApp.project.ext.F49.values[a.id] || {}).Cost2, d: a.dur }; });
+ok(cost.v === String(cost.d * 10) || cost.v === cost.d * 10, 'Execute writes Duration * 10 into the user field: ' + cost.d + ' -> ' + cost.v);
+await pg.fill('[data-testid="f108-gname"]', 'Moved'); await pg.click('[data-testid="f108-put"]');
+ok(await pg.locator('[data-testid="f108-g-Moved"]').count() === 1 && await pg.locator('[data-testid="f108-g-Cost"]').count() === 0, 'Put into group moves the formula and the empty group is deleted');
+const before = await pg.evaluate(() => { const a = window.__wsApp.project.activities[0]; const p = { ...window.__wsApp.project, activities: window.__wsApp.project.activities.map((x, i) => (i === 0 ? { ...x, dur: x.dur + 3 } : x)) }; window.__wsApp.wsCommit(p, 'test edit'); return { d: window.__wsApp.project.activities[0].dur, v: (window.__wsApp.project.ext.F49.values[a.id] || {}).Cost2 }; });
+ok(Number(before.v) === before.d * 10, 'a flagged formula runs after scheduling: duration ' + before.d + ' -> Cost2 ' + before.v);
+
 console.log(errors.length ? 'page errors: ' + errors.slice(0, 5).join(' | ') : 'no page errors');
 ok(errors.length === 0, 'no page errors');
 await browser.close();
