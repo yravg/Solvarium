@@ -12,7 +12,7 @@
 // crew and the member a pool picked as plain resource rows too: they are matched to the crew / pool first (units used up per resource), what is left is a
 // resource of its own. ASSUMED: a pool picks the first of its members that has units left in `assigns`, else the member the levelling model resolves.
 import { readAssignments, srcOf, num, str, volumeOf } from '../../workspace/logic/resModel.js';
-import { readSkills } from '../../workspace/logic/crews.js';
+import { readSkills, readTeams } from '../../workspace/logic/crews.js';
 import { parseSpiderDate } from '../../io/spider.js';
 
 const has = (v) => v !== undefined && v !== null && v !== '';
@@ -68,11 +68,20 @@ export function asgTree(project, actId, A) {
     rows.push({ key: actId + '|p:' + m.code, lvl: 1, kind: 'pool', code: m.code, name: sk.name || (r.kind === 'skill' ? r.name : m.code), number: m.units, cost: costOf(poolFile, m.code, pick ? (f.cost != null ? f.cost : m.cost) : 0), start: f.start ?? null, fin: f.fin ?? null, prod: null, unit, tint: 'pool' });
     if (pick) rows.push(leaf('p:' + m.code + '/', pick, m.units, m.cost));
   }
+  // F51 teams (help 298): the resources labelled with a team go under a team row (kind 'team', key act|t:team), the others stay first-level rows
+  const tms = new Map(readTeams(project, actId).map(t => [t.id, t])), teamName = new Map([...tms].map(([id, t]) => [id, t.name]));
+  const teams = new Map();
   for (const r of list) {
     if (r.members) continue;
     const n = left.get(r.code) || 0;
-    if (n > EPS) { left.set(r.code, 0); rows.push(leaf('', r.code, n, r.cost * (n / r.number), n >= r.number - EPS)); }
+    if (!(n > EPS)) continue;
+    left.set(r.code, 0);
+    if (r.team && teamName.has(r.team)) {
+      const g = teams.get(r.team) || teams.set(r.team, { tail: [] }).get(r.team);
+      g.tail.push(leaf('t:' + r.team + '/', r.code, n, r.cost * (n / r.number), n >= r.number - EPS));
+    } else rows.push(leaf('', r.code, n, r.cost * (n / r.number), n >= r.number - EPS));
   }
+  for (const [id, g] of teams) rows.push({ key: actId + '|t:' + id, lvl: 1, kind: 'team', code: id, name: teamName.get(id), color: tms.get(id).color || null, number: g.tail.length, cost: g.tail.reduce((s, k) => s + (k.cost || 0), 0), start: g.tail.reduce((m, k) => lo(m, k.start), null), fin: g.tail.reduce((m, k) => hi(m, k.fin), null), prod: null, unit, tint: 'crew' }, ...g.tail);
   return rows;
 }
 
