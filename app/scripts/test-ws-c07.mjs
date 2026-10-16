@@ -842,6 +842,7 @@ await t('Strings: every key the windows use exists in English and Indonesian wit
   for (const k of ['upload', 'notes', 'delete', 'open']) used.add('f65_act_' + k);
   { const { XER_MAP, SPIDER_MAP } = await import('../src/workspace/logic/importMapping.js'); for (const [, , tg] of [...XER_MAP, ...SPIDER_MAP]) used.add('f16_tg_' + tg); used.add('f16_tg_user_field'); used.add('f16_tg_activity_code'); }
   for (const k of ['activities', 'links', 'durations', 'lags']) used.add('f12_pre_' + k);
+  used.add('f70_sa_exists'); // t('f70_sa_' + r.error) in F70Window saveAsNow
   const bare = [...used].filter(k => /_$/.test(k)); // 'f13_source_' + x style prefixes are covered above
   const missing = [...used].filter(k => !/_$/.test(k) && !(('ws.c7.' + k) in c07.en));
   eq(missing, [], 'no missing key (' + used.size + ' keys used)'); void bare;
