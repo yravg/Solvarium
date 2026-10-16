@@ -4795,18 +4795,19 @@
    "kind": "help-topic",
    "title": "Add / edit / move / copy / delete phases (Gantt, WBS), pop-ups",
    "area": "spider-help-s2",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Add / edit / move / copy / delete phases (Gantt, WBS), pop-ups (help idx 141-147,152-155)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/phaseOps.js"
    ],
    "tests": [
-    "test:e2-paste-recode"
+    "test:e2-paste-recode",
+    "test:e2-ui"
    ],
    "windowId": null,
    "windows": [],
-   "gap": "change codes on paste and Paste same level done; Insert same level open",
+   "gap": null,
    "size": "M"
   },
   {
@@ -5035,7 +5036,7 @@
    "kind": "help-topic",
    "title": "Activity / group pop-ups on Gantt and network",
    "area": "spider-help-s2",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Activity / group pop-ups on Gantt and network (help idx 187,188,194)",
    "prd": [],
    "code": [
@@ -5043,11 +5044,12 @@
     "app/src/workspace/logic/reportsMenu.js"
    ],
    "tests": [
-    "test:e2-filter-direct"
+    "test:e2-filter-direct",
+    "test:e2-ui"
    ],
    "windowId": null,
    "windows": [],
-   "gap": "beam \"linked with selected only\" done; Expand to assignments open",
+   "gap": null,
    "size": "S"
   },
   {
@@ -5605,12 +5607,14 @@
     "app/src/workspace/windows/F11Window.jsx",
     "app/src/workspace/logic/spiderColumns.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:ws-c05"
+   ],
    "windowId": null,
    "windows": [
     "F09"
    ],
-   "gap": "F11Window.jsx grid: act x resource, number, numberMin, prod, load, loadMin, overcap. Missing columns: Type, ASAP/ALAP, Interruptibility, Index, start/finish, float, remaining cost, scheduled qty, notes. F09 generic assign table (spiderColum",
+   "gap": "Start / Finish / Total float added (off until chosen). Still missing: ASAP/ALAP, Interruptibility, Index, remaining cost, scheduled qty, notes",
    "size": "M"
   },
   {
@@ -5673,17 +5677,20 @@
    "kind": "help-topic",
    "title": "Assignment / group pop-up (Color, Filter, Delete, Replace, Remove from skill, Cut)",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Assignment / group pop-up (Color, Filter, Delete, Replace, Remove from skill, Cut) (help idx 272, 273)",
    "prd": [],
-   "code": [],
+   "code": [
+    "app/src/workspace/logic/ganttAsgMenu.js",
+    "app/src/state/ganttViewHelpers.js"
+   ],
    "tests": [
     "test:e2-asg-menu",
     "test:e2-ui"
    ],
    "windowId": null,
    "windows": [],
-   "gap": "assignment row pop-up Properties and Delete done; Color, Filter, Replace, Remove from skill, Cut and the group pop-up open",
+   "gap": null,
    "size": "M"
   },
   {
@@ -5740,7 +5747,7 @@
     "F11",
     "F51"
    ],
-   "gap": "crew row Properties done; team pop-up (no team rows) and skill pool menu open",
+   "gap": "team rows and pop-up and the skill-pool row menu done; the group window is open",
    "size": "M"
   },
   {
@@ -5842,16 +5849,22 @@
    "kind": "help-topic",
    "title": "Team pop-up on Activity Gantt",
    "area": "spider-help-s4",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Team pop-up on Activity Gantt (help idx 298)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/analysis/gantt/asgTree.js",
+    "app/src/workspace/logic/ganttAsgMenu.js"
+   ],
+   "tests": [
+    "test:e2-asg-menu",
+    "test:e2-ui"
+   ],
    "windowId": null,
    "windows": [
     "F51"
    ],
-   "gap": "no team rows / pop-up (Properties, Color, Copy/Paste colour, Delete) on the Gantt found; teams edited in F51 only",
+   "gap": null,
    "size": "M"
   },
   {
@@ -6115,7 +6128,6 @@
     "app/src/workspace/logic/formula.js"
    ],
    "tests": [
-    "test:wc-formula",
     "test:e2-formula-table",
     "test:e2-ui"
    ],
@@ -6123,7 +6135,7 @@
    "windows": [
     "F49"
    ],
-   "gap": "help wave E2: groups, Execute, auto after scheduling / performance input / cost calculation, Insert field / function. Open: targets beyond activity user fields, Formulas on table toolbars other than the Action menu",
+   "gap": "targets on resource and material tables (no user fields there) are open; activity user fields, Name, Duration, Volume, Priority and the Gantt toolbar button are done",
    "size": "L"
   },
   {
