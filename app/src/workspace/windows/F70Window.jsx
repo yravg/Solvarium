@@ -8,6 +8,7 @@ import { registry, statusCounts } from '../logic/cmdRegistry.js';
 import { groupRows, reasonCounts, filterRows, toCsv, whereWhy, runsInConsole, canInsert } from '../logic/cmdPalette.js';
 import { phases, copyPhaseAsProject, updatePhaseByProject } from '../logic/phaseOps.js';
 import * as DS from '../logic/docSheets.js';
+import { bookToDoc } from '../logic/normBooks.js';
 import { applyBook, parseBook, auditRecord, updateBookVersion } from '../logic/refBooks.js';
 import { useT, useRev, Chip, Btn, Sec, Callout, lead, Tabs, Kpi, download, exportCtx, f70Get, f70Set } from './c07kit.jsx';
 import { logAudit } from '../../projects/auditLog.js';
@@ -172,6 +173,7 @@ function PhaseTab({ api, t, project, E }) {
 // ---------------------------------------------------------------- document sheet
 function DocTab({ api, t, project, E }) {
   const ext = f70Get(api), [code, setCode] = React.useState(null), [cmp, setCmp] = React.useState(''), [formula, setFormula] = React.useState('NEWDUR = ROUND(DUR * 1.10)');
+  const [bk, setBk] = React.useState(''), [bkRows, setBkRows] = React.useState([]), [bkType, setBkType] = React.useState(''); // REFSELECT: objects of a reference book go into this document
   const [pick, setPick] = React.useState([]); // DOCADDCOLUMNDOC: the chosen columns of the other document, in the order they are added
   const [flt, setFlt] = React.useState({ field: '', op: 'contains', value: '' }), [msg, setMsg] = React.useState(null), [prev, setPrev] = React.useState(null);
   const doc = ext.docs.find(d => d.code === code) || ext.docs[0] || null;
@@ -184,6 +186,8 @@ function DocTab({ api, t, project, E }) {
   const applyNow = () => { const r = DS.applyAccepted(project, prev.rows), res = api.commit(r.project, t('f70_doc_apply_l')); if (res && res.ok) { api.toast(t('f70_doc_applied', { n: r.applied })); setPrev(null); } };
   const cmpDoc = ext.docs.find(d => d.code === cmp), cmpCols = cmpDoc ? cmpDoc.fields.filter(f => f.code !== cmpDoc.key) : [],
     addCols = () => run(() => { const used = new Set(doc.fields.map(f => f.code)); const cols = pick.filter(c => cmpCols.some(f => f.code === c)).map(c => { let n = c, i = 2; while (used.has(n)) n = c + '_' + i++; used.add(n); return { code: c, newCode: n }; }); save(DS.addColumnsFrom(doc, cmpDoc, cols), t('f70_addcols')); setPick([]); }),
+    books = api.prefs('F48').get('books', []), bookDoc = (books.find(b => b.code === bk) ? bookToDoc(books.find(b => b.code === bk)) : null), bookTypes = bookDoc && bookDoc.fields.some(f => f.code === 'TYPE') ? [...new Set(bookDoc.rows.map(r => r.TYPE).filter(Boolean))] : [],
+    addRows = () => run(() => { const r = DS.addRowsFromBook(doc, bookDoc, bkRows); save(r.doc, t('f70_selobj')); setBkRows([]); setMsg(t('f70_selobj_n', { a: r.added, s: r.skipped })); }),
     move = (c, d) => setPick(p => { const i = p.indexOf(c), j = i + d; if (i < 0 || j < 0 || j >= p.length) return p; const q = [...p]; [q[i], q[j]] = [q[j], q[i]]; return q; }), diff = doc && cmpDoc ? (() => { try { return DS.compareDocs(doc, cmpDoc); } catch { return null; } })() : null;
   return (
     <div className="c7-body" data-testid="f70-doc">
@@ -213,6 +217,14 @@ function DocTab({ api, t, project, E }) {
                   <Btn onClick={() => move(c, 1)} disabled={i === pick.length - 1} aria-label={t('f70_down', { c })} data-testid={'f70-addcol-down-' + c}>{'↓'}</Btn></span>)}
                   <Btn kind="primary" onClick={addCols} disabled={!pick.length} data-testid="f70-addcol-go">{t('f70_addcols_go', { n: pick.length })}</Btn></div>
               </div>) : null}
+            <div data-testid="f70-selobj"><b>{t('f70_selobj')}</b>
+              <div className="c7-row"><select value={bk} onChange={e => { setBk(e.target.value); setBkRows([]); setBkType(''); }} aria-label={t('f70_selobj_book')} data-testid="f70-selobj-book"><option value="">-</option>{books.map(b => <option key={b.code} value={b.code}>{b.code}</option>)}</select>
+                {bookTypes.length ? <><select value={bkType} onChange={e => setBkType(e.target.value)} aria-label={t('f70_selobj_type')} data-testid="f70-selobj-type"><option value="">-</option>{bookTypes.map(x => <option key={x} value={x}>{x}</option>)}</select>
+                  <Btn onClick={() => setBkRows(bookDoc.rows.map((r, i) => (r.TYPE === bkType ? i : -1)).filter(i => i >= 0))} disabled={!bkType} data-testid="f70-selobj-bytype">{t('f70_selobj_bytype')}</Btn></> : null}
+                {bookDoc ? <Btn onClick={() => setBkRows(bookDoc.rows.map((_, i) => i))} data-testid="f70-selobj-all">{t('f70_selobj_all')}</Btn> : null}</div>
+              {bookDoc ? <div className="c7-row">{bookDoc.rows.slice(0, 60).map((r, i) => <label key={i} className="c7-chk"><input type="checkbox" checked={bkRows.includes(i)} onChange={e => setBkRows(p => (e.target.checked ? [...p, i] : p.filter(x => x !== i)))} data-testid={'f70-selobj-row-' + i} />{String(r[bookDoc.key] ?? i + 1)}</label>)}
+                <Btn kind="primary" onClick={addRows} disabled={!bkRows.length} data-testid="f70-selobj-go">{t('f70_selobj_go', { n: bkRows.length })}</Btn></div> : null}
+            </div>
             <div className="c7-row"><Btn kind="primary" onClick={preview} data-testid="f70-doc-preview">{t('f70_doc_preview')}</Btn>
               <Btn onClick={() => download(api, doc.code + '.csv', new TextEncoder().encode(DS.exportDoc(doc, 'csv')), 'text/csv')} data-testid="f70-doc-export">{t('f70_doc_export')}</Btn>
               <Btn onClick={() => api.open('F103', { source: 'doc:' + doc.code })} data-testid="f70-doc-transfer">{api.t('ws.dt.open')}</Btn></div>
