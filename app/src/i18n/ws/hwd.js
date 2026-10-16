@@ -112,6 +112,8 @@ const S = {
   // help cross-check: distribution options, responsible manager
   'gw_unused': ['Delete unused (Subprojects distribution options):', 'Hapus yang tidak dipakai (opsi distribusi subproyek):'], 'gw_unused_res': ['Resources', 'Sumber daya'], 'gw_unused_cal': ['Calendars', 'Kalender'],
   'gw_by': ['Returned by', 'Dikembalikan oleh'],
+  // help cross-check: portfolio and project properties
+  'pf_target': ['Target finish', 'Target selesai'], 'pf_note': ['Note', 'Catatan'], 'pf_pcode': ['Project code', 'Kode proyek'], 'pf_color': ['Color on the diagram', 'Warna pada diagram'],
   'tt_col_legendType': ['Legend type', 'Jenis legenda'], 'tt_col_legendFile': ['Legend file', 'Berkas legenda'], 'tt_col_legend': ['Legend', 'Legenda'],
 };
 const en = {}, id = {};
