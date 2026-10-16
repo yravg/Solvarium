@@ -1,6 +1,7 @@
 // Wave E2 (help-wave-E2): plan views. Links window and extra link columns, network moves, Resource Gantt menus, formula table. English and Indonesian.
 const S = {
   // Links window (help topic Links window) + extra Link Table columns
+  'asg_props': ['Properties', 'Properti'], 'asg_del': ['Delete assignment', 'Hapus penugasan'], 'asg_del_label': ['Delete assignment', 'Hapus penugasan'],
   'col_msgs': ['Messages', 'Pesan'], 'col_msgs_title': ['Chat messages in the thread of this activity', 'Pesan obrolan di utas aktivitas ini'],
   'col_mgr': ['Managers', 'Manajer'], 'col_mgr_title': ['Managers of the phase this activity belongs to', 'Manajer fase tempat aktivitas ini berada'],
   'gantt_msgs': ['Messages column', 'Kolom pesan'], 'gantt_mgr': ['Managers column', 'Kolom manajer'],

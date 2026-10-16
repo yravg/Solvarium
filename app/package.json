@@ -194,6 +194,7 @@
     "test:wc-formula": "node scripts/test-formula-spider.mjs",
     "test:wc-dashboard-compose": "node scripts/test-dashboard-compose.mjs",
     "test:e2-links": "node scripts/test-links-window.mjs",
+    "test:e2-asg-menu": "node scripts/test-gantt-asg-menu.mjs",
     "test:e2-gantt-cols": "node scripts/test-gantt-extra-cols.mjs",
     "test:e2-formula-table": "node scripts/test-formula-table.mjs",
     "test:e2-network": "node scripts/test-network-moves.mjs",
