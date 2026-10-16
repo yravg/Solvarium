@@ -21,8 +21,6 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
-<<<<<<< HEAD
-<<<<<<< HEAD
   { id: 'help-a', date: '2026-10-15', title: 'Spider help parity, wave A: Data transfer', entries: [
     e('HA-01', 'new', 'Data transfer window', 'Rows of a document or reference book go into resources, materials, calendars, links, assignments, cost components and centers, matched by linking fields, with a preview, counts and Undo.',
       s('F103', 'f103-source', 'Pick the document or reference book to transfer.', {}),
@@ -31,7 +29,7 @@ export const RELEASES = [
       s('F103', 'f103-apply', 'Transfer applies the preview as one step; Undo takes it back.', {})),
     e('HA-02', 'new', 'Typed reference books', 'Reference books of resources, materials, cost components, centers, assignments, links, calendars and weeks: create from the project, edit rows, export, and use as a Data transfer source. Script, filter and formula books are now applied to the project.',
       s('F48', 'f48-newbook-kind', 'Pick a project table as the kind and create the book from the project.', { tab: 'books' })),
-=======
+  ] },
   { id: 'help-wave-d', date: '2026-10-15', title: 'Scripts, print and portfolio from the Spider help', entries: [
     gap(e('HWD-01', 'new', 'Script hooks, groups and history', 'A project script can run after a performance transfer, a levelling run or a cost step. Scripts have a code, groups, Execute group, a history you can repeat, load and insert from file, and a library file list.',
       s('F71', 'hwd-props', 'Set Code, Group and the Execute after boxes here.'),
@@ -58,8 +56,7 @@ export const RELEASES = [
       s('F12', 'f12-xer-cost', 'Choose XER, then Use cost center as total cost.', { fmt: 'xer' })), 'The XER cost goes in a PROJCOST row per activity (P6 has no cost field on the activity) and phases are not written. Assignment Level is written for tables and the assignments table, not for a real performance input document. Search has no Backward direction or From cursor start.'),
     gap(e('HWD-10', 'new', 'Team chat: a picture with a text message', 'A chat message can carry one picture (png, jpeg, gif or webp up to 200 KB) and is shown under the text. A picture needs a text; svg is refused.',
       s('F74', 'f74-chat-image', 'Pick a picture next to the message.', { tab: 'chat' })), 'There is no per-activity message count column on the Gantt.'),
->>>>>>> parity/help-wave-D
-=======
+  ] },
   { id: 'wC', date: '2026-10-15', title: 'Help wave C: overloads, markers, Spider risk, dashboard', entries: [
     e('wc-overload', 'new', 'Resource overloads bar and peak options', 'A red bar under the Gantt marks days when a resource is booked above its quantity; right-click opens the overloads report. Peak options choose the resources left out of the peak workload.',
       t('gantt', null, 'Add Resource overloads from the Diagrams menu.'),
@@ -74,7 +71,6 @@ export const RELEASES = [
       s('F49', 'f49-fn-substring', 'Pick a function to read its description.', {"tab":"formula"})),
     e('wc-model2d', 'new', '2D-Modeling grid diagram', 'A grid of sections (columns) by floors (rows) from two fields, each cell coloured Performed earlier, Performed during period or Background for a period, the data date or an animated moment; sort order, Skip blank values, empty delimiter column and colours. Baseline columns, deviation colour and the Activity Types page are not built.',
       s('F49', 'f49-m2', 'Choose two fields.', {"tab":"model2d"})),
->>>>>>> parity/help-wave-C
   ] },
   { id: 'w7', date: '2026-10-14', title: 'Wave 7: the Spider look and the guided tour', entries: [
     e('W7-TOUR', 'new', 'Guided tour of the updates', 'This window: every update recorded with a New, Improved or Soon chip, searchable, and a tour that walks it on the 1km road #5 demo.',
