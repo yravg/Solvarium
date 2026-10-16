@@ -193,6 +193,8 @@
     "test:wc-model2d": "node scripts/test-model2d.mjs",
     "test:wc-formula": "node scripts/test-formula-spider.mjs",
     "test:wc-dashboard-compose": "node scripts/test-dashboard-compose.mjs",
+    "test:e2-links": "node scripts/test-links-window.mjs",
+    "test:e2-find": "node scripts/test-find-direction.mjs",
     "test:e2-formula": "node scripts/test-formula-e2.mjs",
     "test:deploy": "node scripts/test-deploy.mjs",
     "test:ws-w1": "node scripts/test-ws-w1.mjs",
