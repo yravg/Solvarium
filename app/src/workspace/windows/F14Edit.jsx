@@ -45,7 +45,7 @@ export function rowMenu({ api, t, p, row, sel, view, setView, setDlg, run, bump 
     if (!clip.color) return setDlg({ kind: 'msg', tone: 'bad', text: tt('g_no_color') });
     let q = api.project();
     for (const id of ids) { const r = id.startsWith('d:') ? PK.setDept(q, id.slice(2), { color: clip.color }) : PK.setProps(q, 'res', [id], { color: clip.color }); if (r.error) return setDlg({ kind: 'msg', tone: 'bad', text: tt('g_err', { why: r.error }) }); q = r.project; }
-    run(q, tt('g_paste_color'), tt('g_pasted_color'));
+    run({ project: q }, tt('g_paste_color'), tt('g_pasted_color'));
   }, { disabled: !clip.color });
   add('only', tt('g_only_selected'), () => setView(v => ({ ...v, only: new Set(ids) })));
   add('hide', tt('g_hide'), () => setView(v => ({ ...v, hidden: new Set([...v.hidden, ...ids]) })));
