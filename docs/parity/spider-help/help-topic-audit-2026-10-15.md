@@ -4,7 +4,7 @@ Source: sp_eng.chm, 679 topics, 7 sections. Static grep audit, no app run. Rows 
 
 ## After waves A-D (2026-10-16, branch integ/help-waves)
 
-Row totals (330 status-bearing rows of the tables below; 'topic rows' group several help topics): DONE 108, PARTIAL 186, MISSING 33, N/A 4, not verified 1. Before the sync (wave A rows only): DONE 66, PARTIAL 198, MISSING 63.
+Row totals (332 status-bearing rows of the tables below; 'topic rows' group several help topics): DONE 108, PARTIAL 186, MISSING 33, N/A 4, not verified 1. Before the sync (wave A rows only): DONE 66, PARTIAL 198, MISSING 63.
 Rows changed by this sync: 67 (waves B, C and D). Each changed row names its wave and the feature in the evidence column; claimed features were checked by grep in the merged code (all found). Not found in code and so not claimed: MSP 'Spider_Code' user field (651-656 stays PARTIAL). Fixed-cost-per-assignment (271) is stored but not used in cost: PARTIAL. Wave B menus (214-219) were not clicked in a browser. Wave C semantics the help does not state were assumed: state effect = added duration on named activities, calendar exception adds a sampled duration, trigger bar = weighted mean. Rows not listed in the wave reports (for example 451-457, 344-348, 430-431) are unchanged and still unverified or open. Per-section 'Counts' lines further down are the pre-wave counts of their section; use this block for current totals.
 
 ---
