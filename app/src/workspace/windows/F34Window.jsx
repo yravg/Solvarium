@@ -4,6 +4,7 @@ import React from 'react';
 import * as P from '../logic/perfInput.js';
 import { applyPeriod, dryRun, defaultApply, normalizeApply } from '../logic/perfApply.js';
 import { fmtDate, nextPeriod } from '../../projects/store.js';
+import F34Pages from './F34Pages.jsx';
 import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Check, Kpi, money } from './c08kit.jsx';
 
 // editable yellow cell: the value is held locally and written (one undo step) when the cell loses focus with a changed value
@@ -34,7 +35,7 @@ export default function F34Window({ api, props }) {
   const [ao, setAo] = React.useState(defaultApply());
   const [dry, setDry] = React.useState(null);
   const [done, setDone] = React.useState(null);
-  const [arch, setArch] = React.useState(null), [perErr, setPerErr] = React.useState(null);
+  const [arch, setArch] = React.useState(null), [perErr, setPerErr] = React.useState(null), [picked, setPicked] = React.useState([]);
   const [open, setOpen] = React.useState(() => new Set());
   const tab = tabSel;
   const startIso = active ? active.cutoff.cutoff_date : (P.isoOf(project.dataDate | 0, startDate) || startDate);
@@ -254,7 +255,7 @@ export default function F34Window({ api, props }) {
             <Sec title={t('ws.perf.periods')} testid="f34-archive">
               {rec.archive.length ? rec.archive.slice().reverse().map(per2 => (
                 <div key={per2.id} className={'c4-row c8-click' + (arch === per2.id ? ' c8-sel' : '')} style={{ cursor: 'pointer' }} onClick={() => setArch(arch === per2.id ? null : per2.id)} data-testid={'f34-period-' + per2.id}>
-                  <b>{fmtDate(per2.start)} - {fmtDate(per2.finish)}</b><Chip kind="na">{t('ws.perf.ver_to', { from: per2.fromVer == null ? '-' : per2.fromVer, to: per2.toVer == null ? '-' : per2.toVer })}</Chip><span className="c4-grow" /><span className="c4-muted">{per2.rows.length} {t('ws.perf.rows').toLowerCase()}</span>
+                  <input type="checkbox" checked={picked.includes(per2.id)} onClick={e => e.stopPropagation()} onChange={e => setPicked(e.target.checked ? [...picked, per2.id] : picked.filter(x => x !== per2.id))} aria-label={t('ws.perf.pg_pick')} data-testid={'f34-pick-' + per2.id} /><b>{fmtDate(per2.start)} - {fmtDate(per2.finish)}</b><Chip kind="na">{t('ws.perf.ver_to', { from: per2.fromVer == null ? '-' : per2.fromVer, to: per2.toVer == null ? '-' : per2.toVer })}</Chip><span className="c4-grow" /><span className="c4-muted">{per2.rows.length} {t('ws.perf.rows').toLowerCase()}</span>
                 </div>
               )) : <div className="c4-note" data-testid="f34-noarchive">{t('ws.perf.no_archive')}</div>}
               <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.perf.archive_note')}</div>
@@ -265,6 +266,7 @@ export default function F34Window({ api, props }) {
                     <label>{t('ws.perf.per_finish')} <input type="date" value={per2.finish} onChange={e => e.target.value && edit('finish', e.target.value)} data-testid="f34-per-finish" /></label>
                     {perErr ? <span className="c4-note" role="alert" data-testid="f34-per-err">{perErr}</span> : null}
                   </div>); })() : null}
+              {rec.archive.length ? <F34Pages t={t} archive={rec.archive} ids={picked.length ? picked : arch ? [arch] : []} onApply={(archive, label) => mutate(c => ({ ...c, archive }), label)} /> : null}
             </Sec>
             <Sec title={t('ws.perf.facts')} testid="f34-facts">
               {arch ? (
