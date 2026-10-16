@@ -3,10 +3,13 @@
 // Moving an effect to the action that causes it (the review's end state) is then one entry deleted here; see docs/plans/architecture-refactor.md.
 import { loopBlock } from '../analysis/quality/integrity.js';
 import { lsWrite, UPDATES_KEY } from './shared.js';
+import { rememberTab } from '../util/userPrefs.js';
 
 const qualityScheme = (st) => st.an && st.an.quality && st.an.quality.scheme;
 
 export const DID_UPDATE = [
+  // Workspace option 'Open the last active window': the screen a project is left on, kept per project (read by projGo)
+  { id: 'lastTab', run: (app, prev) => { const c = app._custom && app._custom.proj; if (c && app.state.tab !== prev.tab && app.state.tab !== 'projects') rememberTab(c.id, app.state.tab); } },
   // COL-001: a schedule edit goes to the colleagues who have this version open
   { id: 'liveSync', run: (app) => { if (app._live) app._live.sync(); } },
   // every update: Save version and Open change the version with none of tab / scenRev / ready changing, and a stale hash reopened the old version on reload

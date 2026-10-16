@@ -2,14 +2,21 @@
 // display switch d · h:mm · h:mm:ss (h:mm default). Display never recalculates.
 export const RESOLUTIONS = { hour: 3600000, minute: 60000, second: 1000 };
 export const DISPLAYS = ['d', 'h:mm', 'h:mm:ss'];
-export const DEFAULT_UNITS = { resolution: 'minute', display: 'h:mm' };
+import { spiderOpt, dateFmt } from '../../util/userPrefs.js';
+import { dateWithOptions, timeWithOptions } from '../../workspace/logic/wsSpiderOptions.js';
+// display: the Workspace option 'Date-time format' of new projects (Date only / to minutes / to seconds) decides what a project without its own choice shows
+export const DEFAULT_UNITS = { resolution: 'minute', get display() { const v = spiderOpt('newDateFmt', 'h:mm'); return DISPLAYS.includes(v) ? v : 'h:mm'; } };
 
 const pad = (n) => String(n).padStart(2, '0');
 
 // 'd' -> 15/10/24 · 'h:mm' -> 15/10/24 08:00 · 'h:mm:ss' -> 15/10/24 08:00:00 (year4 for the long form)
 export function fmtDate(t, display = 'h:mm', { year4 = false } = {}) {
   if (t == null) return '—';
-  const d = new Date(t);
+  const d = new Date(t), o = dateFmt();
+  if (o) { // Workspace options, Additional page: delimiters, order and two-digit years the user chose
+    const own = dateWithOptions(d.toISOString().slice(0, 10), o);
+    return display === 'd' ? own : own + ' ' + timeWithOptions(d.getUTCHours(), d.getUTCMinutes(), o) + (display === 'h:mm:ss' ? o.timeDelim + pad(d.getUTCSeconds()) : '');
+  }
   const y = year4 ? d.getUTCFullYear() : pad(d.getUTCFullYear() % 100);
   const day = pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + '/' + y;
   if (display === 'd') return day;

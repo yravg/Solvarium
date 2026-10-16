@@ -1,6 +1,7 @@
 // App-aware helpers of the quick-access layer: read the selection, run a selectionOps edit through the one commit path
 // (api.commit -> app.wsCommit), explain a refusal in a toast. The App instance is duck-typed so node tests pass a stub.
 import { tr } from '../../i18n/index.js';
+import { askFirst } from '../../util/userPrefs.js';
 import { getRole, canEdit, trialExpired } from '../../projects/role.js';
 import * as S from './selectionOps.js';
 import { stepRows } from './dnd.js';
@@ -93,6 +94,7 @@ export function insertRow(app) {
 export function deleteRows(app) {
   const ids = selIds(app);
   if (!ids.length) { app.toastUndo(tr('ws.op.note_none')); return false; }
+  if (!askFirst('confirmDelete', false, tr('ws.e4.ask_delete', { n: ids.length }))) return false;
   return runOp(app, tr('ws.op.delete', { n: ids.length }), p => S.removeSelected(p, ids)).ok;
 }
 // The keyboard alternative of a row drag: the selected rows one row up (-1) or down (+1).

@@ -4,6 +4,7 @@
 // their own windows). Data model and numbers: workspace/logic/resMaster.js, resModel.js, loading.js.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
+import { askFirst } from '../../util/userPrefs.js';
 import { pressable } from '../logic/gridA11y.js';
 import * as RM from '../logic/resModel.js';
 import * as MST from '../logic/resMaster.js';
@@ -237,7 +238,7 @@ function Properties({ api, p, t, r, row, plan, apply, setMsg, bump, app, cur, on
   const saveRelevel = () => { const x = apply(r.id, patch, t('ws.f17.edit_label')); if (x && x.hadAirl && !(app.leveled)) { app.runLevel(false); bump(); } };
   const remove = () => {
     const x = MST.removeResource(api.project(), r.id);
-    if (x.error === 'in-use') { if (!window.confirm(t('ws.f17.remove_confirm', { n: x.n }))) return; const y = MST.removeResource(api.project(), r.id, { withAssignments: true }); saveProject(api, api.project(), y.project, t('ws.f17.remove_label')); bump(); onRemoved(); return; }
+    if (x.error === 'in-use') { if (!askFirst('warnUsed', true, t('ws.f17.remove_confirm', { n: x.n }))) return; const y = MST.removeResource(api.project(), r.id, { withAssignments: true }); saveProject(api, api.project(), y.project, t('ws.f17.remove_label')); bump(); onRemoved(); return; }
     if (x.error) return setMsg({ tone: 'bad', text: t('ws.f17.err_' + x.error) });
     saveProject(api, api.project(), x.project, t('ws.f17.remove_label')); bump(); onRemoved();
   };
