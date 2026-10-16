@@ -12,6 +12,7 @@ export const scriptHookActions = {
   noteScriptRun(e) { this._scriptHist = addHistory(this._scriptHist, { ...e, at: stamp() }); },
   /** trigger: 'perf' | 'cost' | 'sched'. Returns the rows of runHooks (empty when nothing is flagged). */
   runScriptHooks(trigger) {
+    if (trigger !== 'sched' && this.runAutoFormulas) this.runAutoFormulas(trigger, this.baseline); // F108 formulas flagged for this trigger ('sched' ones already ran in wsCommit)
     const P = this.project, list = (P && P.ext && P.ext.F71 && P.ext.F71.scripts) || [];
     if (!list.length || !this.E) return [];
     this._hookGuard = this._hookGuard || { busy: false };

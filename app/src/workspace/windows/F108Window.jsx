@@ -3,6 +3,8 @@
 // A formula is "Target = expression" on the activity table (logic/formulaTable.js); props.ids = the rows a table shows (rows without Apply to all see only those).
 import React from 'react';
 import * as FT from '../logic/formulaTable.js';
+import { FUNCTION_HELP } from '../logic/formula.js';
+import { extOf, STANDARD } from '../logic/userFields.js';
 import { S, mono, useLive, Btn, Check, saveProject } from './c05ui.jsx';
 
 const ALL = '';
@@ -39,6 +41,9 @@ export default function F108Window({ api, props, close }) {
   };
   const del = () => { if (sel && edit(q => ({ project: FT.removeRow(q, sel.id) }), t('del_label'))) setSelId(null); };
   const put = () => { if (sel) edit(q => ({ project: FT.setGroup(q, [sel.id], gname) }), t('group_label')); };
+  const fRef = React.useRef(null);
+  // Insert Field / Insert Function (Spider Formulas window): the picked text goes into the formula at the cursor
+  const ins = (text) => { if (!text) return; const el = fRef.current, a = el ? el.selectionStart : null, b = el ? el.selectionEnd : null, cur = draft.formula; const n = a == null ? cur + text : cur.slice(0, a) + text + cur.slice(b); dr('formula', n); if (el) setTimeout(() => { el.focus(); el.setSelectionRange(a + text.length, a + text.length); }, 0); };
   const dr = (k, v) => setDraft(d => ({ ...d, [k]: v }));
   const field = (k, w) => <input data-testid={'f108-d-' + k} value={draft[k]} onChange={e => dr(k, e.target.value)} style={{ ...S.input, width: w }} aria-label={t('c_' + k)} />;
 
@@ -79,7 +84,9 @@ export default function F108Window({ api, props, close }) {
         {draft ? (
           <div style={{ ...S.card, padding: 10, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }} role="group" aria-label={t('props')} data-testid="f108-props">
             <label>{t('c_name')} {field('name', 150)}</label><label>{t('c_code')} {field('code', 70)}</label><label>{t('c_group')} {field('group', 110)}</label>
-            <label style={{ flex: '1 1 100%' }}>{t('c_formula')} <input data-testid="f108-d-formula" value={draft.formula} onChange={e => dr('formula', e.target.value)} style={{ ...S.input, width: '82%', fontFamily: mono }} aria-label={t('c_formula')} /></label>
+            <label style={{ flex: '1 1 100%' }}>{t('c_formula')} <input ref={fRef} data-testid="f108-d-formula" value={draft.formula} onChange={e => dr('formula', e.target.value)} style={{ ...S.input, width: '82%', fontFamily: mono }} aria-label={t('c_formula')} /></label>
+            <label>{t('ins_field')} <select data-testid="f108-ins-field" value="" onChange={e => ins(e.target.value)} style={S.input}><option value="" />{[...STANDARD, ...extOf(p).fields.map(x => x.code)].map(c => <option key={c} value={c}>{c}</option>)}</select></label>
+            <label>{t('ins_fn')} <select data-testid="f108-ins-fn" value="" onChange={e => ins(e.target.value)} style={S.input}><option value="" />{Object.entries(FUNCTION_HELP).map(([k, h]) => <option key={k} value={h.sig} title={h.text}>{h.sig}</option>)}</select></label>
             <span style={S.lbl}>{t('auto_frame')}</span>
             <label><Check checked={draft.afterSched} onChange={v => dr('afterSched', v)} testid="f108-d-sched" /> {t('a_sched_l')}</label>
             <label><Check checked={draft.afterCost} onChange={v => dr('afterCost', v)} testid="f108-d-cost" /> {t('a_cost_l')}</label>
