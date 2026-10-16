@@ -4,6 +4,7 @@
 // crew, an assignment hierarchy (team > multi-resource > skill > resource) and where-used lists complete it. Logic and numbers: workspace/logic/crews.js.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
+import { askFirst } from '../../util/userPrefs.js';
 import * as RM from '../logic/resModel.js';
 import * as CR from '../logic/crews.js';
 import { planContext } from '../logic/plan.js';
@@ -91,7 +92,7 @@ function Crews({ api, p, t, crews, skills, save, err, bump, setMsg, initial }) {
   };
   const remove = () => {
     const r = CR.removeCrew(api.project(), crew.code);
-    if (r.error === 'in-use') { if (!window.confirm(t('ws.f51.remove_confirm', { n: r.n }))) return; const y = CR.removeCrew(api.project(), crew.code, { withAssignments: true }); save(y.project, t('ws.f51.crew_removed')); setSel(null); return; }
+    if (r.error === 'in-use') { if (!askFirst('warnUsed', true, t('ws.f51.remove_confirm', { n: r.n }))) return; const y = CR.removeCrew(api.project(), crew.code, { withAssignments: true }); save(y.project, t('ws.f51.crew_removed')); setSel(null); return; }
     if (r.error) return err(r.error);
     save(r.project, t('ws.f51.crew_removed')); setSel(null);
   };

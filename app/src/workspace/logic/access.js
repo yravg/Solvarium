@@ -160,6 +160,27 @@ export function rowRightOk(org, userId, row) {
   if (!tableAllows(org, userId, op[0], op[1]).ok) return false;
   const ol = objectLevel(org, userId, 'activity', row.id); return !ol || ol === 'write';
 }
+// Interactive tables (tableEngine editCell / buildRows, E4): the acting user (ctx.by) against the table and object rules of the row. Same rules as above, nothing new: with no user chosen,
+// no rule, or the Administrator, every answer is the old one. A row names its objects: activity (links: the successor), resource, or both (assignment 'act|res').
+const GRID_TABLE = { activities: 'activities', links: 'links', resources: 'resources', assignments: 'assignments' };
+function gridObjects(view, rowId) {
+  const id = String(rowId);
+  if (view === 'activities') return [['activity', id]];
+  if (view === 'links') return [['activity', id.split('<')[0]]];
+  if (view === 'resources') return [['resource', id]];
+  if (view === 'assignments') { const [a, r] = id.split('|'); return [['activity', a], ['resource', r]]; }
+  return [];
+}
+/** why this user may not change the cell ('' = allowed). A typed value in a table limited to reference books is refused. */
+export function gridEditDenied(org, by, view, rowId) {
+  if (!org || !by || !GRID_TABLE[view] || !userOf(org, by)) return '';
+  const t = GRID_TABLE[view], c = tableAllows(org, by, t, 'edit');
+  if (!c.ok) return TABLE_RIGHTS.indexOf(tableRightOf(org, by, t)) === TABLE_RIGHTS.indexOf('ref') ? 'the ' + t + ' table accepts only values picked from the corporate reference books (' + c.reason + ')' : c.reason;
+  for (const [k, id] of gridObjects(view, rowId)) { const l = objectLevel(org, by, k, id); if (l && l !== 'write') return 'no right to change ' + k + ' ' + id + ' (' + (l === 'none' ? 'hidden' : 'view only') + ')'; }
+  return '';
+}
+/** a row of an object hidden from this user (object level none) */
+export const gridHidden = (org, by, view, rowId) => !!org && !!by && !!userOf(org, by) && gridObjects(view, rowId).some(([k, id]) => objectLevel(org, by, k, id) === 'none');
 /** Document users window: one row per user -> { id, name, role, groups: [group names], tables: { table: right }, objects: object rules of the person } */
 export const documentUsers = (org) => org.users.map(u => ({ id: u.id, name: u.name, role: u.role, groups: (org.groups || []).filter(g => g.members.includes(u.id)).map(g => g.name), tables: Object.fromEntries(TABLES.map(t => [t, tableRightOf(org, u.id, t)])), objects: (org.objectRights || []).filter(r => r.user === u.id).length }));
 
