@@ -95,4 +95,21 @@ eq([ben.name, ben.role, ben.tables.activities, ben.tables.resources, ben.objects
 eq(du.find(r => r.id === 'u3').tables.activities, 'view', 'a viewer is view only on every table');
 eq(du.length, 5, 'every user is listed');
 
+
+// ---- help cross-check (Access rights properties): five table rights, calendars by table only, the Administrator is fixed
+eq(AC.TABLE_RIGHTS, ['full', 'edit', 'refonly', 'ref', 'view'], 'the five table rights of the help');
+{
+  const ops = (right) => { const x = set(base, { user: 'u2', table: 'links', right }); return ['read', 'editRef', 'addRef', 'deleteRef', 'edit', 'add', 'delete'].map(op => AC.tableAllows(x, 'u2', 'links', op).ok); };
+  eq(ops('refonly'), [true, true, true, true, false, false, false], 'Only from corporate reference books: add, delete and edit through them, nothing by hand');
+  eq(ops('ref'), [true, true, false, false, false, false, false], 'Edit rows only from corporate reference books: edit through them, no add or delete');
+  eq(ops('view'), [true, false, false, false, false, false, false], 'View only: read');
+  eq(ops('edit'), [true, true, true, true, true, false, false], 'Edit existing rows only: edit, no add or delete by hand');
+  const lim = set(base, { user: 'u1', table: 'activities', right: 'view' });
+  eq([AC.tableRightOf(lim, 'u1', 'activities'), AC.tableAllows(lim, 'u1', 'activities', 'add').ok], ['full', true], 'a rule never limits the Administrator');
+  const x = AC.setObjectRight(base, { user: 'u2', kind: 'calendar', id: 'C1', level: 'none' }, 'u1');
+  ok(!x.ok && x.status === 400, 'a calendar has a table right only: no object rule');
+  const hid = setO(base, { user: 'u1', kind: 'activity', id: 'A1', level: 'none' });
+  eq(AC.objectLevel(hid, 'u1', 'activity', 'A1'), null, 'an object rule does not apply to the Administrator');
+}
+
 console.log(n + ' checks passed');

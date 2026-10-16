@@ -80,10 +80,10 @@ const S = {
   'ar_o_note': ['An object right lowers the level on one object; None hides it. It never raises a node right.', 'Hak objek menurunkan tingkat pada satu objek; Tidak ada menyembunyikannya. Tidak pernah menaikkan hak simpul.'],
   'ar_user': ['User', 'Pengguna'], 'ar_everyone': ['Everyone', 'Semua orang'], 'ar_table': ['Table', 'Tabel'], 'ar_right': ['Right', 'Hak'], 'ar_all_tables': ['All tables', 'Semua tabel'],
   'ar_t_activities': ['Activities', 'Aktivitas'], 'ar_t_resources': ['Resources', 'Sumber daya'], 'ar_t_calendars': ['Calendars', 'Kalender'], 'ar_t_links': ['Links', 'Tautan'], 'ar_t_assignments': ['Assignments', 'Penugasan'],
-  'ar_r_full': ['Full', 'Penuh'], 'ar_r_edit': ['Edit existing', 'Ubah yang ada'], 'ar_r_ref': ['From reference books', 'Dari buku acuan'], 'ar_r_view': ['View only', 'Hanya lihat'],
+  'ar_r_full': ['Full', 'Penuh'], 'ar_r_edit': ['Edit existing rows only', 'Hanya ubah baris yang ada'], 'ar_r_ref': ['Edit rows only from corporate reference books', 'Ubah baris hanya dari buku acuan korporat'], 'ar_r_refonly': ['Only from corporate reference books', 'Hanya dari buku acuan korporat'], 'ar_r_view': ['View only', 'Hanya lihat'],
   'ar_set': ['Set', 'Atur'], 'ar_remove': ['Remove', 'Hapus'], 'ar_none': ['No table rule: every user has the right of their role.', 'Belum ada aturan tabel: setiap pengguna memakai hak perannya.'], 'ar_onone': ['No object rule.', 'Belum ada aturan objek.'],
   'ar_kind': ['Kind', 'Jenis'], 'ar_object': ['Object id', 'Id objek'], 'ar_level': ['Level', 'Tingkat'], 'ar_k_activity': ['Activity', 'Aktivitas'], 'ar_k_resource': ['Resource', 'Sumber daya'], 'ar_k_calendar': ['Calendar', 'Kalender'],
-  'ar_lv_none': ['None (hidden)', 'Tidak ada (tersembunyi)'], 'ar_lv_read': ['Read', 'Baca'], 'ar_lv_write': ['Write', 'Tulis'],
+  'ar_lv_none': ['Hide', 'Sembunyikan'], 'ar_lv_read': ['View only', 'Hanya lihat'], 'ar_lv_write': ['By default', 'Bawaan'],
   'ar_role': ['Role', 'Peran'], 'ar_groups': ['Groups', 'Grup'], 'ar_objects_n': ['Object rules', 'Aturan objek'],
   'ar_l_set': ['Table right set', 'Hak tabel diatur'], 'ar_l_clear': ['Table right removed', 'Hak tabel dihapus'], 'ar_l_oset': ['Object right set', 'Hak objek diatur'], 'ar_l_oclear': ['Object right removed', 'Hak objek dihapus'],
   // workspace options: startup page and web port
