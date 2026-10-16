@@ -36,6 +36,8 @@ export function PortfolioProps({ api, E, prog, facts, loader, save, res, psel, s
           <Lab label={h('pf_storage')}><select style={inp} value={(d.storage || pp.storage).kind} onChange={e => setD({ ...d, storage: { ...(d.storage || pp.storage), kind: e.target.value } })} data-testid="f75-pp-storage">{PP.STORAGE_KINDS.map(k => <option key={k} value={k}>{h('pf_st_' + k)}</option>)}</select></Lab>
           <Lab label={h('pf_ref')}><input style={inp} value={(d.storage || pp.storage).ref} onChange={e => setD({ ...d, storage: { ...(d.storage || pp.storage), ref: e.target.value } })} data-testid="f75-pp-ref" /></Lab>
           <Lab label={h('pf_rate')}><input type="number" style={{ ...inp, width: 64 }} value={val('rate')} onChange={e => setD({ ...d, rate: e.target.value })} data-testid="f75-pp-rate" /></Lab>
+          <Lab label={h('pf_target')}><input type="date" style={inp} value={val('targetFinish')} onChange={e => setD({ ...d, targetFinish: e.target.value })} data-testid="f75-pp-target" /></Lab>
+          <Lab label={h('pf_note')}><input style={inp} value={val('note')} onChange={e => setD({ ...d, note: e.target.value })} data-testid="f75-pp-note" /></Lab>
           <Btn kind="primary" disabled={!canEdit || !Object.keys(d).length} onClick={() => { if (res(PP.setPortfolioProps(prog, d), h('pf_l_pprops'))) setD({}); }} testid="f75-pp-apply">{h('pf_apply')}</Btn>
         </Row>
         <div className="c11-note">{h('pf_rate_note')}</div>
@@ -60,6 +62,8 @@ export function PortfolioProps({ api, E, prog, facts, loader, save, res, psel, s
           <>
             <Row>
               <Lab label={h('pf_type')}><select style={inp} value={mval('type')} onChange={e => mset('type', e.target.value)} data-testid="f75-mp-type"><option value="">{h('pf_unchanged')}</option>{PP.PROJECT_TYPES.map(k => <option key={k} value={k}>{h('pf_ty_' + k)}</option>)}</select></Lab>
+              <Lab label={h('pf_pcode')}><input style={{ ...inp, width: 100 }} disabled={psel.length > 1} value={mval('code')} onChange={e => mset('code', e.target.value)} data-testid="f75-mp-code" /></Lab>
+              <Lab label={h('pf_color')}><input type="color" value={mval('color') || '#4f7f6a'} onChange={e => mset('color', e.target.value)} data-testid="f75-mp-color" /></Lab>
               <Lab label={h('pf_short')}><input style={{ ...inp, width: 100 }} maxLength={12} value={mval('shortName')} onChange={e => mset('shortName', e.target.value)} data-testid="f75-mp-short" /></Lab>
               <Lab label={h('pf_calendar')}><input style={inp} value={mval('calendar')} onChange={e => mset('calendar', e.target.value)} data-testid="f75-mp-cal" /></Lab>
               <Lab label={h('pf_asap')}><input type="date" style={inp} value={mval('asap')} onChange={e => mset('asap', e.target.value)} data-testid="f75-mp-asap" /></Lab>

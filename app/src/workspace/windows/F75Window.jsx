@@ -116,7 +116,7 @@ export default function F75Window({ api, props }) {
                             {r.status === 'ok' ? (
                               <>
                                 {r.offset > 0 ? <rect x={X(r.ownStart)} y={y + 4} width={Math.max(3, X(r.ownFinish) - X(r.ownStart))} height={10} fill="none" stroke="#9AA39B" strokeDasharray="3 2" /> : null}
-                                <rect x={X(r.start)} y={y + 2} width={Math.max(3, X(r.finish) - X(r.start))} height={14} rx={3} fill={HC[r.health]} opacity={0.85} data-testid={'f75-bar-' + r.id} data-start={r.start} data-finish={r.finish} />
+                                <rect x={X(r.start)} y={y + 2} width={Math.max(3, X(r.finish) - X(r.start))} height={14} rx={3} fill={(m && m.props && m.props.color) || HC[r.health]} opacity={0.85} data-testid={'f75-bar-' + r.id} data-start={r.start} data-finish={r.finish} />
                                 <rect x={X(r.start)} y={y + 2} width={Math.max(0, (X(r.finish) - X(r.start)) * r.progress / 100)} height={14} rx={3} fill="#14332C" opacity={0.55} />
                                 {r.milestones.map(ms => <path key={ms.id} d={'M' + X(ms.date) + ' ' + (y - 1) + ' l4 4 l-4 4 l-4 -4 z'} fill="#14332C" data-testid={'f75-ms-' + r.id + '-' + ms.id}><title>{ms.id + ' ' + ms.name + ' ' + ms.date}</title></path>)}
                               </>) : <text x={8} y={y + 12} fill={HC.bad}>{t('f75_failed_row')}</text>}
