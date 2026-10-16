@@ -10,6 +10,7 @@
 // stepped "available" line; the Spider levelling enforces them once applyAvailability() has copied them to spiderSource.schedmate.availability (rscAvailability(); spiderRsc.js firstConflict: capacity per period, jump to the period end).
 // A resource that is NOT available at all (quantity 0) can also be turned into
 // calendar exceptions of the resource's own Spider calendar, which the Spider CPM and RSC do use (effective calendar): see applyUnavailability().
+import { readOvertimeObjects } from './overtimeObjects.js';
 import { readResources, readAssignments, srcOf, extOf, withExt, hoursPerDay, activityHours, setActivityHours, otRule, otBaseHours, str, num, round6 } from './resModel.js';
 import { normalizeRule, checkTier, timeFactor } from './overtime.js';
 import { weekShifts } from './calShifts.js';
@@ -221,8 +222,7 @@ export function setOvertime(project, rule) {
 /** what the rule does to the project cost: base cost, cost with the tiers, and per resource the factor on the activity calendars: { base, withRule, delta, byRes: [{ id, base, cost, factor }] } */
 export function overtimeEffect(project) {
   const A = readAssignments(project), res = readResources(project);
-  const rule = otRule(project);
-  if (!rule) return { base: 0, withRule: 0, delta: 0, byRes: [] };
+  if (!otRule(project) && !readOvertimeObjects(project).length) return { base: 0, withRule: 0, delta: 0, byRes: [] };
   const byRes = new Map();
   let base = 0, withRule = 0;
   const add = (rid, h, c) => { const r = res.find(x => x.id === rid); if (!r) return; const b = h * r.perHour; const o = byRes.get(rid) || { id: rid, base: 0, cost: 0 }; o.base += b; o.cost += c; byRes.set(rid, o); base += b; withRule += c; };
