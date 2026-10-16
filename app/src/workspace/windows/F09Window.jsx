@@ -508,6 +508,7 @@ const PALETTE = ['#1E88E5', '#43A047', '#F4511E', '#8E24AA', '#FDD835', '#00ACC1
 function LinkText({ T, v }) {
   const l = linkOf(v);
   if (l.kind === 'none') return null;
+  if (l.kind === 'path') return <span className="c01-mono" data-testid="f09-path">{l.text}</span>;
   if (l.kind === 'unsafe') return <span><span className="c01-mono">{l.text}</span> <span className="c01-chip bad" data-testid="f09-notlink">{T('not_a_link')}</span></span>;
   return <a href={l.href} target="_blank" rel="noopener noreferrer" tabIndex={-1} className="c01-link" data-testid="f09-link" title={T('link_hint')} onClick={e => { if (!(e.ctrlKey || e.metaKey)) e.preventDefault(); }}>{l.text}<span aria-hidden="true"> ↗</span></a>;
 }
