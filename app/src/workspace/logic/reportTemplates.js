@@ -130,3 +130,28 @@ export function resolve(store, kind, recipient) {
 }
 
 export const setCurrent = (store, cur) => ({ ...normalizeStore(store), current: cur ? { kind: cur.kind, templateId: cur.templateId, at: cur.at } : null });
+
+// ---- Templates between projects (help: Report, Print template reference books). A file of templates is what the reference book of templates moves between projects here.
+// ASSUMED: the file is JSON { type, v, templates }; only the project's own templates go in (starters are in every project); loading saves each one by name, so a template
+// with the same kind, scope, recipient and name is replaced; a bad file or entry changes nothing / is skipped and counted.
+export const FILE_TYPE = 'schedmate.report-templates';
+export const MAX_FILE = 2e6, MAX_TEMPLATES = 200;
+export function exportTemplates(store, kinds = KINDS) {
+  const templates = normalizeStore(store).templates.filter(t => kinds.includes(t.kind));
+  return JSON.stringify({ type: FILE_TYPE, v: 1, templates }, null, 1);
+}
+/** text -> { store, added, replaced, skipped } | { error: 'format' | 'big' | 'empty' } */
+export function importTemplates(store, text, opts = {}) {
+  if (String(text || '').length > MAX_FILE) return { error: 'big' };
+  let doc; try { doc = JSON.parse(text); } catch { return { error: 'format' }; }
+  if (!doc || doc.type !== FILE_TYPE || !Array.isArray(doc.templates)) return { error: 'format' };
+  if (!doc.templates.length) return { error: 'empty' };
+  let s = normalizeStore(store), added = 0, replaced = 0, skipped = 0;
+  for (const t of doc.templates.slice(0, MAX_TEMPLATES)) {
+    const had = s.templates.some(o => o.id === idOf(t && t.kind, t && t.scope === 'recipient' ? 'recipient' : 'project', t && t.recipient, String((t && t.name) || '').trim()));
+    const r = t && typeof t === 'object' ? saveTemplate(s, { ...t, id: undefined }, opts) : { error: 'kind' };
+    if (r.error) { skipped++; continue; }
+    s = r.store; if (had) replaced++; else added++;
+  }
+  return { store: s, added, replaced, skipped };
+}
