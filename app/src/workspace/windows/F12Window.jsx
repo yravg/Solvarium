@@ -101,6 +101,7 @@ export default function F12Window({ api, props }) {
                 <Check checked={o.resources} onChange={v => setO({ resources: v })} label={t('f12_msp_resources')} testid="f12-msp-resources" />
                 <Check checked={o.manual} onChange={v => setO({ manual: v })} label={t('f12_msp_manual')} testid="f12-msp-manual" />
                 <Check checked={o.deadline} onChange={v => setO({ deadline: v })} label={t('f12_msp_deadline')} sub={t('f12_msp_deadline_sub')} testid="f12-msp-deadline" />
+                <Check checked={!!o.spiderCode} onChange={v => setO({ spiderCode: v })} label={api.t('ws.e4.msp_code')} sub={api.t('ws.e4.msp_code_sub')} testid="f12-msp-spidercode" />
                 <div className="c7-row"><label className="c7-lab">{t('f12_msp_cost')}<select value={o.costCentre || ''} onChange={e => setO({ costCentre: e.target.value })} disabled={!centres.length} data-testid="f12-msp-cost"><option value="">{centres.length ? t('f12_cost_none') : t('f12_msp_cost_off')}</option>{centres.map(c => <option key={c.id} value={c.id}>{c.code} {c.name}</option>)}</select></label>
                   <span className="c7-note">{t('f12_msp_cost_sub')}</span></div>
                 <div className="c7-row">
@@ -142,6 +143,7 @@ export default function F12Window({ api, props }) {
                     {!onScreen ? <Btn kind="link" onClick={() => api.goTab('gantt')} data-testid="f12-open-gantt">{t('f12_tbl_open_gantt')}</Btn> : null}</div>
                 ) : null}
                 {fmt === 'csv' ? <div className="c7-row"><b>{th('fl_title')}</b><Check checked={o.codes} onChange={v => setO({ codes: v })} label={th('fl_codes')} testid="f12-fl-codes" /><Check checked={o.names !== false} onChange={v => setO({ names: v })} label={th('fl_names')} testid="f12-fl-names" /></div> : null}
+                {TABLE_FMT.has(fmt) ? <div className="c7-row" data-testid="f12-text-opts"><Check checked={o.fullValues !== false} onChange={v => setO({ fullValues: v })} label={api.t('ws.e4.ex_full')} sub={api.t('ws.e4.ex_full_sub')} testid="f12-full-values" /><Check checked={!!o.zeroBlank} onChange={v => setO({ zeroBlank: v })} label={api.t('ws.e4.ex_zero')} testid="f12-zero-blank" />{o.scope === 'table' && o.table === 'gantt' ? <Check checked={!!o.hiddenCols} onChange={v => setO({ hiddenCols: v })} label={api.t('ws.e4.ex_hidden')} sub={api.t('ws.e4.ex_hidden_sub')} testid="f12-hidden-cols" /> : null}</div> : null}
                 {(fmt === 'xlsx' || fmt === 'csv') && o.scope === 'table' ? <Check checked={!!o.assignmentLevel} onChange={v => setO({ assignmentLevel: v })} label={th('al_label')} sub={th('al_sub')} testid="f12-assign-level" /> : null}
                 <div className="c7-row"><Btn onClick={copyAsDocument} data-testid="f12-copy-doc">{t('f12_copy_doc')}</Btn><span className="c7-note">{t('f12_copy_doc_n')}</span></div>
               </>
