@@ -37,6 +37,7 @@ const S = {
   'ws.calc.level': ['Level', 'Leveling'],
   'ws.calc.rcs': ['Resource-constrained', 'Terbatas sumber daya'],
   'ws.calc.peaks': ['Peak workloads', 'Beban puncak'],
+  'ws.calc.selected': ['Selected: {obj} → {dest}', 'Dipilih: {obj} → {dest}'],
   'ws.calc.costs': ['Costs', 'Biaya'],
   'ws.calc.options': ['Options', 'Opsi'],
   'ws.calc.st_ok': ['OK', 'OK'],
