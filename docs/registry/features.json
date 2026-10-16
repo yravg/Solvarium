@@ -227,7 +227,8 @@
     "test:ws-c01-ui",
     "test:ws-c09-ui",
     "test:ws-w1",
-    "test:ws-w1-ui"
+    "test:ws-w1-ui",
+    "test:help-e4-access"
    ],
    "windowId": "F09",
    "gaps": [
@@ -403,7 +404,8 @@
     "test:ws-c12",
     "test:ws-s-console",
     "test:ws-s-console-ui",
-    "test:ws-w1"
+    "test:ws-w1",
+    "test:help-e4-export"
    ],
    "windowId": "F12",
    "gaps": [
@@ -420,7 +422,6 @@
     "docs/requirements/spider-windows-gap.md"
    ],
    "help_topics_open": [
-    "HT-648-650"
    ],
    "basis": "descriptor + window file; 6 open gap row(s) in spider-windows-gap; 1 non-done help topic(s) name it"
   },
@@ -1209,7 +1210,8 @@
     "test:ws-c11-ui",
     "test:ws-c12",
     "test:ws-c12-ui",
-    "test:ws-pls-ui"
+    "test:ws-pls-ui",
+    "test:help-e4-options"
    ],
    "windowId": "F40",
    "gaps": [
@@ -1408,7 +1410,10 @@
    "tests": [
     "test:ws-c08",
     "test:ws-c10",
-    "test:ws-c10-ui"
+    "test:ws-c10-ui",
+    "test:help-e4-reports",
+    "test:help-e4-print",
+    "test:help-e4-export"
    ],
    "windowId": "F47",
    "gaps": [
@@ -1424,9 +1429,7 @@
     "HT-454-455",
     "HT-463-469",
     "HT-482-485",
-    "HT-588-592",
-    "HT-611-612",
-    "HT-613-614"
+    "HT-588-592"
    ],
    "basis": "descriptor + window file; 1 open gap row(s) in spider-windows-gap; 6 non-done help topic(s) name it"
   },
@@ -1965,7 +1968,9 @@
    "tests": [
     "test:ws-c07",
     "test:ws-c07-ui",
-    "test:ws-c10"
+    "test:ws-c10",
+    "test:help-e4-web",
+    "test:help-e4-transport"
    ],
    "windowId": "F65",
    "gaps": [],
@@ -1974,8 +1979,7 @@
    "prd": [],
    "help_topics_open": [
     "HT-88",
-    "HT-661",
-    "HT-662-664"
+    "HT-661"
    ],
    "basis": "descriptor + window file; no open gap row; 3 non-done help topic(s) name it"
   },
@@ -2028,7 +2032,8 @@
    ],
    "tests": [
     "test:ws-c08",
-    "test:ws-c08-ui"
+    "test:ws-c08-ui",
+    "test:help-e4-transport"
    ],
    "windowId": "F67",
    "gaps": [
@@ -2243,7 +2248,9 @@
     "test:ws-c11",
     "test:ws-c11-ui",
     "test:ws-s-console-ui",
-    "test:ws-w1"
+    "test:ws-w1",
+    "test:help-e4-transport",
+    "test:help-e4-access"
    ],
    "windowId": "F74",
    "gaps": [],
@@ -2255,7 +2262,6 @@
     "HT-12",
     "HT-13",
     "HT-41",
-    "HT-615",
     "HT-619-620",
     "HT-625-626",
     "HT-671-672"
