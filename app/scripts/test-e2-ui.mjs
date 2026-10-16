@@ -268,6 +268,27 @@ await pg.waitForTimeout(300);
 const ob3 = await obsN();
 ok(ob3.length === ob2.length - 1 && !ob3.some(n => n.id === obDep.id), 'Delete removes the department');
 
+console.log('Find bar Direction and Start');
+await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' }));
+await pg.waitForTimeout(300);
+await pg.keyboard.press('Control+f');
+await pg.waitForSelector('[data-testid="wq-find-input"]', { timeout: 5000 });
+const fq = await pg.evaluate(() => { const acts = window.__wsApp.project.activities; const c = {}; for (const a of acts) { const t = (a.name + ' ' + a.id).toLowerCase(), seen = new Set(); for (let i = 0; i + 3 <= t.length; i++) seen.add(t.slice(i, i + 3)); for (const g of seen) c[g] = (c[g] || 0) + 1; } const w = Object.entries(c).filter(([g, k]) => k >= 3 && k < acts.length && !g.includes(' ')).sort((x, y) => y[1] - x[1])[0]; return w ? { w: w[0], n: w[1] } : null; });
+ok(!!fq, 'the demo has a 3-letter text in three or more activities');
+await pg.fill('[data-testid="wq-find-input"]', fq.w);
+await pg.waitForTimeout(300);
+const cnt = async () => (await pg.textContent('[data-testid="wq-find-count"]')).replace(/\s+/g, ' ').trim();
+ok(/^1\D+\d+/.test(await cnt()), 'Forward from the top starts at the first match: ' + await cnt());
+await pg.selectOption('[data-testid="wq-find-dir"]', 'back');
+await pg.waitForTimeout(300);
+const cb = await cnt();
+const cm = /^(\d+)\D+(\d+)/.exec(cb);
+ok(!!cm && cm[1] === cm[2], 'Backward from the bottom starts at the last match: ' + cb);
+await pg.selectOption('[data-testid="wq-find-from"]', 'cursor');
+await pg.waitForTimeout(300);
+ok((await pg.locator('[data-testid="wq-find-count"]').count()) === 1, 'From cursor runs without error: ' + await cnt());
+await pg.press('[data-testid="wq-find-input"]', 'Escape');
+
 console.log(errors.length ? 'page errors: ' + errors.slice(0, 5).join(' | ') : 'no page errors');
 ok(errors.length === 0, 'no page errors');
 await browser.close();
