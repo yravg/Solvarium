@@ -24,6 +24,7 @@ import * as CM from './costModel.js';
 import * as CC from './costCentres.js';
 import * as MT from './materials.js';
 import { withExt } from './resModel.js';
+import { readCentres, centreQuantity } from './resMaster.js';
 import { actRowOf } from './c02common.js';
 import { switchState } from './switches.js';
 import { evaCompute } from './eva.js';
@@ -245,6 +246,8 @@ export function catalog(view, project, ctx = {}) {
     // CST-004: one money column per base cost centre (Spider CentCost); the mark says whether the centre applies the unit cost or ignores it (quantity)
     for (const c of CC.normalizeCentres((project.ext || {}).F58).centres) if (!c.derived) list.push(F('cent.' + c.id, c.name, 'CentCost:' + c.code, 'investment', 'money', {
       w: 90, unitCost: c.ignoreUnitCost ? 'ignored' : 'applied', get: (a) => { const k = costOf(project, ctx), v = k && (k.roll.get(a.id) || {})[c.id]; return v == null ? null : v; } }));
+    // audit 250-252: Resource Center [Quantity] per activity, one column per resource centre (centre property 'simple sum' picks the rule)
+    for (const c of readCentres(project)) list.push(F('rcq.' + c.id, c.name + ' [Quantity]', 'ResCentQty:' + c.id, 'assign', 'number', { w: 90, get: (a) => centreQuantity(c, a) }));
     if (ctx.invest) for (const [k, name, alt, type] of [['actNpv', 'NPV, activity', 'ActNPV', 'money'], ['actIrr', 'IRR, activity, % per period', 'ActIRR', 'number'], ['actMirr', 'MIRR, activity, % per period', 'ActMIRR', 'number']])
       list.push(F(k, name, alt, 'investment', type, { w: 100, get: (a) => { const m = invOf(project, ctx), r = m && m.get(a.id), v = r && r[k.slice(3).toLowerCase()]; return v == null || !Number.isFinite(v) ? null : v; } }));
     const ext = extOf(project);
