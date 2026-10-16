@@ -45,4 +45,8 @@ eq(OO.setOvertimeObjects(withWE, [obj({ code: '' })]).error, 'code', 'blank code
 eq(OO.setOvertimeObjects(withWE, [obj({ resources: ['ZZ'] })]).error, 'resource', 'unknown resource refused');
 eq(OO.readOvertimeObjects(withOT(obj())).map(o => o.code), ['OT1'], 'stored on the project, plain JSON');
 ok(!('F57' in (must(OO.setOvertimeObjects(withOT(obj()), [])).ext || {})) || !must(OO.setOvertimeObjects(withOT(obj()), [])).ext.F57.otObjects, 'an empty list removes them');
+// the shape the reference-book wave stores (comps as a map { code: pct }, notes) prices the same, and two components keep both
+const mapped = { ...withWE, ext: { ...(withWE.ext || {}), F57: { otObjects: [{ code: 'OT1', name: 'W', calendar: 'WE', notes: 'n', comps: { '*': 100 }, resources: [rid] }] } } };
+near(rows(mapped)[0].cost / r0.cost, 72 / 56, 'objects stored with a comps map are priced');
+eq(OO.readOvertimeObjects(withOT(obj({ comps: [{ comp: 'A', pct: 10 }, { comp: 'B', pct: 20 }] }))).map(o => o.comps), [[{ comp: 'A', pct: 10 }, { comp: 'B', pct: 20 }]], 'several components are kept');
 console.log('help-e1-overtime: ' + n + ' checks passed');
