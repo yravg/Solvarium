@@ -44,7 +44,8 @@
    "tests": [
     "test:ws-w1",
     "test:ws-w1-ui",
-    "test:ws-w2-ui"
+    "test:ws-w2-ui",
+    "test:help-e4-storage"
    ],
    "windowId": "F02",
    "gaps": [
@@ -421,8 +422,7 @@
    "prd": [
     "docs/requirements/spider-windows-gap.md"
    ],
-   "help_topics_open": [
-   ],
+   "help_topics_open": [],
    "basis": "descriptor + window file; 6 open gap row(s) in spider-windows-gap; 1 non-done help topic(s) name it"
   },
   {
@@ -1413,7 +1413,9 @@
     "test:ws-c10-ui",
     "test:help-e4-reports",
     "test:help-e4-print",
-    "test:help-e4-export"
+    "test:help-e4-export",
+    "test:help-e4-params",
+    "test:help-e4-tplfile"
    ],
    "windowId": "F47",
    "gaps": [
@@ -2250,7 +2252,8 @@
     "test:ws-s-console-ui",
     "test:ws-w1",
     "test:help-e4-transport",
-    "test:help-e4-access"
+    "test:help-e4-access",
+    "test:help-e4-userlist"
    ],
    "windowId": "F74",
    "gaps": [],
