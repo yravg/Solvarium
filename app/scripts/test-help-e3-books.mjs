@@ -178,4 +178,14 @@ console.log('books of the new kinds: create from the project, columns, JSON and 
   eq(again.error, 'exists', 'a second run changes nothing');
 }
 eq(JSON.stringify(P0), snap, 'the demo project was not changed by any transfer');
+{
+  const arch = [{ id: 1, start: '2024-07-15', finish: '2024-07-28', rows: [{}] }, { id: 2, start: '2024-07-29', finish: '2024-08-11', rows: [] }];
+  const r = PI.editPeriod(arch, 2, { finish: '2024-08-18' });
+  eq([r.archive[1].start, r.archive[1].finish, r.archive[1].rows.length, r.archive[0].finish], ['2024-07-29', '2024-08-18', 0, '2024-07-28'], 'Actual period properties: finish changed, rows and the other period kept');
+  eq(PI.editPeriod(arch, 2, { finish: '2024-07-01' }).error, 'order', 'finish before start refused');
+  eq(PI.editPeriod(arch, 2, { start: '2024-02-30' }).error, 'dates', 'an impossible date refused');
+  eq(PI.editPeriod(arch, 2, { start: '2024-13-45' }).error, 'dates', 'a month 13 refused without a crash');
+  eq(PI.editPeriod(arch, 2, { start: '2024-07-15', finish: '2024-07-28' }).error, 'exists', 'a period equal to another refused');
+  eq(PI.editPeriod(arch, 9, {}).error, 'unknown', 'unknown period refused');
+}
 console.log('help-e3-books: ' + n + ' checks passed');
