@@ -65,7 +65,7 @@ export const getCtxRegistry = () => shared || (shared = createCtxRegistry());
 export const registerContextMenu = (scope, items) => getCtxRegistry().register(scope, items);
 
 /** api.contextMenu({ x, y, items: [{ id, label, run }] }) (the c10 kit form) -> the flat model of the shared menu */
-export const menuFromItems = (items) => (items || []).filter(i => i && i.label).map(i => ({ type: 'item', key: i.id || i.label, label: i.label, hint: i.hint || '', disabled: !!i.disabled, reason: i.reason || '', run: i.run || i.onClick }));
+export const menuFromItems = (items) => (items || []).filter(i => i && i.label).map(i => ({ type: 'item', key: i.id || i.label, label: i.label, hint: i.hint || '', disabled: !!i.disabled, reason: i.reason || '', run: i.run || i.onClick, ...(i.sub && i.sub.length ? { sub: menuFromItems(i.sub) } : {}) })); // sub: a nested menu (api.contextMenu items may carry one)
 
 /** the help target of the first candidate scope that has a page of its own (data-help, data-ctx, the window, the tab); when none has, the first one's
  *  fallback (the documentation hub). `helpFor` is passed in (it is a lazy chunk). Candidates may be empty strings. */

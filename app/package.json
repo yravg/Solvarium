@@ -197,7 +197,7 @@
     "test:e2-filter-direct": "node scripts/test-filter-direct.mjs",
     "test:e2-paste-recode": "node scripts/test-paste-recode.mjs",
     "test:e2-obs": "node scripts/test-obs-nodes.mjs",
-    "test:e2-asg-menu": "node scripts/test-gantt-asg-menu.mjs",
+    "test:e2-asg-menu": "node scripts/test-gantt-asg-menu.mjs && node scripts/test-gantt-asg-menu2.mjs",
     "test:e2-gantt-cols": "node scripts/test-gantt-extra-cols.mjs",
     "test:e2-formula-table": "node scripts/test-formula-table.mjs",
     "test:e2-network": "node scripts/test-network-moves.mjs",

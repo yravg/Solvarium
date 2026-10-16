@@ -392,7 +392,7 @@ export const ganttViewActions = {
         return asgOfId(a.id).map(q => {
           const filed = own && q.start != null && q.fin != null, bs = filed ? Math.max(0, Math.floor((q.start - day0) / DAY)) : S0, bf = filed ? Math.max(bs + 1, Math.floor((q.fin - 1 - day0) / DAY) + 1) : F0;
           const nm = sdv || q.code === q.name ? q.name : q.code + ' · ' + q.name; // a day-grid project has no resource names column: the code goes with the name
-          const bx = bs * ppd, bw = Math.max(2, (bf - bs) * ppd), color = (q.kind === 'res' && resColors[q.code]) || '#8A8264';
+          const bx = bs * ppd, bw = Math.max(2, (bf - bs) * ppd), color = q.color || (q.kind === 'res' && resColors[q.code]) || '#8A8264';
           const sd = filed ? (spFmt ? spFmt.date(q.start) : this.fmtDate(bs)) : act.sd, fd = filed ? (spFmt ? spFmt.date(q.fin) : this.fmtDate(Math.max(bs, bf - 1))) : act.fd;
           const spCells = spCols.map(c => ({ text: c.k === 'unit' ? q.unit : c.k === 'exp' ? fmtAmount(q.cost, getLocale()) : c.k === 'prod' && q.prod != null ? fmtAmount(q.prod, getLocale()) : '', color: '#3E4B41' }));
           return { key: 'asg_' + q.key, isAsg: true, asgNew: true, isAct: false, isGroup: false, aid: null, parentId: a.id, h: rowH, lvl: (r.lvl || 0) + q.lvl, ind: q.lvl, id: q.code, name: nm, label: nm, kind: q.kind, tint: q.tint, color, fs: fsN, dur: q.kind === 'res' ? act.dur : '', sd, fd, spCells, onMenu: (e) => this.gtAsgMenu(e, a.id, q),
