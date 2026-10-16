@@ -21,6 +21,12 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'help-e1', date: '2026-10-16', title: 'Spider help parity, wave E1: calculation', entries: [
+    e('HE1-01', 'new', 'Overtime objects', 'Overtime objects with a calendar, a cost component and a percentage per hour, for chosen resources. They price the assignment cost; the largest percentage wins.',
+      s('F57', 'f57-oto', 'Add an overtime object: code, calendar, component, percent, resources.', {})),
+    e('HE1-02', 'improved', 'Fixed cost per assignment and EVA formulas', 'Fixed cost on an assignment now enters the FX cost component. VAC%, TCPI, PSc and PSp follow the help formulas.',
+      s('F46', 'f46', 'The EVA indicators use the help formulas.', {})),
+  ] },
   { id: 'help-a', date: '2026-10-15', title: 'Spider help parity, wave A: Data transfer', entries: [
     e('HA-01', 'new', 'Data transfer window', 'Rows of a document or reference book go into resources, materials, calendars, links, assignments, cost components and centers, matched by linking fields, with a preview, counts and Undo.',
       s('F103', 'f103-source', 'Pick the document or reference book to transfer.', {}),
