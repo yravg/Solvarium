@@ -1698,7 +1698,8 @@
     "test:ws-c05",
     "test:ws-c05-ui",
     "test:ws-c06",
-    "test:ws-c10"
+    "test:ws-c10",
+    "test:help-e3-books"
    ],
    "windowId": "F57",
    "gaps": [
@@ -5520,14 +5521,18 @@
    "spider_ref": "Overtime simulation, table, properties, group (help idx 256-259)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/overtime.js"
+    "app/src/workspace/logic/overtime.js",
+    "app/src/workspace/logic/otObjects.js",
+    "app/src/workspace/windows/F57Window.jsx"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [
     "F57"
    ],
-   "gap": "overtime.js: one project rule ext.F57.ot with tiers {comp,from,to,days,pct}. Missing: Overtime objects (Code, Name, Calendar, cost components with % per hour, Resources page), Overtime table, group props",
+   "gap": "Overtime objects, table and group edit stored (otObjects.js, F57 Overtime tab); the cost and time calculation still reads the one tier rule ext.F57.ot, objects not wired in (wave E1)",
    "size": "M"
   },
   {
@@ -7581,18 +7586,21 @@
    "kind": "help-topic",
    "title": "Performance Archive reference book; Actual period properties",
    "area": "spider-help-s6",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Performance Archive reference book; Actual period properties (help idx 508, 509)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/normBooks.js"
+    "app/src/workspace/logic/normBooks.js",
+    "app/src/workspace/logic/dtTablesBooks.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [
     "F34"
    ],
-   "gap": "no archive book kind in KINDS (normBooks.js:16); F34 archive cannot be edited via a book for a period",
+   "gap": "Performance Archive book = Data Transfer table perfarchive; the Actual period properties window is open",
    "size": "M"
   },
   {
@@ -7600,14 +7608,18 @@
    "kind": "help-topic",
    "title": "Material / Projects / Activity (WBS) / Resource (OBS) Gantt reference books",
    "area": "spider-help-s6",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Material / Projects / Activity (WBS) / Resource (OBS) Gantt reference books (help idx 510-513)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/dtTablesBooks.js"
+   ],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "kind `phase` is phase duration norms (key, value, unit), not the structure's phase list (level, type, codes); no material, portfolio or OBS structure book",
+   "gap": "phases, structures, structnodes books done; Material and Projects (PBS) structure books open (programme PBS is read-only)",
    "size": "M"
   },
   {
@@ -7670,11 +7682,15 @@
    "status": "partial",
    "spider_ref": "Teams / multi-resource assignment / skill assignment books (help idx 520, 534, 535)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/dtTablesBooks.js"
+   ],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "kind `crew` (key, people) only; no team-assignment, multi-resource assignment or skill assignment book",
+   "gap": "skill assignment book done; multi-resource assignment book open",
    "size": "M"
   },
   {
@@ -7784,18 +7800,21 @@
    "kind": "help-topic",
    "title": "Material / Productivity / Resource / Cost periods books + object type properties",
    "area": "spider-help-s6",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Material / Productivity / Resource / Cost periods books + object type properties (help idx 542-546)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/periods.js"
+    "app/src/workspace/logic/periods.js",
+    "app/src/workspace/logic/dtTablesBooks.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [
     "F57"
    ],
-   "gap": "periods.js (F57) holds periods in the project; no book kinds, no \"value change as percentage\" or \"Use in calculations\" columns in a book",
+   "gap": "resperiods, costperiods, matperiods, prodperiods books done (by object or type); Use in calculations, Notes and value-change-as-percentage columns open",
    "size": "M"
   },
   {
@@ -7820,16 +7839,19 @@
    "kind": "help-topic",
    "title": "Resource Production reference book",
    "area": "spider-help-s6",
-   "status": "missing",
+   "status": "done",
    "spider_ref": "Resource Production reference book (help idx 553)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/periods.js"
+    "app/src/workspace/logic/periods.js",
+    "app/src/workspace/logic/dtTablesBooks.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "production data in periods.js; no book",
+   "gap": "",
    "size": "S"
   },
   {
@@ -7871,16 +7893,20 @@
    "kind": "help-topic",
    "title": "Overtime book + properties",
    "area": "spider-help-s6",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Overtime book + properties (help idx 567, 568)",
    "prd": [],
    "code": [
-    "app/src/workspace/logic/overtime.js"
+    "app/src/workspace/logic/overtime.js",
+    "app/src/workspace/logic/dtTablesBooks.js",
+    "app/src/workspace/logic/otObjects.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "overtime.js engine exists; no book kind",
+   "gap": "overtime book + F57 objects card stored; calculation does not read them yet (wave E1)",
    "size": "S"
   },
   {
@@ -7888,14 +7914,18 @@
    "kind": "help-topic",
    "title": "Project structures reference book",
    "area": "spider-help-s6",
-   "status": "missing",
+   "status": "partial",
    "spider_ref": "Project structures reference book (help idx 574)",
    "prd": [],
-   "code": [],
-   "tests": [],
+   "code": [
+    "app/src/workspace/logic/dtTablesBooks.js"
+   ],
+   "tests": [
+    "test:help-e3-books"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "see 510-513",
+   "gap": "see HT-510-513",
    "size": "S"
   },
   {
@@ -8761,7 +8791,8 @@
     "app/src/workspace/logic/dataTransfer.js"
    ],
    "tests": [
-    "test:data-transfer"
+    "test:data-transfer",
+    "test:help-e3-books"
    ],
    "windowId": "F103",
    "gaps": [],
