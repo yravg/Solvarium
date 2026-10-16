@@ -14,7 +14,7 @@ if (!fs.existsSync(demo)) { console.log('SKIP: ' + demo + ' missing'); process.e
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 2200, height: 1100 } });
 await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
-const pg = await ctx.newPage();
+const pg = await ctx.newPage(); pg.setDefaultTimeout(10000);
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 await pg.goto(BASE);
@@ -56,6 +56,62 @@ await pg.check('[data-testid="f15-pair-auto"]');
 await pg.click('[data-testid="f15-pair-del"]');
 await pg.waitForFunction((n) => document.querySelectorAll('[data-testid^="f15-row-"]').length === n, n0);
 ok(await pg.locator('[data-testid="f15-pair"]').count() === 0, 'Delete removed the link and Automatically close window closed the window');
+
+console.log('Resource Gantt menus');
+await pg.evaluate(() => window.__wsApp.wsOpen('F14', {}));
+await pg.waitForSelector('[data-testid="f14-root"]');
+await pg.waitForTimeout(500);
+await pg.click('[data-testid="f14-group-department"]');
+await pg.click('[data-testid="f14e-newdept"]');
+await pg.fill('[data-testid="f14e-dname"]', 'Smoke dept');
+await pg.click('[data-testid="f14e-go"]');
+await pg.waitForSelector('[data-testid^="f14-row-d:"]');
+const rowsNow = () => pg.locator('[data-testid^="f14-row-"]').evaluateAll(els => els.map(e => e.getAttribute('data-testid').slice(8)));
+const menuKeys = async (rowId) => {
+  await pg.evaluate(() => window.__wsApp.wsOpen('F14', {}));
+  await pg.waitForSelector('[data-testid="f14-row-' + rowId + '"]');
+  await pg.locator('[data-testid="f14-row-' + rowId + '"]').first().click({ button: 'right' });
+  await pg.waitForSelector('[data-testid^="wq-cm-"]');
+  return pg.locator('[data-testid^="wq-cm-"]').evaluateAll(els => els.map(e => e.getAttribute('data-testid').slice(6)));
+};
+const pickMenu = async (rowId, key) => {
+  await menuKeys(rowId);
+  await pg.click('[data-testid="wq-cm-' + key + '"]');
+  await pg.waitForTimeout(150);
+};
+const dismiss = async () => { await pg.waitForTimeout(80); const c = pg.locator('[data-testid="f14e-box"] button:has-text("Cancel")'); if (await c.count()) await c.first().click().catch(() => {}); };
+const ids0 = await rowsNow();
+const resId = ids0.find(i => !i.startsWith('d:') && !i.startsWith('c:'));
+const deptId = ids0.find(i => i.startsWith('d:'));
+const resKeys = await menuKeys(resId); await pg.mouse.click(5, 5);
+ok(['props', 'report', 'copycolor', 'pastecolor', 'only', 'hide', 'over', 'cut', 'copy', 'enclose', 'replace', 'delres'].every(k => resKeys.includes(k)), 'resource row menu has every wave B item: ' + resKeys.join(','));
+const deptKeys = await menuKeys(deptId); await pg.mouse.click(5, 5);
+ok(['props', 'new_same', 'new_sub', 'paste', 'top', 'deldept'].every(k => deptKeys.includes(k)), 'department row menu has every wave B item: ' + deptKeys.join(','));
+for (const k of resKeys) {
+  if (k === 'cut' || k === 'copy') continue;
+  const before = errors.length;
+  await pickMenu(resId, k);
+  ok(errors.length === before, 'resource menu ' + k + ' runs without a page error');
+  await dismiss();
+  await pg.click('[data-testid="f14e-unhide"]').catch(() => {});
+}
+for (const k of deptKeys) {
+  if (k === 'deldept' || k === 'paste') continue;
+  const before = errors.length;
+  await pickMenu(deptId, k);
+  ok(errors.length === before, 'department menu ' + k + ' runs without a page error');
+  await dismiss();
+  await pg.click('[data-testid="f14e-unhide"]').catch(() => {});
+}
+// cut a resource then paste it into the department
+await pickMenu(resId, 'cut');
+await pickMenu(deptId, 'paste');
+await pg.waitForTimeout(200);
+const inDept = await pg.evaluate((r) => JSON.stringify(window.__wsApp.project).includes(r), resId);
+ok(inDept, 'Cut then Paste into a department keeps the resource');
+await pickMenu(deptId, 'deldept');
+await pg.waitForTimeout(200);
+ok(!(await rowsNow()).includes(deptId), 'Delete department removes the department row');
 
 console.log(errors.length ? 'page errors: ' + errors.slice(0, 5).join(' | ') : 'no page errors');
 ok(errors.length === 0, 'no page errors');
