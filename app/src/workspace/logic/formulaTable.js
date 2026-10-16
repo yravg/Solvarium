@@ -1,7 +1,8 @@
 // Formula Table (Spider help: Formulas, Formulas Table, Formulas window, Formulas properties). A formula row is stored on the project (ext.F108.rows)
 // and executed on the activity table: "Target = expression", "Target [Field, value] = expression" (only the rows where Field holds the value),
 // "Target += / -= / *= / /= expression". The expression is the F49 formula language (formula.js); the Target is a user field of the activity table
-// (F49), which fillPreview / fillApply write. Assumptions: only the activity table is a target (the other tables need their own stores); a
+// (F49), which fillPreview / fillApply write, or one of the writable standard fields of an activity (STD_TARGETS: Name, Duration, Volume, Priority;
+// Duration must stay a whole number of working days >= 0). Assumptions: only the activity table is a target (the other tables need their own stores); a
 // formula that reads its own target is allowed with the compound forms only (A += 5 is A = A + 5).
 //   rowsOf(project)                        -> rows in table order
 //   newRow(project, patch) / saveRow / removeRow / setGroup
@@ -11,10 +12,18 @@
 //   execute(project, text, { ctx, ids })   -> { ok, project, changed, error }
 //   executeGroup(project, group, opts)     -> runs the rows of a group in table order, stops at the first error
 //   autoRun(project, trigger, ctx)         -> trigger 'sched' | 'cost' | 'perf': runs the rows flagged "Execute automatically"
-import { extOf, fillPreview, fillApply, computeTable, STANDARD } from './userFields.js';
+import { extOf, fillPreview, fillApply, computeTable, saveField, STANDARD } from './userFields.js';
 
 export const AUTO = { sched: 'afterSched', cost: 'afterCost', perf: 'afterPerf' };
 const KEY = 'F108';
+/** Standard activity fields a formula may write: the activity property, the user-field type its value is computed as, and the check on the result. */
+export const STD_TARGETS = {
+  Name: { prop: 'name', type: 'text', bad: (v) => String(v).trim() === '' },
+  Duration: { prop: 'dur', type: 'number', bad: (v) => !Number.isInteger(+v) || +v < 0 },
+  Volume: { prop: 'volume', type: 'number', bad: (v) => !Number.isFinite(+v) || +v < 0 },
+  Priority: { prop: 'priority', type: 'number', bad: (v) => !Number.isFinite(+v) },
+};
+const TMP = '__fm';
 const OPS = { '+=': (a, b) => a + b, '-=': (a, b) => a - b, '*=': (a, b) => a * b, '/=': (a, b) => a / b };
 
 export const rowsOf = (project) => (((project && project.ext) || {})[KEY] || {}).rows || [];
@@ -53,7 +62,8 @@ export function preview(project, text, { ctx = {}, ids = null } = {}) {
   const p = parse(text);
   if (!p.ok) return { ok: false, error: p.error, rows: [] };
   const ext = extOf(project);
-  if (!ext.fields.some(f => f.code === p.target)) return { ok: false, error: 'target', rows: [] };
+  const std = STD_TARGETS[p.target];
+  if (!std && !ext.fields.some(f => f.code === p.target)) return { ok: false, error: 'target', rows: [] };
   let want = ids ? new Set(ids) : null;
   if (p.sel) {
     const t = computeTable(project, ctx), known = [...STANDARD, ...ext.fields.map(f => f.code)];
@@ -61,16 +71,23 @@ export function preview(project, text, { ctx = {}, ids = null } = {}) {
     const hit = project.activities.filter(a => { const v = (t.values.get(a.id) || {})[p.sel.field]; const s = t.std.get(a.id) || {}; return String(v !== undefined ? v : s[p.sel.field]) === p.sel.value; }).map(a => a.id);
     want = want ? new Set(hit.filter(i => want.has(i))) : new Set(hit);
   }
-  const r = fillPreview(project, p.target, p.expr, want ? [...want] : null, ctx);
-  if (!r.ok || p.op === '=') return r;
+  let r;
+  if (std) { // the value is computed on a scratch user field; Before comes from the standard column, then the result is checked
+    const tmp = saveField(project, { code: TMP, name: TMP, type: std.type }), t0 = computeTable(project, ctx);
+    r = fillPreview(tmp, TMP, p.expr, want ? [...want] : null, ctx);
+    if (r.ok) r = { ok: true, rows: r.rows.map(x => ({ ...x, before: (t0.std.get(x.id) || {})[p.target] ?? '' })) };
+  } else r = fillPreview(project, p.target, p.expr, want ? [...want] : null, ctx);
+  if (!r.ok) return r;
+  const chk = (rows) => (std ? rows.map(x => (!x.error && x.after != null && std.bad(x.after) ? { ...x, after: null, error: 'not allowed for ' + p.target } : x)) : rows);
+  if (p.op === '=') return { ok: true, rows: chk(r.rows) };
   const f = OPS[p.op];
-  return { ok: true, rows: r.rows.map(x => {
+  return { ok: true, rows: chk(r.rows.map(x => {
     if (x.error || x.after == null) return x;
     const a = +x.before || 0, b = +x.after;
     if (!Number.isFinite(b)) return { ...x, after: null, error: 'not a number' };
     const v = f(a, b);
     return Number.isFinite(v) ? { ...x, after: v } : { ...x, after: null, error: 'not a number' };
-  }) };
+  })) };
 }
 export function execute(project, text, opts = {}) {
   const r = preview(project, text, opts);
@@ -78,6 +95,11 @@ export function execute(project, text, opts = {}) {
   const bad = r.rows.find(x => x.error);
   if (bad) return { ok: false, error: bad.id + ': ' + bad.error };
   const p = parse(text), changed = r.rows.filter(x => String(x.before) !== String(x.after)).length;
+  const std = STD_TARGETS[p.target];
+  if (std) {
+    const by = new Map(r.rows.map(x => [x.id, x.after]));
+    return { ok: true, project: { ...project, activities: project.activities.map(a => (by.has(a.id) ? { ...a, [std.prop]: std.type === 'number' ? +by.get(a.id) : String(by.get(a.id)) } : a)) }, changed };
+  }
   return { ok: true, project: fillApply(project, p.target, r.rows), changed };
 }
 function runRows(project, rows, opts) {

@@ -35,10 +35,13 @@ const section = (name) => console.log(name);
 // ================================================================= F11 the relation: volume = prod x number x load x hours
 section('F11 table settings: which optional columns the assignments grid shows (SP-05-05)');
 {
-  eq(CALC.GRID_COLUMNS.map(c => c.key).join(), 'act,res,type,num,nummin,prod,load,ldmin,var,team,flag,hours,cost,x', 'the grid has fourteen tracks in board order');
-  eq(CALC.OPTIONAL_COLUMNS.join(), 'type,nummin,prod,load,ldmin,var,team,flag', 'eight columns can be hidden; activity, resource, Number, hours and cost cannot');
-  eq(CALC.gridTemplate([]), '46px minmax(150px,1.4fr) 84px 62px 58px 62px 58px 58px 32px 52px 24px 72px 82px 24px', 'no choice: the grid as before');
+  eq(CALC.GRID_COLUMNS.map(c => c.key).join(), 'act,res,type,num,nummin,prod,load,ldmin,var,team,flag,start,finish,float,hours,cost,x', 'the grid has seventeen tracks in board order');
+  eq(CALC.OPTIONAL_COLUMNS.join(), 'type,nummin,prod,load,ldmin,var,team,flag,start,finish,float', 'eleven columns can be hidden; activity, resource, Number, hours and cost cannot');
+  eq(CALC.gridTemplate([]), '46px minmax(150px,1.4fr) 84px 62px 58px 62px 58px 58px 32px 52px 24px 56px 56px 50px 72px 82px 24px', 'no choice: the grid as before');
   eq(CALC.gridTemplate(['prod', 'team', 'act', 'nope']).split(' ').map((x, i) => (x === '0px' ? CALC.GRID_COLUMNS[i].key : null)).filter(Boolean).join(), 'prod,team', 'a hidden column has a 0 px track; the fixed columns and unknown keys are ignored');
+  eq(CALC.DEFAULT_HIDDEN.join(), 'start,finish,float', 'the added Start / Finish / Float columns are off until chosen');
+  eq(JSON.stringify(CALC.actTimes({ S: { A: 2 }, F: { A: 5 }, TF: { A: 3 } }, 'A')), '{"start":2,"finish":5,"float":3}', 'an activity gives its early start, early finish and total float');
+  eq(CALC.actTimes({ S: {}, F: {} }, 'A'), null, 'no CPM row, no times');
   eq(CALC.cleanHidden(['team', 'act', 'x', 'team', 'prod']).join(), 'prod,team', 'the saved list is cut to optional keys, once each, in grid order');
 }
 section('F11 assignCalc: the productivity / workload relation');
