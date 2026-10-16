@@ -188,6 +188,7 @@
     "test:wc-overload-bar": "node scripts/test-overload-bar.mjs",
     "test:wc-markers": "node scripts/test-markers.mjs",
     "test:wc-risk-spider": "node scripts/test-risk-spider.mjs",
+    "test:wc-formula": "node scripts/test-formula-spider.mjs",
     "test:wc-dashboard-compose": "node scripts/test-dashboard-compose.mjs",
     "test:deploy": "node scripts/test-deploy.mjs",
     "test:ws-w1": "node scripts/test-ws-w1.mjs",
