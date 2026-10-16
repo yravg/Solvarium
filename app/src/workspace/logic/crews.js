@@ -431,25 +431,29 @@ export function teamModel(project, act) {
   if (!teams.length) return { ok: false, error: 'no-teams', teams: [] };
   if (!vol || !(vol.vol > 0)) return { ok: false, error: 'no-volume', teams: [] };
   const res = new Map(readResources(project).map(r => [r.id, r])), actCal = a.cal || project.defaultCal;
+  const fixedOf = (id) => { const f = ((((extOf(project, 'F104') || {}).props || {}).team || {})[act + '|' + id]) || {}; return f.fixedValue > 0 && ['units', 'percent', 'duration'].includes(f.fixedMode) ? { mode: f.fixedMode, value: +f.fixedValue } : null; };
   const info = teams.map(t => {
     const rate = t.rows.reduce((s, r) => s + (r.prod != null ? r.prod * r.number * r.load / 100 : 0), 0);
     const overlap = t.calendar ? calendarOverlap(project, actCal, t.calendar) : { days: 1, of: 1, pct: 100 };
-    return { ...t, rate, overlap };
+    return { ...t, rate, overlap, fixed: fixedOf(t.id) };
   });
   const bad = info.find(t => t.calendar && (t.overlap.unknown || t.overlap.days === 0));
   if (bad) return { ok: false, error: 'no-overlap', team: bad.id, calendar: bad.calendar, teams: info };
   const sorted = [...info].sort((x, y) => x.prio - y.prio);
   const usedIds = new Set((rule.maxTeams ? sorted.slice(0, rule.maxTeams) : sorted).map(t => t.id));
-  const used = info.filter(t => usedIds.has(t.id));
+  const used = info.filter(t => usedIds.has(t.id)), free = used.filter(t => !t.fixed);
   if (rule.share === 'productivity') { if (used.some(t => !(t.rate > 0))) return { ok: false, error: 'no-prod', teams: info, team: used.find(t => !(t.rate > 0)).id }; }
-  else { const tot = used.reduce((s, t) => s + (t.share || 0), 0); if (Math.abs(tot - 100) > 1e-6) return { ok: false, error: 'share-sum', teams: info, total: tot }; if (used.some(t => !(t.rate > 0))) return { ok: false, error: 'no-prod', teams: info, team: used.find(t => !(t.rate > 0)).id }; }
-  const totalRate = used.reduce((s, t) => s + t.rate, 0);
+  else { const tot = free.reduce((s, t) => s + (t.share || 0), 0); if (free.length && Math.abs(tot - 100) > 1e-6) return { ok: false, error: 'share-sum', teams: info, total: tot }; if (used.some(t => !(t.rate > 0))) return { ok: false, error: 'no-prod', teams: info, team: used.find(t => !(t.rate > 0)).id }; }
+  // Fixed teams (F104 team properties) take their part first; the rest of the volume goes to the other teams by the share rule
+  const fixedVol = (t) => t.fixed.mode === 'units' ? t.fixed.value : t.fixed.mode === 'percent' ? vol.vol * t.fixed.value / 100 : t.fixed.value * t.rate;
+  const rest = Math.max(0, vol.vol - used.reduce((s, t) => s + (t.fixed ? fixedVol(t) : 0), 0));
+  const totalRate = free.reduce((s, t) => s + t.rate, 0);
   const first = used.length ? Math.min(...used.map(t => t.lag)) : 0;
   let hours = 0, cost = 0;
   const out = info.map(t => {
     const on = usedIds.has(t.id);
     if (!on) return { ...t, used: false, share: 0, vol: 0, hours: 0, start: null, finish: null };
-    const pct = rule.share === 'productivity' ? t.rate / totalRate * 100 : t.share, v = vol.vol * pct / 100, h = v / t.rate, start = t.lag - first, finish = start + h;
+    const v = t.fixed ? fixedVol(t) : rest * (rule.share === 'productivity' ? t.rate / totalRate : t.share / 100), pct = v / vol.vol * 100, h = v / t.rate, start = t.lag - first, finish = start + h;
     hours = Math.max(hours, finish);
     for (const r of t.rows) { const rr = res.get(r.code); cost += h * r.number * r.load / 100 * ((rr || {}).perHour || 0); }
     return { ...t, used: true, share: round6(pct), vol: round6(v), hours: round6(h), start: round6(start), finish: round6(finish) };
