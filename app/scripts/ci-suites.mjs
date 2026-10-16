@@ -29,6 +29,7 @@ export const FAST = [
   'test:props-windows',
   'test:back',
   'test:spider-eva-bcws',
+<<<<<<< HEAD
   'test:hwd-step7',
   'test:web-landing',
   'test:access-rules',
@@ -36,6 +37,10 @@ export const FAST = [
   'test:portfolio-props',
   'test:print-setup',
   'test:script-hooks',
+=======
+  // help wave C (overloads bar, markers, Spider risk, composable Dashboard)
+  'test:wc-overload-bar', 'test:wc-markers', 'test:wc-risk-spider', 'test:wc-model2d', 'test:wc-formula', 'test:wc-dashboard-compose',
+>>>>>>> parity/help-wave-C
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
@@ -61,6 +66,7 @@ export const NOT_IN_CI = {
   'test:imex-ui': UI + '; I-05 / I-06 need the dev server started with SCHEDMATE_TARGETS_FILE and SCHEDMATE_WEB_FILE set to scratch files (they fail without)',
   'test:planlab-tab-ui': UI + '; Spider 1km_road_*.json from the Project folders shelf (SKIPs without)',
   'test:gantt-assign-ui': UI + '; Playwright smoke on a synthetic Spider file and the 1km_road_5 demo (needs a served app, UI_URL)',
+  'test:wc-ui': UI + '; Playwright smoke of help wave C on the 1km_road_5 demo (overload bar, marker, Spider risk tab, Dashboard element; needs a served app, UI_URL)',
   // the benchmarks and real-file gates of the 5 Oct merge: they read the owner's datasets (OneDrive P6 / Spider folders), minutes each
   'test:bench-psplib': 'benchmark on the owner\'s planlabai_dataset (AIRL_PSPLIB_DIR); bench.yml / owner machine',
   'test:bench-psplib-search': 'benchmark (seeded search) on the owner\'s planlabai_dataset; owner machine',

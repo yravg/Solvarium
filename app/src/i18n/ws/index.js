@@ -26,5 +26,6 @@ import viewback from './viewback.js';
 import panes from './panes.js';
 import props from './props.js';
 import hwd from './hwd.js'; // help-wave-D
-const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock, undosave, ugg, uiaMenu, srisk, sscript, sproject, edshell, a11yAudit, resmat, whatsnew, viewback, panes, datatransfer, props, hwd];
+import wc from './wc.js';
+const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock, undosave, ugg, uiaMenu, srisk, sscript, sproject, edshell, a11yAudit, resmat, whatsnew, viewback, panes, datatransfer, props, hwd, wc];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

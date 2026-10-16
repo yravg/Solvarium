@@ -2,6 +2,7 @@ import React from 'react';
 import ParityBadge from '../projects/ParityBadge.jsx';
 import { tr } from '../i18n/index.js';
 import LazyBoundary from './LazyBoundary.jsx';
+import DashCompose, { PageBar } from './DashCompose.jsx';
 import { useWsStrings } from '../workspace/strings.js';
 const IndicatorsDash = React.lazy(() => import('./IndicatorsDash.jsx')); // the indicator maths loads with the tiles, not with the app
 
@@ -31,10 +32,14 @@ function Empty({ text }) { return <div style={{ ...dim, padding: '10px 12px' }}>
 
 export default function DashboardTab({ v }) {
   useWsStrings(); // the indicator tiles read feature-window strings (ws.f52.*, a lazy chunk): load them here instead of waiting for a window to open
-  const d = v.dash;
+  const d = v.dash, [page, setPage] = React.useState('overview');
   if (!d) return null;
+  const c = d.compose, cur = c.state.pages.some(p => p.id === page) ? page : 'overview';
   return (
     <div data-testid="dashboard" style={{ height: '100%', overflow: 'auto', padding: '12px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <PageBar c={c} page={cur} setPage={setPage} />
+      {cur !== 'overview' ? <div style={{ zoom: c.state.zoom / 100 }}><DashCompose c={c} page={cur} /></div> : null}
+      {cur === 'overview' ? <div data-testid="dash-overview" style={{ display: 'flex', flexDirection: 'column', gap: 12, zoom: c.state.zoom / 100 }}>
       {/* title line */}
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flex: 'none' }}>
         <div style={{ fontSize: 17, fontWeight: 700, color: '#16261F' }}>{d.title}</div>
@@ -164,6 +169,7 @@ export default function DashboardTab({ v }) {
           </div>
         </div>
       </div>
+      </div> : null}
     </div>
   );
 }
