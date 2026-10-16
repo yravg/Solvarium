@@ -10,12 +10,11 @@
 //         F68 screen (project.ext.F59.actuals, hand or cost template rows) at PROJECT level only: they carry no activity, so no phase or activity gets them
 //   CV = BCWP - ACWP     SV = BCWP - BCWS     CV% = CV / BCWP     SV% = SV / BCWS     CPI = BCWP / ACWP     SPI = BCWP / BCWS
 //   PF    performance factor on the remaining work, default 1 / CPI (needs actual cost: otherwise not available)
-//   EAC = ACWP + (BAC - BCWP) x PF      VAC = BAC - EAC      VAC% = VAC / BAC      TCPI = (BAC - BCWP) / (BAC - ACWP)
-//   PSc = BCWP / BAC (percent complete)  PSp = BCWS / BAC (percent planned)
+//   EAC = ACWP + (BAC - BCWP) x PF      VAC = BAC - EAC      VAC% = VAC / EAC      TCPI = (BAC - BCWP) / (EAC - ACWP)   (help 'Earned Value Analysis', wave E1)
+//   PSc = BCWS / BAC (percent scheduled)  PSp = BCWP / BAC (percent performed)
 //   ES    earned schedule: the time on the planned-value curve at which PV equals BCWP;  AT = working time from the start to the data date
 //   SV(t) = ES - AT (working days; hours = x the calendar's hours per day)     SPI(t) = ES / AT
-// CV%, VAC, TCPI, PSc, PSp and SV(t) are the standard definitions above; the Spider screen documents SPI / CPI / EAC only, so these are labelled
-// "standard" in the formula help until the owner confirms them.
+// VAC%, TCPI, PSc and PSp follow the Spider help text; CV% stays CV / BCWP (the help's prose says 'part of BCWP', its formula text is garbled: 'OCV / ACWP').
 import * as E from '../../engine/engine.js';
 import { activityBac, unitsOf } from '../../analysis/gantt/progress.js';
 import { archiveTotals, pctNow, hpdOf, assignmentSplit } from './perfInput.js';
@@ -110,8 +109,8 @@ export function indicators({ bac, bcws, bcwp, acwp, pf = null, atWd = null, esWd
   const out = {
     bac: r6(bac), bcws: r6(bcws), bcwp: r6(bcwp), acwp: acwp == null ? null : r6(acwp),
     cv: noActual ? null : r6(bcwp - acwp), cvPct: noActual ? null : div(bcwp - acwp, bcwp), sv: r6(bcwp - bcws), svPct: div(bcwp - bcws, bcws),
-    cpi, spi, pf: pfUsed, pfDefault, noActual, eac: eac == null ? null : r6(eac), vac: eac == null ? null : r6(bac - eac), vacPct: eac == null ? null : div(bac - eac, bac),
-    tcpi: noActual || !(bac - acwp) ? null : (bac - bcwp) / (bac - acwp), psc: div(bcwp, bac), psp: div(bcws, bac),
+    cpi, spi, pf: pfUsed, pfDefault, noActual, eac: eac == null ? null : r6(eac), vac: eac == null ? null : r6(bac - eac), vacPct: eac == null ? null : div(bac - eac, eac),
+    tcpi: eac == null || !(eac - acwp) ? null : (bac - bcwp) / (eac - acwp), psc: div(bcws, bac), psp: div(bcwp, bac),
     esWd, atWd, svtWd: esWd != null && atWd != null ? esWd - atWd : null, svtHours: esWd != null && atWd != null ? (esWd - atWd) * hpd : null, spit: esWd != null && atWd ? esWd / atWd : null,
   };
   return out;

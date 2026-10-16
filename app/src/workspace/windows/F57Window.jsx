@@ -7,7 +7,7 @@ import { tr } from '../../i18n/index.js';
 import * as RM from '../logic/resModel.js';
 import * as PR from '../logic/periods.js';
 import * as OT from '../logic/overtime.js';
-import * as OB from '../logic/otObjects.js';
+import * as OB from '../logic/overtimeObjects.js';
 import * as CB from '../logic/calendarBook.js';
 import { usageOf, planContext } from '../logic/plan.js';
 import { fmtDay, monthYear } from '../../i18n/format.js';
@@ -295,7 +295,7 @@ function Overtime({ api, p, t, save, err, bump, setMsg }) {
     </>
   );
 }
-// Overtime objects (Spider Overtime table / properties / group): named overtime periods kept in the project. STORED ONLY, the cost and time calculation reads the tier rule below.
+// Overtime objects (Spider Overtime table / properties / group) on overtimeObjects.js: they price the assigned resources' cost (resModel.otFactor) like the tier rule below.
 function OtObjects({ api, p, t, save, setMsg }) {
   const list = OB.readOt(p), cals = CB.readBook(p).calendars;
   const blank = { code: '', name: '', calendar: '', comps: '', resources: '', notes: '' };
@@ -316,7 +316,7 @@ function OtObjects({ api, p, t, save, setMsg }) {
   const field = (k, w) => <input value={d[k]} onChange={e => setD({ ...d, [k]: e.target.value })} data-testid={'f57-obj-' + k} style={{ ...S.input, width: w }} />;
   return (
     <div style={{ ...S.card, padding: 12 }} data-testid="f57-obj">
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><span style={S.lbl}>{t('ws.f57.obj_title')}</span><Pill title={t('ws.f57.obj_stored_tip')}>{t('ws.f57.obj_stored')}</Pill></div>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><span style={S.lbl}>{t('ws.f57.obj_title')}</span></div>
       <div style={{ ...S.sub, margin: '4px 0 6px' }}>{t('ws.f57.obj_note')}</div>
       {list.length ? (
         <table style={{ borderCollapse: 'collapse', fontSize: 12 }}>

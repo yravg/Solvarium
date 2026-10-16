@@ -5517,22 +5517,23 @@
    "kind": "help-topic",
    "title": "Overtime simulation, table, properties, group",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Overtime simulation, table, properties, group (help idx 256-259)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/overtime.js",
-    "app/src/workspace/logic/otObjects.js",
+    "app/src/workspace/logic/overtimeObjects.js",
     "app/src/workspace/windows/F57Window.jsx"
    ],
    "tests": [
+    "test:help-e1-overtime",
     "test:help-e3-books"
    ],
    "windowId": null,
    "windows": [
     "F57"
    ],
-   "gap": "Overtime objects, table and group edit stored (otObjects.js, F57 Overtime tab); the cost and time calculation still reads the one tier rule ext.F57.ot, objects not wired in (wave E1)",
+   "gap": "",
    "size": "M"
   },
   {
@@ -5636,17 +5637,20 @@
    "kind": "help-topic",
    "title": "Fixed cost of assignments",
    "area": "spider-help-s3",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Fixed cost of assignments (help idx 271)",
    "prd": [],
    "code": [
     "app/src/workspace/logic/activityTypes.js",
-    "app/src/workspace/logic/propsKit.js"
+    "app/src/workspace/logic/propsKit.js",
+    "app/src/workspace/logic/costModel.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-cost"
+   ],
    "windowId": null,
    "windows": [],
-   "gap": "fixed cost per assignment stored (propsKit.js fixedCost) but not used in cost calculation",
+   "gap": "",
    "size": "M"
   },
   {
@@ -6349,12 +6353,14 @@
    "code": [
     "app/src/workspace/logic/calcOptions.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:sch002"
+   ],
    "windowId": null,
    "windows": [
     "F19"
    ],
-   "gap": "F19 + `calcOptions.js`: direction forward/backward, target finish, ASAP/ALAP, restoreBroken, scope, output.detailed. \"As part of project portfolio\" and dashed detailed-bar option nv",
+   "gap": "backward/ALAP verified wired; open: portfolio option, dashed detailed bar",
    "size": "S"
   },
   {
@@ -6697,18 +6703,21 @@
    "kind": "help-topic",
    "title": "Earned Value Analysis",
    "area": "spider-help-s5",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Earned Value Analysis (help idx 413)",
    "prd": [],
    "code": [
+    "app/src/workspace/logic/eva.js",
     "app/src/workspace/logic/eva.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:help-e1-eva"
+   ],
    "windowId": null,
    "windows": [
     "F46"
    ],
-   "gap": "`eva.js` + F46 have ACWP, BCWP, BCWS, CV, SV, CPI, SPI, PF, BAC, EAC, VAC, TCPI (grep: TCPI, VAC%). SV(t)/SPI(t)/ES (earned schedule), PSc, PSp, SV(t) hours/days: no evidence found (not verified in eva.js fields)",
+   "gap": "",
    "size": "S"
   },
   {
@@ -7899,7 +7908,7 @@
    "code": [
     "app/src/workspace/logic/overtime.js",
     "app/src/workspace/logic/dtTablesBooks.js",
-    "app/src/workspace/logic/otObjects.js"
+    "app/src/workspace/logic/overtimeObjects.js"
    ],
    "tests": [
     "test:help-e3-books"
