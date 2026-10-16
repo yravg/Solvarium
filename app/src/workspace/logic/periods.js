@@ -374,6 +374,22 @@ export function seasonalDays({ hours, hpd, start, day0Ms, isWork, season, horizo
   }
   return days;
 }
+/**
+ * The season that governs one assignment: the resource's own (seasonOf) plus the productivity periods of the assignment (F104 asg prodPeriods, key `<act>|r|<resource>`), which win on their days.
+ * A period's Productivity is an absolute value, so its factor is value / the assignment's own productivity (`prod`); with "Value change as percentage of previous period" the value is
+ * the % change on the previous period's factor (the first one on the assignment's own productivity). A period whose "Use in calculations" is off is skipped.
+ */
+export function assignmentSeason(project, rid, actId, prod, season = seasonOf(project, rid)) {
+  const rows = ((((extOf(project, 'F104') || {}).props || {}).asg || {})[actId + '|r|' + rid] || {}).prodPeriods || [];
+  let prev = 1; const dated = [];
+  for (const r of [...rows].sort((a, b) => String(a.start).localeCompare(String(b.start)))) {
+    if (r.use === false) continue;
+    const f = r.pctPrev ? prev * (1 + (+r.value) / 100) : prod > 0 ? +r.value / prod : null;
+    if (f == null || !(f >= 0)) continue;
+    prev = f; dated.push({ start: r.start, finish: r.finish, pct: f * 100, ...(r.repeat && r.repeat !== 'none' ? { repeat: r.repeat } : {}) });
+  }
+  return dated.length ? { ...season, dated: [...season.dated, ...dated] } : season;
+}
 /** the activities a resource's seasonal productivity governs: those where the resource's assignment has a productivity (F11 Prod) */
 export function drivenBy(project, rid, assignments = readAssignments(project)) { return [...new Set(assignments.rows.filter(r => r.code === rid && r.prod != null && r.kind === 'res').map(r => r.act))]; }
 
@@ -395,7 +411,7 @@ export function seasonalEffect(project, rid, plan, day0Ms, E) {
     for (const id of acts) {
       const a = baseP.activities.find(x => x.id === id); if (a.dur <= 0) continue;
       const cal = project.calendars[a.cal || project.defaultCal], hpd = hoursPerDay(project, a.cal || project.defaultCal);
-      const d = Math.ceil(seasonalDays({ hours: base(a) * hpd, hpd, start: S[id] ?? 0, day0Ms, isWork: t => !!cal.isWork[t], season, horizon: cal.horizon }) - 1e-9);
+      const d = Math.ceil(seasonalDays({ hours: base(a) * hpd, hpd, start: S[id] ?? 0, day0Ms, isWork: t => !!cal.isWork[t], season: assignmentSeason(project, rid, id, (A.rows.find(r => r.act === id && r.code === rid && r.kind === 'res') || {}).prod, season), horizon: cal.horizon }) - 1e-9);
       const nd = Math.max(base(a), d);
       if (nd !== durs[id]) { durs[id] = nd; moved = true; }
     }
