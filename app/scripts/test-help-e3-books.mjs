@@ -9,7 +9,7 @@ import * as NB from '../src/workspace/logic/normBooks.js';
 import * as RM from '../src/workspace/logic/resModel.js';
 import * as MT from '../src/workspace/logic/materials.js';
 import * as PD from '../src/workspace/logic/periods.js';
-import * as OT from '../src/workspace/logic/otObjects.js';
+import * as OT from '../src/workspace/logic/overtimeObjects.js';
 import * as CR from '../src/workspace/logic/crews.js';
 import * as ST from '../src/workspace/logic/structures.js';
 import * as PI from '../src/workspace/logic/perfInput.js';
@@ -65,7 +65,7 @@ console.log('material periods book keyed by type; productivity periods; resource
   eq(pu.project.ext.F57.events.LAB[0].delta, 3, 'quantity updated');
 }
 
-console.log('overtime objects (stored only): book, table, group, one object per resource');
+console.log('overtime objects: book, table, group, one object per resource');
 {
   const d = doc(['CODE', 'NAME', 'CALENDAR', 'COMPS', 'RESOURCES'], [['WKND', 'Weekend', 'all7', 'RES=50', 'LAB, CRP'], ['NITE', 'Night', 'wd5', 'RES=30; FX=10', 'LAB']], 'CODE');
   const r = run(P0, d, { table: 'overtime' });

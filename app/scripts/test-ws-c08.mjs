@@ -459,7 +459,7 @@ console.log('F46 Earned value');
   ok(pj.sv === -40 && pj.cv === -10 && near(pj.spi, 0.92) && near(pj.cpi, 460 / 470), 'SV -40, CV -10, SPI 0.920, CPI 0.979');
   ok(near(pj.svPct, -0.08) && near(pj.cvPct, -10 / 460), 'SV% -8 %, CV% -2.17 %');
   ok(near(pj.pf, 470 / 460) && near(pj.eac, 1000 * 470 / 460, 1e-4) && near(pj.vac, 1000 - 1000 * 470 / 460, 1e-4), 'PF = 1 / CPI, EAC = ACWP + (BAC - BCWP) x PF = BAC / CPI = 1,021.74, VAC -21.74');
-  ok(near(pj.tcpi, 540 / 530) && near(pj.psc, 0.46) && near(pj.psp, 0.5), 'TCPI 540 / 530, PSc 46 %, PSp 50 %');
+  ok(near(pj.tcpi, 460 / 470) && near(pj.psc, 0.5) && near(pj.psp, 0.46), 'TCPI 540 / (EAC - ACWP) = 0.979, PSc (BCWS / BAC) 50 %, PSp (BCWP / BAC) 46 %');
   ok(near(pj.esWd, 4.6) && pj.atWd === 5 && near(pj.svtWd, -0.4) && near(pj.svtHours, -3.2) && near(pj.spit, 0.92), 'earned schedule: PV(4) = 400, PV(5) = 500, BCWP 460 -> ES 4.6 d, AT 5 d, SV(t) -0.4 d = -3.2 h, SPI(t) 0.92');
   ok(r.curve.pv[4] === 400 && r.curve.pv[5] === 500 && r.curve.pv[10] === 1000, 'planned value curve 400 at day 4, 500 at day 5, 1,000 at day 10');
   const ph = Object.fromEntries(r.phases.map(x => [x.name, x]));

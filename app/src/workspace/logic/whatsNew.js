@@ -21,10 +21,16 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'help-e1', date: '2026-10-16', title: 'Spider help parity, wave E1: calculation', entries: [
+    e('HE1-01', 'new', 'Overtime objects', 'Overtime objects with a calendar, a cost component and a percentage per hour, for chosen resources. They price the assignment cost; the largest percentage wins.',
+      s('F57', 'f57-oto', 'Add an overtime object: code, calendar, component, percent, resources.', {})),
+    e('HE1-02', 'improved', 'Fixed cost per assignment and EVA formulas', 'Fixed cost on an assignment now enters the FX cost component. VAC%, TCPI, PSc and PSp follow the help formulas.',
+      s('F46', 'f46', 'The EVA indicators use the help formulas.', {})),
+  ] },
   { id: 'help-wave-e3', date: '2026-10-16', title: 'Spider help parity, wave E3: objects and books', entries: [
-    e('E3-01', 'new', 'Overtime objects', 'Named overtime periods with a calendar, a percent per cost component and their resources, with group edit. Stored on the project and in reference books; the cost calculation still reads the tier rule.',
+    e('E3-01', 'new', 'Overtime objects', 'Named overtime periods with a calendar, a percent per cost component and their resources, with group edit. They price the cost of their resources and are also a reference book.',
       s('F57', 'f57-tab-overtime', 'Open the Overtime tab.', {"tab":"overtime"}),
-      s('F57', 'f57-obj', 'Overtime objects are stored, not yet used in cost.', {"tab":"overtime"})),
+      s('F57', 'f57-obj', 'Add, edit, delete and group-edit overtime objects here.', {"tab":"overtime"})),
     e('E3-02', 'new', 'Period and structure books in Data Transfer', 'Resource, cost, material and productivity period books (by object or by type), resource production, overtime, skill assignments, phases, structures, nodes and the performance archive transfer into the project like any table.',
       s('F103', 'f103-table', 'Pick a period, overtime, structure or archive table.', {})),
   ] },

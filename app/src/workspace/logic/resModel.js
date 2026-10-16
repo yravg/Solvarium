@@ -18,6 +18,7 @@ import { spiderFingerprint, spiderResourceFingerprint, spiderLoad } from '../../
 import { parseContentCodes, stepsWork } from '../../analysis/parity/spiderRsc.js';
 import { calendarFactor, normalizeRule, extendShifts } from './overtime.js';
 import { weekShifts } from './calShifts.js';
+import { ruleForResource, readOvertimeObjects } from './overtimeObjects.js';
 
 export const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
 export const str = (v, d = '') => (v === undefined || v === null ? d : String(v));
@@ -35,7 +36,8 @@ export function otRule(project) {
 }
 const factorCache = new WeakMap();
 /** cost factor of resource `res` (readResources row) on a calendar: per cost component, weighted by the component's cost per hour */
-export function otFactor(project, rule, res, calId) {
+export function otFactor(project, rule0, res, calId) {
+  const rule = ruleForResource(project, res.id, rule0); // overtime objects assigned to this resource add their tiers (overtimeObjects.js)
   if (!rule) return 1;
   let m = factorCache.get(rule); if (!m) { m = new Map(); factorCache.set(rule, m); }
   const k = res.id + '|' + calId + '|' + res.costs.map(c => c.comp + ':' + c.perHour).join(',');
@@ -140,8 +142,8 @@ export function readAssignments(project, opts = {}) {
     for (const r of src.assigns || []) { const k = str(r.OperCode); if (!assignRows.has(k)) assignRows.set(k, []); assignRows.get(k).push(r); }
     for (const r of src.assignsResourcesMults || []) { const k = str(r.OperCode); if (!multRows.has(k)) multRows.set(k, []); multRows.get(k).push(r); }
   }
-  const rule = otRule(project);
-  const costOf = (rid, h, calId) => { const r = res.get(rid) || {}; return h * (r.perHour || 0) * (rule && r.id ? otFactor(project, rule, r, calId) : 1); };
+  const rule = otRule(project), hasObj = readOvertimeObjects(project).length > 0;
+  const costOf = (rid, h, calId) => { const r = res.get(rid) || {}; return h * (r.perHour || 0) * (r.id && (rule || hasObj) ? otFactor(project, rule, r, calId) : 1); };
   for (const a of project.activities) {
     const durH = otBaseHours(project, a, activityHours(project, a)), list = [];
     const common = (key, kind, code, name, extra) => {
