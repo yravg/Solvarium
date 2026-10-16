@@ -26,6 +26,8 @@ export default function F26Window({ api, props, close }) {
   const [fillKey, setFillKey] = useState('dur'), [fillVal, setFillVal] = useState(''), [mode, setMode] = useState('increment');
   const [tsv, setTsv] = useState(''), [tsvKeys, setTsvKeys] = useState('name, dur');
   const [msg, setMsg] = useState('');
+  const [rc, setRc] = useState({ prefix: '', postfix: '', volK: '', durK: '', fromN: '', repl: '' }); // Change activity and phase codes (on paste)
+  const recode = Object.values(rc).some(v => v !== '') ? rc : undefined;
   const repeatRef = useRef(!!(props && props.repeat));
   const day0 = api.app && api.app.startUTC ? api.app.startUTC() : DAY0;
   const ctx = { E: api.engine(), cpm: api.cpm(), day0, spider: !!(project && project.spiderSource) };
@@ -133,15 +135,19 @@ export default function F26Window({ api, props, close }) {
     ),
     clipboard: () => {
       const clip = bus.get('clip');
+      const pasteWith = (o) => { const r = pasteRows(project, clip, ids[ids.length - 1], { ...o, recode }); if (r.error) { setMsg(T('recode_dup')); return; } commit(r.project, T('l_paste', { n: r.ids.length }), T('pasted', { ids: r.ids.join(', ') })); };
       return (
         <>
           {selBox}
           <div className="c01-row" style={{ marginBottom: 8 }}>
             <button type="button" className="btn sm ink" disabled={!ids.length} data-testid="f26-copy" onClick={() => { bus.set('clip', copyRows(project, ids)); const t = rowsToTsv(project, ids, ['id', 'name', 'dur', 'preds'], ctx); bus.set('clipText', t); try { const r = navigator.clipboard.writeText(t); if (r && r.catch) r.catch(() => {}); } catch { /* blocked */ } setMsg(T('copied', { ids: ids.join(', ') })); }}>{T('copy')} <span className="c01-kbd">Ctrl+C</span></button>
             <button type="button" className="btn sm" disabled={ro || !ids.length} data-testid="f26-cut" onClick={() => { const r = cutRows(project, ids); bus.set('clip', r.payload); bus.set('clipText', rowsToTsv(project, ids, ['id', 'name', 'dur', 'preds'], ctx)); commit(r.project, T('l_cut', { n: ids.length }), T('cut_done', { ids: ids.join(', ') })); }}>{T('cut')} <span className="c01-kbd">Ctrl+X</span></button>
-            <button type="button" className="btn sm" disabled={ro || !clip || !ids.length} data-testid="f26-paste" onClick={() => { const r = pasteRows(project, clip, ids[ids.length - 1]); commit(r.project, T('l_paste', { n: r.ids.length }), T('pasted', { ids: r.ids.join(', ') })); }}>{T('paste')} <span className="c01-kbd">Ctrl+V</span></button>
-            <button type="button" className="btn sm" disabled={ro || !clip || !ids.length} data-testid="f26-paste-level" onClick={() => { const r = pasteRows(project, clip, ids[ids.length - 1], { sameLevel: true }); commit(r.project, T('l_paste', { n: r.ids.length }), T('pasted', { ids: r.ids.join(', ') })); }}>{T('paste_level')} <span className="c01-kbd">Ctrl+D</span></button>
+            <button type="button" className="btn sm" disabled={ro || !clip || !ids.length} data-testid="f26-paste" onClick={() => pasteWith({})}>{T('paste')} <span className="c01-kbd">Ctrl+V</span></button>
+            <button type="button" className="btn sm" disabled={ro || !clip || !ids.length} data-testid="f26-paste-level" onClick={() => pasteWith({ sameLevel: true })}>{T('paste_level')} <span className="c01-kbd">Ctrl+D</span></button>
           </div>
+          <details style={{ marginBottom: 8 }} data-testid="f26-recode"><summary>{T('recode')}</summary>
+            <div className="c01-row" style={{ gap: 6, flexWrap: 'wrap' }}>{[['prefix', 70], ['postfix', 70], ['volK', 60], ['durK', 60], ['fromN', 50], ['repl', 70]].map(([k, w]) => <label key={k}>{T('rc_' + k)} <input className="c01-in" style={{ width: w }} value={rc[k]} data-testid={'f26-rc-' + k} onChange={e => setRc(o => ({ ...o, [k]: e.target.value }))} /></label>)}</div>
+          </details>
           {clip ? <table className="c01-tbl" data-testid="f26-clip"><thead><tr><th>ID</th><th>{T('activity')}</th><th>{T('preds')}</th><th className="num">{T('dur')}</th></tr></thead>
             <tbody>{clip.acts.map(a => <tr key={a.id}><td className="c01-mono">{a.id}</td><td>{a.name}</td><td className="c01-mono">{a.preds.map(l => l.id + (l.type !== 'FS' ? l.type : '') + (l.lag ? '+' + l.lag : '')).join(', ') || '—'}</td><td className="num">{a.dur}</td></tr>)}</tbody></table> : <p className="c01-muted">{T('clip_empty')}</p>}
           <p className="c01-muted">{T('clip_note')}</p>

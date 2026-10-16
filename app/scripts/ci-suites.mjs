@@ -40,6 +40,7 @@ export const FAST = [
   'test:wc-overload-bar', 'test:wc-markers', 'test:wc-risk-spider', 'test:wc-model2d', 'test:wc-formula', 'test:wc-dashboard-compose',
   // help wave E2 (plan views)
   'test:e2-links',
+  'test:e2-paste-recode',
   'test:e2-obs',
   'test:e2-asg-menu',
   'test:e2-gantt-cols',
