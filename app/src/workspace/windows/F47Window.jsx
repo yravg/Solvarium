@@ -5,6 +5,8 @@
 // the Monte Carlo command family is not built here. The print preview applies a saved Gantt layout (scale, columns) and a saved F24 filter (rows): logic/printView.js.
 import React from 'react';
 import * as RG from '../logic/reportGrid.js';
+import * as SPO from '../logic/wsSpiderOptions.js';
+import { spiderOpt } from '../../util/userPrefs.js';
 import * as RS from '../logic/reportStats.js';
 import * as PS from '../logic/printSetup.js';
 import * as PM from '../logic/printModel.js';
@@ -13,10 +15,15 @@ import { layouts as layoutsOf } from '../components/layoutActions.js';
 import { savedOf } from '../logic/filterBuilder.js';
 import * as RT from '../logic/reportTemplates.js';
 import * as RV from '../logic/reportVariance.js';
+import { resolveSpan, MODES } from '../logic/reportSpan.js';
 import { runHealth } from '../../agent/dcma.js';
 import { writeXlsx, download, rowsCsv } from '../../analysis/forensics/xlsx.js';
 import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, Check, today, winTip, onCtx, tipProps } from './c10kit.jsx';
 import F47Audience from './F47Audience.jsx';
+import F47Params from './F47Params.jsx';
+import * as RP from '../logic/reportParams.js';
+import { readResources } from '../logic/resModel.js';
+import { baselineOf } from '../logic/versions.js';
 import { PrintMore, PrintTemplatesTable } from './F47PrintMore.jsx';
 import F47Transfer, { StatsTable } from './F47Transfer.jsx';
 import { statsOf, spiderOf } from '../logic/resultsStats.js';
@@ -50,12 +57,16 @@ export default function F47Window({ api, props }) {
   const [tab, setTab] = React.useState(props && TABS.includes(props.tab) ? props.tab : 'report');
   React.useEffect(() => { if (props && TABS.includes(props.tab)) setTab(props.tab); }, [props]); // Ctrl+P on an open window brings its print tab up
   const [store, setStore] = React.useState(() => RT.normalizeStore(api.ext('F47')));
+  const [tplMsg, setTplMsg] = React.useState(null);
+  const [vh, setVh] = React.useState({ name: '', code: '', ver: '' }); // help: Variance report properties, Report name / Report code / Report version
   const [def, setDef] = React.useState(() => RT.normalizeDef(RT.STARTERS[0].def));
   const [pv, setPv] = React.useState({ rowBy: 'res', level: 1, unit: 'month' });
   const [uunit, setUunit] = React.useState('week'); // the period of the availability and Aggregate tabs
   const [setup, setSetup] = React.useState(() => PS.normalizeSetup(RT.STARTERS.find(x => x.id === 'starter:print:gantt_a3').setup));
   const [pageIdx, setPageIdx] = React.useState(0), [logoErr, setLogoErr] = React.useState('');
   const [zoom, setZoom] = React.useState(50);
+  const [ovExpand, setOvExpand] = React.useState(true); // help: Resources - Overloads, Overloads expand to assignments (ASSUMED on: the list shows the activities as before)
+  const [ranOnce, setRanOnce] = React.useState(false); // Define version number and report period: confirmed for this template
   const [tname, setTname] = React.useState('');
   const [scope, setScope] = React.useState('project');
   const [recipient, setRecipient] = React.useState('');
@@ -66,20 +77,46 @@ export default function F47Window({ api, props }) {
   const [res, setRes] = React.useState({ kind: 'report', recipient: '' });
   const [runTpl, setRunTpl] = React.useState('starter:variance:finish_by_phase'), [revId, setRevId] = React.useState(''), [rev, setRev] = React.useState(null), [revErr, setRevErr] = React.useState('');
 
+  const wk = SPO.weekStart({ weekSun: spiderOpt('weekSun', false) }); // Workspace options: week from Sunday
   const persist = (next, label) => { setStore(next); api.setExt('F47', next, label); };
-  const d = { ...def, start: def.start || range.start, end: def.end || range.end };
+  const dataIso = RG.isoOfDay(day0 + ((proj && proj.dataDate) | 0)), spanned = ['toDataDate', 'shift', 'fromDataDate'].includes(def.span.mode); // help: For a given period
+  const d = { ...def, start: def.start || range.start, end: def.end || range.end, ...(spanned ? resolveSpan(def.span, { projStart: range.start, projEnd: range.end, dataDate: dataIso }) : {}) };
+  const asked = def.askSpan && !ranOnce; // help: Define version number and report period: the report waits for the planner to confirm both
+  // help: Version of a parameter (Current / Baseline / Compared); Current is the plan on screen, Baseline the version designated in the project properties, Compared the one picked on the Variance tab
+  const wants = (v) => d.version === v || (d.params || []).some(p => p.kind !== 'formula' && p.version === v);
+  const needBase = wants('baseline'), needCmp = wants('compared');
+  const baseCid = active ? RP.baselineCid(active.project.cutoffs, baselineOf(proj)) : null;
+  const [bl, setBl] = React.useState(null);
+  React.useEffect(() => {
+    let live = true; setBl(null);
+    if (!needBase || baseCid == null || !api.app.projApi) return undefined;
+    api.app.projApi.loadVersion(+baseCid).then(v => { if (live) setBl(v.project); }).catch(() => { if (live) setBl(null); });
+    return () => { live = false; };
+  }, [baseCid, needBase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const solved = (p) => { if (!p) return null; try { const c = api.engine().solveCPM(p); return c && c.ok ? c : null; } catch { return null; } };
+  const revCpm = React.useMemo(() => (needCmp ? solved(rev) : null), [rev, needCmp]); // eslint-disable-line react-hooks/exhaustive-deps
+  const blCpm = React.useMemo(() => (needBase ? solved(bl) : null), [bl, needBase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const planOf = (v) => (v === 'compared' ? { p: rev, c: revCpm } : v === 'baseline' ? { p: bl, c: blCpm } : { p: proj, c: cpm });
+  const useRev = d.version !== 'current' && planOf(d.version).p && planOf(d.version).c ? planOf(d.version).p : null; // the report falls back to the plan on screen until the version is loaded
+  const verCpm = useRev ? planOf(d.version).c : null;
 
   // ---- the report (designer) and the 2D pivot
-  const items = React.useMemo(() => (ready ? RG.costItems(proj, cpm, day0, { measure: d.measure }) : []), [proj, cpm, day0, d.measure, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const items = React.useMemo(() => (ready ? (useRev && verCpm ? RG.costItems(useRev, verCpm, day0, { measure: d.measure }) : RG.costItems(proj, cpm, day0, { measure: d.measure })) : []), [proj, cpm, day0, d.measure, ready, useRev, verCpm]); // eslint-disable-line react-hooks/exhaustive-deps
   const customKey = d.custom.join(',');
-  const grid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: d.unit, custom: d.custom }), [d.start, d.end, d.unit, customKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const grid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: d.unit, custom: d.custom, weekStart: wk }), [d.start, d.end, d.unit, customKey, wk]); // eslint-disable-line react-hooks/exhaustive-deps
   const placed = React.useMemo(() => (grid.ok ? RG.place(items, grid.periods) : []), [items, grid]);
-  const rep = grid.ok ? RG.report(d, placed, grid.periods) : null;
-  const pgrid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: pv.unit, custom: d.custom }), [d.start, d.end, pv.unit, customKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const resOf = React.useMemo(() => (proj ? readResources(proj).map(r => ({ id: r.id, name: r.name, type: r.type })) : []), [proj]);
+  const paramRun = React.useMemo(() => {
+    if (!ready || !grid.ok || !(d.params || []).length) return null;
+    const itemsFor = (v, measure) => { const s = planOf(v); return s.p && s.c ? RG.costItems(s.p, s.c, day0, { measure }) : []; };
+    return RP.runParams(d, d.params, itemsFor, grid.periods);
+  }, [ready, grid, d.params, d.cumulative, d.summarize, proj, cpm, rev, revCpm, bl, blCpm, day0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rep = grid.ok && !asked ? RG.report(d, placed, grid.periods) : null;
+  const pgrid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: pv.unit, custom: d.custom, weekStart: wk }), [d.start, d.end, pv.unit, customKey, wk]); // eslint-disable-line react-hooks/exhaustive-deps
   const pivot = pgrid.ok && tab === 'pivot' ? RG.pivot2d(RG.place(items, pgrid.periods), pgrid.periods, { rowBy: pv.rowBy, level: Number(pv.level) || 0 }) : null;
 
   // ---- resource availability and Aggregate: units available / booked / free per resource (centre) and period
-  const ugrid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: uunit, custom: d.custom }), [d.start, d.end, uunit, customKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ugrid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: uunit, custom: d.custom, weekStart: wk }), [d.start, d.end, uunit, customKey, wk]); // eslint-disable-line react-hooks/exhaustive-deps
   const units = ugrid.ok && ready && (tab === 'avail' || tab === 'aggregate') ? (tab === 'avail' ? RS.availabilityReport : RS.aggregateReport)(proj, cpm, day0, ugrid.periods) : null;
 
   // ---- statistics and overload
@@ -105,7 +142,7 @@ export default function F47Window({ api, props }) {
   const norm = PS.normalizeSetup(setup);
   const layoutList = tab === 'print' ? layoutsOf(api) : [], savedFilters = savedOf(proj);
   const view = React.useMemo(() => (ready ? printView(proj, cpm, { layout: norm.layout, filter: norm.filter }, { layouts: layoutList, day0, E: api.engine() }) : null), [ready, proj, cpm, day0, norm.layout, norm.filter, layoutList.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const model = React.useMemo(() => (ready ? PM.ganttModel(proj, cpm, { day0, title: projName, ppd: view.ppd, extra: view.extra, ids: view.ids }) : null), [ready, proj, cpm, day0, projName, view]);
+  const model = React.useMemo(() => (ready ? PM.ganttModel(proj, cpm, { day0, title: projName, ppd: view.ppd, extra: view.extra, ids: view.ids, right: view.right }) : null), [ready, proj, cpm, day0, projName, view]);
   const pl = model ? PM.plan(model, norm) : null;
   const pi = pl ? Math.min(pageIdx, pl.count - 1) : 0;
   const ctx = { project: projName, date: today(), datadate: RG.isoOfDay(day0) };
@@ -126,7 +163,7 @@ export default function F47Window({ api, props }) {
     setMsg({ kind: 'good', text: t(makeCurrent ? 'ws.f47.saved_cur' : 'ws.f47.saved', { name: r.template.name }) });
   };
   const useTpl = (x) => {
-    if (x.kind === 'print') { setSetup(PS.normalizeSetup(x.setup)); setPageIdx(0); setTab('print'); } else if (x.kind === 'sptrend') api.open(x.target.id, x.target.props); else if (x.kind === 'report') { setDef(RT.normalizeDef(x.def)); setTab('report'); } else { setRunTpl(x.id); setTab('vrun'); }
+    if (x.kind === 'print') { setSetup(PS.normalizeSetup(x.setup)); setPageIdx(0); setTab('print'); } else if (x.kind === 'sptrend') api.open(x.target.id, x.target.props); else if (x.kind === 'report') { setRanOnce(false); setDef(RT.normalizeDef(x.def)); setTab(x.target && TABS.includes(x.target.tab) ? x.target.tab : 'report'); } else { setRunTpl(x.id); setTab('vrun'); }
   };
   const allTpl = RT.KINDS.flatMap(k => RT.listTemplates(store, k));
   const current = store.current ? allTpl.find(x => x.id === store.current.templateId) : null;
@@ -145,7 +182,7 @@ export default function F47Window({ api, props }) {
 
   const unitOpts = RG.UNITS.map(v => ({ v, label: t('ws.f47.un_' + v) }));
   const periodsText = grid.ok ? t('ws.f47.n_periods', { n: grid.periods.length, unit: t('ws.f47.adj_' + d.unit) }) : errText(grid.error);
-  const setD = (patch) => setDef(s => ({ ...s, ...patch }));
+  const setD = (patch) => setDef(s => { const n = { ...s, ...patch }; return n.showTotal || n.showIntermediate ? n : { ...n, showTotal: true }; }); // Total and Intermediate cannot both be off
   const setField = (f, on) => setD({ fields: on ? RG.FIELDS[d.object].filter(x => x === f || d.fields.includes(x)) : d.fields.filter(x => x !== f) });
   const outside = placed.reduce((a, it) => a + (it.outside || 0), 0);
   const customBox = (unit) => (unit === 'custom' ? <Field label={t('ws.f47.lbl_custom')}><input className="c10-input" style={{ width: 220 }} defaultValue={d.custom.join(', ')} onBlur={(e) => setD({ custom: e.target.value.split(/[\s,;]+/).filter(Boolean) })} data-testid="f47-custom" {...tp('custom')} /></Field> : null);
@@ -187,6 +224,29 @@ export default function F47Window({ api, props }) {
           <span {...tp('ck_cumulative')}><Check checked={d.cumulative} onChange={(v) => setD({ cumulative: v })} label={t('ws.f47.ck_cumulative')} testid="f47-ck-cumulative" /></span>
           <span {...tp('ck_budget')}><Check checked={d.budget} onChange={(v) => setD({ budget: v })} label={t('ws.f47.ck_budget')} testid="f47-ck-budget" /></span>
         </div>
+        <div className="c10-filters" style={{ marginTop: 8 }} data-testid="f47-span-box">
+          <Sel value={d.span.mode} onChange={(v) => setD({ span: { ...d.span, mode: v } })} testid="f47-span-mode" options={MODES.map(v => ({ v, label: t('ws.e4.span_' + v) }))} />
+          {d.span.mode === 'shift' ? (
+            <>
+              <Sel value={d.span.unit} onChange={(v) => setD({ span: { ...d.span, unit: v } })} testid="f47-span-unit" options={['day', 'week', 'month', 'quarter', 'year'].map(v => ({ v, label: t('ws.f47.un_' + v) }))} />
+              <Field label={t('ws.e4.span_shift_a')}><input type="number" className="c10-input" style={{ width: 70 }} value={d.span.shiftStart} onChange={(e) => setD({ span: { ...d.span, shiftStart: e.target.value } })} data-testid="f47-span-a" /></Field>
+              <Field label={t('ws.e4.span_shift_b')}><input type="number" className="c10-input" style={{ width: 70 }} value={d.span.shiftEnd} onChange={(e) => setD({ span: { ...d.span, shiftEnd: e.target.value } })} data-testid="f47-span-b" /></Field>
+            </>
+          ) : null}
+          <Chip kind="good" testid="f47-span-chip">{d.start + ' - ' + d.end}</Chip>
+          <Sel value={d.version} onChange={(v) => setD({ version: v })} testid="f47-version" options={[{ v: 'current', label: t('ws.e4.ver_current') }, { v: 'baseline', label: t('ws.e4.ver_baseline') }, { v: 'compared', label: t('ws.e4.ver_compared') }]} />
+          {d.version !== 'current' ? <Chip kind={useRev && verCpm ? 'good' : 'warn'} testid="f47-version-chip">{useRev && verCpm ? t(d.version === 'baseline' ? 'ws.e4.ver_baseline_loaded' : 'ws.e4.ver_loaded') : t(d.version === 'baseline' ? 'ws.e4.pm_no_baseline' : 'ws.e4.ver_none')}</Chip> : null}
+          <Sel value={d.resType} onChange={(v) => setD({ resType: v })} testid="f47-restype" options={['', 'labour', 'nonlabour', 'material'].map(v => ({ v, label: t(v ? 'ws.e4.rt_' + v : 'ws.e4.rt_all') }))} />
+        </div>
+        <div className="c10-filters" style={{ marginTop: 8 }} data-testid="f47-shape-box">
+          <Check checked={d.deleteBlankRows} onChange={(v) => setD({ deleteBlankRows: v })} label={t('ws.e4.ck_blank_rows')} testid="f47-ck-blank-rows" />
+          <Check checked={d.deleteBlankCols} onChange={(v) => setD({ deleteBlankCols: v })} label={t('ws.e4.ck_blank_cols')} testid="f47-ck-blank-cols" />
+          <Check checked={d.showTotal} onChange={(v) => setD({ showTotal: v })} label={t('ws.e4.ck_total')} testid="f47-ck-total" />
+          <Check checked={d.showIntermediate} onChange={(v) => setD({ showIntermediate: v })} label={t('ws.e4.ck_mid')} testid="f47-ck-mid" />
+          <Check checked={d.totalOnly} onChange={(v) => setD({ totalOnly: v })} label={t('ws.e4.ck_total_only')} testid="f47-ck-total-only" />
+          <Check checked={d.summarize} onChange={(v) => setD({ summarize: v })} label={t('ws.e4.pm_summarize')} testid="f47-ck-summarize" />
+          <Check checked={d.askSpan} onChange={(v) => { setD({ askSpan: v }); setRanOnce(false); }} label={t('ws.e4.ck_ask')} testid="f47-ck-ask" />
+        </div>
         <div className="c10-filters" style={{ marginTop: 8 }} data-testid="f47-fields">
           <span className="c4-muted">{t('ws.f47.lbl_fields')}</span>
           {RG.FIELDS[d.object].map(f => <span key={f} {...tp('field')}><Check checked={d.fields.includes(f)} onChange={(v) => setField(f, v)} label={t('ws.f47.fld_' + f)} testid={'f47-fld-' + f} /></span>)}
@@ -199,18 +259,23 @@ export default function F47Window({ api, props }) {
           <Btn onClick={() => rep && csv(RG.tableRows(rep, d, L), 'report-' + d.object)} disabled={!rep} tip="ws.f47.tip_csv" testid="f47-csv">{t('ws.f47.csv')}</Btn>
           <Btn onClick={() => rep && printRows(t('ws.f47.sec_report'), RG.tableRows(rep, d, L))} disabled={!rep} tip="ws.f47.tip_print_tbl" testid="f47-print-report">{t('ws.f47.btn_print')}</Btn>
         </span>} testid="f47-report">
-        {!rep ? <div className="c10-note" data-testid="f47-err">{errText(grid.error)}</div> : (
+        {asked ? (
+          <div className="c10-filters" data-testid="f47-ask">
+            <span>{t('ws.e4.ask_text', { v: d.version === 'compared' ? t('ws.e4.ver_compared') : d.version === 'baseline' ? t('ws.e4.ver_baseline') : t('ws.e4.ver_current'), a: d.start, b: d.end })}</span>
+            <Btn kind="primary" onClick={() => setRanOnce(true)} tip="ws.e4.tip_ask_run" testid="f47-ask-run">{t('ws.e4.ask_run')}</Btn>
+          </div>
+        ) : !rep ? <div className="c10-note" data-testid="f47-err">{errText(grid.error)}</div> : (
           <div className="c10-tbl-wrap">
             <table className="c4-tbl" data-testid="f47-table">
-              <thead><tr>{d.fields.map(f => <th key={f}>{t('ws.f47.fld_' + f)}</th>)}{rep.labels.map((l, i) => <th key={i} style={{ textAlign: 'right' }}>{l}</th>)}<th style={{ textAlign: 'right' }}>{t('ws.f47.total')}</th>{d.budget ? <th style={{ textAlign: 'right' }}>{t('ws.f47.budget')}</th> : null}{d.pctGrand ? <th style={{ textAlign: 'right' }}>{t('ws.f47.pct')}</th> : null}</tr></thead>
+              <thead><tr>{d.fields.map(f => <th key={f}>{t('ws.f47.fld_' + f)}</th>)}{rep.labels.map((l, i) => <th key={i} style={{ textAlign: 'right' }}>{l}</th>)}{d.showTotal ? <th style={{ textAlign: 'right' }}>{t('ws.f47.total')}</th> : null}{d.budget ? <th style={{ textAlign: 'right' }}>{t('ws.f47.budget')}</th> : null}{d.pctGrand ? <th style={{ textAlign: 'right' }}>{t('ws.f47.pct')}</th> : null}</tr></thead>
               <tbody>
                 {rep.lines.map((l, i) => {
-                  if (l.kind === 'group') return <tr key={i} data-testid={'f47-group-' + i}><td colSpan={d.fields.length + rep.labels.length + 1 + (d.budget ? 1 : 0) + (d.pctGrand ? 1 : 0)}><b>{l.label}</b></td></tr>;
+                  if (l.kind === 'group') return <tr key={i} data-testid={'f47-group-' + i}><td colSpan={d.fields.length + rep.labels.length + (d.showTotal ? 1 : 0) + (d.budget ? 1 : 0) + (d.pctGrand ? 1 : 0)}><b>{l.label}</b></td></tr>;
                   const lead = l.kind === 'row' ? d.fields.map(f => <td key={f}>{l.f && l.f[f] != null ? String(l.f[f]) : ''}</td>) : [<td key="l" colSpan={d.fields.length}><b>{l.kind === 'grand' ? t('ws.f47.grand') : t('ws.f47.group_total', { n: l.label })}</b></td>];
                   return (
                     <tr key={i} data-testid={l.kind === 'grand' ? 'f47-grand' : 'f47-line-' + i}>
                       {lead}{l.cells.map((c, j) => <td key={j} style={{ textAlign: 'right' }}>{c ? n0(c) : ''}</td>)}
-                      <td style={{ textAlign: 'right' }} data-testid={l.kind === 'grand' ? 'f47-grand-total' : undefined}><b>{n0(l.total)}</b></td>
+                      {d.showTotal ? <td style={{ textAlign: 'right' }} data-testid={l.kind === 'grand' ? 'f47-grand-total' : undefined}><b>{n0(l.total)}</b></td> : null}
                       {d.budget ? <td style={{ textAlign: 'right' }}>{n0(l.budget)}</td> : null}{d.pctGrand ? <td style={{ textAlign: 'right' }}>{l.pct != null ? l.pct.toFixed(1) + '%' : ''}</td> : null}
                     </tr>);
                 })}
@@ -219,6 +284,7 @@ export default function F47Window({ api, props }) {
           </div>)}
         {outside > 0.5 ? <div className="c4-muted" style={{ marginTop: 6 }} data-testid="f47-outside">{t('ws.f47.outside', { v: n0(outside) })}</div> : null}
       </Sec>
+      <F47Params t={t} d={d} setD={setD} run={paramRun} can={can} resources={resOf} status={{ baseline: !!(bl && blCpm), compared: !!(rev && revCpm) }} />
       {saveBox('report')}
     </>
   );
@@ -301,7 +367,7 @@ export default function F47Window({ api, props }) {
         <Sec title={t('ws.imx.st_title')} right={<Btn tip="ws.imx.tip_transfer" onClick={() => setTransfer(true)} testid="f47-transfer-open">{t('ws.imx.tr_open_btn')}</Btn>} testid="f47-results-stats">
           {statsOf(store).length ? <StatsTable t={t} rows={statsOf(store)} /> : <div className="c10-note" data-testid="f47-stats-empty"><Chip kind="muted">{'– ' + t('ws.imx.st_empty_chip')}</Chip> {t('ws.imx.st_empty')} <Btn tip="ws.imx.tip_transfer" kind="primary" onClick={() => setTransfer(true)} testid="f47-transfer-first">{t('ws.imx.tr_first')}</Btn> <span className="c4-muted">{t('ws.imx.tr_empty_cap')}</span></div>}
         </Sec>
-        <Sec title={t('ws.f47.sec_overload')} right={<span className="c4-muted">{t('ws.f47.overload_sub')}</span>} testid="f47-overload">
+        <Sec title={t('ws.f47.sec_overload')} right={<span className="c10-filters"><Check checked={ovExpand} onChange={setOvExpand} label={t('ws.e4.ck_ovexpand')} testid="f47-ov-expand" /><span className="c4-muted">{t('ws.f47.overload_sub')}</span></span>} testid="f47-overload">
           <div className="c4-kpis">
             <Kpi label={t('ws.f47.ov_resdays')} value={String(o.resDays)} sub={t('ws.f47.resource_days')} testid="f47-ov-resdays" />
             <Kpi label={t('ws.f47.ov_windows')} value={String(o.windows.length)} testid="f47-ov-windows" />
@@ -310,8 +376,8 @@ export default function F47Window({ api, props }) {
           {!o.windows.length ? <div className="c10-note" style={{ marginTop: 8 }} data-testid="f47-ov-none">{t('ws.f47.ov_none')}</div> : (
             <div className="c10-tbl-wrap" style={{ marginTop: 8 }}>
               <table className="c4-tbl" data-testid="f47-ov-table">
-                <thead><tr><th>{t('ws.f47.th_res')}</th><th>{t('ws.f47.th_from')}</th><th>{t('ws.f47.th_to')}</th><th>{t('ws.f47.th_wd')}</th><th>{t('ws.f47.th_peak')}</th><th>{t('ws.f47.th_cap')}</th><th>{t('ws.f47.th_deficit')}</th><th>{t('ws.f47.th_acts')}</th></tr></thead>
-                <tbody>{o.windows.map((w, i) => <tr key={i} data-testid={'f47-ov-' + i}><td>{w.name}</td><td>{w.from}</td><td>{w.to}</td><td>{w.wd}</td><td>{w.peak}</td><td>{w.cap}</td><td>{w.deficit}</td><td>{w.acts.join(', ')}</td></tr>)}</tbody>
+                <thead><tr><th>{t('ws.f47.th_res')}</th><th>{t('ws.f47.th_from')}</th><th>{t('ws.f47.th_to')}</th><th>{t('ws.f47.th_wd')}</th><th>{t('ws.f47.th_peak')}</th><th>{t('ws.f47.th_cap')}</th><th>{t('ws.f47.th_deficit')}</th>{ovExpand ? <th>{t('ws.f47.th_acts')}</th> : null}</tr></thead>
+                <tbody>{o.windows.map((w, i) => <tr key={i} data-testid={'f47-ov-' + i}><td>{w.name}</td><td>{w.from}</td><td>{w.to}</td><td>{w.wd}</td><td>{w.peak}</td><td>{w.cap}</td><td>{w.deficit}</td>{ovExpand ? <td>{w.acts.map(a => { const x = (proj.activities || []).find(y => y.id === a); return x && x.name ? a + ' ' + x.name : a; }).join(', ')}</td> : null}</tr>)}</tbody>
               </table>
             </div>)}
         </Sec>
@@ -392,6 +458,19 @@ export default function F47Window({ api, props }) {
             {RT.KINDS.map(k => <Kpi key={k} label={t('ws.f47.ct_' + k)} value={String(counts[k])} testid={'f47-count-' + k} />)}
           </div>
           <div className="c4-muted" style={{ marginTop: 6 }}>{t('ws.f47.stored')}</div>
+          <div className="c10-filters" style={{ marginTop: 6 }}>
+            <Btn onClick={() => download('report-templates.json', RT.exportTemplates(store), 'application/json')} tip="ws.e4.tip_tf_save" testid="f47-tpl-save-file">{t('ws.e4.tf_save')}</Btn>
+            <label className="c10-btn" style={{ cursor: can ? 'pointer' : 'not-allowed' }}>{t('ws.e4.tf_load')}
+              <input type="file" accept=".json,application/json" hidden disabled={!can} data-testid="f47-tpl-load-file" onChange={async (e) => {
+                const f = e.target.files && e.target.files[0]; e.target.value = '';
+                if (!f) return;
+                if (f.size > RT.MAX_FILE) { setTplMsg({ ok: false, text: t('ws.e4.tf_err_big') }); return; }
+                const r = RT.importTemplates(store, await f.text(), { by: api.role() });
+                if (r.error) { setTplMsg({ ok: false, text: t('ws.e4.tf_err_' + r.error) }); return; }
+                persist(r.store, 'Templates loaded from file'); setTplMsg({ ok: true, text: t('ws.e4.tf_done', { a: r.added, r: r.replaced, s: r.skipped }) });
+              }} /></label>
+            {tplMsg ? <span role={tplMsg.ok ? 'status' : 'alert'} style={{ color: tplMsg.ok ? 'inherit' : '#B3261E' }} data-testid="f47-tpl-file-msg">{tplMsg.text}</span> : null}
+          </div>
         </Sec>
         <PrintTemplatesTable api={api} store={store} can={can} persist={persist} onUse={useTpl} />
         {RT.KINDS.map(k => (
@@ -443,14 +522,19 @@ export default function F47Window({ api, props }) {
   const VRun = () => {
     const cells = (r) => r.map(c => (typeof c === 'number' ? (Number.isInteger(c) ? String(c) : String(Math.round(c * 100) / 100)) : c == null ? '—' : String(c)));
     const okRows = vrun && vrun.ok ? vrun.rows : [];
+    const vhead = () => [vh.name || projName, vh.code, vh.ver ? 'v' + vh.ver : ''];
     return (
       <Sec title={t('ws.f47.sec_vrun')} right={<span className="c4-muted">{vtpl ? vtpl.name : ''}</span>} testid="f47-vrun">
         <div className="c10-filters">
           <Sel value={runTpl} onChange={setRunTpl} tipKey="vrun_tpl" testid="f47-vrun-tpl" options={RT.STARTERS.filter(x => x.kind === 'variance' || x.kind === 'eva').map(x => ({ v: x.id, label: t('ws.f47.ct_' + x.kind) + ': ' + x.name }))} />
           <Field label={t('ws.f47.vrun_rev')}><Sel value={revId} onChange={setRevId} tipKey="vrun_rev" testid="f47-vrun-rev" options={[{ v: '', label: t('ws.f47.vrun_none') }, ...others.map(c => ({ v: String(c.id), label: c.label + ' · ' + c.cutoff_date }))]} /></Field>
-          <Btn onClick={() => { const rows = [vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows]; xlsx(rows, 'variance-eva', 'Run'); }} disabled={!okRows.length} tip="ws.f47.tip_vrun_xlsx" testid="f47-vrun-xlsx">XLSX</Btn>
-          <Btn onClick={() => csv([vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows], 'variance-eva')} disabled={!okRows.length} tip="ws.f47.tip_vrun_csv" testid="f47-vrun-csv">CSV</Btn>
-          <Btn onClick={() => printRows(vtpl ? vtpl.name : t('ws.f47.sec_vrun'), [vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows])} disabled={!okRows.length} tip="ws.f47.tip_print_tbl" testid="f47-print-vrun">{t('ws.f47.btn_print')}</Btn>
+          <Btn onClick={() => { const rows = [vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows]; xlsx([vhead(), [], ...rows], 'variance-eva', 'Run'); }} disabled={!okRows.length} tip="ws.f47.tip_vrun_xlsx" testid="f47-vrun-xlsx">XLSX</Btn>
+          <Btn onClick={() => csv([vhead(), [], vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows], 'variance-eva')} disabled={!okRows.length} tip="ws.f47.tip_vrun_csv" testid="f47-vrun-csv">CSV</Btn>
+          <Btn onClick={() => printRows(vhead().filter(Boolean).join(' - ') || (vtpl ? vtpl.name : t('ws.f47.sec_vrun')), [vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows])} disabled={!okRows.length} tip="ws.f47.tip_print_tbl" testid="f47-print-vrun">{t('ws.f47.btn_print')}</Btn>
+        </div>
+        <div className="c10-filters" style={{ marginTop: 6 }} data-testid="f47-vrun-head">
+          {['name', 'code', 'ver'].map(k => <Field key={k} label={t('ws.e4.vh_' + k)}><input className="c10-input" style={{ width: k === 'name' ? 200 : 90 }} value={vh[k]} placeholder={k === 'name' ? projName : ''} onChange={(e) => setVh({ ...vh, [k]: e.target.value })} data-testid={'f47-vrun-' + k} /></Field>)}
+          <span className="c4-muted">{t('ws.e4.vh_note')}</span>
         </div>
         {revErr ? <div className="c10-note" data-testid="f47-vrun-err">{revErr}</div> : null}
         {vrun && !vrun.ok ? <div className="c10-note" style={{ marginTop: 8 }} data-testid="f47-vrun-reason">{t('ws.f47.av_' + vrun.reason) === 'ws.f47.av_' + vrun.reason ? t('ws.f47.vrun_reason', { r: vrun.reason }) : t('ws.f47.av_' + vrun.reason)}</div> : null}

@@ -451,7 +451,18 @@
     "test:portfolio-group": "node scripts/test-portfolio-group.mjs",
     "test:portfolio-props": "node scripts/test-portfolio-props.mjs",
     "test:print-setup": "node scripts/test-print-setup.mjs",
-    "test:script-hooks": "node scripts/test-script-hooks.mjs"
+    "test:script-hooks": "node scripts/test-script-hooks.mjs",
+    "test:help-e4-tplfile": "node scripts/test-help-e4-tplfile.mjs",
+    "test:help-e4-userlist": "node scripts/test-help-e4-userlist.mjs",
+    "test:help-e4-storage": "node scripts/test-help-e4-storage.mjs",
+    "test:help-e4-params": "node scripts/test-help-e4-params.mjs",
+    "test:help-e4-transport": "node scripts/test-help-e4-transport.mjs",
+    "test:help-e4-web": "node scripts/test-help-e4-web.mjs",
+    "test:help-e4-access": "node scripts/test-help-e4-access.mjs",
+    "test:help-e4-print": "node scripts/test-help-e4-print.mjs",
+    "test:help-e4-export": "node scripts/test-help-e4-export.mjs",
+    "test:help-e4-reports": "node scripts/test-help-e4-reports.mjs",
+    "test:help-e4-options": "node scripts/test-help-e4-options.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",

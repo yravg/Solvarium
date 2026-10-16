@@ -9,7 +9,7 @@ export const LANDING_HTML = String.raw`<!doctype html>
   <section id="l-login" class="center" aria-labelledby="h-login">
     <form id="f-login" class="card" autocomplete="on">
       <h1 id="h-login">Sign in</h1><p class="note">Sign in once to see your projects.</p>
-      <label for="u">User name</label><input id="u" name="username" type="text" autocomplete="username" required>
+      <label for="u">User name or e-mail</label><input id="u" name="username" type="text" autocomplete="username" required>
       <label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required>
       <label class="check"><input id="show" type="checkbox"> Show password</label>
       <button id="go" type="submit" class="btn primary">Sign in</button>

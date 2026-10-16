@@ -2,6 +2,7 @@
 // it (or, for a step that was undone, redoes up to it); "Open Undo table" opens the full list and logbook (F31). The timeline is state/history.js.
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { askFirst } from '../util/userPrefs.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { menuRows } from '../workspace/logic/undoHistory.js';
 
@@ -25,7 +26,7 @@ export default function UndoMenu({ app, ribbon, strip, tid = 'hdr-undo' }) {
   const go = (r) => { app.undoTo(r.target); setOpen(false); };
   return (
     <div className={'split' + (ribbon ? ' rb-undo' : '') + (strip ? ' sv-split' : '')} style={{ position: 'relative' }} ref={box}>
-      <button type="button" className={ribbon ? 'cmd rb-cmd' : strip ? 'btn ghost' : 'btn'} disabled={!info.canUndo} onClick={() => app.undo()} data-testid={tid} aria-label={tr('ws.undo.undo')} title={tr('ws.bk.undo_tip') + ' (Ctrl+Z)' + (info.label ? ': ' + info.label : '')}>{ribbon ? <G n="undo" s={18} /> : strip ? <G n="undo" s={14} /> : null}<span className={strip ? 'lbl' : undefined}>{tr('ws.undo.undo')}</span></button>
+      <button type="button" className={ribbon ? 'cmd rb-cmd' : strip ? 'btn ghost' : 'btn'} disabled={!info.canUndo} onClick={() => { if (askFirst('askUndo', false, tr('ws.e4.ask_undo'))) app.undo(); }} data-testid={tid} aria-label={tr('ws.undo.undo')} title={tr('ws.bk.undo_tip') + ' (Ctrl+Z)' + (info.label ? ': ' + info.label : '')}>{ribbon ? <G n="undo" s={18} /> : strip ? <G n="undo" s={14} /> : null}<span className={strip ? 'lbl' : undefined}>{tr('ws.undo.undo')}</span></button>
       <button type="button" className={(ribbon ? 'rb-caret' : strip ? 'btn ghost' : 'btn caret') + (open ? ' on' : '')} onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} aria-label={tr('ws.undo.menu_title')} title={tr('ws.undo.menu_title')} data-testid={tid + '-caret'} style={strip ? undefined : { borderLeft: '1px solid var(--ink-line-2)' }}>{ribbon ? <G n="chevd" s={10} /> : strip ? <G n="chevd" s={11} /> : '▾'}</button>
       {open ? (
         <div className="export-menu left" role="menu" data-testid={tid + '-menu'} style={{ width: 300 }}>

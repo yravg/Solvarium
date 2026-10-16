@@ -2,6 +2,8 @@
 // Data tab). Display only: exports (XER, Spider, Excel) never call it, so files stay identical in every language.
 // English keeps SchedMate's P6 look (15-Jul-24, 'Jul', 1,234); every other locale formats through Intl.
 import { getLocale, intlTag } from './index.js';
+import { dateFmt } from '../util/userPrefs.js';
+import { dateWithOptions } from '../workspace/logic/wsSpiderOptions.js';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -24,7 +26,8 @@ export function fmtDayOrder(utcMs, order) {
 export function fmtDay(utcMs, code = getLocale(), order) {
   const o = order && fmtDayOrder(utcMs, order);
   if (o) return o;
-  const d = new Date(utcMs);
+  const d = new Date(utcMs), own = dateFmt(); // Workspace options, Additional page: the user's own date look
+  if (own) return dateWithOptions(d.toISOString().slice(0, 10), own);
   if (code === 'en') return pad(d.getUTCDate()) + '-' + MON[d.getUTCMonth()] + '-' + String(d.getUTCFullYear()).slice(-2);
   return intl(Intl.DateTimeFormat, code, { day: '2-digit', month: 'short', year: '2-digit' }).format(d);
 }

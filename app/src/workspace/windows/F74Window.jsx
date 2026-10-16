@@ -3,7 +3,9 @@
 // sent, a security card, chat threads that are off by default, the audit log and the commands that stay disabled until their contract exists).
 // The organisation lives in ext.F74.org of the project (api.setExt), so it travels with every saved version. All rules are in logic/access.js.
 import React from 'react';
+import { spiderOpt } from '../../util/userPrefs.js';
 import { tr } from '../../i18n/index.js';
+import F74UserList from './F74UserList.jsx';
 import { createSession, logLine } from '../logic/cmdSession.js';
 import { demoFs } from '../logic/cmdDemo.js';
 import { entryOf } from '../logic/cmdRegistry.js';
@@ -123,8 +125,9 @@ export default function F74Window({ api, props }) {
   const doSend = () => {
     if (!org || !preview) return;
     let o = org, sent = 0, last = null;
+    const sign = String(spiderOpt('notifText', '') || '').trim(); // Workspace options: the signature and greeting of standard notifications
     for (const r of preview.send) {
-      const res = AC.sendNotifications(o, { send: [r], skipped: [], subject: preview.subject, body: r.message }, { by: actorId, confirmed });
+      const res = AC.sendNotifications(o, { send: [r], skipped: [], subject: preview.subject, body: r.message + (sign ? '\n\n' + sign : '') }, { by: actorId, confirmed });
       if (!res.ok) { last = res; break; } o = res.org; sent += res.sent.length;
     }
     if (last) { setMsg({ ok: false, status: last.status, text: last.error }); return; }
@@ -198,6 +201,7 @@ export default function F74Window({ api, props }) {
                   })}</tbody></table>
                 <div className="c11-note">{t('f74_users_note')}</div>
                 <UserPhases api={api} org={org} project={project} canEdit={isAdm} />
+                <F74UserList org={org} save={save} actorId={actorId} isAdm={isAdm} />
                 <Sec title={api.t('ws.login.pw_h')} testid="f74-pw">
                   <Row><label className="c11-lab"><input type="checkbox" checked={LG.loginRequired(org)} disabled={!isAdm || (org.users.some(u => u.pass) || org.grants.length > 0)} onChange={e => save(AC.setLoginRequired((api.ext('F74') || {}).org || org, e.target.checked, actorId), api.t('ws.login.l_req'))} aria-describedby="f74-req-help" data-testid="f74-login-req" /> <span>{api.t('ws.login.req')}</span></label></Row>
                   <div className="c11-note" id="f74-req-help">{api.t('ws.login.req_help')}</div>

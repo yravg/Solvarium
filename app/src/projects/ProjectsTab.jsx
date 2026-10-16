@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import UploadLocal from './UploadLocal.jsx';
 import './projects.css';
+import * as ST from './storages.js';
+import { StorageTree, StorageTools, userStorageId } from './StorageBar.jsx';
 import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago } from './store.js';
 import ParityBadge from './ParityBadge.jsx';
 import { openFeature } from '../workspace/open.js';
@@ -382,15 +384,17 @@ function VersionProperties({ pv }) {
 }
 
 const STORAGES = [['my', 'My projects'], ['templates', 'Templates'], ['demos', 'Demos']];
-function navRows(pv, storage) {
+function navRows(pv, storage, rec) {
   const proj = (ps) => ps.flatMap(p => sortByDate(p.cutoffs).map(c => ({ key: 'c' + c.id, code: p.code, name: p.name, industry: p.industry, label: c.label, date: fmtDate(c.cutoff_date), project: p, cutoff: c })));
   const cat = (shelf) => CATALOG.filter(c => c.shelf === shelf).map(c => ({ key: 'k' + c.key, code: c.code, name: c.name, industry: c.industry, label: '—', date: '—', catalog: c }));
-  if (storage === 'my') return proj(pv.rows.filter(p => !isDemoGalleryProject(p)).sort((a, b) => a.code.localeCompare(b.code)));
+  const uid = userStorageId(storage); // a storage of the user: the projects saved in it
+  if (uid) return proj(pv.rows.filter(p => !isDemoGalleryProject(p) && p.storage === uid).sort((a, b) => a.code.localeCompare(b.code)));
+  if (storage === 'my') return proj(pv.rows.filter(p => !isDemoGalleryProject(p) && !ST.rows(rec, { showHidden: false }).some(s => s.id === p.storage)).sort((a, b) => a.code.localeCompare(b.code)));
   if (storage === 'demos') return [...proj(pv.rows.filter(isDemoGalleryProject)), ...cat('demos')];
   return cat('templates');
 }
 
-function NavFooterMeta({ row, pv }) {
+function NavFooterMeta({ row, pv, rec }) {
   const [code, setCode] = useState(row.project.code);
   const [notes, setNotes] = useState(row.cutoff.notes || '');
   const commit = () => {
@@ -401,6 +405,12 @@ function NavFooterMeta({ row, pv }) {
     <>
       <label>CODE<input className="code" value={code} onChange={(e) => setCode(e.target.value)} onBlur={commit} /></label>
       <label>VER<input readOnly value={row.cutoff.ver} /></label>
+      <label>{tr('ws.e4.st_move')}
+        <select value={ST.storageOf(rec, row.project)} onChange={(e) => pv.saveNavMeta(row.project.id, { storage: e.target.value }, row.cutoff.id, null)} data-testid="nav-storage-move">
+          <option value="">{tr('ws.e4.st_root')}</option>
+          {ST.rows(rec).map(s => <option key={s.id} value={s.id}>{' '.repeat(s.depth * 2) + s.name}</option>)}
+        </select>
+      </label>
       <label className="grow">Notes<input value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={commit} placeholder="What changed in this version" /></label>
     </>
   );
@@ -410,18 +420,22 @@ function Navigator({ pv }) {
   const [storage, setStorage] = useState(() => (pv.activeId && pv.rows.some(p => p.id === pv.activeId && isDemoGalleryProject(p)) ? 'demos' : 'my'));
   const [selKey, setSelKey] = useState(pv.activeCutoff ? 'c' + pv.activeCutoff.id : null);
   const [help, setHelp] = useState(false);
-  const rows = navRows(pv, storage);
+  const [rec, setRecState] = useState(() => ST.load()), [showHidden, setShowHidden] = useState(false);
+  const setRec = (r) => { ST.save(r); setRecState(ST.normalize(r)); };
+  const rows = navRows(pv, storage, rec);
   const sel = rows.find(r => r.key === selKey) || null;
-  const openRow = (r) => { if (!r) return; if (r.catalog) pv.createFrom(r.catalog.key); else pv.open(r.project, r.cutoff.id); pv.setNav(false); };
+  const openRow = (r) => { if (!r) return; if (r.catalog) pv.createFrom(r.catalog.key); else pv.open(r.project, r.cutoff.id); if (rec.closeAuto) pv.setNav(false); };
   const openLabel = pv.activeProject ? pv.activeProject.code + ' · ' + pv.activeCutoff.label : 'nothing';
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && pv.setNav(false)}>
       <div className="projects-navigator" role="dialog" aria-modal="true" aria-label="Projects and documents" data-testid="projects-navigator">
         <h3>Projects and documents</h3>
-        <div className="nav-crumb">Projects · {STORAGES.find(s => s[0] === storage)[1]}</div>
+        <div className="nav-crumb">Projects · {(STORAGES.find(s => s[0] === storage) || [0, (ST.rows(rec, { showHidden: true }).find(s => 'u:' + s.id === storage) || { name: '' }).name])[1]}</div>
+        <StorageTools rec={rec} setRec={setRec} storage={storage} setStorage={(k) => { setStorage(k); setSelKey(null); }} showHidden={showHidden} setShowHidden={setShowHidden} />
         <div className="nav-body">
           <div className="nav-storages">
             {STORAGES.map(([k, label]) => <button key={k} className={storage === k ? 'active' : ''} onClick={() => { setStorage(k); setSelKey(null); }}>{label}</button>)}
+            <StorageTree rec={rec} storage={storage} setStorage={(k) => { setStorage(k); setSelKey(null); }} showHidden={showHidden} />
           </div>
           <div className="nav-scroll">
             <table className="nav-table">
@@ -438,7 +452,7 @@ function Navigator({ pv }) {
           </div>
         </div>
         <div className="nav-foot">
-          {sel && !sel.catalog ? <NavFooterMeta key={sel.key + ':' + sel.project.code} row={sel} pv={pv} /> : (
+          {sel && !sel.catalog ? <NavFooterMeta key={sel.key + ':' + sel.project.code} row={sel} pv={pv} rec={rec} /> : (
             <div className="nav-help">{help
               ? 'Rows are project × version. Double-click opens. Save version copies the selected version (the open one: your current edits) forward 7 days. Catalog rows open as a copy.'
               : 'Open ' + openLabel + '. Select a My-projects row to edit code and notes.'}</div>

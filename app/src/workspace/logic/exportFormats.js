@@ -22,7 +22,8 @@ import { withResourceLinks } from './levelResults.js';
 import { projectToTsv, tsvZip, readTsvSet } from './spiderTsv.js';
 import { resourceIcs, icsResources, icsSched, activityIcs } from './ics.js';
 import { simpleGanttModel } from './ganttModel.js';
-import { tableToCsv, tableToJson, tableToHtml, tableToXlsx, projectTables, withAssignmentLevel } from './tableExport.js';
+import { tableToCsv, tableToJson, tableToHtml, tableToXlsx, projectTables, withAssignmentLevel, shapeTable, addHiddenColumns } from './tableExport.js';
+import { userPref } from '../../util/userPrefs.js';
 const localDay = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }; // the F47 print preview's local day (c10kit today)
 
 export const FORMATS = [
@@ -43,14 +44,14 @@ export const FORMATS = [
 export const formatById = (id) => FORMATS.find(f => f.id === id) || null;
 
 export const DEFAULT_OPTIONS = {
-  msp: { links: true, resources: true, manual: false, deadline: false, costCentre: '', durFormat: 7, lagFormat: 5, minutesPerDay: null, minutesPerWeek: null, daysPerMonth: null },
+  msp: { links: true, resources: true, manual: false, deadline: false, costCentre: '', durFormat: 7, lagFormat: 5, minutesPerDay: null, minutesPerWeek: null, daysPerMonth: null, spiderCode: false },
   xer: { cutCodes: false, codeLen: 40, codeMode: 'rename', resourceLinks: false, unusedLinks: false, costCentre: '' },
   p6xml: { cutCodes: false, codeLen: 40, codeMode: 'rename', resourceLinks: false, unusedLinks: false, costCentre: '' },
-  xlsx: { scope: 'gantt', table: 'activities', assignmentLevel: false },
-  csv: { scope: 'schedule', table: 'activities', names: true, codes: false, assignmentLevel: false }, // names / codes = Spider's First Lines
-  json: { scope: 'auto', table: 'activities' }, // auto = the kept Spider file when the project has one, else the day grid
+  xlsx: { scope: 'gantt', table: 'activities', assignmentLevel: false, fullValues: true, zeroBlank: false, hiddenCols: false },
+  csv: { scope: 'schedule', table: 'activities', names: true, codes: false, assignmentLevel: false, fullValues: true, zeroBlank: false, hiddenCols: false }, // names / codes = Spider's First Lines
+  json: { scope: 'auto', table: 'activities', fullValues: true, zeroBlank: false, hiddenCols: false }, // auto = the kept Spider file when the project has one, else the day grid
   tsv: { delimiter: null, encoding: null, dateOrder: null, minimal: false, eol: null, prefix: null }, // null = what the table set was read as, else Spider's own (spiderTsv tsvEffective)
-  html: { scope: 'gantt', table: 'activities', interactive: false },
+  html: { scope: 'gantt', table: 'activities', interactive: false, fullValues: true, zeroBlank: false, hiddenCols: false },
   svg: { page: '' },
   png: { page: '', scale: 2 },
   jpeg: { page: '', scale: 2, quality: 0.9 },
@@ -261,7 +262,13 @@ function fileNameAuto(ctx, fmt, o) {
 
 // ---------------------------------------------------------------- the writers
 const ganttViewModel = (ctx, p) => simpleGanttModel({ project: p, sched: ctx.res && ctx.res.S ? { S: ctx.res.S, F: ctx.res.F, critical: ctx.cpm && ctx.cpm.critical } : { S: ctx.cpm.ES, F: ctx.cpm.EF, critical: ctx.cpm.critical }, startISO: ctx.startISO, title: (ctx.project.name || 'Schedule') + (ctx.stamp ? ' - ' + ctx.stamp : '') });
-const tableFor = (ctx, o) => { const t = o.scope === 'table' && ctx.table ? ctx.table : projectTables(ctx.project, ctx.cpm, ctx.startISO)[o.table || 'activities']; return o.assignmentLevel ? withAssignmentLevel(t) : t; };
+const tableFor = (ctx, o) => {
+  const all = () => projectTables(ctx.project, ctx.cpm, ctx.startISO)[o.table || 'activities'];
+  let t = o.scope === 'table' && ctx.table ? ctx.table : all();
+  if (o.hiddenCols && o.scope === 'table' && ctx.table && (o.table || 'gantt') === 'gantt') t = addHiddenColumns(t, projectTables(ctx.project, ctx.cpm, ctx.startISO).activities); // Export hidden columns
+  if (o.assignmentLevel) t = withAssignmentLevel(t);
+  return shapeTable(t, { fullValues: o.fullValues !== false, zeroBlank: !!o.zeroBlank, decimals: userPref('decimals', 2) }); // Full values / Replace blank values with zeros
+};
 const startDate = (ctx) => new Date(Date.parse(ctx.startISO + 'T00:00:00Z'));
 const centreCosts = (p, by) => p.activities.filter(a => by.get(a.id) && by.get(a.id).bac).map(a => [a.id, by.get(a.id).bac]);
 // the cost centre's total cost of each activity as one PROJCOST row (P6 has no cost field on the activity itself)
