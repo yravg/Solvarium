@@ -1,5 +1,5 @@
 // Wave D: the sign-in page of the hosted web viewer at /view/ (Spider-style web access): one user name and password, then the list of the projects that user belongs to,
-// each with a view picker (My activities | Gantt and dashboard). Served by webviewer.mjs; script and style are separate files (CSP: no inline code). The style is the viewer's own.
+// each with a view picker (Performance input | Gantt chart; the help also lists Dashboard and Bind to IFC, which this viewer does not have). Served by webviewer.mjs; script and style are separate files (CSP: no inline code). The style is the viewer's own.
 // ASSUMED: Spider documents no layout for its web login; the list shows the title, round, data date and access of each project. The page text is English only.
 export const LANDING_HTML = String.raw`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Sign in</title><link rel="stylesheet" href="/view/landing.css"></head>
@@ -30,7 +30,7 @@ export const LANDING_HTML = String.raw`<!doctype html>
 export const LANDING_JS = String.raw`(function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); }, KEEP = 'sm_view_pick';
-  var VIEWS = { act: ['My activities', ''], gantt: ['Gantt and dashboard', '#gantt'] };
+  var VIEWS = { act: ['Performance input', ''], gantt: ['Gantt chart', '#gantt'] };
   function pick(v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(KEEP) || '{}'); localStorage.setItem(KEEP, JSON.stringify(v)); } catch (e) { return {}; } return {}; }
   function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
   function say(text) { var e = $('err'); e.textContent = text || ''; e.hidden = !text; }
