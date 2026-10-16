@@ -133,6 +133,23 @@ if (run('STORAGE')) {
   await pg.close();
 }
 
+console.log('F74 Users list: Global list both ways')
+if (run('USERLIST')) {
+  const pg = await page();
+  await pg.addInitScript(() => { try { localStorage.setItem('airl.userlist.global.v1', JSON.stringify([{ name: 'Dewi', email: 'dewi@x.com', role: 'planner' }])); } catch { /* none */ } });
+  await pg.goto(BASE + '/ws-harness.html?f=F74'); await pg.waitForSelector(sel('f74-new'), { timeout: 30000 });
+  await click(pg, 'f74-new');
+  ok(await has(pg, 'f74-userlist'), 'the Users list section is under the users table');
+
+  await pg.locator(sel('f74-ul-glob-dewi@x.com')).check();
+  await click(pg, 'f74-ul-from-global');
+  ok(await has(pg, 'f74-user-u2'), 'Add users from Global list adds Dewi to the project list');
+  await pg.locator(sel('f74-ul-mine-u1')).check();
+  await click(pg, 'f74-ul-to-global');
+  ok(await has(pg, 'f74-ul-glob-me'), 'Add selected users to Global list shows Me in the global list');
+  await pg.close();
+}
+
 console.log('F12 export: Full values, zero blanks, Spider_Code');
 if (run('F12')) {
   const pg = await page();

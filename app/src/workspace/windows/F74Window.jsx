@@ -5,6 +5,7 @@
 import React from 'react';
 import { spiderOpt } from '../../util/userPrefs.js';
 import { tr } from '../../i18n/index.js';
+import F74UserList from './F74UserList.jsx';
 import { createSession, logLine } from '../logic/cmdSession.js';
 import { demoFs } from '../logic/cmdDemo.js';
 import { entryOf } from '../logic/cmdRegistry.js';
@@ -197,6 +198,7 @@ export default function F74Window({ api, props }) {
                       </tr>);
                   })}</tbody></table>
                 <div className="c11-note">{t('f74_users_note')}</div>
+                <F74UserList org={org} save={save} actorId={actorId} isAdm={isAdm} />
                 <Sec title={api.t('ws.login.pw_h')} testid="f74-pw">
                   <Row><label className="c11-lab"><input type="checkbox" checked={LG.loginRequired(org)} disabled={!isAdm || (org.users.some(u => u.pass) || org.grants.length > 0)} onChange={e => save(AC.setLoginRequired((api.ext('F74') || {}).org || org, e.target.checked, actorId), api.t('ws.login.l_req'))} aria-describedby="f74-req-help" data-testid="f74-login-req" /> <span>{api.t('ws.login.req')}</span></label></Row>
                   <div className="c11-note" id="f74-req-help">{api.t('ws.login.req_help')}</div>
