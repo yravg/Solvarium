@@ -137,6 +137,20 @@ console.log('structure books: phases, structures, nodes');
   eq(DT.TABLES.structnodes.read(P0), [], 'the demo has no manual structure');
 }
 
+console.log('material and resource group trees as books');
+{
+  const mats = MT.addMaterial(MT.addMaterial(MT.emptyMaterials(), { code: 'CEM', name: 'Cement', unit: 't' }).model, { code: 'SND', name: 'Sand', unit: 't' }).model;
+  const p0 = { ...P0, ext: { ...(P0.ext || {}), F59: mats } };
+  const ids = MT.normalizeMaterials(p0.ext.F59).materials.map(m => m.id);
+  const g = run(p0, doc(['CODE', 'NAME', 'SHORT', 'PARENT', 'MEMBERS'], [['x', 'Binders', 'BND', '', ids[0]], ['y', 'Fine', '', 'D1', ids[1]], ['z', 'Lost', '', 'D9', '']]), { table: 'matgroups' });
+  eq(counts(g), [0, 2, 0, 0, 1], 'two groups added, the third has no parent');
+  eq(DT.TABLES.matgroups.read(g.project).map(r => [r.CODE, r.NAME, r.SHORT, r.PARENT, r.MEMBERS]), [['D1', 'Binders', 'BND', '', ids[0]], ['D2', 'Fine', '', 'D1', ids[1]]], 'a new group is numbered by the project; the tree and the members are kept');
+  const u = run(g.project, doc(['CODE', 'NAME', 'PARENT'], [['x', 'Aggregates', ''], ['D2', 'Fines', 'D3']]), { table: 'matgroups' });
+  eq(DT.TABLES.matgroups.read(u.project).map(r => [r.CODE, r.NAME, r.PARENT]), [['D1', 'Binders', ''], ['D2', 'Fines', 'D3'], ['D3', 'Aggregates', '']], 'an existing group is renamed and moved under another');
+  eq(run(g.project, doc(['CODE', 'PARENT'], [['D1', 'D2']]), { table: 'matgroups' }).rows[0].error, 'cycle', 'no cycle');
+  eq(DT.TABLES.resgroups.read(g.project), [], 'the resource tree is separate from the material tree');
+}
+
 console.log('performance archive book: actual data of a period, edited selectively');
 {
   const fact = (id, o) => ({ id, name: id, kind: 'duration', volDone: 0, volPeriod: 0, pct: 50, status: 'Active', remainH: 0, spentH: 0, resHours: 10, workload: 0, qtyActual: 0, matCost: 0, matFixed: 0, actualCost: 1000, flags: [], ...o });
@@ -152,7 +166,7 @@ console.log('performance archive book: actual data of a period, edited selective
 
 console.log('books of the new kinds: create from the project, columns, JSON and document round trip');
 {
-  const kinds = ['resperiods', 'costperiods', 'matperiods', 'prodperiods', 'production', 'overtime', 'skillassign', 'crewassign', 'teams', 'phases', 'structures', 'structnodes', 'perfarchive'];
+  const kinds = ['resperiods', 'costperiods', 'matperiods', 'prodperiods', 'production', 'overtime', 'skillassign', 'crewassign', 'teams', 'phases', 'structures', 'structnodes', 'perfarchive', 'matgroups', 'resgroups'];
   for (const k of kinds) {
     ok(NB.TYPED_KINDS.includes(k) && NB.isTyped(k), k + ' is a typed kind');
     const b = NB.bookFromProject(P0, k), j = NB.parseBooks(NB.booksToJson([b]));
