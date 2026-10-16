@@ -379,9 +379,12 @@ export function teamsForEngine(project, perHour = 3600) {
   for (const [act, rows] of byAct) {
     if (!rows.some(r => r.team) || rows.some(r => !r.team || r.kind !== 'res')) continue;
     const rule = teamRule(project, act), vol = volumeOf(project, act);
+    // Fixed teams and volume lags (F104 team props, F51 lag unit): the engine knows manual shares and time lags only, so hand it the shares and start hours teamModel works out
+    const tms = readTeams(project, act), special = tms.some(t => t.lagUnit === 'units' || t.lagUnit === 'percent') || tms.some(t => ['units', 'percent', 'duration'].includes(((((extOf(project, 'F104') || {}).props || {}).team || {})[act + '|' + t.id] || {}).fixedMode));
+    const m = special ? teamModel(project, act) : null, calc = m && m.ok ? new Map(m.teams.filter(x => x.used).map(x => [x.id, x])) : null;
     out[act] = {
       ...(vol && vol.vol > 0 ? { volume: vol.vol } : {}), ...(rule.maxTeams ? { maxTeams: rule.maxTeams } : {}),
-      teams: readTeams(project, act).map(t => ({ id: t.id, lag: t.lag * perHour, priority: -t.prio, ...(t.calendar ? { calendar: t.calendar } : {}), ...(rule.share === 'manual' && t.share != null ? { share: t.share } : {}),
+      teams: readTeams(project, act).map(t => ({ id: t.id, lag: (calc && calc.get(t.id) ? calc.get(t.id).start : t.lag) * perHour, priority: -t.prio, ...(t.calendar ? { calendar: t.calendar } : {}), ...(calc && calc.get(t.id) ? { share: calc.get(t.id).share } : rule.share === 'manual' && t.share != null ? { share: t.share } : {}),
         members: t.rows.map(r => ({ res: r.code, units: r.number * r.load / 100, ...(r.prod > 0 ? { prod: r.prod } : {}) })) })),
     };
   }

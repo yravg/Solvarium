@@ -27,6 +27,7 @@ export const FAST = [
   'test:gantt-asgtree',
   'test:whatsnew',
   'test:props-windows',
+  'test:help-e1-teamengine',
   'test:help-e1-otcost',
   'test:help-e1-teamlag',
   'test:help-e1-mcvalues',

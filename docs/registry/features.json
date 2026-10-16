@@ -5767,7 +5767,7 @@
    "kind": "help-topic",
    "title": "Team, Team assignments",
    "area": "spider-help-s4",
-   "status": "partial",
+   "status": "done",
    "spider_ref": "Team, Team assignments (help idx 293-294)",
    "prd": [
     "W-29"
@@ -5777,11 +5777,11 @@
    ],
    "tests": [
     "test:help-e1-teamfixed",
-    "test:help-e1-teamlag"
+    "test:help-e1-teamlag",
+    "test:help-e1-teamengine"
    ],
    "windowId": null,
    "windows": [],
-   "gap": "Spider leveller (teamsForEngine) ignores Fixed and volume lags",
    "size": "M"
   },
   {
