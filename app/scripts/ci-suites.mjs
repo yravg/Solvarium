@@ -38,6 +38,8 @@ export const FAST = [
   'test:script-hooks',
   // help wave C (overloads bar, markers, Spider risk, composable Dashboard)
   'test:wc-overload-bar', 'test:wc-markers', 'test:wc-risk-spider', 'test:wc-model2d', 'test:wc-formula', 'test:wc-dashboard-compose',
+  // help wave E2 (plan views)
+  'test:e2-formula',
   // docs registry (help-docs block)
   'test:registry',
 ];
