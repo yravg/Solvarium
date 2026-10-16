@@ -437,6 +437,7 @@
     "test:portfolio-props": "node scripts/test-portfolio-props.mjs",
     "test:print-setup": "node scripts/test-print-setup.mjs",
     "test:script-hooks": "node scripts/test-script-hooks.mjs",
+    "test:help-e4-reports": "node scripts/test-help-e4-reports.mjs",
     "test:help-e4-options": "node scripts/test-help-e4-options.mjs"
   },
   "dependencies": {
