@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Single-file budget raised from 3,600,000 to 3,700,000 bytes (still under the 4 MiB ceiling): help waves A-D and the docs restructure measured 3,604,040.
+
 - Window commands (APP-004, KEY-002, APP-010): Window > Cascade and Tile for the floating workspace windows, Close all, F11 is Spider's Main window (back to Projects; focus mode keeps Ctrl+Alt+F). The command palette also opens on Ctrl+Shift+P (Ctrl+K stays); the Project Window keeps F2 and moves from Ctrl+Shift+P to Ctrl+Alt+U. test:window-commands.
 - Single-file budget 2,050,000 -> 3,000,000 bytes and ceiling 2 MiB -> 4 MiB (owner decision, 5 Oct 2026). The old ceiling had no technical reason behind it; a 3 to 4 MB local file opens fine. The budget stays as the alarm for accidental growth. Costs to watch: the open time (the loader inflates the script first) and the repository, which grows by the file at every release.
 - Single-file budget raised from 2,000,000 to 2,050,000 bytes (owner decision, 5 Oct 2026; measured 1,993,340). The 2 MiB ceiling (2,097,152) stays: 47 KB are left between budget and ceiling, so the next step is moving shell screens to lazy windows, not another raise.
