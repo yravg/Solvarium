@@ -1,0 +1,18 @@
+# server/ — optional API (area rules)
+
+Purpose: accounts, organisations, records, plans, audit trail, report PDF, AI proxy, backup, usage, tenants. The app is local-first; this server backs the signed-in mode. Overview: docs/architecture/architecture.md (server and DB bullet); deploy: docs/ops/DEPLOY.md.
+
+Invariants
+- Decision D1 (docs/decisions/0001-postgres-or-sqlite.md): PostgreSQL when `DATABASE_URL` is `postgres://` (VPS), else SQLite (`node:sqlite`; local, single-file build, CI). One async layer `db/index.mjs` (`openDb`, `all / get / run / exec / tx`, `?` placeholders); every module uses it.
+- Inside `db.tx`, call `t.lockAccount(id)` first for a read-check-write (`BEGIN IMMEDIATE` on SQLite, `SELECT ... FOR UPDATE` on PostgreSQL).
+- Migrations: one list `db/migrations/NNN-name.sql`, plus a `NNN-name.pg.sql` twin only where PostgreSQL SQL differs; quote `"user"`.
+- `audit.mjs` is append-only. `pdf.mjs` renders in headless Chromium (501 when none).
+- `pg` lives in `app/package.json` and never enters the browser bundle.
+- Keys and hashes never in tracked files; deploy env files stay untracked.
+
+Tests to run (from app/): `test:server`, `test:server-db`, `test:server-auth`, `-ai`, `-tenants`, `-backup`, `-account`, `-usage`, `-audit`, `test:roles`, `test:plan-api`, `test:remote-store`; on PostgreSQL `DATABASE_URL=postgres://... npm run test:server-pg` (exits 0 without it).
+
+Gotchas
+- `server/index.mjs` ROUTES is edited by several sessions; claim it with tools/coord.mjs.
+- Docker-dependent gates (`test:deploy`, `test:security-ops`) fail or SKIP without a Docker daemon.
+- Restore procedure: docs/ops/restore.md.
