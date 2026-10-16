@@ -11,7 +11,6 @@ const Opt = ({ value, onChange, list, h, prefix, testid, disabled }) => (
   </select>
 );
 const Lab = ({ label, children }) => <label className="c4-muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{label} {children}</label>;
-const Unused = ({ h }) => <Chip kind="warn">{h('pm_notused')}</Chip>;
 const blank = { left: '', center: '', right: '' };
 const extraKey = (which) => which + 'More';
 
@@ -61,8 +60,9 @@ export function PrintMore({ api, setup, setSetup, norm, reset }) {
         <Check checked={mo.print.left} onChange={(v) => nested('print', { left: v })} label={h('pm_part_left')} testid="hwd-pm-part-left" />
         <Check checked={mo.print.graphic} onChange={(v) => nested('print', { graphic: v })} label={h('pm_part_graphic')} testid="hwd-pm-part-graphic" />
         <Check checked={mo.print.leftFirstOnly} onChange={(v) => nested('print', { leftFirstOnly: v })} label={h('pm_part_lfo')} testid="hwd-pm-part-lfo" />
-        <Check checked={mo.print.right} onChange={(v) => nested('print', { right: v })} label={h('pm_part_right')} testid="hwd-pm-part-right" /><Unused h={h} />
-        <Check checked={mo.print.lastColumn} onChange={(v) => nested('print', { lastColumn: v })} label={h('pm_part_lastcol')} testid="hwd-pm-part-lastcol" /><Unused h={h} />
+        <Check checked={mo.print.right} onChange={(v) => nested('print', { right: v })} label={h('pm_part_right')} testid="hwd-pm-part-right" />
+        {PS.RIGHT_COLS.map(k => <Check key={k} checked={(mo.rightCols || []).includes(k)} onChange={(v) => put({ rightCols: PS.RIGHT_COLS.filter(c => (c === k ? v : (mo.rightCols || []).includes(c))) })} label={api.t('ws.e4.pm_rc_' + k)} testid={'hwd-pm-rc-' + k} />)}
+        <Check checked={mo.print.lastColumn} onChange={(v) => nested('print', { lastColumn: v })} label={h('pm_part_lastcol')} testid="hwd-pm-part-lastcol" />
       </div>
       <div className="c10-filters" style={{ marginTop: 8 }}>
         <Lab label={h('pm_logo_corner')}><Opt value={mo.logoCorner} onChange={(v) => put({ logoCorner: v })} list={['tl', 'tr', 'bl', 'br']} h={h} prefix="pm_corner_" testid="hwd-pm-logo-corner" /></Lab>
@@ -78,7 +78,7 @@ export function PrintMore({ api, setup, setSetup, norm, reset }) {
         <span className="c4-muted">{h('pm_diagrams')}</span>
         <Check checked={mo.diagrams.print} onChange={(v) => nested('diagrams', { print: v })} label={h('pm_diag_print')} testid="hwd-pm-diag-print" />
         <Check checked={mo.diagrams.visibleOnly} onChange={(v) => nested('diagrams', { visibleOnly: v })} label={h('pm_diag_visible')} testid="hwd-pm-diag-visible" />
-        <Opt value={mo.diagrams.pages} onChange={(v) => nested('diagrams', { pages: v })} list={['every', 'first', 'last', 'new']} h={h} prefix="pm_dp_" testid="hwd-pm-diag-pages" /><Unused h={h} />
+        <Opt value={mo.diagrams.pages} onChange={(v) => nested('diagrams', { pages: v })} list={['every', 'first', 'last', 'new']} h={h} prefix="pm_dp_" testid="hwd-pm-diag-pages" /><Chip kind="warn" testid="hwd-pm-diag-note">{api.t('ws.e4.pm_diag_note')}</Chip>
       </div>
       <div className="c4-muted" style={{ marginTop: 6 }} data-testid="hwd-pm-raster-note">{h('pm_raster_note')}</div>
     </Sec>

@@ -36,6 +36,9 @@ export const FAST = [
   'test:portfolio-props',
   'test:print-setup',
   'test:script-hooks',
+  // help wave E4 (reports, export, print, workspace options, web, access, transports)
+  'test:help-e4-options', 'test:help-e4-reports', 'test:help-e4-export', 'test:help-e4-print',
+  // help wave E4 end
   // help wave C (overloads bar, markers, Spider risk, composable Dashboard)
   'test:wc-overload-bar', 'test:wc-markers', 'test:wc-risk-spider', 'test:wc-model2d', 'test:wc-formula', 'test:wc-dashboard-compose',
   // docs registry (help-docs block)
