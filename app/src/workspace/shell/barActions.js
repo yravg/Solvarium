@@ -23,6 +23,7 @@ export function runAct(app, act, o = {}) {
     case 'gantt-opts': return app.setState(s => ({ tab: 'gantt', menu: null, gtOptsOpen: !s.gtOptsOpen }));
     case 'gantt-columns': return app.setState({ tab: 'gantt', menu: null, gtColsOpen: true }); // GanttTab opens the chooser (Spider columns in the options popover, else the Table window)
     case 'fill-down': return app.gtFillDown && app.gtFillDown();
+    case 'group-dialog': return app.setState({ tab: 'gantt', menu: null, gtGroupDlg: true }); // P6 Group and Sort dialog (views/GroupSortDialog.jsx)
     case 'gantt-panel': // the Gantt settings panel, on one of its tabs when given
       app.setState({ tab: 'gantt', menu: null });
       return setTimeout(() => { if (app.gtOpenPanel) app.gtOpenPanel(); if (act.tab && app.gtSetTab) app.gtSetTab(act.tab); }, 0);

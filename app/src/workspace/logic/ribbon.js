@@ -121,7 +121,7 @@ export function ribbonModel(gid, ctx, tabs) {
     }
     if (spec.startsWith('gp:')) { // a Gantt settings panel tab (Group = rows, Bars = show, Timescale = time) or the panel as it is (Layouts)
       const k = spec.slice(3), [icon, name] = PANEL_ITEM[k], label = t('ws.rb.k_' + name);
-      return { key: spec, label, icon, tip: label, act: { do: 'gantt-panel', tab: k === 'layouts' ? null : k }, testid: 'rb-gp-' + k };
+      return { key: spec, label, icon, tip: label, act: k === 'rows' ? { do: 'group-dialog' } : { do: 'gantt-panel', tab: k === 'layouts' ? null : k }, testid: 'rb-gp-' + k };
     }
     if (spec === 'cols') return { key: spec, label: t('ws.rb.k_columns'), icon: 'views', tip: t('ws.rb.k_columns'), act: { do: 'gantt-columns' }, testid: 'rb-gp-cols' }; // the column chooser of the Gantt table
     if (spec === 'fill-down') return { key: spec, label: t('ws.rb.k_filldown'), icon: 'dl', tip: t('ws.rb.k_filldown'), act: { do: 'fill-down' }, testid: 'rb-fill-down', disabled: !ctx.fillCell, reason: t('ws.rb.fill_off') }; // the column command of the grid: needs a clicked cell
