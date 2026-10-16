@@ -1,6 +1,6 @@
 // Help wave E2: Activity Network Show WBS (one frame per phase) and the Shift-drag move of an activity between phases (help IDH_MoveOperInPert), hand-computed.
 import assert from 'node:assert/strict';
-import { layeredLayout, phaseMove, NODE } from '../src/workspace/logic/diagrams.js';
+import { layeredLayout, phaseMove, planNeighbour, NODE } from '../src/workspace/logic/diagrams.js';
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -35,4 +35,15 @@ eq(phaseMove(proj, 'A', 'nope').reason, 'unknown', 'unknown target is refused');
 const m3 = phaseMove(proj, 'C', 'wbs:');
 ok(m3.ok && !('wbs' in m3.project.activities[2]), 'drop on the no-phase frame takes the phase off');
 eq(layeredLayout(m1.project, { byPhase: true }).scene.boxes.filter(b => b.frame).map(b => b.id), ['wbs:P2', 'wbs:P1'], 'layout follows the move: A now opens the P2 frame');
+console.log('Preceding / succeeding diagram: Create preceding / succeeding activity');
+const pp = planNeighbour(proj, 'B', 'pred');
+const nb = pp.edited.activities.find(a => a.id === pp.id);
+ok(pp.ok && pp.edited.activities.length === 4, 'one activity is added');
+eq(nb.preds, [], 'the preceding activity has no predecessor of its own');
+eq(pp.edited.activities.find(a => a.id === 'B').preds.map(p => p.id + ':' + p.type + ':' + p.lag).sort(), ['A:FS:0', pp.id + ':FS:0'].sort(), 'B keeps A and gains a Finish-Start link from the new activity');
+const ps = planNeighbour(proj, 'B', 'succ');
+eq(ps.edited.activities.find(a => a.id === ps.id).preds.map(p => p.id + ':' + p.type), ['B:FS'], 'the succeeding activity is linked Finish-Start from the current one');
+eq(planNeighbour(proj, 'B', 'pred', { role: 'viewer' }), { ok: false, reason: 'viewer' }, 'a viewer cannot create');
+eq(planNeighbour(proj, 'Z', 'pred').reason, 'missing', 'an unknown activity is refused');
+ok(proj.activities.length === 3, 'the original project is untouched');
 console.log(n + ' checks');

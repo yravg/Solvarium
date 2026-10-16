@@ -14,6 +14,9 @@ const S = {
   // Activity Network: Show WBS and Shift-drag between phases
   'ws.f55.show_wbs': ['Show WBS', 'Tampilkan WBS'], 'ws.f55.show_wbs_title': ['One frame per phase. Hold Shift and drag an activity onto another phase to move it (Undo cancels).', 'Satu bingkai per fase. Tahan Shift dan seret aktivitas ke fase lain untuk memindahkannya (Urungkan membatalkan).'],
   'ws.f55.phase_moved': ['{id} moved to phase {phase}', '{id} dipindah ke fase {phase}'], 'ws.f55.phase_bad': ['Drop the activity on a phase or on an activity of another phase.', 'Lepas aktivitas di fase atau di aktivitas fase lain.'],
+  // Preceding and succeeding activities diagram menus
+  'ws.f55.m_props': ['Properties', 'Properti'], 'ws.f55.m_delete': ['Delete', 'Hapus'], 'ws.f55.m_pred': ['Create preceding activity', 'Buat aktivitas pendahulu'], 'ws.f55.m_succ': ['Create succeeding activity', 'Buat aktivitas penerus'],
+  'ws.f55.menu_refused': ['That change is not allowed here.', 'Perubahan itu tidak diizinkan di sini.'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { const key = k.startsWith('ws.') ? k : 'ws.e2.' + k; en[key] = e; id[key] = i; } // a key that starts with 'ws.' keeps its full name
