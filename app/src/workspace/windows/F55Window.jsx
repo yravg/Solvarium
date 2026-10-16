@@ -104,6 +104,7 @@ export default function F55Window({ api, props }) {
     const done = (r) => { if (!r.ok) { api.toast(t('ws.f55.menu_refused')); return null; } const res = api.commit(r.edited, r.label); if (res && res.ok === false) { api.toast(res.error || t('ws.f55.menu_refused')); return null; } return r; };
     const items = b
       ? [{ id: 'props', label: t('ws.f55.m_props'), run: () => api.open('F01', { id: b.id }) },
+        ...(viewer ? [] : [{ id: 'color', label: t('ws.f55.m_color'), run: () => setLookId(b.id) }, { id: 'form', label: t('ws.f55.m_form'), run: () => setLookId(b.id) }]),
         { id: 'del', label: t('ws.f55.m_delete'), run: () => { done(planDelete(liveProject, b.id, { role: api.role() })); } }]
       : [{ id: 'pred', label: t('ws.f55.m_pred'), run: () => { const r = done(planNeighbour(liveProject, nb, 'pred', { role: api.role() })); if (r) api.select([r.id]); } },
         { id: 'succ', label: t('ws.f55.m_succ'), run: () => { const r = done(planNeighbour(liveProject, nb, 'succ', { role: api.role() })); if (r) api.select([r.id]); } }];
@@ -154,7 +155,12 @@ export default function F55Window({ api, props }) {
   const entries = DIAGRAMS;
   const active = (d) => d.opens && d.opens.startsWith('F55:') && d.opens.slice(4) === (view === 'neighbours' ? 'network' : view);
   const th = { ...thStyle, textAlign: 'left' }, td = { ...tdStyle, textAlign: 'left', fontFamily: 'inherit', fontSize: 12 };
-  const sc = model ? model.scene : null;
+  // Color / Form of an activity box on the network and the preceding / succeeding diagrams: ext.F55.look[id] = { fill, form } (Spider help: activity pop-up menu)
+  const look = ext.look || {}, [lookId, setLookId] = React.useState(null), [grid, setGrid] = React.useState(false);
+  const FORMS = { round: 6, square: 0, pill: 14 };
+  const setLook = (id, patch) => { const o = { ...(look[id] || {}), ...patch }, l = { ...look }; if (!o.fill && !o.form) delete l[id]; else l[id] = o; api.setExt('F55', { ...ext, look: l }, t('ws.f55.look_label')); };
+  const sc0 = model ? model.scene : null;
+  const sc = sc0 && Object.keys(look).length ? { ...sc0, boxes: sc0.boxes.map(b => (look[b.id] && !b.frame ? { ...b, fill: look[b.id].fill, rx: look[b.id].form ? FORMS[look[b.id].form] : undefined } : b)) } : sc0;
   const fmtDelta = (n) => (n > 0 ? '+' : '') + n;
 
   return (
@@ -194,6 +200,13 @@ export default function F55Window({ api, props }) {
                 {(project ? project.activities : []).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
               </select>
             ) : null}
+            {view === 'neighbours' ? (
+              <>
+                <button type="button" className="btn" data-testid="f55-general" title={t('ws.f55.general_title')} onClick={() => { setLookId(null); fit(); }}>{t('ws.f55.general')}</button>
+                <button type="button" className="btn" data-testid="f55-unselect" onClick={() => api.select([])}>{t('ws.f55.unselect')}</button>
+                <button type="button" className={'pill' + (grid ? ' on' : '')} aria-pressed={grid} data-testid="f55-grid" onClick={() => setGrid(v => !v)}>{t('ws.f55.grid')}</button>
+              </>
+            ) : null}
             {view === 'wbs' || view === 'obs' ? (
               <>
                 <button type="button" className="btn" data-testid="f55-collapse" onClick={() => allFold(true)}>{t('ws.f55.collapse_all')}</button>
@@ -210,6 +223,15 @@ export default function F55Window({ api, props }) {
             <button type="button" className="btn ink" data-testid="f55-export" onClick={exportSvg} disabled={!model}>↓ SVG</button>
           </div>
 
+          {lookId ? (
+            <div data-testid="f55-look" role="group" aria-label={t('ws.f55.look_title', { id: lookId })} style={{ padding: '6px 14px', background: C.card, borderBottom: '1px solid ' + C.line2, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
+              <b style={{ fontFamily: mono }}>{lookId}</b>
+              <label>{t('ws.f55.look_color')} <input type="color" data-testid="f55-look-color" value={(look[lookId] && look[lookId].fill) || '#ffffff'} onChange={e => setLook(lookId, { fill: e.target.value })} /></label>
+              <label>{t('ws.f55.look_form')} <select data-testid="f55-look-form" style={inputStyle} value={(look[lookId] && look[lookId].form) || ''} onChange={e => setLook(lookId, { form: e.target.value })}><option value="">{t('ws.f55.form_default')}</option>{Object.keys(FORMS).map(k => <option key={k} value={k}>{t('ws.f55.form_' + k)}</option>)}</select></label>
+              <button type="button" className="btn" data-testid="f55-look-reset" onClick={() => setLook(lookId, { fill: '', form: '' })}>{t('ws.f55.look_reset')}</button>
+              <button type="button" className="btn ghost" onClick={() => setLookId(null)}>{t('ws.f55.look_close')}</button>
+            </div>
+          ) : null}
           {snap ? (
             <div data-testid="f55-stale" role="status" style={{ padding: '6px 14px', background: '#FBF1DF', color: '#7A5314', borderBottom: '1px solid ' + C.line2, fontSize: 12, display: 'flex', gap: 10, alignItems: 'center' }}>
               <span>{t('ws.f55.stale')}</span>
@@ -217,7 +239,7 @@ export default function F55Window({ api, props }) {
             </div>
           ) : null}
           <div ref={scRef} data-testid="f55-canvas" style={{ flex: 1, minHeight: 0, overflow: 'auto', background: '#FBF7EE', padding: 4 }}>
-            {sc && sc.boxes.length ? <SceneSvg scene={sc} scale={scale} prefix="dg" onClick={onBox} onDouble={onDouble} onFold={onFold} onDragLink={view === 'network' && !aoa ? onDragLink : null} onContext={view === 'neighbours' ? onContext : view === 'obs' && obsNodes && !viewer ? onObsContext : null} canDrag={!viewer} title={null} /> : !cpm && project ? <NotCalculated api={api} /> : <div style={{ padding: 20, color: C.muted }} data-testid="f55-empty">{t('ws.f55.empty')}</div>}
+            {sc && sc.boxes.length ? <SceneSvg scene={sc} scale={scale} prefix="dg" onClick={onBox} onDouble={onDouble} onFold={onFold} onDragLink={view === 'network' && !aoa ? onDragLink : null} onContext={view === 'neighbours' || view === 'network' ? onContext : view === 'obs' && obsNodes && !viewer ? onObsContext : null} canDrag={!viewer} title={null} grid={grid} /> : !cpm && project ? <NotCalculated api={api} /> : <div style={{ padding: 20, color: C.muted }} data-testid="f55-empty">{t('ws.f55.empty')}</div>}
           </div>
 
           {proposal ? (
