@@ -47,4 +47,4 @@ export const dateFmt = () => (spiderOpt('dateCustom', false) === true
 /** Open "last active window": the screen a project was left on, kept per project id (written by the didUpdate effect 'lastTab'). */
 const LAST_TAB = 'airl.lasttab.v1';
 export const lastTab = (pid) => { try { const o = JSON.parse(localStorage.getItem(LAST_TAB)); return o && typeof o[pid] === 'string' ? o[pid] : null; } catch { return null; } };
-export const rememberTab = (pid, tab) => { try { const o = JSON.parse(localStorage.getItem(LAST_TAB)) || {}; if (o[pid] !== tab) { o[pid] = tab; localStorage.setItem(LAST_TAB, JSON.stringify(o)); } } catch { /* storage blocked: the next open uses the start page */ } };
+export const rememberTab = (pid, tab) => { try { const o = JSON.parse(localStorage.getItem(LAST_TAB)) || {}; if (o[pid] !== tab) { o[pid] = tab; localStorage.setItem(LAST_TAB, JSON.stringify(o)); } } catch { return false; /* storage blocked: the next open uses the start page */ } return true; };
