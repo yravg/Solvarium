@@ -99,7 +99,11 @@ fn main() {
                 let Some((child, port)) = start_sidecar(&handle) else {
                     return;
                 };
-                *handle.state::<Sidecar>().0.lock().unwrap() = Some(child);
+                *handle
+                    .state::<Sidecar>()
+                    .0
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(child);
                 if let (Some(w), Ok(url)) = (
                     handle.get_webview_window("main"),
                     format!("http://127.0.0.1:{port}/").parse(),
@@ -113,7 +117,12 @@ fn main() {
     match app {
         Ok(app) => app.run(|app, ev| {
             if let RunEvent::Exit = ev
-                && let Some(mut c) = app.state::<Sidecar>().0.lock().unwrap().take()
+                && let Some(mut c) = app
+                    .state::<Sidecar>()
+                    .0
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .take()
             {
                 let _ = c.kill();
             }
