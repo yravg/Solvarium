@@ -65,7 +65,8 @@ export const settingsActions = {
     // an edit of the day grid after the import makes the file's dates stale: the day grid answers until the edit is undone (state/spider.js p6Stale)
     return { a, disp, passed: a.parity.state === 'passed' && a.rows.length > 0 && this.calcProfile() !== 'day' && !(this.p6Stale && this.p6Stale()),
       date: (t) => fmtMoment(t, disp, { year4: true }),
-      work: (units, r) => { const w = fmtWork(units, a.unit, a.net.cals[r.cal].unitsPerDay(), disp); return disp === 'd' && w !== '—' ? w + 'd' : w; } };
+      // a day = the calendar's hours per day (P6's day_hr_cnt, network.js calMeta), as P6 shows durations and floats, not the calendar's working hours
+      work: (units, r) => { const h = (a.net.calMeta[r.cal] || {}).hoursPerDay, w = fmtWork(units, a.unit, h > 0 ? h * 3600000 / a.unit : a.net.cals[r.cal].unitsPerDay(), disp); return disp === 'd' && w !== '—' ? w + 'd' : w; } };
   },
   // Header units switch (Days · hh:mm · hh:mm:ss): display only, never recalculates. Shown while a P6 file is open.
   // always = the layout popover and the View menu: they list the switch on every project, greyed (off) where there are no moments to show
