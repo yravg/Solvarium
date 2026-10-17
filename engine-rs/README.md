@@ -10,7 +10,7 @@ The UI stays React; the desktop app will be a Tauri 2 shell around the same buil
 From `app/`:
 
 - `node scripts/test-engine-rs.mjs` (`npm run test:engine-rs`): golden files current, `cargo fmt --check`,
-  `cargo clippy -D warnings`, `cargo test`. Skips (exit 0) when no `cargo` is found on PATH or in `~/.cargo/bin`.
+  `cargo clippy -D warnings`, `cargo test`, `cargo doc` with `-D warnings`. Skips (exit 0) when no `cargo` is found on PATH or in `~/.cargo/bin`.
 - `node scripts/build-engine-wasm.mjs`: release build of `solvarium-wasm` for `wasm32-unknown-unknown`, then `wasm-bindgen --target web`
   into `app/src/engine/wasm/pkg/` (gitignored, never committed; the app builds and runs the JS engine without it). Needs
   `rustup target add wasm32-unknown-unknown` and `wasm-bindgen` at the crate version (`=0.2.129`): `cargo install wasm-bindgen-cli
