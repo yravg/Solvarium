@@ -49,7 +49,7 @@ ok(by.get('ReservD').field.key === 'tf' && by.get('f_FreeReservD').field.key ===
 ok(by.get('f_DRAGH').field && by.get('f_DRAGH').field.alt === 'f_DRAGH', 'a catalog field named with the Spider code binds by code');
 ok(fieldSource(by.get('Name'), proj()) === 'calc' && fieldSource(by.get('f_Model'), proj()) === 'none', 'value source: computed, or none (blank cells, marked in the list)');
 // RS-FLD.1: how many of Spider's standard fields SchedMate computes. Raise COMPUTED_FLOOR with every field wired; a drop fails. Target: all of them.
-const COMPUTED_FLOOR = 114;
+const COMPUTED_FLOOR = 121;
 const std = rows.filter(r => !r.own), computed = std.filter(r => r.field).length;
 ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed standard fields: ${computed} of ${std.length} (floor ${COMPUTED_FLOOR})`);
 // RS-FLD.2 floats on a day grid project (reserveView.daygridAnalysis, no Spider file), by hand: Mon-Fri 8 h days; A 3 d -> B 2 d, C 1 d alone.
@@ -76,6 +76,10 @@ ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed 
   const row = (id) => fl.cols.map(c => fl.text(c, lp.activities.find(x => x.id === id))).join(' | ');
   ok(row('A') === 'CSS+1, B | B | ' + ' | Crew | 24 | 0 | 24 | 2', 'A: successors CSS+1 (Predecessors format) and B, from finish only B, 2 Crew, 24 h, 2 messages: ' + row('A'));
   ok(row('B') === ' |  | A | ' + ' | 8 | 8 | 16 | 0', 'B: predecessors to start only A (C FF ends at the finish), 8 h left of 16: ' + row('B'));
+  const wl = fieldColumns(lp, ['WorkLoadSum', 'WorkLoadPlan', 'WorkLoadFact', 'NumDaysFact', 'NumDaysSum'], { cpm: {} }), wr = (id) => wl.cols.map(c => wl.text(c, lp.activities.find(x => x.id === id))).join(' | ');
+  ok(wr('A') === '48 | 48 | 0 | 0 | ' && wr('B') === '0 | 0 | 0 | 1 | ', 'resource-hours = 2 Crew x 3 d x 8 h; B has done 1 working day; the cumulative days need NumDays (no float rows here): ' + wr('A') + ' / ' + wr('B'));
+  const es = fieldColumns(lp, ['EarlyStart', 'EarlyFin', 'Start', 'Fin'], { cpm: { S: { A: 5 }, F: { A: 8 } }, early: { S: { A: 0 }, F: { A: 3 } }, fmtDay: String }), er = es.cols.map(c => es.text(c, lp.activities[0])).join(' | ');
+  ok(er === '0 | 2 | 5 | 7', 'Start [Early] / Finish [Early] read the CPM under a levelled plan (inclusive finish day), Start / Finish the plan: ' + er);
 }
 // RS-FLD.2 Earned Value per activity, by hand (help idh_costanal): A costs 100 over 4 days of a 7-day week, data date day 2, 50 % done, 60 spent.
 // BAC 100, BCWS 50, BCWP 50, ACWP 60, CV -10: CV% -10/60 = -16.667, SV% 0, CPI% 83.333, SPI% 100, PSc 50, PSp 50, PF 1.2, EAC 60 + 50 x 1.2 = 120,
