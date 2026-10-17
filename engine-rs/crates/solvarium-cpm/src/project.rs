@@ -231,7 +231,7 @@ impl Project {
     }
 
     /// Ids unique, every calendar reference resolves.
-    pub(crate) fn check(&self) -> Result<(), CpmError> {
+    pub fn check(&self) -> Result<(), CpmError> {
         let unique = |ids: Vec<&str>, what: &str| {
             let n = ids.len();
             if ids.into_iter().collect::<BTreeSet<_>>().len() == n {
@@ -260,7 +260,7 @@ impl Project {
     }
 
     /// Index into `calendars` of `cal`, else of the default calendar.
-    pub(crate) fn cal_index(&self, cal: Option<&str>) -> Result<usize, CpmError> {
+    pub fn cal_index(&self, cal: Option<&str>) -> Result<usize, CpmError> {
         let id = cal.unwrap_or(&self.default_cal);
         self.calendars
             .iter()

@@ -14,6 +14,9 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   `npm run test:engine-rs` runs it plus fmt, clippy and `cargo test`, skips without cargo; step in `test.yml`.
 - RS-GATE.2 (2026-10-17): `golden/cpm.json` (full `solveCPM` output, 68 cases incl. a seeded fuzz of plain networks:
   four link types, negative lags, milestones, unknown predecessors, mixed calendars with exceptions and short / long horizons).
+- RS-GATE.3 (2026-10-17): `golden/airl.json`: `makeOrder` per rule and `airl` runs on 61 cases (construction, j30, j120, the three
+  drag datasets, j12051_2 with the stored 227-day order, a cycle, grid edges, 10 sort-size cases, 40 seeded random resource-constrained
+  networks: 118 placed runs, 22 refused ones), plus 12 `v8sort` cases (V8's sort under a mostly consistent comparator, galloping merges).
 
 ## RS-CLI: command line
 
@@ -27,6 +30,17 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   work and solver options are `CpmError::Unsupported` (stay in JS); calendar exceptions are allowed. Equal to `solveCPM` on
   `golden/cpm.json`: construction, j30 (CPM 38), j120, the three drag datasets, j12051_2, a cycle and 60 seeded random networks.
 
-## RS-AIRL, RS-OPT, RS-WASM
+## RS-AIRL: serial placement and priority rules
+
+- RS-AIRL.1 (2026-10-17): crate `solvarium-airl`: `airl` (S / F, makespan, makespanWd, usage as `Int16Array`, overloads, events,
+  order; errors: cycle, deadlock, `gridError` never fits / off the horizon), `make_order` (LST, LFT, SLK, ES, MTS, RND; unknown rule = LST),
+  `project_from_json`. RND draws its key per comparison, so `timsort.rs` ports V8's `Array.prototype.sort` comparison for comparison.
+  Plain projects and `opts = {}` only: everything `Project::from_json` refuses, plus an interruption option (F69) with a split activity,
+  is `AirlError::Unsupported` (stay in JS). Priorities are activity indices; an index outside the project is refused (JS throws a TypeError
+  when it reaches an unknown id). Known difference: `gridError` names the first over-capacity resource in sorted key order, JS in insertion
+  order (differs only when two or more demands exceed capacity). `solvarium-cpm` now exports `pred_index`, `occupied_days`, `check`,
+  `cal_index` and `find_overloads`. Equal to `airl` / `makeOrder` on `golden/airl.json`; j301_1 CPM 38, j12051_2 stored order 227 d.
+
+## RS-OPT, RS-WASM
 
 Not started.
