@@ -102,7 +102,8 @@ export function acumenPValue(sorted, p) {
  * probMode 'bernoulli': the event occurs with its probability (the band's mean) and then has its whole impact; 'multiply':
  * [Monte Carlo Simulation Engine] a probability drawn in the band times the impact, every iteration ("(47% * 53d) = an impact
  * of 24.9d for the risk on this run").
- * opts: { iterations (1000), seed (1), trace (false) }. trace keeps, per iteration, the driving path back from every tracked task
+ * opts: { iterations (1000), seed (1), trace (false), durations (false) }. durations adds durMean, every task's mean sampled duration.
+ * trace keeps, per iteration, the driving path back from every tracked task
  * (hourKernel drv) with each path activity's uncertainty and per-event delay, for acumenDrivers, and the criticality counts.
  * -> { det, detStart: [ms per tracked task], samples: [Float64Array of ms per tracked task], track, iterations, traces, crit, events } or null when the net does not solve.
  */
@@ -123,6 +124,7 @@ export function simulateAcumen(net, model, opts = {}) {
   const dur = new Float64Array(n), uDur = new Float64Array(n), on = new Array(n), hit = [];
   const samples = track.map(() => new Float64Array(N));
   const traces = opts.trace ? [] : null, crit = opts.trace ? track.map(() => new Uint32Array(n)) : null;
+  const durSum = opts.durations ? new Float64Array(n) : null;
   for (let it = 0; it < N; it++) {
     hk.begin();
     for (let i = 0; i < n; i++) dur[i] = tasks[i].dur;
@@ -163,6 +165,7 @@ export function simulateAcumen(net, model, opts = {}) {
       if (d === tasks[i].dur) continue;
       hk.set(i, d, (tasks[i].type === 'start' || tasks[i].type === 'finish') && d > 0);
     }
+    if (durSum) for (let i = 0; i < n; i++) durSum[i] += Math.round(dur[i]);
     hk.finish();
     track.forEach((t, k) => { samples[k][it] = hk.ef(t); });
     if (traces) {
@@ -174,7 +177,7 @@ export function simulateAcumen(net, model, opts = {}) {
       traces.push({ paths, ev: Float64Array.from(evOf) });
     }
   }
-  return { det: track.map(t => base.EF[t]), detStart: track.map(t => base.ES[t]), samples, track, iterations: N, traces, crit, events };
+  return { det: track.map(t => base.EF[t]), detStart: track.map(t => base.ES[t]), samples, track, iterations: N, traces, crit, events, durMean: durSum && durSum.map(v => v / N) };
 }
 
 /**

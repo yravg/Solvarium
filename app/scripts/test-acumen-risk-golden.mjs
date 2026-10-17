@@ -11,13 +11,19 @@
 //           the R runs, so ours - Acumen has a standard deviation of SE x sqrt(1 + 1/R). The briefing gives whole dates (a
 //           date = any moment of that day), so a cell is equal when |ours - (Acumen + 0.5 d)| <= 1.96 x SE x sqrt(1 + 1/R)
 //           + 0.5 d. The deterministic date has no slack: it must be the same day.
+//   stored  (optional fixture field workbook: the .afw of the same run): Acumen keeps every activity's Finish histogram (one value
+//           per iteration) and Duration histogram (hours). finP = the tracked milestones' P5 .. P95 finish (acumenPValue on both
+//           samples, days, no whole-day slack); durMean = the mean sampled duration of every activity Acumen sampled (level of effort left out), hours (+ 0.5 h:
+//           the histogram holds whole hours). Both compare two independent samples, so the same SE x sqrt(1 + 1/R) band applies.
 // Prints cells compared, equal and % per metric. SKIPs (exit 0) without AIRL_ACUMEN_DIR / the fixture keys.
 import { existsSync, readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { strFromU8 } from 'fflate';
 import { ACUMEN_RISK_KEYS, acumenRiskFixture } from './fixtures.mjs';
 import { networkFromXer } from '../src/analysis/parity/network.js';
 import { readBook, readActivityUncertainty, readRiskRegister, parseEventTemplate } from '../src/io/acumenRisk.js';
-import { acumenModel, simulateAcumen, acumenSummary, acumenDrivers } from '../src/analysis/risk/acumen.js';
+import { acumenModel, simulateAcumen, acumenSummary, acumenDrivers, acumenPValue } from '../src/analysis/risk/acumen.js';
+import { readAcumenRiskResults } from '../src/io/afw.js';
 import { safeUnzip } from '../src/io/safeZip.js';
 
 const DAY = 86400000;
@@ -60,10 +66,11 @@ for (const [key, f] of fixtures) {
   const codes = [...brief.keys()];
   const template = f.template && existsSync(f.template) ? parseEventTemplate(readFileSync(f.template)) : null;
   const model = acumenModel(net, { unc, register, template, hourUnits: 60, track: codes });
+  const stored = f.workbook && existsSync(f.workbook) ? readAcumenRiskResults(new Uint8Array(gunzipSync(readFileSync(f.workbook)))) : null;
   const R = 8, N0 = f.iterations || 1000, seed = f.seed || 1, t0 = Date.now();
   const drvP = [...brief.values()][0].drvP || 80;
   const runs = Array.from({ length: R }, (_, r) => {
-    const run = simulateAcumen(net, model, { iterations: N0, seed: seed + r, trace: true });
+    const run = simulateAcumen(net, model, { iterations: N0, seed: seed + r, trace: true, durations: !!stored });
     run.drivers = model.track.map((t, k) => acumenDrivers(run, k, drvP));
     run.traces = null; // the per-iteration paths are not needed after the drivers (8 runs x 1000 paths)
     return run;
@@ -103,7 +110,28 @@ for (const [key, f] of fixtures) {
     }
     for (const [ac, a] of b.acts) dcmp('actRisk', runs.map(run => { const x = run.drivers[k].acts.find(y => net.tasks[y.i].code === ac); return x ? H(x.risk) : 0; }), a.total, ac);
     if (drow.length) console.log(`    drivers P${drvP}: ${drow.join('  ')}`);
+    const fin = stored && stored.activities.get(code) && stored.activities.get(code).finish;
+    if (fin) {
+      const theirs = fin.flatMap(([t, c]) => Array(c).fill(t)).sort((x, y) => x - y), ours = runs.map(run => Float64Array.from(run.samples[k]).sort());
+      const frow = [], before = row.length;
+      for (let q = 5; q <= 95; q += 5) cmp('finP', ours.map(o => acumenPValue(o, q) / DAY), acumenPValue(theirs, q) / DAY, false);
+      frow.push(...row.splice(before));
+      console.log(`    stored finish: ${frow.filter(x => x.endsWith(' X')).length} of ${frow.length} P-values outside the band${frow.length ? ': ' + frow.filter(x => x.endsWith(' X')).slice(0, 4).join('  ') : ''}`);
+    }
   });
+  if (stored) {
+    // every activity Acumen sampled (a Duration histogram with more than one value): mean duration in hours
+    const idx = new Map(net.tasks.map((t, i) => [t.code, i])), bad = [];
+    for (const [code, a] of stored.activities) {
+      const i = idx.get(code), h = a.duration;
+      if (i == null || !h || h.length < 2 || net.tasks[i].type === 'loe') continue; // a level of effort's span is not a sampled duration
+      const theirs = h.reduce((s, [v, c]) => s + v * c, 0) / h.reduce((s, [, c]) => s + c, 0);
+      const { m, se } = stat(runs.map(run => run.durMean[i] / 60)), slack = 1.96 * se * Math.sqrt(1 + 1 / R) + 0.5, ok = Math.abs(m - theirs) <= slack;
+      cell('durMean', ok);
+      if (!ok) bad.push(`${code} ${m.toFixed(1)}+-${slack.toFixed(1)}/${theirs.toFixed(1)}`);
+    }
+    console.log(`  stored durations: ${bad.length} activities outside the band${bad.length ? ': ' + bad.slice(0, 8).join('  ') : ''}`);
+  }
 }
 let N = 0, E = 0;
 for (const [m, s] of Object.entries(score)) { N += s.n; E += s.eq; console.log(`  ${m.padEnd(6)} ${s.eq}/${s.n} (${(100 * s.eq / s.n).toFixed(0)} %)`); }

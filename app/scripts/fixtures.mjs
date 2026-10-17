@@ -57,7 +57,8 @@ export const SPIDER_TSV_KEYS = ['spider-tsv-1', 'spider-tsv-2'];
 
 // Acumen Risk exports (test-acumen-risk-golden.mjs): the folder is AIRL_ACUMEN_DIR (or key 'acumen-dir' in fixtures.local.json); keys
 // acumen-risk-a ... map to { xer, uncertainty, register, briefing, iterations } with file names relative to it (the P6 file, Acumen's Activity
-// Uncertainty and Risk Register exports and the Risk Executive Briefing .docx of the same run). Unset or unmapped = SKIP.
+// Uncertainty and Risk Register exports and the Risk Executive Briefing .docx of the same run; optional workbook = the .afw that holds the
+// run's stored results). Unset or unmapped = SKIP.
 export const ACUMEN_DIR = (process.env.AIRL_ACUMEN_DIR || names['acumen-dir'] || '').replace(/\\/g, '/').replace(/\/?$/, '/');
 export const ACUMEN_RISK_KEYS = 'abcdef'.split('').map(c => 'acumen-risk-' + c);
 export const acumenRiskFixture = (key) => {
