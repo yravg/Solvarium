@@ -1,0 +1,44 @@
+# engine-rs: the Solvarium scheduling engine in Rust
+
+A port of `app/src/engine/engine.js`, in small verified slices. The JavaScript engine is the reference:
+every Rust result must equal the JavaScript one exactly. The React app does not use this code yet.
+
+## Commands
+
+From `app/`:
+
+- `node scripts/test-engine-rs.mjs` (`npm run test:engine-rs`): golden files current, `cargo fmt --check`,
+  `cargo clippy -D warnings`, `cargo test`. Skips (exit 0) when no `cargo` is found on PATH or in `~/.cargo/bin`.
+- `node scripts/gen-engine-golden.mjs`: rewrite `golden/*.json` from the JS engine (`--check` compares only).
+
+From `engine-rs/`: `cargo test`, `cargo run -p solvarium-cli -- rng 42 5`.
+
+## Crates
+
+| Crate | Holds | Status |
+|---|---|---|
+| `solvarium-core` | `Mulberry32` (engine RNG), `Calendar` (makeCalendar, addWork, snapStart, minStartForFinish, maxStartForFinish, advanceWork, wdBefore, wdBetween) | done, golden-tested |
+| `solvarium-cli` | `solvarium rng <seed> [count]` | stub |
+
+Planned, in this order: `solvarium-cpm` (solveCPM), `solvarium-airl` (airl, makeOrder), `solvarium-opt` (costs, drag,
+memetic kernel), `solvarium-wasm`. Constraints, LOE, splits, ARCL modules and Spider stay in JavaScript.
+
+## Rules of the port
+
+- Golden first: a function is ported only together with the JS output it must reproduce.
+- Stable sorts only (`sort_by`, never `sort_unstable`); `Vec` / `BTreeMap`, never `HashMap` iteration order.
+- Integer days stay integers; the RNG is `u32` wrapping arithmetic.
+- No `unwrap()` in library code (clippy `unwrap_used = deny`), no `unsafe` (`forbid`).
+
+## Tracking codes (Hub cards and commit footers)
+
+The scheme follows the rust-lang/rust practice: one long-lived **tracking issue** per area (their `A-*` area
+labels and `C-tracking-issue`), and every change references that issue instead of opening a new number.
+
+- **Card = area, never renumbered.** One Hub card per area: `RS-CORE`, `RS-CPM`, `RS-AIRL`, `RS-OPT`, `RS-WASM`,
+  `RS-CLI`, `RS-GATE` (golden files, fuzz, CI), later `RS-UI` (Dioxus).
+- **Change = area + running number.** Each landed change gets the next number inside its area:
+  `RS-CORE.1`, `RS-CORE.2`, ... The commit body ends with `PRD: RS-CORE.2`. A later fix to calendars is
+  `RS-CORE.3`: it continues the same card, it does not open a new one.
+- **Changelog per area.** `CHANGELOG.md` has one section per card; each entry starts with its code.
+  To find the next number, read the last entry of that section.

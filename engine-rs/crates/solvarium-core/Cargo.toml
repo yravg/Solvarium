@@ -1,0 +1,13 @@
+[package]
+name = "solvarium-core"
+description = "Seeded RNG and day-grid working calendars of the Solvarium engine (port of app/src/engine/engine.js)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+serde_json = { version = "1", features = ["float_roundtrip"] }

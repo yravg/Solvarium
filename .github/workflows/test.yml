@@ -62,6 +62,8 @@ jobs:
       - run: npm run test:arcl
       - run: npm run test:airl-split
       - run: npm run test:engine-guards
+      # Rust engine port (engine-rs/): golden files current, fmt, clippy, cargo test; ubuntu runners ship cargo, the suite skips without it
+      - run: npm run test:engine-rs
       - run: npm run test:coord
       - run: npm run test:reports-menu
       - run: npm run test:agent-sessions
