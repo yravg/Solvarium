@@ -30,6 +30,21 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   demands above capacity, horizons shorter than the plan, samples / iters edges and skipped warm starts): final state, best and last order,
   the sum of step makespans, and 64 full step traces (4,926 steps). The other golden files are byte-identical.
 
+## RS-SPRJ: Spider .sprj reader
+
+- RS-SPRJ.1 (2026-10-17): crate `solvarium-sprj`: `read_access(bytes)` decodes table kind 142 (access rights: Code, Name, Folder,
+  Notes, ContentNames / ContentCodes, colours, f_UniId; the rights body after the tags kept as raw bytes, not decoded) and kind 143
+  (users: every dictionary field, plain password, `Password` hash). A header count that differs from the records read is a warning
+  (`SprjAccess::warnings`), never an error. Passwords and hashes are `Secret` (no `Display`, `Debug` / serde print `<redacted>`,
+  `expose()` is the opt-in); any other hidden string (type 0x105) is a `Value::Hidden` secret too. `User::check_password` ->
+  Accepted / Refused / Unverifiable. Findings on the owner's 353 files with users (counts only, no values printed): the plain
+  password is tag 6 or, in other files, tag 0xA (equal for the same hash in 89 of 89 records; `sprj.js` reads only tag 6); a rights
+  record's length field is not 12 x its tags, so records are found by their header + Code tag (all 353 files now read the header's
+  count, `sprj.js` reads fewer); the hash pair (two decimal `i32`) depends on the password only, but none of MD5 / SHA-1 / SHA-256 /
+  MD4 / RIPEMD-160 / CRC32 / CRC32C / CRC64 / FNV / djb2 / sdbm / ELF / Murmur3 and their framings reproduces it: opaque, so a
+  hash-only user (4 files) is Unverifiable. Users per file equal `sprj.js` on all 353. Synthetic tests only; `SPRJ_LOGIN_FILE`
+  runs a real file and prints counts.
+
 ## RS-CLI: command line
 
 - RS-CLI.1 (2026-10-17): `solvarium rng <seed> [count]`.
