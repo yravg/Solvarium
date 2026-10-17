@@ -149,7 +149,7 @@ export const scheduleActions = {
     this._optLoe = room !== this.project;
     if (big) { const opt = this._opt = { remote: true, iter: 0, cur: { res: this.curSchedule() } }; import('../workspace/logic/engineJob.js').then(m => m.searchAsync(this, opt, optOpts)); }
     else {
-      try { this._opt = (this.project.domain ? ARCL.createSolver : this.E.createOptimizer)(room, optOpts); } // domain datasets (surgery/mfg) route to ARCL; classic RCPSP keeps the AIRL optimizer
+      try { this._opt = this.project.domain ? ARCL.createSolver(room, optOpts) : engineApi.createOptimizer(room, optOpts, this.E.createOptimizer); } // domain datasets (surgery/mfg) route to ARCL; classic RCPSP keeps the AIRL optimizer (Rust behind ?engine=wasm, RS-WASM.2)
       catch (e) { this._opt = null; return this.toastUndo('Cannot optimize: ' + e.message, 15000); }
     }
     this._optTarget = this._opt.total ?? iters;

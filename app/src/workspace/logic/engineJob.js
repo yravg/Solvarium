@@ -9,6 +9,7 @@ import * as E from '../../engine/engine.js';
 import { createSolver } from '../../engine/arcl.js';
 import { loeHold, reserveLOE } from './loeLoading.js';
 import { levelWithOptions } from './engineOptions.js';
+import { engineApi } from '../../engine/engineApi.js';
 
 export function runEngineJob(job) {
   const p = job && job.project;
@@ -38,7 +39,8 @@ const light = ({ curOrder, ...e }) => e; // a step event without the order of N 
  *  makes it on the page). ctl.stop ends the search with the best so far, ctl.pause holds it. */
 export async function runSearch(job, post, ctl = {}) {
   const p = job.project, room = reserveLOE(p, loeHold(p, E.solveCPM(p))).project;
-  const opt = (p.domain ? createSolver : E.createOptimizer)(room, job.opts), total = opt.total ?? job.opts.iters;
+  if (job.wasm) { engineApi.flag ??= true; await engineApi.load(); } // the worker has no URL flag or localStorage: the page passes it (RS-WASM.2)
+  const opt = p.domain ? createSolver(room, job.opts) : engineApi.createOptimizer(room, job.opts), total = opt.total ?? job.opts.iters;
   post({ total });
   while (opt.iter < total && !ctl.stop) {
     if (ctl.pause) { await pause(50); continue; }
@@ -64,7 +66,7 @@ export const serve = (post) => {
  *  hands the best plan to completeSearch. A stand-in the app no longer holds (Undo, another schedule, another run) ends the worker and drops the answer. */
 export function searchAsync(app, opt, opts, spawn = browserWorker) {
   if (app._opt !== opt) return;
-  const job = { op: 'search', project: app.project, opts }, ctl = {};
+  const job = { op: 'search', project: app.project, opts, wasm: engineApi.enabled() }, ctl = {};
   let w = spawn();
   const end = () => { if (w) w.terminate(); else ctl.stop = true; };
   const tell = (c) => { if (w) w.postMessage({ ctl: c }); else Object.assign(ctl, c); };
