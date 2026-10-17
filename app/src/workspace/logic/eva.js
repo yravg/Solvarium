@@ -176,7 +176,11 @@ export function evaCompute(o) {
   };
   const mk = (subset) => { const s = sums(subset); return indicators({ ...s, pf: o.pf, atWd: at, esWd: s.es, hpd }); };
   const phases = [...new Set(items.map(i => i.phase))].map(name => ({ name, ...mk(items.filter(i => i.phase === name)) }));
-  const activities = items.map(i => ({ id: i.id, name: i.name, phase: i.phase, ...indicators({ bac: i.bac, bcws: i.bac * plannedShare(i.cal, i.es, i.ef, dd), bcwp: i.bac * i.earned, acwp: param.kind === 'volume' ? null : i.acwp || 0, pf: o.pf, hpd }) }));
+  // RS-FLD.2 earned schedule of an activity (help idh_costanal: for started, unfinished work; blank otherwise): on its own planned-value line (linear in working time of its
+  // calendar between the baseline early start and finish) ES = working days from the project start to where PV = BCWP, AT = working days from the project start to the data date
+  const esAct = (i) => { if (i.a.status === 'Complete' || !(i.earned < 1) || !(i.earned > 0 || i.a.status === 'Active')) return null;
+    const c = i.cal, z = wdIdx(c, 0), s = wdIdx(c, i.es); return { esWd: s - z + i.earned * (wdIdx(c, i.ef) - s), atWd: wdIdx(c, dd) - z, hpd: (c && c.hoursPerDay) || 8 }; };
+  const activities = items.map(i => ({ id: i.id, name: i.name, phase: i.phase, ...indicators({ bac: i.bac, bcws: i.bac * plannedShare(i.cal, i.es, i.ef, dd), bcwp: i.bac * i.earned, acwp: param.kind === 'volume' ? null : i.acwp || 0, pf: o.pf, hpd, ...esAct(i) }) }));
   return { ok: true, project: mk(items), phases, activities, curve, dd, atWd: at, param, notes };
 }
 

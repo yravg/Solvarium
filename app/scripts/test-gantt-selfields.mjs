@@ -49,7 +49,7 @@ ok(by.get('ReservD').field.key === 'tf' && by.get('f_FreeReservD').field.key ===
 ok(by.get('f_DRAGH').field && by.get('f_DRAGH').field.alt === 'f_DRAGH', 'a catalog field named with the Spider code binds by code');
 ok(fieldSource(by.get('Name'), proj()) === 'calc' && fieldSource(by.get('f_Model'), proj()) === 'none', 'value source: computed, or none (blank cells, marked in the list)');
 // RS-FLD.1: how many of Spider's standard fields SchedMate computes. Raise COMPUTED_FLOOR with every field wired; a drop fails. Target: all of them.
-const COMPUTED_FLOOR = 121;
+const COMPUTED_FLOOR = 128;
 const std = rows.filter(r => !r.own), computed = std.filter(r => r.field).length;
 ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed standard fields: ${computed} of ${std.length} (floor ${COMPUTED_FLOOR})`);
 // RS-FLD.2 floats on a day grid project (reserveView.daygridAnalysis, no Spider file), by hand: Mon-Fri 8 h days; A 3 d -> B 2 d, C 1 d alone.
@@ -93,6 +93,20 @@ ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed 
   const got = fc3.cols.map(c => c.field.get(ep.activities[0], {}, ep.activities[0]));
   const want = [50, 50, 100, 83.3333, 0, -16.6667, 0.8333, 1.2, 120, -20, -16.6667];
   ok(fc3.cols.length === codes.length && got.every((v, i) => v != null && Math.abs(v - want[i]) < 1e-3), 'EVA fields by hand: ' + codes.map((c, i) => c + ' ' + (got[i] == null ? '-' : +got[i].toFixed(4))).join(', '));
+}
+// RS-FLD.2 earned schedule per activity, by hand (help idh_costanal / idh_operganttcolumns), same 7-day week, data date day 2 so AT = 2 working days:
+// A 4 d, 50 % done: PV reaches BCWP 50 at 0 + 0.5 x 4 = day 2 -> ES 2, SV(t) 0 d = 0 h, SPI(t) 2 / 2 x 100 = 100.
+// B 4 d, 25 % done (1 of 4 days), 3 days left: with no baseline version the project is its own baseline, so B's planned line runs day 0 -> 2 + 3 = 5:
+// ES 0 + 0.25 x 5 = 1.25, SV(t) 1.25 - 2 = -0.75 d = -6 h (8 h day), SPI(t) 1.25 / 2 x 100 = 62.5. C not started and D complete: blank (started, unfinished only).
+{
+  const wk7 = [1, 1, 1, 1, 1, 1, 1], H = 30;
+  const ep = { key: 'x', name: 'T', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk7, 0, H) }, resources: [], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '', dataDate: 2,
+    activities: [{ id: 'A', name: 'Dig', dur: 4, cost: 100, status: 'Active', actStart: 0, remain: 2, preds: [] }, { id: 'B', name: 'Form', dur: 4, cost: 100, status: 'Active', actStart: 0, remain: 3, preds: [] },
+      { id: 'C', name: 'Pour', dur: 2, cost: 100, preds: [{ id: 'A', type: 'FS', lag: 0 }] }, { id: 'D', name: 'Survey', dur: 1, cost: 100, status: 'Complete', actStart: 0, preds: [] }] };
+  const codes = ['f_ES', 'f_DeviationD', 'f_DeviationH', 'f_SPI'], fc4 = fieldColumns(ep, codes, { cpm: E.solveCPM(ep) });
+  const got = (id) => fc4.cols.map(c => { const a = ep.activities.find(x => x.id === id), v = c.field.get(a, {}, a); return v == null ? '-' : +v.toFixed(4); }).join(',');
+  ok(fc4.cols.length === 4 && fc4.cols.every(c => !c.fromFile), 'ES, SV(t) Days / Hours and SPI(t) are computed columns');
+  ok(got('A') === '2,0,0,100' && got('B') === '1.25,-0.75,-6,62.5' && got('C') === '-,-,-,-' && got('D') === '-,-,-,-', 'earned schedule by hand: A ' + got('A') + ' | B ' + got('B') + ' | C ' + got('C') + ' | D ' + got('D'));
 }
 
 // 3. columns on a project: values, comparison, the Spider file, unknown codes dropped
