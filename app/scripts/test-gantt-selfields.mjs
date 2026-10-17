@@ -10,6 +10,7 @@ import * as M from '../src/workspace/logic/materials.js';
 import { removeField } from '../src/workspace/logic/userFields.js';
 import { catalog } from '../src/workspace/logic/tableEngine.js';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';
+import { daygridAnalysis } from '../src/workspace/logic/reserveView.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -42,14 +43,28 @@ ok(rows.some(r => r.own && r.group === 'extra' && r.field.key === 'dur' && r.cod
 // 2. binding: same units only
 const by = new Map(rows.map(r => [r.code, r]));
 ok(by.get('DurPlanD').field && by.get('DurPlanD').field.key === 'remain', 'Duration, Days [Remaining] reads the remaining working days');
-ok(!by.get('DurPlan').field && !by.get('Reserv').field && !by.get('f_FreeReservH').field, 'the Hours twins never read the day-valued catalog columns');
+ok(!by.get('DurPlan').field && by.get('Reserv').field.key === 'tfH' && by.get('f_FreeReservH').field.key === 'ffH', 'the Hours twins never read the day-valued catalog columns (floats read the hour values of the Spider float set)');
 ok(by.get('ReservD').field.key === 'tf' && by.get('f_FreeReservD').field.key === 'ff', 'Float total / free, Days read the CPM floats');
 ok(by.get('f_DRAGH').field && by.get('f_DRAGH').field.alt === 'f_DRAGH', 'a catalog field named with the Spider code binds by code');
 ok(fieldSource(by.get('Name'), proj()) === 'calc' && fieldSource(by.get('f_PSc'), proj()) === 'none', 'value source: computed, or none (blank cells, marked in the list)');
 // RS-FLD.1: how many of Spider's standard fields SchedMate computes. Raise COMPUTED_FLOOR with every field wired; a drop fails. Target: all of them.
-const COMPUTED_FLOOR = 70;
+const COMPUTED_FLOOR = 78;
 const std = rows.filter(r => !r.own), computed = std.filter(r => r.field).length;
 ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed standard fields: ${computed} of ${std.length} (floor ${COMPUTED_FLOOR})`);
+// RS-FLD.2 floats on a day grid project (reserveView.daygridAnalysis, no Spider file), by hand: Mon-Fri 8 h days; A 3 d -> B 2 d, C 1 d alone.
+// The project takes 5 days, so C has 4 days = 32 h of total, free and finish float; A and B have none. NumDays = the working days of each.
+{
+  const wk5 = [0, 1, 1, 1, 1, 1, 0], H = 60;
+  const fp = { key: 'x', name: 'T', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk5, 0, H) }, resources: [], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '',
+    activities: [{ id: 'A', name: 'Dig', dur: 3, preds: [] }, { id: 'B', name: 'Pour', dur: 2, preds: [{ id: 'A', type: 'FS', lag: 0 }] }, { id: 'C', name: 'Sign', dur: 1, preds: [] }] };
+  const dg = daygridAnalysis(fp, '2024-07-15');
+  const codes = ['Reserv', 'f_FreeReservH', 'f_ReservNumDays', 'f_ReservNegStartH', 'f_ReservNegStartD', 'f_ReservNegFinH', 'f_ReservNegFinD', 'ReservSuperH', 'ReservFinD', 'NumDays'];
+  const fc2 = fieldColumns(fp, codes, { cpm: {}, sp: dg.ok ? (id) => dg.a.byCode.get(id) : null });
+  const vals = (id) => fc2.cols.map(c => fc2.text(c, fp.activities.find(x => x.id === id))).join(',');
+  ok(dg.ok && fc2.cols.length === codes.length && fc2.cols.every(c => !c.fromFile), 'float fields are computed columns on a day grid project');
+  ok(vals('C') === '32,32,4,32,4,32,4,32,4,1', 'C: 32 h / 4 d of every float, 1 working day: ' + vals('C'));
+  ok(vals('A') === '0,0,0,0,0,0,0,0,0,3' && vals('B') === '0,0,0,0,0,0,0,0,0,2', 'A, B on the critical path: no float, 3 and 2 working days: ' + vals('A') + ' | ' + vals('B'));
+}
 
 // 3. columns on a project: values, comparison, the Spider file, unknown codes dropped
 const p = proj();

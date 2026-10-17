@@ -29,6 +29,7 @@ import { readCentres, centreQuantity } from './resMaster.js';
 import { actRowOf } from './c02common.js';
 import { switchState } from './switches.js';
 import { evaCompute } from './eva.js';
+import { spiderExportFields } from '../../analysis/parity/spiderFloats.js';
 import { setUserField, setRole, gridEditDenied, gridHidden, ROLES as USER_ROLES } from './access.js';
 import { analyseProject, analyseActivities, normalizeInvestment } from './financeCommands.js';
 import { percentiles, probBy } from '../../analysis/risk/sensitivity.js';
@@ -169,7 +170,8 @@ function operFields(F, project, ctx, cpm) {
   const early = (key, name, alt, pick, last) => F(key, name, alt, 'primary', 'date', { w: 84, get: (a) => { const v = cpm[pick] ? cpm[pick][a.id] : null; return v == null ? null : last && a.dur > 0 ? v - 1 : v; } });
   const eva = (key, name, alt, k) => F(key, name, alt, 'eva', k === 'cpi' || k === 'spi' ? 'number' : 'money', { w: 84, get: (a) => { const x = evaRows(project, cpm).get(a.id); return x && x[k] != null ? x[k] : null; } });
   // Spider analysis columns (read-only, from results the app already computed; blank without that result)
-  const spf = (key, name, alt, type, w = 70) => F(key, name, alt, 'reserves', type, { w, get: (a) => { const r = ctx.sp ? ctx.sp(a.id) : null, v = r && r.fields ? r.fields[alt] : null; return v == null || v === '' ? null : v; } });
+  // a Spider project's row carries the export fields; a day grid row (reserveView.daygridAnalysis) carries the float set they are made from
+  const spf = (key, name, alt, type, w = 70, group = 'reserves') => F(key, name, alt, group, type, { w, get: (a) => { const r = ctx.sp ? ctx.sp(a.id) : null, x = r ? r.fields || spiderExportFields(r) : null, v = x ? x[alt] : null; return v == null || v === '' ? null : v; } });
   const dragF = (key, name, alt, k) => F(key, name, alt, 'reserves', 'number', { w: 70, get: (a) => { const d = ctx.drag ? ctx.drag(a.id) : null; return d && d[k] != null ? d[k] : null; } });
   const tracked = (a) => (ctx.risk && ctx.risk.tracked ? ctx.risk.tracked.indexOf(a.id) : -1);
   return [
@@ -180,6 +182,11 @@ function operFields(F, project, ctx, cpm) {
     spf('flexFinH', 'Flex finish, hours', 'f_FlexFinH', 'number'), spf('flexFinD', 'Flex finish, days', 'f_FlexFinD', 'number'),
     spf('superH', 'Super reserve, hours', 'ReservSuperH', 'number'), spf('superD', 'Super reserve, days', 'ReservSuperD', 'number'),
     spf('finFloatH', 'Finish float, hours', 'ReservFinH', 'number'), spf('finFloatD', 'Finish float, days', 'ReservFinD', 'number'),
+    // RS-FLD.2: the rest of the Spider float set in hours, the signed (negative) floats and the working days (spiderFloats.js spiderExportFields)
+    spf('tfH', 'Total float, hours', 'Reserv', 'number'), spf('ffH', 'Free float, hours', 'f_FreeReservH', 'number'), spf('tfNumDays', 'Total float, number of days', 'f_ReservNumDays', 'number'),
+    spf('negStartH', 'Negative float, start, hours', 'f_ReservNegStartH', 'number'), spf('negStartD', 'Negative float, start, days', 'f_ReservNegStartD', 'number'),
+    spf('negFinH', 'Negative float, finish, hours', 'f_ReservNegFinH', 'number'), spf('negFinD', 'Negative float, finish, days', 'f_ReservNegFinD', 'number'),
+    spf('numDays', 'Number of working days', 'NumDays', 'number', 70, 'primary'),
     // ASSUMED: Spider writes f_SwitchCondition "Yes" on every activity row (1711 of 1711 in the real exports) and the PRD does not say what it means: shown as the Switch
     // formula when there is one, else the source cell, else "Yes" (unconditionally on).
     F('swCond', 'Switch condition', 'f_SwitchCondition', 'other', 'text', { w: 120, get: (a) => (dphOf(a) === 'Switch' && a.sw && a.sw.mode === 'formula' && a.sw.formula) || cell(a, 'f_SwitchCondition') || 'Yes' }),
