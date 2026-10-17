@@ -343,15 +343,15 @@ export const ganttViewActions = {
         if (k === 'tf') return sr ? spiderSortValue('tf', sr, spSortOpt) : bl.TF[a.id];
         return sr ? spiderSortValue(k, sr, { ...spSortOpt, delayText: '' }) : dr ? spiderSortValue(k, dr, { unit: spU, drag: dgDrag && dgDrag.map }) : null;
       };
-      if (view === 'act' && gs.sortKey && !(gs.sortInBands && useWbs)) {
+      if (view === 'act' && gs.sortKey && !useWbs) {
         const byId = new Map(gtActs.map(a => [a.id, a]));
         this._gtKeys = [];
         gtRows = sortCodes(gtActs.map(a => a.id), id => sortVal(byId.get(id)), gs.sortDir).map(id => actRow(byId.get(id)));
       } else if (view === 'act') {
         const build = () => {
         if (useWbs) {
-          // group tree (Group and sort, analysis/gantt/groupSort.js): WBS paths nest by ' / ', the other structures are one level; with sortInBands the header sort orders each band
-          const sortIn = gs.sortKey && gs.sortInBands ? (l) => { const m = new Map(l.map(a => [a.id, a])); return sortCodes(l.map(a => a.id), id => sortVal(m.get(id)), gs.sortDir).map(id => m.get(id)); } : null;
+          // group tree (Group and sort, analysis/gantt/groupSort.js): WBS paths nest by ' / ', the other structures are one level; the header sort orders each band
+          const sortIn = gs.sortKey ? (l) => { const m = new Map(l.map(a => [a.id, a])); return sortCodes(l.map(a => a.id), id => sortVal(m.get(id)), gs.sortDir).map(id => m.get(id)); } : null;
           const { nodes, order } = bandTree(p, gtActs, gs, a => groupKeyOf(gs.structure, a), sortIn);
           this._gtKeys = order;
           const emit = (key) => {

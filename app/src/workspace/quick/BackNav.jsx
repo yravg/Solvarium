@@ -34,7 +34,7 @@ export default function BackNav({ app, tid = 'wq-nav', ribbon, fallback }) {
   const btn = (dir, to, glyph, id) => (
     <button type="button" className={ribbon ? 'cmd rb-cmd' : 'btn ghost'} disabled={!to} data-testid={tid + '-' + id} aria-label={tip(dir, to)} title={tip(dir, to) + ' · ' + tr('ws.bk.hint')}
       onContextMenu={e => { e.preventDefault(); menu(e.currentTarget); }} onPointerDown={hold} onPointerUp={free} onPointerLeave={free} onClick={click(dir)}>
-      <G n={glyph} s={ribbon ? 18 : 14} /><span className="lbl">{tr(dir < 0 ? 'ws.bk.back' : 'ws.bk.forward')}</span>
+      <G n={glyph} s={ribbon ? 18 : 14} />
     </button>
   );
   return (

@@ -8,7 +8,7 @@ import { P6_BANDS } from '../analysis/gantt/groupSort.js';
 
 const SIZES = [12, 11, 9, 8, 8, 8, 8, 8, 8];
 const SORT_KEYS = [[null, 'gs.grp.unsorted'], ['id', 'gs.f.id'], ['name', 'gs.f.name'], ['dur', 'gs.f.dur'], ['sd', 'gs.f.sd'], ['fd', 'gs.f.fd'], ['tf', 'gs.f.tf']];
-const KEYS = ['groupTotals', 'summariesOnly', 'groupIndent', 'groupNoIndent', 'groupToLevel', 'groupHideEmpty', 'groupAlpha', 'groupShow', 'bandColors', 'sortKey', 'sortDir', 'sortInBands'];
+const KEYS = ['groupTotals', 'summariesOnly', 'groupIndent', 'groupNoIndent', 'groupToLevel', 'groupHideEmpty', 'groupAlpha', 'groupShow', 'bandColors', 'sortKey', 'sortDir'];
 const fromSettings = (s) => ({ ...Object.fromEntries(KEYS.map(k => [k, s[k]])), showCode: s.groupShow !== 'name', showName: s.groupShow !== 'code' });
 const INDENT_LEVELS = P6_BANDS.map((_, i) => i + 1);
 const DEFAULTS = fromSettings(normalizeSettings({}));
@@ -83,7 +83,6 @@ export default function GroupSortDialog({ app }) {
             <div className="gsd-sortbody">
               <label>{tr('gsd.sort_by')}<select value={d.sortKey || ''} onChange={e => set('sortKey', e.target.value || null)} data-testid="gsd-sortkey">{SORT_KEYS.map(([v, l]) => <option key={l} value={v || ''}>{tr(l)}</option>)}</select></label>
               <label>{tr('gsd.sort_dir')}<select value={d.sortDir} onChange={e => set('sortDir', e.target.value)} data-testid="gsd-sortdir"><option value="asc">{tr('gs.grp.asc')}</option><option value="desc">{tr('gs.grp.desc')}</option></select></label>
-              {chk(tr('gsd.sort_bands'), 'sortInBands')}
               <div className="gsd-row">{btn(tr('gsd.ok'), () => setSortOpen(false), 'gsd-sort-ok')}</div>
             </div>
           </div></div>
