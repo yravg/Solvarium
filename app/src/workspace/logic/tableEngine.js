@@ -169,6 +169,8 @@ function operFields(F, project, ctx, cpm) {
   const iso = (d) => (d == null ? '' : isoOfDay(ctx.day0 || 0, d));
   const early = (key, name, alt, pick, last) => F(key, name, alt, 'primary', 'date', { w: 84, get: (a) => { const v = cpm[pick] ? cpm[pick][a.id] : null; return v == null ? null : last && a.dur > 0 ? v - 1 : v; } });
   const eva = (key, name, alt, k) => F(key, name, alt, 'eva', k === 'cpi' || k === 'spi' ? 'number' : 'money', { w: 84, get: (a) => { const x = evaRows(project, cpm).get(a.id); return x && x[k] != null ? x[k] : null; } });
+  const pct = (v) => (v == null || !Number.isFinite(v) ? null : v * 100);
+  const evaF = (key, name, alt, pick, type = 'number') => F(key, name, alt, 'eva', type, { w: 84, get: (a) => { const x = evaRows(project, cpm).get(a.id), v = x ? pick(x) : null; return v == null || !Number.isFinite(v) ? null : v; } });
   // Spider analysis columns (read-only, from results the app already computed; blank without that result)
   // a Spider project's row carries the export fields; a day grid row (reserveView.daygridAnalysis) carries the float set they are made from
   const spf = (key, name, alt, type, w = 70, group = 'reserves') => F(key, name, alt, group, type, { w, get: (a) => { const r = ctx.sp ? ctx.sp(a.id) : null, x = r ? r.fields || spiderExportFields(r) : null, v = x ? x[alt] : null; return v == null || v === '' ? null : v; } });
@@ -219,6 +221,11 @@ function operFields(F, project, ctx, cpm) {
     early('asapStart', 'ASAP start', 'AsapStart', 'ES'), early('asapFin', 'ASAP finish', 'AsapFin', 'EF', true),
     early('alapStart', 'ALAP start', 'AlapStart', 'LS'), early('alapFin', 'ALAP finish', 'AlapFin', 'LF', true),
     eva('acwp', 'ACWP', 'ACWP', 'acwp'), eva('bcwp', 'BCWP', 'BCWP', 'bcwp'), eva('bcws', 'BCWS', 'BCWS', 'bcws'), eva('cv', 'Cost variance', 'CV', 'cv'), eva('cpi', 'CPI', 'CPI', 'cpi'), eva('spi', 'SPI', 'SPI', 'spi'),
+    // RS-FLD.2: the rest of Spider's Earned Value indicators per activity (eva.js indicators; help idh_costanal: the % fields are x 100, %Sc = BCWS / BAC, %A = BCWP / BAC).
+    // ASSUMED until checked on an export: CV% = CV / ACWP x 100 as the help writes it (eva.js cvPct divides by BCWP, the PMI form).
+    evaF('psc', 'PSc', 'f_PSc', (x) => pct(x.psc)), evaF('psp', 'PSp', 'f_PSp', (x) => pct(x.psp)), evaF('spiPct', 'SPI%', 'SPI%', (x) => pct(x.spi)), evaF('cpiPct', 'CPI%', 'CPI%', (x) => pct(x.cpi)),
+    evaF('svPct', 'SV%', 'SV%', (x) => pct(x.svPct)), evaF('cvPct', 'CV%', 'CV%', (x) => (x.cv == null || !x.acwp ? null : pct(x.cv / x.acwp))), evaF('tcpi', 'TCPI', 'f_TCPI', (x) => x.tcpi),
+    evaF('pf', 'PF', 'f_PF', (x) => x.pf), evaF('vac', 'VAC', 'f_VAC', (x) => x.vac, 'money'), evaF('vacPct', 'VAC%', 'f_VAC%', (x) => pct(x.vacPct)), evaF('eac', 'EAC', 'f_EAC', (x) => x.eac, 'money'),
   ];
 }
 
