@@ -26,7 +26,7 @@ ok(!(await page.isVisible('text=Show the problem')), 'tour does not auto-start')
 await page.click('[data-testid="switcher"]');
 ok(await page.isVisible('[data-testid="switch-menu"] >> text=Demos & benchmarks'), 'switcher lists the demo group');
 await page.click('[data-testid="switch-j30"]');
-ok((await page.innerText('[data-testid="switcher"]')).startsWith('j30'), 'picking j30 changes the label');
+ok(/: j30/.test(await page.getAttribute('[data-testid="switcher"]', 'aria-label')), 'picking j30 changes the label (icon-only switcher: the name is in its aria-label)');
 await page.click('[data-testid="switcher"]'); await page.click('[data-testid="switch-construction"]');
 
 // 3. Lab screens sit in the ribbon groups (Simulate under Schedule), no separate Lab menu in the grouped header

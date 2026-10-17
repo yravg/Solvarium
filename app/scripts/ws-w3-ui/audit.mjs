@@ -23,6 +23,7 @@ export default async function audit(h) {
   const ids = await app(() => window.__wsApp.wsFeatures().map(f => f.id));
   ok(ids.length >= 80, 'the audit walks the registry: ' + ids.length + ' features');
   const failing = {}, noHelp = [], summary = [], shell = [];
+  await app(() => window.__wsApp.wsCloseAll()); // a window an earlier section left docked (U07) would cover the title of the one under test
   for (const id of ids) {
     const res = await app((i) => window.__wsApp.wsOpen(i), id);
     const frame = res && res.ok === false ? null : await pg.waitForSelector('[data-testid^="ws-win-' + id + '"]', { timeout: 2500 }).catch(() => null);

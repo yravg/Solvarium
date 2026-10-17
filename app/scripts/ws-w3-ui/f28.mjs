@@ -41,9 +41,9 @@ export default async function f28(h) {
   await pg.fill(T('f28-search'), 'F9');
   ok(await pg.locator('[data-testid^="f28-row-"]').count() >= 2, 'the sheet is searchable by key');
   await pg.fill(T('f28-search'), '');
-  await pg.click(T('f28-filter-na'));
+  await pg.selectOption(T('f28-status'), 'na'); // board A-04: the filter is a Status select
   ok(await pg.locator('[data-testid^="f28-row-"]').count() >= 3 && await pg.locator('[data-status="built"]').count() === 0, 'filter: not available');
-  await pg.click(T('f28-filter-all'));
+  await pg.selectOption(T('f28-status'), 'all');
   await h.shot('f28-sheet');
 
   await pg.click(T('f28-tab-keyboard'));

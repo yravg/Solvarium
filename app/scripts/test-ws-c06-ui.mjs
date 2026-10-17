@@ -363,8 +363,10 @@ if (want('F59')) {
   ok(await pg.locator(tid('gantt-mode-mat')).isVisible(), 'at 1560 px the strip still has the Materials chip (icon only)');
   ok(!(await pg.locator(tid('gantt-mode-mat')).locator('.lbl').isVisible()) && /Materials/.test(await pg.locator(tid('gantt-mode-mat')).getAttribute('aria-label')), 'the icon-only chip keeps its name (aria-label)');
   await pg.click(tid('rb-gv-mat')); await pg.waitForTimeout(500);
-  ok(await pg.locator('[data-testid="gt-row-A12"]').count() === 1 && await pg.locator('[data-testid="gt-row-A1"]').count() === 0, 'Materials mode lists only the activities that use material');
-  ok(await pg.locator('[data-rowkey^="matsum_"]').count() >= 1 && /min/.test(await text(pg, '[data-rowkey^="matsum_"]')), 'Materials mode: a balance summary row per material');
+  // Materials mode is the material tree: All Materials > material > the activities that use it > Deliveries
+  const matActs = await pg.locator(tid('gantt-mat-act')).allInnerTexts();
+  ok(matActs.some(t => /\bA12\b/.test(t)) && !matActs.some(t => /\bA1\b/.test(t)), 'Materials mode lists only the activities that use material');
+  ok(await pg.locator(tid('gantt-mat-mat')).count() >= 1 && await pg.locator(tid('gantt-mat-deliv')).count() === await pg.locator(tid('gantt-mat-mat')).count(), 'Materials mode: a row per material with its deliveries balance under it');
   await pg.click(tid('gantt-mode-act')); await app(pg, () => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), showMaterials: false } }))); await pg.waitForTimeout(300);
   ok(await pg.locator(tid('gantt-mat-row')).count() === 0, 'switched off: no material rows');
   await pg.keyboard.press('Control+m'); await pg.waitForTimeout(300);

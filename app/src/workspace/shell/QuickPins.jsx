@@ -51,7 +51,7 @@ export default function QuickPins({ app, v, tabs }) {
   const ctx = { ...(m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner' }), tab: app.state.tab, sub: app.state.sub };
   const cat = pinCatalog(ctx, tabs), pins = rp.pins || DEFAULT_PINS, shown = pins.filter(k => cat.has(k));
   const save = (next) => setRibbon({ pins: next });
-  // Narrow header: when the row would overflow (after the project switcher shrank), the layout pill drops its name, then (only if pins must go anyway) shows a short clickable name, then pins are shed from the end (hidden, the chevron menu runs the same clicks); at the very
+  // Narrow header: when the row would overflow (after the project switcher shrank), pins are shed from the end (hidden, the chevron menu runs the same clicks); at the very
   // narrowest only the chevron is left ('none'). Imperative on purpose: the class and `hidden` are measured, so React must not own them.
   const box = React.useRef(null);
   const fit = React.useCallback(() => {
@@ -59,17 +59,9 @@ export default function QuickPins({ app, v, tabs }) {
     if (!row) return;
     const pinEls = [...q.querySelectorAll('.qa-pin')], over = () => row.scrollWidth > row.clientWidth;
     q.classList.remove('clip', 'none');
-    row.classList.remove('hdr-tight', 'hdr-name');
     pinEls.forEach(b => { b.hidden = false; });
     const shed = () => { for (let i = pinEls.length - 1; i >= 0 && over(); i--) { pinEls[i].hidden = true; q.classList.add('clip'); } };
-    if (over()) row.classList.add('hdr-tight'); // the layout pill drops its name (the caret stays, its title names the layout) before a pin is shed
     shed();
-    if (q.classList.contains('clip')) { // pins are going anyway: give the pill a short clickable name back (click = next layout) and shed again
-      row.classList.add('hdr-name');
-      pinEls.forEach(b => { b.hidden = false; });
-      q.classList.remove('clip');
-      shed();
-    }
     if (over()) q.classList.add('clip', 'none');
   }, []);
   React.useLayoutEffect(() => { const q = box.current, row = q && q.parentElement; if (row && (row.scrollWidth > row.clientWidth || q.classList.contains('clip'))) fit(); });

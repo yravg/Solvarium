@@ -14,6 +14,7 @@ import { useBar, Pop } from './ShellBar.jsx';
 import { LayoutChip } from '../ShellChrome.jsx';
 import NavSeg from './NavSeg.jsx';
 import { LayoutMenu } from './HeaderNav.jsx';
+import LayoutPresets from './LayoutPresets.jsx';
 import ToolbarList from './ToolbarList.jsx';
 import UndoMenu from '../../views/UndoMenu.jsx';
 import BackNav from '../quick/BackNav.jsx';
@@ -120,7 +121,7 @@ export function GroupTabs({ app, v, tabs }) {
 
 // Controls: the shortcut overlay (every bound control and key of the app, by area, searchable) -- the closest live thing to the mock's control sheet.
 export function RibbonControls() {
-  return <button type="button" className="btn icon rb-controls" data-testid="rb-controls" title={tr('ws.rb.controls_tip')} aria-label={tr('ws.rb.controls_tip')} onClick={() => getQuick().toggle('overlay')}><G n="clip" s={14} /></button>;
+  return <button type="button" className="ws-hbtn rb-controls" data-testid="rb-controls" title={tr('ws.rb.controls_tip')} aria-label={tr('ws.rb.controls_tip')} onClick={() => getQuick().toggle('overlay')}><G n="clip" s={14} /></button>;
 }
 
 // Ribbon | Icons switch (the mock's .rseg), inline in the tab row; the fold button stays in the tab row.
@@ -139,15 +140,16 @@ export function RibbonFold() {
   return <button type="button" className="gtab rb-collapse" data-testid="rb-collapse" aria-pressed={rp.collapsed ? 'true' : 'false'} title={rp.collapsed ? tr('ws.rb.expand') : tr('ws.rb.collapse')} aria-label={rp.collapsed ? tr('ws.rb.expand') : tr('ws.rb.collapse')} onClick={() => setRibbon({ collapsed: !rp.collapsed })}><G n={rp.collapsed ? 'chevd' : 'chevu'} s={14} /></button>;
 }
 
-// The seldom-changed, per-browser settings of the tab row, inline: navigation (icons), toolbar style, the window layout chip and the sliders button
-// that opens the Layout popover directly.
+// The seldom-changed, per-browser settings of the tab row, inline: navigation (icons), toolbar style, the working layouts pill with the window
+// layout chip on its right, the sliders button that opens the Layout popover directly, and Controls.
 export function DisplayMenu({ app, m, tabs, tree }) {
   const rp = useRibbonPref();
   return (
     <div className="hdr-display">
       <NavSeg />
       {tree ? null : <RibbonStyle />}
-      {app && app.wsOpen ? <><LayoutChip app={app} /><LayoutMenu app={app} iconOnly getBars={m ? () => ribbonBars(app, m, tabs, rp).bars : null} /></> : null}
+      {app && app.wsOpen ? <><LayoutPresets app={app} tabs={tabs} /><LayoutChip app={app} /><LayoutMenu app={app} iconOnly getBars={m ? () => ribbonBars(app, m, tabs, rp).bars : null} /></> : null}
+      <RibbonControls />
     </div>
   );
 }

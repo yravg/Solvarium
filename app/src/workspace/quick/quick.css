@@ -127,6 +127,10 @@
 @media (max-width: 1599px) { .wq-strip .acts .btn.ghost .lbl { display: none; } .wq-strip .acts .btn.ghost { padding: 4px 7px; height: calc(1.35em + 10px); } }
 /* under 1600 px the Gantt tools and Panes go icon only too, so the actions stay on screen (at 1280 px they ran ~170 px past the window) */
 @media (max-width: 1599px) { .wq-strip .gt-toolbar.tool .btn .lbl, .wq-strip .acts [data-testid="wq-act-panes"] .lbl { display: none; } }
+/* and the zoom slider track narrows (its 110 px is inline): at 1500 px with a selection the trail floor plus the tools ran 47 px past the window */
+@media (max-width: 1599px) { .wq-strip [data-testid="gantt-zoom-slider"] input[type="range"] { width: 50px !important; } }
+/* under 1366 px the slider goes: the Timescale select beside it sets the same zoom (at 1280 px the strip ran 87 px past the window) */
+@media (max-width: 1365px) { .wq-strip [data-testid="gantt-zoom-slider"] { display: none !important; } }
 @media (max-width: 1599px) { .wq-strip [data-testid="gantt-play-strip"] .lbl { display: none; } .wq-strip [data-testid="gantt-play-strip"] { height: calc(1.35em + 10px); } }
 .wq-strip .bdg { font-size: 10px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; }
 .wq-strip .acts { display: inline-flex; align-items: center; gap: 2px; flex: none; }
