@@ -49,6 +49,12 @@ try {
   ok(r.status === 200 && r.body.apps.length === 1 && r.body.apps[0].id === 'q', 'only the valid entry stays: ' + r.body.apps.map(x => x.id));
   ok(r.body.apps[0].release_notes_url === null && Object.keys(r.body.apps[0].platforms).join() === 'linux-aarch64', 'bad notes url and bad platform dropped');
   ok(!/passwd|secret|extra|"path"/.test(r.text), 'unknown fields never pass through');
+  // RS-DESK.4 sig: kept when it is base64 of 64 bytes, a malformed one drops the platform
+  const SIGOK = Buffer.alloc(64, 7).toString('base64');
+  file({ apps: [app({ id: 's', platforms: { 'windows-x86_64': { url: 'https://example.com/s.exe', sha256: SHA, size: 3, sig: SIGOK },
+    'linux-x86_64': { url: 'https://example.com/s', sha256: SHA, size: 3, sig: 'not-a-sig' } } })] });
+  r = await get();
+  ok(r.body.apps[0].platforms['windows-x86_64'].sig === SIGOK && !r.body.apps[0].platforms['linux-x86_64'], 'sig kept when valid, a bad sig drops the platform: ' + r.text.slice(0, 200));
 
   // malformed files: empty list, never a 500, never the path or the parse error
   for (const bad of ['{not json', '[]', '{"apps":{}}', 'null', JSON.stringify({ apps: [app()] }) + ' '.repeat(1024 * 1024)]) {

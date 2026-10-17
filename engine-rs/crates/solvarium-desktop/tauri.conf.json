@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "com.solvarium.desktop",
   "build": {
-    "frontendDist": "../../../app/dist",
+    "frontendDist": "ui",
     "devUrl": "http://localhost:33033"
   },
   "app": {

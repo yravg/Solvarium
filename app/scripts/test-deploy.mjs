@@ -9,7 +9,7 @@
 //      the container and checks `/`, `/api/model-setup`, the commit stamp in the served JS and in /healthz, the keys
 //      volume surviving a restart, no *.local.json / .git / client data in the image, a non-root user, and that both
 //      Caddyfiles validate. No daemon = that layer SKIPS and says so.
-// Env: DEPLOY_TEST_DOCKER=0 skips layer 3; BUILD_CA_FILE / BUILD_NETWORK are handed to docker build (TLS-inspecting proxy).
+// Env: DEPLOY_TEST_DOCKER=0 skips layer 3, =1 fails when it cannot run (.github/workflows/image.yml); BUILD_CA_FILE / BUILD_NETWORK are handed to docker build (TLS-inspecting proxy).
 // Usage: npm run test:deploy
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -390,7 +390,9 @@ function dockerWorks() {
   return r.status === 0 ? '' : 'no working Docker daemon here (' + ((r.stderr || r.error?.message || '').trim().split('\n')[0] || 'docker not found') + ')';
 }
 const noDocker = dockerWorks();
-if (noDocker) {
+if (noDocker && process.env.DEPLOY_TEST_DOCKER === '1') {
+  ok(false, 'DEPLOY_TEST_DOCKER=1 requires the image layer: ' + noDocker); // the image workflow must not pass on a skip
+} else if (noDocker) {
   console.log('  SKIP image build and container run: ' + noDocker);
   skipped++;
 } else {

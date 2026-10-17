@@ -10,6 +10,7 @@
 import { catalogEntry } from './store.js';
 import { tr } from '../i18n/index.js';
 import { tickOnboarding } from '../onboarding/checklist.js';
+import { bestEffort } from '../util/safe.js';
 
 const KEY = 'airl.demo.project.v1';
 export const DEMO_CHOICES = ['spider', 'riverside'];
@@ -21,7 +22,7 @@ export function demoChoice(st = ls()) {
 }
 export function setDemoChoice(v, st = ls()) {
   if (!DEMO_CHOICES.includes(v)) return demoChoice(st);
-  try { if (st) st.setItem(KEY, v); } catch { /* private window: the choice holds until reload */ }
+  try { if (st) st.setItem(KEY, v); } catch (e) { bestEffort('private window: the demo choice holds until reload')(e); }
   return v;
 }
 export const demoEntry = (choice = demoChoice()) => catalogEntry(BY[choice].demo);
