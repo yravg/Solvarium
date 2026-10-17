@@ -5,7 +5,7 @@
 //! continuous work), and no interruption option with an activity that may split (`project_from_json` refuses it).
 //! Calendar exceptions are allowed. Priorities and orders are activity indices, where JS has ids.
 
-mod timsort;
+pub mod timsort;
 
 use std::collections::BTreeSet;
 use std::fmt;
