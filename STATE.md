@@ -23,7 +23,7 @@ Updated: 2026-10-17 (Rust engine port slice 1).
 - Agent: Jev (TypeSafe System One) is a confidence-gated decision route before the chat model (570146b3); agent memory (`agent/memory/`, ring of 5,000 + 65 seeds) is recalled in replies and grounding, and learns Accept / Reject / Undo (55c1cbb4). Planner-job template pack (142 templates, ten categories) and seven synthetic samples fill their prompts from the open project, in the Agent tab and the dock (a1a8cf37). Open: PRD with design artifacts; Jev for lag / resource / Spider RSC edits.
 
 ## Rust engine port (engine-rs/, cards RS-*: scheme in engine-rs/README.md, log in engine-rs/CHANGELOG.md)
-- Slice 1 done (RS-CORE.1, RS-GATE.1, RS-CLI.1, committed on local main, not pushed: main and origin/main diverged): `Mulberry32` + `Calendar` bit-exact vs engine.js (golden files from `gen-engine-golden.mjs`, `test:engine-rs` in FAST and test.yml). Rust 1.99.1 GNU toolchain in ~/.cargo (no VS Build Tools). Next, only after owner OK: RS-CPM (solveCPM).
+- Slices done (RS-CORE.1, RS-GATE.1/2, RS-CLI.1, RS-CPM.1; on local main, push depends on main vs origin/main): `Mulberry32` + `Calendar` bit-exact, `solvarium-cpm` `solve_cpm` equal to solveCPM on plain projects (golden/cpm.json, 68 cases incl. fuzz; non-plain input is refused to the JS engine). Rust 1.99.1 GNU toolchain in ~/.cargo. Next, only after owner OK: RS-AIRL.
 
 ## Earlier work this month
 - Native .sprj import (`io/sprj.js`, `test:sprj`); P6 profile wiring (`test:p6-wiring`); AIRL engine guards (`test:engine-guards`); F01 gap list (`docs/requirements/f01-activity-properties-gap.md`).
