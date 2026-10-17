@@ -39,7 +39,8 @@ const light = ({ curOrder, ...e }) => e; // a step event without the order of N 
  *  makes it on the page). ctl.stop ends the search with the best so far, ctl.pause holds it. */
 export async function runSearch(job, post, ctl = {}) {
   const p = job.project, room = reserveLOE(p, loeHold(p, E.solveCPM(p))).project;
-  if (job.wasm) { engineApi.flag ??= true; await engineApi.load(); } // the worker has no URL flag or localStorage: the page passes it (RS-WASM.2)
+  engineApi.flag ??= !!job.wasm; // the worker has no URL flag or localStorage: the page passes its choice, an opt-out included (RS-WASM.2 / .3)
+  if (engineApi.flag) await engineApi.load();
   const opt = p.domain ? createSolver(room, job.opts) : engineApi.createOptimizer(room, job.opts), total = opt.total ?? job.opts.iters;
   post({ total });
   while (opt.iter < total && !ctl.stop) {

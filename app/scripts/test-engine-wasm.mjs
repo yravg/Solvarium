@@ -119,6 +119,26 @@ const t1 = performance.now(); { const o = engineApi.createOptimizer(j12, { objec
 const t2 = performance.now();
 console.log(`timing  j12051_2 8000 iters: JS ${Math.round(t1 - t0)} ms, wasm ${Math.round(t2 - t1)} ms`);
 
+// RS-WASM.3: on by default; ?engine=js or localStorage 'airl.engine' = 'js' opts out (JS, no reason); the URL wins over localStorage
+engineApi.flag = null;
+const stub = (k, value) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
+const via = (search, stored) => {
+  stub('location', { search }); stub('localStorage', { getItem: (key) => (key === 'airl.engine' ? stored : null) });
+  engineApi.cpm(E.buildConstruction());
+  return `${engineApi.lastEngine} ${engineApi.lastFallbackReason}`;
+};
+for (const [search, stored, want] of [['', null, 'wasm null'], ['?engine=js', null, 'js null'], ['', 'js', 'js null'], ['?engine=wasm', null, 'wasm null'],
+  ['?engine=wasm', 'js', 'wasm null'], ['?engine=js', 'wasm', 'js null'], ['?engine=other', 'other', 'wasm null']]) {
+  const got = via(search, stored);
+  ok(got === want, `default flag, URL '${search}' localStorage ${stored}: ${got} (want ${want})`);
+}
+via('', null);
+ok(engineApi.createOptimizer(E.buildJ30(), { objective: 'time', seed: 1, iters: 20 }).engine === 'wasm', 'default flag: Rust search');
+via('?engine=js', null);
+ok(engineApi.createOptimizer(E.buildJ30(), { objective: 'time', seed: 1, iters: 20 }).engine === undefined && engineApi.lastFallbackReason === null, 'opted out: JS search');
+delete globalThis.location; delete globalThis.localStorage;
+ok(engineApi.enabled(), 'Node default (no location, no localStorage): on');
+
 engineApi.flag = false;
 engineApi.cpm(E.buildConstruction());
 ok(engineApi.lastEngine === 'js' && engineApi.lastFallbackReason === null, 'flag off: JS');
