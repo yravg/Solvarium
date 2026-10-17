@@ -16,6 +16,9 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   four link types, negative lags, milestones, unknown predecessors, mixed calendars with exceptions and short / long horizons).
 - RS-GATE.3 (2026-10-17): `npm run test:engine-wasm` in `npm test` (FAST) and a `test.yml` step (wasm32 target + the wasm-bindgen
   0.2.129 release binary); skips without cargo, the target or wasm-bindgen.
+- RS-GATE.4 (2026-10-17): `golden/airl.json`: `makeOrder` per rule and `airl` runs on 61 cases (construction, j30, j120, the three
+  drag datasets, j12051_2 with the stored 227-day order, a cycle, grid edges, 10 sort-size cases, 40 seeded random resource-constrained
+  networks: 118 placed runs, 22 refused ones), plus 12 `v8sort` cases (V8's sort under a mostly consistent comparator, galloping merges).
 
 ## RS-CLI: command line
 
@@ -44,7 +47,18 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   `releases.json` in `SCHEDMATE_DATA_DIR`, every entry validated, empty list without a file; `npm run test:server-releases`.
   Format and writer: docs/ops/DEPLOY.md section 10. No GitHub releases mirror.
 
-## RS-AIRL, RS-OPT
+## RS-AIRL: serial placement and priority rules
+
+- RS-AIRL.1 (2026-10-17): crate `solvarium-airl`: `airl` (S / F, makespan, makespanWd, usage as `Int16Array`, overloads, events,
+  order; errors: cycle, deadlock, `gridError` never fits / off the horizon), `make_order` (LST, LFT, SLK, ES, MTS, RND; unknown rule = LST),
+  `project_from_json`. RND draws its key per comparison, so `timsort.rs` ports V8's `Array.prototype.sort` comparison for comparison.
+  Plain projects and `opts = {}` only: everything `Project::from_json` refuses, plus an interruption option (F69) with a split activity,
+  is `AirlError::Unsupported` (stay in JS). Priorities are activity indices; an index outside the project is refused (JS throws a TypeError
+  when it reaches an unknown id). Known difference: `gridError` names the first over-capacity resource in sorted key order, JS in insertion
+  order (differs only when two or more demands exceed capacity). `solvarium-cpm` now exports `pred_index`, `occupied_days`, `check`,
+  `cal_index` and `find_overloads`. Equal to `airl` / `makeOrder` on `golden/airl.json`; j301_1 CPM 38, j12051_2 stored order 227 d.
+
+## RS-OPT
 
 Not started.
 
