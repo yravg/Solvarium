@@ -3935,9 +3935,12 @@
    "prd": [],
    "code": [
     "app/src/workspace/logic/tableEngine.js",
-    "app/src/workspace/logic/eva.js"
+    "app/src/workspace/logic/eva.js",
+    "app/src/workspace/logic/spiderFieldList.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:gantt-selfields"
+   ],
    "windowId": null,
    "windows": [],
    "gap": "field catalogue `workspace/logic/tableEngine.js` has the groups primary/assign/materials/reserves/mc/investment/eva/risk/other/user. Missing columns: EVA SPI(t), SPI %, CPI %, TCPI, PF, VAC, VAC %, SV %, CV %, EAC, PSc, PSp (computed in eva",
@@ -4605,9 +4608,14 @@
    "spider_ref": "Selecting fields window (help idx 109)",
    "prd": [],
    "code": [
-    "app/src/i18n/ws/c01.js"
+    "app/src/i18n/ws/c01.js",
+    "app/src/workspace/logic/spiderFieldList.js",
+    "app/src/views/GanttSelectFields.jsx",
+    "app/src/state/ganttView.js"
    ],
-   "tests": [],
+   "tests": [
+    "test:gantt-selfields"
+   ],
    "windowId": null,
    "windows": [],
    "gap": null

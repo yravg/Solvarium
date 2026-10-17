@@ -1,7 +1,7 @@
 // Spider's "Select fields" window of the Activity Gantt chart (help topics idh_dlgganttfields / idh_operganttcolumns): the groups of fields and every
 // standard activity field with its Spider code, the value source of each column, and the list filter / sort. Pure.
 // Names follow the help topic "Activity Gantt columns"; codes are Spider's activity field codes (sp.exe field table, spiderColumns.js `oper`).
-// ASSUMED where the help gives no code: Person = Manager, Folder = References (URL), f_Materials = Layer, f_Model = Element of the model, FixPercent = Fixed volume [for teams],
+// Every code and name is a string of sp.exe (test:gantt-selfields checks it when Spider is installed); the name <-> code pairing is ASSUMED where the help gives no code: Person = Manager, Folder = References (URL), f_Materials = Layer, f_Model = Element of the model, FixPercent = Fixed volume [for teams],
 // f_SwitchState = State of switch, f_SwitchCondition = Trigger state, TargetStart / TargetFin = Start / Finish [Critical], rReserv / rReservFin = Start / Finish [Buffer], rCostPlan / rCostDiff = Total cost [Critical] / [Buffer],
 // ContFin / CostContr / WorkLoadContr = [Target], ProbTerm / CostProb / WorkLoadProb = [Probability 3 Scenarios], the _MCPRB twins = [Probability Monte Carlo].
 
@@ -98,6 +98,9 @@ export const SPIDER_FIELDS = [
 const BIND = { DurPlanD: 'remain', DurFactD: 'durFact', DurSumD: 'durSum', ReservD: 'tf', f_FreeReservD: 'ff', BSC: 'wbs', f_BAC: 'bac', f_PredOpers: 'preds' };
 const NOT_ALT = new Set(['DurPlan', 'DurFact', 'DurSum', 'Reserv', 'f_FreeReservH', 'TargetStart', 'TargetFin', 'ProbTerm']);
 
+// the tree node of a SchedMate field Spider does not list among the standard ones: the project's own objects by catalog key, else 'extra'
+const OWN_GROUP = (f) => (f.group === 'user' ? 'user' : /^cent\./.test(f.key) ? 'centres' : /^comp\./.test(f.key) ? 'costs' : /^matq\./.test(f.key) ? 'materials_obj'
+  : /^mset\./.test(f.key) ? 'matsets' : /^mcent\./.test(f.key) ? 'matcentres' : 'extra');
 /** catalog = the activity fields of tableEngine.catalog -> one row per Spider field { code, name, group, field|null }, then the SchedMate fields
  *  Spider does not list (user fields, cost centres, the rest under 'extra'), so nothing the table window offers is lost */
 export function selectFieldRows(catalog) {
@@ -109,7 +112,7 @@ export function selectFieldRows(catalog) {
     return { ...s, field: f };
   });
   const taken = new Set(SPIDER_FIELDS.map(s => s.code));
-  for (const f of catalog) if (!used.has(f.key)) rows.push({ code: taken.has(f.alt) ? 'sm.' + f.key : (taken.add(f.alt), f.alt), name: f.name, group: f.group === 'user' ? 'user' : /^cent\./.test(f.key) ? 'centres' : 'extra', field: f, own: true });
+  for (const f of catalog) if (!used.has(f.key)) rows.push({ code: taken.has(f.alt) ? 'sm.' + f.key : (taken.add(f.alt), f.alt), name: f.name, group: OWN_GROUP(f), field: f, own: true });
   return rows;
 }
 
@@ -123,7 +126,8 @@ export function listFor(rows, { node = 'all', find = '', by = 'name' } = {}) {
 
 /** value of a Spider field on an activity: the SchedMate computation when there is one, else the cell of the imported Spider file, else null */
 export function fieldValue(row, a, srcRow) {
-  if (row.field) return row.field.get ? row.field.get(a, { cmp: row.cmp || 'current' }, a) : a[row.field.key];
+  if (row.risk) return row.field && row.field.mods && row.field.mods.risk ? row.field.get(a, { risk: row.risk }, a) : null; // no per-object risk analysis yet
+  if (row.field) return row.field.get ? row.field.get(a, { cmp: row.cmp || 'current', exp: row.exp || 'cumulative' }, a) : a[row.field.key];
   const v = srcRow ? srcRow[row.code] : null;
   return v == null || v === '' ? null : v;
 }
@@ -138,6 +142,32 @@ export function fieldSource(row, project) {
 const CMP = { baseline: 'Baseline', compared: 'Compared', difference: 'Difference' };
 /** a field has a comparison column when its SchedMate computation takes one (catalog mods.cmp) */
 export const hasCmp = (row) => !!(row && row.field && row.field.mods && row.field.mods.cmp);
+// Expenditure type and Risk analysis frames (help idh_dlgganttfields): they make columns of the Cost components, Cost centers, Materials, Material sets,
+// Material centers and User defined fields; a standard field carries its expenditure type in its own code ([Remaining] ...) and its risk values are the
+// fields of the Risk analysis group. Fixed / Per hour / Per volume unit / Profile exist for cost components, materials and material sets only.
+export const EXP = { remaining: 'Remaining', actual: 'Actual', cumulative: 'Cumulative', fixed: 'Fixed', perHour: 'Per hour', perVolume: 'Per volume unit', profile: 'Profile' };
+const OBJ = new Set(['costs', 'centres', 'materials_obj', 'matsets', 'matcentres']);
+/** the expenditure types a row takes (cumulative is its plain column) */
+export const expModsOf = (row) => (!row || !row.own || !OBJ.has(row.group) || !row.field || !row.field.mods || !row.field.mods.exp ? []
+  : ['costs', 'materials_obj', 'matsets'].includes(row.group) ? Object.keys(EXP) : ['remaining', 'actual', 'cumulative']);
+export const hasExp = (row) => expModsOf(row).length > 0;
+// risk columns: critical / target value, probability of meeting the target (3 scenarios, Monte Carlo), and the Monte Carlo optimistic / most likely / pessimistic trio
+export const RISK = { critical: 'Critical', target: 'Target', prob3: 'Probability 3 scenarios', probMC: 'Probability Monte Carlo', mcOpt: 'Optimistic', mcExp: 'Most likely', mcPess: 'Pessimistic' };
+export const hasRisk = (row) => !!(row && row.own && (OBJ.has(row.group) || row.group === 'user') && row.field && row.field.num);
+
+/** the column ids Show writes for picked rows: each comparison source the field takes (current = the plain id), each expenditure type it takes
+ *  (`code|actual`; cumulative = the plain id) and each risk column (`code|target`; 'mc' = the optimistic, most likely and pessimistic trio) */
+export function columnIds(rows, { cmp = ['current'], exp = ['cumulative'], risk = [] } = {}) {
+  const ids = [], rk = risk.flatMap(k => (k === 'mc' ? ['mcOpt', 'mcExp', 'mcPess'] : RISK[k] ? [k] : []));
+  for (const r of rows) {
+    const ok = expModsOf(r), exps = ok.length ? exp.filter(k => ok.includes(k)).map(k => (k === 'cumulative' ? '' : k)) : [''];
+    for (const e of exps) for (const c of cmp) if (c === 'current' || (CMP[c] && hasCmp(r))) ids.push([r.code, e, c === 'current' ? '' : c].filter(Boolean).join('|'));
+    if (hasRisk(r)) for (const k of rk) ids.push(r.code + '|' + k);
+  }
+  return [...new Set(ids)];
+}
+const parseId = (id) => { const [code, ...mods] = String(id).split('|'); const m = (T) => mods.find(x => T[x]) || null;
+  return { code, exp: m(EXP), cmp: m(CMP), risk: m(RISK), bad: mods.length > 2 || mods.some(x => !EXP[x] && !CMP[x] && !RISK[x]) }; };
 
 /** the Gantt table's Select-fields columns: ids (gantt.fieldCols, `code` or `code|baseline|compared|difference`) -> the known rows, and the
  *  cell text of one on an activity. ctx = the tableEngine catalog context (cpm, day0, unit, fmtDay, sp, currency, compared); the imported
@@ -146,8 +176,11 @@ export function fieldColumns(project, codes, ctx = {}) {
   const by = new Map(selectFieldRows(catalog('activities', project, ctx)).map(r => [r.code, r]));
   const src = project.spiderSource && Array.isArray(project.spiderSource.activities) ? new Map(project.spiderSource.activities.map(r => [String(r.Code), r])) : null;
   return {
-    cols: (codes || []).map(id => { const [code, cmp] = String(id).split('|'), r = by.get(code);
-      return r && (!cmp || (CMP[cmp] && hasCmp(r))) ? { ...r, id: String(id), cmp: cmp || 'current', fromFile: fieldSource(r, project) === 'file', name: cmp ? r.name + ' [' + CMP[cmp] + ']' : r.name } : null; }).filter(Boolean),
+    cols: (codes || []).map(id => { const { code, exp, cmp, risk, bad } = parseId(id), r = by.get(code);
+      return r && !bad && (!cmp || hasCmp(r)) && (!exp || expModsOf(r).includes(exp)) && (!risk || hasRisk(r)) ? { ...r, id: String(id), cmp: cmp || 'current', exp: exp || 'cumulative', risk,
+        riskNa: !!risk && !(r.field.mods && r.field.mods.risk), fromFile: fieldSource(r, project) === 'file',
+        name: r.name + (exp ? ' [' + EXP[exp] + ']' : '') + (cmp ? ' [' + CMP[cmp] + ']' : '') + (risk ? ' [' + RISK[risk] + ']' : '') } : null; }).filter(Boolean),
+    value: (r, a) => { try { return fieldValue(r, a, src && src.get(String(a.id))); } catch { return null; } },
     text: (r, a) => { try { return formatValue(r.field || { type: 'text' }, fieldValue(r, a, src && src.get(String(a.id))), ctx); } catch { return '#ERR'; } },
   };
 }

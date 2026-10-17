@@ -113,8 +113,7 @@ export const ganttViewActions = {
       const xMsg = view === 'act' && gs.msgCol ? this.memo('xMsg', [p.ext], () => messageCounts(p)) : null, xMgr = view === 'act' && gs.mgrCol ? this.memo('xMgr', [p.ext], () => managerTexts(p)) : null; // E2: messages / managers columns
       if (xMsg) spKeys.push('msgs'); if (xMgr) spKeys.push('mgr');
       // Select fields (Columns...): the Spider fields chosen in the window, after the fixed columns (logic/spiderFieldList.js)
-      const fld = view === 'act' && gs.fieldCols.length ? this.memo('gtFld', [p, dd, bl, sdv, dgv, st.startDate, gs.fieldCols.join('
-')], () => fieldColumns(p, gs.fieldCols, { cpm: { ...dd, TF: bl && bl.TF, critical: bl && bl.critical }, unit: 'wd', fmtDay: (d) => this.fmtDate(d), currency: p.currency || '', compared: this.changeBaseline || null, sp: sdv ? (id) => sdv.a.byCode.get(id) : dgOk ? (id) => dgv.a.byCode.get(id) : null })) : null;
+      const fld = view === 'act' && gs.fieldCols.length ? this.memo('gtFld', [p, dd, bl, sdv, dgv, st.startDate, JSON.stringify(gs.fieldCols)], () => fieldColumns(p, gs.fieldCols, { cpm: { ...dd, TF: bl && bl.TF, critical: bl && bl.critical }, unit: 'wd', fmtDay: (d) => this.fmtDate(d), currency: p.currency || '', compared: this.changeBaseline || null, sp: sdv ? (id) => sdv.a.byCode.get(id) : dgOk ? (id) => dgv.a.byCode.get(id) : null })) : null;
       const fldBy = new Map(fld ? fld.cols.map(r => ['f:' + r.id, r]) : []);
       for (const k of fldBy.keys()) spKeys.push(k);
       // W7: assignments under the activities (asgTree.js, display only): the rows of an opened activity and, on a Spider project with assignments, the columns that go with them
@@ -123,7 +122,7 @@ export const ganttViewActions = {
       if (asgNew && sdv && AA.byAct.size) for (const k of ASG_COLS) if (gs.asgCols.includes(k)) spKeys.push(k);
       const asgCache = asgNew ? this.memo('asgTrees', [p, p.activities, p.resources, p.spiderSource, AA], () => new Map()) : null;
       const asgOfId = (id) => { let t = asgCache.get(id); if (!t) asgCache.set(id, t = asgTree(p, id, AA)); return t; };
-      const spCols = spKeys.map(k => { const fr = fldBy.get(k); if (fr) return { k, key: 'sp_' + k, label: fr.name, title: fr.code + (fr.field ? '' : ' · ' + tr(fr.fromFile ? 'gsf.from_file' : 'gsf.no_value')), w: cwv('sp_' + k, (fr.field && fr.field.w) || 90), num: !!(fr.field && fr.field.num) };
+      const spCols = spKeys.map(k => { const fr = fldBy.get(k); if (fr) return { k, key: 'sp_' + k, label: fr.name, title: fr.code + (fr.riskNa ? ' · ' + tr('ws.gsf.risk_na') : fr.field ? '' : ' · ' + tr(fr.fromFile ? 'ws.gsf.from_file' : 'ws.gsf.no_value')), w: cwv('sp_' + k, (fr.field && fr.field.w) || 90), num: !!(fr.field && fr.field.num) };
         const D = SPIDER_COLS[k] || ASG_COL_DEFS[k]; return { k, key: 'sp_' + k, label: tr(D.label), title: tr(D.title), w: cwv('sp_' + k, D.w), num: D.num }; });
       const spW0 = spCols.reduce((t, c) => t + c.w, 0);
       // FEAT-04: the P6 dates of the imported file (P6 Start / P6 Finish with their hours, the delta to the engine), on by default, hidden with gantt.p6Dates
@@ -344,6 +343,7 @@ export const ganttViewActions = {
         const k = gs.sortKey, sr = sdv ? sdv.a.byCode.get(a.id) : null, lr = sr && spRc ? spRc.get(a.id) : null, dr = dgOk ? dgv.a.byCode.get(a.id) : null;
         if (k === 'id') return a.id;
         if (k === 'name') return a.name;
+        if (fldBy.has(k)) return fld.value(fldBy.get(k), a);
         if (k === 'dur') return sr ? sdv.a.net.tasks[sr.i].dur : a.dur;
         if (k === 'sd') return sr ? (lr ? lr.S : sr.ES) : dd.S[a.id];
         if (k === 'fd') return sr ? (lr ? lr.F : sr.EF) : dd.F[a.id];
@@ -557,7 +557,7 @@ export const ganttViewActions = {
         { k: 'code', label: tr('ws.gt.h_code'), w: eW.code, just: 'center' },
         { k: 'dur', sortKey: 'dur', label: tr('ws.gt.h_dur'), w: eW.dur, just: 'flex-end' }, { k: 'sd', sortKey: 'sd', label: sdv && sdv.run ? tr('spider.col_lev_start') : tr('ws.gt.h_start'), w: eW.sd, just: 'flex-end' },
         { k: 'fd', sortKey: 'fd', label: sdv && sdv.run ? tr('spider.col_lev_finish') : tr('ws.gt.h_finish'), w: eW.fd, just: 'flex-end' }, { k: 'tf', sortKey: 'tf', label: sdv ? tr('spider.col_tf') : floatHead, title: sdv ? tr('spider.col_tf_title') : undefined, w: eW.tf, just: 'flex-end' },
-        ...spCols.map(c => ({ k: c.key, sortKey: ASG_COL_DEFS[c.k] || fldBy.has(c.k) ? undefined : c.k, label: c.label, title: c.title, w: c.w, just: c.num ? 'flex-end' : 'flex-start' })),
+        ...spCols.map(c => ({ k: c.key, sortKey: ASG_COL_DEFS[c.k] ? undefined : c.k, label: c.label, title: c.title, w: c.w, just: c.num ? 'flex-end' : 'flex-start' })),
         ...(p6W ? [{ k: 'p6s', label: tr('ws.p6d.h_start'), title: tr('ws.p6d.h_start_t'), w: p6W.s, just: 'flex-end', hideable: true }, { k: 'p6f', label: tr('ws.p6d.h_finish'), title: tr('ws.p6d.h_finish_t'), w: p6W.f, just: 'flex-end', hideable: true },
           { k: 'p6d', label: tr('ws.p6d.h_delta'), title: tr('ws.p6d.h_delta_t'), w: p6W.d, just: 'flex-end', hideable: true }] : []),
         { k: 'chg', label: tr('ws.gt.h_change'), w: eW.chg, just: 'flex-end' },
