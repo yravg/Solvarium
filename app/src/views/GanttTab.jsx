@@ -292,7 +292,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
               <button type="button" className="btn" data-testid="gantt-asg-collapse" title={tr('ws.gt.asg_collapse_t')} aria-label={tr('ws.gt.asg_collapse_t')} onClick={() => v.gtAsgAll(false)}><G n="minus" s={14} /></button>
             </>
           ) : null}
-          {v.gtActMode && app.wsFeature && app.wsFeature('F108') ? <button type="button" className="btn" data-testid="gt-formulas" title={tr('ws.e2.fm_tb_tip')} onClick={() => app.wsOpen('F108', { ids: v.gtRows.filter(r => r.isAct).map(r => r.aid) })}>{tr('ws.e2.fm_title')}</button> : null}
+          {v.gtActMode && app.wsFeature && app.wsFeature('F108') ? <button type="button" className="btn" data-testid="gt-formulas" title={tr('ws.e2.fm_tb_tip')} aria-label={tr('ws.e2.fm_title')} onClick={() => app.wsOpen('F108', { ids: v.gtRows.filter(r => r.isAct).map(r => r.aid) })}><G n="calc" s={14} /><span className="lbl">{tr('ws.e2.fm_title')}</span></button> : null}
         </div>
   );
   // the other live controls of the Gantt: the "Gantt options" popover of the Display toolbar (the mock keeps them out of the tool row)

@@ -5,6 +5,7 @@
 // Usage: UI_URL=http://127.0.0.1:33142 node scripts/test-gantt-diagrams-ui.mjs   (OUT=<path prefix> also saves a screenshot)
 import { chromium } from 'playwright';
 import { openTab } from './nav-lib.mjs';
+import { PANELS } from '../src/analysis/gantt/settings.js';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033', T = (id) => '[data-testid="' + id + '"]';
 let fails = 0;
@@ -25,7 +26,7 @@ const open = async (card) => {
   await openTab(pg, 'Gantt'); await pg.waitForSelector(T('gantt-scroll'), { timeout: 30000 }); await pg.waitForTimeout(1200);
   return pg;
 };
-const KINDS = /^gantt-panel-(cost|scurve|eva|acwp|workload|trend|trendscen|trendprob|trendmc|material|userfield|cashflow)$/;
+const KINDS = /^gantt-panel-(cost|scurve|eva|acwp|workload|overload|trend|trendscen|trendprob|trendmc|material|userfield|cashflow)$/;
 const panes = (pg) => pg.$$eval('[data-testid^="gantt-panel-"]', (els, src) => els.map(e => e.getAttribute('data-testid')).filter(t => new RegExp(src).test(t)).map(t => t.slice(12)), KINDS.source);
 const menu = async (pg) => { if (!(await pg.$(T('gantt-diagrams-menu')))) await pg.click(T('gantt-diagrams')); await pg.waitForSelector(T('gantt-diagrams-menu')); };
 const pick = async (pg, id) => { await menu(pg); await pg.click(T(id)); await pg.waitForTimeout(500); };
@@ -57,7 +58,7 @@ console.log('1km road #5 (Spider): the default');
   await pg.click(T('gantt-diagrams'));
   ok(await pg.getAttribute(T('gantt-diagrams-menu'), 'role') === 'menu', 'a menu');
   const kinds = await pg.$$eval('[data-testid^="gantt-diagrams-kind-"]', els => els.map(e => [e.getAttribute('role'), e.getAttribute('aria-checked')]));
-  ok(kinds.length === 12 && kinds.every(k => k[0] === 'menuitemcheckbox') && kinds.filter(k => k[1] === 'true').length === 3, 'a checkbox per kind (12), three ticked');
+  ok(kinds.length === PANELS.length && kinds.every(k => k[0] === 'menuitemcheckbox') && kinds.filter(k => k[1] === 'true').length === 3, 'a checkbox per kind (' + PANELS.length + '), three ticked');
   ok(await pg.getAttribute(T('gantt-diagrams-switch'), 'aria-checked') === 'true', 'the switch "Show diagrams under the Gantt" is on');
   const mt = await pg.textContent(T('gantt-diagrams-menu'));
   ok(mt.includes('Show diagrams under the Gantt') && mt.includes('Add all Spider panes') && mt.includes('Hide all'), 'labels: switch, Add all Spider panes, Hide all');

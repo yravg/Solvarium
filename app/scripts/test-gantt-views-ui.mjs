@@ -26,15 +26,16 @@ const app = (pg, fn, arg) => pg.evaluate(fn, arg);
 const gantt = async (pg, g = {}) => { await app(pg, (g) => window.__wsApp.setState(s => ({ tab: 'gantt', gantt: { ...(s.gantt || {}), ...g } })), g); await pg.waitForSelector(tid('gantt-modes'), { timeout: 20000 }); await pg.waitForTimeout(1500); };
 
 if (want('G-01')) {
-  console.log('G-01 view chips under 1700 px');
-  for (const w of [1280, 1560, 1699]) {
+  console.log('G-01 view chips under 1920 px');
+  for (const w of [1280, 1560, 1707, 1919]) {
     const pg = await page(w);
     await gantt(pg);
     const vis = await Promise.all(['act', 'res', 'tl', 'mat'].map(k => pg.locator(tid('gantt-mode-' + k)).isVisible()));
     ok(vis.every(Boolean), 'at ' + w + ' px all four view chips are visible');
     await pg.waitForFunction(() => { const b = document.querySelector('[data-testid="gantt-mode-tl"] .lbl'); return b && getComputedStyle(b).display === 'none'; }, null, { timeout: 8000 }).catch(() => {}); // the strip's CSS arrives with the lazy chunk
     const lbl = await pg.locator(tid('gantt-modes') + ' button').evaluateAll(bs => bs.map(b => [b.classList.contains('on'), getComputedStyle(b.querySelector('.lbl')).display !== 'none', b.getAttribute('aria-label')]));
-    ok(lbl.every(([on, shown, name]) => shown === on && !!name), 'only the active chip shows its label; each keeps an aria-label ' + JSON.stringify(lbl));
+    ok(lbl.every(([, shown, name]) => !shown && !!name), 'every chip is icon only; each keeps an aria-label ' + JSON.stringify(lbl));
+    ok(await pg.evaluate(() => { const a = document.querySelector('[data-testid="wq-actions"]'); return !a || a.getBoundingClientRect().right <= innerWidth; }), 'at ' + w + ' px the schedule actions stay inside the window');
     await pg.context().close();
   }
   const pg = await page(1560);
