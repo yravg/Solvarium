@@ -256,6 +256,9 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
     const r = e.currentTarget.getBoundingClientRect(), mock = ['week', 'month'], zs = [...v.gtZoomChips.filter(z => mock.includes(z.key)), ...v.gtZoomChips.filter(z => !mock.includes(z.key))];
     getQuick().menu({ x: r.left, y: r.bottom + 4, title: tr('ws.rvux.timescale'), items: zs.map((z, i) => ({ type: 'item', key: z.key, label: z.label, hint: '', on: v.gtZoomKey === z.key, sep: i === mock.length, run: z.onClick })) });
   };
+  // the mock's zoom slider: fine to coarse scales, then Whole project; From data date sits on the Whole stop
+  const zoomSteps = v.gtZoomChips.filter(z => z.key !== 'fromDD'), zoomIdx = Math.max(0, zoomSteps.findIndex(z => z.key === (v.gtZoomKey === 'fromDD' ? 'whole' : v.gtZoomKey)));
+  const zoomTo = (i) => { const z = zoomSteps[Math.max(0, Math.min(zoomSteps.length - 1, i))]; if (z && z.key !== v.gtZoomKey) z.onClick(); };
   const gs = normalizeSettings((app.state && app.state.gantt) || {});
   const asgTint = (t) => 'color-mix(in srgb, var(' + (t === 'pool' ? '--ok' : '--warn') + ') 15%, var(--panel))'; // W7: crew / resource rows light yellow, skill pools light green
   const tg =(id, on, label, title, onClick) => <button type="button" className={'btn' + (on ? ' on' : '')} aria-pressed={on ? 'true' : 'false'} data-testid={'wq-tg-' + id} title={title} onClick={onClick}>{label}</button>;
@@ -282,6 +285,13 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             </span>
           ) : null}
           <button type="button" className="btn" data-testid="gantt-zoom-select" aria-haspopup="menu" aria-label={tr('ws.rvux.timescale')} title={tr('ws.rvux.timescale')} onClick={zoomMenu}>{(v.gtZoomChips.find(z => z.key === v.gtZoomKey) || { label: tr('ws.rvux.timescale') }).label}<G n="chevd" s={11} /></button>
+          {zoomSteps.length ? (
+            <span data-testid="gantt-zoom-slider" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 8px', border: '1px solid var(--line-2)', borderRadius: 9 }}>
+              <button type="button" className="btn-link" data-testid="gantt-zoom-out" aria-label={tr('ws.f39.zoom_out')} title={tr('ws.f39.zoom_out')} disabled={zoomIdx >= zoomSteps.length - 1} onClick={() => zoomTo(zoomIdx + 1)} style={{ border: 0, background: 'none', width: 20, cursor: 'pointer', font: '600 14px/1 inherit', color: 'inherit' }}>−</button>
+              <input type="range" min={0} max={zoomSteps.length - 1} step={1} value={zoomSteps.length - 1 - zoomIdx} aria-label={tr('ws.rvux.timescale')} aria-valuetext={zoomSteps[zoomIdx].label} onChange={e => zoomTo(zoomSteps.length - 1 - Number(e.target.value))} style={{ width: 110, accentColor: '#0A7473' }} />
+              <button type="button" className="btn-link" data-testid="gantt-zoom-in" aria-label={tr('ws.f39.zoom_in')} title={tr('ws.f39.zoom_in')} disabled={zoomIdx <= 0} onClick={() => zoomTo(zoomIdx - 1)} style={{ border: 0, background: 'none', width: 20, cursor: 'pointer', font: '600 14px/1 inherit', color: 'inherit' }}>+</button>
+            </span>
+          ) : null}
           {ctx && v.gtActMode ? <button type="button" className={'btn' + (playOpen || playing ? ' on' : '')} data-testid="gantt-play-strip" aria-expanded={playOpen || playing} aria-label={tr('ws.rvux.playback')} title={tr('ws.rvux.playback_title')} onClick={() => setPlayOpen(o => !(o || playing))}><G n={playing ? 'pause' : 'play'} s={12} /><G n={playOpen || playing ? 'chevu' : 'chevd'} s={11} /></button> : null}
           {ctx && v.gtActMode ? <button type="button" className={'btn' + (critOn ? ' on' : '')} data-testid="gantt-crit-toggle" aria-pressed={critWant} onClick={() => ctx.setAn('risk', { ganttColor: critWant ? null : 'crit' })} title={tr('gantt.crit_toggle_title')} aria-label={tr('gantt.crit_toggle')}><G n="alert" s={14} /></button> : null}
           <ResXTools v={v} />
