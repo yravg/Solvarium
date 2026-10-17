@@ -3,8 +3,7 @@
 //!
 //! Plain = what `solvarium_airl::project_from_json` accepts. Per-activity values are activity indices, where JS has
 //! ids. Money is `f64` with the same operations in the same order as JS, so the sums are bit for bit equal.
-//! The memetic ordering search (`createFastOptimizer`) is not here: its sampler weights come from `Math.pow`, which
-//! Node 24 takes from the platform C library (V8 `--use-std-math-pow`), so its search is not one function to port.
+//! The memetic ordering search (`createOptimizer` on its fast path) is in `search`.
 
 use std::cmp::Ordering;
 use std::fmt;
@@ -12,6 +11,9 @@ use std::fmt;
 use serde_json::Value;
 use solvarium_airl::{AirlError, Rule, airl, make_order, project_from_json};
 use solvarium_cpm::{Project, solve_cpm};
+
+mod search;
+pub use search::{Move, Phase, Search, SearchOpts, Step, is_fast_project};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OptError {
