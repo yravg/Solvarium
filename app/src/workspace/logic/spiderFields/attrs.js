@@ -150,7 +150,7 @@ export function attrsRows(inp) {
 }
 
 // rows in blocks of activities, each block one engineApi call: a 100,000-activity window formats in one frame (test-ws-c01), the rest when scrolled to
-const BLOCK = 1024, batch = new WeakMap(); // per project: activity -> its row on the schedule on screen
+const BLOCK = 64, batch = new WeakMap(); // per project: activity -> its row on the schedule on screen
 function rowOf(project, ctx, h, a) {
   let hit = batch.get(project);
   if (!hit || hit.cpm !== ctx.cpm || hit.compared !== ctx.compared || hit.sp !== ctx.sp || hit.day0 !== ctx.day0) batch.set(project, hit = { cpm: ctx.cpm, compared: ctx.compared, sp: ctx.sp, day0: ctx.day0, rows: new WeakMap() });

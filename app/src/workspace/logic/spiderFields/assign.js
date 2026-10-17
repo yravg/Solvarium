@@ -110,7 +110,7 @@ export function asgValue(project, A, a, q, code) {
 
 // Duration of teams total in blocks of activities, each block one engineApi call (as attrs.js); the assignment rows of an activity in one call when the
 // first of its cells is read (its Gantt rows, asgTree, exist only once the activity is expanded)
-const BLOCK = 1024, batch = new WeakMap(); // per project: activity -> its values for one assignment model A and helpers
+const BLOCK = 64, batch = new WeakMap(); // per project: activity -> its values for one assignment model A and helpers
 function slot(project, A, h) {
   let hit = batch.get(project);
   if (!hit || hit.A !== A || hit.h !== h) batch.set(project, hit = { A, h, td: new WeakMap(), asg: new WeakMap() });

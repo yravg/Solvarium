@@ -9,22 +9,28 @@
 // NPV / IRR [Probability Monte Carlo]: the activity's own cash flow (financeCommands.analyseActivities, the maths of NPV / IRR [Target]) on the start / finish of
 // every iteration (the run keeps them for the tracked activities, like Spider keeps the results of the activities selected for Monte Carlo); P = share >= [Target].
 // ASSUMED: higher is better (as for [Probability 3 Scenarios]); an iteration without an IRR (no sign change) misses the target.
-import { threeScenarios } from '../../../analysis/risk/threeScenarios.js';
+// RS-FLD.10: riskInput gathers the JSON-only facts (threeScenarioFacts, the run's finishes of the tracked activity, the Monte Carlo input, the per-iteration
+// NPV / IRR); riskRows holds the rules and is the reference: engine-rs solvarium-fields risk.rs is the same rules, engineApi.fieldsRisk runs one or the other
+// over a block of activities, every cell reads that batch.
+import { threeScenarioFacts, scenarioMap } from '../../../analysis/risk/threeScenarios.js';
 import { probBy } from '../../../analysis/risk/sensitivity.js';
 import { inverse } from '../../../analysis/risk/sample.js';
+import { MODELS } from '../riskCurves.js';
 import { inputsOf } from '../mcSetup.js';
 import { actCost } from '../riskScenarios.js';
 import { analyseActivities } from '../financeCommands.js';
 import { isoOfDay } from '../../../util/dates.js';
+import { engineApi } from '../../../engine/engineApi.js';
 
 const cache = new WeakMap(), flows = new WeakMap();
-const resultOf = (project, ctx) => {
-  const x = (project.ext && project.ext.F43) || {}, key = JSON.stringify([x.prob, x.probs, x.model, ctx.day0]);
-  const hit = cache.get(project); if (hit && hit.key === key) return hit.map;
+const settingKey = (project, ctx) => { const x = (project.ext && project.ext.F43) || {}; return JSON.stringify([x.prob, x.probs, x.model, ctx.day0]); };
+const factsOf = (project, ctx) => {
+  const x = (project.ext && project.ext.F43) || {}, key = settingKey(project, ctx);
+  const hit = cache.get(project); if (hit && hit.key === key) return hit.facts;
   const targetFin = Object.fromEntries(project.activities.filter(a => a.targetFin != null).map(a => [a.id, a.targetFin]));
-  let map = null;
-  try { map = threeScenarios(project, { prob: x.prob == null ? undefined : x.prob, probs: x.probs || {}, model: x.model || 'spider', targetFin, startIso: isoOfDay(ctx.day0 || 0, 0) }); } catch { map = null; }
-  cache.set(project, { key, map }); return map;
+  let facts = null;
+  try { facts = threeScenarioFacts(project, { prob: x.prob == null ? undefined : x.prob, probs: x.probs || {}, model: x.model || 'spider', targetFin, startIso: isoOfDay(ctx.day0 || 0, 0) }); } catch { facts = null; }
+  cache.set(project, { key, facts }); return facts;
 };
 /** P(X <= x) of a Monte Carlo input { o, ml, p, dist }: the u at which sample.js inverse() reaches x (bisection, inverse is monotone in u). */
 export function inputCdf(spec, x) {
@@ -35,51 +41,121 @@ export function inputCdf(spec, x) {
   return lo;
 }
 
-export function fields(project, ctx, F) {
-  const iso = (d) => (d == null ? '' : isoOfDay(ctx.day0 || 0, d));
-  const row = (a) => { const m = resultOf(project, ctx); return m ? m.get(a.id) || null : null; };
-  const last = (a, d) => (d == null ? null : a.dur > 0 ? d - 1 : d); // stored exclusive, shown as the last working day like Fin
+/** the field keys of a row, in order */
+export const RISK_KEYS = ['durContrD', 'durContr', 'durProbD', 'durProb', 'durCritD', 'durCrit', 'critStart', 'critFin', 'rReserv', 'rReservFin', 'contFin', 'probTerm3', 'costContr', 'costProb',
+  'rCostPlan', 'rCostDiff', 'wlContr', 'wlProb', 'wlCrit', 'npvContr', 'npvProb', 'npvCrit', 'irrContr', 'irrProb', 'irrCrit', 'probTermMc', 'durProbDMc', 'durProbMc', 'costProbMc', 'wlProbMc', 'npvProbMc', 'irrProbMc'];
+
+// per iteration { npv, irr } of tracked activity k, one analysis per distinct (start, finish) of the run
+function mcFlow(project, ctx, a, k) {
+  const r = ctx.risk; if (k < 0 || !r.start) return null;
+  let m = flows.get(r); if (!m || m.project !== project) flows.set(r, m = { project, by: new Map() }); if (m.by.has(a.id)) return m.by.get(a.id);
+  const S = r.start[k], Fn = r.finish[k], by = new Map(), startIso = isoOfDay(ctx.day0 || 0, 0), at = (s, f) => { const key = s + ',' + f;
+    if (!by.has(key)) { let v = null; try { v = analyseActivities(project, { S: { [a.id]: s }, F: { [a.id]: f } }, startIso).get(a.id) || null; } catch { v = null; } by.set(key, v); } return by.get(key); };
+  const out = Array.from(S, (s, j) => at(s, Fn[j])); m.by.set(a.id, out); return out;
+}
+
+/** the facts of activities `acts`; withFlows adds the per-iteration NPV / IRR of the tracked ones (NPV / IRR [Probability Monte Carlo]) */
+export function riskInput(project, ctx, acts, withFlows = false) {
+  const F = factsOf(project, ctx), r = ctx.risk;
+  let ins = null; if (r) { ins = cache.get(r); if (!ins) cache.set(r, ins = inputsOf(project).inputs); }
+  // an unknown curve model throws in riskCurves.js for the whole project (no rows at all): every activity's facts go along then
+  const ids = new Set(acts.map(a => a.id)), scen = F && { ...F, acts: MODELS.includes(F.model) ? F.acts.filter(x => ids.has(x.id)) : F.acts };
+  return {
+    day0: ctx.day0, scen,
+    acts: acts.map(a => {
+      const o = { id: a.id, dur: a.dur, targetFin: a.targetFin, hpd: ((project.calendars[a.cal || project.defaultCal] || {}).hoursPerDay) || 8 };
+      if (r) {
+        const k = r.tracked ? r.tracked.indexOf(a.id) : -1;
+        o.mc = { k, finish: k >= 0 ? Array.from(r.finish[k]) : null, spec: ins[a.id] || null, cost: actCost(project, a), req: Object.values(a.req || {}) };
+        if (withFlows) o.flows = (mcFlow(project, ctx, a, k) || []).map(v => (v ? { npv: v.npv, irr: v.irr } : null));
+      }
+      return o;
+    }),
+  };
+}
+
+/** one row of RISK_KEYS values per activity of the input (npvProbMc / irrProbMc need the flows) */
+export function riskRows(inp) {
+  let map = null; try { map = scenarioMap(inp.scen); } catch { map = null; }
+  const iso = (d) => (d == null ? '' : isoOfDay(inp.day0 || 0, d));
   const fin = (v) => (v == null || !Number.isFinite(v) ? null : v);
-  const hpd = (a) => ((project.calendars[a.cal || project.defaultCal] || {}).hoursPerDay) || 8;
-  const n = (key, name, alt, type, pick) => F('risk.' + key, name, alt, 'risk', type, { w: 84, get: (a) => { const r = row(a); return r ? fin(pick(r, a)) : null; } });
-  const d = (key, name, alt, pick, end) => F('risk.' + key, name, alt, 'risk', 'isodate', { w: 96, get: (a) => { const r = row(a), v = r ? pick(r) : null; return v == null ? '' : iso(end ? last(a, v) : v); } });
-  // Monte Carlo: probability (percent) that the activity's sampled duration x `scale` stays on or below `target`
-  const mcIn = () => { const r = ctx.risk; if (!r) return null; let m = cache.get(r); if (!m) cache.set(r, m = inputsOf(project).inputs); return m; };
-  const mcDur = (a, target, scale) => { const ins = mcIn(); if (!ins || target == null) return null; const s = ins[a.id], k = scale(a);
-    if (!(k > 0)) return target >= 0 ? 100 : 0;
-    return 100 * (s ? inputCdf(s, target / k) : (a.dur || 0) <= target / k + 1e-9 ? 1 : 0); };
-  const mc = (key, name, alt, pick) => F('risk.' + key, name, alt, 'risk', 'number', { w: 80, mc: true, get: (a) => { const r = row(a); return fin(pick(r, a)); } });
-  const units = (a) => Object.values(a.req || {}).reduce((s, x) => s + (+x || 0), 0);
-  const tracked = (a) => (ctx.risk && ctx.risk.tracked ? ctx.risk.tracked.indexOf(a.id) : -1);
-  // per iteration { npv, irr } of a tracked activity, one analysis per distinct (start, finish) of the run
-  const mcFlow = (a) => { const k = tracked(a), r = ctx.risk; if (k < 0 || !r.start) return null;
-    let m = flows.get(r); if (!m || m.project !== project) flows.set(r, m = { project, by: new Map() }); if (m.by.has(a.id)) return m.by.get(a.id);
-    const S = r.start[k], Fn = r.finish[k], by = new Map(), startIso = isoOfDay(ctx.day0 || 0, 0), at = (s, f) => { const key = s + ',' + f;
-      if (!by.has(key)) { let v = null; try { v = analyseActivities(project, { S: { [a.id]: s }, F: { [a.id]: f } }, startIso).get(a.id) || null; } catch { v = null; } by.set(key, v); } return by.get(key); };
-    const out = Array.from(S, (s, j) => at(s, Fn[j])); m.by.set(a.id, out); return out; };
-  const mcHigh = (a, t, k) => { const xs = t == null ? null : mcFlow(a); if (!xs || !xs.length) return null;
-    return 100 * xs.filter(v => v && v[k] != null && v[k] >= t - 1e-9).length / xs.length; };
+  const units = (req) => req.reduce((s, x) => s + (+x || 0), 0);
+  return inp.acts.map(x => {
+    const r = map ? map.get(x.id) || null : null, hpd = x.hpd, mc = x.mc || null;
+    const last = (d) => (d == null ? null : x.dur > 0 ? d - 1 : d); // stored exclusive, shown as the last working day like Fin
+    const n = (pick) => (r ? fin(pick(r)) : null), d = (pick, end) => { const v = r ? pick(r) : null; return v == null ? '' : iso(end ? last(v) : v); };
+    // Monte Carlo: probability (percent) that the activity's sampled duration x `scale` stays on or below `target`
+    const mcDur = (target, scale) => { if (!mc || target == null) return null; const s = mc.spec, k = scale();
+      if (!(k > 0)) return target >= 0 ? 100 : 0;
+      return 100 * (s ? inputCdf(s, target / k) : (x.dur || 0) <= target / k + 1e-9 ? 1 : 0); };
+    const mcHigh = (t, k) => { const xs = t == null ? null : x.flows; if (!xs || !xs.length) return null;
+      return 100 * xs.filter(v => v && v[k] != null && v[k] >= t - 1e-9).length / xs.length; };
+    const target = r ? r.finish.targetDay : x.targetFin;
+    return [
+      n(r => r.dur.target), n(r => r.dur.target * hpd), n(r => r.dur.prob), n(r => r.dur.prob), n(r => r.crit && r.crit.dur), n(r => r.crit && r.crit.dur * hpd),
+      d(r => r.crit && r.crit.startDay), d(r => r.crit && r.crit.finishDay, true), n(r => r.buffer && r.buffer.startH), n(r => r.buffer && r.buffer.finishH),
+      target == null ? '' : iso(last(target)), n(r => r.finish.prob), n(r => r.cost.target), n(r => r.cost.prob), n(r => r.crit && r.crit.cost), n(r => r.buffer && r.buffer.cost),
+      n(r => r.wh.target), n(r => r.wh.prob), n(r => r.crit && r.crit.wh),
+      ...['npv', 'irr'].flatMap(k => [n(r => r[k] && r[k].target), n(r => r[k] && r[k].prob), n(r => r[k] && r[k].crit)]),
+      // [Probability Monte Carlo]: the target is the [Target] value of the same row (the user's target finish, else the three-scenario target)
+      fin(mc && mc.k >= 0 && target != null ? 100 * probBy({ finish: [mc.finish] }, 0, target - 1) : null),
+      fin(mcDur(r && r.dur.target, () => 1)), fin(mcDur(r && r.dur.target * hpd, () => hpd)),
+      fin(mcDur(r && r.cost.target, () => (x.dur > 0 ? mc.cost / x.dur : 0))), fin(mcDur(r && r.wh.target, () => units(mc.req) * hpd)),
+      fin(mcHigh(r && r.npv && r.npv.target, 'npv')), fin(mcHigh(r && r.irr && r.irr.target, 'irr')),
+    ];
+  });
+}
+
+// rows in blocks of activities, each block one engineApi call (as attrs.js); NPV / IRR [Probability Monte Carlo] per activity with its flows, when first read
+const BLOCK = 64, batch = new WeakMap(); // per project: activity -> its row for one F43 setting, day 0 and run
+function slot(project, ctx) {
+  const key = settingKey(project, ctx);
+  let hit = batch.get(project);
+  if (!hit || hit.key !== key || hit.risk !== ctx.risk) batch.set(project, hit = { key, risk: ctx.risk, rows: new WeakMap(), flows: new WeakMap() });
+  return hit;
+}
+function rowOf(project, ctx, a) {
+  const hit = slot(project, ctx); let r = hit.rows.get(a); if (r) return r;
+  // nothing to analyse (no scenarios, no run: only Finish [Target] of the user's target): the activity on its own
+  if (!ctx.risk && !factsOf(project, ctx)) { hit.rows.set(a, r = riskRows(riskInput(project, ctx, [a]))[0]); return r; }
+  const acts = project.activities || [], i = acts.indexOf(a);
+  if (i < 0) return riskRows(riskInput(project, ctx, [a]))[0]; // an activity outside the project: on its own
+  const from = i - (i % BLOCK), block = acts.slice(from, from + BLOCK), rows = engineApi.fieldsRisk(riskInput(project, ctx, block), riskRows);
+  block.forEach((y, k) => hit.rows.set(y, rows[k]));
+  return rows[i - from];
+}
+function flowRowOf(project, ctx, a) {
+  const hit = slot(project, ctx); let r = hit.flows.get(a);
+  if (!r) hit.flows.set(a, r = engineApi.fieldsRisk(riskInput(project, ctx, [a], true), riskRows)[0]);
+  return r;
+}
+
+export function fields(project, ctx, F) {
+  const at = RISK_KEYS.reduce((o, k, i) => ((o[k] = i), o), {});
+  const val = (a, k) => (k === 'npvProbMc' || k === 'irrProbMc' ? flowRowOf : rowOf)(project, ctx, a)[at[k]];
+  const n = (key, name, alt, type) => F('risk.' + key, name, alt, 'risk', type, { w: 84, get: (a) => val(a, key) });
+  const d = (key, name, alt) => F('risk.' + key, name, alt, 'risk', 'isodate', { w: 96, get: (a) => val(a, key) });
+  const mc = (key, name, alt) => F('risk.' + key, name, alt, 'risk', 'number', { w: 80, mc: true, get: (a) => val(a, key) });
   return [
-    n('durContrD', 'Duration, Days [Target]', 'DurContrD', 'number', r => r.dur.target), n('durContr', 'Duration, Hours [Target]', 'DurContr', 'number', (r, a) => r.dur.target * hpd(a)),
-    n('durProbD', 'Duration, Days [Probability 3 Scenarios]', 'DurProbD', 'number', r => r.dur.prob), n('durProb', 'Duration, Hours [Probability 3 Scenarios]', 'DurProb', 'number', r => r.dur.prob),
-    n('durCritD', 'Duration, Days [Critical]', 'DurCritD', 'number', r => r.crit && r.crit.dur), n('durCrit', 'Duration, Hours [Critical]', 'DurCrit', 'number', (r, a) => r.crit && r.crit.dur * hpd(a)),
-    d('critStart', 'Start [Critical]', 'f_CritStart3S', r => r.crit && r.crit.startDay), d('critFin', 'Finish [Critical]', 'f_CritFin3S', r => r.crit && r.crit.finishDay, true),
-    n('rReserv', 'Start [Buffer]', 'rReserv', 'number', r => r.buffer && r.buffer.startH), n('rReservFin', 'Finish [Buffer]', 'rReservFin', 'number', r => r.buffer && r.buffer.finishH),
-    F('risk.contFin', 'Finish [Target]', 'ContFin', 'risk', 'isodate', { w: 96, get: (a) => { const r = row(a), v = r ? r.finish.targetDay : a.targetFin; return v == null ? '' : iso(last(a, v)); } }), n('probTerm3', 'Finish [Probability 3 Scenarios]', 'f_ProbTerm3S', 'number', r => r.finish.prob),
-    n('costContr', 'Total cost [Target]', 'CostContr', 'money', r => r.cost.target), n('costProb', 'Total cost [Probability 3 Scenarios]', 'CostProb', 'number', r => r.cost.prob),
-    n('rCostPlan', 'Total cost [Critical]', 'rCostPlan', 'money', r => r.crit && r.crit.cost), n('rCostDiff', 'Total cost [Buffer]', 'rCostDiff', 'money', r => r.buffer && r.buffer.cost),
-    n('wlContr', 'Resource-hours [Target]', 'WorkLoadContr', 'number', r => r.wh.target), n('wlProb', 'Resource-hours [Probability 3 Scenarios]', 'WorkLoadProb', 'number', r => r.wh.prob),
-    n('wlCrit', 'Resource-hours [Critical]', 'WorkLoadCrit', 'number', r => r.crit && r.crit.wh),
+    n('durContrD', 'Duration, Days [Target]', 'DurContrD', 'number'), n('durContr', 'Duration, Hours [Target]', 'DurContr', 'number'),
+    n('durProbD', 'Duration, Days [Probability 3 Scenarios]', 'DurProbD', 'number'), n('durProb', 'Duration, Hours [Probability 3 Scenarios]', 'DurProb', 'number'),
+    n('durCritD', 'Duration, Days [Critical]', 'DurCritD', 'number'), n('durCrit', 'Duration, Hours [Critical]', 'DurCrit', 'number'),
+    d('critStart', 'Start [Critical]', 'f_CritStart3S'), d('critFin', 'Finish [Critical]', 'f_CritFin3S'),
+    n('rReserv', 'Start [Buffer]', 'rReserv', 'number'), n('rReservFin', 'Finish [Buffer]', 'rReservFin', 'number'),
+    d('contFin', 'Finish [Target]', 'ContFin'), n('probTerm3', 'Finish [Probability 3 Scenarios]', 'f_ProbTerm3S', 'number'),
+    n('costContr', 'Total cost [Target]', 'CostContr', 'money'), n('costProb', 'Total cost [Probability 3 Scenarios]', 'CostProb', 'number'),
+    n('rCostPlan', 'Total cost [Critical]', 'rCostPlan', 'money'), n('rCostDiff', 'Total cost [Buffer]', 'rCostDiff', 'money'),
+    n('wlContr', 'Resource-hours [Target]', 'WorkLoadContr', 'number'), n('wlProb', 'Resource-hours [Probability 3 Scenarios]', 'WorkLoadProb', 'number'),
+    n('wlCrit', 'Resource-hours [Critical]', 'WorkLoadCrit', 'number'),
     ...[['npv', 'NPV', 'NPV'], ['irr', 'IRR', 'IRR']].flatMap(([k, nm, c]) => [
-      n(k + 'Contr', nm + ' [Target]', c + '_Contr', k === 'npv' ? 'money' : 'number', r => r[k] && r[k].target), n(k + 'Prob', nm + ' [Probability 3 Scenarios]', c + '_Prob', 'number', r => r[k] && r[k].prob),
-      n(k + 'Crit', nm + ' [Critical]', c + '_Crit', k === 'npv' ? 'money' : 'number', r => r[k] && r[k].crit)]),
-    // [Probability Monte Carlo]: the target is the [Target] value of the same row (the user's target finish, else the three-scenario target)
-    mc('probTermMc', 'Finish [Probability Monte Carlo]', 'ProbTerm_MCPRB', (r, a) => { const k = tracked(a), t = r ? r.finish.targetDay : a.targetFin; if (k < 0 || t == null) return null; return 100 * probBy(ctx.risk, k, t - 1); }),
-    mc('durProbDMc', 'Duration, Days [Probability Monte Carlo]', 'DurProbD_MCPRB', (r, a) => mcDur(a, r && r.dur.target, () => 1)),
-    mc('durProbMc', 'Duration, Hours [Probability Monte Carlo]', 'DurProb_MCPRB', (r, a) => mcDur(a, r && r.dur.target * hpd(a), hpd)),
-    mc('costProbMc', 'Total cost [Probability Monte Carlo]', 'CostProb_MCPRB', (r, a) => mcDur(a, r && r.cost.target, x => (x.dur > 0 ? actCost(project, x) / x.dur : 0))),
-    mc('wlProbMc', 'Resource-hours [Probability Monte Carlo]', 'WorkLoadProb_MCPRB', (r, a) => mcDur(a, r && r.wh.target, x => units(x) * hpd(x))),
-    mc('npvProbMc', 'NPV [Probability Monte Carlo]', 'NPV_Prob_MCPRB', (r, a) => mcHigh(a, r && r.npv && r.npv.target, 'npv')),
-    mc('irrProbMc', 'IRR [Probability Monte Carlo]', 'IRR_Prob_MCPRB', (r, a) => mcHigh(a, r && r.irr && r.irr.target, 'irr')),
+      n(k + 'Contr', nm + ' [Target]', c + '_Contr', k === 'npv' ? 'money' : 'number'), n(k + 'Prob', nm + ' [Probability 3 Scenarios]', c + '_Prob', 'number'),
+      n(k + 'Crit', nm + ' [Critical]', c + '_Crit', k === 'npv' ? 'money' : 'number')]),
+    mc('probTermMc', 'Finish [Probability Monte Carlo]', 'ProbTerm_MCPRB'),
+    mc('durProbDMc', 'Duration, Days [Probability Monte Carlo]', 'DurProbD_MCPRB'),
+    mc('durProbMc', 'Duration, Hours [Probability Monte Carlo]', 'DurProb_MCPRB'),
+    mc('costProbMc', 'Total cost [Probability Monte Carlo]', 'CostProb_MCPRB'),
+    mc('wlProbMc', 'Resource-hours [Probability Monte Carlo]', 'WorkLoadProb_MCPRB'),
+    mc('npvProbMc', 'NPV [Probability Monte Carlo]', 'NPV_Prob_MCPRB'),
+    mc('irrProbMc', 'IRR [Probability Monte Carlo]', 'IRR_Prob_MCPRB'),
   ];
 }
