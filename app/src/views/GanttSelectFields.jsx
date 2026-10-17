@@ -15,7 +15,7 @@ const RISK = ['critical', 'target', 'prob3', 'probMC', 'mc'];
 
 export default function GanttSelectFields({ app, at, onClose }) {
   const p = app.project;
-  const rows = React.useMemo(() => (p ? selectFieldRows(catalog('activities', p, {})).map(r => ({ ...r, src: fieldSource(r, p) })) : []), [p]);
+  const rows = React.useMemo(() => (p ? selectFieldRows(catalog('activities', p, { invest: true })).map(r => ({ ...r, src: fieldSource(r, p) })) : []), [p]);
   const [node, setNode] = React.useState('all');
   const [open, setOpen] = React.useState(true);
   const [by, setBy] = React.useState('name');
