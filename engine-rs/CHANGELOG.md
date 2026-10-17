@@ -38,6 +38,12 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   package or any error; `lastEngine` / `lastFallbackReason`), wired into the open project's baseline CPM (`state/schedule.js`
   `initDataset`). `npm run test:engine-wasm`: 68 golden cases + construction, j30, j12051_2 equal to `solveCPM`.
 
+## RS-SVC: server services for the desktop app and launcher
+
+- RS-SVC.1 (2026-10-17): `GET /v1/apps/release_info` on the Node API (`server/releases.mjs`): public release feed read from
+  `releases.json` in `SCHEDMATE_DATA_DIR`, every entry validated, empty list without a file; `npm run test:server-releases`.
+  Format and writer: docs/ops/DEPLOY.md section 10. No GitHub releases mirror.
+
 ## RS-AIRL, RS-OPT
 
 Not started.

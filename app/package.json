@@ -388,6 +388,7 @@
     "test:billing": "node scripts/test-billing.mjs",
     "test:team": "node scripts/test-team.mjs",
     "test:server-mail": "node --no-warnings scripts/test-server-mail.mjs",
+    "test:server-releases": "node --no-warnings scripts/test-server-releases.mjs",
     "test:billing-providers": "node --no-warnings scripts/test-billing-providers.mjs",
     "test:help": "node scripts/test-help.mjs",
     "test:locale-parity": "node scripts/test-locale-parity.mjs",
