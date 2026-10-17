@@ -2,7 +2,12 @@
 // the Spider field list (groups, names, codes), the value binding to SchedMate's catalog (same units only), comparison columns, the Spider-file fallback,
 // the gantt.fieldCols setting, find / sort. Optional gate: with Spider installed, every code and name is checked against sp.exe's own strings.
 import { existsSync, readFileSync } from 'node:fs';
-import { SPIDER_FIELDS, STANDARD, TREE, selectFieldRows, listFor, fieldValue, fieldSource, fieldColumns, hasCmp } from '../src/workspace/logic/spiderFieldList.js';
+import { SPIDER_FIELDS, STANDARD, TREE, selectFieldRows, listFor, fieldValue, fieldSource, fieldColumns, hasCmp, hasExp, expModsOf, hasRisk, columnIds } from '../src/workspace/logic/spiderFieldList.js';
+import * as E from '../src/engine/engine.js';
+import * as C from '../src/workspace/logic/costModel.js';
+import * as G from '../src/workspace/logic/costCentres.js';
+import * as M from '../src/workspace/logic/materials.js';
+import { removeField } from '../src/workspace/logic/userFields.js';
 import { catalog } from '../src/workspace/logic/tableEngine.js';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';
 
@@ -65,7 +70,46 @@ const s = normalizeSettings({ fieldCols: ['Name', 'Name', 7, '', 'has space', 'S
 ok(s.fieldCols[0] === 'Name' && s.fieldCols[1] === 'Start|baseline' && s.fieldCols.length === 200, 'gantt.fieldCols: strings without blanks, no duplicates, at most 200');
 ok(Array.isArray(normalizeSettings({}).fieldCols) && !normalizeSettings({}).fieldCols.length, 'no field columns by default');
 
-// 6. optional gate: the installed Spider's own strings
+
+// 6. the project's own objects: one field per cost component, cost centre, material, material set, material centre, with the expenditure types
+{
+  let cm = C.emptyModel(); const c1 = C.addComponent(cm, { code: 'MAT', name: 'Materials cost', basis: 'fixed', unitCost: 1 }); cm = c1.model;
+  cm = C.addEntry(cm, { comp: c1.id, kind: 'activity', obj: 'A4', fix: 1000 }).model;
+  let cc = G.emptyCentres(); const g1 = G.addCentre(cc, { code: 'SITE', name: 'Site' }); cc = G.setMember(g1.model, g1.id, 'component', c1.id, true);
+  let mats = M.emptyMaterials(); const m1 = M.addMaterial(mats, { code: 'CEM', name: 'Cement', unit: 't', price: 90 }); mats = m1.model;
+  const s1 = M.sets.add(mats, { code: 'KIT', name: 'Kit' }); mats = M.setMember(s1.model, 'sets', s1.id, m1.id, true);
+  const k1 = M.centres.add(mats, { code: 'BLD', name: 'Building' }); mats = M.setMember(k1.model, 'centres', k1.id, m1.id, true);
+  mats = M.addEntry(mats, { mat: m1.id, kind: 'activity', obj: 'A4', mode: 'fixed', qty: 3, timing: 'even' }).model;
+  mats = M.addEntry(mats, { mat: s1.id, kind: 'activity', obj: 'A4', mode: 'fixed', qty: 2, timing: 'even' }).model;
+  const q = { ...E.buildConstruction(), dataDate: 0, ext: { F32: cm, F58: cc, F59: mats } };
+  const cx = { E, cpm: E.solveCPM(q), day0: Date.UTC(2024, 6, 15), unit: 'wd' };
+  const or = selectFieldRows(catalog('activities', q, cx)), g = (grp) => or.filter(r => r.group === grp);
+  ok(g('costs').length === 1 && g('centres').length === 1 && g('materials_obj').length === 1 && g('matsets').length === 1 && g('matcentres').length === 1,
+    'Cost components, Cost centers, Materials, Material sets and Material centers list one field per object of the project');
+  const a4 = q.activities.find(x => x.id === 'A4'), v = (grp, exp) => fieldValue({ ...g(grp)[0], exp }, a4, null);
+  ok(v('costs') === 1000 && v('costs', 'remaining') === 1000 && v('costs', 'actual') === 0 && v('costs', 'fixed') === 1000, 'cost component on its activity: cumulative, remaining, actual (data date 0), fixed');
+  ok(v('centres') === 1000 && v('centres', 'remaining') === 1000, 'cost centre of the component carries the same cost');
+  ok(v('materials_obj') === 5 && v('matsets') === 2 && v('matcentres') === 5, 'materials: 3 t direct + 2 kits of 1 t; the set counts 2 kits; the centre sums its members');
+  ok(v('materials_obj', 'fixed') === 5 && v('materials_obj', 'profile') === 0, 'the Fixed / Profile types take the consumption of that entry mode');
+  ok(expModsOf(g('costs')[0]).length === 7 && expModsOf(g('centres')[0]).join() === 'remaining,actual,cumulative' && !hasExp(by.get('CostPlan')), 'Fixed / Per hour / Per volume / Profile for components, materials, sets only; standard fields take none');
+  const ids = columnIds([g('costs')[0], by.get('Name')], { cmp: ['current'], exp: ['remaining', 'cumulative'], risk: ['target', 'mc'] });
+  const cc0 = g('costs')[0].code;
+  ok(ids.join() === [cc0 + '|remaining', cc0, cc0 + '|target', cc0 + '|mcOpt', cc0 + '|mcExp', cc0 + '|mcPess', 'Name'].join(), 'Show: one column per expenditure type and risk column of an object field; a standard field gets its plain column');
+  const fc2 = fieldColumns(q, [cc0 + '|actual', cc0 + '|target', 'Name|actual', cc0 + '|x'], cx);
+  ok(fc2.cols.map(c => c.name).join() === 'Materials cost [Actual],Materials cost [Target]' && fc2.cols[1].riskNa && fc2.text(fc2.cols[1], a4) === '', 'column names carry the type; a risk column is blank and says why; invalid ids are dropped');
+  ok(fc2.value(fc2.cols[0], a4) === 0 && typeof fc2.value(fieldColumns(q, [cc0], cx).cols[0], a4) === 'number', 'value() gives the raw value the header sort orders by');
+  ok(hasRisk(g('costs')[0]) && !hasRisk(by.get('Fin')), 'risk columns for object fields; standard fields have theirs in the Risk analysis group');
+}
+
+// 7. header sort on a field column, Delete of a user field
+const s2 = normalizeSettings({ fieldCols: ['Name'], sortKey: 'f:Name' }), s3 = normalizeSettings({ fieldCols: [], sortKey: 'f:Name' });
+ok(s2.sortKey === 'f:Name' && s3.sortKey === null, 'sort key f:<id> holds while that column is on screen');
+{
+  const u = { ...proj(), ext: { F49: { fields: [{ code: 'Zone', name: 'Zone', type: 'text' }], values: { A: { Zone: 'N' } } } } };
+  const ur = selectFieldRows(catalog('activities', u, {})).find(r => r.group === 'user');
+  ok(ur && ur.code === 'Zone' && ur.field.uf.code === 'Zone' && !removeField(u, 'Zone').ext.F49.fields.length, 'a user field is listed under User defined and Delete removes it (removeField)');
+}
+// 8. optional gate: the installed Spider's own strings
 const EXE = process.env.SPIDER_EXE || 'C:/Program Files (x86)/English Spider/Desktop/sp.exe';
 if (existsSync(EXE)) {
   const strs = new Set(readFileSync(EXE).toString('latin1').split('\0'));

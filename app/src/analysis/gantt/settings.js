@@ -124,7 +124,7 @@ export function normalizeSettings(s) {
   o.fieldCols = (Array.isArray(o.fieldCols) ? o.fieldCols : []).filter((x, i, a) => typeof x === 'string' && /^\S{1,64}$/.test(x) && a.indexOf(x) === i).slice(0, 200);
   o.floatUnit = oneOf(o.floatUnit, FLOAT_UNITS, D.floatUnit);
   o.dragCal = oneOf(o.dragCal, DRAG_CALS, D.dragCal);
-  o.sortKey = SORT_KEYS.includes(o.sortKey) ? o.sortKey : null;
+  o.sortKey = SORT_KEYS.includes(o.sortKey) || (typeof o.sortKey === 'string' && o.sortKey.startsWith('f:') && o.fieldCols.includes(o.sortKey.slice(2))) ? o.sortKey : null; // f:<id> = a Select-fields column on screen
   o.sortDir = oneOf(o.sortDir, ['asc', 'desc'], 'asc');
   o.resActs = o.resActs !== false;
   o.resFold = mapOf(o.resFold, x => (x ? true : undefined));

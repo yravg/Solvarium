@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'help-f-selfields', date: '2026-10-17', title: 'Spider help parity, wave F: Select fields', entries: [
+    gap(e('HT-109', 'new', 'Select fields from the Gantt table', 'Columns... in the Gantt table menu opens Spider\'s Select fields window: all 212 standard activity fields by group, plus one field per cost component, cost centre, material, material set and material centre, with the expenditure, comparison and risk columns. Click a new column\'s header to sort by it.',
+      t('gantt', null, 'Right-click a column header and pick Columns... to choose fields.')), '142 of the 212 standard fields show the imported Spider column or a blank cell until SchedMate computes them; risk columns of objects are blank.'),
+  ] },
   { id: 'help-e1', date: '2026-10-16', title: 'Spider help parity, wave E1: calculation', entries: [
     e('HE1-01', 'new', 'Overtime objects', 'Overtime objects with a calendar, a cost component and a percentage per hour, for chosen resources. They price the assignment cost; the largest percentage wins.',
       s('F57', 'f57-oto', 'Add an overtime object: code, calendar, component, percent, resources.', {})),
