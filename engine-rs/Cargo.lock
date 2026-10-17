@@ -163,6 +163,7 @@ dependencies = [
  "serde_json",
  "solvarium-airl",
  "solvarium-cpm",
+ "solvarium-fields",
  "solvarium-opt",
  "wasm-bindgen",
 ]

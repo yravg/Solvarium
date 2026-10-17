@@ -193,3 +193,4 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
 ## RS-FLD: Spider activity fields
 
 - RS-FLD.4 (2026-10-17): crate `solvarium-fields` (empty): one module per field family follows, each golden-tested against the JS family.
+- RS-FLD.6 (2026-10-17): `attrs` = the attribute fields of attrs.js (`attrsRows` over `attrsInput`: 31 fields of Spider's Other / Primary groups, Finish [Latest] on the minute calendar `input::WorkCal`), JavaScript semantics in `js` (number text, `===`, `Math.round`, `toISOString`); `fields_attrs` in solvarium-wasm, `engineApi.fieldsAttrs` (JS fallback) in blocks of 1,024 activities; golden `fields-attrs.json` (9 synthetic / demo cases) and JS = Rust on every cell of the owner's 49 exports (37,169 cells).
