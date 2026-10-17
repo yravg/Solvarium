@@ -105,7 +105,7 @@ for (const c of CODES) { const s = sc.get(c); ok(s && s.compared >= (/Opers/.tes
 // 3. the owner's CPM exports
 console.log('3. golden: the owner\'s Spider CPM exports');
 // fields every compared cell of every export must match (raise the list as the fields are fixed)
-const EXACT = ['FinSuperAlap', 'ReservSuperD', 'f_FlexStartD', 'f_FlexFinD'], KEEP = +(process.env.GOLDEN_MISSES || 3);
+const EXACT = ['FinSuperAlap', 'ReservSuperD', 'f_FlexStartD', 'f_FlexFinD', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'EarlyStart', 'EarlyFin', 'f_DelayReason'], KEEP = +(process.env.GOLDEN_MISSES || 3);
 const files = [...new Set([...SPIDER_KEYS, ...SPIDER_KEYS.map(k => k + '-cpd')].map(spiderFixture))].filter(existsSync);
 if (!files.length) console.log('  SKIP: no Spider exports (set AIRL_SPIDER_DIR and AIRL_SPIDER_MAP)');
 else {
