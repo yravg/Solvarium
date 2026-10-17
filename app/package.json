@@ -81,6 +81,8 @@
     "test:gantt-selfields": "node scripts/test-gantt-selfields.mjs",
     "test:spider-fields-golden": "node scripts/test-spider-fields-golden.mjs",
     "test:risk-fields": "node scripts/test-risk-fields.mjs",
+    "test:acumen-risk": "node scripts/test-acumen-risk.mjs",
+    "test:acumen-risk-golden": "node scripts/test-acumen-risk-golden.mjs",
     "test:fld-attrs": "node scripts/test-fld-attrs.mjs",
     "test:spider-fld-assign": "node scripts/test-spider-fld-assign.mjs",
     "test:e2e-gantt": "node scripts/test-e2e-gantt.mjs",

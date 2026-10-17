@@ -220,6 +220,9 @@ jobs:
       # SCH-014 / W-23: the dirty-set day-grid CPM (solveCPMFrom) equals the full solve key for key on PSPLIB fixtures, random networks, 5,000 activities and the Spider exports (env)
       - run: npm run test:cpm-incr-prop
       - run: npm run test:spider-golden
+      # ACC-RISK.1 Acumen Risk: template / register readers and the Acumen Monte Carlo rules (synthetic); the golden on the owner's Acumen exports skips here
+      - run: npm run test:acumen-risk
+      - run: npm run test:acumen-risk-golden
       # Spider exports of imported P6 files: duplicated week rows read once (synthetic; the owner's SP-from-P6 files are optional and skip here)
       - run: npm run test:spider-p6-import
       # Spider users / access rights / areas into F74 and the PBS into F75 (synthetic; the pbs shape is unverified against a real export)
