@@ -38,7 +38,8 @@
 .ribbon.icons { height: auto; flex-wrap: wrap; overflow: visible; background: var(--card); border-bottom: 1px solid var(--line); min-height: 34px; padding: 4px 10px; gap: 4px 8px; align-items: center; }
 .ribbon.icons .tbx { padding: 1px 2px; }
 .ribbon:not(.icons) .tbx, .ribbon:not(.icons) .tbx .tb-col > .rb-items { gap: 0; }
-.ribbon:not(.icons) .tbx > .grip { height: 36px; margin: 2px 2px 0; align-self: flex-start; } /* mock .tbx.rib .grip */ /* the mock's .tbx.rib: labelled toolbars sit flush, so five fit one row at 1600 */
+.ribbon:not(.icons) .tbx > .grip { height: auto; width: 12px; margin: 0 2px 0 0; align-self: stretch; background: none; opacity: .9; contain: size; writing-mode: vertical-rl; transform: rotate(180deg); font: 600 9.5px/12px var(--font-sans); letter-spacing: .05em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ribbon:not(.icons) .tbx { padding: 1px 2px 1px 1px; } /* mock .tbx.rib .grip */ /* the mock's .tbx.rib: labelled toolbars sit flush, so five fit one row at 1600 */
 .ribbon.icons .rb-ctx { flex-wrap: nowrap; }
 .ribbon.icons .cutoff-picker { flex-wrap: nowrap; width: auto; flex: none; }
 .ribbon.icons .cutoff-picker select { flex: none; min-width: 0; max-width: 130px; }
@@ -105,8 +106,7 @@
 .ribbon .tbx[data-style="sp"] { --st-c: var(--st-sp); }
 .ribbon .tbx[data-style="fuse"] { --st-c: var(--st-fuse); }
 .ribbon .tbx[data-style="airl"] { --st-c: var(--st-airl); }
-.ribbon .tbx[data-style] .cl { color: var(--st-c); }
-.ribbon .tbx .cl { text-align: left; }
+.ribbon .tbx[data-style] .grip { color: var(--st-c); }
 .export-item.rb-tb-style { border-left: 3px solid var(--st-c, transparent); margin-top: 4px; background: var(--card-2); }
 .export-item.rb-tb-style[data-style="p6"] { --st-c: #2f6fb5; } .export-item.rb-tb-style[data-style="sp"] { --st-c: #d17a1f; }
 .export-item.rb-tb-style[data-style="fuse"] { --st-c: #7a4bb8; } .export-item.rb-tb-style[data-style="airl"] { --st-c: #1f7a55; }
