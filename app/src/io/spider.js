@@ -112,7 +112,7 @@ function readCalendars(sp, warnings) {
 //   resources[].Calen, assigns[] { OperCode, ResCode }  -> an activity works only when its calendar AND all its resources' calendars are open
 // Everything is kept in the model (meta.spiderCal) in Mon-first weekday order, minutes since midnight.
 const hmMin = (s) => { const m = String(s ?? '').trim().match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
-export const SPIDER_VIRTUAL = new Set(['00Str', '00Fin']); // Spider's automatic start / finish milestones: no logic of their own
+export const SPIDER_VIRTUAL = new Set(['00Str', '00Fin']); // Spider's automatic start / finish milestones (ordinary milestones of the minute network; left out of spiderStaleExport)
 
 const mergeOverlap = (iv) => iv.slice().sort((a, b) => a[0] - b[0]).reduce((out, [s, f]) => { const l = out[out.length - 1]; if (l && s < l[1]) l[1] = Math.max(l[1], f); else out.push([s, f]); return out; }, []);
 
