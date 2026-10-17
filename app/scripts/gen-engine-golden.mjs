@@ -1,6 +1,5 @@
 // Golden files for the Rust engine port (engine-rs/): the JS engine (src/engine/engine.js) is the oracle and the
-// Rust crates must reproduce these numbers exactly. Slice 1: mulberry32 sequences and the day-grid calendar functions
-// on the construction / j30 / drag-calendar datasets, hand-made exception cases and seeded random calendars.
+// Rust crates must reproduce these numbers exactly: RNG, calendars, CPM, AIRL / makeOrder, costs and drag (see engine-rs/CHANGELOG.md, RS-GATE).
 //   node scripts/gen-engine-golden.mjs           write engine-rs/golden/*.json
 //   node scripts/gen-engine-golden.mjs --check   exit 1 when a committed golden file differs from what the engine gives now
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -249,7 +248,102 @@ for (const n of [500, 2000]) for (let seed = 1; seed <= 6; seed++) {
   v8sort.push({ n, seed, out: xs.map((_, i) => i).sort((a, b) => (r() < 0.02 ? r() - 0.5 : xs[a] - xs[b])) });
 }
 
-const files = { 'rng.json': rng, 'calendar.json': { cases }, 'cpm.json': { cases: cpmCases }, 'airl.json': { cases: airlCases, v8sort } };
+// ---- Costs and drag (slice RS-OPT.1): computeCosts + scoreOf on the CPM and the AIRL (LST) plan, and computeDragTable in both
+// modes on plain projects. The input adds the money fields to projInput. A drag row is [id, dur, withDur, withoutDur, withWd,
+// withoutWd, drag, dragWd, dragCost, critical, float]; `refuse` marks what the Rust port hands back to JS (an id outside its
+// localeCompare characters, an AIRL re-solve that fails: JS writes NaN into that row).
+const DRAG_KEYS = 'base,rows,mode', ROW_KEYS = 'id,name,dur,withDur,withoutDur,withWd,withoutWd,drag,dragWd,dragCost,critical,float';
+const COST_KEYS = 'timeCost,idleCost,penalty,total,idleByRes,lateWd', IDLE_KEYS = 'peak,idleUnitDays,cost';
+const optInput = p => ({ ...projInput(p), resources: p.resources.map(r => ({ id: r.id, cap: r.cap, rate: r.rate ?? null })),
+  dayCost: p.dayCost ?? null, deadlineWd: p.deadlineWd ?? null, penaltyPerDay: p.penaltyPerDay ?? null });
+function costsOut(label, p, res) {
+  if (!res.ok) return null;
+  const c = E.computeCosts(p, res);
+  if (Object.keys(c).join(',') !== COST_KEYS) throw new Error(`${label}: computeCosts returned keys ${Object.keys(c)}, the Rust port covers ${COST_KEYS}`);
+  for (const v of Object.values(c.idleByRes)) if (Object.keys(v).join(',') !== IDLE_KEYS) throw new Error(`${label}: idleByRes keys ${Object.keys(v)}`);
+  return { timeCost: c.timeCost, idleCost: c.idleCost, penalty: c.penalty, total: c.total, lateWd: c.lateWd,
+    idleByRes: p.resources.map(r => [c.idleByRes[r.id].peak, c.idleByRes[r.id].idleUnitDays, c.idleByRes[r.id].cost]),
+    scoreTime: E.scoreOf(p, res, 'time'), scoreCost: E.scoreOf(p, res, 'cost') };
+}
+function dragOut(label, p, opts) {
+  let t;
+  try { t = E.computeDragTable(p, opts); } catch (e) { return { error: e.message }; }
+  if (Object.keys(t).join(',') !== DRAG_KEYS) throw new Error(`${label}: computeDragTable returned keys ${Object.keys(t)}, the Rust port covers ${DRAG_KEYS}`);
+  for (const r of t.rows) if (Object.keys(r).join(',') !== ROW_KEYS) throw new Error(`${label}: drag row keys ${Object.keys(r)}`);
+  const refuse = t.rows.some(r => !/^[A-Za-z0-9 _.-]*$/.test(r.id)) ? 'id' : t.rows.some(r => Number.isNaN(r.drag)) ? 'zero' : null;
+  return { base: [t.base.makespan, t.base.makespanWd], refuse,
+    rows: refuse ? [] : t.rows.map(r => [r.id, r.dur, r.withDur, r.withoutDur, r.withWd, r.withoutWd, r.drag, r.dragWd, r.dragCost, r.critical, r.float]) };
+}
+function optCase(label, p, order = null) {
+  const lst = (() => { try { return E.makeOrder(p, 'LST'); } catch { return null; } })();
+  return { label, input: optInput(p), ...(order ? { order } : {}),
+    costs: { cpm: costsOut(label, p, E.solveCPM(p)), airl: lst ? costsOut(label, p, E.airl(p, order || lst)) : null },
+    drag: { cpm: dragOut(label, p, { mode: 'cpm', ...(order ? { order } : {}) }), airl: dragOut(label, p, { mode: 'airl', ...(order ? { order } : {}) }) } };
+}
+const optCases = [];
+for (const [key, build] of Object.entries({ construction: E.buildConstruction, j30: E.buildJ30, j120: E.buildJ120,
+  dragFig1: E.buildDragFig1, dragReverse: E.buildDragReverse, dragCalendar: E.buildDragCalendar })) optCases.push(optCase(key, build()));
+{
+  const p = E.buildFromSMText(readFileSync(smPath, 'utf8'), 'j12051_2.sm');
+  const best = JSON.parse(readFileSync(join(dirname(smPath), '..', 'best-order-227.json'), 'utf8'));
+  optCases.push(optCase('j12051_2', p, best.order));
+}
+{ const p = E.buildDragFig1(); p.activities[0].preds = [{ id: 'C', type: 'FS', lag: 0 }]; optCases.push(optCase('cycle/A-B-C', p)); }
+{ const p = E.buildDragFig1(); p.activities[2].id = 'C#'; p.activities[2].name = 'C#'; optCases.push(optCase('refuse/id', p)); }
+{ // a resource anomaly: without A2 or A3 the AIRL plan finishes later, past a grid that ends on the plan's last day
+  const acts = [['A0', 2, [], 1], ['A1', 3, ['A0'], 1], ['A2', 1, ['A0', 'A0'], 2], ['A3', 2, ['A1', 'A0'], 3], ['A4', 4, [], 3], ['A5', 3, ['A0'], 3], ['A6', 4, [], 2]]
+    .map(([id, dur, ps, u]) => ({ id, dur, preds: ps.map(q => ({ id: q, type: 'FS', lag: 0 })), req: { R: u } }));
+  const at = H => ({ horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'All days', [1, 1, 1, 1, 1, 1, 1], 0, H) }, resources: [{ id: 'R', cap: 3, rate: 10 }], activities: acts, dayCost: 100 });
+  const p = at(E.airl(at(100), E.makeOrder(at(100), 'LST')).makespan - 1), c = optCase('refuse/zero', p);
+  if (c.drag.airl.refuse !== 'zero') throw new Error('refuse/zero: no AIRL re-solve fails any more');
+  optCases.push(c);
+}
+// differential fuzz: seeded random resource-constrained networks as in the AIRL fuzz, with ids in mixed case and with ' ', '_',
+// '-', '.' (drag ties sort by localeCompare), fractional money fields, deadlines met and missed, now and then a shuffled priority
+// list, and in three cases of ten a horizon at the AIRL plan's end (some plans and re-solves without an activity run off the grid).
+const orr = E.mulberry32(20261020);
+const oi = (lo, hi) => lo + Math.floor(orr() * (hi - lo + 1));
+const money = () => (orr() < 0.15 ? null : orr() < 0.2 ? 0 : Math.round(orr() * 1e6) / 100);
+for (let i = 0; i < 40; i++) {
+  const n = i % 10 === 9 ? oi(40, 120) : oi(1, 24), nc = oi(1, 3), nr = oi(0, 3);
+  const resources = Array.from({ length: nr }, (_, k) => ({ id: 'R' + k, cap: oi(1, 8), rate: money() }));
+  const CH = 'aAbB_- .', ids = Array.from({ length: n }, (_, k) => (orr() < 0.5 ? 'X' + k : CH[oi(0, 7)] + k + CH[oi(0, 7)] + (orr() < 0.3 ? 'z' : '')));
+  const acts = [];
+  let work = 0;
+  for (let k = 0; k < n; k++) {
+    const preds = [];
+    for (let m = oi(0, Math.min(3, k)); m > 0; m--) preds.push({ id: ids[oi(0, k - 1)], type: LT[oi(0, 3)], lag: orr() < 0.6 ? 0 : oi(-3, 5) });
+    const req = {};
+    for (const r of resources) if (orr() < 0.6) req[r.id] = oi(0, r.cap);
+    const a = { id: ids[k], dur: orr() < 0.12 ? 0 : oi(1, 8), preds, req };
+    work += a.dur;
+    if (orr() < 0.5) a.cal = 'c' + oi(0, nc - 1);
+    acts.push(a);
+  }
+  const tight = orr() < 0.3, cals = [];
+  for (let c = 0; c < nc; c++) {
+    const week = Array.from({ length: 7 }, () => (orr() < 0.8 ? 1 : 0)); week[oi(0, 6)] = 1;
+    const x = orr() < 0.5 ? null : [oi(0, 6), oi(0, 4)].map(k => Array.from({ length: k }, () => oi(-2, 2 * work + 22)));
+    cals.push([week, oi(0, 6), x]);
+  }
+  const build = H => Object.fromEntries(cals.map(([week, d0, x], c) => ['c' + c, x ? E.makeCalendarWithExceptions('c' + c, 'Cal ' + c, week, d0, H, ...x) : E.makeCalendar('c' + c, 'Cal ' + c, week, d0, H)]));
+  for (let k = n - 1; k > 0; k--) { const j = oi(0, k); [acts[k], acts[j]] = [acts[j], acts[k]]; }
+  const p = { horizon: 2 * work + 20, defaultCal: 'c0', calendars: build(2 * work + 20), resources, activities: acts, dayCost: money(),
+    deadlineWd: orr() < 0.4 ? null : oi(0, work + 5) + (orr() < 0.3 ? 0.5 : 0), penaltyPerDay: money() };
+  let order = null;
+  if (orr() < 0.25) { order = acts.map(a => a.id); for (let k = n - 1; k > 0; k--) { const j = oi(0, k); [order[k], order[j]] = [order[j], order[k]]; } }
+  if (tight) { // the grid ends on the AIRL plan's last day (a re-solve that finishes later runs off it) or one day before it
+    let mk = null; try { const r = E.airl(p, order || E.makeOrder(p, 'LST')); if (r.ok) mk = r.makespan; } catch {}
+    if (mk != null) { p.horizon = Math.max(0, mk - oi(1, 2)); p.calendars = build(p.horizon); }
+  }
+  optCases.push(optCase(`fuzz/${i}`, p, order));
+}
+// localeCompare on the characters the Rust port sorts: random pairs and their sign
+const lr = E.mulberry32(20261021), LC = ' _-.09azAZ';
+const lid = () => Array.from({ length: Math.floor(lr() * 5) }, () => LC[Math.floor(lr() * LC.length)]).join('');
+const localeCompare = Array.from({ length: 400 }, () => { const a = lid(), b = lid(); return [a, b, Math.sign(a.localeCompare(b))]; });
+
+const files = { 'rng.json': rng, 'calendar.json': { cases }, 'cpm.json': { cases: cpmCases }, 'airl.json': { cases: airlCases, v8sort }, 'opt.json': { cases: optCases, localeCompare } };
 mkdirSync(OUT, { recursive: true });
 let stale = 0;
 for (const [name, data] of Object.entries(files)) {
