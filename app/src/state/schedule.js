@@ -385,7 +385,8 @@ export const scheduleActions = {
   dragTable(mode) {
     const key = mode + ':' + this.state.editRev + ':' + (this.leveled ? this.span(this.leveled) : 'x'), cache = this._dragCache;
     if (cache[key]) return cache[key];
-    const project = this.project, o = { mode, order: this.order };
+    // AIRL: the list the plan on screen placed (F18a / F18b re-order the rule order at Level), else the rule order
+    const project = this.project, o = { mode, order: (this.leveled && this.leveled.mode === 'airl' && this.leveled.order) || this.order };
     if (project.activities.length < 2000) {
       try { return (cache[key] = this.E.computeDragTable(project, o)); }
       catch (e) { return (cache[key] = { rows: [], mode, error: e.message }); } // a loop or a plan that does not fit: an empty table with the reason, not a crashed page

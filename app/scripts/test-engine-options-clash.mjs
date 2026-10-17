@@ -141,6 +141,10 @@ const starts = (r, ...ids) => ids.map(i => r.S[i]);
   eq(b.leveled.order, b.order, 'Optimize with F18a on: the plan keeps the order the search found');
   const plain = mk([['A', 3], ['B', 2, ['A']]]), c = optimize(plain);
   ok(c.leveled === c._opt.best.res, 'Optimize with every option off: the search result itself (unchanged)');
+  // the AIRL drag table measures the plan on screen: with F18a on, Level placed the priority list, not the rule order
+  const pq = on(mk([['A', 4], ['B', 2, [], { R: 1 }, { priority: 9 }], ['C', 1, ['A']]]), { field: 'ES' }), lv = lvl(pq, ['A', 'B', 'C']);
+  const d = { E, project: pq, order: ['A', 'B', 'C'], leveled: lv, _dragCache: {}, state: { editRev: 0 }, span: (r) => r.makespan, dragTable: scheduleActions.dragTable };
+  eq(d.dragTable('airl').base.S, lv.S, 'AIRL drag with F18a on: the base plan is the levelled plan on screen');
 }
 
 // ---------------------------------------------------------------- 3. neutral ON = baseline; ON with data: effect table
