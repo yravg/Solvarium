@@ -8,6 +8,7 @@ import { a20Project } from '../src/workspace/logic/riskScenarios.js';
 import { threeScenarios, hasScenarios } from '../src/analysis/risk/threeScenarios.js';
 import { inputCdf } from '../src/workspace/logic/spiderFields/risk.js';
 import { spiderFixture } from './fixtures.mjs';
+import { simulate } from '../src/analysis/risk/mc.js';
 import * as E from '../src/engine/engine.js';
 
 let fails = 0;
@@ -40,8 +41,8 @@ ok(get('risk.contFin') === '2009-08-17' && near(get('risk.probTerm3'), 60.869565
 ok(get('risk.probTermMc') == null && get('risk.durProbDMc') == null, 'no Monte Carlo run: the [Probability Monte Carlo] fields are blank');
 const rows = new Map(selectFieldRows(cat).map(r => [r.code, r]));
 const wired = ['DurProbD_MCPRB', 'DurProbD', 'DurContrD', 'DurCritD', 'DurProb_MCPRB', 'DurProb', 'DurContr', 'DurCrit', 'rReserv', 'TargetStart', 'rReservFin', 'TargetFin', 'ProbTerm_MCPRB',
-  'ProbTerm', 'ContFin', 'rCostDiff', 'CostProb_MCPRB', 'CostProb', 'CostContr', 'rCostPlan', 'WorkLoadProb_MCPRB', 'WorkLoadProb', 'WorkLoadContr', 'WorkLoadCrit', 'NPV_Prob', 'NPV_Contr', 'NPV_Crit', 'IRR_Prob', 'IRR_Contr', 'IRR_Crit'];
-ok(wired.every(c => rows.get(c) && rows.get(c).field && rows.get(c).field.key.startsWith('risk.')), '30 Risk analysis codes bind to the risk fields (TargetStart / TargetFin / ProbTerm by BIND)');
+  'ProbTerm', 'ContFin', 'rCostDiff', 'CostProb_MCPRB', 'CostProb', 'CostContr', 'rCostPlan', 'WorkLoadProb_MCPRB', 'WorkLoadProb', 'WorkLoadContr', 'WorkLoadCrit', 'NPV_Prob', 'NPV_Contr', 'NPV_Crit', 'IRR_Prob', 'IRR_Contr', 'IRR_Crit', 'NPV_Prob_MCPRB', 'IRR_Prob_MCPRB'];
+ok(wired.every(c => rows.get(c) && rows.get(c).field && rows.get(c).field.key.startsWith('risk.')), wired.length + ' Risk analysis codes bind to the risk fields (TargetStart / TargetFin / ProbTerm by BIND)');
 
 // --- Monte Carlo: share of iterations on or below the target
 const tri = { o: 3, ml: 4, p: 7, dist: 'tri' };
@@ -52,6 +53,28 @@ ok(getR('risk.probTermMc') === 50, 'Finish [Probability Monte Carlo]: 2 of 4 ite
 const a1 = pu.activities.find(a => a.id === 'A1');
 ok(near(getR('risk.durProbDMc', a1), 70, 1e-6) && near(getR('risk.costProbMc', a1), 70, 1e-6) && near(getR('risk.wlProbMc', a1), 70, 1e-6), 'duration / cost / resource-hours [Probability Monte Carlo] of A1 at its 70 % target = 70 % (same triangle the run draws)');
 
+// NPV / IRR [Probability Monte Carlo]: the activity's cash flow on each iteration's start / finish. A1 (400 per working day, no discount): runs of 4, 5, 6, 7 wd
+// from day 0 -> NPV -1600, -2000, -2400, -2800; the target -2041.05 is met or beaten by 2 of 4 = 50 %. The run keeps no start: blank.
+{ const cal = pu.calendars[pu.defaultCal], endOf = (wd) => { let t = 0, c = 0; while (c < wd) if (cal.isWork[t++]) c++; return t; };
+  const r4 = { tracked: ['A1'], start: [[0, 0, 0, 0]], finish: [[4, 5, 6, 7].map(endOf)], crit: {} };
+  const byN = new Map(catalog('activities', pu, { ...cx, risk: r4 }).map(f => [f.key, f])), g = (k) => byN.get(k).get(a1, {}, a1);
+  ok(near(g('risk.npvContr'), -400 * (7 - Math.sqrt(3.6))) && g('risk.npvProbMc') === 50, 'NPV [Probability Monte Carlo] of A1: 2 of 4 iterations (-1600, -2000) reach the target -2041.05 = 50 %');
+  ok(g('risk.irrProbMc') == null, 'IRR [Probability Monte Carlo]: blank without an IRR target (costs only, no sign change)');
+  ok(byR.get('risk.npvProbMc').get(a5, {}, a5) == null && getR('risk.npvProbMc', a1) == null, 'blank for an untracked activity and for a run that keeps no starts');
+  // IRR: a receipt of 3000 on A1 a month after it, monthly periods. Flows -C (Jul 2009), +3000 (Aug) -> IRR = 3000 / C - 1 per month:
+  // 4 wd 87.5 %, 5 wd 50 %, 6 wd 25 %, 7 wd 7.14 %; the [Target] of the three versions (65.8 %) is met by 1 of 4 = 25 %
+  const pi = { ...pu, ext: { ...pu.ext, F73: { src: 'project', settings: { period: 'month', useDiscount: false }, generated: [{ id: 'A1', due: '2009-08-20', amount: 3000 }] } } };
+  const byI = new Map(catalog('activities', pi, { ...cx, risk: r4 }).map(f => [f.key, f])), gi = (k) => byI.get(k).get(a1, {}, a1), t = gi('risk.irrContr');
+  const irrs = [4, 5, 6, 7].map(d => 100 * (3000 / (400 * d) - 1)), hand = 100 * irrs.filter(x => x >= t - 1e-9).length / 4;
+  console.log('    IRR [Target] of A1 = ' + t + ', per-iteration IRR ' + irrs.map(x => x.toFixed(2)).join(' / ') + ' %');
+  ok(t != null && hand === 25 && gi('risk.irrProbMc') === hand, 'IRR [Probability Monte Carlo] of A1 = share of the hand IRRs on or above the target = ' + hand + ' %'); }
+// a real run keeps the start of every tracked activity per iteration: A1 (first, triangle 3 / 4 / 7) always starts on day 0, the field = the share of its
+// sampled runs costing at most the target (400 x 5.1026 wd -> runs of 3, 4 or 5 wd)
+{ const run = simulate(pu, { inputs: { A1: { o: 3, ml: 4, p: 7, dist: 'tri' } }, tracked: ['A1'] }, { iterations: 300, seed: 5 });
+  const cal = pu.calendars[pu.defaultCal], wd = (f) => { let c = 0; for (let t = 0; t < f; t++) if (cal.isWork[t]) c++; return c; };
+  const share = 100 * run.finish[0].filter(f => -400 * wd(f) >= -400 * (7 - Math.sqrt(3.6)) - 1e-9).length / run.iterations;
+  const v = new Map(catalog('activities', pu, { ...cx, risk: run }).map(f => [f.key, f])).get('risk.npvProbMc').get(a1, {}, a1);
+  ok(run.ok && run.start[0].length === 300 && run.start[0].every(x => x === 0) && share > 0 && share < 100 && near(v, share, 1e-9), 'simulate() keeps the starts; NPV [Probability Monte Carlo] of A1 over 300 iterations = ' + (v == null ? v : v.toFixed(2)) + ' % (hand ' + share.toFixed(2) + ' %)'); }
 // --- golden: the rule on Spider's own Monte Carlo iterations (the project rows of the success-probability trend)
 const f = spiderFixture('spider-client-a');
 if (!existsSync(f)) console.log('  SKIP Spider export (AIRL_SPIDER_DIR / spider-client-a not set)');
@@ -67,6 +90,10 @@ else {
   ok(got.length > 0 && hit === got.length, 'Spider\'s Monte Carlo probability = the share of its iterations on or below the target, every trend row');
   const ts = (j.trendsProbability || []).filter(r => r.f_Method === '3 Scenarios').length;
   console.log('  note: ' + ts + ' three-scenario trend rows carry no versions to score (the optimistic / pessimistic versions are not in the export)');
+  // f_CritIndex (help idh_dlgsetmoncaranalysis: iterations where the activity was critical / all iterations) is computed by the run (mc.js critCount) and blank
+  // without one. Spider's values cannot be rebuilt from the export: its Monte Carlo tables hold project-level rows only and no activity carries its Opt- / Pess- ranges.
+  const objs = [...new Set(mc.map(x => x.ObjCode))], ranged = (j.activities || []).filter(a => Object.keys(a).some(k => /^(Opt|Pess|ML)[-_]/.test(k))).length;
+  console.log('  note: f_CritIndex not reproducible from the export: Monte Carlo rows of ' + objs.join(', ') + ' only, ' + ranged + ' activities with Opt- / Pess- ranges');
 }
 console.log(fails ? `\n${fails} FAILED` : '\nrisk fields: all checks passed');
 process.exit(fails ? 1 : 0);
