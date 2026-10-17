@@ -1,2 +1,5 @@
 /target/
 /gen/
+# RS-DESK.2 sidecar build output (sidecar/build.mjs): the SEA executable and its bundle
+/binaries/
+/sidecar/out/

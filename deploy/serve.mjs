@@ -133,7 +133,7 @@ export async function createApp(opts = {}) {
   const libraryDir = opts.libraryDir ?? process.env.SCHEDMATE_LIBRARY_DIR ?? '';
   if (!existsSync(path.join(root, 'index.html'))) throw new Error('no build at ' + root + ' (run npm run build in app/)');
 
-  const imp = (f) => import(pathToFileURL(path.join(appDir, f)).href);
+  const imp = async (f) => (opts.modules && opts.modules[f]) || import(pathToFileURL(path.join(appDir, f)).href); // modules: the desktop sidecar's bundle hands them over
   const { modelSetupMiddleware } = await imp('modelsetup.mjs');
   if (dataDir) mkdirSync(dataDir, { recursive: true });
   const modelFile = dataDir ? path.join(dataDir, 'model-setup.local.json') : undefined;
@@ -206,6 +206,7 @@ export async function createApp(opts = {}) {
     const pathname = url.pathname;
     const fail = (e) => { console.error('request failed:', req.method, pathname, e && e.message); if (!res.headersSent) sendJson(res, 500, { error: 'server error' }); else res.destroy(); };
     try {
+      if (opts.hostPattern && !opts.hostPattern.test(req.headers.host || '')) return sendJson(res, 403, { error: 'bad host' }); // desktop: no DNS rebinding
       if (pathname === '/healthz') return sendJson(res, 200, { ok: true, version: info.version, commit: info.commit });
       if (pathname.startsWith('/api/library')) {
         if (!libraryApi) return sendJson(res, 404, { error: 'folder library is off on this server' });
