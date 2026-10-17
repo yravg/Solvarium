@@ -148,6 +148,20 @@ fn family(
     .to_string()
 }
 
+/// RS-FLD.10: the Risk analysis fields (`solvarium_fields::risk`) of `riskInput` JSON: `{"rows":[[..]]}`, one `risk::KEYS` row per activity,
+/// or `{"error":..,"unsupported":true}` (the caller answers with risk.js `riskRows`).
+#[wasm_bindgen]
+pub fn fields_risk(input: &str) -> String {
+    let rows = serde_json::from_str::<solvarium_fields::risk::RiskInput>(input)
+        .map_err(|e| format!("bad risk input ({e})"))
+        .and_then(|i| solvarium_fields::risk::risk_rows(&i).map_err(|e| e.to_string()));
+    match rows {
+        Ok(rows) => json!({ "rows": rows }),
+        Err(why) => refuse(format!("{why}: the JS risk fields answer")),
+    }
+    .to_string()
+}
+
 /// RS-FLD.4: the cost fields (`solvarium_fields::cost::spider_cost_rows`) of `spiderCostRows` input `{ tables, acts }`: `rows` = one
 /// `{ plan, fact, total, comps }` per activity, or `null` when the project has no cost components.
 #[wasm_bindgen]

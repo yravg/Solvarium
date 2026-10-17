@@ -15,6 +15,7 @@ import { floatNetInput, floatBaseInput, wbsInput } from '../src/engine/engineApi
 import { build, act, link, sd } from './spider-synth.mjs';
 import { assignGolden } from './golden-fields-assign.mjs';
 import { costFinanceGolden } from './golden-fields-cost.mjs';
+import { riskGolden } from './golden-fields-risk.mjs';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'engine-rs', 'golden');
 const check = process.argv.includes('--check');
@@ -521,6 +522,7 @@ const files = { 'rng.json': rng, 'calendar.json': { cases }, 'cpm.json': { cases
 files['fields-attrs.json'] = attrsGolden(); // RS-FLD.6
 files['fields-assign.json'] = assignGolden(); // RS-FLD.8
 Object.assign(files, costFinanceGolden()); // RS-FLD.4 cost / finance / EVA
+files['fields-risk.json'] = riskGolden(); // RS-FLD.10
 mkdirSync(OUT, { recursive: true });
 let stale = 0;
 for (const [name, data] of Object.entries(files)) {
