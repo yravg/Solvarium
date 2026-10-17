@@ -518,6 +518,7 @@ export function spiderToProject(textOrObj, opts = {}) {
       ...(dph === 'Switch' ? { dph: 'Switch', sw: { state: str(a.f_SwitchState, 'Yes') === 'No' ? 'No' : 'Yes', ...(a.f_SwitchCondition ? { formula: str(a.f_SwitchCondition) } : {}) } } : {}),
       ...(dph === 'Trigger' ? { dph: 'Trigger', trig: { prob: num(a.f_TriggerProb), mc: str(a.f_DoMC, 'Yes') !== 'No' } } : {}),
       ...(cancelled ? { cancelled: true } : {}),
+      ...(str(a.Notes) ? { notes: str(a.Notes) } : {}), ...(str(a.Prior) !== '' && Number.isFinite(num(a.Prior, NaN)) ? { priority: num(a.Prior) } : {}), // the property dialog's Notes and Priority (Select fields Notes / Prior)
       spider: { dph, alap: str(a.Alap, 'ASAP'), volPlan: num(a.VolPlan, null), unit: str(a.Unit), durPlanH: num(a.DurPlan, null), calen: str(a.Calen), ...(a.FactStart ? { factStart: str(a.FactStart) } : {}), ...(a.FactFin ? { factFin: str(a.FactFin) } : {}) },
     });
   }

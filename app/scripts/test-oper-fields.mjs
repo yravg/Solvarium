@@ -44,13 +44,13 @@ eq([val(P0, 'f_PriorRelative', 'A4'), val(P0, 'RiskCode', 'A4'), val(P0, 'Target
 const P1 = { ...P0, activities: P0.activities.map(a => a.id === 'A4' ? { ...a, scalable: true, keyVol: true, satellite: true, mc: true, relPriority: 7, riskCode: 'R1', targetStart: 3, targetFin: 9,
   intr: { split: true, continuous: true, minChunk: 4, minChunkUnit: 'Hour' } } : a.id === 'A5' ? { ...a, cancelled: true } : a) };
 eq(['Split', 'f_ContinuousWork', 'MultSpend', 'f_KeyVolume', 'f_IsSatellite', 'f_DoMC'].map(f => val(P1, f, 'A4')), ['Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes'], 'model flags read as Yes');
-eq([val(P1, 'f_InterruptNotLong', 'A4'), val(P1, 'f_InterruptNotLongUnit', 'A4'), val(P1, 'f_PriorRelative', 'A4'), val(P1, 'RiskCode', 'A4')], [4, 'Hour', 7, 'R1'], 'minimum chunk, its unit, relative priority, risk code');
+eq([val(P1, 'f_InterruptNotLong', 'A4'), val(P1, 'f_InterruptNotLongDur', 'A4'), val(P1, 'f_InterruptNotLongUnit', 'A4'), val(P1, 'f_PriorRelative', 'A4'), val(P1, 'RiskCode', 'A4')], ['Yes', 4, 'Hour', 7, 'R1'], 'restricted interruptions, minimum chunk, its unit, relative priority, risk code');
 eq([val(P1, 'TargetStart', 'A4'), val(P1, 'TargetFin', 'A4')], ['2024-07-18', '2024-07-23'], 'target dates: day 3 = 18 Jul, last day 8 = 23 Jul');
 eq(val(P1, 'f_Canceled', 'A5'), 'Yes', 'a cancelled branch');
 
 // Spider source fallback (model silent): Split, f_Adjusted, f_PriorRelative come from the activity row
-const P2 = { ...P0, spiderSource: { activities: [{ Code: 'A6', Split: 'Yes', f_ContinuousWork: 'Yes', f_Adjusted: 'Yes', f_PriorRelative: '3', f_InterruptNotLong: '2', f_InterruptNotLongUnit: 'Day' }] } };
-eq(['Split', 'f_ContinuousWork', 'f_Adjusted', 'f_PriorRelative', 'f_InterruptNotLong', 'f_InterruptNotLongUnit'].map(f => val(P2, f, 'A6')), ['Yes', 'Yes', 'Yes', 3, 2, 'Day'], 'source row fills what the model does not hold');
+const P2 = { ...P0, spiderSource: { activities: [{ Code: 'A6', Split: 'Yes', f_ContinuousWork: 'Yes', f_Adjusted: 'Yes', f_PriorRelative: '3', f_InterruptNotLong: 'Yes', f_InterruptNotLongDur: '2', f_InterruptNotLongUnit: 'Day' }] } };
+eq(['Split', 'f_ContinuousWork', 'f_Adjusted', 'f_PriorRelative', 'f_InterruptNotLong', 'f_InterruptNotLongDur', 'f_InterruptNotLongUnit'].map(f => val(P2, f, 'A6')), ['Yes', 'Yes', 'Yes', 3, 'Yes', 2, 'Day'], 'source row fills what the model does not hold');
 eq(val(P2, 'Split', 'A7'), 'No', 'an activity without a source row reads No');
 eq(val({ ...P1, spiderSource: { activities: [{ Code: 'A4', Split: 'No' }] } }, 'Split', 'A4'), 'Yes', 'the model wins over the source');
 
