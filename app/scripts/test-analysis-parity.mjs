@@ -371,15 +371,29 @@ console.log('free float');
   const exp = { code: 'A', h: 8, expEnd: '2024-10-14 17:00' };
   ok(gap(exp, { sched_use_expect_end_flag: 'Y' }) === 0, 'expected finish with Use Expected Finish Dates on: free float 0');
   ok(gap(exp, { sched_use_expect_end_flag: 'N' }) === 32 * 60, 'expected finish with the option off: ignored, 32 h');
-  // successors that already started do not bound free float: their dates are actuals, not early dates (A -FS-> X keeps its 32 h)
+  // successors that already started: P6 measures free float against its own early dates of them (A -FS-> X alone gives 32 h).
+  //   Retained logic: a completed successor counts at the date its predecessors give it, never before the data date. C, completed,
+  //   follows A and M (16 h, Mon 08:00 to Tue 17:00): its early start is Wed 08:00, so A (ends Mon 17:00) keeps Tue = 8 h. An in-progress
+  //   successor counts at its remaining start: B behind A starts its remaining work Tue 08:00, so A's free float is 0 (FS: Mon 17:00 to Tue 08:00; SS: B's remaining start follows A's start, Mon 08:00).
+  //   Progress override: P6 leaves completed successors and in-progress ones entered at their start out: A keeps its 32 h to X.
+  const ovr = { sched_progress_override: 'Y', sched_retained_logic: 'N' };
   const done = { status: 'TK_Complete', p6: { act_start_date: '2024-10-07 08:00', act_end_date: '2024-10-07 17:00', remain_drtn_hr_cnt: '0' } };
-  const runA = (extra, links2) => { const net = networkFromXer(xer({ tasks: [{ code: 'L', h: 40 }, { code: 'A', h: 8 }, { code: 'X', h: 8 }, extra], links: [['L', 'X'], ['A', 'X'], ...links2] })); return solveTimeCpm(net).FF[code(net, 'A')]; };
-  ok(runA({ code: 'C', h: 8, ...done }, [['A', 'C']]) === 32 * 60, 'a completed successor does not limit free float');
+  const runA = (extra, links2, so) => { const net = networkFromXer(xer({ tasks: [{ code: 'L', h: 40 }, { code: 'A', h: 8 }, { code: 'X', h: 8 }, { code: 'M', h: 16 }, extra], links: [['L', 'X'], ['A', 'X'], ...links2], so })); return solveTimeCpm(net).FF[code(net, 'A')]; };
+  const doneC = { code: 'C', h: 8, ...done };
+  ok(runA(doneC, [['A', 'C'], ['M', 'C']]) === 8 * 60, 'retained logic: a completed successor counts at the date its predecessors give it (8 h)');
+  ok(runA(doneC, [['A', 'C']]) === 0, 'retained logic: a completed successor held only by A counts at the moment after A (0 h)');
+  ok(runA(doneC, [['A', 'C'], ['M', 'C']], ovr) === 32 * 60, 'progress override: a completed successor does not limit free float');
   const act = { code: 'B', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '16' } };
-  ok(runA(act, [['A', 'B']]) === 32 * 60 && runA(act, [['A', 'B', 'SS']]) === 32 * 60, 'an in-progress successor entered at its start (FS, SS) does not limit free float');
+  ok(runA(act, [['A', 'B']]) === 0 && runA(act, [['A', 'B', 'SS']]) === 0, 'retained logic: an in-progress successor counts at its remaining start (FS and SS: 0 h)');
+  ok(runA(act, [['A', 'B']], ovr) === 32 * 60 && runA(act, [['A', 'B', 'SS']], ovr) === 32 * 60, 'progress override: an in-progress successor entered at its start (FS, SS) does not limit free float');
+  // an in-progress activity's start-side link leaves from its remaining start (retained logic), and P6 leaves it out under progress override:
+  //   P (started Mon 07/10, 8 h left from the data date Mon 14/10 08:00 to 17:00) -SS-> Q (8 h, nothing else): Q starts Mon 08:00, P's free float 0;
+  //   override: no successor left, so the slack to the project finish (X ends Mon 21/10 17:00) = 40 h
+  const runP = (so) => { const net = networkFromXer(xer({ tasks: [{ code: 'L', h: 40 }, { code: 'X', h: 8 }, { code: 'P', h: 16, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '8' } }, { code: 'Q', h: 8 }], links: [['L', 'X'], ['P', 'Q', 'SS']], so })); return solveTimeCpm(net).FF[code(net, 'P')]; };
+  ok(runP() === 0 && runP(ovr) === 40 * 60, 'in-progress activity, SS link: from its remaining start under retained logic (0 h), left out under progress override (40 h)');
   // only started successors left: retained logic gives 0 (the activity is out of sequence), progress override the slack to the project finish
   const onlyStarted = (so) => { const net = networkFromXer(xer({ tasks: [{ code: 'L', h: 40 }, { code: 'A', h: 8 }, { ...act }], links: [['A', 'B']], so })); return solveTimeCpm(net).FF[code(net, 'A')]; };
-  ok(onlyStarted({}) === 0 && onlyStarted({ sched_progress_override: 'Y', sched_retained_logic: 'N' }) === 32 * 60, 'every successor started: free float 0 under retained logic, project-finish slack under progress override');
+  ok(onlyStarted({}) === 0 && onlyStarted(ovr) === 32 * 60, 'every successor started: free float 0 under retained logic, project-finish slack under progress override');
 }
 
 console.log('completed activities out of sequence');

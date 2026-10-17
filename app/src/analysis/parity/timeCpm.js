@@ -204,6 +204,7 @@ export function solveTimeCpm(net, over = {}) {
   const TF = new Array(n).fill(null), FF = new Array(n).fill(null), startDriven = new Uint8Array(n), drv = Array.from({ length: n }, () => []);
   const candsOf = new Map(); // ALAP activities: the dates their predecessors ask for, to find the driving ones again after the slide
 
+  const doneES = [];
   // ---- forward pass
   for (const i of P.order) {
     const t = tasks[i];
@@ -260,6 +261,7 @@ export function solveTimeCpm(net, over = {}) {
     }
     if ((t.cstr || []).some(q => q.type === 'CS_ALAP')) candsOf.set(i, cands);
     if (isDone) {
+      doneES[i] = es; // P6's early start of a completed activity: this date, never before the data date
       const ef = t.type === 'finish' || efMin != null && !startDriven[i] ? c.snapFinish(es) : es;
       if (!(ef > (t.actEnd ?? dd))) actual(); else { ES[i] = es; EF[i] = ef; pushed[i] = 1; }
       continue;
@@ -428,19 +430,24 @@ export function solveTimeCpm(net, over = {}) {
     TF[i] = t.status === 'Active' || o.floatType === 'FT_FF' || !o.floatType ? ff : o.floatType === 'FT_SF' ? sf : Math.min(ff, sf);
     // Free float (P6): the smallest slack to a successor, counted on this activity's calendar between the date the link
     // asks for (early date of the end the link leaves, plus its lag on the lag calendar) and the date the successor has
-    // at the end the link enters. LOE and WBS successors never count, nor do started ones (see below). No successor: slack to the project finish.
+    // at the end the link enters, P6's own early date there: under retained logic a completed successor counts at the date its predecessors
+    // give it, never before the data date, an in-progress one at its remaining start, and an in-progress activity's start-side links leave
+    // from its remaining start. Under progress override P6 leaves out completed successors, in-progress ones entered at their start and the
+    // start-side links of an in-progress activity (measured on every reference file: 99.50 -> 99.95 % exact). LOE and WBS successors never
+    // count. No successor left: slack to the project finish.
     // Never negative, and NOT clamped to total float (measured on every reference file: 99.2 % exact, against 94.7 % clamped; the
     // clamp lost a free float larger than TF on activities held by a constraint or a late finish). Stored as 0 by P6: an activity
     // with a mandatory start / finish, and one with an expected finish while Use Expected Finish Dates is on.
-    let g = null, started = false;
+    let g = null;
     for (const l of P.succ[i]) {
       const s = l.to, st = tasks[s];
       if (ES[s] == null || st.type === 'loe' || st.type === 'wbs') continue;
-      // a started successor has actual dates, not early ones: P6 leaves a completed successor, and an in-progress one entered at its start, out of free float
-      if (st.status === 'Complete' || (st.status === 'Active' && (l.type === 'FS' || l.type === 'SS'))) { started = true; continue; }
-      const base = l.type === 'FS' || l.type === 'FF' ? EF[i] : ES[i];
+      const toStart = l.type === 'FS' || l.type === 'SS', fromFinish = l.type === 'FS' || l.type === 'FF';
+      if (o.override && (st.status === 'Complete' || (st.status === 'Active' && toStart) || (t.status === 'Active' && !fromFinish))) continue;
+      const base = fromFinish ? EF[i] : t.status === 'Active' ? RS[i] ?? ES[i] : ES[i];
       const req = l.lag ? lagCal(i, s).add(base, l.lag, false) : base;
-      const d = c.idx(l.type === 'FS' || l.type === 'SS' ? ES[s] : EF[s]) - c.idx(req);
+      const at = st.status === 'Complete' ? Math.max(doneES[s] ?? dd, dd) : !toStart ? EF[s] : st.status === 'Active' ? RS[s] ?? ES[s] : ES[s];
+      const d = c.idx(at) - c.idx(req);
       if (g == null || d < g) g = d;
     }
     for (const x of t.extSucc || []) { // successors in another project of the file (lag on this activity's calendar)
@@ -448,8 +455,7 @@ export function solveTimeCpm(net, over = {}) {
       const d = c.idx(x.type === 'FS' || x.type === 'SS' ? x.ES : x.EF) - c.idx(x.lag ? c.add(base, x.lag, false) : base);
       if (g == null || d < g) g = d;
     }
-    // Only started successors left: P6 stores 0 under retained logic (the activity is out of sequence), the slack to the project finish under progress override.
-    const pinned = (o.useExpectEnd && t.expEnd != null) || (t.cstr || []).some(k => k.type === 'CS_MANDSTART' || k.type === 'CS_MANDFIN') || (g == null && started && !o.override);
+    const pinned = (o.useExpectEnd && t.expEnd != null) || (t.cstr || []).some(k => k.type === 'CS_MANDSTART' || k.type === 'CS_MANDFIN');
     FF[i] = pinned ? 0 : Math.max(0, g ?? c.idx(finish) - c.idx(EF[i]));
   }
   if (o.criticalType === 'CT_DrivPath') {
