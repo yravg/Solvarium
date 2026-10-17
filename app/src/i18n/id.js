@@ -2313,6 +2313,7 @@ export default {
   'shell.sub_assurance_parity': 'Paritas',
   'shell.sub_assurance_quality': 'Kualitas',
   'shell.sub_assurance_ribbon': 'Ribbon',
+  'shell.sub_assurance_fuse': 'Fuse',
   'shell.sub_assurance_scorecard': 'Scorecard',
   'shell.sub_forensics_compare': 'Bandingkan',
   'shell.sub_forensics_eot': 'Register EoT',
