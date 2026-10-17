@@ -25,6 +25,11 @@ function srcRows(project) {
 }
 const memo = new WeakMap(); // per project: what a whole-project pass computes once
 const once = (project, key, fn) => { let o = memo.get(project); if (!o) memo.set(project, o = {}); return key in o ? o[key] : (o[key] = fn()); };
+// per Spider analysis: activity code -> its FS successors with a positive lag, each with the lag calendar of spiderFloats.js
+const lagCache = new WeakMap();
+const lagSuccs = (an) => { let m = lagCache.get(an); if (m) return m; m = new Map(); const { tasks, cals } = an.net, o = an.net.options || {};
+  for (const l of an.net.links) if (l.type === 'FS' && l.lag > 0) { const k = tasks[l.from].code; (m.get(k) || m.set(k, []).get(k)).push({ to: l.to, lag: l.lag, c: (l.cal && cals[l.cal]) || cals[o.projCal] || cals[tasks[l.from].cal] }); }
+  lagCache.set(an, m); return m; };
 const minute = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' '); // Spider's wall-clock moments are UTC ms
 
 export function fields(project, ctx, F, h) {
@@ -57,7 +62,10 @@ export function fields(project, ctx, F, h) {
   // Finish [Latest]: the early finish moved by the super reserve in the activity's own calendar (Spider minute CPM; day grid: whole working days)
   const superFin = (a) => {
     const r = ctx.sp && dphOf(a) !== 'Milestone' ? ctx.sp(a.id) : null; if (!r) return ''; // Spider writes none for a milestone (17 of 17 in the exports)
-    if (r.EF != null && r.super != null && project.spiderSource) { const an = spiderAnalysis(project), c = an && an.net && an.net.cals[r.plainCal]; return c ? minute(c.add(r.EF, r.super, false)) : ''; }
+    if (r.EF != null && r.super != null && project.spiderSource) { const an = spiderAnalysis(project), c = an && an.net && an.net.cals[r.plainCal]; if (!c) return '';
+      // no super float and a lagged FS successor sets the finish: Spider writes LS(succ) - lag as the next working start (X1: 11/17 08:00, not 11/16 17:00). ASSUMED from that one export case
+      if (r.super === 0) for (const l of lagSuccs(an).get(a.id) || []) { const m = l.c.add(an.res.LS[l.to], -l.lag, false); if (c.snapFinish(m) === r.EF) return minute(c.snapStart(m)); }
+      return minute(c.add(r.EF, r.super, false)); }
     const f = fin(a), cal = (project.calendars || {})[a.cal || project.defaultCal];
     if (f == null || r.superD == null || !cal) return '';
     const g = E.addWork(cal, f, Math.round(r.superD));

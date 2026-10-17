@@ -60,11 +60,19 @@ for (const c of CODES) { const s = sc.get(c); ok(s && s.compared >= (/Opers/.tes
   const e3 = openExport(build({ acts: [act('G', 8, { Start: T(1, 8), Fin: T(1, 17), StartDir: T(1, 8) })] })), s3 = scoreExport(e3, { codes: ['StartDir', 'Start', 'Fin'] });
   ok(['StartDir', 'Start', 'Fin'].every(k => s3.get(k) && s3.get(k).compared === 1 && s3.get(k).matched === 1), 'StartDir on the project start: ' + ['StartDir', 'Start', 'Fin'].map(k => k + ' ' + (s3.get(k) ? s3.get(k).matched + '/' + s3.get(k).compared + (s3.get(k).misses[0] ? JSON.stringify(s3.get(k).misses[0]) : '') : '-')).join(', '));
 }
+// Finish [Latest] through a lagged FS link (exports: X1 critical, 11/17 08:00; X3 with super float, 07/21 17:00): A 8 h Mon and D 4 h Mon 08-12,
+// both FS + 8 h -> B 8 h, so B Wed 08:00 - 17:00. Super finish = LS(B) - 8 h = Tue 08:00. A (no super float) writes that moment as it is; D (4 h super float) writes
+// EF + 4 h = Mon 17:00; B (no successor) its finish Wed 17:00.
+{
+  const e3 = openExport(build({ acts: [act('A', 8), act('D', 4), act('B', 8)], links: [link('A', 'B', 'FS', 8), link('D', 'B', 'FS', 8)] }));
+  const col = e3.cols.find(r => r.code === 'FinSuperAlap'), v = (id) => e3.value(col, e3.project.activities.find(a => a.id === id));
+  ok(v('A') === '2024-01-02 08:00' && v('D') === '2024-01-01 17:00' && v('B') === '2024-01-03 17:00', 'Finish [Latest] through a lagged FS link: A ' + v('A') + ', D ' + v('D') + ', B ' + v('B'));
+}
 
 // 3. the owner's CPM exports
 console.log('3. golden: the owner\'s Spider CPM exports');
 // fields every compared cell of every export must match (raise the list as the fields are fixed)
-const EXACT = [], KEEP = +(process.env.GOLDEN_MISSES || 3);
+const EXACT = ['FinSuperAlap'], KEEP = +(process.env.GOLDEN_MISSES || 3);
 const files = [...new Set([...SPIDER_KEYS, ...SPIDER_KEYS.map(k => k + '-cpd')].map(spiderFixture))].filter(existsSync);
 if (!files.length) console.log('  SKIP: no Spider exports (set AIRL_SPIDER_DIR and AIRL_SPIDER_MAP)');
 else {
