@@ -46,9 +46,9 @@ ok(by.get('DurPlanD').field && by.get('DurPlanD').field.key === 'remain', 'Durat
 ok(!by.get('DurPlan').field && by.get('Reserv').field.key === 'tfH' && by.get('f_FreeReservH').field.key === 'ffH', 'the Hours twins never read the day-valued catalog columns (floats read the hour values of the Spider float set)');
 ok(by.get('ReservD').field.key === 'tf' && by.get('f_FreeReservD').field.key === 'ff', 'Float total / free, Days read the CPM floats');
 ok(by.get('f_DRAGH').field && by.get('f_DRAGH').field.alt === 'f_DRAGH', 'a catalog field named with the Spider code binds by code');
-ok(fieldSource(by.get('Name'), proj()) === 'calc' && fieldSource(by.get('f_PSc'), proj()) === 'none', 'value source: computed, or none (blank cells, marked in the list)');
+ok(fieldSource(by.get('Name'), proj()) === 'calc' && fieldSource(by.get('f_Model'), proj()) === 'none', 'value source: computed, or none (blank cells, marked in the list)');
 // RS-FLD.1: how many of Spider's standard fields SchedMate computes. Raise COMPUTED_FLOOR with every field wired; a drop fails. Target: all of them.
-const COMPUTED_FLOOR = 78;
+const COMPUTED_FLOOR = 89;
 const std = rows.filter(r => !r.own), computed = std.filter(r => r.field).length;
 ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed standard fields: ${computed} of ${std.length} (floor ${COMPUTED_FLOOR})`);
 // RS-FLD.2 floats on a day grid project (reserveView.daygridAnalysis, no Spider file), by hand: Mon-Fri 8 h days; A 3 d -> B 2 d, C 1 d alone.
@@ -66,16 +66,30 @@ ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed 
   ok(vals('A') === '0,0,0,0,0,0,0,0,0,3' && vals('B') === '0,0,0,0,0,0,0,0,0,2', 'A, B on the critical path: no float, 3 and 2 working days: ' + vals('A') + ' | ' + vals('B'));
 }
 
+// RS-FLD.2 Earned Value per activity, by hand (help idh_costanal): A costs 100 over 4 days of a 7-day week, data date day 2, 50 % done, 60 spent.
+// BAC 100, BCWS 50, BCWP 50, ACWP 60, CV -10: CV% -10/60 = -16.667, SV% 0, CPI% 83.333, SPI% 100, PSc 50, PSp 50, PF 1.2, EAC 60 + 50 x 1.2 = 120,
+// VAC -20, VAC% -20/120 = -16.667, TCPI (100 - 50) / (120 - 60) = 0.8333.
+{
+  const wk7 = [1, 1, 1, 1, 1, 1, 1], H = 30;
+  const ep = { key: 'x', name: 'T', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk7, 0, H) }, resources: [], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '', dataDate: 2,
+    activities: [{ id: 'A', name: 'Dig', dur: 4, cost: 100, status: 'Active', actStart: 0, remain: 2, actCost: 60, preds: [] }] };
+  const codes = ['f_PSc', 'f_PSp', 'SPI%', 'CPI%', 'SV%', 'CV%', 'f_TCPI', 'f_PF', 'f_EAC', 'f_VAC', 'f_VAC%'];
+  const cpmE = E.solveCPM(ep), fc3 = fieldColumns(ep, codes, { cpm: cpmE });
+  const got = fc3.cols.map(c => c.field.get(ep.activities[0], {}, ep.activities[0]));
+  const want = [50, 50, 100, 83.3333, 0, -16.6667, 0.8333, 1.2, 120, -20, -16.6667];
+  ok(fc3.cols.length === codes.length && got.every((v, i) => v != null && Math.abs(v - want[i]) < 1e-3), 'EVA fields by hand: ' + codes.map((c, i) => c + ' ' + (got[i] == null ? '-' : +got[i].toFixed(4))).join(', '));
+}
+
 // 3. columns on a project: values, comparison, the Spider file, unknown codes dropped
 const p = proj();
-p.spiderSource = { activities: [{ Code: 'A', f_PSc: '42', LocStart: '' }] };
-ok(fieldSource(by.get('f_PSc'), p) === 'file' && fieldSource(by.get('LocStart'), p) === 'none', 'a column present in the imported Spider file is the value source; a blank column is not');
-const fc = fieldColumns(p, ['Name', 'DurPlanD', 'f_PSc', 'Start|baseline', 'Name|baseline', 'Nope', 'Start|bogus'], { cpm: { S: { A: 0, B: 3 }, F: { A: 3, B: 5 } }, fmtDay: (d) => 'day' + d });
-ok(fc.cols.map(c => c.id).join(',') === 'Name,DurPlanD,f_PSc,Start|baseline', 'unknown codes and comparison on a field without one are dropped');
+p.spiderSource = { activities: [{ Code: 'A', f_Model: '42', LocStart: '' }] };
+ok(fieldSource(by.get('f_Model'), p) === 'file' && fieldSource(by.get('LocStart'), p) === 'none', 'a column present in the imported Spider file is the value source; a blank column is not');
+const fc = fieldColumns(p, ['Name', 'DurPlanD', 'f_Model', 'Start|baseline', 'Name|baseline', 'Nope', 'Start|bogus'], { cpm: { S: { A: 0, B: 3 }, F: { A: 3, B: 5 } }, fmtDay: (d) => 'day' + d });
+ok(fc.cols.map(c => c.id).join(',') === 'Name,DurPlanD,f_Model,Start|baseline', 'unknown codes and comparison on a field without one are dropped');
 const a = p.activities[0];
 ok(fc.text(fc.cols[0], a) === 'Dig' && fc.text(fc.cols[1], a) === '3' && fc.text(fc.cols[2], a) === '42' && fc.text(fc.cols[2], p.activities[1]) === '', 'cells: computed values and the Spider file cell (blank where the row has none)');
 ok(fc.cols[3].name === 'Start [Baseline]' && hasCmp(fc.cols[3]) && fc.cols[2].fromFile, 'a comparison column is named [Baseline]; a file column says so');
-ok(fieldValue(by.get('Name'), a, null) === 'Dig' && fieldValue(by.get('f_PSc'), a, { f_PSc: '' }) === null, 'fieldValue: computed first, a blank file cell is null');
+ok(fieldValue(by.get('Name'), a, null) === 'Dig' && fieldValue(by.get('f_Model'), a, { f_Model: '' }) === null, 'fieldValue: computed first, a blank file cell is null');
 
 // 4. find / sort
 const drag = listFor(rows, { find: 'drag' });
