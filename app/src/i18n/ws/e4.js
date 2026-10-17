@@ -134,6 +134,13 @@ const S = {
   'st_files': ['{n} files in the folder', '{n} berkas di folder'], 'st_file': ['file', 'berkas'], 'st_versions': ['{n} versions', '{n} versi'], 'st_to_my': ['+ My projects', '+ Proyek saya'], 'st_to_my_tip': ['Import and save a copy in My projects', 'Impor dan simpan salinan di Proyek saya'],
   'st_all_types': ['All types', 'Semua tipe'], 'st_cat_other': ['Other', 'Lainnya'], 'st_cat_other_ext': ['templates, AI, MS Project', 'templat, AI, MS Project'],
   'lib_add_folder': ['+ Add folder', '+ Tambah folder'], 'lib_add_file': ['+ Add file', '+ Tambah berkas'], 'lib_add_file_tip': ['Pick a schedule file and save it in My projects', 'Pilih berkas jadwal dan simpan di Proyek saya'],
+  // Spider's Login window for a .sprj with access restrictions (views/SprjLogin.jsx)
+  'lg_title': ['Login', 'Masuk'], 'lg_restricted': ['Project {code} [{ver}] - {name} has access restrictions.', 'Proyek {code} [{ver}] - {name} memiliki pembatasan akses.'],
+  'lg_name': ['Name', 'Nama'], 'lg_login': ['Login', 'Login'], 'lg_by': ['Find the user by', 'Cari pengguna menurut'], 'lg_password': ['Enter the password', 'Masukkan kata sandi'],
+  'lg_ok': ['Login', 'Masuk'], 'lg_cancel': ['Cancel', 'Batal'], 'lg_help': ['Help', 'Bantuan'],
+  'lg_err_user': ['No user with that login or name.', 'Tidak ada pengguna dengan login atau nama itu.'], 'lg_err_password': ['Wrong password.', 'Kata sandi salah.'],
+  'lg_unchecked': ['This file stores only a hash of the password, which SchedMate cannot check yet. Press Login again to open it without the check.', 'Berkas ini hanya menyimpan hash kata sandi, yang belum bisa diperiksa SchedMate. Tekan Masuk lagi untuk membukanya tanpa pemeriksaan.'],
+  'lg_note': ['Pick a user in the list or type the login or name, then the password. SchedMate opens the whole project after the login; the access rights per user are not applied yet.', 'Pilih pengguna di daftar atau ketik login atau nama, lalu kata sandi. SchedMate membuka seluruh proyek setelah masuk; hak akses per pengguna belum diterapkan.'],
   'lib_add_folder_tip': ['Pick a folder: its schedule files are listed here, read in place', 'Pilih folder: berkas jadwalnya tampil di sini, dibaca di tempat'],
   'st_err_name': ['Give the storage a name.', 'Beri nama penyimpanan.'], 'st_err_dup': ['A storage with this name is already at this level.', 'Sudah ada penyimpanan dengan nama ini di tingkat ini.'],
   'st_err_full': ['Too many storages.', 'Terlalu banyak penyimpanan.'], 'st_err_unknown': ['That storage is not there.', 'Penyimpanan itu tidak ada.'],
