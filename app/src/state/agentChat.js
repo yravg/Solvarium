@@ -206,7 +206,7 @@ export const agentChatActions = {
       }
       if (q) {
         gate('q:' + q.type);
-        const a = this.agentAnswerQuery(q);
+        const a = await this.agentAnswerQuery(q); // a promise for Level on a large schedule and DCMA on an XER
         const to = SCREEN_OF[q.type];
         await this.agentReply({ role: 'agent', text: a.text, chips: a.chips || [], matches: a.matches || [], mode: 'rules', ...(to ? { refs: [{ kind: 'screen', label: to.label, to: to.to }] } : {}) });
         return;
