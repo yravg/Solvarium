@@ -130,6 +130,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "solvarium-opt"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "solvarium-airl",
+ "solvarium-cpm",
+]
+
+[[package]]
 name = "solvarium-wasm"
 version = "0.1.0"
 dependencies = [

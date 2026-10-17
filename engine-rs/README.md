@@ -43,12 +43,13 @@ with the C++ workload, WebView2 (part of Windows 11) and the Tauri CLI (`cargo i
 | `solvarium-core` | `Mulberry32` (engine RNG), `Calendar` (makeCalendar, addWork, snapStart, minStartForFinish, maxStartForFinish, advanceWork, wdBefore, wdBetween) | done, golden-tested |
 | `solvarium-cpm` | `solve_cpm` (solveCPM on plain projects), `topo_order`, `find_cycle`, `Project::from_json` | done, golden-tested |
 | `solvarium-airl` | `airl` (serial placement, `opts = {}`), `make_order` (LST, LFT, SLK, ES, MTS, RND), V8's `Array.prototype.sort` for RND, `project_from_json` | done, golden-tested |
+| `solvarium-opt` | `compute_costs` (computeCosts), `score_of`, `drag_table` (computeDragTable, CPM and AIRL modes), `from_json` (project + money fields) | done, golden-tested |
 | `solvarium-wasm` | `solve_cpm(json) -> json` through wasm-bindgen (cdylib + rlib; builds on the host too); refusals return `{ error, unsupported: true }` | done, golden-tested |
 | `solvarium-cli` | `solvarium rng <seed> [count]` | stub |
 | `solvarium-desktop` | Tauri 2 shell around `app/dist` (outside the workspace) | RS-DESK.1, unsigned |
 
-Planned, in this order: `solvarium-opt` (costs, drag,
-memetic kernel); `solvarium-wasm` grows with them. Constraints, LOE, splits, ARCL modules and Spider stay in JavaScript.
+Planned, in this order: the memetic ordering search in `solvarium-opt` (RS-OPT.2, see CHANGELOG); `solvarium-wasm` grows
+with the crates. Constraints, LOE, splits, ARCL modules and Spider stay in JavaScript.
 
 ## Rules of the port
 
