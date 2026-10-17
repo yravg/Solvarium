@@ -28,6 +28,7 @@ export const FAST = [
   'test:gantt-selfields',
   'test:spider-fields-golden',
   'test:risk-fields',
+  'test:fld-attrs',
   'test:whatsnew',
   'test:props-windows',
   'test:help-e1-centreqty',
