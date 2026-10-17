@@ -42,7 +42,7 @@ function p6StoredAnalysis(net, meta) {
     const p = t.p6;
     if (!p || p.ES == null || p.EF == null) continue;
     const hpd = (net.calMeta[t.cal] || {}).hoursPerDay || 8;
-    const TFwd = p.TFh == null ? null : Math.round((p.TFh / hpd) * 100) / 100;
+    const TFwd = p.TFh == null ? null : p.TFh / hpd;
     const critical = t.status !== 'Complete' && (longest ? !!(dates[t.code] && dates[t.code].driving) : p.TFh != null && p.TFh <= critH);
     byCode.set(t.code, { ES: p.ES, EF: p.EF, LS: p.LS ?? p.ES, LF: p.LF ?? p.EF, TFwd, critical, hammock: t.type === 'loe' || t.type === 'wbs' });
     if (finish == null || p.EF > finish) finish = p.EF;
@@ -166,11 +166,20 @@ export const spiderActions = {
     const early = cpmForApp(this.project, a, { day0 });
     const late = cpmForApp(this.project, { ...a, byCode: new Map([...a.byCode].map(([c, r]) => [c, { ...r, ES: r.LS, EF: r.LF }])) }, { day0 });
     if (!early || !late) return null;
-    const TF = { ...base.TF };
-    for (const act of this.project.activities) { const r = a.byCode.get(act.id); if (r && (r.TFwd != null || !mv.passed)) TF[act.id] = r.TFwd == null ? null : Math.round(r.TFwd * 100) / 100; } // a float P6 left blank stays blank
+    // every activity of the file: the minute CPM's float where it has one, else the float P6 stored (blank stays blank: a completed activity, a level
+    // of effort the minute CPM leaves without float, never a day-grid float); critical by P6's own rule on that row, levels of effort included
+    // days = hours / the calendar's hours per day (P6's day_hr_cnt, as P6 and Fuse show a float), not its working hours; TF rounded to 0.01 d for the
+    // screens, TFx unrounded (Fuse's whole-day rounding and band edges need the exact value)
+    const net = mv.a.net, st = mv.passed ? p6StoredAnalysis(net, this._custom.meta) : a, TF = { ...base.TF }, TFx = {}, critical = new Set();
+    for (const act of this.project.activities) {
+      const m = mv.passed ? a.byCode.get(act.id) : null, r = st.byCode.get(act.id), own = m && m.TFh != null;
+      TFx[act.id] = own ? m.TFh / ((net.calMeta[m.cal] || {}).hoursPerDay || 8) : r && r.TFwd != null ? r.TFwd : null;
+      TF[act.id] = TFx[act.id] == null ? null : Math.round(TFx[act.id] * 100) / 100;
+      if (own ? m.critical : r && r.critical) critical.add(act.id);
+    }
     const cal = this.project.calendars && this.project.calendars[this.project.defaultCal];
     const out = { ...base, S: { ...base.S, ...early.S }, F: { ...base.F, ...early.F }, ES: { ...(base.ES || base.S), ...early.S }, EF: { ...(base.EF || base.F), ...early.F },
-      LS: { ...base.LS, ...late.S }, LF: { ...base.LF, ...late.F }, TF, critical: early.critical, makespan: early.makespan, makespanWd: cal ? wdBefore(cal, early.makespan) : early.makespan, minuteView: true, minuteAd: mv.a, ...(mv.passed ? {} : { p6Stored: true }) };
+      LS: { ...base.LS, ...late.S }, LF: { ...base.LF, ...late.F }, TF, TFx, critical, makespan: early.makespan, makespanWd: cal ? wdBefore(cal, early.makespan) : early.makespan, minuteView: true, minuteAd: mv.a, ...(mv.passed ? {} : { p6Stored: true }) };
     this._p6View = { a: mv.a, base, day0, out };
     return out;
   },

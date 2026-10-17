@@ -142,6 +142,16 @@ export function floatHistogram(project, cpm) {
   return buckets.map(({ key, label, ids }) => ({ key, label, count: ids.length, ids }));
 }
 
+// Acumen Fuse's % Near Critical Activities (as the owner's Fuse workbook defines it): incomplete normal + milestone activities (no LOE / WBS summary)
+// whose total float, in whole days rounded half to even as Fuse keeps it (fuse.js roundEven; a blank float reads 0), is <= the band, over the same
+// population. ASSUMED: band = Fuse's Float Criticality 30 d, as fuse.js. Inline rounding keeps the Fuse library out of this chunk.
+export function nearCritical(project, cpm, band = 30) {
+  const even = x => { const r = Math.round(x); return Math.abs(x % 1) === 0.5 && r % 2 ? r - 1 : r; };
+  const pop = (project.activities || []).filter(a => a.status !== 'Complete' && a.kind !== 'LOE');
+  const ids = pop.filter(a => even(cpm.TF[a.id] ?? 0) <= band).map(a => a.id);
+  return { band, n: ids.length, of: pop.length, pct: pop.length ? ids.length / pop.length : null, ids };
+}
+
 export function openEndInfo(project, cpm) {
   const acts = project.activities || [];
   const succ = new Map(acts.map(a => [a.id, []]));

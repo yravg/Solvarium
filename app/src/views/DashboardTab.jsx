@@ -123,6 +123,7 @@ export default function DashboardTab({ v }) {
                   <span style={{ ...dim, color: '#16261F' }}>{r.count}</span>
                 </div>
               ))}
+              {d.nearCrit && <div style={{ ...dim, fontSize: 10.5 }} data-testid="dash-near-crit">{d.nearCrit.text}</div>}
             </div>
           </div>
         </div>
