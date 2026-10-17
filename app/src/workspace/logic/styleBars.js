@@ -15,7 +15,7 @@ const P6_EXISTING = new Set(['edit', 'schedule.calc', 'schedule.layout', 'schedu
 export const styleOf = (b) => (b.style || (P6_EXISTING.has(b.id) ? 'p6' : 'airl'));
 
 // spec: 'f:ID' feature window | 'cmd:id' registry command | 'tab:k' | 'sub:tab:sub' | 'calc:c' | 'gv:view' | 'gp:tab' | 'panel:sec' | 'act:name'
-// bar:  [style, id, home group, caption, [[label, glyph, spec], ...]]
+// bar:  [style, id, home group, caption, [[label, glyph, spec, full name?], ...]]  (full name = the tooltip when the label is shortened)
 const BARS = [
   ['p6', 'project', 'plan', 'Project', [['Projects', 'folder', 'tab:projects'], ['Resources', 'users', 'f:F17'], ['Reports', 'doc', 'tab:reports'], ['Tracking', 'bars', 'f:F54'], ['Structure', 'tree', 'f:F21'], ['Portfolios', 'layers', 'f:F75'], ['Roles', 'tag', 'f:F51'], ['OBS', 'org', 'f:F74']]],
   ['p6', 'standard', 'plan', 'Standard', [['New', 'plus', 'act:new-project'], ['Open', 'folder', 'cmd:open-storage'], ['Close All', 'x', 'act:close-all'], ['Commit', 'save', 'act:save']]],
@@ -40,12 +40,12 @@ const BARS = [
   ['sp', 'risk', 'risk', 'Spider Risk', [['Analyze risks', 'alert', 'f:F43'], ['Monte Carlo', 'play', 'f:F66'], ['Three scenarios', 'layers', 'f:F60'], ['Targets', 'flag', 'f:F63']]],
   // Deltek Acumen Fuse & Risk: the toolbars of the Fuse tab only (home 'fuse'); Maintain never carries them onto the other groups (owner order 17 Oct)
   ['fuse', 'project', 'fuse', 'Fuse Project', [['Import', 'dl', 'f:F16'], ['Open', 'folder', 'cmd:open-storage'], ['Projects', 'folder', 'tab:projects'], ['Portfolio', 'layers', 'sub:projects:portfolio'], ['Fields', 'doc', 'tab:data'], ['Export', 'share', 'f:F12']]],
-  ['fuse', 'analysis', 'fuse', 'Fuse Analysis', [['Ribbon Analyzer', 'check', 'sub:assurance:ribbon'], ['Schedule Quality', 'tag', 'sub:assurance:quality'], ['Fuse Index', 'bars', 'sub:assurance:scorecard'], ['Metrics', 'calc', 'sub:assurance:metrics'], ['Logic', 'route', 'sub:assurance:cleanse'], ['Benchmarking', 'search', 'sub:assurance:benchmark'], ['DCMA 14-Point', 'shield', 'f:F85']]],
-  ['fuse', 'filter', 'fuse', 'Fuse Filter', [['Filter', 'filter', 'cmd:filter'], ['Group by', 'tree', 'gp:rows'], ['Activity codes', 'tag', 'f:F49']]],
-  ['fuse', 'risk', 'fuse', 'Acumen Risk', [['Risk Inputs', 'sliders', 'sub:risk:inputs'], ['Risk Register', 'note', 'sub:risk:register'], ['Run Risk', 'play', 'f:F66'], ['Risk Results', 'bars', 'sub:risk:results'], ['Risk Paths', 'tree', 'sub:risk:paths'], ['Exposure', 'info', 'sub:risk:exposure'], ['Cost Risk', 'dollar', 'sub:risk:costrisk'], ['Weather', 'bell', 'sub:risk:weather'], ['Scenarios', 'views', 'sub:risk:scenarios']]],
+  ['fuse', 'analysis', 'fuse', 'Fuse Analysis', [['Ribbon', 'check', 'sub:assurance:ribbon', 'Ribbon Analyzer'], ['Quality', 'tag', 'sub:assurance:quality', 'Schedule Quality'], ['Fuse Index', 'bars', 'sub:assurance:scorecard'], ['Metrics', 'calc', 'sub:assurance:metrics'], ['Logic', 'route', 'sub:assurance:cleanse'], ['Benchmark', 'search', 'sub:assurance:benchmark', 'Benchmarking'], ['DCMA', 'shield', 'f:F85', 'DCMA 14-Point']]],
+  ['fuse', 'filter', 'fuse', 'Fuse Filter', [['Filter', 'filter', 'cmd:filter'], ['Group by', 'tree', 'gp:rows'], ['Codes', 'tag', 'f:F49', 'Activity codes']]],
+  ['fuse', 'risk', 'fuse', 'Acumen Risk', [['Inputs', 'sliders', 'sub:risk:inputs', 'Risk Inputs'], ['Register', 'note', 'sub:risk:register', 'Risk Register'], ['Run', 'play', 'f:F66', 'Run Risk Analysis'], ['Results', 'bars', 'sub:risk:results', 'Risk Results'], ['Paths', 'tree', 'sub:risk:paths', 'Risk Paths'], ['Exposure', 'info', 'sub:risk:exposure'], ['Cost', 'dollar', 'sub:risk:costrisk', 'Cost Risk'], ['Weather', 'bell', 'sub:risk:weather'], ['Scenarios', 'views', 'sub:risk:scenarios']]],
   ['fuse', 'accel', 'fuse', 'Fuse Acceleration', [['Acceleration', 'spark', 'sub:timecost:crash'], ['Candidates', 'search', 'sub:timecost:candidates'], ['Network', 'tree', 'sub:timecost:network']]],
   ['fuse', 'forensics', 'fuse', 'Fuse Forensics', [['Compare', 'exchange', 'sub:forensics:compare'], ['Windows', 'max', 'sub:forensics:windows'], ['Half-step', 'predin', 'sub:forensics:halfstep'], ['TIA', 'alert', 'sub:forensics:tia'], ['Trend', 'level', 'sub:forensics:trend'], ['EoT', 'clock', 'sub:forensics:eot']]],
-  ['fuse', 'report', 'fuse', 'Fuse Report', [['Dashboard', 'bars', 'tab:dash'], ['Reports', 'doc', 'tab:reports'], ['Report designer', 'note', 'f:F47']]],
+  ['fuse', 'report', 'fuse', 'Fuse Report', [['Dashboard', 'bars', 'tab:dash'], ['Reports', 'doc', 'tab:reports'], ['Designer', 'note', 'f:F47', 'Report designer']]],
 ];
 
 const ACT = { 'new-project': { do: 'new-project' }, 'close-all': { do: 'close-all' }, save: { do: 'save' }, help: { do: 'help' } };
@@ -70,11 +70,15 @@ function resolve(spec, ctx, tabs) {
   return { act: ACT[a] || { do: 'help' } };
 }
 
+// Acumen Fuse changes the ribbon with the workflow step: Fuse Project on every step, then the toolbars of the open step (the Fuse strip's tab).
+const FUSE_STEP = { projects: ['filter'], assurance: ['analysis', 'filter'], risk: ['risk'], timecost: ['accel'], dash: ['report'], forensics: ['forensics'], data: ['filter'] };
+const fuseStep = (id, tab) => id === 'project' || !FUSE_STEP[tab] || FUSE_STEP[tab].includes(id);
+
 // The style toolbars of the ribbon as { id, gid, style, c }. maintain on = all of them; off = the ones whose home group is `gid`.
-// The Fuse tab always shows its own (Fuse home) toolbars only, and Maintain leaves them out of every other group.
+// The Fuse tab always shows its own (Fuse home) toolbars only, those of the open step, and Maintain leaves them out of every other group.
 export function styleBars(gid, ctx, tabs, maintain) {
-  return BARS.filter(([, , home]) => (gid === 'fuse' || home === 'fuse' ? home === gid : maintain || home === gid)).map(([style, id, home, label, items]) => ({
+  return BARS.filter(([, id, home]) => (gid === 'fuse' || home === 'fuse' ? home === gid && fuseStep(id, ctx.tab) : maintain || home === gid)).map(([style, id, home, label, items]) => ({
     id: style + '.' + id, gid: home, style,
-    c: { id, label, items: items.map(([l, icon, spec]) => ({ key: style + ':' + id + ':' + slug(l), label: l, icon, tip: l, testid: 'rb-' + style + '-' + id + '-' + slug(l), ...resolve(spec, ctx, tabs) })) },
+    c: { id, label, items: items.map(([l, icon, spec, full]) => ({ key: style + ':' + id + ':' + slug(l), label: l, icon, tip: full || l, testid: 'rb-' + style + '-' + id + '-' + slug(l), ...resolve(spec, ctx, tabs) })) },
   }));
 }
