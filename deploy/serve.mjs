@@ -213,6 +213,7 @@ export async function createApp(opts = {}) {
         return libraryApi(req, res, () => sendJson(res, 404, { error: 'not found' }));
       }
       const notFound = () => sendJson(res, 404, { error: 'not found' });
+      if (opts.desktopApi && pathname.startsWith('/api/desktop/')) return Promise.resolve(opts.desktopApi(req, res, pathname)).catch(fail); // RS-DESK.3 updater
       if (pathname.startsWith('/api/storage-targets')) return Promise.resolve(targetsApi(req, res, notFound)).catch(fail);
       if (pathname.startsWith('/api/web-viewer') || pathname.startsWith('/view/')) return Promise.resolve(viewerApi(req, res, notFound)).catch(fail);
       if (pathname.startsWith('/api/')) {

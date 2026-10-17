@@ -37,7 +37,10 @@ with the C++ workload, WebView2 (part of Windows 11) and the Tauri CLI (`cargo i
 - Local API (RS-DESK.2): the window runs on the `solvarium-server` sidecar = `deploy/serve.mjs` on 127.0.0.1 (port kept in
   `%APPDATA%/com.solvarium.desktop/server-port`, log `server.log` there); keys stay in that data dir. Project folders: put
   `library.json` (`{ "folders": ["C:/..."] }`) there. Without the sidecar the window keeps the bundled build and no `/api` (static-build behaviour).
-- `npm run test:desktop-config` checks the config without Tauri; `npm run test:desktop-server` runs the sidecar bundle (`DESKTOP_SERVER_EXE=<exe>` the SEA).
+- Updates (RS-DESK.3): build with `SOLVARIUM_UPDATE_FEED=https://<server>/v1/apps/release_info cargo tauri build`; the app then offers a newer
+  `solvarium` release from that feed (DEPLOY.md section 10), downloads and checks the Windows installer (size + SHA-256), and on "Close and install"
+  runs it and quits. Without the variable the updater is off.
+- `npm run test:desktop-config` checks the config without Tauri; `npm run test:desktop-server` runs the sidecar bundle (`DESKTOP_SERVER_EXE=<exe>` the SEA); `npm run test:desktop-update` the updater.
 
 ## Crates
 
@@ -49,7 +52,7 @@ with the C++ workload, WebView2 (part of Windows 11) and the Tauri CLI (`cargo i
 | `solvarium-opt` | `compute_costs` (computeCosts), `score_of`, `drag_table` (computeDragTable, CPM and AIRL modes), `from_json` (project + money fields), `Search` (createOptimizer's fast memetic search, `is_fast_project`) | done, golden-tested |
 | `solvarium-wasm` | `solve_cpm(json) -> json` and the `SearchRun` stepper (RS-WASM.2) through wasm-bindgen (cdylib + rlib; builds on the host too); refusals return `{ error, unsupported: true }` | done, golden-tested |
 | `solvarium-cli` | `solvarium rng <seed> [count]` | stub |
-| `solvarium-desktop` | Tauri 2 shell around `app/dist` (outside the workspace), local API sidecar `deploy/serve.mjs` as a Node SEA | RS-DESK.2, unsigned |
+| `solvarium-desktop` | Tauri 2 shell around `app/dist` (outside the workspace), local API sidecar `deploy/serve.mjs` as a Node SEA, updater | RS-DESK.3 (updater), unsigned |
 
 The memetic search (RS-OPT.3) runs in `solvarium-wasm` too (RS-WASM.2). The Docker image and CI build the package before `vite build` (RS-WASM.3). Planned: `solvarium-wasm` grows with the crates; the legacy
 annealing search (`createLegacyOptimizer`) stays in JavaScript while it calls `Math.pow`. Constraints, LOE, splits, ARCL modules and Spider stay in JavaScript.

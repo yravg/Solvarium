@@ -1,7 +1,7 @@
 // RS-DESK.2 the desktop app's local server (engine-rs/crates/solvarium-desktop/sidecar/server.mjs = deploy/serve.mjs with the app's API
 // modules, the Tauri sidecar): bundled exactly as the SEA build bundles it, started with node (or DESKTOP_SERVER_EXE=<the built SEA>) on a free 127.0.0.1 port and a temp data dir.
 // /healthz, the page, model setup with keys hidden and kept in the data dir, cross-site 403, a foreign Host 403 (DNS rebinding),
-// the library from <data>/library.json, exit when the parent closes stdin, and no start on a non-loopback address. Usage: npm run test:desktop-server
+// the library from <data>/library.json, the updater route (RS-DESK.3, test:desktop-update has its logic), exit when the parent closes stdin, and no start on a non-loopback address. Usage: npm run test:desktop-server
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -74,6 +74,9 @@ try {
 
   const L = await (await fetch(base + '/api/library')).json();
   ok(L.files?.some(f => f.rel === 'plan.xer'), 'library folders come from <data>/library.json: ' + JSON.stringify(L).slice(0, 160));
+
+  const U = await (await fetch(base + '/api/desktop/update')).json();
+  ok(U.enabled === false && U.state === 'idle', 'RS-DESK.3 updater mounted, off without SOLVARIUM_UPDATE_FEED: ' + JSON.stringify(U));
 
   ch.stdin.end();
   const code = await Promise.race([ch.done, new Promise(r => setTimeout(() => r('still running'), 8000))]);
