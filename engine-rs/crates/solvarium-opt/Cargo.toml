@@ -3,6 +3,7 @@ name = "solvarium-opt"
 description = "Costs, removal-based drag and the memetic ordering search of the Solvarium engine on plain projects (port of computeCosts, scoreOf, computeDragTable and createFastOptimizer in app/src/engine/engine.js)"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 

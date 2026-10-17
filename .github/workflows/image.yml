@@ -1,0 +1,29 @@
+name: image
+
+# RS-WASM.3 / RS-DESK.4: build the production Docker image (deploy/Dockerfile, with the Rust engine's wasm stage) and run the Docker layer of
+# test:deploy against it: the container answers /, /api/model-setup, carries the commit stamp and the .wasm, keeps the keys volume, holds no
+# client data. Manual only (Actions -> image -> Run workflow): the VPS deploy builds the same image (deploy.yml), this checks it first.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: docker version && docker compose version
+      - run: npm run test:deploy
+        env:
+          DEPLOY_TEST_DOCKER: '1'

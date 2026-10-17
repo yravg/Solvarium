@@ -1,0 +1,147 @@
+name: desktop
+
+# RS-DESK.4: build, test and (when the secrets exist) sign the desktop installers on Windows and macOS.
+# Manual (Actions -> desktop -> Run workflow) or on a v* tag; a push to main starts nothing (private Actions minutes).
+# Without secrets it still builds unsigned installers and runs every check; signing steps say "skipped".
+#   Repository variables (public values): SOLVARIUM_UPDATE_FEED (https://<server>/v1/apps/release_info), SOLVARIUM_UPDATE_PUBKEY
+#     (from sidecar/release-sign.mjs keygen), SOLVARIUM_DOWNLOAD_BASE (https URL the installers are published under, ending in /).
+#   Secrets: SOLVARIUM_RELEASE_KEY (the release private key PEM: signs the feed entry), WINDOWS_CERTIFICATE (base64 .pfx) +
+#     WINDOWS_CERTIFICATE_PASSWORD (Authenticode), APPLE_CERTIFICATE (base64 .p12) + APPLE_CERTIFICATE_PASSWORD + APPLE_SIGNING_IDENTITY,
+#     APPLE_ID + APPLE_PASSWORD + APPLE_TEAM_ID (notarization). Details: engine-rs/README.md, "Desktop app".
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUST_TOOLCHAIN: 1.99.1
+  TAURI_CLI: 2.12.3
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-x86_64
+            bundles: nsis,msi
+            sidecar: solvarium-server-x86_64-pc-windows-msvc.exe
+          - os: macos-latest
+            platform: macos-aarch64
+            bundles: dmg
+            sidecar: solvarium-server-aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Rust ${{ env.RUST_TOOLCHAIN }} (the engine-rs compiler, pinned)
+        run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal -c rustfmt,clippy -t wasm32-unknown-unknown && rustup default "$RUST_TOOLCHAIN" && rustc --version
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine-rs/crates/solvarium-desktop
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@0.2.129,cargo-audit
+      - run: npm ci
+        working-directory: app
+      - name: Engine WASM and the React build
+        working-directory: app
+        run: node scripts/build-engine-wasm.mjs && npm run build
+        env:
+          SCHEDMATE_COMMIT: ${{ github.sha }}
+      - name: Sidecar (deploy/serve.mjs as a Node single executable)
+        run: node engine-rs/crates/solvarium-desktop/sidecar/build.mjs
+      - name: Rust checks (fmt, clippy -D warnings, cargo test, cargo audit)
+        working-directory: engine-rs/crates/solvarium-desktop
+        run: cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked && cargo audit
+      - name: Sidecar executable answers (test:desktop-server on the built binary)
+        working-directory: app
+        run: npm run test:desktop-config && npm run test:desktop-update && DESKTOP_SERVER_EXE="$GITHUB_WORKSPACE/engine-rs/crates/solvarium-desktop/binaries/${{ matrix.sidecar }}" npm run test:desktop-server
+
+      - name: Windows code signing (skipped without WINDOWS_CERTIFICATE)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if (-not $env:WINDOWS_CERTIFICATE) { Write-Output "::notice::Windows signing skipped: no WINDOWS_CERTIFICATE secret"; exit 0 }
+          $pfx = Join-Path $env:RUNNER_TEMP 'cert.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $pw = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw
+          Remove-Item $pfx
+          $conf = @{ bundle = @{ windows = @{ certificateThumbprint = $cert.Thumbprint; digestAlgorithm = 'sha256'; timestampUrl = 'http://timestamp.digicert.com' } } } | ConvertTo-Json -Depth 5
+          $file = Join-Path $env:RUNNER_TEMP 'sign.conf.json'
+          Set-Content -Path $file -Value $conf -Encoding utf8
+          "TAURI_SIGN_ARGS=--config $file" >> $env:GITHUB_ENV
+      - name: macOS signing and notarization (skipped without APPLE_CERTIFICATE)
+        if: runner.os == 'macOS'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$APPLE_CERTIFICATE" ]; then echo "::notice::macOS signing skipped: no APPLE_CERTIFICATE secret"; exit 0; fi
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            if [ -n "${!v}" ]; then { echo "$v<<__END__"; echo "${!v}"; echo "__END__"; } >> "$GITHUB_ENV"; fi
+          done
+
+      - name: Installers (cargo tauri build)
+        working-directory: engine-rs/crates/solvarium-desktop
+        env:
+          SOLVARIUM_UPDATE_FEED: ${{ vars.SOLVARIUM_UPDATE_FEED }}
+          SOLVARIUM_UPDATE_PUBKEY: ${{ vars.SOLVARIUM_UPDATE_PUBKEY }}
+        run: npx -y "@tauri-apps/cli@$TAURI_CLI" build --bundles ${{ matrix.bundles }} $TAURI_SIGN_ARGS
+      - name: Installed app end to end (silent install, local API, signed update, quit, uninstall)
+        if: runner.os == 'Windows'
+        working-directory: app
+        run: npm run test:desktop-e2e
+      - name: Authenticode signature present (only when signed)
+        if: runner.os == 'Windows' && env.TAURI_SIGN_ARGS != ''
+        shell: pwsh
+        run: |
+          Get-ChildItem engine-rs/crates/solvarium-desktop/target/release/bundle -Recurse -Include *.exe,*.msi | ForEach-Object {
+            $s = Get-AuthenticodeSignature $_.FullName
+            if ($s.Status -ne 'Valid') { throw "$($_.Name): $($s.Status)" }
+            "$($_.Name): $($s.SignerCertificate.Subject)"
+          }
+
+      - name: Feed entry for releases.json (skipped without SOLVARIUM_RELEASE_KEY or SOLVARIUM_DOWNLOAD_BASE)
+        if: runner.os == 'Windows'
+        env:
+          SOLVARIUM_RELEASE_KEY: ${{ secrets.SOLVARIUM_RELEASE_KEY }}
+          BASE: ${{ vars.SOLVARIUM_DOWNLOAD_BASE }}
+        run: |
+          if [ -z "$SOLVARIUM_RELEASE_KEY" ] || [ -z "$BASE" ]; then echo "::notice::feed entry skipped: no SOLVARIUM_RELEASE_KEY secret or SOLVARIUM_DOWNLOAD_BASE variable"; exit 0; fi
+          f=$(ls engine-rs/crates/solvarium-desktop/target/release/bundle/nsis/*-setup.exe)
+          v=$(node -p "require('./engine-rs/crates/solvarium-desktop/tauri.conf.json').version")
+          node engine-rs/crates/solvarium-desktop/sidecar/release-sign.mjs entry --version "$v" --platform ${{ matrix.platform }} --url "$BASE$(basename "$f")" "$f" > release-entry-${{ matrix.platform }}.json
+          cat release-entry-${{ matrix.platform }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solvarium-${{ matrix.platform }}
+          if-no-files-found: error
+          path: |
+            engine-rs/crates/solvarium-desktop/target/release/bundle/nsis/*.exe
+            engine-rs/crates/solvarium-desktop/target/release/bundle/msi/*.msi
+            engine-rs/crates/solvarium-desktop/target/release/bundle/dmg/*.dmg
+            release-entry-*.json

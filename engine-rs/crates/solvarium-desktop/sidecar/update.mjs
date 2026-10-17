@@ -5,11 +5,12 @@
 //   POST /api/desktop/update/check      check now
 //   POST /api/desktop/update/download   start the download of the offered version
 //   POST /api/desktop/update/install    start the verified installer and quit
-// Off (enabled: false) without a feed URL (SOLVARIUM_UPDATE_FEED, baked into the release build by main.rs) or on an OS without an installer
-// step yet. The feed is a trust boundary: its answer goes through the same checks the server applies (cleanApp). URLs must be https; plain
+// Off (enabled: false) without a feed URL and a release public key (SOLVARIUM_UPDATE_FEED, SOLVARIUM_UPDATE_PUBKEY, baked into the release
+// build by main.rs) or on an OS without an installer step yet. RS-DESK.4: a release is offered only when its platform entry carries the release
+// key's Ed25519 signature of signedMessage(version, platform, sha256) (sidecar/release-sign.mjs makes it), so a feed server that is broken into
+// cannot offer its own installer: the download must match the signed hash. The feed is a trust boundary: its answer goes through the same checks the server applies (cleanApp). URLs must be https; plain
 // http only to a loopback host (the tests). POSTs need a same-origin JSON request, so another website cannot start a download or install.
-// ponytail: integrity is TLS + the feed's SHA-256; a signature check of the installer comes with code signing (RS-DESK.4).
-import { createHash } from 'node:crypto';
+import { createHash, createPublicKey, verify } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -48,13 +49,26 @@ export function compareVersions(a, b) {
 // fetch says only "fetch failed"; the cause names what went wrong (ENOTFOUND, ECONNREFUSED, a certificate error)
 const why = (e, what) => e.name === 'TimeoutError' ? what + ' did not answer' : e.message === 'fetch failed' ? 'no connection to ' + what + (e.cause && e.cause.code ? ' (' + e.cause.code + ')' : '') : e.message;
 
+/** The bytes the release key signs: app, version and platform are bound in, so an old signed installer cannot be relabelled as new. */
+export const signedMessage = (version, platform, sha256) => Buffer.from(`${APP_ID}-update
+${version}
+${platform}
+${sha256}`);
+const SPKI_ED25519 = Buffer.from('302a300506032b6570032100', 'hex');
+/** A raw 32-byte Ed25519 public key in base64 as a KeyObject, else null. */
+export function publicKeyFrom(b64) {
+  const raw = typeof b64 === 'string' && /^[A-Za-z0-9+/]{43}=$/.test(b64) ? Buffer.from(b64, 'base64') : null;
+  try { return raw && raw.length === 32 ? createPublicKey({ key: Buffer.concat([SPKI_ED25519, raw]), format: 'der', type: 'spki' }) : null; } catch { return null; }
+}
+
 const sameOrigin = (req) => {
   const host = req.headers.host || '', site = req.headers['sec-fetch-site'], origin = req.headers.origin;
   return (!site || site === 'same-origin') && (!origin || origin === 'http://' + host) && /^application\/json\b/i.test(req.headers['content-type'] || '');
 };
 
-export function updateApi({ dataDir, current, feed = '', platform = OS && ARCH ? OS + '-' + ARCH : '', fetchImpl = fetch, exit = (c) => process.exit(c), launch } = {}) {
-  const enabled = !!(feed && allowedUrl(feed) && platform.startsWith('windows-') && dataDir && current);
+export function updateApi({ dataDir, current, feed = '', pubkey = '', platform = OS && ARCH ? OS + '-' + ARCH : '', fetchImpl = fetch, exit = (c) => process.exit(c), launch } = {}) {
+  const key = publicKeyFrom(pubkey);
+  const enabled = !!(feed && allowedUrl(feed) && key && platform.startsWith('windows-') && dataDir && current);
   const dir = path.join(dataDir || '.', 'updates');
   const s = { state: 'idle', latest: null, error: null, checkedAt: 0, file: null };
   const view = () => ({ enabled, current, platform, state: s.state, error: s.error,
@@ -71,6 +85,9 @@ export function updateApi({ dataDir, current, feed = '', platform = OS && ARCH ?
       const doc = JSON.parse(text), apps = doc && Array.isArray(doc.apps) ? doc.apps : [];
       const app = apps.map(cleanApp).find(a => a && a.id === APP_ID), pl = app && app.platforms[platform];
       if (!pl || !allowedUrl(pl.url) || compareVersions(app.version, current) <= 0) { s.latest = null; s.state = 'current'; return; }
+      if (!pl.sig || !verify(null, signedMessage(app.version, platform, pl.sha256), key, Buffer.from(pl.sig, 'base64'))) {
+        s.latest = null; s.state = 'error'; s.error = `release ${app.version} is not signed with the Solvarium release key; it is not offered`; console.error('updater: ' + s.error); return;
+      }
       if (!s.latest || s.latest.version !== app.version) { s.latest = { version: app.version, published_at: app.published_at, release_notes_url: app.release_notes_url, ...pl }; s.file = null; }
       s.state = s.file ? 'ready' : 'available';
     } catch (e) { s.state = 'error'; s.error = e instanceof SyntaxError ? 'the release feed is not JSON' : why(e, 'the release feed'); }

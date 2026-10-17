@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solvarium</title>
+<!-- RS-DESK.4: shown while src/main.rs starts the local server; the window then moves to it. app/dist ships once, with the server. -->
+<style>
+  :root { color-scheme: light dark; --bg: #FBF7EE; --text: #16261F; --muted: #6A634B; --accent: #0A7473; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #14332C; --text: #E8DCC8; --muted: #9DB4A8; --accent: #7BE0D6; } }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, 'Segoe UI', sans-serif; }
+  main { max-width: 520px; padding: 24px; text-align: center; }
+  h1 { font-size: 20px; margin: 0 0 8px; color: var(--accent); }
+  p { margin: 0; color: var(--muted); }
+  code { font-size: 13px; color: var(--text); word-break: break-all; }
+</style>
+<main role="status" aria-live="polite">
+  <h1>Solvarium</h1>
+  <p id="msg">Starting...</p>
+</main>
+<script>
+  // main.rs waits up to 20 s for the server; past that the window stays here, so say what happened and where the log is.
+  setTimeout(function () {
+    var mac = /Mac/.test(navigator.platform);
+    document.getElementById('msg').innerHTML = 'Solvarium could not start its local server. Restart the app; if it happens again, send us the file <code>server.log</code> from <code>' +
+      (mac ? '~/Library/Application Support/com.solvarium.desktop' : '%APPDATA%\com.solvarium.desktop') + '</code>.';
+  }, 25000);
+</script>
+</html>

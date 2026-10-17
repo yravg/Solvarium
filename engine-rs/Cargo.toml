@@ -7,6 +7,7 @@ exclude = ["crates/solvarium-desktop"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.99" # the pinned compiler: CI (test.yml, desktop.yml) and the Dockerfile use 1.99.1
 license = "UNLICENSED"
 publish = false
 

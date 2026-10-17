@@ -3,6 +3,7 @@ name = "solvarium-wasm"
 description = "solveCPM and the memetic ordering search of the Solvarium engine for the browser, through wasm-bindgen"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
