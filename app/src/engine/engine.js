@@ -900,6 +900,19 @@ export function scoreOf(project, res, objective) {
   return objective === 'cost' ? c.total : res.makespan + c.total / 1e12;
 }
 
+// r^(1/n) for 0 < r < 1 and integer n >= 1 from * and / only (correctly rounded by IEEE 754): Math.pow is the C
+// library's and differs by an ulp between platforms, which changes the annealing path. Bisection on c in (0, 1]
+// with c^n by squaring in a fixed order, until the interval cannot shrink: the smallest such c with c^n >= r.
+function nthRoot(r, n) {
+  const powi = (c) => { let out = 1, b = c; for (let k = n; k > 0; k = Math.floor(k / 2)) { if (k % 2) out *= b; b *= b; } return out; };
+  let lo = 0, hi = 1;
+  for (;;) {
+    const mid = (lo + hi) / 2;
+    if (mid === lo || mid === hi) return hi;
+    if (powi(mid) < r) lo = mid; else hi = mid;
+  }
+}
+
 // ----------------------------------------------------------- Optimizer (search over orderings)
 // Simulated annealing over the space of priority orderings; moves biased toward
 // activities that were resource-delayed or critical (changes likely to change
@@ -927,7 +940,7 @@ function createLegacyOptimizer(project, opts = {}) {
   let cur = { order: best.order.slice(), res: best.res, score: best.score };
   const span0 = best.res.makespan || 100;
   let T = Math.max(2, span0 * 0.06);
-  const cool = Math.pow(0.02 / T, 1 / Math.max(1, (opts.iters || 900)));
+  const cool = nthRoot(0.02 / T, Math.max(1, Math.round(opts.iters || 900)));
   let iter = 0, accepted = 0;
   const idIndex = () => { const m = new Map(); cur.order.forEach((id, i) => m.set(id, i)); return m; };
 
