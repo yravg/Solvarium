@@ -29,61 +29,61 @@ export default function GroupSortDialog({ app }) {
   const ok = () => { apply(); close(); };
   React.useEffect(() => { const h = (e) => { if (e.key === 'Escape') (sortOpen ? setSortOpen(false) : close()); }; document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); }, [sortOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   const chk = (label, k, extra = {}) => (
-    <label className="gsd-chk"><input type="checkbox" checked={!!(extra.v === undefined ? d[k] : extra.v)} disabled={extra.disabled} title={extra.disabled ? tr('gsd.na') : undefined}
+    <label className="gsd-chk"><input type="checkbox" checked={!!(extra.v === undefined ? d[k] : extra.v)} disabled={extra.disabled} title={extra.disabled ? tr('ws.gsd.na') : undefined}
       onChange={e => set(k, e.target.checked)} data-testid={'gsd-' + k} />{label}</label>
   );
   const btn = (label, onClick, tid, disabled) => <button type="button" className="gsd-btn" onClick={onClick} disabled={disabled} data-testid={tid}>{label}</button>;
   return createPortal(
     <div className="gsd-back" data-testid="gantt-group-dialog" onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
       <style>{CSS}</style>
-      <div className="gsd" role="dialog" aria-modal="true" aria-label={tr('gsd.title')}>
-        <div className="gsd-bar"><span className="gsd-logo">P6</span>{tr('gsd.title')}<button type="button" className="gsd-x" aria-label={tr('gsd.cancel')} onClick={close}>×</button></div>
+      <div className="gsd" role="dialog" aria-modal="true" aria-label={tr('ws.gsd.title')}>
+        <div className="gsd-bar"><span className="gsd-logo">P6</span>{tr('ws.gsd.title')}<button type="button" className="gsd-x" aria-label={tr('ws.gsd.cancel')} onClick={close}>×</button></div>
         <div className="gsd-body">
           <div className="gsd-main">
-            <fieldset className="gsd-box"><legend>{tr('gsd.display')}</legend>
-              {chk(tr('gsd.totals'), 'groupTotals')}
-              <div className="gsd-sub">{chk(tr('gsd.grand'), 'grand', { v: false, disabled: true })}{chk(tr('gsd.summ'), 'summariesOnly')}</div>
-              {chk(tr('gsd.shrink'), 'shrink', { v: false, disabled: true })}
+            <fieldset className="gsd-box"><legend>{tr('ws.gsd.display')}</legend>
+              {chk(tr('ws.gsd.totals'), 'groupTotals')}
+              <div className="gsd-sub">{chk(tr('ws.gsd.grand'), 'grand', { v: false, disabled: true })}{chk(tr('ws.gsd.summ'), 'summariesOnly')}</div>
+              {chk(tr('ws.gsd.shrink'), 'shrink', { v: false, disabled: true })}
             </fieldset>
-            <fieldset className="gsd-box"><legend>{tr('gsd.groupby')}</legend>
+            <fieldset className="gsd-box"><legend>{tr('ws.gsd.groupby')}</legend>
               <div className="gsd-grid" role="table">
-                <div className="gsd-h">{tr('gsd.c_group')}</div><div className="gsd-h">{tr('gsd.c_indent')}</div><div className="gsd-h">{tr('gsd.c_level')}</div><div className="gsd-h">{tr('gsd.c_interval')}</div><div className="gsd-h">{tr('gsd.c_break')}</div><div className="gsd-h">{tr('gsd.c_font')}</div>
+                <div className="gsd-h">{tr('ws.gsd.c_group')}</div><div className="gsd-h">{tr('ws.gsd.c_indent')}</div><div className="gsd-h">{tr('ws.gsd.c_level')}</div><div className="gsd-h">{tr('ws.gsd.c_interval')}</div><div className="gsd-h">{tr('ws.gsd.c_break')}</div><div className="gsd-h">{tr('ws.gsd.c_font')}</div>
                 {P6_BANDS.map(([bg, ink], i) => (
                   <React.Fragment key={i}>
-                    <div className="gsd-c">{tr('gsd.wbs_level', { n: i + 1 })}</div>
-                    <div className="gsd-c ctr"><input type="checkbox" checked={indentOn(i + 1)} onChange={e => setIndent(i + 1, e.target.checked)} aria-label={tr('gsd.c_indent') + ' ' + (i + 1)} data-testid={'gsd-indent-' + (i + 1)} /></div>
-                    <div className="gsd-c">{i ? null : <select value={d.groupToLevel || ''} onChange={e => set('groupToLevel', e.target.value ? +e.target.value : null)} aria-label={tr('gsd.c_level')} data-testid="gsd-level">
-                      <option value="">{tr('gsd.all')}</option>{Array.from({ length: 12 }, (_, n) => <option key={n} value={n + 1}>{n + 1}</option>)}</select>}</div>
+                    <div className="gsd-c">{tr('ws.gsd.wbs_level', { n: i + 1 })}</div>
+                    <div className="gsd-c ctr"><input type="checkbox" checked={indentOn(i + 1)} onChange={e => setIndent(i + 1, e.target.checked)} aria-label={tr('ws.gsd.c_indent') + ' ' + (i + 1)} data-testid={'gsd-indent-' + (i + 1)} /></div>
+                    <div className="gsd-c">{i ? null : <select value={d.groupToLevel || ''} onChange={e => set('groupToLevel', e.target.value ? +e.target.value : null)} aria-label={tr('ws.gsd.c_level')} data-testid="gsd-level">
+                      <option value="">{tr('ws.gsd.all')}</option>{Array.from({ length: 12 }, (_, n) => <option key={n} value={n + 1}>{n + 1}</option>)}</select>}</div>
                     <div className="gsd-c" />
-                    <div className="gsd-c ctr">{i ? null : <input type="checkbox" disabled title={tr('gsd.na')} aria-label={tr('gsd.c_break')} />}</div>
+                    <div className="gsd-c ctr">{i ? null : <input type="checkbox" disabled title={tr('ws.gsd.na')} aria-label={tr('ws.gsd.c_break')} />}</div>
                     <div className="gsd-c gsd-sw" style={{ background: bg, color: ink, fontSize: SIZES[i] + 4, opacity: d.bandColors ? 1 : 0.45 }}>{SIZES[i] + ' Arial'}</div>
                   </React.Fragment>
                 ))}
               </div>
-              {chk(tr('gsd.p6colors'), 'bandColors')}
+              {chk(tr('ws.gsd.p6colors'), 'bandColors')}
             </fieldset>
-            <fieldset className="gsd-box"><legend>{tr('gsd.options')}</legend>
-              {chk(tr('gsd.hide_empty'), 'groupHideEmpty')}
-              {chk(tr('gsd.alpha'), 'groupAlpha')}
-              <div className="gsd-show">{tr('gsd.show')}</div>
-              {chk(tr('gsd.title_f'), 'title', { v: false, disabled: true })}
-              {chk(tr('gsd.code'), 'showCode')}
-              {chk(tr('gsd.name'), 'showName')}
+            <fieldset className="gsd-box"><legend>{tr('ws.gsd.options')}</legend>
+              {chk(tr('ws.gsd.hide_empty'), 'groupHideEmpty')}
+              {chk(tr('ws.gsd.alpha'), 'groupAlpha')}
+              <div className="gsd-show">{tr('ws.gsd.show')}</div>
+              {chk(tr('ws.gsd.title_f'), 'title', { v: false, disabled: true })}
+              {chk(tr('ws.gsd.code'), 'showCode')}
+              {chk(tr('ws.gsd.name'), 'showName')}
             </fieldset>
           </div>
           <div className="gsd-side">
-            {btn(tr('gsd.ok'), ok, 'gsd-ok')}{btn(tr('gsd.cancel'), close, 'gsd-cancel')}{btn(tr('gsd.apply'), apply, 'gsd-apply')}
-            {btn(tr('gsd.delete'), () => {}, 'gsd-delete', true)}{btn(tr('gsd.sort'), () => setSortOpen(true), 'gsd-sort')}
-            {btn(tr('gsd.default'), () => setD(DEFAULTS), 'gsd-default')}{btn(tr('gsd.help'), () => app.wsOpen && app.wsOpen('F07'), 'gsd-help')}
+            {btn(tr('ws.gsd.ok'), ok, 'gsd-ok')}{btn(tr('ws.gsd.cancel'), close, 'gsd-cancel')}{btn(tr('ws.gsd.apply'), apply, 'gsd-apply')}
+            {btn(tr('ws.gsd.delete'), () => {}, 'gsd-delete', true)}{btn(tr('ws.gsd.sort'), () => setSortOpen(true), 'gsd-sort')}
+            {btn(tr('ws.gsd.default'), () => setD(DEFAULTS), 'gsd-default')}{btn(tr('ws.gsd.help'), () => app.wsOpen && app.wsOpen('F07'), 'gsd-help')}
           </div>
         </div>
         {sortOpen ? (
-          <div className="gsd-sortback"><div className="gsd gsd-sortdlg" role="dialog" aria-modal="true" aria-label={tr('gsd.sort_title')} data-testid="gsd-sort-dialog">
-            <div className="gsd-bar">{tr('gsd.sort_title')}</div>
+          <div className="gsd-sortback"><div className="gsd gsd-sortdlg" role="dialog" aria-modal="true" aria-label={tr('ws.gsd.sort_title')} data-testid="gsd-sort-dialog">
+            <div className="gsd-bar">{tr('ws.gsd.sort_title')}</div>
             <div className="gsd-sortbody">
-              <label>{tr('gsd.sort_by')}<select value={d.sortKey || ''} onChange={e => set('sortKey', e.target.value || null)} data-testid="gsd-sortkey">{SORT_KEYS.map(([v, l]) => <option key={l} value={v || ''}>{tr(l)}</option>)}</select></label>
-              <label>{tr('gsd.sort_dir')}<select value={d.sortDir} onChange={e => set('sortDir', e.target.value)} data-testid="gsd-sortdir"><option value="asc">{tr('gs.grp.asc')}</option><option value="desc">{tr('gs.grp.desc')}</option></select></label>
-              <div className="gsd-row">{btn(tr('gsd.ok'), () => setSortOpen(false), 'gsd-sort-ok')}</div>
+              <label>{tr('ws.gsd.sort_by')}<select value={d.sortKey || ''} onChange={e => set('sortKey', e.target.value || null)} data-testid="gsd-sortkey">{SORT_KEYS.map(([v, l]) => <option key={l} value={v || ''}>{tr(l)}</option>)}</select></label>
+              <label>{tr('ws.gsd.sort_dir')}<select value={d.sortDir} onChange={e => set('sortDir', e.target.value)} data-testid="gsd-sortdir"><option value="asc">{tr('gs.grp.asc')}</option><option value="desc">{tr('gs.grp.desc')}</option></select></label>
+              <div className="gsd-row">{btn(tr('ws.gsd.ok'), () => setSortOpen(false), 'gsd-sort-ok')}</div>
             </div>
           </div></div>
         ) : null}
