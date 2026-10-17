@@ -4,7 +4,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import * as HN from '../logic/headerNav.js';
-import { styleBars, styleOf, STYLES } from '../logic/styleBars.js';
+import { styleBars, styleOf } from '../logic/styleBars.js';
 import { ribbonModel, fuseStrip, barOrder, moveBar, dropEdge, ribbonGroup, tbId, maintainOn, toolbarBars } from '../logic/ribbon.js';
 import { G } from './glyphs.jsx';
 import { dockItems } from '../logic/menuBar.js';
