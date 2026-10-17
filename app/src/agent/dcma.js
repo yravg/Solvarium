@@ -86,6 +86,7 @@ export function buildHealthReportMd(project, cpm, findings, meta) {
     `**Generated:** ${now}  `,
     `**Activities:** ${project.activities.length} · **Resources:** ${project.resources.length}  `,
     `**CPM Makespan:** ${cpm ? cpm.makespan : '—'} d  `,
+    ...(cpm && cpm.minuteView ? [`**Dates and floats:** ${cpm.p6Stored ? 'as P6 stored them in the file' : 'P6 minute CPM (parity with the file passed)'} · SchedMate health checks, not Acumen Fuse DCMA 14 Point  `] : []),
     '',
     `## Overall Score: ${score}/100`,
     '',

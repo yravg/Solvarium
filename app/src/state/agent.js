@@ -172,7 +172,7 @@ export const agentActions = {
   agentAnswerQuery(q) {
     const stale = (out) => (out && out.text && this.agentSpiderStale() ? { ...out, text: out.text + ' (The Spider view is stale after an edit it cannot carry, so this is answered from the day grid.)' } : out);
     const out = this.agentAnswerQueryCore(q);
-    return out && out.then ? out.then(stale) : stale(out); // a promise only for Level on a large schedule (NFR-003)
+    return out && out.then ? out.then(stale) : stale(out); // a promise for Level on a large schedule (NFR-003) and DCMA on an XER (the Fuse library loads on demand)
   },
   agentSpiderAnswer(q, sv) {
     const p = this.project;
@@ -213,7 +213,11 @@ export const agentActions = {
         || findings.some(f => f.id === 'dcma-leads' && f.status === 'fail'))
         ? '\nSay “fix open ends” or “fix housekeeping” to propose repairs, or “show schedule assurance” for a float narrative.'
         : '';
-      return { text: `Schedule health (metric set: ${label}, score ${dcmaHealthScore(findings)}/100): ${c.pass} pass · ${c.warn} warn · ${c.fail} fail.` + (bad.length ? '\n' + bad.join('\n') : '\nAll checks clean.') + offer + '\nFull table on the Validation tab.' };
+      const body = ` (metric set: ${label}, score ${dcmaHealthScore(findings)}/100): ${c.pass} pass · ${c.warn} warn · ${c.fail} fail.` + (bad.length ? '\n' + bad.join('\n') : '\nAll checks clean.') + offer + '\nFull table on the Validation tab.';
+      const cu = this._custom, bl = ((this.state.an || {}).fuse || {}).baseline;
+      if (!(cu && cu.xer && p.key === 'custom')) return { text: 'Schedule health' + body };
+      // an XER: Fuse's DCMA 14 Point (its own definition, P6's stored values) next to SchedMate's checks; the Fuse library loads on demand
+      return import('../agent/fuseDcma.js').then(({ fuseDcma14Line }) => { const fz = fuseDcma14Line(cu.xer, bl); return { text: 'SchedMate health checks' + body + (fz ? '\n' + fz + '. Full table under Assurance › Fuse.' : '') }; });
     }
     if (q.type === 'assurance') {
       const findings = runHealth(p, this.cpmForView(), this.activeScheme());
