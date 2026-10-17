@@ -99,7 +99,7 @@ export function criticalSchedule(project, { prob = DEFAULT_PROB, model = 'spider
   const END = '__END__';
   const res = E.solveCPM({ ...v, activities: [...v.activities, { id: END, name: END, dur: 0, preds: sinks, req: {}, cal: v.defaultCal, cstr: { type: 'MFO', day } }] });
   if (!res.ok) return { ok: false, error: res.error, target: T };
-  const rows = v.activities.map(a => ({ id: a.id, name: a.name, dur: a.dur, finish: cal.idxBefore[res.EF[a.id]], targetFinish: cal.idxBefore[res.LF[a.id]], lateDay: res.LF[a.id], tf: res.TF[a.id] }));
+  const rows = v.activities.map(a => ({ id: a.id, name: a.name, dur: a.dur, finish: cal.idxBefore[res.EF[a.id]], targetFinish: cal.idxBefore[res.LF[a.id]], lateDay: res.LF[a.id], lsDay: res.LS[a.id], tf: res.TF[a.id] }));
   const stamp = (p) => ({ ...p, activities: p.activities.map(a => withFnlt(a, res.LF[a.id])) });
   const base = cloneProject(project);
   return { ok: true, target: T, day, rows, applied: stamp(base), copy: { ...stamp(v), name: (project.name || 'Project') + ' (critical schedule)' } };
