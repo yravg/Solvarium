@@ -45,7 +45,7 @@
 //
 // Levelling is likewise not modelled: parity.js rejects a file whose remaining early starts differ from its early starts (levelled in P6).
 
-import { spiderFloatSet, spiderSummary } from './spiderFloats.js';
+import { engineApi } from '../../engine/engineApi.js';
 import { posHeap } from '../../engine/posHeap.js';
 
 const DAY = 86400000;
@@ -693,7 +693,8 @@ function solveSpiderCpm(net, over, P, inc = null) {
   // ---- the float set (analysis/parity/spiderFloats.js): total / finish / free / flex / super reserves in hours and days, calendar days, criticality
   // over.floats === false skips it (callers that only need the dates and the finish, like a drag loop re-solving per activity)
   const base = { ES, EF, LS, LF, finish, dur: over.dur, es0: over.es0 };
-  const set = over.floats === false ? { rows: null } : spiderFloatSet(net, base, inc && { rows: inc.res.floats, st: inc.st.fst, prev: inc.res, prevFinish: inc.st.finish0, changed: inc.changed, ends: inc.ends });
+  // RS-FLD.7: the float set and the project summary from solvarium-fields (engineApi), spiderFloats.js when it refuses, is not loaded, or for the incremental path
+  const { set, project } = over.floats === false ? { set: { rows: null }, project: null } : engineApi.spiderFloats(net, base, inc && { rows: inc.res.floats, st: inc.st.fst, prev: inc.res, prevFinish: inc.st.finish0, changed: inc.changed, ends: inc.ends });
   for (let i = 0; i < n; i++) {
     if (ES[i] == null) continue;
     if (!isHam(i)) TF[i] = wLS[i] - wES[i];
@@ -705,7 +706,7 @@ function solveSpiderCpm(net, over, P, inc = null) {
   // SCH-003: LS / LF above are the ESTIMATED ALAP dates (they honour a FinDir = NLT, so TF goes negative when it cannot be met). The dates Spider calls AlapStart / AlapFin ignore an
   // NLT that cannot be met: late = early there (Spider probes CPM20_FNL, CPM48_FNL_pred_chain). A met NLT shapes both.
   const alap = { LS: LS.map((v, i) => (v != null && ES[i] != null && v < ES[i] ? ES[i] : v)), LF: LF.map((v, i) => (v != null && EF[i] != null && v < EF[i] ? EF[i] : v)) };
-  const res = { ok: true, profile: 'spider', alap, es0: over.es0 || null, ES, EF, LS, LF, TF, FF, critical, floats: set.rows, project: set.rows ? spiderSummary(net, base) : null, startDriven: new Uint8Array(n), drv: Array.from({ length: n }, () => []), order: P.order, finish, lateFrom: finish };
+  const res = { ok: true, profile: 'spider', alap, es0: over.es0 || null, ES, EF, LS, LF, TF, FF, critical, floats: set.rows, project, startDriven: new Uint8Array(n), drv: Array.from({ length: n }, () => []), order: P.order, finish, lateFrom: finish };
   if (inc) Object.defineProperty(res, 'incremental', { value: true }); // (not enumerable: the result is the full solve's, field for field; tests read this to see the dirty-set pass ran)
   if (!over.dur && !over.floor && !over.es0 && over.finishAt == null && over.floats !== false && set.rows) SPIDER_STATE.set(res, { net, P, wES, wLS, finish0: finish, fst: set.st });
   return res;

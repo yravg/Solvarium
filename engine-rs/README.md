@@ -62,7 +62,7 @@ with the C++ workload, WebView2 (part of Windows 11) and the Tauri CLI (`cargo i
 | `solvarium-opt` | `compute_costs` (computeCosts), `score_of`, `drag_table` (computeDragTable, CPM and AIRL modes), `from_json` (project + money fields), `Search` (createOptimizer's fast memetic search, `is_fast_project`) | done, golden-tested |
 | `solvarium-wasm` | `solve_cpm(json) -> json`, `fields_attrs(json) -> json` (RS-FLD.6) and the `SearchRun` stepper (RS-WASM.2) through wasm-bindgen (cdylib + rlib; builds on the host too); refusals return `{ error, unsupported: true }` | done, golden-tested |
 | `solvarium-sprj` | `read_access`: Spider `.sprj` tables 142 (access rights) and 143 (users) as typed records; passwords and the hash pair are a redacted `Secret`, `User::check_password`; count mismatch = warning | RS-SPRJ.1 |
-| `solvarium-fields` | Spider activity fields (Gantt Select fields), one module per family, equal to the JS families: `attrs` (attribute fields, RS-FLD.6) | RS-FLD.4 (in progress) |
+| `solvarium-fields` | Spider activity fields (Gantt Select fields), one module per family, equal to the JS families: `attrs` (attribute fields, RS-FLD.6), `floats` (float set, RS-FLD.7) | RS-FLD.4 (in progress) |
 | `solvarium-cli` | `solvarium rng <seed> [count]` | stub |
 | `solvarium-desktop` | Tauri 2 shell around `app/dist` (outside the workspace), local API sidecar `deploy/serve.mjs` as a Node SEA, updater | RS-DESK.4 (signed updates, CI build; code signing needs the certificates) |
 
