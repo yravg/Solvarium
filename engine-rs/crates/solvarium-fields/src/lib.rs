@@ -5,6 +5,7 @@
 //! Every module here is golden-tested against the JS output (`app/scripts/gen-engine-golden.mjs`, `golden/fields-*.json`)
 //! and must equal it exactly. One module per family (RS-FLD.4).
 
+pub mod assign;
 pub mod attrs;
 pub mod calendar;
 pub mod floats;
