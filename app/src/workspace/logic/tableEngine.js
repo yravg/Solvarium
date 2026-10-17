@@ -64,6 +64,9 @@ const calOf = (p, a) => (p.calendars || {})[a.cal || p.defaultCal] || (p.calenda
 const hpdOf = (p, a) => (calOf(p, a) || {}).hoursPerDay || 8;
 // links as the Predecessors column writes them (Workspace option: the type and lag in the Preceding / Succeeding columns)
 const linkText = (links, sep = ', ') => (links || []).map(l => l.id + (!spiderOpt('linksInPredSucc', true) ? '' : ((l.type && l.type !== 'FS') ? l.type : '') + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : ''))).join(sep);
+// a Spider project's variable-load assignments (Variable = Yes): ASSUMED from one export (a hammock), Spider lists them last in f_Resources
+const varCache = new WeakMap();
+const varAssigns = (p) => { let v = varCache.get(p); if (!v) varCache.set(p, v = new Set(((p.spiderSource || {}).assigns || []).filter(r => String(r.Variable) === 'Yes').map(r => r.OperCode + '' + r.ResCode))); return v; };
 const succCache = new WeakMap();
 const succsOf = (p) => { let m = succCache.get(p); if (!m) { m = new Map(); for (const a of p.activities || []) for (const l of a.preds || []) { if (!m.has(l.id)) m.set(l.id, []); m.get(l.id).push({ ...l, id: a.id, ...(a.kind === 'LOE' ? { loe: true } : {}) }); }
   // a Spider project lists the successors in the order of its links table (the exports), a day-grid project in activity order
@@ -325,7 +328,7 @@ export function catalog(view, project, ctx = {}) {
       F('succs', 'Successors', 'f_SuccOpers', 'other', 'text', { w: 120, get: (a) => linkText(succsOf(project).get(a.id), '; ') }),
       F('succsFin', 'Successors from finish', 'f_SuccOpersEnd', 'other', 'text', { w: 120, get: (a) => linkText((succsOf(project).get(a.id) || []).filter(l => !/^S/.test(l.type || 'FS') && !(l.loe && l.type === 'FF')), '; ') }), // ASSUMED from one export link: Spider leaves out an FF into a hammock
       F('predsStart', 'Predecessors to start', 'f_PredOpersBeg', 'other', 'text', { w: 120, get: (a) => linkText((a.preds || []).filter(l => !/F$/.test(l.type || 'FS')), '; ') }),
-      F('resNames', 'Assigned resources', 'f_Resources', 'other', 'text', { w: 120, get: (a) => { const by = new Map((project.resources || []).map(r => [r.id, r.name || r.id])); return Object.keys(a.req || {}).filter(k => +a.req[k] > 0).map(k => by.get(k) || k).join('; '); } }),
+      F('resNames', 'Assigned resources', 'f_Resources', 'other', 'text', { w: 120, get: (a) => { const by = new Map((project.resources || []).map(r => [r.id, r.name || r.id])); const v = varAssigns(project); return Object.keys(a.req || {}).filter(k => +a.req[k] > 0).sort((x, y) => v.has(a.id + '' + x) - v.has(a.id + '' + y)).map(k => by.get(k) || k).join('; '); } }),
       F('manager', 'Manager', 'Person', 'primary', 'text', { w: 120, get: (a) => managerTexts(project).get(a.id) || '' }),
       F('msgCount', 'Messages in the chat', 'f_MessagesNumber', 'other', 'number', { w: 64, get: (a) => messageCounts(project).get(a.id) || 0 }),
       ...operFields(F, project, ctx, cpm),

@@ -62,6 +62,12 @@ for (const c of CODES) { const s = sc.get(c); ok(s && s.compared >= (/Opers/.tes
   const v = (k, id) => e4.value(e4.cols.find(r => r.code === k), e4.project.activities.find(a => a.id === id));
   ok(v('f_SuccOpers', 'M') === 'H' && v('f_SuccOpersEnd', 'M') === '' && v('f_SuccOpersEnd', 'A') === 'M', 'an FF into a hammock is not a successor from finish: M ' + JSON.stringify([v('f_SuccOpers', 'M'), v('f_SuccOpersEnd', 'M')]) + ', A ' + JSON.stringify(v('f_SuccOpersEnd', 'A')));
 }
+// f_Resources: the assignments in file order, a variable-load one (Variable = Yes) last (an export: a hammock lists its variable Helper after the rest)
+{
+  const e5 = openExport(build({ acts: [act('V', 8)], over: { assigns: [{ OperCode: 'V', ResCode: 'R1', Number: '1', Variable: 'Yes', NumberMin: '1' }, { OperCode: 'V', ResCode: 'R2', Number: '1' }, { OperCode: 'V', ResCode: 'R3', Number: '1' }] } }));
+  const r = e5.value(e5.cols.find(c => c.code === 'f_Resources'), e5.project.activities[0]);
+  ok(r === 'Crew on the site calendar; Crew without calendar; Crew on 8-16', 'f_Resources: the variable assignment last: ' + JSON.stringify(r));
+}
 // a StartDir on the project start (Mon 08:00) moves nothing, but Spider still shows it: the import keeps it
 {
   const e3 = openExport(build({ acts: [act('G', 8, { Start: T(1, 8), Fin: T(1, 17), StartDir: T(1, 8) })] })), s3 = scoreExport(e3, { codes: ['StartDir', 'Start', 'Fin'] });
