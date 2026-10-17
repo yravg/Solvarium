@@ -46,7 +46,7 @@ export function LayoutMenu({ app, iconOnly, getBars }) {
           <div className="row"><Seg testid="hdr-kpi" value={h.kpi} options={[['open', tr('ws.hdr.kpi_open')], ['line', tr('ws.hdr.kpi_line')]]} onPick={(k) => set({ kpi: k })} /></div>
           <label className="row" style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="checkbox" data-testid="hdr-fuse" checked={fuse} onChange={e => setFuse(e.target.checked)} />{tr('ws.rvux.fuse_strip')}</label>
           {units ? <><div className="menu-hd">{tr('ws.hdr.units')}</div><div className="row"><div className="seg" title={tr('nav.units_switch_title')} data-testid="units-switch">{units.map(u => <button key={u.key} type="button" onClick={u.onClick} disabled={u.off} title={u.off ? tr('ws.hdr.units_off') : undefined} className={'pill' + (u.on ? ' on' : '')} data-testid={'units-' + u.key}>{u.label}</button>)}</div></div></> : null}
-          {open && getBars ? <><div className="menu-hd">{tr('ws.rb.toolbars')}</div><div className="hdr-tb-list"><ToolbarList bars={getBars()} rp={rp} withStyle /></div></> : null}
+          {open && getBars ? <><div className="menu-hd">{tr('ws.rb.toolbars')}</div><div className="hdr-tb-list"><ToolbarList bars={getBars()} rp={rp} withStyle withMaintain={false} /></div></> : null}
           <details className="map" data-testid="hdr-mapping-d">
             <summary>{tr('ws.hdr.mapping')}</summary>
             <table data-testid="hdr-mapping"><thead><tr><th>{tr('ws.hdr.today')}</th><th>{tr('ws.hdr.new_place')}</th></tr></thead>

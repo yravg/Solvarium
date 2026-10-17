@@ -192,6 +192,7 @@ export const maintainOn = (rp) => (rp.maintain == null ? !rp.icons : !!rp.mainta
 // The toolbars of the ribbon as { id, gid, c }. Maintain on: every group's clusters in the fixed group order (Edit once, the Schedule one with the row commands;
 // the sub-screen cluster only for the open screen); off: the clusters of the open group, as before.
 export function toolbarBars(gid, ctx, tabs, maintain) {
+  if (gid === 'fuse') return []; // the Fuse tab keeps its own Acumen Fuse & Risk toolbars (styleBars), Maintain or not
   if (!maintain) return ribbonModel(gid, ctx, tabs).map(c => ({ id: tbId(gid, c), gid, c }));
   return GROUPS.filter(g => g.tabs.length).flatMap(g => ribbonModel(g.id, ctx, tabs).filter(c => c.id !== 'edit' || g.id === 'schedule').map(c => ({ id: tbId(g.id, c), gid: g.id, c })));
 }
