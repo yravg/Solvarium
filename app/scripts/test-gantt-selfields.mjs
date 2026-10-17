@@ -32,7 +32,7 @@ ok(has('DurProbD_MCPRB', 'Duration, Days [Probability Monte Carlo]', 'risk') && 
 const shot = [['ACWP', 'ACWP'], ['Adjustable duration', 'f_Adjusted'], ['Aggregated', 'f_Aggregated'], ['ASAP / ALAP', 'Alap'], ['Assigned resources', 'f_Resources'], ['BAC', 'f_BAC'],
   ['Background color', 'f_RowColor'], ['BCWP', 'BCWP'], ['BCWS', 'BCWS'], ['Calculate variance trends', 'CalcDif'], ['Calendar', 'Calen'], ['Canceled by switch or trigger', 'f_Canceled'],
   ['Code', 'Code'], ['Code WBS', 'BSC'], ['Comparison status [Baseline]', 'f_CompStatus'], ['Comparison status [Compared]', 'f_CompStatusCompared']];
-const rows = selectFieldRows(catalog('activities', proj(), {}));
+const rows = selectFieldRows(catalog('activities', proj(), { invest: true })); // as the window asks (GanttSelectFields.jsx)
 const all = listFor(rows, { node: 'all', by: 'name' }).map(r => [r.name, r.code]);
 const pos = shot.map(([n, c]) => all.findIndex(([n2, c2]) => n2 === n && c2 === c));
 ok(pos.every(i => i >= 0) && pos.every((i, k) => !k || i > pos[k - 1]), 'All standard sorted by name lists the rows of Spider\'s window in Spider\'s order');
@@ -44,11 +44,12 @@ ok(rows.some(r => r.own && r.group === 'extra' && r.field.key === 'dur' && r.cod
 const by = new Map(rows.map(r => [r.code, r]));
 ok(by.get('DurPlanD').field && by.get('DurPlanD').field.key === 'remain', 'Duration, Days [Remaining] reads the remaining working days');
 ok(by.get('DurPlan').field.key === 'durPlanH' && by.get('Reserv').field.key === 'tfH' && by.get('f_FreeReservH').field.key === 'ffH', 'the Hours twins never read the day-valued catalog columns (floats read the hour values of the Spider float set)');
+ok(by.get('NPV').field.key === 'actNpv' && by.get('IRR').field.key === 'actIrr' && by.get('MIRR').field.key === 'actMirr', 'NPV / IRR / MIRR read the per-activity investment analysis (values hand-checked in test:fin-fin)');
 ok(by.get('ReservD').field.key === 'tf' && by.get('f_FreeReservD').field.key === 'ff', 'Float total / free, Days read the CPM floats');
 ok(by.get('f_DRAGH').field && by.get('f_DRAGH').field.alt === 'f_DRAGH', 'a catalog field named with the Spider code binds by code');
 ok(fieldSource(by.get('Name'), proj()) === 'calc' && fieldSource(by.get('f_Model'), proj()) === 'none', 'value source: computed, or none (blank cells, marked in the list)');
 // RS-FLD.1: how many of Spider's standard fields SchedMate computes. Raise COMPUTED_FLOOR with every field wired; a drop fails. Target: all of them.
-const COMPUTED_FLOOR = 98;
+const COMPUTED_FLOOR = 101;
 const std = rows.filter(r => !r.own), computed = std.filter(r => r.field).length;
 ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed standard fields: ${computed} of ${std.length} (floor ${COMPUTED_FLOOR})`);
 // RS-FLD.2 floats on a day grid project (reserveView.daygridAnalysis, no Spider file), by hand: Mon-Fri 8 h days; A 3 d -> B 2 d, C 1 d alone.

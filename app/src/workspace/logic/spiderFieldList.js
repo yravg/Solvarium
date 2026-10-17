@@ -95,7 +95,7 @@ export const SPIDER_FIELDS = [
 // SchedMate catalog fields (logic/tableEngine.js `catalog('activities')`) that compute a Spider field: by the catalog's alternative name (= the Spider
 // code), except these pairs. The catalog's day-valued floats and durations bind to the Days codes, never to the Hours codes their alt names; its own
 // target dates and P80 term are not Spider's risk fields of the same code.
-const BIND = { DurPlanD: 'remain', DurFactD: 'durFact', DurSumD: 'durSum', ReservD: 'tf', f_FreeReservD: 'ff', BSC: 'wbs', f_BAC: 'bac', f_PredOpers: 'preds', Reserv: 'tfH', f_FreeReservH: 'ffH', DurPlan: 'durPlanH', DurFact: 'durFactH', DurSum: 'durSumH' };
+const BIND = { DurPlanD: 'remain', DurFactD: 'durFact', DurSumD: 'durSum', ReservD: 'tf', f_FreeReservD: 'ff', BSC: 'wbs', f_BAC: 'bac', f_PredOpers: 'preds', Reserv: 'tfH', f_FreeReservH: 'ffH', DurPlan: 'durPlanH', DurFact: 'durFactH', DurSum: 'durSumH', NPV: 'actNpv', IRR: 'actIrr', MIRR: 'actMirr' };
 const NOT_ALT = new Set(['DurPlan', 'DurFact', 'DurSum', 'Reserv', 'f_FreeReservH', 'TargetStart', 'TargetFin', 'ProbTerm']);
 
 // the tree node of a SchedMate field Spider does not list among the standard ones: the project's own objects by catalog key, else 'extra'
@@ -173,7 +173,7 @@ const parseId = (id) => { const [code, ...mods] = String(id).split('|'); const m
  *  cell text of one on an activity. ctx = the tableEngine catalog context (cpm, day0, unit, fmtDay, sp, currency, compared); the imported
  *  Spider rows are indexed once per call */
 export function fieldColumns(project, codes, ctx = {}) {
-  const by = new Map(selectFieldRows(catalog('activities', project, ctx)).map(r => [r.code, r]));
+  const by = new Map(selectFieldRows(catalog('activities', project, { ...ctx, invest: true })).map(r => [r.code, r])); // Select fields always lists the per-activity investment fields
   const src = project.spiderSource && Array.isArray(project.spiderSource.activities) ? new Map(project.spiderSource.activities.map(r => [String(r.Code), r])) : null;
   return {
     cols: (codes || []).map(id => { const { code, exp, cmp, risk, bad } = parseId(id), r = by.get(code);
