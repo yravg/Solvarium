@@ -3,8 +3,9 @@
 // the Activity Uncertainty and Risk Register Excel exports (rows without r="" references, as Acumen writes them).
 // Semantics: TriGen, Normal, the help's spread example, the 1 % P-value window, Probability of Existence, events on the minute CPM.
 import { strToU8, zipSync } from 'fflate';
-import { parseUncertaintyTemplate, parseEventTemplate, impactRange, probRange, riskScore, readBook, readActivityUncertainty, readRiskRegister, sniffAcumen } from '../src/io/acumenRisk.js';
-import { trigenToTri, acumenSpec, acumenInverse, spreadShares, acumenPValue, simulateAcumen, acumenSummary, acumenModel, acumenDrivers, riskRangeFactor } from '../src/analysis/risk/acumen.js';
+import { parseUncertaintyTemplate, parseEventTemplate, impactRange, probRange, riskScore, readBook, readActivityUncertainty, readRiskRegister, sniffAcumen, scoreColor } from '../src/io/acumenRisk.js';
+import { trigenToTri, acumenSpec, acumenInverse, spreadShares, acumenPValue, simulateAcumen, acumenSummary, acumenModel, acumenDrivers, riskRangeFactor, acumenMitigation, acumenHistogram } from '../src/analysis/risk/acumen.js';
+import { normalizeSettings, normalizeFiles, saveAcumen, loadAcumen } from '../src/analysis/risk/acumenState.js';
 import { networkFromProject } from '../src/analysis/parity/network.js';
 
 let fails = 0;
@@ -192,6 +193,47 @@ const DAY = 86400000;
   const s = acumenSummary([5, 5, 6, 7, 8, 9, 10, 11, 12, 13], 5, [50], 0);
   ok(s.detP === 20 && near(s.rrf, (13 - 5) / 5), 'Deterministic - 20 %: 2 of 10 iterations on or before it; RRF = range 8 / det duration 5');
   ok(riskRangeFactor(7 * DAY, 100, 100) === 0 && near(riskRangeFactor(5, 0, 10), 0.5), 'RRF of a finish milestone (det start = det finish) = 0 %, as every owner briefing reports');
+}
+// Risk Register Color Thresholds (eventtemplate Thresholds: HexColor ARGB, UpperBound, nil on the last band); help default without them
+{
+  const thr = parseEventTemplate(ET.replace('</RiskEventTemplate>', '<Thresholds><Threshold><HexColor>#FF008000</HexColor><UpperBound>4</UpperBound></Threshold><Threshold><HexColor>#FFFF0000</HexColor><UpperBound xsi:nil="true" /></Threshold></Thresholds></RiskEventTemplate>')).thresholds;
+  ok(thr.length === 2 && thr[0].color === '#008000' && thr[0].upTo === 4 && thr[1].upTo === null, 'colour thresholds: green <= 4, red above');
+  ok(scoreColor(thr, 4) === '#008000' && scoreColor(thr, 5) === '#FF0000' && scoreColor(thr, null) === null, 'score 4 green, 5 red, no score no colour');
+  ok(et.thresholds.map(t => t.upTo).join() === '8,16,' && scoreColor(et.thresholds, 9) === '#FFFF00', 'no thresholds in the file: the help default Green <= 8, Yellow <= 16, Red');
+}
+// Risk Exposure histogram: one-day bars from the first sample's day, cumulative frequency at each bar's end
+{
+  const h = acumenHistogram([DAY * 10 + 5, DAY * 10 + 9, DAY * 12, DAY * 12.5]);
+  ok(h.x0 === DAY * 10 && h.hits.join() === '2,0,2' && h.cum.join() === '0.5,0.5,1', `histogram: hits ${h.hits} (2,0,2), cumulative ${h.cum}`);
+}
+// Mitigation Analysis [Comparing Risk Mitigation Steps]: A 10 d -> B 10 d; R1 (High 0.6-1 x Medium 40-60 h, absolute on A) with
+// step 1 = probability Low (0-0.6), step 2 = impact Low (0-40 h). Contribution to B at P50 falls step by step; cumulative 2 d / 3 d.
+{
+  const net = networkFromProject(proj([{ id: 'A', dur: 10 }, { id: 'B', dur: 10, preds: [{ id: 'A' }] }]), '2025-01-06');
+  const register = { template: et, events: [{ id: 'R1', enabled: true, absolute: true, type: 'Threat', shape: 'uni', prob: 'High', sched: 'Medium', mitigation: { enabled: true }, post: { prob: 'Low', sched: 'Low' } }],
+    links: [{ act: 'A', risk: 'R1', cur: { minProb: 0.6, maxProb: 1 }, post: {} }],
+    steps: [{ id: 'R1', enabled: true, step: 1, prob: 'Low', sched: 'Medium', duration: 2, durationUnit: 'd', cost: 100 }, { id: 'R1', enabled: true, step: 2, prob: 'Low', sched: 'Low', duration: 1, durationUnit: 'd', cost: 50 }] };
+  const mit = acumenMitigation(net, { register, hourUnits: H, track: ['B'] }, 'R1', { iterations: 4000, seed: 3, p: 50 });
+  const c = mit.bars.map(b => b.contribution / H);
+  ok(mit.bars.length === 3 && mit.bars[0].step === null && mit.first.i === 0 && mit.first.start === net.dataDate, 'No Mitigation + 2 steps; first exposure = A at its start');
+  ok(c[0] > 40 && c[0] <= 60 && c[1] === 0 && c[2] === 0, `P50 contribution: ${c.map(v => v.toFixed(1))} h (no mitigation fires at 0.8 -> 40-60 h; Low probability 0.3 -> none at P50)`);
+  ok(mit.bars[1].cumDur === 16 * H && mit.bars[2].cumDur === 24 * H && mit.bars[2].cumCost === 150 && near(mit.bars[2].reduction / H, c[0]), 'cumulative 2 d / 3 d (8 h days), cost 150, reduction = the no-mitigation contribution');
+}
+// persistence (acumenState.js): untrusted saved rows are clamped / dropped; outside the store the bag lives in localStorage
+{
+  const n = normalizeSettings({ iterations: '1e9', seed: -5, scenario: 'bogus', mitigated: true, pValue: 140, unit: 'x', track: 7 });
+  ok(n.iterations === 100000 && n.seed === 1 && n.scenario === 'excl' && n.pValue === 100 && n.unit === 'd' && n.track === '' && n.fixedSeed === true, 'settings clamped; old mitigated flag = Mitigated, Excluding Overhead');
+  const f = normalizeFiles({ unc: { rows: 'x' }, register: { events: [], links: [] }, utpl: { items: [] }, matrix: { tpl: {} } });
+  ok(!f.unc && f.register && f.register.steps.length === 0 && f.utpl && !f.matrix, 'files: wrong shapes dropped, a register without steps gets []');
+  const mem = new Map();
+  globalThis.localStorage = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
+  const ctx = { isDemo: true };
+  ok(saveAcumen(ctx, { unc: { name: 'u.xlsx', rows: [{ id: 'A' }] }, scenario: 'incl' }, 'files') === null && saveAcumen(ctx, { scenario: 'incl', pValue: 70 }, 'settings') === null, 'save files and settings');
+  const back = loadAcumen(ctx);
+  ok(back.unc && back.unc.rows[0].id === 'A' && back.scenario === 'incl' && back.pValue === 70 && back.register === null, 'reload restores the files and the settings');
+  globalThis.localStorage = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } };
+  ok(/Quota/.test(saveAcumen(ctx, {}, 'settings')), 'storage full: the error comes back for the toast');
+  delete globalThis.localStorage;
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nacumen risk: all passed');
