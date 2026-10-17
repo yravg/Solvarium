@@ -105,7 +105,7 @@ export default function FuseMetrics({ ctx }) {
                           onClick={() => setPick(on ? null : { ribbon: i, metric: j })}
                           style={{ width: '100%', minWidth: 64, padding: '3px 4px', border: on ? '2px solid #14332C' : '1px solid #E0D6C2', borderRadius: 3, cursor: 'pointer', font: 'inherit', lineHeight: 1.25,
                             background: na ? '#EFEAE0' : argb(r.band && r.band.color) || '#FBF7EE', color: na ? '#8A8264' : '#111' }}>
-                          {na ? value : <><b className="mono">{p}</b>{s ? <><br /><span className="mono">({s})</span></> : null}</>}
+                          {na ? value : <><b className="mono" style={{ color: 'inherit' }}>{p}</b>{s ? <><br /><span className="mono" style={{ color: 'inherit' }}>({s})</span></> : null}</>}
                         </button>
                       </td>
                     );
