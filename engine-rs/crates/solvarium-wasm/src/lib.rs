@@ -118,6 +118,20 @@ impl FloatCals {
     }
 }
 
+/// RS-FLD.8: the assignment and team fields (`solvarium_fields::assign`) of `assignInput` JSON: `{"rows":[[TeamDur, TeamDurD, [..]]]}`, one
+/// entry per activity with one `assign::CODES` row per assignment row, or `{"error":..,"unsupported":true}` (the caller answers with assign.js `assignRows`).
+#[wasm_bindgen]
+pub fn fields_assign(input: &str) -> String {
+    let rows = serde_json::from_str::<solvarium_fields::assign::AssignInput>(input)
+        .map_err(|e| format!("bad assign input ({e})"))
+        .and_then(|i| solvarium_fields::assign::assign_rows(&i).map_err(|e| e.to_string()));
+    match rows {
+        Ok(rows) => json!({ "rows": rows }),
+        Err(why) => refuse(format!("{why}: the JS assign fields answer")),
+    }
+    .to_string()
+}
+
 /// RS-WASM.2: `createOptimizer`'s fast path (`solvarium_opt::Search`) as a stepper. `new SearchRun(project, opts)` takes
 /// the `solve_cpm` project JSON and `{ seed, iters, samples?, warmStarts? }` (seed already `>>> 0`); it throws a message
 /// when the project leaves the fast path, a number is off, or JS would throw (a cycle): the caller then runs the JS
