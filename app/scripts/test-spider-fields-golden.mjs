@@ -21,31 +21,36 @@ ok(compareField(R('Reserv', 'number', 1), 16, '16.0000001').ok && !compareField(
 ok(compareField(R('f_Critical', 'bool'), true, '1').ok && compareField(R('Split', 'enum'), 'No', 'No').ok && !compareField(R('f_Critical', 'bool'), false, '1').ok, 'flags: Yes / 1 / true fold together');
 ok(compareField(R('Notes', 'text'), '', undefined).ok && compareField(R('ReservD', 'number', 1), 0, '').ok && !compareField(R('Name', 'text'), 'x', '').ok, 'a blank export cell matches a blank or zero value only');
 
-// 2. a hand-computed Spider file. CAL = Mon-Fri 8-12 + 13-17; 2024-01-01 is a Monday. A 16 h -> B 8 h; C 8 h alone.
-// A Mon 08:00 - Tue 17:00, B Wed 08:00 - 17:00, C Mon 08:00 - 17:00: C has 16 h = 2 days of total float, A and B none.
+// 2. a hand-computed Spider file. CAL = Mon-Fri 8-12 + 13-17; 2024-01-01 is a Monday. A 16 h -> B 8 h; C 8 h alone; A -> D, a milestone,
+// listed first in the links table. A Mon 08:00 - Tue 17:00, B Wed 08:00 - 17:00, C Mon 08:00 - 17:00, D Tue 17:00. The project ends Wed 17:00:
+// C has 16 h = 2 days of total and free float (late Wed 08:00 - 17:00), D 8 h = 1 day (late Wed 17:00), A and B none (critical).
+// A's successors in the order of the links table: D; B.
 console.log('2. synthetic export');
-const row = (code, h, s, f, x) => act(code, h, { Start: s, Fin: f, ...x });
+const T = (d, h) => sd(2024, 1, d, h);
+const row = (code, h, s, f, ls, lf, x) => act(code, h, { Start: s, Fin: f, AsapStart: s, AsapFin: f, EarlyStart: s, EarlyFin: f, AlapStart: ls, AlapFin: lf, ...x });
 const syn = build({
   acts: [
-    row('A', 16, sd(2024, 1, 1, 8), sd(2024, 1, 2, 17), { Reserv: '0', ReservD: '0', f_Critical: '1', DurPlan: '16', DurPlanD: '2' }),
-    row('B', 8, sd(2024, 1, 3, 8), sd(2024, 1, 3, 17), { Reserv: '0', ReservD: '0', f_Critical: '1', DurPlan: '8', DurPlanD: '1' }),
-    row('C', 8, sd(2024, 1, 1, 8), sd(2024, 1, 1, 17), { Reserv: '16', ReservD: '2', DurPlan: '8', DurPlanD: '1' }),
+    row('A', 16, T(1, 8), T(2, 17), T(1, 8), T(2, 17), { Reserv: '0', ReservD: '0', f_FreeReservD: '0', f_Critical: '1', DurPlan: '16', DurPlanD: '2', f_SuccOpers: 'D; B', f_SuccOpersEnd: 'D; B' }),
+    row('B', 8, T(3, 8), T(3, 17), T(3, 8), T(3, 17), { Reserv: '0', ReservD: '0', f_Critical: '1', DurPlan: '8', DurPlanD: '1', f_PredOpers: 'A', f_PredOpersBeg: 'A' }),
+    row('C', 8, T(1, 8), T(1, 17), T(3, 8), T(3, 17), { Reserv: '16', ReservD: '2', f_FreeReservD: '2', DurPlan: '8', DurPlanD: '1' }),
+    row('D', 0, T(2, 17), T(2, 17), T(3, 17), T(3, 17), { Reserv: '8', ReservD: '1', f_FreeReservD: '1', f_PredOpers: 'A', f_PredOpersBeg: 'A' }),
   ],
-  links: [link('A', 'B')],
+  links: [link('A', 'D'), link('A', 'B')],
 });
+const CODES = ['Code', 'Name', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'EarlyStart', 'EarlyFin', 'AlapStart', 'AlapFin', 'Reserv', 'ReservD', 'f_FreeReservD', 'f_Critical', 'DurPlan', 'DurPlanD', 'f_SuccOpers', 'f_SuccOpersEnd', 'f_PredOpers', 'f_PredOpersBeg'];
 const ex = openExport(syn);
-ok(!ex.error && ex.project.activities.length === 3 && ex.project.spiderSource, 'opens like the app: a project with its Spider source and the Spider CPM' + (ex.error ? ' (' + ex.error + ')' : ''));
-const sc = scoreExport(ex, { codes: ['Code', 'Start', 'Fin', 'Reserv', 'ReservD', 'f_Critical', 'DurPlan', 'DurPlanD', 'Name'] });
+ok(!ex.error && ex.project.activities.length === 4 && ex.project.spiderSource, 'opens like the app: a project with its Spider source and the Spider CPM' + (ex.error ? ' (' + ex.error + ')' : ''));
+const sc = scoreExport(ex, { codes: CODES });
 ex.src.get('C').Reserv = '15'; // the export cell, wrong on purpose
 const sc2 = scoreExport(ex, { codes: ['Reserv'] });
-const pct = (c) => { const s = sc.get(c); return s ? s.matched + '/' + s.compared : 'none'; };
-for (const c of ['Code', 'Name', 'Start', 'Fin', 'Reserv', 'ReservD', 'f_Critical', 'DurPlan', 'DurPlanD']) ok(pct(c) === '3/3', c + ': ' + pct(c));
-{ const s = sc2.get('Reserv'); ok(s.matched === 2 && s.compared === 3 && s.misses[0].id === 'C' && s.misses[0].a === 16, 'a wrong export cell is a miss (Reserv of C: 16 against 15)'); }
+// every cell matches (the link lists are compared where an activity has links)
+for (const c of CODES) { const s = sc.get(c); ok(s && s.compared >= (/Opers/.test(c) ? 1 : 4) && s.matched === s.compared, c + ': ' + (s ? s.matched + '/' + s.compared + (s.misses.length ? ' ' + JSON.stringify(s.misses) : '') : 'none')); }
+{ const s = sc2.get('Reserv'); ok(s.matched === 3 && s.compared === 4 && s.misses[0].id === 'C' && s.misses[0].a === 16, 'a wrong export cell is a miss (Reserv of C: 16 against 15)'); }
 
 // 3. the owner's CPM exports
 console.log('3. golden: the owner\'s Spider CPM exports');
 // fields every compared cell of every export must match (raise the list as the fields are fixed)
-const EXACT = [];
+const EXACT = [], KEEP = +(process.env.GOLDEN_MISSES || 3);
 const files = [...new Set([...SPIDER_KEYS, ...SPIDER_KEYS.map(k => k + '-cpd')].map(spiderFixture))].filter(existsSync);
 if (!files.length) console.log('  SKIP: no Spider exports (set AIRL_SPIDER_DIR and AIRL_SPIDER_MAP)');
 else {
@@ -57,13 +62,13 @@ else {
     const has = new Set(e.json.activities.flatMap(r => Object.keys(r)));
     for (const [code, s] of scoreExport(e)) { if (!has.has(code)) continue;
       const t = tot.get(code) || tot.set(code, { name: s.name, matched: 0, compared: 0, misses: [] }).get(code);
-      t.matched += s.matched; t.compared += s.compared; if (t.misses.length < 3) t.misses.push(...s.misses.slice(0, 3 - t.misses.length).map(m => ({ x: n + 1, ...m })));
+      t.matched += s.matched; t.compared += s.compared; if (t.misses.length < KEEP) t.misses.push(...s.misses.slice(0, KEEP - t.misses.length).map(m => ({ x: n + 1, ...m })));
     }
   });
   console.log('  ' + files.length + ' exports; field, matched / compared, %, first misses (export #, activity, ours, Spider)');
   for (const [code, t] of [...tot].sort((a, b) => a[0].localeCompare(b[0]))) {
     const p = t.compared ? (100 * t.matched / t.compared).toFixed(1) : '-';
-    console.log('  ' + code.padEnd(24) + String(t.matched + ' / ' + t.compared).padEnd(13) + p.padStart(6) + ' %  ' + (t.matched < t.compared ? JSON.stringify(t.misses).slice(0, 220) : ''));
+    console.log('  ' + code.padEnd(24) + String(t.matched + ' / ' + t.compared).padEnd(13) + p.padStart(6) + ' %  ' + (t.matched < t.compared ? JSON.stringify(t.misses).slice(0, +(process.env.GOLDEN_W || 220)) : ''));
   }
   for (const c of EXACT) { const t = tot.get(c); ok(t && t.matched === t.compared, c + ' matches every cell'); }
 }
