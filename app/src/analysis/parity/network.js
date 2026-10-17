@@ -63,6 +63,10 @@ export function networkFromXer(input, { unit = 60000, projId = null } = {}) {
     const row = calRows[id];
     const { week, exc } = parseShifts(row && row.clndr_data);
     cals[id] = new WorkCalendar((d) => exc[d] || week[p6dow(d)], from, to, unit);
+    // ASSUMED: a calendar whose data writes an hour with one digit ('8:00', old calendar data) is one on which P6 computes the late side
+    // on the work week without exceptions (timeCpm.js c.late). Read from 2 reference projects (113 / 113 not-started activities); every
+    // other reference calendar, with or without exceptions that carry their own hours, keeps the normal rule. What P6 itself keys on is not known.
+    if (/\|\d:\d\d[|)]/.test(row ? row.clndr_data : '')) cals[id].late = new WorkCalendar((d) => week[p6dow(d)], from, to, unit);
     // bare: the row is there but carries no work pattern (some compiled demo files blank clndr_data), so the working time is unknown
     calMeta[id] = { id, missing: !row, bare: !!row && !/DaysOfWeek/.test(row.clndr_data || ''), name: row ? row.clndr_name : 'Missing calendar ' + id, hoursPerDay: row && num(row.day_hr_cnt) > 0 ? num(row.day_hr_cnt) : cals[id].unitsPerDay() / U, week, exceptions: Object.keys(exc).length };
     return id;
