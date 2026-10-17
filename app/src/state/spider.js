@@ -156,7 +156,7 @@ export const spiderActions = {
   /** P6 profile with the parity passed: the P6 minute CPM (the Gantt table's numbers) in the day-grid shape, so DCMA, the Dashboard, scenarios and the
    *  chat agent read the one CPM the screen shows. Early and late dates through cpmForApp, float in working days of the activity's own calendar.
    *  Parity not passed and the day grid not edited since the import: the dates and floats P6 stored in the file (p6Stored), so no check reports a
-   *  float P6 does not have. null otherwise. */
+   *  float P6 does not have. minuteAd = the minute analysis behind it (the critical path test re-solves on it). null otherwise. */
   p6Cpm() {
     const base = this.baseline, mv = base && this.calcProfile() === 'p6' ? this.minuteView() : null;
     if (!mv || (!mv.passed && (!mv.a.net || this.p6Stale()))) return null;
@@ -170,7 +170,7 @@ export const spiderActions = {
     for (const act of this.project.activities) { const r = a.byCode.get(act.id); if (r && (r.TFwd != null || !mv.passed)) TF[act.id] = r.TFwd == null ? null : Math.round(r.TFwd * 100) / 100; } // a float P6 left blank stays blank
     const cal = this.project.calendars && this.project.calendars[this.project.defaultCal];
     const out = { ...base, S: { ...base.S, ...early.S }, F: { ...base.F, ...early.F }, ES: { ...(base.ES || base.S), ...early.S }, EF: { ...(base.EF || base.F), ...early.F },
-      LS: { ...base.LS, ...late.S }, LF: { ...base.LF, ...late.F }, TF, critical: early.critical, makespan: early.makespan, makespanWd: cal ? wdBefore(cal, early.makespan) : early.makespan, minuteView: true, ...(mv.passed ? {} : { p6Stored: true }) };
+      LS: { ...base.LS, ...late.S }, LF: { ...base.LF, ...late.F }, TF, critical: early.critical, makespan: early.makespan, makespanWd: cal ? wdBefore(cal, early.makespan) : early.makespan, minuteView: true, minuteAd: mv.a, ...(mv.passed ? {} : { p6Stored: true }) };
     this._p6View = { a: mv.a, base, day0, out };
     return out;
   },
