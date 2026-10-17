@@ -282,7 +282,7 @@ function withCentreCost(text, p, by) {
 }
 function xerText(ctx, p, o) {
   const c = ctx.custom, same = p === ctx.project; // ids changed or links added: the imported file's task ids no longer apply
-  const text = projectToXER(p, p === ctx.project ? ctx.res : ctx.E.solveCPM(p), { cpm: p === ctx.project ? ctx.cpm : ctx.E.solveCPM(p), start: startDate(ctx), source: same && c && c.xer, taskIdMap: same && c && c.xer && c.meta ? c.meta.taskIdMap : null });
+  const text = projectToXER(p, p === ctx.project ? ctx.res : ctx.E.solveCPM(p), { cpm: p === ctx.project ? ctx.cpm : ctx.E.solveCPM(p), start: startDate(ctx), source: same && c && c.xer, taskIdMap: same && c && c.xer && c.meta ? c.meta.taskIdMap : null, minute: same ? ctx.minute : null });
   const by = o.costCentre && ctx.costByAct ? ctx.costByAct(o.costCentre) : null;
   return by ? withCentreCost(text, p, by) : text;
 }

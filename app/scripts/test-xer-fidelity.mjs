@@ -2,8 +2,10 @@
 // sub-day loss reported (FEAT-04 slice), soft-link marker on every XER export (FEAT-23).
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { parseXER, xerToProject, projectToXER, markSoftLinks } from '../src/io/xer.js';
+import { parseXER, xerToProject, projectToXER, markSoftLinks, writeXER } from '../src/io/xer.js';
 import { mkXer } from './wp2-fixtures.mjs';
+import { networkFromXer } from '../src/analysis/parity/network.js';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { activityBac } from '../src/analysis/gantt/progress.js';
 import { stepsPct } from '../src/workspace/logic/inspector.js';
 import { evaCompute } from '../src/workspace/logic/eva.js';
@@ -129,6 +131,37 @@ console.log('— FEAT-22 Projects tab accepts .csv —');
 {
   const pt = readFileSync(new URL('../src/projects/ProjectsTab.jsx', import.meta.url), 'utf8');
   ok(/accept="[^"]*\.csv/.test(pt), 'the Projects tab Import picker lists .csv');
+}
+
+console.log('— ACC-P6 round trip: P6 activity settings the day grid does not hold are written back from the source —');
+{
+  // est_wt, lock_plan_flag, auto_compute_act_flag, rev_fdbk_flag, the expected finish (read by Use Expected Finish Dates) and the external dates
+  // (scheduling inputs of an activity with links to another project) are P6 inputs the import does not model: the export keeps the source's own
+  const set = { est_wt: '0.5', lock_plan_flag: 'Y', auto_compute_act_flag: 'Y', rev_fdbk_flag: 'Y', expect_end_date: '2025-01-15 17:00', external_early_start_date: '2025-01-09 08:00', external_late_end_date: '2025-02-28 17:00' };
+  const px = parseXER(base);
+  px.tables.TASK.fields.push(...Object.keys(set));
+  for (const r of px.tables.TASK.rows) Object.assign(r, r.task_code === 'C' ? set : Object.fromEntries(Object.keys(set).map(k => [k, ''])));
+  const text = writeXER(px), { project, meta } = xerToProject(text);
+  const out = parseXER(projectToXER(project, E.solveCPM(project), { start: meta.day0, source: text, taskIdMap: meta.taskIdMap })).tables.TASK.rows;
+  const c = out.find(r => r.task_code === 'C'), a = out.find(r => r.task_code === 'A');
+  ok(Object.entries(set).every(([k, v]) => c[k] === v), 'every one is written back as the source had it (' + Object.keys(set).filter(k => c[k] !== set[k]).join(', ') + ')');
+  ok(Object.keys(set).every(k => (a[k] ?? '') === ''), 'an activity without them stays blank');
+}
+
+console.log('— ACC-P6 round trip: the P6 profile writes the minute CPM dates and floats (P6 own numbers) —');
+{
+  // calendar Mon-Fri 08:00-16:00, data date Mon 2025-01-06 08:00. A 4 h -> B 4 h (FS); C 16 h alone drives the finish (Tue 16:00).
+  // Hand: A 08:00-12:00 Mon, late Tue 08:00-12:00, TF 8 h, FF 0 h; B Mon 12:00-16:00, late Tue 12:00-16:00, TF 8 h, FF 8 h; C TF 0 h, the only driving activity.
+  // The day grid holds whole days, so without the minute CPM B would start on Tuesday.
+  const text = mkXer({ projects: [{ id: 1, name: 'MAIN', tasks: [{ id: 101, code: 'A', h: 4 }, { id: 102, code: 'B', h: 4 }, { id: 103, code: 'C', h: 16 }] }], links: [[102, 101]] });
+  const { project, meta } = xerToProject(text), net = networkFromXer(parseXER(text)), res = solveTimeCpm(net);
+  const rows = parseXER(projectToXER(project, E.solveCPM(project), { start: meta.day0, source: text, taskIdMap: meta.taskIdMap, minute: { net, res } })).tables.TASK.rows;
+  const R = Object.fromEntries(rows.map(r => [r.task_code, r]));
+  const got = (c) => [R[c].early_start_date, R[c].early_end_date, R[c].late_start_date, R[c].late_end_date, R[c].total_float_hr_cnt, R[c].free_float_hr_cnt, R[c].driving_path_flag].join(' ');
+  ok(got('A') === '2025-01-06 08:00 2025-01-06 12:00 2025-01-07 08:00 2025-01-07 12:00 8 0 N', 'A: P6 dates and floats in hours (' + got('A') + ')');
+  ok(got('B') === '2025-01-06 12:00 2025-01-06 16:00 2025-01-07 12:00 2025-01-07 16:00 8 8 N', 'B starts at noon, free float to the project finish (' + got('B') + ')');
+  ok(got('C') === '2025-01-06 08:00 2025-01-07 16:00 2025-01-06 08:00 2025-01-07 16:00 0 0 Y', 'C is the longest path (' + got('C') + ')');
+  ok(['A', 'B', 'C'].every(c => R[c].restart_date === R[c].early_start_date && R[c].reend_date === R[c].early_end_date && R[c].rem_late_start_date === R[c].late_start_date && R[c].rem_late_end_date === R[c].late_end_date), 'remaining dates equal the early / late dates, as P6 stores them');
 }
 
 console.log('— driving_path_flag written by toXER, read back by the import —');

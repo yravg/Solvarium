@@ -100,7 +100,7 @@ export function exportCtx(api, extra = {}) {
   let resourceLinks = []; try { const r = levelResults(app); resourceLinks = r && r.links ? r.links.map(l => ({ from: l.from, to: l.to })) : []; } catch { /* no levelling run */ }
   let info = {}; try { info = app.wsShellInfo ? app.wsShellInfo() : {}; } catch { /* no shell info */ }
   return { E: api.engine(), project: p, cpm: app.baseline, res: app.exportRes ? app.exportRes() : app.baseline, startISO: app.day0ISO ? app.day0ISO() : '2024-07-15', base: app.exportBase ? app.exportBase() : p.name,
-    stamp: app.calcStamp ? app.calcStamp() : '', custom, resourceLinks, hoursPerDay: 8, versionLabel: info.version ? String(info.version) : '', user: info.user || '',
+    stamp: app.calcStamp ? app.calcStamp() : '', custom, minute: app.minuteOut ? app.minuteOut() : null, resourceLinks, hoursPerDay: 8, versionLabel: info.version ? String(info.version) : '', user: info.user || '',
     // the cost centres of the project (F58) and, per centre, the cost the F32 calculation books on each activity (lazy: only the MS Project cost option asks)
     costCentres: () => CC.normalizeCentres(api.ext('F58')).centres.map(c => ({ id: c.id, code: c.code, name: c.name })),
     costByAct: (centreId) => { try { const cpm = app.baseline; if (!cpm || !cpm.S) return null; const calc = CM.calcModel(CM.normalizeModel(api.ext('F32'), p), makeCtx(p, cpm, app.day0ISO ? app.day0ISO() : '2024-07-15'), { materials: MT.normalizeMaterials(api.ext('F59')) }); return costBasis(calc, CC.normalizeCentres(api.ext('F58')), { kind: 'centre', centre: centreId }); } catch { return null; } },

@@ -482,7 +482,18 @@ export function solveTimeCpm(net, over = {}) {
     const lim = o.criticalUnits || 0;
     for (let i = 0; i < n; i++) if (TF[i] != null && TF[i] <= lim) critical[i] = 1;
   }
-  return { ok: true, ES, EF, LS, LF, TF, FF, critical, startDriven, drv, order: P.order, finish, lateFrom };
+  return { ok: true, ES, EF, LS, LF, TF, FF, RS, critical, startDriven, drv, order: P.order, finish, lateFrom };
+}
+
+/** P6's longest path (TASK driving_path_flag): every live activity that finishes last, traced back along the driving links (res.drv), levels of effort
+ *  included. -> Uint8Array, 1 on the path. Measured against the flag P6 stored in every reference file: scripts/test-p6-golden.mjs (DRV). */
+export function longestPath(net, res) {
+  const live = (t) => t.status !== 'Complete' && t.type !== 'loe' && t.type !== 'wbs';
+  let last = -Infinity; net.tasks.forEach((t, i) => { if (live(t) && res.EF[i] > last) last = res.EF[i]; });
+  const on = new Uint8Array(net.tasks.length), stack = [];
+  net.tasks.forEach((t, i) => { if (live(t) && res.EF[i] === last) stack.push(i); });
+  while (stack.length) { const i = stack.pop(); if (on[i]) continue; on[i] = 1; for (const p of res.drv[i] || []) if (net.tasks[p].status !== 'Complete' && net.tasks[p].type !== 'wbs') stack.push(p); }
+  return on;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
