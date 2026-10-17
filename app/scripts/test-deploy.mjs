@@ -419,7 +419,8 @@ if (noDocker && process.env.DEPLOY_TEST_DOCKER === '1') {
     ok(run1.status === 0, 'container starts (read-only root fs, no capabilities): ' + run1.stderr);
     const hostPort = () => /:(\d+)\s*$/m.exec(docker(['port', name, '33033/tcp']).stdout)?.[1];
     const waitUp = async () => { for (let i = 0; i < 60; i++) { try { const r = await fetch('http://127.0.0.1:' + hostPort() + '/healthz'); if (r.ok) return true; } catch { /* not yet */ } await new Promise(r => setTimeout(r, 1000)); } return false; };
-    ok(await waitUp(), 'container answers /healthz');
+    const up = await waitUp();
+    ok(up, 'container answers /healthz' + (up ? '' : ': ' + docker(['ps', '-a', '--filter', 'name=' + name, '--format', '{{.Status}}']).stdout.trim() + '\n' + (() => { const l = docker(['logs', '--tail', '40', name]); return l.stdout + l.stderr; })()));
     const base = () => 'http://127.0.0.1:' + hostPort();
     const index = await (await fetch(base() + '/')).text();
     ok(/<div id="root">/.test(index), 'GET / serves the app page');
