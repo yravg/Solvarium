@@ -64,6 +64,9 @@ jobs:
       - run: npm run test:engine-guards
       # Rust engine port (engine-rs/): golden files current, fmt, clippy, cargo test; ubuntu runners ship cargo, the suite skips without it
       - run: npm run test:engine-rs
+      # RS-WASM.1: the Rust CPM built to WASM against solveCPM; wasm-bindgen release binary at the crate's exact version (engine-rs/crates/solvarium-wasm/Cargo.toml)
+      - run: rustup target add wasm32-unknown-unknown && curl -sSfL https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.129/wasm-bindgen-0.2.129-x86_64-unknown-linux-musl.tar.gz | tar xz -C /tmp && cp /tmp/wasm-bindgen-0.2.129-x86_64-unknown-linux-musl/wasm-bindgen ~/.cargo/bin/
+      - run: npm run test:engine-wasm
       - run: npm run test:coord
       - run: npm run test:reports-menu
       - run: npm run test:agent-sessions

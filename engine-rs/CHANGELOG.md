@@ -14,6 +14,8 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   `npm run test:engine-rs` runs it plus fmt, clippy and `cargo test`, skips without cargo; step in `test.yml`.
 - RS-GATE.2 (2026-10-17): `golden/cpm.json` (full `solveCPM` output, 68 cases incl. a seeded fuzz of plain networks:
   four link types, negative lags, milestones, unknown predecessors, mixed calendars with exceptions and short / long horizons).
+- RS-GATE.3 (2026-10-17): `npm run test:engine-wasm` in `npm test` (FAST) and a `test.yml` step (wasm32 target + the wasm-bindgen
+  0.2.129 release binary); skips without cargo, the target or wasm-bindgen.
 
 ## RS-CLI: command line
 
@@ -27,6 +29,20 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   work and solver options are `CpmError::Unsupported` (stay in JS); calendar exceptions are allowed. Equal to `solveCPM` on
   `golden/cpm.json`: construction, j30 (CPM 38), j120, the three drag datasets, j12051_2, a cycle and 60 seeded random networks.
 
-## RS-AIRL, RS-OPT, RS-WASM
+## RS-WASM: the engine in the browser
+
+- RS-WASM.1 (2026-10-17): crate `solvarium-wasm` (`solve_cpm(json) -> json` via wasm-bindgen 0.2.129, on `solvarium-cpm`; refusals
+  `{ error, unsupported: true }` tell the caller to use the JS engine), `app/scripts/build-engine-wasm.mjs` (output
+  `app/src/engine/wasm/pkg/`, gitignored), `app/src/engine/engineApi.js` (`engineApi.cpm`: JS unless `?engine=wasm` /
+  `localStorage airl.engine = wasm`; falls back to JS on a refusal, solver options, a calendar it cannot rebuild, a missing
+  package or any error; `lastEngine` / `lastFallbackReason`), wired into the open project's baseline CPM (`state/schedule.js`
+  `initDataset`). `npm run test:engine-wasm`: 68 golden cases + construction, j30, j12051_2 equal to `solveCPM`.
+
+## RS-AIRL, RS-OPT
 
 Not started.
+
+## RS-UI
+
+Cancelled 2026-10-17 (owner): the UI stays React; egui stays a prototype on branch `rs/egui-gantt`, never merged. Desktop is
+RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.

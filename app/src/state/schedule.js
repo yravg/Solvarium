@@ -10,6 +10,7 @@ import { thresholdCritical } from '../workspace/logic/critThreshold.js';
 import { levelWithOptions } from '../workspace/logic/engineOptions.js';
 import { levelAroundLOE, loeHold, reserveLOE, cpmWithLOE } from '../workspace/logic/loeLoading.js';
 import { dayGridPlan } from '../workspace/logic/dayGridCalc.js';
+import { engineApi } from '../engine/engineApi.js';
 
 export const scheduleActions = {
   // ---------- dataset / schedule state ----------
@@ -30,7 +31,7 @@ export const scheduleActions = {
     this.histReset(); // another project / version replaces the working schedule: the undo timeline goes with it
     if (key === 'custom' && !this._custom) key = 'construction';
     this.project = key === 'custom' ? this.cloneCustomProject() : key === 'surgery' ? ARCL.buildSurgery() : key === 'mfg' ? ARCL.buildManufacturing() : E.datasets[key]();
-    this.baseline = E.solveCPM(this.project);
+    this.baseline = engineApi.cpm(this.project); // the JS solveCPM, or the Rust port behind ?engine=wasm (RS-WASM.1)
     // a stored or imported version with a logic loop: the CPM leaves each loop-closing link out so the rest still draws;
     // loopBlock(this.project) names the loop on the screens that check it (DCMA, Network)
     const solvable = !this.baseline.ok && loopBlock(this.project) ? breakLoops(this.project) : this.project;
