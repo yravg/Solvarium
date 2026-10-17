@@ -1,5 +1,5 @@
 // RS-WASM.1: build engine-rs/crates/solvarium-wasm for the browser into app/src/engine/wasm/pkg/ (gitignored, not committed:
-// without it the app runs the JS engine; src/engine/engineApi.js loads it behind ?engine=wasm).
+// without it the app runs the JS engine; src/engine/engineApi.js loads it by default, ?engine=js opts out).
 //   node scripts/build-engine-wasm.mjs   release build for wasm32-unknown-unknown, then wasm-bindgen --target web
 // Needs cargo, the wasm32-unknown-unknown target and wasm-bindgen at the crate's exact version (PATH or ~/.cargo/bin).
 // Exit 2 = a tool is missing (the message says which); test-engine-wasm.mjs turns that into a SKIP.

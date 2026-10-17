@@ -167,8 +167,17 @@ if (!composeY) { note('no python3 yaml here: compose checked as text only'); ski
   lacks(df, /COPY \.\s/, 'Dockerfile: no COPY of the whole context');
   lacks(df, /\b(API_KEY|SECRET|PASSWORD|TOKEN)\s*=/i, 'Dockerfile: no secret-looking ENV');
   lacks(df.replace(/^#.*$/gm, ''), /SCHEDMATE_LIBRARY_DIR/, 'Dockerfile: library API not enabled in the image');
+  // RS-WASM.3: the image ships the Rust engine the app runs by default, built with pinned tools; no .wasm, no image
+  has(df, /^FROM rust:\d+\.\d+\.\d+-slim-bookworm AS wasm$/m, 'Dockerfile: wasm stage on an exact Rust image tag');
+  const pin = read(path.join(REPO, 'engine-rs', 'crates', 'solvarium-wasm', 'Cargo.toml')).match(/wasm-bindgen = "=([\d.]+)"/)[1];
+  const wbs = [...df.matchAll(/wasm-bindgen-(\d+\.\d+\.\d+)/g)].map(m => m[1]);
+  ok(wbs.length > 0 && wbs.every(v => v === pin) && df.includes(`/releases/download/${pin}/`), `Dockerfile: wasm-bindgen release = the crate pin ${pin} (${[...new Set(wbs)]})`);
+  has(df, /sha256sum -c/, 'Dockerfile: the wasm-bindgen tarball is checked against its sha256');
+  has(df, /cargo build --locked [^\n]*-p solvarium-wasm --release --target wasm32-unknown-unknown/, 'Dockerfile: builds solvarium-wasm from Cargo.lock');
+  ok(/COPY --from=wasm \/pkg \.\/src\/engine\/wasm\/pkg/.test(df) && df.indexOf('COPY --from=wasm') < df.indexOf('RUN npm run build'), 'Dockerfile: the wasm package is in src/ before npm run build');
+  has(df, /ls dist\/assets\/\*\.wasm[^\n]*exit 1/, 'Dockerfile: the build fails when dist has no .wasm');
   const di = read(path.join(REPO, '.dockerignore'));
-  for (const p of ['.git', '**/node_modules', '**/dist', '**/*.local.json', '**/.env', 'app/public/data', '**/*.xer', '**/*.xlsx', '**/*.sprj', '**/*.pem']) {
+  for (const p of ['.git', '**/node_modules', '**/dist', '**/*.local.json', '**/.env', 'app/public/data', '**/*.xer', '**/*.xlsx', '**/*.sprj', '**/*.pem', 'engine-rs/target']) {
     ok(di.split('\n').map(l => l.trim()).includes(p), '.dockerignore lists ' + p);
   }
 }
@@ -418,6 +427,9 @@ if (noDocker) {
     ok(entry, 'index.html names its entry script');
     const js = await (await fetch(base() + entry, { headers: { 'accept-encoding': 'identity' } })).text();
     ok(js.includes(STAMP), 'the commit stamp (' + STAMP + ') is in the served JS: this is what the app footer shows');
+    const wasm = docker(['exec', name, 'sh', '-c', 'cd /app/dist && ls assets/*.wasm | head -1']).stdout.trim();
+    const wr = wasm ? await fetch(base() + '/' + wasm) : null;
+    ok(wr?.ok && wr.headers.get('content-type') === 'application/wasm', 'the image serves the Rust engine (.wasm as application/wasm): ' + wasm);
     const enc = await fetch(base() + entry, { headers: { 'accept-encoding': 'br' } });
     ok(enc.headers.get('content-encoding') === 'br' && /immutable/.test(enc.headers.get('cache-control')), 'container serves brotli with the immutable cache header');
     let ms = await (await fetch(base() + '/api/model-setup')).json();

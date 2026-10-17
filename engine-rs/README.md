@@ -1,8 +1,8 @@
 # engine-rs: the Solvarium scheduling engine in Rust
 
 A port of `app/src/engine/engine.js`, in small verified slices. The JavaScript engine is the reference:
-every Rust result must equal the JavaScript one exactly. The React app runs it only behind a runtime flag: `?engine=wasm` in
-the URL, or `localStorage['airl.engine'] = 'wasm'` (RS-WASM.1, `app/src/engine/engineApi.js`; JS whenever the Rust port refuses).
+every Rust result must equal the JavaScript one exactly. The React app runs it by default since RS-WASM.3 (`app/src/engine/engineApi.js`); `?engine=js` in the URL or
+`localStorage['airl.engine'] = 'js'` opts out, and the JS engine answers whenever the Rust port refuses or is not loaded yet.
 The UI stays React; the desktop app will be a Tauri 2 shell around the same build (RS-DESK); egui was cancelled 2026-10-17.
 
 ## Commands
@@ -48,7 +48,7 @@ with the C++ workload, WebView2 (part of Windows 11) and the Tauri CLI (`cargo i
 | `solvarium-cli` | `solvarium rng <seed> [count]` | stub |
 | `solvarium-desktop` | Tauri 2 shell around `app/dist` (outside the workspace) | RS-DESK.1, unsigned |
 
-The memetic search (RS-OPT.3) runs in `solvarium-wasm` behind the same flag (RS-WASM.2). Planned: `solvarium-wasm` grows with the crates; the legacy
+The memetic search (RS-OPT.3) runs in `solvarium-wasm` too (RS-WASM.2). The Docker image and CI build the package before `vite build` (RS-WASM.3). Planned: `solvarium-wasm` grows with the crates; the legacy
 annealing search (`createLegacyOptimizer`) stays in JavaScript while it calls `Math.pow`. Constraints, LOE, splits, ARCL modules and Spider stay in JavaScript.
 
 ## Rules of the port
