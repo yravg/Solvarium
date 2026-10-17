@@ -46,6 +46,15 @@ const sc2 = scoreExport(ex, { codes: ['Reserv'] });
 // every cell matches (the link lists are compared where an activity has links)
 for (const c of CODES) { const s = sc.get(c); ok(s && s.compared >= (/Opers/.test(c) ? 1 : 4) && s.matched === s.compared, c + ': ' + (s ? s.matched + '/' + s.compared + (s.misses.length ? ' ' + JSON.stringify(s.misses) : '') : 'none')); }
 { const s = sc2.get('Reserv'); ok(s.matched === 3 && s.compared === 4 && s.misses[0].id === 'C' && s.misses[0].a === 16, 'a wrong export cell is a miss (Reserv of C: 16 against 15)'); }
+// E 7 h on R1 (calendar RC: CAL AND RC works 8-12 + 13-16, 7 h a day): Mon 08:00 - 16:00. Spider counts DurPlanD in the activity's OWN calendar (8 h): 0.875.
+// The property-dialog fields come from the file: Notes, Prior, Unit; f_InterruptNotLong is the Yes / No switch (No without a minimum chunk).
+{
+  const e2 = openExport(build({ acts: [act('E', 7, { Start: T(1, 8), Fin: T(1, 16), DurPlan: '7', DurPlanD: '0.875', Notes: 'Pour first', Prior: '5', VolPlan: '20', Unit: 'm3', f_InterruptNotLong: 'No' })], over: { assigns: [{ OperCode: 'E', ResCode: 'R1', Number: '2' }] } }));
+  const c = ['Start', 'Fin', 'DurPlan', 'DurPlanD', 'Notes', 'Prior', 'Unit', 'f_InterruptNotLong'], s2 = scoreExport(e2, { codes: c });
+  ok(c.every(k => s2.get(k) && s2.get(k).matched === 1), 'resource calendar and dialog fields: ' + c.map(k => k + ' ' + (s2.get(k) ? s2.get(k).matched + '/' + s2.get(k).compared + (s2.get(k).misses[0] ? JSON.stringify(s2.get(k).misses[0]) : '') : '-')).join(', '));
+  const v = (k) => e2.value(e2.cols.find(r => r.code === k), e2.project.activities[0]);
+  ok(Math.abs(v('DurSum') - 7) < 1e-9 && Math.abs(v('DurSumD') - 0.875) < 1e-9 && Math.abs(v('WorkLoadPlan') - 14) < 1e-9, 'not started: DurSum = DurPlan 7 h = 0.875 d; resource-hours 2 x 7 = 14');
+}
 
 // 3. the owner's CPM exports
 console.log('3. golden: the owner\'s Spider CPM exports');

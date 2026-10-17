@@ -140,6 +140,7 @@ export function spiderAnalysis(project, o = {}) {
           ...f, type: t.type, cal: t.cal, plainCal: t.plainCal || t.cal, calName: (net.calMeta[t.cal] || {}).name || t.cal, status: t.status,
           ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], alapStart: res.alap.LS[i], alapFin: res.alap.LF[i], ...(res.placed ? { placedES: res.placed.ES[i], placedEF: res.placed.EF[i] } : {}), fields: { ...spiderExportFields(f), f_DelayReason: dr[i] ? dr[i].text : '' }, delayReason: dr[i] || null, exported: t.spider || null,
           dayH: (net.calMeta[t.cal] || {}).hoursPerDay || 8, // hours of the activity's mean working day (effective calendar)
+          durH: t.dur * unit / 3600000, durD: t.dur * unit / 3600000 / ((net.calMeta[t.plainCal || t.cal] || {}).hoursPerDay || 8), // the duration the CPM schedules (remaining work of a started activity) in hours, and in days of the activity's own calendar (Spider DurPlanD)
         };
         rows.push(row); byCode.set(t.code, row);
       });

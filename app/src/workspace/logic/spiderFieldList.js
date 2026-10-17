@@ -6,6 +6,7 @@
 // ContFin / CostContr / WorkLoadContr = [Target], ProbTerm / CostProb / WorkLoadProb = [Probability 3 Scenarios], the _MCPRB twins = [Probability Monte Carlo].
 
 import { catalog, formatValue } from './tableEngine.js';
+import { propsOf } from './activityProps.js';
 
 export const STANDARD = ['primary', 'assign', 'materials', 'reserves', 'investment', 'eva', 'risk', 'other'];
 // the tree: All standard and its groups, then the groups of the project's own objects (cost components, materials, ...), then 'extra' = the
@@ -125,9 +126,11 @@ export function listFor(rows, { node = 'all', find = '', by = 'name' } = {}) {
     .sort((a, b) => String(a[by]).localeCompare(String(b[by]), 'en', { sensitivity: 'base' }));
 }
 
-/** value of a Spider field on an activity: the SchedMate computation when there is one, else the cell of the imported Spider file, else null */
-export function fieldValue(row, a, srcRow) {
+/** value of a Spider field on an activity: the SchedMate computation when there is one (a property-dialog field reads the dialog's value, formOf(a) = propsOf), else the cell
+ *  of the imported Spider file, else null */
+export function fieldValue(row, a, srcRow, formOf) {
   if (row.risk) return row.field && row.field.mods && row.field.mods.risk ? row.field.get(a, { risk: row.risk }, a) : null; // no per-object risk analysis yet
+  if (row.field && !row.field.get && row.field.form && formOf) { const v = (formOf(a) || {})[row.field.form]; return v == null || v === '' ? null : row.field.num ? Number(v) : v; }
   if (row.field) return row.field.get ? row.field.get(a, { cmp: row.cmp || 'current', exp: row.exp || 'cumulative' }, a) : a[row.field.key];
   const v = srcRow ? srcRow[row.code] : null;
   return v == null || v === '' ? null : v;
@@ -176,12 +179,13 @@ const parseId = (id) => { const [code, ...mods] = String(id).split('|'); const m
 export function fieldColumns(project, codes, ctx = {}) {
   const by = new Map(selectFieldRows(catalog('activities', project, { ...ctx, invest: true })).map(r => [r.code, r])); // Select fields always lists the per-activity investment fields
   const src = project.spiderSource && Array.isArray(project.spiderSource.activities) ? new Map(project.spiderSource.activities.map(r => [String(r.Code), r])) : null;
+  const props = new Map(), formOf = (a) => { if (!props.has(a.id)) props.set(a.id, propsOf(project, a.id, ctx)); return props.get(a.id); };
   return {
     cols: (codes || []).map(id => { const { code, exp, cmp, risk, bad } = parseId(id), r = by.get(code);
       return r && !bad && (!cmp || hasCmp(r)) && (!exp || expModsOf(r).includes(exp)) && (!risk || hasRisk(r)) ? { ...r, id: String(id), cmp: cmp || 'current', exp: exp || 'cumulative', risk,
         riskNa: !!risk && !(r.field.mods && r.field.mods.risk), fromFile: fieldSource(r, project) === 'file',
         name: r.name + (exp ? ' [' + EXP[exp] + ']' : '') + (cmp ? ' [' + CMP[cmp] + ']' : '') + (risk ? ' [' + RISK[risk] + ']' : '') } : null; }).filter(Boolean),
-    value: (r, a) => { try { return fieldValue(r, a, src && src.get(String(a.id))); } catch { return null; } },
-    text: (r, a) => { try { return formatValue(r.field || { type: 'text' }, fieldValue(r, a, src && src.get(String(a.id))), ctx); } catch { return '#ERR'; } },
+    value: (r, a) => { try { return fieldValue(r, a, src && src.get(String(a.id)), formOf); } catch { return null; } },
+    text: (r, a) => { try { return formatValue(r.field || { type: 'text' }, fieldValue(r, a, src && src.get(String(a.id)), formOf), ctx); } catch { return '#ERR'; } },
   };
 }

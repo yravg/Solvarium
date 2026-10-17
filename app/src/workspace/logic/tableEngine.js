@@ -228,7 +228,9 @@ function operFields(F, project, ctx, cpm) {
     F('probTermPct', 'Prob. term, %', 'f_ProbTermPct', 'mc', 'number', { w: 80, mc: true, get: (a) => { const k = tracked(a); if (k < 0) return null; const t = a.targetFin != null ? a.targetFin - 1 : cpm.F && cpm.F[a.id] != null ? cpm.F[a.id] - 1 : null; const p = t == null ? null : probBy(ctx.risk, k, t); return p == null ? null : Math.round(p * 10000) / 100; } }),
     F('split', 'Split', 'Split', 'other', 'enum', { w: 60, options: YN, get: (a) => flag(a, intr(a) && intr(a).split, 'Split') }),
     F('contWork', 'Continuous work', 'f_ContinuousWork', 'other', 'enum', { w: 70, options: YN, get: (a) => flag(a, intr(a) && intr(a).continuous, 'f_ContinuousWork') }),
-    F('minChunk', 'Min. chunk', 'f_InterruptNotLong', 'other', 'number', { w: 64, get: (a) => num(intr(a) && intr(a).minChunk > 0 ? intr(a).minChunk : null, a, 'f_InterruptNotLong') }),
+    // Spider: f_InterruptNotLong is the Yes / No switch (every export writes No), the minimum chunk is f_InterruptNotLongDur
+    F('minChunkOn', 'Restrict interruptions', 'f_InterruptNotLong', 'other', 'enum', { w: 64, options: YN, get: (a) => flag(a, intr(a) && intr(a).minChunk > 0 ? true : undefined, 'f_InterruptNotLong') }),
+    F('minChunk', 'Min. chunk', 'f_InterruptNotLongDur', 'other', 'number', { w: 64, get: (a) => num(intr(a) && intr(a).minChunk > 0 ? intr(a).minChunk : null, a, 'f_InterruptNotLongDur') }),
     F('minChunkUnit', 'Min. chunk unit', 'f_InterruptNotLongUnit', 'other', 'text', { w: 64, get: (a) => (intr(a) && intr(a).minChunk > 0 ? intr(a).minChunkUnit || 'Hour' : cell(a, 'f_InterruptNotLongUnit')) }),
     F('relPrior', 'Relative priority', 'f_PriorRelative', 'other', 'number', { w: 64, get: (a) => num(a.relPriority, a, 'f_PriorRelative') }),
     F('adjusted', 'Adjusted duration', 'f_Adjusted', 'other', 'text', { w: 64, get: (a) => cell(a, 'f_Adjusted') }), // the day grid has no adjusted-duration flag: source only
@@ -261,6 +263,8 @@ export function catalog(view, project, ctx = {}) {
   const F = (key, name, alt, group, type, o = {}) => ({ key, name, alt, group, type, num: type === 'number' || type === 'duration' || type === 'money', editable: false, w: 90, mods: {}, ...o });
   const cpm = ctx.cpm || {}, unit = ctx.unit || 'wd';
   if (view === 'activities') {
+    // remaining work: a Spider project's is the duration its minute CPM schedules (hours, and days of the activity's mean working day), else the day grid's
+    const remH = (a) => { const r = spRowOf(ctx, a); return r && r.durH != null ? r.durH : rem(a) * hpdOf(project, a); }, remOf = (a) => { const r = spRowOf(ctx, a); return r && r.durD != null ? r.durD : rem(a); };
     const S = (a) => (cpm.S ? cpm.S[a.id] : null), Fi = (a) => (cpm.F && cpm.F[a.id] != null ? (a.dur > 0 ? cpm.F[a.id] - 1 : cpm.F[a.id]) : null);
     const list = [
       F('id', 'ID', 'Code', 'primary', 'text', { editable: !ctx.spider, w: 64, frozen: true, form: 'code' }),
@@ -268,8 +272,8 @@ export function catalog(view, project, ctx = {}) {
       F('shortName', 'Short name', 'ShortName', 'primary', 'text', { editable: true, w: 90, form: 'shortName' }),
       F('dur', 'Dur', 'DurPlan', 'primary', 'duration', { editable: true, w: 56, unit, form: 'dur', mods: { cmp: true, risk: true }, get: (a, m) => cmpDay(project, a, a.dur, 'dur', m.cmp, ctx) }),
       F('durFact', 'Duration, fact', 'DurFact', 'primary', 'duration', { w: 64, unit, get: (a) => done(a) }),
-      F('durSum', 'Duration, total', 'DurSum', 'primary', 'duration', { w: 64, unit, get: (a) => done(a) + rem(a) }),
-      F('remain', 'Duration, remaining', 'DurRem', 'primary', 'duration', { w: 64, unit, get: (a) => rem(a) }),
+      F('durSum', 'Duration, total', 'DurSum', 'primary', 'duration', { w: 64, unit, get: (a) => done(a) + remOf(a) }),
+      F('remain', 'Duration, remaining', 'DurRem', 'primary', 'duration', { w: 64, unit, get: (a) => remOf(a) }),
       F('start', 'Start', 'Start', 'primary', 'date', { w: 84, mods: { cmp: true }, get: (a, m) => cmpDay(project, a, S(a), 'start', m.cmp, ctx) }),
       F('finish', 'Finish', 'Fin', 'primary', 'date', { w: 84, mods: { cmp: true, risk: true }, get: (a, m) => cmpDay(project, a, Fi(a), 'finish', m.cmp, ctx) }),
       // the CPM dates under a levelled plan (ctx.early, else the schedule on screen); an ALAP activity's are its late dates, as Spider (spiderLevel.js cpmES)
@@ -313,7 +317,7 @@ export function catalog(view, project, ctx = {}) {
       // resource-hours: the units of every demand x those hours
       ...['durPlanH:Duration, remaining, hours:DurPlan:rem', 'durFactH:Duration, fact, hours:DurFact:done', 'durSumH:Duration, total, hours:DurSum:sum',
         'workLoadPlan:Resource-hours, remaining:WorkLoadPlan:rem:u', 'workLoadFact:Resource-hours, actual:WorkLoadFact:done:u', 'workLoadSum:Resource-hours, cumulative:WorkLoadSum:sum:u'].map(d => { const [key, name, alt, k, u] = d.split(':');
-        return F(key, name, alt, 'primary', 'number', { w: 64, get: (a) => (k === 'rem' ? rem(a) : k === 'done' ? done(a) : done(a) + rem(a)) * hpdOf(project, a) * (u ? Object.values(a.req || {}).reduce((s, n) => s + (+n || 0), 0) : 1) }); }),
+        return F(key, name, alt, 'primary', 'number', { w: 64, get: (a) => (k === 'rem' ? remH(a) : k === 'done' ? done(a) * hpdOf(project, a) : done(a) * hpdOf(project, a) + remH(a)) * (u ? Object.values(a.req || {}).reduce((s, n) => s + (+n || 0), 0) : 1) }); }),
       // Spider's link lists: the codes in link order, '; ' between them (the exports); type and lag only with the Workspace option 'Show links in ...'
       F('predsList', 'Preceding activities', 'f_PredOpers', 'other', 'text', { w: 120, get: (a) => linkText(a.preds, '; ') }),
       F('succs', 'Successors', 'f_SuccOpers', 'other', 'text', { w: 120, get: (a) => linkText(succsOf(project).get(a.id), '; ') }),
