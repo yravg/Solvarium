@@ -4,7 +4,7 @@
 // definitions (read with io/afw.js; the owner's own metric groups are never copied into the repo).
 // Map (outside git): AIRL_FUSE_MAP = a JSON file, or the keys 'fuse-*' of scripts/fixtures.local.json:
 //   { "fuse-a": { "xlsx": "<abs path>", "xer": "<abs path>", "baseline": "<abs path>", "afw": "<abs path>", "group": "<metric group name>" } }
-// No map / a missing file = SKIP (exit 0). Prints cells compared / equal / % per metric; FUSE_GOLDEN_STRICT=1 fails below 100 %.
+// No map / a missing file = SKIP (exit 0). Prints cells compared / equal / % per metric; fails below 100 % (FUSE_GOLDEN_STRICT=0 only reports).
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { unzipSync, strFromU8 } from 'fflate';
@@ -92,4 +92,5 @@ let N = 0, OK = 0;
 console.log('\nmetric'.padEnd(46) + 'cells  equal      %');
 for (const [k, s] of Object.entries(score)) { N += s.n; OK += s.ok; console.log(k.padEnd(45) + String(s.n).padStart(5) + String(s.ok).padStart(7) + (100 * s.ok / s.n).toFixed(1).padStart(7)); }
 console.log('TOTAL'.padEnd(45) + String(N).padStart(5) + String(OK).padStart(7) + (N ? (100 * OK / N).toFixed(1) : '0').padStart(7));
-if (process.env.FUSE_GOLDEN_STRICT === '1' && fails) process.exit(1);
+// every metric matches Fuse on every fixture (204 / 204), so a mismatch fails the gate; FUSE_GOLDEN_STRICT=0 only reports
+if (process.env.FUSE_GOLDEN_STRICT !== '0' && fails) process.exit(1);
