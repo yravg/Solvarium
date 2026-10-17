@@ -14,7 +14,7 @@ const httpsUrl = (u) => { try { return typeof u === 'string' && u.length <= 2048
 const isoDate = (d) => { const t = typeof d === 'string' ? Date.parse(d) : NaN; return Number.isFinite(t) ? new Date(t).toISOString() : null; };
 const obj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 
-function cleanApp(a) {
+export function cleanApp(a) {
   if (!obj(a) || !ID.test(a.id) || typeof a.name !== 'string' || !a.name.trim() || a.name.length > 100 || !VERSION.test(a.version)) return null;
   const published_at = isoDate(a.published_at);
   if (!published_at || !obj(a.platforms)) return null;

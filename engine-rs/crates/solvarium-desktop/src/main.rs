@@ -1,6 +1,8 @@
 // RS-DESK.1: a window around the React build. RS-DESK.2: the `solvarium-server` sidecar (sidecar/server.mjs, deploy/serve.mjs as a
 // Node single executable) gives it the web build's /api: it runs on 127.0.0.1 with the keys in the app data dir, and the window moves
 // to it once /healthz answers. If it cannot start, the window stays on the bundled build (no /api, as RS-DESK.1).
+// RS-DESK.3: the sidecar also runs the updater (sidecar/update.mjs) on the release feed baked in at build time (SOLVARIUM_UPDATE_FEED);
+// after it has started a verified installer it exits with EXIT_FOR_INSTALL and the app quits so the installer can replace it.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::fs;
@@ -13,6 +15,8 @@ use std::time::{Duration, Instant};
 use tauri::{Manager, RunEvent};
 
 struct Sidecar(Mutex<Option<Child>>);
+
+const EXIT_FOR_INSTALL: i32 = 75; // sidecar/update.mjs
 
 /// The port is kept in the data dir: localStorage (the planner's projects) belongs to the origin, port included.
 fn pick_port(data: &Path) -> Option<u16> {
@@ -64,6 +68,10 @@ fn start_sidecar(app: &tauri::AppHandle) -> Option<(Child, u16)> {
         .env("PORT", port.to_string())
         .env("SCHEDMATE_DATA_DIR", &data)
         .env(
+            "SOLVARIUM_APP_VERSION",
+            app.package_info().version.to_string(),
+        )
+        .env(
             "SCHEDMATE_DIST_DIR",
             app.path().resource_dir().ok()?.join("dist"),
         )
@@ -74,6 +82,9 @@ fn start_sidecar(app: &tauri::AppHandle) -> Option<(Child, u16)> {
     {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    if let Some(feed) = option_env!("SOLVARIUM_UPDATE_FEED") {
+        cmd.env("SOLVARIUM_UPDATE_FEED", feed);
     }
     let mut child = cmd.spawn().ok()?;
     let t = Instant::now();
@@ -109,6 +120,29 @@ fn main() {
                     format!("http://127.0.0.1:{port}/").parse(),
                 ) {
                     let _ = w.navigate(url);
+                }
+                // the sidecar exits on its own only to let an installer run
+                let state = handle.state::<Sidecar>();
+                loop {
+                    std::thread::sleep(Duration::from_millis(500));
+                    let code = {
+                        let mut guard = state
+                            .0
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        match guard.as_mut().map(Child::try_wait) {
+                            Some(Ok(None)) => continue,
+                            Some(Ok(Some(st))) => {
+                                guard.take();
+                                st.code()
+                            }
+                            _ => return,
+                        }
+                    };
+                    if code == Some(EXIT_FOR_INSTALL) {
+                        handle.exit(0);
+                    }
+                    return;
                 }
             });
             Ok(())

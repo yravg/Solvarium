@@ -17,4 +17,6 @@ const landing = /\/welcome\/?$/.test(location.pathname) || new URLSearchParams(l
 // DRG-004: /drag is the public in-browser drag tool (no sign-in, no upload), its own lazy chunk; the app shell is not loaded for it.
 const dragRoute = /\/drag\/?$/.test(location.pathname);
 const root = createRoot(document.getElementById('root'));
+// RS-DESK.3: the desktop window runs on 127.0.0.1 (its local server); the update notice is its own lazy chunk and shows nothing elsewhere.
+if (location.hostname === '127.0.0.1' && !dragRoute && !landing) import('./desktop/UpdateNotice.jsx').then(m => m.mount(), (e) => console.warn('update notice: ' + e.message));
 if (dragRoute) import('./landing/DragPage.jsx').then(m => root.render(<m.default />)); else root.render(landing ? <Landing /> : <App />);
