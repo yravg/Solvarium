@@ -1,0 +1,6 @@
+//! Spider Project activity fields (the Gantt "Select fields" catalogue), ported from the JavaScript field families.
+//!
+//! The JavaScript modules stay the reference: `app/src/analysis/parity/spiderFloats.js` (float set),
+//! `app/src/workspace/logic/spiderFields/` (cost, attributes, assignments, risk) and the finance helpers they call.
+//! Every module here is golden-tested against the JS output (`app/scripts/gen-engine-golden.mjs`, `golden/fields-*.json`)
+//! and must equal it exactly. One module per family (RS-FLD.4).
