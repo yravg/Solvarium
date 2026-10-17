@@ -123,6 +123,17 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   replays through `airl` (JS `buildRes` is that replay; not ported). Refused (JS engine): a project off the fast path (the legacy
   annealing search, still on `Math.pow`), an empty project, days that could leave the `Int32Array` range, and a usable warm start that
   repeats an id (JS then searches on a short order and can throw). No wasm or CLI entry yet (RS-WASM).
+- RS-OPT.4 (2026-10-17): `engine.js` `createLegacyOptimizer` no longer calls `Math.pow`. The cooling factor (0.02 / T)^(1 / iters)
+  is now `nthRoot`: bisection on c in (0, 1] with c^n by squaring (`*` and `/` only, correctly rounded by IEEE 754) until the
+  interval cannot shrink; iters is rounded to an integer (every caller passes one). T = max(2, span0 * 0.06) >= 2, so r <= 0.01 < 1;
+  iters = 1 gives r exactly. Against Node/Windows `Math.pow` over 2,320 (T, iters) pairs (T 2..1,200, iters 1..200,000): within
+  2 ulp, max relative difference 3.1e-16. `Math.exp` (the acceptance test) stays: V8 runs its own fdlibm port
+  (`src/base/ieee754.cc` `exp`, line 1447, no platform switch; only pow (`n_ieee754.cc` `--use-std-math-pow`) and sin / cos
+  (`V8_USE_LIBM_TRIG_FUNCTIONS`) can come from a C library). No other transcendental or locale call on the path (`airl`,
+  `airlCritical`, `scoreOf`, `computeCosts`, `makeOrder`, `mulberry32`). Failing test first: `test:engine` counts `Math.pow`
+  calls during a construction-demo search (1 before, 0 after). Search unchanged in practice: over seeds 1..10 the step-by-step
+  scores are identical old vs new on construction (time, cost; 900 iters), j30 (cost; 900) and j12051_2 (cost; 600). Not ported:
+  the legacy search itself (a later RS-OPT slice).
 
 ## RS-UI
 
