@@ -15,6 +15,15 @@ export function categorize(rel) {
   return 'other';
 }
 
+// The same categories for a saved project, read from the import kind its creator stamped ('XER import', 'SPJ import', ...).
+// Templates, blanks, AI-built and MS Project imports are 'other'.
+const KIND_CAT = { XER: 'p6', P6XML: 'p6', XLSX: 'excel', CSV: 'excel', SPJ: 'spider', SM: 'psplib' };
+export const projectCat = (p) => KIND_CAT[(/^(\w+) import$/.exec((p && p.industry) || '') || [])[1]] || 'other';
+
+// Same folder whatever the slashes or case (Windows paths typed by hand vs resolved by the server).
+const pathKey = (p) => String(p).trim().replace(/[\\/]+/g, '/').replace(/\/$/, '').toLowerCase();
+export const samePath = (a, b) => !!a && !!b && pathKey(a) === pathKey(b);
+
 export const TOP = '(top folder)';
 
 // { roots: [{ dir }], files: [{ root, rel, size, mtime, cat }] } → files with id, name and the folder label.

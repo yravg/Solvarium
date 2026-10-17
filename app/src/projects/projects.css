@@ -117,3 +117,20 @@
 .dc-btn.danger:hover { background: #8E3418; }
 .dc-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .dc-btn.compact { height: 30px; padding: 0 10px; font-size: 12px; gap: 5px; }
+
+/* Projects and documents: the file-type column and Spider's Add a new storage window */
+.projects-navigator .nav-types { width: 170px; border-left: 1px solid var(--border); }
+.projects-navigator .nav-types button.active .lib-cat-ext, .projects-navigator .nav-types button.active b { color: #9DB4A8; }
+.storage-overlay { z-index: 520; }
+.storage-dialog { width: min(640px, 100%); display: flex; flex-direction: column; gap: 10px; }
+.storage-dialog h3 { margin: 0; font-size: 15px; }
+.storage-dialog .sd-grid { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; font-size: 13px; }
+.storage-dialog .sd-grid input { height: 30px; border: 1px solid var(--input-border); border-radius: 5px; padding: 0 8px; font-size: 13px; min-width: 0; }
+.storage-dialog .sd-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-start; font-size: 13px; }
+.storage-dialog .sd-checks { display: flex; flex-direction: column; gap: 6px; }
+.storage-dialog .sd-on { border: 1px solid var(--border); border-radius: 6px; padding: 4px 12px 8px; display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.storage-dialog .actions { display: flex; gap: 8px; align-items: center; }
+.projects-navigator .nav-vers { flex: none; width: 170px; border-left: 1px solid var(--border); }
+.storage-dialog label { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; font-size: 13px; text-align: left; margin: 0; }
+.storage-dialog input[type=checkbox], .storage-dialog input[type=radio] { width: auto; height: auto; margin: 0; flex: none; }
+.storage-dialog .sd-on legend { font-size: 12.5px; padding: 0 4px; }

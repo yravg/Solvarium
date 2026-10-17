@@ -3,8 +3,9 @@
 // default AIRL_P6_DIR) and streams one on open. Files are read in place and
 // never copied into the repo; a static build has no /api, so the Projects
 // tab offers "Pick a folder" there instead (src/projects/libraryCats.js).
-import { existsSync, readFileSync, createReadStream } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, statSync, createReadStream } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { P6_DIR } from './scripts/fixtures.mjs';
 
@@ -12,12 +13,47 @@ const LOCAL = new URL('./library.local.json', import.meta.url);
 
 // SCHEDMATE_LIBRARY_DIR (deploy/serve.mjs, a mounted folder): one or more folders separated by the OS path delimiter.
 // It wins over library.local.json and the AIRL_P6_DIR default, so a deployed container lists only what was mounted.
-export function libraryFolders() {
+export function libraryFolders(local = LOCAL) {
   const fromEnv = (process.env.SCHEDMATE_LIBRARY_DIR || '').split(path.delimiter).map(f => f.trim()).filter(Boolean);
   if (fromEnv.length) return fromEnv.map(f => path.resolve(f));
-  const cfg = existsSync(LOCAL) ? JSON.parse(readFileSync(LOCAL, 'utf8')) : {};
+  const cfg = existsSync(local) ? JSON.parse(readFileSync(local, 'utf8')) : {};
   return (Array.isArray(cfg.folders) && cfg.folders.length ? cfg.folders : [P6_DIR]).map(f => path.resolve(f));
 }
+
+// Add a folder to library.local.json (Add storage, + Add folder). Refused when SCHEDMATE_LIBRARY_DIR fixes the list (a deployed container).
+// -> { dir } | { error: 'fixed' | 'path' | 'missing' }
+export function addLibraryFolder(dir, local = LOCAL) {
+  if ((process.env.SCHEDMATE_LIBRARY_DIR || '').trim()) return { error: 'fixed' };
+  const raw = String(dir || '').trim().replace(/^"(.*)"$/, '$1');
+  if (!raw || !path.isAbsolute(raw)) return { error: 'path' };
+  const full = path.resolve(raw);
+  try { if (!statSync(full).isDirectory()) return { error: 'missing' }; } catch { return { error: 'missing' }; }
+  const now = libraryFolders(local), same = (a) => a.toLowerCase() === full.toLowerCase();
+  if (!now.some(same)) writeFileSync(local, JSON.stringify({ ...(existsSync(local) ? JSON.parse(readFileSync(local, 'utf8')) : {}), folders: [...now, full] }, null, 2) + '\n');
+  return { dir: now.find(same) || full };
+}
+
+// The Windows folder / file dialog of this computer (Spider's Select button): the browser cannot give a full path, the server can.
+// ponytail: FolderBrowserDialog of Windows PowerShell 5.1 (tree view); the Explorer-style IFileDialog needs a COM shim.
+const PICK = {
+  folder: "$d=New-Object System.Windows.Forms.FolderBrowserDialog;$d.ShowNewFolderButton=$false;$d.Description='Path to files';if($env:PICK_AT){$d.SelectedPath=$env:PICK_AT};if($d.ShowDialog($o) -eq 'OK'){[Console]::Out.Write($d.SelectedPath)}",
+  file: "$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Filter='Schedules|*.xer;*.sprj;*.json;*.xlsx;*.xlsm;*.xml;*.p6xml;*.sm;*.csv|All files|*.*';if($env:PICK_AT){$d.InitialDirectory=$env:PICK_AT};if($d.ShowDialog($o) -eq 'OK'){[Console]::Out.Write($d.FileName)}",
+};
+let picking = false;
+export function pickPath(kind, at) {
+  if (process.platform !== 'win32' || !PICK[kind]) return Promise.resolve({ error: 'unsupported' });
+  if (picking) return Promise.resolve({ error: 'busy' });
+  picking = true;
+  const ps = '[Console]::OutputEncoding=[Text.Encoding]::UTF8;Add-Type -AssemblyName System.Windows.Forms;$o=New-Object System.Windows.Forms.Form -Property @{TopMost=$true;ShowInTaskbar=$false};' + PICK[kind];
+  return new Promise((done) => execFile('powershell.exe', ['-NoProfile', '-STA', '-Command', ps], { env: { ...process.env, PICK_AT: String(at || '') }, windowsHide: true, encoding: 'utf8' }, (err, out) => {
+    picking = false;
+    done(err ? { error: 'failed' } : { path: String(out || '').trim() }); // '' = cancelled
+  }));
+}
+
+// Only this computer may open a dialog on its screen or change its folder list.
+const isLocal = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket && req.socket.remoteAddress);
+const readJson = (req) => new Promise((ok) => { let b = ''; req.on('data', c => { b += c; if (b.length > 8192) req.destroy(); }); req.on('end', () => { try { ok(JSON.parse(b || '{}')); } catch { ok({}); } }); });
 
 // Categories are shared with the browser folder picker (src/projects/libraryCats.js).
 import { categorize } from './src/projects/libraryCats.js';
@@ -62,8 +98,15 @@ function serve(req, res, next) {
   if (!url.pathname.startsWith('/api/library')) return next();
   if (req.headers['sec-fetch-site'] === 'cross-site') { res.statusCode = 403; return res.end(); }
   const fail = (code, msg) => { res.statusCode = code; res.end(msg); };
+  const json = (j) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(j)); };
+  if (url.pathname === '/api/library/pick' || url.pathname === '/api/library/folders') {
+    if (req.method !== 'POST') return fail(405, '');
+    if (!isLocal(req)) return fail(403, 'only from this computer');
+    readJson(req).then(b => (url.pathname === '/api/library/pick' ? pickPath(b.kind, b.at) : addLibraryFolder(b.dir))).then(json, e => fail(500, e.message));
+    return;
+  }
   if (url.pathname === '/api/library') {
-    listLibrary().then(j => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(j)); }, e => fail(500, e.message));
+    listLibrary().then(json, e => fail(500, e.message));
     return;
   }
   if (url.pathname === '/api/library/file') {

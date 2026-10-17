@@ -118,10 +118,10 @@ if (run('STORAGE')) {
   await click(pg, 'projects-nav-open');
   await pg.waitForSelector(sel('projects-navigator'));
   ok(await has(pg, 'storage-tools'), 'the storage toolbar is in the window');
-  await click(pg, 'storage-add'); await fill(pg, 'storage-name', 'Roads'); await pg.locator(sel('storage-default')).check();
+  await click(pg, 'storage-add'); await pg.locator(sel('storage-name')).fill('Roads'); await pg.locator(sel('storage-default')).check();
   await click(pg, 'storage-ok');
   ok(await has(pg, 'storage-s1'), 'a new storage appears in the list');
-  await click(pg, 'storage-add'); await fill(pg, 'storage-name', 'Design'); await pg.locator(sel('storage-lower')).check(); await click(pg, 'storage-ok');
+  await click(pg, 'storage-add'); await pg.locator(sel('storage-name')).fill('Design'); await pg.locator(sel('storage-lower')).check(); await click(pg, 'storage-ok');
   ok(await has(pg, 'storage-s2'), 'a storage one level lower');
   await click(pg, 'storage-s1'); await click(pg, 'storage-hide');
   ok(/default/i.test(await text(pg, 'storage-msg')), 'the default storage cannot be hidden: ' + await text(pg, 'storage-msg'));
