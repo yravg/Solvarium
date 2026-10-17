@@ -7,6 +7,7 @@ Read this when you are asked to continue the Spider parity work. It is the singl
 - Truth: `docs/parity/spider-help/help-topic-audit-2026-10-15.md`, 332 rows keyed by `idx`. DONE 157, PARTIAL 156, MISSING 14, N/A 4, not verified 1. Registry ids are `HT-<idx>` in `docs/registry/features.json` (434 records).
 - Source of truth for behaviour is the real Spider help: `C:\Program Files (x86)\English Spider\Desktop\Help\sp_eng.chm` (and `First.chm`). Decompile with `hh.exe -decompile <dir> sp_eng.chm` into your own empty directory. Check every row against the help text, not only the PRD or `PARITY_RESUME.md`.
 - Backlog by area: `README.md` in this folder, section "Open work after waves A-D" (some rows closed since; the audit is authoritative).
+- Wave F, selfields (2026-10-17, on main): row 109 Select fields DONE (Gantt Columns... opens the Spider window: 212 fields in 16 groups, Show / Delete, Expenditure and Risk frames for object groups, sortable field columns). Row 64 stays PARTIAL: 70 of 212 fields carry a value; the other 142 are planned for the Rust engine (RS-FLD brief, given to the owner). Per-object risk values are blank.
 
 ## Work packages (pick one; claim it; one branch each)
 
