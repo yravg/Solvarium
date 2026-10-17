@@ -1,5 +1,5 @@
 // Gantt views boards G-01..G-06 (solvarium-ui-mock-gantt-views.html): pure logic, no browser. Usage: node scripts/test-gantt-views.mjs
-//   G-01 view chips stay under 1700 px (quick.css)      G-02 interruption drawing model     G-03 legend colours vs Spider
+//   G-01 view chips stay under 1920 px (quick.css)      G-02 interruption drawing model     G-03 legend colours vs Spider
 //   G-04 ACWP pane + readout                            G-05 2D zone editing math           G-06 phase comment counts
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -26,7 +26,7 @@ console.log('G-01 view chips');
 {
   const css = read('workspace/quick/quick.css');
   ok(!/gantt-mode-tl"\], \.wq-strip \.gt-toolbar\.tool \.seg \[data-testid="gantt-mode-mat"\] \{ display: none/.test(css), 'quick.css no longer hides the Timeline and Materials chips under 1700 px');
-  ok(/max-width: 1699px\) \{ \.wq-strip \[data-testid="gantt-modes"\] button:not\(\.on\) \.lbl \{ display: none/.test(css), 'under 1700 px only the active chip keeps its label');
+  ok(/max-width: 1919px\) \{ \.wq-strip \[data-testid="gantt-modes"\] button \.lbl \{ display: none/.test(css), 'under 1920 px every view chip is icon only');
   const tab = read('views/GanttTab.jsx');
   ok(/aria-label=\{mc\.label\} aria-pressed=\{!!mc\.on\} disabled=\{!!mc\.off\}/.test(tab), 'every chip is a named button with aria-pressed; a chip that is off says why in its title');
 }

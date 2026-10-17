@@ -39,10 +39,10 @@ export default function FilterSortMenu({ api, mode }) {
   };
   const saved = savedRows(project, ctx);
   const hidden = hiddenCount(filter, project.activities.length);
-  const btn = (id, label, extra, ic) => <button type="button" className={gantt ? 'btn' + (extra ? ' on' : '') : 'btn sm' + (extra ? ' ink' : '')} aria-haspopup="menu" aria-expanded={open === id} data-testid={'fs-' + id + '-open'} onClick={() => setOpen(open === id ? null : id)}>{ic ? <G n={ic} s={14} /> : null}{label}{id === 's' ? <> <G n="chevd" s={11} /></> : null}</button>;
+  const btn = (id, label, extra, ic) => <button type="button" className={gantt ? 'btn' + (extra ? ' on' : '') : 'btn sm' + (extra ? ' ink' : '')} aria-haspopup="menu" aria-expanded={open === id} aria-label={label} data-testid={'fs-' + id + '-open'} onClick={() => setOpen(open === id ? null : id)}>{ic ? <G n={ic} s={14} /> : null}<span className="lbl">{label}</span>{id === 's' ? <> <G n="chevd" s={11} /></> : null}</button>;
   // the Gantt's Filters button is the docked Filters pane's toggle (the rail button); the saved filters, builder (F24) and Cancel stay in that pane
   const insp = P.get('insp'), dockOn = insp.open && insp.panes.includes('filters'), nf = dockCount(fdef);
-  const dockBtn = <button type="button" className={'btn' + (filter ? ' on' : '')} aria-pressed={dockOn} title={T('menu_filters')} data-testid="fs-f-open" onClick={() => P.patch('insp', dockOn ? togglePane(insp, 'filters') : { open: true, folded: false, ...showPane(insp, 'filters') })}><G n="filter" s={14} />{T('menu_filters')}{nf ? <span className="bdg a" data-testid="fs-f-badge">{nf}</span> : null}</button>;
+  const dockBtn = <button type="button" className={'btn' + (filter ? ' on' : '')} aria-pressed={dockOn} title={T('menu_filters')} aria-label={T('menu_filters')} data-testid="fs-f-open" onClick={() => P.patch('insp', dockOn ? togglePane(insp, 'filters') : { open: true, folded: false, ...showPane(insp, 'filters') })}><G n="filter" s={14} /><span className="lbl">{T('menu_filters')}</span>{nf ? <span className="bdg a" data-testid="fs-f-badge">{nf}</span> : null}</button>;
   return (
     <span className="c01" style={{ position: 'relative', display: 'inline-flex', gap: 6, alignItems: 'center', height: 'auto', background: 'transparent', flexDirection: 'row' }} data-testid="fs-bar">
       <span style={{ position: 'relative', display: 'flex' }}>
@@ -58,7 +58,7 @@ export default function FilterSortMenu({ api, mode }) {
         ) : null}
       </span>
       <span style={{ position: 'relative', display: 'flex' }}>
-        {btn('s', T('menu_sort'), !!(sort && sort.key))}
+        {btn('s', T('menu_sort'), !!(sort && sort.key), gantt ? 'sort' : null)}
         {open === 's' ? (
           <div className="c01-menu" role="menu" style={{ top: 30, left: 0, minWidth: 220, zIndex: 90 }} onMouseLeave={() => setOpen(null)} data-testid="fs-s-menu">
             <button type="button" role="menuitem" data-testid="fs-sort-initial" onClick={() => setSort(null)}>{T('initial_order')}<kbd>Alt+Shift+O</kbd></button>
