@@ -30,6 +30,8 @@ export default defineConfig({
   // import-free lazy chunks (the locale tables). A lazy chunk that imports from the entry would not load
   // from the single file, and splitting would not shrink that file anyway (docs/RELEASE.md, size budget).
   build: { chunkSizeWarningLimit: 800, modulePreload: { polyfill: PERF.modulePreloadPolyfill }, rollupOptions: { output: perfOutput(single) } },
+  // RS-WASM.2: the engine worker imports engineApi.js, whose lazy WASM import splits the worker bundle (IIFE cannot); every worker is type: 'module'
+  worker: { format: 'es' },
   server: { port: 33033 },
   preview: { port: 33033 },
 });

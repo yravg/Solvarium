@@ -144,7 +144,9 @@ name = "solvarium-wasm"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "solvarium-airl",
  "solvarium-cpm",
+ "solvarium-opt",
  "wasm-bindgen",
 ]
 

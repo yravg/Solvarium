@@ -1,4 +1,4 @@
-// RS-WASM.1: the Rust CPM in WASM (engine-rs/crates/solvarium-wasm) through src/engine/engineApi.js against the JS solveCPM.
+// RS-WASM.1 / RS-WASM.2: the Rust CPM and memetic search in WASM (engine-rs/crates/solvarium-wasm) through src/engine/engineApi.js against the JS solveCPM.
 // Builds the package (scripts/build-engine-wasm.mjs), loads it under Node, then every golden/cpm.json case plus construction, j30 and
 // j12051_2 must give solveCPM's result exactly (values, Sets, Int16Arrays and key order); non-plain projects, solver options and a
 // missing package fall back to JS with the reason recorded. SKIPS (exit 0) when cargo, the wasm32 target or wasm-bindgen is missing.
@@ -19,6 +19,7 @@ engineApi.flag = true;
 const fig1 = E.buildDragFig1();
 deepStrictEqual(engineApi.cpm(fig1), E.solveCPM(fig1));
 ok(engineApi.lastEngine === 'js' && engineApi.lastFallbackReason === 'wasm still loading', `not loaded: ${engineApi.lastFallbackReason}`);
+ok(engineApi.createOptimizer(E.buildJ30(), { seed: 1, iters: 5 }).fast && engineApi.lastFallbackReason === 'wasm still loading', 'search not loaded: JS');
 await engineApi.load();
 engineApi.cpm(fig1);
 ok(/^wasm load failed: package not built/.test(engineApi.lastFallbackReason), `no package: ${engineApi.lastFallbackReason}`);
@@ -72,9 +73,57 @@ back('demand past 2^53', one({ req: { R: 2 ** 60 + 256 } }), undefined, /not a s
 const huge = one({}, 300000000);
 back('huge horizon', huge, undefined, /horizon too large.*JS engine/);
 same('after a refusal', E.buildConstruction());
+// RS-WASM.2: engineApi.createOptimizer steps in Rust on the fast path, step record for step record, and ends on the JS best
+let steps = 0;
+const search = (label, p, opts) => {
+  const want = E.createOptimizer(p, opts), got = engineApi.createOptimizer(p, opts);
+  ok(engineApi.lastEngine === 'wasm' && got.engine === 'wasm', `${label}: ran ${engineApi.lastEngine} (${engineApi.lastFallbackReason})`);
+  try {
+    deepStrictEqual([got.total, got.iter, got.phase, got.gen, got.T, got.cur.order], [want.total, want.iter, want.phase, want.gen, want.T, want.cur.order]);
+    while (want.iter < want.total) { deepStrictEqual(got.step(), want.step()); steps++; }
+    deepStrictEqual([got.iter, got.phase, got.gen, got.T], [want.iter, want.phase, want.gen, want.T]);
+    deepStrictEqual(got.best, want.best); deepStrictEqual(got.cur, want.cur);
+  } catch (e) { ok(false, `${label}: ${e.message.split('\n').slice(0, 8).join(' ')}`); return null; }
+  ok(true, label);
+  return got;
+};
+for (const seed of [1, 7, 12]) search(`search j30 seed ${seed}`, E.buildJ30(), { objective: 'time', seed, iters: 1500 });
+const j30opt = search('search j30 seed 12 20000', E.buildJ30(), { objective: 'time', seed: 12, iters: 20000 });
+ok(j30opt?.best.score === 43, `j30 search reaches the optimum 43 (${j30opt?.best.score})`);
+const j12 = E.buildFromSMText(readFileSync(join(here, '..', 'public', 'uploads', 'j12051_2.sm'), 'utf8'), 'j12051_2.sm');
+const warm = JSON.parse(readFileSync(join(here, '..', 'public', 'best-order-227.json'), 'utf8'));
+const j12opt = search('search j12051_2 warm 227', j12, { objective: 'time', seed: 12, iters: 400, warmStarts: [warm.order] });
+ok(j12opt && j12opt.best.score <= 227 && E.airl(j12, j12opt.best.order).makespan === j12opt.best.score, `j12051_2 warm start never above 227 (${j12opt?.best.score})`);
+const sg = JSON.parse(readFileSync(join(here, '..', '..', 'engine-rs', 'golden', 'search.json'), 'utf8')).cases;
+for (const c of sg.filter(c => /^(psplib|fuzz)\//.test(c.label)).slice(0, 6)) {
+  const r = c.runs.find(r => r.fast);
+  if (r) search(`search golden ${c.label}`, project(c.input), { objective: 'time', ...r.opts });
+}
+// fallbacks: the JS optimizer itself
+const jsOpt = (label, p, opts, re) => {
+  const run = (f) => { try { const o = f(); return [o.fast, o.total, o.step().makespan]; } catch (e) { return `throw ${e.message}`; } };
+  const got = run(() => engineApi.createOptimizer(p, opts));
+  ok(engineApi.lastEngine === 'js' && re.test(engineApi.lastFallbackReason || ''), `${label}: ${engineApi.lastEngine} ${engineApi.lastFallbackReason}`);
+  deepStrictEqual(got, run(() => E.createOptimizer(p, opts)));
+};
+jsOpt('search construction (not fast)', E.buildConstruction(), { objective: 'time', seed: 1, iters: 20 }, /^not the fast search path$/);
+jsOpt('search cost objective', E.buildJ30(), { objective: 'cost', seed: 1, iters: 20 }, /^not the fast search path$/);
+jsOpt('search domain dataset', { ...E.buildJ30(), domain: 'surgery' }, { objective: 'time', seed: 1, iters: 20 }, /^not the fast search path$/);
+jsOpt('search fractional seed', E.buildJ30(), { objective: 'time', seed: 1.5, iters: 20 }, /^search options$/);
+const cyc = E.buildJ30(); cyc.activities[1].preds.push({ id: cyc.activities[cyc.activities.length - 2].id, type: 'FS', lag: 0 });
+jsOpt('search cycle', cyc, { objective: 'time', seed: 1, iters: 10 }, /^wasm error: .*cycle/i);
+const rep = E.buildJ30(), ro = E.makeOrder(rep, 'LST'); ro[1] = ro[0];
+jsOpt('search warm start repeats an id', rep, { objective: 'time', seed: 1, iters: 10, warmStarts: [ro] }, /repeats/);
+const t0 = performance.now(); { const o = E.createOptimizer(j12, { objective: 'time', seed: 12, iters: 8000 }); while (o.iter < o.total) o.step(); }
+const t1 = performance.now(); { const o = engineApi.createOptimizer(j12, { objective: 'time', seed: 12, iters: 8000 }); while (o.iter < o.total) o.step(); }
+const t2 = performance.now();
+console.log(`timing  j12051_2 8000 iters: JS ${Math.round(t1 - t0)} ms, wasm ${Math.round(t2 - t1)} ms`);
+
 engineApi.flag = false;
 engineApi.cpm(E.buildConstruction());
 ok(engineApi.lastEngine === 'js' && engineApi.lastFallbackReason === null, 'flag off: JS');
+const off = engineApi.createOptimizer(E.buildJ30(), { objective: 'time', seed: 1, iters: 20 });
+ok(engineApi.lastEngine === 'js' && engineApi.lastFallbackReason === null && off.fast && off.engine === undefined, 'flag off: JS optimizer');
 
-console.log(`\nengine-wasm: ${n - fails}/${n} checks, ${golden.length} golden cases + construction, j30, j12051_2 equal to solveCPM`);
+console.log(`\nengine-wasm: ${n - fails}/${n} checks, ${golden.length} golden cases + construction, j30, j12051_2 equal to solveCPM; ${steps} search steps equal to createOptimizer`);
 process.exit(fails ? 1 : 0);
