@@ -86,6 +86,38 @@ pub fn fields_attrs(input: &str) -> String {
     .to_string()
 }
 
+/// RS-FLD.7: the Spider float set (`solvarium_fields::floats`). A store of minute calendars (one per JS `WorkCalendar`, so the
+/// segments cross once per network) that answers `{op: "set" | "wbs" | "export", ..}` JSON requests; anything it cannot read is
+/// `{"error":..,"unsupported":true}` and `app/src/engine/engineApi.js` answers with JS.
+#[wasm_bindgen]
+#[derive(Default)]
+pub struct FloatCals {
+    cals: Vec<solvarium_fields::calendar::FloatCal>,
+}
+
+#[wasm_bindgen]
+impl FloatCals {
+    /// An empty store.
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> FloatCals {
+        FloatCals::default()
+    }
+
+    /// Adds a calendar (`WorkCalendar` starts / ends / unit) and returns its index; throws a message on bad segments.
+    pub fn add(&mut self, starts: &[f64], ends: &[f64], unit: f64) -> Result<usize, String> {
+        let c = solvarium_fields::calendar::FloatCal::new(starts.to_vec(), ends.to_vec(), unit)
+            .map_err(|e| e.to_string())?;
+        self.cals.push(c);
+        Ok(self.cals.len() - 1)
+    }
+
+    /// The JSON answer to a JSON request whose calendars are indices into this store.
+    pub fn run(&self, input: &str) -> String {
+        solvarium_fields::floats::run(input, &self.cals)
+            .unwrap_or_else(|e| refuse(e.to_string()).to_string())
+    }
+}
+
 /// RS-WASM.2: `createOptimizer`'s fast path (`solvarium_opt::Search`) as a stepper. `new SearchRun(project, opts)` takes
 /// the `solve_cpm` project JSON and `{ seed, iters, samples?, warmStarts? }` (seed already `>>> 0`); it throws a message
 /// when the project leaves the fast path, a number is off, or JS would throw (a cycle): the caller then runs the JS
