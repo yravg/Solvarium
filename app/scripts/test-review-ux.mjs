@@ -74,8 +74,9 @@ for (const [w, h, min] of [[1440, 900, 12], [1280, 800, 9], [1024, 768, 7]]) {
     ok(!(await pg.isVisible('[data-testid="kpi-action"]')), 'UX-09: below 1600 px "Ask agent to accelerate" sits in the Optimize menu, not the header');
     await shot(pg, '09');
     // UX-23: status bar items are separate
-    const sb = await pg.evaluate(() => ['ws-sb-auto', 'ws-sb-windows'].map(id => { const e = document.querySelector('[data-testid="' + id + '"]'); if (!e) return null; const c = getComputedStyle(e); return parseFloat(c.paddingLeft) + parseFloat(c.paddingRight) + parseFloat(c.borderRightWidth); }));
-    ok(sb.every(x => x != null && x >= 15), 'UX-23: auto-recalc and the window count are padded items with a divider (' + sb.join(', ') + ')');
+    // four-panel status bar (the mock): items stand apart by the bar's gap, no divider lines; measured as the room to the next item on the right
+    const sb = await pg.evaluate(() => ['ws-sb-auto', 'ws-sb-windows'].map(id => { const e = document.querySelector('[data-testid="' + id + '"]'); if (!e) return null; const r = e.getBoundingClientRect(); const next = [...document.querySelectorAll('.ws-status *')].filter(x => !e.contains(x) && !x.contains(e) && x.getBoundingClientRect().width > 0 && x.getBoundingClientRect().left >= r.right - 0.5).map(x => x.getBoundingClientRect().left - r.right); return next.length ? Math.round(Math.min(...next)) : 99; }));
+    ok(sb.every(x => x != null && x >= 10), 'UX-23: auto-recalc and the window count stand apart from the next item (' + sb.join(', ') + ' px)');
     // UX-16: the selection bar stays inside the Gantt pane
     await pg.click('[data-testid="gt-bar-A3"]');
     await pg.waitForSelector('[data-testid="wq-mini-toolbar"]', { timeout: 5000 }).catch(() => {});
@@ -123,7 +124,7 @@ console.log('UX-07 Validation opens on DCMA 14-point');
   await shot(pg, '07');
   console.log('UX-20 / UX-15 palette vocabulary');
   await openTab(pg, 'Gantt'); await pg.waitForTimeout(500);
-  for (const [q, want] of [['DCMA', 'Validation'], ['14 point', 'Validation'], ['what-if', 'Scenario'], ['jalur kritis', 'Critical path'], ['critical path', 'Critical path'], ['longest path', 'Critical path'], ['export xer', 'Export']]) {
+  for (const [q, want] of [['DCMA', 'Health checks'], ['14 point', 'Health checks'], ['what-if', 'Scenario'], ['jalur kritis', 'Critical path'], ['critical path', 'Critical path'], ['longest path', 'Critical path'], ['export xer', 'Export']]) {
     await pg.keyboard.press('Control+k'); await pg.waitForSelector('[data-testid="wq-palette-input"]');
     await pg.fill('[data-testid="wq-palette-input"]', q); await pg.waitForTimeout(200);
     const first = (await pg.locator('.wq-pal-row').first().innerText().catch(() => '')).split('\n')[0];

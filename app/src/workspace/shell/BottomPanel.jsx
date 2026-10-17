@@ -11,7 +11,7 @@ import { problemsOf } from './problemsFeed.js';
 import { useRuns } from './runs.js';
 import { LazyBody } from './LazyBody.jsx';
 import { BOTTOM_KEYS, chordTab } from './keys.js';
-import { BOTTOM_TABS, BOTTOM_MIN, SNAPS, snapBottom, resetBottom } from '../logic/panels.js';
+import { BOTTOM_TABS, BOTTOM_MIN, SNAPS, snapBottom, resetBottom, DEFAULTS } from '../logic/panels.js';
 import * as PB from '../logic/problems.js';
 import * as I from '../logic/inspector.js';
 
@@ -35,7 +35,8 @@ function Dock({ app, P, st, runs }) {
   const [live, setLive] = useState(null), [clip, setClip] = useState([]), [menu, setMenu] = useState(false), host = useRef(null), popEl = useRef(null), [popMax, setPopMax] = useState(0), [custom, setCustom] = useState(false);
   const tabsEl = useRef(null);
   const shown = BOTTOM_TABS.filter(t => !st.hidden.includes(t));
-  const tab = shown.includes(mem.tab) ? mem.tab : shown[0], h = Math.max(BOTTOM_MIN, mem.h || st.h);
+  // never sized by the user: a sixth of the window at most, so the main view (the Gantt rows) keeps the room on a laptop screen
+  const tab = shown.includes(mem.tab) ? mem.tab : shown[0], h = Math.max(BOTTOM_MIN, mem.h || (st.h === DEFAULTS.bottom.h ? Math.min(st.h, Math.round(window.innerHeight / 6)) : st.h));
   const pc = PB.counts(problemsOf(app)), over = overloadDays(app);
   let logN = 0, notesN = 0;
   try { logN = app.histInfo ? app.histInfo().count | 0 : 0; notesN = I.notesOf(app.wsApi().ext('U05'), '_project').length; } catch { /* history or notes not ready */ }

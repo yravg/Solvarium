@@ -113,6 +113,8 @@ const S = {
   'ws.tree.hide': ['Remove', 'Hapus dari daftar'],
   'ws.tree.retry_tip': ['Try to open this project again.', 'Coba buka proyek ini lagi.'],
   'ws.tree.hide_tip': ['Remove this project from the tree. Only the list entry goes; the project itself is not deleted.', 'Hapus proyek ini dari pohon. Hanya entri daftar yang hilang; proyeknya tidak dihapus.'],
+  'ws.tree.fold': ['Collapse', 'Ciutkan'],
+  'ws.tree.unfold': ['Expand', 'Bentangkan'],
   'ws.tree.opening': ['Opening…', 'Membuka…'],
   'ws.tree.none_projects': ['No projects open.', 'Tidak ada proyek terbuka.'],
   'ws.tree.none_portfolios': ['No portfolio yet. It needs at least one project.', 'Belum ada portofolio. Perlu paling sedikit satu proyek.'],

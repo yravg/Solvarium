@@ -45,6 +45,7 @@ export const scheduleActions = {
     this.stopLoop();
     this.setState({
       ready: true, datasetKey: key, display: 'cpm',
+      ...(key === 'custom' ? {} : { startDate: '2024-07-15' }), // a built-in dataset starts on the default day 0, not on the date of the project open before it
       anim: { phase: 'idle', playing: false, speed: this.state.anim.speed, cursor: 0 },
       convRev: this.state.convRev + 1, selection: null,
       tour: -1, toast: null, draft: null, draftErrors: [], lastMove: null,

@@ -508,8 +508,8 @@ try {
   await pg.click(T('hdr-search')); await pg.waitForSelector(T('wq-palette') + ', ' + T('pw'));
   ok(await pg.locator(T('wq-palette')).count() === 1 || await pg.locator(T('ws-win-U01')).count() === 1, 'the search button opens the command palette (the Project Window when F28 is not registered)');
   await pg.keyboard.press('Escape');
-  // KPI strip: one line, click to expand, remembered
-  await gotoTab2('schedule', 'gantt');
+  // KPI strip: one line, click to expand, remembered (on Riverside: an earlier step opened another project)
+  await openRiverside(); await gotoTab2('schedule', 'gantt');
   await pg.click(T('hdr-layout')); await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape'); await pg.waitForSelector('.gt-tabs button:text-is("Gantt")');
   await pg.click(T('kpi-collapse'));
   ok(await pg.locator(T('kpi-line')).count() === 1 && await pg.locator(T('kpi-over')).count() === 0 && /finish date.*20-Nov-24/i.test(await txt(T('kpi-line'))), 'KPI strip collapses to one line (finish 20-Nov-24 still visible)');

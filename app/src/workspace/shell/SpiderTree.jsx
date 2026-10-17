@@ -81,7 +81,7 @@ export default function SpiderTree({ app, tabs }) {
           aria-level={r.level} aria-expanded={expandable ? (isOpen ? 'true' : 'false') : undefined} aria-selected={sel === k ? 'true' : 'false'} tabIndex={focus === k ? 0 : -1}
           onFocus={() => setFocus(k)} onKeyDown={e => onKey(e, r)} onClick={() => { setFocus(k); if (sec) setOpen(o => ({ ...o, [k]: !o[k] })); else setSel(k); }}
           onDoubleClick={() => { if (it) defaultView(it); }}>
-          {expandable ? <button type="button" tabIndex={-1} className="nt-car" aria-hidden="true" onClick={e => { e.stopPropagation(); setOpen(o => ({ ...o, [k]: !o[k] })); }}><G n={isOpen ? 'chevd' : 'chevr'} s={12} /></button> : <span className="nt-car" aria-hidden="true" />}
+          {expandable ? <button type="button" tabIndex={-1} className="nt-car" aria-hidden="true" title={tr(isOpen ? 'ws.tree.fold' : 'ws.tree.unfold')} onClick={e => { e.stopPropagation(); setOpen(o => ({ ...o, [k]: !o[k] })); }}><G n={isOpen ? 'chevd' : 'chevr'} s={12} /></button> : <span className="nt-car" aria-hidden="true" />}
           <TI n={sec ? 'folder' : it.kind === 'document' ? 'document' : it.kind === 'portfolio' ? 'portfolio' : 'project'} s={16} />
           <span className="nt-lb">{sec ? sectionLabel(r.section) : label(it)}</span>
           {sec ? <span className="nt-n" data-testid={'nt-count-' + r.section} title={tr('ws.tree.count_tip')}>{model.find(s => s.id === r.section).count}</span> : it.count != null ? <span className="nt-n" title={tr('ws.tree.count_tip')}>{it.count}</span> : null}
