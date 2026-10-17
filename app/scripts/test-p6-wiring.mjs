@@ -47,11 +47,12 @@ const spec = {
   tasks: [{ code: 'S', h: 0, type: 'TT_Mile' }, { code: 'A', h: 16 }, { code: 'B', h: 4 }, { code: 'C', h: 8 }, { code: 'D', h: 0, type: 'TT_FinMile' }],
   links: [['S', 'A'], ['A', 'B'], ['A', 'C'], ['B', 'D'], ['C', 'D']],
 };
-const net0 = networkFromXer(xer(spec)), res0 = solveTimeCpm(net0);
-const withDates = (tweak = {}) => xer({ ...spec, tasks: spec.tasks.map((t) => {
-  const i = net0.tasks.findIndex(x => x.code === t.code);
-  return { ...t, p6: { early_start_date: p6(res0.ES[i]), early_end_date: p6(res0.EF[i]), late_start_date: p6(res0.LS[i]), late_end_date: p6(res0.LF[i]), total_float_hr_cnt: String(res0.TF[i] / 60), free_float_hr_cnt: String(res0.FF[i] / 60), ...(tweak[t.code] || {}) } };
-}) });
+// an XER whose TASK dates and floats are the analysis CPM's own (what P6 would have stored), with per-activity overrides
+const writeBack = (sp, tweak = {}) => { const net = networkFromXer(xer(sp)), res = solveTimeCpm(net); return xer({ ...sp, tasks: sp.tasks.map((t) => {
+  const i = net.tasks.findIndex(x => x.code === t.code);
+  return { ...t, p6: { early_start_date: p6(res.ES[i]), early_end_date: p6(res.EF[i]), late_start_date: p6(res.LS[i]), late_end_date: p6(res.LF[i]), total_float_hr_cnt: String(res.TF[i] / 60), free_float_hr_cnt: String(res.FF[i] / 60), ...(tweak[t.code] || {}) } };
+}) }); };
+const withDates = (tweak = {}) => writeBack(spec, tweak);
 // xerFail: C's late start is wrong (parity fails) and P6 stored -1 d (-8 h) of float on D, which the network alone does not give
 const xerPass = withDates(), xerFail = withDates({ C: { late_start_date: '2024-10-17 08:00' }, D: { total_float_hr_cnt: '-8' } });
 ok(runParity(xerPass).state === 'passed', 'fixture: the XER written back from the analysis CPM passes the parity');
@@ -181,6 +182,26 @@ console.log('— 3. P6 passed, then the day grid is edited: the P6 view no longe
   ok(!mv.passed && app.cpmForView() === app.baseline, 'after an edit: day-grid baseline again');
   const st = app.p6Status();
   ok(st && st.checked === false && st.reason === tr('ws.p6w.stale'), 'status names the edit (' + (st && st.reason) + ')');
+}
+
+console.log('— 5. critical path test (VT12) on a P6 view runs on the P6 minute CPM, never the day grid —');
+{
+  // S -> B (4 h) -> D and S -> C (8 h) -> D. P6 minute CPM: C critical, B has 4 h of float. Day grid: B rounds up to 1 d, so B and C are both
+  // critical and B (first by id) would be the one delayed. Hand-computed P6 test: delay C by 10 wd (80 h) -> D moves 10 wd, C's finish 10 wd: pass.
+  const xer2 = writeBack({ tasks: [{ code: 'S', h: 0, type: 'TT_Mile' }, { code: 'B', h: 4 }, { code: 'C', h: 8 }, { code: 'D', h: 0, type: 'TT_FinMile' }],
+    links: [['S', 'B'], ['S', 'C'], ['B', 'D'], ['C', 'D']] });
+  const app = openApp(xer2, 'p6');
+  ok(app.minuteView().passed && app.baseline.critical.has('B'), 'fixture: parity passed, the day grid has B critical');
+  const vt = app.runDcmaChecks().findings.find(f => f.code === 'VT12');
+  ok(vt.status === 'pass' && vt.items.length === 0 && /^finish \+10 wd/.test(vt.message), 'VT12 passes on the P6 minute CPM: finish +10 wd (' + vt.message + ')');
+  const t = runHealth(app.project, app.cpmForView(), app.activeScheme()).find(f => f.code === 'VT12');
+  ok(t.metric === 10, 'VT12 metric = 10 wd finish shift (' + t.metric + ')');
+  const r = scheduleOf(app.project, app.cpmForView());
+  ok(r.cpm.minuteAd && r.cpm.minuteAd.net, 'the P6 view carries its minute analysis');
+  const fail2 = openApp(xerFail, 'p6').runDcmaChecks().findings.find(f => f.code === 'VT12');
+  ok(fail2.status === 'n/c' && /P6 parity failed/.test(fail2.message), 'parity failed: VT12 not run, the reason says why (' + fail2.message + ')');
+  const day = openApp(xer2, 'day').runDcmaChecks().findings.find(f => f.code === 'VT12');
+  ok(day.status === 'pass' && /^finish \+\d+ d /.test(day.message), 'day profile: the day-grid test as before (' + day.message + ')');
 }
 
 console.log('— 4. day profile and no profile: unchanged —');

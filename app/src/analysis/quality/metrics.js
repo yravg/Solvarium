@@ -1,7 +1,7 @@
 // F08/F09 metric library + schemes. A metric is data (JSON), not code: a filter expression over activities or
 // links, a denominator expression, bands, direction and weight. Four metrics need a CPM re-run or a scalar and
 // use a named `special` instead of a filter. Adding a metric = adding a row here or importing a JSON profile.
-import { criticalPathTest, cpli } from './schedule.js';
+import { criticalPathTest, minuteCriticalPathTest, cpli } from './schedule.js';
 import { DEFAULT_THRESHOLDS, cpliMissing } from './dcma14.js';
 import { runGuards } from './integrity.js';
 import { wdBetween, solveCPM } from '../../engine/engine.js';
@@ -270,6 +270,12 @@ function special(def, s) {
     const ids = s.acts.filter(a => a.crit).map(a => a.id), v = ids.length / s.acts.length;
     const result = v >= (def.bands.low ?? 0) && v <= def.bands.pass ? 'pass' : v <= def.bands.warn ? 'warn' : 'fail';
     return { value: v, num: ids.length, den: s.acts.length, ids: v > def.bands.pass ? ids : [], result, text: fmtPct(v) + ' · ' + ids.length + '/' + s.acts.length };
+  }
+  if (def.special === 'cpt_days' && s.cpm.minuteView) { // P6 view: the P6 minute CPM the view shows (parity passed); P6's stored dates cannot be re-solved
+    const t = s.cpm.p6Stored ? { gated: true, state: (s.cpm.minuteAd && s.cpm.minuteAd.parity.state) || 'not passed' } : minuteCriticalPathTest(s.cpm.minuteAd);
+    if (!t || t.gated) return { value: null, ids: [], result: 'n/c', text: '—', why: 'not run · P6 parity ' + (t ? t.state : 'not checked') + ': the dates P6 stored cannot be re-solved with a delay' };
+    if (!t.id) return { value: null, ids: [], result: 'warn', text: '—', why: 'no not-started critical activity' };
+    return { value: t.finishShift, num: t.finishShift, ids: t.pass ? [] : [t.id], result: t.pass ? 'pass' : 'fail', text: 'finish +' + t.finishShift + ' wd', cpt: t };
   }
   if (def.special === 'cpt_days') { // engine days, as the Validation tab measures it; nothing to test = warn
     const cand = s.acts.filter(a => a.crit && a.dur > 0 && a.status === 'NotStart' && !a.loe).sort((x, y) => x.es - y.es || x.tf - y.tf || (x.id < y.id ? -1 : 1))[0];
