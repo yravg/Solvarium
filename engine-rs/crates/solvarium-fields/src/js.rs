@@ -191,6 +191,28 @@ pub fn utf16(s: &str) -> Vec<u16> {
     s.encode_utf16().collect()
 }
 
+/// `Math.min(a, b)`: NaN wins, -0 is below +0.
+pub fn min(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        f64::NAN
+    } else if a < b || (a == b && a.is_sign_negative()) {
+        a
+    } else {
+        b
+    }
+}
+
+/// `Math.max(a, b)`: NaN wins, +0 is above -0.
+pub fn max(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        f64::NAN
+    } else if a > b || (a == b && a.is_sign_positive()) {
+        a
+    } else {
+        b
+    }
+}
+
 /// `Math.round`: the nearest integer, a half rounds up (towards +infinity); -0.5 up to -0 rounds to -0.
 pub fn round(x: f64) -> f64 {
     let r = x.floor();
