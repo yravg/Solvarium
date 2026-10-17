@@ -5,7 +5,7 @@
 // script file) nor in NOT_IN_CI, so a new suite cannot silently stay out of CI.
 export const FAST = [
   'test:engine', 'test:agent', 'test:system-one', 'test:shell', 'test:agent-sessions', 'test:agent-insights', 'test:agent-memory', 'test:agent-memory-wire', 'test:agent-templates', 'test:agent-apply',
-  'test:timeline', 'test:xer', 'test:spider', 'test:xlsx', 'test:progress', 'test:projects', 'test:save-undo', 'test:editions', 'test:edition-gating', 'test:ref005', 'test:data-transfer', 'test:table-objects', 'test:arcl', 'test:airl-split', 'test:engine-guards', 'test:engine-rs', 'test:engine-wasm', 'test:desktop-config', 'test:desktop-server', 'test:desktop-update',
+  'test:timeline', 'test:xer', 'test:spider', 'test:xlsx', 'test:progress', 'test:projects', 'test:save-undo', 'test:editions', 'test:edition-gating', 'test:ref005', 'test:data-transfer', 'test:table-objects', 'test:arcl', 'test:airl-split', 'test:engine-guards', 'test:engine-rs', 'test:engine-wasm', 'test:desktop-config', 'test:desktop-server', 'test:desktop-update', 'test:storage-dlg',
   'test:cpm-float-calendars', 'test:spider-minute-cpm', 'test:spider-golden', 'test:spider-p6-import', 'test:spider-import-tables', 'test:msp-fields', 'test:spider-tsv-export', 'test:spider-import-portfolio', 'test:spider-floats', 'test:spider-rsc', 'test:probe-rscA', 'test:spider-avail', 'test:res-skills', 'test:spider-matfund', 'test:prev-version',
   'test:spider-app', 'test:spider-server', 'test:sprj', 'test:agent-spider', 'test:p6-wiring', 'test:generative', 'test:network',
   'test:roles', 'test:plan-api', 'test:remote-store', 'test:server-releases', 'test:ws-planlab', 'test:audit2-rows', 'test:help-e3-books',
