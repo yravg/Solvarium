@@ -197,8 +197,8 @@ export const scheduleActions = {
       return this.toastUndo('Cannot optimize: ' + opt.best.res.error, 15000);
     }
     this.order = opt.best.order.slice();
-    // loaded level of effort, or an engine option (F57 per-day quantity, variable load): the best order levelled like Level levels it
-    this.leveled = this._optLoe || engineOptionsOn(this.project) ? levelWithOptions(this.E, this.project, this.order, { keepOrder: true }) : opt.best.res;
+    // loaded level of effort, or an engine option (F57 per-day quantity, variable load): the best order levelled like Level levels it (the worker did that already)
+    this.leveled = !opt.remote && (this._optLoe || engineOptionsOn(this.project)) ? levelWithOptions(this.E, this.project, this.order, { keepOrder: true }) : opt.best.res;
     this.levelEvents = this.leveled.events; this._critCache = null; this._dragCache = {};
     if (this.state.objective === 'time' && this.leveled && this.leveled.ok && !this.project.domain) this.persistBest(this.leveled.makespan, this.order);
     if (this._undo && this._undo.label === 'Optimize') this.toastUndo('SolvaOpt · AIRL · ' + this._undo.before + ' → ' + this.span(this.leveled) + ' ' + this.unit());
