@@ -312,7 +312,8 @@ above), and it is only as new as the last time it was regenerated: after `cd app
 
 ## How it works (for the curious or the next developer)
 
-1. **Image** (`deploy/Dockerfile`): stage one runs `npm ci` and `npm run build` with the commit passed as a build argument
+1. **Image** (`deploy/Dockerfile`): a `wasm` stage builds the Rust engine (pinned Rust image and wasm-bindgen, the
+   tarball checked by sha256) into `app/src/engine/wasm/pkg`, and the build stops if `dist/` has no `.wasm` (RS-WASM.3). Stage one runs `npm ci` and `npm run build` with the commit passed as a build argument
    (`.git` is not in the build context, so `app/buildinfo.mjs` could not ask git; the footer would say `dev`), then
    precompresses the output with brotli and gzip. Stage two copies only `dist/`, the two API modules and what they import,
    and `deploy/serve.mjs`. It runs as the `node` user, with a health check, on a read-only filesystem. The build fails if the

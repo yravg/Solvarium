@@ -450,7 +450,8 @@ jobs:
       # help wave E4 end
       # PostgreSQL is not available in this job: the runner prints a notice and exits 0 (the real run is the next job)
       - run: npm run test:server-pg
-      - run: npm run build
+      # RS-WASM.3: the bundle carries the Rust engine the app runs by default (toolchain installed above; fails instead of shipping JS only)
+      - run: node scripts/build-engine-wasm.mjs && npm run build && ls dist/assets/*.wasm
       # T-62-01: the single-file build stays under its tested size budget (reuses the dist/ just built)
       # T-08-11: the web entry stays under its tested initial-JS budget (dist/ just built)
       - run: npm run test:perf-budget
@@ -575,7 +576,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node scripts/synth-fixtures.mjs /tmp/synth-fixtures
-      - run: npm run build
+      # RS-WASM.3: the browser flows run the default engine, the Rust one
+      - run: rustup target add wasm32-unknown-unknown && curl -sSfL https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.129/wasm-bindgen-0.2.129-x86_64-unknown-linux-musl.tar.gz | tar xz -C /tmp && cp /tmp/wasm-bindgen-0.2.129-x86_64-unknown-linux-musl/wasm-bindgen ~/.cargo/bin/
+      - run: node scripts/build-engine-wasm.mjs && npm run build && ls dist/assets/*.wasm
       - name: dev server on :33033
         run: |
           mkdir -p "$SHOT_DIR"

@@ -31,7 +31,7 @@ export const scheduleActions = {
     this.histReset(); // another project / version replaces the working schedule: the undo timeline goes with it
     if (key === 'custom' && !this._custom) key = 'construction';
     this.project = key === 'custom' ? this.cloneCustomProject() : key === 'surgery' ? ARCL.buildSurgery() : key === 'mfg' ? ARCL.buildManufacturing() : E.datasets[key]();
-    this.baseline = engineApi.cpm(this.project); // the JS solveCPM, or the Rust port behind ?engine=wasm (RS-WASM.1)
+    this.baseline = engineApi.cpm(this.project); // the JS solveCPM, or the Rust port by default, ?engine=js opts out (RS-WASM.1 / .3)
     // a stored or imported version with a logic loop: the CPM leaves each loop-closing link out so the rest still draws;
     // loopBlock(this.project) names the loop on the screens that check it (DCMA, Network)
     const solvable = !this.baseline.ok && loopBlock(this.project) ? breakLoops(this.project) : this.project;
@@ -149,7 +149,7 @@ export const scheduleActions = {
     this._optLoe = room !== this.project;
     if (big) { const opt = this._opt = { remote: true, iter: 0, cur: { res: this.curSchedule() } }; import('../workspace/logic/engineJob.js').then(m => m.searchAsync(this, opt, optOpts)); }
     else {
-      try { this._opt = this.project.domain ? ARCL.createSolver(room, optOpts) : engineApi.createOptimizer(room, optOpts, this.E.createOptimizer); } // domain datasets (surgery/mfg) route to ARCL; classic RCPSP keeps the AIRL optimizer (Rust behind ?engine=wasm, RS-WASM.2)
+      try { this._opt = this.project.domain ? ARCL.createSolver(room, optOpts) : engineApi.createOptimizer(room, optOpts, this.E.createOptimizer); } // domain datasets (surgery/mfg) route to ARCL; classic RCPSP keeps the AIRL optimizer (Rust by default, ?engine=js opts out; RS-WASM.2 / .3)
       catch (e) { this._opt = null; return this.toastUndo('Cannot optimize: ' + e.message, 15000); }
     }
     this._optTarget = this._opt.total ?? iters;
