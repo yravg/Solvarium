@@ -17,7 +17,9 @@ const nz = (v, dd) => (v == null ? dd : v);
  * hourKernelFor(net) → { begin(), set(i, units, asTask), finish(), ef(i) } | null.
  * net: a timeCpm net (net._prep already built by one solveTimeCpm call). begin() clears the per-iteration
  * overrides, set(i, units, asTask) overrides task i's duration (and, for a lengthened milestone, runs it as a task
- * for this iteration), finish() returns the project finish (ms) of the iteration; after it, ef(i) is task i's early finish.
+ * for this iteration), finish() returns the project finish (ms) of the iteration; after it, ef(i) is task i's early finish
+ * and drv(i) the predecessor whose link set its early start / finish (-1: the data date, a constraint or progress did), so a
+ * caller can walk the iteration's driving path back from any task.
  */
 export function hourKernelFor(net) {
   const P = net._prep;
@@ -48,7 +50,7 @@ export function hourKernelFor(net) {
     });
   }
   const order = Int32Array.from(P.order);
-  const ES = new Float64Array(n), EF = new Float64Array(n), RS = new Float64Array(n), pushed = new Uint8Array(n);
+  const ES = new Float64Array(n), EF = new Float64Array(n), RS = new Float64Array(n), pushed = new Uint8Array(n), DRV = new Int32Array(n);
   const cStart = new Uint8Array(maxIn), cM = new Float64Array(maxIn), cP = new Int32Array(maxIn);
   const touched = [], typed = [];
 
@@ -67,7 +69,7 @@ export function hourKernelFor(net) {
   const actOf = (a) => (a !== a ? null : a); // NaN → null (task has no actual date)
 
   function finish() {
-    ES.fill(NaN); EF.fill(NaN); RS.fill(NaN); pushed.fill(0);
+    ES.fill(NaN); EF.fill(NaN); RS.fill(NaN); pushed.fill(0); DRV.fill(-1);
     for (let r = 0; r < n; r++) {
       const i = order[r], ty = typ[i];
       if (ty === 3 || ty === 4) continue; // LOE / WBS summary never drive
@@ -98,6 +100,7 @@ export function hourKernelFor(net) {
       let startDriven = 1;
       if (efMin != null) { const back = c.startAt(Math.max(c.idx(efMin) - d, 0)); if (back > es) { es = back; startDriven = 0; } }
       if (cst) for (const k of cst) if (k.type === 'CS_MANDFIN') es = c.startAt(c.idx(c.snapFinish(k.t)) - d);
+      for (let k = 0; k < nc; k++) if (cStart[k] ? startDriven && cM[k] === es : !startDriven && cM[k] === efMin) { DRV[i] = cP[k]; break; }
       if (isDone) {
         const ef = ty === 2 || efMin != null && !startDriven ? c.snapFinish(es) : es;
         if (!(ef > (ae ?? dd))) { ES[i] = as; EF[i] = ae ?? as; } else { ES[i] = es; EF[i] = ef; pushed[i] = 1; }
@@ -142,5 +145,6 @@ export function hourKernelFor(net) {
     set(i, units, asTask) { dur[i] = units; touched.push(i); if (asTask) { typ[i] = 0; typed.push(i); } },
     finish,
     ef: i => EF[i],
+    drv: i => DRV[i],
   };
 }
