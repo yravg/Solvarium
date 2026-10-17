@@ -95,7 +95,7 @@ export const SPIDER_FIELDS = [
 // SchedMate catalog fields (logic/tableEngine.js `catalog('activities')`) that compute a Spider field: by the catalog's alternative name (= the Spider
 // code), except these pairs. The catalog's day-valued floats and durations bind to the Days codes, never to the Hours codes their alt names; its own
 // target dates and P80 term are not Spider's risk fields of the same code.
-const BIND = { DurPlanD: 'remain', DurFactD: 'durFact', DurSumD: 'durSum', ReservD: 'tf', f_FreeReservD: 'ff', BSC: 'wbs', f_BAC: 'bac', f_PredOpers: 'preds', Reserv: 'tfH', f_FreeReservH: 'ffH' };
+const BIND = { DurPlanD: 'remain', DurFactD: 'durFact', DurSumD: 'durSum', ReservD: 'tf', f_FreeReservD: 'ff', BSC: 'wbs', f_BAC: 'bac', f_PredOpers: 'preds', Reserv: 'tfH', f_FreeReservH: 'ffH', DurPlan: 'durPlanH', DurFact: 'durFactH', DurSum: 'durSumH' };
 const NOT_ALT = new Set(['DurPlan', 'DurFact', 'DurSum', 'Reserv', 'f_FreeReservH', 'TargetStart', 'TargetFin', 'ProbTerm']);
 
 // the tree node of a SchedMate field Spider does not list among the standard ones: the project's own objects by catalog key, else 'extra'

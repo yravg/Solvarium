@@ -29,6 +29,7 @@ import { readCentres, centreQuantity } from './resMaster.js';
 import { actRowOf } from './c02common.js';
 import { switchState } from './switches.js';
 import { evaCompute } from './eva.js';
+import { managerTexts, messageCounts } from './ganttExtraCols.js';
 import { spiderExportFields } from '../../analysis/parity/spiderFloats.js';
 import { setUserField, setRole, gridEditDenied, gridHidden, ROLES as USER_ROLES } from './access.js';
 import { analyseProject, analyseActivities, normalizeInvestment } from './financeCommands.js';
@@ -57,6 +58,11 @@ const rem = (a) => (a.status === 'Complete' ? 0 : a.status === 'Active' ? (a.rem
 const costPlan = (p, a) => Object.entries(a.req || {}).reduce((s, [r, u]) => { const res = (p.resources || []).find(x => x.id === r); return s + u * ((res && res.rate) || 0) * (a.dur || 0); }, 0);
 const volOf = (a) => (a.volume != null ? a.volume : a.spider && a.spider.volPlan != null ? a.spider.volPlan : null);
 const calOf = (p, a) => (p.calendars || {})[a.cal || p.defaultCal] || (p.calendars || {})[p.defaultCal];
+const hpdOf = (p, a) => (calOf(p, a) || {}).hoursPerDay || 8;
+// links as the Predecessors column writes them (Workspace option: the type and lag in the Preceding / Succeeding columns)
+const linkText = (links) => (links || []).map(l => l.id + (!spiderOpt('linksInPredSucc', true) ? '' : ((l.type && l.type !== 'FS') ? l.type : '') + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : ''))).join(', ');
+const succCache = new WeakMap();
+const succsOf = (p) => { let m = succCache.get(p); if (!m) { m = new Map(); for (const a of p.activities || []) for (const l of a.preds || []) { if (!m.has(l.id)) m.set(l.id, []); m.get(l.id).push({ ...l, id: a.id }); } succCache.set(p, m); } return m; };
 
 // The cost calculation behind the cost views and the cost-centre columns: F32 cost model, F58 centres, F59 materials on the schedule the screens show
 // (ctx.cpm, day 0 = ctx.day0). Cached on the project object, so the activity table pays for it only when a cost column is on screen; null without a schedule.
@@ -276,8 +282,18 @@ export function catalog(view, project, ctx = {}) {
       F('pv', 'Planned value', 'PV', 'eva', 'money', { w: 84, get: (a) => { const s = S(a), dd = project.dataDate | 0, c = costPlan(project, a); if (s == null || !a.dur) return s != null && s < dd ? c : 0; return c * Math.min(1, workDaysBetween(calOf(project, a), s, Math.max(s, dd)) / a.dur); } }),
       F('sv', 'Schedule variance', 'SV', 'eva', 'money', { w: 84, get: (a, m, row) => null }),
       F('codes', 'Activity code', 'Code1', 'other', 'text', { w: 90, get: (a) => (a.codes || [])[1] || (a.codes || [])[0] || '' }),
-      F('preds', 'Predecessors', 'Preds', 'other', 'text', { w: 120, get: (a) => (a.preds || []).map(l => l.id + (!spiderOpt('linksInPredSucc', true) ? '' : ((l.type && l.type !== 'FS') ? l.type : '') + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : ''))).join(', ') }), // Workspace option: links in the Preceding column
+      F('preds', 'Predecessors', 'Preds', 'other', 'text', { w: 120, get: (a) => linkText(a.preds) }), // Workspace option: links in the Preceding column
       F('change', 'Change', 'Change', 'other', 'duration', { w: 64, unit, get: (a) => (ctx.compared && ctx.compared.F && cpm.F && ctx.compared.F[a.id] != null ? cmpDay(project, a, Fi(a), 'finish', 'difference', { ...ctx, compared: ctx.compared }) : null) }),
+      // RS-FLD.2: durations in hours (working days x hours per day of the activity's calendar), the link lists and assignments, managers and chat counts.
+      // ASSUMED until checked on an export: list fields are written like Predecessors (code + type when not FS + lag), resources by name, comma separated.
+      ...['durPlanH:Duration, remaining, hours:DurPlan:rem', 'durFactH:Duration, fact, hours:DurFact:done', 'durSumH:Duration, total, hours:DurSum:sum'].map(d => { const [key, name, alt, k] = d.split(':');
+        return F(key, name, alt, 'primary', 'number', { w: 64, get: (a) => (k === 'rem' ? rem(a) : k === 'done' ? done(a) : done(a) + rem(a)) * hpdOf(project, a) }); }),
+      F('succs', 'Successors', 'f_SuccOpers', 'other', 'text', { w: 120, get: (a) => linkText(succsOf(project).get(a.id)) }),
+      F('succsFin', 'Successors from finish', 'f_SuccOpersEnd', 'other', 'text', { w: 120, get: (a) => linkText((succsOf(project).get(a.id) || []).filter(l => !/^S/.test(l.type || 'FS'))) }),
+      F('predsStart', 'Predecessors to start', 'f_PredOpersBeg', 'other', 'text', { w: 120, get: (a) => linkText((a.preds || []).filter(l => !/F$/.test(l.type || 'FS'))) }),
+      F('resNames', 'Assigned resources', 'f_Resources', 'other', 'text', { w: 120, get: (a) => { const by = new Map((project.resources || []).map(r => [r.id, r.name || r.id])); return Object.keys(a.req || {}).filter(k => +a.req[k] > 0).map(k => by.get(k) || k).join(', '); } }),
+      F('manager', 'Manager', 'Person', 'primary', 'text', { w: 120, get: (a) => managerTexts(project).get(a.id) || '' }),
+      F('msgCount', 'Messages in the chat', 'f_MessagesNumber', 'other', 'number', { w: 64, get: (a) => messageCounts(project).get(a.id) || 0 }),
       ...operFields(F, project, ctx, cpm),
     ];
     const sv = list.find(f => f.key === 'sv'); sv.get = (a) => { const ev = list.find(f => f.key === 'ev').get(a, {}), pv = list.find(f => f.key === 'pv').get(a, {}); return ev - pv; };
