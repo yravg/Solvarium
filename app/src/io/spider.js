@@ -260,7 +260,11 @@ export const KEEP_COLS = {
   obsCont: ['Code', 'Name', 'Calen', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv', 'ReservD'],
   activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'f_PriorRelative', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolFact', 'VolDone', 'Unit', 'MultSpend', 'f_SwitchState', 'f_SwitchCondition', 'f_TriggerProb', 'f_DoMC', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'f_IsSatellite', 'StartDir', 'FinDir', 'FactStart', 'FactFin', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
     'Reserv', 'ReservD', 'f_ReservNumDays', 'ReservFinH', 'ReservFinD', 'f_ReservFinNumDays', 'ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_ReservNegFinH', 'f_ReservNegStartH',
-    'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays'],
+    'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays',
+    // RS-FLD.3 attributes of the Select-fields table (logic/spiderFields/attrs.js); blank in most exports, so they cost nothing there. The Yes / No flags every
+    // export writes on every row (f_TakeInSched, CalcDif ...) stay in the carry: attrs.js reads them there, else their default
+    'f_UniId', 'ObjCode', 'f_CodeIdent', 'Folder', 'f_FontColor', 'f_RowColor', 'f_Error', 'f_SpecType', 'f_PercProdAssign', 'f_InterruptCode', 'f_InterruptNotLongDur', 'LocStart', 'LocFin',
+    'f_PortBoundBeg', 'f_PortBoundEnd', 'f_NotedStart', 'f_CompStatus', 'f_CompStatusCompared'],
   links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink', 'f_LinkCondition', 'f_Double', 'f_LagType2', 'f_Lag2', 'f_LagUnit2', 'f_Calen2', 'f_LinkKind', 'f_Strict', 'f_BrokenLink', 'Severity'],
   resources: ['Code', 'Name', 'Calen', 'Number', 'NumPlan', 'NumFact', 'f_UseInSched'],
   assigns: ['OperCode', 'ResCode', 'Number', 'NumberMin', 'NumPlan', 'Load', 'LoadPlan', 'LoadMin', 'WorkLoadPlan', 'Variable', 'Prod', 'Start', 'Fin', 'CostTotal'], // Start / Fin / CostTotal: the assignment rows of the Activity Gantt (analysis/gantt/asgTree.js)
