@@ -294,10 +294,9 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
     return (
       <React.Fragment key={b.id}>
       <div className={'tbx' + (b.c.id === 'subs' ? ' rb-cl-subs' : '') + (maintain && b.gid === gid ? ' grp-cur' : '')} data-style={b.style} data-tb={b.id} data-gid={b.gid} data-testid={(edge ? 'rb-edge-tb-' : 'rb-tb-') + b.id.replace('.', '-')}>
-        <span className="grip" title={tr('ws.rb.drag', { name: b.c.label })} onPointerDown={drag(b.id)} />
+        <span className="grip" title={tr('ws.rb.drag', { name: b.c.label })} onPointerDown={drag(b.id)} >{rp.icons || edge ? null : b.c.label}</span>
         <div className="tb-col">
           <div className="rb-items">{items.map(it => (it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} m={m} />))}</div>
-          {rp.icons || edge ? null : <div className="cl">{b.c.label}</div>}
         </div>
         {edge ? null : <button type="button" className={'tbd' + (menu && menu.id === b.id ? ' on' : '')} data-testid={'rb-tb-menu-' + b.id.replace('.', '-')} title={tr('ws.rb.buttons')} aria-label={tr('ws.rb.buttons')} aria-haspopup="menu" aria-expanded={menu && menu.id === b.id ? 'true' : 'false'} onClick={openAt(b.id)}><G n="chevd" s={10} /></button>}
       </div>
