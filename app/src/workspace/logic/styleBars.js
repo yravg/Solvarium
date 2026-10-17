@@ -38,9 +38,14 @@ const BARS = [
   ['sp', 'cost', 'resources', 'Spider Materials & Cost', [['Materials', 'layers', 'f:F59'], ['Balance', 'level', 'f:F68'], ['Cost centres', 'dollar', 'f:F58'], ['Funding', 'dollar', 'f:F64'], ['Investment', 'trend', 'f:F73'], ['Earned value', 'bars', 'f:F46']]],
   ['sp', 'analysis', 'analyse', 'Spider Analysis', [['Comparison', 'exchange', 'f:F36'], ['Trends', 'trend', 'f:F62'], ['Targets', 'flag', 'f:F63'], ['Scenarios', 'views', 'f:F60'], ['Switch', 'route', 'f:F61'], ['Time-location', 'clock', 'f:F72'], ['Benchmark', 'search', 'f:F41']]],
   ['sp', 'risk', 'risk', 'Spider Risk', [['Analyze risks', 'alert', 'f:F43'], ['Monte Carlo', 'play', 'f:F66'], ['Three scenarios', 'layers', 'f:F60'], ['Targets', 'flag', 'f:F63']]],
-  ['fuse', 'flow', 'analyse', 'Fuse S1-S2', [['S1 // Projects', 'folder', 'tab:projects'], ['S2 // Diagnostics', 'check', 'sub:assurance:ribbon'], ['S2 // Logic', 'route', 'sub:assurance:cleanse'], ['S2 // Benchmarking', 'search', 'sub:assurance:benchmark']]],
-  ['fuse', 'risk', 'risk', 'Fuse S3-S4', [['S3 // Risk', 'shield', 'sub:risk:inputs'], ['S4 // Acceleration', 'spark', 'sub:timecost:crash']]],
-  ['fuse', 'more', 'report', 'Fuse S5', [['S5 // Dashboard', 'bars', 'tab:dash'], ['Forensics', 'exchange', 'sub:forensics:compare'], ['Metrics', 'calc', 'sub:assurance:metrics'], ['Fields', 'doc', 'tab:data']]],
+  // Deltek Acumen Fuse & Risk: the toolbars of the Fuse tab only (home 'fuse'); Maintain never carries them onto the other groups (owner order 17 Oct)
+  ['fuse', 'project', 'fuse', 'Fuse Project', [['Import', 'dl', 'f:F16'], ['Open', 'folder', 'cmd:open-storage'], ['Projects', 'folder', 'tab:projects'], ['Portfolio', 'layers', 'sub:projects:portfolio'], ['Fields', 'doc', 'tab:data'], ['Export', 'share', 'f:F12']]],
+  ['fuse', 'analysis', 'fuse', 'Fuse Analysis', [['Ribbon Analyzer', 'check', 'sub:assurance:ribbon'], ['Schedule Quality', 'tag', 'sub:assurance:quality'], ['Fuse Index', 'bars', 'sub:assurance:scorecard'], ['Metrics', 'calc', 'sub:assurance:metrics'], ['Logic', 'route', 'sub:assurance:cleanse'], ['Benchmarking', 'search', 'sub:assurance:benchmark'], ['DCMA 14-Point', 'shield', 'f:F85']]],
+  ['fuse', 'filter', 'fuse', 'Fuse Filter', [['Filter', 'filter', 'cmd:filter'], ['Group by', 'tree', 'gp:rows'], ['Activity codes', 'tag', 'f:F49']]],
+  ['fuse', 'risk', 'fuse', 'Acumen Risk', [['Risk Inputs', 'sliders', 'sub:risk:inputs'], ['Risk Register', 'note', 'sub:risk:register'], ['Run Risk', 'play', 'f:F66'], ['Risk Results', 'bars', 'sub:risk:results'], ['Risk Paths', 'tree', 'sub:risk:paths'], ['Exposure', 'info', 'sub:risk:exposure'], ['Cost Risk', 'dollar', 'sub:risk:costrisk'], ['Weather', 'bell', 'sub:risk:weather'], ['Scenarios', 'views', 'sub:risk:scenarios']]],
+  ['fuse', 'accel', 'fuse', 'Fuse Acceleration', [['Acceleration', 'spark', 'sub:timecost:crash'], ['Candidates', 'search', 'sub:timecost:candidates'], ['Network', 'tree', 'sub:timecost:network']]],
+  ['fuse', 'forensics', 'fuse', 'Fuse Forensics', [['Compare', 'exchange', 'sub:forensics:compare'], ['Windows', 'max', 'sub:forensics:windows'], ['Half-step', 'predin', 'sub:forensics:halfstep'], ['TIA', 'alert', 'sub:forensics:tia'], ['Trend', 'level', 'sub:forensics:trend'], ['EoT', 'clock', 'sub:forensics:eot']]],
+  ['fuse', 'report', 'fuse', 'Fuse Report', [['Dashboard', 'bars', 'tab:dash'], ['Reports', 'doc', 'tab:reports'], ['Report designer', 'note', 'f:F47']]],
 ];
 
 const ACT = { 'new-project': { do: 'new-project' }, 'close-all': { do: 'close-all' }, save: { do: 'save' }, help: { do: 'help' } };
@@ -66,8 +71,9 @@ function resolve(spec, ctx, tabs) {
 }
 
 // The style toolbars of the ribbon as { id, gid, style, c }. maintain on = all of them; off = the ones whose home group is `gid`.
+// The Fuse tab always shows its own (Fuse home) toolbars only, and Maintain leaves them out of every other group.
 export function styleBars(gid, ctx, tabs, maintain) {
-  return BARS.filter(([, , home]) => maintain || home === gid).map(([style, id, home, label, items]) => ({
+  return BARS.filter(([, , home]) => (gid === 'fuse' || home === 'fuse' ? home === gid : maintain || home === gid)).map(([style, id, home, label, items]) => ({
     id: style + '.' + id, gid: home, style,
     c: { id, label, items: items.map(([l, icon, spec]) => ({ key: style + ':' + id + ':' + slug(l), label: l, icon, tip: l, testid: 'rb-' + style + '-' + id + '-' + slug(l), ...resolve(spec, ctx, tabs) })) },
   }));
