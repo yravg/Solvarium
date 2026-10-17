@@ -45,7 +45,7 @@ const by = new Map(rows.map(r => [r.code, r]));
 ok(by.get('DurPlanD').field && by.get('DurPlanD').field.key === 'remain', 'Duration, Days [Remaining] reads the remaining working days');
 ok(by.get('DurPlan').field.key === 'durPlanH' && by.get('Reserv').field.key === 'tfH' && by.get('f_FreeReservH').field.key === 'ffH', 'the Hours twins never read the day-valued catalog columns (floats read the hour values of the Spider float set)');
 ok(by.get('NPV').field.key === 'actNpv' && by.get('IRR').field.key === 'actIrr' && by.get('MIRR').field.key === 'actMirr', 'NPV / IRR / MIRR read the per-activity investment analysis (values hand-checked in test:fin-fin)');
-ok(by.get('ReservD').field.key === 'tf' && by.get('f_FreeReservD').field.key === 'ff', 'Float total / free, Days read the CPM floats');
+ok(by.get('ReservD').field.key === 'tfD' && by.get('f_FreeReservD').field.key === 'ffD', 'Float total / free, Days read the float set days (Spider or day-grid row), else the CPM floats');
 ok(by.get('f_DRAGH').field && by.get('f_DRAGH').field.alt === 'f_DRAGH', 'a catalog field named with the Spider code binds by code');
 ok(fieldSource(by.get('Name'), proj()) === 'calc' && fieldSource(by.get('f_Model'), proj()) === 'none', 'value source: computed, or none (blank cells, marked in the list)');
 // RS-FLD.1: how many of Spider's standard fields SchedMate computes. Raise COMPUTED_FLOOR with every field wired; a drop fails. Target: all of them.
@@ -74,7 +74,7 @@ ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed 
     ext: { F74: { org: { chat: { threads: [{ scope: 'activity', activityId: 'A', messages: [{}, {}] }] } } } } };
   const fl = fieldColumns(lp, ['f_SuccOpers', 'f_SuccOpersEnd', 'f_PredOpersBeg', 'f_Resources', 'DurPlan', 'DurFact', 'DurSum', 'f_MessagesNumber'], { cpm: {} });
   const row = (id) => fl.cols.map(c => fl.text(c, lp.activities.find(x => x.id === id))).join(' | ');
-  ok(row('A') === 'CSS+1, B | B | ' + ' | Crew | 24 | 0 | 24 | 2', 'A: successors CSS+1 (Predecessors format) and B, from finish only B, 2 Crew, 24 h, 2 messages: ' + row('A'));
+  ok(row('A') === 'CSS+1; B | B | ' + ' | Crew | 24 | 0 | 24 | 2', 'A: successors CSS+1 and B ("; " between, as the Spider exports), from finish only B, 2 Crew, 24 h, 2 messages: ' + row('A'));
   ok(row('B') === ' |  | A | ' + ' | 8 | 8 | 16 | 0', 'B: predecessors to start only A (C FF ends at the finish), 8 h left of 16: ' + row('B'));
   const wl = fieldColumns(lp, ['WorkLoadSum', 'WorkLoadPlan', 'WorkLoadFact', 'NumDaysFact', 'NumDaysSum'], { cpm: {} }), wr = (id) => wl.cols.map(c => wl.text(c, lp.activities.find(x => x.id === id))).join(' | ');
   ok(wr('A') === '48 | 48 | 0 | 0 | ' && wr('B') === '0 | 0 | 0 | 1 | ', 'resource-hours = 2 Crew x 3 d x 8 h; B has done 1 working day; the cumulative days need NumDays (no float rows here): ' + wr('A') + ' / ' + wr('B'));

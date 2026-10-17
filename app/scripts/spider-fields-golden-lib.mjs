@@ -18,9 +18,14 @@ import * as E from '../src/engine/engine.js';
 import { spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { cpmForApp } from '../src/analysis/parity/spiderLevel.js';
+import { cpmWithLOE } from '../src/workspace/logic/loeLoading.js';
 import { SPIDER_FIELDS, fieldColumns, fieldSource } from '../src/workspace/logic/spiderFieldList.js';
 
 const DAY = 86400000;
+// ASSUMED: the exports write the link lists (f_PredOpers ...) as bare codes, i.e. with the Workspace option 'Show links in the fields Preceding /
+// Succeeding activities' off; the harness reads them so (userPrefs.js spiderOpt, stored key airl.ws.F40.spider)
+if (typeof globalThis.localStorage === 'undefined') { const m = new Map([['airl.ws.F40.spider', JSON.stringify({ linksInPredSucc: false })]]);
+  globalThis.localStorage = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; }
 export const TOL_ABS = {};
 const day0Of = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : Date.UTC(2024, 6, 15); };
 const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -36,11 +41,13 @@ export function spiderMoment(s) {
 export function openExport(input) {
   let json;
   try { json = typeof input === 'string' ? JSON.parse(readFileSync(input, 'utf8').replace(/^﻿/, '')) : input; } catch (e) { return { error: 'read: ' + e.message }; }
-  const { project } = spiderToProject(json, {});
+  let project; try { ({ project } = spiderToProject(json, {})); } catch (e) { return { error: 'import: ' + e.message }; }
   const analysis = spiderAnalysis(project);
   if (!analysis || !analysis.ok) return { error: 'spider CPM: ' + (analysis ? analysis.error : 'no source') };
-  const day0 = day0Of(project.startDate), base = E.solveCPM(project), d = cpmForApp(project, analysis, { day0 });
-  const dd = d ? { ...base, S: { ...base.S, ...d.S }, F: { ...base.F, ...d.F }, makespan: d.makespan } : base;
+  // state/schedule.js displayData() under the Spider profile (CPM on screen): the day-grid CPM with the Spider bars, then ganttView.js's ctx
+  const day0 = day0Of(project.startDate), base = E.solveCPM(project), r = cpmWithLOE(project, base), d = cpmForApp(project, analysis, { day0 });
+  const dd0 = { S: r.S, F: r.F, makespan: r.makespan, usage: r.usage, overloads: r.overloads, kind: 'cpm', partial: null, res: r };
+  const dd = d ? { ...dd0, S: { ...r.S, ...d.S }, F: { ...r.F, ...d.F }, makespan: d.makespan } : dd0;
   const ctx = { cpm: { ...dd, TF: base.TF, critical: base.critical }, early: base, unit: 'wd', day0, fmtDay: (t) => isoDay(day0 + t * DAY), currency: project.currency || '', compared: null, sp: (id) => analysis.byCode.get(id) };
   const fc = fieldColumns(project, SPIDER_FIELDS.map(f => f.code), ctx);
   const cols = fc.cols.filter(r => fieldSource(r, project) === 'calc');

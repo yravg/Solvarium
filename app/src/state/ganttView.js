@@ -113,7 +113,7 @@ export const ganttViewActions = {
       const xMsg = view === 'act' && gs.msgCol ? this.memo('xMsg', [p.ext], () => messageCounts(p)) : null, xMgr = view === 'act' && gs.mgrCol ? this.memo('xMgr', [p.ext], () => managerTexts(p)) : null; // E2: messages / managers columns
       if (xMsg) spKeys.push('msgs'); if (xMgr) spKeys.push('mgr');
       // Select fields (Columns...): the Spider fields chosen in the window, after the fixed columns (logic/spiderFieldList.js)
-      const fld = view === 'act' && gs.fieldCols.length ? this.memo('gtFld', [p, dd, bl, sdv, dgv, st.startDate, JSON.stringify(gs.fieldCols)], () => fieldColumns(p, gs.fieldCols, { cpm: { ...dd, TF: bl && bl.TF, critical: bl && bl.critical }, early: bl, unit: 'wd', fmtDay: (d) => this.fmtDate(d), currency: p.currency || '', compared: this.changeBaseline || null, sp: sdv ? (id) => sdv.a.byCode.get(id) : dgOk ? (id) => dgv.a.byCode.get(id) : null })) : null;
+      const fld = view === 'act' && gs.fieldCols.length ? this.memo('gtFld', [p, dd, bl, sdv, dgv, st.startDate, JSON.stringify(gs.fieldCols)], () => fieldColumns(p, gs.fieldCols, { cpm: { ...dd, TF: bl && bl.TF, critical: bl && bl.critical }, early: bl, unit: 'wd', day0, fmtDay: (d) => this.fmtDate(d), currency: p.currency || '', compared: this.changeBaseline || null, sp: sdv ? (id) => sdv.a.byCode.get(id) : dgOk ? (id) => dgv.a.byCode.get(id) : null })) : null;
       const fldBy = new Map(fld ? fld.cols.map(r => ['f:' + r.id, r]) : []);
       for (const k of fldBy.keys()) spKeys.push(k);
       // W7: assignments under the activities (asgTree.js, display only): the rows of an opened activity and, on a Spider project with assignments, the columns that go with them
