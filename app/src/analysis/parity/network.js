@@ -324,8 +324,9 @@ export function networkFromSpider(input, { unit = 60000, forced = null, cpmPools
       plainCal: calFor([known(a.Calen) || projCalCode]),
       dur: durU, actStart, actEnd, cstr: cancelled ? [] : cstr, extES: null, extLF: null, ...(cancelled ? { cancelled: true } : {}),
       // F69: Split = Yes (the levelling may interrupt it, when the project allows interruptions), its minimum continuous chunk
-      // (f_InterruptNotLong in f_InterruptNotLongUnit Hour | Day, in units), f_ContinuousWork = Yes (no calendar break inside the activity)
-      ...(String(a.Split) === 'Yes' ? { split: true, minChunk: Math.max(chunkU(nm(a.f_InterruptNotLong), a.f_InterruptNotLongUnit, cal), projChunk ? chunkU(projChunk.minChunk, projChunk.minChunkUnit, cal) : 0) } : {}),
+      // (f_InterruptNotLong = Yes switches it on, f_InterruptNotLongDur in f_InterruptNotLongUnit Hour | Day; a number in f_InterruptNotLong = a source
+      // SchedMate wrote before that), f_ContinuousWork = Yes (no calendar break inside the activity)
+      ...(String(a.Split) === 'Yes' ? { split: true, minChunk: Math.max(chunkU(nm(String(a.f_InterruptNotLong) === 'Yes' ? a.f_InterruptNotLongDur : a.f_InterruptNotLong), a.f_InterruptNotLongUnit, cal), projChunk ? chunkU(projChunk.minChunk, projChunk.minChunkUnit, cal) : 0) } : {}),
       ...(String(a.f_ContinuousWork) === 'Yes' ? { continuous: true } : {}),
       ...(dph === 'Hammock' && String(a.f_IsSatellite) === 'Yes' ? { satellite: true } : {}), // ACT-005: the main is named below, once the links are read
       ...(status === 'NotStart' && !cancelled ? stagesOf(code, cal, durU) : {}), // planned stages: a rigid pattern in the leveller (spiderRsc.js)
