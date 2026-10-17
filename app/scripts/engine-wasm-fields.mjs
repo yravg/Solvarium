@@ -7,6 +7,10 @@ import { attrsInput, attrsRows } from '../src/workspace/logic/spiderFields/attrs
 import { assignInput, assignRows } from '../src/workspace/logic/spiderFields/assign.js';
 import { asgTree } from '../src/analysis/gantt/asgTree.js';
 import { readAssignments } from '../src/workspace/logic/resModel.js';
+import { spiderCosts, spiderCostRows } from '../src/workspace/logic/spiderFields/cost.js';
+import { activityCashFlows, activityFinance } from '../src/workspace/logic/financeCommands.js';
+import { evaCompute, evaActivities } from '../src/workspace/logic/eva.js';
+import { isoOfDay } from '../src/util/dates.js';
 
 const done = (a) => (a.status === 'Complete' ? a.dur : a.status === 'Active' ? Math.max(0, a.dur - (a.remain != null ? a.remain : a.dur)) : 0);
 const rem = (a) => (a.status === 'Complete' ? 0 : a.status === 'Active' ? (a.remain != null ? a.remain : a.dur) : a.dur);
@@ -45,10 +49,19 @@ export async function checkFields({ ok, engineApi, goldenDir }) {
   const ra = engineApi.fieldsAssign(badA, assignRows);
   ok(engineApi.lastEngine === 'js' && /list or an object where a number/.test(engineApi.lastFallbackReason || '') && ra[0][2][0][12] === 7, `assign refusal: ${engineApi.lastEngine} ${engineApi.lastFallbackReason}`);
 
+  // RS-FLD.4: cost / finance / EVA on their golden cases and (below) on the inputs each export builds
+  const finRows = (i) => [...activityFinance(i).values()];
+  const via = (label, fn, input, js) => through(label, input, js, fn);
+  const golden = (file, fn, js) => { const c = JSON.parse(readFileSync(goldenDir + '/' + file, 'utf8')).cases; for (const x of c) via(`${fn} golden ${x.label}`, fn, x.input, js); return c.length; };
+  const cfCases = golden('fields-cost.json', 'fieldsCost', spiderCostRows) + golden('fields-finance.json', 'fieldsFinance', finRows) + golden('fields-eva.json', 'fieldsEva', evaActivities);
+  engineApi.fieldsCost({ tables: { costs: [{ Code: 'L' }], assigns: 'not rows' }, acts: [] }, spiderCostRows);
+  ok(engineApi.lastEngine === 'js' && /cost fields answer/.test(engineApi.lastFallbackReason || ''), `cost refusal: ${engineApi.lastFallbackReason}`);
+
   const files = exportFiles();
-  if (!files.length) { console.log('SKIP  fields on the owner\'s exports (set AIRL_SPIDER_DIR and AIRL_SPIDER_MAP)'); return { golden: g.length + ga.length }; }
+  if (!files.length) { console.log('SKIP  fields on the owner\'s exports (set AIRL_SPIDER_DIR and AIRL_SPIDER_MAP)'); return { golden: g.length + ga.length + cfCases }; }
   const { openExport } = await import('./spider-fields-golden-lib.mjs');
   let cells = 0, opened = 0, aCells = 0, aRows = 0;
+  const cf = { cost: 0, finance: 0, eva: 0 };
   for (const f of files) {
     const e = openExport(f); if (e.error) continue;
     opened++;
@@ -59,8 +72,16 @@ export async function checkFields({ ok, engineApi, goldenDir }) {
     const qs = acts.map(a => [...asgTree(p, a.id, A), ...(tm.get(a.id) || []).map(t => ({ key: a.id + '|t:' + t, kind: 'team', code: t, number: null, prod: null }))]);
     aRows += qs.reduce((s, q) => s + q.length, 0);
     aCells += through(`assign export #${opened}`, assignInput(p, A, acts, { rem, hpdOf }, qs), assignRows, 'fieldsAssign');
+    // the inputs the catalog builds (tableEngine.js remH, invOf, evaRows), captured through the families' row hooks
+    const hours = (a) => { const r = e.ctx.sp(a.id); return r && r.durH != null ? r.durH : rem(a) * hpdOf(p, a); };
+    let ci = null; spiderCosts(p, hours, (i) => { ci = i; return spiderCostRows(i); });
+    if (ci) cf.cost += via(`cost export #${opened}`, 'fieldsCost', ci, spiderCostRows);
+    cf.finance += via(`finance export #${opened}`, 'fieldsFinance', activityCashFlows(p, e.ctx.cpm, isoOfDay(e.day0, 0)), finRows);
+    let ei = null; evaCompute({ project: p, activityRows: (i) => { ei = i; return evaActivities(i); } });
+    if (ei) cf.eva += via(`eva export #${opened}`, 'fieldsEva', ei, evaActivities);
   }
   console.log(`fields  attrs: ${opened} exports, ${cells} cells JS = Rust`);
   console.log(`fields  assign: ${opened} exports, ${aRows} assignment / team rows, ${aCells} cells JS = Rust`);
-  return { golden: g.length + ga.length, exports: opened, cells: cells + aCells };
+  console.log(`fields  cost ${cf.cost}, finance ${cf.finance}, eva ${cf.eva} rows JS = Rust on ${opened} exports`);
+  return { golden: g.length + ga.length + cfCases, exports: opened, cells: cells + aCells + cf.cost + cf.finance + cf.eva };
 }

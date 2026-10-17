@@ -92,11 +92,13 @@ export function actualOf(p, a, param, totals, costMap = null) {
 }
 
 // ---------------------------------------------------------------- planned share at time t (start of day t) from the baseline schedule
-function plannedShare(cal, es, ef, t) {
+function plannedShare(cal, es, ef, t) { return shareOf(es, ef, t, wdIdx(cal, es), wdIdx(cal, ef), wdIdx(cal, Math.min(t, ef))); }
+// the same on the working-day indices of es, ef and min(t, ef)
+function shareOf(es, ef, t, wEs, wEf, wMin) {
   if (ef <= es) return t >= es ? 1 : 0;
-  const total = wdIdx(cal, ef) - wdIdx(cal, es);
+  const total = wEf - wEs;
   if (total <= 0) return t >= ef ? 1 : 0;
-  return Math.max(0, Math.min(1, (wdIdx(cal, Math.min(t, ef)) - wdIdx(cal, es)) / total));
+  return Math.max(0, Math.min(1, (wMin - wEs) / total));
 }
 
 // ---------------------------------------------------------------- indicators from the totals
@@ -176,12 +178,21 @@ export function evaCompute(o) {
   };
   const mk = (subset) => { const s = sums(subset); return indicators({ ...s, pf: o.pf, atWd: at, esWd: s.es, hpd }); };
   const phases = [...new Set(items.map(i => i.phase))].map(name => ({ name, ...mk(items.filter(i => i.phase === name)) }));
+  // RS-FLD.4: the activity rows from plain numbers (evaActivities, or o.activityRows = engineApi.fieldsEva, the Rust port with this as its fallback)
+  const wd = (i, t) => wdIdx(i.cal, t), acts = items.map(i => ({ id: i.id, name: i.name, phase: i.phase, bac: i.bac, earned: i.earned, acwp: param.kind === 'volume' ? null : i.acwp || 0,
+    complete: i.a.status === 'Complete', active: i.a.status === 'Active', es: i.es, ef: i.ef, w0: wd(i, 0), wEs: wd(i, i.es), wEf: wd(i, i.ef), wDd: wd(i, dd), wMin: wd(i, Math.min(dd, i.ef)), hpd: (i.cal && i.cal.hoursPerDay) || 8 }));
+  const activities = (o.activityRows || evaActivities)({ dd, pf: o.pf, hpd, acts });
+  return { ok: true, project: mk(items), phases, activities, curve, dd, atWd: at, param, notes };
+}
+
+/** The activity rows of evaCompute from plain numbers: { dd, pf, hpd, acts: [{ id, name, phase, bac, earned, acwp, complete, active, es, ef, w0 / wEs / wEf / wDd / wMin = working-day
+ * indices of the activity's calendar at day 0, es, ef, dd and min(dd, ef), hpd of that calendar }] }. Pure (the reference of engine-rs solvarium-fields eva.rs). */
+export function evaActivities({ dd, pf, hpd, acts }) {
   // RS-FLD.2 earned schedule of an activity (help idh_costanal: for started, unfinished work; blank otherwise): on its own planned-value line (linear in working time of its
   // calendar between the baseline early start and finish) ES = working days from the project start to where PV = BCWP, AT = working days from the project start to the data date
-  const esAct = (i) => { if (i.a.status === 'Complete' || !(i.earned < 1) || !(i.earned > 0 || i.a.status === 'Active')) return null;
-    const c = i.cal, z = wdIdx(c, 0), s = wdIdx(c, i.es); return { esWd: s - z + i.earned * (wdIdx(c, i.ef) - s), atWd: wdIdx(c, dd) - z, hpd: (c && c.hoursPerDay) || 8 }; };
-  const activities = items.map(i => ({ id: i.id, name: i.name, phase: i.phase, ...indicators({ bac: i.bac, bcws: i.bac * plannedShare(i.cal, i.es, i.ef, dd), bcwp: i.bac * i.earned, acwp: param.kind === 'volume' ? null : i.acwp || 0, pf: o.pf, hpd, ...esAct(i) }) }));
-  return { ok: true, project: mk(items), phases, activities, curve, dd, atWd: at, param, notes };
+  const esAct = (i) => { if (i.complete || !(i.earned < 1) || !(i.earned > 0 || i.active)) return null;
+    return { esWd: i.wEs - i.w0 + i.earned * (i.wEf - i.wEs), atWd: i.wDd - i.w0, hpd: i.hpd }; };
+  return acts.map(i => ({ id: i.id, name: i.name, phase: i.phase, ...indicators({ bac: i.bac, bcws: i.bac * shareOf(i.es, i.ef, dd, i.wEs, i.wEf, i.wMin), bcwp: i.bac * i.earned, acwp: i.acwp, pf, hpd, ...esAct(i) }) }));
 }
 
 /** the report "EVA by cost centre" / "EVA by cost component": one row per centre or component, each with the project-level indicators of that basis; o as evaCompute minus param */

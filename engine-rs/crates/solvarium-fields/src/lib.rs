@@ -8,6 +8,10 @@
 pub mod assign;
 pub mod attrs;
 pub mod calendar;
+pub mod cost;
+pub mod eva;
+pub mod finance;
 pub mod floats;
+pub mod formula;
 pub mod input;
 pub mod js;

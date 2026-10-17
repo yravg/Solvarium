@@ -14,6 +14,7 @@ import * as SPF from '../src/analysis/parity/spiderFloats.js';
 import { floatNetInput, floatBaseInput, wbsInput } from '../src/engine/engineApi.js';
 import { build, act, link, sd } from './spider-synth.mjs';
 import { assignGolden } from './golden-fields-assign.mjs';
+import { costFinanceGolden } from './golden-fields-cost.mjs';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'engine-rs', 'golden');
 const check = process.argv.includes('--check');
@@ -519,6 +520,7 @@ floatCase('seconds unit', build({ acts: [act('A', 7.5), act('B', 3.25, { Calen: 
 const files = { 'rng.json': rng, 'calendar.json': { cases }, 'cpm.json': { cases: cpmCases }, 'airl.json': { cases: airlCases, v8sort }, 'opt.json': { cases: optCases, localeCompare }, 'search.json': { cases: searchCases }, 'fields-floats.json': { cases: floatCases } };
 files['fields-attrs.json'] = attrsGolden(); // RS-FLD.6
 files['fields-assign.json'] = assignGolden(); // RS-FLD.8
+Object.assign(files, costFinanceGolden()); // RS-FLD.4 cost / finance / EVA
 mkdirSync(OUT, { recursive: true });
 let stale = 0;
 for (const [name, data] of Object.entries(files)) {

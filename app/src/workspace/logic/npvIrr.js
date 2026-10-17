@@ -19,9 +19,15 @@
 //
 // A solver never returns a made-up number: every result carries a status and, when it has no value, `rate` / `at` is null.
 export const PER_YEAR = { month: 12, quarter: 4, year: 1 };
+// RS-FLD.4: V8's Math.pow is the C library's pow, whose last bit differs between Windows, Linux and macOS; the DCF maths use this pow instead, which every
+// platform (and the Rust port, engine-rs solvarium-fields js.rs) computes bit for bit: a whole exponent by squaring, another one exp(y log x) (V8's fdlibm exp / log).
+export function dpow(x, y) {
+  if (Number.isInteger(y)) { let r = 1, b = x, n = Math.abs(y); while (n > 0) { if (n % 2) r *= b; b *= b; n = Math.floor(n / 2); } return y < 0 ? 1 / r : r; }
+  return x > 0 && Number.isFinite(x) && Number.isFinite(y) ? Math.exp(y * Math.log(x)) : Math.pow(x, y); // x <= 0, infinities: pow's exact special cases
+}
 
 export const timeOf = (i, at) => (at === 'start' ? i - 1 : i);
-export const factorOf = (ratePct, t, method) => { const r = (+ratePct || 0) / 100; return method === 'simple' ? 1 / (1 + r * t) : Math.pow(1 + r, -t); };
+export const factorOf = (ratePct, t, method) => { const r = (+ratePct || 0) / 100; return method === 'simple' ? 1 / (1 + r * t) : dpow(1 + r, -t); };
 
 /** NPV of one flow list at one rate. */
 export function npv(flows, ratePct, { at = 'end', method = 'complex' } = {}) {
@@ -35,13 +41,13 @@ export function npv(flows, ratePct, { at = 'end', method = 'complex' } = {}) {
 export function periodRate(annualPct, period, method = 'complex') {
   const k = PER_YEAR[period]; if (!k) throw new Error('unknown period ' + period + ' (month, quarter or year)');
   const a = +annualPct || 0;
-  return method === 'simple' ? a / k : (Math.pow(1 + a / 100, 1 / k) - 1) * 100;
+  return method === 'simple' ? a / k : (dpow(1 + a / 100, 1 / k) - 1) * 100;
 }
 /** The inverse of periodRate: a rate per period as an annual rate. */
 export function annualRate(periodPct, period, method = 'complex') {
   const k = PER_YEAR[period]; if (!k) throw new Error('unknown period ' + period + ' (month, quarter or year)');
   const p = +periodPct || 0;
-  return method === 'simple' ? p * k : (Math.pow(1 + p / 100, k) - 1) * 100;
+  return method === 'simple' ? p * k : (dpow(1 + p / 100, k) - 1) * 100;
 }
 
 // scan points (decimal rates): every 1 % from lo to 100 %, then x1.1 up to hi
@@ -105,10 +111,10 @@ export function irrSolve(flows, { at = 'end', method = 'complex' } = {}) {
 export function mirrSolve(flows, financePct, reinvestPct) {
   const n = flows.length - 1; if (n < 1) return { status: 'tooShort', rate: null };
   let pvNeg = 0, fvPos = 0;
-  flows.forEach((x, i) => { if (x < 0) pvNeg += x / Math.pow(1 + financePct / 100, i); else if (x > 0) fvPos += x * Math.pow(1 + reinvestPct / 100, n - i); });
+  flows.forEach((x, i) => { if (x < 0) pvNeg += x / dpow(1 + financePct / 100, i); else if (x > 0) fvPos += x * dpow(1 + reinvestPct / 100, n - i); });
   if (!(pvNeg < 0)) return { status: 'noNegative', rate: null };
   if (!(fvPos > 0)) return { status: 'noPositive', rate: null };
-  return { status: 'ok', rate: (Math.pow(fvPos / -pvNeg, 1 / n) - 1) * 100 };
+  return { status: 'ok', rate: (dpow(fvPos / -pvNeg, 1 / n) - 1) * 100 };
 }
 
 /**
