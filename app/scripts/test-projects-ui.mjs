@@ -32,7 +32,9 @@ await page.click('[data-testid="catalog-card-DEMO-J30"]');
 await page.waitForSelector('text=Take a tour of DEMO-J30?');
 await page.click('button:text-is("Just open")');
 await page.waitForSelector('[data-testid="version-picker"]');
-ok(await page.isVisible('[data-testid="switcher"]:has-text("DEMO-J30")'), 'switcher shows open project');
+// the switcher is icon-only in the grouped header (its aria-label names the project) and shows the name as text in the classic one
+const sw = (code) => `[data-testid="switcher"][aria-label*="${code}"], [data-testid="switcher"]:has-text("${code}")`;
+ok(await page.isVisible(sw('DEMO-J30')), 'switcher shows open project');
 
 // Save version from the picker
 await page.click('[data-testid="version-picker"] button:text-is("Save version")');
@@ -42,7 +44,7 @@ ok((await page.locator('[data-testid="version-picker"] select option:checked').t
 // Blank → My projects
 await tab(page, 'Projects');
 await page.click('[data-testid="catalog-card-NEW"]');
-await page.waitForSelector('[data-testid="switcher"]:has-text("NEW")');
+await page.waitForSelector(sw('NEW'));
 await tab(page, 'Projects');
 ok(await page.isVisible('[data-testid="project-card-NEW"]'), 'blank lands in My projects');
 await page.screenshot({ path: SHOT + '/projects-home.png' });
@@ -71,7 +73,7 @@ ok(true, 'typed-code delete removes the project');
 // Session survives reload
 await page.reload();
 await page.waitForSelector('[data-testid="version-picker"]');
-ok(await page.isVisible('[data-testid="switcher"]:has-text("NEW")'), 'reload reopens last project version');
+ok(await page.isVisible(sw('NEW')), 'reload reopens last project version');
 
 // Project folders shelf: shown only when the dev server's /api/library answers
 const SM = await (await fetch(BASE + '/uploads/j12051_2.sm')).text();
