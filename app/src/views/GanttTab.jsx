@@ -29,6 +29,7 @@ import { PlayBar, GanttSCurve } from './GanttPlay.jsx';
 import GanttInteract from './GanttInteract.jsx';
 import GanttColChooser from './GanttColChooser.jsx';
 import GroupSortDialog from './GroupSortDialog.jsx';
+import GanttViewLens from './GanttViewLens.jsx';
 import { DiagramsMenu, DiagramPanes } from './GanttDiagrams.jsx';
 import { ResTree, RxRow, Expander, ResChildRow, MatGridRow, ResXTools } from './ResMatBits.jsx';
 import { useWsStrings } from '../workspace/strings.js';
@@ -271,6 +272,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             {v.gtModeChips.map(mc => <button key={mc.key} type="button" className={mc.on ? 'on' : ''} data-testid={'gantt-mode-' + mc.key} onClick={mc.onClick} title={mc.reason || mc.label} aria-label={mc.label} aria-pressed={!!mc.on} disabled={!!mc.off}>{MODE_IC[mc.key] ? <G n={MODE_IC[mc.key]} s={14} /> : null}<span className="lbl">{mc.label}</span>{mc.lock ? <G n="lock" s={11} /> : null}</button>)}
           </div>
           {v.gtActMode ? <WsEmbed app={app} kind="filters" mode="gantt" /> : null}
+          {v.gtActMode && v.gtLayoutPick ? <GanttViewLens v={v} app={app} /> : null}
           {v.gtActMode && v.gtLayoutPick ? (
             <span className="split" data-testid="gantt-crit-split">
               <button type="button" className={'btn main' + (critPathOn ? ' on' : '')} data-testid="gantt-crit-path" aria-pressed={critPathOn} title={tr('ws.rvux.crit_path_title')} aria-label={tr('ws.rvux.crit_path')} onClick={() => (critPathOn ? v.gtLayoutReset() : v.gtLayoutPick('b:critical'))}><G n="route" s={14} /></button>
@@ -280,9 +282,6 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
           <button type="button" className="btn" data-testid="gantt-zoom-select" aria-haspopup="menu" aria-label={tr('ws.rvux.timescale')} title={tr('ws.rvux.timescale')} onClick={zoomMenu}>{(v.gtZoomChips.find(z => z.key === v.gtZoomKey) || { label: tr('ws.rvux.timescale') }).label}<G n="chevd" s={11} /></button>
           {ctx && v.gtActMode ? <button type="button" className={'btn' + (playOpen || playing ? ' on' : '')} data-testid="gantt-play-strip" aria-expanded={playOpen || playing} aria-label={tr('ws.rvux.playback')} title={tr('ws.rvux.playback_title')} onClick={() => setPlayOpen(o => !(o || playing))}><G n={playing ? 'pause' : 'play'} s={12} /><G n={playOpen || playing ? 'chevu' : 'chevd'} s={11} /></button> : null}
           {ctx && v.gtActMode ? <button type="button" className={'btn' + (critOn ? ' on' : '')} data-testid="gantt-crit-toggle" aria-pressed={critWant} onClick={() => ctx.setAn('risk', { ganttColor: critWant ? null : 'crit' })} title={tr('gantt.crit_toggle_title')} aria-label={tr('gantt.crit_toggle')}><G n="alert" s={14} /></button> : null}
-          <WsEmbed app={app} kind="selector" inline />
-          {v.gtHasWbs ? <button type="button" className={'btn' + (v.gtWbsOn ? ' on' : '')} data-testid="gantt-wbs-toggle" aria-pressed={!!v.gtWbsOn} aria-label={v.gtWbsLabel} title={v.gtWbsLabel} onClick={v.gtWbsToggle}><G n="tree" s={14} /></button> : null}
-          {v.gtHasWbs ? <button type="button" className="btn" data-testid="gantt-group-sort" aria-label={tr('ws.gt.group_sort')} title={tr('ws.gt.group_sort')} onClick={v.gtGroupOpen}><G n="sort" s={14} /></button> : null}
           <ResXTools v={v} />
           {v.gtActMode ? <DiagramsMenu v={v} /> : null}
           {v.gtActMode && v.gtAcwpRows != null ? <span data-testid="gantt-acwp-rows" role="status" title={tr('ws.f07.pane_acwp')} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 12, border: '1px solid var(--line-2)', fontSize: 11, color: 'var(--accent-ink)', whiteSpace: 'nowrap' }}><span aria-hidden="true">{'✓ '}</span>{tr('ws.gt.acwp_rows', { n: v.gtAcwpRows })}</span> : null}
