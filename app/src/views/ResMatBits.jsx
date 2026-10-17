@@ -112,8 +112,8 @@ export function ResXTools({ v }) {
     <>
       <button type="button" role="switch" aria-checked={x.on} className={'btn' + (x.on ? ' on' : '')} data-testid="rx-switch" title={x.help} onClick={x.onToggle}>{x.label}</button>
       {split ? <button type="button" role="switch" aria-checked={split.mode === 'spider'} className={'btn' + (split.mode === 'spider' ? ' on' : '')} data-testid="mat-split-switch" title={tr('ws.gt.mat_split_help')} onClick={split.onToggle}>{tr('ws.gt.mat_split')}</button> : null}
-      {x.tree ? <button type="button" className="btn" data-testid="rx-expand-all" onClick={x.expandAll}>{tr('ws.gt.rx_expand_all')}</button> : null}
-      {x.tree ? <button type="button" className="btn" data-testid="rx-collapse-all" onClick={x.collapseAll}>{tr('ws.gt.rx_collapse_all')}</button> : null}
+      {x.tree ? <button type="button" className="btn" data-testid="rx-expand-all" title={tr('ws.gt.rx_expand_all')} aria-label={tr('ws.gt.rx_expand_all')} onClick={x.expandAll}><G n="plus" s={14} /></button> : null}
+      {x.tree ? <button type="button" className="btn" data-testid="rx-collapse-all" title={tr('ws.gt.rx_collapse_all')} aria-label={tr('ws.gt.rx_collapse_all')} onClick={x.collapseAll}><G n="minus" s={14} /></button> : null}
     </>
   );
 }

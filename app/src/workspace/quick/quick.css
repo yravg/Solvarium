@@ -115,21 +115,22 @@
 .wq-strip .btn.ghost:hover:not(:disabled) { background: var(--card-2); }
 .wq-strip .btn:disabled { opacity: .45; cursor: default; }
 .wq-strip .btn svg { flex: none; }
-.wq-strip .ico-lo { display: none; }
 /* the strip sheds labels, never wraps: segment labels first, then the quiet actions, then the playback label */
-/* G-01 (mock option A): below 1700 px the four view chips stay, icon only; the active one keeps its label. Every chip is a named button (aria-label, aria-pressed). */
-@media (max-width: 1699px) { .wq-strip [data-testid="gantt-modes"] button:not(.on) .lbl { display: none; } .wq-strip [data-testid="gantt-modes"] button { height: calc(1.35em + 10px); } }
+/* G-01: below 1920 px the four view chips are icon only (labels pushed the actions off the strip). Every chip is a named button (aria-label, aria-pressed). */
+@media (max-width: 1919px) { .wq-strip [data-testid="gantt-modes"] button .lbl { display: none; } .wq-strip [data-testid="gantt-modes"] button { height: calc(1.35em + 10px); } }
 /* G-01 keyboard: the chip in use shows a focus ring (the icon-only chips must stay findable by Tab) */
 .wq-strip [data-testid="gantt-modes"] button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* under 1600 px the trail keeps room (the Gantt toolbar in the strip used to squeeze each segment to ~12 px): it gets a floor, the segments ellipsize, and the toolbar and actions fold their labels below */
 @media (max-width: 1599px) { .wq-strip .crumbs { min-width: 240px; } .wq-strip .crumbs .seg { min-width: 44px; } }
 @media (max-width: 1499px) { .wq-strip .crumbs { min-width: 160px; } }
-@media (max-width: 1599px) { .wq-strip .acts .btn.ghost .lbl { display: none; } .wq-strip .acts .btn.ghost .ico-lo { display: inline-flex; } .wq-strip .acts .btn.ghost { padding: 4px 7px; height: calc(1.35em + 10px); } }
+@media (max-width: 1599px) { .wq-strip .acts .btn.ghost .lbl { display: none; } .wq-strip .acts .btn.ghost { padding: 4px 7px; height: calc(1.35em + 10px); } }
 @media (max-width: 1599px) { .wq-strip [data-testid="gantt-play-strip"] .lbl { display: none; } .wq-strip [data-testid="gantt-play-strip"] { height: calc(1.35em + 10px); } }
 .wq-strip .bdg { font-size: 10px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; }
-.wq-strip .acts { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.wq-strip .acts { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.wq-strip .acts .btn { height: calc(1.35em + 10px); }
+.wq-strip .acts .btn.ghost, .wq-strip .acts [data-testid="wq-act-share"] { padding-inline: 7px; }
 /* UI-SAVE-UNDO: Undo and Save split buttons and the save status, left of Changes (same ghost buttons as the other right actions) */
-.wq-strip .sv { display: inline-flex; align-items: center; gap: 4px; }
+.wq-strip .sv { display: inline-flex; align-items: center; gap: 2px; }
 .wq-strip .sv .sv-split, .wq-strip .sv .nav-pair { display: inline-flex; align-items: center; }
 .wq-strip .sv .nav-pair > .btn.ghost:last-child { padding: 4px 4px; }
 .wq-strip .sv .nav-pair > .btn.ghost:disabled { opacity: .45; }
