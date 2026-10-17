@@ -79,6 +79,7 @@
     "test:gantt-layers": "node scripts/test-gantt-layers.mjs",
     "test:gantt-selfields": "node scripts/test-gantt-selfields.mjs",
     "test:spider-fields-golden": "node scripts/test-spider-fields-golden.mjs",
+    "test:risk-fields": "node scripts/test-risk-fields.mjs",
     "test:e2e-gantt": "node scripts/test-e2e-gantt.mjs",
     "test:revision-diff": "node scripts/test-revision-diff.mjs",
     "test:compare-objects": "node scripts/test-compare-objects.mjs",

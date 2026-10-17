@@ -332,6 +332,8 @@ jobs:
       # Gantt Select fields window (Columns...): Spider field list, binding, comparison, the Spider-file fallback
       - run: npm run test:gantt-selfields
       - run: npm run test:spider-fields-golden
+      # RS-FLD.2 Risk analysis fields: three scenarios (target, probability, critical schedule, buffers) and Monte Carlo probabilities
+      - run: npm run test:risk-fields
       - run: npm run test:locale-parity
       # i18n completeness: no new hard-coded JSX text; every parity row exists in all 12 locales
       - run: npm run test:jsx-literals
