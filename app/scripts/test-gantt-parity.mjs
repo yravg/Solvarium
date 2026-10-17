@@ -6,6 +6,7 @@ import { datasets, solveCPM } from '../src/engine/engine.js';
 import { progressPct, pctTypeNote } from '../src/analysis/gantt/progress.js';
 import { linkPath } from '../src/analysis/gantt/linkPath.js';
 import { bandTree, bandLabel, bandColor, P6_BANDS } from '../src/analysis/gantt/groupSort.js';
+import { lensModel } from '../src/analysis/gantt/viewLens.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -95,6 +96,19 @@ console.log('group and sort (P6)');
   ok(t5.nodes.get('1 / 2').own.map(a => a.id).join() === 'A,B', 'Sort inside a band keeps the band');
   ok(bandLabel(gp, '1 / 2', gd) === 'IFR' && bandLabel(gp, '1 / 2', normalizeSettings({ groupShow: 'code' })) === '1.2' && bandLabel(gp, '1 / 2', normalizeSettings({ groupShow: 'both' })) === '1.2  IFR', 'band shows name, code or both');
   ok(bandColor(1, normalizeSettings({ bandColors: true })).bg === P6_BANDS[0][0] && bandColor(20, normalizeSettings({ bandColors: true })).bg === '#000000' && bandColor(1, gd) === null, 'P6 band colours per level, off by default');
+}
+
+console.log('view lens (Spider Level · Structure · Layout in one toolbar button)');
+{
+  const keys = ['A', 'A / 1', 'A / 1 / x', 'B'], lays = [{ id: 'b:planner', label: 'Planner (CPM)' }, { id: 'u:1', label: '035 Project Cost Histogram' }];
+  const m = lensModel({ keys, structure: 'wbs', wbsOn: true, avail: { wbs: true, code: false, obs: true }, expandLevel: 2, layouts: lays, layoutId: 'u:1' });
+  ok(m.depth === 3 && m.levels.join() === '1,2,3' && m.level === 2, 'levels 1..deepest group, current expand level');
+  ok(m.structures.join() === 'wbs,obs', 'only the structures the data can drive');
+  ok(m.layout.label === '035 Project Cost Histogram' && m.layouts.length === 2, 'current layout and the full list');
+  ok(lensModel({ keys, layouts: lays, query: '035' }).layouts.map(l => l.id).join() === 'u:1' && lensModel({ keys, layouts: lays, query: 'PLAN' }).layouts.length === 1, 'search by code or name, any case');
+  ok(lensModel({ keys, collapsed: {} }).level === 'all' && lensModel({ keys, collapsed: { A: true } }).level === null, 'nothing collapsed = All, a hand-collapsed row = no level');
+  ok(lensModel({ keys: [], structure: 'obs' }).depth === 0 && lensModel({ keys: ['R1', 'R2'], structure: 'obs' }).depth === 1, 'no groups: no level buttons; flat structure: one level');
+  ok(lensModel({ keys, layouts: lays, layoutId: 'gone' }).layout === null, 'a layout that no longer exists is not shown as current');
 }
 
 console.log(fails ? fails + ' FAILED' : 'all passed');
