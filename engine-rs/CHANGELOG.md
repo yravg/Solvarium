@@ -189,3 +189,7 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   macOS installers, fmt / clippy / test / audit, the built sidecar through `test:desktop-server`, `test:desktop-e2e` on the installed Windows
   app, Authenticode and Apple signing / notarization when their secrets exist. `.github/workflows/image.yml` builds the Docker image and
   runs the Docker layer of `test:deploy` (`DEPLOY_TEST_DOCKER=1` now fails instead of skipping without Docker).
+
+## RS-FLD: Spider activity fields
+
+- RS-FLD.4 (2026-10-17): crate `solvarium-fields` (empty): one module per field family follows, each golden-tested against the JS family.
