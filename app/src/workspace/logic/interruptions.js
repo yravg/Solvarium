@@ -1,7 +1,7 @@
 // F69 Interruptible activities and work interruption stages. Pure.
 //
 // Day-grid fields: a.intr = { split, minChunk, minChunkUnit: 'Hour' | 'Day', continuous, stages: [{ pct, lag }] | null, workDur }.
-// Spider source: Split, f_InterruptNotLong, f_InterruptNotLongUnit, f_ContinuousWork on the activity row; the stages in a table of their own
+// Spider source: Split, f_InterruptNotLong (Yes / No), f_InterruptNotLongDur, f_InterruptNotLongUnit, f_ContinuousWork on the activity row; the stages in a table of their own
 // (workInterruptions: OperCode, Stage, Volume (%), Lag, LagUnit 'Day'; the PRD names no Spider table); the scheduling option in
 // schedmate.interruptions ({ mode: 'off' | 'allow' | 'restrict', restrictH }).
 // What schedules what:
@@ -62,7 +62,7 @@ function mirror(before, p, id) {
   const it = intrOf(a);
   row.Split = it.split ? 'Yes' : 'No';
   if (it.continuous) row.f_ContinuousWork = 'Yes'; else delete row.f_ContinuousWork;
-  if (it.minChunk > 0) { row.f_InterruptNotLong = r6(it.minChunk); row.f_InterruptNotLongUnit = it.minChunkUnit === 'Day' ? 'Day' : 'Hour'; } else { delete row.f_InterruptNotLong; delete row.f_InterruptNotLongUnit; }
+  if (it.minChunk > 0) { row.f_InterruptNotLong = 'Yes'; row.f_InterruptNotLongDur = r6(it.minChunk); row.f_InterruptNotLongUnit = it.minChunkUnit === 'Day' ? 'Day' : 'Hour'; } else { row.f_InterruptNotLong = 'No'; delete row.f_InterruptNotLongDur; delete row.f_InterruptNotLongUnit; }
   src.workInterruptions = (src.workInterruptions || []).filter(r => String(r.OperCode) !== id);
   const was = before.activities.find(x => x.id === id);
   if (it.stages && it.stages.length) {

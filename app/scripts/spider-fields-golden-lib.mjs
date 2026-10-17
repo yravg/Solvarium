@@ -3,7 +3,8 @@
 //   openExport(fileOrJson) -> { project, analysis, ctx, cols, value(row, act), src } | { error }
 //     project  = io/spider.js spiderToProject (with project.spiderSource), the day-grid CPM = engine solveCPM;
 //     ctx      = the Gantt's ctx of fieldColumns (state/ganttView.js): cpm = the Spider CPM in the day-grid shape (cpmForApp) with the
-//                day-grid TF / critical, early = the day-grid CPM, sp = the Spider minute-CPM row (spiderAnalysis byCode), unit 'wd';
+//                day-grid TF / critical, early = the day-grid CPM, sp = the Spider minute-CPM row (spiderAnalysis byCode), unit 'wd', day0,
+//                drag = the Spider CPM drag of the Gantt's drag column (computeSpiderDrag, default drag calendar);
 //     cols     = every Select-fields row SchedMate computes (fieldSource 'calc'), one per Spider standard code.
 //   compareField(row, ours, theirs, ctx) -> { ok, skip, a, b }  (a / b = the normalised values)
 //   scoreExport(ex, { codes }) -> Map code -> { matched, compared, misses: [{ id, a, b }] }
@@ -19,6 +20,8 @@ import { spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { cpmForApp } from '../src/analysis/parity/spiderLevel.js';
 import { cpmWithLOE } from '../src/workspace/logic/loeLoading.js';
+import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
+import { normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { SPIDER_FIELDS, fieldColumns, fieldSource } from '../src/workspace/logic/spiderFieldList.js';
 
 const DAY = 86400000;
@@ -48,7 +51,10 @@ export function openExport(input) {
   const day0 = day0Of(project.startDate), base = E.solveCPM(project), r = cpmWithLOE(project, base), d = cpmForApp(project, analysis, { day0 });
   const dd0 = { S: r.S, F: r.F, makespan: r.makespan, usage: r.usage, overloads: r.overloads, kind: 'cpm', partial: null, res: r };
   const dd = d ? { ...dd0, S: { ...r.S, ...d.S }, F: { ...r.F, ...d.F }, makespan: d.makespan } : dd0;
-  const ctx = { cpm: { ...dd, TF: base.TF, critical: base.critical }, early: base, unit: 'wd', day0, fmtDay: (t) => isoDay(day0 + t * DAY), currency: project.currency || '', compared: null, sp: (id) => analysis.byCode.get(id) };
+  // the drag of the Gantt's Spider columns (state/spider.js spiderDragFill, the default drag calendar of the Gantt settings)
+  const dr = computeSpiderDrag(analysis.net, { calendar: normalizeSettings({}).dragCal, adjust: !!analysis.net.options.adjust }), drag = new Map();
+  analysis.net.tasks.forEach((t, i) => { if (dr.hours[i] != null) drag.set(t.code, { h: dr.hours[i], d: dr.days[i] }); });
+  const ctx = { cpm: { ...dd, TF: base.TF, critical: base.critical }, early: base, unit: 'wd', day0, drag: (id) => drag.get(id), fmtDay: (t) => isoDay(day0 + t * DAY), currency: project.currency || '', compared: null, sp: (id) => analysis.byCode.get(id) };
   const fc = fieldColumns(project, SPIDER_FIELDS.map(f => f.code), ctx);
   const cols = fc.cols.filter(r => fieldSource(r, project) === 'calc');
   const src = new Map((json.activities || []).map(r => [String(r.Code), r]));

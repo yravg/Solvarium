@@ -131,6 +131,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "solvarium-fields"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "solvarium-opt"
 version = "0.1.0"
 dependencies = [
@@ -155,6 +163,7 @@ dependencies = [
  "serde_json",
  "solvarium-airl",
  "solvarium-cpm",
+ "solvarium-fields",
  "solvarium-opt",
  "wasm-bindgen",
 ]

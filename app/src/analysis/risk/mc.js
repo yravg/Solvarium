@@ -53,7 +53,7 @@ export const BLOCK = 250;
  *               indirect?: { ratePerWeek, endId?, detWeeks? } }  cost (F45; index units or currency). `indirect` adds
  *             ratePerWeek x (the iteration's finish of endId, default the first tracked activity, minus the data date)
  *             / 7 to the time-dependent cost of every iteration (US-CRA01: the rate the time-cost track uses).
- *   tracked:  [actId]  finish dates to keep per iteration (default: terminal + zero-duration milestones)
+ *   tracked:  [actId]  start / finish dates to keep per iteration (default: terminal + zero-duration milestones)
  *   mode:     'pre' | 'post'   mitigation state of the register
  * }
  *
@@ -400,7 +400,7 @@ export function* blockSteps(prep, rcx, b) {
   const from = b * BLOCK, len = Math.min(BLOCK, N - from), rng = blockRng(seed, b);
   const { events, branches, wx, cost, mrg, live, liveSlot, trk, term, csr, skipPath, isBR, solver, modIdx, specs, mActive, gMem, hr, D, REM, baseD, baseRem, baseDurPrep, status, ovFlag, ovList, rawSet, rawList, dur, vDraw, U, pathBuf } = rcx;
   const E = events.length, nl = live.length, nLive = live.length, nXg = events.reduce((m, e) => Math.max(m, e.xg + 1), 0), xgFired = nXg ? new Uint8Array(nXg) : null;
-  const finish = Array.from(trk, () => new Int32Array(len));
+  const finish = Array.from(trk, () => new Int32Array(len)), start = Array.from(trk, () => new Int32Array(len));
   const costA = new Float64Array(len), costRisk = new Float64Array(len), costTime = new Float64Array(len), costFixed = new Float64Array(len);
   const wxDown = new Float32Array(len), wxClaim = new Float32Array(len), fired = new Uint8Array(len * Math.max(1, E));
   const hFin = new Float64Array(hr ? len : 0).fill(NaN);
@@ -473,7 +473,7 @@ export function* blockSteps(prep, rcx, b) {
     solver.solve();
     if (hr && (from + j) % rcx.hourEvery === 0) hFin[j] = hourFinish(rcx);
     // ---- accumulate
-    for (let k = 0; k < trk.length; k++) finish[k][j] = solver.EF[trk[k]];
+    for (let k = 0; k < trk.length; k++) { finish[k][j] = solver.EF[trk[k]]; start[k][j] = solver.ES[trk[k]]; }
     for (let q = 0; q < gMem.length; q++) gDur[q][j] = vDraw[gMem[q]]; // the draw before rounding to whole days, so ties do not blur the measured rank correlation
     const crit = solver.crit, ES = solver.ES, S = solver.S, F = solver.F;
     for (let s = 0; s < nLive; s++) if (crit[live[s]]) critCount[s]++;
@@ -525,7 +525,7 @@ export function* blockSteps(prep, rcx, b) {
   const cut = done < len ? a => a.slice(0, done) : a => a;
   return {
     b, from, n: done,
-    finish: finish.map(cut), cost: cut(costA), costRisk: cut(costRisk), costTime: cut(costTime), costFixed: cut(costFixed),
+    finish: finish.map(cut), start: start.map(cut), cost: cut(costA), costRisk: cut(costRisk), costTime: cut(costTime), costFixed: cut(costFixed),
     wxDown: cut(wxDown), wxClaim: cut(wxClaim), fired: done < len ? fired.slice(0, done * Math.max(1, E)) : fired, hFin: hr ? cut(hFin) : null,
     branchFired, eventCrit, critCount, dSum, dSq, dxC, mergeEs: mergeEs.map(cut), gDur: gDur.map(cut), pathOf: cut(pathOf),
     paths: paths.map(p => ({ acts: p.acts, count: p.count })), pathOther,
@@ -536,7 +536,7 @@ export function* blockSteps(prep, rcx, b) {
 export function partialBuffers(p) {
   const out = [], add = a => { if (a && a.buffer && !out.includes(a.buffer)) out.push(a.buffer); };
   for (const k of ['cost', 'costRisk', 'costTime', 'costFixed', 'wxDown', 'wxClaim', 'fired', 'hFin', 'branchFired', 'eventCrit', 'critCount', 'dSum', 'dSq', 'dxC', 'pathOf']) add(p[k]);
-  for (const k of ['finish', 'mergeEs', 'gDur']) for (const a of p[k]) add(a);
+  for (const k of ['finish', 'start', 'mergeEs', 'gDur']) for (const a of p[k]) add(a);
   for (const q of p.paths) add(q.acts);
   return out;
 }
@@ -550,7 +550,7 @@ export class Aggregator {
   constructor(meta) {
     this.m = meta;
     const N = meta.N, E = meta.E, mk = (T, len) => new T(len);
-    this.finish = Array.from({ length: meta.K }, () => mk(Int32Array, N));
+    this.finish = Array.from({ length: meta.K }, () => mk(Int32Array, N)); this.start = Array.from({ length: meta.K }, () => mk(Int32Array, N));
     this.cost = mk(Float64Array, N); this.costRisk = mk(Float64Array, N); this.costTime = mk(Float64Array, N); this.costFixed = mk(Float64Array, N);
     this.wxDown = mk(Float32Array, N); this.wxClaim = mk(Float32Array, N); this.fired = mk(Uint8Array, N * Math.max(1, E));
     this.hFin = meta.hasHours ? new Float64Array(N).fill(NaN) : null;
@@ -566,7 +566,7 @@ export class Aggregator {
   add(p) {
     const m = this.m, from = p.from, n = p.n, E = m.E;
     if (from !== this.n) throw new Error('blocks must be added in order');
-    for (let k = 0; k < m.K; k++) this.finish[k].set(p.finish[k], from);
+    for (let k = 0; k < m.K; k++) { this.finish[k].set(p.finish[k], from); this.start[k].set(p.start[k], from); }
     this.cost.set(p.cost, from); this.costRisk.set(p.costRisk, from); this.costTime.set(p.costTime, from); this.costFixed.set(p.costFixed, from);
     this.wxDown.set(p.wxDown, from); this.wxClaim.set(p.wxClaim, from);
     this.fired.set(p.fired, from * Math.max(1, E));
@@ -618,7 +618,7 @@ export class Aggregator {
       ok: true, iterations: n, seed: m.seed, correlation: m.correlation, rc: m.rc, engine: m.engine, engineWhy: m.engineWhy, block: BLOCK,
       ...(cancelled ? { cancelled: { at: n, of: N } } : {}), ...(this.converged ? { converged: this.converged } : {}),
       hours: m.hasHours ? { unit: HOUR, det: m.hours.det, finish: Array.from(this.hFin.subarray(0, n)), source: m.hours.source, every: m.hours.every, kernel: m.hours.kernel } : null,
-      tracked: m.tracked, finish: finish.map(a => Array.from(a)), cost: Array.from(cost),
+      tracked: m.tracked, finish: finish.map(a => Array.from(a)), start: this.start.map(a => Array.from(cut(a))), cost: Array.from(cost),
       costParts: { risk: Array.from(cut(this.costRisk)), time: Array.from(cut(this.costTime)), fixed: Array.from(cut(this.costFixed)) }, hasCost: m.hasCost,
       weather: m.weather ? { down: Array.from(cut(this.wxDown)), claim: Array.from(cut(this.wxClaim)), treatment: m.weather.treatment, acts: m.weather.acts, skipped: m.weather.skipped, perAct: m.weather.perAct, startMonth: m.weather.startMonth } : null,
       events: m.events.map((e, k) => ({ id: e.id, acts: e.acts, prob: e.prob, fired: this.firedN[k], cruciality: this.eventCrit[k] / n })),

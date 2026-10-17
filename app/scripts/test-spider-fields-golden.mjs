@@ -24,20 +24,20 @@ ok(compareField(R('Notes', 'text'), '', undefined).ok && compareField(R('ReservD
 // 2. a hand-computed Spider file. CAL = Mon-Fri 8-12 + 13-17; 2024-01-01 is a Monday. A 16 h -> B 8 h; C 8 h alone; A -> D, a milestone,
 // listed first in the links table. A Mon 08:00 - Tue 17:00, B Wed 08:00 - 17:00, C Mon 08:00 - 17:00, D Tue 17:00. The project ends Wed 17:00:
 // C has 16 h = 2 days of total and free float (late Wed 08:00 - 17:00), D 8 h = 1 day (late Wed 17:00), A and B none (critical).
-// A's successors in the order of the links table: D; B.
+// A's successors in the order of the links table: D; B. Drag: without A the project ends Mon 17:00 (16 h = 2 d earlier), without B Tue 17:00 (8 h = 1 d).
 console.log('2. synthetic export');
 const T = (d, h) => sd(2024, 1, d, h);
 const row = (code, h, s, f, ls, lf, x) => act(code, h, { Start: s, Fin: f, AsapStart: s, AsapFin: f, EarlyStart: s, EarlyFin: f, AlapStart: ls, AlapFin: lf, ...x });
 const syn = build({
   acts: [
-    row('A', 16, T(1, 8), T(2, 17), T(1, 8), T(2, 17), { Reserv: '0', ReservD: '0', f_FreeReservD: '0', f_Critical: '1', DurPlan: '16', DurPlanD: '2', f_SuccOpers: 'D; B', f_SuccOpersEnd: 'D; B' }),
-    row('B', 8, T(3, 8), T(3, 17), T(3, 8), T(3, 17), { Reserv: '0', ReservD: '0', f_Critical: '1', DurPlan: '8', DurPlanD: '1', f_PredOpers: 'A', f_PredOpersBeg: 'A' }),
+    row('A', 16, T(1, 8), T(2, 17), T(1, 8), T(2, 17), { Reserv: '0', ReservD: '0', f_FreeReservD: '0', f_Critical: '1', f_DRAGH: '16', f_DRAGD: '2', DurPlan: '16', DurPlanD: '2', f_SuccOpers: 'D; B', f_SuccOpersEnd: 'D; B' }),
+    row('B', 8, T(3, 8), T(3, 17), T(3, 8), T(3, 17), { Reserv: '0', ReservD: '0', f_Critical: '1', f_DRAGH: '8', f_DRAGD: '1', DurPlan: '8', DurPlanD: '1', f_PredOpers: 'A', f_PredOpersBeg: 'A' }),
     row('C', 8, T(1, 8), T(1, 17), T(3, 8), T(3, 17), { Reserv: '16', ReservD: '2', f_FreeReservD: '2', DurPlan: '8', DurPlanD: '1' }),
     row('D', 0, T(2, 17), T(2, 17), T(3, 17), T(3, 17), { Reserv: '8', ReservD: '1', f_FreeReservD: '1', f_PredOpers: 'A', f_PredOpersBeg: 'A' }),
   ],
   links: [link('A', 'D'), link('A', 'B')],
 });
-const CODES = ['Code', 'Name', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'EarlyStart', 'EarlyFin', 'AlapStart', 'AlapFin', 'Reserv', 'ReservD', 'f_FreeReservD', 'f_Critical', 'DurPlan', 'DurPlanD', 'f_SuccOpers', 'f_SuccOpersEnd', 'f_PredOpers', 'f_PredOpersBeg'];
+const CODES = ['Code', 'Name', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'EarlyStart', 'EarlyFin', 'AlapStart', 'AlapFin', 'Reserv', 'ReservD', 'f_FreeReservD', 'f_Critical', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'f_SuccOpers', 'f_SuccOpersEnd', 'f_PredOpers', 'f_PredOpersBeg'];
 const ex = openExport(syn);
 ok(!ex.error && ex.project.activities.length === 4 && ex.project.spiderSource, 'opens like the app: a project with its Spider source and the Spider CPM' + (ex.error ? ' (' + ex.error + ')' : ''));
 const sc = scoreExport(ex, { codes: CODES });
@@ -55,11 +55,57 @@ for (const c of CODES) { const s = sc.get(c); ok(s && s.compared >= (/Opers/.tes
   const v = (k) => e2.value(e2.cols.find(r => r.code === k), e2.project.activities[0]);
   ok(Math.abs(v('DurSum') - 7) < 1e-9 && Math.abs(v('DurSumD') - 0.875) < 1e-9 && Math.abs(v('WorkLoadPlan') - 14) < 1e-9, 'not started: DurSum = DurPlan 7 h = 0.875 d; resource-hours 2 x 7 = 14');
 }
+// successors from finish: A -> M (FS), A -> H (SS), M -> H (FF) with H a hammock. Spider (an export: a milestone with an FF into a hammock) lists
+// H among M's successors but not among the successors from finish; A's successors from finish = M (the SS to H starts from A's start)
+{
+  const e4 = openExport(build({ acts: [act('A', 8), act('M', 0), act('H', 8, { DPH: 'Hammock' })], links: [link('A', 'M'), link('A', 'H', 'SS'), link('M', 'H', 'FF')] }));
+  const v = (k, id) => e4.value(e4.cols.find(r => r.code === k), e4.project.activities.find(a => a.id === id));
+  ok(v('f_SuccOpers', 'M') === 'H' && v('f_SuccOpersEnd', 'M') === '' && v('f_SuccOpersEnd', 'A') === 'M', 'an FF into a hammock is not a successor from finish: M ' + JSON.stringify([v('f_SuccOpers', 'M'), v('f_SuccOpersEnd', 'M')]) + ', A ' + JSON.stringify(v('f_SuccOpersEnd', 'A')));
+}
+// f_Resources: the assignments in file order, a variable-load one (Variable = Yes) last (an export: a hammock lists its variable Helper after the rest)
+{
+  const e5 = openExport(build({ acts: [act('V', 8)], over: { assigns: [{ OperCode: 'V', ResCode: 'R1', Number: '1', Variable: 'Yes', NumberMin: '1' }, { OperCode: 'V', ResCode: 'R2', Number: '1' }, { OperCode: 'V', ResCode: 'R3', Number: '1' }] } }));
+  const r = e5.value(e5.cols.find(c => c.code === 'f_Resources'), e5.project.activities[0]);
+  ok(r === 'Crew on the site calendar; Crew without calendar; Crew on 8-16', 'f_Resources: the variable assignment last: ' + JSON.stringify(r));
+}
+// a StartDir on the project start (Mon 08:00) moves nothing, but Spider still shows it: the import keeps it
+{
+  const e3 = openExport(build({ acts: [act('G', 8, { Start: T(1, 8), Fin: T(1, 17), StartDir: T(1, 8) })] })), s3 = scoreExport(e3, { codes: ['StartDir', 'Start', 'Fin'] });
+  ok(['StartDir', 'Start', 'Fin'].every(k => s3.get(k) && s3.get(k).compared === 1 && s3.get(k).matched === 1), 'StartDir on the project start: ' + ['StartDir', 'Start', 'Fin'].map(k => k + ' ' + (s3.get(k) ? s3.get(k).matched + '/' + s3.get(k).compared + (s3.get(k).misses[0] ? JSON.stringify(s3.get(k).misses[0]) : '') : '-')).join(', '));
+}
+// Finish [Latest] through a lagged FS link (exports: X1 critical, 11/17 08:00; X3 with super float, 07/21 17:00): A 8 h Mon and D 4 h Mon 08-12,
+// both FS + 8 h -> B 8 h, so B Wed 08:00 - 17:00. Super finish = LS(B) - 8 h = Tue 08:00. A (no super float) writes that moment as it is; D (4 h super float) writes
+// EF + 4 h = Mon 17:00; B (no successor) its finish Wed 17:00.
+{
+  const e3 = openExport(build({ acts: [act('A', 8), act('D', 4), act('B', 8)], links: [link('A', 'B', 'FS', 8), link('D', 'B', 'FS', 8)] }));
+  const col = e3.cols.find(r => r.code === 'FinSuperAlap'), v = (id) => e3.value(col, e3.project.activities.find(a => a.id === id));
+  ok(v('A') === '2024-01-02 08:00' && v('D') === '2024-01-01 17:00' && v('B') === '2024-01-03 17:00', 'Finish [Latest] through a lagged FS link: A ' + v('A') + ', D ' + v('D') + ', B ' + v('B'));
+}
+
+// Costs (spiderFields/cost.js). Components L, M (unit cost 1), O = ("Cost:L" + "Cost:M") x 0.1 at unit cost 2, X income (unit cost -1).
+// A 16 h, VolPlan 100, R2 x 2 (CAL, 32 resource-hours): L = 10 / h x 32 + 0.5 / m x 100 = 370; M = fuel 2 / h x 32 = 64 x 3 = 192 + the
+// assignment's 1 / m x 100 = 292; O = 0.1 x 662 = 66.2 (R2's own O rate is ignored: a formula component); X = fixed 50.
+// CostPlan = 370 + 292 + 2 x 66.2 - 50 = 744.4. B 8 h, R2 x 1 at Load 50 (4 h): L 40, M 8 x 3 = 24, O 6.4 -> 40 + 24 + 12.8 = 76.8.
+// C 8 h, fixed L 30 (O 3 x 2 = 6), an actual of 25 in the performance table (its resource row of 10 is part of it): CostPlan 36, CostFact 25, CostTotal 61.
+{
+  const e3 = openExport(build({ acts: [act('A', 16, { VolPlan: '100' }), act('B', 8), act('C', 8)], links: [link('A', 'B')], over: {
+    assigns: [{ OperCode: 'A', ResCode: 'R2', Number: '2' }, { OperCode: 'B', ResCode: 'R2', Number: '1', Load: '50' }],
+    costs: [{ Code: 'L', Cost: '1' }, { Code: 'M', Cost: '1' }, { Code: 'O', Cost: '2', ByFormula: 'Yes', Formula: '("Cost:L" + "Cost:M" )*0.1' }, { Code: 'X', Cost: '-1' }],
+    resourcesCosts: [{ ResCode: 'R2', CostCode: 'L', Hour: '10' }, { ResCode: 'R2', CostCode: 'O', Hour: '99' }],
+    resourcesMaterials: [{ ResCode: 'R2', MatCode: 'Fuel', Hour: '2' }], materials: [{ Code: 'Fuel', Name: 'Fuel' }], materialsCosts: [{ MatCode: 'Fuel', CostCode: 'M', Fix: '3' }],
+    activitiesCosts: [{ OperCode: 'A', CostCode: 'X', Fix: '50' }, { OperCode: 'A', CostCode: 'L', PerVolume: '0.5' }, { OperCode: 'C', CostCode: 'L', Fix: '30' }],
+    assignsCosts: [{ OperCode: 'A', ResCode: 'R2', CostCode: 'M', PerVolume: '1' }],
+    performance: [{ OperCode: 'C', CostFact: '25' }, { OperCode: 'C', ResCode: 'R2', CostFact: '10' }],
+  } }));
+  const v = (k, id) => e3.value(e3.cols.find(r => r.code === k), e3.project.activities.find(a => a.id === id));
+  const want = { A: [744.4, 0, 744.4], B: [76.8, 0, 76.8], C: [36, 25, 61] }, got = Object.keys(want).map(id => [id, ['CostPlan', 'CostFact', 'CostTotal'].map(k => v(k, id))]);
+  ok(got.every(([id, g]) => g.every((x, i) => Math.abs((x || 0) - want[id][i]) < 1e-6)), 'costs: resource rates x resource-hours, material prices, per volume, fixed, formula and unit cost; actual from the performance table ' + JSON.stringify(got));
+}
 
 // 3. the owner's CPM exports
 console.log('3. golden: the owner\'s Spider CPM exports');
 // fields every compared cell of every export must match (raise the list as the fields are fixed)
-const EXACT = [], KEEP = +(process.env.GOLDEN_MISSES || 3);
+const EXACT = ['FinSuperAlap', 'ReservSuperD', 'f_FlexStartD', 'f_FlexFinD', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'EarlyStart', 'EarlyFin', 'f_DelayReason'], KEEP = +(process.env.GOLDEN_MISSES || 3);
 const files = [...new Set([...SPIDER_KEYS, ...SPIDER_KEYS.map(k => k + '-cpd')].map(spiderFixture))].filter(existsSync);
 if (!files.length) console.log('  SKIP: no Spider exports (set AIRL_SPIDER_DIR and AIRL_SPIDER_MAP)');
 else {
@@ -80,6 +126,14 @@ else {
     console.log('  ' + code.padEnd(24) + String(t.matched + ' / ' + t.compared).padEnd(13) + p.padStart(6) + ' %  ' + (t.matched < t.compared ? JSON.stringify(t.misses).slice(0, +(process.env.GOLDEN_W || 220)) : ''));
   }
   for (const c of EXACT) { const t = tot.get(c); ok(t && t.matched === t.compared, c + ' matches every cell'); }
+}
+// the cost fields on the owner's progress exports (actual cost entered, levelled and optimised plans): every cell. The CPM exports above keep
+// two activities' costs from an earlier pool pick (spiderFields/cost.js), so they are not in EXACT.
+for (const k of ['rsc', 'opt', 'cpm'].flatMap(m => [2, 3, 4, 5].map(i => `spider-progress-${m}-${i}`))) {
+  const f = spiderFixture(k); if (!existsSync(f)) continue;
+  const e = openExport(f); if (e.error) { ok(false, k + ' opens: ' + e.error); continue; }
+  const sc = scoreExport(e, { codes: ['CostPlan', 'CostFact', 'CostTotal'] });
+  ok([...sc.values()].every(s => s.compared && s.matched === s.compared), k + ': CostPlan / CostFact / CostTotal ' + [...sc].map(([c, s]) => c + ' ' + s.matched + '/' + s.compared + (s.misses[0] ? JSON.stringify(s.misses[0]) : '')).join(', '));
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASS');

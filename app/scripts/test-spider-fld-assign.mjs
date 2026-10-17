@@ -10,6 +10,7 @@ import { fieldColumns, selectFieldRows } from '../src/workspace/logic/spiderFiel
 import { catalog } from '../src/workspace/logic/tableEngine.js';
 import { asgValue, teamValue } from '../src/workspace/logic/spiderFields/assign.js';
 import { build, act, link } from './spider-synth.mjs';
+import { openExport, scoreExport, compareField } from './spider-fields-golden-lib.mjs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -70,34 +71,37 @@ const dk = dg.activities[0], dq = asgTree(dg, 'K')[0];
 ok(fieldColumns(dg, ['TeamDur', 'TeamDurD']).value(fieldColumns(dg, ['TeamDur']).cols[0], dk) === 16 && fieldColumns(dg, ['TeamDurD']).value(fieldColumns(dg, ['TeamDurD']).cols[0], dk) === 2, 'day grid: Duration of teams total 2 d x 8 h = 16 h, 2 d');
 ok(asgValue(dg, readAssignments(dg), dk, dq, 'Number') === 3 && asgValue(dg, readAssignments(dg), dk, dq, 'Load') === 50 && asgValue(dg, readAssignments(dg), dk, dq, 'Prod') === 7, 'day grid: Number 3, Load 50, Prod 7 from the demand and F11');
 
-// ---------------------------------------------------------------- gate: the owner's exports
+// ---------------------------------------------------------------- gate: the owner's exports (spider-fields-golden-lib.mjs opens them as the app does;
+// TeamDur / TeamDurD through its activities-table score, the assignment and team rows through compareField against the assigns / mults / skills / teams tables)
 const dir = process.env.AIRL_SPIDER_DIR, mapF = process.env.AIRL_SPIDER_MAP;
 if (!dir || !mapF || !existsSync(mapF)) console.log('  SKIP export gate (AIRL_SPIDER_DIR / AIRL_SPIDER_MAP unset)');
 else {
   const map = JSON.parse(readFileSync(mapF, 'utf8')), seen = new Set(), score = {};
-  const has = (x) => x !== undefined && x !== null && x !== '';
-  const same = (mine, theirs) => (!has(theirs) ? !has(mine) : typeof mine === 'number' ? Math.abs(mine - Number(theirs)) < 1e-6 : String(mine) === String(theirs));
-  const tally = (code, hit, what) => { const s = score[code] || (score[code] = { n: 0, ok: 0, bad: [] }); s.n++; if (hit) s.ok++; else if (s.bad.length < 3) s.bad.push(what); };
+  const tally = (code, s) => { const t = score[code] || (score[code] = { matched: 0, compared: 0, misses: [] }); t.matched += s.matched; t.compared += s.compared; t.misses.push(...s.misses.slice(0, 3 - t.misses.length)); };
+  const cell = (code, ok, what) => tally(code, { matched: ok ? 1 : 0, compared: 1, misses: ok ? [] : [what] });
+  const TABLE = { crew: ['assignsResourcesMults', 'Code'], pool: ['assignsResourcesSkills', 'Code'], res: ['assigns', 'ResCode'] };
   for (const f of Object.values(map)) {
     if (!/\.json$/i.test(f)) continue;
     const path = /^([a-z]:)?\//i.test(f) ? f : dir.replace(/\\/g, '/').replace(/\/?$/, '/') + f;
-    if (seen.has(path) || !existsSync(path)) continue; seen.add(path);
-    let raw, p; try { raw = SP.parseSpiderJSON(readFileSync(path, 'utf8')); p = SP.spiderToProject(raw).project; } catch { continue; }
+    if (seen.has(path) || !existsSync(path)) continue;
+    const ex = openExport(path); if (ex.error) continue; seen.add(path);
+    const raw = ex.json, p = ex.project, cols = new Map(ex.cols.map(r => [r.code, r])), AA = readAssignments(p);
+    for (const [c, s] of scoreExport(ex, { codes: ['TeamDur', 'TeamDurD'] })) tally(c, s);
     const costed = (raw.assigns || []).some(r => r.ProdCur !== undefined); // Spider writes ProdCur after a cost calculation only
-    const AA = readAssignments(p), byId = new Map(p.activities.map(x => [x.id, x]));
-    const find = (t, op, k, code) => (raw[t] || []).filter(r => String(r.OperCode) === op && String(r[k]) === code);
     for (const act of p.activities) for (const qq of asgTree(p, act.id, AA)) {
-      const t = qq.kind === 'crew' ? ['assignsResourcesMults', 'Code'] : qq.kind === 'pool' ? ['assignsResourcesSkills', 'Code'] : qq.kind === 'res' ? ['assigns', 'ResCode'] : null;
-      if (!t) continue;
-      const fr = find(t[0], act.id, t[1], qq.code); if (fr.length !== 1) continue; // a resource split over two rows of the file: no single cell to compare
-      for (const c of CODES.slice(0, 9)) { if (c === 'ProdCur' && !costed) continue; const mine = asgValue(p, AA, act, qq, c); tally(c, same(mine, fr[0][c]), qq.key + ' ' + mine + ' vs ' + fr[0][c]); }
+      const t = TABLE[qq.kind]; if (!t) continue;
+      const fr = (raw[t[0]] || []).filter(r => String(r.OperCode) === act.id && String(r[t[1]]) === qq.code); if (fr.length !== 1) continue; // a resource split over two rows: no single cell
+      for (const c of CODES.slice(0, 9)) {
+        if (c === 'ProdCur' && !costed) continue;
+        const r = cols.get(c), mine = ex.value(r, act, qq), cmp = compareField(r, mine, fr[0][c], ex.ctx);
+        cell(c, cmp.ok, qq.key + ' ' + cmp.a + ' vs ' + cmp.b);
+      }
     }
-    const tf = fieldColumns(p, ['TeamDur', 'TeamDurD']), rowOf = new Map((raw.activities || []).map(r => [String(r.Code), r]));
-    for (const act of p.activities) { const r = rowOf.get(act.id); if (!r) continue; for (const c of tf.cols) { const mine = tf.value(c, act); tally(c.code, has(r[c.code]) ? mine != null && Math.abs(mine - Number(r[c.code])) < 1e-3 : mine == null, act.id + ' ' + mine + ' vs ' + r[c.code]); } } // hours to 3.6 s
-    for (const r of raw.teams || []) { if (!byId.has(String(r.OperCode))) continue; for (const c of CODES.slice(9, 13)) { const mine = teamValue(p, String(r.OperCode), String(r.Code), c); tally(c, same(mine, r[c]), r.OperCode + '/' + r.Code + ' ' + mine + ' vs ' + r[c]); } }
+    // every teams row of the file (the Gantt tree shows a team row only under an activity with team assignments): the same value as its team row, teamValue
+    for (const r of raw.teams || []) { const op = String(r.OperCode); if (!p.activities.some(x => x.id === op)) continue; for (const c of CODES.slice(9, 13)) { const cmp = compareField(cols.get(c), teamValue(p, op, String(r.Code), c), r[c], ex.ctx); cell(c, cmp.ok, op + '/' + r.Code + ' ' + cmp.a + ' vs ' + cmp.b); } }
   }
-  for (const [c, s] of Object.entries(score)) console.log(`  ${c.padEnd(12)} ${s.ok}/${s.n} ${(100 * s.ok / s.n).toFixed(1)} %${s.bad.length ? '  e.g. ' + s.bad.join(' ; ') : ''}`);
-  ok(seen.size > 0 && Object.values(score).every(s => s.ok === s.n), `exports (${seen.size} files): every assignment, crew, pool and team cell equals Spider's`);
+  for (const [c, s] of Object.entries(score)) console.log(`  ${c.padEnd(12)} ${s.matched}/${s.compared} ${(100 * s.matched / s.compared).toFixed(1)} %${s.misses.length ? '  e.g. ' + s.misses.map(m => typeof m === 'string' ? m : m.id + ' ' + m.a + ' vs ' + m.b).join(' ; ') : ''}`);
+  ok(seen.size > 0 && Object.keys(score).length === CODES.length && Object.values(score).every(s => s.matched === s.compared), `exports (${seen.size} files): every assignment, crew, pool and team cell and Duration of teams total equal Spider's`);
 }
 
 console.log(fails ? `\n${fails} failed` : '\nall passed');

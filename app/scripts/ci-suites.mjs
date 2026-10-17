@@ -28,6 +28,7 @@ export const FAST = [
   'test:gantt-selfields',
   'test:spider-fields-golden',
   'test:risk-fields',
+  'test:acumen-risk', 'test:acumen-risk-golden',
   'test:fld-attrs',
   'test:spider-fld-assign',
   'test:whatsnew',

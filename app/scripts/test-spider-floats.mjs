@@ -115,6 +115,12 @@ await t('hammock: super / flex / free float are the plain-calendar distance to t
   for (const k of ['superH', 'superOwnH', 'flexFinH', 'flexStartH']) near(h[k], 25, 'H2 ' + k + ' 25 h (Tue 16:00 -> Fri 17:00 in the plain calendar)');
   near(h.freeH, 21, 'H2 free float 21 h: the plain-calendar distance (25 h) capped by its total float (21 h)'); near(h.freeD, 21 / 8, 'H2 free float days = 21 h / 8 h (plain mean day)');
   eq(h.hammock, true, 'the row says it is a hammock');
+  // the export fields: Spider writes a hammock's super / flex reserves in hours only (the days blank), its free float in both (FinMat X6: Super / SuperNeg / FlexStart /
+  // FlexFin H = 91, their D blank, FreeD = 11.375 = 91 / 8)
+  const x = SPF().spiderExportFields(h);
+  ok(x.ReservSuperH === 25 && x.f_ReservSuperNegH === 25 && x.f_FlexStartH === 25 && x.f_FlexFinH === 25, 'H2 export: super / flex hours 25');
+  ok(['ReservSuperD', 'f_ReservSuperNegD', 'f_FlexStartD', 'f_FlexFinD'].every(k => x[k] === ''), 'H2 export: super / flex days blank: ' + ['ReservSuperD', 'f_ReservSuperNegD', 'f_FlexStartD', 'f_FlexFinD'].map(k => x[k]).join(', '));
+  near(x.f_FreeReservD, 21 / 8, 'H2 export: free float days written (21 h / 8 h)'); near(x.ReservD, 3, 'H2 export: total float days written');
 });
 
 // ---------------------------------------------------------------- 6. free float per link type

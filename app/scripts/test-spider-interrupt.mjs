@@ -47,6 +47,9 @@ t('project-wide minimum continuous performance (WORKMIN) next to the activity fi
   eq(run(split, { mode: 'allow', minChunk: 1, minChunkUnit: 'Day' }), '2024-01-03 17:00', 'project minimum 1 day = 8 h: fits');
   eq(run({ ...split, f_InterruptNotLong: '12', f_InterruptNotLongUnit: 'Hour' }, { mode: 'allow', minChunk: 4, minChunkUnit: 'Hour' }), '2024-01-04 17:00', 'the larger wins: activity 12 h over project 4 h');
   eq(run({ ...split, f_InterruptNotLong: '4', f_InterruptNotLongUnit: 'Hour' }, { mode: 'allow', minChunk: 10, minChunkUnit: 'Hour' }), '2024-01-04 17:00', 'the larger wins: project 10 h over activity 4 h');
+  // Spider writes the activity minimum as f_InterruptNotLong = Yes (the switch) + f_InterruptNotLongDur (help idh_taboper); a bare number = an older SchedMate source
+  eq(run({ ...split, f_InterruptNotLong: 'Yes', f_InterruptNotLongDur: '10', f_InterruptNotLongUnit: 'Hour' }, { mode: 'allow' }), '2024-01-04 17:00', 'Spider form: Yes + Dur 10 h skips the 8 h Monday window');
+  eq(run({ ...split, f_InterruptNotLong: 'No', f_InterruptNotLongDur: '10', f_InterruptNotLongUnit: 'Hour' }, { mode: 'allow' }), '2024-01-03 17:00', 'switch No: the duration is not applied');
   eq(run({ Split: 'No' }, { mode: 'allow', minChunk: 1, minChunkUnit: 'Hour' }), '2024-01-04 17:00', 'not a Split activity: continuous either way');
   eq(run(split, { mode: 'off', minChunk: 1, minChunkUnit: 'Hour' }), '2024-01-04 17:00', 'interruptions disabled: the minimum changes nothing');
   eq(run(split, { mode: 'restrict', restrictH: 8, minChunk: 4, minChunkUnit: 'Hour' }), '2024-01-03 17:00', 'restrict to 8 h with a 4 h minimum: the Monday window and the 8 h pause both pass');
