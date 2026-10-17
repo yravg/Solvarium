@@ -14,10 +14,10 @@ const STATUS = { NotStart: 0, Active: 1, Complete: 2 };
 const nz = (v, dd) => (v == null ? dd : v);
 
 /**
- * hourKernelFor(net) → { begin(), set(i, units, asTask), finish() } | null.
+ * hourKernelFor(net) → { begin(), set(i, units, asTask), finish(), ef(i) } | null.
  * net: a timeCpm net (net._prep already built by one solveTimeCpm call). begin() clears the per-iteration
  * overrides, set(i, units, asTask) overrides task i's duration (and, for a lengthened milestone, runs it as a task
- * for this iteration), finish() returns the project finish (ms) of the iteration.
+ * for this iteration), finish() returns the project finish (ms) of the iteration; after it, ef(i) is task i's early finish.
  */
 export function hourKernelFor(net) {
   const P = net._prep;
@@ -141,5 +141,6 @@ export function hourKernelFor(net) {
     begin() { for (const i of touched) dur[i] = baseDur[i]; for (const i of typed) typ[i] = TYPE[tasks[i].type] ?? 0; touched.length = 0; typed.length = 0; },
     set(i, units, asTask) { dur[i] = units; touched.push(i); if (asTask) { typ[i] = 0; typed.push(i); } },
     finish,
+    ef: i => EF[i],
   };
 }
