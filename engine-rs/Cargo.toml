@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/solvarium-core", "crates/solvarium-cpm", "crates/solvarium-airl", "crates/solvarium-cli", "crates/solvarium-wasm"]
+members = ["crates/solvarium-core", "crates/solvarium-cpm", "crates/solvarium-airl", "crates/solvarium-opt", "crates/solvarium-cli", "crates/solvarium-wasm"]
 # RS-DESK.1: the Tauri shell needs WebView2 / webkit2gtk and MSVC; built on its own (README, Desktop app)
 exclude = ["crates/solvarium-desktop"]
 
