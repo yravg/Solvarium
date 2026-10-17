@@ -84,7 +84,7 @@ function objOf(project, ctx) {
   const k = costOf(project, ctx); if (!k) return null;
   if (k.obj) return k.obj;
   const dd = k.cx.dd, put = (m, key, v, t, kind) => { const r = m.get(key) || { actual: 0, planned: 0, total: 0, fixed: 0, profile: 0 }; if (t < dd) r.actual += v; else r.planned += v; r.total += v; if (kind === 'fixed') r.fixed += v; if (kind === 'profile') r.profile += v; m.set(key, r); };
-  const comp = new Map(), cent = new Map(), mat = new Map(), set = new Map(), cs = k.cent.centres.filter(c => !c.derived), basis = new Map(k.cm.components.map(c => [c.id, c.basis]));
+  const comp = new Map(), cent = new Map(), mat = new Map(), set = new Map(), cons = new Map(), sup = new Map(), tot = new Map(), cs = k.cent.centres.filter(c => !c.derived), basis = new Map(k.cm.components.map(c => [c.id, c.basis]));
   for (const ln of k.calc.lines) if (ln.act) { // a cost line is already split at the data date
     const key = ln.act + '\u0001' + ln.comp, r = comp.get(key) || { actual: 0, planned: 0, total: 0, fixed: 0, profile: 0 };
     r.actual += ln.actual; r.planned += ln.planned; r.total += ln.total; if (basis.get(ln.comp) === 'fixed') r.fixed += ln.total; comp.set(key, r);
@@ -94,11 +94,14 @@ function objOf(project, ctx) {
   }
   const entry = new Map(k.mats.entries.map(e => [e.id, e])), kit = new Map(k.mats.sets.map(s => [s.id, s]));
   let ev = []; try { ev = MT.consumptionEvents(k.mats, k.cx); } catch { ev = []; }
+  for (const e of ev) if (e.act && e.qty) { // an activity's own supply is negative consumption (a hammock that supplies water)
+    put(e.qty > 0 ? cons : sup, e.act, Math.abs(e.qty), e.t, e.mode); put(tot, e.act, Math.abs(e.qty), e.t, e.mode);
+  }
   for (const e of ev) if (e.act && e.qty > 0) {
     put(mat, e.act + '\u0001' + e.mat, e.qty, e.t, e.mode);
     const s = kit.get((entry.get(e.entry) || {}).mat); if (s) put(set, e.act + '\u0001' + s.id, e.qty / MT.setQty(s, e.mat) / Math.max(1, s.members.length), e.t, e.mode);
   }
-  return (k.obj = { comp, cent, mat, set });
+  return (k.obj = { comp, cent, mat, set, cons, sup, tot });
 }
 // one expenditure type of an object value: actual / remaining / cumulative (the default) / fixed / profile, per hour and per volume unit of the cumulative
 const objExp = (project, a, r, mod, ctx) => (r == null ? null : mod === 'actual' ? r.actual : mod === 'remaining' ? r.planned : mod === 'fixed' ? r.fixed : mod === 'profile' ? r.profile
@@ -311,6 +314,11 @@ export function catalog(view, project, ctx = {}) {
     for (const s of mts.sets) objF('mset.' + s.id, s.name || s.code, 'MatSet:' + s.code, 'materials', 'number', (o, a) => o && o.set.get(a.id + '\u0001' + s.id));
     for (const g of mts.centres) objF('mcent.' + g.id, g.name || g.code, 'MatCent:' + g.code, 'materials', 'number', (o, a) => { if (!o) return null; let r = null;
       for (const id of g.members || []) { const x = o.mat.get(a.id + '\u0001' + id); if (x) { r = r || { actual: 0, planned: 0, total: 0, fixed: 0, profile: 0 }; for (const f in r) r[f] += x[f]; } } return r; });
+    // Spider's material totals: Total = supplied + consumed, with the expenditure type in the code (sum cumulative, pln remaining, act actual, tim per hour,
+    // vol per volume unit, prf profile, fix fixed). ASSUMED: Spider shows them on rows expanded to materials; the activity row sums over its materials.
+    for (const [g, gn, kind] of [['Total', 'Total', 'tot'], ['Supply', 'Supply', 'sup'], ['Consum', 'Consumption', 'cons']])
+      for (const [x, xn, mod] of [['sum', 'Cumulative', 'cumulative'], ['pln', 'Remaining', 'remaining'], ['act', 'Actual', 'actual']].concat(g === 'Consum' ? [['tim', 'Per hour', 'perHour'], ['vol', 'Per volume unit', 'perVolume'], ['prf', 'Profile', 'profile'], ['fix', 'Fixed', 'fixed']] : []))
+        list.push(F('m' + kind + '.' + x, gn + ' [' + xn + ']', 'f_' + x + '_' + g, 'materials', 'number', { w: 90, get: (a) => { const o = objOf(project, ctx); return objExp(project, a, o && (o[kind].get(a.id) || null), mod, ctx); } }));
     if (ctx.invest) for (const [k, name, alt, type] of [['actNpv', 'NPV, activity', 'ActNPV', 'money'], ['actIrr', 'IRR, activity, % per period', 'ActIRR', 'number'], ['actMirr', 'MIRR, activity, % per period', 'ActMIRR', 'number']])
       list.push(F(k, name, alt, 'investment', type, { w: 100, get: (a) => { const m = invOf(project, ctx), r = m && m.get(a.id), v = r && r[k.slice(3).toLowerCase()]; return v == null || !Number.isFinite(v) ? null : v; } }));
     const ext = extOf(project);
