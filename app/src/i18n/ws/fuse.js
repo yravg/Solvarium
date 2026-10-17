@@ -29,6 +29,11 @@ const S = {
   'ws.fuse.col_tf': ['Total Float', 'Total Float'],
   'ws.fuse.note': ['Acumen Fuse definitions on the dates and floats P6 stored in the file (SchedMate\'s own health checks are on the Validation tab). Float Criticality = 30 days. Score column not shown: Fuse\'s ribbon score is not reproduced yet.', 'Definisi Acumen Fuse pada tanggal dan float yang disimpan P6 di berkas (pemeriksaan kesehatan SchedMate sendiri ada di tab Validation). Float Criticality = 30 hari. Kolom Score tidak ditampilkan: skor ribbon Fuse belum direproduksi.'],
   'ws.fuse.near_crit': ['Near critical (Acumen Fuse % Near Critical: total float ≤ {band} d, open tasks + milestones): {pct} · {n} / {of}', 'Mendekati kritis (% Near Critical Acumen Fuse: total float ≤ {band} hari, tugas terbuka + milestone): {pct} · {n} / {of}'],
+  'ws.fuse.dcma14_def': ["This table is SchedMate's DCMA 14-point (DCMA-EA PAM 200.1): counted over incomplete normal activities and milestones (LOE / WBS summary left out) and links whose successor is incomplete; thresholds: {set}; floats {floats}, in working days of the activity calendar. Acumen Fuse's DCMA 14 Point is Fuse's own definition: only activities with a baseline duration, floats in whole days, Fuse's tripwires.",'Tabel ini adalah DCMA 14 poin SchedMate (DCMA-EA PAM 200.1): dihitung atas aktivitas normal dan milestone yang belum selesai (LOE / ringkasan WBS tidak dihitung) dan tautan yang penerusnya belum selesai; ambang: {set}; float {floats}, dalam hari kerja kalender aktivitas. DCMA 14 Point Acumen Fuse memakai definisi Fuse sendiri: hanya aktivitas dengan durasi baseline, float dalam hari bulat, tripwire Fuse.'],
+  'ws.fuse.def_fl_stored': ['as P6 stored them in the file (P6 parity not passed)', 'seperti yang disimpan P6 di berkas (paritas P6 tidak lolos)'],
+  'ws.fuse.def_fl_minute': ['from the P6 minute CPM (P6 parity passed)', 'dari CPM menit P6 (paritas P6 lolos)'],
+  'ws.fuse.def_fl_day': ['from the SchedMate day grid (the P6 profile is not in use)', 'dari grid hari SchedMate (profil P6 tidak dipakai)'],
+  'ws.fuse.open_dcma': ['Fuse DCMA 14 Point', 'Fuse DCMA 14 Point'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }

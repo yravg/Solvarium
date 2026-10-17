@@ -52,7 +52,7 @@ export function qualityModel(ctx, saved) {
   if (ctx.parity && ctx.parity.state === 'failed') history.push({ rev: ctx.parity.rev, bold: `Parity failed · ${ctx.parity.mismatches} mismatches`, rest: ' · every score keeps the stamp' });
   const base = { guards, history, title: tr('quality.dcma_14_point', { rev: m.rev }), thresholds: saved, thrNote: [tr('quality.saved_with_this_project_s_version_other')] };
   if (g.blocked) return { ...base, rows: [], counts: null, denomNote: '', cmap: [], cmapCap: '', cmapNote: '' };
-  const s = scheduleOf(p, ctx.cpm);
+  const vc = ctx.p6Cpm || ctx.cpm, s = scheduleOf(p, vc); // P6 profile: the P6 view's dates and floats, as the Validation tab
   const res = runDcma14(s, saved, { cpt: minuteCriticalPathTest(analysisDates(ctx)) });
   const cm = constraintMap(s);
   const hardN = cm.filter(c => c.cls === 'hard').reduce((a, c) => a + c.n, 0);
@@ -76,6 +76,8 @@ export function qualityModel(ctx, saved) {
   guards.cards.push({ lbl: tr('quality.long_lags'), key: 'long-lags', n: ll.n, note: tr('quality.long_lags_note', { wd: ll.wd, n: ll.n }), tone: ll.n ? 'warn' : 'ok', id: ll.ids[0], ids: ll.ids });
   return {
     ...base, rows, counts: res.counts, denomNote: res.denomNote, thrNote,
+    // a P6 file: name this table's definition next to Acumen Fuse's DCMA 14 Point (Assurance › Fuse)
+    defNote: ctx.source && ctx.source.xer ? tr('ws.fuse.dcma14_def', { set: res.set.text, floats: tr(!vc || !vc.minuteView ? 'ws.fuse.def_fl_day' : vc.p6Stored ? 'ws.fuse.def_fl_stored' : 'ws.fuse.def_fl_minute') }) : null,
     cmap: cm.map(c => ({ label: c.label + (c.n ? ' · ' + c.ids.slice(0, 3).join(', ') + (c.n > 3 ? ' …' : '') : ''), cls: c.cls, n: c.n })),
     cmapCap: `both slots checked · ${hardN} hard`,
     cmapNote: tr('quality.only_hard_constraints_count_in_5_of', { num: hardRow.num, den: hardRow.den, v2: softN ? ` ${softN} soft constraint${softN === 1 ? '' : 's'} (On or After, As Late As Possible) not counted.` : '' }),
@@ -100,7 +102,7 @@ export default function Quality({ ctx }) {
   const saved = rec ? rec.thresholds : thresholdsOf(ctx.project);
   const persist = next => { if (!cid) return; try { saveAssurance(api, cid, next); } catch (e) { ctx.toast(e.message); } };
   const [runN, setRunN] = useState(0);
-  const model = useMemo(() => ({ ...qualityModel(ctx, saved), fp: ctx.isDemo || !ctx.project ? null : sourceKey(ctx.project, ctx.meta.rev) }), [ctx.isDemo, ctx.project, ctx.cpm, JSON.stringify(saved), runN, ctx.parity && ctx.parity.state]);
+  const model = useMemo(() => ({ ...qualityModel(ctx, saved), fp: ctx.isDemo || !ctx.project ? null : sourceKey(ctx.project, ctx.meta.rev) }), [ctx.isDemo, ctx.project, ctx.cpm, ctx.p6Cpm, JSON.stringify(saved), runN, ctx.parity && ctx.parity.state]);
   const eff = { ...DEFAULT_THRESHOLDS, ...model.thresholds };
   const [open, setOpen] = useState(((ctx.an && ctx.an.quality) || {}).openRow ?? (model.demo ? model.open : null));
   const [draft, setDraft] = useState(null);
@@ -213,6 +215,7 @@ export default function Quality({ ctx }) {
               <b style={{ color: '#B4451F' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.no_metric_diff_or_simulation_runs_on_a', { v0: g.blocked.ids.join(' → '), v1: g.blocked.ids[0] })}</div>
           ) : <>
             <div className="mono" style={{ padding: '5px 14px', fontSize: 10.5, color: '#5C6B60', background: '#F6F0E2', borderBottom: '1px solid #EAE0CC' }}>{model.denomNote}</div>
+            {model.defNote && <div data-testid="dcma14-def" style={{ padding: '5px 14px', fontSize: 11, color: '#5C6B60', borderBottom: '1px solid #EAE0CC' }}>{model.defNote}{' '}<button className="btn ghost sm" type="button" onClick={() => ctx.go('assurance', 'fuse')}>{tr('ws.fuse.open_dcma')}</button></div>}
             <div data-testid="dcma-ribbon" aria-label={tr('quality.results_ribbon')} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, padding: '8px 14px', borderBottom: '1px solid #EAE0CC' }}>
               {model.rows.map(r => (
                 <div key={r.no} data-testid={'dcma-chip-' + r.no} className={'card' + (r.drill ? ' click' : '')} onClick={() => { if (!r.drill) return; setOpen(r.no); ctx.setAn('quality', { openRow: r.no }); }}
