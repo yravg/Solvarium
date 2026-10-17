@@ -2,14 +2,14 @@ import React, { useState, useEffect } from 'react';
 import UploadLocal from './UploadLocal.jsx';
 import './projects.css';
 import * as ST from './storages.js';
-import { StorageTree, StorageTools, userStorageId } from './StorageBar.jsx';
+import { StorageTree, StorageTools, userStorageId, pickPath, addFolder } from './StorageBar.jsx';
 import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago } from './store.js';
 import ParityBadge from './ParityBadge.jsx';
 import { openFeature } from '../workspace/open.js';
 import { FEATURES } from '../workspace/features.js';
 import { tr } from '../i18n/index.js';
 import { demoChoice, setDemoChoice, demoEntry, shelfCatalog, demoFirst, isChosenDemo, isDemoClone, tutorialKey, DEMO_CHOICES } from './demo.js';
-import { TOP, shapeLibrary, pickedLibrary, entriesFromInput, entriesFromHandle } from './libraryCats.js';
+import { TOP, shapeLibrary, pickedLibrary, entriesFromInput, entriesFromHandle, projectCat, samePath } from './libraryCats.js';
 import { ProfileChoice } from '../views/SpiderBits.jsx';
 import { useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 
@@ -66,7 +66,15 @@ function FolderLibrary({ pv }) {
   const [dir, setDir] = useState(null);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(null);
+  const [addMsg, setAddMsg] = useState('');
   if (served === null) return null;
+  // + Add folder: the Windows folder dialog of this computer, then the folder joins the list (library.local.json)
+  const addDir = async () => {
+    setAddMsg('');
+    const r = await pickPath('folder');
+    const f = r.path ? await addFolder(r.path) : r;
+    if (f.error) setAddMsg(tr('ws.e4.st_err_' + f.error)); else if (f.dir) rescan();
+  };
   if (!lib) {
     return (
       <>
@@ -96,6 +104,9 @@ function FolderLibrary({ pv }) {
       <p className="projects-lead">
         {lib.roots.map(r => r.dir + (r.error ? ' (' + r.error + ')' : '')).join(' · ')} · {lib.files.length} files{hidden ? ' · ' + hidden + ' macOS metadata files (._*, .DS_Store) not listed' : ''} · read in place, nothing copied ·{' '}
         {picked ? <PickFolder onPicked={setLib} again /> : <button className="linkish" onClick={rescan}>Rescan</button>}
+        {picked ? null : <> · <button className="linkish" onClick={addDir} title={tr('ws.e4.lib_add_folder_tip')} data-testid="lib-add-folder">{tr('ws.e4.lib_add_folder')}</button></>}
+        {' · '}<button className="linkish" onClick={pv.importClick} title={tr('ws.e4.lib_add_file_tip')} data-testid="lib-add-file">{tr('ws.e4.lib_add_file')}</button>
+        {addMsg ? <span role="alert" className="lib-note" style={{ color: 'var(--danger)' }} data-testid="lib-add-msg"> · {addMsg}</span> : null}
         {picked ? <span className="lib-note" data-testid="lib-pick-note"> · {tr('projects.pick_folder_note')}</span> : null}
       </p>
       <div className="lib-panel" data-testid="folder-library">
@@ -384,11 +395,40 @@ function VersionProperties({ pv }) {
 }
 
 const STORAGES = [['my', 'My projects'], ['templates', 'Templates'], ['demos', 'Demos']];
-function navRows(pv, storage, rec) {
-  const proj = (ps) => ps.flatMap(p => sortByDate(p.cutoffs).map(c => ({ key: 'c' + c.id, code: p.code, name: p.name, industry: p.industry, label: c.label, date: fmtDate(c.cutoff_date), project: p, cutoff: c })));
-  const cat = (shelf) => CATALOG.filter(c => c.shelf === shelf).map(c => ({ key: 'k' + c.key, code: c.code, name: c.name, industry: c.industry, label: '—', date: '—', catalog: c }));
-  const uid = userStorageId(storage); // a storage of the user: the projects saved in it
-  if (uid) return proj(pv.rows.filter(p => !isDemoGalleryProject(p) && p.storage === uid).sort((a, b) => a.code.localeCompare(b.code)));
+// Rows carry `cat` (the Project folders categories): the import kind of a project, the extension of a file, the source of a catalog entry.
+const catalogCat = (c) => (c.spiderJson ? 'spider' : c.sm || c.location === 'PSPLIB' ? 'psplib' : 'other');
+// The files of a storage folder as Spider lists them: CODE.VER.sprj (and .sdoc) are one row per code with its versions; settings (.ini) are not listed.
+const VER_FILE = /^(.+)\.(\d+)\.(sprj|sdoc|json)$/i;
+const fileDate = (f) => fmtDate(new Date(f.mtime).toISOString().slice(0, 10));
+function folderRows(files) {
+  const groups = new Map(), out = [];
+  for (const f of files) {
+    if (/\.ini$/i.test(f.name)) continue;
+    const m = VER_FILE.exec(f.name), dir = f.rel.slice(0, f.rel.length - f.name.length);
+    if (!m) { out.push({ key: 'f' + f.id, code: f.name.replace(/\.[^.]*$/, ''), name: f.rel, file: f, cat: f.cat }); continue; }
+    const k = dir + m[1];
+    if (!groups.has(k)) out.push(groups.set(k, { key: 'g' + f.root + ':' + k, code: (dir ? dir : '') + m[1], cat: f.cat, versions: [] }).get(k));
+    groups.get(k).versions.push({ ver: Number(m[2]), file: f });
+  }
+  for (const r of out) {
+    if (r.versions) {
+      r.versions.sort((a, b) => a.ver - b.ver);
+      r.file = r.versions.reduce((a, b) => (b.file.mtime > a.file.mtime ? b : a)).file; // the latest saved, as Spider selects it
+      r.name = tr('ws.e4.st_versions', { n: r.versions.length });
+    }
+    Object.assign(r, { industry: (LIB_CATS.find(c => c[0] === r.cat) || [])[1], label: r.versions ? (VER_FILE.exec(r.file.name) || [])[2] : tr('ws.e4.st_file'), date: fileDate(r.file) });
+  }
+  return out;
+}
+function navRows(pv, storage, rec, lib) {
+  const proj = (ps) => ps.flatMap(p => sortByDate(p.cutoffs).map(c => ({ key: 'c' + c.id, code: p.code, name: p.name, industry: p.industry, label: c.label, date: fmtDate(c.cutoff_date), project: p, cutoff: c, cat: projectCat(p) })));
+  const cat = (shelf) => CATALOG.filter(c => c.shelf === shelf).map(c => ({ key: 'k' + c.key, code: c.code, name: c.name, industry: c.industry, label: '—', date: '—', catalog: c, cat: catalogCat(c) }));
+  const uid = userStorageId(storage); // a storage of the user: the projects saved in it, then the files of its folder (Path to files)
+  if (uid) {
+    const s = ST.rows(rec, { showHidden: true }).find(x => x.id === uid), root = s && lib ? lib.roots.findIndex(r => samePath(r.dir, s.path)) : -1;
+    const files = root < 0 ? [] : folderRows(lib.files.filter(f => f.root === root));
+    return [...proj(pv.rows.filter(p => !isDemoGalleryProject(p) && p.storage === uid).sort((a, b) => a.code.localeCompare(b.code))), ...files];
+  }
   if (storage === 'my') return proj(pv.rows.filter(p => !isDemoGalleryProject(p) && !ST.rows(rec, { showHidden: false }).some(s => s.id === p.storage)).sort((a, b) => a.code.localeCompare(b.code)));
   if (storage === 'demos') return [...proj(pv.rows.filter(isDemoGalleryProject)), ...cat('demos')];
   return cat('templates');
@@ -421,38 +461,72 @@ function Navigator({ pv }) {
   const [selKey, setSelKey] = useState(pv.activeCutoff ? 'c' + pv.activeCutoff.id : null);
   const [help, setHelp] = useState(false);
   const [rec, setRecState] = useState(() => ST.load()), [showHidden, setShowHidden] = useState(false);
+  const [lib, rescan] = useFolderLibrary();
+  const [type, setType] = useState('all');
+  const [verId, setVerId] = useState(null); // the version file picked in the Ver pane
   const setRec = (r) => { ST.save(r); setRecState(ST.normalize(r)); };
-  const rows = navRows(pv, storage, rec);
-  const sel = rows.find(r => r.key === selKey) || null;
-  const openRow = (r) => { if (!r) return; if (r.catalog) pv.createFrom(r.catalog.key); else pv.open(r.project, r.cutoff.id); if (rec.closeAuto) pv.setNav(false); };
+  const every = navRows(pv, storage, rec, lib);
+  const rows = type === 'all' ? every : every.filter(r => r.cat === type);
+  const sel0 = rows.find(r => r.key === selKey) || null;
+  const sel = sel0 && sel0.versions ? { ...sel0, file: (sel0.versions.find(v => v.file.id === verId) || { file: sel0.file }).file } : sel0;
+  const openRow = (r, toProject = false) => {
+    if (!r) return;
+    if (r.catalog) pv.createFrom(r.catalog.key); else if (r.file) pv.openLibraryFile(r.file, toProject); else pv.open(r.project, r.cutoff.id);
+    if (rec.closeAuto) pv.setNav(false);
+  };
+  const pickStorage = (k) => { setStorage(k); setSelKey(null); };
+  const pickRow = (r) => { setSelKey(r.key); setVerId(null); };
   const openLabel = pv.activeProject ? pv.activeProject.code + ' · ' + pv.activeCutoff.label : 'nothing';
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && pv.setNav(false)}>
       <div className="projects-navigator" role="dialog" aria-modal="true" aria-label="Projects and documents" data-testid="projects-navigator">
         <h3>Projects and documents</h3>
         <div className="nav-crumb">Projects · {(STORAGES.find(s => s[0] === storage) || [0, (ST.rows(rec, { showHidden: true }).find(s => 'u:' + s.id === storage) || { name: '' }).name])[1]}</div>
-        <StorageTools rec={rec} setRec={setRec} storage={storage} setStorage={(k) => { setStorage(k); setSelKey(null); }} showHidden={showHidden} setShowHidden={setShowHidden} />
+        <StorageTools rec={rec} setRec={setRec} storage={storage} setStorage={pickStorage} showHidden={showHidden} setShowHidden={setShowHidden} onFolder={rescan} />
         <div className="nav-body">
           <div className="nav-storages">
-            {STORAGES.map(([k, label]) => <button key={k} className={storage === k ? 'active' : ''} onClick={() => { setStorage(k); setSelKey(null); }}>{label}</button>)}
-            <StorageTree rec={rec} storage={storage} setStorage={(k) => { setStorage(k); setSelKey(null); }} showHidden={showHidden} />
+            {STORAGES.map(([k, label]) => <button key={k} className={storage === k ? 'active' : ''} onClick={() => pickStorage(k)}>{label}</button>)}
+            <StorageTree rec={rec} storage={storage} setStorage={pickStorage} showHidden={showHidden} />
+          </div>
+          <div className="nav-storages nav-types" data-testid="nav-types">
+            <button className={type === 'all' ? 'active' : ''} onClick={() => setType('all')} data-testid="nav-type-all"><span className="lib-cat-name">{tr('ws.e4.st_all_types')}<b>{every.length}</b></span></button>
+            {LIB_CATS.map(([k, label, exts]) => (
+              <button key={k} className={type === k ? 'active' : ''} onClick={() => setType(k)} data-testid={'nav-type-' + k}>
+                <span className="lib-cat-name">{k === 'other' ? tr('ws.e4.st_cat_other') : label}<b>{every.filter(r => r.cat === k).length}</b></span>
+                <span className="lib-cat-ext">{k === 'other' ? tr('ws.e4.st_cat_other_ext') : exts}</span>
+              </button>
+            ))}
           </div>
           <div className="nav-scroll">
             <table className="nav-table">
               <thead><tr><th>CODE</th><th>NAME</th><th>INDUSTRY</th><th>VERSION</th><th>DATA DATE</th><th>{tr('nav.parity').toUpperCase()}</th></tr></thead>
               <tbody>
                 {rows.map(r => (
-                  <tr key={r.key} className={(r.key === selKey ? 'selected ' : '') + (r.catalog ? 'catalog' : '')} onClick={() => setSelKey(r.key)} onDoubleClick={() => openRow(r)}>
-                    <td className="mono">{r.code}</td><td>{r.name}</td><td>{r.industry}</td><td>{r.label}</td><td className="mono">{r.date}</td><td><ParityBadge parity={r.cutoff && r.cutoff.parity} applicable={!r.catalog} /></td>
+                  <tr key={r.key} className={(r.key === selKey ? 'selected ' : '') + (r.catalog || r.file ? 'catalog' : '')} onClick={() => pickRow(r)} onDoubleClick={() => openRow(r.key === selKey ? sel : r)} data-testid={r.versions ? 'nav-code-' + r.code : r.file ? 'nav-file-' + r.file.name : undefined}>
+                    <td className="mono">{r.code}</td><td title={r.file ? r.file.rel : undefined}>{r.name}</td><td>{r.industry}</td><td>{r.label}</td><td className="mono">{r.date}</td><td><ParityBadge parity={r.cutoff && r.cutoff.parity} applicable={!!r.cutoff} /></td>
                   </tr>
                 ))}
                 {!rows.length ? <tr><td colSpan={6} style={{ color: 'var(--text-dim)' }}>No projects here yet. Open a Template or Demo to create one.</td></tr> : null}
               </tbody>
             </table>
           </div>
+          {sel && sel.versions ? (
+            <div className="nav-scroll nav-vers" data-testid="nav-versions">
+              <table className="nav-table">
+                <thead><tr><th>VER</th><th>DATE</th></tr></thead>
+                <tbody>
+                  {sel.versions.map(v => (
+                    <tr key={v.file.id} className={v.file.id === sel.file.id ? 'selected' : ''} onClick={() => setVerId(v.file.id)} onDoubleClick={() => openRow({ ...sel, file: v.file })} data-testid={'nav-ver-' + v.ver}>
+                      <td className="mono">{v.ver}</td><td className="mono">{fileDate(v.file)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </div>
         <div className="nav-foot">
-          {sel && !sel.catalog ? <NavFooterMeta key={sel.key + ':' + sel.project.code} row={sel} pv={pv} rec={rec} /> : (
+          {sel && sel.file ? <div className="nav-help mono" data-testid="nav-file-path">{[(lib.roots[sel.file.root] || {}).dir, sel.file.rel].join('/')} · {fmtSize(sel.file.size)}</div> : sel && sel.cutoff ? <NavFooterMeta key={sel.key + ':' + sel.project.code} row={sel} pv={pv} rec={rec} /> : (
             <div className="nav-help">{help
               ? 'Rows are project × version. Double-click opens. Save version copies the selected version (the open one: your current edits) forward 7 days. Catalog rows open as a copy.'
               : 'Open ' + openLabel + '. Select a My-projects row to edit code and notes.'}</div>
@@ -460,11 +534,12 @@ function Navigator({ pv }) {
         </div>
         {pv.error ? <div className="error">{pv.error}</div> : null}
         <div className="row-actions">
-          <button className="dc-btn ghost" disabled={!sel || !!sel.catalog} onClick={() => pv.saveVersion(sel.cutoff.id).then(c => c && setSelKey('c' + c.id))}>Save version</button>
-          <button className="dc-btn ghost" data-testid="import-as-version" disabled={!sel || !!sel.catalog} onClick={() => pv.importVersionClick(sel.cutoff.id)} title={tr('projects.import_version_hint')}>{tr('projects.import_version')}</button>
-          <button className="dc-btn ghost" data-testid="version-export-xer" disabled={!sel || !!sel.catalog} onClick={() => pv.exportXer(sel.cutoff.id, sel.project.id)}>{tr('export.p6_title')}</button>
-          <button className="dc-btn danger" disabled={!sel || !!sel.catalog} onClick={() => pv.askDelete(sel.project)}>Delete</button>
-          <button className="dc-btn primary" disabled={!sel} onClick={() => openRow(sel)}>Open</button>
+          <button className="dc-btn ghost" disabled={!sel || !sel.cutoff} onClick={() => pv.saveVersion(sel.cutoff.id).then(c => c && setSelKey('c' + c.id))}>Save version</button>
+          <button className="dc-btn ghost" data-testid="import-as-version" disabled={!sel || !sel.cutoff} onClick={() => pv.importVersionClick(sel.cutoff.id)} title={tr('projects.import_version_hint')}>{tr('projects.import_version')}</button>
+          <button className="dc-btn ghost" data-testid="version-export-xer" disabled={!sel || !sel.cutoff} onClick={() => pv.exportXer(sel.cutoff.id, sel.project.id)}>{tr('export.p6_title')}</button>
+          <button className="dc-btn danger" disabled={!sel || !sel.cutoff} onClick={() => pv.askDelete(sel.project)}>Delete</button>
+          {sel && sel.file ? <button className="dc-btn ghost" onClick={() => openRow(sel, true)} title={tr('ws.e4.st_to_my_tip')} data-testid="nav-file-to-my">{tr('ws.e4.st_to_my')}</button> : null}
+          <button className="dc-btn primary" disabled={!sel || (!!sel.file && !OPENABLE.test(sel.file.name))} onClick={() => openRow(sel)} data-testid="nav-open">Open</button>
           <button className="dc-btn ghost" onClick={() => pv.setNav(false)}>Close</button>
           <button className="dc-btn ghost" onClick={() => { setSelKey(null); setHelp(h => !h); }}>Help</button>
         </div>

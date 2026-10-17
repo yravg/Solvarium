@@ -72,6 +72,8 @@ export const RELEASES = [
       s('F40', 'f40-startup', 'The web start-up options and address.', {})),
     gap(e('E4-07', 'new', 'Practice mailbox and transport state', 'Distribution can use a practice mailbox to try send and receive; FTP and SFTP say clearly that receiving is not connected.',
       s('F74', 'f74-trpick-mock', 'Pick the practice mailbox.', {"tab":"dist"})), 'Receiving from FTP or SFTP is an owner decision.'),
+    e('W-57b', 'new', 'Add a new storage with a folder dialog', 'Projects and documents: Add storage opens Spider\'s window. Select opens the Windows folder dialog; the folder\'s schedule files list in the storage, Spider versions grouped per code with a Ver / Date pane, and every storage splits rows by file type. Project folders gets + Add folder and + Add file.',
+      t('projects', 'lib-add-folder', 'Add a folder here, or open Projects and documents: Add storage, then Select.')),
   ] },
   { id: 'help-e2', date: '2026-10-16', title: 'Spider help parity, wave E2: links, diagrams, formulas', entries: [
     gap(e('E2-01', 'new', 'Formulas window', 'Formula Table with groups, Execute, Execute group and Execute automatically after scheduling; targets are activity user fields plus Name, Duration, Volume and Priority; a Formulas button on the Gantt table toolbar runs on the rows shown. New text, math and Contains functions.',
