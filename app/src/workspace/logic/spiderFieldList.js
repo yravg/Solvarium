@@ -127,8 +127,9 @@ export function listFor(rows, { node = 'all', find = '', by = 'name' } = {}) {
 }
 
 /** value of a Spider field on an activity: the SchedMate computation when there is one (a property-dialog field reads the dialog's value, formOf(a) = propsOf), else the cell
- *  of the imported Spider file, else null */
-export function fieldValue(row, a, srcRow, formOf) {
+ *  of the imported Spider file, else null; q = an assignment row of the activity (analysis/gantt/asgTree.js): the field's per-assignment value (spiderFields/assign.js), else blank */
+export function fieldValue(row, a, srcRow, formOf, q) {
+  if (q) return row.field && row.field.asg ? row.field.asg(a, q) : null;
   if (row.risk) return row.field && row.field.mods && row.field.mods.risk ? row.field.get(a, { risk: row.risk }, a) : null; // no per-object risk analysis yet
   if (row.field && !row.field.get && row.field.form && formOf) { const v = (formOf(a) || {})[row.field.form]; return v == null || v === '' ? null : row.field.num ? Number(v) : v; }
   if (row.field) return row.field.get ? row.field.get(a, { cmp: row.cmp || 'current', exp: row.exp || 'cumulative' }, a) : a[row.field.key];
@@ -185,7 +186,7 @@ export function fieldColumns(project, codes, ctx = {}) {
       return r && !bad && (!cmp || hasCmp(r)) && (!exp || expModsOf(r).includes(exp)) && (!risk || hasRisk(r)) ? { ...r, id: String(id), cmp: cmp || 'current', exp: exp || 'cumulative', risk,
         riskNa: !!risk && !(r.field.mods && r.field.mods.risk), fromFile: fieldSource(r, project) === 'file',
         name: r.name + (exp ? ' [' + EXP[exp] + ']' : '') + (cmp ? ' [' + CMP[cmp] + ']' : '') + (risk ? ' [' + RISK[risk] + ']' : '') } : null; }).filter(Boolean),
-    value: (r, a) => { try { return fieldValue(r, a, src && src.get(String(a.id)), formOf); } catch { return null; } },
-    text: (r, a) => { try { return formatValue(r.field || { type: 'text' }, fieldValue(r, a, src && src.get(String(a.id)), formOf), ctx); } catch { return '#ERR'; } },
+    value: (r, a, q) => { try { return fieldValue(r, a, src && src.get(String(a.id)), formOf, q); } catch { return null; } },
+    text: (r, a, q) => { try { return formatValue(r.field || { type: 'text' }, fieldValue(r, a, src && src.get(String(a.id)), formOf, q), ctx); } catch { return '#ERR'; } },
   };
 }
