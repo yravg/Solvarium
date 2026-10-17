@@ -49,7 +49,7 @@ ok(by.get('ReservD').field.key === 'tfD' && by.get('f_FreeReservD').field.key ==
 ok(by.get('f_DRAGH').field && by.get('f_DRAGH').field.alt === 'f_DRAGH', 'a catalog field named with the Spider code binds by code');
 ok(fieldSource(by.get('Name'), proj()) === 'calc' && fieldSource(by.get('f_Model'), proj()) === 'none', 'value source: computed, or none (blank cells, marked in the list)');
 // RS-FLD.1: how many of Spider's standard fields SchedMate computes. Raise COMPUTED_FLOOR with every field wired; a drop fails. Target: all of them.
-const COMPUTED_FLOOR = 158;
+const COMPUTED_FLOOR = 189;
 const std = rows.filter(r => !r.own), computed = std.filter(r => r.field).length;
 ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed standard fields: ${computed} of ${std.length} (floor ${COMPUTED_FLOOR})`);
 // RS-FLD.2 floats on a day grid project (reserveView.daygridAnalysis, no Spider file), by hand: Mon-Fri 8 h days; A 3 d -> B 2 d, C 1 d alone.
@@ -111,8 +111,8 @@ ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed 
 
 // 3. columns on a project: values, comparison, the Spider file, unknown codes dropped
 const p = proj();
-p.spiderSource = { activities: [{ Code: 'A', f_Model: '42', LocStart: '' }] };
-ok(fieldSource(by.get('f_Model'), p) === 'file' && fieldSource(by.get('LocStart'), p) === 'none', 'a column present in the imported Spider file is the value source; a blank column is not');
+p.spiderSource = { activities: [{ Code: 'A', f_Model: '42', f_MessagesNew: '' }] };
+ok(fieldSource(by.get('f_Model'), p) === 'file' && fieldSource(by.get('f_MessagesNew'), p) === 'none', 'a column present in the imported Spider file is the value source; a blank column is not');
 const fc = fieldColumns(p, ['Name', 'DurPlanD', 'f_Model', 'Start|baseline', 'Name|baseline', 'Nope', 'Start|bogus'], { cpm: { S: { A: 0, B: 3 }, F: { A: 3, B: 5 } }, fmtDay: (d) => 'day' + d });
 ok(fc.cols.map(c => c.id).join(',') === 'Name,DurPlanD,f_Model,Start|baseline', 'unknown codes and comparison on a field without one are dropped');
 const a = p.activities[0];
