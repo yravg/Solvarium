@@ -83,7 +83,7 @@ pub struct Cpm {
 }
 
 /// Predecessor index per link (`None` = unknown id, skipped), per activity.
-fn pred_index(acts: &[Activity]) -> Vec<Vec<Option<usize>>> {
+pub fn pred_index(acts: &[Activity]) -> Vec<Vec<Option<usize>>> {
     let ids: std::collections::BTreeMap<&str, usize> = acts
         .iter()
         .enumerate()
@@ -192,7 +192,7 @@ fn ls_from_lf(cal: &Calendar, lf: i64, d: i64) -> i64 {
 }
 
 /// `occupiedDays`: the working days of `d` days of work from `s`.
-fn occupied_days(cal: &Calendar, s: i64, d: i64) -> impl Iterator<Item = i64> + '_ {
+pub fn occupied_days(cal: &Calendar, s: i64, d: i64) -> impl Iterator<Item = i64> + '_ {
     let i = cal.first_idx_at_or_after[s.clamp(0, i64::from(cal.horizon)) as usize] as usize;
     let n = usize::try_from(d.max(0)).unwrap_or(usize::MAX);
     cal.work_list.iter().skip(i).take(n).map(|&t| i64::from(t))
@@ -283,29 +283,7 @@ pub fn solve_cpm(p: &Project) -> Result<Cpm, CpmError> {
             }
         }
     }
-    let mut overloads = Vec::new();
-    for (r, res) in p.resources.iter().enumerate() {
-        let mut run: Option<(i64, i16)> = None;
-        for t in 0..=makespan + 1 {
-            let u = usize::try_from(t)
-                .ok()
-                .and_then(|t| usage[r].get(t).copied());
-            match (u.filter(|&u| f64::from(u) > res.cap), &mut run) {
-                (Some(u), None) => run = Some((t, u)),
-                (Some(u), Some((_, peak))) => *peak = (*peak).max(u),
-                (None, Some((from, peak))) => {
-                    overloads.push(Overload {
-                        res: res.id.clone(),
-                        from: *from,
-                        to: t,
-                        peak: *peak,
-                    });
-                    run = None;
-                }
-                (None, None) => {}
-            }
-        }
-    }
+    let overloads = find_overloads(&p.resources, &usage, makespan);
 
     let default_cal = &p.calendars[p.cal_index(None)?];
     Ok(Cpm {
@@ -329,4 +307,32 @@ pub fn solve_cpm(p: &Project) -> Result<Cpm, CpmError> {
 
 fn index_of_res(res: &[Resource]) -> impl Fn(&str) -> Option<usize> + '_ {
     move |id| res.iter().position(|r| r.id == id)
+}
+
+/// `findOverloads`: the runs of days 0..=makespan+1 where a resource's usage is above its capacity.
+pub fn find_overloads(resources: &[Resource], usage: &[Vec<i16>], makespan: i64) -> Vec<Overload> {
+    let mut overloads = Vec::new();
+    for (r, res) in resources.iter().enumerate() {
+        let mut run: Option<(i64, i16)> = None;
+        for t in 0..=makespan + 1 {
+            let u = usize::try_from(t)
+                .ok()
+                .and_then(|t| usage[r].get(t).copied());
+            match (u.filter(|&u| f64::from(u) > res.cap), &mut run) {
+                (Some(u), None) => run = Some((t, u)),
+                (Some(u), Some((_, peak))) => *peak = (*peak).max(u),
+                (None, Some((from, peak))) => {
+                    overloads.push(Overload {
+                        res: res.id.clone(),
+                        from: *from,
+                        to: t,
+                        peak: *peak,
+                    });
+                    run = None;
+                }
+                (None, None) => {}
+            }
+        }
+    }
+    overloads
 }
