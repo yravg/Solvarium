@@ -112,7 +112,7 @@ function readCalendars(sp, warnings) {
 //   resources[].Calen, assigns[] { OperCode, ResCode }  -> an activity works only when its calendar AND all its resources' calendars are open
 // Everything is kept in the model (meta.spiderCal) in Mon-first weekday order, minutes since midnight.
 const hmMin = (s) => { const m = String(s ?? '').trim().match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
-export const SPIDER_VIRTUAL = new Set(['00Str', '00Fin']); // Spider's automatic start / finish milestones: no logic of their own
+export const SPIDER_VIRTUAL = new Set(['00Str', '00Fin']); // Spider's automatic start / finish milestones (ordinary milestones of the minute network; left out of spiderStaleExport)
 
 const mergeOverlap = (iv) => iv.slice().sort((a, b) => a[0] - b[0]).reduce((out, [s, f]) => { const l = out[out.length - 1]; if (l && s < l[1]) l[1] = Math.max(l[1], f); else out.push([s, f]); return out; }, []);
 
@@ -282,9 +282,12 @@ export const KEEP_COLS = {
 // a project without materials or costs keeps the source it had, and the Spider writer never sees them as tables of the source
 export const KEEP_IF_PRESENT = {
   materials: ['Code', 'Name'],
-  activitiesMaterials: ['OperCode', 'MatCode', 'Fix', 'Hour', 'Plan'],
-  costs: ['Code', 'Name'],
-  activitiesCosts: ['OperCode', 'CostCode', 'Fix', 'Hour'],
+  activitiesMaterials: ['OperCode', 'MatCode', 'Fix', 'Hour', 'Plan', 'PerVolume'],
+  costs: ['Code', 'Name', 'Cost', 'ByFormula', 'Formula'],
+  activitiesCosts: ['OperCode', 'CostCode', 'Fix', 'Hour', 'PerVolume'],
+  // the rates the activity cost fields are computed from (workspace/logic/spiderFields/cost.js): resource fuel per hour, material prices, assignment entries
+  resourcesMaterials: ['ResCode', 'MatCode', 'Hour'], materialsCosts: ['MatCode', 'CostCode', 'Fix'],
+  assignsCosts: ['OperCode', 'ResCode', 'CostCode', 'Fix', 'Hour', 'PerVolume'], assignsMaterials: ['OperCode', 'ResCode', 'MatCode', 'Fix', 'Hour', 'PerVolume'],
   trendsProbability: ['ObjCode', 'SpentObjType', 'SpentObjCode', 'Directive', 'Date', 'ProbTerm', 'f_Method'], // the Success Probability Trends panes under the Gantt (analysis/gantt/spiderPanes.js)
   performance: ['OperCode', 'ResCode', 'Type', 'Start', 'Fin', 'Vol', 'CostFact'], // the actual cost and volume of each input period: ACWP / BCWP of the Earned value pane
   costCenters: ['Code', 'Name'], activitiesCenters: ['OperCode', 'CentCode', 'Total'], performanceCenters: ['OperCode', 'CentCode', 'ResCode', 'Start', 'Fin', 'Total'], // the Expenses cost center: BAC and actual cost of the Earned value pane
@@ -295,7 +298,7 @@ export const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsEx
 export const SPIDER_SOURCE_SOFT_CHARS = 600000, SPIDER_SOURCE_MAX_CHARS = 1200000;
 const LOGIC_COLS = {
   obsCont: ['Code', 'Name', 'Calen', 'AsapStart'],
-  activities: ['Code', 'Name', 'Calen', 'DPH', 'Prior', 'f_PriorRelative', 'Alap', 'f_Adjusted', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolFact', 'f_SwitchState', 'f_TriggerProb', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'f_IsSatellite', 'StartDir', 'FinDir', 'FactStart', 'FactFin', 'AsapStart'],
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Prior', 'f_PriorRelative', 'Alap', 'f_Adjusted', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolFact', 'f_SwitchState', 'f_TriggerProb', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongDur', 'f_InterruptNotLongUnit', 'f_IsSatellite', 'StartDir', 'FinDir', 'FactStart', 'FactFin', 'AsapStart'],
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC'],
 };
 const pick = (row, cols) => { const o = {}; for (const c of cols) if (row[c] !== undefined && row[c] !== null && row[c] !== '') o[c] = row[c]; return o; };
@@ -526,7 +529,7 @@ export function spiderToProject(textOrObj, opts = {}) {
   // F69: interruptible activities and their work interruption stages (the duration already holds the lags between stages)
   for (const r of rows) {
     const a = actMap.get(str(r.Code)); if (!a) continue;
-    const split = str(r.Split) === 'Yes', cont = str(r.f_ContinuousWork) === 'Yes', chunk = num(r.f_InterruptNotLong);
+    const split = str(r.Split) === 'Yes', cont = str(r.f_ContinuousWork) === 'Yes', chunk = num(str(r.f_InterruptNotLong) === 'Yes' ? r.f_InterruptNotLongDur : r.f_InterruptNotLong); // Yes + Dur (Spider); a bare number = an older SchedMate source
     if (split || cont || chunk > 0) a.intr = { split, continuous: cont, ...(chunk > 0 ? { minChunk: chunk, minChunkUnit: str(r.f_InterruptNotLongUnit, 'Hour') === 'Day' ? 'Day' : 'Hour' } : {}) };
   }
   const stagesBy = new Map();
@@ -594,7 +597,7 @@ export function spiderToProject(textOrObj, opts = {}) {
     const act = actMap.get(str(a.Code)); if (!act) continue;
     const sdir = a.StartDir ? parseSpiderDate(a.StartDir) : null, fdir = a.FinDir ? parseSpiderDate(a.FinDir) : null;
     const list = [];
-    if (sdir) { const day = dayIndex(sdir, day0Midnight); if (day > 0) list.push({ type: 'SNET', day }); }
+    if (sdir) { const day = dayIndex(sdir, day0Midnight); if (day >= 0) list.push({ type: 'SNET', day }); } // a StartDir on the project start changes nothing but Spider still shows it (Select fields StartDir)
     if (fdir) {
       const tod = fdir.getUTCHours() + fdir.getUTCMinutes() / 60 + fdir.getUTCSeconds() / 3600;
       list.push({ type: 'FNLT', day: dayIndex(fdir, day0Midnight) + (tod >= 8 + hpdOf(act.cal) ? 1 : 0) });

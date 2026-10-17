@@ -45,7 +45,7 @@
 //
 // Levelling is likewise not modelled: parity.js rejects a file whose remaining early starts differ from its early starts (levelled in P6).
 
-import { spiderFloatSet, spiderSummary } from './spiderFloats.js';
+import { engineApi } from '../../engine/engineApi.js';
 import { posHeap } from '../../engine/posHeap.js';
 
 const DAY = 86400000;
@@ -202,6 +202,7 @@ export function solveTimeCpm(net, over = {}) {
   const pushed = new Uint8Array(n); // completed activities pushed past their actual finish (out of sequence)
   const RS = new Array(n).fill(null); // in-progress activities: where their remaining work starts
   const TF = new Array(n).fill(null), FF = new Array(n).fill(null), startDriven = new Uint8Array(n), drv = Array.from({ length: n }, () => []);
+  const candsOf = new Map(); // ALAP activities: the dates their predecessors ask for, to find the driving ones again after the slide
 
   // ---- forward pass
   for (const i of P.order) {
@@ -257,6 +258,7 @@ export function solveTimeCpm(net, over = {}) {
     for (const [isStart, m, p] of cands) {
       if (isStart ? m === es : efMin != null && !startDriven[i] && m === efMin) drv[i].push(p);
     }
+    if ((t.cstr || []).some(q => q.type === 'CS_ALAP')) candsOf.set(i, cands);
     if (isDone) {
       const ef = t.type === 'finish' || efMin != null && !startDriven[i] ? c.snapFinish(es) : es;
       if (!(ef > (t.actEnd ?? dd))) actual(); else { ES[i] = es; EF[i] = ef; pushed[i] = 1; }
@@ -360,6 +362,7 @@ export function solveTimeCpm(net, over = {}) {
     if (t.status === 'Complete' || !(t.cstr || []).some(q => q.type === 'CS_ALAP') || ES[i] == null) continue;
     const c = calOf(i), d = durOf(i);
     let ef = null;
+    const meets = []; // [successor, the finish this link allows]: the links that hold the slide drive their successor
     for (const l of P.succ[i]) {
       if (off(l)) continue;
       const s = l.to;
@@ -372,11 +375,16 @@ export function solveTimeCpm(net, over = {}) {
       else if (l.type === 'SS') v = c.add(c.snapStart(lag ? lc.add(st, -lag, true) : st), d, false);
       else v = c.add(c.snapStart(lc.add(EF[s], -lag, true)), d, false);
       ef = ef == null ? v : Math.min(ef, v);
+      meets.push([s, v]);
     }
     if (ef == null && t.status === 'Active') continue; // nothing open after a started activity: it stays
     if (ef == null) ef = c.snapFinish(finish);
     if (ef == null || ef <= EF[i]) continue;
     EF[i] = ef;
+    // P6's longest path follows relationships with no float left, so a slid activity drives every successor it now meets
+    for (const [s, v] of meets) if (v === ef && !drv[s].includes(i)) drv[s].push(i);
+    const slidStart = t.status === 'Active' ? null : d > 0 ? c.startAt(Math.max(c.idx(ef) - d, 0)) : (t.type === 'start' ? c.snapStart(ef) : ef);
+    drv[i] = (candsOf.get(i) || []).filter(([isStart, m]) => (isStart ? slidStart != null && m === slidStart : m === ef)).map(x => x[2]);
     if (t.status === 'Active') { RS[i] = c.startAt(Math.max(c.idx(ef) - d, 0)); continue; } // the actual start stays; only the remaining work slides
     ES[i] = d > 0 ? c.startAt(Math.max(c.idx(ef) - d, 0)) : (t.type === 'start' ? c.snapStart(ef) : ef);
     if (t.type === 'finish') ES[i] = EF[i];
@@ -685,7 +693,8 @@ function solveSpiderCpm(net, over, P, inc = null) {
   // ---- the float set (analysis/parity/spiderFloats.js): total / finish / free / flex / super reserves in hours and days, calendar days, criticality
   // over.floats === false skips it (callers that only need the dates and the finish, like a drag loop re-solving per activity)
   const base = { ES, EF, LS, LF, finish, dur: over.dur, es0: over.es0 };
-  const set = over.floats === false ? { rows: null } : spiderFloatSet(net, base, inc && { rows: inc.res.floats, st: inc.st.fst, prev: inc.res, prevFinish: inc.st.finish0, changed: inc.changed, ends: inc.ends });
+  // RS-FLD.7: the float set and the project summary from solvarium-fields (engineApi), spiderFloats.js when it refuses, is not loaded, or for the incremental path
+  const { set, project } = over.floats === false ? { set: { rows: null }, project: null } : engineApi.spiderFloats(net, base, inc && { rows: inc.res.floats, st: inc.st.fst, prev: inc.res, prevFinish: inc.st.finish0, changed: inc.changed, ends: inc.ends });
   for (let i = 0; i < n; i++) {
     if (ES[i] == null) continue;
     if (!isHam(i)) TF[i] = wLS[i] - wES[i];
@@ -697,7 +706,7 @@ function solveSpiderCpm(net, over, P, inc = null) {
   // SCH-003: LS / LF above are the ESTIMATED ALAP dates (they honour a FinDir = NLT, so TF goes negative when it cannot be met). The dates Spider calls AlapStart / AlapFin ignore an
   // NLT that cannot be met: late = early there (Spider probes CPM20_FNL, CPM48_FNL_pred_chain). A met NLT shapes both.
   const alap = { LS: LS.map((v, i) => (v != null && ES[i] != null && v < ES[i] ? ES[i] : v)), LF: LF.map((v, i) => (v != null && EF[i] != null && v < EF[i] ? EF[i] : v)) };
-  const res = { ok: true, profile: 'spider', alap, es0: over.es0 || null, ES, EF, LS, LF, TF, FF, critical, floats: set.rows, project: set.rows ? spiderSummary(net, base) : null, startDriven: new Uint8Array(n), drv: Array.from({ length: n }, () => []), order: P.order, finish, lateFrom: finish };
+  const res = { ok: true, profile: 'spider', alap, es0: over.es0 || null, ES, EF, LS, LF, TF, FF, critical, floats: set.rows, project, startDriven: new Uint8Array(n), drv: Array.from({ length: n }, () => []), order: P.order, finish, lateFrom: finish };
   if (inc) Object.defineProperty(res, 'incremental', { value: true }); // (not enumerable: the result is the full solve's, field for field; tests read this to see the dirty-set pass ran)
   if (!over.dur && !over.floor && !over.es0 && over.finishAt == null && over.floats !== false && set.rows) SPIDER_STATE.set(res, { net, P, wES, wLS, finish0: finish, fst: set.st });
   return res;

@@ -7,6 +7,7 @@ import { tr } from '../../../i18n/index.js';
 import { spearman, checkMatrix } from '../../../analysis/risk/correlate.js';
 import { uncertaintyToWorkbook, readUncertaintyWorkbook } from '../../../io/xlsxGantt.js';
 import { XLSX_MIME } from '../../../analysis/quality/xlsx.js';
+import AcumenRun from './AcumenRun.jsx';
 
 // Excel import review (F25): parsed rows that will be applied and the rows skipped with their reason.
 // Nothing reaches the ranges until Apply; Apply saves to the open version like Save does.
@@ -357,6 +358,7 @@ export default function Inputs({ ctx }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 440px', gap: 10, padding: '10px 14px 12px 14px', flexGrow: 1, minHeight: 0 }}>
         <Grid ctx={ctx} draft={draft} setDraft={setDraft} errors={errors} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, overflow: 'auto' }}>
+          <AcumenRun ctx={ctx} />
           <Templates ctx={ctx} draft={draft} setDraft={setDraft} />
           <div className="panel" style={{ overflow: 'hidden' }} data-testid="risk-unmodelled-list">
             <div className="hd"><span className="lbl">{tr('risk.unmodelled')}</span><span className="cap">{tr('risk.stay_deterministic_in_every_iteration')}</span></div>

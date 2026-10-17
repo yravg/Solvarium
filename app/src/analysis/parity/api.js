@@ -18,7 +18,7 @@
 import { networkFromXer, networkFromProject, networkFromSpider } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
 import { makeSpiderSolver } from './spiderDrag.js';
-import { spiderExportFields, wbsSummaries } from './spiderFloats.js';
+import { engineApi } from '../../engine/engineApi.js';
 import { spiderDelayReasons } from './spiderDelay.js';
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
 import { runParity } from './parity.js';
@@ -134,17 +134,18 @@ export function spiderAnalysis(project, o = {}) {
     if (!res.ok) out = { ok: false, source: 'spider', unit, error: res.error, loops: res.loops || [] };
     else {
       const rows = [], byCode = new Map(), dr = net.options.fillDelay === false ? [] : spiderDelayReasons(net, res);
+      const fx = engineApi.spiderExportFields(res.floats); // RS-FLD.7: every row's Spider fields in one call
       net.tasks.forEach((t, i) => {
         const f = res.floats[i]; if (!f) return;
         const row = {
           ...f, type: t.type, cal: t.cal, plainCal: t.plainCal || t.cal, calName: (net.calMeta[t.cal] || {}).name || t.cal, status: t.status,
-          ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], alapStart: res.alap.LS[i], alapFin: res.alap.LF[i], ...(res.placed ? { placedES: res.placed.ES[i], placedEF: res.placed.EF[i] } : {}), fields: { ...spiderExportFields(f), f_DelayReason: dr[i] ? dr[i].text : '' }, delayReason: dr[i] || null, exported: t.spider || null,
+          ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], alapStart: res.alap.LS[i], alapFin: res.alap.LF[i], ...(res.placed ? { placedES: res.placed.ES[i], placedEF: res.placed.EF[i] } : {}), fields: { ...fx[i], f_DelayReason: dr[i] ? dr[i].text : '' }, delayReason: dr[i] || null, exported: t.spider || null,
           dayH: (net.calMeta[t.cal] || {}).hoursPerDay || 8, // hours of the activity's mean working day (effective calendar)
           durH: t.dur * unit / 3600000, durD: t.dur * unit / 3600000 / ((net.calMeta[t.plainCal || t.cal] || {}).hoursPerDay || 8), // the duration the CPM schedules (remaining work of a started activity) in hours, and in days of the activity's own calendar (Spider DurPlanD)
         };
         rows.push(row); byCode.set(t.code, row);
       });
-      out = { ok: true, source: 'spider', unit, net, res, finish: res.finish, warnings: net.warnings || [], rows, byCode, project: res.project, wbs: wbsSummaries(net, res, src), stale: (!!project.spiderFp && project.spiderFp !== spiderFingerprint(project)) || (!!project.spiderFpR && project.spiderFpR !== spiderResourceFingerprint(project)), edits: (src.editLog || []).length, editLog: src.editLog || [] };
+      out = { ok: true, source: 'spider', unit, net, res, finish: res.finish, warnings: net.warnings || [], rows, byCode, project: res.project, wbs: engineApi.spiderWbs(net, res, src), stale: (!!project.spiderFp && project.spiderFp !== spiderFingerprint(project)) || (!!project.spiderFpR && project.spiderFpR !== spiderResourceFingerprint(project)), edits: (src.editLog || []).length, editLog: src.editLog || [] };
     }
   } catch (e) { out = { ok: false, source: 'spider', unit, error: (e && e.message) || String(e) }; }
   spiderCache.set(project, { src, unit, sig, out });
