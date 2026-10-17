@@ -327,6 +327,8 @@ jobs:
       - run: npm run test:p6-dates
       # P6 profile wiring: cpmForView, Dashboard, DCMA, agent read the P6 minute CPM when parity passed; unchecked state when not
       - run: npm run test:p6-wiring
+      # P6 golden (ACC-P6): analysis CPM against the dates / floats / longest path P6 stored in real XER; skips without AIRL_P6_DIR
+      - run: npm run test:p6-golden
       - run: npm run test:p2-scenarios
       - run: npm run test:gantt-layers
       # Gantt Select fields window (Columns...): Spider field list, binding, comparison, the Spider-file fallback

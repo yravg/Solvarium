@@ -202,6 +202,7 @@ export function solveTimeCpm(net, over = {}) {
   const pushed = new Uint8Array(n); // completed activities pushed past their actual finish (out of sequence)
   const RS = new Array(n).fill(null); // in-progress activities: where their remaining work starts
   const TF = new Array(n).fill(null), FF = new Array(n).fill(null), startDriven = new Uint8Array(n), drv = Array.from({ length: n }, () => []);
+  const candsOf = new Map(); // ALAP activities: the dates their predecessors ask for, to find the driving ones again after the slide
 
   // ---- forward pass
   for (const i of P.order) {
@@ -257,6 +258,7 @@ export function solveTimeCpm(net, over = {}) {
     for (const [isStart, m, p] of cands) {
       if (isStart ? m === es : efMin != null && !startDriven[i] && m === efMin) drv[i].push(p);
     }
+    if ((t.cstr || []).some(q => q.type === 'CS_ALAP')) candsOf.set(i, cands);
     if (isDone) {
       const ef = t.type === 'finish' || efMin != null && !startDriven[i] ? c.snapFinish(es) : es;
       if (!(ef > (t.actEnd ?? dd))) actual(); else { ES[i] = es; EF[i] = ef; pushed[i] = 1; }
@@ -360,6 +362,7 @@ export function solveTimeCpm(net, over = {}) {
     if (t.status === 'Complete' || !(t.cstr || []).some(q => q.type === 'CS_ALAP') || ES[i] == null) continue;
     const c = calOf(i), d = durOf(i);
     let ef = null;
+    const meets = []; // [successor, the finish this link allows]: the links that hold the slide drive their successor
     for (const l of P.succ[i]) {
       if (off(l)) continue;
       const s = l.to;
@@ -372,11 +375,16 @@ export function solveTimeCpm(net, over = {}) {
       else if (l.type === 'SS') v = c.add(c.snapStart(lag ? lc.add(st, -lag, true) : st), d, false);
       else v = c.add(c.snapStart(lc.add(EF[s], -lag, true)), d, false);
       ef = ef == null ? v : Math.min(ef, v);
+      meets.push([s, v]);
     }
     if (ef == null && t.status === 'Active') continue; // nothing open after a started activity: it stays
     if (ef == null) ef = c.snapFinish(finish);
     if (ef == null || ef <= EF[i]) continue;
     EF[i] = ef;
+    // P6's longest path follows relationships with no float left, so a slid activity drives every successor it now meets
+    for (const [s, v] of meets) if (v === ef && !drv[s].includes(i)) drv[s].push(i);
+    const slidStart = t.status === 'Active' ? null : d > 0 ? c.startAt(Math.max(c.idx(ef) - d, 0)) : (t.type === 'start' ? c.snapStart(ef) : ef);
+    drv[i] = (candsOf.get(i) || []).filter(([isStart, m]) => (isStart ? slidStart != null && m === slidStart : m === ef)).map(x => x[2]);
     if (t.status === 'Active') { RS[i] = c.startAt(Math.max(c.idx(ef) - d, 0)); continue; } // the actual start stays; only the remaining work slides
     ES[i] = d > 0 ? c.startAt(Math.max(c.idx(ef) - d, 0)) : (t.type === 'start' ? c.snapStart(ef) : ef);
     if (t.type === 'finish') ES[i] = EF[i];
