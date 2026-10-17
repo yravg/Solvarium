@@ -72,6 +72,66 @@ fn solve(input: &str) -> Value {
     }
 }
 
+/// RS-FLD.6: the attribute fields (`solvarium_fields::attrs`) of `attrsInput` JSON: `{"rows":[[..]]}`, one row per activity in
+/// `attrs::KEYS` order, or `{"error":..,"unsupported":true}` (the caller answers with attrs.js `attrsRows`).
+#[wasm_bindgen]
+pub fn fields_attrs(input: &str) -> String {
+    let rows = serde_json::from_str::<solvarium_fields::attrs::AttrsInput>(input)
+        .map_err(|e| format!("bad attrs input ({e})"))
+        .and_then(|i| solvarium_fields::attrs::attrs_rows(&i).map_err(|e| e.to_string()));
+    match rows {
+        Ok(rows) => json!({ "rows": rows }),
+        Err(why) => refuse(format!("{why}: the JS attrs fields answer")),
+    }
+    .to_string()
+}
+
+/// RS-FLD.7: the Spider float set (`solvarium_fields::floats`). A store of minute calendars (one per JS `WorkCalendar`, so the
+/// segments cross once per network) that answers `{op: "set" | "wbs" | "export", ..}` JSON requests; anything it cannot read is
+/// `{"error":..,"unsupported":true}` and `app/src/engine/engineApi.js` answers with JS.
+#[wasm_bindgen]
+#[derive(Default)]
+pub struct FloatCals {
+    cals: Vec<solvarium_fields::calendar::FloatCal>,
+}
+
+#[wasm_bindgen]
+impl FloatCals {
+    /// An empty store.
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> FloatCals {
+        FloatCals::default()
+    }
+
+    /// Adds a calendar (`WorkCalendar` starts / ends / unit) and returns its index; throws a message on bad segments.
+    pub fn add(&mut self, starts: &[f64], ends: &[f64], unit: f64) -> Result<usize, String> {
+        let c = solvarium_fields::calendar::FloatCal::new(starts.to_vec(), ends.to_vec(), unit)
+            .map_err(|e| e.to_string())?;
+        self.cals.push(c);
+        Ok(self.cals.len() - 1)
+    }
+
+    /// The JSON answer to a JSON request whose calendars are indices into this store.
+    pub fn run(&self, input: &str) -> String {
+        solvarium_fields::floats::run(input, &self.cals)
+            .unwrap_or_else(|e| refuse(e.to_string()).to_string())
+    }
+}
+
+/// RS-FLD.8: the assignment and team fields (`solvarium_fields::assign`) of `assignInput` JSON: `{"rows":[[TeamDur, TeamDurD, [..]]]}`, one
+/// entry per activity with one `assign::CODES` row per assignment row, or `{"error":..,"unsupported":true}` (the caller answers with assign.js `assignRows`).
+#[wasm_bindgen]
+pub fn fields_assign(input: &str) -> String {
+    let rows = serde_json::from_str::<solvarium_fields::assign::AssignInput>(input)
+        .map_err(|e| format!("bad assign input ({e})"))
+        .and_then(|i| solvarium_fields::assign::assign_rows(&i).map_err(|e| e.to_string()));
+    match rows {
+        Ok(rows) => json!({ "rows": rows }),
+        Err(why) => refuse(format!("{why}: the JS assign fields answer")),
+    }
+    .to_string()
+}
+
 /// RS-WASM.2: `createOptimizer`'s fast path (`solvarium_opt::Search`) as a stepper. `new SearchRun(project, opts)` takes
 /// the `solve_cpm` project JSON and `{ seed, iters, samples?, warmStarts? }` (seed already `>>> 0`); it throws a message
 /// when the project leaves the fast path, a number is off, or JS would throw (a cycle): the caller then runs the JS

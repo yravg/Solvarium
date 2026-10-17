@@ -49,7 +49,7 @@ ok(by.get('ReservD').field.key === 'tfD' && by.get('f_FreeReservD').field.key ==
 ok(by.get('f_DRAGH').field && by.get('f_DRAGH').field.alt === 'f_DRAGH', 'a catalog field named with the Spider code binds by code');
 ok(fieldSource(by.get('Name'), proj()) === 'calc' && fieldSource(by.get('f_Model'), proj()) === 'none', 'value source: computed, or none (blank cells, marked in the list)');
 // RS-FLD.1: how many of Spider's standard fields SchedMate computes. Raise COMPUTED_FLOOR with every field wired; a drop fails. Target: all of them.
-const COMPUTED_FLOOR = 204;
+const COMPUTED_FLOOR = 206;
 const std = rows.filter(r => !r.own), computed = std.filter(r => r.field).length;
 ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed standard fields: ${computed} of ${std.length} (floor ${COMPUTED_FLOOR})`);
 // RS-FLD.2 floats on a day grid project (reserveView.daygridAnalysis, no Spider file), by hand: Mon-Fri 8 h days; A 3 d -> B 2 d, C 1 d alone.
@@ -93,6 +93,9 @@ ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed 
   const got = fc3.cols.map(c => c.field.get(ep.activities[0], {}, ep.activities[0]));
   const want = [50, 50, 100, 83.3333, 0, -16.6667, 0.8333, 1.2, 120, -20, -16.6667];
   ok(fc3.cols.length === codes.length && got.every((v, i) => v != null && Math.abs(v - want[i]) < 1e-3), 'EVA fields by hand: ' + codes.map((c, i) => c + ' ' + (got[i] == null ? '-' : +got[i].toFixed(4))).join(', '));
+  // the same project moved to data date 3 and re-solved: its own baseline now runs day 0 -> 3 + 2 left = 5, BCWS 3 / 5 x 100 = 60, PSc 60 (not the cached 50 of day 2)
+  ep.dataDate = 3; const fc5 = fieldColumns(ep, ['f_PSc'], { cpm: E.solveCPM(ep) }), psp = fc5.cols[0].field.get(ep.activities[0], {}, ep.activities[0]);
+  ok(psp != null && Math.abs(psp - 60) < 1e-3, 'EVA after a data-date move: PSc 60 (' + psp + ')');
 }
 // RS-FLD.2 earned schedule per activity, by hand (help idh_costanal / idh_operganttcolumns), same 7-day week, data date day 2 so AT = 2 working days:
 // A 4 d, 50 % done: PV reaches BCWP 50 at 0 + 0.5 x 4 = day 2 -> ES 2, SV(t) 0 d = 0 h, SPI(t) 2 / 2 x 100 = 100.

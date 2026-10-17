@@ -127,7 +127,7 @@ t('SCH-013 linkDelayText: percent-of-volume lag (CPM10), double lag (CPM27), emp
 
 t('SCH-013 a link out of the 00Str milestone names it; a start at the data date over past links names the started predecessor', () => {
   let a = run([act('00Str', 0, { Name: 'Start' }), act('A', 16, nm('A'))], [link('00Str', 'A')]);
-  eq([iso(a.byCode.get('A').ES), a.byCode.get('A').fields.f_DelayReason, a.byCode.get('00Str')], ['2026-01-19 08:00', 'Activity "Start" (Code: 00Str); Type: Finish-Start;  Calendar: CAL;  Lag:', undefined], 'A starts at the data date: the text names 00Str (a virtual row is not listed)');
+  eq([iso(a.byCode.get('A').ES), a.byCode.get('A').fields.f_DelayReason, iso(a.byCode.get('00Str').ES), a.byCode.get('00Str').fields.f_DelayReason], ['2026-01-19 08:00', 'Activity "Start" (Code: 00Str); Type: Finish-Start;  Calendar: CAL;  Lag:', '2026-01-19 08:00', ''], 'A starts at the data date: the text names 00Str, a milestone row at the data date with no reason of its own');
   a = run([act('P', 16, { ...nm('P'), FactStart: sd(2026, 1, 15, 8), FactFin: sd(2026, 1, 16, 17) }), act('B', 16, nm('B'))], [link('P', 'B')]);
   eq([a.byCode.get('P').status, iso(a.byCode.get('B').ES), a.byCode.get('B').fields.f_DelayReason], ['Complete', '2026-01-19 08:00', text('P', 'P', 'Finish-Start')], 'B at the data date after a Complete P: named after P [ASSUMED rule]');
 });
@@ -147,7 +147,7 @@ console.log('fixture gate: f_DelayReason of the Spider CPM exports (AIRL_SPIDER_
     if (!spj.activities.some(x => x.f_DelayReason)) return console.log('      - SKIP: the export carries no f_DelayReason');
     let n = 0, bad = [];
     for (const x of spj.activities) {
-      const row = a.byCode.get(String(x.Code)); // the virtual 00Str / 00Fin milestones have no row
+      const row = a.byCode.get(String(x.Code));
       if (!row) continue;
       n++; const want = String(x.f_DelayReason || '').trimEnd(), got = String(row.fields.f_DelayReason || '').trimEnd();
       if (got !== want) bad.push(`${x.Code}: want ${JSON.stringify(want)} got ${JSON.stringify(got)}`);

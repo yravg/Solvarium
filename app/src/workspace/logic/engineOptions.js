@@ -160,11 +160,12 @@ function overloadsAgainst(project, res, capDay) {
  * with F57 on, E.airl books against the per-day quantities. -> the E.airl result, plus `engineOptions: { applied: [...] }` when something was applied;
  * { ok: false, error: 'prevVersionMissing' } when the previous-version run has nothing to replay.
  */
-export function levelWithOptions(E, project, order, opts = {}) {
+// keepOrder: level `order` as given (an Optimize result), the priority model / previous version do not re-order it; F57 and varLoad still apply
+export function levelWithOptions(E, project, order, { keepOrder, ...opts } = {}) {
   if (!engineOptionsOn(project)) return levelAroundLOE(E, project, order, opts);
   const o = readEngineOptions(project), applied = [];
   let list = order;
-  if (o.runMode === 'previous' && o.previousVersion.on) {
+  if (keepOrder) { /* the caller's order */ } else if (o.runMode === 'previous' && o.previousVersion.on) {
     if (!o.previousVersion.record || !Array.isArray(o.previousVersion.record.seq)) return { ok: false, error: 'prevVersionMissing' };
     list = previousOrder(E, project, o.previousVersion.record); applied.push('previousVersion');
   } else if (o.priorityModel.on) { list = priorityOrder(E, project, o.priorityModel); applied.push('priorityModel'); }
