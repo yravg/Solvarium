@@ -1,5 +1,7 @@
 # Spider Project PRD vs SchedMate: gap audit (R0)
 
+> **Superseded for help coverage (2026-10-17):** this table is derived from the PRD, not from the real Spider help. Its "missing 0" is wrong. The current reference is `docs/parity/spider-help/help-topic-audit-2026-10-15.md` (from sp_eng.chm; brief in `docs/parity/spider-help/NEXT.md`). Keep this file for PRD row IDs only.
+
 Source: `E:\devReference\grok-review Spider Project\PRD Spider Project.html` (213 requirement rows at the start; 216 now, RCS-013 to RCS-015 were added). Static audit of the repo on 2026-10-06 (grep and code reading; no suites were run for it). Rows marked "not verified" in Gap need a run before being believed.
 
 Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/plans/spider-gantt-parity.prd.md`) was written from the help file and covered only the Gantt pages. The Spider PRD was never audited row by row against the repo until now.

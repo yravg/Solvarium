@@ -1,5 +1,7 @@
 # Spider parity status (PRD sections 3, 4, 6, 9, 17, 20)
 
+> **Superseded for help coverage (2026-10-17):** this table is derived from the PRD, not from the real Spider help. Its "missing 0" is wrong. The current reference is `docs/parity/spider-help/help-topic-audit-2026-10-15.md` (from sp_eng.chm; brief in `docs/parity/spider-help/NEXT.md`). Keep this file for PRD row IDs only.
+
 Status of every item of `PRD_Spider_Engine_Parity.md` sections 3, 4, 6, 9, 17 and 20, as of the merge of waves 1-3 plus the round 2 fixes (13 Oct 2026, branch `parity/final2` = parity/final + the eight round 2 fix branches). The PRD is an untracked file in the main tree (`E:\devSchedule\SchedMate_AIRLSchedulingEngine\PRD_Spider_Engine_Parity.md`) and was written before the waves, so its own status columns are stale. This file does not copy it. Row-level detail is in `docs/prds/spider-project-gap-audit.md` (the source of the IDs below) and the wave notes in `HANDOFF.md`.
 
 Status words:
