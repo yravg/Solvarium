@@ -282,9 +282,12 @@ export const KEEP_COLS = {
 // a project without materials or costs keeps the source it had, and the Spider writer never sees them as tables of the source
 export const KEEP_IF_PRESENT = {
   materials: ['Code', 'Name'],
-  activitiesMaterials: ['OperCode', 'MatCode', 'Fix', 'Hour', 'Plan'],
-  costs: ['Code', 'Name'],
-  activitiesCosts: ['OperCode', 'CostCode', 'Fix', 'Hour'],
+  activitiesMaterials: ['OperCode', 'MatCode', 'Fix', 'Hour', 'Plan', 'PerVolume'],
+  costs: ['Code', 'Name', 'Cost', 'ByFormula', 'Formula'],
+  activitiesCosts: ['OperCode', 'CostCode', 'Fix', 'Hour', 'PerVolume'],
+  // the rates the activity cost fields are computed from (workspace/logic/spiderFields/cost.js): resource fuel per hour, material prices, assignment entries
+  resourcesMaterials: ['ResCode', 'MatCode', 'Hour'], materialsCosts: ['MatCode', 'CostCode', 'Fix'],
+  assignsCosts: ['OperCode', 'ResCode', 'CostCode', 'Fix', 'Hour', 'PerVolume'], assignsMaterials: ['OperCode', 'ResCode', 'MatCode', 'Fix', 'Hour', 'PerVolume'],
   trendsProbability: ['ObjCode', 'SpentObjType', 'SpentObjCode', 'Directive', 'Date', 'ProbTerm', 'f_Method'], // the Success Probability Trends panes under the Gantt (analysis/gantt/spiderPanes.js)
   performance: ['OperCode', 'ResCode', 'Type', 'Start', 'Fin', 'Vol', 'CostFact'], // the actual cost and volume of each input period: ACWP / BCWP of the Earned value pane
   costCenters: ['Code', 'Name'], activitiesCenters: ['OperCode', 'CentCode', 'Total'], performanceCenters: ['OperCode', 'CentCode', 'ResCode', 'Start', 'Fin', 'Total'], // the Expenses cost center: BAC and actual cost of the Earned value pane
