@@ -37,6 +37,7 @@ import { percentiles, probBy } from '../../analysis/risk/sensitivity.js';
 import { fields as riskFields } from './spiderFields/risk.js';
 import { viewDef, rawTable, rawCell, rawCount, rawEditable, editRawCell } from './tableViews.js';
 import { fields as attrFields } from './spiderFields/attrs.js';
+import * as ASG from './spiderFields/assign.js';
 
 export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials', 'materialSets', 'users', 'project', 'teams'];
 // T-01: the other views of the catalogue pane (tableViews.js) are raw: parked Spider tables shown read-only from the import carry, so they have no saved layout of their own
@@ -329,6 +330,7 @@ export function catalog(view, project, ctx = {}) {
       ...operFields(F, project, ctx, cpm),
       ...riskFields(project, ctx, F),
       ...attrFields(project, ctx, F, { cpm, done, rem, hpdOf, YN }), // RS-FLD.3
+      ...ASG.fields(project, ctx, F, { rem, hpdOf }),
     ];
     const sv = list.find(f => f.key === 'sv'); sv.get = (a) => { const ev = list.find(f => f.key === 'ev').get(a, {}), pv = list.find(f => f.key === 'pv').get(a, {}); return ev - pv; };
     for (const r of project.resources || []) list.push(F('req.' + r.id, r.id + ' u', 'Number:' + r.id, 'assign', 'number', { editable: true, w: 56, res: r.id, get: (a) => (a.req || {})[r.id] || 0 }));
