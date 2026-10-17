@@ -359,7 +359,10 @@ export function solveTimeCpm(net, over = {}) {
       else if (q.type === 'CS_MANDSTART') { lf = c.add(c.snapStart(q.t), d, false); lsRaw = q.t; }
     }
     LF[i] = lf;
-    LS[i] = LSx[i] = d > 0 ? (lsRaw != null ? c.snapBack(lsRaw) : c.startAt(Math.max(c.idx(lf) - d, 0))) : lf;
+    // c.late (network.js): P6 places a not-started activity's late start on the work week without exceptions, back from the late finish by
+    // the span its early dates take on that week (a holiday inside the early dates widens it, one inside the late dates is not seen)
+    const cl = t.status === 'NotStart' && c.late;
+    LS[i] = LSx[i] = d > 0 ? (lsRaw != null ? c.snapBack(lsRaw) : cl ? cl.startAt(Math.max(cl.idx(lf) - (cl.idx(EF[i]) - cl.idx(ES[i])), 0)) : c.startAt(Math.max(c.idx(lf) - d, 0))) : lf;
   }
 
   // ---- As Late As Possible: early dates slide right within free float (successors' early dates stay put)
@@ -439,9 +442,9 @@ export function solveTimeCpm(net, over = {}) {
   for (let i = 0; i < n; i++) {
     const t = tasks[i];
     if (LF[i] == null || t.status === 'Complete' || t.type === 'wbs' || t.type === 'loe') continue;
-    const c = calOf(i);
-    const ff = c.idx(LF[i]) - c.idx(EF[i]);
-    const sf = c.idx(LS[i]) - c.idx(ES[i]);
+    const c = calOf(i), cf = t.status === 'NotStart' && c.late || c; // total float on the same week as the late start (c.late above)
+    const ff = cf.idx(LF[i]) - cf.idx(EF[i]);
+    const sf = cf.idx(LS[i]) - cf.idx(ES[i]);
     TF[i] = t.status === 'Active' || o.floatType === 'FT_FF' || !o.floatType ? ff : o.floatType === 'FT_SF' ? sf : Math.min(ff, sf);
     // Free float (P6): the smallest slack to a successor, counted on this activity's calendar between the date the link
     // asks for (early date of the end the link leaves, plus its lag on the lag calendar) and the date the successor has
