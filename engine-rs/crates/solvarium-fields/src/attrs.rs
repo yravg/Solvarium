@@ -79,7 +79,7 @@ impl DayCal {
     }
 }
 
-/// The Spider minute-CPM (or day-grid float) row of an activity, as Finish [Latest] reads it.
+/// The Spider minute-CPM (or day-grid float) row of an activity, as Finish \[Latest\] reads it.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SpRow {

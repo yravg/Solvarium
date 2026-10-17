@@ -29,6 +29,7 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   five projects the fast path leaves to the legacy optimiser, 30 seeded random FS networks with milestones, unknown and repeated links,
   demands above capacity, horizons shorter than the plan, samples / iters edges and skipped warm starts): final state, best and last order,
   the sum of step makespans, and 64 full step traces (4,926 steps). The other golden files are byte-identical.
+- RS-GATE.7 (2026-10-18): `test:engine-rs` also runs `cargo doc --workspace --no-deps` with `RUSTDOCFLAGS=-D warnings`; a broken intra-doc link in `solvarium-fields` attrs fixed.
 
 ## RS-SPRJ: Spider .sprj reader
 
