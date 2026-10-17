@@ -47,8 +47,8 @@ The scheme follows the rust-lang/rust practice: one long-lived **tracking issue*
 labels and `C-tracking-issue`), and every change references that issue instead of opening a new number.
 
 - **Card = area, never renumbered.** One Hub card per area: `RS-CORE`, `RS-CPM`, `RS-AIRL`, `RS-OPT`, `RS-WASM`,
-  `RS-CLI`, `RS-GATE` (golden files, fuzz, CI), later `RS-DESK` (Tauri 2 shell around the React build), `RS-SVC`, `RS-LAUNCH`.
-  UI stays React; desktop = Tauri 2 shell (RS-DESK); egui cancelled 2026-10-17 (RS-UI dropped).
+  `RS-CLI`, `RS-GATE` (golden files, fuzz, CI), `RS-SVC` (server services for the desktop app: release feed),
+  `RS-DESK` (desktop app, Tauri), `RS-LAUNCH` (launcher). The UI stays React (Rust UI in egui cancelled 2026-10-17).
 - **Change = area + running number.** Each landed change gets the next number inside its area:
   `RS-CORE.1`, `RS-CORE.2`, ... The commit body ends with `PRD: RS-CORE.2`. A later fix to calendars is
   `RS-CORE.3`: it continues the same card, it does not open a new one.
