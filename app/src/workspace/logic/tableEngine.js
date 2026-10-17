@@ -71,6 +71,31 @@ function costOf(project, ctx) {
   const out = { cpm, cx, cm, cent, mats, calc, cv: CC.centreValues(calc, cent), roll: new Map(CC.rollup(calc, cent, 'activity').rows.map(r => [r.key, r.cells])) };
   costCache.set(project, out); return out;
 }
+// Select fields "Cost components" / "Materials" / "Material sets" / "Material centers": per activity, per object, split actual (before the data date) /
+// remaining, with the line's basis (cost) or entry mode (material) for the Fixed / Profile expenditure types. Built once per costOf result.
+function objOf(project, ctx) {
+  const k = costOf(project, ctx); if (!k) return null;
+  if (k.obj) return k.obj;
+  const dd = k.cx.dd, put = (m, key, v, t, kind) => { const r = m.get(key) || { actual: 0, planned: 0, total: 0, fixed: 0, profile: 0 }; if (t < dd) r.actual += v; else r.planned += v; r.total += v; if (kind === 'fixed') r.fixed += v; if (kind === 'profile') r.profile += v; m.set(key, r); };
+  const comp = new Map(), cent = new Map(), mat = new Map(), set = new Map(), cs = k.cent.centres.filter(c => !c.derived), basis = new Map(k.cm.components.map(c => [c.id, c.basis]));
+  for (const ln of k.calc.lines) if (ln.act) { // a cost line is already split at the data date
+    const key = ln.act + '\u0001' + ln.comp, r = comp.get(key) || { actual: 0, planned: 0, total: 0, fixed: 0, profile: 0 };
+    r.actual += ln.actual; r.planned += ln.planned; r.total += ln.total; if (basis.get(ln.comp) === 'fixed') r.fixed += ln.total; comp.set(key, r);
+    // cost centre: money, or the quantity when the centre ignores the unit cost (as CC.rollup), split at the data date like the line
+    const cid = CC.centreOfLine(k.cent.centres, ln) || 'none', c = cs.find(x => x.id === cid), v = c && c.ignoreUnitCost ? ln.qty : ln.total, f = ln.total ? ln.actual / ln.total : 0;
+    const ck = ln.act + '\u0001' + cid, cr = cent.get(ck) || { actual: 0, planned: 0, total: 0, fixed: 0, profile: 0 }; cr.actual += v * f; cr.planned += v * (1 - f); cr.total += v; cent.set(ck, cr);
+  }
+  const entry = new Map(k.mats.entries.map(e => [e.id, e])), kit = new Map(k.mats.sets.map(s => [s.id, s]));
+  let ev = []; try { ev = MT.consumptionEvents(k.mats, k.cx); } catch { ev = []; }
+  for (const e of ev) if (e.act && e.qty > 0) {
+    put(mat, e.act + '\u0001' + e.mat, e.qty, e.t, e.mode);
+    const s = kit.get((entry.get(e.entry) || {}).mat); if (s) put(set, e.act + '\u0001' + s.id, e.qty / MT.setQty(s, e.mat) / Math.max(1, s.members.length), e.t, e.mode);
+  }
+  return (k.obj = { comp, cent, mat, set });
+}
+// one expenditure type of an object value: actual / remaining / cumulative (the default) / fixed / profile, per hour and per volume unit of the cumulative
+const objExp = (project, a, r, mod, ctx) => (r == null ? null : mod === 'actual' ? r.actual : mod === 'remaining' ? r.planned : mod === 'fixed' ? r.fixed : mod === 'profile' ? r.profile
+  : mod === 'perHour' || mod === 'perVolume' ? expVal(project, a, r.total, mod, ctx) : r.total);
 // T-03: the per-activity investment columns (ctx.invest, the "Per-activity investment columns" toggle of the chooser), one analysis per project and schedule
 const invCache = new WeakMap();
 function invOf(project, ctx) {
@@ -246,9 +271,16 @@ export function catalog(view, project, ctx = {}) {
     for (const k of ['materials']) if ((project.materials || []).length) list.push(F('mat', 'Materials', 'Materials', k, 'text', { w: 120, get: () => '' }));
     // CST-004: one money column per base cost centre (Spider CentCost); the mark says whether the centre applies the unit cost or ignores it (quantity)
     for (const c of CC.normalizeCentres((project.ext || {}).F58).centres) if (!c.derived) list.push(F('cent.' + c.id, c.name, 'CentCost:' + c.code, 'investment', 'money', {
-      w: 90, unitCost: c.ignoreUnitCost ? 'ignored' : 'applied', get: (a) => { const k = costOf(project, ctx), v = k && (k.roll.get(a.id) || {})[c.id]; return v == null ? null : v; } }));
+      w: 90, unitCost: c.ignoreUnitCost ? 'ignored' : 'applied', mods: { exp: true }, get: (a, m) => { const o = objOf(project, ctx); return objExp(project, a, o && o.cent.get(a.id + '\u0001' + c.id), (m || {}).exp, ctx); } }));
     // audit 250-252: Resource Center [Quantity] per activity, one column per resource centre (centre property 'simple sum' picks the rule)
     for (const c of readCentres(project)) list.push(F('rcq.' + c.id, c.name + ' [Quantity]', 'ResCentQty:' + c.id, 'assign', 'number', { w: 90, get: (a) => centreQuantity(c, a) }));
+    // the per-object fields of Spider's Select fields (one per cost component, material, material set, material centre), with the expenditure types
+    const px = project.ext || {}, mts = MT.normalizeMaterials(px.F59), objF = (key, name, alt, group, type, pick) => list.push(F(key, name, alt, group, type, { w: 90, mods: { exp: true }, get: (a, m) => objExp(project, a, pick(objOf(project, ctx), a), (m || {}).exp, ctx) }));
+    for (const c of CM.normalizeModel(px.F32, project).components) objF('comp.' + c.id, c.name || c.code, 'CostComp:' + c.code, 'investment', 'money', (o, a) => o && o.comp.get(a.id + '\u0001' + c.id));
+    for (const m of mts.materials) objF('matq.' + m.id, m.name || m.code, 'Material:' + m.code, 'materials', 'number', (o, a) => o && o.mat.get(a.id + '\u0001' + m.id));
+    for (const s of mts.sets) objF('mset.' + s.id, s.name || s.code, 'MatSet:' + s.code, 'materials', 'number', (o, a) => o && o.set.get(a.id + '\u0001' + s.id));
+    for (const g of mts.centres) objF('mcent.' + g.id, g.name || g.code, 'MatCent:' + g.code, 'materials', 'number', (o, a) => { if (!o) return null; let r = null;
+      for (const id of g.members || []) { const x = o.mat.get(a.id + '\u0001' + id); if (x) { r = r || { actual: 0, planned: 0, total: 0, fixed: 0, profile: 0 }; for (const f in r) r[f] += x[f]; } } return r; });
     if (ctx.invest) for (const [k, name, alt, type] of [['actNpv', 'NPV, activity', 'ActNPV', 'money'], ['actIrr', 'IRR, activity, % per period', 'ActIRR', 'number'], ['actMirr', 'MIRR, activity, % per period', 'ActMIRR', 'number']])
       list.push(F(k, name, alt, 'investment', type, { w: 100, get: (a) => { const m = invOf(project, ctx), r = m && m.get(a.id), v = r && r[k.slice(3).toLowerCase()]; return v == null || !Number.isFinite(v) ? null : v; } }));
     const ext = extOf(project);

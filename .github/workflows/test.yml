@@ -327,6 +327,8 @@ jobs:
       - run: npm run test:p6-wiring
       - run: npm run test:p2-scenarios
       - run: npm run test:gantt-layers
+      # Gantt Select fields window (Columns...): Spider field list, binding, comparison, the Spider-file fallback
+      - run: npm run test:gantt-selfields
       - run: npm run test:locale-parity
       # i18n completeness: no new hard-coded JSX text; every parity row exists in all 12 locales
       - run: npm run test:jsx-literals
