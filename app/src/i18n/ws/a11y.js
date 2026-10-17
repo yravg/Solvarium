@@ -88,7 +88,6 @@ const S = {
   'gsd.sort_title': ['Sort', 'Urutkan'],
   'gsd.sort_by': ['Sort by', 'Urutkan menurut'],
   'gsd.sort_dir': ['Order', 'Urutan'],
-  'gsd.sort_bands': ['Sort inside each band', 'Urutkan di dalam tiap pita'],
   'ws.gt.group_sort': ['Group & sort', 'Kelompok & urut'],
   'ws.gt.wbs_on': ['WBS on', 'WBS aktif'],
   'ws.gt.wbs_off': ['WBS off', 'WBS nonaktif'],

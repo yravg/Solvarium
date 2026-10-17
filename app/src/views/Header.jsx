@@ -294,7 +294,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
         <div className="gt-row">
           <BrandLogo id="sv-g-hdr" />
           <div className="switcher-box" style={{ position: 'relative', minWidth: 96, flex: '0 1 auto' }}>
-            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title={tr('ws.hdr.switch_tip')} data-testid="switcher"><span className="sw-t">{projPill(v.switchLabel, app)}</span> <G n="chevd" s={12} /></button>
+            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} aria-label={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} data-testid="switcher"><G n="folder" s={14} /> <G n="chevd" s={12} /></button>
             {v.switchOpen ? (
               <div className="export-menu left" data-testid="switch-menu" style={{ width: 330 }}>
                 {v.switchGroups.map(g => (
@@ -308,6 +308,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
               </div>
             ) : null}
           </div>
+          {app && app.wsOpen ? <BackNav app={app} tid="wq-nav" /> : null}
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
           {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
           {app && app.wsOpen ? <LayoutPresets app={app} tabs={tabMap} /> : null}

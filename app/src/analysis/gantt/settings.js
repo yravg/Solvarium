@@ -50,7 +50,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // hierarchy and filters (SPG-22..25)
   expandLevel: null, hideFrom: null, hideUpTo: null, phaseComments: false, structure: 'wbs',
   // Group and sort (P6): band text, to level, alphabetical bands, empty bands, indent, band totals, summaries only, P6 band colours, sort inside bands
-  groupShow: 'name', groupToLevel: null, groupAlpha: false, groupHideEmpty: true, groupIndent: true, groupNoIndent: [], groupTotals: true, summariesOnly: false, bandColors: false, sortInBands: false,
+  groupShow: 'name', groupToLevel: null, groupAlpha: false, groupHideEmpty: true, groupIndent: true, groupNoIndent: [], groupTotals: true, summariesOnly: false, bandColors: false,
   openFilter: 'none', filterRes: '', invertFilter: false, selMode: 'all',
   // diagrams (SPG-27/28/29)
   panels: [], diagrams: null, highlightOver: true, panelH: 84, panelHs: {}, panelColors: {}, histMode: 'units', histBucket: 'day', histAvail: true, histCentre: false, panelRes: '', panelMat: '', panelField: '',
@@ -130,7 +130,7 @@ export function normalizeSettings(s) {
   o.annotations = (Array.isArray(o.annotations) ? o.annotations : []).filter(a => a && typeof a.text === 'string').slice(0, 200)
     .map(a => ({ id: String(a.id || ''), text: a.text.slice(0, 200), date: a.date == null ? null : String(a.date), row: a.row == null ? null : String(a.row) }));
   for (const k of ['links', 'shiftLags', 'drivingBold', 'longestPath', 'linksCollapsed', 'resDeps', 'rcpHighlight', 'twoTone', 'autoFit', 'shadeNonWork', 'dataDateLine', 'showMarkers', 'showAlap', 'showFlex', 'showCompared',
-    'signalMarkers', 'whyCol', 'msgCol', 'mgrCol', 'whyClick', 'linkBeam', 'linkDrivingOnly', 'asgRows', 'asgShow', 'showCursor', 'showMaterials', 'chartEdit', 'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'groupAlpha', 'groupHideEmpty', 'groupIndent', 'groupTotals', 'summariesOnly', 'bandColors', 'sortInBands', 'histAvail', 'histCentre', 'highlightOver', 'phaseComments']) {
+    'signalMarkers', 'whyCol', 'msgCol', 'mgrCol', 'whyClick', 'linkBeam', 'linkDrivingOnly', 'asgRows', 'asgShow', 'showCursor', 'showMaterials', 'chartEdit', 'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'groupAlpha', 'groupHideEmpty', 'groupIndent', 'groupTotals', 'summariesOnly', 'bandColors', 'histAvail', 'histCentre', 'highlightOver', 'phaseComments']) {
     if (k === 'links' && (o[k] == null)) continue;
     o[k] = !!o[k];
   }

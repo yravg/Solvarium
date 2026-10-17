@@ -80,7 +80,7 @@ console.log('group and sort (P6)');
     activities: [{ id: 'C', wbs: '2', dur: 1 }, { id: 'B', wbs: '1 / 2', dur: 5 }, { id: 'A', wbs: '1 / 2', dur: 3 }, { id: 'D', wbs: '1', dur: 2 }] };
   const key = (a) => a.wbs;
   const gd = normalizeSettings({});
-  ok(gd.groupShow === 'name' && gd.groupAlpha === false && gd.groupToLevel === null && gd.groupHideEmpty === true && gd.groupIndent === true && gd.groupTotals === true && gd.summariesOnly === false && gd.bandColors === false && gd.sortInBands === false, 'Group and sort defaults: names, P6 tree order, all levels, empty bands hidden');
+  ok(gd.groupShow === 'name' && gd.groupAlpha === false && gd.groupToLevel === null && gd.groupHideEmpty === true && gd.groupIndent === true && gd.groupTotals === true && gd.summariesOnly === false && gd.bandColors === false, 'Group and sort defaults: names, P6 tree order, all levels, empty bands hidden');
   ok(JSON.stringify(normalizeSettings({ groupNoIndent: [3, '2', 99, 'x', 2] }).groupNoIndent) === '[2,3]' && normalizeSettings({}).groupNoIndent.length === 0, 'per-level Indent off list is clamped and sorted');
   ok(normalizeSettings({ groupShow: 'x', groupToLevel: 99 }).groupShow === 'name' && normalizeSettings({ groupToLevel: 99 }).groupToLevel === 12, 'bad group values clamp');
   const t1 = bandTree(gp, gp.activities, gd, key);

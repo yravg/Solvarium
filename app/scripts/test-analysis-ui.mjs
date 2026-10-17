@@ -1176,7 +1176,7 @@ SECTIONS.portfolio = async function (pg, ok) {
   // row click: that project at its latest version on the Gantt, header matching the row
   const riv = (await rowsOf()).find(r => /DEMO-RIV/.test(r));
   await pg.locator('[data-testid="portfolio-row"]', { hasText: 'DEMO-RIV' }).locator('div').first().click();
-  await pg.waitForFunction(() => /DEMO-RIV/.test(document.querySelector('[data-testid="switcher"]').textContent));
+  await pg.waitForFunction(() => /DEMO-RIV/.test(document.querySelector('[data-testid="switcher"]').getAttribute('aria-label')));
   // the switcher text changes first, the tab follows; Presenting folds the ribbon (no marked tab to read), so the Gantt is told by its own tool row
   const opened = await pg.waitForSelector('[data-testid="gantt-play-strip"]', { timeout: 5000 }).then(() => 'Gantt', () => '');
   await wide(pg, 'today'); // the version picker lives in the ribbon, which Presenting folds (the preset opens the Gantt, where the row led)

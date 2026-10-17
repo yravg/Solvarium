@@ -517,6 +517,7 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .c01-selbar.compact .c01-sel { flex: none; }
 .c01-selbar.compact .c01-lbl { white-space: nowrap; }
 .c01-selbar.compact .c01-sel .c01-in { max-width: 190px; }
+.c01-selbar.inline { padding: 0; border: 0; background: transparent; overflow: visible; }
 /* UX-09 at narrow widths: whole chips drop out (lowest priority first) instead of overlapping Level / Optimize; each keeps its tooltip elsewhere */
 .kpis.kpis-chips { overflow: hidden; }
 @media (max-width: 1199px) { .kpis-chips [data-testid="kpi-over"], .kpis-chips [data-testid="kpi-dur"] { display: none; } }

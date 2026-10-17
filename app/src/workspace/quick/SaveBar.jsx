@@ -6,7 +6,6 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { G } from '../shell/glyphs.jsx';
 import UndoMenu from '../../views/UndoMenu.jsx';
-import BackNav from './BackNav.jsx';
 import { saveRefusal } from '../logic/editions.js';
 
 const two = (n) => String(n).padStart(2, '0');
@@ -52,7 +51,6 @@ export default function SaveBar({ app, q, a }) {
   };
   return (
     <span className="sv" data-testid="wq-save-wrap">
-      <BackNav app={app} tid="wq-nav" />
       <UndoMenu app={app} strip tid="wq-undo" />
       <span className="split sv-split" style={{ position: 'relative' }}>
         <button type="button" className="btn ghost" data-testid="wq-save" disabled={!canSave} aria-disabled={why ? 'true' : undefined} title={why || ((a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')) + ' · ' + line)} onClick={save}>
