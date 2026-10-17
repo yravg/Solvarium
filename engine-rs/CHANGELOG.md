@@ -66,3 +66,10 @@ Not started.
 
 Cancelled 2026-10-17 (owner): the UI stays React; egui stays a prototype on branch `rs/egui-gantt`, never merged. Desktop is
 RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
+
+## RS-DESK: desktop app (Tauri)
+
+- RS-DESK.1 (2026-10-17): crate `solvarium-desktop` (outside the workspace: `exclude` in `Cargo.toml`): Tauri 2 window that loads
+  `app/dist` (dev: `http://localhost:33033`), product Solvarium, identifier `com.solvarium.desktop` (not `.app`: clashes with the macOS bundle extension), unsigned bundles nsis / msi (dmg configured,
+  built on macOS later), icons from `app/public/favicon.svg`. No commands, plugins or `/api` (static-build behaviour). `npm run test:desktop-config`.
+  No desktop build job in CI yet (RS-DESK.4, with signing).
