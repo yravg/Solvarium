@@ -55,6 +55,11 @@ for (const c of CODES) { const s = sc.get(c); ok(s && s.compared >= (/Opers/.tes
   const v = (k) => e2.value(e2.cols.find(r => r.code === k), e2.project.activities[0]);
   ok(Math.abs(v('DurSum') - 7) < 1e-9 && Math.abs(v('DurSumD') - 0.875) < 1e-9 && Math.abs(v('WorkLoadPlan') - 14) < 1e-9, 'not started: DurSum = DurPlan 7 h = 0.875 d; resource-hours 2 x 7 = 14');
 }
+// a StartDir on the project start (Mon 08:00) moves nothing, but Spider still shows it: the import keeps it
+{
+  const e3 = openExport(build({ acts: [act('G', 8, { Start: T(1, 8), Fin: T(1, 17), StartDir: T(1, 8) })] })), s3 = scoreExport(e3, { codes: ['StartDir', 'Start', 'Fin'] });
+  ok(['StartDir', 'Start', 'Fin'].every(k => s3.get(k) && s3.get(k).compared === 1 && s3.get(k).matched === 1), 'StartDir on the project start: ' + ['StartDir', 'Start', 'Fin'].map(k => k + ' ' + (s3.get(k) ? s3.get(k).matched + '/' + s3.get(k).compared + (s3.get(k).misses[0] ? JSON.stringify(s3.get(k).misses[0]) : '') : '-')).join(', '));
+}
 
 // 3. the owner's CPM exports
 console.log('3. golden: the owner\'s Spider CPM exports');
