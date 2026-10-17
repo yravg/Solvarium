@@ -74,6 +74,7 @@ jobs:
       - run: npm run test:desktop-server
       - run: npm run test:desktop-update
       - run: npm run test:storage-dlg
+      - run: npm run test:sprj-login
       - run: npm run test:coord
       - run: npm run test:reports-menu
       - run: npm run test:agent-sessions
