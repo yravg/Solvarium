@@ -310,6 +310,8 @@ const r0 = solveTimeCpm(n0);
   const alap = networkFromXer(xer({ tasks: [{ code: 'A', h: 16 }, { code: 'C', h: 4, cstr: 'CS_ALAP' }, { code: 'B', h: 8 }, { code: 'D', h: 0, type: 'TT_FinMile' }], links: [['A', 'B'], ['A', 'C'], ['B', 'D'], ['C', 'D']] }));
   const r = solveTimeCpm(alap);
   ok(r.ES[code(alap, 'C')] === U(2024, 10, 16, 13), 'as late as possible: C moves right into its free float (Wed 13:00)');
+  // slid to meet D, C drives D (relationship float 0): P6 flags it on the longest path with A, B and D (real files: 100+ ALAP activities flagged)
+  ok(r.drv[code(alap, 'D')].map(i => alap.tasks[i].code).sort().join() === 'B,C', 'as late as possible: the slid C is a driving predecessor of D, like B (' + r.drv[code(alap, 'D')].map(i => alap.tasks[i].code) + ')');
   // an open-ended ALAP activity slides to the project's early finish (Wed 17:00), even when a project
   // finish date of Tue 17:00 gives it negative float
   const open = networkFromXer(xer({ tasks: [{ code: 'A', h: 16 }, { code: 'B', h: 8 }, { code: 'C', h: 4, cstr: 'CS_ALAP' }], links: [['A', 'B']] }));
@@ -541,6 +543,10 @@ const withDates = (spec, net, res, tweak = {}) => ({
   const actual = runParity(xer({ ...actDates, so: { sched_retained_logic: 'N', sched_progress_override: 'N' } }));
   ok(actual.state === 'rejected' && actual.pre.items[0].key === 'opts' && /Actual dates.*1 in-progress activity \(C\)/.test(actual.reason), 'Actual dates with work in progress: rejected, names the option (' + actual.reason + ')');
   ok(!runParity(xer(actDates)).pre.items.some(i => i.key === 'opts'), 'the same file under retained logic has no option row');
+  // an in-progress activity stored like a completed one (no float): it was complete at the last schedule and reopened after it (real P6 23.12
+  // file: 47 such activities, early dates on the data date, remaining dates before it), so the dates of its successors cannot be reproduced
+  const reopened = runParity(xer(withDates(actSpec, n0, r0, { C: { act_start_date: '2024-10-14 08:00', total_float_hr_cnt: '' } })));
+  ok(reopened.state === 'rejected' && reopened.pre.items[0].key === 'resched' && /1 in-progress activity \(C\) has no stored float: it was complete at the last schedule/.test(reopened.reason), 'in-progress activity without stored float: rejected as reopened after the schedule (' + reopened.reason + ')');
   ok(!runParity(xer({ ...withDates(base, n0, r0), so: { sched_retained_logic: 'N' } })).pre.items.some(i => i.key === 'opts'), 'Actual dates with nothing in progress changes no date: not rejected');
   const susp = runParity(xer(withDates(actSpec, n0, r0, { C: { act_start_date: '2024-10-14 08:00', suspend_date: '2024-10-14 12:00', resume_date: '2024-10-16 08:00' } })));
   ok(susp.state === 'rejected' && susp.pre.items[0].key === 'opts' && /suspend or resume date \(C\)/.test(susp.reason), 'suspend / resume date on work in progress: rejected, names the activity (' + susp.reason + ')');
