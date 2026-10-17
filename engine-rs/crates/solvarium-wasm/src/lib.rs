@@ -72,6 +72,20 @@ fn solve(input: &str) -> Value {
     }
 }
 
+/// RS-FLD.6: the attribute fields (`solvarium_fields::attrs`) of `attrsInput` JSON: `{"rows":[[..]]}`, one row per activity in
+/// `attrs::KEYS` order, or `{"error":..,"unsupported":true}` (the caller answers with attrs.js `attrsRows`).
+#[wasm_bindgen]
+pub fn fields_attrs(input: &str) -> String {
+    let rows = serde_json::from_str::<solvarium_fields::attrs::AttrsInput>(input)
+        .map_err(|e| format!("bad attrs input ({e})"))
+        .and_then(|i| solvarium_fields::attrs::attrs_rows(&i).map_err(|e| e.to_string()));
+    match rows {
+        Ok(rows) => json!({ "rows": rows }),
+        Err(why) => refuse(format!("{why}: the JS attrs fields answer")),
+    }
+    .to_string()
+}
+
 /// RS-WASM.2: `createOptimizer`'s fast path (`solvarium_opt::Search`) as a stepper. `new SearchRun(project, opts)` takes
 /// the `solve_cpm` project JSON and `{ seed, iters, samples?, warmStarts? }` (seed already `>>> 0`); it throws a message
 /// when the project leaves the fast path, a number is off, or JS would throw (a cycle): the caller then runs the JS

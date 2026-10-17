@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { deepStrictEqual } from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { engineApi } from '../src/engine/engineApi.js';
+import { checkFields } from './engine-wasm-fields.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let fails = 0, n = 0;
@@ -144,6 +145,9 @@ const t0 = performance.now(); { const o = E.createOptimizer(j12, { objective: 't
 const t1 = performance.now(); { const o = engineApi.createOptimizer(j12, { objective: 'time', seed: 12, iters: 8000 }); while (o.iter < o.total) o.step(); }
 const t2 = performance.now();
 console.log(`timing  j12051_2 8000 iters: JS ${Math.round(t1 - t0)} ms, wasm ${Math.round(t2 - t1)} ms`);
+
+// RS-FLD.6: the Spider field families in Rust equal their JS rules (golden cases, the owner's exports when set)
+await checkFields({ ok, engineApi, goldenDir: join(here, '..', '..', 'engine-rs', 'golden') });
 
 // RS-WASM.3: on by default; ?engine=js or localStorage 'airl.engine' = 'js' opts out (JS, no reason); the URL wins over localStorage
 engineApi.flag = null;
