@@ -61,6 +61,7 @@ ok(runParity(xerFail).state === 'failed', 'fixture: one wrong late date fails th
 const src = (f) => JSON.stringify(fileURLToPath(new URL('../src/state/' + f, import.meta.url)).replace(/\\/g, '/'));
 const K = await loadKit({ extra: `export { settingsActions } from ${src('settings.js')};
 export { dashboardActions } from ${src('dashboard.js')};
+export { qualityModel } from ${src('../views/analysis/quality/Quality.jsx')};
 ` });
 
 function openApp(text, profile) {
@@ -229,6 +230,24 @@ console.log('— 6. Dashboard numbers on a P6 view = the values P6 shows —');
   ok(nc.n === 3 && nc.of === 4 && nc.ids.join() === 'a,c,d', 'near critical: 30.5 -> 30 in, 31.5 -> 32 out, blank -> 0 in; completed and LOE outside (' + nc.ids + ' of ' + nc.of + ')');
   const dn = app.dashVals(app.state, app.displayData(), 'ok', '#fff', '#000').nearCrit;
   ok(dn && dn.n === 5 && dn.of === 5 && dn.text === 'Near critical (Acumen Fuse % Near Critical: total float ≤ 30 d, open tasks + milestones): 100.0% · 5 / 5', 'Dashboard line: ' + (dn && dn.text));
+}
+
+console.log('— 7. Assurance DCMA 14-point on a P6 view: the P6 view floats, its definition named next to Fuse —');
+{
+  const app = openApp(xerFail, 'p6');
+  const ctx = app.analysisCtx({ switchLabel: 'syn' });
+  ok(ctx.p6Cpm === app.cpmForView() && ctx.cpm === app.baseline, 'the analysis context carries the P6 view next to the day-grid cpm');
+  const m = K.qualityModel(ctx, {});
+  const r7 = m.rows.find(r => r.no === 7);
+  // hand-computed: P6 stored -8 h on D (a finish milestone, incomplete) = -1 d; the day grid has no negative float
+  ok(r7.num === 1 && r7.ids.join() === 'D' && r7.result === 'fail', 'DCMA 14 #7 counts D from the P6 stored float (' + r7.num + ' ' + r7.ids + ')');
+  ok(m.defNote === tr('ws.fuse.dcma14_def', { set: 'DCMA-EA PAM 200.1 defaults', floats: tr('ws.fuse.def_fl_stored') }) && /Acumen Fuse's DCMA 14 Point is Fuse's own definition/.test(m.defNote), 'definition note: ' + (m.defNote || '').slice(0, 60));
+  const mp = K.qualityModel(openApp(xerPass, 'p6').analysisCtx({ switchLabel: 'syn' }), {});
+  ok(mp.defNote.includes(tr('ws.fuse.def_fl_minute')), 'parity passed: floats from the P6 minute CPM');
+  const md = K.qualityModel(openApp(xerPass, 'day').analysisCtx({ switchLabel: 'syn' }), {});
+  ok(md.defNote.includes(tr('ws.fuse.def_fl_day')) && md.rows.find(r => r.no === 7).num === 0, 'day profile: day-grid floats, said so');
+  const demo = K.makeApp(K.E.buildConstruction()); K.mixin(demo, K.dashboardActions);
+  ok(K.qualityModel(demo.analysisCtx({ switchLabel: 'demo' }), {}).defNote == null, 'no P6 file: no note');
 }
 
 console.log('— 4. day profile and no profile: unchanged —');
