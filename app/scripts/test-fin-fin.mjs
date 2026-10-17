@@ -112,7 +112,7 @@ console.log('— T-03: per-activity NPV, IRR, MIRR columns behind "Per-activity 
   P.ext.F73 = { src: 'project', settings: { ...K.defaultSettings(), period: 'month', useDiscount: false }, generated: [{ id: a1, label: 'Final payment', amount: 9000, due: '2026-12-15', kind: 'final', source: 'manual' }] };
   const keys = (ctx) => TE.catalog('activities', P, { cpm, day0: 0, ...ctx }).map(f => f.key);
   const off = keys({}), on = keys({ invest: true });
-  check(!off.some(k => /^act(Npv|Irr|Mirr)$/.test(k)) && on.filter(k => !off.includes(k)).join() === 'actNpv,actIrr,actMirr' && off.every((k, i) => on[i] === k || on.includes(k)), 'default: the catalogue has no per-activity columns; on adds actNpv, actIrr, actMirr and nothing else');
+  check(!off.some(k => /^act(Npv|Irr|Mirr)$/.test(k)) && on.filter(k => !off.includes(k)).join() === 'actNpv,actIrr,actMirr,actNpvPlan,actIrrPlan,actPayback' && off.every((k, i) => on[i] === k || on.includes(k)), 'default: the catalogue has no per-activity columns; on adds actNpv, actIrr, actMirr, the [Remaining] NPV / IRR and the payback period and nothing else');
   const map = K.analyseActivities(P, cpm, '2024-07-15');
   check(map.size === 2 && Math.abs(map.get(a0).npv - -5000) < 0.01 && map.get(a0).irr == null && map.get(a0).mirr == null, 'a cost-only activity: NPV = -5000 (hand check), no IRR, no MIRR');
   const r1 = map.get(a1);
@@ -121,6 +121,17 @@ console.log('— T-03: per-activity NPV, IRR, MIRR columns behind "Per-activity 
   check(f('actNpv').get(P.activities.find(a => a.id === a0)) === map.get(a0).npv && f('actIrr').get(P.activities.find(a => a.id === a0)) === null && f('actNpv').get(P.activities[1]) == null, 'the columns read the analysis; an activity without amounts is blank');
   const disc = K.analyseActivities(P, cpm, '2024-07-15', { ...K.defaultSettings(), period: 'month', useDiscount: true }).get(a1);
   check(disc.npv < r1.npv, 'with discounting on (8 % per month) the payment 2 years out is worth far less: ' + disc.npv.toFixed(2));
+  // RS-FLD.2 [Remaining] and payback, by hand (no discounting): a1's cost -3000 falls on its days 5..14, the payment +9000 on 2026-12-15.
+  // Data date 0: everything remains, NPV [Remaining] = NPV = 6000. Data date 20 (2024-08-04): only the payment remains, NPV 9000, no sign change so no IRR;
+  // a0's 5000 is all spent: nothing remains, NPV 0. Payback: the cumulative flow -3000 + 9000 turns non-negative on the payment day, 2026-12-15; a0 never pays back.
+  check(r1.npvPlan === r1.npv && r1.irrPlan === r1.irr && r1.payback === '2026-12-15' && map.get(a0).payback == null, 'data date 0: [Remaining] = cumulative; payback on the payment day, none for a cost-only activity');
+  P.dataDate = 20; const m20 = K.analyseActivities(P, cpm, '2024-07-15');
+  check(Math.abs(m20.get(a1).npvPlan - 9000) < 0.01 && m20.get(a1).irrPlan == null && m20.get(a0).npvPlan === 0 && m20.get(a1).npv === r1.npv, 'data date 20: NPV [Remaining] 9000, IRR [Remaining] none, a0 0; the cumulative NPV unchanged');
+  check(f('actNpvPlan').get(P.activities.find(a => a.id === a1)) === m20.get(a1).npvPlan && f('actPayback').get(P.activities.find(a => a.id === a1)) === '2026-12-15', 'NPV_Plan / PayBackMoment columns read the analysis');
+  // a 3000 payment on 2024-12-01 already covers the 3000 spent: first crossing that day (cumulative 0), last crossing too (it never drops below zero again)
+  P.ext.F73.generated.push({ id: a1, label: 'Advance', amount: 3000, due: '2024-12-01', kind: 'advance', source: 'manual' });
+  for (const pb of ['first', 'last']) check(K.analyseActivities(P, cpm, '2024-07-15', { ...P.ext.F73.settings, payback: pb }).get(a1).payback === '2024-12-01', 'payback ' + pb + ': 2024-12-01, the day the cumulative flow reaches zero');
+  P.dataDate = 0;
 }
 
 if (fail) { console.log(`\n${fail} FAILED`); process.exit(1); }
