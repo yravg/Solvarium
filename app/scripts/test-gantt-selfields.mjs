@@ -46,6 +46,10 @@ ok(!by.get('DurPlan').field && !by.get('Reserv').field && !by.get('f_FreeReservH
 ok(by.get('ReservD').field.key === 'tf' && by.get('f_FreeReservD').field.key === 'ff', 'Float total / free, Days read the CPM floats');
 ok(by.get('f_DRAGH').field && by.get('f_DRAGH').field.alt === 'f_DRAGH', 'a catalog field named with the Spider code binds by code');
 ok(fieldSource(by.get('Name'), proj()) === 'calc' && fieldSource(by.get('f_PSc'), proj()) === 'none', 'value source: computed, or none (blank cells, marked in the list)');
+// RS-FLD.1: how many of Spider's standard fields SchedMate computes. Raise COMPUTED_FLOOR with every field wired; a drop fails. Target: all of them.
+const COMPUTED_FLOOR = 70;
+const std = rows.filter(r => !r.own), computed = std.filter(r => r.field).length;
+ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed standard fields: ${computed} of ${std.length} (floor ${COMPUTED_FLOOR})`);
 
 // 3. columns on a project: values, comparison, the Spider file, unknown codes dropped
 const p = proj();
