@@ -60,6 +60,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   colW: {}, tableW: null, collapsed: {}, view: 'act', wbs: null,
   // Spider columns (F06): which of them show, the unit of every float / drag cell, and the table sort (a header click)
   spiderCols: ['ff', 'drag', 'crit'], reserveCols: [], floatUnit: 'h', dragCal: 'activity', sortKey: null, sortDir: 'asc',
+  // the Select fields window (Columns...): Spider field codes shown after the fixed columns, in order (logic/spiderFieldList.js)
+  fieldCols: [],
   // FEAT-04: the dates of the imported P6 file (null = the default: shown whenever the project carries them; false hides them)
   p6Dates: null,
   // Resource / Material Gantt: the activities under each resource / material (default on), and the folded parents (a map, empty = every parent open)
@@ -119,6 +121,7 @@ export function normalizeSettings(s) {
   o.spiderCols = (Array.isArray(o.spiderCols) ? o.spiderCols : D.spiderCols).filter((x, i, a) => SPIDER_COLS_ALL.includes(x) && a.indexOf(x) === i);
   o.colorSignal = /^[A-Za-z][A-Za-z0-9_]{1,31}$/.test(o.colorSignal || '') ? o.colorSignal : ''; // F52: the signal that colours the bars
   o.reserveCols = (Array.isArray(o.reserveCols) ? o.reserveCols : D.reserveCols).filter((x, i, a) => SPIDER_COLS_ALL.includes(x) && a.indexOf(x) === i); // F06: the same columns on a project without a Spider source (default none)
+  o.fieldCols = (Array.isArray(o.fieldCols) ? o.fieldCols : []).filter((x, i, a) => typeof x === 'string' && /^\S{1,64}$/.test(x) && a.indexOf(x) === i).slice(0, 200);
   o.floatUnit = oneOf(o.floatUnit, FLOAT_UNITS, D.floatUnit);
   o.dragCal = oneOf(o.dragCal, DRAG_CALS, D.dragCal);
   o.sortKey = SORT_KEYS.includes(o.sortKey) ? o.sortKey : null;
