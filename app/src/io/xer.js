@@ -20,6 +20,7 @@ import { makeCalendar, toXER, wdBetween, solveCPM } from '../engine/engine.js';
 import { drivingSet } from '../analysis/timecost/crash.js';
 import { buildP6Exact, p6Of, p6Day, p6Stamp as p6ExactStamp } from '../analysis/p6dates/p6dates.js';
 import { projectSelection, readSchedOptions, xerVersionInfo, XER_MIN, XER_MAX } from './schedOptions.js';
+import { longestPath } from '../analysis/parity/timeCpm.js';
 
 // ------------------------------------------------------------ encoding
 export function decodeXERBytes(bytes, encoding) {
@@ -609,6 +610,7 @@ export function writeXER(px) {
 const EPOCH_UTC = Date.UTC(1899, 11, 30);
 const hhmmOf = (h) => String(Math.floor(h) % 24).padStart(2, '0') + ':' + String(Math.round((h % 1) * 60)).padStart(2, '0');
 const p6Stamp = (ms, hh) => { const d = new Date(ms); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0') + ' ' + hh; };
+const KEEP_TASK = ['est_wt', 'lock_plan_flag', 'auto_compute_act_flag', 'rev_fdbk_flag', 'expect_end_date', 'external_early_start_date', 'external_late_end_date'];
 export function writeBackXER(xer, project, opts = {}) {
   const px = typeof xer === 'string' ? parseXER(xer) : xer;
   const src = opts.source ? (typeof opts.source === 'string' ? parseXER(opts.source) : opts.source) : null;
@@ -684,6 +686,8 @@ export function writeBackXER(xer, project, opts = {}) {
     row.remain_drtn_hr_cnt = s && same(s.remain_drtn_hr_cnt, remDays) ? s.remain_drtn_hr_cnt : h * remDays;
     if (s && s.task_type) row.task_type = s.task_type;
     for (const f of ['duration_type', 'complete_pct_type', 'priority_type']) if (s && s[f]) { field(task, f); row[f] = s[f]; } // P6 settings the day grid does not change
+    // P6 inputs the import does not model (weight, locks, auto-compute actuals, the expected finish Use Expected Finish Dates reads, the dates of links to another project)
+    for (const f of KEEP_TASK) if (s && s[f]) { field(task, f); row[f] = s[f]; }
     if (s && s.phys_complete_pct != null) row.phys_complete_pct = s.phys_complete_pct;
     else row.phys_complete_pct = st === 'TK_Complete' ? 100 : 0;
     // planned (target) dates: the engine export stamps the scheduled dates here, which would read back as a baseline. Write the planned dates the
@@ -906,6 +910,25 @@ export function writeBackXER(xer, project, opts = {}) {
         const sv = s && s[f] != null && s[f] !== '' ? s[f] : null;
         row[f] = !list.length ? (sv != null ? sv : 0) : sv != null && Math.abs(num(sv, 0) - want[i]) <= 1e-6 * Math.max(1, Math.abs(want[i])) ? sv : +want[i].toFixed(4);
       });
+    }
+  }
+
+  // P6 profile with parity passed (opts.minute = { net, res }: the analysis CPM of the imported file, analysis/parity): every unfinished activity carries
+  // P6's own numbers to the minute (early / late / remaining dates, total and free float in hours, driving_path_flag) instead of the day grid's.
+  // P6 writes the remaining start as an in-progress activity's early start, and the remaining dates equal the early / late ones (99.6 % of the reference rows).
+  if (opts.minute && opts.minute.net && opts.minute.res && opts.minute.res.ok) {
+    const { net, res } = opts.minute, at = new Map(net.tasks.map((t, i) => [t.code, i])), on = longestPath(net, res), perH = 3600000 / net.unit;
+    for (const f of ['early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'restart_date', 'reend_date', 'rem_late_start_date', 'rem_late_end_date', 'total_float_hr_cnt', 'free_float_hr_cnt']) field(task, f);
+    const hrs = (v) => (v == null ? '' : +(v / perH).toFixed(6));
+    for (const row of task.rows) {
+      const i = at.get(row.task_code), t = i == null ? null : net.tasks[i];
+      if (!t || t.status === 'Complete' || t.type === 'wbs' || t.type === 'loe' || res.ES[i] == null) continue;
+      row.early_start_date = row.restart_date = p6ExactStamp(t.status === 'Active' && res.RS[i] != null ? res.RS[i] : res.ES[i]);
+      row.early_end_date = row.reend_date = p6ExactStamp(res.EF[i]);
+      row.late_start_date = row.rem_late_start_date = p6ExactStamp(res.LS[i]);
+      row.late_end_date = row.rem_late_end_date = p6ExactStamp(res.LF[i]);
+      row.total_float_hr_cnt = hrs(res.TF[i]); row.free_float_hr_cnt = hrs(res.FF[i]);
+      row.driving_path_flag = on[i] ? 'Y' : 'N';
     }
   }
 
