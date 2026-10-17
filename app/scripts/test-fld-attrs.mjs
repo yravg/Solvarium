@@ -17,11 +17,14 @@ const CODES = ['Type', 'f_UniId', 'ObjCode', 'f_CodeIdent', 'Folder', 'f_FontCol
 
 // 1. a Spider file. CAL = Mon-Fri 8-12 + 13-17, 2024-01-01 a Monday. A 16 h -> B 8 h (the link broken by the progress), C 8 h alone.
 // A Mon 08:00 - Tue 17:00, B Wed, C Mon; project finish Wed 17:00. Finish [Latest] = EF + super reserve: A Tue 17:00 (B's late start is Wed 08:00), B and C Wed 17:00.
+// D 8 h Mon -> E 8 h FS with an 8 h lag: E Wed 08:00 - 17:00, D no super reserve. D's Finish [Latest] = E's late start less the lag = Tue 08:00: Spider writes that start
+// moment, not Mon 17:00 (FinMat X1). F 8 h Mon -> G 4 h FS +8 h: G Wed 08:00 - 12:00 (late Wed 13:00 - 17:00); F's super reserve 4 h, Finish [Latest] stays
+// at the shift end, Tue 12:00 (FinMat: 16 lagged links with a super reserve, all at the end).
 console.log('1. a Spider file');
 {
   const syn = build({
-    acts: [act('A', 16, { Type: 'drl', f_UniId: '256', f_CodeIdent: 'X1', Folder: 'C:/docs', f_AutoMileStone: 'Yes' }), act('B', 8, { f_UniId: '257' }), act('C', 8, { f_UniId: '258', f_CompStatus: 'Differs in baseline' })],
-    links: [{ ...link('A', 'B'), f_BrokenLink: 'Yes' }],
+    acts: [act('A', 16, { Type: 'drl', f_UniId: '256', f_CodeIdent: 'X1', Folder: 'C:/docs', f_AutoMileStone: 'Yes' }), act('B', 8, { f_UniId: '257' }), act('C', 8, { f_UniId: '258', f_CompStatus: 'Differs in baseline' }), act('D', 8), act('E', 8), act('F', 8), act('G', 4)],
+    links: [{ ...link('A', 'B'), f_BrokenLink: 'Yes' }, link('D', 'E', 'FS', 8), link('F', 'G', 'FS', 8)],
   });
   const ex = openExport(syn);
   ok(!ex.error, 'opens like the app' + (ex.error ? ': ' + ex.error : ''));
@@ -31,7 +34,7 @@ console.log('1. a Spider file');
   ok(v('f_AutoMileStone', 'A') === 'Yes' && v('f_AutoMileStone', 'B') === 'No' && v('f_TakeInSched', 'B') === 'Yes' && v('f_UseFormula', 'B') === 'Yes' && v('CalcDif', 'B') === 'No', 'flags: the file value, else the default every export writes');
   ok(v('f_BrokenLink', 'B') === 'Yes' && v('f_BrokenLink', 'A') === 'No' && v('f_BrokenLink', 'C') === 'No', 'f_BrokenLink: a preceding link of the file is broken');
   ok(v('f_CompStatus', 'C') === 'Differs in baseline' && v('f_CompStatus', 'A') === '', 'comparison status without a baseline here: the status Spider stored');
-  ok(v('FinSuperAlap', 'A') === '2024-01-02 17:00' && v('FinSuperAlap', 'B') === '2024-01-03 17:00' && v('FinSuperAlap', 'C') === '2024-01-03 17:00', 'Finish [Latest] by hand: ' + ['A', 'B', 'C'].map(id => v('FinSuperAlap', id)).join(', '));
+  ok(v('FinSuperAlap', 'A') === '2024-01-02 17:00' && v('FinSuperAlap', 'B') === '2024-01-03 17:00' && v('FinSuperAlap', 'C') === '2024-01-03 17:00' && v('FinSuperAlap', 'D') === '2024-01-02 08:00' && v('FinSuperAlap', 'F') === '2024-01-02 12:00', 'Finish [Latest] by hand: ' + ['A', 'B', 'C', 'D', 'F'].map(id => v('FinSuperAlap', id)).join(', '));
 }
 
 // 2. a day-grid project (no Spider file), 5-day weeks from Mon 2024-07-15, 8 h days. A 3 d (2 Crew, two stages of 1 d with a 1 d pause) -> B 2 d FS; C 1 d alone.
@@ -85,7 +88,7 @@ else {
   for (const [code, t] of [...tot].sort()) console.log('  ' + code.padEnd(22) + (t.m + ' / ' + t.n).padEnd(12) + (100 * t.m / t.n).toFixed(1).padStart(6) + ' %  ' + (t.m < t.n ? JSON.stringify(t.miss.slice(0, 3)).slice(0, 200) : ''));
   console.log('  FinSuperAlap to the minute: ' + fsa.m + ' / ' + fsa.n + ' ' + (fsa.miss.length ? JSON.stringify(fsa.miss) : ''));
   for (const [code, t] of tot) if (code !== 'FinSuperAlap') ok(t.m === t.n, code + ' matches every cell');
-  ok(fsa.n && fsa.m / fsa.n >= 0.98, 'FinSuperAlap to the minute on at least 98 % of the CPM activities'); // one known miss: a finish Spider writes at the next working start
+  ok(fsa.n && fsa.m === fsa.n, 'FinSuperAlap to the minute on every CPM activity');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASS');
