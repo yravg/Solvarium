@@ -1,0 +1,15 @@
+[package]
+name = "solvarium-airl"
+description = "AIRL serial placement and priority rules of the Solvarium engine on plain projects (port of airl and makeOrder in app/src/engine/engine.js)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+solvarium-core = { path = "../solvarium-core" }
+solvarium-cpm = { path = "../solvarium-cpm" }
+serde_json = "1"
