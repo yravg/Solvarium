@@ -52,6 +52,12 @@ ok(fieldSource(by.get('Name'), proj()) === 'calc' && fieldSource(by.get('f_Model
 const COMPUTED_FLOOR = 206;
 const std = rows.filter(r => !r.own), computed = std.filter(r => r.field).length;
 ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed standard fields: ${computed} of ${std.length} (floor ${COMPUTED_FLOOR})`);
+// RS-FLD.5: a computed field never shows the Spider file cell (fieldValue reads the computation first). Only the codes with no rule SchedMate can
+// derive may fall back to the file: Level, f_Materials, f_MessagesNew, SumVol, f_Model are blank in all 49 owner exports, AssIndex is Spider's internal
+// assignment key (1 / 20000 in assignsHierarchy). The list may only shrink.
+const NO_RULE = new Set(['Level', 'AssIndex', 'f_Materials', 'f_MessagesNew', 'SumVol', 'f_Model']);
+const fileOnly = std.filter(r => !r.field).map(r => r.code);
+ok(fileOnly.every(c => NO_RULE.has(c)), `only the no-rule codes fall back to the Spider file (got ${fileOnly.join(', ')})`);
 // RS-FLD.2 floats on a day grid project (reserveView.daygridAnalysis, no Spider file), by hand: Mon-Fri 8 h days; A 3 d -> B 2 d, C 1 d alone.
 // The project takes 5 days, so C has 4 days = 32 h of total, free and finish float; A and B have none. NumDays = the working days of each.
 {
