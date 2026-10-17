@@ -176,7 +176,8 @@ const p80Of = (risk, k) => pctsOf(risk, k)[80];
 export const riskModifierValues = (risk) => (risk && Array.isArray(risk.events) ? risk.events.slice(0, 50).map(e => ({ name: String(e.id), shown: '+' + (Number(e.prob) || 0).toFixed(1) + ' % (' + e.id + ')' })) : []);
 const evaCache = new WeakMap();
 const evaRows = (project, cpm) => { if (!cpm || !cpm.S) return new Map(); // like the cost columns: nothing until the schedule is solved
-  let m = evaCache.get(project); if (!m) { let r; try { r = evaCompute({ project }); } catch { r = null; } m = new Map(r && r.ok ? r.activities.map(x => [x.id, x]) : []); evaCache.set(project, m); } return m; };
+  const hit = evaCache.get(project); if (hit && hit.cpm === cpm && hit.dd === project.dataDate) return hit.m; // like invOf: a re-solve or a data-date move recomputes
+  let r; try { r = evaCompute({ project }); } catch { r = null; } const m = new Map(r && r.ok ? r.activities.map(x => [x.id, x]) : []); evaCache.set(project, { cpm, dd: project.dataDate, m }); return m; };
 // the Spider minute-CPM row of an activity (a day-grid float row has no moments) and one of its moments as a day index from ctx.day0 (last = the last working day of a finish)
 const spRowOf = (ctx, a) => { const r = ctx.sp && ctx.day0 != null ? ctx.sp(a.id) : null; return r && r.ES != null ? r : null; };
 const spDay = (ctx, a, k, last) => { const r = spRowOf(ctx, a), ms = r ? r[k] : null; return ms == null ? undefined : Math.floor((ms - (last && a.dur > 0 ? 1 : 0) - ctx.day0) / 86400000); };
