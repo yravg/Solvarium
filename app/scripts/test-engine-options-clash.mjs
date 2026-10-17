@@ -118,6 +118,30 @@ const starts = (r, ...ids) => ids.map(i => r.S[i]);
   eq(lvl(none).S, E.airl(none, ['A']).S, 'F57 on without periods = plain AIRL');
   ok(dayCapacity(none) === undefined, 'dayCapacity undefined without periods');
 }
+{ // Optimize ends on the best order levelled with the options on, like Level (the search itself levels on the plain capacity)
+  const { scheduleActions } = await import('../src/state/schedule.js');
+  const two = [{ id: 'R', name: 'R', cap: 2, rate: 0, color: '#000' }];
+  const zero = { ext: { F57: { v: 1, avail: { R: [{ id: 'z', start: '2026-01-01', finish: '2026-01-02', qty: 0, repeat: 'none' }] } } } };
+  const optimize = (p) => {
+    const app = { E, project: p, order: p.activities.map(a => a.id), leveled: null, levelEvents: null, _opt: null, _undo: null, state: { anim: { phase: 'idle' }, objective: 'time' },
+      setState() {}, startLoop() {}, stopLoop() {}, histSnap() {}, tw: () => ({ iters: 20 }), pushUpdate() {}, toastUndo() {}, span: () => 0, unit: () => 'd', curSchedule: () => ({}),
+      bestKnown: () => null, persistBest() {} };
+    for (const k of ['levelPlan', 'safeLevel', 'runOptimize', 'completeSearch', 'snapUndo']) app[k] = scheduleActions[k];
+    app.runOptimize();
+    while (app._opt.iter < app._optTarget) app._opt.step();
+    app.completeSearch();
+    return app;
+  };
+  const p = withEngineOptions({ ...mk([['A', 3, [], { R: 2 }], ['B', 3, [], { R: 2 }]], two), ...zero }, { dayAvailability: { on: true, day0: '2026-01-01' } });
+  const a = optimize(p);
+  eq(starts(a.leveled, 'A', 'B'), starts(lvl(p, a.order), 'A', 'B'), 'Optimize with F57 on: the plan on screen is the best order levelled on the per-day quantity');
+  const cap = dayCapacity(p, '2026-01-01').R;
+  ok(a.leveled.usage.R.every((u, t) => u <= cap[t]), 'Optimize with F57 on: no day above the per-day quantity');
+  const q = on(mk([['A', 2], ['B', 2, [], { R: 1 }, { priority: 5 }]]), {}), b = optimize({ ...q, ...zero, ext: { ...zero.ext } });
+  eq(b.leveled.order, b.order, 'Optimize with F18a on: the plan keeps the order the search found');
+  const plain = mk([['A', 3], ['B', 2, ['A']]]), c = optimize(plain);
+  ok(c.leveled === c._opt.best.res, 'Optimize with every option off: the search result itself (unchanged)');
+}
 
 // ---------------------------------------------------------------- 3. neutral ON = baseline; ON with data: effect table
 const allOn = { priorityModel: { on: true, effective: true, relative: true, phase: true, urgency: true, field: 'LST' }, dayAvailability: { on: true, day0: '2026-01-01' } };
