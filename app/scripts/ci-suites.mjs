@@ -25,6 +25,7 @@ export const FAST = [
   'test:transport-client',
   'test:demo-project',
   'test:gantt-asgtree',
+  'test:gantt-selfields',
   'test:whatsnew',
   'test:props-windows',
   'test:help-e1-centreqty',
