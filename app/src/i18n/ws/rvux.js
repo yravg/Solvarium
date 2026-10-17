@@ -28,7 +28,7 @@ const T = [
   ['ws.rvux.playback', 'Playback', 'Putar ulang'],
   ['ws.rvux.playback_title', 'Show or hide the playback controls', 'Tampilkan atau sembunyikan kontrol putar ulang'],
   ['ws.rvux.fuse_strip', 'Fuse tab', 'Tab Fuse'],
-  ['ws.rvux.valid_dcma', 'DCMA 14-point and the active health checks on the open schedule', 'DCMA 14 poin dan pemeriksaan kesehatan aktif pada jadwal yang terbuka'],
+  ['ws.rvux.valid_dcma', 'SchedMate health checks (the metric set below) on the open schedule. Acumen Fuse\'s DCMA 14 Point, on the floats P6 stored in an imported XER, is under Assurance › Fuse.', 'Pemeriksaan kesehatan SchedMate (set metrik di bawah) pada jadwal yang terbuka. DCMA 14 Point milik Acumen Fuse, dengan float yang disimpan P6 di XER yang diimpor, ada di Assurance › Fuse.'],
   ['ws.rvux.valid_diag', 'Diagnostics: engine self-tests and method', 'Diagnostik: uji mandiri mesin dan metode'],
   ['ws.rvux.cmp_use_plans', 'Compare CPM with the levelled plan', 'Bandingkan CPM dengan rencana yang diratakan'],
   ['ws.rvux.cmp_or', 'No baseline yet. Compare the plans you have now, or pick a stored version as the baseline.', 'Belum ada baseline. Bandingkan rencana yang ada sekarang, atau pilih versi tersimpan sebagai baseline.'],

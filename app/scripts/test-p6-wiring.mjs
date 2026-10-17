@@ -13,9 +13,9 @@ import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { runParity } from '../src/analysis/parity/parity.js';
 import { analysisDates } from '../src/analysis/parity/api.js';
 import { cpmForApp } from '../src/analysis/parity/spiderLevel.js';
-import { xerToProject } from '../src/io/xer.js';
+import { xerToProject, parseXER } from '../src/io/xer.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
-import { runHealth } from '../src/agent/dcma.js';
+import { runHealth, buildHealthReportMd } from '../src/agent/dcma.js';
 import { minuteFloatText } from '../src/analysis/gantt/layers.js';
 import { tr } from '../src/i18n/index.js';
 import '../src/i18n/ws/index.js';
@@ -155,6 +155,17 @@ console.log('— 2. P6 profile, parity failed: checks read the values P6 stored,
   ok(neg.status === 'fail' && neg.ids.join(',') === 'D', 'negative float: D only, the float P6 stored (' + neg.ids + ')');
   ok(runHealth(app.project, base, app.activeScheme()).find(f => f.code === 'VT7').ids.length === 0, 'the day grid would have missed it');
   ok(scheduleOf(app.project, cv).byId.get('D').tfWd === -1, 'DCMA 14 #7 reads the same -1 d');
+  ok(buildHealthReportMd(app.project, cv, r.findings).includes('**Dates and floats:** as P6 stored them in the file · SchedMate health checks, not Acumen Fuse DCMA 14 Point'), 'the health report names its numbers and its definition');
+  ok(!buildHealthReportMd(app.project, base, r.findings).includes('**Dates and floats:**'), 'and adds nothing on the day grid');
+  // the agent's DCMA answer names both definitions; on an XER it quotes Fuse's DCMA 14 Point (fuse.js) on the values P6 stored
+  const ans = (await app.agentAnswerQuery({ type: 'dcma' })).text;
+  ok(/^SchedMate health checks \(metric set: /.test(ans), 'agent DCMA: the 13 checks are named as SchedMate health checks (' + ans.split('\n')[0] + ')');
+  ok(ans.includes('\nAcumen Fuse DCMA 14 Point (Fuse definitions on the dates and floats P6 stored in the file, no baseline loaded: every check filters on Baseline Duration, load one under Assurance › Fuse › Baseline…): 1. Logic 0'), 'agent DCMA: Fuse DCMA 14 Point line, Fuse\'s own numbers, and why they are 0 without a baseline');
+  app.state.an = { ...app.state.an, fuse: { baseline: { name: 'self.xer', xer: parseXER(xerFail) } } }; // the baseline the Fuse screen loaded
+  const ans2 = (await app.agentAnswerQuery({ type: 'dcma' })).text;
+  // hand-computed: Fuse DCMA 7 counts planned / in-progress normal + milestones with Baseline Duration > 0: D (-1 d) is a milestone with
+  // baseline duration 0, so Fuse counts 0 where SchedMate's VT7 (every activity) counts D
+  ok(/baseline self\.xer\): /.test(ans2) && / 7\. Negative Float 0 \(0%\) /.test(ans2) && / 6\. High Float 0 /.test(ans2), 'with the Fuse baseline: 6. High Float 0, 7. Negative Float 0 (0%)');
   const dv = app.dashVals(app.state, app.displayData(), 'ok', '#fff', '#000');
   ok(dv.cards.find(c => c.key === 'crit').value === '4', 'Dashboard critical count = P6 stored critical count (' + dv.cards.find(c => c.key === 'crit').value + ')');
   const a = app.project.activities.find(x => x.id === 'C'); a.dur += 1; app.state.editRev++;

@@ -27,7 +27,7 @@ const S = {
   'ws.fuse.col_od': ['Original Duration', 'Durasi awal'],
   'ws.fuse.col_rd': ['Remaining Duration', 'Durasi sisa'],
   'ws.fuse.col_tf': ['Total Float', 'Total Float'],
-  'ws.fuse.note': ['Float Criticality = 30 days. Score column not shown: Fuse\'s ribbon score is not reproduced yet.', 'Float Criticality = 30 hari. Kolom Score tidak ditampilkan: skor ribbon Fuse belum direproduksi.'],
+  'ws.fuse.note': ['Acumen Fuse definitions on the dates and floats P6 stored in the file (SchedMate\'s own health checks are on the Validation tab). Float Criticality = 30 days. Score column not shown: Fuse\'s ribbon score is not reproduced yet.', 'Definisi Acumen Fuse pada tanggal dan float yang disimpan P6 di berkas (pemeriksaan kesehatan SchedMate sendiri ada di tab Validation). Float Criticality = 30 hari. Kolom Score tidak ditampilkan: skor ribbon Fuse belum direproduksi.'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }
