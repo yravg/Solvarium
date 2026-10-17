@@ -15,6 +15,8 @@
 //           per iteration) and Duration histogram (hours). finP = the tracked milestones' P5 .. P95 finish (acumenPValue on both
 //           samples, days, no whole-day slack); durMean = the mean sampled duration of every activity Acumen sampled (level of effort left out), hours (+ 0.5 h:
 //           the histogram holds whole hours). Both compare two independent samples, so the same SE x sqrt(1 + 1/R) band applies.
+//           durHist: the run with Acumen's seed draws Acumen's numbers (.NET Random), so its whole-minute durations rounded to whole
+//           hours (half to even) must give each activity's Duration histogram exactly.
 // Prints cells compared, equal and % per metric. SKIPs (exit 0) without AIRL_ACUMEN_DIR / the fixture keys.
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -121,16 +123,24 @@ for (const [key, f] of fixtures) {
   });
   if (stored) {
     // every activity Acumen sampled (a Duration histogram with more than one value): mean duration in hours
-    const idx = new Map(net.tasks.map((t, i) => [t.code, i])), bad = [];
+    const idx = new Map(net.tasks.map((t, i) => [t.code, i])), bad = [], badHist = [];
+    const bankers = x => { const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : f + (f % 2); }; // .NET Math.Round, to even
     for (const [code, a] of stored.activities) {
       const i = idx.get(code), h = a.duration;
       if (i == null || !h || h.length < 2 || net.tasks[i].type === 'loe') continue; // a level of effort's span is not a sampled duration
       const theirs = h.reduce((s, [v, c]) => s + v * c, 0) / h.reduce((s, [, c]) => s + c, 0);
-      const { m, se } = stat(runs.map(run => run.durMean[i] / 60)), slack = 1.96 * se * Math.sqrt(1 + 1 / R) + 0.5, ok = Math.abs(m - theirs) <= slack;
+      const n = net.tasks.length, mean = run => { let s = 0; for (let it = 0; it < N0; it++) s += run.durations[it * n + i]; return s / N0 / 60; };
+      const { m, se } = stat(runs.map(mean)), slack = 1.96 * se * Math.sqrt(1 + 1 / R) + 0.5, ok = Math.abs(m - theirs) <= slack;
       cell('durMean', ok);
       if (!ok) bad.push(`${code} ${m.toFixed(1)}+-${slack.toFixed(1)}/${theirs.toFixed(1)}`);
+      // the run with Acumen's own seed draws Acumen's numbers (dotnetRandom): the histogram must be the same, bin for bin
+      const mine = new Map();
+      for (let it = 0; it < N0; it++) { const hr = bankers(runs[0].durations[it * n + i] / 60); mine.set(hr, (mine.get(hr) || 0) + 1); }
+      const same = mine.size === h.length && h.every(([v, c]) => mine.get(v) === c);
+      cell('durHist', same);
+      if (!same) badHist.push(code);
     }
-    console.log(`  stored durations: ${bad.length} activities outside the band${bad.length ? ': ' + bad.slice(0, 8).join('  ') : ''}`);
+    console.log(`  stored durations: ${bad.length} activities outside the band${bad.length ? ': ' + bad.slice(0, 8).join('  ') : ''}; ${badHist.length} histograms differ${badHist.length ? ': ' + badHist.slice(0, 8).join(' ') : ''}`);
   }
 }
 let N = 0, E = 0;
