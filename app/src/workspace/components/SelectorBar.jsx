@@ -10,7 +10,7 @@ import * as LA from './layoutActions.js';
 
 const tableOf = { act: 'activities', res: 'assignments', mat: null };
 
-export default function SelectorBar({ api, compact, tableView, onTableView, onManage, onMsg }) {
+export default function SelectorBar({ api, compact, inline, tableView, onTableView, onManage, onMsg }) {
   const T = (k, v) => api.t('ws.f20.' + k, v);
   const [menu, setMenu] = useState(false);
   const fileRef = useRef(null);
@@ -45,7 +45,7 @@ export default function SelectorBar({ api, compact, tableView, onTableView, onMa
   const box = (label, node, testid) => (<div className="c01-sel" data-testid={testid}><span className="c01-lbl">{label}</span>{node}</div>);
   const moved = compact && !tableView; // object view, structure and level live in the Navigator on the Gantt
   return (
-    <div className={'c01-selbar' + (compact ? ' compact' : '')} data-testid={compact ? 'f20-bar-compact' : 'f20-bar'}>
+    <div className={'c01-selbar' + (compact ? ' compact' : '') + (inline ? ' inline' : '')} data-testid={compact ? 'f20-bar-compact' : 'f20-bar'}>
       {moved ? null : box(T('object_view'), <select className="c01-in" value={view} data-testid="f20-view" aria-label={T('object_view')} onChange={e => setView(e.target.value)}>{objectViews(project).map(v => <option key={v.id} value={v.id} disabled={!v.available}>{T('ov_' + v.id) + (v.available ? '' : ' — ' + v.reason)}</option>)}</select>)}
       {moved ? null : box(T('structure'), <select className="c01-in" value={structure} data-testid="f20-structure" aria-label={T('structure')} onChange={e => setStructure(e.target.value)}>{st.map(s => <option key={s.id} value={s.id} disabled={!s.available}>{s.label + (s.available ? '' : ' — ' + s.reason)}</option>)}</select>)}
       {box(T('layout'), (
@@ -71,6 +71,9 @@ export default function SelectorBar({ api, compact, tableView, onTableView, onMa
           </div> : null}
           <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} data-testid="f20-file" onChange={e => { const f = e.target.files && e.target.files[0]; if (f) f.text().then(t => { try { LA.fromFile(api, t); msg(T('file_loaded')); } catch (er) { msg(er.message); } }); e.target.value = ''; }} />
         </span>), 'f20-layout-box')}
+      {inline ? box(T('level'), <select className="c01-in" value={level == null ? '' : level} data-testid="f20-level-select" aria-label={T('level')} title={T('level') + ' (Alt+1..9)'} onChange={e => setLevel(e.target.value ? +e.target.value : null)}>
+        {Array.from({ length: Math.min(9, lv) }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}<option value="">{T('all')}</option>
+      </select>, 'f20-level-box') : null}
       {!compact ? box(T('time_scale'), (
         <span className="c01-row" style={{ flexWrap: 'nowrap', gap: 4 }}>
           <button type="button" className="btn sm ghost" aria-label={T('finer')} onClick={() => setZoom(zi - 1)}>◀</button>

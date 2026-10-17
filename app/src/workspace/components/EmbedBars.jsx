@@ -5,7 +5,7 @@ import SelectorBar from './SelectorBar.jsx';
 import FilterSortMenu from './FilterSortMenu.jsx';
 import { useC01Css } from './c01css.js';
 
-export default function EmbedBars({ app, kind, mode, tableView }) {
+export default function EmbedBars({ app, kind, mode, tableView, inline }) {
   useC01Css();
   const api = app.wsApi();
   // the feature strings are in now: screens that were drawn before them (Gantt legend) redraw once with the real text
@@ -23,5 +23,5 @@ export default function EmbedBars({ app, kind, mode, tableView }) {
     return () => window.removeEventListener('keydown', h);
   }, [app, kind, tableView]);
   if (kind === 'filters') return <FilterSortMenu api={api} mode={mode} />;
-  return <div className="c01" style={{ height: 'auto', background: 'transparent', flex: 'none' }}><SelectorBar api={api} compact tableView={tableView} /></div>;
+  return <div className="c01" style={{ height: 'auto', background: 'transparent', flex: 'none', ...(inline ? { display: 'inline-flex' } : null) }}><SelectorBar api={api} compact inline={inline} tableView={tableView} /></div>;
 }

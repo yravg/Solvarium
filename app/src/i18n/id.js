@@ -4006,7 +4006,6 @@ export default {
   'gs.sortDir': 'Arah urutan',
   'gs.grp.asc': 'Naik',
   'gs.grp.desc': 'Turun',
-  'gs.sortInBands': 'Urutkan di dalam setiap pita (pengelompokan tetap)',
   'gs.openFilter': 'Ujung terbuka',
   'gs.of.none': 'Semua aktivitas',
   'gs.of.noPred': 'Tanpa pendahulu',

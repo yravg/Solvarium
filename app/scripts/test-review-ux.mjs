@@ -128,9 +128,9 @@ console.log('UX-07 Validation opens on DCMA 14-point');
     await pg.fill('[data-testid="wq-palette-input"]', q); await pg.waitForTimeout(200);
     const first = (await pg.locator('.wq-pal-row').first().innerText().catch(() => '')).split('\n')[0];
     ok(first.includes(want), '"' + q + '" -> ' + first);
-    if (q === 'critical path') { await shot(pg, '20'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(600); ok(/Critical path/.test(await pg.locator('[data-testid="gantt-crit-path"]').innerText().catch(() => '')) && await pg.locator('[data-testid="gantt-crit-path"][aria-pressed="true"]').count() === 1, 'UX-15: the palette applies the Critical path layout and the toggle shows it'); } else await pg.keyboard.press('Escape');
+    if (q === 'critical path') { await shot(pg, '20'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(600); ok(/Critical path/.test(await pg.locator('[data-testid="gantt-crit-path"]').getAttribute('aria-label').catch(() => '')) && await pg.locator('[data-testid="gantt-crit-path"][aria-pressed="true"]').count() === 1, 'UX-15: the palette applies the Critical path layout and the toggle shows it'); } else await pg.keyboard.press('Escape');
   }
-  ok(/MC/.test(await pg.locator('[data-testid="gantt-crit-toggle"]').innerText()), 'UX-15: the Monte Carlo colouring is named as such');
+  ok(/MC/.test(await pg.locator('[data-testid="gantt-crit-toggle"]').getAttribute('aria-label')), 'UX-15: the Monte Carlo colouring is named as such');
   await shot(pg, '15');
   await pg.context().close();
 }

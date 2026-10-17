@@ -273,23 +273,24 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
           {v.gtActMode ? <WsEmbed app={app} kind="filters" mode="gantt" /> : null}
           {v.gtActMode && v.gtLayoutPick ? (
             <span className="split" data-testid="gantt-crit-split">
-              <button type="button" className={'btn main' + (critPathOn ? ' on' : '')} data-testid="gantt-crit-path" aria-pressed={critPathOn} title={tr('ws.rvux.crit_path_title')} onClick={() => (critPathOn ? v.gtLayoutReset() : v.gtLayoutPick('b:critical'))}>{tr('ws.rvux.crit_path')}</button>
+              <button type="button" className={'btn main' + (critPathOn ? ' on' : '')} data-testid="gantt-crit-path" aria-pressed={critPathOn} title={tr('ws.rvux.crit_path_title')} aria-label={tr('ws.rvux.crit_path')} onClick={() => (critPathOn ? v.gtLayoutReset() : v.gtLayoutPick('b:critical'))}><G n="route" s={14} /></button>
               <button type="button" className={'btn chev' + (critPathOn ? ' on' : '')} data-testid="gantt-crit-menu" aria-haspopup="menu" aria-label={tr('ws.rvux.crit_path_more')} title={tr('ws.rvux.crit_path_more')} onClick={critMenu}><G n="chevd" s={11} /></button>
             </span>
           ) : null}
           <button type="button" className="btn" data-testid="gantt-zoom-select" aria-haspopup="menu" aria-label={tr('ws.rvux.timescale')} title={tr('ws.rvux.timescale')} onClick={zoomMenu}>{(v.gtZoomChips.find(z => z.key === v.gtZoomKey) || { label: tr('ws.rvux.timescale') }).label}<G n="chevd" s={11} /></button>
-          {ctx && v.gtActMode ? <button type="button" className={'btn' + (playOpen || playing ? ' on' : '')} data-testid="gantt-play-strip" aria-expanded={playOpen || playing} title={tr('ws.rvux.playback_title')} onClick={() => setPlayOpen(o => !(o || playing))}><G n={playing ? 'pause' : 'play'} s={12} /><span className="lbl">{tr('ws.rvux.playback')}</span><G n={playOpen || playing ? 'chevu' : 'chevd'} s={11} /></button> : null}
-          {ctx && v.gtActMode ? <button type="button" className={'btn' + (critOn ? ' on' : '')} data-testid="gantt-crit-toggle" aria-pressed={critWant} onClick={() => ctx.setAn('risk', { ganttColor: critWant ? null : 'crit' })} title={tr('gantt.crit_toggle_title')}>{tr('gantt.crit_toggle')}</button> : null}
-          {v.gtHasWbs ? <button type="button" className={'btn' + (v.gtWbsOn ? ' on' : '')} data-testid="gantt-wbs-toggle" aria-pressed={!!v.gtWbsOn} onClick={v.gtWbsToggle}>{v.gtWbsLabel}</button> : null}
-          {v.gtHasWbs ? <button type="button" className="btn" data-testid="gantt-group-sort" onClick={v.gtGroupOpen}>{tr('ws.gt.group_sort')}</button> : null}
+          {ctx && v.gtActMode ? <button type="button" className={'btn' + (playOpen || playing ? ' on' : '')} data-testid="gantt-play-strip" aria-expanded={playOpen || playing} aria-label={tr('ws.rvux.playback')} title={tr('ws.rvux.playback_title')} onClick={() => setPlayOpen(o => !(o || playing))}><G n={playing ? 'pause' : 'play'} s={12} /><G n={playOpen || playing ? 'chevu' : 'chevd'} s={11} /></button> : null}
+          {ctx && v.gtActMode ? <button type="button" className={'btn' + (critOn ? ' on' : '')} data-testid="gantt-crit-toggle" aria-pressed={critWant} onClick={() => ctx.setAn('risk', { ganttColor: critWant ? null : 'crit' })} title={tr('gantt.crit_toggle_title')} aria-label={tr('gantt.crit_toggle')}><G n="alert" s={14} /></button> : null}
+          <WsEmbed app={app} kind="selector" inline />
+          {v.gtHasWbs ? <button type="button" className={'btn' + (v.gtWbsOn ? ' on' : '')} data-testid="gantt-wbs-toggle" aria-pressed={!!v.gtWbsOn} aria-label={v.gtWbsLabel} title={v.gtWbsLabel} onClick={v.gtWbsToggle}><G n="tree" s={14} /></button> : null}
+          {v.gtHasWbs ? <button type="button" className="btn" data-testid="gantt-group-sort" aria-label={tr('ws.gt.group_sort')} title={tr('ws.gt.group_sort')} onClick={v.gtGroupOpen}><G n="sort" s={14} /></button> : null}
           <ResXTools v={v} />
           {v.gtActMode ? <DiagramsMenu v={v} /> : null}
           {v.gtActMode && v.gtAcwpRows != null ? <span data-testid="gantt-acwp-rows" role="status" title={tr('ws.f07.pane_acwp')} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 12, border: '1px solid var(--line-2)', fontSize: 11, color: 'var(--accent-ink)', whiteSpace: 'nowrap' }}><span aria-hidden="true">{'✓ '}</span>{tr('ws.gt.acwp_rows', { n: v.gtAcwpRows })}</span> : null}
-          {v.gtActMode && v.gtAsg ? <button type="button" className={'btn' + (v.gtAsg.on ? ' on' : '')} data-testid="gantt-asg-show" aria-pressed={v.gtAsg.on ? 'true' : 'false'} title={tr('ws.gt.asg_show_t')} aria-label={tr('ws.gt.asg_show_t')} onClick={() => v.gtAsgShow(!v.gtAsg.on)}>{tr('ws.gt.asg_show')}</button> : null}
+          {v.gtActMode && v.gtAsg ? <button type="button" className={'btn' + (v.gtAsg.on ? ' on' : '')} data-testid="gantt-asg-show" aria-pressed={v.gtAsg.on ? 'true' : 'false'} title={tr('ws.gt.asg_show_t')} aria-label={tr('ws.gt.asg_show_t')} onClick={() => v.gtAsgShow(!v.gtAsg.on)}><G n="users" s={14} /></button> : null}
           {v.gtActMode && v.gtAsg && v.gtAsg.on && v.gtAsg.has ? (
             <>
-              <button type="button" className="btn" data-testid="gantt-asg-expand" title={tr('ws.gt.asg_expand_t')} aria-label={tr('ws.gt.asg_expand_t')} onClick={() => v.gtAsgAll(true)}>{tr('ws.gt.asg_expand')}</button>
-              <button type="button" className="btn" data-testid="gantt-asg-collapse" title={tr('ws.gt.asg_collapse_t')} aria-label={tr('ws.gt.asg_collapse_t')} onClick={() => v.gtAsgAll(false)}>{tr('ws.gt.asg_collapse')}</button>
+              <button type="button" className="btn" data-testid="gantt-asg-expand" title={tr('ws.gt.asg_expand_t')} aria-label={tr('ws.gt.asg_expand_t')} onClick={() => v.gtAsgAll(true)}><G n="plus" s={14} /></button>
+              <button type="button" className="btn" data-testid="gantt-asg-collapse" title={tr('ws.gt.asg_collapse_t')} aria-label={tr('ws.gt.asg_collapse_t')} onClick={() => v.gtAsgAll(false)}><G n="minus" s={14} /></button>
             </>
           ) : null}
           {v.gtActMode && app.wsFeature && app.wsFeature('F108') ? <button type="button" className="btn" data-testid="gt-formulas" title={tr('ws.e2.fm_tb_tip')} onClick={() => app.wsOpen('F108', { ids: v.gtRows.filter(r => r.isAct).map(r => r.aid) })}>{tr('ws.e2.fm_title')}</button> : null}
@@ -361,15 +362,14 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   const body = (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '6px 12px 8px' }}>
       {toolSlot ? createPortal(tool, toolSlot) : tool}
-      {optsOpen ? createPortal(<div className="gt-opts-pop" role="dialog" data-testid="gantt-opts-pop" aria-label={tr('ws.rb.c_gtopts')} style={optsPos()}>{opts}</div>, document.body) : null}
       {app.state.gtGroupDlg ? <GroupSortDialog app={app} /> : null}
+      {optsOpen ? createPortal(<div className="gt-opts-pop" role="dialog" data-testid="gantt-opts-pop" aria-label={tr('ws.rb.c_gtopts')} style={optsPos()}>{opts}</div>, document.body) : null}
       <div style={{ flex: 1, minHeight: 0, background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <WsEmbed app={app} kind="selector" />
         {ctx && v.gtActMode && (playOpen || playing) ? <PlayBar ctx={ctx} /> : null}
         {v.gtMatInfo ? (v.gtMatInfo.kind === 'error' ? (
           <div role="alert" data-testid="gantt-mat-error" style={{ flex: 'none', margin: '6px 14px', padding: '8px 12px', border: '1px solid #D9482B', borderRadius: 8, background: '#FBE9E4', color: '#9A2E17', fontSize: 11 }}><b>{tr('ws.gt.mat_err_t')}</b> {tr('ws.gt.mat_err_b')}</div>
         ) : (
-          <div data-testid={v.gtMatInfo.kind === 'locked' ? 'gantt-mat-locked' : 'gantt-mat-empty'} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: '4px 14px', borderBottom: '1px solid #EAE0CC', background: '#F6F0E2', fontSize: 11, color: '#5C6B60', flexWrap: 'wrap' }}>
+          <div data-testid={v.gtMatInfo.kind === 'locked' ? 'gantt-mat-locked' : 'gantt-mat-empty'} style={{ order: 99, flex: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: '4px 14px', borderTop: '1px solid #EAE0CC', background: '#F6F0E2', fontSize: 11, color: '#5C6B60', flexWrap: 'wrap' }}>
             <G n={v.gtMatInfo.kind === 'locked' ? 'lock' : 'info'} s={12} /><span>{tr(v.gtMatInfo.kind === 'locked' ? 'ws.gt.mat_locked' : 'ws.gt.mat_empty')}</span>
             {v.gtMatInfo.open ? <button type="button" className="btn" data-testid="gantt-mat-open" onClick={v.gtMatInfo.open}>{tr('ws.gt.mat_open')}</button> : null}
           </div>

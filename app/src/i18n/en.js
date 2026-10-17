@@ -4006,7 +4006,6 @@ export default {
   'gs.sortDir': 'Sort direction',
   'gs.grp.asc': 'Ascending',
   'gs.grp.desc': 'Descending',
-  'gs.sortInBands': 'Sort inside each band (keep the grouping)',
   'gs.openFilter': 'Open ends',
   'gs.of.none': 'All activities',
   'gs.of.noPred': 'No predecessor',
