@@ -81,6 +81,7 @@
     "test:spider-fields-golden": "node scripts/test-spider-fields-golden.mjs",
     "test:risk-fields": "node scripts/test-risk-fields.mjs",
     "test:fld-attrs": "node scripts/test-fld-attrs.mjs",
+    "test:spider-fld-assign": "node scripts/test-spider-fld-assign.mjs",
     "test:e2e-gantt": "node scripts/test-e2e-gantt.mjs",
     "test:revision-diff": "node scripts/test-revision-diff.mjs",
     "test:compare-objects": "node scripts/test-compare-objects.mjs",

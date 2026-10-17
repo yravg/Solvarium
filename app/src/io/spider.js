@@ -271,7 +271,7 @@ export const KEEP_COLS = {
   // what the resource-constrained scheduling (spiderRsc.js readSpiderResourceModel) reads besides the above: skill pools, crews and their members
   resourcesSkills: ['Code', 'Name', 'ContentCodes'],
   resourcesMults: ['Code', 'Name', 'ContentCodes'],
-  assignsResourcesMults: ['OperCode', 'Code', 'Number', 'NumPlan', 'Load', 'LoadMin', 'Variable', 'CostTotal'],
+  assignsResourcesMults: ['OperCode', 'Code', 'Number', 'NumPlan', 'NumberMin', 'Load', 'LoadMin', 'Variable', 'CostTotal'], // NumberMin: Select fields Quantity [Minimal] of a crew row (spiderFields/assign.js)
   assignsResourcesSkills: ['OperCode', 'Code', 'Number', 'Load', 'DPH', 'ResMultCode', 'Variable', 'NumberMin', 'LoadMin', 'CostTotal'], // assignrespool: a skill assigned straight to an activity (ResMultCode empty), else the result of a crew
   resourcesCosts: ['ResCode', 'CostCode', 'Hour'], // the hourly rate: "the cheaper resource" tie-break of a skill pool (spiderPools.js)
   wbs: ['Code', 'RespStruct'],

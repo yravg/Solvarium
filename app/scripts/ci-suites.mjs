@@ -29,6 +29,7 @@ export const FAST = [
   'test:spider-fields-golden',
   'test:risk-fields',
   'test:fld-attrs',
+  'test:spider-fld-assign',
   'test:whatsnew',
   'test:props-windows',
   'test:help-e1-centreqty',
