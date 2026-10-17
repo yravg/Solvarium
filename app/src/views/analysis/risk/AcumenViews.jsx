@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { scoreColor, riskScore, DEFAULT_THRESHOLDS } from '../../../io/acumenRisk.js';
 import { acumenMitigation } from '../../../analysis/risk/acumen.js';
 import { SCENARIOS, driversOf } from '../../../analysis/risk/acumenState.js';
 import { tr } from '../../../i18n/index.js';
 
-// Acumen Risk workspace (ACC-RISK.2): the S3 // Risk tab of Deltek Acumen 8.11 as one dialog. Ribbon (Run Risk Analysis and its
-// options, Risk Exposure at, Show Top, Duration Time Unit), left panel = the key activities, right panel = one view:
+// Acumen Risk workspace (ACC-RISK.2, ACC-FUSE.11): the S3 // Risk tab of Deltek Acumen 8.11 (Risk > Acumen Risk). Ribbon in Acumen's group
+// order (Duration Time Unit, Risk Exposure at, Show Top, Run Risk Analysis and its options, Templates, Import / Publish), left panel = the key activities, right panel = one view:
 // Risk Exposure (histogram + cumulative curve + metric grid), Risk Drivers (Schedule Contribution tornado, % Criticality,
 // Activities / Risk Events), Risk Register (Risk / Current / Mitigation / Mitigated column groups, Mappings and Mitigation Steps),
 // Uncertainty Factor Editor, Risk Matrix (Event Impact, Probability / Scoring Template, Color Thresholds), Mitigation Analysis,
@@ -283,8 +282,16 @@ function Briefing({ res, unit, topN, toast }) {
 }
 
 // ---------------------------------------------------------------- the workspace
-export const VIEWS = ['exposure', 'drivers', 'register', 'uncertainty', 'matrix', 'mitigation', 'briefing'];
-export default function AcumenWorkspace({ A, set, run, busy, live, canRun, close, toast }) {
+// Right Panel views (Acumen's Views > Right Panel order), then the Templates group's two editors and the Import / Publish group's briefing.
+export const VIEWS = ['exposure', 'drivers', 'register', 'mitigation', 'uncertainty', 'matrix', 'briefing'];
+const PANEL = VIEWS.slice(0, 4), TEMPLATES = ['uncertainty', 'matrix'];
+const Grp = ({ name, children }) => (
+  <div role="group" aria-label={name} style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '0 10px', borderRight: '1px solid #E3E8EE' }}>
+    <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexGrow: 1 }}>{children}</div>
+    <span style={{ fontSize: 9.5, color: '#6B7785', textAlign: 'center' }}>{name}</span>
+  </div>);
+const tabStyle = on => ({ border: '1px solid #C9D1DB', borderBottom: 0, background: on ? '#fff' : '#EEF1F5', fontSize: 11, padding: '3px 10px', borderRadius: '4px 4px 0 0', cursor: 'pointer' });
+export default function AcumenWorkspace({ A, set, run, busy, live, canRun, toast, files, importBtn }) {
   const res = A.result, view = VIEWS.includes(A.view) ? A.view : 'exposure', unit = A.unit === 'h' ? 'h' : 'd';
   const k = res ? Math.min(res.rows.length - 1, Math.max(0, +A.sel || 0)) : 0, row = res && res.rows[k];
   const [opts, setOpts] = useState(false);
@@ -299,59 +306,59 @@ export default function AcumenWorkspace({ A, set, run, busy, live, canRun, close
     set(patch);
   };
   const needsRun = ['exposure', 'drivers', 'briefing'].includes(view) && !row;
-  // a portal: an ancestor with a transform would make position: fixed relative to it
-  return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={tr('ws.acr.title')} data-testid="acr-workspace" onKeyDown={e => e.key === 'Escape' && close()}
-      style={{ position: 'fixed', inset: 0, background: 'rgba(20,30,40,.45)', zIndex: 1000, display: 'flex', alignItems: 'stretch', justifyContent: 'center', padding: 16 }}>
-      <div className="panel" style={{ width: 'min(1280px, 100%)', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#F4F6F9' }}>
-        <div style={{ ...HEAD, display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}><span>{tr('ws.acr.title')}</span><div style={{ flexGrow: 1 }} />
-          <button type="button" className="btn ghost sm" style={{ color: '#fff' }} autoFocus onClick={close} aria-label={tr('ws.acr.close')}>×</button></div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '6px 10px', borderBottom: '1px solid #C9D1DB', background: '#fff', fontSize: 11 }}>
+  const btn = v => ({ type: 'button', 'aria-pressed': v === view, 'data-testid': 'acr-view-' + v, className: 'btn sm' + (v === view ? ' cream' : ' ghost'), onClick: () => set({ view: v }) });
+  // the S3 // Risk ribbon in Acumen's group order: Activities, Risk Exposure, Risk Drivers, Analysis, Templates, Import / Publish
+  return (
+    <div className="panel" role="region" data-testid="acr-workspace" aria-label={tr('ws.acr.title')} style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#F4F6F9', height: '100%', minHeight: 560 }}>
+      <div style={{ display: 'flex', alignItems: 'stretch', flexWrap: 'wrap', rowGap: 6, padding: '6px 0', borderBottom: '1px solid #C9D1DB', background: '#fff', fontSize: 11 }}>
+        <Grp name={tr('ws.acr.g_activities')}><label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><span className="lbl">{tr('ws.acr.unit')}</span>
+          <select className="cell" data-testid="acr-unit" value={unit} onChange={e => set({ unit: e.target.value })}><option value="d">{tr('ws.acr.days')}</option><option value="h">{tr('ws.acr.hours')}</option></select></label></Grp>
+        <Grp name={tr('ws.acr.v_exposure')}><label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><span className="lbl">{tr('ws.acr.p_value')}</span>
+          <select className="cell" data-testid="acr-p" value={A.pValue ?? 80} onChange={e => setP(+e.target.value)}>{Array.from({ length: 19 }, (_, i) => 5 + 5 * i).map(p => <option key={p} value={p}>{'P' + p}</option>)}</select></label></Grp>
+        <Grp name={tr('ws.acr.v_drivers')}><label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><span className="lbl">{tr('ws.acr.show_top')}</span>
+          <select className="cell" value={A.topN ?? 10} onChange={e => set({ topN: +e.target.value })}>{[3, 5, 10, 15, 20].map(n => <option key={n} value={n}>{n}</option>)}<option value={0}>{tr('ws.acr.all')}</option></select></label></Grp>
+        <Grp name={tr('ws.acr.g_analysis')}>
           <button type="button" className="btn ink sm" data-testid="acr-run" disabled={!canRun || busy} onClick={run}>{busy ? tr('risk.acu_running') : tr('ws.acr.run')}</button>
-          <button type="button" className="btn cream ghost sm" aria-expanded={opts} data-testid="acr-options" onClick={() => setOpts(!opts)}>{tr('ws.acr.options')}</button>
-          <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><span className="lbl">{tr('ws.acr.p_value')}</span>
-            <select className="cell" data-testid="acr-p" value={A.pValue ?? 80} onChange={e => setP(+e.target.value)}>{Array.from({ length: 19 }, (_, i) => 5 + 5 * i).map(p => <option key={p} value={p}>{'P' + p}</option>)}</select></label>
-          <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><span className="lbl">{tr('ws.acr.show_top')}</span>
-            <select className="cell" value={A.topN ?? 10} onChange={e => set({ topN: +e.target.value })}>{[3, 5, 10, 15, 20].map(n => <option key={n} value={n}>{n}</option>)}<option value={0}>{tr('ws.acr.all')}</option></select></label>
-          <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><span className="lbl">{tr('ws.acr.unit')}</span>
-            <select className="cell" data-testid="acr-unit" value={unit} onChange={e => set({ unit: e.target.value })}><option value="d">{tr('ws.acr.days')}</option><option value="h">{tr('ws.acr.hours')}</option></select></label>
-        </div>
-        {opts ? (
-          <div data-testid="acr-options-pane" style={{ display: 'flex', gap: 24, flexWrap: 'wrap', padding: '8px 12px', background: '#fff', borderBottom: '1px solid #C9D1DB', fontSize: 11 }}>
-            <fieldset style={{ border: 0, padding: 0 }}><legend className="lbl">{tr('ws.acr.simulation')}</legend>
-              <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>{tr('ws.acr.iterations')}<input className="cell mono" style={{ width: 64 }} value={A.iterations ?? 1000} onChange={e => set({ iterations: e.target.value })} /></label></fieldset>
-            <fieldset style={{ border: 0, padding: 0 }}><legend className="lbl">{tr('ws.acr.scenarios')}</legend>
-              {SCENARIOS.map(s => <label key={s} style={{ display: 'flex', gap: 4 }}><input type="radio" name="acr-sc" data-testid={'acr-sc-' + s} checked={(A.scenario || 'none') === s} onChange={() => set({ scenario: s })} />{tr('ws.acr.sc_' + s)}</label>)}</fieldset>
-            <fieldset style={{ border: 0, padding: 0 }}><legend className="lbl">{tr('ws.acr.repeat')}</legend>
-              <label style={{ display: 'flex', gap: 4 }}><input type="checkbox" checked={A.fixedSeed !== false} onChange={e => set({ fixedSeed: e.target.checked })} />{tr('ws.acr.fixed_seed')}</label>
-              <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>{tr('ws.acr.seed')}<input className="cell mono" style={{ width: 64 }} disabled={A.fixedSeed === false} value={A.seed ?? 1} onChange={e => set({ seed: e.target.value })} /></label></fieldset>
-            <fieldset style={{ border: 0, padding: 0 }}><legend className="lbl">{tr('ws.acr.prob_mode')}</legend>
-              {['bernoulli', 'multiply'].map(m => <label key={m} style={{ display: 'flex', gap: 4 }}><input type="radio" name="acr-pm" checked={(A.probMode || 'bernoulli') === m} onChange={() => set({ probMode: m })} />{tr('ws.acr.pm_' + m)}</label>)}</fieldset>
-          </div>) : null}
-        <div style={{ display: 'grid', gridTemplateColumns: '240px minmax(0, 1fr)', flexGrow: 1, minHeight: 0 }}>
-          <Sec title={tr('ws.acr.activities')} testid="acr-left">
-            <div role="listbox" aria-label={tr('ws.acr.activities')} style={{ overflow: 'auto', background: '#fff', flexGrow: 1 }}>
-              {res ? res.rows.map((r, j) => <div key={r.code} role="option" aria-selected={j === k} tabIndex={0} onClick={() => set({ sel: j })} onKeyDown={e => e.key === 'Enter' && set({ sel: j })}
-                style={{ padding: '4px 8px', fontSize: 11, cursor: 'pointer', background: j === k ? '#DCE6F2' : undefined, borderBottom: '1px solid #EEF1F5' }}><b className="mono">{r.code}</b>{' ' + r.name}</div>) : <Empty text={tr('ws.acr.no_run')} />}
-            </div>
-          </Sec>
-          <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-            <div role="tablist" aria-label={tr('ws.acr.views')} style={{ display: 'flex', gap: 2, padding: '4px 6px 0', background: '#E3E8EE', flexWrap: 'wrap' }}>
-              {VIEWS.map(v => <button key={v} type="button" role="tab" aria-selected={v === view} data-testid={'acr-view-' + v} onClick={() => set({ view: v })}
-                style={{ border: '1px solid #C9D1DB', borderBottom: 0, background: v === view ? '#fff' : '#EEF1F5', fontSize: 11, padding: '3px 10px', borderRadius: '4px 4px 0 0', cursor: 'pointer' }}>{tr('ws.acr.v_' + v)}</button>)}
-            </div>
-            <div role="tabpanel" style={{ flexGrow: 1, overflow: 'auto', padding: 10, background: '#fff' }}>
-              {needsRun ? <Empty text={tr('ws.acr.no_run')} />
-                : view === 'exposure' ? <Exposure row={row} res={res} />
-                  : view === 'drivers' ? <>{!(live && live.result === res) && res.p !== +(A.pValue ?? 80) ? <span className="cap">{tr('ws.acr.stale_p')}</span> : null}<Drivers row={row} A={A} set={set} unit={unit} /></>
-                    : view === 'register' ? <Register A={A} set={set} />
-                      : view === 'uncertainty' ? <Uncertainty A={A} set={set} />
-                        : view === 'matrix' ? <Matrix A={A} />
-                          : view === 'mitigation' ? <Mitigation A={A} live={live} k={k} unit={unit} toast={toast} />
-                            : <Briefing res={res} unit={unit} topN={+A.topN || 10} toast={toast} />}
-            </div>
+          <button type="button" className="btn cream ghost sm" aria-expanded={opts} data-testid="acr-options" onClick={() => setOpts(!opts)}>{tr('ws.acr.options')}</button></Grp>
+        <Grp name={tr('ws.acr.g_templates')}>{TEMPLATES.map(v => <button key={v} {...btn(v)}>{tr('ws.acr.t_' + v)}</button>)}</Grp>
+        <Grp name={tr('ws.acr.g_publish')}>{importBtn}<button {...btn('briefing')}>{tr('ws.acr.v_briefing')}</button></Grp>
+      </div>
+      {opts ? (
+        <div data-testid="acr-options-pane" style={{ display: 'flex', gap: 24, flexWrap: 'wrap', padding: '8px 12px', background: '#fff', borderBottom: '1px solid #C9D1DB', fontSize: 11 }}>
+          <fieldset style={{ border: 0, padding: 0 }}><legend className="lbl">{tr('ws.acr.simulation')}</legend>
+            <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>{tr('ws.acr.iterations')}<input className="cell mono" style={{ width: 64 }} value={A.iterations ?? 1000} onChange={e => set({ iterations: e.target.value })} /></label></fieldset>
+          <fieldset style={{ border: 0, padding: 0 }}><legend className="lbl">{tr('ws.acr.scenarios')}</legend>
+            {SCENARIOS.map(s => <label key={s} style={{ display: 'flex', gap: 4 }}><input type="radio" name="acr-sc" data-testid={'acr-sc-' + s} checked={(A.scenario || 'none') === s} onChange={() => set({ scenario: s })} />{tr('ws.acr.sc_' + s)}</label>)}</fieldset>
+          <fieldset style={{ border: 0, padding: 0 }}><legend className="lbl">{tr('ws.acr.repeat')}</legend>
+            <label style={{ display: 'flex', gap: 4 }}><input type="checkbox" checked={A.fixedSeed !== false} onChange={e => set({ fixedSeed: e.target.checked })} />{tr('ws.acr.fixed_seed')}</label>
+            <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>{tr('ws.acr.seed')}<input className="cell mono" style={{ width: 64 }} disabled={A.fixedSeed === false} value={A.seed ?? 1} onChange={e => set({ seed: e.target.value })} /></label></fieldset>
+          <fieldset style={{ border: 0, padding: 0 }}><legend className="lbl">{tr('ws.acr.prob_mode')}</legend>
+            {['bernoulli', 'multiply'].map(m => <label key={m} style={{ display: 'flex', gap: 4 }}><input type="radio" name="acr-pm" checked={(A.probMode || 'bernoulli') === m} onChange={() => set({ probMode: m })} />{tr('ws.acr.pm_' + m)}</label>)}</fieldset>
+        </div>) : null}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '6px 10px', background: '#fff', borderBottom: '1px solid #C9D1DB', fontSize: 11 }}>{files}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: '240px minmax(0, 1fr)', flexGrow: 1, minHeight: 0 }}>
+        <Sec title={tr('ws.acr.activities')} testid="acr-left">
+          <div role="listbox" aria-label={tr('ws.acr.activities')} style={{ overflow: 'auto', background: '#fff', flexGrow: 1 }}>
+            {res ? res.rows.map((r, j) => <div key={r.code} role="option" aria-selected={j === k} tabIndex={0} onClick={() => set({ sel: j })} onKeyDown={e => e.key === 'Enter' && set({ sel: j })}
+              style={{ padding: '4px 8px', fontSize: 11, cursor: 'pointer', background: j === k ? '#DCE6F2' : undefined, borderBottom: '1px solid #EEF1F5' }}><b className="mono">{r.code}</b>{' ' + r.name}</div>) : <Empty text={tr('ws.acr.no_run')} />}
+          </div>
+        </Sec>
+        <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+          <div role="tablist" aria-label={tr('ws.acr.views')} style={{ display: 'flex', gap: 2, padding: '4px 6px 0', background: '#E3E8EE', flexWrap: 'wrap' }}>
+            {PANEL.map(v => <button key={v} type="button" role="tab" aria-selected={v === view} data-testid={'acr-view-' + v} onClick={() => set({ view: v })} style={tabStyle(v === view)}>{tr('ws.acr.v_' + v)}</button>)}
+            {PANEL.includes(view) ? null : <span role="tab" aria-selected="true" style={tabStyle(true)}>{tr('ws.acr.v_' + view)}</span>}
+          </div>
+          <div role="tabpanel" style={{ flexGrow: 1, overflow: 'auto', padding: 10, background: '#fff' }}>
+            {needsRun ? <Empty text={tr('ws.acr.no_run')} />
+              : view === 'exposure' ? <Exposure row={row} res={res} />
+                : view === 'drivers' ? <>{!(live && live.result === res) && res.p !== +(A.pValue ?? 80) ? <span className="cap">{tr('ws.acr.stale_p')}</span> : null}<Drivers row={row} A={A} set={set} unit={unit} /></>
+                  : view === 'register' ? <Register A={A} set={set} />
+                    : view === 'uncertainty' ? <Uncertainty A={A} set={set} />
+                      : view === 'matrix' ? <Matrix A={A} />
+                        : view === 'mitigation' ? <Mitigation A={A} live={live} k={k} unit={unit} toast={toast} />
+                          : <Briefing res={res} unit={unit} topN={+A.topN || 10} toast={toast} />}
           </div>
         </div>
       </div>
-    </div>, document.body);
+    </div>);
 }

@@ -14,7 +14,7 @@ export const STYLES = [
 const P6_EXISTING = new Set(['edit', 'schedule.calc', 'schedule.layout', 'schedule.display', 'plan.file']);
 export const styleOf = (b) => (b.style || (P6_EXISTING.has(b.id) ? 'p6' : 'airl'));
 
-// spec: 'f:ID' feature window | 'cmd:id' registry command | 'tab:k' | 'sub:tab:sub' | 'calc:c' | 'gv:view' | 'gp:tab' | 'panel:sec' | 'act:name'
+// spec: 'f:ID' feature window | 'cmd:id' registry command | 'tab:k' | 'sub:tab:sub' | 'calc:c' | 'gv:view' | 'gp:tab' | 'panel:sec' | 'act:name' | 'acr:view' (Risk > Acumen Risk on that view; 'acr:run' runs it)
 // bar:  [style, id, home group, caption, [[label, glyph, spec, full name?], ...]]  (full name = the tooltip when the label is shortened)
 const BARS = [
   ['p6', 'project', 'plan', 'Project', [['Projects', 'folder', 'tab:projects'], ['Resources', 'users', 'f:F17'], ['Reports', 'doc', 'tab:reports'], ['Tracking', 'bars', 'f:F54'], ['Structure', 'tree', 'f:F21'], ['Portfolios', 'layers', 'f:F75'], ['Roles', 'tag', 'f:F51'], ['OBS', 'org', 'f:F74']]],
@@ -40,12 +40,12 @@ const BARS = [
   ['sp', 'risk', 'risk', 'Spider Risk', [['Analyze risks', 'alert', 'f:F43'], ['Monte Carlo', 'play', 'f:F66'], ['Three scenarios', 'layers', 'f:F60'], ['Targets', 'flag', 'f:F63']]],
   // Deltek Acumen Fuse & Risk: the toolbars of the Fuse tab only (home 'fuse'); Maintain never carries them onto the other groups (owner order 17 Oct)
   ['fuse', 'project', 'fuse', 'Fuse Project', [['Import', 'dl', 'f:F16'], ['Open', 'folder', 'cmd:open-storage'], ['Projects', 'folder', 'tab:projects'], ['Portfolio', 'layers', 'sub:projects:portfolio'], ['Fields', 'doc', 'tab:data'], ['Export', 'share', 'f:F12']]],
-  ['fuse', 'analysis', 'fuse', 'Fuse Analysis', [['Ribbon', 'check', 'sub:assurance:ribbon', 'Ribbon Analyzer'], ['Quality', 'tag', 'sub:assurance:quality', 'Schedule Quality'], ['Fuse Index', 'bars', 'sub:assurance:scorecard'], ['Metrics', 'calc', 'sub:assurance:metrics'], ['Logic', 'route', 'sub:assurance:cleanse'], ['Benchmark', 'search', 'sub:assurance:benchmark', 'Benchmarking'], ['DCMA', 'shield', 'f:F85', 'DCMA 14-Point']]],
+  ['fuse', 'analysis', 'fuse', 'Fuse Analysis', [['Ribbon', 'check', 'sub:assurance:fuse', 'Ribbon Analyzer'], ['Quality', 'tag', 'sub:assurance:quality', 'Schedule Quality'], ['Fuse Index', 'bars', 'sub:assurance:scorecard'], ['Metrics', 'calc', 'sub:assurance:metrics'], ['Logic', 'route', 'sub:assurance:cleanse'], ['Benchmark', 'search', 'sub:assurance:benchmark', 'Benchmarking'], ['DCMA', 'shield', 'f:F85', 'DCMA 14-Point']]],
   ['fuse', 'filter', 'fuse', 'Fuse Filter', [['Filter', 'filter', 'cmd:filter'], ['Group by', 'tree', 'gp:rows'], ['Codes', 'tag', 'f:F49', 'Activity codes']]],
-  ['fuse', 'risk', 'fuse', 'Acumen Risk', [['Inputs', 'sliders', 'sub:risk:inputs', 'Risk Inputs'], ['Register', 'note', 'sub:risk:register', 'Risk Register'], ['Run', 'play', 'f:F66', 'Run Risk Analysis'], ['Results', 'bars', 'sub:risk:results', 'Risk Results'], ['Paths', 'tree', 'sub:risk:paths', 'Risk Paths'], ['Exposure', 'info', 'sub:risk:exposure'], ['Cost', 'dollar', 'sub:risk:costrisk', 'Cost Risk'], ['Weather', 'bell', 'sub:risk:weather'], ['Scenarios', 'views', 'sub:risk:scenarios']]],
+  ['fuse', 'risk', 'fuse', 'Acumen Risk', [['Run', 'play', 'acr:run', 'Run Risk Analysis'], ['Exposure', 'info', 'acr:exposure', 'Risk Exposure'], ['Drivers', 'bars', 'acr:drivers', 'Risk Drivers'], ['Register', 'note', 'acr:register', 'Risk Register'], ['Mitigation', 'shield', 'acr:mitigation', 'Mitigation Analysis'], ['Uncertainty', 'sliders', 'acr:uncertainty', 'Uncertainty Factor Editor'], ['Matrix', 'layers', 'acr:matrix', 'Risk Matrix'], ['Briefing', 'doc', 'acr:briefing', 'Executive Briefing']]],
   ['fuse', 'accel', 'fuse', 'Fuse Acceleration', [['Acceleration', 'spark', 'sub:timecost:crash'], ['Candidates', 'search', 'sub:timecost:candidates'], ['Network', 'tree', 'sub:timecost:network']]],
   ['fuse', 'forensics', 'fuse', 'Fuse Forensics', [['Compare', 'exchange', 'sub:forensics:compare'], ['Windows', 'max', 'sub:forensics:windows'], ['Half-step', 'predin', 'sub:forensics:halfstep'], ['TIA', 'alert', 'sub:forensics:tia'], ['Trend', 'level', 'sub:forensics:trend'], ['EoT', 'clock', 'sub:forensics:eot']]],
-  ['fuse', 'report', 'fuse', 'Fuse Report', [['Dashboard', 'bars', 'tab:dash'], ['Reports', 'doc', 'tab:reports'], ['Designer', 'note', 'f:F47', 'Report designer']]],
+  ['fuse', 'report', 'fuse', 'Fuse Report', [['Dashboard', 'bars', 'tab:dash'], ['Briefing', 'doc', 'acr:briefing', 'Executive Briefing'], ['Reports', 'doc', 'tab:reports'], ['Designer', 'note', 'f:F47', 'Report designer']]],
 ];
 
 const ACT = { 'new-project': { do: 'new-project' }, 'close-all': { do: 'close-all' }, save: { do: 'save' }, help: { do: 'help' } };
@@ -67,6 +67,7 @@ function resolve(spec, ctx, tabs) {
   if (k === 'gv') return { act: { do: 'gantt-view', view: a } };
   if (k === 'gp') return { act: { do: 'gantt-panel', tab: a === 'layouts' ? null : a } };
   if (k === 'panel') return { act: { do: 'panel', sec: a } };
+  if (k === 'acr') return { act: { do: 'acumen', view: a }, on: ctx.tab === 'risk' && (ctx.sub || {}).risk === 'acumen' && a !== 'run' && ctx.acrView === a };
   return { act: ACT[a] || { do: 'help' } };
 }
 

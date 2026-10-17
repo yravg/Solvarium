@@ -71,7 +71,7 @@ export const AREAS = {
   // Order as the Risk, Exposure and CostRisk boards draw it (Cost risk before Scenarios).
   risk: { label: 'Risk', subs: [
     s('inputs', 'Inputs', 'risk'), s('register', 'Register', 'risk'), s('results', 'Results', 'risk'), s('paths', 'Paths', 'risk'),
-    s('exposure', 'Exposure', 'risk'), s('costrisk', 'Cost risk', 'risk'), s('scenarios', 'Scenarios', 'risk'), s('weather', 'Weather windows', 'risk'), s('benchmark', 'Benchmark', 'risk'),
+    s('exposure', 'Exposure', 'risk'), s('costrisk', 'Cost risk', 'risk'), s('scenarios', 'Scenarios', 'risk'), s('weather', 'Weather windows', 'risk'), s('benchmark', 'Benchmark', 'risk'), s('acumen', 'Acumen Risk', 'risk'),
   ] },
   timecost: { label: 'Time–Cost', subs: [s('crash', 'Crash', 'timecost'), s('candidates', 'Candidates', 'timecost'), s('network', 'Network', 'timecost')] },
   reports: { label: 'Reports', subs: [

@@ -16,6 +16,10 @@ export function runAct(app, act, o = {}) {
     case 'open': return app.wsOpen(act.id, act.props);
     case 'tab': return app.setState({ tab: act.tab, menu: null });
     case 'sub': return app.setState(s => ({ tab: act.tab, menu: null, sub: { ...s.sub, [act.tab]: act.sub } }));
+    case 'acumen': return app.setState(s => { // Risk > Acumen Risk on one view (AcumenRun.jsx reads view / runReq from the session bag)
+      const risk = s.an.risk || {}, ac = { ...(risk.acumen || {}), ...(act.view === 'run' ? { runReq: Date.now() } : { view: act.view }) };
+      return { tab: 'risk', menu: null, sub: { ...s.sub, risk: 'acumen' }, an: { ...s.an, risk: { ...risk, acumen: ac } } };
+    });
     case 'gantt-view': return app.setState(s => ({ tab: 'gantt', menu: null, gantt: { ...(s.gantt || {}), view: act.view } }));
     case 'gantt-dd': app.setState({ tab: 'gantt', menu: null }); return app.gtSet && app.gtSet('zoom', 'fromDD'); // the Gantt's "from data date" view
     case 'calc': if (app.wsRole && app.wsRole() === 'viewer') return null; // a viewer cannot edit: every entry is greyed, a hotkey does nothing
