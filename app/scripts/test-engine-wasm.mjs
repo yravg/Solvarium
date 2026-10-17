@@ -36,7 +36,7 @@ const project = (i) => ({
   horizon: i.horizon, defaultCal: i.defaultCal, resources: i.resources, activities: i.activities,
   calendars: Object.fromEntries(i.calendars.map(c => [c.id, E.makeCalendarWithExceptions(c.id, c.name, c.week, c.day0, c.horizon, c.nonWorkDays, c.workDays)])),
 });
-const keys = (x) => (x && typeof x === 'object' && !(x instanceof Set) && !ArrayBuffer.isView(x) && !Array.isArray(x)
+const keys = (x) => (Array.isArray(x) ? x.map(keys) : x && typeof x === 'object' && !(x instanceof Set) && !ArrayBuffer.isView(x)
   ? Object.keys(x).map(k => [k, keys(x[k])]) : null);
 const same = (label, p) => {
   const want = E.solveCPM(p), got = engineApi.cpm(p);
@@ -54,9 +54,10 @@ same('j12051_2', E.buildFromSMText(readFileSync(join(here, '..', 'public', 'uplo
 
 // fallbacks: a constraint (Rust refuses), solver options, a calendar Rust cannot rebuild; JS answers each time
 const back = (label, p, opts, re) => {
-  const got = engineApi.cpm(p, opts);
+  const run = (f) => { try { return f(); } catch (e) { return `throw ${e.message}`; } };
+  const got = run(() => engineApi.cpm(p, opts));
   ok(engineApi.lastEngine === 'js' && re.test(engineApi.lastFallbackReason || ''), `${label}: ${engineApi.lastEngine} ${engineApi.lastFallbackReason}`);
-  deepStrictEqual(got, E.solveCPM(p, opts));
+  deepStrictEqual(got, run(() => E.solveCPM(p, opts)));
 };
 const cons = E.buildConstruction();
 cons.activities[3] = { ...cons.activities[3], cstr: { type: 'SNET', day: 20 } };
@@ -65,6 +66,12 @@ back('options', E.buildConstruction(), { durOverride: { [cons.activities[2].id]:
 const odd = E.buildDragFig1(), k = Object.keys(odd.calendars)[0];
 odd.calendars[k] = { ...odd.calendars[k], isWork: odd.calendars[k].isWork.map((w, t) => (t === 1 ? 1 - w : w)) };
 back('calendar', odd, undefined, /not rebuildable/);
+const one = (a, horizon = 40) => ({ ...E.buildDragFig1(), horizon, resources: [{ id: 'R', cap: 1 }], activities: [{ id: 'X', dur: 3, preds: [], req: { R: 1 }, ...a }] });
+back('no preds', one({ preds: undefined }), undefined, /preds is not a list/);
+back('demand past 2^53', one({ req: { R: 2 ** 60 + 256 } }), undefined, /not a safe integer/);
+const huge = one({}, 300000000);
+back('huge horizon', huge, undefined, /horizon too large.*JS engine/);
+same('after a refusal', E.buildConstruction());
 engineApi.flag = false;
 engineApi.cpm(E.buildConstruction());
 ok(engineApi.lastEngine === 'js' && engineApi.lastFallbackReason === null, 'flag off: JS');

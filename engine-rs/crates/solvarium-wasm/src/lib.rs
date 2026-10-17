@@ -19,6 +19,18 @@ fn refuse(why: String) -> Value {
     json!({ "error": why, "unsupported": true })
 }
 
+/// Day cells the solve may allocate: (horizon + 2) per resource (usage) plus ~8 per calendar day.
+/// ponytail: rough budget (2^26 cells, ~128 MB of i16) so a huge horizon is refused instead of
+/// trapping on a full wasm memory; measure the real per-day bytes if large projects hit it.
+fn too_big(v: &Value) -> bool {
+    let days = |h: &Value| h.as_f64().unwrap_or(0.0).max(0.0) + 2.0;
+    let res = v["resources"].as_array().map_or(0, Vec::len) as f64 + 1.0;
+    let cals: f64 = v["calendars"]
+        .as_array()
+        .map_or(0.0, |cs| cs.iter().map(|c| days(&c["horizon"]) * 8.0).sum());
+    days(&v["horizon"]) * res + cals > f64::from(1u32 << 26)
+}
+
 fn solve(input: &str) -> Value {
     let v: Value = match serde_json::from_str(input) {
         Ok(v) => v,
@@ -28,6 +40,9 @@ fn solve(input: &str) -> Value {
             ));
         }
     };
+    if too_big(&v) {
+        return refuse("horizon too large for the WASM memory: solve it with the JS engine".into());
+    }
     let p = match Project::from_json(&v) {
         Ok(p) => p,
         Err(e) => return refuse(e.to_string()),
@@ -76,7 +91,12 @@ mod tests {
 
     #[test]
     fn refusals_name_the_js_engine() {
-        for s in ["not json", r#"{"dataDate":3}"#, r#"{"horizon":"x"}"#] {
+        for s in [
+            "not json",
+            r#"{"dataDate":3}"#,
+            r#"{"horizon":"x"}"#,
+            r#"{"horizon":300000000,"resources":[{"id":"R","cap":1}]}"#,
+        ] {
             let v = out(s);
             assert_eq!(v["unsupported"], true, "{s}");
             assert!(
