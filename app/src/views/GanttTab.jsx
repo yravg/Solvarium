@@ -29,6 +29,7 @@ import { PlayBar, GanttSCurve } from './GanttPlay.jsx';
 import GanttInteract from './GanttInteract.jsx';
 import GanttColChooser from './GanttColChooser.jsx';
 import GroupSortDialog from './GroupSortDialog.jsx';
+import GanttSelectFields from './GanttSelectFields.jsx';
 import GanttViewLens from './GanttViewLens.jsx';
 import { DiagramsMenu, DiagramPanes } from './GanttDiagrams.jsx';
 import { ResTree, RxRow, Expander, ResChildRow, MatGridRow, ResXTools } from './ResMatBits.jsx';
@@ -139,12 +140,13 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   }, [v.ganttVisible, v.gtTlMode]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useLayoutEffect(() => { const el = scRef.current; if (el && zoomPending.current != null) { el.scrollLeft = zoomPending.current; zoomPending.current = null; } }, [v.gtPpd]);
   const [colsOpen, setColsOpen] = React.useState(false);
+  const [fieldsDlg, setFieldsDlg] = React.useState(null); // Spider Select fields window: { at } = the column the menu was opened on
   const [hiStage, setHiStage] = React.useState(null); // G-02: the stage piece hovered / focused { aid, k }: its tooltip card and its row in the stage table
   const colsReq = !!app.state.gtColsOpen;
-  React.useEffect(() => { // the ribbon's Columns: the Spider chooser in the options popover, else the Table and field chooser (F09)
+  React.useEffect(() => { // the ribbon's Columns: the Select fields window on the activity table, else the Table and field chooser (F09)
     if (!colsReq) return;
     app.setState({ gtColsOpen: false });
-    if (v.gtSpActive && v.gtActMode && v.gtSpChooser) { app.setState({ gtOptsOpen: true }); setColsOpen(true); } else app.wsOpen('F09');
+    if (v.gtActMode) setFieldsDlg({ at: null }); else app.wsOpen('F09'); // Spider: Show columns opens Select fields on the Activity Gantt
   }, [colsReq]); // eslint-disable-line react-hooks/exhaustive-deps
   // T-17-02: in ar/ur the activity table mirrors (dir=rtl) but the chart block stays ltr, so the time axis reads earliest on the left.
   const td = isRtl(useLocale()) ? 'rtl' : undefined;
@@ -362,6 +364,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '6px 12px 8px' }}>
       {toolSlot ? createPortal(tool, toolSlot) : tool}
       {app.state.gtGroupDlg ? <GroupSortDialog app={app} /> : null}
+      {fieldsDlg ? <GanttSelectFields app={app} at={fieldsDlg.at} onClose={() => setFieldsDlg(null)} /> : null}
       {optsOpen ? createPortal(<div className="gt-opts-pop" role="dialog" data-testid="gantt-opts-pop" aria-label={tr('ws.rb.c_gtopts')} style={optsPos()}>{opts}</div>, document.body) : null}
       <div style={{ flex: 1, minHeight: 0, background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {ctx && v.gtActMode && (playOpen || playing) ? <PlayBar ctx={ctx} /> : null}
@@ -399,7 +402,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
         <div ref={scRef} dir="ltr" data-testid="gantt-scroll" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
           <div ref={contentRef} style={{ position: 'relative', width: v.gtTotalW }} onMouseMove={cursorMove} onMouseLeave={cursorHide}
             {...(v.gtActMode ? { role: 'treegrid', 'aria-label': tr('ws.gt.grid_label'), 'aria-description': tr('ws.gt.grid_hint'), 'aria-rowcount': rows.length + 2, 'aria-multiselectable': 'false', onKeyDown: gridKey } : {})}>
-            {v.gtEdit ? <GanttInteract v={v} host={contentRef} onColumns={() => setColsOpen(true)} /> : null}
+            {v.gtEdit ? <GanttInteract v={v} host={contentRef} onColumns={(col) => setFieldsDlg({ at: col == null ? null : String(col) })} /> : null}
             <style>{'@keyframes gtFlash{from{background-color:#FFF3B0}to{background-color:rgba(255,243,176,0)}}.gt-flash{animation:gtFlash 800ms ease-out}@keyframes gtGhost{from{opacity:.95}to{opacity:0}}.gt-ghostbar{border:1.5px dashed #8A8264;background:rgba(194,182,149,.35);border-radius:2px;z-index:1;pointer-events:none;animation:gtGhost 600ms ease-out forwards}@keyframes gtRowIn{from{opacity:0}to{opacity:1}}.gt-rowin{animation:gtRowIn 120ms ease-out}@media (prefers-reduced-motion:reduce){.gt-flash,.gt-ghostbar,.gt-rowin{animation:none!important}}'}</style>
 
             <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 0, pointerEvents: 'none' }}>

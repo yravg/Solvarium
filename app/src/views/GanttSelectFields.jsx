@@ -1,0 +1,160 @@
+// Spider "Select fields" window of the Activity Gantt (Columns... in the table menu, the ribbon's Columns): groups of fields on the left (All standard
+// and its eight groups, then the project's own objects), the fields of the group with their Spider code, sort by code or name, find, Show / Hide,
+// and the Expenditure type, Comparison and Risk analysis frames. Writes `gantt.fieldCols` (logic/spiderFieldList.js reads it for the table).
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { tr } from '../i18n/index.js';
+import { normalizeSettings } from '../analysis/gantt/settings.js';
+import { catalog } from '../workspace/logic/tableEngine.js';
+import { TREE, STANDARD, selectFieldRows, listFor, fieldSource, hasCmp } from '../workspace/logic/spiderFieldList.js';
+
+const EXP = ['remaining', 'actual', 'cumulative', 'fixed', 'perHour', 'perVolume', 'profile'];
+const CMPS = ['current', 'baseline', 'compared', 'difference'];
+const RISK = ['critical', 'target', 'prob3', 'probMC'];
+
+export default function GanttSelectFields({ app, at, onClose }) {
+  const p = app.project;
+  const rows = React.useMemo(() => (p ? selectFieldRows(catalog('activities', p, {})).map(r => ({ ...r, src: fieldSource(r, p) })) : []), [p]);
+  const [node, setNode] = React.useState('all');
+  const [open, setOpen] = React.useState(true);
+  const [by, setBy] = React.useState('name');
+  const [find, setFind] = React.useState('');
+  const [sel, setSel] = React.useState(() => new Set());
+  const [anchor, setAnchor] = React.useState(null);
+  const [cmp, setCmp] = React.useState(() => new Set(['current']));
+  const [alt, setAlt] = React.useState(false);
+  const [help, setHelp] = React.useState(false);
+  const list = listFor(rows, { node, find, by });
+  const shown = normalizeSettings(app.state.gantt || {}).fieldCols;
+  const shownCodes = new Set(shown.map(id => id.split('|')[0]));
+  const picked = rows.filter(r => sel.has(r.code));
+
+  const show = () => {
+    const ids = [];
+    for (const r of picked) for (const c of CMPS) if (cmp.has(c) && (c === 'current' || hasCmp(r))) ids.push(c === 'current' ? r.code : r.code + '|' + c);
+    const add = ids.filter(id => !shown.includes(id));
+    if (!add.length) return;
+    const atId = typeof at === 'string' && at.startsWith('sp_f:') ? at.slice(5) : null, i = atId ? shown.indexOf(atId) : -1;
+    app.gtSet('fieldCols', i < 0 ? [...shown, ...add] : [...shown.slice(0, i), ...add, ...shown.slice(i)]); // Spider: to the left of the column the menu was opened on
+  };
+  const hide = () => { const codes = new Set(picked.map(r => r.code)); app.gtSet('fieldCols', shown.filter(id => !codes.has(id.split('|')[0]))); };
+  const pick = (e, r, i) => {
+    if (e.shiftKey && anchor != null) { const [a, b] = [Math.min(anchor, i), Math.max(anchor, i)]; setSel(new Set(list.slice(a, b + 1).map(x => x.code))); return; }
+    setAnchor(i);
+    setSel(s => { if (!(e.ctrlKey || e.metaKey)) return new Set([r.code]); const n = new Set(s); n.has(r.code) ? n.delete(r.code) : n.add(r.code); return n; });
+  };
+  const onListKey = (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); show(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const i = Math.max(-1, Math.min(list.length - 1, (anchor == null ? -1 : anchor) + (e.key === 'ArrowDown' ? 1 : -1)));
+    if (i >= 0) { setAnchor(i); setSel(new Set([list[i].code])); const el = document.querySelector('[data-testid="gsf-row-' + CSS.escape(list[i].code) + '"]'); if (el) el.scrollIntoView({ block: 'nearest' }); }
+  };
+  React.useEffect(() => { const h = (e) => { if (e.key === 'Escape') onClose(); }; document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); }, [onClose]);
+
+  const canCmp = picked.length ? picked.some(hasCmp) : true;
+  const isUser = node === 'user';
+  const grp = (g, child) => (
+    <button key={g} type="button" role="treeitem" aria-selected={node === g} className={'gsf-node' + (child ? ' child' : '') + (node === g ? ' on' : '')} data-testid={'gsf-group-' + g}
+      onClick={() => { setNode(g); setSel(new Set()); setAnchor(null); }}>{tr('gsf.g_' + g)}</button>
+  );
+  return createPortal(
+    <div className="gsf-back" data-testid="gantt-select-fields" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <style>{CSS}</style>
+      <div className="gsf" role="dialog" aria-modal="true" aria-label={tr('gsf.title')}>
+        <div className="gsf-bar">{tr('gsf.title')}<button type="button" className="gsf-x" aria-label={tr('gsf.close')} onClick={onClose}>×</button></div>
+        <div className="gsf-body">
+          <div className="gsf-tree">
+            <div className="gsf-lbl">{tr('gsf.groups')}</div>
+            <div className="gsf-box" role="tree" aria-label={tr('gsf.groups')}>
+              <div className="gsf-rowtree">
+                <button type="button" className="gsf-tog" aria-expanded={open} aria-label={tr('gsf.g_all')} onClick={() => setOpen(o => !o)}>{open ? '⊟' : '⊞'}</button>{grp('all')}
+              </div>
+              {open ? STANDARD.map(g => grp(g, true)) : null}
+              {TREE.slice(STANDARD.length + 1).map(g => grp(g))}
+            </div>
+          </div>
+          <div className="gsf-mid">
+            <div className="gsf-list" role="listbox" aria-multiselectable="true" aria-label={tr('gsf.title')} tabIndex={0} onKeyDown={onListKey} data-testid="gsf-list">
+              <div className="gsf-head"><span>{tr('gsf.name')}</span><span>{tr('gsf.code')}</span>{alt ? <span>{tr('gsf.alt')}</span> : null}</div>
+              {list.length ? list.map((r, i) => (
+                <div key={r.code} role="option" aria-selected={sel.has(r.code)} className={'gsf-item' + (sel.has(r.code) ? ' on' : '') + (r.src === 'none' ? ' dim' : '')} data-testid={'gsf-row-' + r.code}
+                  title={r.src === 'none' ? tr('gsf.no_value') : r.src === 'file' ? tr('gsf.from_file') : undefined}
+                  onMouseDown={e => { e.preventDefault(); pick(e, r, i); }} onDoubleClick={show}>
+                  <span>{shownCodes.has(r.code) ? <b aria-label={tr('gsf.shown')}>✓ </b> : null}{r.name}</span><span className="mono">{r.code}</span>{alt ? <span>{r.field && r.field.name !== r.name ? r.field.name : ''}</span> : null}
+                </div>)) : <div className="gsf-empty" data-testid="gsf-empty">{tr('gsf.empty', { g: tr('gsf.g_' + node).toLowerCase() })}</div>}
+            </div>
+            <div className="gsf-find">
+              <label><input type="radio" name="gsf-by" checked={by === 'code'} onChange={() => setBy('code')} data-testid="gsf-by-code" />{tr('gsf.code')}</label>
+              <label><input type="radio" name="gsf-by" checked={by === 'name'} onChange={() => setBy('name')} data-testid="gsf-by-name" />{tr('gsf.name')}</label>
+              <input className="gsf-in" value={find} onChange={e => setFind(e.target.value)} aria-label={tr('gsf.find')} placeholder={tr('gsf.find')} data-testid="gsf-find" />
+            </div>
+            <div className="gsf-btns">
+              <button type="button" className="gsf-btn" disabled={!picked.length} onClick={show} data-testid="gsf-show">{tr('gsf.show')}</button>
+              <button type="button" className="gsf-btn" disabled={!picked.some(r => shownCodes.has(r.code))} onClick={hide} data-testid="gsf-hide">{tr('gsf.hide')}</button>
+              <button type="button" className="gsf-btn" disabled title={tr('gsf.delete_na')} data-testid="gsf-delete">{tr('gsf.delete')}</button>
+              <button type="button" className="gsf-btn" disabled={!isUser || !app.wsOpen} title={tr('gsf.create_t')} onClick={() => { app.wsOpen('F49'); onClose(); }} data-testid="gsf-create">{tr('gsf.create')}</button>
+            </div>
+            <div className="gsf-note" role="status">{tr('gsf.count', { n: list.length, s: shown.length })}</div>
+          </div>
+          <div className="gsf-side">
+            <fieldset className="gsf-fs" disabled title={tr('gsf.exp_std')}><legend>{tr('gsf.exp')}</legend>
+              {EXP.map(k => <label key={k}><input type="checkbox" checked={k === 'remaining'} readOnly />{tr('gsf.e_' + k)}</label>)}
+            </fieldset>
+            <fieldset className="gsf-fs" disabled={!canCmp} title={canCmp ? undefined : tr('gsf.cmp_na')}><legend>{tr('gsf.cmp')}</legend>
+              {CMPS.map(k => <label key={k}><input type="checkbox" checked={cmp.has(k)} data-testid={'gsf-cmp-' + k}
+                onChange={e => setCmp(s => { const n = new Set(s); e.target.checked ? n.add(k) : n.delete(k); return n; })} />{tr('gsf.c_' + k)}</label>)}
+            </fieldset>
+            <fieldset className="gsf-fs" disabled title={tr('gsf.risk_std')}><legend>{tr('gsf.risk')}</legend>
+              {RISK.map(k => <label key={k}><input type="checkbox" readOnly checked={false} />{tr('gsf.r_' + k)}</label>)}
+              <label style={{ marginTop: 6 }}><input type="checkbox" readOnly checked={false} />{tr('gsf.r_mc')}</label>
+            </fieldset>
+          </div>
+        </div>
+        {help ? <div className="gsf-help" data-testid="gsf-help-text">{tr('gsf.help_text')}</div> : null}
+        <div className="gsf-foot">
+          <button type="button" className="gsf-btn wide" onClick={() => { show(); onClose(); }} data-testid="gsf-show-close">{tr('gsf.show_close')}</button>
+          <button type="button" className="gsf-btn" onClick={onClose} data-testid="gsf-close">{tr('gsf.close')}</button>
+          <label className="gsf-alt"><input type="checkbox" checked={alt} onChange={e => setAlt(e.target.checked)} data-testid="gsf-alt" />{tr('gsf.alt_names')}</label>
+          <button type="button" className="gsf-btn gsf-helpbtn" aria-expanded={help} onClick={() => setHelp(h => !h)} data-testid="gsf-help">{tr('gsf.help')}</button>
+        </div>
+      </div>
+    </div>, document.body);
+}
+
+const CSS = `
+.gsf-back{position:fixed;inset:0;z-index:9000;background:rgba(14,36,31,.45);display:flex;align-items:center;justify-content:center}
+.gsf{width:min(1000px,96vw);max-height:94vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line-2);border-radius:10px;box-shadow:var(--shadow-pop);font:13px/1.35 var(--font-sans);color:var(--text)}
+.gsf-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--ink);color:var(--on-ink-2);font-size:15px;font-weight:600;border-radius:10px 10px 0 0}
+.gsf-x{margin-left:auto;border:0;background:none;color:inherit;font-size:22px;cursor:pointer;line-height:1}
+.gsf-body{display:grid;grid-template-columns:220px minmax(0,1fr) 210px;gap:12px;padding:12px 14px;min-height:0;flex:1}
+.gsf-lbl{font-weight:600;margin-bottom:4px}
+.gsf-box{border:1px solid var(--line-2);border-radius:6px;background:var(--card);padding:4px;height:360px;overflow:auto}
+.gsf-rowtree{display:flex;align-items:center}
+.gsf-tog{border:0;background:none;cursor:pointer;color:var(--muted);font-size:14px;padding:0 2px}
+.gsf-node{display:block;width:100%;text-align:left;border:0;background:none;padding:3px 6px;border-radius:4px;cursor:pointer;font:inherit;color:var(--text)}
+.gsf-node.child{padding-left:26px}.gsf-node:hover{background:var(--accent-soft)}.gsf-node.on{background:var(--accent);color:var(--on-accent)}
+.gsf-mid{display:flex;flex-direction:column;gap:8px;min-width:0}
+.gsf-list{border:1px solid var(--line-2);border-radius:6px;background:var(--card);height:300px;overflow:auto;outline-offset:2px}
+.gsf-head,.gsf-item{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px;padding:3px 8px}
+.gsf-head:has(span:nth-child(3)),.gsf-item:has(span:nth-child(3)){grid-template-columns:minmax(0,1.4fr) minmax(0,.9fr) minmax(0,1fr)}
+.gsf-head{position:sticky;top:0;background:var(--panel);font-weight:600;border-bottom:1px solid var(--line)}
+.gsf-item{cursor:default;user-select:none}.gsf-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gsf-item:hover{background:var(--accent-soft)}.gsf-item.on{background:var(--accent);color:var(--on-accent)}.gsf-item.dim:not(.on){color:var(--muted)}
+.gsf-item .mono{font-family:var(--font-mono,monospace);font-size:12px}
+.gsf-empty{padding:16px;color:var(--muted);text-align:center}
+.gsf-find{display:flex;align-items:center;gap:12px}.gsf-find label{display:flex;align-items:center;gap:4px}
+.gsf-in{flex:1;min-width:0;padding:5px 8px;border:1px solid var(--line-2);border-radius:6px;background:var(--card);color:var(--text);font:inherit}
+.gsf-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.gsf-btn{padding:6px 10px;background:var(--card);border:1px solid var(--line-2);border-radius:6px;cursor:pointer;font:inherit;color:var(--text)}
+.gsf-btn:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}.gsf-btn:disabled{color:var(--dim);opacity:.6;cursor:default}
+.gsf-note{color:var(--muted);font-size:12px}
+.gsf-side{display:flex;flex-direction:column;gap:8px}
+.gsf-fs{border:1px solid var(--line);border-radius:8px;margin:0;padding:4px 10px 8px;background:var(--card)}.gsf-fs legend{font-weight:600;padding:0 4px}
+.gsf-fs label{display:flex;align-items:center;gap:6px;margin:3px 0}.gsf-fs:disabled{color:var(--dim)}
+.gsf-fs input,.gsf-find input,.gsf-alt input{accent-color:var(--accent)}
+.gsf-help{margin:0 14px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--muted)}
+.gsf-foot{display:flex;align-items:center;gap:10px;padding:10px 14px 12px}
+.gsf-btn.wide{min-width:150px}.gsf-alt{display:flex;align-items:center;gap:6px;margin-left:24px}.gsf-helpbtn{margin-left:auto;min-width:96px}
+@media (max-width:760px){.gsf-body{grid-template-columns:1fr}.gsf-box{height:auto;max-height:180px}.gsf-list{height:220px}}
+`;
