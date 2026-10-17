@@ -1,5 +1,8 @@
-// Acumen Fuse workbook (.afw) reader: the metric library only (groups, metrics, filters, thresholds).
+// Acumen Fuse workbook (.afw) reader: the metric library (groups, metrics, filters, thresholds), the whole object tree and the
+// Acumen Risk results it stores, and Acumen's .riskoutputs per-iteration file.
 //   readAfwMetrics(bytes) -> { groups: [{ name, remarks, metrics: [metric] }] }
+//   readAfwTree(bytes) -> { root, objs }; readAcumenRiskResults(bytes) -> { iterations, seed, project, activities }
+//   readRiskOutputs(bytes) -> { iterations, activities, critical, driving }
 // bytes = the DECOMPRESSED workbook (an .afw is gzip; the caller inflates it: node zlib.gunzipSync, browser DecompressionStream('gzip')).
 // Format, read from the owner's workbooks (no spec published): a .NET tagged serialization. A member is
 //   u24 LE byte length + UTF-16LE name, then its value: 0x02 new string (u32 id, u24 byte length, UTF-16LE), 0x04 reference to an
@@ -101,4 +104,207 @@ export function readAfwMetrics(b) {
     }
   }
   return { groups };
+}
+
+// ---- the whole object tree (ACC-RISK.5): Acumen Risk's stored results ----
+// Read from the owner's workbooks (no spec published). The root is 02 u32 id, u16 member count, members. Values:
+//   0x22 object: u32 id, type spec (02 u32 id + u24 length + ASCII .NET type name, or 04 + u32 earlier type id), then
+//        u16 member count + members; a custom collection writes u16 0 and u32 n tagged items instead; an ISerializable class
+//        (SortedSet, comparers) writes 02 u32, a flag byte, u32 n, n (key, value) pairs; a List / Dictionary / array writes
+//        a byte, u32 n and n elements (a Guid / DateTime element or key carries a 00 marker; KeyValuePair = 00 key value).
+//   0x20 boxed enum (type spec, 00, int32), 0x40 boxed primitive (code byte, value), 0x42 System.Type, 0x01 null.
+//   A primitive member is raw bytes without a tag; its size is learnt per class.member the first time (the next member
+//   header or the next tag must follow it): 8 double, 4 int32, 1 bool, 6 enum (00 00 int32), 7 nullable enum, 9 / 10
+//   DateTime (ticks), 17 / 18 Guid; a null Nullable<T> is the single byte 01.
+const PRIM = { 'System.Double': 8, 'System.Int32': 4, 'System.Boolean': 1, 'System.DateTime': 8, 'System.Int64': 8, 'System.Single': 4, 'System.Guid': 16, 'System.Decimal': 16, 'Acumen.Fuse.Business.Shift': 5 };
+const BOXED = { 0: 4, 0x21: 1, 0x71: 5, 0x66: 16, 9: 8, 0x65: 8, 8: 4, 3: 1, 0x0d: 8, 0x0b: 8, 0x0c: 4 };
+const RAW = [8, 4, 1, 6, 10, 17, 2, 9, 12, 16, 3, 5, 7, 18, 11];
+const COLL = /^(System\.Collections\.|Acumen\.MVVM\.ObservableCollectionEx|Acumen\.Utils\.Serialization\.SerializableDictionary)/;
+const TICKS0 = 621355968000000000n;
+const latin1 = new TextDecoder('latin1');
+const bareType = (t) => { let d = 0; for (let k = 0; k < t.length; k++) { const c = t[k]; if (c === '[') d++; else if (c === ']') d--; else if (c === ',' && d === 0) return t.slice(0, k); } return t; };
+function genArgs(t) {
+  const i = t.indexOf('[['); if (i < 0) return [];
+  const starts = []; let d = 0;
+  for (let k = i + 1; k < t.length; k++) { const c = t[k]; if (c === '[') { if (d === 0) starts.push(k + 1); d++; } else if (c === ']') { d--; if (d < 0) break; } }
+  return starts.map((s) => bareType(t.slice(s)));
+}
+
+/** Parses a decompressed .afw into { root, objs } (objs: object / string id -> value, to resolve { ref } values). */
+export function readAfwTree(b) {
+  if (!(b instanceof Uint8Array)) throw new Error('readAfwTree: bytes expected');
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const U24 = (p) => u24(b, p), U32 = (p) => u32(b, p), u16 = (p) => b[p] | (b[p + 1] << 8);
+  const hex = (p, n) => Array.from(b.subarray(p, p + n), (x) => x.toString(16).padStart(2, '0')).join('');
+  const types = new Map([[0x0e, 'System.Collections.Generic.List`1[[System.Guid, mscorlib]], mscorlib']]); // built in, never written
+  const objs = new Map(), strs = new Map(), kinds = new Map();
+  let V, zeroNext = false;
+  const err = (p, m) => new Error(`readAfwTree: ${m} at byte ${p}: ${hex(p, 16)}`);
+  const header = (p) => {
+    const L = U24(p); if (L < 2 || L > 120 || L & 1 || p + 3 + L > b.length) return null;
+    for (let i = 0; i < L; i += 2) { const c = b[p + 3 + i]; if (b[p + 4 + i] || !((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95)) return null; }
+    const c0 = b[p + 3]; if (!((c0 >= 65 && c0 <= 90) || c0 === 95 || (c0 >= 97 && c0 <= 122))) return null;
+    return { name: utf16.decode(b.subarray(p + 3, p + 3 + L)), at: p + 3 + L };
+  };
+  // what may start right after the last member of an object (its size cannot be checked against a next header)
+  const follows = (q) => q >= b.length || [0x22, 2, 4, 1, 0x40, 0x42].includes(b[q]) || (b[q] === 0x20 && [2, 4].includes(b[q + 1])) || (zeroNext && b[q] === 0) || (b[q + 1] === 0 && b[q] > 0 && header(q + 2));
+  const typeSpec = (p) => {
+    if (b[p] === 2) { const n = U24(p + 5), s = latin1.decode(b.subarray(p + 8, p + 8 + n)); types.set(U32(p + 1), s); return [s, p + 8 + n]; }
+    if (b[p] === 4) { const s = types.get(U32(p + 1)); if (s == null) throw err(p, 'unknown type ref'); return [s, p + 5]; }
+    throw err(p, 'bad type spec');
+  };
+  const ticks = (p) => Number(((dv.getBigUint64(p, true) & 0x3fffffffffffffffn) - TICKS0) / 10000n); // ms since 1970
+  const raw = (p, L) => {
+    if (L === 8) return dv.getFloat64(p, true);
+    if (L === 4) return dv.getInt32(p, true);
+    if (L === 1) return !!b[p];
+    if (L === 6) return dv.getInt32(p + 2, true);
+    if (L === 7) return dv.getInt32(p + 3, true);
+    if (L === 10 || L === 9) return ticks(p + L - 8);
+    if (L === 17) return hex(p + 1, 16);
+    if (L === 18) return hex(p + 2, 16);
+    return hex(p, L);
+  };
+  function tagged(p) {
+    const t = b[p];
+    if (t === 1) { V = null; return p + 1; }
+    if (t === 2 && b[p + 5] === 1 && (U24(p + 5) & 1)) { // ASSUMED: 02 id, flag 01, u32 n = an untyped array (tagged items, or raw items of one size)
+      const n = U32(p + 6), arr = []; let q = p + 10;
+      if (n && ![1, 2, 4, 0x22, 0x40, 0x42].includes(b[q])) {
+        for (const z of [1, 4, 8, 2, 16, 17, 9, 5, 13]) if (header(q + n * z) || follows(q + n * z)) { for (let i = 0; i < n; i++) arr.push(raw(q + i * z, z)); V = arr; return q + n * z; }
+        throw err(q, 'raw array');
+      }
+      for (let i = 0; i < n; i++) { q = tagged(q); arr.push(V); }
+      objs.set(U32(p + 1), arr); V = arr; return q;
+    }
+    if (t === 2) { const n = U24(p + 5), s = utf16.decode(b.subarray(p + 8, p + 8 + n)); strs.set(U32(p + 1), s); V = s; return p + 8 + n; }
+    if (t === 4) { const id = U32(p + 1); V = strs.has(id) ? strs.get(id) : { ref: id }; return p + 5; }
+    if (t === 0x22) return object(p);
+    if (t === 0x20) { const [ty, q] = typeSpec(p + 1); V = { enum: bareType(ty), v: dv.getInt32(q + 1, true) }; return q + 5; }
+    if (t === 0x40) { const c = b[p + 1], sz = BOXED[c]; if (!sz) throw err(p, 'boxed code'); V = c === 9 ? dv.getFloat64(p + 2, true) : sz === 4 ? dv.getInt32(p + 2, true) : sz === 1 ? !!b[p + 2] : hex(p + 2, sz); return p + 2 + sz; }
+    if (t === 0x42) {
+      const c = b[p + 5];
+      if (c === 0x6a) { const n = U24(p + 6), s = utf16.decode(b.subarray(p + 9, p + 9 + n)); strs.set(U32(p + 1), s); V = s; return p + 9 + n; }
+      if (c === 0xfc) { const n = U24(p + 6); V = { type: latin1.decode(b.subarray(p + 9, p + 9 + n)) }; return n ? p + 9 + n : p + 10; }
+      throw err(p, 'boxed type');
+    }
+    return null;
+  }
+  function elem(p, ty) {
+    if (PRIM[ty] != null) { const L = PRIM[ty]; V = ty === 'System.DateTime' ? ticks(p) : ty === 'System.Guid' ? hex(p, 16) : raw(p, L); return p + L; }
+    if (/^System\.Collections\.Generic\.KeyValuePair`2/.test(ty)) {
+      if (b[p] !== 0) throw err(p, 'key / value marker');
+      const [k, v] = genArgs(ty); let q = elem(p + 1, k); const kv = V; q = elem(q, v); V = [kv, V]; return q;
+    }
+    const q = tagged(p); if (q == null) throw err(p, 'element of ' + ty); return q;
+  }
+  const marker = (t) => (/^System\.(Guid|DateTime)$/.test(t) ? 1 : 0);
+  function object(p) {
+    const id = U32(p + 1), [ty, q0] = typeSpec(p + 5), tn = bareType(ty); let q = q0;
+    if (b[q] === 2 && !header(q + 2) && b[q + 5] === 0 && (U32(q + 6) === 0 || [2, 4].includes(b[q + 10]))) { // ISerializable
+      const n = U32(q + 6), o = { $t: tn }; q += 10;
+      for (let i = 0; i < n; i++) { q = tagged(q); const k = V; q = tagged(q); o[k] = V; }
+      objs.set(id, o); V = o; return q;
+    }
+    const isArr = tn.endsWith('[]');
+    if (COLL.test(tn) || isArr) {
+      const ga = genArgs(ty), out = [];
+      if (/Dictionary`2|SortedList`2/.test(tn)) {
+        const n = U32(q + 1); q += 5;
+        for (let i = 0; i < n; i++) { q = elem(q + marker(ga[0]), ga[0]); const k = V, z = zeroNext; zeroNext = !!marker(ga[0]); q = elem(q + marker(ga[1]), ga[1]); zeroNext = z; out.push([k, V]); }
+      } else {
+        let n; if (/^System\.Collections\.Generic\.(List|SortedSet)`1/.test(tn) || isArr) { n = U32(q + 1); q += 5; } else { n = U32(q); q += 4; }
+        const et = isArr ? tn.slice(0, -2) : ga[0], m = marker(et);
+        for (let i = 0; i < n; i++) { q = b[q] === 0x40 ? tagged(q) : elem(q + m, et); out.push(V); }
+      }
+      objs.set(id, out); V = out; return q;
+    }
+    const o = { $t: tn }; objs.set(id, o);
+    const cnt = u16(q);
+    if (!(cnt === 0 ? (header(q + 2) || q + 2 >= b.length) : header(q + 2))) { // custom collection: u32 n tagged items
+      const n = U32(q), items = []; q += 4;
+      for (let i = 0; i < n; i++) { const r = tagged(q); if (r == null) throw err(q, 'item of ' + ty); q = r; items.push(V); }
+      o.$items = items; V = o; return q;
+    }
+    q = members(q + 2, cnt, tn, o);
+    // ASSUMED: a collection subclass writes its members, then u32 n + n items, then the derived class's own member block
+    if (cnt && !header(q) && b[q + 3] === 0 && ((U32(q) > 0 && U32(q) < 1e7 && [0x22, 2, 4].includes(b[q + 4])) || (b[q] === 0 && header(q + 4)))) {
+      const n = U32(q), items = []; q += 4;
+      for (let i = 0; i < n; i++) { const r = tagged(q); if (r == null) throw err(q, 'item of ' + ty); q = r; items.push(V); }
+      o.$items = items;
+      const c2 = u16(q); if (c2 && header(q + 2)) q = members(q + 2, c2, tn + '#2', o);
+    }
+    V = o; return q;
+  }
+  function members(q, cnt, cls, o) {
+    for (let m = 0; m < cnt; m++) { const h = header(q); if (!h) throw err(q, `member ${m + 1} of ${cnt} of ${cls}`); q = value(h.at, cls + '.' + h.name, m === cnt - 1); o[h.name] = V; }
+    return q;
+  }
+  function value(p, key, last) {
+    const k = kinds.get(key);
+    if (k === 'tag') { const q = tagged(p); if (q == null) throw err(p, 'tag expected for ' + key); return q; }
+    if (typeof k === 'number') {
+      if (b[p] === 1 && k > 1 && (header(p + 1) || (last && follows(p + 1))) && !header(p + k)) { V = null; return p + 1; }
+      V = raw(p, k); return p + k;
+    }
+    const t = b[p];
+    if ([1, 2, 4, 0x20, 0x22, 0x40, 0x42].includes(t)) {
+      try { const q = tagged(p); if (q != null && (header(q) || (last && (follows(q) || (t !== 1 && t !== 4))))) { if (t !== 1 && t !== 4) kinds.set(key, 'tag'); return q; } } catch (e) { if (t === 0x22 || t === 0x42) throw e; }
+    }
+    for (const L of RAW) if (header(p + L) || (last && follows(p + L))) { kinds.set(key, L); V = raw(p, L); return p + L; }
+    throw err(p, 'cannot size ' + key);
+  }
+  if (b[0] !== 2) throw err(0, 'not a workbook');
+  const root = { $t: 'ROOT' };
+  const end = members(7, u16(5), 'ROOT', root);
+  if (end !== b.length) throw err(end, 'trailing bytes');
+  return { root, objs };
+}
+
+// Acumen Risk results stored in a workbook (Projects[0], after a Risk run): per activity id the deterministic duration (days),
+// the Finish / Start histograms ([ms since 1970, iterations]), the Duration (hours) and TotalFloat histograms, the criticality
+// counts (events: [[event id, iterations]]) and the duration contributions (sums over the iterations, minutes).
+export function readAcumenRiskResults(b) {
+  const { root, objs } = readAfwTree(b);
+  const P = root.Projects && root.Projects[0];
+  if (!P) throw new Error('readAcumenRiskResults: no project');
+  const deref = (v) => (v && v.ref != null ? objs.get(v.ref) : v);
+  const parts = (t) => t && { events: (t.Events || []).map(([e, v]) => { const o = deref(e); return [o ? o.Id ?? o.Name ?? null : null, v]; }), logic: t.Logic ?? 0, uncertainty: t.Uncertainty ?? 0 };
+  const table = (t) => (t && t.Table) || null;
+  const res = (r) => r && { deterministicDuration: r.DeterministicDuration, finish: table(r.Finish), start: table(r.Start), duration: table(r.Duration), totalFloat: table(r.TotalFloat), criticality: parts(r.Criticality), projectContribution: parts(r.ProjectDurationContribution), selfContribution: parts(r.SelfDurationContribution) };
+  const ra = P.RiskAnalysis || {}, s = ra.Settings || {}, o = ra.Outputs || {};
+  const activities = new Map();
+  for (const a0 of P.ActivityList || []) { const a = deref(a0); if (a && a.RiskAnalysisResults) activities.set(deref(a.Id) ?? a.Id, res(a.RiskAnalysisResults)); }
+  return { iterations: o.IterationsRun ?? s.Iterations ?? null, seed: o.Seed ?? s.Seed ?? null, exposureAt: (s.Tornado && s.Tornado.CalculateRiskExposureAt) || null, project: res(P.RiskAnalysisResults), activities };
+}
+
+// .riskoutputs (Acumen's per-iteration file next to the workbook), not compressed, little endian:
+//   u32 version (3), u64, then the u64 offsets of the three sections at bytes 12, 24 and 36.
+//   section 1: u32 count, count x (u32 iteration, u32 activity index in ActivityList order, u8 critical)
+//   section 2: u32 iterations, per iteration u32 m and m x (u32 relationship index, int32 minutes): the critical driving
+//              relationships of that iteration with the change of the predecessor's own duration (sampled - deterministic)
+//   section 3: u32 iterations, then 4 bytes per iteration (zeros in every file seen; not read)
+export function readRiskOutputs(b) {
+  if (!(b instanceof Uint8Array) || b.length < 48) throw new Error('readRiskOutputs: bytes expected');
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const off = (p) => Number(dv.getBigUint64(p, true));
+  const s1 = off(12), s2 = off(24);
+  if (s1 + 4 > b.length || s2 + 4 > b.length) throw new Error('readRiskOutputs: bad section offsets');
+  const N = dv.getUint32(s2, true), count = dv.getUint32(s1, true), n = N ? count / N : 0;
+  if (!Number.isInteger(n) || s1 + 4 + 9 * count > b.length) throw new Error('readRiskOutputs: section 1 is not iterations x activities');
+  const critical = new Uint8Array(count); // [iteration * activities + activity]
+  for (let r = 0; r < count; r++) {
+    const p = s1 + 4 + 9 * r, it = dv.getUint32(p, true), a = dv.getUint32(p + 4, true);
+    if (it >= N || a >= n) throw new Error('readRiskOutputs: section 1 record out of range');
+    critical[it * n + a] = b[p + 8];
+  }
+  const driving = [];
+  let p = s2 + 4;
+  for (let i = 0; i < N; i++) {
+    const m = dv.getUint32(p, true), mp = new Map(); p += 4;
+    if (p + 8 * m > b.length) throw new Error('readRiskOutputs: section 2 is cut short');
+    for (let k = 0; k < m; k++, p += 8) mp.set(dv.getUint32(p, true), dv.getInt32(p + 4, true));
+    driving.push(mp);
+  }
+  return { version: dv.getUint32(0, true), iterations: N, activities: n, critical, driving };
 }
