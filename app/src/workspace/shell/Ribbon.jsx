@@ -287,13 +287,12 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
   }, [ctxMenu]);
   const chips = extra || [], inline = rp.icons ? chips.filter(e => e.key === 'profile' || e.key === 'ver') : chips, more = rp.icons ? chips.filter(e => e.key !== 'profile' && e.key !== 'ver') : [];
-  const seen = new Set(), prevStyle = { s: null };
+  const seen = new Set();
   const openAt = (key) => (e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu && menu.id === key ? null : { id: key, x: r.left, y: r.bottom + 4 }); };
   const bar = (b, edge) => {
     const items = b.c.items.filter(it => !rp.off.includes(b.id + '|' + it.key) && (edge || it.special || (!seen.has(it.key) && seen.add(it.key))));
     return (
       <React.Fragment key={b.id}>
-      {!edge && b.style !== prevStyle.s ? (prevStyle.s = b.style, <span className="rb-style" data-style={b.style} data-testid={'rb-style-' + b.style} title={STYLES.find(x => x.id === b.style).tip}>{STYLES.find(x => x.id === b.style).label}</span>) : null}
       <div className={'tbx' + (b.c.id === 'subs' ? ' rb-cl-subs' : '') + (maintain && b.gid === gid ? ' grp-cur' : '')} data-style={b.style} data-tb={b.id} data-gid={b.gid} data-testid={(edge ? 'rb-edge-tb-' : 'rb-tb-') + b.id.replace('.', '-')}>
         <span className="grip" title={tr('ws.rb.drag', { name: b.c.label })} onPointerDown={drag(b.id)} />
         <div className="tb-col">
@@ -309,7 +308,6 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
   return (
     <>
       {inlineIds.map(id => bar(byId.get(id), false))}
-      {(prevStyle.s = null)}
       {restIds.length ? <button type="button" className={'tbd all rb-overflow' + (menu && menu.id === 'overflow' ? ' on' : '')} data-testid="rb-overflow" title={tr('ws.rb.more_rows')} aria-label={tr('ws.rb.more_rows')} aria-haspopup="dialog" aria-expanded={menu && menu.id === 'overflow' ? 'true' : 'false'} onClick={openAt('overflow')}><G n="chevr" s={12} /> {restIds.length}</button> : null}
       <div className="rb-sp" />
       {chips.length ? (
