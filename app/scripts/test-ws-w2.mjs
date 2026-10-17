@@ -611,6 +611,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(toolbarBars('schedule', ctx, {}, false).map(b => b.id), ribbonModel('schedule', ctx, {}).map(c => (c.id === 'edit' ? 'edit' : 'schedule.' + c.id)), 'Maintain off: the ribbon as before, the clusters of the active group only');
   { const keys = new Set(toolbarBars('plan', ctx, {}, true).flatMap(b => b.c.items.map(i => i.key))), want = HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, {}).filter(c => c.id !== 'edit').flatMap(c => c.items.map(i => i.key)));
     eq(want.filter(k => !keys.has(k)), [], 'Maintain keeps every command of every group'); }
+  eq(toolbarBars('fuse', ctx, {}, true).concat(toolbarBars('fuse', ctx, {}, false)), [], 'Fuse tab: no generic toolbars, Maintain or not (its Acumen Fuse & Risk toolbars come from styleBars)');
   eq(ribbonGroup({ state: { ribbonGrp: { g: 'risk', tab: 'gantt' }, tab: 'gantt' } }), 'risk', 'the group picked on the tab row still marks the open group');
   { const { fuseActive, fuseFlowTab } = await import('../src/workspace/logic/ribbon.js');
     ok(fuseFlowTab('projects') && fuseFlowTab('forensics') && !fuseFlowTab('gantt'), 'Fuse flow targets are the strip tabs only');

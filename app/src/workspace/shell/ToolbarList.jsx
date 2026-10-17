@@ -1,13 +1,15 @@
 // The Toolbars checklist (which toolbars of the ribbon show, Style Ribbon | Icons, reset). One component for the Layout popover and for the
-// right-click menu of the ribbon (as Primavera P6); the ribbon row itself carries no Toolbars button. `bars` = ribbon.js toolbarBars.
+// right-click menu of the ribbon (as Primavera P6), which also carries Maintain; the ribbon row itself carries no Toolbars button. `bars` = ribbon.js toolbarBars.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { setRibbon } from '../logic/ribbonPref.js';
 import { STYLES } from '../logic/styleBars.js';
+import { maintainOn } from '../logic/ribbon.js';
 
 const flip = (list, k) => (list.includes(k) ? list.filter(x => x !== k) : [...list, k]);
 
-export default function ToolbarList({ bars, rp, withStyle, onDone }) {
+export default function ToolbarList({ bars, rp, withStyle, withMaintain = true, onDone }) {
+  const mt = maintainOn(rp);
   const slug = (id) => id.replace(/[^a-z0-9]+/gi, '-');
   return (
     <div className="rb-tb-pop" data-testid="rb-toolbars">
@@ -20,6 +22,11 @@ export default function ToolbarList({ bars, rp, withStyle, onDone }) {
             </button>
           ))}
         </>
+      ) : null}
+      {withMaintain ? ( // the Layout popover has its own Maintain row
+        <button type="button" role="menuitemcheckbox" aria-checked={mt ? 'true' : 'false'} className="export-item rb-tb-row" data-testid="rb-tb-maintain" title={tr('ws.hdr.maintain_tip')} onClick={() => setRibbon({ maintain: !mt })}>
+          <span className="ck">{mt ? '✓' : ''}</span><span>{tr('ws.hdr.maintain')}</span>
+        </button>
       ) : null}
       <div className="menu-hd">{tr('ws.rb.tb_list')}</div>
       {STYLES.map(st => { const list = bars.filter(b => b.style === st.id), allOn = list.every(b => !rp.hidden.includes(b.id)); return list.length ? (
