@@ -182,7 +182,8 @@ function operFields(F, project, ctx, cpm) {
   const evaF = (key, name, alt, pick, type = 'number') => F(key, name, alt, 'eva', type, { w: 84, get: (a) => { const x = evaRows(project, cpm).get(a.id), v = x ? pick(x) : null; return v == null || !Number.isFinite(v) ? null : v; } });
   // Spider analysis columns (read-only, from results the app already computed; blank without that result)
   // a Spider project's row carries the export fields; a day grid row (reserveView.daygridAnalysis) carries the float set they are made from
-  const spf = (key, name, alt, type, w = 70, group = 'reserves') => F(key, name, alt, group, type, { w, get: (a) => { const r = ctx.sp ? ctx.sp(a.id) : null, x = r ? r.fields || spiderExportFields(r) : null, v = x ? x[alt] : null; return v == null || v === '' ? null : v; } });
+  const spv = (a, alt) => { const r = ctx.sp ? ctx.sp(a.id) : null, x = r ? r.fields || spiderExportFields(r) : null, v = x ? x[alt] : null; return v == null || v === '' ? null : v; };
+  const spf = (key, name, alt, type, w = 70, group = 'reserves') => F(key, name, alt, group, type, { w, get: (a) => spv(a, alt) });
   const dragF = (key, name, alt, k) => F(key, name, alt, 'reserves', 'number', { w: 70, get: (a) => { const d = ctx.drag ? ctx.drag(a.id) : null; return d && d[k] != null ? d[k] : null; } });
   const tracked = (a) => (ctx.risk && ctx.risk.tracked ? ctx.risk.tracked.indexOf(a.id) : -1);
   return [
@@ -198,6 +199,9 @@ function operFields(F, project, ctx, cpm) {
     spf('negStartH', 'Negative float, start, hours', 'f_ReservNegStartH', 'number'), spf('negStartD', 'Negative float, start, days', 'f_ReservNegStartD', 'number'),
     spf('negFinH', 'Negative float, finish, hours', 'f_ReservNegFinH', 'number'), spf('negFinD', 'Negative float, finish, days', 'f_ReservNegFinD', 'number'),
     spf('numDays', 'Number of working days', 'NumDays', 'number', 70, 'primary'),
+    // ASSUMED: NumDays counts [ES, EF) = the remaining work, so the actual days are the day grid's done working days and the cumulative their sum
+    F('numDaysFact', 'Number of working days, actual', 'NumDaysFact', 'primary', 'number', { w: 70, get: (a) => done(a) }),
+    F('numDaysSum', 'Number of working days, cumulative', 'NumDaysSum', 'primary', 'number', { w: 70, get: (a) => { const v = spv(a, 'NumDays'); return v == null ? null : Number(v) + done(a); } }),
     // ASSUMED: Spider writes f_SwitchCondition "Yes" on every activity row (1711 of 1711 in the real exports) and the PRD does not say what it means: shown as the Switch
     // formula when there is one, else the source cell, else "Yes" (unconditionally on).
     F('swCond', 'Switch condition', 'f_SwitchCondition', 'other', 'text', { w: 120, get: (a) => (dphOf(a) === 'Switch' && a.sw && a.sw.mode === 'formula' && a.sw.formula) || cell(a, 'f_SwitchCondition') || 'Yes' }),
@@ -254,6 +258,9 @@ export function catalog(view, project, ctx = {}) {
       F('remain', 'Duration, remaining', 'DurRem', 'primary', 'duration', { w: 64, unit, get: (a) => rem(a) }),
       F('start', 'Start', 'Start', 'primary', 'date', { w: 84, mods: { cmp: true }, get: (a, m) => cmpDay(project, a, S(a), 'start', m.cmp, ctx) }),
       F('finish', 'Finish', 'Fin', 'primary', 'date', { w: 84, mods: { cmp: true, risk: true }, get: (a, m) => cmpDay(project, a, Fi(a), 'finish', m.cmp, ctx) }),
+      // the CPM dates under a levelled plan (ctx.early, else the schedule on screen); an ALAP activity's are its late dates, as Spider (spiderLevel.js cpmES)
+      F('earlyStart', 'Start [Early]', 'EarlyStart', 'primary', 'date', { w: 84, get: (a) => { const e = ctx.early || cpm; return e.S ? e.S[a.id] : null; } }),
+      F('earlyFin', 'Finish [Early]', 'EarlyFin', 'primary', 'date', { w: 84, get: (a) => { const e = ctx.early || cpm; return e.F && e.F[a.id] != null ? (a.dur > 0 ? e.F[a.id] - 1 : e.F[a.id]) : null; } }),
       F('snet', 'Start [NET]', 'StartDir', 'primary', 'isodate', { editable: true, w: 96, form: 'snet' }),
       F('fnlt', 'Finish [NLT]', 'FinDir', 'primary', 'isodate', { editable: true, w: 96, form: 'fnlt' }),
       F('cal', 'Calendar', 'Calen', 'primary', 'enum', { editable: true, w: 80, form: 'cal', options: Object.values(project.calendars || {}).map(c => ({ value: c.id, label: c.id + ' · ' + (c.name || c.id) })) }),
@@ -289,8 +296,10 @@ export function catalog(view, project, ctx = {}) {
       F('change', 'Change', 'Change', 'other', 'duration', { w: 64, unit, get: (a) => (ctx.compared && ctx.compared.F && cpm.F && ctx.compared.F[a.id] != null ? cmpDay(project, a, Fi(a), 'finish', 'difference', { ...ctx, compared: ctx.compared }) : null) }),
       // RS-FLD.2: durations in hours (working days x hours per day of the activity's calendar), the link lists and assignments, managers and chat counts.
       // ASSUMED until checked on an export: list fields are written like Predecessors (code + type when not FS + lag), resources by name, comma separated.
-      ...['durPlanH:Duration, remaining, hours:DurPlan:rem', 'durFactH:Duration, fact, hours:DurFact:done', 'durSumH:Duration, total, hours:DurSum:sum'].map(d => { const [key, name, alt, k] = d.split(':');
-        return F(key, name, alt, 'primary', 'number', { w: 64, get: (a) => (k === 'rem' ? rem(a) : k === 'done' ? done(a) : done(a) + rem(a)) * hpdOf(project, a) }); }),
+      // resource-hours: the units of every demand x those hours
+      ...['durPlanH:Duration, remaining, hours:DurPlan:rem', 'durFactH:Duration, fact, hours:DurFact:done', 'durSumH:Duration, total, hours:DurSum:sum',
+        'workLoadPlan:Resource-hours, remaining:WorkLoadPlan:rem:u', 'workLoadFact:Resource-hours, actual:WorkLoadFact:done:u', 'workLoadSum:Resource-hours, cumulative:WorkLoadSum:sum:u'].map(d => { const [key, name, alt, k, u] = d.split(':');
+        return F(key, name, alt, 'primary', 'number', { w: 64, get: (a) => (k === 'rem' ? rem(a) : k === 'done' ? done(a) : done(a) + rem(a)) * hpdOf(project, a) * (u ? Object.values(a.req || {}).reduce((s, n) => s + (+n || 0), 0) : 1) }); }),
       F('succs', 'Successors', 'f_SuccOpers', 'other', 'text', { w: 120, get: (a) => linkText(succsOf(project).get(a.id)) }),
       F('succsFin', 'Successors from finish', 'f_SuccOpersEnd', 'other', 'text', { w: 120, get: (a) => linkText((succsOf(project).get(a.id) || []).filter(l => !/^S/.test(l.type || 'FS'))) }),
       F('predsStart', 'Predecessors to start', 'f_PredOpersBeg', 'other', 'text', { w: 120, get: (a) => linkText((a.preds || []).filter(l => !/F$/.test(l.type || 'FS'))) }),
