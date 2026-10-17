@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import * as E from '../src/engine/engine.js';
+import { attrsGolden } from './golden-fields-attrs.mjs';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'engine-rs', 'golden');
 const check = process.argv.includes('--check');
@@ -428,6 +429,7 @@ for (let i = 0; i < 30; i++) {
 }
 
 const files = { 'rng.json': rng, 'calendar.json': { cases }, 'cpm.json': { cases: cpmCases }, 'airl.json': { cases: airlCases, v8sort }, 'opt.json': { cases: optCases, localeCompare }, 'search.json': { cases: searchCases } };
+files['fields-attrs.json'] = attrsGolden(); // RS-FLD.6
 mkdirSync(OUT, { recursive: true });
 let stale = 0;
 for (const [name, data] of Object.entries(files)) {

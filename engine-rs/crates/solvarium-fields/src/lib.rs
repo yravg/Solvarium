@@ -4,3 +4,7 @@
 //! `app/src/workspace/logic/spiderFields/` (cost, attributes, assignments, risk) and the finance helpers they call.
 //! Every module here is golden-tested against the JS output (`app/scripts/gen-engine-golden.mjs`, `golden/fields-*.json`)
 //! and must equal it exactly. One module per family (RS-FLD.4).
+
+pub mod attrs;
+pub mod input;
+pub mod js;

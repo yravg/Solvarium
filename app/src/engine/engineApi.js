@@ -98,6 +98,24 @@ export const engineApi = {
     this.lastEngine = 'wasm'; this.lastFallbackReason = null;
     return res;
   },
+  // RS-FLD.6: a Spider field family over its JSON input (spiderFields/<family>.js <family>Input), batch over every activity: the Rust port
+  // (solvarium-wasm fields_<family>) or js(input), the family's JS rules, on the same fallback rule as cpm(); a number that is not finite has no JSON
+  fieldsVia(fn, input, js) {
+    const fall = (why) => { this.lastEngine = 'js'; this.lastFallbackReason = why; return js(input); };
+    if (!this.enabled()) return fall(null);
+    if (!wasm) { this.load(); return fall(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading'); }
+    let why, rows;
+    try {
+      let bad = null;
+      const text = JSON.stringify(input, (k, v) => { if (typeof v === 'number' && !Number.isFinite(v)) bad = k; return v; });
+      if (bad != null) why = `${fn}: a number that is not finite (${bad})`;
+      else { const o = JSON.parse(wasm[fn](text)); if (Array.isArray(o.rows)) rows = o.rows; else why = o.error || 'wasm returned no rows'; }
+    } catch (e) { why = `wasm error: ${e.message || e}`; }
+    if (!rows) return fall(why);
+    this.lastEngine = 'wasm'; this.lastFallbackReason = null;
+    return rows;
+  },
+  fieldsAttrs(input, js) { return this.fieldsVia('fields_attrs', input, js); },
   // RS-WASM.2: createOptimizer (engine.js) with the same flag: a fast-path time search (isFastProject, not a domain dataset) steps in Rust
   // (SearchRun), draw for draw the JS fast optimizer; anything else, or a Rust refusal / error, is E.createOptimizer as before
   createOptimizer(project, opts = {}, jsCreate = createOptimizer) { // jsCreate: the page's engine (app.E), so its tests can count it
