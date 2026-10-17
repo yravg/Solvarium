@@ -60,7 +60,9 @@ export const workspaceActions = {
     const n = edited.activities.length, auto = autoRecalcOf(edited), t0 = now(), hadSpiderPlan = !!this.spiderRunOf(this.leveled);
     if (auto) this._calcSnap = null; else if (!this._calcSnap) this._calcSnap = { project: this.project, cpm: this.baseline };
     // the one commit path with the CPM still to come: the baseline and order stay until the worker answers; toast, parity, re-level and feed follow then
-    const { project: p } = commitEdit(this, label, edited, { cpm: false, order: null, toast: false, parity: false, relevel: false, update: false });
+    const c = commitEdit(this, label, edited, { cpm: false, order: null, toast: false, parity: false, relevel: false, update: false });
+    if (!c.ok) return { ok: false, error: c.error }; // D2: refused before the worker (a link cycle, an invalid value): nothing changed
+    const p = c.project;
     const before = this._undo.before;
     unsolved.add(p);
     calcState.begin({ label: 'cpm', n, mode: 'full' }); // L-12: the status bar says a full CPM of n activities is running in the worker

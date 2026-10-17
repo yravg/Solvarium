@@ -69,7 +69,7 @@ const headless = (project) => {
     snapUndo(label) { this._undo = { label, before: this.span(this.curSchedule()), project: this.project, baseline: this.baseline, order: this.order }; this._steps.push(this._undo); },
     undo() { const u = this._steps.pop(); Object.assign(this, { project: u.project, baseline: u.baseline, order: u.order }); this.wsBigCatchUp(); } });
   app.page = 0;
-  app.E = { ...E, solveCPM: (...a) => { app.page++; return E.solveCPM(...a); } };
+  app.E = { ...E, solveCPM: (...a) => { app.page++; return E.solveCPM(...a); }, solveCPMFrom: (...a) => { app.page++; return E.solveCPMFrom(...a); } }; // SCH-014: a small edit solves incrementally from the schedule on screen
   return app;
 };
 
@@ -109,9 +109,9 @@ console.log('IMP-007 above the threshold the CPM leaves the page');
     ok(/if \(this\.wsBigCatchUp\) this\.wsBigCatchUp\(\)/.test(src('state/history.js')), 'the undo timeline asks for it on every restore');
 
     const loop = dur(a.project, 'A0', 2); loop.activities[0] = { ...loop.activities[0], preds: [{ id: 'A2', type: 'FS', lag: 0 }] };
-    const rb = a.wsCommit(loop, 'Loop'), bad = await rb.pending;
-    eq([bad.ok, a.project === e2, a.baseline], [false, true, E.solveCPM(e2)], 'an edit that cannot be solved is undone');
-    ok(/^Loop undone: /.test(a.toasts[a.toasts.length - 1]), 'with the reason: ' + a.toasts[a.toasts.length - 1]);
+    const s2 = spawned, rb = a.wsCommit(loop, 'Loop'); // D2: validateProject finds the cycle before the worker is asked
+    eq([rb.ok, rb.pending, spawned - s2, a.project === e2, a.baseline], [false, undefined, 0, true, E.solveCPM(e2)], 'an edit that cannot be solved is refused and changes nothing');
+    ok(/cycle|loop/i.test(rb.error), 'with the reason: ' + rb.error);
     ok(/if \(r\.ok && !r\.pending\) this\.calcToast/.test(src('state/ganttEdit.js')), 'the Gantt edit leaves the finish toast to the answer');
 
     // above LAZY.worker the worker's copy does not fit the tab next to the page (the tab died at 1,000,000): the commit is the synchronous one again
@@ -126,7 +126,7 @@ console.log('IMP-007 above the threshold the CPM leaves the page');
 
 console.log('IMP-007 values kept per project, not per render');
 {
-  const gvSrc = src('state/ganttView.js'), cut = gvSrc.slice(gvSrc.indexOf('  memo(key, deps, fn) {'), gvSrc.indexOf('  /** F07 splitter double-click')); // the two methods as written (the module itself imports JSX)
+  const gvSrc = src('state/ganttViewHelpers.js'), cut = gvSrc.slice(gvSrc.indexOf('  memo(key, deps, fn) {'), gvSrc.indexOf('  /** The cost plan')); // the methods as written (the module itself imports JSX)
   const app = new Function('return {' + cut + '}')(); app.project = net(50);
   let built = 0; const f = () => ++built;
   eq([app.memo('k', [app.project, 1], f), app.memo('k', [app.project, 1], f), app.memo('k', [app.project, 2], f), built], [1, 1, 2, 2], 'memo: built once per set of identical inputs');
@@ -161,7 +161,7 @@ console.log('IMP-007 the idle autosave does not serialise a schedule the browser
   // the autosave (every 30 s while there are unsaved edits) stringifies the whole project and writes it twice to localStorage (about 5 million characters, 203 per activity):
   // above LAZY.rows it can never be written, and at 300,000 it held the page 0.62 s and left 300 MB of garbage every 30 s
   let writes = 0;
-  const app = { project: net(300), _histDirty: 1, _V: { autoSave: () => { writes++; return true; } }, _hist: null, state: {}, histAutoId: () => 'x' };
+  const app = { project: net(300), _histDirty: 1, _V: { autoSave: () => { writes++; return true; } }, _hist: null, state: {}, histAutoId: () => 'x', histPrefs: () => ({ autoSave: true }) }; // NFR-006: the Save preferences gate the tick
   const rows = LAZY.rows;
   try {
     ok(historyActions.histAutosave.call(app) === true && writes === 1, 'a schedule at the lazy threshold or below is saved as before');
