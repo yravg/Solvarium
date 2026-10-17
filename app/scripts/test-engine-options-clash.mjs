@@ -145,6 +145,11 @@ const starts = (r, ...ids) => ids.map(i => r.S[i]);
   const pq = on(mk([['A', 4], ['B', 2, [], { R: 1 }, { priority: 9 }], ['C', 1, ['A']]]), { field: 'ES' }), lv = lvl(pq, ['A', 'B', 'C']);
   const d = { E, project: pq, order: ['A', 'B', 'C'], leveled: lv, _dragCache: {}, state: { editRev: 0 }, span: (r) => r.makespan, dragTable: scheduleActions.dragTable };
   eq(d.dragTable('airl').base.S, lv.S, 'AIRL drag with F18a on: the base plan is the levelled plan on screen');
+  // the engine worker's search (from 2,000 activities) ends on the same plan as the page's
+  const { runSearch } = await import('../src/workspace/logic/engineJob.js');
+  let done = null;
+  await runSearch({ project: p, opts: { objective: 'time', seed: 12, iters: 20 } }, (m) => { if (m.done) done = m.done; });
+  eq(starts(done.res, 'A', 'B'), starts(lvl(p, done.order), 'A', 'B'), 'worker Optimize with F57 on: the best order levelled on the per-day quantity');
 }
 
 // ---------------------------------------------------------------- 3. neutral ON = baseline; ON with data: effect table

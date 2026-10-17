@@ -8,7 +8,7 @@
 import * as E from '../../engine/engine.js';
 import { createSolver } from '../../engine/arcl.js';
 import { loeHold, reserveLOE } from './loeLoading.js';
-import { levelWithOptions } from './engineOptions.js';
+import { levelWithOptions, engineOptionsOn } from './engineOptions.js';
 import { engineApi } from '../../engine/engineApi.js';
 
 export function runEngineJob(job) {
@@ -51,7 +51,7 @@ export async function runSearch(job, post, ctl = {}) {
     await pause(0); // a stop or a pause gets in here
   }
   const order = opt.best.order.slice();
-  post({ done: { order, res: room === p ? opt.best.res : levelWithOptions(E, p, order), iter: opt.iter } });
+  post({ done: { order, res: room === p && !engineOptionsOn(p) ? opt.best.res : levelWithOptions(E, p, order, { keepOrder: true }), iter: opt.iter } });
 }
 
 export const serve = (post) => {
