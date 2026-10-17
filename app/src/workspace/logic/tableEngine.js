@@ -110,12 +110,12 @@ const objExp = (project, a, r, mod, ctx) => (r == null ? null : mod === 'actual'
 const invCache = new WeakMap();
 function invOf(project, ctx) {
   const cpm = ctx.cpm; if (!cpm || !cpm.S) return null;
-  const hit = invCache.get(project); if (hit && hit.cpm === cpm) return hit.map;
+  const hit = invCache.get(project); if (hit && hit.cpm === cpm && hit.dd === project.dataDate) return hit.map; // the [Remaining] values move with the data date
   let map = null; try { map = analyseActivities(project, cpm, isoOfDay(ctx.day0 != null ? ctx.day0 : 0, 0)); } catch { map = null; }
-  invCache.set(project, { cpm, map }); return map;
+  invCache.set(project, { cpm, dd: project.dataDate, map }); return map;
 }
 /** T-03: the NPV / IRR / MIRR fields (project row and per activity) need a discount rate; the chooser lists them disabled with the reason when the project has none. */
-export const RATE_FIELDS = ['actNpv', 'actIrr', 'actMirr', 'npv', 'irr', 'mirr'];
+export const RATE_FIELDS = ['actNpv', 'actIrr', 'actMirr', 'actNpvPlan', 'actIrrPlan', 'npv', 'irr', 'mirr'];
 export const hasDiscountRate = (project) => { const e = normalizeInvestment(((project || {}).ext || {}).F73 || { src: 'project' }, project); return !!e.settings.useDiscount && e.comps.some(c => (c.rate ?? 8) > 0); };
 const yn = (v) => (v ? 'Yes' : 'No');
 const YN = [{ value: 'Yes', label: 'Yes' }, { value: 'No', label: 'No' }];
@@ -239,6 +239,8 @@ function operFields(F, project, ctx, cpm) {
     evaF('psc', 'PSc', 'f_PSc', (x) => pct(x.psc)), evaF('psp', 'PSp', 'f_PSp', (x) => pct(x.psp)), evaF('spiPct', 'SPI%', 'SPI%', (x) => pct(x.spi)), evaF('cpiPct', 'CPI%', 'CPI%', (x) => pct(x.cpi)),
     evaF('svPct', 'SV%', 'SV%', (x) => pct(x.svPct)), evaF('cvPct', 'CV%', 'CV%', (x) => (x.cv == null || !x.acwp ? null : pct(x.cv / x.acwp))), evaF('tcpi', 'TCPI', 'f_TCPI', (x) => x.tcpi),
     evaF('pf', 'PF', 'f_PF', (x) => x.pf), evaF('vac', 'VAC', 'f_VAC', (x) => x.vac, 'money'), evaF('vacPct', 'VAC%', 'f_VAC%', (x) => pct(x.vacPct)), evaF('eac', 'EAC', 'f_EAC', (x) => x.eac, 'money'),
+    // earned schedule per activity (eva.js esAct, started and unfinished only). ASSUMED (no export carries them): ES in working days from the project start, SPI(t) x 100 as the help writes it
+    evaF('esWd', 'ES', 'f_ES', (x) => x.esWd), evaF('spit', 'SPI(t)', 'f_SPI', (x) => pct(x.spit)), evaF('svtD', 'SV(t), Days', 'f_DeviationD', (x) => x.svtWd), evaF('svtH', 'SV(t), Hours', 'f_DeviationH', (x) => x.svtHours),
   ];
 }
 
@@ -328,8 +330,9 @@ export function catalog(view, project, ctx = {}) {
     for (const [g, gn, kind] of [['Total', 'Total', 'tot'], ['Supply', 'Supply', 'sup'], ['Consum', 'Consumption', 'cons']])
       for (const [x, xn, mod] of [['sum', 'Cumulative', 'cumulative'], ['pln', 'Remaining', 'remaining'], ['act', 'Actual', 'actual']].concat(g === 'Consum' ? [['tim', 'Per hour', 'perHour'], ['vol', 'Per volume unit', 'perVolume'], ['prf', 'Profile', 'profile'], ['fix', 'Fixed', 'fixed']] : []))
         list.push(F('m' + kind + '.' + x, gn + ' [' + xn + ']', 'f_' + x + '_' + g, 'materials', 'number', { w: 90, get: (a) => { const o = objOf(project, ctx); return objExp(project, a, o && (o[kind].get(a.id) || null), mod, ctx); } }));
-    if (ctx.invest) for (const [k, name, alt, type] of [['actNpv', 'NPV, activity', 'ActNPV', 'money'], ['actIrr', 'IRR, activity, % per period', 'ActIRR', 'number'], ['actMirr', 'MIRR, activity, % per period', 'ActMIRR', 'number']])
-      list.push(F(k, name, alt, 'investment', type, { w: 100, get: (a) => { const m = invOf(project, ctx), r = m && m.get(a.id), v = r && r[k.slice(3).toLowerCase()]; return v == null || !Number.isFinite(v) ? null : v; } }));
+    if (ctx.invest) for (const [k, name, alt, type, pick] of [['actNpv', 'NPV, activity', 'ActNPV', 'money', 'npv'], ['actIrr', 'IRR, activity, % per period', 'ActIRR', 'number', 'irr'], ['actMirr', 'MIRR, activity, % per period', 'ActMIRR', 'number', 'mirr'],
+      ['actNpvPlan', 'NPV [Remaining]', 'NPV_Plan', 'money', 'npvPlan'], ['actIrrPlan', 'IRR [Remaining]', 'IRR_Plan', 'number', 'irrPlan'], ['actPayback', 'Payback period', 'PayBackMoment', 'isodate', 'payback']])
+      list.push(F(k, name, alt, 'investment', type, { w: 100, get: (a) => { const m = invOf(project, ctx), r = m && m.get(a.id), v = r && r[pick]; return v == null || (type !== 'isodate' && !Number.isFinite(v)) ? null : v; } }));
     const ext = extOf(project);
     for (const d of ext.fields) list.push(F('uf.' + d.code, d.name, d.code, 'user', d.type === 'number' || d.type === 'signal' ? 'number' : d.type === 'date' ? 'isodate' : d.type === 'enum' ? 'enum' : d.type === 'color' || d.type === 'link' ? d.type : 'text', {
       editable: !d.byFormula, w: 96, uf: d, options: d.type === 'enum' ? (d.options || []).map(o => ({ value: String(o.value), label: o.label || String(o.value) })) : undefined,
