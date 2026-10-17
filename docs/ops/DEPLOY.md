@@ -270,6 +270,22 @@ DRAFT recommendations (USD 29 and IDR 399,000 a month) until decision D4 is clos
 The webhook endpoints answer 401 for a bad token or signature, 400 for a malformed body and 200 otherwise, and a repeated
 or out-of-order delivery is harmless (idempotent on the event ID; an older event never rolls a subscription back).
 
+## 10. Release feed for the desktop app (RS-SVC.1)
+
+The desktop app and its launcher ask the API which version to install: `GET /v1/apps/release_info` (public, read-only, no sign-in, `Cache-Control: public, max-age=300`). The answer is the file `releases.json` in `SCHEDMATE_DATA_DIR` (on the VPS the `/data` volume), checked entry by entry. No data dir, no file or an unreadable file answers `{ "apps": [] }` with 200.
+
+**Who writes it:** the release job, after it has uploaded the installers, writes the whole file at once (write a temporary file next to it, then rename, so the API never reads half a file). Nobody edits it by hand on a live instance.
+
+```json
+{ "apps": [
+  { "id": "solvarium", "name": "Solvarium", "version": "1.2.3", "published_at": "2026-10-17T08:00:00Z",
+    "release_notes_url": "https://example.com/releases/1.2.3",
+    "platforms": { "windows-x86_64": { "url": "https://example.com/Solvarium-1.2.3-x64.msi", "sha256": "<64 hex>", "size": 48213504 } } }
+] }
+```
+
+Rules the API applies (an entry that breaks one is dropped and logged, the rest are served): `id` lower-case letters, digits and `-`; `version` `x.y.z` with an optional `-pre` / `+build`; `published_at` a date `Date.parse` reads (served as ISO UTC); `platforms` keys `windows|macos|linux` + `-x86_64|-aarch64`, each with an `https` URL, a SHA-256 in hex and a size in bytes; `release_notes_url` optional, `https` only; an app needs at least one valid platform; a repeated `id` keeps the first; other fields are never passed on; a file over 1 MB is refused. The response never contains the file path or a parse error. Test: `npm run test:server-releases`.
+
 ---
 
 ## Run it on your own computer
