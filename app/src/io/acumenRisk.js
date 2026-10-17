@@ -33,7 +33,9 @@ export function parseUncertaintyTemplate(src) {
 /**
  * .eventtemplate (or a register export's Template sheet) -> the Risk Matrix:
  * { impacts: [{ name, type, relative, prefix, suffix, cells: [{ index, name, value }] }], ranges: [impact range names],
- *   probs: [{ name, min, max, scores: { [impact range name]: score } }] }
+ *   probs: [{ name, min, max, scores: { [impact range name]: score } }],
+ *   thresholds: [{ color: '#RRGGBB', upTo: score, null on the last band }] (Risk Register Color Thresholds, Threshold HexColor
+ *               ARGB / UpperBound; the help's Green <= 8, Yellow <= 16, Red when the file has none) }
  */
 export function parseEventTemplate(src) {
   const x = text(src);
@@ -47,8 +49,12 @@ export function parseEventTemplate(src) {
     name: one(t, 'Name'), min: num(one(t, 'MinValue')), max: num(one(t, 'MaxValue')),
     scores: Object.fromEntries(tags(t, 'ProbabilityImpactCell').map(c => [one(c, 'ImpactName'), num(one(c, 'Value'))])),
   }));
-  return { impacts, ranges: tags(rangesX, 'string').map(s => unxml(s.trim())), probs };
+  const thresholds = tags(x, 'Threshold').map(t => ({ color: '#' + String(one(t, 'HexColor') || '').replace(/^#/, '').slice(-6), upTo: num(one(t, 'UpperBound')) }));
+  return { impacts, ranges: tags(rangesX, 'string').map(s => unxml(s.trim())), probs, thresholds: thresholds.length ? thresholds : DEFAULT_THRESHOLDS };
 }
+export const DEFAULT_THRESHOLDS = [{ color: '#008000', upTo: 8 }, { color: '#FFFF00', upTo: 16 }, { color: '#FF0000', upTo: null }];
+/** The Risk Register colour of a score: the first threshold band that holds it (null score = no colour). */
+export const scoreColor = (thresholds, score) => (score == null ? null : ((thresholds || DEFAULT_THRESHOLDS).find(t => t.upTo == null || score <= t.upTo) || {}).color || null);
 
 /**
  * The value range a named impact level stands for (Monte Carlo Simulation Engine topic: "If you chose a Schedule Impact of
