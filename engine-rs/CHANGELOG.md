@@ -19,6 +19,11 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
 - RS-GATE.4 (2026-10-17): `golden/airl.json`: `makeOrder` per rule and `airl` runs on 61 cases (construction, j30, j120, the three
   drag datasets, j12051_2 with the stored 227-day order, a cycle, grid edges, 10 sort-size cases, 40 seeded random resource-constrained
   networks: 118 placed runs, 22 refused ones), plus 12 `v8sort` cases (V8's sort under a mostly consistent comparator, galloping merges).
+- RS-GATE.5 (2026-10-17): `golden/opt.json`: costs (CPM plan and AIRL plan on LST or the case's order, both scores) and drag tables in both modes on 50 cases
+  (construction, j30, j120, the three drag datasets, j12051_2 with the stored 227-day order, a cycle, an id refusal, a resource
+  anomaly whose AIRL re-solve runs off the grid, 40 seeded random networks with mixed-case and punctuated ids, fractional money,
+  deadlines and tight horizons: 1,822 drag rows, 90 cost results), plus 400 `localeCompare` pairs. The other golden files are
+  byte-identical.
 
 ## RS-CLI: command line
 
@@ -58,9 +63,22 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   order (differs only when two or more demands exceed capacity). `solvarium-cpm` now exports `pred_index`, `occupied_days`, `check`,
   `cal_index` and `find_overloads`. Equal to `airl` / `makeOrder` on `golden/airl.json`; j301_1 CPM 38, j12051_2 stored order 227 d.
 
-## RS-OPT
+## RS-OPT: costs, drag, ordering search
 
-Not started.
+- RS-OPT.1 (2026-10-17): crate `solvarium-opt`: `compute_costs` (time, idle per resource, deadline penalty, total; f64 in JS's
+  operation order), `score_of` (time / cost), `drag_table` (removal drag in CPM and AIRL modes: with / without duration in
+  elapsed and working days, drag cost, critical, float; rows by drag, then id as `localeCompare` sorts it), `from_json` (the
+  project plus `dayCost`, `deadlineWd`, `penaltyPerDay`, resource `rate`; serde_json `float_roundtrip`). Refused (JS engine):
+  everything `project_from_json` refuses, a money field that is not a number (JS would coerce it), an activity id outside
+  ASCII letters, digits, space, `_`, `-`, `.` (the tie sort is ICU collation; the port models it for those characters, verified
+  on 400k pairs against Node en-US), and an AIRL re-solve without an activity that fails (JS writes NaN into that row).
+  Known difference: JS `localeCompare` follows the runtime locale; the port is the root / en order. Equal to the JS engine on
+  `golden/opt.json`; drag fig1 A=3 B=3 C=2 D=0, reverse B=-5, calendar L=3 > dur 2.
+  Not ported (RS-OPT.2): the memetic search (`createFastOptimizer`) and the annealing one (`createLegacyOptimizer`), and
+  `crashWhatIf`. The memetic sampler weighs picks with `Math.pow`, which Node 24 takes from the platform C library (V8 flag
+  `--use-std-math-pow`, on by default): on 3M (base, alpha) samples Rust `powf` differs from Node/Windows in 7,530, the fdlibm
+  pow in about 290,000, the correctly rounded value in 28 of 60,000. So the JS search itself can differ between operating
+  systems; matching it bit for bit needs a decision first (a JS-side pow both engines share, or integer weights).
 
 ## RS-UI
 
