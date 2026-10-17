@@ -49,7 +49,7 @@ ok(by.get('ReservD').field.key === 'tf' && by.get('f_FreeReservD').field.key ===
 ok(by.get('f_DRAGH').field && by.get('f_DRAGH').field.alt === 'f_DRAGH', 'a catalog field named with the Spider code binds by code');
 ok(fieldSource(by.get('Name'), proj()) === 'calc' && fieldSource(by.get('f_Model'), proj()) === 'none', 'value source: computed, or none (blank cells, marked in the list)');
 // RS-FLD.1: how many of Spider's standard fields SchedMate computes. Raise COMPUTED_FLOOR with every field wired; a drop fails. Target: all of them.
-const COMPUTED_FLOOR = 101;
+const COMPUTED_FLOOR = 114;
 const std = rows.filter(r => !r.own), computed = std.filter(r => r.field).length;
 ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed standard fields: ${computed} of ${std.length} (floor ${COMPUTED_FLOOR})`);
 // RS-FLD.2 floats on a day grid project (reserveView.daygridAnalysis, no Spider file), by hand: Mon-Fri 8 h days; A 3 d -> B 2 d, C 1 d alone.
@@ -143,6 +143,19 @@ ok(Array.isArray(normalizeSettings({}).fieldCols) && !normalizeSettings({}).fiel
   ok(fc2.cols.map(c => c.name).join() === 'Materials cost [Actual],Materials cost [Target]' && fc2.cols[1].riskNa && fc2.text(fc2.cols[1], a4) === '', 'column names carry the type; a risk column is blank and says why; invalid ids are dropped');
   ok(fc2.value(fc2.cols[0], a4) === 0 && typeof fc2.value(fieldColumns(q, [cc0], cx).cols[0], a4) === 'number', 'value() gives the raw value the header sort orders by');
   ok(hasRisk(g('costs')[0]) && !hasRisk(by.get('Fin')), 'risk columns for object fields; standard fields have theirs in the Risk analysis group');
+}
+
+// RS-FLD.2 material totals on the activity row: A4 consumes 3 t fixed + a profile of 1 t at the start and 2 t at the finish, and supplies 4 t itself
+{
+  let mats = M.emptyMaterials(); const m1 = M.addMaterial(mats, { code: 'CEM', name: 'Cement', unit: 't', price: 90 }); mats = m1.model;
+  for (const e of [{ mode: 'fixed', qty: 3 }, { mode: 'profile', atStart: 1, atFinish: 2 }, { mode: 'fixed', qty: -4 }]) mats = M.addEntry(mats, { mat: m1.id, kind: 'activity', obj: 'A4', timing: 'even', ...e }).model;
+  const q = { ...E.buildConstruction(), dataDate: 0, ext: { F59: mats } }, cx = { E, cpm: E.solveCPM(q), day0: Date.UTC(2024, 6, 15), unit: 'wd' };
+  const mb = new Map(selectFieldRows(catalog('activities', q, cx)).map(r => [r.code, r])), a4 = q.activities.find(x => x.id === 'A4'), a1 = q.activities.find(x => x.id === 'A1');
+  const vals = (codes, a) => codes.map(c => fieldValue(mb.get(c), a, null));
+  ok(vals(['f_sum_Consum', 'f_pln_Consum', 'f_act_Consum', 'f_fix_Consum', 'f_prf_Consum', 'f_vol_Consum'], a4).join() === '6,6,0,3,3,', 'consumption: cumulative, remaining, actual (data date 0), fixed, profile; per volume blank without a volume');
+  ok(Math.abs(fieldValue(mb.get('f_tim_Consum'), a4, null) - 6 / (a4.dur * 8)) < 1e-9, 'consumption per hour = cumulative / working hours');
+  ok(vals(['f_sum_Supply', 'f_pln_Supply', 'f_act_Supply', 'f_sum_Total', 'f_pln_Total', 'f_act_Total'], a4).join() === '4,4,0,10,10,0', 'supply = the negative entry; Total = supplied + consumed');
+  ok(vals(['f_sum_Consum', 'f_sum_Supply', 'f_sum_Total'], a1).join() === ',,', 'an activity without materials shows blanks');
 }
 
 // 7. header sort on a field column, Delete of a user field
