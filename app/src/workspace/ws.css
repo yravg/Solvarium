@@ -185,7 +185,7 @@
 /* E-01: edition-locked entries and the locked screen */
 .ribbon .cmd.locked { opacity: .72; outline: 1px dashed var(--line-2); outline-offset: -2px; } /* E-01: dashed outline, so colour is not the only cue */
 .ribbon:not(.icons) .cmd.locked { min-width: 64px; padding-top: 6px; } /* the corner chip sits above the icon, not on it */
-.ribbon:not(.icons) .cmd .rb-lock { top: -6px; right: -2px; letter-spacing: 0; text-transform: none; padding: 0 3px; font-size: 8.5px; line-height: 10px; border: 1px solid var(--bg, #fff); } /* small corner chip: the icon stays visible */
+.ribbon:not(.icons) .cmd .rb-lock { top: -6px; right: -2px; letter-spacing: 0; text-transform: none; padding: 0 3px; font-size: 9.5px; line-height: 10px; border: 1px solid var(--bg, #fff); } /* small corner chip: the icon stays visible */
 .ribbon.icons .cmd .rb-lock { top: -3px; right: -3px; padding: 1px; font-size: 0; gap: 0; } /* icons mode: just the lock glyph, the word is in the tip and the accessible name */
 .ribbon .cmd { position: relative; }
 .ribbon .cmd .rb-lock svg, .ribbon.icons .cmd .rb-lock svg, .ribbon:not(.icons) .cmd .rb-lock svg { width: 9px; height: 9px; flex: none; } /* shell-top.css sizes every ribbon svg 16-18 px: the chip was 18 px tall and wide and covered the icon */

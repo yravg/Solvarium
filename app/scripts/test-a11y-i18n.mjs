@@ -55,7 +55,9 @@ for (const key of Object.keys(a11y.en)) {
 }
 const SAME_OK = new Set(['ws.tab.gantt', 'ws.tab.data', 'ws.gt.h_dur', 'ws.kpi.st_baseline', 'ws.lang.id_full',
   // Solvarium brand names are not translated (brand sheet)
-  'ws.kpi.st_optimized', 'ws.kpi.st_leveled', 'ws.tab.risk', 'ws.tab.forensics', 'ws.tab.timecost', 'ws.tab.drag', 'ws.tab.assurance']);
+  'ws.kpi.st_optimized', 'ws.kpi.st_leveled', 'ws.tab.risk', 'ws.tab.forensics', 'ws.tab.timecost', 'ws.tab.drag', 'ws.tab.assurance',
+  // the same word in Indonesian
+  'ws.gsf.r_target', 'ws.gsd.ok']);
 for (const key of Object.keys(a11y.en)) if (!SAME_OK.has(key)) ok(a11y.en[key] !== a11y.id[key], 'translated, not copied: ' + key);
 const DENY = ['Total cost', 'Optimize ▸', 'Ask agent to accelerate', 'Rules (built-in)', "'Activities'", "'Resources'", "'Timeline'", "'Materials'", "'ACTIVITY'", "'CHANGE'",
   "'⇄ links on'", "'▦ WBS on'", 'AIRL leveled — resource-feasible', "'Overloaded res-days'", "label: 'activity'", "label: 'critical'", "'How it works'", "'Drag Lab'"];
