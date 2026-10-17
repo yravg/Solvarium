@@ -7,6 +7,7 @@ import { parseUncertaintyTemplate, parseEventTemplate, impactRange, probRange, r
 import { trigenToTri, acumenSpec, acumenInverse, spreadShares, acumenPValue, simulateAcumen, acumenSummary, acumenModel, acumenDrivers, riskRangeFactor, acumenMitigation, acumenHistogram } from '../src/analysis/risk/acumen.js';
 import { normalizeSettings, normalizeFiles, saveAcumen, loadAcumen } from '../src/analysis/risk/acumenState.js';
 import { networkFromProject } from '../src/analysis/parity/network.js';
+import { readAfwTree, readAcumenRiskResults, readRiskOutputs } from '../src/io/afw.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -234,6 +235,46 @@ const DAY = 86400000;
   globalThis.localStorage = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } };
   ok(/Quota/.test(saveAcumen(ctx, {}, 'settings')), 'storage full: the error comes back for the toast');
   delete globalThis.localStorage;
+}
+
+// ---------------------------------------------------------------- stored results: the .afw object tree and the .riskoutputs file
+{
+  const cat = (...xs) => { const out = []; for (const x of xs) out.push(...(typeof x === 'number' ? [x] : x)); return out; };
+  const le = (v, n) => Array.from({ length: n }, (_, i) => Number((BigInt(v) >> BigInt(8 * i)) & 255n));
+  const f64 = (v) => { const a = new Uint8Array(8); new DataView(a.buffer).setFloat64(0, v, true); return [...a]; };
+  const u16s = (s) => [...s].flatMap(c => [c.charCodeAt(0), 0]);
+  const mem = (name, v) => cat(le(2 * name.length, 3), u16s(name), v);
+  const str = (id, s) => cat(2, le(id, 4), le(2 * s.length, 3), u16s(s));
+  const ty = (id, s) => cat(2, le(id, 4), le(s.length, 3), [...s].map(c => c.charCodeAt(0)));
+  const obj = (id, type, ...ms) => cat(0x22, le(id, 4), type, le(ms.length, 2), ...ms);
+  const coll = (id, type, items) => cat(0x22, le(id, 4), type, 0, le(items.length, 4), ...items);
+  const TICKS0 = 621355968000000000n, ticks = (ms) => le(TICKS0 + BigInt(ms) * 10000n, 8);
+  const T1 = Date.UTC(2025, 3, 9, 17), T2 = Date.UTC(2025, 3, 10, 17);
+  const event = obj(30, ty(8, 'Acumen.Fuse.Business.Risk.RiskEvent'), mem('Id', str(31, 'EV1')));
+  const results = (id, det, finish, crit) => obj(id, ty(id + 100, 'Acumen.Fuse.Business.Risk.ScheduleAnalysisResult' + id), mem('DeterministicDuration', f64(det)),
+    mem('Finish', obj(id + 1, ty(id + 200, 'Acumen.Fuse.Business.Risk.Distribution' + id), mem('Table', coll(id + 2, ty(id + 300, 'System.Collections.Generic.Dictionary`2[[System.DateTime, mscorlib],[System.Int32, mscorlib]]'), finish.map(([t, n]) => cat(0, ticks(t), le(n, 4))))))),
+    mem('Criticality', obj(id + 3, ty(id + 400, 'Acumen.Fuse.Business.Risk.Contribution' + id), mem('Events', coll(id + 4, ty(id + 500, 'System.Collections.Generic.Dictionary`2[[Acumen.Fuse.Business.Risk.RiskEvent, Fuse],[System.Int32, mscorlib]]'), crit)), mem('Logic', f64(0)), mem('Uncertainty', f64(1.5)))));
+  const act = obj(20, ty(3, 'Acumen.Fuse.Business.Activity'), mem('Id', str(21, 'A1')), mem('RiskAnalysisResults', results(40, 2, [[T1, 3], [T2, 1]], [cat(event, le(3, 4))])));
+  const proj = obj(2, ty(2, 'Acumen.Fuse.Business.Project'),
+    mem('ActivityList', coll(10, ty(4, 'System.Collections.Generic.List`1[[Acumen.Fuse.Business.Activity, Fuse]]'), [act])),
+    mem('RiskAnalysis', obj(11, ty(5, 'Acumen.Fuse.Business.Risk.RiskAnalysis'), mem('Settings', obj(12, ty(6, 'Acumen.Fuse.Business.Risk.RiskAnalysisSettings'), mem('Iterations', le(4, 4)), mem('Seed', le(7, 4)),
+      mem('Tornado', obj(13, ty(7, 'Acumen.Fuse.Business.Risk.Outputs.TornadoSettings'), mem('CalculateRiskExposureAt', str(14, 'P80')))))))),
+    mem('RiskAnalysisResults', results(60, 9, [[T2, 4]], [cat(4, le(30, 4), le(2, 4))])));
+  const afw = new Uint8Array(cat(2, le(15, 4), le(1, 2), mem('Projects', coll(1, ty(1, 'System.Collections.Generic.List`1[[Acumen.Fuse.Business.Project, Fuse]]'), [proj]))));
+  const r = readAcumenRiskResults(afw), a = r.activities.get('A1');
+  ok(r.iterations === 4 && r.seed === 7 && r.exposureAt === 'P80' && r.activities.size === 1, 'afw tree: Settings Iterations / Seed (raw int32) and the Tornado P-value');
+  ok(a.deterministicDuration === 2 && a.finish.length === 2 && a.finish[0][0] === T1 && a.finish[0][1] === 3 && a.finish[1][0] === T2, 'afw tree: Finish histogram of DateTime ticks (00 marker) -> [ms, iterations]');
+  ok(a.criticality.events.length === 1 && a.criticality.events[0][0] === 'EV1' && a.criticality.events[0][1] === 3 && a.criticality.uncertainty === 1.5, 'afw tree: criticality by event (object key), Uncertainty the last raw double');
+  ok(r.project.deterministicDuration === 9 && r.project.criticality.events[0][0] === 'EV1' && r.project.criticality.events[0][1] === 2, 'afw tree: a 04 reference resolves to the event object defined earlier');
+  let bad = null; try { readAfwTree(new Uint8Array([2, 0, 0, 0, 0, 1, 0, 7, 0, 0])); } catch (e) { bad = e.message; }
+  ok(/readAfwTree/.test(bad || ''), 'afw tree: a member that cannot be read throws with its byte position');
+  // .riskoutputs: 2 iterations x 3 activities; iteration 0 drives relationships 5 (+60 min) and 7 (-30 min), iteration 1 none
+  const s1 = cat(le(6, 4), ...[[0, 0, 1], [0, 1, 0], [0, 2, 1], [1, 0, 0], [1, 1, 1], [1, 2, 1]].map(([i, j, c]) => cat(le(i, 4), le(j, 4), c)));
+  const s2 = cat(le(2, 4), le(2, 4), le(5, 4), le(60, 4), le(7, 4), le(2 ** 32 - 30, 4), le(0, 4));
+  const o2 = 44 + s1.length, o3 = o2 + s2.length;
+  const ro = readRiskOutputs(new Uint8Array(cat(le(3, 4), le(0, 8), le(44, 8), le(0, 4), le(o2, 8), le(0, 4), le(o3, 8), s1, s2, le(2, 4), le(0, 8))));
+  ok(ro.version === 3 && ro.iterations === 2 && ro.activities === 3 && [...ro.critical].join('') === '101011', 'riskoutputs: section 1 = critical flag per iteration x activity');
+  ok(ro.driving[0].get(5) === 60 && ro.driving[0].get(7) === -30 && ro.driving[1].size === 0, 'riskoutputs: section 2 = driving relationships with signed minutes');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nacumen risk: all passed');
