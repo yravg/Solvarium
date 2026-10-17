@@ -307,8 +307,9 @@ t('loop and housekeeping', () => {
   ok(r.ok === false && /loop/.test(r.error), 'a loop in the logic is an error, no partial schedule');
   const spj = build({ acts: [act('00Str', 0), act('A', 8), act('00Fin', 0), act('N', 8)], links: [link('00Str', 'A'), link('A', 'N'), { ...link('A', 'N', 'SS'), f_UseInSched: 'No' }] });
   const { net } = run(spj);
-  ok(!net.tasks.some(x => x.code === '00Str' || x.code === '00Fin'), 'the virtual 00Str / 00Fin activities are skipped');
-  eq(net.links.length, 1, 'links to virtual activities and f_UseInSched = No are dropped');
+  // Spider's automatic 00Str / 00Fin milestones are ordinary milestones (Thesis ALICE exports their dates, float, critical flag and delay reason like any milestone's)
+  ok(['00Str', '00Fin'].every(c => net.tasks.some(x => x.code === c && x.dur === 0)), 'the automatic 00Str / 00Fin milestones are milestones of the network');
+  eq(net.links.length, 2, 'the 00Str link is kept, the f_UseInSched = No link is dropped');
   const ad = analysisDates({ source: { spider: build({ acts: [act('A', 16)] }) }, startDate: '2024-01-01' });
   ok(ad.source === 'spider' && ad.byCode.get('A') && iso(ad.byCode.get('A').EF) === '2024-01-02 17:00', 'analysisDates reads a Spider source on the same minute CPM');
 });
