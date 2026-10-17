@@ -6,5 +6,7 @@
 //! and must equal it exactly. One module per family (RS-FLD.4).
 
 pub mod attrs;
+pub mod calendar;
+pub mod floats;
 pub mod input;
 pub mod js;

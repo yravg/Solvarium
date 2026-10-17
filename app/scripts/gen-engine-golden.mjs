@@ -1,5 +1,6 @@
 // Golden files for the Rust engine port (engine-rs/): the JS engine (src/engine/engine.js) is the oracle and the
-// Rust crates must reproduce these numbers exactly: RNG, calendars, CPM, AIRL / makeOrder, costs and drag, the memetic ordering search (see engine-rs/CHANGELOG.md, RS-GATE).
+// Rust crates must reproduce these numbers exactly: RNG, calendars, CPM, AIRL / makeOrder, costs and drag, the memetic ordering search (see engine-rs/CHANGELOG.md, RS-GATE),
+// the Spider float set (RS-FLD.7).
 //   node scripts/gen-engine-golden.mjs           write engine-rs/golden/*.json
 //   node scripts/gen-engine-golden.mjs --check   exit 1 when a committed golden file differs from what the engine gives now
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -7,6 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import * as E from '../src/engine/engine.js';
 import { attrsGolden } from './golden-fields-attrs.mjs';
+import * as NW from '../src/analysis/parity/network.js';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import * as SPF from '../src/analysis/parity/spiderFloats.js';
+import { floatNetInput, floatBaseInput, wbsInput } from '../src/engine/engineApi.js';
+import { build, act, link, sd } from './spider-synth.mjs';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'engine-rs', 'golden');
 const check = process.argv.includes('--check');
@@ -428,7 +434,88 @@ for (let i = 0; i < 30; i++) {
   searchCases.push(searchCase(`fuzz/${i}`, p, runs));
 }
 
-const files = { 'rng.json': rng, 'calendar.json': { cases }, 'cpm.json': { cases: cpmCases }, 'airl.json': { cases: airlCases, v8sort }, 'opt.json': { cases: optCases, localeCompare }, 'search.json': { cases: searchCases } };
+// ---- RS-FLD.7 Spider float set (analysis/parity/spiderFloats.js) on synthetic Spider networks (scripts/spider-synth.mjs, no client data):
+// the calendars engineApi adds to the solvarium-wasm FloatCals store, the request it sends, and the JS answer. The calendars are cut to the weeks the dates use (the JS answer
+// is computed on the cut calendars too, so the file stays small and both sides read the same segments).
+function cutCal(c, lo, hi) {
+  const t = Object.create(Object.getPrototypeOf(c));
+  Object.assign(t, { starts: [], ends: [], cum: [], unit: c.unit });
+  let total = 0;
+  for (let k = 0; k < c.starts.length; k++) {
+    if (!(c.ends[k] > lo && c.starts[k] < hi)) continue;
+    t.starts.push(c.starts[k]); t.ends.push(c.ends[k]); t.cum.push(total); total += Math.floor((c.ends[k] - c.starts[k]) / c.unit);
+  }
+  if (!t.starts.length) { t.starts.push(c.starts[0]); t.ends.push(c.ends[0]); t.cum.push(0); }
+  t.total = total;
+  return t;
+}
+const floatCases = [];
+function floatCase(label, spj, tweak = {}) {
+  const net = NW.networkFromSpider(spj, { unit: tweak.unit || 60000 });
+  Object.assign(net.options, tweak.options || {});
+  const res = solveTimeCpm(net);
+  if (!res.ok) throw new Error(`${label}: ${res.error}`);
+  const base = { ES: res.ES, EF: res.EF, LS: res.LS, LF: res.LF, finish: res.finish, es0: res.es0, ...(tweak.dur ? { dur: tweak.dur } : {}) };
+  const all = [...res.ES, ...res.LF, ...res.LS, ...res.EF, net.dataDate, ...(res.es0 || [])].filter(v => v != null);
+  const lo = Math.min(...all) - 21 * 86400000, hi = Math.max(...all, res.finish) + 60 * 86400000;
+  const cals = Object.fromEntries(Object.entries(net.cals).map(([k, c]) => [k, cutCal(c, lo, hi)]));
+  const cut = { ...net, cals };
+  const set = SPF.spiderFloatSet(cut, base), rt = (x) => JSON.parse(JSON.stringify(x));
+  const calendars = [], at = new Map(), ref = (c) => { if (!at.has(c)) { at.set(c, calendars.length); calendars.push({ starts: c.starts, ends: c.ends, unit: c.unit }); } return at.get(c); };
+  const netIn = floatNetInput(cut, base, ref), baseIn = floatBaseInput(base);
+  floatCases.push({ label, input: { calendars, request: { op: 'set', net: netIn, base: baseIn } }, out: rt({ rows: set.rows, finish: set.finish, slf: set.st ? set.st.SLF : null, nlf: set.st ? set.st.NLF : null, project: SPF.spiderSummary(cut, base) }) });
+  const rows = rt(set.rows), flagged = (k) => rows.map(r => (r ? { ...r, [k]: true } : r));
+  for (const [tag, rs] of [['', rows], ['/backward', flagged('backward')], ['/withoutFloat', flagged('withoutFloat')]]) {
+    floatCases.push({ label: `${label}/export${tag}`, input: { calendars: [], request: { op: 'export', rows: rs } }, out: rt({ fields: rs.map(SPF.spiderExportFields) }) });
+  }
+  if (spj.wbsCont) floatCases.push({ label: `${label}/wbs`, input: { calendars, request: { op: 'wbs', net: netIn, base: baseIn, wbs: wbsInput(cut, spj) } }, out: rt({ wbs: SPF.wbsSummaries(cut, base, spj) }) });
+}
+const wbsOf = (codes, bsc) => ({
+  wbsCont: [{ StructCode: 'S', Code: 'ROOT', Name: 'Project', Level: '1', ...(bsc ? { BSC: '0' } : {}) }, { StructCode: 'S', Code: 'N1', Name: 'First', Level: '2', ...(bsc ? { BSC: '1' } : {}) },
+    { StructCode: 'S', Code: 'N11', Name: '', Level: '3', ...(bsc ? { BSC: '1.1' } : {}) }, { StructCode: 'S', Code: 'N2', Name: 'Second', Level: '2', ...(bsc ? { BSC: '2' } : {}) }, { StructCode: 'S', Code: 'E', Name: 'Empty', Level: '2', ...(bsc ? { BSC: '3' } : {}) }],
+  wbsObjects: codes.map((c, k) => ({ StructCode: 'S', ObjCode: c, ParentCode: ['N1', 'N11', 'N2', 'N1'][k % 4] })),
+});
+const R1 = (code) => ({ OperCode: code, ResCode: 'R1' });
+floatCase('stretch SS+FF', build({ acts: [act('A', 16), act('B', 40)], links: [link('A', 'B', 'SS', 8), link('A', 'B', 'FF', 8)] }));
+floatCase('chain SS+FF', build({ acts: [act('A', 16), act('B', 16), act('C', 40)], links: [link('A', 'B', 'SS', 8), link('A', 'B', 'FF', 8), link('B', 'C', 'SS', 8), link('B', 'C', 'FF', 8)] }));
+floatCase('milestones', build({ acts: [act('A', 8), act('M', 0), act('L', 40), act('ISO', 0), act('D0', 0, { DPH: 'Duration', DurPlan: '0' })], links: [link('A', 'M'), link('A', 'D0', 'SS', 4)] }));
+floatCase('hammock', build({ acts: [act('A', 8), act('B', 8), act('LONG', 40), act('H2', 100, { DPH: 'Hammock' })], links: [link('A', 'B'), link('A', 'H2', 'SS'), link('B', 'H2', 'FF')], over: { assigns: [R1('H2')] } }));
+floatCase('hammock not critical (v26)', build({ acts: [act('A', 8), act('H', 100, { DPH: 'Hammock' })], links: [link('A', 'H', 'SS'), link('A', 'H', 'FF')] }), { options: { hammockCritical: false } });
+floatCase('FinDir negative float', build({ acts: [act('A', 16, { FinDir: sd(2024, 1, 1, 17) }), act('L', 40), act('B', 8, { FinDir: sd(2024, 1, 3, 12) })], links: [link('A', 'B', 'FF', 2)] }));
+floatCase('SF and FF predecessors only', build({ acts: [act('A', 16), act('B', 8), act('C', 24), act('D', 4)], links: [link('A', 'B', 'SF', 4), link('A', 'C', 'FF', 8), link('C', 'D', 'SF', -2)] }));
+floatCase('resource calendars', build({ acts: [act('A', 16), act('B', 24), act('C', 8, { Calen: 'C24' }), act('D', 40)], links: [link('A', 'B'), link('B', 'C', 'FS', 6, 'Hour', 'C24'), link('A', 'D', 'SS', 1, 'Day')], over: { assigns: [R1('A'), R1('C'), { OperCode: 'B', ResCode: 'R2' }] } }));
+floatCase('volume SS lag', build({ acts: [act('A', 20, { VolPlan: '10' }), act('B', 10), act('C', 30)], links: [{ ...link('A', 'B', 'SS', 50), LagType: 'Volume', LagUnit: '% of volume' }, link('A', 'C', 'FS', 0)] }));
+floatCase('ALAP and StartDir', build({ acts: [act('A', 8), act('B', 8, { Alap: 'ALAP' }), act('C', 40), act('S', 8, { StartDir: sd(2024, 1, 3, 8) })], links: [link('A', 'B'), link('A', 'C'), link('S', 'C', 'SS', 2)] }));
+floatCase('without floats', build({ acts: [act('A', 16), act('B', 8), act('M', 0), act('H', 10, { DPH: 'Hammock' })], links: [link('A', 'B', 'SS', 4), link('A', 'M'), link('A', 'H')] }), { options: { withoutFloat: true } });
+floatCase('duration override and critical units', build({ acts: [act('A', 16), act('B', 8), act('C', 32)], links: [link('A', 'B'), link('A', 'C', 'SS')] }), { dur: { 1: 0 }, options: { criticalUnits: 120 } });
+floatCase('wbs by BSC', build({ acts: [act('P', 16), act('Q', 8), act('R', 24), act('M', 0)], links: [link('P', 'Q'), link('Q', 'R', 'SS', 3)], over: wbsOf(['P', 'Q', 'R', 'M'], true) }));
+floatCase('wbs by Level', build({ acts: [act('P', 16), act('Q', 8), act('R', 24)], links: [link('P', 'R')], over: wbsOf(['P', 'Q', 'R'], false) }));
+floatCase('seconds unit', build({ acts: [act('A', 7.5), act('B', 3.25, { Calen: 'RC' })], links: [link('A', 'B', 'FS', 1.5)] }), { unit: 1000 });
+// fuzz: random synthetic networks (DAG by construction; every link type, lags +/-, three calendars, resource calendars, hammocks, FinDir)
+{
+  const rnd = E.mulberry32(20261017), ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick = (xs) => xs[ri(0, xs.length - 1)];
+  for (let c = 0; c < 30; c++) {
+    const n = ri(3, 14), acts = [], links = [], assigns = [];
+    for (let i = 0; i < n; i++) {
+      const code = 'T' + i, kind = rnd();
+      const x = { Calen: pick(['CAL', 'CAL', 'RC', 'C24']) };
+      if (kind < 0.1) x.DPH = 'Hammock';
+      if (rnd() < 0.15) x.FinDir = sd(2024, 1, ri(1, 12), ri(8, 17));
+      if (rnd() < 0.1) x.StartDir = sd(2024, 1, ri(1, 8), ri(8, 16));
+      if (rnd() < 0.08) x.Alap = 'ALAP';
+      if (rnd() < 0.25) assigns.push({ OperCode: code, ResCode: pick(['R1', 'R2', 'R3']) });
+      acts.push(act(code, kind < 0.25 && kind >= 0.1 ? 0 : ri(1, 48), x));
+    }
+    for (let i = 1; i < n; i++) for (let k = 0; k < ri(0, 2); k++) {
+      const j = ri(0, i - 1), type = pick(['FS', 'FS', 'SS', 'FF', 'SF']);
+      links.push(link('T' + j, 'T' + i, type, rnd() < 0.5 ? 0 : ri(-6, 16), pick(['Hour', 'Hour', 'Day']), pick(['CAL', 'RC', 'C24'])));
+    }
+    const over = { assigns, ...(rnd() < 0.3 ? wbsOf(acts.map(a => a.Code), rnd() < 0.5) : {}) };
+    floatCase(`fuzz/${c}`, build({ acts, links, over }), rnd() < 0.15 ? { options: { withoutFloat: true } } : {});
+  }
+}
+
+const files = { 'rng.json': rng, 'calendar.json': { cases }, 'cpm.json': { cases: cpmCases }, 'airl.json': { cases: airlCases, v8sort }, 'opt.json': { cases: optCases, localeCompare }, 'search.json': { cases: searchCases }, 'fields-floats.json': { cases: floatCases } };
 files['fields-attrs.json'] = attrsGolden(); // RS-FLD.6
 mkdirSync(OUT, { recursive: true });
 let stale = 0;

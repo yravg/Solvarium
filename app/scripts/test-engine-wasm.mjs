@@ -1,16 +1,21 @@
-// RS-WASM.1 / RS-WASM.2: the Rust CPM and memetic search in WASM (engine-rs/crates/solvarium-wasm) through src/engine/engineApi.js against the JS solveCPM.
+// RS-WASM.1 / RS-WASM.2 / RS-FLD.7: the Rust CPM, the Spider float set and memetic search in WASM (engine-rs/crates/solvarium-wasm) through src/engine/engineApi.js against the JS solveCPM.
 // Seeded fuzz: 16 generated projects (up to 800 activities) for the CPM, the 8 fast ones for the search, step for step.
 // Builds the package (scripts/build-engine-wasm.mjs), loads it under Node, then every golden/cpm.json case plus construction, j30 and
 // j12051_2 must give solveCPM's result exactly (values, Sets, Int16Arrays and key order); non-plain projects, solver options and a
 // missing package fall back to JS with the reason recorded. SKIPS (exit 0) when cargo, the wasm32 target or wasm-bindgen is missing.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { deepStrictEqual } from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { engineApi } from '../src/engine/engineApi.js';
 import { checkFields } from './engine-wasm-fields.mjs';
+import * as NW from '../src/analysis/parity/network.js';
+import { solveTimeCpm, solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';
+import * as SPF from '../src/analysis/parity/spiderFloats.js';
+import { build, act, link, sd } from './spider-synth.mjs';
+import { spiderFixture } from './fixtures.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let fails = 0, n = 0;
@@ -148,6 +153,72 @@ console.log(`timing  j12051_2 8000 iters: JS ${Math.round(t1 - t0)} ms, wasm ${M
 
 // RS-FLD.6: the Spider field families in Rust equal their JS rules (golden cases, the owner's exports when set)
 await checkFields({ ok, engineApi, goldenDir: join(here, '..', '..', 'engine-rs', 'golden') });
+// RS-FLD.7: the Spider float set (solvarium-fields floats.rs) through engineApi. Every golden/fields-floats.json case through FloatCals.run equals the
+// JS answer (values and key order); solveTimeCpm, the export fields and the WBS summaries on synthetic Spider networks are the same with the wasm
+// float set as with spiderFloats.js; with AIRL_SPIDER_DIR + AIRL_SPIDER_MAP the same on every owner export (cells compared, 0 mismatches).
+const fg = JSON.parse(readFileSync(join(here, '..', '..', 'engine-rs', 'golden', 'fields-floats.json'), 'utf8')).cases;
+let floatCells = 0;
+const cells = (x) => (Array.isArray(x) ? x.reduce((s, v) => s + cells(v), 0) : x && typeof x === 'object' ? Object.values(x).reduce((s, v) => s + cells(v), 0) : 1);
+for (const c of fg) {
+  const store = new mod.FloatCals();
+  for (const cal of c.input.calendars) store.add(cal.starts, cal.ends, cal.unit);
+  const got = JSON.parse(store.run(JSON.stringify(c.input.request)));
+  store.free();
+  try { deepStrictEqual(got, c.out); deepStrictEqual(keys(got), keys(c.out)); ok(true, c.label); floatCells += cells(c.out); } catch (e) { ok(false, `floats golden ${c.label}: ${e.message.split('\n').slice(0, 6).join(' ')}`); }
+}
+// JS (flag off) vs wasm (flag on) on one network: the solve, the export fields of its rows, the WBS summaries; returns the cells compared
+const floatsBoth = (label, net, source) => {
+  engineApi.flag = false;
+  const want = solveTimeCpm(net), wantX = want.floats ? want.floats.map(SPF.spiderExportFields) : null, wantW = SPF.wbsSummaries(net, want, source);
+  engineApi.flag = true;
+  const got = solveTimeCpm(net);
+  const ran = engineApi.lastEngine;
+  const gotX = got.floats ? engineApi.spiderExportFields(got.floats) : null, ranX = engineApi.lastEngine, gotW = engineApi.spiderWbs(net, got, source), ranW = engineApi.lastEngine;
+  ok(ran === 'wasm' && ranX === 'wasm' && (!wantW.length || ranW === 'wasm'), `${label}: ran ${ran} / ${ranX} / ${ranW} (${engineApi.lastFallbackReason})`);
+  try {
+    deepStrictEqual(got, want); deepStrictEqual(keys(got.floats), keys(want.floats));
+    deepStrictEqual(gotX, wantX); deepStrictEqual(keys(gotX), keys(wantX)); deepStrictEqual(gotW, wantW);
+  } catch (e) { ok(false, `${label}: ${e.message.split('\n').slice(0, 6).join(' ')}`); return 0; }
+  ok(true, label);
+  return cells(want.floats) + cells(want.project) + cells(wantX) + cells(wantW);
+};
+const SYN = [
+  build({ acts: [act('A', 16), act('B', 40), act('M', 0), act('H', 30, { DPH: 'Hammock' }), act('F', 8, { FinDir: sd(2024, 1, 1, 12) })], links: [link('A', 'B', 'SS', 8), link('A', 'B', 'FF', 8), link('A', 'M'), link('A', 'H', 'SS'), link('B', 'H', 'FF'), link('F', 'B', 'SF', 2)], over: { assigns: [{ OperCode: 'B', ResCode: 'R1' }] } }),
+  build({ acts: [act('P', 16), act('Q', 8, { Alap: 'ALAP' }), act('R', 24, { Calen: 'C24' })], links: [link('P', 'Q'), link('P', 'R', 'FF', 3, 'Day')],
+    over: { wbsCont: [{ StructCode: 'S', Code: 'ROOT', Name: 'Project', Level: '1', BSC: '0' }, { StructCode: 'S', Code: 'N1', Name: 'First', Level: '2', BSC: '1' }], wbsObjects: [{ StructCode: 'S', ObjCode: 'P', ParentCode: 'N1' }, { StructCode: 'S', ObjCode: 'R', ParentCode: 'ROOT' }] } }),
+];
+SYN.forEach((spj, k) => { floatCells += floatsBoth(`floats synthetic ${k}`, NW.networkFromSpider(spj, { unit: 1000 }), spj); });
+{ // the incremental float set stays JS; a refusal (a non-finite date) answers with spiderFloatSet
+  engineApi.flag = true;
+  const net = NW.networkFromSpider(SYN[0], { unit: 60000 }), res = solveTimeCpm(net);
+  const base = { ES: res.ES.slice(), EF: res.EF, LS: res.LS, LF: res.LF, finish: res.finish };
+  engineApi.spiderFloats(net, base, { rows: res.floats });
+  ok(engineApi.lastEngine === 'js' && engineApi.lastFallbackReason === 'incremental float set', `inc: ${engineApi.lastFallbackReason}`);
+  base.ES[0] = NaN;
+  const r = engineApi.spiderFloats(net, base);
+  ok(engineApi.lastEngine === 'js' && /ES is not a finite number/.test(engineApi.lastFallbackReason), `NaN date: ${engineApi.lastFallbackReason}`);
+  deepStrictEqual(r.set.rows, SPF.spiderFloatSet(net, base).rows);
+  // the incremental solve continues a wasm float set (its st) as it continues a JS one
+  const net2 = { ...net, tasks: net.tasks.map((t, i) => (i === 1 ? { ...t, dur: t.dur + 120 } : t)) }, inc = solveTimeCpmFrom(res, net2);
+  engineApi.flag = false;
+  try { deepStrictEqual(inc.floats, solveTimeCpm(net2).floats); ok(inc.incremental === true, 'incremental path ran'); } catch (e) { ok(false, `incremental after wasm: ${e.message.split('\n')[0]}`); }
+}
+{ // every owner export (skips without AIRL_SPIDER_DIR / AIRL_SPIDER_MAP): never written to a file, only counted
+  const map = process.env.AIRL_SPIDER_DIR && process.env.AIRL_SPIDER_MAP && existsSync(process.env.AIRL_SPIDER_MAP) ? JSON.parse(readFileSync(process.env.AIRL_SPIDER_MAP, 'utf8')) : null;
+  if (!map) console.log('SKIP  floats on the owner exports (AIRL_SPIDER_DIR / AIRL_SPIDER_MAP unset)');
+  else {
+    const files = [...new Set(Object.keys(map).map(spiderFixture))].filter(f => /\.json$/i.test(f) && existsSync(f));
+    let exportCells = 0, done = 0, before = fails;
+    for (const f of files) {
+      let spj, net; try { spj = JSON.parse(readFileSync(f, 'utf8')); net = NW.networkFromSpider(spj, { unit: 1000, cpmPools: true }); } catch { continue; }
+      engineApi.flag = false; if (!solveTimeCpm(net).ok) continue;
+      exportCells += floatsBoth(`floats export #${++done}`, net, spj);
+    }
+    console.log(`floats  owner exports: ${done} files, ${exportCells} cells JS vs Rust, ${fails - before} mismatching files`);
+  }
+}
+engineApi.flag = true;
+console.log(`floats  ${fg.length} golden cases, ${floatCells} cells equal to spiderFloats.js`);
 
 // RS-WASM.3: on by default; ?engine=js or localStorage 'airl.engine' = 'js' opts out (JS, no reason); the URL wins over localStorage
 engineApi.flag = null;

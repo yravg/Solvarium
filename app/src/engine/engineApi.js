@@ -5,11 +5,14 @@
 // cannot rebuild, a refusal (progress, constraints, LOE, ...) or any error. lastEngine / lastFallbackReason say which ran.
 // The WASM result has solveCPM's shape and key order, field for field (scripts/test-engine-wasm.mjs).
 import { solveCPM, makeCalendarWithExceptions, createOptimizer, isFastProject, airl } from './engine.js';
+import { spiderFloatSet, spiderSummary, spiderExportFields, wbsSummaries } from '../analysis/parity/spiderFloats.js';
+import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
 
 let pkg = {}; // Vite turns this into a lazy importer, or {} when the package was never built; plain Node has no import.meta.glob
 try { pkg = import.meta.glob('./wasm/pkg/solvarium_wasm.js'); } catch { /* Node: engineApi.load(mod) instead */ }
 
 let wasm = null, loading = null, loadError = null;
+let floatStores = new WeakMap(); // RS-FLD.7: net.cals -> { store: wasm FloatCals, at: Map(WorkCalendar -> index) }, so the segments cross once per network
 
 // RS-WASM.3: on unless opted out; ?engine=js|wasm in the URL wins over localStorage 'airl.engine'. Node and a Web Worker have neither, so
 // they are on too: Node solves in JS until engineApi.load(mod), the worker gets the page's choice (engineJob.js runSearch)
@@ -63,6 +66,49 @@ function toResult(p, o) {
   };
 }
 
+// RS-FLD.7: the network spiderFloatSet reads (solvarium-fields floats.rs FloatNet): calendar keys as indices, each key's calendar as
+// ref(calendar) = its index in the WASM calendar store; durOf, the first FinDir, the Spider DPH and lagCal resolved as spiderFloats.js resolves
+// them. Throws on a number JSON would carry differently (NaN, Infinity).
+const finite = (x, what) => { if (x != null && !Number.isFinite(x)) throw new Error(`${what} is not a finite number`); return x ?? null; };
+export function floatNetInput(net, base, ref) {
+  const { tasks, cals } = net, o = net.options || {}, keys = [], at = new Map();
+  const cal = (k) => {
+    const s = String(k);
+    if (!at.has(s)) { if (!cals[k]) throw new Error(`calendar ${s} is missing`); at.set(s, keys.length); keys.push(k); }
+    return at.get(s);
+  };
+  const day = (k) => { const m = net.calMeta && net.calMeta[k]; return m && m.hoursPerDay > 0 ? m.hoursPerDay : 8; };
+  const input = {
+    unit: net.unit, lite: o.withoutFloat === true, criticalUnits: finite(o.criticalUnits, 'criticalUnits'), hammockCritical: o.hammockCritical !== false,
+    dataDate: finite(net.dataDate, 'dataDate'), projCal: cals[o.projCal] ? cal(o.projCal) : null, projDay: day(o.projCal),
+    tasks: tasks.map((t, i) => ({
+      code: t.code, name: t.name, cal: cal(t.cal), plain: cal(t.plainCal || t.cal), ham: t.type === 'hammock',
+      dur: finite((base.dur && i in base.dur ? base.dur[i] : t.dur) || 0, 'duration'), durType: !!t.spider && String(t.spider.dph) === 'Duration',
+      finDir: finite((t.cstr || []).find(k => k.type === 'CS_MEOB' && k.t != null)?.t, 'FinDir'), done: t.status === 'Complete',
+    })),
+    links: net.links.map(l => ({
+      from: l.from, to: l.to, type: l.type, lag: finite(l.lag || 0, 'lag'), cal: cal(l.cal && cals[l.cal] ? l.cal : cals[o.projCal] ? o.projCal : tasks[l.from].cal),
+      volK: typeof l.volK === 'number' && !Number.isNaN(l.volK) ? finite(l.volK, 'volume lag') : null,
+    })),
+  };
+  input.cals = keys.map(k => ({ cal: ref(cals[k]), day: day(k) }));
+  return input;
+}
+export function floatBaseInput(base) {
+  const dates = (a, what) => { if (!Array.isArray(a)) throw new Error(`${what} is not an array`); return Array.from(a, x => finite(x, what)); };
+  return { ES: dates(base.ES, 'ES'), EF: dates(base.EF, 'EF'), LS: dates(base.LS, 'LS'), LF: dates(base.LF, 'LF'), finish: finite(base.finish, 'finish'), es0: base.es0 ? dates(base.es0, 'es0') : null };
+}
+// the main WBS structure's rows as wbsSummaries reads them (floats.rs WbsInput)
+export function wbsInput(net, source) {
+  if (!source || !Array.isArray(source.wbsCont) || !source.wbsCont.length) return [];
+  const struct = mainWbsCode(source), idx = new Map(net.tasks.map((t, i) => [t.code, i])), own = {};
+  for (const ob of source.wbsObjects || []) if (String(ob.StructCode) === struct) (own[String(ob.ParentCode)] = own[String(ob.ParentCode)] || []).push(String(ob.ObjCode));
+  return source.wbsCont.filter(w => String(w.StructCode) === struct).map(w => {
+    const lv = +w.Level;
+    return { code: String(w.Code), name: String(w.Name || w.Code), level: Number.isNaN(lv) ? null : finite(lv, 'Level'), bsc: w.BSC === undefined ? null : String(w.BSC), objs: (own[String(w.Code)] || []).map(c => idx.get(c)).filter(v => v != null) };
+  });
+}
+
 export const engineApi = {
   lastEngine: 'js',
   lastFallbackReason: null,
@@ -70,7 +116,7 @@ export const engineApi = {
   enabled() { return this.flag ?? flagOn(); },
   // mod: an initialised solvarium_wasm module (Node); else the built package, fetched once
   load(mod) {
-    if (mod) { wasm = mod; return Promise.resolve(true); }
+    if (mod) { wasm = mod; floatStores = new WeakMap(); return Promise.resolve(true); }
     if (!loading) {
       const imp = Object.values(pkg)[0];
       loading = !imp ? Promise.reject(new Error('package not built (node scripts/build-engine-wasm.mjs)'))
@@ -116,6 +162,43 @@ export const engineApi = {
     return rows;
   },
   fieldsAttrs(input, js) { return this.fieldsVia('fields_attrs', input, js); },
+  // RS-FLD.7: a solvarium-fields float request (FloatCals.run, JSON in / out) with the JS fallback; make(ref) builds it, ref(calendar) puts a
+  // calendar of `cals` (net.cals) in the store kept for that object. out = the parsed answer, else why = the reason JS answers
+  fieldsFloats(make, cals = null) {
+    if (!this.enabled()) return { why: null };
+    if (!wasm) { this.load(); return { why: loadError ? `wasm load failed: ${loadError}` : 'wasm still loading' }; }
+    try {
+      let st = cals && floatStores.get(cals);
+      if (!st) { st = { store: new wasm.FloatCals(), at: new Map() }; if (cals) floatStores.set(cals, st); }
+      const ref = (c) => { let k = st.at.get(c); if (k === undefined) { k = st.store.add(c.starts, c.ends, c.unit); st.at.set(c, k); } return k; };
+      const out = JSON.parse(st.store.run(JSON.stringify(make(ref))));
+      return out.unsupported || out.error ? { why: out.error || 'wasm returned no result' } : { out };
+    } catch (e) { return { why: `wasm error: ${e.message || e}` }; }
+  },
+  ran(why) { this.lastEngine = why === undefined ? 'wasm' : 'js'; this.lastFallbackReason = why ?? null; },
+  // spiderFloatSet + spiderSummary of one Spider CPM solve (timeCpm.js), one call; the incremental path (inc) stays JS
+  spiderFloats(net, base, inc = null) {
+    const r = inc ? { why: 'incremental float set' } : this.fieldsFloats((ref) => ({ op: 'set', net: floatNetInput(net, base, ref), base: floatBaseInput(base) }), net.cals);
+    this.ran(r.why);
+    if (!r.out) { const set = spiderFloatSet(net, base, inc); return { set, project: set.rows ? spiderSummary(net, base) : null }; }
+    const set = { rows: r.out.rows, finish: r.out.finish };
+    if (r.out.slf) Object.defineProperty(set, 'st', { value: { SLF: r.out.slf, NLF: r.out.nlf } }); // (not enumerable, as spiderFloatSet keeps it)
+    return { set, project: r.out.project };
+  },
+  // wbsSummaries(net, base, source)
+  spiderWbs(net, base, source) {
+    const wbs = wbsInput(net, source);
+    if (!wbs.length) return wbsSummaries(net, base, source);
+    const r = this.fieldsFloats((ref) => ({ op: 'wbs', net: floatNetInput(net, base, ref), base: floatBaseInput(base), wbs }), net.cals);
+    this.ran(r.why);
+    return r.out ? r.out.wbs : wbsSummaries(net, base, source);
+  },
+  // spiderExportFields of every row (null rows stay null)
+  spiderExportFields(rows) {
+    const r = this.fieldsFloats(() => ({ op: 'export', rows }));
+    this.ran(r.why);
+    return r.out ? r.out.fields : rows.map(spiderExportFields);
+  },
   // RS-WASM.2: createOptimizer (engine.js) with the same flag: a fast-path time search (isFastProject, not a domain dataset) steps in Rust
   // (SearchRun), draw for draw the JS fast optimizer; anything else, or a Rust refusal / error, is E.createOptimizer as before
   createOptimizer(project, opts = {}, jsCreate = createOptimizer) { // jsCreate: the page's engine (app.E), so its tests can count it
