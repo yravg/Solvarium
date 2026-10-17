@@ -135,3 +135,12 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   `app/dist` (dev: `http://localhost:33033`), product Solvarium, identifier `com.solvarium.desktop` (not `.app`: clashes with the macOS bundle extension), unsigned bundles nsis / msi (dmg configured,
   built on macOS later), icons from `app/public/favicon.svg`. No commands, plugins or `/api` (static-build behaviour). `npm run test:desktop-config`.
   No desktop build job in CI yet (RS-DESK.4, with signing).
+- RS-DESK.2 (2026-10-17): the desktop app gets the web build's local API (Models setup, the agent's LLM calls, Project folders) by reusing
+  `deploy/serve.mjs`, not a Rust copy: `sidecar/server.mjs` mounts it with the same API modules, `sidecar/build.mjs` bundles it (esbuild) into a
+  Node 24 single executable (`--experimental-sea-config` + postject, ~88 MB, gitignored `binaries/`), the `externalBin` `solvarium-server`.
+  `src/main.rs` starts it with std `Command` (no shell plugin, so the page has no process permission) on 127.0.0.1 and a port kept in the app
+  data dir (localStorage is per origin, port included), `SCHEDMATE_DATA_DIR` = the app data dir (keys, `library.json` turns the library on),
+  dist from the bundle resources; waits for `/healthz`, then moves the window to `http://127.0.0.1:<port>/`; kills it on exit, and it exits by
+  itself when its stdin pipe closes (crash). No sidecar = the RS-DESK.1 window. Server: loopback bind only (else exit 2) and a Host check
+  (`createApp({ hostPattern })`, against DNS rebinding); cross-site 403 unchanged. `npm run test:desktop-server` (bundle on a free port, temp data
+  dir; `DESKTOP_SERVER_EXE` runs the built SEA), `test:desktop-config` extended.

@@ -69,6 +69,8 @@ jobs:
       - run: npm run test:engine-wasm
       # RS-DESK.1: Tauri desktop config only; no desktop build job until signing (RS-DESK.4)
       - run: npm run test:desktop-config
+      # RS-DESK.2: the desktop sidecar (deploy/serve.mjs bundled as for the SEA) on 127.0.0.1 with a temp data dir
+      - run: npm run test:desktop-server
       - run: npm run test:coord
       - run: npm run test:reports-menu
       - run: npm run test:agent-sessions
