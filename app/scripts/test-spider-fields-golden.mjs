@@ -24,20 +24,20 @@ ok(compareField(R('Notes', 'text'), '', undefined).ok && compareField(R('ReservD
 // 2. a hand-computed Spider file. CAL = Mon-Fri 8-12 + 13-17; 2024-01-01 is a Monday. A 16 h -> B 8 h; C 8 h alone; A -> D, a milestone,
 // listed first in the links table. A Mon 08:00 - Tue 17:00, B Wed 08:00 - 17:00, C Mon 08:00 - 17:00, D Tue 17:00. The project ends Wed 17:00:
 // C has 16 h = 2 days of total and free float (late Wed 08:00 - 17:00), D 8 h = 1 day (late Wed 17:00), A and B none (critical).
-// A's successors in the order of the links table: D; B.
+// A's successors in the order of the links table: D; B. Drag: without A the project ends Mon 17:00 (16 h = 2 d earlier), without B Tue 17:00 (8 h = 1 d).
 console.log('2. synthetic export');
 const T = (d, h) => sd(2024, 1, d, h);
 const row = (code, h, s, f, ls, lf, x) => act(code, h, { Start: s, Fin: f, AsapStart: s, AsapFin: f, EarlyStart: s, EarlyFin: f, AlapStart: ls, AlapFin: lf, ...x });
 const syn = build({
   acts: [
-    row('A', 16, T(1, 8), T(2, 17), T(1, 8), T(2, 17), { Reserv: '0', ReservD: '0', f_FreeReservD: '0', f_Critical: '1', DurPlan: '16', DurPlanD: '2', f_SuccOpers: 'D; B', f_SuccOpersEnd: 'D; B' }),
-    row('B', 8, T(3, 8), T(3, 17), T(3, 8), T(3, 17), { Reserv: '0', ReservD: '0', f_Critical: '1', DurPlan: '8', DurPlanD: '1', f_PredOpers: 'A', f_PredOpersBeg: 'A' }),
+    row('A', 16, T(1, 8), T(2, 17), T(1, 8), T(2, 17), { Reserv: '0', ReservD: '0', f_FreeReservD: '0', f_Critical: '1', f_DRAGH: '16', f_DRAGD: '2', DurPlan: '16', DurPlanD: '2', f_SuccOpers: 'D; B', f_SuccOpersEnd: 'D; B' }),
+    row('B', 8, T(3, 8), T(3, 17), T(3, 8), T(3, 17), { Reserv: '0', ReservD: '0', f_Critical: '1', f_DRAGH: '8', f_DRAGD: '1', DurPlan: '8', DurPlanD: '1', f_PredOpers: 'A', f_PredOpersBeg: 'A' }),
     row('C', 8, T(1, 8), T(1, 17), T(3, 8), T(3, 17), { Reserv: '16', ReservD: '2', f_FreeReservD: '2', DurPlan: '8', DurPlanD: '1' }),
     row('D', 0, T(2, 17), T(2, 17), T(3, 17), T(3, 17), { Reserv: '8', ReservD: '1', f_FreeReservD: '1', f_PredOpers: 'A', f_PredOpersBeg: 'A' }),
   ],
   links: [link('A', 'D'), link('A', 'B')],
 });
-const CODES = ['Code', 'Name', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'EarlyStart', 'EarlyFin', 'AlapStart', 'AlapFin', 'Reserv', 'ReservD', 'f_FreeReservD', 'f_Critical', 'DurPlan', 'DurPlanD', 'f_SuccOpers', 'f_SuccOpersEnd', 'f_PredOpers', 'f_PredOpersBeg'];
+const CODES = ['Code', 'Name', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'EarlyStart', 'EarlyFin', 'AlapStart', 'AlapFin', 'Reserv', 'ReservD', 'f_FreeReservD', 'f_Critical', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'f_SuccOpers', 'f_SuccOpersEnd', 'f_PredOpers', 'f_PredOpersBeg'];
 const ex = openExport(syn);
 ok(!ex.error && ex.project.activities.length === 4 && ex.project.spiderSource, 'opens like the app: a project with its Spider source and the Spider CPM' + (ex.error ? ' (' + ex.error + ')' : ''));
 const sc = scoreExport(ex, { codes: CODES });

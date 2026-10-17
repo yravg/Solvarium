@@ -68,7 +68,7 @@ const succCache = new WeakMap();
 const succsOf = (p) => { let m = succCache.get(p); if (!m) { m = new Map(); for (const a of p.activities || []) for (const l of a.preds || []) { if (!m.has(l.id)) m.set(l.id, []); m.get(l.id).push({ ...l, id: a.id }); }
   // a Spider project lists the successors in the order of its links table (the exports), a day-grid project in activity order
   const ord = p.spiderSource && Array.isArray(p.spiderSource.links) ? p.spiderSource.links : null, at = new Map();
-  if (ord) { ord.forEach((l, i) => { const k = l.PredCode + '' + l.SuccCode; if (!at.has(k)) at.set(k, i); }); for (const [pid, ls] of m) ls.sort((x, y) => (at.get(pid + '' + x.id) ?? 1e9) - (at.get(pid + '' + y.id) ?? 1e9)); }
+  if (ord) { ord.forEach((l, i) => { const k = l.PredCode + '\u0001' + l.SuccCode; if (!at.has(k)) at.set(k, i); }); for (const [pid, ls] of m) ls.sort((x, y) => (at.get(pid + '\u0001' + x.id) ?? 1e9) - (at.get(pid + '\u0001' + y.id) ?? 1e9)); }
   succCache.set(p, m); } return m; };
 
 // The cost calculation behind the cost views and the cost-centre columns: F32 cost model, F58 centres, F59 materials on the schedule the screens show
