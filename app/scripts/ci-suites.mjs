@@ -27,6 +27,7 @@ export const FAST = [
   'test:gantt-asgtree',
   'test:gantt-selfields',
   'test:spider-fields-golden',
+  'test:risk-fields',
   'test:whatsnew',
   'test:props-windows',
   'test:help-e1-centreqty',

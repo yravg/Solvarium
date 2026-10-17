@@ -94,9 +94,10 @@ export const SPIDER_FIELDS = [
 
 // SchedMate catalog fields (logic/tableEngine.js `catalog('activities')`) that compute a Spider field: by the catalog's alternative name (= the Spider
 // code), except these pairs. The catalog's day-valued floats and durations bind to the Days codes, never to the Hours codes their alt names; its own
-// target dates and P80 term are not Spider's risk fields of the same code.
-const BIND = { DurPlanD: 'remain', DurFactD: 'durFact', DurSumD: 'durSum', ReservD: 'tfD', f_FreeReservD: 'ffD', BSC: 'wbs', f_BAC: 'bac', Reserv: 'tfH', f_FreeReservH: 'ffH', DurPlan: 'durPlanH', DurFact: 'durFactH', DurSum: 'durSumH', NPV: 'actNpv', IRR: 'actIrr', MIRR: 'actMirr' };
-const NOT_ALT = new Set(['DurPlan', 'DurFact', 'DurSum', 'Reserv', 'f_FreeReservH', 'TargetStart', 'TargetFin', 'ProbTerm']);
+// target dates and P80 term are not Spider's risk fields of the same code: TargetStart / TargetFin / ProbTerm read the three-scenario risk fields (spiderFields/risk.js).
+const BIND = { DurPlanD: 'remain', DurFactD: 'durFact', DurSumD: 'durSum', ReservD: 'tfD', f_FreeReservD: 'ffD', BSC: 'wbs', f_BAC: 'bac', Reserv: 'tfH', f_FreeReservH: 'ffH', DurPlan: 'durPlanH', DurFact: 'durFactH', DurSum: 'durSumH', NPV: 'actNpv', IRR: 'actIrr', MIRR: 'actMirr',
+  TargetStart: 'risk.critStart', TargetFin: 'risk.critFin', ProbTerm: 'risk.probTerm3' };
+const NOT_ALT = new Set(['DurPlan', 'DurFact', 'DurSum', 'Reserv', 'f_FreeReservH']);
 
 // the tree node of a SchedMate field Spider does not list among the standard ones: the project's own objects by catalog key, else 'extra'
 const OWN_GROUP = (f) => (f.group === 'user' ? 'user' : /^cent\./.test(f.key) ? 'centres' : /^comp\./.test(f.key) ? 'costs' : /^matq\./.test(f.key) ? 'materials_obj'
