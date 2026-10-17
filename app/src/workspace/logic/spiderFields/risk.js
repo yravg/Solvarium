@@ -6,7 +6,7 @@
 // of Spider's success-probability trend equal that share of its own 10,000 iterations on finish, duration, cost and cost centre, 4 of 4).
 // ASSUMED: the run keeps per-iteration finishes of the tracked activities only, so duration, cost and resource-hours read the distribution the
 // run draws the activity's duration from (mcSetup inputsOf; cost and resource-hours scale with the duration, risk events are not in it).
-// NPV / IRR [Probability Monte Carlo]: the activity's own cash flow (financeCommands.analyseActivities, the maths of NPV / IRR [Target]) on the start / finish of
+// NPV / IRR [Probability Monte Carlo]: the activity's own cash flow (financeCommands.activityFinance over activityCashFlows, the maths of NPV / IRR [Target]) on the start / finish of
 // every iteration (the run keeps them for the tracked activities, like Spider keeps the results of the activities selected for Monte Carlo); P = share >= [Target].
 // ASSUMED: higher is better (as for [Probability 3 Scenarios]); an iteration without an IRR (no sign change) misses the target.
 // RS-FLD.10: riskInput gathers the JSON-only facts (threeScenarioFacts, the run's finishes of the tracked activity, the Monte Carlo input, the per-iteration
@@ -18,7 +18,7 @@ import { inverse } from '../../../analysis/risk/sample.js';
 import { MODELS } from '../riskCurves.js';
 import { inputsOf } from '../mcSetup.js';
 import { actCost } from '../riskScenarios.js';
-import { analyseActivities } from '../financeCommands.js';
+import { activityCashFlows, activityFinance } from '../financeCommands.js';
 import { isoOfDay } from '../../../util/dates.js';
 import { engineApi } from '../../../engine/engineApi.js';
 
@@ -45,12 +45,13 @@ export function inputCdf(spec, x) {
 export const RISK_KEYS = ['durContrD', 'durContr', 'durProbD', 'durProb', 'durCritD', 'durCrit', 'critStart', 'critFin', 'rReserv', 'rReservFin', 'contFin', 'probTerm3', 'costContr', 'costProb',
   'rCostPlan', 'rCostDiff', 'wlContr', 'wlProb', 'wlCrit', 'npvContr', 'npvProb', 'npvCrit', 'irrContr', 'irrProb', 'irrCrit', 'probTermMc', 'durProbDMc', 'durProbMc', 'costProbMc', 'wlProbMc', 'npvProbMc', 'irrProbMc'];
 
-// per iteration { npv, irr } of tracked activity k, one analysis per distinct (start, finish) of the run
+// per iteration { npv, irr } of tracked activity k, one analysis per distinct (start, finish) of the run: the cash flows in JS, the analysis Rust or JS (engineApi.fieldsFinance)
+const finRows = (fin) => [...activityFinance(fin).values()];
 function mcFlow(project, ctx, a, k) {
   const r = ctx.risk; if (k < 0 || !r.start) return null;
   let m = flows.get(r); if (!m || m.project !== project) flows.set(r, m = { project, by: new Map() }); if (m.by.has(a.id)) return m.by.get(a.id);
   const S = r.start[k], Fn = r.finish[k], by = new Map(), startIso = isoOfDay(ctx.day0 || 0, 0), at = (s, f) => { const key = s + ',' + f;
-    if (!by.has(key)) { let v = null; try { v = analyseActivities(project, { S: { [a.id]: s }, F: { [a.id]: f } }, startIso).get(a.id) || null; } catch { v = null; } by.set(key, v); } return by.get(key); };
+    if (!by.has(key)) { let v = null; try { const fin = activityCashFlows(project, { S: { [a.id]: s }, F: { [a.id]: f } }, startIso), k = fin.acts.findIndex(([id]) => id === a.id); if (k >= 0) v = engineApi.fieldsFinance(fin, finRows)[k]; } catch { v = null; } by.set(key, v); } return by.get(key); };
   const out = Array.from(S, (s, j) => at(s, Fn[j])); m.by.set(a.id, out); return out;
 }
 

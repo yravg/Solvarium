@@ -70,7 +70,7 @@ export async function checkFields({ ok, engineApi, goldenDir }) {
   const files = exportFiles();
   if (!files.length) { console.log('SKIP  fields on the owner\'s exports (set AIRL_SPIDER_DIR and AIRL_SPIDER_MAP)'); return { golden: ownCases + cfCases }; }
   const { openExport } = await import('./spider-fields-golden-lib.mjs');
-  let cells = 0, opened = 0, aCells = 0, aRows = 0, rCells = 0;
+  let cells = 0, opened = 0, aCells = 0, aRows = 0, rCells = 0, pairs = 0;
   const cf = { cost: 0, finance: 0, eva: 0 };
   for (const f of files) {
     const e = openExport(f); if (e.error) continue;
@@ -94,11 +94,16 @@ export async function checkFields({ ok, engineApi, goldenDir }) {
     rCells += through(`risk export #${opened}`, riskInput(p, e.ctx, acts), riskRows, 'fieldsRisk');
     rCells += through(`risk export #${opened} versions`, riskInput(v, e.ctx, v.activities), riskRows, 'fieldsRisk');
     let run = null; try { run = runOf(vp, 10); } catch { run = null; }
-    if (run && run.ok) rCells += through(`risk export #${opened} run`, riskInput(vp, { ...e.ctx, risk: run }, vp.activities, true), riskRows, 'fieldsRisk');
+    if (run && run.ok) {
+      rCells += through(`risk export #${opened} run`, riskInput(vp, { ...e.ctx, risk: run }, vp.activities, true), riskRows, 'fieldsRisk');
+      // NPV / IRR [Probability Monte Carlo]: the per-iteration analysis of a tracked activity on its (start, finish), the cash flows of riskInput's mcFlow
+      run.tracked.forEach((id, k) => { const fin = activityCashFlows(vp, { S: { [id]: run.start[k][0] }, F: { [id]: run.finish[k][0] } }, isoOfDay(e.ctx.day0 || 0, 0));
+        if (fin.acts.length) { pairs++; cf.finance += via(`finance pair export #${opened} ${k}`, 'fieldsFinance', fin, finRows); } });
+    }
   }
   console.log(`fields  attrs: ${opened} exports, ${cells} cells JS = Rust`);
   console.log(`fields  assign: ${opened} exports, ${aRows} assignment / team rows, ${aCells} cells JS = Rust`);
   console.log(`fields  cost ${cf.cost}, finance ${cf.finance}, eva ${cf.eva} rows JS = Rust on ${opened} exports`);
-  console.log(`fields  risk: ${opened} exports (as exported, with versions, PERT curve with a run), ${rCells} cells JS = Rust`);
+  console.log(`fields  risk: ${opened} exports (as exported, with versions, PERT curve with a run), ${rCells} cells JS = Rust; ${pairs} Monte Carlo (start, finish) cash flows through fieldsFinance`);
   return { golden: ownCases + cfCases, exports: opened, cells: cells + aCells + cf.cost + cf.finance + cf.eva + rCells };
 }
