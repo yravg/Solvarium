@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Single-file budget raised from 3,700,000 to 3,800,000 bytes (still under the 4 MiB ceiling): the Gantt Select fields window (212 Spider fields) and the commits since 16 Oct measured 3,710,796.
+
 - Single-file budget raised from 3,600,000 to 3,700,000 bytes (still under the 4 MiB ceiling): help waves A-D and the docs restructure measured 3,604,040.
 
 - Window commands (APP-004, KEY-002, APP-010): Window > Cascade and Tile for the floating workspace windows, Close all, F11 is Spider's Main window (back to Projects; focus mode keeps Ctrl+Alt+F). The command palette also opens on Ctrl+Shift+P (Ctrl+K stays); the Project Window keeps F2 and moves from Ctrl+Shift+P to Ctrl+Alt+U. test:window-commands.
