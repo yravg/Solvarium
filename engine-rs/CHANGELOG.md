@@ -27,6 +27,12 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   work and solver options are `CpmError::Unsupported` (stay in JS); calendar exceptions are allowed. Equal to `solveCPM` on
   `golden/cpm.json`: construction, j30 (CPM 38), j120, the three drag datasets, j12051_2, a cycle and 60 seeded random networks.
 
+## RS-SVC: server services for the desktop app and launcher
+
+- RS-SVC.1 (2026-10-17): `GET /v1/apps/release_info` on the Node API (`server/releases.mjs`): public release feed read from
+  `releases.json` in `SCHEDMATE_DATA_DIR`, every entry validated, empty list without a file; `npm run test:server-releases`.
+  Format and writer: docs/ops/DEPLOY.md section 10. No GitHub releases mirror.
+
 ## RS-AIRL, RS-OPT, RS-WASM
 
 Not started.

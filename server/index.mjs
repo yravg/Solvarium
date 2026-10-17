@@ -31,6 +31,7 @@ import { createTenantHost, tenantRoutes } from './tenantHost.mjs';
 import { createTriggers, triggerRoutes } from './triggers.mjs';
 import { createShare, shareRoutes } from './share.mjs';
 import { licenceRoutes } from './licence.mjs';
+import { releaseRoutes } from './releases.mjs';
 import { createLimiter, ruleFor, emailRuleFor, clientKey, securityHeaders, posture, trustProxyFrom } from './hardening.mjs';
 import { buildInfo } from '../app/buildinfo.mjs';
 
@@ -147,6 +148,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...inboundRoutes(inbound), // INT-002 / ALR-010: inbound alert mail webhook, the inbox of an organisation
     ...triggerRoutes(triggers, { audit }), // ENG-004: cadence / schedule-update / email trigger events for the routines of an organisation
     ...licenceRoutes({ env, now }), // E-02: licence key check with the vendor public key (SCHEDMATE_LICENCE_PUBLIC_KEY), stateless
+    ...releaseRoutes({ env }), // RS-SVC.1: public release feed GET /v1/apps/release_info for the desktop launcher (releases.json in SCHEDMATE_DATA_DIR)
     ...shareRoutes(share), // HCK-007: share a report summary with members of the organisation by mail
     ['GET', /^\/api\/ops\/security$/, ({ req, user }) => { usage.operator(user); return { posture: posture(env, req) }; }, true],
     ...collabRoutes(collab), // COL-004 / COL-006: comments, feed, access requests, presence
