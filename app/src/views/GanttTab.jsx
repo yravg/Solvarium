@@ -381,9 +381,9 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
         {v.gtMatInfo ? (v.gtMatInfo.kind === 'error' ? (
           <div role="alert" data-testid="gantt-mat-error" style={{ flex: 'none', margin: '6px 14px', padding: '8px 12px', border: '1px solid #D9482B', borderRadius: 8, background: '#FBE9E4', color: '#9A2E17', fontSize: 11 }}><b>{tr('ws.gt.mat_err_t')}</b> {tr('ws.gt.mat_err_b')}</div>
         ) : (
-          <div data-testid={v.gtMatInfo.kind === 'locked' ? 'gantt-mat-locked' : 'gantt-mat-empty'} style={{ order: 99, flex: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: '4px 14px', borderTop: '1px solid #EAE0CC', background: '#F6F0E2', fontSize: 11, color: '#5C6B60', flexWrap: 'wrap' }}>
-            <G n={v.gtMatInfo.kind === 'locked' ? 'lock' : 'info'} s={12} /><span>{tr(v.gtMatInfo.kind === 'locked' ? 'ws.gt.mat_locked' : 'ws.gt.mat_empty')}</span>
-            {v.gtMatInfo.open ? <button type="button" className="btn" data-testid="gantt-mat-open" onClick={v.gtMatInfo.open}>{tr('ws.gt.mat_open')}</button> : null}
+          <div data-testid={v.gtMatInfo.kind === 'locked' ? 'gantt-mat-locked' : 'gantt-mat-empty'} style={{ order: 99, flex: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: '2px 14px', borderTop: '1px solid #EAE0CC', background: '#F6F0E2', fontSize: 11, color: '#5C6B60' }} title={tr(v.gtMatInfo.kind === 'locked' ? 'ws.gt.mat_locked' : 'ws.gt.mat_empty')}>
+            <G n={v.gtMatInfo.kind === 'locked' ? 'lock' : 'info'} s={12} /><span style={{ flex: '0 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tr(v.gtMatInfo.kind === 'locked' ? 'ws.gt.mat_locked' : 'ws.gt.mat_empty')}</span>
+            {v.gtMatInfo.open ? <button type="button" className="btn" data-testid="gantt-mat-open" style={{ flex: 'none', padding: '1px 8px', minHeight: 0 }} onClick={v.gtMatInfo.open}>{tr('ws.gt.mat_open')}</button> : null}
           </div>
         )) : null}
         {v.gtMatNote ? (

@@ -110,6 +110,11 @@ export default async function u07b(h) {
     ok(/already linked/.test(await pg.innerText(T('wq-dndtip'))), 'an existing link is refused too');
   });
   await finish();
+  // HT-197: the drop opens the Links window on that pair (a second link of a pair is added there)
+  await pg.waitForFunction(() => /A12 Ground slab A/.test(document.body.innerText) && !!document.querySelector('[data-testid^="ws-win-F15"]'));
+  ok(true, 'dropping on an existing link opens the Links window on that pair');
+  await app(() => window.__wsApp.wsClose('F15'));
+  await pg.waitForFunction(() => !document.querySelector('[data-testid^="ws-win-F15"]'));
   finish = await linkFrom('A12', 'A13', [], null);
   await pg.keyboard.press('Escape');
   await finish();

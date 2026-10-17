@@ -32,7 +32,7 @@ export function tooltipIndex(cmds, aliases = {}) {
   for (const [k, id] of Object.entries(aliases)) m.set(norm(k), id);
   return m;
 }
-export const TOOLTIP_ALIASES = { 'level airl': 'level', 'level now': 'level', 'level': 'level', 'undo': 'undo', 'find': 'find', 'project window': 'project-window', 'back to cpm': 'cpm', 'save version': 'save-version', 'import file': 'open-file', 'help': 'help' };
+export const TOOLTIP_ALIASES = { 'level airl': 'level', 'level now': 'level', 'level': 'level', 'undo': 'undo', 'find': 'find', 'project window': 'project-window', 'every feature in one window': 'project-window', 'back to cpm': 'cpm', 'save version': 'save-version', 'import file': 'open-file', 'help': 'help' };
 
 // ---------- empty states ----------
 // kind -> { title, body, actions } keys (ws.dc.es_<kind>_*); active = the open project is in that state now.
