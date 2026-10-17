@@ -105,7 +105,8 @@ else {
   const cells = (loc) => loc.evaluate(e => [...e.querySelectorAll('[data-gt-table] > span')].map(s => s.textContent.trim()));
   const num = (s) => parseFloat(String(s).replace(/,/g, '')) || 0;
   const mat0 = pg.locator(tid('gantt-mat-mat')).first();
-  const pc = await cells(mat0), kids = await acts.evaluateAll(es => es.map(e => [...e.querySelectorAll('[data-gt-table] > span')].map(s => s.textContent.trim())));
+  // only the first material's children: the rows after it up to the next material row
+  const pc = await cells(mat0), kids = await mat0.evaluate(m => { const out = []; for (let e = m.nextElementSibling; e && e.dataset.testid !== 'gantt-mat-mat'; e = e.nextElementSibling) if (e.dataset.testid === 'gantt-mat-act') out.push([...e.querySelectorAll('[data-gt-table] > span')].map(s => s.textContent.trim())); return out; });
   const sum = (i) => kids.reduce((t, k) => t + num(k[i]), 0);
   ok(Math.abs(sum(3) - num(pc[3])) < 0.01 + 1e-6 * num(pc[3]), 'the activity rows add up to the material: consumption [Remaining] ' + sum(3) + ' = ' + num(pc[3]));
   await acts.first().click(); await settle();
