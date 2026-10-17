@@ -65,7 +65,7 @@ const hpdOf = (p, a) => (calOf(p, a) || {}).hoursPerDay || 8;
 // links as the Predecessors column writes them (Workspace option: the type and lag in the Preceding / Succeeding columns)
 const linkText = (links, sep = ', ') => (links || []).map(l => l.id + (!spiderOpt('linksInPredSucc', true) ? '' : ((l.type && l.type !== 'FS') ? l.type : '') + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : ''))).join(sep);
 const succCache = new WeakMap();
-const succsOf = (p) => { let m = succCache.get(p); if (!m) { m = new Map(); for (const a of p.activities || []) for (const l of a.preds || []) { if (!m.has(l.id)) m.set(l.id, []); m.get(l.id).push({ ...l, id: a.id }); }
+const succsOf = (p) => { let m = succCache.get(p); if (!m) { m = new Map(); for (const a of p.activities || []) for (const l of a.preds || []) { if (!m.has(l.id)) m.set(l.id, []); m.get(l.id).push({ ...l, id: a.id, ...(a.kind === 'LOE' ? { loe: true } : {}) }); }
   // a Spider project lists the successors in the order of its links table (the exports), a day-grid project in activity order
   const ord = p.spiderSource && Array.isArray(p.spiderSource.links) ? p.spiderSource.links : null, at = new Map();
   if (ord) { ord.forEach((l, i) => { const k = l.PredCode + '\u0001' + l.SuccCode; if (!at.has(k)) at.set(k, i); }); for (const [pid, ls] of m) ls.sort((x, y) => (at.get(pid + '\u0001' + x.id) ?? 1e9) - (at.get(pid + '\u0001' + y.id) ?? 1e9)); }
@@ -323,7 +323,7 @@ export function catalog(view, project, ctx = {}) {
       // Spider's link lists: the codes in link order, '; ' between them (the exports); type and lag only with the Workspace option 'Show links in ...'
       F('predsList', 'Preceding activities', 'f_PredOpers', 'other', 'text', { w: 120, get: (a) => linkText(a.preds, '; ') }),
       F('succs', 'Successors', 'f_SuccOpers', 'other', 'text', { w: 120, get: (a) => linkText(succsOf(project).get(a.id), '; ') }),
-      F('succsFin', 'Successors from finish', 'f_SuccOpersEnd', 'other', 'text', { w: 120, get: (a) => linkText((succsOf(project).get(a.id) || []).filter(l => !/^S/.test(l.type || 'FS')), '; ') }),
+      F('succsFin', 'Successors from finish', 'f_SuccOpersEnd', 'other', 'text', { w: 120, get: (a) => linkText((succsOf(project).get(a.id) || []).filter(l => !/^S/.test(l.type || 'FS') && !(l.loe && l.type === 'FF')), '; ') }), // ASSUMED from one export link: Spider leaves out an FF into a hammock
       F('predsStart', 'Predecessors to start', 'f_PredOpersBeg', 'other', 'text', { w: 120, get: (a) => linkText((a.preds || []).filter(l => !/F$/.test(l.type || 'FS')), '; ') }),
       F('resNames', 'Assigned resources', 'f_Resources', 'other', 'text', { w: 120, get: (a) => { const by = new Map((project.resources || []).map(r => [r.id, r.name || r.id])); return Object.keys(a.req || {}).filter(k => +a.req[k] > 0).map(k => by.get(k) || k).join('; '); } }),
       F('manager', 'Manager', 'Person', 'primary', 'text', { w: 120, get: (a) => managerTexts(project).get(a.id) || '' }),
