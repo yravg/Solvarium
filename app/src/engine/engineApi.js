@@ -4,7 +4,7 @@
 // Anything else falls back to JS: the package missing or not loaded yet, solver options, a calendar the Rust constructor
 // cannot rebuild, a refusal (progress, constraints, LOE, ...) or any error. lastEngine / lastFallbackReason say which ran.
 // The WASM result has solveCPM's shape and key order, field for field (scripts/test-engine-wasm.mjs).
-import { solveCPM, makeCalendarWithExceptions } from './engine.js';
+import { solveCPM, makeCalendarWithExceptions, createOptimizer, isFastProject, airl } from './engine.js';
 
 let pkg = {}; // Vite turns this into a lazy importer, or {} when the package was never built; plain Node has no import.meta.glob
 try { pkg = import.meta.glob('./wasm/pkg/solvarium_wasm.js'); } catch { /* Node: engineApi.load(mod) instead */ }
@@ -65,6 +65,7 @@ export const engineApi = {
   lastEngine: 'js',
   lastFallbackReason: null,
   flag: null, // true / false overrides the URL / localStorage flag (tests)
+  enabled() { return this.flag ?? flagOn(); },
   // mod: an initialised solvarium_wasm module (Node); else the built package, fetched once
   load(mod) {
     if (mod) { wasm = mod; return Promise.resolve(true); }
@@ -78,7 +79,7 @@ export const engineApi = {
   },
   cpm(project, opts = {}) {
     const js = (why) => { this.lastEngine = 'js'; this.lastFallbackReason = why; return solveCPM(project, opts); };
-    if (!(this.flag ?? flagOn())) return js(null);
+    if (!this.enabled()) return js(null);
     if (!wasm) { this.load(); return js(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading'); }
     if (Object.keys(opts).length) return js('solver options');
     let why, res; // the JS fallback runs outside the try, so its own throw reaches the caller as it does without the flag
@@ -95,5 +96,54 @@ export const engineApi = {
     this.lastEngine = 'wasm'; this.lastFallbackReason = null;
     return res;
   },
+  // RS-WASM.2: createOptimizer (engine.js) with the same flag: a fast-path time search (isFastProject, not a domain dataset) steps in Rust
+  // (SearchRun), draw for draw the JS fast optimizer; anything else, or a Rust refusal / error, is E.createOptimizer as before
+  createOptimizer(project, opts = {}, jsCreate = createOptimizer) { // jsCreate: the page's engine (app.E), so its tests can count it
+    const js = (why) => { this.lastEngine = 'js'; this.lastFallbackReason = why; return jsCreate(project, opts); };
+    if (!this.enabled()) return js(null);
+    if (!wasm) { this.load(); return js(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading'); }
+    if ((opts.objective || 'time') !== 'time' || project.domain || !isFastProject(project)) return js('not the fast search path');
+    const { seed = 12, iters = 90000, samples, warmStarts } = opts, whole = (x) => Number.isSafeInteger(x) && x >= 0;
+    if (!Number.isSafeInteger(seed) || !whole(iters) || !(samples == null || whole(samples))) return js('search options');
+    let why, run;
+    try {
+      const t = toInput(project);
+      if (!t.input) why = t.why;
+      else run = new wasm.SearchRun(JSON.stringify(t.input), JSON.stringify({ seed: seed >>> 0, iters, samples, warmStarts: (warmStarts || []).filter(Array.isArray) }));
+    } catch (e) { why = `wasm error: ${e.message || e}`; }
+    if (!run) return js(why);
+    this.lastEngine = 'wasm'; this.lastFallbackReason = null;
+    return wasmOptimizer(project, run);
+  },
 };
+
+// the JS fast optimizer's surface over a SearchRun; best.res / cur.res are airl(project, order) (= its buildRes), once per step
+function wasmOptimizer(project, run) {
+  const ids = project.activities.map(a => a.id), MOVES = ['sample', 'restock', 'cross', 'elite'];
+  const named = (ix) => Array.from(ix, i => ids[i]);
+  const plan = (order) => airl(project, order);
+  let bestAt = -1, best = null, curAt = -1, cur = null;
+  return {
+    step() {
+      const [iter, T, mv, ai, makespan, accepted, isBest, bestMakespan, acceptRate] = run.step(), a = ids[ai];
+      return {
+        iter, T, moveType: MOVES[mv], a, b: a, i: 0, j: 0, makespan, makespanWd: makespan, score: makespan, accepted: !!accepted, isBest: !!isBest,
+        curScore: makespan, bestScore: bestMakespan, bestMakespan, bestMakespanWd: bestMakespan, acceptRate, curOrder: named(run.cur_order()),
+      };
+    },
+    fast: true, total: run.total(), objective: 'time', seedEvals: [], engine: 'wasm',
+    get phase() { return run.phase(); },
+    get gen() { return run.generation(); },
+    get best() {
+      if (bestAt !== run.iter()) { bestAt = run.iter(); best = plan(named(run.best_order())); }
+      return { order: best.order, res: best, score: run.best_makespan(), rule: 'GA·DJ' };
+    },
+    get cur() {
+      if (curAt !== run.iter()) { curAt = run.iter(); cur = plan(named(run.cur_order())); }
+      return { order: cur.order, res: cur, score: cur.makespan };
+    },
+    get iter() { return run.iter(); },
+    get T() { return run.stall(); },
+  };
+}
 if (flagOn()) engineApi.load(); // start fetching at import, so the first solve after start-up finds it ready more often

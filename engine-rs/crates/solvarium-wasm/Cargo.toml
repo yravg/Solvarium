@@ -1,6 +1,6 @@
 [package]
 name = "solvarium-wasm"
-description = "solveCPM of the Solvarium engine for the browser: JSON in, JSON out, through wasm-bindgen"
+description = "solveCPM and the memetic ordering search of the Solvarium engine for the browser, through wasm-bindgen"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -14,5 +14,7 @@ workspace = true
 
 [dependencies]
 solvarium-cpm = { path = "../solvarium-cpm" }
+solvarium-airl = { path = "../solvarium-airl" }
+solvarium-opt = { path = "../solvarium-opt" }
 serde_json = "1"
 wasm-bindgen = "=0.2.129"

@@ -3,10 +3,12 @@
 //! the result in the golden shape (per-activity arrays in activity order), or
 //! `{"ok":false,"error":..,"cycle":[..]}` on a loop (the JS result), or
 //! `{"error":..,"unsupported":true}` when the project leaves the plain path: the caller
-//! then solves it with the JS engine (`app/src/engine/engineApi.js`).
+//! then solves it with the JS engine (`app/src/engine/engineApi.js`). `SearchRun` is the memetic ordering search.
 
 use serde_json::{Value, json};
+use solvarium_airl::project_from_json;
 use solvarium_cpm::{CpmError, Project};
+use solvarium_opt::{Move, Search, SearchOpts};
 use wasm_bindgen::prelude::wasm_bindgen;
 
 /// The JSON result for a JSON project; never panics on bad input.
@@ -70,6 +72,129 @@ fn solve(input: &str) -> Value {
     }
 }
 
+/// RS-WASM.2: `createOptimizer`'s fast path (`solvarium_opt::Search`) as a stepper. `new SearchRun(project, opts)` takes
+/// the `solve_cpm` project JSON and `{ seed, iters, samples?, warmStarts? }` (seed already `>>> 0`); it throws a message
+/// when the project leaves the fast path, a number is off, or JS would throw (a cycle): the caller then runs the JS
+/// optimiser. Orders are activity indices; `app/src/engine/engineApi.js` maps them to ids and replays the best through
+/// JS `airl` for `best.res`.
+#[wasm_bindgen]
+pub struct SearchRun {
+    s: Search,
+}
+
+fn search_opts(o: &Value) -> Result<SearchOpts, String> {
+    let int = |k: &str| {
+        o[k].as_u64()
+            .and_then(|x| usize::try_from(x).ok())
+            .ok_or(format!("search option {k} is not a whole number"))
+    };
+    let warm = match &o["warmStarts"] {
+        Value::Null => Vec::new(),
+        Value::Array(ws) => ws
+            .iter()
+            .map(|w| {
+                w.as_array()
+                    .and_then(|ids| {
+                        ids.iter()
+                            .map(|id| id.as_str().map(str::to_owned))
+                            .collect()
+                    })
+                    .ok_or_else(|| "a warm start is not a list of ids".to_owned())
+            })
+            .collect::<Result<_, _>>()?,
+        _ => return Err("warmStarts is not a list".into()),
+    };
+    Ok(SearchOpts {
+        seed: o["seed"]
+            .as_u64()
+            .and_then(|s| u32::try_from(s).ok())
+            .ok_or("search option seed is not a u32")?,
+        iters: int("iters")?,
+        samples: if o["samples"].is_null() {
+            None
+        } else {
+            Some(int("samples")?)
+        },
+        warm_starts: warm,
+    })
+}
+
+#[wasm_bindgen]
+impl SearchRun {
+    #[wasm_bindgen(constructor)]
+    pub fn new(project: &str, opts: &str) -> Result<SearchRun, String> {
+        let v: Value =
+            serde_json::from_str(project).map_err(|e| format!("bad project JSON ({e})"))?;
+        if too_big(&v) {
+            return Err("horizon too large for the WASM memory".into());
+        }
+        let o: Value = serde_json::from_str(opts).map_err(|e| format!("bad options JSON ({e})"))?;
+        let p = project_from_json(&v).map_err(|e| e.to_string())?;
+        let s = Search::new(&p, &search_opts(&o)?).map_err(|e| e.to_string())?;
+        Ok(Self { s })
+    }
+
+    /// One evaluation: `[iter, T, move (0 sample, 1 restock, 2 cross, 3 elite), a (index), makespan, accepted, isBest,
+    /// bestMakespan, acceptRate]`, booleans as 0 / 1.
+    pub fn step(&mut self) -> Vec<f64> {
+        let st = self.s.step();
+        let mv = match st.move_type {
+            Move::Sample => 0,
+            Move::Restock => 1,
+            Move::Cross => 2,
+            Move::Elite => 3,
+        };
+        vec![
+            st.iter as f64,
+            st.stall as f64,
+            f64::from(mv),
+            st.a as f64,
+            st.makespan as f64,
+            f64::from(u8::from(st.accepted)),
+            f64::from(u8::from(st.is_best)),
+            st.best_makespan as f64,
+            st.accept_rate,
+        ]
+    }
+
+    pub fn iter(&self) -> f64 {
+        self.s.iter() as f64
+    }
+
+    pub fn total(&self) -> f64 {
+        self.s.total() as f64
+    }
+
+    pub fn generation(&self) -> f64 {
+        self.s.generation() as f64
+    }
+
+    pub fn stall(&self) -> f64 {
+        self.s.stall() as f64
+    }
+
+    pub fn phase(&self) -> String {
+        self.s.phase().name().into()
+    }
+
+    pub fn best_makespan(&self) -> f64 {
+        self.s.best().0 as f64
+    }
+
+    pub fn best_order(&self) -> Vec<u32> {
+        idx(self.s.best().1)
+    }
+
+    pub fn cur_order(&self) -> Vec<u32> {
+        idx(self.s.cur_order())
+    }
+}
+
+/// Activity indices for JS (a project past 2^32 activities never gets this far).
+fn idx(order: &[usize]) -> Vec<u32> {
+    order.iter().map(|&i| i as u32).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::solve_cpm;
@@ -104,5 +229,30 @@ mod tests {
                 "{v}"
             );
         }
+    }
+
+    #[test]
+    fn search_run_takes_the_golden_steps() {
+        use super::SearchRun;
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../golden/search.json");
+        let g: Value =
+            serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
+        let c = &g["cases"][0];
+        let r = &c["runs"][0];
+        let mut s = SearchRun::new(&c["input"].to_string(), &r["opts"].to_string()).expect("run");
+        let steps = r["steps"].as_array().expect("traced run");
+        for w in steps {
+            let st = s.step();
+            assert_eq!(st[0], w[0].as_f64().expect("iter"));
+            assert_eq!(st[4], w[4].as_f64().expect("makespan"));
+            assert_eq!(st[8], w[8].as_f64().expect("acceptRate"));
+        }
+        assert_eq!(s.iter(), s.total());
+        assert_eq!(
+            s.best_makespan(),
+            r["best"]["makespan"].as_f64().expect("best")
+        );
+        assert!(SearchRun::new(&c["input"].to_string(), r#"{"seed":-1,"iters":5}"#).is_err());
+        assert!(SearchRun::new("{}", r#"{"seed":1,"iters":5}"#).is_err());
     }
 }
