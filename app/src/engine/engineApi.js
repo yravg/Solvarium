@@ -1,6 +1,6 @@
-// RS-WASM.1: one door to the CPM. engineApi.cpm(project, opts) is solveCPM (engine.js), unless the runtime flag is on
-// (?engine=wasm in the URL, or localStorage 'airl.engine' === 'wasm'): then a plain project is solved by the Rust port
-// (engine-rs/crates/solvarium-wasm, built by scripts/build-engine-wasm.mjs into src/engine/wasm/pkg/, gitignored).
+// RS-WASM.1: one door to the CPM. engineApi.cpm(project, opts) solves a plain project with the Rust port (engine-rs/crates/solvarium-wasm,
+// built by scripts/build-engine-wasm.mjs into src/engine/wasm/pkg/, gitignored; the Docker image and CI build it before vite), the
+// default since RS-WASM.3; ?engine=js in the URL or localStorage 'airl.engine' === 'js' opts out to solveCPM (engine.js).
 // Anything else falls back to JS: the package missing or not loaded yet, solver options, a calendar the Rust constructor
 // cannot rebuild, a refusal (progress, constraints, LOE, ...) or any error. lastEngine / lastFallbackReason say which ran.
 // The WASM result has solveCPM's shape and key order, field for field (scripts/test-engine-wasm.mjs).
@@ -11,9 +11,11 @@ try { pkg = import.meta.glob('./wasm/pkg/solvarium_wasm.js'); } catch { /* Node:
 
 let wasm = null, loading = null, loadError = null;
 
+// RS-WASM.3: on unless opted out; ?engine=js|wasm in the URL wins over localStorage 'airl.engine'. Node and a Web Worker have neither, so
+// they are on too: Node solves in JS until engineApi.load(mod), the worker gets the page's choice (engineJob.js runSearch)
 function flagOn() {
-  try { if (new URLSearchParams(globalThis.location?.search || '').get('engine') === 'wasm') return true; } catch {}
-  try { return globalThis.localStorage?.getItem('airl.engine') === 'wasm'; } catch { return false; }
+  const pick = (get) => { try { const v = get(); return v === 'js' ? false : v === 'wasm' ? true : null; } catch { return null; } };
+  return pick(() => new URLSearchParams(globalThis.location?.search || '').get('engine')) ?? pick(() => globalThis.localStorage?.getItem('airl.engine')) ?? true;
 }
 
 // the input solvarium-wasm reads (gen-engine-golden.mjs shape); null + why when a calendar is not its constructor's output
