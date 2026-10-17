@@ -359,7 +359,7 @@ export default function GanttInteract({ v, host, onColumns }) {
       case 'hide': ed.hideCol(m.col); break;
       case 'sortAsc': ed.sortBy(m.col, 'asc'); break;
       case 'sortDesc': ed.sortBy(m.col, 'desc'); break;
-      case 'columns': if (onColumns) onColumns(); break;
+      case 'columns': if (onColumns) onColumns(m.col); break;
       case 'toggleGroup': ed.toggleGroup(m.gkey); break;
       case 'openDiagrams': ed.openFeature('F55', { id }); break;
       case 'openTrace': case 'why': { const wid = id || ed.selectedId; if (wid) ed.openWhy(wid, 'start'); break; }

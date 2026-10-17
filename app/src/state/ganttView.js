@@ -28,6 +28,7 @@ import { materialActRows, legacyAsgRows, MAT_GREEN } from '../analysis/gantt/act
 import { costPanel, evaPanel, workloadPanel, trendPanel, seriesPath } from '../analysis/gantt/resource.js';
 import { ganttSvgPages, toCsv, ganttXlsxSheets, placeAnnotations } from '../analysis/gantt/svgExport.js';
 import { messageCounts, managerTexts } from '../workspace/logic/ganttExtraCols.js';
+import { fieldColumns } from '../workspace/logic/spiderFieldList.js';
 import { ganttViewHelpers } from './ganttViewHelpers.js';
 import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.js';
 import { daygridAnalysis } from '../workspace/logic/reserveView.js';
@@ -111,13 +112,18 @@ export const ganttViewActions = {
       if (whyOn && !spKeys.includes('why')) spKeys.push('why');
       const xMsg = view === 'act' && gs.msgCol ? this.memo('xMsg', [p.ext], () => messageCounts(p)) : null, xMgr = view === 'act' && gs.mgrCol ? this.memo('xMgr', [p.ext], () => managerTexts(p)) : null; // E2: messages / managers columns
       if (xMsg) spKeys.push('msgs'); if (xMgr) spKeys.push('mgr');
+      // Select fields (Columns...): the Spider fields chosen in the window, after the fixed columns (logic/spiderFieldList.js)
+      const fld = view === 'act' && gs.fieldCols.length ? this.memo('gtFld', [p, dd, bl, sdv, dgv, st.startDate, JSON.stringify(gs.fieldCols)], () => fieldColumns(p, gs.fieldCols, { cpm: { ...dd, TF: bl && bl.TF, critical: bl && bl.critical }, unit: 'wd', fmtDay: (d) => this.fmtDate(d), currency: p.currency || '', compared: this.changeBaseline || null, sp: sdv ? (id) => sdv.a.byCode.get(id) : dgOk ? (id) => dgv.a.byCode.get(id) : null })) : null;
+      const fldBy = new Map(fld ? fld.cols.map(r => ['f:' + r.id, r]) : []);
+      for (const k of fldBy.keys()) spKeys.push(k);
       // W7: assignments under the activities (asgTree.js, display only): the rows of an opened activity and, on a Spider project with assignments, the columns that go with them
       const asgNew = view === 'act' && !!gs.asgShow;
       const AA = asgNew ? this.memo('asgA', [p, p.activities, p.resources, p.spiderSource], () => readAssignments(p)) : null;
       if (asgNew && sdv && AA.byAct.size) for (const k of ASG_COLS) if (gs.asgCols.includes(k)) spKeys.push(k);
       const asgCache = asgNew ? this.memo('asgTrees', [p, p.activities, p.resources, p.spiderSource, AA], () => new Map()) : null;
       const asgOfId = (id) => { let t = asgCache.get(id); if (!t) asgCache.set(id, t = asgTree(p, id, AA)); return t; };
-      const spCols = spKeys.map(k => { const D = SPIDER_COLS[k] || ASG_COL_DEFS[k]; return { k, key: 'sp_' + k, label: tr(D.label), title: tr(D.title), w: cwv('sp_' + k, D.w), num: D.num }; });
+      const spCols = spKeys.map(k => { const fr = fldBy.get(k); if (fr) return { k, key: 'sp_' + k, label: fr.name, title: fr.code + (fr.riskNa ? ' · ' + tr('ws.gsf.risk_na') : fr.field ? '' : ' · ' + tr(fr.fromFile ? 'ws.gsf.from_file' : 'ws.gsf.no_value')), w: cwv('sp_' + k, (fr.field && fr.field.w) || 90), num: !!(fr.field && fr.field.num) };
+        const D = SPIDER_COLS[k] || ASG_COL_DEFS[k]; return { k, key: 'sp_' + k, label: tr(D.label), title: tr(D.title), w: cwv('sp_' + k, D.w), num: D.num }; });
       const spW0 = spCols.reduce((t, c) => t + c.w, 0);
       // FEAT-04: the P6 dates of the imported file (P6 Start / P6 Finish with their hours, the delta to the engine), on by default, hidden with gantt.p6Dates
       const p6v = view === 'act' && this.p6DatesView ? this.p6DatesView() : null;
@@ -197,7 +203,7 @@ export const ganttViewActions = {
           const t = k === 'exp' ? asgOfId(a.id) : [];
           return { text: t.length ? fmtAmount(asgExpenses(t), getLocale()) : '', color: '#3E4B41' };
         };
-        const cellOf = (c) => (ASG_COL_DEFS[c.k] ? asgCellOf(c.k) : c.k === 'why' ? whyCell() : c.k === 'sig' ? sigCell() : c.k === 'msgs' ? { text: String(xMsg.get(a.id) || ''), num: xMsg.get(a.id) || 0, color: '#3E4B41' } : c.k === 'mgr' ? { text: xMgr.get(a.id) || '', color: '#3E4B41' } : sr ? spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' }) : dsr ? spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }) : { text: '—', num: null, color: '#8A8264' });
+        const cellOf = (c) => (fldBy.has(c.k) ? { text: fld.text(fldBy.get(c.k), a), color: '#3E4B41' } : ASG_COL_DEFS[c.k] ? asgCellOf(c.k) : c.k === 'why' ? whyCell() : c.k === 'sig' ? sigCell() : c.k === 'msgs' ? { text: String(xMsg.get(a.id) || ''), num: xMsg.get(a.id) || 0, color: '#3E4B41' } : c.k === 'mgr' ? { text: xMgr.get(a.id) || '', color: '#3E4B41' } : sr ? spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' }) : dsr ? spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }) : { text: '—', num: null, color: '#8A8264' });
         const spCells = spCols.map(cellOf);
         const p6r = p6v ? p6v.row(a.id, this.p6EngineOf(a.id, dd, md)) : null;
         const p6Cells = p6v ? (p6r ? [{ text: p6r.start, title: p6r.early || '' }, { text: p6r.finish, title: p6r.late ? tr('ws.p6d.late') + ' ' + p6r.late : '' },
@@ -337,6 +343,7 @@ export const ganttViewActions = {
         const k = gs.sortKey, sr = sdv ? sdv.a.byCode.get(a.id) : null, lr = sr && spRc ? spRc.get(a.id) : null, dr = dgOk ? dgv.a.byCode.get(a.id) : null;
         if (k === 'id') return a.id;
         if (k === 'name') return a.name;
+        if (fldBy.has(k)) return fld.value(fldBy.get(k), a);
         if (k === 'dur') return sr ? sdv.a.net.tasks[sr.i].dur : a.dur;
         if (k === 'sd') return sr ? (lr ? lr.S : sr.ES) : dd.S[a.id];
         if (k === 'fd') return sr ? (lr ? lr.F : sr.EF) : dd.F[a.id];
