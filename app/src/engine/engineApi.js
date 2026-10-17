@@ -17,7 +17,13 @@ function flagOn() {
 }
 
 // the input solvarium-wasm reads (gen-engine-golden.mjs shape); null + why when a calendar is not its constructor's output
+// JSON.stringify rounds an integer past 2^53 and writes NaN / Infinity as null, so Rust would solve other numbers than JS
+const unsafe = (x) => typeof x === 'number' && !(Math.abs(x) <= Number.MAX_SAFE_INTEGER);
 function toInput(p) {
+  for (const a of p.activities) {
+    if (!Array.isArray(a.preds)) return { why: `activity ${a.id}: preds is not a list` };
+    if (unsafe(a.dur) || a.preds.some(l => unsafe(l?.lag)) || Object.values(a.req || {}).some(unsafe)) return { why: `activity ${a.id}: a number that is not a safe integer` };
+  }
   const calendars = [];
   for (const [id, c] of Object.entries(p.calendars || {})) {
     const nw = c.exceptions || [], wk = c.workExceptions || [];
@@ -50,7 +56,7 @@ function toResult(p, o) {
   return {
     ok: true, mode: 'cpm', S: map('S', o.order), F: map('F', o.order), ES: map('ES', o.order), EF: map('EF', o.order),
     LS: map('LS', back), LF: map('LF', back), TF: map('TF', back), critical: new Set(o.critical), makespan: o.makespan,
-    makespanWd: o.makespanWd, usage, overloads: o.overloads, order: o.order, dataDate: 0, RS: map('RS', o.order), REM: map('REM', o.order),
+    makespanWd: o.makespanWd, usage, overloads: o.overloads.map(({ res, from, to, peak }) => ({ res, from, to, peak })), order: o.order, dataDate: 0, RS: map('RS', o.order), REM: map('REM', o.order),
     loeDur: {}, violations: [],
   };
 }
@@ -75,14 +81,19 @@ export const engineApi = {
     if (!(this.flag ?? flagOn())) return js(null);
     if (!wasm) { this.load(); return js(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading'); }
     if (Object.keys(opts).length) return js('solver options');
+    let why, res; // the JS fallback runs outside the try, so its own throw reaches the caller as it does without the flag
     try {
-      const { input, why } = toInput(project);
-      if (!input) return js(why);
-      const out = JSON.parse(wasm.solve_cpm(JSON.stringify(input)));
-      if (out.unsupported || out.ok === undefined) return js(out.error || 'wasm returned no result');
-      this.lastEngine = 'wasm'; this.lastFallbackReason = null;
-      return toResult(project, out);
-    } catch (e) { return js(`wasm error: ${e.message || e}`); }
+      const t = toInput(project);
+      if (!t.input) why = t.why;
+      else {
+        const out = JSON.parse(wasm.solve_cpm(JSON.stringify(t.input)));
+        if (out.unsupported || out.ok === undefined) why = out.error || 'wasm returned no result';
+        else res = toResult(project, out);
+      }
+    } catch (e) { why = `wasm error: ${e.message || e}`; }
+    if (!res) return js(why);
+    this.lastEngine = 'wasm'; this.lastFallbackReason = null;
+    return res;
   },
 };
 if (flagOn()) engineApi.load(); // start fetching at import, so the first solve after start-up finds it ready more often
