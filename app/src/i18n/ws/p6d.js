@@ -26,6 +26,7 @@ const S = {
   'ws.p6d.reason_none': ['The open project has no P6 dates (import a P6 XER)', 'Proyek yang terbuka tidak punya tanggal P6 (impor XER P6)'],
   // P6 profile wiring: the state of the P6 minute view (chip, Search settings, banner under the KPI strip)
   'ws.p6w.unchecked': ['P6 unchecked: showing day-grid numbers', 'P6 belum terverifikasi: menampilkan angka kisi hari'],
+  'ws.p6w.stored': ['P6 unchecked: the Gantt shows day-grid dates, the health checks read the dates and floats P6 stored in the file', 'P6 belum terverifikasi: Gantt menampilkan tanggal kisi hari, pemeriksaan kesehatan membaca tanggal dan float yang disimpan P6 di berkas'],
   'ws.p6w.chip': ['unchecked', 'belum terverifikasi'],
   'ws.p6w.stale': ['The day grid was edited after the P6 file was opened, so its dates no longer describe the project', 'Kisi hari diedit setelah berkas P6 dibuka, sehingga tanggalnya tidak lagi menggambarkan proyek'],
   'ws.p6w.no_file': ['No P6 file is open for this version', 'Tidak ada berkas P6 yang terbuka untuk versi ini'],
