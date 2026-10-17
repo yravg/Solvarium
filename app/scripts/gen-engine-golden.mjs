@@ -78,7 +78,77 @@ for (let i = 0; i < 30; i++) {
   cases.push(calCase(`fuzz/${i}`, withX(`f${i}`, `Fuzz ${i}`, week, ri(0, 6), H, pick(ri(0, 8)), pick(ri(0, 5)))));
 }
 
-const files = { 'rng.json': rng, 'calendar.json': { cases } };
+// ---- CPM (slice RS-CPM.1): the full solveCPM result on plain projects (no progress, constraints, LOE, continuous work or
+// solver options; calendar exceptions allowed: they change no cpmSolve branch). The input is the project with each calendar
+// as its constructor arguments; per-activity maps become arrays in activity order (JS key order is not part of the contract).
+const CPM_KEYS = 'ok,mode,S,F,ES,EF,LS,LF,TF,critical,makespan,makespanWd,usage,overloads,order,dataDate,RS,REM,loeDur,violations';
+function cpmCase(label, p) {
+  const input = {
+    horizon: p.horizon, defaultCal: p.defaultCal,
+    calendars: Object.values(p.calendars).map(c => ({
+      id: c.id, name: c.name, week: c.week.map(w => (w ? 1 : 0)), day0: c.day0, horizon: c.horizon,
+      nonWorkDays: c.exceptions ?? [], workDays: c.workExceptions ?? [],
+    })),
+    resources: p.resources.map(r => ({ id: r.id, cap: r.cap })),
+    activities: p.activities.map(a => ({ id: a.id, dur: a.dur, ...(a.cal ? { cal: a.cal } : {}), preds: a.preds, req: a.req || {} })),
+  };
+  const res = E.solveCPM(p);
+  if (!res.ok) return { label, input, out: { ok: false, error: res.error, cycle: res.cycle } };
+  if (Object.keys(res).join(',') !== CPM_KEYS) throw new Error(`${label}: solveCPM returned keys ${Object.keys(res)}, the Rust port covers ${CPM_KEYS}`);
+  if (Object.keys(res.loeDur).length || res.violations.length || res.dataDate !== 0) throw new Error(`${label}: not a plain project`);
+  const per = k => p.activities.map(a => res[k][a.id]);
+  return {
+    label, input,
+    out: {
+      ok: true, order: res.order, ES: per('ES'), EF: per('EF'), S: per('S'), F: per('F'), LS: per('LS'), LF: per('LF'), TF: per('TF'),
+      RS: per('RS'), REM: per('REM'), critical: [...res.critical], makespan: res.makespan, makespanWd: res.makespanWd,
+      usage: p.resources.map(r => [...res.usage[r.id]]), overloads: res.overloads,
+    },
+  };
+}
+const cpmCases = [];
+for (const [key, build] of Object.entries({ construction: E.buildConstruction, j30: E.buildJ30, j120: E.buildJ120,
+  dragFig1: E.buildDragFig1, dragReverse: E.buildDragReverse, dragCalendar: E.buildDragCalendar })) cpmCases.push(cpmCase(key, build()));
+const smPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'uploads', 'j12051_2.sm');
+cpmCases.push(cpmCase('j12051_2', E.buildFromSMText(readFileSync(smPath, 'utf8'), 'j12051_2.sm')));
+{ // a three-link loop behind an acyclic head
+  const p = E.buildDragFig1();
+  p.activities[0].preds = [{ id: 'C', type: 'FS', lag: 0 }];
+  cpmCases.push(cpmCase('cycle/A-B-C', p));
+}
+// differential fuzz: seeded random plain networks. Activities in shuffled array order, all four link types, lags -4..6,
+// links without type / lag (FS, 0), milestones, links to unknown ids, mixed calendars (exceptions, day0, horizons shorter or
+// longer than the project's: work clipped at horizon + 1, usage days past the arrays),
+// resources with overloads; one network in eight gets a back link, so some are cycles.
+const fr = E.mulberry32(20261018);
+const fi = (lo, hi) => lo + Math.floor(fr() * (hi - lo + 1));
+const LT = ['FS', 'SS', 'FF', 'SF'];
+for (let i = 0; i < 60; i++) {
+  const n = fi(1, 24), H = fi(5, 90), nc = fi(1, 3), calendars = {};
+  for (let c = 0; c < nc; c++) {
+    const week = Array.from({ length: 7 }, () => (fr() < 0.75 ? 1 : 0)), u = fr(), ch = u < 0.2 ? fi(0, H) : u < 0.3 ? fi(H, H + 10) : H;
+    const pick = k => Array.from({ length: k }, () => fi(-2, ch + 2));
+    calendars['c' + c] = fr() < 0.5 ? E.makeCalendar('c' + c, 'Cal ' + c, week, fi(0, 6), ch)
+      : E.makeCalendarWithExceptions('c' + c, 'Cal ' + c, week, fi(0, 6), ch, pick(fi(0, 6)), pick(fi(0, 4)));
+  }
+  const resources = Array.from({ length: fi(0, 3) }, (_, k) => ({ id: 'R' + k, cap: fi(1, 6) }));
+  const ids = Array.from({ length: n }, (_, k) => 'X' + k), acts = [];
+  for (let k = 0; k < n; k++) {
+    const preds = [];
+    for (let m = fi(0, Math.min(3, k)); m > 0; m--) { const l = { id: ids[fi(0, k - 1)], type: LT[fi(0, 3)], lag: fr() < 0.5 ? 0 : fi(-4, 6) }; if (fr() < 0.1) { delete l.type; delete l.lag; } preds.push(l); }
+    if (fr() < 0.05) preds.push({ id: 'ghost', type: 'FS', lag: 1 });
+    const req = {};
+    for (const r of resources) if (fr() < 0.5) req[r.id] = fi(0, 4);
+    const a = { id: ids[k], dur: fr() < 0.15 ? 0 : fi(1, 9), preds, req };
+    if (fr() < 0.7) a.cal = 'c' + fi(0, nc - 1);
+    acts.push(a);
+  }
+  if (n > 2 && fr() < 0.125) acts[fi(0, n - 2)].preds.push({ id: ids[n - 1], type: LT[fi(0, 3)], lag: 0 });
+  for (let k = n - 1; k > 0; k--) { const j = fi(0, k); [acts[k], acts[j]] = [acts[j], acts[k]]; }
+  cpmCases.push(cpmCase(`fuzz/${i}`, { horizon: H, defaultCal: 'c0', calendars, resources, activities: acts }));
+}
+
+const files = { 'rng.json': rng, 'calendar.json': { cases }, 'cpm.json': { cases: cpmCases } };
 mkdirSync(OUT, { recursive: true });
 let stale = 0;
 for (const [name, data] of Object.entries(files)) {
