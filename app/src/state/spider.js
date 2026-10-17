@@ -32,6 +32,23 @@ const PROFILE_KEY = { day: 'spider.profile_day', spider: 'spider.profile_spider'
 const NO_LEVEL = Object.freeze({ on: false, field: 'start', direction: 'asc', variant: 'advance' });
 // F19 direction backward + a target (the F19 field, else the project DirTime) = Spider DIRFORW N: the levelling runs from the target. Explicit both ways, so a switch back to forward clears the saved option.
 const f19Direction = (project) => { const f = spiderF19Options(project); return f.direction === 'backward' && f.targetFinish != null ? { backward: true, targetFinish: f.targetFinish } : { backward: false, targetFinish: undefined }; };
+// The dates and floats P6 stored in the XER (TASK early / late dates, total_float_hr_cnt), in the analysis row shape cpmForApp reads. Float in days =
+// hours / day_hr_cnt of the activity calendar (Fuse's rule); critical = P6's own rule: driving_path_flag under Longest path, else float <= the project's
+// critical hours; a completed activity is never critical.
+function p6StoredAnalysis(net, meta) {
+  const byCode = new Map(), longest = net.options.criticalType === 'CT_DrivPath', critH = net.options.criticalHours || 0, dates = (meta && meta.p6Dates) || {};
+  let finish = null;
+  for (const t of net.tasks) {
+    const p = t.p6;
+    if (!p || p.ES == null || p.EF == null) continue;
+    const hpd = (net.calMeta[t.cal] || {}).hoursPerDay || 8;
+    const TFwd = p.TFh == null ? null : Math.round((p.TFh / hpd) * 100) / 100;
+    const critical = t.status !== 'Complete' && (longest ? !!(dates[t.code] && dates[t.code].driving) : p.TFh != null && p.TFh <= critH);
+    byCode.set(t.code, { ES: p.ES, EF: p.EF, LS: p.LS ?? p.ES, LF: p.LF ?? p.EF, TFwd, critical, hammock: t.type === 'loe' || t.type === 'wbs' });
+    if (finish == null || p.EF > finish) finish = p.EF;
+  }
+  return { ok: true, byCode, finish };
+}
 const runs = new WeakMap(); // leveled plan (day-grid shape) -> the Spider run that made it
 
 export const spiderActions = {
@@ -137,21 +154,23 @@ export const spiderActions = {
     return out;
   },
   /** P6 profile with the parity passed: the P6 minute CPM (the Gantt table's numbers) in the day-grid shape, so DCMA, the Dashboard, scenarios and the
-   *  chat agent read the one CPM the screen shows. Early and late dates through cpmForApp, float in working days of the activity's own calendar. null otherwise. */
+   *  chat agent read the one CPM the screen shows. Early and late dates through cpmForApp, float in working days of the activity's own calendar.
+   *  Parity not passed and the day grid not edited since the import: the dates and floats P6 stored in the file (p6Stored), so no check reports a
+   *  float P6 does not have. null otherwise. */
   p6Cpm() {
     const base = this.baseline, mv = base && this.calcProfile() === 'p6' ? this.minuteView() : null;
-    if (!mv || !mv.passed) return null;
+    if (!mv || (!mv.passed && (!mv.a.net || this.p6Stale()))) return null;
     const day0 = this.startUTC(), k = this._p6View;
     if (k && k.a === mv.a && k.base === base && k.day0 === day0) return k.out;
-    const a = { ok: true, byCode: mv.a.byCode, finish: mv.a.finish };
+    const a = mv.passed ? { ok: true, byCode: mv.a.byCode, finish: mv.a.finish } : p6StoredAnalysis(mv.a.net, this._custom.meta);
     const early = cpmForApp(this.project, a, { day0 });
     const late = cpmForApp(this.project, { ...a, byCode: new Map([...a.byCode].map(([c, r]) => [c, { ...r, ES: r.LS, EF: r.LF }])) }, { day0 });
     if (!early || !late) return null;
     const TF = { ...base.TF };
-    for (const act of this.project.activities) { const r = a.byCode.get(act.id); if (r && r.TFwd != null) TF[act.id] = Math.round(r.TFwd * 100) / 100; }
+    for (const act of this.project.activities) { const r = a.byCode.get(act.id); if (r && (r.TFwd != null || !mv.passed)) TF[act.id] = r.TFwd == null ? null : Math.round(r.TFwd * 100) / 100; } // a float P6 left blank stays blank
     const cal = this.project.calendars && this.project.calendars[this.project.defaultCal];
     const out = { ...base, S: { ...base.S, ...early.S }, F: { ...base.F, ...early.F }, ES: { ...(base.ES || base.S), ...early.S }, EF: { ...(base.EF || base.F), ...early.F },
-      LS: { ...base.LS, ...late.S }, LF: { ...base.LF, ...late.F }, TF, critical: early.critical, makespan: early.makespan, makespanWd: cal ? wdBefore(cal, early.makespan) : early.makespan, minuteView: true };
+      LS: { ...base.LS, ...late.S }, LF: { ...base.LF, ...late.F }, TF, critical: early.critical, makespan: early.makespan, makespanWd: cal ? wdBefore(cal, early.makespan) : early.makespan, minuteView: true, ...(mv.passed ? {} : { p6Stored: true }) };
     this._p6View = { a: mv.a, base, day0, out };
     return out;
   },
@@ -170,7 +189,7 @@ export const spiderActions = {
     if (mv && mv.passed) return { checked: true, reason: null, text: null };
     const par = mv && mv.a.parity;
     const reason = !mv ? tr('ws.p6w.no_file') : this.p6Stale() ? tr('ws.p6w.stale') : par && par.state !== 'passed' ? parityWhy(par, this._custom.xer, mv.a.unit).lines.join('; ') : tr('ws.p6w.no_rows');
-    return { checked: false, reason, text: tr('ws.p6w.unchecked') };
+    return { checked: false, reason, text: tr(this.p6Cpm() ? 'ws.p6w.stored' : 'ws.p6w.unchecked') };
   },
   /** CPM drag of every activity (hours, days), computed after the first render (it re-solves the CPM once per activity) */
   spiderDragState() {

@@ -50,7 +50,7 @@ export function scheduleOf(project, cpm) {
       aS: a.actStart != null ? a.actStart : null, aF: a.actFinish != null ? a.actFinish : null,
       blS: a.blStart != null ? a.blStart : null, blF: a.blFinish != null ? a.blFinish : null,
       es, ef: ok ? cpm.EF[a.id] : null, ls, lf: ok ? cpm.LF[a.id] : null,
-      tf, tfWd: tf == null ? null : signedWd(cal, es, ls),
+      tf, tfWd: tf == null ? null : cpm.minuteView ? tf : signedWd(cal, es, ls), // the P6 view's float is already working days of the own calendar, from P6's hours
       crit: ok && critSet.has(a.id),
     };
   });
