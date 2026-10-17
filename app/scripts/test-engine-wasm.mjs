@@ -1,4 +1,5 @@
 // RS-WASM.1 / RS-WASM.2: the Rust CPM and memetic search in WASM (engine-rs/crates/solvarium-wasm) through src/engine/engineApi.js against the JS solveCPM.
+// Seeded fuzz: 16 generated projects (up to 800 activities) for the CPM, the 8 fast ones for the search, step for step.
 // Builds the package (scripts/build-engine-wasm.mjs), loads it under Node, then every golden/cpm.json case plus construction, j30 and
 // j12051_2 must give solveCPM's result exactly (values, Sets, Int16Arrays and key order); non-plain projects, solver options and a
 // missing package fall back to JS with the reason recorded. SKIPS (exit 0) when cargo, the wasm32 target or wasm-bindgen is missing.
@@ -99,6 +100,31 @@ for (const c of sg.filter(c => /^(psplib|fuzz)\//.test(c.label)).slice(0, 6)) {
   const r = c.runs.find(r => r.fast);
   if (r) search(`search golden ${c.label}`, project(c.input), { objective: 'time', ...r.opts });
 }
+// seeded fuzz on larger generated projects than the golden files hold: CPM (four link types, lags, two calendars with holidays, up to
+// 800 activities) and the search (fast path, up to 300 activities), and the search's best replays through plain airl()
+{
+  const g = E.mulberry32(20261017), ri = (a, b) => a + Math.floor(g() * (b - a + 1)), TYPES = ['FS', 'SS', 'FF', 'SF'];
+  for (let c = 0; c < 16; c++) {
+    const fast = c % 2 === 0, n = ri(50, fast ? 300 : 800), H = ri(n * 4, n * 10);
+    const resources = Array.from({ length: ri(1, 5) }, (_, k) => ({ id: 'R' + k, cap: ri(3, 15) }));
+    const hol = fast ? [] : [...new Set(Array.from({ length: ri(0, 10) }, () => ri(0, H)))].sort((a, b) => a - b);
+    const calendars = { c0: E.makeCalendarWithExceptions('c0', 'c0', fast ? [1, 1, 1, 1, 1, 1, 1] : [0, 1, 1, 1, 1, 1, 0], ri(0, 6), H, hol, []) };
+    if (!fast) calendars.c1 = E.makeCalendarWithExceptions('c1', 'c1', [1, 1, 1, 1, 1, 1, 1], 0, H, [], []);
+    const acts = [];
+    for (let i = 0; i < n; i++) {
+      const preds = []; for (let j = Math.max(0, i - 30); j < i; j++) if (g() < 0.08) preds.push({ id: 'A' + j, type: fast ? 'FS' : TYPES[ri(0, 3)], lag: fast ? 0 : ri(-3, 6) });
+      const req = {}; for (const r of resources) if (g() < 0.5) req[r.id] = ri(0, r.cap);
+      acts.push({ id: 'A' + i, dur: g() < 0.05 ? 0 : ri(1, 15), preds, req, ...(!fast && g() < 0.2 ? { cal: 'c1' } : {}) });
+    }
+    for (let i = acts.length - 1; i > 0; i--) { const j = ri(0, i); [acts[i], acts[j]] = [acts[j], acts[i]]; }
+    const p = { horizon: H, defaultCal: 'c0', calendars, resources, activities: acts };
+    same(`fuzz ${c} CPM (${n} activities)`, p);
+    if (fast) {
+      const o = search(`fuzz ${c} search (${n} activities)`, p, { objective: 'time', seed: ri(1, 1e6), iters: ri(50, 200) });
+      ok(o && o.best.score === E.airl(p, o.best.order).makespan, `fuzz ${c}: the best order replays through plain airl`);
+    }
+  }
+}
 // fallbacks: the JS optimizer itself
 const jsOpt = (label, p, opts, re) => {
   const run = (f) => { try { const o = f(); return [o.fast, o.total, o.step().makespan]; } catch (e) { return `throw ${e.message}`; } };
@@ -145,5 +171,5 @@ ok(engineApi.lastEngine === 'js' && engineApi.lastFallbackReason === null, 'flag
 const off = engineApi.createOptimizer(E.buildJ30(), { objective: 'time', seed: 1, iters: 20 });
 ok(engineApi.lastEngine === 'js' && engineApi.lastFallbackReason === null && off.fast && off.engine === undefined, 'flag off: JS optimizer');
 
-console.log(`\nengine-wasm: ${n - fails}/${n} checks, ${golden.length} golden cases + construction, j30, j12051_2 equal to solveCPM; ${steps} search steps equal to createOptimizer`);
+console.log(`\nengine-wasm: ${n - fails}/${n} checks, ${golden.length} golden cases + construction, j30, j12051_2 + 16 fuzz projects equal to solveCPM; ${steps} search steps equal to createOptimizer`);
 process.exit(fails ? 1 : 0);
