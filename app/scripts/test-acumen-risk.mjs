@@ -4,7 +4,7 @@
 // Semantics: TriGen, Normal, the help's spread example, the 1 % P-value window, Probability of Existence, events on the minute CPM.
 import { strToU8, zipSync } from 'fflate';
 import { parseUncertaintyTemplate, parseEventTemplate, impactRange, probRange, riskScore, readBook, readActivityUncertainty, readRiskRegister, sniffAcumen, scoreColor } from '../src/io/acumenRisk.js';
-import { trigenToTri, acumenSpec, acumenInverse, spreadShares, acumenPValue, simulateAcumen, acumenSummary, acumenModel, acumenDrivers, riskRangeFactor, acumenMitigation, acumenHistogram } from '../src/analysis/risk/acumen.js';
+import { trigenToTri, acumenSpec, acumenInverse, spreadShares, acumenPValue, simulateAcumen, acumenSummary, acumenModel, acumenDrivers, riskRangeFactor, acumenMitigation, acumenHistogram, dotnetRandom } from '../src/analysis/risk/acumen.js';
 import { normalizeSettings, normalizeFiles, saveAcumen, loadAcumen } from '../src/analysis/risk/acumenState.js';
 import { networkFromProject } from '../src/analysis/parity/network.js';
 import { readAfwTree, readAcumenRiskResults, readRiskOutputs } from '../src/io/afw.js';
@@ -122,6 +122,18 @@ const DAY = 86400000;
   ok(near(d(s.mean), 22.5, 0.1) && near(d(s.p[50]), 20, 0.05) && near(d(s.p[75]), 25, 0.2), `max(20, U(10, 30)): mean ${d(s.mean).toFixed(2)} (22.5), P50 ${d(s.p[50]).toFixed(2)} (20), P75 ${d(s.p[75]).toFixed(2)} (25)`);
   const again = simulateAcumen(net, m, { iterations: 20000, seed: 1 });
   ok(again.samples[0].every((v, i) => v === r.samples[0][i]), 'same seed, same iterations');
+  // Acumen's sampler is .NET System.Random(Seed): new Random(1).NextDouble() = 0.24866858415709278, 0.11074397718102856, ... (Random(0):
+  // 0.7262432699679598), one draw per uncertain activity in activity order each iteration (read from the owner's run: every sampled
+  // activity's Duration histogram, 639 activities x 1000 iterations, equals ours with these draws).
+  const R1 = dotnetRandom(1), R0 = dotnetRandom(0);
+  ok([R1(), R1(), R1(), R1(), R1()].join() === '0.24866858415709278,0.11074397718102856,0.46701067987224587,0.7716041220219825,0.657518893786482' && R0() === 0.7262432699679598, '.NET Random(1) / Random(0): the first NextDouble values');
+  const two = simulateAcumen(net, { unc: new Map([[1, { spec: acumenSpec('uni', { min: 100, ml: 150, max: 200 }) }], [0, { spec: acumenSpec('uni', { min: 100, ml: 200, max: 300 }) }]]), track: [2] }, { iterations: 2, seed: 1, durations: true });
+  const dd = two.durations, n3 = 3;
+  ok(dd[0] === Math.round(10 * 24 * H * (1 + 2 * 0.24866858415709278)) && dd[1] === Math.round(20 * 24 * H * (1 + 0.11074397718102856)) &&
+    dd[n3] === Math.round(10 * 24 * H * (1 + 2 * 0.46701067987224587)) && dd[n3 + 1] === Math.round(20 * 24 * H * (1 + 0.7716041220219825)), 'iteration draws in activity order (A first, B second), whatever the order of the rows');
+  const withEv = simulateAcumen(net, { unc: new Map([[0, { spec: acumenSpec('uni', { min: 100, ml: 150, max: 200 }) }], [1, { spec: acumenSpec('uni', { min: 100, ml: 150, max: 200 }) }]]), track: [2],
+    events: [{ id: 'E', prob: 0.5, acts: [0], absolute: true, impact: { dist: 'uni', o: 24 * H, ml: 24 * H, p: 24 * H } }] }, { iterations: 2, seed: 1, durations: true });
+  ok(withEv.durations[1] === dd[1] && withEv.durations[n3 + 1] === dd[n3 + 1], 'events draw from their own stream: B (no event) keeps its draws when an event is added');
   const gone = simulateAcumen(net, { unc: new Map([[0, { spec: acumenSpec('uni', { min: 300, ml: 300, max: 300 }), poe: 0 }]]), track: [2] }, { iterations: 50 });
   ok(gone.samples[0].every(v => v === r.det[0]), 'Probability of Existence 0: the 30 d activity is left out, C stays at 20 d');
 }
