@@ -61,6 +61,7 @@ with the C++ workload, WebView2 (part of Windows 11) and the Tauri CLI (`cargo i
 | `solvarium-airl` | `airl` (serial placement, `opts = {}`), `make_order` (LST, LFT, SLK, ES, MTS, RND), V8's `Array.prototype.sort` for RND, `project_from_json` | done, golden-tested |
 | `solvarium-opt` | `compute_costs` (computeCosts), `score_of`, `drag_table` (computeDragTable, CPM and AIRL modes), `from_json` (project + money fields), `Search` (createOptimizer's fast memetic search, `is_fast_project`) | done, golden-tested |
 | `solvarium-wasm` | `solve_cpm(json) -> json` and the `SearchRun` stepper (RS-WASM.2) through wasm-bindgen (cdylib + rlib; builds on the host too); refusals return `{ error, unsupported: true }` | done, golden-tested |
+| `solvarium-sprj` | `read_access`: Spider `.sprj` tables 142 (access rights) and 143 (users) as typed records; passwords and the hash pair are a redacted `Secret`, `User::check_password`; count mismatch = warning | RS-SPRJ.1 |
 | `solvarium-cli` | `solvarium rng <seed> [count]` | stub |
 | `solvarium-desktop` | Tauri 2 shell around `app/dist` (outside the workspace), local API sidecar `deploy/serve.mjs` as a Node SEA, updater | RS-DESK.4 (signed updates, CI build; code signing needs the certificates) |
 
@@ -80,7 +81,7 @@ The scheme follows the rust-lang/rust practice: one long-lived **tracking issue*
 labels and `C-tracking-issue`), and every change references that issue instead of opening a new number.
 
 - **Card = area, never renumbered.** One Hub card per area: `RS-CORE`, `RS-CPM`, `RS-AIRL`, `RS-OPT`, `RS-WASM`,
-  `RS-CLI`, `RS-GATE` (golden files, fuzz, CI), `RS-SVC` (server services for the desktop app: release feed),
+  `RS-CLI`, `RS-SPRJ` (Spider `.sprj` reader), `RS-GATE` (golden files, fuzz, CI), `RS-SVC` (server services for the desktop app: release feed),
   `RS-DESK` (desktop app, Tauri), `RS-LAUNCH` (launcher). The UI stays React (Rust UI in egui cancelled 2026-10-17).
 - **Change = area + running number.** Each landed change gets the next number inside its area:
   `RS-CORE.1`, `RS-CORE.2`, ... The commit body ends with `PRD: RS-CORE.2`. A later fix to calendars is
