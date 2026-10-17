@@ -1,13 +1,17 @@
 // RS-DESK.3 the desktop updater (engine-rs/crates/solvarium-desktop/sidecar/update.mjs) against a local release feed and download server:
 // version order, URL rule, off without a feed or on a non-Windows platform, a newer version offered and an equal / older one not, a feed
 // entry that breaks the server's rules ignored, same-origin JSON POSTs only, download kept only when size and SHA-256 match, an oversized
-// or wrong download deleted, install starts the checked file and exits with 75 (main.rs then quits). Usage: npm run test:desktop-update
+// or wrong download deleted, install starts the checked file and exits with 75 (main.rs then quits). RS-DESK.4: off without the release
+// public key; an unsigned entry, another key's signature or a signature of another version is not offered; release-sign.mjs makes entries
+// that pass, and refuses to overwrite a key file. Usage: npm run test:desktop-update
 import http from 'node:http';
-import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { compareVersions, allowedUrl, updateApi, EXIT_FOR_INSTALL } from '../../engine-rs/crates/solvarium-desktop/sidecar/update.mjs';
+import { compareVersions, allowedUrl, updateApi, EXIT_FOR_INSTALL, signedMessage, publicKeyFrom } from '../../engine-rs/crates/solvarium-desktop/sidecar/update.mjs';
+import { platformEntry, publicKeyB64 } from '../../engine-rs/crates/solvarium-desktop/sidecar/release-sign.mjs';
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  x ' + m); } };
@@ -30,14 +34,16 @@ const files = http.createServer((req, res) => {
 });
 await new Promise(r => files.listen(0, '127.0.0.1', r));
 const srv = 'http://127.0.0.1:' + files.address().port;
+const KEY = generateKeyPairSync('ed25519').privateKey, OTHER = generateKeyPairSync('ed25519').privateKey, PUB = publicKeyB64(KEY);
+const sigOf = (version, key = KEY) => sign(null, signedMessage(version, 'windows-x86_64', SHA), key).toString('base64');
 const release = (version, file = 'Solvarium-setup.exe', extra = {}) => ({ apps: [{ id: 'solvarium', name: 'Solvarium', version, published_at: '2026-10-17T08:00:00Z',
-  platforms: { 'windows-x86_64': { url: 'https://example.invalid/' + file, sha256: SHA, size: BIN.length, ...extra } } }] });
+  platforms: { 'windows-x86_64': { url: 'https://example.invalid/' + file, sha256: SHA, size: BIN.length, sig: sigOf(version), ...extra } } }] });
 // cleanApp only passes https URLs; the tests swap in the local http URL after the server-side check by serving it through fetchImpl
 const fetchImpl = (u, o) => fetch(String(u).replace('https://example.invalid/', srv + '/'), o);
 
 const tmp = mkdtempSync(path.join(tmpdir(), 'desk-upd-'));
 const mount = async (opts) => {
-  const h = updateApi({ dataDir: tmp, current: '1.2.3', feed: srv + '/feed', platform: 'windows-x86_64', fetchImpl, ...opts });
+  const h = updateApi({ dataDir: tmp, current: '1.2.3', feed: srv + '/feed', pubkey: PUB, platform: 'windows-x86_64', fetchImpl, ...opts });
   const s = http.createServer((req, res) => h(req, res, new URL(req.url, 'http://x').pathname));
   await new Promise(r => s.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + s.address().port;
@@ -49,7 +55,8 @@ const waitDone = async (get) => { let u; for (let i = 0; i < 100; i++) { u = awa
 
 try {
   // off: no feed, a non-Windows platform, no current version
-  for (const [label, o] of [['no feed', { feed: '' }], ['http feed to another host', { feed: 'http://example.com/feed' }], ['macOS', { platform: 'macos-aarch64' }], ['no version', { current: '' }]]) {
+  for (const [label, o] of [['no feed', { feed: '' }], ['http feed to another host', { feed: 'http://example.com/feed' }], ['macOS', { platform: 'macos-aarch64' }], ['no version', { current: '' }],
+    ['no release key', { pubkey: '' }], ['a malformed release key', { pubkey: 'abc=' }], ['a key of 31 bytes', { pubkey: Buffer.alloc(31, 1).toString('base64').padEnd(44, '=') }]]) {
     const m = await mount(o);
     const u = await m.get(), r = await m.post('check');
     ok(u.enabled === false && u.latest === null && r.status === 409, `off with ${label}: ${JSON.stringify(u)} POST ${r.status}`);
@@ -58,11 +65,13 @@ try {
 
   // equal and older versions are not offered; an entry the server would drop is ignored; a broken feed is an error
   for (const [label, f, state] of [['same version', release('1.2.3'), 'current'], ['older version', release('1.0.9'), 'current'], ['bad sha256', release('9.0.0', 'Solvarium-setup.exe', { sha256: 'xyz' }), 'current'],
-    ['other app id', { apps: [{ ...release('9.0.0').apps[0], id: 'launcher' }] }, 'current'], ['not JSON', '<html>', 'error']]) {
+    ['other app id', { apps: [{ ...release('9.0.0').apps[0], id: 'launcher' }] }, 'current'], ['not JSON', '<html>', 'error'],
+    ['unsigned', release('9.0.0', 'Solvarium-setup.exe', { sig: undefined }), 'error'], ['signed by another key', release('9.0.0', 'Solvarium-setup.exe', { sig: sigOf('9.0.0', OTHER) }), 'error'],
+    ['signature of an old version relabelled', release('9.0.0', 'Solvarium-setup.exe', { sig: sigOf('1.2.2') }), 'error']]) {
     feed = f;
     const m = await mount();
     const u = await m.get();
-    ok(u.enabled && u.state === state && u.latest === null, `${label}: ${u.state} ${u.error || ''}`);
+    ok(u.enabled && u.state === state && u.latest === null && (!/sign/.test(label) || /not signed with the Solvarium release key/.test(u.error)), `${label}: ${u.state} ${u.error || ''}`);
     m.s.close();
   }
 
@@ -116,6 +125,22 @@ try {
   const u3 = await waitDone(m3.get);
   ok(u3.state === 'error' && /\.exe or \.msi/.test(u3.error), 'a .bat download is refused: ' + u3.error);
   m3.s.close();
+  // release-sign.mjs: keygen writes an owner-only key and prints its public half, entry makes a platform entry the updater accepts
+  const SIGNER = path.resolve('../engine-rs/crates/solvarium-desktop/sidecar/release-sign.mjs'), keyFile = path.join(tmp, 'release.pem'), inst = path.join(tmp, 'inst.exe');
+  const pub = execFileSync(process.execPath, [SIGNER, 'keygen', keyFile], { encoding: 'utf8' }).trim();
+  ok(publicKeyFrom(pub) && readFileSync(keyFile, 'utf8').includes('PRIVATE KEY'), 'keygen: private key file and a public key: ' + pub);
+  let refused = false; try { execFileSync(process.execPath, [SIGNER, 'keygen', keyFile], { stdio: 'pipe' }); } catch (e) { refused = /orphan/.test(e.stderr); }
+  ok(refused, 'keygen refuses to overwrite a key file');
+  writeFileSync(inst, BIN);
+  const entry = JSON.parse(execFileSync(process.execPath, [SIGNER, 'entry', '--key', keyFile, '--version', '2.0.0', '--platform', 'windows-x86_64', '--url', 'https://example.invalid/Solvarium-2.0.0-setup.exe', inst], { encoding: 'utf8' }));
+  ok(entry.sha256 === SHA && entry.size === BIN.length && entry.url.endsWith('2.0.0-setup.exe'), 'entry: hash and size of the file');
+  feed = { apps: [{ id: 'solvarium', name: 'Solvarium', version: '2.0.0', published_at: '2026-10-17T08:00:00Z', platforms: { 'windows-x86_64': entry } }] };
+  const m5 = await mount({ pubkey: pub });
+  const u5 = await m5.get();
+  ok(u5.state === 'available' && u5.latest.version === '2.0.0', 'an entry from release-sign.mjs is offered: ' + u5.state + ' ' + (u5.error || ''));
+  m5.s.close();
+  ok(platformEntry({ key: KEY, version: '1.0.0', platform: 'windows-x86_64', url: 'https://x/y.exe', bytes: BIN }).sig === sigOf('1.0.0'), 'platformEntry signs signedMessage');
+
 } finally {
   files.close();
   rmSync(tmp, { recursive: true, force: true });

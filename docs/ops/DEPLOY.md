@@ -280,13 +280,13 @@ The desktop app and its launcher ask the API which version to install: `GET /v1/
 { "apps": [
   { "id": "solvarium", "name": "Solvarium", "version": "1.2.3", "published_at": "2026-10-17T08:00:00Z",
     "release_notes_url": "https://example.com/releases/1.2.3",
-    "platforms": { "windows-x86_64": { "url": "https://example.com/Solvarium-1.2.3-x64.msi", "sha256": "<64 hex>", "size": 48213504 } } }
+    "platforms": { "windows-x86_64": { "url": "https://example.com/Solvarium_1.2.3_x64-setup.exe", "sha256": "<64 hex>", "size": 48213504, "sig": "<base64>" } } }
 ] }
 ```
 
-Rules the API applies (an entry that breaks one is dropped and logged, the rest are served): `id` lower-case letters, digits and `-`; `version` `x.y.z` with an optional `-pre` / `+build`; `published_at` a date `Date.parse` reads (served as ISO UTC); `platforms` keys `windows|macos|linux` + `-x86_64|-aarch64`, each with an `https` URL, a SHA-256 in hex and a size in bytes; `release_notes_url` optional, `https` only; an app needs at least one valid platform; a repeated `id` keeps the first; other fields are never passed on; a file over 1 MB is refused. The response never contains the file path or a parse error. Test: `npm run test:server-releases`.
+Rules the API applies (an entry that breaks one is dropped and logged, the rest are served): `id` lower-case letters, digits and `-`; `version` `x.y.z` with an optional `-pre` / `+build`; `published_at` a date `Date.parse` reads (served as ISO UTC); `platforms` keys `windows|macos|linux` + `-x86_64|-aarch64`, each with an `https` URL, a SHA-256 in hex and a size in bytes, and optionally `sig` (base64 of a 64-byte Ed25519 signature; a malformed one drops the platform); `release_notes_url` optional, `https` only; an app needs at least one valid platform; a repeated `id` keeps the first; other fields are never passed on; a file over 1 MB is refused. The response never contains the file path or a parse error. Test: `npm run test:server-releases`.
 
-**Who reads it:** the desktop app built with `SOLVARIUM_UPDATE_FEED` set to this URL (RS-DESK.3, `engine-rs/README.md`). It installs the `windows-x86_64` entry of app `solvarium` when its `version` is newer than its own, so the release job must list the NSIS `.exe` (or the `.msi`) there with its exact size and SHA-256; a mismatch is deleted and never run.
+**Who reads it:** the desktop app built with `SOLVARIUM_UPDATE_FEED` set to this URL (RS-DESK.3, `engine-rs/README.md`). It installs the `windows-x86_64` entry of app `solvarium` when its `version` is newer than its own, so the release job must list the NSIS `.exe` (or the `.msi`) there with its exact size, SHA-256 and `sig` (RS-DESK.4): `desktop.yml` prints that entry as `release-entry-windows-x86_64.json`, or run `node engine-rs/crates/solvarium-desktop/sidecar/release-sign.mjs entry --version <v> --platform windows-x86_64 --url <https url> <installer>` with the key in `SOLVARIUM_RELEASE_KEY`. An entry without a valid signature is not offered; a download that does not match is deleted and never run. The installer URL must be public (a private GitHub release is not).
 
 ---
 

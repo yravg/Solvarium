@@ -37,10 +37,20 @@ with the C++ workload, WebView2 (part of Windows 11) and the Tauri CLI (`cargo i
 - Local API (RS-DESK.2): the window runs on the `solvarium-server` sidecar = `deploy/serve.mjs` on 127.0.0.1 (port kept in
   `%APPDATA%/com.solvarium.desktop/server-port`, log `server.log` there); keys stay in that data dir. Project folders: put
   `library.json` (`{ "folders": ["C:/..."] }`) there. Without the sidecar the window keeps the bundled build and no `/api` (static-build behaviour).
-- Updates (RS-DESK.3): build with `SOLVARIUM_UPDATE_FEED=https://<server>/v1/apps/release_info cargo tauri build`; the app then offers a newer
-  `solvarium` release from that feed (DEPLOY.md section 10), downloads and checks the Windows installer (size + SHA-256), and on "Close and install"
-  runs it and quits. Without the variable the updater is off.
-- `npm run test:desktop-config` checks the config without Tauri; `npm run test:desktop-server` runs the sidecar bundle (`DESKTOP_SERVER_EXE=<exe>` the SEA); `npm run test:desktop-update` the updater.
+- Updates (RS-DESK.3, signed since RS-DESK.4): build with `SOLVARIUM_UPDATE_FEED=https://<server>/v1/apps/release_info` and
+  `SOLVARIUM_UPDATE_PUBKEY=<release public key>`; the app then offers a newer `solvarium` release from that feed (DEPLOY.md section 10) only
+  when its entry carries the release key's signature, downloads and checks the Windows installer (size + SHA-256), and on "Close and install"
+  runs it and quits. Without both variables the updater is off. Release key: `node sidecar/release-sign.mjs keygen <file outside the repo>`
+  prints the public key (repository variable `SOLVARIUM_UPDATE_PUBKEY`); the file's PEM text is the secret `SOLVARIUM_RELEASE_KEY`.
+  Losing the private key means every installed app must be updated by hand once; keep a backup offline.
+- Start page: the window shows `ui/index.html` until the server answers (after 25 s it names `server.log`); `app/dist` ships once, as the
+  server's resources. Tests and support can point the app at another data dir with `SOLVARIUM_DATA_DIR`.
+- CI (`.github/workflows/desktop.yml`, manual or a `v*` tag): Rust 1.99.1 pinned, `cargo fmt --check`, `clippy -D warnings`, `cargo test`
+  (unit tests in `main.rs`), `cargo audit`, the sidecar binary through `test:desktop-server`, installers for Windows (NSIS, MSI) and macOS
+  (dmg), `test:desktop-e2e` on the installed Windows app, Authenticode / Apple signing and notarization when their secrets exist (else
+  unsigned with a notice), the signed feed entry when `SOLVARIUM_RELEASE_KEY` and `SOLVARIUM_DOWNLOAD_BASE` exist. Signing identities are
+  never committed (`test:desktop-config` checks).
+- `npm run test:desktop-config` checks the config without Tauri; `npm run test:desktop-server` runs the sidecar bundle (`DESKTOP_SERVER_EXE=<exe>` the SEA); `npm run test:desktop-update` the updater; `npm run test:desktop-e2e` installs the built NSIS installer silently into a temp folder and runs it (Windows; skips when Solvarium is already installed for this user).
 
 ## Crates
 
@@ -52,7 +62,7 @@ with the C++ workload, WebView2 (part of Windows 11) and the Tauri CLI (`cargo i
 | `solvarium-opt` | `compute_costs` (computeCosts), `score_of`, `drag_table` (computeDragTable, CPM and AIRL modes), `from_json` (project + money fields), `Search` (createOptimizer's fast memetic search, `is_fast_project`) | done, golden-tested |
 | `solvarium-wasm` | `solve_cpm(json) -> json` and the `SearchRun` stepper (RS-WASM.2) through wasm-bindgen (cdylib + rlib; builds on the host too); refusals return `{ error, unsupported: true }` | done, golden-tested |
 | `solvarium-cli` | `solvarium rng <seed> [count]` | stub |
-| `solvarium-desktop` | Tauri 2 shell around `app/dist` (outside the workspace), local API sidecar `deploy/serve.mjs` as a Node SEA, updater | RS-DESK.3 (updater), unsigned |
+| `solvarium-desktop` | Tauri 2 shell around `app/dist` (outside the workspace), local API sidecar `deploy/serve.mjs` as a Node SEA, updater | RS-DESK.4 (signed updates, CI build; code signing needs the certificates) |
 
 The memetic search (RS-OPT.3) runs in `solvarium-wasm` too (RS-WASM.2). The Docker image and CI build the package before `vite build` (RS-WASM.3). Planned: `solvarium-wasm` grows with the crates; the legacy
 annealing search (`createLegacyOptimizer`) stays in JavaScript while it calls `Math.pow`. Constraints, LOE, splits, ARCL modules and Spider stay in JavaScript.

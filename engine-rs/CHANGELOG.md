@@ -164,3 +164,13 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   `app/src/desktop/UpdateNotice.jsx` (lazy chunk, loaded only on 127.0.0.1; strings in `i18n/ws/desk.js`, en + id). Windows only; integrity
   is TLS + the feed's hash until signing (RS-DESK.4) adds a signature check. `npm run test:desktop-update` (36 checks against a local feed),
   `test:desktop-server` checks the route is mounted.
+- RS-DESK.4 (2026-10-17): signed updates, one copy of the app, and a CI build. Release key: Ed25519 (Node crypto),
+  `sidecar/release-sign.mjs` (`keygen`, `entry`); the feed's platform entry carries `sig` over app, version, platform and SHA-256
+  (`server/releases.mjs` passes a well-formed one through), and the updater needs the public key baked in (`SOLVARIUM_UPDATE_PUBKEY`) and
+  offers nothing unsigned, signed by another key or relabelled from another version. The window starts on `ui/index.html` instead of the
+  whole build, so `app/dist` ships once (the sidecar's resources). `SOLVARIUM_DATA_DIR` overrides the data dir (tests). Unit tests in
+  `main.rs` (port reuse, busy / garbled port, health check). `sidecar/build.mjs` builds on macOS too (codesign around postject).
+  `rust-version = "1.99"` in every manifest; test.yml installs 1.99.1. `.github/workflows/desktop.yml` (manual or `v*` tag): Windows and
+  macOS installers, fmt / clippy / test / audit, the built sidecar through `test:desktop-server`, `test:desktop-e2e` on the installed Windows
+  app, Authenticode and Apple signing / notarization when their secrets exist. `.github/workflows/image.yml` builds the Docker image and
+  runs the Docker layer of `test:deploy` (`DEPLOY_TEST_DOCKER=1` now fails instead of skipping without Docker).

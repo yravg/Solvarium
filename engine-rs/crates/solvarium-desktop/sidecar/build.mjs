@@ -1,6 +1,6 @@
 // RS-DESK.2: build the desktop sidecar (sidecar/server.mjs) as a Node single executable application, the file tauri.conf.json's
 // externalBin names. Run before `cargo tauri build` (tauri-build stops when the file is missing):
-//   node engine-rs/crates/solvarium-desktop/sidecar/build.mjs   -> binaries/solvarium-server-x86_64-pc-windows-msvc.exe
+//   node engine-rs/crates/solvarium-desktop/sidecar/build.mjs   -> binaries/solvarium-server-x86_64-pc-windows-msvc.exe (macOS: -aarch64-apple-darwin)
 // Steps: esbuild bundles server.mjs, deploy/serve.mjs and the app's API modules into one CommonJS file (the SEA main must be one
 // script), node --experimental-sea-config makes the blob, postject injects it into a copy of this node.exe.
 // bundle(outfile) is also used by app/scripts/test-desktop-server.mjs.
@@ -25,16 +25,24 @@ export async function bundle(outfile) {
   });
 }
 
+// The target triple Tauri expects in the externalBin name (binaries/solvarium-server-<triple>[.exe]).
+const TRIPLES = { 'win32-x64': 'x86_64-pc-windows-msvc', 'darwin-arm64': 'aarch64-apple-darwin', 'darwin-x64': 'x86_64-apple-darwin' };
+
 async function main() {
-  if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('the sidecar build is Windows x64 for now (macOS with RS-DESK.4)');
+  const triple = TRIPLES[process.platform + '-' + process.arch];
+  if (!triple) throw new Error('the sidecar builds on Windows x64 and macOS (arm64, x64), not ' + process.platform + '-' + process.arch);
+  const mac = process.platform === 'darwin';
   const work = path.join(HERE, 'out'), main = path.join(work, 'server.cjs'), blob = path.join(work, 'sea.blob'), cfg = path.join(work, 'sea-config.json');
-  const exe = path.join(HERE, '..', 'binaries', 'solvarium-server-x86_64-pc-windows-msvc.exe');
+  const exe = path.join(HERE, '..', 'binaries', 'solvarium-server-' + triple + (mac ? '' : '.exe'));
   mkdirSync(work, { recursive: true }); mkdirSync(path.dirname(exe), { recursive: true });
   await bundle(main);
   writeFileSync(cfg, JSON.stringify({ main, output: blob, disableExperimentalSEAWarning: true }));
   execFileSync(process.execPath, ['--experimental-sea-config', cfg], { stdio: 'inherit' });
   copyFileSync(process.execPath, exe);
-  execFileSync('npx -y postject@1.0.0-alpha.6 "' + exe + '" NODE_SEA_BLOB "' + blob + '" --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2', { stdio: 'inherit', shell: true });
+  // macOS: node is signed; the signature is removed before injecting and replaced by an ad-hoc one (Tauri re-signs it when it signs the app)
+  if (mac) execFileSync('codesign', ['--remove-signature', exe], { stdio: 'inherit' });
+  execFileSync('npx -y postject@1.0.0-alpha.6 "' + exe + '" NODE_SEA_BLOB "' + blob + '" --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2' + (mac ? ' --macho-segment-name NODE_SEA' : ''), { stdio: 'inherit', shell: true });
+  if (mac) execFileSync('codesign', ['--sign', '-', exe], { stdio: 'inherit' });
   console.log(`sidecar: ${exe} (${(statSync(exe).size / 1048576).toFixed(1)} MB)`);
 }
 

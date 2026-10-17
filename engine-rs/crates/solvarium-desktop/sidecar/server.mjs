@@ -5,7 +5,8 @@
 //   PORT                  the port main.rs picked
 //   SCHEDMATE_DATA_DIR    model-setup.local.json and the other *.local.json files; library.json ({ "folders": [...] }) turns the library on
 //   SCHEDMATE_DIST_DIR    the React build (the app's bundled resources)
-//   SOLVARIUM_APP_VERSION the desktop app's version; SOLVARIUM_UPDATE_FEED the release feed URL (RS-DESK.3, updater off without it)
+//   SOLVARIUM_APP_VERSION the desktop app's version; SOLVARIUM_UPDATE_FEED the release feed URL (RS-DESK.3) and
+//                         SOLVARIUM_UPDATE_PUBKEY the release key (RS-DESK.4); the updater is off without both
 // The parent keeps stdin open: when it closes (the desktop app quit or crashed) this process exits.
 import path from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
@@ -36,7 +37,7 @@ async function main() {
   process.umask(0o077);
   const server = await createApp({
     dist: process.env.SCHEDMATE_DIST_DIR, dataDir, libraryDir: libraryDirFrom(dataDir),
-    desktopApi: updateApi({ dataDir, current: process.env.SOLVARIUM_APP_VERSION || '', feed: process.env.SOLVARIUM_UPDATE_FEED || '' }),
+    desktopApi: updateApi({ dataDir, current: process.env.SOLVARIUM_APP_VERSION || '', feed: process.env.SOLVARIUM_UPDATE_FEED || '', pubkey: process.env.SOLVARIUM_UPDATE_PUBKEY || '' }),
     hostPattern: new RegExp(`^(127\\.0\\.0\\.1|localhost|\\[::1\\]):${port}$`, 'i'),
     modules: { 'modelsetup.mjs': modelsetup, 'storagetargets.mjs': storagetargets, 'webviewer.mjs': webviewer, 'library.mjs': library, 'buildinfo.mjs': { buildInfo: () => BUILD } },
   });

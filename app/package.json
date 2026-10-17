@@ -38,6 +38,7 @@
     "test:desktop-config": "node scripts/test-desktop-config.mjs",
     "test:desktop-server": "node scripts/test-desktop-server.mjs",
     "test:desktop-update": "node scripts/test-desktop-update.mjs",
+    "test:desktop-e2e": "node scripts/test-desktop-e2e.mjs",
     "test:engine-options-clash": "node scripts/test-engine-options-clash.mjs",
     "test:schedule-builder": "node scripts/test-schedule-builder.mjs",
     "test:agent": "node scripts/test-agent.mjs",

@@ -1,6 +1,8 @@
 // RS-DESK.1: a window around the React build. RS-DESK.2: the `solvarium-server` sidecar (sidecar/server.mjs, deploy/serve.mjs as a
 // Node single executable) gives it the web build's /api: it runs on 127.0.0.1 with the keys in the app data dir, and the window moves
-// to it once /healthz answers. If it cannot start, the window stays on the bundled build (no /api, as RS-DESK.1).
+// to it once /healthz answers.
+// RS-DESK.4: the window first shows ui/index.html (a start page, so app/dist ships once: as the sidecar's resources), and the updater
+// needs the release public key (SOLVARIUM_UPDATE_PUBKEY) next to the feed.
 // RS-DESK.3: the sidecar also runs the updater (sidecar/update.mjs) on the release feed baked in at build time (SOLVARIUM_UPDATE_FEED);
 // after it has started a verified installer it exits with EXIT_FOR_INSTALL and the app quits so the installer can replace it.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -8,7 +10,7 @@
 use std::fs;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -52,7 +54,11 @@ fn healthy(port: u16) -> bool {
 }
 
 fn start_sidecar(app: &tauri::AppHandle) -> Option<(Child, u16)> {
-    let data = app.path().app_data_dir().ok()?;
+    // SOLVARIUM_DATA_DIR: a test (test-desktop-e2e.mjs) keeps its files out of the user's app data dir
+    let data = match std::env::var_os("SOLVARIUM_DATA_DIR") {
+        Some(d) => PathBuf::from(d),
+        None => app.path().app_data_dir().ok()?,
+    };
     fs::create_dir_all(&data).ok()?;
     let exe = std::env::current_exe()
         .ok()?
@@ -83,8 +89,20 @@ fn start_sidecar(app: &tauri::AppHandle) -> Option<(Child, u16)> {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
-    if let Some(feed) = option_env!("SOLVARIUM_UPDATE_FEED") {
-        cmd.env("SOLVARIUM_UPDATE_FEED", feed);
+    // baked in by the release build; an unset one leaves the environment as it is (the e2e test sets both)
+    for (k, v) in [
+        (
+            "SOLVARIUM_UPDATE_FEED",
+            option_env!("SOLVARIUM_UPDATE_FEED"),
+        ),
+        (
+            "SOLVARIUM_UPDATE_PUBKEY",
+            option_env!("SOLVARIUM_UPDATE_PUBKEY"),
+        ),
+    ] {
+        if let Some(v) = v.filter(|v| !v.is_empty()) {
+            cmd.env(k, v);
+        }
     }
     let mut child = cmd.spawn().ok()?;
     let t = Instant::now();
@@ -165,5 +183,78 @@ fn main() {
             eprintln!("solvarium-desktop: {e}");
             std::process::exit(1);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let d =
+            std::env::temp_dir().join(format!("solvarium-desktop-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).expect("temp dir");
+        d
+    }
+
+    #[test]
+    fn pick_port_saves_and_reuses_a_free_port() {
+        let d = temp_dir("reuse");
+        let p = pick_port(&d).expect("a port");
+        assert_eq!(
+            fs::read_to_string(d.join("server-port")).expect("saved"),
+            p.to_string()
+        );
+        assert_eq!(pick_port(&d), Some(p));
+    }
+
+    #[test]
+    fn pick_port_replaces_a_busy_or_garbled_port() {
+        let d = temp_dir("busy");
+        let busy = TcpListener::bind(("127.0.0.1", 0)).expect("bind");
+        let bp = busy.local_addr().expect("addr").port();
+        fs::write(d.join("server-port"), bp.to_string()).expect("write");
+        let p = pick_port(&d).expect("a port");
+        assert_ne!(p, bp);
+        assert_eq!(
+            fs::read_to_string(d.join("server-port")).expect("saved"),
+            p.to_string()
+        );
+        fs::write(d.join("server-port"), "not a port").expect("write");
+        assert!(pick_port(&d).is_some());
+    }
+
+    fn one_answer(status: &'static str) -> u16 {
+        let l = TcpListener::bind(("127.0.0.1", 0)).expect("bind");
+        let port = l.local_addr().expect("addr").port();
+        std::thread::spawn(move || {
+            if let Ok((mut s, _)) = l.accept() {
+                let mut buf = [0u8; 512];
+                let _ = s.read(&mut buf);
+                let _ = s.write_all(
+                    format!(
+                        "HTTP/1.1 {status}
+Content-Length: 0
+
+"
+                    )
+                    .as_bytes(),
+                );
+            }
+        });
+        port
+    }
+
+    #[test]
+    fn healthy_needs_a_200() {
+        assert!(healthy(one_answer("200 OK")));
+        assert!(!healthy(one_answer("403 Forbidden")));
+        let closed = TcpListener::bind(("127.0.0.1", 0))
+            .expect("bind")
+            .local_addr()
+            .expect("addr")
+            .port();
+        assert!(!healthy(closed));
     }
 }
