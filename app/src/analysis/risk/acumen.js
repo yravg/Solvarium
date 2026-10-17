@@ -188,18 +188,25 @@ export function simulateAcumen(net, model, opts = {}) {
  * run: simulateAcumen(..., { trace: true }). Contributions are in net units, averaged over the window:
  *   acts:   [{ i, unc (own uncertainty), risk (sum of its event delays), total, events: Map(event index -> delay), crit }] largest
  *           total first (the Schedule Contribution tornado);
- *   events: [{ ei, total, acts (activities it delayed on the path), upTo (largest delay on one activity) }] largest first;
+ *   events: [{ ei, id, total, acts, upTo (largest delay on one activity) }] largest first; acts = its activities on the window's driving
+ *           paths, whether or not it occurred there (ASSUMED from the owner's briefing: "FA7 ... has a total impact of 0 hour(s). It
+ *           impacts 4 activities"; the counts match the linked activities on our paths, not the delayed ones);
  *   crit:   Float64Array, the share of ALL iterations each task is on the driving path of k (% Criticality; ASSUMED: of the selected
  *           activity's driving path, which for the project finish is the classic criticality index).
- * Only activities / events with a non-zero contribution are listed.
+ * Only activities with a non-zero contribution are listed, and only events with a contribution or an activity on the paths.
  */
 export function acumenDrivers(run, k, p = 80) {
   const N = run.iterations, ord = Array.from({ length: N }, (_, i) => i).sort((a, b) => run.samples[k][a] - run.samples[k][b]);
-  const w = Math.max(1, Math.round(N / 100)), kk = (p / 100) * (N - 1);
+  // ASSUMED: the window sits at rank (100 - p) % of the finishes in ascending order, i.e. Acumen counts the driver Pxx from the latest
+  // finish down. Read from the owner's Briefing 6 (P80, 3 milestones): centred at ascending P80 our model gives X9 / R1 about
+  // 450 h against Acumen's 34 h and no activity of FA6 / FA7 on the paths (Acumen 4 / 4); at ascending P20 it gives 19-24 h and 4 / 4.
+  // The help says "centered at the requested P-value" without the direction; Briefing 5 (X9 263 h at P80) is not checked yet.
+  const w = Math.max(1, Math.round(N / 100)), kk = ((100 - p) / 100) * (N - 1);
   const a = Math.max(0, Math.min(N - w, Math.round(kk - (w - 1) / 2)));
-  const act = new Map(), get = i => act.get(i) || act.set(i, { i, unc: 0, risk: 0, events: new Map() }).get(i);
+  const act = new Map(), get = i => act.get(i) || act.set(i, { i, unc: 0, risk: 0, events: new Map() }).get(i), onAny = new Set();
   for (let r = a; r < a + w; r++) {
     const tr = run.traces[ord[r]], { path, unc } = tr.paths[k], onPath = new Set(path);
+    for (const j of path) onAny.add(j);
     path.forEach((j, q) => { if (unc[q]) get(j).unc += unc[q] / w; });
     for (let q = 0; q < tr.ev.length; q += 3) {
       const j = tr.ev[q], ei = tr.ev[q + 1], d = tr.ev[q + 2] / w;
@@ -209,12 +216,9 @@ export function acumenDrivers(run, k, p = 80) {
   }
   const crit = Float64Array.from(run.crit[k], c => c / N);
   const acts = [...act.values()].map(x => ({ ...x, total: x.unc + x.risk, crit: crit[x.i] })).sort((x, y) => y.total - x.total);
-  const ev = new Map();
-  for (const x of acts) for (const [ei, d] of x.events) {
-    const e = ev.get(ei) || ev.set(ei, { ei, total: 0, acts: 0, upTo: 0 }).get(ei);
-    e.total += d; e.acts++; e.upTo = Math.max(e.upTo, d);
-  }
-  return { acts, events: [...ev.values()].sort((x, y) => y.total - x.total), crit };
+  const events = run.events.map((e, ei) => ({ ei, id: e.id, total: 0, acts: e.acts.filter(j => onAny.has(j)).length, upTo: 0 }));
+  for (const x of acts) for (const [ei, d] of x.events) { const e = events[ei]; e.total += d; e.upTo = Math.max(e.upTo, d); }
+  return { acts, events: events.filter(e => e.total || e.acts).sort((x, y) => y.total - x.total), crit };
 }
 
 const dayOf = ms => Math.floor(ms / DAY);

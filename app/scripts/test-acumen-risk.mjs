@@ -154,16 +154,23 @@ const DAY = 86400000;
 // drivers [Risk Drivers]: A 10 d and B 5 d into milestone C; a sure 4 d event on A; B Uniform 100-300 % (5..15 d).
 // C's driving path is A (14 d) unless B > 14 d, i.e. B's factor > 2.8: 10 % of iterations. Criticality A 90 %, B 10 %.
 // At P50 (1 % window, all B < 14 d) the drivers are A: risk 4 d from the event, no uncertainty; the event: 1 activity, up to 4 d.
+// The driver window counts from the latest finish (acumenDrivers, ASSUMED): driver P1 = the 1 % latest iterations, where B drives.
+// A second event E2 on A and B never occurs: the briefing still lists such an event ("FA7 ... has a total impact of 0 hour(s). It
+// impacts 4 activities"), counting its activities on the window's driving paths: A at P50, B at P1.
 {
   const net = networkFromProject(proj([{ id: 'A', dur: 10 }, { id: 'B', dur: 5 }, { id: 'C', dur: 0, preds: [{ id: 'A' }, { id: 'B' }] }]), '2025-01-06');
   const r = simulateAcumen(net, { unc: new Map([[1, { spec: acumenSpec('uni', { min: 100, ml: 200, max: 300 }) }]]), track: [2],
-    events: [{ prob: 1, acts: [0], absolute: true, impact: { dist: 'uni', o: 4 * 24 * H, ml: 4 * 24 * H, p: 4 * 24 * H } }] }, { iterations: 10000, seed: 5, trace: true });
+    events: [{ id: 'E1', prob: 1, acts: [0], absolute: true, impact: { dist: 'uni', o: 4 * 24 * H, ml: 4 * 24 * H, p: 4 * 24 * H } },
+      { id: 'E2', prob: 0, acts: [0, 1], absolute: true, impact: { dist: 'uni', o: 24 * H, ml: 24 * H, p: 24 * H } }] }, { iterations: 10000, seed: 5, trace: true });
   const dv = acumenDrivers(r, 0, 50), D = 24 * H, A = dv.acts.find(x => x.i === 0);
   ok(near(dv.crit[0], 0.9, 0.01) && near(dv.crit[1], 0.1, 0.01) && dv.crit[2] === 1, `criticality on C's driving path: A ${dv.crit[0].toFixed(3)} (0.9), B ${dv.crit[1].toFixed(3)} (0.1), C itself 1`);
   ok(A && near(A.risk / D, 4) && A.unc === 0 && dv.acts.every(x => x.i !== 1), 'P50 drivers: A delayed 4 d by the event, B not on the path');
-  ok(dv.events.length === 1 && near(dv.events[0].total / D, 4) && dv.events[0].acts === 1 && near(dv.events[0].upTo / D, 4), 'event driver: total 4 d, 1 activity, up to 4 d');
-  const top = acumenDrivers(r, 0, 99), B = top.acts.find(x => x.i === 1);
-  ok(B && B.unc / D > 9 && !top.acts.some(x => x.i === 0), `P99 drivers: B's own uncertainty (${(B ? B.unc / D : 0).toFixed(2)} d over its 5 d) drives C, A is off the path`);
+  ok(dv.events.length === 2 && dv.events[0].id === 'E1' && near(dv.events[0].total / D, 4) && dv.events[0].acts === 1 && near(dv.events[0].upTo / D, 4), 'event driver: total 4 d, 1 activity, up to 4 d');
+  const e2 = dv.events[1] || {};
+  ok(e2.id === 'E2' && e2.total === 0 && e2.acts === 1, 'an event that never occurs: total 0, 1 activity (A) on the P50 paths');
+  const top = acumenDrivers(r, 0, 1), B = top.acts.find(x => x.i === 1);
+  ok(B && B.unc / D > 9 && !top.acts.some(x => x.i === 0), `driver P1 (latest 1 %): B's own uncertainty (${(B ? B.unc / D : 0).toFixed(2)} d over its 5 d) drives C, A is off the path`);
+  ok(top.events.length === 1 && (top.events[0] || {}).id === 'E2' && top.events[0].acts === 1, 'driver P1: only E2 is linked to the path (B), E1 is not');
 }
 // acumenModel: rows by activity code, a register event at its matrix level (Medium = (40, 60] d, absolute matrix, spread A / B 50:50)
 {

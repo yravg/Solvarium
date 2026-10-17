@@ -91,8 +91,8 @@ export function runAcumen(xer, A, { seed = A.fixedSeed === false ? 1 + Math.floo
 }
 /** acumenDrivers of tracked task k at P-value p with codes and names (top 200 activities, every event, criticality top 200). */
 export function driversOf(live, k, p, register) {
-  const { net, model, run } = live, d = acumenDrivers(run, k, p), names = new Map(((register && register.events) || []).map(e => [e.id, e.name]));
-  const ev = ei => model.events[ei].id;
+  const { net, run } = live, d = acumenDrivers(run, k, p), names = new Map(((register && register.events) || []).map(e => [e.id, e.name]));
+  const ev = ei => run.events[ei].id; // run.events: the model's events that still have an activity to delay
   return {
     p,
     acts: d.acts.slice(0, 200).map(a => ({ code: net.tasks[a.i].code, name: net.tasks[a.i].name, unc: a.unc, risk: a.risk, total: a.total, crit: a.crit, events: [...a.events].map(([ei, v]) => [ev(ei), v]) })),
