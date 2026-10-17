@@ -162,6 +162,10 @@ if (!composeY) { note('no python3 yaml here: compose checked as text only'); ski
   has(df, /^VOLUME \["\/data"\]/m, 'Dockerfile: /data is a volume');
   has(df, /SCHEDMATE_DATA_DIR=\/data/, 'Dockerfile: keys file lives in /data');
   has(df, /storagetargets\.mjs[^\n]*webviewer\.mjs[^\n]*webviewerPage\.mjs/, 'Dockerfile: run stage includes the storage-targets and web-viewer modules (serve.mjs mounts them)');
+  // every app/*.mjs the run stage copies imports only app/*.mjs files it also copies (webviewerLanding.mjs was missed once: the container exited at start)
+  const copied = new Set([...df.matchAll(/\/src\/app\/([\w.-]+\.mjs)\b/g)].map(m => m[1]));
+  const missing = [...copied].flatMap(f => [...read(path.join(APP, f)).matchAll(/(?:from |import\()'\.\/([\w.-]+\.mjs)'/g)].map(m => m[1]).filter(d => !copied.has(d)).map(d => f + ' -> ' + d));
+  ok(copied.size >= 7 && !missing.length, 'Dockerfile: run stage copies every app/*.mjs its modules import: ' + (missing.join(', ') || [...copied].join(', ')));
   has(df, /autoresearch\/train\.mjs/, 'Dockerfile: run stage includes autoresearch/train.mjs (imported by the agent at startup)');
   lacks(df, /COPY[^\n]*\.local\.json/, 'Dockerfile: never copies *.local.json');
   lacks(df, /COPY \.\s/, 'Dockerfile: no COPY of the whole context');
