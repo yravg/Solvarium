@@ -35,6 +35,7 @@
     "test:engine-guards": "node scripts/test-engine-guards.mjs",
     "test:engine-rs": "node scripts/test-engine-rs.mjs",
     "test:engine-wasm": "node scripts/test-engine-wasm.mjs",
+    "test:desktop-config": "node scripts/test-desktop-config.mjs",
     "test:engine-options-clash": "node scripts/test-engine-options-clash.mjs",
     "test:schedule-builder": "node scripts/test-schedule-builder.mjs",
     "test:agent": "node scripts/test-agent.mjs",
