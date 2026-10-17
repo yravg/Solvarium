@@ -155,9 +155,9 @@ export const engineApi = {
       let bad = null;
       const text = JSON.stringify(input, (k, v) => { if (typeof v === 'number' && !Number.isFinite(v)) bad = k; return v; });
       if (bad != null) why = `${fn}: a number that is not finite (${bad})`;
-      else { const o = JSON.parse(wasm[fn](text)); if (Array.isArray(o.rows)) rows = o.rows; else why = o.error || 'wasm returned no rows'; }
+      else { const o = JSON.parse(wasm[fn](text)); if (Array.isArray(o.rows) || o.rows === null) rows = o.rows; else why = o.error || 'wasm returned no rows'; }
     } catch (e) { why = `wasm error: ${e.message || e}`; }
-    if (!rows) return fall(why);
+    if (rows === undefined) return fall(why);
     this.lastEngine = 'wasm'; this.lastFallbackReason = null;
     return rows;
   },
@@ -200,6 +200,10 @@ export const engineApi = {
     return r.out ? r.out.fields : rows.map(spiderExportFields);
   },
   fieldsAssign(input, js) { return this.fieldsVia('fields_assign', input, js); },
+  // RS-FLD.4: cost (spiderCostRows input, rows null = no cost components), per-activity finance (activityCashFlows -> activityFinance values in acts order), EVA (evaActivities)
+  fieldsCost(input, js) { return this.fieldsVia('fields_cost', input, js); },
+  fieldsFinance(input, js) { return this.fieldsVia('fields_finance', input, js); },
+  fieldsEva(input, js) { return this.fieldsVia('fields_eva', input, js); },
   // RS-WASM.2: createOptimizer (engine.js) with the same flag: a fast-path time search (isFastProject, not a domain dataset) steps in Rust
   // (SearchRun), draw for draw the JS fast optimizer; anything else, or a Rust refusal / error, is E.createOptimizer as before
   createOptimizer(project, opts = {}, jsCreate = createOptimizer) { // jsCreate: the page's engine (app.E), so its tests can count it

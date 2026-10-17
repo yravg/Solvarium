@@ -21,12 +21,20 @@ import { evaluate } from '../costFormula.js';
 
 const n = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
 const by = (rows, key) => { const m = new Map(); for (const r of rows || []) { const k = key(r); (m.get(k) || m.set(k, []).get(k)).push(r); } return m; };
-const tblCache = new WeakMap();
-function tables(project) {
+// RS-FLD.4: the tables the rule reads (the input of spiderCostRows and of the Rust port, engine-rs solvarium-fields cost.rs), one object per source and carry
+const COST_TABLES = ['costs', 'materialsCosts', 'resourcesCosts', 'resourcesMaterials', 'activitiesCosts', 'activitiesMaterials', 'assigns', 'assignsCosts', 'assignsMaterials', 'performance', 'activities'];
+const rawCache = new WeakMap();
+function rawTables(project) {
   const src = project.spiderSource, carry = (project.ext || {}).F13j;
   if (!src) return null;
-  const hit = tblCache.get(src); if (hit && hit.carry === carry) return hit.t;
-  const sp = { ...(src.fileRows || {}), ...spiderFromSource(src, carry) }, comps = (sp.costs || []).map(c => ({ id: String(c.Code), code: String(c.Code), name: c.Name || String(c.Code), unit: c.Cost == null || c.Cost === '' ? 1 : n(c.Cost), formula: c.ByFormula === 'Yes' ? c.Formula : null }));
+  const hit = rawCache.get(src); if (hit && hit.carry === carry) return hit.raw;
+  const sp = { ...(src.fileRows || {}), ...spiderFromSource(src, carry) }, raw = Object.fromEntries(COST_TABLES.map(k => [k, sp[k] || []]));
+  rawCache.set(src, { carry, raw }); return raw;
+}
+const tblCache = new WeakMap();
+function tables(sp) {
+  const hit = tblCache.get(sp); if (hit !== undefined) return hit;
+  const comps = (sp.costs || []).map(c => ({ id: String(c.Code), code: String(c.Code), name: c.Name || String(c.Code), unit: c.Cost == null || c.Cost === '' ? 1 : n(c.Cost), formula: c.ByFormula === 'Yes' ? c.Formula : null }));
   const t = !comps.length ? null : {
     comps, price: new Map((sp.materialsCosts || []).map(r => [r.MatCode + '|' + r.CostCode, n(r.Fix)])),
     resCost: by(sp.resourcesCosts, r => String(r.ResCode)), resMat: by(sp.resourcesMaterials, r => String(r.ResCode)),
@@ -34,16 +42,14 @@ function tables(project) {
     asg: by(sp.assigns, r => String(r.OperCode)), asgCost: by(sp.assignsCosts, r => r.OperCode + '|' + r.ResCode), asgMat: by(sp.assignsMaterials, r => r.OperCode + '|' + r.ResCode),
     fact: by((sp.performance || []).filter(r => !r.ResCode), r => String(r.OperCode)), vol: new Map((sp.activities || []).map(r => [String(r.Code), n(r.VolPlan)])),
   };
-  tblCache.set(src, { carry, t }); return t;
+  tblCache.set(sp, t); return t;
 }
 
-const memo = new WeakMap(); // per project and hours function (the schedule on screen)
-export function spiderCosts(project, hoursOf) {
-  const t = tables(project); if (!t) return null;
-  let m = memo.get(project); if (m && m.hoursOf === hoursOf) return m.out;
-  const out = new Map();
-  for (const a of project.activities || []) {
-    const code = String(a.id), h = hoursOf(a) || 0, vol = t.vol.get(code) || 0, val = Object.fromEntries(t.comps.map(c => [c.id, 0]));
+/** The rule over plain data: { tables (COST_TABLES rows), acts: [{ code, hours }] } -> [{ plan, fact, total, comps: [[component, remaining]] }] in acts order | null (no cost tables). */
+export function spiderCostRows({ tables: sp, acts }) {
+  const t = tables(sp); if (!t) return null;
+  return acts.map(({ code, hours: h }) => {
+    const vol = t.vol.get(code) || 0, val = Object.fromEntries(t.comps.map(c => [c.id, 0]));
     const add = (c, v) => { if (c in val) val[c] += v; };
     const entry = (r, hours, volume) => n(r.Fix) + n(r.PerVolume) * volume + n(r.Hour) * hours;
     const material = (mat, qty) => { for (const c of t.comps) add(c.id, qty * (t.price.get(mat + '|' + c.id) || 0)); };
@@ -60,7 +66,16 @@ export function spiderCosts(project, hoursOf) {
     // ASSUMED: formula components in table order (none of the exports chains one formula on another)
     for (const c of t.comps) if (c.formula) { const e = evaluate(c.formula, t.comps, (id) => val[id] || 0); val[c.id] = e.ok ? e.value : 0; }
     const plan = t.comps.reduce((s, c) => s + val[c.id] * c.unit, 0), fact = (t.fact.get(code) || []).reduce((s, r) => s + n(r.CostFact), 0);
-    out.set(a.id, { plan, fact, total: plan + fact, comps: val });
-  }
-  memo.set(project, { hoursOf, out }); return out;
+    return { plan, fact, total: plan + fact, comps: t.comps.map(c => [c.id, val[c.id]]) };
+  });
+}
+
+const memo = new WeakMap(); // per project and hours function (the schedule on screen)
+/** Map activity id -> { plan, fact, total, comps: { component: remaining } } | null. rows = spiderCostRows, or engineApi.fieldsCost (the Rust port, JS fallback). */
+export function spiderCosts(project, hoursOf, rows = spiderCostRows) {
+  const raw = rawTables(project); if (!raw) return null;
+  const m = memo.get(project); if (m && m.hoursOf === hoursOf && m.rows === rows) return m.out;
+  const acts = project.activities || [], r = rows({ tables: raw, acts: acts.map(a => ({ code: String(a.id), hours: hoursOf(a) || 0 })) });
+  const out = r && new Map(acts.map((a, i) => [a.id, { plan: r[i].plan, fact: r[i].fact, total: r[i].total, comps: Object.fromEntries(r[i].comps) }]));
+  memo.set(project, { hoursOf, rows, out }); return out;
 }
