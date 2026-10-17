@@ -24,6 +24,11 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   anomaly whose AIRL re-solve runs off the grid, 40 seeded random networks with mixed-case and punctuated ids, fractional money,
   deadlines and tight horizons: 1,822 drag rows, 90 cost results), plus 400 `localeCompare` pairs. The other golden files are
   byte-identical.
+- RS-GATE.6 (2026-10-17): `golden/search.json`: the fast `createOptimizer` path run to `total` on 43 cases / 110 runs (j30 on six seed /
+  iters / samples settings, five PSPLIB instances from j30, j60 and j120, j12051_2 cold and warm-started from the 227-day order, a cycle,
+  five projects the fast path leaves to the legacy optimiser, 30 seeded random FS networks with milestones, unknown and repeated links,
+  demands above capacity, horizons shorter than the plan, samples / iters edges and skipped warm starts): final state, best and last order,
+  the sum of step makespans, and 64 full step traces (4,926 steps). The other golden files are byte-identical.
 
 ## RS-CLI: command line
 
@@ -90,6 +95,15 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   in 83 runs, worse in 60. Still on
   `Math.pow`: the annealing search (`createLegacyOptimizer`, cooling factor, general projects only). Next: RS-OPT.3 ports the
   memetic search.
+- RS-OPT.3 (2026-10-17): `solvarium-opt` `Search` (`createOptimizer` on its fast path: `isFastProject`, `compileFast`,
+  `createFastOptimizer`): regret-biased sampling, randomized double justification, order crossover, precedence-safe swaps, generation
+  merges with (makespan, sum of finishes) dedup, stall restocking, warm starts; `step()` gives iter, T, moveType, a, makespan, accepted,
+  isBest, bestMakespan, acceptRate; `best()`, `cur_order()`, `phase()`, `generation()`. One `Mulberry32` in the JS draw order, every sort
+  through V8's sort (`solvarium_airl::timsort`, now public) with the JS comparators, usage as `Int16Array` (reads past the grid never
+  clash, writes are dropped). Equal to the JS engine step for step on `golden/search.json`, GNU and MSVC toolchains; the best order
+  replays through `airl` (JS `buildRes` is that replay; not ported). Refused (JS engine): a project off the fast path (the legacy
+  annealing search, still on `Math.pow`), an empty project, days that could leave the `Int32Array` range, and a usable warm start that
+  repeats an id (JS then searches on a short order and can throw). No wasm or CLI entry yet (RS-WASM).
 
 ## RS-UI
 
