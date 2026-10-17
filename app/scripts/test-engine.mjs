@@ -43,6 +43,22 @@ console.log('\n— memetic search uses no platform-dependent Math (same result o
   console.log(`${ok ? 'PASS' : 'FAIL'}  Math.pow calls during the j30 search: ${calls}`);
 }
 
+console.log('\n— annealing search uses no platform-dependent Math (same result on every OS) —');
+{
+  // The construction demo is off the fast path, so createOptimizer runs createLegacyOptimizer. Its cooling factor
+  // was Math.pow (the C library's); Math.exp is V8's own fdlibm port and stays.
+  const p = E.buildConstruction();
+  const pow = Math.pow; let calls = 0;
+  Math.pow = (x, y) => { calls++; return pow(x, y); };
+  try {
+    const opt = E.createOptimizer(p, { objective: 'time', seed: 12, iters: 200 });
+    for (let k = 0; k < 200; k++) opt.step();
+  } finally { Math.pow = pow; }
+  const ok = !E.isFastProject(p) && calls === 0;
+  if (!ok) fail++;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Math.pow calls during the construction search: ${calls}`);
+}
+
 console.log('\n— stored best order (227 d) replays exactly on j12051_2 —');
 {
   const sm = readFileSync(join(root, '../public/uploads/j12051_2.sm'), 'utf8');
