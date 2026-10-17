@@ -38,6 +38,33 @@ export function trigenToTri(o, ml, p, L, U) {
 }
 
 /**
+ * .NET Framework System.Random(seed).NextDouble() (Knuth's subtractive generator, the Reference Source algorithm): Acumen's sampler.
+ * Read from the owner's run (Seed 1, uncertainty only): with these draws, one per uncertain activity in activity order each
+ * iteration, every sampled activity's stored Duration histogram is reproduced exactly (639 activities x 1000 iterations).
+ * With 15 events the uncertainty draws still take exactly one per activity per iteration (444 activities without an event match too),
+ * so Acumen draws its events from another stream. ASSUMED: which one is not found (not Random(0 / 1 / 2 / seed + 1), not the
+ * continuation of this stream, at any stride below 80); events draw from makeRng(seed) here, and the Probability of Existence
+ * draw stays in this stream, after the activity's own.
+ */
+export function dotnetRandom(seed) {
+  const MBIG = 2147483647, a = new Int32Array(56);
+  let mj = 161803398 - (seed === -2147483648 ? MBIG : Math.abs(seed)), mk = 1;
+  a[55] = mj;
+  for (let i = 1; i < 55; i++) { const ii = (21 * i) % 55; a[ii] = mk; mk = mj - mk; if (mk < 0) mk += MBIG; mj = a[ii]; }
+  for (let k = 1; k < 5; k++) for (let i = 1; i < 56; i++) { a[i] -= a[1 + (i + 30) % 55]; if (a[i] < 0) a[i] += MBIG; }
+  let inext = 0, inextp = 21;
+  return () => {
+    if (++inext >= 56) inext = 1;
+    if (++inextp >= 56) inextp = 1;
+    let r = a[inext] - a[inextp];
+    if (r === MBIG) r--;
+    if (r < 0) r += MBIG;
+    a[inext] = r;
+    return r * (1 / MBIG);
+  };
+}
+
+/**
  * Acumen uncertainty (values in % of the remaining duration, as the Uncertainty Factor Editor and the Activity Uncertainty
  * export give them) -> a sampler spec in FRACTIONS of the remaining duration: { dist, o, ml, p } or { dist: 'normal', mean, sd }.
  * shape: 'tri' | 'pert' | 'uni' | 'normal' | 'trigen'. null = no uncertainty.
@@ -102,7 +129,8 @@ export function acumenPValue(sorted, p) {
  * probMode 'bernoulli': the event occurs with its probability (the band's mean) and then has its whole impact; 'multiply':
  * [Monte Carlo Simulation Engine] a probability drawn in the band times the impact, every iteration ("(47% * 53d) = an impact
  * of 24.9d for the risk on this run").
- * opts: { iterations (1000), seed (1), trace (false), durations (false) }. durations adds durMean, every task's mean sampled duration.
+ * opts: { iterations (1000), seed (1), trace (false), durations (false) }. durations adds durations: every task's sampled duration per iteration
+ * (Float32Array, iteration x task, whole net units).
  * trace keeps, per iteration, the driving path back from every tracked task
  * (hourKernel drv) with each path activity's uncertainty and per-event delay, for acumenDrivers, and the criticality counts.
  * -> { det, detStart: [ms per tracked task], samples: [Float64Array of ms per tracked task], track, iterations, traces, crit, events } or null when the net does not solve.
@@ -112,10 +140,11 @@ export function simulateAcumen(net, model, opts = {}) {
   if (!base || base.ok === false) return null;
   const hk = hourKernelFor(net);
   if (!hk) return null;
-  const N = Math.max(1, opts.iterations | 0 || 1000), rng = makeRng(opts.seed | 0 || 1), multiply = model.probMode === 'multiply';
+  const N = Math.max(1, opts.iterations | 0 || 1000), rng = dotnetRandom(opts.seed | 0 || 1), erng = makeRng(opts.seed | 0 || 1), multiply = model.probMode === 'multiply';
   const tasks = net.tasks, n = tasks.length;
   const track = model.track && model.track.length ? model.track : [base.EF.reduce((b, v, i) => (v > base.EF[b] ? i : b), 0)];
-  const unc = [...(model.unc || new Map())].filter(([i, u]) => u && u.spec && tasks[i] && tasks[i].status !== 'Complete');
+  // one draw per uncertain activity in activity (net) order, as Acumen draws them
+  const unc = [...(model.unc || new Map())].filter(([i, u]) => u && u.spec && tasks[i] && tasks[i].status !== 'Complete').sort((a, b) => a[0] - b[0]);
   const events = (model.events || []).map(e => {
     const keep = e.acts.map((i, k) => k).filter(k => tasks[e.acts[k]] && tasks[e.acts[k]].status !== 'Complete'), acts = keep.map(k => e.acts[k]);
     const pick = a => a && keep.map(k => a[k]);
@@ -124,7 +153,7 @@ export function simulateAcumen(net, model, opts = {}) {
   const dur = new Float64Array(n), uDur = new Float64Array(n), on = new Array(n), hit = [];
   const samples = track.map(() => new Float64Array(N));
   const traces = opts.trace ? [] : null, crit = opts.trace ? track.map(() => new Uint32Array(n)) : null;
-  const durSum = opts.durations ? new Float64Array(n) : null;
+  const durations = opts.durations ? new Float32Array(N * n) : null;
   for (let it = 0; it < N; it++) {
     hk.begin();
     for (let i = 0; i < n; i++) dur[i] = tasks[i].dur;
@@ -135,7 +164,7 @@ export function simulateAcumen(net, model, opts = {}) {
     if (traces) uDur.set(dur);
     hit.length = 0;
     events.forEach((e, ei) => {
-      const r = rng(), u = rng(), lo = e.pMin ?? e.prob, hi = e.pMax ?? e.prob;
+      const r = erng(), u = erng(), lo = e.pMin ?? e.prob, hi = e.pMax ?? e.prob;
       const scale = multiply ? lo + (hi - lo) * r : r < e.prob ? 1 : 0;
       if (!scale) return;
       const v = e.impact ? acumenInverse(e.impact, u) : 0;
@@ -165,7 +194,7 @@ export function simulateAcumen(net, model, opts = {}) {
       if (d === tasks[i].dur) continue;
       hk.set(i, d, (tasks[i].type === 'start' || tasks[i].type === 'finish') && d > 0);
     }
-    if (durSum) for (let i = 0; i < n; i++) durSum[i] += Math.round(dur[i]);
+    if (durations) for (let i = 0; i < n; i++) durations[it * n + i] = Math.round(dur[i]);
     hk.finish();
     track.forEach((t, k) => { samples[k][it] = hk.ef(t); });
     if (traces) {
@@ -177,7 +206,7 @@ export function simulateAcumen(net, model, opts = {}) {
       traces.push({ paths, ev: Float64Array.from(evOf) });
     }
   }
-  return { det: track.map(t => base.EF[t]), detStart: track.map(t => base.ES[t]), samples, track, iterations: N, traces, crit, events, durMean: durSum && durSum.map(v => v / N) };
+  return { det: track.map(t => base.EF[t]), detStart: track.map(t => base.ES[t]), samples, track, iterations: N, traces, crit, events, durations };
 }
 
 /**
