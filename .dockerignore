@@ -49,3 +49,5 @@ server
 *.md
 # the Help screen imports it at build time (app/src/help/HelpHost.jsx ?raw)
 !CHANGELOG.md
+# Rust engine build output (engine-rs/ is not part of the image)
+engine-rs/target

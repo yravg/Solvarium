@@ -160,5 +160,6 @@ Source code comments that say "HANDOFF.md, '<section>'" mean the section of that
 | 2026-10-w3 | 2026-10-14, w8-login |
 | 2026-10-w3 | 2026-10-14, w8-bcws |
 | 2026-10-w3 | 2026-10-14, w8-demoinputs |
+| 2026-10-w3 | 2026-10-17, engine-rs slice 1 |
 
 Original preamble: written 2026-07-12 at the end of a Claude Code cloud session so work could continue locally; updated 2026-09-24 for the v1.1.0 release (see "Since the first handoff" in 2026-09.md and CHANGELOG.md).
