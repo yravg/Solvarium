@@ -315,3 +315,48 @@ export function acumenModel(net, { unc: rows = [], register = null, template = n
   }
   return { unc, events, track: track.map(c => at.get(c)).filter(i => i != null), missing, probMode, overhead };
 }
+
+/**
+ * Risk Register > Mitigation Analysis [Comparing Risk Mitigation Steps]: "Acumen runs the analysis with no mitigation, then runs the
+ * analysis using mitigation step 1, then steps 1 and 2 ... it always uses the Uncertainty and Risk Events (Mitigated, Including
+ * Overhead) option." Each bar = the event's average contribution (acumenDrivers event total) to tracked activity k at P-value p.
+ * inputs: the acumenModel options (unc, register, template, hourUnits, hoursPerDay, track, probMode). The enabled steps of event id.
+ * -> { id, first: { i, start } (the first activity the event maps to by early start, "You need to have the mitigation complete
+ *    before that date"), bars: [{ step (null = No Mitigation), contribution, cumDur, cumCost, reduction }] } in net units, or null.
+ * ASSUMED: every run uses the same seed, so the bars differ by the mitigation only.
+ */
+export function acumenMitigation(net, inputs, id, { iterations = 1000, seed = 1, p = 50, k = 0 } = {}) {
+  const { hourUnits = 1, hoursPerDay = 8 } = inputs, units = (v, unit) => (v || 0) * hourUnits * (unit === 'd' ? hoursPerDay : 1);
+  const steps = ((inputs.register && inputs.register.steps) || []).filter(s => s.id === id && s.enabled).sort((a, b) => a.step - b.step);
+  const base = solveTimeCpm(net), at = new Map(net.tasks.map((t, i) => [t.code, i]));
+  if (!base || base.ok === false) return null;
+  const acts = ((inputs.register && inputs.register.links) || []).filter(l => l.risk === id && at.has(l.act)).map(l => at.get(l.act));
+  const firstI = acts.reduce((b, i) => (b == null || base.ES[i] < base.ES[b] ? i : b), null);
+  const bars = [];
+  let cumDur = 0, cumCost = 0;
+  for (let n = 0; n <= steps.length; n++) {
+    const s = n ? steps[n - 1] : null;
+    if (s) { cumDur += units(s.duration, s.durationUnit); cumCost += s.cost || 0; }
+    const m = acumenModel(net, { ...inputs, scenario: 'incl', steps: { id, upTo: s ? s.step : 0 } });
+    const r = simulateAcumen(net, m, { iterations, seed, trace: true });
+    if (!r) return null;
+    const ei = m.events.findIndex(e => e.id === id), e = acumenDrivers(r, k, p).events.find(x => x.ei === ei);
+    bars.push({ step: s, contribution: e ? e.total : 0, cumDur, cumCost });
+  }
+  for (const b of bars) b.reduction = bars[0].contribution - b.contribution;
+  return { id, first: firstI == null ? null : { i: firstI, start: base.ES[firstI] }, bars };
+}
+
+/**
+ * Risk Exposure histogram [Risk Exposure]: hits per bar of `width` ms (Configuration > Hits Bar Width; default one day) from the
+ * sample's first bar, and the cumulative frequency at each bar's end. -> { x0, width, hits: [n], cum: [0..1] }.
+ */
+export function acumenHistogram(sample, width = DAY) {
+  const s = Float64Array.from(sample).sort(), N = s.length;
+  if (!N) return { x0: 0, width, hits: [], cum: [] };
+  const x0 = Math.floor(s[0] / width) * width, n = Math.floor((s[N - 1] - x0) / width) + 1, hits = new Array(n).fill(0), cum = [];
+  for (const v of s) hits[Math.min(n - 1, Math.floor((v - x0) / width))]++;
+  let c = 0;
+  for (const h of hits) cum.push((c += h) / N);
+  return { x0, width, hits, cum };
+}

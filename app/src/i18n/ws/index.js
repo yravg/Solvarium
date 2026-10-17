@@ -30,5 +30,6 @@ import e4 from './e4.js'; // help-wave-E4
 import wc from './wc.js';
 import e2 from './e2.js'; // help-wave-E2
 import fuse from './fuse.js';
-const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock, undosave, ugg, uiaMenu, srisk, sscript, sproject, edshell, a11yAudit, resmat, whatsnew, viewback, panes, datatransfer, props, hwd, wc, e4, e2, fuse];
+import acurisk from './acurisk.js';
+const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock, undosave, ugg, uiaMenu, srisk, sscript, sproject, edshell, a11yAudit, resmat, whatsnew, viewback, panes, datatransfer, props, hwd, wc, e4, e2, fuse, acurisk];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };
