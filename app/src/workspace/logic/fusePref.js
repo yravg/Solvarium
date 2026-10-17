@@ -1,4 +1,4 @@
-// The Acumen Fuse strip between the tab row and the ribbon is on by default (the 22 px row of the 'Top: rearranged' mock); off only when switched off.
+// Whether the Fuse group tab shows in the tab row (on by default; off only when switched off). The Fuse strip itself shows only in Fuse mode (app.state.fuseMode, ribbon.js fuseActive).
 // One per-browser flag, switched from the header Layout menu; components re-render through the change event.
 import { useEffect, useState } from 'react';
 import { bestEffort } from '../../util/safe.js';

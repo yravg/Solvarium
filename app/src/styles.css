@@ -355,8 +355,9 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .gtop[data-nav="groups"] .hdr-meta button.tchip, .gtop[data-nav="groups"] .hdr-meta .kpi-date { cursor: pointer; }
 .gtop[data-nav="groups"] .hdr-meta button.tchip:hover, .gtop[data-nav="groups"] .hdr-meta .kpi-date:hover { border-color: var(--on-ink-2); background: var(--ink-2); color: var(--on-ink); }
 .gtop[data-nav="groups"] .hdr-meta button.tchip.open { border-color: var(--accent); }
-.gtop[data-nav="groups"] .hdr-meta .stages.tchip { color: var(--ink-ok); } /* the mock's one teal chip "Leveled · Optimized" (.chip.acc), whatever stage is reached */
-.gtop[data-nav="groups"] .hdr-meta .stages { gap: 0; }
+.gtop[data-nav="groups"] .hdr-meta .stages { color: var(--ink-ok); } /* the mock's one teal chip "Leveled · Optimized" (.chip.acc), whatever stage is reached */
+.gtop[data-nav="groups"] .hdr-meta .stages { margin-inline-start: 5px; }
+.hdr-meta .stamp { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 .hdr-meta .stages .arr { margin: 0 3px; opacity: 1; }
 .hdr-meta .ws-hbtn { background: transparent; color: var(--on-ink); border-color: var(--ink-line-2); height: 22px; font-size: 11px; padding: 0 7px; margin: 0; }
 .ribbon { min-height: 63px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 10px; border-bottom: 1px solid var(--line); background: var(--card); }
@@ -420,26 +421,24 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .ribbon.slim .rb-grid { grid-template-columns: repeat(12, auto); }
 /* T-02-08 (UX-12): the Menus group is one '☰ Menus' button; its dropdown is the shared keyboard menu (quick/ContextMenu.jsx) */
 /* Menus: borderless at the right of the tab row (mock); the hide arrow and the show button sit beside it */
-.gt-tabs .rb-controls, .gt-tabs .rb-menus-btn, .gt-tabs .rb-menus-hide, .gt-tabs .rb-menus-show { display: flex; align-items: center; gap: 6px; flex: none; height: 26px; padding: 7px 11px; border: 0; border-radius: 7px 7px 0 0; background: none; color: var(--ink-muted); font: 400 12px/1.35 var(--font-sans); cursor: pointer; white-space: nowrap; }
+.gt-tabs .rb-menus-btn, .gt-tabs .rb-menus-hide, .gt-tabs .rb-menus-show { display: flex; align-items: center; gap: 6px; flex: none; height: 26px; padding: 7px 11px; border: 0; border-radius: 7px 7px 0 0; background: none; color: var(--ink-muted); font: 400 12px/1.35 var(--font-sans); cursor: pointer; white-space: nowrap; }
 .gt-tabs .rb-menus-hide { padding: 7px 6px; }
 /* the hide arrow sits left of Controls so that Controls, Menus, Ribbon | Icons and the fold keep the mock's x from the right edge */
-.gt-tabs .rb-controls, .gt-tabs .rb-menus-btn, .gt-tabs .rb-menus-show, .gt-tabs .rb-seg, .gt-tabs .rb-collapse { order: 1; }
-.gt-tabs .rb-controls:hover, .gt-tabs .rb-menus-btn:hover, .gt-tabs .rb-menus-btn.open, .gt-tabs .rb-menus-hide:hover, .gt-tabs .rb-menus-show:hover { background: var(--card-2); }
-.gt-tabs .rb-controls:focus-visible, .gt-tabs .rb-menus-btn:focus-visible, .gt-tabs .rb-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.gt-tabs .hdr-display, .gt-tabs .rb-menus-btn, .gt-tabs .rb-menus-show, .gt-tabs .rb-seg, .gt-tabs .rb-collapse { order: 1; }
+.gt-tabs .rb-menus-btn:hover, .gt-tabs .rb-menus-btn.open, .gt-tabs .rb-menus-hide:hover, .gt-tabs .rb-menus-show:hover { background: var(--card-2); }
+.gt-tabs .rb-menus-btn:focus-visible, .gt-tabs .rb-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* the mock's .rseg: Ribbon | Icons */
 .gt-tabs .rb-seg { display: flex; flex: none; align-self: center; margin: 0 6px 0 0; border: 1px solid var(--ink-line); border-radius: 7px; overflow: hidden; }
 .gt-tabs .rb-seg button { display: flex; gap: 6px; align-items: center; border: 0; border-radius: 0; background: transparent; padding: 3px 9px; color: var(--ink-muted); font: 400 11px/1.35 var(--font-sans); cursor: pointer; white-space: nowrap; }
 .gt-tabs .rb-seg button:hover { color: var(--on-ink); }
 .gt-tabs .rb-seg button.on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.gt-tabs .hdr-display { display: flex; flex: none; align-items: center; gap: 4px; }
 .gtop[data-nav="groups"] .gt-tabs .ws-hsep { width: 1px; height: 16px; margin: 0 8px; flex: none; }
 /* T-02-10: the right of the tab row sheds whole items in one fixed order as it narrows (the calculation chip is capped at 110 px from 1614 px, which keeps the mock's full row at 1600 px even with the Spider chip text): baseline status, start date, stage chip, Controls, Ribbon|Icons, the Menus hide arrow */
-@media (max-width: 1599px) { .gtop[data-nav="groups"] .hdr-meta [data-testid="hdr-status"] { display: none; } }
-@media (max-width: 1512px) { .hdr-meta .start-date { display: none; } }
-@media (max-width: 1443px) { .gtop[data-nav="groups"] .hdr-meta [data-testid="stages"] { display: none; } }
-@media (max-width: 1325px) { .gtop[data-nav="groups"] .hdr-meta [data-testid="calc-stamp"] { display: none; } }
+@media (max-width: 1279px) { .hdr-meta .start-date, .gtop[data-nav="groups"] .hdr-meta [data-testid="stages"] { display: none; } }
+@media (max-width: 1099px) { .gtop[data-nav="groups"] .hdr-meta [data-testid="hdr-status"], .gtop[data-nav="groups"] .hdr-meta [data-testid="calc-stamp"] { display: none; } }
 @media (max-width: 1614px) { .hdr-meta [data-testid="calc-chip"] { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
-@media (max-width: 1279px) { .gt-tabs .rb-controls { display: none; } }
-@media (max-width: 1279px) { .gt-tabs .rb-seg, .gt-tabs .rb-menus-hide { display: none; } }
+@media (max-width: 1279px) { .gt-tabs .rb-menus-hide { display: none; } }
 .wq-cm-item.sep { border-top: 1px solid var(--line); border-radius: 0 0 7px 7px; margin-top: 2px; }
 .wq-cm-item .sub { flex: none; color: var(--muted); font-size: 11px; }
 .wq-cm-item[aria-expanded="true"] { background: var(--accent-soft); }
@@ -537,3 +536,9 @@ kbd.ws-nav-tag { color: var(--text); }
 .an .an-strip .seg .pill.on { color: var(--on-accent); }
 .export-menu [style*="color: var(--ink-muted)"] { color: var(--muted) !important; }
 .pop [style*="color: rgb(92, 107, 96)"] { color: var(--ink-muted) !important; }
+
+/* B2 top bar: one-line KPI chips (P6 value only when it differs, else a small =P6 tick), the Display popover, the Fuse group tab */
+.kpis-chips .kc .vv { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.kpis-chips .kc .v.p6 { font-size: 0.72em; font-weight: 600; }
+.kpis-chips .kc .v.p6[data-differs="0"] { color: var(--accent); font-weight: 400; opacity: .8; }
+.hdr-groups .gtab.fuse-tab { color: #d9b25a; } .hdr-groups .gtab.fuse-tab[aria-selected="true"] { color: var(--text); }

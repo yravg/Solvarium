@@ -151,7 +151,7 @@ if (process.env.UI_URL) {
     await pg.keyboard.press('Escape'); await pg.mouse.click(5, 5);
     // the mock's popovers: its rows come first, the app's own rows after
     await pg.click(T('ws-view-toggle')); await pg.waitForSelector(T('ws-view-menu'));
-    const first = await pg.evaluate(() => [...document.querySelectorAll('[data-testid="ws-view-menu"] .export-item')].slice(0, 5).map(b => b.getAttribute('data-testid')));
+    const first = await pg.evaluate(() => [...document.querySelectorAll('[data-testid="ws-view-menu"] .export-item')].slice(1, 6).map(b => b.getAttribute('data-testid')));
     ok(first.join() === 'ws-view-m-nav,ws-view-m-det,ws-view-m-fold,ws-view-m-lab,ws-view-m-ico', 'View menu: the mock rows (Navigator, Activity details, Fold, Labelled ribbon, Icons only) come first (' + first.join() + ')');
     await pg.click(T('ws-view-m-ico')); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => !!document.querySelector('.ribbon.icons')), 'View > Icons only switches the ribbon to icons');

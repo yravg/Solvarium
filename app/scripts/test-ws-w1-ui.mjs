@@ -42,7 +42,7 @@ const rectOf = async (k) => win(k).boundingBox();
 
 try {
   // ---- U01 opens from the header, lists everything, searches ----
-  await pg.click('[data-testid="ws-pw-open"]');
+  await pg.click('[data-testid="ws-view-toggle"]'); await pg.click('[data-testid="ws-pw-open"]');
   await pg.waitForSelector('[data-testid="pw"]');
   ok(await win('U01').getAttribute('role') === 'dialog' && await win('U01').getAttribute('data-mode') === 'float', 'header button opens the Project Window as a floating window');
   ok(await pg.locator('[data-testid^="pw-cat-"]').count() === 10, 'ten category groups');

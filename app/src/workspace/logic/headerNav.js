@@ -7,7 +7,8 @@ export const HOME = 'projects';
 export const MAIN_TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', ...ANALYSIS_TABS, 'planlab'];
 export const LAB_TABS = ['sim', 'how', 'drag', 'valid'];
 
-// Eight ribbon groups (owner choice, Option A; the eighth is the PlanLab parity tab, F90). Every screen is in exactly one; Projects (the home) sits first in Plan.
+// Eight ribbon groups (owner choice, Option A; the eighth is the PlanLab parity tab, F90) and the Fuse tab, which holds no screens of its own (it is a mode: the Fuse strip's
+// screens belong to their groups, see ribbon.js fuseActive). Every screen is in exactly one group; Projects (the home) sits first in Plan.
 export const GROUPS = [
   { id: 'plan', tabs: ['projects', 'dash', 'data'] },
   { id: 'schedule', tabs: ['gantt', 'sim'] },
@@ -17,6 +18,7 @@ export const GROUPS = [
   { id: 'assist', tabs: ['agent', 'models', 'how'] },
   { id: 'report', tabs: ['reports'] },
   { id: 'planlab', tabs: ['planlab'] },
+  { id: 'fuse', tabs: [] },
 ];
 
 export const groupOf = (tab) => { const g = GROUPS.find(x => x.tabs.includes(tab)); return g ? g.id : null; };

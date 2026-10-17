@@ -289,12 +289,12 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   const mt = HN.mappingTable();
   ok(mt.rows.length === 16 && mt.missing.length === 0, 'every one of the 16 tabs and Lab entries has a place (nothing missing)');
   ok(new Set(HN.GROUPS.flatMap(g => g.tabs)).size === HN.GROUPS.flatMap(g => g.tabs).length && HN.GROUPS.flatMap(g => g.tabs).length === 16, 'and each is in exactly one group (16: Projects sits first in Plan)');
-  eq(HN.GROUPS.map(g => g.id), ['plan', 'schedule', 'resources', 'analyse', 'risk', 'assist', 'report', 'planlab'], 'eight groups (Option A ribbon, PlanLab parity last)');
+  eq(HN.GROUPS.map(g => g.id), ['plan', 'schedule', 'resources', 'analyse', 'risk', 'assist', 'report', 'planlab', 'fuse'], 'nine groups (Option A ribbon, PlanLab, then the Fuse tab)');
   eq(['dash', 'gantt', 'timecost', 'risk', 'forensics', 'reports', 'sim', 'agent', 'projects'].map(HN.groupOf), ['plan', 'schedule', 'resources', 'risk', 'analyse', 'report', 'schedule', 'assist', 'plan'], 'group of each tab');
   eq(HN.breadcrumb('gantt'), [{ kind: 'home' }, { kind: 'group', id: 'schedule' }, { kind: 'tab', key: 'gantt' }], 'breadcrumb Schedule > Gantt');
   eq(HN.breadcrumb('projects'), [{ kind: 'home' }], 'Projects is the home');
   ok(HN.mappingTable([...all, 'zzz']).missing[0] === 'zzz', 'a tab with no group would be reported');
-  ok(HN.visibleGroups(1100).shown.length === 4 && HN.visibleGroups(1100).more.length === 4 && HN.visibleGroups(1340).more.length === 0 && HN.visibleGroups(1280).more.length === 0 && HN.visibleGroups(1279).more.length > 0 && HN.visibleGroups(1500).shown.length === 8, 'narrow window: 1100 px shows four groups and folds four into More; every width from 1280 px shows all eight');
+  ok(HN.visibleGroups(1100).shown.length === 4 && HN.visibleGroups(1100).more.length === 5 && HN.visibleGroups(1340).more.length === 0 && HN.visibleGroups(1280).more.length === 0 && HN.visibleGroups(1279).more.length > 0 && HN.visibleGroups(1500).shown.length === 9, 'narrow window: 1100 px shows four groups and folds five into More; every width from 1280 px shows all nine');
   ok(HN.visibleGroups(400).shown.length === 2, 'never fewer than two groups');
   // App.jsx builds its tabs from the same lists
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
@@ -393,7 +393,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq([HN.GO_KEYS.dash, HN.GO_KEYS.gantt, HN.GO_KEYS.data, HN.GO_KEYS.agent, HN.GO_KEYS.models], ['D', 'G', 'T', 'A', 'M'], 'the board keys: G D Dashboard, G G Gantt, G T Data, G A Agent, G M Models');
   ok(new Set(Object.values(HN.GO_KEYS)).size === Object.keys(HN.GO_KEYS).length, 'go-to keys are unique');
   eq([HN.goTab('d'), HN.goTab('G'), HN.goTab('z')], ['dash', 'gantt', null], 'the letter after G finds the screen (any case)');
-  eq(HN.groupByNumber(1), 'plan', 'Alt+Shift+1 = the first group'); eq(HN.groupByNumber(7), 'report', 'the seventh'); eq(HN.groupByNumber(8), 'planlab', 'the eighth'); eq(HN.groupByNumber(9), null, 'no ninth');
+  eq(HN.groupByNumber(1), 'plan', 'Alt+Shift+1 = the first group'); eq(HN.groupByNumber(7), 'report', 'the seventh'); eq(HN.groupByNumber(8), 'planlab', 'the eighth'); eq(HN.groupByNumber(9), 'fuse', 'the ninth is Fuse'); eq(HN.groupByNumber(10), null, 'no tenth');
   eq(layoutPatch('today').ribbon.collapsed, false, 'Today leaves the ribbon open');
   eq(layoutPatch('planner').nav.open && layoutPatch('planner').bottom.open && layoutPatch('planner').insp.panes.join(), true && 'props,agent', 'Planner opens the navigator, activity details, Properties and Agent');
   eq(layoutPatch('reviewer').insp.panes, ['props', 'why', 'notes'], 'Reviewer opens Properties, Why and Notes');
@@ -612,6 +612,11 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   { const keys = new Set(toolbarBars('plan', ctx, {}, true).flatMap(b => b.c.items.map(i => i.key))), want = HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, {}).filter(c => c.id !== 'edit').flatMap(c => c.items.map(i => i.key)));
     eq(want.filter(k => !keys.has(k)), [], 'Maintain keeps every command of every group'); }
   eq(ribbonGroup({ state: { ribbonGrp: { g: 'risk', tab: 'gantt' }, tab: 'gantt' } }), 'risk', 'the group picked on the tab row still marks the open group');
+  { const { fuseActive, fuseFlowTab } = await import('../src/workspace/logic/ribbon.js');
+    ok(fuseFlowTab('projects') && fuseFlowTab('forensics') && !fuseFlowTab('gantt'), 'Fuse flow targets are the strip tabs only');
+    ok(fuseActive({ fuseMode: true, tab: 'projects' }) && !fuseActive({ fuseMode: true, tab: 'gantt' }) && !fuseActive({ tab: 'projects' }), 'Fuse is active only in fuseMode on a flow tab');
+    eq(ribbonGroup({ state: { fuseMode: true, tab: 'projects' } }), 'fuse', 'Fuse mode marks the fuse group');
+    eq(ribbonGroup({ state: { fuseMode: true, tab: 'gantt' } }), 'schedule', 'leaving the flow falls back to the tab group'); }
   const QP = await import('../src/workspace/logic/quickPins.js');
   const cat = QP.pinCatalog(ctx, { gantt: { label: 'Gantt' } });
   ok(QP.DEFAULT_PINS.filter(k => cat.has(k)).length >= 3, 'at least three default pins are real ribbon commands');

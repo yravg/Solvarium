@@ -68,6 +68,10 @@ function ViewMenu({ app, v, anchor }) {
   if (!pos) return null;
   return createPortal(
     <div className="export-menu ws-viewmenu" role="menu" data-testid="ws-view-menu" style={{ position: 'fixed', left: pos.left, top: pos.top, right: 'auto', zIndex: 95, maxHeight: 'calc(100vh - 80px)', overflowY: 'auto' }}>
+      <button type="button" role="menuitem" className="export-item" data-testid="ws-pw-open" title={tr('ws.view.pw_title')} onClick={() => { close(); app.wsOpen('U01'); }}>
+        <span className="ck">{app.wsIsOpen('U01') ? <Icon n="check" s={12} /> : null}</span><span className="lb">{tr('ws.view.project_window')}</span><span className="ht">F2</span>
+      </button>
+      <div className="msep" />
       <MockViewRows app={app} close={close} />
       {menu.map(sec => (
         <React.Fragment key={sec.id}>
@@ -167,20 +171,16 @@ export function LayoutChip({ app }) {
   );
 }
 
-// Next to the Projects tab: Project Window (F2) and View.
+// Left of the group tabs: one Views menu. Its first row is the Project Window (F2).
 export function HeaderButtons({ app, v }) {
   const anchor = useRef(null);
   if (!app || !app.wsOpen) return null;
   const open = app.state.menu === 'ws-view';
-  const pwOpen = app.wsIsOpen('U01');
   return (
     <>
-      <button type="button" className={'ws-hbtn' + (pwOpen ? ' open' : '')} data-testid="ws-pw-open" title={tr('ws.view.pw_title')} onClick={() => app.wsOpen('U01')}>
-        <Icon n="grid" s={14} />{tr('ws.view.project_window')}
-      </button>
-      <button type="button" ref={anchor} className={'ws-hbtn' + (open ? ' open' : '')} data-testid="ws-view-toggle" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'}
+      <button type="button" ref={anchor} className={'ws-hbtn' + (open ? ' open' : '')} data-testid="ws-view-toggle" title={tr('ws.view.pw_title')} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'}
         onClick={() => app.setState(s => ({ menu: s.menu === 'ws-view' ? null : 'ws-view', exportOpen: false, twOpen: false }))}>
-        {tr('ws.view.menu')}<Icon n="down" s={11} />
+        <Icon n="grid" s={14} />{tr('ws.hdr.views')}<Icon n="down" s={11} />
       </button>
       {open ? <ViewMenu app={app} v={v} anchor={anchor} /> : null}
       <span className="ws-hsep" />

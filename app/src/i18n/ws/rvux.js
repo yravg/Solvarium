@@ -27,7 +27,7 @@ const T = [
   ['ws.rvux.more', 'More', 'Lainnya'],
   ['ws.rvux.playback', 'Playback', 'Putar ulang'],
   ['ws.rvux.playback_title', 'Show or hide the playback controls', 'Tampilkan atau sembunyikan kontrol putar ulang'],
-  ['ws.rvux.fuse_strip', 'Acumen Fuse strip', 'Strip Acumen Fuse'],
+  ['ws.rvux.fuse_strip', 'Fuse tab', 'Tab Fuse'],
   ['ws.rvux.valid_dcma', 'DCMA 14-point and the active health checks on the open schedule', 'DCMA 14 poin dan pemeriksaan kesehatan aktif pada jadwal yang terbuka'],
   ['ws.rvux.valid_diag', 'Diagnostics: engine self-tests and method', 'Diagnostik: uji mandiri mesin dan metode'],
   ['ws.rvux.cmp_use_plans', 'Compare CPM with the levelled plan', 'Bandingkan CPM dengan rencana yang diratakan'],
