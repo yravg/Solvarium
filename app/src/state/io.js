@@ -207,10 +207,12 @@ export const ioActions = {
     const lev = this.leveled && this.leveled.ok ? this.leveled : null;
     this.downloadText(this.exportBase() + (lev ? '-leveled' : '-cpm') + '.csv', '# ' + this.calcStamp() + '\r\n' + this.E.scheduleCSV(this.project, this.baseline, lev), 'text/csv');
   },
+  // ACC-P6: the P6 profile with parity passed writes the minute CPM's dates and floats (P6's own numbers); a levelled plan or the day grid writes the day grid's
+  minuteOut() { const mv = this._custom && this._custom.xer && this.exportRes() === this.baseline ? this.minuteView() : null; return mv && mv.passed ? mv.a : null; },
   onExportXER(fmt) { // fmt 'xml' | 'msp' downloads the same file as P6 XML / MS Project XML; anything else (a click event) is .xer
     if (!this.project || !this.E) return;
     const c = this._custom && this.project.key === 'custom' ? this._custom : null; // keep the source file's status, actuals, calendars and options (F03)
-    const xer = markSoftLinks(writeBackXER(this.E.toXER(this.project, this.exportRes(), { cpm: this.baseline, start: new Date(this.startUTC()) }), this.project, { source: c && c.xer, taskIdMap: c && c.xer && c.meta ? c.meta.taskIdMap : null }), this.project); // FEAT-23: soft links keep their marker
+    const xer = markSoftLinks(writeBackXER(this.E.toXER(this.project, this.exportRes(), { cpm: this.baseline, start: new Date(this.startUTC()) }), this.project, { source: c && c.xer, taskIdMap: c && c.xer && c.meta ? c.meta.taskIdMap : null, minute: this.minuteOut() }), this.project); // FEAT-23: soft links keep their marker
     if (fmt === 'xml') this.downloadText(this.exportBase() + '.xml', xerToP6XML(xer).text, 'application/xml');
     else if (fmt === 'msp') this.downloadText(this.exportBase() + '-msp.xml', writeMSPXML(parseXER(xer)), 'application/xml');
     else this.downloadText(this.exportBase() + '.xer', xer, 'application/octet-stream');

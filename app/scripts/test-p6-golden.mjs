@@ -11,7 +11,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { parseXER, decodeXERBytes } from '../src/io/xer.js';
 import { networkFromXer } from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { solveTimeCpm, longestPath } from '../src/analysis/parity/timeCpm.js';
 import { checkPreconditions } from '../src/analysis/parity/parity.js';
 import { P6_DIR } from './fixtures.mjs';
 import { categorize } from '../src/projects/libraryCats.js';
@@ -35,16 +35,6 @@ const states = {}; let projects = 0, acts = 0, errors = 0;
 const sameT = (cal, a, b) => a === b || cal.idx(a) === cal.idx(b);
 const r2 = (x) => Math.round(x * 100) / 100;
 
-/** The live activities on P6's longest path: every task that finishes last, traced back through the driving links (res.drv), levels of effort included. */
-function longest(net, res) {
-  const live = (t) => t.status !== 'Complete' && t.type !== 'loe' && t.type !== 'wbs';
-  let last = -Infinity; net.tasks.forEach((t, i) => { if (live(t) && res.EF[i] > last) last = res.EF[i]; });
-  const on = new Uint8Array(net.tasks.length), stack = [];
-  net.tasks.forEach((t, i) => { if (live(t) && res.EF[i] === last) stack.push(i); });
-  while (stack.length) { const i = stack.pop(); if (on[i]) continue; on[i] = 1; for (const p of res.drv[i] || []) if (net.tasks[p].status !== 'Complete' && net.tasks[p].type !== 'wbs') stack.push(p); }
-  return on;
-}
-
 files.slice(0, max).forEach((path, fi) => {
   let px; try { px = parseXER(decodeXERBytes(readFileSync(path))); } catch { errors++; return; }
   const T = (n) => (px.tables[n] && px.tables[n].rows) || [];
@@ -61,7 +51,7 @@ files.slice(0, max).forEach((path, fi) => {
     states[state] = (states[state] || 0) + 1; projects++;
     const o = net.options;
     const combo = [o.progress, (o.floatType || 'FT_FF').replace('FT_', 'TF='), (o.lagCal || 'rcal_Predecessor').replace('rcal_', 'lag='), o.criticalType === 'CT_DrivPath' ? 'crit=LP' : 'crit=TF'].join(' · ');
-    const drv = longest(net, res);
+    const drv = longestPath(net, res);
     const hasDrv = net.tasks.some(t => flags.get(t.id) === 'Y');
     const hr = net.unit / 3600000;
     let fileBad = 0;
