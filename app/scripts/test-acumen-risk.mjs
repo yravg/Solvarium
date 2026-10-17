@@ -4,7 +4,7 @@
 // Semantics: TriGen, Normal, the help's spread example, the 1 % P-value window, Probability of Existence, events on the minute CPM.
 import { strToU8, zipSync } from 'fflate';
 import { parseUncertaintyTemplate, parseEventTemplate, impactRange, probRange, riskScore, readBook, readActivityUncertainty, readRiskRegister, sniffAcumen } from '../src/io/acumenRisk.js';
-import { trigenToTri, acumenSpec, acumenInverse, spreadShares, acumenPValue, simulateAcumen, acumenSummary, acumenModel } from '../src/analysis/risk/acumen.js';
+import { trigenToTri, acumenSpec, acumenInverse, spreadShares, acumenPValue, simulateAcumen, acumenSummary, acumenModel, acumenDrivers, riskRangeFactor } from '../src/analysis/risk/acumen.js';
 import { networkFromProject } from '../src/analysis/parity/network.js';
 
 let fails = 0;
@@ -135,11 +135,33 @@ const DAY = 86400000;
   ok(alo >= 322 - 1e-6 && alo < 324 && ahi <= 382 + 1e-6 && ahi > 380, `absolute in series: 82 + 2 x 120..150 = ${alo.toFixed(1)}..${ahi.toFixed(1)} d`);
   const never = simulateAcumen(net, { events: [{ ...ev(false), prob: 0 }], track: [1] }, { iterations: 100 });
   ok(never.samples[0].every(v => v === never.det[0]), 'probability 0: no impact');
-  // two threats on B in one iteration: the larger counts (max rule), an opportunity takes off its own largest
-  const two = simulateAcumen(net, { events: [{ prob: 1, acts: [1], absolute: true, impact: { dist: 'uni', o: 10 * 24 * H, ml: 10 * 24 * H, p: 10 * 24 * H } },
-    { prob: 1, acts: [1], absolute: true, impact: { dist: 'uni', o: 4 * 24 * H, ml: 4 * 24 * H, p: 4 * 24 * H } },
-    { prob: 1, acts: [1], absolute: true, opportunity: true, impact: { dist: 'uni', o: 3 * 24 * H, ml: 3 * 24 * H, p: 3 * 24 * H } }], track: [1] }, { iterations: 5 });
-  ok(two.samples[0].every(v => near((v - net.dataDate) / DAY, 82 + 10 - 3)), 'parallel risks on one activity: largest threat 10 d - largest opportunity 3 d = 89 d');
+  // help, Mapping Parallel Risks: series is the default (impacts add up); parallel = the larger of each parallel risk and the series sum
+  const fixed = (d, extra = {}) => ({ prob: 1, acts: [1], absolute: true, impact: { dist: 'uni', o: d * 24 * H, ml: d * 24 * H, p: d * 24 * H }, ...extra });
+  const fin = evs => simulateAcumen(net, { events: evs, track: [1] }, { iterations: 5 }).samples[0].map(v => (v - net.dataDate) / DAY);
+  ok(fin([fixed(10), fixed(4), fixed(3, { opportunity: true })]).every(v => near(v, 82 + 10 + 4 - 3)), 'series risks on one activity: 10 d + 4 d threats - 3 d opportunity = 93 d');
+  ok(fin([fixed(10, { parallel: [true] }), fixed(4, { parallel: [true] })]).every(v => near(v, 82 + 10)), 'all parallel: the longest threat, 10 d -> 92 d');
+  ok(fin([fixed(10, { parallel: [true] }), fixed(4), fixed(3)]).every(v => near(v, 82 + 10)) && fin([fixed(5, { parallel: [true] }), fixed(4), fixed(3)]).every(v => near(v, 82 + 7)),
+    'parallel 10 d vs series 4 + 3 d: the parallel one (92 d); parallel 5 d vs series 7 d: the series sum (89 d)');
+  // help, Monte Carlo Simulation Engine: probability drawn in the level's range times the impact, every iteration (47 % x 53 d = 24.9 d)
+  const mul = simulateAcumen(net, { probMode: 'multiply', events: [fixed(10, { prob: 0.5, pMin: 0.4, pMax: 0.6 })], track: [1] }, { iterations: 4000, seed: 2 }).samples[0].map(v => (v - net.dataDate) / DAY);
+  const mm = mul.reduce((s, v) => s + v, 0) / mul.length;
+  ok(mul.every(v => v >= 82 + 4 - 1e-3 && v <= 82 + 6 + 1e-3) && near(mm, 87, 0.05), `multiply: 10 d x U(0.4, 0.6) every iteration -> 86..88 d, mean ${mm.toFixed(3)} (87)`);
+  const oh = simulateAcumen(net, { overhead: true, events: [fixed(0, { overhead: [2 * 24 * H] })], track: [1] }, { iterations: 3 }).samples[0].map(v => (v - net.dataDate) / DAY);
+  ok(oh.every(v => near(v, 84)), 'mitigation overhead (Including Overhead): +2 d on the mapped activity -> 84 d');
+}
+// drivers [Risk Drivers]: A 10 d and B 5 d into milestone C; a sure 4 d event on A; B Uniform 100-300 % (5..15 d).
+// C's driving path is A (14 d) unless B > 14 d, i.e. B's factor > 2.8: 10 % of iterations. Criticality A 90 %, B 10 %.
+// At P50 (1 % window, all B < 14 d) the drivers are A: risk 4 d from the event, no uncertainty; the event: 1 activity, up to 4 d.
+{
+  const net = networkFromProject(proj([{ id: 'A', dur: 10 }, { id: 'B', dur: 5 }, { id: 'C', dur: 0, preds: [{ id: 'A' }, { id: 'B' }] }]), '2025-01-06');
+  const r = simulateAcumen(net, { unc: new Map([[1, { spec: acumenSpec('uni', { min: 100, ml: 200, max: 300 }) }]]), track: [2],
+    events: [{ prob: 1, acts: [0], absolute: true, impact: { dist: 'uni', o: 4 * 24 * H, ml: 4 * 24 * H, p: 4 * 24 * H } }] }, { iterations: 10000, seed: 5, trace: true });
+  const dv = acumenDrivers(r, 0, 50), D = 24 * H, A = dv.acts.find(x => x.i === 0);
+  ok(near(dv.crit[0], 0.9, 0.01) && near(dv.crit[1], 0.1, 0.01) && dv.crit[2] === 1, `criticality on C's driving path: A ${dv.crit[0].toFixed(3)} (0.9), B ${dv.crit[1].toFixed(3)} (0.1), C itself 1`);
+  ok(A && near(A.risk / D, 4) && A.unc === 0 && dv.acts.every(x => x.i !== 1), 'P50 drivers: A delayed 4 d by the event, B not on the path');
+  ok(dv.events.length === 1 && near(dv.events[0].total / D, 4) && dv.events[0].acts === 1 && near(dv.events[0].upTo / D, 4), 'event driver: total 4 d, 1 activity, up to 4 d');
+  const top = acumenDrivers(r, 0, 99), B = top.acts.find(x => x.i === 1);
+  ok(B && B.unc / D > 9 && !top.acts.some(x => x.i === 0), `P99 drivers: B's own uncertainty (${(B ? B.unc / D : 0).toFixed(2)} d over its 5 d) drives C, A is off the path`);
 }
 // acumenModel: rows by activity code, a register event at its matrix level (Medium = (40, 60] d, absolute matrix, spread A / B 50:50)
 {
@@ -152,6 +174,24 @@ const DAY = 86400000;
   ok(m.events.length === 1 && near(m.events[0].prob, 0.8) && m.events[0].impact.o === 40 * H && m.events[0].impact.p === 60 * H && m.events[0].acts.join() === '0,1', 'event: High = mean of (0.6, 1) = 0.8, Medium = 40-60 (matrix unit x hour units), both links');
   const post = acumenModel(net, { register, mitigated: true, hourUnits: H });
   ok(near(post.events[0].prob, 0.3) && post.events[0].impact.p === 40 * H, 'mitigated: Low probability 0.3, Low impact 0-40');
+  ok(near(m.events[0].pMin, 0.6) && near(m.events[0].pMax, 1) && !m.overhead, 'event carries its probability range (High = 0.6..1); No Mitigation has no overhead');
+  ok(acumenModel(net, { register, scenario: 'uncertainty', hourUnits: H }).events.length === 0, 'Uncertainty Only: no risk events');
+  // Mitigated, Including Overhead: the event's 4 h mitigation spread over A / B (10 d each) = 2 h on each
+  register.events[0].mitigation = { enabled: true, duration: 4, durationUnit: 'h' };
+  const incl = acumenModel(net, { register, scenario: 'incl', hourUnits: H }), excl = acumenModel(net, { register, scenario: 'excl', hourUnits: H });
+  ok(incl.overhead && incl.events[0].overhead.join() === `${2 * H},${2 * H}` && !excl.overhead && !excl.events[0].overhead, 'Including Overhead: 4 h mitigation -> 2 h on each of A / B; Excluding: none');
+  // Mitigation steps [Comparing Risk Mitigation Steps]: step 1 = Low / Medium with 2 d, step 2 = Low / Low with 1 d (8 h days)
+  register.steps = [{ id: 'R1', enabled: true, step: 1, prob: 'Low', sched: 'Medium', duration: 2, durationUnit: 'd' }, { id: 'R1', enabled: true, step: 2, prob: 'Low', sched: 'Low', duration: 1, durationUnit: 'd' }];
+  const s0 = acumenModel(net, { register, steps: { id: 'R1', upTo: 0 }, hourUnits: H }).events[0], s1 = acumenModel(net, { register, steps: { id: 'R1', upTo: 1 }, hourUnits: H }).events[0];
+  const s2 = acumenModel(net, { register, steps: { id: 'R1', upTo: 2 }, hourUnits: H }).events[0];
+  ok(near(s0.prob, 0.8) && !s0.overhead && near(s1.prob, 0.3) && s1.impact.p === 60 * H && s1.overhead.join() === `${8 * H},${8 * H}`, 'steps 0 / 1: unmitigated; step 1 = Low probability, Medium impact, 2 d overhead (8 h on A and on B)');
+  ok(s2.impact.p === 40 * H && s2.overhead.join() === `${12 * H},${12 * H}`, 'steps 1..2: Low impact, cumulative 3 d overhead (12 h on each)');
+}
+// Executive Briefing figures: "The Deterministic - 3% is ...", the Risk Range Factor
+{
+  const s = acumenSummary([5, 5, 6, 7, 8, 9, 10, 11, 12, 13], 5, [50], 0);
+  ok(s.detP === 20 && near(s.rrf, (13 - 5) / 5), 'Deterministic - 20 %: 2 of 10 iterations on or before it; RRF = range 8 / det duration 5');
+  ok(riskRangeFactor(7 * DAY, 100, 100) === 0 && near(riskRangeFactor(5, 0, 10), 0.5), 'RRF of a finish milestone (det start = det finish) = 0 %, as every owner briefing reports');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nacumen risk: all passed');

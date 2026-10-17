@@ -152,7 +152,7 @@ export function readActivityUncertainty(book) {
 /**
  * Acumen risk-register export -> { events, links, steps, template }.
  *  events: [{ id, enabled, absolute, type ('Threat' | 'Opportunity' | ...), name, shape, prob, sched, cost, score,
- *             mitigation: { enabled, description, duration, cost }, post: { prob, sched, cost, score } }]  (levels by name)
+ *             mitigation: { enabled, description, duration, durationUnit ('d' | 'h' | ''), cost }, post: { prob, sched, cost, score } }]  (levels by name)
  *  links:  [{ act, risk, cur: { minProb, maxProb, minDur, mlDur, maxDur, minCost, mlCost, maxCost },
  *             post: { same }, mitDur, mitCost }]  (probabilities as fractions; impacts in the workbook's unit, 0 = from the matrix)
  *  steps:  [{ id, enabled, step, description, duration, cost, prob, sched, costLevel, score }]
@@ -168,7 +168,7 @@ export function readRiskRegister(book) {
     type: str(at(r, e('Risk', 'Type'))) || 'Threat', name: str(at(r, e('Risk', 'Name'))), shape: shapeOf(at(r, e('Risk', 'Shape'))) || 'tri',
     prob: str(at(r, e('Current', 'Probability'))), sched: str(at(r, e('Current', 'Schedule'))), cost: str(at(r, e('Current', 'Cost'))), score: num(at(r, e('Current', 'Score'))),
     mitigation: { enabled: yes(at(r, e('Mitigation', 'Enabled'))), description: str(at(r, e('Mitigation', 'Description'))),
-      duration: durText(at(r, e('Mitigation', 'Duration'))).value, cost: num(at(r, e('Mitigation', 'Cost'))) },
+      duration: durText(at(r, e('Mitigation', 'Duration'))).value, durationUnit: durText(at(r, e('Mitigation', 'Duration'))).unit, cost: num(at(r, e('Mitigation', 'Cost'))) },
     post: { prob: str(at(r, e('Mitigated', 'Probability'))), sched: str(at(r, e('Mitigated', 'Schedule'))), cost: str(at(r, e('Mitigated', 'Cost'))), score: num(at(r, e('Mitigated', 'Score'))) },
   }));
   const side = (r, grp) => ({
@@ -178,12 +178,12 @@ export function readRiskRegister(book) {
   });
   const links = ln.slice(2).filter(r => str(at(r, l('Mapping', 'Activity'))) && str(at(r, l('Mapping', 'Risk')))).map(r => ({
     act: str(at(r, l('Mapping', 'Activity'))), risk: str(at(r, l('Mapping', 'Risk'))), cur: side(r, 'Current'), post: side(r, 'Mitigated'),
-    mitDur: durText(at(r, l('Mitigation', 'Duration'))).value, mitCost: num(at(r, l('Mitigation', 'Cost'))),
+    mitDur: durText(at(r, l('Mitigation', 'Duration'))).value, mitDurUnit: durText(at(r, l('Mitigation', 'Duration'))).unit, mitCost: num(at(r, l('Mitigation', 'Cost'))),
   }));
   const ms = book['Mitigation Steps'] || [], mh = ms[0] || [], mc = n => mh.findIndex(c => str(c) === n), mcs = n => mh.map((c, i) => (str(c) === n ? i : -1)).filter(i => i >= 0);
   const steps = ms.slice(1).filter(r => str(r[mc('ID')])).map(r => ({
     id: str(r[mc('ID')]), enabled: yes(r[mc('Enabled')]), step: num(r[mc('Step Number')]), description: str(r[mc('Description')]),
-    duration: durText(r[mc('Duration')]).value, cost: num(r[mcs('Cost')[0]]), prob: str(r[mc('Probability')]), sched: str(r[mc('Schedule')]),
+    duration: durText(r[mc('Duration')]).value, durationUnit: durText(r[mc('Duration')]).unit, cost: num(r[mcs('Cost')[0]]), prob: str(r[mc('Probability')]), sched: str(r[mc('Schedule')]),
     costLevel: str(r[mcs('Cost')[1]]), score: num(r[mc('Score')]),
   }));
   const tx = (book.Template || [])[0];

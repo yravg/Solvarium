@@ -89,29 +89,40 @@ export function acumenPValue(sorted, p) {
  * Run Acumen's Monte Carlo on a timeCpm net.
  * model: {
  *   unc:    Map(task index -> { spec (acumenSpec), poe (0..1, default 1) }),
- *   events: [{ prob (0..1), acts: [task index], impact: { dist, o, ml, p } in UNITS (absolute) or fractions of rem (relative),
- *              relative, absolute (mapping), opportunity, perAct: [spec in units] (optional: one impact per mapped activity,
- *              all read at the event's one draw, in place of impact + spread) }],
- *   track:  [task index] (default: the net's finish-most task)
+ *   events: [{ prob (0..1), pMin, pMax (the probability level's range, optional), acts: [task index], impact: { dist, o, ml, p } in
+ *              UNITS (absolute) or fractions of rem (relative), relative, absolute (mapping), opportunity, parallel: [bool per act]
+ *              (optional), perAct: [spec in units] (optional: one impact per mapped activity, all read at the event's one draw, in
+ *              place of impact + spread), overhead: [units per act] (optional: the mitigation duration, added when model.overhead) }],
+ *   track:  [task index] (default: the net's finish-most task),
+ *   probMode: 'bernoulli' (default) | 'multiply', overhead: bool
  * }
- * opts: { iterations (1000), seed (1) }.
- * -> { det: [ms], samples: [Float64Array of ms per tracked task], iterations } or null when the net does not solve.
+ * Events on one activity [Mapping Parallel Risks]: "Risks that cannot be recovered from simultaneously are considered in series.
+ * This is the default mapping": the iteration's remaining duration = deterministic + uncertainty + max(each parallel threat,
+ * sum of the series threats) - max(each parallel opportunity, sum of the series opportunities).
+ * probMode 'bernoulli': the event occurs with its probability (the band's mean) and then has its whole impact; 'multiply':
+ * [Monte Carlo Simulation Engine] a probability drawn in the band times the impact, every iteration ("(47% * 53d) = an impact
+ * of 24.9d for the risk on this run").
+ * opts: { iterations (1000), seed (1), trace (false) }. trace keeps, per iteration, the driving path back from every tracked task
+ * (hourKernel drv) with each path activity's uncertainty and per-event delay, for acumenDrivers, and the criticality counts.
+ * -> { det, detStart: [ms per tracked task], samples: [Float64Array of ms per tracked task], track, iterations, traces, crit, events } or null when the net does not solve.
  */
 export function simulateAcumen(net, model, opts = {}) {
   const base = solveTimeCpm(net);
   if (!base || base.ok === false) return null;
   const hk = hourKernelFor(net);
   if (!hk) return null;
-  const N = Math.max(1, opts.iterations | 0 || 1000), rng = makeRng(opts.seed | 0 || 1);
+  const N = Math.max(1, opts.iterations | 0 || 1000), rng = makeRng(opts.seed | 0 || 1), multiply = model.probMode === 'multiply';
   const tasks = net.tasks, n = tasks.length;
   const track = model.track && model.track.length ? model.track : [base.EF.reduce((b, v, i) => (v > base.EF[b] ? i : b), 0)];
   const unc = [...(model.unc || new Map())].filter(([i, u]) => u && u.spec && tasks[i] && tasks[i].status !== 'Complete');
   const events = (model.events || []).map(e => {
     const keep = e.acts.map((i, k) => k).filter(k => tasks[e.acts[k]] && tasks[e.acts[k]].status !== 'Complete'), acts = keep.map(k => e.acts[k]);
-    return { ...e, acts, perAct: e.perAct && keep.map(k => e.perAct[k]), shares: spreadShares(acts.map(i => tasks[i].dur), e.absolute) };
+    const pick = a => a && keep.map(k => a[k]);
+    return { ...e, acts, perAct: pick(e.perAct), parallel: pick(e.parallel), overhead: pick(e.overhead), shares: spreadShares(acts.map(i => tasks[i].dur), e.absolute) };
   }).filter(e => e.acts.length);
-  const dur = new Float64Array(n), up = new Float64Array(n).fill(NaN), dn = new Float64Array(n).fill(NaN), hit = [];
+  const dur = new Float64Array(n), uDur = new Float64Array(n), on = new Array(n), hit = [];
   const samples = track.map(() => new Float64Array(N));
+  const traces = opts.trace ? [] : null, crit = opts.trace ? track.map(() => new Uint32Array(n)) : null;
   for (let it = 0; it < N; it++) {
     hk.begin();
     for (let i = 0; i < n; i++) dur[i] = tasks[i].dur;
@@ -119,21 +130,34 @@ export function simulateAcumen(net, model, opts = {}) {
       const x = rng(); // drawn even when the activity drops out, so one activity's existence does not shift the others' draws
       dur[i] = u.poe != null && u.poe < 1 && rng() >= u.poe ? 0 : tasks[i].dur * acumenInverse(u.spec, x);
     }
-    // events: per activity the largest threat and the largest opportunity of the iteration (ASSUMED: Acumen's "parallel
-    // risks" rule, the help's max-of-parallel-threats / max-of-parallel-opportunities, read as risks on the same activity)
+    if (traces) uDur.set(dur);
     hit.length = 0;
-    for (const e of events) {
-      const fire = rng() < e.prob, u = rng();
-      if (!fire) continue;
+    events.forEach((e, ei) => {
+      const r = rng(), u = rng(), lo = e.pMin ?? e.prob, hi = e.pMax ?? e.prob;
+      const scale = multiply ? lo + (hi - lo) * r : r < e.prob ? 1 : 0;
+      if (!scale) return;
       const v = e.impact ? acumenInverse(e.impact, u) : 0;
       e.acts.forEach((i, k) => {
-        const amt = e.perAct ? acumenInverse(e.perAct[k], u) : (e.relative ? v * tasks[i].dur : v) * e.shares[k];
-        if (Number.isNaN(up[i]) && Number.isNaN(dn[i])) hit.push(i);
-        if (e.opportunity) dn[i] = Number.isNaN(dn[i]) ? amt : Math.max(dn[i], amt);
-        else up[i] = Number.isNaN(up[i]) ? amt : Math.max(up[i], amt);
+        const amt = scale * (e.perAct ? acumenInverse(e.perAct[k], u) : (e.relative ? v * tasks[i].dur : v) * e.shares[k]);
+        if (!on[i]) { on[i] = []; hit.push(i); }
+        on[i].push({ ei, amt, par: !!(e.parallel && e.parallel[k]), opp: !!e.opportunity });
       });
+    });
+    // per activity: max(each parallel, sum of series) for threats and for opportunities; the events that make it are its drivers
+    const evOf = traces ? [] : null;
+    for (const i of hit) {
+      let delta = 0;
+      for (const opp of [false, true]) {
+        const xs = on[i].filter(x => x.opp === opp), ser = xs.filter(x => !x.par);
+        const sum = ser.reduce((s, x) => s + x.amt, 0), top = xs.filter(x => x.par).reduce((b, x) => (!b || x.amt > b.amt ? x : b), null);
+        const par = top && top.amt > sum, tot = par ? top.amt : sum;
+        delta += opp ? -tot : tot;
+        if (evOf) for (const x of par ? [top] : ser) if (x.amt) evOf.push(i, x.ei, opp ? -x.amt : x.amt);
+      }
+      dur[i] = Math.max(0, dur[i] + delta);
+      on[i] = null;
     }
-    for (const i of hit) { dur[i] = Math.max(0, dur[i] + (up[i] || 0) - (dn[i] || 0)); up[i] = NaN; dn[i] = NaN; }
+    if (model.overhead) for (const e of events) if (e.overhead) e.acts.forEach((i, k) => { dur[i] += e.overhead[k] || 0; });
     for (let i = 0; i < n; i++) {
       const d = Math.round(dur[i]); // whole units of the net (minutes on a minute net; ASSUMED: Acumen keeps no finer time)
       if (d === tasks[i].dur) continue;
@@ -141,43 +165,110 @@ export function simulateAcumen(net, model, opts = {}) {
     }
     hk.finish();
     track.forEach((t, k) => { samples[k][it] = hk.ef(t); });
+    if (traces) {
+      const paths = track.map((t, k) => {
+        const path = [];
+        for (let j = t; j >= 0 && path.length < n; j = hk.drv(j)) { path.push(j); crit[k][j]++; }
+        return { path: Int32Array.from(path), unc: Float64Array.from(path, j => uDur[j] - tasks[j].dur) };
+      });
+      traces.push({ paths, ev: Float64Array.from(evOf) });
+    }
   }
-  return { det: track.map(t => base.EF[t]), samples, track, iterations: N };
+  return { det: track.map(t => base.EF[t]), detStart: track.map(t => base.ES[t]), samples, track, iterations: N, traces, crit, events };
+}
+
+/**
+ * Risk drivers of tracked task k at P-value p [Risk Drivers]: "When you click on an activity in Risk Drivers, Acumen traces the
+ * predecessors of the activity to see if they contribute to its risk exposure ... Acumen traces the per-iteration driving path.
+ * Delay contributions are attributed to specific activities." and "To provide a risk driver Pxx value, Acumen looks at the 1% of
+ * iterations centered at the requested P-value and averages the driver contributions from those iterations."
+ * run: simulateAcumen(..., { trace: true }). Contributions are in net units, averaged over the window:
+ *   acts:   [{ i, unc (own uncertainty), risk (sum of its event delays), total, events: Map(event index -> delay), crit }] largest
+ *           total first (the Schedule Contribution tornado);
+ *   events: [{ ei, total, acts (activities it delayed on the path), upTo (largest delay on one activity) }] largest first;
+ *   crit:   Float64Array, the share of ALL iterations each task is on the driving path of k (% Criticality; ASSUMED: of the selected
+ *           activity's driving path, which for the project finish is the classic criticality index).
+ * Only activities / events with a non-zero contribution are listed.
+ */
+export function acumenDrivers(run, k, p = 80) {
+  const N = run.iterations, ord = Array.from({ length: N }, (_, i) => i).sort((a, b) => run.samples[k][a] - run.samples[k][b]);
+  const w = Math.max(1, Math.round(N / 100)), kk = (p / 100) * (N - 1);
+  const a = Math.max(0, Math.min(N - w, Math.round(kk - (w - 1) / 2)));
+  const act = new Map(), get = i => act.get(i) || act.set(i, { i, unc: 0, risk: 0, events: new Map() }).get(i);
+  for (let r = a; r < a + w; r++) {
+    const tr = run.traces[ord[r]], { path, unc } = tr.paths[k], onPath = new Set(path);
+    path.forEach((j, q) => { if (unc[q]) get(j).unc += unc[q] / w; });
+    for (let q = 0; q < tr.ev.length; q += 3) {
+      const j = tr.ev[q], ei = tr.ev[q + 1], d = tr.ev[q + 2] / w;
+      if (!onPath.has(j)) continue;
+      const x = get(j); x.risk += d; x.events.set(ei, (x.events.get(ei) || 0) + d);
+    }
+  }
+  const crit = Float64Array.from(run.crit[k], c => c / N);
+  const acts = [...act.values()].map(x => ({ ...x, total: x.unc + x.risk, crit: crit[x.i] })).sort((x, y) => y.total - x.total);
+  const ev = new Map();
+  for (const x of acts) for (const [ei, d] of x.events) {
+    const e = ev.get(ei) || ev.set(ei, { ei, total: 0, acts: 0, upTo: 0 }).get(ei);
+    e.total += d; e.acts++; e.upTo = Math.max(e.upTo, d);
+  }
+  return { acts, events: [...ev.values()].sort((x, y) => y.total - x.total), crit };
 }
 
 const dayOf = ms => Math.floor(ms / DAY);
 /**
- * Acumen's per-activity summary of a sample (ms): { det, mean, sd, meanP, p: { [P]: ms }, p0, p100, rangeDays }.
- * meanP = the share of iterations finishing on or before the mean, in % (the briefing's "Mean (P49)"). ASSUMED: rounded.
+ * Acumen's per-activity summary of a sample (ms): { det, detP, mean, sd, meanP, p: { [P]: ms }, p0, p100, rangeDays, rrf }.
+ * meanP = the share of iterations finishing on or before the mean, in % (the briefing's "Mean (P49)"); detP the same for the
+ * deterministic finish (the briefing's "The Deterministic - 3% is ..."). ASSUMED: both rounded to whole %.
+ * detStart (optional): the deterministic start, for the Risk Range Factor (riskRangeFactor).
  */
-export function acumenSummary(sample, det, pValues = [50, 75]) {
+export function acumenSummary(sample, det, pValues = [50, 75], detStart = det) {
   const s = Float64Array.from(sample).sort(), N = s.length;
   let sum = 0, sq = 0;
   for (const v of s) sum += v;
   const mean = sum / N;
   for (const v of s) sq += (v - mean) ** 2;
-  let le = 0;
+  let le = 0, ld = 0;
   while (le < N && s[le] <= mean) le++;
+  while (ld < N && s[ld] <= det) ld++;
   const p = {};
   for (const q of [0, ...pValues, 100]) p[q] = acumenPValue(s, q);
-  return { det, mean, sd: Math.sqrt(sq / Math.max(1, N - 1)), meanP: Math.round(100 * le / N), p, p0: p[0], p100: p[100], rangeDays: dayOf(p[100]) - dayOf(p[0]) };
+  return { det, detP: Math.round(100 * ld / N), mean, sd: Math.sqrt(sq / Math.max(1, N - 1)), meanP: Math.round(100 * le / N), p, p0: p[0], p100: p[100],
+    rangeDays: dayOf(p[100]) - dayOf(p[0]), rrf: riskRangeFactor(p[100] - p[0], detStart, det) };
 }
+
+/**
+ * Finish Risk Range Factor [Risk Range Factor] = Elapsed Risk Range (latest - earliest risk finish) / Elapsed Deterministic Duration
+ * (deterministic finish - deterministic start), elapsed time, as a fraction. The help divides a finish milestone by its
+ * deterministic finish - the status date instead; the owner's Executive Briefings do not: all 26 of them report "The Risk Range
+ * Factor is 0%" on finish milestones whose ranges are 7 to 84 days (the status-date rule gives about 2 to 30 % there), which is
+ * the activity rule on a zero-length milestone with 0 reported when the denominator is 0. Read from that evidence, not fitted.
+ */
+export const riskRangeFactor = (range, detStart, detFinish) => (detFinish > detStart ? range / (detFinish - detStart) : 0);
 
 /**
  * Acumen's inputs (acumenRisk.js readers) -> the model simulateAcumen takes, on a timeCpm net whose tasks carry P6 codes.
  *   unc:      readActivityUncertainty rows (matched by Id = activity code; % columns are fractions of Rem. Dur.)
- *   register: readRiskRegister result (optional); mitigated: true = the Mitigated columns (post-mitigation run)
- *   hourUnits: net units per hour of the workbook's duration unit (60 on a minute net)
+ *   register: readRiskRegister result (optional)
+ *   scenario: [Run Risk Analysis > Scenarios] 'uncertainty' (Uncertainty Only, no risk events) | 'none' (Uncertainty and Risk Events,
+ *             No Mitigation; default) | 'excl' (Mitigated, Excluding Overhead: the Mitigated columns) | 'incl' (Mitigated, Including
+ *             Overhead: also the mitigation duration). mitigated: true is 'excl' (earlier callers).
+ *   steps:    { id, upTo } (optional) [Comparing Risk Mitigation Steps]: event id runs with its mitigation steps 1..upTo (0 = no
+ *             mitigation): the levels of step upTo and the summed duration of the enabled steps 1..upTo as overhead; every other
+ *             event as the scenario says ("it always uses the Uncertainty and Risk Events (Mitigated, Including Overhead) option").
+ *   hourUnits: net units per hour (60 on a minute net); hoursPerDay: for durations the register writes in days ('2d'), ASSUMED 8
  *   track:    activity codes to report
  *   template: the workbook's Risk Matrix (parseEventTemplate) when the export's Template sheet is not it (default: that sheet)
- * Events: one per enabled register event with links; it fires once per iteration with the mean of its probability level's
- * range in the matrix [Monte Carlo Simulation Engine: the probability is drawn in the range, then the occurrence; the two
- * draws are one Bernoulli trial with the mean], or of its first link's range when the matrix has no such level.
+ *   probMode: passed through ('bernoulli' | 'multiply', see simulateAcumen)
+ * Events: one per enabled register event with links. Probability: its level's range in the matrix (pMin / pMax, prob = the mean),
+ * or its first link's Min / Max Probability when the matrix has no such level.
  * Impact: the links' own Min / Most Likely / Max durations when the export has them (ASSUMED: per-activity values Acumen
  * simulates, already spread, so each linked activity gets its own, all read at the event's one draw); else the Risk
- * Matrix range of the event's Schedule level (a relative matrix = % of each activity's remaining duration). -> { unc, events, track, missing: [codes not in the net] }
+ * Matrix range of the event's Schedule level (a relative matrix = % of each activity's remaining duration).
+ * Overhead (incl): the links' Mitigation Duration, else the event's spread like its impact (ASSUMED: the help does not say how
+ * the event's mitigation duration reaches its activities). -> { unc, events, track, missing: [codes not in the net], probMode, overhead }
  */
-export function acumenModel(net, { unc: rows = [], register = null, template = null, mitigated = false, hourUnits = 1, track = [] } = {}) {
+export function acumenModel(net, { unc: rows = [], register = null, template = null, mitigated = false, scenario = mitigated ? 'excl' : 'none', steps = null,
+  hourUnits = 1, hoursPerDay = 8, track = [], probMode } = {}) {
   const at = new Map(net.tasks.map((t, i) => [t.code, i])), missing = [];
   const unc = new Map();
   for (const r of rows) {
@@ -188,30 +279,39 @@ export function acumenModel(net, { unc: rows = [], register = null, template = n
     const sdPct = r.sd != null && r.rem ? 100 * r.sd / r.rem : null;
     unc.set(i, { spec: acumenSpec(r.shape, { min: pc(r.minPct), ml: pc(r.mlPct), max: pc(r.maxPct), mean: pc(r.meanPct), sd: sdPct }), poe: r.poe ?? 1 });
   }
-  const events = [];
+  const events = [], units = (v, unit) => (v || 0) * hourUnits * (unit === 'd' ? hoursPerDay : 1);
   const tpl = template || (register && register.template);
-  if (register) for (const e of register.events) {
+  const overhead = scenario === 'incl' || !!steps;
+  if (register && scenario !== 'uncertainty') for (const e of register.events) {
     if (!e.enabled) continue;
-    const side = mitigated && e.mitigation.enabled ? 'post' : 'cur';
     const links = register.links.filter(l => l.risk === e.id && at.has(l.act));
     if (!links.length) continue;
-    const lv = side === 'post' ? e.post : e, band = tpl && probRange(tpl, lv.prob), s = links[0][side];
-    const prob = band ? (band.min + band.max) / 2 : ((s.minProb ?? 0) + (s.maxProb ?? s.minProb ?? 0)) / 2;
-    if (!(prob > 0)) continue;
+    // the event's state: current, mitigated (the register's Mitigated columns), or mitigation step upTo
+    let side = 'cur', lv = e, oh = 0;
+    const own = steps && steps.id === e.id;
+    if (own && steps.upTo > 0) {
+      const done = (register.steps || []).filter(s => s.id === e.id && s.enabled && s.step <= steps.upTo).sort((a, b) => a.step - b.step);
+      if (done.length) { side = 'post'; lv = done[done.length - 1]; oh = done.reduce((s, x) => s + units(x.duration, x.durationUnit), 0); }
+    } else if (!own && scenario !== 'none' && e.mitigation.enabled) { side = 'post'; lv = e.post; oh = overhead ? units(e.mitigation.duration, e.mitigation.durationUnit) : 0; }
+    const band = tpl && probRange(tpl, lv.prob), s = links[0][side];
+    const pMin = band ? band.min : s.minProb ?? 0, pMax = band ? band.max : s.maxProb ?? s.minProb ?? 0, prob = (pMin + pMax) / 2;
     const dist = e.shape === 'uni' ? 'uni' : e.shape === 'pert' ? 'pert' : 'tri', acts = links.map(l => at.get(l.act));
-    const opportunity = /opportunity/i.test(e.type);
+    const opportunity = /opportunity/i.test(e.type), ev = { id: e.id, prob, pMin, pMax, acts, opportunity };
+    if (overhead && side === 'post') {
+      const perLink = links.map(l => units(l.mitDur, l.mitDurUnit)), rems = acts.map(i => net.tasks[i].dur);
+      ev.overhead = perLink.some(v => v > 0) ? perLink : oh > 0 ? spreadShares(rems, e.absolute).map(f => oh * f) : null;
+    }
+    if (!(prob > 0)) { if (ev.overhead) events.push({ ...ev, prob: 0, pMin: 0, pMax: 0 }); continue; }
     if (links.some(l => l[side].maxDur > 0 || l[side].mlDur > 0)) {
-      events.push({ id: e.id, prob, acts, opportunity,
-        perAct: links.map(l => ({ dist, o: (l[side].minDur || 0) * hourUnits, ml: (l[side].mlDur || 0) * hourUnits, p: (l[side].maxDur || 0) * hourUnits })) });
+      events.push({ ...ev, perAct: links.map(l => ({ dist, o: (l[side].minDur || 0) * hourUnits, ml: (l[side].mlDur || 0) * hourUnits, p: (l[side].maxDur || 0) * hourUnits })) });
       continue;
     }
     // no per-link values: the matrix level's range (acumenRisk.js impactRange). ASSUMED: the Most Likely of the event's
     // shape is the middle of that range (the help gives only its ends).
     const r = tpl && impactRange(tpl, 'Schedule', lv.sched);
-    if (!r || !(r.hi > 0)) continue;
+    if (!r || !(r.hi > 0)) { if (ev.overhead) events.push({ ...ev, prob: 0, pMin: 0, pMax: 0 }); continue; }
     const k = r.relative ? 1 / 100 : hourUnits;
-    events.push({ id: e.id, prob, acts, opportunity, relative: r.relative, absolute: e.absolute,
-      impact: { dist, o: r.lo * k, ml: (r.lo + r.hi) / 2 * k, p: r.hi * k } });
+    events.push({ ...ev, relative: r.relative, absolute: e.absolute, impact: { dist, o: r.lo * k, ml: (r.lo + r.hi) / 2 * k, p: r.hi * k } });
   }
-  return { unc, events, track: track.map(c => at.get(c)).filter(i => i != null), missing };
+  return { unc, events, track: track.map(c => at.get(c)).filter(i => i != null), missing, probMode, overhead };
 }
