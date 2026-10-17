@@ -260,6 +260,8 @@ export function solveTimeCpm(net, over = {}) {
       if (isStart ? m === es : efMin != null && !startDriven[i] && m === efMin) drv[i].push(p);
     }
     if ((t.cstr || []).some(q => q.type === 'CS_ALAP')) candsOf.set(i, cands);
+    // P6's longest path follows every relationship with no float left: a finish-side link that meets the early finish drives too, whatever set the start
+    const finishDrivers = () => { for (const [isStart, m, p] of cands) if (!isStart && m === EF[i] && !drv[i].includes(p)) drv[i].push(p); };
     if (isDone) {
       doneES[i] = es; // P6's early start of a completed activity: this date, never before the data date
       const ef = t.type === 'finish' || efMin != null && !startDriven[i] ? c.snapFinish(es) : es;
@@ -270,6 +272,7 @@ export function solveTimeCpm(net, over = {}) {
       // actual start stays; remaining work runs from the data date (retained logic keeps it behind its predecessors)
       ES[i] = t.actStart ?? dd; RS[i] = es;
       EF[i] = d > 0 ? c.add(es, d, false) : c.snapFinish(es);
+      finishDrivers();
       continue;
     }
     ES[i] = es;
@@ -277,6 +280,7 @@ export function solveTimeCpm(net, over = {}) {
     const lagLeft = (l, to) => { const lc = lagCal(l.from, to), pt = tasks[l.from], act = l.type === 'FS' || l.type === 'FF' ? pt.actEnd : pt.actStart; return l.lag - Math.max(lc.idx(dd) - lc.idx(act ?? dd), 0); };
     const atDD = drv[i].every(p => pushed[p] && !P.pred[i].some(l => l.from === p && lagLeft(l, i) > 0)) && efMin == null && !(t.cstr || []).length;
     EF[i] = d > 0 ? c.add(es, d, false) : (t.type === 'finish' && !atDD ? c.snapFinish(es) : es);
+    finishDrivers();
     if (t.type === 'finish') ES[i] = EF[i];
   }
 
@@ -392,7 +396,8 @@ export function solveTimeCpm(net, over = {}) {
     if (t.type === 'finish') ES[i] = EF[i];
   }
 
-  // ---- LOE and WBS summary: span their links / members, never drive
+  // ---- LOE and WBS summary: span their links / members. A WBS summary never drives; P6's longest path runs through a level of effort
+  // like through any activity: along its links that meet its dates (drv both ways), so the LOE's predecessors are on the path when it is
   for (let i = 0; i < n; i++) {
     const t = tasks[i];
     if (t.type === 'wbs') {
@@ -410,6 +415,16 @@ export function solveTimeCpm(net, over = {}) {
     ES[i] = t.status !== 'NotStart' && t.actStart != null ? t.actStart : c.snapStart(s ?? dd);
     EF[i] = t.status === 'Complete' && t.actEnd != null ? t.actEnd : f != null ? c.snapFinish(Math.max(f, ES[i])) : c.add(ES[i], durOf(i), false);
     LS[i] = ES[i]; LF[i] = EF[i];
+    if (t.status !== 'Complete') for (const l of net.links) {
+      if (l.to === i && ES[l.from] != null && c.idx(c.snapStart(l.type === 'SS' || l.type === 'SF' ? ES[l.from] : EF[l.from])) === c.idx(ES[i])) drv[i].push(l.from);
+    }
+  }
+  for (const l of net.links) {
+    const i = l.from, s = l.to;
+    if (tasks[i].type !== 'loe' || ES[i] == null || ES[s] == null || tasks[s].type === 'loe' || tasks[s].type === 'wbs' || tasks[s].status === 'Complete') continue;
+    const cs = calOf(s), from = l.type === 'SS' || l.type === 'SF' ? ES[i] : EF[i], at = l.type === 'FF' || l.type === 'SF' ? EF[s] : ES[s];
+    const v = l.lag ? lagCal(i, s).add(from, l.lag, false) : from;
+    if (cs.idx(v) === cs.idx(at) && !drv[s].includes(i)) drv[s].push(i);
   }
 
   // completed activities report their actual dates

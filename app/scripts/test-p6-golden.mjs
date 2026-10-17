@@ -35,13 +35,13 @@ const states = {}; let projects = 0, acts = 0, errors = 0;
 const sameT = (cal, a, b) => a === b || cal.idx(a) === cal.idx(b);
 const r2 = (x) => Math.round(x * 100) / 100;
 
-/** The live activities on P6's longest path: every task that finishes last, traced back through the driving links (res.drv). */
+/** The live activities on P6's longest path: every task that finishes last, traced back through the driving links (res.drv), levels of effort included. */
 function longest(net, res) {
   const live = (t) => t.status !== 'Complete' && t.type !== 'loe' && t.type !== 'wbs';
   let last = -Infinity; net.tasks.forEach((t, i) => { if (live(t) && res.EF[i] > last) last = res.EF[i]; });
   const on = new Uint8Array(net.tasks.length), stack = [];
   net.tasks.forEach((t, i) => { if (live(t) && res.EF[i] === last) stack.push(i); });
-  while (stack.length) { const i = stack.pop(); if (on[i]) continue; on[i] = 1; for (const p of res.drv[i] || []) if (live(net.tasks[p])) stack.push(p); }
+  while (stack.length) { const i = stack.pop(); if (on[i]) continue; on[i] = 1; for (const p of res.drv[i] || []) if (net.tasks[p].status !== 'Complete' && net.tasks[p].type !== 'wbs') stack.push(p); }
   return on;
 }
 

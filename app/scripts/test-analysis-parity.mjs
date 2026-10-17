@@ -305,6 +305,14 @@ const r0 = solveTimeCpm(n0);
   ok(['A', 'B', 'C', 'D'].every(c => cr(tot, c)), 'CT_TotFloat with 8 h: C (4 h float) is critical too');
   // (D ties B on the project finish; which of the two ends the chain is untested: no reference file uses CT_DrivPath)
   ok(!cr(drv, 'C') && cr(drv, 'A') && cr(drv, 'B'), 'CT_DrivPath: the driving chain A, B is critical, C (4 h float) is not');
+  // P6's longest path follows every relationship with no float left (driving_path_flag on the reference files):
+  //   L (40 h, Mon 14/10 to Fri 18/10 17:00) -FS-> X (8 h, Mon 21/10). A (8 h, Mon 14/10 17:00) -FF 40 h-> X: Mon 17:00 + 40 h = Mon 21/10 17:00 = X's
+  //   finish, so A drives X too although L set X's start. P (8 h) -FS-> M (level of effort) -FF-> X: M runs Tue 08:00 to X's finish, so the path runs
+  //   X <- M <- P, and P (40 h of total float: the LOE never holds it back) is on it.
+  const lp = networkFromXer(xer({ tasks: [{ code: 'L', h: 40 }, { code: 'X', h: 8 }, { code: 'A', h: 8 }, { code: 'P', h: 8 }, { code: 'M', h: 0, type: 'TT_LOE' }], links: [['L', 'X'], ['A', 'X', 'FF', 40], ['P', 'M'], ['M', 'X', 'FF']] }).replace('	CT_TotFloat	0', '	CT_DrivPath	0'));
+  const lr = solveTimeCpm(lp), dv = (c) => lr.drv[code(lp, c)].map(p => lp.tasks[p].code).sort().join();
+  ok(dv('X') === 'A,L,M', 'longest path: a finish-side link that meets the early finish drives too (X driven by A, L and the LOE M: ' + dv('X') + ')');
+  ok(dv('M') === 'P' && lr.critical[code(lp, 'P')] === 1 && lr.TF[code(lp, 'P')] === 40 * 60, 'longest path runs through a level of effort: P (40 h float) drives M and is on the driving path');
 }
 {
   const alap = networkFromXer(xer({ tasks: [{ code: 'A', h: 16 }, { code: 'C', h: 4, cstr: 'CS_ALAP' }, { code: 'B', h: 8 }, { code: 'D', h: 0, type: 'TT_FinMile' }], links: [['A', 'B'], ['A', 'C'], ['B', 'D'], ['C', 'D']] }));
