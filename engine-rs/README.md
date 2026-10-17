@@ -29,12 +29,15 @@ From `engine-rs/`: `cargo test`, `cargo run -p solvarium-cli -- rng 42 5`.
 toolchain (`rustup override set stable-x86_64-pc-windows-msvc` in the checkout; the GNU one does not build it), VS 2022 Build Tools
 with the C++ workload, WebView2 (part of Windows 11) and the Tauri CLI (`cargo install tauri-cli --version "^2" --locked`).
 
-- Build: `node node_modules/vite/bin/vite.js build` (or `npm run build`) in `app/`, then `cargo tauri build` in
+- Build: `node node_modules/vite/bin/vite.js build` (or `npm run build`) in `app/`, then the sidecar
+  (`node engine-rs/crates/solvarium-desktop/sidecar/build.mjs`: Node SEA, needs npx for postject; tauri-build stops without it), then `cargo tauri build` in
   `engine-rs/crates/solvarium-desktop/`. Output: `target/release/solvarium-desktop.exe` and the unsigned installers under
   `target/release/bundle/` (`nsis/`, `msi/`). macOS (`dmg`) comes from the same config on a Mac.
 - Run against the dev server: `npm run dev` in `app/` (port 33033), then `cargo tauri dev` in the crate.
-- No `/api` in the shell: the Project folders shelf hides and models live in the window's localStorage, as in a static build.
-- `npm run test:desktop-config` checks the config without Tauri.
+- Local API (RS-DESK.2): the window runs on the `solvarium-server` sidecar = `deploy/serve.mjs` on 127.0.0.1 (port kept in
+  `%APPDATA%/com.solvarium.desktop/server-port`, log `server.log` there); keys stay in that data dir. Project folders: put
+  `library.json` (`{ "folders": ["C:/..."] }`) there. Without the sidecar the window keeps the bundled build and no `/api` (static-build behaviour).
+- `npm run test:desktop-config` checks the config without Tauri; `npm run test:desktop-server` runs the sidecar bundle (`DESKTOP_SERVER_EXE=<exe>` the SEA).
 
 ## Crates
 
@@ -46,7 +49,7 @@ with the C++ workload, WebView2 (part of Windows 11) and the Tauri CLI (`cargo i
 | `solvarium-opt` | `compute_costs` (computeCosts), `score_of`, `drag_table` (computeDragTable, CPM and AIRL modes), `from_json` (project + money fields), `Search` (createOptimizer's fast memetic search, `is_fast_project`) | done, golden-tested |
 | `solvarium-wasm` | `solve_cpm(json) -> json` and the `SearchRun` stepper (RS-WASM.2) through wasm-bindgen (cdylib + rlib; builds on the host too); refusals return `{ error, unsupported: true }` | done, golden-tested |
 | `solvarium-cli` | `solvarium rng <seed> [count]` | stub |
-| `solvarium-desktop` | Tauri 2 shell around `app/dist` (outside the workspace) | RS-DESK.1, unsigned |
+| `solvarium-desktop` | Tauri 2 shell around `app/dist` (outside the workspace), local API sidecar `deploy/serve.mjs` as a Node SEA | RS-DESK.2, unsigned |
 
 The memetic search (RS-OPT.3) runs in `solvarium-wasm` too (RS-WASM.2). The Docker image and CI build the package before `vite build` (RS-WASM.3). Planned: `solvarium-wasm` grows with the crates; the legacy
 annealing search (`createLegacyOptimizer`) stays in JavaScript while it calls `Math.pow`. Constraints, LOE, splits, ARCL modules and Spider stay in JavaScript.

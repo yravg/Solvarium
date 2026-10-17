@@ -1,7 +1,7 @@
 // RS-DESK.1 Tauri 2 desktop shell config (engine-rs/crates/solvarium-desktop/tauri.conf.json), no Tauri needed: it parses, loads app/dist
 // and the pinned dev port, has an identifier and the bundle targets, carries no signing in this slice, and the crate stays out of the
 // engine-rs workspace (clippy / cargo test there must not need WebView2). Usage: npm run test:desktop-config
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
@@ -23,6 +23,20 @@ const w = conf.bundle?.windows ?? {}, m = conf.bundle?.macOS ?? {};
 ok(!w.certificateThumbprint && !w.signCommand && !m.signingIdentity && !conf.bundle?.createUpdaterArtifacts && !conf.plugins?.updater, 'bundle carries no signing or updater');
 const ws = readFileSync(crate + '../../Cargo.toml', 'utf8');
 ok(/exclude\s*=\s*\[[^\]]*"crates\/solvarium-desktop"/.test(ws) && !/members\s*=\s*\[[^\]]*solvarium-desktop/.test(ws), 'desktop crate excluded from the engine-rs workspace');
+
+// RS-DESK.2: the local server sidecar (sidecar/server.mjs as a Node SEA; started by src/main.rs, runtime checks in test:desktop-server)
+ok(JSON.stringify(conf.bundle?.externalBin) === '["binaries/solvarium-server"]', 'externalBin is the one sidecar: ' + JSON.stringify(conf.bundle?.externalBin));
+ok(resolve(crate, Object.keys(conf.bundle?.resources ?? {})[0] ?? '') === fileURLToPath(new URL('../dist', import.meta.url)) && Object.values(conf.bundle?.resources ?? {})[0] === 'dist/', 'resources ship app/dist as dist/ for the sidecar');
+const caps = existsSync(crate + 'capabilities') ? readdirSync(crate + 'capabilities').map(f => readFileSync(crate + 'capabilities/' + f, 'utf8')).join('\n') : '';
+ok(!/shell:|process:/.test(caps + JSON.stringify(conf.app?.security ?? {})) && !conf.plugins?.shell, 'no capability lets the page start processes (the sidecar starts from Rust only)');
+const rs = readFileSync(crate + 'src/main.rs', 'utf8');
+ok(/\.env\("HOST", "127\.0\.0\.1"\)/.test(rs) && /TcpListener::bind\(\("127\.0\.0\.1"/.test(rs) && !/0\.0\.0\.0/.test(rs), 'main.rs: sidecar on 127.0.0.1, port probed on 127.0.0.1 only');
+ok(/\.env\("SCHEDMATE_DATA_DIR", &data\)/.test(rs) && /app_data_dir\(\)/.test(rs), 'main.rs: SCHEDMATE_DATA_DIR is the app data dir');
+ok(/stdin\(Stdio::piped\(\)\)/.test(rs) && /RunEvent::Exit/.test(rs) && /\.kill\(\)/.test(rs), 'main.rs: sidecar killed on exit and tied to the stdin pipe');
+ok(/format!\("http:\/\/127\.0\.0\.1:\{port\}\/"\)/.test(rs) && /healthy\(port\)/.test(rs), 'main.rs: window moves to the sidecar only after /healthz');
+const side = readFileSync(crate + 'sidecar/server.mjs', 'utf8');
+ok(/'127\.0\.0\.1', '::1', 'localhost'\]\.includes\(host\)/.test(side) && /hostPattern/.test(side), 'sidecar: loopback bind only and a Host check');
+ok(/^\/binaries\/$/m.test(readFileSync(crate + '.gitignore', 'utf8')), 'sidecar binaries are gitignored');
 
 console.log(fails ? `FAIL  desktop config: ${fails} of ${n} checks failed` : `PASS  desktop config: ${n} checks`);
 process.exit(fails ? 1 : 0);
