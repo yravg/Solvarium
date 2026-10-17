@@ -11,6 +11,10 @@ import * as DC from '../workspace/logic/dashboardCompose.js';
 import { ssiTornado } from '../analysis/risk/sensitivity.js';
 import { demoChoice, openDemoProject } from '../projects/demo.js';
 
+// the Critical card on a P6 view names P6's rule (state/spider.js p6Cpm): longest path, else total float <= the project's threshold in days of the project calendar
+const p6CritSub = (pv, pct) => { const o = pv.minuteAd.net.options, h = (pv.minuteAd.net.calMeta[o.projCal] || {}).hoursPerDay || 8;
+  return o.criticalType === 'CT_DrivPath' ? tr('ws.fuse.crit_sub_lp', { pct }) : tr('ws.fuse.crit_sub_tf', { pct, d: Math.round(((o.criticalHours || 0) / h) * 100) / 100 }); };
+
 export const dashboardActions = {
   // ---------- dashboard (PlanLab-style overview) ----------
   dashVals(st, dd, statusText, statusBg, statusColor) {
@@ -82,7 +86,7 @@ export const dashboardActions = {
       })(),
       indicators: this.indicatorInputs(), // F52: finish, cost, SPI, CPI, success probability and buffer, coloured by signals
       cards: [
-        { key: 'crit', label: 'Critical', value: String(critIds.length), unit: ' act', sub: sdv ? tr('spider.dash_crit_sub', { pct: Math.round((critIds.length / nAct) * 100) }) : Math.round((critIds.length / nAct) * 100) + '% of activities · zero float', color: '#D9482B', onClick: go('gantt') },
+        { key: 'crit', label: 'Critical', value: String(critIds.length), unit: ' act', sub: sdv ? tr('spider.dash_crit_sub', { pct: Math.round((critIds.length / nAct) * 100) }) : pv ? p6CritSub(pv, Math.round((critIds.length / nAct) * 100)) : Math.round((critIds.length / nAct) * 100) + '% of activities · zero float', color: '#D9482B', onClick: go('gantt') },
         { key: 'health', label: 'Health score', value: score == null ? '—' : String(score), unit: score == null ? '' : '/100', sub: c ? `${c.pass} pass · ${c.warn} warn · ${c.fail} fail` : 'run health checks', color: score == null ? '#8A8264' : score >= 80 ? '#2F6B4F' : score >= 50 ? '#C88A2D' : '#D9482B', onClick: score == null ? this.runDcmaChecks : go('valid'), action: score == null ? { label: 'Run checks', onClick: this.runDcmaChecks } : null },
         { key: 'res', label: 'Over capacity', value: String(overRes), unit: ' res', sub: overRes ? 'peak demand above cap' : 'all within capacity', color: overRes ? '#D9482B' : '#2F6B4F', onClick: () => this.setState({ tab: 'gantt', gantt: { ...(st.gantt || {}), view: 'res' } }) },
         { key: 'scen', label: 'Scenarios', value: String((this.scenarios || []).length), unit: '', sub: this.activeScenarioId ? 'one active' : 'baseline shown', color: '#16261F', onClick: go('agent') },

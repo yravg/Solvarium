@@ -276,6 +276,14 @@ console.log('— 8. days on a P6 view = hours / day_hr_cnt (P6 hours per day), n
   app.state.an.parity.display = 'h:mm';
   ok(app.minuteView().work(mv.a.net.tasks[a.i].dur, a) === '1d 06:00', 'h:mm splits days at day_hr_cnt too: 16 h = 1d 06:00');
   ok(app.cpmForView().TF.B === 0.4, 'the P6 view TF (Dashboard, DCMA) agrees: 0.4');
+  // the Critical card names P6's rule: total float <= the project threshold (critical_drtn_hr_cnt 20 h / day_hr_cnt 10 = 2 d), or longest path
+  const sub = (text) => { const ap = openApp(text, 'p6'); return ap.dashVals(ap.state, ap.displayData(), 'ok', '#fff', '#000').cards.find(c => c.key === 'crit').sub; };
+  const t10 = writeBack(sp10), pct = (n) => Math.round((n / 5) * 100);
+  ok(sub(t10) === tr('ws.fuse.crit_sub_tf', { pct: pct(4), d: 0 }) && !/zero float/.test(sub(t10)), 'Critical card on a P6 view: ' + sub(t10));
+  const s20 = sub(t10.replace('CT_TotFloat\t0', 'CT_TotFloat\t20'));
+  ok(s20 === tr('ws.fuse.crit_sub_tf', { pct: pct(5), d: 2 }), 'threshold 20 h on a 10 h day = 2 d, B (4 h) critical too: ' + s20);
+  const lp = sub(t10.replace('CT_TotFloat\t0', 'CT_DrivPath\t0'));
+  ok(/P6 rule: longest path/.test(lp), 'longest path project: ' + lp);
 }
 
 console.log('— 9. golden (optional): Gantt float / duration cells against P6 stored hours / day_hr_cnt (fixtures.local.json fuse-mdr-a..f) —');
