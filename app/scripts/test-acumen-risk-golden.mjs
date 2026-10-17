@@ -18,6 +18,8 @@
 //           durHist: the run with Acumen's seed draws Acumen's numbers (.NET Random), so its whole-minute durations rounded to whole
 //           hours (half to even) must give each activity's Duration histogram exactly.
 // Prints cells compared, equal and % per metric. SKIPs (exit 0) without AIRL_ACUMEN_DIR / the fixture keys.
+// Gate: exits 1 when det, mean, meanP, P0, P50, P75 or P100 is below 100 %, or detP / rrf below 8 of 8 cells; the stored-result
+// and driver fields (finP, durMean, durHist, evTotal, evActs, actRisk) only report until they reach 100 %.
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { strFromU8 } from 'fflate';
@@ -146,3 +148,8 @@ for (const [key, f] of fixtures) {
 let N = 0, E = 0;
 for (const [m, s] of Object.entries(score)) { N += s.n; E += s.eq; console.log(`  ${m.padEnd(6)} ${s.eq}/${s.n} (${(100 * s.eq / s.n).toFixed(0)} %)`); }
 console.log(`acumen risk golden: ${E}/${N} cells equal (${(100 * E / Math.max(1, N)).toFixed(1)} %)`);
+const failed = ['det', 'mean', 'meanP', 'P0', 'P50', 'P75', 'P100', 'detP', 'rrf'].filter(m => {
+  const x = score[m];
+  return !x || x.eq < x.n || ((m === 'detP' || m === 'rrf') && x.eq < 8);
+});
+if (failed.length) { console.log(`FAIL acumen risk golden: ${failed.join(', ')} not all equal`); process.exit(1); }
