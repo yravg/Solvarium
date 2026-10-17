@@ -53,6 +53,9 @@ pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT_AUTHORITY_INVALID
 const tab = (name) => openTab(pg, '' + name + '');
 const lab = async (name) => await openTab(pg, name);;
 const text = async (sel) => (await pg.innerText(sel)).replace(/\s+/g, ' ').trim();
+// the calculation stamp: the KPI calc-stamp text, or the header chip's title (the chip itself shows only the profile name)
+const STAMP = () => { const e = document.querySelector('[data-testid="calc-stamp"]'), c = document.querySelector('[data-testid="calc-chip"]'); return e ? e.textContent : c ? c.title + ' ' + c.textContent : ''; };
+const stamp = async () => (await pg.evaluate(STAMP)).replace(/\s+/g, ' ').trim();
 const cell = (id, k) => '[data-testid="gt-row-' + id + '"] [data-testid="gt-cell-' + k + '"]';
 const importProject = async (f) => {
   await openTab(pg, 'Projects');
@@ -75,7 +78,7 @@ await importProject(file('synthetic-spider.json', mainFile()));
 ok(/Spider/.test(await text('[data-testid="calc-chip"]')), 'the header chip names the profile: ' + await text('[data-testid="calc-chip"]'));
 await tab('Gantt');
 await pg.waitForSelector('[data-testid="gt-row-A"]');
-ok(/Spider minute CPM/.test(await text('[data-testid="calc-stamp"], [data-testid="calc-chip"]')), 'the KPI status area carries the stamp: ' + await text('[data-testid="calc-stamp"], [data-testid="calc-chip"]'));
+ok(/Spider minute CPM/.test(await stamp()), 'the KPI status area carries the stamp: ' + await stamp());
 ok(/BASELINE · SPIDER CPM/.test(await text('[data-testid="hdr-status"]')), 'the status tag reads BASELINE · SPIDER CPM');
 
 // ---- 2. Gantt: minute dates, float, drag, criticality
@@ -145,12 +148,12 @@ ok(await text(cell('B', 'drag')) === '8h', 'RSC drag: removing B lets A start Mo
 await pg.click('[data-testid="level-caret"]');
 await pg.click('[data-testid="level-field-alapStart"]'); await pg.click('[data-testid="level-dir-desc"]');
 await pg.click('[data-testid="level-spider-rsc"]');
-await pg.waitForFunction(() => /ALAP start descending/.test(document.querySelector('[data-testid="calc-stamp"], [data-testid="calc-chip"]').textContent));
-ok(true, 'the priority field and direction reach the run and the stamp: ' + await text('[data-testid="calc-stamp"], [data-testid="calc-chip"]'));
+await pg.waitForFunction((src) => /ALAP start descending/.test(new Function('return (' + src + ')()')()), STAMP.toString());
+ok(true, 'the priority field and direction reach the run and the stamp: ' + await stamp());
 await pg.click('[data-testid="level-caret"]');
 await pg.click('[data-testid="level-spider-best"]');
 await pg.waitForSelector('[data-testid="toast"]:has-text("Best of variants")');
-ok(/best of variants/i.test(await text('[data-testid="calc-stamp"], [data-testid="calc-chip"]')) && /Solvarium/.test(await text('[data-testid="calc-stamp"], [data-testid="calc-chip"]')), 'Best of variants is labelled as Solvarium\'s own: ' + await text('[data-testid="calc-stamp"], [data-testid="calc-chip"]'));
+ok(/best of variants/i.test(await stamp()) && /Solvarium/.test(await stamp()), 'Best of variants is labelled as Solvarium\'s own: ' + await stamp());
 await pg.click('[data-testid="level-caret"]');
 ok(await pg.isVisible('[data-testid="level-variants"]'), 'the ten variants are listed');
 await pg.click('[data-testid="level-clear"]');
@@ -166,7 +169,7 @@ console.log('profile switch');
 await pg.click('[data-testid="search-settings"]');
 ok(await pg.isVisible('[data-testid="settings-calc-profile"]'), 'the Search settings popover holds the calculation profile');
 await pg.click('[data-testid="settings-profile-day"]');
-ok(/day grid/i.test(await text('[data-testid="calc-chip"]')) && /day grid/i.test(await text('[data-testid="calc-stamp"], [data-testid="calc-chip"]')), 'day grid: chip and stamp follow');
+ok(/day grid/i.test(await text('[data-testid="calc-chip"]')) && /day grid/i.test(await stamp()), 'day grid: chip and stamp follow');
 await openOpts();
 ok(!(await pg.isVisible('[data-testid="gt-unit"]')), 'and the Spider columns are gone');
 await pg.keyboard.press('Escape');
@@ -296,7 +299,7 @@ await pg.click('[data-testid="data-apply"]');
 await tab('Gantt'); await pg.waitForSelector('[data-testid="gt-row-A"]');
 ok(await pg.isVisible('[data-testid="spider-stale"]'), 'an edit the Spider source cannot carry shows the "Spider view is stale" notice');
 ok(/crew/i.test(await text('[data-testid="spider-stale-kinds"]')), 'it says which kind of edit: ' + await text('[data-testid="spider-stale-kinds"]'));
-ok(/STALE/.test(await text('[data-testid="calc-stamp"], [data-testid="calc-chip"]')) && /stale/i.test(await text('[data-testid="calc-chip"]')), 'the stamp and the chip say it too');
+ok(/STALE/.test(await stamp()) && /stale/i.test(await text('[data-testid="calc-chip"]')), 'the stamp and the chip say it too');
 await pg.click('[data-testid="spider-stale-rebuild"]');
 await pg.waitForSelector('[data-testid="toast"]:has-text("rebuilt")');
 ok(!(await pg.isVisible('[data-testid="spider-stale"]')), 'one click on Rebuild Spider view fixes it');
@@ -380,7 +383,7 @@ console.log('P6 profile');
   await pg.click('[data-testid="calc-chip"]');
   ok(await pg.isVisible('[data-testid="calc-menu-day"]') && !(await pg.isVisible('[data-testid="calc-menu-spider"]')), 'the menu offers the day grid and P6, never Spider');
   await pg.click('[data-testid="calc-menu-day"]');
-  ok(/day grid/i.test(await text('[data-testid="calc-chip"]')) && /day grid/i.test(await text('[data-testid="calc-stamp"], [data-testid="calc-chip"]')), 'switched to the day grid');
+  ok(/day grid/i.test(await text('[data-testid="calc-chip"]')) && /day grid/i.test(await stamp()), 'switched to the day grid');
 }
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();

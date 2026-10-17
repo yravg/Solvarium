@@ -108,10 +108,10 @@ export function ProfileChip({ s, open, onToggle, full }) {
   return (
     <div style={{ position: 'relative' }}>
       <button type="button" className={full ? 'stamp tchip' : 'pill' + (s.profile === 'day' ? '' : ' on')} data-testid="calc-chip" aria-expanded={open ? 'true' : 'false'} onClick={s.canSwitch ? onToggle : undefined} title={s.stamp} style={{ cursor: s.canSwitch ? 'pointer' : 'default' }}>
-        {(full ? s.stamp : tr('spider.chip_' + s.profile)) + (s.stale ? (full ? '' : ' · ' + tr('spider.chip_stale')) : s.p6 && !s.p6.checked ? ' · ⚠ ' + tr('ws.p6w.chip') : !full && s.edits ? ' · ' + tr('spider.chip_edits', { n: s.edits }) : '')}{s.canSwitch ? ' ▾' : ''}
+        {tr('spider.chip_' + s.profile) + (s.stale ? ' · ' + tr('spider.chip_stale') : s.p6 && !s.p6.checked ? ' · ⚠ ' + tr('ws.p6w.chip') : !full && s.edits ? ' · ' + tr('spider.chip_edits', { n: s.edits }) : '')}{s.canSwitch ? ' ▾' : ''}
       </button>
       {open && s.canSwitch ? (
-        <div className="export-menu left" data-testid="calc-menu" style={{ width: 300 }}>
+        <div className={'export-menu' + (full ? '' : ' left')} data-testid="calc-menu" style={{ width: 300 }}>
           <div className="menu-hd">{tr('spider.profile_hd')}</div>
           {s.profiles.map(p => <button key={p.key} type="button" className={'export-item' + (p.on ? ' on' : '')} data-testid={'calc-menu-' + p.key} onClick={p.onClick}>{p.label}<span style={{ display: 'block', fontSize: 10, color: '#8A8264', fontFamily: mono }}>{tr('spider.profile_sub_' + p.key)}</span></button>)}
         </div>
