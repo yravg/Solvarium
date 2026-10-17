@@ -25,13 +25,13 @@ export default async function (h) {
   ok(true, 'leaving hides it');
 
   // the native title is set aside while pointed at, and comes back
-  const t0 = await pg.getAttribute(T('ws-pw-open'), 'title');
-  await pg.hover(T('ws-pw-open'));
+  const t0 = await pg.getAttribute(T('ws-view-toggle'), 'title');
+  await pg.hover(T('ws-view-toggle'));
   await pg.waitForSelector(T('wq-tipbubble'), { timeout: 4000 });
-  ok(await pg.getAttribute(T('ws-pw-open'), 'title') == null, 'while the bubble shows there is no second, native tooltip');
+  ok(await pg.getAttribute(T('ws-view-toggle'), 'title') == null, 'while the bubble shows there is no second, native tooltip');
   await pg.mouse.move(5, 5);
   await pg.waitForFunction(() => !document.querySelector('[data-testid="wq-tipbubble"]'));
-  ok(await pg.getAttribute(T('ws-pw-open'), 'title') === t0 && !!t0, 'the title is restored on leave: ' + t0);
+  ok(await pg.getAttribute(T('ws-view-toggle'), 'title') === t0 && !!t0, 'the title is restored on leave: ' + t0);
 
   // keyboard focus shows it too; Esc hides it
   await pg.focus(T('hdr-search'));
@@ -44,9 +44,9 @@ export default async function (h) {
 
   // never blocks input: a click while the bubble shows still lands
   await pg.mouse.move(5, 5);
-  await pg.hover(T('ws-pw-open'));
+  await pg.hover(T('ws-view-toggle'));
   await pg.waitForSelector(T('wq-tipbubble'), { timeout: 4000 });
-  await pg.click(T('ws-pw-open'));
+  await pg.click(T('ws-view-toggle')); await pg.click(T('ws-pw-open'));
   await pg.waitForSelector(T('ws-win-U01'), { timeout: 8000 });
   ok(true, 'a click while the tooltip shows is not swallowed (Project Window opened)');
   ok(await pg.locator(T('wq-tipbubble')).count() === 0, 'pressing hides the tooltip');

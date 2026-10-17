@@ -31,8 +31,8 @@ export function LayoutMenu({ app, iconOnly, getBars }) {
   React.useLayoutEffect(() => { if (!open) { setFlip(false); return; } const el = popRef.current; if (el && !flip && el.getBoundingClientRect().left < 0) setFlip(true); });
   return (
     <div style={{ position: 'relative' }}>
-      <button type="button" className={'ws-hbtn hdr-layout' + (open ? ' open' : '')} data-testid="hdr-layout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} title={tr('ws.hdr.layout')}
-        onClick={() => app.setState(s => ({ menu: s.menu === 'layout' ? null : 'layout', exportOpen: false, twOpen: false }))}><G n="dens" s={14} />{iconOnly ? null : tr('ws.hdr.layout')}</button>
+      <button type="button" className={'ws-hbtn hdr-layout' + (open ? ' open' : '')} data-testid="hdr-layout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} title={tr('ws.hdr.layout')} aria-label={tr('ws.hdr.layout')}
+        onClick={() => app.setState(s => ({ menu: s.menu === 'layout' ? null : 'layout', exportOpen: false, twOpen: false }))}><G n={iconOnly ? 'sliders' : 'dens'} s={14} />{iconOnly ? null : tr('ws.hdr.layout')}</button>
       {open ? (
         <div ref={popRef} style={flip ? { left: 0, right: 'auto' } : undefined} className="export-menu hdr-layout-pop" role="dialog" aria-label={tr('ws.hdr.layout')} data-testid="hdr-layout-pop">
           <div className="menu-hd">{tr('ws.hdr.presets')}</div>

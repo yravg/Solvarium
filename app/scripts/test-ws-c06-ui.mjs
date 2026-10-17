@@ -729,7 +729,7 @@ if (want('host')) {
   await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state && window.__wsApp.state.ready, null, { timeout: 30000 });
   const win = (k) => '[data-testid="ws-win-' + k + '"]';
   // the Project Window lists the six under Cost and materials and opens them
-  await pg.click('[data-testid="ws-pw-open"]'); await pg.waitForSelector('[data-testid="pw"]');
+  await pg.click('[data-testid="ws-view-toggle"]'); await pg.click('[data-testid="ws-pw-open"]'); await pg.waitForSelector('[data-testid="pw"]');
   const cat = await text(pg, '[data-testid="pw-cat-cost"]');
   ok(['F32', 'F58', 'F59', 'F64', 'F68', 'F73'].every(id => cat.includes(id)), 'Project Window > Cost and materials lists F32 F58 F59 F64 F68 F73');
   ok(await pg.getAttribute('[data-testid="pw-entry-F59"]', 'data-state') === 'available', 'F59 is available (not planned)');

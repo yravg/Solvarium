@@ -58,8 +58,13 @@ const FEATURE_ICON = { U01: 'all', F05: 'restore', F03: 'cal', F59: 'layers', F3
 // The group whose ribbon shows: the one picked on the tab row (valid while you stay on that screen), else the active screen's group.
 export const ribbonGroup = (app) => {
   const r = app.state.ribbonGrp, cur = app.state.tab;
+  if (fuseActive(app.state)) return 'fuse';
   return r && r.tab === cur ? r.g : groupOf(cur) || 'plan';
 };
+
+// Fuse mode (sticky, set by the Fuse tab): on while the open screen is one the Fuse strip leads to; any other group tab, or a screen outside the strip, ends it.
+export const fuseFlowTab = (tab) => FLOW.some(f => f[1] === tab);
+export const fuseActive = (st) => !!st.fuseMode && fuseFlowTab(st.tab);
 
 export function fuseStrip(ctx, tabs) {
   const { t } = ctx;
@@ -156,7 +161,7 @@ export function ribbonModel(gid, ctx, tabs) {
 }
 
 // Icon toolbars (Primavera style): one bar per header group, plus Edit. `order` is the user's drag order; unknown ids are dropped and any group not listed goes at the end.
-export function barOrder(order, ids = [...GROUPS.map(g => g.id), 'edit']) {
+export function barOrder(order, ids = [...GROUPS.filter(g => g.tabs.length).map(g => g.id), 'edit']) {
   const keep = [];
   for (const id of Array.isArray(order) ? order : []) if (ids.includes(id) && !keep.includes(id)) keep.push(id);
   return [...keep, ...ids.filter(id => !keep.includes(id))];
@@ -188,5 +193,5 @@ export const maintainOn = (rp) => (rp.maintain == null ? !rp.icons : !!rp.mainta
 // the sub-screen cluster only for the open screen); off: the clusters of the open group, as before.
 export function toolbarBars(gid, ctx, tabs, maintain) {
   if (!maintain) return ribbonModel(gid, ctx, tabs).map(c => ({ id: tbId(gid, c), gid, c }));
-  return GROUPS.flatMap(g => ribbonModel(g.id, ctx, tabs).filter(c => c.id !== 'edit' || g.id === 'schedule').map(c => ({ id: tbId(g.id, c), gid: g.id, c })));
+  return GROUPS.filter(g => g.tabs.length).flatMap(g => ribbonModel(g.id, ctx, tabs).filter(c => c.id !== 'edit' || g.id === 'schedule').map(c => ({ id: tbId(g.id, c), gid: g.id, c })));
 }

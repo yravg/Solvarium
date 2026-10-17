@@ -17,9 +17,8 @@ import { modelLabel } from '../agent/models.js';
 import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './SpiderBits.jsx';
 import { HeaderButtons } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
-import NavSeg from '../workspace/shell/NavSeg.jsx';
 import { useNavMode } from '../workspace/logic/navMode.js';
-import { Ribbon, GroupTabs, MetaBar, KpiChips, RibbonMode, RibbonMenus, RibbonControls } from '../workspace/shell/Ribbon.jsx';
+import { Ribbon, GroupTabs, MetaBar, KpiChips, RibbonFold, RibbonMenus, DisplayMenu, RibbonControls } from '../workspace/shell/Ribbon.jsx';
 import { useBar } from '../workspace/shell/ShellBar.jsx';
 import LayoutPresets from '../workspace/shell/LayoutPresets.jsx';
 import QuickPins from '../workspace/shell/QuickPins.jsx';
@@ -312,6 +311,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
           {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
           {app && app.wsOpen ? <LayoutPresets app={app} tabs={tabMap} /> : null}
+          <RibbonControls />
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           {v.kpiVisible ? <KpiChips v={kpiFive(v)} /> : null}
           <div style={{ position: 'relative' }}>
@@ -349,11 +349,10 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
         <div className="gt-tabs" data-nav="groups">
           <HeaderButtons app={app} v={v} />
           {tree ? null : <GroupTabs app={app} v={v} tabs={tabMap} />}
-          <MetaBar app={app} v={v} m={m} tabs={tabMap} />
-          <RibbonControls />
+          <MetaBar app={app} v={v} />
           <RibbonMenus app={app} m={m} tabs={tabMap} />
-          <NavSeg />
-          {tree ? null : <RibbonMode />}
+          <DisplayMenu app={app} m={m} tabs={tabMap} tree={tree} />
+          {tree ? null : <RibbonFold />}
         </div>
         {tree ? null : <Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} />}
       </div>
