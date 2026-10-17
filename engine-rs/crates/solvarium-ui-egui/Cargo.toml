@@ -1,0 +1,26 @@
+[package]
+name = "solvarium-ui-egui"
+description = "egui desktop prototype of the Solvarium Gantt and dashboard (RS-UI.1)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "solvarium-egui"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+eframe = { version = "=0.37.0", default-features = false, features = ["accesskit", "default_fonts", "glow"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+egui_kittest = { version = "=0.37.0", features = ["wgpu", "snapshot", "eframe"] }
+
+# winit needs a windowing backend on Linux (CI builds the workspace there); x11 loads its libraries at run time
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { version = "=0.37.0", default-features = false, features = ["x11"] }

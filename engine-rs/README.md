@@ -19,6 +19,7 @@ From `engine-rs/`: `cargo test`, `cargo run -p solvarium-cli -- rng 42 5`.
 |---|---|---|
 | `solvarium-core` | `Mulberry32` (engine RNG), `Calendar` (makeCalendar, addWork, snapStart, minStartForFinish, maxStartForFinish, advanceWork, wdBefore, wdBetween) | done, golden-tested |
 | `solvarium-cli` | `solvarium rng <seed> [count]` | stub |
+| `solvarium-ui-egui` | egui Gantt + dashboard prototype on a JS-exported schedule (RS-UI.1, see its README) | prototype |
 
 Planned, in this order: `solvarium-cpm` (solveCPM), `solvarium-airl` (airl, makeOrder), `solvarium-opt` (costs, drag,
 memetic kernel), `solvarium-wasm`. Constraints, LOE, splits, ARCL modules and Spider stay in JavaScript.

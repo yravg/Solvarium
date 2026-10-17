@@ -17,6 +17,13 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
 
 - RS-CLI.1 (2026-10-17): `solvarium rng <seed> [count]`.
 
+## RS-UI: user interface
+
+- RS-UI.1 (2026-10-17): `solvarium-ui-egui` (binary `solvarium-egui`), an egui 0.37 prototype of the Gantt (table +
+  timeline, WBS bands, links, float, zoom, histogram on the same day axis) and a small dashboard, light and dark, on a
+  schedule exported by `app/scripts/export-egui-sample.mjs`. kittest smoke test through AccessKit; screenshots and the
+  egui assessment in the crate README. Prototype only, not wired to the app.
+
 ## RS-CPM, RS-AIRL, RS-OPT, RS-WASM
 
 Not started.
