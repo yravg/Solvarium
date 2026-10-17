@@ -237,6 +237,8 @@ jobs:
       # FinMat (PRD 18.13): financing instalments into F64, Time x Location layouts into F72 (synthetic; shapes assumed)
       - run: npm run test:spider-finmat
       - run: npm run test:spider-floats
+      - run: npm run test:fuse
+      - run: npm run test:fuse-golden
       # Spider resource-constrained scheduling (RSC Advance) on the minute CPM: synthetic hand-computed levelling (real exports are optional and skip here)
       - run: npm run test:spider-rsc
       - run: npm run test:spider-varload
