@@ -259,6 +259,8 @@ export function spiderExportFields(r) {
     f_FlexFinH: pos(r.flexFinH), f_FlexFinD: pos(r.flexFinD), f_FlexStartH: pos(r.flexStartH), f_FlexStartD: pos(r.flexStartD),
     f_Critical: r.critical ? '1' : '', f_CritType: r.critType || '', NumDays: r.numDays,
   };
+  // a hammock: Spider writes its super / flex reserves in hours only, the days blank (FinMat X6: H 91, D blank; its FreeD and ReservD are written)
+  if (r.hammock) x.ReservSuperD = x.f_ReservSuperNegD = x.f_FlexStartD = x.f_FlexFinD = '';
   // WITHOUTFLOAT Y (r.withoutFloat, probe MODE09): Spider keeps only the total / finish float, NumDays, critical and DRAG; Super, Flex, Free, signed and CritType columns are blank (null)
   if (r.withoutFloat) for (const k of Object.keys(x)) if (/^(ReservSuper|f_ReservSuperNeg|f_ReservNeg|f_FreeReserv|f_Flex)/.test(k) || k === 'f_CritType') x[k] = null;
   return x;
