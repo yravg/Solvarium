@@ -222,7 +222,10 @@ export function analyseProject(project, cpm, startIso, settings) {
  * ASSUMED: the rates are the project analysis' (investment line for the costs, receipts line for the payments, settings.useDiscount off = 0), each activity discounted to the
  * period of its own first amount (not the project's first period), and the F73 field selection does not apply (an activity has no components to pick).
  */
-export function analyseActivities(project, cpm, startIso, settings) {
+export function analyseActivities(project, cpm, startIso, settings) { return activityFinance(activityCashFlows(project, cpm, startIso, settings)); }
+
+/** The input of activityFinance: the options, the two rates, the dates and per activity its dated amounts { date, amount, rec } (rec = a payment). Plain data (the Rust port's input). */
+export function activityCashFlows(project, cpm, startIso, settings) {
   const x = project.ext || {}, ext = normalizeInvestment(x.F73 || { src: 'project' }, project), st = settings || ext.settings;
   const ctx = makeCtx(project, cpm, startIso);
   const cost = C.normalizeModel(x.F32, project), calc = C.calcModel(cost, ctx, { materials: M.normalizeMaterials(x.F59) });
@@ -230,18 +233,24 @@ export function analyseActivities(project, cpm, startIso, settings) {
   const add = (id, item) => { if (!by.has(id)) by.set(id, []); by.get(id).push(item); };
   for (const l of calc.lines) if (l.act != null && !funding.has(l.comp)) for (const [t, v] of l.daily) if (v > 0) add(l.act, { date: dayToIso(startIso, t), amount: -v, rec: false });
   for (const r of ext.generated) if (r.id != null) add(r.id, { date: r.due, amount: +r.amount || 0, rec: true });
-  const i0 = ext.comps[0] || {}, i1 = ext.comps[1] || {}, rate = (c) => (st.useDiscount ? c.rate ?? 8 : 0), out = new Map();
-  const run = (items) => { const from = items.map(i => i.date).sort()[0], flows = (rec) => FN.periodFlows(items.filter(i => i.rec === rec), st.period, from);
-    return analyse({ components: [{ name: 'Investment', code: 'INV', rate: rate(i0), capitalise: !!i0.capitalise, capRate: i0.capRate, flows: flows(false) },
-      { name: 'Receipts', code: 'REC', rate: rate(i1), capitalise: !!i1.capitalise, capRate: i1.capRate, flows: flows(true) }], period: st.period, method: st.method, at: st.at, rateBasis: st.rateBasis }); };
+  // the rates as analyse() reads them (+rate || 0; a blank capitalisation rate is none)
+  const i0 = ext.comps[0] || {}, i1 = ext.comps[1] || {}, line = (c) => ({ rate: +(st.useDiscount ? c.rate ?? 8 : 0) || 0, capitalise: !!c.capitalise, capRate: c.capRate != null && c.capRate !== '' ? +c.capRate : null });
+  return { period: st.period, method: st.method, at: st.at, payback: st.payback, rateBasis: st.rateBasis, inv: line(i0), rec: line(i1), startIso, ddIso: dayToIso(startIso, project.dataDate | 0), acts: [...by] };
+}
+
+/** activityCashFlows -> Map(activity id -> { npv, irr, mirr, npvPlan, irrPlan, payback }). Pure (the reference of engine-rs solvarium-fields finance.rs). */
+export function activityFinance({ period, method, at, payback, rateBasis, inv, rec, startIso, ddIso, acts }) {
+  const out = new Map();
+  const run = (items) => { const from = items.map(i => i.date).sort()[0], flows = (r) => FN.periodFlows(items.filter(i => i.rec === r), period, from);
+    return analyse({ components: [{ name: 'Investment', code: 'INV', ...inv, flows: flows(false) }, { name: 'Receipts', code: 'REC', ...rec, flows: flows(true) }], period, method, at, rateBasis }); };
   // RS-FLD.2: [Remaining] = the same analysis on the amounts dated on or after the data date (help idh_setupcalccost: the remaining scheduled part; all of it without actuals).
   // Payback period (help idh_calceconeffect: the date income equals the funds invested) = the day the cumulative undiscounted flow of the activity reaches zero, first or
   // last crossing per the settings. ASSUMED (no export carries them): remaining amounts discounted to their own first period (none left: NPV 0), payback counted by day, not by analysis period.
-  const ddIso = dayToIso(startIso, project.dataDate | 0), dayOf = (iso) => isoToDay(startIso, iso);
-  for (const [id, items] of by) {
+  const dayOf = (iso) => isoToDay(startIso, iso);
+  for (const [id, items] of acts) {
     const r = run(items), rest = items.filter(i => i.date >= ddIso), q = rest.length ? run(rest) : null;
     const d0 = Math.min(...items.map(i => dayOf(i.date))), daily = []; for (const i of items) { const k = dayOf(i.date) - d0; daily[k] = (daily[k] || 0) + i.amount; }
-    const pb = paybackSolve(Array.from(daily, x => x || 0), { which: st.payback }).at;
+    const pb = paybackSolve(Array.from(daily, x => x || 0), { which: payback }).at;
     out.set(id, { npv: r.npv, irr: r.irr, mirr: r.mirr, npvPlan: q ? q.npv : 0, irrPlan: q ? q.irr : null, payback: pb == null ? null : dayToIso(startIso, d0 + Math.ceil(pb - 1e-9)) });
   }
   return out;

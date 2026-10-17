@@ -28,17 +28,18 @@ import { withExt } from './resModel.js';
 import { readCentres, centreQuantity } from './resMaster.js';
 import { actRowOf } from './c02common.js';
 import { switchState } from './switches.js';
-import { evaCompute } from './eva.js';
+import { evaCompute, evaActivities } from './eva.js';
 import { managerTexts, messageCounts } from './ganttExtraCols.js';
 import { spiderExportFields } from '../../analysis/parity/spiderFloats.js';
 import { setUserField, setRole, gridEditDenied, gridHidden, ROLES as USER_ROLES } from './access.js';
-import { analyseProject, analyseActivities, normalizeInvestment } from './financeCommands.js';
+import { analyseProject, activityCashFlows, activityFinance, normalizeInvestment } from './financeCommands.js';
 import { percentiles, probBy } from '../../analysis/risk/sensitivity.js';
 import { fields as riskFields } from './spiderFields/risk.js';
 import { viewDef, rawTable, rawCell, rawCount, rawEditable, editRawCell } from './tableViews.js';
 import { fields as attrFields } from './spiderFields/attrs.js';
 import * as ASG from './spiderFields/assign.js';
-import { spiderCosts } from './spiderFields/cost.js';
+import { spiderCosts, spiderCostRows } from './spiderFields/cost.js';
+import { engineApi } from '../../engine/engineApi.js';
 
 export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials', 'materialSets', 'users', 'project', 'teams'];
 // T-01: the other views of the catalogue pane (tableViews.js) are raw: parked Spider tables shown read-only from the import carry, so they have no saved layout of their own
@@ -118,11 +119,11 @@ function objOf(project, ctx) {
 const objExp = (project, a, r, mod, ctx) => (r == null ? null : mod === 'actual' ? r.actual : mod === 'remaining' ? r.planned : mod === 'fixed' ? r.fixed : mod === 'profile' ? r.profile
   : mod === 'perHour' || mod === 'perVolume' ? expVal(project, a, r.total, mod, ctx) : r.total);
 // T-03: the per-activity investment columns (ctx.invest, the "Per-activity investment columns" toggle of the chooser), one analysis per project and schedule
-const invCache = new WeakMap();
+const invCache = new WeakMap(), finRows = (fin) => [...activityFinance(fin).values()]; // RS-FLD.4: Rust (engineApi.fieldsFinance) or this JS
 function invOf(project, ctx) {
   const cpm = ctx.cpm; if (!cpm || !cpm.S) return null;
   const hit = invCache.get(project); if (hit && hit.cpm === cpm && hit.dd === project.dataDate) return hit.map; // the [Remaining] values move with the data date
-  let map = null; try { map = analyseActivities(project, cpm, isoOfDay(ctx.day0 != null ? ctx.day0 : 0, 0)); } catch { map = null; }
+  let map = null; try { const fin = activityCashFlows(project, cpm, isoOfDay(ctx.day0 != null ? ctx.day0 : 0, 0)), r = engineApi.fieldsFinance(fin, finRows); map = new Map(fin.acts.map(([id], i) => [id, r[i]])); } catch { map = null; }
   invCache.set(project, { cpm, dd: project.dataDate, map }); return map;
 }
 /** T-03: the NPV / IRR / MIRR fields (project row and per activity) need a discount rate; the chooser lists them disabled with the reason when the project has none. */
@@ -179,9 +180,11 @@ const p80Of = (risk, k) => pctsOf(risk, k)[80];
 /** T-03 "Risk modifier values" of the chooser: one row per risk of the Monte Carlo run, shown with its name in brackets. ASSUMED: the value is the probability of the risk, "+12.0 % (R1)"; Spider's own format is not documented. */
 export const riskModifierValues = (risk) => (risk && Array.isArray(risk.events) ? risk.events.slice(0, 50).map(e => ({ name: String(e.id), shown: '+' + (Number(e.prob) || 0).toFixed(1) + ' % (' + e.id + ')' })) : []);
 const evaCache = new WeakMap();
+const evaVia = (input) => engineApi.fieldsEva(input, evaActivities); // RS-FLD.4: the activity rows in Rust, evaActivities as the fallback
+const costVia = (input) => engineApi.fieldsCost(input, spiderCostRows); // RS-FLD.4: the Spider cost rows in Rust, spiderCostRows as the fallback
 const evaRows = (project, cpm) => { if (!cpm || !cpm.S) return new Map(); // like the cost columns: nothing until the schedule is solved
   const hit = evaCache.get(project); if (hit && hit.cpm === cpm && hit.dd === project.dataDate) return hit.m; // like invOf: a re-solve or a data-date move recomputes
-  let r; try { r = evaCompute({ project }); } catch { r = null; } const m = new Map(r && r.ok ? r.activities.map(x => [x.id, x]) : []); evaCache.set(project, { cpm, dd: project.dataDate, m }); return m; };
+  let r; try { r = evaCompute({ project, activityRows: evaVia }); } catch { r = null; } const m = new Map(r && r.ok ? r.activities.map(x => [x.id, x]) : []); evaCache.set(project, { cpm, dd: project.dataDate, m }); return m; };
 // the Spider minute-CPM row of an activity (a day-grid float row has no moments) and one of its moments as a day index from ctx.day0 (last = the last working day of a finish)
 const spRowOf = (ctx, a) => { const r = ctx.sp && ctx.day0 != null ? ctx.sp(a.id) : null; return r && r.ES != null ? r : null; };
 const spDay = (ctx, a, k, last) => { const r = spRowOf(ctx, a), ms = r ? r[k] : null; return ms == null ? undefined : Math.floor((ms - (last && a.dur > 0 ? 1 : 0) - ctx.day0) / 86400000); };
@@ -272,7 +275,7 @@ export function catalog(view, project, ctx = {}) {
     // remaining work: a Spider project's is the duration its minute CPM schedules (hours, and days of the activity's mean working day), else the day grid's
     const remH = (a) => { const r = spRowOf(ctx, a); return r && r.durH != null ? r.durH : rem(a) * hpdOf(project, a); }, remOf = (a) => { const r = spRowOf(ctx, a); return r && r.durD != null ? r.durD : rem(a); };
     // a Spider project's costs from its cost tables (spiderFields/cost.js: remaining / actual / total), else the day grid's rate card
-    let spc; const spCost = (a) => { if (spc === undefined) spc = spiderCosts(project, remH); return spc ? spc.get(a.id) : null; }, costOf = (a) => { const c = spCost(a); return c ? c.total : costPlan(project, a); };
+    let spc; const spCost = (a) => { if (spc === undefined) spc = spiderCosts(project, remH, costVia); return spc ? spc.get(a.id) : null; }, costOf = (a) => { const c = spCost(a); return c ? c.total : costPlan(project, a); };
     const S = (a) => (cpm.S ? cpm.S[a.id] : null), Fi = (a) => (cpm.F && cpm.F[a.id] != null ? (a.dur > 0 ? cpm.F[a.id] - 1 : cpm.F[a.id]) : null);
     const list = [
       F('id', 'ID', 'Code', 'primary', 'text', { editable: !ctx.spider, w: 64, frozen: true, form: 'code' }),

@@ -132,6 +132,49 @@ pub fn fields_assign(input: &str) -> String {
     .to_string()
 }
 
+/// RS-FLD.4: one cost / finance / EVA family over its JSON input: `{"rows":..}` or `{"error":..,"unsupported":true}` (the caller answers with the JS family).
+fn family(
+    name: &str,
+    input: &str,
+    run: impl FnOnce(&Value) -> Result<Value, solvarium_fields::js::InputError>,
+) -> String {
+    match serde_json::from_str::<Value>(input)
+        .map_err(|e| format!("bad {name} input ({e})"))
+        .and_then(|v| run(&v).map_err(|e| e.to_string()))
+    {
+        Ok(rows) => json!({ "rows": rows }),
+        Err(why) => refuse(format!("{why}: the JS {name} fields answer")),
+    }
+    .to_string()
+}
+
+/// RS-FLD.4: the cost fields (`solvarium_fields::cost::spider_cost_rows`) of `spiderCostRows` input `{ tables, acts }`: `rows` = one
+/// `{ plan, fact, total, comps }` per activity, or `null` when the project has no cost components.
+#[wasm_bindgen]
+pub fn fields_cost(input: &str) -> String {
+    family("cost", input, |v| {
+        solvarium_fields::cost::spider_cost_rows(v).map(|r| json!(r))
+    })
+}
+
+/// RS-FLD.4: the per-activity NPV / IRR / MIRR / payback (`solvarium_fields::finance::activity_finance`) of `activityCashFlows` JSON:
+/// `rows` = one `{ npv, irr, mirr, npvPlan, irrPlan, payback }` per entry of `acts`, in order.
+#[wasm_bindgen]
+pub fn fields_finance(input: &str) -> String {
+    family("finance", input, |v| {
+        solvarium_fields::finance::activity_finance(v).map(Value::Array)
+    })
+}
+
+/// RS-FLD.4: the per-activity earned value / earned schedule (`solvarium_fields::eva::eva_activities`) of `evaActivities` JSON
+/// `{ dd, pf, hpd, acts }`: `rows` = one activity object per entry of `acts`, in order.
+#[wasm_bindgen]
+pub fn fields_eva(input: &str) -> String {
+    family("eva", input, |v| {
+        solvarium_fields::eva::eva_activities(v).map(Value::Array)
+    })
+}
+
 /// RS-WASM.2: `createOptimizer`'s fast path (`solvarium_opt::Search`) as a stepper. `new SearchRun(project, opts)` takes
 /// the `solve_cpm` project JSON and `{ seed, iters, samples?, warmStarts? }` (seed already `>>> 0`); it throws a message
 /// when the project leaves the fast path, a number is off, or JS would throw (a cycle): the caller then runs the JS
