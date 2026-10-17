@@ -1131,14 +1131,23 @@ function createFastOptimizer(project, opts = {}) {
   }
   const cmp = (a, b) => (a.mk - b.mk) || (a.sf - b.sf);
 
-  // regret-biased biased-random sampling over the eligible set, key = rule value
+  // regret-biased biased-random sampling over the eligible set, key = rule value.
+  // Weight = regret^alpha with alpha in quarter steps, built from * and Math.sqrt only: both are correctly rounded
+  // (IEEE 754), while Math.pow is the C library's and differs by an ulp between platforms, which changes the draw.
   function sampleOrder(alpha, K) {
+    const a4 = Math.round(alpha * 4), ip = a4 >> 2, half = a4 & 2, quarter = a4 & 1;
     const npred = new Int32Array(n); for (let i = 0; i < n; i++) npred[i] = preds[i].length;
     const elig = []; for (let i = 0; i < n; i++) if (!npred[i]) elig.push(i);
     const order = [];
     while (order.length < n) {
       let mx = -Infinity; for (const i of elig) if (K[i] > mx) mx = K[i];
-      let tot = 0; const w = elig.map(i => { const v = Math.pow(mx - K[i] + 1, alpha); tot += v; return v; });
+      let tot = 0; const w = elig.map(i => {
+        const x = mx - K[i] + 1; let v = 1;
+        for (let k = 0; k < ip; k++) v *= x;
+        if (half) v *= Math.sqrt(x);
+        if (quarter) v *= Math.sqrt(Math.sqrt(x));
+        tot += v; return v;
+      });
       let r = rnd() * tot, pick = elig.length - 1;
       for (let q = 0; q < elig.length; q++) { r -= w[q]; if (r <= 0) { pick = q; break; } }
       const act = elig[pick]; elig.splice(pick, 1); order.push(act);
