@@ -43,12 +43,12 @@ ok(rows.some(r => r.own && r.group === 'extra' && r.field.key === 'dur' && r.cod
 // 2. binding: same units only
 const by = new Map(rows.map(r => [r.code, r]));
 ok(by.get('DurPlanD').field && by.get('DurPlanD').field.key === 'remain', 'Duration, Days [Remaining] reads the remaining working days');
-ok(!by.get('DurPlan').field && by.get('Reserv').field.key === 'tfH' && by.get('f_FreeReservH').field.key === 'ffH', 'the Hours twins never read the day-valued catalog columns (floats read the hour values of the Spider float set)');
+ok(by.get('DurPlan').field.key === 'durPlanH' && by.get('Reserv').field.key === 'tfH' && by.get('f_FreeReservH').field.key === 'ffH', 'the Hours twins never read the day-valued catalog columns (floats read the hour values of the Spider float set)');
 ok(by.get('ReservD').field.key === 'tf' && by.get('f_FreeReservD').field.key === 'ff', 'Float total / free, Days read the CPM floats');
 ok(by.get('f_DRAGH').field && by.get('f_DRAGH').field.alt === 'f_DRAGH', 'a catalog field named with the Spider code binds by code');
 ok(fieldSource(by.get('Name'), proj()) === 'calc' && fieldSource(by.get('f_Model'), proj()) === 'none', 'value source: computed, or none (blank cells, marked in the list)');
 // RS-FLD.1: how many of Spider's standard fields SchedMate computes. Raise COMPUTED_FLOOR with every field wired; a drop fails. Target: all of them.
-const COMPUTED_FLOOR = 89;
+const COMPUTED_FLOOR = 98;
 const std = rows.filter(r => !r.own), computed = std.filter(r => r.field).length;
 ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed standard fields: ${computed} of ${std.length} (floor ${COMPUTED_FLOOR})`);
 // RS-FLD.2 floats on a day grid project (reserveView.daygridAnalysis, no Spider file), by hand: Mon-Fri 8 h days; A 3 d -> B 2 d, C 1 d alone.
@@ -66,6 +66,16 @@ ok(std.length === SPIDER_FIELDS.length && computed >= COMPUTED_FLOOR, `computed 
   ok(vals('A') === '0,0,0,0,0,0,0,0,0,3' && vals('B') === '0,0,0,0,0,0,0,0,0,2', 'A, B on the critical path: no float, 3 and 2 working days: ' + vals('A') + ' | ' + vals('B'));
 }
 
+// RS-FLD.2 links, assignments, hours, by hand: A (3 d, 2 Crew) -> B FS, A -> C SS+1, C -> B FF; 8 h days. Chat: 2 messages on A.
+{
+  const lp = { ...proj(), activities: [{ id: 'A', name: 'Dig', dur: 3, preds: [], req: { R: 2 } }, { id: 'C', name: 'Form', dur: 2, preds: [{ id: 'A', type: 'SS', lag: 1 }] },
+    { id: 'B', name: 'Pour', dur: 2, status: 'Active', remain: 1, preds: [{ id: 'A', type: 'FS', lag: 0 }, { id: 'C', type: 'FF', lag: 0 }] }],
+    ext: { F74: { org: { chat: { threads: [{ scope: 'activity', activityId: 'A', messages: [{}, {}] }] } } } } };
+  const fl = fieldColumns(lp, ['f_SuccOpers', 'f_SuccOpersEnd', 'f_PredOpersBeg', 'f_Resources', 'DurPlan', 'DurFact', 'DurSum', 'f_MessagesNumber'], { cpm: {} });
+  const row = (id) => fl.cols.map(c => fl.text(c, lp.activities.find(x => x.id === id))).join(' | ');
+  ok(row('A') === 'CSS+1, B | B | ' + ' | Crew | 24 | 0 | 24 | 2', 'A: successors CSS+1 (Predecessors format) and B, from finish only B, 2 Crew, 24 h, 2 messages: ' + row('A'));
+  ok(row('B') === ' |  | A | ' + ' | 8 | 8 | 16 | 0', 'B: predecessors to start only A (C FF ends at the finish), 8 h left of 16: ' + row('B'));
+}
 // RS-FLD.2 Earned Value per activity, by hand (help idh_costanal): A costs 100 over 4 days of a 7-day week, data date day 2, 50 % done, 60 spent.
 // BAC 100, BCWS 50, BCWP 50, ACWP 60, CV -10: CV% -10/60 = -16.667, SV% 0, CPI% 83.333, SPI% 100, PSc 50, PSp 50, PF 1.2, EAC 60 + 50 x 1.2 = 120,
 // VAC -20, VAC% -20/120 = -16.667, TCPI (100 - 50) / (120 - 60) = 0.8333.
