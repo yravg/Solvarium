@@ -13,6 +13,27 @@
 # the folder library is off unless a folder is mounted and SCHEDMATE_LIBRARY_DIR is set.
 ARG NODE_IMAGE=node:24-alpine
 
+# ---------------------------------------------------------------- wasm
+# RS-WASM.3: the Rust engine the app runs by default (app/src/engine/engineApi.js), the same two commands as
+# app/scripts/build-engine-wasm.mjs. A failure here fails the image: no silent JS-only build. wasm-bindgen must equal
+# the crate's pinned version (engine-rs/crates/solvarium-wasm/Cargo.toml); the tarball is checked against its published sha256.
+FROM rust:1.99.1-slim-bookworm AS wasm
+ARG TARGETARCH
+WORKDIR /src
+RUN rustup target add wasm32-unknown-unknown \
+ && apt-get update && apt-get install -y --no-install-recommends wget && rm -rf /var/lib/apt/lists/* \
+ && case "${TARGETARCH:-amd64}" in \
+      amd64) t=x86_64-unknown-linux-musl; sum=82d12bb940e2d4e72e0d5605387fc1b8ca179044e012b620f0ce4e7440e8320e ;; \
+      arm64) t=aarch64-unknown-linux-musl; sum=2ed4351c35dd9440308bbb02767d47ea278efe851a52465300f3c94f5b6c2a87 ;; \
+      *) echo "no wasm-bindgen binary for $TARGETARCH" >&2; exit 1 ;; \
+    esac \
+ && wget -q -O /tmp/wb.tar.gz "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.129/wasm-bindgen-0.2.129-$t.tar.gz" \
+ && echo "$sum  /tmp/wb.tar.gz" | sha256sum -c - \
+ && tar xzf /tmp/wb.tar.gz -C /tmp && mv "/tmp/wasm-bindgen-0.2.129-$t/wasm-bindgen" /usr/local/bin/ && rm -rf /tmp/wb.tar.gz /tmp/wasm-bindgen-*
+COPY engine-rs/ ./engine-rs/
+RUN cargo build --locked --manifest-path engine-rs/Cargo.toml -p solvarium-wasm --release --target wasm32-unknown-unknown \
+ && wasm-bindgen --target web --no-typescript --out-dir /pkg engine-rs/target/wasm32-unknown-unknown/release/solvarium_wasm.wasm
+
 # ---------------------------------------------------------------- build
 FROM ${NODE_IMAGE} AS build
 WORKDIR /src/app
@@ -30,9 +51,11 @@ COPY app/ ./
 # src/help/HelpHost.jsx imports ../../../CHANGELOG.md?raw: the one file the app build reads from outside app/
 COPY CHANGELOG.md /src/CHANGELOG.md
 COPY deploy/serve.mjs /src/deploy/serve.mjs
+COPY --from=wasm /pkg ./src/engine/wasm/pkg
 ARG COMMIT=
 ENV SCHEDMATE_COMMIT=${COMMIT}
 RUN npm run build \
+ && ls dist/assets/*.wasm > /dev/null || { echo "the Rust engine (.wasm) is missing from the build" >&2; exit 1; } \
  && node /src/deploy/serve.mjs --precompress /src/app/dist \
  && if [ -n "$COMMIT" ]; then grep -rlq "$(printf '%s' "$COMMIT" | cut -c1-7)" dist/assets || { echo "commit stamp missing from the build" >&2; exit 1; }; fi \
  && test ! -e dist/data

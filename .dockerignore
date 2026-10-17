@@ -49,6 +49,7 @@ server
 *.md
 # the Help screen imports it at build time (app/src/help/HelpHost.jsx ?raw)
 !CHANGELOG.md
-# Rust engine build output (engine-rs/ is not part of the image)
+# Rust engine build output (the wasm stage of deploy/Dockerfile builds engine-rs/ itself)
 engine-rs/target
+engine-rs/crates/solvarium-desktop/target
 app/src/engine/wasm/pkg
