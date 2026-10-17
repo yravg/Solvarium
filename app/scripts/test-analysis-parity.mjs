@@ -222,12 +222,12 @@ async function xmlSection() {
 const DAY5 = '(0||CalendarData()((0||DaysOfWeek()((0||1()())' + [2, 3, 4, 5, 6].map(d => `(0||${d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))`).join('') + '(0||7()())))(0||Exceptions()())))';
 const DAY24 = '(0||CalendarData()((0||DaysOfWeek()(' + [1, 2, 3, 4, 5, 6, 7].map(d => `(0||${d}()((0||0(s|00:00|f|00:00)())))`).join('') + '))(0||Exceptions()())))';
 const TASKF = ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'act_start_date', 'act_end_date', 'cstr_type', 'cstr_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'restart_date', 'reend_date', 'total_float_hr_cnt', 'expect_end_date', 'suspend_date', 'resume_date'];
-function xer({ tasks, links, so = {}, dd = '2024-10-14 08:00', ps = '2024-10-14 08:00' }) {
+function xer({ tasks, links, so = {}, dd = '2024-10-14 08:00', ps = '2024-10-14 08:00', cals = [] }) {
   const sof = { sched_retained_logic: 'Y', sched_progress_override: 'N', sched_float_type: 'FT_FF', sched_calendar_on_relationship_lag: 'rcal_Predecessor', sched_open_critical_flag: 'N', sched_outer_depend_type: 'SD_None', ...so };
   return [
     'ERMHDR\t19.12\t2024-10-14\tProject\tadmin\tadmin\tAIRL\tProject Management\tUSD',
     '%T\tCALENDAR', '%F\tclndr_id\tdefault_flag\tclndr_name\tclndr_type\tday_hr_cnt\tclndr_data',
-    '%R\t1\tY\tStandard\tCA_Base\t8\t' + DAY5, '%R\t2\tN\tRound the clock\tCA_Base\t24\t' + DAY24,
+    '%R\t1\tY\tStandard\tCA_Base\t8\t' + DAY5, '%R\t2\tN\tRound the clock\tCA_Base\t24\t' + DAY24, ...cals.map(([id, data]) => `%R\t${id}\tN\tCal ${id}\tCA_Base\t8\t${data}`),
     '%T\tPROJECT', '%F\tproj_id\tproj_short_name\tclndr_id\tplan_start_date\tlast_recalc_date\texport_flag\tcritical_path_type\tcritical_drtn_hr_cnt', `%R\t1\tSYN\t1\t${ps}\t${dd}\tY\tCT_TotFloat\t0`,
     '%T\tSCHEDOPTIONS', '%F\tproj_id\t' + Object.keys(sof).join('\t'), '%R\t1\t' + Object.values(sof).join('\t'),
     '%T\tPROJWBS', '%F\twbs_id\tproj_id\tproj_node_flag\twbs_short_name\twbs_name\tparent_wbs_id', '%R\t10\t1\tY\tSYN\tSyn\t',
@@ -510,6 +510,26 @@ console.log('P6 late-date moments');
   const q = solveTimeCpm(ss);
   ok(q.LS[code(ss, 'A')] === U(2024, 10, 18, 17) && q.LF[code(ss, 'A')] === U(2024, 10, 22, 17), 'SS-driven late start stays at Fri 17:00; late finish Tue 17:00');
   ok(q.LF[code(ss, 'C')] === U(2024, 10, 18, 17), 'its 24 h FS predecessor finishes late by Fri 17:00');
+}
+
+console.log('P6 late dates on a calendar written with one-digit hours');
+{
+  // Mon-Fri 08-12 / 13-17 with whole-day holidays and a work exception on a 2001 Saturday whose hours are written '8:00' (old calendar data).
+  // On such a calendar P6 measures the late side on the work week without exceptions: LS = LF - (the early dates' span on that week),
+  // TF = LF - EF on that week (2 reference projects, 113 / 113 not-started activities). Written '08:00', the same calendar keeps the normal rule.
+  // A (24 h) runs from the data date Mon 14/10 08:00; L (80 h, calendar 1) sets the project finish Fri 25/10 17:00; A has no successor.
+  const ser = (y, m, d) => (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000;
+  const calX = (hols, hh) => DAY5.replace('(0||Exceptions()()', '(0||Exceptions()(' + hols.map((d, k) => `(0||${k}(d|${d})())`).join('')
+    + `(0||${hols.length}(d|${ser(2001, 1, 6)})((0||0(f|12:00|s|${hh})())))` + ')');
+  const run = (hols, hh) => { const net = networkFromXer(xer({ cals: [[3, calX(hols, hh)]], tasks: [{ code: 'L', h: 80 }, { code: 'A', h: 24, cal: 3 }], links: [] })); const r = solveTimeCpm(net), a = code(net, 'A'); return { EF: r.EF[a], LS: r.LS[a], LF: r.LF[a], TF: r.TF[a] / 60 }; };
+  // holiday Wed 16/10 inside the early dates (Mon, Tue, Thu: EF Thu 17/10 17:00, 32 h on the bare week): LS Tue 22/10, not Wed 23/10
+  const a = run([ser(2024, 10, 16)], '8:00'), a0 = run([ser(2024, 10, 16)], '08:00');
+  ok(a.EF === U(2024, 10, 17, 17) && a.LF === U(2024, 10, 25, 17) && a.LS === U(2024, 10, 22, 8) && a.TF === 48, 'holiday in the early window: LS = LF - 32 h on the bare week (Tue 22/10 08:00), TF 48 h');
+  ok(a0.LS === U(2024, 10, 23, 8) && a0.TF === 48, 'same calendar written 08:00: LS = LF - 24 h working (Wed 23/10 08:00)');
+  // holiday Wed 23/10 inside the late window only (EF Wed 16/10 17:00): P6 does not see it on the late side: LS Wed 23/10 08:00, TF 56 h
+  const b = run([ser(2024, 10, 23)], '8:00'), b0 = run([ser(2024, 10, 23)], '08:00');
+  ok(b.EF === U(2024, 10, 16, 17) && b.LS === U(2024, 10, 23, 8) && b.TF === 56, 'holiday in the late window: not seen on the late side (LS Wed 23/10 08:00, TF 56 h)');
+  ok(b0.LS === U(2024, 10, 22, 8) && b0.TF === 48, 'written 08:00: LS Tue 22/10 08:00, TF 48 h');
 }
 
 console.log('parity round trip');
