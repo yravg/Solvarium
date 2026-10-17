@@ -199,6 +199,7 @@ export const engineApi = {
     this.ran(r.why);
     return r.out ? r.out.fields : rows.map(spiderExportFields);
   },
+  fieldsAssign(input, js) { return this.fieldsVia('fields_assign', input, js); },
   // RS-WASM.2: createOptimizer (engine.js) with the same flag: a fast-path time search (isFastProject, not a domain dataset) steps in Rust
   // (SearchRun), draw for draw the JS fast optimizer; anything else, or a Rust refusal / error, is E.createOptimizer as before
   createOptimizer(project, opts = {}, jsCreate = createOptimizer) { // jsCreate: the page's engine (app.E), so its tests can count it
