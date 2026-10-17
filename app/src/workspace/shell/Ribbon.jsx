@@ -5,13 +5,14 @@ import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import * as HN from '../logic/headerNav.js';
 import { styleBars, styleOf } from '../logic/styleBars.js';
-import { ribbonModel, fuseStrip, barOrder, moveBar, dropEdge, ribbonGroup, tbId, maintainOn, toolbarBars } from '../logic/ribbon.js';
+import { ribbonModel, fuseStrip, fuseActive, fuseFlowTab, barOrder, moveBar, dropEdge, ribbonGroup, tbId, maintainOn, toolbarBars } from '../logic/ribbon.js';
 import { G } from './glyphs.jsx';
 import { dockItems } from '../logic/menuBar.js';
 import { runAct, itemClick } from './barActions.js';
 import { usePinMenu } from './QuickPins.jsx';
 import { useBar, Pop } from './ShellBar.jsx';
 import { LayoutChip } from '../ShellChrome.jsx';
+import NavSeg from './NavSeg.jsx';
 import { LayoutMenu } from './HeaderNav.jsx';
 import ToolbarList from './ToolbarList.jsx';
 import UndoMenu from '../../views/UndoMenu.jsx';
@@ -48,15 +49,20 @@ const hueOf = (k) => HUES[[...String(k)].reduce((h, c) => (h * 31 + c.charCodeAt
 // UX-09: short chip labels (DUR, COST, OVERLOAD, Δ CPM, FINISH); the full label stays in the tooltip and the accessible name
 const KSHORT = { dur: 'ws.rvux.kpi_dur', cost: 'ws.rvux.kpi_cost', over: 'ws.rvux.kpi_over', cpm: 'ws.rvux.kpi_cpm', finish: 'ws.rvux.kpi_finish', crash: 'ws.rvux.kpi_crash' };
 // Five KPI chips (same data, test ids and click targets as the old KPI tiles); the next-step cue marks the chip whose action is suggested.
+const zero = (x) => !/[1-9]/.test(String(x)); // '+0', '−0', '$0.00'
 export function KpiChips({ v }) {
   return (
     <div className="kpis kpis-chips" data-testid="kpi-chips">
-      {v.kpis.map(k => (
-        <button type="button" key={k.key} className={'kc' + (k.action ? ' next' : '') + (k.key === 'over' && +k.value > 0 ? ' warn' : '')} data-testid={'kpi-' + k.key} aria-label={k.label + ': ' + k.value + (k.unit || '')} title={k.label + ' · ' + k.sub + (k.p6 ? ' · ' + k.p6.text : '') + (k.action ? ' · ' + tr('ws.rb.next_step') + ': ' + k.action.label : '')} onClick={k.onClick}>
-          <span className="k">{KSHORT[k.key] ? tr(KSHORT[k.key]) : k.label}</span><span className="v">{k.value}{k.unit ? ' ' + k.unit : ''}</span>
-          {k.p6 ? <span className="v" data-testid={'kpi-' + k.key + '-p6'} data-differs={k.p6.differs ? '1' : '0'} style={{ fontSize: '0.72em', fontWeight: 600, color: k.p6.differs ? '#F2B38F' : undefined, marginInlineStart: 6 }}>{k.p6.short}</span> : null}
-        </button>
-      ))}
+      {v.kpis.filter(k => k.key !== 'cpm' || !zero(k.value)).map(k => { // Δ CPM only when it is not zero; its value stays in the DUR tooltip
+        const delta = v.kpis.find(x => x.key === 'cpm'), tip = k.key === 'dur' && delta && zero(delta.value) ? ' · ' + delta.label + ' ' + delta.value : '';
+        return (
+          <button type="button" key={k.key} className={'kc' + (k.action ? ' next' : '') + (k.key === 'over' && +k.value > 0 ? ' warn' : '')} data-testid={'kpi-' + k.key} aria-label={k.label + ': ' + k.value + (k.unit || '')} title={k.label + ' · ' + k.sub + tip + (k.p6 ? ' · ' + k.p6.text : '') + (k.action ? ' · ' + tr('ws.rb.next_step') + ': ' + k.action.label : '')} onClick={k.onClick}>
+            <span className="k">{KSHORT[k.key] ? tr(KSHORT[k.key]) : k.label}</span>
+            <span className="vv"><span className="v">{k.key === 'cost' && zero(k.value) ? '—' : k.value}{k.unit && !(k.key === 'cost' && zero(k.value)) ? ' ' + k.unit : ''}</span>
+              {k.p6 ? <span className="v p6" data-testid={'kpi-' + k.key + '-p6'} data-differs={k.p6.differs ? '1' : '0'} title={k.p6.text} style={{ color: k.p6.differs ? '#F2B38F' : undefined }}>{k.p6.differs ? k.p6.short : tr('ws.rb.p6_same')}</span> : null}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -64,13 +70,16 @@ export function KpiChips({ v }) {
 export function GroupTabs({ app, v, tabs }) {
   const [width, setWidth] = React.useState(() => (typeof window === 'undefined' ? 1340 : window.innerWidth));
   React.useEffect(() => { const f = () => setWidth(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
-  const { shown, more } = HN.visibleGroups(width), cur = ribbonGroup(app), open = app.state.menu;
+  const fuseOk = useFuse(), vis = HN.visibleGroups(width), hide = (gid) => gid === 'fuse' && !fuseOk;
+  const shown = vis.shown.filter(g => !hide(g)), more = vis.more.filter(g => !hide(g)), cur = ribbonGroup(app), open = app.state.menu;
   const rp = useRibbonPref();
+  // Fuse mode ends when the open screen is not one the Fuse strip leads to (palette, Project Window, a link ...)
+  React.useEffect(() => { if (app.state.fuseMode && !fuseFlowTab(app.state.tab)) app.setState({ fuseMode: false }); }, [app.state.fuseMode, app.state.tab]);
   const pick = (gid) => {
     if (rp.collapsed) setPeek(true);
-    const last = getPanels().get('header').last || {};
-    const next = HN.groupPick(gid, app.state.tab, last);
-    app.setState({ ribbonGrp: { g: next.g, tab: next.tab }, menu: null, exportOpen: false, twOpen: false });
+    const fuse = gid === 'fuse', last = getPanels().get('header').last || {};
+    const next = fuse ? { g: 'fuse', tab: 'projects' } : HN.groupPick(gid, app.state.tab, last); // the Fuse tab opens S1 // Projects
+    app.setState({ ribbonGrp: { g: next.g, tab: next.tab }, fuseMode: fuse, menu: null, exportOpen: false, twOpen: false });
     if (next.tab !== app.state.tab && tabs[next.tab]) { app._navPass = Date.now(); tabs[next.tab].onClick(); } // the screen this lands on is passed through (history.js pass)
     // Maintain: the ribbon keeps its groups; the tab marks its own, and opens the overflow list when they sit behind it
     if (maintainOn(rp)) setTimeout(() => {
@@ -87,7 +96,7 @@ export function GroupTabs({ app, v, tabs }) {
   return (
     <div className="hdr-groups" role="tablist" aria-label={tr('ws.hdr.groups')}>
       {shown.map(gid => (
-        <button type="button" key={gid} data-gid={gid} role="tab" className="gtab grp" aria-selected={cur === gid ? 'true' : 'false'} data-testid={'hdr-group-' + gid} onClick={() => pick(gid)} onKeyDown={key}>{tr('ws.hdr.g_' + gid)}</button>
+        <button type="button" key={gid} data-gid={gid} role="tab" className={'gtab grp' + (gid === 'fuse' ? ' fuse-tab' : '')} aria-selected={cur === gid ? 'true' : 'false'} data-testid={'hdr-group-' + gid} onClick={() => pick(gid)} onKeyDown={key}>{tr('ws.hdr.g_' + gid)}</button>
       ))}
       {more.length ? (
         <div className="hdr-grp" style={{ position: 'relative' }}>
@@ -97,6 +106,7 @@ export function GroupTabs({ app, v, tabs }) {
               {more.map(gid => (
                 <React.Fragment key={gid}>
                   <div className="menu-hd">{tr('ws.hdr.g_' + gid)}</div>
+                  {gid === 'fuse' ? <button type="button" role="menuitem" className={'export-item grp-item' + (cur === 'fuse' ? ' on' : '')} data-testid="hdr-item-fuse" onClick={() => pick('fuse')}><b>{tr('ws.hdr.g_fuse')}</b><small>{tr('ws.hdr.h_fuse')}</small></button> : null}
                   {HN.GROUPS.find(x => x.id === gid).tabs.map(k => tabs[k] ? <button type="button" role="menuitem" key={k} className={'export-item grp-item' + (tabs[k].on ? ' on' : '')} data-testid={'hdr-item-' + k} onClick={tabs[k].onClick}><b>{tabs[k].label}</b><small>{tr('ws.hdr.h_' + k)}</small></button> : null)}
                 </React.Fragment>
               ))}
@@ -110,41 +120,54 @@ export function GroupTabs({ app, v, tabs }) {
 
 // Controls: the shortcut overlay (every bound control and key of the app, by area, searchable) -- the closest live thing to the mock's control sheet.
 export function RibbonControls() {
-  return <button type="button" className="gtab rb-controls" data-testid="rb-controls" title={tr('ws.rb.controls_tip')} aria-label={tr('ws.rb.controls_tip')} onClick={() => getQuick().toggle('overlay')}><G n="clip" s={14} /> {tr('ws.rb.c_controls')}</button>;
+  return <button type="button" className="btn icon rb-controls" data-testid="rb-controls" title={tr('ws.rb.controls_tip')} aria-label={tr('ws.rb.controls_tip')} onClick={() => getQuick().toggle('overlay')}><G n="clip" s={14} /></button>;
 }
 
-// Ribbon | Icons switch (the mock's .rseg) and the fold, after the status chips and Menus (the mock's tab row order).
-export function RibbonMode() {
+// Ribbon | Icons switch (the mock's .rseg), inline in the tab row; the fold button stays in the tab row.
+export function RibbonStyle() {
   const rp = useRibbonPref();
   return (
-    <>
-      <div className="rb-seg" role="group" aria-label={tr('ws.rb.style')} title={tr('ws.rb.mode')} data-testid="rb-seg">
-        {[['ribbon', false], ['icons', true]].map(([k, ic]) => (
-          <button type="button" key={k} className={rp.icons === ic ? 'on' : ''} aria-pressed={rp.icons === ic ? 'true' : 'false'} data-testid={'rb-mode-' + k} title={tr('ws.rb.mode_' + k + '_tip')} onClick={() => setRibbon(ic ? { icons: true, collapsed: false } : { icons: false })}>{tr('ws.rb.seg_' + k)}</button>
-        ))}
-      </div>
-      <button type="button" className="gtab rb-collapse" data-testid="rb-collapse" aria-pressed={rp.collapsed ? 'true' : 'false'} title={rp.collapsed ? tr('ws.rb.expand') : tr('ws.rb.collapse')} aria-label={rp.collapsed ? tr('ws.rb.expand') : tr('ws.rb.collapse')} onClick={() => setRibbon({ collapsed: !rp.collapsed })}><G n={rp.collapsed ? 'chevd' : 'chevu'} s={14} /></button>
-    </>
+    <div className="rb-seg" role="group" aria-label={tr('ws.rb.style')} title={tr('ws.rb.mode')} data-testid="rb-seg">
+      {[['ribbon', false], ['icons', true]].map(([k, ic]) => (
+        <button type="button" key={k} className={rp.icons === ic ? 'on' : ''} aria-pressed={rp.icons === ic ? 'true' : 'false'} data-testid={'rb-mode-' + k} title={tr('ws.rb.mode_' + k + '_tip')} onClick={() => setRibbon(ic ? { icons: true, collapsed: false } : { icons: false })}>{tr('ws.rb.seg_' + k)}</button>
+      ))}
+    </div>
+  );
+}
+export function RibbonFold() {
+  const rp = useRibbonPref();
+  return <button type="button" className="gtab rb-collapse" data-testid="rb-collapse" aria-pressed={rp.collapsed ? 'true' : 'false'} title={rp.collapsed ? tr('ws.rb.expand') : tr('ws.rb.collapse')} aria-label={rp.collapsed ? tr('ws.rb.expand') : tr('ws.rb.collapse')} onClick={() => setRibbon({ collapsed: !rp.collapsed })}><G n={rp.collapsed ? 'chevd' : 'chevu'} s={14} /></button>;
+}
+
+// The seldom-changed, per-browser settings of the tab row, inline: navigation (icons), toolbar style, the window layout chip and the sliders button
+// that opens the Layout popover directly.
+export function DisplayMenu({ app, m, tabs, tree }) {
+  const rp = useRibbonPref();
+  return (
+    <div className="hdr-display">
+      <NavSeg />
+      {tree ? null : <RibbonStyle />}
+      {app && app.wsOpen ? <><LayoutChip app={app} /><LayoutMenu app={app} iconOnly getBars={m ? () => ribbonBars(app, m, tabs, rp).bars : null} /></> : null}
+    </div>
   );
 }
 
-// Right side of the tab row: project start (the KPI date picker), status, stages, calculation stamp, workspace layout and header layout options.
-export function MetaBar({ app, v, m, tabs }) {
-  const rp = useRibbonPref();
+// Right side of the tab row: project start (the KPI date picker), one status chip (status + stages) and the calculation stamp (short label, full text in the title).
+export function MetaBar({ app, v }) {
   return (
     <div className="hdr-meta">
       <StartDate v={v} />
-      <span className="st tchip" data-testid="hdr-status" title={v.refChip || v.engineStatus}>{v.statusText}</span>
+      <span className="st tchip" data-testid="hdr-status" title={v.refChip || v.engineStatus}>
+        {v.statusText}
+        {v.stages.length > 1 ? (
+          <span className="stages" data-testid="stages">
+            {v.stages.slice(1).map(g => <React.Fragment key={g.key}><span className="arr">{'·'}</span><span className={g.on ? 'on' : g.done ? 'done' : ''}>{g.label}</span></React.Fragment>)}
+          </span>
+        ) : null}
+      </span>
       {v.replaying && !v.simVisible ? <button type="button" className="st tchip" data-testid="hdr-skip-replay" onClick={v.onSkipPhase}>{tr('shell.level_skip')}</button> : null}
-      {v.stages.length > 1 ? (
-        <span className="stages tchip" data-testid="stages">
-          {v.stages.slice(1).map((g, i) => <React.Fragment key={g.key}>{i ? <span className="arr">{'·'}</span> : null}<span className={g.on ? 'on' : g.done ? 'done' : ''}>{g.label}</span></React.Fragment>)}
-        </span>
-      ) : null}
       {v.spider ? <ProfileChip s={v.spider} open={v.calcOpen} onToggle={v.onCalcToggle} full />
         : v.calcStamp ? <button type="button" className="stamp tchip" data-testid="calc-stamp" title={v.calcStamp} aria-expanded={v.twOpen ? 'true' : 'false'} onClick={v.onTwToggle}>{v.calcStamp}</button> : null}
-      {app && app.wsOpen ? <LayoutChip app={app} /> : null}
-      {app && app.wsOpen ? <LayoutMenu app={app} iconOnly getBars={m ? () => ribbonBars(app, m, tabs, rp).bars : null} /> : null}
     </div>
   );
 }
@@ -356,7 +379,7 @@ function ToolbarsPop({ at, bars, rp, onClose }) {
 }
 
 export function Ribbon({ app, v, tabs, extra, m }) {
-  const ready = m.ready, fuse = useFuse(), rp = useRibbonPref();
+  const ready = m.ready, fuseOk = useFuse(), fuse = fuseOk && fuseActive(app.state), rp = useRibbonPref();
   const [pinCm, pinMenu] = usePinMenu();
   const [tbAt, setTbAt] = React.useState(null); // right-click on the ribbon: the Toolbars checklist, as Primavera P6
   const { gid, ctx, bars } = ribbonBars(app, m, tabs, rp);
@@ -385,7 +408,6 @@ export function Ribbon({ app, v, tabs, extra, m }) {
     <>
     {pinMenu}
     {fuse ? <div className="fuse" data-testid="fuse-strip" role="navigation" aria-label={tr('ws.rb.flow_tip')} title={tr('ws.rb.flow_tip')}>
-      <span className="cl">{tr('ws.v3q.fuse')}</span>
       {fuseStrip({ ...ctx, tab: app.state.tab, sub: app.state.sub }, tabs).map(it => (
         <button type="button" key={it.key} className={it.on ? 'on' : ''} aria-current={it.on ? 'page' : undefined} title={it.tip} data-testid={'fuse-' + it.key} onClick={() => runAct(app, it.act, { tabs: m.tabs })}>{it.label}</button>
       ))}

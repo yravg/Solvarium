@@ -44,13 +44,14 @@ try {
 
   console.log('The switch');
   ok(await pg.locator(sel('ribbon')).count() === 1 && await pg.locator(sel('navtree')).count() === 0, 'the grouped ribbon is the default');
-  eq(await pg.$$eval(sel('nav-mode') + ' button', b => b.map(x => [x.textContent, x.getAttribute('aria-pressed')])), [['Grouped ribbon', 'true'], ['Project tree', 'false']], 'two choices, the ribbon pressed');
+  
+  eq(await pg.$$eval(sel('nav-mode') + ' button', b => b.map(x => [x.textContent, x.getAttribute('aria-label'), x.getAttribute('aria-pressed')])), [['', 'Grouped ribbon', 'true'], ['', 'Project tree', 'false']], 'two icon-only choices (meaning in aria-label), the ribbon pressed');
   ok(await pg.locator(sel('hdr-group-plan')).count() === 1, 'the ribbon group tabs are there');
-  ok(/^new$/i.test(await pg.innerText(sel('nav-mode-new'))), 'a NEW badge sits next to the switch');
+  ok(await pg.locator(sel('nav-mode-new')).count() === 0 && (await pg.innerText(sel('nav-mode'))).trim() === '', 'no Navigation label and no NEW badge');
   ok(await pg.locator(sel('ws-sb-navcounts')).count() === 0, 'the status bar has no open-projects readout while the ribbon is shown');
   await useTree(pg);
   ok(await pg.locator(sel('ribbon')).count() === 0 && await pg.locator(sel('hdr-group-plan')).count() === 0, 'the tree replaces the ribbon and its group tabs');
-  ok(await pg.locator(sel('rb-controls')).count() === 1, 'Controls stays in the tab row');
+  ok(await pg.locator(sel('rb-controls')).count() === 1, 'Controls stays reachable (icon in the top row)');
   eq(await pg.evaluate(() => localStorage.getItem('schedmate.navmode')), 'tree', 'the choice is saved');
   await pg.evaluate(async () => { await window.__wsApp.projLoad(); });
   eq((await pg.innerText(sel('ws-sb-navcounts'))).replace(/\s+/g, ' ').trim(), '4 projects open · 1 portfolio', 'the status bar counts the open projects and portfolios');
@@ -160,6 +161,7 @@ try {
   await pg.waitForTimeout(300);
   eq((await pg.evaluate(() => getComputedStyle(document.querySelector('[data-testid="navtree"]')).gridTemplateColumns)).split(' ').length, 1, 'below 760 px the launchers move under the tree');
   { const w = await pg.evaluate(() => [document.querySelector('.nt-pane').getBoundingClientRect().width, getComputedStyle(document.querySelector('.nt-ls')).gridTemplateColumns.split(' ').length]); ok(w[1] < 7, 'and the icon grid reflows to fewer than seven columns (pane ' + Math.round(w[0]) + ' px, ' + w[1] + ' columns)'); }
+  
   ok(await pg.locator(sel('nav-mode-ribbon')).isVisible(), 'the switch stays on screen, so the ribbon is reachable');
   await pg.setViewportSize({ width: 1560, height: 1000 });
 

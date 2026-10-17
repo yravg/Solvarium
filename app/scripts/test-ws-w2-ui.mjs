@@ -414,7 +414,7 @@ try {
   // ---------------- U10: header ----------------
   await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
   await openRiverside(); await gotoTab('Gantt');
-  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 8 && await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 0 && await pg.locator(T('hdr-layout')).count() === 1 && await pg.locator(T('hdr-search')).count() === 1, 'default header (owner choice 3 Oct): the grouped ribbon, eight groups (PlanLab parity last), with the Layout button and the search button; the flat tab row is opt-in');
+  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 9 && await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 0 && await pg.locator(T('hdr-layout')).count() === 1 && await pg.locator(T('hdr-search')).count() === 1, 'default header (owner choice 3 Oct): the grouped ribbon, nine groups (Fuse last), with the Layout (sliders) button and the search button; the flat tab row is opt-in');
   // the tab row never overflows the header, even with a stored project (the version picker used to push past the edge)
   const rowFits = async () => pg.evaluate(() => { const r = document.querySelector('.gt-tabs'), a = r.getBoundingClientRect(); return [...r.children].every(c => { const b = c.getBoundingClientRect(); return b.width === 0 || b.right <= a.right + 1; }); });
   await pg.goto(BASE); await pg.waitForSelector(T('version-picker'), { timeout: 30000 }); // a reload reopens the last stored project version (DEMO-J30 from above)
@@ -493,7 +493,7 @@ try {
   await pg.setViewportSize({ width: 1100, height: 900 }); await pg.waitForTimeout(300);
   ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 4 && await pg.locator(T('hdr-more')).count() === 1, 'at 1100 px: four groups and a More menu');
   await pg.click(T('hdr-more'));
-  ok(await pg.locator(T('hdr-menu-grp-more') + ' .grp-item').count() === 6 && /Reports/.test(await txt(T('hdr-menu-grp-more'))) && /PlanLab/.test(await txt(T('hdr-menu-grp-more'))), 'More holds the other four groups (Risk, Assist, Report, PlanLab: six screens)');
+  ok(await pg.locator(T('hdr-menu-grp-more') + ' .grp-item').count() === 7 && /Reports/.test(await txt(T('hdr-menu-grp-more'))) && /PlanLab/.test(await txt(T('hdr-menu-grp-more'))) && await pg.locator(T('hdr-item-fuse')).count() === 1, 'More holds the other five groups (Risk, Assist, Report, PlanLab: six screens, then Fuse)');
   await pg.click(T('hdr-menu-grp-more') + ' ' + T('hdr-item-reports')); await pg.waitForTimeout(150);
   ok(await app(() => window.__wsApp.state.tab) === 'reports' && await pg.getAttribute(T('hdr-more'), 'aria-selected') === 'true', 'a screen under More opens and More shows as the active group');
   // the shell works down to 1024 px with no page-level sideways scroll; Help, Layout and Undo (Edit toolbar; Save is in the Plan File toolbar) stay on screen
@@ -653,7 +653,7 @@ try {
   // ---- U10: go-to keys and Alt+Shift+n in the grouped header ----
   await pg.click(T('hdr-layout')); await pg.click(T('hdr-nav-groups')); await pg.keyboard.press('Escape');
   await pg.click(T('hdr-group-plan'));
-  ok(/\(G D\)/.test(await pg.getAttribute(T('hdr-item-dash'), 'title')) && await pg.locator(T('ws-pw-open')).count() === 1, 'U10: the Plan ribbon shows each screen go-to key in its tooltip, and the Project Window button (all features) is in the header');
+  ok(/\(G D\)/.test(await pg.getAttribute(T('hdr-item-dash'), 'title')) && await pg.locator(T('ws-view-toggle')).count() === 1, 'U10: the Plan ribbon shows each screen go-to key in its tooltip, and the Project Window button (all features) is in the header');
   await pg.keyboard.press('Escape'); await pg.click('body', { position: { x: 5, y: 450 } });
   await pg.keyboard.press('g'); await pg.keyboard.press('d'); await pg.waitForTimeout(150);
   ok(await pg.locator('.gt-tabs [aria-selected="true"]').count() >= 1 && await app(() => window.__wsApp.state.tab) === 'dash', 'U10: G then D opens the Dashboard');

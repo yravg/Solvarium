@@ -155,7 +155,7 @@ await page.setViewportSize({ width: 1280, height: 800 });
 await page.reload();
 await page.waitForSelector('[data-testid="hdr-quick"]');
 ok(await page.$eval('.gt-row', e => e.scrollWidth <= e.clientWidth), 'at 1280 px the header row does not overflow sideways');
-ok((await page.$$eval('[data-testid="kpi-chips"] .kc', ks => ks.filter(k => k.offsetWidth > 0).length)) === 5, 'at 1280 px all five KPIs are drawn');
+ok(await page.$$eval('[data-testid="kpi-chips"] .kc', ks => ks.length >= 4 && ks.every(k => k.offsetWidth > 0)), 'at 1280 px every KPI chip is drawn (Δ CPM shows only when not zero)');
 ok((await page.locator('[data-testid="hdr-search"] .t').isVisible()) && (await page.locator('[data-testid="share-toggle"] .hdr-lbl').isVisible()), 'at 1280 px Search and Share keep their labels');
 ok(await page.$eval('[data-testid="hdr-quick"]', q => { const pins = [...q.querySelectorAll('.qa-pin')], shown = pins.filter(b => !b.hidden), more = q.querySelector('.qa-more'); return (shown.length < pins.length ? getComputedStyle(more).display !== 'none' : true) && shown.every(b => b.getBoundingClientRect().height === 30 && b.getBoundingClientRect().width === 30); }), 'at 1280 px pins are shed to the chevron menu, never stacked or clipped');
 await page.click('[data-testid="hdr-pin-more"]');

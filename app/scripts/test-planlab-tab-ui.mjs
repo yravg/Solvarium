@@ -39,12 +39,12 @@ try {
   const panel = await pg.$('button[title="Close"]'); if (panel) await panel.click();
 
   // ---- the eighth group fits the header row at 1280 px
-  ok(await count('[data-testid^="hdr-group-"]') === 8 && await count(T('hdr-group-planlab')) === 1, 'the header shows eight groups at 1280 px, PlanLab parity among them');
+  ok(await count('[data-testid^="hdr-group-"]') === 9 && await count(T('hdr-group-planlab')) === 1, 'the header shows nine groups at 1280 px, PlanLab parity among them');
   const box = await pg.locator(T('hdr-group-planlab')).boundingBox();
   ok(!!box && box.x >= 0 && box.x + box.width <= 1280, 'the PlanLab parity group sits inside the 1280 px window (' + (box ? Math.round(box.x + box.width) : '-') + ' px)');
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no horizontal page scroll');
   const last = await pg.evaluate(() => { const g = [...document.querySelectorAll('[data-testid^="hdr-group-"]')]; return g[g.length - 1].getAttribute('data-testid'); });
-  ok(last === 'hdr-group-planlab', 'it is the last group');
+  ok(last === 'hdr-group-fuse', 'the Fuse tab is the last group');
 
   // ---- the tab
   await openTab(pg, 'planlab'); await pg.waitForSelector(T('f90'));
