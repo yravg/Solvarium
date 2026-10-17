@@ -6,15 +6,18 @@
 // of Spider's success-probability trend equal that share of its own 10,000 iterations on finish, duration, cost and cost centre, 4 of 4).
 // ASSUMED: the run keeps per-iteration finishes of the tracked activities only, so duration, cost and resource-hours read the distribution the
 // run draws the activity's duration from (mcSetup inputsOf; cost and resource-hours scale with the duration, risk events are not in it).
-// NPV / IRR [Probability Monte Carlo] are not wired: the run keeps no per-iteration cash flow of an activity.
+// NPV / IRR [Probability Monte Carlo]: the activity's own cash flow (financeCommands.analyseActivities, the maths of NPV / IRR [Target]) on the start / finish of
+// every iteration (the run keeps them for the tracked activities, like Spider keeps the results of the activities selected for Monte Carlo); P = share >= [Target].
+// ASSUMED: higher is better (as for [Probability 3 Scenarios]); an iteration without an IRR (no sign change) misses the target.
 import { threeScenarios } from '../../../analysis/risk/threeScenarios.js';
 import { probBy } from '../../../analysis/risk/sensitivity.js';
 import { inverse } from '../../../analysis/risk/sample.js';
 import { inputsOf } from '../mcSetup.js';
 import { actCost } from '../riskScenarios.js';
+import { analyseActivities } from '../financeCommands.js';
 import { isoOfDay } from '../../../util/dates.js';
 
-const cache = new WeakMap();
+const cache = new WeakMap(), flows = new WeakMap();
 const resultOf = (project, ctx) => {
   const x = (project.ext && project.ext.F43) || {}, key = JSON.stringify([x.prob, x.probs, x.model, ctx.day0]);
   const hit = cache.get(project); if (hit && hit.key === key) return hit.map;
@@ -48,6 +51,14 @@ export function fields(project, ctx, F) {
   const mc = (key, name, alt, pick) => F('risk.' + key, name, alt, 'risk', 'number', { w: 80, mc: true, get: (a) => { const r = row(a); return fin(pick(r, a)); } });
   const units = (a) => Object.values(a.req || {}).reduce((s, x) => s + (+x || 0), 0);
   const tracked = (a) => (ctx.risk && ctx.risk.tracked ? ctx.risk.tracked.indexOf(a.id) : -1);
+  // per iteration { npv, irr } of a tracked activity, one analysis per distinct (start, finish) of the run
+  const mcFlow = (a) => { const k = tracked(a), r = ctx.risk; if (k < 0 || !r.start) return null;
+    let m = flows.get(r); if (!m || m.project !== project) flows.set(r, m = { project, by: new Map() }); if (m.by.has(a.id)) return m.by.get(a.id);
+    const S = r.start[k], Fn = r.finish[k], by = new Map(), startIso = isoOfDay(ctx.day0 || 0, 0), at = (s, f) => { const key = s + ',' + f;
+      if (!by.has(key)) { let v = null; try { v = analyseActivities(project, { S: { [a.id]: s }, F: { [a.id]: f } }, startIso).get(a.id) || null; } catch { v = null; } by.set(key, v); } return by.get(key); };
+    const out = Array.from(S, (s, j) => at(s, Fn[j])); m.by.set(a.id, out); return out; };
+  const mcHigh = (a, t, k) => { const xs = t == null ? null : mcFlow(a); if (!xs || !xs.length) return null;
+    return 100 * xs.filter(v => v && v[k] != null && v[k] >= t - 1e-9).length / xs.length; };
   return [
     n('durContrD', 'Duration, Days [Target]', 'DurContrD', 'number', r => r.dur.target), n('durContr', 'Duration, Hours [Target]', 'DurContr', 'number', (r, a) => r.dur.target * hpd(a)),
     n('durProbD', 'Duration, Days [Probability 3 Scenarios]', 'DurProbD', 'number', r => r.dur.prob), n('durProb', 'Duration, Hours [Probability 3 Scenarios]', 'DurProb', 'number', r => r.dur.prob),
@@ -68,5 +79,7 @@ export function fields(project, ctx, F) {
     mc('durProbMc', 'Duration, Hours [Probability Monte Carlo]', 'DurProb_MCPRB', (r, a) => mcDur(a, r && r.dur.target * hpd(a), hpd)),
     mc('costProbMc', 'Total cost [Probability Monte Carlo]', 'CostProb_MCPRB', (r, a) => mcDur(a, r && r.cost.target, x => (x.dur > 0 ? actCost(project, x) / x.dur : 0))),
     mc('wlProbMc', 'Resource-hours [Probability Monte Carlo]', 'WorkLoadProb_MCPRB', (r, a) => mcDur(a, r && r.wh.target, x => units(x) * hpd(x))),
+    mc('npvProbMc', 'NPV [Probability Monte Carlo]', 'NPV_Prob_MCPRB', (r, a) => mcHigh(a, r && r.npv && r.npv.target, 'npv')),
+    mc('irrProbMc', 'IRR [Probability Monte Carlo]', 'IRR_Prob_MCPRB', (r, a) => mcHigh(a, r && r.irr && r.irr.target, 'irr')),
   ];
 }
