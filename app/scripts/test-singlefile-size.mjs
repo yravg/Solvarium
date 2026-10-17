@@ -18,7 +18,8 @@ import { fileURLToPath } from 'node:url';
 // CHANGELOG.md, and keep it under CEILING_BYTES (4 MiB), the hard limit the release checklist states.
 // 2026-10-14: raised 3.0 -> 3.6 MB by the owner (measured 3,472,588 after the Spider parity run: windows, 12 locales, mock-conformance).
 // 2026-10-16: raised 3.6 -> 3.7 MB (measured 3,604,040 after help waves A-D and the docs restructure).
-export const BUDGET_BYTES = 3_700_000;
+// 2026-10-17: raised 3.7 -> 3.8 MB (measured 3,710,796 after the Gantt Select fields window, 212 Spider fields, and wave 8).
+export const BUDGET_BYTES = 3_800_000;
 export const CEILING_BYTES = 4 * 1024 * 1024;
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..');

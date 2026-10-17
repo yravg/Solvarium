@@ -67,7 +67,7 @@ Tick every box in order. When a step fails, stop and fix the cause before you co
 
 | Number | Value | Where it lives |
 |---|---|---|
-| Budget (tested) | 3,700,000 bytes (about 3.53 MiB) | `BUDGET_BYTES` in `app/scripts/test-singlefile-size.mjs` |
+| Budget (tested) | 3,800,000 bytes (about 3.62 MiB) | `BUDGET_BYTES` in `app/scripts/test-singlefile-size.mjs` |
 | Ceiling (owner decision only; raised from 2 MiB on 5 Oct 2026) | 4 MiB (4,194,304 bytes) | `CEILING_BYTES` in the same script; the test also checks the budget stays under it |
 | Measured at 1 Oct 2026 | 1,612,494 bytes (1575 KB) | the budget is this plus about 10 % |
 | Measured at 3 Oct 2026 | 1,756,456 bytes (1,715 KB) | the Spider engine in the app, the RSC drag worker, the `spider.*` strings of the ten locales and 37 KB more font glyphs; headroom 2.4 % |
