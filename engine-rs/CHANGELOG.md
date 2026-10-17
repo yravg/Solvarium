@@ -59,6 +59,16 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   `runSearch`, the page passes the flag as `job.wasm`); `vite.config.js` builds workers as ES modules (the worker now has a lazy
   import). `test:engine-wasm`: 31,104 steps equal to `createOptimizer` (j30 seeds 1 / 7 / 12, j30 to 43, j12051_2 warm from the 227
   order, 6 golden search cases), fallbacks; j12051_2 8,000 iterations about 0.85 s WASM vs 1.4 s JS under Node (not asserted).
+- RS-WASM.3 (2026-10-17): the Rust engine is the default. `engineApi` is on unless `?engine=js` or `localStorage airl.engine = js`
+  (the URL wins; `?engine=wasm` still forces it on); Node and Web Workers have neither, so they are on too: Node solves in JS until
+  `engineApi.load(mod)`, the worker search takes the page's choice, an opt-out included (`engineJob.js` `runSearch`). Results are
+  unchanged: the first solves before the package loads, and every refusal, run on JS. `deploy/Dockerfile` has a `wasm` stage
+  (`rust:1.99.1-slim-bookworm`, target wasm32-unknown-unknown, wasm-bindgen 0.2.129 release tarball checked against its sha256,
+  `cargo build --locked`) copied into `src/engine/wasm/pkg` before `npm run build`; the image build fails without a `.wasm` in
+  `dist/assets`. CI's test and e2e jobs build the package before `npm run build` and check the `.wasm`. The single-file build
+  does not embed the package (its lazy chunk cannot load from file://): it runs the JS engine. `test:engine-wasm` 196 checks (default
+  on, opt-outs); `test:deploy` checks the wasm stage, the pinned versions and, with Docker, that the container serves the `.wasm` as
+  `application/wasm`.
 
 ## RS-SVC: server services for the desktop app and launcher
 
