@@ -31,7 +31,7 @@ import { ProfileChip } from '../../views/SpiderBits.jsx';
 // The open group, the ribbon context and the toolbars the ribbon shows: with Maintain (default in Ribbon mode) the toolbars of every group, as Primavera P6.
 export function ribbonBars(app, m, tabs, rp) {
   const gid = ribbonGroup(app), base = m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner' };
-  const ctx = { ...base, tab: app.state.tab, sub: app.state.sub };
+  const ctx = { ...base, tab: app.state.tab, sub: app.state.sub, acrView: (((app.state.an || {}).risk || {}).acumen || {}).view || 'exposure' };
   const mt = maintainOn(rp), bars = [...toolbarBars(gid, ctx, tabs, mt), ...styleBars(gid, ctx, tabs, mt)].map(b => ({ ...b, style: styleOf(b) }));
   return { gid, ctx, bars };
 }

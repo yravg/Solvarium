@@ -564,7 +564,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   const { fuseStrip } = await import('../src/workspace/logic/ribbon.js');
   const flow = { rows: fuseStrip({ ...ctx, tab: 'assurance', sub: { assurance: 'metrics' } }, { data: { label: 'Data' } }) };
   ok(!an.flatMap(c => c.items).some(i => i.key === 'flow'), 'the Fuse tabs are a visible strip, not a menu of the Analyse group');
-  eq(flow.rows.map(r => r.key), ['tab:projects', 'sub:assurance:ribbon', 'sub:assurance:cleanse', 'sub:assurance:benchmark', 'sub:risk:inputs', 'sub:timecost:crash', 'tab:dash', 'sub:forensics:compare', 'sub:assurance:metrics', 'tab:data'], 'the assurance flow menu has the ten Acumen Fuse tabs in their order');
+  eq(flow.rows.map(r => r.key), ['tab:projects', 'sub:assurance:fuse', 'sub:assurance:cleanse', 'sub:assurance:benchmark', 'sub:risk:acumen', 'sub:timecost:crash', 'tab:dash', 'sub:forensics:compare', 'sub:assurance:metrics', 'tab:data'], 'the assurance flow menu has the ten Acumen Fuse tabs in their order');
   eq(flow.rows.map(r => r.label), ['S1 // Projects', 'S2 // Diagnostics', 'S2 // Logic', 'S2 // Benchmarking', 'S3 // Risk', 'S4 // Acceleration', 'S5 // Dashboard', 'Forensics', 'Metrics', 'Fields'], 'every strip button carries the Acumen Fuse tab name');
   eq(flow.rows.filter(r => r.on).map(r => r.label), ['Metrics'], 'the strip marks the open screen');
   ok(flow.rows[9].tip === 'Fields · Data' && flow.rows[1].tip.startsWith('S2 // Diagnostics · '), 'the tooltip names the SchedMate screen');
