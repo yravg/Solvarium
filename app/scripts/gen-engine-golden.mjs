@@ -1,5 +1,5 @@
 // Golden files for the Rust engine port (engine-rs/): the JS engine (src/engine/engine.js) is the oracle and the
-// Rust crates must reproduce these numbers exactly: RNG, calendars, CPM, AIRL / makeOrder, costs and drag (see engine-rs/CHANGELOG.md, RS-GATE).
+// Rust crates must reproduce these numbers exactly: RNG, calendars, CPM, AIRL / makeOrder, costs and drag, the memetic ordering search (see engine-rs/CHANGELOG.md, RS-GATE).
 //   node scripts/gen-engine-golden.mjs           write engine-rs/golden/*.json
 //   node scripts/gen-engine-golden.mjs --check   exit 1 when a committed golden file differs from what the engine gives now
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -343,7 +343,91 @@ const lr = E.mulberry32(20261021), LC = ' _-.09azAZ';
 const lid = () => Array.from({ length: Math.floor(lr() * 5) }, () => LC[Math.floor(lr() * LC.length)]).join('');
 const localeCompare = Array.from({ length: 400 }, () => { const a = lid(), b = lid(); return [a, b, Math.sign(a.localeCompare(b))]; });
 
-const files = { 'rng.json': rng, 'calendar.json': { cases }, 'cpm.json': { cases: cpmCases }, 'airl.json': { cases: airlCases, v8sort }, 'opt.json': { cases: optCases, localeCompare } };
+// ---- Memetic ordering search (slice RS-OPT.3): createOptimizer's fast path (createFastOptimizer) run to opt.total. A run
+// stores the options, the final state, the best order and the sum of every step's makespan; runs with trace: true also keep
+// every step as [iter, T, moveType, a, makespan, accepted, isBest, bestMakespan, acceptRate]. fast: false marks a project
+// the fast path does not take (the Rust port refuses it); error: the optimiser throws (a cycle).
+function searchRun(label, p, opts, trace) {
+  let opt;
+  try { opt = E.createOptimizer(p, { objective: 'time', ...opts }); } catch (e) { return { opts, error: e.message }; }
+  if (!opt.fast) return { opts, fast: false };
+  const steps = [];
+  let mkSum = 0;
+  while (opt.iter < opt.total) {
+    const s = opt.step();
+    mkSum += s.makespan;
+    if (trace) steps.push([s.iter, s.T, s.moveType, s.a, s.makespan, s.accepted, s.isBest, s.bestMakespan, s.acceptRate]);
+  }
+  const best = opt.best;
+  if (best.res.ok) {
+    const r = E.airl(p, best.order);
+    if (!r.ok || r.makespan !== best.score) throw new Error(`${label}: the best order does not replay through airl`);
+  }
+  return { opts, fast: true, total: opt.total, evals: opt.iter, gen: opt.gen, T: opt.T, phase: opt.phase,
+    best: { makespan: best.score, order: best.order }, cur: opt.cur.order, mkSum, ...(trace ? { steps } : {}) };
+}
+const searchCase = (label, p, runs) => ({ label, input: projInput(p), runs: runs.map(([opts, trace]) => searchRun(label, p, opts, trace)) });
+const searchCases = [];
+searchCases.push(searchCase('j30', E.buildJ30(), [[{ seed: 12, iters: 200 }, true], [{ seed: 1, iters: 3000 }], [{ seed: 12, iters: 3000 }],
+  [{ seed: 42, iters: 1200, samples: 10 }], [{ seed: 7, iters: 0 }, true], [{ seed: 3, iters: 50, samples: 500 }, true]]));
+const upl = join(dirname(smPath));
+for (const f of ['j30.sm/j301_10.sm', 'j30.sm/j3010_1.sm', 'j60.sm/j601_2.sm', 'j60.sm/j6013_5.sm', 'j1201_j12050/j1201_10.sm']) {
+  const p = E.buildFromSMText(readFileSync(join(upl, f), 'utf8'), f.split('/')[1]);
+  searchCases.push(searchCase(`psplib/${f}`, p, [[{ seed: 12, iters: 800 }], [{ seed: 5, iters: 60 }, true]]));
+}
+{
+  const p = E.buildFromSMText(readFileSync(smPath, 'utf8'), 'j12051_2.sm');
+  const best = JSON.parse(readFileSync(join(dirname(smPath), '..', 'best-order-227.json'), 'utf8'));
+  const c = searchCase('j12051_2', p, [[{ seed: 12, iters: 1500 }], [{ seed: 12, iters: 300, warmStarts: [best.order] }],
+    [{ seed: 9, iters: 40, warmStarts: [best.order.slice(1), best.order.map((id, k) => (k ? id : 'nope')), best.order.slice().reverse()] }, true]]);
+  if (c.runs[1].best.makespan > 227) throw new Error('j12051_2: a warm start from the 227-day order ended above 227');
+  searchCases.push(c);
+}
+{ const p = E.buildJ30(); p.activities[1].preds.push({ id: p.activities[p.activities.length - 2].id, type: 'FS', lag: 0 }); if (!E.isFastProject(p)) throw new Error('cycle: j30 is not on the fast path'); searchCases.push(searchCase('cycle/j30', p, [[{ seed: 1, iters: 10 }]])); }
+// projects the fast path leaves to the legacy optimiser: an SS link, a lag, a 5-day week, an exception, another calendar
+{
+  const base = () => E.buildJ30();
+  const ss = base(); ss.activities[5].preds = ss.activities[5].preds.map(l => ({ ...l, type: 'SS' }));
+  const lag = base(); lag.activities[5].preds = lag.activities[5].preds.map(l => ({ ...l, lag: 1 }));
+  const wk = base(); wk.calendars = { [wk.defaultCal]: E.makeCalendar(wk.defaultCal, 'Week', [1, 1, 1, 1, 1, 0, 0], 0, wk.horizon) };
+  const x = base(); x.calendars = { [x.defaultCal]: E.makeCalendarWithExceptions(x.defaultCal, 'X', [1, 1, 1, 1, 1, 1, 1], 0, x.horizon, [3], []) };
+  const other = base(); other.calendars.o = E.makeCalendar('o', 'Other', [1, 1, 1, 1, 1, 1, 1], 0, other.horizon); other.activities[3].cal = 'o';
+  for (const [k, p] of Object.entries({ ss, lag, week5: wk, exception: x, otherCal: other })) searchCases.push(searchCase(`legacy/${k}`, p, [[{ seed: 1, iters: 5 }]]));
+}
+// differential fuzz: seeded random resource-constrained FS networks on one all-week calendar (some activities name it), milestones,
+// unknown predecessors, duplicate links, a demand above capacity now and then, tight horizons (plans past the usage grid), and
+// option edges: samples below 3 / above iters, iters 0, warm starts (one wrong length, one unknown id, a shuffled valid one).
+const sr = E.mulberry32(20261022);
+const si = (lo, hi) => lo + Math.floor(sr() * (hi - lo + 1));
+for (let i = 0; i < 30; i++) {
+  const n = i % 10 === 9 ? si(40, 90) : si(1, 25), nr = si(0, 3);
+  const resources = Array.from({ length: nr }, (_, k) => ({ id: 'R' + k, cap: si(1, 8) }));
+  const ids = Array.from({ length: n }, (_, k) => 'X' + k), acts = [];
+  let work = 0;
+  for (let k = 0; k < n; k++) {
+    const preds = [];
+    for (let m = si(0, Math.min(3, k)); m > 0; m--) preds.push(sr() < 0.2 ? { id: ids[si(0, k - 1)] } : { id: ids[si(0, k - 1)], type: 'FS', lag: 0 });
+    if (sr() < 0.05) preds.push({ id: 'ghost', type: 'FS', lag: 0 });
+    const req = {};
+    for (const r of resources) if (sr() < 0.6) req[r.id] = sr() < 0.03 ? r.cap + 1 : si(0, r.cap);
+    const a = { id: ids[k], dur: sr() < 0.12 ? 0 : si(1, 8), preds, req };
+    if (sr() < 0.3) a.cal = 'c0';
+    work += a.dur;
+    acts.push(a);
+  }
+  for (let k = n - 1; k > 0; k--) { const j = si(0, k); [acts[k], acts[j]] = [acts[j], acts[k]]; }
+  const H = sr() < 0.2 ? si(1, Math.max(1, work >> 1)) : 2 * work + 20;
+  const p = { horizon: H, defaultCal: 'c0', calendars: { c0: E.makeCalendar('c0', 'All days', [1, 1, 1, 1, 1, 1, 1], 0, H) }, resources, activities: acts };
+  const shuffled = ids.slice();
+  for (let k = n - 1; k > 0; k--) { const j = si(0, k); [shuffled[k], shuffled[j]] = [shuffled[j], shuffled[k]]; }
+  const seed = si(0, 0xFFFFFFFF), iters = [0, 1, 7, 40, 150][si(0, 4)];
+  const runs = [[{ seed, iters }, true], [{ seed: seed ^ 1, iters: 400 }]];
+  if (sr() < 0.5) runs.push([{ seed, iters: 60, samples: [0, 2, 5, 100][si(0, 3)] }, true]);
+  if (sr() < 0.5) runs.push([{ seed, iters: 30, warmStarts: [shuffled.slice(1), [...shuffled.slice(1), 'nope'], shuffled] }, true]);
+  searchCases.push(searchCase(`fuzz/${i}`, p, runs));
+}
+
+const files = { 'rng.json': rng, 'calendar.json': { cases }, 'cpm.json': { cases: cpmCases }, 'airl.json': { cases: airlCases, v8sort }, 'opt.json': { cases: optCases, localeCompare }, 'search.json': { cases: searchCases } };
 mkdirSync(OUT, { recursive: true });
 let stale = 0;
 for (const [name, data] of Object.entries(files)) {
