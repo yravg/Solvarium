@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import './quality.css';
 import { parseXER, decodeXERBytes } from '../../../io/xer.js';
 import { readAfwMetrics } from '../../../io/afw.js';
-import { fuseRowsFromXer, fuseRibbons, evalMetric, fuseFormat, fieldKey, FUSE_LIBRARY } from '../../../analysis/quality/fuse.js';
+import { fuseRowsFromXer, fuseRibbons, evalMetric, fuseFormat, fieldKey, FUSE_LIBRARY, pickProj } from '../../../analysis/quality/fuse.js';
 import { tr } from '../../../i18n/index.js';
 
 // Assurance · Fuse: Acumen Fuse's S2 // Diagnostics ribbon analyzer on the imported P6 file. Ribbons down, the metrics of one metric view
@@ -13,7 +13,7 @@ const VARS = { floatcriticality: 30 }; // ASSUMED: Fuse's default Float Critical
 const argb = (c) => (/^#[0-9a-f]{8}$/i.test(c || '') ? '#' + c.slice(3) : c || null);
 const day = (d) => (d == null ? '—' : new Date(d * 86400000).toISOString().slice(0, 10));
 const dur = (x) => (x == null ? '' : String(+x.toFixed(2)));
-const BCOLS = '90px minmax(0, 1fr) 110px 120px 80px';
+const BCOLS = '90px minmax(0, 2fr) minmax(0, 1fr) 110px 120px 80px'; // Acumen's default Activity Browser columns, then Total Float
 
 async function inflate(file) {
   const b = new Uint8Array(await file.arrayBuffer());
@@ -38,7 +38,9 @@ export default function FuseMetrics({ ctx }) {
 
   if (!data || !data.rows.length) return <div className="panel" data-testid="fuse-empty"><div className="ph"><span className="lbl">{tr('ws.fuse.title')}</span></div><div style={{ padding: '10px 14px', fontSize: 12, color: '#5C6B60' }}>{tr('ws.fuse.no_xer')}</div></div>;
 
-  const ribbonLabel = (rb) => (field ? rb.label : (ctx.meta && ctx.meta.name) || tr('ws.fuse.by_project'));
+  const projName = (pickProj(xer.tables) || {}).proj_short_name || tr('ws.fuse.by_project'), ribbonLabel = (rb) => (field ? rb.label : projName);
+  // the ribbon column is headed by the Ribbons choice, as Acumen: Project / Snapshot, else the selected field
+  const ribbonHead = !field ? tr('ws.fuse.ribbon_col') : field === '_wbs1' ? tr('ws.fuse.by_wbs') : field === 'activitystatus' ? tr('ws.fuse.by_status') : codeFields.find(c => fieldKey(c) === field) || field;
   const onBaseline = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
@@ -85,7 +87,7 @@ export default function FuseMetrics({ ctx }) {
           <table data-testid="fuse-grid" style={{ borderCollapse: 'collapse', fontSize: 11.5, minWidth: '100%' }}>
             <thead>
               <tr>
-                <th scope="col" style={{ textAlign: 'left', padding: '4px 8px', position: 'sticky', left: 0, background: '#FBF7EE' }}>{tr('ws.fuse.ribbon_col')}</th>
+                <th scope="col" style={{ textAlign: 'left', padding: '4px 8px', position: 'sticky', left: 0, background: '#FBF7EE' }}>{ribbonHead}</th>
                 {view.metrics.map(m => <th key={m.name} scope="col" title={m.description || undefined} style={{ padding: '4px 6px', fontWeight: 600, maxWidth: 92, verticalAlign: 'bottom', whiteSpace: 'normal' }}>{m.name}</th>)}
               </tr>
             </thead>
@@ -127,11 +129,11 @@ export default function FuseMetrics({ ctx }) {
         {sel ? <>
           <div className="ph"><span className="lbl">{tr('ws.fuse.browser', { metric: sel.m.name, ribbon: ribbonLabel(sel.rb), n: selRows.length, total: sel.rb.rows.length })}</span><div style={{ flexGrow: 1 }} />
             <button type="button" className="btn ghost sm" data-testid="fuse-gantt" disabled={!selRows.length || !ctx.showInGantt} onClick={() => ctx.showInGantt(selRows.map(r => r.id), sel.m.name)}>{tr('forensics.show_in_gantt')}</button></div>
-          <div className="tr h" style={{ gridTemplateColumns: BCOLS, padding: '0 14px' }}><span>{tr('ws.fuse.col_id')}</span><span>{tr('ws.fuse.col_desc')}</span><span className="n">{tr('ws.fuse.col_od')}</span><span className="n">{tr('ws.fuse.col_rd')}</span><span className="n">{tr('ws.fuse.col_tf')}</span></div>
+          <div className="tr h" style={{ gridTemplateColumns: BCOLS, padding: '0 14px' }}><span>{tr('ws.fuse.col_id')}</span><span>{tr('ws.fuse.col_desc')}</span><span>{tr('ws.fuse.col_project')}</span><span className="n">{tr('ws.fuse.col_od')}</span><span className="n">{tr('ws.fuse.col_rd')}</span><span className="n">{tr('ws.fuse.col_tf')}</span></div>
           <div style={{ maxHeight: 260, overflow: 'auto' }}>
             {selRows.map(r => (
               <div key={r.id} className="tr" data-testid="fuse-act" style={{ gridTemplateColumns: BCOLS, padding: '0 14px' }}>
-                <span className="m">{r.id}</span><span>{r.activityname}</span><span className="n">{dur(r.originalduration)}</span><span className="n">{dur(r.remainingduration)}</span><span className="n">{r.totalfloat}</span>
+                <span className="m">{r.id}</span><span>{r.activityname}</span><span>{projName}</span><span className="n">{dur(r.originalduration)}</span><span className="n">{dur(r.remainingduration)}</span><span className="n">{r.totalfloat}</span>
               </div>
             ))}
           </div>

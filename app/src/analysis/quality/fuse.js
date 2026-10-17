@@ -25,7 +25,7 @@ const STATUS = { TK_Complete: 'Complete', TK_Active: 'In Progress', TK_NotStart:
 const TYPE_EX = { TT_Mile: 'Start Milestone', TT_FinMile: 'Finish Milestone', TT_Task: 'Task Dependent', TT_Rsrc: 'Resource Dependent', TT_LOE: 'Level of Effort', TT_WBS: 'WBS Summary' };
 // ASSUMED: P6 constraint -> Fuse ActivityConstraint value; the names are the ones the built-in formulas test (MandatoryStart ... StartAndFinish).
 const CSTR = { CS_MANDSTART: 'MandatoryStart', CS_MANDFIN: 'MandatoryFinish', CS_MSO: 'MustStartOn', CS_MEO: 'MustFinishOn', CS_MSOB: 'StartOnOrBefore', CS_MEOB: 'FinishOnOrBefore', CS_MSOA: 'StartOnOrAfter', CS_MEOA: 'FinishOnOrAfter', CS_ALAP: 'AsLateAsPossible' };
-const pickProj = (t, projId) => {
+export const pickProj = (t, projId) => {
   const P = (t.PROJECT && t.PROJECT.rows) || [];
   if (projId != null) return P.find(p => p.proj_id === String(projId)) || null;
   const n = {}; for (const x of (t.TASK && t.TASK.rows) || []) n[x.proj_id] = (n[x.proj_id] || 0) + 1;

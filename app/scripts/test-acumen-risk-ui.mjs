@@ -1,6 +1,6 @@
 // UI smoke of the Acumen Risk workspace (ACC-RISK.2) on SYNTHETIC files built here (no client data): a 4-activity P6 file, an
 // Activity Uncertainty export, a Risk Register export with a mitigation step and an .eventtemplate. Import, run, every view of
-// the workspace (Risk Exposure grid, Risk Drivers bars, register score colour, Risk Matrix, Mitigation Analysis, Executive
+// the workspace (Risk > Acumen Risk: Risk Exposure grid, Risk Drivers bars, register score colour, Risk Matrix, Mitigation Analysis, Executive
 // Briefing), the scenario option, then a reload: the files and the settings come back with the project version.
 // Usage: UI_URL=http://localhost:33197 node scripts/test-acumen-risk-ui.mjs      (node node_modules/vite/bin/vite.js --port 33197 first)
 import { chromium } from 'playwright';
@@ -55,7 +55,7 @@ const REG = xlsx([
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ skipped: true })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ skipped: true })); localStorage.setItem('schedmate.fuseStrip', '1'); } catch { /* none */ } });
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
@@ -124,7 +124,7 @@ try {
 
   await pg.selectOption(T('acr-unit'), 'h');
   await pg.check(T('acr-sc-incl'));
-  await pg.keyboard.press('Escape');
+  await pg.click(T('sub-inputs'));
   await pg.waitForSelector(T('acr-workspace'), { state: 'detached' });
 
   console.log('reload');
@@ -134,7 +134,21 @@ try {
   ok(/Risk register: Risk Register\.xlsx/.test(await pg.innerText(T('risk-acumen-files'))) && (await pg.inputValue(T('risk-acumen-track'))) === 'M900 A200', 'files and key activities restored after a reload', await pg.innerText(T('risk-acumen-files')));
   await pg.click(T('risk-acumen-open'));
   await pg.click(T('acr-options'));
+  ok(/Risk register: Risk Register\.xlsx/.test(await pg.innerText(T('acr-workspace'))), 'Acumen Risk tab lists the restored files');
   ok(await pg.isChecked(T('acr-sc-incl')) && (await pg.inputValue(T('acr-unit'))) === 'h', 'scenario and duration unit restored');
+  // the Fuse tab: S3 // Risk opens this workspace and its ribbon's Run runs it (the result is re-run after a reload, not stored)
+  await pg.click(T('hdr-group-fuse')); await pg.click(T('fuse-sub:risk:acumen'));
+  await pg.click(T('rb-fuse-risk-exposure')); await pg.click(T('rb-fuse-risk-run'));
+  await pg.waitForSelector(T('acr-exposure-grid'), { timeout: 60000 });
+  ok(/P100 - Worst Case/.test(await pg.innerText(T('acr-exposure-grid'))), 'Fuse ribbon Run: Risk Exposure of the new run');
+  await shot('fuse-ribbon');
+  // S2 // Diagnostics: the Fuse ribbon analyzer on the same P6 file (ribbon column headed as Acumen, Activity Browser columns)
+  await pg.click(T('fuse-sub:assurance:fuse'));
+  await pg.waitForSelector(T('fuse-grid'), { timeout: 20000 });
+  ok(/^Project \/ Snapshot/i.test(await pg.innerText(T('fuse-grid') + ' thead th')), 'Ribbon Analyzer: Project / Snapshot ribbon column');
+  await pg.locator(T('fuse-cell')).first().click();
+  ok(/Id\s+Description\s+Project\s+Original Duration\s+Remaining Duration[\s\S]*ACURISK/i.test(await pg.innerText(T('fuse-browser'))), 'Activity Browser: Acumen default columns', (await pg.innerText(T('fuse-browser'))).slice(0, 160));
+  await shot('fuse-analyzer');
 } catch (e) { ok(false, 'smoke ran to the end', e.message.split('\n').slice(0, 3).join(' ')); if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT }); }
 ok(!errors.length, 'no page errors', errors.join(' | '));
 await browser.close();

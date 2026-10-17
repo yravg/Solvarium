@@ -1,10 +1,16 @@
-// ACC-RISK.2 strings: the Acumen Risk workspace (Risk tab > Acumen Risk run > Open Acumen Risk): ribbon, Run Risk Analysis options,
+// ACC-RISK.2 strings: the Acumen Risk workspace (Risk > Acumen Risk): ribbon, Run Risk Analysis options,
 // views (Risk Exposure, Risk Drivers, Risk Register, Uncertainty Factor Editor, Risk Matrix, Mitigation Analysis, Executive Briefing).
 // Field names follow Deltek Acumen 8.11 wording. Keys ws.acr.*, written as [en, id] pairs so the two tables cannot drift.
 const S = {
   open: ['Open Acumen Risk', 'Buka Acumen Risk'],
   title: ['Acumen Risk', 'Acumen Risk'],
-  close: ['Close', 'Tutup'],
+  g_activities: ['Activities', 'Aktivitas'],
+  g_analysis: ['Analysis', 'Analisis'],
+  g_templates: ['Templates', 'Template'],
+  g_publish: ['Import / Publish', 'Impor / Publikasi'],
+  t_uncertainty: ['Uncertainty', 'Ketidakpastian'],
+  t_matrix: ['Risk Matrix', 'Matriks Risiko'],
+  run_needs_files: ['Import Acumen files (activity uncertainty, risk register or an uncertainty template) before Run Risk Analysis.', 'Impor berkas Acumen (ketidakpastian aktivitas, register risiko, atau template ketidakpastian) sebelum Jalankan Analisis Risiko.'],
   run: ['Run Risk Analysis', 'Jalankan Analisis Risiko'],
   options: ['Run Risk Analysis options', 'Opsi Jalankan Analisis Risiko'],
   simulation: ['Simulation', 'Simulasi'],

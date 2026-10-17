@@ -43,7 +43,7 @@ export const CAT_GROUP = { exchange: 'plan', plan: 'schedule', resources: 'resou
 // short ribbon labels (the full registry name stays the tooltip) for the long feature names
 const SHORT = new Set(['F03', 'F59', 'F05', 'F62', 'F54', 'F43', 'F66', 'F60', 'F63', 'F61', 'F47', 'U02']);
 // The Fuse strip under the ribbon: buttons carry the tab names of Deltek Acumen Fuse (product names, not translated), each on the SchedMate screen that does that job: [Fuse tab, tab, sub?].
-const FLOW = [['S1 // Projects', 'projects'], ['S2 // Diagnostics', 'assurance', 'ribbon'], ['S2 // Logic', 'assurance', 'cleanse'], ['S2 // Benchmarking', 'assurance', 'benchmark'], ['S3 // Risk', 'risk', 'inputs'],
+const FLOW = [['S1 // Projects', 'projects'], ['S2 // Diagnostics', 'assurance', 'fuse'], ['S2 // Logic', 'assurance', 'cleanse'], ['S2 // Benchmarking', 'assurance', 'benchmark'], ['S3 // Risk', 'risk', 'acumen'],
   ['S4 // Acceleration', 'timecost', 'crash'], ['S5 // Dashboard', 'dash'], ['Forensics', 'forensics', 'compare'], ['Metrics', 'assurance', 'metrics'], ['Fields', 'data']];
 // registry command id -> [label key suffix, icon, shortcut]; the ribbon button runs the command through barActions 'cmd' (the same run / enabled as the palette)
 const CAP_LOCKED = new Set(['insert-row', 'link-selected', 'unlink-selected']);
