@@ -73,6 +73,7 @@ jobs:
       # RS-DESK.2: the desktop sidecar (deploy/serve.mjs bundled as for the SEA) on 127.0.0.1 with a temp data dir
       - run: npm run test:desktop-server
       - run: npm run test:desktop-update
+      - run: npm run test:storage-dlg
       - run: npm run test:coord
       - run: npm run test:reports-menu
       - run: npm run test:agent-sessions
