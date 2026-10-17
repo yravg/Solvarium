@@ -48,7 +48,7 @@ with the C++ workload, WebView2 (part of Windows 11) and the Tauri CLI (`cargo i
 | `solvarium-cli` | `solvarium rng <seed> [count]` | stub |
 | `solvarium-desktop` | Tauri 2 shell around `app/dist` (outside the workspace) | RS-DESK.1, unsigned |
 
-Planned, in this order: the memetic ordering search in `solvarium-opt` (RS-OPT.2, see CHANGELOG); `solvarium-wasm` grows
+Planned, in this order: the memetic ordering search in `solvarium-opt` (RS-OPT.3, see CHANGELOG); `solvarium-wasm` grows
 with the crates. Constraints, LOE, splits, ARCL modules and Spider stay in JavaScript.
 
 ## Rules of the port

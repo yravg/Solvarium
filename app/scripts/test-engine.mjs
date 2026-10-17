@@ -28,6 +28,21 @@ console.log('\n— j30 memetic search hits the proven optimum (43) —');
   console.log(`${ok ? 'PASS' : 'FAIL'}  best makespan ${best} (proven optimum 43)`);
 }
 
+console.log('\n— memetic search uses no platform-dependent Math (same result on every OS) —');
+{
+  // V8's Math.pow calls the C library's pow, which differs by an ulp between platforms; one ulp in a sampling weight
+  // changes which order is drawn. The search may only use + - * / and Math.sqrt (correctly rounded by IEEE 754).
+  const pow = Math.pow; let calls = 0;
+  Math.pow = (x, y) => { calls++; return pow(x, y); };
+  try {
+    const opt = E.createOptimizer(E.buildJ30(), { objective: 'time', seed: 12, iters: 3000 });
+    while (opt.iter < opt.total) opt.step();
+  } finally { Math.pow = pow; }
+  const ok = calls === 0;
+  if (!ok) fail++;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Math.pow calls during the j30 search: ${calls}`);
+}
+
 console.log('\n— stored best order (227 d) replays exactly on j12051_2 —');
 {
   const sm = readFileSync(join(root, '../public/uploads/j12051_2.sm'), 'utf8');

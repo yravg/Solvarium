@@ -79,6 +79,17 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   `--use-std-math-pow`, on by default): on 3M (base, alpha) samples Rust `powf` differs from Node/Windows in 7,530, the fdlibm
   pow in about 290,000, the correctly rounded value in 28 of 60,000. So the JS search itself can differ between operating
   systems; matching it bit for bit needs a decision first (a JS-side pow both engines share, or integer weights).
+- RS-OPT.2 (2026-10-17, owner decision (a)): `engine.js` `sampleOrder` no longer calls `Math.pow`. The weight is regret^alpha
+  with alpha rounded to quarter steps (`Math.round(alpha * 4)` = 4..16), built as regret^int * sqrt(regret) * sqrt(sqrt(regret)):
+  only `*` and `Math.sqrt`, both correctly rounded by IEEE 754, so the memetic search gives the same orders on every OS and a
+  Rust port can match it bit for bit. Failing test first: `test:engine` counts `Math.pow` calls during a j30 search (31,151
+  before, 0 after). Search quality unchanged: j30 reaches 43 on seeds 1..10 (3,000 iters), j12051_2 cold search averages
+  231.9 d over seeds 1..10 (8,000 iters; 232.1 d before); the stored 227 d order and the warm starts are untouched. The OPT-021 gate (`bench-optim.mjs`, seed 12, 1,500 evaluations)
+  was re-based (`--update`): seed 12 now walks another path, 5 of 37 instances end 1-3.5 % worse, 6 better, set sums j30 890 vs
+  889, j60 and j120 equal. Over seeds 1..10 on all 37 instances the new sampler totals 36,973 against 37,008 (-0.095 %), better
+  in 83 runs, worse in 60. Still on
+  `Math.pow`: the annealing search (`createLegacyOptimizer`, cooling factor, general projects only). Next: RS-OPT.3 ports the
+  memetic search.
 
 ## RS-UI
 
