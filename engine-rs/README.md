@@ -18,9 +18,10 @@ From `engine-rs/`: `cargo test`, `cargo run -p solvarium-cli -- rng 42 5`.
 | Crate | Holds | Status |
 |---|---|---|
 | `solvarium-core` | `Mulberry32` (engine RNG), `Calendar` (makeCalendar, addWork, snapStart, minStartForFinish, maxStartForFinish, advanceWork, wdBefore, wdBetween) | done, golden-tested |
+| `solvarium-cpm` | `solve_cpm` (solveCPM on plain projects), `topo_order`, `find_cycle`, `Project::from_json` | done, golden-tested |
 | `solvarium-cli` | `solvarium rng <seed> [count]` | stub |
 
-Planned, in this order: `solvarium-cpm` (solveCPM), `solvarium-airl` (airl, makeOrder), `solvarium-opt` (costs, drag,
+Planned, in this order: `solvarium-airl` (airl, makeOrder), `solvarium-opt` (costs, drag,
 memetic kernel), `solvarium-wasm`. Constraints, LOE, splits, ARCL modules and Spider stay in JavaScript.
 
 ## Rules of the port
