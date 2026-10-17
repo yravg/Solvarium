@@ -60,7 +60,7 @@ export const OFFLINE_BUILD = typeof window !== 'undefined' && !!window.__AIRL_EM
 export const AREAS = {
   assurance: { label: 'Assurance', subs: [
     s('parity', 'Parity', 'parity', { lbl: true }), s('quality', 'Quality', 'quality', { lbl: true }),
-    s('scorecard', 'Scorecard', 'quality', { lbl: true }), s('metrics', 'Metrics', 'quality'), s('ribbon', 'Ribbon', 'quality'),
+    s('scorecard', 'Scorecard', 'quality', { lbl: true }), s('metrics', 'Metrics', 'quality'), s('ribbon', 'Ribbon', 'quality'), s('fuse', 'Fuse', 'quality'),
     s('cleanse', 'Cleanse', 'quality'), s('benchmark', 'Benchmark', 'quality'),
   ] },
   forensics: { label: 'Forensics', subs: [

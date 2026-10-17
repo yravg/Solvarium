@@ -161,6 +161,8 @@
     "test:cpm-incr-prop": "node scripts/test-cpm-incr-prop.mjs",
     "test:spider-golden": "node scripts/test-spider-golden.mjs",
     "test:spider-floats": "node scripts/test-spider-floats.mjs",
+    "test:fuse": "node scripts/test-fuse.mjs",
+    "test:fuse-golden": "node scripts/test-fuse-golden.mjs",
     "test:spider-rsc": "node scripts/test-spider-rsc.mjs",
     "test:spider-varload": "node scripts/test-spider-varload.mjs",
     "test:spider-avail": "node scripts/test-spider-avail.mjs",
