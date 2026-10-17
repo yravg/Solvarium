@@ -594,7 +594,7 @@ export function spiderToProject(textOrObj, opts = {}) {
     const act = actMap.get(str(a.Code)); if (!act) continue;
     const sdir = a.StartDir ? parseSpiderDate(a.StartDir) : null, fdir = a.FinDir ? parseSpiderDate(a.FinDir) : null;
     const list = [];
-    if (sdir) { const day = dayIndex(sdir, day0Midnight); if (day > 0) list.push({ type: 'SNET', day }); }
+    if (sdir) { const day = dayIndex(sdir, day0Midnight); if (day >= 0) list.push({ type: 'SNET', day }); } // a StartDir on the project start changes nothing but Spider still shows it (Select fields StartDir)
     if (fdir) {
       const tod = fdir.getUTCHours() + fdir.getUTCMinutes() / 60 + fdir.getUTCSeconds() / 3600;
       list.push({ type: 'FNLT', day: dayIndex(fdir, day0Midnight) + (tod >= 8 + hpdOf(act.cal) ? 1 : 0) });
