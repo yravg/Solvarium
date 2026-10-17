@@ -38,6 +38,7 @@ import { fields as riskFields } from './spiderFields/risk.js';
 import { viewDef, rawTable, rawCell, rawCount, rawEditable, editRawCell } from './tableViews.js';
 import { fields as attrFields } from './spiderFields/attrs.js';
 import * as ASG from './spiderFields/assign.js';
+import { spiderCosts } from './spiderFields/cost.js';
 
 export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials', 'materialSets', 'users', 'project', 'teams'];
 // T-01: the other views of the catalogue pane (tableViews.js) are raw: parked Spider tables shown read-only from the import carry, so they have no saved layout of their own
@@ -270,6 +271,8 @@ export function catalog(view, project, ctx = {}) {
   if (view === 'activities') {
     // remaining work: a Spider project's is the duration its minute CPM schedules (hours, and days of the activity's mean working day), else the day grid's
     const remH = (a) => { const r = spRowOf(ctx, a); return r && r.durH != null ? r.durH : rem(a) * hpdOf(project, a); }, remOf = (a) => { const r = spRowOf(ctx, a); return r && r.durD != null ? r.durD : rem(a); };
+    // a Spider project's costs from its cost tables (spiderFields/cost.js: remaining / actual / total), else the day grid's rate card
+    let spc; const spCost = (a) => { if (spc === undefined) spc = spiderCosts(project, remH); return spc ? spc.get(a.id) : null; }, costOf = (a) => { const c = spCost(a); return c ? c.total : costPlan(project, a); };
     const S = (a) => (cpm.S ? cpm.S[a.id] : null), Fi = (a) => (cpm.F && cpm.F[a.id] != null ? (a.dur > 0 ? cpm.F[a.id] - 1 : cpm.F[a.id]) : null);
     const list = [
       F('id', 'ID', 'Code', 'primary', 'text', { editable: !ctx.spider, w: 64, frozen: true, form: 'code' }),
@@ -305,14 +308,14 @@ export function catalog(view, project, ctx = {}) {
       F('tf', 'TF', 'Reserv', 'reserves', 'duration', { w: 48, unit, get: (a) => (cpm.TF ? cpm.TF[a.id] : null) }),
       F('ff', 'Free float', 'f_FreeReservH', 'reserves', 'duration', { short: 'FF', w: 56, unit, get: (a) => (ctx.ff ? ctx.ff[a.id] : null) }),
       F('critical', 'Critical', 'f_Critical', 'reserves', 'bool', { w: 56, get: (a) => { const r = spRowOf(ctx, a); return r ? !!r.critical : !!(cpm.critical && (cpm.critical.has ? cpm.critical.has(a.id) : cpm.critical[a.id])); } }), // a Spider project: the Spider CPM's critical flag
-      F('cost', 'Cost', 'CostPlan', 'investment', 'money', { w: 84, mods: { exp: true }, get: (a, m) => expVal(project, a, costPlan(project, a), m.exp, ctx) }),
-      F('costFact', 'Cost, fact', 'CostFact', 'investment', 'money', { w: 84, get: (a) => expVal(project, a, costPlan(project, a), 'actual', ctx) }),
-      F('costTotal', 'Cost, total', 'CostTotal', 'investment', 'money', { w: 84, get: (a) => costPlan(project, a) }),
+      F('cost', 'Cost', 'CostPlan', 'investment', 'money', { w: 84, mods: { exp: true }, get: (a, m) => { const c = spCost(a); return !c ? expVal(project, a, costPlan(project, a), m.exp, ctx) : m.exp === 'actual' ? c.fact : !m.exp || m.exp === 'remaining' || m.exp === 'cumulative' ? c.plan : expVal(project, a, c.total, m.exp, ctx); } }), // Spider's CostPlan is the remaining cost (the plain column is 'cumulative')
+      F('costFact', 'Cost, fact', 'CostFact', 'investment', 'money', { w: 84, get: (a) => { const c = spCost(a); return c ? c.fact : expVal(project, a, costPlan(project, a), 'actual', ctx); } }),
+      F('costTotal', 'Cost, total', 'CostTotal', 'investment', 'money', { w: 84, get: costOf }),
       F('crashCut', 'Crash max cut', 'CrashCut', 'investment', 'duration', { editable: true, w: 64, unit, form: 'crashCut', get: (a) => (a.crash ? a.crash.maxCut : null) }),
       F('crashCost', 'Crash cost / day', 'CrashCost', 'investment', 'money', { editable: true, w: 80, form: 'crashCost', get: (a) => (a.crash ? a.crash.costPerDay : null) }),
-      F('bac', 'BAC', 'BAC', 'eva', 'money', { w: 84, get: (a) => costPlan(project, a) }),
-      F('ev', 'Earned value', 'EV', 'eva', 'money', { w: 84, get: (a) => expVal(project, a, costPlan(project, a), 'actual', ctx) }),
-      F('pv', 'Planned value', 'PV', 'eva', 'money', { w: 84, get: (a) => { const s = S(a), dd = project.dataDate | 0, c = costPlan(project, a); if (s == null || !a.dur) return s != null && s < dd ? c : 0; return c * Math.min(1, workDaysBetween(calOf(project, a), s, Math.max(s, dd)) / a.dur); } }),
+      F('bac', 'BAC', 'BAC', 'eva', 'money', { w: 84, get: costOf }),
+      F('ev', 'Earned value', 'EV', 'eva', 'money', { w: 84, get: (a) => expVal(project, a, costOf(a), 'actual', ctx) }),
+      F('pv', 'Planned value', 'PV', 'eva', 'money', { w: 84, get: (a) => { const s = S(a), dd = project.dataDate | 0, c = costOf(a); if (s == null || !a.dur) return s != null && s < dd ? c : 0; return c * Math.min(1, workDaysBetween(calOf(project, a), s, Math.max(s, dd)) / a.dur); } }),
       F('sv', 'Schedule variance', 'SV', 'eva', 'money', { w: 84, get: (a, m, row) => null }),
       F('codes', 'Activity code', 'Code1', 'other', 'text', { w: 90, get: (a) => (a.codes || [])[1] || (a.codes || [])[0] || '' }),
       F('preds', 'Predecessors', 'Preds', 'other', 'text', { w: 120, get: (a) => linkText(a.preds) }), // Workspace option: links in the Preceding column

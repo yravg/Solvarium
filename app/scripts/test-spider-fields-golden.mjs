@@ -82,6 +82,26 @@ for (const c of CODES) { const s = sc.get(c); ok(s && s.compared >= (/Opers/.tes
   ok(v('A') === '2024-01-02 08:00' && v('D') === '2024-01-01 17:00' && v('B') === '2024-01-03 17:00', 'Finish [Latest] through a lagged FS link: A ' + v('A') + ', D ' + v('D') + ', B ' + v('B'));
 }
 
+// Costs (spiderFields/cost.js). Components L, M (unit cost 1), O = ("Cost:L" + "Cost:M") x 0.1 at unit cost 2, X income (unit cost -1).
+// A 16 h, VolPlan 100, R2 x 2 (CAL, 32 resource-hours): L = 10 / h x 32 + 0.5 / m x 100 = 370; M = fuel 2 / h x 32 = 64 x 3 = 192 + the
+// assignment's 1 / m x 100 = 292; O = 0.1 x 662 = 66.2 (R2's own O rate is ignored: a formula component); X = fixed 50.
+// CostPlan = 370 + 292 + 2 x 66.2 - 50 = 744.4. B 8 h, R2 x 1 at Load 50 (4 h): L 40, M 8 x 3 = 24, O 6.4 -> 40 + 24 + 12.8 = 76.8.
+// C 8 h, fixed L 30 (O 3 x 2 = 6), an actual of 25 in the performance table (its resource row of 10 is part of it): CostPlan 36, CostFact 25, CostTotal 61.
+{
+  const e3 = openExport(build({ acts: [act('A', 16, { VolPlan: '100' }), act('B', 8), act('C', 8)], links: [link('A', 'B')], over: {
+    assigns: [{ OperCode: 'A', ResCode: 'R2', Number: '2' }, { OperCode: 'B', ResCode: 'R2', Number: '1', Load: '50' }],
+    costs: [{ Code: 'L', Cost: '1' }, { Code: 'M', Cost: '1' }, { Code: 'O', Cost: '2', ByFormula: 'Yes', Formula: '("Cost:L" + "Cost:M" )*0.1' }, { Code: 'X', Cost: '-1' }],
+    resourcesCosts: [{ ResCode: 'R2', CostCode: 'L', Hour: '10' }, { ResCode: 'R2', CostCode: 'O', Hour: '99' }],
+    resourcesMaterials: [{ ResCode: 'R2', MatCode: 'Fuel', Hour: '2' }], materials: [{ Code: 'Fuel', Name: 'Fuel' }], materialsCosts: [{ MatCode: 'Fuel', CostCode: 'M', Fix: '3' }],
+    activitiesCosts: [{ OperCode: 'A', CostCode: 'X', Fix: '50' }, { OperCode: 'A', CostCode: 'L', PerVolume: '0.5' }, { OperCode: 'C', CostCode: 'L', Fix: '30' }],
+    assignsCosts: [{ OperCode: 'A', ResCode: 'R2', CostCode: 'M', PerVolume: '1' }],
+    performance: [{ OperCode: 'C', CostFact: '25' }, { OperCode: 'C', ResCode: 'R2', CostFact: '10' }],
+  } }));
+  const v = (k, id) => e3.value(e3.cols.find(r => r.code === k), e3.project.activities.find(a => a.id === id));
+  const want = { A: [744.4, 0, 744.4], B: [76.8, 0, 76.8], C: [36, 25, 61] }, got = Object.keys(want).map(id => [id, ['CostPlan', 'CostFact', 'CostTotal'].map(k => v(k, id))]);
+  ok(got.every(([id, g]) => g.every((x, i) => Math.abs((x || 0) - want[id][i]) < 1e-6)), 'costs: resource rates x resource-hours, material prices, per volume, fixed, formula and unit cost; actual from the performance table ' + JSON.stringify(got));
+}
+
 // 3. the owner's CPM exports
 console.log('3. golden: the owner\'s Spider CPM exports');
 // fields every compared cell of every export must match (raise the list as the fields are fixed)
@@ -106,6 +126,14 @@ else {
     console.log('  ' + code.padEnd(24) + String(t.matched + ' / ' + t.compared).padEnd(13) + p.padStart(6) + ' %  ' + (t.matched < t.compared ? JSON.stringify(t.misses).slice(0, +(process.env.GOLDEN_W || 220)) : ''));
   }
   for (const c of EXACT) { const t = tot.get(c); ok(t && t.matched === t.compared, c + ' matches every cell'); }
+}
+// the cost fields on the owner's progress exports (actual cost entered, levelled and optimised plans): every cell. The CPM exports above keep
+// two activities' costs from an earlier pool pick (spiderFields/cost.js), so they are not in EXACT.
+for (const k of ['rsc', 'opt', 'cpm'].flatMap(m => [2, 3, 4, 5].map(i => `spider-progress-${m}-${i}`))) {
+  const f = spiderFixture(k); if (!existsSync(f)) continue;
+  const e = openExport(f); if (e.error) { ok(false, k + ' opens: ' + e.error); continue; }
+  const sc = scoreExport(e, { codes: ['CostPlan', 'CostFact', 'CostTotal'] });
+  ok([...sc.values()].every(s => s.compared && s.matched === s.compared), k + ': CostPlan / CostFact / CostTotal ' + [...sc].map(([c, s]) => c + ' ' + s.matched + '/' + s.compared + (s.misses[0] ? JSON.stringify(s.misses[0]) : '')).join(', '));
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASS');
