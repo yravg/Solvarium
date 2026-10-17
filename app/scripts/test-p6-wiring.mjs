@@ -15,7 +15,7 @@ import { analysisDates } from '../src/analysis/parity/api.js';
 import { cpmForApp } from '../src/analysis/parity/spiderLevel.js';
 import { xerToProject, parseXER } from '../src/io/xer.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
-import { runHealth, buildHealthReportMd } from '../src/agent/dcma.js';
+import { runHealth, buildHealthReportMd, nearCritical } from '../src/agent/dcma.js';
 import { minuteFloatText } from '../src/analysis/gantt/layers.js';
 import { tr } from '../src/i18n/index.js';
 import '../src/i18n/ws/index.js';
@@ -28,11 +28,11 @@ const p6 = (t) => { const d = new Date(t); return d.getUTCFullYear() + '-' + pad
 // ---- a hand-written XER: 5d x 8h calendar (08-12, 13-17), data date Mon 14/10/2024 08:00
 const DAY5 = '(0||CalendarData()((0||DaysOfWeek()((0||1()())' + [2, 3, 4, 5, 6].map(d => `(0||${d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))`).join('') + '(0||7()())))(0||Exceptions()())))';
 const TASKF = ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'act_start_date', 'act_end_date', 'cstr_type', 'cstr_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'restart_date', 'reend_date', 'total_float_hr_cnt', 'free_float_hr_cnt'];
-function xer({ tasks, links }) {
+function xer({ tasks, links, hpd = 8 }) {
   const sof = { sched_retained_logic: 'Y', sched_progress_override: 'N', sched_float_type: 'FT_FF', sched_calendar_on_relationship_lag: 'rcal_Predecessor', sched_open_critical_flag: 'N', sched_outer_depend_type: 'SD_None' };
   return [
     'ERMHDR\t19.12\t2024-10-14\tProject\tadmin\tadmin\tAIRL\tProject Management\tUSD',
-    '%T\tCALENDAR', '%F\tclndr_id\tdefault_flag\tclndr_name\tclndr_type\tday_hr_cnt\tclndr_data', '%R\t1\tY\tStandard\tCA_Base\t8\t' + DAY5,
+    '%T\tCALENDAR', '%F\tclndr_id\tdefault_flag\tclndr_name\tclndr_type\tday_hr_cnt\tclndr_data', '%R\t1\tY\tStandard\tCA_Base\t' + hpd + '\t' + DAY5,
     '%T\tPROJECT', '%F\tproj_id\tproj_short_name\tclndr_id\tplan_start_date\tlast_recalc_date\texport_flag\tcritical_path_type\tcritical_drtn_hr_cnt', '%R\t1\tSYN\t1\t2024-10-14 08:00\t2024-10-14 08:00\tY\tCT_TotFloat\t0',
     '%T\tSCHEDOPTIONS', '%F\tproj_id\t' + Object.keys(sof).join('\t'), '%R\t1\t' + Object.values(sof).join('\t'),
     '%T\tPROJWBS', '%F\twbs_id\tproj_id\tproj_node_flag\twbs_short_name\twbs_name\tparent_wbs_id', '%R\t10\t1\tY\tSYN\tSyn\t',
@@ -202,6 +202,33 @@ console.log('— 5. critical path test (VT12) on a P6 view runs on the P6 minute
   ok(fail2.status === 'n/c' && /P6 parity failed/.test(fail2.message), 'parity failed: VT12 not run, the reason says why (' + fail2.message + ')');
   const day = openApp(xer2, 'day').runDcmaChecks().findings.find(f => f.code === 'VT12');
   ok(day.status === 'pass' && /^finish \+\d+ d /.test(day.message), 'day profile: the day-grid test as before (' + day.message + ')');
+}
+
+console.log('— 6. Dashboard numbers on a P6 view = the values P6 shows —');
+{
+  // float buckets: B has 0.5 d of P6 float and is not critical, so it is a 1-10 d bar, not "0d (critical)"; S, A, C, D are P6 critical
+  const app = openApp(xerPass, 'p6');
+  const fr = Object.fromEntries(app.dashVals(app.state, app.displayData(), 'ok', '#fff', '#000').floatRows.map(r => [r.key, r.count]));
+  ok(fr.zero === 4 && fr.low === 1 && fr.neg === 0, 'float distribution: 0d (critical) 4, 1-10d 1 (' + JSON.stringify(fr) + ')');
+  // P6 shows a float in days = hours / the calendar's hours per day (day_hr_cnt), not its working hours: 8 h working day, day_hr_cnt 10 -> B 4 h = 0.4 d
+  const app10 = openApp(writeBack({ ...spec, hpd: 10 }), 'p6');
+  ok(app10.minuteView().passed && app10.cpmForView().TF.B === 0.4, 'P6 view TF of B = 4 h / 10 h per day = 0.4 d (' + app10.cpmForView().TF.B + ')');
+  // a level of effort P6 marks critical by its own rule (stored float 0 h <= 0 h) counts as critical; a completed activity P6 stored without dates
+  // or float shows no float (not the day grid's 0)
+  const loe = { tasks: [...spec.tasks, { code: 'L', h: 16, type: 'TT_LOE' }, { code: 'X', h: 8, p6: { status_code: 'TK_Complete', act_start_date: '2024-10-07 08:00', act_end_date: '2024-10-07 17:00', remain_drtn_hr_cnt: 0 } }],
+    links: [...spec.links, ['S', 'L', 'SS'], ['L', 'D', 'FF'], ['X', 'A']] };
+  const x2 = writeBack(loe, { C: { late_start_date: '2024-10-17 08:00' }, L: { total_float_hr_cnt: '0' }, X: { early_start_date: '', early_end_date: '', late_start_date: '', late_end_date: '', total_float_hr_cnt: '', free_float_hr_cnt: '' } });
+  const appL = openApp(x2, 'p6'), cv = appL.cpmForView();
+  ok(cv.p6Stored && cv.critical.has('L'), 'P6 stored view: the LOE with 0 h float is critical (' + ids(cv.critical) + ')');
+  ok(cv.TF.X === null && appL.baseline.TF.X != null, 'completed X without P6 float: TF blank, not the day grid ' + appL.baseline.TF.X + ' (' + cv.TF.X + ')');
+  const dv = appL.dashVals(appL.state, appL.displayData(), 'ok', '#fff', '#000');
+  ok(dv.cards.find(c => c.key === 'crit').value === String(cv.critical.size) && dv.critRows.some(r => r.id === 'L'), 'Dashboard critical card and list count the LOE');
+  // Fuse % Near Critical: open normal + milestones, float in whole days half to even (blank = 0) <= 30 d
+  const P = { activities: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'e', status: 'Complete' }, { id: 'f', kind: 'LOE' }] };
+  const nc = nearCritical(P, { TF: { a: 30.5, b: 31.5, c: null, d: 29, e: 0, f: 0 } });
+  ok(nc.n === 3 && nc.of === 4 && nc.ids.join() === 'a,c,d', 'near critical: 30.5 -> 30 in, 31.5 -> 32 out, blank -> 0 in; completed and LOE outside (' + nc.ids + ' of ' + nc.of + ')');
+  const dn = app.dashVals(app.state, app.displayData(), 'ok', '#fff', '#000').nearCrit;
+  ok(dn && dn.n === 5 && dn.of === 5 && dn.text === 'Near critical (Acumen Fuse % Near Critical: total float ≤ 30 d, open tasks + milestones): 100.0% · 5 / 5', 'Dashboard line: ' + (dn && dn.text));
 }
 
 console.log('— 4. day profile and no profile: unchanged —');

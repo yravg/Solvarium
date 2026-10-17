@@ -1,6 +1,6 @@
 // Dashboard values, the Time-Cost playback clock, crash scenario rows, Gantt drill-downs and the shared analysis context. Mixed into App (T-08-01).
 import { ANALYSIS_TABS, AREAS, makeAnalysisContext } from '../analysis/context.js';
-import { buildHealthReportMd, dcmaHealthScore, dcmaSummary, floatHistogram } from '../agent/dcma.js';
+import { buildHealthReportMd, dcmaHealthScore, dcmaSummary, floatHistogram, nearCritical } from '../agent/dcma.js';
 import { listScenarios as listCrashScenarios } from '../analysis/timecost/model.js';
 import { thresholdCritical } from '../workspace/logic/critThreshold.js';
 import { pillText } from '../agent/mentions.js';
@@ -62,8 +62,12 @@ export const dashboardActions = {
     }
     const FLOAT_CLR = { neg: '#D9482B', zero: '#D9482B', low: '#C88A2D', mid: '#3E7CB1', high: '#2F6B4F' };
     const nAct = p.activities.length || 1;
-    const floatTF = sdv ? { TF: Object.fromEntries(p.activities.filter(a => tfDays(a.id) != null).map(a => { const d = tfDays(a.id); return [a.id, d < -0.005 ? -1 : isCrit(a) ? 0 : Math.max(1, Math.floor(d))]; })) } : bl;
+    // Spider and P6 views: the bar is the engine's own critical flag, so a fractional float (P6: 0.5 d) is never counted as 0 d (critical)
+    const floatTF = sdv ? { TF: Object.fromEntries(p.activities.filter(a => tfDays(a.id) != null).map(a => { const d = tfDays(a.id); return [a.id, d < -0.005 ? -1 : isCrit(a) ? 0 : Math.max(1, Math.floor(d))]; })) }
+      : pv ? { TF: Object.fromEntries(p.activities.filter(a => pv.TFx[a.id] != null).map(a => { const d = pv.TFx[a.id]; return [a.id, d < 0 ? -1 : isCrit(a) ? 0 : Math.max(1, d)]; })) } : bl;
     const floatRows = floatHistogram(p, floatTF).map(b => ({ key: b.key, label: b.label, count: b.count, pct: (b.count / nAct) * 100, color: FLOAT_CLR[b.key] }));
+    const nc = nearCritical(p, sdv ? { TF: Object.fromEntries(p.activities.map(a => [a.id, tfDays(a.id)])) } : pv ? { TF: pv.TFx } : bl);
+    const nearCrit = nc.pct == null ? null : { ...nc, text: tr('ws.fuse.near_crit', { band: nc.band, pct: (nc.pct * 100).toFixed(1) + '%', n: nc.n, of: nc.of }) };
     const KIND_LBL = { accepted: 'ACCEPT', rejected: 'REJECT', level: 'LEVEL', optimize: 'OPTIMIZE', dcma: 'DCMA', data: 'DATA', loaded: 'LOAD', reset: 'RESET', version: 'VERSION', export: 'EXPORT' };
     const KIND_CLR = { accepted: '#2F6B4F', rejected: '#8A8264', level: '#3E7CB1', optimize: '#D9482B', dcma: '#7D5BA6', data: '#C88A2D' };
     const go = (tab) => () => this.setState({ tab, tour: -1 });
@@ -91,7 +95,7 @@ export const dashboardActions = {
       spiderLine: sdv ? tr('spider.dash_dur', { h: Math.round(spDurH * 100) / 100, finish: spFmt.dateLong(spFinish) }) : null,
       critRows: critIds.slice().sort((a, b) => (dS[a.id] ?? 0) - (dS[b.id] ?? 0)).slice(0, 40).map(a => ({ key: a.id, id: a.id, name: a.name, dates: sdv && spRow(a.id) ? spStart(a.id) + ' → ' + spFin(a.id) : fmtD(dS[a.id] ?? 0) + ' → ' + fmtD(Math.max(dS[a.id] ?? 0, (dF[a.id] ?? 0) - 1)), onClick: () => this.setState({ tab: 'gantt', selection: a.id }) })),
       onOpenGantt: go('gantt'), onOpenAgent: go('agent'),
-      msLabel, msRows, floatRows,
+      msLabel, msRows, floatRows, nearCrit,
       resLine: overRes ? overRes + ' over capacity' : 'within capacity',
       resRows,
       scenLine: (this.scenarios || []).length + ' forks' + (this.crashScenRows().length ? ' · ' + this.crashScenRows().length + ' crash' : ''),
