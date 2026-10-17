@@ -1,5 +1,5 @@
-// F23 / ACT-002 activity field audit: PRD 5.3 lists the Spider `oper` fields; each one is either an F09 column (catalogue `alt` = the Spider export name) or
-// named below with the reason it is not. Also pins the values of the new columns (hand-computed on the Riverside demo) and the key-volume flag that
+// F23 / ACT-002 activity field audit: PRD 5.3 lists the Spider `oper` fields; each one is an F09 column (catalogue `alt` = the Spider export name;
+// Type and f_DelayReason, once listed as not columns, are Select-fields columns since RS-FLD and pinned below). Also pins the values of the new columns (hand-computed on the Riverside demo) and the key-volume flag that
 // F01 and F04 must share (a.keyVol). Usage: node scripts/test-oper-fields.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
@@ -23,15 +23,10 @@ const day0 = Date.UTC(2024, 6, 15);
 // PRD 5.3, Activity (oper), the named fields. Covered = an F09 column with that alt. The rest carry the reason.
 const COVERED = ['Code', 'Name', 'ShortName', 'Calen', 'DPH', 'Prior', 'Alap', 'Split', 'VolPlan', 'Unit', 'MultSpend', 'StartDir', 'FinDir', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin',
   'FactStart', 'FactFin', 'Reserv', 'f_FreeReservH', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'f_PriorRelative', 'f_Adjusted', 'Formula', 'TargetStart', 'TargetFin',
-  'f_SwitchState', 'f_SwitchCondition', 'f_CritType', 'f_DRAGH', 'f_DRAGD', 'f_FlexStartH', 'f_FlexStartD', 'f_FlexFinH', 'f_FlexFinD', 'ReservSuperH', 'ReservSuperD', 'ProbTerm', 'f_CritIndex', 'f_DoMC', 'f_TriggerProb', 'ACWP', 'BCWP', 'BCWS', 'CV', 'CPI', 'SPI', 'RiskCode', 'f_Canceled', 'f_IsSatellite', 'f_KeyVolume', 'f_Critical'];
-const NOT_A_COLUMN = {
-  Type: 'the activity type code is the "Activity code" column (key codes)',
-  f_DelayReason: 'a leveller result (F19 delay report), not an attribute of the activity',
-};
+  'f_SwitchState', 'f_SwitchCondition', 'f_CritType', 'f_DRAGH', 'f_DRAGD', 'f_FlexStartH', 'f_FlexStartD', 'f_FlexFinH', 'f_FlexFinD', 'ReservSuperH', 'ReservSuperD', 'ProbTerm', 'f_CritIndex', 'f_DoMC', 'f_TriggerProb', 'ACWP', 'BCWP', 'BCWS', 'CV', 'CPI', 'SPI', 'RiskCode', 'f_Canceled', 'f_IsSatellite', 'f_KeyVolume', 'f_Critical', 'Type', 'f_DelayReason'];
 const P0 = E.buildConstruction();
 const alts = new Set(TE.catalog('activities', P0, {}).map(f => f.alt));
 for (const f of COVERED) ok(alts.has(f), 'F09 has a column for ' + f);
-for (const f of Object.keys(NOT_A_COLUMN)) ok(!alts.has(f), f + ' is documented as not a column: ' + NOT_A_COLUMN[f]);
 
 const cpm = E.solveCPM(P0), ctx = { E, cpm, day0, unit: 'wd' };
 const val = (P, alt, id, c = ctx) => { const f = TE.catalog('activities', P, c).find(x => x.alt === alt); return TE.valueOf(f, P.activities.find(x => x.id === id), {}); };
@@ -51,6 +46,9 @@ eq(val(P1, 'f_Canceled', 'A5'), 'Yes', 'a cancelled branch');
 // Spider source fallback (model silent): Split, f_Adjusted, f_PriorRelative come from the activity row
 const P2 = { ...P0, spiderSource: { activities: [{ Code: 'A6', Split: 'Yes', f_ContinuousWork: 'Yes', f_Adjusted: 'Yes', f_PriorRelative: '3', f_InterruptNotLong: 'Yes', f_InterruptNotLongDur: '2', f_InterruptNotLongUnit: 'Day' }] } };
 eq(['Split', 'f_ContinuousWork', 'f_Adjusted', 'f_PriorRelative', 'f_InterruptNotLong', 'f_InterruptNotLongDur', 'f_InterruptNotLongUnit'].map(f => val(P2, f, 'A6')), ['Yes', 'Yes', 'Yes', 3, 'Yes', 2, 'Day'], 'source row fills what the model does not hold');
+eq(val({ ...P0, spiderSource: { activities: [{ Code: 'A6', Type: 'Concrete' }] } }, 'Type', 'A6'), 'Concrete', 'Type: the Spider activity type from the source row');
+eq(val(P0, 'f_DelayReason', 'A6', { ...ctx, sp: (id) => (id === 'A6' ? { fields: { f_DelayReason: 'Resource LAB' } } : null) }), 'Resource LAB', 'f_DelayReason: the leveller result row (ctx.sp)');
+eq(val(P0, 'f_DelayReason', 'A6'), null, 'f_DelayReason without a leveller result: blank');
 eq(val(P2, 'Split', 'A7'), 'No', 'an activity without a source row reads No');
 eq(val({ ...P1, spiderSource: { activities: [{ Code: 'A4', Split: 'No' }] } }, 'Split', 'A4'), 'Yes', 'the model wins over the source');
 

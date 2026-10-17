@@ -701,7 +701,7 @@ t('F69 Spider RSC: a Split activity is interrupted by a shortage, minimum chunk 
   eq(iso(on.r.S[xi]) + ' -> ' + iso(on.r.F[xi]), '2024-01-01 08:00 -> 2024-01-03 17:00', 'allowed: X works Mon, pauses Tue for Y, resumes Wed -> Wed 17:00');
   eq(on.r.pieces[xi].map(([a, b]) => iso(a).slice(5) + '-' + iso(b).slice(11)).join(' | '), '01-01 08:00-12:00 | 01-01 13:00-17:00 | 01-03 08:00-12:00 | 01-03 13:00-17:00', 'working intervals of the split bar');
   eq(JSON.stringify(on.r.interruptions[xi].map(p => [iso(p.from), iso(p.to), p.by])), '[["2024-01-01 17:00","2024-01-03 08:00",["Y"]]]', 'one interruption Mon 17:00 -> Wed 08:00 by Y');
-  const chunk = levelX(rscFile({ f_InterruptNotLong: '10', f_InterruptNotLongUnit: 'Hour' }, { mode: 'allow' }));
+  const chunk = levelX(rscFile({ f_InterruptNotLong: 'Yes', f_InterruptNotLongDur: '10', f_InterruptNotLongUnit: 'Hour' }, { mode: 'allow' }));
   eq(iso(chunk.r.F[xi]), '2024-01-04 17:00', 'continuous performance not less than 10 h: the 8 h Monday window is skipped, X runs Wed-Thu');
   eq(iso(levelX(rscFile({}, { mode: 'restrict', restrictH: 4 })).r.F[xi]), '2024-01-04 17:00', 'restrict interruptions to 4 h: the 8 h pause is too long, X runs Wed-Thu');
   eq(iso(levelX(rscFile({}, { mode: 'restrict', restrictH: 8 })).r.F[xi]), '2024-01-03 17:00', 'restrict to 8 h: the pause fits, Wed 17:00');
@@ -747,7 +747,7 @@ t('F69 Spider project: Split / continuous / minimum chunk and the option travel 
   let p = R(IN.setInterruptible(p0, 'X', { split: true, minChunk: 2, minChunkUnit: 'Hour' }));
   p = commit(R(IN.setOptions(p, { mode: 'allow' })));
   const row = p.spiderSource.activities.find(r => r.Code === 'X');
-  eq(row.Split + ' ' + row.f_InterruptNotLong + ' ' + row.f_InterruptNotLongUnit + ' ' + JSON.stringify(p.spiderSource.schedmate.interruptions), 'Yes 2 Hour {"mode":"allow","restrictH":0}', 'source: Split, f_InterruptNotLong, option');
+  eq(row.Split + ' ' + row.f_InterruptNotLong + ' ' + row.f_InterruptNotLongDur + ' ' + row.f_InterruptNotLongUnit + ' ' + JSON.stringify(p.spiderSource.schedmate.interruptions), 'Yes Yes 2 Hour {"mode":"allow","restrictH":0}', 'source: Split, f_InterruptNotLong Yes + f_InterruptNotLongDur, option');
   const re = spider(p.spiderSource);
   eq(JSON.stringify(re.activities.find(a => a.id === 'X').intr), '{"split":true,"continuous":false,"minChunk":2,"minChunkUnit":"Hour"}', 're-import reads them back');
   const net = NW.networkFromSpider(p.spiderSource), model = RSC.readSpiderResourceModel(p.spiderSource), yi = net.tasks.findIndex(t => t.code === 'Y'), xi = net.tasks.findIndex(t => t.code === 'X');

@@ -295,7 +295,7 @@ export const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsEx
 export const SPIDER_SOURCE_SOFT_CHARS = 600000, SPIDER_SOURCE_MAX_CHARS = 1200000;
 const LOGIC_COLS = {
   obsCont: ['Code', 'Name', 'Calen', 'AsapStart'],
-  activities: ['Code', 'Name', 'Calen', 'DPH', 'Prior', 'f_PriorRelative', 'Alap', 'f_Adjusted', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolFact', 'f_SwitchState', 'f_TriggerProb', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'f_IsSatellite', 'StartDir', 'FinDir', 'FactStart', 'FactFin', 'AsapStart'],
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Prior', 'f_PriorRelative', 'Alap', 'f_Adjusted', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolFact', 'f_SwitchState', 'f_TriggerProb', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongDur', 'f_InterruptNotLongUnit', 'f_IsSatellite', 'StartDir', 'FinDir', 'FactStart', 'FactFin', 'AsapStart'],
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC'],
 };
 const pick = (row, cols) => { const o = {}; for (const c of cols) if (row[c] !== undefined && row[c] !== null && row[c] !== '') o[c] = row[c]; return o; };
@@ -526,7 +526,7 @@ export function spiderToProject(textOrObj, opts = {}) {
   // F69: interruptible activities and their work interruption stages (the duration already holds the lags between stages)
   for (const r of rows) {
     const a = actMap.get(str(r.Code)); if (!a) continue;
-    const split = str(r.Split) === 'Yes', cont = str(r.f_ContinuousWork) === 'Yes', chunk = num(r.f_InterruptNotLong);
+    const split = str(r.Split) === 'Yes', cont = str(r.f_ContinuousWork) === 'Yes', chunk = num(str(r.f_InterruptNotLong) === 'Yes' ? r.f_InterruptNotLongDur : r.f_InterruptNotLong); // Yes + Dur (Spider); a bare number = an older SchedMate source
     if (split || cont || chunk > 0) a.intr = { split, continuous: cont, ...(chunk > 0 ? { minChunk: chunk, minChunkUnit: str(r.f_InterruptNotLongUnit, 'Hour') === 'Day' ? 'Day' : 'Hour' } : {}) };
   }
   const stagesBy = new Map();
