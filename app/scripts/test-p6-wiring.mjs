@@ -7,6 +7,7 @@
 // Fixture: a synthetic XER whose dates are written back from the analysis CPM (parity passes) and a copy with one wrong late date (parity fails).
 // Usage: node scripts/test-p6-wiring.mjs
 import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
 import { loadKit } from './agent-harness.mjs';
 import { networkFromXer } from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
@@ -261,6 +262,51 @@ console.log('— 4. day profile and no profile: unchanged —');
   ok(dv.cards.find(c => c.key === 'crit').value === String(app.project.activities.filter(a => app.baseline.critical.has(a.id)).length), 'Dashboard on the day grid');
   const demo = K.makeApp(K.E.buildConstruction());
   ok(demo.cpmForView() === demo.baseline, 'a demo project: cpmForView = baseline');
+}
+
+console.log('— 8. days on a P6 view = hours / day_hr_cnt (P6 hours per day), not the working hours of the calendar —');
+{
+  // the 5d x 8h calendar with day_hr_cnt 10: B's 4 h float is 0.4 d in P6 (0.5 d on the calendar's 8 working hours); A's 16 h duration 1.6 d
+  const sp10 = { ...spec, hpd: 10 }, app = openApp(writeBack(sp10), 'p6');
+  app.state.an = { ...(app.state.an || {}), parity: { display: 'd' } };
+  const mv = app.minuteView(), b = mv && mv.a.byCode.get('B'), a = mv && mv.a.byCode.get('A');
+  ok(mv && mv.passed, 'fixture: day_hr_cnt 10 passes the parity');
+  ok(mv.work(b.TF, b) === '0.4d' && minuteFloatText('tf', mv, b) === '0.4d', 'Gantt TF cell of B: 4 h / 10 = 0.4d (' + mv.work(b.TF, b) + ')');
+  ok(mv.work(mv.a.net.tasks[a.i].dur, a) === '1.6d', 'Gantt duration cell of A: 16 h / 10 = 1.6d (' + mv.work(mv.a.net.tasks[a.i].dur, a) + ')');
+  app.state.an.parity.display = 'h:mm';
+  ok(app.minuteView().work(mv.a.net.tasks[a.i].dur, a) === '1d 06:00', 'h:mm splits days at day_hr_cnt too: 16 h = 1d 06:00');
+  ok(app.cpmForView().TF.B === 0.4, 'the P6 view TF (Dashboard, DCMA) agrees: 0.4');
+}
+
+console.log('— 9. golden (optional): Gantt float / duration cells against P6 stored hours / day_hr_cnt (fixtures.local.json fuse-mdr-a..f) —');
+{
+  const map = new URL('./fixtures.local.json', import.meta.url), fx = existsSync(map) ? JSON.parse(readFileSync(map, 'utf8')) : {};
+  const keys = ['a', 'b', 'c', 'd', 'e', 'f'].map(k => 'fuse-mdr-' + k).filter(k => fx[k] && fx[k].xer && existsSync(fx[k].xer));
+  if (!keys.length) console.log('SKIP  no fuse-mdr-a..f XER (fixtures.local.json)');
+  const num = (s) => +String(s).replace('−', '-').replace(/d$/, '');
+  for (const k of keys) {
+    const text = readFileSync(fx[k].xer, 'utf8'), x = parseXER(text);
+    const hpd = Object.fromEntries(x.tables.CALENDAR.rows.map(c => [c.clndr_id, +c.day_hr_cnt || 8]));
+    const p6 = new Map(x.tables.TASK.rows.map(t => [t.task_code, t]));
+    const app = openApp(text, 'p6'), mv = app.minuteView(), cv = app.cpmForView(), md = mv && mv.passed ? mv : null;
+    app.state.an = { ...(app.state.an || {}), parity: { display: 'd' } };
+    const mvd = md ? app.minuteView() : null;
+    const sc = { tf: [0, 0], tfSame: [0, 0], ff: [0, 0], dur: [0, 0] };
+    for (const a of app.project.activities) {
+      const t = p6.get(a.id); if (!t || t.status_code === 'TK_Complete') continue;
+      const h = hpd[t.clndr_id] || 8, mr = mvd ? mvd.a.byCode.get(a.id) : null, hit = (s, cell, want) => { s[1]++; if (Math.abs(num(cell) - want) <= 0.05 + 1e-9) s[0]++; };
+      if (t.total_float_hr_cnt !== '') {
+        const cell = mr ? mvd.work(mr.TF, mr) : cv.TF[a.id] == null ? '' : cv.TF[a.id] + 'd', want = +t.total_float_hr_cnt / h;
+        hit(sc.tf, cell, want);
+        if (mr && mr.TFh != null && Math.abs(mr.TFh - +t.total_float_hr_cnt) < 1e-6) hit(sc.tfSame, cell, want);
+      }
+      if (mr && t.free_float_hr_cnt !== '' && mr.FF != null) hit(sc.ff, minuteFloatText('ff', mvd, mr), +t.free_float_hr_cnt / h);
+      if (mr) hit(sc.dur, mvd.work(mvd.a.net.tasks[mr.i].dur, mr), +t.remain_drtn_hr_cnt / h);
+    }
+    const pc = ([e, n]) => e + '/' + n + ' (' + (n ? (100 * e / n).toFixed(1) : '—') + ' %)';
+    console.log('  ' + k + (md ? ' parity passed' : ' parity ' + (mv ? mv.a.parity.state : 'n/a')) + ' · TF ' + pc(sc.tf) + ' · TF where the minute CPM hours = P6 hours ' + pc(sc.tfSame) + ' · FF ' + pc(sc.ff) + ' · Dur ' + pc(sc.dur));
+    ok(sc.tfSame[0] === sc.tfSame[1], k + ': every float cell whose hours equal P6\'s shows P6\'s days (hours / day_hr_cnt)');
+  }
 }
 
 console.log('\n' + (fail ? '✗ ' + fail + ' failed, ' + pass + ' passed' : '✓ ' + pass + ' checks passed'));
