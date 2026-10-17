@@ -286,6 +286,8 @@ The desktop app and its launcher ask the API which version to install: `GET /v1/
 
 Rules the API applies (an entry that breaks one is dropped and logged, the rest are served): `id` lower-case letters, digits and `-`; `version` `x.y.z` with an optional `-pre` / `+build`; `published_at` a date `Date.parse` reads (served as ISO UTC); `platforms` keys `windows|macos|linux` + `-x86_64|-aarch64`, each with an `https` URL, a SHA-256 in hex and a size in bytes; `release_notes_url` optional, `https` only; an app needs at least one valid platform; a repeated `id` keeps the first; other fields are never passed on; a file over 1 MB is refused. The response never contains the file path or a parse error. Test: `npm run test:server-releases`.
 
+**Who reads it:** the desktop app built with `SOLVARIUM_UPDATE_FEED` set to this URL (RS-DESK.3, `engine-rs/README.md`). It installs the `windows-x86_64` entry of app `solvarium` when its `version` is newer than its own, so the release job must list the NSIS `.exe` (or the `.msi`) there with its exact size and SHA-256; a mismatch is deleted and never run.
+
 ---
 
 ## Run it on your own computer

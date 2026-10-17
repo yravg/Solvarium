@@ -155,3 +155,12 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   itself when its stdin pipe closes (crash). No sidecar = the RS-DESK.1 window. Server: loopback bind only (else exit 2) and a Host check
   (`createApp({ hostPattern })`, against DNS rebinding); cross-site 403 unchanged. `npm run test:desktop-server` (bundle on a free port, temp data
   dir; `DESKTOP_SERVER_EXE` runs the built SEA), `test:desktop-config` extended.
+- RS-DESK.3 (2026-10-17): in-app updater on the RS-SVC.1 release feed. `sidecar/update.mjs` (in the sidecar, so Node's fetch and TLS, no new
+  Rust or npm dependency) under `/api/desktop/update`: reads the feed baked in at build time (`SOLVARIUM_UPDATE_FEED` env of `cargo tauri build`,
+  `option_env!` in `main.rs`; none = updater off), re-checks entries with the server's own `cleanApp`, offers app `solvarium` when its version is
+  newer than the app's (semver precedence; `main.rs` passes `package_info().version`), downloads the `windows-x86_64` installer (.exe / .msi only)
+  to `<data dir>/updates/` and keeps it only when size and SHA-256 match, then on the user's click starts it and exits 75; `main.rs` watches
+  the sidecar and quits the app on 75 so the installer can replace it. POSTs need a same-origin JSON request (403 otherwise). Page:
+  `app/src/desktop/UpdateNotice.jsx` (lazy chunk, loaded only on 127.0.0.1; strings in `i18n/ws/desk.js`, en + id). Windows only; integrity
+  is TLS + the feed's hash until signing (RS-DESK.4) adds a signature check. `npm run test:desktop-update` (36 checks against a local feed),
+  `test:desktop-server` checks the route is mounted.
