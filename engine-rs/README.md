@@ -22,6 +22,20 @@ From `app/`:
 
 From `engine-rs/`: `cargo test`, `cargo run -p solvarium-cli -- rng 42 5`.
 
+### Desktop app (RS-DESK, Windows)
+
+`crates/solvarium-desktop` is a Tauri 2 window around the same React build (`app/dist`). It is excluded from the workspace, so
+`cargo clippy --workspace` and `npm run test:engine-rs` never need WebView2, webkit2gtk or the MSVC toolchain. Needs: the MSVC
+toolchain (`rustup override set stable-x86_64-pc-windows-msvc` in the checkout; the GNU one does not build it), VS 2022 Build Tools
+with the C++ workload, WebView2 (part of Windows 11) and the Tauri CLI (`cargo install tauri-cli --version "^2" --locked`).
+
+- Build: `node node_modules/vite/bin/vite.js build` (or `npm run build`) in `app/`, then `cargo tauri build` in
+  `engine-rs/crates/solvarium-desktop/`. Output: `target/release/solvarium-desktop.exe` and the unsigned installers under
+  `target/release/bundle/` (`nsis/`, `msi/`). macOS (`dmg`) comes from the same config on a Mac.
+- Run against the dev server: `npm run dev` in `app/` (port 33033), then `cargo tauri dev` in the crate.
+- No `/api` in the shell: the Project folders shelf hides and models live in the window's localStorage, as in a static build.
+- `npm run test:desktop-config` checks the config without Tauri.
+
 ## Crates
 
 | Crate | Holds | Status |
@@ -31,6 +45,7 @@ From `engine-rs/`: `cargo test`, `cargo run -p solvarium-cli -- rng 42 5`.
 | `solvarium-airl` | `airl` (serial placement, `opts = {}`), `make_order` (LST, LFT, SLK, ES, MTS, RND), V8's `Array.prototype.sort` for RND, `project_from_json` | done, golden-tested |
 | `solvarium-wasm` | `solve_cpm(json) -> json` through wasm-bindgen (cdylib + rlib; builds on the host too); refusals return `{ error, unsupported: true }` | done, golden-tested |
 | `solvarium-cli` | `solvarium rng <seed> [count]` | stub |
+| `solvarium-desktop` | Tauri 2 shell around `app/dist` (outside the workspace) | RS-DESK.1, unsigned |
 
 Planned, in this order: `solvarium-opt` (costs, drag,
 memetic kernel); `solvarium-wasm` grows with them. Constraints, LOE, splits, ARCL modules and Spider stay in JavaScript.

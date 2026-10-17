@@ -1,0 +1,13 @@
+[package]
+name = "solvarium-desktop"
+version = "0.1.0"
+edition = "2024"
+license = "UNLICENSED"
+publish = false
+description = "Solvarium desktop app: Tauri 2 shell around the React build (app/dist)"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
