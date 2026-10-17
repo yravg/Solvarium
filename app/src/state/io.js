@@ -18,6 +18,7 @@ import { trialExpired } from '../projects/role.js';
 import { logAudit } from '../projects/auditLog.js';
 import { tr } from '../i18n/index.js';
 import { readSchedule, completeRead } from '../io/readSchedule.js';
+import { isSprj, sprjAccess } from '../io/sprj.js';
 import { IMPORT_CODES, isImportError } from '../io/importError.js';
 import { bestEffort } from '../util/safe.js';
 import { validateProject, issueLines } from '../engine/validate.js';
@@ -67,6 +68,11 @@ export const ioActions = {
       if (bytes[0] === 0x50 && bytes[1] === 0x4B && !(opts && (opts.sheet || opts.sheetAsked)) && getAskSheet()) {
         let sheets = []; try { sheets = listWorkbookSheets(buf); } catch { /* the reader reports a broken workbook */ }
         if (sheets.length > 1) return void this.setState({ sheetPick: { file, opts: opts || {}, sheets, ai: !!(opts && opts.ai) } });
+      }
+      // a .sprj with users (access restrictions): Spider's Login window first (views/SprjLogin.jsx)
+      if (isSprj(bytes) && !(opts && opts.sprjLogin)) {
+        let access = null; try { access = sprjAccess(bytes); } catch { /* the reader reports a broken file */ }
+        if (access) return void this.setState({ sprjLogin: { file, opts: opts || {}, access } });
       }
       // the one reader dispatch (io/readSchedule.js); a workbook with no known layout comes back as ImportError NO_TASK_TABLE and the
       // configured model maps its columns (the planner confirms in the preview)
@@ -165,6 +171,9 @@ export const ioActions = {
     if (c && c.kind === 'XLSX' && c.raw) this.importFile(new File([c.raw], c.name), { sheet: c.meta.sheetName, sheetAsked: true, linkAcrossVessels: !c.meta.linked });
   },
   // Sheet picker result: one sheet → normal import; several → each becomes its own project (first one is shown).
+  sprjLoginConfirm(user) {
+    const p = this.state.sprjLogin; this.setState({ sprjLogin: null }); if (p) this.importFile(p.file, { ...p.opts, sprjLogin: user.login });
+  },
   sheetPickConfirm(names) {
     const p = this.state.sheetPick; this.setState({ sheetPick: null }); if (!p) return;
     names.forEach(sheet => this.importFile(names.length > 1 ? new File([p.file], p.file.name.replace(/(\.[^.]+)?$/, ' - ' + sheet + '$1')) : p.file, { ...p.opts, sheet, sheetAsked: true, ...(names.length > 1 ? { toProject: true, preview: false } : {}) }));
