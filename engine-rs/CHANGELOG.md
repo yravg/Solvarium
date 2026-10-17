@@ -50,6 +50,15 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   `localStorage airl.engine = wasm`; falls back to JS on a refusal, solver options, a calendar it cannot rebuild, a missing
   package or any error; `lastEngine` / `lastFallbackReason`), wired into the open project's baseline CPM (`state/schedule.js`
   `initDataset`). `npm run test:engine-wasm`: 68 golden cases + construction, j30, j12051_2 equal to `solveCPM`.
+- RS-WASM.2 (2026-10-17): `SearchRun` in `solvarium-wasm` (`new SearchRun(projectJson, optsJson)` on `solvarium_opt::Search`;
+  `step()` as a number array, `iter`, `total`, `generation`, `stall`, `phase`, `best_makespan`, `best_order`, `cur_order`; a refusal or
+  a cycle throws). `engineApi.createOptimizer(project, opts)`: with the flag on, a time search on the fast path (`isFastProject`, no
+  `domain`, whole-number seed / iters / samples) steps in Rust behind the JS optimizer's surface (step record, `best` / `cur` with
+  `res` = JS `airl` of the order, `phase`, `gen`, `T`); anything else, the package not loaded, or a Rust refusal / error is
+  `E.createOptimizer`. Wired into Optimize (`state/schedule.js` `runOptimize`) and the engine worker search (`engineJob.js`
+  `runSearch`, the page passes the flag as `job.wasm`); `vite.config.js` builds workers as ES modules (the worker now has a lazy
+  import). `test:engine-wasm`: 31,104 steps equal to `createOptimizer` (j30 seeds 1 / 7 / 12, j30 to 43, j12051_2 warm from the 227
+  order, 6 golden search cases), fallbacks; j12051_2 8,000 iterations about 0.85 s WASM vs 1.4 s JS under Node (not asserted).
 
 ## RS-SVC: server services for the desktop app and launcher
 
