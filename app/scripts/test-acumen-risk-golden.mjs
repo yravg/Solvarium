@@ -104,7 +104,7 @@ for (const [key, f] of fixtures) {
       cell(metric, ok); drow.push(`${label} ${m.toFixed(1)}+-${slack.toFixed(1)}/${theirs}${ok ? '' : ' X'}`);
     };
     for (const [id, e] of b.events) {
-      const per = runs.map(run => run.drivers[k].events.find(x => model.events[x.ei].id === id));
+      const per = runs.map(run => run.drivers[k].events.find(x => x.id === id));
       dcmp('evTotal', per.map(x => (x ? H(x.total) : 0)), e.total, id);
       dcmp('evActs', per.map(x => (x ? x.acts : 0)), e.n, id + '#');
     }
