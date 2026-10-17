@@ -1,7 +1,9 @@
 # engine-rs: the Solvarium scheduling engine in Rust
 
 A port of `app/src/engine/engine.js`, in small verified slices. The JavaScript engine is the reference:
-every Rust result must equal the JavaScript one exactly. The React app does not use this code yet.
+every Rust result must equal the JavaScript one exactly. The React app runs it only behind a runtime flag: `?engine=wasm` in
+the URL, or `localStorage['airl.engine'] = 'wasm'` (RS-WASM.1, `app/src/engine/engineApi.js`; JS whenever the Rust port refuses).
+The UI stays React; the desktop app will be a Tauri 2 shell around the same build (RS-DESK); egui was cancelled 2026-10-17.
 
 ## Commands
 
@@ -9,6 +11,13 @@ From `app/`:
 
 - `node scripts/test-engine-rs.mjs` (`npm run test:engine-rs`): golden files current, `cargo fmt --check`,
   `cargo clippy -D warnings`, `cargo test`. Skips (exit 0) when no `cargo` is found on PATH or in `~/.cargo/bin`.
+- `node scripts/build-engine-wasm.mjs`: release build of `solvarium-wasm` for `wasm32-unknown-unknown`, then `wasm-bindgen --target web`
+  into `app/src/engine/wasm/pkg/` (gitignored, never committed; the app builds and runs the JS engine without it). Needs
+  `rustup target add wasm32-unknown-unknown` and `wasm-bindgen` at the crate version (`=0.2.129`): `cargo install wasm-bindgen-cli
+  --version 0.2.129 --locked`, or the release binary (Windows-gnu has no `dlltool` for the cargo install).
+- `node scripts/test-engine-wasm.mjs` (`npm run test:engine-wasm`): builds the package, then every `golden/cpm.json` case,
+  construction, j30 and j12051_2 through `engineApi.cpm` must equal `solveCPM` (values, Sets, Int16Arrays, key order); the
+  fallbacks (constraint, solver options, odd calendar, package missing) answer with JS. Skips (exit 0) without the tools.
 - `node scripts/gen-engine-golden.mjs`: rewrite `golden/*.json` from the JS engine (`--check` compares only).
 
 From `engine-rs/`: `cargo test`, `cargo run -p solvarium-cli -- rng 42 5`.
@@ -19,10 +28,11 @@ From `engine-rs/`: `cargo test`, `cargo run -p solvarium-cli -- rng 42 5`.
 |---|---|---|
 | `solvarium-core` | `Mulberry32` (engine RNG), `Calendar` (makeCalendar, addWork, snapStart, minStartForFinish, maxStartForFinish, advanceWork, wdBefore, wdBetween) | done, golden-tested |
 | `solvarium-cpm` | `solve_cpm` (solveCPM on plain projects), `topo_order`, `find_cycle`, `Project::from_json` | done, golden-tested |
+| `solvarium-wasm` | `solve_cpm(json) -> json` through wasm-bindgen (cdylib + rlib; builds on the host too); refusals return `{ error, unsupported: true }` | done, golden-tested |
 | `solvarium-cli` | `solvarium rng <seed> [count]` | stub |
 
 Planned, in this order: `solvarium-airl` (airl, makeOrder), `solvarium-opt` (costs, drag,
-memetic kernel), `solvarium-wasm`. Constraints, LOE, splits, ARCL modules and Spider stay in JavaScript.
+memetic kernel); `solvarium-wasm` grows with them. Constraints, LOE, splits, ARCL modules and Spider stay in JavaScript.
 
 ## Rules of the port
 
@@ -37,7 +47,8 @@ The scheme follows the rust-lang/rust practice: one long-lived **tracking issue*
 labels and `C-tracking-issue`), and every change references that issue instead of opening a new number.
 
 - **Card = area, never renumbered.** One Hub card per area: `RS-CORE`, `RS-CPM`, `RS-AIRL`, `RS-OPT`, `RS-WASM`,
-  `RS-CLI`, `RS-GATE` (golden files, fuzz, CI), later `RS-UI` (Dioxus).
+  `RS-CLI`, `RS-GATE` (golden files, fuzz, CI), later `RS-DESK` (Tauri 2 shell around the React build), `RS-SVC`, `RS-LAUNCH`.
+  UI stays React; desktop = Tauri 2 shell (RS-DESK); egui cancelled 2026-10-17 (RS-UI dropped).
 - **Change = area + running number.** Each landed change gets the next number inside its area:
   `RS-CORE.1`, `RS-CORE.2`, ... The commit body ends with `PRD: RS-CORE.2`. A later fix to calendars is
   `RS-CORE.3`: it continues the same card, it does not open a new one.

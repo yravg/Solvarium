@@ -51,3 +51,4 @@ server
 !CHANGELOG.md
 # Rust engine build output (engine-rs/ is not part of the image)
 engine-rs/target
+app/src/engine/wasm/pkg
