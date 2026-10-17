@@ -1,6 +1,6 @@
 [package]
 name = "solvarium-opt"
-description = "Costs and removal-based drag of the Solvarium engine on plain projects (port of computeCosts, scoreOf and computeDragTable in app/src/engine/engine.js)"
+description = "Costs, removal-based drag and the memetic ordering search of the Solvarium engine on plain projects (port of computeCosts, scoreOf, computeDragTable and createFastOptimizer in app/src/engine/engine.js)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,6 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+solvarium-core = { path = "../solvarium-core" }
 solvarium-cpm = { path = "../solvarium-cpm" }
 solvarium-airl = { path = "../solvarium-airl" }
 # money is f64: parse JSON numbers exactly as JavaScript does (the default parser can be one ulp off)
