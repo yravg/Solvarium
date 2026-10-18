@@ -18,6 +18,7 @@ function StatusBadge({ status }) {
     pass: { bg: '#DCE8DD', color: '#2F6B4F', icon: '✓' },
     warn: { bg: '#F9EFD3', color: '#C88A2D', icon: '⚠' },
     fail: { bg: '#F7E3DC', color: '#D9482B', icon: '✗' },
+    'n/a': { bg: '#EAE0CC', color: '#8A8264', icon: '–' },
   }[status] || { bg: '#EAE0CC', color: '#8A8264', icon: '?' };
   return (
     <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 10,
@@ -110,11 +111,14 @@ export default function ValidationTab({ v, ctx }) {
                   {v.parityBadge ? <ParityBadge {...v.parityBadge} testid="dcma-parity" /> : null}
                   <div style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', lineHeight: 1.6 }}>
                     {tr('validation.health_formula')}<br />
-                    {v.vDcmaRows.length} checks · {v.vDcmaRows.filter(r => r.mark === 'PASS').length} pass · {v.vDcmaRows.filter(r => r.mark === 'WARN').length} warn · {v.vDcmaRows.filter(r => r.mark === 'FAIL').length} fail
+                    {v.vDcmaRows.length} checks · {v.vDcmaRows.filter(r => r.mark === 'PASS').length} pass · {v.vDcmaRows.filter(r => r.mark === 'WARN').length} warn · {v.vDcmaRows.filter(r => r.mark === 'FAIL').length} fail{' · ' + tr('validation.na_count', { n: v.vDcmaRows.filter(r => r.mark === 'N/A').length })}
                   </div>
                 </div>
               ) : null}
-              {v.vDcmaRows.map(r => (
+              {/* AUD2-C10: the strict DCMA 14 first, the Solvarium extras (not DCMA, not scored) in their own group */}
+              {[null, 'dcma', 'extras'].map(g => [g, v.vDcmaRows.filter(r => (r.group || null) === g)]).filter(([, rs]) => rs.length).map(([g, rs]) => [
+                g ? <div key={'g-' + g} style={{ ...secLbl, padding: '8px 0 2px' }} data-testid={'dcma-group-' + g}>{tr('validation.group_' + g)}</div> : null,
+                ...rs.map(r => (
                 <DcmaDrill key={r.key} row={r} open={v.vDcmaOpen === r.key} onToggle={v.onDcmaToggle || (() => {})} onAct={v.onDcmaAct || (() => {})}>
                   <StatusBadge status={r.mark.toLowerCase()} />
                   <div style={{ minWidth: 0, flex: 1 }}>
@@ -125,7 +129,7 @@ export default function ValidationTab({ v, ctx }) {
                     </div>
                   </div>
                 </DcmaDrill>
-              ))}
+              ))])}
             </div>
           ) : (
             <div style={{ padding: '10px 14px', fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>{tr('validation.health_empty', { name: v.vDcmaSet || '' })}</div>

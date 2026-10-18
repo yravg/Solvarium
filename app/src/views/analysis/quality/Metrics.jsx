@@ -3,7 +3,7 @@ import './quality.css';
 import { METRICS } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
-import { LIBRARY, CATEGORIES, PRESETS, presetScheme, defOf, evaluate, runScheme, bandText, storedText, validateDef, exportScheme, importScheme, libraryByCode, schemeMarkdown, failingFirst, versionDelta } from '../../../analysis/quality/metrics.js';
+import { LIBRARY, CATEGORIES, PRESETS, presetScheme, defOf, evaluate, runScheme, bandText, storedText, validateDef, exportScheme, importScheme, libraryByCode, schemeMarkdown, failingFirst, versionDelta, editableScheme } from '../../../analysis/quality/metrics.js';
 import { maturity } from '../../../analysis/quality/scorecard.js';
 import { useRevisions } from '../forensics/useRevisions.js';
 import { download } from '../../../analysis/quality/xlsx.js';
@@ -53,7 +53,7 @@ export function setScheme(ctx, next) {
 
 // What changed against the preset the scheme started from: "edited · 3 bands, 2 weights, 4 added".
 function editedNote(scheme) {
-  const base = PRESETS[scheme.preset];
+  const base = PRESETS[scheme.preset || scheme.from]; // a custom copy of a read-only preset (C7) diffs against it
   if (!base) return [tr('quality.custom_scheme'), ''];
   const bm = new Map(base.metrics.map(m => [m.code, m]));
   let bands = 0, weights = 0, added = 0;
@@ -143,7 +143,7 @@ export default function Metrics({ ctx }) {
     if (ctx.isDemo) return demoToast();
     const on = scheme.metrics.some(m => m.code === code);
     const def = rows.find(r => r.def.code === code).def;
-    setScheme(ctx, { ...scheme, metrics: on ? scheme.metrics.filter(m => m.code !== code) : [...scheme.metrics, { code, weight: def.weight || 5 }] });
+    setScheme(ctx, { ...editableScheme(scheme), metrics: on ? scheme.metrics.filter(m => m.code !== code) : [...scheme.metrics, { code, weight: def.weight || 5 }] });
   };
   const pick = code => { setSel(code); setDraft(null); };
   const save = () => {
@@ -155,7 +155,7 @@ export default function Metrics({ ctx }) {
     if (base) for (const k of ['filter', 'denominator', 'bands', 'direction']) if (JSON.stringify(d[k]) !== JSON.stringify(base[k])) entry[k] = d[k];
     const custom = base ? scheme.custom : scheme.custom.map(c => (c.code === d.code ? { ...c, ...d, weight: undefined } : c));
     const has = scheme.metrics.some(m => m.code === d.code);
-    setScheme(ctx, { ...scheme, custom, metrics: has ? scheme.metrics.map(m => (m.code === d.code ? entry : m)) : [...scheme.metrics, entry] });
+    setScheme(ctx, { ...editableScheme(scheme), custom, metrics: has ? scheme.metrics.map(m => (m.code === d.code ? entry : m)) : [...scheme.metrics, entry] });
     setDraft(null);
     ctx.toast(tr('quality.saved_to_the_scheme', { code: d.code }));
   };
@@ -163,7 +163,7 @@ export default function Metrics({ ctx }) {
     if (ctx.isDemo) return demoToast();
     let n = 1; while (scheme.custom.some(c => c.code === 'CU' + n) || libraryByCode.has('CU' + n)) n++;
     const c = { code: 'CU' + n, name: tr('quality.custom_metric', { n }), cat: selRow.def.cat, scope: 'acts', std: 'contract', filter: 'incomplete AND normal', denominator: 'incomplete AND normal', aggregate: 'ratio', bands: { pass: 0.05, warn: 0.05 }, direction: 'lower', formula: 'custom · edit the filter' };
-    setScheme(ctx, { ...scheme, custom: [...scheme.custom, c], metrics: [...scheme.metrics, { code: c.code, weight: 0 }] });
+    setScheme(ctx, { ...editableScheme(scheme), custom: [...scheme.custom, c], metrics: [...scheme.metrics, { code: c.code, weight: 0 }] });
     pick(c.code);
   };
   const preset = k => { if (ctx.isDemo) return demoToast(); setScheme(ctx, presetScheme(k)); setDraft(null); ctx.toast(tr('quality.preset_loaded', { label: PRESETS[k].label })); };

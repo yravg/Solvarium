@@ -219,8 +219,11 @@ console.log('F26 register');
     const Q = JSON.parse(JSON.stringify(P)); Q.calendars = P.calendars;
     Q.activities.find(a => a.id === 'A20').preds = []; Q.activities.find(a => a.id === 'A21').preds = [];
     const dq = R.proposeRisks(Q, solveCPM(Q), null).filter(p => p.kind === 'DCMA');
-    ok(dq.length > 0 && dq[0].text.startsWith('DCMA Missing predecessors') && dq[0].acts.some(id => id === 'A20' || id === 'A21'), 'a failing DCMA check proposes a risk mapped to the activities it names');
-    ok(R.proposeRisks(P, solveCPM(P), null).filter(p => p.kind === 'DCMA').length === 0, 'a schedule that passes DCMA gets no DCMA proposals'); }
+    ok(dq.length > 0 && dq[0].text.startsWith('DCMA Missing logic') && dq[0].acts.some(id => id === 'A20' || id === 'A21'), 'a failing DCMA check proposes a risk mapped to the activities it names');
+    const dp = R.proposeRisks(P, solveCPM(P), null).filter(p => p.kind === 'DCMA');
+    ok(dp.length === 1 && dp[0].text.startsWith('DCMA Lags: 3 / 41'), 'Riverside Depot fails only the strict DCMA 14 lags check (3 / 41 links over 5 %), so one DCMA proposal');
+    const L = JSON.parse(JSON.stringify(P)); L.calendars = P.calendars; for (const a of L.activities) for (const p of a.preds || []) p.lag = 0;
+    ok(R.proposeRisks(L, solveCPM(L), null).filter(p => p.kind === 'DCMA').length === 0, 'a schedule that passes DCMA gets no DCMA proposals'); }
   const reg0 = [];
   ok(reg0.length === 0 && R.acceptProposal(reg0, props[0]).length === 1, 'a proposal enters the register only on accept');
   ok(txt(html.register).includes('Edit then accept') && txt(html.register).includes('Reject'), 'Proposed risks offer Accept, Edit then accept and Reject');

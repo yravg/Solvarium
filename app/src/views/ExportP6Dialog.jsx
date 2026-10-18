@@ -24,8 +24,10 @@ export const MOCK_EXPORT = {
 };
 
 const mono = { fontFamily: "'IBM Plex Mono',monospace" };
+const chk = (r) => '#' + r.no + ' ' + r.name;
 
-export default function ExportP6Dialog({ versions, selected, format = 'xer', report, check: rt, onSelect, onFormat, onCancel, onExport, onCheck }) {
+// AUD2-DCMA: dcma = preExportDcma (analysis/quality/preExport.js) on the version written; an N/A check is listed with its reason, never counted as a pass
+export default function ExportP6Dialog({ versions, selected, format = 'xer', report, check: rt, dcma, onSelect, onFormat, onCancel, onExport, onCheck }) {
   const check = report && report.check;
   const blocked = check && check.errors.length > 0;
   const Finding = ({ f, tone }) => (
@@ -72,7 +74,13 @@ export default function ExportP6Dialog({ versions, selected, format = 'xer', rep
                 <ul style={{ margin: '4px 0 0', paddingLeft: 16 }}>{check.warnings.map(f => <Finding key={f.code} f={f} tone="warning" />)}</ul>
               </div>
             ) : <span data-testid="xer-export-clean">{tr('export.no_warnings')}</span>}
-            {/* AUD2-DCMA: the pre-export DCMA summary (aud2-dcma) is wired in here by the coordinator */}
+            {dcma ? (
+              <div data-testid="xer-export-dcma">
+                <span style={{ ...mono, fontSize: 9.5, letterSpacing: '.1em' }}>{tr('export.dcma', { pass: dcma.scored.filter(r => r.status === 'pass').length, n: dcma.scored.filter(r => r.status !== 'info').length })}</span>
+                {dcma.scored.some(r => r.status === 'fail') ? <div data-testid="xer-export-dcma-fail">{tr('export.dcma_fail', { list: dcma.scored.filter(r => r.status === 'fail').map(chk).join(' · ') })}</div> : null}
+                {dcma.na.length ? <div data-testid="xer-export-dcma-na">{tr('export.dcma_na', { list: dcma.na.map(r => chk(r) + (r.why ? ' (' + r.why + ')' : '')).join(' · ') })}</div> : null}
+              </div>
+            ) : null}
           </>
         )}
         <RoundTripCheck result={rt} />
