@@ -177,6 +177,7 @@ export function runSpiderLevel(project, o = {}) {
       const tf = res.lateFeasible && res.TF[i] != null ? res.TF[i] : augTF && augTF[i] != null ? augTF[i] / U : null, alap = model.alap.get(t.code) === true; // resource-feasible late dates carry their own float (hours)
       rows.set(t.code, {
         i, code: t.code, name: t.name, hammock: t.type === 'hammock', S: res.S[i], F: res.F[i], dur: t.dur / U,
+        start: t.status === 'Active' && t.actStart != null ? t.actStart : res.S[i], // Spider Start: the actual start of an activity in progress (S = where its remaining work resumes, what the levelling books; audit v2 B3)
         delay: res.delay[i] ? { ...res.delay[i], driver: res.delay[i].driver || null } : null,
         cpmES: alap ? cpmP.LS[i] : cpmP.ES[i], cpmEF: alap ? cpmP.LF[i] : cpmP.EF[i], // Spider EarlyStart / EarlyFin of an ALAP-flagged activity are its CPM late dates (probes RSC22, RSC39)
         cpmTfH: res.cpm.TF[i] == null ? null : res.cpm.TF[i] / U,
@@ -288,7 +289,7 @@ export function levelledForApp(project, run, { day0 }) {
   for (const a of acts) {
     const r = run.rows.get(a.id); if (!r) continue;
     const s = dayStart(r.S, day0), f = dayEnd(r.S, r.F, day0, a.dur > 0);
-    S[a.id] = s; F[a.id] = f;
+    S[a.id] = a.status === 'Active' && a.actStart != null ? Math.min(s, a.actStart) : s; F[a.id] = f; // in progress: the bar from the actual start, as the day-grid CPM draws it (audit v2 B3)
     const d = r.delay && r.delay.kind === 'resource' ? Math.max(0, Math.round((r.S - r.delay.from) / DAY)) : 0;
     events.push({ id: a.id, orderIdx: posOf.get(a.id) ?? 0, precStart: Math.max(0, s - d), start: s, finish: f, delayed: d });
   }
