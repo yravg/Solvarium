@@ -434,8 +434,8 @@ async function versionKeeps(key, value) {
   eq(tiles(base({ deadlineWd: 14 })).finish.sub, '1 d past the deadline', 'F52: a missed deadline says so');
   ok(/SIG_FIN: /.test(t0.finish.title) && /< 0 R red/.test(t0.finish.title), 'F52: the tooltip carries the thresholds');
   // cost
-  eq(t0.cost.value, '£15k', 'F52: total cost = 15 d x £1,000 = £15,000 (time cost)');
-  eq([14500, 12000, 20000].map(b => tiles(base({ ext: { F52: { budget: b } } })).cost.hit.code), ['A', 'R', 'G'], 'F52: with a budget the cost tile is coloured: 15000 / 14500 = 1.03 amber, / 12000 = 1.25 red, / 20000 = 0.75 green');
+  eq([t0.cost.value, t0.cost.sub], ['£2k', 'schedule cost £15k = time £15k · idle £0'], 'F52 / AUD2-B5: the cost tile is the BAC 1,000 + 500 = £1,500 like the header; the schedule cost 15 d x £1,000 = £15,000 is the sub line');
+  eq([1450, 1200, 2000].map(b => tiles(base({ ext: { F52: { budget: b } } })).cost.hit.code), ['A', 'R', 'G'], 'F52: with a budget the cost tile is coloured: BAC 1500 / 1450 = 1.03 amber, / 1200 = 1.25 red, / 2000 = 0.75 green');
   const un = tiles(base({ dayCost: 0 }, [{ id: 'A', name: 'A', dur: 10, preds: [], req: {}, cal: 'c' }]));
   eq([un.cost.state, un.cost.note, un.spi.note, un.cpi.note], ['unavailable', 'cost not set up', 'cost not set up', 'cost not set up'], 'F52: without any cost the tiles say "cost not set up" instead of drawing zero');
   // SPI and CPI at data date 5: A active, 5.3 days remain -> 47 % earned = 470; PV = 1000 x 5/10 = 500

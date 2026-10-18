@@ -9,8 +9,10 @@ import * as E from '../../engine/engine.js';
 import { probBy } from '../../analysis/risk/sensitivity.js';
 import { activityBac, progressPct } from '../../analysis/gantt/progress.js';
 import { signalFor, describeSignal, markerOf, signalsOf } from './signals.js';
+import { projectBac, moneyShort } from '../../util/projFmt.js';
+import { tr } from '../../i18n/index.js';
 
-const money = (v, cur = '£') => { const s = v < 0 ? '-' : ''; v = Math.abs(v); return s + cur + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'm' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : Math.round(v)); };
+const money = moneyShort; // B4: the one money look (util/projFmt.js)
 const COLOR_NAMES = { '#D9482B': 'red', '#E0A02D': 'amber', '#2F6B4F': 'green', '#3E7CB1': 'blue', '#D9A400': 'yellow' };
 const colorName = (c) => COLOR_NAMES[String(c).toUpperCase()] || c;
 
@@ -51,13 +53,14 @@ export function indicatorTiles({ project, cpm, risk, fmtDate = (t) => 'day ' + t
   const margin = project.deadlineWd == null ? null : project.deadlineWd - cpm.makespanWd;
   out.push(tile('finish', 'Finish date', 'SIG_FIN', margin, fmtDate(E.finishDayOf(cpm.makespan)), margin == null ? 'no deadline set' : (margin >= 0 ? margin + ' ' + unit + ' margin to the deadline' : -margin + ' ' + unit + ' past the deadline'), { what: 'Finish date and its margin to the deadline', numText: margin == null ? '' : margin + ' ' + unit }));
 
-  // cost: the time and idle cost the engine prices; a budget (ext.F52.budget) makes it a ratio the signal can colour
-  const costs = E.computeCosts(project, cpm);
+  // cost (AUD2-B5): the budget at completion the header and the grid total (util/projFmt.js projectBac); the engine's schedule cost (time + idle + LDs)
+  // is the sub line; a budget (ext.F52.budget) makes BAC / budget a ratio the signal can colour
+  const costs = E.computeCosts(project, cpm), bac = projectBac(project);
   const priced = (project.dayCost > 0) || Object.values(rates).some(r => r > 0) || (project.activities || []).some(a => a.cost > 0);
-  if (!priced || !(costs.total > 0)) out.push(off('cost', 'Total cost', 'SIG_COST', 'cost not set up'));
+  if (!priced || !(bac > 0)) out.push(off('cost', tr('fmt.bac'), 'SIG_COST', 'cost not set up'));
   else {
-    const budget = +f52.budget > 0 ? +f52.budget : null, ratio = budget ? costs.total / budget : null;
-    out.push(tile('cost', 'Total cost', 'SIG_COST', ratio, money(costs.total, project.currency), 'time ' + money(costs.timeCost, project.currency) + ' · idle ' + money(costs.idleCost, project.currency) + (costs.penalty ? ' · LDs ' + money(costs.penalty, project.currency) : ''), { what: 'Total cost' + (budget ? ' against the budget of ' + money(budget, project.currency) : ' (set a budget to colour it)'), numText: ratio == null ? '' : Math.round(ratio * 1000) / 10 + ' % of budget' }));
+    const budget = +f52.budget > 0 ? +f52.budget : null, ratio = budget ? bac / budget : null;
+    out.push(tile('cost', tr('fmt.bac'), 'SIG_COST', ratio, money(bac, project.currency), 'schedule cost ' + money(costs.total, project.currency) + ' = time ' + money(costs.timeCost, project.currency) + ' · idle ' + money(costs.idleCost, project.currency) + (costs.penalty ? ' · LDs ' + money(costs.penalty, project.currency) : ''), { what: tr('fmt.bac') + (budget ? ' against the budget of ' + money(budget, project.currency) : ' (set a budget to colour it)'), numText: ratio == null ? '' : Math.round(ratio * 1000) / 10 + ' % of budget' }));
   }
 
   // SPI / CPI from earned value at the data date

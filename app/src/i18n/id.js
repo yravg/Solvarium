@@ -4341,7 +4341,7 @@ export default {
   "fmt.calc_spider": "CPM menit Spider: tanggal sampai menit pada kalender Spider (kalender tiap aktivitas dan kalender sumber dayanya), seperti perhitungan Spider Project.",
   "fmt.calc_p6": "Opsi P6: tanggal sampai menit pada kalender P6 dengan opsi penjadwalan berkas, diperiksa terhadap tanggal yang disimpan P6 dalam berkas (paritas P6).",
   "fmt.bac": "Anggaran saat selesai (BAC)",
-  "fmt.bac_sub_sp": "jumlah Expenses penugasan, total kolom Expenses",
+  "fmt.bac_sub_sp": "Expenses rencana (pusat biaya Expenses Spider: penugasan, material, dan biaya aktivitas), total kolom Expenses dan BCWS saat selesai",
   "fmt.bac_sub_day": "jumlah anggaran aktivitas: biaya aktivitas sendiri, atau unit × tarif × durasi sumber dayanya",
   "fmt.bac_more": "Sisa biaya dan BCWS ada di panel Earned value. Biaya jadwal rencana ini (tujuan biaya Optimize): {total} = waktu {time} + kru menganggur {idle} + LD {lds}",
   "fmt.over_tip": "Hari-sumber daya dengan permintaan di atas kapasitas sumber daya pada rencana ini. Jadwal CPM mengabaikan kapasitas, jadi tampil sampai rencana diratakan: Level now (Ctrl+F9) menunda aktivitas sampai setiap sumber daya cukup. Klik untuk melihatnya di tampilan sumber daya.",

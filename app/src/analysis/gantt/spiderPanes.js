@@ -38,10 +38,18 @@ function expensesCenter(project) {
   return { acts, perf };
 }
 
+/** AUD2-B5: each activity's planned Expenses -> Map id -> amount: the file's Expenses cost center (assignments + materials + activity costs, as
+ *  Spider totals them), else the sum of the assignment rows. The one number behind the grid's Expenses cell, the header BAC and the BCWS. */
+export function spiderActExpenses(project) {
+  const ex = expensesCenter(project), A = ex ? null : readAssignments(project), m = new Map();
+  for (const a of project.activities) m.set(a.id, ex ? ex.acts.get(a.id) || 0 : asgExpenses(asgTree(project, a.id, A)));
+  return m;
+}
+
 /** S, F: day of the start and finish of each activity as drawn (dd.S / dd.F) -> { series: [ACWP, BCWP, BCWS], rows } | { note } */
 export function spiderEvaPanel(project, S, F, day0) {
-  const A = readAssignments(project), bac = new Map(), acts = new Map(((project.spiderSource || {}).activities || []).map(a => [String(a.Code), a])), ex = expensesCenter(project);
-  for (const a of project.activities) { const e = ex ? ex.acts.get(a.id) || 0 : asgExpenses(asgTree(project, a.id, A)); if (e > 0 && S[a.id] !== undefined) bac.set(a.id, e); }
+  const bac = new Map(), acts = new Map(((project.spiderSource || {}).activities || []).map(a => [String(a.Code), a])), ex = expensesCenter(project);
+  for (const [id, e] of spiderActExpenses(project)) if (e > 0 && S[id] !== undefined) bac.set(id, e);
   if (!bac.size) return { note: 'cost not set up (F42)' };
   let end = 0; for (const id of bac.keys()) end = Math.max(end, Math.ceil(F[id]));
   // cumulative: v is reached linearly over [s, f] (at s for a zero length) and kept after
