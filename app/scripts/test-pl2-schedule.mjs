@@ -301,7 +301,8 @@ console.log('F84 window (server-rendered against the real engine)');
 
   console.log('F85 window (server-rendered against the real engine)');
   const render = await ssr('F85');
-  const app = (project, extra = {}) => ({ project, E, state: { role: 'planner', startDate: '2024-07-15', projRows: [] }, scenarios: [], setState() {}, ...extra });
+  // baseline / healthOpts: what the app's cpmForView falls back to and the day-grid profile (F85 reads the Validation tab's CPM, AUD2-C9)
+  const app = (project, extra = {}) => ({ project, E, baseline: E.solveCPM(project), healthOpts: () => ({}), state: { role: 'planner', startDate: '2024-07-15', projRows: [] }, scenarios: [], setState() {}, ...extra });
   const html = (a, props) => render(makeApi(a), props);
   const count = (str, re) => (str.match(re) || []).length;
   const hf = html(app(bad));

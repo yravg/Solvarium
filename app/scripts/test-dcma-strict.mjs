@@ -98,7 +98,9 @@ check('C9 resource-critical CP test named without a Spider RSC run', /resource-c
   check('C9 app after Level › Spider RSC: #12 is the resource-critical test', /^resource-critical \(Spider RSC\) · delay 10 wd at B/.test(n12().text), n12().text);
   check('C9 the RSC test is levelled once per run, not per check run', app.healthOpts().rcpt === app.healthOpts().rcpt && app.healthOpts().rcpt.id === 'B');
   const f85 = readFileSync(new URL('../src/workspace/windows/F85Window.jsx', import.meta.url), 'utf8');
-  check('C9 the F85 checks window passes the Spider profile too', /spider \? api\.cpm\(\) : E\.solveCPM\(project\)/.test(f85) && /runHealth\(project, cpm, scheme, spider \? app\.healthOpts\(\) : \{\}\)/.test(f85));
+  check('C9 the F85 checks window reads the CPM of the Validation tab (cpmForView) and its profile', /const cpm = api\.cpm\(\)/.test(f85) && /cpm: \(\) => \(app\.cpmForView \?/.test(readFileSync(new URL('../src/workspace/api.js', import.meta.url), 'utf8')) && /runHealth\(project, cpm, scheme, app\.healthOpts\(\)\)/.test(f85));
+  const t2 = rscCriticalPathTest({ ...run, res: { ...run.res, finish: run.res.start } });
+  check('C9 the RSC test reuses the run\'s own levelling as its base (one re-levelling, not two)', t2.finishShift !== t.finishShift, JSON.stringify(t2));
   check('C9 #12 answered by the resource-critical test under the Spider profile',f12.status === 'pass' && /^resource-critical \(Spider RSC\) · delay 10 wd at B → finish \+10 wd \(activity \+12 wd\)/.test(f12.text), f12.text);
 }
 // pre-export: checks that will be N/A in the written file, never presented as pass
