@@ -29,6 +29,12 @@ try {
     ok(await pg.locator(T('f110-progress')).count() === 1 && await pg.locator(T('f110-critical')).count() === 1 && await pg.locator(T('f110-dataDate')).count() === 1, 'progress, critical and data date rows');
     const h = await pg.innerText(T('f110-h-progress'));
     ok(/Honoured|Display only|Not applicable/.test(h), 'the progress row says what the engine does', h);
+    if (await pg.locator(T('f110-set-critical')).count()) {
+      await pg.selectOption(T('f110-set-critical'), 'CT_DrivPath');
+      await pg.waitForFunction(() => { const p = window.__wsApp.project; return p.ext && p.ext.F19 && p.ext.F19.p6 && p.ext.F19.p6.criticalType === 'CT_DrivPath'; }, null, { timeout: 5000 }).catch(() => {});
+      ok(await pg.evaluate(() => window.__wsApp.project.ext.F19.p6.criticalType) === 'CT_DrivPath', 'the critical rule select commits CT_DrivPath on the record');
+      ok(/Honoured/.test(await pg.innerText(T('f110-h-critical'))), 'longest path is honoured on the day grid');
+    } else ok(false, 'the day grid demo shows the critical rule select');
   }
   console.log('F111 Out-of-sequence');
   {
