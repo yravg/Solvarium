@@ -331,7 +331,7 @@ await t('S-04 risk menu: three submenus, notes under the items, the reasons', as
   const base = { t: (k, v) => k + (v ? JSON.stringify(v) : ''), features: feats, nameOf: (id) => id, role: 'planner', windows: [], panels: {}, tab: 'gantt' };
   const risk = (ctx) => buildMenuBar({ ...base, ...ctx }).find(g => g.id === 'risk').items;
   const top = risk({});
-  eq(top.map(i => i.key), ['tab:risk', 'f:F43', 'rk:scen', 'rk:mc', 'rk:impact', 'f:F63', 'f:F61', 'rk:delall'], 'Risk view, Analyze risks, three submenus, targets, switches, delete');
+  eq(top.map(i => i.key), ['tab:risk', 'sub:risk.weather', 'f:F43', 'rk:scen', 'rk:mc', 'rk:impact', 'f:F63', 'f:F61', 'rk:delall'], 'Risk view, Weather windows (AUD2-D6), Analyze risks, three submenus, targets, switches, delete');
   ok(top.filter(i => i.sub).length === 3 && top.every(i => i.act), 'three entries carry a submenu; every entry keeps an act (the menu consumers read it)');
   const sub = (key) => top.find(i => i.key === key).sub;
   eq(sub('rk:scen').map(i => i.key), ['f:F60', 'rk:import', 'rk:export', 'rk:setopt', 'rk:setpes'], 'Three scenarios: window, import, export, set optimistic, set pessimistic');
@@ -351,7 +351,7 @@ await t('S-04 risk menu: three submenus, notes under the items, the reasons', as
   eq(on('rk:setpes').act, { do: 'risk-set', which: 'pes' }, 'set to pessimistic runs the risk-set action');
   const v = (key) => { const t2 = risk({ risk: pr, role: 'viewer' }); return t2.concat(...t2.filter(i => i.sub).map(i => i.sub)).find(i => i.key === key); };
   ok(['rk:import', 'rk:setvals', 'rk:setopt', 'rk:delmc', 'rk:delall'].every(k => v(k).disabled && v(k).reason === 'ws.s4.n_viewer') && !v('rk:export').disabled && !v('f:F66').disabled, 'a viewer cannot write (import, set values, set version, delete); export and the windows stay');
-  eq(buildMenuBar({ ...base, risk: undefined }).find(g => g.id === 'risk').items.length, 8, 'a context without risk state still builds the menu');
+  eq(buildMenuBar({ ...base, risk: undefined }).find(g => g.id === 'risk').items.length, 9, 'a context without risk state still builds the menu');
   const fl = (items) => items.flatMap(i => [i, ...(i.sub || [])]);
   ok(fl(top).filter(i => /^f:F(43|60|63|66)$/.test(i.key)).length === 4, 'the four risk windows are still in the menu (edition gating reads them)');
   eq(RM.hasOverrides({ durs: {}, rates: {}, vols: {}, add: [], remove: [], dayCost: null }), false, 'an empty version is not a stored one');
