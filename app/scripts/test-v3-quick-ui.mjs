@@ -80,12 +80,12 @@ await page.keyboard.press('Escape');
 ok((await hdrH(page)) === hG, 'header height unchanged after pin (' + hG + ')');
 
 // pin from the Icons mode as well
-await page.click('[data-testid="rb-mode-icons"]');
+await page.click('[data-testid="rb-style"]'); await page.click('[data-testid="bar-item-icons"]');
 await page.click('[data-testid="rb-gv-tl"]', { button: 'right' });
 await page.click('[data-testid="rb-ctx-pin"]');
 cur = await ids(page);
 ok(cur[cur.length - 1] === 'hdr-pin-gv-tl', 'Icons mode right-click pins Timeline');
-await page.click('[data-testid="rb-mode-ribbon"]');
+await page.click('[data-testid="rb-style"]'); await page.click('[data-testid="bar-item-ribbon"]');
 
 // reload keeps the list (localStorage), order included
 const before = await ids(page);
