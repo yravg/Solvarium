@@ -192,7 +192,7 @@ await t('D1 calculation options on the day grid: progress logic and the critical
     const cpt = criticalPathTest(scheduleOf(qo, base)), re = cpmWithCalc(qo, solveCPM, { durOverride: { A3: qb.get('A3').dur + 10 } });
     eq(cpt.finishShift, wdBetween(qo.calendars[qo.defaultCal], base.makespan, re.makespan), 'DCMA critical path test re-solves with the option');
     const met = runScheme(presetScheme('VALIDATION'), scheduleOf(qo, base)).rows.find(r => r.def.special === 'cpt_days');
-    eq(met.cpt.finishShift, re.makespan - base.makespan, 'the Validation scheme critical path test (VT12) too');
+    eq(met.cpt.finishShift, cpt.finishShift, 'the Validation scheme critical path test (VT12) too, in wd (AUD2-C5)');
     const order = makeOrder(qo, 'LST');
     eq(levelWithOptions({ airl }, qo, order).makespan, airl(q, order, { outOfSequence: 'progressOverride' }).makespan, 'Level (levelWithOptions) honours the option');
     // drag (RS-DRAG / D1): every re-solve of the table carries the option; A3 drives A4 under retained logic, not under the override

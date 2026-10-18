@@ -217,8 +217,9 @@ if (sec('F08/F09 metric library and schemes', 'metrics')) {
     // the Mon-Fri weekends that used to count as float are gone, so the critical share (VT10) rises (Riverside 12 -> 15 of 30
     // = 0.4 -> 0.5; edited copy 10 -> 13 = 0.3333 -> 0.4333; with progress 10 -> 11 = 0.3333 -> 0.3667) and one activity of the
     // edited copy drops under the 40 d high-float line (VT6 count 1 -> 0, status warn -> pass, health 62 -> 65). Everything else
-    // is the removed suite's figure.
-    const OLD = { 'Riverside Depot': ['pppwwppppwppp', 88, '1,1,0,3,2,0,0,0,0,0.5,0,14,3'], 'edited copy': ['fpfwwppwpwwpp', 65, '2,1,1,3,3,0,0,1,0,0.4333,1,14,3'], 'with progress': ['pppwwwpppwppp', 85, '1,1,0,3,2,1,0,0,0,0.3667,0,14,3'] };
+    // is the removed suite's figure. AUD2-C5 (18 Oct 2026): the critical path test (VT12) reads working days of the delayed
+    // activity's calendar, so its shift is 10 wd instead of 14 calendar days; statuses and health unchanged.
+    const OLD = { 'Riverside Depot': ['pppwwppppwppp', 88, '1,1,0,3,2,0,0,0,0,0.5,0,10,3'], 'edited copy': ['fpfwwppwpwwpp', 65, '2,1,1,3,3,0,0,1,0,0.4333,1,10,3'], 'with progress': ['pppwwwpppwppp', 85, '1,1,0,3,2,1,0,0,0,0.3667,0,10,3'] };
     const riv = buildConstruction(), bent = buildConstruction();
     bent.activities[4].preds = [...(bent.activities[4].preds || []), { id: bent.activities[1].id, type: 'SS', lag: -2 }];
     bent.activities[7].dur = 30; bent.activities[9].req = {}; bent.activities[2].preds = [];
