@@ -15,6 +15,7 @@ import { calcEngineOptions, setCalcEngineOptions, cpmWithCalc } from '../src/wor
 import { normalizeCalcOptions } from '../src/workspace/logic/calcOptions.js';
 import { drivingSet } from '../src/analysis/timecost/crash.js';
 import { solveFrom } from '../src/state/commit.js';
+import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 import { checkDataDate, isComplete } from '../src/analysis/progress/dataDate.js';
 import { indicatorTiles } from '../src/workspace/logic/indicators.js';
 
@@ -135,6 +136,14 @@ t('T-B2 the Dashboard finish tile shows the finish the header shows', () => {
   const tile = (o) => indicatorTiles({ project, cpm, fmtDate: (d) => 'day ' + d, ...o }).find(x => x.key === 'finish').value;
   eq(tile({ finishText: '08/02/20 11:32' }), '08/02/20 11:32', 'finishText wins over the day-grid CPM');
   ok(/^day \d+$/.test(tile({})), `without it: the day-grid CPM finish, as before (${tile({})})`);
+});
+
+t('T-B3 SP-ROAD-5 Spider RSC: an activity in progress starts at its actual start (Spider Start = FactStart), the remaining work from the resume point', () => {
+  const { project } = spiderToProject(ROAD), run = runSpiderLevel(project, {}), r = run.rows.get('trn');
+  eq(new Date(r.start).toISOString(), '2020-01-24T11:45:00.000Z', 'trn start = FactStart 24-Jan-20 11:45');
+  eq(new Date(r.S).toISOString(), '2020-01-27T08:00:00.000Z', 'its levelled remaining work resumes 27-Jan-20 08:00 (books resources from there)');
+  const lv = levelledForApp(project, run, { day0: Date.parse(project.startDate + 'T00:00:00Z') });
+  eq(lv.S.trn, project.activities.find(a => a.id === 'trn').actStart, 'the day-grid bar starts on the actual start');
 });
 
 t('D1 calculation options on the day grid: progress logic and the critical rule (ext.F19.p6, else the file)', () => {

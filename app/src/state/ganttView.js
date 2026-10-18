@@ -218,7 +218,7 @@ export const ganttViewActions = {
         const isMs = a.dur === 0;
         const sel = st.selection === a.id;
         const x = placed ? Sv * ppd : 0, w = placed ? Math.max(2, (Fv - Sv) * ppd) : 0;
-        const sd = sr ? spFmt.date(lr ? lr.S : sr.ES) : mr ? md.date(mr.ES) : placed ? this.fmtDate(Sv) : '—';
+        const sd = sr ? spFmt.date(lr ? lr.start : sr.ES) : mr ? md.date(mr.ES) : placed ? this.fmtDate(Sv) : '—';
         const fd = sr ? spFmt.date(lr ? lr.F : sr.EF) : mr ? md.date(mr.EF) : placed ? this.fmtDate(a.dur > 0 ? Fv - 1 : Fv) : '—';
         const spDurH = sr ? sdv.a.net.tasks[sr.i].dur / (3600000 / sdv.a.unit) : null;
         const durTxt = sr ? fmtFloatValue(spU === 'd' ? spDurH / sr.dayH : spDurH, spU) : mr ? md.work(md.a.net.tasks[mr.i].dur, mr) : (dd.crashed && dd.crashDur && dd.crashDur[a.id] != null ? dd.crashDur[a.id] : a.dur) + unit;
@@ -349,7 +349,7 @@ export const ganttViewActions = {
         if (k === 'name') return a.name;
         if (fldBy.has(k)) return fld.value(fldBy.get(k), a);
         if (k === 'dur') return sr ? sdv.a.net.tasks[sr.i].dur : a.dur;
-        if (k === 'sd') return sr ? (lr ? lr.S : sr.ES) : dd.S[a.id];
+        if (k === 'sd') return sr ? (lr ? lr.start : sr.ES) : dd.S[a.id];
         if (k === 'fd') return sr ? (lr ? lr.F : sr.EF) : dd.F[a.id];
         if (k === 'tf') return sr ? spiderSortValue('tf', sr, spSortOpt) : bl.TF[a.id];
         return sr ? spiderSortValue(k, sr, { ...spSortOpt, delayText: '' }) : dr ? spiderSortValue(k, dr, { unit: spU, drag: dgDrag && dgDrag.map }) : null;
