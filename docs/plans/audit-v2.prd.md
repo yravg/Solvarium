@@ -57,4 +57,17 @@ T-E3 `scd_end_date` = app finish = latest early finish; no milestone on a non-wo
 T-E5 round trip reports differences on a corrupted file (mutation test). T-E6 the 32 links keep types and lags.
 
 ## Status
-Filled in per work package as it merges (see HANDOFF.md, section "2026-10-18 audit v2").
+All eight work packages merged to main on 2026-10-18 (detail: docs/handoff/2026-10-w3.md, "2026-10-18, audit v2").
+
+| WP | State | Main commits | Left open |
+|---|---|---|---|
+| W1 nav | done | 10c34780, 55401928 | portfolio UI checks still expect the Riverside demo codes |
+| W2 progress | done | 71758a3d, 5cd5f1d8, 2e92de51, 0ab85c89 | agent scheduleApi and ~100 analysis side solves ignore the D1 options |
+| W3 format | done | 5cd5f1d8, 35772f00, 078d8a6c | none |
+| W4 dcma | done | 99fd842e, c067bb49, 883a2320, d2ca177f | Assurance thresholds read-only = owner decision; EX4 INFO |
+| W5 xer | done | 8465ccfe | E7 Spider activity costs, E8 second PROJECT row, RSC export on the UI thread, link lag-calendar option |
+| W6 forensic | done | 10c34780, 7ea1c352 | integrity.js findOutOfSequence not unified with oos.js |
+| W7 ui | done | daebcf7d, d9c54068, 0ff600c0 | none |
+| W8 rust | done | daa8dc44, 6ed4fe8c, 44b76474 | makeOrder LST and the best-order replay ignore the D1 options; Rust has no solver options (JS fallback) |
+
+Every acceptance test above is a suite on main (test:aud2-nav, test:aud2-progress, test:proj-format, test:dcma-strict, test:xer-export, test:aud2-forensic, test:benchmark-table, test:rust-check, plus the browser checks test-aud2-nav-ui, test-first-run-ui, test-demo-ui).
