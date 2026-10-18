@@ -46,7 +46,8 @@ import { parseNum, fmtDay } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
 import { parsePredText, describeLinks } from './util/preds.js';
 import { pickNextAction } from './util/shell.js';
-import { projectBac, spiderKpiUnits, calcHelp } from './util/projFmt.js';
+import { projectBac, moneyFull, spiderKpiUnits, calcHelp } from './util/projFmt.js';
+import { spiderContractValue } from './analysis/gantt/spiderPanes.js';
 import { normalizeSettings } from './analysis/gantt/settings.js';
 import { demoEntry, openDemoProject } from './projects/demo.js';
 import { S, TW_DEFAULTS, readUpdates, contractError, DS_LABEL } from './state/shared.js';
@@ -293,10 +294,11 @@ export default class App extends React.Component {
     const xerSrc = p.key === 'custom' && this._custom ? this._custom.xer : null;
     const an = xerSrc && dd.kind === 'cpm' && !dd.crashed ? analysisDates({ project: p, source: { xer: xerSrc }, startDate: st.startDate, an: st.an }) : null;
     const anFinish = an && an.parity.state === 'passed' && an.finish != null ? an.finish : null;
+    const mf = (x) => moneyFull(x, p.currency || '£'), contract = p.spiderSource ? this.memo('contract', [p.spiderSource], () => spiderContractValue(p)) : 0;
     const kpis = [
       { key: 'dur', label: tr('ws.kpi.dur'), value: String(spanShown), unit, sub: isCon ? tr('ws.kpi.elapsed_weeks', { n: kRes.makespan, w: Math.ceil(kRes.makespan / 7) }) : tr('ws.kpi.elapsed_days'), color: '#16261F', onClick: toGantt },
       { key: 'cost', label: tr('fmt.bac'), value: this.fmtMoney(this.memo('bac', [p, p.activities, p.resources, p.spiderSource], () => projectBac(p))), unit: '', sub: tr(p.spiderSource ? 'fmt.bac_sub_sp' : 'fmt.bac_sub_day'), // B5: the budget the grid totals; the engine's schedule cost goes in the tooltip
-        tip: tr('fmt.bac_more', { total: this.fmtMoney(costs.total), time: this.fmtMoney(costs.timeCost), idle: this.fmtMoney(costs.idleCost), lds: this.fmtMoney(costs.penalty) }), color: st.objective === 'cost' ? '#D9482B' : '#16261F', onClick: () => this.setState({ tab: 'data', tour: -1 }) },
+        tip: tr('fmt.bac_more', { total: mf(costs.total), rate: mf(p.dayCost || 0), wd: (kd.res || this.baseline).makespanWd, time: mf(costs.timeCost), idle: mf(costs.idleCost), lds: mf(costs.penalty) }) + (contract > 0 ? ' ' + tr('fmt.contract', { v: mf(contract) }) : ''), color: st.objective === 'cost' ? '#D9482B' : '#16261F', onClick: () => this.setState({ tab: 'data', tour: -1 }) },
       { key: 'over', label: tr('ws.kpi.over'), value: String(overN), unit: '', sub: overN ? tr('ws.kpi.not_executable') : tr('ws.kpi.within_capacity'), tip: tr('fmt.over_tip'), color: overN ? '#D9482B' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', tr('ws.kpi.level_now'), () => (this.spiderOn() ? this.spiderLevelRun({}) : this.runLevel(st.tab === 'sim'))) },
       { key: 'cpm', label: tr('ws.kpi.cpm'), value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit: unit, sub: tr('ws.kpi.ignores_crews', { n: baseSpan + unit }), color: delta > 0 ? '#B4451F' : '#2F6B4F', onClick: () => this.setState({ tab: 'sim', tour: -1 }), action: act('optimize', tr('ws.kpi.optimize'), () => this.runOptimize()) },
       { key: 'finish', label: tr('ws.kpi.finish'), value: anFinish != null ? fmtMoment(anFinish, ((st.an || {}).parity || {}).display || 'h:mm', { year4: true }) : this.fmtDate(Engine.finishDayOf(kd.makespan)), unit: '',
