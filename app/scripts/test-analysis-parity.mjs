@@ -10,6 +10,7 @@ import { existsSync, readdirSync, readFileSync } from 'fs';
 import { WorkCalendar, solveTimeCpm, longestPath } from '../src/analysis/parity/timeCpm.js';
 import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.js';
 import { runParity, optionInPlay, compareParity } from '../src/analysis/parity/parity.js';
+import { p6Certificates } from '../src/analysis/parity/certify.js';
 import { analysisDates, parityFor } from '../src/analysis/parity/api.js';
 import { fmtWork, fmtDate } from '../src/analysis/parity/units.js';
 import { decodeXERBytes, xerToProject, projectToXER, parseXER } from '../src/io/xer.js';
@@ -589,6 +590,41 @@ console.log('P6 level of effort: dates from the start-side and finish-side links
   const r = solveTimeCpm(n), m = code(n, 'M');
   ok(r.ES[m] === U(2024, 10, 15, 8) && r.EF[m] === U(2024, 10, 15, 17), 'LOE early dates: Tue 08:00 to Tue 17:00 (' + new Date(r.ES[m]).toISOString() + ' to ' + new Date(r.EF[m]).toISOString() + ')');
   ok(r.LS[m] === U(2024, 10, 18, 17) && r.LF[m] === U(2024, 10, 18, 17) && r.TF[m] === 24 * 60, 'LOE late dates Fri 17:00 and total float 24 h (' + new Date(r.LS[m]).toISOString() + ', ' + new Date(r.LF[m]).toISOString() + ', ' + r.TF[m] / 60 + ' h)');
+}
+
+console.log('P6 certificates: stored values the file\'s own data contradicts');
+{
+  const d = (es, ef, ls, lf) => ({ early_start_date: es, early_end_date: ef, late_start_date: ls, late_end_date: lf });
+  const certs = (spec) => { const n = networkFromXer(xer(spec)), { cert } = p6Certificates(n); return (c, f) => (cert.get(code(n, c)) || new Map()).get(f) || null; };
+  // early: A has no predecessor and no constraint, yet P6 stored Wed 08:00 with the data date Mon 08:00; B's stored start is only the aref of A's link
+  // (derived). C starts at the data date: no certificate
+  const a = certs({ tasks: [{ code: 'A', h: 8, p6: d('2024-10-16 08:00', '2024-10-16 17:00', '2024-10-16 08:00', '2024-10-16 17:00') },
+    { code: 'B', h: 8, p6: d('2024-10-17 08:00', '2024-10-17 17:00', '2024-10-17 08:00', '2024-10-17 17:00') },
+    { code: 'C', h: 8, p6: d('2024-10-14 08:00', '2024-10-14 17:00', '2024-10-17 08:00', '2024-10-17 17:00') }], links: [['A', 'B', 'FS', 0, '2024-10-17 08:00']] });
+  ok(a('A', 'ES') === 'early' && a('A', 'FF') === 'early' && a('A', 'LS') === null, 'early: a start later than the data date with nothing to push it (ES, EF, TF, FF only)');
+  ok(a('B', 'ES') === 'derived' && a('C', 'ES') === null, 'derived: B\'s start is only the certified A\'s link date; C at the data date is not certified');
+  // link: A's stored late finish Wed 17:00 is later than the Tue 17:00 its own link to B stored (arls). late: D has no link and no constraint, yet its
+  // stored late finish Thu 17:00 is before the project's stored finish Fri 17:00. B ends at the project finish: no certificate
+  const b = certs({ scd: '2024-10-18 17:00', tasks: [{ code: 'A', h: 8, p6: d('2024-10-14 08:00', '2024-10-14 17:00', '2024-10-16 08:00', '2024-10-16 17:00') },
+    { code: 'B', h: 8, p6: d('2024-10-15 08:00', '2024-10-15 17:00', '2024-10-18 08:00', '2024-10-18 17:00') },
+    { code: 'D', h: 8, p6: d('2024-10-14 08:00', '2024-10-14 17:00', '2024-10-17 08:00', '2024-10-17 17:00') }], links: [['A', 'B', 'FS', 0, '2024-10-15 08:00', '2024-10-15 17:00']] });
+  ok(b('A', 'LF') === 'link' && b('A', 'ES') === null, 'link: a late finish later than its own link\'s arls (LS, LF, TF only)');
+  ok(b('D', 'LF') === 'late' && b('B', 'LF') === null, 'late: a late finish before every limit P6 stored; the activity at the project finish is not certified');
+  // chain: A -FS-> J -FS-> K. J's stored late finish Thu 17:00 is later than the Tue 17:00 its link to K stored (link). Inside that link J starts by Tue
+  // 08:00, so A must finish by then and start by Mon 08:00: A's stored late start Wed 08:00 needs J's contradicted date
+  const chainSpec = { tasks: [{ code: 'A', h: 8, p6: d('2024-10-14 08:00', '2024-10-14 17:00', '2024-10-16 08:00', '2024-10-16 17:00') },
+    { code: 'J', h: 8, p6: d('2024-10-15 08:00', '2024-10-15 17:00', '2024-10-17 08:00', '2024-10-17 17:00') },
+    { code: 'K', h: 8, p6: d('2024-10-16 08:00', '2024-10-16 17:00', '2024-10-18 08:00', '2024-10-18 17:00') }], links: [['A', 'J'], ['J', 'K', 'FS', 0, '2024-10-16 08:00', '2024-10-15 17:00']] };
+  const ch = certs(chainSpec);
+  ok(ch('J', 'LS') === 'link' && ch('A', 'LS') === 'chain' && ch('K', 'LS') === null, 'chain: a late start that needs a link-certified successor\'s contradicted date');
+  const pr = runParity(xer(chainSpec));
+  ok(pr.state === 'failed' && /link: a stored late date later than the date P6 stored/.test(pr.reason || '') && /chain: /.test(pr.reason || ''), 'parity reason counts the certified mismatches per class (' + pr.reason + ')');
+  // calendar: A's stored start Sat 10:00 is inside the non-working time of its Mon-Fri calendar, so every live activity on that calendar is certified;
+  // E on the round-the-clock calendar is not
+  const c = certs({ tasks: [{ code: 'A', h: 8, p6: d('2024-10-19 10:00', '2024-10-21 17:00', '2024-10-19 10:00', '2024-10-21 17:00') },
+    { code: 'B', h: 8, p6: d('2024-10-14 08:00', '2024-10-14 17:00', '2024-10-14 08:00', '2024-10-14 17:00') },
+    { code: 'E', h: 8, cal: 2, p6: d('2024-10-14 08:00', '2024-10-14 16:00', '2024-10-14 08:00', '2024-10-14 16:00') }], links: [] });
+  ok(c('A', 'ES') === 'calendar' && c('B', 'LF') === 'calendar' && c('E', 'ES') === null, 'calendar: a stored date in non-working time certifies that calendar\'s activities only');
 }
 
 console.log('P6 longest path: level of effort predecessors, completed links, ALAP slides on the successor calendar');
