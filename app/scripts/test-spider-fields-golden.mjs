@@ -102,30 +102,75 @@ for (const c of CODES) { const s = sc.get(c); ok(s && s.compared >= (/Opers/.tes
   ok(got.every(([id, g]) => g.every((x, i) => Math.abs((x || 0) - want[id][i]) < 1e-6)), 'costs: resource rates x resource-hours, material prices, per volume, fixed, formula and unit cost; actual from the performance table ' + JSON.stringify(got));
 }
 
+// Certificates (proof wave): a miss counts as proven unreproducible only when the export itself shows that no rule over its stored inputs gives
+// the stored value. Each takes the export JSON and the activity code and returns the class name or null; computed from the export, never a list of codes.
+const num = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
+const rowsOf = (json, t, id) => (json[t] || []).filter(r => String(r.OperCode) === id);
+const actRow = (json, id) => (json.activities || []).find(r => String(r.Code) === id) || {};
+// the activity's resource-hours are not the sum of the resource-hours Spider stored on its own assignment rows (every other activity row of the
+// exports that carries the cell equals that sum)
+const hoursCert = (code) => (json, id) => { const as = rowsOf(json, 'assigns', id), s = as.reduce((t, r) => t + num(r[code]), 0), v = actRow(json, id)[code];
+  return as.length && String(v ?? '').trim() && Math.abs(s - num(v)) > 0.01 ? 'activity resource-hours != sum of its assignment rows' : null; };
+// an assignment the export schedules (Number and resource-hours > 0) on a resource with a positive hourly cost rate stores no cost: the stored cost
+// was not recalculated after the pool pick changed (a cost of rate x hours > 0 cannot be 0 under any rule that charges hours)
+const costCert = (json, id) => rowsOf(json, 'assigns', id).some(r => num(r.Number) > 0 && num(r.WorkLoadPlan) > 0 && !num(r.CostPlan)
+  && (json.resourcesCosts || []).some(c => c.ResCode === r.ResCode && num(c.Hour) > 0)) ? 'scheduled assignment with a rate stores no cost' : null;
+// the export's Monte Carlo iterations end on more than one finish, but no input that moves a date carries a range (no Pes / Opt value apart from
+// its expected one outside the cost and material tables, no risk event, no cost used in scheduling): every iteration of the stored inputs is the
+// same network, so any criticality index of them is 0 or 1 and equals the deterministic flag. The distributions the run used are not in the file.
+const DATELESS = /^(costs|.*Costs|.*Materials.*|.*MatSets.*|monteCarlo.*|trends.*|reports.*)$/;
+const mcCert = (json) => {
+  if (new Set((json.monteCarlo || []).map(r => r.Fin)).size < 2) return null;
+  const ranged = Object.entries(json).some(([t, rows]) => Array.isArray(rows) && !DATELESS.test(t) && rows.some(r => r && Object.keys(r).some(k => /(Pes|Opt)$/.test(k) && r[k] !== r[k.replace(/(Pes|Opt)$/, '')])));
+  const risk = Object.entries(json).some(([t, rows]) => /^risk/i.test(t) && Array.isArray(rows) && rows.length);
+  return ranged || risk || (json.costs || []).some(c => c.f_UseInSched === 'Yes') ? null : 'Monte Carlo spread with no ranged date input in the export';
+};
+const CERT = { WorkLoadPlan: hoursCert('WorkLoadPlan'), WorkLoadSum: hoursCert('WorkLoadSum'), CostPlan: costCert, CostTotal: costCert, f_CritIndex: mcCert };
+// Select-fields codes with no rule SchedMate could compute: certified while every activity row of every export leaves them blank (help: Layer and
+// Element of the model are filled by an ifc import, Messages in the chat [new only] is the viewer's chat state; Level and Sum volumes are written on
+// phase rows only; AssIndex is the internal key of the assignment tables)
+const NO_RULE = ['Level', 'AssIndex', 'f_Materials', 'f_MessagesNew', 'SumVol', 'f_Model'];
+{
+  const j = { activities: [{ Code: 'A', WorkLoadPlan: '10' }, { Code: 'B', WorkLoadPlan: '12' }],
+    assigns: [{ OperCode: 'A', ResCode: 'R', Number: '1', WorkLoadPlan: '10', CostPlan: '50' }, { OperCode: 'B', ResCode: 'R', Number: '1', WorkLoadPlan: '8' }, { OperCode: 'B', ResCode: 'P', WorkLoadPlan: '2' }],
+    resourcesCosts: [{ ResCode: 'R', CostCode: 'c', Hour: '5' }] };
+  const mc = (o) => mcCert({ monteCarlo: [{ Fin: '1' }, { Fin: '2' }], ...o });
+  ok(CERT.WorkLoadPlan(j, 'A') === null && CERT.WorkLoadPlan(j, 'B') && costCert(j, 'A') === null && costCert(j, 'B')
+    && mc({}) && mc({ activities: [{ VolPlan: '4', VolPlanPes: '5' }] }) === null && mc({ risks: [{}] }) === null && mc({ materialsCosts: [{ Fix: '1', FixPes: '2' }] })
+    && mcCert({ monteCarlo: [{ Fin: '1' }, { Fin: '1' }] }) === null,
+  'certificates: B 12 h against its rows 8 + 2, B\'s 8 h at 5 / h with no cost; a Monte Carlo spread certified only without a date range or risk');
+}
+
 // 3. the owner's CPM exports
 console.log('3. golden: the owner\'s Spider CPM exports');
-// fields every compared cell of every export must match (raise the list as the fields are fixed)
-const EXACT = ['FinSuperAlap', 'ReservSuperD', 'f_FlexStartD', 'f_FlexFinD', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'EarlyStart', 'EarlyFin', 'f_DelayReason'], KEEP = +(process.env.GOLDEN_MISSES || 3);
+const KEEP = +(process.env.GOLDEN_MISSES || 3);
 const files = [...new Set([...SPIDER_KEYS, ...SPIDER_KEYS.map(k => k + '-cpd')].map(spiderFixture))].filter(existsSync);
 if (!files.length) console.log('  SKIP: no Spider exports (set AIRL_SPIDER_DIR and AIRL_SPIDER_MAP)');
 else {
-  const tot = new Map();
+  const tot = new Map(), noRule = new Map(NO_RULE.map(c => [c, 0]));
   files.forEach((file, n) => {
     const e = openExport(file);
     if (e.error) { ok(false, 'export ' + (n + 1) + ' opens: ' + e.error); return; }
+    for (const r of e.json.activities) for (const c of NO_RULE) if (String(r[c] ?? '').trim()) noRule.set(c, noRule.get(c) + 1);
     // a column the export writes on no activity is not in the export: nothing to compare
     const has = new Set(e.json.activities.flatMap(r => Object.keys(r)));
-    for (const [code, s] of scoreExport(e)) { if (!has.has(code)) continue;
-      const t = tot.get(code) || tot.set(code, { name: s.name, matched: 0, compared: 0, misses: [] }).get(code);
-      t.matched += s.matched; t.compared += s.compared; if (t.misses.length < KEEP) t.misses.push(...s.misses.slice(0, KEEP - t.misses.length).map(m => ({ x: n + 1, ...m })));
+    for (const [code, s] of scoreExport(e, { keep: Infinity })) { if (!has.has(code)) continue;
+      const t = tot.get(code) || tot.set(code, { name: s.name, matched: 0, compared: 0, certs: {}, misses: [] }).get(code);
+      t.matched += s.matched; t.compared += s.compared;
+      for (const m of s.misses) {
+        const c = CERT[code] && CERT[code](e.json, String(m.id));
+        if (c) t.certs[c] = (t.certs[c] || 0) + 1; else if (t.misses.length < KEEP) t.misses.push({ x: n + 1, ...m }); else t.misses.more = (t.misses.more || 0) + 1;
+      }
     }
   });
-  console.log('  ' + files.length + ' exports; field, matched / compared, %, first misses (export #, activity, ours, Spider)');
+  console.log('  ' + files.length + ' exports; field, matched / (compared - certified), %, certificates, first open misses (export #, activity, ours, Spider)');
   for (const [code, t] of [...tot].sort((a, b) => a[0].localeCompare(b[0]))) {
-    const p = t.compared ? (100 * t.matched / t.compared).toFixed(1) : '-';
-    console.log('  ' + code.padEnd(24) + String(t.matched + ' / ' + t.compared).padEnd(13) + p.padStart(6) + ' %  ' + (t.matched < t.compared ? JSON.stringify(t.misses).slice(0, +(process.env.GOLDEN_W || 220)) : ''));
+    const nc = Object.values(t.certs).reduce((a, b) => a + b, 0), den = t.compared - nc, p = den ? (100 * t.matched / den).toFixed(1) : '-';
+    console.log('  ' + code.padEnd(24) + String(t.matched + ' / ' + den).padEnd(13) + p.padStart(6) + ' %  ' + (nc ? 'certified ' + Object.entries(t.certs).map(([k, v]) => v + ' ' + k).join(', ') + ' ' : '') + (t.misses.length ? JSON.stringify(t.misses).slice(0, +(process.env.GOLDEN_W || 220)) : ''));
   }
-  for (const c of EXACT) { const t = tot.get(c); ok(t && t.matched === t.compared, c + ' matches every cell'); }
+  const open = [...tot].filter(([, t]) => t.misses.length);
+  ok(!open.length, 'every cell of every computed field matches or is certified' + (open.length ? ': open ' + open.map(([c, t]) => c + ' ' + (t.misses.length + (t.misses.more || 0))).join(', ') : ''));
+  ok([...noRule.values()].every(v => !v), 'no-rule codes blank on every activity row (certified): ' + [...noRule].map(([c, v]) => c + ' ' + v).join(', '));
 }
 // the cost fields on the owner's progress exports (actual cost entered, levelled and optimised plans): every cell. The CPM exports above keep
 // two activities' costs from an earlier pool pick (spiderFields/cost.js), so they are not in EXACT.
