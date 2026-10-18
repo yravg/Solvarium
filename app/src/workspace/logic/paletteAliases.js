@@ -5,7 +5,7 @@
 export const ALIASES = [
   { ids: ['open:F85', 'tab:valid'], terms: ['dcma', 'dcma 14', '14 point', '14-point', '14 poin', 'schedule quality', 'quality check', 'health check', 'kualitas jadwal', 'pemeriksaan kesehatan', 'acumen'] },
   { ids: ['open:F80'], terms: ['what-if', 'what if', 'whatif', 'scenario', 'skenario', 'bagaimana jika', 'andai'] },
-  { ids: ['critical-path'], terms: ['critical path', 'longest path', 'driving path', 'jalur kritis', 'lintasan kritis', 'jalur terpanjang', 'cpm path'] },
+  { ids: ['critical-path'], terms: ['critical path', 'longest path', 'driving path', 'jalur kritis', 'lintasan kritis', 'jalur terpanjang', 'cpm path', 'float path', 'float paths', 'multiple float paths'] },
   { ids: ['open:F12'], terms: ['export xer', 'xer', 'p6 export', 'export p6', 'ekspor xer', 'ekspor'] },
   { ids: ['level'], terms: ['level', 'resource level', 'levelling', 'leveling', 'ratakan', 'perataan', 'tingkatkan sumber daya'] },
   { ids: ['optimize'], terms: ['optimise', 'optimize', 'optimasi', 'optimalkan', 'accelerate', 'percepat'] },
@@ -13,6 +13,15 @@ export const ALIASES = [
   { ids: ['open:F66'], terms: ['monte carlo', 'p80', 'p50', 'risk analysis', 'qsra', 'analisis risiko'] },
   { ids: ['close-all-windows'], terms: ['close all', 'close windows', 'tutup semua', 'tutup jendela'] },
   { ids: ['tab:dash'], terms: ['dashboard', 'kpi', 'overview', 'dasbor', 'ringkasan'] },
+  // AUD2-D5: forensic / P6 words. Targets marked (closest) are re-pointed when their own screen lands (calc options, out-of-sequence, as-built)
+  { ids: ['sub:forensics.tia'], terms: ['tia', 'time impact', 'time impact analysis', 'fragnet', '29r-03', 'mip 3.7', 'analisis dampak waktu'] },
+  { ids: ['sub:forensics.windows'], terms: ['window analysis', 'windows analysis', 'contemporaneous', 'analisis jendela'] },
+  { ids: ['sub:forensics.eot'], terms: ['claim', 'claims', 'eot', 'extension of time', 'delay claim', 'klaim', 'perpanjangan waktu'] },
+  { ids: ['sub:forensics.compare'], terms: ['as-built', 'as built', 'as-planned', 'as planned'] }, // (closest)
+  { ids: ['open:F19'], terms: ['retained logic', 'retained', 'progress override', 'actual dates', 'calculation options', 'scheduling options'] }, // (closest)
+  { ids: ['sub:assurance.quality'], terms: ['oos', 'out-of-sequence', 'out of sequence', 'logic integrity'] }, // (closest)
+  { ids: ['sub:risk.weather'], terms: ['weather', 'weather window', 'wow', 'waiting on weather', 'cuaca'] },
+  { ids: ['sub:projects.portfolio'], terms: ['portfolio', 'portofolio'] },
 ];
 
 const index = () => { const m = new Map(); for (const a of ALIASES) for (const id of a.ids) m.set(id, [...(m.get(id) || []), ...a.terms]); return m; };
