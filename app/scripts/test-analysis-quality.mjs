@@ -7,7 +7,9 @@ import { runGuards, findLoops, findOutOfSequence } from '../src/analysis/quality
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, THRESHOLD_SET, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, gaoRef, gaoTip, thresholdSetText } from '../src/analysis/quality/dcma14.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
-import { failingFirst, versionDelta } from '../src/analysis/quality/metrics.js';
+import { failingFirst, versionDelta, defOf } from '../src/analysis/quality/metrics.js';
+// the DCMA preset's definition of check #no (its CP2 is the strict CPLI against the baseline, AUD2-C2, as runDcma14)
+const dcmaDef = no => defOf(presetScheme('DCMA').metrics.find(m => m.code === DCMA_MAP[no]));
 import { buildRibbon, axisBlock, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.js';
 import { proposeCleanse, applyProposals, scoreProject, cleanseRecords, saveCleanseRecords, CLEANSE_KINDS, sourceKey } from '../src/analysis/quality/cleanse.js';
 import { createStore } from '../src/projects/store.js';
@@ -131,7 +133,7 @@ if (sec('F06 DCMA 14-point', 'dcma')) {
     ok(loadAssurance(api, v2.id).thresholds.floatPct === 9, 'a new version carries them and edits its own copy; the older one keeps 8');
     ok(loadAssurance(api, pb.cutoffs[0].id) === null, 'another project keeps the default');
   }
-  ok(R('cpli').value > 1 && R('cpli').result === 'pass', 'CPLI vs deadline computed');
+  ok(R('cpli').result === 'n/c' && /no baseline finish/.test(R('cpli').over), 'strict CPLI (AUD2-C2): a deadline alone does not score #13, it is against the baseline');
   const T2 = runDcma14(s, { hardPct: 50 });
   ok(R('hard').result === 'fail' && T2.rows.find(r => r.key === 'hard').result === 'pass', 'per-project threshold changes the result');
   ok(runDcma14(s).rows.find(r => r.key === 'hard').result === 'fail', 'defaults untouched for other projects');
@@ -204,7 +206,7 @@ if (sec('F08/F09 metric library and schemes', 'metrics')) {
   const s = scheduleOf(p, solveCPM(p));
   const d = runDcma14(s);
   for (const r of d.rows) {
-    const e = evaluate(libraryByCode.get(DCMA_MAP[r.no]), s);
+    const e = evaluate(dcmaDef(r.no), s);
     const same = r.result === 'n/c' ? e.result === 'n/c' : r.key === 'cpt' ? e.value === r.value : r.key === 'cpli' ? Math.abs(e.value - r.value) < 1e-9 : e.num === r.num && (e.den == null || e.den === r.den);
     ok(same, `DCMA #${r.no} = ${DCMA_MAP[r.no]} (${r.num}/${r.den} vs ${e.num}/${e.den})`);
   }
@@ -714,7 +716,7 @@ if (sec('shipped datasets (Riverside Depot, j301_1, j1201_1, j12051_2)', 'guards
     const g = runGuards(p);
     ok(!g.blocked && g.loops.length === 0, k + ': guards report no loop');
     const d = runDcma14(s);
-    const same = d.rows.every(r => { const e = evaluate(libraryByCode.get(DCMA_MAP[r.no]), s); return r.result === 'n/c' ? e.result === 'n/c' : r.key === 'cpt' ? e.value === r.value : r.key === 'cpli' ? Math.abs(e.value - r.value) < 1e-9 : e.num === r.num && (e.den == null || e.den === r.den); });
+    const same = d.rows.every(r => { const e = evaluate(dcmaDef(r.no), s); return r.result === 'n/c' ? e.result === 'n/c' : r.key === 'cpt' ? e.value === r.value : r.key === 'cpli' ? Math.abs(e.value - r.value) < 1e-9 : e.num === r.num && (e.den == null || e.den === r.den); });
     ok(same, k + ': DCMA metric set gives the same count and result as the DCMA-14 check on every row');
     const a = runScheme(presetScheme('DCMA'), s), b = runScheme(presetScheme('DCMA'), scheduleOf(p, solveCPM(p)));
     ok(a.composite != null && a.composite >= 0 && a.composite <= 100 && a.composite === b.composite, k + ': DCMA scheme scores 0–100, same on a re-run (' + a.composite.toFixed(1) + ')');
@@ -810,7 +812,7 @@ if (sec('WP1 quality: DCMA preset, #10/#11, long lags, standards, drill sort, fl
       ok(sc.metrics.every(m => libraryByCode.has(m.code)) && run.composite != null && importScheme(exportScheme(sc)).metrics.length === sc.metrics.length, k + ' starter: every code is in the library, it scores, and round-trips as JSON');
     }
     let cpliWhy = evaluate(libraryByCode.get('CP2'), rowsOf(mk([['A', 2, ''], ['B', 2, 'A']]))).why;
-    ok(/contract finish date/.test(cpliWhy) && /contract finish date/.test(cpliMissing(rowsOf(mk([['A', 2, '']])))) && runDcma14(rowsOf(mk([['A', 2, '']]))).rows.find(r => r.no === 13).over.includes('contract finish date'), 'CPLI n/c names what is missing: the contract finish date');
+    ok(/contract finish date/.test(cpliWhy) && /contract finish date/.test(cpliMissing(rowsOf(mk([['A', 2, '']])))) && runDcma14(rowsOf(mk([['A', 2, '']]))).rows.find(r => r.no === 13).over.includes('no baseline finish'), 'CPLI n/c names what is missing: the contract finish date (library CP2), the baseline finish (strict #13)');
   }
   // 4. scorecard categories, file facts, trend
   {

@@ -123,6 +123,9 @@ export function cpli(s, targetWd = s.deadlineWd) {
   const ff = targetWd - s.finishWd;
   return { cp: s.remainWd, ff, value: (s.remainWd + ff) / s.remainWd };
 }
+/** Strict DCMA #13 (AUD2-C2): CPLI against the project baseline finish (latest baseline finish, wd of the project calendar from day 0, as
+ *  finishWd), never a deadline; null without a baseline. Shared by the DCMA 14 metric set (metrics.js CP2) and runDcma14. */
+export const strictCpli = s => (s.hasBaseline ? cpli(s, wdBetween(s.defCal, 0, Math.max(...s.acts.filter(a => a.blF != null).map(a => a.blF)))) : null);
 
 // Day index → 'dd/mm/yy' from the engine start date ('YYYY-MM-DD' = day 0).
 export function dayFmt(startDate, day, full) {
