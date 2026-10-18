@@ -137,13 +137,15 @@ if (process.env.UI_URL) {
     ok(await pg.locator(T('hdr-layout-pop') + ' ' + T('hdr-maintain')).count() === 1, 'the Layout popover holds the Maintain toggle');
     await pg.keyboard.press('Escape'); await pg.mouse.click(5, 5);
     ok(await pg.locator('.rb-ctx ' + T('units-switch')).count() === 0, 'the context row no longer carries the units switch');
+    // one toolbar row (audit v2 decision #18): the toolbars that do not fit sit behind More
+    const more = async () => { const o = pg.locator(T('rb-overflow')); if (await o.count() && (await o.getAttribute('aria-expanded')) !== 'true') { await o.click(); await pg.waitForTimeout(100); } };
     for (const g of ['plan', 'schedule', 'analyse', 'resources']) {
-      await pg.click(T('hdr-group-' + g)); await pg.waitForTimeout(150);
+      await pg.click(T('hdr-group-' + g)); await pg.waitForTimeout(150); await more();
       ok(await pg.locator(T('hdr-undo')).count() >= 1 && await pg.locator(T('rb-cmd-link-selected')).count() >= 1, 'the Edit toolbar (Undo, Link) is in the ' + g + ' group');
     }
-    await pg.click(T('hdr-group-analyse')); await pg.waitForTimeout(150);
+    await pg.click(T('hdr-group-analyse')); await pg.waitForTimeout(150); await more();
     ok((await Promise.all(['crit', 'drag', 'sim', 'risk', 'dcma', 'float'].map(k => pg.locator(T('rb-an-' + k)).count()))).every(n => n === 1), 'the Analyse group has the six buttons of the mock (Critical, Drag, Simulate, Risk, DCMA, Float)');
-    await pg.click(T('hdr-group-plan')); await pg.waitForTimeout(150);
+    await pg.click(T('hdr-group-plan')); await pg.waitForTimeout(150); await more();
     ok((await Promise.all(['versions', 'baseline', 'share'].map(k => pg.locator(T('rb-file-' + k)).count()))).every(n => n === 1) && await pg.locator(T('rb-file-export')).count() === 1, 'the Plan group has the File toolbar (Versions, Baseline, Export, Share)');
     await pg.click(T('hdr-group-schedule')); await pg.waitForTimeout(150);
     await pg.dispatchEvent(T('ribbon'), 'contextmenu', { clientX: 600, clientY: 140, bubbles: true, cancelable: true });

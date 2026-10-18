@@ -1,0 +1,49 @@
+// Audit v2 W7 (first run, UI, accessibility): one contextual toolbar row with the rest under More (F1), the empty-state wizard (F2), the canvas
+// Unsaved banner (F3), the Benchmark parity table (F5), the labelled Agent input (F6) and the spatial hint of the Notes / Why? panes (F7).
+// Usage: node scripts/test-first-run-ui.mjs   (dev server on :33033, or UI_URL=...)
+import { chromium } from 'playwright';
+
+const BASE = process.env.UI_URL || 'http://localhost:33033';
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+
+const browser = await chromium.launch();
+const fresh = async (hash = '') => {
+  const page = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage();
+  page.on('pageerror', e => console.log('  page error: ' + e.message));
+  await page.goto(BASE + hash);
+  await page.waitForSelector('.gtop');
+  await page.waitForTimeout(1500);
+  return page;
+};
+// visible buttons inside the viewport, and the ribbon's own toolbars
+const firstView = (page) => page.evaluate(() => {
+  const vis = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && s.visibility !== 'hidden'; };
+  const all = [...document.querySelectorAll('button,[role=button]')].filter(vis);
+  const rb = document.querySelector('[data-testid="ribbon"]');
+  const rbBtns = rb ? [...rb.querySelectorAll('button')].filter(vis) : [];
+  const tops = (rb ? [...rb.querySelectorAll(':scope > .tbx')].map(t => t.offsetTop) : []).sort((a, b) => a - b).filter((t, i, l) => !i || t - l[i - 1] > 20); // a toolbar 20 px lower starts a row
+  const unnamed = rbBtns.filter(b => !((b.getAttribute('aria-label') || b.textContent || '').trim() && (b.title || b.getAttribute('data-tip')))).map(b => b.getAttribute('data-testid') || b.outerHTML.slice(0, 60));
+  return { all: all.length, ribbon: rbBtns.length, rows: tops.length, unnamed };
+});
+
+console.log('F1 one contextual toolbar row, the rest under More');
+for (const [hash, name] of [['', 'first view'], ['#tab=gantt', 'Gantt']]) {
+  const page = await fresh(hash);
+  const f = await firstView(page);
+  console.log('    ' + name + ': ' + f.all + ' visible buttons, ' + f.ribbon + ' in the ribbon, ' + f.rows + ' toolbar row(s)');
+  ok(f.rows === 1, name + ': the ribbon toolbars sit on one row');
+  ok(f.ribbon <= 50, name + ': at most 50 ribbon buttons in view at 1500 px (' + f.ribbon + '; two rows held 57 on Plan, 80 on the Gantt)');
+  ok(!f.unnamed.length, name + ': every ribbon button has an accessible name and a tooltip' + (f.unnamed.length ? ' | ' + f.unnamed.slice(0, 5).join(', ') : ''));
+  const more = page.locator('[data-testid="rb-overflow"]');
+  ok(await more.isVisible() && /more/i.test(await more.innerText()), name + ': a visible "More" button holds the rest');
+  if (await more.isVisible()) {
+    await more.click();
+    ok(await page.locator('[data-testid="rb-overflow-pop"] .tbx').count() > 0, name + ': More opens the remaining toolbars');
+  }
+  await page.context().close();
+}
+
+await browser.close();
+console.log(fails ? fails + ' FAILED' : 'all passed');
+process.exit(fails ? 1 : 0);

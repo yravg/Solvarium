@@ -13,7 +13,7 @@ const edgesOf = (v) => {
   if (v && typeof v === 'object') for (const [k, e] of Object.entries(v)) if ((e === 'left' || e === 'right' || e === 'bottom') && typeof k === 'string') o[k] = e;
   return o;
 };
-// Maintain: one ribbon for every screen. true / false = the user's choice; null = the mode's default (on in Ribbon mode, off in Icons mode, ribbon.js maintainOn).
+// Maintain: one ribbon for every screen. true / false = the user's choice; null = the default (off, ribbon.js maintainOn).
 const maintainOf = (v) => (v === true || v === false ? v : null);
 let peek = false;
 
