@@ -72,6 +72,7 @@ export default function ExportP6Dialog({ versions, selected, format = 'xer', rep
                 <ul style={{ margin: '4px 0 0', paddingLeft: 16 }}>{check.warnings.map(f => <Finding key={f.code} f={f} tone="warning" />)}</ul>
               </div>
             ) : <span data-testid="xer-export-clean">{tr('export.no_warnings')}</span>}
+            {/* AUD2-DCMA: the pre-export DCMA summary (aud2-dcma) is wired in here by the coordinator */}
           </>
         )}
         <RoundTripCheck result={rt} />
