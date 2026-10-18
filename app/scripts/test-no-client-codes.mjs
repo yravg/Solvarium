@@ -3,7 +3,7 @@
 // folder; see scripts/fixtures.mjs), plus the extra words in fixtures.local.json key 'client-terms', and fails when any file of
 // `git ls-files` carries one. Public sources are not collected: Oracle's P6 sample database (folders 'P6 <version>', 'SP from P6'),
 // PSPLIB, the 1km road Spider demo, a synth-fixtures.mjs folder. No owner files reachable (CI) = SKIP, exit 0. Hits are printed to the console only.
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { gunzipSync } from 'node:zlib';
@@ -38,8 +38,14 @@ const code = (c, kind) => { c = String(c ?? '').trim(); if (c.length >= 4 && (/\
 const phrase = (p, kind) => { p = norm(p); if (p.length >= 8 && /(?<!\S)(?=\S*\d)(?=\S*[a-z])\S{4,}/.test(p)) phrases.set(p, kind); };
 const term = t => { t = norm(t); if (t) phrases.set(t, 'term'); };
 
-let sources = 0;
-for (const f of [...roots].flatMap(walk)) {
+// `--commit <message file>` (the commit-msg hook, tools/hooks/commit-msg): checks the message and the staged added lines only, and reads
+// the collected names from the cache the last full run wrote (gitignored, it holds client data) so a commit stays fast.
+const COMMIT = process.argv.includes('--commit') ? process.argv[process.argv.indexOf('--commit') + 1] : null;
+const CACHE = new URL('./client-terms.cache.local.json', import.meta.url);
+const cache = COMMIT && existsSync(CACHE) ? JSON.parse(readFileSync(CACHE, 'utf8')) : null;
+if (cache) { for (const [c, k] of cache.codes) codes.set(c, k); for (const [p, k] of cache.phrases) phrases.set(p, k); }
+let sources = cache?.sources || 0;
+for (const f of cache ? [] : [...roots].flatMap(walk)) {
   const ext = (f.match(/\.([^.\\/]+)$/) || [])[1]?.toLowerCase();
   try {
     if (ext === 'xer') {
@@ -73,9 +79,26 @@ for (const a of ALLOW) { codes.delete(a); phrases.delete(norm(a)); }
 
 if (!sources) { console.log('SKIP test-no-client-codes: no owner files reachable (AIRL_P6_DIR / AIRL_SPIDER_DIR / Acumen folder)'); process.exit(0); }
 console.log(`collected ${codes.size} codes and ${phrases.size} names from ${sources} owner files`);
+if (!cache) writeFileSync(CACHE, JSON.stringify({ sources, codes: [...codes], phrases: [...phrases] }));
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const bounded = [...phrases.keys()].map(p => [p, new RegExp('(?<![a-z0-9])' + esc(p) + '(?![a-z0-9])')]);
+const hitsOf = parts => {
+  const hits = new Map();
+  parts.forEach((t, i) => {
+    for (const m of t.matchAll(/[A-Za-z0-9_.-]{4,}/g)) for (const c of [m[0], m[0].replace(/[._-]+$/, '')]) if (codes.has(c)) hits.set(c, codes.get(c));
+    const n = norm(t);
+    for (const [p, re] of bounded) if ((i === 0 || p.length >= 4) && n.includes(p) && re.test(n)) hits.set(p, phrases.get(p));
+  });
+  return hits;
+};
+if (COMMIT) {
+  const staged = execFileSync('git', ['diff', '--cached', '-U0', '--no-color', '--diff-filter=d'], { encoding: 'utf8', maxBuffer: 1e9 })
+    .split('\n').filter(l => (l.startsWith('+') && !l.startsWith('+++')) || l.startsWith('+++ b/')).join('\n');
+  const hits = hitsOf([readFileSync(COMMIT, 'utf8').split('\n').filter(l => !l.startsWith('#')).join('\n'), staged]);
+  if (hits.size) console.error(`commit-msg: client data in the message or staged lines, commit refused: ${[...hits].map(([c, k]) => `${k} ${c}`).join(', ')}`);
+  process.exit(hits.size ? 1 : 0);
+}
 const files = execFileSync('git', ['-C', repo, 'ls-files'], { encoding: 'utf8', maxBuffer: 1e8 }).split('\n').filter(Boolean);
 const SKIP_EXT = /\.(jpg|jpeg|png|gif|webp|woff2?|ttf|otf|ico|pdf|wasm|gz|zip|tgz|sm)$/i; // images and archives: only the path is read
 // the text of a tracked file: its path, its content (Office files: the XML parts), JSON / JS escapes ('\n') read as spaces
@@ -94,12 +117,7 @@ const textOf = (f) => {
 let bad = 0;
 for (const f of files) {
   let parts; try { parts = textOf(f); } catch { continue; }
-  const hits = new Map();
-  parts.forEach((t, i) => {
-    for (const m of t.matchAll(/[A-Za-z0-9_.-]{4,}/g)) for (const c of [m[0], m[0].replace(/[._-]+$/, '')]) if (codes.has(c)) hits.set(c, codes.get(c));
-    const n = norm(t);
-    for (const [p, re] of bounded) if ((i === 0 || p.length >= 4) && n.includes(p) && re.test(n)) hits.set(p, phrases.get(p));
-  });
+  const hits = hitsOf(parts);
   if (!hits.size) continue;
   bad++;
   console.log(`FAIL ${f}: ${[...hits].map(([c, k]) => `${k} ${c}`).join(', ')}`);
