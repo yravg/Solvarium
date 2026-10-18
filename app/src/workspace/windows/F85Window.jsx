@@ -38,7 +38,7 @@ export default function F85Window({ api, props }) {
   const [msg, setMsg] = React.useState('');
   const cpm = E.solveCPM(project), solved = !!(cpm && cpm.ok);
   const scheme = H.activeScheme(project, lib, org);
-  const findings = solved ? runHealth(project, cpm, scheme) : [], groups = H.severityGroups(findings), score = dcmaHealthScore(findings);
+  const findings = solved ? runHealth(project, cpm, scheme) : [], groups = H.severityGroups(findings.filter(f => f.group !== 'extras')), extras = findings.filter(f => f.group === 'extras'), score = dcmaHealthScore(findings);
   const items = (props && props.items) || vers;
   const runAll = () => setAll(runChecksAll(items.map(v => ({ key: v.id, name: v.label, project: v.project })), scheme));
   // HCK-008: the Checks button of the project page (F05) opens this tab and runs the set at once
@@ -93,6 +93,7 @@ export default function F85Window({ api, props }) {
     <div data-testid="f85" style={{ display: 'grid', gap: 10 }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <Kpi label={t('ws.pl2s.h_score')} value={score == null ? '—' : score} sub={schemeLabel(scheme)} testid="f85-score" />
+        <span style={{ fontSize: 11, color: '#5C6B60' }} data-testid="f85-method">{t('ws.pl2s.h_method')}</span>
         {groups.map(g => <Chip key={g.sev} kind={KIND[g.sev]} testid={'f85-n-' + g.sev}>{t('ws.pl2s.sev_' + g.sev) + ' ' + g.findings.length}</Chip>)}
         <Btn onClick={() => exportAs('docx')} disabled={!solved} data-testid="f85-docx">{t('ws.pl2s.h_docx')}</Btn>
         <Btn onClick={() => exportAs('pdf')} disabled={!solved} data-testid="f85-pdf">{t('ws.pl2s.h_pdf')}</Btn>
@@ -110,10 +111,17 @@ export default function F85Window({ api, props }) {
       {tab === 'find' ? groups.map(g => (
         <Sec key={g.sev} title={t('ws.pl2s.sev_' + g.sev) + ' · ' + g.findings.length} testid={'f85-sev-' + g.sev}>
           <table className="c4-table"><tbody>
-            {g.findings.map(f => <tr key={f.id} data-testid={'f85-f-' + f.code}><td><b>{f.title}</b><div>{f.message}</div></td><td>{ids(f.ids || [])}</td></tr>)}
+            {g.findings.map(f => <tr key={f.id} data-testid={'f85-f-' + f.code}><td><b>{(f.no ? '#' + f.no + ' ' : '') + f.title}</b><div>{f.message}</div></td><td>{ids(f.ids || [])}</td></tr>)}
           </tbody></table>
         </Sec>
       )) : null}
+      {tab === 'find' && extras.length ? (
+        <Sec title={t('ws.pl2s.h_extras') + ' · ' + extras.length} testid="f85-extras">
+          <table className="c4-table"><tbody>
+            {extras.map(f => <tr key={f.id} data-testid={'f85-f-' + f.code}><td>{res(f.status)} <b>{f.title}</b><div>{f.message}</div></td><td>{ids(f.ids || [])}</td></tr>)}
+          </tbody></table>
+        </Sec>
+      ) : null}
 
       {tab === 'extra' ? (
         <table className="c4-table" data-testid="f85-extra"><tbody>
