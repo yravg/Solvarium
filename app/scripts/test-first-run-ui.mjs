@@ -62,6 +62,22 @@ console.log('F2 empty-state wizard and plain counts on Projects');
   await page.context().close();
 }
 
+console.log('F3 the canvas says when work is not saved');
+{
+  const page = await fresh('#tab=gantt');
+  const B = '[data-testid="unsaved-banner"]';
+  ok(await page.locator('.ws-center ' + B).isVisible(), 'an unsaved demo shows the banner on the canvas');
+  ok(/lost/i.test(await page.locator(B).innerText()) && /refresh/i.test(await page.locator(B).innerText()), 'it says changes are lost on refresh');
+  ok(await page.locator(B).getAttribute('role') === 'status', 'it is a status region');
+  await page.click('[data-testid="unsaved-banner-save"]');
+  await page.waitForFunction(() => !document.querySelector('[data-testid="unsaved-banner"]'), null, { timeout: 15000 }).catch(() => {});
+  ok(!(await page.locator(B).isVisible()), 'Save version stores it and the banner goes');
+  await page.evaluate(() => { const a = window.__wsApp, p = a.project, i = p.activities.findIndex(x => x.dur > 0); a.wsCommit({ ...p, activities: p.activities.map((x, j) => (j === i ? { ...x, dur: x.dur + 1 } : x)) }, 'Duration edit'); });
+  await page.waitForSelector(B, { timeout: 5000 }).catch(() => {});
+  ok(await page.locator(B).isVisible() && /1 unsaved edit/i.test(await page.locator(B).innerText()), 'an edit to the saved version brings it back, with the edit count');
+  await page.context().close();
+}
+
 console.log('F7 the Notes / Why? panes say where to click');
 {
   const page = await fresh('#tab=gantt');

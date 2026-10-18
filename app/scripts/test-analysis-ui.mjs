@@ -54,7 +54,7 @@ async function demoVersions(pg, n) {
 const ganttHolds = async (pg, was) => { const now = new Set((await ganttSnap(pg)).split('\n')); return was.split('\n').every(l => now.has(l)); };
 const storeSnap = (pg) => pg.evaluate(() => Object.keys(localStorage).filter(k => /^airl\.projects\.v1\.p\./.test(k)).sort().map(k => k + '=' + localStorage[k]).join('\n'));
 // the workspace selection chrome (status bar, breadcrumb + quick-sum strip, mini toolbar) is left out: a view may select an activity without changing the Gantt
-const WS_CHROME = ['ws-status', 'wq-strip', 'wq-mini-toolbar'];
+const WS_CHROME = ['ws-status', 'wq-strip', 'wq-mini-toolbar', 'unsaved-banner'];
 async function ganttSnap(pg) {
   await tab(pg, 'Gantt'); await pg.waitForTimeout(300);
   await pg.waitForSelector('[data-testid="f20-bar-compact"]', { timeout: 8000 }).catch(() => {}); // the selector bar is a lazy chunk: snapshot after it has mounted and the screen redrew
