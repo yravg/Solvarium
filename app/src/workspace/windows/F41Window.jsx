@@ -173,7 +173,7 @@ export default function F41Window({ api }) {
           </Sec>
           <Sec title={t('ws.bench.j120_hd')} testid="f41-j120">
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              <Chip>P6 312 d</Chip><Chip>Spider 249 d</Chip><Chip>PlanLab 227 d</Chip>
+              <Chip>PlanLab 227 d</Chip>
               <Chip kind={(replayed || j) && (replayed || j).mk === 227 ? 'good' : 'na'} testid="f41-j120-ours">Solvarium {(replayed || j) ? (replayed || j).mk : '…'} d{runs.j120w ? ' (' + runs.j120w.mk + ' warm)' : ''}</Chip>
             </div>
             <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.bench.j120_note')}</div>

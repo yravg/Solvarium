@@ -237,7 +237,6 @@ export default function ValidationTab({ v, ctx }) {
                 </tbody>
               </table>
             </div>
-              <div style={{ padding: '0 14px 10px', fontSize: 10, lineHeight: 1.5, color: '#8A8264' }}>Source: PLANLAB.ai 2024 published benchmark. Spider Project +9 %, Primavera P6 +21 %, MS Project +26 % vs AIRL optimal.</div>
             </div>
             ) : null}
             {v.vJ120Picker ? (
