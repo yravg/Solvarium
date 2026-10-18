@@ -55,6 +55,18 @@ console.log('F7 the Notes / Why? panes say where to click');
   await page.context().close();
 }
 
+console.log('F6 the Agent input is a labelled multi-line text box');
+for (const [hash, name] of [['#tab=gantt', 'dock'], ['#tab=agent', 'Agent tab']]) {
+  const page = await fresh(hash);
+  const box = page.getByLabel('Message to the agent', { exact: true }).first();
+  ok(await box.count() === 1 && await box.getAttribute('data-testid') === 'agent-input', name + ': getByLabel finds the agent input');
+  const a11y = await page.evaluate(() => { const el = document.querySelector('[data-testid="agent-input"]'), lb = el && document.getElementById(el.getAttribute('aria-labelledby') || ''); return el ? { role: el.getAttribute('role'), multi: el.getAttribute('aria-multiline'), label: lb ? lb.tagName : null, ph: el.getAttribute('aria-placeholder') } : null; });
+  ok(!!a11y && a11y.role === 'textbox' && a11y.multi === 'true' && a11y.label === 'LABEL' && !!a11y.ph, name + ': role textbox, aria-multiline, a <label> and the hint as aria-placeholder ' + JSON.stringify(a11y));
+  if (await box.count()) { await box.click(); await page.keyboard.type('Which activities'); }
+  ok(await box.count() && (await box.innerText()).includes('Which activities'), name + ': typing reaches the input');
+  await page.context().close();
+}
+
 await browser.close();
 console.log(fails ? fails + ' FAILED' : 'all passed');
 process.exit(fails ? 1 : 0);
