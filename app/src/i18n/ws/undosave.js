@@ -26,6 +26,10 @@ const S = {
   'ws.sv.st_saved': ['Saved {t}', 'Disimpan {t}'], 'ws.sv.st_never': ['Not saved yet', 'Belum disimpan'],
   'ws.sv.st_auto': ['autosaved {t}', 'disimpan otomatis {t}'], 'ws.sv.st_auto_off': ['autosave off', 'simpan otomatis mati'],
   'ws.sv.st_unsaved': ['{n} unsaved edits', '{n} edit belum disimpan'], 'ws.sv.st_unsaved1': ['1 unsaved edit', '1 edit belum disimpan'],
+  // the canvas banner (audit v2 F3)
+  'ws.sv.bn_new': ['This schedule is not saved', 'Jadwal ini belum disimpan'],
+  'ws.sv.bn_lost': ['changes are lost on refresh', 'perubahan hilang saat halaman dimuat ulang'],
+  'ws.sv.bn_save': ['Save version', 'Simpan versi'],
   // Settings > Undo and saving
   'ws.sv.set_title': ['Undo and saving', 'Urungkan dan simpan'],
   'ws.sv.set_undo': ['Undo steps', 'Langkah urungkan'], 'ws.sv.set_undo_t': ['How many edits Undo can walk back, 1 to 100000', 'Berapa edit yang bisa diurungkan, 1 sampai 100000'],
