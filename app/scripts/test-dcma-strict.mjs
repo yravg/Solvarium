@@ -48,7 +48,7 @@ check('C8 N/A checks do not move the score', dcmaHealthScore(f) === dcmaHealthSc
 const cpt = dcma.find(x => x.no === 12);
 check('C5 #12 passes on Riverside, delay and finish in wd', cpt.status === 'pass' && /delay 10 wd/.test(cpt.message) && /finish \+10 wd/.test(cpt.message) && !/\+-/.test(cpt.message), cpt.message);
 const vt12 = runHealth(p, cpm, presetScheme('VALIDATION')).find(x => x.code === 'VT12');
-check('C5 Validation VT12 in wd too', /^finish \+10 wd$/.test(vt12.text) && vt12.status === 'pass', vt12.text);
+check('C5 Validation VT12 reads like CP1: delay, finish and activity shift in wd', vt12.text === cpt.text && /^delay 10 wd at \S+ → finish \+10 wd \(activity \+10 wd\)$/.test(vt12.text) && vt12.status === 'pass', vt12.text + ' | ' + cpt.text);
 const x = E.buildDragFig1();
 x.activities.push({ id: 'X', name: 'X', dur: 2, preds: [], req: {}, cstr: { type: 'FNLT', day: 1 } });
 const xc = runHealth(x, E.solveCPM(x)).find(r => r.no === 12);
