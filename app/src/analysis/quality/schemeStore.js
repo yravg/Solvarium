@@ -24,7 +24,7 @@ export function saveSchemes(storage, lib) {
 }
 
 const newId = lib => { let n = lib.sets.length + 1; while (lib.sets.some(s => s.id === 's' + n)) n++; return 's' + n; };
-const clean = scheme => ({ preset: scheme.preset || null, metrics: scheme.metrics.map(m => ({ ...m })), custom: (scheme.custom || []).map(c => ({ ...c })) });
+const clean = scheme => ({ preset: scheme.preset || null, ...(scheme.from ? { from: scheme.from } : {}), metrics: scheme.metrics.map(m => ({ ...m })), custom: (scheme.custom || []).map(c => ({ ...c })) });
 const uniqueName = (lib, name) => { let n = name, i = 2; while (lib.sets.some(s => s.name === n)) n = name + ' (' + i++ + ')'; return n; };
 
 /** Save a scheme as a new named set. Returns { lib, id }. */

@@ -189,6 +189,8 @@ export const SECTIONS = {
     await pg.click('[data-testid="export-toggle"]'); await pg.click('[data-testid="export-xer"]');
     await pg.selectOption('[data-testid="xer-export-format"]', 'xml');
     await pg.waitForFunction(() => /\.xml$/.test((document.querySelector('[data-testid="xer-export-name"]') || {}).innerText || ''));
+    const dcmaLine = await pg.locator('[data-testid="xer-export-dcma"]').innerText({ timeout: 5000 }).catch(() => '');
+    ok(/DCMA 14 BEFORE EXPORT · \d+ \/ \d+ SCORED CHECKS PASS/.test(dcmaLine), 'export dialog: pre-export DCMA 14 summary (' + dcmaLine.split('\n')[0] + ')');
     await pg.click('[data-testid="xer-roundtrip-run"]');
     ok(await pg.locator('[data-testid="roundtrip-ok"]').waitFor({ timeout: 5000 }).then(() => true, () => false), 'P6 XML: round-trip check in the dialog reads zero differences');
     const dx = pg.waitForEvent('download');
@@ -607,7 +609,7 @@ SECTIONS.ribbonside = async function (pg, ok) {
   const g = await R.locator('.panel').first().boundingBox(), c = await pg.locator('[data-testid="ribbon-cell"]').boundingBox();
   ok(c.x >= g.x + g.width && Math.abs(c.width - 430) < 3, 'the failing-activities panel sits right of the grid, 430 px wide (' + Math.round(c.width) + ')');
   ok(/Time period/.test(await R.locator('.seg').first().innerText()) && !/RIBBON SCORE/i.test(await R.innerText()), 'axis reads WBS | Time period | Revision, and the score row is left to the Below layout');
-  await R.locator('[data-testid="ribbon-VT4"] .chip').nth(4).click();
+  await R.locator('[data-testid="ribbon-LG3"] .chip').nth(4).click();
   const cell = pg.locator('[data-testid="ribbon-cell"]');
   const t = (await cell.innerText()).replace(/\s+/g, ' ');
   const rows = await cell.locator('[data-testid="ribbon-cell-row"]').count();
@@ -675,11 +677,11 @@ SECTIONS.ribbon = async function (pg, ok) {
   await pg.waitForSelector('[data-testid="ribbon-one-version"]');
   ok(/only one saved version/.test(await pg.locator('[data-testid="ribbon-one-version"]').innerText()), 'one saved version: the Revision axis says why it cannot compare');
   await R.locator('.seg button:text-is("WBS")').click();
-  // VT4 Relationship lags (active set: Validation tab) warns in 1.5 Internals & MEP: the cell lists A25 and A27, a click on A25 opens it on the Gantt
-  await pg.locator('[data-testid="ribbon-VT4"] .chip').nth(4).click();
+  // LG3 Lags (DCMA #3, the default set since AUD2) fails in 1.5 Internals & MEP: the cell lists A25 and A27, a click on A25 opens it on the Gantt
+  await pg.locator('[data-testid="ribbon-LG3"] .chip').nth(4).click();
   const cell = pg.locator('[data-testid="ribbon-cell"]');
   const ids = await cell.locator('.tr.click > span:first-child').allInnerTexts();
-  ok(/VT4 Relationship lags × 1\.5/.test(await cell.innerText()) && ids.includes('A25'), 'VT4 × 1.5 lists its failing activities: ' + ids.join(', '));
+  ok(/LG3 Lags × 1\.5/.test(await cell.innerText()) && ids.includes('A25'), 'LG3 × 1.5 lists its failing activities: ' + ids.join(', '));
   await cell.locator('.tr.click:has-text("A25")').first().click();
   await pg.waitForSelector('[data-testid="gantt-focus-chip"]');
   ok(/A25 · 1 activities/.test(await pg.locator('[data-testid="gantt-focus-chip"]').innerText()), 'clicking A25 opens the Gantt on A25');
@@ -1208,7 +1210,7 @@ SECTIONS.dcmadrill = async function (pg, ok) {
   const rep = {};
   for (const part of txt.split(/\n### \S+ /).slice(1)) {
     const title = part.split('\n')[0].trim();
-    rep[title] = { status: (part.match(/\*\*Status:\*\* (\w+)/) || [])[1], thr: (part.match(/\*\*Threshold:\*\* (\S+)/) || [])[1],
+    rep[title] = { status: (part.match(/\*\*Status:\*\* ([\w/]+)/) || [])[1], thr: (part.match(/\*\*Threshold:\*\* (\S+)/) || [])[1],
       rows: part.split('\n').filter(l => /^\| (?!ID |-)/.test(l)).map(l => l.split('|').slice(1, -1).map(c => c.trim())) };
   }
   const shown = await pg.evaluate(() => { const h = [...document.querySelectorAll('div')].find(d => d.textContent === 'HEALTH SCORE'); return +h.parentElement.parentElement.textContent.match(/^\d+/)[0]; });

@@ -53,6 +53,7 @@
     "test:save-undo-ui": "node scripts/test-save-undo-ui.mjs",
     "test:first-run-ui": "node scripts/test-first-run-ui.mjs",
     "test:agent-sessions": "node scripts/test-agent-sessions.mjs",
+    "test:dcma-strict": "node scripts/test-dcma-strict.mjs",
     "test:agent-insights": "node scripts/test-agent-insights.mjs",
     "test:agent-memory": "node scripts/test-agent-memory.mjs",
     "test:agent-memory-wire": "node scripts/test-agent-memory-wire.mjs",

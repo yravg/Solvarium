@@ -78,7 +78,7 @@ section('F08 acceptance register and runner');
   ok(/31/.test(by['AT-001'].detail) && /82/.test(by['AT-002'].detail) && /31 of 31/.test(by['AT-003'].detail), 'details say what was measured');
   ok(/502,094\.40/.test(by['AT-005'].detail), by['AT-005'].detail);
   ok(/1,984/.test(by['AT-004'].detail) && /816/.test(by['AT-004'].detail), by['AT-004'].detail);
-  eq([by['AT-S01'].status, /43/.test(by['AT-S01'].detail), /227/.test(by['AT-S02'].detail), /13/.test(by['AT-S04'].detail)], ['pass', true, true, true], 'engine rows');
+  eq([by['AT-S01'].status, /43/.test(by['AT-S01'].detail), /227/.test(by['AT-S02'].detail), /^14 DCMA checks \+ 4 extras$/.test(by['AT-S04'].detail)], ['pass', true, true, true], 'engine rows');
   // the summary the counters of the window show
   const sm = AC.summarize(res);
   eq([sm.fail, sm.pass + sm.skip + sm.warn + sm.fail + sm.todo + sm.retired], [0, res.length], 'summary');
@@ -805,7 +805,7 @@ section('F47 schedule statistics and the resource overload report (Riverside dem
   eq(S.bands.map(b => [b.id, b.count]), [['neg', 0], ['zero', 15], ['1_5', 7], ['6_10', 2], ['11_20', 4], ['over20', 2]], 'float distribution 15 / 7 / 2 / 4 / 2 (none negative)');
   eq(S.bands.reduce((a, b) => a + b.count, 0), 30, 'every activity is in exactly one band');
   eq(S.critical, 15, '15 activities on the critical path (float 0)');
-  eq([S.dcma.score, S.dcma.pass + S.dcma.warn + S.dcma.fail], [88, 13], 'DCMA summary: health score 88 over 13 checks');
+  eq([S.dcma.score, S.dcma.pass + S.dcma.warn + S.dcma.fail], [90, 14], 'DCMA summary: health score 90 over the 14 scored checks of the strict DCMA 14 default (the 3 baseline checks are N/A, #10 informational; the extras count in the pass / warn / fail tally, not in the score)');
   eq(RS.scheduleStats(P, C, null).dcma, null, 'no findings, no DCMA block');
   const O = RS.overloadReport(P, C, day0);
   eq([O.resDays, O.windows.length, O.maxDeficit], [29, 10, 3], '29 overloaded resource-days in 10 windows, the worst short by 3');

@@ -1,26 +1,46 @@
 // Schedule health = the active metric set (analysis/quality/metrics.js) run on one project. The hard-coded 13-check
-// suite that lived here is gone (T-24-09): the default set is the 'Validation tab' preset VT1-VT13, which reproduces
-// it count for count, and a band or weight the planner changes reaches every consumer (Validation tab, Dashboard,
-// agent, pack, portfolio, submittal gate). Findings keep the old shape { id, status, title, message, ids, metric,
-// threshold, items } plus { code, cat, weight }.
-import { runScheme, PRESETS, DEFAULT_SCHEME } from '../analysis/quality/metrics.js';
+// suite that lived here is gone (T-24-09; its 'Validation tab' preset VT1-VT13 reproduces it count for count). The
+// default set is the strict DCMA 14 (AUD2-C1) plus the Solvarium extras, and a band or weight the planner changes in a
+// custom set reaches every consumer (Validation tab, Dashboard, agent, pack, portfolio, submittal gate). Findings keep the
+// old shape { id, status, title, message, ids, metric, threshold, items } plus { code, no, group, cat, weight, text }.
+import { runScheme, PRESETS, DEFAULT_SCHEME, defOf, cptText } from '../analysis/quality/metrics.js';
 import { scheduleOf } from '../analysis/quality/schedule.js';
 
 // Validation tab codes keep the check ids the gate, portfolio and agent already read.
 export const CHECK_ID = { VT1: 'dcma-missing-logic', VT2: 'dcma-missing-successors', VT3: 'dcma-leads', VT4: 'dcma-lag-presence', VT5: 'dcma-fs-only',
   VT6: 'dcma-high-float', VT7: 'dcma-negative-float', VT8: 'dcma-long-duration', VT9: 'dcma-short-duration', VT10: 'dcma-critical-density',
-  VT11: 'dcma-unassigned-work', VT12: 'dcma-critical-path-test', VT13: 'dcma-schedule-density' };
+  VT11: 'dcma-unassigned-work', VT12: 'dcma-critical-path-test', VT13: 'dcma-schedule-density',
+  // the strict DCMA 14 default (AUD2-C1) and its Solvarium extras keep the ids the gate, portfolio and agent read
+  LG1: 'dcma-missing-logic', LG2: 'dcma-leads', LG3: 'dcma-lag-presence', LG4: 'dcma-fs-only', FL1: 'dcma-high-float', FL2: 'dcma-negative-float', DU1: 'dcma-long-duration', CP1: 'dcma-critical-path-test',
+  EX1: 'dcma-short-duration', EX2: 'dcma-critical-density', EX3: 'dcma-schedule-density', EX4: 'dcma-unassigned-work' };
 export const CAT_KEY = { Logic: 'logic', Float: 'float', 'Critical path': 'float', Duration: 'durations', 'Resources & cost': 'resources' };
-export const schemeLabel = scheme => (scheme && scheme.name) || (scheme && PRESETS[scheme.preset] ? PRESETS[scheme.preset].label : 'custom');
+export const schemeLabel = scheme => (scheme && scheme.name) || (scheme && PRESETS[scheme.preset] ? PRESETS[scheme.preset].label : scheme && PRESETS[scheme.from] ? 'custom (from ' + PRESETS[scheme.from].label + ')' : 'custom');
 
-/** Run a metric set on a project as health findings, in set order. No set given = the one saved on the version, else DEFAULT_SCHEME. */
-export function runHealth(project, cpm, scheme) {
-  const run = runScheme(scheme || (project.assurance && project.assurance.scheme) || DEFAULT_SCHEME, scheduleOf(project, cpm));
+// C9 Spider / RCS profile: SS / FF links with a volume-based lag are informational for #3 lags and #4 FS share (out of both counts).
+const SPIDER_LINKS = { LG3: 1, LG4: 1 };
+const spiderScheme = sc => ({ ...sc, metrics: sc.metrics.map(m => {
+  if (!SPIDER_LINKS[m.code]) return m;
+  const d = defOf(m, sc.custom);
+  return { ...m, filter: d.filter + ' AND NOT vol', denominator: d.denominator + ' AND NOT vol' };
+}) });
+
+/** Run a metric set on a project as health findings, in set order. No set given = the one saved on the version, else DEFAULT_SCHEME.
+ *  opts.profile 'spider' applies the Spider / RCS profile; opts.rcpt = the resource-critical path test of the Spider RSC run on screen
+ *  (state/spider.js healthOpts), which then answers #12. */
+export function runHealth(project, cpm, scheme, opts = {}) {
+  const spider = opts.profile === 'spider', s = scheduleOf(project, cpm);
+  const sc = scheme || (project.assurance && project.assurance.scheme) || DEFAULT_SCHEME;
+  const run = runScheme(spider ? spiderScheme(sc) : sc, s);
   const byId = new Map(project.activities.map(a => [a.id, a]));
+  const volN = spider ? s.links.filter(l => l.volume && (l.type === 'SS' || l.type === 'FF') && (s.byId.get(l.to) || {}).incomplete).length : 0;
   return run.rows.map(r => {
     const d = r.def, id = CHECK_ID[d.code] || d.code;
-    const f = { id, code: d.code, cat: CHECK_ID[d.code] ? null : CAT_KEY[d.cat] || null, weight: r.weight, title: d.name, status: r.result,
-      message: r.why ? r.why : r.text + ' — ' + (d.formula || ''), ids: r.result === 'pass' ? [] : r.ids || [],
+    if (spider && d.special === 'cpt' && opts.rcpt && opts.rcpt.id) r = { ...r, result: opts.rcpt.pass ? 'pass' : 'fail', why: null, text: 'resource-critical (Spider RSC) · ' + cptText(opts.rcpt), ids: opts.rcpt.pass ? [] : [opts.rcpt.id], num: opts.rcpt.finishShift, cpt: opts.rcpt };
+    let message = r.result === 'n/c' ? 'N/A — ' + (r.why || 'not computable') : r.why ? r.why : r.text + ' — ' + (d.formula || '');
+    if (spider && SPIDER_LINKS[d.code]) message += ` · Spider / RCS profile: ${volN} volume-based SS / FF link${volN === 1 ? '' : 's'} informational, not counted`;
+    if (spider && d.special === 'cpt' && !(opts.rcpt && opts.rcpt.id)) message += opts.rcpt ? ' · resource-critical test: no not-started resource-critical activity' : ' · resource-critical test: no Spider RSC run (Level › Spider RSC)';
+    const f = { id, code: d.code, no: d.no ?? null, group: d.group || null, cat: CHECK_ID[d.code] ? null : CAT_KEY[d.cat] || null, weight: r.weight, title: d.name, status: r.result,
+      text: r.text, message, ids: r.result === 'pass' ? [] : r.ids || [],
       metric: d.special === 'crit_share' ? r.value : r.num ?? r.value, threshold: d.bands ? d.bands.pass : null };
     f.items = failingItems(f, byId, cpm, r.cpt);
     return f;
@@ -35,9 +55,9 @@ const ITEM_RULES = {
   'dcma-leads': a => [Math.min(...lagsOf(a)), 'd lag', 0],
   'dcma-lag-presence': a => [Math.max(...lagsOf(a)), 'd lag', 0],
   'dcma-fs-only': a => [[...new Set((a.preds || []).map(p => p.type || 'FS').filter(t => t !== 'FS'))].join(' '), 'link type', 'FS'],
-  'dcma-high-float': (a, cpm) => [cpm.TF[a.id], 'd total float', 40],
+  'dcma-high-float': (a, cpm, cpt, f) => [cpm.TF[a.id], 'd total float', f.code === 'VT6' ? 40 : 44],
   'dcma-negative-float': (a, cpm) => [cpm.TF[a.id], 'd total float', 0],
-  'dcma-long-duration': a => [a.dur, 'd duration', 20],
+  'dcma-long-duration': (a, cpm, cpt, f) => [a.dur, 'd duration', f.code === 'VT8' ? 20 : 44],
   'dcma-short-duration': a => [Object.keys(a.req || {}).length, 'crews on a zero-duration activity', 0],
   'dcma-critical-density': (a, cpm) => [cpm.TF[a.id], 'd total float', 0],
   'dcma-unassigned-work': () => [0, 'crews', 1],
@@ -50,7 +70,7 @@ export function failingItems(f, byId, cpm, cpt) {
   const rule = ITEM_RULES[f.id];
   return (f.ids || []).map(id => {
     const a = byId.get(id) || { id };
-    const [value, unit, threshold] = rule ? rule(a, cpm, cpt) : [null, '', f.threshold];
+    const [value, unit, threshold] = rule ? rule(a, cpm, cpt, f) : [null, '', f.threshold];
     return { check: f.id, item: id, name: a.name || '', wbs: a.wbs || '', value, unit, threshold };
   });
 }
@@ -101,9 +121,9 @@ export function buildHealthReportMd(project, cpm, findings, meta) {
   ];
   for (const f of findings) {
     const icon = f.status === 'pass' ? '✅' : f.status === 'warn' ? '⚠️' : f.status === 'fail' ? '❌' : 'ℹ️';
-    lines.push(`### ${icon} ${f.title}`);
+    lines.push(`### ${icon} ${f.no ? '#' + f.no + ' ' : ''}${f.title}`); // the DCMA number, as the Validation tab shows it
     lines.push('');
-    lines.push(`**Status:** ${f.status.toUpperCase()}  `);
+    lines.push(`**Status:** ${f.status === 'n/c' ? 'N/A' : f.status.toUpperCase()}  `);
     lines.push(`**Detail:** ${f.message}  `);
     if (f.threshold != null) lines.push(`**Threshold:** ${f.threshold}  `);
     if (f.ids && f.ids.length) lines.push(`**Flagged activities:** ${f.ids.slice(0, 20).join(', ')}${f.ids.length > 20 ? ` (+${f.ids.length - 20} more)` : ''}  `);

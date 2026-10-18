@@ -188,7 +188,7 @@ await t('DCMA and the assurance narrative read the Spider CPM (cpmForView)', () 
   const view = app.cpmForView();
   ok(view !== app.baseline && view.critical.has('A') && !view.critical.has('B'), 'cpmForView is the Spider CPM in the day-grid shape');
   const r = app.runDcmaChecks();
-  ok(r && r.findings && r.findings.length === 13, '13 DCMA checks run on it');
+  ok(r && r.findings && r.findings.length === 18, 'the strict DCMA 14 checks and the 4 Solvarium extras run on it');
   const direct = runHealth(app.project, app.cpmForView(), app.activeScheme());
   eq(JSON.stringify(r.findings.map(f => [f.id, f.status])), JSON.stringify(direct.map(f => [f.id, f.status])), 'the chat answer = the Validation tab run');
   const ans = ask(app, 'Show schedule assurance').text;
@@ -212,7 +212,9 @@ await t('every other project: the agent is byte-identical to before the change (
   runAll();
   const r = E.airl(p, app.order); app.leveled = r; app.levelEvents = r.events; app.state.display = 'airl';
   runAll();
-  eq(out.length + ':' + hash(out.join('\n')), '40:e2518ecab87199e2', 'the 40 answers (CPM and AIRL leveled) on the construction project');
+  eq(out.length + ':' + hash(out.join('\n')), '40:db784479e085354d', 'the 40 answers (CPM and AIRL leveled) on the construction project');
+  // AUD2-C1: hash re-taken. Only 'Show schedule assurance' and 'Run DCMA checks' changed: the default health set is now the strict
+  // DCMA 14 (lags 3 / 41 FAIL, #11 / #13 / #14 N/A without a baseline, n / N (%) text). The other 36 answers are byte-identical.
   // UX-03 / UX-17 (2026-10-05 review): with the AIRL plan on screen the impact is quoted on it, CPM beside it, plus cost / overload
   const im = app.attachProposalImpact({ edits: [{ activityId: 'A7', field: 'duration', before: 5, after: 9 }] }).impact;
   ok(im && im.plan === 'AIRL' && im.before === app.span(r) && im.cpm && im.cpm.before === app.span(E.solveCPM(p)) && im.kpi && im.kpi.before.cost > 0, 'the proposal impact: levelled plan, CPM beside it, cost / overload');

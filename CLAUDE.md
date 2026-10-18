@@ -20,13 +20,16 @@ From `app/`:
   stored order replay (=227 d). Must stay green.
 - `npm run test:agent` — agent pipeline: intent parsing, scoping, proposal
   edits, apply+replan, structural add/remove, crews from chat, crash advice,
-  DCMA suite (exactly 13 checks), accuracy benchmark (rule parser must pass
+  health checks (strict DCMA 14 default: 14 numbered checks + 4 Solvarium extras; the Validation tab set keeps its 13), accuracy benchmark (rule parser must pass
   every `evalset.js` case), normalizeArgs coercions, grounding, Anthropic
   wire format, and the model-setup server (keys hidden, blank keeps,
   disconnect clears, unknown provider 400, cross-site 403).
   Must stay green.
 - `npm run test:agent-sessions` — session store, task presets (every preset
   must parse on the construction project), knowledge network and lessons.
+- `npm run test:dcma-strict` — the strict DCMA 14 default (audit v2 C1-C10): 14 checks, DCMA thresholds (Riverside lags 3 / 41 FAIL),
+  `n / N (%)` over incomplete work, #11 / #13 / #14 N/A without a baseline and unscored, Solvarium extras apart, read-only presets,
+  Spider / RCS profile (volume lags informational, resource-critical #12 on a Spider RSC run) and `preExportDcma`. Must stay green.
 - `npm test` — the fast gate (`FAST` in `scripts/ci-suites.mjs`: the must-stay-green suites above, no
   browser); `npm test -- test:xer test:tia` runs just those. `npm run test:dead` — no src module
   unreachable from `main.jsx` / the ws harness and no export used nowhere (`KEEP` lists the Node-only and

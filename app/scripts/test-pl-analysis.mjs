@@ -12,7 +12,7 @@ import { addTenantCheck, removeTenantCheck, emptyTenantLib, tenantChecks, scheme
 import { recoveryPlan } from '../src/analysis/forensics/recovery.js';
 import { riverside, rev } from './forensics-fixture.mjs';
 import { runHealth } from '../src/agent/dcma.js';
-import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
+import { DEFAULT_SCHEME, presetScheme } from '../src/analysis/quality/metrics.js';
 import { newItem, transition, distribute, nextDue, dueNow, trackDecisions } from '../src/analysis/reports/distribution.js';
 import { parseProgressCsv, runPull, pullsDue } from '../src/analysis/progress/pulls.js';
 
@@ -188,10 +188,12 @@ const victim = RR.activities.find(a => a.preds.length >= 1 && a.preds.every(p =>
 victim.preds[0] = { ...victim.preds[0], lag: -2 };
 const loose = { id: 'ZZ9', name: 'Loose end', dur: 3, preds: [{ id: RR.activities[2].id, type: 'FS', lag: 0 }], req: {}, cal: RR.defaultCal, wbs: RR.activities[2].wbs };
 RR.activities.push(loose);
-const cR = solveCPM(RR), rv = reviewFlags(RR, cR);
+const cR = solveCPM(RR), rv = reviewFlags(RR, cR, presetScheme('VALIDATION')); // zero-tolerance set: one dangling end already fails
 ok(rv.flags.some(f => f.check === 'dcma-leads' && f.id === victim.id && f.verdict === 'real' && f.edit && f.edit.field === 'lag_before' && f.edit.after === 0), 'a lead is a real flag with a lag-to-zero fix');
 ok(rv.flags.some(f => f.check === 'dcma-missing-successors' && f.id === 'ZZ9' && f.verdict === 'real' && f.edit && f.edit.relatedId === 'ZZ9'), 'a dangling end is real, the fix ties it to the finish');
 ok(rv.flags.every(f => f.reason && ['expected', 'real'].includes(f.verdict)), 'every flag has a verdict and a reason');
+{ const R2 = { ...RR, activities: [...RR.activities, { ...loose, id: 'ZZ8', name: 'Second loose end' }] }, r2 = reviewFlags(R2, solveCPM(R2)); // strict DCMA 14: #1 counts no pred OR no succ, 2 / 32 over 5 %
+  ok(['ZZ8', 'ZZ9'].every(id => r2.flags.some(f => f.check === 'dcma-missing-logic' && f.id === id && f.verdict === 'real' && f.edit && f.edit.relatedId === id)), 'strict DCMA 14 #1: a dangling end is judged as a missing successor, the fix ties it to the finish'); }
 ok(rv.flags.filter(f => f.check === 'dcma-missing-logic' && f.verdict === 'expected').length >= 0 && rv.flags.some(f => f.verdict === 'expected'), 'the project start or finish is classed as expected, not as a defect');
 ok(rv.verified.before > 0 && rv.verified.after < rv.verified.before, `applying the change set clears flags (${rv.verified.before} -> ${rv.verified.after})`);
 ok(rv.changeSet.edits.length === new Set(rv.changeSet.edits.map(e => [e.activityId, e.field, e.relatedId].join())).size, 'no duplicate edit in the change set');

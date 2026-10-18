@@ -220,7 +220,7 @@ export const agentActions = {
       return import('../agent/fuseDcma.js').then(({ fuseDcma14Line }) => { const fz = fuseDcma14Line(cu.xer, bl); return { text: 'SchedMate health checks' + body + (fz ? '\n' + fz + '. Full table under Assurance › Fuse.' : '') }; });
     }
     if (q.type === 'assurance') {
-      const findings = runHealth(p, this.cpmForView(), this.activeScheme());
+      const findings = runHealth(p, this.cpmForView(), this.activeScheme(), this.healthOpts());
       const text = buildAssuranceNarrative(p, this.cpmForView(), findings);
       this.setState({ dcma: findings });
       return { text };
