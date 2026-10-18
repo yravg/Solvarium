@@ -50,6 +50,7 @@ function p6StoredAnalysis(net, meta) {
   return { ok: true, byCode, finish };
 }
 const runs = new WeakMap(); // leveled plan (day-grid shape) -> the Spider run that made it
+const rcpts = new WeakMap(); // Spider run -> its resource-critical path test (two levellings), so a check run does not re-level each time
 
 export const spiderActions = {
   // ---------- the calculation profile ----------
@@ -113,7 +114,12 @@ export const spiderActions = {
   // ---------- the Spider view ----------
   spiderRunOf(plan) { return plan ? runs.get(plan) || null : null; },
   /** runHealth options of the profile on screen (AUD2-C9): the Spider / RCS profile, and the resource-critical path test of the Spider RSC plan when one is on screen */
-  healthOpts() { return this.calcProfile() === 'spider' ? { profile: 'spider', rcpt: rscCriticalPathTest(this.spiderRunOf(this.leveled)) } : {}; },
+  healthOpts() {
+    if (this.calcProfile() !== 'spider') return {};
+    const run = this.spiderRunOf(this.leveled);
+    if (run && !rcpts.has(run)) rcpts.set(run, rscCriticalPathTest(run));
+    return { profile: 'spider', rcpt: run ? rcpts.get(run) : null };
+  },
   /** the Spider view of the schedule on screen, or null (other profile, a crash step, a search in progress, an AIRL plan) */
   spiderDisplay(dd) {
     if (!this.spiderOn() || !dd || dd.crashed) return null;
