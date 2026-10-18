@@ -30,6 +30,7 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
   demands above capacity, horizons shorter than the plan, samples / iters edges and skipped warm starts): final state, best and last order,
   the sum of step makespans, and 64 full step traces (4,926 steps). The other golden files are byte-identical.
 - RS-GATE.7 (2026-10-18): `test:engine-rs` also runs `cargo doc --workspace --no-deps` with `RUSTDOCFLAGS=-D warnings`; a broken intra-doc link in `solvarium-fields` attrs fixed.
+- RS-GATE.8 (2026-10-18): workspace clippy lints `expect_used`, `panic`, `dbg_macro`, `todo` = deny (library code had none; `clippy.toml` allows expect / panic in `#[test]`, the 12 golden test crates allow them at their root for the golden-file helpers). Project skills `.claude/skills/` `rust-standard`, `card-labelling`, `rust-dev`, `rust-test-compile`, `feature-standard`: the standard for cards, Rust work, the gate and JS / UI features, with a benchmark against uv, ripgrep, tokio, bevy and zed.
 
 ## RS-SPRJ: Spider .sprj reader
 

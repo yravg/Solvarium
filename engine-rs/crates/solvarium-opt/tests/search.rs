@@ -1,5 +1,10 @@
 //! Golden tests: `Search` must take the JS engine's fast `createOptimizer` path step for step (golden/search.json).
 //! Regenerate the file with `node app/scripts/gen-engine-golden.mjs`.
+#![allow(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "golden test helpers fail the test"
+)]
 
 use std::path::PathBuf;
 
