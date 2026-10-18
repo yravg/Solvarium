@@ -66,7 +66,7 @@ export default {
   "spider.col_tff_title": "総フロート、終了（ReservFin）", "spider.col_ff": "フリー", "spider.col_ff_title": "フリーフロート（f_FreeReserv）",
   "spider.col_sup": "SUPER", "spider.col_sup_title": "super リザーブ（ReservSuper）", "spider.col_fxs": "FLEX 開始",
   "spider.col_fxs_title": "開始 flex（f_FlexStart）", "spider.col_fxf": "FLEX 終了", "spider.col_fxf_title": "終了 flex（f_FlexFin）",
-  "spider.col_drag": "DRAG", "spider.col_drag_title": "Drag：このアクティビティを除くとプロジェクトの完了がどれだけ早まるか（CPM drag、自身のカレンダーの時間、資源なし）。負の drag は逆経路 / ロジックの drag：このアクティビティを短縮すると SS / FF リンクのため完了が遅れる（期間 0 では FF リンクが完了を保持し、開始が遅れ、SS 後続も一緒にずれる）。資源ではなくロジックから生じる。Spider RSC 計算後の RSC drag は別の数値：資源 drag。", "spider.col_cal": "作業カレンダー",
+  "spider.col_drag": "DRAG", "spider.col_drag_title": "Drag：このアクティビティを除くとプロジェクトの完了がどれだけ早まるか（CPM drag、自身のカレンダーの時間、資源なし）。負の drag はリバースパス / ロジックの drag：このアクティビティを短縮すると SS / FF リンクのため完了が遅れる（期間 0 では FF リンクが完了を保持し、開始が遅れ、SS 後続も一緒にずれる）。資源ではなくロジックから生じる。Spider RSC 計算後の RSC drag は別の数値：資源 drag。", "spider.col_cal": "作業カレンダー",
   "spider.col_cal_title": "有効カレンダー：作業カレンダーと、その資源のカレンダーの両方", "spider.col_crit": "クリティカル", "spider.col_crit_title": "クリティカル：総フロートが 0 以下",
   "spider.col_ctype": "タイプ", "spider.col_ctype_title": "クリティカル性の種類（P = プロジェクトクリティカル）", "spider.col_rcf": "RC フロート",
   "spider.col_rcf_title": "資源制約フロート：ロジックの総フロートに生成された資源依存を加えたもの", "spider.col_dly": "遅延の理由", "spider.col_dly_title": "平準化後の開始がロジック上の開始より遅い理由：資源とそれを保持している作業",
