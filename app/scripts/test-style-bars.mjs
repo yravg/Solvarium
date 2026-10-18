@@ -4,34 +4,41 @@ import { styleBars, styleOf, STYLES } from '../src/workspace/logic/styleBars.js'
 import { fuseStrip } from '../src/workspace/logic/ribbon.js';
 import { runAct } from '../src/workspace/shell/barActions.js';
 const ctx = { t: (k) => k, features: new Map(), nameOf: (id) => id, role: 'planner', tab: 'gantt', sub: {} };
-const all = [...styleBars('plan', ctx, {}, true), ...['projects', 'assurance', 'risk', 'timecost', 'dash', 'forensics'].flatMap(tab => styleBars('fuse', { ...ctx, tab }, {}, true))].filter((b, i, a) => a.findIndex(x => x.id === b.id) === i);
+const fuseAt = (tab, sub) => styleBars('fuse', { ...ctx, tab, sub: sub ? { [tab]: sub } : {} }, {}, true);
+const all = [...styleBars('plan', ctx, {}, true), ...[['projects'], ['assurance', 'fuse'], ['assurance', 'cleanse'], ['assurance', 'benchmark'], ['assurance', 'metrics'], ['risk', 'acumen'], ['timecost', 'crash'], ['dash'], ['forensics', 'compare'], ['data']].flatMap(([t, s]) => fuseAt(t, s))].filter((b, i, a) => a.findIndex(x => x.id === b.id) === i);
 assert.deepEqual([...new Set(all.map(b => b.style))].sort(), ['fuse', 'p6', 'sp'], 'three added families');
 // Fuse keeps its own toolbars (Acumen Fuse & Risk): only Fuse bars on the Fuse tab, none of them in the Maintain set of the other groups, Maintain or not
-const fuse = ['projects', 'assurance', 'risk', 'timecost', 'dash', 'forensics'].flatMap(tab => styleBars('fuse', { ...ctx, tab }, {}, true)).filter((b, i, a) => a.findIndex(x => x.id === b.id) === i);
+const fuse = [['projects'], ['assurance', 'fuse'], ['assurance', 'cleanse'], ['assurance', 'benchmark'], ['assurance', 'metrics'], ['risk', 'acumen'], ['timecost', 'crash'], ['dash'], ['forensics', 'compare'], ['data']].flatMap(([t, s]) => fuseAt(t, s)).filter((b, i, a) => a.findIndex(x => x.id === b.id) === i);
 assert.ok(fuse.length >= 6 && fuse.every(b => b.style === 'fuse' && b.gid === 'fuse'), 'Fuse tab: Fuse toolbars only');
 assert.ok(!styleBars('plan', ctx, {}, true).some(b => b.style === 'fuse'), 'Maintain: the Fuse toolbars stay on the Fuse tab');
 assert.ok(['sub:assurance:fuse', 'sub:timecost:crash', 'sub:assurance:scorecard', 'sub:forensics:compare'].every(s => fuse.some(b => b.c.items.some(i => i.act.do === 'sub' && 'sub:' + i.act.tab + ':' + i.act.sub === s))), 'Fuse: ribbon analyzer, acceleration, index, forensics');
-// Acumen Risk buttons open Risk > Acumen Risk on its views (Run, then Acumen's Right Panel views, Templates, Executive Briefing)
-const acr = fuse.find(b => b.c.id === 'risk').c.items.map(i => i.act);
-assert.ok(acr.every(a => a.do === 'acumen'), 'Acumen Risk bar: every button opens the Acumen Risk workspace');
-assert.deepEqual(acr.map(a => a.view), ['run', 'exposure', 'drivers', 'register', 'mitigation', 'uncertainty', 'matrix', 'briefing'], 'Acumen Risk bar: run + every view');
+// S3 // Risk groups open Risk > Acumen Risk on its views (Acumen 8.11 help: Views, Analysis, Templates, Risk Register, Import / Publish)
+const acr = fuseAt('risk', 'acumen').flatMap(b => b.c.items.map(i => i.act)).filter(a => a.do === 'acumen').map(a => a.view);
+assert.deepEqual(acr, ['exposure', 'drivers', 'register', 'run', 'uncertainty', 'matrix', 'mitigation', 'briefing'], 'S3 // Risk: run + every Acumen Risk view');
 assert.ok(styleBars('fuse', { ...ctx, tab: 'risk', sub: { risk: 'acumen' }, acrView: 'drivers' }, {}, true)[1].c.items.find(i => i.label === 'Drivers').on, 'the open view is pressed');
+// captions are the Acumen group names; every button names its Acumen command in the tooltip
+assert.deepEqual(fuseAt('projects').map(b => b.c.label), ['Application Menu', 'Get External Data From', 'Import', 'Activities', 'Scenario Generation', 'Editing', 'Publish'], 'S1 // Projects groups');
 assert.equal(new Set(all.map(b => b.id)).size, all.length, 'bar ids unique');
 const items = all.flatMap(b => b.c.items);
 assert.equal(new Set(items.map(i => i.key)).size, items.length, 'item keys unique');
 assert.equal(new Set(items.map(i => i.testid)).size, items.length, 'test ids unique');
 assert.ok(items.every(i => i.act && i.act.do), 'every button has an action');
 assert.ok(all.filter(b => b.style === 'p6').length >= 15, 'P6 toolbars (Project, Assign, Action, Check Schedule ...)');
-// Acumen Fuse: the ribbon follows the open workflow step (Fuse Project on every step, then the step's own toolbars)
+// Acumen Fuse: the ribbon follows the open Acumen tab (the application menu on every tab, then that tab's groups; any other screen = S1)
 const step = (tab, sub) => styleBars('fuse', { ...ctx, tab, sub: { [tab]: sub } }, {}, true).map(b => b.c.id);
-assert.deepEqual(step('projects'), ['project', 'filter'], 'S1 // Projects');
-assert.deepEqual(step('assurance', 'fuse'), ['project', 'analysis', 'filter'], 'S2 // Diagnostics');
-assert.deepEqual(step('risk', 'acumen'), ['project', 'risk'], 'S3 // Risk');
-assert.deepEqual(step('timecost', 'crash'), ['project', 'accel'], 'S4 // Acceleration');
-assert.deepEqual(step('dash'), ['project', 'report'], 'S5 // Dashboard');
-assert.deepEqual(step('forensics', 'compare'), ['project', 'forensics'], 'Forensics');
-assert.deepEqual(step('data'), ['project', 'filter'], 'Fields');
-assert.ok(['projects', 'assurance', 'risk', 'timecost', 'dash', 'forensics', 'data'].every(t => styleBars('fuse', { ...ctx, tab: t }, {}, false).length === step(t).length), 'per step with Maintain off too');
+assert.deepEqual(step('projects'), ['file', 's1-data', 's1-import', 's1-act', 's1-scen', 's1-edit', 's1-pub'], 'S1 // Projects');
+assert.deepEqual(step('gantt'), step('projects'), 'another screen: S1 // Projects');
+assert.deepEqual(step('assurance', 'fuse'), ['file', 's2-ribbons', 's2-analyze', 's2-logic', 's2-pub'], 'S2 // Diagnostics');
+assert.deepEqual(step('assurance', 'quality'), step('assurance', 'fuse'), 'S2 // Diagnostics on the other quality screens');
+assert.deepEqual(step('assurance', 'cleanse'), ['file', 's2l-checks', 's2l-analysis', 's2l-pub'], 'S2 // Logic');
+assert.deepEqual(step('assurance', 'benchmark'), ['file', 's2b-lib'], 'S2 // Benchmarking');
+assert.deepEqual(step('risk', 'acumen'), ['file', 's3-views', 's3-analysis', 's3-templates', 's3-register', 's3-pub'], 'S3 // Risk');
+assert.deepEqual(step('timecost', 'crash'), ['file', 's4-accel'], 'S4 // Acceleration');
+assert.deepEqual(step('dash'), ['file', 's5-settings', 's5-pub'], 'S5 // Dashboard');
+assert.deepEqual(step('forensics', 'compare'), ['file', 'fo-create', 'fo-gantt', 'fo-pub'], 'Forensics');
+assert.deepEqual(step('assurance', 'metrics'), ['file', 'me-metrics', 'me-calc'], 'Metrics');
+assert.deepEqual(step('data'), ['file', 'fi-source'], 'Fields');
+assert.ok([['projects'], ['assurance', 'fuse'], ['assurance', 'cleanse'], ['assurance', 'benchmark'], ['assurance', 'metrics'], ['risk', 'acumen'], ['timecost', 'crash'], ['dash'], ['forensics', 'compare'], ['data']].every(([t, s]) => styleBars('fuse', { ...ctx, tab: t, sub: s ? { [t]: s } : {} }, {}, false).length === step(t, s).length), 'per tab with Maintain off too');
 const sched = styleBars('schedule', ctx, {}, false);
 assert.ok(sched.length && sched.every(b => b.gid === 'schedule'), 'Maintain off: home group only');
 assert.equal(styleOf({ id: 'edit' }), 'p6'); assert.equal(styleOf({ id: 'risk.run' }), 'airl');

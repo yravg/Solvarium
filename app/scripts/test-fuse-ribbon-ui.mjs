@@ -1,4 +1,4 @@
-// Fuse tab ribbon smoke (dev server, UI_URL): each Fuse strip step shows Fuse Project + its own toolbars, in Ribbon and Icons style, Maintain on
+// Fuse tab ribbon smoke (dev server, UI_URL): each Fuse strip step (Acumen tab) shows the application menu + that tab's Acumen ribbon groups, in Ribbon and Icons style, Maintain on
 // and off (set from the ribbon right-click menu); the other groups never carry Fuse toolbars; labels are not clipped; each step and an Acumen Risk button open their screen.
 import { chromium } from 'playwright';
 const URL = process.env.UI_URL || 'http://localhost:33033/';
@@ -8,9 +8,9 @@ let fail = 0; const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m);
 // the screen each step opens (Acumen's workflow tab -> the SchedMate screen that does that job)
 const screen = { 'fuse-sub:assurance:fuse': '[data-testid="fuse-panel"], [data-testid="fuse-empty"]', 'fuse-sub:risk:acumen': '[data-testid="acr-workspace"]', 'fuse-sub:forensics:compare': '[data-testid="sub-compare"].on',
   'fuse-sub:assurance:benchmark': '[data-testid="sub-benchmark"].on', 'fuse-sub:assurance:cleanse': '[data-testid="sub-cleanse"].on', 'fuse-sub:timecost:crash': '[data-testid="sub-crash"].on', 'fuse-sub:assurance:metrics': '[data-testid="sub-metrics"].on' };
-const want = { 'fuse-tab:projects': ['fuse.project', 'fuse.filter'], 'fuse-sub:assurance:fuse': ['fuse.project', 'fuse.analysis', 'fuse.filter'], 'fuse-sub:assurance:cleanse': ['fuse.project', 'fuse.analysis', 'fuse.filter'],
-  'fuse-sub:assurance:benchmark': ['fuse.project', 'fuse.analysis', 'fuse.filter'], 'fuse-sub:risk:acumen': ['fuse.project', 'fuse.risk'], 'fuse-sub:timecost:crash': ['fuse.project', 'fuse.accel'],
-  'fuse-tab:dash': ['fuse.project', 'fuse.report'], 'fuse-sub:forensics:compare': ['fuse.project', 'fuse.forensics'], 'fuse-sub:assurance:metrics': ['fuse.project', 'fuse.analysis', 'fuse.filter'], 'fuse-tab:data': ['fuse.project', 'fuse.filter'] };
+const want = { 'fuse-tab:projects': ['fuse.file', 'fuse.s1-data', 'fuse.s1-import', 'fuse.s1-act', 'fuse.s1-scen', 'fuse.s1-edit', 'fuse.s1-pub'], 'fuse-sub:assurance:fuse': ['fuse.file', 'fuse.s2-ribbons', 'fuse.s2-analyze', 'fuse.s2-logic', 'fuse.s2-pub'], 'fuse-sub:assurance:cleanse': ['fuse.file', 'fuse.s2l-checks', 'fuse.s2l-analysis', 'fuse.s2l-pub'],
+  'fuse-sub:assurance:benchmark': ['fuse.file', 'fuse.s2b-lib'], 'fuse-sub:risk:acumen': ['fuse.file', 'fuse.s3-views', 'fuse.s3-analysis', 'fuse.s3-templates', 'fuse.s3-register', 'fuse.s3-pub'], 'fuse-sub:timecost:crash': ['fuse.file', 'fuse.s4-accel'],
+  'fuse-tab:dash': ['fuse.file', 'fuse.s5-settings', 'fuse.s5-pub'], 'fuse-sub:forensics:compare': ['fuse.file', 'fuse.fo-create', 'fuse.fo-gantt', 'fuse.fo-pub'], 'fuse-sub:assurance:metrics': ['fuse.file', 'fuse.me-metrics', 'fuse.me-calc'], 'fuse-tab:data': ['fuse.file', 'fuse.fi-source'] };
 for (const [mode, icons] of [['ribbon', false], ['icons', true]]) for (const maintain of [true, false]) {
   const ctx = await browser.newContext({ viewport: { width: 1707, height: 863 } });
   await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('schedmate.fuseStrip', '1'); } }); // the Fuse tab on
@@ -40,15 +40,15 @@ for (const [mode, icons] of [['ribbon', false], ['icons', true]]) for (const mai
   }
   // a Fuse button works: Acumen Risk > Register opens the Acumen Risk workspace on its Risk Register view and stays in Fuse
   await pg.click('[data-testid="fuse-sub:risk:acumen"]'); await pg.waitForTimeout(300);
-  await pg.click('[data-testid="rb-fuse-risk-register"]'); await pg.waitForTimeout(500);
+  await pg.click('[data-testid="rb-fuse-s3-views-register"]'); await pg.waitForTimeout(500);
   ok((await pg.getAttribute('[data-testid="ribbon"]', 'data-group')) === 'fuse' && await pg.locator('[data-testid="acr-workspace"] [data-testid="acr-view-register"][aria-selected="true"]').count() === 1, 'Register button: Acumen Risk workspace on Risk Register, ribbon stays Fuse');
-  ok(/on|true/.test(await pg.$eval('[data-testid="rb-fuse-risk-register"]', b => b.className + ' ' + (b.getAttribute('aria-pressed') || ''))), 'Register button shows pressed');
-  await pg.click('[data-testid="rb-fuse-risk-matrix"]'); await pg.waitForTimeout(300);
+  ok(/on|true/.test(await pg.$eval('[data-testid="rb-fuse-s3-views-register"]', b => b.className + ' ' + (b.getAttribute('aria-pressed') || ''))), 'Register button shows pressed');
+  await pg.click('[data-testid="rb-fuse-s3-templates-matrix"]'); await pg.waitForTimeout(300);
   ok(await pg.locator('[data-testid="acr-view-matrix"][aria-pressed="true"]').count() === 1, 'Matrix button: Risk Matrix view');
-  // S5 // Dashboard > Briefing: the Acumen Risk Executive Briefing
-  await pg.click('[data-testid="fuse-tab:dash"]'); await pg.waitForTimeout(300);
-  await pg.click('[data-testid="rb-fuse-report-briefing"]'); await pg.waitForTimeout(500);
-  ok(await pg.locator('[data-testid="acr-workspace"] [data-testid="acr-view-briefing"][aria-pressed="true"]').count() === 1, 'Report > Briefing: Executive Briefing of the Acumen Risk workspace');
+  // S2 // Diagnostics > Publish > Briefing: the Acumen Risk Executive Briefing
+  await pg.click('[data-testid="fuse-sub:assurance:fuse"]'); await pg.waitForTimeout(300);
+  await pg.click('[data-testid="rb-fuse-s2-pub-briefing"]'); await pg.waitForTimeout(500);
+  ok(await pg.locator('[data-testid="acr-workspace"] [data-testid="acr-view-briefing"][aria-pressed="true"]').count() === 1, 'Publish > Briefing: Executive Briefing of the Acumen Risk workspace');
   await ctx.close();
 }
 ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
