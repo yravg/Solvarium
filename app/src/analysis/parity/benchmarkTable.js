@@ -2,7 +2,7 @@
 // start, finish, total float and cost, the difference and pass / fail. No new calculation: Spider rows come from spiderParity (the live minute CPM
 // against the export) and spiderCosts; P6 rows from p6Of (the P6 dates kept on the project) against the engine dates the Gantt shows.
 //   benchmarkTable(project, { engineOf }) -> null (nothing stored to compare) | { source: 'spider' | 'p6', mode ('cpm' | 'rsc', Spider), state, rows, pass, fail, tol }
-//   row: { code, name, cells: { start, finish, tf, cost } }, cell: { stored, app, diff, ok } | null (the file does not store that value)
+//   row: { code, name, cells: { start, finish, tf, cost } }, cell: { stored, app, diff, ok } | { why } (nothing to compare: why = not_stored | no_rcf | no_cost | p6)
 // engineOf(id) (P6 only): the engine dates of the screen, state/p6Dates.js p6EngineOf. A day-grid date is compared by day (the grid has no time).
 import { spiderParity, spiderParityRsc } from './spiderParity.js';
 import { spiderAnalysis } from './api.js';
@@ -11,6 +11,7 @@ import { spiderFromSource } from '../../io/spiderCarry.js';
 import { hasP6Dates, p6Of, p6Delta } from '../p6dates/p6dates.js';
 
 export const BENCH_TOL = { dateMs: 60000, floatH: 0.01, cost: 0.01 };
+const NS = { why: 'not_stored' }, P6 = { why: 'p6' };
 const num = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : null; };
 
 function fromSpider(project) {
@@ -23,15 +24,16 @@ function fromSpider(project) {
   const costs = spiderCosts(project, (x) => { const r = a && a.byCode.get(String(x.id)); return r && r.durH != null ? r.durH : 0; });
   const rows = par.rows.map(r => {
     const c = Object.fromEntries(r.checks.map(k => [k.f, k]));
-    const date = (k) => (k ? { stored: k.exp, app: k.live, diff: k.live == null ? null : k.live - k.exp, ok: k.live != null && Math.abs(k.live - k.exp) <= BENCH_TOL.dateMs } : null);
+    const date = (k) => (k ? { stored: k.exp, app: k.live, diff: k.live == null ? null : k.live - k.exp, ok: k.live != null && Math.abs(k.live - k.exp) <= BENCH_TOL.dateMs } : NS);
+    const fl = (stored, app) => (stored == null ? NS : app == null ? { why: 'no_rcf' } : { stored, app, diff: app - stored, ok: Math.abs(app - stored) <= BENCH_TOL.floatH });
     const sc = stored.get(r.code), lc = costs && costs.get(r.code) ? costs.get(r.code).total : null;
     return { code: r.code, name: r.name, cells: {
       start: date(c.ES), finish: date(c.EF),
-      tf: c.TF ? { stored: c.TF.exp, app: c.TF.live, diff: c.TF.live - c.TF.exp, ok: Math.abs(c.TF.live - c.TF.exp) <= BENCH_TOL.floatH } : null,
-      cost: sc == null || lc == null ? null : { stored: sc, app: lc, diff: lc - sc, ok: Math.abs(lc - sc) <= BENCH_TOL.cost },
+      tf: par.mode === 'rsc' ? fl(r.tfH, r.rcTfH == null ? null : Math.max(0, r.rcTfH)) : c.TF ? fl(c.TF.exp, c.TF.live) : NS, // levelled: Spider's Reserv against the run's resource-constrained float (as scripts/probe-parity.mjs)
+      cost: sc == null ? NS : lc == null ? { why: 'no_cost' } : { stored: sc, app: lc, diff: lc - sc, ok: Math.abs(lc - sc) <= BENCH_TOL.cost },
     } };
   });
-  return { source: 'spider', mode: par.mode || 'cpm', state: par.state, rows }; // mode rsc: the export's float is the levelled one, not compared
+  return { source: 'spider', mode: par.mode || 'cpm', state: par.state, rows };
 }
 
 function fromP6(project, engineOf) {
@@ -45,7 +47,7 @@ function fromP6(project, engineOf) {
       if (d.v == null) return null;
       return { stored, app: e.ms, diff: d.v, unit: e.minute ? 'ms' : 'd', ok: e.minute ? Math.abs(d.v) <= BENCH_TOL.dateMs : d.v === 0 };
     };
-    rows.push({ code: String(act.id), name: act.name, cells: { start: cell(r.AS ?? r.ES ?? r.RS, 's'), finish: cell(r.AF ?? r.EF ?? r.RF, 'f'), tf: null, cost: null } }); // the XER total float and cost are not kept on the project
+    rows.push({ code: String(act.id), name: act.name, cells: { start: cell(r.AS ?? r.ES ?? r.RS, 's'), finish: cell(r.AF ?? r.EF ?? r.RF, 'f'), tf: P6, cost: P6 } }); // the XER total float and cost are not kept on the project
   }
   return rows.length ? { source: 'p6', state: 'compared', rows } : null;
 }
@@ -56,7 +58,7 @@ export function benchmarkTable(project, { engineOf } = {}) {
   if (!t) return null;
   let pass = 0, fail = 0;
   for (const r of t.rows) {
-    const cs = Object.values(r.cells).filter(Boolean);
+    const cs = Object.values(r.cells).filter(c => c && !c.why);
     r.ok = cs.length ? cs.every(c => c.ok) : null;
     if (r.ok === true) pass++; else if (r.ok === false) fail++;
   }
