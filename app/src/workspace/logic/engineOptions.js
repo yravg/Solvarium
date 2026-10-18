@@ -26,6 +26,7 @@ import { effectivePriority as phasePriority } from './structures.js';
 import { availabilityFn, parseDay } from './periods.js';
 import { levelAroundLOE } from './loeLoading.js';
 import { varLoadOption } from './varLoad.js';
+import { calcEngineOptions } from './calcEngine.js';
 
 const DAY = 86400000;
 export const PRIORITY_FIELDS = ['LST', 'LFT', 'SLK', 'ES'];
@@ -161,7 +162,8 @@ function overloadsAgainst(project, res, capDay) {
  * { ok: false, error: 'prevVersionMissing' } when the previous-version run has nothing to replay.
  */
 // keepOrder: level `order` as given (an Optimize result), the priority model / previous version do not re-order it; F57 and varLoad still apply
-export function levelWithOptions(E, project, order, { keepOrder, ...opts } = {}) {
+export function levelWithOptions(E, project, order, { keepOrder, ...opts0 } = {}) {
+  const opts = { ...calcEngineOptions(project).opts, ...opts0 }; // the progress logic of the calculation options (audit v2 D1)
   if (!engineOptionsOn(project)) return levelAroundLOE(E, project, order, opts);
   const o = readEngineOptions(project), applied = [];
   let list = order;
