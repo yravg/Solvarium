@@ -3,8 +3,8 @@
 //   demoEntry()                       the catalog entry the Demo buttons open (store.js CATALOG)
 //   tutorialKey() / shelfCatalog(c)   which tutorial card the Templates shelf shows; demos shelf order
 //   openDemoProject(app, opts)        opens (or first clones) the demo and resolves true once its Spider source is ready
-//   openBenchmark(app)                openDemoProject, then the Validation tab, whose Spider parity card scores this app's numbers
-//                                     against the values Spider stored in the file (pass / fail per field)
+//   openBenchmark(app)                openDemoProject, then the Benchmark table over the Gantt (views/BenchmarkDialog.jsx): this app's numbers
+//                                     against the values Spider stored in the file, per activity (pass / fail per value)
 // The 9 MB file is fetched only here, on a click (projects/store.js catalogProject), never bundled or inlined in the single file.
 // The engine's own cold-start dataset (Riverside, the golden tests) is not touched.
 import { catalogEntry } from './store.js';
@@ -69,12 +69,6 @@ export function openDemoProject(app, { key } = {}) {
 export async function openBenchmark(app) {
   const ok = await openDemoProject(app);
   if (!ok) return false;
-  app.setState({ tab: 'valid', tour: -1 });
-  // the parity card sits below the health checks: bring it into view once the tab has rendered it
-  for (let i = 0; i < 60 && typeof document !== 'undefined'; i++) {
-    const el = document.querySelector('[data-testid="spider-parity-card"]');
-    if (el) { el.scrollIntoView({ block: 'start' }); break; }
-    await sleep(50);
-  }
+  app.setState({ tab: 'gantt', tour: -1, benchOpen: true }); // audit v2 F5: the per-activity table over the Gantt (views/BenchmarkDialog.jsx)
   return true;
 }

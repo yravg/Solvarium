@@ -33,5 +33,18 @@ const S = {
   'ws.p6w.no_rows': ['The P6 file has no activities to compare', 'Berkas P6 tidak punya aktivitas untuk dibandingkan'],
   'ws.p6w.why': ['Why: {reason}', 'Sebab: {reason}'],
   'ws.p6w.open_parity': ['Open the parity check', 'Buka pemeriksaan paritas'],
+  // audit v2 F5: the Benchmark table (views/BenchmarkDialog.jsx)
+  'ws.bm.title': ['Benchmark: stored values against this app', 'Benchmark: nilai tersimpan terhadap aplikasi ini'],
+  'ws.bm.none': ['This schedule stores no Spider or P6 values to compare with.', 'Jadwal ini tidak menyimpan nilai Spider atau P6 untuk dibandingkan.'],
+  'ws.bm.src_spider': ['Spider export', 'Ekspor Spider'], 'ws.bm.src_p6': ['P6 dates of the XER', 'Tanggal P6 dari XER'],
+  'ws.bm.summary': ['{pass} of {n} activities pass', '{pass} dari {n} aktivitas lulus'],
+  'ws.bm.edited': ['edited since the import: the stored values describe the file before the edits', 'diedit sejak impor: nilai tersimpan menggambarkan file sebelum edit'],
+  'ws.bm.tol': ['Tolerance: dates ±{min} min, float ±{h} h, cost ±{c}', 'Toleransi: tanggal ±{min} mnt, float ±{h} j, biaya ±{c}'],
+  'ws.bm.p6_note': ['the XER total float and cost are not kept, only its dates', 'total float dan biaya XER tidak disimpan, hanya tanggalnya'],
+  'ws.bm.act': ['Activity', 'Aktivitas'], 'ws.bm.start': ['Start', 'Mulai'], 'ws.bm.finish': ['Finish', 'Selesai'], 'ws.bm.tf': ['Total float (h)', 'Total float (j)'], 'ws.bm.cost': ['Cost', 'Biaya'],
+  'ws.bm.stored': ['Stored', 'Tersimpan'], 'ws.bm.app': ['App', 'Aplikasi'], 'ws.bm.diff': ['Diff', 'Selisih'], 'ws.bm.result': ['Result', 'Hasil'],
+  'ws.bm.pass': ['Pass', 'Lulus'], 'ws.bm.fail': ['Fail', 'Gagal'], 'ws.bm.not_stored': ['not stored', 'tidak tersimpan'],
+  'ws.bm.rsc': ['levelled export: judged on the Spider RSC plan, whose float is not compared', 'ekspor dengan leveling: dinilai pada rencana RSC Spider, float-nya tidak dibandingkan'],
+  'ws.bm.valid': ['Validation details', 'Detail validasi'], 'ws.bm.close': ['Close', 'Tutup'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
