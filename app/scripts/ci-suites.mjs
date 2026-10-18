@@ -49,6 +49,7 @@ export const FAST = [
   'test:help-e1-cost',
   'test:back',
   'test:spider-eva-bcws',
+  'test:rust-check',
   'test:hwd-step7',
   'test:web-landing',
   'test:access-rules',
