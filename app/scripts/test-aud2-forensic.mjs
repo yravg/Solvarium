@@ -4,7 +4,8 @@
 import * as E from '../src/engine/engine.js';
 import { outOfSequence, oosSummary } from '../src/analysis/forensics/oos.js';
 import { asPlannedAsBuilt, asBuiltMd } from '../src/analysis/forensics/asBuilt.js';
-import { calcPanelRows, latestActual } from '../src/analysis/forensics/calcPanel.js';
+import { solveFrom } from '../src/state/commit.js';
+import { calcPanelRows, latestActual, readCalcOptions, commitCalcOption } from '../src/analysis/forensics/calcPanel.js';
 import * as TIA from '../src/analysis/forensics/tia.js';
 
 let fails = 0;
@@ -88,16 +89,31 @@ console.log('D4 TIA: completion delta, became critical, method, Markdown');
 console.log('D1 calculation options panel');
 {
   const row = (r, k) => r.rows.find(x => x.key === k);
-  const day = calcPanelRows({ profile: 'day', file: null, dataDate: 10, startDate: '2024-07-15', latestActual: 9 });
-  eq([row(day, 'progress').value, row(day, 'progress').honoured, row(day, 'progress').source], ['Retained logic', 'yes', 'default'], 'no file: retained logic, engine default, honoured');
-  eq([row(day, 'critical').value, row(day, 'critical').honoured], ['Total float <= 0h', 'yes'], 'day grid: critical = TF <= 0, honoured');
+  const eng = (progress = 'Retained logic', criticalType = 'CT_TotFloat', source = 'default') => ({ progress, criticalType, source });
+  const day = calcPanelRows({ profile: 'day', file: null, engine: eng(), dataDate: 10, startDate: '2024-07-15', latestActual: 9 });
+  eq([row(day, 'progress').value, row(day, 'progress').honoured, row(day, 'progress').source, row(day, 'progress').edit], ['Retained logic', 'yes', 'default', 'progress'], 'no file: retained logic, engine default, honoured, editable');
+  eq([row(day, 'critical').value, row(day, 'critical').honoured, row(day, 'critical').edit], ['Total float <= 0h', 'yes', 'criticalType'], 'day grid: critical = TF <= 0, honoured, editable');
   eq([row(day, 'dataDate').value, row(day, 'dataDate').why], ['2024-07-25', 'dd'], 'data date Thu 25/07');
   ok(!row(day, 'floatType'), 'no file: no P6-only rows');
   const file = (o) => ({ present: true, opts: { progress: 'Retained logic', criticalType: 'CT_TotFloat', criticalHours: 0, floatType: 'FT_FF', lagCal: 'rcal_Predecessor', ...o } });
-  const dayOv = calcPanelRows({ profile: 'day', file: file({ progress: 'Progress override', criticalType: 'CT_DrivPath' }), dataDate: 10, startDate: '2024-07-15', latestActual: 12 });
-  eq([row(dayOv, 'progress').honoured, row(dayOv, 'progress').why, row(dayOv, 'progress').source], ['no', 'dayRetainedOnly', 'file'], 'day grid with a progress-override file: shown, not honoured');
-  eq([row(dayOv, 'critical').value, row(dayOv, 'critical').honoured], ['Longest path', 'no'], 'day grid: longest path shown, not honoured');
-  eq([row(dayOv, 'floatType').honoured, row(dayOv, 'dataDate').why, row(dayOv, 'dataDate').latest], ['no', 'actualAfterDd', '2024-07-27'], 'actual after the data date is flagged');
+  const dayOv = calcPanelRows({ profile: 'day', file: file({ progress: 'Progress override', criticalType: 'CT_DrivPath' }), engine: eng('Progress override', 'CT_DrivPath', 'file'), dataDate: 10, startDate: '2024-07-15', latestActual: 12 });
+  eq([row(dayOv, 'progress').honoured, row(dayOv, 'progress').why, row(dayOv, 'progress').source], ['yes', 'dayOverride', 'file'], 'day grid: progress override from the file is honoured');
+  eq([row(dayOv, 'critical').value, row(dayOv, 'critical').honoured, row(dayOv, 'critical').why], ['Longest path', 'yes', 'dayLongest'], 'day grid: longest path honoured');
+  eq([row(dayOv, 'floatType').honoured, row(dayOv, 'dataDate').why, row(dayOv, 'dataDate').latest], ['no', 'actualAfterDd', '2024-07-27'], 'float type stays P6 only; actual after the data date is flagged');
+  const dayAd = calcPanelRows({ profile: 'day', file: null, engine: eng('Actual dates', 'CT_TotFloat', 'record'), dataDate: 0 });
+  eq([row(dayAd, 'progress').honoured, row(dayAd, 'progress').why, row(dayAd, 'progress').source], ['no', 'dayActual', 'record'], 'day grid: Actual dates on the record is display only');
+  const dayH = calcPanelRows({ profile: 'day', file: file({ criticalHours: 8 }), engine: eng(), dataDate: 0 });
+  eq([row(dayH, 'critical').value, row(dayH, 'critical').honoured], ['Total float <= 8h', 'no'], 'day grid: a critical-hours threshold is not applied');
+  // the panel's write path: commitCalcOption -> setCalcEngineOptions -> app.wsCommit, re-solved by commit.js solveFrom (cpmWithCalc).
+  // A 5 -> B 5 is the driving path to the last finish (day 10); X 3 alone with FNLT day 2 has total float -1 wd: critical by TF, not driving.
+  const lp = proj([act('A', 5), act('B', 5, ['A']), act('X', 3, [], { cstr: { type: 'FNLT', day: 2 } })]);
+  const app = { project: lp, baseline: solveFrom(E, null, lp), wsCommit(next) { this.project = next; this.baseline = solveFrom(E, null, next); return { ok: true }; } };
+  const crit = () => [...app.baseline.critical].sort();
+  eq(crit(), ['A', 'B', 'X'], 'total float <= 0: A, B and X (TF -1) are critical');
+  ok(commitCalcOption(app, { criticalType: 'CT_DrivPath' }, 'set').ok && app.project.ext.F19.p6.criticalType === 'CT_DrivPath', 'the panel commits the critical rule on the record');
+  eq(crit(), ['A', 'B'], 'longest path: only the driving path A, B is critical');
+  eq([row(calcPanelRows(readCalcOptions(app)), 'critical').honoured, row(calcPanelRows(readCalcOptions(app)), 'critical').source], ['yes', 'record'], 'the panel reads the committed rule back from the record');
+  ok(readCalcOptions(app).whatIf === null, 'progress / critical rule on the record are not reported as what-ifs');
   const p6 = calcPanelRows({ profile: 'p6', file: file({ progress: 'Actual dates', criticalType: 'CT_DrivPath' }), dataDate: 0, startDate: '2024-07-15', latestActual: null });
   eq([row(p6, 'progress').honoured, row(p6, 'progress').why, row(p6, 'critical').honoured, row(p6, 'lagCal').honoured], ['no', 'actualAsRetained', 'yes', 'yes'], 'P6 profile: Actual dates runs as retained; longest path and lag calendar honoured');
   const sp = calcPanelRows({ profile: 'spider', file: null, dataDate: 0, startDate: '2024-07-15', latestActual: null });
