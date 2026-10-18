@@ -182,6 +182,7 @@
     "test:spider-import-tables": "node scripts/test-spider-import-tables.mjs",
     "test:msp-fields": "node scripts/test-msp-fields.mjs",
     "test:xer-task-fields": "node scripts/test-xer-task-fields.mjs",
+    "test:xer-export": "node scripts/test-xer-export.mjs",
     "test:spider-tsv-export": "node scripts/test-spider-tsv-export.mjs",
     "test:spider-parity": "node scripts/test-spider-parity.mjs",
     "test:probe-parity": "node scripts/probe-parity.mjs",

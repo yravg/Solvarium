@@ -1,8 +1,8 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 
-// Round-trip check (F03): the exported .xer read back through the XER importer, side by side with the
-// source version. result = { state: 'ok' | 'diff' | 'unreadable', checked, rows: [{ id, field, source, file }], error }.
+// Round-trip check (F03): the exported .xer read back as raw rows, side by side with the app's computed plan (result.against 'plan', decision #16);
+// P6 / MS Project XML read back through their importer, side by side with the source version. result = { state: 'ok' | 'diff' | 'unreadable', checked, rows: [{ id, field, source, file }], error, against }.
 
 export const MOCK_ROUNDTRIP = {
   ok: { state: 'ok', checked: 30, rows: [] },
@@ -19,17 +19,17 @@ const TONE = { ok: '#2F6B4F', diff: '#8A5A12', unreadable: '#B4451F' };
 
 export default function RoundTripCheck({ result }) {
   if (!result) return null;
-  const { state, rows = [] } = result;
+  const { state, rows = [] } = result, plan = result.against === 'plan';
   return (
     <div data-testid={'roundtrip-' + state} style={{ borderTop: '1px solid #E2D9C6', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
       <b style={{ color: TONE[state] }}>
-        {state === 'ok' ? tr('export.rt_ok', { n: result.checked }) : state === 'diff' ? tr('export.rt_diff', { n: rows.length, m: result.checked }) : tr('export.rt_unreadable')}
+        {state === 'ok' ? tr(plan ? 'export.rt_ok_plan' : 'export.rt_ok', { n: result.checked }) : state === 'diff' ? tr('export.rt_diff', { n: rows.length, m: result.checked }) : tr('export.rt_unreadable')}
       </b>
       {state === 'unreadable' ? <span style={{ ...mono, fontSize: 10.5 }}>{result.error}</span> : null}
       {rows.length ? (
         <table style={{ borderCollapse: 'collapse', fontSize: 11 }}>
           <thead><tr style={{ ...mono, fontSize: 9.5, textAlign: 'left' }}>
-            <th>{tr('export.rt_activity')}</th><th>{tr('export.rt_field')}</th><th>{tr('export.rt_source')}</th><th>{tr('export.rt_file')}</th>
+            <th>{tr('export.rt_activity')}</th><th>{tr('export.rt_field')}</th><th>{tr(plan ? 'export.rt_app' : 'export.rt_source')}</th><th>{tr('export.rt_file')}</th>
           </tr></thead>
           <tbody>{rows.slice(0, 200).map((r, i) => (
             <tr key={i} data-testid="roundtrip-row" style={{ ...mono, borderTop: '1px solid #EFE7D6' }}>

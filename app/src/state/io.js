@@ -3,6 +3,7 @@ import { jobs as wsJobs } from '../workspace/shell/jobStore.js';
 import { tr as trWs } from '../i18n/index.js';
 import { writeBackXER, markSoftLinks, parseXER } from '../io/xer.js';
 import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck, xerToP6XML } from '../io/xerExport.js';
+import { planFor, applyPlan } from '../io/xerPlan.js';
 import { writeMSPXML } from '../io/mspxml.js';
 import * as fflate from 'fflate';
 import { activeProvider, providerReady } from '../agent/models.js';
@@ -212,7 +213,10 @@ export const ioActions = {
   onExportXER(fmt) { // fmt 'xml' | 'msp' downloads the same file as P6 XML / MS Project XML; anything else (a click event) is .xer
     if (!this.project || !this.E) return;
     const c = this._custom && this.project.key === 'custom' ? this._custom : null; // keep the source file's status, actuals, calendars and options (F03)
-    const xer = markSoftLinks(writeBackXER(this.E.toXER(this.project, this.exportRes(), { cpm: this.baseline, start: new Date(this.startUTC()) }), this.project, { source: c && c.xer, taskIdMap: c && c.xer && c.meta ? c.meta.taskIdMap : null, minute: this.minuteOut() }), this.project); // FEAT-23: soft links keep their marker
+    const minute = this.minuteOut();
+    let xer = markSoftLinks(writeBackXER(this.E.toXER(this.project, this.exportRes(), { cpm: this.baseline, start: new Date(this.startUTC()) }), this.project, { source: c && c.xer, taskIdMap: c && c.xer && c.meta ? c.meta.taskIdMap : null, minute }), this.project); // FEAT-23: soft links keep their marker
+    // the plan on screen (xerPlan.js): Spider minute CPM / RSC, or the day grid's CPM / AIRL plan; the P6 profile with parity passed already writes P6's own numbers
+    if (!minute) xer = applyPlan(xer, this.project, planFor(this.project, { profile: this.calcProfile(), level: this.calcState().level, res: this.exportRes(), cpm: this.baseline, start: this.day0ISO() }), { code: (c && c.meta && c.meta.projectCode) || this.exportBase() });
     if (fmt === 'xml') this.downloadText(this.exportBase() + '.xml', xerToP6XML(xer).text, 'application/xml');
     else if (fmt === 'msp') this.downloadText(this.exportBase() + '-msp.xml', writeMSPXML(parseXER(xer)), 'application/xml');
     else this.downloadText(this.exportBase() + '.xer', xer, 'application/octet-stream');
@@ -231,15 +235,17 @@ export const ioActions = {
   xerSelect(cid, format) {
     const fmt = format || (this.state.xerDlg && this.state.xerDlg.format) || 'xer';
     this.setState(s => (s.xerDlg ? { xerDlg: { ...s.xerDlg, selected: cid, format: fmt, report: null, check: null } } : null));
-    (fmt === 'xml' ? exportVersionP6XML : fmt === 'msp' ? exportVersionMSP : exportVersionXER)(this.E, this.projApi, cid)
+    const a = this.projActive(), open = a && a.cutoff && a.cutoff.id === cid; // the open version: an AIRL levelled plan on screen is the plan written
+    const res = open && this.exportRes() !== this.baseline && !this.spiderRunOf(this.leveled) ? this.exportRes() : null;
+    (fmt === 'xml' ? exportVersionP6XML : fmt === 'msp' ? exportVersionMSP : exportVersionXER)(this.E, this.projApi, cid, { res })
       .then(report => this.setState(s => (s.xerDlg && s.xerDlg.selected === cid && s.xerDlg.format === fmt ? { xerDlg: { ...s.xerDlg, report } } : null)))
       .catch(e => { this.setState({ xerDlg: null }); this.toastUndo('Export to P6: ' + e.message); });
   },
-  // Round trip: re-import the exported text through the XER importer and diff it against the stored version.
+  // Round trip: the .xer against the app's computed plan it was written from (decision #16); P6 / MS Project XML re-imported and diffed against the stored version.
   xerFormat(format) { this.xerSelect(this.state.xerDlg.selected, format); },
   xerRoundTrip() {
     const r = this.state.xerDlg && this.state.xerDlg.report;
-    if (r && r.text) this.setState(s => ({ xerDlg: { ...s.xerDlg, check: roundTripCheck(r.project, r.text) } }));
+    if (r && r.text) this.setState(s => ({ xerDlg: { ...s.xerDlg, check: roundTripCheck(r.project, r.text, r.plan) } }));
   },
   xerDownload() {
     const r = this.state.xerDlg && this.state.xerDlg.report;
