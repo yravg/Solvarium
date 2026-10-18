@@ -78,6 +78,25 @@ console.log('F3 the canvas says when work is not saved');
   await page.context().close();
 }
 
+console.log('F5 Benchmark opens the per-activity parity table');
+{
+  const page = await fresh('#tab=projects');
+  await page.click('[data-testid="demo-benchmark"]');
+  await page.waitForSelector('[data-testid="bench-table"]', { timeout: 120000 }).catch(() => {});
+  ok(await page.locator('[data-testid="bench-dialog"] [role="dialog"]').isVisible(), 'Benchmark opens a dialog, not the Validation tab');
+  const head = await page.locator('[data-testid="bench-table"] thead').innerText().catch(() => '');
+  ok(['Start', 'Finish', 'Total float', 'Cost', 'Stored', 'App', 'Diff', 'Result'].every(w => head.includes(w)), 'columns: start, finish, total float, cost, each stored / app / diff, and the result');
+  const rows = page.locator('[data-testid="bench-row"]'), n = await rows.count();
+  const sum = await page.locator('[data-testid="bench-summary"]').innerText().catch(() => '');
+  console.log('    ' + n + ' rows · ' + sum);
+  ok(n > 10 && /Spider export/.test(sum) && /\d+ of \d+ activities pass/.test(sum), 'one row per activity of the 1km road #5 demo, scored against its Spider export');
+  ok(new RegExp('\\b' + n + ' of ' + n + ' activities pass').test(sum) && await page.locator('[data-testid="bench-row"][data-ok="0"]').count() === 0, 'every activity of the demo passes at the stated tolerance (levelled export, judged on the Spider RSC plan)');
+  ok(/±1 min/.test(await page.locator('[data-testid="bench-dialog"]').innerText()), 'the tolerance is stated');
+  await page.keyboard.press('Escape');
+  ok(!(await page.locator('[data-testid="bench-dialog"]').isVisible()), 'Escape closes it');
+  await page.context().close();
+}
+
 console.log('F7 the Notes / Why? panes say where to click');
 {
   const page = await fresh('#tab=gantt');
