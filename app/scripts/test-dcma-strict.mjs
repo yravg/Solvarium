@@ -1,6 +1,7 @@
 // Audit v2 W4 (AUD2-C1..C10): the strict DCMA 14 profile that the Validation tab, F85 Health checks and the Dashboard score.
 // T-C: Riverside Depot (construction demo) -> #3 lags FAIL, 14 DCMA checks listed in DCMA order, #11/#13/#14 N/A "no baseline",
 // every counted check shows `n / N (%)`, N/A never counts toward the score, extras in their own group and unscored.
+import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { runHealth, dcmaHealthScore } from '../src/agent/dcma.js';
 import { DEFAULT_SCHEME, PRESETS, presetScheme, runScheme, editableScheme } from '../src/analysis/quality/metrics.js';
@@ -95,6 +96,9 @@ check('C9 resource-critical CP test named without a Spider RSC run', /resource-c
   check('C9 app on the Spider profile: #12 says no Spider RSC run', app.calcProfile() === 'spider' && /no Spider RSC run/.test(n12().message), n12().message);
   app.spiderLevelRun({}, { silent: true });
   check('C9 app after Level › Spider RSC: #12 is the resource-critical test', /^resource-critical \(Spider RSC\) · delay 10 wd at B/.test(n12().text), n12().text);
+  check('C9 the RSC test is levelled once per run, not per check run', app.healthOpts().rcpt === app.healthOpts().rcpt && app.healthOpts().rcpt.id === 'B');
+  const f85 = readFileSync(new URL('../src/workspace/windows/F85Window.jsx', import.meta.url), 'utf8');
+  check('C9 the F85 checks window passes the Spider profile too', /spider \? api\.cpm\(\) : E\.solveCPM\(project\)/.test(f85) && /runHealth\(project, cpm, scheme, spider \? app\.healthOpts\(\) : \{\}\)/.test(f85));
   check('C9 #12 answered by the resource-critical test under the Spider profile',f12.status === 'pass' && /^resource-critical \(Spider RSC\) · delay 10 wd at B → finish \+10 wd \(activity \+12 wd\)/.test(f12.text), f12.text);
 }
 // pre-export: checks that will be N/A in the written file, never presented as pass
