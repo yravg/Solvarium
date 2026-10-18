@@ -45,14 +45,11 @@ export const validViewActions = {
       onPick: (key) => this.loadJ120Instance(key),
       count: j120Keys.length,
     } : null;
-    // Static competitor comparison for j12051_2 (PLANLAB.ai 2024 benchmark)
+    // j12051_2 figures a test reproduces (test:engine stored-order replay); the published P6 / Spider / MS Project numbers are not shown (AUD2-B9)
     const vSpiderCmp = {
       rows: [
         { key: 'arcl',   tool: 'ARCL (this app)',    instance: 'j12051_2', makespan: '227 wd', source: 'Live — reproduced in browser',         color: '#2F6B4F', weight: 700 },
-        { key: 'plab',   tool: 'PLANLAB.ai AIRL',    instance: 'j12051_2', makespan: '227 wd', source: 'PLANLAB.ai 2024 benchmark',            color: '#2F6B4F', weight: 600 },
-        { key: 'spider', tool: 'Spider Project',      instance: 'j12051_2', makespan: '~248 wd (+9%)',  source: 'PLANLAB.ai published comparison', color: '#C88A2D', weight: 500 },
-        { key: 'p6',     tool: 'Primavera P6',        instance: 'j12051_2', makespan: '~275 wd (+21%)', source: 'PLANLAB.ai published comparison', color: '#8A8264', weight: 500 },
-        { key: 'msp',    tool: 'MS Project',          instance: 'j12051_2', makespan: '~286 wd (+26%)', source: 'PLANLAB.ai published comparison', color: '#8A8264', weight: 500 },
+        { key: 'plab',   tool: 'PLANLAB.ai AIRL',    instance: 'j12051_2', makespan: '227 wd', source: 'PLANLAB.ai 2024 benchmark; test:engine replays the stored order to 227 d',          color: '#2F6B4F', weight: 600 },
       ],
     };
     const auditRes = this.leveled || this.baseline;
@@ -80,9 +77,7 @@ export const validViewActions = {
       { head: 'One engine, any instance.', body: 'The same search runs every FS lag-0 / continuous-calendar instance — j30, j120, any imported .sm — and the best order always replays identically through the plain AIRL loop (self-tested).' },
     ].map((m, i) => ({ ...m, key: 'C' + i }));
     const vChangeStats = [
-      { label: 'OLD · SWAP/SHIFT SA', value: '267 d', sub: 'j12051_2 · single walker', bg: '#F6F0E2', color: '#8A8264', labelColor: '#8A8264' },
       { label: 'NEW · MEMETIC', value: '227 d', sub: 'matches PlanLab AIRL', bg: '#E7EFE7', color: '#2F6B4F', labelColor: '#5C6B60' },
-      { label: 'IMPROVEMENT', value: '−40 d', sub: 'P6 312 · Spider 249', bg: '#FBF7EE', color: '#D9482B', labelColor: '#8A8264' },
     ].map((s, i) => ({ ...s, key: 'S' + i }));
 
     // ------- DCMA (Validation tab) -------

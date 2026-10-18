@@ -66,7 +66,7 @@ export default {
   "spider.col_tff_title": "कुल फ़्लोट, समाप्ति (ReservFin)", "spider.col_ff": "मुक्त", "spider.col_ff_title": "मुक्त फ़्लोट (f_FreeReserv)",
   "spider.col_sup": "SUPER", "spider.col_sup_title": "Super रिज़र्व (ReservSuper)", "spider.col_fxs": "FLEX आ.",
   "spider.col_fxs_title": "आरंभ flex (f_FlexStart)", "spider.col_fxf": "FLEX स.", "spider.col_fxf_title": "समाप्ति flex (f_FlexFin)",
-  "spider.col_drag": "DRAG", "spider.col_drag_title": "Drag: इस गतिविधि को हटाने पर प्रोजेक्ट की समाप्ति कितनी पहले होती है (CPM, उसके अपने कैलेंडर के घंटों में)", "spider.col_cal": "गति. कैलेंडर",
+  "spider.col_drag": "DRAG", "spider.col_drag_title": "Drag: इस गतिविधि को हटाने पर परियोजना का अंत कितना पहले होता है (CPM drag, उसके अपने कैलेंडर के घंटे, बिना संसाधन)। ऋणात्मक drag उल्टे पथ / तर्क का drag है: इस गतिविधि को छोटा करने से उसके SS / FF लिंक के कारण अंत देर से होगा (अवधि 0 पर FF लिंक उसका अंत रोके रखता है, आरंभ बाद में खिसकता है और SS उत्तराधिकारी साथ खिसकता है)। यह तर्क से आता है, संसाधनों से नहीं। Spider RSC गणना के बाद का RSC drag अलग संख्या है: संसाधन drag।", "spider.col_cal": "गति. कैलेंडर",
   "spider.col_cal_title": "प्रभावी कैलेंडर: गतिविधि का कैलेंडर और उसके संसाधनों के कैलेंडर, दोनों", "spider.col_crit": "क्रिटिकल", "spider.col_crit_title": "क्रिटिकल: कुल फ़्लोट 0 या उससे कम",
   "spider.col_ctype": "प्रकार", "spider.col_ctype_title": "क्रिटिकलिटी का प्रकार (P = प्रोजेक्ट क्रिटिकल)", "spider.col_rcf": "RC फ़्लोट",
   "spider.col_rcf_title": "संसाधन-सीमित फ़्लोट: तर्क का कुल फ़्लोट और बनाई गई संसाधन निर्भरताएँ", "spider.col_dly": "विलंब का कारण", "spider.col_dly_title": "समतल आरंभ तार्किक आरंभ से देर से क्यों है: संसाधन और उसे रोकने वाली गतिविधि",

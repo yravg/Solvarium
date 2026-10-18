@@ -1,7 +1,8 @@
 // Dataset and schedule state: load a dataset or import, level, optimize, reset, one-step undo, the animation loop and the display helpers. Mixed into App (T-08-01).
 import * as ARCL from '../engine/arcl.js';
 import { breakLoops, loopBlock } from '../analysis/quality/integrity.js';
-import { fmtDay, fmtNum } from '../i18n/format.js';
+import { fmtNum } from '../i18n/format.js';
+import { moneyShort, dayText } from '../util/projFmt.js';
 import { tickOnboarding } from '../onboarding/checklist.js';
 import { trendSelfTests } from '../analysis/forensics/selftest.js';
 import { shiftDay } from '../analysis/timecost/model.js';
@@ -303,20 +304,14 @@ export const scheduleActions = {
     if (this.log.length > 9) this.log.pop();
   },
   // ---------- helpers ----------
-  fmtMoney(v) {
-    const c = this.project ? (this.project.currency || '£') : '£';
-    const s = v < 0 ? '−' : ''; v = Math.abs(v);
-    if (v >= 1e6) return s + c + (v / 1e6).toFixed(2) + 'm';
-    if (v >= 1e3) return s + c + Math.round(v / 1e3) + 'k';
-    return s + c + Math.round(v);
-  },
+  fmtMoney(v) { return moneyShort(v, this.project ? (this.project.currency || '£') : '£'); },
   startUTC() {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.state.startDate || '');
     return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : Date.UTC(2024, 6, 15);
   },
   fmtDate(t) {
-    const x = this.project && this.project.ext && this.project.ext.F50;
-    return fmtDay(this.startUTC() + t * 86400000, undefined, x && x.dateOrder);
+    const p = this.project, x = p && p.ext && p.ext.F50;
+    return dayText(this.startUTC() + t * 86400000, { minute: !!(p && p.spiderSource && this.spiderOn && this.spiderOn()), order: x && x.dateOrder }); // B4: a Spider view prints its days like its minute dates
   },
   unit() { return this.project && this.project.defaultCal === 'wd5' ? 'wd' : 'd'; },
   span(res) { return this.project.defaultCal === 'wd5' ? res.makespanWd : res.makespan; },
