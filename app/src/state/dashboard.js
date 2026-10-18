@@ -164,7 +164,7 @@ export const dashboardActions = {
       selection: st.selection, select: (id) => this.setState({ selection: id || null }),
       proposeEdits: this.proposeFromAnalysis,
       modelChat: this.modelChatOf(),
-      // Risk / Time-cost / Reports with no project loaded open the chosen demo (1km road #5 by default, projects/demo.js); null before the store is up
+      // the analysis strip's Open demo button (chosen demo, 1km road #5 by default, projects/demo.js); null before the store is up
       openDemo: this.projApi && this.state.ready && demoChoice() === 'spider' ? () => openDemoProject(this) : null,
       refAgent: (ids) => this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread', draft: [String(s.agent.draft || '').trim(), ...ids.map(pillText)].filter(Boolean).join(' ') + ' ', draftRev: s.agent.draftRev + 1 } })),
       store: this.projApi ? { api: this.projApi, rows: st.projRows, open: this.projGo, reload: () => this.projLoad(), openId: c && c.proj ? c.proj.id : null, openCutoffId: c && c.proj ? c.proj.cutoffId : null, exportXer: (cid, pid) => this.openXerDialog(cid, pid) } : null,

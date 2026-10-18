@@ -9,6 +9,7 @@ import { PRESETS, fillPreset } from './agent/presets.js';
 import { createLessons, chipNodeIds } from './agent/brain.js';
 import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
+import NotFound from './views/NotFound.jsx';
 import { ModelSetupTab, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
 const F90Window = React.lazy(() => import('./workspace/windows/F90Window.jsx')); // PlanLab parity tab (F90), lazy like the other tabs
 const MobileDigest = React.lazy(() => import('./views/MobileDigest.jsx')); // FEAT-10 /#tab=mobile
@@ -708,6 +709,7 @@ export default class App extends React.Component {
           {this.state.tab === 'projects' && pv ? <AnalysisShell ctx={this.analysisCtx(v)} home={<ProjectsHome pv={pv} />} /> : null}
           {ANALYSIS_TABS.includes(this.state.tab) ? <AnalysisShell ctx={this.analysisCtx(v)} /> : null}
           {this.state.tab === 'planlab' ? <F90Window api={this.wsApi()} /> : null}
+          {this.state.tab === 'notfound' ? <NotFound name={this.state.notFound} tabs={[...v.mainTabs, ...v.labTabs]} /> : null}
           {v.simVisible ? <SimulateTab v={v} /> : null}
           {v.agentVisible ? <AgentTab v={v} /> : null}
           {v.modelsVisible ? <ModelSetupTab v={v} /> : null}
