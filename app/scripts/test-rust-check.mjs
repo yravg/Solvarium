@@ -96,11 +96,11 @@ console.log('1km road #5 (shipped Spider demo)');
       sec(A.finish) === sec(sp(fin.EarlyFin)) && !cpmBad.length ? `PASS = Spider EarlyFin ${fin.EarlyFin.trim()}, every stored EarlyStart / EarlyFin to the second; it is the CPM, not the levelled plan` : `FAIL vs Spider EarlyFin (${cpmBad})`);
     const run = runSpiderLevel(p, {});
     assert.ok(run.ok, `runSpiderLevel failed: ${run.error}`);
-    // an Active activity: Spider's Start is the actual start, the run's S the resume point at the data date, so its start is reported on its own row
-    const active = net.tasks.map(t => t.status === 'Active'), S = net.tasks.map((t, i) => (active[i] ? sp(stored.get(t.code).Start) : run.rows.get(t.code)?.S));
+    // an Active activity: Spider's Start is the actual start; the row's start carries it (AUD2-B3), S stays the resume point the levelling books from
+    const active = net.tasks.map(t => t.status === 'Active'), S = net.tasks.map(t => run.rows.get(t.code)?.start);
     const F = net.tasks.map(t => run.rows.get(t.code)?.F), rscBad = mism(['Start', 'Fin'], S, F);
     row('SP-ROAD-5 Spider RSC (levelled) finish', iso(run.finish), null, 'not quoted (the audit calls 08-Feb levelled)',
-      sec(run.finish) === sec(sp(fin.Fin)) && !rscBad.length ? `PASS = Spider Fin ${fin.Fin.trim()}, every stored Fin and every Start but the Active ones to the second` : `FAIL vs Spider Fin (${rscBad})`);
+      sec(run.finish) === sec(sp(fin.Fin)) && !rscBad.length ? `PASS = Spider Fin ${fin.Fin.trim()}, every stored Start and Fin to the second` : `FAIL vs Spider Fin (${rscBad})`);
     for (const t of net.tasks.filter((_, i) => active[i])) {
       const r = run.rows.get(t.code), s = r.start ?? r.S, a = stored.get(t.code); // start = the actual start of an Active row, S = the resume point the levelling books from
       row(`SP-ROAD-5 ${t.code} (Active) levelled start`, iso(s), null, `Spider Start ${a.Start.trim()} (= FactStart)`,

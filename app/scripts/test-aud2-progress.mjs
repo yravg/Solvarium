@@ -15,13 +15,14 @@ import { calcEngineOptions, setCalcEngineOptions, cpmWithCalc } from '../src/wor
 import { normalizeCalcOptions } from '../src/workspace/logic/calcOptions.js';
 import { drivingSet } from '../src/analysis/timecost/crash.js';
 import { solveFrom } from '../src/state/commit.js';
+import { cpmBigAsync, serveBig } from '../src/workspace/logic/cpmBig.js';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 import { checkDataDate, isComplete } from '../src/analysis/progress/dataDate.js';
-import { indicatorTiles } from '../src/workspace/logic/indicators.js';
+import { indicatorTiles, earnedFraction } from '../src/workspace/logic/indicators.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
-const t = (name, fn) => { console.log(name); try { fn(); } catch (e) { ok(false, name + ' threw: ' + String((e && e.stack) || e).split('\n').slice(0, 3).join(' | ')); } };
+const t = async (name, fn) => { console.log(name); try { await fn(); } catch (e) { ok(false, name + ' threw: ' + String((e && e.stack) || e).split('\n').slice(0, 3).join(' | ')); } };
 const eq = (a, b, m) => ok(a === b, `${m}${a === b ? '' : `  [got ${a}, want ${b}]`}`);
 const near = (a, b, m, tol = 0.01) => ok(a != null && Math.abs(a - b) <= tol, `${m}${a != null && Math.abs(a - b) <= tol ? '' : `  [got ${a}, want ${b}]`}`);
 
@@ -146,7 +147,16 @@ t('T-B3 SP-ROAD-5 Spider RSC: an activity in progress starts at its actual start
   eq(lv.S.trn, project.activities.find(a => a.id === 'trn').actStart, 'the day-grid bar starts on the actual start');
 });
 
-t('D1 calculation options on the day grid: progress logic and the critical rule (ext.F19.p6, else the file)', () => {
+t('T-B3 SP-ROAD-5: an activity in progress earns its work done (EV), and a duration edit moves its remaining work', () => {
+  const { project } = spiderToProject(ROAD), trn = project.activities.find(a => a.id === 'trn');
+  eq(trn.dur, trn.remain + 2, 'trn duration = remaining 8 d + the 16.25 h done (DurFact, 2 d)');
+  near(earnedFraction(trn), 0.2, 'trn earns 20 % (was 0)');
+  const edited = { ...project, activities: project.activities.map(a => (a === trn ? { ...a, dur: a.dur + 1 } : a)) };
+  const r = syncSpiderSource(edited), row = r.project.spiderSource.activities.find(x => String(x.Code) === 'trn');
+  eq(row.DurPlanD, String(trn.remain + 1), 'the edit writes the remaining work + 1 d as DurPlan, not the whole duration');
+});
+
+await t('D1 calculation options on the day grid: progress logic and the critical rule (ext.F19.p6, else the file)', async () => {
   const plain = datasets.construction(), base = solveCPM(plain), b = cpmWithCalc(plain);
   ok(calcEngineOptions(plain).progress === 'Retained logic' && calcEngineOptions(plain).criticalType === 'CT_TotFloat' && calcEngineOptions(plain).source === 'default', 'defaults: retained logic, critical by total float');
   ok(b.makespan === base.makespan && [...b.critical].join() === [...base.critical].join() && JSON.stringify(b.EF) === JSON.stringify(base.EF), 'defaults keep the numbers of solveCPM');
@@ -162,6 +172,12 @@ t('D1 calculation options on the day grid: progress logic and the critical rule 
   eq(solveFrom({ solveCPM, solveCPMFrom }, solveCPM(p), po).EF.A5, cpmWithCalc(po).EF.A5, 'the edit path (commit.js solveFrom) honours the option');
   eq(calcEngineOptions(setCalcEngineOptions(p, { progress: 'Actual dates' })).progress, 'Actual dates', 'Actual dates is kept on the record');
   eq(cpmWithCalc(setCalcEngineOptions(p, { progress: 'Actual dates' })).EF.A5, solveCPM(p).EF.A5, 'Actual dates: not modelled on the day grid, solved as retained logic');
+  { // the large-project path (state/workspace.js wsSolveBig -> cpmBigAsync): on the page and through the worker message handler
+    const want = cpmWithCalc(po).EF.A5;
+    eq((await cpmBigAsync(po, () => true, () => null)).cpm.EF.A5, want, 'cpmBigAsync on the page honours the option');
+    const w = { postMessage: (m) => handle(m), terminate() {} }, handle = serveBig((d) => w.onmessage({ data: d }));
+    eq((await cpmBigAsync(po, () => true, () => w)).cpm.EF.A5, want, 'cpmBigAsync through the worker honours the option');
+  }
   const lp = setCalcEngineOptions(p, { criticalType: 'CT_DrivPath' }), lr = cpmWithCalc(lp);
   eq([...lr.critical].sort().join(), [...drivingSet(p, solveCPM(p))].sort().join(), 'critical by longest path = the driving path to the last finish');
   ok(lr.makespan === solveCPM(p).makespan, 'the critical rule moves no date');
