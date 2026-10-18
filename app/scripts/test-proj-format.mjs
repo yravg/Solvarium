@@ -11,6 +11,7 @@ import { moneyShort, dayText, projectBac, durKpi, spiderKpiUnits, calcHelp } fro
 import { scheduleActions } from '../src/state/schedule.js';
 import en from '../src/i18n/en.js';
 import id from '../src/i18n/id.js';
+import c02 from '../src/i18n/ws/c02.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -65,6 +66,13 @@ const h = calcHelp('day', riv);
 ok(/whole working days/.test(h) && /5 working days a week/.test(h) && /8 h/.test(h) && /P6/.test(h), 'day grid: whole working days, the work week and hours a day of the project calendar, and how it relates to P6: ' + h);
 ok(/7 working days a week/.test(calcHelp('day', { defaultCal: 'c7', calendars: { c7: { name: '7-day', week: [1, 1, 1, 1, 1, 1, 1] } } })), 'a 7-day calendar says so');
 ok(/minute/.test(calcHelp('spider', road)) && /minute/.test(calcHelp('p6', riv)), 'Spider and P6 profiles are minute calculations');
+console.log('tooltips: Level now / Optimize (F4), negative drag, RC float, volume lags (B8 / F8)');
+const both = (k, re) => re.test(en[k]) && !!id[k] && id[k] !== en[k];
+ok(both('ws.kpi.level_tip', /capacity/) && both('ws.kpi.optimize_tip', /activity orders/), 'Level now and Optimize tips say what they do, in en and id');
+ok(readFileSync(new URL('../src/views/Header.jsx', import.meta.url), 'utf8').includes("(nextLevel ? levelNow + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.level_tip')"), 'the Level now title keeps its tip when it is the next step');
+ok(both('spider.col_drag_title', /Negative drag/) && /not from resources/.test(en['spider.col_drag_title']), 'DRAG column title explains negative drag as logic (reverse path), not resources');
+ok(both('spider.col_rcf_title', /RSC run/), 'RC FLT column title says when it shows and what a smaller value means');
+ok(/share of the volume/.test(c02.en['ws.links.vol_tip']) && c02.id['ws.links.vol_tip'] && /share of the volume/.test(c02.en['ws.atype.vol_lags_sub']) && /title=\{T\('vol_tip'\)\}/.test(readFileSync(new URL('../src/workspace/windows/F15Window.jsx', import.meta.url), 'utf8')), 'volume lag type has a tooltip in the Links window');
 const keys = Object.keys(en).filter(k => k.startsWith('fmt.'));
 ok(keys.length >= 4 && keys.every(k => id[k]), 'every fmt.* string has an Indonesian twin (' + keys.length + ')');
 
