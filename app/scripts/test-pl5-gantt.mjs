@@ -99,7 +99,7 @@ console.log('SPG-07 / 15 / 19 / 30 the real ganttVals');
     return a.ganttVals({ crash: null, dd, geom: { crit: new Set(cpm.critical) }, overN: 0, p, playback: null, spanShown: cpm.makespan, st: a.state, unit: 'wd', sdv: null }).gtv; };
   const v = run({ links: false, floatKind: 'tf' });
   const rows = v.gtRows.filter(r => r.isAct && r.aid);
-  ok(rows.length === p.activities.length && rows.every(r => r.tf === cpm.TF[r.aid] + 'd'), 'SPG-07: the TF cell of every Gantt row is the TF of the CPM the Validation tab scores (' + rows.length + ' rows)');
+  ok(rows.length === p.activities.length && rows.every(r => r.tf === cpm.TF[r.aid] + 'wd'), 'SPG-07: the TF cell of every Gantt row is the TF of the CPM the Validation tab scores (' + rows.length + ' rows)');
   const wbs = p.activities[0].wbs, hidden = new Set(p.activities.filter(a => a.wbs === wbs).map(a => a.id));
   const linksOf = (gantt) => run({ links: true, collapsed: { [wbs]: true }, ...gantt }).gtLinks;
   const on = linksOf({ linksCollapsed: true }), off = linksOf({ linksCollapsed: false });
