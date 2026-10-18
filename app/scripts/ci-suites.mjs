@@ -34,6 +34,7 @@ export const FAST = [
   'test:spider-fld-assign',
   'test:whatsnew',
   'test:aud2-nav',
+  'test:aud2-forensic',
   'test:props-windows',
   'test:help-e1-centreqty',
   'test:help-e1-teamengine',
