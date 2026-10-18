@@ -66,12 +66,12 @@ export const ioActions = {
       const bytes = new Uint8Array(buf);
       // several sheets in a workbook: ask which to import (Settings toggle), same for the AI import
       if (bytes[0] === 0x50 && bytes[1] === 0x4B && !(opts && (opts.sheet || opts.sheetAsked)) && getAskSheet()) {
-        let sheets = []; try { sheets = listWorkbookSheets(buf); } catch { /* the reader reports a broken workbook */ }
+        let sheets = []; try { sheets = listWorkbookSheets(buf); } catch (e) { bestEffort('sheet list unreadable: the reader reports the broken workbook')(e); }
         if (sheets.length > 1) return void this.setState({ sheetPick: { file, opts: opts || {}, sheets, ai: !!(opts && opts.ai) } });
       }
       // a .sprj with users (access restrictions): Spider's Login window first (views/SprjLogin.jsx)
       if (isSprj(bytes) && !(opts && opts.sprjLogin)) {
-        let access = null; try { access = sprjAccess(bytes); } catch { /* the reader reports a broken file */ }
+        let access = null; try { access = sprjAccess(bytes); } catch (e) { bestEffort('sprj access unreadable: the reader reports the broken file')(e); }
         if (access) return void this.setState({ sprjLogin: { file, opts: opts || {}, access } });
       }
       // the one reader dispatch (io/readSchedule.js); a workbook with no known layout comes back as ImportError NO_TASK_TABLE and the

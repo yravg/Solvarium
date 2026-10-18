@@ -38,6 +38,7 @@ const R = (method, path, summary, auth, role, tag, codes = [200, 401, 404]) => (
 /** every route of the API server, as the server registers them (test-ws-c11-server.mjs compares this list with the live routes) */
 export const ROUTES = [
   R('GET', '/health', 'liveness, version and commit', 'none', null, 'system', [200]),
+  R('GET', '/v1/apps/release_info', 'release feed for the desktop app and its launcher (RS-SVC.1)', 'none', null, 'system', [200]),
   R('POST', '/api/auth/link', 'mail a one-time sign-in link', 'none', null, 'auth', [200, 400]),
   R('POST', '/api/auth/signin', 'exchange the link for a session', 'none', null, 'auth', [200, 401]),
   R('POST', '/api/auth/signup', 'sign up with email, password and organisation name; starts the 14-day trial', 'none', null, 'auth', [200, 400, 409]),
