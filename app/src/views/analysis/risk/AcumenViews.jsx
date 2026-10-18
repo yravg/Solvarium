@@ -3,6 +3,7 @@ import { scoreColor, riskScore, DEFAULT_THRESHOLDS } from '../../../io/acumenRis
 import { acumenMitigation } from '../../../analysis/risk/acumen.js';
 import { SCENARIOS, driversOf } from '../../../analysis/risk/acumenState.js';
 import { tr } from '../../../i18n/index.js';
+import { bestEffort } from '../../../util/safe.js';
 
 // Acumen Risk workspace (ACC-RISK.2, ACC-FUSE.11): the S3 // Risk tab of Deltek Acumen 8.11 (Risk > Acumen Risk). Ribbon in Acumen's group
 // order (Duration Time Unit, Risk Exposure at, Show Top, Run Risk Analysis and its options, Templates, Import / Publish), left panel = the key activities, right panel = one view:
@@ -272,7 +273,7 @@ export function briefingText(res, unit, topN = 10) {
 }
 function Briefing({ res, unit, topN, toast }) {
   const text = briefingText(res, unit, topN);
-  const copy = () => { try { navigator.clipboard.writeText(text).then(() => toast(tr('ws.acr.brief_copied')), () => {}); } catch { /* no clipboard */ } };
+  const copy = () => { try { navigator.clipboard.writeText(text).then(() => toast(tr('ws.acr.brief_copied')), bestEffort('clipboard blocked: the briefing stays on screen')); } catch (e) { bestEffort('no clipboard: the briefing stays on screen')(e); } };
   return (
     <div data-testid="acr-briefing" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <button type="button" className="btn cream sm" style={{ alignSelf: 'flex-end' }} onClick={copy}>{tr('ws.acr.brief_copy')}</button>
