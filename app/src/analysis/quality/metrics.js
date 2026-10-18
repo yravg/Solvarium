@@ -172,7 +172,7 @@ export const VALIDATION_DEFS = [
   V('VT9', 'Zero-duration activities', 'Duration', 'dur <= 0 AND crew', { pass: 0, warn: 0 }, 'count(duration 0 AND crew demand)'),
   V('VT10', 'Critical path density', 'Critical path', null, { pass: 0.30, warn: 0.50, low: 0.05 }, 'critical ÷ activities · pass 5–30%', { special: 'crit_share', unit: 'pct' }),
   V('VT11', 'Unassigned work', 'Resources & cost', 'crews_on AND dur > 0 AND NOT crew', { pass: 0, warn: NEVER }, 'count(working AND no crew demand) · warn only'),
-  V('VT12', 'Critical path test', 'Critical path', null, null, 'delay the earliest not-started critical activity 10 d → finish moves as much', { special: 'cpt_days' }),
+  V('VT12', 'Critical path test', 'Critical path', null, null, 'delay the earliest not-started critical activity 10 wd → finish moves as much', { special: 'cpt_days' }),
   V('VT13', 'Schedule density', 'Duration', null, { pass: 0.20, warn: 0.35 }, 'peak starts per day ÷ working activities', { special: 'start_peak', unit: 'pct' }),
 ];
 
@@ -303,12 +303,12 @@ function special(def, s) {
     const t = s.cpm.p6Stored ? { gated: true, state: (s.cpm.minuteAd && s.cpm.minuteAd.parity.state) || 'not passed' } : minuteCriticalPathTest(s.cpm.minuteAd);
     if (!t || t.gated) return { value: null, ids: [], result: 'n/c', text: '—', why: 'not run · P6 parity ' + (t ? t.state : 'not checked') + ': the dates P6 stored cannot be re-solved with a delay' };
     if (!t.id) return { value: null, ids: [], result: 'warn', text: '—', why: 'no not-started critical activity' };
-    return { value: t.finishShift, num: t.finishShift, ids: t.pass ? [] : [t.id], result: t.pass ? 'pass' : 'fail', text: 'finish +' + t.finishShift + ' wd', cpt: t };
+    return { value: t.finishShift, num: t.finishShift, ids: t.pass ? [] : [t.id], result: t.pass ? 'pass' : 'fail', text: cptText(t), cpt: t };
   }
   if (def.special === 'cpt_days') { // the day grid's criticalPathTest (calculation options, wd of the delayed activity's calendar); nothing to test = warn
     const t = criticalPathTest(s);
     if (!t.id) return { value: null, ids: [], result: 'warn', text: '—', why: 'no not-started critical activity' };
-    return { value: t.finishShift, num: t.finishShift, ids: t.pass ? [] : [t.id], result: t.pass ? 'pass' : 'fail', text: 'finish +' + t.finishShift + ' wd', cpt: t };
+    return { value: t.finishShift, num: t.finishShift, ids: t.pass ? [] : [t.id], result: t.pass ? 'pass' : 'fail', text: cptText(t), cpt: t };
   }
   if (def.special === 'start_peak') {
     const work = s.acts.filter(a => a.dur > 0 && (!def.open || a.incomplete)), n = work.length || 1, by = new Map();
