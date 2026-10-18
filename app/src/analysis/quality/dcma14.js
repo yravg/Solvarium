@@ -1,5 +1,5 @@
 // F06/F07 DCMA 14-point to specification (spec s2 point 4). Beside agent/dcma.js runHealth (the active metric set).
-import { population, linkPopulation, criticalPathTest, cpli, CSTR_LABEL, CSTR_ORDER, HARD } from './schedule.js';
+import { population, linkPopulation, criticalPathTest, strictCpli, CSTR_LABEL, CSTR_ORDER, HARD } from './schedule.js';
 
 // DCMA-EA PAM 200.1 (2012) 14-point limits: the default set. A project stores only the values it overrides.
 export const THRESHOLD_SET = 'DCMA-EA PAM 200.1';
@@ -97,10 +97,10 @@ export function runDcma14(s, thresholds, opts = {}) {
   }
   const cpt = opts.cpt !== undefined ? opts.cpt : criticalPathTest(s); // opts.cpt: minuteCriticalPathTest (parity-gated)
   rows.push({ no: 12, key: 'cpt', name: 'Critical path test · delay inserted, CPM re-run', num: cpt ? '+' + cpt.finishShift : null, den: null, value: cpt ? cpt.finishShift : null, fmt: cpt ? '+' + cpt.finishShift : '—', thr: 'finish moves', over: cpt && cpt.gated ? `not run · P6 parity ${cpt.state}` : cpt && cpt.id ? `wd, +${cpt.delay} wd at ${cpt.id}${cpt.minute ? ' · minute CPM' : ''}` : 'no not-started critical activity', result: !cpt || cpt.gated ? 'n/c' : cpt.pass ? 'pass' : 'fail', ids: cpt && cpt.id && !cpt.pass ? [cpt.id] : [], cpt });
-  const c = cpli(s);
+  const c = strictCpli(s); // AUD2-C2: the strict DCMA rule, against the baseline finish (as the DCMA 14 metric set), not a deadline
   rows.push(c
-    ? { no: 13, key: 'cpli', name: 'CPLI · vs contract / baseline completion', num: c.cp + c.ff, den: c.cp, value: c.value, fmt: c.value.toFixed(2), thr: '≥ ' + T.cpli.toFixed(2), over: 'CP wd + finish float ÷ CP wd', result: bandHigh(c.value, T.cpli, w / 100), ids: [] }
-    : { no: 13, key: 'cpli', name: 'CPLI · vs contract / baseline completion', num: null, den: null, value: null, fmt: '—', thr: '≥ ' + T.cpli.toFixed(2), over: cpliMissing(s), result: 'n/c', ids: [] });
+    ? { no: 13, key: 'cpli', name: 'CPLI · vs baseline completion', num: c.cp + c.ff, den: c.cp, value: c.value, fmt: c.value.toFixed(2), thr: '≥ ' + T.cpli.toFixed(2), over: 'CP wd + finish float ÷ CP wd', result: bandHigh(c.value, T.cpli, w / 100), ids: [] }
+    : { no: 13, key: 'cpli', name: 'CPLI · vs baseline completion', num: null, den: null, value: null, fmt: '—', thr: '≥ ' + T.cpli.toFixed(2), over: !s.hasBaseline ? 'no baseline finish · strict CPLI is against the baseline' : !s.cpm ? 'no CPM result · network did not solve' : 'no remaining duration · finish not after data date', result: 'n/c', ids: [] });
   rows.sort((a, b) => a.no - b.no);
   const counts = { pass: 0, warn: 0, fail: 0, 'n/c': 0, info: 0 };
   for (const r of rows) counts[r.result]++;
