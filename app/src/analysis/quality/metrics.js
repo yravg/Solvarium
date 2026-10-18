@@ -236,9 +236,10 @@ export const editableScheme = s => (s && PRESETS[s.preset] && PRESETS[s.preset].
 // The active metric set when a project has none of its own (audit v2 decision 7, was the 'Validation tab' preset): the strict DCMA 14.
 export const DEFAULT_SCHEME = presetScheme('DCMA14');
 
-/** Effective definition of one scheme entry: library (or custom) definition with the scheme's overrides. */
+/** Effective definition of one scheme entry: library (or custom) definition with the scheme's overrides. A saved set that lists
+ *  the extras without their definitions still reads them from EXTRAS_DEFS (else no bands: INFO, AUD2-C10). */
 export function defOf(entry, custom = []) {
-  const base = libraryByCode.get(entry.code) || custom.find(c => c.code === entry.code) || {};
+  const base = libraryByCode.get(entry.code) || custom.find(c => c.code === entry.code) || EXTRAS_DEFS.find(c => c.code === entry.code) || {};
   return { ...base, ...entry };
 }
 
