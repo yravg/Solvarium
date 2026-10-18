@@ -57,6 +57,14 @@ export const projectActions = {
       if (key === 'blank') this.projGo(p);
     } catch (err) { this.projErr(err); }
   },
+  // Save of the built-in Riverside demo on screen: a My project of the schedule as it is now, edits included (a template clone would drop them).
+  async projSaveDemo() {
+    try {
+      await this.projApi.createProject({ from_template: 'demo-riv', project: this.project, startDate: /^\d{4}-\d{2}-\d{2}$/.test(this.state.startDate || '') ? this.state.startDate : undefined });
+      this.projUiSet({ new: false });
+      await this.projLoad();
+    } catch (err) { this.projErr(err); }
+  },
   // Project folders shelf: stream the file from its folder (library.mjs) and import it in place;
   // toProject also saves a My-projects copy, like Import.
   async projOpenLibraryFile(f, toProject) {
@@ -234,7 +242,7 @@ export const projectActions = {
       goGantt: () => this.setState({ tab: 'gantt', tour: -1 }),
       // an unsaved import is stored as a new My project (same path as Import); the built-in Riverside demo as a stored copy of its catalog entry
       saveCurrent: a ? null : this._custom ? () => this.projCreateImported(this.state.customKind || 'file', this.state.customName || this.project.name || 'Schedule', this.project, { day0: this.state.startDate }, this._custom)
-        : this.state.datasetKey === 'construction' ? () => this.projCreateFrom('demo-riv') : null,
+        : this.state.datasetKey === 'construction' ? () => this.projSaveDemo() : null,
       navOpen: u.nav, newOpen: u.new, propsOpen: u.props, tourFor: u.tourFor, deleteFor: u.deleteFor, parentFor: u.parentFor || null, chooseParent: this.projParentChoose,
       demoLoading: u.demoLoading || null, openDemo: () => openDemoProject(this), openBenchmark: () => openBenchmark(this),
       setNav: (b) => this.projUiSet({ nav: b }), setNew: (b) => this.projUiSet({ new: b }), setProps: (b) => this.projUiSet({ props: b }),
