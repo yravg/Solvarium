@@ -106,6 +106,31 @@ console.log('F5 Benchmark opens the per-activity parity table');
   await page.context().close();
 }
 
+console.log('F3 / F5 the Benchmark and unsaved dialogs hold the keyboard focus');
+{
+  const page = await fresh('#tab=gantt');
+  const inside = (tid) => page.evaluate((t) => !!document.querySelector('[data-testid="' + t + '"]')?.contains(document.activeElement), tid);
+  const focusOpener = () => page.evaluate(() => { const b = document.querySelector('[data-testid="rb-overflow"]'); b.focus(); return document.activeElement === b; });
+  const back = () => page.evaluate(() => document.activeElement === document.querySelector('[data-testid="rb-overflow"]'));
+  for (const [tid, open, label] of [
+    ['bench-dialog', () => page.evaluate(() => window.__wsApp.setState({ benchOpen: true })), 'Benchmark'],
+    ['ws-unsaved', async () => { await page.evaluate(() => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map((x, j) => (j === 1 ? { ...x, dur: x.dur + 1 } : x)) }, 'Duration edit'); }); await page.evaluate(() => { window.__wsApp.wsCloseProject(); }); }, 'Unsaved changes'],
+  ]) {
+    ok(await focusOpener(), label + ': the opener has focus first');
+    await open();
+    await page.waitForSelector('[data-testid="' + tid + '"] [aria-modal="true"]', { timeout: 120000 }).catch(() => {});
+    await page.waitForTimeout(300);
+    ok(await inside(tid), label + ': focus moves into the dialog on open');
+    let held = true;
+    for (let i = 0; i < 12; i++) { await page.keyboard.press(i % 3 === 2 ? 'Shift+Tab' : 'Tab'); if (!(await inside(tid))) held = false; }
+    ok(held, label + ': Tab and Shift+Tab stay inside the dialog');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    ok(!(await page.locator('[data-testid="' + tid + '"]').count()), label + ': Escape closes it');
+    ok(await back(), label + ': focus returns to the opener on close');
+  }
+  await page.context().close();
+}
+
 console.log('F7 the Notes / Why? panes say where to click');
 {
   const page = await fresh('#tab=gantt');
