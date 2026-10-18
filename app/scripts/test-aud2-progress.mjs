@@ -10,7 +10,10 @@ import { spiderToProject, setSpiderDataDate } from '../src/io/spider.js';
 import { xerToProject, xerWithDataDate } from '../src/io/xer.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.js';
-import { solveCPM, solveCPMFrom, datasets } from '../src/engine/engine.js';
+import { solveCPM, solveCPMFrom, datasets, makeOrder, airl, wdBetween } from '../src/engine/engine.js';
+import { scheduleOf, criticalPathTest } from '../src/analysis/quality/schedule.js';
+import { runScheme, DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
+import { levelWithOptions } from '../src/workspace/logic/engineOptions.js';
 import { calcEngineOptions, setCalcEngineOptions, cpmWithCalc } from '../src/workspace/logic/calcEngine.js';
 import { normalizeCalcOptions } from '../src/workspace/logic/calcOptions.js';
 import { drivingSet } from '../src/analysis/timecost/crash.js';
@@ -177,6 +180,19 @@ await t('D1 calculation options on the day grid: progress logic and the critical
     eq((await cpmBigAsync(po, () => true, () => null)).cpm.EF.A5, want, 'cpmBigAsync on the page honours the option');
     const w = { postMessage: (m) => handle(m), terminate() {} }, handle = serveBig((d) => w.onmessage({ data: d }));
     eq((await cpmBigAsync(po, () => true, () => w)).cpm.EF.A5, want, 'cpmBigAsync through the worker honours the option');
+  }
+  { // side solves the user sees: the DCMA critical path test, the levelled plan, the drag lab, the agent's schedule API
+    const q = datasets.construction(), qb = new Map(q.activities.map(a => [a.id, a])); // A4 (critical) started on day 6 while A3 is unfinished
+    q.dataDate = 10; Object.assign(qb.get('A1'), { status: 'Complete', actStart: 0, actFinish: 0 }); Object.assign(qb.get('A2'), { status: 'Complete', actStart: 0, actFinish: 5 });
+    Object.assign(qb.get('A4'), { status: 'Active', actStart: 6, remain: 8 });
+    const qo = setCalcEngineOptions(q, { progress: 'Progress override' }), base = cpmWithCalc(qo);
+    ok(base.makespan < cpmWithCalc(q).makespan, `the override moves this finish (${cpmWithCalc(q).makespan} -> ${base.makespan})`);
+    const cpt = criticalPathTest(scheduleOf(qo, base)), re = cpmWithCalc(qo, solveCPM, { durOverride: { A3: qb.get('A3').dur + 10 } });
+    eq(cpt.finishShift, wdBetween(qo.calendars[qo.defaultCal], base.makespan, re.makespan), 'DCMA critical path test re-solves with the option');
+    const met = runScheme(DEFAULT_SCHEME, scheduleOf(qo, base)).rows.find(r => r.def.special === 'cpt_days');
+    eq(met.cpt.finishShift, re.makespan - base.makespan, 'the Validation scheme critical path test (VT12) too');
+    const order = makeOrder(qo, 'LST');
+    eq(levelWithOptions({ airl }, qo, order).makespan, airl(q, order, { outOfSequence: 'progressOverride' }).makespan, 'Level (levelWithOptions) honours the option');
   }
   const lp = setCalcEngineOptions(p, { criticalType: 'CT_DrivPath' }), lr = cpmWithCalc(lp);
   eq([...lr.critical].sort().join(), [...drivingSet(p, solveCPM(p))].sort().join(), 'critical by longest path = the driving path to the last finish');

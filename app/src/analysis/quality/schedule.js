@@ -1,6 +1,7 @@
 // Normalised read-only view of an engine project + its CPM, shared by every quality check.
 // Units: durations and float in working days on each activity's OWN calendar; dates are engine day indices.
 import { solveCPM, wdBetween } from '../../engine/engine.js';
+import { cpmWithCalc } from '../../workspace/logic/calcEngine.js';
 import { solveTimeCpm } from '../parity/timeCpm.js';
 import { thresholdCritical } from '../../workspace/logic/critThreshold.js';
 
@@ -86,7 +87,7 @@ export function criticalPathTest(s, delay = 10) {
   const cand = s.acts.filter(a => a.crit && a.dur > 0 && a.status === 'NotStart' && !a.loe)
     .sort((x, y) => x.es - y.es || x.tf - y.tf || (x.id < y.id ? -1 : 1))[0];
   if (!cand) return { id: null, delay, finishShift: 0, actShift: 0, pass: false };
-  const re = solveCPM(s.project, { durOverride: { [cand.id]: cand.dur + delay } });
+  const re = cpmWithCalc(s.project, solveCPM, { durOverride: { [cand.id]: cand.dur + delay } }); // with the calculation options of the CPM it is compared with (audit v2 D1)
   if (!re.ok) return { id: cand.id, delay, finishShift: 0, actShift: 0, pass: false };
   const finishShift = wdBetween(s.defCal, s.makespan, re.makespan);
   const actShift = wdBetween(cand.cal, s.cpm.EF[cand.id], re.EF[cand.id]);
