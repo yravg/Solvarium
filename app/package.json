@@ -83,6 +83,7 @@
     "test:risk-fields": "node scripts/test-risk-fields.mjs",
     "test:acumen-risk": "node scripts/test-acumen-risk.mjs",
     "test:acumen-risk-golden": "node scripts/test-acumen-risk-golden.mjs",
+    "test:no-client-codes": "node scripts/test-no-client-codes.mjs",
     "test:fld-attrs": "node scripts/test-fld-attrs.mjs",
     "test:spider-fld-assign": "node scripts/test-spider-fld-assign.mjs",
     "test:e2e-gantt": "node scripts/test-e2e-gantt.mjs",

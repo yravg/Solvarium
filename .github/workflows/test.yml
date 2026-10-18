@@ -223,6 +223,8 @@ jobs:
       # ACC-RISK.1 Acumen Risk: template / register readers and the Acumen Monte Carlo rules (synthetic); the golden on the owner's Acumen exports skips here
       - run: npm run test:acumen-risk
       - run: npm run test:acumen-risk-golden
+      # ACC-DATA.1 no client codes / names in a tracked file; reads the owner's files, skips here
+      - run: npm run test:no-client-codes
       # Spider exports of imported P6 files: duplicated week rows read once (synthetic; the owner's SP-from-P6 files are optional and skip here)
       - run: npm run test:spider-p6-import
       # Spider users / access rights / areas into F74 and the PBS into F75 (synthetic; the pbs shape is unverified against a real export)

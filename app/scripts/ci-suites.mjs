@@ -29,6 +29,7 @@ export const FAST = [
   'test:spider-fields-golden',
   'test:risk-fields',
   'test:acumen-risk', 'test:acumen-risk-golden',
+  'test:no-client-codes',
   'test:fld-attrs',
   'test:spider-fld-assign',
   'test:whatsnew',
