@@ -63,6 +63,7 @@ with the C++ workload, WebView2 (part of Windows 11) and the Tauri CLI (`cargo i
 | `solvarium-wasm` | `solve_cpm(json) -> json`, `fields_attrs(json) -> json` (RS-FLD.6), `fields_assign(json) -> json` (RS-FLD.8), `fields_cost` / `fields_finance` / `fields_eva` (RS-FLD.9), `fields_risk(json) -> json` (RS-FLD.10) and the `SearchRun` stepper (RS-WASM.2) through wasm-bindgen (cdylib + rlib; builds on the host too); refusals return `{ error, unsupported: true }` | done, golden-tested |
 | `solvarium-sprj` | `read_access`: Spider `.sprj` tables 142 (access rights) and 143 (users) as typed records; passwords and the hash pair are a redacted `Secret`, `User::check_password`; count mismatch = warning | RS-SPRJ.1 |
 | `solvarium-fields` | Spider activity fields (Gantt Select fields), one module per family, equal to the JS families: `attrs` (attribute fields, RS-FLD.6), `floats` (float set, RS-FLD.7), `assign` (assignment and team fields, RS-FLD.8), `cost` + `formula` (cost fields and the cost formula evaluator), `finance` (per-activity NPV / IRR / MIRR / payback), `eva` (earned value / earned schedule) (RS-FLD.9), `risk` (Risk analysis fields: three scenarios and Monte Carlo statistics, RS-FLD.10) | RS-FLD.4 (in progress) |
+| `solvarium-fuse` | Acumen Fuse metric engine equal to `analysis/quality/fuse.js`: `eval_formula` (Fuse's formula language over a population or one activity), `passes` (metric filters), `eval_metric` (primary, secondary, value, band, highlighted ids), `band_of`; rows from XER, ribbons and display formats stay in JS | RS-FUSE.1 |
 | `solvarium-cli` | `solvarium rng <seed> [count]` | stub |
 | `solvarium-desktop` | Tauri 2 shell around `app/dist` (outside the workspace), local API sidecar `deploy/serve.mjs` as a Node SEA, updater | RS-DESK.4 (signed updates, CI build; code signing needs the certificates) |
 
@@ -82,7 +83,7 @@ The scheme follows the rust-lang/rust practice: one long-lived **tracking issue*
 labels and `C-tracking-issue`), and every change references that issue instead of opening a new number.
 
 - **Card = area, never renumbered.** One Hub card per area: `RS-CORE`, `RS-CPM`, `RS-AIRL`, `RS-OPT`, `RS-WASM`,
-  `RS-CLI`, `RS-SPRJ` (Spider `.sprj` reader), `RS-FLD` (Spider activity fields), `RS-GATE` (golden files, fuzz, CI), `RS-SVC` (server services for the desktop app: release feed),
+  `RS-CLI`, `RS-SPRJ` (Spider `.sprj` reader), `RS-FLD` (Spider activity fields), `RS-FUSE` (Acumen Fuse metrics), `RS-GATE` (golden files, fuzz, CI), `RS-SVC` (server services for the desktop app: release feed),
   `RS-DESK` (desktop app, Tauri), `RS-LAUNCH` (launcher). The UI stays React (Rust UI in egui cancelled 2026-10-17).
 - **Change = area + running number.** Each landed change gets the next number inside its area:
   `RS-CORE.1`, `RS-CORE.2`, ... The commit body ends with `PRD: RS-CORE.2`. A later fix to calendars is
