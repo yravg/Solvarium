@@ -114,5 +114,13 @@ check('pre-export never lists an N/A check as scored', !pe.scored.some(r => pe.n
   check('C10 #10 Resources is INFO and named apart from the EX4 extra', r10.status === 'info' && /^Resources/.test(r10.title) && ex4.status !== 'info' && ex4.title !== r10.title, r10.title + ' ' + r10.status + ' | ' + ex4.title + ' ' + ex4.status);
 }
 
+// C11: a saved project.assurance.scheme that lists the extras without their definitions (no custom[]) still scores them, never INFO
+{
+  const sc = presetScheme('DCMA14'), { custom, ...bare } = sc;
+  const ex = q => runHealth(q, cpm).filter(x => x.group === 'extras').map(x => x.code + ':' + x.status).join(' ');
+  const saved = { ...p, assurance: { scheme: bare } };
+  check('C11 saved scheme without custom[]: extras read as the preset, EX4 not INFO', ex(saved) === ex(p) && !/info/.test(ex(saved)), ex(saved) + ' vs ' + ex(p));
+}
+
 console.log(fail ? `\n${fail} FAILED` : '\nall dcma-strict checks passed');
 process.exit(fail ? 1 : 0);
