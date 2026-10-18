@@ -38,6 +38,7 @@ const needFloat = (app) => ((app.state.ws && app.state.ws.groups || []).some(g =
 // the Gantt cell last clicked (state.gtFillCell) is the target of the cell commands, like the ribbon's Fill down
 const needCell = (app) => (app.gtFillReady && app.gtFillReady() ? null : tr('ws.w60.reason_cell'));
 const goTab = (app, tab) => app.setState({ tab, menu: null });
+const SUB_SCREENS = [['risk', 'weather'], ['forensics', 'tia'], ['forensics', 'windows'], ['forensics', 'eot'], ['forensics', 'compare'], ['assurance', 'quality'], ['projects', 'portfolio']];
 const na = (id, group, keys, reason) => mk({ id, group, keys, status: 'na', reason, run: null });
 
 // ---------- Gantt edit API commands (state/ganttEdit.js): the key does what the cell / area menu does ----------
@@ -296,6 +297,8 @@ export function buildCommands(ctx) {
   // main tabs ("Go to view")
   const tabs = views || [];
   for (const t of tabs) out.push(mk({ id: 'tab:' + t.key, kind: 'tab', label: t.label, group: 'tabs', groupLabel: tr('ws.grp.tabs'), keys: [], run: (a) => goTab(a, t.key) }));
+  // AUD2-D5 / D6: screens inside an analysis area, reached by name and by the planner words of paletteAliases.js
+  for (const [tab, sub] of SUB_SCREENS) if (tabs.some(t => t.key === tab)) out.push(mk({ id: 'sub:' + tab + '.' + sub, kind: 'tab', label: tr('shell.area_' + tab) + ' › ' + tr('shell.sub_' + tab + '_' + sub), group: 'tabs', groupLabel: tr('ws.grp.tabs'), keys: [], run: (a) => a.setState(s => ({ tab, menu: null, sub: { ...s.sub, [tab]: sub } })) }));
   // workspace presets (U09): one command per preset
   for (const p of PRESETS) out.push(mk({ id: 'preset:' + p.id, kind: 'preset', label: tr('ws.ps.cmd', { name: tr('ws.ps.p_' + p.id) }), group: 'window', groupLabel: tr('ws.grp.window'), keys: [], keywords: ['preset', 'workspace', 'role'], run: (a) => applyBuiltin(a, p.id) }));
   // saved projects ("Open from storage"): the palette reaches them by code or name
