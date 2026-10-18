@@ -1,5 +1,10 @@
 //! Golden test: the Fuse engine equals fuse.js (`evalMetric`, `evalFormula`, `passes`) on every case of `golden/fuse.json`
 //! (regenerate with `node app/scripts/gen-engine-golden.mjs`).
+#![allow(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "golden test helpers fail the test"
+)]
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;

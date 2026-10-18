@@ -1,5 +1,10 @@
 //! Golden tests: `make_order` and `airl` must equal the JS engine's `makeOrder` and `airl` exactly.
 //! Regenerate the file with `node app/scripts/gen-engine-golden.mjs`.
+#![allow(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "golden test helpers fail the test"
+)]
 
 use std::path::PathBuf;
 

@@ -1,5 +1,10 @@
 //! Golden tests: `spider_cost_rows` and the cost formula evaluator must equal `spiderCostRows` / `parseFormula` / `evaluate` (JS) exactly.
 //! Regenerate with `node app/scripts/gen-engine-golden.mjs`.
+#![allow(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "golden test helpers fail the test"
+)]
 
 mod common;
 
