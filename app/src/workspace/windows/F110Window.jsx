@@ -1,16 +1,20 @@
 // F110 Calculation options (AUD2-D1): the P6 planner's view of what the schedule on screen is calculated with, each option marked Honoured,
-// Display only or Not applicable for the engine on screen. Logic: analysis/forensics/calcPanel.js (readCalcOptions is the one adapter).
+// Display only or Not applicable for the engine on screen. On the day grid progress logic and the critical rule are set here (one undo step).
+// Logic: analysis/forensics/calcPanel.js (readCalcOptions is the one adapter, commitCalcOption the one write).
 import React from 'react';
-import { readCalcOptions, calcPanelRows } from '../../analysis/forensics/calcPanel.js';
+import { readCalcOptions, calcPanelRows, commitCalcOption, critLabel } from '../../analysis/forensics/calcPanel.js';
+import { PROGRESS_MODES, CRITICAL_TYPES } from '../logic/calcEngine.js';
 import { useAppRev, Chip, Btn, Sec } from './c04kit.jsx';
 
 const KIND = { yes: 'good', no: 'warn', na: 'na' };
 
 export default function F110Window({ api }) {
   useAppRev(api);
-  const t = api.t;
+  const t = api.t, [err, setErr] = React.useState(null);
   if (!api.project()) return <div className="c4" data-testid="f110"><div className="c4-body"><div className="c4-note">{t('ws.fx2.no_project')}</div></div></div>;
   const m = calcPanelRows(readCalcOptions(api.app));
+  const set = (r, v) => { const res = commitCalcOption(api.app, { [r.edit]: v }, t('ws.fx2.co_title')); setErr(res && res.ok === false ? res.error || 'error' : null); };
+  const choices = (r) => (r.edit === 'progress' ? PROGRESS_MODES.map(v => [v, v]) : CRITICAL_TYPES.map(c => [c, c === r.raw ? r.value : critLabel(c)]));
   return (
     <div className="c4" data-testid="f110">
       <div className="c4-head">
@@ -27,12 +31,16 @@ export default function F110Window({ api }) {
             <tbody>{m.rows.map(r => (
               <tr key={r.key} data-testid={'f110-' + r.key}>
                 <td><b>{t('ws.fx2.opt_' + r.key)}</b></td>
-                <td className="c4-mono">{r.value == null ? '—' : r.value}</td>
+                <td className="c4-mono">{r.edit
+                  ? <select value={r.raw || r.value} onChange={(e) => set(r, e.target.value)} aria-label={t('ws.fx2.co_set', { v: t('ws.fx2.opt_' + r.key) })} data-testid={'f110-set-' + r.key}>
+                    {choices(r).map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select>
+                  : r.value == null ? '—' : r.value}</td>
                 <td>{t('ws.fx2.src_' + r.source)}</td>
                 <td><Chip kind={KIND[r.honoured]} testid={'f110-h-' + r.key}>{t('ws.fx2.h_' + r.honoured)}</Chip><div className="c4-note">{t('ws.fx2.why_' + r.why, { v: r.latest || '' })}</div></td>
               </tr>))}</tbody>
           </table>
         </Sec>
+        {err ? <div className="c4-note c4-bad" role="alert">{err}</div> : null}
         {m.whatIf ? <div className="c4-note c4-warn" role="status" data-testid="f110-whatif">{t('ws.fx2.whatif')}</div> : null}
       </div>
     </div>
