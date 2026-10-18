@@ -275,7 +275,26 @@ export function readAcumenRiskResults(b) {
   const ra = P.RiskAnalysis || {}, s = ra.Settings || {}, o = ra.Outputs || {};
   const activities = new Map();
   for (const a0 of P.ActivityList || []) { const a = deref(a0); if (a && a.RiskAnalysisResults) activities.set(deref(a.Id) ?? a.Id, res(a.RiskAnalysisResults)); }
-  return { iterations: o.IterationsRun ?? s.Iterations ?? null, seed: o.Seed ?? s.Seed ?? null, exposureAt: (s.Tornado && s.Tornado.CalculateRiskExposureAt) || null, project: res(P.RiskAnalysisResults), activities };
+  return { iterations: o.IterationsRun ?? s.Iterations ?? null, seed: o.Seed ?? s.Seed ?? null, exposureAt: (s.Tornado && s.Tornado.CalculateRiskExposureAt) || null, project: res(P.RiskAnalysisResults), activities,
+    register: riskRegister(deref(P.RiskRegister), deref) };
+}
+
+// The workbook's Risk Register in readRiskRegister's shape (acumenRisk.js), plus each event's Seed (its own Random, acumen.js
+// simulateAcumen); the Excel export has no Seed. Link durations are minutes in the workbook, hours here (the export's unit).
+// Type 0 = Threat (every event seen), else Opportunity; DistributionType 0 = Triangle (the only one seen; others read as Triangle).
+function riskRegister(RR, deref) {
+  if (!RR || !RR.Events) return null;
+  const side = (l, s) => ({ minProb: l[s + 'MinProbability'], maxProb: l[s + 'MaxProbability'], minDur: l[s + 'MinRemainingDuration'] / 60,
+    mlDur: l[s + 'ModeRemainingDuration'] / 60, maxDur: l[s + 'MaxRemainingDuration'] / 60 });
+  const events = RR.Events.map(deref).map(e => ({ id: deref(e.Id) ?? e.Id, seed: e.Seed, enabled: e.IsEnabled !== false, absolute: e.UseAbsoluteMapping === true,
+    type: e.Type ? 'Opportunity' : 'Threat', name: deref(e.Name) ?? e.Name, shape: 'tri', prob: e.CurrentProbabilityImpact, sched: e.ScheduleImpact,
+    mitigation: { enabled: e.IsMitigating === true, duration: (e.MitigationDuration || 0) / 60, durationUnit: 'h', cost: e.MitigationCost },
+    post: { prob: e.MitigatedProbabilityImpact, sched: e.MitigatedScheduleImpact } }));
+  const links = (RR.ActivityEvents || []).map(deref).map(l => {
+    const a = deref(l.Activity), ev = deref(l.Event);
+    return { act: a && (deref(a.Id) ?? a.Id), risk: ev && (deref(ev.Id) ?? ev.Id), cur: side(l, 'Current'), post: side(l, 'Mitigated'), mitDur: (l.MitigationDuration || 0) / 60, mitDurUnit: 'h' };
+  });
+  return { events, links, steps: [], template: null };
 }
 
 // .riskoutputs (Acumen's per-iteration file next to the workbook), not compressed, little endian:

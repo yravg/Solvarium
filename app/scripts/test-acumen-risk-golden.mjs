@@ -17,9 +17,13 @@
 //           the histogram holds whole hours). Both compare two independent samples, so the same SE x sqrt(1 + 1/R) band applies.
 //           durHist: the run with Acumen's seed draws Acumen's numbers (.NET Random), so its whole-minute durations rounded to whole
 //           hours (half to even) must give each activity's Duration histogram exactly.
-// Prints cells compared, equal and % per metric. SKIPs (exit 0) without AIRL_ACUMEN_DIR / the fixture keys.
-// Gate: exits 1 when det, mean, meanP, P0, P50, P75 or P100 is below 100 %, or detP / rrf below 8 of 8 cells; the stored-result
-// and driver fields (finP, durMean, durHist, evTotal, evActs, actRisk) only report until they reach 100 %.
+// Certificates (computed from Acumen's own stored data, never ID lists): 'replay path' = a driver cell of a tracked milestone whose
+// path holds an activity of an iteration Acumen has no finish for: our seeded run's finish of that iteration, shifted by the modal
+// rank-wise offset to Acumen's stored finishes, is a value none of Acumen's iterations has, so that iteration's path is not
+// Acumen's and a cell that reads it cannot be reproduced.
+// Prints per field compared / equal / certified / open, each certificate class with its count, and equal / (compared - certified).
+// SKIPs (exit 0) without AIRL_ACUMEN_DIR / the fixture keys.
+// Gate: exits 1 on any uncertified mismatch in any field, or when the det / detP / rrf cells are missing.
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { strFromU8 } from 'fflate';
@@ -36,8 +40,8 @@ if (!fixtures.length) { console.log('SKIP acumen risk golden: set AIRL_ACUMEN_DI
 
 // "M1: ..." sections of the Executive Briefing: The Deterministic - 0% is 4/9/2025. / The Mean (P49) is ... / The P75 is ... / The Risk Range
 // Factor is 0%. / The Range is 7 days. / the top 10 contributing activities and risk event drivers "based on ... a P80 analysis":
-//   "X9 - <name> has a total impact of 31 hour(s). It is impacted by 1 event(s) by up to 31 hour(s)"
-//   "R1: <name> has a total impact of 31 hour(s). It impacts 1 activities by up to 31 hour(s)."
+//   "X1 - <name> has a total impact of 31 hour(s). It is impacted by 1 event(s) by up to 31 hour(s)"
+//   "E1: <name> has a total impact of 31 hour(s). It impacts 1 activities by up to 31 hour(s)."
 function readBriefing(file) {
   const x = strFromU8(safeUnzip(new Uint8Array(readFileSync(file)))['word/document.xml']);
   const text = x.replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
@@ -60,8 +64,20 @@ function readBriefing(file) {
   return out;
 }
 
-const score = {};
-const cell = (metric, equal) => { const s = (score[metric] ||= { n: 0, eq: 0 }); s.n++; if (equal) s.eq++; };
+const score = {}, certs = {};
+// cert: the certificate class that explains a mismatch from Acumen's own data (null: none applies)
+const cell = (metric, equal, cert = null) => {
+  const s = (score[metric] ||= { n: 0, eq: 0, cert: 0 });
+  s.n++;
+  if (equal) s.eq++;
+  else if (cert) { s.cert++; certs[cert] = (certs[cert] || 0) + 1; }
+};
+// replayPaths: per XER and tracked code, the activities on the driving paths of the iterations where the replay with Acumen's own
+// seed (runs[0]: Acumen's draws, the workbook's event seeds) finishes the tracked task at a moment Acumen's stored Finish histogram
+// does not hold. A constant offset (the modal difference of the sorted finishes, rank against rank) is a shared tail on the way to
+// the task that leaves the ranking and the paths as they are, so the test is on our finish + that offset. Kept from a run with
+// events and reused by a run of the same XER without a workbook.
+const replayPaths = new Map();
 for (const [key, f] of fixtures) {
   const brief = readBriefing(f.briefing);
   const net = networkFromXer(readFileSync(f.xer, 'latin1'), { unit: 60000 });
@@ -69,16 +85,30 @@ for (const [key, f] of fixtures) {
   const register = f.register && existsSync(f.register) ? readRiskRegister(readBook(readFileSync(f.register))) : null;
   const codes = [...brief.keys()];
   const template = f.template && existsSync(f.template) ? parseEventTemplate(readFileSync(f.template)) : null;
-  const model = acumenModel(net, { unc, register, template, hourUnits: 60, track: codes });
   const stored = f.workbook && existsSync(f.workbook) ? readAcumenRiskResults(new Uint8Array(gunzipSync(readFileSync(f.workbook)))) : null;
+  // the run's own register (the workbook: event seeds and the links it ran with) beats the Excel export of the register
+  const model = acumenModel(net, { unc, register: register && stored && stored.register ? stored.register : register, template, hourUnits: 60, track: codes });
   const R = 8, N0 = f.iterations || 1000, seed = f.seed || 1, t0 = Date.now();
   const drvP = [...brief.values()][0].drvP || 80;
   const runs = Array.from({ length: R }, (_, r) => {
     const run = simulateAcumen(net, model, { iterations: N0, seed: seed + r, trace: true, durations: !!stored });
     run.drivers = model.track.map((t, k) => acumenDrivers(run, k, drvP));
-    run.traces = null; // the per-iteration paths are not needed after the drivers (8 runs x 1000 paths)
+    if (r) run.traces = null; // the per-iteration paths are not needed after the drivers (8 runs x 1000 paths); runs[0] feeds replayPaths
     return run;
   });
+  if (stored && model.events.length) model.track.forEach((ti, k) => {
+    const fin = stored.activities.get(net.tasks[ti].code)?.finish;
+    if (!fin) return;
+    const theirs = fin.flatMap(([t, c]) => Array(c).fill(t)).sort((x, y) => x - y), s0 = runs[0].samples[k];
+    const ord = Array.from(s0.keys()).sort((a, b) => s0[a] - s0[b]), diff = ord.map((it, q) => theirs[q] - s0[it]), cnt = new Map();
+    for (const d of diff) cnt.set(d, (cnt.get(d) || 0) + 1);
+    const mode = [...cnt].reduce((b, x) => (x[1] > b[1] ? x : b))[0], has = new Set(theirs), acts = new Set();
+    // an iteration is off when Acumen has no iteration at its finish (+ the mode): by value, so a shifted rank does not count, and
+    // a value both hold is never taken as off (which of its iterations would be is not known)
+    s0.forEach((v, it) => { if (!has.has(v + mode)) for (const j of runs[0].traces[it].paths[k].path) acts.add(j); });
+    replayPaths.set(`${f.xer}|${net.tasks[ti].code}`, acts);
+  });
+  runs[0].traces = null;
   console.log(`${key}: ${net.tasks.length} activities, ${model.unc.size} with uncertainty, ${model.events.length} events with a duration impact, ${model.missing.length} rows not in the XER, ${R} x ${N0} iterations in ${Date.now() - t0} ms`);
   const stat = (xs) => { const m = xs.reduce((a, v) => a + v, 0) / xs.length; return { m, se: Math.sqrt(xs.reduce((a, v) => a + (v - m) ** 2, 0) / (xs.length - 1)) }; };
   model.track.forEach((ti, k) => {
@@ -103,16 +133,20 @@ for (const [key, f] of fixtures) {
     console.log(`  ${code}: ${row.join('  ')}`);
     // risk drivers at the briefing's P-value (hours; the briefing writes whole hours): every event and activity it lists
     const H = v => v / 60, drow = [];
-    const dcmp = (metric, xs, theirs, label) => {
-      const { m, se } = stat(xs), slack = 1.96 * se * Math.sqrt(1 + 1 / R) + 0.5, ok = Math.abs(m - theirs) <= slack;
-      cell(metric, ok); drow.push(`${label} ${m.toFixed(1)}+-${slack.toFixed(1)}/${theirs}${ok ? '' : ' X'}`);
+    // certificate 'replay path': the cell's activity (or one of the event's) is on a driving path where Acumen's own stored finish
+    // proves our replay of Acumen's draws took another path (replayPaths), so the contributions there are not Acumen's
+    const off = replayPaths.get(`${f.xer}|${code}`) || new Set(), idx = new Map(net.tasks.map((t, i) => [t.code, i]));
+    const pathCert = js => (js.some(j => off.has(j)) ? 'replay path' : null);
+    const dcmp = (metric, xs, theirs, label, js) => {
+      const { m, se } = stat(xs), slack = 1.96 * se * Math.sqrt(1 + 1 / R) + 0.5, ok = Math.abs(m - theirs) <= slack, c = ok ? null : pathCert(js);
+      cell(metric, ok, c); drow.push(`${label} ${m.toFixed(1)}+-${slack.toFixed(1)}/${theirs}${ok ? '' : c ? ' C' : ' X'}`);
     };
     for (const [id, e] of b.events) {
-      const per = runs.map(run => run.drivers[k].events.find(x => x.id === id));
-      dcmp('evTotal', per.map(x => (x ? H(x.total) : 0)), e.total, id);
-      dcmp('evActs', per.map(x => (x ? x.acts : 0)), e.n, id + '#');
+      const per = runs.map(run => run.drivers[k].events.find(x => x.id === id)), js = (runs[0].events.find(x => x.id === id) || { acts: [] }).acts;
+      dcmp('evTotal', per.map(x => (x ? H(x.total) : 0)), e.total, id, js);
+      dcmp('evActs', per.map(x => (x ? x.acts : 0)), e.n, id + '#', js);
     }
-    for (const [ac, a] of b.acts) dcmp('actRisk', runs.map(run => { const x = run.drivers[k].acts.find(y => net.tasks[y.i].code === ac); return x ? H(x.risk) : 0; }), a.total, ac);
+    for (const [ac, a] of b.acts) dcmp('actRisk', runs.map(run => { const x = run.drivers[k].acts.find(y => net.tasks[y.i].code === ac); return x ? H(x.risk) : 0; }), a.total, ac, [idx.get(ac)]);
     if (drow.length) console.log(`    drivers P${drvP}: ${drow.join('  ')}`);
     const fin = stored && stored.activities.get(code) && stored.activities.get(code).finish;
     if (fin) {
@@ -145,11 +179,13 @@ for (const [key, f] of fixtures) {
     console.log(`  stored durations: ${bad.length} activities outside the band${bad.length ? ': ' + bad.slice(0, 8).join('  ') : ''}; ${badHist.length} histograms differ${badHist.length ? ': ' + badHist.slice(0, 8).join(' ') : ''}`);
   }
 }
-let N = 0, E = 0;
-for (const [m, s] of Object.entries(score)) { N += s.n; E += s.eq; console.log(`  ${m.padEnd(6)} ${s.eq}/${s.n} (${(100 * s.eq / s.n).toFixed(0)} %)`); }
-console.log(`acumen risk golden: ${E}/${N} cells equal (${(100 * E / Math.max(1, N)).toFixed(1)} %)`);
-const failed = ['det', 'mean', 'meanP', 'P0', 'P50', 'P75', 'P100', 'detP', 'rrf'].filter(m => {
-  const x = score[m];
-  return !x || x.eq < x.n || ((m === 'detP' || m === 'rrf') && x.eq < 8);
-});
-if (failed.length) { console.log(`FAIL acumen risk golden: ${failed.join(', ')} not all equal`); process.exit(1); }
+let N = 0, E = 0, C = 0;
+for (const [m, s] of Object.entries(score)) {
+  N += s.n; E += s.eq; C += s.cert;
+  console.log(`  ${m.padEnd(7)} compared ${s.n}  equal ${s.eq}  certified ${s.cert}  open ${s.n - s.eq - s.cert}  (${(100 * s.eq / Math.max(1, s.n - s.cert)).toFixed(1)} % of the uncertified)`);
+}
+for (const [c, n] of Object.entries(certs)) console.log(`  certificate '${c}': ${n} cells`);
+console.log(`acumen risk golden: ${E}/${N - C} cells equal (${(100 * E / Math.max(1, N - C)).toFixed(1)} %), ${C} certified`);
+const failed = Object.keys(score).filter(m => score[m].eq + score[m].cert < score[m].n);
+if (!score.det || score.detP.n < 8 || score.rrf.n < 8) failed.push('det / detP / rrf cells missing');
+if (failed.length) { console.log(`FAIL acumen risk golden: uncertified mismatches in ${failed.join(', ')}`); process.exit(1); }
