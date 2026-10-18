@@ -83,6 +83,17 @@ console.log('D5 planner vocabulary in the palette');
     weather: 'sub:risk.weather', wow: 'sub:risk.weather', 'weather window': 'sub:risk.weather', 'float path': 'critical-path', portfolio: 'sub:projects.portfolio',
   };
   for (const [q, id] of Object.entries(want)) eq(top(q), id, '"' + q + '" -> ' + id);
+  // after aud2-forensic merges: the same words land on its screens F110..F113 (fallbacks above until then)
+  const NAMES = { F110: 'Calculation options', F111: 'Out-of-sequence progress', F112: 'As-planned vs as-built', F113: 'TIA wizard' };
+  const F = ['F19', 'F36', 'F66', 'F110', 'F111', 'F112', 'F113'].map(id => ({ id, name: NAMES[id] || 'Screen ' + id, state: 'ready', minRole: 'viewer' }));
+  const cmds2 = C.buildCommands({ app: {}, features: F, views, role: 'planner', projects: [] });
+  const top2 = (q) => (C.searchCommands(cmds2, q)[0] || { cmd: {} }).cmd.id;
+  const want2 = { 'retained logic': 'open:F110', 'progress override': 'open:F110', 'float path': 'open:F110', oos: 'open:F111', 'out-of-sequence': 'open:F111', 'as-built': 'open:F112',
+    tia: 'open:F113', 'time impact': 'open:F113', 'window analysis': 'open:F113', claim: 'open:F113', fragnet: 'open:F113', weather: 'sub:risk.weather', windows: 'view:wm' };
+  const hits2 = (q) => C.searchCommands(cmds2, q).map(r => r.cmd.id);
+  eq(hits2('longest path').slice(0, 2).join(), 'critical-path,open:F110', 'with F110: "longest path" keeps the critical path first (label words), calculation options second');
+  eq(hits2('eot').slice(0, 2).join(), 'sub:forensics.eot,open:F113', 'with F113: "eot" keeps the EoT register first (label word), the TIA wizard second');
+  for (const [q, id] of Object.entries(want2)) eq(top2(q), id, 'with F110..F113: "' + q + '" -> ' + id);
   const app = { state: { tab: 'gantt', sub: {} }, setState(s) { const p = typeof s === 'function' ? s(app.state) : s; app.state = { ...app.state, ...p }; } };
   cmds.find(c => c.id === 'sub:risk.weather').run(app);
   eq([app.state.tab, app.state.sub.risk], ['risk', 'weather'], 'the Weather command opens Risk on Weather windows');
