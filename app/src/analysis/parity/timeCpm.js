@@ -265,7 +265,8 @@ export function solveTimeCpm(net, over = {}) {
     if (isDone) {
       doneES[i] = es; // P6's early start of a completed activity: this date, never before the data date
       const ef = t.type === 'finish' || efMin != null && !startDriven[i] ? c.snapFinish(es) : es;
-      if (!(ef > (t.actEnd ?? dd))) actual(); else { ES[i] = es; EF[i] = ef; pushed[i] = 1; }
+      // pushed when its predecessors give it a date not before its actual finish (P6: one finished at the data date is pushed too, its late dates hold them)
+      if (!(ef >= (t.actEnd ?? dd))) actual(); else { ES[i] = es; EF[i] = ef; pushed[i] = 1; }
       continue;
     }
     if (t.status === 'Active') {
@@ -414,7 +415,10 @@ export function solveTimeCpm(net, over = {}) {
 
   // ---- LOE and WBS summary: span their links / members. A WBS summary never drives; P6's longest path runs through a level of effort
   // into every live predecessor of the LOE (P6's driving_path_flag: all 211 live predecessor links of a flagged LOE start at a flagged activity, 11 of them meet no LOE date)
-  // and on along the LOE's links that meet a successor's date
+  // and on along the LOE's links that meet a successor's date. A successor LOE never bounds an LOE's early finish; a predecessor LOE
+  // bounds its start once known (repeated until nothing moves)
+  for (let pass = 0, changed = true; changed && pass <= n; pass++) {
+  changed = false;
   for (let i = 0; i < n; i++) {
     const t = tasks[i];
     if (t.type === 'wbs') {
@@ -424,18 +428,25 @@ export function solveTimeCpm(net, over = {}) {
     }
     if (t.type !== 'loe') continue;
     let s = null, f = null;
+    // the start: the earliest predecessor FS / SS date plus its lag (none: the data date); the finish: the latest bound on the finish, a
+    // predecessor's FF / SF plus the lag or a successor's FS / FF less the lag (measured on the stored early dates of every reference file:
+    // 1,474 of 1,474 not-started LOEs)
     for (const l of net.links) {
-      if (l.to === i && ES[l.from] != null) { const v = l.type === 'SS' || l.type === 'SF' ? ES[l.from] : EF[l.from]; s = s == null ? v : Math.min(s, v); }
-      if (l.from === i && ES[l.to] != null) { const v = l.type === 'FF' || l.type === 'SF' ? EF[l.to] : ES[l.to]; f = f == null ? v : Math.max(f, v); }
+      if (l.to === i && ES[l.from] != null && tasks[l.from].type !== 'wbs') {
+        const v0 = l.type === 'SS' || l.type === 'SF' ? ES[l.from] : EF[l.from], v = l.lag ? lagCal(l.from, i).add(v0, l.lag, false) : v0;
+        if (l.type === 'FS' || l.type === 'SS') s = s == null ? v : Math.min(s, v); else f = f == null ? v : Math.max(f, v);
+      }
+      if (l.from === i && ES[l.to] != null && tasks[l.to].type !== 'wbs' && tasks[l.to].type !== 'loe' && (l.type === 'FS' || l.type === 'FF')) {
+        const v0 = l.type === 'FF' ? EF[l.to] : ES[l.to], v = l.lag ? lagCal(i, l.to).add(v0, -l.lag, true) : v0;
+        f = f == null ? v : Math.max(f, v);
+      }
     }
-    const c = calOf(i);
-    ES[i] = t.status !== 'NotStart' && t.actStart != null ? t.actStart : c.snapStart(s ?? dd);
-    EF[i] = t.status === 'Complete' && t.actEnd != null ? t.actEnd : f != null ? c.snapFinish(Math.max(f, ES[i])) : c.add(ES[i], durOf(i), false);
-    LS[i] = ES[i]; LF[i] = EF[i];
-    if (t.status !== 'Complete') for (const l of net.links) {
-      if (l.to === i && ES[l.from] != null) drv[i].push(l.from);
-    }
+    const c = calOf(i), es = t.status !== 'NotStart' && t.actStart != null ? t.actStart : c.snapStart(s ?? dd);
+    const ef = t.status === 'Complete' && t.actEnd != null ? t.actEnd : f != null ? c.snapFinish(Math.max(f, es)) : c.add(es, durOf(i), false);
+    if (es !== ES[i] || ef !== EF[i]) { ES[i] = LS[i] = es; EF[i] = LF[i] = ef; changed = true; }
   }
+  }
+  for (const l of net.links) if (tasks[l.to].type === 'loe' && tasks[l.to].status !== 'Complete' && ES[l.to] != null && ES[l.from] != null) drv[l.to].push(l.from);
   for (const l of net.links) {
     const i = l.from, s = l.to;
     if (tasks[i].type !== 'loe' || ES[i] == null || ES[s] == null || tasks[s].type === 'loe' || tasks[s].type === 'wbs' || tasks[s].status === 'Complete') continue;
@@ -450,6 +461,37 @@ export function solveTimeCpm(net, over = {}) {
     if (t.status !== 'Complete' || t.type === 'wbs' || t.type === 'loe') continue;
     ES[i] = LS[i] = t.actStart ?? dd; EF[i] = LF[i] = t.actEnd ?? ES[i];
   }
+
+  // ---- LOE late dates and float (measured on every reference file on the neighbours' stored late dates: 1,394 of 1,394 not-started LOEs, 83 of
+  // 83 late finishes of in-progress ones, total float 1,477 of 1,477). The late finish is the latest bound on the LOE's finish: a predecessor's FF / SF
+  // (its late finish / start plus the lag) and a successor's FS / FF (its late start / finish less the lag); none: the predecessors' latest late
+  // finish. The late start is the earliest bound on its start (predecessor FS / SS, successor SS / SF), never after the late finish; none: the late
+  // finish. Completed neighbours do not count. Total float = late finish less early finish on the LOE's calendar.
+  // The mirror image: a predecessor LOE never bounds an LOE's late dates, a successor LOE bounds them once known (two LOEs linked both ways
+  // would otherwise settle on whichever is computed first).
+  const loes = [], adj = new Map(), known = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (tasks[i].type === 'loe' && tasks[i].status !== 'Complete' && ES[i] != null) { loes.push(i); adj.set(i, []); }
+  for (const l of net.links) { if (adj.has(l.from)) adj.get(l.from).push(l); if (adj.has(l.to)) adj.get(l.to).push(l); }
+  for (let pass = 0, changed = true; changed && pass < loes.length + 1; pass++) {
+    changed = false;
+    for (const i of loes) {
+      let s = null, f = null, pf = null;
+      for (const l of adj.get(i)) {
+        const out = l.from === i, j = out ? l.to : l.from, q = tasks[j];
+        if (q.status === 'Complete' || q.type === 'wbs' || (q.type === 'loe' && (!out || !known[j])) || LS[j] == null) continue;
+        const startSide = out ? l.type === 'SS' || l.type === 'SF' : l.type === 'FS' || l.type === 'SS';
+        const v0 = out ? (l.type === 'FF' || l.type === 'SF' ? LF[j] : LS[j]) : (l.type === 'SS' || l.type === 'SF' ? LS[j] : LF[j]);
+        const v = !l.lag ? v0 : out ? lagCal(i, j).add(v0, -l.lag, true) : lagCal(j, i).add(v0, l.lag, false);
+        if (startSide) s = s == null ? v : Math.min(s, v); else f = f == null ? v : Math.max(f, v);
+        if (!out) pf = pf == null ? LF[j] : Math.max(pf, LF[j]);
+      }
+      if (f == null) f = pf;
+      if (f == null) continue;
+      const ls = s == null ? f : Math.min(s, f);
+      if (!known[i] || LF[i] !== f || LS[i] !== ls) { LF[i] = f; LS[i] = ls; known[i] = 1; changed = true; }
+    }
+  }
+  for (const i of loes) if (known[i]) TF[i] = calOf(i).idx(LF[i]) - calOf(i).idx(EF[i]);
 
   // ---- float and critical
   const critical = new Uint8Array(n);
@@ -479,7 +521,11 @@ export function solveTimeCpm(net, over = {}) {
       const base = fromFinish ? EF[i] : t.status === 'Active' ? RS[i] ?? ES[i] : ES[i];
       // the lag as the forward pass counts it: what is left of an in-progress activity's start-side lag (P6's TASKPRED aref is the data date once it has run)
       const lc = lagCal(i, s), lg = lagOut(l, lc), req = lg ? lc.add(base, lg, lg < 0) : base;
-      const at = st.status === 'Complete' ? Math.max(doneES[s] ?? dd, dd) : !toStart ? EF[s] : st.status === 'Active' ? RS[s] ?? ES[s] : ES[s];
+      let at = st.status === 'Complete' ? Math.max(doneES[s] ?? dd, dd) : !toStart ? EF[s] : st.status === 'Active' ? RS[s] ?? ES[s] : ES[s];
+      // a finish the link asks for in the successor's non-working time is the successor's next shift start (P6 stores that moment: 31 of 31
+      // finish-side links of the reference files whose requirement falls off the successor's calendar and sets its finish), so the slack on
+      // this activity's calendar runs to it, not to the shift end before
+      if (!toStart && req > at && calOf(s).idx(req) === calOf(s).idx(at)) at = calOf(s).snapStart(at);
       const d = c.idx(at) - c.idx(req);
       if (g == null || d < g) g = d;
     }
@@ -489,7 +535,7 @@ export function solveTimeCpm(net, over = {}) {
       if (g == null || d < g) g = d;
     }
     const pinned = (o.useExpectEnd && t.expEnd != null) || (t.cstr || []).some(k => k.type === 'CS_MANDSTART' || k.type === 'CS_MANDFIN');
-    FF[i] = pinned ? 0 : Math.max(0, g ?? c.idx(finish) - c.idx(EF[i]));
+    FF[i] = pinned ? 0 : Math.max(0, g ?? cf.idx(finish) - cf.idx(EF[i]));
   }
   if (o.criticalType === 'CT_DrivPath') {
     let end = -1;

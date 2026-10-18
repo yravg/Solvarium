@@ -314,6 +314,7 @@ console.log('— 9. golden (optional): Gantt float / duration cells against P6 s
     const pc = ([e, n]) => e + '/' + n + ' (' + (n ? (100 * e / n).toFixed(1) : '—') + ' %)';
     console.log('  ' + k + (md ? ' parity passed' : ' parity ' + (mv ? mv.a.parity.state : 'n/a')) + ' · TF ' + pc(sc.tf) + ' · TF where the minute CPM hours = P6 hours ' + pc(sc.tfSame) + ' · FF ' + pc(sc.ff) + ' · Dur ' + pc(sc.dur));
     ok(sc.tfSame[0] === sc.tfSame[1], k + ': every float cell whose hours equal P6\'s shows P6\'s days (hours / day_hr_cnt)');
+    if (md) ok(sc.tf[0] === sc.tf[1] && sc.ff[0] === sc.ff[1], k + ': parity passed, so every total / free float cell shows P6\'s value (level of effort included)');
   }
 }
 

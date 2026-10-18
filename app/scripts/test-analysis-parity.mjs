@@ -222,19 +222,19 @@ async function xmlSection() {
 const DAY5 = '(0||CalendarData()((0||DaysOfWeek()((0||1()())' + [2, 3, 4, 5, 6].map(d => `(0||${d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))`).join('') + '(0||7()())))(0||Exceptions()())))';
 const DAY24 = '(0||CalendarData()((0||DaysOfWeek()(' + [1, 2, 3, 4, 5, 6, 7].map(d => `(0||${d}()((0||0(s|00:00|f|00:00)())))`).join('') + '))(0||Exceptions()())))';
 const TASKF = ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'act_start_date', 'act_end_date', 'cstr_type', 'cstr_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'restart_date', 'reend_date', 'total_float_hr_cnt', 'expect_end_date', 'suspend_date', 'resume_date'];
-function xer({ tasks, links, so = {}, dd = '2024-10-14 08:00', ps = '2024-10-14 08:00', cals = [] }) {
+function xer({ tasks, links, so = {}, dd = '2024-10-14 08:00', ps = '2024-10-14 08:00', cals = [], scd = '' }) {
   const sof = { sched_retained_logic: 'Y', sched_progress_override: 'N', sched_float_type: 'FT_FF', sched_calendar_on_relationship_lag: 'rcal_Predecessor', sched_open_critical_flag: 'N', sched_outer_depend_type: 'SD_None', ...so };
   return [
     'ERMHDR\t19.12\t2024-10-14\tProject\tadmin\tadmin\tAIRL\tProject Management\tUSD',
     '%T\tCALENDAR', '%F\tclndr_id\tdefault_flag\tclndr_name\tclndr_type\tday_hr_cnt\tclndr_data',
     '%R\t1\tY\tStandard\tCA_Base\t8\t' + DAY5, '%R\t2\tN\tRound the clock\tCA_Base\t24\t' + DAY24, ...cals.map(([id, data]) => `%R\t${id}\tN\tCal ${id}\tCA_Base\t8\t${data}`),
-    '%T\tPROJECT', '%F\tproj_id\tproj_short_name\tclndr_id\tplan_start_date\tlast_recalc_date\texport_flag\tcritical_path_type\tcritical_drtn_hr_cnt', `%R\t1\tSYN\t1\t${ps}\t${dd}\tY\tCT_TotFloat\t0`,
+    '%T\tPROJECT', '%F\tproj_id\tproj_short_name\tclndr_id\tplan_start_date\tlast_recalc_date\texport_flag\tcritical_path_type\tcritical_drtn_hr_cnt\tscd_end_date', `%R\t1\tSYN\t1\t${ps}\t${dd}\tY\tCT_TotFloat\t0\t${scd}`,
     '%T\tSCHEDOPTIONS', '%F\tproj_id\t' + Object.keys(sof).join('\t'), '%R\t1\t' + Object.values(sof).join('\t'),
     '%T\tPROJWBS', '%F\twbs_id\tproj_id\tproj_node_flag\twbs_short_name\twbs_name\tparent_wbs_id', '%R\t10\t1\tY\tSYN\tSyn\t',
     '%T\tTASK', '%F\t' + TASKF.join('\t'),
     ...tasks.map((t, k) => '%R\t' + TASKF.map(f => ({ task_id: 100 + k, proj_id: 1, wbs_id: 10, clndr_id: t.cal || 1, task_code: t.code, task_name: t.code, task_type: t.type || 'TT_Task', status_code: t.status || 'TK_NotStart', target_drtn_hr_cnt: t.h, remain_drtn_hr_cnt: t.h, cstr_type: t.cstr || '', cstr_date: t.cstrDate || '', expect_end_date: t.expEnd || '', ...(t.p6 || {}) })[f] ?? '').join('\t')),
-    '%T\tTASKPRED', '%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_proj_id\tpred_type\tlag_hr_cnt',
-    ...links.map(([a, b, type = 'FS', lag = 0], k) => `%R\t${k + 1}\t${100 + tasks.findIndex(t => t.code === b)}\t${100 + tasks.findIndex(t => t.code === a)}\t1\t1\tPR_${type}\t${lag}`),
+    '%T\tTASKPRED', '%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_proj_id\tpred_type\tlag_hr_cnt\taref\tarls',
+    ...links.map(([a, b, type = 'FS', lag = 0, aref = '', arls = ''], k) => `%R\t${k + 1}\t${100 + tasks.findIndex(t => t.code === b)}\t${100 + tasks.findIndex(t => t.code === a)}\t1\t1\tPR_${type}\t${lag}\t${aref}\t${arls}`),
     '%E'].join('\r\n');
 }
 const code = (net, c) => net.tasks.findIndex(t => t.code === c);
@@ -456,8 +456,7 @@ console.log('completed activities out of sequence');
   ok(solveTimeCpm(chain).ES[code(chain, 'N')] === U(2024, 10, 16, 8), 'completed activities pushed by a held in-progress one pass the push on to their open successor');
   // a predecessor in another project of the file bounds the start by the date P6 stores on the link (lag included)
   const own = xer({ tasks: [{ code: 'A', h: 8 }, { code: 'B', h: 8 }], links: [['A', 'B']], so: { sched_outer_depend_type: 'SD_Both' } });
-  const extTxt = (txt) => txt.replace('\tlag_hr_cnt', '\tlag_hr_cnt\taref\tarls').replace(/(PR_FS\t0)(\r\n)/g, '$1\t\t$2')
-    .replace('%E', '%R\t9\t100\t999\t1\t2\tPR_FS\t40\t2024-10-16 08:00\t\r\n%E');
+  const extTxt = (txt) => txt.replace('%E', '%R\t9\t100\t999\t1\t2\tPR_FS\t40\t2024-10-16 08:00\t\r\n%E');
   const extNet = networkFromXer(extTxt(own));
   ok(extNet.info.external === 1 && solveTimeCpm(extNet).ES[code(extNet, 'A')] === U(2024, 10, 16, 8), 'an external predecessor holds the start at the date stored on its link');
   // lag 0 and the other project loaded in the file: its live early finish wins over the date stored on the link (that one is from the last reschedule)
@@ -521,7 +520,7 @@ console.log('P6 late dates on a calendar written with one-digit hours');
   const ser = (y, m, d) => (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000;
   const calX = (hols, hh) => DAY5.replace('(0||Exceptions()()', '(0||Exceptions()(' + hols.map((d, k) => `(0||${k}(d|${d})())`).join('')
     + `(0||${hols.length}(d|${ser(2001, 1, 6)})((0||0(f|12:00|s|${hh})())))` + ')');
-  const run = (hols, hh) => { const net = networkFromXer(xer({ cals: [[3, calX(hols, hh)]], tasks: [{ code: 'L', h: 80 }, { code: 'A', h: 24, cal: 3 }], links: [] })); const r = solveTimeCpm(net), a = code(net, 'A'); return { EF: r.EF[a], LS: r.LS[a], LF: r.LF[a], TF: r.TF[a] / 60 }; };
+  const run = (hols, hh) => { const net = networkFromXer(xer({ cals: [[3, calX(hols, hh)]], tasks: [{ code: 'L', h: 80 }, { code: 'A', h: 24, cal: 3 }], links: [] })); const r = solveTimeCpm(net), a = code(net, 'A'); return { EF: r.EF[a], LS: r.LS[a], LF: r.LF[a], TF: r.TF[a] / 60, FF: r.FF[a] / 60 }; };
   // holiday Wed 16/10 inside the early dates (Mon, Tue, Thu: EF Thu 17/10 17:00, 32 h on the bare week): LS Tue 22/10, not Wed 23/10
   const a = run([ser(2024, 10, 16)], '8:00'), a0 = run([ser(2024, 10, 16)], '08:00');
   ok(a.EF === U(2024, 10, 17, 17) && a.LF === U(2024, 10, 25, 17) && a.LS === U(2024, 10, 22, 8) && a.TF === 48, 'holiday in the early window: LS = LF - 32 h on the bare week (Tue 22/10 08:00), TF 48 h');
@@ -530,6 +529,8 @@ console.log('P6 late dates on a calendar written with one-digit hours');
   const b = run([ser(2024, 10, 23)], '8:00'), b0 = run([ser(2024, 10, 23)], '08:00');
   ok(b.EF === U(2024, 10, 16, 17) && b.LS === U(2024, 10, 23, 8) && b.TF === 56, 'holiday in the late window: not seen on the late side (LS Wed 23/10 08:00, TF 56 h)');
   ok(b0.LS === U(2024, 10, 22, 8) && b0.TF === 48, 'written 08:00: LS Tue 22/10 08:00, TF 48 h');
+  // A has no successor: its free float is the slack to the project finish, on the same week as its total float (P6 stores FF = TF = 56 h, not 48 h)
+  ok(b.FF === 56 && b0.FF === 48, 'no successor: free float to the project finish on the late-side week (56 h; 48 h written 08:00, got ' + b.FF + ' / ' + b0.FF + ')');
 }
 
 console.log('P6 moments: started constraints, zero-duration slides, negative lags, finish milestones, started lags in free float');
@@ -555,6 +556,39 @@ console.log('P6 moments: started constraints, zero-duration slides, negative lag
   // holds to Wed 08:00. The lag has run by the data date, so P's free float is Mon 08:00 to Wed 08:00 = 16 h (0 h with the whole lag counted again)
   const g = networkFromXer(xer({ tasks: [{ code: 'P', h: 40, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: 8 } }, { code: 'L', h: 16 }, { code: 'Q', h: 8 }, { code: 'Z', h: 40 }], links: [['P', 'Q', 'SS', 16], ['L', 'Q']] }));
   ok(solveTimeCpm(g).FF[code(g, 'P')] === 16 * 60, 'in-progress SS lag already run: free float 16 h to the successor held by L');
+}
+
+console.log('P6 retained logic: a completed activity finished at the data date is pushed by its unfinished predecessors');
+{
+  // P (in progress, 16 h left: Mon 08:00 to Tue 17:00) -SS-> C (completed, actual finish Mon 14/10 08:00 = the data date) -FS-> B (40 h, Mon to Fri);
+  // P -FS-> Z (8 h); L (40 h) sets the project finish Fri 17:00. The date P gives C (Mon 08:00) is not before C's actual finish, so P6 pushes C: C sits at
+  // the data date with no work left, its late start is B's (Mon 08:00), and P's remaining work must start by then: late finish Tue 17:00, total float 0
+  // (Thu 17:00 from Z alone, 16 h of float, when C is left out)
+  const n = networkFromXer(xer({ tasks: [{ code: 'P', h: 40, status: 'TK_Active', p6: { act_start_date: '2024-10-10 08:00', remain_drtn_hr_cnt: 16 } },
+    { code: 'C', h: 8, status: 'TK_Complete', p6: { act_start_date: '2024-10-11 08:00', act_end_date: '2024-10-14 08:00', remain_drtn_hr_cnt: 0 } }, { code: 'B', h: 40 }, { code: 'Z', h: 8 }, { code: 'L', h: 40 }],
+    links: [['P', 'C', 'SS'], ['C', 'B'], ['P', 'Z']] }));
+  const r = solveTimeCpm(n), iP = code(n, 'P');
+  ok(r.LF[iP] === U(2024, 10, 15, 17) && r.TF[iP] === 0, 'completed at the data date and pushed: P late finish Tue 17:00, float 0 (' + new Date(r.LF[iP]).toISOString() + ', ' + r.TF[iP] / 60 + ' h)');
+}
+
+console.log('P6 free float: a finish-side link that asks for a finish in the successor\'s non-working time');
+{
+  // P (12 h, round the clock) finishes Mon 20:00 -FF-> S (8 h, Mon-Fri 08:00-17:00); L (40 h) sets the project finish. S cannot finish before Mon 20:00,
+  // so P6 stores its finish at the next shift start, Tue 08:00, and P's free float runs to it on P's own calendar: 12 h (0 when S's finish is read as Mon 17:00)
+  const n = networkFromXer(xer({ tasks: [{ code: 'P', h: 12, cal: 2 }, { code: 'S', h: 8 }, { code: 'L', h: 40 }], links: [['P', 'S', 'FF']] }));
+  const r = solveTimeCpm(n), iP = code(n, 'P');
+  ok(r.FF[iP] === 12 * 60, 'P free float to S\'s next shift start: 12 h (' + r.FF[iP] / 60 + ' h)');
+}
+
+console.log('P6 level of effort: dates from the start-side and finish-side links, lags included, and total float');
+{
+  // A (8 h) -SS 8 h-> M (LOE) and Y (16 h, Mon-Tue) -FF-> M; L (40 h) sets the project finish Fri 17:00. M starts at A's start plus the lag (Tue 08:00, not
+  // Mon 08:00: Y's FF link bounds the finish, not the start) and finishes with Y (Tue 17:00). Late: Y's late finish Fri 17:00 bounds M's finish; A's late
+  // start Fri 08:00 plus 8 h is Fri 17:00, never after the late finish. Total float = late finish less early finish: 3 days = 24 h
+  const n = networkFromXer(xer({ tasks: [{ code: 'A', h: 8 }, { code: 'Y', h: 16 }, { code: 'L', h: 40 }, { code: 'M', h: 0, type: 'TT_LOE' }], links: [['A', 'M', 'SS', 8], ['Y', 'M', 'FF']] }));
+  const r = solveTimeCpm(n), m = code(n, 'M');
+  ok(r.ES[m] === U(2024, 10, 15, 8) && r.EF[m] === U(2024, 10, 15, 17), 'LOE early dates: Tue 08:00 to Tue 17:00 (' + new Date(r.ES[m]).toISOString() + ' to ' + new Date(r.EF[m]).toISOString() + ')');
+  ok(r.LS[m] === U(2024, 10, 18, 17) && r.LF[m] === U(2024, 10, 18, 17) && r.TF[m] === 24 * 60, 'LOE late dates Fri 17:00 and total float 24 h (' + new Date(r.LS[m]).toISOString() + ', ' + new Date(r.LF[m]).toISOString() + ', ' + r.TF[m] / 60 + ' h)');
 }
 
 console.log('P6 longest path: level of effort predecessors, completed links, ALAP slides on the successor calendar');
