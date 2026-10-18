@@ -70,9 +70,17 @@ console.log('F3 the canvas says when work is not saved');
   ok(await page.locator('.ws-center ' + B).isVisible(), 'an unsaved demo shows the banner on the canvas');
   ok(/lost/i.test(await page.locator(B).innerText()) && /refresh/i.test(await page.locator(B).innerText()), 'it says changes are lost on refresh');
   ok(await page.locator(B).getAttribute('role') === 'status', 'it is a status region');
+  // Project > Close project leaves the built-in Riverside demo on screen (no import behind it): the path that used to save a fresh template copy
+  await page.evaluate(async () => { const a = window.__wsApp; await a.wsCloseProject(); a.setState({ tab: 'gantt' }); });
+  await page.waitForFunction(() => !window.__wsApp._custom && window.__wsApp.state.tab === 'gantt', null, { timeout: 10000 }).catch(() => {});
+  await page.waitForSelector(B, { timeout: 5000 }).catch(() => {});
+  const pre = await page.evaluate(() => { const a = window.__wsApp, p = a.project, x = p.activities.find(y => y.dur > 0); a.wsCommit({ ...p, activities: p.activities.map(y => (y === x ? { ...y, dur: x.dur + 3 } : y)) }, 'Duration edit'); return { id: x.id, dur: x.dur + 3 }; });
   await page.click('[data-testid="unsaved-banner-save"]');
   await page.waitForFunction(() => !document.querySelector('[data-testid="unsaved-banner"]'), null, { timeout: 15000 }).catch(() => {});
   ok(!(await page.locator(B).isVisible()), 'Save version stores it and the banner goes');
+  const kept = await page.evaluate(async (pre) => { const a = window.__wsApp, act = a.projActive(); if (!act) return null; const v = await a.projApi.loadVersion(act.cutoff.id); const f = (p) => (p.activities.find(y => y.id === pre.id) || {}).dur; return { saved: f(v.project), open: f(a.project), kind: act.project.kind }; }, pre);
+  ok(!!kept && kept.saved === pre.dur && kept.open === pre.dur, 'an edit made on the demo before Save is in the saved version and on screen (' + JSON.stringify(kept) + ', expected dur ' + pre.dur + ')');
+  ok(!!kept && kept.kind === 'my', 'the demo is saved to My projects');
   await page.evaluate(() => { const a = window.__wsApp, p = a.project, i = p.activities.findIndex(x => x.dur > 0); a.wsCommit({ ...p, activities: p.activities.map((x, j) => (j === i ? { ...x, dur: x.dur + 1 } : x)) }, 'Duration edit'); });
   await page.waitForSelector(B, { timeout: 5000 }).catch(() => {});
   ok(await page.locator(B).isVisible() && /1 unsaved edit/i.test(await page.locator(B).innerText()), 'an edit to the saved version brings it back, with the edit count');
