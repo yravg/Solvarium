@@ -3,9 +3,11 @@
 //
 //   checkPreconditions(net)          -> { ok, items: [{ key, label, ok, note }], reason }
 //   compareParity(net, res)          -> { compared, fields, activities, mismatches: [...], counts }
-//   runParity(xerTextOrParsed, o)    -> { state: 'passed'|'failed'|'rejected'|'loop', mismatches, net, res, pre, cmp }
+//   runParity(xerTextOrParsed, o)    -> { state: 'passed'|'failed'|'rejected'|'loop', mismatches, net, res, pre, cmp, reason }
+//     a failed run's reason counts the mismatches whose stored value the file itself contradicts (certify.js) per certificate class
 import { networkFromXer } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
+import { p6Certificates } from './certify.js';
 import { fmtDate, fmtHours } from './units.js';
 
 const FIELDS = ['ES', 'EF', 'LS', 'LF'];
@@ -169,7 +171,26 @@ export function runParity(input, o = {}) {
   const pre = checkPreconditions(net, res);
   if (!pre.ok) return { state: 'rejected', mismatches: null, net, res, pre, reason: pre.reason + holidayCause(input, o) };
   const cmp = compareParity(net, res, { active: o.scoreActive !== false, ff: o.scoreFF === true });
-  return { state: cmp.mismatches.length ? 'failed' : 'passed', mismatches: cmp.mismatches.length, net, res, pre, cmp };
+  return { state: cmp.mismatches.length ? 'failed' : 'passed', mismatches: cmp.mismatches.length, net, res, pre, cmp, reason: cmp.mismatches.length ? certifiedReason(net, cmp.mismatches) : null };
+}
+
+const CERT_WHY = {
+  link: 'a stored late date later than the date P6 stored on one of its own relationships, e.g. an SS link whose stored predecessor late dates contradict its arls',
+  chain: 'a stored late date that needs the contradicted late date of a successor',
+  early: 'a stored early start later than the data date and every relationship date',
+  late: 'stored late dates earlier than every limit P6 stored',
+  calendar: 'its calendar holds a stored date in non-working time',
+  derived: 'a value set only by relationships of certified activities',
+};
+function certifiedReason(net, mism) {
+  let cert;
+  try { ({ cert } = p6Certificates(net)); } catch { return null; }
+  const by = {};
+  for (const m of mism) { const k = cert.get(m.i) && cert.get(m.i).get(m.field); if (k) by[k] = (by[k] || 0) + 1; }
+  const n = Object.values(by).reduce((a, b) => a + b, 0);
+  if (!n) return null;
+  return (n === mism.length ? 'all ' + n + ' mismatches are' : n + ' of ' + mism.length + ' mismatches are') + ' values P6 stored that the file itself contradicts, so no calculation can reproduce them: '
+    + Object.entries(by).map(([k, c]) => c + ' ' + k + ': ' + CERT_WHY[k]).join('; ');
 }
 
 const pad = (n) => String(n).padStart(2, '0');
