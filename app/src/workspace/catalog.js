@@ -866,6 +866,15 @@ export const CATALOG = [
   "cluster": "wb"
  },
  {
+  "id": "F111",
+  "name": "Out-of-sequence progress: links whose successor progressed before FS / SS / FF / SF + lag allow, with click-to-Gantt",
+  "short": "Out-of-sequence progress",
+  "category": "control",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "fx2"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",
