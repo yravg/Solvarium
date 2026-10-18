@@ -88,7 +88,7 @@ export function spiderParityRsc(project, { tolH = 0.5 } = {}) {
     run.net.tasks.forEach((tk, i) => {
       const x = tk.spider, r = run.rows.get(tk.code); if (!x || !r) return;
       const checks = [];
-      for (const [f, live, exp] of [['ES', r.start, x.ES], ['EF', r.F, x.EF]]) { // start: the actual start of an activity in progress (AUD2-B3)
+      for (const [f, live, exp] of [['ES', r.S, x.ES], ['EF', r.F, x.EF]]) { // like with like: x.ES is AsapStart, the resume point of an activity in progress, not r.start (its actual start, AUD2-B3)
         if (exp == null) continue;
         const d = Math.abs(live - exp) / H;
         checks.push({ f, ok: d <= tolH, live, exp, d, kind: 'date' });
