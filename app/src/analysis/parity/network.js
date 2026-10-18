@@ -105,7 +105,7 @@ export function networkFromXer(input, { unit = 60000, projId = null } = {}) {
       external++;
       const type = (r.pred_type || 'PR_FS').replace('PR_', '');
       // aref is the date the other project had at the last reschedule; when that project is loaded in the same file, P6 uses its live early date
-      // (EC00530: aref 10:23, live EF 09:23, P6 ES 09:23). Not with a lag: the lag is on the link's calendar.
+      // (activity X1: aref 10:23, live EF 09:23, P6 ES 09:23). Not with a lag: the lag is on the link's calendar.
       const live = b != null && num(r.lag_hr_cnt) === 0 ? ms((extTask.get(r.pred_task_id) || {})[type === 'FS' ? 'early_end_date' : 'early_start_date']) : null;
       const eDate = live ?? ms(r.aref);
       if (b != null && (type === 'FS' || type === 'SS') && eDate != null) tasks[b].extES = Math.max(tasks[b].extES ?? -Infinity, eDate);
@@ -113,7 +113,7 @@ export function networkFromXer(input, { unit = 60000, projId = null } = {}) {
       // P6's own link dates on this end (scripts/test-p6-golden.mjs certificates, parity.js p6Certificates)
       if (b != null) (tasks[b].extRef ||= []).push({ type, aref: ms(r.aref) });
       else (tasks[a].extRls ||= []).push({ type, arls: ms(r.arls) });
-      // free float also counts the early dates the successor has in the other project (EC00501: EF 08-24 15:11 meets the external successor's ES, FF 0)
+      // free float also counts the early dates the successor has in the other project (activity X2: EF 08-24 15:11 meets the external successor's ES, FF 0)
       const xs = a != null ? extTask.get(r.task_id) : null;
       if (xs && ms(xs.early_start_date) != null) (tasks[a].extSucc ||= []).push({ type, lag: Math.round(num(r.lag_hr_cnt) * U), ES: ms(xs.early_start_date), EF: ms(xs.early_end_date) });
       continue;
