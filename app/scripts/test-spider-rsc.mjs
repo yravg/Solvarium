@@ -806,10 +806,10 @@ console.log('fixture gate (AIRL_SPIDER_DIR, keys spider-rsc-*)');
         if (oTrim || notComparable) console.log(`      ${reached ? 'reaches' : 'does NOT reach'} ${so.toFixed(2)} h: ${op.workingH.toFixed(2)} h; reported, not a gate (${oTrim ? 'trimmed file of unconfirmed state' : 'different capacity and Prior in the Optimization Plus export'}; no constraint is relaxed to close a gap)`);
         else ok(reached, `spider-rsc-${a}: the pass reaches Spider Optimization Plus duration (${op.workingH.toFixed(2)} h vs ${so.toFixed(2)} h)`);
       }
-      optRows.push({ key: a, name: A.spj.project && A.spj.project.Name ? String(A.spj.project.Name) : a, n: A.N, advanceH: +sa.toFixed(2), bestVariantH: +(bo.best.workingUnits / U).toFixed(2), bestVariant: bo.best.name, optimiserH: +op.workingH.toFixed(2), evaluated: op.evaluated, seed: op.seed, feasible: vf.ok, optPlusFileH: so == null ? null : +so.toFixed(2), optPlusFile: O ? O.key : null, optPlusTrimmed: oTrim, comparable: !oTrim && !notComparable, reached: so == null ? null : op.workingH <= so + 0.1 });
+      optRows.push({ key: a, name: 'run ' + a, n: A.N, advanceH: +sa.toFixed(2), bestVariantH: +(bo.best.workingUnits / U).toFixed(2), bestVariant: bo.best.name, optimiserH: +op.workingH.toFixed(2), evaluated: op.evaluated, seed: op.seed, feasible: vf.ok, optPlusFileH: so == null ? null : +so.toFixed(2), optPlusFile: O ? O.key : null, optPlusTrimmed: oTrim, comparable: !oTrim && !notComparable, reached: so == null ? null : op.workingH <= so + 0.1 });
     });
   }
-  // the parity record the benchmark page renders (app/bench/spider-parity.json): written only when the real exports ran
+  // the parity record the benchmark page renders (app/bench/spider-parity.json): written only when the real exports ran (the run key as its name: an export's project name is client data)
   if (rows.length) {
     const file = new URL('../bench/spider-parity.json', import.meta.url);
     let prev = {}; try { if (existsSync(file)) prev = JSON.parse(readFileSync(file, 'utf8')); } catch { prev = {}; }

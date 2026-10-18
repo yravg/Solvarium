@@ -270,7 +270,7 @@
  "optimiser": [
   {
    "key": "a",
-   "name": "ROAD 1 KM",
+   "name": "run a",
    "n": 17,
    "advanceH": 332.92,
    "bestVariantH": 317.13,
@@ -287,7 +287,7 @@
   },
   {
    "key": "g",
-   "name": "ROAD 1 KM",
+   "name": "run g",
    "n": 17,
    "advanceH": 332.92,
    "bestVariantH": 317.13,
@@ -304,7 +304,7 @@
   },
   {
    "key": "c",
-   "name": "Project 1",
+   "name": "run c",
    "n": 3,
    "advanceH": 200,
    "bestVariantH": 200,
@@ -321,7 +321,7 @@
   },
   {
    "key": "d",
-   "name": "FinMat.project",
+   "name": "run d",
    "n": 98,
    "advanceH": 1910,
    "bestVariantH": 1910,
@@ -338,7 +338,7 @@
   },
   {
    "key": "e",
-   "name": "WBS",
+   "name": "run e",
    "n": 36,
    "advanceH": 2135,
    "bestVariantH": 2135,

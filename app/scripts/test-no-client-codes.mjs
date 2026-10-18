@@ -32,7 +32,7 @@ const walk = d => { const out = []; let names; try { names = readdirSync(d); } c
 
 const codes = new Map(), phrases = new Map(); // value -> kind
 const norm = s => String(s ?? '').toLowerCase().replace(/[\s_]+/g, ' ').trim();
-// a code needs a digit (A1010) or an upper-case word joined by '_' / '-' (X6); plain words would match prose
+// a code needs a digit (A1010) or an upper-case word joined by '_' / '-' (ABC_DEF); plain words would match prose
 const code = (c, kind) => { c = String(c ?? '').trim(); if (c.length >= 4 && (/\d/.test(c) || /^[A-Z]{2,}[_-][A-Z0-9_-]{2,}$/.test(c)) && /[A-Za-z]/.test(c) && !/\s/.test(c) && !GENERIC.test(c)) codes.set(c, kind); else if (/\s/.test(c)) phrase(c, kind); };
 // a name counts only when it carries a code-like word ('Risk Register', 'Project 1' are generic)
 const phrase = (p, kind) => { p = norm(p); if (p.length >= 8 && /(?<!\S)(?=\S*\d)(?=\S*[a-z])\S{4,}/.test(p)) phrases.set(p, kind); };
@@ -80,20 +80,26 @@ const files = execFileSync('git', ['-C', repo, 'ls-files'], { encoding: 'utf8', 
 const SKIP_EXT = /\.(jpg|jpeg|png|gif|webp|woff2?|ttf|otf|ico|pdf|wasm|gz|zip|tgz|sm)$/i; // images and archives: only the path is read
 // the text of a tracked file: its path, its content (Office files: the XML parts), JSON / JS escapes ('\n') read as spaces
 const textOf = (f) => {
-  if (SKIP_EXT.test(f)) return f;
+  if (SKIP_EXT.test(f)) return [f, ''];
   const bytes = readFileSync(join(repo, f));
   const body = /\.(xlsx|xlsm|docx|pptx)$/i.test(f) ? Object.values(safeUnzip(bytes)).map(u => new TextDecoder().decode(u).replace(/<[^>]+>/g, ' ')).join('\n') : bytes.toString('utf8');
-  // long base64 runs (the single-file build): read the gzip ones inflated, never the base64 itself (random letters match short names)
-  const text = body.replace(/[A-Za-z0-9+/]{200,}={0,2}/g, b => { try { return ' ' + gunzipSync(Buffer.from(b, 'base64')).toString('utf8') + ' '; } catch { return ' '; } });
-  return (f + '\n' + text).replace(/\\[ntr]/g, ' ');
+  // long base64 runs (the single-file build): read the gzip ones inflated, never the base64 itself (random letters match short names).
+  // The inflated app script embeds font base64 in turn, so the same rule runs on it. Inflated text comes back as a second part:
+  // its minified identifiers (such as a1b) collide with short names, so names under 4 letters are matched in the first part only.
+  const inner = [];
+  const unpack = t => t.replace(/[A-Za-z0-9+/]{200,}={0,2}/g, b => { try { inner.push(unpack(gunzipSync(Buffer.from(b, 'base64')).toString('utf8'))); } catch { /* not gzip */ } return ' '; });
+  const text = unpack(body);
+  return [f + '\n' + text, inner.join('\n')].map(x => x.replace(/\\[ntr]/g, ' '));
 };
 let bad = 0;
 for (const f of files) {
-  let t; try { t = textOf(f); } catch { continue; }
+  let parts; try { parts = textOf(f); } catch { continue; }
   const hits = new Map();
-  for (const m of t.matchAll(/[A-Za-z0-9_.-]{4,}/g)) for (const c of [m[0], m[0].replace(/[._-]+$/, '')]) if (codes.has(c)) hits.set(c, codes.get(c));
-  const n = norm(t);
-  for (const [p, re] of bounded) if (n.includes(p) && re.test(n)) hits.set(p, phrases.get(p));
+  parts.forEach((t, i) => {
+    for (const m of t.matchAll(/[A-Za-z0-9_.-]{4,}/g)) for (const c of [m[0], m[0].replace(/[._-]+$/, '')]) if (codes.has(c)) hits.set(c, codes.get(c));
+    const n = norm(t);
+    for (const [p, re] of bounded) if ((i === 0 || p.length >= 4) && n.includes(p) && re.test(n)) hits.set(p, phrases.get(p));
+  });
   if (!hits.size) continue;
   bad++;
   console.log(`FAIL ${f}: ${[...hits].map(([c, k]) => `${k} ${c}`).join(', ')}`);
