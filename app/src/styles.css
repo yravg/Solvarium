@@ -424,9 +424,9 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .gt-tabs .rb-menus-btn, .gt-tabs .rb-menus-hide, .gt-tabs .rb-menus-show { display: flex; align-items: center; gap: 6px; flex: none; height: 26px; padding: 7px 11px; border: 0; border-radius: 7px 7px 0 0; background: none; color: var(--ink-muted); font: 400 12px/1.35 var(--font-sans); cursor: pointer; white-space: nowrap; }
 .gt-tabs .rb-menus-hide { padding: 7px 6px; }
 /* the hide arrow sits left of Controls so that Controls, Menus, Ribbon | Icons and the fold keep the mock's x from the right edge */
-.gt-tabs .hdr-display, .gt-tabs .rb-menus-btn, .gt-tabs .rb-menus-show, .gt-tabs .rb-seg, .gt-tabs .rb-collapse { order: 1; }
+.gt-tabs .hdr-display, .gt-tabs .rb-menus-btn, .gt-tabs .rb-menus-show, .gt-tabs .rb-seg, .gt-tabs .rb-style, .gt-tabs .rb-collapse { order: 1; }
 .gt-tabs .rb-menus-btn:hover, .gt-tabs .rb-menus-btn.open, .gt-tabs .rb-menus-hide:hover, .gt-tabs .rb-menus-show:hover { background: var(--card-2); }
-.gt-tabs .rb-menus-btn:focus-visible, .gt-tabs .rb-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.gt-tabs .rb-menus-btn:focus-visible, .gt-tabs .rb-seg button:focus-visible, .gt-tabs .rb-style:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* the mock's .rseg: Ribbon | Icons */
 .gt-tabs .rb-seg { display: flex; flex: none; align-self: center; margin: 0 6px 0 0; border: 1px solid var(--ink-line); border-radius: 7px; overflow: hidden; }
 .gt-tabs .rb-seg button { display: flex; gap: 6px; align-items: center; border: 0; border-radius: 0; background: transparent; padding: 3px 9px; color: var(--ink-muted); font: 400 11px/1.35 var(--font-sans); cursor: pointer; white-space: nowrap; }

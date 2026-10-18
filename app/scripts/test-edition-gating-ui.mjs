@@ -193,7 +193,7 @@ console.log('E-01 round 1');
     await pg.waitForSelector('[data-testid="bar-menu-risk"] [role="menuitem"][aria-disabled="true"]');
     ok(await pg.$$eval('[data-testid="bar-menu-risk"] [role="menuitem"][aria-disabled="true"]', els => els.length > 0 && els.every(e => e.querySelector('.ck svg'))), 'a locked menu entry shows the lock icon as well as the word');
     await pg.click('.menu-backdrop', { force: true });
-    await pg.click('[data-testid="hdr-group-risk"]'); await pg.click('[data-testid="rb-mode-icons"]').catch(() => {});
+    await pg.click('[data-testid="hdr-group-risk"]'); await pg.click('[data-testid="rb-style"]').catch(() => {}); await pg.click('[data-testid="bar-item-icons"]').catch(() => {});
     const chips = await pg.$$eval('.ribbon .cmd.locked .rb-lock', els => els.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; }));
     ok(chips.length > 1 && chips.every((c, i) => chips.every((d, j) => i === j || c[1] <= d[0] + 0.5 || d[1] <= c[0] + 0.5 || c[3] <= d[2] || d[3] <= c[2])), 'icons mode: the lock chips of adjacent locked buttons do not overlap (' + chips.length + ')');
     const btn = pg.locator('.ribbon .cmd.locked').first();
