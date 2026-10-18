@@ -108,6 +108,7 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
 
 ## RS-OPT: costs, drag, ordering search
 
+- Open (2026-10-18, audit v2 D1): `computeDragTable` and `createOptimizer` take `opts.cpm` (the solver options of calcEngineOptions, e.g. `outOfSequence: 'progressOverride'`) on every re-solve; `drag_table` and `Search` have no solver options. Equal anyway: the option only changes an Active activity, and `project_from_json` refuses progress, so a progressed project never reaches Rust (the app runs drag in JS; the fast search path excludes progress). The default path (no options) is unchanged and golden-equal.
 - RS-OPT.1 (2026-10-17): crate `solvarium-opt`: `compute_costs` (time, idle per resource, deadline penalty, total; f64 in JS's
   operation order), `score_of` (time / cost), `drag_table` (removal drag in CPM and AIRL modes: with / without duration in
   elapsed and working days, drag cost, critical, float; rows by drag, then id as `localeCompare` sorts it), `from_json` (the
