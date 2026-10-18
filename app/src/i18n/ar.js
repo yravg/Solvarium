@@ -66,7 +66,7 @@ export default {
   "spider.col_tff_title": "الفائض الكلي، النهاية (ReservFin)", "spider.col_ff": "حر", "spider.col_ff_title": "الفائض الحر (f_FreeReserv)",
   "spider.col_sup": "SUPER", "spider.col_sup_title": "احتياطي super (ReservSuper)", "spider.col_fxs": "FLEX ب",
   "spider.col_fxs_title": "flex البداية (f_FlexStart)", "spider.col_fxf": "FLEX ن", "spider.col_fxf_title": "flex النهاية (f_FlexFin)",
-  "spider.col_drag": "DRAG", "spider.col_drag_title": "Drag: مقدار تقدّم نهاية المشروع عند إزالة هذا النشاط (CPM، بساعات تقويمه الخاص)", "spider.col_cal": "تقويم النشاط",
+  "spider.col_drag": "DRAG", "spider.col_drag_title": "Drag: بكم يتقدم انتهاء المشروع عند إزالة هذا النشاط (CPM drag، بساعات تقويمه الخاص، بدون موارد). الـ drag السالب هو drag المسار العكسي / المنطق: تقصير هذا النشاط يؤخر الانتهاء بسبب روابط SS / FF (عند مدة 0 يمسك رابط FF نهايته، فيتأخر بدؤه وينزلق خلفه اللاحق SS). مصدره المنطق لا الموارد. الـ RSC drag بعد حساب Spider RSC رقم منفصل: drag الموارد.", "spider.col_cal": "تقويم النشاط",
   "spider.col_cal_title": "التقويم الفعلي: تقويم النشاط وتقاويم موارده معًا", "spider.col_crit": "حرج", "spider.col_crit_title": "حرج: الفائض الكلي يساوي 0 أو أقل",
   "spider.col_ctype": "النوع", "spider.col_ctype_title": "نوع الحرجية (P = حرج على مستوى المشروع)", "spider.col_rcf": "فائض RC",
   "spider.col_rcf_title": "الفائض المقيد بالموارد: الفائض الكلي للمنطق مضافًا إليه تبعيات الموارد المولّدة", "spider.col_dly": "سبب التأخير", "spider.col_dly_title": "لماذا تأخرت البداية المسوّاة عن البداية المنطقية: المورد والنشاط الذي يحتجزه",
