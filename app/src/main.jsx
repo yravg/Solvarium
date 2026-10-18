@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import Landing from './landing/Landing.jsx';
 import './styles.css';
+import './motion.css';
 import { registerFonts } from './i18n/fonts.js';
 import { installColResize } from './util/colResize.js';
 import { installModalFocus } from './util/modalFocus.js';
