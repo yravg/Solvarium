@@ -103,7 +103,7 @@ console.log('— 1. P6 profile, parity passed: one CPM —');
   // DCMA / scenarios: runDcmaChecks reads cpmForView
   const r = app.runDcmaChecks();
   const want = runHealth(app.project, cv, app.activeScheme());
-  ok(r && r.findings.length === 13 && JSON.stringify(r.findings.map(f => [f.id, f.status, f.message])) === JSON.stringify(want.map(f => [f.id, f.status, f.message])), 'runDcmaChecks = the 13 checks on the P6 CPM');
+  ok(r && r.findings.length === 18 && JSON.stringify(r.findings.map(f => [f.id, f.status, f.message])) === JSON.stringify(want.map(f => [f.id, f.status, f.message])), 'runDcmaChecks = the strict DCMA 14 + 4 extras on the P6 CPM');
   const day = runHealth(app.project, base, app.activeScheme());
   ok(JSON.stringify(day.map(f => f.ids)) !== JSON.stringify(want.map(f => f.ids)) || ids(base.critical) !== ids(cv.critical), 'and the day-grid run would have read another critical set');
 
@@ -113,7 +113,7 @@ console.log('— 1. P6 profile, parity passed: one CPM —');
   const critCard = dv.cards.find(c => c.key === 'crit');
   ok(critCard.value === String(p6Crit(mv).split(',').length), 'Dashboard critical card = P6 critical count (' + critCard.value + ')');
   ok(dv.critRows.map(x => x.id).sort().join(',') === p6Crit(mv), 'Dashboard critical path rows = the P6 critical activities');
-  ok(dv.healthRows.length === 13 && JSON.stringify(dv.healthRows.map(h => [h.key, h.status])) === JSON.stringify(want.map(f => [f.id, f.status])), 'Dashboard health rows = the DCMA run on the P6 CPM');
+  ok(dv.healthRows.length === 18 && JSON.stringify(dv.healthRows.map(h => [h.key, h.status])) === JSON.stringify(want.map(f => [f.id, f.status])), 'Dashboard health rows = the DCMA run on the P6 CPM');
   const ms = dv.msRows.find(x => x.key === 'D');
   ok(ms && ms.tf === '0d', 'Dashboard milestone float from the P6 CPM (' + (ms && ms.tf) + ')');
 
@@ -153,17 +153,18 @@ console.log('— 2. P6 profile, parity failed: checks read the values P6 stored,
   ok(sv && sv.p6 && sv.p6.checked === false && sv.p6.reason === st.reason && sv.p6.text === st.text, 'v.spider.p6 carries the visible state');
   ok(app.calcStamp().includes(tr('spider.stamp_p6_unchecked')), 'exports still carry the unchecked stamp');
   const r = app.runDcmaChecks();
-  const neg = r.findings.find(f => f.code === 'VT7'), want = runHealth(app.project, cv, app.activeScheme());
-  ok(r.findings.length === 13 && JSON.stringify(r.findings.map(f => [f.id, f.status, f.ids])) === JSON.stringify(want.map(f => [f.id, f.status, f.ids])), 'DCMA runs on the P6 stored view');
+  const neg = r.findings.find(f => f.code === 'FL2'), want = runHealth(app.project, cv, app.activeScheme());
+  ok(r.findings.length === 18 && JSON.stringify(r.findings.map(f => [f.id, f.status, f.ids])) === JSON.stringify(want.map(f => [f.id, f.status, f.ids])), 'DCMA runs on the P6 stored view');
   ok(neg.status === 'fail' && neg.ids.join(',') === 'D', 'negative float: D only, the float P6 stored (' + neg.ids + ')');
-  ok(runHealth(app.project, base, app.activeScheme()).find(f => f.code === 'VT7').ids.length === 0, 'the day grid would have missed it');
+  ok(runHealth(app.project, base, app.activeScheme()).find(f => f.code === 'FL2').ids.length === 0, 'the day grid would have missed it');
   ok(scheduleOf(app.project, cv).byId.get('D').tfWd === -1, 'DCMA 14 #7 reads the same -1 d');
   ok(buildHealthReportMd(app.project, cv, r.findings).includes('**Dates and floats:** as P6 stored them in the file · SchedMate health checks, not Acumen Fuse DCMA 14 Point'), 'the health report names its numbers and its definition');
   ok(!buildHealthReportMd(app.project, base, r.findings).includes('**Dates and floats:**'), 'and adds nothing on the day grid');
   // the agent's DCMA answer names both definitions; on an XER it quotes Fuse's DCMA 14 Point (fuse.js) on the values P6 stored
   const ans = (await app.agentAnswerQuery({ type: 'dcma' })).text;
-  ok(/^SchedMate health checks \(metric set: /.test(ans), 'agent DCMA: the 13 checks are named as SchedMate health checks (' + ans.split('\n')[0] + ')');
-  ok(ans.includes('\nAcumen Fuse DCMA 14 Point (Fuse definitions on the dates and floats P6 stored in the file, no baseline loaded: every check filters on Baseline Duration, load one under Assurance › Fuse › Baseline…): 1. Logic 0'), 'agent DCMA: Fuse DCMA 14 Point line, Fuse\'s own numbers, and why they are 0 without a baseline');
+  ok(/^SchedMate health checks \(metric set: /.test(ans), 'agent DCMA: the checks are named as SchedMate health checks (' + ans.split('\n')[0] + ')');
+  // without a baseline Fuse's population is empty: a primary formula over no records is N/A, a count stays 0 (fuse.js, ACC-FUSE.12, golden-checked)
+  ok(ans.includes('\nAcumen Fuse DCMA 14 Point (Fuse definitions on the dates and floats P6 stored in the file, no baseline loaded: every check filters on Baseline Duration, load one under Assurance › Fuse › Baseline…): 1. Logic N/A ·') && / 6\. High Float 0 · /.test(ans), 'agent DCMA: Fuse DCMA 14 Point line, Fuse\'s own numbers, and why they are N/A / 0 without a baseline');
   app.state.an = { ...app.state.an, fuse: { baseline: { name: 'self.xer', xer: parseXER(xerFail) } } }; // the baseline the Fuse screen loaded
   const ans2 = (await app.agentAnswerQuery({ type: 'dcma' })).text;
   // hand-computed: Fuse DCMA 7 counts planned / in-progress normal + milestones with Baseline Duration > 0: D (-1 d) is a milestone with
@@ -186,7 +187,7 @@ console.log('— 3. P6 passed, then the day grid is edited: the P6 view no longe
   ok(st && st.checked === false && st.reason === tr('ws.p6w.stale'), 'status names the edit (' + (st && st.reason) + ')');
 }
 
-console.log('— 5. critical path test (VT12) on a P6 view runs on the P6 minute CPM, never the day grid —');
+console.log('— 5. critical path test (CP1, DCMA #12) on a P6 view runs on the P6 minute CPM, never the day grid —');
 {
   // S -> B (4 h) -> D and S -> C (8 h) -> D. P6 minute CPM: C critical, B has 4 h of float. Day grid: B rounds up to 1 d, so B and C are both
   // critical and B (first by id) would be the one delayed. Hand-computed P6 test: delay C by 10 wd (80 h) -> D moves 10 wd, C's finish 10 wd: pass.
@@ -194,16 +195,16 @@ console.log('— 5. critical path test (VT12) on a P6 view runs on the P6 minute
     links: [['S', 'B'], ['S', 'C'], ['B', 'D'], ['C', 'D']] });
   const app = openApp(xer2, 'p6');
   ok(app.minuteView().passed && app.baseline.critical.has('B'), 'fixture: parity passed, the day grid has B critical');
-  const vt = app.runDcmaChecks().findings.find(f => f.code === 'VT12');
-  ok(vt.status === 'pass' && vt.items.length === 0 && /^finish \+10 wd/.test(vt.message), 'VT12 passes on the P6 minute CPM: finish +10 wd (' + vt.message + ')');
-  const t = runHealth(app.project, app.cpmForView(), app.activeScheme()).find(f => f.code === 'VT12');
-  ok(t.metric === 10, 'VT12 metric = 10 wd finish shift (' + t.metric + ')');
+  const vt = app.runDcmaChecks().findings.find(f => f.code === 'CP1');
+  ok(vt.status === 'pass' && vt.items.length === 0 && /^delay 10 wd at C → finish \+10 wd \(activity \+10 wd\)/.test(vt.message), 'CP1 (DCMA #12) passes on the P6 minute CPM: finish +10 wd (' + vt.message + ')');
+  const t = runHealth(app.project, app.cpmForView(), app.activeScheme()).find(f => f.code === 'CP1');
+  ok(t.metric === 10, 'CP1 metric = 10 wd finish shift (' + t.metric + ')');
   const r = scheduleOf(app.project, app.cpmForView());
   ok(r.cpm.minuteAd && r.cpm.minuteAd.net, 'the P6 view carries its minute analysis');
-  const fail2 = openApp(xerFail, 'p6').runDcmaChecks().findings.find(f => f.code === 'VT12');
-  ok(fail2.status === 'n/c' && /P6 parity failed/.test(fail2.message), 'parity failed: VT12 not run, the reason says why (' + fail2.message + ')');
-  const day = openApp(xer2, 'day').runDcmaChecks().findings.find(f => f.code === 'VT12');
-  ok(day.status === 'pass' && /^finish \+\d+ d /.test(day.message), 'day profile: the day-grid test as before (' + day.message + ')');
+  const fail2 = openApp(xerFail, 'p6').runDcmaChecks().findings.find(f => f.code === 'CP1');
+  ok(fail2.status === 'n/c' && /P6 parity failed/.test(fail2.message), 'parity failed: CP1 not run, the reason says why (' + fail2.message + ')');
+  const day = openApp(xer2, 'day').runDcmaChecks().findings.find(f => f.code === 'CP1');
+  ok(day.status === 'pass' && /^delay 10 wd at B → finish \+10 wd /.test(day.message), 'day profile: the day-grid test, in working days of the activity calendar (AUD2-C5) (' + day.message + ')');
 }
 
 console.log('— 6. Dashboard numbers on a P6 view = the values P6 shows —');

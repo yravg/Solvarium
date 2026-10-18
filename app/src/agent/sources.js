@@ -111,7 +111,7 @@ function facts(app, msg, request) {
   for (const m of String(request).matchAll(/(\d+(?:\.\d+)?)\s*weeks?/gi)) add(ask, m[1] * 7, 'your request');
   // counts the project summary prints as text: an activity code with its count, a repeating name pattern
   const phrases = [...inferSoftCodes(p).map(c => [c.id + ' (' + c.count + ')', 'Activities with the code ' + c.id]), ...detectParadePatterns(p).map(t => [t, 'Repeating activity names'])];
-  const names = [...p.activities.map(a => a.name), ...p.resources.map(r => r.name), ...wbs.keys(), p.name || ''].filter(n => /\d/.test(n));
+  const names = [...p.activities.map(a => a.name), ...p.resources.map(r => r.name), ...wbs.keys(), p.name || '', app.state.dcmaScheme || ''].filter(n => /\d/.test(n)); // the metric set name ("DCMA 14")
   return { p, byId, activity, dateOwner, project, resources, wbs, health, reply, ask, names, phrases, engine: plan, examples: new Set(app.agentExamples ? app.agentExamples() : []) };
 }
 

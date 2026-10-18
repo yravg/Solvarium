@@ -39,7 +39,7 @@ function judge(f, id, project, cpm, byId) {
   const a = byId.get(id); if (!a) return { verdict: 'real', reason: 'activity not found' };
   if (a.kind === 'LOE' || a.kind === 'WBS') return { verdict: 'expected', reason: 'level of effort or summary: not driven by logic' };
   const sink = sinkOf(project, cpm), first = project.activities.filter(x => !(x.preds || []).length && x.kind !== 'LOE' && x.kind !== 'WBS');
-  if (f.id === 'dcma-missing-logic') {
+  if (f.id === 'dcma-missing-logic' && !(a.preds || []).length) {
     if (first.length && a.id === first.slice().sort((p, q) => cpm.S[p.id] - cpm.S[q.id] || (p.id < q.id ? -1 : 1))[0].id && a.status !== 'Complete') return { verdict: 'expected', reason: 'the project start: nothing can drive it' };
     if (a.status === 'Complete') return { verdict: 'expected', reason: 'complete: its logic no longer drives anything' };
     // nearest finisher in the same WBS that ends on or before this activity starts, never one that already depends on it
@@ -48,7 +48,7 @@ function judge(f, id, project, cpm, byId) {
     return cand ? { verdict: 'real', reason: 'no predecessor', edit: { activityId: a.id, activityName: a.name, field: 'add_predecessor', before: '', after: cand.id, relatedId: cand.id, relatedName: cand.name, linkType: 'FS', lag: 0 } }
       : { verdict: 'real', reason: 'no predecessor and no earlier activity in its WBS to tie to: the planner chooses' };
   }
-  if (f.id === 'dcma-missing-successors') {
+  if (f.id === 'dcma-missing-successors' || f.id === 'dcma-missing-logic') { // strict DCMA 14 #1 also counts a missing successor
     if (sink && a.id === sink.id) return { verdict: 'expected', reason: 'the project finish: nothing follows it' };
     if (a.status === 'Complete') return { verdict: 'expected', reason: 'complete' };
     return sink && sink.id !== a.id

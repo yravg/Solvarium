@@ -4,6 +4,7 @@ import { solveCPM, wdBetween } from '../../engine/engine.js';
 import { cpmWithCalc } from '../../workspace/logic/calcEngine.js';
 import { solveTimeCpm } from '../parity/timeCpm.js';
 import { thresholdCritical } from '../../workspace/logic/critThreshold.js';
+import { isComplete } from '../progress/dataDate.js';
 
 // P6 hard/soft constraint classes (spec s2 point 5). Engine codes: SO = Start On, FO = Finish On,
 // SNLT = Start On or Before, FNLT = Finish On or Before, MSO/MFO = Mandatory; SNET/FNET = On or After.
@@ -30,7 +31,8 @@ export function scheduleOf(project, cpm) {
   const nPred = {}, nSucc = {};
   for (const a of project.activities) for (const p of a.preds || []) {
     if (!known.has(p.id)) continue;
-    links.push({ from: p.id, to: a.id, type: p.type || 'FS', lag: p.lag || 0 });
+    const sp = p.spider; // a Spider link whose lag is a share / quantity of the reference activity's volume (io/spider.js)
+    links.push({ from: p.id, to: a.id, type: p.type || 'FS', lag: p.lag || 0, volume: !!(sp && (sp.lagType === 'Volume' || /volume/i.test(sp.lagUnit || ''))) });
     nPred[a.id] = (nPred[a.id] || 0) + 1; nSucc[p.id] = (nSucc[p.id] || 0) + 1;
   }
   const acts = project.activities.map(a => {
@@ -44,7 +46,7 @@ export function scheduleOf(project, cpm) {
       id: a.id, name: a.name || a.id, wbs: a.wbs || '', wbs1: (a.wbs || '').split(' / ')[0] || '—',
       calId: a.cal || project.defaultCal, calName: (cal && cal.name) || a.cal || '—', cal,
       dur: a.dur, rem: status === 'Complete' ? 0 : status === 'Active' ? (a.remain != null ? a.remain : a.dur) : a.dur,
-      status, done: status === 'Complete', incomplete: status !== 'Complete', loe, ms: !loe && a.dur <= 0, task: !loe && a.dur > 0,
+      status, done: isComplete(a), incomplete: !isComplete(a), loe, ms: !loe && a.dur <= 0, task: !loe && a.dur > 0,
       cstr, hard: cstr.some(c => HARD.has(c.type)), soft: cstr.some(c => SOFT.has(c.type)),
       nPred: nPred[a.id] || 0, nSucc: nSucc[a.id] || 0,
       hasRes: Object.values(a.req || {}).some(u => u > 0),
@@ -81,17 +83,18 @@ export const population = s => s.acts.filter(a => a.incomplete && !a.loe);
 // Relationship population for #2-4: links whose successor is incomplete.
 export const linkPopulation = s => s.links.filter(l => { const b = s.byId.get(l.to); return b && b.incomplete; });
 
-/** Critical path test: delay the earliest not-started critical activity and re-run CPM. */
+/** Critical path test: delay the earliest not-started critical activity and re-run CPM. Delay, activity shift and finish shift are all
+ * working days of the delayed activity's calendar (`unitCal`), so the three compare in one unit (AUD2-C5). */
 export function criticalPathTest(s, delay = 10) {
   if (!s.cpm) return null;
   const cand = s.acts.filter(a => a.crit && a.dur > 0 && a.status === 'NotStart' && !a.loe)
     .sort((x, y) => x.es - y.es || x.tf - y.tf || (x.id < y.id ? -1 : 1))[0];
   if (!cand) return { id: null, delay, finishShift: 0, actShift: 0, pass: false };
   const re = cpmWithCalc(s.project, solveCPM, { durOverride: { [cand.id]: cand.dur + delay } }); // with the calculation options of the CPM it is compared with (audit v2 D1)
-  if (!re.ok) return { id: cand.id, delay, finishShift: 0, actShift: 0, pass: false };
-  const finishShift = wdBetween(s.defCal, s.makespan, re.makespan);
-  const actShift = wdBetween(cand.cal, s.cpm.EF[cand.id], re.EF[cand.id]);
-  return { id: cand.id, name: cand.name, delay, finishShift, actShift, pass: finishShift > 0 && finishShift === actShift };
+  if (!re.ok) return { id: cand.id, delay, finishShift: 0, actShift: 0, pass: false, unitCal: cand.calId };
+  const finishShift = signedWd(cand.cal, s.makespan, re.makespan);
+  const actShift = signedWd(cand.cal, s.cpm.EF[cand.id], re.EF[cand.id]);
+  return { id: cand.id, name: cand.name, delay, finishShift, actShift, unitCal: cand.calId, pass: finishShift > 0 && finishShift === actShift };
 }
 
 /** Critical path test on the minute-resolution analysis CPM (parity/api analysisDates output), gated on P6 parity:
