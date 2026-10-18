@@ -375,8 +375,6 @@ export default class App extends React.Component {
       const engDays = phase === 'searching' ? (this._optBestSpan ?? null) : (this.leveled && this.leveled.ok ? this.leveled.makespan : null);
       const row = (name, days, w, color) => ({ key: name, name, w, color, value: days + ' d · ' + this.fmtDate(days) });
       refCmpRows = [
-        row('Primavera P6', 312, 500, '#8A8264'),
-        row('Spider Project', 249, 500, '#8A8264'),
         row('PlanLab AIRL', 227, 600, '#2F6B4F'),
         engDays == null
           ? { key: 'eng', name: 'This engine', w: 700, color: '#B4451F', value: tr('ws.kpi.run_optimize') }
