@@ -106,10 +106,11 @@ console.log('1km road #5 (shipped Spider demo)');
       row(`SP-ROAD-5 ${t.code} (Active) levelled start`, iso(s), null, `Spider Start ${a.Start.trim()} (= FactStart)`,
         sec(s) === sec(sp(a.Start)) ? 'PASS' : 'FINDING: the RSC row starts at the resume point after the data date; Spider shows the actual start (progress, W2)');
     }
-    // the day-grid copy of a Spider project: remaining durations from the project start, no data date. toXER (state/io.js exportRes = this.baseline) writes its finish as scd_end_date.
+    // the day-grid copy of a Spider project: before AUD2-B1 it had no data date and laid remaining work from 01-Jan-20 (finish 11-Jan-20, the E4 number);
+    // now it carries the status date, so remaining work starts after it (whole days, so it can sit a day off the Spider minute finish)
     const dg = E.solveCPM(p), dgEnd = Date.UTC(2020, 0, 1) + (dg.makespan - 1) * 86400000;
-    row('SP-ROAD-5 day-grid CPM finish (XER scd_end_date)', `${ddmmmyy(dgEnd)} (day ${dg.makespan}, dataDate ${dg.dataDate})`, null, '2020-01-11 16:00 (E4)',
-      ddmmmyy(dgEnd) === '11-Jan-20' ? 'REPRODUCED, WRONG: day grid drops the data date (26-Jan-20) and lays remaining work from 01-Jan-20; the export should write the Spider finish' : 'FAIL');
+    row('SP-ROAD-5 day-grid CPM finish', `${ddmmmyy(dgEnd)} (day ${dg.makespan}, dataDate ${dg.dataDate})`, null, 'was 2020-01-11 16:00 (E4)',
+      dg.dataDate > 0 && dg.makespan > dg.dataDate ? 'PASS: the day grid lays remaining work after the data date (fixed by AUD2-B1); the export writes the Spider finish (AUD2-E4)' : 'FAIL');
     // the Spider float set: JS spiderFloatSet vs Rust solvarium-fields on the same dates and calendars (the RS-FLD.7 request)
     const base = { ES: res.ES, EF: res.EF, LS: res.LS, LF: res.LF, finish: res.finish, es0: res.es0 };
     const set = spiderFloatSet(net, base);
