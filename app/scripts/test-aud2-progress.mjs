@@ -17,7 +17,7 @@ import { drivingSet } from '../src/analysis/timecost/crash.js';
 import { solveFrom } from '../src/state/commit.js';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 import { checkDataDate, isComplete } from '../src/analysis/progress/dataDate.js';
-import { indicatorTiles } from '../src/workspace/logic/indicators.js';
+import { indicatorTiles, earnedFraction } from '../src/workspace/logic/indicators.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -144,6 +144,15 @@ t('T-B3 SP-ROAD-5 Spider RSC: an activity in progress starts at its actual start
   eq(new Date(r.S).toISOString(), '2020-01-27T08:00:00.000Z', 'its levelled remaining work resumes 27-Jan-20 08:00 (books resources from there)');
   const lv = levelledForApp(project, run, { day0: Date.parse(project.startDate + 'T00:00:00Z') });
   eq(lv.S.trn, project.activities.find(a => a.id === 'trn').actStart, 'the day-grid bar starts on the actual start');
+});
+
+t('T-B3 SP-ROAD-5: an activity in progress earns its work done (EV), and a duration edit moves its remaining work', () => {
+  const { project } = spiderToProject(ROAD), trn = project.activities.find(a => a.id === 'trn');
+  eq(trn.dur, trn.remain + 2, 'trn duration = remaining 8 d + the 16.25 h done (DurFact, 2 d)');
+  near(earnedFraction(trn), 0.2, 'trn earns 20 % (was 0)');
+  const edited = { ...project, activities: project.activities.map(a => (a === trn ? { ...a, dur: a.dur + 1 } : a)) };
+  const r = syncSpiderSource(edited), row = r.project.spiderSource.activities.find(x => String(x.Code) === 'trn');
+  eq(row.DurPlanD, String(trn.remain + 1), 'the edit writes the remaining work + 1 d as DurPlan, not the whole duration');
 });
 
 t('D1 calculation options on the day grid: progress logic and the critical rule (ext.F19.p6, else the file)', () => {
