@@ -526,7 +526,7 @@ console.log('\n— Export dialog wired to the exporter and validator —');
 {
   const { readFileSync: rf } = await import('node:fs');
   const app = appSource();
-  ok(/exportVersionP6XML : fmt === 'msp' \? exportVersionMSP : exportVersionXER\)\(this\.E, this\.projApi, cid\)/.test(app) && /<ExportP6Dialog \{\.\.\.this\.state\.xerDlg\} onSelect=\{this\.xerSelect\}/.test(app), 'App runs exportVersionXER for the version picked in the dialog');
+  ok(/exportVersionP6XML : fmt === 'msp' \? exportVersionMSP : exportVersionXER\)\(this\.E, this\.projApi, cid, \{ res \}\)/.test(app) && /<ExportP6Dialog \{\.\.\.this\.state\.xerDlg\} onSelect=\{this\.xerSelect\}/.test(app), 'App runs exportVersionXER for the version picked in the dialog');
   ok(/key: 'xer', label: 'Primavera P6 \.xer', onClick: \(\) => this\.openXerDialog\(\)/.test(app) && /if \(!p \|\| !this\.projApi\) \{ this\.onExportXER\(format\); return; \}/.test(app), 'Gantt export menu opens the dialog; with no saved project it downloads the open schedule');
   ok(/this\.downloadText\(r\.name, r\.text, r\.name\.endsWith\('\.xml'\) \? 'application\/xml' : 'application\/octet-stream'\)/.test(app) && /if \(!r \|\| !r\.text\) return;/.test(app), 'Continue downloads the checked file; a blocked version has no file to download');
   // the dialog renders a real exportVersionXER report
@@ -632,7 +632,7 @@ console.log('\n— round-trip check: re-import the exported file and diff it aga
   ok(cross.length === 2 && cross.every(c => /^A\d+$/.test(c)), 'cross-project link dates (aref / arls) are listed by activity ID for the export summary: ' + cross.join(', '));
   const { readFileSync: rf } = await import('node:fs');
   const app = appSource(), dlg = rf(new URL('../src/views/ExportP6Dialog.jsx', import.meta.url), 'utf8');
-  ok(/check: roundTripCheck\(r\.project, r\.text\)/.test(app) && /onCheck=\{this\.xerRoundTrip\}/.test(app) && /<RoundTripCheck result=\{rt\} \/>/.test(dlg), 'dialog Check round trip runs roundTripCheck on the file it will download and shows the result');
+  ok(/check: roundTripCheck\(r\.project, r\.text, r\.plan\)/.test(app) && /onCheck=\{this\.xerRoundTrip\}/.test(app) && /<RoundTripCheck result=\{rt\} \/>/.test(dlg), 'dialog Check round trip runs roundTripCheck on the file it will download and shows the result');
 }
 
 // ---------------------------------------------------------------- WP2: import fidelity (synthetic files, no client data)
