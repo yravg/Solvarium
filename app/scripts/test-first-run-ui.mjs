@@ -37,6 +37,7 @@ for (const [hash, name] of [['', 'first view'], ['#tab=gantt', 'Gantt']]) {
   ok(!f.unnamed.length, name + ': every ribbon button has an accessible name and a tooltip' + (f.unnamed.length ? ' | ' + f.unnamed.slice(0, 5).join(', ') : ''));
   const more = page.locator('[data-testid="rb-overflow"]');
   ok(await more.isVisible() && /more/i.test(await more.innerText()), name + ': a visible "More" button holds the rest');
+  ok(/^More\b/.test(await more.evaluate(e => (e.getAttribute('aria-label') || e.textContent).trim())), name + ': its accessible name starts with the visible word More (label in name)');
   if (await more.isVisible()) {
     await more.click();
     ok(await page.locator('[data-testid="rb-overflow-pop"] .tbx').count() > 0, name + ': More opens the remaining toolbars');
