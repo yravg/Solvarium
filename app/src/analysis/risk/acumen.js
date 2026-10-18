@@ -248,7 +248,7 @@ export function acumenDrivers(run, k, p = 80) {
   // ASSUMED: the window sits at rank (100 - p) % of the finishes in ascending order, i.e. Acumen counts the driver Pxx from the latest
   // finish down. The help says "centered at the requested P-value" without the direction; on the owner's P80 briefings the
   // descending window gives the reported event totals on 40 of 44 cells, the ascending one about 13 times the largest reported
-  // activity total (activity X1 / event E1: about 441 h against 34 h).
+  // activity total (activity X9 / event R1: about 441 h against 34 h).
   const w = Math.max(1, Math.round(N / 100)), kk = ((100 - p) / 100) * (N - 1);
   const a = Math.max(0, Math.min(N - w, Math.round(kk - (w - 1) / 2)));
   const act = new Map(), get = i => act.get(i) || act.set(i, { i, unc: 0, risk: 0, events: new Map() }).get(i);

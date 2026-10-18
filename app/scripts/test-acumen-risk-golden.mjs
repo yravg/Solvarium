@@ -40,8 +40,8 @@ if (!fixtures.length) { console.log('SKIP acumen risk golden: set AIRL_ACUMEN_DI
 
 // "M1: ..." sections of the Executive Briefing: The Deterministic - 0% is 4/9/2025. / The Mean (P49) is ... / The P75 is ... / The Risk Range
 // Factor is 0%. / The Range is 7 days. / the top 10 contributing activities and risk event drivers "based on ... a P80 analysis":
-//   "X1 - <name> has a total impact of 31 hour(s). It is impacted by 1 event(s) by up to 31 hour(s)"
-//   "E1: <name> has a total impact of 31 hour(s). It impacts 1 activities by up to 31 hour(s)."
+//   "X9 - <name> has a total impact of 31 hour(s). It is impacted by 1 event(s) by up to 31 hour(s)"
+//   "R1: <name> has a total impact of 31 hour(s). It impacts 1 activities by up to 31 hour(s)."
 function readBriefing(file) {
   const x = strFromU8(safeUnzip(new Uint8Array(readFileSync(file)))['word/document.xml']);
   const text = x.replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
