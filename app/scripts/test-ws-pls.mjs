@@ -155,10 +155,10 @@ console.log('UI-002 App mixin');
   self.viewUrlWrite(); ok(calls.length === 0, 'nothing is written before the link has been applied');
   self._viewUrlLive = true; self.viewUrlWrite(); eq(calls, ['/#p=P1&v=Update+2&sc=sc9&tab=gantt'], 'then the address follows the view');
   calls.length = 0; self.activeScenarioId = null; await self.viewUrlApply({ tab: 'data', scenario: 'sc9' }); eq(calls, [['set', 'data'], 'restore sc9'], 'a link sets the tab and restores a known scenario');
-  // UX-08 (40f75b72): an unknown tab falls back to the Gantt with a toast; an unknown scenario still restores nothing
+  // AUD2-A3 (was UX-08): an unknown tab opens the one 404 screen with no toast; an unknown scenario still restores nothing
   const toasts = []; self.toastUndo = (m) => toasts.push(m);
-  calls.length = 0; await self.viewUrlApply({ tab: '<x>', scenario: 'nope' }); eq(calls, [['set', 'gantt']], 'an unknown tab falls back to the Gantt and an unknown scenario restores nothing');
-  ok(toasts.length === 1 && toasts[0].includes('<x>'), 'the unknown tab is named in a toast'); delete self.toastUndo;
+  calls.length = 0; await self.viewUrlApply({ tab: '<x>', scenario: 'nope' }); eq(calls, [['set', 'notfound']], 'an unknown tab opens the 404 screen and an unknown scenario restores nothing');
+  ok(toasts.length === 0, 'no toast, so nothing stacks'); delete self.toastUndo;
   // left / right view, sort, columns, thread, wiki page
   const { normalizeSettings } = await import('../src/analysis/gantt/settings.js'), V = await import('../src/workspace/logic/viewState.js');
   Object.assign(self, { gtSet(k, v) { const g = self.state.gantt || {}; self.state.gantt = { ...g, [k]: normalizeSettings({ ...g, [k]: v })[k] }; }, agentSessionOpen(id) { if (id === 's1') self.state.agent = { sessionId: id }; },
