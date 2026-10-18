@@ -139,6 +139,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "solvarium-fuse"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "solvarium-fields",
+]
+
+[[package]]
 name = "solvarium-opt"
 version = "0.1.0"
 dependencies = [
