@@ -1160,10 +1160,10 @@ SECTIONS.portfolio = async function (pg, ok) {
   await pfFull(pg);
   await pg.waitForFunction(() => document.querySelectorAll('[data-testid="portfolio-row"]').length === 2);
   const rows = await rowsOf();
-  const full = /^.+ DEMO-\S+ · \d+ activities.* \d+(\.\d)? .* [+−]\d+ wd (\d+ \/ \d+|—) \S+ .+ \d\d\/\d\d\/\d{4} · TF -?\d+ d (\d+ d past the data date|in \d+ d.*?) ?No simulation Run simulation › No simulation Run simulation › Update \d+ \d\d\/\d\d\/\d{4} updated \d\d\/\d\d\/\d{4} \d\d:\d\d/;
+  const full = /^.+ (DEMO|SP)-\S+ · \d+ activities.* \d+(\.\d)? .* [+−]\d+ wd (\d+ \/ \d+|—) \S+ .+ \d\d\/\d\d\/\d{4} · TF -?\d+ d (\d+ d past the data date|in \d+ d.*?) ?No simulation Run simulation › No simulation Run simulation › Update \d+ \d\d\/\d\d\/\d{4} updated \d\d\/\d\d\/\d{4} \d\d:\d\d/;
   ok(rows.length === 2 && rows.every(r => full.test(r)), 'one row per stored project with name, code, version, data date, score and trend, slip, top risks (red / open), next milestone, its date and days to it, "No simulation" + Run simulation, last update: ' + rows[0].slice(0, 170));
   // sort and filter
-  const names = async () => (await rowsOf()).map(r => r.split(' DEMO-')[0]);
+  const names = async () => (await rowsOf()).map(r => r.split(/ (?:DEMO|SP)-/)[0]);
   await pg.click('[data-testid="sort-name"]'); const up = await names();
   await pg.click('[data-testid="sort-name"]'); const down = await names();
   ok(up.join('|') === [...up].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())).join('|') && down.join('|') === [...up].reverse().join('|'), 'sort by project: ' + up.join(', ') + ' then reversed');
@@ -1175,10 +1175,10 @@ SECTIONS.portfolio = async function (pg, ok) {
   ok(await ganttSnap(pg) === gantt0, 'the open project Gantt is unchanged after the Portfolio visit');
   await sub(pg, 'Projects', 'portfolio');
   await pfFull(pg);
-  // row click: that project at its latest version on the Gantt, header matching the row
-  const riv = (await rowsOf()).find(r => /DEMO-RIV/.test(r));
-  await pg.locator('[data-testid="portfolio-row"]', { hasText: 'DEMO-RIV' }).locator('div').first().click();
-  await pg.waitForFunction(() => /DEMO-RIV/.test(document.querySelector('[data-testid="switcher"]').getAttribute('aria-label')));
+  // row click: that project at its latest version on the Gantt, header matching the row (Load demo = the 1km road #5 demo, SP-ROAD-5)
+  const riv = (await rowsOf()).find(r => /SP-ROAD-5/.test(r));
+  await pg.locator('[data-testid="portfolio-row"]', { hasText: 'SP-ROAD-5' }).locator('div').first().click();
+  await pg.waitForFunction(() => /SP-ROAD-5/.test(document.querySelector('[data-testid="switcher"]').getAttribute('aria-label')));
   // the switcher text changes first, the tab follows; Presenting folds the ribbon (no marked tab to read), so the Gantt is told by its own tool row
   const opened = await pg.waitForSelector('[data-testid="gantt-play-strip"]', { timeout: 5000 }).then(() => 'Gantt', () => '');
   await wide(pg, 'today'); // the version picker lives in the ribbon, which Presenting folds (the preset opens the Gantt, where the row led)
@@ -1186,7 +1186,7 @@ SECTIONS.portfolio = async function (pg, ok) {
   const [, rev, d] = riv.match(/(Update \d+) (\d\d\/\d\d\/\d{4})/);
   const hd = new Date(Date.UTC(+d.slice(6), +d.slice(3, 5) - 1, +d.slice(0, 2))).toUTCString().split(' '); // "Tue, 29 Sep 2026" → 29-Sep-26
   ok(opened === 'Gantt', 'the row opens the Gantt tab (read: ' + opened + ')');
-  ok(pick.startsWith(rev) && pick.includes(hd[1] + '-' + hd[2] + '-' + hd[3].slice(2)), 'header: DEMO-RIV, ' + pick + ' (row: ' + rev + ', ' + d + ')');
+  ok(pick.startsWith(rev) && pick.includes(hd[1] + '-' + hd[2] + '-' + hd[3].slice(2)), 'header: SP-ROAD-5, ' + pick + ' (row: ' + rev + ', ' + d + ')');
   // an unreadable project: its badge, the other row still loads
   await wide(pg);
   await pg.evaluate(() => { const k = Object.keys(localStorage).filter(x => /^airl\.projects\.v1\.p\./.test(x)).sort()[0]; localStorage[k] = '{not json'; });
