@@ -17,7 +17,7 @@ eq([samePath('C:\\A\\B\\', 'c:/a/b'), samePath('C:\\A\\B', 'C:\\A\\BC'), samePat
 
 // addLibraryFolder writes the config next to the existing folders and keeps other keys
 const tmp = mkdtempSync(path.join(tmpdir(), 'storage-dlg-'));
-const cfg = path.join(tmp, 'library.local.json'), a = path.join(tmp, 'FinMat.003 Paul R'), b = path.join(tmp, 'FinMat.004 Enrico DM');
+const cfg = path.join(tmp, 'library.local.json'), a = path.join(tmp, 'FinMat.003 User A'), b = path.join(tmp, 'FinMat.004 User B');
 mkdirSync(a); mkdirSync(b); writeFileSync(path.join(tmp, 'plain.txt'), 'x');
 writeFileSync(cfg, JSON.stringify({ folders: [a], other: 1 }));
 const envBefore = process.env.SCHEDMATE_LIBRARY_DIR;

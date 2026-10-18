@@ -1,6 +1,6 @@
 {
  "cpm": {
-  "date": "2026-10-13",
+  "date": "2026-10-18",
   "exports": 6,
   "checks": 145,
   "failed": 0,
@@ -93,16 +93,16 @@
    },
    {
     "key": "spider-client-f",
-    "n": 11,
-    "es": 11,
-    "ef": 11,
-    "ls": 11,
-    "lf": 11,
-    "tf": 11,
-    "ff": 11,
-    "nFF": 11,
-    "crit": 11,
-    "finF": 11,
+    "n": 13,
+    "es": 13,
+    "ef": 13,
+    "ls": 13,
+    "lf": 13,
+    "tf": 13,
+    "ff": 13,
+    "nFF": 13,
+    "crit": 13,
+    "finF": 13,
     "drag": null,
     "nDrag": null,
     "duration": true,
@@ -110,7 +110,7 @@
    }
   ]
  },
- "date": "2026-10-13",
+ "date": "2026-10-18",
  "tolH": 0.5,
  "rsc": [
   {
@@ -205,9 +205,9 @@
   },
   {
    "key": "spider-rsc-k",
-   "n": 36,
-   "starts": 36,
-   "finishes": 36,
+   "n": 38,
+   "starts": 38,
+   "finishes": 38,
    "field": "start",
    "trimmed": false,
    "before": "29/38"
@@ -250,18 +250,18 @@
   },
   {
    "key": "spider-rsc-p",
-   "n": 11,
-   "starts": 11,
-   "finishes": 11,
+   "n": 13,
+   "starts": 13,
+   "finishes": 13,
    "field": "start",
    "trimmed": false,
    "before": "7/13"
   },
   {
    "key": "spider-rsc-q",
-   "n": 11,
-   "starts": 11,
-   "finishes": 11,
+   "n": 13,
+   "starts": 13,
+   "finishes": 13,
    "field": "start",
    "trimmed": false,
    "before": "7/13"

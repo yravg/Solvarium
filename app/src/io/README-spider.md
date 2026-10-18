@@ -53,7 +53,7 @@ OPER (`Code\tName\tDurPlan…`) and LINK (`PredCode\tSuccCode\tTypeSF\tLagType\t
 - CPM start within ±1 d of Spider Start: 1km_road 16/17 (94 %), Thesis_BRIDGE 35/36 (97 %), FinMat 53/98 (54 %).
   Elapsed makespan vs Spider span: 1km_road 32 vs 34 d; Thesis_BRIDGE 173 vs 174 d; FinMat 341 vs 343 d.
 - Drag (withCPD, Spider d vs ours wd): 1km_road drl 4.76/5, brr 2.02/1; Thesis 8.1.1 32.5/31, 4.1.2 20/20, 4.2.2 20/20;
-  FinMat GAR 28.1/28, X2 15/15, X1 12/12, X5 11.4/10 — top-5 sets agree.
+  FinMat X23 28.1/28, X2 15/15, X1 12/12, X5 11.4/10 — top-5 sets agree.
 - roundTrip(1km_road_CPM.json): 0 mismatches, CPM 32 → 32. buildConstruction → export → import: identical, 129 → 129; j30 38 → 38.
 
 ## Assumptions / open issues
