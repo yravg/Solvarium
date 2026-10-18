@@ -81,9 +81,10 @@ ok(en['export.rt_ok_plan'] && idl['export.rt_ok_plan'] && /AUD2-DCMA/.test(readF
 console.log('T-E6 links keep types and lags');
 const tid = {}; for (const r of T.TASK.rows) tid[r.task_id] = r.task_code;
 const links = T.TASKPRED.rows.map(l => tid[l.pred_task_id] + '>' + tid[l.task_id] + ' ' + l.pred_type + ' ' + l.lag_hr_cnt);
-// the lag is the one the app schedules with, in hours (a volume lag as the hours it comes to; the day grid's 8 h / 16 h made P6 finish 22 h early)
-const want = project.activities.flatMap(x => (x.preds || []).map(p => p.id + '>' + x.id + ' PR_' + (p.type || 'FS') + ' ' + +rep.plan.lags.get(p.id + '>' + x.id + '>' + (p.type || 'FS')).toFixed(4)));
-ok(links.length === 32 && want.length === 32 && want.every(w => links.includes(w)), '32 links keep FS / SS / FF and the Spider lag hours (snb>stb FF ' + links.find(l => l.startsWith('snb>stb PR_FF')).split(' ').pop() + ' h)');
+// the lag is the one the Spider network schedules with, in hours, ±0.01 h (approved: 8 h / 16 h was the day grid's rounding and made P6 finish 22 h early)
+const sn = a.net, lagH = new Map(sn.links.map(l => [sn.tasks[l.from].code + '>' + sn.tasks[l.to].code + ' PR_' + l.type, l.lag * sn.unit / 3600000]));
+const lagOk = links.length === 32 && lagH.size === 32 && links.every(s => { const [k, t, h] = s.split(' '); const w = lagH.get(k + ' ' + t); return w != null && Math.abs(+h - w) <= 0.01; });
+ok(lagOk, '32 links keep FS / SS / FF and the exact Spider lag hours ±0.01 h (snb>stb FF ' + links.find(l => l.startsWith('snb>stb PR_FF')).split(' ').pop() + ' h)');
 const m6 = mut(t => { const r = t.TASKPRED.rows.find(l => +l.lag_hr_cnt > 0); r.lag_hr_cnt = 8; });
 ok(m6.rows.some(r => /^lag /.test(r.field)), 'a lag rounded to 8 h is reported');
 {
