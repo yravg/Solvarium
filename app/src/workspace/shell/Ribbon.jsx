@@ -347,7 +347,7 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
   return (
     <>
       {inlineIds.map(id => bar(byId.get(id), false))}
-      {restIds.length ? <button type="button" className={'tbd all rb-overflow' + (menu && menu.id === 'overflow' ? ' on' : '')} data-testid="rb-overflow" title={tr('ws.rb.more_rows')} aria-label={tr('ws.rb.more_rows')} aria-haspopup="dialog" aria-expanded={menu && menu.id === 'overflow' ? 'true' : 'false'} onClick={openAt('overflow')}>{tr('ws.hdr.more')} <G n="chevr" s={12} /> {restIds.length}</button> : null}
+      {restIds.length ? <button type="button" className={'tbd all rb-overflow' + (menu && menu.id === 'overflow' ? ' on' : '')} data-testid="rb-overflow" title={tr('ws.rb.more_rows')} aria-haspopup="dialog" aria-expanded={menu && menu.id === 'overflow' ? 'true' : 'false'} onClick={openAt('overflow')}>{tr('ws.hdr.more')} <G n="chevr" s={12} /> {restIds.length}</button> : null}
       <div className="rb-sp" />
       {chips.length ? (
         <div className="rb-ctx" data-testid="rb-cl-context">
