@@ -57,7 +57,7 @@ export function KpiChips({ v }) {
       {v.kpis.filter(k => k.key !== 'cpm' || !zero(k.value)).map(k => { // Δ CPM only when it is not zero; its value stays in the DUR tooltip
         const delta = v.kpis.find(x => x.key === 'cpm'), tip = k.key === 'dur' && delta && zero(delta.value) ? ' · ' + delta.label + ' ' + delta.value : '';
         return (
-          <button type="button" key={k.key} className={'kc' + (k.action ? ' next' : '') + (k.key === 'over' && +k.value > 0 ? ' warn' : '')} data-testid={'kpi-' + k.key} aria-label={k.label + ': ' + k.value + (k.unit || '')} title={k.label + ' · ' + k.sub + tip + (k.p6 ? ' · ' + k.p6.text : '') + (k.action ? ' · ' + tr('ws.rb.next_step') + ': ' + k.action.label : '')} onClick={k.onClick}>
+          <button type="button" key={k.key} className={'kc' + (k.action ? ' next' : '') + (k.key === 'over' && +k.value > 0 ? ' warn' : '')} data-testid={'kpi-' + k.key} aria-label={k.label + ': ' + k.value + (k.unit || '')} title={k.label + ' · ' + k.sub + tip + (k.tip ? ' · ' + k.tip : '') + (k.p6 ? ' · ' + k.p6.text : '') + (k.action ? ' · ' + tr('ws.rb.next_step') + ': ' + k.action.label : '')} onClick={k.onClick}>
             <span className="k">{KSHORT[k.key] ? tr(KSHORT[k.key]) : k.label}</span>
             <span className="vv"><span className="v">{k.key === 'cost' && zero(k.value) ? '—' : k.value}{k.unit && !(k.key === 'cost' && zero(k.value)) ? ' ' + k.unit : ''}</span>
               {k.p6 ? <span className="v p6" data-testid={'kpi-' + k.key + '-p6'} data-differs={k.p6.differs ? '1' : '0'} title={k.p6.text} style={{ color: k.p6.differs ? '#F2B38F' : undefined }}>{k.p6.differs ? k.p6.short : tr('ws.rb.p6_same')}</span> : null}</span>
@@ -184,7 +184,7 @@ export function MetaBar({ app, v }) {
       </span>
       {v.replaying && !v.simVisible ? <button type="button" className="st tchip" data-testid="hdr-skip-replay" onClick={v.onSkipPhase}>{tr('shell.level_skip')}</button> : null}
       {v.spider ? <ProfileChip s={v.spider} open={v.calcOpen} onToggle={v.onCalcToggle} full />
-        : v.calcStamp ? <button type="button" className="stamp tchip" data-testid="calc-stamp" title={v.calcStamp} aria-expanded={v.twOpen ? 'true' : 'false'} onClick={v.onTwToggle}>{v.calcStamp}</button> : null}
+        : v.calcStamp ? <button type="button" className="stamp tchip" data-testid="calc-stamp" title={v.calcStamp + (v.calcHelp ? '\n' + v.calcHelp : '')} aria-expanded={v.twOpen ? 'true' : 'false'} onClick={v.onTwToggle}>{v.calcStamp}</button> : null}
     </div>
   );
 }

@@ -66,7 +66,7 @@ export default {
   "spider.col_tff_title": "মোট ফ্লোট, সমাপ্তি (ReservFin)", "spider.col_ff": "মুক্ত", "spider.col_ff_title": "মুক্ত ফ্লোট (f_FreeReserv)",
   "spider.col_sup": "SUPER", "spider.col_sup_title": "Super রিজার্ভ (ReservSuper)", "spider.col_fxs": "FLEX শু.",
   "spider.col_fxs_title": "শুরুর flex (f_FlexStart)", "spider.col_fxf": "FLEX স.", "spider.col_fxf_title": "সমাপ্তির flex (f_FlexFin)",
-  "spider.col_drag": "DRAG", "spider.col_drag_title": "Drag: এই কাজটি সরালে প্রকল্পের সমাপ্তি কতটা এগিয়ে আসে (CPM, নিজের ক্যালেন্ডারের ঘণ্টায়)", "spider.col_cal": "কাজের ক্যাল.",
+  "spider.col_drag": "DRAG", "spider.col_drag_title": "Drag: এই কাজটি সরালে প্রকল্পের শেষ কতটা আগে হয় (CPM drag, এর নিজের ক্যালেন্ডারের ঘণ্টা, সম্পদ ছাড়া)। ঋণাত্মক drag হলো বিপরীত পথ / যুক্তির drag: এই কাজটি ছোট করলে এর SS / FF লিঙ্কের কারণে শেষ দেরিতে হবে (সময়কাল 0 হলে FF লিঙ্ক এর শেষ ধরে রাখে, শুরু পরে সরে এবং SS উত্তরসূরি সঙ্গে সরে)। এটি যুক্তি থেকে আসে, সম্পদ থেকে নয়। Spider RSC গণনার পরের RSC drag আলাদা সংখ্যা: সম্পদ drag।", "spider.col_cal": "কাজের ক্যাল.",
   "spider.col_cal_title": "কার্যকর ক্যালেন্ডার: কাজের ক্যালেন্ডার এবং তার সম্পদগুলোর ক্যালেন্ডার, দুটোই", "spider.col_crit": "ক্রিটিক্যাল", "spider.col_crit_title": "ক্রিটিক্যাল: মোট ফ্লোট ০ বা তার কম",
   "spider.col_ctype": "ধরন", "spider.col_ctype_title": "ক্রিটিক্যালিটির ধরন (P = প্রকল্প ক্রিটিক্যাল)", "spider.col_rcf": "RC ফ্লোট",
   "spider.col_rcf_title": "সম্পদ-সীমিত ফ্লোট: লজিকের মোট ফ্লোট এবং তৈরি হওয়া সম্পদ নির্ভরতা", "spider.col_dly": "বিলম্বের কারণ", "spider.col_dly_title": "সমতল শুরু কেন লজিক্যাল শুরুর চেয়ে দেরিতে: যে সম্পদ ও যে কাজ সেটি ধরে রেখেছে",
