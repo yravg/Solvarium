@@ -66,7 +66,7 @@ export default {
   "spider.col_tff_title": "کل فلوٹ، اختتام (ReservFin)", "spider.col_ff": "آزاد", "spider.col_ff_title": "آزاد فلوٹ (f_FreeReserv)",
   "spider.col_sup": "SUPER", "spider.col_sup_title": "Super ریزرو (ReservSuper)", "spider.col_fxs": "FLEX آ.",
   "spider.col_fxs_title": "آغاز کا flex (f_FlexStart)", "spider.col_fxf": "FLEX ا.", "spider.col_fxf_title": "اختتام کا flex (f_FlexFin)",
-  "spider.col_drag": "DRAG", "spider.col_drag_title": "Drag: اس سرگرمی کو ہٹانے پر منصوبے کا اختتام کتنا پہلے ہو جاتا ہے (CPM، اس کے اپنے کیلنڈر کے گھنٹوں میں)", "spider.col_cal": "سرگرمی کیلنڈر",
+  "spider.col_drag": "DRAG", "spider.col_drag_title": "Drag: اس سرگرمی کو ہٹانے پر منصوبے کا اختتام کتنا پہلے ہوتا ہے (CPM drag، اس کے اپنے کیلنڈر کے گھنٹے، وسائل کے بغیر)۔ منفی drag الٹے راستے / منطق کا drag ہے: اس سرگرمی کو مختصر کرنے سے اس کے SS / FF روابط کی وجہ سے اختتام میں تاخیر ہوگی (مدت 0 پر FF ربط اس کا اختتام روکے رکھتا ہے، آغاز بعد میں کھسکتا ہے اور SS جانشین ساتھ کھسکتا ہے)۔ یہ منطق سے آتا ہے، وسائل سے نہیں۔ Spider RSC حساب کے بعد کا RSC drag الگ عدد ہے: وسائل کا drag۔", "spider.col_cal": "سرگرمی کیلنڈر",
   "spider.col_cal_title": "مؤثر کیلنڈر: سرگرمی کا کیلنڈر اور اس کے وسائل کے کیلنڈر، دونوں", "spider.col_crit": "نازک", "spider.col_crit_title": "نازک: کل فلوٹ 0 یا اس سے کم",
   "spider.col_ctype": "قسم", "spider.col_ctype_title": "نازکیت کی قسم (P = منصوبے کے لیے نازک)", "spider.col_rcf": "RC فلوٹ",
   "spider.col_rcf_title": "وسائل سے محدود فلوٹ: منطق کا کل فلوٹ اور بنائی گئی وسائلی انحصاریاں", "spider.col_dly": "تاخیر کی وجہ", "spider.col_dly_title": "ہموار آغاز منطقی آغاز سے دیر سے کیوں ہے: وہ وسیلہ اور وہ سرگرمی جو اسے روکے ہوئے ہے",

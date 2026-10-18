@@ -66,7 +66,7 @@ export default {
   "spider.col_tff_title": "Folga total, fim (ReservFin)", "spider.col_ff": "LIVRE", "spider.col_ff_title": "Folga livre (f_FreeReserv)",
   "spider.col_sup": "SUPER", "spider.col_sup_title": "Reserva super (ReservSuper)", "spider.col_fxs": "FLEX I",
   "spider.col_fxs_title": "Flex de início (f_FlexStart)", "spider.col_fxf": "FLEX F", "spider.col_fxf_title": "Flex de fim (f_FlexFin)",
-  "spider.col_drag": "DRAG", "spider.col_drag_title": "Drag: quanto o fim do projeto antecipa ao remover esta atividade (CPM, horas do próprio calendário)", "spider.col_cal": "CAL. ATIV.",
+  "spider.col_drag": "DRAG", "spider.col_drag_title": "Drag: quanto o fim do projeto antecipa quando esta atividade é removida (drag CPM, horas do seu próprio calendário, sem recursos). Drag negativo é drag de caminho inverso / de lógica: encurtar esta atividade atrasaria o fim por causa dos seus vínculos SS / FF (com duração 0 o vínculo FF segura o seu fim, o início atrasa e o sucessor SS desliza junto). Vem da lógica, não dos recursos. O drag RSC após um cálculo Spider RSC é outro número: drag de recursos.", "spider.col_cal": "CAL. ATIV.",
   "spider.col_cal_title": "Calendário efetivo: o calendário da atividade E os calendários dos seus recursos", "spider.col_crit": "CRIT", "spider.col_crit_title": "Crítica: folga total igual ou inferior a 0",
   "spider.col_ctype": "TIPO", "spider.col_ctype_title": "Tipo de criticidade (P = crítica do projeto)", "spider.col_rcf": "FOLGA RC",
   "spider.col_rcf_title": "Folga com restrição de recursos: folga total da lógica mais as dependências de recursos geradas", "spider.col_dly": "MOTIVO DO ATRASO", "spider.col_dly_title": "Por que o início nivelado é posterior ao início lógico: o recurso e a atividade que o retém",
