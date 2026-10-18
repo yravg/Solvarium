@@ -24,7 +24,7 @@ export default function BenchmarkDialog({ app }) {
     if (!open) return null;
     let dd = null, mv = null;
     try { dd = app.displayData(); mv = dd && dd.kind === 'cpm' && !dd.crashed && !(app.spiderOn && app.spiderOn()) ? app.minuteView() : null; } catch { dd = null; } // as p6DatesRow
-    return benchmarkTable(project, { engineOf: (id) => app.p6EngineOf(id, dd, mv) });
+    return benchmarkTable(project, { engineOf: (id) => app.p6EngineOf(id, dd, mv), run: app.spiderRunOf ? app.spiderRunOf(app.leveled) : null }); // the levelled plan on screen is judged, not levelled again
   }, [open, project]);
   useEffect(() => {
     if (!open) return undefined;
