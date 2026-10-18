@@ -7,7 +7,7 @@
 //         (prints file indexes only, never file names)
 import { appSource } from './appSource.mjs';
 import { existsSync, readdirSync, readFileSync } from 'fs';
-import { WorkCalendar, solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { WorkCalendar, solveTimeCpm, longestPath } from '../src/analysis/parity/timeCpm.js';
 import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.js';
 import { runParity, optionInPlay, compareParity } from '../src/analysis/parity/parity.js';
 import { analysisDates, parityFor } from '../src/analysis/parity/api.js';
@@ -555,6 +555,24 @@ console.log('P6 moments: started constraints, zero-duration slides, negative lag
   // holds to Wed 08:00. The lag has run by the data date, so P's free float is Mon 08:00 to Wed 08:00 = 16 h (0 h with the whole lag counted again)
   const g = networkFromXer(xer({ tasks: [{ code: 'P', h: 40, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: 8 } }, { code: 'L', h: 16 }, { code: 'Q', h: 8 }, { code: 'Z', h: 40 }], links: [['P', 'Q', 'SS', 16], ['L', 'Q']] }));
   ok(solveTimeCpm(g).FF[code(g, 'P')] === 16 * 60, 'in-progress SS lag already run: free float 16 h to the successor held by L');
+}
+
+console.log('P6 longest path: level of effort predecessors, completed links, ALAP slides on the successor calendar');
+{
+  const lp = (spec) => { const n = networkFromXer(xer(spec)), r = solveTimeCpm(n), on = longestPath(n, r); return (c) => on[code(n, c)]; };
+  // a level of effort on the longest path puts every predecessor on it, not only the one that sets its start: P (8 h) and Q (16 h) -FS-> LOE M -FF-> X,
+  // L (40 h) -> X ends last. M starts after P (Tue 08:00); Q finishes Tue 17:00 and is on the path too (P6: every live predecessor of a flagged LOE is flagged)
+  const a = lp({ tasks: [{ code: 'L', h: 40 }, { code: 'X', h: 8 }, { code: 'P', h: 8 }, { code: 'Q', h: 16 }, { code: 'M', h: 0, type: 'TT_LOE' }], links: [['L', 'X'], ['P', 'M'], ['Q', 'M'], ['M', 'X', 'FF']] });
+  ok(a('P') && a('Q'), 'longest path through a level of effort: both predecessors P and Q are on it');
+  // the path runs on through a completed activity that drives: P (in progress since Thu 10/10, 40 h left) -SS-> C (completed Thu 10/10, held at the data date by
+  // retained logic) -SS 8 h-> B, the last finish. B <- C <- P: P is on the path although the link into B leaves a completed activity
+  const b = lp({ tasks: [{ code: 'P', h: 48, status: 'TK_Active', p6: { act_start_date: '2024-10-10 08:00', remain_drtn_hr_cnt: 40 } }, { code: 'C', h: 8, status: 'TK_Complete', p6: { act_start_date: '2024-10-10 08:00', act_end_date: '2024-10-10 17:00', remain_drtn_hr_cnt: 0 } }, { code: 'B', h: 80 }], links: [['P', 'C', 'SS'], ['C', 'B', 'SS', 8]] });
+  ok(b('B') && b('P'), 'longest path through a completed activity: B <- C <- P puts the in-progress P on it');
+  // an ALAP activity slid against a successor on another calendar drives it only when its link reaches the successor's start on the successor's calendar:
+  // L (112 h, round the clock) -> S starts Sat 19/10 00:00; C (8 h, ALAP, Mon-Fri) -FS-> S slides to Fri 17:00, 7 working hours of S's calendar before
+  // Sat 00:00, so C keeps relationship float and is not on the path (P6 stores N)
+  const c = lp({ tasks: [{ code: 'L', h: 112, cal: 2 }, { code: 'S', h: 8, cal: 2 }, { code: 'A', h: 8 }, { code: 'C', h: 8, cstr: 'CS_ALAP' }], links: [['L', 'S'], ['A', 'C'], ['C', 'S']] });
+  ok(c('L') && c('S') && !c('C'), 'ALAP slide to Fri 17:00 against a Sat 00:00 start on a 24 h calendar: C is not on the longest path');
 }
 
 console.log('parity round trip');
