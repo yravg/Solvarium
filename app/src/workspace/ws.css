@@ -382,3 +382,19 @@
 
 .nt-split { position: absolute; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 2; } .nt-split:hover, .nt-split:focus-visible { background: var(--accent, #3a7bd5); opacity: .5; outline: 0; }
 .u13-tree .navtree { height: 100%; min-height: 0; border-bottom: 0; }
+
+/* Audit v2 F3: the canvas banner while the schedule on screen is not saved */
+.ws-unsaved { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 12.5px; color: var(--text);
+  background: color-mix(in srgb, var(--warn) 16%, var(--panel)); border-bottom: 1px solid color-mix(in srgb, var(--warn) 50%, var(--line)); }
+.ws-unsaved > svg { flex: none; color: var(--warn-ink); }
+.ws-unsaved > span { flex: 1; min-width: 0; }
+
+/* Audit v2 F5: the Benchmark table (views/BenchmarkDialog.jsx) */
+.ws-modal.bench-modal { width: min(1100px, calc(100vw - 32px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
+.bench-wrap { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; }
+.bench-table { border-collapse: collapse; font: 12px var(--font-mono); width: 100%; }
+.bench-table th, .bench-table td { padding: 3px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.bench-table thead th { position: sticky; top: 0; background: var(--panel); text-align: center; }
+.bench-table thead tr + tr th { top: 22px; }
+.bench-table tbody th { text-align: left; font-weight: 500; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.bench-table .ok { color: var(--ok-ink); } .bench-table .bad { color: var(--bad-ink); font-weight: 600; } .bench-table .muted { color: var(--muted); text-align: center; }

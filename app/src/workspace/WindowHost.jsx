@@ -14,6 +14,8 @@ import InspectorPanel from './shell/InspectorPanel.jsx';
 import BottomPanel from './shell/BottomPanel.jsx';
 import { OPEN_EVENT } from './open.js';
 import UnsavedPrompt from './shell/UnsavedPrompt.jsx';
+import UnsavedBanner from './quick/UnsavedBanner.jsx';
+import BenchmarkDialog from '../views/BenchmarkDialog.jsx';
 import { runAct } from './shell/barActions.js';
 import { getPanels, toggleMaximise } from './logic/panels.js';
 import * as HN from './logic/headerNav.js';
@@ -337,6 +339,7 @@ export default function WindowHost({ app, v, children }) {
   return (
     <div className="ws-host" data-testid="ws-host" ref={hostRef}>
       <UnsavedPrompt app={app} />
+      <BenchmarkDialog app={app} />
       <LeftRailHost app={app} />
       <div className="ws-edge-slot" data-edge="left" />
       {Lg ? <div className="ws-dock left" style={{ width: sizeOf('left') }} data-testid="ws-dock-left">{frame(Lg)}<div className="ws-split" onPointerDown={e => onSplitDown(e, 'left')} /></div> : null}
@@ -350,6 +353,7 @@ export default function WindowHost({ app, v, children }) {
             ))}
           </div>
         ) : null}
+        <UnsavedBanner app={app} />
         <div className="ws-main">
           {children}
           {Cg && !Cg.min ? <div className="ws-cover">{frame(Cg, { strip: false })}</div> : null}

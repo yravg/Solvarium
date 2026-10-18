@@ -55,7 +55,7 @@ console.log('openDemoProject with a fake app');
   const c = mk({ failCreate: new Error('spider-demo/1km_road_5.json not found') });
   ok((await openDemoProject(c)) === false && c.log.some(l => l[0] === 'err' && /not part of this copy/.test(l[1])), 'a missing file (offline build) says so clearly');
   const d = mk();
-  ok((await openBenchmark(d)) === true && d.state.tab === 'valid', 'Benchmark opens the demo on the Validation tab (parity card)');
+  ok((await openBenchmark(d)) === true && d.state.tab === 'gantt' && d.state.benchOpen === true, 'Benchmark opens the demo with the per-activity Benchmark table (audit v2 F5)');
 }
 console.log(fails ? '\nFAILED ' + fails : '\nOK');
 process.exit(fails ? 1 : 0);
