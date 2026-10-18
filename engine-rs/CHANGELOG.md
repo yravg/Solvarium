@@ -50,6 +50,7 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
 ## RS-CLI: command line
 
 - RS-CLI.1 (2026-10-17): `solvarium rng <seed> [count]`.
+- RS-CLI.2 (2026-10-18): `solvarium check cpm` (plain project JSON on stdin -> CPM dates, TF, critical set, `computeCosts`, CPM drag table) and `solvarium check floats` (the RS-FLD.7 float request -> the Spider float set): the Rust engine as an independent calculator. `app/scripts/test-rust-check.mjs` (`test:rust-check`) runs it on Riverside Depot and 1km road #5 against the JS engine and the values Spider stored in the demo file (audit v2 W8). No engine maths changed.
 
 ## RS-CPM: critical path method
 

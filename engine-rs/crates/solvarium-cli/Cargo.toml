@@ -16,3 +16,7 @@ workspace = true
 
 [dependencies]
 solvarium-core = { path = "../solvarium-core" }
+solvarium-cpm = { path = "../solvarium-cpm" }
+solvarium-opt = { path = "../solvarium-opt" }
+solvarium-fields = { path = "../solvarium-fields" }
+serde_json = { version = "1", features = ["float_roundtrip"] }
