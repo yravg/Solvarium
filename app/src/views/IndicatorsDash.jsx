@@ -5,9 +5,9 @@ import { indicatorTiles } from '../workspace/logic/indicators.js';
 import { signalsOf } from '../workspace/logic/signals.js';
 
 export default function IndicatorsDash({ inputs }) {
-  const { project, cpm, risk } = inputs;
+  const { project, cpm, risk, finishText } = inputs;
   const tiles = React.useMemo(() => {
-    try { return indicatorTiles({ project, cpm, risk, fmtDate: inputs.fmtDate, signals: signalsOf(project.ext) }); } catch { return []; }
-  }, [project, cpm, risk]); // eslint-disable-line react-hooks/exhaustive-deps
+    try { return indicatorTiles({ project, cpm, risk, fmtDate: inputs.fmtDate, signals: signalsOf(project.ext), finishText }); } catch { return []; }
+  }, [project, cpm, risk, finishText]); // eslint-disable-line react-hooks/exhaustive-deps
   return tiles.length ? <IndicatorTiles tiles={tiles} testid="dash-indicators" /> : null;
 }
