@@ -7,6 +7,8 @@
 import { projectToXER, parseXER, writeXER, xerToProject, diffProjects } from './xer.js';
 import { checkExport } from './xerCheck.js';
 import { addUserFields } from './xerUdf.js';
+import { planFor, applyPlan, planDiffs, planLosses } from './xerPlan.js';
+import { loadSpiderCalc } from '../projects/spiderCalc.js';
 import { writeP6XML } from './p6xmlWrite.js';
 import { p6xmlToProject, isP6XML } from './p6xml.js';
 import { writeMSPXML, mspxmlToProject, isMSPXML } from './mspxml.js';
@@ -56,7 +58,9 @@ function stableIds(px, prev, note) {
   return writeXER(px);
 }
 
-export async function exportVersionXER(E, store, cid, { from } = {}) {
+// res: the levelled day-grid plan on screen when this version is the open one (an AIRL plan); a Spider version levels by its saved choice (spiderCalc).
+// The file carries the app's computed plan (xerPlan.js: progress, minute dates, hours, levelled dates, cost, baseline target dates); `plan` is returned for the round trip.
+export async function exportVersionXER(E, store, cid, { from, res = null } = {}) {
   const p = (await store.projects()).find(x => (x.cutoffs || []).some(c => c.id === cid));
   if (!p) throw new Error('Version not found');
   const c = p.cutoffs.find(x => x.id === cid);
@@ -65,7 +69,15 @@ export async function exportVersionXER(E, store, cid, { from } = {}) {
   const dataDate = project.dataDate != null ? addDays(start, project.dataDate) : c.cutoff_date;
   const check = checkExport(project);
   const cpm = E.solveCPM(project);
-  let text = check.ok ? projectToXER(project, cpm, { cpm: cpm && cpm.ok ? cpm : null, start }) : null;
+  const calcOf = (id) => (store.loadRecords ? loadSpiderCalc(store, id) : null) || {};
+  const calc = calcOf(cid), plan = check.ok ? planFor(project, { profile: calc.profile, level: calc.level, res, cpm, start }) : null;
+  if (plan) check.warnings.push(...planLosses(project, plan)); // every field the file rounds or leaves out of the plan
+  let text = check.ok ? projectToXER(project, res || cpm, { cpm: cpm && cpm.ok ? cpm : null, start }) : null;
+  // E8 (decision #15): the designated baseline of this project (project.ext.F23.baseline, a version number) gives the TASK target dates; a second PROJECT row is a later step
+  const bref = project.ext && project.ext.F23 && project.ext.F23.baseline, bc = bref && bref.version && (!bref.code || bref.code === p.code) ? p.cutoffs.find(x => String(x.ver) === String(bref.version) && x.id !== cid) : null;
+  let baseline = null;
+  if (bc && text) { const bv = await store.loadVersion(bc.id), bcalc = calcOf(bc.id); baseline = planFor(bv.project, { profile: bcalc.profile, level: bcalc.level, cpm: E.solveCPM(bv.project), start: bv.startDate || bc.cutoff_date }); }
+  if (text) text = applyPlan(text, project, plan, { code: p.code, baseline });
   const src = from != null ? p.cutoffs.find(x => x.id === from) : p.cutoffs.filter(x => x.ver < c.ver).sort((a, b) => b.ver - a.ver)[0];
   let prov = null, note = '';
   if (src) {
@@ -74,13 +86,17 @@ export async function exportVersionXER(E, store, cid, { from } = {}) {
     if (text) text = stableIds(parseXER(text), prev, note);
   }
   if (text) text = addUserFields(text, project); // a.uf values (TLC-007 locations) travel as UDFTYPE / UDFVALUE, after the task ids are settled
-  return { name: [p.code, c.label, dataDate].map(slug).join('_') + '.xer', text, check, dataDate, label: c.label, code: p.code, provenance: prov, note, project };
+  return { name: [p.code, c.label, dataDate].map(slug).join('_') + '.xer', text, check, dataDate, label: c.label, code: p.code, provenance: prov, note, project, plan };
 }
 
-/** Round-trip check: read the exported text back through the XER importer and list every difference from the
- * source version: activities, status, actual start / finish, remaining and original duration, links and lags,
- * working days on each activity calendar, and the data date. -> { state: 'ok' | 'diff' | 'unreadable', checked, rows, error } */
-export function roundTripCheck(src, text) {
+/** Round-trip check. With `plan` (the app's computed plan the .xer was written from, decision #16): the file's own rows against it, dates ±1 min, float and hours
+ * ±0.01 h, cost ±0.01, status, actuals, links, data date and finish (xerPlan.js planDiffs). Without (P6 XML, MS Project XML): read the text back through its importer and list
+ * every difference from the source version: activities, status, actual start / finish, remaining and original duration, links and lags, working days on each activity
+ * calendar, and the data date. -> { state: 'ok' | 'diff' | 'unreadable', checked, rows, error } */
+export function roundTripCheck(src, text, plan = null) {
+  if (plan && /^ERMHDR/.test(text)) {
+    try { const rows = planDiffs(text, src, plan); return { state: rows.length ? 'diff' : 'ok', checked: plan.rows.size, rows, against: 'plan' }; } catch (e) { return { state: 'unreadable', checked: 0, rows: [], error: e.message }; }
+  }
   let back;
   try { back = (isMSPXML(text.slice(0, 400)) ? mspxmlToProject(text) : isP6XML(text.slice(0, 400)) ? p6xmlToProject(text) : xerToProject(text)).project; } catch (e) { return { state: 'unreadable', checked: 0, rows: [], error: e.message }; }
   const rows = [], B = new Map(back.activities.map(a => [a.id, a])), S = new Set(src.activities.map(a => a.id));
