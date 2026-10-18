@@ -44,6 +44,24 @@ for (const [hash, name] of [['', 'first view'], ['#tab=gantt', 'Gantt']]) {
   await page.context().close();
 }
 
+console.log('F2 empty-state wizard and plain counts on Projects');
+{
+  const page = await fresh('#tab=projects');
+  await page.waitForSelector('.projects-sub');
+  const sub = await page.locator('.projects-sub').innerText();
+  ok(!/\d+ my\b/.test(sub) && /no projects of your own yet/i.test(sub) && /demo projects to try: \d+/i.test(sub), 'the counts read in plain words (' + sub + ')');
+  const w = page.locator('[data-testid="projects-start"]');
+  ok(await w.isVisible(), 'with no project of your own the start wizard shows');
+  for (const [k, re] of [['import', /import/i], ['demo', /demo/i], ['blank', /blank/i]]) ok(await page.locator('[data-testid="projects-start-' + k + '"]').isVisible() && re.test(await page.locator('[data-testid="projects-start-' + k + '"]').innerText()), 'the wizard offers ' + k);
+  ok((await page.locator('[data-testid="projects-start-import"]').getAttribute('title', { timeout: 2000 }).catch(() => '') || '').includes('.xer'), 'Import names the P6 XER file type');
+  await page.click('[data-testid="projects-start-blank"]', { timeout: 2000 }).catch(() => {});
+  await page.waitForFunction(() => /Blank project|New project/.test(document.querySelector('[data-testid="wq-bc-project"]')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
+  ok(/Blank project|New project|NEW/.test(await page.locator('[data-testid="wq-bc-project"]').innerText().catch(() => '')), 'Blank project opens a new project');
+  await page.evaluate(() => { location.hash = '#tab=projects'; }); await page.waitForTimeout(800);
+  ok(!(await page.locator('[data-testid="projects-start"]').isVisible()) && /your projects: 1/i.test(await page.locator('.projects-sub').innerText()), 'once a project of your own exists the wizard steps aside and the count says 1');
+  await page.context().close();
+}
+
 console.log('F7 the Notes / Why? panes say where to click');
 {
   const page = await fresh('#tab=gantt');
