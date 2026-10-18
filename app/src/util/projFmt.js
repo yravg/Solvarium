@@ -3,17 +3,16 @@
 //   moneyShort(v, cur)          £1.12m · £179k · USD 1.65m (a letter code gets a space); app.fmtMoney -> header, KPI strip, Data tab, Simulate
 //   dayText(utcMs, { minute, order })  a calendar day in the project's date look: the day part of the Spider minute dates (01/01/20) when the
 //                               Spider view is on, else the day look (01-Jan-20, or the F50 date order); app.fmtDate -> every day date on screen
-//   projectBac(project)         budget at completion = the total the grid shows: a Spider source -> the assignments' Expenses (the Expenses
-//                               column, asgTree); else each activity's budget (own cost, or units x rate x duration: activityBac)
+//   projectBac(project)         budget at completion = the total the grid shows: a Spider source -> the planned Expenses (the Expenses
+//                               column and the BCWS: spiderActExpenses, the Expenses cost center); else each activity's budget (own cost, or units x rate x duration: activityBac)
 //   durKpi(summary, unit)       the header duration in the Gantt unit ('h' | 'd'), the same text as the project row of the grid
 //   calcHelp(profile, project)  one sentence per calculation profile (day grid: work week and hours a day of the project calendar)
 import { fmtDate as fmtMoment } from '../analysis/parity/units.js';
 import { fmtDay } from '../i18n/format.js';
 import { tr } from '../i18n/index.js';
 import { activityBac } from '../analysis/gantt/progress.js';
-import { asgTree, asgExpenses } from '../analysis/gantt/asgTree.js';
+import { spiderActExpenses } from '../analysis/gantt/spiderPanes.js';
 import { fmtFloatValue } from '../analysis/gantt/spiderCols.js';
-import { readAssignments } from '../workspace/logic/resModel.js';
 
 export function moneyShort(v, cur = '£') {
   const c = /^[A-Za-z]+$/.test(cur) ? cur + ' ' : cur;
@@ -28,8 +27,8 @@ export const dayText = (utcMs, { minute = false, order } = {}) => (minute ? fmtM
 export function projectBac(project) {
   const acts = (project && project.activities) || [];
   if (project && project.spiderSource) {
-    const A = readAssignments(project);
-    if (A.byAct.size) return acts.reduce((t, a) => t + asgExpenses(asgTree(project, a.id, A)), 0);
+    let t = 0; for (const e of spiderActExpenses(project).values()) t += e;
+    if (t > 0) return t;
   }
   const rates = Object.fromEntries(((project && project.resources) || []).map(r => [r.id, +r.rate || 0]));
   return acts.reduce((t, a) => t + activityBac(a, rates), 0);

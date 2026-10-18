@@ -1,5 +1,5 @@
 // Audit v2 acceptance tests T-A1, T-A2, T-A3 (+ A6, D6) in the browser, each on a clean profile. Pure half: scripts/test-aud2-nav.mjs.
-//   T-A1  Riverside -> Risk -> Gantt: the header still shows Riverside's finish 20-Nov-24 and cost £1.12m (no tab switches the project).
+//   T-A1  Riverside -> Risk -> Gantt: the header still shows Riverside's finish 20-Nov-24 and BAC £223k (no tab switches the project).
 //   T-A2  #p=SP-ROAD-5&v=Update+1&tab=gantt on a fresh browser and after a reload: SP-ROAD-5 Update 1 stays loaded.
 //   T-A3  #tab=portfolio opens the real Portfolio screen; #tab=xyz (and two more unknown names) shows one 404 screen and no banner.
 //   A6    the Monte Carlo window opened on Risk is gone after going to the Gantt.  D6  #tab=weather opens Risk on Weather windows.
@@ -21,7 +21,8 @@ console.log('T-A1 Riverside -> Risk -> Gantt keeps Riverside');
   const pg = await fresh();
   await pg.goto(BASE + '/#tab=gantt'); await pg.waitForSelector('[data-testid="kpi-finish"]', { timeout: 60000 }); await pg.waitForTimeout(1500);
   const before = await kpi(pg);
-  ok(/20-Nov-24/.test(before.finish) && /1\.12m/.test(before.cost), 'cold start is Riverside: ' + before.finish + ' · ' + before.cost);
+  // AUD2-B5: the cost chip is the budget at completion (Riverside: the crews' units x rate x duration = £222,870), no longer the schedule cost £1.12m
+  ok(/20-Nov-24/.test(before.finish) && /£223k/.test(before.cost), 'cold start is Riverside: ' + before.finish + ' · ' + before.cost);
   await openTab(pg, 'Risk'); await pg.waitForTimeout(6000);
   ok(!/SP-ROAD-5/.test((await kpi(pg)).hash) && !(await pg.locator('[data-testid="demo-loading"]').count()), 'Risk does not open 1km road #5 (' + (await kpi(pg)).hash + ')');
   ok(await pg.locator('[data-testid="an-open-demo"]').count() === 1, 'Risk offers an explicit Open demo button instead');

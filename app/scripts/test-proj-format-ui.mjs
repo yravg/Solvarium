@@ -27,8 +27,14 @@ const read = (pg) => pg.evaluate(() => {
   const chip = (k) => { const e = document.querySelector('[data-testid="kpi-' + k + '"]'); return e ? { text: e.innerText.replace(/\s+/g, ' ').trim(), title: e.title } : { text: '', title: '' }; };
   const cells = (c) => [...document.querySelectorAll('[data-testid="gt-cell-' + c + '"]')].map(e => e.innerText.trim()).filter(Boolean);
   const stamp = document.querySelector('[data-testid="calc-stamp"]') || document.querySelector('[data-testid="ws-sb-stamp"]');
-  return { dur: chip('dur'), cost: chip('cost'), over: chip('over'), finish: chip('finish'), cDur: cells('dur'), cSd: cells('sd'), cFd: cells('fd'), cTf: cells('tf'), stamp: stamp ? stamp.title : '' };
+  return { dur: chip('dur'), cost: chip('cost'), over: chip('over'), finish: chip('finish'), cDur: cells('dur'), cSd: cells('sd'), cFd: cells('fd'), cTf: cells('tf'), cExp: cells('exp'), stamp: stamp ? stamp.title : '' };
 });
+const dashCost = async (pg) => {
+  await openTab(pg, 'Dashboard');
+  const t = await pg.locator('[data-testid="ind-value-cost"]').first().innerText({ timeout: 30000 }).catch(() => '');
+  await openTab(pg, 'Gantt');
+  return t.trim();
+};
 const all = (xs, re) => xs.length > 0 && xs.every(x => re.test(x));
 
 try {
@@ -39,7 +45,10 @@ try {
   ok(all(r.cDur, /^[\d.]+h$/), 'SP-ROAD-5 every DUR cell (activities and WBS rows) is in hours: ' + [...new Set(r.cDur.map(x => x.replace(/[\d.]/g, '')))].join());
   ok(all(r.cSd, MIN) && all(r.cFd, MIN), 'SP-ROAD-5 every START / FINISH cell (activities and WBS rows) is dd/mm/yy hh:mm');
   ok(MIN.test(r.finish.text.replace(/^\S+\s/, '')), 'SP-ROAD-5 header FINISH uses the grid date format: ' + r.finish.text);
-  ok(/USD 1\.65m/.test(r.cost.text), 'SP-ROAD-5 header cost = BAC USD 1.65m (sum of the Expenses, 1,652,696.92), not the schedule cost USD 179k: ' + r.cost.text);
+  ok(/USD 2\.80m/.test(r.cost.text), 'SP-ROAD-5 header cost = BAC USD 2.80m (Spider Expenses cost center, 2,795,219.12), not the schedule cost USD 179k: ' + r.cost.text);
+  const expSum = r.cExp.reduce((t, x) => t + (parseFloat(x.replace(/,/g, '')) || 0), 0);
+  ok(r.cExp.length === 0 || Math.abs(expSum - 2795219.12) < 1, 'SP-ROAD-5 the Expenses cells add up to the header BAC 2,795,219.12 (' + r.cExp.length + ' cells, ' + expSum.toFixed(2) + ')');
+  ok(await dashCost(pg) === r.cost.text.replace(/^BAC /, ''), 'SP-ROAD-5 the Dashboard cost tile shows the header BAC');
   ok(/BAC/.test(r.cost.text) && /Budget at completion/.test(r.cost.title) && /Earned value/.test(r.cost.title), 'SP-ROAD-5 cost chip is labelled BAC with a tooltip naming the EV panel');
   ok(/Level now/.test(r.over.title) && /capacity/.test(r.over.title), 'OVERLOAD tooltip explains the count and points to Level now');
   ok(/minute/.test(r.stamp), 'Spider calculation stamp explains the minute CPM: ' + r.stamp.slice(0, 80));
@@ -51,7 +60,8 @@ try {
   ok(/wd$/.test(r.dur.text), 'Riverside header DUR in working days: ' + r.dur.text);
   ok(all(r.cDur, /^\d+wd$/) && all(r.cTf, /^-?\d+wd$/), 'Riverside DUR and TF cells all in wd: ' + [...new Set(r.cTf.map(x => x.replace(/[-\d]/g, '')))].join());
   ok(all(r.cSd, DAY) && all(r.cFd, DAY) && DAY.test(r.finish.text.replace(/^\S+\s/, '')), 'Riverside header FINISH and grid dates share dd-Mon-yy');
-  ok(/£223k/.test(r.cost.text), 'Riverside header cost = BAC £223k (sum of the activity budgets, £222,870), not the schedule cost £1.12m: ' + r.cost.text);
+  ok(await dashCost(pg) === r.cost.text.replace(/^BAC /, ''), 'Riverside the Dashboard cost tile shows the header BAC');
+  ok(/£223k/.test(r.cost.text),'Riverside header cost = BAC £223k (sum of the activity budgets, £222,870), not the schedule cost £1.12m: ' + r.cost.text);
   ok(/5 working days a week/.test(r.stamp) && /8 h a working day/.test(r.stamp) && /P6/.test(r.stamp), 'day-grid stamp states the work week, hours a day and the P6 difference');
   await pg.context().close();
 } finally { await b.close(); }

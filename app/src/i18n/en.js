@@ -4341,7 +4341,7 @@ export default {
   "fmt.calc_spider": "Spider minute CPM: dates to the minute on the Spider calendars (each activity's calendar and the calendars of its resources), the way Spider Project calculates them.",
   "fmt.calc_p6": "P6 options: dates to the minute on the P6 calendars with the file's scheduling options, checked against the dates P6 stored in the file (P6 parity).",
   "fmt.bac": "Budget at completion (BAC)",
-  "fmt.bac_sub_sp": "sum of the assignments' Expenses, the total of the Expenses column",
+  "fmt.bac_sub_sp": "planned Expenses (Spider's Expenses cost center: assignments, materials and activity costs), the total of the Expenses column and the BCWS at completion",
   "fmt.bac_sub_day": "sum of the activity budgets: the activity's own cost, else units × rate × duration of its resources",
   "fmt.bac_more": "Remaining cost and BCWS are in the Earned value panel. Schedule cost of this plan (the Optimize cost objective): {total} = time {time} + idle crews {idle} + LDs {lds}",
   "fmt.over_tip": "Resource-days where the demand is above the resource's capacity in this plan. The CPM schedule ignores capacity, so it shows them until the plan is levelled: Level now (Ctrl+F9) delays activities until every resource fits. Click to see them in the resource view.",

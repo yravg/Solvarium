@@ -9,6 +9,7 @@ import { asgTree, asgExpenses } from '../src/analysis/gantt/asgTree.js';
 import { readAssignments } from '../src/workspace/logic/resModel.js';
 import { moneyShort, dayText, projectBac, durKpi, spiderKpiUnits, calcHelp } from '../src/util/projFmt.js';
 import { scheduleActions } from '../src/state/schedule.js';
+import { spiderActExpenses, spiderEvaPanel } from '../src/analysis/gantt/spiderPanes.js';
 import en from '../src/i18n/en.js';
 import id from '../src/i18n/id.js';
 import c02 from '../src/i18n/ws/c02.js';
@@ -34,16 +35,22 @@ const riv = E.buildConstruction();
 const txt = readFileSync(new URL('../public/uploads/spider-demo/1km_road_5.json', import.meta.url), 'utf8');
 const road = spiderToProject(txt).project;
 ok(fake(riv, false).fmtDate(0) === '01-Jan-20' && fake(riv, false).fmtMoney(1123456) === '£1.12m', 'Riverside: 01-Jan-20, £1.12m');
-ok(fake(road, true).fmtDate(0) === '01/01/20' && fake(road, true).fmtMoney(1652697) === 'USD 1.65m', 'SP-ROAD-5 on the Spider profile: 01/01/20, USD 1.65m');
+ok(fake(road, true).fmtDate(0) === '01/01/20' && fake(road, true).fmtMoney(2795219) === 'USD 2.80m', 'SP-ROAD-5 on the Spider profile: 01/01/20, USD 2.80m');
 ok(fake(road, false).fmtDate(0) === '01-Jan-20', 'SP-ROAD-5 on the day grid profile: the day look');
 
 console.log('projectBac = the grid total (B5)');
 const rates = (p) => Object.fromEntries(p.resources.map(r => [r.id, +r.rate || 0]));
 const rivGrid = riv.activities.reduce((t, a) => t + activityBac(a, rates(riv)), 0);
 ok(rivGrid > 0 && near(projectBac(riv), rivGrid), 'Riverside: BAC = the sum of the activity budgets (units x rate x duration) = ' + projectBac(riv));
-const A = readAssignments(road), expCol = road.activities.reduce((t, a) => t + asgExpenses(asgTree(road, a.id, A)), 0);
-ok(near(expCol, 1652696.92) && near(projectBac(road), expCol), 'SP-ROAD-5: BAC = the Expenses column total 1,652,696.92 (' + projectBac(road) + ')');
-ok(moneyShort(projectBac(road), road.currency) === 'USD 1.65m', 'SP-ROAD-5 header text: USD 1.65m');
+// SP-ROAD-5: the file's Expenses cost center (activitiesCenters, CentCode E) totals 2,795,219.12; the assignment rows alone are 1,652,696.92
+// (they leave out activity materials and activity costs, e.g. snb 115,190 of 311,390). Header, grid cell and BCWS read one map: spiderActExpenses.
+const A = readAssignments(road), asgOnly = road.activities.reduce((t, a) => t + asgExpenses(asgTree(road, a.id, A)), 0);
+const spExp = spiderActExpenses(road), gridCol = [...spExp.values()].reduce((t, e) => t + e, 0);
+const S0 = {}, F1 = {}; for (const a of road.activities) { S0[a.id] = 0; F1[a.id] = 1; }
+const bcws = spiderEvaPanel(road, S0, F1, 0).series.find(x => /BCWS/.test(x.name)), bcwsEnd = bcws.pts[bcws.pts.length - 1].v;
+ok(near(gridCol, 2795219.12) && near(projectBac(road), gridCol) && near(bcwsEnd, gridCol), 'SP-ROAD-5: header BAC = grid Expenses total = BCWS at completion = 2,795,219.12 (BAC ' + projectBac(road).toFixed(2) + ', BCWS ' + bcwsEnd.toFixed(2) + ')');
+ok(near(spExp.get('snb'), 311390, 1) && near(asgOnly, 1652696.92), 'the cost center adds materials and activity costs to the assignment rows (snb 311,390; assignments only 1,652,696.92)');
+ok(moneyShort(projectBac(road), road.currency) === 'USD 2.80m', 'SP-ROAD-5 header text: USD 2.80m');
 const costs = E.computeCosts(riv, E.solveCPM(riv));
 ok(!near(costs.total, rivGrid), 'the engine schedule cost (time + idle + LDs) is a different number: it stays in the tooltip, not the BAC chip');
 ok(projectBac({ activities: [], resources: [] }) === 0, 'no activities: 0 (the chip shows —)');
