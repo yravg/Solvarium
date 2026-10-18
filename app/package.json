@@ -454,6 +454,8 @@
     "test:wc-ui": "node scripts/test-help-wave-c-ui.mjs",
     "test:help-e1-ui": "node scripts/test-help-e1-ui.mjs",
     "test:whatsnew": "node scripts/test-whatsnew.mjs",
+    "test:aud2-nav": "node scripts/test-aud2-nav.mjs",
+    "test:aud2-nav-ui": "node scripts/test-aud2-nav-ui.mjs",
     "test:whatsnew-ui": "node scripts/test-whatsnew-ui.mjs",
     "test:props-windows": "node scripts/test-props-windows.mjs",
     "test:help-e1-cost": "node scripts/test-help-e1-cost.mjs",
