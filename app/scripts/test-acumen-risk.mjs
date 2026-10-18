@@ -4,7 +4,7 @@
 // Semantics: TriGen, Normal, the help's spread example, the 1 % P-value window, Probability of Existence, events on the minute CPM.
 import { strToU8, zipSync } from 'fflate';
 import { parseUncertaintyTemplate, parseEventTemplate, impactRange, probRange, riskScore, readBook, readActivityUncertainty, readRiskRegister, sniffAcumen, scoreColor } from '../src/io/acumenRisk.js';
-import { trigenToTri, acumenSpec, acumenInverse, spreadShares, acumenPValue, simulateAcumen, acumenSummary, acumenModel, acumenDrivers, riskRangeFactor, acumenMitigation, acumenHistogram, dotnetRandom } from '../src/analysis/risk/acumen.js';
+import { trigenToTri, acumenSpec, acumenInverse, spreadShares, acumenPValue, simulateAcumen, acumenSummary, acumenModel, acumenDrivers, riskRangeFactor, acumenMitigation, acumenHistogram, dotnetRandom, roundEven } from '../src/analysis/risk/acumen.js';
 import { normalizeSettings, normalizeFiles, saveAcumen, loadAcumen } from '../src/analysis/risk/acumenState.js';
 import { networkFromProject } from '../src/analysis/parity/network.js';
 import { readAfwTree, readAcumenRiskResults, readRiskOutputs } from '../src/io/afw.js';
@@ -167,8 +167,8 @@ const DAY = 86400000;
 // C's driving path is A (14 d) unless B > 14 d, i.e. B's factor > 2.8: 10 % of iterations. Criticality A 90 %, B 10 %.
 // At P50 (1 % window, all B < 14 d) the drivers are A: risk 4 d from the event, no uncertainty; the event: 1 activity, up to 4 d.
 // The driver window counts from the latest finish (acumenDrivers, ASSUMED): driver P1 = the 1 % latest iterations, where B drives.
-// A second event E2 on A and B never occurs: the briefing still lists such an event ("FA7 ... has a total impact of 0 hour(s). It
-// impacts 4 activities"), counting its activities on the window's driving paths: A at P50, B at P1.
+// An event's activity count = the activities it delayed while on the driving path in ANY iteration: E1 counts A (1) also at P1,
+// where its total is 0 (A is off the window's paths). A second event E2 on A and B never occurs: count 0, so it is not listed.
 {
   const net = networkFromProject(proj([{ id: 'A', dur: 10 }, { id: 'B', dur: 5 }, { id: 'C', dur: 0, preds: [{ id: 'A' }, { id: 'B' }] }]), '2025-01-06');
   const r = simulateAcumen(net, { unc: new Map([[1, { spec: acumenSpec('uni', { min: 100, ml: 200, max: 300 }) }]]), track: [2],
@@ -177,12 +177,42 @@ const DAY = 86400000;
   const dv = acumenDrivers(r, 0, 50), D = 24 * H, A = dv.acts.find(x => x.i === 0);
   ok(near(dv.crit[0], 0.9, 0.01) && near(dv.crit[1], 0.1, 0.01) && dv.crit[2] === 1, `criticality on C's driving path: A ${dv.crit[0].toFixed(3)} (0.9), B ${dv.crit[1].toFixed(3)} (0.1), C itself 1`);
   ok(A && near(A.risk / D, 4) && A.unc === 0 && dv.acts.every(x => x.i !== 1), 'P50 drivers: A delayed 4 d by the event, B not on the path');
-  ok(dv.events.length === 2 && dv.events[0].id === 'E1' && near(dv.events[0].total / D, 4) && dv.events[0].acts === 1 && near(dv.events[0].upTo / D, 4), 'event driver: total 4 d, 1 activity, up to 4 d');
-  const e2 = dv.events[1] || {};
-  ok(e2.id === 'E2' && e2.total === 0 && e2.acts === 1, 'an event that never occurs: total 0, 1 activity (A) on the P50 paths');
+  ok(dv.events.length === 1 && dv.events[0].id === 'E1' && near(dv.events[0].total / D, 4) && dv.events[0].acts === 1 && near(dv.events[0].upTo / D, 4), 'event driver: total 4 d, 1 activity, up to 4 d');
   const top = acumenDrivers(r, 0, 1), B = top.acts.find(x => x.i === 1);
   ok(B && B.unc / D > 9 && !top.acts.some(x => x.i === 0), `driver P1 (latest 1 %): B's own uncertainty (${(B ? B.unc / D : 0).toFixed(2)} d over its 5 d) drives C, A is off the path`);
-  ok(top.events.length === 1 && (top.events[0] || {}).id === 'E2' && top.events[0].acts === 1, 'driver P1: only E2 is linked to the path (B), E1 is not');
+  ok(top.events.length === 1 && (top.events[0] || {}).id === 'E1' && top.events[0].total === 0 && top.events[0].acts === 1,
+    'driver P1: E1 total 0 (A off the window), 1 activity (A delayed on the path in other iterations); E2 never occurs, not listed');
+}
+// own path: A 10 d -SS-> B 5 d -FS-> C. B's driving link is SS, so only A's start drives: a sure 4 d event on A is not on C's path.
+{
+  const net = networkFromProject(proj([{ id: 'A', dur: 10 }, { id: 'B', dur: 5, preds: [{ id: 'A', type: 'SS' }] }, { id: 'C', dur: 0, preds: [{ id: 'B' }] }]), '2025-01-06');
+  const r = simulateAcumen(net, { track: [2], events: [{ id: 'E1', prob: 1, acts: [0], absolute: true, impact: { dist: 'uni', o: 4 * 24 * H, ml: 4 * 24 * H, p: 4 * 24 * H } }] }, { iterations: 100, trace: true });
+  const dv = acumenDrivers(r, 0, 50);
+  ok(near((r.samples[0][0] - net.dataDate) / DAY, 5) && dv.crit[0] === 1 && !dv.acts.some(x => x.i === 0) && dv.events.length === 0,
+    'SS-driven: A is on the walk (criticality 1) but not on the own path; E1 delays nothing there (not listed)');
+}
+// event draws: each event its own .NET Random(event seed XOR run seed), three NextDouble per iteration (u0 probability in the band,
+// u1 < it = occurs, u2 impact), the amount rounded to whole hours (half to even). Event seed 6, run seed 3: Random(5).
+{
+  ok(roundEven(2.5) === 2 && roundEven(3.5) === 4 && roundEven(2.4) === 2 && roundEven(2.6) === 3, '.NET Math.Round: half to even');
+  const net = networkFromProject(proj([{ id: 'A', dur: 10 }]), '2025-01-06');
+  const ev = { id: 'E', seed: 6, prob: 0.5, pMin: 0.2, pMax: 0.8, acts: [0], absolute: true, impact: { dist: 'uni', o: 10 * H, ml: 15 * H, p: 20 * H } };
+  const r = simulateAcumen(net, { events: [ev], track: [0], hourUnits: H }, { iterations: 40, seed: 3, durations: true });
+  const R = dotnetRandom(5), want = [];
+  for (let it = 0; it < 40; it++) { const p = 0.2 + 0.6 * R(), occ = R() < p, u = R(); want.push(10 * 24 * H + (occ ? roundEven((10 * H + 10 * H * u) / H) * H : 0)); }
+  ok(want.every((d, it) => r.durations[it] === d) && new Set(want).size > 2, 'event: Random(6 ^ 3) drawn 3 times per iteration, whole hours');
+  const r2 = simulateAcumen(net, { events: [{ ...ev, seed: undefined }], track: [0], hourUnits: H }, { iterations: 40, seed: 3, durations: true }), R2 = dotnetRandom(0 ^ 3);
+  ok(Array.from({ length: 40 }, () => { const p = 0.2 + 0.6 * R2(), occ = R2() < p, u = R2(); return 10 * 24 * H + (occ ? roundEven(10 + 10 * u) * H : 0); }).every((d, it) => r2.durations[it] === d),
+    'event without a seed: its index (0) stands for it');
+}
+// minutes: the schedule takes the sampled duration cut down to whole minutes, the Duration histogram the rounded value.
+// A 10 d Uniform 100-300 %: raw = 14400 (1 + 2 u) min with u = Random(1) in order.
+{
+  const net = networkFromProject(proj([{ id: 'A', dur: 10 }]), '2025-01-06');
+  const r = simulateAcumen(net, { unc: new Map([[0, { spec: acumenSpec('uni', { min: 100, ml: 200, max: 300 }) }]]), track: [0] }, { iterations: 20, seed: 1, durations: true });
+  const R = dotnetRandom(1), raw = Array.from({ length: 20 }, () => 10 * 24 * H * (1 + 2 * R()));
+  ok(raw.some(x => Math.round(x) !== Math.floor(x)) && raw.every((x, it) => r.samples[0][it] === net.dataDate + Math.floor(x) * 60000 && r.durations[it] === Math.round(x)),
+    'schedule: floor of the sampled minutes; durations: rounded');
 }
 // acumenModel: rows by activity code, a register event at its matrix level (Medium = (40, 60] d, absolute matrix, spread A / B 50:50)
 {
@@ -191,6 +221,13 @@ const DAY = 86400000;
   const register = { template: et, events: [{ id: 'R1', enabled: true, type: 'Threat', shape: 'tri', prob: 'High', sched: 'Medium', mitigation: { enabled: true }, post: { prob: 'Low', sched: 'Low' } }],
     links: ['A', 'B'].map(act => ({ act, risk: 'R1', cur: { minProb: 0.6, maxProb: 1 }, post: { minProb: 0, maxProb: 0.6 } })) };
   const m = acumenModel(net, { unc: rows, register, hourUnits: H, track: ['B'] });
+  ok(m.events[0].perAct.every(x => x.o === 20 * H && x.p === 30 * H && x.ml === 25 * H), 'Medium 40-60 h over A / B (10 d each): each link 20 / 25 / 30 h');
+  // A 1 d, B 2 d, A linked twice: one link per activity; shares 1/3, 2/3 -> A 13.3 -> 13 / 20 h, B 26.7 -> 27 / 40 h, Most Likely the middle
+  const net2 = networkFromProject(proj([{ id: 'A', dur: 1 }, { id: 'B', dur: 2, preds: [{ id: 'A' }] }]), '2025-01-06');
+  const reg2 = { ...register, links: ['A', 'B', 'A'].map(act => ({ act, risk: 'R1', cur: { minProb: 0.6, maxProb: 1 }, post: { minProb: 0, maxProb: 0.6 } })) };
+  const pa = acumenModel(net2, { register: reg2, hourUnits: H }).events[0];
+  ok(pa.acts.join() === '0,1' && pa.perAct[0].o === 13 * H && pa.perAct[0].p === 20 * H && pa.perAct[0].ml === 16.5 * H && pa.perAct[1].o === 27 * H && pa.perAct[1].p === 40 * H && pa.perAct[1].ml === 33.5 * H,
+    'per-link values: a repeated link counts once; range x share rounded to whole hours, Most Likely = (Min + Max) / 2');
   ok(m.unc.size === 1 && m.missing.join() === 'Z' && m.track.join() === '1', 'model: uncertainty by code, unknown code reported, tracked code');
   ok(m.events.length === 1 && near(m.events[0].prob, 0.8) && m.events[0].impact.o === 40 * H && m.events[0].impact.p === 60 * H && m.events[0].acts.join() === '0,1', 'event: High = mean of (0.6, 1) = 0.8, Medium = 40-60 (matrix unit x hour units), both links');
   const post = acumenModel(net, { register, mitigated: true, hourUnits: H });
