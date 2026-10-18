@@ -223,6 +223,14 @@ console.log('\n— Fuse screen (Assurance · Fuse) —');
     chk((h.match(/data-testid="fuse-cell"/g) || []).length === 9 && (h.match(/role="tab"/g) || []).length === 2 && h.includes('Missing Logic') && h.includes('Merge Hotspot'), 'one ribbon (the project) x the nine Schedule Quality metrics; two metric views');
     const hc = /<button[^>]*aria-label="Hard Constraints in P: 1 \(25%\) \(High\)"[^>]*>/.exec(h);
     chk(!!hc && /background:\s*#FF0000/i.test(hc[0]), 'Hard Constraints cell = 1 (25%), High, on Fuse red #FF0000 (the ARGB tripwire colour)');
+    // Score by hand: every Schedule Quality metric with a tripwire is Bad, so a record passes when it trips none. Insufficient Detail
+    // (Original Duration > 10 % of the 12-day project) trips A 4 d, B 5 d, C 2 d (C also Hard Constraints and Lags); Missing Logic and Leads trip D (no successor, a lead);
+    // the LOE E and the WBS summary F are outside every tripwire population -> 2 / 6 = 33 %, under 50 % = red
+    const sc = /<span data-testid="fuse-score"[^>]*>([^<]*)<\/span>/.exec(h);
+    chk(!!sc && sc[1] === '33%' && /aria-label="Score of P: 33%"/.test(sc[0]) && /background:\s*#FF0000/i.test(sc[0]), 'ribbon Score = 33 % (2 of 6 records trip no Bad metric), red under 50 %');
+    // Phase Analyzer: all dates fall in 2024 -> one phase column; its score counts the same records as the ribbon
+    chk((h.match(/data-testid="fuse-phase-row"/g) || []).length === 9 && (h.match(/data-testid="fuse-phase-cell"/g) || []).length === 9 && />2024<\/th>/.test(h), 'Phase Analyzer: one year phase (2024) x the nine metrics');
+    chk(/data-testid="fuse-phase-score"[^>]*>33%</.test(h), 'phase Score 2024 = the ribbon Score (33 %)');
     chk((html({ field: '_wbs1' }).match(/data-testid="fuse-ribbon"/g) || []).length === 2, 'ribbons by WBS level 1: Civil and (blank)');
     chk((html({ view: 1 }).match(/data-testid="fuse-cell"/g) || []).length === 16, 'DCMA 14 Point view: 16 metric columns');
     chk(html({}, null).includes('fuse-empty'), 'no XER: the screen says what it needs');
