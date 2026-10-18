@@ -2,13 +2,14 @@ import React, { useMemo, useState } from 'react';
 import './quality.css';
 import { parseXER, decodeXERBytes } from '../../../io/xer.js';
 import { readAfwMetrics } from '../../../io/afw.js';
-import { fuseRowsFromXer, fuseRibbons, evalMetric, fuseFormat, fieldKey, FUSE_LIBRARY, pickProj } from '../../../analysis/quality/fuse.js';
+import { fuseRowsFromXer, fuseRibbons, evalMetrics, fuseFormat, fieldKey, FUSE_LIBRARY, pickProj } from '../../../analysis/quality/fuse.js';
 import { tr } from '../../../i18n/index.js';
+import { engineApi } from '../../../engine/engineApi.js';
 
 // Assurance · Fuse: Acumen Fuse's S2 // Diagnostics ribbon analyzer on the imported P6 file. Ribbons down, the metrics of one metric view
 // across (Fuse column order), each cell = primary result over (secondary %) on its tripwire colour; a cell lists its activities below
 // (Activity Browser). Metric views = the built-in Schedule Quality (Fuse Schedule Index) and DCMA 14 Point groups, plus the groups of an
-// .afw workbook the user picks. Numbers = fuse.js evalMetric (golden: test-fuse-golden.mjs).
+// .afw workbook the user picks. Numbers = solvarium-fuse in WASM, else fuse.js evalMetric (engineApi.fuseMetrics; golden: test-fuse-golden.mjs, test-engine-wasm.mjs).
 const VARS = { floatcriticality: 30 }; // ASSUMED: Fuse's default Float Criticality project variable (all six owner goldens match with it)
 const argb = (c) => (/^#[0-9a-f]{8}$/i.test(c || '') ? '#' + c.slice(3) : c || null);
 const day = (d) => (d == null ? '—' : new Date(d * 86400000).toISOString().slice(0, 10));
@@ -34,7 +35,7 @@ export default function FuseMetrics({ ctx }) {
   const codeFields = useMemo(() => (xer && xer.tables.ACTVTYPE ? [...new Set(xer.tables.ACTVTYPE.rows.map(a => a.actv_code_type).filter(Boolean))] : []), [xer]);
   const field = bag.field || '';
   const ribbons = useMemo(() => (data ? fuseRibbons(data.rows, field) : []), [data, field]);
-  const grid = useMemo(() => ribbons.map(rb => view.metrics.map(m => evalMetric(m, rb.rows, data.project, VARS))), [ribbons, view, data]);
+  const grid = useMemo(() => ribbons.map(rb => engineApi.fuseMetrics({ metrics: view.metrics, rows: rb.rows, project: data.project, vars: VARS }, evalMetrics)), [ribbons, view, data]);
 
   if (!data || !data.rows.length) return <div className="panel" data-testid="fuse-empty"><div className="ph"><span className="lbl">{tr('ws.fuse.title')}</span></div><div style={{ padding: '10px 14px', fontSize: 12, color: '#5C6B60' }}>{tr('ws.fuse.no_xer')}</div></div>;
 

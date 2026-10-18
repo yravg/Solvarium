@@ -162,6 +162,39 @@ pub fn fields_risk(input: &str) -> String {
     .to_string()
 }
 
+/// RS-FUSE.2: Acumen Fuse metrics (`solvarium_fuse::eval_metric`) of `{ metrics, rows, project, vars }` JSON: `{"rows":[..]}`, one `evalMetric`
+/// result per metric over the same rows, or `{"error":..,"unsupported":true}` (the caller answers with fuse.js `evalMetric`).
+#[wasm_bindgen]
+pub fn fuse_metrics(input: &str) -> String {
+    fuse(input)
+        .map_or_else(
+            |why| refuse(format!("{why}: the JS Fuse engine answers")),
+            |rows| json!({ "rows": rows }),
+        )
+        .to_string()
+}
+
+fn fuse(input: &str) -> Result<Vec<Value>, String> {
+    let v: Value = serde_json::from_str(input).map_err(|e| format!("bad fuse input ({e})"))?;
+    let obj = |k: &str| {
+        v[k].as_object()
+            .map_or(Ok(Default::default()), solvarium_fuse::map_row)
+            .map_err(|e| e.to_string())
+    };
+    let (project, vars) = (obj("project")?, obj("vars")?);
+    let rows = solvarium_fuse::rows_from_json(&v["rows"]).map_err(|e| e.to_string())?;
+    v["metrics"]
+        .as_array()
+        .ok_or("metrics: not a list")?
+        .iter()
+        .map(|m| {
+            solvarium_fuse::eval_metric(m, &rows, &project, &vars)
+                .map(|r| r.to_json())
+                .map_err(|e| e.to_string())
+        })
+        .collect()
+}
+
 /// RS-FLD.4: the cost fields (`solvarium_fields::cost::spider_cost_rows`) of `spiderCostRows` input `{ tables, acts }`: `rows` = one
 /// `{ plan, fact, total, comps }` per activity, or `null` when the project has no cost components.
 #[wasm_bindgen]

@@ -205,6 +205,13 @@ export const engineApi = {
   fieldsFinance(input, js) { return this.fieldsVia('fields_finance', input, js); },
   fieldsEva(input, js) { return this.fieldsVia('fields_eva', input, js); },
   fieldsRisk(input, js) { return this.fieldsVia('fields_risk', input, js); },
+  // RS-FUSE.2: Acumen Fuse metrics { metrics, rows, project, vars } -> one evalMetric result per metric (js = fuse.js evalMetrics, so the Fuse
+  // library stays out of this chunk). A row value that is undefined has no JSON (and `k in row` sees it), so JS answers. ponytail: an array
+  // result keeps NaN in JS and reads null from Rust (shown only by a formula that returns a list; Fuse metrics return one number)
+  fuseMetrics(input, js) {
+    if (input.rows.some(r => Object.values(r).includes(undefined))) { this.ran('fuse_metrics: a row value that is undefined'); return js(input); }
+    return this.fieldsVia('fuse_metrics', input, js);
+  },
   // RS-WASM.2: createOptimizer (engine.js) with the same flag: a fast-path time search (isFastProject, not a domain dataset) steps in Rust
   // (SearchRun), draw for draw the JS fast optimizer; anything else, or a Rust refusal / error, is E.createOptimizer as before
   createOptimizer(project, opts = {}, jsCreate = createOptimizer) { // jsCreate: the page's engine (app.E), so its tests can count it

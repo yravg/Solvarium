@@ -353,6 +353,9 @@ export function evalMetric(metric, rows, project = {}, vars = {}) {
   return { primary, secondary, value, band: bandOf(metric.thresholds, value), ids: ids.map(r => r.id), error };
 }
 
+/** evalMetric of every metric over one ribbon, as engineApi.fuseMetrics({ metrics, rows, project, vars }) answers it (RS-FUSE.2). */
+export const evalMetrics = ({ metrics, rows, project, vars }) => metrics.map(m => evalMetric(m, rows, project, vars));
+
 /** Ribbons = the rows grouped by one field (Fuse field-based ribbons); field '' = one ribbon, the whole project. Blank values last. */
 export function fuseRibbons(rows, field) {
   if (!field) return [{ key: '', label: '', rows }];
