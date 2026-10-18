@@ -5,7 +5,7 @@ const S = {
   'ws.dk.help': ['Help', 'Bantuan'],
   'ws.dk.fold': ['Fold to a strip', 'Lipat jadi strip'],
   'ws.dk.fit_note': ['{name} folded to a strip to keep room for the Gantt. Click the strip to bring it back.', '{name} dilipat jadi strip agar Gantt tetap punya ruang. Klik strip untuk membukanya lagi.'],
-  'ws.dk.sel_none': ['Select an activity to see its details.', 'Pilih aktivitas untuk melihat detailnya.'],
+  'ws.dk.sel_none': ['Select an activity to see its details: click its row or bar in the Gantt, or its name in the Navigator, on the left.', 'Pilih aktivitas untuk melihat detailnya: klik baris atau batangnya di Gantt, atau namanya di Navigator, di sebelah kiri.'],
   'ws.dk.sel_many': ['{n} activities are selected. Pick one to see its details.', '{n} aktivitas dipilih. Pilih satu untuk melihat detailnya.'],
   'ws.dk.sel_wbs': ['{wbs} is a WBS row. Select an activity to see its details.', '{wbs} adalah baris WBS. Pilih aktivitas untuk melihat detailnya.'],
   'ws.dk.panes_menu': ['Panes menu', 'Menu panel'],

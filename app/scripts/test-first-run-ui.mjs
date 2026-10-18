@@ -44,6 +44,17 @@ for (const [hash, name] of [['', 'first view'], ['#tab=gantt', 'Gantt']]) {
   await page.context().close();
 }
 
+console.log('F7 the Notes / Why? panes say where to click');
+{
+  const page = await fresh('#tab=gantt');
+  for (const k of ['why', 'notes']) {
+    await page.click('[data-testid="insp-tab-' + k + '"]'); await page.waitForTimeout(300);
+    const txt = await page.locator('[data-testid="insp-pane-' + k + '"]').innerText().catch(() => '');
+    ok(/on the left/i.test(txt) && /row|bar/i.test(txt), k + ': the empty pane points at the Gantt rows on the left (' + txt.split('\n').find(l => /select|click/i.test(l)) + ')');
+  }
+  await page.context().close();
+}
+
 await browser.close();
 console.log(fails ? fails + ' FAILED' : 'all passed');
 process.exit(fails ? 1 : 0);
