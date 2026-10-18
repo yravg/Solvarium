@@ -232,19 +232,19 @@ export function solveTimeCpm(net, over = {}) {
         if (rs != null) v = Math.max(rs, dd);
         const lag0 = isDone && pt.status === 'Complete' ? 0 : l.lag;
         const lag = (pushed[p] || rs != null) && lag0 > 0 ? Math.max(lag0 - Math.max(lc.idx(dd) - lc.idx(act ?? dd), 0), 0) : lag0;
-        if (lag) v = lc.add(v, lag, false);
+        // a negative lag lands on a start moment, a positive one on a finish moment (P6's own TASKPRED aref: 348 / 348 links where the two differ)
+        if (lag) v = lc.add(v, lag, lag < 0);
         return rs != null ? Math.max(v, rs) : v;
       };
-      if (l.type === 'FS') cands.push([true, c.snapStart(at(EF[p], pt.actEnd)), p]);
-      else if (l.type === 'SS') cands.push([true, c.snapStart(at(ES[p], pt.actStart, true)), p]);
-      else if (l.type === 'FF') cands.push([false, c.snapFinish(at(EF[p], pt.actEnd)), p]);
-      else cands.push([false, c.snapFinish(at(ES[p], pt.actStart, true)), p]);
+      const raw = l.type === 'FS' || l.type === 'FF' ? at(EF[p], pt.actEnd) : at(ES[p], pt.actStart, true);
+      cands.push(l.type === 'FS' || l.type === 'SS' ? [true, c.snapStart(raw), p, raw] : [false, c.snapFinish(raw), p, raw]);
     }
     for (const [isStart, m] of cands) {
       if (isStart) es = Math.max(es, m); else efMin = efMin == null ? m : Math.max(efMin, m);
     }
     if (extStart && t.extES != null && t.status === 'NotStart') es = Math.max(es, c.snapStart(t.extES));
     for (const k of isDone ? [] : t.cstr || []) {
+      if (k.type === 'CS_MSO' && t.status === 'Active') continue; // the actual start replaces a start constraint (P6: 17 / 17 in-progress activities with a later one)
       if (k.type === 'CS_MSOA' || k.type === 'CS_MSO') es = Math.max(es, c.snapStart(k.t));
       else if (k.type === 'CS_MANDSTART') es = c.snapStart(k.t);
       else if (k.type === 'CS_MEOA' || k.type === 'CS_MEO') { const f = c.snapFinish(k.t); efMin = efMin == null ? f : Math.max(efMin, f); }
@@ -281,7 +281,13 @@ export function solveTimeCpm(net, over = {}) {
     const atDD = drv[i].every(p => pushed[p] && !P.pred[i].some(l => l.from === p && lagLeft(l, i) > 0)) && efMin == null && !(t.cstr || []).length;
     EF[i] = d > 0 ? c.add(es, d, false) : (t.type === 'finish' && !atDD ? c.snapFinish(es) : es);
     finishDrivers();
-    if (t.type === 'finish') ES[i] = EF[i];
+    if (t.type === 'finish') {
+      // a finish milestone held by its links sits on the latest moment they ask for, kept as is when that is working time or a shift
+      // start or end of its calendar, else on the next shift start (P6 stored early finish: 1,626 / 1,626 milestones whose links all leave not-started activities)
+      const raws = cands.filter(x => drv[i].includes(x[2]) && c.idx(x[3]) === c.idx(EF[i])).map(x => x[3]);
+      if (!atDD && raws.length && !(t.cstr || []).some(q => /^CS_(MSOA|MSO|MEOA|MEO|MANDSTART|MANDFIN)$/.test(q.type))) { const r = Math.max(...raws); EF[i] = c.snapStart(r) === r || c.snapFinish(r) === r ? r : c.snapStart(r); }
+      ES[i] = EF[i];
+    }
   }
 
   // ---- project finish for the backward pass
@@ -395,8 +401,9 @@ export function solveTimeCpm(net, over = {}) {
     const slidStart = t.status === 'Active' ? null : d > 0 ? c.startAt(Math.max(c.idx(ef) - d, 0)) : (t.type === 'start' ? c.snapStart(ef) : ef);
     drv[i] = (candsOf.get(i) || []).filter(([isStart, m]) => (isStart ? slidStart != null && m === slidStart : m === ef)).map(x => x[2]);
     if (t.status === 'Active') { RS[i] = c.startAt(Math.max(c.idx(ef) - d, 0)); continue; } // the actual start stays; only the remaining work slides
-    ES[i] = d > 0 ? c.startAt(Math.max(c.idx(ef) - d, 0)) : (t.type === 'start' ? c.snapStart(ef) : ef);
-    if (t.type === 'finish') ES[i] = EF[i];
+    // a zero-duration task sits on a start moment like a start milestone (P6: a slide to a shift start keeps that start, not the previous shift end)
+    ES[i] = d > 0 ? c.startAt(Math.max(c.idx(ef) - d, 0)) : (t.type !== 'finish' ? c.snapStart(ef) : ef);
+    if (t.type === 'finish') ES[i] = EF[i]; else if (d === 0) EF[i] = ES[i];
   }
 
   // ---- LOE and WBS summary: span their links / members. A WBS summary never drives; P6's longest path runs through a level of effort
@@ -463,7 +470,8 @@ export function solveTimeCpm(net, over = {}) {
       const toStart = l.type === 'FS' || l.type === 'SS', fromFinish = l.type === 'FS' || l.type === 'FF';
       if (o.override && (st.status === 'Complete' || (st.status === 'Active' && toStart) || (t.status === 'Active' && !fromFinish))) continue;
       const base = fromFinish ? EF[i] : t.status === 'Active' ? RS[i] ?? ES[i] : ES[i];
-      const req = l.lag ? lagCal(i, s).add(base, l.lag, false) : base;
+      // the lag as the forward pass counts it: what is left of an in-progress activity's start-side lag (P6's TASKPRED aref is the data date once it has run)
+      const lc = lagCal(i, s), lg = lagOut(l, lc), req = lg ? lc.add(base, lg, lg < 0) : base;
       const at = st.status === 'Complete' ? Math.max(doneES[s] ?? dd, dd) : !toStart ? EF[s] : st.status === 'Active' ? RS[s] ?? ES[s] : ES[s];
       const d = c.idx(at) - c.idx(req);
       if (g == null || d < g) g = d;

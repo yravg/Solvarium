@@ -532,6 +532,31 @@ console.log('P6 late dates on a calendar written with one-digit hours');
   ok(b0.LS === U(2024, 10, 22, 8) && b0.TF === 48, 'written 08:00: LS Tue 22/10 08:00, TF 48 h');
 }
 
+console.log('P6 moments: started constraints, zero-duration slides, negative lags, finish milestones, started lags in free float');
+{
+  // an in-progress activity with no work left and a start-on constraint after the data date finishes at the data date: the actual start replaces the constraint
+  const a0 = networkFromXer(xer({ tasks: [{ code: 'A', h: 8, status: 'TK_Active', cstr: 'CS_MSO', cstrDate: '2024-10-16 08:00', p6: { act_start_date: '2024-10-10 08:00', remain_drtn_hr_cnt: 0 } }, { code: 'B', h: 8 }], links: [['A', 'B']] }));
+  const r0 = solveTimeCpm(a0), c1 = a0.cals[1];
+  ok(c1.idx(r0.EF[code(a0, 'A')]) === c1.idx(U(2024, 10, 14, 8)) && r0.ES[code(a0, 'B')] === U(2024, 10, 14, 8), 'started, 0 h left, MSO Wed 16/10: finishes at the data date Mon 08:00, B starts Mon 08:00 (not Wed)');
+  // a zero-duration task (not a milestone) that slides ALAP to its successor's start keeps that start (Wed 08:00), not the previous shift end (Tue 17:00)
+  const z = networkFromXer(xer({ tasks: [{ code: 'A', h: 8 }, { code: 'C', h: 0, cstr: 'CS_ALAP' }, { code: 'L', h: 16 }, { code: 'B', h: 8 }], links: [['A', 'C'], ['C', 'B'], ['L', 'B']] }));
+  const rz = solveTimeCpm(z), iz = code(z, 'C');
+  ok(rz.ES[iz] === U(2024, 10, 16, 8) && rz.EF[iz] === U(2024, 10, 16, 8), 'ALAP zero-duration task slid to B (Wed 08:00): ES = EF = Wed 08:00');
+  // a negative lag lands on a start moment: L (16 h, Mon-Tue), P (8 h, Wed) -FF -8 h-> finish milestone M: M at Wed 08:00 (Tue 17:00 on finish semantics)
+  const n = networkFromXer(xer({ tasks: [{ code: 'L', h: 16 }, { code: 'P', h: 8 }, { code: 'M', h: 0, type: 'TT_FinMile' }], links: [['L', 'P'], ['P', 'M', 'FF', -8]] }));
+  const rn = solveTimeCpm(n);
+  ok(rn.EF[code(n, 'M')] === U(2024, 10, 16, 8), 'FF -8 h from a Wed 17:00 finish: finish milestone at Wed 08:00');
+  // a finish milestone held at a non-working moment of its calendar takes the next shift start: P (10 h on 24 h) ends Mon 18:00 -> M Tue 08:00, and
+  // Q (24 h calendar, 6 h, FF 0 into M) measures its free float against that moment: Mon 14:00 to Tue 08:00 on the 24 h calendar = 18 h
+  const f = networkFromXer(xer({ tasks: [{ code: 'P', h: 10, cal: 2 }, { code: 'Q', h: 6, cal: 2 }, { code: 'M', h: 0, type: 'TT_FinMile' }, { code: 'Z', h: 40 }], links: [['P', 'M'], ['Q', 'M', 'FF']] }));
+  const rf = solveTimeCpm(f);
+  ok(rf.EF[code(f, 'M')] === U(2024, 10, 15, 8) && rf.FF[code(f, 'Q')] === 18 * 60, 'finish milestone after a Mon 18:00 finish: Tue 08:00; 24 h FF predecessor free float 18 h');
+  // free float of an in-progress activity counts only what is left of its start-side lag: P started Mon 07/10 (8 h left), SS 16 h -> Q, which L (16 h)
+  // holds to Wed 08:00. The lag has run by the data date, so P's free float is Mon 08:00 to Wed 08:00 = 16 h (0 h with the whole lag counted again)
+  const g = networkFromXer(xer({ tasks: [{ code: 'P', h: 40, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: 8 } }, { code: 'L', h: 16 }, { code: 'Q', h: 8 }, { code: 'Z', h: 40 }], links: [['P', 'Q', 'SS', 16], ['L', 'Q']] }));
+  ok(solveTimeCpm(g).FF[code(g, 'P')] === 16 * 60, 'in-progress SS lag already run: free float 16 h to the successor held by L');
+}
+
 console.log('parity round trip');
 const withDates = (spec, net, res, tweak = {}) => ({
   ...spec,
