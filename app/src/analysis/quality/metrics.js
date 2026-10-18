@@ -4,8 +4,7 @@
 import { criticalPathTest, minuteCriticalPathTest, cpli } from './schedule.js';
 import { DEFAULT_THRESHOLDS, cpliMissing } from './dcma14.js';
 import { runGuards } from './integrity.js';
-import { wdBetween, solveCPM } from '../../engine/engine.js';
-import { cpmWithCalc } from '../../workspace/logic/calcEngine.js';
+import { wdBetween } from '../../engine/engine.js';
 import { activityBac } from '../gantt/progress.js';
 
 // ---------- tiny filter language: identifiers, numbers, = ≠ != < ≤ <= > ≥ >=, AND OR NOT, parentheses ----------
@@ -308,13 +307,10 @@ function special(def, s) {
     if (!t.id) return { value: null, ids: [], result: 'warn', text: '—', why: 'no not-started critical activity' };
     return { value: t.finishShift, num: t.finishShift, ids: t.pass ? [] : [t.id], result: t.pass ? 'pass' : 'fail', text: 'finish +' + t.finishShift + ' wd', cpt: t };
   }
-  if (def.special === 'cpt_days') { // engine days, as the Validation tab measures it; nothing to test = warn
-    const cand = s.acts.filter(a => a.crit && a.dur > 0 && a.status === 'NotStart' && !a.loe).sort((x, y) => x.es - y.es || x.tf - y.tf || (x.id < y.id ? -1 : 1))[0];
-    if (!cand) return { value: null, ids: [], result: 'warn', text: '—', why: 'no not-started critical activity' };
-    const re = cpmWithCalc({ ...s.project, activities: s.project.activities.map(a => (a.id === cand.id ? { ...a, dur: a.dur + 10 } : a)) }); // with the calculation options (audit v2 D1)
-    if (!re.ok) return { value: null, ids: [], result: 'warn', text: '—', why: 'could not re-solve with ' + cand.id + ' delayed' };
-    const finishShift = re.makespan - s.cpm.makespan, ok = finishShift === re.EF[cand.id] - s.cpm.EF[cand.id];
-    return { value: finishShift, num: finishShift, ids: ok ? [] : [cand.id], result: ok ? 'pass' : 'fail', text: 'finish +' + finishShift + ' d', cpt: { id: cand.id, finishShift, actShift: re.EF[cand.id] - s.cpm.EF[cand.id] } };
+  if (def.special === 'cpt_days') { // the day grid's criticalPathTest (calculation options, wd of the delayed activity's calendar); nothing to test = warn
+    const t = criticalPathTest(s);
+    if (!t.id) return { value: null, ids: [], result: 'warn', text: '—', why: 'no not-started critical activity' };
+    return { value: t.finishShift, num: t.finishShift, ids: t.pass ? [] : [t.id], result: t.pass ? 'pass' : 'fail', text: 'finish +' + t.finishShift + ' wd', cpt: t };
   }
   if (def.special === 'start_peak') {
     const work = s.acts.filter(a => a.dur > 0 && (!def.open || a.incomplete)), n = work.length || 1, by = new Map();
