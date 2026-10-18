@@ -866,6 +866,42 @@ export const CATALOG = [
   "cluster": "wb"
  },
  {
+  "id": "F110",
+  "name": "Calculation options: progress logic, critical by total float or longest path, data date, honoured or display only",
+  "short": "Calculation options",
+  "category": "plan",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "fx2"
+ },
+ {
+  "id": "F111",
+  "name": "Out-of-sequence progress: links whose successor progressed before FS / SS / FF / SF + lag allow, with click-to-Gantt",
+  "short": "Out-of-sequence progress",
+  "category": "control",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "fx2"
+ },
+ {
+  "id": "F112",
+  "name": "As-planned vs as-built: baseline version against an update, planned vs actual dates, variances, slipped activities",
+  "short": "As-planned vs as-built",
+  "category": "compare",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "fx2"
+ },
+ {
+  "id": "F113",
+  "name": "TIA wizard: updates, delay events with fragnets, completion delta in wd and cd, became critical, AACE 29R-03 MIP 3.6 / 3.7",
+  "short": "TIA wizard",
+  "category": "compare",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "fx2"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",

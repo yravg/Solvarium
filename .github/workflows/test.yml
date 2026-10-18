@@ -378,6 +378,7 @@ jobs:
       - run: npm run test:history
       - run: npm run test:halfstep
       - run: npm run test:tia
+      - run: npm run test:aud2-forensic
       - run: npm run test:logic-gen
       - run: npm run test:trial
       - run: npm run test:revision-diff

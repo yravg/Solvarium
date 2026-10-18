@@ -4,8 +4,8 @@ import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey, forgetRevisions, tiaStoreFor } from './useRevisions.js';
 import { EotPanel, useRegister, exportRegister } from './EotRegister.jsx';
 import { withNoticeDefault } from '../../../analysis/forensics/eot.js';
-import { MIP_TIA, PARTIES, insertFragnets, impact, tiaRun, updateBefore, tiaPackHtml, tiaRows, validateFragnet, resolveId, overlayRows, attachmentOf, ATTACH_MAX } from '../../../analysis/forensics/tia.js';
-import { download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
+import { MIP_TIA, PARTIES, insertFragnets, impact, tiaRun, updateBefore, tiaPackHtml, tiaReportMd, tiaRows, validateFragnet, resolveId, overlayRows, attachmentOf, ATTACH_MAX } from '../../../analysis/forensics/tia.js';
+import { download, rowsCsv } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysIso } from '../../../analysis/forensics/rev.js';
 import { createStore } from '../../../projects/store.js';
 import { TIA_EVENT, TIA_ROWS, TIA_FOOT, EOT_REGISTER } from '../../../analysis/forensics/demo.js';
@@ -151,7 +151,7 @@ export default function Tia({ ctx }) {
     const r = demo ? { mip: 'MIP 3.7', rows: TIA_ROWS.map((x) => ({ ev: { id: x.ev, title: x.title }, window: { n: x.w.slice(1, 2), a: x.into, b: x.w.split('→ ')[1] }, into: { label: x.into }, rows: ['M040', 'M050', 'M060'].map((m, k) => ({ id: m, days: x.d[k] })), sum: x.sum, finish: null })) } : run;
     const title = demo ? 'Riverside · 30 · TIA pack (demo data)' : tr('forensics.tia_pack', { name: ctx.meta.name });
     if (fmt === 'csv') return download('tia-impact.csv', rowsCsv(tiaRows(r)), 'text/csv');
-    if (fmt === 'md') return download('tia-impact.md', `# ${title}\n\nAACE 29R-03 ${r.mip} · ${tr('forensics.working_days_no_currency_in_this_table')}\n\n` + rowsMd(tiaRows(r)), 'text/markdown');
+    if (fmt === 'md') return download('tia-impact.md', tiaReportMd(r, title), 'text/markdown'); // AUD2-D4: method, wd + cd, became critical
     download('tia-pack.html', tiaPackHtml(r, title), 'text/html');
   };
 
