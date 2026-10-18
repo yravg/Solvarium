@@ -226,7 +226,7 @@ PRESETS.DCMA14 = { label: 'DCMA 14', readOnly: true, custom: EXTRAS_DEFS, metric
   strict(1, 'LG1', lowPct(T0.logicPct)), strict(2, 'LG2', zero), strict(3, 'LG3', lowPct(T0.lagsPct)), strict(4, 'LG4', highPct(T0.fsPct)),
   strict(5, 'CN1', lowPct(T0.hardPct)), strict(6, 'FL1', { ...lowPct(T0.floatPct), filter: POP + ' AND tf_wd > ' + T0.floatWd }),
   strict(7, 'FL2', { ...zero, denominator: POP }), strict(8, 'DU1', { ...lowPct(T0.durPct), filter: POP + ' AND task AND rem > ' + T0.durWd }),
-  strict(9, 'PR3', zero), strict(10, 'RC1', { report: true }), strict(11, 'PR1', lowPct(T0.missedPct)), strict(12, 'CP1'),
+  strict(9, 'PR3', zero), strict(10, 'RC1', { report: true, name: 'Resources · work without resources' }), strict(11, 'PR1', lowPct(T0.missedPct)), strict(12, 'CP1'),
   strict(13, 'CP2', { ...highRatio(T0.cpli), needs: [], target: 'baseline' }), strict(14, 'PR2', highRatio(T0.bei)),
   ...EXTRAS_DEFS.map(d => [d.code, 0, { group: 'extras' }])]) };
 PRESETS.GAO.readOnly = true;
