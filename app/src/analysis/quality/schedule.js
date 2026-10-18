@@ -29,7 +29,8 @@ export function scheduleOf(project, cpm) {
   const nPred = {}, nSucc = {};
   for (const a of project.activities) for (const p of a.preds || []) {
     if (!known.has(p.id)) continue;
-    links.push({ from: p.id, to: a.id, type: p.type || 'FS', lag: p.lag || 0 });
+    const sp = p.spider; // a Spider link whose lag is a share / quantity of the reference activity's volume (io/spider.js)
+    links.push({ from: p.id, to: a.id, type: p.type || 'FS', lag: p.lag || 0, volume: !!(sp && (sp.lagType === 'Volume' || /volume/i.test(sp.lagUnit || ''))) });
     nPred[a.id] = (nPred[a.id] || 0) + 1; nSucc[p.id] = (nSucc[p.id] || 0) + 1;
   }
   const acts = project.activities.map(a => {
@@ -80,17 +81,18 @@ export const population = s => s.acts.filter(a => a.incomplete && !a.loe);
 // Relationship population for #2-4: links whose successor is incomplete.
 export const linkPopulation = s => s.links.filter(l => { const b = s.byId.get(l.to); return b && b.incomplete; });
 
-/** Critical path test: delay the earliest not-started critical activity and re-run CPM. */
+/** Critical path test: delay the earliest not-started critical activity and re-run CPM. Delay, activity shift and finish shift are all
+ * working days of the delayed activity's calendar (`unitCal`), so the three compare in one unit (AUD2-C5). */
 export function criticalPathTest(s, delay = 10) {
   if (!s.cpm) return null;
   const cand = s.acts.filter(a => a.crit && a.dur > 0 && a.status === 'NotStart' && !a.loe)
     .sort((x, y) => x.es - y.es || x.tf - y.tf || (x.id < y.id ? -1 : 1))[0];
   if (!cand) return { id: null, delay, finishShift: 0, actShift: 0, pass: false };
   const re = solveCPM(s.project, { durOverride: { [cand.id]: cand.dur + delay } });
-  if (!re.ok) return { id: cand.id, delay, finishShift: 0, actShift: 0, pass: false };
-  const finishShift = wdBetween(s.defCal, s.makespan, re.makespan);
-  const actShift = wdBetween(cand.cal, s.cpm.EF[cand.id], re.EF[cand.id]);
-  return { id: cand.id, name: cand.name, delay, finishShift, actShift, pass: finishShift > 0 && finishShift === actShift };
+  if (!re.ok) return { id: cand.id, delay, finishShift: 0, actShift: 0, pass: false, unitCal: cand.calId };
+  const finishShift = signedWd(cand.cal, s.makespan, re.makespan);
+  const actShift = signedWd(cand.cal, s.cpm.EF[cand.id], re.EF[cand.id]);
+  return { id: cand.id, name: cand.name, delay, finishShift, actShift, unitCal: cand.calId, pass: finishShift > 0 && finishShift === actShift };
 }
 
 /** Critical path test on the minute-resolution analysis CPM (parity/api analysisDates output), gated on P6 parity:

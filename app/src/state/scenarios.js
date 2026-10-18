@@ -184,7 +184,7 @@ export const scenarioActions = {
       return { blocked };
     }
     const scheme = this.activeScheme(), label = schemeLabel(scheme);
-    const findings = runHealth(this.project, this.cpmForView(), scheme); // the Spider CPM under the Spider profile
+    const findings = runHealth(this.project, this.cpmForView(), scheme, this.healthOpts()); // the Spider CPM and the Spider / RCS profile under the Spider profile
     const c = dcmaSummary(findings);
     this.setState({ dcma: findings, dcmaScheme: label, dcmaBlocked: false });
     this.pushUpdate('dcma', 'Health checks run · ' + label, `${c.pass} pass · ${c.warn} warn · ${c.fail} fail`);

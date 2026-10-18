@@ -223,7 +223,7 @@ if (sec('F08/F09 metric library and schemes', 'metrics')) {
     bent.activities[4].preds = [...(bent.activities[4].preds || []), { id: bent.activities[1].id, type: 'SS', lag: -2 }];
     bent.activities[7].dur = 30; bent.activities[9].req = {}; bent.activities[2].preds = [];
     for (const [label, q] of [['Riverside Depot', riv], ['edited copy', bent], ['with progress', p]]) {
-      const c = solveCPM(q), F = runHealth(q, c), R = runScheme(presetScheme('VALIDATION'), scheduleOf(q, c)), [st, sc, mx] = OLD[label];
+      const c = solveCPM(q), F = runHealth(q, c, presetScheme('VALIDATION')), R = runScheme(presetScheme('VALIDATION'), scheduleOf(q, c)), [st, sc, mx] = OLD[label];
       const got = [F.map(f => f.status[0]).join(''), dcmaHealthScore(F), F.map(f => +(+f.metric).toFixed(4)).join()];
       ok(got[0] === st && got[1] === sc && got[2] === mx && Math.round(R.composite) === sc, `Validation tab preset on ${label}: same results, counts and health as the removed suite (${got.join(' · ')})`);
     }
@@ -367,13 +367,14 @@ if (sec('F08/F09 Metrics screen', 'metrics')) {
   const ctx = ctxOf('metrics', buildConstruction(), { an: bag, setAn: (a, p) => { bag[a] = { ...bag[a], ...p }; } });
   const r = render('metrics', ctx);
   const nRows = (r.match(/data-testid="metric-[A-Z]+\d+"/g) || []).length, shown = (r.match(/showing \d+ of \d+/) || [''])[0];
-  ok(nRows === 57 && shown === 'showing 57 of 57' && r.includes('data-testid="metric-VT1"') && r.includes('not computable · no baseline dates'), 'real project: 44 library rows + the 13 of the default Validation tab set, missing baseline named (' + nRows + ', ' + shown + ')');
+  ok(nRows === 48 && shown === 'showing 48 of 48' && r.includes('data-testid="metric-EX1"') && r.includes('not computable · no baseline dates'), 'real project: 44 library rows + the 4 Solvarium extras of the default strict DCMA 14 set, missing baseline named (' + nRows + ', ' + shown + ')');
   const custom = { code: 'ZZ1', name: 'Milestones with hard constraints', cat: 'Constraints', scope: 'acts', filter: 'incomplete AND ms AND hard', denominator: null, bands: { pass: 0, warn: 0 }, direction: 'lower', formula: 'count(ms AND hard)' };
   bag.quality.scheme = importScheme(JSON.stringify({ ...presetScheme('GAO'), metrics: [...presetScheme('GAO').metrics, { code: 'ZZ1', weight: 4 }], custom: [custom] }));
   const r2 = render('metrics', ctxOf('metrics', buildConstruction(), { an: bag }));
   ok(r2.includes('data-testid="metric-ZZ1"') && r2.includes('14 metrics · JSON') && r2.includes('GAO-style'), 'imported profile: custom metric listed, scheme size follows');
   ok(h.includes('data-testid="metric-drill"') && h.includes('A1280') && h.includes('Screed drying') && h.includes('data-testid="metric-drill-csv"'), 'T-26-03: demo drill-down list panel with CSV button');
-  ok(r.includes('lists 0 activities') && !r.includes('data-testid="metric-drill"'), 'T-26-03: no list panel when the metric counted nothing');
+  const r0 = render('metrics', ctxOf('metrics', buildConstruction(), { an: { quality: { scheme: presetScheme('VALIDATION') } } })); // strict DCMA 14 opens on the failing lags row
+  ok(r0.includes('lists 0 activities') && !r0.includes('data-testid="metric-drill"') && r.includes('data-testid="metric-drill"'), 'T-26-03: no list panel when the metric counted nothing');
   ok(r2.includes('data-testid="weight-total"') && /Weight total<\/span><span class="v"[^>]*>\d+</.test(r2) && r2.includes('information only') && !/must total 100/i.test(r2), 'T-27-02: weight total shown as information, no 100 rule');
   const csv = actsCsv([{ id: 'A1', name: 'Pour, slab "B"', wbs: '1.2', value: 'TF 3 wd', start: 'd1', finish: 'd2', tf: 3 }]);
   ok(csv.split('\r\n')[0] === 'ID,Name,WBS,Value,Start,Finish,TF wd' && csv.includes('"Pour, slab ""B"""') && csv.endsWith('\r\n'), 'T-26-03: drill CSV header and quoting');
@@ -426,7 +427,7 @@ if (sec('F10 scorecard', 'scorecard')) {
   const h = render('scorecard', ctxOf('scorecard', null));
   ok(h.includes('78.0') && h.includes('L3 · Defined') && h.includes('Screed drying') && h.includes('RVS-30'), 'demo renders the artboard values');
   const r = render('scorecard', ctxOf('scorecard', buildConstruction()));
-  ok(r.includes('data-testid="scorecard-reading"') && (r.match(/data-testid="headline-VT\d+"/g) || []).length === 13 && r.includes('data-testid="scorecard-set"') && r.includes('Validation tab') && !r.includes('RVS-30'), 'real project: headline cards come from the active set (13 of the default Validation tab set), weights editor points to Metrics');
+  ok(r.includes('data-testid="scorecard-reading"') && (r.match(/data-testid="headline-[A-Z]{2}\d"/g) || []).length === 17 && r.includes('data-testid="scorecard-set"') && r.includes('DCMA 14') && !r.includes('RVS-30'), 'real project: headline cards come from the active set (the 13 scored DCMA 14 checks + 4 Solvarium extras of the default set; #10 is a report row), weights editor points to Metrics');
   ok(sc.floatBins.every(b => b.ids.length === b.n) && sc.wbs.every(w => w.ids.length === w.flags) && sc.cards.every(k => k.ids.every(id => sc.acts[id])) && sc.wbs.every(w => w.ids.every(id => sc.acts[id][1] === w.name)), 'T-28-03: every card, WBS row and float bar lists its offending activities by name');
   ok(r.includes('data-testid="scorecard-how-toggle"') && (r.match(/data-testid="wbs-row-/g) || []).length === sc.wbs.length && (r.match(/data-testid="float-bar"/g) || []).length === 7, 'T-28-03: rows and bars clickable, "How is this scored?" toggle shown');
   {
@@ -532,7 +533,7 @@ if (sec('F11 ribbon', 'ribbon')) {
   ok(h.includes('data-testid="ribbon-screen"') && h.includes('CN1 Hard constraints × 1.5 Services &amp; commissioning') && h.includes('MEP first fix') && h.includes('12 scored · 1 n/c'), 'demo renders the artboard values');
   const rr = renderLayout('below', 'ribbon', ctxOf('ribbon', buildConstruction(), { an: { quality: { scheme: presetScheme('DCMA') } } }));
   const rv = renderLayout('below', 'ribbon', ctxOf('ribbon', buildConstruction()));
-  ok(rv.includes('data-testid="ribbon-VT1"') && !rv.includes('data-testid="ribbon-LG3"'), 'T-26-11: with no set of its own the ribbon reads the default Validation tab set');
+  ok(rv.includes('data-testid="ribbon-EX1"') && rv.includes('data-testid="ribbon-LG3"') && !rv.includes('data-testid="ribbon-VT1"'), 'T-26-11: with no set of its own the ribbon reads the default strict DCMA 14 set');
   ok(rr.includes('data-testid="ribbon-LG3"') && !rr.includes('MEP first fix') && rr.includes('Update 1') && rr.includes('Lags fail in'), 'real project: computed ribbon and reading');
   const rs = renderLayout('side', 'ribbon', ctxOf('ribbon', buildConstruction()));
   ok(rs.includes('data-layout="side"') && rs.includes('Time period') && rs.includes('Failing activities') && !rs.includes('Ribbon score') && rs.includes('data-testid="ribbon-layout-below"'), 'Simple layout: failing activities beside the grid, Time period axis, no score row, a toggle back to Detail');
@@ -831,7 +832,7 @@ if (sec('WP1 quality: DCMA preset, #10/#11, long lags, standards, drill sort, fl
     const md = scorecardMarkdown(buildScorecard(s, { meta: {}, startDate: '2024-07-15', scheme: presetScheme('VALIDATION') }), { name: 'X' });
     ok(md.includes('## By category (sub-score)') && md.includes('| Logic | Logic |'), 'Markdown scorecard has the by-category table');
     // trend: the same scoring the portfolio uses
-    const p1 = buildConstruction(), p2 = buildConstruction(); p2.activities[4].preds = [];
+    const p1 = buildConstruction(), p2 = buildConstruction(); p2.activities[4].preds = []; p2.activities[7].preds = []; // 2 / 30 open starts: over the strict DCMA 14 5 %
     const tr2 = scoreTrend(E, [{ key: 'a', label: 'Update 1', project: p1, startDate: '2024-07-15' }, { key: 'b', label: 'Update 2', project: p2, startDate: '2024-07-15' }, { key: 'c', label: 'broken', project: null }]);
     const row = portfolioRow(E, { id: 'p1', code: 'P1', name: 'x', kind: 'my', updated_at: '2026-01-01' }, [{ cutoff: { id: 'a', label: 'Update 1', cutoff_date: '2026-01-01' }, project: p1, startDate: '2024-07-15' }, { cutoff: { id: 'b', label: 'Update 2', cutoff_date: '2026-01-08' }, project: p2, startDate: '2024-07-15' }], null);
     ok(tr2.length === 2 && tr2.map(t => t.score).join() === row.trend.join() && tr2[0].score !== tr2[1].score, 'score trend = the portfolio trend column (' + tr2.map(t => t.score).join(' → ') + '); an unsolvable version is skipped');

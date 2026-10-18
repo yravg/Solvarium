@@ -12,7 +12,7 @@
 import { spiderAnalysis, spiderF19Options } from '../analysis/parity/api.js';
 import { computeSpiderDrag } from '../analysis/parity/spiderDrag.js';
 import { spiderParity, spiderParityRsc, PARITY_FIELDS } from '../analysis/parity/spiderParity.js';
-import { runSpiderLevel, levelledForApp, cpmForApp, LEVEL_FIELDS } from '../analysis/parity/spiderLevel.js';
+import { runSpiderLevel, levelledForApp, cpmForApp, LEVEL_FIELDS, rscCriticalPathTest } from '../analysis/parity/spiderLevel.js';
 import { startRscDrag, levelAsync } from '../analysis/parity/spiderDragPool.js';
 import { BIG } from '../workspace/logic/offPage.js';
 import { syncSpiderSource, EDIT_KINDS } from '../io/spiderEdit.js';
@@ -112,6 +112,8 @@ export const spiderActions = {
 
   // ---------- the Spider view ----------
   spiderRunOf(plan) { return plan ? runs.get(plan) || null : null; },
+  /** runHealth options of the profile on screen (AUD2-C9): the Spider / RCS profile, and the resource-critical path test of the Spider RSC plan when one is on screen */
+  healthOpts() { return this.calcProfile() === 'spider' ? { profile: 'spider', rcpt: rscCriticalPathTest(this.spiderRunOf(this.leveled)) } : {}; },
   /** the Spider view of the schedule on screen, or null (other profile, a crash step, a search in progress, an AIRL plan) */
   spiderDisplay(dd) {
     if (!this.spiderOn() || !dd || dd.crashed) return null;

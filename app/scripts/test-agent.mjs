@@ -95,17 +95,19 @@ const p = E.buildConstruction();
   check('replan after remove solves', E.solveCPM({ ...proj, calendars: p.calendars, horizon: p.horizon }).ok);
 }
 
-// 9. schedule health = the active metric set (default: Validation tab preset VT1-VT13); the old 13-check suite is gone (T-24-09)
+// 9. schedule health = the active metric set (default: the strict DCMA 14 + 4 Solvarium extras, AUD2-C1/C10; was the Validation tab preset VT1-VT13)
 {
   const { runHealth, dcmaSummary, dcmaHealthScore, buildHealthReportMd } = await import('../src/agent/dcma.js');
   const { presetScheme } = await import('../src/analysis/quality/metrics.js');
   const cpmP = E.solveCPM(p);
   const f = runHealth(p, cpmP);
   const c = dcmaSummary(f);
-  check('health runs the 13 Validation tab metrics', f.length === 13 && f.every((x, i) => x.code === 'VT' + (i + 1)), `${f.length} checks: ${c.pass} pass ${c.warn} warn ${c.fail} fail`);
+  check('health runs the strict DCMA 14 (numbered 1..14) + 4 Solvarium extras', f.length === 18 && f.slice(0, 14).every((x, i) => x.no === i + 1 && x.group === 'dcma') && f.slice(14).every((x, i) => x.code === 'EX' + (i + 1) && x.group === 'extras'), `${f.length} checks: ${c.pass} pass ${c.warn} warn ${c.fail} fail`);
+  const fv = runHealth(p, cpmP, presetScheme('VALIDATION')); // the old 13-check set stays selectable
+  check('the Validation tab preset still runs its 13 checks', fv.length === 13 && fv.every((x, i) => x.code === 'VT' + (i + 1)));
   check('DCMA check ids unique', new Set(f.map(x => x.id)).size === f.length);
   const nonFs = f.find(x => x.id === 'dcma-fs-only');
-  check('construction has non-FS links flagged', nonFs.status === 'warn', nonFs.message);
+  check('construction #4 FS share 39 / 41 links passes (>= 90 %)', nonFs.status === 'pass' && nonFs.text === '39 / 41 (95.1%)', nonFs.message);
   const ms = f.find(x => x.id === 'dcma-short-duration');
   check('milestones not failed', ms.status === 'pass', ms.message);
   const cpt = f.find(x => x.id === 'dcma-critical-path-test');
@@ -131,11 +133,11 @@ const p = E.buildConstruction();
   const chain = ['E', 'F', 'G', 'H', 'I', 'J'];
   const busy = { ...E.buildDragFig1(), activities: [mk('M0', 0), ...['A', 'B', 'C', 'D'].map(x => mk(x, 2, ['M0'])), ...chain.map((x, i) => mk(x, 2, [i ? chain[i - 1] : 'A']))], resources: [] };
   const bd = runHealth(busy, E.solveCPM(busy)).find(x => x.id === 'dcma-schedule-density');
-  check('density: 4 of 10 working activities on day 0 fails (40%), milestone not counted', bd.status === 'fail' && bd.metric === 4 && bd.ids.join() === 'A,B,C,D' && bd.message.includes('4/10'), `${bd.status} ${bd.metric} ${bd.ids} · ${bd.message}`);
+  check('density: 4 of 10 working activities on day 0 fails (40%), milestone not counted', bd.status === 'fail' && bd.metric === 4 && bd.ids.join() === 'A,B,C,D' && bd.message.includes('4 / 10'), `${bd.status} ${bd.metric} ${bd.ids} · ${bd.message}`);
   // a band the planner changes reaches the health findings and the score: no open start allowed any more
   const edited = presetScheme('VALIDATION'); edited.metrics[0] = { ...edited.metrics[0], bands: { pass: 0, warn: 0 } };
   const fe = runHealth(p, cpmP, edited);
-  check('edited band: missing predecessors now fails and the score drops', fe[0].status === 'fail' && dcmaHealthScore(fe) < dcmaHealthScore(f), `${fe[0].status} ${dcmaHealthScore(fe)} vs ${dcmaHealthScore(f)}`);
+  check('edited band: missing predecessors now fails and the score drops', fe[0].status === 'fail' && dcmaHealthScore(fe) < dcmaHealthScore(fv), `${fe[0].status} ${dcmaHealthScore(fe)} vs ${dcmaHealthScore(fv)}`);
   check('a set saved on the version is the default for that version', runHealth({ ...p, assurance: { scheme: edited } }, cpmP)[0].status === 'fail');
   const w = presetScheme('VALIDATION'); w.metrics[3] = { ...w.metrics[3], weight: 3 };
   check('weights count in the score (Relationship lags warn at weight 3)', dcmaHealthScore(runHealth(p, cpmP, w)) === Math.round(100 * (10 + 0.5 * 3 + 0.5 + 0.5) / 15));
@@ -147,13 +149,14 @@ const p = E.buildConstruction();
   check('health report lists every check and the score', md.startsWith('# Schedule Health Report') && f.every(x => md.includes(x.title)) && md.includes(`Overall Score: ${dcmaHealthScore(f)}/100`));
 
   // failing items beside the result: scores and statuses unchanged on construction
-  check('construction health score stays 88 with the same pass/warn/fail', dcmaHealthScore(f) === 88 && f.map(x => x.status[0]).join('') === 'pppwwppppwppp', `${dcmaHealthScore(f)} ${f.map(x => x.status[0]).join('')}`);
+  check('construction health score 90: #3 lags fail, #10 informational, #11/#13/#14 N/A (no baseline), extras unscored', dcmaHealthScore(f) === 90 && f.map(x => x.status[0]).join('') === 'ppfppppppinpnnpwpp', `${dcmaHealthScore(f)} ${f.map(x => x.status[0]).join('')}`);
   check('every check carries one item per flagged id', f.every(x => Array.isArray(x.items) && x.items.map(i => i.item).join() === x.ids.join() && x.items.every(i => i.check === x.id)));
-  const lagIt = f.find(x => x.id === 'dcma-lag-presence').items;
+  check('Validation preset score stays 88 with the same pass/warn/fail', dcmaHealthScore(fv) === 88 && fv.map(x => x.status[0]).join('') === 'pppwwppppwppp', `${dcmaHealthScore(fv)} ${fv.map(x => x.status[0]).join('')}`);
+  const lagIt = fv.find(x => x.id === 'dcma-lag-presence').items;
   check('lag items: A6 +3 d lag against 0', lagIt.length === 3 && lagIt[0].item === 'A6' && lagIt[0].value === 3 && lagIt[0].unit === 'd lag' && lagIt[0].threshold === 0 && lagIt[0].name === 'Drainage trenching', JSON.stringify(lagIt[0]));
-  const fsIt = f.find(x => x.id === 'dcma-fs-only').items;
+  const fsIt = fv.find(x => x.id === 'dcma-fs-only').items;
   check('non-FS items name the link type', fsIt.length === 2 && fsIt.every(i => i.value && i.value !== 'FS' && i.threshold === 'FS'), JSON.stringify(fsIt));
-  const denIt = f.find(x => x.id === 'dcma-critical-density').items;
+  const denIt = fv.find(x => x.id === 'dcma-critical-density').items;
   // 15, not 12: float is counted in working days of the activity's own calendar (P6 / Spider). A3, A12 and A23 sit one
   // weekend before a driving successor, so the old elapsed-day float (2 d) was a Saturday and Sunday, not float.
   check('critical density items are the 15 zero-float activities', denIt.length === 15 && denIt.every(i => i.value <= 0), denIt.map(i => i.item + ':' + i.value).join());

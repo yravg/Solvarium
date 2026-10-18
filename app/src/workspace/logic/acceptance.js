@@ -193,9 +193,9 @@ const INPROC = [
     const t = E.runSelfTests(), bad = t.filter(x => !x.pass);
     return R(bad.length ? 'fail' : 'pass', `${t.length - bad.length} of ${t.length}` + (bad.length ? ' · ' + bad.map(x => x.id).join(', ') : ''));
   }),
-  T('AT-S04', 'SP-19-05', 'DCMA suite', 'test-agent.mjs', 'DCMA health checks', 'exactly 13 checks', 'exact', 'OURS', () => {
-    const p = E.buildConstruction(), f = runHealth(p, E.solveCPM(p));
-    return R(f.length === 13 ? 'pass' : 'fail', f.length + ' checks');
+  T('AT-S04', 'SP-19-05', 'DCMA suite', 'test-agent.mjs', 'DCMA health checks', 'strict DCMA 14: checks #1-#14 + 4 Solvarium extras', 'exact', 'OURS', () => {
+    const p = E.buildConstruction(), f = runHealth(p, E.solveCPM(p)), n = f.filter(x => x.group === 'dcma').map(x => x.no).join();
+    return R(n === '1,2,3,4,5,6,7,8,9,10,11,12,13,14' && f.length === 18 ? 'pass' : 'fail', '14 DCMA checks + ' + (f.length - 14) + ' extras');
   }),
   T('AT-S05', 'SP-19-05', 'synthetic Spider RSC examples', 'test-spider-rsc.mjs', 'levelling parity on synthetic networks', 'every row passes', 'exact', 'OURS', () => {
     const rows = benchSynthetic(), bad = rows.filter(r => r.result !== 'pass');
