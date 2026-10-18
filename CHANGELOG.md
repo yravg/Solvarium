@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Single-file budget raised from 3,800,000 to 3,900,000 bytes (still under the 4 MiB ceiling): the single file was rebuilt to drop client names and the commits since 17 Oct measured 3,800,228.
 - Single-file budget raised from 3,700,000 to 3,800,000 bytes (still under the 4 MiB ceiling): the Gantt Select fields window (212 Spider fields) and the commits since 16 Oct measured 3,710,796.
 
 - Single-file budget raised from 3,600,000 to 3,700,000 bytes (still under the 4 MiB ceiling): help waves A-D and the docs restructure measured 3,604,040.
