@@ -20,17 +20,22 @@ export function statusLine(i) {
   return parts.filter(Boolean).join(' · ');
 }
 
+// the same call as File > Save; an unsaved schedule goes through the Projects "Save to My projects" path. Shared with the canvas UnsavedBanner.
+export async function saveSchedule(app, a) {
+  const why = saveRefusal(app.project), pv = !a && app.projVals ? app.projVals() : null;
+  if (why) { app.wsToast(why); return false; }
+  if (a) { const c = await app.projSaveVersion(a.cutoff.id); if (c) app.wsToast(tr('ws.bar.saved', { name: a.project.code + ' · ' + c.label })); return !!c; }
+  if (pv && pv.saveCurrent) { await pv.saveCurrent(); app.wsToast(tr('ws.sv.saved_new')); return true; }
+  app.wsToast(tr('ws.bar.save_none')); return false;
+}
+
 export default function SaveBar({ app, q, a }) {
   const [, tick] = React.useReducer(n => n + 1, 0);
   React.useEffect(() => { const h = setInterval(tick, 1000); return () => clearInterval(h); }, []); // the timeline and the save state are not React state
   if (!app.histSaveInfo) return null;
   const info = app.histSaveInfo(), line = statusLine(info);
   const pv = !a && app.projVals ? app.projVals() : null, canSave = !!a || !!(pv && pv.saveCurrent), why = saveRefusal(app.project); // E-01: an edition that cannot save (Free Viewer, over the cap) keeps Save focusable, aria-disabled, with the refusal as its reason
-  const save = async () => { // the same call as File > Save; an unsaved schedule goes through the Projects "Save to My projects" path
-    if (why) { app.wsToast(why); return; }
-    if (a) { const c = await app.projSaveVersion(a.cutoff.id); if (c) app.wsToast(tr('ws.bar.saved', { name: a.project.code + ' · ' + c.label })); return; }
-    if (pv && pv.saveCurrent) { await pv.saveCurrent(); app.wsToast(tr('ws.sv.saved_new')); } else app.wsToast(tr('ws.bar.save_none'));
-  };
+  const save = () => saveSchedule(app, a);
   const item = (key, label, hint, run, extra) => ({ type: 'item', key, label, hint, run, ...extra });
   const menu = (e) => {
     const r = e.currentTarget.parentElement.getBoundingClientRect(), tag = { save: 'ws.sv.k_save', auto: 'ws.sv.k_auto', restore: 'ws.sv.k_restore' };
