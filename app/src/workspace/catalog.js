@@ -884,6 +884,15 @@ export const CATALOG = [
   "cluster": "fx2"
  },
  {
+  "id": "F113",
+  "name": "TIA wizard: updates, delay events with fragnets, completion delta in wd and cd, became critical, AACE 29R-03 MIP 3.6 / 3.7",
+  "short": "TIA wizard",
+  "category": "compare",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "fx2"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",

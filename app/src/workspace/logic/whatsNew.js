@@ -26,6 +26,8 @@ export const RELEASES = [
       s('F111', 'f111-count', 'How many links are out of sequence.')),
     e('AUD2-D3', 'new', 'As-planned vs as-built', 'Pick a baseline version and an update: planned against actual start, finish and duration per activity, the variances, the slipped activities and the completion delta.',
       s('F112', null, 'Pick the baseline and the update.')),
+    e('AUD2-D4', 'new', 'TIA wizard', 'Pick the updates and the delay events with their fragnets, run AACE 29R-03 MIP 3.6 or 3.7, read the completion delta in working and calendar days and the activities that became critical, export Markdown.',
+      s('F113', 'f113-method', 'The method used, named.')),
   ] },
   { id: 'help-f-selfields', date: '2026-10-17', title: 'Spider help parity, wave F: Select fields', entries: [
     gap(e('HT-109', 'new', 'Select fields from the Gantt table', 'Columns... in the Gantt table menu opens Spider\'s Select fields window: all 212 standard activity fields by group, plus one field per cost component, cost centre, material, material set and material centre, with the expenditure, comparison and risk columns. Click a new column\'s header to sort by it.',
