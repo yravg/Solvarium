@@ -13,7 +13,7 @@ const sign = (v, s) => (v > 0 ? '+' : v < 0 ? '−' : '') + s;
 const dDiff = (c) => (c.unit === 'd' ? sign(c.diff, Math.abs(c.diff) + 'd') : sign(c.diff, Math.round(Math.abs(c.diff) / MIN) + ' min'));
 
 function Cell({ c, date }) {
-  if (!c) return <td colSpan={3} className="muted">{tr('ws.bm.not_stored')}</td>;
+  if (!c || c.why) return <td colSpan={3} className="muted">{tr('ws.bm.why_' + (c ? c.why : 'not_stored'))}</td>;
   const v = (x) => (date ? fmtP6(x) : f2(x));
   return <><td>{v(c.stored)}</td><td>{v(c.app)}</td><td className={c.ok ? 'ok' : 'bad'}>{date ? dDiff(c) : sign(c.diff, f2(Math.abs(c.diff)))}</td></>;
 }
@@ -43,7 +43,7 @@ export default function BenchmarkDialog({ app }) {
         {!t ? <p data-testid="bench-none">{tr('ws.bm.none')}</p> : <>
           <p data-testid="bench-summary">{tr(t.source === 'spider' ? 'ws.bm.src_spider' : 'ws.bm.src_p6')} · {tr('ws.bm.summary', { pass: t.pass, n: t.rows.length })}
             {t.state === 'edited' || t.state === 'stale' ? ' · ' + tr('ws.bm.edited') : ''}</p>
-          <p className="note">{tr('ws.bm.tol', { min: tol.dateMs / MIN, h: tol.floatH, c: tol.cost })}{t.source === 'p6' ? ' · ' + tr('ws.bm.p6_note') : t.mode === 'rsc' ? ' · ' + tr('ws.bm.rsc') : ''}</p>
+          <p className="note">{tr('ws.bm.tol', { min: tol.dateMs / MIN, h: tol.floatH, c: tol.cost })}{t.source === 'p6' ? ' · ' + tr('ws.bm.p6_dates') + ' (' + tr('ws.bm.p6_note') + ')' : t.mode === 'rsc' ? ' · ' + tr('ws.bm.rsc') : ''}</p>
           <div className="bench-wrap">
             <table className="bench-table" data-testid="bench-table">
               <thead>

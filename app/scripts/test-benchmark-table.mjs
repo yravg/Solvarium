@@ -42,6 +42,33 @@ console.log('Spider: the export against the live minute CPM and cost tables');
   ok(t.rows.find(r => r.code === 'B').cells.finish.ok, '1 min off is within the tolerance');
 }
 
+{
+  const t = benchmarkTable(file({ A: { CostTotal: undefined, Reserv: undefined } }));
+  const a = t.rows.find(r => r.code === 'A');
+  ok(a.cells.cost && a.cells.cost.why === 'not_stored', 'a file without CostTotal: the cost cell says it is not stored, it is not left silently blank');
+  ok(a.cells.tf.stored === 0 && a.cells.tf.ok, 'a blank Reserv next to stored dates is a zero float, as Spider writes it (the parity card reads it the same way)');
+  ok(a.ok === true, 'a value the file does not store neither passes nor fails the row');
+}
+
+console.log('Spider levelled export: the RSC plan, its resource-constrained float against Reserv');
+{
+  // R1 capacity 1 levels A after B (test-spider-app 'levelled export'): B Mon, A Tue-Wed, C Thu, D Tue; finish Thu 17:00.
+  // Resource-constrained float, hand-computed: A, B, C 0 h (the R1 chain is the finish); D 16 h (Wed and Thu, nothing after it).
+  const res = (code, n) => ({ Code: code, Name: 'Res ' + code, Number: String(n), Calen: 'CAL' }), asg = (op, rc) => ({ OperCode: op, ResCode: rc, Number: '1', Load: '100' });
+  const lev = (D = {}) => SP.spiderToProject(build({
+    acts: [act('A', 16, { AsapStart: sd(2024, 1, 2, 8), AsapFin: sd(2024, 1, 3, 17), Reserv: '0' }), act('B', 8, { AsapStart: sd(2024, 1, 1, 8), AsapFin: sd(2024, 1, 1, 17), Reserv: '0' }),
+      act('C', 8, { AsapStart: sd(2024, 1, 4, 8), AsapFin: sd(2024, 1, 4, 17), Reserv: '0' }), act('D', 8, { AsapStart: sd(2024, 1, 2, 8), AsapFin: sd(2024, 1, 2, 17), Reserv: '16', ...D })],
+    links: [link('A', 'C'), link('B', 'D')],
+    over: { resources: [res('R1', 1)], assigns: [asg('A', 'R1'), asg('B', 'R1'), asg('C', 'R1')], obsCont: [{ Calen: 'CAL', AsapStart: sd(2024, 1, 1, 8), AsapFin: sd(2024, 1, 4, 17), DurPlan: '32' }] },
+  })).project;
+  const p = lev(), t = benchmarkTable(p);
+  eq(t.mode, 'rsc', 'the CPM does not reproduce the file, the levelled plan does: judged on the RSC plan');
+  eq(t.rows.map(r => r.code + ':' + (r.cells.tf && r.cells.tf.app)).join(), 'A:0,B:0,C:0,D:16', 'the run\'s resource-constrained float per activity (h)');
+  eq(`${t.pass}/${t.fail}`, '4/0', 'start, finish and float of all four match');
+  const t2 = benchmarkTable(lev({ Reserv: '8' }));
+  ok(!t2.rows.find(r => r.code === 'D').cells.tf.ok && t2.rows.find(r => r.code === 'D').cells.tf.diff === 8, 'a stored Reserv 8 h against 16 h fails the float');
+}
+
 console.log('P6: the dates of the XER against the engine dates of the screen');
 {
   const D = (h, mi = 0) => new Date(Date.UTC(2024, 0, 1, h, mi));
@@ -52,7 +79,7 @@ console.log('P6: the dates of the XER against the engine dates of the screen');
   eq(t && t.source, 'p6', 'an XER project is scored against its P6 dates');
   eq(t.rows.map(r => r.code).join(), 'X,Y', 'only activities with stored dates');
   ok(t.rows[0].cells.finish.stored === +D(17) && t.rows[0].cells.finish.app === +D(17), 'stored and app values are moments (ms)');
-  ok(t.rows[0].ok && t.rows[0].cells.tf === null && t.rows[0].cells.cost === null, 'X matches; total float and cost are not in the file');
+  ok(t.rows[0].ok && t.rows[0].cells.tf.why === 'p6' && t.rows[0].cells.cost.why === 'p6', 'X matches; the cells say the XER float and cost are not kept');
   ok(!t.rows[1].ok && t.rows[1].cells.finish.diff === 300000, 'Y finish 5 min later in P6 fails');
   const day = benchmarkTable(p, { engineOf: () => ({ s: { ms: +Date.UTC(2024, 0, 1) }, f: { ms: +Date.UTC(2024, 0, 1) }, finishDay: true }) });
   ok(day.rows.every(r => r.ok && r.cells.start.unit === 'd'), 'on the day grid the dates compare by day');
