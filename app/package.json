@@ -34,6 +34,7 @@
     "test:engine": "node scripts/test-engine.mjs",
     "test:engine-guards": "node scripts/test-engine-guards.mjs",
     "test:engine-rs": "node scripts/test-engine-rs.mjs",
+    "test:rust-check": "node scripts/test-rust-check.mjs",
     "test:engine-wasm": "node scripts/test-engine-wasm.mjs",
     "test:desktop-config": "node scripts/test-desktop-config.mjs",
     "test:desktop-server": "node scripts/test-desktop-server.mjs",
