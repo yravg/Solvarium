@@ -46,6 +46,8 @@ import { parseNum, fmtDay } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
 import { parsePredText, describeLinks } from './util/preds.js';
 import { pickNextAction } from './util/shell.js';
+import { projectBac, spiderKpiUnits, calcHelp } from './util/projFmt.js';
+import { normalizeSettings } from './analysis/gantt/settings.js';
 import { demoEntry, openDemoProject } from './projects/demo.js';
 import { S, TW_DEFAULTS, readUpdates, contractError, DS_LABEL } from './state/shared.js';
 import * as updateEffects from './state/didUpdate.js'; // not a mixin group: the named effects of componentDidUpdate
@@ -293,8 +295,9 @@ export default class App extends React.Component {
     const anFinish = an && an.parity.state === 'passed' && an.finish != null ? an.finish : null;
     const kpis = [
       { key: 'dur', label: tr('ws.kpi.dur'), value: String(spanShown), unit, sub: isCon ? tr('ws.kpi.elapsed_weeks', { n: kRes.makespan, w: Math.ceil(kRes.makespan / 7) }) : tr('ws.kpi.elapsed_days'), color: '#16261F', onClick: toGantt },
-      { key: 'cost', label: tr('ws.kpi.cost'), value: this.fmtMoney(costs.total), unit: '', sub: `time ${this.fmtMoney(costs.timeCost)} · idle ${this.fmtMoney(costs.idleCost)} · LDs ${this.fmtMoney(costs.penalty)}`, color: st.objective === 'cost' ? '#D9482B' : '#16261F', onClick: () => this.setState({ tab: 'data', tour: -1 }) },
-      { key: 'over', label: tr('ws.kpi.over'), value: String(overN), unit: '', sub: overN ? tr('ws.kpi.not_executable') : tr('ws.kpi.within_capacity'), color: overN ? '#D9482B' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', tr('ws.kpi.level_now'), () => (this.spiderOn() ? this.spiderLevelRun({}) : this.runLevel(st.tab === 'sim'))) },
+      { key: 'cost', label: tr('fmt.bac'), value: this.fmtMoney(this.memo('bac', [p, p.activities, p.resources, p.spiderSource], () => projectBac(p))), unit: '', sub: tr(p.spiderSource ? 'fmt.bac_sub_sp' : 'fmt.bac_sub_day'), // B5: the budget the grid totals; the engine's schedule cost goes in the tooltip
+        tip: tr('fmt.bac_more', { total: this.fmtMoney(costs.total), time: this.fmtMoney(costs.timeCost), idle: this.fmtMoney(costs.idleCost), lds: this.fmtMoney(costs.penalty) }), color: st.objective === 'cost' ? '#D9482B' : '#16261F', onClick: () => this.setState({ tab: 'data', tour: -1 }) },
+      { key: 'over', label: tr('ws.kpi.over'), value: String(overN), unit: '', sub: overN ? tr('ws.kpi.not_executable') : tr('ws.kpi.within_capacity'), tip: tr('fmt.over_tip'), color: overN ? '#D9482B' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', tr('ws.kpi.level_now'), () => (this.spiderOn() ? this.spiderLevelRun({}) : this.runLevel(st.tab === 'sim'))) },
       { key: 'cpm', label: tr('ws.kpi.cpm'), value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit: unit, sub: tr('ws.kpi.ignores_crews', { n: baseSpan + unit }), color: delta > 0 ? '#B4451F' : '#2F6B4F', onClick: () => this.setState({ tab: 'sim', tour: -1 }), action: act('optimize', tr('ws.kpi.optimize'), () => this.runOptimize()) },
       { key: 'finish', label: tr('ws.kpi.finish'), value: anFinish != null ? fmtMoment(anFinish, ((st.an || {}).parity || {}).display || 'h:mm', { year4: true }) : this.fmtDate(Engine.finishDayOf(kd.makespan)), unit: '',
         sub: anFinish != null ? 'P6-parity CPM · minute calendars' : an ? 'engine dates · P6 parity ' + an.parity.state + (an.parity.reason ? ': ' + an.parity.reason : an.parity.mismatches ? ' (' + an.parity.mismatches + ' mismatches)' : '')
@@ -305,7 +308,7 @@ export default class App extends React.Component {
     ];
     if (crash) kpis.push({ key: 'crash', label: crash.name ? 'Crash scenario' : 'Crashed finish', value: tcDate(crash.day0, crash.now.end, { finish: true, time: false }), unit: '',
       sub: '−' + crash.saved + ' wd · crash cost ' + tcK(crash.now.added) + (crash.now.total != null ? ' · total ' + tcK(crash.now.total) : ''), color: '#D9482B', onClick: goTimecost });
-    if (sdv) this.spiderKpiPatch(kpis, sdv);
+    if (sdv) { this.spiderKpiPatch(kpis, sdv); spiderKpiUnits(kpis, sdv, normalizeSettings(st.gantt || {}).floatUnit); } // B4: DUR / Δ CPM in the Gantt unit
     else this.p6KpiPatch(kpis, anFinish != null ? anFinish : this.startUTC() + Engine.finishDayOf(kd.makespan) * 86400000, anFinish != null); // FEAT-04: the P6 finish next to the engine finish
     const stageAt = phase === 'placing' || dd.kind === 'cpm' ? 0 : phase === 'done' ? 2 : 1;
     const stages = ['CPM', tr('ws.kpi.stage_leveled'), tr('ws.kpi.stage_optimized')].map((label, i) => ({ key: 's' + i, label, on: i === stageAt, done: i < stageAt }));
@@ -573,7 +576,7 @@ export default class App extends React.Component {
       onImportClick: () => this.smFileRef.current && this.smFileRef.current.click(),
       importSummary: st.importPanel ? st.importSummary : null, importPreview: st.importPreview || null, sheetPick: st.sheetPick || null, onSheetConfirm: this.sheetPickConfirm, onSheetCancel: () => this.setState({ sheetPick: null }), sprjLogin: st.sprjLogin || null, onSprjLogin: this.sprjLoginConfirm, onSprjLoginCancel: () => this.setState({ sprjLogin: null }), onPreviewPick: this.previewPick, onPreviewConfirm: this.previewConfirm, onPreviewCancel: () => this.setState({ importPreview: null }), onImportPanelClose: () => this.setState({ importPanel: false }), onOpenScorecard: () => this.setState(s => ({ tab: 'assurance', menu: null, importPanel: false, sub: { ...s.sub, assurance: 'scorecard' } })), onImportAction: this.relinkImport, onLogicOpen: this.logicOpen, logicNeeded: !!(st.importPanel && this.project && this.logicDetect().needed), logic: st.logic || null, dropOver: !!st.dropOver,
       engineStatus: `engine ok · ${p.activities.length} activities · ${p.resources.length} resources`,
-      spider: this.spiderVals(st), spiderParity: st.tab === 'valid' ? this.spiderParityVals() : null, calcStamp: this.calcStamp(),
+      spider: this.spiderVals(st), spiderParity: st.tab === 'valid' ? this.spiderParityVals() : null, calcStamp: this.calcStamp(), calcHelp: calcHelp(this.calcProfile(), p),
       onLevel: () => this.levelAsync(st.tab === 'sim'), // UX-02: final plan at once; the placement replay plays on Simulate or from the toast
       onOptimize: () => this.runOptimize(),
       optimizeShown: this.tenantCfg().optimize !== false, optimizeLabel: phase === 'searching' ? (st.anim.playing ? tr('ws.kpi.pause_search') : tr('ws.kpi.resume')) : tr('ws.kpi.optimize_btn'),

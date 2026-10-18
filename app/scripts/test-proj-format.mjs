@@ -1,0 +1,72 @@
+// Audit v2 B4 / B5 / B7: one formatter per project (money, day dates, duration unit) and the header budget (BAC) that equals the grid total.
+// Built-in demos only: Riverside Depot 30 (E.buildConstruction) and 1km road #5 (public/uploads/spider-demo/1km_road_5.json, SP-ROAD-5).
+// The browser side (header, grid and WBS rows of one project in one look) is scripts/test-proj-format-ui.mjs. Usage: node scripts/test-proj-format.mjs
+import { readFileSync } from 'node:fs';
+import * as E from '../src/engine/engine.js';
+import { spiderToProject } from '../src/io/spider.js';
+import { activityBac } from '../src/analysis/gantt/progress.js';
+import { asgTree, asgExpenses } from '../src/analysis/gantt/asgTree.js';
+import { readAssignments } from '../src/workspace/logic/resModel.js';
+import { moneyShort, dayText, projectBac, durKpi, spiderKpiUnits, calcHelp } from '../src/util/projFmt.js';
+import { scheduleActions } from '../src/state/schedule.js';
+import en from '../src/i18n/en.js';
+import id from '../src/i18n/id.js';
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const near = (a, b, tol = 0.01) => Math.abs(a - b) <= tol;
+
+console.log('moneyShort: one currency look');
+ok(moneyShort(1123456, '£') === '£1.12m' && moneyShort(179400, '£') === '£179k' && moneyShort(950, '£') === '£950', 'a symbol sticks to the amount (£1.12m, £179k, £950): Riverside unchanged');
+ok(moneyShort(1652697, 'USD') === 'USD 1.65m' && moneyShort(179000, 'USD') === 'USD 179k', 'a letter code gets a space (USD 1.65m, USD 179k)');
+ok(moneyShort(-2500, '£') === '−£3k' && moneyShort(0, 'USD') === 'USD 0', 'negative with a true minus; zero');
+
+console.log('dayText: one date look per project');
+const d = Date.UTC(2020, 0, 1);
+ok(dayText(d, { minute: false }) === '01-Jan-20', 'day grid: the P6 day look 01-Jan-20');
+ok(dayText(d, { minute: true }) === '01/01/20', 'Spider minute view: the day part of its minute dates, 01/01/20 (same as 01/01/20 18:00 in the grid)');
+ok(dayText(d, { minute: false, order: 'MDY' }) === '01/01/2020', 'the F50 date order still wins on the day grid');
+
+console.log('the app formatters route through it');
+const fake = (project, spider) => ({ project, state: { startDate: '2020-01-01' }, spiderOn: () => spider, startUTC: scheduleActions.startUTC, fmtDate: scheduleActions.fmtDate, fmtMoney: scheduleActions.fmtMoney });
+const riv = E.buildConstruction();
+const txt = readFileSync(new URL('../public/uploads/spider-demo/1km_road_5.json', import.meta.url), 'utf8');
+const road = spiderToProject(txt).project;
+ok(fake(riv, false).fmtDate(0) === '01-Jan-20' && fake(riv, false).fmtMoney(1123456) === '£1.12m', 'Riverside: 01-Jan-20, £1.12m');
+ok(fake(road, true).fmtDate(0) === '01/01/20' && fake(road, true).fmtMoney(1652697) === 'USD 1.65m', 'SP-ROAD-5 on the Spider profile: 01/01/20, USD 1.65m');
+ok(fake(road, false).fmtDate(0) === '01-Jan-20', 'SP-ROAD-5 on the day grid profile: the day look');
+
+console.log('projectBac = the grid total (B5)');
+const rates = (p) => Object.fromEntries(p.resources.map(r => [r.id, +r.rate || 0]));
+const rivGrid = riv.activities.reduce((t, a) => t + activityBac(a, rates(riv)), 0);
+ok(rivGrid > 0 && near(projectBac(riv), rivGrid), 'Riverside: BAC = the sum of the activity budgets (units x rate x duration) = ' + projectBac(riv));
+const A = readAssignments(road), expCol = road.activities.reduce((t, a) => t + asgExpenses(asgTree(road, a.id, A)), 0);
+ok(near(expCol, 1652696.92) && near(projectBac(road), expCol), 'SP-ROAD-5: BAC = the Expenses column total 1,652,696.92 (' + projectBac(road) + ')');
+ok(moneyShort(projectBac(road), road.currency) === 'USD 1.65m', 'SP-ROAD-5 header text: USD 1.65m');
+const costs = E.computeCosts(riv, E.solveCPM(riv));
+ok(!near(costs.total, rivGrid), 'the engine schedule cost (time + idle + LDs) is a different number: it stays in the tooltip, not the BAC chip');
+ok(projectBac({ activities: [], resources: [] }) === 0, 'no activities: 0 (the chip shows —)');
+
+console.log('durKpi: the header duration in the grid unit');
+const sum = { durPlanH: 113.5432, durPlanD: 11.354 };
+ok(JSON.stringify(durKpi(sum, 'h')) === JSON.stringify({ value: '113.54', unit: 'h' }), 'grid in hours: 113.54 h (the project row shows 113.54h)');
+ok(JSON.stringify(durKpi(sum, 'd')) === JSON.stringify({ value: '11.35', unit: 'd' }), 'grid in days: 11.35 d');
+{
+  const mk = () => [{ key: 'dur', value: '11.4', unit: 'wd' }, { key: 'cpm', value: '+2.5', unit: 'wd' }];
+  const rsc = { run: { summary: sum, workingH: 133.5432, cpmWorkingH: 113.5432 } }, k1 = mk(), k2 = mk(), k3 = mk();
+  spiderKpiUnits(k1, rsc, 'h'); spiderKpiUnits(k2, rsc, 'd'); spiderKpiUnits(k3, { a: { project: sum } }, 'h');
+  ok(k1.map(k => k.value + ' ' + k.unit).join() === '113.54 h,+20 h', 'levelled plan, hours: DUR 113.54 h, Δ CPM +20 h');
+  ok(k2.map(k => k.value + ' ' + k.unit).join() === '11.35 d,+2.5 d', 'levelled plan, days: DUR 11.35 d, Δ CPM +2.5 d (no wd next to d)');
+  ok(k3.map(k => k.value + ' ' + k.unit).join() === '113.54 h,+0 h', 'Spider CPM: Δ CPM +0 h');
+}
+
+console.log('calcHelp: what each calculation profile is (B7)');
+const h = calcHelp('day', riv);
+ok(/whole working days/.test(h) && /5 working days a week/.test(h) && /8 h/.test(h) && /P6/.test(h), 'day grid: whole working days, the work week and hours a day of the project calendar, and how it relates to P6: ' + h);
+ok(/7 working days a week/.test(calcHelp('day', { defaultCal: 'c7', calendars: { c7: { name: '7-day', week: [1, 1, 1, 1, 1, 1, 1] } } })), 'a 7-day calendar says so');
+ok(/minute/.test(calcHelp('spider', road)) && /minute/.test(calcHelp('p6', riv)), 'Spider and P6 profiles are minute calculations');
+const keys = Object.keys(en).filter(k => k.startsWith('fmt.'));
+ok(keys.length >= 4 && keys.every(k => id[k]), 'every fmt.* string has an Indonesian twin (' + keys.length + ')');
+
+console.log(fails ? fails + ' FAILED' : 'all passed');
+process.exit(fails ? 1 : 0);

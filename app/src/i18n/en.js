@@ -4337,5 +4337,13 @@ export default {
   "projects.demo_loading": "Opening {name}: reading and calculating the schedule. The first time takes a few seconds.",
   "projects.demo_absent": "{name} is not part of this copy of the app (public/uploads/spider-demo is missing). Use the web version, or import the Spider file from a folder.",
   "projects.demo_featured_hd": "Demo and benchmark",
+  "fmt.calc_day": "Solvarium day grid: the schedule is calculated in whole working days on the project calendar ({cal}: {n} working days a week, {h} h a working day where hours are shown). Durations and lags are whole days and there is no time of day, so a date can differ from P6 by part of a day. An imported P6 file can use the P6 profile, which calculates to the minute.",
+  "fmt.calc_spider": "Spider minute CPM: dates to the minute on the Spider calendars (each activity's calendar and the calendars of its resources), the way Spider Project calculates them.",
+  "fmt.calc_p6": "P6 options: dates to the minute on the P6 calendars with the file's scheduling options, checked against the dates P6 stored in the file (P6 parity).",
+  "fmt.bac": "Budget at completion (BAC)",
+  "fmt.bac_sub_sp": "sum of the assignments' Expenses, the total of the Expenses column",
+  "fmt.bac_sub_day": "sum of the activity budgets: the activity's own cost, else units × rate × duration of its resources",
+  "fmt.bac_more": "Remaining cost and BCWS are in the Earned value panel. Schedule cost of this plan (the Optimize cost objective): {total} = time {time} + idle crews {idle} + LDs {lds}",
+  "fmt.over_tip": "Resource-days where the demand is above the resource's capacity in this plan. The CPM schedule ignores capacity, so it shows them until the plan is levelled: Level now (Ctrl+F9) delays activities until every resource fits. Click to see them in the resource view.",
   ...ws.en,
 };
