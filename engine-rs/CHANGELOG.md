@@ -209,3 +209,7 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   (`app/scripts/golden-fuse.mjs`, synthetic rows only): every built-in Schedule Quality and DCMA 14 Point metric plus 19 extra metrics on
   three row sets (132 cases), 84 formulas over the population and three single rows (336 cases), 7 filters over 60 rows. All equal.
   Not ported yet: `fuseRowsFromXer`, `fuseRibbons`, `fuseFormat`; the app still runs the JS (WASM routing is the next step).
+- ACC-FUSE.12 (2026-10-18): `eval_metric` follows fuse.js on two Fuse rules read from the Acumen help and the training material: the
+  `ids` are the tripwire exceptions (tab off = none, Auto Calculated by Primary Formula = the primary population, Advanced = the
+  tripwire filter's population where the tripwire formula is true), and a primary formula over no records is N/A (a count stays 0).
+  `golden/fuse.json`: 5 more extra metrics (147 metric cases). The phase analyzer (`evalMetric(..., phase)`) and `fuseScore` stay in JS.

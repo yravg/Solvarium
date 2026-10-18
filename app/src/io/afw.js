@@ -64,7 +64,7 @@ export function readAfwMetrics(b) {
   let open = [], m = null, flt = null, thr = null, closed = false, last = null;
   for (const { key, at } of members(b)) {
     if (key === 'AdvancedPrimaryFormula') {
-      m = { name: null, advancedPrimary: !!b[at], advancedSecondary: false, advancedTripwire: false, description: '', formula: '', percentFormula: '', highlightFormula: '', remarks: '', formulaFormat: '', percentFormulaFormat: '', basedOnPercent: false, filters: {}, thresholds: [], weight: 0, type: 0, usePercentFormula: false, useHighlightFormula: false, relationshipBased: false };
+      m = { name: null, advancedPrimary: !!b[at], advancedSecondary: false, advancedTripwire: false, description: '', formula: '', percentFormula: '', highlightFormula: '', remarks: '', formulaFormat: '', percentFormulaFormat: '', basedOnPercent: false, filters: {}, thresholds: [], weight: 0, appliesToRibbons: true, appliesToPhases: true, type: 0, usePercentFormula: false, useHighlightFormula: false, relationshipBased: false };
       open.push(m); flt = null; thr = null; closed = false; continue;
     }
     if (!m) continue;
@@ -77,6 +77,8 @@ export function readAfwMetrics(b) {
     switch (key) {
       case 'AdvancedSecondaryFormula': m.advancedSecondary = !!b[at]; break;
       case 'AdvancedTripwireFormula': m.advancedTripwire = !!b[at]; break;
+      case 'AppliesToPhases': m.appliesToPhases = !!b[at]; break;
+      case 'AppliesToRibbons': m.appliesToRibbons = !!b[at]; break;
       case 'BaseMetricsOnPercentFormula': m.basedOnPercent = !!b[at]; break;
       case 'Description': if (thr) thr.description = str(at) || ''; else if (m.name == null) m.description = str(at) || ''; break;
       case 'Formula': if (m.name == null) m.formula = str(at) || ''; break;
@@ -87,7 +89,12 @@ export function readAfwMetrics(b) {
       case 'PercentFormula': m.percentFormula = str(at) || ''; break;
       case 'PercentFormulaFormat': m.percentFormulaFormat = str(at) || ''; break;
       case 'PrimaryFilter': case 'SecondaryFilter': case 'TripwireFilter':
-        flt = m.filters[key.replace('Filter', '').toLowerCase()] = { expressions: [], include: {} }; thr = null; break;
+        flt = m.filters[key.replace('Filter', '').toLowerCase()] = { expressions: [], include: {}, timePhase: 0, basis: 0, prorate: true }; thr = null; break;
+      // a filter's Phase Analyzer settings (Acumen help, Metrics form inclusions; enums): Time Phase 0 All / 1 Start / 2 Finish,
+      // Date Basis 0 Scheduled / 1 Late / 2 Baseline, Prorating 1 On / 0 Off
+      case 'PhaseAnalysisBasis': if (flt) flt.basis = b[at + 2]; break;
+      case 'ProrateSwitch': if (flt) flt.prorate = b[at + 2] === 1; break;
+      case 'TimePhaseFilter': if (flt) flt.timePhase = b[at + 2]; break;
       case 'LeftField': if (flt) flt.expressions.push({ left: str(at), op: null, right: null }); break;
       case 'Operation': if (flt && flt.expressions.length) flt.expressions[flt.expressions.length - 1].op = AFW_OPS[b[at + 2]] || null; break;
       case 'RightField': if (flt && flt.expressions.length) flt.expressions[flt.expressions.length - 1].right = str(at); break;

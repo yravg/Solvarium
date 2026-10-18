@@ -237,7 +237,7 @@ pub fn band_of(thresholds: Option<&Value>, value: &V) -> Result<Option<Value>, I
     ))
 }
 
-/// The result of one metric: primary, secondary, value (secondary with UsePercentFormula, else primary), band, highlighted ids
+/// The result of one metric: primary, secondary, value (secondary with UsePercentFormula, else primary), band, tripwire ids
 /// and the formula error (both values blank).
 #[derive(Clone, Debug, PartialEq)]
 pub struct MetricResult {
@@ -339,6 +339,8 @@ pub fn eval_metric(
     );
     let run = || -> Result<(V, V), String> {
         let primary = match f1.filter(|_| !off("advancedPrimary")) {
+            // a formula over no records is N/A, a count 0
+            Some(_) if pop_p.is_empty() => V::Null,
             Some(f) => eval_formula(
                 f,
                 &Env {
@@ -375,29 +377,43 @@ pub fn eval_metric(
     } else {
         primary.clone()
     };
-    let mut ids: Vec<&Row> = pop_p.iter().collect();
-    if let (true, Some(h), None) = (truthy(m.get("useHighlightFormula")), fh, &error) {
-        let hit = pop_p
-            .iter()
-            .map(|r| {
-                eval_formula(
-                    h,
-                    &Env {
-                        rows: &pop_p,
-                        row: Some(r),
-                        ..base
-                    },
-                )
-                .map(|v| v.truthy_num())
-            })
-            .collect::<Result<Vec<_>, _>>();
-        if let Ok(hit) = hit {
-            ids = pop_p
+    // tripwire: tab off = none; Auto Calculated by Primary Formula = the primary population; Advanced = the tripwire
+    // population where the tripwire formula is true (a metric without the flag is Advanced when it has a formula)
+    let advanced = match m.get("advancedTripwire") {
+        None | Some(Value::Null) => fh.is_some(),
+        v => truthy(v),
+    };
+    let ft = filter("tripwire")?;
+    let pop_t = match (&ft, advanced) {
+        (Some(_), true) => pick(&ft),
+        _ => pop_p.clone(),
+    };
+    let mut ids: Vec<&Row> = Vec::new();
+    if truthy(m.get("useHighlightFormula")) {
+        ids = pop_t.iter().collect();
+        if let (true, Some(h)) = (advanced, fh) {
+            let hit = pop_t
                 .iter()
-                .zip(hit)
-                .filter(|(_, h)| *h)
-                .map(|(r, _)| r)
-                .collect();
+                .map(|r| {
+                    eval_formula(
+                        h,
+                        &Env {
+                            rows: &pop_t,
+                            row: Some(r),
+                            ..base
+                        },
+                    )
+                    .map(|v| v.truthy_num())
+                })
+                .collect::<Result<Vec<_>, _>>();
+            if let Ok(hit) = hit {
+                ids = pop_t
+                    .iter()
+                    .zip(hit)
+                    .filter(|(_, h)| *h)
+                    .map(|(r, _)| r)
+                    .collect();
+            }
         }
     }
     Ok(MetricResult {
