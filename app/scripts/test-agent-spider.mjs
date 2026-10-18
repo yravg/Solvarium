@@ -212,7 +212,9 @@ await t('every other project: the agent is byte-identical to before the change (
   runAll();
   const r = E.airl(p, app.order); app.leveled = r; app.levelEvents = r.events; app.state.display = 'airl';
   runAll();
-  eq(out.length + ':' + hash(out.join('\n')), '40:db784479e085354d', 'the 40 answers (CPM and AIRL leveled) on the construction project');
+  eq(out.length + ':' + hash(out.join('\n')), '40:e3daa926e88c68de', 'the 40 answers (CPM and AIRL leveled) on the construction project');
+  // AUD2-C10: hash re-taken. Only the #10 line of 'Show schedule assurance' and 'Run DCMA checks' changed (4 lines): "INFO — Unassigned work"
+  // now reads "INFO — Resources · work without resources", so DCMA's informational #10 is no longer named like the scored extra EX4.
   // AUD2-C1: hash re-taken. Only 'Show schedule assurance' and 'Run DCMA checks' changed: the default health set is now the strict
   // DCMA 14 (lags 3 / 41 FAIL, #11 / #13 / #14 N/A without a baseline, n / N (%) text). The other 36 answers are byte-identical.
   // UX-03 / UX-17 (2026-10-05 review): with the AIRL plan on screen the impact is quoted on it, CPM beside it, plus cost / overload

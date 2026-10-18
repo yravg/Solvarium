@@ -108,5 +108,11 @@ const pe = preExportDcma(p, cpm);
 check('pre-export lists #11/#13/#14 N/A for missing baseline', [11, 13, 14].every(n => pe.na.some(r => r.no === n && /baseline/.test(r.why))) && pe.na.every(r => r.status === 'n/c'), JSON.stringify(pe.na));
 check('pre-export never lists an N/A check as scored', !pe.scored.some(r => pe.na.some(n => n.no === r.no)));
 
+// C10 (round 3): #10 is DCMA's informational Resources check (INFO by PAM); it was titled "Unassigned work", the name of the scored extra EX4
+{
+  const r10 = dcma.find(x => x.no === 10), ex4 = extras.find(x => x.code === 'EX4');
+  check('C10 #10 Resources is INFO and named apart from the EX4 extra', r10.status === 'info' && /^Resources/.test(r10.title) && ex4.status !== 'info' && ex4.title !== r10.title, r10.title + ' ' + r10.status + ' | ' + ex4.title + ' ' + ex4.status);
+}
+
 console.log(fail ? `\n${fail} FAILED` : '\nall dcma-strict checks passed');
 process.exit(fail ? 1 : 0);
