@@ -73,7 +73,7 @@ export default function F52Window({ api, props }) {
 
   const exportSvg = () => download('signals.svg', markersSvg(sample, { title: t('ws.f52.markers_title') }), 'image/svg+xml');
 
-  const tiles = React.useMemo(() => (project && cpm && cpm.ok !== false ? indicatorTiles({ project, cpm, risk: app.state.an && app.state.an.risk, fmtDate: (d) => app.fmtDate(d), signals: sigs }) : []), [project, cpm, f52, app.state.an && app.state.an.risk]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tiles = React.useMemo(() => (project && cpm && cpm.ok !== false ? indicatorTiles({ project, cpm, risk: app.state.an && app.state.an.risk, fmtDate: (d) => app.fmtDate(d), signals: sigs, finishText: app._finishKpi ? app._finishKpi.value : null }) : []), [project, cpm, f52, app.state.an && app.state.an.risk, app._finishKpi && app._finishKpi.value]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openOther = (e) => {
     if (!e.built) return;

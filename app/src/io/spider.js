@@ -14,6 +14,7 @@ import { branchState, linkLive } from '../analysis/parity/branches.js';
 import { buildSpiderCarry } from './spiderCarry.js';
 import { spiderModelExt } from './spiderModel.js';
 import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
+import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.js';
 
 // ----------------------------------------------------------------- helpers
 const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
@@ -258,7 +259,7 @@ function readWbs(sp, warnings) {
 export const KEEP_COLS = {
   project: ['Code', 'Name', 'Version', 'CurTime', 'DirTime'],
   obsCont: ['Code', 'Name', 'Calen', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv', 'ReservD'],
-  activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'f_PriorRelative', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolFact', 'VolDone', 'Unit', 'MultSpend', 'f_SwitchState', 'f_SwitchCondition', 'f_TriggerProb', 'f_DoMC', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'f_IsSatellite', 'StartDir', 'FinDir', 'FactStart', 'FactFin', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'f_PriorRelative', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolFact', 'VolDone', 'Unit', 'MultSpend', 'f_SwitchState', 'f_SwitchCondition', 'f_TriggerProb', 'f_DoMC', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'f_IsSatellite', 'StartDir', 'FinDir', 'FactStart', 'FactFin', 'DurFact', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
     'Reserv', 'ReservD', 'f_ReservNumDays', 'ReservFinH', 'ReservFinD', 'f_ReservFinNumDays', 'ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_ReservNegFinH', 'f_ReservNegStartH',
     'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays',
     // RS-FLD.3 attributes of the Select-fields table (logic/spiderFields/attrs.js); blank in most exports, so they cost nothing there. The Yes / No flags every
@@ -298,7 +299,7 @@ export const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsEx
 export const SPIDER_SOURCE_SOFT_CHARS = 600000, SPIDER_SOURCE_MAX_CHARS = 1200000;
 const LOGIC_COLS = {
   obsCont: ['Code', 'Name', 'Calen', 'AsapStart'],
-  activities: ['Code', 'Name', 'Calen', 'DPH', 'Prior', 'f_PriorRelative', 'Alap', 'f_Adjusted', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolFact', 'f_SwitchState', 'f_TriggerProb', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongDur', 'f_InterruptNotLongUnit', 'f_IsSatellite', 'StartDir', 'FinDir', 'FactStart', 'FactFin', 'AsapStart'],
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Prior', 'f_PriorRelative', 'Alap', 'f_Adjusted', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolFact', 'f_SwitchState', 'f_TriggerProb', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongDur', 'f_InterruptNotLongUnit', 'f_IsSatellite', 'StartDir', 'FinDir', 'FactStart', 'FactFin', 'DurFact', 'AsapStart'],
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC'],
 };
 const pick = (row, cols) => { const o = {}; for (const c of cols) if (row[c] !== undefined && row[c] !== null && row[c] !== '') o[c] = row[c]; return o; };
@@ -448,6 +449,42 @@ export function repairSpiderText(sp) {
   return out;
 }
 
+// Progress on the day grid (audit v2 B1 / B3), the rule of the minute CPM (analysis/parity/network.js): a Duration / Productivity activity is complete
+// when FactStart and FactFin are both on or before the data date (it keeps its actual dates and its actual work DurFact as the duration), in progress
+// when only FactStart is (DurPlan is the remaining work, from the data date); anything else is not started. Day indices: the grid works 08:00 + hours
+// per day, so an instant at or after the end of that shift moves the data date to the next day (the FinDir rule), and an actual finish after midnight
+// occupies its day (finish exclusive). Returns the day-grid data date (0 without a status date). Mutates acts.
+function spiderProgress(acts, ddMs, day0, hpd) {
+  const tod = (d) => d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600;
+  const dd = ddMs == null ? null : new Date(ddMs);
+  for (const a of acts) {
+    const s = a.spider || {}, fs = s.factStart ? parseSpiderDate(s.factStart) : null, ff = s.factFin ? parseSpiderDate(s.factFin) : null;
+    const timed = (s.dph === 'Duration' || s.dph === 'Productivity') && !a.cancelled;
+    delete a.status; delete a.actStart; delete a.actFinish; delete a.remain;
+    if (s.planD != null) a.dur = s.planD;
+    if (!dd || !timed || !fs || fs > dd) continue;
+    a.actStart = Math.max(0, dayIndex(fs, day0));
+    if (ff && ff <= dd) {
+      a.status = 'Complete';
+      a.actFinish = Math.max(a.actStart, dayIndex(ff, day0) + (tod(ff) > 0 ? 1 : 0));
+      a.dur = s.factD > 0 ? Math.max(1, Math.round(s.factD)) : a.actFinish - a.actStart;
+    } else { a.status = 'Active'; a.remain = a.dur; }
+  }
+  return dd ? Math.max(0, dayIndex(dd, day0) + (tod(dd) >= 8 + hpd ? 1 : 0)) : 0;
+}
+/** The import's offer when the status date is missing or early (meta.dataDateCheck.latestActual): a project whose Spider source carries that instant as
+ *  CurTime (so the minute CPM reads it) and whose day grid is statused from it. ms = unix milliseconds. The fingerprints are taken again (not an edit). */
+export function setSpiderDataDate(project, ms) {
+  const src = project.spiderSource;
+  if (!src || !Number.isFinite(ms)) return project;
+  const day0 = new Date(Date.parse(project.startDate + 'T00:00:00Z'));
+  const cal = readCalendars(src, [])[String(project.defaultCal)], acts = project.activities.map(a => ({ ...a }));
+  const dataDate = spiderProgress(acts, ms, day0, (cal && cal.hoursPerDay) || 8);
+  const out = { ...project, activities: acts, dataDate, spiderSource: { ...src, project: { ...(src.project || {}), CurTime: String(Math.round(ms / 1000)) } } };
+  if (project.spiderFp) out.spiderFp = spiderFingerprint(out);
+  return out;
+}
+
 const HORIZON_MAX_DAYS = 73000; // 200 years of day grid
 export function spiderToProject(textOrObj, opts = {}) {
   const sp = repairSpiderText(parseSpiderJSON(textOrObj));
@@ -522,9 +559,14 @@ export function spiderToProject(textOrObj, opts = {}) {
       ...(dph === 'Trigger' ? { dph: 'Trigger', trig: { prob: num(a.f_TriggerProb), mc: str(a.f_DoMC, 'Yes') !== 'No' } } : {}),
       ...(cancelled ? { cancelled: true } : {}),
       ...(str(a.Notes) ? { notes: str(a.Notes) } : {}), ...(str(a.Prior) !== '' && Number.isFinite(num(a.Prior, NaN)) ? { priority: num(a.Prior) } : {}), // the property dialog's Notes and Priority (Select fields Notes / Prior)
-      spider: { dph, alap: str(a.Alap, 'ASAP'), volPlan: num(a.VolPlan, null), unit: str(a.Unit), durPlanH: num(a.DurPlan, null), calen: str(a.Calen), ...(a.FactStart ? { factStart: str(a.FactStart) } : {}), ...(a.FactFin ? { factFin: str(a.FactFin) } : {}) },
+      spider: { dph, alap: str(a.Alap, 'ASAP'), volPlan: num(a.VolPlan, null), unit: str(a.Unit), durPlanH: num(a.DurPlan, null), calen: str(a.Calen), ...(a.FactStart ? { factStart: str(a.FactStart) } : {}), ...(a.FactFin ? { factFin: str(a.FactFin) } : {}),
+        planD: dur, ...(num(a.DurFact) > 0 && !cancelled ? { factH: num(a.DurFact), factD: +(num(a.DurFact) / hpd).toFixed(4) } : {}) }, // planD = DurPlan in days (the remaining work once started), factH / factD = DurFact (actual work) in hours / days: spiderProgress, the Spider rows of a completed activity
     });
   }
+  const curMs = sp.project?.CurTime != null && str(sp.project.CurTime) !== '' && Number.isFinite(num(sp.project.CurTime, NaN)) ? num(sp.project.CurTime) * 1000 : null;
+  const ddChk = checkDataDate(curMs, rows.flatMap(a => [parseSpiderDate(a.FactStart), parseSpiderDate(a.FactFin)]).filter(Boolean).map(d => d.getTime()));
+  { const w = dataDateWarning(ddChk); if (w) warnings.push(w); }
+  const dataDate = spiderProgress(acts, curMs, day0Midnight, hpdOf(defaultCal));
   const actMap = new Map(acts.map(a => [a.id, a]));
   // F69: interruptible activities and their work interruption stages (the duration already holds the lags between stages)
   for (const r of rows) {
@@ -646,13 +688,14 @@ export function spiderToProject(textOrObj, opts = {}) {
   const project = {
     key: 'custom', name: str(sp.project?.Name, str(sp.project?.Code, 'Spider project')), unit: 'd', horizon, defaultCal,
     calendars, resources, activities: acts, dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: opts.currency || 'USD',
-    startDate: day0Midnight.toISOString().slice(0, 10),
+    startDate: day0Midnight.toISOString().slice(0, 10), ...(dataDate > 0 ? { dataDate } : {}),
   };
   const refs = Object.fromEntries(SPIDER_REF_COLS.map(k => [k, str(sp.project?.[k])]).filter(([, v]) => v !== ''));
   if (Object.keys(refs).length) project.spiderRefs = refs;
   const meta = {
     projectCode: str(sp.project?.Code), name: project.name, version: str(sp.project?.Version),
     curTime: sp.project?.CurTime ? new Date(num(sp.project.CurTime) * 1000).toISOString() : null,
+    dataDate: curMs != null ? new Date(curMs).toISOString() : null, dataDateCheck: ddChk, // the data date = the file's status date (CurTime); dataDateCheck.issue 'missing' | 'early' offers latestActual (setSpiderDataDate)
     day0: day0Midnight.toISOString().slice(0, 10), day0Weekday: d0w,
     calendars: Object.values(cals).map(c => ({ code: c.code, name: c.name, hoursPerDay: c.hoursPerDay, week: c.week, assumed: !!c.assumed, exceptionDays: c.exceptionDays || 0 })),
     spiderCal: readSpiderCalendarModel(sp, warnings), // weeks / days / exceptions with repeat / resource calendars / assigns, for the minute CPM

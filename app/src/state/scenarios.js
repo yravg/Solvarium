@@ -1,5 +1,6 @@
 // Updates feed, scenarios and change baseline persistence (per project + version), and schedule health from the active metric set. Mixed into App (T-08-01).
 import * as Agent from '../agent/agent.js';
+import { cpmWithCalc } from '../workspace/logic/calcEngine.js';
 import { DS_LABEL, lsRead } from './shared.js';
 import { activeScheme } from '../analysis/quality/schemeStore.js';
 import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
@@ -142,7 +143,7 @@ export const scenarioActions = {
   restoreBase() {
     const b = this._scenarioBase; if (!b || !this.activeScenarioId) return false;
     this.project = b.project; this.order = b.order; this.orderRule = b.orderRule || 'LST'; this.changeBaseline = b.changeBaseline;
-    this.baseline = this.E.solveCPM(this.project);
+    this.baseline = cpmWithCalc(this.project, this.E.solveCPM);
     this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null;
     this.activeScenarioId = null; this._scenarioBase = null;
     this.stopLoop();
