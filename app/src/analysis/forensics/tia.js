@@ -3,9 +3,13 @@
 //   fragnet: { acts: [{ id, name, dur, cal? }], links: [{ from, to, type, lag }], ties: [{ from, to, type, lag }], snet?: { act, iso } } }
 // `ties` connect fragnet activities to existing activities of the update. Inserting works on a clone:
 // the source update is never changed. Impact is in working days only; no money in these tables.
+import { rowsMd } from './xlsx.js';
 import { prep, cloneProject, daysBetweenIso, finishIso, wdDiff, finishActivity, dataDateIso, tfWd } from './rev.js';
 
 export const MIP_TIA = 'MIP 3.6/3.7';
+// AUD2-D4 · the method as a claim names it: 3.6 = modelled / additive / single base, 3.7 = modelled / additive / multiple base (window by window)
+export const TIA_METHOD = 'AACE 29R-03 MIP 3.6 / 3.7 (modelled, additive)';
+export const methodOf = (run) => 'AACE 29R-03 ' + run.mip + ' (modelled, additive, ' + (run.mip === 'MIP 3.6' ? 'single' : 'multiple') + ' base)';
 // delay party tags: who owns an event's delay. The Update windows concurrency flag reads employer vs contractor.
 export const PARTIES = ['employer', 'contractor', 'neutral'];
 // TIA-001 · an attachment of a delay event: the file's name, size and type, and its content (a data URL) only up to ATTACH_MAX bytes so the
@@ -44,7 +48,21 @@ export function insertFragnets(r, events, label) {
 // delta (wd) at each milestone and at completion between the update and the impacted copy
 export function impact(r0, events, milestones) {
   const r = prep(r0), imp = prep(insertFragnets(r, events));
-  return { base: r, impacted: imp, ...impactBetween(r, imp, milestones) };
+  return { base: r, impacted: imp, ...impactBetween(r, imp, milestones), crit: criticalChange(r, imp) };
+}
+
+/** AUD2-D4 · open activities that became critical (total float, working days of their own calendar, went from > 0 or absent to <= 0) and the
+ *  ones that stopped being critical, between an update and its impacted copy. Fragnet activities count as became-critical when they are critical. */
+export function criticalChange(base, impacted) {
+  const became = [], left = [];
+  for (const a of impacted.project.activities) {
+    const after = tfWd(impacted, a.id);
+    if (after == null) continue;
+    const before = a.tia ? null : tfWd(base, a.id);
+    if (after <= 0 && (before == null ? !!a.tia : before > 0)) became.push({ id: a.id, name: a.name, fragnet: !!a.tia, before, after });
+    else if (before != null && before <= 0 && after > 0) left.push({ id: a.id, name: a.name, fragnet: false, before, after });
+  }
+  return { became, left };
 }
 
 /** T-34-03 · Split Gantt overlay of one impact: the fragnet activities and every open activity whose finish moved,
@@ -95,7 +113,7 @@ export function tiaRun(revs0, events, milestones, mode = 'sequential', into) {
       const cur = prep(insertFragnets(r, done));
       const res = impactBetween(prev, cur, milestones);
       sum += res.finish ? res.finish.days : 0;
-      rows.push({ ev, window: null, into: r, rows: res.rows, finish: res.finish, sum });
+      rows.push({ ev, window: null, into: r, rows: res.rows, finish: res.finish, sum, crit: criticalChange(prev, cur) });
       prev = cur;
     }
     return { mip: 'MIP 3.6', rows };
@@ -105,7 +123,7 @@ export function tiaRun(revs0, events, milestones, mode = 'sequential', into) {
     if (k < 0) { rows.push({ ev, window: null, into: null, rows: [], finish: null, sum, error: 'no update on or before the event date' }); continue; }
     const res = impact(revs[k], ev, milestones);
     sum += res.finish ? res.finish.days : 0;
-    rows.push({ ev, window: k + 1 < revs.length ? { n: k + 1, a: revs[k].label, b: revs[k + 1].label } : null, into: revs[k], impacted: res.impacted, rows: res.rows, finish: res.finish, sum });
+    rows.push({ ev, window: k + 1 < revs.length ? { n: k + 1, a: revs[k].label, b: revs[k + 1].label } : null, into: revs[k], impacted: res.impacted, rows: res.rows, finish: res.finish, sum, crit: res.crit });
   }
   return { mip: 'MIP 3.7', rows };
 }
@@ -196,6 +214,18 @@ export function tiaRows(run) {
     ...run.rows.map(x => [x.window ? 'W' + x.window.n + ' ' + x.window.a + ' -> ' + x.window.b : '', x.ev.id, x.error || x.ev.title || '', x.ev.date || '', x.into ? x.into.label : '',
       ...ms.map(m => { const c = x.rows.find(r => r.id === m); return c ? sg(c.days) : ''; }),
       x.finish ? x.finish.before || '' : '', x.finish ? x.finish.after || '' : '', x.finish ? sg(x.finish.days) : '', sg(x.sum)])];
+}
+
+/** AUD2-D4 · the run as a Markdown report: method, the per-window table (tiaRows), completion in working and calendar days, and the activities
+ *  that became critical in each window. A row without `crit` (an old saved analysis, the demo) just has no critical list. */
+export function tiaReportMd(run, title) {
+  const sg = (v) => (v > 0 ? '+' : '') + v;
+  const fin = run.rows.filter(x => x.finish).map(x => `- ${x.ev.id}: ${x.finish.before || 'n/a'} -> ${x.finish.after || 'n/a'}, ${sg(x.finish.days)} wd` + (x.finish.cd != null ? `, ${sg(x.finish.cd)} cd` : ''));
+  const crit = run.rows.filter(x => x.crit).map(x => `- ${x.ev.id}: ` + (x.crit.became.length ? x.crit.became.map(c => c.id + (c.fragnet ? ' (fragnet)' : '')).join(', ') : 'none')
+    + (x.crit.left.length ? `; no longer critical: ${x.crit.left.map(c => c.id).join(', ')}` : ''));
+  return `# ${title || 'Time impact analysis'}\n\n${methodOf(run)}. Each impacted schedule is a copy of its update; the saved versions are unchanged. Days are schedule-proven working days (wd) and calendar days (cd); no money.\n\n`
+    + rowsMd(tiaRows(run)) + (fin.length ? '\n## Completion per event\n\n' + fin.join('\n') + '\n' : '') + (crit.length ? '\n## Became critical\n\n' + crit.join('\n') + '\n' : '')
+    + '\n## Narrative\n\n' + tiaNarrative(run).join('\n\n') + '\n';
 }
 
 // printable TIA pack: the supporting narrative (one statement per event, from the run), then the exhibits: per-window days table (no currency)
