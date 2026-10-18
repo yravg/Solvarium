@@ -246,6 +246,21 @@ function DemoFeature({ pv, choice, setChoice }) {
   );
 }
 
+// Audit v2 F2 (decision #17): with no project of your own, the three ways in, first on the page
+function StartWizard({ pv }) {
+  return (
+    <div className="project-card demo" role="region" aria-labelledby="projects-start-hd" data-testid="projects-start" style={{ marginBottom: 14, maxWidth: 720 }}>
+      <div className="project-name" id="projects-start-hd">{tr('projects.start_hd')}</div>
+      <div className="project-meta">{tr('projects.start_lead')}</div>
+      <div className="project-card-foot" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-start' }}>
+        <button className="dc-btn primary" type="button" data-testid="projects-start-import" title={tr('projects.start_import_t')} onClick={pv.importClick}>{tr('projects.start_import')}</button>
+        <button className="dc-btn" type="button" data-testid="projects-start-demo" title={tr('projects.start_demo_t')} onClick={pv.openDemo}>{tr('projects.demo_open')}</button>
+        <button className="dc-btn" type="button" data-testid="projects-start-blank" title={tr('projects.start_blank_t')} onClick={() => pv.createFrom('blank')}>{tr('projects.start_blank')}</button>
+      </div>
+    </div>
+  );
+}
+
 export function ProjectsHome({ pv }) {
   const [choice, setChoice] = useState(demoChoice);
   const mine = pv.rows.filter(p => !isDemoGalleryProject(p)).sort((a, b) => a.code.localeCompare(b.code));
@@ -257,7 +272,7 @@ export function ProjectsHome({ pv }) {
         <div className="projects-home-head">
           <div>
             <h2>Projects</h2>
-            <p className="projects-sub">{mine.length} my · {demos.length + CATALOG.filter(c => c.shelf === 'demos').length} demos · versions are data-date snapshots{open ? ' · open ' + open.code : ''}</p>
+            <p className="projects-sub">{[mine.length ? tr('projects.sub_mine', { n: mine.length }) : tr('projects.sub_mine0'), tr('projects.sub_demos', { n: demos.length + CATALOG.filter(c => c.shelf === 'demos').length }), tr('projects.sub_versions'), open ? tr('projects.sub_open', { code: open.code }) : null].filter(Boolean).join(' · ')}</p>
           </div>
           <div className="projects-actions">
             <button className="dc-btn ghost" onClick={() => openFeature('U01')} data-testid="projects-pw-open" title="F2">{tr('ws.view.project_window')}</button>
@@ -268,6 +283,7 @@ export function ProjectsHome({ pv }) {
           </div>
         </div>
         {pv.error ? <div className="error">{pv.error}</div> : null}
+        {mine.length ? null : <StartWizard pv={pv} />}
         <DemoFeature pv={pv} choice={choice} setChoice={setChoice} />
         {pv.current ? (
           <div className="project-card" data-testid="projects-open-now" style={{ marginBottom: 14, maxWidth: 560 }}>
