@@ -16,3 +16,8 @@ unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 unwrap_used = "deny"
+# RS-GATE.8: no expect / panic / dbg / todo outside #[test] (integration-test helpers allow them at the test crate root)
+expect_used = "deny"
+panic = "deny"
+dbg_macro = "deny"
+todo = "deny"

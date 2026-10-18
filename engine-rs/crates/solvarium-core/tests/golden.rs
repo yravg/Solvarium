@@ -1,5 +1,10 @@
 //! Golden tests: the Rust results must equal the JS engine's exactly.
 //! Regenerate the files with `node app/scripts/gen-engine-golden.mjs`.
+#![allow(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "golden test helpers fail the test"
+)]
 
 use std::path::PathBuf;
 

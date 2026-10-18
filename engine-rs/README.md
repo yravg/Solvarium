@@ -75,7 +75,8 @@ annealing search (`createLegacyOptimizer`) stays in JavaScript while it calls `M
 - Golden first: a function is ported only together with the JS output it must reproduce.
 - Stable sorts only (`sort_by`, never `sort_unstable`); `Vec` / `BTreeMap`, never `HashMap` iteration order.
 - Integer days stay integers; the RNG is `u32` wrapping arithmetic.
-- No `unwrap()` in library code (clippy `unwrap_used = deny`), no `unsafe` (`forbid`).
+- No `unwrap()`, `expect()`, `panic!`, `dbg!` or `todo!` in library code (clippy `deny`, RS-GATE.8), no `unsafe` (`forbid`).
+- The whole standard (cards, Rust work, the gate, JS / UI features): `.claude/skills/rust-standard/SKILL.md` and its sub-skills.
 
 ## Tracking codes (Hub cards and commit footers)
 

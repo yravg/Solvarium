@@ -1,5 +1,10 @@
 //! Golden tests: `compute_costs`, `score_of` and `drag_table` must equal the JS engine's `computeCosts`, `scoreOf` and
 //! `computeDragTable` exactly. Regenerate the file with `node app/scripts/gen-engine-golden.mjs`.
+#![allow(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "golden test helpers fail the test"
+)]
 
 use std::path::PathBuf;
 

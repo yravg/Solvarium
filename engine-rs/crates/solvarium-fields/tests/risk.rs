@@ -1,5 +1,10 @@
 //! Golden test: `risk_rows` equals risk.js `riskRows` on every case of `golden/fields-risk.json`
 //! (regenerate with `node app/scripts/gen-engine-golden.mjs`).
+#![allow(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "golden test helpers fail the test"
+)]
 
 use std::path::PathBuf;
 

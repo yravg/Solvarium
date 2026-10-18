@@ -1,5 +1,10 @@
 //! Golden tests: `floats::run` must equal `spiderFloatSet`, `spiderSummary`, `wbsSummaries` and `spiderExportFields`
 //! (app/src/analysis/parity/spiderFloats.js) exactly. Regenerate the file with `node app/scripts/gen-engine-golden.mjs`.
+#![allow(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "golden test helpers fail the test"
+)]
 
 use std::path::PathBuf;
 

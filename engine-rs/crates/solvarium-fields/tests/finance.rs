@@ -1,5 +1,10 @@
 //! Golden tests: the DCF solvers, `period_flows`, `pow`, `activity_finance` and `eva_activities` must equal the JS functions exactly.
 //! Regenerate with `node app/scripts/gen-engine-golden.mjs`.
+#![allow(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "golden test helpers fail the test"
+)]
 
 mod common;
 
