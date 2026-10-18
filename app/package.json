@@ -154,6 +154,7 @@
     "test:spider-minute-cpm": "node scripts/test-spider-minute-cpm.mjs",
     "test:spider-noleak": "node scripts/test-spider-noleak.mjs",
     "test:spider-progress": "node scripts/test-spider-progress.mjs",
+    "test:aud2-progress": "node scripts/test-aud2-progress.mjs",
     "test:sch002": "node scripts/test-sch002-f19.mjs",
     "test:sch003": "node scripts/test-sch003-nlt.mjs",
     "test:fix-cpm": "node scripts/test-fix-cpm.mjs",

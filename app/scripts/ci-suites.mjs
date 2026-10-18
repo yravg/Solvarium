@@ -10,7 +10,7 @@ export const FAST = [
   'test:spider-app', 'test:spider-server', 'test:sprj', 'test:agent-spider', 'test:p6-wiring', 'test:generative', 'test:network',
   'test:roles', 'test:plan-api', 'test:remote-store', 'test:server-releases', 'test:ws-planlab', 'test:audit2-rows', 'test:help-e3-books',
   // Spider parity run (waves 1-3): every new deterministic suite of the run; the wall-clock gates (nfr-gates, nfr-capacity, nfr-journal, cpm-incremental, perf-subrows) and the env harness (probe-parity) run in CI only
-  'test:compare-objects', 'test:portfolio-shared', 'test:portfolio-activity', 'test:spider-noleak', 'test:spider-progress', 'test:sch002', 'test:sch003', 'test:dgrid', 'test:ui-l', 'test:sch005-013-007', 'test:spider-varload',
+  'test:compare-objects', 'test:portfolio-shared', 'test:portfolio-activity', 'test:spider-noleak', 'test:spider-progress', 'test:aud2-progress', 'test:sch002', 'test:sch003', 'test:dgrid', 'test:ui-l', 'test:sch005-013-007', 'test:spider-varload',
   'test:hammock-min', 'test:teams-level', 'test:spider-interrupt', 'test:satellite', 'test:probe-realexp', 'test:probe-cpmA', 'test:probe-cpmB', 'test:probe-rscB', 'test:probe-mode',
   'test:probe-matcost', 'test:probe-v26', 'test:rcs-relprio', 'test:npv-irr', 'test:funding-cashflow', 'test:adjust-mostlikely', 'test:table-generic', 'test:parity-structs', 'test:parity-structs-props',
   'test:cost-tables', 'test:res-periods', 'test:lob-balance', 'test:gantt-lowerpanes', 'test:audit1-gaps', 'test:window-commands', 'test:script-cmds', 'test:cmd-rega', 'test:cmd-regb', 'test:rpt-parity', 'test:risk-parity', 'test:finmile', 'test:parity-robust',
