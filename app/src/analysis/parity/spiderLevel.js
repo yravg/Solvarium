@@ -219,6 +219,24 @@ export function runSpiderRscDrag(run, { only } = {}) {
   return dragMap(run.net, d.units);
 }
 
+/** AUD2-C9 resource-critical path test (DCMA #12 on a Spider RSC run): delay the earliest not-started resource-critical activity by `delay`
+ *  working days of its calendar, re-level with the same options, and compare the project finish shift with the activity's own, both in
+ *  working days of that calendar. Pass = the finish moves by at least the delay: re-levelling may reorder the work (the delayed activity can
+ *  lose its turn on the resource), so its own shift is reported but not required to equal the finish shift. Shape of quality/schedule.js
+ *  criticalPathTest; null without a run. */
+export function rscCriticalPathTest(run, delay = 10) {
+  if (!run || !run.ok) return null;
+  const { net, model } = run, o = dragOptionsOf(run);
+  const pick = [...run.rows.values()].filter(r => r.rcCritical && net.tasks[r.i].dur > 0 && (net.tasks[r.i].status || 'NotStart') === 'NotStart').sort((a, b) => a.S - b.S || (a.code < b.code ? -1 : 1))[0];
+  if (!pick) return { id: null, delay, finishShift: 0, actShift: 0, pass: false };
+  const t = net.tasks[pick.i], cal = net.cals[t.cal], upd = cal.unitsPerDay();
+  const base = solveSpiderRsc(net, model, o), re = solveSpiderRsc(net, model, { ...o, dur: { ...(o.dur || {}), [pick.i]: t.dur + delay * upd } });
+  if (!base.ok || !re.ok) return { id: t.code, delay, finishShift: 0, actShift: 0, pass: false };
+  const wd = (a, b) => Math.round(((cal.idx(b) - cal.idx(a)) / upd) * 100) / 100;
+  const finishShift = wd(base.finish, re.finish), actShift = wd(base.F[pick.i], re.F[pick.i]);
+  return { id: t.code, name: t.name, delay, finishShift, actShift, pass: finishShift >= delay };
+}
+
 // moment (UTC wall-clock ms) -> day index from day0 (UTC midnight, ms); the finish of an activity is the EXCLUSIVE end day
 const dayStart = (ms, day0) => Math.max(0, Math.floor((ms - day0) / DAY));
 const dayEnd = (s, f, day0, isTask) => (isTask || f > s ? Math.max(dayStart(s, day0) + 1, Math.floor((f - 1 - day0) / DAY) + 1) : dayStart(s, day0));

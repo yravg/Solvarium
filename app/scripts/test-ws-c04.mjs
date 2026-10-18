@@ -589,8 +589,8 @@ await t('F23 "if the limit were" strip, DCMA bands, time units, portfolio list a
   eq(strip.map(x => x.n), [15, 16, 16, 22, 24], 'Riverside: 15 / 16 / 16 / 22 / 24, the numbers on the board');
   // DCMA bands: the metric set of the version with its pass and warn bands and where the project stands
   const bands = dcmaBands(p, cpm);
-  ok(bands.length >= 8 && bands.every(b => b.name && ['pass', 'warn', 'fail', 'n/c'].includes(b.status)), 'DCMA bands: ' + bands.length + ' metrics, each with a name and a status');
-  const share = bands.find(b => /critical/i.test(b.name));
+  ok(bands.length >= 8 && bands.every(b => b.name && ['pass', 'warn', 'fail', 'n/c', 'info'].includes(b.status)), 'DCMA bands: ' + bands.length + ' metrics, each with a name and a status');
+  const share = bands.find(b => /critical path density/i.test(b.name)); // strict DCMA 14: #12 'Critical path test' has no bands
   ok(share && share.pass != null && share.warn != null, 'the critical path density row carries its pass and warn bands (' + (share && share.pass) + ' / ' + (share && share.warn) + ')');
   // time units: what the project says about hours per day, the contract and the money
   const tu = timeUnits(p);

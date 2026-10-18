@@ -165,7 +165,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   ok(kpi > 0 && real.reduce((s, r) => s + r.count, 0) === kpi, 'Riverside CPM: overload rows sum to the KPI (' + kpi + ' res-days)');
   const findings = runHealth(proj, cpm);
   const hr = PB.healthRows(findings);
-  eq(hr.map(r => r.code), findings.filter(f => f.status !== 'pass').map(f => f.code), 'health rows are exactly the warning and failing checks');
+  eq(hr.map(r => r.code), findings.filter(f => f.status === 'warn' || f.status === 'fail').map(f => f.code), 'health rows are exactly the warning and failing checks (N/A and info rows are not problems)');
   ok(hr.every(r => r.sev === 'warn' && r.count === r.ids.length), 'health rows are warnings carrying their activity ids');
   const abort = PB.calcRows({ ok: false, error: 'Precedence cycle detected' });
   ok(abort.length === 1 && abort[0].sev === 'error' && abort[0].message === 'Precedence cycle detected', 'a calculation abort is an error');

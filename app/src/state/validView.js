@@ -97,8 +97,8 @@ export const validViewActions = {
     const dcmaF = st.dcma;
     const DCMA_CLR = { pass: '#2F6B4F', warn: '#C88A2D', fail: '#D9482B' };
     const vDcmaRows = (dcmaF || []).map(f => ({
-      key: f.id, title: f.title, message: f.message,
-      mark: f.status.toUpperCase(), color: DCMA_CLR[f.status],
+      key: f.id, title: (f.no ? '#' + f.no + ' ' : '') + f.title, message: f.message, group: f.group,
+      mark: f.status === 'n/c' ? 'N/A' : f.status.toUpperCase(), color: DCMA_CLR[f.status],
       ids: f.ids.slice(0, 8).join(', ') + (f.ids.length > 8 ? ` (+${f.ids.length - 8})` : ''),
       items: f.items || [], metric: f.metric, threshold: f.threshold,
     }));

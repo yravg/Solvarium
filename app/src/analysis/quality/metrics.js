@@ -59,7 +59,7 @@ export const ACT_FIELDS = {
 };
 // T-26-02 filter builder: one clause as filter text. Flags read 'field' / 'NOT field', numbers 'field op value'.
 export const clauseOf = (field, op, val) => (op === 'is' ? field : op === 'not' ? 'NOT ' + field : field + ' ' + op + ' ' + (String(val).trim() || '0'));
-export const LINK_FIELDS = { lag: 'lag, wd', fs: 'finish-to-start', ss: 'start-to-start', ff: 'finish-to-finish', sf: 'start-to-finish', succ_incomplete: 'successor not complete' };
+export const LINK_FIELDS = { lag: 'lag, wd', fs: 'finish-to-start', ss: 'start-to-start', ff: 'finish-to-finish', sf: 'start-to-finish', succ_incomplete: 'successor not complete', vol: 'Spider SS / FF link with a volume-based lag' };
 
 // Fields the Validation tab checks read: every predecessor link as written (unknown ids included) and raw CPM float.
 const legacyFields = (p, tf, crewsOn) => {
@@ -83,7 +83,7 @@ export function rowsOf(s) {
     ...legacyFields(src.get(a.id), a.tf, (s.project.resources || []).length > 0),
   }));
   const byId = new Map(s.acts.map(a => [a.id, a]));
-  const links = s.links.map(l => ({ id: l.from + '→' + l.to, from: l.from, to: l.to, type: l.type, lag: l.lag, fs: l.type === 'FS', ss: l.type === 'SS', ff: l.type === 'FF', sf: l.type === 'SF', succ_incomplete: !!(byId.get(l.to) || {}).incomplete }));
+  const links = s.links.map(l => ({ id: l.from + '→' + l.to, from: l.from, to: l.to, type: l.type, lag: l.lag, fs: l.type === 'FS', ss: l.type === 'SS', ff: l.type === 'FF', sf: l.type === 'SF', succ_incomplete: !!(byId.get(l.to) || {}).incomplete, vol: !!l.volume && (l.type === 'SS' || l.type === 'FF') }));
   return (s._rows = { acts, links });
 }
 
@@ -209,9 +209,32 @@ export const PRESETS = {
     ['PR3', 4], ['PR4', 6], ['BL1', 6], ['BL2', 8], ['BL3', 6]]) },
 };
 PRESETS.VALIDATION = { label: 'Validation tab', metrics: P(VALIDATION_DEFS.map(d => [d.code, 1])), custom: VALIDATION_DEFS };
+
+// AUD2-C1..C10 (audit v2 decisions 6-8): the strict DCMA 14 in check order, DCMA-EA PAM 200.1 limits, n / N (%) over incomplete normal
+// activities + milestones (links whose successor is incomplete for #2-#4), weight 1 each. #10 resources is informational (PAM), #11 / #13 / #14 need
+// a baseline and are N/A without one (strict CPLI is against the baseline finish, not a deadline). The Solvarium extras are not DCMA:
+// shown in their own group with weight 0, so the score is the DCMA pass share only.
+export const EXTRAS_DEFS = [
+  M('EX1', 'Zero-duration activities with crews', 'Duration', POP + ' AND dur <= 0 AND crew', POP, { pass: 0, warn: 0 }, 'lower', 'count(duration 0 AND crew demand) ÷ incomplete tasks + ms'),
+  V('EX2', 'Critical path density', 'Critical path', null, { pass: 0.30, warn: 0.50, low: 0.05 }, 'critical ÷ incomplete activities · pass 5–30%', { special: 'crit_share', unit: 'pct', open: true }),
+  V('EX3', 'Schedule density', 'Duration', null, { pass: 0.20, warn: 0.35 }, 'peak starts per day ÷ incomplete working activities', { special: 'start_peak', unit: 'pct', open: true }),
+  M('EX4', 'Unassigned work', 'Resources & cost', POP + ' AND crews_on AND task AND NOT crew', POP, { pass: 0, warn: 1 }, 'lower', 'count(working AND no crew demand) ÷ incomplete tasks + ms · warn only'),
+];
+for (const d of EXTRAS_DEFS) d.std = 'contract';
+const strict = (no, code, x) => [code, 1, { no, group: 'dcma', ...x }];
+PRESETS.DCMA14 = { label: 'DCMA 14', readOnly: true, custom: EXTRAS_DEFS, metrics: P([
+  strict(1, 'LG1', lowPct(T0.logicPct)), strict(2, 'LG2', zero), strict(3, 'LG3', lowPct(T0.lagsPct)), strict(4, 'LG4', highPct(T0.fsPct)),
+  strict(5, 'CN1', lowPct(T0.hardPct)), strict(6, 'FL1', { ...lowPct(T0.floatPct), filter: POP + ' AND tf_wd > ' + T0.floatWd }),
+  strict(7, 'FL2', { ...zero, denominator: POP }), strict(8, 'DU1', { ...lowPct(T0.durPct), filter: POP + ' AND task AND rem > ' + T0.durWd }),
+  strict(9, 'PR3', zero), strict(10, 'RC1', { report: true }), strict(11, 'PR1', lowPct(T0.missedPct)), strict(12, 'CP1'),
+  strict(13, 'CP2', { ...highRatio(T0.cpli), needs: [], target: 'baseline' }), strict(14, 'PR2', highRatio(T0.bei)),
+  ...EXTRAS_DEFS.map(d => [d.code, 0, { group: 'extras' }])]) };
+PRESETS.GAO.readOnly = true;
 export const presetScheme = key => ({ preset: key, metrics: PRESETS[key].metrics.map(m => ({ ...m })), custom: (PRESETS[key].custom || []).map(d => ({ ...d })) });
-// The active metric set when a project has none of its own (owner decision 30 Sep 2026): the 'Validation tab' preset.
-export const DEFAULT_SCHEME = presetScheme('VALIDATION');
+/** C7: DCMA 14 and GAO are read-only; an edit works on a custom copy (preset null, `from` = the preset it started from). */
+export const editableScheme = s => (s && PRESETS[s.preset] && PRESETS[s.preset].readOnly ? { ...s, preset: null, from: s.preset } : s);
+// The active metric set when a project has none of its own (audit v2 decision 7, was the 'Validation tab' preset): the strict DCMA 14.
+export const DEFAULT_SCHEME = presetScheme('DCMA14');
 
 /** Effective definition of one scheme entry: library (or custom) definition with the scheme's overrides. */
 export function defOf(entry, custom = []) {
@@ -220,6 +243,11 @@ export function defOf(entry, custom = []) {
 }
 
 const fmtPct = v => (100 * v).toFixed(1) + '%';
+const nOf = (n, den, v) => n + ' / ' + den + ' (' + fmtPct(v) + ')'; // AUD2-C6: every counted check reads n / N (%)
+const sgn = x => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x);
+export const cptText = t => `delay ${t.delay} wd at ${t.id} → finish ${sgn(t.finishShift)} wd (activity ${sgn(t.actShift)} wd)`;
+// project baseline finish (latest baseline finish) in working days of the project calendar from day 0, as finishWd
+const baselineFinishWd = s => wdBetween(s.defCal, 0, Math.max(...s.acts.filter(a => a.blF != null).map(a => a.blF)));
 export function bandOf(def, v) {
   if (v == null || !def.bands) return null;
   const { pass, warn } = def.bands;
@@ -246,18 +274,20 @@ export function evaluate(def, s) {
   if (!den) return { value: null, num: hit.length, den: 0, ids, result: 'n/c', text: '—', why: 'denominator is 0' };
   const v = hit.length / den;
   return { value: v, num: hit.length, den, ids, links: def.scope === 'links' ? hit : null, result: def.report || !def.bands ? 'info' : bandOf(def, v),
-    text: def.unit === 'ratio' ? v.toFixed(2) + ' · ' + hit.length + '/' + den : fmtPct(v) + ' · ' + hit.length + '/' + den };
+    text: def.unit === 'ratio' ? v.toFixed(2) + ' · ' + hit.length + ' / ' + den : nOf(hit.length, den, v) };
 }
 
 function special(def, s) {
   if (!s.cpm) return { value: null, ids: [], result: 'n/c', text: '—', why: 'no CPM result' };
-  if (def.special === 'cpt') {
-    const t = criticalPathTest(s);
+  if (def.special === 'cpt') { // P6 view: the minute CPM (parity-gated), else the day grid; delay and finish move in wd of the delayed activity's calendar
+    const t = s.cpm.minuteView ? (s.cpm.p6Stored ? { gated: true, state: (s.cpm.minuteAd && s.cpm.minuteAd.parity.state) || 'not passed' } : minuteCriticalPathTest(s.cpm.minuteAd)) : criticalPathTest(s);
+    if (t && t.gated) return { value: null, ids: [], result: 'n/c', text: '—', why: 'not run · P6 parity ' + t.state + ': the dates P6 stored cannot be re-solved with a delay' };
     if (!t || !t.id) return { value: null, ids: [], result: 'n/c', text: '—', why: 'no not-started critical activity' };
-    return { value: t.finishShift, num: t.finishShift, ids: t.pass ? [] : [t.id], result: t.pass ? 'pass' : 'fail', text: 'finish +' + t.finishShift + ' wd', cpt: t };
+    return { value: t.finishShift, num: t.finishShift, ids: t.pass ? [] : [t.id], result: t.pass ? 'pass' : 'fail', text: cptText(t), cpt: t };
   }
   if (def.special === 'cpli') {
-    const c = cpli(s);
+    if (def.target === 'baseline' && !s.hasBaseline) return { value: null, ids: [], result: 'n/c', text: '—', why: 'no baseline finish · strict CPLI is against the baseline' };
+    const c = def.target === 'baseline' ? cpli(s, baselineFinishWd(s)) : cpli(s);
     return c ? { value: c.value, num: c.cp + c.ff, den: c.cp, ids: [], result: bandOf(def, c.value), text: c.value.toFixed(2) } : { value: null, ids: [], result: 'n/c', text: '—', why: cpliMissing(s) };
   }
   if (def.special === 'finish_var') {
@@ -267,9 +297,9 @@ function special(def, s) {
     return { value: v, ids: v > 0 ? [sink.id] : [], result: bandOf(def, v), text: (v > 0 ? '+' : '') + v + ' wd' };
   }
   if (def.special === 'crit_share') { // two-sided: below bands.low is a warn too
-    const ids = s.acts.filter(a => a.crit).map(a => a.id), v = ids.length / s.acts.length;
+    const pop = s.acts.filter(a => !def.open || a.incomplete), ids = pop.filter(a => a.crit).map(a => a.id), v = pop.length ? ids.length / pop.length : 0; // open: decision #6, completed work out
     const result = v >= (def.bands.low ?? 0) && v <= def.bands.pass ? 'pass' : v <= def.bands.warn ? 'warn' : 'fail';
-    return { value: v, num: ids.length, den: s.acts.length, ids: v > def.bands.pass ? ids : [], result, text: fmtPct(v) + ' · ' + ids.length + '/' + s.acts.length };
+    return { value: v, num: ids.length, den: pop.length, ids: v > def.bands.pass ? ids : [], result, text: nOf(ids.length, pop.length, v) };
   }
   if (def.special === 'cpt_days' && s.cpm.minuteView) { // P6 view: the P6 minute CPM the view shows (parity passed); P6's stored dates cannot be re-solved
     const t = s.cpm.p6Stored ? { gated: true, state: (s.cpm.minuteAd && s.cpm.minuteAd.parity.state) || 'not passed' } : minuteCriticalPathTest(s.cpm.minuteAd);
@@ -286,11 +316,11 @@ function special(def, s) {
     return { value: finishShift, num: finishShift, ids: ok ? [] : [cand.id], result: ok ? 'pass' : 'fail', text: 'finish +' + finishShift + ' d', cpt: { id: cand.id, finishShift, actShift: re.EF[cand.id] - s.cpm.EF[cand.id] } };
   }
   if (def.special === 'start_peak') {
-    const work = s.acts.filter(a => a.dur > 0), n = work.length || 1, by = new Map();
+    const work = s.acts.filter(a => a.dur > 0 && (!def.open || a.incomplete)), n = work.length || 1, by = new Map();
     for (const a of work) if (a.es != null) by.set(a.es, (by.get(a.es) || 0) + 1);
     const peak = by.size ? Math.max(...by.values()) : 0, v = peak / n;
     const hot = v > def.bands.pass ? work.filter(a => by.get(a.es) > n * 0.10).map(a => a.id).slice(0, 12) : [];
-    return { value: v, num: peak, den: work.length, ids: hot, result: bandOf(def, v), text: fmtPct(v) + ' · ' + peak + '/' + work.length };
+    return { value: v, num: peak, den: work.length, ids: hot, result: bandOf(def, v), text: nOf(peak, work.length, v) };
   }
   // cost_var: earned value at the data date. ACWP = the actual cost the P6 import read (a.actCost, FEAT-07); BCWP = budget x physical %.
   if (def.special === 'cost_var' && s.hasActualCost) {
