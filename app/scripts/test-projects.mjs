@@ -96,7 +96,7 @@ await throws(() => api.patchProject(dup.id, { code: 'NEW' }), /already used/, 'c
 
 console.log('project folders');
 const CATS = {
-  'P4 EPCI 1E 2412-F-9.xer': 'p6', 'SP Demo/1km_road_1.xer': 'p6', 'P6 24.12/EC00501.XER': 'p6',
+  'P1 Project/plan.xer': 'p6', 'SP Demo/1km_road_1.xer': 'p6', 'P6 24.12/EC00501.XER': 'p6',
   'psplib/j30.sm/j301_1.sm': 'psplib', 'planlabai_dataset/sm_and_xer-20240717/j30.tgz/j3010_1.xer': 'psplib', 'j12051_2.xer': 'psplib', 'psplib/any.xer': 'psplib',
   'Excel gantt chart/Rev 08.xlsm': 'excel', 'a/b.xlsx': 'excel', 'P1 Project/x.xlsb': 'excel',
   'SP Demo/1km_road_1.json': 'spider', 'SP Demo/Building.001.sprj': 'spider',
