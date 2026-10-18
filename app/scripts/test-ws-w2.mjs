@@ -595,9 +595,9 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(readRibbon(rst).pins.length, 8, 'at most 8 pins');
   setRibbon({ pins: [] }, rst);
   eq(readRibbon(rst).pins, [], 'an explicitly empty pin list stays empty (null is the only "never pinned")');
-  // Maintain (owner order 10 Oct): one ribbon for every screen. null = the mode's default (on in Ribbon mode, off in Icons mode); the toolbars come from the one ribbon model.
+  // Maintain (owner order 10 Oct): one ribbon for every screen. null = the default, off in both modes (audit v2 decision #18: one contextual toolbar row); the toolbars come from the one ribbon model.
   const { maintainOn, toolbarBars, ribbonGroup } = await import('../src/workspace/logic/ribbon.js');
-  ok(maintainOn({ icons: false, maintain: null }) && !maintainOn({ icons: true, maintain: null }) && maintainOn({ icons: true, maintain: true }) && !maintainOn({ icons: false, maintain: false }), 'Maintain defaults on in Ribbon mode and off in Icons mode; an explicit choice wins');
+  ok(!maintainOn({ icons: false, maintain: null }) && !maintainOn({ icons: true, maintain: null }) && maintainOn({ icons: true, maintain: true }) && !maintainOn({ icons: false, maintain: false }), 'Maintain defaults off in both modes (decision #18); an explicit choice wins');
   setRibbon({ maintain: false }, rst); setRibbon({ collapsed: false }, rst);
   eq(readRibbon(rst).maintain, false, 'the Maintain choice persists and survives the next ribbon change');
   setRibbon({ maintain: 'yes' }, rst);

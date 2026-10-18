@@ -92,7 +92,7 @@ export const NOT_IN_CI = {
   'test:e2e': 'alias of the four test-e2e-*.mjs flows, each its own step in the e2e job',
   'test:desktop-e2e': 'needs the built Windows installer; .github/workflows/desktop.yml runs it after cargo tauri build',
   'test:models-ui': UI + '; needs a connected model provider',
-  'test:save-undo-ui': UI, 'test:uiwire-ui': UI,
+  'test:save-undo-ui': UI, 'test:uiwire-ui': UI, 'test:first-run-ui': UI,
   'test:ui-parity': UI + '; also needs a Spider 1km_road_*.json in the Project folders shelf (SKIPs without) and docs/prds/four-panel-layout-mock.html',
   'test:ws-c01-ui': UI, 'test:table-generic-ui': UI, 'test:ws-c02-ui': UI, 'test:ws-c03-ui': UI, 'test:ws-c04-ui': UI, 'test:dgrid-ui': UI, 'test:e2-ui': UI, 'test:ui-l-ui': UI, 'test:ws-c05-ui': UI,
   'test:ws-c06-ui': UI, 'test:ws-finui-ui': UI, 'test:ws-c07-ui': UI, 'test:ws-s-console-ui': UI, 'test:ws-c08-ui': UI, 'test:ws-c09-ui': UI, 'test:edition-gating-ui': UI, 'test:pbs-ui': UI, 'test:login-ui': UI, 'test:dist-ui': UI, 'test:navtree-ui': UI, 'test:access-import-ui': UI, 'test:ws-c10-ui': UI,

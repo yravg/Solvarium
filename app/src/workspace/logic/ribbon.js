@@ -187,8 +187,9 @@ export function dropEdge(pt, box, vw) {
 
 // A toolbar id is group.cluster ('schedule.calc'); Edit is one toolbar for every group.
 export const tbId = (gid, c) => (c.id === 'edit' ? 'edit' : gid + '.' + c.id);
-// Maintain (owner order 10 Oct, Primavera style): the top bar shows the same toolbars on every screen. null = the default of the mode.
-export const maintainOn = (rp) => (rp.maintain == null ? !rp.icons : !!rp.maintain);
+// Maintain (owner order 10 Oct, Primavera style): the top bar shows the same toolbars on every screen. null = the default: off in both modes, so the
+// one toolbar row is the open group's (audit v2 decision #18); the user can still turn it on.
+export const maintainOn = (rp) => !!rp.maintain;
 // The toolbars of the ribbon as { id, gid, c }. Maintain on: every group's clusters in the fixed group order (Edit once, the Schedule one with the row commands;
 // the sub-screen cluster only for the open screen); off: the clusters of the open group, as before.
 export function toolbarBars(gid, ctx, tabs, maintain) {
