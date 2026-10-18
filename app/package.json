@@ -463,6 +463,7 @@
     "test:whatsnew": "node scripts/test-whatsnew.mjs",
     "test:motion": "node scripts/test-motion.mjs",
     "test:aud2-nav": "node scripts/test-aud2-nav.mjs",
+    "test:benchmark-table": "node scripts/test-benchmark-table.mjs",
     "test:aud2-nav-ui": "node scripts/test-aud2-nav-ui.mjs",
     "test:whatsnew-ui": "node scripts/test-whatsnew-ui.mjs",
     "test:props-windows": "node scripts/test-props-windows.mjs",
