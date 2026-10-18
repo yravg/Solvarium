@@ -19,7 +19,7 @@ const nz = (v, dd) => (v == null ? dd : v);
  * overrides, set(i, units, asTask) overrides task i's duration (and, for a lengthened milestone, runs it as a task
  * for this iteration), finish() returns the project finish (ms) of the iteration; after it, ef(i) is task i's early finish
  * and drv(i) the predecessor whose link set its early start / finish (-1: the data date, a constraint or progress did), so a
- * caller can walk the iteration's driving path back from any task.
+ * caller can walk the iteration's driving path back from any task; drvType(i) is that link's type (0 FS, 1 SS, 2 FF, 3 SF, -1 none).
  */
 export function hourKernelFor(net) {
   const P = net._prep;
@@ -50,8 +50,8 @@ export function hourKernelFor(net) {
     });
   }
   const order = Int32Array.from(P.order);
-  const ES = new Float64Array(n), EF = new Float64Array(n), RS = new Float64Array(n), pushed = new Uint8Array(n), DRV = new Int32Array(n);
-  const cStart = new Uint8Array(maxIn), cM = new Float64Array(maxIn), cP = new Int32Array(maxIn);
+  const ES = new Float64Array(n), EF = new Float64Array(n), RS = new Float64Array(n), pushed = new Uint8Array(n), DRV = new Int32Array(n), DTY = new Int8Array(n);
+  const cStart = new Uint8Array(maxIn), cM = new Float64Array(maxIn), cP = new Int32Array(maxIn), cT = new Uint8Array(maxIn);
   const touched = [], typed = [];
 
   // the lag/date a predecessor link hands to the successor, as solveTimeCpm's inner `at`
@@ -69,7 +69,7 @@ export function hourKernelFor(net) {
   const actOf = (a) => (a !== a ? null : a); // NaN → null (task has no actual date)
 
   function finish() {
-    ES.fill(NaN); EF.fill(NaN); RS.fill(NaN); pushed.fill(0); DRV.fill(-1);
+    ES.fill(NaN); EF.fill(NaN); RS.fill(NaN); pushed.fill(0); DRV.fill(-1); DTY.fill(-1);
     for (let r = 0; r < n; r++) {
       const i = order[r], ty = typ[i];
       if (ty === 3 || ty === 4) continue; // LOE / WBS summary never drive
@@ -87,7 +87,7 @@ export function hourKernelFor(net) {
         else if (t === 1) { cStart[nc] = 1; cM[nc] = c.snapStart(at(q, p, ES[p], actOf(aStart[p]), true, isDone)); }
         else if (t === 2) { cStart[nc] = 0; cM[nc] = c.snapFinish(at(q, p, EF[p], actOf(aEnd[p]), false, isDone)); }
         else { cStart[nc] = 0; cM[nc] = c.snapFinish(at(q, p, ES[p], actOf(aStart[p]), true, isDone)); }
-        cP[nc++] = p;
+        cT[nc] = t; cP[nc++] = p;
       }
       for (let k = 0; k < nc; k++) { if (cStart[k]) es = Math.max(es, cM[k]); else efMin = efMin == null ? cM[k] : Math.max(efMin, cM[k]); }
       if (extStart && !Number.isNaN(extES[i]) && st[i] === 0) es = Math.max(es, c.snapStart(extES[i]));
@@ -100,7 +100,7 @@ export function hourKernelFor(net) {
       let startDriven = 1;
       if (efMin != null) { const back = c.startAt(Math.max(c.idx(efMin) - d, 0)); if (back > es) { es = back; startDriven = 0; } }
       if (cst) for (const k of cst) if (k.type === 'CS_MANDFIN') es = c.startAt(c.idx(c.snapFinish(k.t)) - d);
-      for (let k = 0; k < nc; k++) if (cStart[k] ? startDriven && cM[k] === es : !startDriven && cM[k] === efMin) { DRV[i] = cP[k]; break; }
+      for (let k = 0; k < nc; k++) if (cStart[k] ? startDriven && cM[k] === es : !startDriven && cM[k] === efMin) { DRV[i] = cP[k]; DTY[i] = cT[k]; break; }
       if (isDone) {
         const ef = ty === 2 || efMin != null && !startDriven ? c.snapFinish(es) : es;
         if (!(ef > (ae ?? dd))) { ES[i] = as; EF[i] = ae ?? as; } else { ES[i] = es; EF[i] = ef; pushed[i] = 1; }
@@ -146,5 +146,6 @@ export function hourKernelFor(net) {
     finish,
     ef: i => EF[i],
     drv: i => DRV[i],
+    drvType: i => DTY[i],
   };
 }
