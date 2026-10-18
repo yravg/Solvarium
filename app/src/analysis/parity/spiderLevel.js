@@ -230,7 +230,7 @@ export function rscCriticalPathTest(run, delay = 10) {
   const pick = [...run.rows.values()].filter(r => r.rcCritical && net.tasks[r.i].dur > 0 && (net.tasks[r.i].status || 'NotStart') === 'NotStart').sort((a, b) => a.S - b.S || (a.code < b.code ? -1 : 1))[0];
   if (!pick) return { id: null, delay, finishShift: 0, actShift: 0, pass: false };
   const t = net.tasks[pick.i], cal = net.cals[t.cal], upd = cal.unitsPerDay();
-  const base = solveSpiderRsc(net, model, o), re = solveSpiderRsc(net, model, { ...o, dur: { ...(o.dur || {}), [pick.i]: t.dur + delay * upd } });
+  const base = run.res || solveSpiderRsc(net, model, o), re = solveSpiderRsc(net, model, { ...o, dur: { ...(o.dur || {}), [pick.i]: t.dur + delay * upd } }); // base: the run's own levelling (AUD2-C9), one re-levelling per test
   if (!base.ok || !re.ok) return { id: t.code, delay, finishShift: 0, actShift: 0, pass: false };
   const wd = (a, b) => Math.round(((cal.idx(b) - cal.idx(a)) / upd) * 100) / 100;
   const finishShift = wd(base.finish, re.finish), actShift = wd(base.F[pick.i], re.F[pick.i]);

@@ -20,7 +20,7 @@ const readLib = () => { try { return JSON.parse(localStorage.getItem(H.TENANT_KE
 const BLANK = { code: '', name: '', filter: '', denominator: 'incomplete AND normal', pass: '5', warn: '10' };
 
 export default function F85Window({ api, props }) {
-  const t = api.t, app = api.app, E = app.E, project = api.project();
+  const t = api.t, app = api.app, project = api.project();
   // HCK-003: signed in, the organisation is the account's and its checks live on the server (record setting/checks.tenant); signed out, in this browser
   const client = React.useMemo(() => (props && props.client) || (auditOrg() != null ? collabClient(orgRequest(), auditOrg()) : null), []); // eslint-disable-line react-hooks/exhaustive-deps
   const org = (props && props.org) || (client ? String(auditOrg()) : 'local'), base = React.useRef(''), [own, setOwn] = React.useState('');
@@ -36,10 +36,9 @@ export default function F85Window({ api, props }) {
   const [refId, setRefId] = React.useState('');
   const [all, setAll] = React.useState(null);
   const [msg, setMsg] = React.useState('');
-  const spider = !!(app.calcProfile && app.calcProfile() === 'spider'); // AUD2-C9: the Spider CPM and the RCS profile, as the Validation tab
-  const cpm = spider ? api.cpm() : E.solveCPM(project), solved = !!(cpm && cpm.ok);
+  const cpm = api.cpm(), solved = !!(cpm && cpm.ok); // = app.cpmForView(): the CPM the Validation tab scores (Spider / P6 profile included, AUD2-C9)
   const scheme = H.activeScheme(project, lib, org);
-  const findings = solved ? runHealth(project, cpm, scheme, spider ? app.healthOpts() : {}) : [], groups = H.severityGroups(findings.filter(f => f.group !== 'extras')), extras = findings.filter(f => f.group === 'extras'), score = dcmaHealthScore(findings);
+  const findings = solved ? runHealth(project, cpm, scheme, app.healthOpts()) : [], groups = H.severityGroups(findings.filter(f => f.group !== 'extras')), extras = findings.filter(f => f.group === 'extras'), score = dcmaHealthScore(findings);
   const items = (props && props.items) || vers;
   const runAll = () => setAll(runChecksAll(items.map(v => ({ key: v.id, name: v.label, project: v.project })), scheme));
   // HCK-008: the Checks button of the project page (F05) opens this tab and runs the set at once
