@@ -36,9 +36,10 @@ export default function F85Window({ api, props }) {
   const [refId, setRefId] = React.useState('');
   const [all, setAll] = React.useState(null);
   const [msg, setMsg] = React.useState('');
-  const cpm = E.solveCPM(project), solved = !!(cpm && cpm.ok);
+  const spider = !!(app.calcProfile && app.calcProfile() === 'spider'); // AUD2-C9: the Spider CPM and the RCS profile, as the Validation tab
+  const cpm = spider ? api.cpm() : E.solveCPM(project), solved = !!(cpm && cpm.ok);
   const scheme = H.activeScheme(project, lib, org);
-  const findings = solved ? runHealth(project, cpm, scheme) : [], groups = H.severityGroups(findings.filter(f => f.group !== 'extras')), extras = findings.filter(f => f.group === 'extras'), score = dcmaHealthScore(findings);
+  const findings = solved ? runHealth(project, cpm, scheme, spider ? app.healthOpts() : {}) : [], groups = H.severityGroups(findings.filter(f => f.group !== 'extras')), extras = findings.filter(f => f.group === 'extras'), score = dcmaHealthScore(findings);
   const items = (props && props.items) || vers;
   const runAll = () => setAll(runChecksAll(items.map(v => ({ key: v.id, name: v.label, project: v.project })), scheme));
   // HCK-008: the Checks button of the project page (F05) opens this tab and runs the set at once
