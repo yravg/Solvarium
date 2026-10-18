@@ -102,11 +102,11 @@ console.log('UX-08 deep links');
 {
   const pg = await fresh(1440, 900);
   await pg.goto(BASE + '/#tab=dashboard'); await pg.waitForSelector('.gtop'); await pg.waitForTimeout(1500);
-  ok(/^Dashboard/.test(await pg.title()) && /tab=dash\b/.test(await pg.evaluate(() => location.hash)), '#tab=dashboard opens the Dashboard (' + await pg.title() + ')');
+  ok(/^Dashboard/.test(await pg.title()) && /tab=dashboard\b/.test(await pg.evaluate(() => location.hash)), '#tab=dashboard opens the Dashboard and keeps that name (AUD2-A5) (' + await pg.title() + ')');
   ok(await pg.locator('[data-testid="hdr-item-dash"][aria-selected="true"]').count() === 1, 'the Dashboard ribbon item is marked');
   await shot(pg, '08');
   await pg.goto(BASE + '/#tab=nonsense'); await pg.reload(); await pg.waitForSelector('.gtop'); await pg.waitForTimeout(1500);
-  ok(/^Gantt/.test(await pg.title()) && /nonsense/.test((await pg.locator('[data-testid="toast"]').innerText().catch(() => '')) || ''), 'an unknown tab falls back to the Gantt with a toast');
+  ok(/nonsense/.test(await pg.locator('[data-testid="screen-404"]').innerText().catch(() => '')), 'an unknown tab opens the one 404 screen (AUD2-A3, was: the Gantt with a toast)');
   await pg.context().close();
 }
 

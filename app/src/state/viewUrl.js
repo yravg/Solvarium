@@ -6,12 +6,25 @@
 import { encodeView, decodeView, shareUrl } from '../workspace/logic/viewState.js';
 import { reportFailure } from '../util/safe.js';
 import { tr } from '../i18n/index.js';
+import { CATALOG } from '../projects/store.js';
+import { openDemoProject } from '../projects/demo.js';
 
-const TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'team', 'sim', 'how', 'drag', 'valid', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab', 'mobile']; // mobile: the phone digest (FEAT-10, views/MobileDigest.jsx); team: Settings > Team (T-13-04), reached by link and menu, not a ribbon tab
+export const TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'team', 'sim', 'how', 'drag', 'valid', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab', 'mobile']; // mobile: the phone digest (FEAT-10, views/MobileDigest.jsx); team: Settings > Team (T-13-04), reached by link and menu, not a ribbon tab
 
-// UX-08: names people type or bookmark for a screen (the Fuse strip says "Dashboard"); an unknown name opens the Gantt with a toast
-export const TAB_ALIAS = { dashboard: 'dash', home: 'projects', project: 'projects', validation: 'valid', dcma: 'valid', simulate: 'sim', schedule: 'gantt', timeline: 'gantt', report: 'reports', settings: 'team', 'time-cost': 'timecost' };
-export const resolveTab = (t) => { const k = String(t || '').toLowerCase(); return TABS.includes(k) ? { tab: k } : TAB_ALIAS[k] ? { tab: TAB_ALIAS[k] } : { tab: 'gantt', unknown: true }; };
+// UX-08 / AUD2-A5: the address names a screen as its label does (HASH_NAME); the internal keys, the names people type or bookmark and the
+// header group names (first screen of the group) stay accepted, so old links keep working
+export const HASH_NAME = { dash: 'dashboard', valid: 'validation', sim: 'simulate', how: 'how-it-works', drag: 'solvadrag', assurance: 'solvahealth', forensics: 'solvaforensic', risk: 'solvarisk', timecost: 'solvacost' };
+export const hashName = (tab) => HASH_NAME[tab] || tab;
+export const TAB_ALIAS = { home: 'projects', project: 'projects', dcma: 'valid', timeline: 'gantt', settings: 'team', 'time-cost': 'timecost',
+  schedule: 'gantt', plan: 'projects', resources: 'timecost', analyse: 'assurance', assist: 'agent', report: 'reports',
+  ...Object.fromEntries(Object.entries(HASH_NAME).map(([k, v]) => [v, k])) };
+// AUD2-A3 / A4 / D6: a screen that is a sub-tab of an area, reached by its own name
+export const SUB_ALIAS = { portfolio: ['projects', 'portfolio'], weather: ['risk', 'weather'], network: ['timecost', 'network'], compare: ['forensics', 'compare'], tia: ['forensics', 'tia'] };
+// an unknown name is the one 404 screen (views/NotFound.jsx), never the Gantt with a toast
+export const resolveTab = (t) => {
+  const k = String(t || '').toLowerCase();
+  return TABS.includes(k) ? { tab: k } : TAB_ALIAS[k] ? { tab: TAB_ALIAS[k] } : SUB_ALIAS[k] ? { tab: SUB_ALIAS[k][0], sub: SUB_ALIAS[k][1] } : { tab: 'notfound', unknown: true };
+};
 
 const frontWin = (ws) => { const w = ws && ws.focus && ws.wins && ws.wins[ws.focus]; return w && w.id !== 'U01' ? w.id : null; };
 
@@ -19,7 +32,7 @@ export const viewUrlActions = {
   viewColsKey() { return typeof this.spiderOn === 'function' && this.spiderOn() ? 'spiderCols' : 'reserveCols'; },
   currentView() {
     const pr = this._custom && this._custom.proj, st = this.state, g = st.gantt || {}, right = frontWin(st.ws), cols = g[this.viewColsKey()];
-    const v = { tab: st.tab, project: pr ? pr.code : null, version: pr ? pr.label : null, scenario: this.activeScenarioId || null };
+    const v = { tab: st.tab === 'notfound' ? st.notFound : hashName(st.tab), project: pr ? pr.code : null, version: pr ? pr.label : null, scenario: this.activeScenarioId || null };
     if (g.view && g.view !== 'act') v.left = g.view;
     if (right) v.right = right;
     if (g.sortKey) v.sort = g.sortKey + (g.sortDir === 'desc' ? ':desc' : '');
@@ -40,15 +53,22 @@ export const viewUrlActions = {
     if (!view) return Promise.resolve();
     if (view.tab) {
       const r = resolveTab(view.tab);
-      this.setState({ tab: r.tab, tour: -1 });
-      if (r.unknown && this.toastUndo) this.toastUndo(tr('ws.rvux.unknown_tab', { tab: String(view.tab).slice(0, 40) }));
+      const next = { tab: r.tab, tour: -1, notFound: r.unknown ? String(view.tab).slice(0, 40) : null };
+      this.setState(r.sub ? (s => ({ ...next, sub: { ...s.sub, [r.tab]: r.sub } })) : next);
     }
     const pr = this._custom && this._custom.proj;
     if (view.project && this.projApi && !(pr && pr.code === view.project && (!view.version || pr.label === view.version))) {
-      return this.projLoad().then(rows => {
+      const open = (rows) => {
         const p = rows.find(r => r.code === view.project), c = p && (p.cutoffs.find(x => x.label === view.version) || null);
-        return p ? this.projOpen(p, c ? c.id : null) : false;
-      }).then(() => this.viewUrlRest(view)).catch(e => reportFailure(this, tr('ws.act.failed_link'), e));
+        return p ? this.projOpen(p, c ? c.id : null) : null;
+      };
+      // AUD2-A2: a shared link to a demo this browser has not cloned yet opens the demo first; any other missing project is said
+      const demo = CATALOG.find(e => e.shelf === 'demos' && e.code === view.project);
+      return this.projLoad().then(rows => open(rows) || (demo ? openDemoProject(this, { key: demo.key }).then(() => this.projLoad()).then(r2 => {
+        const cur = this._custom && this._custom.proj;
+        return cur && cur.code === view.project && (!view.version || cur.label === view.version) ? true : open(r2);
+      }) : (this.toastUndo && this.toastUndo(tr('ws.rvux.link_no_project', { code: String(view.project).slice(0, 40) })), false)))
+        .then(() => this.viewUrlRest(view)).catch(e => reportFailure(this, tr('ws.act.failed_link'), e));
     }
     this.viewUrlRest(view);
     return Promise.resolve();
