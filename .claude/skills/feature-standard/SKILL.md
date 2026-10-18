@@ -70,6 +70,11 @@ it, wasm wrapper, engineApi fallback) with no change in behaviour.
 Activity / WBS / risk codes, project and client names and file names from the owner's files never go in tracked files,
 tests, screenshots in the repo, What's new text or commits. Demo and synthetic projects only.
 
+Enforced, not trusted: `bash tools/install-hooks.sh` once per clone installs `tools/hooks/commit-msg`, which runs
+`node scripts/test-no-client-codes.mjs --commit <msg>` on the message and the staged added lines and refuses the commit on a hit.
+Never bypass it with `--no-verify`. A hit means rename to a generic label (activity X1, run a), never add the code to an allow list.
+A client code that reached a pushed commit needs a history rewrite (owner approval, backup bundle first), so stop it here.
+
 ## Commands (this machine, from `app/`)
 
 ```bash

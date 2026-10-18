@@ -54,6 +54,7 @@ From `app/`:
 - Chat agent: args ALWAYS pass through `normalizeArgs` then `agent.resolveEditIntent`; the model can never edit directly.
 - Durations/lags are integer working days on the engine's day grid; day 0 = project start (KPI date picker, default 2024-07-15).
 - Client data policy: client schedules stay in their own folders (`app/library.local.json`, gitignored); never commit client schedules or copy P6 fixtures into the repo.
+- Client codes, IDs, project / file names never go in a tracked file or a commit message. Run `bash tools/install-hooks.sh` once per clone: the commit-msg hook (`test-no-client-codes.mjs --commit`) refuses such a commit; never `--no-verify`. History was rewritten on 2026-10-18 for this.
 - Spider engine, AIRL and `engine.js` stay separate: the day-grid engine and the agent are untouched by Spider work; every day-grid edit passes through `spiderSyncEdit`.
 
 ## Working discipline (every session, every subagent)
