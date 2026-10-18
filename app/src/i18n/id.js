@@ -4148,7 +4148,7 @@ export default {
   "spider.col_fxf": "FLEX S",
   "spider.col_fxf_title": "Flex selesai (f_FlexFin)",
   "spider.col_drag": "DRAG",
-  "spider.col_drag_title": "Drag: seberapa awal selesai proyek bergeser jika aktivitas ini dihapus (CPM, jam menurut kalendernya sendiri). Drag negatif: menghapusnya membuat selesai proyek LEBIH LAMBAT. Ini terjadi pada jalur terbalik, saat tautan finish-to-finish menahan selesai aktivitas ini dan penerus start-to-start mengikuti mulainya. Penyebabnya logika, bukan sumber daya. Setelah perhitungan Spider RSC, RSC drag menghitungnya ulang dengan perataan ulang (drag sumber daya).",
+  "spider.col_drag_title": "Drag: seberapa awal selesai proyek bergeser jika aktivitas ini dihapus (drag CPM, jam menurut kalendernya sendiri, tanpa sumber daya). Drag negatif adalah drag jalur terbalik / logika: memperpendek aktivitas ini akan menunda selesai proyek karena tautan SS / FF-nya (pada durasi 0 tautan FF menahan selesainya, sehingga mulainya bergeser lebih lambat dan penerus SS ikut bergeser). Penyebabnya logika, bukan sumber daya. RSC drag setelah perhitungan Spider RSC adalah angka terpisah: drag sumber daya.",
   "spider.col_cal": "KAL. AKT",
   "spider.col_cal_title": "Kalender efektif: kalender aktivitas DAN kalender sumber dayanya",
   "spider.col_crit": "KRIT",

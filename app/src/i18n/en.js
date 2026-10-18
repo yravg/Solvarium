@@ -4148,7 +4148,7 @@ export default {
   "spider.col_fxf": "FLEX F",
   "spider.col_fxf_title": "Flex finish (f_FlexFin)",
   "spider.col_drag": "DRAG",
-  "spider.col_drag_title": "Drag: how much the project finish moves earlier when this activity is removed (CPM, hours of its own calendar). Negative drag: removing it makes the finish LATER. That happens on a reverse path, when a finish-to-finish link holds this activity's finish and its start-to-start successors follow its start. It comes from the logic, not from resources. After a Spider RSC run, RSC drag calculates it again with re-levelling (resource drag).",
+  "spider.col_drag_title": "Drag: how much the project finish moves earlier when this activity is removed (CPM drag, hours of its own calendar, no resources). Negative drag is reverse-path / logic drag: shortening this activity would delay the finish because of its SS / FF links (at duration 0 the FF link holds its finish, so its start moves later and the SS successor slides with it). It comes from the logic, not from resources. RSC drag after a Spider RSC run is a separate number: resource drag.",
   "spider.col_cal": "ACT. CAL",
   "spider.col_cal_title": "Effective calendar: the activity calendar AND the calendars of its resources",
   "spider.col_crit": "CRIT",
