@@ -43,8 +43,10 @@ const S = {
   'ws.bm.p6_note': ['the XER total float and cost are not kept, only its dates', 'total float dan biaya XER tidak disimpan, hanya tanggalnya'],
   'ws.bm.act': ['Activity', 'Aktivitas'], 'ws.bm.start': ['Start', 'Mulai'], 'ws.bm.finish': ['Finish', 'Selesai'], 'ws.bm.tf': ['Total float (h)', 'Total float (j)'], 'ws.bm.cost': ['Cost', 'Biaya'],
   'ws.bm.stored': ['Stored', 'Tersimpan'], 'ws.bm.app': ['App', 'Aplikasi'], 'ws.bm.diff': ['Diff', 'Selisih'], 'ws.bm.result': ['Result', 'Hasil'],
-  'ws.bm.pass': ['Pass', 'Lulus'], 'ws.bm.fail': ['Fail', 'Gagal'], 'ws.bm.not_stored': ['not stored', 'tidak tersimpan'],
-  'ws.bm.rsc': ['levelled export: judged on the Spider RSC plan, whose float is not compared', 'ekspor dengan leveling: dinilai pada rencana RSC Spider, float-nya tidak dibandingkan'],
+  'ws.bm.pass': ['Pass', 'Lulus'], 'ws.bm.fail': ['Fail', 'Gagal'], 'ws.bm.why_not_stored': ['not stored in this file', 'tidak tersimpan di file ini'],
+  'ws.bm.why_no_rcf': ['the levelled run gives no float here', 'run leveling tidak memberi float di sini'], 'ws.bm.why_no_cost': ['no cost tables in this file to compute it', 'tidak ada tabel biaya di file ini untuk menghitungnya'], 'ws.bm.why_p6': ['not kept from the XER', 'tidak disimpan dari XER'],
+  'ws.bm.rsc': ['levelled export: judged on the Spider RSC plan; float = its resource-constrained float against the stored Reserv', 'ekspor dengan leveling: dinilai pada rencana RSC Spider; float = float terbatas sumber daya terhadap Reserv tersimpan'],
+  'ws.bm.p6_dates': ['P6: start and finish only', 'P6: hanya mulai dan selesai'],
   'ws.bm.valid': ['Validation details', 'Detail validasi'], 'ws.bm.close': ['Close', 'Tutup'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

@@ -72,7 +72,7 @@ export function spiderParity(project, { tolH = 0.5, drag = null } = {}) {
 // The same card for a file Spider calculated WITH resource levelling (an RSC export: its Start / Fin are the levelled dates): the levelled plan
 // of this engine against the exported start and finish of every activity (0.5 h), and the project finish and duration.
 // The priority field is a Spider run option that no export records, so the variants are tried in this fixed order (Start [ALAP] ascending first, the
-// default) until one reproduces the file; the best one is reported with the option it used. -> { state, options, rows, fields, activities, project, pct } | null
+// default) until one reproduces the file; the best one is reported with the option it used. -> { state, options, rows (each with rcTfH, the run's resource-constrained float, and tfH, the stored Reserv), fields, activities, project, pct } | null
 export function spiderParityRsc(project, { tolH = 0.5 } = {}) {
   const a = spiderAnalysis(project);
   if (!a || !a.ok) return null;
@@ -94,7 +94,7 @@ export function spiderParityRsc(project, { tolH = 0.5 } = {}) {
         checks.push({ f, ok: d <= tolH, live, exp, d, kind: 'date' });
         fields[f][1]++; if (d <= tolH) fields[f][0]++;
       }
-      if (checks.length) rows.push({ code: tk.code, name: tk.name, i, checks, ok: checks.every(c => c.ok), misses: checks.filter(c => !c.ok) });
+      if (checks.length) rows.push({ code: tk.code, name: tk.name, i, rcTfH: r.rcTfH, tfH: x.TFh, checks, ok: checks.every(c => c.ok), misses: checks.filter(c => !c.ok) });
     });
     const obs = (project.spiderSource.obsCont && project.spiderSource.obsCont[0]) || {};
     const proj = [];
