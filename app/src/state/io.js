@@ -1,7 +1,7 @@
 // Import (.sm / .xer / P6 and MS Project XML / Spider / Excel) and every export of the open schedule. Mixed into App (T-08-01).
 import { jobs as wsJobs } from '../workspace/shell/jobStore.js';
 import { tr as trWs } from '../i18n/index.js';
-import { writeBackXER, markSoftLinks, parseXER } from '../io/xer.js';
+import { writeBackXER, markSoftLinks, parseXER, xerWithDataDate } from '../io/xer.js';
 import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck, xerToP6XML } from '../io/xerExport.js';
 import { writeMSPXML } from '../io/mspxml.js';
 import * as fflate from 'fflate';
@@ -12,7 +12,7 @@ import { getAskSheet } from '../io/importPrefs.js';
 import { projectToGanttWorkbook, listWorkbookSheets } from '../io/xlsxGantt.js';
 import { sizeProblem } from '../io/uploadGuard.js';
 import { offlineIndexHtml } from '../io/offlineHtml.js';
-import { projectToSpiderJSON, projectToSpiderTabText } from '../io/spider.js';
+import { projectToSpiderJSON, projectToSpiderTabText, setSpiderDataDate } from '../io/spider.js';
 import { tickOnboarding } from '../onboarding/checklist.js';
 import { trialExpired } from '../projects/role.js';
 import { logAudit } from '../projects/auditLog.js';
@@ -163,7 +163,18 @@ export const ioActions = {
       ].filter(Boolean),
       warnings,
       action: kind === 'XLSX' && m.suggestedLinks && m.suggestedLinks.length ? (m.linked ? 'Unlink vessel handoffs' : 'Link ' + m.suggestedLinks.length + ' vessel handoffs') : null,
+      ...((kind === 'SPJ' || kind === 'XER') && m.dataDateCheck && m.dataDateCheck.issue ? { action: tr('import.dd_use_latest', { d: new Date(m.dataDateCheck.latestActual).toISOString().slice(0, 16).replace('T', ' ') }), actionKind: 'dataDate', actionTitle: tr(kind === 'XER' ? 'import.dd_use_latest_xer' : 'import.dd_use_latest_spj') } : {}), // audit v2 B1: the latest actual on offer
     };
+  },
+  // The import panel's action button: the data date offer (audit v2 B1) or the workbook relink
+  importAction() {
+    const s = this.state.importSummary, c = this._custom, chk = c && c.meta && c.meta.dataDateCheck;
+    if (!s || s.actionKind !== 'dataDate' || !chk || !chk.issue) return this.relinkImport();
+    // XER: the same file with last_recalc_date at the latest actual, imported again (both the day grid and the P6 minute CPM read it; edits since the import are dropped)
+    if (c.kind === 'XER') { if (c.xer) this.importFile(new File([xerWithDataDate(c.xer, c.meta.projId, chk.latestActual)], c.name)); return; }
+    // Spider: CurTime in the source and the day grid statused from it, as one undoable edit
+    const r = this.wsCommit(setSpiderDataDate(this.project, chk.latestActual), tr('import.dd_moved'));
+    if (r.ok) { c.meta = { ...c.meta, dataDateCheck: { ...chk, issue: null } }; this.setState({ importSummary: { ...s, action: null, actionKind: null } }); }
   },
   // Re-import the same workbook with the cross-vessel handoff links on/off (edits since import are dropped, like Reset).
   relinkImport() {

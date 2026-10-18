@@ -143,7 +143,8 @@ export function syncSpiderSource(project) {
       if (ensureCal(a.cal)) { row.Calen = str(a.cal); calChanged = true; note('calendar', a.id, a.cal); }
       else bad('calendar-unknown', a.id, str(a.cal));
     }
-    if (a.dur !== b.dur || (calChanged && a.dur > 0)) { setDur(row, { ...a, cal: calChanged ? a.cal : b.cal }); if (a.dur !== b.dur) note('duration', a.id, `${b.dur} -> ${a.dur}`, a.dur); }
+    // a completed activity's duration is its actual work (FactStart / FactFin / DurFact in the source, audit v2 B3), never a DurPlan to write back
+    if (b.status !== 'Complete' && (a.dur !== b.dur || (calChanged && a.dur > 0))) { setDur(row, { ...a, cal: calChanged ? a.cal : b.cal }); if (a.dur !== b.dur) note('duration', a.id, `${b.dur} -> ${a.dur}`, a.dur); }
     syncConstraints(a, b, row);
     // links into this activity
     const bp = new Map((b.preds || []).map(p => [keyOf(p), p])), cp = new Map((a.preds || []).map(p => [keyOf(p), p]));

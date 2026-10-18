@@ -209,6 +209,8 @@ jobs:
       # the minute CPM reproduces itself from inputs alone (no calculated Spider result leaks in) and honours progress / data date
       - run: npm run test:spider-noleak
       - run: npm run test:spider-progress
+      # audit v2 W2: data date = the file status date (warn + offer the latest actual), completed activities keep their actual duration, no float
+      - run: npm run test:aud2-progress
       - run: npm run test:sch002
       - run: npm run test:sch003
       - run: npm run test:dgrid
