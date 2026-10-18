@@ -2,6 +2,7 @@
 *.sh text eol=lf
 /deploy/** text eol=lf
 /.github/workflows/*.yml text eol=lf
+/tools/hooks/* text eol=lf
 
 # Rust engine golden files: byte-compared by gen-engine-golden.mjs --check
 /engine-rs/golden/*.json text eol=lf
