@@ -461,7 +461,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                     <span style={{ width: v.gtCodeW || 48, flex: 'none' }} />
                     <span style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, fontWeight: 600, color: '#16261F' }}>{v.gtSum.dur}</span>
                     <span style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{v.gtSum.sd}</span>
-                    <span style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{v.gtSum.fd}</span>
+                    <span style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }} data-testid="gt-sum-fd">{v.gtSum.fd}</span>
                     <span style={{ width: v.gtTfW || 40, flex: 'none' }} />
                     {(v.gtSpCols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}{(v.gtP6Cols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}
                     <span style={{ width: v.gtChgW || 56, flex: 'none' }} />
@@ -469,7 +469,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   <div role="gridcell" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid #E0D6C2' }}>
                     <div style={sx(v.gtSum.barStyle)} />
                     {fills && fills.get('__sum') ? <FillVeil f={fills.get('__sum')} group /> : null}
-                    <div style={sx(v.gtSum.lblStyle)}>{v.gtSum.lbl}</div>
+                    <div style={sx(v.gtSum.lblStyle)} data-testid="gt-sum-lbl">{v.gtSum.lbl}</div>
                   </div>
                 </div>
 

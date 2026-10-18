@@ -12,6 +12,7 @@ import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.js';
 import { solveCPM } from '../src/engine/engine.js';
 import { checkDataDate, isComplete } from '../src/analysis/progress/dataDate.js';
+import { indicatorTiles } from '../src/workspace/logic/indicators.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -123,6 +124,13 @@ t('T-B3 a day-grid edit carried into the Spider source leaves the completed acti
   // a version saved before this import rule: completed activities on the day grid with duration 0 and no status
   const old = { ...edited, activities: edited.activities.map(a => (DONE.includes(a.id) ? { ...a, dur: 0, status: undefined } : a)) };
   eq(syncSpiderSource(old).applied.filter(x => x.kind === 'duration').map(x => x.id).join(','), notDone.id, 'an older version: its zero durations on completed rows are not written back');
+});
+
+t('T-B2 the Dashboard finish tile shows the finish the header shows', () => {
+  const { project } = spiderToProject(ROAD), cpm = solveCPM(project);
+  const tile = (o) => indicatorTiles({ project, cpm, fmtDate: (d) => 'day ' + d, ...o }).find(x => x.key === 'finish').value;
+  eq(tile({ finishText: '08/02/20 11:32' }), '08/02/20 11:32', 'finishText wins over the day-grid CPM');
+  ok(/^day \d+$/.test(tile({})), `without it: the day-grid CPM finish, as before (${tile({})})`);
 });
 
 console.log(`\n${passes} passed, ${fails} failed`);

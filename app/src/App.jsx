@@ -306,6 +306,7 @@ export default class App extends React.Component {
       sub: '−' + crash.saved + ' wd · crash cost ' + tcK(crash.now.added) + (crash.now.total != null ? ' · total ' + tcK(crash.now.total) : ''), color: '#D9482B', onClick: goTimecost });
     if (sdv) this.spiderKpiPatch(kpis, sdv);
     else this.p6KpiPatch(kpis, anFinish != null ? anFinish : this.startUTC() + Engine.finishDayOf(kd.makespan) * 86400000, anFinish != null); // FEAT-04: the P6 finish next to the engine finish
+    this._finishKpi = kpis.find(k => k.key === 'finish'); // audit v2 B2: the one finish text the Dashboard tile and the Gantt project row show (signalsView.js, ganttView.js)
     const stageAt = phase === 'placing' || dd.kind === 'cpm' ? 0 : phase === 'done' ? 2 : 1;
     const stages = ['CPM', tr('ws.kpi.stage_leveled'), tr('ws.kpi.stage_optimized')].map((label, i) => ({ key: 's' + i, label, on: i === stageAt, done: i < stageAt }));
 
