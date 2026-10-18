@@ -445,6 +445,7 @@ jobs:
       - run: npm run test:whatsnew
       - run: npm run test:motion
       - run: npm run test:aud2-nav
+      - run: npm run test:benchmark-table
       - run: npm run test:props-windows
       - run: npm run test:help-e1-centreqty
       - run: npm run test:help-e1-teamengine

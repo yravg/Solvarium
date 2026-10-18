@@ -35,6 +35,7 @@ export const FAST = [
   'test:whatsnew',
   'test:motion',
   'test:aud2-nav',
+  'test:benchmark-table',
   'test:aud2-forensic',
   'test:props-windows',
   'test:help-e1-centreqty',
