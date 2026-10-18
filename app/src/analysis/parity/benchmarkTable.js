@@ -2,7 +2,7 @@
 // start, finish, total float and cost, the difference and pass / fail. No new calculation: Spider rows come from spiderParity (the live minute CPM
 // against the export) and spiderCosts; P6 rows from p6Of (the P6 dates kept on the project) against the engine dates the Gantt shows.
 //   benchmarkTable(project, { engineOf }) -> null (nothing stored to compare) | { source: 'spider' | 'p6', mode ('cpm' | 'rsc', Spider), state, rows, pass, fail, tol }
-//   row: { code, name, cells: { start, finish, tf, cost } }, cell: { stored, app, diff, ok } | { why } (nothing to compare: why = not_stored | no_rcf | no_cost | p6)
+//   row: { code, name, cells: { start, finish, tf, cost } }, cell: { stored, app, diff, ok } | { why } (nothing to compare: why = not_stored | complete | no_rcf | no_cost | p6)
 // run (Spider): the levelling on screen (state/spider.js spiderRunOf); judged instead of a fresh trial of up to twelve levellings when it is of this source.
 // engineOf(id) (P6 only): the engine dates of the screen, state/p6Dates.js p6EngineOf. A day-grid date is compared by day (the grid has no time).
 import { spiderParity, spiderParityRsc } from './spiderParity.js';
@@ -23,6 +23,7 @@ function fromSpider(project, run) {
   const a = spiderAnalysis(project);
   const stored = new Map(((spiderFromSource(project.spiderSource, (project.ext || {}).F13j) || {}).activities || []).map(r => [String(r.Code), num(r.CostTotal)]));
   const costs = spiderCosts(project, (x) => { const r = a && a.byCode.get(String(x.id)); return r && r.durH != null ? r.durH : 0; });
+  const done = new Set(a && a.ok ? a.net.tasks.filter(t => t.status === 'Complete').map(t => t.code) : []); // Spider leaves a completed activity's float blank (api.js completeRow)
   const rows = par.rows.map(r => {
     const c = Object.fromEntries(r.checks.map(k => [k.f, k]));
     const date = (k) => (k ? { stored: k.exp, app: k.live, diff: k.live == null ? null : k.live - k.exp, ok: k.live != null && Math.abs(k.live - k.exp) <= BENCH_TOL.dateMs } : NS);
@@ -30,7 +31,7 @@ function fromSpider(project, run) {
     const sc = stored.get(r.code), lc = costs && costs.get(r.code) ? costs.get(r.code).total : null;
     return { code: r.code, name: r.name, cells: {
       start: date(c.ES), finish: date(c.EF),
-      tf: par.mode === 'rsc' ? fl(r.tfH, r.rcTfH == null ? null : Math.max(0, r.rcTfH)) : c.TF ? fl(c.TF.exp, c.TF.live) : NS, // levelled: Spider's Reserv against the run's resource-constrained float (as scripts/probe-parity.mjs)
+      tf: done.has(r.code) ? { why: 'complete' } : par.mode === 'rsc' ? fl(r.tfH, r.rcTfH == null ? null : Math.max(0, r.rcTfH)) : c.TF ? fl(c.TF.exp, c.TF.live) : NS, // levelled: Spider's Reserv against the run's resource-constrained float (as scripts/probe-parity.mjs)
       cost: sc == null ? NS : lc == null ? { why: 'no_cost' } : { stored: sc, app: lc, diff: lc - sc, ok: Math.abs(lc - sc) <= BENCH_TOL.cost },
     } };
   });
