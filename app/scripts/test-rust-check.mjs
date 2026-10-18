@@ -102,7 +102,7 @@ console.log('1km road #5 (shipped Spider demo)');
     row('SP-ROAD-5 Spider RSC (levelled) finish', iso(run.finish), null, 'not quoted (the audit calls 08-Feb levelled)',
       sec(run.finish) === sec(sp(fin.Fin)) && !rscBad.length ? `PASS = Spider Fin ${fin.Fin.trim()}, every stored Fin and every Start but the Active ones to the second` : `FAIL vs Spider Fin (${rscBad})`);
     for (const t of net.tasks.filter((_, i) => active[i])) {
-      const s = run.rows.get(t.code).S, a = stored.get(t.code);
+      const r = run.rows.get(t.code), s = r.start ?? r.S, a = stored.get(t.code); // start = the actual start of an Active row, S = the resume point the levelling books from
       row(`SP-ROAD-5 ${t.code} (Active) levelled start`, iso(s), null, `Spider Start ${a.Start.trim()} (= FactStart)`,
         sec(s) === sec(sp(a.Start)) ? 'PASS' : 'FINDING: the RSC row starts at the resume point after the data date; Spider shows the actual start (progress, W2)');
     }
