@@ -176,8 +176,8 @@ export function findCycle(acts) {
 }
 export const cycleMessage = cyc => 'Precedence cycle detected: ' + [...cyc, cyc[0]].join(' -> ');
 // solveCPM for callers that read its arrays: a refused network throws an Error that says why (never a TypeError on undefined)
-function cpmOrThrow(project) {
-  const cpm = solveCPM(project);
+function cpmOrThrow(project, opts = {}) {
+  const cpm = solveCPM(project, opts);
   if (!cpm.ok) { const e = new Error(cpm.error); e.cycle = cpm.cycle; throw e; }
   return cpm;
 }
@@ -919,19 +919,20 @@ function nthRoot(r, n) {
 // the output schedule — the AIRL parameterization insight).
 function createLegacyOptimizer(project, opts = {}) {
   const objective = opts.objective || 'time';
+  const cpmOpts = opts.cpm || {}; // the caller's solver options (outOfSequence ...): every plan is airl(project, order, opts.cpm)
   const seed = opts.seed ?? 12;
   const rnd = mulberry32(seed);
   const rules = ['LST', 'LFT', 'SLK', 'ES', 'RND', 'RND'];
   const seedEvals = rules.map((r, i) => {
     const ord = makeOrder(project, r, seed + i * 17);
-    const res = airl(project, ord);
+    const res = airl(project, ord, cpmOpts);
     return { rule: r, order: ord, res, score: scoreOf(project, res, objective) };
   });
   // Warm starts: known-good orders from previous (deeper) runs are evaluated up
   // front, so any budget can only match or improve on them — never regress.
   for (const w of (opts.warmStarts || [])) {
     if (!Array.isArray(w) || w.length !== project.activities.length) continue;
-    const res = airl(project, w);
+    const res = airl(project, w, cpmOpts);
     if (res && res.ok) seedEvals.push({ rule: 'warm', order: w.slice(), res, score: scoreOf(project, res, objective) });
   }
   seedEvals.sort((a, b) => a.score - b.score);
@@ -976,7 +977,7 @@ function createLegacyOptimizer(project, opts = {}) {
       j = Math.min(ord.length - 1, i + 1);
       [ord[i], ord[j]] = [ord[j], ord[i]];
     }
-    const res = airl(project, ord);
+    const res = airl(project, ord, cpmOpts);
     const score = scoreOf(project, res, objective);
     const dE = score - cur.score;
     const accept = dE <= 0 || rnd() < Math.exp(-dE / T);
@@ -1317,16 +1318,17 @@ export function createOptimizer(project, opts = {}) {
 // ----------------------------------------------------------- Drag (removal-based)
 // planlab-style: for each activity, set duration to 0, re-solve, and the drag is
 // the difference in project duration. Under CPM (pure logic) or under AIRL
-// (resource-constrained, same priority ordering).
+// (resource-constrained, same priority ordering). opts.cpm = solver options for every re-solve (outOfSequence ...).
 export function computeDragTable(project, opts = {}) {
   const mode = opts.mode || 'cpm';
   const order = opts.order || makeOrder(project, 'LST');
+  const cpmOpts = opts.cpm || {}; // the caller's solver options (calcEngineOptions(p).opts, e.g. outOfSequence), on every re-solve; none = as before
   const solve = (durOverride) => mode === 'airl'
-    ? airl(project, order, { durOverride })
-    : solveCPM(project, { durOverride });
+    ? airl(project, order, { ...cpmOpts, durOverride })
+    : solveCPM(project, { ...cpmOpts, durOverride });
   const base = solve({});
   if (!base.ok) throw new Error(base.error);
-  const cpm = cpmOrThrow(project);
+  const cpm = cpmOrThrow(project, cpmOpts);
   const rows = [];
   for (const a of project.activities) {
     if (a.dur <= 0) continue;

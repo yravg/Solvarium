@@ -1,6 +1,7 @@
 // Gantt/histogram geometry, the Drag Lab and the best-known plan cache. Mixed into App (T-08-01).
 import { LAZY } from '../analysis/gantt/rowWindow.js';
 import { bestEffort } from '../util/safe.js';
+import { calcEngineOptions } from '../workspace/logic/calcEngine.js';
 
 export const dragLabActions = {
   // ---------- geometry builders ----------
@@ -160,7 +161,8 @@ export const dragLabActions = {
     const p = this.dlProject();
     const E = this.E;
     const mode = st.sample === 'dataset' ? st.mode : 'cpm';
-    const solve = (ov) => mode === 'airl' ? E.airl(p, this.order, { durOverride: ov }) : E.solveCPM(p, { durOverride: ov });
+    const cpm = calcEngineOptions(p).opts; // the calculation options (audit v2 D1)
+    const solve = (ov) => mode === 'airl' ? E.airl(p, this.order, { ...cpm, durOverride: ov }) : E.solveCPM(p, { ...cpm, durOverride: ov });
     const base = solve({});
     const z = solve({ [id]: 0 });
     const isCon = p.defaultCal === 'wd5';
@@ -172,7 +174,7 @@ export const dragLabActions = {
     const st = this.state.dragLab;
     const p = this.dlProject();
     const mode = st.sample === 'dataset' ? st.mode : 'cpm';
-    const table = this.E.computeDragTable(p, { mode, order: this.order });
+    const table = this.E.computeDragTable(p, { mode, order: this.order, cpm: calcEngineOptions(p).opts });
     const isCon = p.defaultCal === 'wd5';
     const results = {};
     for (const r of table.rows) results[r.id] = { withD: isCon ? r.withWd : r.withDur, withoutD: isCon ? r.withoutWd : r.withoutDur, drag: isCon ? r.dragWd : r.drag };
