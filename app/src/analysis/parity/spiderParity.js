@@ -72,8 +72,9 @@ export function spiderParity(project, { tolH = 0.5, drag = null } = {}) {
 // The same card for a file Spider calculated WITH resource levelling (an RSC export: its Start / Fin are the levelled dates): the levelled plan
 // of this engine against the exported start and finish of every activity (0.5 h), and the project finish and duration.
 // The priority field is a Spider run option that no export records, so the variants are tried in this fixed order (Start [ALAP] ascending first, the
-// default) until one reproduces the file; the best one is reported with the option it used. -> { state, options, rows (each with rcTfH, the run's resource-constrained float, and tfH, the stored Reserv), fields, activities, project, pct } | null
-export function spiderParityRsc(project, { tolH = 0.5 } = {}) {
+// default) until one reproduces the file; the best one is reported with the option it used. o.run: a levelling of this source already in hand
+// (the plan on screen) is judged alone, nothing is levelled again. -> { state, options, rows (each with rcTfH, the run's resource-constrained float, and tfH, the stored Reserv), fields, activities, project, pct } | null
+export function spiderParityRsc(project, { tolH = 0.5, run: given = null } = {}) {
   const a = spiderAnalysis(project);
   if (!a || !a.ok) return null;
   // the ten variants, then the state of an earlier levelling that the file itself carries (a project levelled before it was exported: its Alap / Asap dates)
@@ -81,8 +82,9 @@ export function spiderParityRsc(project, { tolH = 0.5 } = {}) {
     { field: 'exportedAlapStart', direction: 'asc', allowExported: true }, { field: 'exportedAsapStart', direction: 'asc', allowExported: true }];
   const H = 3600000;
   let best = null;
-  for (const o of order) {
-    const run = runSpiderLevel(project, o);
+  const mine = given && given.ok && given.source === project.spiderSource ? given : null;
+  for (const o of mine ? [null] : order) {
+    const run = mine || runSpiderLevel(project, o);
     if (!run.ok) continue;
     const fields = { ES: [0, 0], EF: [0, 0] }, rows = [];
     run.net.tasks.forEach((tk, i) => {

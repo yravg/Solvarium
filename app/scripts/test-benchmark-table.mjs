@@ -4,6 +4,7 @@
 // Usage: node scripts/test-benchmark-table.mjs
 import * as SP from '../src/io/spider.js';
 import { benchmarkTable, BENCH_TOL } from '../src/analysis/parity/benchmarkTable.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { buildP6Exact } from '../src/analysis/p6dates/p6dates.js';
 import { act, link, build, sd } from './spider-synth.mjs';
 
@@ -67,6 +68,12 @@ console.log('Spider levelled export: the RSC plan, its resource-constrained floa
   eq(`${t.pass}/${t.fail}`, '4/0', 'start, finish and float of all four match');
   const t2 = benchmarkTable(lev({ Reserv: '8' }));
   ok(!t2.rows.find(r => r.code === 'D').cells.tf.ok && t2.rows.find(r => r.code === 'D').cells.tf.diff === 8, 'a stored Reserv 8 h against 16 h fails the float');
+  // the levelled run already on screen is reused (no new levelling): its values are what the table shows
+  const run = runSpiderLevel(p, {}); run.rows.get('D').rcTfH = 15;
+  const t4 = benchmarkTable(p, { run });
+  eq(t4.rows.find(r => r.code === 'D').cells.tf.app, 15, 'the run handed in is the one judged');
+  const other = runSpiderLevel(lev(), {}); other.rows.get('D').rcTfH = 15;
+  eq(benchmarkTable(p, { run: other }).rows.find(r => r.code === 'D').cells.tf.app, 16, 'a run of another source is not reused');
 }
 
 console.log('P6: the dates of the XER against the engine dates of the screen');
