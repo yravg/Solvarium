@@ -92,6 +92,8 @@ export const ganttViewActions = {
       const view0 = gt.view === 'res' || matx ? 'res' : gt.view === 'tl' ? 'tl' : 'act';
       const matMode = gt.view === 'mat' && !matBad && !matx; // F68 Material Gantt: the activity table limited to the work that uses material, with its material rows and the balance of each material
       const spFmt = sdv ? this.spiderFmt() : null, spU = gs.floatUnit, spDrag = sdv && gs.spiderCols.includes('drag') && !sdv.run ? this.spiderDragState() : null;
+      // audit v2 B2: the project row shows the header's finish (App renderVals this._finishKpi), else the plan on screen
+      const finishText = (this._finishKpi && this._finishKpi.value) || (sdv ? spFmt.date(sdv.run ? sdv.run.finish : sdv.a.finish) : md ? md.date(md.a.finish) : this.fmtDate(finishDayOf(dd.makespan)));
       // F06: a project without a Spider source can still show the Spider reserve columns the user chose (gantt.reserveCols), computed on the day grid schedule
       // GNT-017: a large schedule keeps one stub per activity and builds the full row when it is drawn (gtRowOf); the minute CPM of the reserve columns runs once a column is chosen
       const lazy = view0 === 'act' && nAct > LAZY.rows;
@@ -742,9 +744,9 @@ export const ganttViewActions = {
         gtSetBaseline: this.setChangeBaselineNow,
         gtSum: {
           name: p.name, dur: sdv ? fmtFloatValue(spU === 'd' ? (sdv.run ? sdv.run.summary : sdv.a.project).durPlanD : (sdv.run ? sdv.run.summary : sdv.a.project).durPlanH, spU) : spanShown + unit,
-          sd: sdv ? spFmt.date(sdv.run ? sdv.run.start : sdv.a.project.ES) : md && md.a.rows.length ? md.date(Math.min(...md.a.rows.map(r => r.ES))) : this.fmtDate(0), fd: sdv ? spFmt.date(sdv.run ? sdv.run.finish : sdv.a.finish) : md ? md.date(md.a.finish) : this.fmtDate(finishDayOf(dd.makespan)),
+          sd: sdv ? spFmt.date(sdv.run ? sdv.run.start : sdv.a.project.ES) : md && md.a.rows.length ? md.date(Math.min(...md.a.rows.map(r => r.ES))) : this.fmtDate(0), fd: finishText,
           barStyle: 'position:absolute; left:0; top:11px; width:' + sumW.toFixed(1) + 'px; height:8px; background:' + pal.root + '; border-radius:2px; z-index:2; transition:width .3s;',
-          lbl: this.fmtDate(finishDayOf(dd.makespan)), lblStyle: 'position:absolute; left:' + (sumW + 8).toFixed(1) + 'px; top:0; line-height:30px; font-family:\'IBM Plex Mono\',monospace; font-size:9px; color:#5C6B60; white-space:nowrap; z-index:3;',
+          lbl: finishText, lblStyle: 'position:absolute; left:' + (sumW + 8).toFixed(1) + 'px; top:0; line-height:30px; font-family:\'IBM Plex Mono\',monospace; font-size:9px; color:#5C6B60; white-space:nowrap; z-index:3;',
         },
         gtExportSvg: () => { const pages = ganttSvgPages(buildModel(), gs.pageSize); pages.forEach((svg, i) => download(fileBase + '-gantt' + (pages.length > 1 ? '-p' + (i + 1) : '') + '.svg', svg, 'image/svg+xml')); },
         gtExportCsv: () => { const m = buildModel(); download(fileBase + '-gantt.csv', '# ' + m.title + '\r\n' + toCsv(m.cols, m.rows), 'text/csv'); },

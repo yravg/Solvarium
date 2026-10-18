@@ -7,6 +7,7 @@ export const signalsActions = {
   indicatorInputs() {
     const p = this.project, cpm = this.baseline;
     if (!p || !cpm || cpm.ok === false || !p.activities || !p.activities.length) return null;
-    return { project: p, cpm, risk: (this.state.an && this.state.an.risk) || null, fmtDate: (t) => this.fmtDate(t) };
+    // finishText: the header's finish (App renderVals this._finishKpi: Spider / P6 minute CPM or the levelled plan on screen), so the tile never shows a second finish (audit v2 B2)
+    return { project: p, cpm, risk: (this.state.an && this.state.an.risk) || null, fmtDate: (t) => this.fmtDate(t), finishText: (this._finishKpi && this._finishKpi.value) || null };
   },
 };
