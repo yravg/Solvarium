@@ -875,6 +875,15 @@ export const CATALOG = [
   "cluster": "fx2"
  },
  {
+  "id": "F112",
+  "name": "As-planned vs as-built: baseline version against an update, planned vs actual dates, variances, slipped activities",
+  "short": "As-planned vs as-built",
+  "category": "compare",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "fx2"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",
