@@ -10,7 +10,11 @@ import { spiderToProject, setSpiderDataDate } from '../src/io/spider.js';
 import { xerToProject, xerWithDataDate } from '../src/io/xer.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.js';
-import { solveCPM } from '../src/engine/engine.js';
+import { solveCPM, solveCPMFrom, datasets } from '../src/engine/engine.js';
+import { calcEngineOptions, setCalcEngineOptions, cpmWithCalc } from '../src/workspace/logic/calcEngine.js';
+import { normalizeCalcOptions } from '../src/workspace/logic/calcOptions.js';
+import { drivingSet } from '../src/analysis/timecost/crash.js';
+import { solveFrom } from '../src/state/commit.js';
 import { checkDataDate, isComplete } from '../src/analysis/progress/dataDate.js';
 import { indicatorTiles } from '../src/workspace/logic/indicators.js';
 
@@ -131,6 +135,33 @@ t('T-B2 the Dashboard finish tile shows the finish the header shows', () => {
   const tile = (o) => indicatorTiles({ project, cpm, fmtDate: (d) => 'day ' + d, ...o }).find(x => x.key === 'finish').value;
   eq(tile({ finishText: '08/02/20 11:32' }), '08/02/20 11:32', 'finishText wins over the day-grid CPM');
   ok(/^day \d+$/.test(tile({})), `without it: the day-grid CPM finish, as before (${tile({})})`);
+});
+
+t('D1 calculation options on the day grid: progress logic and the critical rule (ext.F19.p6, else the file)', () => {
+  const plain = datasets.construction(), base = solveCPM(plain), b = cpmWithCalc(plain);
+  ok(calcEngineOptions(plain).progress === 'Retained logic' && calcEngineOptions(plain).criticalType === 'CT_TotFloat' && calcEngineOptions(plain).source === 'default', 'defaults: retained logic, critical by total float');
+  ok(b.makespan === base.makespan && [...b.critical].join() === [...base.critical].join() && JSON.stringify(b.EF) === JSON.stringify(base.EF), 'defaults keep the numbers of solveCPM');
+  // A5 started on day 6 while its predecessor A3 is unfinished (out of sequence)
+  const p = datasets.construction(), by = new Map(p.activities.map(a => [a.id, a]));
+  p.dataDate = 10; Object.assign(by.get('A1'), { status: 'Complete', actStart: 0, actFinish: 0 }); Object.assign(by.get('A2'), { status: 'Complete', actStart: 0, actFinish: 5 });
+  Object.assign(by.get('A5'), { status: 'Active', actStart: 6, remain: 3 });
+  eq(cpmWithCalc(p).EF.A5, solveCPM(p).EF.A5, 'retained logic: the remaining work of A5 waits for A3');
+  const po = setCalcEngineOptions(p, { progress: 'Progress override' });
+  eq(po.ext.F19.p6.progress, 'Progress override', 'the setter writes ext.F19.p6.progress');
+  eq(cpmWithCalc(po).EF.A5, solveCPM(p, { outOfSequence: 'progressOverride' }).EF.A5, 'progress override: A5 finishes from the data date');
+  ok(cpmWithCalc(po).EF.A5 < cpmWithCalc(p).EF.A5, 'and earlier than with retained logic');
+  eq(solveFrom({ solveCPM, solveCPMFrom }, solveCPM(p), po).EF.A5, cpmWithCalc(po).EF.A5, 'the edit path (commit.js solveFrom) honours the option');
+  eq(calcEngineOptions(setCalcEngineOptions(p, { progress: 'Actual dates' })).progress, 'Actual dates', 'Actual dates is kept on the record');
+  eq(cpmWithCalc(setCalcEngineOptions(p, { progress: 'Actual dates' })).EF.A5, solveCPM(p).EF.A5, 'Actual dates: not modelled on the day grid, solved as retained logic');
+  const lp = setCalcEngineOptions(p, { criticalType: 'CT_DrivPath' }), lr = cpmWithCalc(lp);
+  eq([...lr.critical].sort().join(), [...drivingSet(p, solveCPM(p))].sort().join(), 'critical by longest path = the driving path to the last finish');
+  ok(lr.makespan === solveCPM(p).makespan, 'the critical rule moves no date');
+  const file = { ...p, schedOptions: { progress: 'Progress override', criticalType: 'CT_DrivPath' } };
+  ok(calcEngineOptions(file).source === 'file' && calcEngineOptions(file).progress === 'Progress override' && calcEngineOptions(file).criticalType === 'CT_DrivPath', 'an XER import: the file options (project.schedOptions) apply');
+  eq(calcEngineOptions(setCalcEngineOptions(file, { progress: 'Retained logic' })).progress, 'Retained logic', 'the record wins over the file');
+  eq(setCalcEngineOptions(p, { progress: 'bogus', criticalType: 'x' }).ext.F19.p6.progress, undefined, 'unknown values are dropped');
+  const n = normalizeCalcOptions({ p6: { progress: 'Actual dates', criticalType: 'CT_DrivPath' } }).p6;
+  ok(n.progress === 'Actual dates' && n.criticalType === 'CT_DrivPath', 'the F19 window keeps both values on Apply (normalizeCalcOptions)');
 });
 
 console.log(`\n${passes} passed, ${fails} failed`);
