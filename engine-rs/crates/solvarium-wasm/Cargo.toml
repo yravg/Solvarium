@@ -18,5 +18,6 @@ solvarium-cpm = { path = "../solvarium-cpm" }
 solvarium-airl = { path = "../solvarium-airl" }
 solvarium-opt = { path = "../solvarium-opt" }
 solvarium-fields = { path = "../solvarium-fields" }
+solvarium-fuse = { path = "../solvarium-fuse" }
 serde_json = "1"
 wasm-bindgen = "=0.2.129"

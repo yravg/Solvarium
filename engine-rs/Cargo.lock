@@ -172,6 +172,7 @@ dependencies = [
  "solvarium-airl",
  "solvarium-cpm",
  "solvarium-fields",
+ "solvarium-fuse",
  "solvarium-opt",
  "wasm-bindgen",
 ]
