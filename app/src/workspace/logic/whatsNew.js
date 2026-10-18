@@ -22,6 +22,8 @@ const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still 
 
 export const RELEASES = [
   { id: 'aud2-forensic', date: '2026-10-18', title: 'Forensic depth for P6 planners', entries: [
+    e('AUD2-D1', 'new', 'Calculation options panel', 'See the progress logic (retained logic, progress override, actual dates), the critical rule (total float or longest path) and the data date the schedule is calculated with, and whether the engine on screen honours each one.',
+      s('F110', 'f110-rows', 'Each option, where it comes from, and Honoured or Display only.')),
     e('AUD2-D2', 'new', 'Out-of-sequence progress', 'Every link whose successor progressed before FS, SS, FF or SF plus lag allow, from the actual dates, with a count. Click a row to see the pair in the Gantt.',
       s('F111', 'f111-count', 'How many links are out of sequence.')),
     e('AUD2-D3', 'new', 'As-planned vs as-built', 'Pick a baseline version and an update: planned against actual start, finish and duration per activity, the variances, the slipped activities and the completion delta.',
