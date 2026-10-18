@@ -20,9 +20,9 @@ const stub = (state) => {
 };
 
 console.log('the list');
-ok(DID_UPDATE.map(e => e.id).join() === 'lastTab,liveSync,urlWrite,ribbonReset,tuckFloats,dcmaUnblock,dcmaOnValid,dcmaRescore,playClock,playPauseOnTab,updatesPersist,calcPersist,agentBrain,agentSessionSave',
-  'fourteen named effects, in the order of the old inline body plus UX-13 tuckFloats and UX-07 dcmaOnValid');
-ok(DID_UPDATE.filter(e => e.sets).map(e => e.id).join() === 'ribbonReset,playPauseOnTab,agentSessionSave', 'the three that set state are marked');
+ok(DID_UPDATE.map(e => e.id).join() === 'lastTab,liveSync,urlWrite,ribbonReset,riskMcClose,tuckFloats,dcmaUnblock,dcmaOnValid,dcmaRescore,playClock,playPauseOnTab,updatesPersist,calcPersist,agentBrain,agentSessionSave',
+  'fifteen named effects, in the order of the old inline body plus UX-13 tuckFloats, UX-07 dcmaOnValid and AUD2-A6 riskMcClose');
+ok(DID_UPDATE.filter(e => e.sets).map(e => e.id).join() === 'ribbonReset,riskMcClose,playPauseOnTab,agentSessionSave', 'the four that set state are marked');
 ok(/componentDidUpdate\(prevProps, prevState\) \{\s*updateEffects\.runDidUpdate\(this, prevState\);[^\n]*\n\s*\}/.test(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')), 'App.componentDidUpdate is one call');
 
 console.log('an update with nothing changed');
