@@ -42,6 +42,7 @@ import { paletteOf, lineColorsOf, phaseTextOf, isHammock, linkFilter, asgRows, p
 import { computeTable } from '../workspace/logic/userFields.js';
 import { SPIDER_COLS, ASG_COL_DEFS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
 import { finishDayOf } from '../util/finishDay.js';
+import { spiderSummary } from '../analysis/parity/spiderFloats.js';
 import { readAssignments } from '../workspace/logic/resModel.js';
 import { barRects, overModelOf } from '../analysis/gantt/overloadBar.js';
 import { shapes as markerShapes } from '../analysis/gantt/markers.js';
@@ -256,7 +257,7 @@ export const ganttViewActions = {
         const twoTone = gs.twoTone && pct != null && pct > 0 && a.dur > 0;
         const bg = twoTone ? 'linear-gradient(to right,#9A9A92 0,#9A9A92 ' + pct + '%,' + fill + ' ' + pct + '%,' + fill + ' 100%)' : fill;
         // label / tooltip template (SPG-20/21)
-        const fv = { name: a.name, id: a.id, dur: durTxt, tf: sr ? spiderCell('tf', sr, spOpt).text : tfv === undefined ? '' : (mr ? md.work(mr.TF, mr) : tfv + 'd'), ff: mr ? minuteFloatText('ff', md, mr) : ffMap && ffMap[a.id] !== undefined ? ffMap[a.id] + 'd' : '', sd, fd, pct: pct == null ? '' : pct + '%', res: mainRes(a), wbs: a.wbs || '', es: sd + ' → ' + fd,
+        const fv = { name: a.name, id: a.id, dur: durTxt, tf: sr ? spiderCell('tf', sr, spOpt).text : tfv === undefined ? '' : (mr ? md.work(mr.TF, mr) : tfv + unit), ff: mr ? minuteFloatText('ff', md, mr) : ffMap && ffMap[a.id] !== undefined ? ffMap[a.id] + unit : '', sd, fd, pct: pct == null ? '' : pct + '%', res: mainRes(a), wbs: a.wbs || '', es: sd + ' → ' + fd,
           code: (a.codes || []).join(', '),
           ls: bl.LS && bl.LS[a.id] !== undefined ? this.fmtDate(bl.LS[a.id]) + ' → ' + this.fmtDate(Math.max(bl.LS[a.id], bl.LF[a.id] - 1)) : '' };
         fvs.set(a.id, fv);
@@ -278,7 +279,7 @@ export const ganttViewActions = {
           code: shortCode, codeTitle: (a.codes || []).join(', '),
           change, changeColor,
           nameColor: a.cancelled ? '#9A9A92' : changed ? '#B4451F' : '#3E4B41',
-          tf: sr ? spiderCell('tf', sr, spOpt).text : mr && (gs.floatKind === 'tf' || gs.floatKind === 'ff') ? minuteFloatText(gs.floatKind, md, mr) : flv === undefined ? (tfv === undefined ? '—' : tfv + 'd') : flv + 'd', tfColor: sr ? spiderCell('tf', sr, spOpt).color : flv < 0 ? '#D9482B' : (mr ? mr.critical : tfv === 0) ? '#D9482B' : '#8A8264',
+          tf: sr ? spiderCell('tf', sr, spOpt).text : mr && (gs.floatKind === 'tf' || gs.floatKind === 'ff') ? minuteFloatText(gs.floatKind, md, mr) : flv === undefined ? (tfv === undefined ? '—' : tfv + unit) : flv + unit, tfColor: sr ? spiderCell('tf', sr, spOpt).color : flv < 0 ? '#D9482B' : (mr ? mr.critical : tfv === 0) ? '#D9482B' : '#8A8264',
           spCells, p6Cells,
           idColor: isCrit ? '#D9482B' : '#5C6B60', fs: fsN,
           tblBg: sel ? '#EFE6D4' : '#FBF7EE', selected: sel,
@@ -314,6 +315,15 @@ export const ganttViewActions = {
       let openSets = null;
       if (gs.openFilter !== 'none' && bl && bl.ok !== false) openSets = openEndSets(p, bl);
       const indentTo = (n) => (gs.groupIndent ? n - gs.groupNoIndent.filter(l => l <= n).length : 0); // P6 Indent per WBS level: levels in groupNoIndent add no step
+      // the Spider dates the activity rows show (levelled when a run is on screen) and the working time with an activity executing (spiderSummary, as the project row)
+      const spGroup = (acts) => {
+        const ids = acts.map(a => a.id).filter(id => sdv.a.byCode.has(id)), rows = ids.map(id => sdv.a.byCode.get(id));
+        if (!rows.length) return null;
+        const at = (id, k) => { const l = spRc && spRc.get(id); return l ? l[k === 'ES' ? 'S' : 'F'] : sdv.a.byCode.get(id)[k]; };
+        const base = sdv.run ? { ES: sdv.run.res.S, EF: sdv.run.res.F, LS: [], LF: [] } : sdv.a.res;
+        const sum = spiderSummary(sdv.a.net, base, rows.map(r => r.i));
+        return { dur: fmtFloatValue(sum ? (spU === 'd' ? sum.durPlanD : sum.durPlanH) : 0, spU), sd: spFmt.date(Math.min(...ids.map(id => at(id, 'ES')))), fd: spFmt.date(Math.max(...ids.map(id => at(id, 'EF')))) };
+      };
       const groupRowFor = (node, isCol, showRow) => {
         let minS = Infinity, maxF = -Infinity, placedN = 0, gdur = 0;
         for (const a of node.all) { const Sv = dd.S[a.id]; if (Sv === undefined) continue; placedN++; if (Sv < minS) minS = Sv; if (dd.F[a.id] > maxF) maxF = dd.F[a.id]; }
@@ -322,10 +332,11 @@ export const ganttViewActions = {
         const gx = placed ? minS * ppd : 0, gw2 = placed ? Math.max(2, (maxF - minS) * ppd) : 0;
         const segs = isCol ? groupSegments(gs.groupInsight, node.all, { crit: geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => groupKeyOf(gs.structure, a), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || pal.group }) : [];
         const geo = { bar: placed && gs.showGroupBars && gs.groupTotals ? { x: gx, w: gw2, color: pal.group } : null, segs, barTop: 10, barH: 6 };
+        const spg = sdv && placed ? spGroup(node.all) : null; // B4: a WBS row of the Spider view in the activity rows' date look and duration unit
         return {
           key: 'g_' + node.key, isGroup: true, isAct: false, h: Math.round(26 * denseK), lvl: indentTo(node.level - 1), gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint, band: bandColor(node.level, gs),
           gName: (isCol ? '▸ ' : '▾ ') + bandLabel(p, node.key, gs), gCount: isCol ? tr('ws.gt.g_hidden', { n: node.all.length }) : tr('ws.gt.g_activities', { n: node.all.length }),
-          dur: !gs.groupTotals ? '' : placed ? gdur + unit : '—', sd: !gs.groupTotals ? '' : placed ? this.fmtDate(minS) : '—', fd: !gs.groupTotals ? '' : placed ? this.fmtDate(Math.max(minS, maxF - 1)) : '—',
+          dur: !gs.groupTotals ? '' : spg ? spg.dur : placed ? gdur + unit : '—', sd: !gs.groupTotals ? '' : spg ? spg.sd : placed ? this.fmtDate(minS) : '—', fd: !gs.groupTotals ? '' : spg ? spg.fd : placed ? this.fmtDate(Math.max(minS, maxF - 1)) : '—',
           change: '—', changeColor: '#B3A88C', spCells: [],
           onClick: (e) => {
             const g = this.state.gantt || {};

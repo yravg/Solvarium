@@ -2,7 +2,7 @@
 // Comparison / Monte Carlo empty states, Projects "open now", onboarding pill, Fuse strip toggle. Bundled with the shell (eager).
 const T = [
   ['ws.rvux.kpi_dur', 'DUR', 'DUR'],
-  ['ws.rvux.kpi_cost', 'COST', 'BIAYA'],
+  ['ws.rvux.kpi_cost', 'BAC', 'BAC'],
   ['ws.rvux.kpi_over', 'OVERLOAD', 'KELEBIHAN'],
   ['ws.rvux.kpi_cpm', 'Δ CPM', 'Δ CPM'],
   ['ws.rvux.kpi_finish', 'FINISH', 'SELESAI'],

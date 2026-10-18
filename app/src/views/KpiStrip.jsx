@@ -36,7 +36,7 @@ export default function KpiStrip({ v }) {
     <div className="kpis" style={{ position: 'relative' }}>
       <button type="button" className="kpi-collapse" data-testid="kpi-collapse" aria-label={tr('ws.hdr.kpi_collapse')} title={tr('ws.hdr.kpi_collapse')} onClick={() => P.patch('header', { kpi: 'line' })}>{'\u25B4'}</button>
       {v.kpis.map(k => (
-        <div key={k.key} className={'kpi' + (k.onClick ? ' click' : '')} data-testid={'kpi-' + k.key} role={k.onClick ? 'button' : undefined} tabIndex={k.onClick ? 0 : undefined}
+        <div key={k.key} className={'kpi' + (k.onClick ? ' click' : '')} data-testid={'kpi-' + k.key} title={k.tip} role={k.onClick ? 'button' : undefined} tabIndex={k.onClick ? 0 : undefined}
           onClick={k.onClick} onKeyDown={k.onClick ? (e) => { if (e.key === 'Enter') k.onClick(); } : undefined}>
           <div className="k">{k.label}</div>
           <div className="v" style={{ color: k.color }}>{k.value}<small>{k.unit}</small></div>
@@ -67,7 +67,7 @@ export default function KpiStrip({ v }) {
           </div>
         ) : null}
         <div className="d">{v.refChip}</div>
-        {v.calcStamp ? <div className="d" data-testid="calc-stamp" title={v.calcStamp} style={{ maxWidth: 420, overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.calcStamp}</div> : null}
+        {v.calcStamp ? <div className="d" data-testid="calc-stamp" title={v.calcStamp + (v.calcHelp ? '\n' + v.calcHelp : '')} style={{ maxWidth: 420, overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.calcStamp}</div> : null}
       </div>
     </div>
   );

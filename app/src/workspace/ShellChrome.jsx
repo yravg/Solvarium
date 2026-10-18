@@ -236,7 +236,7 @@ export function StatusBar({ app, v }) {
       <LoginUsers app={app} />
       {roWhy ? <span className="it" data-testid="ws-sb-readonly" title={roWhy}>{tr('ws.cap.sb_ro')}</span> : null}
       <span className="it" data-testid="ws-sb-shown">{tr('ws.sb.shown', { n: filter && filter.ids ? filter.ids.length : i.count, m: i.count })}</span>
-      <button type="button" className="it" data-testid="ws-sb-stamp" title={stamp + ' · ' + tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><span className="stamp">{stamp}</span></button>
+      <button type="button" className="it" data-testid="ws-sb-stamp" title={stamp + (v.calcHelp ? '\n' + v.calcHelp : '') + '\n' + tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><span className="stamp">{stamp}</span></button>
     </div>
   );
 }

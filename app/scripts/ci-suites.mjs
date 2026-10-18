@@ -4,7 +4,7 @@
 // scripts/test-ci-suites.mjs fails when a test:* script is neither in test.yml (as `npm run <name>` or as its
 // script file) nor in NOT_IN_CI, so a new suite cannot silently stay out of CI.
 export const FAST = [
-  'test:engine', 'test:agent', 'test:system-one', 'test:shell', 'test:agent-sessions', 'test:agent-insights', 'test:agent-memory', 'test:agent-memory-wire', 'test:agent-templates', 'test:agent-apply',
+  'test:engine', 'test:agent', 'test:system-one', 'test:shell', 'test:proj-format', 'test:agent-sessions', 'test:agent-insights', 'test:agent-memory', 'test:agent-memory-wire', 'test:agent-templates', 'test:agent-apply',
   'test:timeline', 'test:xer', 'test:xer-export', 'test:spider', 'test:xlsx', 'test:progress', 'test:projects', 'test:save-undo', 'test:editions', 'test:edition-gating', 'test:ref005', 'test:data-transfer', 'test:table-objects', 'test:arcl', 'test:airl-split', 'test:engine-guards', 'test:engine-rs', 'test:engine-wasm', 'test:desktop-config', 'test:desktop-server', 'test:desktop-update', 'test:storage-dlg', 'test:sprj-login',
   'test:cpm-float-calendars', 'test:spider-minute-cpm', 'test:spider-golden', 'test:spider-p6-import', 'test:spider-import-tables', 'test:msp-fields', 'test:spider-tsv-export', 'test:spider-import-portfolio', 'test:spider-floats', 'test:fuse', 'test:fuse-golden', 'test:spider-rsc', 'test:probe-rscA', 'test:spider-avail', 'test:res-skills', 'test:spider-matfund', 'test:prev-version',
   'test:spider-app', 'test:spider-server', 'test:sprj', 'test:agent-spider', 'test:p6-wiring', 'test:generative', 'test:network',
@@ -100,7 +100,7 @@ export const NOT_IN_CI = {
   'test:ws-c01-ui': UI, 'test:table-generic-ui': UI, 'test:ws-c02-ui': UI, 'test:ws-c03-ui': UI, 'test:ws-c04-ui': UI, 'test:dgrid-ui': UI, 'test:e2-ui': UI, 'test:ui-l-ui': UI, 'test:ws-c05-ui': UI,
   'test:ws-c06-ui': UI, 'test:ws-finui-ui': UI, 'test:ws-c07-ui': UI, 'test:ws-s-console-ui': UI, 'test:ws-c08-ui': UI, 'test:ws-c09-ui': UI, 'test:edition-gating-ui': UI, 'test:pbs-ui': UI, 'test:login-ui': UI, 'test:dist-ui': UI, 'test:navtree-ui': UI, 'test:access-import-ui': UI, 'test:ws-c10-ui': UI,
   'test:table-sets-ui': UI, 'test:table-analysis-ui': UI, 'test:table-cells-ui': UI, 'test:table-views-ui': UI, 'test:table-raw-ui': UI, 'test:f01-data-ui': UI, 'test:f01-pages-ui': UI, 'test:f01-res-ui': UI, 'test:f23-additional-ui': UI,
-  'test:ws-c06-ui': UI, 'test:ws-finui-ui': UI, 'test:ws-c07-ui': UI, 'test:ws-s-console-ui': UI, 'test:ws-c08-ui': UI, 'test:ws-c09-ui': UI, 'test:edition-gating-ui': UI, 'test:pbs-ui': UI, 'test:login-ui': UI, 'test:dist-ui': UI, 'test:navtree-ui': UI, 'test:access-import-ui': UI, 'test:ws-c10-ui': UI, 'test:acc-ui': UI,
+  'test:ws-c06-ui': UI, 'test:ws-finui-ui': UI, 'test:ws-c07-ui': UI, 'test:ws-s-console-ui': UI, 'test:ws-c08-ui': UI, 'test:ws-c09-ui': UI, 'test:edition-gating-ui': UI, 'test:pbs-ui': UI, 'test:login-ui': UI, 'test:dist-ui': UI, 'test:navtree-ui': UI, 'test:access-import-ui': UI, 'test:ws-c10-ui': UI, 'test:acc-ui': UI, 'test:proj-format-ui': UI,
   'test:table-sets-ui': UI, 'test:table-analysis-ui': UI, 'test:table-cells-ui': UI, 'test:table-views-ui': UI, 'test:f01-data-ui': UI, 'test:f01-pages-ui': UI, 'test:f01-res-ui': UI, 'test:f23-additional-ui': UI,
   'test:agent-dock-ui': UI, 'test:ws-c11-ui': UI, 'test:ws-c12-ui': UI, 'test:uia-ui': UI, 'test:ws-pls-ui': UI, 'test:ws-w1-ui': UI, 'test:ws-w2-ui': UI, 'test:ws-w3-ui': UI,
   'test:gantt-views-ui': UI,
