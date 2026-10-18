@@ -54,5 +54,5 @@ export function calcHelp(profile, project) {
   if (profile === 'spider' || profile === 'p6') return tr('fmt.calc_' + profile);
   const cal = (project && project.calendars && project.calendars[project.defaultCal]) || {};
   const n = Array.isArray(cal.week) ? cal.week.filter(Boolean).length : 5;
-  return tr('fmt.calc_day', { cal: cal.name || project.defaultCal || '', n, h: cal.hoursPerDay > 0 ? cal.hoursPerDay : 8 });
+  return tr('fmt.calc_day', { cal: cal.name || (project && project.defaultCal) || '', n, h: cal.hoursPerDay > 0 ? cal.hoursPerDay : 8 });
 }
