@@ -14,7 +14,7 @@ import { solveCPM, solveCPMFrom, datasets, makeOrder, airl, wdBetween, computeDr
 import { scheduleActions } from '../src/state/schedule.js';
 import { dragLabActions } from '../src/state/dragLab.js';
 import { scheduleOf, criticalPathTest } from '../src/analysis/quality/schedule.js';
-import { runScheme, DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
+import { runScheme, presetScheme } from '../src/analysis/quality/metrics.js';
 import { levelWithOptions } from '../src/workspace/logic/engineOptions.js';
 import { calcEngineOptions, setCalcEngineOptions, cpmWithCalc } from '../src/workspace/logic/calcEngine.js';
 import { normalizeCalcOptions } from '../src/workspace/logic/calcOptions.js';
@@ -191,7 +191,7 @@ await t('D1 calculation options on the day grid: progress logic and the critical
     ok(base.makespan < cpmWithCalc(q).makespan, `the override moves this finish (${cpmWithCalc(q).makespan} -> ${base.makespan})`);
     const cpt = criticalPathTest(scheduleOf(qo, base)), re = cpmWithCalc(qo, solveCPM, { durOverride: { A3: qb.get('A3').dur + 10 } });
     eq(cpt.finishShift, wdBetween(qo.calendars[qo.defaultCal], base.makespan, re.makespan), 'DCMA critical path test re-solves with the option');
-    const met = runScheme(DEFAULT_SCHEME, scheduleOf(qo, base)).rows.find(r => r.def.special === 'cpt_days');
+    const met = runScheme(presetScheme('VALIDATION'), scheduleOf(qo, base)).rows.find(r => r.def.special === 'cpt_days');
     eq(met.cpt.finishShift, re.makespan - base.makespan, 'the Validation scheme critical path test (VT12) too');
     const order = makeOrder(qo, 'LST');
     eq(levelWithOptions({ airl }, qo, order).makespan, airl(q, order, { outOfSequence: 'progressOverride' }).makespan, 'Level (levelWithOptions) honours the option');
