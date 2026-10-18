@@ -9,7 +9,7 @@
 //   calcHelp(profile, project)  one sentence per calculation profile (day grid: work week and hours a day of the project calendar)
 import { fmtDate as fmtMoment } from '../analysis/parity/units.js';
 import { fmtDay } from '../i18n/format.js';
-import { tr } from '../i18n/index.js';
+import { tr, getLocale } from '../i18n/index.js';
 import { activityBac } from '../analysis/gantt/progress.js';
 import { spiderActExpenses } from '../analysis/gantt/spiderPanes.js';
 import { fmtFloatValue } from '../analysis/gantt/spiderCols.js';
@@ -21,6 +21,9 @@ export function moneyShort(v, cur = '£') {
   if (v >= 1e3) return s + c + Math.round(v / 1e3) + 'k';
   return s + c + Math.round(v);
 }
+
+/** the exact amount for a tooltip: £790,500 · USD 3,295,000 */
+export const moneyFull = (v, cur = '£') => (v < 0 ? '−' : '') + (/^[A-Za-z]+$/.test(cur) ? cur + ' ' : cur) + Math.round(Math.abs(v)).toLocaleString(getLocale());
 
 export const dayText = (utcMs, { minute = false, order } = {}) => (minute ? fmtMoment(utcMs, 'd') : fmtDay(utcMs, undefined, order));
 

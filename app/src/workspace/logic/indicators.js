@@ -60,7 +60,7 @@ export function indicatorTiles({ project, cpm, risk, fmtDate = (t) => 'day ' + t
   if (!priced || !(bac > 0)) out.push(off('cost', tr('fmt.bac'), 'SIG_COST', 'cost not set up'));
   else {
     const budget = +f52.budget > 0 ? +f52.budget : null, ratio = budget ? bac / budget : null;
-    out.push(tile('cost', tr('fmt.bac'), 'SIG_COST', ratio, money(bac, project.currency), 'schedule cost ' + money(costs.total, project.currency) + ' = time ' + money(costs.timeCost, project.currency) + ' · idle ' + money(costs.idleCost, project.currency) + (costs.penalty ? ' · LDs ' + money(costs.penalty, project.currency) : ''), { what: tr('fmt.bac') + (budget ? ' against the budget of ' + money(budget, project.currency) : ' (set a budget to colour it)'), numText: ratio == null ? '' : Math.round(ratio * 1000) / 10 + ' % of budget' }));
+    out.push(tile('cost', tr('fmt.bac'), 'SIG_COST', ratio, money(bac, project.currency), 'schedule cost ' + money(costs.total, project.currency) + ' = time-related overhead ' + money(costs.timeCost, project.currency) + ' · idle ' + money(costs.idleCost, project.currency) + (costs.penalty ? ' · LDs ' + money(costs.penalty, project.currency) : ''), { what: tr('fmt.bac') + (budget ? ' against the budget of ' + money(budget, project.currency) : ' (set a budget to colour it)'), numText: ratio == null ? '' : Math.round(ratio * 1000) / 10 + ' % of budget' }));
   }
 
   // SPI / CPI from earned value at the data date

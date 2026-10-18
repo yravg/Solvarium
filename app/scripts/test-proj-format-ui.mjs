@@ -49,6 +49,7 @@ try {
   const expSum = r.cExp.reduce((t, x) => t + (parseFloat(x.replace(/,/g, '')) || 0), 0);
   ok(r.cExp.length === 0 || Math.abs(expSum - 2795219.12) < 1, 'SP-ROAD-5 the Expenses cells add up to the header BAC 2,795,219.12 (' + r.cExp.length + ' cells, ' + expSum.toFixed(2) + ')');
   ok(await dashCost(pg) === r.cost.text.replace(/^BAC /, ''), 'SP-ROAD-5 the Dashboard cost tile shows the header BAC');
+  ok(/Contract value .*USD 3,295,000/.test(r.cost.title), 'SP-ROAD-5 tooltip shows the contract value USD 3,295,000 outside the BAC');
   ok(/BAC/.test(r.cost.text) && /Budget at completion/.test(r.cost.title) && /Earned value/.test(r.cost.title), 'SP-ROAD-5 cost chip is labelled BAC with a tooltip naming the EV panel');
   ok(/Level now/.test(r.over.title) && /capacity/.test(r.over.title), 'OVERLOAD tooltip explains the count and points to Level now');
   ok(/minute/.test(r.stamp), 'Spider calculation stamp explains the minute CPM: ' + r.stamp.slice(0, 80));
@@ -61,6 +62,10 @@ try {
   ok(all(r.cDur, /^\d+wd$/) && all(r.cTf, /^-?\d+wd$/), 'Riverside DUR and TF cells all in wd: ' + [...new Set(r.cTf.map(x => x.replace(/[-\d]/g, '')))].join());
   ok(all(r.cSd, DAY) && all(r.cFd, DAY) && DAY.test(r.finish.text.replace(/^\S+\s/, '')), 'Riverside header FINISH and grid dates share dd-Mon-yy');
   ok(await dashCost(pg) === r.cost.text.replace(/^BAC /, ''), 'Riverside the Dashboard cost tile shows the header BAC');
+  // the Earned value panel's cost plan (gtCostPlan: td in thousands) at completion = the BAC, so its BCWS ends on £222,870
+  const evBac = await pg.evaluate(() => { const app = window.__wsApp, plan = app && app.gtCostPlan(app.project, app.baseline); return plan ? Object.values(plan).reduce((t, c) => t + ((c.td || 0) + (c.fixed || 0)) * 1000, 0) : null; });
+  ok(evBac != null && Math.abs(evBac - 222870) < 1, 'Riverside EV BAC (BCWS at completion) = header BAC = £222,870 (got ' + evBac + ')');
+  ok(/direct cost/.test(r.cost.text + r.cost.title) && /time-related overhead £8,500 \/ wd × 93 wd = £790,500/.test(r.cost.title) && /idle crews/.test(r.cost.title) && /LDs/.test(r.cost.title), 'Riverside chip sub says direct cost; the tooltip shows the overhead 8,500 x 93 wd = 790,500, idle and LDs as schedule cost: ' + r.cost.title.slice(-200));
   ok(/£223k/.test(r.cost.text),'Riverside header cost = BAC £223k (sum of the activity budgets, £222,870), not the schedule cost £1.12m: ' + r.cost.text);
   ok(/5 working days a week/.test(r.stamp) && /8 h a working day/.test(r.stamp) && /P6/.test(r.stamp), 'day-grid stamp states the work week, hours a day and the P6 difference');
   await pg.context().close();
