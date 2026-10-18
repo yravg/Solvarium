@@ -2,7 +2,7 @@
 // (workspace/logic/signals.js). Every number is computed from the schedule the app has; a tile whose input does not exist says why
 // ("cost not set up", "no actual cost entered", "run a Monte Carlo") instead of drawing a made-up value.
 //
-//   indicatorTiles({ project, cpm, risk, fmtDate, signals }) -> [{ key, label, value, sub, num, signal, hit, title, state, note }]
+//   indicatorTiles({ project, cpm, risk, fmtDate, signals, finishText })   finishText = the finish the header shows (else fmtDate of the CPM finish) -> [{ key, label, value, sub, num, signal, hit, title, state, note }]
 //     state 'ok' | 'unavailable'; hit = { code, color, glyph } of the signal for `num`; title = the tooltip (what it is, the thresholds, the value)
 //   earnedFraction(a) / plannedFraction(...)   the pieces of SPI, exported for the tests
 import * as E from '../../engine/engine.js';
@@ -32,7 +32,7 @@ const deadlineDay = (project) => {
   return cal.workList[Math.min(project.deadlineWd - 1, cal.workList.length - 1)]; // last working day of the deadline; probBy counts finishes <= day + 1
 };
 
-export function indicatorTiles({ project, cpm, risk, fmtDate = (t) => 'day ' + t, signals }) {
+export function indicatorTiles({ project, cpm, risk, fmtDate = (t) => 'day ' + t, signals, finishText = null }) {
   const sigs = signals || signalsOf(project && project.ext);
   const unit = project.defaultCal === 'wd5' ? 'wd' : 'd';
   const span = unit === 'wd' ? cpm.makespanWd : cpm.makespan;
@@ -49,7 +49,7 @@ export function indicatorTiles({ project, cpm, risk, fmtDate = (t) => 'day ' + t
   const out = [];
   // finish date and the margin to the deadline
   const margin = project.deadlineWd == null ? null : project.deadlineWd - cpm.makespanWd;
-  out.push(tile('finish', 'Finish date', 'SIG_FIN', margin, fmtDate(E.finishDayOf(cpm.makespan)), margin == null ? 'no deadline set' : (margin >= 0 ? margin + ' ' + unit + ' margin to the deadline' : -margin + ' ' + unit + ' past the deadline'), { what: 'Finish date and its margin to the deadline', numText: margin == null ? '' : margin + ' ' + unit }));
+  out.push(tile('finish', 'Finish date', 'SIG_FIN', margin, finishText || fmtDate(E.finishDayOf(cpm.makespan)), margin == null ? 'no deadline set' : (margin >= 0 ? margin + ' ' + unit + ' margin to the deadline' : -margin + ' ' + unit + ' past the deadline'), { what: 'Finish date and its margin to the deadline', numText: margin == null ? '' : margin + ' ' + unit }));
 
   // cost: the time and idle cost the engine prices; a budget (ext.F52.budget) makes it a ratio the signal can colour
   const costs = E.computeCosts(project, cpm);
