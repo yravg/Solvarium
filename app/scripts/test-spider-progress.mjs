@@ -11,6 +11,9 @@
 // Usage: node scripts/test-spider-progress.mjs
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { spiderToProject } from '../src/io/spider.js';
+import { spiderParityRsc } from '../src/analysis/parity/spiderParity.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -116,6 +119,18 @@ t('data date: project.CurTime wins over obsCont.AsapStart', () => {
   eq(row('N').status, 'NotStart', 'N has no actuals');
   eq(row('N').ES, WED, 'N starts at CurTime');
   eq(row('N').EF, WED_END, 'N 8 h ends Wednesday 17:00');
+});
+
+t('levelled-export parity: an activity in progress is scored on its stored early start (AsapStart, the resume point), not its actual start (AUD2-B3)', () => {
+  // Spider writes Start = FactStart (Mon) but AsapStart = the data date (Wed), where the 24 h remaining run from.
+  const { project } = spiderToProject(build({
+    cur: unix(2024, 1, 3, 8), asap: sd(2024, 1, 1, 8),
+    acts: [act('C', 24, { FactStart: sd(2024, 1, 1, 8), Start: sd(2024, 1, 1, 8), Fin: sd(2024, 1, 5, 17), AsapStart: sd(2024, 1, 3, 8), AsapFin: sd(2024, 1, 5, 17) })],
+  }));
+  const card = spiderParityRsc(project), C = card && card.rows.find(r => r.code === 'C');
+  eq(card && card.state, 'passed', 'the RSC parity card passes');
+  eq(C && iso(C.checks.find(c => c.f === 'ES').live), WED, 'ES compares the computed early start (Wed), like the stored AsapStart');
+  eq(iso(runSpiderLevel(project, {}).rows.get('C').start), MON, 'the levelled row still shows the actual start (Mon)');
 });
 
 console.log(fails ? `\n✗ ${fails} failed, ${passes} passed` : `\n✓ spider-progress suite passed (${passes} checks)`);
