@@ -4,6 +4,7 @@ import { tr as trWs } from '../i18n/index.js';
 import { writeBackXER, markSoftLinks, parseXER, xerWithDataDate } from '../io/xer.js';
 import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck, xerToP6XML } from '../io/xerExport.js';
 import { planFor, applyPlan } from '../io/xerPlan.js';
+import { preExportDcma } from '../analysis/quality/preExport.js';
 import { writeMSPXML } from '../io/mspxml.js';
 import * as fflate from 'fflate';
 import { activeProvider, providerReady } from '../agent/models.js';
@@ -245,11 +246,14 @@ export const ioActions = {
   },
   xerSelect(cid, format) {
     const fmt = format || (this.state.xerDlg && this.state.xerDlg.format) || 'xer';
-    this.setState(s => (s.xerDlg ? { xerDlg: { ...s.xerDlg, selected: cid, format: fmt, report: null, check: null } } : null));
+    this.setState(s => (s.xerDlg ? { xerDlg: { ...s.xerDlg, selected: cid, format: fmt, report: null, check: null, dcma: null } } : null));
     const a = this.projActive(), open = a && a.cutoff && a.cutoff.id === cid; // the open version: an AIRL levelled plan on screen is the plan written
     const res = open && this.exportRes() !== this.baseline && !this.spiderRunOf(this.leveled) ? this.exportRes() : null;
     (fmt === 'xml' ? exportVersionP6XML : fmt === 'msp' ? exportVersionMSP : exportVersionXER)(this.E, this.projApi, cid, { res })
-      .then(report => this.setState(s => (s.xerDlg && s.xerDlg.selected === cid && s.xerDlg.format === fmt ? { xerDlg: { ...s.xerDlg, report } } : null)))
+      .then(report => {
+        const dcma = report.project ? preExportDcma(report.project, this.E.solveCPM(report.project)) : null; // AUD2: strict DCMA 14 on the version written
+        this.setState(s => (s.xerDlg && s.xerDlg.selected === cid && s.xerDlg.format === fmt ? { xerDlg: { ...s.xerDlg, report, dcma } } : null));
+      })
       .catch(e => { this.setState({ xerDlg: null }); this.toastUndo('Export to P6: ' + e.message); });
   },
   // Round trip: the .xer against the app's computed plan it was written from (decision #16); P6 / MS Project XML re-imported and diffed against the stored version.
