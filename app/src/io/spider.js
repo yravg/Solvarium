@@ -468,7 +468,7 @@ function spiderProgress(acts, ddMs, day0, hpd) {
       a.status = 'Complete';
       a.actFinish = Math.max(a.actStart, dayIndex(ff, day0) + (tod(ff) > 0 ? 1 : 0));
       a.dur = s.factD > 0 ? Math.max(1, Math.round(s.factD)) : a.actFinish - a.actStart;
-    } else { a.status = 'Active'; a.remain = a.dur; }
+    } else { a.status = 'Active'; a.remain = a.dur; if (s.factD > 0) a.dur += Math.round(s.factD); } // duration = work done (DurFact) + remaining, so earned value sees the part done
   }
   return dd ? Math.max(0, dayIndex(dd, day0) + (tod(dd) >= 8 + hpd ? 1 : 0)) : 0;
 }

@@ -144,7 +144,8 @@ export function syncSpiderSource(project) {
       else bad('calendar-unknown', a.id, str(a.cal));
     }
     // a completed activity's duration is its actual work (FactStart / FactFin / DurFact in the source, audit v2 B3), never a DurPlan to write back
-    if (b.status !== 'Complete' && (a.dur !== b.dur || (calChanged && a.dur > 0))) { setDur(row, { ...a, cal: calChanged ? a.cal : b.cal }); if (a.dur !== b.dur) note('duration', a.id, `${b.dur} -> ${a.dur}`, a.dur); }
+    // in progress: DurPlan is the remaining work, so the edit moves it by the change of the duration (the work done stays in DurFact)
+    if (b.status !== 'Complete' && (a.dur !== b.dur || (calChanged && a.dur > 0))) { setDur(row, { ...a, cal: calChanged ? a.cal : b.cal, ...(b.status === 'Active' && b.remain != null ? { dur: Math.max(0, a.dur - (b.dur - b.remain)) } : {}) }); if (a.dur !== b.dur) note('duration', a.id, `${b.dur} -> ${a.dur}`, a.dur); }
     syncConstraints(a, b, row);
     // links into this activity
     const bp = new Map((b.preds || []).map(p => [keyOf(p), p])), cp = new Map((a.preds || []).map(p => [keyOf(p), p]));
