@@ -3,6 +3,7 @@
 // D4 TIA: completion delta in wd and cd, activities that became critical, the method name, the Markdown report. No client data.
 import * as E from '../src/engine/engine.js';
 import { outOfSequence, oosSummary } from '../src/analysis/forensics/oos.js';
+import { asPlannedAsBuilt, asBuiltMd } from '../src/analysis/forensics/asBuilt.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };
@@ -40,6 +41,25 @@ console.log('D2 out-of-sequence: FS / SS / FF / SF with lags, from actual dates'
   eq([by.Hx.reason, by.Ix.reason, by.Kx.reason, by.Lx.reason], ['notFinished', 'notStarted', 'notFinished', 'notFinished'], 'open predecessors: FS / SS / status-only / FF');
   eq(oosSummary(r), { links: 8, acts: 8 }, 'count: 8 links on 8 activities');
   eq(outOfSequence(proj([act('A', 5), act('B', 3, ['A'])])), [], 'no progress, no out-of-sequence');
+}
+
+console.log('D3 as-planned vs as-built');
+const chain = () => [act('A', 5), act('B', 5, ['A']), act('C', 5, ['B'])];
+{
+  const base = { label: 'Baseline', startDate: '2024-07-15', project: proj(chain()) };
+  // update: A done 15/07-22/07 (6 wd), B started Tue 23/07 with 3 wd left at data date Thu 25/07 (day 10)
+  const q = proj(chain(), { dataDate: 10 });
+  Object.assign(q.activities[0], { status: 'Complete', actStart: 0, actFinish: 8 });
+  Object.assign(q.activities[1], { status: 'Active', actStart: 8, remain: 3 });
+  const cur = { label: 'Update 1', startDate: '2024-07-15', project: q };
+  const res = asPlannedAsBuilt(base, cur), by = Object.fromEntries(res.rows.map(r => [r.id, r]));
+  eq([by.A.state, by.A.plannedStart, by.A.plannedFinish, by.A.builtStart, by.A.builtFinish], ['actual', '2024-07-15', '2024-07-19', '2024-07-15', '2024-07-22'], 'A: planned 15-19/07, as-built 15-22/07');
+  eq([by.A.plannedDur, by.A.builtDur, by.A.startVar, by.A.finishVar, by.A.finishVarCd], [5, 6, 0, 1, 3], 'A: 5 wd planned, 6 wd as built, finish +1 wd / +3 cd');
+  eq([by.B.state, by.B.builtStart, by.B.builtFinish, by.B.startVar, by.B.finishVar], ['started', '2024-07-23', '2024-07-29', 1, 1], 'B: actual start Tue 23/07 (+1 wd), forecast finish Mon 29/07 (+1 wd)');
+  eq([by.C.state, by.C.builtStart, by.C.builtFinish, by.C.finishVar], ['forecast', '2024-07-30', '2024-08-05', 1], 'C: forecast 30/07-05/08 (+1 wd)');
+  eq(res.completion, { before: '2024-08-02', after: '2024-08-05', wd: 1, cd: 3 }, 'completion 02/08 -> 05/08: +1 wd, +3 cd');
+  eq(res.slipped.map(r => r.id), ['A', 'B', 'C'], 'three slipped activities');
+  ok(/MIP 3\.1 \/ 3\.2/.test(asBuiltMd(res)) && asBuiltMd(res).includes('| A |'), 'Markdown names the method and lists the rows');
 }
 
 console.log(fails ? `\ntest:aud2-forensic: ${fails} failed` : '\ntest:aud2-forensic: all passed');
