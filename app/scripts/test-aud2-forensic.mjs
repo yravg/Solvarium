@@ -4,6 +4,7 @@
 import * as E from '../src/engine/engine.js';
 import { outOfSequence, oosSummary } from '../src/analysis/forensics/oos.js';
 import { asPlannedAsBuilt, asBuiltMd } from '../src/analysis/forensics/asBuilt.js';
+import { calcPanelRows, latestActual } from '../src/analysis/forensics/calcPanel.js';
 import * as TIA from '../src/analysis/forensics/tia.js';
 
 let fails = 0;
@@ -82,6 +83,26 @@ console.log('D4 TIA: completion delta, became critical, method, Markdown');
   const md = TIA.tiaReportMd(run, 'TIA test');
   ok(md.startsWith('# TIA test') && md.includes('MIP 3.7 (modelled, additive') && md.includes('+4 wd, +4 cd') && md.includes('- EV-01: B, F-1 (fragnet); no longer critical: C'), 'Markdown: method, completion wd + cd, became critical');
   eq(p.activities.length, 4, 'the update itself is unchanged');
+}
+
+console.log('D1 calculation options panel');
+{
+  const row = (r, k) => r.rows.find(x => x.key === k);
+  const day = calcPanelRows({ profile: 'day', file: null, dataDate: 10, startDate: '2024-07-15', latestActual: 9 });
+  eq([row(day, 'progress').value, row(day, 'progress').honoured, row(day, 'progress').source], ['Retained logic', 'yes', 'default'], 'no file: retained logic, engine default, honoured');
+  eq([row(day, 'critical').value, row(day, 'critical').honoured], ['Total float <= 0h', 'yes'], 'day grid: critical = TF <= 0, honoured');
+  eq([row(day, 'dataDate').value, row(day, 'dataDate').why], ['2024-07-25', 'dd'], 'data date Thu 25/07');
+  ok(!row(day, 'floatType'), 'no file: no P6-only rows');
+  const file = (o) => ({ present: true, opts: { progress: 'Retained logic', criticalType: 'CT_TotFloat', criticalHours: 0, floatType: 'FT_FF', lagCal: 'rcal_Predecessor', ...o } });
+  const dayOv = calcPanelRows({ profile: 'day', file: file({ progress: 'Progress override', criticalType: 'CT_DrivPath' }), dataDate: 10, startDate: '2024-07-15', latestActual: 12 });
+  eq([row(dayOv, 'progress').honoured, row(dayOv, 'progress').why, row(dayOv, 'progress').source], ['no', 'dayRetainedOnly', 'file'], 'day grid with a progress-override file: shown, not honoured');
+  eq([row(dayOv, 'critical').value, row(dayOv, 'critical').honoured], ['Longest path', 'no'], 'day grid: longest path shown, not honoured');
+  eq([row(dayOv, 'floatType').honoured, row(dayOv, 'dataDate').why, row(dayOv, 'dataDate').latest], ['no', 'actualAfterDd', '2024-07-27'], 'actual after the data date is flagged');
+  const p6 = calcPanelRows({ profile: 'p6', file: file({ progress: 'Actual dates', criticalType: 'CT_DrivPath' }), dataDate: 0, startDate: '2024-07-15', latestActual: null });
+  eq([row(p6, 'progress').honoured, row(p6, 'progress').why, row(p6, 'critical').honoured, row(p6, 'lagCal').honoured], ['no', 'actualAsRetained', 'yes', 'yes'], 'P6 profile: Actual dates runs as retained; longest path and lag calendar honoured');
+  const sp = calcPanelRows({ profile: 'spider', file: null, dataDate: 0, startDate: '2024-07-15', latestActual: null });
+  eq([row(sp, 'progress').honoured, row(sp, 'critical').honoured], ['na', 'na'], 'Spider profile: the P6 options do not apply');
+  eq(latestActual(proj([act('A', 5, [], { status: 'Complete', actStart: 0, actFinish: 8 }), act('B', 2, [], { actStart: 3 })])), 7, 'latest actual = last working day of the exclusive finish');
 }
 
 console.log(fails ? `\ntest:aud2-forensic: ${fails} failed` : '\ntest:aud2-forensic: all passed');
