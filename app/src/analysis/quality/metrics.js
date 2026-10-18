@@ -1,7 +1,7 @@
 // F08/F09 metric library + schemes. A metric is data (JSON), not code: a filter expression over activities or
 // links, a denominator expression, bands, direction and weight. Four metrics need a CPM re-run or a scalar and
 // use a named `special` instead of a filter. Adding a metric = adding a row here or importing a JSON profile.
-import { criticalPathTest, minuteCriticalPathTest, cpli } from './schedule.js';
+import { criticalPathTest, minuteCriticalPathTest, cpli, strictCpli } from './schedule.js';
 import { DEFAULT_THRESHOLDS, cpliMissing } from './dcma14.js';
 import { runGuards } from './integrity.js';
 import { wdBetween } from '../../engine/engine.js';
@@ -195,7 +195,7 @@ export const PRESETS = {
     ['CN1', 8, lowPct(T0.hardPct)], ['FL1', 8, { ...lowPct(T0.floatPct), filter: POP + ' AND tf_wd > ' + T0.floatWd }], ['FL2', 10, zero],
     ['DU1', 5, { ...lowPct(T0.durPct), filter: POP + ' AND task AND rem > ' + T0.durWd }], ['PR3', 4, zero],
     ['PR1', 8, lowPct(T0.missedPct)], ['PR2', 8, highRatio(T0.bei)], ['RC1', 3, { report: true }], ['RC2', 4], ['RC3', 4],
-    ['CP1', 10], ['CP2', 10, highRatio(T0.cpli)], ['BL1', 3], ['BL2', 6]]) },
+    ['CP1', 10], ['CP2', 10, { ...highRatio(T0.cpli), needs: [], target: 'baseline' }], ['BL1', 3], ['BL2', 6]]) },
   GAO: { label: 'GAO-style', metrics: P([['LG1', 12], ['LG2', 6], ['LG4', 6], ['CN1', 8], ['FL1', 8], ['FL2', 10], ['DU1', 6], ['PR3', 6], ['RC1', 8], ['CP1', 12], ['CP3', 6], ['BL1', 6], ['BL3', 6]]) },
   AACE: { label: 'AACE-style', metrics: P([['LG1', 12], ['LG3', 6], ['LG7', 4], ['CN1', 10], ['CN3', 6], ['FL2', 12], ['DU1', 8], ['PR4', 8], ['CP1', 14], ['CP2', 10], ['BL2', 10]]) },
   // Starter profiles (PRD US-Q02 asks for DOE and NASA). Which standard a contract actually references is an open item,
@@ -246,8 +246,6 @@ const fmtPct = v => (100 * v).toFixed(1) + '%';
 const nOf = (n, den, v) => n + ' / ' + den + ' (' + fmtPct(v) + ')'; // AUD2-C6: every counted check reads n / N (%)
 const sgn = x => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x);
 export const cptText = t => `delay ${t.delay} wd at ${t.id} → finish ${sgn(t.finishShift)} wd (activity ${sgn(t.actShift)} wd)`;
-// project baseline finish (latest baseline finish) in working days of the project calendar from day 0, as finishWd
-const baselineFinishWd = s => wdBetween(s.defCal, 0, Math.max(...s.acts.filter(a => a.blF != null).map(a => a.blF)));
 export function bandOf(def, v) {
   if (v == null || !def.bands) return null;
   const { pass, warn } = def.bands;
@@ -287,7 +285,7 @@ function special(def, s) {
   }
   if (def.special === 'cpli') {
     if (def.target === 'baseline' && !s.hasBaseline) return { value: null, ids: [], result: 'n/c', text: '—', why: 'no baseline finish · strict CPLI is against the baseline' };
-    const c = def.target === 'baseline' ? cpli(s, baselineFinishWd(s)) : cpli(s);
+    const c = def.target === 'baseline' ? strictCpli(s) : cpli(s);
     return c ? { value: c.value, num: c.cp + c.ff, den: c.cp, ids: [], result: bandOf(def, c.value), text: c.value.toFixed(2) } : { value: null, ids: [], result: 'n/c', text: '—', why: cpliMissing(s) };
   }
   if (def.special === 'finish_var') {
