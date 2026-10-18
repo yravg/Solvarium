@@ -4337,5 +4337,13 @@ export default {
   "projects.demo_loading": "Membuka {name}: membaca dan menghitung jadwal. Pertama kali butuh beberapa detik.",
   "projects.demo_absent": "{name} tidak ada di salinan aplikasi ini (public/uploads/spider-demo hilang). Pakai versi web, atau impor berkas Spider dari folder.",
   "projects.demo_featured_hd": "Demo dan benchmark",
+  "fmt.calc_day": "Grid hari Solvarium: jadwal dihitung dalam hari kerja utuh pada kalender proyek ({cal}: {n} hari kerja seminggu, {h} jam per hari kerja bila jam ditampilkan). Durasi dan lag berupa hari utuh tanpa jam, sehingga tanggal bisa berbeda dari P6 sebagian hari. Berkas P6 yang diimpor dapat memakai profil P6, yang menghitung sampai menit.",
+  "fmt.calc_spider": "CPM menit Spider: tanggal sampai menit pada kalender Spider (kalender tiap aktivitas dan kalender sumber dayanya), seperti perhitungan Spider Project.",
+  "fmt.calc_p6": "Opsi P6: tanggal sampai menit pada kalender P6 dengan opsi penjadwalan berkas, diperiksa terhadap tanggal yang disimpan P6 dalam berkas (paritas P6).",
+  "fmt.bac": "Anggaran saat selesai (BAC)",
+  "fmt.bac_sub_sp": "jumlah Expenses penugasan, total kolom Expenses",
+  "fmt.bac_sub_day": "jumlah anggaran aktivitas: biaya aktivitas sendiri, atau unit × tarif × durasi sumber dayanya",
+  "fmt.bac_more": "Sisa biaya dan BCWS ada di panel Earned value. Biaya jadwal rencana ini (tujuan biaya Optimize): {total} = waktu {time} + kru menganggur {idle} + LD {lds}",
+  "fmt.over_tip": "Hari-sumber daya dengan permintaan di atas kapasitas sumber daya pada rencana ini. Jadwal CPM mengabaikan kapasitas, jadi tampil sampai rencana diratakan: Level now (Ctrl+F9) menunda aktivitas sampai setiap sumber daya cukup. Klik untuk melihatnya di tampilan sumber daya.",
   ...ws.id,
 };
