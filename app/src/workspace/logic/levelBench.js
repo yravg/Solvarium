@@ -3,7 +3,7 @@
 //   * synthetic Spider RSC exports shipped here (hand-computed levelled dates, no client data), scored by spiderParity.js spiderParityRsc;
 //   * the open project when its Spider source was exported after a levelling (the same parity check);
 //   * House A s1 / s2 / s3 (Spider's published tutorial values): SKIP until the user loads their own copy of the file (never stored in the repo);
-//   * the PSPLIB engine invariants (j301_1 optimum 43, j12051_2 stored order 227 d vs Spider 249 d, best order replays through plain airl()).
+//   * the PSPLIB engine invariants (j301_1 optimum 43, j12051_2 stored order 227 d, best order replays through plain airl()).
 //
 //   SYNTHETIC_RSC                      [{ id, name, json }]   json = a Spider export Spider would write after RSC (hand-computed)
 //   benchSynthetic()                   -> rows
@@ -123,8 +123,8 @@ export function benchPsplib({ tests = [], j227 = null, runs = {} } = {}) {
   const r30 = runs.j30, r120 = runs.j120w;
   return [
     { id: 'j30', set: 'PSPLIB j30', method: 'j301_1 memetic search', spider: { date: null, days: null, cost: null }, ours: { date: null, days: r30 ? r30.mk : got43 ? 43 : null, cost: null }, tol: 'opt43', result: r30 ? (r30.mk === 43 ? 'pass' : 'fail') : !opt ? 'skip' : opt.pass && got43 ? 'pass' : 'fail', note: 'CPM 38, optimum 43' },
-    { id: 'j120', set: 'PSPLIB j120', method: 'j12051_2 stored order replay', spider: { date: null, days: 249, cost: null }, ours: { date: null, days: j227 ? j227.mk : null, cost: null }, tol: 'replay227', result: !j227 ? 'skip' : j227.ok && j227.mk === 227 ? 'pass' : 'fail', note: 'P6 312 · Spider 249 · PlanLab 227' },
-    { id: 'j120w', set: 'PSPLIB j120', method: 'j12051_2 warm-started search', spider: { date: null, days: 249, cost: null }, ours: { date: null, days: r120 ? r120.mk : null, cost: null }, tol: 'le227', result: !r120 ? 'skip' : r120.mk <= 227 ? 'pass' : 'fail', note: r120 ? '' : 'run' },
+    { id: 'j120', set: 'PSPLIB j120', method: 'j12051_2 stored order replay', spider: { date: null, days: null, cost: null }, ours: { date: null, days: j227 ? j227.mk : null, cost: null }, tol: 'replay227', result: !j227 ? 'skip' : j227.ok && j227.mk === 227 ? 'pass' : 'fail', note: 'PlanLab AIRL 227' },
+    { id: 'j120w', set: 'PSPLIB j120', method: 'j12051_2 warm-started search', spider: { date: null, days: null, cost: null }, ours: { date: null, days: r120 ? r120.mk : null, cost: null }, tol: 'le227', result: !r120 ? 'skip' : r120.mk <= 227 ? 'pass' : 'fail', note: r120 ? '' : 'run' },
     { id: 'replay', set: 'PSPLIB', method: 'best order replay (plain airl)', spider: { date: null, days: null, cost: null }, ours: { date: null, days: null, cost: null }, tol: 'replay', result: !rep ? 'skip' : rep.pass ? 'pass' : 'fail', note: rep ? String(rep.got) : '' },
   ];
 }

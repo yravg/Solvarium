@@ -116,7 +116,7 @@ export default function F15Window({ api, props }) {
       <div style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 8, marginTop: 8 }}>
         <div style={{ ...lbl, marginBottom: 6 }}>{T('first_rel', { ref: d.type === 'FF' || d.type === 'SF' ? T('ref_succ') : T('ref_pred') })}</div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
-          <Field label={T('lag_type')}><Seg testid="f15-lagtype" value={d.lagType} onChange={(lt) => edit({ lagUnit: lt === 'Volume' ? '% of volume' : 'Day' })} options={[{ k: 'Time', label: T('time') }, { k: 'Volume', label: T('volume') }]} /></Field>
+          <Field label={T('lag_type')}><span title={T('vol_tip')}><Seg testid="f15-lagtype" value={d.lagType} onChange={(lt) => edit({ lagUnit: lt === 'Volume' ? '% of volume' : 'Day' })} options={[{ k: 'Time', label: T('time') }, { k: 'Volume', label: T('volume') }]} /></span></Field>
           <Field label={T('lag')}><input style={{ ...inp, width: 80, textAlign: 'right' }} data-testid="f15-lag" value={d.lagVal} onChange={e => edit({ lagVal: e.target.value })} /></Field>
           <Field label={T('unit')}><select style={inp} data-testid="f15-unit" value={d.lagUnit} onChange={e => edit({ lagUnit: e.target.value })}>{unitsFor(d.lagType).map(u => <option key={u} value={u}>{T('u_' + UNIT_KEY[u])}</option>)}</select></Field>
           <Field label={T('lag_cal')}><select style={inp} data-testid="f15-cal" value={d.lagCal || ''} onChange={e => edit({ lagCal: e.target.value })}>{calCodes.map(c => <option key={c} value={c}>{c}</option>)}</select></Field>

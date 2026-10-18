@@ -66,7 +66,7 @@ export default {
   "spider.col_tff_title": "总浮动时间，完成（ReservFin）", "spider.col_ff": "自由", "spider.col_ff_title": "自由浮动时间（f_FreeReserv）",
   "spider.col_sup": "SUPER", "spider.col_sup_title": "Super 储备（ReservSuper）", "spider.col_fxs": "FLEX 开",
   "spider.col_fxs_title": "开始 flex（f_FlexStart）", "spider.col_fxf": "FLEX 完", "spider.col_fxf_title": "完成 flex（f_FlexFin）",
-  "spider.col_drag": "DRAG", "spider.col_drag_title": "Drag：移除该作业后项目完成日期提前多少（CPM，按其自身日历的小时计）", "spider.col_cal": "作业日历",
+  "spider.col_drag": "DRAG", "spider.col_drag_title": "Drag：移除此作业后项目完成提前多少（CPM drag，按其自身日历的小时，不含资源）。负 drag 是反向路径 / 逻辑 drag：缩短此作业会因其 SS / FF 关系推迟完成（工期为 0 时 FF 关系保持其完成，开始推后，SS 后续作业随之后移）。它来自逻辑，而非资源。Spider RSC 计算后的 RSC drag 是另一个数字：资源 drag。", "spider.col_cal": "作业日历",
   "spider.col_cal_title": "有效日历：作业日历与其资源日历的交集", "spider.col_crit": "关键", "spider.col_crit_title": "关键：总浮动时间不大于 0",
   "spider.col_ctype": "类型", "spider.col_ctype_title": "关键性类型（P = 项目关键）", "spider.col_rcf": "RC 浮动",
   "spider.col_rcf_title": "资源受限浮动：逻辑总浮动时间加上生成的资源依赖", "spider.col_dly": "延迟原因", "spider.col_dly_title": "平衡后开始晚于逻辑开始的原因：占用的资源及占用它的作业",
