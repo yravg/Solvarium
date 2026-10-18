@@ -329,28 +329,71 @@ export function bandOf(thresholds, value) {
   return pick;
 }
 
-/** Fuse result of one metric over the activity rows of one ribbon (the whole project, a WBS, a period ...). */
-export function evalMetric(metric, rows, project = {}, vars = {}) {
+// Phase Analyzer (Acumen help, Metrics form inclusions): a filter's Time Phase puts an activity in every phase it spans (0 All), the one
+// it starts in (1 Start) or the one it ends in (2 Finish), on its Date Basis: 0 Scheduled, 1 Late, 2 Baseline dates. A phase = { start,
+// finish, last } in day numbers, half open except the last. ponytail: Prorating (durations / costs spread over the phases) is not modelled;
+// the owner's metric groups test counts, links, constraints and dates only.
+const BASIS = [['start', 'finish'], ['latestart', 'latefinish'], ['baselinestart', 'baselinefinish']];
+const inPhase = (row, filter, ph) => {
+  const [ks, kf] = BASIS[(filter && filter.basis) || 0] || BASIS[0], s = row[ks], f = row[kf];
+  const at = (d) => d != null && d >= ph.start && (d < ph.finish || (ph.last && d <= ph.finish));
+  const tp = (filter && filter.timePhase) || 0;
+  return tp === 1 ? at(s) : tp === 2 ? at(f) : s != null && f != null && f >= ph.start && (s < ph.finish || (ph.last && s <= ph.finish));
+};
+/** The records a phase spans on their scheduled dates (the phase header's activities; ASSUMED: the records a phase score counts). */
+export const phaseRows = (rows, ph) => rows.filter(r => inPhase(r, null, ph));
+/** Year phases from the earliest start to the latest finish of the rows (Fuse's Years interval; first and last clipped). */
+export function fusePhases(rows) {
   let s = Infinity, f = -Infinity;
   for (const r of rows) { if (r.start != null && r.start < s) s = r.start; if (r.finish != null && r.finish > f) f = r.finish; }
+  if (!Number.isFinite(s) || !Number.isFinite(f)) return [];
+  const y0 = new Date(s * DAY).getUTCFullYear(), y1 = new Date(f * DAY).getUTCFullYear(), out = [];
+  for (let y = y0; y <= y1; y++) out.push({ label: String(y), start: Math.max(s, Date.UTC(y, 0, 1) / DAY), finish: Math.min(f, Date.UTC(y + 1, 0, 1) / DAY), last: y === y1 });
+  return out;
+}
+
+/** Fuse result of one metric over the activity rows of one ribbon (the whole project, a WBS, a period ...), or of one phase of them. */
+export function evalMetric(metric, rows, project = {}, vars = {}, phase = null) {
+  let s = Infinity, f = -Infinity;
+  if (phase) ({ start: s, finish: f } = phase);
+  else for (const r of rows) { if (r.start != null && r.start < s) s = r.start; if (r.finish != null && r.finish > f) f = r.finish; }
   const base = { project, vars, periodStart: Number.isFinite(s) ? s : null, periodFinish: Number.isFinite(f) ? f : null };
   const fields = new Set(rows.length ? Object.keys(rows[0]) : []);
   const F = metric.filters || {};
-  const P = rows.filter(r => passes(r, F.primary, base)), S = rows.filter(r => passes(r, F.secondary, base));
+  const pop = (flt) => rows.filter(r => passes(r, flt, base) && (!phase || inPhase(r, flt, phase)));
+  const P = pop(F.primary), S = pop(F.secondary);
   let primary, secondary = null, error = null;
   try {
-    primary = metric.advancedPrimary !== false && has(metric.formula) ? evalFormula(metric.formula, { ...base, rows: P, fields }) : P.length;
+    // a formula over no records is N/A, a count 0 (Fuse's phase analyzer: "N/A" and "0 (N/A)" side by side over an empty phase)
+    primary = metric.advancedPrimary !== false && has(metric.formula) ? (P.length ? evalFormula(metric.formula, { ...base, rows: P, fields }) : null) : P.length;
     if (metric.usePercentFormula) {
       if (metric.advancedSecondary !== false && has(metric.percentFormula)) secondary = evalFormula(metric.percentFormula, { ...base, rows: S, fields });
       else secondary = S.length && typeof primary === 'number' ? primary / S.length : null;
     }
   } catch (e) { primary = null; secondary = null; error = e.message; }
   const value = metric.usePercentFormula ? secondary : primary;
-  let ids = P;
-  if (metric.useHighlightFormula && has(metric.highlightFormula) && !error) {
-    try { ids = P.filter(r => !!toNum(evalFormula(metric.highlightFormula, { ...base, row: r, fields }))); } catch { ids = P; }
+  // tripwire = the exceptions the Activity Browser lists and the score counts (Acumen help, Metrics form): tab off = none; Auto Calculated
+  // by Primary Formula = the primary population; Advanced = the tripwire population where the tripwire formula (per activity) is true.
+  // A built-in metric without the flag is Advanced when it has a tripwire formula.
+  let ids = [];
+  if (metric.useHighlightFormula) {
+    if (metric.advancedTripwire ?? has(metric.highlightFormula)) {
+      const T = F.tripwire ? pop(F.tripwire) : P;
+      ids = T;
+      if (has(metric.highlightFormula)) try { ids = T.filter(r => !!toNum(evalFormula(metric.highlightFormula, { ...base, row: r, fields }))); } catch { ids = T; }
+    } else ids = P;
   }
   return { primary, secondary, value, band: bandOf(metric.thresholds, value), ids: ids.map(r => r.id), error };
+}
+
+/** Record-based score (Acumen help, Project Scoring, the default "Record Fails if 1 Metric Fails"): the share of `rows` that trip no
+ *  Bad (negative weight) metric and every Good (positive weight) one; neutral metrics and metrics without a tripwire do not score.
+ *  `results[i]` = evalMetric of `metrics[i]` over the same rows. null = N/A (no metric with a tripwire, or no records). Golden: the
+ *  Score column of the owner's ribbon exports (a whole percent). */
+export function fuseScore(metrics, results, rows) {
+  if (!rows.length || !metrics.some(m => m.useHighlightFormula)) return null;
+  const used = metrics.map((m, i) => [m.weight, new Set(results[i].ids)]).filter(([w], i) => w && metrics[i].useHighlightFormula);
+  return rows.filter(r => used.every(([w, s]) => (w > 0) === s.has(r.id))).length / rows.length;
 }
 
 /** evalMetric of every metric over one ribbon, as engineApi.fuseMetrics({ metrics, rows, project, vars }) answers it (RS-FUSE.2). */
