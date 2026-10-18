@@ -64,6 +64,12 @@ const EXTRA = [
   { name: 'highlight with arrays and errors', formula: 'COUNT(Start)', useHighlightFormula: true, highlightFormula: 'IF(Area="", Start, TotalFloat<0)' },
   { name: 'highlight unknown field reads blank', formula: 'MAX(TotalFloat)', useHighlightFormula: true, highlightFormula: 'NOT(Nothing) * (TotalFloat > 10)' },
   { name: 'highlight parse error keeps the population', formula: 'MIN(TotalFloat)', useHighlightFormula: true, highlightFormula: '((' },
+  // ACC-FUSE.12: the tripwire (auto = the primary population, advanced = its own filter + formula, tab off = none) and a formula over no records
+  { name: 'tripwire auto ignores its formula', formula: '', useHighlightFormula: true, advancedTripwire: false, highlightFormula: 'TotalFloat<0', filters: { primary: { include: inc, expressions: [{ left: 'Total Float', op: '>', right: '10' }] } } },
+  { name: 'tripwire advanced on its own filter', formula: 'COUNT(Start)', useHighlightFormula: true, advancedTripwire: true, highlightFormula: 'TotalFloat<5', filters: { primary: { include: inc, expressions: [{ left: 'Total Float', op: '>', right: '10' }] }, tripwire: { include: inc, expressions: [{ left: 'Area', op: '=', right: 'yard' }] } } },
+  { name: 'tripwire advanced without formula', formula: '', useHighlightFormula: true, advancedTripwire: true, filters: { primary: { include: inc, expressions: [] }, tripwire: { include: { ...inc, complete: false }, expressions: [] } } },
+  { name: 'tripwire tab off', formula: '', useHighlightFormula: false, highlightFormula: 'TotalFloat<0' },
+  { name: 'formula over no records', formula: 'SUM(TotalFloat)', usePercentFormula: true, filters: { primary: { include: inc, expressions: [{ left: 'Total Float', op: '<', right: '-1000' }] }, secondary: { include: inc, expressions: [] } } },
   { name: 'text result', formula: '"n=" & COUNT(Start) & "/" & 1e21 & ";" & 0.000001 & ";" & 1e-7 & ";" & TRUE & ";" & (1/3)' },
   { name: 'boolean result', formula: 'SUM(Start) > 0' },
   { name: 'array result', formula: 'TotalFloat * 2' },

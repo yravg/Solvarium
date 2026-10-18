@@ -2,7 +2,7 @@
 // The rules come from the owner's Fuse exports (scripts/test-fuse-golden.mjs scores them); each check below names the rule it holds.
 import { parseXER } from '../src/io/xer.js';
 import { readAfwMetrics } from '../src/io/afw.js';
-import { fuseRowsFromXer, evalFormula, passes, evalMetric, bandOf, roundEven, fuseRibbons, fuseFormat, FUSE_LIBRARY } from '../src/analysis/quality/fuse.js';
+import { fuseRowsFromXer, evalFormula, passes, evalMetric, bandOf, roundEven, fuseRibbons, fuseFormat, fuseScore, fusePhases, phaseRows, FUSE_LIBRARY } from '../src/analysis/quality/fuse.js';
 
 let fail = 0;
 const chk = (cond, msg) => { if (!cond) fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); };
@@ -107,7 +107,7 @@ const started = { name: 'Planned Starts - Started', formula: 'Sum(isnumber(actua
 const r1 = evalMetric(started, rows, project, env.vars);
 chk(r1.primary === 2 && near(r1.secondary, 2 / 3), 'Formula over the primary population (2 of A, B, C started); a PercentFormula the metric does not use is ignored: secondary = 2 / 3');
 chk(r1.band && r1.band.name === 'High', 'band = largest MinValue <= value (0.667 -> High)');
-chk(r1.ids.join('') === 'ABC', 'drill-down = the primary population without a highlight formula');
+chk(r1.ids.length === 0, 'tripwire tab off (UseHighlightFormula false): no exceptions, the Activity Browser lists nothing (Acumen help)');
 const r2 = evalMetric({ ...started, advancedSecondary: true }, rows, project, env.vars);
 chk(near(r2.secondary, 1 / 3), 'AdvancedSecondaryFormula on: the PercentFormula is evaluated (1 not started / 3)');
 const r3 = evalMetric({ ...started, advancedPrimary: false, useHighlightFormula: true, highlightFormula: 'ISNUMBER(ActualStart)' }, rows, project, env.vars);
@@ -116,6 +116,50 @@ chk(evalMetric({ ...started, usePercentFormula: false }, rows, project, env.vars
 const ml = [{ name: 'Low', min: 0.00001 }, { name: 'Medium', min: 0.1 }, { name: 'High', min: 0.25 }, { name: 'None', min: 0 }];
 chk(bandOf(ml, 0).name === 'None' && bandOf(ml, 0.05).name === 'Low' && bandOf(ml, 0.1).name === 'Medium' && bandOf(ml, 0.3).name === 'High', 'Missing Logic bands (unsorted thresholds)');
 chk(bandOf([{ name: 'Bad', min: 1.9 }, { name: 'Excellent', min: 2 }, { name: 'Bad', min: 4 }], 1.2).name === 'Bad', 'below every band: the lowest band (Logic Density 1.2)');
+
+console.log('\n— tripwire, score, phases —');
+{
+  // P0 complete 1-20 Nov 2023, TF 0; P1 Dec 2023 -> Feb 2024, TF -5, baseline Mar -> Apr 2024; P2 Jun 2024, TF 10, baseline Nov -> Dec 2023;
+  // P3 10 Jan -> 1 Mar 2025, TF -1, no baseline. Phases by year: 2023 = 1 Nov 2023 (project start) -> 1 Jan 2024, 2024, 2025 -> 1 Mar 2025.
+  const Y = (s) => D(s + ' 00:00');
+  const mk = (id, st, s, f, tf, bs = null, bf = null) => ({ id, activitystatus: st, activitytypeex: 'Task Dependent', start: Y(s), finish: Y(f), totalfloat: tf, baselinestart: bs && Y(bs), baselinefinish: bf && Y(bf), numberofpredecessors: 1 });
+  const rs = [mk('P0', 'Complete', '2023-11-01', '2023-11-20', 0), mk('P1', 'Planned', '2023-12-01', '2024-02-01', -5, '2024-03-01', '2024-04-01'),
+    mk('P2', 'Planned', '2024-06-01', '2024-07-01', 10, '2023-11-15', '2023-12-15'), mk('P3', 'Planned', '2025-01-10', '2025-03-01', -1)];
+  const flt = (exprs, extra = {}) => ({ expressions: exprs, include: all, ...extra });
+  const neg = [{ left: 'Total Float', op: '<', right: '0' }];
+  const m = (o) => ({ name: 'm', formula: '', usePercentFormula: false, useHighlightFormula: true, weight: -5, thresholds: [{ name: 'Low', min: 0 }], ...o });
+  const run = (o, ph) => evalMetric(m(o), rs, {}, {}, ph);
+  // tripwire (Acumen help, Metrics form: "Auto Calculated by Primary Formula" = the primary inclusions and filters; Advanced = the
+  // tripwire inclusions and filters, then the tripwire formula per activity)
+  chk(run({ filters: { primary: flt(neg) } }).ids.join() === 'P1,P3', 'auto tripwire = the primary population (TF < 0: P1, P3)');
+  chk(run({ filters: { primary: flt(neg) }, advancedTripwire: false, highlightFormula: 'TotalFloat<-3' }).ids.join() === 'P1,P3', 'auto tripwire ignores a formula left in the metric');
+  const advT = { primary: flt(neg), tripwire: flt([{ left: 'Total Float', op: '>=', right: '0' }]) };
+  chk(run({ filters: advT, advancedTripwire: true, highlightFormula: 'TotalFloat>5' }).ids.join() === 'P2', 'advanced tripwire = tripwire population (P0, P2) where the formula is true (P2), not the primary population');
+  chk(run({ filters: advT, advancedTripwire: true }).ids.join() === 'P0,P2', 'advanced tripwire without a formula = the tripwire population');
+  chk(run({ filters: { primary: flt(neg) }, useHighlightFormula: false }).ids.length === 0, 'tripwire tab off: no exceptions');
+  // record-based score (Acumen help, Project Scoring: "Record Fails if 1 Metric Fails" is the default; any "Bad" (negative weight) trip
+  // fails the record, a "Good" (positive weight) metric the record does not meet does not count; neutral and tripwire-less metrics
+  // do not score; no tripwire in the group = N/A)
+  const bad = m({ filters: { primary: flt(neg) } }), good = m({ weight: 5, filters: { primary: flt([{ left: 'Total Float', op: '=', right: '0' }]) } });
+  const neutral = m({ weight: 0, filters: { primary: flt([]) } }), off = m({ weight: -10, useHighlightFormula: false, filters: { primary: flt([]) } });
+  const sc = (ms, rows2 = rs, ph) => fuseScore(ms, ms.map(x => evalMetric(x, rows2, {}, {}, ph)), rows2);
+  chk(sc([bad, neutral, off]) === 0.5, 'score = records with no Bad trip / all records: P0, P2 of 4 = 50 % (neutral and tripwire-less metrics ignored)');
+  chk(sc([bad, good]) === 0.25, 'a Good metric must be met: only P0 (TF = 0, no Bad trip) passes = 25 %');
+  chk(sc([off]) === null && sc([neutral]) === 1, 'no metric with a tripwire = N/A; tripwires but none weighted = every record passes');
+  // phases (Acumen help: Time Phase All = every period the activity spans, Start = the period it starts in, Finish = the one it ends in;
+  // Date Basis Scheduled / Late / Baseline; _PeriodStart / _PeriodFinish = the phase)
+  const ph = fusePhases(rs);
+  chk(ph.map(p => p.label).join() === '2023,2024,2025' && ph[0].start === Y('2023-11-01') && ph[1].start === Y('2024-01-01') && ph[1].finish === Y('2025-01-01') && ph[2].finish === Y('2025-03-01'),
+    'year phases from the project start to its finish (first and last clipped)');
+  const cnt = (tp, basis = 0) => ph.map(p => run({ filters: { primary: flt(neg, { timePhase: tp, basis }) } }, p).primary).join();
+  chk(cnt(1) === '1,0,1' && cnt(2) === '0,1,1' && cnt(0) === '1,1,1', 'Time Phase Start: P1 in 2023; Finish: P1 in 2024; All: P1 in both; P3 in 2025');
+  chk(cnt(1, 2) === '0,1,0', 'Date Basis Baseline: P1 counted where its baseline starts (2024); P3 has no baseline');
+  chk(ph.map(p => run({ formula: 'SUM((Start>=_PeriodStart)*1)', filters: { primary: flt([]) } }, p).primary).join() === '2,1,1', '_PeriodStart = the phase start (2023: P0, P1; 2024: P2 of P1, P2; 2025: P3)');
+  const na = run({ formula: 'SUM(TotalFloat)', usePercentFormula: true, filters: { primary: flt(neg, { timePhase: 2 }), secondary: flt(neg, { timePhase: 2 }) } }, ph[0]);
+  const zero = run({ usePercentFormula: true, filters: { primary: flt(neg, { timePhase: 2 }), secondary: flt(neg, { timePhase: 2 }) } }, ph[0]);
+  chk(na.primary === null && na.secondary === null && zero.primary === 0 && zero.secondary === null, 'no record in the phase: an advanced formula is N/A (N/A), a basic count 0 (N/A) (Fuse phase analyzer, training video)');
+  chk(phaseRows(rs, ph[1]).map(r => r.id).join() === 'P1,P2' && sc([bad, neutral], phaseRows(rs, ph[1]), ph[1]) === 0.5, 'phase score over the records the phase spans: 2024 = P1 (Bad trip), P2 (passes) = 50 %');
+}
 
 console.log('\n— built-in library —');
 const fsi = FUSE_LIBRARY.find(g => g.name === 'Schedule Quality'), dcma = FUSE_LIBRARY.find(g => g.name === 'DCMA 14 Point');
@@ -137,11 +181,11 @@ console.log('\n— .afw reader —');
   const Dbl = (k, v) => { name(k); out.push(...new Uint8Array(new Float64Array([v]).buffer)); };
   const I32 = (k, v) => { name(k); out.push(...new Uint8Array(new Int32Array([v]).buffer)); };
   const En = (k, v) => { name(k); out.push(0, 0, v, 0, 0, 0); };
-  const flt = (key, exprs, incs) => { name(key); out.push(0x22, 9, 0, 0, 0); for (const [l, op, r] of exprs) { S('LeftField', l); En('Operation', op); S('RightField', r); } incs.forEach((v, i) => B(['IncludeComplete', 'IncludeHammock', 'IncludeInProgress', 'IncludeMilestone', 'IncludeNormal', 'IncludePlanned', 'IncludeSummary'][i], v)); };
-  B('AdvancedPrimaryFormula', 1); B('AdvancedSecondaryFormula', 0); B('AdvancedTripwireFormula', 1); B('BaseMetricsOnPercentFormula', 0);
+  const flt = (key, exprs, incs, phase) => { name(key); out.push(0x22, 9, 0, 0, 0); for (const [l, op, r] of exprs) { S('LeftField', l); En('Operation', op); S('RightField', r); } incs.forEach((v, i) => B(['IncludeComplete', 'IncludeHammock', 'IncludeInProgress', 'IncludeMilestone', 'IncludeNormal', 'IncludePlanned', 'IncludeSummary'][i], v)); if (phase) { En('PhaseAnalysisBasis', phase[0]); En('ProrateSwitch', phase[1]); En('TimePhaseFilter', phase[2]); } };
+  B('AdvancedPrimaryFormula', 1); B('AdvancedSecondaryFormula', 0); B('AdvancedTripwireFormula', 1); B('AppliesToPhases', 0); B('AppliesToRibbons', 1); B('BaseMetricsOnPercentFormula', 0);
   S('Description', 'Activities with total float below zero.'); S('Formula', 'SUM((TotalFloat<0)*1)'); name('HighlightFormula'); out.push(1);
   B('IsRelationshipBased', 0); S('Name', 'Negative Float'); S('PercentFormula', 'x');
-  flt('PrimaryFilter', [['Total Float', 20, '0']], [0, 0, 1, 1, 1, 1, 0]); flt('SecondaryFilter', [], [0, 0, 1, 1, 1, 1, 0]);
+  flt('PrimaryFilter', [['Total Float', 20, '0']], [0, 0, 1, 1, 1, 1, 0], [2, 0, 1]); flt('SecondaryFilter', [], [0, 0, 1, 1, 1, 1, 0]);
   S('Remarks', 'r'); const green = S('Color', '#FF008000'); S('Description', 'ok'); B('Fail', 0); Dbl('MinValue', 0); S('Name', 'Low');
   Ref('Color', green); S('Description', 'bad'); B('Fail', 1); Dbl('MinValue', 0.05); S('Name', 'High');
   flt('TripwireFilter', [], [0, 0, 1, 1, 1, 1, 0]); En('Type', 0); B('UseGradient', 0); B('UseHighlightFormula', 1); B('UsePercentFormula', 1); I32('Version', 1); I32('Weight', -10);
@@ -153,6 +197,9 @@ console.log('\n— .afw reader —');
   chk(m && m.advancedPrimary === true && m.advancedSecondary === false && m.usePercentFormula === true && m.useHighlightFormula === true, 'flags');
   chk(m && m.filters.primary.expressions[0].left === 'Total Float' && m.filters.primary.expressions[0].op === '<' && m.filters.primary.expressions[0].right === '0', 'filter expression with operation code 20 = <');
   chk(m && m.filters.primary.include.complete === false && m.filters.primary.include.milestone === true && m.filters.primary.include.summary === false, 'include flags');
+  chk(m && m.filters.primary.basis === 2 && m.filters.primary.prorate === false && m.filters.primary.timePhase === 1 && m.filters.secondary.timePhase === 0 && m.filters.secondary.prorate === true,
+    'Phase Analyzer settings: Date Basis 2 (Baseline), Prorating Off, Time Phase 1 (Start); absent = All, Scheduled, On');
+  chk(m && m.appliesToPhases === false && m.appliesToRibbons === true, 'Applies To: phases off, ribbons on');
   chk(m && m.thresholds.length === 2 && m.thresholds[1].color === '#FF008000' && m.thresholds[1].min === 0.05 && m.thresholds[1].fail === true && m.thresholds[1].name === 'High', 'thresholds: referenced colour string, double MinValue, Fail, Name');
 }
 
