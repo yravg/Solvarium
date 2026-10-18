@@ -54,6 +54,7 @@ One section per tracking card (see README.md, "Tracking codes"). Newest entry la
 
 ## RS-CPM: critical path method
 
+- Open (2026-10-18, audit v2 W8): progress / data date and the progressOverride option (solveCPM outOfSequence) are JS only; `Project::from_json` refuses them, so every progressed project falls back to the JS engine.
 - RS-CPM.1 (2026-10-17): crate `solvarium-cpm`: `Project::from_json` (the JS project, calendars as constructor arguments),
   `topo_order`, `find_cycle`, `cycle_message`, `solve_cpm` (ES / EF / S / F / LS / LF / TF / RS / REM, critical, makespan,
   makespanWd, usage as `Int16Array`, overloads). Plain projects only: progress, a data date, date constraints, LOE, continuous

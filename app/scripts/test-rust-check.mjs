@@ -104,7 +104,7 @@ console.log('1km road #5 (shipped Spider demo)');
     for (const t of net.tasks.filter((_, i) => active[i])) {
       const r = run.rows.get(t.code), s = r.start ?? r.S, a = stored.get(t.code); // start = the actual start of an Active row, S = the resume point the levelling books from
       row(`SP-ROAD-5 ${t.code} (Active) levelled start`, iso(s), null, `Spider Start ${a.Start.trim()} (= FactStart)`,
-        sec(s) === sec(sp(a.Start)) ? 'PASS' : 'FINDING: the RSC row starts at the resume point after the data date; Spider shows the actual start (progress, W2)');
+        sec(s) === sec(sp(a.Start)) ? 'PASS' : 'FAIL: the RSC row does not start at the actual start');
     }
     // the day-grid copy of a Spider project: before AUD2-B1 it had no data date and laid remaining work from 01-Jan-20 (finish 11-Jan-20, the E4 number);
     // now it carries the status date, so remaining work starts after it (whole days, so it can sit a day off the Spider minute finish)
