@@ -63,7 +63,8 @@ export function normalizeCalcOptions(rec) {
     adjustExclude: Array.isArray(r.adjustExclude) ? r.adjustExclude.filter(x => typeof x === 'string') : [], adjustSource: r.adjustSource === 'flag' ? 'flag' : 'list', updateBaseline: r.updateBaseline === true, mostLikely: !!r.mostLikely, fillDelay: r.fillDelay !== false,
     chainPeaks: r.chainPeaks !== false, chainCosts: r.chainCosts !== false, showBefore: !!r.showBefore, openReport: r.openReport !== false,
     p6: {
-      ...(['Retained logic', 'Progress override'].includes(p6.progress) ? { progress: p6.progress } : {}),
+      ...(['Retained logic', 'Progress override', 'Actual dates'].includes(p6.progress) ? { progress: p6.progress } : {}), // progress + criticalType also drive the day grid (calcEngine.js, audit v2 D1)
+      ...(['CT_TotFloat', 'CT_DrivPath'].includes(p6.criticalType) ? { criticalType: p6.criticalType } : {}),
       ...(['rcal_Predecessor', 'rcal_Successor', 'rcal_24hr', 'rcal_Project'].includes(p6.lagCal) ? { lagCal: p6.lagCal } : {}),
       ...(['FT_FF', 'FT_SF', 'FT_Smallest'].includes(p6.floatType) ? { floatType: p6.floatType } : {}),
       ...(Number.isFinite(p6.criticalHours) && p6.criticalHours >= 0 ? { criticalHours: p6.criticalHours } : {}),
