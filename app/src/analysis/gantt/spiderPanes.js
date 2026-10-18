@@ -46,6 +46,12 @@ export function spiderActExpenses(project) {
   return m;
 }
 
+/** the file's Contract cost center total (contract value, revenue: never budget, kept out of the BAC), 0 without one */
+export function spiderContractValue(project) {
+  const cc = rowsOf(project, 'costCenters').find(c => /contract/i.test(String(c.Name)));
+  return cc ? rowsOf(project, 'activitiesCenters').reduce((t, r) => t + (r.CentCode === cc.Code ? parseFloat(r.Total) || 0 : 0), 0) : 0;
+}
+
 /** S, F: day of the start and finish of each activity as drawn (dd.S / dd.F) -> { series: [ACWP, BCWP, BCWS], rows } | { note } */
 export function spiderEvaPanel(project, S, F, day0) {
   const bac = new Map(), acts = new Map(((project.spiderSource || {}).activities || []).map(a => [String(a.Code), a])), ex = expensesCenter(project);

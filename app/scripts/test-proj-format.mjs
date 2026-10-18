@@ -7,9 +7,9 @@ import { spiderToProject } from '../src/io/spider.js';
 import { activityBac } from '../src/analysis/gantt/progress.js';
 import { asgTree, asgExpenses } from '../src/analysis/gantt/asgTree.js';
 import { readAssignments } from '../src/workspace/logic/resModel.js';
-import { moneyShort, dayText, projectBac, durKpi, spiderKpiUnits, calcHelp } from '../src/util/projFmt.js';
+import { moneyShort, moneyFull, dayText, projectBac, durKpi, spiderKpiUnits, calcHelp } from '../src/util/projFmt.js';
 import { scheduleActions } from '../src/state/schedule.js';
-import { spiderActExpenses, spiderEvaPanel } from '../src/analysis/gantt/spiderPanes.js';
+import { spiderActExpenses, spiderEvaPanel, spiderContractValue } from '../src/analysis/gantt/spiderPanes.js';
 import en from '../src/i18n/en.js';
 import id from '../src/i18n/id.js';
 import c02 from '../src/i18n/ws/c02.js';
@@ -51,8 +51,17 @@ const bcws = spiderEvaPanel(road, S0, F1, 0).series.find(x => /BCWS/.test(x.name
 ok(near(gridCol, 2795219.12) && near(projectBac(road), gridCol) && near(bcwsEnd, gridCol), 'SP-ROAD-5: header BAC = grid Expenses total = BCWS at completion = 2,795,219.12 (BAC ' + projectBac(road).toFixed(2) + ', BCWS ' + bcwsEnd.toFixed(2) + ')');
 ok(near(spExp.get('snb'), 311390, 1) && near(asgOnly, 1652696.92), 'the cost center adds materials and activity costs to the assignment rows (snb 311,390; assignments only 1,652,696.92)');
 ok(moneyShort(projectBac(road), road.currency) === 'USD 2.80m', 'SP-ROAD-5 header text: USD 2.80m');
-const costs = E.computeCosts(riv, E.solveCPM(riv));
-ok(!near(costs.total, rivGrid), 'the engine schedule cost (time + idle + LDs) is a different number: it stays in the tooltip, not the BAC chip');
+// referee: Spider's own activity CostTotal = Expenses center + Contract center, per activity (6,090,219.12 = 2,795,219.12 + 3,295,000)
+{
+  const raw = JSON.parse(txt), byOp = new Map();
+  for (const r of raw.activitiesCenters) byOp.set(r.OperCode, (byOp.get(r.OperCode) || 0) + (parseFloat(r.Total) || 0));
+  ok(raw.activities.every(a => near(parseFloat(a.CostTotal) || 0, byOp.get(a.Code) || 0, 0.01)), "Spider's stored CostTotal of every activity = its Expenses + Contract center rows");
+  ok(near(spiderContractValue(road), 3295000) && near(raw.activities.reduce((t, a) => t + (parseFloat(a.CostTotal) || 0), 0), gridCol + 3295000), 'the Contract center (3,295,000, contract value) is the rest of CostTotal and stays out of the BAC');
+}
+const rivCpm = E.solveCPM(riv), costs = E.computeCosts(riv, rivCpm);
+ok(costs.timeCost === riv.dayCost * rivCpm.makespanWd && near(costs.timeCost, 790500), 'Riverside time cost = dayCost 8,500 x 93 wd = 790,500: overhead per working day, no resource rate in it, so the activity budgets are not inside it');
+ok(moneyFull(790500, '£') === '£790,500' && moneyFull(3295000, 'USD') === 'USD 3,295,000', 'moneyFull: the exact amount for the tooltips');
+ok(!near(costs.total, rivGrid),'the engine schedule cost (time + idle + LDs) is a different number: it stays in the tooltip, not the BAC chip');
 ok(projectBac({ activities: [], resources: [] }) === 0, 'no activities: 0 (the chip shows —)');
 
 console.log('durKpi: the header duration in the grid unit');
