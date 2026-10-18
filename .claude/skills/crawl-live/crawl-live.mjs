@@ -133,7 +133,7 @@ for (const g of groups) {
 // ---- the chrome: every popup the header, the rail and the status bar open ----
 if (!QUICK) {
 await fresh();
-const TOGGLES = ['switcher', 'search-settings', 'share-toggle', 'export-toggle', 'more-toggle', 'settings-toggle', 'ws-pw-open', 'ws-view-toggle', 'ws-layout-chip', 'hdr-layout', 'calc-stamp', 'stages', 'hdr-undo-caret', 'rb-menus-btn', 'act-bell', 'model-readout', 'hdr-search', 'help-link', 'wq-history', 'ws-sb-calc', 'ws-sb-engine', 'ws-sb-dirty', 'ws-sb-auto', 'ws-sb-stamp', 'app-version', 'header-lang-toggle', 'rb-mode-icons', 'rb-collapse', 'wq-tip', 'wq-act-share', 'wq-act-changes', 'wq-act-clone', 'wq-act-ai', 'agent-fab', 'level-airl', 'optimize'];
+const TOGGLES = ['switcher', 'search-settings', 'share-toggle', 'export-toggle', 'more-toggle', 'settings-toggle', 'ws-pw-open', 'ws-view-toggle', 'ws-layout-chip', 'hdr-layout', 'calc-stamp', 'stages', 'hdr-undo-caret', 'rb-menus-btn', 'act-bell', 'model-readout', 'hdr-search', 'help-link', 'wq-history', 'ws-sb-calc', 'ws-sb-engine', 'ws-sb-dirty', 'ws-sb-auto', 'ws-sb-stamp', 'app-version', 'header-lang-toggle', 'rb-style', 'rb-collapse', 'wq-tip', 'wq-act-share', 'wq-act-changes', 'wq-act-clone', 'wq-act-ai', 'agent-fab', 'level-airl', 'optimize'];
 const rails = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="ws-rail-cat-"]')].map(e => e.getAttribute('data-testid')));
 for (const t of [...TOGGLES, ...rails, 'ws-rail-nav']) {
   if (/^(level-airl|optimize)$/.test(t)) continue; // runs a calculation: recorded as a button only

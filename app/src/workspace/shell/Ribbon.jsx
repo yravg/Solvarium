@@ -124,15 +124,30 @@ export function RibbonControls() {
   return <button type="button" className="ws-hbtn rb-controls" data-testid="rb-controls" title={tr('ws.rb.controls_tip')} aria-label={tr('ws.rb.controls_tip')} onClick={() => getQuick().toggle('overlay')}><G n="clip" s={14} /></button>;
 }
 
-// Ribbon | Icons switch (the mock's .rseg), inline in the tab row; the fold button stays in the tab row.
+// Toolbar style: one icon button that opens a Ribbon | Icons dropdown, inline in the tab row; the fold button stays in the tab row.
 export function RibbonStyle() {
   const rp = useRibbonPref();
+  const [open, setOpen] = React.useState(false);
+  const btn = React.useRef(null);
+  const items = React.useMemo(() => [
+    { key: 'ribbon', label: tr('ws.rb.style_ribbon'), on: !rp.icons },
+    { key: 'icons', label: tr('ws.rb.style_icons'), on: rp.icons },
+  ], [rp.icons]);
+  const pick = (k) => setRibbon(k === 'icons' ? { icons: true, collapsed: false } : { icons: false });
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (!e.target.closest || !e.target.closest('[data-testid="rb-style"], [data-testid="rb-style-menu"]')) setOpen(false); };
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
   return (
-    <div className="rb-seg" role="group" aria-label={tr('ws.rb.style')} title={tr('ws.rb.mode')} data-testid="rb-seg">
-      {[['ribbon', false], ['icons', true]].map(([k, ic]) => (
-        <button type="button" key={k} className={rp.icons === ic ? 'on' : ''} aria-pressed={rp.icons === ic ? 'true' : 'false'} data-testid={'rb-mode-' + k} title={tr('ws.rb.mode_' + k + '_tip')} onClick={() => setRibbon(ic ? { icons: true, collapsed: false } : { icons: false })}>{tr('ws.rb.seg_' + k)}</button>
-      ))}
-    </div>
+    <>
+      <button type="button" ref={btn} className={'ws-hbtn rb-style' + (open ? ' open' : '')} data-testid="rb-style" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} title={tr('ws.rb.mode')} aria-label={tr('ws.rb.mode')} onClick={() => setOpen(!open)}>
+        <G n={rp.icons ? 'menu' : 'bars'} s={14} /> <G n="chevd" s={10} />
+      </button>
+      {open ? <Pop anchor={btn} items={items} onPick={(it) => { pick(it.key); setOpen(false); }} onClose={() => setOpen(false)} testid="rb-style-menu" width={210} /> : null}
+    </>
   );
 }
 export function RibbonFold() {

@@ -93,7 +93,7 @@ async function openLive(browser, mode) {
   await pg.goto(BASE + '/#tab=gantt'); await pg.waitForSelector('[data-testid="ws-host"]', { timeout: 20000 });
   await pg.waitForTimeout(1200);
   // the same ribbon mode as the mock: Icons (opens the ribbon), then fold it for 'folded'
-  await pg.click('[data-testid="rb-mode-icons"]'); await pg.waitForTimeout(200);
+  await pg.click('[data-testid="rb-style"]'); await pg.click('[data-testid="bar-item-icons"]'); await pg.waitForTimeout(200);
   const folded = await pg.$('[data-testid="rb-collapse"][aria-pressed="true"]');
   if (mode === 'folded' && !folded) await pg.click('[data-testid="rb-collapse"]');
   if (mode === 'icons' && folded) await pg.click('[data-testid="rb-collapse"]');
