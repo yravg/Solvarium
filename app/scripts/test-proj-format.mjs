@@ -70,7 +70,7 @@ console.log('tooltips: Level now / Optimize (F4), negative drag, RC float, volum
 const both = (k, re) => re.test(en[k]) && !!id[k] && id[k] !== en[k];
 ok(both('ws.kpi.level_tip', /capacity/) && both('ws.kpi.optimize_tip', /activity orders/), 'Level now and Optimize tips say what they do, in en and id');
 ok(readFileSync(new URL('../src/views/Header.jsx', import.meta.url), 'utf8').includes("(nextLevel ? levelNow + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.level_tip')"), 'the Level now title keeps its tip when it is the next step');
-ok(both('spider.col_drag_title', /Negative drag/) && /not from resources/.test(en['spider.col_drag_title']), 'DRAG column title explains negative drag as logic (reverse path), not resources');
+ok(both('spider.col_drag_title', /Negative drag is reverse-path \/ logic drag/) && /SS \/ FF links/.test(en['spider.col_drag_title']) && /resource drag/.test(en['spider.col_drag_title']), 'DRAG column title explains negative drag as logic (reverse path), not resources');
 ok(both('spider.col_rcf_title', /RSC run/), 'RC FLT column title says when it shows and what a smaller value means');
 ok(/share of the volume/.test(c02.en['ws.links.vol_tip']) && c02.id['ws.links.vol_tip'] && /share of the volume/.test(c02.en['ws.atype.vol_lags_sub']) && /title=\{T\('vol_tip'\)\}/.test(readFileSync(new URL('../src/workspace/windows/F15Window.jsx', import.meta.url), 'utf8')), 'volume lag type has a tooltip in the Links window');
 console.log('benchmark figures (B9): only what a test reproduces');
