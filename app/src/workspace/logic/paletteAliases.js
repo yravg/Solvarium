@@ -5,7 +5,7 @@
 export const ALIASES = [
   { ids: ['open:F85', 'tab:valid'], terms: ['dcma', 'dcma 14', '14 point', '14-point', '14 poin', 'schedule quality', 'quality check', 'health check', 'kualitas jadwal', 'pemeriksaan kesehatan', 'acumen'] },
   { ids: ['open:F80'], terms: ['what-if', 'what if', 'whatif', 'scenario', 'skenario', 'bagaimana jika', 'andai'] },
-  { ids: ['critical-path'], terms: ['critical path', 'longest path', 'driving path', 'jalur kritis', 'lintasan kritis', 'jalur terpanjang', 'cpm path', 'float path', 'float paths', 'multiple float paths'] },
+  { ids: ['critical-path'], terms: ['critical path', 'longest path', 'driving path', 'jalur kritis', 'lintasan kritis', 'jalur terpanjang', 'cpm path'] },
   { ids: ['open:F12'], terms: ['export xer', 'xer', 'p6 export', 'export p6', 'ekspor xer', 'ekspor'] },
   { ids: ['level'], terms: ['level', 'resource level', 'levelling', 'leveling', 'ratakan', 'perataan', 'tingkatkan sumber daya'] },
   { ids: ['optimize'], terms: ['optimise', 'optimize', 'optimasi', 'optimalkan', 'accelerate', 'percepat'] },
@@ -13,20 +13,28 @@ export const ALIASES = [
   { ids: ['open:F66'], terms: ['monte carlo', 'p80', 'p50', 'risk analysis', 'qsra', 'analisis risiko'] },
   { ids: ['close-all-windows'], terms: ['close all', 'close windows', 'tutup semua', 'tutup jendela'] },
   { ids: ['tab:dash'], terms: ['dashboard', 'kpi', 'overview', 'dasbor', 'ringkasan'] },
-  // AUD2-D5: forensic / P6 words; F110-F113 are the AUD2-D1..D4 screens, listed first so they rank above the older sub-screens
-  { ids: ['open:F113', 'sub:forensics.tia'], terms: ['tia', 'time impact', 'time impact analysis', 'fragnet', '29r-03', 'mip 3.7', 'analisis dampak waktu'] },
-  { ids: ['open:F113', 'sub:forensics.windows'], terms: ['window analysis', 'windows analysis', 'contemporaneous', 'analisis jendela'] },
-  { ids: ['sub:forensics.eot'], terms: ['claim', 'claims', 'eot', 'extension of time', 'delay claim', 'klaim', 'perpanjangan waktu'] },
-  { ids: ['open:F112', 'sub:forensics.compare'], terms: ['as-built', 'as built', 'as-planned', 'as planned'] },
-  { ids: ['open:F110', 'open:F19'], terms: ['retained logic', 'retained', 'progress override', 'actual dates', 'calculation options', 'scheduling options'] },
-  { ids: ['open:F111', 'sub:assurance.quality'], terms: ['oos', 'out-of-sequence', 'out of sequence', 'logic integrity'] },
+  // AUD2-D5: weather and portfolio; the forensic words are in FORENSIC below
   { ids: ['sub:risk.weather'], terms: ['weather', 'weather window', 'wow', 'waiting on weather', 'cuaca'] },
   { ids: ['sub:projects.portfolio'], terms: ['portfolio', 'portofolio'] },
+];
+
+// AUD2-D5: forensic / P6 words keyed by the command that does the job (aud2-forensic F110..F113). A row whose command is not in this build
+// falls back to the next id of `to`, the closest existing screen, so the words land somewhere before and after those screens merge.
+export const FORENSIC = [
+  { to: ['open:F110', 'open:F19'], terms: ['retained logic', 'retained', 'progress override', 'actual dates', 'calculation options', 'calc options', 'scheduling options'] },
+  { to: ['open:F110', 'critical-path'], terms: ['longest path', 'float path', 'float paths', 'multiple float paths'] },
+  { to: ['open:F111', 'sub:assurance.quality'], terms: ['oos', 'out-of-sequence', 'out of sequence'] },
+  { to: ['open:F112', 'sub:forensics.compare'], terms: ['as-built', 'as built', 'as-planned', 'as planned'] },
+  { to: ['open:F113', 'sub:forensics.tia'], terms: ['tia', 'time impact', 'time impact analysis', 'fragnet', '29r-03', 'mip 3.7', 'analisis dampak waktu'] },
+  { to: ['open:F113', 'sub:forensics.windows'], terms: ['window analysis', 'windows analysis', 'windows', 'contemporaneous', 'analisis jendela'] },
+  { to: ['open:F113', 'sub:forensics.eot'], terms: ['claim', 'claims', 'eot', 'extension of time', 'delay claim', 'klaim', 'perpanjangan waktu'] },
 ];
 
 const index = () => { const m = new Map(); for (const a of ALIASES) for (const id of a.ids) m.set(id, [...(m.get(id) || []), ...a.terms]); return m; };
 let IDX = null;
 export function withAliases(cmds) {
   IDX = IDX || index();
-  return cmds.map(c => (IDX.has(c.id) ? { ...c, aliases: IDX.get(c.id) } : c)); // searchCommands ranks an alias hit just under a label word hit
+  const have = new Set(cmds.map(c => c.id)), m = new Map(IDX);
+  for (const r of FORENSIC) { const id = r.to.find(x => have.has(x)); if (id) m.set(id, [...(m.get(id) || []), ...r.terms]); }
+  return cmds.map(c => (m.has(c.id) ? { ...c, aliases: m.get(c.id) } : c)); // searchCommands ranks an alias hit just under a label word hit
 }
