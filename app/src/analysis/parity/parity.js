@@ -50,7 +50,7 @@ export function checkPreconditions(net, res = null) {
   const calOff = calStale > spans.length * 0.05;
   // An unconstrained activity whose successors all carry the late dates the solver reproduces exactly cannot have a stored late finish
   // earlier than the one the solver derives from them. When it does, P6 scheduled it under a constraint the file no longer has (removed
-  // after the last schedule, e.g. the P7 "No Hard Cnt" copies): the stored late dates and float cannot be reproduced from the logic in
+  // after the last schedule, e.g. project P7): the stored late dates and float cannot be reproduced from the logic in
   // the file. Over about 80,000 such activities, no file that passes has one.
   const succOf = new Map();
   if (res && res.LF) for (const l of net.links) { if (!succOf.has(l.from)) succOf.set(l.from, []); succOf.get(l.from).push(l); }
