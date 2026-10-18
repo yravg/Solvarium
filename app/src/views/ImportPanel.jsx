@@ -61,7 +61,7 @@ export default function ImportPanel({ s, onClose, onAction, onScorecard, onLogic
       ) : null}
       {s.action && onAction ? (
         <div style={{ padding: '4px 14px 2px' }}>
-          <button onClick={onAction} data-testid="import-action" title="Re-imports the workbook; edits since import are dropped" style={{ fontFamily: mono, fontSize: 10, padding: '3px 9px', borderRadius: 4, border: '1px solid #6B4A2A', background: 'transparent', color: '#F0C9A0', cursor: 'pointer' }}>{s.action}</button>
+          <button onClick={onAction} data-testid="import-action" title={s.actionTitle || "Re-imports the workbook; edits since import are dropped"} style={{ fontFamily: mono, fontSize: 10, padding: '3px 9px', borderRadius: 4, border: '1px solid #6B4A2A', background: 'transparent', color: '#F0C9A0', cursor: 'pointer' }}>{s.action}</button>
         </div>
       ) : null}
       {onLogic ? (

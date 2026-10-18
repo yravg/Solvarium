@@ -21,6 +21,7 @@ import { drivingSet } from '../analysis/timecost/crash.js';
 import { buildP6Exact, p6Of, p6Day, p6Stamp as p6ExactStamp } from '../analysis/p6dates/p6dates.js';
 import { projectSelection, readSchedOptions, xerVersionInfo, XER_MIN, XER_MAX } from './schedOptions.js';
 import { longestPath } from '../analysis/parity/timeCpm.js';
+import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.js';
 
 // ------------------------------------------------------------ encoding
 export function decodeXERBytes(bytes, encoding) {
@@ -472,6 +473,10 @@ export function xerToProject(textOrParsed, opts = {}) {
   if (subDay.durations || subDay.lags) warn(subDay.durations + ' duration(s) and ' + subDay.lags + ' lag(s) are not whole days on their calendar (hour-level P6 scheduling): rounded to the day grid, so their dates can differ from P6 by part of a day per rounding; the parity check (minute CPM) reproduces the P6 dates');
   const progressed = Object.keys(actuals).length;
   if (progressed) warn(progressed + ' progressed activities: status / actual start / finish / remaining applied (a.status …); data date = day ' + dataDateIdx);
+  // audit v2 B1: last_recalc_date against the latest actual (analysis/progress/dataDate.js, the Spider import's rule); latestDay = the day-grid data date on offer
+  const aStarts = myTasks.map(t => parseP6Date(t.act_start_date)).filter(Boolean), aEnds = myTasks.map(t => parseP6Date(t.act_end_date)).filter(Boolean);
+  const ddChk = checkDataDate(dataDate ? dataDate.getTime() : null, [...aStarts, ...aEnds].map(d => d.getTime()));
+  if (ddChk.issue) { ddChk.latestDay = Math.max(0, ...aStarts.map(d => dayIndex(d, day0)), ...aEnds.map(d => finishIndex(d, day0))); warn(dataDateWarning(ddChk)); }
   if (byType.TT_LOE || byType.TT_WBS) warn(((byType.TT_LOE || 0) + (byType.TT_WBS || 0)) + ' level-of-effort / WBS-summary activities imported as kind:LOE (span their links, never drive)');
 
   if (baseProj) baseInfo.source = baseInfo.matched ? 'baseline' : 'none';
@@ -536,7 +541,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     refOptimal: null, refCPM: null,
   };
   const meta = {
-    projShortName: proj.proj_short_name || '', projId: PID, dataDate: isoDT(dataDate), dataDateIdx, planStart: isoDT(planStart), day0: isoDate(day0), day0Weekday, lagCalendarRule: lagCalRule,
+    projShortName: proj.proj_short_name || '', projId: PID, dataDate: isoDT(dataDate), dataDateIdx, dataDateCheck: ddChk, planStart: isoDT(planStart), day0: isoDate(day0), day0Weekday, lagCalendarRule: lagCalRule,
     schedOptions,
     deadline: deadlineInfo, deadlineSource: deadlineInfo.source, baseline: baseInfo,
     projects, xerVersion: px.header.version, xerHeader: hdr,
@@ -598,6 +603,22 @@ export function projectToXER(project, res, opts = {}) {
 // cannot hold: status, actuals and remaining work; each calendar's own hours and exceptions;
 // the source file's minute-level durations, lags, shifts and scheduling options (source = the
 // imported XER text). Values the planner did not change are copied verbatim from the source.
+/** The import's data date offer (audit v2 B1): the same XER text with last_recalc_date of project projId set to ms (P6 'yyyy-mm-dd hh:mm'),
+ *  every other byte unchanged; the column is added when the file has none. Re-importing it moves both the day grid and the P6 minute CPM. */
+export function xerWithDataDate(text, projId, ms) {
+  const nl = /\r\n/.test(text) ? '\r\n' : '\n', stamp = new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+  let inProj = false, fields = null, add = false;
+  return text.split(/\r?\n/).map(l => {
+    if (l.startsWith('%T\t')) { inProj = l.slice(3).trim() === 'PROJECT'; fields = null; return l; }
+    if (!inProj) return l;
+    if (l.startsWith('%F\t')) { fields = l.slice(3).split('\t'); add = !fields.includes('last_recalc_date'); return add ? l + '\tlast_recalc_date' : l; }
+    if (!l.startsWith('%R\t') || !fields) return l;
+    const v = l.slice(3).split('\t'), mine = v[fields.indexOf('proj_id')] === String(projId);
+    if (add) return l + '\t' + (mine ? stamp : '');
+    if (mine) v[fields.indexOf('last_recalc_date')] = stamp;
+    return '%R\t' + v.join('\t');
+  }).join(nl);
+}
 export function writeXER(px) {
   const L = [px.header.raw];
   for (const [name, t] of Object.entries(px.tables)) {

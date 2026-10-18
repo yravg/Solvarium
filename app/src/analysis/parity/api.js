@@ -119,6 +119,16 @@ export function spiderF19Options(project) {
   if (f.scope === 'afterDate' && Number.isInteger(f.scopeDay) && f.scopeDay > 0 && Number.isFinite(day0)) out.scopeFrom = day0 + f.scopeDay * 86400000;
   return out;
 }
+// A completed activity on screen (audit v2, decision 6): no float of any kind (blank, as Spider's own export leaves it, not 0), not a milestone, not critical,
+// and its duration is the actual work between its actual dates. res.floats stays as the float set computed it (spiderFloats.js).
+const FLOAT_KEYS = ['tf', 'finFloat', 'free', 'freeBy', 'flexFin', 'superOwn', 'super', 'flexStart', 'reservNumDays', 'reservFinNumDays'];
+function completeRow(row, cal, t, unit, factH) {
+  for (const k of FLOAT_KEYS) row[k] = null;
+  for (const k of ['tf', 'finFloat', 'free', 'flexStart', 'flexFin', 'super', 'superOwn']) row[k + 'H'] = row[k + 'D'] = null;
+  row.milestone = false; row.critical = false;
+  const h = factH > 0 ? factH : cal && t.actStart != null && t.actEnd != null ? (cal.idx(t.actEnd) - cal.idx(t.actStart)) * unit / 3600000 : null; // DurFact, else the working time between the actual dates
+  if (h != null) { row.durH = h; row.durD = h / row.dayH; }
+}
 export function spiderAnalysis(project, o = {}) {
   const src = project && project.spiderSource;
   if (!src) return null;
@@ -135,6 +145,7 @@ export function spiderAnalysis(project, o = {}) {
     else {
       const rows = [], byCode = new Map(), dr = net.options.fillDelay === false ? [] : spiderDelayReasons(net, res);
       const fx = engineApi.spiderExportFields(res.floats); // RS-FLD.7: every row's Spider fields in one call
+      const factH = new Map((project.activities || []).filter(a => a.spider && a.spider.factH > 0).map(a => [a.id, a.spider.factH]));
       net.tasks.forEach((t, i) => {
         const f = res.floats[i]; if (!f) return;
         const row = {
@@ -143,6 +154,7 @@ export function spiderAnalysis(project, o = {}) {
           dayH: (net.calMeta[t.cal] || {}).hoursPerDay || 8, // hours of the activity's mean working day (effective calendar)
           durH: t.dur * unit / 3600000, durD: t.dur * unit / 3600000 / ((net.calMeta[t.plainCal || t.cal] || {}).hoursPerDay || 8), // the duration the CPM schedules (remaining work of a started activity) in hours, and in days of the activity's own calendar (Spider DurPlanD)
         };
+        if (t.status === 'Complete') completeRow(row, net.cals[t.plainCal || t.cal], t, unit, factH.get(t.code));
         rows.push(row); byCode.set(t.code, row);
       });
       out = { ok: true, source: 'spider', unit, net, res, finish: res.finish, warnings: net.warnings || [], rows, byCode, project: res.project, wbs: engineApi.spiderWbs(net, res, src), stale: (!!project.spiderFp && project.spiderFp !== spiderFingerprint(project)) || (!!project.spiderFpR && project.spiderFpR !== spiderResourceFingerprint(project)), edits: (src.editLog || []).length, editLog: src.editLog || [] };
