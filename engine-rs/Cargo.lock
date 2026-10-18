@@ -112,7 +112,11 @@ dependencies = [
 name = "solvarium-cli"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
  "solvarium-core",
+ "solvarium-cpm",
+ "solvarium-fields",
+ "solvarium-opt",
 ]
 
 [[package]]
