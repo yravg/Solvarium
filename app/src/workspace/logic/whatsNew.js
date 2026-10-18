@@ -24,6 +24,8 @@ export const RELEASES = [
   { id: 'aud2-forensic', date: '2026-10-18', title: 'Forensic depth for P6 planners', entries: [
     e('AUD2-D2', 'new', 'Out-of-sequence progress', 'Every link whose successor progressed before FS, SS, FF or SF plus lag allow, from the actual dates, with a count. Click a row to see the pair in the Gantt.',
       s('F111', 'f111-count', 'How many links are out of sequence.')),
+    e('AUD2-D3', 'new', 'As-planned vs as-built', 'Pick a baseline version and an update: planned against actual start, finish and duration per activity, the variances, the slipped activities and the completion delta.',
+      s('F112', null, 'Pick the baseline and the update.')),
   ] },
   { id: 'help-f-selfields', date: '2026-10-17', title: 'Spider help parity, wave F: Select fields', entries: [
     gap(e('HT-109', 'new', 'Select fields from the Gantt table', 'Columns... in the Gantt table menu opens Spider\'s Select fields window: all 212 standard activity fields by group, plus one field per cost component, cost centre, material, material set and material centre, with the expenditure, comparison and risk columns. Click a new column\'s header to sort by it.',
