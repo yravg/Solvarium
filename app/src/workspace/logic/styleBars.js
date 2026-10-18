@@ -38,14 +38,38 @@ const BARS = [
   ['sp', 'cost', 'resources', 'Spider Materials & Cost', [['Materials', 'layers', 'f:F59'], ['Balance', 'level', 'f:F68'], ['Cost centres', 'dollar', 'f:F58'], ['Funding', 'dollar', 'f:F64'], ['Investment', 'trend', 'f:F73'], ['Earned value', 'bars', 'f:F46']]],
   ['sp', 'analysis', 'analyse', 'Spider Analysis', [['Comparison', 'exchange', 'f:F36'], ['Trends', 'trend', 'f:F62'], ['Targets', 'flag', 'f:F63'], ['Scenarios', 'views', 'f:F60'], ['Switch', 'route', 'f:F61'], ['Time-location', 'clock', 'f:F72'], ['Benchmark', 'search', 'f:F41']]],
   ['sp', 'risk', 'risk', 'Spider Risk', [['Analyze risks', 'alert', 'f:F43'], ['Monte Carlo', 'play', 'f:F66'], ['Three scenarios', 'layers', 'f:F60'], ['Targets', 'flag', 'f:F63']]],
-  // Deltek Acumen Fuse & Risk: the toolbars of the Fuse tab only (home 'fuse'); Maintain never carries them onto the other groups (owner order 17 Oct)
-  ['fuse', 'project', 'fuse', 'Fuse Project', [['Import', 'dl', 'f:F16'], ['Open', 'folder', 'cmd:open-storage'], ['Projects', 'folder', 'tab:projects'], ['Portfolio', 'layers', 'sub:projects:portfolio'], ['Fields', 'doc', 'tab:data'], ['Export', 'share', 'f:F12']]],
-  ['fuse', 'analysis', 'fuse', 'Fuse Analysis', [['Ribbon', 'check', 'sub:assurance:fuse', 'Ribbon Analyzer'], ['Quality', 'tag', 'sub:assurance:quality', 'Schedule Quality'], ['Fuse Index', 'bars', 'sub:assurance:scorecard'], ['Metrics', 'calc', 'sub:assurance:metrics'], ['Logic', 'route', 'sub:assurance:cleanse'], ['Benchmark', 'search', 'sub:assurance:benchmark', 'Benchmarking'], ['DCMA', 'shield', 'f:F85', 'DCMA 14-Point']]],
-  ['fuse', 'filter', 'fuse', 'Fuse Filter', [['Filter', 'filter', 'cmd:filter'], ['Group by', 'tree', 'gp:rows'], ['Codes', 'tag', 'f:F49', 'Activity codes']]],
-  ['fuse', 'risk', 'fuse', 'Acumen Risk', [['Run', 'play', 'acr:run', 'Run Risk Analysis'], ['Exposure', 'info', 'acr:exposure', 'Risk Exposure'], ['Drivers', 'bars', 'acr:drivers', 'Risk Drivers'], ['Register', 'note', 'acr:register', 'Risk Register'], ['Mitigation', 'shield', 'acr:mitigation', 'Mitigation Analysis'], ['Uncertainty', 'sliders', 'acr:uncertainty', 'Uncertainty Factor Editor'], ['Matrix', 'layers', 'acr:matrix', 'Risk Matrix'], ['Briefing', 'doc', 'acr:briefing', 'Executive Briefing']]],
-  ['fuse', 'accel', 'fuse', 'Fuse Acceleration', [['Acceleration', 'spark', 'sub:timecost:crash'], ['Candidates', 'search', 'sub:timecost:candidates'], ['Network', 'tree', 'sub:timecost:network']]],
-  ['fuse', 'forensics', 'fuse', 'Fuse Forensics', [['Compare', 'exchange', 'sub:forensics:compare'], ['Windows', 'max', 'sub:forensics:windows'], ['Half-step', 'predin', 'sub:forensics:halfstep'], ['TIA', 'alert', 'sub:forensics:tia'], ['Trend', 'level', 'sub:forensics:trend'], ['EoT', 'clock', 'sub:forensics:eot']]],
-  ['fuse', 'report', 'fuse', 'Fuse Report', [['Dashboard', 'bars', 'tab:dash'], ['Briefing', 'doc', 'acr:briefing', 'Executive Briefing'], ['Reports', 'doc', 'tab:reports'], ['Designer', 'note', 'f:F47', 'Report designer']]],
+  // Deltek Acumen Fuse & Risk (Acumen 8.11 help, Ribbon Commands pages): one toolbar per ribbon group of each Acumen tab, captioned as Acumen
+  // names it, each button on the SchedMate screen that does that job (Acumen commands with no SchedMate screen are left out). A bar id starts
+  // with its Acumen tab (s1 = S1 // Projects ... fi = Fields); 'file' = the application menu, on every tab. Home 'fuse' only: Maintain never carries them.
+  ['fuse', 'file', 'fuse', 'Application Menu', [['New', 'plus', 'act:new-project', 'New workbook'], ['Open', 'folder', 'cmd:open-storage'], ['Save', 'save', 'act:save'], ['Print', 'print', 'cmd:print-preview'], ['Options', 'sliders', 'f:F40', 'Deltek Acumen Options']]],
+  ['fuse', 's1-data', 'fuse', 'Get External Data From', [['Primavera', 'dl', 'f:F16', 'Oracle Primavera (P6 XER / XML)'], ['Excel', 'dl', 'f:F16', 'Microsoft Excel'], ['MS Project', 'dl', 'f:F16', 'Microsoft Project (XML)']]],
+  ['fuse', 's1-import', 'fuse', 'Import', [['Import All', 'dl', 'f:F16', 'Import All Projects'], ['Projects', 'folder', 'tab:projects', 'Projects pane']]],
+  ['fuse', 's1-act', 'fuse', 'Activities', [['Activity View', 'doc', 'tab:data'], ['SmartGantt', 'gantt', 'gv:act'], ['Timeline', 'trend', 'gv:tl', 'Timeline View']]],
+  ['fuse', 's1-scen', 'fuse', 'Scenario Generation', [['Cleanse', 'route', 'sub:assurance:cleanse', 'Cleanse Schedule'], ['Accelerate', 'spark', 'sub:timecost:crash', 'Accelerate Schedule'], ['Calibration', 'views', 'f:F80', 'Scenario Calibration'], ['Export', 'share', 'f:F12', 'Export Scenario']]],
+  ['fuse', 's1-edit', 'fuse', 'Editing', [['Add Activity', 'plus', 'cmd:insert-row'], ['Delete', 'trash', 'cmd:delete-rows']]],
+  ['fuse', 's1-pub', 'fuse', 'Publish', [['Publish', 'share', 'f:F12', 'Publish (Excel, Microsoft Project, Oracle Primavera)']]],
+  ['fuse', 's2-ribbons', 'fuse', 'Ribbons', [['Ribbons', 'bars', 'sub:assurance:ribbon', 'Ribbon Analyzer (Projects, Fields, Hierarchy)']]],
+  ['fuse', 's2-analyze', 'fuse', 'Analyze', [['Fuse', 'play', 'sub:assurance:fuse', 'Fuse: run the metric analysis'], ['Index', 'bars', 'sub:assurance:scorecard', 'Fuse Schedule Index'], ['Quality', 'check', 'sub:assurance:quality', 'Schedule Quality'], ['DCMA', 'shield', 'f:F85', 'DCMA 14 Point']]],
+  ['fuse', 's2-logic', 'fuse', 'Logic', [['Trace', 'route', 'f:F53', 'Trace (forward, backward, driving logic)']]],
+  ['fuse', 's2-pub', 'fuse', 'Publish', [['Briefing', 'doc', 'acr:briefing', 'Executive Briefing'], ['Reports', 'doc', 'tab:reports', 'Fuse Analyst and Metric Reports'], ['Excel', 'share', 'f:F12', 'To Microsoft Excel']]],
+  ['fuse', 's2l-checks', 'fuse', 'Logic Checks', [['Checks', 'route', 'sub:assurance:cleanse', 'Redundancy, Circular Logic, Open Ends, Out of Sequence'], ['Open Ends', 'alert', 'f:F85', 'Dangling activities (DCMA open ends)']]],
+  ['fuse', 's2l-analysis', 'fuse', 'Logic Analysis', [['Logic Trace', 'route', 'f:F53'], ['Network', 'tree', 'f:F55', 'Logic network diagram']]],
+  ['fuse', 's2l-pub', 'fuse', 'Publish', [['Excel', 'share', 'f:F12', 'MS Excel']]],
+  ['fuse', 's2b-lib', 'fuse', 'Cloud-Based Metric Libraries', [['Schedule Index', 'bars', 'sub:assurance:benchmark', 'Fuse Schedule Index benchmark'], ['Scorecard', 'check', 'sub:assurance:scorecard', 'Fuse Schedule Index scorecard']]],
+  ['fuse', 's3-views', 'fuse', 'Views', [['Exposure', 'info', 'acr:exposure', 'Risk Exposure'], ['Drivers', 'bars', 'acr:drivers', 'Risk Drivers'], ['Register', 'note', 'acr:register', 'Risk Register'], ['Gantt', 'gantt', 'gv:act', 'Gantt Chart']]],
+  ['fuse', 's3-analysis', 'fuse', 'Analysis', [['Run', 'play', 'acr:run', 'Run Risk Analysis'], ['Scenario', 'views', 'f:F80', 'Build Scenario']]],
+  ['fuse', 's3-templates', 'fuse', 'Templates', [['Uncertainty', 'sliders', 'acr:uncertainty', 'Uncertainty Factor Editor'], ['Matrix', 'layers', 'acr:matrix', 'Risk Matrix']]],
+  ['fuse', 's3-register', 'fuse', 'Risk Register', [['Mitigation', 'shield', 'acr:mitigation', 'Mitigation Analysis']]],
+  ['fuse', 's3-pub', 'fuse', 'Import / Publish', [['Briefing', 'doc', 'acr:briefing', 'Executive Briefing'], ['Excel', 'share', 'f:F12', 'Excel']]],
+  ['fuse', 's4-accel', 'fuse', 'Acceleration', [['Accelerate', 'spark', 'sub:timecost:crash', 'Accelerate Schedule'], ['Candidates', 'search', 'sub:timecost:candidates', 'Acceleration candidates'], ['Network', 'tree', 'sub:timecost:network', 'Acceleration network']]],
+  ['fuse', 's5-settings', 'fuse', 'Settings', [['Widgets', 'bars', 'tab:dash']]],
+  ['fuse', 's5-pub', 'fuse', 'Publish', [['Print', 'print', 'cmd:print-preview', 'Copy / print the dashboard']]],
+  ['fuse', 'fo-create', 'fuse', 'Create Analysis', [['Create', 'exchange', 'sub:forensics:compare', 'Create Analysis (compare two versions)']]],
+  ['fuse', 'fo-gantt', 'fuse', 'SmartGantt', [['Filter', 'filter', 'cmd:filter', 'Create SmartGantt Filter']]],
+  ['fuse', 'fo-pub', 'fuse', 'Publish', [['Report', 'doc', 'tab:reports', 'Publish Current Report'], ['Excel', 'share', 'f:F12', 'Publish Current Analysis (Excel)']]],
+  ['fuse', 'me-metrics', 'fuse', 'Metrics', [['Metrics', 'calc', 'sub:assurance:metrics', 'Metric library'], ['Fuse', 'play', 'sub:assurance:fuse', 'Fuse metric results']]],
+  ['fuse', 'me-calc', 'fuse', 'Calculated Fields', [['Create', 'plus', 'f:F49', 'Calculated fields (user fields and formulas)']]],
+  ['fuse', 'fi-source', 'fuse', 'Source Fields', [['Fields', 'doc', 'tab:data', 'Activity fields'], ['Codes', 'tag', 'f:F49', 'Code and user fields']]],
 ];
 
 const ACT = { 'new-project': { do: 'new-project' }, 'close-all': { do: 'close-all' }, save: { do: 'save' }, help: { do: 'help' } };
@@ -71,14 +95,16 @@ function resolve(spec, ctx, tabs) {
   return { act: ACT[a] || { do: 'help' } };
 }
 
-// Acumen Fuse changes the ribbon with the workflow step: Fuse Project on every step, then the toolbars of the open step (the Fuse strip's tab).
-const FUSE_STEP = { projects: ['filter'], assurance: ['analysis', 'filter'], risk: ['risk'], timecost: ['accel'], dash: ['report'], forensics: ['forensics'], data: ['filter'] };
-const fuseStep = (id, tab) => id === 'project' || !FUSE_STEP[tab] || FUSE_STEP[tab].includes(id);
+// Acumen Fuse changes the ribbon with its tab (the Fuse strip's step): the application menu, then the groups of that tab; any other screen = S1 // Projects.
+const FUSE_SUB = { cleanse: 's2l', benchmark: 's2b', metrics: 'me' };
+const FUSE_TAB = { projects: 's1', risk: 's3', timecost: 's4', dash: 's5', forensics: 'fo', data: 'fi' };
+export const fuseTab = (ctx) => (ctx.tab === 'assurance' ? FUSE_SUB[(ctx.sub || {}).assurance] || 's2' : FUSE_TAB[ctx.tab] || 's1');
+const fuseStep = (id, ctx) => id === 'file' || id.split('-')[0] === fuseTab(ctx);
 
 // The style toolbars of the ribbon as { id, gid, style, c }. maintain on = all of them; off = the ones whose home group is `gid`.
 // The Fuse tab always shows its own (Fuse home) toolbars only, those of the open step, and Maintain leaves them out of every other group.
 export function styleBars(gid, ctx, tabs, maintain) {
-  return BARS.filter(([, id, home]) => (gid === 'fuse' || home === 'fuse' ? home === gid && fuseStep(id, ctx.tab) : maintain || home === gid)).map(([style, id, home, label, items]) => ({
+  return BARS.filter(([, id, home]) => (gid === 'fuse' || home === 'fuse' ? home === gid && fuseStep(id, ctx) : maintain || home === gid)).map(([style, id, home, label, items]) => ({
     id: style + '.' + id, gid: home, style,
     c: { id, label, items: items.map(([l, icon, spec, full]) => ({ key: style + ':' + id + ':' + slug(l), label: l, icon, tip: full || l, testid: 'rb-' + style + '-' + id + '-' + slug(l), ...resolve(spec, ctx, tabs) })) },
   }));
