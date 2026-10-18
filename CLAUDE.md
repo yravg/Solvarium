@@ -27,7 +27,7 @@ From `app/`:
   Must stay green.
 - `npm run test:agent-sessions` — session store, task presets (every preset
   must parse on the construction project), knowledge network and lessons.
-- `node scripts/test-dcma-strict.mjs` (from `app/`; npm script / CI step to follow) — the strict DCMA 14 default (audit v2 C1-C10): 14 checks, DCMA thresholds (Riverside lags 3 / 41 FAIL),
+- `npm run test:dcma-strict` — the strict DCMA 14 default (audit v2 C1-C10): 14 checks, DCMA thresholds (Riverside lags 3 / 41 FAIL),
   `n / N (%)` over incomplete work, #11 / #13 / #14 N/A without a baseline and unscored, Solvarium extras apart, read-only presets,
   Spider / RCS profile (volume lags informational, resource-critical #12 on a Spider RSC run) and `preExportDcma`. Must stay green.
 - `npm test` — the fast gate (`FAST` in `scripts/ci-suites.mjs`: the must-stay-green suites above, no

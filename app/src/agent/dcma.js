@@ -121,9 +121,9 @@ export function buildHealthReportMd(project, cpm, findings, meta) {
   ];
   for (const f of findings) {
     const icon = f.status === 'pass' ? '✅' : f.status === 'warn' ? '⚠️' : f.status === 'fail' ? '❌' : 'ℹ️';
-    lines.push(`### ${icon} ${f.title}`);
+    lines.push(`### ${icon} ${f.no ? '#' + f.no + ' ' : ''}${f.title}`); // the DCMA number, as the Validation tab shows it
     lines.push('');
-    lines.push(`**Status:** ${f.status.toUpperCase()}  `);
+    lines.push(`**Status:** ${f.status === 'n/c' ? 'N/A' : f.status.toUpperCase()}  `);
     lines.push(`**Detail:** ${f.message}  `);
     if (f.threshold != null) lines.push(`**Threshold:** ${f.threshold}  `);
     if (f.ids && f.ids.length) lines.push(`**Flagged activities:** ${f.ids.slice(0, 20).join(', ')}${f.ids.length > 20 ? ` (+${f.ids.length - 20} more)` : ''}  `);

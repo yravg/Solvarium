@@ -162,8 +162,9 @@ console.log('— 2. P6 profile, parity failed: checks read the values P6 stored,
   ok(!buildHealthReportMd(app.project, base, r.findings).includes('**Dates and floats:**'), 'and adds nothing on the day grid');
   // the agent's DCMA answer names both definitions; on an XER it quotes Fuse's DCMA 14 Point (fuse.js) on the values P6 stored
   const ans = (await app.agentAnswerQuery({ type: 'dcma' })).text;
-  ok(/^SchedMate health checks \(metric set: /.test(ans), 'agent DCMA: the 13 checks are named as SchedMate health checks (' + ans.split('\n')[0] + ')');
-  ok(ans.includes('\nAcumen Fuse DCMA 14 Point (Fuse definitions on the dates and floats P6 stored in the file, no baseline loaded: every check filters on Baseline Duration, load one under Assurance › Fuse › Baseline…): 1. Logic 0'), 'agent DCMA: Fuse DCMA 14 Point line, Fuse\'s own numbers, and why they are 0 without a baseline');
+  ok(/^SchedMate health checks \(metric set: /.test(ans), 'agent DCMA: the checks are named as SchedMate health checks (' + ans.split('\n')[0] + ')');
+  // without a baseline Fuse's population is empty: a primary formula over no records is N/A, a count stays 0 (fuse.js, ACC-FUSE.12, golden-checked)
+  ok(ans.includes('\nAcumen Fuse DCMA 14 Point (Fuse definitions on the dates and floats P6 stored in the file, no baseline loaded: every check filters on Baseline Duration, load one under Assurance › Fuse › Baseline…): 1. Logic N/A ·') && / 6\. High Float 0 · /.test(ans), 'agent DCMA: Fuse DCMA 14 Point line, Fuse\'s own numbers, and why they are N/A / 0 without a baseline');
   app.state.an = { ...app.state.an, fuse: { baseline: { name: 'self.xer', xer: parseXER(xerFail) } } }; // the baseline the Fuse screen loaded
   const ans2 = (await app.agentAnswerQuery({ type: 'dcma' })).text;
   // hand-computed: Fuse DCMA 7 counts planned / in-progress normal + milestones with Baseline Duration > 0: D (-1 d) is a milestone with

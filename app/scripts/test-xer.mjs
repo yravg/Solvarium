@@ -515,6 +515,13 @@ export { createElement } from 'react';`);
   const blocked = html({ ...M.MOCK_EXPORT, report: { ...M.MOCK_EXPORT.report, check: { ...M.MOCK_EXPORT.report.check, errors: [{ code: 'loop', ids: ['A12', 'A14', 'A17'], text: '' }] } } });
   ok(blocked.includes('xer-error-loop') && blocked.includes('Fix the errors first') && /data-testid="xer-export-go" disabled/.test(blocked), 'a blocking error disables the export');
   ok(html({ ...M.MOCK_EXPORT, report: null }).includes('xer-export-loading'), 'loading state while the version is checked');
+  { // AUD2: pre-export strict DCMA 14 on the demo (no baseline): #11 / #13 / #14 listed N/A with the reason, never in the pass count
+    const { preExportDcma } = await import('../src/analysis/quality/preExport.js');
+    const demo = E.buildConstruction(), dc = preExportDcma(demo, E.solveCPM(demo)), graded = dc.scored.filter(r => r.status !== 'info');
+    const hd = html({ ...M.MOCK_EXPORT, dcma: dc });
+    ok(hd.includes('DCMA 14 BEFORE EXPORT · ' + graded.filter(r => r.status === 'pass').length + ' / ' + graded.length + ' SCORED CHECKS PASS') && /xer-export-dcma-na[^]*#11 [^]*no baseline/.test(hd) && hd.includes('#3 Lags'), 'export dialog: pre-export DCMA 14, fails named, N/A with the reason');
+    ok(!html(M.MOCK_EXPORT).includes('xer-export-dcma'), 'no DCMA block before the check has run');
+  }
   M.setLocale('id');
   const hi = html(M.MOCK_EXPORT);
   ok(hi.includes('Ekspor ke P6') && hi.includes('Format') && hi.includes('Lanjutkan dan unduh') && hi.includes('30 aktivitas'), 'dialog renders in Indonesian');

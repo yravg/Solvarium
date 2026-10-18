@@ -3,6 +3,7 @@
 import { solveCPM, wdBetween } from '../../engine/engine.js';
 import { solveTimeCpm } from '../parity/timeCpm.js';
 import { thresholdCritical } from '../../workspace/logic/critThreshold.js';
+import { isComplete } from '../progress/dataDate.js';
 
 // P6 hard/soft constraint classes (spec s2 point 5). Engine codes: SO = Start On, FO = Finish On,
 // SNLT = Start On or Before, FNLT = Finish On or Before, MSO/MFO = Mandatory; SNET/FNET = On or After.
@@ -44,7 +45,7 @@ export function scheduleOf(project, cpm) {
       id: a.id, name: a.name || a.id, wbs: a.wbs || '', wbs1: (a.wbs || '').split(' / ')[0] || '—',
       calId: a.cal || project.defaultCal, calName: (cal && cal.name) || a.cal || '—', cal,
       dur: a.dur, rem: status === 'Complete' ? 0 : status === 'Active' ? (a.remain != null ? a.remain : a.dur) : a.dur,
-      status, done: status === 'Complete', incomplete: status !== 'Complete', loe, ms: !loe && a.dur <= 0, task: !loe && a.dur > 0,
+      status, done: isComplete(a), incomplete: !isComplete(a), loe, ms: !loe && a.dur <= 0, task: !loe && a.dur > 0,
       cstr, hard: cstr.some(c => HARD.has(c.type)), soft: cstr.some(c => SOFT.has(c.type)),
       nPred: nPred[a.id] || 0, nSucc: nSucc[a.id] || 0,
       hasRes: Object.values(a.req || {}).some(u => u > 0),
