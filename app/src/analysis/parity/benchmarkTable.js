@@ -3,6 +3,7 @@
 // against the export) and spiderCosts; P6 rows from p6Of (the P6 dates kept on the project) against the engine dates the Gantt shows.
 //   benchmarkTable(project, { engineOf }) -> null (nothing stored to compare) | { source: 'spider' | 'p6', mode ('cpm' | 'rsc', Spider), state, rows, pass, fail, tol }
 //   row: { code, name, cells: { start, finish, tf, cost } }, cell: { stored, app, diff, ok } | { why } (nothing to compare: why = not_stored | no_rcf | no_cost | p6)
+// run (Spider): the levelling on screen (state/spider.js spiderRunOf); judged instead of a fresh trial of up to twelve levellings when it is of this source.
 // engineOf(id) (P6 only): the engine dates of the screen, state/p6Dates.js p6EngineOf. A day-grid date is compared by day (the grid has no time).
 import { spiderParity, spiderParityRsc } from './spiderParity.js';
 import { spiderAnalysis } from './api.js';
@@ -14,9 +15,9 @@ export const BENCH_TOL = { dateMs: 60000, floatH: 0.01, cost: 0.01 };
 const NS = { why: 'not_stored' }, P6 = { why: 'p6' };
 const num = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : null; };
 
-function fromSpider(project) {
+function fromSpider(project, run) {
   // the plan the parity card judges (spiderParityState): the CPM, or the levelled plan for a file Spider calculated with resource levelling
-  const cpm = spiderParity(project), rsc = cpm && cpm.state === 'failed' ? spiderParityRsc(project) : null;
+  const cpm = spiderParity(project), rsc = cpm && (cpm.state === 'failed' || (run && cpm.state !== 'passed')) ? spiderParityRsc(project, { run }) : null;
   const par = rsc && rsc.state === 'passed' ? rsc : cpm;
   if (!par || !par.rows.length) return null;
   const a = spiderAnalysis(project);
@@ -52,9 +53,9 @@ function fromP6(project, engineOf) {
   return rows.length ? { source: 'p6', state: 'compared', rows } : null;
 }
 
-export function benchmarkTable(project, { engineOf } = {}) {
+export function benchmarkTable(project, { engineOf, run } = {}) {
   if (!project) return null;
-  const t = project.spiderSource ? fromSpider(project) : hasP6Dates(project) ? fromP6(project, engineOf) : null;
+  const t = project.spiderSource ? fromSpider(project, run) : hasP6Dates(project) ? fromP6(project, engineOf) : null;
   if (!t) return null;
   let pass = 0, fail = 0;
   for (const r of t.rows) {
