@@ -13,13 +13,13 @@ export const ALIASES = [
   { ids: ['open:F66'], terms: ['monte carlo', 'p80', 'p50', 'risk analysis', 'qsra', 'analisis risiko'] },
   { ids: ['close-all-windows'], terms: ['close all', 'close windows', 'tutup semua', 'tutup jendela'] },
   { ids: ['tab:dash'], terms: ['dashboard', 'kpi', 'overview', 'dasbor', 'ringkasan'] },
-  // AUD2-D5: forensic / P6 words. Targets marked (closest) are re-pointed when their own screen lands (calc options, out-of-sequence, as-built)
-  { ids: ['sub:forensics.tia'], terms: ['tia', 'time impact', 'time impact analysis', 'fragnet', '29r-03', 'mip 3.7', 'analisis dampak waktu'] },
-  { ids: ['sub:forensics.windows'], terms: ['window analysis', 'windows analysis', 'contemporaneous', 'analisis jendela'] },
+  // AUD2-D5: forensic / P6 words; F110-F113 are the AUD2-D1..D4 screens, listed first so they rank above the older sub-screens
+  { ids: ['open:F113', 'sub:forensics.tia'], terms: ['tia', 'time impact', 'time impact analysis', 'fragnet', '29r-03', 'mip 3.7', 'analisis dampak waktu'] },
+  { ids: ['open:F113', 'sub:forensics.windows'], terms: ['window analysis', 'windows analysis', 'contemporaneous', 'analisis jendela'] },
   { ids: ['sub:forensics.eot'], terms: ['claim', 'claims', 'eot', 'extension of time', 'delay claim', 'klaim', 'perpanjangan waktu'] },
-  { ids: ['sub:forensics.compare'], terms: ['as-built', 'as built', 'as-planned', 'as planned'] }, // (closest)
-  { ids: ['open:F19'], terms: ['retained logic', 'retained', 'progress override', 'actual dates', 'calculation options', 'scheduling options'] }, // (closest)
-  { ids: ['sub:assurance.quality'], terms: ['oos', 'out-of-sequence', 'out of sequence', 'logic integrity'] }, // (closest)
+  { ids: ['open:F112', 'sub:forensics.compare'], terms: ['as-built', 'as built', 'as-planned', 'as planned'] },
+  { ids: ['open:F110', 'open:F19'], terms: ['retained logic', 'retained', 'progress override', 'actual dates', 'calculation options', 'scheduling options'] },
+  { ids: ['open:F111', 'sub:assurance.quality'], terms: ['oos', 'out-of-sequence', 'out of sequence', 'logic integrity'] },
   { ids: ['sub:risk.weather'], terms: ['weather', 'weather window', 'wow', 'waiting on weather', 'cuaca'] },
   { ids: ['sub:projects.portfolio'], terms: ['portfolio', 'portofolio'] },
 ];
