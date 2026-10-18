@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 // PlanLab-style composer: a contentEditable where every #mention is an atomic
 // pill (one Backspace removes the whole mention, multi-word labels stay
@@ -6,7 +6,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 //   #A7            single token
 //   #"Bulk excavation"   multi-word label (quoted)
 // so nothing downstream changes. A trailing, uncommitted `#frag` stays plain
-// text while the picker is open.
+// text while the picker is open. It stays a contentEditable (a <textarea> cannot hold the pills); for assistive tech and
+// selectors it is a labelled multi-line text box: role textbox, a <label> by aria-labelledby, the hint as aria-placeholder (audit v2 F6).
 
 const KIND_COLORS = { wbs: '#7D5BA6', resource: '#3E7CB1', activity: '#2F6B4F', name: '#C88A2D', code: '#8B5E3C' };
 const mono = "'IBM Plex Mono',monospace";
@@ -148,6 +149,7 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
   const [active, setActive] = useState(0);
   const [atFrag, setAtFrag] = useState(null); // '@' picker: null = closed
   const [atActive, setAtActive] = useState(0);
+  const labelId = useId();
 
   useLayoutEffect(() => {
     const el = editorRef.current;
@@ -217,6 +219,7 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
       {atOpen && !open ? <AtPicker list={atList} active={atActive} onPick={pickAt} onHover={setAtActive} bottom={pickerBottom != null ? pickerBottom : '100%'} /> : null}
       {open ? <HashPicker groups={groups || {}} frag={frag} active={active} onPick={pick} onHover={setActive} bottom={pickerBottom != null ? pickerBottom : '100%'} /> : null}
       {!value ? <div className="mention-placeholder" style={{ position: 'absolute', left: compact ? 10 : 12, top: compact ? (dock ? 7 : 6) : 9, right: compact ? 10 : 12, fontSize: 12, color: '#9A9078', pointerEvents: 'none', lineHeight: 1.35, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{placeholder}</div> : null}
+      <label id={labelId} className="sr-only">{tr('ws.dk.ag_label')}</label>
       <div
         ref={editorRef}
         className={'mention-editor' + (disabled ? ' disabled' : '')}
@@ -224,7 +227,9 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
         contentEditable={!disabled}
         role="textbox"
         aria-multiline="true"
-        aria-label={placeholder}
+        aria-labelledby={labelId}
+        aria-placeholder={placeholder}
+        aria-disabled={disabled ? 'true' : undefined}
         suppressContentEditableWarning
         onInput={emit}
         onKeyDown={onKeyDown}

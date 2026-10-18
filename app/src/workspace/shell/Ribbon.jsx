@@ -265,21 +265,21 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
   }, []);
   const maintain = maintainOn(rp), edges = rp.edges || {}, ids = bars.map(b => b.id);
   const order = barOrder(rp.order, ids), shown = order.filter(id => !rp.hidden.includes(id) && !edges[id]);
-  // Maintain: at most two rows of toolbars, the rest behind the » button. lim = how many fit (null = measuring)
+  // One row of toolbars (audit v2 F1, decision #18), the rest behind the More button. lim = how many fit (null = measuring)
   const [lim, setLim] = React.useState(null), [vw, setVw] = React.useState(() => (typeof window === 'undefined' ? 0 : window.innerWidth));
   React.useEffect(() => { const f = () => setVw(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   const sig = maintain + '|' + vw + '|' + rp.icons + '|' + shown.map(id => id + ':' + (bars.find(b => b.id === id) || { c: { items: [] } }).c.items.length).join();
   React.useLayoutEffect(() => { setLim(null); }, [sig]);
   React.useLayoutEffect(() => {
-    if (!maintain || lim !== null) return;
+    if (lim !== null) return;
     const box = document.querySelector('[data-testid="ribbon"]');
     if (!box) return;
     const els = [...box.querySelectorAll(':scope > .tbx')];
     let cut = -1, rows = 1; // a new row starts where a toolbar sits left of (or at) the one before it
-    els.forEach((el, i) => { if (i && el.offsetLeft <= els[i - 1].offsetLeft) rows++; if (rows > 2 && cut < 0) cut = i; });
-    setLim(cut < 0 ? els.length : Math.max(1, cut - 1)); // one more goes behind », so the button itself never opens a third row
+    els.forEach((el, i) => { if (i && el.offsetLeft <= els[i - 1].offsetLeft) rows++; if (rows > 1 && cut < 0) cut = i; });
+    setLim(cut < 0 ? els.length : Math.max(1, cut - 1)); // one more goes behind More, so the button itself never opens a second row
   }, [lim, sig]);
-  const inlineIds = maintain && lim !== null ? shown.slice(0, lim) : shown, restIds = shown.slice(inlineIds.length);
+  const inlineIds = lim !== null ? shown.slice(0, lim) : shown, restIds = shown.slice(inlineIds.length);
   // a docked toolbar of another group still shows on its edge: its cluster comes from that group's model
   const byId = new Map([...(Object.keys(edges).length ? HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, tabs).map(c => ({ id: tbId(g.id, c), gid: g.id, c }))) : []), ...bars].map(b => [b.id, b]));
   const drag = (id) => (e) => {
@@ -347,7 +347,7 @@ function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
   return (
     <>
       {inlineIds.map(id => bar(byId.get(id), false))}
-      {restIds.length ? <button type="button" className={'tbd all rb-overflow' + (menu && menu.id === 'overflow' ? ' on' : '')} data-testid="rb-overflow" title={tr('ws.rb.more_rows')} aria-label={tr('ws.rb.more_rows')} aria-haspopup="dialog" aria-expanded={menu && menu.id === 'overflow' ? 'true' : 'false'} onClick={openAt('overflow')}><G n="chevr" s={12} /> {restIds.length}</button> : null}
+      {restIds.length ? <button type="button" className={'tbd all rb-overflow' + (menu && menu.id === 'overflow' ? ' on' : '')} data-testid="rb-overflow" title={tr('ws.rb.more_rows')} aria-haspopup="dialog" aria-expanded={menu && menu.id === 'overflow' ? 'true' : 'false'} onClick={openAt('overflow')}>{tr('ws.hdr.more')} <G n="chevr" s={12} /> {restIds.length}</button> : null}
       <div className="rb-sp" />
       {chips.length ? (
         <div className="rb-ctx" data-testid="rb-cl-context">
