@@ -1,0 +1,15 @@
+[package]
+name = "solvarium-fuse"
+description = "Acumen Fuse metric engine of Solvarium: Fuse's formula language, metric filters, metric results and threshold bands"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_json = { version = "1", features = ["float_roundtrip"] }
+solvarium-fields = { path = "../solvarium-fields" }
