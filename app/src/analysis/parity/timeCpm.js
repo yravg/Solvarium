@@ -390,15 +390,21 @@ export function solveTimeCpm(net, over = {}) {
       else if (l.type === 'SS') v = c.add(c.snapStart(lag ? lc.add(st, -lag, true) : st), d, false);
       else v = c.add(c.snapStart(lc.add(EF[s], -lag, true)), d, false);
       ef = ef == null ? v : Math.min(ef, v);
-      meets.push([s, v]);
+      meets.push([s, v, l, lc, lag]);
     }
     if (ef == null && t.status === 'Active') continue; // nothing open after a started activity: it stays
     if (ef == null) ef = c.snapFinish(finish);
     if (ef == null || ef <= EF[i]) continue;
     EF[i] = ef;
-    // P6's longest path follows relationships with no float left, so a slid activity drives every successor it now meets
-    for (const [s, v] of meets) if (v === ef && !drv[s].includes(i)) drv[s].push(i);
     const slidStart = t.status === 'Active' ? null : d > 0 ? c.startAt(Math.max(c.idx(ef) - d, 0)) : (t.type === 'start' ? c.snapStart(ef) : ef);
+    // P6's longest path follows relationships with no float left, so a slid activity drives every successor it now meets, measured
+    // like the forward pass: the link's date on the successor's own calendar (a gap the successor calendar works through is float)
+    const from = t.status === 'Active' ? c.startAt(Math.max(c.idx(ef) - d, 0)) : slidStart;
+    for (const [s, v, l, lc, lag] of meets) {
+      const raw = l.type === 'FS' || l.type === 'FF' ? (lag ? lc.add(ef, lag, lag < 0) : ef) : (lag ? lc.add(from, lag, lag < 0) : from), cs = calOf(s);
+      const reach = cs.idx(raw) === cs.idx(l.type === 'FS' || l.type === 'SS' ? RS[s] ?? ES[s] : EF[s]);
+      if (v === ef && reach && !drv[s].includes(i)) drv[s].push(i);
+    }
     drv[i] = (candsOf.get(i) || []).filter(([isStart, m]) => (isStart ? slidStart != null && m === slidStart : m === ef)).map(x => x[2]);
     if (t.status === 'Active') { RS[i] = c.startAt(Math.max(c.idx(ef) - d, 0)); continue; } // the actual start stays; only the remaining work slides
     // a zero-duration task sits on a start moment like a start milestone (P6: a slide to a shift start keeps that start, not the previous shift end)
@@ -407,7 +413,8 @@ export function solveTimeCpm(net, over = {}) {
   }
 
   // ---- LOE and WBS summary: span their links / members. A WBS summary never drives; P6's longest path runs through a level of effort
-  // like through any activity: along its links that meet its dates (drv both ways), so the LOE's predecessors are on the path when it is
+  // into every live predecessor of the LOE (P6's driving_path_flag: all 211 live predecessor links of a flagged LOE start at a flagged activity, 11 of them meet no LOE date)
+  // and on along the LOE's links that meet a successor's date
   for (let i = 0; i < n; i++) {
     const t = tasks[i];
     if (t.type === 'wbs') {
@@ -426,7 +433,7 @@ export function solveTimeCpm(net, over = {}) {
     EF[i] = t.status === 'Complete' && t.actEnd != null ? t.actEnd : f != null ? c.snapFinish(Math.max(f, ES[i])) : c.add(ES[i], durOf(i), false);
     LS[i] = ES[i]; LF[i] = EF[i];
     if (t.status !== 'Complete') for (const l of net.links) {
-      if (l.to === i && ES[l.from] != null && c.idx(c.snapStart(l.type === 'SS' || l.type === 'SF' ? ES[l.from] : EF[l.from])) === c.idx(ES[i])) drv[i].push(l.from);
+      if (l.to === i && ES[l.from] != null) drv[i].push(l.from);
     }
   }
   for (const l of net.links) {
@@ -503,7 +510,8 @@ export function longestPath(net, res) {
   let last = -Infinity; net.tasks.forEach((t, i) => { if (live(t) && res.EF[i] > last) last = res.EF[i]; });
   const on = new Uint8Array(net.tasks.length), stack = [];
   net.tasks.forEach((t, i) => { if (live(t) && res.EF[i] === last) stack.push(i); });
-  while (stack.length) { const i = stack.pop(); if (on[i]) continue; on[i] = 1; for (const p of res.drv[i] || []) if (net.tasks[p].status !== 'Complete' && net.tasks[p].type !== 'wbs') stack.push(p); }
+  // the trace runs on through completed activities that drive (P6 flags 2,105 completed activities on its longest path)
+  while (stack.length) { const i = stack.pop(); if (on[i]) continue; on[i] = 1; for (const p of res.drv[i] || []) if (net.tasks[p].type !== 'wbs') stack.push(p); }
   return on;
 }
 
