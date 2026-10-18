@@ -68,6 +68,7 @@ const S = {
   'ws.dk.load_title': ['{name} usage (limit {cap})', 'Pemakaian {name} (batas {cap})'],
   'ws.dk.load_note': ['Peak {peak} against a limit of {cap}. {over} days over.', 'Puncak {peak} terhadap batas {cap}. {over} hari melebihi.'],
   'ws.dk.ag_hello': ['Hello. Talk to me to find information or edit the schedule.', 'Halo. Bicaralah untuk mencari informasi atau mengubah jadwal.'],
+  'ws.dk.ag_label': ['Message to the agent', 'Pesan untuk agen'],
   'ws.dk.ag_ph': ['Ask or instruct. Use # for activities', 'Tanya atau perintahkan. Pakai # untuk aktivitas'],
   'ws.dk.ag_q1': ['When is {id} planned to start?', 'Kapan {id} direncanakan mulai?'],
   'ws.dk.ag_q2': ['Add 20% to the duration of {id}', 'Tambah 20% pada durasi {id}'],  'ws.dk.ag_q3': ['Which activities are critical?', 'Aktivitas mana yang kritis?'],
