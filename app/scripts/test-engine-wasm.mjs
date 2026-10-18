@@ -11,6 +11,7 @@ import { deepStrictEqual } from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { engineApi } from '../src/engine/engineApi.js';
 import { checkFields } from './engine-wasm-fields.mjs';
+import { evalMetrics } from '../src/analysis/quality/fuse.js';
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm, solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';
 import * as SPF from '../src/analysis/parity/spiderFloats.js';
@@ -153,6 +154,20 @@ console.log(`timing  j12051_2 8000 iters: JS ${Math.round(t1 - t0)} ms, wasm ${M
 
 // RS-FLD.6: the Spider field families in Rust equal their JS rules (golden cases, the owner's exports when set)
 await checkFields({ ok, engineApi, goldenDir: join(here, '..', '..', 'engine-rs', 'golden') });
+// RS-FUSE.2: Acumen Fuse metrics (solvarium-fuse) through engineApi.fuseMetrics equal fuse.js evalMetrics on every golden/fuse.json set (live objects,
+// not JSON); a row value that is undefined falls back to JS
+{
+  const fg = JSON.parse(readFileSync(join(here, '..', '..', 'engine-rs', 'golden', 'fuse.json'), 'utf8'));
+  const metrics = [...new Map(fg.metrics.map(c => [JSON.stringify(c.metric), c.metric])).values()];
+  for (const s of fg.sets) {
+    const input = { metrics, rows: s.rows, project: s.project, vars: s.vars }, want = evalMetrics(input), got = engineApi.fuseMetrics(input, evalMetrics);
+    ok(engineApi.lastEngine === 'wasm', `fuse ${s.label}: ran ${engineApi.lastEngine} (${engineApi.lastFallbackReason})`);
+    try { deepStrictEqual(got, want); ok(true, `fuse ${s.label}: ${metrics.length} metrics`); } catch (e) { ok(false, `fuse ${s.label}: ${e.message.split('\n').slice(0, 8).join(' ')}`); }
+  }
+  const s = fg.sets[0], rows = s.rows.map((r, i) => (i ? r : { ...r, area: undefined }));
+  engineApi.fuseMetrics({ metrics, rows, project: s.project, vars: s.vars }, evalMetrics);
+  ok(engineApi.lastEngine === 'js' && /undefined/.test(engineApi.lastFallbackReason), `fuse undefined value: JS (${engineApi.lastFallbackReason})`);
+}
 // RS-FLD.7: the Spider float set (solvarium-fields floats.rs) through engineApi. Every golden/fields-floats.json case through FloatCals.run equals the
 // JS answer (values and key order); solveTimeCpm, the export fields and the WBS summaries on synthetic Spider networks are the same with the wasm
 // float set as with spiderFloats.js; with AIRL_SPIDER_DIR + AIRL_SPIDER_MAP the same on every owner export (cells compared, 0 mismatches).
