@@ -11,7 +11,7 @@ import { LAZY, lastOnly } from '../analysis/gantt/rowWindow.js';
 import { progressPct, pctTypeNote, activityBac } from '../analysis/gantt/progress.js';
 import { normalizeSettings, PANE_H, ASG_COLS } from '../analysis/gantt/settings.js';
 import { withPanes, paneRange, niceAxis, SPIDER_SET, NOTE_ACTION } from '../analysis/gantt/diagrams.js';
-import { spiderTrendPanel, spiderEvaPanel } from '../analysis/gantt/spiderPanes.js';
+import { spiderTrendPanel, spiderEvaPanel, spiderActExpenses } from '../analysis/gantt/spiderPanes.js';
 import { resolvePpd, resolveRange, buildTiers, nonWorkBands, shadingCalendar, dataDateLine } from '../analysis/gantt/timescale.js';
 import { freeFloats, floatOf, floatSpan, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, fragnetTieIns, TIE_LINK, splitGaps, resourceDependencies, cpmSourceLabel, minuteFloatText } from '../analysis/gantt/layers.js';
 import { getPanels } from '../workspace/logic/panels.js';
@@ -124,6 +124,7 @@ export const ganttViewActions = {
       const AA = asgNew ? this.memo('asgA', [p, p.activities, p.resources, p.spiderSource], () => readAssignments(p)) : null;
       if (asgNew && sdv && AA.byAct.size) for (const k of ASG_COLS) if (gs.asgCols.includes(k)) spKeys.push(k);
       const asgCache = asgNew ? this.memo('asgTrees', [p, p.activities, p.resources, p.spiderSource, AA], () => new Map()) : null;
+      const spExp = asgCache && p.spiderSource ? this.memo('spExp', [p, p.activities, p.spiderSource], () => spiderActExpenses(p)) : null; // AUD2-B5: the Expenses cell = Spider's Expenses cost center, as the BCWS
       const asgOfId = (id) => { let t = asgCache.get(id); if (!t) asgCache.set(id, t = asgTree(p, id, AA)); return t; };
       const spCols = spKeys.map(k => { const fr = fldBy.get(k); if (fr) return { k, key: 'sp_' + k, label: fr.name, title: fr.code + (fr.riskNa ? ' · ' + tr('ws.gsf.risk_na') : fr.field ? '' : ' · ' + tr(fr.fromFile ? 'ws.gsf.from_file' : 'ws.gsf.no_value')), w: cwv('sp_' + k, (fr.field && fr.field.w) || 90), num: !!(fr.field && fr.field.num) };
         const D = SPIDER_COLS[k] || ASG_COL_DEFS[k]; return { k, key: 'sp_' + k, label: tr(D.label), title: tr(D.title), w: cwv('sp_' + k, D.w), num: D.num }; });
@@ -204,7 +205,8 @@ export const ganttViewActions = {
         const asgCellOf = (k) => {
           if (k === 'unit' || k === 'vol') { const av = asgVolume(p, a.id); return k === 'unit' ? { text: av.unit || '', color: '#5C6B60' } : { text: av.vol == null ? '' : fmtAmount(av.vol, getLocale()), color: '#3E4B41' }; }
           const t = k === 'exp' ? asgOfId(a.id) : [];
-          return { text: t.length ? fmtAmount(asgExpenses(t), getLocale()) : '', color: '#3E4B41' };
+          const e = k === 'exp' && spExp ? spExp.get(a.id) : null;
+          return { text: e > 0 ? fmtAmount(e, getLocale()) : t.length ? fmtAmount(asgExpenses(t), getLocale()) : '', color: '#3E4B41' };
         };
         const cellOf = (c) => (fldBy.has(c.k) ? { text: fld.text(fldBy.get(c.k), a), color: '#3E4B41' } : ASG_COL_DEFS[c.k] ? asgCellOf(c.k) : c.k === 'why' ? whyCell() : c.k === 'sig' ? sigCell() : c.k === 'msgs' ? { text: String(xMsg.get(a.id) || ''), num: xMsg.get(a.id) || 0, color: '#3E4B41' } : c.k === 'mgr' ? { text: xMgr.get(a.id) || '', color: '#3E4B41' } : sr ? spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' }) : dsr ? spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }) : { text: '—', num: null, color: '#8A8264' });
         const spCells = spCols.map(cellOf);
