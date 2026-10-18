@@ -103,7 +103,7 @@ console.log('F5 Benchmark opens the per-activity parity table');
   ok(/±1 min/.test(await page.locator('[data-testid="bench-dialog"]').innerText()), 'the tolerance is stated');
   const blanks = await page.$$eval('[data-testid="bench-row"] td.muted[colspan]', ts => [...new Set(ts.map(t => t.textContent.trim()))]);
   console.log('    blank cells say: ' + (blanks.join(' | ') || 'none'));
-  ok(blanks.every(b => /not stored in this file|gives no float|no cost tables|not kept from the XER/.test(b)), 'every blank cell says why it is blank');
+  ok(blanks.every(b => /not stored in this file|Spider stores no float|gives no float|no cost tables|not kept from the XER/.test(b)), 'every blank cell says why it is blank');
   await page.keyboard.press('Escape');
   ok(!(await page.locator('[data-testid="bench-dialog"]').isVisible()), 'Escape closes it');
   await page.context().close();

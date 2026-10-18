@@ -68,6 +68,16 @@ console.log('Spider levelled export: the RSC plan, its resource-constrained floa
   eq(`${t.pass}/${t.fail}`, '4/0', 'start, finish and float of all four match');
   const t2 = benchmarkTable(lev({ Reserv: '8' }));
   ok(!t2.rows.find(r => r.code === 'D').cells.tf.ok && t2.rows.find(r => r.code === 'D').cells.tf.diff === 8, 'a stored Reserv 8 h against 16 h fails the float');
+  // B finished Monday (actuals before the data date Tue 08:00): Spider leaves a completed activity's float blank, so the cell says so, it is not read as 0
+  const raw = build({
+    acts: [act('A', 16, { AsapStart: sd(2024, 1, 2, 8), AsapFin: sd(2024, 1, 3, 17), Reserv: '0' }), act('B', 8, { AsapStart: sd(2024, 1, 1, 8), AsapFin: sd(2024, 1, 1, 17), FactStart: sd(2024, 1, 1, 8), FactFin: sd(2024, 1, 1, 17) }),
+      act('C', 8, { AsapStart: sd(2024, 1, 4, 8), AsapFin: sd(2024, 1, 4, 17), Reserv: '0' }), act('D', 8, { AsapStart: sd(2024, 1, 2, 8), AsapFin: sd(2024, 1, 2, 17), Reserv: '16' })],
+    links: [link('A', 'C'), link('B', 'D')],
+    over: { resources: [res('R1', 1)], assigns: [asg('A', 'R1'), asg('B', 'R1'), asg('C', 'R1')], obsCont: [{ Calen: 'CAL', AsapStart: sd(2024, 1, 1, 8), AsapFin: sd(2024, 1, 4, 17), DurPlan: '32' }] },
+  });
+  const td = benchmarkTable(SP.spiderToProject({ ...raw, project: { ...raw.project, CurTime: String(Date.UTC(2024, 0, 2, 8) / 1000) } }).project);
+  const bRow = td && td.rows.find(r => r.code === 'B');
+  eq(bRow && bRow.cells.tf && bRow.cells.tf.why, 'complete', 'a completed activity: the float cell says it is complete (Spider stores no float for it)');
   // the levelled run already on screen is reused (no new levelling): its values are what the table shows
   const run = runSpiderLevel(p, {}); run.rows.get('D').rcTfH = 15;
   const t4 = benchmarkTable(p, { run });
