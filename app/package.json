@@ -70,6 +70,7 @@
     "test:history": "node scripts/test-history.mjs",
     "test:halfstep": "node scripts/test-halfstep.mjs",
     "test:tia": "node scripts/test-tia.mjs",
+    "test:aud2-forensic": "node scripts/test-aud2-forensic.mjs",
     "test:logic-gen": "node scripts/test-logic-gen.mjs",
     "test:network": "node scripts/test-network.mjs",
     "test:trial": "node --no-warnings scripts/test-trial.mjs",
