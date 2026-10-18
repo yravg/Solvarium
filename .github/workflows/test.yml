@@ -286,6 +286,8 @@ jobs:
       # fuzz: malformed / cyclic / empty / huge input into the sprj decoder, spiderToProject, the Spider CPM + RSC, the structure tree and the TSV reader never hangs (5 s) or throws a TypeError
       - run: npm run test:parity-robust
       - run: npm run test:xer-task-fields
+      # audit v2 W5: the XER of the 1km road #5 demo carries progress, hours, the Spider / RSC dates, cost, baseline and calendar; the round trip checks it against the app plan (mutation)
+      - run: npm run test:xer-export
       # start vs finish milestone (P6 TT_Mile / TT_FinMile) on the day grid and in the XER export; Spider single Milestone checked on its probe exports (SKIP without them)
       - run: npm run test:finmile
       # the chat agent on a Spider project answers from the Spider CPM / RSC plan the Gantt shows; every other project is byte-identical (golden hashes)
