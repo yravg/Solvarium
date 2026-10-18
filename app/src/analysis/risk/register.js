@@ -3,6 +3,7 @@
 //         mitigation, mitigationCost, category, source (kind of finding), description (free text),
 //         status: 'accepted' | 'proposed' | 'closed', weather? }
 import { computeDragTable } from '../../engine/engine.js';
+import { calcEngineOptions } from '../../workspace/logic/calcEngine.js';
 import { runHealth } from '../../agent/dcma.js';
 import { safeUnzip } from '../../io/safeZip.js';
 import { writeXlsx } from '../quality/xlsx.js';
@@ -154,7 +155,7 @@ export function proposeRisks(project, cpm, res) {
 const DRAG_CAP = 400, dragCache = new WeakMap();
 function dragOf(project, cpm) {
   if (project.activities.length > DRAG_CAP) return [];
-  if (!dragCache.has(cpm)) { try { dragCache.set(cpm, computeDragTable(project).rows); } catch { dragCache.set(cpm, []); } }
+  if (!dragCache.has(cpm)) { try { dragCache.set(cpm, computeDragTable(project, { cpm: calcEngineOptions(project).opts }).rows); } catch { dragCache.set(cpm, []); } }
   return dragCache.get(cpm);
 }
 

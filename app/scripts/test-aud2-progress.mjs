@@ -10,7 +10,9 @@ import { spiderToProject, setSpiderDataDate } from '../src/io/spider.js';
 import { xerToProject, xerWithDataDate } from '../src/io/xer.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.js';
-import { solveCPM, solveCPMFrom, datasets, makeOrder, airl, wdBetween } from '../src/engine/engine.js';
+import { solveCPM, solveCPMFrom, datasets, makeOrder, airl, wdBetween, computeDragTable, createOptimizer } from '../src/engine/engine.js';
+import { scheduleActions } from '../src/state/schedule.js';
+import { dragLabActions } from '../src/state/dragLab.js';
 import { scheduleOf, criticalPathTest } from '../src/analysis/quality/schedule.js';
 import { runScheme, DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
 import { levelWithOptions } from '../src/workspace/logic/engineOptions.js';
@@ -193,6 +195,25 @@ await t('D1 calculation options on the day grid: progress logic and the critical
     eq(met.cpt.finishShift, re.makespan - base.makespan, 'the Validation scheme critical path test (VT12) too');
     const order = makeOrder(qo, 'LST');
     eq(levelWithOptions({ airl }, qo, order).makespan, airl(q, order, { outOfSequence: 'progressOverride' }).makespan, 'Level (levelWithOptions) honours the option');
+    // drag (RS-DRAG / D1): every re-solve of the table carries the option; A3 drives A4 under retained logic, not under the override
+    const po3 = (m) => solveCPM(q, { outOfSequence: 'progressOverride', durOverride: m }).makespan, want3 = po3({}) - po3({ A3: 0 });
+    const dragOf = (t, id) => t.rows.find(r => r.id === id).drag, opt = calcEngineOptions(qo).opts;
+    ok(dragOf(computeDragTable(q), 'A3') !== want3, `the option changes the A3 drag (retained ${dragOf(computeDragTable(q), 'A3')}, override ${want3})`);
+    eq(dragOf(computeDragTable(qo, { mode: 'cpm', cpm: opt }), 'A3'), want3, 'computeDragTable forwards the CPM options to every re-solve');
+    eq(dragOf(computeDragTable(qo, { mode: 'airl', order, cpm: opt }), 'A3'), airl(q, order, { outOfSequence: 'progressOverride' }).makespan - airl(q, order, { outOfSequence: 'progressOverride', durOverride: { A3: 0 } }).makespan, 'the AIRL drag too');
+    const app = { state: { editRev: 0, dragLab: { sample: 'dataset', mode: 'cpm', results: {} } }, project: qo, order, _dragCache: {}, E: { computeDragTable, solveCPM, airl }, dlProject: () => qo, setState(s) { Object.assign(this.state, s); } };
+    eq(dragOf(scheduleActions.dragTable.call(app, 'cpm'), 'A3'), want3, 'the Drag Lab table / agent drag facts (schedule.js dragTable) pass calcEngineOptions');
+    dragLabActions.dlZero.call(app, 'A3');
+    eq(app.state.dragLab.results.A3.drag, wdBetween(qo.calendars[qo.defaultCal], po3({ A3: 0 }), po3({})), 'Drag Lab single zero (dlZero) too');
+    dragLabActions.dlRunAll.call(app);
+    eq(app.state.dragLab.results.A3.drag, computeDragTable(qo, { mode: 'cpm', cpm: opt }).rows.find(r => r.id === 'A3').dragWd, 'and Run all (dlRunAll)');
+    ok(JSON.stringify(computeDragTable(q)) === JSON.stringify(computeDragTable(q, { cpm: {} })), 'no options: the table is unchanged');
+    { // the ordering search (createOptimizer; a progressed project takes the general path): its plans are airl with the option
+      const o2 = createOptimizer(qo, { objective: 'time', seed: 7, iters: 60, cpm: opt });
+      for (let k = 0; k < 60; k++) o2.step();
+      eq(o2.best.res.makespan, airl(q, o2.best.order, { outOfSequence: 'progressOverride' }).makespan, 'createOptimizer: the best plan replays through airl with the option');
+      ok(o2.seedEvals.every(s => s.res.makespan === airl(q, s.order, { outOfSequence: 'progressOverride' }).makespan), 'and so do its seed plans');
+    }
   }
   const lp = setCalcEngineOptions(p, { criticalType: 'CT_DrivPath' }), lr = cpmWithCalc(lp);
   eq([...lr.critical].sort().join(), [...drivingSet(p, solveCPM(p))].sort().join(), 'critical by longest path = the driving path to the last finish');
