@@ -44,6 +44,8 @@ function SubStrip({ ctx, Comp }) {
       {Comp && Comp.caption ? Comp.caption(ctx) : <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{tr('shell.data_date_2', { rev: m.rev, dataDate: m.dataDate, source: m.source })}</span>}
       <div style={{ flexGrow: 1 }} />
       {Comp && Comp.tags ? Comp.tags(ctx) : null}
+      {/* AUD2-A1 (decision #11): no screen opens a project by itself; on the built-in sample the demo is one explicit click */}
+      {ctx.isDemo && ctx.openDemo && ANALYSIS_TABS.includes(ctx.tab) ? <button type="button" className="btn ghost sm" data-testid="an-open-demo" onClick={ctx.openDemo}>{tr('projects.demo_open')}</button> : null}
       <ScoreTag ctx={ctx} />
       <ParityTag p={ctx.parity} />
       {ctx.v && ctx.v.agFabInline ? <button type="button" className="btn ink sm" data-testid="agent-fab" aria-expanded={ctx.v.agDrawerOpen} onClick={ctx.v.onAgDrawer} title={tr('agentdrawer.schedule_agent')}>{tr('agentdrawer.agent')}</button> : null}
@@ -80,11 +82,6 @@ function DemoInputsError({ ctx }) {
   );
 }
 
-// Owner ask (14 Oct): Risk, Time-cost and Reports on a cold start (no project loaded) show 1km road #5, not the Riverside sample.
-// Once per page load, so picking Riverside from the project menu afterwards sticks; the Demo project switch ('riverside') opts out (ctx.openDemo is null).
-const SEEDED_TABS = ['risk', 'timecost', 'reports'];
-let demoSeeded = false;
-
 // Analysis tab body. `home` renders instead of a registry entry for Projects → Projects (the existing home).
 export default function AnalysisShell({ ctx, home }) {
   setExportStamp(ctx.meta, ctx.parity);
@@ -95,8 +92,6 @@ export default function AnalysisShell({ ctx, home }) {
   const [loadErr, setLoadErr] = useState(null), [, loaded] = useState(0);
   const waiting = !!(sub && sub.area && !REGISTRY[sub.area]);
   useEffect(() => { if (waiting) loadArea(sub.area).then(() => loaded(n => n + 1), (e) => setLoadErr(e)); }, [waiting, sub && sub.area]);
-  const seed = ctx.isDemo && ctx.openDemo && SEEDED_TABS.includes(ctx.tab) && !demoSeeded;
-  useEffect(() => { if (seed) { demoSeeded = true; ctx.openDemo(); } }, [seed]);
   const failed = ctx.demoInputs && ctx.demoInputs.state === 'error' && ANALYSIS_TABS.includes(ctx.tab);
   const body = failed ? <DemoInputsError ctx={ctx} /> : Comp ? <Comp ctx={ctx} />
     : waiting ? (loadErr ? <div className="ws-failed" role="alert" data-testid="an-load-failed"><b>{tr('shell.area_load_failed', { name: tr('shell.area_' + ctx.tab) })}</b> <button type="button" className="btn sm" onClick={() => { setLoadErr(null); loadArea(sub.area).then(() => loaded(n => n + 1), setLoadErr); }}>{tr('shell.area_retry')}</button></div>
