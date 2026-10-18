@@ -4,6 +4,7 @@
 import * as E from '../src/engine/engine.js';
 import { outOfSequence, oosSummary } from '../src/analysis/forensics/oos.js';
 import { asPlannedAsBuilt, asBuiltMd } from '../src/analysis/forensics/asBuilt.js';
+import * as TIA from '../src/analysis/forensics/tia.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };
@@ -60,6 +61,27 @@ const chain = () => [act('A', 5), act('B', 5, ['A']), act('C', 5, ['B'])];
   eq(res.completion, { before: '2024-08-02', after: '2024-08-05', wd: 1, cd: 3 }, 'completion 02/08 -> 05/08: +1 wd, +3 cd');
   eq(res.slipped.map(r => r.id), ['A', 'B', 'C'], 'three slipped activities');
   ok(/MIP 3\.1 \/ 3\.2/.test(asBuiltMd(res)) && asBuiltMd(res).includes('| A |'), 'Markdown names the method and lists the rows');
+}
+
+console.log('D4 TIA: completion delta, became critical, method, Markdown');
+{
+  // A(5) -> C(5) -> Z(1); A -> B(3) -> Z. B has 2 wd float. Z finishes Mon 29/07 (day 14).
+  const p = proj([act('A', 5), act('C', 5, ['A']), act('B', 3, ['A']), act('Z', 1, ['C', 'B'])]);
+  const U1 = { label: 'Update 1', startDate: '2024-07-15', project: p, options: { retainedLogic: true } };
+  const EV = { id: 'EV-01', title: 'Late design', date: '2024-07-15', tag: 'employer', fragnet: { acts: [{ id: 'F-1', name: 'Redesign', dur: 6 }], links: [], ties: [{ from: 'A', to: 'F-1' }, { from: 'F-1', to: 'B' }] } };
+  const im = TIA.impact(U1, EV, []);
+  // F-1 runs days 7..14 (6 wd), B 15-17, Z Fri 02/08 -> +4 wd, +4 cd
+  eq([im.finish.before, im.finish.after, im.finish.days, im.finish.cd], ['2024-07-29', '2024-08-02', 4, 4], 'completion 29/07 -> 02/08: +4 wd, +4 cd');
+  eq(im.crit.became.map(c => c.id + (c.fragnet ? '*' : '') + ':' + c.before + '>' + c.after), ['B:2>0', 'F-1*:null>0'], 'became critical: B (2 wd float -> 0) and the fragnet F-1');
+  eq(im.crit.left.map(c => c.id + ':' + c.before + '>' + c.after), ['C:0>4'], 'C is no longer critical (0 -> 4 wd)');
+  const run = TIA.tiaRun([U1], [EV], []);
+  eq(run.rows[0].crit.became.map(c => c.id), ['B', 'F-1'], 'the window row carries the critical change');
+  eq(TIA.methodOf(run), 'AACE 29R-03 MIP 3.7 (modelled, additive, multiple base)', 'window run: MIP 3.7 named');
+  eq(TIA.methodOf(TIA.tiaRun([U1], [EV], [], 'single', 0)), 'AACE 29R-03 MIP 3.6 (modelled, additive, single base)', 'single-base run: MIP 3.6 named');
+  ok(TIA.TIA_METHOD === 'AACE 29R-03 MIP 3.6 / 3.7 (modelled, additive)', 'screen label of the method');
+  const md = TIA.tiaReportMd(run, 'TIA test');
+  ok(md.startsWith('# TIA test') && md.includes('MIP 3.7 (modelled, additive') && md.includes('+4 wd, +4 cd') && md.includes('- EV-01: B, F-1 (fragnet); no longer critical: C'), 'Markdown: method, completion wd + cd, became critical');
+  eq(p.activities.length, 4, 'the update itself is unchanged');
 }
 
 console.log(fails ? `\ntest:aud2-forensic: ${fails} failed` : '\ntest:aud2-forensic: all passed');
