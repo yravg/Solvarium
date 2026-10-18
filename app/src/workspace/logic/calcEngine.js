@@ -9,7 +9,7 @@
 //   calcEngineOptions(project)            -> { progress, criticalType, source: 'record' | 'file' | 'default', opts }   opts = the solveCPM options
 //   setCalcEngineOptions(project, patch)  -> a new project with { progress?, criticalType? } on the record (unknown values dropped);
 //                                            commit it with app.wsCommit(next, label): one undo step, re-solved through cpmWithCalc
-//   cpmWithCalc(project, solve?)          -> solve(project, opts) with the critical rule applied (solve defaults to solveCPM)
+//   cpmWithCalc(project, solve?, extra?)  -> solve(project, { ...opts, ...extra }) with the critical rule applied (solve defaults to solveCPM; extra = durOverride ...)
 //
 // Engine reach: 'Progress override' = solveCPM outOfSequence 'progressOverride'. 'Actual dates' is kept and shown but NOT modelled on the
 // day grid (solved as retained logic; the P6 minute CPM does not model it either). 'CT_DrivPath' replaces res.critical by
@@ -35,8 +35,8 @@ export function setCalcEngineOptions(project, patch = {}) {
   return { ...project, ext: { ...ext, F19: { ...F19, p6 } } };
 }
 
-export function cpmWithCalc(project, solve = solveCPM) {
-  const o = calcEngineOptions(project), res = solve(project, o.opts);
+export function cpmWithCalc(project, solve = solveCPM, extra = {}) {
+  const o = calcEngineOptions(project), res = solve(project, { ...o.opts, ...extra });
   if (res && res.ok && o.criticalType === 'CT_DrivPath') res.critical = drivingSet(project, res);
   return res;
 }
