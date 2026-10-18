@@ -2,18 +2,21 @@ import React, { useMemo, useState } from 'react';
 import './quality.css';
 import { parseXER, decodeXERBytes } from '../../../io/xer.js';
 import { readAfwMetrics } from '../../../io/afw.js';
-import { fuseRowsFromXer, fuseRibbons, evalMetrics, fuseFormat, fieldKey, FUSE_LIBRARY, pickProj } from '../../../analysis/quality/fuse.js';
+import { fuseRowsFromXer, fuseRibbons, evalMetric, evalMetrics, fuseScore, fusePhases, phaseRows, fuseFormat, fieldKey, FUSE_LIBRARY, pickProj } from '../../../analysis/quality/fuse.js';
 import { tr } from '../../../i18n/index.js';
 import { engineApi } from '../../../engine/engineApi.js';
 
 // Assurance · Fuse: Acumen Fuse's S2 // Diagnostics ribbon analyzer on the imported P6 file. Ribbons down, the metrics of one metric view
-// across (Fuse column order), each cell = primary result over (secondary %) on its tripwire colour; a cell lists its activities below
-// (Activity Browser). Metric views = the built-in Schedule Quality (Fuse Schedule Index) and DCMA 14 Point groups, plus the groups of an
+// across (Fuse column order), each cell = primary result over (secondary %) on its tripwire colour, then the record-based Score; a cell
+// lists its tripwire exceptions below (Activity Browser) and the Phase Analyzer splits the picked ribbon into year phases. Metric views = the built-in Schedule Quality (Fuse Schedule Index) and DCMA 14 Point groups, plus the groups of an
 // .afw workbook the user picks. Numbers = solvarium-fuse in WASM, else fuse.js evalMetric (engineApi.fuseMetrics; golden: test-fuse-golden.mjs, test-engine-wasm.mjs).
 const VARS = { floatcriticality: 30 }; // ASSUMED: Fuse's default Float Criticality project variable (all six owner goldens match with it)
 const argb = (c) => (/^#[0-9a-f]{8}$/i.test(c || '') ? '#' + c.slice(3) : c || null);
 const day = (d) => (d == null ? '—' : new Date(d * 86400000).toISOString().slice(0, 10));
 const dur = (x) => (x == null ? '' : String(+x.toFixed(2)));
+// the overall score's colour: Acumen's default scorecard range, under 50 % red, above 75 % green, yellow between (help, Project Scoring)
+const scoreBg = (v) => (v == null ? '#EFEAE0' : v < 0.5 ? '#FF0000' : v > 0.75 ? '#008000' : '#FFFF00');
+const pct = (v) => (v == null ? tr('ws.fuse.na') : Math.round(100 * v) + '%');
 const BCOLS = '90px minmax(0, 2fr) minmax(0, 1fr) 110px 120px 80px'; // Acumen's default Activity Browser columns, then Total Float
 
 async function inflate(file) {
@@ -36,6 +39,16 @@ export default function FuseMetrics({ ctx }) {
   const field = bag.field || '';
   const ribbons = useMemo(() => (data ? fuseRibbons(data.rows, field) : []), [data, field]);
   const grid = useMemo(() => ribbons.map(rb => engineApi.fuseMetrics({ metrics: view.metrics, rows: rb.rows, project: data.project, vars: VARS }, evalMetrics)), [ribbons, view, data]);
+  const scores = useMemo(() => { const on = view.metrics.map(m => m.appliesToRibbons !== false);
+    return ribbons.map((rb, i) => fuseScore(view.metrics.filter((m, j) => on[j]), grid[i].filter((r, j) => on[j]), rb.rows)); }, [ribbons, view, grid]);
+  const phRibbon = ribbons[pick && ribbons[pick.ribbon] ? pick.ribbon : 0];
+  // Phase Analyzer (JS only: the phase parameter is not in solvarium-fuse): the metrics that apply to phases over each year phase
+  const phase = useMemo(() => {
+    if (!phRibbon) return null;
+    const ms = view.metrics.filter(m => m.appliesToPhases !== false), ph = fusePhases(phRibbon.rows);
+    const cells = ph.map(p => ms.map(m => evalMetric(m, phRibbon.rows, data.project, VARS, p)));
+    return { ms, ph, cells, score: ph.map((p, k) => fuseScore(ms, cells[k], phaseRows(phRibbon.rows, p))) };
+  }, [phRibbon, view, data]);
 
   if (!data || !data.rows.length) return <div className="panel" data-testid="fuse-empty"><div className="ph"><span className="lbl">{tr('ws.fuse.title')}</span></div><div style={{ padding: '10px 14px', fontSize: 12, color: '#5C6B60' }}>{tr('ws.fuse.no_xer')}</div></div>;
 
@@ -90,6 +103,7 @@ export default function FuseMetrics({ ctx }) {
               <tr>
                 <th scope="col" style={{ textAlign: 'left', padding: '4px 8px', position: 'sticky', left: 0, background: '#FBF7EE' }}>{ribbonHead}</th>
                 {view.metrics.map(m => <th key={m.name} scope="col" title={m.description || undefined} style={{ padding: '4px 6px', fontWeight: 600, maxWidth: 92, verticalAlign: 'bottom', whiteSpace: 'normal' }}>{m.name}</th>)}
+                <th scope="col" title={tr('ws.fuse.score_why')} style={{ padding: '4px 6px', fontWeight: 600, verticalAlign: 'bottom' }}>{tr('ws.fuse.score')}</th>
               </tr>
             </thead>
             <tbody>
@@ -113,6 +127,8 @@ export default function FuseMetrics({ ctx }) {
                       </td>
                     );
                   })}
+                  <td style={{ padding: 2 }}><span data-testid="fuse-score" className="mono" aria-label={tr('ws.fuse.score_cell', { ribbon: ribbonLabel(rb), value: pct(scores[i]) })}
+                    style={{ display: 'block', minWidth: 52, padding: '3px 4px', border: '1px solid #E0D6C2', borderRadius: 3, textAlign: 'center', fontWeight: 700, background: scoreBg(scores[i]), color: scores[i] == null ? '#8A8264' : scores[i] < 0.5 || scores[i] > 0.75 ? '#fff' : '#111' }}>{pct(scores[i])}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -125,6 +141,36 @@ export default function FuseMetrics({ ctx }) {
         </div>
         <div style={{ padding: '4px 14px 8px', fontSize: 10.5, color: '#8A8264' }}>{tr('ws.fuse.note')}{bag.baseline ? '' : ' · ' + tr('ws.fuse.baseline_none')}</div>
       </div>
+
+      {phase && phase.ph.length ? <div className="panel" data-testid="fuse-phases" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <div className="ph"><span className="lbl">{tr('ws.fuse.phases', { ribbon: ribbonLabel(phRibbon) })}</span><span className="cap">{tr('ws.fuse.phases_cap')}</span></div>
+        <div style={{ overflow: 'auto', maxHeight: 360 }}>
+          <table style={{ borderCollapse: 'collapse', fontSize: 11.5, minWidth: '100%' }}>
+            <thead><tr>
+              <th scope="col" style={{ textAlign: 'left', padding: '4px 8px', position: 'sticky', left: 0, background: '#FBF7EE' }}>{tr('ws.fuse.phase_metric')}</th>
+              {phase.ph.map(p => <th key={p.label} scope="col" style={{ padding: '4px 6px', fontWeight: 600 }}>{p.label}</th>)}
+            </tr></thead>
+            <tbody>
+              {phase.ms.map((m, j) => (
+                <tr key={m.name} data-testid="fuse-phase-row">
+                  <th scope="row" title={m.description || undefined} style={{ textAlign: 'left', padding: '4px 8px', fontWeight: 600, position: 'sticky', left: 0, background: '#FBF7EE', whiteSpace: 'nowrap' }}>{m.name}</th>
+                  {phase.cells.map((row, k) => {
+                    const r = row[j], na = !!r.error || r.primary == null;
+                    const s = m.usePercentFormula ? (r.secondary == null ? tr('ws.fuse.na') : fuseFormat(m.percentFormulaFormat || '{0:0%}', r.secondary)) : '';
+                    const value = na ? tr('ws.fuse.na') : fuseFormat(m.formulaFormat, r.primary) + (s ? ' (' + s + ')' : '');
+                    return <td key={k} data-testid="fuse-phase-cell" className="mono" title={na ? r.error || tr('ws.fuse.na_why') : (r.band && r.band.description) || undefined}
+                      style={{ padding: '3px 6px', border: '1px solid #E0D6C2', textAlign: 'center', whiteSpace: 'nowrap', background: na ? '#EFEAE0' : argb(r.band && r.band.color) || '#FBF7EE', color: na ? '#8A8264' : '#111' }}>{value}</td>;
+                  })}
+                </tr>
+              ))}
+              <tr>
+                <th scope="row" style={{ textAlign: 'left', padding: '4px 8px', position: 'sticky', left: 0, background: '#FBF7EE' }}>{tr('ws.fuse.score')}</th>
+                {phase.score.map((v, k) => <td key={k} data-testid="fuse-phase-score" className="mono" style={{ padding: '3px 6px', border: '1px solid #E0D6C2', textAlign: 'center', fontWeight: 700, background: scoreBg(v), color: v == null ? '#8A8264' : v < 0.5 || v > 0.75 ? '#fff' : '#111' }}>{pct(v)}</td>)}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div> : null}
 
       <div className="panel" data-testid="fuse-browser" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {sel ? <>
