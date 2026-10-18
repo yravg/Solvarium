@@ -1,5 +1,5 @@
-// Owner ask (14 Oct): Risk, Time-cost and Reports with no project loaded open 1km road #5 (demo choice 'spider') instead of the
-// Riverside sample; the Demo project switch ('riverside') keeps Riverside. Usage: node scripts/test-demoinputs-ui.mjs (UI_URL=http://127.0.0.1:<port>)
+// AUD2-A1 (decision #11, reverses the 14 Oct cold-start open): Risk on a cold start keeps the Riverside sample and offers Open demo, which opens
+// 1km road #5 (demo choice 'spider'); the Demo project switch ('riverside') keeps Riverside with no button. Usage: node scripts/test-demoinputs-ui.mjs (UI_URL=http://127.0.0.1:<port>)
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { openTab as openTab0 } from './nav-lib.mjs';
@@ -21,11 +21,13 @@ async function fresh(choice) {
   return pg;
 }
 
-console.log('default choice: cold start, Risk opens 1km road #5');
+console.log('default choice: cold start, Risk keeps Riverside, Open demo opens 1km road #5');
 let pg = await fresh();
-await openTab(pg, 'Risk');
+await openTab(pg, 'Risk'); await pg.waitForTimeout(2500);
+ok(!(await pg.evaluate(isOpen)), 'Risk alone opens no project');
+await pg.click('[data-testid="an-open-demo"]');
 await pg.waitForFunction(isOpen, null, { timeout: 120000 });
-ok(true, 'Risk tab opened SP-ROAD-5');
+ok(true, 'Open demo opened SP-ROAD-5');
 await pg.waitForTimeout(1500);
 await pg.screenshot({ path: SHOTS + '/risk-inputs.png' });
 const body = () => pg.evaluate(() => document.body.innerText);
