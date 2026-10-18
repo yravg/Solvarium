@@ -12,7 +12,7 @@ import { levelWithOptions, engineOptionsOn } from '../workspace/logic/engineOpti
 import { levelAroundLOE, loeHold, reserveLOE, cpmWithLOE } from '../workspace/logic/loeLoading.js';
 import { dayGridPlan } from '../workspace/logic/dayGridCalc.js';
 import { engineApi } from '../engine/engineApi.js';
-import { cpmWithCalc } from '../workspace/logic/calcEngine.js';
+import { cpmWithCalc, calcEngineOptions } from '../workspace/logic/calcEngine.js';
 
 export const scheduleActions = {
   // ---------- dataset / schedule state ----------
@@ -143,7 +143,7 @@ export const scheduleActions = {
     const autoIters = fastEligible ? (this.project.activities.length > 60 ? 88000 : 20000) : this.targetIters();
     const effortMult = { quick: 0.25, standard: 1, deep: 4 }[tw.searchEffort ?? 'standard'] ?? 1;
     const iters = tw.saIterations ?? Math.max(50, Math.min(200000, Math.round(autoIters * effortMult)));
-    const optOpts = { objective: this.state.objective, seed: tw.seed ?? 12, iters };
+    const optOpts = { objective: this.state.objective, seed: tw.seed ?? 12, iters, cpm: calcEngineOptions(this.project).opts }; // cpm: the progress logic of the calculation options (audit v2 D1)
     if (tw.saSamples != null) optOpts.samples = tw.saSamples;
     const bk = this.bestKnown();
     if (bk) optOpts.warmStarts = [bk.order];
@@ -380,10 +380,11 @@ export const scheduleActions = {
   // { pending: true, rows: [] }; the table lands in the cache when it arrives and the screen is redrawn. An answer for a schedule that changed
   // meanwhile is dropped (the cache object was replaced). Under 2,000 activities the table is made at once, as before.
   dragTable(mode) {
-    const key = mode + ':' + this.state.editRev + ':' + (this.leveled ? this.span(this.leveled) : 'x'), cache = this._dragCache;
+    const cpm = calcEngineOptions(this.project).opts; // the calculation options (audit v2 D1) on every re-solve
+    const key = mode + ':' + this.state.editRev + ':' + (this.leveled ? this.span(this.leveled) : 'x') + ':' + JSON.stringify(cpm), cache = this._dragCache;
     if (cache[key]) return cache[key];
     // AIRL: the list the plan on screen placed (F18a / F18b re-order the rule order at Level), else the rule order
-    const project = this.project, o = { mode, order: (this.leveled && this.leveled.mode === 'airl' && this.leveled.order) || this.order };
+    const project = this.project, o = { mode, order: (this.leveled && this.leveled.mode === 'airl' && this.leveled.order) || this.order, cpm };
     if (project.activities.length < 2000) {
       try { return (cache[key] = this.E.computeDragTable(project, o)); }
       catch (e) { return (cache[key] = { rows: [], mode, error: e.message }); } // a loop or a plan that does not fit: an empty table with the reason, not a crashed page
