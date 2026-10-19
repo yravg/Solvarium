@@ -86,7 +86,12 @@ fallback (`engineApi`).
 - **XLG-8 / RS-XLG.4 vessel tracks** `app/src/analysis/xlg/tracks.js`: `utmToLatLon({ e, n, zone, south })` (WGS84,
   Krüger series), `vesselTracks({ acts, vessels, coords, day0, speedKn })` -> per vessel per day
   `{ day, state: 'work'|'transit'|'idle', at|from|to, lat, lon }`, transits with distance (nmi, haversine) and hours,
-  `simops: [{ day, platform, vessels }]`.
+  `simops: [{ day, platform, kind, vessels, standby }]`.
+  Decisions (owner, 2026-10-19): before its first bar and after its last a vessel stands by (`idle`) at that platform, and the window
+  says so ("standing by at <platform>", legend note). SIMOPS = a platform-day with a working vessel and at least one more vessel working
+  or standing by there; `kind` `work` (two or more work, as before) or `standby` (one works, the others stand by; lighter dashed mark).
+  An activity booked on several vessels puts each of them at its platform. The platform coordinates ride on the project
+  (`project.fieldCoords`), so a saved version keeps the map.
 
 ## UI (design canvas boards)
 
@@ -109,7 +114,7 @@ fallback (`engineApi`).
 | XLG-3 | Names follow bars on write-back, fullCalcOnLoad | synthetic book: moved names point at new top-left; orphans reported |
 | XLG-4 | NTP evaluator, cached values written | synthetic NTP rows equal hand-computed dates after a push |
 | XLG-5 | Workbook viewer window | sheet tabs, formula bar, changed-cell shading on the synthetic book |
-| XLG-6 | Open in GridCraft (optional build) | `scripts/build-crafts.mjs gridcraft` builds; window hands the bytes over; hidden when not built |
+| XLG-6 | Open in GridCraft (optional build) | closed 2026-10-19, superseded by F115 Workbook viewer + Save workbook (opens in Excel) |
 | XLG-7 | Scenario book carries names / NTP per copy; scenarios as viewer tabs | chat "three scenarios" -> book with 3 copies, each NTP computed |
 | XLG-8 | Vessel tracks core (UTM, positions, transits, SIMOPS) | hand-computed UTM points and a 3-platform synthetic campaign |
 | XLG-9 | Vessel movement window (map + linear chart) | day slider moves the marker; SIMOPS circle on the synthetic overlap |
@@ -118,8 +123,9 @@ fallback (`engineApi`).
 | XLG-12 | PowerPoint writer (.pptx, hand-built OOXML with fflate) | pptx parts valid; one slide per section |
 | RS-XLG.1..5 | Rust ports of the four cores in crate `solvarium-xlg` (.1 sequence, .2 names, .3 NTP, .4 tracks), .5 wasm door with JS fallback | golden files from JS, Rust equal, gate green |
 
-Status 2026-10-19: XLG-1..5, 7..12 and RS-XLG.1..5 done (F114 Excel sync, F115 Workbook viewer, F116 Reports, F117 Vessel movement).
-XLG-6 open: no GridCraft source on this machine; needs the upstream repository chosen by the owner.
+Status 2026-10-19: XLG-1..5, 7..12 and RS-XLG.1..6 done (F114 Excel sync, F115 Workbook viewer, F116 Reports, F117 Vessel movement).
+XLG-6 closed (owner decision 2026-10-19): superseded by the F115 Workbook viewer (in-app view of the written workbook) and Save
+workbook (opens in Excel); no GridCraft build.
 
 ## Test gates
 
@@ -132,4 +138,4 @@ engine-rs gate), optional real-file gate on the owner's workbooks through `scrip
 - Default sequence rules (listed in goal 2), editable per project later.
 - Default UTM zone 47 N for the coordinate sheet, editable in the window.
 - Transit speed default 8 knots, straight line.
-- Viewer v1 read-only; GridCraft optional and built from source by a script.
+- Viewer v1 read-only; no GridCraft (XLG-6 closed, see Status).
