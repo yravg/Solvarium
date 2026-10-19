@@ -17,6 +17,7 @@ import { assignGolden } from './golden-fields-assign.mjs';
 import { costFinanceGolden } from './golden-fields-cost.mjs';
 import { riskGolden } from './golden-fields-risk.mjs';
 import { fuseGolden } from './golden-fuse.mjs';
+import { xlgGolden } from './golden-xlg.mjs';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'engine-rs', 'golden');
 const check = process.argv.includes('--check');
@@ -525,6 +526,7 @@ files['fields-assign.json'] = assignGolden(); // RS-FLD.8
 Object.assign(files, costFinanceGolden()); // RS-FLD.4 cost / finance / EVA
 files['fields-risk.json'] = riskGolden(); // RS-FLD.10
 files['fuse.json'] = fuseGolden(); // RS-FUSE.1
+files['xlg.json'] = xlgGolden(); // RS-XLG.1-3
 mkdirSync(OUT, { recursive: true });
 let stale = 0;
 for (const [name, data] of Object.entries(files)) {

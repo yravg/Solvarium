@@ -3,7 +3,7 @@
 //   remapNames({ names, sheet, oldSpans, newSpans }) -> { names: [{ name, ref }], moved, kept, orphans: [{ name, ref, reason }] }
 // Input:  names = [{ name, ref }] in workbook order (ref = the formula text, XML-unescaped); sheet = the Gantt sheet's name;
 //         oldSpans / newSpans = [{ key, row, col, colEnd }] (1-based row and column numbers of a bar's merge; key = activity id).
-// A name whose ref is one cell of `sheet` (sheet name compared without case, `$` kept as written) inside an old span moves to the
+// A name whose ref is one cell of `sheet` (sheet name compared without ASCII case, `$` kept as written) inside an old span moves to the
 // top-left cell of the span with the same key in newSpans; a span missing from newSpans makes the name an orphan (old ref kept,
 // reason 'bar not written'). Any other name is kept as is. moved = refs changed, kept = names - moved - orphans.
 //   parseDefinedNames(workbookXml) -> [{ name, ref, localSheetId }]   in document order
@@ -11,10 +11,11 @@
 
 const CELL = /^(?:'((?:[^']|'')+)'|([^'!]+))!(\$?)([A-Z]{1,3})(\$?)([1-9]\d*)$/;
 const colIdx = (s) => [...s].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
+const low = (s) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
 const colName = (n) => { let s = ''; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
 
 export function remapNames({ names, sheet, oldSpans, newSpans }) {
-  const target = sheet.toLowerCase();
+  const target = low(sheet);
   const fresh = new Map(newSpans.map((s) => [s.key, s]));
   const out = [], orphans = [];
   let moved = 0;
@@ -22,11 +23,11 @@ export function remapNames({ names, sheet, oldSpans, newSpans }) {
     const m = CELL.exec(n.ref);
     const sh = m && (m[1] != null ? m[1].replace(/''/g, "'") : m[2]);
     const row = m && +m[6], col = m && colIdx(m[4]);
-    const old = m && sh.toLowerCase() === target ? oldSpans.find((s) => s.row === row && s.col <= col && col <= s.colEnd) : null;
+    const old = m && low(sh) === target ? oldSpans.find((s) => s.row === row && s.col <= col && col <= s.colEnd) : null;
     if (!old) { out.push({ name: n.name, ref: n.ref }); continue; }
     const now = fresh.get(old.key);
     if (!now) { orphans.push({ name: n.name, ref: n.ref, reason: 'bar not written' }); out.push({ name: n.name, ref: n.ref }); continue; }
-    const ref = n.ref.slice(0, n.ref.indexOf('!') + 1) + m[3] + colName(now.col) + m[5] + now.row;
+    const ref = n.ref.slice(0, n.ref.length - (m[3] + m[4] + m[5] + m[6]).length) + m[3] + colName(now.col) + m[5] + now.row;
     if (ref !== n.ref) moved++;
     out.push({ name: n.name, ref });
   }
