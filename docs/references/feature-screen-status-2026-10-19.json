@@ -1119,7 +1119,11 @@
    "status": "partial",
    "have": "General, calculation, additional (DCMA bands, time units, PES / EXP / OPT references), portfolio (picker, priority, manager, members), common risks with re-band table, and a two-step New project. The F23 critical threshold is the one in force (critThreshold.js), Recalculate automatically drives the calc indicator, a changed data date can create the next version.",
    "remaining": [
-    "Portfolio page options Include in portfolio table, Share thresholds with the portfolio and Lock data date to the programme date are stored but read by nothing (only portfolio.member is read)"
+    "Portfolio page options Include in portfolio table, Share thresholds with the portfolio and Lock data date to the programme date are stored but read by nothing (only portfolio.member is read)",
+    "Default new activity duration has no effect: the dialog saves it as ext.F23.defaultDur but New activity (Ins, F01, bulk insert, text import) reads project.defaultDur, so new rows stay 5 wd",
+    "Date-time format and decimal digits are stored in ext.F23.format but no view reads them",
+    "Data date and target finish time of day (to the minute) are stored and shown in the dialog only; the schedule stays on whole days",
+    "Storage path is a read-only label (My projects / unsaved), no Browse"
    ],
    "sources": {
     "spider": {
@@ -1146,7 +1150,11 @@
     "app/src/io/spiderEdit.js:12",
     "app/src/workspace/logic/projectProps.js:30",
     "app/src/workspace/logic/projectProps.js:47",
-    "app/src/workspace/logic/portfolioPage.js:12"
+    "app/src/workspace/logic/portfolioPage.js:12",
+    "app/src/workspace/windows/F23Window.jsx:63",
+    "app/src/workspace/logic/projectEdit.js:63",
+    "app/src/workspace/windows/F23Window.jsx:114",
+    "app/src/workspace/windows/F23Window.jsx:169"
    ]
   },
   {
@@ -1327,9 +1335,12 @@
   {
    "id": "F30",
    "title": "Headless CLI, automation API & run console",
-   "status": "built",
+   "status": "partial",
    "have": "Run console with presets, --quiet / --dry-run / --skip-unsupported / --json toggles, streamed log and exit 0 / 1 / 2, parity check against direct calls; JSON report; golden replay with stand-in and real-export columns; hosted API reference with Try it; personal token panel (masked, scope, revoke); OpenAPI browser; JS / Python samples; regression table from the CI suite list; a real Node entry scripts/schedmate-cli.mjs.",
-   "remaining": [],
+   "remaining": [
+    "Per-project REST routes marked NEW on the board (POST .../projects/:id/performance, POST .../projects/:id/calc, GET .../projects/:id/tables/:table) do not exist in the server or the route list; calculation and progress run only through POST /api/orgs/:org/scripts/run, and reads go through the read-only /api/v1 schedules routes",
+    "No published @schedmate/engine package or Python client: the JS binding is the in-repo scriptApi.js module and the Python binding is a sample subprocess wrapper around scripts/schedmate-cli.mjs"
+   ],
    "sources": {
     "spider": {
      "s": "partial",
@@ -1350,7 +1361,11 @@
     "app/src/workspace/windows/F30Window.jsx:156",
     "app/src/workspace/windows/F30Window.jsx:221",
     "app/src/workspace/logic/cmdCli.js:44",
-    "app/scripts/schedmate-cli.mjs"
+    "app/scripts/schedmate-cli.mjs",
+    "app/src/workspace/logic/hostedApi.js:39",
+    "app/src/workspace/logic/hostedApi.js:186",
+    "server/publicApi.mjs:1",
+    "server/scripts.mjs:2"
    ]
   },
   {
