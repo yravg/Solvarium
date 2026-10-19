@@ -1,0 +1,95 @@
+// F117 Vessel movement (XLG-9): the imported vessel Gantt on a field map (inline SVG, platforms from the workbook's FIELD COORDINATES sheet,
+// projected lat / lon, no tiles) with a day slider and the vessel markers, and a time-location chart (platforms in visit order across, spaced by
+// straight-line nmi; days down) with the SIMOPS circles. Numbers: analysis/xlg/tracks.js through engineApi.xlgTracks (Rust when loaded).
+import React from 'react';
+import { vesselTracks } from '../../analysis/xlg/tracks.js';
+import { engineApi } from '../../engine/engineApi.js';
+import { tracksInput, projector, chainX } from '../logic/xlgMap.js';
+import { useAppRev, Sec, Kpi } from './c04kit.jsx';
+
+const MW = 520, MH = 380, CW = 520, ROW = 6, NONE = [];
+
+export default function F117Window({ api }) {
+  useAppRev(api);
+  const t = api.t, pf = api.prefs('F117');
+  const [opt, setOpt] = React.useState(() => ({ speedKn: pf.get('speed', 8), zone: pf.get('zone', 47), south: pf.get('south', false) }));
+  const [day, setDay] = React.useState(0);
+  const set = (k, v, pk) => { pf.set(pk, v); setOpt(o => ({ ...o, [k]: v })); };
+  const project = api.project(), cpm = api.cpm(), meta = api.app._custom && api.app._custom.meta, coords = (meta && meta.fieldCoords) || NONE;
+  const res = React.useMemo(() => {
+    if (!project || !coords.length || !cpm) return null;
+    try { return engineApi.xlgTracks(tracksInput(project, cpm, coords, opt), vesselTracks); } catch (e) { return { error: (e && e.message) || String(e) }; }
+  }, [project, cpm, coords, opt]);
+  const wrap = (body) => <div className="c4" data-testid="f117"><div className="c4-body">{body}</div></div>;
+  if (!project) return wrap(<div className="c4-note">{t('ws.xlgmap.no_project')}</div>);
+  if (!coords.length) return wrap(<div className="c4-note" data-testid="f117-empty">{t('ws.xlgmap.empty')}</div>);
+  if (!cpm) return wrap(<div className="c4-note">{t('ws.xlgmap.no_dates')}</div>);
+
+  const ok = res && !res.error, vs = ok ? res.vessels : [], nDays = vs.length ? Math.max(0, ...vs.map(v => v.days.length)) : 0;
+  const d = Math.min(day, Math.max(0, nDays - 1)), d0 = vs.length && vs[0].days.length ? vs[0].days[0].day : 0;
+  const color = new Map((project.resources || []).map(r => [r.id, r.color || '#2F6FB0']));
+  const name = new Map((project.resources || []).map(r => [r.id, r.name || r.id]));
+  const date = (k) => { const iso = api.app.day0ISO ? api.app.day0ISO() : null; return iso ? new Date(Date.parse(iso + 'T00:00:00Z') + (d0 + k) * 86400000).toISOString().slice(0, 10) : 'd' + (d0 + k); };
+  const at = ok && res.platforms.length ? projector(res.platforms, MW, MH) : null, byCode = ok ? new Map(res.platforms.map(p => [p.code, p])) : new Map();
+  const simopsToday = ok ? res.simops.filter(s => s.day === d0 + d) : [];
+  const short = ok ? vs.reduce((n, v) => n + v.transits.filter(x => x.slackH < 0).length, 0) : 0;
+  const stateText = (x) => (!x || x.lat == null ? t('ws.xlgmap.st_none') : x.state === 'transit' ? t('ws.xlgmap.st_transit', { a: x.from, b: x.to }) : t('ws.xlgmap.st_' + x.state, { p: x.at }));
+  const num = (v) => (v === '' ? NaN : +v);
+  return (
+    <div className="c4" data-testid="f117">
+      <div className="c4-head">
+        <span className="c4-title">{t('ws.xlgmap.title')}</span>
+        <span className="c4-grow" />
+        <label className="c4-field">{t('ws.xlgmap.speed')}<input type="number" min="0.1" step="0.5" value={Number.isFinite(opt.speedKn) ? opt.speedKn : ''} onChange={e => set('speedKn', num(e.target.value), 'speed')} data-testid="f117-speed" style={{ width: 70 }} /></label>
+        <label className="c4-field">{t('ws.xlgmap.zone')}<input type="number" min="1" max="60" step="1" value={Number.isFinite(opt.zone) ? opt.zone : ''} onChange={e => set('zone', num(e.target.value), 'zone')} data-testid="f117-zone" style={{ width: 56 }} /></label>
+        <label className="c4-field">{t('ws.xlgmap.hemi')}<select value={opt.south ? 's' : 'n'} onChange={e => set('south', e.target.value === 's', 'south')} data-testid="f117-hemi">
+          <option value="n">{t('ws.xlgmap.north')}</option><option value="s">{t('ws.xlgmap.south')}</option></select></label>
+      </div>
+      <div className="c4-body">
+        {res && res.error ? <div className="c4-note c4-bad" role="alert" data-testid="f117-error">{res.error}</div> : null}
+        {ok ? (<>
+          <div className="c4-kpis">
+            <Kpi label={t('ws.xlgmap.platforms')} value={res.platforms.length} testid="f117-platforms" />
+            <Kpi label={t('ws.xlgmap.simops')} value={new Set(res.simops.map(s => s.day)).size} sub={t('ws.xlgmap.simops_sub')} testid="f117-simops" />
+            <Kpi label={t('ws.xlgmap.short')} value={short} sub={t('ws.xlgmap.short_sub')} testid="f117-short" />
+            <Kpi label={t('ws.xlgmap.unlocated')} value={res.unlocated} testid="f117-unlocated" />
+          </div>
+          <div className="c4-row" style={{ gap: 8, alignItems: 'center' }}>
+            <button type="button" className="c4-btn" aria-label={t('ws.xlgmap.prev')} title={t('ws.xlgmap.prev')} disabled={d <= 0} onClick={() => setDay(Math.max(0, d - 1))} data-testid="f117-prev">{'<'}</button>
+            <label className="c4-field" style={{ flex: 1 }}>{t('ws.xlgmap.day')} <b className="c4-mono" data-testid="f117-date">{date(d)}</b>
+              <input type="range" min="0" max={Math.max(0, nDays - 1)} value={d} onChange={e => setDay(+e.target.value)} data-testid="f117-day" style={{ width: '100%' }} /></label>
+            <button type="button" className="c4-btn" aria-label={t('ws.xlgmap.next')} title={t('ws.xlgmap.next')} disabled={d >= nDays - 1} onClick={() => setDay(Math.min(nDays - 1, d + 1))} data-testid="f117-next">{'>'}</button>
+          </div>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+            <Sec title={t('ws.xlgmap.map')} testid="f117-map">
+              <svg viewBox={`0 0 ${MW} ${MH}`} width={MW} height={MH} role="img" aria-label={t('ws.xlgmap.map_aria', { d: date(d), n: res.platforms.length })} style={{ background: '#EAF2F8', maxWidth: '100%' }}>
+                {vs.flatMap(v => v.transits.map((x, i) => { const [ax, ay] = at(byCode.get(x.from).lat, byCode.get(x.from).lon), [bx, by] = at(byCode.get(x.to).lat, byCode.get(x.to).lon); return <line key={v.id + i} x1={ax} y1={ay} x2={bx} y2={by} stroke={color.get(v.id)} strokeOpacity="0.25" strokeDasharray="4 3" />; }))}
+                {res.platforms.map(p => { const [x, y] = at(p.lat, p.lon), so = simopsToday.some(s => s.platform === p.code); return (
+                  <g key={p.code}>{so ? <circle cx={x} cy={y} r="9" fill="none" stroke="#B4532A" strokeWidth="2" data-testid="f117-map-simops" /> : null}
+                    <rect x={x - 3} y={y - 3} width="6" height="6" fill="#4A5563" /><text x={x + 6} y={y - 5} fontSize="9" fill="#334">{p.code}</text></g>); })}
+                {vs.map(v => { const x = v.days[d]; if (!x || x.lat == null) return null; const [px, py] = at(x.lat, x.lon); return (
+                  <circle key={v.id} cx={px} cy={py} r="5" fill={color.get(v.id)} stroke="#fff" strokeWidth="1.5" data-testid="f117-marker"><title>{name.get(v.id) + ': ' + stateText(x)}</title></circle>); })}
+              </svg>
+            </Sec>
+            <Sec title={t('ws.xlgmap.legend')} testid="f117-legend">
+              <table className="c4-tbl"><thead><tr><th>{t('ws.xlgmap.vessel')}</th><th>{t('ws.xlgmap.state')}</th></tr></thead>
+                <tbody>{vs.map(v => <tr key={v.id}><td><i aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 5, background: color.get(v.id), marginRight: 6 }} />{name.get(v.id)}</td><td>{stateText(v.days[d])}</td></tr>)}</tbody></table>
+              <div className="c4-note"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="#B4532A" strokeWidth="2" /></svg> {t('ws.xlgmap.simops')}: {t('ws.xlgmap.simops_sub')}</div>
+            </Sec>
+          </div>
+          <Sec title={t('ws.xlgmap.chart')} testid="f117-chart">
+            <svg viewBox={`0 0 ${CW} ${nDays * ROW + 40}`} width={CW} height={nDays * ROW + 40} role="img" aria-label={t('ws.xlgmap.chart_aria')} style={{ maxWidth: '100%' }}>
+              <g transform="translate(0,30)">
+                {res.chain.map(c => { const x = chainX({ state: 'work', at: c.code, lat: 0 }, res.chain, byCode, CW); return (
+                  <g key={c.code}><line x1={x} y1={0} x2={x} y2={nDays * ROW} stroke="#CBD2DA" /><text x={x} y={-16} fontSize="8" textAnchor="middle">{c.code}</text><text x={x} y={-6} fontSize="7" textAnchor="middle" fill="#667">{t('ws.xlgmap.nmi', { n: Math.round(c.nmi) })}</text></g>); })}
+                <rect x={0} y={d * ROW} width={CW} height={ROW} fill="#2F6FB0" fillOpacity="0.12" />
+                {vs.map(v => { const pts = v.days.map((x, k) => { const cx = chainX(x, res.chain, byCode, CW); return cx == null ? null : cx + ',' + (k * ROW + ROW / 2); }).filter(Boolean); return pts.length ? <polyline key={v.id} points={pts.join(' ')} fill="none" stroke={color.get(v.id)} strokeWidth="2" /> : null; })}
+                {res.simops.map((s, i) => <circle key={i} cx={chainX({ state: 'work', at: s.platform, lat: 0 }, res.chain, byCode, CW)} cy={(s.day - d0) * ROW + ROW / 2} r="5" fill="none" stroke="#B4532A" strokeWidth="1.5" data-testid="f117-chart-simops"><title>{date(s.day - d0) + ' ' + s.platform + ': ' + s.vessels.map(id => name.get(id)).join(', ')}</title></circle>)}
+              </g>
+            </svg>
+          </Sec>
+        </>) : null}
+      </div>
+    </div>
+  );
+}

@@ -6,6 +6,7 @@ import { strToU8 } from 'fflate';
 import { utmToLatLon, parseUtmText, nmiBetween, vesselTracks } from '../src/analysis/xlg/tracks.js';
 import { readFieldCoords, readGanttWorkbook } from '../src/io/xlsxGantt.js';
 import { clientFixture } from './fixtures.mjs';
+import { tracksInput, projector, chainX } from '../src/workspace/logic/xlgMap.js';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };
@@ -101,8 +102,30 @@ ok(near(nmiBetween({ lat: 0, lon: 99 }, { lat: 0, lon: 100 }), DEG1, 1e-6), `1 d
 }
 // a code glued to JKT / TS still names the platform; a longer letter run does not
 {
-  const r = vesselTracks({ acts: [{ id: 'a', label: 'PF-01JKT', vessel: 'V', start: 0, end: 1 }, { id: 'b', label: 'PF-01X', vessel: 'V', start: 1, end: 2 }], vessels: ['V'], coords: [{ code: 'PF-01', lat: 0, lon: 99 }] });
-  ok(r.vessels[0].days[0].state === 'work' && r.unlocated === 1, '"<PF>JKT" located, "<PF>X" not');
+  const r = vesselTracks({ acts: [{ id: 'a', label: 'PF-01JKT', vessel: 'V', start: 0, end: 1 }, { id: 'b', label: 'PF-01x', vessel: 'V', start: 1, end: 2 }], vessels: ['V'], coords: [{ code: 'PF-01', lat: 0, lon: 99 }] });
+  ok(r.vessels[0].days[0].state === 'work' && r.unlocated === 1, '"<PF>JKT" located, "<PF>x" not (sequence.js platformOf)');
+  const d = vesselTracks({ acts: [{ id: 'r', label: 'Remove TS (DN-01)', vessel: 'V', start: 0, end: 1 }], vessels: ['V'], coords: [{ code: 'PF-01', lat: 0, lon: 99 }, { code: 'PF-02', donor: 'DN-01', lat: 0, lon: 100 }] });
+  ok(d.vessels[0].days[0].at === 'PF-02', 'a removal naming the donor works at the platform it feeds');
+}
+
+// --- XLG-9 window glue (workspace/logic/xlgMap.js)
+{
+  const project = { resources: [{ id: 'V' }, { id: 'W' }], activities: [
+    { id: 'START', name: 'start', req: {} }, { id: 'a', name: 'PF-01 JKT', req: { V: 1 } }, { id: 'b', name: 'PF-02', req: { V: 1, W: 1 } }, { id: 'c', name: 'PF-02', req: { W: 1 } }] };
+  const cpm = { ES: { START: 0, a: 0, b: 2, c: 3 }, EF: { START: 0, a: 2, b: 4, c: 5 } };
+  const inp = tracksInput(project, cpm, [{ code: 'PF-01', e: 1, n: 2 }], { speedKn: 10 });
+  ok(JSON.stringify(inp) === '{"acts":[{"id":"a","label":"PF-01 JKT","vessel":"V","start":0,"end":2},{"id":"c","label":"PF-02","vessel":"W","start":3,"end":5}],"vessels":["V","W"],"coords":[{"code":"PF-01","e":1,"n":2}],"zone":47,"south":false,"speedKn":10}',
+    'tracksInput: one act per activity on exactly one vessel, ES .. EF');
+  ok(tracksInput(project, null, []).acts.length === 0, 'tracksInput: no CPM yet -> no acts');
+  const pr = projector([{ lat: 0, lon: 99 }, { lat: 1, lon: 100 }], 240, 140, 20);
+  const [x0, y0] = pr(0, 99), [x1, y1] = pr(1, 100);
+  ok(near(x1 - x0, 100, 0.01) && near(y0 - y1, 100, 1e-3) && near(x0, 70, 0.01) && near(y0, 120, 1e-3), `projector: 1 deg square fits 100 px, centred, north up (${x0},${y0} ${x1},${y1})`);
+  const coords = [{ code: 'PF-01', lat: 0, lon: 99 }, { code: 'PF-02', lat: 0, lon: 100 }];
+  const r = vesselTracks({ acts: [{ id: 'a', label: 'PF-01', vessel: 'V', start: 0, end: 1 }, { id: 'b', label: 'PF-02', vessel: 'V', start: 9, end: 10 }], vessels: ['V'], coords, speedKn: 1 });
+  const by = new Map(r.platforms.map(p => [p.code, p])), d = r.vessels[0].days;
+  ok(chainX(d[0], r.chain, by, 200, 0) === 0 && chainX(d[9], r.chain, by, 200, 0) === 200, 'chainX: platforms at the chain ends');
+  ok(near(chainX(d[1], r.chain, by, 200, 0), 200 * (0.5 * 24) / 60.04054, 0.05), `chainX: first transit day at the mid-day fraction (${chainX(d[1], r.chain, by, 200, 0)})`);
+  ok(chainX({ day: 0, state: 'idle', at: null, lat: null, lon: null }, r.chain, by, 200) === null, 'chainX: no position -> null');
 }
 
 // --- optional: the owner's workbooks, counts only

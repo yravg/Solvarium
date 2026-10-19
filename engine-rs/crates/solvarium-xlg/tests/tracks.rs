@@ -78,5 +78,5 @@ fn vessel_tracks_equals_js() {
             c["output"]
         );
     }
-    assert_eq!(cases.len(), 43);
+    assert_eq!(cases.len(), 44);
 }
