@@ -130,7 +130,7 @@ pub fn nmi_between(a: LatLon, b: LatLon) -> f64 {
 pub struct Act {
     /// activity id
     pub id: String,
-    /// bar text; its platform is the longest coordinate code in it as a whole token
+    /// bar text; its platform is `sequence::platform_of` over the coordinate codes and donors
     #[serde(default)]
     pub label: Option<String>,
     /// vessel id (one of [`Input::vessels`])
@@ -159,6 +159,9 @@ pub struct Coord {
     /// longitude, degrees
     #[serde(default)]
     pub lon: Option<f64>,
+    /// the platform a removal names for this one (`sequence::platform_of`), if any
+    #[serde(default)]
+    pub donor: Option<String>,
 }
 
 fn zone47() -> f64 {
@@ -325,30 +328,6 @@ pub struct Output {
     pub unlocated: usize,
 }
 
-fn alnum(u: u16) -> bool {
-    u8::try_from(u).is_ok_and(|b| b.is_ascii_alphanumeric())
-}
-
-/// The JS regex `(^|[^A-Za-z0-9])CODE(?=$|[^A-Za-z0-9]|JKT|TS(?![A-Za-z0-9]))` on UTF-16 units.
-fn has_token(label: &[u16], code: &[u16]) -> bool {
-    let (jkt, ts): (Vec<u16>, Vec<u16>) = (
-        "JKT".encode_utf16().collect(),
-        "TS".encode_utf16().collect(),
-    );
-    if code.len() > label.len() {
-        return false;
-    }
-    (0..=label.len() - code.len()).any(|p| {
-        let q = p + code.len();
-        let before = p == 0 || label.get(p - 1).is_some_and(|&u| !alnum(u));
-        let rest = label.get(q..).unwrap_or_default();
-        let after = rest.first().is_none_or(|&u| !alnum(u))
-            || rest.starts_with(&jkt)
-            || (rest.starts_with(&ts) && rest.get(2).is_none_or(|&u| !alnum(u)));
-        before && label.get(p..q) == Some(code) && after
-    })
-}
-
 struct Located<'a> {
     act: &'a Act,
     at: String,
@@ -394,18 +373,15 @@ pub fn vessel_tracks(input: &Input) -> Result<Output, TracksError> {
             codes.push(&p.code);
         }
     }
-    let mut keyed: Vec<(Vec<u16>, &str)> = codes
+    let seq: Vec<crate::sequence::Platform> = input
+        .coords
         .iter()
-        .map(|c| (c.encode_utf16().collect(), *c))
+        .map(|c| crate::sequence::Platform {
+            code: c.code.clone(),
+            donor: c.donor.clone().filter(|d| !d.is_empty()),
+        })
         .collect();
-    keyed.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then_with(|| a.0.cmp(&b.0)));
-    let platform_of = |label: &str| -> Option<&str> {
-        let l: Vec<u16> = label.encode_utf16().collect();
-        keyed
-            .iter()
-            .find(|(c, _)| has_token(&l, c))
-            .map(|(_, s)| *s)
-    };
+    let platform_of = |label: &str| crate::sequence::platform_of(label, &seq);
     let pos = |code: &str| {
         by_code.get(code).copied().unwrap_or(LatLon {
             lat: f64::NAN,
@@ -456,11 +432,7 @@ pub fn vessel_tracks(input: &Input) -> Result<Output, TracksError> {
     let mut located = Vec::new();
     for (i, a) in input.acts.iter().enumerate() {
         match platform_of(a.label.as_deref().unwrap_or("")) {
-            Some(at) => located.push(Located {
-                act: a,
-                at: at.to_owned(),
-                i,
-            }),
+            Some(at) => located.push(Located { act: a, at, i }),
             None => unlocated += 1,
         }
     }
