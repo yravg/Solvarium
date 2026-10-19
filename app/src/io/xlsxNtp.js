@@ -1,0 +1,293 @@
+// XLG-4 the milestone (NTP) sheet's formulas worked out by Solvarium after the Gantt sheet is rewritten, so the workbook carries the
+// right cached values for any viewer (Excel recalculates anyway: fullCalcOnLoad, xlsxNames.js). Port target RS-XLG.3 = `evalNtp`;
+// the XML glue under it (`ntpSheetCells`, `writeCachedValues`) stays JS.
+//   evalNtp({ sheet, cells, names, gantt }) -> { cells: [{ ref, value, cached, changed, how }], recomputed, kept }
+// Input:  sheet = this sheet's name; cells = [{ ref, f, v }] (ref 'CN5', f = formula text without '=' or null, v = cached value);
+//         names = [{ name, ref }] (workbook defined names, refs as written); gantt = { sheet, cells: [{ ref, v }], merges: [{ r1, c1, r2, c2 }] }
+//         (the Gantt sheet's name, the values of its rows above the body, its merges after the rewrite).
+// A value is a number, a string, a boolean, null (blank) or { err: '#REF!' } (an Excel error); a blank formula result is 0.
+// Output: one row per formula cell in input order: value = Solvarium's result (how 'computed') or the cached value (how 'kept': the
+// formula uses something outside the list below, or a cycle); changed = computed and not equal to cached. recomputed / kept = counts.
+// Covered: numbers, "strings", TRUE / FALSE, + - * / & = <> < > <= >=, unary -, same-sheet refs and ranges, Gantt-sheet refs,
+// defined names, MAX / MIN / SUM, IF, IFERROR, IFNA, ADDRESS(r, c, [1], [TRUE], [sheet]), INDIRECT(text) and the workbook's VBA
+// functions GetFirstColumnOfMerge(ref) / GetLastColumnOfMerge(ref) (first / last column of the Gantt-sheet merge holding the cell,
+// the cell's own column when not merged). Sheet names compare without case (ASCII). Text from a fractional number is not covered.
+
+class Unsupported extends Error {}
+const no = (why) => { throw new Unsupported(why); };
+const isErr = (v) => v !== null && typeof v === 'object' && typeof v.err === 'string';
+const E = (e) => ({ err: e });
+const colIdx = (s) => [...s].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
+const colName = (n) => { let s = ''; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
+const low = (s) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
+const REF = /^(?:'((?:[^']|'')+)'!|([A-Za-z_][A-Za-z0-9_.]*)!)?\$?([A-Z]{1,3})\$?([1-9]\d*)(?::\$?([A-Z]{1,3})\$?([1-9]\d*))?(?![A-Za-z0-9_(])/;
+
+function refNode(m) {
+  const sheet = m[1] != null ? m[1].replace(/''/g, "'") : m[2] != null ? m[2] : null;
+  const c1 = colIdx(m[3]), r1 = +m[4];
+  return { k: 'ref', sheet, r1, c1, r2: m[5] ? +m[6] : r1, c2: m[5] ? colIdx(m[5]) : c1, range: !!m[5] };
+}
+// text that is exactly one reference (INDIRECT, a defined name) -> ref node or null
+function parseRef(text) {
+  const m = REF.exec(text);
+  return m && m[0].length === text.length ? refNode(m) : null;
+}
+
+function tokenize(src) {
+  const out = []; let i = 0;
+  while (i < src.length) {
+    const ch = src[i], rest = src.slice(i);
+    if (ch === ' ') { i++; continue; }
+    let m;
+    if ((m = /^\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?/.exec(rest))) { out.push({ t: 'num', v: +m[0] }); i += m[0].length; continue; }
+    if (ch === '"') { m = /^"((?:[^"]|"")*)"/.exec(rest) || no('string'); out.push({ t: 'str', v: m[1].replace(/""/g, '"') }); i += m[0].length; continue; }
+    if ((m = REF.exec(rest))) { out.push({ t: 'ref', node: refNode(m) }); i += m[0].length; continue; }
+    if ((m = /^[A-Za-z_\\][A-Za-z0-9_.]*/.exec(rest))) { out.push({ t: 'id', v: m[0] }); i += m[0].length; continue; }
+    if ((m = /^(<>|<=|>=|[-+*/&=<>(),])/.exec(rest))) { out.push({ t: 'op', v: m[0] }); i += m[0].length; continue; }
+    no('character ' + ch);
+  }
+  return out;
+}
+
+function parse(src) {
+  const tk = tokenize(src); let p = 0;
+  const peek = () => tk[p], isOp = (v) => tk[p] && tk[p].t === 'op' && tk[p].v === v;
+  const bin = (next, ops) => () => { let a = next(); while (tk[p] && tk[p].t === 'op' && ops.includes(tk[p].v)) { const op = tk[p++].v; a = { k: 'bin', op, a, b: next() }; } return a; };
+  const primary = () => {
+    const t = tk[p++] || no('end');
+    if (t.t === 'num') return { k: 'lit', v: t.v };
+    if (t.t === 'str') return { k: 'lit', v: t.v };
+    if (t.t === 'ref') return t.node;
+    if (t.t === 'op' && t.v === '(') { const e = cmp(); if (!isOp(')')) no(')'); p++; return e; }
+    if (t.t === 'op' && (t.v === '-' || t.v === '+')) { const a = primary(); return t.v === '-' ? { k: 'neg', a } : { k: 'pos', a }; }
+    if (t.t === 'id') {
+      if (isOp('(')) {
+        p++; const args = [];
+        if (isOp(')')) { p++; return { k: 'fn', name: t.v.toUpperCase(), args }; }
+        for (;;) {
+          args.push(isOp(',') || isOp(')') ? null : cmp());
+          if (isOp(',')) { p++; continue; }
+          if (isOp(')')) { p++; break; }
+          no('argument list');
+        }
+        return { k: 'fn', name: t.v.toUpperCase(), args };
+      }
+      const u = t.v.toUpperCase();
+      if (u === 'TRUE' || u === 'FALSE') return { k: 'lit', v: u === 'TRUE' };
+      return { k: 'name', name: t.v };
+    }
+    return no('token');
+  };
+  const mul = bin(primary, ['*', '/']), add = bin(mul, ['+', '-']), cat = bin(add, ['&']), cmp = bin(cat, ['=', '<>', '<', '>', '<=', '>=']);
+  const e = cmp(); if (peek()) no('trailing'); return e;
+}
+
+const num = (v) => {
+  if (isErr(v)) return v;
+  if (v === null) return 0;
+  if (typeof v === 'boolean') return v ? 1 : 0;
+  if (typeof v === 'number') return v;
+  const s = v.trim();
+  return s !== '' && /^[+-]?(\d+\.?\d*|\.\d+)([Ee][+-]?\d+)?$/.test(s) ? +s : E('#VALUE!');
+};
+const text = (v) => {
+  if (isErr(v)) return v;
+  if (v === null) return '';
+  if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
+  if (typeof v === 'number') return Number.isInteger(v) && Math.abs(v) < 1e15 ? String(v) : no('text of a fraction');
+  return v;
+};
+const rank = (v) => (typeof v === 'number' ? 0 : typeof v === 'string' ? 1 : 2);
+function compare(a, b) {
+  if (a === null) a = b === null || typeof b === 'number' ? 0 : typeof b === 'string' ? '' : false;
+  if (b === null) b = typeof a === 'number' ? 0 : typeof a === 'string' ? '' : false;
+  if (rank(a) !== rank(b)) return rank(a) - rank(b);
+  if (typeof a === 'string') { a = low(a); b = low(b); }
+  if (typeof a === 'boolean') { a = +a; b = +b; }
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+const same = (a, b) => (isErr(a) && isErr(b) ? a.err === b.err : a === b);
+
+export function evalNtp({ sheet, cells, names, gantt }) {
+  const own = low(sheet), gs = low(gantt.sheet);
+  const byRef = new Map(cells.map((c) => [c.ref, c]));
+  const gv = new Map(gantt.cells.map((c) => [c.ref, c.v]));
+  const nameOf = new Map(); for (const n of names) { const k = low(n.name); if (!nameOf.has(k)) nameOf.set(k, n.ref); }
+  const memo = new Map(), busy = new Set();
+  const where = (r) => (r.sheet == null || low(r.sheet) === own ? 'own' : low(r.sheet) === gs ? 'gantt' : no('other sheet'));
+  const cellAt = (w, row, col) => {
+    const ref = colName(col) + row;
+    if (w === 'gantt') return gv.has(ref) ? gv.get(ref) : null;
+    const c = byRef.get(ref);
+    if (!c) return null;
+    return c.f == null ? (c.v === undefined ? null : c.v) : result(c).value;
+  };
+  const named = (name) => {
+    const ref = nameOf.get(low(name));
+    if (ref == null) return E('#NAME?');
+    return parseRef(ref.replace(/^=/, '')) || E('#REF!');
+  };
+  const values = (node) => { // every value a range argument covers
+    const r = node.k === 'name' ? named(node.name) : node;
+    if (isErr(r)) return [r];
+    const w = where(r), out = [];
+    for (let row = r.r1; row <= r.r2; row++) for (let col = r.c1; col <= r.c2; col++) out.push(cellAt(w, row, col));
+    return out;
+  };
+  const scalarRef = (r) => (r.range ? no('range as a value') : cellAt(where(r), r.r1, r.c1));
+  const asRef = (node) => { // the reference an argument names (VBA Range parameter)
+    if (!node) return E('#VALUE!');
+    if (node.k === 'ref') return node;
+    if (node.k === 'name') return named(node.name);
+    if (node.k === 'fn' && node.name === 'INDIRECT') { const t = ev(node.args[0] ?? null); return isErr(t) ? t : parseRef(text(t)) || E('#REF!'); }
+    return no('reference argument');
+  };
+  const agg = (args, f, init) => {
+    let acc = null;
+    for (const a of args) {
+      const vs = a && (a.k === 'ref' || a.k === 'name') ? values(a).filter((v) => typeof v === 'number' || isErr(v)) : [num(ev(a))];
+      for (const v of vs) { if (isErr(v)) return v; acc = acc === null ? f(init, v) : f(acc, v); }
+    }
+    return acc === null ? 0 : acc;
+  };
+  function ev(node) {
+    if (node === null) return null;
+    switch (node.k) {
+      case 'lit': return node.v;
+      case 'ref': return scalarRef(node);
+      case 'name': { const r = named(node.name); return isErr(r) ? r : scalarRef(r); }
+      case 'neg': { const v = num(ev(node.a)); return isErr(v) ? v : -v; }
+      case 'pos': return ev(node.a);
+      case 'bin': {
+        const a = ev(node.a), b = ev(node.b);
+        if (node.op === '&') { const x = text(a), y = text(b); return isErr(x) ? x : isErr(y) ? y : x + y; }
+        if ('+-*/'.includes(node.op)) {
+          const x = num(a), y = num(b);
+          if (isErr(x)) return x;
+          if (isErr(y)) return y;
+          if (node.op === '+') return x + y;
+          if (node.op === '-') return x - y;
+          if (node.op === '*') return x * y;
+          return y === 0 ? E('#DIV/0!') : x / y;
+        }
+        if (isErr(a)) return a;
+        if (isErr(b)) return b;
+        const c = compare(a, b);
+        return { '=': c === 0, '<>': c !== 0, '<': c < 0, '>': c > 0, '<=': c <= 0, '>=': c >= 0 }[node.op];
+      }
+      case 'fn': return call(node);
+      default: return no('node');
+    }
+  }
+  function call({ name, args }) {
+    const arg = (i) => (i < args.length ? args[i] : null);
+    switch (name) {
+      case 'MAX': return agg(args, Math.max, -Infinity);
+      case 'MIN': return agg(args, Math.min, Infinity);
+      case 'SUM': return agg(args, (s, v) => s + v, 0);
+      case 'IF': {
+        const c = ev(arg(0)); if (isErr(c)) return c;
+        const t = typeof c === 'string' ? no('text condition') : num(c);
+        return t !== 0 ? (args.length > 1 ? ev(arg(1)) : true) : args.length > 2 ? ev(arg(2)) : false;
+      }
+      case 'IFERROR': { const v = ev(arg(0)); return isErr(v) ? ev(arg(1)) : v; }
+      case 'IFNA': { const v = ev(arg(0)); return isErr(v) && v.err === '#N/A' ? ev(arg(1)) : v; }
+      case 'ADDRESS': {
+        const r = num(ev(arg(0))), c = num(ev(arg(1)));
+        if (isErr(r)) return r;
+        if (isErr(c)) return c;
+        if (arg(2) !== null && num(ev(arg(2))) !== 1) no('ADDRESS abs');
+        if (arg(3) !== null && ev(arg(3)) !== true) no('ADDRESS R1C1');
+        const ri = Math.trunc(r), ci = Math.trunc(c);
+        if (ri < 1 || ci < 1 || ci > 16384 || ri > 1048576) return E('#VALUE!');
+        const sh = arg(4) === null ? null : text(ev(arg(4)));
+        if (isErr(sh)) return sh;
+        return (sh == null ? '' : "'" + sh.replace(/'/g, "''") + "'!") + '$' + colName(ci) + '$' + ri;
+      }
+      case 'INDIRECT': {
+        if (args.length > 1) no('INDIRECT R1C1');
+        const t = text(ev(arg(0)));
+        const r = isErr(t) ? t : parseRef(t) || E('#REF!');
+        return isErr(r) ? r : scalarRef(r);
+      }
+      case 'GETFIRSTCOLUMNOFMERGE': case 'GETLASTCOLUMNOFMERGE': {
+        const r = asRef(arg(0));
+        if (isErr(r)) return r;
+        if (where(r) !== 'gantt') no('merge outside the Gantt sheet');
+        const m = gantt.merges.find((x) => x.r1 <= r.r1 && r.r1 <= x.r2 && x.c1 <= r.c1 && r.c1 <= x.c2);
+        return name === 'GETFIRSTCOLUMNOFMERGE' ? (m ? m.c1 : r.c1) : m ? m.c2 : r.c1;
+      }
+      default: return no('function ' + name);
+    }
+  }
+  function result(c) {
+    if (memo.has(c.ref)) return memo.get(c.ref);
+    const cached = c.v === undefined ? null : c.v;
+    if (busy.has(c.ref)) no('cycle');
+    busy.add(c.ref);
+    let out;
+    try { const v = ev(parse(c.f)); out = { value: v === null ? 0 : v, how: 'computed' }; }
+    catch (e) { if (!(e instanceof Unsupported)) throw e; out = { value: cached, how: 'kept' }; }
+    busy.delete(c.ref);
+    memo.set(c.ref, out);
+    return out;
+  }
+  const outCells = cells.filter((c) => c.f != null).map((c) => {
+    const r = result(c), cached = c.v === undefined ? null : c.v;
+    return { ref: c.ref, value: r.value, cached, changed: r.how === 'computed' && !same(r.value, cached), how: r.how };
+  });
+  const recomputed = outCells.filter((c) => c.how === 'computed').length;
+  return { cells: outCells, recomputed, kept: outCells.length - recomputed };
+}
+
+// ---------------------------------------------------------------- XML glue (JS only)
+const unxml = (s) => s.replace(/&(lt|gt|quot|apos|amp);/g, (_, e) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[e]);
+const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const CELLS = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+const A1 = /(?<![A-Za-z0-9_.$])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_(!])/g;
+// shift the relative parts of every reference (shared formulas); string literals and quoted sheet names are left alone
+function shiftFormula(f, dr, dc) {
+  return f.split(/("(?:[^"]|"")*"|'(?:[^']|'')*')/).map((part, i) => (i % 2 ? part : part.replace(A1, (m, d1, col, d2, row) =>
+    d1 + (d1 ? col : colName(colIdx(col) + dc)) + d2 + (d2 ? row : +row + dr)))).join('');
+}
+// a sheet's cells as evalNtp input: shared formulas expanded, values typed (sst = shared strings)
+export function ntpSheetCells(sheetXml, sst) {
+  const shared = new Map(), out = [];
+  for (const m of sheetXml.matchAll(CELLS)) {
+    const a = m[1], body = m[2] || '';
+    const ref = (/\br="([A-Z]+\d+)"/.exec(a) || [])[1]; if (!ref) continue;
+    const t = (/\bt="([^"]*)"/.exec(a) || [])[1];
+    const vm = /<v>([\s\S]*?)<\/v>/.exec(body), im = /<is>[\s\S]*?<t[^>]*>([\s\S]*?)<\/t>/.exec(body);
+    const raw = vm ? unxml(vm[1]) : null;
+    const v = t === 's' ? (raw == null ? null : sst[+raw] ?? null) : t === 'str' ? raw ?? '' : t === 'inlineStr' ? (im ? unxml(im[1]) : '') : t === 'b' ? raw === '1' : t === 'e' ? E(raw) : raw == null ? null : +raw;
+    const fm = /<f\b([^>]*?)(?:\/>|>([\s\S]*?)<\/f>)/.exec(body);
+    let f = null;
+    if (fm) {
+      const si = (/\bsi="(\d+)"/.exec(fm[1]) || [])[1], text = fm[2] != null ? unxml(fm[2]) : null;
+      const at = { r: +ref.match(/\d+/)[0], c: colIdx(ref.match(/[A-Z]+/)[0]) };
+      if (/\bt="shared"/.test(fm[1]) && si != null) {
+        if (text) shared.set(si, { f: text, ...at });
+        const base = shared.get(si);
+        f = base ? shiftFormula(base.f, at.r - base.r, at.c - base.c) : null;
+      } else f = text;
+    }
+    out.push({ ref, f, v });
+  }
+  return out;
+}
+// store results as the cells' cached values (computed cells only)
+export function writeCachedValues(sheetXml, results) {
+  const byRef = new Map(results.filter((r) => r.how === 'computed').map((r) => [r.ref, r.value]));
+  return sheetXml.replace(CELLS, (all, a, body) => {
+    const ref = (/\br="([A-Z]+\d+)"/.exec(a) || [])[1];
+    if (!byRef.has(ref) || body == null) return all;
+    const v = byRef.get(ref);
+    const type = typeof v === 'number' ? '' : typeof v === 'boolean' ? ' t="b"' : isErr(v) ? ' t="e"' : ' t="str"';
+    const txt = typeof v === 'number' ? String(v) : typeof v === 'boolean' ? (v ? '1' : '0') : isErr(v) ? v.err : xml(v);
+    const attrs = a.replace(/\s*\bt="[^"]*"/, '') + type;
+    const inner = body.replace(/<v>[\s\S]*?<\/v>|<v\/>/, '');
+    const fEnd = inner.search(/<\/f>|<f\b[^>]*\/>/);
+    const cut = fEnd < 0 ? 0 : inner.indexOf('>', fEnd) + 1;
+    return `<c${attrs}>${inner.slice(0, cut)}<v>${txt}</v>${inner.slice(cut)}</c>`;
+  });
+}
