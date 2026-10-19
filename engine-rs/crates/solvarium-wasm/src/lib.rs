@@ -406,3 +406,24 @@ mod tests {
         assert!(SearchRun::new("{}", r#"{"seed":1,"iters":5}"#).is_err());
     }
 }
+
+/// RS-XLG.5: one Excel Gantt Studio core of `solvarium_xlg` by its JS name (`sequenceCheck`, `remapNames`, `evalNtp`) over the same JSON:
+/// `{"rows":[out]}` (one result, so engineApi's `fieldsVia` door carries it), or `{"error":..,"unsupported":true}` (the JS function answers,
+/// and throws its own error for a refused input).
+#[wasm_bindgen]
+pub fn xlg(name: &str, input: &str) -> String {
+    let run: fn(&Value) -> Result<Value, String> = match name {
+        "sequenceCheck" => solvarium_xlg::sequence_check,
+        "remapNames" => solvarium_xlg::remap_names,
+        "evalNtp" => solvarium_xlg::eval_ntp,
+        _ => return refuse(format!("unknown xlg core {name}")).to_string(),
+    };
+    serde_json::from_str::<Value>(input)
+        .map_err(|e| format!("bad {name} input ({e})"))
+        .and_then(|v| run(&v))
+        .map_or_else(
+            |why| refuse(format!("{why}: the JS {name} answers")),
+            |out| json!({ "rows": [out] }),
+        )
+        .to_string()
+}

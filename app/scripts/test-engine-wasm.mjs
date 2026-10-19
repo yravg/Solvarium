@@ -12,6 +12,9 @@ import * as E from '../src/engine/engine.js';
 import { engineApi } from '../src/engine/engineApi.js';
 import { checkFields } from './engine-wasm-fields.mjs';
 import { evalMetrics } from '../src/analysis/quality/fuse.js';
+import { sequenceCheck } from '../src/analysis/xlg/sequence.js';
+import { remapNames } from '../src/io/xlsxNames.js';
+import { evalNtp } from '../src/io/xlsxNtp.js';
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm, solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';
 import * as SPF from '../src/analysis/parity/spiderFloats.js';
@@ -167,6 +170,24 @@ await checkFields({ ok, engineApi, goldenDir: join(here, '..', '..', 'engine-rs'
   const s = fg.sets[0], rows = s.rows.map((r, i) => (i ? r : { ...r, area: undefined }));
   engineApi.fuseMetrics({ metrics, rows, project: s.project, vars: s.vars }, evalMetrics);
   ok(engineApi.lastEngine === 'js' && /undefined/.test(engineApi.lastFallbackReason), `fuse undefined value: JS (${engineApi.lastFallbackReason})`);
+}
+// RS-XLG.5: the Excel Gantt Studio cores (solvarium-xlg) through engineApi.xlg equal the JS on every golden/xlg.json case; a refused input
+// (bad rule) falls back to JS, which throws its own error
+{
+  const xg = JSON.parse(readFileSync(join(here, '..', '..', 'engine-rs', 'golden', 'xlg.json'), 'utf8'));
+  for (const [key, name, js] of [['sequence', 'sequenceCheck', sequenceCheck], ['names', 'remapNames', remapNames], ['ntp', 'evalNtp', evalNtp]]) {
+    let n = 0;
+    for (const c of xg[key].filter(c => !c.error)) {
+      const got = engineApi.xlg(name, c.input, js);
+      ok(engineApi.lastEngine === 'wasm', `xlg ${c.name}: ran ${engineApi.lastEngine} (${engineApi.lastFallbackReason})`);
+      try { deepStrictEqual(got, js(c.input)); n++; } catch (e) { ok(false, `xlg ${c.name}: ${e.message.split('\n').slice(0, 8).join(' ')}`); }
+    }
+    ok(n === xg[key].filter(c => !c.error).length, `xlg ${name}: ${n} cases equal`);
+  }
+  const bad = xg.sequence.find(c => c.error);
+  let thrown = null;
+  try { engineApi.xlg('sequenceCheck', bad.input, sequenceCheck); } catch (e) { thrown = e.message; }
+  ok(thrown === bad.error && engineApi.lastEngine === 'js', `xlg refusal: JS throws (${thrown})`);
 }
 // RS-FLD.7: the Spider float set (solvarium-fields floats.rs) through engineApi. Every golden/fields-floats.json case through FloatCals.run equals the
 // JS answer (values and key order); solveTimeCpm, the export fields and the WBS summaries on synthetic Spider networks are the same with the wasm
