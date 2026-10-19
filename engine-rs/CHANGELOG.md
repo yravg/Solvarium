@@ -235,6 +235,6 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   (JS fallback; a refused input falls back to the JS function, which throws its own error) behind xlsxGantt.js `followBars` (names and
   the NTP sheets after a rewrite). `test:engine-wasm`: every golden/xlg.json case through the door equals the JS (52 cases).
 - RS-XLG.4 (2026-10-19): crate `solvarium-xlg`, module `tracks`, equal to `app/src/analysis/xlg/tracks.js` (`utmToLatLon`, `nmiBetween`,
-  `vesselTracks`). `golden/xlg-tracks.json` (`app/scripts/golden-xlg-tracks.mjs`, synthetic PF-xx platforms only): 9 UTM points and 43 cases
-  (13 hand-made incl. 4 refusals, 30 seeded synthetic campaigns, seed 4711). All equal. WASM `xlg_tracks` + `engineApi.xlgTracks` (JS fallback);
-  `parseUtmText` and the workbook reader stay in JS.
+  `vesselTracks`). `golden/xlg-tracks.json` (`app/scripts/golden-xlg-tracks.mjs`, synthetic PF-xx platforms only): 9 UTM points and 44 cases
+  (14 hand-made incl. 4 refusals, 30 seeded synthetic campaigns, seed 4711). All equal. WASM `xlg_tracks` + `engineApi.xlgTracks` (JS fallback);
+  `parseUtmText` and the workbook reader stay in JS. A bar's platform is `sequence::platform_of` (coords may carry a `donor`).
