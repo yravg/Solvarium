@@ -31,6 +31,7 @@ Updated: 2026-10-18 (audit v2 of the owner brief, P0-P3, all 8 work packages on 
 - Roadmap artifact: https://claude.ai/artifact/DeTvLBHAU8RfP7d5NRk6sa (v11: Spider gap stream on Timeline, new risk and decision on Risks). Dates and scope are the owner's.
 - Owner questions open: where `AIRL_SPIDER_DIR` and fixture keys live on this machine; F01 engine-gated fields (due 6 Nov); 12 `sharedKey` features; Netlify preview redeploy. Navigation default is the grouped ribbon (decision D11, `docs/plans/decisions-2026-10-03.md`).
 
+- UI motion (2026-10-19, ead9eb5b; docs/handoff/2026-10-w3.md "UI motion"): animate-ui (Radix / Base UI) motion ported without dependencies: `app/src/motion.css` (enter, role-keyed) + `app/src/util/motion.js` (exit copies, sliding tab underline); off under reduced motion and WebDriver (`<html data-motion="on">` forces). `test:motion`, `test:motion-ui`. Not seen in the Tauri window or on macOS yet.
 ## Running the tests on this machine
 - The `npm` shim is broken: run `node scripts/<file>.mjs` (the command from package.json). Playwright browsers: `$HOME/AppData/Local/ms-playwright`. Session start: `bash tools/session-start.sh`; claim files with `node tools/coord.mjs`; commit own files only, push main.
 
