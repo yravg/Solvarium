@@ -216,3 +216,18 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   `ids` are the tripwire exceptions (tab off = none, Auto Calculated by Primary Formula = the primary population, Advanced = the
   tripwire filter's population where the tripwire formula is true), and a primary formula over no records is N/A (a count stays 0).
   `golden/fuse.json`: 5 more extra metrics (147 metric cases). The phase analyzer (`evalMetric(..., phase)`) and `fuseScore` stay in JS.
+
+## RS-XLG: Excel Gantt Studio
+
+- RS-XLG.1 (2026-10-19): crate `solvarium-xlg`, `sequence` = `app/src/analysis/xlg/sequence.js`: `phase_of` (bar label to installation
+  phase), `platform_of` (platform code or donor, longest token first, UTF-16 length order) and `sequence_check` (the last-ending `before`
+  bar vs the first-starting `after` bar per platform and rule, same error texts). `golden/xlg.json` (`app/scripts/golden-xlg.mjs`,
+  synthetic platform codes only): 184 labels, 30 seeded sequence cases plus the two refusals. All equal.
+- RS-XLG.2 (2026-10-19): `names` = `io/xlsxNames.js` `remapNames`: a defined name inside an old bar span moves to the new span's top-left
+  cell, `$` and the sheet prefix kept as written (quoted names with `''` and `!` inside); 20 golden cases. All equal. xlsxNames.js now
+  takes the prefix from the end of the matched cell (a `!` inside a quoted sheet name cut it before) and lowers ASCII only.
+- RS-XLG.3 (2026-10-19): `ntp` = `io/xlsxNtp.js` `evalNtp`: tokenizer, parser and evaluator of the milestone sheet's covered formulas
+  (MAX / MIN / SUM / IF / IFERROR / IFNA / ADDRESS / INDIRECT / GetFirst- / GetLastColumnOfMerge, `&`, arithmetic, comparisons), a
+  formula outside that set or inside a cycle keeps its cached value. xlsxNtp.js: every cell of a cycle now keeps its cached value
+  (before, the cell met first could compute from a kept neighbour). Golden: one sheet of 110 formulas (89 computed, 21 kept) plus a
+  same-sheet case. All equal. The workbook XML glue (shared formulas, cached values, workbook.xml) stays in JS.

@@ -7,13 +7,14 @@
 //         (the Gantt sheet's name, the values of its rows above the body, its merges after the rewrite).
 // A value is a number, a string, a boolean, null (blank) or { err: '#REF!' } (an Excel error); a blank formula result is 0.
 // Output: one row per formula cell in input order: value = Solvarium's result (how 'computed') or the cached value (how 'kept': the
-// formula uses something outside the list below, or a cycle); changed = computed and not equal to cached. recomputed / kept = counts.
+// formula uses something outside the list below, or it is part of a cycle); changed = computed and not equal to cached. recomputed / kept = counts.
 // Covered: numbers, "strings", TRUE / FALSE, + - * / & = <> < > <= >=, unary -, same-sheet refs and ranges, Gantt-sheet refs,
 // defined names, MAX / MIN / SUM, IF, IFERROR, IFNA, ADDRESS(r, c, [1], [TRUE], [sheet]), INDIRECT(text) and the workbook's VBA
 // functions GetFirstColumnOfMerge(ref) / GetLastColumnOfMerge(ref) (first / last column of the Gantt-sheet merge holding the cell,
 // the cell's own column when not merged). Sheet names compare without case (ASCII). Text from a fractional number is not covered.
 
 class Unsupported extends Error {}
+class Cycle extends Unsupported { constructor(at) { super('cycle'); this.at = at; } }
 const no = (why) => { throw new Unsupported(why); };
 const isErr = (v) => v !== null && typeof v === 'object' && typeof v.err === 'string';
 const E = (e) => ({ err: e });
@@ -223,11 +224,16 @@ export function evalNtp({ sheet, cells, names, gantt }) {
   function result(c) {
     if (memo.has(c.ref)) return memo.get(c.ref);
     const cached = c.v === undefined ? null : c.v;
-    if (busy.has(c.ref)) no('cycle');
+    if (busy.has(c.ref)) throw new Cycle(c.ref);
     busy.add(c.ref);
     let out;
     try { const v = ev(parse(c.f)); out = { value: v === null ? 0 : v, how: 'computed' }; }
-    catch (e) { if (!(e instanceof Unsupported)) throw e; out = { value: cached, how: 'kept' }; }
+    catch (e) {
+      if (!(e instanceof Unsupported)) throw e;
+      busy.delete(c.ref); memo.set(c.ref, { value: cached, how: 'kept' });
+      if (e instanceof Cycle && e.at !== c.ref) throw e; // every cell of a cycle keeps its cached value
+      return memo.get(c.ref);
+    }
     busy.delete(c.ref);
     memo.set(c.ref, out);
     return out;
