@@ -102,8 +102,10 @@ ok(near(nmiBetween({ lat: 0, lon: 99 }, { lat: 0, lon: 100 }), DEG1, 1e-6), `1 d
 }
 // a code glued to JKT / TS still names the platform; a longer letter run does not
 {
-  const r = vesselTracks({ acts: [{ id: 'a', label: 'PF-01JKT', vessel: 'V', start: 0, end: 1 }, { id: 'b', label: 'PF-01X', vessel: 'V', start: 1, end: 2 }], vessels: ['V'], coords: [{ code: 'PF-01', lat: 0, lon: 99 }] });
-  ok(r.vessels[0].days[0].state === 'work' && r.unlocated === 1, '"<PF>JKT" located, "<PF>X" not');
+  const r = vesselTracks({ acts: [{ id: 'a', label: 'PF-01JKT', vessel: 'V', start: 0, end: 1 }, { id: 'b', label: 'PF-01x', vessel: 'V', start: 1, end: 2 }], vessels: ['V'], coords: [{ code: 'PF-01', lat: 0, lon: 99 }] });
+  ok(r.vessels[0].days[0].state === 'work' && r.unlocated === 1, '"<PF>JKT" located, "<PF>x" not (sequence.js platformOf)');
+  const d = vesselTracks({ acts: [{ id: 'r', label: 'Remove TS (DN-01)', vessel: 'V', start: 0, end: 1 }], vessels: ['V'], coords: [{ code: 'PF-01', lat: 0, lon: 99 }, { code: 'PF-02', donor: 'DN-01', lat: 0, lon: 100 }] });
+  ok(d.vessels[0].days[0].at === 'PF-02', 'a removal naming the donor works at the platform it feeds');
 }
 
 // --- XLG-9 window glue (workspace/logic/xlgMap.js)

@@ -16,8 +16,8 @@
 //            chain: [{ code, first, nmi }],                         platforms in visit order (first work day), cumulative straight-line nmi
 //            unlocated }                                            acts whose label names no platform of coords
 //   Day = { day, state: 'work', act, at, lat, lon } | { day, state: 'transit', from, to, lat, lon } | { day, state: 'idle', at, lat, lon }
-//   A bar's platform = the longest platform code found in its label as a whole token ("<PF> JKT", "Touch Up Paint <PF>", "Remove TS (<PF>)");
-//   JKT / TS glued to the code count as a token end ("<PF>JKT").
+//   A bar's platform = sequence.js platformOf over coords [{ code, donor }] (longest code or donor token; a removal names the donor, which
+//   maps to the platform it feeds; "<PF>JKT" matches, "<PF>x" does not). A coord may carry an optional donor.
 //   work: a located act of the vessel covers the day (the earliest start wins, then input order). Between two located acts at different
 //   platforms the vessel leaves at the end of the first (day `leave`) on the straight line at speedKn; on day d it is at fraction
 //   ((d - leave + 0.5) * 24) / hours (mid-day), linear in lat / lon, 'transit' until it arrives, then 'idle' at the next platform.
@@ -26,6 +26,8 @@
 //   nmi: haversine on the mean earth radius 6,371,008.8 m, 1 nmi = 1,852 m, rounded to 1e-6; hours = nmi / speedKn rounded to 1e-6;
 //   slackH = (arrive - leave) * 24 - hours (negative: the gap is shorter than the transit).
 // Refusals (Error): zone not an integer 1..60, speedKn not a positive number, a non-integer start / end, more than 20,000 days.
+
+import { platformOf } from './sequence.js';
 
 const A = 6378137, F = 1 / 298.257223563, K0 = 0.9996, R = 6371008.8, NM = 1852;
 const N = F / (2 - F), N2 = N * N, N3 = N2 * N;
@@ -75,22 +77,18 @@ export function nmiBetween(a, b) {
   return r6((2 * R * Math.asin(Math.min(1, Math.sqrt(h)))) / NM);
 }
 
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 export function vesselTracks({ acts = [], vessels = [], coords = [], zone = 47, south = false, speedKn = 8, day0, day1 }) {
   if (!(typeof speedKn === 'number' && speedKn > 0 && Number.isFinite(speedKn))) throw new Error('speedKn must be a positive number');
   const platforms = coords.map(c => (c.lat != null && c.lon != null ? { code: c.code, lat: c.lat, lon: c.lon } : { code: c.code, ...utmToLatLon({ e: c.e, n: c.n, zone, south }) }));
   const byCode = new Map(platforms.map(p => [p.code, p]));
-  const codes = [...byCode.keys()].sort((a, b) => b.length - a.length || (a < b ? -1 : a > b ? 1 : 0));
-  const res = codes.map(c => [c, new RegExp('(^|[^A-Za-z0-9])' + esc(c) + '(?=$|[^A-Za-z0-9]|JKT|TS(?![A-Za-z0-9]))')]);
-  const platformOf = (label) => { for (const [c, re] of res) if (re.test(label || '')) return c; return null; };
+  const seq = coords.map(c => ({ code: c.code, donor: c.donor || null }));
   for (const a of acts) if (!Number.isInteger(a.start) || !Number.isInteger(a.end)) throw new Error(`act ${a.id}: start / end must be integer days`);
   const d0 = day0 ?? acts.reduce((m, a) => Math.min(m, a.start), Infinity), d1 = day1 ?? acts.reduce((m, a) => Math.max(m, a.end), -Infinity);
   if (!acts.length && (day0 == null || day1 == null)) return { platforms, vessels: vessels.map(id => ({ id, days: [], transits: [] })), simops: [], chain: [], unlocated: 0 };
   if (!Number.isInteger(d0) || !Number.isInteger(d1)) throw new Error('day0 / day1 must be integer days');
   if (d1 - d0 > 20000) throw new Error('more than 20,000 days');
   let unlocated = 0;
-  const located = acts.map((a, i) => { const at = platformOf(a.label); if (!at) unlocated++; return { ...a, at, i }; }).filter(a => a.at);
+  const located = acts.map((a, i) => { const at = platformOf(a.label || '', seq); if (!at) unlocated++; return { ...a, at, i }; }).filter(a => a.at);
   const firstWork = new Map();
   const out = vessels.map(vid => {
     const mine = located.filter(a => a.vessel === vid && a.end > a.start).sort((x, y) => x.start - y.start || x.i - y.i);
