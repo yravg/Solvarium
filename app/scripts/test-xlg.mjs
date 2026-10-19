@@ -2,12 +2,14 @@
 // bars (io/xlsxNames.js), XLG-4 the milestone sheet worked out by Solvarium (io/xlsxNtp.js), and the three together on a synthetic
 // vessel workbook with a Name Manager and an NTP sheet: push the first bar 5 days, write back, read the names and the NTP values.
 // Hand-computed values, synthetic only. Usage: node scripts/test-xlg.mjs
-import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
+import { unzipSync, strFromU8 } from 'fflate';
 import * as E from '../src/engine/engine.js';
 import { phaseOf, platformOf, sequenceCheck } from '../src/analysis/xlg/sequence.js';
 import { remapNames, parseDefinedNames, patchWorkbookXml } from '../src/io/xlsxNames.js';
 import { evalNtp, ntpSheetCells, writeCachedValues } from '../src/io/xlsxNtp.js';
-import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook, addDays, isoToSerial } from '../src/io/xlsxGantt.js';
+import { vesselRows, pushBar, sequenceOf, linkAfter } from '../src/workspace/logic/xlgSync.js';
+import { synthBook, colIdx, colName, mergesOf } from './xlg-synth.mjs';
+import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook, isoToSerial } from '../src/io/xlsxGantt.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('PASS  ' + m); } else { fail++; console.log('FAIL  ' + m); } };
@@ -88,25 +90,8 @@ console.log('— XLG-4 NTP evaluator —');
 
 console.log('— a synthetic vessel workbook: push the first bar 5 days, write back —');
 {
-  const DAY0 = '2027-01-04', H = 200;
-  const A = (id, name, dur, preds, res) => ({ id, name, dur, preds, req: { [res]: 1 }, cal: 'all7', crash: null, wbs: res });
-  const src = { key: 'custom', name: 'Synthetic campaign', unit: 'd', horizon: H, defaultCal: 'all7', calendars: { all7: E.makeCalendar('all7', 'Continuous', [1, 1, 1, 1, 1, 1, 1], 0, H) },
-    resources: [{ id: 'HLV', name: 'HLV', cap: 1, rate: 0, color: '#4472C4' }, { id: 'CSV', name: 'CSV', cap: 1, rate: 0, color: '#70AD47' }],
-    activities: [{ id: 'START', name: 'Project start (day 0)', dur: 0, preds: [], req: {}, cal: 'all7', crash: null, wbs: 'Milestones' },
-      A('H1', 'PFAA JKT', 10, [{ id: 'START', type: 'FS', lag: 5 }], 'HLV'), A('H2', 'PFAA TS', 6, [{ id: 'H1', type: 'FS', lag: 2 }], 'HLV'), A('H3', 'PFAA Hook Up', 4, [{ id: 'H2', type: 'FS', lag: 0 }], 'HLV'),
-      A('C1', 'Touch Up Paint PFAA', 5, [{ id: 'H3', type: 'FS', lag: 1 }], 'CSV')], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: 'USD' };
-  const plain = projectToGanttWorkbook(src, E.solveCPM(src), { day0: DAY0, title: src.name, dateEnd: addDays(DAY0, 60) });
-  // day 0 = 2027-01-04 = serial 46391; H1 days 5-14, H2 17-22, H3 23-26, C1 28-32
+  const { DAY0, names, book } = synthBook();
   ok(isoToSerial(DAY0) === 46391, 'serial of day 0 is 46391');
-  const g0 = readGanttWorkbook(plain), startCol = g0.dateHeader.startCol, start0 = isoToSerial(g0.dateHeader.startDate);
-  const cellOf = (label) => { const row = g0.rows.find(r => r.spans.some(s => s.label === label)); const s = row.spans.find(x => x.label === label); return '$' + colName(startCol + isoToSerial(s.start) - start0) + '$' + row.row; };
-  const names = [['JKT_PFAA', cellOf('PFAA JKT')], ['HKP_PFAA', cellOf('PFAA Hook Up')], ['PAINT_PFAA', cellOf('Touch Up Paint PFAA')], ['sheet_name', '$A$6']];
-  const fx = (f, v) => `<f t="array" aca="1" ca="1">${f}</f><v>${v}</v>`;
-  const ntpXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="2">'
-    + `<c r="B2">${fx('INDIRECT(ADDRESS(2,GetFirstColumnOfMerge(JKT_PFAA),,,sheet_name))', 46396)}</c><c r="C2">${fx('INDIRECT(ADDRESS(2,GetLastColumnOfMerge(HKP_PFAA),,,sheet_name))', 46417)}</c>`
-    + `<c r="D2">${fx('INDIRECT(ADDRESS(2,GetFirstColumnOfMerge(PAINT_PFAA),,,sheet_name))', 46419)}</c><c r="E2"><f>D2-C2</f><v>2</v></c></row>`
-    + '<row r="3"><c r="B3"><f t="shared" ref="B3:C3" si="0">B2+30</f><v>46426</v></c><c r="C3"><f t="shared" si="0"/><v>46447</v></c></row></sheetData></worksheet>';
-  const book = withNtp(plain, 'REV', ntpXml, names);
   const { project, meta } = ganttToProject(readGanttWorkbook(book));
   const first = project.activities.find(a => a.name === 'PFAA JKT');
   const sheetOf = (buf, i) => strFromU8(unzipSync(new Uint8Array(buf))[`xl/worksheets/sheet${i}.xml`]);
@@ -132,21 +117,30 @@ console.log('— a synthetic vessel workbook: push the first bar 5 days, write b
   const acts = project.activities.filter(a => a.id !== 'START').map(a => ({ id: a.id, label: a.name, start: res.S[a.id], end: res.F[a.id] }));
   const v = sequenceCheck({ acts, platforms: [{ code: 'PFAA', donor: null }] }).violations;
   eq(v.map(x => [x.platform, x.before.phase, x.after.phase, x.overlap]), [['PFAA', 'HKP', 'PAINT', 4]], 'sequence: after the push the paint starts 4 d before the hookup ends (a note, the paint bar did not move)');
-}
-
-function colIdx(s) { return [...s].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0); }
-function colName(n) { let s = ''; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; }
-function mergesOf(sx) { return [...sx.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/g)].map(m => ({ r1: +m[2], c1: colIdx(m[1]), r2: +m[4], c2: colIdx(m[3]) })); }
-// the plain export plus an 'NTP' sheet (sheet2.xml) and defined names on the Gantt sheet: the layout of the owner's macro workbooks
-function withNtp(buf, gantt, sheetXml, names) {
-  const p = unzipSync(new Uint8Array(buf)), s = (k) => strFromU8(p[k]);
-  const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-  p['xl/worksheets/sheet2.xml'] = strToU8(sheetXml);
-  p['[Content_Types].xml'] = strToU8(s('[Content_Types].xml').replace('</Types>', '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'));
-  p['xl/_rels/workbook.xml.rels'] = strToU8(s('xl/_rels/workbook.xml.rels').replace('</Relationships>', `<Relationship Id="rId90" Type="${REL}/worksheet" Target="worksheets/sheet2.xml"/></Relationships>`));
-  const dn = names.map(([n, ref]) => `<definedName name="${n}">'${gantt}'!${ref}</definedName>`).join('');
-  p['xl/workbook.xml'] = strToU8(s('xl/workbook.xml').replace('</sheets>', `<sheet name="NTP" sheetId="90" r:id="rId90"/></sheets><definedNames>${dn}</definedNames><calcPr calcId="191028"/>`));
-  return zipSync(p).buffer;
+  console.log('— XLG-1 Excel sync: rows, push, sequence from the window logic —');
+  {
+    const { project: p0, meta: m0 } = ganttToProject(readGanttWorkbook(book));
+    const c0 = E.solveCPM(p0);
+    const rows0 = vesselRows(p0, c0, m0);
+    eq(rows0.map(r => [r.name, r.bars.map(b => [b.label, b.start, b.end, b.moved])]), [['HLV', [['PFAA JKT', 0, 10, false], ['PFAA TS', 12, 18, false], ['PFAA Hook Up', 18, 22, false]]], ['CSV', [['Touch Up Paint PFAA', 23, 28, false]]]],
+      'vesselRows: one row per vessel, bars in day order with ES / EF (end exclusive), nothing moved after import');
+    const jkt = rows0[0].bars[0].id;
+    const r5 = pushBar(p0, jkt, 5);
+    ok(!r5.error && r5.project !== p0 && p0.activities.find(a => a.id === jkt).preds[0].lag === 0, 'pushBar returns a copy; the open project is untouched');
+    eq(r5.project.activities.find(a => a.id === jkt).preds[0], { id: 'START', type: 'FS', lag: 5 }, 'pushBar +5: the incoming lag of the bar grows by 5');
+    const c5 = E.solveCPM(r5.project), rows5 = vesselRows(r5.project, c5, m0);
+    eq(rows5.map(r => r.bars.map(b => [b.start, b.moved])), [[[5, true], [17, true], [23, true]], [[23, false]]], 'push +5: the rest of the HLV row follows, the CSV bar stays (not linked)');
+    eq(sequenceOf(r5.project, c5, m0).violations.map(x => [x.platform, x.before.phase, x.after.phase, x.overlap]), [['PFAA', 'HKP', 'PAINT', 4]], 'sequenceOf: the hookup-before-paint note after the push');
+    eq(sequenceOf(p0, c0, m0).violations, [], 'sequenceOf: no note before the push');
+    eq(pushBar(r5.project, jkt, -5).project.activities.find(a => a.id === jkt).preds[0].lag, 0, 'push -5 pulls the bar back (undo by hand)');
+    eq(pushBar(p0, rows0[0].bars[1].id, -3).error, 'pull', 'a pull past the previous bar (lag 2 - 3 < 0) is refused');
+    eq([pushBar(p0, 'nope', 1).error, pushBar(p0, jkt, 1.5).error, pushBar(p0, jkt, 0).error], ['missing', 'days', 'days'], 'unknown bar, a fraction and 0 days are refused');
+    const paint = rows5[1].bars[0].id, hkp = rows5[0].bars[2].id, linked = linkAfter(r5.project, hkp, paint);
+    eq(linked.project.activities.find(a => a.id === paint).preds.slice(-1), [{ id: hkp, type: 'FS', lag: 0 }], 'linkAfter: the after bar gets an FS link from the before bar');
+    const c6 = E.solveCPM(linked.project);
+    eq([c6.ES[paint], sequenceOf(linked.project, c6, m0).violations.length], [27, 0], 'linkAfter: paint moves to day 27 (hookup end), the note is gone');
+    eq([linkAfter(linked.project, hkp, paint).error, linkAfter(p0, 'nope', paint).error], ['linked', 'missing'], 'linkAfter: an existing link and an unknown bar are refused');
+  }
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

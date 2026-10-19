@@ -1,0 +1,114 @@
+// F114 Excel sync (XLG-1..4, design board 1): the imported vessel workbook as rows of bars. Push a bar by n days (its incoming lag, so the rest of the
+// row ripples through CPM; api.commit keeps the undo step), read the standard-sequence notes (Link after = an FS link, Keep with note = hidden and
+// saved on the project), and save the workbook back: the Gantt sheet rewritten inside the original package, Name Manager entries following their
+// bars and the milestone sheets computed by Solvarium (xlsxGantt.js followBars), with the write-back report.
+import React from 'react';
+import { useAppRev, Btn, downloadBytes } from './c08kit.jsx';
+import { vesselRows, pushBar, linkAfter, sequenceOf } from '../logic/xlgSync.js';
+import { projectToGanttWorkbook } from '../../io/xlsxGantt.js';
+import { addStrings } from '../../i18n/index.js';
+import xlgsync from '../../i18n/ws/xlgsync.js';
+addStrings(xlgsync);
+
+const MOVED = '#E07B2A', BAR = '#2F5347', PICK = '#C9A227';
+const XLSM = 'application/vnd.ms-excel.sheet.macroEnabled.12';
+const keyOf = (v) => v.platform + '|' + v.before.id + '|' + v.after.id;
+
+export default function F114Window({ api }) {
+  const t = api.t, app = api.app, rev = useAppRev(api);
+  const [pick, setPick] = React.useState(null), [days, setDays] = React.useState('5'), [msg, setMsg] = React.useState(''), [report, setReport] = React.useState(null);
+  const project = api.project(), cpm = api.cpm();
+  const c = app._custom && project && project.key === 'custom' ? app._custom : null;
+  const meta = c && c.meta && c.meta.layout && c.meta.layout.vessels ? c.meta : null;
+  const solved = !!(cpm && cpm.ok);
+  const rows = React.useMemo(() => (meta && solved ? vesselRows(project, cpm, meta) : []), [rev, solved]); // eslint-disable-line react-hooks/exhaustive-deps
+  const seq = React.useMemo(() => (meta && solved ? sequenceOf(project, cpm, meta) : null), [rev, solved]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!meta) return <div className="c4" data-testid="f114" data-help="F114" role="status" style={{ padding: 16 }}>{t('ws.xlgsync.no_book')}</div>;
+  if (!solved) return <div className="c4" data-testid="f114" data-help="F114" role="alert" style={{ padding: 16 }}>{t('ws.xlgsync.unsolved')}</div>;
+
+  const kept = (api.ext('F114') || {}).kept || [];
+  const notes = seq.violations.filter(v => !kept.includes(keyOf(v)));
+  const end = Math.max(1, ...rows.flatMap(r => r.bars.map(b => b.end)));
+  const bar = rows.flatMap(r => r.bars).find(b => b.id === pick) || null;
+  const label = (id) => (project.activities.find(a => a.id === id) || {}).name || id;
+  const fail = (e) => setMsg(t('ws.xlgsync.err_' + e));
+  const commit = (r, text) => { if (r.error) return fail(r.error); const out = api.commit(r.project, text); setMsg(out && out.ok === false ? out.error || '' : text); setReport(null); };
+  const push = () => { const n = Number(days); commit(pushBar(project, pick, Number.isInteger(n) ? n : NaN), t('ws.xlgsync.pushed', { label: bar.label, days: n > 0 ? '+' + n : n })); };
+  const keep = (v) => { api.setExt('F114', { kept: [...kept, keyOf(v)] }, t('ws.xlgsync.keep')); };
+  const save = () => {
+    try {
+      const rep = {}, warnings = [];
+      const buf = projectToGanttWorkbook(project, app.exportRes ? app.exportRes() : cpm, { day0: meta.day0, meta, template: c.kind === 'XLSX' ? c.raw : null, report: rep, warnings });
+      const name = (app.exportBase ? app.exportBase() : 'schedule') + '-solvarium.xlsm';
+      downloadBytes(api, name, new Uint8Array(buf), XLSM);
+      setReport(rep.names ? rep : null); setMsg(t('ws.xlgsync.saved', { name }) + (warnings.length ? ' ' + warnings.join('; ') : ''));
+    } catch (e) { setMsg(t('ws.xlgsync.err_save', { error: e.message || String(e) })); }
+  };
+  const movedN = rows.reduce((n, r) => n + r.bars.filter(b => b.moved).length, 0);
+
+  return (
+    <div className="c4" data-testid="f114" data-help="F114" style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 12, height: '100%', minHeight: 0, padding: 10, boxSizing: 'border-box' }}>
+      <div style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gap: 8, minHeight: 0 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
+          <b>{t('ws.xlgsync.rows')}</b>
+          <span data-testid="f114-picked" style={{ color: '#5C6B60' }}>{bar ? t('ws.xlgsync.picked', { label: bar.label, start: app.fmtDate(bar.start), end: app.fmtDate(bar.end - 1) }) : t('ws.xlgsync.pick')}</span>
+          <label style={{ marginLeft: 'auto', display: 'flex', gap: 4, alignItems: 'center' }}>{t('ws.xlgsync.days')}
+            <input type="number" step="1" value={days} onChange={e => setDays(e.target.value)} data-testid="f114-days" style={{ width: 56 }} />
+          </label>
+          <Btn kind="primary" onClick={push} disabled={!bar} data-testid="f114-push">{t('ws.xlgsync.push')}</Btn>
+          <Btn onClick={() => { if (app.undo) app.undo(); setMsg(''); }} data-testid="f114-undo">{t('ws.xlgsync.undo')}</Btn>
+        </div>
+        <div style={{ overflow: 'auto', border: '1px solid #CFC6B2', borderRadius: 6, background: '#FFF' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', fontSize: 10, color: '#5C6B60', borderBottom: '1px solid #CFC6B2', padding: '2px 0' }}>
+            <span />
+            <span style={{ display: 'flex', justifyContent: 'space-between', paddingRight: 4 }}><span>{app.fmtDate(0)}</span><span>{app.fmtDate(end - 1)}</span></span>
+          </div>
+          {rows.map(r => (
+            <div key={r.id} style={{ display: 'grid', gridTemplateColumns: '140px 1fr', alignItems: 'center', borderBottom: '1px solid #EFE8D6', minHeight: 30 }}>
+              <span style={{ fontSize: 12, padding: '0 8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.name}>{r.name}</span>
+              <div style={{ position: 'relative', height: 22 }}>
+                {r.bars.map(b => (
+                  <button key={b.id} type="button" onClick={() => setPick(b.id)} aria-pressed={pick === b.id} data-testid={'f114-bar-' + b.id} data-moved={b.moved ? '1' : '0'}
+                    title={b.label + ': ' + app.fmtDate(b.start) + ' - ' + app.fmtDate(b.end - 1)}
+                    style={{ position: 'absolute', left: (b.start / end * 100) + '%', width: Math.max(0.4, (b.end - b.start) / end * 100) + '%', top: 2, bottom: 2, padding: 0, border: pick === b.id ? '2px solid ' + PICK : 0, borderRadius: 3,
+                      background: b.moved ? MOVED : BAR, color: '#FFF', fontSize: 10, overflow: 'hidden', whiteSpace: 'nowrap', cursor: 'pointer' }}>{b.label}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: 12, fontSize: 11, color: '#5C6B60', alignItems: 'center' }}>
+          <span data-testid="f114-moved">{t('ws.xlgsync.moved', { n: movedN })}</span>
+          {msg ? <span role="status" data-testid="f114-msg" style={{ color: '#1F2A24' }}>{msg}</span> : null}
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gap: 8, minHeight: 0 }}>
+        <b style={{ fontSize: 12 }}>{t('ws.xlgsync.seq')}</b>
+        <div data-testid="f114-seq" style={{ overflow: 'auto', display: 'grid', gap: 6, alignContent: 'start' }}>
+          {!notes.length ? <span style={{ fontSize: 12 }}>{t('ws.xlgsync.seq_ok')}</span> : notes.map(v => (
+            <div key={keyOf(v)} role="alert" data-testid="f114-note" style={{ border: '1px solid #E3CD98', background: '#F8EED6', color: '#7A5410', borderRadius: 6, padding: '6px 8px', fontSize: 12 }}>
+              {t('ws.xlgsync.seq_row', { platform: v.platform, after: label(v.after.id), before: label(v.before.id), overlap: v.overlap })}
+              <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                <Btn onClick={() => commit(linkAfter(project, v.before.id, v.after.id), t('ws.xlgsync.linked', { before: label(v.before.id), after: label(v.after.id) }))} data-testid="f114-link">{t('ws.xlgsync.link_after')}</Btn>
+                <Btn onClick={() => keep(v)} data-testid="f114-keep">{t('ws.xlgsync.keep')}</Btn>
+              </div>
+            </div>
+          ))}
+          {kept.length ? <span style={{ fontSize: 11, color: '#5C6B60' }}>{t('ws.xlgsync.kept', { n: kept.length })}</span> : null}
+        </div>
+        <div style={{ display: 'grid', gap: 6, fontSize: 12 }}>
+          <Btn kind="primary" onClick={save} data-testid="f114-save">{t('ws.xlgsync.save')}</Btn>
+          {report ? (
+            <div data-testid="f114-report" style={{ border: '1px solid #CFC6B2', borderRadius: 6, padding: 8, display: 'grid', gap: 4 }}>
+              <b>{t('ws.xlgsync.report')}</b>
+              <span>{t('ws.xlgsync.names', { moved: report.names.moved, kept: report.names.kept })}</span>
+              {report.names.orphans.map(o => <span key={o.name} role="alert" style={{ color: '#9B2C1F' }}>{t('ws.xlgsync.orphan', { name: o.name, ref: o.ref })}</span>)}
+              {report.ntp.map(s => <span key={s.sheet}>{t('ws.xlgsync.ntp', { sheet: s.sheet, recomputed: s.recomputed, changed: s.changed.length, kept: s.kept })}</span>)}
+              <span style={{ color: '#5C6B60' }}>{t('ws.xlgsync.recalc')}</span>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
