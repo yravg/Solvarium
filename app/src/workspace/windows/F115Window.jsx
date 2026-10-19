@@ -1,9 +1,11 @@
 // F115 Workbook viewer (XLG-5, design board 2): the imported vessel workbook as Solvarium writes it now (Gantt sheet rewritten, names followed,
 // milestone sheets computed: the bytes Save workbook in F114 downloads), read-only: sheet tabs, name box and formula bar ("computed by Solvarium"
 // on the cells it worked out), cells changed against the original file shaded, negative numbers red. Dates change through the Gantt, not here.
+// XLG-7: "Scenario book" shows the book the chat exports (logic/chatWire.js chatBook): one Gantt sheet and one milestone sheet per scenario.
 import React from 'react';
 import { useAppRev } from './c08kit.jsx';
 import { readBook, changedCells, cellText } from '../logic/xlgView.js';
+import { chatBook } from '../logic/chatWire.js';
 import { projectToGanttWorkbook, colToIdx, idxToCol } from '../../io/xlsxGantt.js';
 import { addStrings } from '../../i18n/index.js';
 import xlgsync from '../../i18n/ws/xlgsync.js';
@@ -15,7 +17,7 @@ const CHANGED = '#FCE8C8', COMPUTED = '#E3EEE6';
 
 export default function F115Window({ api }) {
   const t = api.t, app = api.app, rev = useAppRev(api);
-  const [sheet, setSheet] = React.useState(0), [sel, setSel] = React.useState('A1'), [diff, setDiff] = React.useState(true);
+  const [sheet, setSheet] = React.useState(0), [sel, setSel] = React.useState('A1'), [diff, setDiff] = React.useState(true), [src, setSrc] = React.useState('now'), [book, setBook] = React.useState(null);
   const project = api.project(), cpm = api.cpm();
   const c = app._custom && project && project.key === 'custom' && app._custom.kind === 'XLSX' && app._custom.raw ? app._custom : null;
   const data = React.useMemo(() => {
@@ -26,13 +28,37 @@ export default function F115Window({ api }) {
       return { now, changed: changedCells(was, now), computed: new Map((report.ntp || []).map(n => [n.sheet, new Set(n.computed || [])])) };
     } catch (e) { return { error: e.message || String(e) }; }
   }, [rev, !!c]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (src !== 'book' || !c) return undefined;
+    let live = true; setBook(null);
+    const report = {};
+    chatBook(app, report).then(b => {
+      if (!live) return;
+      if (b.error) { setBook({ error: t(b.error) }); return; }
+      // a scenario sheet is compared with the sheet it copies (the Gantt sheet, the milestone sheet); the table sheets are new and not shaded
+      const now = readBook(b.out.buf), was = readBook(c.raw), sc = report.scenarios || [];
+      const from = new Map(sc.flatMap(x => [[x.sheet, x.from], ...x.ntp.map(n => [n.sheet, n.from])]));
+      const alias = now.map(sh => { const w = was.find(x => x.name === (from.get(sh.name) || sh.name)); return w && { ...w, name: sh.name }; }).filter(Boolean);
+      setBook({ now, changed: new Map([...changedCells(alias, now)].filter(([n]) => alias.some(x => x.name === n))), computed: new Map((report.scenarios || []).flatMap(x => x.ntp).map(n => [n.sheet, new Set(n.computed)])) });
+    }).catch(e => { if (live) setBook({ error: t('ws.xlgsync.err_save', { error: e.message || String(e) }) }); });
+    return () => { live = false; };
+  }, [src, rev, !!c]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!c) return <div className="c4" data-testid="f115" data-help="F115" role="status" style={{ padding: 16 }}>{t('ws.xlgsync.no_book')}</div>;
   if (!data) return <div className="c4" data-testid="f115" data-help="F115" role="alert" style={{ padding: 16 }}>{t('ws.xlgsync.unsolved')}</div>;
-  if (data.error) return <div className="c4" data-testid="f115" data-help="F115" role="alert" style={{ padding: 16 }}>{t('ws.xlgsync.err_save', { error: data.error })}</div>;
+  const pickSrc = (v) => { setSrc(v); setSheet(0); setSel('A1'); };
+  const srcBar = (
+    <div role="radiogroup" aria-label={t('ws.xlgview.source')} style={{ display: 'flex', gap: 4 }}>
+      {['now', 'book'].map(k => <button key={k} type="button" role="radio" aria-checked={src === k} onClick={() => pickSrc(k)} data-testid={'f115-src-' + k}
+        style={{ padding: '2px 8px', border: '1px solid #CFC6B2', borderRadius: 4, background: src === k ? '#2F5347' : '#FFF', color: src === k ? '#FFF' : '#1F2A24', cursor: 'pointer' }}>{t('ws.xlgview.src_' + k)}</button>)}
+    </div>
+  );
+  if (src === 'book' && (!book || book.error)) return <div className="c4" data-testid="f115" data-help="F115" style={{ padding: 16, display: 'grid', gap: 8, alignContent: 'start' }}>{srcBar}<span role={book ? 'alert' : 'status'} data-testid="f115-book-msg">{book ? book.error : t('ws.xlgview.building')}</span></div>;
+  if (src === 'now' && data.error) return <div className="c4" data-testid="f115" data-help="F115" role="alert" style={{ padding: 16 }}>{t('ws.xlgsync.err_save', { error: data.error })}</div>;
 
-  const sh = data.now[Math.min(sheet, data.now.length - 1)];
+  const view = src === 'book' ? book : data;
+  const sh = view.now[Math.min(sheet, view.now.length - 1)];
   const byRef = new Map(sh.cells.map(x => [x.ref, x]));
-  const changed = data.changed.get(sh.name) || new Set(), computed = data.computed.get(sh.name) || new Set();
+  const changed = view.changed.get(sh.name) || new Set(), computed = view.computed.get(sh.name) || new Set();
   let maxR = 1, maxC = 1;
   for (const x of sh.cells) { const m = /^([A-Z]+)(\d+)$/.exec(x.ref); maxR = Math.max(maxR, +m[2]); maxC = Math.max(maxC, colToIdx(m[1])); }
   const nR = Math.min(maxR, MAX_R), nC = Math.min(maxC, MAX_C);
@@ -41,7 +67,8 @@ export default function F115Window({ api }) {
 
   return (
     <div className="c4" data-testid="f115" data-help="F115" style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gap: 6, height: '100%', minHeight: 0, padding: 10, boxSizing: 'border-box', fontSize: 12 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr auto', gap: 6, alignItems: 'center' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'auto 80px 1fr auto', gap: 6, alignItems: 'center' }}>
+        {srcBar}
         <span data-testid="f115-namebox" aria-label={t('ws.xlgview.namebox')} style={{ border: '1px solid #CFC6B2', padding: '3px 6px', fontFamily: 'monospace' }}>{sel}</span>
         <span data-testid="f115-formula" style={{ border: '1px solid #CFC6B2', padding: '3px 6px', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {cur ? (cur.f ? '=' + cur.f : cellText(cur)) : ''}
@@ -69,10 +96,10 @@ export default function F115Window({ api }) {
         </table>
       </div>
       <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }} role="tablist" aria-label={t('ws.xlgview.sheets')}>
-        {data.now.map((s, i) => (
+        {view.now.map((s, i) => (
           <button key={s.name} type="button" role="tab" aria-selected={s === sh} onClick={() => { setSheet(i); setSel('A1'); }} data-testid={'f115-tab-' + i}
             style={{ padding: '3px 10px', border: '1px solid #CFC6B2', borderTop: 0, background: s === sh ? '#FFF' : '#EFE8D6', fontStyle: s.hidden ? 'italic' : undefined, cursor: 'pointer' }}>
-            {s.name}{(data.changed.get(s.name) || new Set()).size ? ' *' : ''}
+            {s.name}{(view.changed.get(s.name) || new Set()).size ? ' *' : ''}
           </button>
         ))}
         {maxR > MAX_R || maxC > MAX_C ? <span style={{ marginLeft: 'auto', color: '#5C6B60' }}>{t('ws.xlgview.capped', { r: nR, c: nC, rows: maxR, cols: maxC })}</span> : null}
