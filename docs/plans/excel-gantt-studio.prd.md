@@ -66,18 +66,23 @@ first, then golden files from JS and the Rust port (rust-mixed / rust-mixed-port
 fallback (`engineApi`).
 
 - **XLG-2 / RS-XLG.1 sequence check** `app/src/analysis/xlg/sequence.js` `sequenceCheck({ acts, platforms, rules })`:
-  `acts = [{ id, label, start, end }]` (engine days, end exclusive), `platforms = [code]`, `rules = [{ before, after }]`
-  over phase keys; phase and platform come from the label (`phaseOf`, `platformOf`). Output
+  `acts = [{ id, label, start, end }]` (engine days, end exclusive), `platforms = [{ code, donor }]` (a removal names the donor
+  platform, so it counts for the platform the donor feeds), `rules = [{ before, after }]` over phase keys; phase and platform
+  come from the label (`phaseOf`, `platformOf`). Per platform and rule the last-ending `before` against the first-starting `after`. Output
   `{ violations: [{ platform, before: { id, phase, end }, after: { id, phase, start }, overlap }], checked }`, sorted by
   platform then rule order. A label with no platform or no phase is skipped (counted in `checked.skipped`).
 - **XLG-3 / RS-XLG.2 names follow bars** `app/src/io/xlsxNames.js` `remapNames({ names, sheet, oldSpans, newSpans })`:
   a name whose formula is one cell of the Gantt sheet inside an old span's merge moves to the same span's new top-left;
   output `{ names: [{ name, ref }], moved, kept, orphans: [{ name, ref, reason }] }`. `patchWorkbookXml` applies it to
   `xl/workbook.xml` and sets `<calcPr fullCalcOnLoad="1"/>`.
-- **XLG-4 / RS-XLG.3 NTP evaluator** `app/src/io/xlsxNtp.js` `evalNtp({ cells, names, merges, header, sheetName })`:
+- **XLG-4 / RS-XLG.3 NTP evaluator** `app/src/io/xlsxNtp.js` `evalNtp({ sheet, cells, names, gantt: { sheet, cells, merges } })`
+  (`gantt.cells` = the Gantt sheet's values above the body: the date row and the sheet-name cell; shared formulas are expanded
+  by the JS glue `ntpSheetCells` before the call):
   numbers, strings, `+ - * /`, same-sheet refs and ranges, `MAX` / `MIN` / `IF` / `IFNA` / `IFERROR`, `INDIRECT(ADDRESS(r, c, , , sheet_name))`
   and `GetFirstColumnOfMerge(name)` / `GetLastColumnOfMerge(name)` over the new merges. Output per formula cell
-  `{ ref, value, cached, changed }` plus `{ recomputed, kept }`. Values are stored as the cells' cached `<v>`.
+  `{ ref, value, cached, changed, how }` plus `{ recomputed, kept }`. Values are stored as the cells' cached `<v>`.
+  Evidence (the owner's vessel workbook, not committed): 227 of 227 formulas on two sheets recomputed equal to Excel's cached values; push of the
+  a mid-campaign jacket bar on the HLV row by 5 days moved 15 names, changed 37 NTP cells, 0 orphans, and raised 4 hookup-before-paint notes.
 - **XLG-8 / RS-XLG.4 vessel tracks** `app/src/analysis/xlg/tracks.js`: `utmToLatLon({ e, n, zone, south })` (WGS84,
   Krüger series), `vesselTracks({ acts, vessels, coords, day0, speedKn })` -> per vessel per day
   `{ day, state: 'work'|'transit'|'idle', at|from|to, lat, lon }`, transits with distance (nmi, haversine) and hours,
