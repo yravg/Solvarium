@@ -1,0 +1,82 @@
+// F115 Workbook viewer (XLG-5, design board 2): the imported vessel workbook as Solvarium writes it now (Gantt sheet rewritten, names followed,
+// milestone sheets computed: the bytes Save workbook in F114 downloads), read-only: sheet tabs, name box and formula bar ("computed by Solvarium"
+// on the cells it worked out), cells changed against the original file shaded, negative numbers red. Dates change through the Gantt, not here.
+import React from 'react';
+import { useAppRev } from './c08kit.jsx';
+import { readBook, changedCells, cellText } from '../logic/xlgView.js';
+import { projectToGanttWorkbook, colToIdx, idxToCol } from '../../io/xlsxGantt.js';
+import { addStrings } from '../../i18n/index.js';
+import xlgsync from '../../i18n/ws/xlgsync.js';
+addStrings(xlgsync);
+
+// ponytail: plain DOM grid capped at 300 rows x 120 columns (the day columns of a long campaign run past it); virtualise if planners need the whole sheet here
+const MAX_R = 300, MAX_C = 120;
+const CHANGED = '#FCE8C8', COMPUTED = '#E3EEE6';
+
+export default function F115Window({ api }) {
+  const t = api.t, app = api.app, rev = useAppRev(api);
+  const [sheet, setSheet] = React.useState(0), [sel, setSel] = React.useState('A1'), [diff, setDiff] = React.useState(true);
+  const project = api.project(), cpm = api.cpm();
+  const c = app._custom && project && project.key === 'custom' && app._custom.kind === 'XLSX' && app._custom.raw ? app._custom : null;
+  const data = React.useMemo(() => {
+    if (!c || !cpm || !cpm.ok) return null;
+    try {
+      const report = {}, bytes = projectToGanttWorkbook(project, app.exportRes ? app.exportRes() : cpm, { day0: c.meta.day0, meta: c.meta, template: c.raw, report, strictTemplate: true });
+      const now = readBook(bytes), was = readBook(c.raw);
+      return { now, changed: changedCells(was, now), computed: new Map((report.ntp || []).map(n => [n.sheet, new Set(n.computed || [])])) };
+    } catch (e) { return { error: e.message || String(e) }; }
+  }, [rev, !!c]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!c) return <div className="c4" data-testid="f115" data-help="F115" role="status" style={{ padding: 16 }}>{t('ws.xlgsync.no_book')}</div>;
+  if (!data) return <div className="c4" data-testid="f115" data-help="F115" role="alert" style={{ padding: 16 }}>{t('ws.xlgsync.unsolved')}</div>;
+  if (data.error) return <div className="c4" data-testid="f115" data-help="F115" role="alert" style={{ padding: 16 }}>{t('ws.xlgsync.err_save', { error: data.error })}</div>;
+
+  const sh = data.now[Math.min(sheet, data.now.length - 1)];
+  const byRef = new Map(sh.cells.map(x => [x.ref, x]));
+  const changed = data.changed.get(sh.name) || new Set(), computed = data.computed.get(sh.name) || new Set();
+  let maxR = 1, maxC = 1;
+  for (const x of sh.cells) { const m = /^([A-Z]+)(\d+)$/.exec(x.ref); maxR = Math.max(maxR, +m[2]); maxC = Math.max(maxC, colToIdx(m[1])); }
+  const nR = Math.min(maxR, MAX_R), nC = Math.min(maxC, MAX_C);
+  const cur = byRef.get(sel);
+  const cols = Array.from({ length: nC }, (_, i) => idxToCol(i + 1));
+
+  return (
+    <div className="c4" data-testid="f115" data-help="F115" style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gap: 6, height: '100%', minHeight: 0, padding: 10, boxSizing: 'border-box', fontSize: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr auto', gap: 6, alignItems: 'center' }}>
+        <span data-testid="f115-namebox" aria-label={t('ws.xlgview.namebox')} style={{ border: '1px solid #CFC6B2', padding: '3px 6px', fontFamily: 'monospace' }}>{sel}</span>
+        <span data-testid="f115-formula" style={{ border: '1px solid #CFC6B2', padding: '3px 6px', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {cur ? (cur.f ? '=' + cur.f : cellText(cur)) : ''}
+          {cur && computed.has(sel) ? <b style={{ marginLeft: 8, color: '#2F5347', fontFamily: 'inherit' }}>{t('ws.xlgview.computed')}</b> : null}
+        </span>
+        <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><input type="checkbox" checked={diff} onChange={e => setDiff(e.target.checked)} data-testid="f115-diff" />{t('ws.xlgview.diff')}</label>
+      </div>
+      <div style={{ overflow: 'auto', border: '1px solid #CFC6B2', background: '#FFF', minHeight: 0 }}>
+        <table data-testid="f115-grid" style={{ borderCollapse: 'collapse', fontSize: 11 }}>
+          <thead><tr><th style={{ position: 'sticky', top: 0, left: 0, zIndex: 2, background: '#EFE8D6' }} />{cols.map(cl => <th key={cl} scope="col" style={{ position: 'sticky', top: 0, background: '#EFE8D6', padding: '0 4px', fontWeight: 500 }}>{cl}</th>)}</tr></thead>
+          <tbody>
+            {Array.from({ length: nR }, (_, r) => (
+              <tr key={r}>
+                <th scope="row" style={{ position: 'sticky', left: 0, background: '#EFE8D6', padding: '0 4px', fontWeight: 500 }}>{r + 1}</th>
+                {cols.map(cl => {
+                  const ref = cl + (r + 1), x = byRef.get(ref), text = x ? cellText(x) : '';
+                  const bg = diff && changed.has(ref) ? CHANGED : computed.has(ref) ? COMPUTED : undefined;
+                  return <td key={ref} onClick={() => setSel(ref)} data-ref={ref} data-changed={diff && changed.has(ref) ? '1' : undefined}
+                    style={{ border: '1px solid #EFE8D6', padding: '0 4px', minWidth: 28, maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'cell',
+                      background: bg, outline: sel === ref ? '2px solid #2F5347' : undefined, color: typeof (x && x.v) === 'number' && x.v < 0 ? '#9B2C1F' : undefined }}>{text}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }} role="tablist" aria-label={t('ws.xlgview.sheets')}>
+        {data.now.map((s, i) => (
+          <button key={s.name} type="button" role="tab" aria-selected={s === sh} onClick={() => { setSheet(i); setSel('A1'); }} data-testid={'f115-tab-' + i}
+            style={{ padding: '3px 10px', border: '1px solid #CFC6B2', borderTop: 0, background: s === sh ? '#FFF' : '#EFE8D6', fontStyle: s.hidden ? 'italic' : undefined, cursor: 'pointer' }}>
+            {s.name}{(data.changed.get(s.name) || new Set()).size ? ' *' : ''}
+          </button>
+        ))}
+        {maxR > MAX_R || maxC > MAX_C ? <span style={{ marginLeft: 'auto', color: '#5C6B60' }}>{t('ws.xlgview.capped', { r: nR, c: nC, rows: maxR, cols: maxC })}</span> : null}
+      </div>
+    </div>
+  );
+}

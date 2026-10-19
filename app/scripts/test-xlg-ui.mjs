@@ -56,6 +56,14 @@ try {
   await pg.click(tid('f114-keep'));
   await pg.waitForFunction(() => /1 kept with a note/.test(document.querySelector('[data-testid="f114-seq"]').innerText), null, { timeout: 10000 });
   ok(!(await pg.locator(tid('f114-note')).count()), 'Keep with note: the note is hidden and counted');
+  await pg.click(tid('f114-view'));
+  await pg.waitForSelector(tid('f115-grid'), { timeout: 20000 });
+  const tabs = await pg.locator('[data-testid^="f115-tab-"]').allInnerTexts();
+  ok(tabs.length === 2 && tabs.every(s => s.endsWith(" *")), 'viewer: every sheet as a tab, the Gantt and NTP sheets marked changed: ' + tabs.join(', '));
+  await pg.locator('[data-testid^="f115-tab-"]', { hasText: 'NTP' }).click();
+  await pg.click('[data-testid="f115-grid"] td[data-ref="B2"]');
+  const bar = await pg.innerText(tid('f115-formula'));
+  ok(/^=/.test(bar) && /computed by Solvarium/.test(bar) && (await pg.getAttribute('[data-testid="f115-grid"] td[data-ref="B2"]', 'data-changed')) === '1', 'viewer: NTP B2 shows its formula, computed by Solvarium, shaded as changed');
   ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join('; ') : ''));
 } catch (e) { ok(false, 'run: ' + e.message.split('\n')[0]); }
 await browser.close();

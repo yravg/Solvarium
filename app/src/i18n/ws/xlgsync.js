@@ -30,5 +30,11 @@ const S = {
   'ws.xlgsync.ntp': ['{sheet}: {recomputed} formulas computed by Solvarium, {changed} changed, {kept} kept as cached', '{sheet}: {recomputed} rumus dihitung Solvarium, {changed} berubah, {kept} tetap dari cache'],
   'ws.xlgsync.recalc': ['Excel recalculates every formula when the file opens.', 'Excel menghitung ulang semua rumus saat berkas dibuka.'],
   'ws.xlgsync.err_save': ['The workbook could not be written: {error}', 'Workbook tidak dapat ditulis: {error}'],
+  'ws.xlgview.namebox': ['Cell', 'Sel'],
+  'ws.xlgview.computed': ['computed by Solvarium', 'dihitung Solvarium'],
+  'ws.xlgview.diff': ['Shade cells changed since the import', 'Arsir sel yang berubah sejak impor'],
+  'ws.xlgview.sheets': ['Sheets', 'Sheet'],
+  'ws.xlgview.capped': ['Showing {r} of {rows} rows, {c} of {cols} columns', 'Menampilkan {r} dari {rows} baris, {c} dari {cols} kolom'],
+  'ws.xlgview.open': ['Open in viewer', 'Buka di penampil'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
