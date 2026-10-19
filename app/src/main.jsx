@@ -7,10 +7,12 @@ import './motion.css';
 import { registerFonts } from './i18n/fonts.js';
 import { installColResize } from './util/colResize.js';
 import { installModalFocus } from './util/modalFocus.js';
+import { installMotion } from './util/motion.js';
 
 registerFonts();
 installColResize();
 installModalFocus(); // T-17-14 (QA-18): dialogs trap Tab and give focus back on close
+installMotion(); // motion.css exit animations and the sliding tab underline
 try { if (Object.keys(localStorage).some(k => /^airl\.ws\.(F39|F40|F50|F56)\./.test(k))) import('./workspace/logic/appearanceBoot.js').catch(() => {}); } catch { /* no storage */ }
 
 // T-15-01: /welcome (or ?landing) is the public landing page; everything else is the app.

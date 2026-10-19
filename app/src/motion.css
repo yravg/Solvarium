@@ -4,8 +4,10 @@
    Portable on purpose (web, WebView2 on Windows, WKWebView on macOS): only opacity / filter and the individual
    translate / scale properties (Safari 14.1+), so a transform that centres a dialog is never overwritten; cubic-bezier
    easing only (no linear() or @starting-style). Every selector is wrapped in :where() (specificity 0), so a component
-   that already sets its own animation (.overlay, .pop, .drawer, .ws-fly ...) keeps it. Enter only: exit needs the
-   component to delay its unmount. Reduced motion: nothing here runs, and the Appearance motion switch stops it too. */
+   that already sets its own animation (.overlay, .pop, .drawer, .ws-fly ...) keeps it. Exit: util/motion.js puts a removed
+   layer back as an inert copy marked data-mo-exit and these rules play the enter keyframes in reverse (:root + doubled
+   attribute outranks a component's own class animation, no !important, so the Appearance switch still stops it).
+   Tab ink: the underline util/motion.js adds to each tablist. Reduced motion: nothing here runs. */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes mo-fade { from { opacity: 0; } }
   @keyframes mo-dialog { from { opacity: 0; filter: blur(4px); scale: .9; } }
@@ -18,6 +20,16 @@
   :where([role="menu"]) { animation: mo-menu .16s cubic-bezier(.16, 1, .3, 1); transform-origin: top; }
   :where([role="tooltip"]) { animation: mo-tip .12s ease-out; transform-origin: bottom; }
   :where([role="tabpanel"], .gsf-back, .gsd-back, .gsd-sortback) { animation: mo-fade .2s ease-in-out; }
+
+  :root [data-mo-exit][data-mo-exit] { pointer-events: none; }
+  :root [data-mo-exit="dialog"][data-mo-exit], :root [data-mo-exit="overlay"][data-mo-exit] > * { animation: mo-dialog .15s ease-in reverse forwards; }
+  :root [data-mo-exit="pop"][data-mo-exit] { animation: mo-pop .15s ease-in reverse forwards; transform-origin: top; }
+  :root [data-mo-exit="menu"][data-mo-exit] { animation: mo-menu .12s ease-in reverse forwards; transform-origin: top; }
+  :root [data-mo-exit="tip"][data-mo-exit] { animation: mo-tip .1s ease-in reverse forwards; }
+  :root [data-mo-exit="overlay"][data-mo-exit] { animation: mo-fade .15s ease-in reverse forwards; }
+
+  .mo-tab-ink { position: absolute; left: 0; top: 0; z-index: 1; height: 2px; border-radius: 2px; background: var(--accent, #0E7C6B); pointer-events: none;
+    transition: translate .3s cubic-bezier(.34, 1.2, .64, 1), width .3s cubic-bezier(.34, 1.2, .64, 1), opacity .15s; }
 
   :where(button, [role="tab"], [role="menuitem"]) { transition: scale .1s ease-out; }
   :where(button:not(:disabled):active, [role="tab"]:active, [role="menuitem"]:active) { scale: .97; }
