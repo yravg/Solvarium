@@ -4,7 +4,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { strToU8 } from 'fflate';
 import { utmToLatLon, parseUtmText, nmiBetween, vesselTracks } from '../src/analysis/xlg/tracks.js';
-import { readFieldCoords, readGanttWorkbook } from '../src/io/xlsxGantt.js';
+import { readFieldCoords, readGanttWorkbook, ganttToProject } from '../src/io/xlsxGantt.js';
+import * as E from '../src/engine/engine.js';
+import { serializeProject, reviveProject } from '../src/projects/store.js';
+import { synthBook } from './xlg-synth.mjs';
 import { clientFixture } from './fixtures.mjs';
 import { tracksInput, projector, chainX } from '../src/workspace/logic/xlgMap.js';
 
@@ -52,7 +55,8 @@ ok(near(nmiBetween({ lat: 0, lon: 99 }, { lat: 0, lon: 100 }), DEG1, 1e-6), `1 d
 // HLV: PF-01 JKT d0-2, WOW d3 (no platform), Touch Up Paint PF-02 d4-5, Remove TS (PF-03) d9-10.
 //   d3: left PF-01 at d3, 60.040540 nmi = 6.004054 h; mid-day d3 = 12 h > 6.0 h -> arrived: idle at PF-02
 //   d6-8: PF-02 -> PF-03 9 deg = 540.364861 nmi = 54.036486 h; fraction 12/h, 36/h, 60/h > 1 -> d6, d7 transit, d8 idle at PF-03
-// DSV: PF-02 hookup d5-6 -> SIMOPS d5 at PF-02 (HLV d4-5). Before d5 / after d6: idle at PF-02 (ASSUMED rule).
+// DSV: PF-02 hookup d5-6 -> SIMOPS d5 at PF-02 (HLV d4-5). Before d5 / after d6: standby (idle) at PF-02 (owner decision 2026-10-19),
+//   so d4 (HLV works PF-02, DSV stands by there) is a 'standby' SIMOPS; d3 (HLV idle, DSV idle, nobody works) is none.
 {
   const coords = [{ code: 'PF-01', lat: 0, lon: 99 }, { code: 'PF-02', lat: 0, lon: 100 }, { code: 'PF-03', lat: 0, lon: 109 }];
   const acts = [
@@ -73,7 +77,12 @@ ok(near(nmiBetween({ lat: 0, lon: 99 }, { lat: 0, lon: 100 }), DEG1, 1e-6), `1 d
   const d6 = H.days[6], d7 = H.days[7];
   ok(d6.from === 'PF-02' && d6.to === 'PF-03' && d6.lat === 0 && near(d6.lon, 100 + 9 * 12 / 54.036486, 1e-8) && near(d7.lon, 100 + 9 * 36 / 54.036486, 1e-8), `transit positions d6 ${d6.lon}, d7 ${d7.lon}`);
   ok(JSON.stringify(Object.keys(H.days[0])) === '["day","state","act","at","lat","lon"]' && JSON.stringify(Object.keys(d6)) === '["day","state","from","to","lat","lon"]' && H.days[0].act === 'H1', 'day key order');
-  ok(JSON.stringify(r.simops) === '[{"day":5,"platform":"PF-02","vessels":["HLV","DSV"]}]', `SIMOPS ${JSON.stringify(r.simops)}`);
+  ok(JSON.stringify(r.simops) === '[{"day":4,"platform":"PF-02","kind":"standby","vessels":["HLV"],"standby":["DSV"]},{"day":5,"platform":"PF-02","kind":"work","vessels":["HLV","DSV"],"standby":[]}]', `SIMOPS ${JSON.stringify(r.simops)}`);
+  // two working + one standing by stays 'work' and lists the standby vessel; a vessel in transit never counts
+  const r4 = vesselTracks({ acts: [{ id: 'a', label: 'PF-01', vessel: 'A', start: 0, end: 2 }, { id: 'b', label: 'PF-01', vessel: 'B', start: 1, end: 2 }, { id: 'c', label: 'PF-01', vessel: 'C', start: 0, end: 1 }, { id: 'd', label: 'PF-02', vessel: 'C', start: 9, end: 10 }],
+    vessels: ['A', 'B', 'C'], coords: [{ code: 'PF-01', lat: 0, lon: 99 }, { code: 'PF-02', lat: 0, lon: 109 }], speedKn: 10, day1: 2 });
+  ok(JSON.stringify(r4.simops) === '[{"day":0,"platform":"PF-01","kind":"work","vessels":["A","C"],"standby":["B"]},{"day":1,"platform":"PF-01","kind":"work","vessels":["A","B"],"standby":[]}]',
+    `SIMOPS kinds: d0 A + C work, B stands by (before its first bar); d1 C sails, A + B work ${JSON.stringify(r4.simops)}`);
   ok(r.chain.map(c => c.code + '@' + c.first).join(' ') === 'PF-01@0 PF-02@4 PF-03@9' && near(r.chain[2].nmi, DEG1 + 540.364861, 3e-6), `chain ${JSON.stringify(r.chain)}`);
   ok(r.unlocated === 1 && JSON.stringify(Object.keys(r)) === '["platforms","vessels","simops","chain","unlocated"]', 'one unlocated act, output key order');
   // longest code wins (PF-1 vs PF-10), a code inside a longer token does not match
@@ -114,8 +123,8 @@ ok(near(nmiBetween({ lat: 0, lon: 99 }, { lat: 0, lon: 100 }), DEG1, 1e-6), `1 d
     { id: 'START', name: 'start', req: {} }, { id: 'a', name: 'PF-01 JKT', req: { V: 1 } }, { id: 'b', name: 'PF-02', req: { V: 1, W: 1 } }, { id: 'c', name: 'PF-02', req: { W: 1 } }] };
   const cpm = { ES: { START: 0, a: 0, b: 2, c: 3 }, EF: { START: 0, a: 2, b: 4, c: 5 } };
   const inp = tracksInput(project, cpm, [{ code: 'PF-01', e: 1, n: 2 }], { speedKn: 10 });
-  ok(JSON.stringify(inp) === '{"acts":[{"id":"a","label":"PF-01 JKT","vessel":"V","start":0,"end":2},{"id":"c","label":"PF-02","vessel":"W","start":3,"end":5}],"vessels":["V","W"],"coords":[{"code":"PF-01","e":1,"n":2}],"zone":47,"south":false,"speedKn":10}',
-    'tracksInput: one act per activity on exactly one vessel, ES .. EF');
+  ok(JSON.stringify(inp) === '{"acts":[{"id":"a","label":"PF-01 JKT","vessel":"V","start":0,"end":2},{"id":"b","label":"PF-02","vessel":"V","start":2,"end":4},{"id":"b","label":"PF-02","vessel":"W","start":2,"end":4},{"id":"c","label":"PF-02","vessel":"W","start":3,"end":5}],"vessels":["V","W"],"coords":[{"code":"PF-01","e":1,"n":2}],"zone":47,"south":false,"speedKn":10}',
+    'tracksInput: one act per vessel of each activity (b on V and W puts both at PF-02), ES .. EF');
   ok(tracksInput(project, null, []).acts.length === 0, 'tracksInput: no CPM yet -> no acts');
   const pr = projector([{ lat: 0, lon: 99 }, { lat: 1, lon: 100 }], 240, 140, 20);
   const [x0, y0] = pr(0, 99), [x1, y1] = pr(1, 100);
@@ -126,6 +135,16 @@ ok(near(nmiBetween({ lat: 0, lon: 99 }, { lat: 0, lon: 100 }), DEG1, 1e-6), `1 d
   ok(chainX(d[0], r.chain, by, 200, 0) === 0 && chainX(d[9], r.chain, by, 200, 0) === 200, 'chainX: platforms at the chain ends');
   ok(near(chainX(d[1], r.chain, by, 200, 0), 200 * (0.5 * 24) / 60.04054, 0.05), `chainX: first transit day at the mid-day fraction (${chainX(d[1], r.chain, by, 200, 0)})`);
   ok(chainX({ day: 0, state: 'idle', at: null, lat: null, lon: null }, r.chain, by, 200) === null, 'chainX: no position -> null');
+}
+
+// --- the coordinates ride on the project, so a saved version keeps the map (store.js serializeProject / reviveProject)
+{
+  const g = readGanttWorkbook(synthBook().book), coords = [{ code: 'PF-01', e: 612345, n: 456789 }];
+  g.meta.fieldCoords = coords;
+  const back = reviveProject(E, serializeProject(ganttToProject(g).project));
+  ok(JSON.stringify(back.fieldCoords) === JSON.stringify(coords), `saved version keeps fieldCoords ${JSON.stringify(back.fieldCoords)}`);
+  g.meta.fieldCoords = [];
+  ok(!('fieldCoords' in ganttToProject(g).project), 'a workbook without coordinates adds no project field');
 }
 
 // --- optional: the owner's workbooks, counts only

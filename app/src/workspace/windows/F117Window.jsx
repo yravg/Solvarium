@@ -1,6 +1,7 @@
 // F117 Vessel movement (XLG-9): the imported vessel Gantt on a field map (inline SVG, platforms from the workbook's FIELD COORDINATES sheet,
 // projected lat / lon, no tiles) with a day slider and the vessel markers, and a time-location chart (platforms in visit order across, spaced by
-// straight-line nmi; days down) with the SIMOPS circles. Numbers: analysis/xlg/tracks.js through engineApi.xlgTracks (Rust when loaded).
+// straight-line nmi; days down) with the SIMOPS circles (dashed and lighter when one vessel works and the others stand by). The coordinates
+// ride on the project (project.fieldCoords), so a saved version keeps the map. Numbers: analysis/xlg/tracks.js through engineApi.xlgTracks (Rust when loaded).
 import React from 'react';
 import { vesselTracks } from '../../analysis/xlg/tracks.js';
 import { engineApi } from '../../engine/engineApi.js';
@@ -15,7 +16,7 @@ export default function F117Window({ api }) {
   const [opt, setOpt] = React.useState(() => ({ speedKn: pf.get('speed', 8), zone: pf.get('zone', 47), south: pf.get('south', false) }));
   const [day, setDay] = React.useState(0);
   const set = (k, v, pk) => { pf.set(pk, v); setOpt(o => ({ ...o, [k]: v })); };
-  const project = api.project(), cpm = api.cpm(), meta = api.app._custom && api.app._custom.meta, coords = (meta && meta.fieldCoords) || NONE;
+  const project = api.project(), cpm = api.cpm(), coords = (project && project.fieldCoords) || NONE;
   const res = React.useMemo(() => {
     if (!project || !coords.length || !cpm) return null;
     try { return engineApi.xlgTracks(tracksInput(project, cpm, coords, opt), vesselTracks); } catch (e) { return { error: (e && e.message) || String(e) }; }
@@ -33,6 +34,8 @@ export default function F117Window({ api }) {
   const at = ok && res.platforms.length ? projector(res.platforms, MW, MH) : null, byCode = ok ? new Map(res.platforms.map(p => [p.code, p])) : new Map();
   const simopsToday = ok ? res.simops.filter(s => s.day === d0 + d) : [];
   const short = ok ? vs.reduce((n, v) => n + v.transits.filter(x => x.slackH < 0).length, 0) : 0;
+  const ring = (s) => (s.kind === 'work' ? { stroke: '#B4532A' } : { stroke: '#B4532A', strokeOpacity: 0.45, strokeDasharray: '2 2' });
+  const who = (s) => s.vessels.map(id => name.get(id)).join(', ') + (s.standby.length ? '; ' + t('ws.xlgmap.standby_by', { v: s.standby.map(id => name.get(id)).join(', ') }) : '');
   const stateText = (x) => (!x || x.lat == null ? t('ws.xlgmap.st_none') : x.state === 'transit' ? t('ws.xlgmap.st_transit', { a: x.from, b: x.to }) : t('ws.xlgmap.st_' + x.state, { p: x.at }));
   const num = (v) => (v === '' ? NaN : +v);
   return (
@@ -50,7 +53,8 @@ export default function F117Window({ api }) {
         {ok ? (<>
           <div className="c4-kpis">
             <Kpi label={t('ws.xlgmap.platforms')} value={res.platforms.length} testid="f117-platforms" />
-            <Kpi label={t('ws.xlgmap.simops')} value={new Set(res.simops.map(s => s.day)).size} sub={t('ws.xlgmap.simops_sub')} testid="f117-simops" />
+            <Kpi label={t('ws.xlgmap.simops')} value={new Set(res.simops.filter(s => s.kind === 'work').map(s => s.day)).size} sub={t('ws.xlgmap.simops_sub')} testid="f117-simops" />
+            <Kpi label={t('ws.xlgmap.standby')} value={new Set(res.simops.filter(s => s.kind === 'standby').map(s => s.day)).size} sub={t('ws.xlgmap.standby_sub')} testid="f117-standby" />
             <Kpi label={t('ws.xlgmap.short')} value={short} sub={t('ws.xlgmap.short_sub')} testid="f117-short" />
             <Kpi label={t('ws.xlgmap.unlocated')} value={res.unlocated} testid="f117-unlocated" />
           </div>
@@ -64,8 +68,8 @@ export default function F117Window({ api }) {
             <Sec title={t('ws.xlgmap.map')} testid="f117-map">
               <svg viewBox={`0 0 ${MW} ${MH}`} width={MW} height={MH} role="img" aria-label={t('ws.xlgmap.map_aria', { d: date(d), n: res.platforms.length })} style={{ background: '#EAF2F8', maxWidth: '100%' }}>
                 {vs.flatMap(v => v.transits.map((x, i) => { const [ax, ay] = at(byCode.get(x.from).lat, byCode.get(x.from).lon), [bx, by] = at(byCode.get(x.to).lat, byCode.get(x.to).lon); return <line key={v.id + i} x1={ax} y1={ay} x2={bx} y2={by} stroke={color.get(v.id)} strokeOpacity="0.25" strokeDasharray="4 3" />; }))}
-                {res.platforms.map(p => { const [x, y] = at(p.lat, p.lon), so = simopsToday.some(s => s.platform === p.code); return (
-                  <g key={p.code}>{so ? <circle cx={x} cy={y} r="9" fill="none" stroke="#B4532A" strokeWidth="2" data-testid="f117-map-simops" /> : null}
+                {res.platforms.map(p => { const [x, y] = at(p.lat, p.lon), so = simopsToday.find(s => s.platform === p.code); return (
+                  <g key={p.code}>{so ? <circle cx={x} cy={y} r="9" fill="none" {...ring(so)} strokeWidth="2" data-testid={so.kind === 'work' ? 'f117-map-simops' : 'f117-map-standby'}><title>{p.code + ': ' + who(so)}</title></circle> : null}
                     <rect x={x - 3} y={y - 3} width="6" height="6" fill="#4A5563" /><text x={x + 6} y={y - 5} fontSize="9" fill="#334">{p.code}</text></g>); })}
                 {vs.map(v => { const x = v.days[d]; if (!x || x.lat == null) return null; const [px, py] = at(x.lat, x.lon); return (
                   <circle key={v.id} cx={px} cy={py} r="5" fill={color.get(v.id)} stroke="#fff" strokeWidth="1.5" data-testid="f117-marker"><title>{name.get(v.id) + ': ' + stateText(x)}</title></circle>); })}
@@ -75,6 +79,8 @@ export default function F117Window({ api }) {
               <table className="c4-tbl"><thead><tr><th>{t('ws.xlgmap.vessel')}</th><th>{t('ws.xlgmap.state')}</th></tr></thead>
                 <tbody>{vs.map(v => <tr key={v.id}><td><i aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 5, background: color.get(v.id), marginRight: 6 }} />{name.get(v.id)}</td><td>{stateText(v.days[d])}</td></tr>)}</tbody></table>
               <div className="c4-note"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="#B4532A" strokeWidth="2" /></svg> {t('ws.xlgmap.simops')}: {t('ws.xlgmap.simops_sub')}</div>
+              <div className="c4-note"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" {...ring({ kind: 'standby' })} strokeWidth="2" /></svg> {t('ws.xlgmap.standby')}: {t('ws.xlgmap.standby_sub')}</div>
+              <div className="c4-note" data-testid="f117-idle-rule">{t('ws.xlgmap.idle_rule')}</div>
             </Sec>
           </div>
           <Sec title={t('ws.xlgmap.chart')} testid="f117-chart">
@@ -84,7 +90,7 @@ export default function F117Window({ api }) {
                   <g key={c.code}><line x1={x} y1={0} x2={x} y2={nDays * ROW} stroke="#CBD2DA" /><text x={x} y={-16} fontSize="8" textAnchor="middle">{c.code}</text><text x={x} y={-6} fontSize="7" textAnchor="middle" fill="#667">{t('ws.xlgmap.nmi', { n: Math.round(c.nmi) })}</text></g>); })}
                 <rect x={0} y={d * ROW} width={CW} height={ROW} fill="#2F6FB0" fillOpacity="0.12" />
                 {vs.map(v => { const pts = v.days.map((x, k) => { const cx = chainX(x, res.chain, byCode, CW); return cx == null ? null : cx + ',' + (k * ROW + ROW / 2); }).filter(Boolean); return pts.length ? <polyline key={v.id} points={pts.join(' ')} fill="none" stroke={color.get(v.id)} strokeWidth="2" /> : null; })}
-                {res.simops.map((s, i) => <circle key={i} cx={chainX({ state: 'work', at: s.platform, lat: 0 }, res.chain, byCode, CW)} cy={(s.day - d0) * ROW + ROW / 2} r="5" fill="none" stroke="#B4532A" strokeWidth="1.5" data-testid="f117-chart-simops"><title>{date(s.day - d0) + ' ' + s.platform + ': ' + s.vessels.map(id => name.get(id)).join(', ')}</title></circle>)}
+                {res.simops.map((s, i) => <circle key={i} cx={chainX({ state: 'work', at: s.platform, lat: 0 }, res.chain, byCode, CW)} cy={(s.day - d0) * ROW + ROW / 2} r="5" fill="none" {...ring(s)} strokeWidth="1.5" data-testid={s.kind === 'work' ? 'f117-chart-simops' : 'f117-chart-standby'}><title>{date(s.day - d0) + ' ' + s.platform + ': ' + who(s)}</title></circle>)}
               </g>
             </svg>
           </Sec>

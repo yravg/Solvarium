@@ -459,6 +459,8 @@ export function ganttToProject(gantt, opts = {}) {
     key: 'custom', name: opts.name || gantt.meta?.title || gantt.sheetName, unit: 'd', horizon, defaultCal: 'all7',
     calendars: { all7: makeCalendar('all7', 'Continuous', [true, true, true, true, true, true, true], day0Weekday, horizon) },
     resources, activities, dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: 'USD',
+    // XLG-9: the platform coordinates ride on the project, so a saved version keeps the Vessel movement map
+    ...(gantt.meta?.fieldCoords?.length ? { fieldCoords: gantt.meta.fieldCoords } : {}),
   };
   const suggestedLinks = suggestLinks(vessels, activities, asPlanned, gantt.meta?.platforms || []);
   const promotedLinks = [];
