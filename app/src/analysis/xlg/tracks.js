@@ -1,0 +1,135 @@
+// XLG-8 vessel tracks (PRD docs/plans/excel-gantt-studio.prd.md, RS-XLG.4 ports vesselTracks + utmToLatLon to engine-rs crate
+// solvarium-xlg, module tracks). Pure: no Date, no DOM; engine days are integers, an act covers days start .. end - 1.
+//
+// utmToLatLon({ e, n, zone, south }) -> { lat, lon } degrees, WGS84, Krüger series to n^3 (Karney 2011 / the Wikipedia UTM inverse;
+//   millimetre-level inside a zone). zone 1..60; south = southern hemisphere (false northing 10,000 km). Rounded to 1e-9 deg, so the
+//   Rust port (other libm, last-ulp sin / sinh differences) gives the same digits.
+// parseUtmText(text) -> { e, n } | null: the coordinate cell text of the workbook family ("E 612 345.00 m\nN 9 xxx xxx.xx m"), spaces /
+//   no-break spaces, '.' or ',' as thousand separators; the decimal mark is the last of '.' / ',' when both appear, else one that
+//   appears once ("N 1 078.000,00 m" = 1078000). JS only (import time).
+// vesselTracks(input) -> output
+//   input  { acts: [{ id, label, vessel, start, end }], vessels: [id], coords: [{ code, e, n } | { code, lat, lon }], zone = 47,
+//            south = false, speedKn = 8, day0?, day1? }   day0 / day1 default to the first start / the last end (day1 exclusive)
+//   output { platforms: [{ code, lat, lon }],                       coords order, converted
+//            vessels: [{ id, days: [Day], transits: [{ from, to, leave, arrive, nmi, hours, slackH }] }],   vessels order
+//            simops: [{ day, platform, vessels: [id] }],            by day, then platforms order; vessels in vessels order
+//            chain: [{ code, first, nmi }],                         platforms in visit order (first work day), cumulative straight-line nmi
+//            unlocated }                                            acts whose label names no platform of coords
+//   Day = { day, state: 'work', act, at, lat, lon } | { day, state: 'transit', from, to, lat, lon } | { day, state: 'idle', at, lat, lon }
+//   A bar's platform = the longest platform code found in its label as a whole token ("<PF> JKT", "Touch Up Paint <PF>", "Remove TS (<PF>)");
+//   JKT / TS glued to the code count as a token end ("<PF>JKT").
+//   work: a located act of the vessel covers the day (the earliest start wins, then input order). Between two located acts at different
+//   platforms the vessel leaves at the end of the first (day `leave`) on the straight line at speedKn; on day d it is at fraction
+//   ((d - leave + 0.5) * 24) / hours (mid-day), linear in lat / lon, 'transit' until it arrives, then 'idle' at the next platform.
+//   ASSUMED: before its first located act and after its last the vessel is 'idle' at that platform; a vessel with no located act is 'idle'
+//   with at / lat / lon null. SIMOPS = two or more vessels in 'work' at one platform on one day (idle vessels do not count).
+//   nmi: haversine on the mean earth radius 6,371,008.8 m, 1 nmi = 1,852 m, rounded to 1e-6; hours = nmi / speedKn rounded to 1e-6;
+//   slackH = (arrive - leave) * 24 - hours (negative: the gap is shorter than the transit).
+// Refusals (Error): zone not an integer 1..60, speedKn not a positive number, a non-integer start / end, more than 20,000 days.
+
+const A = 6378137, F = 1 / 298.257223563, K0 = 0.9996, R = 6371008.8, NM = 1852;
+const N = F / (2 - F), N2 = N * N, N3 = N2 * N;
+const AA = (A / (1 + N)) * (1 + N2 / 4 + (N2 * N2) / 64);
+const BETA = [N / 2 - (2 * N2) / 3 + (37 * N3) / 96, N2 / 48 + N3 / 15, (17 * N3) / 480];
+const DELTA = [2 * N - (2 * N2) / 3 - 2 * N3, (7 * N2) / 3 - (8 * N3) / 5, (56 * N3) / 15];
+const DEG = 180 / Math.PI;
+const r9 = (x) => Math.round(x * 1e9) / 1e9;
+const r6 = (x) => Math.round(x * 1e6) / 1e6;
+
+export function utmToLatLon({ e, n, zone = 47, south = false }) {
+  if (!Number.isInteger(zone) || zone < 1 || zone > 60) throw new Error('zone must be an integer 1..60');
+  const xi = (n - (south ? 10000000 : 0)) / (K0 * AA), eta = (e - 500000) / (K0 * AA);
+  let xp = xi, ep = eta;
+  for (let j = 1; j <= 3; j++) {
+    xp -= BETA[j - 1] * Math.sin(2 * j * xi) * Math.cosh(2 * j * eta);
+    ep -= BETA[j - 1] * Math.cos(2 * j * xi) * Math.sinh(2 * j * eta);
+  }
+  const chi = Math.asin(Math.sin(xp) / Math.cosh(ep));
+  let phi = chi;
+  for (let j = 1; j <= 3; j++) phi += DELTA[j - 1] * Math.sin(2 * j * chi);
+  const lon0 = zone * 6 - 183;
+  return { lat: r9(phi * DEG), lon: r9(lon0 + Math.atan2(Math.sinh(ep), Math.cos(xp)) * DEG) };
+}
+
+export function parseUtmText(text) {
+  if (typeof text !== 'string') return null;
+  const num = (axis) => {
+    const m = new RegExp('\\b' + axis + '\\s*[:=]?\\s*([0-9][0-9 \\u00a0.,]*)', 'i').exec(text);
+    if (!m) return null;
+    let s = m[1].replace(/[ \u00a0]/g, '').replace(/[.,]$/, '');
+    // the decimal mark: the last of '.' / ',' when both appear ("1.078.000,00"), else a mark that appears once; a repeated one groups thousands
+    const at = Math.max(s.lastIndexOf('.'), s.lastIndexOf(',')), both = s.includes('.') && s.includes(',');
+    const dec = at >= 0 && (both || s.indexOf(s[at]) === at) ? at : -1;
+    s = dec < 0 ? s.replace(/[.,]/g, '') : s.slice(0, dec).replace(/[.,]/g, '') + '.' + s.slice(dec + 1);
+    const x = Number(s);
+    return s && Number.isFinite(x) ? x : null;
+  };
+  const e = num('E'), n = num('N');
+  return e == null || n == null ? null : { e, n };
+}
+
+/** great-circle distance in nautical miles (haversine, mean radius), rounded to 1e-6 */
+export function nmiBetween(a, b) {
+  const p1 = a.lat / DEG, p2 = b.lat / DEG, dp = p2 - p1, dl = (b.lon - a.lon) / DEG;
+  const h = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+  return r6((2 * R * Math.asin(Math.min(1, Math.sqrt(h)))) / NM);
+}
+
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export function vesselTracks({ acts = [], vessels = [], coords = [], zone = 47, south = false, speedKn = 8, day0, day1 }) {
+  if (!(typeof speedKn === 'number' && speedKn > 0 && Number.isFinite(speedKn))) throw new Error('speedKn must be a positive number');
+  const platforms = coords.map(c => (c.lat != null && c.lon != null ? { code: c.code, lat: c.lat, lon: c.lon } : { code: c.code, ...utmToLatLon({ e: c.e, n: c.n, zone, south }) }));
+  const byCode = new Map(platforms.map(p => [p.code, p]));
+  const codes = [...byCode.keys()].sort((a, b) => b.length - a.length || (a < b ? -1 : a > b ? 1 : 0));
+  const res = codes.map(c => [c, new RegExp('(^|[^A-Za-z0-9])' + esc(c) + '(?=$|[^A-Za-z0-9]|JKT|TS(?![A-Za-z0-9]))')]);
+  const platformOf = (label) => { for (const [c, re] of res) if (re.test(label || '')) return c; return null; };
+  for (const a of acts) if (!Number.isInteger(a.start) || !Number.isInteger(a.end)) throw new Error(`act ${a.id}: start / end must be integer days`);
+  const d0 = day0 ?? acts.reduce((m, a) => Math.min(m, a.start), Infinity), d1 = day1 ?? acts.reduce((m, a) => Math.max(m, a.end), -Infinity);
+  if (!acts.length && (day0 == null || day1 == null)) return { platforms, vessels: vessels.map(id => ({ id, days: [], transits: [] })), simops: [], chain: [], unlocated: 0 };
+  if (!Number.isInteger(d0) || !Number.isInteger(d1)) throw new Error('day0 / day1 must be integer days');
+  if (d1 - d0 > 20000) throw new Error('more than 20,000 days');
+  let unlocated = 0;
+  const located = acts.map((a, i) => { const at = platformOf(a.label); if (!at) unlocated++; return { ...a, at, i }; }).filter(a => a.at);
+  const firstWork = new Map();
+  const out = vessels.map(vid => {
+    const mine = located.filter(a => a.vessel === vid && a.end > a.start).sort((x, y) => x.start - y.start || x.i - y.i);
+    const transits = [];
+    for (let k = 1; k < mine.length; k++) {
+      const p = mine[k - 1], q = mine[k];
+      if (p.at === q.at) continue;
+      const nmi = nmiBetween(byCode.get(p.at), byCode.get(q.at)), hours = r6(nmi / speedKn);
+      transits.push({ from: p.at, to: q.at, leave: p.end, arrive: q.start, nmi, hours, slackH: r6((q.start - p.end) * 24 - hours), k });
+    }
+    const days = [];
+    for (let d = d0; d < d1; d++) {
+      const w = mine.find(a => a.start <= d && d < a.end);
+      if (w) {
+        const p = byCode.get(w.at);
+        days.push({ day: d, state: 'work', act: w.id, at: w.at, lat: p.lat, lon: p.lon });
+        const f = firstWork.get(w.at); if (f == null || d < f) firstWork.set(w.at, d);
+        continue;
+      }
+      if (!mine.length) { days.push({ day: d, state: 'idle', at: null, lat: null, lon: null }); continue; }
+      const k = mine.findIndex(a => a.start > d); // the next located act
+      if (k === 0 || k === -1) { const a = k === 0 ? mine[0] : mine[mine.length - 1], p = byCode.get(a.at); days.push({ day: d, state: 'idle', at: a.at, lat: p.lat, lon: p.lon }); continue; }
+      const prev = mine[k - 1], next = mine[k], A0 = byCode.get(prev.at), B0 = byCode.get(next.at);
+      const tr = transits.find(t => t.k === k);
+      const frac = !tr || tr.hours <= 0 ? 1 : ((d - prev.end + 0.5) * 24) / tr.hours;
+      if (frac >= 1) days.push({ day: d, state: 'idle', at: next.at, lat: B0.lat, lon: B0.lon });
+      else days.push({ day: d, state: 'transit', from: prev.at, to: next.at, lat: r9(A0.lat + (B0.lat - A0.lat) * frac), lon: r9(A0.lon + (B0.lon - A0.lon) * frac) });
+    }
+    return { id: vid, days, transits: transits.map(({ k, ...t }) => t) };
+  });
+  const simops = [];
+  for (let d = d0; d < d1; d++) {
+    for (const p of platforms) {
+      const here = out.filter(v => { const x = v.days[d - d0]; return x && x.state === 'work' && x.at === p.code; }).map(v => v.id);
+      if (here.length > 1 && !simops.some(s => s.day === d && s.platform === p.code)) simops.push({ day: d, platform: p.code, vessels: here });
+    }
+  }
+  const order = platforms.filter(p => firstWork.has(p.code)).map((p, i) => ({ p, first: firstWork.get(p.code), i })).sort((a, b) => a.first - b.first || a.i - b.i);
+  let cum = 0;
+  const chain = order.map((o, i) => { if (i) cum = r6(cum + nmiBetween(order[i - 1].p, o.p)); return { code: o.p.code, first: o.first, nmi: cum }; });
+  return { platforms, vessels: out, simops, chain, unlocated };
+}
