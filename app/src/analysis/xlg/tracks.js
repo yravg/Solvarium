@@ -12,7 +12,7 @@
 //            south = false, speedKn = 8, day0?, day1? }   day0 / day1 default to the first start / the last end (day1 exclusive)
 //   output { platforms: [{ code, lat, lon }],                       coords order, converted
 //            vessels: [{ id, days: [Day], transits: [{ from, to, leave, arrive, nmi, hours, slackH }] }],   vessels order
-//            simops: [{ day, platform, vessels: [id] }],            by day, then platforms order; vessels in vessels order
+//            simops: [{ day, platform, kind, vessels: [id], standby: [id] }],   by day, then platforms order; ids in vessels order
 //            chain: [{ code, first, nmi }],                         platforms in visit order (first work day), cumulative straight-line nmi
 //            unlocated }                                            acts whose label names no platform of coords
 //   Day = { day, state: 'work', act, at, lat, lon } | { day, state: 'transit', from, to, lat, lon } | { day, state: 'idle', at, lat, lon }
@@ -21,8 +21,10 @@
 //   work: a located act of the vessel covers the day (the earliest start wins, then input order). Between two located acts at different
 //   platforms the vessel leaves at the end of the first (day `leave`) on the straight line at speedKn; on day d it is at fraction
 //   ((d - leave + 0.5) * 24) / hours (mid-day), linear in lat / lon, 'transit' until it arrives, then 'idle' at the next platform.
-//   ASSUMED: before its first located act and after its last the vessel is 'idle' at that platform; a vessel with no located act is 'idle'
-//   with at / lat / lon null. SIMOPS = two or more vessels in 'work' at one platform on one day (idle vessels do not count).
+//   Owner decision (2026-10-19): before its first located act and after its last the vessel is 'idle' (standing by) at that platform; a
+//   vessel with no located act is 'idle' with at / lat / lon null. SIMOPS = a platform on a day with at least one vessel in 'work' and two
+//   or more vessels there in 'work' or 'idle': vessels = the working ones, standby = the idle ones; kind 'work' when two or more work,
+//   else 'standby' (one works, the others stand by). A vessel in transit never counts.
 //   nmi: haversine on the mean earth radius 6,371,008.8 m, 1 nmi = 1,852 m, rounded to 1e-6; hours = nmi / speedKn rounded to 1e-6;
 //   slackH = (arrive - leave) * 24 - hours (negative: the gap is shorter than the transit).
 // Refusals (Error): zone not an integer 1..60, speedKn not a positive number, a non-integer start / end, more than 20,000 days.
@@ -122,8 +124,9 @@ export function vesselTracks({ acts = [], vessels = [], coords = [], zone = 47, 
   const simops = [];
   for (let d = d0; d < d1; d++) {
     for (const p of platforms) {
-      const here = out.filter(v => { const x = v.days[d - d0]; return x && x.state === 'work' && x.at === p.code; }).map(v => v.id);
-      if (here.length > 1 && !simops.some(s => s.day === d && s.platform === p.code)) simops.push({ day: d, platform: p.code, vessels: here });
+      const at = (state) => out.filter(v => { const x = v.days[d - d0]; return x && x.state === state && x.at === p.code; }).map(v => v.id);
+      const here = at('work'), standby = at('idle');
+      if (here.length && here.length + standby.length > 1 && !simops.some(s => s.day === d && s.platform === p.code)) simops.push({ day: d, platform: p.code, kind: here.length > 1 ? 'work' : 'standby', vessels: here, standby });
     }
   }
   const order = platforms.filter(p => firstWork.has(p.code)).map((p, i) => ({ p, first: firstWork.get(p.code), i })).sort((a, b) => a.first - b.first || a.i - b.i);

@@ -238,3 +238,6 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   `vesselTracks`). `golden/xlg-tracks.json` (`app/scripts/golden-xlg-tracks.mjs`, synthetic PF-xx platforms only): 9 UTM points and 44 cases
   (14 hand-made incl. 4 refusals, 30 seeded synthetic campaigns, seed 4711). All equal. WASM `xlg_tracks` + `engineApi.xlgTracks` (JS fallback);
   `parseUtmText` and the workbook reader stay in JS. A bar's platform is `sequence::platform_of` (coords may carry a `donor`).
+- RS-XLG.6 (2026-10-19): `tracks` SIMOPS follows the owner decision on standby: a platform-day with a working vessel and another vessel
+  working or standing by (idle) there; `Simop` gains `kind` (`work` = two or more work, `standby` = one works) and `standby` (the idle ids).
+  `golden/xlg-tracks.json` regenerated from the JS (the campaign now has a d4 standby entry); the other golden files are byte-identical.

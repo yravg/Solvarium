@@ -291,15 +291,19 @@ pub struct Vessel {
     pub transits: Vec<Transit>,
 }
 
-/// Two or more vessels at work at one platform on one day.
+/// A platform on a day with a working vessel and at least one more vessel working or standing by there.
 #[derive(Debug, Clone, Serialize)]
 pub struct Simop {
     /// day
     pub day: f64,
     /// platform code
     pub platform: String,
-    /// vessel ids, input order
+    /// `work` (two or more vessels work) or `standby` (one works, the others stand by there)
+    pub kind: &'static str,
+    /// working vessel ids, input order
     pub vessels: Vec<String>,
+    /// vessel ids standing by (idle) at the platform, input order
+    pub standby: Vec<String>,
 }
 
 /// A platform in visit order with the cumulative straight-line distance.
@@ -562,11 +566,21 @@ pub fn vessel_tracks(input: &Input) -> Result<Output, TracksError> {
                 .filter(|v| matches!(v.days.get(idx), Some(Day::Work { at, .. }) if *at == p.code))
                 .map(|v| v.id.clone())
                 .collect();
-            if here.len() > 1 && !simops.iter().any(|s| s.day == d && s.platform == p.code) {
+            let standby: Vec<String> = vessels
+                .iter()
+                .filter(|v| matches!(v.days.get(idx), Some(Day::Idle { at: Some(at), .. }) if *at == p.code))
+                .map(|v| v.id.clone())
+                .collect();
+            if !here.is_empty()
+                && here.len() + standby.len() > 1
+                && !simops.iter().any(|s| s.day == d && s.platform == p.code)
+            {
                 simops.push(Simop {
                     day: d,
                     platform: p.code.clone(),
+                    kind: if here.len() > 1 { "work" } else { "standby" },
                     vessels: here,
+                    standby,
                 });
             }
         }
