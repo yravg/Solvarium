@@ -178,7 +178,16 @@ dependencies = [
  "solvarium-fields",
  "solvarium-fuse",
  "solvarium-opt",
+ "solvarium-xlg",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "solvarium-xlg"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
