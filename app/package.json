@@ -463,6 +463,7 @@
     "test:help-e1-ui": "node scripts/test-help-e1-ui.mjs",
     "test:whatsnew": "node scripts/test-whatsnew.mjs",
     "test:motion": "node scripts/test-motion.mjs",
+    "test:motion-ui": "node scripts/test-motion-ui.mjs",
     "test:aud2-nav": "node scripts/test-aud2-nav.mjs",
     "test:benchmark-table": "node scripts/test-benchmark-table.mjs",
     "test:aud2-nav-ui": "node scripts/test-aud2-nav-ui.mjs",
