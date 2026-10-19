@@ -443,7 +443,7 @@ export function ganttToProject(gantt, opts = {}) {
     }
   }
   const meta = { day0, day0Weekday, horizon, asPlanned, warnings, sheetName: gantt.sheetName, revision: gantt.meta?.revision, title: gantt.meta?.title, bodyStartRow: gantt.meta?.bodyStartRow,
-    styleSignature: gantt.meta?.styleSignature, counters, layout, suggestedLinks, promotedLinks, linked: !!opts.linkAcrossVessels };
+    styleSignature: gantt.meta?.styleSignature, counters, layout, suggestedLinks, promotedLinks, linked: !!opts.linkAcrossVessels, platforms: gantt.meta?.platforms || [] };
   return { project, meta };
 }
 function suggestLinks(vessels, activities, asPlanned, platforms) {
