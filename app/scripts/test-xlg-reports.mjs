@@ -129,7 +129,7 @@ console.log('F116 Reports window wiring');
   const S = (await import('../src/i18n/ws/xlgrep.js')).default, F = (await import('../src/workspace/features/F116.js')).default;
   const src = readFileSync(new URL('../src/workspace/windows/F116Window.jsx', import.meta.url), 'utf8');
   eq(Object.keys(S.id), Object.keys(S.en), 'en and id carry the same keys');
-  const used = [...new Set([...src.matchAll(/'ws\.xlgrep\.([\w]+)'/g)].map(m => 'ws.xlgrep.' + m[1]))], dyn = ['t_', 'd_'].flatMap(p => ['health', 'dcma14', 'vessel', 'scenario'].map(k => 'ws.xlgrep.' + p + k));
+  const used = [...new Set([...src.matchAll(/'ws\.xlgrep\.(\w*[a-z0-9])'/g)].map(m => 'ws.xlgrep.' + m[1]))], dyn = ['t_', 'd_'].flatMap(p => ['health', 'dcma14', 'vessel', 'scenario'].map(k => 'ws.xlgrep.' + p + k));
   ok([...used, ...dyn].every(k => S.en[k]), 'every string the window reads exists');
   ok(F.id === 'F116' && F.stories.join() === 'XLG-10,XLG-11,XLG-12' && /f116-docx/.test(src) && /f116-pdf/.test(src) && /f116-pptx/.test(src) && /role="radiogroup"/.test(src), 'descriptor F116, Word / PDF / PowerPoint buttons, type cards as a radio group');
 }
