@@ -22,11 +22,10 @@ try {
   ok(await pg.locator(T('f117-empty')).count() === 1, 'no field coordinates: the empty state');
 
   const n = await pg.evaluate(() => {
-    const app = window.__wsApp, p = window.__wsApi.project(), codes = ['PF-01', 'PF-02', 'PF-03', 'PF-04'];
+    const p = window.__wsApi.project(), codes = ['PF-01', 'PF-02', 'PF-03', 'PF-04'];
     let k = 0;
-    const q = { ...p, activities: p.activities.map(a => (Object.keys(a.req || {}).length === 1 ? { ...a, name: codes[k++ % 4] + ' ' + a.name } : a)) };
-    app._custom = { ...(app._custom || {}), meta: { ...((app._custom && app._custom.meta) || {}), fieldCoords: [
-      { code: 'PF-01', lat: 7.70, lon: 104.10 }, { code: 'PF-02', lat: 7.95, lon: 104.30 }, { code: 'PF-03', lat: 8.40, lon: 104.05 }, { code: 'PF-04', lat: 8.10, lon: 104.60 }] } };
+    const q = { ...p, activities: p.activities.map(a => (Object.keys(a.req || {}).length === 1 ? { ...a, name: codes[k++ % 4] + ' ' + a.name } : a)), fieldCoords: [
+      { code: 'PF-01', lat: 7.70, lon: 104.10 }, { code: 'PF-02', lat: 7.95, lon: 104.30 }, { code: 'PF-03', lat: 8.40, lon: 104.05 }, { code: 'PF-04', lat: 8.10, lon: 104.60 }] };
     window.__wsApi.commit(q, 'synthetic field');
     return k;
   });
@@ -42,6 +41,7 @@ try {
   ok(await pg.locator(T('f117-day')).inputValue() === '5', 'the day slider takes a value');
   ok(await pg.locator(T('f117-legend') + ' tbody tr').count() === await pg.evaluate(() => window.__wsApi.project().resources.length), 'one legend row per vessel');
   ok(await pg.locator(T('f117-chart') + ' polyline').count() > 0, 'time-location tracks drawn');
+  ok(await pg.locator(T('f117-standby')).count() === 1 && /standing by/.test(await pg.innerText(T('f117-idle-rule'))), 'standby SIMOPS KPI and the standby rule in the legend');
   await pg.fill(T('f117-speed'), '0');
   ok(/speedKn must be a positive number/.test(await pg.innerText(T('f117-error'))), 'speed 0 is refused with a visible alert');
   await pg.fill(T('f117-speed'), '10');
