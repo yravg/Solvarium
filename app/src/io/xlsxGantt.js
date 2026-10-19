@@ -13,6 +13,7 @@ import { DISTS } from '../analysis/risk/sample.js';
 import { ImportError, IMPORT_CODES } from './importError.js';
 import { remapNames, parseDefinedNames, patchWorkbookXml } from './xlsxNames.js';
 import { evalNtp, ntpSheetCells, writeCachedValues } from './xlsxNtp.js';
+import { engineApi } from '../engine/engineApi.js';
 // T-17-13: a fixed zip timestamp so the same schedule always exports the same bytes, in any language and at any time.
 const ZIP_MTIME = new Date(2000, 0, 1);
 
@@ -742,7 +743,7 @@ function followBars(t, asPlanned) {
   const oldSpans = Object.entries(asPlanned).filter(([, p]) => p.row != null && p.start)
     .map(([key, p]) => ({ key, row: p.row, col: colOf(p.start), colEnd: colOf(p.end || p.start) })).filter(s => s.col != null && s.colEnd != null);
   let wb = strFromU8(pkg['xl/workbook.xml']);
-  const r = remapNames({ names: parseDefinedNames(wb), sheet: sheet.name, oldSpans, newSpans: t.placed || [] });
+  const r = engineApi.xlg('remapNames', { names: parseDefinedNames(wb), sheet: sheet.name, oldSpans, newSpans: t.placed || [] }, remapNames);
   wb = patchWorkbookXml(wb, r.names.map(n => n.ref));
   pkg['xl/workbook.xml'] = strToU8(wb);
   const report = { names: { moved: r.moved, kept: r.kept, orphans: r.orphans }, ntp: [] };
@@ -757,7 +758,7 @@ function followBars(t, asPlanned) {
     if (s.path === sheet.path || !pkg[s.path]) continue;
     const sx = strFromU8(pkg[s.path]);
     if (!/ColumnOfMerge\(/i.test(sx)) continue;
-    const res = evalNtp({ sheet: s.name, cells: ntpSheetCells(sx, sst), names: r.names, gantt });
+    const res = engineApi.xlg('evalNtp', { sheet: s.name, cells: ntpSheetCells(sx, sst), names: r.names, gantt }, evalNtp);
     pkg[s.path] = strToU8(writeCachedValues(sx, res.cells));
     report.ntp.push({ sheet: s.name, recomputed: res.recomputed, kept: res.kept, changed: res.cells.filter(c => c.changed).map(c => ({ ref: c.ref, value: c.value, cached: c.cached })) });
   }

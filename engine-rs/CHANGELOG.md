@@ -231,3 +231,6 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   formula outside that set or inside a cycle keeps its cached value. xlsxNtp.js: every cell of a cycle now keeps its cached value
   (before, the cell met first could compute from a kept neighbour). Golden: one sheet of 110 formulas (89 computed, 21 kept) plus a
   same-sheet case. All equal. The workbook XML glue (shared formulas, cached values, workbook.xml) stays in JS.
+- RS-XLG.5 (2026-10-19): `xlg(name, json)` in solvarium-wasm (one export for `sequenceCheck` / `remapNames` / `evalNtp`), `engineApi.xlg`
+  (JS fallback; a refused input falls back to the JS function, which throws its own error) behind xlsxGantt.js `followBars` (names and
+  the NTP sheets after a rewrite). `test:engine-wasm`: every golden/xlg.json case through the door equals the JS (52 cases).
