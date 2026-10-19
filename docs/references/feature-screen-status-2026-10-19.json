@@ -1,0 +1,2719 @@
+{
+ "date": "2026-10-19",
+ "head": "d53940b3",
+ "canvas": "https://claude.ai/artifact/WH6FRrvEVi512rGZbHLDRW",
+ "method": "code reading against each board, no test run",
+ "screens": [
+  {
+   "id": "U01",
+   "title": "Project Window: every feature in one categorised launcher",
+   "status": "built",
+   "have": "U01 window lists every catalog entry in ten categories with state chips, search (Enter opens the first hit), favourites, recent, drag to rail, health strip (unsaved edits count, warnings count) and Viewer/Planner/Admin preview. Opens from the Projects home, the header search, the rail, F2 and Ctrl+Alt+U; Click / Shift+Click / Ctrl+Click open as float / tab / dock right, Space stars.",
+   "remaining": [
+    "Alt+0 does not open the Project Window from anywhere (board): Alt+0 is the Navigator on the rail; the launcher uses F2 / Ctrl+Alt+U, and the board's Ctrl+Shift+W hint (U09 / U10) is not bound either"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "shell launcher, independent of the source format; the health strip reads the open version"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "same as Spider"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "same as Spider"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/U01Window.jsx:41",
+    "app/src/workspace/windows/U01Window.jsx:79-80",
+    "app/src/workspace/windows/U01Window.jsx:117",
+    "app/src/workspace/logic/projectWindow.js:78",
+    "app/src/workspace/logic/commands.js:255",
+    "app/src/projects/ProjectsTab.jsx:250"
+   ]
+  },
+  {
+   "id": "U02",
+   "title": "Dockable windows: drag, snap, tab and float",
+   "status": "partial",
+   "have": "The window manager drags windows with snap guides and drop zones (halves, quarters, maximise, bottom, centre tab), tab groups, 8 resize grips, maximise/minimise and keyboard snap. It also auto-saves the layout per user and project, with named layouts, Reset and a header Layout menu (role presets, Save, Ctrl+Alt+S).",
+   "remaining": [
+    "Pop-out of a window to a second monitor (SP-UX-02-07) is only a 'later' note in the U02 window"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "shell feature, format-independent"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "shell feature, format-independent"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "shell feature, format-independent"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/dock.js",
+    "app/src/workspace/windows/U02Window.jsx:62",
+    "app/src/workspace/windows/U02Window.jsx:73",
+    "app/src/workspace/logic/shell.js:51",
+    "app/src/workspace/shell/LayoutPresets.jsx:119"
+   ]
+  },
+  {
+   "id": "U03",
+   "title": "Left rail shortcuts and navigator panel",
+   "status": "partial",
+   "have": "Icon rail (up to 16 slots, Alt+n, badges, hover flyouts, drag reorder, context menu, Customize rail dialog) and a Navigator with WBS / OBS / Views / Recent tabs. The tree has counts, critical marks, a filter (Esc clears), expand/collapse, Gantt selection sync, drag re-parent onto a phase and Save current view.",
+   "remaining": [
+    "OBS tab is a stand-in: it groups activities by their main resource, not the organisation hierarchy the board draws (project team > crew > ...)",
+    "Views tab lists saved Gantt layouts only (mine / shared / built-in); no saved views of Resources, Compare or the Reports grid"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "WBS tree yes; Spider's own OBS tables are imported into the F21 structures but the OBS tab ignores them and groups by main resource"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "WBS tree in P6 order with names yes; the P6 OBS is not read, so the OBS tab groups by main resource"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "WBS from group heading rows yes; the schedule template has no resources, so the OBS tab is mostly Unassigned"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/navTree.js:1-4",
+    "app/src/analysis/gantt/filters.js:10",
+    "app/src/workspace/shell/NavBody.jsx:191",
+    "app/src/workspace/shell/NavBody.jsx:288",
+    "app/src/workspace/shell/LeftRail.jsx:48",
+    "app/src/io/spiderModel.js:197",
+    "app/src/workspace/shell/NavBody.jsx:196"
+   ]
+  },
+  {
+   "id": "U04",
+   "title": "Right panel: context inspector with shortcuts",
+   "status": "built",
+   "have": "Inspector follows the selection with Properties / Why? / Notes / Agent / Loading tabs. Quick edits go through the one commit path, so each is one undo step. Rows cover free float, cost with 'was', constraint, driving predecessor and WBS, plus the P6 minute dates and the RC float. Dates and floats are read the way the Gantt shows them (Spider minute CPM / RSC, P6 minute view or the day grid).",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "facts from the Spider CPM / RSC rows; edits are carried into the Spider source through spiderSyncEdit"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "P6 minute dates when parity passed, P6 rows (early, late, actual, remaining, planned)"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "works on the day grid, but an Excel schedule has no resources, costs or real logic, so cost / loading / driving rows are empty until entered"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/shell/InspectorBody.jsx:174-195",
+    "app/src/workspace/shell/inspectorFeed.js:9-40",
+    "app/src/workspace/api.js:47",
+    "app/src/state/commit.js:34"
+   ]
+  },
+  {
+   "id": "U05",
+   "title": "Bottom panel: report, problems, log and console tabs",
+   "status": "built",
+   "have": "Bottom dock with 7 tabs (report, problems, log, resources, EVA, console, notes), badges, panel menu with Float as a window and Reset dock, snap heights, maximise. Follow toggles for the selected row and the Gantt cursor date (the cursor read shows each resource's use against its limit on that day).",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "reads the plan on screen (Spider RSC plan in day-grid shape via levelledForApp)"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "resources, costs and progress from the XER feed the Resources and EVA tabs"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "report / problems / log work; Resources and EVA are empty without resources and costs (not in the Excel schedule layout)"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/shell/BottomBody.jsx:136-154",
+    "app/src/workspace/shell/BottomPanel.jsx:90",
+    "app/src/workspace/shell/BottomPanel.jsx:116-117"
+   ]
+  },
+  {
+   "id": "U06",
+   "title": "Quick access: mini toolbar, context menus, go-to and breadcrumbs",
+   "status": "partial",
+   "have": "Always-on quick layer: selection mini toolbar (link, unlink, assign, duration, delay, filter), uniform context menus, Ctrl+G Go to with preview, Find and replace bar with match count, a breadcrumb strip whose segments open sibling menus, Back / Forward with history, and the selection sum chip.",
+   "remaining": [
+    "Status bar quick toggles (SP-UX-06-06): no Snap (S), Links (L), Density or Calendar days (D) toggles in the status bar or strip; the \"Gantt quick toggles\" string exists but is unused, and a calendar-days display mode was not found"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "mini-toolbar edits (links, duration, lag, demand) are covered by spiderSyncEdit"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "day-grid edits on the imported network"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "day-grid edits; Assign needs resources added first"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/quick/MiniToolbar.jsx:1",
+    "app/src/workspace/logic/contextMenu.js:1",
+    "app/src/workspace/quick/GoTo.jsx:1",
+    "app/src/workspace/quick/FindBar.jsx:1",
+    "app/src/workspace/logic/history.js:1",
+    "app/src/workspace/quick/BackNav.jsx",
+    "app/src/workspace/windows/U06Window.jsx:30-60",
+    "app/src/workspace/ShellChrome.jsx:224-225",
+    "app/src/i18n/ws/w3lazy.js:80",
+    "app/src/workspace/quick/QuickStrip.jsx:1-3"
+   ]
+  },
+  {
+   "id": "U07",
+   "title": "Drag and drop everywhere",
+   "status": "partial",
+   "have": "The drag layer is always on, and every drop is one undo step that says why it is refused: a schedule file dropped on the window (named by the shared format sniffer), a resource chip onto an activity, row reorder / re-parent, a bar edge to change duration, a link handle to connect bars, a row into the Agent composer as a #mention. The U07 window explains the six drags and holds the chips.",
+   "remaining": [
+    "Drag modifiers from the board are not handled: Alt = replace instead of add on a resource-chip drop, Shift = re-order only and Ctrl = copy the row on a row drag (only the link drag reads Shift / Alt for the link type)",
+    "File drop does not offer \"Add as Update N of <project>\" versus \"Open as a new project (Shift)\"; the drop goes to the normal import preview"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": ".json and .sprj drops are recognised; duration / link / demand drops sync into the Spider source, but a WBS re-parent is not written to the Spider source tables (no effect on the CPM)"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "XER and P6 XML drops recognised; drops edit the day-grid network"
+    },
+    "excel": {
+     "s": "yes",
+     "note": ".xlsx / .xlsm / .csv drops recognised; resource chips need resources added first"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/dnd.js:10-15",
+    "app/src/io/readSchedule.js:27-35",
+    "app/src/workspace/quick/DndLayer.jsx:120-135",
+    "app/src/io/spiderEdit.js:14",
+    "app/src/workspace/quick/DndLayer.jsx:104-109",
+    "app/src/workspace/quick/DndLayer.jsx:143-145",
+    "app/src/workspace/quick/DndLayer.jsx:173"
+   ]
+  },
+  {
+   "id": "U08",
+   "title": "Multi-project workspace: tabs, split and side-by-side",
+   "status": "partial",
+   "have": "Document tabs above the workspace (project, version, data date, calc profile, unsaved dot, tab menu, drop on the left/right zone) and a centre-dock side-by-side window. It shows two versions or projects read-only on one axis, with difference markers, a change count, the finish delta and linked scroll / selection.",
+   "remaining": [
+    "Tab menu lacks Close tabs to the right and Copy link to this version",
+    "No shortcuts bound for the tab-menu items (Pin as baseline Ctrl+Alt+B, Duplicate as scenario Ctrl+Shift+D, Split right Ctrl+)",
+    "Split drop zones are left / right only: no \"Replace this pane\", no One pane / Side by side switch and no draggable 50/50 splitter (side-by-side opens as a read-only centre-dock window)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "side-by-side panes use each version's day-grid CPM, not the Spider minute CPM / RSC dates the Gantt shows"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "panes use the day-grid CPM, not the P6 minute dates"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "day-grid dates are the schedule's own"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/sideBySide.js:1-13",
+    "app/src/workspace/logic/docTabs.js:1-9",
+    "app/src/workspace/quick/DocTabs.jsx:1-27",
+    "app/src/workspace/quick/DocTabs.jsx:68-103",
+    "app/src/workspace/windows/U08Window.jsx:1-4"
+   ]
+  },
+  {
+   "id": "U09",
+   "title": "Workspace presets by role and focus mode",
+   "status": "partial",
+   "have": "Six role preset cards (Planner, Scheduler, Cost controller, Risk analyst, Manager, Viewer) with thumbnail and change preview, My presets, Customize, Reset, the layout lock and Focus mode (Ctrl+Alt+F, Esc leaves).",
+   "remaining": [
+    "Presets do not hide tabs or header groups (\"Hidden tabs: Models, Lab\" in the preview; \"groups a role does not use can be hidden\")",
+    "Per-role defaults table is fixed in code for the three app roles (viewer / planner / admin), not six job roles set by the project admin",
+    "My presets has Apply and Delete but no Rename",
+    "F11 does not enter focus mode (Ctrl+Alt+F does): F11 is kept for Spider's Main window, deliberately"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "shell feature, format-independent"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "shell feature, format-independent"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "shell feature, format-independent"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/U09Window.jsx:1-53",
+    "app/src/workspace/logic/presets.js",
+    "app/src/workspace/logic/commands.js:242",
+    "app/src/workspace/logic/commands.js:253",
+    "app/src/workspace/quick/QuickCore.jsx:92",
+    "app/src/workspace/logic/presets.js:11-22",
+    "app/src/workspace/windows/U09Window.jsx:110-125"
+   ]
+  },
+  {
+   "id": "U10",
+   "title": "Cleaner header: grouped navigation, collapsible KPIs, density",
+   "status": "partial",
+   "have": "Grouped navigation is the default (header.nav 'groups'), with breadcrumb, More menu at narrow width, G+letter and Alt+Shift+1..7 keys, a one-line KPI strip that can be collapsed, comfortable / compact density, and search plus the project switcher in the header row.",
+   "remaining": [
+    "Help and Language still sit in the header row (Help button, LangPick / LangToggle) instead of behind the avatar; Help is also in the Settings menu"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "KPI strip reads spiderAnalysis on the Spider profile"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "KPI strip shows the P6 minute value beside the day-grid one"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "day-grid KPIs"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/panels.js:27",
+    "app/src/workspace/logic/headerNav.js:44-48",
+    "app/src/views/Header.jsx:226-227",
+    "app/src/views/Header.jsx:340-342",
+    "app/src/views/Header.jsx:86"
+   ]
+  },
+  {
+   "id": "U11",
+   "title": "Activity centre: background jobs, notifications and save state",
+   "status": "partial",
+   "have": "The status-bar bell opens a popover with a save-state strip, Running jobs (Monte Carlo, RSC drag, optimiser, import, script levelling) with progress and Cancel, Done with Undo, and notifications with deep links. Agent proposals have Accept / Reject buttons; there are notification settings, Do not disturb and Clear all. The toast stack has a progress toast with Cancel, error Details / Retry and '+N more' fold.",
+   "remaining": [
+    "Export is a synchronous download, so the board's \"Exporting P6 XER 41%\" progress toast and running job never appear"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Spider RSC drag runs in the worker pool with progress and Cancel; stale-Spider notice"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "import job and import-result notification"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "import job and import-result notification"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/shell/ActivityCentre.jsx:60-76",
+    "app/src/workspace/shell/ActivityList.jsx:54",
+    "app/src/workspace/shell/ActivityList.jsx:83-93",
+    "app/src/workspace/shell/activityFeed.js:8-20",
+    "app/src/state/io.js:52",
+    "app/src/workspace/windows/F10Window.jsx:45"
+   ]
+  },
+  {
+   "id": "U12",
+   "title": "Discoverability: shortcut overlay, empty states and tips",
+   "status": "partial",
+   "have": "Shortcut overlay (?), tooltips that show the shortcut, F1 context help card, non-blocking tips, What's new from the changelog and a role-aware first-steps checklist. The U12 window shows them together with the switches.",
+   "remaining": [
+    "The EmptyState component (no resources / no baseline / no risks) is shown only as samples inside the U12 window; no Gantt, Forensics or Risk screen renders it when its data is empty",
+    "Shortcut overlay has no \"Your most used this week\" list and no Print",
+    "No slow-way detection: \"Reduce hints\" turns tips off instead of showing a tip after the user repeats a slow path 3 times"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "shell feature; empty-state probe reads the open project"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "shell feature"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "shell feature; an Excel import with no resources would be the main case for the unwired resources empty state"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/quick/ShortcutOverlay.jsx:1",
+    "app/src/workspace/quick/HelpCard.jsx:1",
+    "app/src/workspace/quick/TipLayer.jsx",
+    "app/src/workspace/EmptyState.jsx:1-3",
+    "app/src/workspace/windows/U12Window.jsx:13",
+    "app/src/workspace/windows/U12Window.jsx:79",
+    "app/src/workspace/logic/discover.js:39-47",
+    "app/src/workspace/quick/useDiscover.js:59"
+   ]
+  },
+  {
+   "id": "U13",
+   "title": "Top panel as designed: ribbon groups, KPI chips, all menus and submenus (default navigation)",
+   "status": "built",
+   "have": "The grouped ribbon (Option A) is the default navigation: group tabs, labelled command clusters derived from the menu bar and registry, a Menus cluster with every menu and submenu, unbuilt or gated items greyed with their reason, five KPI chips and the Acumen Fuse tab strip below. The flat tab row and the Spider tree remain opt-in.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "KPI chips read the Spider analysis on the Spider profile"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "KPI chips show the P6 minute value and flag a difference"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "day-grid KPIs"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/ribbon.js:1-7",
+    "app/src/workspace/shell/Ribbon.jsx:44-52",
+    "app/src/workspace/logic/menuBar.js:24-26",
+    "app/src/workspace/logic/panels.js:27"
+   ]
+  },
+  {
+   "id": "F01",
+   "title": "Activity properties dialog (14-page tree, pinned)",
+   "status": "built",
+   "have": "F01 window on the PropertyDialog shell with the 14-page tree (resource / cost / material / user-field pages only when the project has them), pin that follows the selection with the Apply & switch / Discard / Stay prompt, inline code check (dotted codes, space and duplicate rejected), derived state chips, NET/NLT, FactStart/FactFin, Calculated data and Notes pages, default new activity 5 wd ASAP. Commits go through api.commit (undo, Spider source sync, CPM re-solve, re-level).",
+   "remaining": [
+    "Spider import keeps FactStart / FactFin only in a.spider (minute CPM), never sets the day-grid actStart / status, so the Data page shows empty FactStart / FactFin and state Not started for a started Spider activity",
+    "Spider ShortName and user Type code are not read by the importer (fields stay empty until typed)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "name, code, calendar, DPH, volume, priority, ALAP, StartDir/FinDir as SNET/FNLT carried; FactStart/FactFin not mapped to the day-grid actuals"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "task code, name, calendar, constraints (cstr_type/cstr_type2), act_start/act_end -> actStart/actFinish/status, activity codes, TASKMEMO notes"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "only id, name, duration, start, finish, float, progress are read; actuals, constraints, codes typed in the dialog"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F01Window.jsx:29",
+    "app/src/workspace/logic/activityProps.js:39",
+    "app/src/workspace/logic/activityProps.js:52",
+    "app/src/workspace/logic/activityProps.js:489",
+    "app/src/workspace/logic/projectEdit.js:62",
+    "app/src/io/spider.js:517",
+    "app/src/io/xer.js:308",
+    "app/src/workspace/logic/importWizard.js:153"
+   ]
+  },
+  {
+   "id": "F02",
+   "title": "Project shell: window chrome, View menu, left rail & status bar",
+   "status": "built",
+   "have": "Shell chrome is built: 11-group menu bar and F9 / Ctrl+F9 / Ctrl+F8 / F8 toolbar (menuBar.js), View menu from the 12 VIEW_GROUPS with unbuilt leaves disabled, selector bar, left rail with up to 16 user-ordered pins, status bar (data date, N selected, filter and link-filter text, dirty / calculated stamp that re-runs CPM), Spider window title, unsaved-changes prompt with beforeunload guard, F6 / F11 commands. The F02 window itself only summarises title, status toggle, launchers, View menu and keys; Projects home has Portfolios and Documents launcher groups.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "format-independent chrome; title reads the stored project code / version"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "format-independent"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "format-independent"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/menuBar.js:1",
+    "app/src/workspace/logic/viewGroups.js:9",
+    "app/src/workspace/logic/pins.js:8",
+    "app/src/workspace/ShellChrome.jsx:191",
+    "app/src/workspace/logic/unsaved.js:12",
+    "app/src/workspace/logic/shell.js:4",
+    "app/src/workspace/logic/commands.js:253",
+    "app/src/workspace/components/SelectorBar.jsx",
+    "app/src/projects/ProjectsTab.jsx:192"
+   ]
+  },
+  {
+   "id": "F03",
+   "title": "Calendars table & calendar editor (weeks and exceptions)",
+   "status": "built",
+   "have": "F03 window with Calendars / Weeks / Exceptions tables, two-page editor (week grid with per-day intervals and presets incl. Blank, 40-hour and 24-hour; exceptions with working / non-working, hours and repeat), row menu (Undo, Cut, Copy, Paste, Delete, Select all, Duplicate, Where used, refused delete), main calendar, overlap rule with problem list, minute-resolution result and display setting, Gantt shading preview. Apply writes the day grid and the Spider source in one undo step.",
+   "remaining": [
+    "P6 shift times (clndr_data s|08:00|f|17:00) are reduced to working / non-working day flags plus hours per day; the editor shows grid-derived intervals, not the P6 shifts",
+    "P6 resource calendars are not put in the book (resources list empty for a non-Spider project), so the overlap rule has nothing to check on an XER"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "weeks with intra-day intervals, exceptions with repeat, resource calendars, Folder / Notes read from the Spider source"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "CALENDAR weeks (day on/off), hours per day and exceptions carried through the day grid; shift times and resource calendars not in the editor"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "importer makes one continuous all7 calendar; weeks and holidays only by manual entry"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F03Window.jsx:1",
+    "app/src/workspace/logic/calendarBook.js:36",
+    "app/src/workspace/logic/calendarBook.js:83",
+    "app/src/workspace/logic/calendarBook.js:91",
+    "app/src/workspace/logic/calendarBook.js:144",
+    "app/src/workspace/logic/calendarBook.js:249",
+    "app/src/io/xer.js:215",
+    "app/src/io/xlsxGantt.js:542"
+   ]
+  },
+  {
+   "id": "F04",
+   "title": "Activity types: Duration, Productivity, Hammock, Milestone & quantity-driven scheduling",
+   "status": "built",
+   "have": "F04 window with the Type DPH selector, productivity formula (duration read-only from volume and assignments), workload back-calculation with the 100 % warning, hammock panel (span from links, resource-hours and cost, abort without a finish condition), milestone fixed cost, volume / unit, Scalable + Key volume with a k multiplier preview, satellite flag bound to its main activity and a volume-lag preview. Type is a column in the table engine.",
+   "remaining": [
+    "Hammock minimum quantity under levelling is an option of the levelling settings (calcOptions hammockMin, Spider profile), not a toggle on the F04 hammock panel with the cost comparison"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "DPH (Productivity, Hammock, Milestone, Switch, Trigger), VolPlan / VolDone / Unit, assignment Prod and f_IsSatellite carried"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "TT_Mile / TT_FinMile -> Milestone, TT_LOE / TT_WBS -> Hammock (LOE), rest Duration; P6 has no volume / productivity type, those fields stay empty"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "every row is Duration (zero length -> Milestone); types, volume and productivity by manual entry"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F04Window.jsx:1",
+    "app/src/workspace/logic/activityTypes.js:43",
+    "app/src/workspace/logic/activityTypes.js:52",
+    "app/src/workspace/logic/activityTypes.js:62",
+    "app/src/workspace/logic/activityTypes.js:143",
+    "app/src/workspace/logic/calcOptions.js:102",
+    "app/src/io/spider.js:511",
+    "app/src/io/xer.js:307"
+   ]
+  },
+  {
+   "id": "F05",
+   "title": "Storage, Save-as & version manager (backups, lifecycle, baseline)",
+   "status": "built",
+   "have": "F05 window with Versions (lifecycle chip and transitions, data date, baseline slots with relink), Open from storage with storage selector, search and Open file (.xer .xml .xlsx .sm .json .sprj), Save as CODE.VERSION (.005 file name), Save without costs with the stripped-field preview and '(no costs)' label, user storages, Backups with Restore as a new version, restore test and 30-day retention, 30 s autosave with atomic writes and crash-recovery banner, format number 1 with the 'newer than this build' refusal and exchange routes, journal size.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "versions are SchedMate containers; the Spider source travels with every version"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "format-independent; XER opens through the same Open file"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "format-independent; .xlsx opens through the same Open file"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F05Window.jsx:1",
+    "app/src/workspace/logic/versions.js:17",
+    "app/src/workspace/logic/versions.js:25",
+    "app/src/workspace/logic/versions.js:77",
+    "app/src/workspace/logic/versions.js:110",
+    "app/src/workspace/logic/versions.js:146",
+    "app/src/workspace/logic/versions.js:217"
+   ]
+  },
+  {
+   "id": "F06",
+   "title": "Float, drag & criticality columns",
+   "status": "built",
+   "have": "F06 review window over the Spider float set (total / finish / free / super / flex, DRAG) in hours and days, critical threshold with start / finish basis and P / M type, DRAG calendar activity / main / 24 h, without-floats option, NET / NLT marks, engine-computed worked examples (fig1 drag, FNLT 5-5-5 chain) and the day-grid vs minute CPM consistency badge; CSV / XLSX export. Settings saved in ext.F06; the Gantt reads the threshold and unit.",
+   "remaining": [
+    "Consistency check lists constraint types other than SNET / FNLT as unmapped (not carried into the minute net), so it cannot claim agreement on schedules that use them"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "spiderAnalysis on the live Spider source"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "float set computed on a minute net built from the day grid; P6 MSO / MFO / SNLT / FNET and other constraints are listed unmapped, not used there"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "same minute net from the day grid; Excel brings no constraints, so nothing is unmapped"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F06Window.jsx:1",
+    "app/src/workspace/logic/floatReview.js:8",
+    "app/src/workspace/logic/floatReview.js:80",
+    "app/src/workspace/logic/critThreshold.js",
+    "app/src/analysis/parity/spiderFloats.js"
+   ]
+  },
+  {
+   "id": "F07",
+   "title": "Gantt view: split panes, visual encoding, time scale, links & assignment rows",
+   "status": "built",
+   "have": "F07 control window over the Gantt tab: up to 4 lower panes (cost, S-curve, EVA, ACWP, workload histogram, trend, cash flow, material, user field) with own legend and y-axis and a shared vertical cursor with date read-out, bar legend and per-project palette with contrast check, zoom presets hour..year and 0.2-200 px/day slider, link arrows, driving and longest path, link filters (no predecessors, beam, driving only), assignment rows and Ctrl+M material rows, splitter with double-click fit, DCMA open-end counts.",
+   "remaining": [
+    "Stale code comment in GanttTab.jsx:67 still says there is no material model (material rows exist in analysis/gantt/actSubRows.js); no functional gap found"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "assignment rows from Spider assigns (Start / Fin / CostTotal), cost and material panes from the carried models"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "TASKRSRC assignments, resource rates and TASKRSRC actual cost (ACWP), baseline project for baseline bars"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "one resource per sheet and no costs: cost / EVA panes show the 'cost not set up' state until rates are entered"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F07Window.jsx:1",
+    "app/src/analysis/gantt/settings.js:6",
+    "app/src/analysis/gantt/settings.js:17",
+    "app/src/views/GanttTab.jsx:61",
+    "app/src/views/GanttTab.jsx:419",
+    "app/src/workspace/logic/ganttPanes.js:12",
+    "app/src/analysis/gantt/actSubRows.js:2"
+   ]
+  },
+  {
+   "id": "F08",
+   "title": "Acceptance suite runner & golden datasets (Test & compare)",
+   "status": "partial",
+   "have": "F08 window with the AT-001..AT-110 register (in-process runners, rows covered by cited test scripts, Reserved ids, Retired status), Run all / selected / failed, golden card scored on a seeded synthetic a client sample-shaped Spider set (counts, minute CPM to the minute, hammock hours and cost), file slots for a client sample / a client sample / CF s2-s3 that SKIP when absent, success-metric gauges, requirement resolver, fixture generator and licence record.",
+   "remaining": [
+    "About 37 of the 69 catalogue rows have neither a runner nor a cited test and show 'not yet automated' (e.g. AT-012/013 a client sample switch, AT-021/022 lag examples, AT-030..033, AT-041..046 levelling bounds, AT-053/054/056 cost, AT-060..072 control, AT-090..094 interchange, AT-100..103, AT-110)",
+    "The real golden datasets are not shipped (licence): the card runs on a synthetic stand-in; the real a client sample, a client sample and a client sample checks run only on files the user loads"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "scores Spider JSON golden sets (generated stand-in or a loaded export) through spiderToProject and the minute CPM"
+    },
+    "p6": {
+     "s": "na",
+     "note": "the register scores Spider golden sets; P6 fixture checks live in test:xer, not on this screen"
+    },
+    "excel": {
+     "s": "na",
+     "note": "no Excel golden dataset in the register; Excel checks live in test:xlsx"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F08Window.jsx:1",
+    "app/src/workspace/logic/acceptance.js:7",
+    "app/src/workspace/logic/acceptance.js:210",
+    "app/src/workspace/logic/acceptanceCatalogue.js:1",
+    "app/src/workspace/logic/goldenSet.js:1"
+   ]
+  },
+  {
+   "id": "F09",
+   "title": "Table engine: columns, field chooser, inline editing & selection",
+   "status": "built",
+   "have": "F09 windowed table for activities, links, resources, calendars, assignments, materials and cost views on the tableEngine field catalogue: chooser with the 10 groups, alternative names, expenditure / comparison / risk modifiers, header menu with autofit (Ctrl+W), sort, fill and replace, frozen ID / name, inline editors (number, date-time, enum, colour) with the refusal reason in the cell, selection gutter with sum / min / max and Ctrl+Shift+C copy total, Plan / Fact / Total triples, Ins / Del conventions; edits apply as one undo step.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Spider fields (DurPlan / DurFact, VolPlan / VolFact, costs, floats) read from the project and the Spider analysis"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "activities, links, resources, assignments, calendars, P6 codes and UDF user fields fill the views"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "only id, name, dates, duration, progress and one resource arrive; other columns empty until entered"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F09Window.jsx:1",
+    "app/src/workspace/windows/F09Window.jsx:208",
+    "app/src/workspace/windows/F09Window.jsx:577",
+    "app/src/workspace/logic/tableEngine.js:43",
+    "app/src/workspace/logic/tableEngine.js:202"
+   ]
+  },
+  {
+   "id": "F10",
+   "title": "Calculation report panel (aborts, warnings, deltas)",
+   "status": "built",
+   "have": "F10 docked panel with Aborts and Warnings sections and counts naming each object, the 10-rule abort catalogue (negative duration / volume-quantity / productivity-workload, productivity without productivity, hammock without finish, team calendar, skill, link cycle with Show in Gantt, missing previous version, portfolio flag), 8 warning rules, delta against the run before (finish, cost, critical, overloaded res-days), run history, resolved items, calculation stamp, and a progress toast with Cancel after 300 ms.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "rules read Spider VolPlan, assignment Number / Load / WorkLoadPlan, variable load and Spider notes"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "loop, constraint, negative float and overload rules apply; volume / productivity rules report pass or n/a (P6 has no such fields)"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "same rules on the day grid; volume / productivity rules have nothing to check"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F10Window.jsx:1",
+    "app/src/workspace/windows/F10Window.jsx:44",
+    "app/src/workspace/logic/calcReport.js:20",
+    "app/src/workspace/logic/calcReport.js:21",
+    "app/src/workspace/logic/calcCommands.js:1"
+   ]
+  },
+  {
+   "id": "F11",
+   "title": "Assignments grid & productivity / workload calculator",
+   "status": "built",
+   "have": "F11 grid of one row per activity x resource, crew or skill pool with Number (fractional), Prod, Load, Variable, NumberMin / LoadMin, Team, type key with norm match, delay flag, resource-hours and cost scaling; calculator solving volume = prod x number x load x hours with Now / After preview and one undo step; variable resize preview, norms library with 'no matching norm' chip, Spider round-trip card (volume, prod, load, workload, DurPlan hours); view tabs all / resources / productivity / skills / crews / teams.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "assigns Number, NumberMin, Load, LoadMin, WorkLoadPlan, Variable, Prod carried and checked by the round-trip card"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "TASKRSRC units per hour / quantity become Number; P6 has no Prod / Load / Variable / team, those columns stay empty until entered"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "one resource per sheet at 1 unit per task; everything else by manual entry"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F11Window.jsx:1",
+    "app/src/workspace/windows/F11Window.jsx:32",
+    "app/src/workspace/windows/F11Window.jsx:271",
+    "app/src/workspace/windows/F11Window.jsx:321",
+    "app/src/workspace/logic/assignCalc.js",
+    "app/src/io/spider.js:266",
+    "app/src/io/xer.js:367"
+   ]
+  },
+  {
+   "id": "F12",
+   "title": "Export dialog: MSP XML, XER, P6 XML, Excel, CSV, HTML, ICS",
+   "status": "built",
+   "have": "F12 dialog with 13 formats (MSP XML, XER, P6 XML, XLSX, CSV, JSON, Spider TSV, HTML, SVG, PNG, JPEG, PDF, ICS): MSP options (links, resources, manual, FNLT as deadline, cost centre, duration / lag format, minutes per day / week, days per month with range checks), XER / P6 XML code cut to N with rename or refusal, resource links and unused links; fidelity report with blocking errors before writing, round-trip check after, table export of what is on screen, Copy as new document, ICS per resource.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "fidelity report reads the Spider source (hammocks, switch / trigger, unused and volume links, StartDir)"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "XER write-back keeps the source rows; round-trip check on msp / xer / p6xml / json / tsv"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "any opened project exports; Excel workbook rewrite uses the source layout when present"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F12Window.jsx:1",
+    "app/src/workspace/logic/exportFormats.js:46",
+    "app/src/workspace/logic/exportFormats.js:111",
+    "app/src/workspace/logic/exportFormats.js:131",
+    "app/src/workspace/logic/exportFormats.js:198",
+    "app/src/workspace/logic/ics.js"
+   ]
+  },
+  {
+   "id": "F13",
+   "title": "Spider TSV table-set import/export & lossless carry",
+   "status": "partial",
+   "have": "F13 window with Import (drop zone / folder or zip, date order and encoding detection, per-table mapped / parked / ignored report with missing-code warnings, result card, carried and lost lists, undo), Text tab, Export (delimiter, encoding, date order, minimal set, header-only empty tables), export -> import -> export round-trip with cell diff and makespan, and the Appendix C schema registry of 77 tables; Spider command equivalents SETFILEEXPIMP / CREATEPROJFILE are named.",
+   "remaining": [
+    "Fixture fidelity table (per-fixture start / finish match within one day) is not on the screen",
+    "Acceptance rows AT-090 (TSV round trip of CF-s1) and AT-091 (import a Spider v26.10 TSV set) are still 'not yet automated' in the F08 register"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "TSV sets read through readTsvSet into the Spider source; unknown / feature tables parked and written back raw"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "TSV import is Spider-only (na); a P6 project exports a TSV set from the day grid with no carried raw tables"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "same as P6: export from the day grid only"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F13Window.jsx:1",
+    "app/src/workspace/windows/F13Window.jsx:39",
+    "app/src/workspace/logic/spiderSchema.js:1",
+    "app/src/workspace/logic/spiderTsv.js:122",
+    "app/src/workspace/logic/spiderTsv.js:323",
+    "app/src/workspace/logic/acceptanceCatalogue.js"
+   ]
+  },
+  {
+   "id": "F14",
+   "title": "Resource loading: peaks, overload report, histograms & Resource Gantt",
+   "status": "built",
+   "have": "F14 window over the plan on screen (day-grid CPM / AIRL or Spider minute CPM / RSC): red overload strip and overload window (resource, from, to, peak, capacity, deficit, activities, filter), peak table, resource Gantt with assignment lanes and required-vs-available histograms in units or hours and day / week / month buckets, centre / department roll-ups, histogram types resource / cost / material / user field, Quantity [Deficit], WBS package roll-up with management share, Markdown overload report for unlevelled and levelled plans (also used by the report pack).",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "resource Number, availability periods, assignment demand and the Spider RSC plan"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "RSRC / RSRCRATE max units as capacity, TASKRSRC demand and rates for cost roll-up"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "one resource per sheet with capacity set to the peak tasks per day, so no overload shows until capacities and demands are entered"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F14Window.jsx:1",
+    "app/src/workspace/logic/loading.js:8",
+    "app/src/workspace/logic/loading.js:162",
+    "app/src/workspace/windows/F47Window.jsx",
+    "app/src/io/xer.js:254",
+    "app/src/io/xlsxGantt.js:539"
+   ]
+  },
+  {
+   "id": "F15",
+   "title": "Links table & link properties (lags, volume lags, double links)",
+   "status": "partial",
+   "have": "F15 window with the links table (pred, succ, type, lag, unit, lag type Time / Volume / %, lag hours, lag calendar, strict, use in scheduling, kind, driving from the CPM on screen, double flag, successor start, broken) with column chooser, filter and CSV; link properties with the second relationship (f_Lag2 / f_LagUnit2 / f_Calen2) and the P1 / P2 diagram, add with cycle refusal naming the path, reference-activity rule panel, restore broken dependencies options, resource-dependency list and a work interruptions tab.",
+   "remaining": [
+    "Worked cards (painting, road, floor double links, 25 % volume lag import) are not on the screen; AT-021 and AT-022 are 'not yet automated' in the F08 register",
+    "Resource-dependency links are listed read-only: no Disable button"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "links read with TypeSF, LagType, Lag, LagUnit, Calen, f_UseInSched, f_Strict, f_LinkKind, f_Double + second lag, f_BrokenLink"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "type and lag carried, but on the day grid the lag is rounded to whole days on the scheduling-option lag calendar, a duplicate pred / succ / type is dropped, and P6 has no volume lags or use-in-scheduling flag"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "links are synthesised from row order (FS / SS with the observed gap); real logic only by manual entry"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F15Window.jsx:1",
+    "app/src/workspace/windows/F15Window.jsx:156",
+    "app/src/workspace/windows/F15Window.jsx:189",
+    "app/src/workspace/logic/links.js:90",
+    "app/src/workspace/logic/links.js:111",
+    "app/src/workspace/logic/links.js:260",
+    "app/src/io/spider.js:264",
+    "app/src/analysis/parity/network.js:375",
+    "app/src/io/xer.js:457",
+    "app/src/io/xlsxGantt.js:528"
+   ]
+  },
+  {
+   "id": "F16",
+   "title": "Import wizard: format detection, column mapping, validator & dry-run",
+   "status": "partial",
+   "have": "Three-step wizard (detect, map, dry-run) with file checks, encoding / EOL, project and sheet pickers, date order, per-table dry run, validator with source rows, inline logic repair, undo import, learned templates. The mapping grid is editable for Excel and read-only (auto / unmapped tags, UDF and activity-code rows) for XER, P6 XML, MSP XML, Spider JSON and TSV.",
+   "remaining": [
+    "A native Spider .sprj dropped into the wizard fails: sniff maps .sprj to JSON and analyzeJson runs JSON.parse on the binary (the main Import panel reads .sprj through readSchedule, the wizard does not); the file picker accept list also omits .sprj",
+    "Excel mapping targets are only 7 fields (id, name, duration, start, finish, float, progress): no predecessor / link type / lag, resource demand, WBS, UDF or activity-code target",
+    "XER / Spider grids cannot be re-mapped (shown as the reader's fixed rules only)",
+    "Excel validator only reports rows without dates (no duplicate-code, bad-value or link checks)",
+    "MS Project custom-field limits shown on the board (30 text, 20 number, 10 date) are not checked: the MSP import reads every ExtendedAttribute with no limit or pre-load warning"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "Spider JSON and TSV tables: detect, grid, validator, dry run all work; .sprj fails in the wizard"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "XER and P6 XML: project picker, UDF / activity code rows, validator (codes, dates, enums, constraints)"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "Sheet picker and editable mapping, but only 7 targets and a no-dates check"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/importWizard.js:55",
+    "app/src/workspace/logic/importWizard.js:259",
+    "app/src/io/readSchedule.js:28",
+    "app/src/workspace/windows/F16Window.jsx:65",
+    "app/src/workspace/windows/F16Window.jsx:83",
+    "app/src/workspace/logic/importMapping.js:10",
+    "app/src/workspace/logic/importMapping.js:43",
+    "app/src/workspace/logic/importWizard.js:304",
+    "app/src/io/mspxml.js:62"
+   ]
+  },
+  {
+   "id": "F17",
+   "title": "Resource master table & resource properties (flags, centres, sub-views)",
+   "status": "built",
+   "have": "Resource table with chooser columns, Excel / CSV export, type and pool filters, group by pool, totals; properties panel with type, pool, calendar, quantity, cost components with basis, flags with levelling previews, notify; sub-views Multi-resources, Skills, Centres, Periods, Overtime, Production; View > Resources group registered.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Resources, Number, calendars, cost components per hour and pools (from resource groups) are read into ext F17"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "RSRC type, max units, rate from RSRCRATE; P6 resource codes become centres; no pool (P6 has no pool concept)"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "Excel readers make one resource per vessel row or per sheet (capacity 1 / peak), no types, costs or calendars; the rest needs manual entry"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F17Window.jsx:27",
+    "app/src/workspace/windows/F17Window.jsx:132",
+    "app/src/workspace/windows/F17Window.jsx:142",
+    "app/src/workspace/logic/resMaster.js:59",
+    "app/src/workspace/logic/resMaster.js:241",
+    "app/src/io/spiderModel.js:113",
+    "app/src/io/spiderModel.js:119",
+    "app/src/io/xer.js:270",
+    "app/src/workspace/shell/viewSectionsRes.js:10"
+   ]
+  },
+  {
+   "id": "F18",
+   "title": "Resource-constrained scheduling options: methods, priorities & run control",
+   "status": "partial",
+   "have": "Five methods with the engine each runs, budget, progress with Cancel keep best, priority page (own / effective table, phase priority, relative, ARCL urgency to Prior), Previous version (version or file), scheduling page (interruptions, minimize parallel, teams, materials, funding, limits, hammock minimum), resources to level, output block, a client sample reference, Reset / Cancel.",
+   "remaining": [
+    "Output 'Split into resource periods' is a disabled 'not in engine' checkbox",
+    "The Scheduling page still shows Adjust durations and Select most likely schedule as disabled 'not in engine', although F19 now implements both (stale duplicate)",
+    "Advanced method is ASSUMED to equal Standard (Spider operator unpublished)",
+    "Variable load support is partial",
+    "No priority field / direction choice and every Spider option (effective / phase priority, teams, materials, funding, interruptions, minimize parallel, hammock minimum) is disabled off the Spider profile; the day grid runs AIRL with only the rule from F19",
+    "No Reserves page and no Cost and materials page on the board layout: reserves live in F19, materials / funding / limits sit on the Scheduling page",
+    "Default time budget is 0 (no wall-clock cut, deliberate per RCS-011) where the board shows 10 s"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Spider RSC with every option; crews, skills, resource calendars, Prior read from the source"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "Day-grid AIRL levelling only: method, budget, resources to level and Previous version work; Spider-only options disabled"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "Same day-grid AIRL path, on the thin resource model Excel import produces"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F18Window.jsx:170",
+    "app/src/workspace/windows/F18Window.jsx:222",
+    "app/src/workspace/windows/F18Window.jsx:223",
+    "app/src/workspace/windows/F18Window.jsx:190",
+    "app/src/workspace/logic/calcOptions.js:121",
+    "app/src/workspace/logic/calcOptions.js:131",
+    "app/src/workspace/windows/F19Window.jsx:255"
+   ]
+  },
+  {
+   "id": "F19",
+   "title": "Scheduling options dialog (CPM & RCS pages) and calculation commands",
+   "status": "partial",
+   "have": "Command cards with last run, flow strip, scope, direction and ASAP / ALAP, restore broken dependencies with live count, adjust durations (Spider or day-grid engine) and cancel, most likely schedule, fill reason of delay, chained peaks / costs, checkpoint G1 and determinism blocks, P6 / Spider profile pages, editable imported SCHEDOPTIONS with what-if, Reset / Cancel.",
+   "remaining": [
+    "No Priorities tab as drawn on the board; the priority model lives in F18 instead"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Every option reaches the Spider minute CPM (spiderF19Options)"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "SCHEDOPTIONS read and editable; on the P6 profile backward and ALAP are disabled, and restore broken dependencies is Spider profile only"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "Day-grid profile: direction / ALAP / adjust work, restore broken dependencies disabled, no P6 lag-calendar or float-type options"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/calcOptions.js:27",
+    "app/src/workspace/logic/calcOptions.js:49",
+    "app/src/workspace/windows/F19Window.jsx:154",
+    "app/src/workspace/windows/F19Window.jsx:215",
+    "app/src/workspace/windows/F19Window.jsx:232",
+    "app/src/workspace/windows/F19Window.jsx:243",
+    "app/src/workspace/windows/F19Window.jsx:260",
+    "app/src/workspace/windows/F19Adjust.jsx:12"
+   ]
+  },
+  {
+   "id": "F20",
+   "title": "Selector bar & saved layouts",
+   "status": "partial",
+   "have": "Selector bar (object view, structure, layout menu, scope, time scale, phase, level 1-9 / All) mounted on the Gantt, Data tab and F09; layout manager with load, rename, duplicate, file, admin publish, delete and built-in layouts; users table view exists.",
+   "remaining": [
+    "RBS and MBS are always disabled in the bar ('not part of the day-grid model') although F21 holds RBS / MBS structures, including those imported from Spider",
+    "Structures other than WBS 1 / OBS 1 / activity code / enum user fields (F21 extra WBS, structures by fields) are not offered in the bar",
+    "Resources table has no selector bar; the board shows one with RBS selected (selector RBS / MBS entries are always disabled)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "Main WBS, OBS and user fields selectable; the file's RBS / MBS / extra structures (read into F21) cannot be chosen"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "WBS, activity codes and UDF enums selectable"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "Only the WBS the reader derives (vessel row / indent); no codes"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/selectorBar.js:30",
+    "app/src/workspace/logic/selectorBar.js:31",
+    "app/src/views/GanttTab.jsx:363",
+    "app/src/views/DataTab.jsx:82",
+    "app/src/workspace/components/EmbedBars.jsx:14",
+    "app/src/workspace/logic/tableEngine.js:35",
+    "app/src/io/spiderModel.js:195",
+    "app/src/workspace/logic/selectorBar.js:30"
+   ]
+  },
+  {
+   "id": "F21",
+   "title": "WBS / phases & additional structures (OBS, RBS, MBS)",
+   "status": "built",
+   "have": "Structure tree with roll-ups, phase properties, phase operations (new same / below, enclose, exclude / include, add level by field, copy as project, insert project as phase, update from project), structures by fields or formula, OBS / RBS (by main resource) / MBS, expand to level, WBS-OBS cross view, programme PBS.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Main WBS into phases; OBS, RBS, MBS and extra WBS structures of the file read into F21 (spiderModel.js)"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "PROJWBS tree and activity codes (structure by field); P6 OBS and the resource hierarchy are not read"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "Only the WBS the reader derives (vessel row or indented task names); other structures by hand"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F21Window.jsx:127",
+    "app/src/workspace/windows/F21Window.jsx:187",
+    "app/src/workspace/logic/structures.js:74",
+    "app/src/workspace/logic/structures.js:83",
+    "app/src/workspace/logic/structures.js:305",
+    "app/src/io/spiderModel.js:195",
+    "app/src/io/xer.js:237"
+   ]
+  },
+  {
+   "id": "F22",
+   "title": "Gantt interactions: drag bars, draw links, tooltip & context menus",
+   "status": "built",
+   "have": "Bar drag with NET tip, Alt-drag duration, link drawing, loop refusal, double-click create, keyboard tooltip; row, column, group, area and bar menus now carry filter by value, fill / fill down, paste, clear, link submenu, edit cell, new phase, exclude / enclose, add to Performance Input, payment schedule (F73), copy / cut / paste.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Edits commit through spiderSyncEdit (duration, links, lag, SNET as StartDir), so the Spider minute view recomputes; a drag moves by whole days"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "Day-grid edits on the imported network"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "Same day-grid path; the reader's derived FS chain is what the links menu edits"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/ganttEdit.js:229",
+    "app/src/views/GanttInteract.jsx:348",
+    "app/src/views/GanttInteract.jsx:351",
+    "app/src/views/GanttInteract.jsx:354",
+    "app/src/views/GanttInteract.jsx:355",
+    "app/src/state/ganttEdit.js:33",
+    "app/src/state/commit.js:66"
+   ]
+  },
+  {
+   "id": "F23",
+   "title": "Project properties dialog (header, data date, thresholds, new project)",
+   "status": "partial",
+   "have": "General, calculation, additional (DCMA bands, time units, PES / EXP / OPT references), portfolio (picker, priority, manager, members), common risks with re-band table, and a two-step New project. The F23 critical threshold is the one in force (critThreshold.js), Recalculate automatically drives the calc indicator, a changed data date can create the next version.",
+   "remaining": [
+    "Portfolio page options Include in portfolio table, Share thresholds with the portfolio and Lock data date to the programme date are stored but read by nothing (only portfolio.member is read)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "Header and thresholds work, but data date, target finish and default calendar edits are not written into the Spider source (spiderEdit covers durations, links, demand, calendar, name, SNET / FNLT only), so the Spider minute view keeps the file's dates"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "Data date, calendars and deadline come from the XER and edit the day grid"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "Day-grid fields edit directly; thresholds and portfolio are project records"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/critThreshold.js:28",
+    "app/src/workspace/windows/F23Window.jsx:62",
+    "app/src/workspace/windows/F23Window.jsx:72",
+    "app/src/workspace/windows/F23Window.jsx:196",
+    "app/src/workspace/windows/F23Window.jsx:227",
+    "app/src/workspace/windows/F23Window.jsx:277",
+    "app/src/state/workspace.js:13",
+    "app/src/io/spiderEdit.js:12",
+    "app/src/workspace/logic/projectProps.js:30",
+    "app/src/workspace/logic/projectProps.js:47",
+    "app/src/workspace/logic/portfolioPage.js:12"
+   ]
+  },
+  {
+   "id": "F24",
+   "title": "Filter builder, saved filters, sort",
+   "status": "built",
+   "have": "Conditions with AND / OR, performance input, uses resource / material / cost, beam, topology, invert, link filters, saved filters per project, Only / Hide selected, sort; Filters / Sort menus with a hidden-rows chip mounted on the Gantt and Data tab.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Resources, materials and costs of the file are filterable"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "Resource and cost filters; material filter disabled (P6 has no materials, na)"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "Value, topology and beam filters work; uses-resource / cost filters have little data (one resource per vessel or sheet, no costs)"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F24Window.jsx:97",
+    "app/src/workspace/windows/F24Window.jsx:98",
+    "app/src/workspace/components/FilterSortMenu.jsx:72",
+    "app/src/views/GanttTab.jsx:272",
+    "app/src/views/DataTab.jsx:75"
+   ]
+  },
+  {
+   "id": "F25",
+   "title": "Performance, capacity & determinism monitor",
+   "status": "built",
+   "have": "Benchmarks in slices with budget bars, worker / inline run control with Pause / Stop keep best, Monte Carlo run with cancel, UI responsiveness with frame trace and fps, capacity limits, storage gauge, determinism x5 and Monte Carlo 1 vs 3 workers, money check to the cent; the footer calculation indicator (CalcIndicator) exists. Decimal-safe money (SP-19-20) is a to-the-cent check only, as the board itself marks it a target.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Minute-CPM benchmark and Spider determinism hash"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "Day-grid benchmarks on the open project"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "Day-grid benchmarks on the open project"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F25Window.jsx:39",
+    "app/src/workspace/windows/F25Window.jsx:69",
+    "app/src/workspace/windows/F25Window.jsx:78",
+    "app/src/workspace/windows/F25Window.jsx:194",
+    "app/src/workspace/shell/CalcIndicator.jsx:1",
+    "app/src/workspace/logic/perfMonitor.js:13"
+   ]
+  },
+  {
+   "id": "F26",
+   "title": "Bulk editing: fill, clipboard, search & replace, group properties",
+   "status": "built",
+   "have": "Search / replace with scopes and one-commit Replace all; group properties with mixed values, preview and one undo, including Type DPH; fill / propagate / distribute / series; copy, cut (Ctrl+X), paste with links, paste at level, paste Excel text; insert / delete rows.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "Edits pass spiderSyncEdit, but group fields it does not cover (priority, ALAP, WBS, unit, notes, other constraints) leave the Spider view stale until Rebuild"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "Day-grid fields"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "Day-grid fields"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/bulkEdit.js:102",
+    "app/src/workspace/logic/bulkEdit.js:182",
+    "app/src/workspace/windows/F26Window.jsx:141",
+    "app/src/workspace/windows/F09Window.jsx:211",
+    "app/src/io/spiderEdit.js:30"
+   ]
+  },
+  {
+   "id": "F27",
+   "title": "Glossary & Spider / P6 / MSP term mapping",
+   "status": "partial",
+   "have": "30 terms with Spider / P6 / MSP / Solvarium names, status and evidence, filters, locked terms, constraint and data-date block with this project's examples, nine P6 constraint codes, a paste box that explains an import warning, one-name table, EN / ID, Markdown export; opened from contextual help.",
+   "remaining": [
+    "First-use term tooltips on the real import warnings (SP-00-04) are not wired: explainWarning is called only inside the F27 window, not by the Import panel or F16",
+    "The Help-centre guide list around the Glossary page is not reproduced (window opens on its own from helpFor)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Spider terms and constraint examples from StartDir / FinDir"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "P6 terms and the nine constraint codes; examples from imported constraints"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "Glossary works; the project-example block is empty because the Excel readers carry no constraints"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/glossary.js:74",
+    "app/src/workspace/logic/glossary.js:89",
+    "app/src/workspace/windows/F27Window.jsx:21",
+    "app/src/workspace/logic/helpFor.js:25"
+   ]
+  },
+  {
+   "id": "F28",
+   "title": "Command palette, hotkeys sheet & shortcut map",
+   "status": "partial",
+   "have": "Palette overlay (Ctrl+K and Ctrl+Shift+P), shortcut map, the 52-row Spider hotkey sheet with live status, Keyboard remap with conflict warnings, reset, JSON export / import, per-platform conflicts, registry coverage and API page.",
+   "remaining": [
+    "Shift+Alt+1..9 (expand the selected phase to a level, hotkey row 38) is marked not available, no command behind it",
+    "Row 48 Alt+X / Alt+F4 exit is not available (browser), only as an alternative bound to Close project"
+   ],
+   "sources": {
+    "spider": {
+     "s": "na",
+     "note": "App-level screen, no project data"
+    },
+    "p6": {
+     "s": "na",
+     "note": "App-level screen, no project data"
+    },
+    "excel": {
+     "s": "na",
+     "note": "App-level screen, no project data"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/commands.js:144",
+    "app/src/workspace/logic/commands.js:154",
+    "app/src/workspace/logic/commands.js:219",
+    "app/src/workspace/logic/commands.js:239",
+    "app/src/workspace/windows/F28Window.jsx:26",
+    "app/src/workspace/windows/F28Window.jsx:175"
+   ]
+  },
+  {
+   "id": "F29",
+   "title": "About, platform, offline & privacy settings",
+   "status": "built",
+   "have": "Version / commit / data-format stamp with Copy build info, release notes from CHANGELOG, single-file size meter vs the 3.6 MB budget and 4 MiB ceiling, server /healthz JSON line, release checklist note, offline table and file-name rules, platforms, telemetry off with source scan, crash-report opt-in, owner-only usage counters (server or local).",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "na",
+     "note": "App-level screen, no project data"
+    },
+    "p6": {
+     "s": "na",
+     "note": "App-level screen, no project data"
+    },
+    "excel": {
+     "s": "na",
+     "note": "App-level screen, no project data"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F29Window.jsx:28",
+    "app/src/workspace/windows/F29Window.jsx:68",
+    "app/src/workspace/windows/F29Window.jsx:95",
+    "app/src/workspace/logic/about.js:5",
+    "app/src/workspace/logic/usageCounters.js:1"
+   ]
+  },
+  {
+   "id": "F30",
+   "title": "Headless CLI, automation API & run console",
+   "status": "built",
+   "have": "Run console with presets, --quiet / --dry-run / --skip-unsupported / --json toggles, streamed log and exit 0 / 1 / 2, parity check against direct calls; JSON report; golden replay with stand-in and real-export columns; hosted API reference with Try it; personal token panel (masked, scope, revoke); OpenAPI browser; JS / Python samples; regression table from the CI suite list; a real Node entry scripts/schedmate-cli.mjs.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "OPENFILE reads Spider JSON / tables and .sprj.json, but refuses a binary .sprj"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "OPENFILE reads .xer and .xml"
+    },
+    "excel": {
+     "s": "no",
+     "note": "OPENFILE accepts only .json / .xer / .xml; an .xlsx schedule cannot be opened from a script"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/cmdSession.js:200",
+    "app/src/workspace/windows/F30Window.jsx:93",
+    "app/src/workspace/windows/F30Window.jsx:156",
+    "app/src/workspace/windows/F30Window.jsx:221",
+    "app/src/workspace/logic/cmdCli.js:44",
+    "app/scripts/schedmate-cli.mjs"
+   ]
+  },
+  {
+   "id": "F31",
+   "title": "Undo list & logbook",
+   "status": "built",
+   "have": "F31 window with the undo table (kinds, filter, Revert here, restore-check table, depth used), Undo/Redo with labels and hotkeys, and a logbook over the audit trail with a link to the full audit log. A toolbar Undo dropdown with the last 20 steps and Open Undo table sits in Header, Ribbon and SaveBar.",
+   "remaining": [
+    "Spider change log imported to ext.F31.spiderLog (newest 500 rows) is never shown: no reader in the window or logbook"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "undo and logbook work on the imported project; the Spider change log is carried but not displayed"
+    },
+    "p6": {
+     "s": "na",
+     "note": "XER carries no edit history; undo and logbook work from the import step on"
+    },
+    "excel": {
+     "s": "na",
+     "note": "no edit history in a workbook; undo and logbook work from the import step on"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F31Window.jsx:13",
+    "app/src/state/history.js:102",
+    "app/src/views/UndoMenu.jsx:2",
+    "app/src/io/spiderModel.js:246",
+    "app/src/io/spiderModel.js:249",
+    "app/src/workspace/windows/F23Window.jsx:180"
+   ]
+  },
+  {
+   "id": "F32",
+   "title": "Cost components, entries & cost calculation (F8)",
+   "status": "built",
+   "have": "F32 window with components, entries, component periods, formula editor with refusal of circular or unknown refs and a tried-formulas table, calculation by centre/component/phase with buckets and reconciliation, profile and F8 options. Model kept in project.ext.F32, seeded from the project's day cost, LDs and resource rates.",
+   "remaining": [
+    "Spider cost periods tables (time-phased cost rates) are parked by the importer, so the Periods tab starts empty on a Spider import"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "costs, activitiesCosts, assignsCosts import into ext.F32 components and entries; resourcesCosts to the rate card; cost periods parked"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "resource rate (RSRCRATE cost_per_qty) prices the RES component and actual costs feed ACWP; PROJCOST budgets (expenses) are not turned into cost entries"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "schedule sheets carry no cost; costs come only from the separate Contract and cost setup template into Time and cost, then reconciled here"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F32Window.jsx:13",
+    "app/src/workspace/logic/costModel.js:39",
+    "app/src/io/spiderModel.js:16",
+    "app/src/io/spiderModel.js:33",
+    "app/src/io/xer.js:255",
+    "app/src/io/xer.js:393",
+    "app/src/io/importTemplates.js:240"
+   ]
+  },
+  {
+   "id": "F33",
+   "title": "Spider discrepancy & gap register",
+   "status": "built",
+   "have": "F33 window with G-01..G-20 editable status / owner / closing story, discrepancy table with Asserted / Informational / Excluded filter and recomputed checks, copy as test comment, Markdown export, evidence runs with Build column, parity notes and a dated release-review log.",
+   "remaining": [
+    "Release-review log starts empty (board shows four seeded dated entries); entries can be added by hand"
+   ],
+   "sources": {
+    "spider": {
+     "s": "na",
+     "note": "register is fixed reference data kept in project.ext.F33; it does not read imported schedule data"
+    },
+    "p6": {
+     "s": "na",
+     "note": "same: project-independent register"
+    },
+    "excel": {
+     "s": "na",
+     "note": "same: project-independent register"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F33Window.jsx:12",
+    "app/src/workspace/logic/gaps.js:51",
+    "app/src/workspace/logic/gaps.js:141"
+   ]
+  },
+  {
+   "id": "F34",
+   "title": "Performance Input (progress entry), Apply & performance archive",
+   "status": "built",
+   "have": "F34 window with Input / Archive / Materials tabs: period table in the Gantt hierarchy with assignment, team and material sub rows, ignored-input flags, cum/period volume mode, Add to Performance Input, Apply dialog with Reschedule, level-as-well and Recalculate cost/EVA options, Dry run, result card with links, and a per-period archive.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "planned volume / productivity from a.spider; the Spider performance table becomes the F34 archive"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "percent, actual dates and resource hours work; P6 has no planned volume so volume rules fall back to typed percent; no performance archive is imported"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "only percent / dates can be entered: Excel imports carry no resources, volumes or materials, so sub rows and volume rules do not apply"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/perfInput.js:1",
+    "app/src/workspace/windows/F34Window.jsx:70",
+    "app/src/workspace/windows/F34Window.jsx:147",
+    "app/src/io/spiderModel.js:243",
+    "app/src/workspace/logic/importMapping.js:10"
+   ]
+  },
+  {
+   "id": "F35",
+   "title": "Command registry, policy & agent/audit bridge",
+   "status": "partial",
+   "have": "F35 window: 364-row registry with family / status / priority-21 / group filters, detail drawer with parameter table, registry JSON export and coverage line, policy matrix by role and state, policy transcript, and the bridge proposal -> script -> dry run / apply -> equals Accept -> audit rows.",
+   "remaining": [
+    "No Copy as script button on the Agent tab proposal card; the bridge exists only inside F35 (use last chat proposal)",
+    "Families reference is a group-size table, not the board's family table with story ids"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "commands and dry runs act on whatever project is open; format-independent"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "format-independent"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "format-independent"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F35Window.jsx:89",
+    "app/src/workspace/windows/F35Window.jsx:91",
+    "app/src/workspace/windows/F35Window.jsx:152",
+    "app/src/workspace/logic/cmdCoverage.js:1",
+    "app/src/views/AgentTab.jsx"
+   ]
+  },
+  {
+   "id": "F36",
+   "title": "Comparison with baseline, other project or previous version",
+   "status": "built",
+   "have": "F36 window comparing the open schedule with a stored baseline, another project or the previous version: field settings per category rail, Added / Deleted / Changed table with Delta, comparison Gantt, create-missing rows with reference books and cost centres, kept results, CPM vs levelled plans.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "works between saved versions after import; a Spider file brings no baseline of its own, so Baseline waits for one to be stored"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "the XER baseline project is read onto a.blStart / a.blFinish, but F36 compares only stored versions, so the imported P6 baseline is not offered as a comparison"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "works between saved versions; a workbook carries no baseline"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F36Window.jsx:41",
+    "app/src/workspace/logic/compare.js:48",
+    "app/src/io/xer.js:273"
+   ]
+  },
+  {
+   "id": "F37",
+   "title": "Plans, limits & editions",
+   "status": "partial",
+   "have": "F37 window with the plan catalogue and tier table (Free, Pro, Team, Academic), cap statement, read-only banner, projects on plan, downgrade preview, refusal codes with an import dry run, activity-cap what-if and the edition matrix.",
+   "remaining": [
+    "Academic tier shown as reference only, not enforced by the plan rules (owner-parked)",
+    "Sign-in-free viewer mode and the progress-entry exception are not built (owner-parked)",
+    "Activity cap is a what-if, not an enforced refusal (by owner decision)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "na",
+     "note": "licensing screen; the import dry run counts activities of any format"
+    },
+    "p6": {
+     "s": "na",
+     "note": "licensing screen"
+    },
+    "excel": {
+     "s": "na",
+     "note": "licensing screen"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F37Window.jsx:1",
+    "app/src/i18n/ws/c10.js:536",
+    "app/src/i18n/ws/c10.js:571"
+   ]
+  },
+  {
+   "id": "F38",
+   "title": "Documentation hub: sources, schema, requirements & scope map",
+   "status": "partial",
+   "have": "F38 window with evidence tags and tag audit, source register, schema browser with schemaCheck of the open project, requirement coverage, formula pages with a worked example, scope map, Print / PDF. Schema version is written in every saved payload and checked on load (v2 migrates, newer refused); listed on Projects as Documents DOCS.",
+   "remaining": [
+    "Board's NEW top-level Docs tab is absent: the hub opens as a window from the Help menu and the Projects Documents shelf (shell placement)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "na",
+     "note": "documentation; schemaCheck and the worked example read whatever project is open"
+    },
+    "p6": {
+     "s": "na",
+     "note": "documentation"
+    },
+    "excel": {
+     "s": "na",
+     "note": "documentation"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F38Window.jsx:27",
+    "app/src/projects/schema.js:1",
+    "app/src/projects/store.js:187",
+    "app/src/projects/ProjectsTab.jsx:196",
+    "app/src/workspace/logic/menuBar.js"
+   ]
+  },
+  {
+   "id": "F39",
+   "title": "Motion & feedback: expand/collapse, change highlight, zoom, playback, toasts",
+   "status": "built",
+   "have": "Behaviours live in the Gantt (phase keys with a 120 ms slide, post-calculation flash and ghost bars, Ctrl+wheel zoom anchored at the pointer, playback with scrub, calculation and progress toasts); the F39 window holds the reduced-motion switch, try buttons, zoom slider, scale chips and +/- zoom buttons, and playback controls.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "rendering behaviour, works on any open schedule"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "rendering behaviour, format-independent"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "rendering behaviour, format-independent"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F39Window.jsx:46",
+    "app/src/workspace/windows/F39Window.jsx:85",
+    "app/src/workspace/windows/F39Window.jsx:95",
+    "app/src/workspace/logic/motion.js"
+   ]
+  },
+  {
+   "id": "F40",
+   "title": "Workplace settings & colours",
+   "status": "partial",
+   "have": "F40 window with options (decimals, backups, highlight overloads, calculation report, font, page format, tabular digits, script macros) with Reset per option, feature-flag switches, colour set with SchedMate / Spider classic / Custom presets, user default vs project override, EVA / trend legend, live Gantt thumbnail, density 20/24/auto with rows per cell, and the working / baseline / portfolio storages.",
+   "remaining": [
+    "The four feature flags (Spider TSV carry, Time x Location, Materials, Change highlight) are stored but read by nothing: util/userPrefs.js featureFlag() has no caller",
+    "Expenses series colour is stored but not drawn (labelled in the UI)",
+    "Board's NEW top-level Settings tab is absent: F40 opens as a window from other screens (shell placement)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "user and project settings, format-independent"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "format-independent"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "format-independent"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/wsSettings.js:43",
+    "app/src/workspace/logic/wsSettings.js:70",
+    "app/src/workspace/logic/wsSettings.js:102",
+    "app/src/workspace/logic/wsSettings.js:133",
+    "app/src/util/userPrefs.js:13",
+    "app/src/workspace/windows/F40Window.jsx:38"
+   ]
+  },
+  {
+   "id": "F41",
+   "title": "Levelling benchmark vs Spider (a client sample s2 / s3 comparison)",
+   "status": "built",
+   "have": "F41 window with goal meter, effort / seed / stop-at-bound controls, Run selected row, Replay best order (j12051_2), suite chips, comparison table with Spider vs SchedMate date / days / cost and tolerance result, Gantt overlay, CSV and Markdown. Rows from synthetic Spider RSC exports, the open Spider project, a client sample (from the user's own file) and PSPLIB invariants.",
+   "remaining": [
+    "a client sample rows SKIP until the owner loads their own copy of the file (by design, not stored in the repo), so the full 14-row table only shows with that file"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "an open project with a Spider source exported after levelling is scored by spiderParityRsc"
+    },
+    "p6": {
+     "s": "na",
+     "note": "benchmark is against Spider's levelled results; an XER carries none (benchOpenProject returns null without a Spider source)"
+    },
+    "excel": {
+     "s": "na",
+     "note": "same: no Spider result in a workbook"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/levelBench.js:68",
+    "app/src/workspace/logic/levelBench.js:74",
+    "app/src/workspace/logic/levelBench.js:146",
+    "app/src/workspace/windows/F41Window.jsx:57",
+    "app/src/workspace/windows/F41Window.jsx:170"
+   ]
+  },
+  {
+   "id": "F42",
+   "title": "Guided tutorials, workflow gallery & persona entry points",
+   "status": "partial",
+   "have": "F42 window with the 8-stage first-project tutorial and asserted-value table from the open project, workflow gallery covering the PRD 18 sections with sample datasets and badges, a client sample walk, a client sample import check with a stand-in, and six persona cards.",
+   "remaining": [
+    "Applying a persona only sets the default tab and the role; its panels list is descriptive and not saved or opened per user"
+   ],
+   "sources": {
+    "spider": {
+     "s": "na",
+     "note": "guidance screen; the a client sample check reads a Spider JSON the user loads, samples are synthetic"
+    },
+    "p6": {
+     "s": "na",
+     "note": "guidance screen; tutorial values read whatever project is open"
+    },
+    "excel": {
+     "s": "na",
+     "note": "guidance screen"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F42Window.jsx:27",
+    "app/src/workspace/windows/F42Window.jsx:165",
+    "app/src/workspace/logic/tutorials.js"
+   ]
+  },
+  {
+   "id": "F43",
+   "title": "Analyze risks: distributions, required probability & curve model",
+   "status": "partial",
+   "have": "F43 window with the parameter picker (General, cost components, cost centres, materials, material centres and sets, user fields) and chosen list at 75 %, P50..P90 quick buttons, calculation-report and show-before switches, targets and buffers per project / phase / activity, value to probability, curve models with chart and vs-Spider column, the A20 regression fixture card, CSV / Markdown / XLSX export.",
+   "remaining": [
+    "Board's NEW Monte Carlo / SDPM mode switch on Risk tab > Results is absent: SDPM lives only in the F43 window, the Risk tab views do not link to it"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "three-point values come from the three scenario versions (F60); Spider's Opt/Exp/Pes project references are read (project.spiderRefs) and matched only when those projects are also in the store; Spider risk tables are parked"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "XER has no three-point data; the three scenarios must be built in F60 (by hand or from factors)"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "the O/ML/P estimates template feeds the Monte Carlo inputs, not F43; scenarios must be built in F60"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/riskParams.js:23",
+    "app/src/workspace/logic/riskScenarios.js:57",
+    "app/src/workspace/logic/riskVersions.js:146",
+    "app/src/io/spider.js:643",
+    "app/src/workspace/logic/riskCurves.js:11",
+    "app/src/views/analysis/risk/Inputs.jsx:325",
+    "app/src/views/analysis/risk/"
+   ]
+  },
+  {
+   "id": "F44",
+   "title": "Levelling results: resource floats, resource critical path & run report",
+   "status": "built",
+   "have": "F44 window with the post-run report (finish, duration, cost split idle / LD vs CPM, overloads, runtime, seed, determinism), peak table, delay reasons with holder, resource links with Disable / Enable, Add as logic links, XER column and CSV, resource critical path with unlimited-resource check, RC float and assignment floats. Gantt resource-dependency layer and an RCP highlight toggle.",
+   "remaining": [
+    "Before-the-run 'Create resource dependencies' is a fixed always-on check in the F18 level options, not a switch (Show before and Show report are switches there)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "resources, assignments, crews and calendars feed Spider RSC and AIRL; generated dependencies and delay reasons come from the run"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "resources with max units (RSRCRATE) and TASKRSRC assignments feed AIRL levelling"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "a vessel Gantt gives one resource per vessel row at capacity 1, a task sheet one resource per sheet; no real demands, so levelling results are thin"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F44Window.jsx:132",
+    "app/src/workspace/windows/F44Window.jsx:136",
+    "app/src/state/ganttView.js:104",
+    "app/src/io/xer.js:254",
+    "app/src/io/README-xlsx.md",
+    "app/src/workspace/windows/F18Window.jsx:165",
+    "app/src/workspace/windows/F18Window.jsx:174"
+   ]
+  },
+  {
+   "id": "F45",
+   "title": "Interchange fidelity report & other native formats (.sprj, IFC)",
+   "status": "partial",
+   "have": "F45 window with the format x entity matrix (Spider JSON, Spider TSV, XER, P6 XML, MS Project XML, Excel Gantt, CSV) with S/C/L counts, live round trips on the open project, Spider-only attributes carried with counts, CI tiles, .sprj / .sdoc card with version and newer-format message, editable native-reader decision record, and a gated IFC card.",
+   "remaining": [
+    "IFC 4D attachment panel (element list, Bind to activity) not built; SP-14-12 and SP-AA-29 are not in the descriptor (owner-parked)",
+    "Matrix has no .sprj row although io/sprj.js now reads .sprj; logic header still calls .sprj a format SchedMate does not read",
+    "Excel Gantt row marks resources Lost, but the vessel Gantt import creates one resource per vessel row",
+    "Carried-attribute list shows label and count only: the board's Stored in, Class (carried / lost / converted) and Back columns and the lost / converted totals are absent"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Spider JSON / TSV round trips are measured live; .sprj is read by io/sprj.js"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "XER and P6 XML round trips measured live"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "Excel Gantt row present; carries activities and dates only, as the matrix states"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/fidelity.js:2",
+    "app/src/workspace/logic/fidelity.js:17",
+    "app/src/workspace/logic/fidelity.js:34",
+    "app/src/workspace/logic/fidelity.js:93",
+    "app/src/workspace/logic/fidelity.js:101",
+    "app/src/workspace/windows/F45Window.jsx:96",
+    "app/src/io/sprj.js:1",
+    "app/src/workspace/windows/F45Window.jsx:62",
+    "app/src/io/spiderCarry.js:52"
+   ]
+  },
+  {
+   "id": "F46",
+   "title": "Earned value: indicators, EVA lower pane & Performance Factor",
+   "status": "partial",
+   "have": "F46 window: indicator table (project / phase / activity, full indicator set), parameters total cost / component / centre / volume / hours / materials, Performance Factor with 'needs actual cost' state, Calculate EVA / ES and Reset, trend m1..m4, formula help, report export CSV / DOCX / PDF / XLSX / MD; Gantt EVA and ACWP lower panes (Spider file curves on a Spider project).",
+   "remaining": [
+    "Indicator table has no CONTROL m1..m4 checkpoint columns or selector (board shows m1 and m4 side by side)",
+    "Dashboard KPI card with 'Performance Factor is off' message absent (Dashboard does not read eva.js)",
+    "Report templates are not stored with the project per recipient in F46; no 'Variance report' template in F46 (the variance starter lives in F47)",
+    "F46 window planned dates come from the day-grid CPM of the baseline, not the Spider minute CPM (eva.js header)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "performance, costs and cost centres imported; the Gantt EVA pane reads the file's performance records, but the F46 window takes % complete from pctNow (a.p6.phys / status), which Spider import never sets, so BCWP stays 0 there until Performance Input"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "TASKRSRC act_reg/act_ot cost and PROJCOST act_cost read as ACWP, physical % complete into a.p6.phys, budget from cost or units x rate"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "task sheet carries progress but no cost or resource rates; EVA reports 'no cost' until costs are entered"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/eva.js:24",
+    "app/src/workspace/logic/eva.js:123-183",
+    "app/src/workspace/logic/perfInput.js:48",
+    "app/src/workspace/windows/F46Window.jsx:145",
+    "app/src/workspace/windows/F46Window.jsx:204-206",
+    "app/src/io/xer.js:384-398",
+    "app/src/io/spiderModel.js:233-243",
+    "app/src/state/ganttView.js:551-567",
+    "app/src/analysis/gantt/spiderPanes.js:3-7"
+   ]
+  },
+  {
+   "id": "F47",
+   "title": "Report templates, period grids, print preview & page setup",
+   "status": "partial",
+   "have": "Report designer (object, fields, grouping, totals, period grid day..year/custom, measure), 2D pivot with XLSX / CSV, schedule statistics and overload report, print preview (paper, margins, fit to N pages, header / footer tokens, logo, repeated header / time scale, legend, saved layout and filter applied), templates per project and per recipient; variance and EVA templates run on the Run tab; Ctrl+P.",
+   "remaining": [
+    "Monte Carlo / variance command family (34 commands) not built: listed with 'run not built'",
+    "EVA (19) and SP-trend (24) command families marked open in the COMMANDS map; SP-trend starters only open F62 / F63",
+    "Variance report uses the day-grid CPM finish (reportVariance.js), not the Spider minute CPM"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "reports run on the view CPM (Spider profile); Spider's own reports and printTemplates tables are parked, not imported as F47 templates"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "schedule, WBS and resources feed the grid and preview; P6 has no report-template table to import"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "schedule reports work; cost / EVA / overload templates need cost and resources entered by hand"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F47Window.jsx:1-5",
+    "app/src/workspace/windows/F47Window.jsx:406",
+    "app/src/workspace/logic/reportTemplates.js:15-18",
+    "app/src/workspace/logic/reportVariance.js:1-30",
+    "app/src/workspace/logic/printSetup.js:8",
+    "app/src/io/spiderModel.js:32"
+   ]
+  },
+  {
+   "id": "F48",
+   "title": "Fragnet library, reference books & norm application",
+   "status": "partial",
+   "have": "Copy phase to the user library or as a new project, insert with multiplier / prefix / suffix / target phase, per-row tie-in table with validation, preview with duration, volume, cost and consumption; typed reference books with JSON / XLSX import-export and attach; norm application with diff, finish impact, Accept / Reject, Scenario and Add norm on unmatched items.",
+   "remaining": [
+    "Insert dialog takes fragnets from the library only: no source-project / version picker with multiplier (F21 'Insert project as phase' inserts another project's version, without multiplier or code rules)",
+    "'Copy phase as project' and 'Insert fragnet as phase...' are not on the Data tab toolbar as the board draws them (they are in F48 and the F21 structure menu)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "volumes and productivity assignments imported so norms apply; Spider refBooks table is parked, so the file's own reference books are not loaded"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "fragnets work; P6 has no activity volumes, so norm application skips every activity as 'no_volume'"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "fragnets work; no volumes or resources, so norms skip until entered"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F48Window.jsx:53",
+    "app/src/workspace/windows/F48Window.jsx:120-136",
+    "app/src/workspace/windows/F48Window.jsx:219-256",
+    "app/src/workspace/logic/normBooks.js:117-118",
+    "app/src/workspace/logic/cmdRef.js:10",
+    "app/src/io/spiderModel.js:32",
+    "app/src/workspace/windows/F21Window.jsx:102-131"
+   ]
+  },
+  {
+   "id": "F49",
+   "title": "User fields & formula editor",
+   "status": "built",
+   "have": "Field definitions (text, number, date, enum, signal, colour, link, note; by formula, sum to phase, Monte Carlo, risk, role switch / cost), safe formula editor (Alt+R) with aggregates, live result, error position and cycle path, batch fill and change values with preview, soft-code migration, standard-field alt / short names and enum labels for standard fields (State, DPH).",
+   "remaining": [
+    "Cost-component formula example (Volume x UnitRate x Factor) on the property sheet not checked against a worked number"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "userFields, userFieldsValues and fieldsEnumerableValues imported (activity values only); Spider formulas / userFieldsCalc and standardFields renames are parked, so imported fields arrive with byFormula off"
+    },
+    "p6": {
+     "s": "no",
+     "note": "XER UDF values and activity codes are kept in ext.F16 (Inspector, XER re-export) but never become F49 fields; P6 XML drops UDFValue as unmapped"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "Excel import maps only id / name / duration / start / finish / float / progress; user fields must be defined and filled by hand"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/userFields.js:5-22",
+    "app/src/workspace/windows/F49Window.jsx:16-17",
+    "app/src/workspace/windows/F49Window.jsx:203-208",
+    "app/src/io/spiderModel.js:156-181",
+    "app/src/workspace/logic/importWizard.js:231-232",
+    "app/src/io/p6xml.js:125",
+    "app/src/workspace/logic/importMapping.js:10"
+   ]
+  },
+  {
+   "id": "F50",
+   "title": "Language, locale & date-order settings",
+   "status": "built",
+   "have": "Language table with own names, reviewed / machine-draft chip, key coverage, RTL; per-user language hot keys; per-project date order with live preview and undo; PT-BR vs English money, date and decimal-duration formats; OS / UI / date-order summary; parity gates table; Reset; translation review tab.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "na",
+     "note": "UI and per-project setting, not import data; works on any project"
+    },
+    "p6": {
+     "s": "na",
+     "note": "UI and per-project setting, not import data"
+    },
+    "excel": {
+     "s": "na",
+     "note": "UI and per-project setting, not import data"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F50Window.jsx:1-3",
+    "app/src/workspace/windows/F50Window.jsx:42-48",
+    "app/src/workspace/windows/F50Window.jsx:72",
+    "app/src/workspace/windows/F50Review.jsx:1-3"
+   ]
+  },
+  {
+   "id": "F51",
+   "title": "Crews, skills pools & teams",
+   "status": "built",
+   "have": "Crews with members, cost and where-used, crew editor with change list and Update participants (started activities frozen), skill pools By Quantity / By Productivity with priority, teams with lag / share / calendar check, assignment hierarchy tree; the chat agent resolves a named crew ('make the concrete crew 5 laborers') to a setCrew change list.",
+   "remaining": [
+    "Layout Crew import example (imported tag) not checked in the UI"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "resourcesMults (crews), resourcesSkills (pools), assignsResourcesMults and teams imported; crew edits are written back into the Spider source"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "P6 has no crews; P6 roles are not read as skill pools (role_id is blanked on export), so crews and pools are built by hand in ext.F51"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "one resource per sheet; crews, pools and teams entered by hand"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F51Window.jsx:1-4",
+    "app/src/workspace/logic/crews.js:8-24",
+    "app/src/agent/agent.js:5",
+    "app/src/agent/agent.js:836-844",
+    "app/src/io/xer.js:829"
+   ]
+  },
+  {
+   "id": "F52",
+   "title": "Signals, markers, type styles & indicator tiles",
+   "status": "built",
+   "have": "Signal editor with ordered intervals, colour, icon and validation, convert a Gantt colour rule to a signal, markers with XLSX and SVG export, DPH types table (colour, line form, 2D colours), indicator tiles on the Dashboard, View > Other list.",
+   "remaining": [
+    "View > Other still shows 'User fields' and 'Reference books' as disabled (built:false) although F49 and F48 exist: stale wiring. Statistic and Areas disabled with story id, as the board allows"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "Spider signals, signalsIntervals, markers and types tables are parked; the screen runs on app defaults"
+    },
+    "p6": {
+     "s": "na",
+     "note": "P6 has no signal / marker definitions; defaults apply to the imported schedule"
+    },
+    "excel": {
+     "s": "na",
+     "note": "no such concept; defaults apply"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/signals.js:199-211",
+    "app/src/workspace/windows/F52Window.jsx:73",
+    "app/src/workspace/windows/F52Window.jsx:173-193",
+    "app/src/io/spiderModel.js:32"
+   ]
+  },
+  {
+   "id": "F53",
+   "title": "'Why?' trace panel & detailed schedule",
+   "status": "built",
+   "have": "Why panel (driving link, constraint, calendar, resource or limit reason) on the schedule on screen, including Spider RSC delay rows; reason-of-delay table with counts; working intervals with gaps; Gantt toggles.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "reads the Spider CPM / Spider RSC run (delay kind, blocker, limit)"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "CPM on real P6 logic and constraints"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "works, but Excel logic is the synthetic list-order chain, so the driving link is the row above"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F53Window.jsx:1-3",
+    "app/src/workspace/windows/F53Window.jsx:35",
+    "app/src/workspace/logic/whyTrace.js:207-268"
+   ]
+  },
+  {
+   "id": "F54",
+   "title": "Monthly control cycle, change requests, new baseline & truncation",
+   "status": "partial",
+   "have": "Cycle table per revision with control-log workbook export, checkpoints m1..m4, corrective action with Accept / Reject, change request with new baseline BL2, truncation (after / before / interval, link treatment, snapshot version), closing.",
+   "remaining": [
+    "No \"Measure update\" button in the cycle header (board): measured revisions are only the automatic last-of-month rule (monthly.js), with no way to mark one by hand",
+    "Published a client sample checkpoint values stay empty until that fixture exists (control.js)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "needs saved versions with data dates; EVA columns inherit F46: Spider progress is not read into % complete, so BCWP / SPI are 0 without Performance Input"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "data date, actual dates, % complete and actual costs come from the XER"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "progress only; cost columns empty until costs are entered"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F54Window.jsx:1-12",
+    "app/src/workspace/logic/control.js:121",
+    "app/src/workspace/logic/perfInput.js:48",
+    "app/src/analysis/forensics/monthly.js:63",
+    "app/src/workspace/logic/control.js:28"
+   ]
+  },
+  {
+   "id": "F55",
+   "title": "Diagrams hub: activity network, WBS chart & OBS chart",
+   "status": "built",
+   "have": "Diagram list, layered network with AON / AOA toggle, critical only and trace toggle (driving chain), neighbourhood diagram, drag-to-link proposal, WBS and OBS charts with collapse and OBS editor, SVG export; reads the view CPM.",
+   "remaining": [
+    "'Material' entry of the diagram list is still built:false although the Gantt now has a Material mode (gt.view 'mat'): stale wiring"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "WBS and OBS structures imported (F21); Spider CPM"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "network and WBS yes; P6 OBS is not imported, so the OBS chart starts from the default OBS"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "WBS from group heading rows; synthetic list-order links in the network; no OBS"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F55Window.jsx:22-55",
+    "app/src/workspace/logic/diagrams.js:27-38",
+    "app/src/state/ganttView.js:465"
+   ]
+  },
+  {
+   "id": "F56",
+   "title": "Themes, accessibility & contrast panel",
+   "status": "built",
+   "have": "Light / Dark / Follow system with previews, critical-bar style (colour / hatched / outline), scale preview, contrast table with AA fix, reduced motion, keyboard map, per-screen automated audit with CI note, Reset to defaults.",
+   "remaining": [
+    "Critical-bar style is a user preference (a11y.js DEFAULTS), not a key of a saved Gantt Layout (settings.js)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "na",
+     "note": "UI setting, not import data"
+    },
+    "p6": {
+     "s": "na",
+     "note": "UI setting, not import data"
+    },
+    "excel": {
+     "s": "na",
+     "note": "UI setting, not import data"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F56Window.jsx:83-125",
+    "app/src/workspace/windows/F56Window.jsx:253",
+    "app/src/workspace/logic/a11y.js:189"
+   ]
+  },
+  {
+   "id": "F57",
+   "title": "Resource periods: availability, productivity, overtime & production",
+   "status": "partial",
+   "have": "Availability and cost periods with recurrence and derived %, stepped demand-vs-available chart, seasonal productivity (writes stretched durations), overtime rules with pay tiers (cost) and an explicit apply step for working time, production events by date or anchored, consumption check; availability is enforced by the Spider RSC leveller once saved into a Spider source (applyAvailability).",
+   "remaining": [
+    "Board: 'Placement refuses a day when demand exceeds the available quantity of that day'. Only the Spider RSC leveller does, after applyAvailability on a Spider source; day-grid (AIRL) levelling ignores periods",
+    "Production events are display / report only: no leveller refuses a day when demand exceeds the event-stepped quantity",
+    "Pay-tier rows are marked 'assumed' (periods.js tiers)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "no",
+     "note": "Spider resourcesPeriods, resourcesPeriodsCosts, resourcesProduction and overTimes are parked by the importer, so the file's periods never reach F57"
+    },
+    "p6": {
+     "s": "no",
+     "note": "RSRCRATE effective-dated max units and rates are collapsed to one max / first cost; no periods; day-grid levelling would not enforce them anyway"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "periods entered by hand show in charts and reports only; no leveller enforces them without a Spider source"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F57Window.jsx:1-4",
+    "app/src/workspace/windows/F57Window.jsx:130",
+    "app/src/workspace/logic/periods.js:309-315",
+    "app/src/i18n/ws/c05.js:638",
+    "app/src/i18n/ws/c05.js:734",
+    "app/src/analysis/parity/spiderRsc.js:83",
+    "app/src/io/spiderModel.js:33",
+    "app/src/io/xer.js:254-255"
+   ]
+  },
+  {
+   "id": "F58",
+   "title": "Cost centres & derived centres",
+   "status": "built",
+   "have": "Centre table (members of component / resource / material type, IncSpend / IncProf, unit cost applied or ignored), derived centres, roll-up per activity / resource / assignment / WBS phase, structure ordering by drag or up / down, open-question callout with sign flip; example data when the project has none.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "costCenters and costCentersCont imported with the F32 components"
+    },
+    "p6": {
+     "s": "no",
+     "note": "P6 cost accounts (ACCOUNT table, assignment cost account) are not read; centres must be built by hand"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "no cost data in the Excel layout; centres built by hand"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F58Window.jsx:1-3",
+    "app/src/workspace/windows/F58Window.jsx:22",
+    "app/src/workspace/windows/F58Window.jsx:157-166",
+    "app/src/io/spiderModel.js:18"
+   ]
+  },
+  {
+   "id": "F59",
+   "title": "Materials master, material sets & consumption/supply entries",
+   "status": "built",
+   "have": "Materials table with columns chooser, CSV import and export, entry modes fixed / per hour / per volume / profile, deliveries, kits and centres, deficit column, totals beside resources; material rows under Gantt bars and a Material Gantt mode with Ctrl+M anywhere.",
+   "remaining": [
+    "Kit member quantity per set unit is ASSUMED (default 1, materials.js:145)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "materials, prices, sets, centres and consumption on activities / resources / assignments imported; materialsPeriods (price periods) and materialsAssigns are parked"
+    },
+    "p6": {
+     "s": "no",
+     "note": "P6 material resources (RT_Mat) stay plain resources; no F59 materials are created"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "no material data in the Excel layout; materials entered or loaded from CSV in F59"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F59Window.jsx:4",
+    "app/src/workspace/windows/F59Window.jsx:20-48",
+    "app/src/state/ganttView.js:465",
+    "app/src/views/GanttTab.jsx:67-70",
+    "app/src/io/spiderModel.js:16-17",
+    "app/src/workspace/logic/materials.js:145"
+   ]
+  },
+  {
+   "id": "F60",
+   "title": "Risk scenarios: optimistic / most likely / pessimistic versions",
+   "status": "built",
+   "have": "Three version rows (Clear / Select, VER number, foreign-project refusal), duration editor with activities only in some versions, generate from factors or from F48 norm books with preview, side-by-side results with goal summary and time / range / cost buffers, Save as scenario (CODE_opt / _exp / _pes), Synchronize into new versions with an items table, Risk menu (Ctrl+, / Ctrl+R) routing to F66 / F43 / F63, conditional branch hand-off to F61.",
+   "remaining": [
+    "Settings header has one base code, not separate OptCode / ExpCode / PesCode header references",
+    "Risk menu hot keys work only while the F60 window is open (features/F60.js)",
+    "SDPM acceptance example (A20 O / P / ML dates) asserted in tests only, not shown",
+    "Results are the day-grid CPM (riskScenarios.js), not the Spider minute CPM"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "Spider risk tables and Opt / Pes calculated columns are not imported; the three versions are generated in the app from the imported schedule"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "P6 has no three-version scenarios; generated from factors or books"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "generated in the app; the three-point estimates template feeds F43, not F60"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F60Window.jsx:1-112",
+    "app/src/workspace/windows/F60Window.jsx:145",
+    "app/src/workspace/windows/F60Window.jsx:250-252",
+    "app/src/workspace/logic/riskMenu.js:7-15",
+    "app/src/workspace/logic/riskVersions.js:224-226",
+    "app/src/io/spiderModel.js:35"
+   ]
+  },
+  {
+   "id": "F61",
+   "title": "Switch & trigger activities (decision branches, risk events)",
+   "status": "partial",
+   "have": "F61 window edits Switch (Yes/No, manual or formula with live evaluation, link conditions) and Trigger (probability, MC flag), Select most likely schedule, trigger Monte Carlo, branch list, flip preview and scope decision. Cancelled branches draw as dashed grey bars on the Gantt with a 'N scheduled · M cancelled' caption, and the activity state shows Cancelled.",
+   "remaining": [
+    "Trigger option 'Show on Gantt as event' is absent (no trigger event marker on the Gantt)",
+    "Board result card for the a client sample v9 case (AT-012/013) needs the owner's fixture; not checkable without it"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "DPH Switch/Trigger, f_SwitchState, f_SwitchCondition, f_TriggerProb, f_DoMC read; the branch not taken is imported as cancelled"
+    },
+    "p6": {
+     "s": "na",
+     "note": "P6 has no switch or trigger activity; an activity can be converted in the window (Make switch / Make trigger)"
+    },
+    "excel": {
+     "s": "na",
+     "note": "Excel task sheets have no activity type; convert in the window"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F61Window.jsx:59-163",
+    "app/src/workspace/logic/ganttBranch.js:7-14",
+    "app/src/state/ganttView.js:308-327",
+    "app/src/io/spider.js:500-516",
+    "app/src/workspace/logic/activityProps.js:56"
+   ]
+  },
+  {
+   "id": "F62",
+   "title": "Trend & variance tables over versions",
+   "status": "built",
+   "have": "Trend table (one point per saved version), variance table, finish trend, SPI/CPI/SPI(t)/BEI/CPLI series with definitions, probability trend, Re-create trends with stale banner, CSV. Report templates (variance, finish trend, EVA series, SP trend) export DOCX / PDF / XLSX / MD / CSV with the scripted call line.",
+   "remaining": [
+    "The board's monthly m1-m4 'as four reports' sample is not a template of its own; the series chart carries the data"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "Computed from versions saved in the app; Spider's own trend tables are parked (trendsProbability only feeds the Gantt SP panes), so one imported file gives a one-point trend"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "One XER is one version; a trend needs several updates saved as versions. Costs/actuals from TASKRSRC feed the EVA series"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "Dates only; trend needs several saved versions, cost series empty without a cost setup"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F62Window.jsx:1-3,168",
+    "app/src/workspace/logic/trendTable.js:96-115",
+    "app/src/io/spiderModel.js:30",
+    "app/src/analysis/gantt/spiderPanes.js"
+   ]
+  },
+  {
+   "id": "F63",
+   "title": "Targets, buffers & success-probability trends",
+   "status": "partial",
+   "have": "Critical schedule dialog (optimistic / most likely, target, backward-calculation line, Apply target finish as FNLT, Copy as new project), buffer table per project, phase and activity (probable, target, reserve, vs optimistic, share, consumed, cost columns), consumption states, trends with Re-create. A success-probability lower pane exists on the Gantt (trendprob).",
+   "remaining": [
+    "Buffer consumption is shown for the current plan only; the board's per-data-date history (data date, slip, buffer used) is absent",
+    "SP-trend chart (window and Gantt pane) is indexed by trend point, not a data-date axis, and has no 'required 70 %' line",
+    "No probability read-out at a chosen date (e.g. at 17/08 = 71.6 %) in the trend pane; it shows the last two points, the date probes live in F43"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "Needs optimistic / pessimistic values; the Pes/Exp/Opt scenario projects are kept as path references only and not loaded, so the scenarios are entered in F43"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "XER has no three-point durations; scenarios by hand or via the Excel three-point estimates template"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "Three-point estimates template feeds Risk inputs; the schedule sheet itself has no ranges"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F63Window.jsx:79-121",
+    "app/src/workspace/logic/riskTargets.js:26-45,129-138",
+    "app/src/workspace/logic/ganttPanes.js:286-291",
+    "app/src/workspace/logic/riskScenarios.js:57-67",
+    "app/src/io/spider.js:22"
+   ]
+  },
+  {
+   "id": "F64",
+   "title": "Funding, financing, cost of money & currencies",
+   "status": "built",
+   "have": "Funding vs expense per period with shortfall, funding activities on NET dates, cost-constrained scheduling (also F18 Level funding in the Spider leveller), cost of money table, currencies with dated rates and reporting currency, Spider multiplier warning. A cash-flow lower pane exists on the Gantt.",
+   "remaining": [
+    "Spider TSV writer ignores the currency table (W-18); Spider CostCur meaning undocumented"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "Cost components, Discount, f_Capital read; financing tranches inferred from all-negative cost entries (ASSUMED shape); currency tables not imported"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "Resource costs and base currency (CURRTYPE) read; P6 funding sources (FUNDSRC / PROJFUND) not read, funding entered by hand"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "Costs only through the contract cost template; funding and currencies by hand"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F64Window.jsx:1-4",
+    "app/src/workspace/logic/ganttPanes.js:331",
+    "app/src/io/spiderModel.js:87-104",
+    "app/src/io/xer.js:577-581",
+    "docs/prds/spider-windows-gap.md:92-93"
+   ]
+  },
+  {
+   "id": "F65",
+   "title": "Publish & web viewer (static HTML, WEB upload, notes round trip)",
+   "status": "partial",
+   "have": "Publish dialog with scope, layout selector, A3/A1, data date, title, single HTML and offline ZIP, PDF, preview frame, owner/editor/viewer action matrix with gating, WEB hosting upload/check/delete, notes and progress proposals read back and accepted by activity id.",
+   "remaining": [
+    "Viewer page names the publisher, not the signed-in viewing user ('m.reyes · viewer' on the board)",
+    "Notes and progress entry on the published page are file round trips; no hosted page behind product users that sends them back (W-65)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Publishes the open plan whatever its source; notes keyed by activity code"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "Same; activity id = task_code"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "Same; activity ids are the generated row ids"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F65Window.jsx:43,70,101-104",
+    "app/src/workspace/logic/publish.js:20-23,100,191",
+    "docs/prds/spider-windows-gap.md:246"
+   ]
+  },
+  {
+   "id": "F66",
+   "title": "Monte Carlo setup, results & risk views (tornado, risk Gantt, scatter)",
+   "status": "partial",
+   "have": "Setup with three modes, base values, iterations, seed, Defaults button, F8 key, correlation groups/fields, per-field distribution select; results P10-P90, histogram, scatter, criticality, tornado (SSI / cruciality / cost), trigger chart, risk Gantt with area selector, periods, common risks, Risk menu.",
+   "remaining": [
+    "Volume and productivity are not sampled (FIELD_SUPPORT none); cost only follows duration",
+    "Exception periods not sampled; risk periods only derived from linked activities",
+    "No trend report template editor (View > Risk analysis entry marked missing)",
+    "Shared-resource-peak correlation not offered"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "Spider's own montecarlo table and the Pes/Opt scenario projects are not loaded; inputs come from F43 scenarios, template or manual"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "XER carries no risk ranges; template base or the Excel templates"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "Three-point estimates and risk register templates import the inputs"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/mcSetup.js:17-27,104,306-320",
+    "app/src/workspace/windows/F66Window.jsx:80-81,157,208-221,270-272",
+    "app/src/io/spiderModel.js:30,35"
+   ]
+  },
+  {
+   "id": "F67",
+   "title": "Measurement round: distribute, return, consolidate",
+   "status": "partial",
+   "have": "Round selector, managers table, Files / JSON / WEB channels, forms as CSV/XLSX/JSON, notice, step strip, Copy reminder, consolidation with per-row accept/reject and Apply to Performance Input, sub-file split and merge with conflicts, WEB entry client. FTP/SFTP targets live on the server (Targets tab) with test sign-in and Upload now.",
+   "remaining": [
+    "Cloud-folder channel has no connector (always disabled)",
+    "FTP/SFTP channels only enable when the server reports a configured transport; static builds keep them off"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Works on activity codes and WBS phases of any open plan"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "Same, WBS from PROJWBS"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "Same; WBS from group rows; the progress-return template is an Excel round trip"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/measure.js:17-24",
+    "app/src/workspace/windows/F67Window.jsx:122-123,159-175,199",
+    "app/src/workspace/windows/F67Targets.jsx:31-42"
+   ]
+  },
+  {
+   "id": "F68",
+   "title": "Material balance, Material Gantt & material-constrained scheduling",
+   "status": "built",
+   "have": "Material Gantt is a mode of the Gantt tab (Activities / Resources / Timeline / Materials) plus a material lower pane; balance, flows, warnings, constrained scheduling off by default with preview, actual materials table feeding EVA actual cost, RCS cost-and-materials page.",
+   "remaining": [
+    "Actual material costs reach EVA at project level only (no activity attribution)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Materials, prices and consumption per resource hour / activity / assignment imported; Level materials in the Spider leveller"
+    },
+    "p6": {
+     "s": "no",
+     "note": "P6 material resources (RT_Mat) are imported as ordinary resources, not as F59 materials"
+    },
+    "excel": {
+     "s": "na",
+     "note": "Excel task sheets carry no materials"
+    }
+   },
+   "evidence": [
+    "app/src/state/ganttView.js:25,134,519,569,679",
+    "app/src/workspace/logic/eva.js:10,55-58",
+    "app/src/io/spiderModel.js:16,124-135",
+    "app/src/io/xer.js:270"
+   ]
+  },
+  {
+   "id": "F69",
+   "title": "Interruptible activities & work interruption stages",
+   "status": "partial",
+   "have": "Activity page Split, minimum piece, continuous work, project option off / allow / restrict N h, work interruption stages, split bars with pauses on the Gantt (stage gaps and levelled pieces), SCH-011 refusal of a link between an interruptible activity and its interrupter.",
+   "remaining": [
+    "Adjust durations / Cancel adjustment (f_Adjusted, workload below 100 %) not modelled; the flag is read and shown only",
+    "River scenes AT-032 / AT-033 comparison (initial vs continuous + restrict 0 h, Tue-Fri 10:00-24:00 calendars) is not drawn anywhere; the acceptance catalogue lists them without a test"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Split, f_ContinuousWork, f_InterruptNotLong(+Unit), f_Adjusted read; the Spider leveller splits"
+    },
+    "p6": {
+     "s": "na",
+     "note": "P6 has no interruptible-activity flag; set it in the window"
+    },
+    "excel": {
+     "s": "na",
+     "note": "No such column; set it in the window"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F69Window.jsx:53,109",
+    "app/src/workspace/logic/interruptions.js:97-108,128",
+    "app/src/workspace/logic/links.js:16",
+    "app/src/analysis/gantt/interrupt.js:40",
+    "app/src/i18n/ws/c02.js:514",
+    "app/src/workspace/logic/acceptanceCatalogue.js:27-28 (no test attached)"
+   ]
+  },
+  {
+   "id": "F70",
+   "title": "Command reference: structure, compare, export, documents & references",
+   "status": "built",
+   "have": "Seven command families with counts, status filter, search, signature card, UI equivalent, unsupported reason, Insert into script (opens F71), phase copy/update/insert, document sheets, reference books with apply, audit, Update book version and Undo, console.",
+   "remaining": [
+    "Some commands still listed unsupported; the six F67/F54 commands that now run headless still show unsupported in the in-app list (W-39)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Commands act on the open plan"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "Same"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "Same"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F70Window.jsx:11,67,104,109",
+    "app/src/workspace/logic/cmdRef.js",
+    "docs/prds/spider-windows-gap.md:139"
+   ]
+  },
+  {
+   "id": "F71",
+   "title": "Script editor, library & recorder",
+   "status": "built",
+   "have": "Spider-grammar editor with completion and line errors, Run/Step/Stop, F10 favourite, Action > Script menu, library with scopes, proposal mode with one-step Accept, recorder, batch with failure notice. Macro sources (window, F40 option, standard), CLI line and typed-code delete exist. Command help panel, macro table with sources, Undo next to Accept and Copy CLI line are present.",
+   "remaining": [],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "Scripts run on the open plan"
+    },
+    "p6": {
+     "s": "yes",
+     "note": "Same"
+    },
+    "excel": {
+     "s": "yes",
+     "note": "Same"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F71Window.jsx:7,11,45-56,112-151",
+    "app/src/workspace/logic/cmdScript.js",
+    "app/src/workspace/logic/cmdCli.js"
+   ]
+  },
+  {
+   "id": "F72",
+   "title": "Time-location (line of balance) chart & 2D modelling",
+   "status": "built",
+   "have": "Time-location chart with X start/finish fields, Y range, series colour and line form, control points, deliveries, reference lines, team clashes, playback shared with the Gantt, balance lines, and 2D zones coloured by status at the scrub date.",
+   "remaining": [
+    "Location fields come only from the F72 grid, a.uf or built-ins (WBS, first resource, calendar); F49 user fields and P6 UDF values kept in ext.F16 are not offered"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "Spider user fields go to F49, not a.uf, so they are not offered as locations; Time x Location layouts import with an ASSUMED shape (W-63)"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "WBS usable as location; UDF values and activity codes (ext.F16) are not in the field catalog"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "WBS group or values typed in the F72 grid"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/logic/lob.js:1-36",
+    "app/src/workspace/windows/F72Window.jsx",
+    "app/src/io/spiderModel.js:157-171",
+    "app/src/io/xerUdf.js:7-9"
+   ]
+  },
+  {
+   "id": "F73",
+   "title": "Investment analysis & payment schedule generator",
+   "status": "built",
+   "have": "NPV / IRR / MIRR / payback with period, simple/complex, start/end and first/last options, per-component rate and capitalisation, cumulative chart, reason when a value is missing, command equivalents, CSV, Fields dialog (COST type applied). Payment generator by period or phase with advance, delay and calendar; generated milestones become SNET activities on the Gantt.",
+   "remaining": [
+    "PROJSETNPV types other than COST are greyed (names ASSUMED)",
+    "No value checked against a Spider export (W-19)"
+   ],
+   "sources": {
+    "spider": {
+     "s": "yes",
+     "note": "F32 cost model, Discount and f_Capital per component feed the analysis"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "Resource-rate costs only; no cost components or discount rates in the XER mapping"
+    },
+    "excel": {
+     "s": "partial",
+     "note": "Typed cash flow or contract cost template; the schedule sheet has no costs"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F73Window.jsx:226",
+    "app/src/workspace/logic/payments.js:1-11",
+    "app/src/io/spiderModel.js:85-88",
+    "docs/prds/spider-windows-gap.md:94"
+   ]
+  },
+  {
+   "id": "F74",
+   "title": "Users, access rights, notifications & chat",
+   "status": "built",
+   "have": "Users table with e-mail, addresses, notify, remote folder, stamps; access matrix user x WBS node x field group; groups; viewer mode with an app-wide banner; invites; notice rules with Starts/Finishes/Both; distribution with progress and Cancel (download or FTP/SFTP via server); export passphrase (AES-GCM) in the security card; chat per activity and per phase; audit CSV. Chat threads on project, WBS node or activity; command registry shows Close / Copy as new document / Send notifications / Upload to WEB disabled with reasons.",
+   "remaining": [
+    "Confirm and send logs mails as 'not sent' because no mail transport is wired; the board itself lists Send notifications as disabled until the mail contract exists"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "Users, access-right names and areas imported; per-node grants not (layout never seen)"
+    },
+    "p6": {
+     "s": "na",
+     "note": "XER carries no users or OBS access rights"
+    },
+    "excel": {
+     "s": "na",
+     "note": "No users or rights in Excel"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F74Window.jsx:51,125,145-148,313-318",
+    "app/src/workspace/logic/access.js:184-193,420",
+    "app/src/workspace/windows/F74Notices.jsx:13",
+    "app/src/workspace/windows/F74Team.jsx:84",
+    "app/src/workspace/shell/ViewerBanner.jsx:9-21",
+    "app/src/io/spiderOrg.js:12,28"
+   ]
+  },
+  {
+   "id": "F75",
+   "title": "Portfolio: Projects Gantt, hierarchy & aggregate dashboard",
+   "status": "partial",
+   "have": "Projects Gantt with failed-row Retry and Open anyway, PBS tree with drag to move, cross-project links scheduled or carried, priorities, shared levelling (whole-project or activity mode, reserves, shared materials and financing), dashboard with overload tile, report with score, trend, rounds, top risk and next milestone, CSV and print.",
+   "remaining": [
+    "PROJPORTFOLIODISTRIBUTE ('sends results back') is disabled as unsupported in the commands panel",
+    "No check against a real Spider portfolio export; PBS import shape ASSUMED"
+   ],
+   "sources": {
+    "spider": {
+     "s": "partial",
+     "note": "pbs / pbsCont / pbsObjects read with an ASSUMED shape; no real export holds these tables"
+    },
+    "p6": {
+     "s": "partial",
+     "note": "Each XER project can be a member, but XER inter-project links are dropped (counted) and must be re-added"
+    },
+    "excel": {
+     "s": "na",
+     "note": "Excel has no portfolio concept; Excel-imported projects can still be members"
+    }
+   },
+   "evidence": [
+    "app/src/workspace/windows/F75Window.jsx:28,124,209,237",
+    "app/src/workspace/windows/F75Pbs.jsx:120-121",
+    "app/src/workspace/logic/portfolio.js:25-53,105-123,194-200,282",
+    "docs/prds/spider-windows-gap.md:250-251"
+   ]
+  }
+ ]
+}
