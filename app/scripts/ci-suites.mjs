@@ -109,6 +109,7 @@ export const NOT_IN_CI = {
   'test:table-sets-ui': UI, 'test:table-analysis-ui': UI, 'test:table-cells-ui': UI, 'test:table-views-ui': UI, 'test:f01-data-ui': UI, 'test:f01-pages-ui': UI, 'test:f01-res-ui': UI, 'test:f23-additional-ui': UI,
   'test:agent-dock-ui': UI, 'test:ws-c11-ui': UI, 'test:ws-c12-ui': UI, 'test:uia-ui': UI, 'test:ws-pls-ui': UI, 'test:ws-w1-ui': UI, 'test:ws-w2-ui': UI, 'test:ws-w3-ui': UI,
   'test:gantt-views-ui': UI,
+  'test:xlg-ui': UI,
   'test:fin-lev-ui': UI,
   'test:fin-rep-ui': UI,
   'test:varload-ui': UI + '; Playwright smoke, needs a served app (UI_URL)',

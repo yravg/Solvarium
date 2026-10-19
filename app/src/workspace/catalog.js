@@ -902,6 +902,15 @@ export const CATALOG = [
   "cluster": "fx2"
  },
  {
+  "id": "F114",
+  "name": "Excel sync: push bars of the vessel workbook, standard sequence notes, write back with names and milestone sheet in step",
+  "short": "Excel sync",
+  "category": "compare",
+  "tier": 3,
+  "stories": 4,
+  "cluster": "xlg"
+ },
+ {
   "id": "F116",
   "name": "Reports: schedule health, DCMA 14 point, vessel campaign, scenario comparison as Word, PDF or PowerPoint",
   "short": "Reports",
