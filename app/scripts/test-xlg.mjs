@@ -10,7 +10,7 @@ import { evalNtp, ntpSheetCells, writeCachedValues } from '../src/io/xlsxNtp.js'
 import { vesselRows, pushBar, sequenceOf, linkAfter } from '../src/workspace/logic/xlgSync.js';
 import { readBook, changedCells, dateStyles, cellText } from '../src/workspace/logic/xlgView.js';
 import { synthBook, colIdx, colName, mergesOf } from './xlg-synth.mjs';
-import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook, isoToSerial } from '../src/io/xlsxGantt.js';
+import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook, scenariosToGanttWorkbook, isoToSerial } from '../src/io/xlsxGantt.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('PASS  ' + m); } else { fail++; console.log('FAIL  ' + m); } };
@@ -154,6 +154,15 @@ console.log('— XLG-1 Excel sync: rows, push, sequence from the window logic �
     const c6 = E.solveCPM(linked.project);
     eq([c6.ES[paint], sequenceOf(linked.project, c6, m0).violations.length], [27, 0], 'linkAfter: paint moves to day 27 (hookup end), the note is gone');
     eq([linkAfter(linked.project, hkp, paint).error, linkAfter(p0, 'nope', paint).error], ['linked', 'missing'], 'linkAfter: an existing link and an unknown bar are refused');
+
+    console.log('— XLG-7 scenario book: each scenario gets its own milestone sheet —');
+    const rep = {}, sb = scenariosToGanttWorkbook([{ name: 'Base', project: p0, res: c0 }, { name: 'JKT late', project: r5.project, res: c5 }], { day0: m0.day0, meta: m0, template: book, strictTemplate: true, report: rep });
+    const vb = readBook(sb.buf), cell = (sh, ref) => (vb.find(x => x.name === sh).cells.find(c => c.ref === ref) || {}).v;
+    eq(vb.map(x => x.name), ['REV', 'NTP', 'Base', 'NTP Base', 'JKT late', 'NTP JKT late'], 'scenario book: the source sheets, then each scenario Gantt sheet followed by its milestone sheet');
+    eq([cell('NTP', 'B2'), cell('NTP Base', 'B2'), cell('NTP JKT late', 'B2'), cell('NTP JKT late', 'E2')], [46396, 46396, 46401, -3], 'each milestone copy is computed on its own scenario: the late jacket +5, float -3');
+    const local = parseDefinedNames(strFromU8(unzipSync(new Uint8Array(sb.buf))['xl/workbook.xml'])).filter(n => n.localSheetId === 5).map(n => [n.name, n.ref.split('!')[0]]);
+    ok(local.length === 4 && local.every(([, s]) => s === "'JKT late'"), 'the names the copy reads are local to it (localSheetId 5) and point at its scenario sheet: ' + JSON.stringify(local));
+    eq(rep.scenarios.map(s => [s.sheet, s.from, s.ntp.map(n => [n.sheet, n.from, n.computed.length])]), [['Base', 'REV', [['NTP Base', 'NTP', 6]]], ['JKT late', 'REV', [['NTP JKT late', 'NTP', 6]]]], 'report: per scenario its milestone copy and the computed cells');
   }
 }
 

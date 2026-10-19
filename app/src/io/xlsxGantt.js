@@ -767,29 +767,46 @@ function rewriteTemplate(template, model, colors, opts) {
 // bars through GetFirstColumnOfMerge / GetLastColumnOfMerge get Solvarium's values as their cached values (xlsxNtp.js)
 function followBars(t, asPlanned) {
   const { pkg, sheet, colOf } = t;
-  const oldSpans = Object.entries(asPlanned).filter(([, p]) => p.row != null && p.start)
-    .map(([key, p]) => ({ key, row: p.row, col: colOf(p.start), colEnd: colOf(p.end || p.start) })).filter(s => s.col != null && s.colEnd != null);
   let wb = strFromU8(pkg['xl/workbook.xml']);
-  const r = engineApi.xlg('remapNames', { names: parseDefinedNames(wb), sheet: sheet.name, oldSpans, newSpans: t.placed || [] }, remapNames);
+  const r = engineApi.xlg('remapNames', { names: parseDefinedNames(wb), sheet: sheet.name, oldSpans: oldSpansOf(asPlanned, colOf), newSpans: t.placed || [] }, remapNames);
   wb = patchWorkbookXml(wb, r.names.map(n => n.ref));
   pkg['xl/workbook.xml'] = strToU8(wb);
   const report = { names: { moved: r.moved, kept: r.kept, orphans: r.orphans }, ntp: [] };
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
-  const gx = strFromU8(pkg[sheet.path]), bodyStart = t.bodyStart;
-  const gantt = {
-    sheet: sheet.name,
-    cells: ntpSheetCells(gx.replace(/<row[^>]*?r="(\d+)"[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g, (row, n) => (+n < bodyStart ? row : '')), sst).map(c => ({ ref: c.ref, v: c.v })),
-    merges: [...gx.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/g)].map(m => ({ r1: +m[2], c1: colToIdx(m[1]), r2: +m[4], c2: colToIdx(m[3]) })),
-  };
-  for (const s of listSheets(pkg)) {
-    if (s.path === sheet.path || !pkg[s.path]) continue;
-    const sx = strFromU8(pkg[s.path]);
-    if (!/ColumnOfMerge\(/i.test(sx)) continue;
-    const res = engineApi.xlg('evalNtp', { sheet: s.name, cells: ntpSheetCells(sx, sst), names: r.names, gantt }, evalNtp);
-    pkg[s.path] = strToU8(writeCachedValues(sx, res.cells));
-    report.ntp.push({ sheet: s.name, recomputed: res.recomputed, kept: res.kept, changed: res.cells.filter(c => c.changed).map(c => ({ ref: c.ref, value: c.value, cached: c.cached })), computed: res.cells.filter(c => c.how === 'computed').map(c => c.ref) });
+  const gantt = ganttOf(sheet.name, strFromU8(pkg[sheet.path]), t.bodyStart, sst);
+  for (const s of ntpSheets(t)) {
+    const res = engineApi.xlg('evalNtp', { sheet: s.name, cells: ntpSheetCells(s.sx, sst), names: r.names, gantt }, evalNtp);
+    pkg[s.path] = strToU8(writeCachedValues(s.sx, res.cells));
+    report.ntp.push({ sheet: s.name, ...ntpReport(res) });
   }
   return report;
+}
+const oldSpansOf = (asPlanned, colOf) => Object.entries(asPlanned).filter(([, p]) => p.row != null && p.start)
+  .map(([key, p]) => ({ key, row: p.row, col: colOf(p.start), colEnd: colOf(p.end || p.start) })).filter(s => s.col != null && s.colEnd != null);
+// what the milestone formulas read of a Gantt sheet: the header rows (dates) and every merge (the bars)
+const ganttOf = (name, gx, bodyStart, sst) => ({
+  sheet: name,
+  cells: ntpSheetCells(gx.replace(/<row\b[^>]*?\br="(\d+)"[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g, (row, n) => (+n < bodyStart ? row : '')), sst).map(c => ({ ref: c.ref, v: c.v })),
+  merges: [...gx.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/g)].map(m => ({ r1: +m[2], c1: colToIdx(m[1]), r2: +m[4], c2: colToIdx(m[3]) })),
+});
+// the sheets that read the bars through GetFirstColumnOfMerge / GetLastColumnOfMerge
+const ntpSheets = (t) => listSheets(t.pkg).filter(s => s.path !== t.sheet.path && t.pkg[s.path]).map(s => ({ ...s, sx: strFromU8(t.pkg[s.path]) })).filter(s => /ColumnOfMerge\(/i.test(s.sx));
+const ntpReport = (res) => ({ recomputed: res.recomputed, kept: res.kept, changed: res.cells.filter(c => c.changed).map(c => ({ ref: c.ref, value: c.value, cached: c.cached })), computed: res.cells.filter(c => c.how === 'computed').map(c => c.ref) });
+// XLG-7: each scenario Gantt sheet of the book gets its own copy of every milestone sheet. The names the copy reads are local to it
+// (localSheetId: Excel resolves a sheet's own names first) and refer to the scenario sheet; its cached values are computed on that scenario.
+// Returns [{ name, sx, names: [{ name, ref }], report }]; the caller adds the sheets and the names.
+function scenarioNtp(t, scen, gx, opts, nameOf, sst) {
+  const { sheet } = t, q = (n) => `'${n.replace(/'/g, "''")}'`, esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const onGantt = `(^|[^\\w.'])(?:${esc(sheet.name)}|${esc(q(sheet.name))})!`;
+  const r = engineApi.xlg('remapNames', { names: parseDefinedNames(strFromU8(t.pkg['xl/workbook.xml'])), sheet: sheet.name, oldSpans: oldSpansOf(opts.meta?.asPlanned || {}, t.colOf), newSpans: t.placed || [] }, remapNames);
+  const local = r.names.filter(n => n.localSheetId == null && new RegExp(onGantt).test(n.ref)).map(n => ({ name: n.name, ref: n.ref.replace(new RegExp(onGantt, 'g'), (_, pre) => pre + q(scen) + '!') }));
+  // evaluated as the original sheet with this scenario's bars: the header rows above the bars are the template's, the same on every copy
+  const gantt = ganttOf(sheet.name, gx, t.bodyStart, sst);
+  return ntpSheets(t).map(s => {
+    const res = engineApi.xlg('evalNtp', { sheet: s.name, cells: ntpSheetCells(s.sx, sst), names: r.names, gantt }, evalNtp);
+    const name = nameOf(s.name + ' ' + scen);
+    return { name, sx: sheetOnly(writeCachedValues(s.sx, res.cells)), names: local, report: { sheet: name, from: s.name, ...ntpReport(res) } };
+  });
 }
 function openTemplate(template, opts) {
   const pkg = safeUnzip(toU8(template));
@@ -897,9 +914,21 @@ export function scenariosToGanttWorkbook(list, opts = {}) {
       st = st.replace(/<fonts count="\d+"/, `<fonts count="${nF + 1}"`).replace('</fonts>', '<font><b/><sz val="11"/><name val="Calibri"/></font></fonts>')
         .replace(/<cellXfs count="\d+">/, `<cellXfs count="${nX + 2}">`).replace('</cellXfs>', `<xf numFmtId="0" fontId="${nF}" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="15" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>`);
       pkg['xl/styles.xml'] = strToU8(st);
-      const made = tables.map(tb => [nameOf(tb.name), plainSheet(tb, { head: nX, bold: nX, date: nX + 1 })]);
-      models.forEach((m, i) => made.push([nameOf(list[i].name), sheetOnly(templateSheet(t, m, modelColors(m), opts))]));
-      for (const [name, sx] of made) add(name, sx);
+      const made = tables.map(tb => [nameOf(tb.name), plainSheet(tb, { head: nX, bold: nX, date: nX + 1 })]), scen = [];
+      const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
+      models.forEach((m, i) => {
+        const name = nameOf(list[i].name), gx = templateSheet(t, m, modelColors(m), opts), copies = scenarioNtp(t, name, gx, opts, nameOf, sst);
+        made.push([name, sheetOnly(gx)], ...copies.map(c => [c.name, c.sx, c.names]));
+        scen.push({ sheet: name, from: t.sheet.name, ntp: copies.map(c => c.report) });
+      });
+      const dn = [];
+      for (const [name, sx, names] of made) {
+        const at = (wb.match(/<sheet\b/g) || []).length;
+        add(name, sx);
+        for (const n of names || []) dn.push(`<definedName name="${xml(n.name)}" localSheetId="${at}">${xml(n.ref)}</definedName>`);
+      }
+      if (dn.length) wb = patchWorkbookXml(wb.includes('</definedNames>') ? wb.replace('</definedNames>', dn.join('') + '</definedNames>') : wb.replace('</sheets>', '</sheets><definedNames>' + dn.join('') + '</definedNames>'), []);
+      if (opts.report) opts.report.scenarios = scen;
       pkg['xl/workbook.xml'] = strToU8(wb); pkg['xl/_rels/workbook.xml.rels'] = strToU8(rels); pkg['[Content_Types].xml'] = strToU8(ct);
       return { buf: closeTemplate(pkg), template: true, sheets };
     } catch (e) { if (opts.strictTemplate) throw e; (opts.warnings || []).push?.('template rewrite failed, wrote fresh workbook: ' + e.message); taken.clear(); }

@@ -36,5 +36,9 @@ const S = {
   'ws.xlgview.sheets': ['Sheets', 'Sheet'],
   'ws.xlgview.capped': ['Showing {r} of {rows} rows, {c} of {cols} columns', 'Menampilkan {r} dari {rows} baris, {c} dari {cols} kolom'],
   'ws.xlgview.open': ['Open in viewer', 'Buka di penampil'],
+  'ws.xlgview.source': ['Workbook', 'Workbook'],
+  'ws.xlgview.src_now': ['This schedule', 'Jadwal ini'],
+  'ws.xlgview.src_book': ['Scenario book', 'Buku skenario'],
+  'ws.xlgview.building': ['Building the scenario book…', 'Menyusun buku skenario…'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
