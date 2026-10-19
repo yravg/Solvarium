@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'ui-motion', date: '2026-10-19', title: 'Smoother menus, dialogs and tabs', entries: [
+    e('UI-MOTION-1', 'improved', 'Menus, dialogs and tabs animate', 'Dialogs fade and zoom in and out, menus and popovers drop in and fade away, tooltips rise in, and the underline of a tab row slides to the tab you pick. Off when your system or Settings > Appearance asks for reduced motion.',
+      t('gantt', null, 'Open a menu or a dialog and close it again: it animates in and out. Pick another tab in a tab row: the underline slides to it.')),
+  ] },
   { id: 'aud2-forensic', date: '2026-10-18', title: 'Forensic depth for P6 planners', entries: [
     e('AUD2-D1', 'new', 'Calculation options panel', 'See and set the progress logic (retained logic, progress override, actual dates) and the critical rule (total float or longest path), see the data date the schedule is calculated with, and whether the engine on screen honours each one.',
       s('F110', 'f110-rows', 'Each option, where it comes from, and Honoured or Display only.')),
