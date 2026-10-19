@@ -4,6 +4,7 @@
 import React from 'react';
 import { useAppRev, Btn, downloadBytes, printHtml } from './c08kit.jsx';
 import * as E from '../../engine/engine.js';
+import { bestEffort } from '../../util/safe.js';
 import { healthModel, dcma14Model, vesselModel, scenarioModel } from '../../analysis/xlg/reportModel.js';
 import { runHealth } from '../../agent/dcma.js';
 import { activeScheme } from '../logic/healthView.js';
@@ -33,7 +34,7 @@ export default function F116Window({ api }) {
     const plan = (raw, order) => planFor(app, raw, { engine, order, p: withCal(raw) }).res;
     const entries = [{ name: t('ws.xlgrep.open'), project, res: plan(project, app.order) }, ...scenarios.map(s => ({ name: s.name, creator: s.creator, project: withCal(s.project), base: s.base, res: plan(s.project, s.order) }))];
     const resOf = new Map(entries.map(e => [e.project, e.res]));
-    const solve = (p) => { const r = resOf.get(p); let cost = null; try { cost = E.computeCosts(p, r).total; } catch { /* no cost model */ } return { makespan: app.span(r), finish: app.fmtDate(E.finishDayOf(r.makespan)), critical: r.critical ? r.critical.size : '', cost }; };
+    const solve = (p) => { const r = resOf.get(p); let cost = null; try { cost = E.computeCosts(p, r).total; } catch (e) { bestEffort('report: no cost model')(e); } return { makespan: app.span(r), finish: app.fmtDate(E.finishDayOf(r.makespan)), critical: r.critical ? r.critical.size : '', cost }; };
     return scenarioModel({ entries, solve, unit: app.unit() });
   }, [type, rev, solved]); // eslint-disable-line react-hooks/exhaustive-deps
   const html = model ? toHtml(model) : '', base = (app.exportBase ? app.exportBase() : 'schedule') + '-' + type;
