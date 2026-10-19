@@ -12,6 +12,7 @@ import * as E from '../src/engine/engine.js';
 import { engineApi } from '../src/engine/engineApi.js';
 import { checkFields } from './engine-wasm-fields.mjs';
 import { evalMetrics } from '../src/analysis/quality/fuse.js';
+import { vesselTracks } from '../src/analysis/xlg/tracks.js';
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm, solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';
 import * as SPF from '../src/analysis/parity/spiderFloats.js';
@@ -167,6 +168,18 @@ await checkFields({ ok, engineApi, goldenDir: join(here, '..', '..', 'engine-rs'
   const s = fg.sets[0], rows = s.rows.map((r, i) => (i ? r : { ...r, area: undefined }));
   engineApi.fuseMetrics({ metrics, rows, project: s.project, vars: s.vars }, evalMetrics);
   ok(engineApi.lastEngine === 'js' && /undefined/.test(engineApi.lastFallbackReason), `fuse undefined value: JS (${engineApi.lastFallbackReason})`);
+}
+// RS-XLG.4: vessel tracks (solvarium-xlg) through engineApi.xlgTracks equal tracks.js vesselTracks on every golden/xlg-tracks.json case (as JSON
+// text, so key order and -0 count); a refusal falls back to JS, which throws the same text
+{
+  const xg = JSON.parse(readFileSync(join(here, '..', '..', 'engine-rs', 'golden', 'xlg-tracks.json'), 'utf8')).cases;
+  let runs = 0;
+  for (const c of xg) {
+    let got; try { got = engineApi.xlgTracks(c.input, vesselTracks); } catch (e) { got = { error: e.message }; }
+    if (!c.output.error) { ok(engineApi.lastEngine === 'wasm', `xlg tracks ${c.label}: ran ${engineApi.lastEngine} (${engineApi.lastFallbackReason})`); runs++; }
+    ok(JSON.stringify(got) === JSON.stringify(c.output), `xlg tracks ${c.label}`);
+  }
+  console.log(`xlg tracks  ${runs} golden runs equal to tracks.js`);
 }
 // RS-FLD.7: the Spider float set (solvarium-fields floats.rs) through engineApi. Every golden/fields-floats.json case through FloatCals.run equals the
 // JS answer (values and key order); solveTimeCpm, the export fields and the WBS summaries on synthetic Spider networks are the same with the wasm
