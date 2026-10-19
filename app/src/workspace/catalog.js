@@ -911,6 +911,15 @@ export const CATALOG = [
   "cluster": "xlg"
  },
  {
+  "id": "F115",
+  "name": "Workbook viewer: the vessel workbook as Solvarium writes it, sheet tabs, formula bar, changed and computed cells shaded",
+  "short": "Workbook viewer",
+  "category": "compare",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlg"
+ },
+ {
   "id": "F116",
   "name": "Reports: schedule health, DCMA 14 point, vessel campaign, scenario comparison as Word, PDF or PowerPoint",
   "short": "Reports",

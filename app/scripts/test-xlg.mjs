@@ -8,6 +8,7 @@ import { phaseOf, platformOf, sequenceCheck } from '../src/analysis/xlg/sequence
 import { remapNames, parseDefinedNames, patchWorkbookXml } from '../src/io/xlsxNames.js';
 import { evalNtp, ntpSheetCells, writeCachedValues } from '../src/io/xlsxNtp.js';
 import { vesselRows, pushBar, sequenceOf, linkAfter } from '../src/workspace/logic/xlgSync.js';
+import { readBook, changedCells, dateStyles, cellText } from '../src/workspace/logic/xlgView.js';
 import { synthBook, colIdx, colName, mergesOf } from './xlg-synth.mjs';
 import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook, isoToSerial } from '../src/io/xlsxGantt.js';
 
@@ -111,13 +112,26 @@ console.log('— a synthetic vessel workbook: push the first bar 5 days, write b
   const ntp = Object.fromEntries(ntpSheetCells(sheetOf(out, 2), []).map(c => [c.ref, c.v]));
   eq([ntp.B2, ntp.C2, ntp.D2, ntp.E2, ntp.B3, ntp.C3], [46401, 46422, 46419, -3, 46431, 46452], 'NTP cached values: jacket +5, hookup +5, paint unchanged, float -3, the shared +30 row follows');
   eq(report.ntp.map(n => [n.sheet, n.recomputed, n.kept, n.changed.length]), [['NTP', 6, 0, 5]], 'report: NTP 6 recomputed, 5 changed');
+  eq(report.ntp[0].computed, ['B2', 'C2', 'D2', 'E2', 'B3', 'C3'], 'report: the refs Solvarium computed (the viewer marks them)');
+  // XLG-5 viewer logic: the workbook as sheets of typed cells, the cells changed against the original
+  const v0 = readBook(book), v1 = readBook(out);
+  eq(v0.map(x => [x.name, x.hidden]), [['REV', false], ['NTP', false]], 'readBook: every sheet in tab order');
+  eq(v0[1].cells.filter(c => c.ref === 'B2').map(c => [c.f, c.v]), [['INDIRECT(ADDRESS(2,GetFirstColumnOfMerge(JKT_PFAA),,,sheet_name))', 46396]], 'readBook: formula and cached value of a cell');
+  eq([...changedCells(v0, v1).get('NTP')], ['B2', 'C2', 'E2', 'B3', 'C3'], 'changedCells: the five NTP cells the push changed (D2, the paint, did not)');
+  ok(changedCells(v0, v1).get('REV').size > 0 && !changedCells(v0, v0).get('REV').size, 'changedCells: the Gantt sheet changed; a book against itself has no change');
   ok(/<f t="array" aca="1" ca="1">INDIRECT\(ADDRESS\(2,GetFirstColumnOfMerge\(JKT_PFAA\),,,sheet_name\)\)<\/f><v>46401<\/v>/.test(sheetOf(out, 2)), 'the formulas are written back unchanged, only the cached value moved');
   const back = readGanttWorkbook(out).rows.flatMap(r => r.spans.map(s => s.label + ' ' + s.start)).sort();
   eq(back, ['PFAA Hook Up 2027-02-01', 'PFAA JKT 2027-01-14', 'PFAA TS 2027-01-26', 'Touch Up Paint PFAA 2027-02-01'], 'the Gantt sheet reads back with the HLV row 5 days later');
   const acts = project.activities.filter(a => a.id !== 'START').map(a => ({ id: a.id, label: a.name, start: res.S[a.id], end: res.F[a.id] }));
   const v = sequenceCheck({ acts, platforms: [{ code: 'PFAA', donor: null }] }).violations;
   eq(v.map(x => [x.platform, x.before.phase, x.after.phase, x.overlap]), [['PFAA', 'HKP', 'PAINT', 4]], 'sequence: after the push the paint starts 4 d before the hookup ends (a note, the paint bar did not move)');
-  console.log('— XLG-1 Excel sync: rows, push, sequence from the window logic —');
+  console.log('— XLG-5 viewer cell text and date styles —');
+eq([...dateStyles('<numFmts count="2"><numFmt numFmtId="164" formatCode="dd\-mmm\-yy"/><numFmt numFmtId="165" formatCode="[Red]0.0&quot;d&quot;"/></numFmts><cellXfs count="5"><xf numFmtId="0"/><xf numFmtId="14" applyNumberFormat="1"/><xf numFmtId="164"/><xf numFmtId="165"/><xf numFmtId="22"/></cellXfs>')], [1, 2, 4],
+  'dateStyles: built-in date ids 14-22 and a custom d/m/y code; colour sections and quoted text do not count');
+eq([cellText({ v: 46396, date: true }), cellText({ v: { err: '#REF!' } }), cellText({ v: true }), cellText({ v: 0.1 + 0.2 }), cellText({ v: null }), cellText({ v: 'x' }), cellText({ v: 46396.5, date: true })],
+  ['2027-01-09', '#REF!', 'TRUE', '0.3', '', 'x', '2027-01-09'], 'cellText: date serials as dates, errors, booleans, numbers to 12 digits, blanks');
+
+console.log('— XLG-1 Excel sync: rows, push, sequence from the window logic —');
   {
     const { project: p0, meta: m0 } = ganttToProject(readGanttWorkbook(book));
     const c0 = E.solveCPM(p0);
