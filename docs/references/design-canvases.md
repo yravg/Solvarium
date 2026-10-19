@@ -8,7 +8,7 @@ Status source for requirements is the coverage table in `docs/requirements/planl
 
 | Key | Canvas | Scope | Boards | Last publish | Last writer | Brief |
 |---|---|---|---|---|---|---|
-| FS | [SchedMate Spider Feature Screens](https://claude.ai/artifact/WH6FRrvEVi512rGZbHLDRW) | Base programme: F01-F75, U01-U13, ALG, Index. Contract `docs/WORKSPACE.md`, register `docs/plans/canvas-alignment/README.md` | 101 | 2026-10-19 · `1792383744-c854` · five Status boards (have vs remaining, per Spider / P6 / Excel import), data `feature-screen-status-2026-10-19.json` | session 28fa60d9 | |
+| FS | [SchedMate Spider Feature Screens](https://claude.ai/artifact/WH6FRrvEVi512rGZbHLDRW) | Base programme: F01-F75, U01-U13, ALG, Index. Contract `docs/WORKSPACE.md`, register `docs/plans/canvas-alignment/README.md` | 101 | 2026-10-19 · `1792383983-0ce3` · five Status boards (have vs remaining, per Spider / P6 / Excel import), data `feature-screen-status-2026-10-19.json` | session 28fa60d9 | |
 | PL | [SchedMate — full PRD coverage, agents led by Skedy](https://claude.ai/artifact/1MrkeNLectNJjwzs9nv3bv) | PlanLab AI parity: cover, requirement matrix, A01-A27. PRD `docs/requirements/planlabai.prd.md` | 29 | 2026-10-04 · `1791094862-7618` | session 5729878a | Set the cover and the requirement matrix from the coverage table in `docs/requirements/planlabai.prd.md` |
 | OLD | [Earlier canvas](https://claude.ai/artifact/Ku8VUASLmMe3DRtHibJXLD) | Owner-feature and gap cards, logged to 2026-09-30 in `design-canvas-log.md`. Not checked since | - | 2026-09-30 · `1790748683-aab9` | - | |
 
