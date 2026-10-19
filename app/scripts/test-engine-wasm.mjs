@@ -15,6 +15,7 @@ import { evalMetrics } from '../src/analysis/quality/fuse.js';
 import { sequenceCheck } from '../src/analysis/xlg/sequence.js';
 import { remapNames } from '../src/io/xlsxNames.js';
 import { evalNtp } from '../src/io/xlsxNtp.js';
+import { vesselTracks } from '../src/analysis/xlg/tracks.js';
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm, solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';
 import * as SPF from '../src/analysis/parity/spiderFloats.js';
@@ -188,6 +189,18 @@ await checkFields({ ok, engineApi, goldenDir: join(here, '..', '..', 'engine-rs'
   let thrown = null;
   try { engineApi.xlg('sequenceCheck', bad.input, sequenceCheck); } catch (e) { thrown = e.message; }
   ok(thrown === bad.error && engineApi.lastEngine === 'js', `xlg refusal: JS throws (${thrown})`);
+}
+// RS-XLG.4: vessel tracks (solvarium-xlg) through engineApi.xlgTracks equal tracks.js vesselTracks on every golden/xlg-tracks.json case (as JSON
+// text, so key order and -0 count); a refusal falls back to JS, which throws the same text
+{
+  const xg = JSON.parse(readFileSync(join(here, '..', '..', 'engine-rs', 'golden', 'xlg-tracks.json'), 'utf8')).cases;
+  let runs = 0;
+  for (const c of xg) {
+    let got; try { got = engineApi.xlgTracks(c.input, vesselTracks); } catch (e) { got = { error: e.message }; }
+    if (!c.output.error) { ok(engineApi.lastEngine === 'wasm', `xlg tracks ${c.label}: ran ${engineApi.lastEngine} (${engineApi.lastFallbackReason})`); runs++; }
+    ok(JSON.stringify(got) === JSON.stringify(c.output), `xlg tracks ${c.label}`);
+  }
+  console.log(`xlg tracks  ${runs} golden runs equal to tracks.js`);
 }
 // RS-FLD.7: the Spider float set (solvarium-fields floats.rs) through engineApi. Every golden/fields-floats.json case through FloatCals.run equals the
 // JS answer (values and key order); solveTimeCpm, the export fields and the WBS summaries on synthetic Spider networks are the same with the wasm
