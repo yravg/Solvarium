@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { synthBook } from './xlg-synth.mjs';
+import { openTab } from './nav-lib.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
@@ -64,6 +65,21 @@ try {
   await pg.click('[data-testid="f115-grid"] td[data-ref="B2"]');
   const bar = await pg.innerText(tid('f115-formula'));
   ok(/^=/.test(bar) && /computed by Solvarium/.test(bar) && (await pg.getAttribute('[data-testid="f115-grid"] td[data-ref="B2"]', 'data-changed')) === '1', 'viewer: NTP B2 shows its formula, computed by Solvarium, shaded as changed');
+  // XLG-7: scenarios from chat, then the viewer's Scenario book: each scenario a Gantt sheet with its own milestone sheet
+  await openTab(pg, 'Agent');
+  const box = pg.locator('[data-testid="agent-composer"] [contenteditable="true"]').first();
+  await box.waitFor({ timeout: 15000 });
+  await box.fill('Compare: gandakan HLV vs assume 30% monsoon downtime for the HLV'); await box.press('Enter');
+  await pg.waitForFunction(() => /monsoon/i.test(document.body.innerText) && /SIMOPS|Finish|finish/.test(document.body.innerText), null, { timeout: 60000 });
+  await pg.keyboard.press('Control+k');
+  await pg.fill(tid('wq-palette-input'), 'Workbook viewer');
+  await pg.click(tid('wq-pal-row-open:F115'));
+  await pg.click(tid('f115-src-book'));
+  await pg.waitForSelector(tid('f115-grid'), { timeout: 30000 });
+  const bookTabs = await pg.locator('[data-testid^="f115-tab-"]').allInnerTexts();
+  const ntpCopies = bookTabs.filter(s => /^NTP ./.test(s));
+  ok(ntpCopies.length >= 3, 'scenario book: a milestone sheet per scenario (open schedule + 2 chat scenarios): ' + bookTabs.join(', '));
+  if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT.replace(/\.png$/, '-book.png') });
   ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join('; ') : ''));
 } catch (e) { ok(false, 'run: ' + e.message.split('\n')[0]); }
 await browser.close();

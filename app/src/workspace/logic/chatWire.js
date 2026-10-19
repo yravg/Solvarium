@@ -224,12 +224,14 @@ export function chatGenerative(app, msg) {
 // FEAT-18: "export the comparison to Excel" / "ekspor perbandingan ke Excel" -> the F80 scenario book (scenarioOps.scenarioBook, io/xlsxGantt.js) of the
 // scenarios of the last what-if turn (all scenarios when there was none), dated on the same plan as the chat table (scenarioPlan.planFor), downloaded.
 export const WANTS_BOOK = /\b(?:export|download|ekspor|unduh)\b.*\b(?:comparison|scenarios?|what-?ifs?|perbandingan|skenario)\b.*\b(?:excel|xlsx|workbook|book|buku)\b|\b(?:excel|xlsx)\b.*\b(?:comparison|scenario|perbandingan|skenario)\b.*\b(?:export|download|ekspor|unduh)\b/i;
-export async function chatExportBook(app, msg) {
+// XLG-7: with an imported vessel workbook open, that workbook is the template: each scenario is a Gantt sheet in its format with its own
+// milestone sheet (io/xlsxGantt.js scenarioNtp); the F115 viewer shows the same book. Returns { error } or { out, picked, entries, tables, plan }.
+export async function chatBook(app, report) {
   const live = app.project, all = app.scenarios || [], last = app._lastWhatIf && app._lastWhatIf.project === live ? app._lastWhatIf.ids : null;
   const picked = last ? all.filter(s => last.includes(s.id)) : all.slice(-10);
-  if (!picked.length) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.book_chat_none') };
+  if (!picked.length) return { error: 'ws.pls.book_chat_none' };
   const [{ scenarioBook, keyDates }, { scenariosToGanttWorkbook, addDays }] = await Promise.all([import('./scenarioOps.js'), import('../../io/xlsxGantt.js')]);
-  if (app.project !== live) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_dropped') };
+  if (app.project !== live) return { error: 'ws.pls.gen_dropped' };
   const sv = solverOf(app), withCal = (p) => (p.calendars ? p : { ...p, calendars: live.calendars });
   const carry = (s) => ({ id: s.id, variantOf: s.variantOf, variant: s.variant, simop: s.simop || '', note: s.note || s.prompt || '' });
   const entries = [{ id: 'open', name: tr('ws.pls.open_schedule'), parentName: '', creator: '', dataDate: app.state.startDate || '', project: live, res: sv.plan(live).res },
@@ -238,9 +240,16 @@ export async function chatExportBook(app, msg) {
   const solve = (p) => { const r = resOf.get(p); let cost = null; try { cost = app.schedule().costs(p, r).total; } catch { /* no cost model */ } return { makespan: app.span(r), finish: app.fmtDate ? app.fmtDate(finishDayOf(r.makespan)) : r.makespan, critical: r.critical ? r.critical.size : '', cost }; };
   const day0 = app.day0ISO ? app.day0ISO() : (app.state.startDate || '2024-07-15'), unit = app.unit ? app.unit() : 'd', plan = PLAN_NAME[sv.engine];
   const tables = scenarioBook(entries, { keys: keyDates(live, null, day0, addDays), solve, unit, day0, addDays, rate: live.penaltyPerDay, standbyRate: live.dayCost, currency: live.currency, title: live.name, plan, summaryNotes: ['Dates: ' + plan + ' plan'] });
-  const out = scenariosToGanttWorkbook(entries, { day0, title: live.name, tables });
-  const name = (app.exportBase ? app.exportBase() : 'schedule') + '-scenarios.xlsx';
-  if (app.downloadBlob && typeof Blob !== 'undefined') app.downloadBlob(name, new Blob([out.buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const c = app._custom && live.key === 'custom' && app._custom.kind === 'XLSX' && app._custom.raw ? app._custom : null;
+  const out = scenariosToGanttWorkbook(entries, { day0, title: live.name, tables, meta: c ? c.meta : {}, template: c ? c.raw : null, report });
+  return { out, picked, entries, tables, plan };
+}
+export async function chatExportBook(app) {
+  const b = await chatBook(app);
+  if (b.error) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr(b.error) };
+  const { out, picked, entries, tables, plan } = b;
+  const name = (app.exportBase ? app.exportBase() : 'schedule') + '-scenarios.' + (out.template ? 'xlsm' : 'xlsx');
+  if (app.downloadBlob && typeof Blob !== 'undefined') app.downloadBlob(name, new Blob([out.buf], { type: out.template ? 'application/vnd.ms-excel.sheet.macroEnabled.12' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   return { role: 'agent', mode: 'rules', chips: [], scenarios: picked.map(s => s.name), book: { name, bytes: out.buf.byteLength, sheets: tables.length },
     text: [tr('ws.pls.book_chat_done', { name, n: picked.length, plan }), '', ...entries.map(e => '- ' + e.name)].join('\n') };
 }
