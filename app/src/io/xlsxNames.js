@@ -1,0 +1,54 @@
+// XLG-3 Name Manager entries follow their bars when the Gantt sheet is rewritten (port target RS-XLG.2, `remapNames` only;
+// the workbook.xml glue below stays JS).
+//   remapNames({ names, sheet, oldSpans, newSpans }) -> { names: [{ name, ref }], moved, kept, orphans: [{ name, ref, reason }] }
+// Input:  names = [{ name, ref }] in workbook order (ref = the formula text, XML-unescaped); sheet = the Gantt sheet's name;
+//         oldSpans / newSpans = [{ key, row, col, colEnd }] (1-based row and column numbers of a bar's merge; key = activity id).
+// A name whose ref is one cell of `sheet` (sheet name compared without case, `$` kept as written) inside an old span moves to the
+// top-left cell of the span with the same key in newSpans; a span missing from newSpans makes the name an orphan (old ref kept,
+// reason 'bar not written'). Any other name is kept as is. moved = refs changed, kept = names - moved - orphans.
+//   parseDefinedNames(workbookXml) -> [{ name, ref, localSheetId }]   in document order
+//   patchWorkbookXml(workbookXml, refs) -> workbookXml                  refs[k] replaces the k-th definedName's text; sets fullCalcOnLoad="1"
+
+const CELL = /^(?:'((?:[^']|'')+)'|([^'!]+))!(\$?)([A-Z]{1,3})(\$?)([1-9]\d*)$/;
+const colIdx = (s) => [...s].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
+const colName = (n) => { let s = ''; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
+
+export function remapNames({ names, sheet, oldSpans, newSpans }) {
+  const target = sheet.toLowerCase();
+  const fresh = new Map(newSpans.map((s) => [s.key, s]));
+  const out = [], orphans = [];
+  let moved = 0;
+  for (const n of names) {
+    const m = CELL.exec(n.ref);
+    const sh = m && (m[1] != null ? m[1].replace(/''/g, "'") : m[2]);
+    const row = m && +m[6], col = m && colIdx(m[4]);
+    const old = m && sh.toLowerCase() === target ? oldSpans.find((s) => s.row === row && s.col <= col && col <= s.colEnd) : null;
+    if (!old) { out.push({ name: n.name, ref: n.ref }); continue; }
+    const now = fresh.get(old.key);
+    if (!now) { orphans.push({ name: n.name, ref: n.ref, reason: 'bar not written' }); out.push({ name: n.name, ref: n.ref }); continue; }
+    const ref = n.ref.slice(0, n.ref.indexOf('!') + 1) + m[3] + colName(now.col) + m[5] + now.row;
+    if (ref !== n.ref) moved++;
+    out.push({ name: n.name, ref });
+  }
+  return { names: out, moved, kept: names.length - moved - orphans.length, orphans };
+}
+
+const unxml = (s) => s.replace(/&(lt|gt|quot|apos|amp);/g, (_, e) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[e]);
+const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const DN = /<definedName\b([^>]*?)(?:\/>|>([\s\S]*?)<\/definedName>)/g;
+
+export function parseDefinedNames(wb) {
+  return [...wb.matchAll(DN)].map((m) => {
+    const ls = /\blocalSheetId="(\d+)"/.exec(m[1]);
+    return { name: unxml((/\bname="([^"]*)"/.exec(m[1]) || [, ''])[1]), ref: unxml(m[2] || ''), localSheetId: ls ? +ls[1] : null };
+  });
+}
+
+export function patchWorkbookXml(wb, refs) {
+  let k = 0;
+  let out = wb.replace(DN, (all, attrs) => { const r = refs[k++]; return r == null ? all : `<definedName${attrs}>${xml(r)}</definedName>`; });
+  if (/<calcPr\b/.test(out)) out = out.replace(/<calcPr\b([^>]*?)(\/?)>/, (_, a, sl) => `<calcPr${a.replace(/\s*\bfullCalcOnLoad="[^"]*"/, '')} fullCalcOnLoad="1"${sl}>`);
+  else if (out.includes('</definedNames>')) out = out.replace('</definedNames>', '</definedNames><calcPr fullCalcOnLoad="1"/>');
+  else out = out.replace('</sheets>', '</sheets><calcPr fullCalcOnLoad="1"/>');
+  return out;
+}

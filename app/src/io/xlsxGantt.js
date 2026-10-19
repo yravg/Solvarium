@@ -11,6 +11,8 @@ import { makeCalendar, solveCPM } from '../engine/engine.js';
 import { writeXlsx } from '../analysis/quality/xlsx.js';
 import { DISTS } from '../analysis/risk/sample.js';
 import { ImportError, IMPORT_CODES } from './importError.js';
+import { remapNames, parseDefinedNames, patchWorkbookXml } from './xlsxNames.js';
+import { evalNtp, ntpSheetCells, writeCachedValues } from './xlsxNtp.js';
 // T-17-13: a fixed zip timestamp so the same schedule always exports the same bytes, in any language and at any time.
 const ZIP_MTIME = new Date(2000, 0, 1);
 
@@ -622,7 +624,7 @@ const cNum = (col, row, v, s) => `<c r="${idxToCol(col)}${row}" s="${s}"><v>${v}
 // annotation rows (milestones, suppliers, SHIPMENT n, numeric notes) included; otherwise sequential.
 function bodyRows(model, firstRow, ctx) {
   const { colOf, xfOfColor, xf } = ctx; const keepXf = ctx.keepXf || (() => null); const rowAttrs = ctx.rowAttrs || (() => null);
-  const rowsXml = new Map(), merges = [];
+  const rowsXml = new Map(), merges = [], placed = [];
   const attrsFor = (r, fallback) => { const a = rowAttrs(r); return a != null ? a : fallback; };
   const put = (r, cellsXml, fallbackAttrs = '') => { rowsXml.set(r, `<row r="${r}"${attrsFor(r, fallbackAttrs)}>${cellsXml}</row>`); };
   const spanCells = (r, s, styleFn) => {
@@ -630,6 +632,7 @@ function bodyRows(model, firstRow, ctx) {
     const sid = styleFn(s); let out = cStr(c1, r, s.label ?? s.text ?? '', sid);
     for (let c = c1 + 1; c <= c2; c++) out += `<c r="${idxToCol(c)}${r}" s="${sid}"/>`;
     if (c2 > c1) merges.push(`${idxToCol(c1)}${r}:${idxToCol(c2)}${r}`);
+    if (s.id != null) placed.push({ key: s.id, row: r, col: c1, colEnd: c2 });
     return out;
   };
   const or = (a, b) => (a == null || a === false) ? b : a;
@@ -672,7 +675,7 @@ function bodyRows(model, firstRow, ctx) {
     put(ar, cells, '');
   }
   const ordered = [...rowsXml.keys()].sort((a, b) => a - b);
-  return { rowsXml: ordered.map(k => rowsXml.get(k)), rowNumbers: new Set(ordered), merges, lastRow: ordered.length ? ordered[ordered.length - 1] : firstRow, shift };
+  return { rowsXml: ordered.map(k => rowsXml.get(k)), rowNumbers: new Set(ordered), merges, lastRow: ordered.length ? ordered[ordered.length - 1] : firstRow, shift, placed };
 }
 function headerRows(model, opts, xf) {
   const s0 = isoToSerial(model.dateStart), s1 = isoToSerial(model.dateEnd), nCols = s1 - s0 + 1, C0 = 3;
@@ -728,7 +731,37 @@ function freshPackage(sheets, colors) {
 function rewriteTemplate(template, model, colors, opts) {
   const t = openTemplate(template, opts);
   t.pkg[t.sheet.path] = strToU8(templateSheet(t, model, colors, opts));
+  const report = followBars(t, opts.meta?.asPlanned || {});
+  if (opts.report) Object.assign(opts.report, report);
   return closeTemplate(t.pkg);
+}
+// XLG-3 / XLG-4: every defined name on a moved bar follows it (xlsxNames.js), Excel recalculates on open, and the sheets that read the
+// bars through GetFirstColumnOfMerge / GetLastColumnOfMerge get Solvarium's values as their cached values (xlsxNtp.js)
+function followBars(t, asPlanned) {
+  const { pkg, sheet, colOf } = t;
+  const oldSpans = Object.entries(asPlanned).filter(([, p]) => p.row != null && p.start)
+    .map(([key, p]) => ({ key, row: p.row, col: colOf(p.start), colEnd: colOf(p.end || p.start) })).filter(s => s.col != null && s.colEnd != null);
+  let wb = strFromU8(pkg['xl/workbook.xml']);
+  const r = remapNames({ names: parseDefinedNames(wb), sheet: sheet.name, oldSpans, newSpans: t.placed || [] });
+  wb = patchWorkbookXml(wb, r.names.map(n => n.ref));
+  pkg['xl/workbook.xml'] = strToU8(wb);
+  const report = { names: { moved: r.moved, kept: r.kept, orphans: r.orphans }, ntp: [] };
+  const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
+  const gx = strFromU8(pkg[sheet.path]), bodyStart = t.bodyStart;
+  const gantt = {
+    sheet: sheet.name,
+    cells: ntpSheetCells(gx.replace(/<row[^>]*?r="(\d+)"[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g, (row, n) => (+n < bodyStart ? row : '')), sst).map(c => ({ ref: c.ref, v: c.v })),
+    merges: [...gx.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/g)].map(m => ({ r1: +m[2], c1: colToIdx(m[1]), r2: +m[4], c2: colToIdx(m[3]) })),
+  };
+  for (const s of listSheets(pkg)) {
+    if (s.path === sheet.path || !pkg[s.path]) continue;
+    const sx = strFromU8(pkg[s.path]);
+    if (!/ColumnOfMerge\(/i.test(sx)) continue;
+    const res = evalNtp({ sheet: s.name, cells: ntpSheetCells(sx, sst), names: r.names, gantt });
+    pkg[s.path] = strToU8(writeCachedValues(sx, res.cells));
+    report.ntp.push({ sheet: s.name, recomputed: res.recomputed, kept: res.kept, changed: res.cells.filter(c => c.changed).map(c => ({ ref: c.ref, value: c.value, cached: c.cached })) });
+  }
+  return report;
 }
 function openTemplate(template, opts) {
   const pkg = safeUnzip(toU8(template));
@@ -742,7 +775,8 @@ function openTemplate(template, opts) {
   const tplStyles = parseStyles(strFromU8(pkg['xl/styles.xml']), parseTheme(pkg['xl/theme/theme1.xml'] && strFromU8(pkg['xl/theme/theme1.xml'])));
   return { pkg, sheet, sx, rowAttrs, hdr, colOf, tplStyles };
 }
-function templateSheet({ pkg, sx, rowAttrs, hdr, colOf, tplStyles }, model, colors, opts) {
+function templateSheet(t, model, colors, opts) {
+  const { pkg, sx, rowAttrs, hdr, colOf, tplStyles } = t;
   if (colOf(model.dateStart) == null || colOf(model.dateEnd) == null) throw new Error('template date header does not cover the schedule range');
   // styles: reuse original xf ids when valid, else append theme-aware fills + xfs
   let st = strFromU8(pkg['xl/styles.xml']);
@@ -768,6 +802,7 @@ function templateSheet({ pkg, sx, rowAttrs, hdr, colOf, tplStyles }, model, colo
   const bodyStart = opts.bodyStartRow || opts.meta?.bodyStartRow || hdr.row + 6;
   const cleanAttrs = a => a == null ? null : a.replace(/\s*\bspans="[^"]*"/, '').replace(/\s*\br="\d+"/, '');
   const body = bodyRows(model, bodyStart, { colOf, xfOfColor, xf, keepXf, rowAttrs: r => cleanAttrs(rowAttrs.get(r)) });
+  t.placed = body.placed; t.bodyStart = bodyStart;
   // keep rows < bodyStart verbatim, then our rows; template rows we do not write survive as empty
   // rows carrying their original attributes (heights, hidden/outline state)
   const kept = [...sx.matchAll(/<row\b([^>]*?)(?:\/>|>[\s\S]*?<\/row>)/g)].filter(m => +(m[1].match(/\br="(\d+)"/) || [0, 0])[1] < bodyStart).map(m => m[0]);
