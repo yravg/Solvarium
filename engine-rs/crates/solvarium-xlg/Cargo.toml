@@ -1,6 +1,6 @@
 [package]
 name = "solvarium-xlg"
-description = "Excel Gantt Studio cores of Solvarium: installation sequence check, defined names that follow their bars, the milestone sheet's formulas"
+description = "Excel Gantt Studio cores of Solvarium: installation sequence check, defined names that follow their bars, the milestone sheet's formulas, vessel tracks"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,4 +11,5 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
