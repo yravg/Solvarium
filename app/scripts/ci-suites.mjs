@@ -86,6 +86,7 @@ export const FAST = [
   'test:e2-formula',
   // docs registry (help-docs block)
   'test:registry',
+  'test:xlg-tracks', // XLG-8 vessel tracks core
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
