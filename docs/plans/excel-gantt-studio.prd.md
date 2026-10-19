@@ -116,7 +116,10 @@ fallback (`engineApi`).
 | XLG-10 | Report model (health, DCMA 14, vessel campaign, scenario comparison) from existing views | numbers equal the screens |
 | XLG-11 | Word + PDF writers for the four reports | docx opens (zip + document.xml valid), PDF print page renders |
 | XLG-12 | PowerPoint writer (.pptx, hand-built OOXML with fflate) | pptx parts valid; one slide per section |
-| RS-XLG.1..4 | Rust ports of the four cores in crate `solvarium-xlg`, wasm door with JS fallback | golden files from JS, Rust equal, gate green |
+| RS-XLG.1..5 | Rust ports of the four cores in crate `solvarium-xlg` (.1 sequence, .2 names, .3 NTP, .4 tracks), .5 wasm door with JS fallback | golden files from JS, Rust equal, gate green |
+
+Status 2026-10-19: XLG-1..5, 7..12 and RS-XLG.1..5 done (F114 Excel sync, F115 Workbook viewer, F116 Reports, F117 Vessel movement).
+XLG-6 open: no GridCraft source on this machine; needs the upstream repository chosen by the owner.
 
 ## Test gates
 
