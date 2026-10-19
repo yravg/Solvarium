@@ -787,7 +787,7 @@ function followBars(t, asPlanned) {
     if (!/ColumnOfMerge\(/i.test(sx)) continue;
     const res = engineApi.xlg('evalNtp', { sheet: s.name, cells: ntpSheetCells(sx, sst), names: r.names, gantt }, evalNtp);
     pkg[s.path] = strToU8(writeCachedValues(sx, res.cells));
-    report.ntp.push({ sheet: s.name, recomputed: res.recomputed, kept: res.kept, changed: res.cells.filter(c => c.changed).map(c => ({ ref: c.ref, value: c.value, cached: c.cached })) });
+    report.ntp.push({ sheet: s.name, recomputed: res.recomputed, kept: res.kept, changed: res.cells.filter(c => c.changed).map(c => ({ ref: c.ref, value: c.value, cached: c.cached })), computed: res.cells.filter(c => c.how === 'computed').map(c => c.ref) });
   }
   return report;
 }

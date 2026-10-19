@@ -98,6 +98,7 @@ export default function F114Window({ api }) {
         </div>
         <div style={{ display: 'grid', gap: 6, fontSize: 12 }}>
           <Btn kind="primary" onClick={save} data-testid="f114-save">{t('ws.xlgsync.save')}</Btn>
+          {c.kind === 'XLSX' && c.raw ? <Btn onClick={() => api.open('F115')} data-testid="f114-view">{t('ws.xlgview.open')}</Btn> : null}
           {report ? (
             <div data-testid="f114-report" style={{ border: '1px solid #CFC6B2', borderRadius: 6, padding: 8, display: 'grid', gap: 4 }}>
               <b>{t('ws.xlgsync.report')}</b>

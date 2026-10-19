@@ -256,7 +256,7 @@ function shiftFormula(f, dr, dc) {
   return f.split(/("(?:[^"]|"")*"|'(?:[^']|'')*')/).map((part, i) => (i % 2 ? part : part.replace(A1, (m, d1, col, d2, row) =>
     d1 + (d1 ? col : colName(colIdx(col) + dc)) + d2 + (d2 ? row : +row + dr)))).join('');
 }
-// a sheet's cells as evalNtp input: shared formulas expanded, values typed (sst = shared strings)
+// a sheet's cells as evalNtp input: shared formulas expanded, values typed (sst = shared strings); s = the cell's style index (the viewer's date format)
 export function ntpSheetCells(sheetXml, sst) {
   const shared = new Map(), out = [];
   for (const m of sheetXml.matchAll(CELLS)) {
@@ -277,7 +277,7 @@ export function ntpSheetCells(sheetXml, sst) {
         f = base ? shiftFormula(base.f, at.r - base.r, at.c - base.c) : null;
       } else f = text;
     }
-    out.push({ ref, f, v });
+    out.push({ ref, f, v, s: +((/\bs="(\d+)"/.exec(a) || [])[1] || 0) });
   }
   return out;
 }
