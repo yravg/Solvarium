@@ -214,6 +214,8 @@ export const engineApi = {
   },
   // RS-XLG.5: an Excel Gantt Studio core by its JS name (sequenceCheck / remapNames / evalNtp) on the same input; js = that JS function
   xlg(name, input, js) { return this.fieldsVia('xlg', input, (i) => [js(i)], name)[0]; },
+  // RS-XLG.4: vessel tracks (analysis/xlg/tracks.js vesselTracks input) in Rust (solvarium-wasm xlg_tracks, the output in rows[0]), else js(input)
+  xlgTracks(input, js) { return this.fieldsVia('xlg_tracks', input, (i) => [js(i)])[0]; },
   // RS-WASM.2: createOptimizer (engine.js) with the same flag: a fast-path time search (isFastProject, not a domain dataset) steps in Rust
   // (SearchRun), draw for draw the JS fast optimizer; anything else, or a Rust refusal / error, is E.createOptimizer as before
   createOptimizer(project, opts = {}, jsCreate = createOptimizer) { // jsCreate: the page's engine (app.E), so its tests can count it
