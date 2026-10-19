@@ -63,4 +63,64 @@ console.log('XLG-10 scenario comparison = F80 bookTables');
   ok(sec(m, 'Changes').rows.length === 1, 'one edit listed');
 }
 
+// XML well-formedness without a dependency: one root, every tag closed in order, quoted attributes, known entities, every prefix declared
+function xmlError(s) {
+  const body = s.replace(/^<\?xml[^?]*\?>/, ''), stack = [], ns = [new Set(['xml'])], tag = /<(\/?)([A-Za-z_][\w.:-]*)((?:\s+[\w:.-]+="[^"<]*")*)\s*(\/?)>|([^<]+)|(<)/g;
+  let m, roots = 0, at = 0;
+  while ((m = tag.exec(body))) {
+    if (m.index !== at) return 'junk at ' + at; at = tag.lastIndex;
+    if (m[6]) return 'bad tag at ' + m.index;
+    if (m[5] != null) { if (!stack.length && m[5].trim()) return 'text outside root'; if (/&(?!(amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);)/i.test(m[5])) return 'bad entity'; continue; }
+    const [, close, name, attrs, self] = m, pre = name.includes(':') ? name.split(':')[0] : null;
+    if (close) { if (stack.pop() !== name) return 'mismatched </' + name + '>'; ns.pop(); continue; }
+    if (!stack.length && roots++) return 'two roots';
+    const mine = new Set(ns[ns.length - 1]); for (const a of attrs.matchAll(/xmlns:([\w.-]+)=/g)) mine.add(a[1]);
+    if (pre && !mine.has(pre)) return 'undeclared prefix ' + pre;
+    for (const a of attrs.matchAll(/([\w.-]+):[\w.-]+=/g)) if (a[1] !== 'xmlns' && !mine.has(a[1])) return 'undeclared attribute prefix ' + a[1];
+    if (/&(?!(amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);)/i.test(attrs)) return 'bad entity in attribute';
+    if (!self) { stack.push(name); ns.push(mine); }
+  }
+  return at !== body.length ? 'junk at end' : stack.length ? 'unclosed <' + stack.pop() + '>' : roots === 1 ? null : 'no root';
+}
+ok(xmlError('<a:b xmlns:a="u"><a:c x="1"/>t &amp; u</a:b>') === null && xmlError('<a><b></a></b>') && xmlError('<p:x/>') && xmlError('<a>&nbsp;</a>'), 'the XML checker accepts good XML and refuses bad');
+
+const { unzipSync, strFromU8 } = await import('fflate');
+const RF = await import('../src/workspace/logic/reportFormats.js');
+const { toPptx } = await import('../src/io/pptxWrite.js');
+const models = [M.healthModel({ project: p, cpm }), M.dcma14Model({ project: p, cpm }), M.vesselModel({ project: vx.project, cpm: E.solveCPM(vx.project), meta: vx.meta })];
+const listed = (ct, path) => path.endsWith('.rels') || path.endsWith('.xml') && (ct.includes('PartName="/' + path + '"') || ct.includes('Extension="xml"'));
+
+console.log('XLG-11 Word (.docx) and PDF (print page)');
+for (const m of models) {
+  const z = unzipSync(RF.toDocx(m)), bad = Object.entries(z).map(([k, v]) => [k, xmlError(strFromU8(v))]).filter(([, e]) => e);
+  ok(!bad.length, m.title.split(' · ')[0] + ': every docx part is well-formed XML' + (bad.length ? ' ' + JSON.stringify(bad) : ''));
+  const doc = strFromU8(z['word/document.xml']), ct = strFromU8(z['[Content_Types].xml']);
+  ok(Object.keys(z).every(k => listed(ct, k)) && ct.includes('/word/document.xml'), 'content types cover every part');
+  ok(m.sections.every(s => !s.heading || doc.includes('>' + s.heading.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '<')) && (doc.match(/<w:tbl>/g) || []).length === m.sections.filter(s => s.cols).length, 'one heading per section, one table per tabled section');
+  ok(m.sections.filter(s => s.kpis).every(s => s.kpis.every(k => doc.includes(String(k.label)))), 'KPI line carries every KPI');
+  const html = RF.toHtml(m);
+  ok(/@page\{size:A4/.test(html) && m.sections.every(s => !s.bullets || s.bullets.every(b => html.includes('<li>'))) && (html.match(/<table>/g) || []).length === m.sections.filter(s => s.cols).length, 'print page: A4, tables and bullets');
+}
+{ const pb = { title: 'T', sections: [{ heading: 'A', cols: ['x'], rows: [[1]] }, { heading: 'B', pageBreak: true, bullets: ['b'] }] };
+  ok(RF.documentXml(pb).includes('<w:br w:type="page"/>') && RF.toHtml(pb).includes('<section class="pb">'), 'a page break reaches Word and the print page'); }
+{ const old = RF.reportFromRows('Old', [['a', 'b'], [1, 2]]);
+  ok(RF.documentXml(old).includes('<w:tbl>') && !RF.documentXml(old).includes('<w:br') && !RF.toHtml(old).includes('class="kpi'), 'an existing table-only report writes as before'); }
+
+console.log('XLG-12 PowerPoint (.pptx)');
+for (const m of models) {
+  const bytes = toPptx(m), z = unzipSync(bytes), parts = Object.keys(z), ct = strFromU8(z['[Content_Types].xml']);
+  const bad = parts.map(k => [k, xmlError(strFromU8(z[k]))]).filter(([, e]) => e);
+  ok(!bad.length, m.title.split(' · ')[0] + ': every pptx part is well-formed XML' + (bad.length ? ' ' + JSON.stringify(bad) : ''));
+  ok(parts.filter(k => k.endsWith('.xml') && k !== '[Content_Types].xml').every(k => ct.includes('PartName="/' + k + '"')), 'content types list every part');
+  const slides = parts.filter(k => /^ppt\/slides\/slide\d+\.xml$/.test(k));
+  eq(slides.length, m.sections.length + 1, 'slide count = sections + 1 (' + slides.length + ')');
+  const pres = strFromU8(z['ppt/presentation.xml']), prels = strFromU8(z['ppt/_rels/presentation.xml.rels']);
+  ok(/<p:sldSz cx="12192000" cy="6858000"\/>/.test(pres) && (pres.match(/<p:sldId /g) || []).length === slides.length && slides.every(s => prels.includes('Target="' + s.slice(4) + '"')), '16:9, every slide in sldIdLst and the presentation rels');
+  const rels = parts.filter(k => k.endsWith('.rels')), missing = rels.flatMap(r => [...strFromU8(z[r]).matchAll(/Target="([^"]+)"/g)].map(t => { const base = r.replace(/_rels\/[^/]*\.rels$/, ''), path = new URL(t[1], 'http://x/' + base).pathname.slice(1); return z[path] ? null : r + ' -> ' + path; })).filter(Boolean);
+  ok(!missing.length, 'every relationship target exists' + (missing.length ? ' ' + missing.join(', ') : ''));
+  const tabled = m.sections.map((s, i) => [s, strFromU8(z['ppt/slides/slide' + (i + 2) + '.xml'])]);
+  ok(tabled.every(([s, xml]) => !!s.cols === xml.includes('<a:tbl>') && (!s.kpis || s.kpis.every(k => xml.includes('>' + String(k.value).replace(/&/g, '&amp;') + '<')))), 'tables as a:tbl, KPI boxes carry their values');
+  ok(Buffer.from(toPptx(m)).equals(Buffer.from(bytes)), 'same model, same bytes');
+}
+
 console.log(`\n${n} checks passed`);
