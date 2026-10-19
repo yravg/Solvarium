@@ -11,6 +11,7 @@ import { makeCalendar, solveCPM } from '../engine/engine.js';
 import { writeXlsx } from '../analysis/quality/xlsx.js';
 import { DISTS } from '../analysis/risk/sample.js';
 import { ImportError, IMPORT_CODES } from './importError.js';
+import { parseUtmText } from '../analysis/xlg/tracks.js';
 // T-17-13: a fixed zip timestamp so the same schedule always exports the same bytes, in any language and at any time.
 const ZIP_MTIME = new Date(2000, 0, 1);
 
@@ -357,8 +358,34 @@ export function readGanttWorkbook(input, opts = {}) {
     sheets: sheets.map(s => s.name), mergedRanges: merges.length, headerRow: hdr.row, bodyStartRow: meta_bodyStart,
     date1904, textHeader: !!hdr.textHeader, styleSignature: styles.signature,
     platforms: readPlatforms(pkg, sheets, sst),
+    fieldCoords: readFieldCoords(pkg, sheets, sst),
   };
   return { sheetName: sheet.name, dateHeader: { startDate: dateOfCol(hdr.startCol), endDate: dateOfCol(hdr.endCol), startCol: hdr.startCol, endCol: hdr.endCol, row: hdr.row, colOfDate }, rows: out, warnings, meta };
+}
+
+// XLG-9: the hidden FIELD COORDINATES sheet -> [{ code, e, n }] (UTM metres, zone chosen in the Vessel movement window). Each header
+// cell with "coordinates" names a column of coordinate texts ("E 612 345.00 m / N ..."); its codes sit in the nearest column to the left
+// whose header is not another coordinates or pipeline column ("New PF" -> "New PF Coordinates", "PLATFORM" -> "COORDINATES").
+// "TTR (Donor is X)" reads as X, any other "(...)" is dropped; the first coordinates of a code win.
+export function readFieldCoords(pkg, sheets, sst) {
+  const sh = sheets.find(s => /^field\s*coordinates$/i.test(s.name.trim())); if (!sh || !pkg[sh.path]) return [];
+  const { rows } = parseSheet(strFromU8(pkg[sh.path]), sst), out = [], seen = new Set(), pairs = [];
+  for (const cells of rows.values()) {
+    const hdr = [...cells].filter(([, x]) => typeof x.v === 'string' && x.v.trim()).map(([c, x]) => [c, x.v.trim()]);
+    for (const [c, h] of hdr) {
+      if (!/coordinates/i.test(h)) continue;
+      const code = hdr.filter(([k, t]) => k < c && !/coordinates|pipeline/i.test(t)).pop();
+      if (code) pairs.push([code[0], c]);
+    }
+  }
+  for (const cells of rows.values()) for (const [cc, xc] of pairs) {
+    const xy = parseUtmText(cells.get(xc)?.v), raw = cells.get(cc)?.v;
+    if (!xy || typeof raw !== 'string') continue;
+    const code = (/\(\s*donor\s+is\s+([^)]+)\)/i.exec(raw)?.[1] ?? raw.replace(/\([^)]*\)/g, '')).trim();
+    if (!code || seen.has(code)) continue;
+    seen.add(code); out.push({ code, ...xy });
+  }
+  return out;
 }
 
 function readPlatforms(pkg, sheets, sst) {
@@ -443,7 +470,7 @@ export function ganttToProject(gantt, opts = {}) {
     }
   }
   const meta = { day0, day0Weekday, horizon, asPlanned, warnings, sheetName: gantt.sheetName, revision: gantt.meta?.revision, title: gantt.meta?.title, bodyStartRow: gantt.meta?.bodyStartRow,
-    styleSignature: gantt.meta?.styleSignature, counters, layout, suggestedLinks, promotedLinks, linked: !!opts.linkAcrossVessels };
+    styleSignature: gantt.meta?.styleSignature, counters, layout, suggestedLinks, promotedLinks, linked: !!opts.linkAcrossVessels, fieldCoords: gantt.meta?.fieldCoords || [] };
   return { project, meta };
 }
 function suggestLinks(vessels, activities, asPlanned, platforms) {
