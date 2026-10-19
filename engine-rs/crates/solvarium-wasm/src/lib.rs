@@ -195,6 +195,16 @@ fn fuse(input: &str) -> Result<Vec<Value>, String> {
         .collect()
 }
 
+/// RS-XLG.4: vessel tracks (`solvarium_xlg::tracks::vessel_tracks`) of tracks.js `vesselTracks` input JSON: `{"rows":[<output>]}`, or
+/// `{"error":..,"unsupported":true}` (the caller answers with tracks.js, which also throws its own refusals).
+#[wasm_bindgen]
+pub fn xlg_tracks(input: &str) -> String {
+    match solvarium_xlg::tracks::vessel_tracks_json(input) {
+        Ok(out) => format!("{{\"rows\":[{out}]}}"),
+        Err(why) => refuse(format!("{why}: the JS vessel tracks answer")).to_string(),
+    }
+}
+
 /// RS-FLD.4: the cost fields (`solvarium_fields::cost::spider_cost_rows`) of `spiderCostRows` input `{ tables, acts }`: `rows` = one
 /// `{ plan, fact, total, comps }` per activity, or `null` when the project has no cost components.
 #[wasm_bindgen]

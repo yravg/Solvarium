@@ -216,3 +216,10 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   `ids` are the tripwire exceptions (tab off = none, Auto Calculated by Primary Formula = the primary population, Advanced = the
   tripwire filter's population where the tripwire formula is true), and a primary formula over no records is N/A (a count stays 0).
   `golden/fuse.json`: 5 more extra metrics (147 metric cases). The phase analyzer (`evalMetric(..., phase)`) and `fuseScore` stay in JS.
+
+## RS-XLG: Excel Gantt Studio
+
+- RS-XLG.4 (2026-10-19): crate `solvarium-xlg`, module `tracks`, equal to `app/src/analysis/xlg/tracks.js` (`utmToLatLon`, `nmiBetween`,
+  `vesselTracks`). `golden/xlg-tracks.json` (`app/scripts/golden-xlg-tracks.mjs`, synthetic PF-xx platforms only): 9 UTM points and 43 cases
+  (13 hand-made incl. 4 refusals, 30 seeded synthetic campaigns, seed 4711). All equal. WASM `xlg_tracks` + `engineApi.xlgTracks` (JS fallback);
+  `parseUtmText` and the workbook reader stay in JS.
