@@ -21,6 +21,16 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'xlg', date: '2026-10-19', title: 'Excel Gantt Studio', entries: [
+    e('XLG-1', 'new', 'Excel sync', 'Push a bar of the imported vessel workbook; the row ripples, standard-sequence breaks show as notes, and Save workbook writes it back with names and milestone sheets in step.',
+      s('F114', 'f114', 'Excel sync window.')),
+    e('XLG-5', 'new', 'Workbook viewer', 'The workbook as Solvarium writes it: sheet tabs, formula bar, changed cells shaded, milestone cells computed by Solvarium marked. Scenario book shows one Gantt and milestone sheet per chat scenario.',
+      s('F115', 'f115', 'Workbook viewer window.')),
+    e('XLG-10', 'new', 'Word, PDF and PowerPoint reports', 'Schedule health, DCMA, vessel campaign and scenario comparison reports from the open schedule.',
+      s('F116', 'f116', 'Reports window.')),
+    gap(e('XLG-9', 'new', 'Vessel movement', 'Each vessel on a field map with a day slider, and a time-location chart with SIMOPS marks.',
+      s('F117', 'f117', 'Vessel movement window.')), 'Open in GridCraft (XLG-6) is not built yet.'),
+  ] },
   { id: 'ui-motion', date: '2026-10-19', title: 'Smoother menus, dialogs and tabs', entries: [
     e('UI-MOTION-1', 'improved', 'Menus, dialogs and tabs animate', 'Dialogs fade and zoom in and out, menus and popovers drop in and fade away, tooltips rise in, and the underline of a tab row slides to the tab you pick. Off when your system or Settings > Appearance asks for reduced motion.',
       t('gantt', null, 'Open a menu or a dialog and close it again: it animates in and out. Pick another tab in a tab row: the underline slides to it.')),
