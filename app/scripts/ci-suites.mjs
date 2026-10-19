@@ -16,6 +16,7 @@ export const FAST = [
   'test:cost-tables', 'test:res-periods', 'test:lob-balance', 'test:gantt-lowerpanes', 'test:audit1-gaps', 'test:window-commands', 'test:script-cmds', 'test:cmd-rega', 'test:cmd-regb', 'test:rpt-parity', 'test:risk-parity', 'test:finmile', 'test:parity-robust',
   'test:p2-scenarios', 'test:export-raster', 'test:cpm-incr-prop',
   'test:gantt-views',
+  'test:xlg-reports',
   'test:imex', 'test:storage-targets', 'test:web-viewer',
   'test:jsx-literals', 'test:i18n-parity-rows', 'test:uia',
   'test:ci-suites', 'test:dead', 'test:ids', 'test:safe',

@@ -3,6 +3,8 @@
 // dependency: Excel is analysis/quality/xlsx.js writeXlsx, Word is a minimal WordprocessingML package zipped with fflate. Pure.
 //
 //   report = { title, subtitle?, sections: [{ heading?, note?, cols: [label], rows: [[cell]] }] }       (cells are text or numbers, already formatted)
+//   Word and HTML also read the XLG report-model fields of a section (analysis/xlg/reportModel.js): kpis [{ label, value }], bullets [text],
+//   image { alt } (a placeholder box), pageBreak; cols may then be absent (no table).
 //   FORMATS                      [{ id, label, ext, mime }]  md, csv, xlsx, docx, pdf (pdf has no bytes: `printHtml`)
 //   reportFromRows(title, rows)  one section from rows whose first row is the header
 //   toMarkdown / toCsv / toHtml / toXlsx / toDocx(report) ; build(report, fmtId) -> { name, mime, text | bytes }
@@ -48,9 +50,13 @@ export function toHtml(rep) {
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(rep.title) + '</title><style>'
     + '@page{size:A4 landscape;margin:14mm}body{font:11px/1.45 system-ui,sans-serif;color:#1f2a24;margin:0}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 4px}p{margin:0 0 8px;color:#4a5750}'
     + 'table{border-collapse:collapse;width:100%;margin:6px 0 10px}th,td{border:1px solid #cfc6b2;padding:3px 6px;text-align:left}th{background:#efe8d6;font-weight:700}thead{display:table-header-group}tr{page-break-inside:avoid}td.n{text-align:right;font-variant-numeric:tabular-nums}'
+    + '.kpis{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.kpi{border:1px solid #cfc6b2;border-radius:4px;padding:4px 10px}.kpi b{display:block;font-size:15px}.img{border:1px dashed #a89f88;padding:18px;text-align:center;color:#7a7360;margin:6px 0 10px}section.pb{page-break-before:always}'
     + '</style></head><body><h1>' + esc(rep.title) + '</h1>' + (rep.subtitle ? '<p>' + esc(rep.subtitle) + '</p>' : '')
-    + rep.sections.map(s => (s.heading ? '<h2>' + esc(s.heading) + '</h2>' : '') + (s.note ? '<p>' + esc(s.note) + '</p>' : '') + '<table><thead><tr>' + s.cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>'
-      + s.rows.map(r => '<tr>' + s.cols.map((_, i) => '<td' + (isNum(r[i]) ? ' class="n"' : '') + '>' + esc(r[i]) + '</td>').join('') + '</tr>').join('') + '</tbody></table>').join('')
+    + rep.sections.map(s => (s.pageBreak ? '<section class="pb">' : '') + (s.heading ? '<h2>' + esc(s.heading) + '</h2>' : '') + (s.note ? '<p>' + esc(s.note) + '</p>' : '')
+      + (s.kpis ? '<div class="kpis">' + s.kpis.map(k => '<div class="kpi">' + esc(k.label) + '<b>' + esc(k.value) + '</b></div>').join('') + '</div>' : '')
+      + (s.cols ? '<table><thead><tr>' + s.cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>'
+      + s.rows.map(r => '<tr>' + s.cols.map((_, i) => '<td' + (isNum(r[i]) ? ' class="n"' : '') + '>' + esc(r[i]) + '</td>').join('') + '</tr>').join('') + '</tbody></table>' : '')
+      + (s.bullets ? '<ul>' + s.bullets.map(b => '<li>' + esc(b) + '</li>').join('') + '</ul>' : '') + (s.image ? '<div class="img">' + esc(s.image.alt) + '</div>' : '') + (s.pageBreak ? '</section>' : '')).join('')
     + '</body></html>';
 }
 
@@ -73,9 +79,13 @@ function table(s) {
     + '<w:tr><w:trPr><w:tblHeader/></w:trPr>' + s.cols.map(c => cell(c, w, true, false)).join('') + '</w:tr>'
     + s.rows.map(r => '<w:tr>' + s.cols.map((_, i) => cell(r[i], w, false, isNum(r[i]))).join('') + '</w:tr>').join('') + '</w:tbl>';
 }
+const run = (text, bold) => '<w:r>' + (bold ? '<w:rPr><w:b/></w:rPr>' : '') + '<w:t xml:space="preserve">' + xesc(text) + '</w:t></w:r>';
+const kpiLine = (kpis) => '<w:p>' + kpis.map((k, i) => (i ? run('   ·   ') : '') + run(k.label + ': ') + run(k.value, true)).join('') + '</w:p>';
+const PAGE_BREAK = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
 export function documentXml(rep) {
   const body = para(rep.title, 'Title') + (rep.subtitle ? para(rep.subtitle) : '')
-    + rep.sections.map(s => (s.heading ? para(s.heading, 'Heading1') : '') + (s.note ? para(s.note) : '') + table(s) + '<w:p/>').join('');
+    + rep.sections.map(s => (s.pageBreak ? PAGE_BREAK : '') + (s.heading ? para(s.heading, 'Heading1') : '') + (s.note ? para(s.note) : '') + (s.kpis ? kpiLine(s.kpis) : '')
+      + (s.cols ? table(s) : '') + (s.bullets || []).map(b => para('•  ' + b)).join('') + (s.image ? para('[' + s.image.alt + ']') : '') + '<w:p/>').join('');
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + body + '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>';
 }
 const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ' + NS + '><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="20"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80"/></w:pPr></w:pPrDefault></w:docDefaults>'
