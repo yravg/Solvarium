@@ -911,6 +911,15 @@ export const CATALOG = [
   "cluster": "xlg"
  },
  {
+  "id": "F117",
+  "name": "Vessel movement: imported vessel Gantt on a field map with a day slider, time-location chart, SIMOPS days",
+  "short": "Vessel movement",
+  "category": "resources",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "xlgmap"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",
