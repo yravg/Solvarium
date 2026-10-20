@@ -12,6 +12,9 @@
 // ntpChain([{ id, stated?, interval: days | [{ label, days }] }]) in SEQUENCE order (not NTP number order):
 //   computed effective of the first = its stated date; each next = previous computed + previous interval (continuous campaign).
 //   -> [{ id, stated, computed, delta (stated - computed, days; null without a stated date), interval }]
+// timeToCd({ start, required, dataDate, progress? (0..1), actual?, forecasts?: [{ source, finish, stamp? }] })  (XLG-175 / 176)
+//   -> { left (required - dataDate, calendar days; negative = overdue), used (elapsed / (required - start), 0..1+), progress,
+//        band: 'achieved' | 'overdue' | '<=30' | '31-90' | '>90', forecasts: [{ source, finish, stamp, float (required - finish) }] }
 // Throws on a bad date, a non-integer month or quantity, or an unknown adjustment code (imported books are a trust boundary).
 
 import { isoAddDays, utcOfIso, DAY_MS } from '../../util/dates.js';
@@ -86,4 +89,14 @@ export function ntpChain(ntps) {
     next = isoAddDays(computed, interval);
   }
   return out;
+}
+
+export function timeToCd({ start, required, dataDate, progress = null, actual = null, forecasts = [] }) {
+  const left = daysBetween(dataDate, required), span = daysBetween(start, required);
+  if (span <= 0) throw new Error(`timeToCd: required ${required} is not after start ${start}`);
+  const band = actual ? 'achieved' : left < 0 ? 'overdue' : left <= 30 ? '<=30' : left <= 90 ? '31-90' : '>90';
+  return {
+    left, used: daysBetween(start, dataDate) / span, progress, band,
+    forecasts: forecasts.map((f) => ({ source: f.source, finish: f.finish, stamp: f.stamp || '', float: daysBetween(f.finish, required) })),
+  };
 }
