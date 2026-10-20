@@ -106,6 +106,8 @@ fallback (`engineApi`).
 5. Reports (board 5): report type, Word / PDF / PowerPoint, A4 preview.
 6. Solvarium Field (boards 26-60, cards XLG-20..166): vessel books (DSV, HLV, PLV), field report extraction, daily
    monitoring and the report standard per vessel type. PRD `docs/plans/xlg-field.prd.md`.
+7. Solvarium Contract (boards 61-70, cards XLG-167..206): contract completion dates, Exhibit C checks and add-in standards
+   as Rules. PRD `docs/plans/xlg-contract.prd.md`.
 
 ## Cards
 
