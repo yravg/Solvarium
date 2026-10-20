@@ -9,9 +9,11 @@
 // Output: one row per formula cell in input order: value = Solvarium's result (how 'computed') or the cached value (how 'kept': the
 // formula uses something outside the list below, or it is part of a cycle); changed = computed and not equal to cached. recomputed / kept = counts.
 // Covered: numbers, "strings", TRUE / FALSE, + - * / & = <> < > <= >=, unary -, same-sheet refs and ranges, Gantt-sheet refs,
-// defined names, MAX / MIN / SUM, IF, IFERROR, IFNA, ADDRESS(r, c, [1], [TRUE], [sheet]), INDIRECT(text) and the workbook's VBA
+// defined names, MAX / MIN / SUM, IF, IFERROR, IFNA, EDATE(serial, months) (XLG-174, month-end clamp), ADDRESS(r, c, [1], [TRUE], [sheet]), INDIRECT(text) and the workbook's VBA
 // functions GetFirstColumnOfMerge(ref) / GetLastColumnOfMerge(ref) (first / last column of the Gantt-sheet merge holding the cell,
 // the cell's own column when not merged). Sheet names compare without case (ASCII). Text from a fractional number is not covered.
+
+import { edate } from '../analysis/xlg/cdRules.js';
 
 class Unsupported extends Error {}
 class Cycle extends Unsupported { constructor(at) { super('cycle'); this.at = at; } }
@@ -192,6 +194,13 @@ export function evalNtp({ sheet, cells, names, gantt }) {
         return t !== 0 ? (args.length > 1 ? ev(arg(1)) : true) : args.length > 2 ? ev(arg(2)) : false;
       }
       case 'IFERROR': { const v = ev(arg(0)); return isErr(v) ? ev(arg(1)) : v; }
+      case 'EDATE': {
+        const d = num(ev(arg(0))), m = num(ev(arg(1)));
+        if (isErr(d)) return d; if (isErr(m)) return m;
+        if (d < 1) return E('#NUM!');
+        const iso = new Date((Math.floor(d) - 25569) * 86400000).toISOString().slice(0, 10);
+        return Math.round(Date.parse(edate(iso, Math.trunc(m)) + 'T00:00:00Z') / 86400000) + 25569;
+      }
       case 'IFNA': { const v = ev(arg(0)); return isErr(v) && v.err === '#N/A' ? ev(arg(1)) : v; }
       case 'ADDRESS': {
         const r = num(ev(arg(0))), c = num(ev(arg(1)));
