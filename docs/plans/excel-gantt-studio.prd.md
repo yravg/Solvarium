@@ -104,6 +104,8 @@ fallback (`engineApi`).
    days); Open in viewer, Download, Apply.
 4. Vessel movement (board 4): field map with day slider and vessel marker; time-location chart with SIMOPS circles.
 5. Reports (board 5): report type, Word / PDF / PowerPoint, A4 preview.
+6. Solvarium Field (boards 26-60, cards XLG-20..166): vessel books (DSV, HLV, PLV), field report extraction, daily
+   monitoring and the report standard per vessel type. PRD `docs/plans/xlg-field.prd.md`.
 
 ## Cards
 
