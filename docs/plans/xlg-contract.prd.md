@@ -1,8 +1,8 @@
 # PRD: Solvarium Contract add-in (completion dates, Exhibit C) and add-in standards as Rules
 
 Owner request 2026-10-20. Parent PRDs: `docs/plans/excel-gantt-studio.prd.md` (XLG-1..12) and `docs/plans/xlg-field.prd.md`
-(XLG-20..166). Design canvas: https://claude.ai/artifact/TwihwkRJ1rZkiTetts3tDo, rows 13-14, boards 61-70 (version 16,
-`1792464901-ced5`). The cards below are copied from the boards one for one; a card changes on the board and here in the same
+(XLG-20..166). Design canvas: https://claude.ai/artifact/TwihwkRJ1rZkiTetts3tDo, rows 13-14, boards 61-70 (version 18,
+`1792465546-70bd`). The cards below are copied from the boards one for one; a card changes on the board and here in the same
 session.
 
 All names are synthetic: Package 3 (field PFCC, Phase E NTP#1-6, Phase F NTP#1-3, platforms PC-01..PC-35), Package 4 (field
@@ -179,20 +179,20 @@ the connection to the core. A standard must apply like a Spider Project rule set
 |---|---|---|
 | XLG-196 | Engine binding: CPM profile (Spider minute / P6 options / day grid), P6 options set, Spider RSC options, AIRL on / off, which float defines critical, driver per CD | applying PFCC Contract sets P6 retained logic + longest path and Spider RSC priority start on PFCC, and the driver resolves to P6 R14 (F-STD-03) |
 | XLG-197 | Risk and LD binding: the P-level that counts (P80), iterations and seed, default distributions, weather hindcast, LD rate per CD code with cap and draft state | the run gives P50 / P80 / P90 per CD with seed 42 repeatable and a draft cap is not applied and the total is flagged (F-STD-05) |
-| XLG-198 | Evidence stamp and report: every CD, check and LD line states standard version, rule, extensions, engine, source, options, data date and run time | the Phase E NTP#5 CD2 stamp reads PFCC Contract 1.2.0 / CD-07 / CO-38 / P6 R14 / 14 Sep 2026 in the evidence export (F-STD-12) |
+| XLG-198 | Evidence stamp and report: every CD, check and LD line states standard version, rule, extensions, engine, source, options, data date and run time | the Phase E NTP#5 CD2 stamp reads PFCC Contract 1.2.0 / CD-07 / no extension / P6 R14 forecast 22 Sep 2026 / 14 Sep 2026 in the evidence export (F-STD-12) |
 | XLG-199 | Binding resolution: each binding is checked against the installed core (engine present, setting valid, metric in the scheme); an unresolved one blocks Apply with its reason | CHK-07 shows unresolved and Apply refuses until it is fixed or removed (F-STD-03, 04) |
 
 **Board 69 Apply a standard** (`StdApply.dc.html`). Must show:
 - Apply dialog on PFCC Phase E Update 14 with steps: test vectors 6 / 6, bindings 20 / 20, preview, apply
 - Options changed (5): longest path, retained logic, driver P6 R14, P80 with 1,000 iterations seed 42, Operator B DWTS 2026 metric set
-- CDs moved 5 of 12 with the term that differs: NTP#5 CD2 03 Mar 2026 → 31 Jul 2026 (+150 d = chain +136, CO-38 +14)
-- Checks newly failing (3) and newly passing (2), including NTP#6 CD2 float -6 d and NTP#5 CD2 met by 22 d
+- CDs moved 8 of 12 with the term that differs: NTP#5 CD2 03 Mar 2026 → 31 Jul 2026 (+150 d, chain: NTP#5 effective 26 Feb 2025 vs stated 27 Sep 2024)
+- Checks newly failing (3) and newly passing (2), including NTP#6 CD2 float −18 d (EOT-11 submitted) and NTP#3 CD2 met 4 d early
 - Saved version before Apply and Unapply that restores it (Phase F example)
 - Run over 6 project sources: one row each, 4 ok, 2 with their error
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-200 | Apply dialog with preview diff: options changed, CDs moved with the term that differs, checks newly failing / passing, nothing written before Apply | Phase E shows 5 options, 5 of 12 CDs (NTP#5 CD2 +150 d) and 3 fail / 2 pass, and Cancel leaves the workbook byte-identical (F-STD-07) |
+| XLG-200 | Apply dialog with preview diff: options changed, CDs moved with the term that differs, checks newly failing / passing, nothing written before Apply | Phase E shows 5 options, 8 of 12 CDs (NTP#5 CD2 +150 d) and 3 fail / 2 pass, and Cancel leaves the workbook byte-identical (F-STD-07) |
 | XLG-201 | Apply in one step: test vectors, then binding resolution, then options, CDs and checks written together, with the evidence stamp | a failing vector or an unresolved binding stops Apply at its step and a successful Apply stamps every CD with PFCC Contract 1.2.0 (F-STD-07, 13, 03) |
 | XLG-202 | Unapply through the saved version: Apply saves "before <standard>" first, Unapply restores options, CDs and check results, History keeps both | Unapply on Phase F returns Update 9 exactly and the applied state is still listed (F-STD-07) |
 | XLG-203 | Run one standard over many projects and sources: one row each with CDs, failing checks and result; an unsolvable source is a row with its error | the PFCC run gives 6 rows, 4 ok, R13 "calendar missing" and PFDD "wrong standard", and writes the Std run sheet (F-STD-11) |
