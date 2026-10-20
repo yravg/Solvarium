@@ -1,7 +1,7 @@
 // XLG-171 / 172 / 173 CD rule engine (src/analysis/xlg/cdRules.js): EDATE with the month-end clamp, calendar-day adjustments as terms,
 // struck items, extension lines (approved only), the continuous-campaign NTP chain, a disputed reading as a second catalogue.
 // Hand-computed synthetic vectors only (the PRD worked example: NTP 08 Mar 2024, platforms PC-01..PC-06).
-import { edate, daysBetween, cdFromNtp, ntpChain, DEFAULT_ADJ } from '../src/analysis/xlg/cdRules.js';
+import { edate, daysBetween, cdFromNtp, ntpChain, timeToCd, DEFAULT_ADJ } from '../src/analysis/xlg/cdRules.js';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };
@@ -77,6 +77,22 @@ ok(chain[1].delta === 5, `NTP#2 stated 01 Jul vs computed: +${chain[1].delta} d 
 ok(chain[2].computed === '2024-08-25' && chain[2].delta === null, `NTP#4 computed ${chain[2].computed} (want 2024-08-25), no stated date`);
 ok(chain[3].computed === '2024-10-09' && chain[3].delta === -8, `NTP#3 computed ${chain[3].computed}, delta ${chain[3].delta} (want 2024-10-09, -8)`);
 ok(throws(() => ntpChain([{ id: 'NTP#1', interval: 10 }]), /needs a stated effective date/), 'chain without a first stated date throws');
+
+// --- time to CD (XLG-175 / 176), data date 14 Sep 2026
+{
+  const t = timeToCd({ start: '2025-08-08', required: '2027-03-22', dataDate: '2026-09-14', progress: 0.44, forecasts: [
+    { source: 'P6', finish: '2027-03-26', stamp: 'P6 R14' }, { source: 'Spider', finish: '2027-03-20' },
+  ] });
+  ok(t.left === 189 && t.band === '>90', `F#2 CD2: ${t.left} d left, band ${t.band} (want 189, >90)`);
+  ok(Math.round(t.used * 100) === 68, `time used ${Math.round(t.used * 100)} % (want 68 = 402 / 591)`);
+  ok(t.forecasts[0].float === -4 && t.forecasts[0].stamp === 'P6 R14' && t.forecasts[1].float === 2, 'float to CD per source: P6 -4, Spider +2');
+  const o = timeToCd({ start: '2025-03-08', required: '2026-07-31', dataDate: '2026-09-14' });
+  ok(o.left === -45 && o.band === 'overdue' && o.used > 1, `E#5 CD2 overdue ${o.left} d (want -45)`);
+  ok(timeToCd({ start: '2025-03-08', required: '2026-07-31', dataDate: '2026-09-14', actual: '2026-08-02' }).band === 'achieved', 'an actual date makes the band achieved');
+  ok(timeToCd({ start: '2026-01-01', required: '2026-10-14', dataDate: '2026-09-14' }).band === '<=30', '30 d left is band <=30');
+  ok(timeToCd({ start: '2026-01-01', required: '2026-10-15', dataDate: '2026-09-14' }).band === '31-90', '31 d left is band 31-90');
+  ok(throws(() => timeToCd({ start: '2026-10-15', required: '2026-10-15', dataDate: '2026-09-14' }), /not after start/), 'required on the start date throws');
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
