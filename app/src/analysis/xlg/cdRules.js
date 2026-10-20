@@ -1,0 +1,89 @@
+// XLG-171 / 172 / 173 contract completion date (CD) rule engine. Pure: ISO dates in, ISO dates and term lists out.
+// CDs are CALENDAR days with month arithmetic, never working days (forensics/eot.js extends in working days; this does not).
+//
+// edate(iso, months): Excel EDATE. Same day number in the target month, clamped to the month end (31 Jan + 1 m = 28 / 29 Feb).
+// catalogue: { [code]: { label, days, unit } }, days per unit. DEFAULT_ADJ is the CD book's columns O-X; a Standard passes its own
+//   (a disputed reading is another catalogue, e.g. total reuse R: 14 Operator reading vs 21 Contractor reading).
+// item: { code, qty, platform?, struck? ('INS-39': kept as a term, counts 0 days) }
+// extension: { id ('CO-03' | 'EOT-11'), days (signed), cd ('CD1' | 'CD2'), status }; only status 'approved' moves the CD.
+// cdFromNtp({ effective, months, first: [item], further: [item], extensions }, catalogue)
+//   -> { base, cd1, cd2, terms: [{ cd, label, platform, code, qty, days, struck?, counted }] }
+//   base = EDATE(effective, months); CD1 = base + first-platform items + CD1 extensions; CD2 = CD1 + items of platforms 2..n + CD2 extensions.
+// ntpChain([{ id, stated?, interval: days | [{ label, days }] }]) in SEQUENCE order (not NTP number order):
+//   computed effective of the first = its stated date; each next = previous computed + previous interval (continuous campaign).
+//   -> [{ id, stated, computed, delta (stated - computed, days; null without a stated date), interval }]
+// Throws on a bad date, a non-integer month or quantity, or an unknown adjustment code (imported books are a trust boundary).
+
+import { isoAddDays, utcOfIso, DAY_MS } from '../../util/dates.js';
+
+export const DEFAULT_ADJ = {
+  O: { label: 'Further platform', days: 15, unit: 'platform' },
+  P: { label: 'Pipeline longer than 7 km', days: 1, unit: 'km over 7' },
+  Q: { label: 'Topside reuse', days: 7, unit: 'each' },
+  R: { label: 'Total reuse', days: 14, unit: 'each' },
+  S: { label: 'WYE / PLEM', days: 7, unit: 'each' },
+  T: { label: 'Post-installed riser', days: 4, unit: 'each' },
+  U: { label: 'Tie-in spool', days: 1, unit: 'each' },
+  V: { label: 'Cold cut and mechanical flange', days: 3, unit: 'location' },
+  W: { label: 'Stand-alone pipeline and tie-in', days: 1, unit: 'km' },
+  X: { label: 'Pipeline and tie-in testing', days: 6, unit: 'each' },
+};
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+function checkIso(iso, what) {
+  const t = ISO.test(String(iso)) ? utcOfIso(iso) : null;
+  if (t == null || new Date(t).toISOString().slice(0, 10) !== iso) throw new Error(`${what}: not a date (YYYY-MM-DD): ${iso}`);
+  return t;
+}
+const checkInt = (n, what) => { if (!Number.isInteger(n)) throw new Error(`${what}: not a whole number: ${n}`); return n; };
+
+export function edate(iso, months) {
+  checkIso(iso, 'edate');
+  checkInt(months, 'edate months');
+  const [y, m, d] = iso.split('-').map(Number);
+  const idx = y * 12 + (m - 1) + months, y2 = Math.floor(idx / 12), m2 = idx - y2 * 12;
+  const last = new Date(Date.UTC(y2, m2 + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y2, m2, Math.min(d, last))).toISOString().slice(0, 10);
+}
+
+export const daysBetween = (a, b) => Math.round((checkIso(b, 'daysBetween') - checkIso(a, 'daysBetween')) / DAY_MS);
+
+function itemTerms(items, catalogue, cd) {
+  return (items || []).map((it) => {
+    const rule = catalogue[it.code];
+    if (!rule) throw new Error(`unknown adjustment code: ${it.code}`);
+    checkInt(it.qty, `${it.code} quantity`);
+    const days = it.struck ? 0 : it.qty * rule.days;
+    return { cd, label: rule.label, platform: it.platform || '', code: it.code, qty: it.qty, days, ...(it.struck ? { struck: it.struck } : {}), counted: !it.struck };
+  });
+}
+function extTerms(exts, cd) {
+  return (exts || []).filter((x) => x.cd === cd).map((x) => {
+    checkInt(x.days, `${x.id} days`);
+    const counted = x.status === 'approved';
+    return { cd, label: x.id, platform: '', code: 'EXT', qty: 1, days: counted ? x.days : 0, status: x.status, counted };
+  });
+}
+const sum = (terms) => terms.reduce((s, t) => s + t.days, 0);
+
+export function cdFromNtp(ntp, catalogue = DEFAULT_ADJ) {
+  const base = edate(ntp.effective, ntp.months);
+  const t1 = [...itemTerms(ntp.first, catalogue, 'CD1'), ...extTerms(ntp.extensions, 'CD1')];
+  const t2 = [...itemTerms(ntp.further, catalogue, 'CD2'), ...extTerms(ntp.extensions, 'CD2')];
+  const cd1 = isoAddDays(base, sum(t1));
+  return { base, cd1, cd2: isoAddDays(cd1, sum(t2)), terms: [...t1, ...t2] };
+}
+
+export function ntpChain(ntps) {
+  const out = [];
+  let next = null;
+  for (const n of ntps) {
+    const interval = Array.isArray(n.interval) ? sum(n.interval) : checkInt(n.interval, `${n.id} interval`);
+    if (n.stated) checkIso(n.stated, `${n.id} stated`);
+    const computed = next || n.stated;
+    if (!computed) throw new Error(`${n.id}: the first NTP of a chain needs a stated effective date`);
+    out.push({ id: n.id, stated: n.stated || null, computed, delta: n.stated ? daysBetween(computed, n.stated) : null, interval });
+    next = isoAddDays(computed, interval);
+  }
+  return out;
+}

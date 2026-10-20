@@ -89,6 +89,7 @@ export const FAST = [
   // docs registry (help-docs block)
   'test:registry',
   'test:xlg-tracks', // XLG-8 vessel tracks core
+  'test:xlg-cd', // XLG-171..173 CD rule engine
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
