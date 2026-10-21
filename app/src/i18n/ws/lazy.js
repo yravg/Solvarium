@@ -25,7 +25,6 @@ import e8 from './e8.js';
 import fx2 from './fx2.js';
 import xlgmap from './xlgmap.js';
 import xlgcd from './xlgcd.js';
-const ALL = [w3, pls, alerts, kb, pl2s, w66, grp002, finui, uia, imex, e8, fx2, xlgmap, xlgcd, c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12];
 import fieldbook from './fieldbook.js';
-const ALL = [w3, pls, alerts, kb, pl2s, w66, grp002, finui, uia, imex, e8, fx2, xlgmap, fieldbook, c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12];
+const ALL = [w3, pls, alerts, kb, pl2s, w66, grp002, finui, uia, imex, e8, fx2, xlgmap, xlgcd, fieldbook, c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

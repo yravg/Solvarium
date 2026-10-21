@@ -1008,6 +1008,8 @@ export const CATALOG = [
   "tier": 3,
   "stories": 4,
   "cluster": "xlg-13"
+ },
+ {
   "id": "F122",
   "name": "HLV book: hourly Gantt with baseline, actual and forecast layers, legacy midnight files, period close, print plan, reissue control, dashboard tiles",
   "short": "HLV book",
