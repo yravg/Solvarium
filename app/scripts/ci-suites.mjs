@@ -129,6 +129,7 @@ export const NOT_IN_CI = {
   'test:gantt-views-ui': UI,
   'test:xlg-ui': UI,
   'test:xlg-contract-ui': UI,
+  'test:xlg-dsv-ui': UI,
   'test:fin-lev-ui': UI,
   'test:fin-rep-ui': UI,
   'test:varload-ui': UI + '; Playwright smoke, needs a served app (UI_URL)',
