@@ -3,11 +3,11 @@
 // the project), the scope tree with the instructions that strike an item, and the calculation of one CD as terms beside the four bases.
 // Numbers: analysis/xlg/cdRegister.js on project.contract, else the synthetic PFCC demo (workspace/logic/xlgContract.js).
 import React from 'react';
-import { cdRegister, ntpRegister, keyDates, scopeTree, strikeEffect, basesTable, cdTerms, cdHistory, addHistory, defaultDriver } from '../../analysis/xlg/cdRegister.js';
+import { cdRegister, ntpRegister, keyDates, scopeTree, strikeEffect, basesTable, cdTerms, cdHistory, addHistory } from '../../analysis/xlg/cdRegister.js';
 import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.js';
-import { contractOf, saveState, withOpenSchedule, dmy, registerSheets } from '../logic/xlgContract.js';
+import { contractOf, saveState, withOpenSchedule, driverOf, dmy, registerSheets } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, Btn, Tabs, signed, downloadBytes } from './c08kit.jsx';
 
 addStrings(strings);
@@ -22,7 +22,7 @@ export default function F130Window({ api }) {
   const [ntp, setNtp] = React.useState('E#5');
   const [form, setForm] = React.useState({ date: contract.dataDate, source: '', change: '', effect: '' });
   const [err, setErr] = React.useState('');
-  const driver = state.driver || defaultDriver(contract);
+  const driver = driverOf(contract, state);
   let model;
   try {
     const reg = cdRegister(contract, { driver });
@@ -30,6 +30,7 @@ export default function F130Window({ api }) {
   } catch (e) { model = { error: (e && e.message) || String(e) }; }
   const wrap = (body) => <div className="c4" data-testid="f130" data-help="F130"><div className="c4-body">{body}</div></div>;
   if (model.error) return wrap(<div className="c4-note c4-bad" role="alert" data-testid="f130-error">{model.error}</div>);
+  if (!model.reg.rows.length) return wrap(<div className="c4-note" data-testid="f130-empty">{t('ws.xlgcd.no_cds')}</div>);
   const rows = model.reg.rows, cur = rows.find((r) => r.key === sel) || rows[0], hist = cdHistory(contract, cur.key, model.added);
   const add = () => {
     try { const list = addHistory(model.added, { ...form, cd: cur.key }); saveState(api, state, { history: list }, t('ws.xlgcd.hist_added', { cd: cur.key })); setErr(''); setForm((f) => ({ ...f, source: '', change: '', effect: '' })); }
