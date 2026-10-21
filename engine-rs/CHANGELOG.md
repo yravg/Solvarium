@@ -270,9 +270,9 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   networks). All equal. A timescale over 1,000,000 columns is refused.
 - RS-XLG.13 (2026-10-21): module `dsv_revisions` = `analysis/xlg/dsvRevisions.js` (`parseSheetName`, `fileStamp`, `fnv`, `sheetStats`,
   `readCutoffs`, `exportSheetName`, `finishTrend`, `similarity`, `pairKey`, `matchSheets`, `chainIds`, `revDiff`, `pickBaseline`; V8 sort
-  through `solvarium_airl::timsort`). 66 cases over 13 functions. All equal. Refused where the JS hangs or coerces: a sheet named with a
-  day its month never has (`DSV-Sch. 31-Feb`: the JS `readCutoffs` loops forever, dsvRevisions.js:80), `decisions: null`, more than
-  25,000,000 match cells.
+  through `solvarium_airl::timsort`). 66 cases over 13 functions. All equal. Refused where the JS hangs or coerces: `decisions: null`, more than
+  25,000,000 match cells. A sheet named with a day its month never has (`DSV-Sch. 31-Feb`) looped forever in the JS `readCutoffs`; since
+  2026-10-21 `parseSheetName` returns null for it in both, so it is a fragment, not a cut-off.
 - RS-XLG.14 (2026-10-21): module `dsv_log` = `analysis/xlg/dsvLog.js` (`deriveLog`, `lastDays`, `dayCheck`, `fixDays`, `breakdowns`,
   `typePicker`, `pickLists`, `logToSchedule`, `hoursBy`, `mapTypes`, `greyArea`, `charterTable`, `allowances`, `charterPeriod`,
   `charterSheet`). Callbacks as data: `catOf` = a `{ type: category }` table, `hoursBy` key = a field name, `pickLists` takes the sealine
