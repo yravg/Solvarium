@@ -28,7 +28,7 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
 }
 
 /// `new Date(days * 86400000).toISOString().slice(0, 10)`; days may be fractional (the date of their floor)
-fn iso_of_day(days: f64) -> Result<String, String> {
+pub(crate) fn iso_of_day(days: f64) -> Result<String, String> {
     if days.is_nan() || days.abs() > 1e8 {
         return Err("Invalid time value".into());
     }
@@ -47,12 +47,12 @@ fn iso_of_day(days: f64) -> Result<String, String> {
 }
 
 /// JS `String(n)` for the numbers these cores print
-fn num_str(n: f64) -> String {
+pub(crate) fn num_str(n: f64) -> String {
     if n == 0.0 { "0".into() } else { format!("{n}") }
 }
 
 /// JS `String(v)`; `None` is undefined
-fn js_str(v: Option<&Value>) -> String {
+pub(crate) fn js_str(v: Option<&Value>) -> String {
     match v {
         None => "undefined".into(),
         Some(Value::Null) => "null".into(),
@@ -74,7 +74,7 @@ fn js_str(v: Option<&Value>) -> String {
     }
 }
 
-fn truthy(v: Option<&Value>) -> bool {
+pub(crate) fn truthy(v: Option<&Value>) -> bool {
     match v {
         None | Some(Value::Null) => false,
         Some(Value::Bool(b)) => *b,
@@ -85,7 +85,7 @@ fn truthy(v: Option<&Value>) -> bool {
 }
 
 /// JS `Number(v)` for cell values
-fn js_num(v: &Value) -> f64 {
+pub(crate) fn js_num(v: &Value) -> f64 {
     match v {
         Value::Null => 0.0,
         Value::Bool(b) => f64::from(u8::from(*b)),
@@ -108,11 +108,11 @@ fn js_num(v: &Value) -> f64 {
 }
 
 /// a finite JSON number, `null` for NaN / infinity (as `JSON.stringify` writes them)
-fn num_json(n: f64) -> Value {
+pub(crate) fn num_json(n: f64) -> Value {
     if n.is_finite() { json!(n) } else { Value::Null }
 }
 
-fn put(m: &mut Map<String, Value>, k: &str, v: Option<&Value>) {
+pub(crate) fn put(m: &mut Map<String, Value>, k: &str, v: Option<&Value>) {
     if let Some(v) = v {
         m.insert(k.into(), v.clone());
     }
@@ -164,7 +164,7 @@ fn check_int(v: Option<&Value>, what: &str) -> Result<f64, String> {
     }
 }
 
-fn edate_v(iso: Option<&Value>, months: Option<&Value>) -> Result<String, String> {
+pub(crate) fn edate_v(iso: Option<&Value>, months: Option<&Value>) -> Result<String, String> {
     let (y, m, d) = civil_from_days(check_iso(iso, "edate")?);
     let k = check_int(months, "edate months")?;
     #[allow(clippy::cast_precision_loss, reason = "years 0-9999")]
@@ -214,12 +214,12 @@ pub(crate) fn edate_serial(d: f64, m: f64) -> Option<f64> {
 }
 
 /// `daysBetween(a, b)`: calendar days from a to b (b is checked first, as in the JS)
-fn days_between(a: Option<&Value>, b: Option<&Value>) -> Result<i64, String> {
+pub(crate) fn days_between(a: Option<&Value>, b: Option<&Value>) -> Result<i64, String> {
     let tb = check_iso(b, "daysBetween")?;
     Ok(tb - check_iso(a, "daysBetween")?)
 }
 
-fn iso_add_days(start: &str, days: f64) -> Result<String, String> {
+pub(crate) fn iso_add_days(start: &str, days: f64) -> Result<String, String> {
     let t = check_iso(Some(&json!(start)), "").map_err(|_| "Invalid time value".to_string())?;
     #[allow(clippy::cast_precision_loss, reason = "years 0-9999")]
     iso_of_day(t as f64 + days)
@@ -242,7 +242,7 @@ pub fn default_adj() -> Value {
     })
 }
 
-fn list(v: Option<&Value>) -> &[Value] {
+pub(crate) fn list(v: Option<&Value>) -> &[Value] {
     v.and_then(Value::as_array).map_or(&[], Vec::as_slice)
 }
 
@@ -442,7 +442,7 @@ enum Term {
     Range(String, i64, String, i64),
 }
 
-fn is_ws(c: char) -> bool {
+pub(crate) fn is_ws(c: char) -> bool {
     c.is_whitespace() || c == '\u{feff}'
 }
 

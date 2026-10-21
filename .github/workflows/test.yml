@@ -45,6 +45,10 @@ jobs:
       - run: npm run test:xlsx
       - run: npm run test:xlg-tracks
       - run: npm run test:xlg-cd
+      - run: npm run test:xlg-cdregister
+      - run: npm run test:xlg-cdmonitor
+      - run: npm run test:xlg-cdrisk
+      - run: npm run test:xlg-excchecks
       - run: npm run test:xlg-field
       - run: npm run test:xlg-dsvgantt
       - run: npm run test:xlg-dsvrevisions

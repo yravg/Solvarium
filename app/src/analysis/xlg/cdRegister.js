@@ -1,0 +1,142 @@
+// XLG-167..170, 172, 173 (boards 61, 62): the CD register of one contract, worked out by the CD rule engine (cdRules.js). Pure: JSON in, JSON out,
+// ISO dates, CALENDAR days. The model's numbers are typed from contract documents; nothing here reads a schedule except the forecasts handed in.
+//
+// contract = { id, standard, dataDate, basis ('opt2' chain | 'opt1' stated | a key of bases), phases: [{ id, name, months }],
+//   ntps: [{ id ('E#5'), phase, issued, stated, interval (days to the next NTP's effective), platforms: [{ id, items: [{ code, qty }] }] }] in SEQUENCE order,
+//   bases: { [id]: { label, effective: { [ntp]: iso } } }, lines: [{ id, days?, ntp, cd, status, platform?, code? (an instruction strikes that item) }],
+//   cds: { 'E#5/CD2': { actual?, planned?, maps: { p6, spider } } }, sources: [{ id, label, dataDate }], forecasts: { [cd]: { [source]: iso } },
+//   ld: { ref }, keyDates: [{ id, ntp, label, months, actual?, forecast?, draft }], history: [{ cd, date, source, change, effect }] }
+//
+// cdBook(contract, basis?)  -> [{ id, phase, months, effective, chain, stated, cd1, cd2, statedCd1, statedCd2, base, terms }] (issued NTPs)
+// cdRegister(contract, { driver?, forecasts? })  -> { rows: [{ key, ntp, phase, cd, platforms, basis, required, stated, delta, actual, forecast,
+//   status ('achieved' | 'late' | 'float' | 'open'), days (required - actual / forecast), maps, ldRef }], ntps, cds }
+// ntpRegister(contract)  -> [{ id, phase, issued, stated, chain, delta (chain - stated), interval, gap (next stated - stated), flag (gap < interval) }]
+// keyDates(contract)  -> [{ id, ntp, label, months, due, actual, forecast, status, days (due - actual / forecast), draft }]
+// scopeTree(contract, ntp)  -> { ntp, cd1, cd2, platforms: [{ id, part ('first' | 'further'), days, items: [term] }], lines: [term] }
+// strikeEffect(contract, lineId)  -> { line, key, with, without, delta (with - without) }: what one instruction does to its CD
+// basesTable(contract, { phase, cd })  -> { bases: [{ id, label, contract }], rows: [{ ntp, values: { [basis]: iso }, delta (contract basis - opt1) }] }
+// cdTerms(contract, key)  -> { key, effective, from: { id, effective, interval } | null, months, base, terms, required, stated, statedEffective, delta, differs }
+// cdHistory(contract, key, added?)  -> entries of that CD in date order; addHistory(list, entry) -> a new list with the entry appended (append-only).
+// Throws on an unknown NTP, CD key, line or basis, and on a history entry without date, source or change.
+
+import { cdFromNtp, ntpChain, edate, daysBetween, DEFAULT_ADJ } from './cdRules.js';
+
+const issued = (c) => c.ntps.filter((n) => n.issued && n.platforms.length);
+const ntpOf = (c, id) => { const n = c.ntps.find((x) => x.id === id); if (!n) throw new Error(`unknown NTP: ${id}`); return n; };
+const monthsOf = (c, n) => { const ph = c.phases.find((x) => x.id === n.phase); if (!ph) throw new Error(`${n.id}: unknown phase ${n.phase}`); return ph.months; };
+const splitKey = (key) => { const m = /^(.+)\/(CD\d[A-Z]?)$/.exec(String(key)); if (!m) throw new Error(`not a CD key (NTP/CDn): ${key}`); return { ntp: m[1], cd: m[2] }; };
+const chainOf = (c) => new Map(ntpChain(c.ntps.map((n) => ({ id: n.id, stated: n.stated || undefined, interval: n.interval }))).map((r) => [r.id, r]));
+
+function effectiveOf(c, n, basis, chain) {
+  if (basis === 'opt2') return chain.get(n.id).computed;
+  if (basis === 'opt1') return n.stated;
+  const b = (c.bases || {})[basis];
+  if (!b) throw new Error(`unknown basis: ${basis}`);
+  return b.effective[n.id] || chain.get(n.id).computed;
+}
+
+// the rule-engine input of one NTP: first platform = CD1 items, the others CD2; instruction lines strike their item, the others are extensions
+function ntpInput(c, n, effective, omit) {
+  const lines = (c.lines || []).filter((l) => l.ntp === n.id && l.id !== omit);
+  const strike = (pid) => (it) => { const l = lines.find((x) => x.status === 'instruction' && x.platform === pid && x.code === it.code); return { ...it, platform: pid, ...(l ? { struck: l.id } : {}) }; };
+  const items = (ps) => ps.flatMap((pf) => pf.items.map(strike(pf.id)));
+  return { effective, months: monthsOf(c, n), first: items(n.platforms.slice(0, 1)), further: items(n.platforms.slice(1)), extensions: lines.filter((l) => l.status !== 'instruction') };
+}
+
+export function cdBook(contract, basis = contract.basis, catalogue = DEFAULT_ADJ) {
+  const chain = chainOf(contract);
+  return issued(contract).map((n) => {
+    const effective = effectiveOf(contract, n, basis, chain), r = cdFromNtp(ntpInput(contract, n, effective), catalogue);
+    const s = cdFromNtp(ntpInput(contract, n, n.stated), catalogue);
+    return { id: n.id, phase: n.phase, months: monthsOf(contract, n), effective, chain: chain.get(n.id).computed, stated: n.stated, cd1: r.cd1, cd2: r.cd2, statedCd1: s.cd1, statedCd2: s.cd2, base: r.base, terms: r.terms };
+  });
+}
+
+const range = (ids) => (ids.length > 1 ? `${ids[0]}..${ids[ids.length - 1].slice(3)}` : ids[0] || '');
+export const forecastOf = (contract, key, source, extra) => (extra && extra[key]) || ((contract.forecasts || {})[key] || {})[source] || null;
+export const defaultDriver = (contract) => ((contract.sources || []).find((s) => /approved/.test(s.status)) || (contract.sources || [])[0] || {}).id || null;
+
+export function cdRegister(contract, { driver = defaultDriver(contract), forecasts = null } = {}) {
+  const rows = [];
+  for (const b of cdBook(contract)) {
+    const n = ntpOf(contract, b.id);
+    for (const cd of ['CD1', 'CD2']) {
+      const key = `${b.id}/${cd}`, meta = (contract.cds || {})[key] || {}, required = cd === 'CD1' ? b.cd1 : b.cd2, stated = cd === 'CD1' ? b.statedCd1 : b.statedCd2;
+      const actual = meta.actual || null, forecast = actual ? null : forecastOf(contract, key, driver, forecasts), at = actual || forecast;
+      const days = at ? daysBetween(at, required) : null;
+      rows.push({ key, ntp: b.id, phase: b.phase, cd, platforms: range(n.platforms.map((p) => p.id)), basis: contract.basis, required, stated, delta: daysBetween(stated, required),
+        actual, forecast, status: actual ? 'achieved' : forecast ? (days < 0 ? 'late' : 'float') : 'open', days, maps: meta.maps || null, ldRef: (contract.ld || {}).ref || null });
+    }
+  }
+  return { rows, ntps: issued(contract).length, cds: rows.length };
+}
+
+export function ntpRegister(contract) {
+  const chain = chainOf(contract), list = contract.ntps;
+  return list.map((n, i) => {
+    const next = list[i + 1], computed = chain.get(n.id).computed, gap = n.stated && next && next.stated ? daysBetween(n.stated, next.stated) : null;
+    return { id: n.id, phase: n.phase, issued: n.issued || null, stated: n.stated || null, chain: computed, delta: n.stated ? daysBetween(n.stated, computed) : null,
+      interval: n.interval, next: next ? next.id : null, gap, flag: gap != null && gap < n.interval };
+  });
+}
+
+export function keyDates(contract) {
+  const chain = chainOf(contract);
+  return (contract.keyDates || []).map((k) => {
+    const n = ntpOf(contract, k.ntp), due = edate(chain.get(n.id).computed, k.months), at = k.actual || k.forecast || null, days = at ? daysBetween(at, due) : null;
+    return { id: k.id, ntp: k.ntp, label: k.label, months: k.months, due, actual: k.actual || null, forecast: k.actual ? null : k.forecast || null,
+      status: k.actual ? 'achieved' : at ? (days < 0 ? 'late' : 'float') : 'open', days, draft: !!k.draft };
+  });
+}
+
+export function scopeTree(contract, ntpId) {
+  const b = cdBook(contract).find((x) => x.id === ntpId);
+  if (!b) throw new Error(`unknown NTP: ${ntpId}`);
+  const n = ntpOf(contract, ntpId);
+  const platforms = n.platforms.map((pf, i) => {
+    const items = b.terms.filter((t) => t.platform === pf.id);
+    return { id: pf.id, part: i ? 'further' : 'first', days: items.reduce((s, t) => s + t.days, 0), items };
+  });
+  return { ntp: ntpId, cd1: b.cd1, cd2: b.cd2, platforms, lines: b.terms.filter((t) => t.code === 'EXT') };
+}
+
+export function strikeEffect(contract, lineId) {
+  const line = (contract.lines || []).find((l) => l.id === lineId);
+  if (!line) throw new Error(`unknown line: ${lineId}`);
+  const n = ntpOf(contract, line.ntp), chain = chainOf(contract), eff = effectiveOf(contract, n, contract.basis, chain);
+  const pick = (r) => (line.cd === 'CD1' ? r.cd1 : r.cd2);
+  const withIt = pick(cdFromNtp(ntpInput(contract, n, eff))), without = pick(cdFromNtp(ntpInput(contract, n, eff, lineId)));
+  return { line: lineId, key: `${line.ntp}/${line.cd}`, with: withIt, without, delta: daysBetween(without, withIt) };
+}
+
+export function basesTable(contract, { phase = 'E', cd = 'CD2' } = {}) {
+  const ids = [...Object.keys(contract.bases || {}), 'opt1', 'opt2'];
+  const label = (id) => (id === 'opt1' ? 'Stated (Option 1)' : id === 'opt2' ? 'Option 2' : contract.bases[id].label);
+  const books = Object.fromEntries(ids.map((id) => [id, new Map(cdBook(contract, id).map((b) => [b.id, b]))]));
+  const pick = (b) => (cd === 'CD1' ? b.cd1 : b.cd2);
+  const rows = issued(contract).filter((n) => n.phase === phase).map((n) => {
+    const values = Object.fromEntries(ids.map((id) => [id, pick(books[id].get(n.id))]));
+    return { ntp: n.id, values, delta: daysBetween(values.opt1, values[contract.basis]) };
+  });
+  return { bases: ids.map((id) => ({ id, label: label(id), contract: id === contract.basis })), rows };
+}
+
+export function cdTerms(contract, key) {
+  const { ntp, cd } = splitKey(key), b = cdBook(contract).find((x) => x.id === ntp);
+  if (!b) throw new Error(`unknown CD: ${key}`);
+  const reg = ntpRegister(contract), i = reg.findIndex((r) => r.id === ntp), prev = i > 0 ? reg[i - 1] : null;
+  const required = cd === 'CD1' ? b.cd1 : b.cd2, stated = cd === 'CD1' ? b.statedCd1 : b.statedCd2, delta = daysBetween(stated, required);
+  return { key, effective: b.effective, from: contract.basis === 'opt2' && prev ? { id: prev.id, effective: prev.chain, interval: prev.interval } : null, months: b.months, base: b.base,
+    terms: b.terms.filter((t) => cd === 'CD2' || t.cd === 'CD1'), cd1: b.cd1, required, stated, statedEffective: b.stated, delta,
+    differs: delta === 0 ? null : b.effective !== b.stated ? 'effective' : 'terms' };
+}
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+export function cdHistory(contract, key, added = []) {
+  return [...(contract.history || []), ...added].filter((h) => h.cd === key).map((h, i) => ({ ...h, i })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.i - b.i)).map(({ i, ...h }) => h);
+}
+export function addHistory(list, entry) {
+  const e = entry || {};
+  if (!e.cd || !ISO.test(String(e.date)) || !String(e.source || '').trim() || !String(e.change || '').trim()) throw new Error('a CD history entry needs the CD, a date (YYYY-MM-DD), its source document and the change');
+  return [...list, { cd: e.cd, date: e.date, source: String(e.source).trim(), change: String(e.change).trim(), effect: String(e.effect || '').trim() }];
+}
