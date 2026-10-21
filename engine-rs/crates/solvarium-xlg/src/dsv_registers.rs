@@ -24,7 +24,8 @@ fn txt<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
     v.get(k).and_then(Value::as_str)
 }
 
-fn entries<T>(m: OrdMap<T>, to: impl Fn(T) -> Value) -> Value {
+/// An [`OrdMap`] as JSON `[key, value]` entries (what `JSON.stringify` of `[...map]` writes).
+pub(crate) fn entries<T>(m: OrdMap<T>, to: impl Fn(T) -> Value) -> Value {
     Value::Array(
         m.keys
             .into_iter()

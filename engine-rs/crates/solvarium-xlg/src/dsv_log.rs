@@ -55,7 +55,10 @@ impl<T> OrdMap<T> {
 }
 
 /// `catOf(type)` over the `{ type: category }` table: the category, `None` when the type is not in it
-fn cat_of<'a>(tab: &'a Map<String, Value>, t: Option<&Value>) -> Result<Option<&'a Value>, String> {
+pub(crate) fn cat_of<'a>(
+    tab: &'a Map<String, Value>,
+    t: Option<&Value>,
+) -> Result<Option<&'a Value>, String> {
     Ok(tab.get(&s(t)?))
 }
 

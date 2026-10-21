@@ -92,7 +92,6 @@ pub(crate) fn same(a: Option<&Value>, b: Option<&Value>) -> bool {
 }
 
 /// The entry of `key` in a JS `Map` written as `[[key, value], ...]` (the last one wins, as `new Map(entries)` keeps it).
-#[allow(dead_code, reason = "read by the dsv_log / dsv_dash ports")]
 pub(crate) fn map_get<'a>(entries: &'a [Value], key: Option<&Value>) -> Option<&'a Value> {
     entries.iter().rev().find_map(|e| {
         let kv = e.as_array()?;
