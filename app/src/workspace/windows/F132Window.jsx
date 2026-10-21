@@ -3,12 +3,12 @@
 // amount at stake, the EoT notice and time-bar tracker, and the payment milestones that hang on a CD. Numbers: analysis/xlg/cdRisk.js.
 // Iterations: contract.risk.samples[cd] (finish days since 1970-01-01) when the contract carries them, else the demo's anchor-built samples.
 import React from 'react';
-import { cdRegister, defaultDriver } from '../../analysis/xlg/cdRegister.js';
+import { cdRegister } from '../../analysis/xlg/cdRegister.js';
 import { pDates, ldExposure, disputeReadings, eotTracker, paymentShifts } from '../../analysis/xlg/cdRisk.js';
 import { demoSamples } from '../../analysis/xlg/contractDemo.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.js';
-import { contractOf, withOpenSchedule, dmy, usdM } from '../logic/xlgContract.js';
+import { contractOf, withOpenSchedule, driverOf, dmy, usdM } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, signed } from './c08kit.jsx';
 
 addStrings(strings);
@@ -18,7 +18,7 @@ export default function F132Window({ api }) {
   useAppRev(api);
   const t = api.t, { contract: base, demo, state } = contractOf(api), app = api.app || {};
   const contract = React.useMemo(() => withOpenSchedule(base, api.project(), api.cpm(), app.day0ISO && app.day0ISO(), { label: t('ws.xlgcd.open_src'), stamp: '' }), [base, api.project(), api.cpm()]); // eslint-disable-line react-hooks/exhaustive-deps
-  const driver = (contract.sources || []).some((s) => s.id === state.driver) ? state.driver : defaultDriver(contract);
+  const driver = driverOf(contract, state);
   const model = React.useMemo(() => {
     try {
       const reg = cdRegister(contract, { driver }).rows, open = reg.filter((r) => !r.actual), R = contract.risk || {};
