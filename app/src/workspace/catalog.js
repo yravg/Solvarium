@@ -1028,6 +1028,42 @@ export const CATALOG = [
   "cluster": "xlg-12"
  },
  {
+  "id": "F140",
+  "name": "Vessel profiles: versioned vessel library with curves traced to DPR rows, close-out import, one report per day, checks, taxonomy and remarks",
+  "short": "Vessel profiles",
+  "category": "exchange",
+  "tier": 3,
+  "stories": 8,
+  "cluster": "xlg-15"
+ },
+ {
+  "id": "F141",
+  "name": "Production-rate dashboard: daily rate, learning, S-curve, rate against line length, downtime, repairs, event histogram, Pareto and activity x location matrix",
+  "short": "Rate dashboard",
+  "category": "control",
+  "tier": 3,
+  "stories": 5,
+  "cluster": "xlg-15"
+ },
+ {
+  "id": "F142",
+  "name": "Rates to the schedule: rate to duration with its basis, line templates, P6 draft copy, Spider, AIRL and risk feeds",
+  "short": "Rates to schedule",
+  "category": "plan",
+  "tier": 3,
+  "stories": 4,
+  "cluster": "xlg-15"
+ },
+ {
+  "id": "F143",
+  "name": "Rate forecast and benchmark: earned vs planned, alarm, finish by method, weekly report, actuals, months, pairs, tender estimate and lessons",
+  "short": "Rate forecast",
+  "category": "control",
+  "tier": 3,
+  "stories": 7,
+  "cluster": "xlg-15"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",

@@ -1,0 +1,71 @@
+// Shared bits of the vessel profile windows F140-F143 (XLG-207..230): tabs, KPI row, a basis chip and the table / chart pieces of the field and
+// risk kits. Strings ws.xlgrates.*.
+import React from 'react';
+import { addStrings } from '../../i18n/index.js';
+import xlgrates from '../../i18n/ws/xlgrates.js';
+export { Err, Note } from './fieldkit.jsx';
+export { Btn, Kpi, Sec, HBars, Lines, useAppRev, Num, Txt, Sel } from './c09kit.jsx';
+addStrings(xlgrates);
+
+/** the time bases the cores use (rate basis field) */
+export const BASIS = { cal: 'calendar day', prod: 'production h', direct: 'direct h' };
+
+export const muted = { fontSize: 11, color: '#5C6B60' };
+const cell = (v) => (v == null || v === '' ? '-' : React.isValidElement(v) ? v : String(v));
+
+/** cols: [[key, label]]; rows: objects whose values are text, numbers or elements. Empty rows show `empty`. */
+export function Table({ cols, rows, testid, empty, caption, onRow, sel, hot }) {
+  if (!rows.length) return <div style={muted} data-testid={testid + '-empty'}>{empty}</div>;
+  return (
+    <table data-testid={testid} style={{ borderCollapse: 'collapse', fontSize: 11, width: '100%' }}>
+      {caption ? <caption style={{ textAlign: 'left', fontWeight: 600, padding: '2px 0' }}>{caption}</caption> : null}
+      <thead><tr>{cols.map(([k, l]) => <th key={k} scope="col" style={{ textAlign: 'left', borderBottom: '1px solid #CFC6B2', padding: '2px 6px' }}>{l}</th>)}</tr></thead>
+      <tbody>{rows.map((r, i) => (
+        <tr key={i} data-testid={testid + '-row'} onClick={onRow ? () => onRow(r, i) : undefined} aria-selected={onRow ? sel === i : undefined}
+          tabIndex={onRow ? 0 : undefined} onKeyDown={onRow ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRow(r, i); } } : undefined}
+          style={{ cursor: onRow ? 'pointer' : 'default', background: sel === i ? '#EFE8D6' : 'transparent' }}>
+          {cols.map(([k]) => <td key={k} style={{ borderBottom: '1px solid #EEE7D8', padding: '2px 6px', background: hot ? hot(r, k) || undefined : undefined }}>{cell(r[k])}</td>)}
+        </tr>))}</tbody>
+    </table>
+  );
+}
+
+export const ROOT = { display: 'grid', gridTemplateRows: 'auto 1fr', gap: 8, height: '100%', minHeight: 0 };
+export const PANE = { display: 'grid', gap: 10, alignContent: 'start', overflow: 'auto', minHeight: 0, paddingRight: 4 };
+export const GRID2 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 10, alignItems: 'start' };
+
+export function Tabs({ t, tabs, tab, setTab, id }) {
+  return (
+    <div role="tablist" aria-label={t('ws.xlgrates.tabs')} style={{ display: 'flex', gap: 6 }}>
+      {tabs.map(k => (
+        <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={id + '-tab-' + k} title={t('ws.xlgrates.d_' + k)} onClick={() => setTab(k)}
+          style={{ padding: '4px 10px', border: '1px solid ' + (tab === k ? '#2F5347' : '#CFC6B2'), borderRadius: 6, background: tab === k ? '#EFE8D6' : '#FFF', cursor: 'pointer', fontSize: 12 }}>
+          {t('ws.xlgrates.t_' + k)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export const Kpis = ({ children, testid }) => <div className="c4-kpis" data-testid={testid} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{children}</div>;
+
+/** every rate shows its basis; a rate without one is marked and never fed */
+export const Basis = ({ t, basis }) => (
+  <span title={t('ws.xlgrates.basis_tip')} style={{ fontSize: 10.5, padding: '0 5px', borderRadius: 4, border: '1px solid ' + (basis ? '#B9C9BE' : '#D9A58F'), background: basis ? '#EEF3EF' : '#FBEDE6' }}>
+    {basis || t('ws.xlgrates.no_basis')}
+  </span>
+);
+
+/** a vertical bar chart: values with labels (counts per bin, rates per day) */
+export function Cols({ values, labels, w = 420, h = 120, color = '#2F5347', testid, mark = null }) {
+  const m = Math.max(1e-9, ...values.map(v => v || 0)), bw = (w - 20) / Math.max(1, values.length);
+  return (
+    <svg viewBox={`0 0 ${w} ${h + 16}`} width="100%" style={{ maxWidth: w }} data-testid={testid} role="img">
+      {values.map((v, i) => {
+        const bh = (v || 0) / m * h;
+        return <g key={i}><rect x={10 + i * bw + 1} y={h - bh} width={Math.max(1, bw - 2)} height={bh} fill={mark && mark(i) ? '#C5793A' : color}><title>{(labels ? labels[i] + ': ' : '') + v}</title></rect>
+          {labels && values.length <= 12 ? <text x={10 + i * bw + bw / 2} y={h + 12} fontSize="9" textAnchor="middle" fill="#5C6B60">{labels[i]}</text> : null}</g>;
+      })}
+    </svg>
+  );
+}
