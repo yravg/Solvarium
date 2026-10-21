@@ -524,3 +524,69 @@ export function dsvDashSheet(steps = dsvSteps()) {
   m.set('AF8', { v: 'Receiving Done 5 / 6' });
   return m;
 }
+
+// ---- the whole book as the xlsx reader models it (board 35): every table at its anchor, and the 12 problems of the health check built in
+export function dsvBook() {
+  const steps = dsvSteps(), spools = dsvSpools(steps), L = dsvLog(), cur = chainSheet(dsvChain(), 11);
+  const blank = (n) => Array.from({ length: n }, () => []);
+  // the 14-FEB activity table: header at row 33; 3 rows with progress and no actual start, 2 with an actual start at 0 %
+  const g = blank(32), hd = [];
+  [[1, 'No'], [2, 'Task'], [3, 'Location'], [10, 'Dur h'], [13, 'Start'], [14, 'Finish'], [15, 'Progress'], [16, 'Actual start']].forEach(([c, t]) => { hd[c] = t; });
+  g.push(hd);
+  let noAct = 0, zeroAct = 0;
+  cur.forEach((r, j) => {
+    const row = [];
+    row[1] = { v: j + 1, f: j % 4 === 3 ? '=ROW()-34' : '=ROW()-33' };
+    row[2] = r.text; row[3] = r.loc; row[10] = (r.end - r.start) / H; row[13] = r.start; row[14] = r.end; row[15] = r.progress;
+    let a = r.progress > 0 ? r.start : null;
+    if (a != null && j >= 10 && noAct < 3 && j % 5 === 0) { a = null; noAct++; } else if (a == null && zeroAct < 2) { a = r.start; zeroAct++; }
+    row[16] = a;
+    g.push(row);
+  });
+  const shapes = ['Shutdown (01 - 03 Dec 2025)', 'Shutdown (10 - 12 Jan 2026)', 'Shutdown (05 - 06 Feb 2026)', 'Shutdown (24 - 26 Feb 2026)', 'Legend: fc = forecast'];
+  // the Logbook: header A3, 1,880 rows, the Last Row sentinel; 6 activity types show #N/A (the drop-down list points to #REF)
+  const lg = [['P1 · DSV Petrel · Logbook · 1,880 rows'], [], ['Date', 'Start', 'End', 'Dur h', 'Activity type', 'Work description', 'Sealine', 'Platform', 'Spool No.', 'Schedule payment', 'Note']];
+  const na = new Set(L.rows.map((r, i) => i).filter((i) => i && L.rows[i].type === 'Decompression' && L.rows[i - 1].type === 'Decompression' && L.rows[i - 1].platform === L.rows[i].platform)
+    .filter((_, k) => k % 8 === 3).slice(0, 6));
+  L.rows.forEach((r, i) => {
+    const R = 4 + i;
+    lg.push([Math.floor(r.start / 1440) * 1440, r.start, { v: null, f: `=B${R + r.endRef}` }, null, na.has(i) ? { v: '#N/A', f: `=VLOOKUP(E${R},Pivot!$Y$9:$Z$46,2,FALSE)` } : r.type,
+      r.desc, r.sealine, r.platform, r.spool, null, r.note]);
+  });
+  lg.push(['Last Row', L.end]);
+  // Spools: header row 3, 36 rows, the totals line; 2 broken CF rules on E43:E49 (one #REF, one on the empty row 63)
+  const sp = [['Spools register'], [], ['ID', 'Sealine', 'Name', 'From', 'To', 'Up', 'Down', 'Dry t', 'Fab'],
+    ...spools.map((s) => [s.id, s.sealine, s.name, s.from, s.to, s.up, s.down, s.dry, s.fab]), [], ['Total Tie-in Points = 44']];
+  const db = blank(20), dbRow = (r, t) => { db[r][7] = t; };
+  ['SL-01', 'SL-02', 'SL-03', 'SL-04'].forEach((s, k) => dbRow(3 + k, s));
+  steps.filter((s) => s.sealine === 'SL-04').forEach((s, k) => dbRow(7 + k, s.code));
+  dbRow(18, 'SL-05'); dbRow(19, 'DSV Petrel overall progress');
+  const pv = blank(46);
+  pv[0][0] = '2023-24 charter rates (old contract)';
+  pv[7][24] = 'Category Drop Down List.';
+  L.lookup.forEach((t, k) => { pv[8 + k][24] = t.type; pv[8 + k][25] = t.category; });
+  const names = [
+    ...Array.from({ length: 120 }, (_, k) => ({ name: `_n__123Graph${k + 1}`, ref: '#REF!' })), ...Array.from({ length: 100 }, (_, k) => ({ name: `BURD#${k + 1}`, ref: '#REF!$A$1' })),
+    ...Array.from({ length: 100 }, (_, k) => ({ name: `PAGE#${k + 1}`, ref: '#REF!$B$2' })), ...Array.from({ length: 98 }, (_, k) => ({ name: `print#${k + 1}`, ref: '#REF!$A$1:$Q$60' })),
+    ...Array.from({ length: 210 }, (_, k) => ({ name: `Sched_${k + 1}`, ref: `'DSV-Sch. 14-FEB'!$B$${34 + (k % 205)}` })),
+  ];
+  return {
+    sheets: [
+      { name: 'DSV-Sch. 14-FEB', rows: g, shapes },
+      { name: 'Dashboard', rows: db },
+      { name: 'S-Curve', rows: [['S-Curve'], ['Week', 'Actual %']] },
+      { name: 'Logbook', rows: lg, validations: [{ range: 'E4:E1883', list: '#REF!' }] },
+      { name: 'Spools', rows: sp, cf: [{ range: 'E43:E49', formula: '=#REF!>0' }, { range: 'E43:E49', formula: '=$A63="TBC"' }, { range: 'H4:H39', formula: '=$H4=""' }] },
+      { name: 'Punch List', rows: [['No', 'Topic', 'Related', 'Description', 'Action', 'By', 'Date', 'Owner', 'Due', 'Status'],
+        ...PUNCH.map((p) => [p.no, p.topic, p.related, p.desc, p.action, p.by, p.date, p.owner, p.due, p.status])] },
+      { name: 'DSV-Sch. 31-JAN', hidden: true, rows: [] }, { name: 'DSV-Sch. 16-JAN', hidden: true, rows: [] }, { name: 'DSV-Sch. (20-Dec)', hidden: true, rows: [] },
+      { name: 'Mech. Connector', hidden: true, rows: [] }, { name: 'Pivot', hidden: true, rows: pv },
+      { name: 'Final Deliverables', hidden: true, rows: dsvDeliverables().map((d) => [d.item, d.format, d.scope, d.due, d.received]) },
+    ],
+    names,
+    links: [...Array.from({ length: 10 }, (_, k) => ({ target: `Firm C cash-flow ${k + 1}.xlsx`, found: false })),
+      ...Array.from({ length: 5 }, (_, k) => ({ target: `Legacy project L-1 DPR ${k + 1}.xlsx`, found: false })), { target: 'Rates.xlsx', found: true }],
+    pivots: [{ sheet: 'Pivot', name: 'PivotTable1', cacheRows: 12 }, { sheet: 'Pivot', name: 'PivotTable2', cacheRows: 9 }],
+    charts: [{ sheet: 'Dashboard', title: 'Progress by sealine' }, { sheet: 'S-Curve', title: 'Inspection chart 3' }, { sheet: 'S-Curve', title: 'Inspection chart 4' }],
+  };
+}

@@ -114,6 +114,7 @@
     "test:xlg-std": "node scripts/test-xlg-std.mjs",
     "test:xlg-hlv": "node scripts/test-xlg-hlv.mjs",
     "test:xlg-plv": "node scripts/test-xlg-plv.mjs",
+    "test:xlg-bookhealth": "node scripts/test-xlg-bookhealth.mjs",
     "test:scenario-xlsx": "node scripts/test-scenario-xlsx.mjs",
     "test:xlsx-templates": "node scripts/test-xlsx-templates.mjs",
     "test:xlg-reports": "node scripts/test-xlg-reports.mjs",
