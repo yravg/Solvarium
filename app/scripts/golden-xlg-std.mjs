@@ -1,0 +1,86 @@
+// RS-XLG golden cases of the report standard cores (analysis/xlg/stdCore.js, stdDsv.js, stdHlv.js, stdPlv.js, stdMomPob.js) for
+// engine-rs/golden/xlg-std.json (gen-engine-golden.mjs). The synthetic boards 56-60 data of stdDemo.js, hand-made refusals and seeded
+// variants (seed 1212). Each case: { name, input, out | error }; the key is the function. Never client data.
+import * as C from '../src/analysis/xlg/stdCore.js';
+import * as D from '../src/analysis/xlg/stdDsv.js';
+import * as H from '../src/analysis/xlg/stdHlv.js';
+import * as P from '../src/analysis/xlg/stdPlv.js';
+import * as M from '../src/analysis/xlg/stdMomPob.js';
+import * as X from '../src/analysis/xlg/stdDemo.js';
+
+function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+const r = rng(1212), int = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1)), pick = (a) => a[Math.floor(r() * a.length)];
+const ex = (f) => { try { return { out: f() }; } catch (e) { return { error: e.message }; } };
+const clk = () => String(int(0, 23)).padStart(2, '0') + ':' + String(pick([0, 10, 15, 30, 40, 45, 59])).padStart(2, '0');
+const codes = ['OP.TIE.FLANGE', 'OP.LAY.WELD', 'OP.LAY.FJC', 'WX.HS.AGREED', 'SBO.PTW.WAIT', 'SBC.EQP.SPREAD', 'BD.TENS.T2', 'BD.ANCH.W4', 'BD.GEN.X', 'MD.MOB.TRANSIT', 'OP.ANCH.A3', 'XX.Y.Z', 'OP.TIE', null];
+const randLog = (n) => Array.from({ length: n }, () => ({ stream: pick(['main', 'main', 'diving']), from: clk(), to: clk(), code: pick(codes), party: pick(['AHT Tern', 'Contractor A', '']),
+  critical: r() < 0.5, weather: pick(['agreed', 'not agreed', null]), line: pick(['L2', 'L3']) }));
+const list = (fn, inputs) => inputs.map((input, i) => ({ name: String(i), input, ...ex(() => fn(input)) }));
+const recs = [X.DSV_DPR, X.HLV_DPR, X.PLV_DPR];
+
+export function xlgStdGolden() {
+  const logs = [X.DSV_DPR.log, X.HLV_DPR.log, X.PLV_DPR.log, X.PETREL_CAMPAIGN, X.CONDOR_2025, X.KESTREL_CLOSE_LOG, [], [{ stream: 'main', from: '6am', to: '07:00', code: 'OP.A.B' }],
+    ...Array.from({ length: 12 }, () => randLog(int(1, 12)))];
+  const names = ['P1-DSV_Petrel_DPR-0113_260214_R0.xlsx', 'P1-HLV_Aurora_2WLA_260201_R1.xlsm', 'P1-DSV_Petrel_MOM-0113_260214_R0.docx', 'P1-DSV_Petrel_DPR-0113_260214_R0 (23).xlsx',
+    'P1-DSV_Petrel_DPR-0113_260214_R0_signed.pdf', 'P1-DSV_Petrel_DPR-0113_260214_rev2.xlsx', 'P1-DSV_Petrel_DPR-0113_260214_R0_JD.xlsx', 'P1-DSV_Petrel_DPR-0113_260214_R123_JD.xlsx',
+    'P1-DSV_Petrel_DPR-0113_261314_R0.xlsx', 'P1-DSV_Petrel_DPR-0113_260229_R0.xlsx', 'P1-DSV_Petrel_DPR-0113_240229_R0.xlsx', 'p1-DSV_Petrel_DPR-0113_260214_R0.xlsx', 'P2-PLB_Kestrel_POB_270301_R0.xlsx',
+    'P2-XYZ_Kestrel_POB_270301_R0.xlsx', 'P2-PLB_Kestrel_POB_270301_R0.txt', 'P2-PLB_Kes_trel_POB_270301_R0.xlsx', 'P123456789-PLB_Kestrel_POB_270301_R0.xlsx', 'P2-PLB_Kestrel_BOOK_270301_R10.xlsx', '', null,
+    'P2-PLB_Kestrel_POB_270301_R0_signedX.xlsx', 'A_SIGNED.pdf'];
+  const revs0 = C.issue([], { sections: { 3: 'a', 5: 'b' } }).revs;
+  return {
+    coreCheck: list(C.coreCheck, [C.CORE_FIELDS, [...C.CORE_FIELDS, C.CORE_FIELDS[3]], [...C.CORE_FIELDS.slice(1), { sec: 0, key: 'pp', field: 'Passport No', ex: 'D' }], C.CORE_FIELDS.slice(0, 20),
+      [{ sec: 1, key: 'n', field: 'Next of kin e-mail', ex: 'A' }, { sec: 13, key: 'ic', field: 'IC No', ex: 'B' }, { sec: 2, key: 'idx', field: 'Index (hidden)', ex: 'C' }]]),
+    coreCoverage: list(C.coreCoverage, [...recs, { ...X.DSV_DPR, concerns: [], log: [{}] }, {}, { header: { no: '' } }]),
+    ledger: list(C.ledger, [X.O2_AIR, ...Object.values(X.SAT.gas), X.DSV_DPR.consumables.MGO, X.DSV_DPR.consumables.FW, { opening: 10, used: 4 }, {},
+      ...Array.from({ length: 8 }, () => ({ opening: int(0, 9000), received: int(0, 900), transferred: int(0, 90), used: int(0, 400), last7: Array.from({ length: int(0, 7) }, () => int(0, 500)) }))]),
+    reportDay: list((i) => C.reportDay(i.cutoff, i.at), [{ cutoff: '2026-02-14' }, { cutoff: '2026-03-01', at: '00:00' }, { cutoff: '2028-02-29', at: '24:00' }, { cutoff: '2026-01-01', at: '6am' }, { cutoff: '2025-12-31', at: '23:59' }]),
+    fileName: list(C.fileName, [{ prj: 'P1', vessel: 'DSV Petrel', doc: 'DPR-0113', cutoff: '2026-02-14', ext: 'xlsx' }, { prj: 'P2', vessel: ' HLV  Aurora ', doc: '2WLA', cutoff: '2027-03-01', rev: 3, ext: 'xlsm' }]),
+    parseFileName: list(C.parseFileName, names),
+    issue: list((i) => C.issue(i.revs, i.next), [{ revs: [], next: { sections: { 3: 'a' } } }, { revs: revs0, next: { reason: '', sections: { 3: 'x' } } }, { revs: revs0, next: { reason: 'r', sections: { 3: 'a', 5: 'b' } } },
+      { revs: revs0, next: { reason: ' fix ', sections: { 3: 'a', 5: 'c', 7: 'n' } } }, { revs: revs0, next: { reason: 'drop', sections: { 3: 'a' } } }, { revs: [], next: { reason: 'r0', sections: {} } }]),
+    sign: list((i) => C.sign(i.rev, i.sigs), [{ rev: revs0[0], sigs: C.ROLES.map(role => ({ role, method: 'digital' })) }, { rev: { ...revs0[0], signed: true }, sigs: [] },
+      { rev: revs0[0], sigs: [{ role: 'prepared', method: 'fax' }] }, { rev: revs0[0], sigs: [{ role: 'prepared', method: 'wet' }] }, { rev: revs0[0], sigs: [{ role: 'boss', method: 'wet' }] }]),
+    toDate: list((i) => C.toDate(i.days, i.keys), [{ days: [{ no: 1, dives: 7, j: 3 }, { no: 2, dives: 8 }, { no: 3, dives: 6, j: 1 }], keys: ['dives', 'j'] }, { days: [], keys: ['x'] }]),
+    parseCode: list(C.parseCode, [...codes, ' OP.LAY.WELD ', 'op.lay.weld', 'OP.LAY.WELD.X', 'OP..X', 'OP.L_A.X', 'OP.LAY.T2a', 'OPX.LAY.WELD']),
+    classRollup: list(C.classRollup, logs),
+    dayCheck: list(C.dayCheck, logs.filter(l => l.length < 40)),
+    opMinutes: list((i) => C.opMinutes(i.log, i.prefix, i.opts), [{ log: X.PLV_DPR.log, prefix: 'OP.LAY', opts: { fromMin: 0, toMin: 720 } }, { log: X.PLV_DPR.log, prefix: 'OP.LAY', opts: { fromMin: 720, toMin: 1440 } },
+      { log: X.PLV_DPR.log, prefix: 'OP' }, { log: X.DSV_DPR.log, prefix: 'OP.TIE.METRO', opts: { dayStart: '00:00' } }, ...logs.slice(8, 12).map(log => ({ log, prefix: 'OP.LAY', opts: { fromMin: 100, toMin: 900 } }))]),
+    pickSource: list(C.pickSource, [[{ name: 'a', kind: 'pdf-image' }, { name: 'b', kind: 'pdf-text' }], [{ name: 'a', kind: 'pdf-image' }], [], [{ name: 'c', kind: 'xlsx' }, { name: 'd', kind: 'xlsx' }]]),
+    diveLog: list((i) => D.diveLog(i.dives, i.opts), [{ dives: X.DIVES }, { dives: X.DIVES.slice(2, 6), opts: { minIntervalMin: 200, surdMin: 40, dayStart: '00:00' } }, { dives: [{ ...X.DIVES[0], lb: '06:30' }, { ...X.DIVES[1], table: 'in-water' }, { ...X.DIVES[2], rs: 'x' }] }, { dives: [] }]),
+    satStatus: list(D.satStatus, [X.SAT, { ...X.SAT, date: '2026-02-23' }, { date: '2026-02-14' }]),
+    spoolProgress: list(D.spoolProgress, [X.SPOOLS, [], Array.from({ length: 6 }, (_, k) => ({ sl: 'SL-0' + k, new: int(0, 9), installed: int(0, 9), removal: int(0, 3), removed: int(0, 3), cls: pick(['900#', '1500#', '600#']), gasket: pick(['R70', 'R71']), weight: int(0, 300) / 10, pct: int(0, 100), punch: int(0, 4) }))]),
+    simopsConflicts: list((i) => D.simopsConflicts(i.dives, i.others, i.rules), [{ dives: [{ no: 'D-0418', zone: 'SL-03 PLEM end', from: 910, to: 950 }, { no: 'D-0419', zone: 'PB-04 riser zone', from: 0, to: 60 }, { no: 'D-1', zone: 'none', from: 0, to: 9 }],
+      others: [{ unit: 'AHT Tern', zone: 'SL-03 PLEM end', from: 930, to: 1000 }, { unit: 'CSV Meridian', zone: 'PB-04 riser zone', from: 60, to: 90 }, { unit: 'CSV Meridian', zone: 'PB-04 riser zone', from: 59, to: 90 }], rules: X.SIMOPS_RULES }]),
+    dsvKpis: list(D.dsvKpis, [{ log: X.DSV_DPR.log, dives: X.DIVES, spools: X.SPOOLS, ...X.DSV_KPI }, { log: [], dives: [], spools: [] }]),
+    liftRegister: list((i) => H.liftRegister(i.lifts, i.opts), [{ lifts: X.LIFTS, opts: X.HLV_DAY }, { lifts: X.LIFTS, opts: { flagAt: 40 } },
+      { lifts: Array.from({ length: 6 }, (_, k) => ({ id: 'L' + k, item: 'x', dry: int(1, 4000), rig: int(0, 200), daf: pick([1, 1.05, 1.1, 1.15, 1.25]), cont: int(0, 10), hook: 'main', radius: int(10, 60), cap: int(100, 5000),
+        status: pick(['planned', 'ready', 'set']), set: pick([null, '2026-01-31 08:00', '2026-02-01 06:00']), coa: pick([null, 'C-1']) })), opts: X.HLV_DAY }]),
+    setStatus: list((i) => H.setStatus(i.lift, i.status), [{ lift: X.LIFTS[4], status: 'ready' }, { lift: X.LIFTS[4], status: 'planned' }, { lift: X.LIFTS[3], status: 'set' }]),
+    pileRegister: list(H.pileRegister, [X.PILES, []]),
+    hookup: list(H.hookup, [X.HOOKUP]),
+    weightedWbs: list((i) => H.weightedWbs(i), [X.PLATFORMS, [], [{ id: 'X', jacket: ['positioning', 'bogus'], piles: 12, topside: 0.01234 }]]),
+    limitWindows: list((i) => H.limitWindows(i.forecast, i.limit), [...X.HLV_LIMITS.map(limit => ({ forecast: X.FORECAST, limit })), { forecast: [], limit: X.HLV_LIMITS[0] }, { forecast: X.FORECAST.slice(10, 13), limit: X.HLV_LIMITS[0] }]),
+    goAt: list((i) => H.goAt(i.windows, i.at), [{ windows: [['2026-02-03 18:00', '2026-02-05 06:00']], at: '2026-02-04 05:00' }, { windows: [['2026-02-03 18:00', '2026-02-05 06:00']], at: '2026-02-05 06:00' }, { windows: [], at: '2026-02-04' }]),
+    downtimeFlags: list(H.downtimeFlags, logs.slice(0, 7)),
+    hlvKpis: list(H.hlvKpis, [{ lifts: X.LIFTS, piles: X.PILES, hookupRows: X.HOOKUP, platforms: X.PLATFORMS, log: X.HLV_DPR.log, day: X.HLV_DAY, campaign: X.HLV_CAMPAIGN }]),
+    production: list((i) => P.production(i, i.opts), [{ ...X.PLV_SHIFTS, log: X.PLV_DPR.log }, { line: 'L3', laidBefore: 0, shifts: [{ shift: '06-18', joints: 5, fjc: 1, ndt: 1, accepted: 1, repairs: 0 }, { shift: 'odd', joints: 3, fjc: 0, ndt: 0, accepted: 0, repairs: 0 }], log: logs[9], opts: { jointDm: 120 } }, { line: 'L1', laidBefore: 9, shifts: [] }]),
+    lineQuantity: list((i) => P.lineQuantity(i.versions, i.laid), [{ versions: X.LINE_VERSIONS, laid: X.LAID_0057 }, { versions: X.LINE_VERSIONS, laid: X.LAID_CLOSE }, { versions: [] }]),
+    balanceDays: list((i) => P.balanceDays(i.balance, i.avg7, i.cutoff), [{ balance: 445, avg7: 61, cutoff: '2025-11-28 06:00' }, { balance: 10, avg7: 0, cutoff: '2025-11-28 06:00' }, { balance: 1000, avg7: 7, cutoff: '2025-12-31 23:00' }]),
+    specialOps: list(P.specialOps, [X.SPECIAL_OPS, [{ type: 'A&R', abandon: 'x' }, { type: 'hot tap' }]]),
+    anchorPattern: list((i) => P.anchorPattern(i.anchors, i.log), [{ anchors: X.ANCHORS, log: X.PLV_DPR.log }, { anchors: X.ANCHORS.slice(0, 2), log: [] }]),
+    bdTotals: list(P.bdTotals, logs.slice(0, 12)),
+    plvKpis: list(P.plvKpis, [{ versions: X.LINE_VERSIONS, laid: X.LAID_CLOSE, log: X.KESTREL_CLOSE_LOG, calendarH: 2424, dayJoints: X.KESTREL_DAY_JOINTS }, { versions: X.LINE_VERSIONS, laid: X.LAID_0057, log: X.PLV_DPR.log, calendarH: 24 }]),
+    heronPrints: list(P.heronPrints, logs.slice(0, 12)),
+    momItems: list(M.momItems, [...recs, {}]),
+    saveAction: list(M.saveAction, [{ item: 1, text: 'x', owner: 'OCM', due: '2026-02-16' }, { item: 0, text: 'x', owner: 'OCM', due: '2026-02-16' }, { item: 2, text: ' ', owner: 'OCM', due: '2026-02-16' },
+      { item: 2, text: 'x', owner: 'Mr X', due: '2026-02-16' }, { item: 9, text: 'x', owner: 'Planner', due: '2026-02-30' }, { item: 9, text: 'x', owner: 'Planner' }]),
+    mom: list((i) => M.mom(i.no, i.register, i.changes), [{ no: 'MOM-0113', register: X.MOM_REGISTER, changes: X.MOM_CHANGES }, { no: 'MOM-0001', register: [] }]),
+    templateCheck: list(M.templateCheck, [X.POB_TEMPLATES, [{ name: 't', columns: M.NEVER_COLUMNS }], [{ name: 'u', columns: ['Surname', 'IDcard', 'id no.', 'Medical condition', 'Medical', 'Address', 'Firstname', 'e-mail', 'Email', 'Mobile no', 'Ridge'] }]]),
+    snapshotChecks: list((i) => M.snapshotChecks(i.roster, i.opts), [{ roster: X.POB_ROSTER, opts: { date: '2026-02-14', capacity: 80 } }, { roster: X.POB_ROSTER, opts: { date: '2026-02-01', capacity: 30 } },
+      { roster: [...X.POB_ROSTER.slice(0, 3), { ...X.POB_ROSTER[0] }, { ref: 'P-0900', cert: 'expired', arrived: '2026-02-10', departed: null }, { ref: 'P-0901', cert: 'valid', arrived: null, departed: '2026-02-12' }, { ref: 'P-0902', cert: 'valid', arrived: '2026-02-01', departed: '2026-02-14' }], opts: { date: '2026-02-14', capacity: 80 } }]),
+    newBook: list((i) => M.newBook(i.project, i.existing), [{ project: X.NEW_BOOK }, { project: X.NEW_BOOK, existing: ['P2-DSV_Petrel_POB_270301_R0.xlsx'] }, { project: { ...X.NEW_BOOK, prj: 'p 2' } },
+      { project: { ...X.NEW_BOOK, tz: 'UTC+7' } }, { project: { ...X.NEW_BOOK, tz: '-15:00' } }, { project: { ...X.NEW_BOOK, cutoff: '25:00' } }, { project: { ...X.NEW_BOOK, first: '2027-02-30' } },
+      { project: { ...X.NEW_BOOK, vessels: [{ name: 'Tug Alpha', profile: 'DSV air' }, { name: 'DSV Petrel', profile: 'DSV sat' }] } }, { project: { prj: 'P9', tz: '+05:45', cutoff: '00:00', first: '2026-01-01' } }]),
+  };
+}
