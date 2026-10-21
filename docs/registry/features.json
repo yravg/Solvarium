@@ -8994,6 +8994,110 @@
     "HT-350-351"
    ],
    "basis": "descriptor + window file; added in help wave E2"
+  },
+  {
+   "id": "F140",
+   "kind": "window",
+   "title": "Vessel profiles",
+   "area": "exchange",
+   "code": [
+    "app/src/workspace/features/F140.js",
+    "app/src/workspace/windows/F140Window.jsx",
+    "app/src/workspace/windows/F140Kit.jsx",
+    "app/src/workspace/logic/xlgRates.js",
+    "app/src/analysis/xlg/rateProfile.js",
+    "app/src/analysis/xlg/rateDemo.js",
+    "app/src/analysis/xlg/rateImport.js",
+    "app/src/analysis/xlg/rateCurves.js",
+    "app/src/analysis/xlg/rateFeeds.js",
+    "app/src/analysis/xlg/rateForecast.js",
+    "app/src/analysis/xlg/rateBench.js"
+   ],
+   "tests": [
+    "test:xlg-rates",
+    "test:engine-rs"
+   ],
+   "windowId": "F140",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-rates.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; XLG row 15 vessel profiles, demo library on synthetic data"
+  },
+  {
+   "id": "F141",
+   "kind": "window",
+   "title": "Production-rate dashboard",
+   "area": "control",
+   "code": [
+    "app/src/workspace/features/F141.js",
+    "app/src/workspace/windows/F141Window.jsx",
+    "app/src/workspace/windows/F140Kit.jsx"
+   ],
+   "tests": [
+    "test:xlg-rates",
+    "test:engine-rs"
+   ],
+   "windowId": "F141",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-rates.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; XLG row 15 vessel profiles, demo library on synthetic data"
+  },
+  {
+   "id": "F142",
+   "kind": "window",
+   "title": "Rates to the schedule",
+   "area": "plan",
+   "code": [
+    "app/src/workspace/features/F142.js",
+    "app/src/workspace/windows/F142Window.jsx",
+    "app/src/workspace/windows/F140Kit.jsx"
+   ],
+   "tests": [
+    "test:xlg-rates",
+    "test:engine-rs"
+   ],
+   "windowId": "F142",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-rates.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; XLG row 15 vessel profiles, demo library on synthetic data"
+  },
+  {
+   "id": "F143",
+   "kind": "window",
+   "title": "Rate forecast and benchmark",
+   "area": "control",
+   "code": [
+    "app/src/workspace/features/F143.js",
+    "app/src/workspace/windows/F143Window.jsx",
+    "app/src/workspace/windows/F140Kit.jsx"
+   ],
+   "tests": [
+    "test:xlg-rates",
+    "test:engine-rs"
+   ],
+   "windowId": "F143",
+   "gaps": [],
+   "status": "partial",
+   "spider_ref": null,
+   "prd": [
+    "docs/plans/xlg-rates.prd.md"
+   ],
+   "help_topics_open": [],
+   "basis": "descriptor + window file; XLG row 15 vessel profiles, demo library on synthetic data"
   }
  ]
 }

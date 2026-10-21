@@ -61,6 +61,7 @@ eq([dp.rows, dp.dropped], [[{ dpr: 'DPR-1', qty: 4 }, { dpr: 'DPR-2', qty: 5 }],
 // --- XLG-211..215 imports from field reports
 eq(I.detectTemplate(['Pipe Lay Performance', 'DPR No'], D.DPR_TEMPLATES), 'T2', 'template T2 detected');
 eq(I.detectTemplate(['Unknown sheet'], D.DPR_TEMPLATES), null, 'unknown layout gives no template');
+eq(D.P3_SOURCES.map(s => I.detectTemplate(s.labels, D.DPR_TEMPLATES)).join(','), 'T1,T2,,T3,T5,T3,,', 'Package 3 sources: T1, T2, T3 (HLV and DSV), T5; PDF and Word sources have no sheet template');
 const one = I.onePerDay(D.heronC2Files());
 eq([one.days, one.skipped.filter(x => x.reason === 'old/').length, one.skipped.filter(x => x.reason === 'duplicate').length], [157, 31, 23], 'Heron C2: 211 files, 157 days, 31 old/, 23 duplicates');
 ok(one.kept.every(k => /Rev01/.test(k.path)), 'the Rev01 file wins every day');
@@ -85,6 +86,8 @@ eq(lt.total, { km: 32.45, layDays: 55, joints: 2635, prodH: 1255.5, avg: 47.9, p
 const sc = C.sCurve(s, 2635 / 33);
 eq([sc.planDone, sc.actualDone, sc.count[68], sc.hours[68]], [33, 69, 100, 100], 'S-curve: plan day 33, actual day 69');
 eq(C.pearson([1, 2, 3], [2, 4, 6]), 1, 'pearson of a line is 1');
+const avgs = D.KESTREL_LINE_TABLE.map(l => l.joints / l.layDays);
+eq([C.pearson(D.KESTREL_LINE_TABLE.map(l => l.km), avgs), C.pearson(D.KESTREL_LINE_TABLE.map(l => l.order), avgs)], [0.18, 0.97], 'rate vs length r 0.18, vs campaign order r 0.97');
 eq(C.pearson([1, 1, 1], [2, 4, 6]), null, 'no spread gives no r');
 const dt = C.downtimeSplit(D.KESTREL_DOWNTIME, D.DOWNTIME_CAUSES);
 eq([dt.total, dt.byCause[0].h, dt.byCause[0].pct], [433, 36, 8.3], 'downtime 433 h, weather 36 h = 8.3 %');
