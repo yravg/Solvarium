@@ -1,0 +1,89 @@
+// XLG-114..117 WordCraft MOM extract (board 49). Trust boundary: an imported .docx. The size is checked first (uploadGuard limit), the
+// file must be a zip, and only word/document.xml and word/comments.xml are inflated, through safeUnzip.
+// readDocx(bytes) -> { blocks: [{ kind: 'p', text, before, changes, comments } | { kind: 'table', rows: [[text]] }], comments: { id: text } }
+//   text = the current text (insertions in, deletions out); before = the text before the tracked changes; changes = [{ from, to, label,
+//   author }] (a deletion followed by an insertion); comments = ids of the comments anchored in the paragraph.
+// momFromDocx(doc) -> { no, rev, date, from, to, venue, attendees, parties, items, actions, changes }: pure, on the blocks.
+//   Attendees keep company and role only; a name column is never read (fieldPob isIdentity). Headings map to the 9 standard items by
+//   their variant wording; an item no heading maps to is 'missing'. Tables are read by their header row.
+// diffItems(a, b) -> [{ item, before, after }] the R0 to Rn compare when a revision carries no tracked changes.
+import { strFromU8 } from 'fflate';
+import { safeUnzip } from './safeZip.js';
+import { MAX_UPLOAD_BYTES } from './uploadGuard.js';
+import { isIdentity } from '../analysis/xlg/fieldPob.js';
+import { textDate, clock } from '../analysis/xlg/fieldUtil.js';
+
+const unx = (s) => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+const runs = (x, tag) => [...x.matchAll(new RegExp(`<w:${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</w:${tag}>`, 'g'))].map(m => unx(m[1])).join('');
+
+function paragraph(px) {
+  let text = '', before = '';
+  const changes = [], comments = [...px.matchAll(/<w:commentRangeStart w:id="(\d+)"/g)].map(m => m[1]);
+  let pendingDel = null;
+  for (const m of px.matchAll(/<w:(del|ins)\b([^>]*)>([\s\S]*?)<\/w:\1>|<w:r\b[^>]*>([\s\S]*?)<\/w:r>/g)) {
+    if (m[1] === 'del') { const t = runs(m[3], 'delText'); before += t; pendingDel = { from: t, author: (/w:author="([^"]*)"/.exec(m[2]) || [])[1] || '', at: text.length }; continue; }
+    if (m[1] === 'ins') {
+      const t = runs(m[3], 't');
+      if (pendingDel) { const seg = text.slice(0, pendingDel.at).split(/[;(,]/).pop().trim(); changes.push({ from: pendingDel.from, to: t, label: seg.split(/\s+/)[0] || '', author: pendingDel.author }); pendingDel = null; }
+      text += t; continue;
+    }
+    const t = runs(m[4], 't'); text += t; before += t; pendingDel = null;
+  }
+  return { kind: 'p', text, before, changes, comments };
+}
+
+export function readDocx(bytes) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (u8.length > MAX_UPLOAD_BYTES) throw new Error('the document is larger than ' + Math.round(MAX_UPLOAD_BYTES / 1048576) + ' MB');
+  if (!(u8[0] === 0x50 && u8[1] === 0x4B)) throw new Error('not a Word document (.docx)');
+  const parts = safeUnzip(u8, { filter: f => f.name === 'word/document.xml' || f.name === 'word/comments.xml' });
+  if (!parts['word/document.xml']) throw new Error('not a Word document (no word/document.xml)');
+  const x = strFromU8(parts['word/document.xml']), body = (/<w:body>([\s\S]*)<\/w:body>/.exec(x) || [, x])[1];
+  const blocks = [];
+  for (const m of body.matchAll(/<w:tbl>([\s\S]*?)<\/w:tbl>|<w:p\b[^>]*?(?:\/>|>([\s\S]*?)<\/w:p>)/g)) {
+    if (m[1] != null) blocks.push({ kind: 'table', rows: [...m[1].matchAll(/<w:tr\b[^>]*>([\s\S]*?)<\/w:tr>/g)].map(r => [...r[1].matchAll(/<w:tc\b[^>]*>([\s\S]*?)<\/w:tc>/g)].map(c => paragraph(c[1]).text.trim())) });
+    else blocks.push(paragraph(m[2] || ''));
+  }
+  const cx = parts['word/comments.xml'] ? strFromU8(parts['word/comments.xml']) : '';
+  const comments = Object.fromEntries([...cx.matchAll(/<w:comment\b[^>]*w:id="(\d+)"[^>]*>([\s\S]*?)<\/w:comment>/g)].map(m => [m[1], runs(m[2], 't').trim()]));
+  return { blocks, comments };
+}
+
+export const STANDARD_ITEMS = [
+  ['HSE', /safety|\bhse\b/i], ['Weather', /weather/i], ['Marine', /marine|\bdp\b|anchor|vessel movement/i], ['Progress', /progress|look-?ahead/i],
+  ['QA/QC', /qa\s*\/?\s*qc|quality/i], ['PTW', /permit|\bptw\b/i], ['Personnel', /\bpob\b|personnel|manpower/i], ['Subcontractors', /subcon/i], ['AOB', /other business|\baob\b/i],
+];
+const isHeading = (t) => /^\d{1,2}\.\s+\S/.test(t) || /^[A-Z][A-Z &/-]{2,}$/.test(t);
+const cellAfter = (rows, label) => { for (const r of rows) { const i = r.findIndex(c => c.toUpperCase() === label); if (i >= 0 && i + 1 < r.length) return r[i + 1]; } return null; };
+const byHeader = (t) => { const [h, ...rows] = t.rows; return rows.map(r => Object.fromEntries(h.map((k, i) => [k.toUpperCase(), r[i] ?? '']))); };
+
+export function momFromDocx(doc) {
+  const B = doc.blocks, head = B.find(b => b.kind === 'table' && cellAfter(b.rows, 'DOC NO.') != null) || { rows: [] };
+  const docNo = cellAfter(head.rows, 'DOC NO.') || '', time = (cellAfter(head.rows, 'TIME') || '').split(/\s*[-–]\s*/);
+  const tables = B.filter(b => b.kind === 'table');
+  const att = tables.find(t => t.rows[0] && t.rows[0].some(c => /^company$/i.test(c)) && t.rows[0].some(c => /^role$/i.test(c)));
+  const attendees = att ? byHeader({ rows: att.rows.map(r => r.filter((_, i) => !isIdentity(att.rows[0][i]))) }).map(r => ({ company: r.COMPANY, role: r.ROLE, function: r.FUNCTION || '' })) : [];
+  const parties = {}; for (const a of attendees) parties[a.company] = (parties[a.company] || 0) + 1;
+  // items: the text between a heading and the next heading, tables by their header row
+  const items = Object.fromEntries(STANDARD_ITEMS.map(([k]) => [k, { heading: null, text: '', tables: [], changes: [], comments: [] }]));
+  let cur = null;
+  for (const b of B.slice(B.indexOf(head) + 1)) { // the title above the header table is not an item
+    if (b.kind === 'p' && isHeading(b.text.trim())) { const hit = STANDARD_ITEMS.find(([, re]) => re.test(b.text)); cur = hit && !items[hit[0]].heading ? items[hit[0]] : null; if (cur) cur.heading = b.text.trim().replace(/^\d{1,2}\.\s+/, ''); continue; }
+    if (!cur) continue;
+    if (b.kind === 'p') { cur.text += (cur.text ? ' ' : '') + b.text.trim(); cur.changes.push(...b.changes); cur.comments.push(...b.comments); }
+    else cur.tables.push(byHeader(b));
+  }
+  const act = tables.find(t => t.rows[0] && t.rows[0].some(c => /^no\.?$/i.test(c)) && t.rows[0].some(c => /^action$/i.test(c)));
+  const actions = act ? byHeader(act).map(r => ({ no: r['NO.'] || r.NO, text: r.ACTION, owner: r.BY || r.OWNER || '', due: r.DUE || '', status: r.STATUS || 'Open' })) : [];
+  const changes = Object.entries(items).flatMap(([item, v]) => v.changes.map(c => ({ item, ...c, reason: v.comments.map(id => doc.comments[id]).filter(Boolean).join('; ') })));
+  return {
+    no: (/(\d{2,4})\s*$/.exec(docNo) || [])[1] || null, docNo, rev: cellAfter(head.rows, 'REV'), date: textDate(cellAfter(head.rows, 'DATE')),
+    from: clock(time[0]) == null ? null : time[0], to: clock(time[1]) == null ? null : time[1], venue: cellAfter(head.rows, 'VENUE'),
+    attendees, parties, items: Object.fromEntries(Object.entries(items).map(([k, v]) => [k, v.heading ? v : 'missing'])), actions, changes,
+  };
+}
+
+export function diffItems(a, b) {
+  return STANDARD_ITEMS.map(([k]) => k).filter(k => (a.items[k] === 'missing' ? '' : a.items[k].text) !== (b.items[k] === 'missing' ? '' : b.items[k].text))
+    .map(k => ({ item: k, before: a.items[k] === 'missing' ? null : a.items[k].text, after: b.items[k] === 'missing' ? null : b.items[k].text }));
+}
