@@ -1,4 +1,4 @@
-// RS-XLG.25 golden cases of the production-rate cores (analysis/xlg/rateProfile.js, rateImport.js, rateCurves.js, rateFeeds.js,
+// RS-XLG.20 golden cases of the production-rate cores (analysis/xlg/rateProfile.js, rateImport.js, rateCurves.js, rateFeeds.js,
 // rateForecast.js, rateBench.js) for engine-rs/golden/xlg-rates.json (gen-engine-golden.mjs). Each case is { name, fn, input, out | error };
 // the synthetic library of rateDemo.js, hand-made refusals and seeded random series (seed 1515). Synthetic names only, never client data.
 import * as P from '../src/analysis/xlg/rateProfile.js';

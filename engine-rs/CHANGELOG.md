@@ -288,7 +288,7 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   DSV / HLV / PLV profile blocks and KPI cards, MOM and POB checks, New book), same JSON, refusal values and error texts; `std_core::call`
   runs any of the 42 functions by its JS name. `golden/xlg-std.json` (`app/scripts/golden-xlg-std.mjs`, synthetic boards 56-60 data,
   seed 1212): 249 cases. All equal. `readPob` stays in JS (it wraps row 11's `pobRoster`).
-- RS-XLG.25 (2026-10-21): module `rates` = the numeric cores of `analysis/xlg/rateProfile.js` (`curveStats` Hyndman-Fan type 9,
+- RS-XLG.20 (2026-10-21): module `rates` = the numeric cores of `analysis/xlg/rateProfile.js` (`curveStats` Hyndman-Fan type 9,
   `seriesCurve`, `learning`, `powerFit` on the deterministic `lnDet` / `expDet`, `convertRate` with the basis rule), `rateImport.js`
   `kmFromJoints`, `rateCurves.js` (line table, S-curve, pearson, downtime split, repairs, histogram, Pareto), `rateFeeds.js` (rate to
   duration, Spider, AIRL, risk), `rateForecast.js` (earned vs planned, rate alarm, forecast finish through `cd::time_to_cd`, weekly report)
