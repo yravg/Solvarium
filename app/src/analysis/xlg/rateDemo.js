@@ -107,8 +107,6 @@ export function demoLibrary() {
   };
 }
 
-export const KESTREL_VERSIONS_CITED = [{ v: 1, citedBy: null }, { v: 2, citedBy: 'T-05' }, { v: 3, citedBy: 'T-07' }];
-
 // taxonomy (board 71): PLV activity types from DPR free text; 6,412 lines of which 38 sit under 0.80
 export const PLV_RULES = [
   { type: 'Downtime · weather', words: ['wow'], conf: 0.99 },

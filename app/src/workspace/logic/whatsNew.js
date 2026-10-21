@@ -21,6 +21,16 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'xlg-rates', date: '2026-10-21', title: 'Solvarium Field: vessel profiles and production rates', entries: [
+    gap(e('XLG-207', 'new', 'Vessel profiles', 'A versioned library of vessel profiles: every curve keeps its basis and traces back to the DPR rows it came from. Import a close-out report, keep one report per day, hold suspect values as checks, confirm activity types and add remarks next to a DPR cell without changing its number.',
+      s('F140', 'f140', 'Vessel profiles window.')), 'A scanned PDF waits for OCR; no OCR engine is bundled.'),
+    e('XLG-215', 'new', 'Production-rate dashboard', 'The close-out look of one vessel profile, full screen: daily rate with P10 / P50 / P90 and flagged days, learning curve and fit, S-curve against the plan, downtime by cause, repairs, the dive event histogram and Pareto, and the hook-up activity x location matrix. Every panel shows its basis.',
+      s('F141', 'f141', 'Production-rate dashboard.')),
+    e('XLG-220', 'new', 'Rates to the schedule', 'A profile rate becomes a duration with every basis step shown, a line text expands into the template activities, and the result feeds a P6 draft copy, Spider, AIRL and the risk model. The base schedule is never touched.',
+      s('F142', 'f142', 'Rates to the schedule window.')),
+    e('XLG-224', 'new', 'Rate forecast and benchmark', 'Earned against planned, the rate alarm, the finish by method with its band, the weekly report and the actuals draft; month benchmark, vessel pairs on the same basis only, the tender estimate with its range, lessons and questions answered from the profiles with their source.',
+      s('F143', 'f143', 'Rate forecast and benchmark window.')),
+  ] },
   { id: 'xlg-field', date: '2026-10-21', title: 'Solvarium Field: field reports and daily monitoring', entries: [
     e('XLG-100', 'new', 'Field reports inbox and review', 'Pick the vessel report folder: every file is classified by its name and folder, personal-data files are excluded and never opened. Review shows the extracted values a person must see in 7 queues; a decision needs a reason and keeps both values.',
       s('F126', 'f126', 'Field reports window: Inbox and Review.')),
