@@ -47,7 +47,6 @@ const KINDS = {
     return [!low.length, low.length ? low.map((s) => `spread ${s.id} float ${s.float} d`).join('; ') : `every spread ≥ ${r.minDays} d`];
   },
 };
-export const CHECK_KINDS = Object.keys(KINDS);
 
 export function autoChecks(pack) {
   return (pack.auto || []).map((r) => {

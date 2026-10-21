@@ -1,6 +1,8 @@
 // XLG-175..178 time to CD per schedule (src/analysis/xlg/cdMonitor.js) on the synthetic PFCC contract: days left, time used against progress,
 // countdown bands, forecast and float per source with the driver, the driving path with drag, the interfaces. Hand-computed from board 63.
 import { PFCC } from '../src/analysis/xlg/contractDemo.js';
+import * as E from '../src/engine/engine.js';
+import { withOpenSchedule, liveTarget, livePath } from '../src/workspace/logic/xlgContract.js';
 import { monitorRows, sourceSpread, drivingPath, interfaces } from '../src/analysis/xlg/cdMonitor.js';
 
 let pass = 0, fail = 0;
@@ -42,6 +44,14 @@ eq([I.interchange.cd, I.interchange.rftDue, I.interchange.forecast, I.interchang
 eq([I.storage.freeEnd, I.storage.loadOut, I.storage.paid], ['2026-11-27', '2027-02-05', 70], 'PC-34 storage: free to 27 Nov 2026, load-out 05 Feb 2027, 70 d paid');
 eq([I.seasonal.cds.filter((c) => c.inside).map((c) => c.key), I.seasonal.status, I.seasonal.clause], [['F#1/CD1'], 'draft', 'ExC4-20'], 'F#1 CD1 18 Feb 2027 inside 01 Nov-28 Feb, draft, ExC4-20');
 eq(interfaces(PFCC, { driver: 'airl' }).interchange.margin, 1, 'the margin follows the driver');
+
+// the open schedule as one more source and the live path into a mapped milestone (workspace/logic/xlgContract.js) on the engine's drag fig1
+const fig1 = E.buildDragFig1(), cpm1 = E.solveCPM(fig1), mapped = { ...PFCC, cds: { ...PFCC.cds, 'F#2/CD2': { ...PFCC.cds['F#2/CD2'], maps: { p6: 'C', spider: 'x' } } } };
+const live = withOpenSchedule(mapped, fig1, cpm1, '2027-03-01', { label: 'Open schedule', stamp: 'day grid' });
+eq([live.sources.length, live.sources[4].id, live.forecasts['F#2/CD2'].open, liveTarget(live, fig1, 'F#2/CD2')], [5, 'open', '2027-03-10', 'C'], 'a CD milestone mapped to activity C takes its finish (day 10) as source open');
+eq(withOpenSchedule(PFCC, fig1, cpm1, '2027-03-01', {}), PFCC, 'no mapped milestone: the contract as it was');
+eq(monitorRows(live, { driver: 'open' }).rows.find((x) => x.key === 'F#2/CD2').float, 12, 'driver open: F#2 CD2 float 22 Mar - 10 Mar = 12');
+eq(livePath(E, fig1, cpm1, '2027-03-01', 'C').map((a) => [a.id, a.drag]), [['C', 2], ['B', 5], ['A', 3]], 'live path C <- B <- A with drag to C (B 5, not the project drag 3)');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
