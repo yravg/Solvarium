@@ -1,4 +1,4 @@
-//! Report standard, HLV profile (RS-XLG.18): `app/src/analysis/xlg/stdHlv.js` (`liftRegister`, `setStatus`, `pileRegister`,
+//! Report standard, HLV profile (RS-XLG.19): `app/src/analysis/xlg/stdHlv.js` (`liftRegister`, `setStatus`, `pileRegister`,
 //! `hookup`, `weightedWbs` on the default `HLV_TEMPLATE`, `limitWindows`, `goAt`, `downtimeFlags`, `hlvKpis`). Integer arithmetic
 //! (tonnes, hundredths of DAF, weights in 1/10,000), half up. Same JSON in and out; golden-tested (`golden/xlg-std.json`).
 

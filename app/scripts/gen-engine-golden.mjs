@@ -538,7 +538,7 @@ files['xlg-cd.json'] = xlgCdGolden(); // RS-XLG.8
 files['xlg-field.json'] = xlgFieldGolden(); // RS-XLG.9
 files['xlg-contract.json'] = xlgContractGolden(); // RS-XLG.10
 files['xlg-dsv.json'] = xlgDsvGolden(); // RS-XLG.11-17
-files['xlg-std.json'] = xlgStdGolden(); // RS-XLG.18
+files['xlg-std.json'] = xlgStdGolden(); // RS-XLG.19
 mkdirSync(OUT, { recursive: true });
 let stale = 0;
 for (const [name, data] of Object.entries(files)) {

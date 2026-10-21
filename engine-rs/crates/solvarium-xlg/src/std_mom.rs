@@ -1,4 +1,4 @@
-//! Report standard, MOM and POB (RS-XLG.18): `app/src/analysis/xlg/stdMomPob.js` (`momItems`, `saveAction`, `mom`,
+//! Report standard, MOM and POB (RS-XLG.19): `app/src/analysis/xlg/stdMomPob.js` (`momItems`, `saveAction`, `mom`,
 //! `templateCheck`, `snapshotChecks`, `newBook`). A POB here is counts, roles and person refs only, never a name or an ID number.
 //! Not ported: `readPob` (it wraps `fieldPob.js` `pobRoster`, row 11's reader). Same JSON in and out; golden-tested
 //! (`golden/xlg-std.json`).

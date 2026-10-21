@@ -283,7 +283,7 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   `dsv_gantt`, `deliverables`, `archiveSheet`; Maps as `[key, value]` entries, V8 sort for the removal events). 58 cases over 14 functions
   (5 refusals) on the synthetic registers plus spool-name, gasket-text and fragnet edges. All equal. Refused: a text where a number is read,
   a register side that names a count (`scope`, `done`), a gasket rule named `bySealine`.
-- RS-XLG.18 (2026-10-21): modules `std_core`, `std_dsv`, `std_hlv`, `std_plv`, `std_mom` = the report standard v1.0 cores
+- RS-XLG.19 (2026-10-21): modules `std_core`, `std_dsv`, `std_hlv`, `std_plv`, `std_mom` = the report standard v1.0 cores
   `analysis/xlg/stdCore.js`, `stdDsv.js`, `stdHlv.js`, `stdPlv.js`, `stdMomPob.js` (DPR core, file names and revisions, coded time log,
   DSV / HLV / PLV profile blocks and KPI cards, MOM and POB checks, New book), same JSON, refusal values and error texts; `std_core::call`
   runs any of the 42 functions by its JS name. `golden/xlg-std.json` (`app/scripts/golden-xlg-std.mjs`, synthetic boards 56-60 data,

@@ -17,7 +17,7 @@
 //!   hour Gantt and hour CPM), [`dsv_revisions`] (`dsvRevisions.js`, cut-offs and the revision diff), [`dsv_log`] (`dsvLog.js`, the
 //!   Logbook and the Charter summary), [`dsv_registers`] (`dsvRegisters.js`, spools, Punch List, fragnet, deliverables).
 //! - [`std_core`], [`std_dsv`], [`std_hlv`], [`std_plv`], [`std_mom`] = `analysis/xlg/stdCore.js`, `stdDsv.js`, `stdHlv.js`,
-//!   `stdPlv.js`, `stdMomPob.js` (RS-XLG.18, `golden/xlg-std.json`): report standard v1.0, the DPR core, the vessel profiles,
+//!   `stdPlv.js`, `stdMomPob.js` (RS-XLG.19, `golden/xlg-std.json`): report standard v1.0, the DPR core, the vessel profiles,
 //!   MOM and POB; [`std_core::call`] runs any of them by its JS name.
 //!
 //! The workbook XML glue (reading cells, expanding shared formulas, writing cached values and `workbook.xml`) stays in JS.
