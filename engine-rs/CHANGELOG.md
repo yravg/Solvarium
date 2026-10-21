@@ -260,3 +260,16 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   interfaces), `cdRisk.js` (pDates, ldExposure, disputeReadings, eotTracker, paymentShifts) and `excChecks.js` (autoChecks, manualChecks,
   manualResult, attachEvidence, markPass, checkSummary, submissionCalendar, lookAhead), same JSON and error texts. `golden/xlg-contract.json`
   (`app/scripts/golden-xlg-contract.mjs`, synthetic PFCC / PFDD models stored once): 94 register, 28 monitor, 33 risk, 39 exc cases. All equal.
+- RS-XLG.11 (2026-10-21): module `dsv_time` = `analysis/xlg/dsvTime.js` (`tmin`, `fmtMin`: UTC minute stamps of the DSV book), and
+  `solvarium_xlg::dsv(name, args)`, one DSV book core by its JS name over its argument list as JSON (a Map as `[key, value]` entries, a Set
+  as a list); the WASM `xlg(name, input)` falls through to it. `golden/xlg-dsv.json` (`app/scripts/golden-xlg-dsv.mjs`, the synthetic book
+  of `xlg-dsv-synth.mjs`, seed 2026): 25 cases (9 refusals). All equal.
+- RS-XLG.12 (2026-10-21): module `dsv_gantt` = `analysis/xlg/dsvGantt.js` (`parseDuration`, `fmtDuration`, `openView`, `timescale`,
+  `scrollView`, `dataDateCheck`, `printSetup`, `decodeRows`, `summaryPct`, `locationColor`, `wbsColor`, `parseFormula`, `formulaLinks`,
+  `placeHours`: the hour CPM, Kahn order, same cycle / unknown task errors). 127 cases over 14 functions (19 refusals, 6 seeded
+  networks). All equal. A timescale over 1,000,000 columns is refused.
+- RS-XLG.13 (2026-10-21): module `dsv_revisions` = `analysis/xlg/dsvRevisions.js` (`parseSheetName`, `fileStamp`, `fnv`, `sheetStats`,
+  `readCutoffs`, `exportSheetName`, `finishTrend`, `similarity`, `pairKey`, `matchSheets`, `chainIds`, `revDiff`, `pickBaseline`; V8 sort
+  through `solvarium_airl::timsort`). 66 cases over 13 functions. All equal. Refused where the JS hangs or coerces: a sheet named with a
+  day its month never has (`DSV-Sch. 31-Feb`: the JS `readCutoffs` loops forever, dsvRevisions.js:80), `decisions: null`, more than
+  25,000,000 match cells.

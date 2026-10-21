@@ -415,18 +415,29 @@ mod tests {
         assert!(SearchRun::new(&c["input"].to_string(), r#"{"seed":-1,"iters":5}"#).is_err());
         assert!(SearchRun::new("{}", r#"{"seed":1,"iters":5}"#).is_err());
     }
+
+    #[test]
+    fn xlg_reaches_the_dsv_cores() {
+        assert_eq!(
+            super::xlg("parseDuration", r#"["3h20m"]"#),
+            r#"{"rows":[200]}"#
+        );
+        assert!(super::xlg("parseDuration", r#"["3hm"]"#).contains("not a duration: 3hm"));
+        assert!(super::xlg("nope", "[]").contains(r#""unsupported":true"#));
+    }
 }
 
 /// RS-XLG.5: one Excel Gantt Studio core of `solvarium_xlg` by its JS name (`sequenceCheck`, `remapNames`, `evalNtp`) over the same JSON:
 /// `{"rows":[out]}` (one result, so engineApi's `fieldsVia` door carries it), or `{"error":..,"unsupported":true}` (the JS function answers,
-/// and throws its own error for a refused input).
+/// and throws its own error for a refused input). RS-XLG.11-17: a DSV book core (`solvarium_xlg::dsv`, e.g. `parseDuration`, `readCutoffs`)
+/// takes its JS argument list as a JSON array.
 #[wasm_bindgen]
 pub fn xlg(name: &str, input: &str) -> String {
-    let run: fn(&Value) -> Result<Value, String> = match name {
-        "sequenceCheck" => solvarium_xlg::sequence_check,
-        "remapNames" => solvarium_xlg::remap_names,
-        "evalNtp" => solvarium_xlg::eval_ntp,
-        _ => return refuse(format!("unknown xlg core {name}")).to_string(),
+    let run = |v: &Value| match name {
+        "sequenceCheck" => solvarium_xlg::sequence_check(v),
+        "remapNames" => solvarium_xlg::remap_names(v),
+        "evalNtp" => solvarium_xlg::eval_ntp(v),
+        _ => solvarium_xlg::dsv(name, v).unwrap_or_else(|| Err(format!("unknown xlg core {name}"))),
     };
     serde_json::from_str::<Value>(input)
         .map_err(|e| format!("bad {name} input ({e})"))

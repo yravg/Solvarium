@@ -1,4 +1,4 @@
-//! Excel Gantt Studio cores, ported from the JavaScript of `app/` (RS-XLG.1..9; PRD `docs/plans/excel-gantt-studio.prd.md`).
+//! Excel Gantt Studio cores, ported from the JavaScript of `app/` (RS-XLG.1..13; PRD `docs/plans/excel-gantt-studio.prd.md`).
 //!
 //! The JavaScript modules stay the reference and the fallback; every function here takes and returns the same JSON and is
 //! golden-tested against it (`golden/xlg.json`, `golden/xlg-tracks.json`, `golden/xlg-cd.json`,
@@ -13,17 +13,30 @@
 //!   contract completion dates from NTPs and the planner's CD book.
 //! - [`contract`] = `analysis/xlg/cdRegister.js`, `cdMonitor.js`, `cdRisk.js` and `excChecks.js`: the CD register, time to each
 //!   open CD, risk / LDs / disputes / EoT / payments per CD, and the Exhibit C compliance checks of the Contract windows.
+//! - [`dsv`] = the DSV book cores by JS name (`golden/xlg-dsv.json`): [`dsv_time`] (`dsvTime.js`), [`dsv_gantt`] (`dsvGantt.js`, the
+//!   hour Gantt and hour CPM), [`dsv_revisions`] (`dsvRevisions.js`, cut-offs and the revision diff).
 //!
 //! The workbook XML glue (reading cells, expanding shared formulas, writing cached values and `workbook.xml`) stays in JS.
 
 pub mod cd;
 pub mod contract;
+pub mod dsv_gantt;
+pub mod dsv_revisions;
+pub mod dsv_time;
 pub mod names;
 pub mod ntp;
 pub mod sequence;
 pub mod tracks;
 
 pub use names::remap_names;
+
+/// One DSV book core (`analysis/xlg/dsv*.js`, `bookHealth.js`) by its JS name over its argument list as JSON; `None` for another name.
+/// A `Map` is a list of `[key, value]` entries both ways, a `Set` a list, and a callback the table it reads (see each module).
+pub fn dsv(name: &str, args: &serde_json::Value) -> Option<dsv_time::Out> {
+    dsv_time::call(name, args)
+        .or_else(|| dsv_gantt::call(name, args))
+        .or_else(|| dsv_revisions::call(name, args))
+}
 pub use ntp::eval_ntp;
 pub use sequence::{phase_of, platform_of, sequence_check};
 
