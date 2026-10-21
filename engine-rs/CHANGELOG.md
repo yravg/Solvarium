@@ -295,3 +295,9 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   and `rateBench.js` (month rate, tender estimate); one dispatcher `rates::run(fn, input)`, same JSON and error texts.
   `golden/xlg-rates.json` (`app/scripts/golden-xlg-rates.mjs`, synthetic library, seed 1515): 203 cases. All equal. The string helpers
   (template detection, one report per day, taxonomy, synthetic export, profile questions) stay in JS.
+- RS-XLG.18 (2026-10-21): module `rules` = the pure library core of `analysis/xlg/rulesStd.js` (`semverCmp`, `effectiveRules`,
+  `sectionCounts`, `ruleState`, `validate`, `kmQty`): inheritance company > client > project, override and origin marks, rule state and
+  validation, ADJ-01 km units; same JSON and error texts. `golden/xlg-rules.json` (`app/scripts/golden-xlg-rules.mjs`, the synthetic
+  library of `rulesDemo.js` once plus 25 seeded chains, seed 1407): 14 semver, 44 effectiveRules, 36 ruleState / validate, 48 kmQty
+  cases. All equal. `ruleState` now reads a range as [lo, hi] only when both bounds are numbers (else a list of options). Refused where
+  the JS would go on: `rules` not a list, a rule not an object, a rule id not text. Test vectors, edits, `.solstd` and Apply stay in JS.

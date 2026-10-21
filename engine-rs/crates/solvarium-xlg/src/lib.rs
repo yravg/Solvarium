@@ -20,6 +20,8 @@
 //! - [`std_core`], [`std_dsv`], [`std_hlv`], [`std_plv`], [`std_mom`] = `analysis/xlg/stdCore.js`, `stdDsv.js`, `stdHlv.js`,
 //!   `stdPlv.js`, `stdMomPob.js` (RS-XLG.19, `golden/xlg-std.json`): report standard v1.0, the DPR core, the vessel profiles,
 //!   MOM and POB; [`std_core::call`] runs any of them by its JS name.
+//! - [`rules`] = `analysis/xlg/rulesStd.js` (`semverCmp`, `effectiveRules`, `sectionCounts`, `ruleState`, `validate`, `kmQty`):
+//!   the standards library's inheritance and rule validation (`golden/xlg-rules.json`).
 //!
 //! The workbook XML glue (reading cells, expanding shared formulas, writing cached values and `workbook.xml`) stays in JS.
 
@@ -33,6 +35,7 @@ pub mod dsv_time;
 pub mod names;
 pub mod ntp;
 pub mod rates;
+pub mod rules;
 pub mod sequence;
 pub mod std_core;
 pub mod std_dsv;
