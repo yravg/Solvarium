@@ -395,7 +395,7 @@ function cases() {
       [null, 4, 'd', 'x', { f: '=A1' }], [null, null, 'e', -0, []], [null, 6, 'f', ' 0x10 '], [null, 7, '']] },
     { name: 'DSV-Sch. 3 Mar', rows: [] }, { name: 'DSV-Sch. (01-Mar)', rows: [['Task', 'Progress']] }, { name: 'DSV-Sch.', rows: [] }, { name: 'DSV-Sch. 09-Apr', hidden: true, rows: [] },
     { name: 'Logbook', rows: [['Date', 'End', 'Start', 'Activity type', 'Platform'], [0, { f: '=B4' }, 60, 'Dive', 'A'], [0, { v: 1, f: '=B5' }, 120, '#n/a', 'A'],
-      [0, { f: 5 }, 1500, '#N/A', 'B'], [0, {}, 1600, 'Dive', 'B'], [0, { f: '=B08' }, 1700, ' #N/A ', 'A'], ['x', 'Last Row', 3000], ['Last Row', 'ignored']],
+      [0, { f: 5 }, 1500, '#N/A', 'B'], [0, {}, 1600, 'Dive', 'B'], [0, { f: '=B02' }, 1700, ' #N/A ', 'A'], ['x', 'Last Row', 3000], ['Last Row', 'ignored']],
       validations: [{ range: 'D2:D9', list: '=#ref!' }, { range: 'D2:D9', list: 'ok' }] },
     { name: 'Lists', rows: [[], [null, null, 'Category Drop Down List.'], [null, null, 'Dive', 'Operational'], [null, null, '#N/A'], [null, null, 7, null], [null, null, '']],
       cf: [{ range: 'A1', formula: '=$C$3>0' }, { range: 'A1', formula: '=ABCD2' }, { range: '#ref!', formula: '1' }, { range: 'A2', formula: '=$AB$99999999999999999999+B0' }],

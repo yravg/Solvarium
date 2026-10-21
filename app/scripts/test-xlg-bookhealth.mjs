@@ -59,6 +59,11 @@ const unk = dsvBook(); unk.links = unk.links.map((l) => ({ ...l, found: null }))
 const lu = bookHealth(unk, readTemplate(unk), { dashStale, mentions: SPOOL_MENTIONS, spools }).find((f) => f.id === 'links');
 ok(lu && lu.severity === 'warning' && lu.count === 16 && /not checked/.test(lu.title), 'links the browser cannot check: 16 listed as not checked, not as dead');
 
+const back = dsvBook(), blg = back.sheets.find((s) => s.name === 'Logbook');
+blg.rows[9][2] = { v: null, f: '=B2' }; blg.rows[12][2] = { v: null, f: '=B13' };
+const RB = readTemplate(back), eb = bookHealth(back, RB, { mentions: SPOOL_MENTIONS, spools }).find((f) => f.id === 'end');
+ok(RB.log.rows[6].endRef === 0 && RB.log.rows[9].endRef === 0 && eb.count === 6 && eb.cells.includes('C10') && eb.cells.includes('C13'), 'an End formula that reads its own row or one above is listed, not a crash');
+
 // Fix selected changes only the 5 ticked findings
 const fixable = F.filter((f) => f.action === 'fix').map((f) => f.id);
 ok(fixable.join() === 'names,links,dropdown,end,cf', 'the 5 fixable findings');

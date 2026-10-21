@@ -296,7 +296,11 @@ pub fn read_template(book: Option<&Value>) -> Out {
                 let row = row_of(rows.get(r))?;
                 let end = fx(at(&h, row, "End"))?;
                 let end_ref = match end.strip_prefix("=B").filter(|d| digits(d)) {
-                    Some(d) => d.parse::<f64>().unwrap_or(f64::NAN) - 1.0 - uf(r),
+                    // the row the End formula reads; 0 when it is its own row or one above
+                    Some(d) => {
+                        let t = d.parse::<f64>().unwrap_or(f64::NAN) - 1.0;
+                        if t > uf(r) { t - uf(r) } else { 0.0 }
+                    }
                     None => 1.0,
                 };
                 let mut o = Map::new();
@@ -637,7 +641,7 @@ pub fn book_health(book: Option<&Value>, read: Option<&Value>, opts: Option<&Val
         }
         let two: Vec<&Value> = rows
             .iter()
-            .filter(|r| r.get("endRef").and_then(Value::as_f64) == Some(2.0))
+            .filter(|r| r.get("endRef").and_then(Value::as_f64) != Some(1.0))
             .collect();
         if !two.is_empty() {
             let cells_ = two
@@ -651,7 +655,7 @@ pub fn book_health(book: Option<&Value>, read: Option<&Value>, opts: Option<&Val
             fs.push(Finding {
                 id: "end",
                 severity: "warning",
-                title: "End points two rows down",
+                title: "End formula not on the next Start",
                 place: "Logbook C".into(),
                 count: two.len().into(),
                 cells: cells_,
