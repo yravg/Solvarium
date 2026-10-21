@@ -3,8 +3,8 @@
 // the synthetic activity chain of scripts/xlg-dsv-synth.mjs.
 import { parseSheetName, fileStamp, sheetStats, readCutoffs, exportSheetName, finishTrend, similarity, matchSheets, pairKey, chainIds, revDiff,
   pickBaseline } from '../src/analysis/xlg/dsvRevisions.js';
-import { tmin, fmtMin } from '../src/analysis/xlg/dsvTime.js';
-import { dsvChain, chainSheet, CUTOFFS, SCROLL, RENAMES, CAMPAIGN_START } from './xlg-dsv-synth.mjs';
+import { fmtMin } from '../src/analysis/xlg/dsvTime.js';
+import { dsvChain, chainSheet, dsvFolder, CUTOFFS, RENAMES, CAMPAIGN_START } from './xlg-dsv-synth.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };
@@ -12,33 +12,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } e
 const chain = dsvChain();
 const sheets = CUTOFFS.map((_, i) => chainSheet(chain, i));
 
-// ---- the folder: 23 files
-const STAMP = ['251205', '251213_1850', '251220', '251227', '260103', '260110', '260116', '260124'];
-const sheetOf = (i, rows = sheets[i]) => ({ name: CUTOFFS[i].sheet, scroll: SCROLL[i], stats: sheetStats(rows, CUTOFFS[i].dataDate) });
-const files = [];
-const file = (name, saved, active, sh) => files.push({ name, saved: typeof saved === 'number' ? saved : tmin(saved), active, sheets: sh });
-// held counts per cut-off: 1,2,1,2,1,2,1,1,1,6,2,3; 31-JAN lives only in the final file
-const extra = { 1: 1, 3: 1, 5: 1 };
-for (let i = 0; i < 8; i++) {
-  file(`DSV_Petrel_Sch_${STAMP[i]}.xlsx`, CUTOFFS[i].dataDate + 120, CUTOFFS[i].sheet, [sheetOf(i)]);
-  if (extra[i]) file(`DSV_Petrel_Sch_${STAMP[i].slice(0, 6)} (1).xlsx`, CUTOFFS[i].dataDate + 60, CUTOFFS[i].sheet, [sheetOf(i)]);
-}
-const s9 = sheets[9], st = (n) => sheetOf(9, s9.slice(0, n));
-file('DSV_Petrel_Sch_260206.xlsx', '2026-02-06 09:00', 'DSV-Sch. 06-FEB', [st(187)]);
-file('DSV_Petrel_Sch_260206 (2).xlsx', '2026-02-06 11:40', 'DSV-Sch. 06-FEB', [st(187)]);
-file('DSV_Petrel_Sch_260206 (7).xlsx', '2026-02-07 15:05', 'DSV-Sch. 06-FEB', [st(190)]);
-file('DSV_Petrel_Sch_260206 (12).xlsx', '2026-02-08 10:30', 'DSV-Sch. 06-FEB', [st(193)]);
-file('DSV_Petrel_Sch_260206 (19).xlsx', '2026-02-10 08:12', 'DSV-Sch. 06-FEB', [st(193)]);
-file('DSV_Petrel_Sch_260210.xlsx', '2026-02-10 09:30', 'DSV-Sch. 10-FEB', [sheetOf(10)]);
-file('DSV_Petrel_Sch_260214.xlsx', '2026-02-14 08:00', 'DSV-Sch. 14-FEB', [sheetOf(11)]);
-file('DSV_Petrel_Sch_260214 (1).xlsx', '2026-02-14 07:10', 'DSV-Sch. 14-FEB', [sheetOf(11)]);
-const tpl = (name, a, b) => ({ name, stats: sheetStats(sheets[0].slice(a, b), 0) });
-file('Tie-in templates.xlsx', '2026-01-05 10:00', 'Mech. Connector', [tpl('Mech. Connector', 0, 5), tpl('Post-PSD', 5, 9)]);
-file('Mech_Connector_template.xlsx', '2026-01-04 10:00', 'Mech. Connector', [tpl('Mech. Connector', 0, 5)]);
-file('Post-PSD_template.xlsx', '2026-01-04 11:00', 'Post-PSD', [tpl('Post-PSD', 5, 9)]);
-// the final book: 31-JAN, 06-FEB, 10-FEB hidden behind the active 14-FEB
-file('DSV_Petrel_Sch_260214_final.xlsx', '2026-02-14 09:20', 'DSV-Sch. 14-FEB',
-  [{ ...sheetOf(8), hidden: true }, { ...st(193), hidden: true }, { ...sheetOf(10), hidden: true }, sheetOf(11)]);
+const files = dsvFolder(sheets);
 
 const R = readCutoffs({ files, campaignStart: CAMPAIGN_START });
 const C = R.cutoffs;

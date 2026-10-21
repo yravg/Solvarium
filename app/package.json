@@ -194,6 +194,7 @@
     "test:xlg": "node scripts/test-xlg.mjs",
     "test:xlg-ui": "node scripts/test-xlg-ui.mjs",
     "test:xlg-contract-ui": "node scripts/test-xlg-contract-ui.mjs",
+    "test:xlg-dsv-ui": "node scripts/test-xlg-dsv-ui.mjs",
     "test:spider-rsc": "node scripts/test-spider-rsc.mjs",
     "test:spider-varload": "node scripts/test-spider-varload.mjs",
     "test:spider-avail": "node scripts/test-spider-avail.mjs",
