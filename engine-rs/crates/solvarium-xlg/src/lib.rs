@@ -1,4 +1,4 @@
-//! Excel Gantt Studio cores, ported from the JavaScript of `app/` (RS-XLG.1..14; PRD `docs/plans/excel-gantt-studio.prd.md`).
+//! Excel Gantt Studio cores, ported from the JavaScript of `app/` (RS-XLG.1..15; PRD `docs/plans/excel-gantt-studio.prd.md`).
 //!
 //! The JavaScript modules stay the reference and the fallback; every function here takes and returns the same JSON and is
 //! golden-tested against it (`golden/xlg.json`, `golden/xlg-tracks.json`, `golden/xlg-cd.json`,
@@ -15,7 +15,7 @@
 //!   open CD, risk / LDs / disputes / EoT / payments per CD, and the Exhibit C compliance checks of the Contract windows.
 //! - [`dsv`] = the DSV book cores by JS name (`golden/xlg-dsv.json`): [`dsv_time`] (`dsvTime.js`), [`dsv_gantt`] (`dsvGantt.js`, the
 //!   hour Gantt and hour CPM), [`dsv_revisions`] (`dsvRevisions.js`, cut-offs and the revision diff), [`dsv_log`] (`dsvLog.js`, the
-//!   Logbook and the Charter summary).
+//!   Logbook and the Charter summary), [`dsv_registers`] (`dsvRegisters.js`, spools, Punch List, fragnet, deliverables).
 //!
 //! The workbook XML glue (reading cells, expanding shared formulas, writing cached values and `workbook.xml`) stays in JS.
 
@@ -23,6 +23,7 @@ pub mod cd;
 pub mod contract;
 pub mod dsv_gantt;
 pub mod dsv_log;
+pub mod dsv_registers;
 pub mod dsv_revisions;
 pub mod dsv_time;
 pub mod names;
@@ -39,6 +40,7 @@ pub fn dsv(name: &str, args: &serde_json::Value) -> Option<dsv_time::Out> {
         .or_else(|| dsv_gantt::call(name, args))
         .or_else(|| dsv_revisions::call(name, args))
         .or_else(|| dsv_log::call(name, args))
+        .or_else(|| dsv_registers::call(name, args))
 }
 pub use ntp::eval_ntp;
 pub use sequence::{phase_of, platform_of, sequence_check};
