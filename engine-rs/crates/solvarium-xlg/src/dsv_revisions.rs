@@ -1,8 +1,8 @@
 //! Cut-offs read from DSV-Sch. sheet names and the revision diff with stable activity IDs (XLG-24..31), ported from
 //! `app/src/analysis/xlg/dsvRevisions.js`. The JS file header is the contract; sorts follow V8's (`solvarium_airl::timsort`).
 //!
-//! Refused where the JS differs from a finished answer: a cut-off sheet named for a day its month never has ('31-Feb'), which the JS
-//! year search never leaves, and a match table over 25 million cells.
+//! Refused where the JS differs from a finished answer: a match table over 25 million cells. A sheet named for a day its month never has
+//! ('31-Feb') is no cut-off, in both.
 
 use std::collections::{HashMap, HashSet};
 
@@ -15,6 +15,9 @@ use crate::dsv_time::{
     s0, same, space, trim, utc_min,
 };
 
+const MAX_DAY: [f64; 12] = [
+    31.0, 29.0, 31.0, 30.0, 31.0, 30.0, 31.0, 31.0, 30.0, 31.0, 30.0, 31.0,
+];
 const MONTHS: [&str; 12] = [
     "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
 ];
@@ -77,10 +80,11 @@ pub(crate) fn sheet_name(t: &str) -> Option<Option<(f64, f64)>> {
     if i != c.len() {
         return None;
     }
-    let mon = MONTHS.iter().position(|m| *m == mon3)?;
+    let idx = MONTHS.iter().position(|m| *m == mon3)?;
     #[allow(clippy::cast_precision_loss, reason = "0..11")]
-    let mon = (mon + 1) as f64;
-    Some((1.0..=31.0).contains(&day).then_some((day, mon))).filter(Option::is_some)
+    let mon = (idx + 1) as f64;
+    // a day the month never has ('31-Feb') is no cut-off; 29-Feb waits for a leap year
+    Some((1.0..=MAX_DAY[idx]).contains(&day).then_some((day, mon))).filter(Option::is_some)
 }
 
 /// `parseSheetName(name)` -> `{ day, mon }` | `{ bare: true }` | null.
@@ -243,17 +247,6 @@ pub fn read_cutoffs(o: Option<&Value>) -> Out {
                 Some((d, m)) => {
                     #[allow(clippy::cast_possible_truncation, reason = "1..31 and 1..12")]
                     let (d, m) = (d as i64, m as i64);
-                    if d > [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-                        .get(usize::try_from(m - 1).unwrap_or(0))
-                        .copied()
-                        .unwrap_or(31)
-                    {
-                        return Err(format!(
-                            "sheet {}: {d}-{} is not a day of any year",
-                            s(sname)?,
-                            MONTHS[usize::try_from(m - 1).unwrap_or(0)]
-                        ));
-                    }
                     let mut y = parts(start_day)?.0;
                     #[allow(clippy::cast_precision_loss, reason = "minutes of a calendar day")]
                     while !valid_day(y, m, d) || (day_of(y, m, d) as f64) < start_day {

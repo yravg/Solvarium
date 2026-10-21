@@ -8,7 +8,7 @@
 
 use std::path::PathBuf;
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 fn golden() -> Value {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../golden/xlg-dsv.json");
@@ -89,10 +89,13 @@ fn refusals() {
     let files = format!(
         r#"[{{"files":[{{"name":"a.xlsx","saved":1,"active":"DSV-Sch. 31-Feb","sheets":[{{"name":"DSV-Sch. 31-Feb","stats":{stats}}}]}}],"campaignStart":0}}]"#
     );
-    assert_eq!(
-        err("readCutoffs", &files),
-        "sheet DSV-Sch. 31-Feb: 31-feb is not a day of any year"
-    );
+    // 31-Feb is no cut-off: a fragment, as in the JS (which looped forever before)
+    let v: Value = serde_json::from_str(&files).expect("args");
+    let out = solvarium_xlg::dsv("readCutoffs", &v)
+        .expect("known fn")
+        .expect("ok");
+    assert_eq!(out["cutoffs"], json!([]));
+    assert_eq!(out["fragments"][0]["sheet"], "DSV-Sch. 31-Feb");
     assert!(
         err(
             "matchSheets",
