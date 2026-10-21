@@ -103,6 +103,8 @@
     "test:xlg-dsvgantt": "node scripts/test-xlg-dsvgantt.mjs",
     "test:xlg-dsvrevisions": "node scripts/test-xlg-dsvrevisions.mjs",
     "test:xlg-dsvlog": "node scripts/test-xlg-dsvlog.mjs",
+    "test:xlg-dsvregisters": "node scripts/test-xlg-dsvregisters.mjs",
+    "test:xlg-dsvdash": "node scripts/test-xlg-dsvdash.mjs",
     "test:scenario-xlsx": "node scripts/test-scenario-xlsx.mjs",
     "test:xlsx-templates": "node scripts/test-xlsx-templates.mjs",
     "test:xlg-reports": "node scripts/test-xlg-reports.mjs",
