@@ -322,4 +322,5 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   250 rows; moved tables, missing sentinel) and two small hand-made books (anchors, cell kinds, CF references, shapes, unchecked and
   dead links); the golden grows to 3.2 MB. All equal. Refused where the JS coerces or throws: a list or an object where a text is read,
   a row that is no list, a pivot `cacheRows` that is no number, a non-number log `end` on a non-empty log, a fractional column or
-  `maxCells`, a non-number End row in `fixOps`.
+  `maxCells`, a non-number End row in `fixOps`. An End formula that reads its own row or one above gives `endRef` 0 and joins the
+  `end` finding (renamed 'End formula not on the next Start') in both; it made the JS `dayCheck` throw before.
