@@ -56,6 +56,7 @@ jobs:
       - run: npm run test:xlg-dsvregisters
       - run: npm run test:xlg-dsvdash
       - run: npm run test:xlg-rules
+      - run: npm run test:xlg-std
       - run: npm run test:scenario-xlsx
       - run: npm run test:progress
       - run: npm run test:projects
