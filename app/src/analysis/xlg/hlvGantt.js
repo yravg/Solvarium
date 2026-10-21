@@ -136,7 +136,7 @@ export function moveWithLock({ acts, closedUntil, id, delta }) {
   return { acts: [...by.values()], moved, refused };
 }
 
-/** 'Stairways and gratings 楼梯与格栅' -> { en, local }: the local text starts at the first character above U+2E7F (CJK, Thai ...). */
+/** 'Stairways and gratings 通道与平台' -> { en, local }: the local text starts at the first character above U+2E7F (CJK, Thai ...). */
 export function splitText(s) {
   const t = String(s || ''), i = [...t].findIndex(c => c.codePointAt(0) > 0x2e7f);
   if (i < 0) return { en: t.trim(), local: '' };
