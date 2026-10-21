@@ -30,6 +30,10 @@ export const RELEASES = [
       s('F128', 'f128', 'DPR to schedule window.')),
     e('XLG-128', 'new', 'POB, actions and gates', 'POB against beds from a POB list without its name, passport or ID columns; the action register from the MOMs read; the MWS chain holds an install without its certificate.',
       s('F129', 'f129', 'POB, actions and gates window.')),
+    gap(e('XLG-140', 'new', 'Report standards', 'One report standard per vessel type on synthetic samples: the DPR core with its 14 sections, the DSV, HLV and PLV blocks with their KPIs, MOM and POB, the file naming check and revisions with a reason and sign-off.',
+      s('F134', 'f134', 'Report standards window.')), 'The workbook templates are not written yet; the samples are synthetic.'),
+    gap(e('XLG-159', 'new', 'New book', 'Start a project in three steps: project code, time zone and cut-off, vessels with their profile, then the R0 file names by the naming rule. A file already in the folder is never overwritten.',
+      s('F135', 'f135', 'New book window.')), 'Names only: the files are named, not written.'),
   ] },
   { id: 'xlg-contract', date: '2026-10-21', title: 'Solvarium Contract: completion dates, time to CD, risk and Exhibit C', entries: [
     e('XLG-167', 'new', 'Contract dates', 'The CD register of the contract: every CD with basis, required and stated date, delta, actual or driver forecast, LD reference and the milestones it maps to; the NTP register with the chain and the broken campaign interval, key dates, a dated and sourced CD history, the scope tree with struck items, and one CD as terms beside the four bases. Export to Excel.',
