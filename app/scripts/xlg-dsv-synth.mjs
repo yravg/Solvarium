@@ -173,3 +173,186 @@ export function dsvGanttSheets(chain = dsvChain()) {
   });
   return { cur, old, typedOver, open };
 }
+
+// ---- the Logbook (boards 29 / 30): 1,880 start-only rows, 25-Oct-25 00:00 to 16-Feb-26 00:00, the contract's 38 activity types
+export const CATEGORIES = [['Operational', 1], ['Weather', 0.9], ['Standby (Operator)', 0.85], ['Standby (Contractor)', 0], ['Breakdown', 1], ['Mob/Demob', 1]];
+const OP_TYPES = ['Spool tie-in - Divers', 'Metrology - Divers', 'Bolt tensioning - Divers', 'Spool removal - Divers', 'Riser clamp install', 'Seabed preparation',
+  'ROV survey', 'Diver survey', 'Marine growth removal', 'Lift and lower spool', 'Rigging and deck prep', 'Bell run', 'Decompression', 'Spool fabrication on deck',
+  'CP survey', 'Flooding and gauging', 'Pre-commissioning support', 'Leak test - Operator scope', 'Valve operation - CPY witness', 'Work boat transfer - divers'];
+export const LOG_TYPES = [
+  ...OP_TYPES.map((t) => [t, 'Operational']), ['Intra-field transit', 'Operational'],
+  ['WOW', 'Weather'], ['Weather standby at location', 'Weather'],
+  ...['Waiting on permit - CPY', 'Waiting on Operator instruction', 'Platform shutdown delay', 'Operator SIMOPS hold', 'Waiting on Operator materials', 'Grey area'].map((t) => [t, 'Standby (Operator)']),
+  ...['Waiting on equipment - CTR', 'Waiting on crew - CTR', 'Waiting on spares - CTR'].map((t) => [t, 'Standby (Contractor)']),
+  ...['Breakdown - Diving (CTR)', 'Breakdown - Vessel DP', 'Breakdown - Crane', 'Breakdown - ROV'].map((t) => [t, 'Breakdown']),
+  ['Mobilisation', 'Mob/Demob'], ['Jetty trip', 'Mob/Demob'],
+].map(([type, category]) => ({ type, category, account: category === 'Standby (Contractor)' ? 'Contractor A' : 'Operator B' }));
+export const LOG_START = tmin('2025-10-25 00:00'), LOG_END = tmin('2026-02-16 00:00');
+const DAY = 1440;
+// hours per month (Oct..Feb) and category (board 30)
+const MONTH_H = { Operational: [82, 546, 484, 524, 254], Weather: [0, 66, 118, 96, 32], 'Standby (Operator)': [14, 52, 70, 64, 36], 'Standby (Contractor)': [0, 22, 36, 28, 12],
+  Breakdown: [0, 18, 20, 16, 10], 'Mob/Demob': [72, 16, 16, 16, 16] };
+const TRANSIT_H = [6, 18, 18, 21, 15]; // of Operational; Feb includes the 3 h of the last row
+const PLATFORM_H = [['PB-01', 276], ['PB-02', 336], ['PB-03', 228], ['PB-04', 432], ['PB-06', 168], ['PB-05', 372]]; // work order of the Operational hours
+const SL_OF = { 'PB-01': 'SL-01', 'PB-02': 'SL-02', 'PB-03': 'SL-03', 'PB-04': 'SL-04', 'PB-05': 'SL-05', 'PB-06': 'SL-05' };
+const monthOf = (t) => { const d = new Date(t * 60000); return (d.getUTCFullYear() - 2025) * 12 + d.getUTCMonth() - 9; }; // Oct-25 = 0
+const CAT_OF = Object.fromEntries(LOG_TYPES.map((t) => [t.type, t.category]));
+
+// the fixed rows (clean log, with the 00:00 continuations)
+function fixedLogRows() {
+  const f = [];
+  const fx = (s, e, type, desc, x = {}) => f.push({ s: tmin(s), e: tmin(e), type, desc, fixed: true, ...x });
+  fx('2025-10-25 00:00', '2025-10-26 00:00', 'Mobilisation', 'Mobilise DSV Petrel at base, sea trials');
+  fx('2025-10-26 00:00', '2025-10-27 00:00', 'Mobilisation', 'Load spools and baskets, saturation system checks');
+  fx('2025-10-27 00:00', '2025-10-28 00:00', 'Mobilisation', 'Transit base to field PFBB');
+  // 7 of the 8 days that end without a 00:00 split (the 8th is in the tail): [day, hours before midnight, hours after, type]
+  for (const [d, pre, x, type] of [['2025-11-08', 2, 1.5, 'WOW'], ['2025-11-21', 2, 2.5, 'WOW'], ['2025-11-29', 3, 2, 'Waiting on Operator instruction'],
+    ['2025-12-12', 2, 3.5, 'WOW'], ['2025-12-24', 2, 1, 'Waiting on equipment - CTR'], ['2026-01-06', 2, 3, 'WOW'], ['2026-01-19', 2, 2.5, 'Waiting on Operator instruction']]) {
+    const mid = tmin(d + ' 00:00') + DAY, desc = type === 'WOW' ? 'Hs above the dive limit' : 'Holding for the next instruction';
+    f.push({ s: mid - pre * H, e: mid, type, desc, fixed: true });
+    f.push({ s: mid, e: mid + x * H, type, desc, fixed: true, cont: true });
+  }
+  // End two rows down: once where it adds 1.5 h (03-Nov), three times before a zero-duration row where it changes nothing
+  fx('2025-11-03 10:00', '2025-11-03 13:00', 'Diver survey', 'As-found survey PB-01 riser base', { endRef: 2 });
+  fx('2025-11-03 13:00', '2025-11-03 14:30', 'Waiting on spares - CTR', 'Waiting on HPU seal kit');
+  for (const d of ['2025-11-18 08:00', '2025-12-15 14:00', '2026-02-10 09:00']) {
+    const s = tmin(d);
+    f.push({ s, e: s + 2 * H, type: 'Rigging and deck prep', desc: 'Rig lift frame on deck', fixed: true, endRef: 2 });
+    f.push({ s: s + 2 * H, e: s + 2 * H, type: 'Work boat transfer - divers', desc: 'Crew change by work boat, logged at the same time', fixed: true });
+  }
+  // Grey area: 6 rows, 9.5 h, two without a note
+  fx('2025-11-14 09:00', '2025-11-14 11:00', 'Grey area', 'Operator radio silence during platform drill', { note: 'Agreed as Operator standby, MoM 15-Nov' });
+  fx('2025-12-02 15:00', '2025-12-02 16:30', 'Grey area', 'Crane crossing waiting on platform', { note: 'Operator instruction by email' });
+  fx('2025-12-20 07:00', '2025-12-20 08:00', 'Grey area', 'Holding for SIMOPS clearance', { note: 'SIMOPS log ref 44' });
+  fx('2026-01-07 14:00', '2026-01-07 15:30', 'Grey area', 'Waiting at PB-03 for access', { platform: 'PB-03', note: '' });
+  fx('2026-01-29 03:00', '2026-01-29 05:00', 'Grey area', 'Holding at PB-05 for line-up', { platform: 'PB-05', note: '' });
+  fx('2026-02-05 11:00', '2026-02-05 12:30', 'Grey area', 'Operator permit query', { note: 'Permit office confirmed delay' });
+  // the last days as on board 29 (from 13-Feb 06:00)
+  const tl = (s, e, type, desc, x) => fx(s, e, type, desc, { sealine: 'SL-04', platform: 'PB-05', tail: true, ...x });
+  tl('2026-02-13 06:00', '2026-02-13 09:30', 'Spool tie-in - Divers', 'Install spool 3, rigging', { spool: 'Spool 3', act: 169 });
+  tl('2026-02-13 09:30', '2026-02-13 10:00', 'WOW', 'Current building, divers to bell');
+  tl('2026-02-13 10:00', '2026-02-13 14:00', 'WOW', 'Current above 1.5 kn, divers out');
+  tl('2026-02-13 14:00', '2026-02-14 00:00', 'Spool tie-in - Divers', 'Install spool 3 (CS)', { spool: 'Spool 3', act: 169 });
+  tl('2026-02-14 00:00', '2026-02-14 02:00', 'Spool tie-in - Divers', 'Install spool 3, flange 2 make-up', { spool: 'Spool 3', act: 169 });
+  tl('2026-02-14 02:00', '2026-02-14 09:00', 'Spool tie-in - Divers', 'Bolt tensioning flange 1500# R71', { spool: 'Spool 3', act: 170 });
+  tl('2026-02-14 09:00', '2026-02-14 11:00', 'Spool tie-in - Divers', 'Flange 2 gasket check before tensioning', { spool: 'Spool 3', act: 169 });
+  tl('2026-02-14 11:00', '2026-02-14 13:00', 'Breakdown - Diving (CTR)', 'Dive system HPU fault, divers on surface', { spool: 'Spool 3', act: 170 });
+  tl('2026-02-14 13:00', '2026-02-14 20:00', 'Spool tie-in - Divers', 'Bolt tensioning resumed at flange 2', { spool: 'Spool 3', act: 170 });
+  tl('2026-02-14 20:00', '2026-02-15 00:00', 'Waiting on permit - CPY', 'PB-05 shutdown permit not issued', { sealine: '', act: 171 });
+  tl('2026-02-15 00:00', '2026-02-15 04:00', 'Waiting on permit - CPY', 'PB-05 shutdown permit not issued', { sealine: '', act: 171, cont: true });
+  tl('2026-02-15 04:00', '2026-02-15 09:00', 'WOW', 'Swell 2.6 m Hs above the dive limit', { sealine: '' });
+  tl('2026-02-15 09:00', '2026-02-15 17:00', 'Leak test - Operator scope', 'Leak test SL-04 spool 3 at 1.25 x design', { spool: 'Spool 3', act: 173 });
+  tl('2026-02-15 17:00', '2026-02-15 21:00', 'Valve operation - CPY witness', 'Valve line-up by Operator', { act: 174 });
+  tl('2026-02-15 21:00', '2026-02-16 00:00', 'Intra-field transit', 'Move to PB-04 (92.5m)', { sealine: '', platform: 'PB-04', act: 175 });
+  return f.sort((a, b) => a.s - b.s || a.e - b.e);
+}
+
+/** the typed Logbook: { rows: [{ start, type, desc, sealine, platform, spool, act, note, endRef }], clean (with the 8 splits), end, onHire, lookup } */
+export function dsvLog() {
+  const fixed = fixedLogRows();
+  const days = (LOG_END - LOG_START) / DAY;
+  // budgets in minutes per month: the other categories as chunks, Operational fills the rest
+  const CHUNK = { Weather: 4, 'Standby (Operator)': 2, 'Standby (Contractor)': 2, Breakdown: 2, 'Mob/Demob': 4, Transit: 3 };
+  const TYPE_OF = { Weather: ['WOW', 'Weather standby at location'], 'Standby (Operator)': ['Waiting on permit - CPY', 'Waiting on Operator instruction', 'Platform shutdown delay', 'Operator SIMOPS hold', 'Waiting on Operator materials'],
+    'Standby (Contractor)': ['Waiting on equipment - CTR', 'Waiting on crew - CTR', 'Waiting on spares - CTR'], Breakdown: ['Breakdown - Vessel DP', 'Breakdown - Crane', 'Breakdown - ROV', 'Breakdown - Diving (CTR)'],
+    'Mob/Demob': ['Jetty trip'], Transit: ['Intra-field transit'] };
+  const left = {};
+  for (const [c] of CATEGORIES) if (c !== 'Operational') left[c] = MONTH_H[c].map((h) => h * H);
+  left.Transit = TRANSIT_H.map((h) => h * H);
+  for (const r of fixed) {
+    const c = r.type === 'Intra-field transit' ? 'Transit' : CAT_OF[r.type];
+    if (c !== 'Operational') left[c][monthOf(r.s)] -= r.e - r.s;
+  }
+  // free time per day
+  const free = [];
+  for (let d = 0; d < days; d++) {
+    const a = LOG_START + d * DAY, b = a + DAY, iv = [];
+    let t = a;
+    for (const r of fixed) if (r.e > a && r.s < b && r.e > r.s) { if (r.s > t) iv.push([t, r.s]); t = Math.max(t, r.e); }
+    if (t < b) iv.push([t, b]);
+    free.push(iv);
+  }
+  const cap = free.map((iv) => iv.reduce((s, [a, b]) => s + b - a, 0));
+  // the chunks of each month on evenly spaced days with free time
+  const chunks = free.map(() => []);
+  for (const c of Object.keys(left)) left[c].forEach((m, mi) => {
+    if (m < 0) throw new Error(`log synth: fixed rows exceed ${c} in month ${mi}`);
+    const dd = [];
+    for (let d = 0; d < days; d++) if (monthOf(LOG_START + d * DAY) === mi && cap[d] >= 8 * H) dd.push(d);
+    const size = CHUNK[c] * H, n = Math.ceil(m / size);
+    for (let j = 0; j < n; j++) {
+      const len = Math.min(size, m - j * size);
+      let at = Math.floor(((j + 0.5) * dd.length) / n), tries = 0;
+      while (chunks[dd[at]].reduce((s, x) => s + x.len, 0) + len > cap[dd[at]] - 4 * H) { at = (at + 1) % dd.length; if (++tries > dd.length) throw new Error('log synth: month full'); }
+      chunks[dd[at]].push({ c, len, type: TYPE_OF[c][j % TYPE_OF[c].length] });
+    }
+  });
+  // lay out each day: Operational pieces between the chunks, poured into the free intervals
+  const rows = fixed.map((r) => ({ ...r }));
+  let opN = 0;
+  for (let d = 0; d < days; d++) {
+    if (!cap[d]) continue;
+    const cs = chunks[d], opTotal = cap[d] - cs.reduce((s, x) => s + x.len, 0);
+    const base = Math.floor(opTotal / (cs.length + 1) / 30) * 30;
+    const pieces = [{ c: 'Operational', len: opTotal - base * cs.length }];
+    for (const x of cs) pieces.push(x, { c: 'Operational', len: base });
+    let iv = 0, t = free[d][0][0];
+    for (const p of pieces) {
+      let rem = p.len;
+      const type = p.c === 'Operational' ? OP_TYPES[opN++ % 17] : p.type;
+      while (rem > 0) {
+        if (t >= free[d][iv][1]) { iv++; t = free[d][iv][0]; }
+        const len = Math.min(rem, free[d][iv][1] - t, 6 * H);
+        rows.push({ s: t, e: t + len, type, desc: p.c === 'Transit' ? 'Move to next platform' : type === 'Jetty trip' ? 'Jetty trip for crew change and stores' : 'Work at platform' });
+        t += len; rem -= len;
+      }
+    }
+  }
+  rows.sort((a, b) => a.s - b.s || a.e - b.e);
+  // platform by the order of the work hours (the tail is fixed), splitting a row that crosses a platform boundary
+  const bounds = [];
+  { let acc = 0; for (const [p, h] of PLATFORM_H) { acc += h * H; bounds.push([p, acc]); } }
+  bounds[bounds.length - 1][1] -= 43.5 * H; // the PB-05 work of the tail is fixed
+  const out = [];
+  let run = 0, pi = 0;
+  for (const r of rows) {
+    const work = CAT_OF[r.type] === 'Operational' && r.type !== 'Intra-field transit' && !r.tail;
+    if (work && pi < bounds.length - 1 && run + (r.e - r.s) > bounds[pi][1]) {
+      if (r.fixed) throw new Error('log synth: a platform change falls in a fixed row: ' + r.desc);
+      const cut = r.s + (bounds[pi][1] - run);
+      if (cut > r.s) out.push({ ...r, e: cut, platform: bounds[pi][0] });
+      pi++;
+      out.push({ ...r, s: cut, platform: bounds[pi][0] });
+      run += r.e - r.s;
+      continue;
+    }
+    if (work) run += r.e - r.s;
+    out.push({ ...r, platform: r.platform || bounds[pi][0] });
+  }
+  if (run !== bounds[bounds.length - 1][1]) throw new Error('log synth: platform hours ' + run / H);
+  // row counts: split the longest free Operational rows until grey row 1 sits at index 1414, grey row 2 at 1658 and the log has 1,888 rows
+  const greyAt = [tmin('2026-01-07 14:00'), tmin('2026-01-29 03:00')];
+  const seg = (lo, hi, want) => {
+    for (;;) {
+      const idx = [];
+      out.forEach((r, i) => { if (r.s >= lo && r.s < hi) idx.push(i); });
+      if (idx.length === want) return;
+      if (idx.length > want) throw new Error(`log synth: ${idx.length} rows, want ${want}`);
+      const cand = idx.filter((i) => !out[i].fixed && CAT_OF[out[i].type] === 'Operational' && out[i].e - out[i].s >= H)
+        .sort((a, b) => (out[b].e - out[b].s) - (out[a].e - out[a].s) || a - b);
+      if (!cand.length) throw new Error('log synth: nothing left to split');
+      const r = out[cand[0]], mid = r.s + Math.floor((r.e - r.s) / 60) * 30;
+      out.splice(cand[0], 1, { ...r, e: mid }, { ...r, s: mid, desc: r.desc + ', continued' });
+    }
+  };
+  seg(LOG_START, greyAt[0], 1414);
+  seg(greyAt[0] + 1, greyAt[1], 1658 - 1414 - 1);
+  seg(greyAt[1] + 1, LOG_END, 1888 - 1658 - 1);
+  // activity links: the tail rows plus the first 1,401 other Operational rows
+  let linked = 0;
+  for (const r of out) if (!r.tail && !r.cont && CAT_OF[r.type] === 'Operational' && linked < 1401) { r.act = 1 + Math.floor((linked * 168) / 1401); linked++; }
+  const clean = out.map((r) => ({ start: r.s, type: r.type, desc: r.desc, sealine: r.sealine ?? SL_OF[r.platform] ?? '', platform: r.platform, spool: r.spool || '', act: r.act ?? null,
+    note: r.note ?? '', endRef: r.endRef || 1, cont: !!r.cont }));
+  const typed = clean.filter((r) => !r.cont).map(({ cont, ...r }) => r);
+  return { rows: typed, clean, end: LOG_END, onHire: LOG_START, lookup: LOG_TYPES, acts: { 170: { plannedMin: 12 * H } } };
+}
