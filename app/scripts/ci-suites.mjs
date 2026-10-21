@@ -91,6 +91,7 @@ export const FAST = [
   'test:xlg-tracks', // XLG-8 vessel tracks core
   'test:xlg-cd', // XLG-171..173 CD rule engine
   'test:xlg-field', // XLG-100..139 field reports and daily monitoring cores
+  'test:xlg-dsvgantt', // XLG-20..23 DSV hourly Gantt core
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
