@@ -56,10 +56,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-20 | Hourly timescale and view (F-SCH-01..08, F-SCH-23) | the sheet opens at 4 h columns 06:00 to 06:00, the data-date line sits at 14-Feb 06:00, ±1 d / ±7 d move the view 6 / 42 columns and the PDF repeats the header and task columns on A3 |
-| XLG-21 | Activity columns, hours and summaries (F-SCH-09, 10, 12, 13, 21, 22, 24, 25; standard 6.2) | "19h", "3h20m" and "0.79d" give the same duration, rows with actual dates never move, the 3-level WBS colours by level and summary % shows AVERAGE and duration-weighted |
-| XLG-22 | Status, categories, buffers and windows (F-SCH-14..20) | none of the 12 coded rows keeps its code as progress, buffer rows are out of the weights, location colours per platform and the PB-05 window shows as a band with SNET / FNLT |
-| XLG-23 | Links from cell formulas (F-SCH-11) | all 205 tasks have a link source (168 formula, 31 older sheet, 6 open start) and each of the 211 links names the formula it came from |
+| XLG-20 | Hourly timescale and view (F-SCH-01..08, F-SCH-23) | the sheet opens at 4 h columns 06:00 to 06:00, the data-date line sits at 14-Feb 06:00, ±1 d / ±7 d move the view 6 / 42 columns and the PDF repeats the header and task columns on A3 (built 0feac148, cfb71bac) |
+| XLG-21 | Activity columns, hours and summaries (F-SCH-09, 10, 12, 13, 21, 22, 24, 25; standard 6.2) | "19h", "3h20m" and "0.79d" give the same duration, rows with actual dates never move, the 3-level WBS colours by level and summary % shows AVERAGE and duration-weighted (built 0feac148, cfb71bac) |
+| XLG-22 | Status, categories, buffers and windows (F-SCH-14..20) | none of the 12 coded rows keeps its code as progress, buffer rows are out of the weights, location colours per platform and the PB-05 window shows as a band with SNET / FNLT (built 0feac148, cfb71bac) |
+| XLG-23 | Links from cell formulas (F-SCH-11) | all 205 tasks have a link source (168 formula, 31 older sheet, 6 open start) and each of the 211 links names the formula it came from (built 0feac148, cfb71bac) |
 
 **Board 27 Cut-offs from sheet names** (`DsvCutoffs.dc.html`). Must show:
 - One revision per DSV-Sch. sheet found anywhere in the folder, ordered by the data date read from the sheet name, never by the "(NN)" file suffix
@@ -71,10 +71,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-24 | Folder import and sheet-name revisions (F-REV-01, 02, 10; §4.4 step 1; standard 6.1) | the 23-file folder gives exactly 12 cut-offs in date order, the visible active sheet is the current revision and Mech. Connector / Post-PSD land as fragments |
-| XLG-25 | Data date and year (F-REV-03; §4.4 step 2) | Dec reads 2025 and Jan / Feb 2026 from the 12-Oct-25 start, a bare "DSV-Sch." takes the file-name date, an hhmm in the file name sets the time and a scroll offset more than 1 d off is marked |
-| XLG-26 | Duplicates and edited-in-place cut-offs (F-REV-09; §4.4 step 7) | each cut-off names its kept file, 06-FEB shows the warning with its 3 states, and a revision exports as a new sheet named DSV-Sch. 2026-02-14 |
-| XLG-27 | Finish trend (F-REV-06) | the chart plots the 12 forecast finishes with the 06-Mar 19:00 peak at 03-Jan and 28-Feb 10:00 now, and the bars show tasks complete 9 to 188 |
+| XLG-24 | Folder import and sheet-name revisions (F-REV-01, 02, 10; §4.4 step 1; standard 6.1) | the 23-file folder gives exactly 12 cut-offs in date order, the visible active sheet is the current revision and Mech. Connector / Post-PSD land as fragments (partly built 7bef9ffc, cfb71bac: the window reads the sample folder; importing a folder of books is open) |
+| XLG-25 | Data date and year (F-REV-03; §4.4 step 2) | Dec reads 2025 and Jan / Feb 2026 from the 12-Oct-25 start, a bare "DSV-Sch." takes the file-name date, an hhmm in the file name sets the time and a scroll offset more than 1 d off is marked (built 7bef9ffc, 4223a706, cfb71bac) |
+| XLG-26 | Duplicates and edited-in-place cut-offs (F-REV-09; §4.4 step 7) | each cut-off names its kept file, 06-FEB shows the warning with its 3 states, and a revision exports as a new sheet named DSV-Sch. 2026-02-14 (built 7bef9ffc, cfb71bac) |
+| XLG-27 | Finish trend (F-REV-06) | the chart plots the 12 forecast finishes with the 06-Mar 19:00 peak at 03-Jan and 28-Feb 10:00 now, and the bars show tasks complete 9 to 188 (built 7bef9ffc, cfb71bac) |
 
 **Board 28 Revision diff and activity match** (`DsvRevDiff.dc.html`). Must show:
 - Any two of the 12 cut-offs side by side: each activity's task text and finish on both sides, Δ to the previous and Δ to the baseline in hours, coloured by slip
@@ -86,10 +86,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-28 | Side-by-side cut-offs with slip in hours (F-REV-05; §4.4 steps 5-6) | any two cut-offs list every activity's finish on both sides with Δ prev and Δ base in hours, amber up to 24 h and red beyond |
-| XLG-29 | Added / removed / renamed / moved / progress (F-REV-07) | 31-JAN → 14-FEB counts 43 added, 14 removed, 9 renamed, 61 moved and 41 progress changed, and 153 + 9 + 14 = 176, 153 + 9 + 43 = 205 |
-| XLG-30 | Stable IDs and the fuzzy confirm list (F-REV-08; §4.4 step 4) | IDs from 05-DEC survive every later cut-off, pairs below 0.85 wait for a click, and the repeated "Move to PB-04" never shows the −412 h shift |
-| XLG-31 | Baseline choice (F-REV-04; standard 6.2 revision rule) | the baseline defaults to 05-DEC, another cut-off or a named baseline can be picked, and no later import moves it |
+| XLG-28 | Side-by-side cut-offs with slip in hours (F-REV-05; §4.4 steps 5-6) | any two cut-offs list every activity's finish on both sides with Δ prev and Δ base in hours, amber up to 24 h and red beyond (built 7bef9ffc, cfb71bac) |
+| XLG-29 | Added / removed / renamed / moved / progress (F-REV-07) | 31-JAN → 14-FEB counts 43 added, 14 removed, 9 renamed, 61 moved and 41 progress changed, and 153 + 9 + 14 = 176, 153 + 9 + 43 = 205 (built 7bef9ffc, cfb71bac) |
+| XLG-30 | Stable IDs and the fuzzy confirm list (F-REV-08; §4.4 step 4) | IDs from 05-DEC survive every later cut-off, pairs below 0.85 wait for a click, and the repeated "Move to PB-04" never shows the −412 h shift (built 7bef9ffc, cfb71bac) |
+| XLG-31 | Baseline choice (F-REV-04; standard 6.2 revision rule) | the baseline defaults to 05-DEC, another cut-off or a named baseline can be picked, and no later import moves it (built 7bef9ffc, cfb71bac) |
 
 **Board 29 Logbook: 24 h time log** (`DsvLogbook.dc.html`). Must show:
 - The Logbook sheet as typed: Date and Start only; End, Dur and the charter category shown as calculated (End = next Start, +1 day across midnight)
@@ -101,10 +101,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-32 | Start-only log grid (F-LOG-01, 06, 08; standard 6.3) | typing a Start fills the row above's End and Dur, midnight adds a day, rows zebra by day and the view opens on the last 7 days |
-| XLG-33 | 24 h day check and the 00:00 split (F-LOG-02, 09) | the 17 days list their cause, Fix adds 8 splits and repairs 1 End formula, every day reads 24.0 h, and a breakdown row closes only at an Operational row on the same location |
-| XLG-34 | Activity type picker and structured fields (F-LOG-03, 04, 07) | the type drop-down offers the 38 contract types (no #REF), sealine / platform / spool pick from the registers and each row colours by its charter category |
-| XLG-35 | Log rows to schedule actuals, live stats (F-LOG-05, 10) | a row takes an activity ID, activity 170 shows 02:00 / 20:00 / 16.0 h, Mob/Demob reads 136 h and the hours panel equals the log total 2,736 h |
+| XLG-32 | Start-only log grid (F-LOG-01, 06, 08; standard 6.3) | typing a Start fills the row above's End and Dur, midnight adds a day, rows zebra by day and the view opens on the last 7 days (built 85a05fb5, cfb71bac) |
+| XLG-33 | 24 h day check and the 00:00 split (F-LOG-02, 09) | the 17 days list their cause, Fix adds 8 splits and repairs 1 End formula, every day reads 24.0 h, and a breakdown row closes only at an Operational row on the same location (partly built 85a05fb5, cfb71bac: the 00:00 splits and End fixes are listed, not written into the book) |
+| XLG-34 | Activity type picker and structured fields (F-LOG-03, 04, 07) | the type drop-down offers the 38 contract types (no #REF), sealine / platform / spool pick from the registers and each row colours by its charter category (built 85a05fb5, cfb71bac) |
+| XLG-35 | Log rows to schedule actuals, live stats (F-LOG-05, 10) | a row takes an activity ID, activity 170 shows 02:00 / 20:00 / 16.0 h, Mob/Demob reads 136 h and the hours panel equals the log total 2,736 h (built 85a05fb5, cfb71bac) |
 
 **Board 30 Charter classification** (`DsvCharter.dc.html`). Must show:
 - The Charter lookup: 38 activity types in 6 categories, each with its account (Operator B or Contractor A) and paid share, 0 unmapped
@@ -116,10 +116,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-36 | Type to category lookup, account and the Grey-area note (F-PAY-01, 02, 03) | all 38 types map to a category and an account, and a Grey-area row without a note blocks the claim |
-| XLG-37 | Hours and day-rate cost per category per day and month (F-PAY-04) | the month columns add up to 2,736 h and USD 5,142,800 at USD 48,000 a day with the paid share per category |
-| XLG-38 | Allowances and the charter period (F-PAY-05, 06) | breakdown shows 64 of 91.2 h, Operator standby 236 of 288 h, and no log hour falls outside on hire 25-Oct-25 00:00 to off hire |
-| XLG-39 | Standby claim summary sheet | Write charter sheet rewrites the Charter summary in place with values only: claim 548 h, USD 962,800, by month, and the Logbook is unchanged |
+| XLG-36 | Type to category lookup, account and the Grey-area note (F-PAY-01, 02, 03) | all 38 types map to a category and an account, and a Grey-area row without a note blocks the claim (built 85a05fb5, cfb71bac) |
+| XLG-37 | Hours and day-rate cost per category per day and month (F-PAY-04) | the month columns add up to 2,736 h and USD 5,142,800 at USD 48,000 a day with the paid share per category (built 85a05fb5, cfb71bac) |
+| XLG-38 | Allowances and the charter period (F-PAY-05, 06) | breakdown shows 64 of 91.2 h, Operator standby 236 of 288 h, and no log hour falls outside on hire 25-Oct-25 00:00 to off hire (built 85a05fb5, cfb71bac) |
+| XLG-39 | Standby claim summary sheet | Write charter sheet rewrites the Charter summary in place with values only: claim 548 h, USD 962,800, by month, and the Logbook is unchanged (partly built 85a05fb5, cfb71bac: the sheet downloads as .xlsx; rewriting it in place in the book is open) |
 
 ### 7. DSV dashboard, registers and checks
 
@@ -133,11 +133,11 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-40 | Computed spool step table: steps from Gantt + Spools, spool-type styles, shutdown tag, weighted block and overall % (F-DASH-02, -04, -05, -06, -10) | T20 = 91.2 % over 92.5 d and no step date is typed |
-| XLG-41 | Snapshots per cut-off: previous + today = cumulative from two revisions; report date and DPR No. from the data date (F-DASH-01, -03) | Step-8 shows 50 + 30 = 80 % and DPR 113 |
-| XLG-42 | KPI cards and live spool counts per sealine from Logbook and Spools (F-DASH-07, -08) | the cards add to the 2,736 log hours and counts equal the register |
-| XLG-43 | Stale-value check: typed cells vs the Gantt, dates over 1 h flagged, Use computed / Keep typed + note (F-QA-07) | 5 findings list and Use computed rewrites only them |
-| XLG-44 | DPR block fed by the book + write-back in the same layout (F-DASH-11, F-IO-02) | Write changes 64 cells, keeps CF and columns, block shows 5 open punch items |
+| XLG-40 | Computed spool step table: steps from Gantt + Spools, spool-type styles, shutdown tag, weighted block and overall % (F-DASH-02, -04, -05, -06, -10) | T20 = 91.2 % over 92.5 d and no step date is typed (built 1fde7761, cfb71bac) |
+| XLG-41 | Snapshots per cut-off: previous + today = cumulative from two revisions; report date and DPR No. from the data date (F-DASH-01, -03) | Step-8 shows 50 + 30 = 80 % and DPR 113 (built 1fde7761, cfb71bac) |
+| XLG-42 | KPI cards and live spool counts per sealine from Logbook and Spools (F-DASH-07, -08) | the cards add to the 2,736 log hours and counts equal the register (built 1fde7761, cfb71bac) |
+| XLG-43 | Stale-value check: typed cells vs the Gantt, dates over 1 h flagged, Use computed / Keep typed + note (F-QA-07) | 5 findings list and Use computed rewrites only them (built 1fde7761, cfb71bac) |
+| XLG-44 | DPR block fed by the book + write-back in the same layout (F-DASH-11, F-IO-02) | Write changes 64 cells, keeps CF and columns, block shows 5 open punch items (partly built 1fde7761, cfb71bac: the writes are listed; writing them into the book is open) |
 
 **Board 32 S-curve planned vs actual** (`DsvSCurve.dc.html`). Must show:
 - Weights in planned work days (92.5 d), the same weights the Dashboard uses
@@ -149,11 +149,11 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-45 | Step weights and planned curve from a chosen baseline cut-off, period ends that follow the data date (F-SC-01, F-SC-03) | the planned line reads 18.0 / 58.5 / 92.0 / 97.1 / 100 from DSV-Sch. 05-DEC |
-| XLG-46 | Actual curve from cut-off snapshots and the forecast from the current cut-off (F-SC-01) | actual = 91.2 % at 14 Feb and the forecast reaches 100 % on 28 Feb 10:00 |
-| XLG-47 | Spools-completed count curve beside the % curve (F-SC-02) | the counts are 4 / 16 / 27 / 30 and equal the installed + recovered spools in the register |
-| XLG-48 | Log charts, live: operational days per platform and time by charter category, no pivot cache (F-SC-04, F-QA-05) | the bars add to 78.75 d and the split to 2,736 h |
-| XLG-49 | Write the S-Curve sheet: data table + native chart in the book, the typed sheet kept hidden (F-IO-02) | the chart is a native Excel chart over A2:F10 and S-Curve (typed) still exists |
+| XLG-45 | Step weights and planned curve from a chosen baseline cut-off, period ends that follow the data date (F-SC-01, F-SC-03) | the planned line reads 18.0 / 58.5 / 92.0 / 97.1 / 100 from DSV-Sch. 05-DEC (built 1fde7761, cfb71bac) |
+| XLG-46 | Actual curve from cut-off snapshots and the forecast from the current cut-off (F-SC-01) | actual = 91.2 % at 14 Feb and the forecast reaches 100 % on 28 Feb 10:00 (built 1fde7761, cfb71bac) |
+| XLG-47 | Spools-completed count curve beside the % curve (F-SC-02) | the counts are 4 / 16 / 27 / 30 and equal the installed + recovered spools in the register (built 1fde7761, cfb71bac) |
+| XLG-48 | Log charts, live: operational days per platform and time by charter category, no pivot cache (F-SC-04, F-QA-05) | the bars add to 78.75 d and the split to 2,736 h (built 1fde7761, cfb71bac) |
+| XLG-49 | Write the S-Curve sheet: data table + native chart in the book, the typed sheet kept hidden (F-IO-02) | the chart is a native Excel chart over A2:F10 and S-Curve (typed) still exists (partly built 1fde7761, cfb71bac: the data table downloads as .xlsx; the native chart in the book is open) |
 
 **Board 33 Spool register** (`SpoolRegister.dc.html`). Must show:
 - The Spools sheet as a register: one row per spool (30 new + 6 removals), segment, flow from / to, flanges, gaskets, dry weight, fabrication type
@@ -165,11 +165,11 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-50 | Spool register linked to the Gantt by spool ID, status live, removal / closing / GN / existing styles, Registers dropdown (F-SPL-01, F-DASH-07, -10) | SP-04-07 shows 80 % from the Gantt and 26 / 30 new installed |
-| XLG-51 | Flange class to gasket rule table and computed tie-in counts that replace the typed ones (F-SPL-02, F-SPL-03) | the rule gives 35 R70 + 9 R71, 0 CHECK, and the counts match 44 / 37 / 7 / 5 / 9 |
-| XLG-52 | Removal spools with optional weight, recovery status and an event log per spool (F-SPL-04, F-DASH-09) | R-04-2 lists wet stored 05 Jan and the planned recovery, weight TBC flagged |
-| XLG-53 | Spool name-variant merge to the register ID, sealine-aware (F-QA-04) | 51 rows merge to SP-04-02 and the 18 SL-02 rows go to SP-02-02 |
-| XLG-54 | Pipeline property sheet, chain diagram per sealine, lift weight vs vessel crane (F-SPL-05, -06, -07) | the SL-04 chain draws 8 spools from flow from / to and the 21.4 t lift shows 43 % of 50 t |
+| XLG-50 | Spool register linked to the Gantt by spool ID, status live, removal / closing / GN / existing styles, Registers dropdown (F-SPL-01, F-DASH-07, -10) | SP-04-07 shows 80 % from the Gantt and 26 / 30 new installed (built 1fde7761, dd124e15, cfb71bac) |
+| XLG-51 | Flange class to gasket rule table and computed tie-in counts that replace the typed ones (F-SPL-02, F-SPL-03) | the rule gives 35 R70 + 9 R71, 0 CHECK, and the counts match 44 / 37 / 7 / 5 / 9 (built 1fde7761, cfb71bac) |
+| XLG-52 | Removal spools with optional weight, recovery status and an event log per spool (F-SPL-04, F-DASH-09) | R-04-2 lists wet stored 05 Jan and the planned recovery, weight TBC flagged (built 1fde7761, cfb71bac) |
+| XLG-53 | Spool name-variant merge to the register ID, sealine-aware (F-QA-04) | 51 rows merge to SP-04-02 and the 18 SL-02 rows go to SP-02-02 (built 1fde7761, cfb71bac) |
+| XLG-54 | Pipeline property sheet, chain diagram per sealine, lift weight vs vessel crane (F-SPL-05, -06, -07) | the SL-04 chain draws 8 spools from flow from / to and the 21.4 t lift shows 43 % of 50 t (built 1fde7761, cfb71bac) |
 
 **Board 34 Punch list and repair sub-schedule** (`PunchRepair.dc.html`). Must show:
 - The Punch List sheet with its own columns (No., topic, related to, description, action, recorded by, date, status) plus Owner and Due
@@ -181,9 +181,9 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-55 | Punch list linked to location / spool / activity, owner, due, open / closed counts for the Dashboard, close with the sealine handover (F-PUN-01) | P-03 opens Gantt row 171 and the Dashboard shows 5 open, 2 due before 22 Feb |
-| XLG-56 | Repair sub-schedule as a fragnet: 14 chained steps read from the hidden sheet, own 4 h zoom, summary bar and FS links in the main Gantt (F-MECH-01) | the summary reads 70 h and moving its predecessor moves all 14 steps |
-| XLG-57 | Deliverables register from the leftover sheet: item, format, due and received per scope, or archive (F-DEL-01) | Use as deliverables list shows the 64 rows with 1 received and Archive hides the sheet without deleting it |
+| XLG-55 | Punch list linked to location / spool / activity, owner, due, open / closed counts for the Dashboard, close with the sealine handover (F-PUN-01) | P-03 opens Gantt row 171 and the Dashboard shows 5 open, 2 due before 22 Feb (built 1fde7761, cfb71bac) |
+| XLG-56 | Repair sub-schedule as a fragnet: 14 chained steps read from the hidden sheet, own 4 h zoom, summary bar and FS links in the main Gantt (F-MECH-01) | the summary reads 70 h and moving its predecessor moves all 14 steps (built 1fde7761, cfb71bac) |
+| XLG-57 | Deliverables register from the leftover sheet: item, format, due and received per scope, or archive (F-DEL-01) | Use as deliverables list shows the 64 rows with 1 received and Archive hides the sheet without deleting it (partly built 1fde7761, cfb71bac: the archive steps are listed, not applied to the book) |
 
 **Board 35 Workbook health check** (`BookHealth.dc.html`). Must show:
 - One dialog over the open book listing every problem the reader found, worst first, with a count and where it is
@@ -195,8 +195,8 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-58 | Workbook health check with Fix / Ignore per finding and what is written (F-QA-01, -02, -03, -05, -06, -08, -09) | the DSV book lists 12 findings with these counts and Fix selected changes only the 5 ticked findings |
-| XLG-59 | Template reader + import report: tables found by anchors, logbook to the Last Row sentinel, type lookup, report sheet (F-IO-01, F-IO-03; extraction map 6.4) | the anchors read 205 / 1,880 / 38 / 36 / 5 rows and Solvarium Report lists every finding |
+| XLG-58 | Workbook health check with Fix / Ignore per finding and what is written (F-QA-01, -02, -03, -05, -06, -08, -09) | the DSV book lists 12 findings with these counts and Fix selected changes only the 5 ticked findings (partly built c9e3877c, cfb71bac: the fixes are listed as writes, not applied to the book) |
+| XLG-59 | Template reader + import report: tables found by anchors, logbook to the Last Row sentinel, type lookup, report sheet (F-IO-01, F-IO-03; extraction map 6.4) | the anchors read 205 / 1,880 / 38 / 36 / 5 rows and Solvarium Report lists every finding (built c9e3877c, f82d42d1, cfb71bac) |
 
 ### 8. HLV book: the new standard
 
