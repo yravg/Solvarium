@@ -307,3 +307,12 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   62 cases over 17 functions (5 refusals) on the synthetic Dashboard and S-curve plus stale-check, curve and sheet edges; the 1,880-row log
   is compacted (adjacent rows of one type and platform merged) so the golden stays at 1.8 MB. All equal. Refused: a text where a number is
   read, a `logCharts` platform outside A-Z, 0-9, space and hyphen (byte order = `localeCompare` only there), more than 12,000 period ends.
+- RS-XLG.21 (2026-10-21): modules `field_time`, `field_issue`, `hlv_gantt`, `hlv_lifts`, `hlv_hookup`, `hlv_simops`, `hlv_dash` = the HLV book
+  cores `analysis/xlg/{fieldTime,fieldIssue,hlvGantt,hlvLifts,hlvHookup,hlvSimops,hlvDash}.js` (52 functions), same JSON and error texts.
+  `golden/xlg-hlv.json` (`app/scripts/golden-xlg-hlv.mjs`, synthetic HLV Aurora book only): 1076 cases (356 sample and edge cases incl. 91
+  refusals, 720 seeded synthetic calls, seed 9091). All equal. `localeCompare` ported for printable ASCII only; a text where the JS adds
+  (string concatenation) is refused.
+- RS-XLG.22 (2026-10-21): modules `plv_kp`, `plv_lay_log`, `plv_tally`, `plv_cross`, `plv_dash` = the PLV book cores
+  `analysis/xlg/{plvKp,plvLayLog,plvTally,plvCross,plvDash}.js` (34 functions), same JSON and error texts. `golden/xlg-plv.json`
+  (`app/scripts/golden-xlg-plv.mjs`, synthetic PLB Kestrel book only): 891 cases (131 sample and edge cases, 760 seeded synthetic calls,
+  seed 4243; 17 refusals). All equal.
