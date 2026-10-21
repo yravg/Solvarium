@@ -6,6 +6,7 @@ import * as H from '../src/analysis/xlg/stdHlv.js';
 import * as P from '../src/analysis/xlg/stdPlv.js';
 import * as M from '../src/analysis/xlg/stdMomPob.js';
 import * as X from '../src/analysis/xlg/stdDemo.js';
+import * as V from '../src/analysis/xlg/stdView.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('PASS  ' + m); } else { fail++; console.log('FAIL  ' + m); } };
@@ -218,6 +219,16 @@ ok(nb.files.every(f => /^P2-[A-Z]{3}_[A-Za-z]+_[A-Z0-9-]+_270301_R0\.(xlsx|docx)
 const again = M.newBook(X.NEW_BOOK, ['P2-DSV_Petrel_POB_270301_R0.xlsx']);
 eq([again.files.length, again.skipped.map(f => f.name)], [11, ['P2-DSV_Petrel_POB_270301_R0.xlsx']], 'XLG-159 an existing file is never overwritten');
 eq([M.newBook({ ...X.NEW_BOOK, prj: 'p 2' }).ok, M.newBook({ ...X.NEW_BOOK, tz: 'UTC+7' }).ok, M.newBook({ ...X.NEW_BOOK, first: '2027-02-30' }).ok], [false, false, false], 'XLG-159 bad project code, zone or first cut-off refused');
+
+// ---- F134 window model (stdView.js): every tab reads the cores on the samples
+const cv = V.coreView('DSV');
+eq([cv.fields.length, cv.check.ok, cv.coverage.ok, cv.day.label, cv.file], [33, true, true, '13 Feb 06:00 - 14 Feb 06:00', 'P1-DSV_Petrel_DPR-0113_260214_R0.xlsx'], 'F134 core tab: 33 fields, check and coverage, report day, file name');
+ok(['HLV', 'PLV'].every(k => V.coreView(k).coverage.ok), 'F134 core tab: HLV and PLV samples cover the core');
+const dv = V.dsvView(), hv = V.hlvView(), pv = V.plvView(), mv = V.momView();
+eq([dv.totals.bottom, dv.spools.total.installed], [226, 27], 'F134 DSV tab: bottom time 226 min, 27 spools installed');
+eq([hv.wbs.pct, hv.condor.total], [81.2, 1150], 'F134 HLV tab: weighted WBS 81.2 %, Condor 1150 h');
+eq([pv.day.joints, pv.close.perDay], [78, [30, 47, 44, 52]], 'F134 PLV tab: 78 joints on the day, close-out joints per day');
+eq([mv.no, mv.items.length, mv.pob.read], ['MOM-0113', 9, ['POB']], 'F134 MOM tab: MOM-0113, 9 items, only the POB sheet read');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
