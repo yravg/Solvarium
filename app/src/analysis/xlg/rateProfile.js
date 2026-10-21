@@ -1,0 +1,200 @@
+// XLG-207..210, 215, 216 vessel profiles and rate statistics (row 15, boards 71 and 73; PRD docs/plans/xlg-rates.prd.md). Pure: JSON in,
+// JSON out, no Date, no randomness; Rust twin engine-rs/crates/solvarium-xlg/src/rates.rs (golden/xlg-rates.json).
+//
+// Rate basis rule (binding): every rate carries basis 'direct h' | 'window' | 'production h' | 'calendar day', a unit and its normalisers.
+//   Two bases are never mixed without a factor: production h <-> calendar day through u = production h / 24 (convertRate); direct h <->
+//   window only through a stored factor. Anything else throws ('basis mix refused').
+// Percentiles: Hyndman & Fan type 9 (approximately unbiased for normal data): h = (n + 1/4) p + 3/8 (1-based), x[floor h] + (h - floor h)
+//   (x[floor h + 1] - x[floor h]), clamped to the first / last value. cv = population standard deviation / mean. Values print rounded half
+//   up: P-values, mean and steady rates to 1 decimal, cv to 2, the learning factor to 1.
+// Daily series row: { date, dpr, line, qty (joints, integer), prodMin?, flag: 'full' | 'start-up' | 'laydown' | 'partial' | 'wow' | 'transit',
+//   cell }. P-values on 'full' days only for a full-days curve; the other flags stay in the series and are counted out (flagged).
+// curveStats(values) -> { n, p10, p50, p90, mean, cv }   (an empty list gives n 0 and nulls)
+// seriesCurve(series, { filter: 'all' | 'full' }) -> curveStats + { flagged, trace: [dpr] (the rows it was made from) }
+// learning(series, { firstN = 3, steadyTo = 8 }) -> { first, steady, factor, byDay: [mean qty of lay day i over the lines] }
+//   lay days of a line = its series rows with qty > 0 in date order; first = mean of lay days 1..firstN pooled over the lines; steady = mean
+//   of byDay[firstN + 1 .. steadyTo] (the plateau of the learning chart); factor = steady / first.
+// powerFit(xs, ys) -> { a, b }: y = a x^b through the first and the last point (the learning curve quoted from the first to the last line),
+//   b = ln(y_n / y_1) / ln(x_n / x_1), a = y_1 / x_1^b, both to 2 decimals. lnDet / expDet are series evaluations so JS and Rust give the
+//   same bits (no platform Math.log / Math.pow).
+// convertRate({ value, basis, unit }, to, { u, factor }) -> { value, basis, factor, how }
+// Library: { vessels: [{ id, name, type, project, jointM, ..., versions: [{ v, made, from, frozenFor: tender | null, curves: [curve] }] }] }
+//   librarySummary(lib) -> { vessels, curves, rows: [{ id, name, project, version, state, curves }] } (latest version of each vessel)
+//   importActuals(lib, vesselId, { made, from, curves }) -> { lib, v, created }: writes into the latest version when it is not frozen,
+//   else makes v + 1; a frozen version is never changed (it is copied, not edited). citedVersion(lib, tender) -> { vessel, v } | null
+// mapActivities(lines, rules, confirmed) -> { rows: [{ text, type, conf, how: 'confirmed' | 'rule' | 'none' }], mapped, confirm: [text] }
+//   rules: [{ type, words: [..], conf }] first rule whose every word is in the text wins; confirmed: { [normalised text]: type } (conf 1).
+//   A line under 0.80 waits in the confirm list.
+// syntheticExport(vessel, { index }) -> { vessel, replaced: [[from, to]] }: vessel name -> <type>-NN, project -> PKG-A, field -> FIELD-1,
+//   lines in name order -> LINE-1.., source files -> SRC-001..; tenders keep their own ids.
+// dropPersonal(rows, fields) -> { rows, dropped: { [field]: count } }: the personal fields are removed before a row is kept; only counts leave.
+
+export const BASES = ['direct h', 'window', 'production h', 'calendar day'];
+export const FLAGS = ['full', 'start-up', 'laydown', 'partial', 'wow', 'transit'];
+export const CONFIRM_BELOW = 0.8;
+
+export const r1 = (x) => Math.floor(x * 10 + 0.5) / 10;
+export const r2 = (x) => Math.floor(x * 100 + 0.5) / 100;
+
+const LN2 = 0.6931471805599453;
+export function lnDet(x) {
+  if (!(x > 0) || !Number.isFinite(x)) throw new Error('ln of a value that is not positive: ' + x);
+  let k = 0;
+  while (x >= 1.5) { x /= 2; k++; }
+  while (x < 0.75) { x *= 2; k--; }
+  const s = (x - 1) / (x + 1), s2 = s * s;
+  let term = s, sum = 0;
+  for (let i = 1; i < 60; i += 2) { sum += term / i; term *= s2; }
+  return 2 * sum + k * LN2;
+}
+export function expDet(x) {
+  const k = Math.floor(x / LN2 + 0.5), r = x - k * LN2;
+  let term = 1, sum = 1;
+  for (let i = 1; i < 30; i++) { term = term * r / i; sum += term; }
+  for (let i = 0; i < k; i++) sum *= 2;
+  for (let i = 0; i > k; i--) sum /= 2;
+  return sum;
+}
+
+export function quantile(sorted, p) {
+  const n = sorted.length;
+  if (!n) return null;
+  const h = (n + 0.25) * p + 0.375, lo = Math.floor(h);
+  if (lo < 1) return sorted[0];
+  if (lo >= n) return sorted[n - 1];
+  return sorted[lo - 1] + (h - lo) * (sorted[lo] - sorted[lo - 1]);
+}
+
+export function curveStats(values) {
+  for (const v of values) if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error('rate value is not a number: ' + v);
+  const s = [...values].sort((a, b) => a - b), n = s.length;
+  if (!n) return { n: 0, p10: null, p50: null, p90: null, mean: null, cv: null };
+  let sum = 0;
+  for (const v of s) sum += v;
+  const mean = sum / n;
+  let ss = 0;
+  for (const v of s) ss += (v - mean) * (v - mean);
+  const cv = mean ? Math.sqrt(ss / n) / mean : null;
+  return { n, p10: r1(quantile(s, 0.1)), p50: r1(quantile(s, 0.5)), p90: r1(quantile(s, 0.9)), mean: r1(mean), cv: cv == null ? null : r2(cv) };
+}
+
+function checkSeries(series) {
+  for (const d of series) {
+    if (!Number.isInteger(d.qty) || d.qty < 0) throw new Error(`${d.dpr || d.date}: quantity is not a whole number: ${d.qty}`);
+    if (!FLAGS.includes(d.flag)) throw new Error(`${d.dpr || d.date}: unknown day flag: ${d.flag}`);
+  }
+}
+
+export function seriesCurve(series, { filter = 'all' } = {}) {
+  checkSeries(series);
+  const use = filter === 'full' ? series.filter(d => d.flag === 'full') : series;
+  return { ...curveStats(use.map(d => d.qty)), flagged: series.length - use.length, trace: use.map(d => d.dpr) };
+}
+
+export function learning(series, { firstN = 3, steadyTo = 8 } = {}) {
+  checkSeries(series);
+  const lines = [];
+  for (const d of series) {
+    if (d.qty <= 0) continue;
+    let l = lines.find(x => x.id === d.line);
+    if (!l) lines.push(l = { id: d.line, q: [] });
+    l.q.push(d.qty);
+  }
+  const byDay = [];
+  for (let i = 0; i < steadyTo; i++) {
+    const c = lines.filter(l => l.q.length > i).map(l => l.q[i]);
+    byDay.push(c.length ? c.reduce((a, b) => a + b, 0) / c.length : null);
+  }
+  const first = lines.flatMap(l => l.q.slice(0, firstN)), plateau = byDay.slice(firstN).filter(v => v != null);
+  if (!first.length || !plateau.length) return { first: null, steady: null, factor: null, byDay: byDay.map(v => (v == null ? null : r1(v))) };
+  const f = first.reduce((a, b) => a + b, 0) / first.length, s = plateau.reduce((a, b) => a + b, 0) / plateau.length;
+  return { first: r1(f), steady: r1(s), factor: r1(s / f), byDay: byDay.map(v => (v == null ? null : r1(v))) };
+}
+
+export function powerFit(xs, ys) {
+  const n = xs.length;
+  if (n !== ys.length || n < 2) throw new Error('a power fit needs two or more points');
+  if (xs[0] === xs[n - 1]) throw new Error('a power fit needs two different x values');
+  const b = lnDet(ys[n - 1] / ys[0]) / lnDet(xs[n - 1] / xs[0]);
+  return { a: r2(ys[0] / expDet(b * lnDet(xs[0]))), b: r2(b) };
+}
+
+export function convertRate(rate, to, { u = null, factor = null } = {}) {
+  const from = rate.basis;
+  if (!BASES.includes(from)) throw new Error('rate has no basis: shown, never fed or compared');
+  if (!BASES.includes(to)) throw new Error('unknown basis: ' + to);
+  if (from === to) return { value: rate.value, basis: to, factor: 1, how: 'same basis' };
+  const pc = (a, b) => (from === a && to === b);
+  if (pc('production h', 'calendar day') || pc('calendar day', 'production h')) {
+    if (!(u > 0)) throw new Error(`basis mix refused: ${from} to ${to} needs the utilisation u = production h / 24`);
+    const k = 24 * u;
+    return { value: from === 'production h' ? rate.value * k : rate.value / k, basis: to, factor: k, how: `u ${u} = production h / 24` };
+  }
+  if (factor > 0) return { value: rate.value * factor, basis: to, factor, how: 'stored factor' };
+  throw new Error(`basis mix refused: ${from} to ${to} without a stored factor`);
+}
+
+const latest = (v) => v.versions[v.versions.length - 1];
+export function librarySummary(lib) {
+  const rows = lib.vessels.map(v => {
+    const l = latest(v);
+    return { id: v.id, name: v.name, project: v.project, version: 'v' + l.v, state: l.frozenFor ? 'frozen ' + l.frozenFor : l.state || 'live', curves: l.curves.length };
+  });
+  return { vessels: rows.length, curves: rows.reduce((s, r) => s + r.curves, 0), rows };
+}
+
+export function importActuals(lib, vesselId, { made, from, curves }) {
+  const i = lib.vessels.findIndex(v => v.id === vesselId);
+  if (i < 0) throw new Error('unknown vessel: ' + vesselId);
+  for (const c of curves) if (!BASES.includes(c.basis)) throw new Error(`${c.id}: a rate curve needs its basis`);
+  const v = lib.vessels[i], l = latest(v), created = !!l.frozenFor;
+  const merge = (old) => [...old.filter(c => !curves.some(n => n.id === c.id)), ...curves];
+  const next = created ? { v: l.v + 1, made, from, frozenFor: null, state: 'draft', curves: merge(l.curves) } : { ...l, made, from, curves: merge(l.curves) };
+  const versions = created ? [...v.versions, next] : [...v.versions.slice(0, -1), next];
+  const vessels = lib.vessels.map((x, k) => (k === i ? { ...v, versions } : x));
+  return { lib: { ...lib, vessels }, v: next.v, created };
+}
+
+export function citedVersion(lib, tender) {
+  for (const v of lib.vessels) for (const x of v.versions) if (x.frozenFor === tender) return { vessel: v.id, v: x.v };
+  return null;
+}
+
+const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9.&]+/g, ' ').trim();
+export function mapActivities(lines, rules, confirmed = {}) {
+  const rows = lines.map(text => {
+    const k = norm(text);
+    if (confirmed[k]) return { text, type: confirmed[k], conf: 1, how: 'confirmed' };
+    const words = new Set(k.split(' '));
+    const r = rules.find(x => x.words.every(w => words.has(w)));
+    return r ? { text, type: r.type, conf: r.conf, how: 'rule' } : { text, type: null, conf: 0, how: 'none' };
+  });
+  return { rows, mapped: rows.length, confirm: rows.filter(r => r.conf < CONFIRM_BELOW).map(r => r.text) };
+}
+export const confirmKey = norm;
+
+export function syntheticExport(vessel, { index = 1 } = {}) {
+  const pairs = [[vessel.name, `${vessel.type}-${String(index).padStart(2, '0')}`]];
+  if (vessel.project) pairs.push([vessel.project, 'PKG-A']);
+  if (vessel.field) pairs.push([vessel.field, 'FIELD-1']);
+  [...(vessel.lines || [])].sort().forEach((l, k) => pairs.push([l, 'LINE-' + (k + 1)]));
+  (vessel.sourceFiles || []).forEach((f, k) => pairs.push([f, 'SRC-' + String(k + 1).padStart(3, '0')]));
+  pairs.sort((a, b) => b[0].length - a[0].length);
+  const swap = (s) => { let t = s; for (const [a, b] of pairs) t = t.split(a).join(b); return t; };
+  const walk = (x) => (typeof x === 'string' ? swap(x) : Array.isArray(x) ? x.map(walk) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, walk(v)])) : x);
+  const { lines, sourceFiles, ...rest } = vessel;
+  return { vessel: walk(rest), replaced: pairs.map(p => [p[0], p[1]]).sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)) };
+}
+
+export function dropPersonal(rows, fields) {
+  const dropped = Object.fromEntries(fields.map(f => [f, 0]));
+  const out = rows.map(r => {
+    const o = {};
+    for (const [k, v] of Object.entries(r)) {
+      if (!fields.includes(k)) { o[k] = v; continue; }
+      dropped[k] += Array.isArray(v) ? v.length : v == null || v === '' ? 0 : 1;
+    }
+    return o;
+  });
+  return { rows: out, dropped };
+}
