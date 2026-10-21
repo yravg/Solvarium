@@ -55,6 +55,7 @@ ok(C.every((c, i) => c.dataDate === CUTOFFS[i].dataDate), 'every data date match
 ok(fmtMin(C[0].dataDate, { year: true }) === '05-Dec-25 06:00' && C[0].sheet === 'DSV-Sch.', 'the bare "DSV-Sch." takes the file-name date 05-Dec-25');
 ok(fmtMin(C[1].dataDate) === '13-Dec 18:50', 'the hhmm in the file name sets 13-Dec 18:50');
 ok(parseSheetName('DSV-Sch. (20-Dec)').mon === 12 && parseSheetName('DSV-Sch. 03-JAN').day === 3 && parseSheetName('Post-PSD') === null, 'sheet names read: (20-Dec), 03-JAN; a template is not a cut-off');
+ok(parseSheetName('DSV-Sch. 31-Feb') === null && parseSheetName('DSV-Sch. 31-APR') === null && parseSheetName('DSV-Sch. 29-Feb').day === 29, 'an impossible day (31-Feb, 31-Apr) is no cut-off; 29-Feb is');
 ok(fileStamp('x_260206 (19).xlsx').d === 6 && fileStamp('x_251213_1850.xlsx').hhmm === 1130 && fileStamp('no date.xlsx') === null, 'file stamps read; a "(19)" suffix is not a date');
 const marked = C.filter((c) => c.check.mark).map((c) => c.label);
 ok(marked.join(',') === '27-Dec,16-Jan,31-Jan', `scroll offsets more than 1 d off are marked: ${marked}`);
