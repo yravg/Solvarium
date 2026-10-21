@@ -255,3 +255,8 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   one by its JS name. `golden/xlg-field.json` (`app/scripts/golden-xlg-field.mjs`, synthetic vessels and platforms, seed 1011): 249 cases over
   16 functions (9 refusals). All equal. Limit: two or more dates to sort where one is not text are refused (`Unsortable`). The readers, inbox,
   review queue, DPR actuals, POB and action register stay in JS; no WASM export yet.
+- RS-XLG.10 (2026-10-21): module `contract` = `analysis/xlg/cdRegister.js` (cdBook, cdRegister, ntpRegister, keyDates, scopeTree,
+  strikeEffect, basesTable, cdTerms, cdHistory, addHistory, defaultDriver, forecastOf), `cdMonitor.js` (monitorRows, sourceSpread, drivingPath,
+  interfaces), `cdRisk.js` (pDates, ldExposure, disputeReadings, eotTracker, paymentShifts) and `excChecks.js` (autoChecks, manualChecks,
+  manualResult, attachEvidence, markPass, checkSummary, submissionCalendar, lookAhead), same JSON and error texts. `golden/xlg-contract.json`
+  (`app/scripts/golden-xlg-contract.mjs`, synthetic PFCC / PFDD models stored once): 94 register, 28 monitor, 33 risk, 39 exc cases. All equal.
