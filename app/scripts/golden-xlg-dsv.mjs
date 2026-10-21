@@ -1,0 +1,174 @@
+// RS-XLG.11-17 golden cases of the DSV book cores (analysis/xlg/dsvTime.js, dsvGantt.js, dsvRevisions.js, dsvLog.js, dsvRegisters.js,
+// dsvDash.js, bookHealth.js) for engine-rs/golden/xlg-dsv.json (gen-engine-golden.mjs). Each case is { name, fn, args, out | error }: the
+// arguments as JSON (a Map as [key, value] entries, a Set as a list, a catOf callback as a { type: category } table), the JS result through
+// the same JSON (Maps as entries, functions dropped). Inputs come from the synthetic book of scripts/xlg-dsv-synth.mjs plus hand-made edges
+// and seeded fuzz (seed 2026). Synthetic data only.
+import * as T from '../src/analysis/xlg/dsvTime.js';
+import * as G from '../src/analysis/xlg/dsvGantt.js';
+import * as V from '../src/analysis/xlg/dsvRevisions.js';
+import { tmin } from '../src/analysis/xlg/dsvTime.js';
+import { dsvChain, chainSheet, dsvGanttSheets, CUTOFFS, SCROLL, CAMPAIGN_START } from './xlg-dsv-synth.mjs';
+
+const J = (x) => JSON.parse(JSON.stringify(x, (k, v) => (v instanceof Map ? [...v] : v instanceof Set ? [...v] : typeof v === 'function' ? undefined : v)) ?? 'null');
+function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+
+// the JS side of a name: the module function, or an adapter that turns the JSON forms back into what the function takes
+const FN = { ...T, ...G, ...V };
+const ADAPT = {
+  revDiff: (o) => V.revDiff({ ...o, waiting: o.waiting === undefined ? undefined : new Set(o.waiting) }),
+};
+
+function cases() {
+  const out = [];
+  const add = (fn, label, ...args) => {
+    while (args.length && args.at(-1) === undefined) args.pop();
+    const a = J(args);
+    let r;
+    try { r = { out: J((ADAPT[fn] || FN[fn])(...a)) }; } catch (e) { r = { error: e.message }; }
+    out.push({ name: `${fn}/${label}`, fn, args: a, ...r });
+  };
+  const r = rng(2026);
+  const pick = (a) => a[Math.floor(r() * a.length)];
+
+  // ---- dsvTime
+  for (const t of ['2026-02-14 06:00', '2026-02-14', '2026-02-14T23:59', '2024-02-29', '2025-02-29', '2026-13-01', '2026-00-10', '0050-01-01', '2026-02-14 24:00',
+    '2026-02-14 06:60', '2026-2-14', ' 2026-02-14', '2026-02-14 06:00:00', null, undefined, 20260214]) add('tmin', String(t), t);
+  for (const [m, o] of [[tmin('2026-02-14 06:00')], [tmin('2026-02-14 06:00'), { year: true }], [tmin('2025-12-31 23:59'), { time: false }], [null], ['x'],
+    [tmin('1969-12-31 18:30'), { year: true }], [tmin('2026-02-14 06:00') + 0.5], [tmin('0999-01-01'), { year: true }], [0, null]]) add('fmtMin', String(m), m, o);
+
+  // ---- dsvGantt: durations, views, print
+  for (const d of ['19h', '0.79d', '19:00', '3h20m', '200m', '200min', '3.33h', '19 hours', '', ' 3 H 20 M ', '1.5', '0d', '0h', '12:60', '1:05', '2.d', 'h', 'm', '3hm', null, 7]) add('parseDuration', String(d), d);
+  for (let i = 0; i < 20; i++) { const h = Math.floor(r() * 40), m = Math.floor(r() * 60); add('parseDuration', 'fuzz' + i, pick([`${h}h${m}m`, `${h}:${String(m).padStart(2, '0')}`, `${(h + m / 60).toFixed(2)}h`, `${(h / 24).toFixed(2)}d`, `${h * 60 + m}min`])); }
+  for (const m of [1140, 200, 45, 0, 60, 61, -30]) add('fmtDuration', String(m), m);
+  const DD = tmin('2026-02-14 06:00');
+  add('openView', 'dd', { dataDate: DD });
+  add('openView', 'early', { dataDate: tmin('2026-02-14 05:59'), dayStartHour: 6, daysBefore: 2 });
+  add('timescale', 'default', { start: DD - 1440 });
+  add('timescale', 'snap', { start: tmin('2026-02-13 09:00'), days: 2, intervalMin: 120 });
+  add('timescale', 'h0', { start: DD, days: 1, intervalMin: 60, dayStartHour: 0 });
+  for (const iv of [70, 0, -60, 1.5, '240', null]) add('timescale', 'bad' + iv, { start: DD, intervalMin: iv });
+  for (const d of [1, -1, 7, -7, 0.5]) add('scrollView', String(d), DD, d);
+  add('scrollView', 'iv', DD, 2, 120);
+  add('dataDateCheck', 'ok', { start: CAMPAIGN_START, scrollDays: 125, dataDate: DD });
+  add('dataDateCheck', 'off', { start: CAMPAIGN_START, scrollDays: 122, dataDate: DD });
+  add('printSetup', 'cut', { sheet: 'DSV-Sch. 14-FEB', headerRows: [29, 33], taskCols: ['B', 'R'] });
+  add('printSetup', 'quote', { sheet: "Tie-in's", headerRows: [1, 2], taskCols: ['A', 'C'] });
+
+  // ---- dsvGantt: rows, colours, formulas, links, the hour pass
+  const Tk = (no, text, loc, hr, progress, s, level = 3) => ({ no, text, loc, level, progress, start: tmin(s), end: tmin(s) + hr * 60 });
+  const block = [
+    Tk(168, 'Diver survey SL-04 riser flange', 'PB-05', 8, 1, '2026-02-13 06:00'), Tk(169, 'Install spool 3 (CS) SL-04', 'PB-05', 12, 1, '2026-02-13 14:00'),
+    Tk(170, 'Bolt tensioning flange 1500# R71', 'PB-05', 12, 0.33, '2026-02-14 02:00'), Tk(171, 'FLOAT / BUFFER to PB-05 SD', 'PB-05', 16, 0, '2026-02-14 14:00'),
+    Tk(172, 'PB-05 shutdown window (SD)', 'PB-05', 24, 2e-5, '2026-02-15 06:00'), Tk(173, 'Leak test SL-04 spool 3 (Operator)', 'PB-05', 8, 3e-5, '2026-02-15 06:00'),
+    Tk(174, 'Valve line-up by Operator', 'PB-05', 4, 3e-5, '2026-02-15 14:00'), Tk(175, 'Move to PB-04 (92.5m)', 'PB-04', 4, 0, '2026-02-15 22:00'),
+    Tk(176, 'Fabricate spool 2 clamp on deck', 'PB-04', 16, 1e-5, '2026-02-14 06:00'), Tk(177, 'Diver decompression', 'PB-04', 12, null, '2026-02-16 02:00'),
+    Tk(178, 'Remove temporary brace SL-03', 'PB-04', 8, 0, '2026-02-16 14:00'), Tk(179, 'Install spool 2 (CS) SL-03', 'PB-04', 16, 0, '2026-02-16 22:00'),
+    Tk(180, 'Leak test SL-03 spool 2 (Operator)', 'PB-04', 8, 3e-5, '2026-02-17 14:00'), Tk(181, 'Hold for buffering', 'PB-04', 6, null, '2026-02-13 20:00'),
+    Tk(182, 'Floatover prep', 'PB-04', 6, 1.4, '2026-02-13 20:00'), Tk(183, 'Zero span', 'PB-04', 0, null, '2026-02-13 20:00'),
+  ];
+  add('decodeRows', 'block', block, DD);
+  add('summaryPct', 'block', block, DD);
+  add('summaryPct', 'empty', [], DD);
+  const nested = [Tk(1, 'Package', 'PB-05', 40, 0.2, '2026-02-13 06:00', 1), Tk(2, 'SL-04', 'PB-05', 20, null, '2026-02-13 06:00', 2), ...block.slice(0, 5),
+    Tk(3, 'SL-03', 'PB-04', 20, 0, '2026-02-15 06:00', 2), ...block.slice(7, 12), Tk(4, 'Empty summary', 'PB-04', 5, 0, '2026-02-16 06:00', 2), Tk(5, 'Tail', 'PB-04', 5, 0, '2026-02-16 06:00', 1)];
+  add('decodeRows', 'nested', nested, DD);
+  add('decodeRows', 'nulllevel', [{ ...block[0], level: null }, { ...block[1], level: null }], DD);
+  const { cur, old } = dsvGanttSheets();
+  add('decodeRows', 'sheet', cur.map(({ key, ...x }) => x), DD);
+  for (const l of ['PB-01', 'PB-06', 'PB-05 to PB-04', 'Transit', 'PB-07', 'xPB-03y', null, 5]) add('locationColor', String(l), l);
+  for (const l of [1, 2, 3, 9, 0, null, -4, 1.5, undefined]) add('wbsColor', String(l), l);
+  for (const fx of ['=MAX(O210,O211)', '=O208+4/24', '=N204+TIME(4,0,0)', '=MIN(N202:N214)', '=SUM(N2,N3)', '=average(N2)', '= $O$12 - 2/24 + 30/1440', '=MAX(O5+1/24,MAX(N6,O7))+0.5',
+    '=1/24+N5', '=N5*2', '=n5', '=ABCD5', '=MAX()', '=O5-TIME(1,30,0)', 'N5', '=(O5)', '=O5+(1/24)', '=O5+1.25', '=MAX(O5,O6)-1/24', null, 12]) add('parseFormula', String(fx), fx);
+  add('formulaLinks', 'sheet', { rows: cur.map(({ key, ...x }) => x), older: { rows: old.map(({ key, ...x }) => x) } });
+  add('formulaLinks', 'cols', {
+    rows: [{ no: 1, row: 5, text: 'A', loc: 'PB-01', startF: '=E4', endF: '=D5+1/24' }, { no: 2, row: 6, text: 'B', loc: 'PB-01', startF: '=E5+2/24', endF: '=MAX(E5,D6+3/24)' },
+      { no: 3, row: 7, text: 'C', loc: 'PB-01', endF: '=D6' }, { no: 4, row: 7, text: 'Dup', loc: 'PB-01', startF: '=D5' }, { no: 5, row: 9, text: 'E', loc: 'PB-02', startF: '=Z5' }],
+    startCol: 'D', endCol: 'E',
+    older: { rows: [{ no: 10, row: 3, text: 'A', loc: 'PB-01' }, { no: 11, row: 4, text: 'c', loc: ' pb-01 ', startF: '=E3' }], startCol: 'D', endCol: 'E' },
+  });
+  const tasks = [{ id: 'A', dur: 480, start: tmin('2026-02-13 06:00') }, { id: 'B', dur: 720, aStart: tmin('2026-02-13 14:00'), aFinish: tmin('2026-02-14 02:00') }, { id: 'C', dur: 720 }];
+  const links = [{ from: 'A', to: 'B', type: 'FS', lagMin: 0 }, { from: 'B', to: 'C', type: 'FS', lagMin: 240 }];
+  add('placeHours', 'actual', { tasks, links });
+  add('placeHours', 'cycle', { tasks, links: [...links, { from: 'C', to: 'A', type: 'FS', lagMin: 0 }] });
+  add('placeHours', 'unknown', { tasks, links: [{ from: 'A', to: 'Z' }] });
+  add('placeHours', 'nostart', { tasks: [{ id: 1, dur: 60 }], links: [] });
+  add('placeHours', 'empty', { tasks: [], links: [] });
+  add('placeHours', 'types', {
+    tasks: [{ id: 1, dur: 600, start: 0 }, { id: 2, dur: 300, snet: 100 }, { id: 3, dur: 120 }, { id: 4, dur: 240 }, { id: 5, dur: 60, aStart: 50 }, { id: 6, dur: 30 }],
+    links: [{ from: 1, to: 2, type: 'SS', lagMin: 60 }, { from: 1, to: 3, type: 'FF', lagMin: -30 }, { from: 2, to: 4, type: 'SF', lagMin: 400 }, { from: 3, to: 4, type: 'FS' }, { from: 5, to: 6, type: 'XX', lagMin: null }, { from: 4, to: 6 }],
+  });
+  for (let k = 0; k < 6; k++) {
+    const n = 6 + Math.floor(r() * 30), tk = [], lk = [];
+    for (let i = 0; i < n; i++) tk.push({ id: 't' + i, dur: 30 * Math.floor(r() * 40), ...(r() < 0.3 ? { start: Math.floor(r() * 5000) } : {}), ...(r() < 0.2 ? { snet: Math.floor(r() * 4000) } : {}), ...(r() < 0.1 ? { aStart: Math.floor(r() * 3000) } : {}) });
+    tk[0].start = 0;
+    for (let i = 1; i < n; i++) for (let j = 0; j < 2; j++) if (r() < 0.6) lk.push({ from: 't' + Math.floor(r() * i), to: 't' + i, type: pick(['FS', 'SS', 'FF', 'SF']), lagMin: 30 * Math.floor(r() * 9) - 60 });
+    for (let i = 1; i < n; i++) if (!lk.some((l) => l.to === 't' + i) && tk[i].start == null) tk[i].start = 100 * i;
+    add('placeHours', 'fuzz' + k, { tasks: tk, links: lk });
+  }
+
+  // ---- dsvRevisions
+  for (const n of ['DSV-Sch. 14-FEB', 'DSV-Sch. (20-Dec)', 'DSV-Sch.', 'dsv-sch', 'DSV-Sch 3 January', 'DSV-Sch. 31-Feb', 'DSV-Sch. 32-Jan', 'DSV-Sch. 00-Jan', 'DSV-Sch. 123-Jan',
+    'DSV-Sch. 14Feb', 'DSV-Sch. 14-Fe', 'DSV-Sch. 14-Foo', 'Post-PSD', ' DSV-Sch. ( 5 Mar ) ', 'DSV-Sch..', null]) add('parseSheetName', String(n), n);
+  for (const n of ['DSV_Petrel_Sch_260206 (19).xlsx', 'x_251213_1850.xlsx', 'no date.xlsx', 'x_261301.xlsx', 'x_260100.xlsx', 'x_2602061.xlsx', 'a_12_260206_1200x', 'x_260206_12345', 'x_260206_', null]) add('fileStamp', String(n), n);
+  for (const t of ['', 'a', 'DSV|1|2|0.5', 'ünïcode ✓']) add('fnv', t, t);
+  const chain = dsvChain(), sheets = CUTOFFS.map((_, i) => chainSheet(chain, i));
+  const strip = (rows) => rows.map(({ key, ...x }) => x);
+  const STAMP = ['251205', '251213_1850', '251220', '251227', '260103', '260110', '260116', '260124'];
+  const sheetOf = (i, rows = sheets[i]) => ({ name: CUTOFFS[i].sheet, scroll: SCROLL[i], stats: V.sheetStats(rows, CUTOFFS[i].dataDate) });
+  const files = [], file = (name, saved, active, sh) => files.push({ name, saved: typeof saved === 'number' ? saved : tmin(saved), active, sheets: sh });
+  const extra = { 1: 1, 3: 1, 5: 1 };
+  for (let i = 0; i < 8; i++) {
+    file(`DSV_Petrel_Sch_${STAMP[i]}.xlsx`, CUTOFFS[i].dataDate + 120, CUTOFFS[i].sheet, [sheetOf(i)]);
+    if (extra[i]) file(`DSV_Petrel_Sch_${STAMP[i].slice(0, 6)} (1).xlsx`, CUTOFFS[i].dataDate + 60, CUTOFFS[i].sheet, [sheetOf(i)]);
+  }
+  const s9 = sheets[9], st = (n) => sheetOf(9, s9.slice(0, n));
+  file('DSV_Petrel_Sch_260206.xlsx', '2026-02-06 09:00', 'DSV-Sch. 06-FEB', [st(187)]);
+  file('DSV_Petrel_Sch_260206 (2).xlsx', '2026-02-06 11:40', 'DSV-Sch. 06-FEB', [st(187)]);
+  file('DSV_Petrel_Sch_260206 (7).xlsx', '2026-02-07 15:05', 'DSV-Sch. 06-FEB', [st(190)]);
+  file('DSV_Petrel_Sch_260206 (19).xlsx', '2026-02-10 08:12', 'DSV-Sch. 06-FEB', [st(193)]);
+  file('DSV_Petrel_Sch_260210.xlsx', '2026-02-10 09:30', 'DSV-Sch. 10-FEB', [sheetOf(10)]);
+  file('DSV_Petrel_Sch_260214.xlsx', '2026-02-14 08:00', 'DSV-Sch. 14-FEB', [sheetOf(11)]);
+  file('DSV_Petrel_Sch_260214 (1).xlsx', '2026-02-14 07:10', 'DSV-Sch. 14-FEB', [sheetOf(11)]);
+  file('Tie-in templates.xlsx', '2026-01-05 10:00', 'Mech. Connector', [{ name: 'Mech. Connector', stats: V.sheetStats(sheets[0].slice(0, 5), 0) }, { name: 'Post-PSD', hidden: true, stats: V.sheetStats(sheets[0].slice(5, 9), 0) }]);
+  file('Mech_Connector_template.xlsx', '2026-01-04 10:00', 'Mech. Connector', [{ name: 'Mech. Connector', stats: V.sheetStats(sheets[0].slice(0, 5), 0) }, { name: 'Empty', stats: null }]);
+  file('DSV_Petrel_Sch_260214_final.xlsx', '2026-02-14 09:20', 'DSV-Sch. 14-FEB', [{ ...sheetOf(8), hidden: true }, { ...st(193), hidden: true }, sheetOf(11)]);
+  file('undated.xlsx', '2026-02-14 09:30', 'DSV-Sch.', [{ name: 'DSV-Sch.', stats: V.sheetStats(sheets[0].slice(0, 3), 0) }]);
+  file('same_260110.xlsx', CUTOFFS[5].dataDate + 120, 'other', [sheetOf(5)]);
+  add('sheetStats', 'cut', strip(sheets[3]), CUTOFFS[3].dataDate);
+  add('sheetStats', 'empty', [], 0);
+  add('readCutoffs', 'book', { files, campaignStart: CAMPAIGN_START });
+  add('readCutoffs', 'hour0', { files: files.slice(0, 6), campaignStart: CAMPAIGN_START, dayStartHour: 0 });
+  add('readCutoffs', 'none', { files: [], campaignStart: CAMPAIGN_START });
+  add('readCutoffs', 'leap', { files: [{ name: 'a.xlsx', saved: 1, active: 'DSV-Sch. 29-Feb', sheets: [{ name: 'DSV-Sch. 29-Feb', stats: { tasks: 1, done: 0, finish: 5, fingerprint: 'x' } }] }], campaignStart: tmin('2025-03-01') });
+  const R = V.readCutoffs({ files, campaignStart: CAMPAIGN_START });
+  add('exportSheetName', 'cut', CUTOFFS[11].dataDate);
+  add('finishTrend', 'book', R.cutoffs);
+  add('finishTrend', 'empty', []);
+  for (const [a, b] of [['PB-03 riser clamp rectification', 'PB-03 riser clamp rectifications'], ['', ''], ['a', 'a'], ['Leak test', 'leak  TEST'], ['ROV metrology, PB-02 flange', 'Metrology PB-02 riser flange'], ['ab', 'ba'], ['!!', '??x']]) {
+    add('similarity', a + '|' + b, a, b); add('pairKey', a + '|' + b, a, b);
+  }
+  const sA = strip(sheets[8]), sB = strip(sheets[11]);
+  const dec = { [V.pairKey('CP reading SL-03 PB-03 riser', 'CP reading at PB-03 riser base, SL-03')]: 'same', [V.pairKey('Metrology PB-02 riser flange', 'ROV metrology, PB-02 flange')]: 'same',
+    [V.pairKey('Survey PLEM-B approach and landing', 'PLEM-B landing survey')]: 'different' };
+  add('matchSheets', '31jan-14feb', sA, sB, { decisions: dec });
+  add('matchSheets', 'tight', sA.slice(0, 60), sB.slice(0, 70), { threshold: 0.95, floor: 0.3 });
+  add('matchSheets', 'repeat', [{ text: 'A' }, { text: 'B' }, { text: 'A' }, { text: 'C' }], [{ text: 'A' }, { text: 'A' }, { text: 'C' }, { text: 'D' }]);
+  add('matchSheets', 'empty', [], [{ text: 'x' }]);
+  add('chainIds', 'last4', sheets.slice(8).map(strip), dec);
+  add('chainIds', 'small', [[{ text: 'a' }, { text: 'b' }], [{ text: 'b' }, { text: 'c' }, { text: 'a' }], []]);
+  const ch = V.chainIds([sA, sB], dec), cWait = new Set(V.matchSheets(sA, sB, { decisions: dec }).pairs.filter((p) => p.how === 'waiting').map((p) => ch.ids[1][p.b]));
+  const fin = (rows) => rows.map((x) => ({ text: x.text, finish: x.end, progress: x.progress }));
+  add('revDiff', '31jan-14feb', { left: fin(sA), right: fin(sB), leftIds: ch.ids[0], rightIds: ch.ids[1], base: fin(sA), baseIds: ch.ids[0], waiting: [...cWait] });
+  add('revDiff', 'traps', { left: [{ text: 'Bell run', finish: 600 }, { text: 'Bell run', finish: 900 }, { text: 'x', finish: 0 }], right: [{ text: 'Bell run', finish: 660, progress: 1 }, { text: 'y', finish: 30 }],
+    leftIds: ['A', 'B', 'C'], rightIds: ['A', 'D'] });
+  add('pickBaseline', 'oldest', R.cutoffs.slice(0, 3));
+  add('pickBaseline', 'stored', R.cutoffs.slice(0, 3), R.cutoffs[1].key);
+  add('pickBaseline', 'named', R.cutoffs.slice(0, 3), { name: 'Rev B', key: R.cutoffs[2].key });
+  add('pickBaseline', 'gone', R.cutoffs.slice(0, 3), { name: 'Old' , key: 5 });
+  add('pickBaseline', 'none', []);
+  return out;
+}
+
+export function xlgDsvGolden() {
+  return { source: 'app/src/analysis/xlg/dsv*.js + bookHealth.js', seed: 2026, cases: cases() };
+}

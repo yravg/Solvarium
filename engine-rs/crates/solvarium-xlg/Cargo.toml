@@ -13,3 +13,5 @@ workspace = true
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
+solvarium-airl = { path = "../solvarium-airl" }
+solvarium-fields = { path = "../solvarium-fields" }
