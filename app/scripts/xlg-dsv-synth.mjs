@@ -356,3 +356,171 @@ export function dsvLog() {
   const typed = clean.filter((r) => !r.cont).map(({ cont, ...r }) => r);
   return { rows: typed, clean, end: LOG_END, onHire: LOG_START, lookup: LOG_TYPES, acts: { 170: { plannedMin: 12 * H } } };
 }
+
+// ---- spool steps, the Spools register, the Punch List, the Mech. Connector fragnet and the leftover deliverables (boards 31-34)
+export const DATA_DATE = tmin('2026-02-14 06:00'), PREV_DATE = tmin('2026-02-10 06:00');
+export const SEALINES = [
+  { id: 'SL-01', name: 'PB-01 riser to PLEM-A', shutdown: 'PB-01 SD', pipe: '406 mm OD x 15.9 mm WT X65' },
+  { id: 'SL-02', name: 'PB-02 riser to PLEM-C', shutdown: 'PB-02 SD', pipe: '406 mm OD x 15.9 mm WT X65' },
+  { id: 'SL-03', name: 'PB-03 to PLEM-B', shutdown: 'No SD', pipe: '323 mm OD x 12.7 mm WT X52' },
+  { id: 'SL-04', name: 'PB-04 riser to PLEM-B', shutdown: 'PB-04 SD', pipe: '457 mm OD x 17.5 mm WT X65' },
+  { id: 'SL-05', name: 'PB-05 riser to PB-06 riser', shutdown: 'PB-06 SD', pipe: '273 mm OD x 12.7 mm WT X52' },
+];
+// [code, description, weight (planned work days), spool id, progress at 10-Feb, at 14-Feb, shutdown]
+const STEPS = {
+  'SL-01': [['Step-1', 'Metrology PB-01 riser flange', 1.5], ...[1, 2, 3, 4, 5, 6].map((k) => [`Step-${k + 1}`, `Install Spool ${k}`, 2, `SP-01-0${k}`]),
+    ['Remove-1', 'Recover existing spool R-01-1', 1, 'R-01-1'], ['Step-8', 'Leak test SL-01', 1.5], ['Step-9', 'CP survey SL-01', 1], ['Step-10', 'As-left survey SL-01', 1], ['Final', 'Handover SL-01', 0.5]],
+  'SL-02': [['Step-1', 'Metrology PB-02 riser flange', 1.5], ['Remove-1', 'Recover existing spool R-02-1', 1, 'R-02-1'], ['Remove-2', 'Recover existing spool R-02-2', 1, 'R-02-2'],
+    ...[1, 2, 3, 4, 5, 6, 7].map((k) => [`Step-${k + 1}`, `Install Spool ${k}`, 2, `SP-02-0${k}`]), ['Step-9', 'Mech. Connector repair Spool 4', 2], ['Step-10', 'Leak test SL-02', 1], ['Final', 'Handover SL-02', 0.5]],
+  'SL-03': [['Step-1', 'Metrology PB-03 flange', 1.5], ...[1, 2, 3, 4, 5].map((k) => [`Step-${k + 1}`, `Install Spool ${k}`, 2.5, `SP-03-0${k}`]),
+    ['Step-7', 'Leak test SL-03', 1], ['Step-8', 'CP survey SL-03', 1], ['Final', 'Handover SL-03', 0.5], ['Step-9', 'As-left survey SL-03', 1, null, 0, 30]],
+  'SL-04': [['Remove-1', 'Recover existing spool R-04-1', 1, 'R-04-1'], ['Remove-2', 'Recover R-04-2 (wet stored 05 Jan)', 1, 'R-04-2', 50, 50],
+    ['Step-1', 'Metrology PB-04 riser flange', 1.5], ['Step-2', 'Install Spool 1 (riser)', 2.5, 'SP-04-01'], ['Step-3', 'Install Spool 2 (CS)', 2.5, 'SP-04-02'],
+    ['Step-4', 'Install Spool 3', 2.5, 'SP-04-03'], ['Step-5', 'Install Spool 4', 2.5, 'SP-04-04'], ['Step-6', 'Install Spool 5', 2.5, 'SP-04-05'], ['Step-7', 'Install Spool 6', 1, 'SP-04-06'],
+    ['Step-8', 'Spool 7, mech. connector side', 2.5, 'SP-04-07', 50, 80], ['Final', 'Closing spool 8 to PLEM-B', 2.5, 'SP-04-08', 0, 0, 'PLEM-B SD']],
+  'SL-05': [['Step-1', 'Metrology PB-05 riser flange', 1.5], ['Step-2', 'Shutdown preparation PB-06', 3], ['Step-3', 'Install Spool 1', 1, 'SP-05-01'],
+    ['Step-4', 'Fit blind flange PB-06', 1, null, 90, 100], ['Step-5', 'Install Spool 2', 1, 'SP-05-02', 0, 100], ['Step-6', 'Survey SL-05', 1, null, 0, 100], ['Step-7', 'CP survey SL-05', 1, null, 0, 100],
+    ['Step-8', 'Install Spool 3', 1, 'SP-05-03', 0, 8.5], ['Step-9', 'Install Spool 4', 1, 'SP-05-04', 0, 0], ['Remove-1', 'Recover existing spool R-05-1', 1, 'R-05-1', 0, 0],
+    ['Step-10', 'Leak test SL-05', 0.5, null, 0, 0], ['Final', 'Handover SL-05', 0.5, null, 0, 0]],
+};
+// the baseline (05-DEC) planned curve passes through these points: weight done (d) at a moment (board 32)
+const PLAN_KNOTS = [[0, '2025-10-28 00:00'], [16.65, '2025-12-01 00:00'], [54.1125, '2026-01-01 00:00'], [85.1, '2026-02-01 00:00'], [89.8175, '2026-02-14 06:00'], [92.5, '2026-02-22 19:00']];
+// actual windows of the complete steps: each sealine's done steps spread over its span, by weight
+const ACT_SPAN = { 'SL-01': ['2025-10-28 00:00', '2025-12-25 00:00'], 'SL-02': ['2025-12-01 00:00', '2025-12-31 00:00'], 'SL-03': ['2026-01-01 00:00', '2026-01-30 00:00'],
+  'SL-05': ['2026-01-16 00:00', '2026-01-31 00:00'] };
+// SL-04 as on board 31; SL-05 work after 10-Feb
+const ACT_FIXED = {
+  'SL-04/Remove-1': ['2026-01-03 06:00', '2026-01-04 02:00'], 'SL-04/Remove-2': ['2026-01-05 10:00', null], 'SL-04/Step-1': ['2026-01-08 06:00', '2026-01-08 20:00'],
+  'SL-04/Step-2': ['2026-01-14 06:00', '2026-01-15 18:00'], 'SL-04/Step-3': ['2026-01-19 02:00', '2026-01-20 14:00'], 'SL-04/Step-4': ['2026-01-24 06:00', '2026-01-25 22:00'],
+  'SL-04/Step-5': ['2026-01-29 10:00', '2026-01-31 02:00'], 'SL-04/Step-6': ['2026-02-03 06:00', '2026-02-04 20:00'], 'SL-04/Step-7': ['2026-02-08 02:00', '2026-02-09 06:00'],
+  'SL-04/Step-8': ['2026-02-12 06:00', null], 'SL-03/Step-9': ['2026-02-12 18:00', null],
+  'SL-05/Step-4': ['2026-02-05 06:00', '2026-02-11 12:00'], 'SL-05/Step-5': ['2026-02-10 08:00', '2026-02-11 20:00'], 'SL-05/Step-6': ['2026-02-12 00:00', '2026-02-12 18:00'],
+  'SL-05/Step-7': ['2026-02-12 18:00', '2026-02-13 12:00'], 'SL-05/Step-8': ['2026-02-13 20:00', null],
+};
+// forecast of the open steps from the 14-FEB cut-off: [start, finish]
+const FC = { 'SL-04/Remove-2': ['2026-02-21 06:00', '2026-02-22 06:00'], 'SL-04/Step-8': ['2026-02-12 06:00', '2026-02-15 18:00'], 'SL-04/Final': ['2026-02-24 06:00', '2026-02-26 14:00'],
+  'SL-03/Step-9': ['2026-02-12 18:00', '2026-02-16 12:00'], 'SL-05/Step-8': ['2026-02-13 20:00', '2026-02-17 06:00'], 'SL-05/Step-9': ['2026-02-17 06:00', '2026-02-19 18:00'],
+  'SL-05/Remove-1': ['2026-02-19 18:00', '2026-02-21 06:00'], 'SL-05/Step-10': ['2026-02-26 14:00', '2026-02-27 18:00'], 'SL-05/Final': ['2026-02-27 18:00', '2026-02-28 10:00'] };
+
+/** the 58 spool steps as the 14-FEB Gantt rows read them: { sealine, code, desc, spool, weight, prog10, prog14, shutdown, pStart, pFinish, aStart, aFinish, fStart, fFinish } */
+export function dsvSteps() {
+  const steps = [];
+  for (const sl of SEALINES) for (const [code, desc, weight, spool = null, p10 = 100, p14 = 100, sd] of STEPS[sl.id])
+    steps.push({ sealine: sl.id, code, desc, spool, weight, prog10: p10, prog14: p14, shutdown: sd || (/Install|Recover|Closing|Spool/.test(desc) ? sl.shutdown : 'No SD') });
+  // planned windows: each step heads for the next knot, so a step that straddles a knot still passes through it
+  const kn = PLAN_KNOTS.map(([v, t]) => [v, tmin(t)]);
+  let c = 0, t = kn[0][1];
+  for (const s of steps) {
+    const [v, T] = kn.find(([kv]) => kv > c + 1e-9);
+    s.pStart = Math.round(t); t += (s.weight * (T - t)) / (v - c); c += s.weight; s.pFinish = Math.round(t);
+  }
+  // actual windows
+  for (const sl of SEALINES) {
+    const own = steps.filter((s) => s.sealine === sl.id);
+    for (const s of own) { const f = ACT_FIXED[`${sl.id}/${s.code}`]; if (f) { s.aStart = tmin(f[0]); s.aFinish = f[1] ? tmin(f[1]) : null; } }
+    const span = ACT_SPAN[sl.id];
+    if (span) {
+      const done = own.filter((s) => s.aStart == null && s.prog14 === 100), a = tmin(span[0]), b = tmin(span[1]), w = done.reduce((x, s) => x + s.weight, 0);
+      let cw = 0;
+      for (const s of done) { s.aStart = Math.round((a + ((b - a) * cw) / w) / 60) * 60; cw += s.weight; s.aFinish = Math.round((a + ((b - a) * cw) / w) / 60) * 60; }
+    }
+  }
+  for (const s of steps) {
+    if (s.aStart === undefined) { s.aStart = null; s.aFinish = null; }
+    const f = FC[`${s.sealine}/${s.code}`];
+    s.fStart = f ? tmin(f[0]) : s.aStart; s.fFinish = f ? tmin(f[1]) : s.aFinish;
+  }
+  return steps;
+}
+
+// the register: 30 new + 6 removal spools. Ends: flange text and what it connects to (riser / PLEM / existing / spool)
+const END_SPEC = { // ends with a flange, R71 (1500#), to risers, to PLEMs, to existing flanges
+  'SL-01': [9, 2, 1, 3, 1], 'SL-02': [10, 2, 1, 3, 2], 'SL-03': [7, 0, 0, 2, 1], 'SL-05': [5, 2, 2, 0, 3] };
+const PLEM_OF = { 'SL-01': 'PLEM-A', 'SL-02': 'PLEM-C', 'SL-03': 'PLEM-B', 'SL-04': 'PLEM-B' };
+const RISER_OF = { 'SL-01': ['PB-01'], 'SL-02': ['PB-02'], 'SL-04': ['PB-04'], 'SL-05': ['PB-05', 'PB-06'] };
+export function dsvSpools(steps = dsvSteps()) {
+  const sp = [];
+  const W = '18" WN 1500#', S9 = '18" SW 900#', N9 = '18" WN 900#';
+  // SL-04 as on board 33
+  const sl4 = [['SP-04-01', 'Spool 1 (riser)', 'PB-04', '04-02', W, W, 21.4, 'Onshore'], ['SP-04-02', 'Spool 2 (CS)', '04-01', '04-03', W, S9, 15.8, 'Onshore'],
+    ['SP-04-03', 'Spool 3', '04-02', '04-04', S9, S9, 14.2, 'Onshore'], ['SP-04-04', 'Spool 4', '04-03', '04-05', S9, 'weld', 12.9, 'GN'], ['SP-04-05', 'Spool 5', '04-04', '04-06', 'weld', S9, 13.6, 'GN'],
+    ['SP-04-06', 'Spool 6', '04-05', '04-07', S9, S9, 11.1, 'Onshore'], ['SP-04-07', 'Spool 7 (MC side)', '04-06', '04-08', S9, 'mech. conn.', 9.8, 'Onshore'],
+    ['SP-04-08', 'Closing spool 8', '04-07', 'PLEM-B', S9, N9, 10.4, 'Closing']];
+  for (const [id, name, from, to, up, down, dry, fab] of sl4) sp.push({ id, sealine: 'SL-04', name, from, to, up, down, dry, fab, kind: 'new', side: id === 'SP-04-01' ? 'export' : 'receiving' });
+  sp.push({ id: 'R-04-1', sealine: 'SL-04', name: 'Removal 1', from: 'PB-04', to: 'old', up: 'existing', down: 'existing', dry: 8.6, fab: 'Removal', kind: 'removal' });
+  sp.push({ id: 'R-04-2', sealine: 'SL-04', name: 'Removal 2', from: 'old', to: 'PLEM-B', up: 'existing', down: 'existing', dry: null, fab: 'Removal', kind: 'removal',
+    events: [{ at: tmin('2026-01-05 10:00'), text: 'Cut free and wet stored at KP 0.4, weight TBC' }, { at: tmin('2026-02-22 06:00'), text: 'Recover to Barge B-01 (punch P-03)', forecast: true }] });
+  // the other sealines: ends in chain order, the first flanged ends to the riser / PLEM / existing flanges, then spool joints
+  const nNew = { 'SL-01': 6, 'SL-02': 7, 'SL-03': 5, 'SL-05': 4 }, nRem = { 'SL-01': 1, 'SL-02': 2, 'SL-03': 0, 'SL-05': 1 }, exportN = { 'SL-01': 1, 'SL-02': 2, 'SL-03': 1, 'SL-05': 1 };
+  for (const sl of ['SL-01', 'SL-02', 'SL-03', 'SL-05']) {
+    const [flanged, r71, ris, plem, ex] = END_SPEC[sl], n = nNew[sl], ends = [];
+    const tos = [...(RISER_OF[sl] || []).slice(0, ris), ...Array(plem).fill(PLEM_OF[sl]), ...Array(ex).fill('existing')];
+    for (let e = 0; e < 2 * n; e++) {
+      const flange = e < flanged, to = e < tos.length ? tos[e] : 'spool';
+      ends.push({ flange: !flange ? 'weld' : e < r71 ? W : S9, to });
+    }
+    const k = sl.slice(3);
+    for (let j = 0; j < n; j++) {
+      const id = `SP-${k}-0${j + 1}`, u = ends[2 * j], d = ends[2 * j + 1];
+      sp.push({ id, sealine: sl, name: `Spool ${j + 1}`, from: u.to === 'spool' ? `${k}-0${j}` : u.to, to: d.to === 'spool' ? `${k}-0${j + 2}` : d.to, up: u.flange, down: d.flange,
+        dry: 6 + ((j * 37) % 90) / 10, fab: j === n - 1 && sl !== 'SL-05' ? 'Closing' : 'Onshore', kind: 'new', side: j < exportN[sl] ? 'export' : 'receiving' });
+    }
+    for (let j = 0; j < nRem[sl]; j++) sp.push({ id: `R-${k}-${j + 1}`, sealine: sl, name: `Removal ${j + 1}`, from: 'old', to: 'old', up: 'existing', down: 'existing',
+      dry: sl === 'SL-05' ? null : 5.2 + j, fab: 'Removal', kind: 'removal' });
+  }
+  return sp;
+}
+// the spellings of one spool across the book (board 33): the register ID they belong to is decided by the sealine column
+export const SPOOL_MENTIONS = [
+  { sheet: 'Spools', cell: 'D6', sealine: 'SL-04', text: 'Spool 2 (CS)', rows: 1, register: true },
+  { sheet: 'DSV-Sch. 14-FEB', sealine: 'SL-04', text: 'CS SPOOL 2', rows: 4 },
+  { sheet: 'Logbook', sealine: 'SL-04', text: 'Spool#2', rows: 31 },
+  { sheet: 'Logbook', sealine: 'SL-04', text: 'Spool #2', rows: 12 },
+  { sheet: 'Logbook', sealine: 'SL-04', text: 'Spool 2 (CS) ', rows: 3 },
+  { sheet: 'Punch List', cell: 'C4', sealine: 'SL-04', text: 'Sp-2 CS', rows: 1 },
+  { sheet: 'Logbook', sealine: 'SL-02', text: 'Spool#2', rows: 18 },
+];
+export const PUNCH = [
+  { no: 'P-01', topic: 'PLEM-B mudmat gap', related: 'SL-03', desc: '40 mm gap under SE corner', action: 'Grout bag, re-survey level', by: 'R-1', date: tmin('2026-02-06'), owner: 'Contractor A div.', due: tmin('2026-02-20'), status: 'OPEN' },
+  { no: 'P-02', topic: 'Valve indicators', related: 'SL-02 PB-02', desc: 'Position plates unreadable', action: 'Replace indicator plates', by: 'R-2', date: tmin('2026-02-08'), owner: 'Operator B', due: tmin('2026-02-24'), status: 'OPEN' },
+  { no: 'P-03', topic: 'Recover existing spool', related: 'SL-04 R-04-2', desc: 'Wet stored at KP 0.4 since 05 Jan', action: 'Recover to Barge B-01', by: 'R-1', date: tmin('2026-02-09'), owner: 'Contractor A div.', due: tmin('2026-02-22'), status: 'OPEN', ganttRow: 171 },
+  { no: 'P-04', topic: 'CP re-measurement', related: 'SL-01 PB-01', desc: 'CP reading at tie-in out of range', action: 'Re-measure with SS-1 spread', by: 'R-2', date: tmin('2026-02-11'), owner: 'Surveyor D', due: tmin('2026-02-26'), status: 'OPEN' },
+  { no: 'P-05', topic: 'Freespan #10', related: 'SL-05 KP 2.4', desc: 'Span 1.8 m over allowable', action: 'Grout bag supports (2)', by: 'R-2', date: tmin('2026-02-12'), owner: 'Contractor A div.', due: tmin('2026-02-27'), status: 'OPEN' },
+];
+export const CERTIFICATES = [{ sealine: 'SL-03', state: 'issued', at: tmin('2026-02-12') }, { sealine: 'SL-01', state: 'draft' }, { sealine: 'SL-04', state: 'after closing spool 8' }];
+// the Mech. Connector hidden sheet: SL-02 Spool 4 repair at PB-02, 14 steps in hours; step 9 starts with the summary (SS)
+export const FRAGNET = {
+  sheet: 'Mech. Connector', attachRow: 96, range: 'B33:Q59', inFrom: 'Recover Spool 4', inLagH: 2, outTo: 'Install SL-02 Spool 5',
+  steps: [['Set up lift frame, lift spool', 6], ['Diamond-wire cut', 6], ['Concrete coating removal', 8], ['Bare-metal clean', 5], ['Bevel pipe end', 4], ['Ovality check', 3],
+    ['UT wall thickness', 3], ['Mark insertion depth', 3], ['Connector vendor V mobilisation', 43, 'SS'], ['On-deck connector check', 4], ['Lower and align', 6],
+    ['Diver push to insertion depth', 4], ['Bolt install and tension', 8], ['Leak test, as-left survey', 5]],
+  predecessorFinish: tmin('2025-12-27 22:00'),
+};
+// the hidden Final Deliverables sheet left from the inspection template: 64 rows, 1 received
+export function dsvDeliverables() {
+  const kinds = ['Inspection report', 'As-built drawing', 'Survey video', 'Dive log', 'Test certificate', 'Material certificate', 'Photo log', 'Daily report'];
+  const fmts = ['PDF', 'DWG', 'MP4', 'PDF', 'PDF', 'PDF', 'JPG', 'XLSX'];
+  return Array.from({ length: 64 }, (_, i) => ({ item: `${kinds[i % 8]} ${String(Math.floor(i / 8) + 1).padStart(2, '0')}`, format: fmts[i % 8], scope: `Scope ${1 + (i % 4)}`,
+    due: tmin('2024-03-01') + (i % 20) * 1440 * 7, received: i === 17 ? tmin('2024-04-02') : null }));
+}
+
+// ---- the Dashboard and S-curve inputs (boards 31 / 32)
+// weighted % of the first 10 cut-off snapshots (05-DEC .. 06-FEB); 10-FEB and 14-FEB are read from the steps (prog10 / prog14)
+export const SNAPSHOT_PCT = [15.7, 25.0, 40.0, 56.0, 61.9, 70.0, 76.0, 81.5, 86.38, 86.54];
+// the Dashboard sheet as typed (board 31): Map(ref -> { v, f? }); dates as minutes. Prev / Today, the spool counts and the DPR block are empty.
+export function dsvDashSheet(steps = dsvSteps()) {
+  const m = new Map(), sl4 = steps.filter((s) => s.sealine === 'SL-04');
+  m.set('M2', { f: '=TODAY()-1', v: tmin('2026-02-15') });
+  m.set('AB2', { v: 114 });
+  m.set('AB4', { v: '25-Oct-2025 to 15-Feb-2026 (114 Days)' });
+  // typed copies of the Gantt dates: 9 are more than 1 h off, N8 (+30 min) and M13 (+60 min) are within the tolerance
+  const off = { M8: 120, N8: 30, N10: -180, M11: 90, M12: -600, M13: 60, N13: -240, M14: 120, N15: -840, M16: 180, N16: -360 };
+  sl4.forEach((s, k) => {
+    const r = 8 + k;
+    if (s.aStart != null) m.set('M' + r, { v: s.aStart + (off['M' + r] || 0) });
+    if (s.aFinish != null) m.set('N' + r, { v: s.aFinish + (off['N' + r] || 0) });
+  });
+  m.set('R21', { f: '=AVERAGE(AVERAGE(R8:R9),AVERAGE(R10:R18))', v: 86.0 });
+  m.set('AF8', { v: 'Receiving Done 5 / 6' });
+  return m;
+}
