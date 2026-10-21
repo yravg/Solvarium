@@ -355,11 +355,11 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-100 | Watched folders per vessel, read in place (dsv F-QA-01, hlv F-LC-06, sources 1.x of all three reports) | adding the 6 vessel folders lists every file with no copy made |
-| XLG-101 | File classifier by name pattern, folder and anchors incl. subcon DPRs, forecasts, video metadata (dsv F-DPR-31, F-SAT-03, hlv F-LC-07, file-name variants dsv 5, hlv 5.10, plv 5) | 9,018 of 9,032 files get a type and a report day |
-| XLG-102 | Lifecycle state per report: R0..Rn, superseded, final, signed, e-mailed (hlv F-LC-01..05, dsv 4, plv 4, dsv F-DPR-28, plv F-DPR-29) | Kestrel DPR-073 shows Signed without the suffix |
-| XLG-103 | Duplicates and twins as one record, native file first (dsv 4.6, hlv 5.2) | DPR-052 xlsx + pdf show as one record and Heron 12 Jun as one day |
-| XLG-104 | Image-only count and missing-day gaps per vessel (dsv 6.5, hlv 5.6, plv 1.4, 4, 5) | the scan table reads Heron 290, Condor 124, Kestrel 26 and Petrel January MOMs show as 31 days missing |
+| XLG-100 | Watched folders per vessel, read in place (dsv F-QA-01, hlv F-LC-06, sources 1.x of all three reports) | adding the 6 vessel folders lists every file with no copy made (built 258ed0d2, 11bc4d16) |
+| XLG-101 | File classifier by name pattern, folder and anchors incl. subcon DPRs, forecasts, video metadata (dsv F-DPR-31, F-SAT-03, hlv F-LC-07, file-name variants dsv 5, hlv 5.10, plv 5) | 9,018 of 9,032 files get a type and a report day (built 258ed0d2, 11bc4d16) |
+| XLG-102 | Lifecycle state per report: R0..Rn, superseded, final, signed, e-mailed (hlv F-LC-01..05, dsv 4, plv 4, dsv F-DPR-28, plv F-DPR-29) | Kestrel DPR-073 shows Signed without the suffix (built 258ed0d2, 11bc4d16) |
+| XLG-103 | Duplicates and twins as one record, native file first (dsv 4.6, hlv 5.2) | DPR-052 xlsx + pdf show as one record and Heron 12 Jun as one day (built 258ed0d2, 11bc4d16) |
+| XLG-104 | Image-only count and missing-day gaps per vessel (dsv 6.5, hlv 5.6, plv 1.4, 4, 5) | the scan table reads Heron 290, Condor 124, Kestrel 26 and Petrel January MOMs show as 31 days missing (built 258ed0d2, 11bc4d16) |
 
 **Board 47 PDFcraft: extract a DPR PDF** (`PdfCraftDpr.dc.html`). Must show:
 - The DPR page as printed, with every anchor the profile uses outlined (section titles, header labels, column header words) and each extracted value tinted by confidence
@@ -370,9 +370,9 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-105 | Anchor map on text PDFs: positional words, section titles, column x from header words, time log by regex (dsv 6.5, hlv 6.6 PDFcraft, plv 6.6) | DPR-052 page 1 shows 46 anchors and the 4 weather columns read by x |
-| XLG-106 | Field confidence A / B / C and value source, xlsx twin first, PDF cross-check (plv 6.6 rule, dsv 6.5 legend) | DPR-052 lists 12 fields, 2 amber, and 412 of 414 values equal to the workbook |
-| XLG-107 | Signature panel and client comments: Signature1..3 with time and offset sets Signed; _Comment annotations become review comments (plv F-DPR-29, F-DPR-30, hlv F-LC-02, F-LC-03, dsv F-DPR-28) | DPR-073 without a suffix shows 3 valid signatures and DPR-001_Comment shows 6 comments |
+| XLG-105 | Anchor map on text PDFs: positional words, section titles, column x from header words, time log by regex (dsv 6.5, hlv 6.6 PDFcraft, plv 6.6) | DPR-052 page 1 shows 46 anchors and the 4 weather columns read by x (built 258ed0d2, 11bc4d16) |
+| XLG-106 | Field confidence A / B / C and value source, xlsx twin first, PDF cross-check (plv 6.6 rule, dsv 6.5 legend) | DPR-052 lists 12 fields, 2 amber, and 412 of 414 values equal to the workbook (built 258ed0d2, 11bc4d16) |
+| XLG-107 | Signature panel and client comments: Signature1..3 with time and offset sets Signed; _Comment annotations become review comments (plv F-DPR-29, F-DPR-30, hlv F-LC-02, F-LC-03, dsv F-DPR-28) | DPR-073 without a suffix shows 3 valid signatures and DPR-001_Comment shows 6 comments (built 258ed0d2, 2e69c52a, 11bc4d16) |
 | XLG-108 | OCR mode for image-only scans: native twin first, else zone-map OCR with needs-confirmation, blank pages dropped, signatures detected only, CoA number from the file name (dsv 6.5 image-only, hlv 5.6, plv 1.4, plv F-GATE-01 source) | KES-SM-004 sends 7 flagged values and C2974 1 value to Review |
 
 **Board 48 GridCraft: map an Excel DPR template** (`GridCraftDpr.dc.html`). Must show:
@@ -384,11 +384,11 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-109 | Template map by column B anchors + offsets, cached values and formulas both, warn on a missing cache (dsv 6.5 GridCraft, hlv 6.6, plv 6.6) | DPR-012 and DPR-052 extract the same fields although 03.1 moved from row 171 to 208 |
-| XLG-110 | Template profile per vessel: 3 layouts + first-day variant, file-name schemes, xlsx to xlsm switch (dsv 5 layouts, hlv 5.1, plv 5) | all 100 Kestrel, 104 Aurora and 113 + 1 Petrel workbooks map with no unmatched anchor |
-| XLG-111 | Named tables on the coded DPR read by table name and header (hlv F-ACT-01..04, 6.6 coded column) | Heron C-0002 day 060 reads Table1, Table2 and Table3 with no cell address |
-| XLG-112 | Running totals recomputed and typed-vs-formula mismatches listed (hlv 5.7, 6.5 accumulative rule, plv 5 typed previous, dsv 5 totals) | DPR-052 lists G344, F344, H344 and a change to day 52 updates days 53 to 101 |
-| XLG-113 | Personal data excluded: hidden embarkation sheet never read, POB names skipped, units and formats normalised on the way in (plv 6.6 skip, dsv 6.5 personal data, dsv 5 and hlv 5.5 units) | no export of any Kestrel DPR contains a value from KES-10.02 |
+| XLG-109 | Template map by column B anchors + offsets, cached values and formulas both, warn on a missing cache (dsv 6.5 GridCraft, hlv 6.6, plv 6.6) | DPR-012 and DPR-052 extract the same fields although 03.1 moved from row 171 to 208 (built 258ed0d2, 11bc4d16) |
+| XLG-110 | Template profile per vessel: 3 layouts + first-day variant, file-name schemes, xlsx to xlsm switch (dsv 5 layouts, hlv 5.1, plv 5) | all 100 Kestrel, 104 Aurora and 113 + 1 Petrel workbooks map with no unmatched anchor (built 258ed0d2, 11bc4d16) |
+| XLG-111 | Named tables on the coded DPR read by table name and header (hlv F-ACT-01..04, 6.6 coded column) | Heron C-0002 day 060 reads Table1, Table2 and Table3 with no cell address (built 258ed0d2, 11bc4d16) |
+| XLG-112 | Running totals recomputed and typed-vs-formula mismatches listed (hlv 5.7, 6.5 accumulative rule, plv 5 typed previous, dsv 5 totals) | DPR-052 lists G344, F344, H344 and a change to day 52 updates days 53 to 101 (built 258ed0d2, 11bc4d16) |
+| XLG-113 | Personal data excluded: hidden embarkation sheet never read, POB names skipped, units and formats normalised on the way in (plv 6.6 skip, dsv 6.5 personal data, dsv 5 and hlv 5.5 units) | no export of any Kestrel DPR contains a value from KES-10.02 (built 258ed0d2, 7e70917e, 11bc4d16) |
 
 **Board 49 WordCraft: extract a MOM** (`WordCraftMom.dc.html`). Must show:
 - The MOM page as the writer made it, with header labels, item headings and table header words outlined as anchors
@@ -399,10 +399,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-114 | MOM header and two-party attendee list by role and company (dsv F-MOM-01, hlv F-MOM-01, plv F-MOM-01, hlv 6.6 WordCraft) | MOM-052 R2 gives number, R2, 11 Dec 2025, 09:00 to 09:40 and 8 attendees with no name |
-| XLG-115 | Variant headings mapped to the 9 standard items, nested tables by header row (dsv F-MOM-02, hlv F-MOM-02, plv F-MOM-02, dsv 6.5 WordCraft) | Aurora, Petrel and Kestrel MOMs fill the same 9 items and Marine shows missing on MOM-052 |
-| XLG-116 | Actions to the action register: owner, due parsed from text needs confirmation, status, carried forward (hlv F-MOM-03, plv F-MOM-03) | 052-01 proposes 12 Dec 2025, 052-02 goes to Review and 051-02 stays one action across MOM-051 and 052 |
-| XLG-117 | Revision diff from tracked changes or R0 to R2 compare, with the reason (hlv F-MOM-14, plv 6.6 WordCraft) | MOM-052 shows POB 262 to 261, previous 263 to 262, out 0 to 1, bunks 38 to 39 and the reason "As per Operator B comment" |
+| XLG-114 | MOM header and two-party attendee list by role and company (dsv F-MOM-01, hlv F-MOM-01, plv F-MOM-01, hlv 6.6 WordCraft) | MOM-052 R2 gives number, R2, 11 Dec 2025, 09:00 to 09:40 and 8 attendees with no name (built 258ed0d2, 11bc4d16) |
+| XLG-115 | Variant headings mapped to the 9 standard items, nested tables by header row (dsv F-MOM-02, hlv F-MOM-02, plv F-MOM-02, dsv 6.5 WordCraft) | Aurora, Petrel and Kestrel MOMs fill the same 9 items and Marine shows missing on MOM-052 (built 258ed0d2, 11bc4d16) |
+| XLG-116 | Actions to the action register: owner, due parsed from text needs confirmation, status, carried forward (hlv F-MOM-03, plv F-MOM-03) | 052-01 proposes 12 Dec 2025, 052-02 goes to Review and 051-02 stays one action across MOM-051 and 052 (built 258ed0d2, 11bc4d16) |
+| XLG-117 | Revision diff from tracked changes or R0 to R2 compare, with the reason (hlv F-MOM-14, plv 6.6 WordCraft) | MOM-052 shows POB 262 to 261, previous 263 to 262, out 0 to 1, bunks 38 to 39 and the reason "As per Operator B comment" (built 258ed0d2, 11bc4d16) |
 
 **Board 50 Extraction review queue** (`ExtractReview.dc.html`). Must show:
 - Queues by reason with counts: low confidence, Excel vs PDF mismatch, draft vs final, two DPRs for one day, duplicate report number, typo dates, OCR values
@@ -413,8 +413,8 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-118 | Review queues by reason with counts, sorted by impact, identical twins and revisions auto-closed with a log line (dsv 6.5 review rules, hlv 6.6 review queue, plv 6.6, hlv 5.2 twins, dsv 4.6 duplicates, plv 4 two DPRs a day) | the queue shows 138 open in 7 queues and Aurora DPR-051 R3 vs Final closes with no person |
-| XLG-119 | Decision with required reason and audit trail, downstream preview, source files never edited, "always needs a person" list enforced (dsv 6.5 person rules, hlv 5.7, hlv F-LC-05) | deciding R-0412 as B sets 12 Jun weather down-time to 7.0 h, keeps both values and writes 5 audit lines |
+| XLG-118 | Review queues by reason with counts, sorted by impact, identical twins and revisions auto-closed with a log line (dsv 6.5 review rules, hlv 6.6 review queue, plv 6.6, hlv 5.2 twins, dsv 4.6 duplicates, plv 4 two DPRs a day) | the queue shows 138 open in 7 queues and Aurora DPR-051 R3 vs Final closes with no person (built 258ed0d2, 11bc4d16) |
+| XLG-119 | Decision with required reason and audit trail, downstream preview, source files never edited, "always needs a person" list enforced (dsv 6.5 person rules, hlv 5.7, hlv F-LC-05) | deciding R-0412 as B sets 12 Jun weather down-time to 7.0 h, keeps both values and writes 5 audit lines (built 258ed0d2, 11bc4d16) |
 
 ### 11. Daily monitoring: actuals, downtime, POB, actions, gates
 
@@ -427,7 +427,7 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-120 | Time log to Logbook rows: parse each DPR stream, merge to one stream by priority, propose activity type, spool, location and payment lookup, person confirms (dsv F-DPR-14, 15, F-LOG-01, 02; hlv F-DPR-15, 16, F-ACT-01..04; plv F-DPR-11) | DPR-112 gives 9 rows that sum to 24.00 h and the 2 unsure types wait for confirmation |
+| XLG-120 | Time log to Logbook rows: parse each DPR stream, merge to one stream by priority, propose activity type, spool, location and payment lookup, person confirms (dsv F-DPR-14, 15, F-LOG-01, 02; hlv F-DPR-15, 16, F-ACT-01..04; plv F-DPR-11) | DPR-112 gives 9 rows that sum to 24.00 h and the 2 unsure types wait for confirmation (built e7538b53, 11bc4d16) |
 | XLG-121 | Actuals onto the Gantt: actual start / finish = first start / last end of the activity's log rows, progress and remaining from hours, status enum (dsv F-DPR-20; hlv F-DPR-20, 23; plv F-DPR-19; book F-LOG-05) | A-170..172 read 1 and A-173 reads 0.75 with 1.5 h left |
 | XLG-122 | Forecast re-run at cut-off with "what moved": drivers per DPR line, buffer absorbed, rows shifted, weighted completion (dsv F-DPR-19, 21; hlv F-DPR-19, 21, 22; plv F-DPR-18, F-KPI-06) | the finish moves 27 Feb 14:00 to 28 Feb 10:00 and the 5 driver lines add up to +20 h |
 | XLG-123 | Write back to the vessel book: 36 Logbook rows appended, progress and actual cells set, forecast bars redrawn, formulas left intact, stable-ID matching (dsv 6.6 DPR to Logbook) | the book shows 188 / 205 complete and 0 formula cells were overwritten |
@@ -441,10 +441,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-124 | Downtime event table: one row per event, hours from from / to across midnight, cause, responsible party, spread vessel, critical and weather agreed flags (dsv F-DPR-22; hlv F-DPR-17, 24, 25, 26, F-ACT-05, F-PL-08; plv F-DPR-20, 21, 22) | Condor 2025 reads as 334 events summing to 1,150 h |
-| XLG-125 | Compare vessels and days: campaign table, stacked hours by account, per vessel per day critical / non-critical, pivot refreshed by the add-in (hlv F-DPR-27, 40, F-ACT-09; plv F-KPI-04) | Condor 75.7 %, Kestrel 18.2 % and Petrel 26.0 % show from the same table |
-| XLG-126 | Claimable standby: agreed weather + Operator standby at the standby rate, not agreed and unflagged hours listed to resolve, Operator response kept per event (hlv F-DPR-18; plv F-DPR-21) | Condor shows 806 h claimable and 128 h not agreed |
-| XLG-127 | Downtime checks: cause alias map (trailing spaces, client name for Operator), causes used but not in the list, duplicate summary sheets read once, totals equal the sum of causes (hlv F-DPR-27; plv 2.4 cause list) | the 4 spellings merge and 3 / 3 vessels balance |
+| XLG-124 | Downtime event table: one row per event, hours from from / to across midnight, cause, responsible party, spread vessel, critical and weather agreed flags (dsv F-DPR-22; hlv F-DPR-17, 24, 25, 26, F-ACT-05, F-PL-08; plv F-DPR-20, 21, 22) | Condor 2025 reads as 334 events summing to 1,150 h (built e7538b53, 11bc4d16, 767c761f) |
+| XLG-125 | Compare vessels and days: campaign table, stacked hours by account, per vessel per day critical / non-critical, pivot refreshed by the add-in (hlv F-DPR-27, 40, F-ACT-09; plv F-KPI-04) | Condor 75.7 %, Kestrel 18.2 % and Petrel 26.0 % show from the same table (built e7538b53, 11bc4d16) |
+| XLG-126 | Claimable standby: agreed weather + Operator standby at the standby rate, not agreed and unflagged hours listed to resolve, Operator response kept per event (hlv F-DPR-18; plv F-DPR-21) | Condor shows 806 h claimable and 128 h not agreed (built e7538b53, 11bc4d16) |
+| XLG-127 | Downtime checks: cause alias map (trailing spaces, client name for Operator), causes used but not in the list, duplicate summary sheets read once, totals equal the sum of causes (hlv F-DPR-27; plv 2.4 cause list) | the 4 spellings merge and 3 / 3 vessels balance (built e7538b53, 11bc4d16) |
 
 **Board 53 POB monitor** (`PobMonitor.dc.html`). Must show:
 - One roster per day: ID, role, company, vessel, arrived, days on board, bed, certificate expiry, status
@@ -455,10 +455,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-128 | POB roster per day: one row per person per vessel from the POB list, crew sheet and manifest, company groups, bed, days on board (dsv F-DPR-07, 08, F-POB-01, 02; hlv F-DPR-08, 09, F-POB-01, 02; plv F-DPR-07, F-POB-01, 02) | 29 Jan reads as 432 people on 4 vessels |
+| XLG-128 | POB roster per day: one row per person per vessel from the POB list, crew sheet and manifest, company groups, bed, days on board (dsv F-DPR-07, 08, F-POB-01, 02; hlv F-DPR-08, 09, F-POB-01, 02; plv F-DPR-07, F-POB-01, 02) | 29 Jan reads as 432 people on 4 vessels (built e7538b53, 11bc4d16) |
 | XLG-129 | POB against beds and movements: per vessel and company, in and out per day, crew change forecast, manhours from POB (dsv F-DPR-24, 25, F-POB-03; hlv F-DPR-10, 31, 32, F-POB-03, 04, F-ACT-07, 08; plv F-DPR-25, 26, F-POB-03, 04) | 03 Feb shows Aurora 304 over 300 beds |
-| XLG-130 | Certificates and duplicates: BOSIET and medical expiry, expired on board, the same ID twice or on two vessels (dsv F-DPR-26, 29, 30; hlv F-DPR-33, 34, 35, F-POB-05, F-ACT-12; plv F-POB-05, 06) | the 7 expiries, 1 expired and 2 duplicates list |
-| XLG-131 | Identity data excluded: name, passport, birth date and ID expiry are dropped at import, hidden embarkation sheets never opened, attendee lists by role only (dsv F-MOM-01, 07; hlv F-DPR-41, F-MOM-12) | no excluded column reaches the workbook Solvarium writes |
+| XLG-130 | Certificates and duplicates: BOSIET and medical expiry, expired on board, the same ID twice or on two vessels (dsv F-DPR-26, 29, 30; hlv F-DPR-33, 34, 35, F-POB-05, F-ACT-12; plv F-POB-05, 06) | the 7 expiries, 1 expired and 2 duplicates list (built e7538b53, 11bc4d16) |
+| XLG-131 | Identity data excluded: name, passport, birth date and ID expiry are dropped at import, hidden embarkation sheets never opened, attendee lists by role only (dsv F-MOM-01, 07; hlv F-DPR-41, F-MOM-12) | no excluded column reaches the workbook Solvarium writes (built e7538b53, 7e70917e, 11bc4d16) |
 
 **Board 54 Action register from MOMs** (`MomActions.dc.html`). Must show:
 - One register of every action from every MOM: ID, MOM, raised, owner, action, due as written and as read, status, Gantt link
@@ -469,9 +469,9 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-132 | Action register from MOMs: one row per action with a stable ID, owner company, raised and closed MOM, info items apart, fleet totals per vessel (dsv F-MOM-02, 08, F-DPR-27; hlv F-MOM-03, 08; plv F-MOM-03, 05) | Petrel reads as 146 actions from 108 MOMs and the fleet as 312 from 247 |
-| XLG-133 | Due dates from text: day / month by the book format, weekday and week-ending words, event words tied to a linked activity, the rest to confirm or set (dsv F-MOM-09; hlv F-MOM-09; plv F-MOM-06) | "end of Feb" shows 28 Feb to confirm and "ASAP" asks for a date |
-| XLG-134 | Action history and carry-over: every MOM that names an action in date order, open actions carried into the next MOM with overdue first (dsv F-MOM-12, 13; hlv F-MOM-10, F-DPR-36; plv F-MOM-07) | ACT-P-131 shows 5 MOMs and MOM-109 opens with 4 overdue |
+| XLG-132 | Action register from MOMs: one row per action with a stable ID, owner company, raised and closed MOM, info items apart, fleet totals per vessel (dsv F-MOM-02, 08, F-DPR-27; hlv F-MOM-03, 08; plv F-MOM-03, 05) | Petrel reads as 146 actions from 108 MOMs and the fleet as 312 from 247 (built e7538b53, 11bc4d16) |
+| XLG-133 | Due dates from text: day / month by the book format, weekday and week-ending words, event words tied to a linked activity, the rest to confirm or set (dsv F-MOM-09; hlv F-MOM-09; plv F-MOM-06) | "end of Feb" shows 28 Feb to confirm and "ASAP" asks for a date (built e7538b53, 11bc4d16) |
+| XLG-134 | Action history and carry-over: every MOM that names an action in date order, open actions carried into the next MOM with overdue first (dsv F-MOM-12, 13; hlv F-MOM-10, F-DPR-36; plv F-MOM-07) | ACT-P-131 shows 5 MOMs and MOM-109 opens with 4 overdue (built e7538b53, 11bc4d16) |
 | XLG-135 | Actions on the Gantt: an open action linked to the activity it holds, shown on that row and red once the due passes the start (dsv F-DPR-27; plv F-DPR-28) | 11 of 19 open Petrel actions sit on their activities |
 
 **Board 55 Gates: MWS, RFI, passage plans, handover** (`GatesCerts.dc.html`). Must show:
@@ -483,10 +483,10 @@ house standard; HLV and PLV books have none; no PLV has a daily schedule. Planne
 
 | Card | What | Done when |
 |---|---|---|
-| XLG-136 | MWS chain: certificate of approval, RFI and install per platform, the install held until the CoA is in the register (plv F-GATE-01, 02; hlv F-HLV-10) | PB-04 and PB-05 show complete chains and the PB-06 lift is held |
+| XLG-136 | MWS chain: certificate of approval, RFI and install per platform, the install held until the CoA is in the register (plv F-GATE-01, 02; hlv F-HLV-10) | PB-04 and PB-05 show complete chains and the PB-06 lift is held (built e7538b53, 11bc4d16, 767c761f) |
 | XLG-137 | Passage plans: register of routes, approval steps per plan with who and when, the transit bar gated by the last step (plv F-GATE-03, 04; hlv F-HLV-11) | PP-021 shows 2 / 3 on the 04 Feb transit and the register counts 21 / 24 |
 | XLG-138 | Platform handover: effective date, punch items carried to the follow-up vessel as rows, site and QC memo dates with their lag (plv F-GATE-05, F-DPR-27, F-MOM-09; dsv F-MEMO-01) | PB-04 gives 4 Meridian rows and a 7 day memo lag |
-| XLG-139 | Gate warnings: missing certificate or RFI for a planned operation, certificate known only from a scan file name, to confirm (plv F-GATE-06; hlv F-HLV-12) | the 3 missing items and 1 scan list |
+| XLG-139 | Gate warnings: missing certificate or RFI for a planned operation, certificate known only from a scan file name, to confirm (plv F-GATE-06; hlv F-HLV-12) | the 3 missing items and 1 scan list (built e7538b53, 11bc4d16) |
 
 ### 12. One report standard per vessel type
 
