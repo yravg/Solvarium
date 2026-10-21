@@ -316,3 +316,10 @@ RS-DESK (Tauri 2 shell around the same React build), then RS-SVC and RS-LAUNCH.
   `analysis/xlg/{plvKp,plvLayLog,plvTally,plvCross,plvDash}.js` (34 functions), same JSON and error texts. `golden/xlg-plv.json`
   (`app/scripts/golden-xlg-plv.mjs`, synthetic PLB Kestrel book only): 891 cases (131 sample and edge cases, 760 seeded synthetic calls,
   seed 4243; 17 refusals). All equal.
+- RS-XLG.17 (2026-10-21): module `dsv_health` = `analysis/xlg/bookHealth.js` (`readTemplate`, `bookHealth`, `fixOps`, `decide`,
+  `reportSheet`; reuses `dsv_log::day_check`, `dsv_revisions` sheet names and `dsv_registers::merge_variants`). 25 cases in
+  `golden/xlg-dsv.json` (1 refusal): `readTemplate` on the full synthetic book once, the other cases on a slim copy (Logbook cut to
+  250 rows; moved tables, missing sentinel) and two small hand-made books (anchors, cell kinds, CF references, shapes, unchecked and
+  dead links); the golden grows to 3.2 MB. All equal. Refused where the JS coerces or throws: a list or an object where a text is read,
+  a row that is no list, a pivot `cacheRows` that is no number, a non-number log `end` on a non-empty log, a fractional column or
+  `maxCells`, a non-number End row in `fixOps`.

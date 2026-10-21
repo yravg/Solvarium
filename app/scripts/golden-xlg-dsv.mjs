@@ -9,15 +9,16 @@ import * as V from '../src/analysis/xlg/dsvRevisions.js';
 import * as L from '../src/analysis/xlg/dsvLog.js';
 import * as RG from '../src/analysis/xlg/dsvRegisters.js';
 import * as DB from '../src/analysis/xlg/dsvDash.js';
+import * as BH from '../src/analysis/xlg/bookHealth.js';
 import { tmin } from '../src/analysis/xlg/dsvTime.js';
 import { dsvChain, chainSheet, dsvGanttSheets, CUTOFFS, SCROLL, CAMPAIGN_START, dsvLog, CATEGORIES, dsvSteps, dsvSpools, SPOOL_MENTIONS, PUNCH, CERTIFICATES, FRAGNET, dsvDeliverables,
-  SEALINES, DATA_DATE, PREV_DATE, SNAPSHOT_PCT, dsvDashSheet } from './xlg-dsv-synth.mjs';
+  SEALINES, DATA_DATE, PREV_DATE, SNAPSHOT_PCT, dsvDashSheet, dsvBook } from './xlg-dsv-synth.mjs';
 
 const J = (x) => JSON.parse(JSON.stringify(x, (k, v) => (v instanceof Map ? [...v] : v instanceof Set ? [...v] : typeof v === 'function' ? undefined : v)) ?? 'null');
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
 
 // the JS side of a name: the module function, or an adapter that turns the JSON forms back into what the function takes
-const FN = { ...T, ...G, ...V, ...L, ...RG, ...DB };
+const FN = { ...T, ...G, ...V, ...L, ...RG, ...DB, ...BH };
 const cat = (tab) => (t) => (Object.hasOwn(tab, t) ? tab[t] : undefined);
 const ADAPT = {
   revDiff: (o) => V.revDiff({ ...o, waiting: o.waiting === undefined ? undefined : new Set(o.waiting) }),
@@ -376,6 +377,61 @@ function cases() {
   add('scurveWrite', 'old', ['DSV-Sch. 14-FEB', 'Dashboard', 'S-Curve'], VS);
   add('scurveWrite', 'new', ['Dashboard'], [[1]]);
   add('scurveWrite', 'typed', ['S-Curve', 'S-Curve (typed)'], VS);
+
+  // ---- bookHealth (RS-XLG.17): the full book once for readTemplate; the rest on a slim copy (Logbook cut to 250 rows) and small books
+  const book = J(dsvBook());
+  add('readTemplate', 'book', book);
+  const slim = J(book), slg = slim.sheets.find((s) => s.name === 'Logbook');
+  slg.rows = [...slg.rows.slice(0, 253), ['Last Row', slg.rows[253][1]]];
+  const moved = J(slim), lgm = moved.sheets.find((s) => s.name === 'Logbook');
+  lgm.rows.unshift([], []); moved.sheets.find((s) => s.name === 'Pivot').rows.unshift([], [], []);
+  lgm.rows.forEach((row) => row.forEach((x) => { if (x && x.f && /^=B\d+$/.test(x.f)) x.f = '=B' + (+x.f.slice(2) + 2); }));
+  add('readTemplate', 'moved', moved);
+  const nos = J(slim); nos.sheets.find((s) => s.name === 'Logbook').rows.pop();
+  add('readTemplate', 'nosentinel', nos);
+  const tiny = { sheets: [
+    { name: 'DSV-Sch. 03-MAR', rows: [[], [null, 'No', 'Task', 'Progress', 'Actual start', 'Task', '', 7, 'No'],
+      [null, { v: 1, f: '=ROW()-2' }, ' a ', '50', null, 'x'], [null, { v: 2, f: '=ROW()-3' }, { v: 'b' }, { v: '', f: '=X' }, 5], [null, { f: '=ROW()-2' }, 'c', true, { v: null }],
+      [null, 4, 'd', 'x', { f: '=A1' }], [null, null, 'e', -0, []], [null, 6, 'f', ' 0x10 '], [null, 7, '']] },
+    { name: 'DSV-Sch. 3 Mar', rows: [] }, { name: 'DSV-Sch. (01-Mar)', rows: [['Task', 'Progress']] }, { name: 'DSV-Sch.', rows: [] }, { name: 'DSV-Sch. 09-Apr', hidden: true, rows: [] },
+    { name: 'Logbook', rows: [['Date', 'End', 'Start', 'Activity type', 'Platform'], [0, { f: '=B4' }, 60, 'Dive', 'A'], [0, { v: 1, f: '=B5' }, 120, '#n/a', 'A'],
+      [0, { f: 5 }, 1500, '#N/A', 'B'], [0, {}, 1600, 'Dive', 'B'], [0, { f: '=B08' }, 1700, ' #N/A ', 'A'], ['x', 'Last Row', 3000], ['Last Row', 'ignored']],
+      validations: [{ range: 'D2:D9', list: '=#ref!' }, { range: 'D2:D9', list: 'ok' }] },
+    { name: 'Lists', rows: [[], [null, null, 'Category Drop Down List.'], [null, null, 'Dive', 'Operational'], [null, null, '#N/A'], [null, null, 7, null], [null, null, '']],
+      cf: [{ range: 'A1', formula: '=$C$3>0' }, { range: 'A1', formula: '=ABCD2' }, { range: '#ref!', formula: '1' }, { range: 'A2', formula: '=$AB$99999999999999999999+B0' }],
+      shapes: ['Shutdown (1 - 22 Mar 2026) a', 'Shutdown (01 - 03 MAR 2026)', 'Shutdown (123 - 3 Mar 2026)', 7, ' Shutdown (1 - 2 Mar 2026)'] },
+    { name: 'Spools', rows: [[], [], [], ['S1', { v: 2 }, { f: '=1' }], [], [' ', 1], ['S2'], ['Total Tie-in Points = 2']] },
+    { name: 'Punch List', rows: [['No'], [1, { v: 'a' }], [2, null], [null]] },
+    { name: 'Dashboard', rows: [[0, 1, 2, 3, 4, 5, 6, 'SL-1'], null, [0, 1, 2, 3, 4, 5, 6, ' SL-22 '], [0, 1, 2, 3, 4, 5, 6, 'SL-x'], [0, 1, 2, 3, 4, 5, 6, 'SL-']] },
+    { name: 'Final Deliverables', rows: [['x']] }, { name: 'Old', rows: [[null, '2024-25 CHARTER rates']], hidden: true }],
+  names: [{ name: 'a', ref: '#ref!$A$1' }, { name: 'b', ref: 'Sheet1!$A$1' }, { ref: '#REF!' }],
+  links: [{ target: 'a.xlsx', found: null }, { target: 'b.xlsx' }, { target: 'c.xlsx', found: true }],
+  pivots: [{ sheet: 'Lists', name: 'P1', cacheRows: 4 }, { sheet: 'Lists', name: 'P2', cacheRows: 2 }], charts: [{ sheet: 'S', title: 'inspection Chart 9' }, { sheet: 'S', title: 'Other' }] };
+  add('readTemplate', 'tiny', tiny);
+  const bare = { sheets: [{ name: 'Sheet1', rows: [] }], names: [], links: [], pivots: [{ cacheRows: 0 }], charts: [] };
+  add('readTemplate', 'bare', bare);
+  const RS = BH.readTemplate(slim), RT = BH.readTemplate(J(tiny)), RB = BH.readTemplate(J(bare));
+  const stale = J({ findings: DB.staleCheck(new Map(sheet), cells).findings });
+  const hopt = { dashStale: stale, mentions: SPOOL_MENTIONS, spools };
+  add('bookHealth', 'slim', slim, RS, hopt);
+  const unk = J(tiny); unk.links = [...unk.links.map((l) => ({ ...l, found: null })), { target: 'd.xlsx', found: false }];
+  add('bookHealth', 'dead', unk, RT, { mentions: SPOOL_MENTIONS, spools });
+  add('bookHealth', 'unchecked', { ...unk, links: unk.links.slice(0, 3) }, RT, { mentions: [], spools: [] });
+  add('bookHealth', 'tiny', tiny, RT, { dashStale: { findings: [{ topic: 'today' }, { topic: 'dates', cells: [{ ref: 'M4' }, {}] }] }, mentions: SPOOL_MENTIONS.slice(0, 3), spools });
+  add('bookHealth', 'tinynostale', tiny, RT);
+  add('bookHealth', 'bare', bare, RB, { dashStale: { findings: [] } });
+  const FS = BH.bookHealth(slim, RS, hopt), FT = BH.bookHealth(J(tiny), RT, { dashStale: { findings: [{ topic: 'dates', cells: [{ ref: 'M4' }] }] } });
+  for (const [label, sel] of [['all', FS.map((f) => f.id)], ['names', ['names']], ['open', ['days', 'pivots', 'leftovers']], ['none', []]]) add('fixOps', label, FS, sel, { types: RS.types });
+  add('fixOps', 'tiny', FT, FT.map((f) => f.id), { types: RT.types });
+  add('decide', 'ok', FS, { days: { ignore: 'log split across two files on 17 Jan' }, names: { fixed: true }, nope: { ignore: '' } });
+  add('decide', 'blank', FS, { days: { ignore: ' ' } });
+  add('decide', 'empty', FT, { links: { ignore: '' } });
+  add('reportSheet', 'slim', FS, { days: { ignore: 'log split' }, names: { fixed: true }, cf: { ignore: null }, links: 0 });
+  add('reportSheet', 'nodec', FS);
+  add('reportSheet', 'cut', FT, {}, { maxCells: 1 });
+  add('reportSheet', 'zero', FT, { rownums: { fixed: false } }, { maxCells: 0 });
+  add('reportSheet', 'neg', FT, {}, { maxCells: -1 });
+  add('reportSheet', 'default', FT, {}, {});
   }
   return out;
 }
